@@ -26,8 +26,7 @@
 #(判定表 P16 照實列)。不收 Read / Edit 等其他工具(deny 的 Read(...) 規則由 provider 自己比)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#失敗記憶索引 「zsh 當 sh 寫(`$V` 不拆字、`echo ====` 吃掉後面每一行、萬用字元沒匹配整行不跑」 sha:acac421518c5
-# @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);括號裡多了第四種,引文改成不含句尾括號。本 hook 判的仍是原三種形狀(第四種目前只有文字),判定不用改
+# @implements AGENTS.md#失敗記憶索引 「zsh 當 sh 寫(`$V` 不拆字、`echo ====` 吃掉後面每一行、萬用字元沒匹配整行不跑」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -89,7 +88,7 @@ if [[ "$FIRST_LINE" =~ ^[[:space:]]*emulate[[:space:]]+sh([[:space:]]*$|[[:space
 BASH_HEREDOC_RE="^[[:space:]]*(bash|sh)[[:space:]][^<]*<<-?[[:space:]]*['\"]"
 if [[ "$FIRST_LINE" =~ $BASH_HEREDOC_RE ]]; then EMULATED=1; fi
 if [ "$SHAPE" = 1 ] && [ "$EMULATED" = 0 ]; then
-  HINT="提示(emulate sh):這則 Bash 指令有 \`\$\`、\`*\` 或以 \`=\` 開頭的字,第一行卻不是 \`emulate sh\`。Bash 工具底下是 zsh:\`\$V\` 不拆字、萬用字元沒匹配整行不跑、\`=字\` 會被當成指令路徑展開(\`[ a == b ]\` 直接報錯)。第一行加 \`emulate sh\` 就照 sh 的規則跑。"
+  HINT="提示(emulate sh):這則 Bash 指令有 \`\$\`、\`*\` 或以 \`=\` 開頭的字,第一行卻不是 \`emulate sh\`。Bash 工具底下是 zsh 時(macOS 預設):\`\$V\` 不拆字、萬用字元沒匹配整行不跑、\`=字\` 會被當成指令路徑展開(\`[ a == b ]\` 直接報錯)。第一行加 \`emulate sh\` 就照 sh 的規則跑。"
   NOTICES="${NOTICES:+$NOTICES
 
 }$HINT"

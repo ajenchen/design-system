@@ -15,7 +15,7 @@ STDOUT=$(echo '{}' | bash "$HOOK" 2>&1); EXIT=$?
 [ "$EXIT" -le 1 ] && { echo "  PASS exit=$EXIT"; PASS=1; } || { echo "  FAIL exit=$EXIT"; exit 1; }
 
 echo "Test 2: Codex matcher ignores poisoned .claude but logs its registry-declared skill home"
-TMP=$(mktemp -d)
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP:-}" ] && [ -d "$TMP" ] || { echo "❌ mktemp -d failed(TMP;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 (cd "$TMP" && git init -q)

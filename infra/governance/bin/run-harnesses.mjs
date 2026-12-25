@@ -18,7 +18,7 @@ if (process.env.GOVERNANCE_HARNESS_ACTIVE === '1') {
   console.error('Harness runner blocked: nested all-Harness execution is forbidden')
   process.exitCode = 1
 } else if (args.length > 1 || (args.length === 1 && !partArg)) {
-  console.error('Usage: node infra/governance/bin/run-harnesses.mjs [--part=<lane id | non-meta>]')
+  console.error('Usage: node infra/governance/bin/run-harnesses.mjs [--part=<lane id | non-meta | non-meta-2>]')
   process.exitCode = 2
 } else {
   const part = partArg ? partArg[1] : null

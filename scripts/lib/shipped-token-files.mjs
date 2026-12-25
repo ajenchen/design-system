@@ -6,8 +6,9 @@
 // 兩處都找不到 → exit 70,乾淨樣本被當成違規(真的 consumer 裝得到這份檔,hook 沒錯)。
 // 清單只住這裡(M17):A76 只補了 fork 夾具那一份,consumer 夾具手抄的那一份沒跟上,夜間 consumer-clean-room 因此一直紅
 // (GOV-CONTENT-002「layout-space token SSOT unavailable」;2026-11-20 A121-F7)。兩支測試都從這裡取,不准各自再寫一份。
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, realpathSync, statSync, symlinkSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, symlinkSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
+import { npmShippedPathMatcher } from './npm-shipped-paths.mjs'
 
 export const SHIPPED_TOKEN_FILES = Object.freeze([
   'src/tokens/utility-registry.json',
@@ -20,6 +21,35 @@ export function installShippedTokenFiles({ sourceDsRoot, installedDsRoot }) {
     mkdirSync(dirname(join(installedDsRoot, relative)), { recursive: true })
     copyFileSync(join(sourceDsRoot, relative), join(installedDsRoot, relative))
   }
+}
+
+// BL-715(2026-12-19):`@story-baseline:` 標記要指到已安裝套件裡真的有的範例 / 規格(check_ds_anchor_preflight.sh 與
+// check_consumer_app_invariants.sh r2 共用 hooks/lib/_story_baseline_target.sh)。它認「已安裝的 DS 套件」的依據是
+// src/components/Button/button.tsx,範例在 src/**/*.stories.tsx(與 demo helper)、規格在 src/**/*.spec.md。夾具只放 css = 比真的 consumer 弱:
+// 範本裡三個標記量不到 → exit 70 → GOV-CONTENT-002「story-baseline 標記量不到」(0.1.0-beta.168 CI 1720ec267 夜間 1/3 的 consumer clean-room)。
+// 哪些檔出貨不在這裡抄:照 packages/design-system/package.json 的 files 逐條判(含 ! 排除、後面蓋前面),用發版內容指紋同一支
+// npmShippedPathMatcher(scripts/lib/npm-shipped-paths.mjs 純函式;不 import 會讀 git 歷史的發版主程式)。這裡只多一道副檔名範圍
+// = hook 會讀的原始碼種類(tsx / ts / spec.md;css 由 installProductThemeToolchain 放)。files 多一條排除,夾具跟著少;
+// files 寫法判讀不了 → 丟錯,不猜(0.1.0-beta.168 ci3 規格核對必修 1:原本的排除規則是 files 的平行抄本)。
+const HOOK_READ_SOURCE = /(?:\.tsx|\.ts|\.spec\.md)$/
+
+/**
+ * 夾具裡的已安裝套件要放哪些原始碼(純函式):files = DS 的 package.json files;回 (套件內相對路徑, / 分隔) => boolean。
+ * 出貨 = npmShippedPathMatcher(files);files 判讀不了(matcher 回 null)→ 丟錯。
+ */
+export function shippedDsSourceFilter(files) {
+  const ships = npmShippedPathMatcher(files)
+  if (!ships) throw new Error(`shippedDsSourceFilter: package.json files 有 npmShippedPathMatcher 判讀不了的寫法(${JSON.stringify(files)})—— 判不出哪些檔出貨,夾具不放`)
+  return (packagePath) => HOOK_READ_SOURCE.test(packagePath) && ships(packagePath)
+}
+
+/** 把 npm 包裡 hook 讀得到的 DS 原始碼放進夾具裡的已安裝套件(哪些檔 = shippedDsSourceFilter)。 */
+export function installShippedDsSources({ sourceDsRoot, installedDsRoot }) {
+  const shipped = shippedDsSourceFilter(JSON.parse(readFileSync(join(sourceDsRoot, 'package.json'), 'utf8')).files)
+  cpSync(join(sourceDsRoot, 'src'), join(installedDsRoot, 'src'), {
+    recursive: true,
+    filter: (source) => statSync(source).isDirectory() || shipped(relative(sourceDsRoot, source).split(sep).join('/')),
+  })
 }
 
 // BL-431:產品 governance:check 的 GOV-UNDEFINED-UTILITY-001 用產品 repo 自己裝的 typescript 與 Tailwind v4 編譯器,

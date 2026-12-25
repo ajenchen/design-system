@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」 sha:29945ec3f06a
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」
 import { spawn, spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import {
@@ -168,6 +168,7 @@ export function validateDeterministicCommandCompletion(command, result) {
   return true
 }
 
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 128 MiB,超過就中止並報錯(倍數是 AI 推導)」
 const MAX_COMMAND_OUTPUT_BYTES = 128 * 1024 * 1024
 
 function signalCommandProcessGroup(child, signal) {

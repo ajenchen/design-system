@@ -27,7 +27,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name: "Write", tool_input: {file_path: $fp, content: $c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$PROJECT_ROOT" \
     bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -40,7 +40,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$PROJECT_ROOT" \
     bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -89,13 +89,13 @@ expect_warn() {
   fi
 }
 
-# #71 soft WARN tier(micro_gap / fraction):exit 0 + exact governance context
+# #71 soft WARN tier(micro_gap / fraction):2026-12-20 BL-760 hook3b 退場 → 改由 Dim 47 人工判讀,hook 不出聲(exit 0、無輸出)
 expect_soft_flag() {
   local name="$1"
-  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && is_exact_context "soft flag"; then
+  if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] && [ -z "$STDOUT_TEXT" ]; then
     echo "  PASS  $name"; PASS=$((PASS+1))
   else
-    echo "  FAIL  $name (expected exact PreToolUse governance context containing 'soft flag', got exit=$EXIT)"
+    echo "  FAIL  $name (expected silent:soft flag 已退場,got exit=$EXIT)"
     echo "  --- stdout ---"; echo "$STDOUT_TEXT" | sed 's/^/    /'; echo "  --- end ---"
     echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
     FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $name"
@@ -150,13 +150,13 @@ expect_warn "7. multi opacity-N values → warn" "opacity-25"
 # ── #71 micro_gap / fraction soft WARN tier(2026-07-11 接線)──────────────────
 FP71="/repo/packages/design-system/src/components/Calendar/calendar.tsx"
 
-# 8. gap-0.5(micro gap)→ soft flag(exit 0,非 block)
+# 8. gap-0.5(micro gap)→ 不出聲(soft flag 退場,Dim 47 人工判讀)
 run_hook "$FP71" 'const a = <div className="gap-0.5" />'
-expect_soft_flag "8. gap-0.5 micro gap → soft WARN(非 block)"
+expect_soft_flag "8. gap-0.5 micro gap → 不出聲(Dim 47 判)"
 
-# 9. w-1/3(registry fraction)→ soft flag(exit 0)
+# 9. w-1/3(registry fraction)→ 不出聲
 run_hook "$FP71" 'const a = <div className="w-1/3" />'
-expect_soft_flag "9. w-1/3 registry fraction → soft WARN"
+expect_soft_flag "9. w-1/3 registry fraction → 不出聲(Dim 47 判)"
 
 # 10. w-1/2(合法,不在 registry 14 條)→ silent(不誤殺)
 run_hook "$FP71" 'const a = <div className="w-1/2" />'
@@ -166,7 +166,7 @@ expect_pass_silent "10. w-1/2(合法留白)→ silent 不誤殺"
 run_hook "$FP71" 'const a = <div className="gap-2" />'
 expect_pass_silent "11. gap-2(合法)→ silent"
 
-# 12. 硬 violation + gap-0.5 → exit 2(hard block 不被 soft tier 弱化)
+# 12. 硬 violation + gap-0.5 → exit 2(硬違規照擋;訊息不再附 soft flag)
 run_hook "$FP71" 'const a = <div className="text-muted-foreground gap-0.5" />'
 expect_warn "12. 硬 violation + gap-0.5 → exit 2 block" "shadcn alias"
 
@@ -174,17 +174,14 @@ expect_warn "12. 硬 violation + gap-0.5 → exit 2 block" "shadcn alias"
 run_hook "$FP71" 'const a = <div className="gap-0.5" /> // @token-registry-ok: skeleton bone'
 expect_pass_silent "13. gap-0.5 + escape → silent"
 
-# Multiple soft flags remain one compact envelope and retain both messages.
+# 14.(2026-12-20 BL-760 hook3b 改寫)兩條 soft 都命中 → 仍不出聲;硬違規的擋下訊息也不附「soft flag」段
 run_hook "$FP71" 'const a = <div className="gap-0.5 w-1/3" />'
-if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] \
-  && is_exact_context "micro gap <4px" \
-  && printf '%s' "$STDOUT_TEXT" | jq -e \
-    '.governanceContext.message | contains("fraction width")' >/dev/null; then
-  echo "  PASS  14. two soft flags → one exact PreToolUse context"
-  PASS=$((PASS+1))
+expect_soft_flag "14. gap-0.5 + w-1/3 → 不出聲"
+run_hook "$FP71" 'const a = <div className="text-muted-foreground gap-0.5 w-1/3" />'
+if [ "$EXIT" = "2" ] && grep -qF "shadcn alias" <<< "$STDERR_TEXT" && ! grep -qF "soft flag" <<< "$STDERR_TEXT"; then
+  echo "  PASS  14b. 硬違規照擋、不附 soft flag 段"; PASS=$((PASS+1))
 else
-  echo "  FAIL  14. soft-flag aggregation contract"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14. soft aggregation"
+  echo "  FAIL  14b. 硬違規照擋、不附 soft flag 段 (exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b"
 fi
 
 # Every explicit registry token must be behaviorally consumed. This is deliberately data-driven:
@@ -206,7 +203,7 @@ done < <(jq -r '
 
 while IFS=$'\t' read -r RULE_ID TOKEN; do
   run_hook "$FP71" "const a = <div className=\"$TOKEN\" />"
-  expect_soft_flag "registry warn closure: $RULE_ID → $TOKEN"
+  expect_soft_flag "registry warn 清單照驗形狀、不出聲: $RULE_ID → $TOKEN"
 done < <(jq -r '
   . as $registry
   | .enforcement.warn[]
@@ -233,7 +230,74 @@ opacity-numeric	opacity	const a = <div className="opacity-15" />
 opacity-arbitrary	opacity arbitrary	const a = <div className="opacity-[0.42]" />
 primitive-color-family	primitive color as utility	const a = <div className="bg-green-8" />
 phantom-state-suffix	phantom state suffix(silent no-op)	const a = <div className="hover:bg-neutral-hovered" />
+primitive-color-family	primitive color as utility	const a = <div className="bg-white" />
+primitive-color-family	primitive color as utility	const a = <div className="bg-black/30" />
+state-opacity-modifier	hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)	const a = <a className="text-primary hover:text-primary/80" />
+state-opacity-modifier	hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)	const a = <div className="group-hover:border-divider/50" />
 EOF_PATTERN_FIXTURES
+
+# 0.1.0-beta.168 BL-654(下游 workspace ENG-32 回報 ⑤4 / ⑤5)兩面:對照組不誤擋
+run_hook "$FP71" 'const a = <div className="bg-surface text-fg whitespace-nowrap"><span className="text-on-emphasis">ok</span></div>'
+expect_pass_silent "white / black 只擋色值 utility:whitespace / text-on-emphasis → silent"
+run_hook "$FP71" 'const a = <button className="bg-on-emphasis/60 hover:bg-on-emphasis/80 hover:bg-primary-hover" />'
+expect_pass_silent "疊在圖片上的 hover:bg-on-emphasis/80 與 -hover token → silent"
+# BL-713:產品 .css 的寫死圓角 / 字級換算成等價 utility 再判(lib/_css_utility_view.sh);var() / theme 入口不算
+run_hook "/repo/apps/web/src/doc.css" '.doc-chip { border-radius: 6px; font-size: 13px; }'
+expect_warn ".css 寫死 border-radius: 6px → block" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '@import "tailwindcss";
+@theme { --radius-card: 6px; }
+.doc-chip { border-radius: var(--radius-md); font-size: var(--text-body); }'
+expect_pass_silent ".css theme 入口 / var() → silent"
+# BL-713：逐行豁免不得影響下一個宣告，也不能略過下一行未豁免的固定值。
+run_hook "/repo/apps/web/src/doc.css" '.a { color:
+  red; /* @token-registry-ok: existing color */
+  border-radius: 6px; }'
+expect_warn "豁免行含分號，下一行圓角仍擋" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a
+{ color: red; /* @token-registry-ok: existing color */
+  border-radius: 6px; }'
+expect_warn "豁免行含左大括號，下一行圓角仍擋" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: /* @token-registry-ok: label only */
+  6px; }'
+expect_warn "宣告分行，值所在行沒有豁免" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius:
+  6px; /* @token-registry-ok: allow only this radius */
+  @apply shadow-md; /* @token-registry-ok: preserve existing shadow */ }'
+expect_pass_silent "固定值和 @apply 所在行均豁免"
+# BL-713：橢圓圓角兩軸沿用相同判準，斜線兩側的空白與換行不應影響結果。
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: 0/6px; }'
+expect_warn "橢圓圓角直向寫死" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: 6px/0; }'
+expect_warn "橢圓圓角橫向寫死" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" $'.a { border-radius: calc(var(--r) / 2)\r\n  /6px; }'
+expect_warn "CRLF 後的圓角仍要檢查" "[radius arbitrary] rounded-[6px]"
+run_hook "/repo/apps/web/src/doc.css" '.a { border-radius: var(--r, 6px)/calc(var(--r) / 2); }
+  .a::after { content: "border-radius: 0/6px;"; } /* border-radius: 6px/0; */'
+expect_pass_silent "函式內的除號、字串與註解都不是固定圓角"
+# 主題入口檔的一般規則也換算(2026-12-22;以前整份不換算 = 產品 globals.css 的圓角沒人判);@theme 裡的 token 定義不換;
+# 同一行放在一般 .css 照紅;入口檔裡 @apply 寫死值是這支原本就判的範圍,照紅(既有範圍不縮)
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
+expect_warn ".css 主題入口檔裡一般規則 border-radius: 4px → block" "[radius arbitrary] rounded-[4px]"
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+@theme { --radius-card: 12px; }
+.card { border-radius: var(--radius-md); }"
+expect_pass_silent ".css 主題入口檔的 token 定義與 var() → silent"
+run_hook "/repo/apps/web/src/doc.css" ".scroll-hover::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }"
+expect_warn "一般 .css 同一行 border-radius: 4px → block" "[radius arbitrary] rounded-[4px]"
+run_hook "/repo/apps/web/src/globals.css" "@import 'tailwindcss';
+.card { @apply shadow-md; }"
+expect_warn ".css 主題入口檔裡 @apply shadow-md → 照舊 block(既有範圍)" "shadow-md"
+
+# 2026-12-22:CSS 變數沒包 var()(Tailwind v4 靜默失效)
+run_hook "$FP71" 'const a = <section className="pt-[--layout-space-loose]" />'
+expect_warn "pt-[--token] 沒包 var() → block" "css variable without var()"
+run_hook "$FP71" 'const a = <section className="[--row-gap:4px] pt-[var(--layout-space-loose)]" />'
+expect_pass_silent "定義變數、包了 var() → silent"
+# 疊放層級改由 check_consumer_app_invariants.sh C32 判(BL-732):isolate 圈住的大數字是合法寫法,這支看不到容器,不判
+run_hook "$FP71" 'const a = <div className="isolate"><i className="absolute z-[9999]" /></div>'
+expect_pass_silent "isolate 裡的 z-[9999] → silent(C32 判)"
 
 run_hook "$FP71" 'const a = <div className="rounded-[inherit]" />'
 expect_pass_silent "registry pattern exclusion: rounded-[inherit] remains allowed"
@@ -333,13 +397,30 @@ expect_pass_silent "27. manager 面板(import storybook/manager-api)→ silent(O
 run_hook "/repo/packages/storybook-config/addons/ds-devmode/Panel.tsx" 'import React from "react"
 export const Panel = () => <div className="rounded text-xs">面板</div>'
 expect_warn "27b. 同一段拿掉 manager-api import → block" "M23 / Dim 47 violation"
-# 27c. Edit 片段沒帶 import:讀磁碟上的原檔(真的 Panel.tsx 有 import)→ silent;真的 number-input.tsx 沒有 → block
-run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/storybook-config/addons/ds-devmode/Panel.tsx" \
+# 27c. Edit 片段沒帶 import:讀磁碟上的原檔(真的 ThemeTool.tsx 有 import)→ silent;真的 number-input.tsx 沒有 → block
+run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/storybook-config/addons/ds-devmode/ThemeTool.tsx" \
   '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
-expect_pass_silent "27c. Edit manager 面板片段(磁碟原檔有 import)→ silent"
+expect_pass_silent "27c. Edit manager 工具列片段(磁碟原檔有 import)→ silent"
 run_raw "$(jq -n --arg fp "$PROJECT_ROOT/packages/design-system/src/components/NumberInput/number-input.tsx" \
   '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"x", new_string:"<div className=\"rounded\" />"}}')"
 expect_warn "27d. Edit 一般元件片段(磁碟原檔沒有 import)→ block" "[radius ambiguous default] rounded"
+
+# ── 2026-12-22:DS 元件的 class 寫死字級 / 色值(修前只有產品端會擋)──
+FP28="/repo/packages/design-system/src/components/Foo/foo.tsx"
+run_hook "$FP28" '<h3 className="text-[#333333]">標題</h3>'
+expect_warn "28. DS 元件 text-[#333333] → block" "[color literal in a class] text-[#333333"
+run_hook "$FP28" '<div className="hover:bg-[rgba(0,0,0,0.4)] border-t-[#eee]" />'
+expect_warn "28b. DS 元件 rgba / 單邊框色 → block" "[color literal in a class]"
+run_hook "$FP28" '<span className="text-[13px] tabular-nums">42%</span>'
+expect_warn "28c. DS 元件 text-[13px] → block" "[typography size arbitrary] text-[13px]"
+run_hook "/repo/packages/design-system/src/components/Foo/foo.css" '.foo { font-size: 13px; }'
+expect_warn "28d. DS 元件 .css 的 font-size: 13px → block" "[typography size arbitrary] text-[13px]"
+run_hook "$FP28" '<path className="text-[var(--foreground)] text-[length:var(--font-caption)] w-[13px] text-caption" fill="#fff" />'
+expect_pass_silent "28e. token 變數、非字級的尺寸、SVG 屬性 → silent"
+run_hook "$FP28" "const a = 'text-[10px] leading-none' // @token-registry-ok: badge.spec.md「字體例外」"
+expect_pass_silent "28f. 行尾寫了理由的例外 → silent"
+run_hook "/repo/apps/web/src/order-page.tsx" '<span className="text-[13px] text-[#333333]">42%</span>'
+expect_pass_silent "28g. 產品檔由 check_consumer_app_invariants Pattern 8 判,這裡不重複報"
 
 echo ""
 echo "=== Summary ==="

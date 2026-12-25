@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」 sha:fea39c8f93e7
- * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」 sha:fea39c8f93e7
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「水平溢出那一排「使用者剛動到的那一項」一律**置中**,兩端到底時**夾住**(不留空白)」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
+ * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
  * @gate-contract
+ *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
+ *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
  *         (滑鼠點半露的項目、方向鍵、⌄ 選單選取、縮放視窗 / 容器變窄)之後,使用者剛動到的那一項
@@ -66,12 +73,15 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
+import { InstrumentError, replaceOnce, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
+import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -98,27 +108,30 @@ const SOURCES = [
 // 中心偏離容許值 = horizontal-overflow.spec.md「閘」句的「容器中心 ±2px」(唯一一份規範數字)。原名 TOLERANCE 與
 // switch-thumb-ring-invariant.mjs 的 TOLERANCE = 8 撞名被 named-constant-drift 抓到 —— 那支的 8 是截圖每通道色差(/255),
 // 與這裡的像素距離無關、不是同一個值的兩份,改名分開(2026-11-12)。
-// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:102 「剛動到的那一項中心在容器中心 ±2px」
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md 「剛動到的那一項中心在容器中心 ±2px」
 const CENTER_TOLERANCE_PX = 2
-// 兩側遮擋最寬的估值(scroll 模式:箭頭 32 + 淡出 16)。只用在「還沒量之前」要先估的兩處 —— 找右側半露的項目、
+// 兩側遮擋最寬的估值(scroll 模式:箭頭實際寬 lg 32 + 淡出 16;md 箭頭 28 → 44)。只用在「還沒量之前」要先估的兩處 —— 找右側半露的項目、
 // 自備幾何的可視寬下限;判定用的遮擋寬度一律從實際的 mask-image 讀(maskObstruction),不用這個數字。
-// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「(scroll 模式 48px、menu 模式 16px)」
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md 「md 44px、lg 48px」
 const WIDEST_OBSTRUCTION_PX = 48
 // menu 模式右側淡出的寬度:項目右緣超過「可視寬 − 這個值」= 沒有完整可讀
-// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md:98 「(scroll 模式 48px、menu 模式 16px)」
+// @value-source: packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md 「menu 模式 16px」
 const MENU_FADE_PX = 16
 // 「不是兩端夾住」的餘量:置中所需的 scrollLeft 離兩端至少這麼遠,這一格才算量到「真的在中心」。
 // 必須 > CENTER_TOLERANCE_PX:這樣拿掉 primitive(scrollLeft 留在 0)時,項目中心離容器中心至少這麼遠 → 對照組必紅。
 // 餘量 ≤ 容許值的話「沒捲」與「捲對了」會落進同一個判定(c55c3786 在 CI runner 上兩格縮放對照組沒紅的根因,見 resizePlan)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「取它的 4 倍 = 8px(倍數是 AI 推導)」
 const CLAMP_MARGIN_PX = 8
 // 縮放那一格:可視寬至少要變這麼多才算「寬度真的變了」(比這少 = 視窗縮放沒碰到捲動容器,或自己改的寬度沒生效)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「至少變 16px 才算真的變了(位置是 AI 推導)」
 const RESIZE_MIN_DELTA_PX = 16
 // 自備幾何挑寬度時「右側半露的是哪一項」不能卡在邊界上:改寬度的實際結果容許 ±1px(setVisibleWidth),邊界多留這麼多才不會換人
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「改寬度的結果容許差 1px,邊界要留得比它大,取下一個整數 2px」
 const PICK_STABILITY_PX = 2
 // 揭露探針的上限(只是「等不到」的天花板,綠的路徑都是條件成立就回;design-horizontal-scroll.md 5.4):
 // 動作之後等觸發送達;觸發送達之後等產品要求的位置 / scrollend / 遮罩箭頭跟上
-const REVEAL_TRIGGER_CAP_MS = 5000
-const REVEAL_ARRIVE_CAP_MS = 6000
+const REVEAL_TRIGGER_CAP_MS = WAIT_CAP_MS
+const REVEAL_ARRIVE_CAP_MS = WAIT_CAP_MS
 // selftest 對照組 bias:產品要求的揭露位置整體少這麼多(審查 A 2026-11-14 b05 用的 40)。要遠大於 CENTER_TOLERANCE_PX 與
 // CLAMP_MARGIN_PX,偏完的格才一定判 off-center / unreadable,不會落回容差內
 // @value-role: control-injection — selftest 對照組把揭露位置整體少這麼多,要遠大於容差才一定判紅
@@ -313,7 +326,8 @@ const measureInPage = ([scIndex, itemSel, targetIndex]) => {
     // aria-label 優先(縮圖列的縮圖:圖片版沒有文字、檔案圖示版的文字只有副檔名;Chip / Tab 沒有 aria-label,照舊讀文字)
     label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24),
     left, right: left + r.width, width: sc.clientWidth, scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth,
-    mask: sc.style.maskImage || sc.style.webkitMaskImage || getComputedStyle(sc).maskImage || 'none',
+    // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
+    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
     arrowOverlap,
   }
 }
@@ -472,7 +486,8 @@ const edgeStateInPage = ([scIndex, menuLabel, sinceCalls]) => {
   const calls = probe.calls.filter((c) => c.el === sc)
   return {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, width: sc.clientWidth,
-    mask: sc.style.maskImage || sc.style.webkitMaskImage || getComputedStyle(sc).maskImage || 'none',
+    // 讀瀏覽器算好的值:元素上寫的字串含 var(--field-height-sm) / calc()(箭頭寬跟著密度,2026-12-17),算好的值已換成 px
+    mask: ((c) => (c.maskImage && c.maskImage !== 'none' ? c.maskImage : c.webkitMaskImage) || 'none')(getComputedStyle(sc)),
     arrows: { left: Boolean(host?.querySelector('[data-overflow-arrow="left"]')), right: Boolean(host?.querySelector('[data-overflow-arrow="right"]')) },
     menu: menuLabel ? Boolean(host?.querySelector(`button[aria-label^="${menuLabel}"]`)) : null,
     calls: calls.length, lastLeft: calls.length > sinceCalls ? calls[calls.length - 1].left : null,
@@ -901,7 +916,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
           const trigger = page.locator(`button[aria-label^="${strip.menu}"]`).first()
           if (await trigger.count() === 0) throw fail(strip.story, `${strip.label} 找不到 ⌄ 觸發鈕(aria-label 開頭「${strip.menu}」)`)
           await trigger.click()
-          const option = page.locator('[role="menu"] [role^="menuitem"]', { hasText: list[ti].label }).first()
+          const option = page.locator('[role="menu"][data-state="open"] [role^="menuitem"]', { hasText: list[ti].label }).first()
           await option.waitFor({ state: 'visible', timeout: 5000 })
           const menuMark = await sync.markOf('選單選取')
           await before()
@@ -915,7 +930,7 @@ async function scanBuild(staticDir, { fresh = true, neutralize = 'none', log = c
       const cut = selfCuts.find((c) => c.strip === strip.key)
       log(`  ${strip.label}:${cells.filter((c) => c.strip === strip.key).map((c) => `${c.input}${c.ok ? '✓' : '✗'}`).join(' ')}${cut ? `  〔自備幾何:天然排版下剛點的那一項太靠端點,縮放量不到「需要置中」的格子,可視寬改成 ${cut.width}px 再量〕` : ''}`)
     }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   return { cells, totals, selfCuts }
 }
 
@@ -955,8 +970,9 @@ const REVEAL_SHRINK_PX = 32
 // @value-role: fixture — 使用者滾輪情境的捲動量,是造情境的輸入
 const REVEAL_WHEEL_DELTA_PX = 150
 // 「位置沒動」的容許值(捲過不搶回)
-const HELD_TOLERANCE_PX = 1
+const HELD_TOLERANCE_PX = GEOMETRY_TOLERANCE_PX
 // 使用者的捲動至少要捲開這麼多,「捲過」才算真的發生(滾輪在這台機器上沒把這一排捲開 = 儀器失效)
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 24px(位置是 AI 推導)」
 const USER_SCROLL_MIN_PX = 24
 // 「觸發晚到」對照:第幾個影格才觸發、舊判準要連續幾格不動(原 waitScrollStill 的 12)
 const LATE_TRIGGER_FRAME = 30
@@ -1286,7 +1302,7 @@ export async function scanFixture(staticDir, { runs = FIXTURE_MAIN_RUNS, lateTri
       out.runs.push({ run, cells, planned: plannedFixtureKeys([run]) })
     }
     if (lateTrigger) out.late = await lateTriggerControl(page, fixture)
-  } finally { await browser.close(); await fixture.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await fixture.stop() }
   return out
 }
 
@@ -1494,8 +1510,94 @@ async function selftest() {
   return ok
 }
 
+// ── 原始碼段:程式捲動看不看「減少動態」(lib/scroll-behavior.ts;箭頭翻頁與時間欄把選到的那格捲到中間)──
+const MOTION_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { Star } from 'lucide-react'
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+
+const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
+function Time() {
+  const [value, setValue] = React.useState({ hours: 3, minutes: 0, seconds: 0 })
+  return <div style={{ height: 163, display: 'flex' }}><TimeColumns value={value} onChange={setValue} /></div>
+}
+const CASES: Record<string, () => React.ReactNode> = {
+  tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
+  time: () => <Time />,
+  // 群組標題:可收合 / 不可收合各一個長的、各一個短的
+  labels: () => <SidebarProvider><Sidebar collapsible="none"><SidebarContent>
+    {[true, false].flatMap((c) => ['long', 'short'].map((k) => <SidebarGroup key={k + c} {...(c ? { collapsible: true as const, value: k } : {})}>
+      <SidebarGroupLabel data-label={k + '-' + (c ? 'collapsible' : 'plain')}>{k === 'long' ? '北區門市季度盤點與設備汰換追蹤專案群組' : '收藏'}</SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent>
+    </SidebarGroup>))}
+    <SidebarGroup><SidebarGroupLabel data-label="rich"><Star data-rich-icon="" size={16} aria-hidden /><span data-rich-text="">收藏</span><span data-rich-end="" className="ml-auto">12</span></SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup>
+  </SidebarContent></Sidebar></SidebarProvider>,
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 捲動容器 = 從 inner 往上第一個真的捲得動的祖先;掛上記號給 traceMove 用 */
+const markScroller = async (page, inner, axis) => {
+  const found = await page.evaluate(([sel, x]) => {
+    for (let el = document.querySelector(sel); el; el = el.parentElement) {
+      const room = x ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight
+      if (room > 1 && /auto|scroll/.test(getComputedStyle(el)[x ? 'overflowX' : 'overflowY'])) { el.setAttribute('data-traced', ''); return true }
+    }
+    return false
+  }, [inner, axis === 'x'])
+  if (!found) throw new InstrumentError(`找不到 ${inner} 的捲動容器`)
+}
+const MOTION_ROWS = [
+  ...motionRows({ id: 'arrow-motion', group: 'motion', show: 'tabs', what: '分頁的溢出箭頭翻頁', move: async ({ page }) => {
+    await markScroller(page, '[role="tab"]', 'x')
+    return traceMove(page, '[data-traced]', 'scrollLeft', () => page.click('button[aria-label="向右捲動"]'))
+  } }),
+  ...motionRows({ id: 'time-motion', group: 'motion', show: 'time', what: '時間欄選另一個時', move: async ({ page }) => {
+    await markScroller(page, '[role="option"]', 'y')
+    return traceMove(page, '[data-traced]', 'scrollTop', () => page.locator('[role="listbox"]').first().locator('[role="option"]').nth(5).click())
+  } }),
+  ...['collapsible', 'plain'].map((kind) => ({ id: `label-${kind}`, group: 'label', show: 'labels', what: `側欄群組標題(${kind === 'plain' ? '不可收合' : '可收合'}):長的截成一行、滑過出全文;短的不出`, run: async ({ page }) => {
+    const box = (k) => page.locator(`[data-label="${k}-${kind}"]`).boundingBox()
+    const tip = async (k) => {
+      await page.mouse.move(900, 700, { steps: 4 }) // 一步跳走時 Radix 還沒判完「是不是要移進提示」
+      await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'))
+      const b = await box(k); await page.mouse.move(b.x + 24, b.y + b.height / 2); await page.mouse.move(b.x + 28, b.y + b.height / 2)
+      return page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 1500 }).then((e) => e.textContent(), () => null)
+    }
+    const long = await box('long'), short = await box('short')
+    const shown = { long: await tip('long'), short: await tip('short') }
+    return [Math.abs(long.height - short.height) < 0.5 && shown.long === '北區門市季度盤點與設備汰換追蹤專案群組' && shown.short === null, `高 ${long.height} / ${short.height};提示 ${JSON.stringify(shown)}`]
+  } })),
+  { id: 'label-rich', group: 'label', show: 'labels', what: '側欄群組標題(不可收合)放圖示、文字、靠右的數字:同一行、列高同純文字、照列距排、數字靠右', run: async ({ page }) => {
+    const m = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect()
+      const row = document.querySelector('[data-label="rich"]'), css = getComputedStyle(row)
+      const [icon, text, end] = ['[data-rich-icon]', '[data-rich-text]', '[data-rich-end]'].map(box)
+      return { height: box('[data-label="rich"]').height, plain: box('[data-label="short-plain"]').height, gap: text.left - icon.right, rowGap: parseFloat(css.columnGap), endOff: box('[data-label="rich"]').right - parseFloat(css.paddingRight) - end.right, sameLine: Math.abs(icon.top + icon.height / 2 - text.top - text.height / 2) < 2 }
+    })
+    return [m.sameLine && Math.abs(m.height - m.plain) < 0.5 && Math.abs(m.gap - m.rowGap) < 0.5 && Math.abs(m.endOff) < 0.5, JSON.stringify(m)]
+  } },
+]
+const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
+const MOTION_MUTANTS = [
+  alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
+  alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
+  { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
+    apply: (s) => replaceOnce(replaceOnce(s, /\{isPlainText\(children\) \? <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText> : children\}/, '{children}'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
+  { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
+]
+
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
 if (isDirectRun(import.meta.url)) {
+  // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段
+  if (!ARGS.includes('--source')) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest') })
+  if (sourceExit || ARGS.includes('--source')) process.exit(sourceExit)
   try {
     if (ARGS.includes('--selftest')) {
       const ok = await selftest()

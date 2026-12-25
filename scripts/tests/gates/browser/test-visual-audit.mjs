@@ -4,7 +4,8 @@
  *   保證: scripts/gates/browser/visual-audit.mjs 的幾何 / 顏色斷言引擎(契約 + 讀值 + 判定都住 lib/visual-audit-geometry.mjs)在該紅的時候會紅、該放的時候會放:
  *         padding4Sided 認得 symmetric(all / horizontal / vertical);gap 逐軸讀 row-gap / column-gap,computed `normal` 讀成 0、不再是 parseFloat NaN → 0 的假讀值;
  *         equalHeight / padding4Sided / gap / color / sharesRow 都對選到的全部元素判;選不到 = selectorMissing;場景的 globals(theme / density)與斷言契約壞了在載入時就 throw;
- *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠
+ *         sharesRow(2026-09-30):元素單獨佔一列 / 找不到 peers → 紅,與 peers 同列 → 綠;
+ *         文字對比(2026-12-25,lib/visual-audit-contrast.mjs)任何顏色寫法都量得到、量不到的寫得出原因、規格已定案的不列
  *   紅: (判定表)Field 控件水平內距 {0,12,0,12} 用 symmetric:'all' 判 → 紅;column-gap 12 的 grid(row 是 normal)用 axis:'both' 判 expected 12 → 紅;
  *        expected 對不上 / 第二顆矮 4px / 選不到元素 / 期望色不是合法顏色 / 第三顆顏色不同 → 紅;
  *        未知 type、未知欄位、symmetric 亂寫、axis 亂寫、globals 用 hc / rtl → 載入即 throw
@@ -37,6 +38,8 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../../lib/visual-audit-geometry.mjs'
+import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../../lib/visual-audit-contrast.mjs'
+import { maskComments } from '../../../lib/source-comments.mjs'
 
 let checks = 0
 const ok = (condition, message) => {
@@ -245,6 +248,50 @@ try {
   ok(judge({ name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '[data-tag-root]', scope: '[role="combobox"]' }, rowAlone).length === 1, '→ 紅')
   const rowScoped = await read('#row-alone input', { name: 'r', type: 'sharesRow', selector: '#row-alone input', peers: '#row-ok [data-tag-root]' })
   ok(rowScoped.elements[0].peers === 2, 'sharesRow 沒給 scope → 整頁找 peers(給了 scope 才限在同一個欄位裡)')
+
+  // 文字對比(2026-12-25 K169):修前只認 rgb() 字串,oklch 的字跳過卻算進量過的字數
+  await page.setContent(`
+    <style>
+      :root { --color-green-1: oklch(0.97 0.03 150); --color-green-7: oklch(0.6 0.13 150); --color-green-6: oklch(0.62 0.17 150); --color-blue-6: oklch(0.54 0.22 258); --fg-disabled: oklch(0 0 0 / 0.25); --on-emphasis: #fff; --on-emphasis-dark: oklch(0 0 0 / 0.85) }
+      p { margin: 0; font-size: 14px }
+    </style>
+    <p id="weak" style="color: oklch(0.75 0 0)">不足的字</p>
+    <p id="large" style="color: oklch(0.65 0 0); font-size: 20px">20px 不算大字</p>
+    <p id="huge" style="color: oklch(0.65 0 0); font-size: 24px">24px 是大字</p>
+    <p id="fine" style="color: oklch(0.3 0 0)">夠的字</p>
+    <p id="muted" style="color: oklch(0 0 0 / 0.45)">淡灰字</p>
+    <p id="subtle" style="color: var(--color-green-7); background: var(--color-green-1)">淡綠底的綠字</p>
+    <p id="solid" style="color: var(--on-emphasis); background: var(--color-green-6)">綠底白字</p>
+    <p id="solid-low" style="color: oklch(0.8 0.1 150); background: var(--color-green-6)">綠底上比白字還淡的字</p>
+    <p id="disabled" style="color: var(--fg-disabled)">停用色的字</p>
+    <div data-theme="dark" style="--color-green-6: oklch(0.7 0.23 142)"><p id="island" style="color: var(--on-emphasis); background: var(--color-green-6)">另一個主題的綠底白字</p></div>
+    <div style="background: var(--color-blue-6)"><p id="banner" data-theme="dark" style="--color-blue-6: oklch(0.63 0.22 258); color: oklch(1 0 0 / 0.85)">底在外層主題、字在深色那一塊</p></div>
+    <p id="reader" style="position: absolute; width: 1px; height: 1px; overflow: hidden; color: #fff">只給讀屏的字</p>
+    <p id="layered" style="color: oklch(0.3 0 0); background: oklch(0 0 0 / 0.7)">疊了半透明深底的深字</p>
+    <p id="gradient" style="color: oklch(0.75 0 0); background: linear-gradient(red, blue)">漸層上的字</p>
+    <p id="faded" style="opacity: 0.4"><span>半透明的字</span></p>
+    <p id="rgb" style="color: rgb(200, 200, 200)">rgb 不足</p>
+    <p id="see-through" style="color: rgba(0, 0, 0, 0.3)">rgb 半透明不足</p>
+    <p id="off" aria-disabled="true" style="color: rgb(200, 200, 200)">停用的字</p>
+    <p id="deco" aria-hidden="true" style="color: rgb(200, 200, 200)">裝飾的字</p>`)
+  const text = judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }))
+  const names = (list) => list.map((item) => item.selector.split('#')[1]).join()
+  ok(text.sampled === 16 && text.measured === 14 && Object.values(text.unmeasured).reduce((sum, nodes) => sum + nodes, 0) === 2, `看到 16 個字(標了停用、裝飾、只給讀屏的不算)、量了 ${text.measured} 個、沒量 2 個`)
+  ok(text.unmeasured['底是漸層或圖'] === 1 && text.unmeasured['整塊半透明(opacity)'] === 1, `沒量到的寫得出原因(${JSON.stringify(text.unmeasured)})`)
+  ok(names(text.insufficient) === 'weak,large,solid-low,disabled,layered,see-through', `oklch 不足、20px 的字照 4.5 判、實心底上比白配綠還淡、停用色卻沒標停用、疊在半透明底上才不足、半透明的字 → 都列出(${names(text.insufficient)})`)
+  ok(names(text.violations) === 'rgb', `修前就會紅的那一種(兩邊都是 rgb)照舊紅,新量到的不進 violations(${names(text.violations)})`)
+  ok(text.settled['淺色的淡灰字'] === 1 && text.settled['類別色淡底上的第 7 階字'] === 1 && text.settled['類別色實心底上的前景'] === 3, `規格已定案的三種都認得(實心底那種含頁面裡另一個主題的一塊)、不列(${JSON.stringify(text.settled)})`)
+  const weak = text.insufficient[0]
+  ok(weak.fg === '#aeaeae' && weak.bg === '#ffffff' && weak.ratio === 2.22, `讀到的就是畫面上的顏色(${weak.fg} / ${weak.bg} = ${weak.ratio})`)
+  // 已知清單:同一種字色 / 底色才認;寫了 stories 就只認那幾則;真的清單每一列都要有理由
+  const samples = await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES })
+  const row = { fg: weak.fg, bg: weak.bg, why: '對照' }
+  const listed = (known, story) => judgeTextContrast(samples, { known, story }).insufficient.map((item) => item.fg).includes(weak.fg)
+  ok(!listed([row], '甲') && listed([{ ...row, bg: '#000000' }], '甲') && !listed([{ ...row, stories: ['甲'] }], '甲') && listed([{ ...row, stories: ['甲'] }], '乙'), '登記過的不再列;底色不同、不是登記的那一則 → 照列')
+  const knownRows = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../..', KNOWN_CONTRAST_PATH), 'utf8')).rows
+  ok(knownRows.length > 0 && knownRows.every((item) => /^#[0-9a-f]{6}$/.test(item.fg) && /^#[0-9a-f]{6}$/.test(item.bg) && item.why?.length >= 12 && (!item.stories || item.stories.length > 0)) && new Set(knownRows.map((item) => `${item.fg}/${item.bg}`)).size === knownRows.length, `已知清單 ${knownRows.length} 列都有顏色與理由、沒有重複`)
+  const lines = describeTextContrast([{ name: '甲', contrast: text }, { name: '乙', contrast: text }])
+  ok(/看到 32 個字,量了 28 個、沒量 4 個/.test(lines[0]) && lines.some((line) => /#aeaeae \/ #ffffff {2}對比 2\.22\(要 4\.5\)× 2,例:甲「不足的字」/.test(line)), '整趟合計印得出量了幾個、沒量幾個與不足的清單')
 } finally {
   await browser.close()
 }
@@ -255,6 +302,10 @@ try {
 {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   // 腳本路徑寫成靜態字面值、以 cwd 定位(治理來源政策 harness-source-inventory:Node argv 的腳本運算元必須可審閱,計算出來的路徑不算)
+  for (const args of [['--judge=pixels'], ['--judge=content', '--update-baseline']]) {
+    const bad = spawnSync(process.execPath, ['scripts/gates/browser/visual-audit.mjs', '--static', ...args], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 })
+    ok(bad.status === 1 && /--judge 只收 all \/ stability \/ content/.test(bad.stderr), `${args.join(' ')} → 開始前就停(exit 1)`)
+  }
   const runCli = (base) => spawnSync(process.execPath, ['scripts/gates/browser/visual-audit.mjs', '--static', '--scope=changed', '--no-diff', '--no-a11y', `--base=${base}`], { cwd: REPO, encoding: 'utf-8', timeout: 60_000 })
   const bad = runCli('no-such-ref-for-control')
   ok(bad.status === 1 && /INSTRUMENT-FAIL:--base=no-such-ref-for-control/.test(bad.stderr), `--base 指到不存在的 ref → exit 1 + INSTRUMENT-FAIL 指名(不退回 origin/main 猜;實得 exit ${bad.status})`)
@@ -272,7 +323,7 @@ try {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   const source = readFileSync(join(REPO, 'scripts/gates/browser/visual-audit.mjs'), 'utf-8')
   const problems = (text) => {
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    const code = maskComments(text, { kind: 'ts' })
     const found = []
     if (/\bwaitForTimeout\s*\(/.test(code)) found.push('有 waitForTimeout(')
     const openCall = code.slice(code.indexOf('await openStory(page, url, {')).split(/\n\s*\}\)\n/)[0]
@@ -284,7 +335,8 @@ try {
   const current = problems(source)
   ok(current.length === 0, `visual-audit 截圖路徑沒有固定睡眠,開完與滑過後都等排隊中的計時器(問題:${current.join('、') || '無'})`)
   const mutants = {
-    '互動類開完固定睡 1200ms': source.replace('beforeSettle: isInteractive ? null :', 'beforeSettle: isInteractive ? (p) => p.waitForTimeout(1200) :'),
+    '字串裡有註解記號、固定睡眠在後面': `${source}\nconst glob = 'src/*'\nawait page.waitForTimeout(1200)\n/* 說明 */\n`, // BL-817 同族;固定等待:對照組的突變內容,不是本檔的等待
+    '互動類開完固定睡 1200ms': source.replace('beforeSettle: isInteractive ? null :', 'beforeSettle: isInteractive ? (p) => p.waitForTimeout(1200) :'), // 固定等待:對照組的突變內容,不是本檔的等待
     'openStory 拿掉 pendingTimers': source.replace(/\n\s*pendingTimers: true,\n/, '\n'),
     '滑過後不等計時器': source.replace("settle: (p) => waitForImages(p, { ledger: imageLedger, label, pendingTimers: true })", 'settle: (p) => waitForImages(p, { ledger: imageLedger, label })'),
   }
@@ -300,7 +352,7 @@ try {
   const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
   const source = readFileSync(join(REPO, 'scripts/gates/browser/visual-audit.mjs'), 'utf-8')
   const problems = (text) => {
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+    const code = maskComments(text, { kind: 'ts' })
     const calls = [...code.matchAll(/(?<!const )reviewStateFile\(([^)]*)\)/g)].map((m) => m[1])
     const found = []
     if (calls.length < 3) found.push(`只找到 ${calls.length} 處 reviewStateFile( 呼叫(滑過 / 聚焦 / 點擊各一處)`)
@@ -312,6 +364,7 @@ try {
   const current = problems(source)
   ok(current.length === 0, `檢視頁狀態圖檔名都寫明種類與鍵、settle 都等計時器(問題:${current.join('、') || '無'})`)
   const mutants = {
+    '字串裡有註解記號、少帶種類的呼叫在後面': `${source}\nconst glob = 'src/*'\nreviewStateFile(scenario.file, row.key)\n/* 說明 */\n`, // BL-817 同族
     '滑過少帶種類': source.replace("reviewStateFile(scenario.file, 'hover', row.key)", 'reviewStateFile(scenario.file, row.key)'),
     '種類打錯': source.replace("reviewStateFile(scenario.file, 'click', c.key)", "reviewStateFile(scenario.file, 'tap', c.key)"),
     '聚焦後不等計時器': source.replace("label: `${label} 聚焦 ${key}`, pendingTimers: true", "label: `${label} 聚焦 ${key}`"),
@@ -320,4 +373,4 @@ try {
     ok(text !== source && problems(text).length > 0, `對照組「${name}」被抓到(${problems(text).join('、') || '沒抓到 —— 查法壞了'})`)
   }
 }
-console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面 + CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)
+console.log(`\n✅ test-visual-audit:${checks} 題全過(判定表 + 合成 DOM 讀值兩面(幾何、文字對比)+ CLI base 解析 + 截圖路徑無固定睡眠 + 狀態圖檔名)`)

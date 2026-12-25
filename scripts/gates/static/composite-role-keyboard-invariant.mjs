@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」 sha:141ba1cd59bc
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鐵律:宣告了 composite 角色,就必須真的實作那套鍵盤 「**只寫角色、不接方向鍵 = 對輔助科技的空頭承諾**」
 /**
  * @gate-contract
  *   保證: 任何宣告 composite 角色(grid/listbox/tree/tablist/menu/menubar/radiogroup/treegrid)的檔案,同檔案裡拿得出方向鍵或焦點管理的證據;拿不出來就是對輔助科技的空頭承諾
@@ -31,12 +31,20 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
-/** WAI-ARIA 1.2 的 composite 家族 + APG「Developing a Keyboard Interface」列出需要 managing focus 的 pattern。 */
+/**
+ * WAI-ARIA 1.2 的 composite 家族 + APG「Developing a Keyboard Interface」列出需要 managing focus 的 pattern。
+ * `toolbar`(2026-12-19 BL-633 加):APG Toolbar「Tab and Shift + Tab: Move focus into and out of the toolbar.」+ ← → 換控件
+ * (https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/);DS 規則 keyboard-model-canonical.md「工具列:整條一站 + ← →」。
+ * 下游回報過的形狀就是 `<div role="toolbar">{tools.map(…)}</div>` 每顆一站(BL-633 evidence[12])。
+ */
 const COMPOSITE_ROLES = Object.freeze([
-  'grid', 'listbox', 'tree', 'tablist', 'menu', 'menubar', 'radiogroup', 'treegrid',
+  'grid', 'listbox', 'tree', 'tablist', 'menu', 'menubar', 'radiogroup', 'treegrid', 'toolbar',
 ])
 
 /**
@@ -49,7 +57,7 @@ const ROLE_RE = new RegExp(
 )
 
 /** 鍵盤/焦點管理存在的證據。任一命中即算有人負責。 */
-const EVIDENCE_RE = /onKeyDown|addEventListener\(\s*['"`]keydown|aria-activedescendant|RovingFocus|useRovingTabIndex|tabIndex\s*=\s*\{?\s*-1|KeyboardEvent/
+const EVIDENCE_RE = /onKeyDown|addEventListener\(\s*['"`]keydown|aria-activedescendant|RovingFocus|useRovingTabIndex|useToolbarKeyboard|tabIndex\s*=\s*\{?\s*-1|KeyboardEvent/
 
 /** 逐行 escape:同一行或上一行寫明理由。 */
 const ESCAPE_RE = /@composite-role-allow/
@@ -63,13 +71,8 @@ const ESCAPE_RE = /@composite-role-allow/
  * 本檔檔頭自己寫了「寧可漏抓不要誤抓」,第一版就違反了 ——
  * 誤抓會讓人加 escape 敲衍,比漏抓更貴。下方 selftest 把這 7 種形狀收成對照組。
  */
-export function stripNonCode(source) {
-  let out = source
-  const blank = (m) => m.replace(/[^\n]/g, ' ')
-  out = out.replace(/\/\*[\s\S]*?\*\//g, blank)          // 區塊註解 + JSDoc
-  out = out.replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + blank(m.slice(p1.length)))  // 行註解(不誤殺 http://)
-  out = out.replace(/<code>[\s\S]*?<\/code>/g, blank)     // 文件展示的程式碼片段
-  return out
+export function stripNonCode(source, path) {
+  return maskComments(source, { path }).replace(/<code>[\s\S]*?<\/code>/g, (m) => m.replace(/[^\n]/g, ' ')) // 文件展示的程式碼片段
 }
 
 /** 該位置是不是落在字串裡面(= 不是真的 JSX 屬性)。 */
@@ -92,7 +95,8 @@ function insideString(source, index) {
 export function findEmptyCompositePromises(files) {
   const problems = []
   for (const { path, source: raw } of files) {
-    const source = stripNonCode(raw)
+    if (!raw.includes('role')) continue // 整檔沒有 role,不必判讀註解
+    const source = stripNonCode(raw, path)
     const lines = raw.split('\n')
     const hasEvidence = EVIDENCE_RE.test(source)
     ROLE_RE.lastIndex = 0
@@ -102,7 +106,7 @@ export function findEmptyCompositePromises(files) {
       const role = m[1] || m[2]
       const lineIndex = source.slice(0, m.index).split('\n').length - 1
       const nearby = [lines[lineIndex - 1] ?? '', lines[lineIndex] ?? ''].join('\n')
-      if (ESCAPE_RE.test(nearby)) continue
+      if (ESCAPE_RE.test(realMarkers(nearby))) continue
       if (hasEvidence) continue
       problems.push({ path, role, line: lineIndex + 1 })
     }
@@ -111,8 +115,8 @@ export function findEmptyCompositePromises(files) {
 }
 
 function trackedSourceFiles() {
-  const out = execFileSync('git', ['ls-files', 'packages/design-system/src'], { cwd: ROOT, encoding: 'utf8' })
-  return out.split('\n')
+  const out = execFileSync('git', ['ls-files', '-z', 'packages/design-system/src'], { cwd: ROOT, encoding: 'utf8' })
+  return splitNulPaths(out)
     .filter((p) => /\.(tsx|ts)$/.test(p))
     .map((p) => ({ path: p, source: readFileSync(join(ROOT, p), 'utf8') }))
 }
@@ -157,8 +161,23 @@ function selftest() {
       <Bad note="一排 MenuItem 塞進 Popover 會失去 menu 語意（role='menu' 缺失）" />
     )
   `
+  // 工具列(2026-12-19 BL-633):下游回報的形狀 = 只寫 role="toolbar"、每顆一站 → 紅;接了共用的工具列鍵盤 → 綠
+  const toolbarBare = `
+    export const RichTextToolbar = ({ tools }) => (
+      <div role="toolbar" aria-label="格式">{tools.map((t) => <Button key={t.id} />)}</div>
+    )
+  `
+  const toolbarWired = `
+    const keyboard = useToolbarKeyboard()
+    export const RichTextToolbar = ({ tools }) => (
+      <div role="toolbar" aria-label="格式" ref={keyboard.ref}>{tools.map((t) => <Button key={t.id} />)}</div>
+    )
+  `
   const cases = [
     ['只寫角色、沒有任何鍵盤證據 → 必須紅', bad, 1],
+    ['只寫 role="toolbar"、每顆一站(BL-633 下游形狀)→ 必須紅', toolbarBare, 1],
+    ['role="toolbar" 接了 useToolbarKeyboard → 必須綠', toolbarWired, 0],
+    ['字串裡有註解記號(image/*),違規寫在它後面 → 仍要抓到', `const accept = 'image/*'\n${bad}\n/* 說明 */`, 1],
     ['同檔有 onKeyDown / activedescendant → 必須綠', good, 0],
     ['帶逐行 escape 註解 → 必須綠', escaped, 0],
     ['寫成 role={role} 的預設值形式 → 仍要抓到(只認雙引號會漏)', braced, 1],

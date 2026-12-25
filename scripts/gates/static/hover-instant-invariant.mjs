@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「不寫任何會把該屬性一起過渡的宣告:`transition-colors`、`transition-opacity`、`transition-all`、不帶後綴的 `transition`、列出該屬性的 `transition-[…]`;ring 另含 `transition-shadow`。」 sha:09542d30132a
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors`」 sha:09542d30132a
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「不寫任何會把該屬性一起過渡的宣告:`transition-colors`、`transition-opacity`、`transition-all`、不帶後綴的 `transition`、列出該屬性的 `transition-[…]`;ring 另含 `transition-shadow`。」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#hover 回饋不做過渡 「**唯一的例外(已登記)**:Checkbox、Radio(RadioGroupItem)與 Switch 保留 `transition-colors`」
  * @gate-contract
  *   保證: DS 原始碼(.tsx 與 .ts,不含 story)裡,同一個 class 宣告單位(一個 cn()/cva()/clsx() 呼叫、一個 *className 屬性、
  *         一個 class 值的 const / 物件屬性、或一段單獨的字串)不會同時有「hover 驅動的顏色 / 外框 / 顯隱變化」與
@@ -71,7 +71,9 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitVariants, utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
 /** escape 註解要寫在過渡那一行上方幾行內 */
@@ -95,20 +97,8 @@ const OPEN_AS_HOVER_VARIANT = /^group-data-\[state=open\]\//
 /** 目標是偽元素的變體:過渡掛在 `after:` 上,只過渡那條偽元素,跟元素本身的 hover 無關(分頁底線) */
 const PSEUDO_ELEMENT_VARIANT = /^(?:before|after|placeholder|file|marker|selection|backdrop|first-letter|first-line|details-content)$/
 
-/** 把一個 class 拆成變體鏈與 utility:`:` 只在方括號 / 圓括號外才算分隔 */
-function splitClass(token) {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of token) {
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1)
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = ''; continue }
-    cur += ch
-  }
-  parts.push(cur)
-  const utility = parts.pop().replace(/^!/, '').replace(/!$/, '')
-  return { variants: parts, utility }
-}
+/** 變體鏈與去掉 `!` 的 utility */
+const splitClass = (token) => ({ variants: splitVariants(token).variants, utility: utilityBase(token) })
 
 /** `[&>svg]` / `[&_x]` / `*` 這類「換到子元素」的變體:選擇器在括號外有組合子(`>` `~` `+` 或代表空白的 `_`) */
 function isChildTargetVariant(v) {
@@ -265,7 +255,7 @@ const parse = (source, path) => {
   return sf
 }
 
-const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(l))
+const isEscaped = (lines, line) => lines.slice(Math.max(0, line - LOOKBACK), line + 1).some((l) => ESCAPE.test(realMarkers(l)))
 
 /**
  * 一個檔裡:
@@ -454,6 +444,7 @@ if (isMain && process.argv.includes('--selftest')) {
   const cases = [
     ['hover 底色 + transition-colors', positive, 1],
     ['data-[hovered] 底色 + transition-all', positiveAttr, 1],
+    ['圓括號簡寫的底色(括號裡的冒號不是變體分隔)', `const a = cn('transition-colors', 'hover:bg-(color:--row-bg)')`, 1],
     ['寫了 escape 註解', escaped, 0],
     ['有 hover 底色但沒有過渡', negativeNoTransition, 0],
     ['過渡與 hover 底色相距 20 行以上(兩個 cn())', negativeFar, 0],
@@ -485,10 +476,10 @@ if (isMain && process.argv.includes('--selftest')) {
     if (!ok) bad++
   }
   // 跨檔對照組:Calendar 事件的真實形狀(hover 底色在 .ts 的色表、過渡在 .tsx,中間隔一個變數)。
-  // 2026-11-25 事件長相那一包起:全天 / 跨日長條取 CAT_EVENT(可點)/ CAT_SUBTLE(唯讀),neutral 取 CAT_EVENT_NEUTRAL 的同兩鍵,
+  // 2026-11-25 事件長相那一包起:全天 / 跨日長條取 CAT_EVENT,neutral 取 CAT_EVENT_NEUTRAL.event(2026-12-24 起唯讀的也一樣,不再另外取 CAT_SUBTLE),
   // 有時段事件是透明列 + 色條(CAT_ACCENT 只給顏色),滑過寫在 .tsx 字面上(2026-09-25 首版是 CAT_ACCENT `border-l-[3px]` + 單一 colorClass 那個形狀)。
   const tokensTs = `/** Calendar event */\nexport const CAT_EVENT: Record<Hue, string> = {\n  blue: 'bg-[var(--color-blue-1)] text-[var(--color-blue-7)] hover:bg-[var(--color-blue-2)]',\n}\nexport const CAT_SUBTLE: Record<Hue, string> = {\n  blue: 'bg-[var(--color-blue-1)] text-[var(--color-blue-7)]',\n}\nexport const CAT_ACCENT: Record<Hue, string> = {\n  blue: 'bg-[var(--color-blue-6)]',\n}\nexport const CAT_EVENT_NEUTRAL = {\n  event: 'bg-secondary text-foreground hover:bg-secondary-hover',\n  subtle: 'bg-secondary text-foreground',\n  accent: 'bg-[var(--color-neutral-9)]',\n} as const\n`
-  const calendarTsx = (withTransition) => `import { CAT_EVENT, CAT_SUBTLE, CAT_ACCENT, CAT_EVENT_NEUTRAL } from '@/design-system/tokens/categorical-color'\nfunction MonthEventPiece({ color, isBar, mode }: Props) {\n  const barClass = color === 'neutral'\n    ? (mode.readOnly ? CAT_EVENT_NEUTRAL.subtle : CAT_EVENT_NEUTRAL.event)\n    : (mode.readOnly ? CAT_SUBTLE[color] : CAT_EVENT[color])\n  const accentClass = color === 'neutral' ? CAT_EVENT_NEUTRAL.accent : CAT_ACCENT[color]\n  return isBar ? (\n    <div className={cn('flex items-center h-full rounded-[inherit] px-[var(--calendar-gap)]${withTransition ? ' transition-colors' : ''}', barClass)} />\n  ) : (\n    <div className={cn('flex items-center h-full rounded-[inherit]', !mode.readOnly && 'hover:bg-neutral-hover')}>\n      <span className={cn('shrink-0 rounded-sm', accentClass)} />\n    </div>\n  )\n}\n`
+  const calendarTsx = (withTransition) => `import { CAT_EVENT, CAT_ACCENT, CAT_EVENT_NEUTRAL } from '@/design-system/tokens/categorical-color'\nfunction MonthEventPiece({ color, isBar }: Props) {\n  const barClass = color === 'neutral'\n    ? CAT_EVENT_NEUTRAL.event\n    : CAT_EVENT[color]\n  const accentClass = color === 'neutral' ? CAT_EVENT_NEUTRAL.accent : CAT_ACCENT[color]\n  return isBar ? (\n    <div className={cn('flex items-center h-full rounded-[inherit] px-[var(--calendar-gap)]${withTransition ? ' transition-colors' : ''}', barClass)} />\n  ) : (\n    <div className={cn('flex items-center h-full rounded-[inherit]', 'hover:bg-neutral-hover')}>\n      <span className={cn('shrink-0 rounded-sm', accentClass)} />\n    </div>\n  )\n}\n`
   const project = (withTransition) => new Map([
     ['tokens/categorical-color.ts', tokensTs],
     ['components/Calendar/calendar.tsx', calendarTsx(withTransition)],

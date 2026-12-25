@@ -7,7 +7,7 @@
 #   3. 完成。每次 push main → Netlify auto rebuild。
 #
 # 註:本 repo 無獨立 deploy workflow — deploy 全經 Netlify Git integration(讀本 file build command)。
-# CI 只有 audit.yml(tsc + lint:imports + build);sync-design-system.yml 是接收設計系統新版的升級 workflow(repository_dispatch),不是 CI。
+# CI 只有 audit.yml(Verify consumer:治理檢查、typecheck、lint:imports、build、a11y);sync-design-system.yml 是接收設計系統新版的升級 workflow(repository_dispatch),不是 CI。
 
 [build]
   command = "npm run build-storybook"
@@ -20,7 +20,10 @@
 # managed file to the repository root, so pin Netlify in the Netlify UI: set the site environment
 # variable NODE_VERSION to the version in scripts/.node-version, and change it when a release note says
 # that file changed. Do not add NODE_VERSION here or a root .node-version: either would be a second copy
-# in this repository that upgrades never update.
+# in this repository that upgrades never update. The production build below stops when the two versions
+# differ (the last good deploy stays live); previews and branch deploys do not check.
+[context.production]
+  command = '[ "$(node --version)" = "v$(cat scripts/.node-version)" ] || { echo "Netlify runs Node $(node --version). Set the site environment variable NODE_VERSION to $(cat scripts/.node-version), then deploy again." >&2; exit 1; }; npm run build-storybook'
 
 # 免費密碼保護 — Edge Function 自己做 HTTP Basic Auth(見下方「Access control」+ netlify/edge-functions/basic-auth.ts)。
 # 設 env var STORYBOOK_BASIC_AUTH="user:password"(多組空格分隔)→ 站台跳帳密彈窗;fail-closed-v1:未設或格式壞 → 503 鎖站。

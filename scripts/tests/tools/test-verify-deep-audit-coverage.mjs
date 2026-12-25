@@ -35,7 +35,6 @@ import {
   validateDeepAuditRunManifest,
   validateDeepAuditRunProviderBindings,
   validateDeepAuditEvidenceEnvelope,
-  writeDeepAuditEvidenceEnvelope,
   writeDeepAuditEvidenceEnvelopeBatch,
 } from '../../lib/deep-audit-evidence-contract.mjs'
 import {
@@ -86,7 +85,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../.
 
 const realHookPlan = loadHookEvidencePlan({ repoRoot: repositoryRoot })
 assert.deepEqual(hookDimensionNumbers(realHookPlan), [
-  1, 4, 11, 13, 18, 21, 29, 30, 31, 34, 35, 37, 39, 47, 52, 53, 54, 56, 57,
+  1, 4, 18, 21, 29, 30, 31, 34, 35, 37, 39, 47, 52, 53, 54, 56, 57,
   59, 60, 61, 63, 65, 67, 69, 70, 71, 73, 74, 76, 78, 79, 80, 81, 82, 89,
 ])
 assert.equal(realHookPlan.hookDimensions.every((record) => record && typeof record === 'object' && Number.isInteger(record.dim)), true)
@@ -219,7 +218,7 @@ try {
     sourceOutputOverlaps: [],
   })
   write('scripts/data/governance-build-graph.json', `${JSON.stringify({
-    $schema: './schemas/governance-build-graph.schema.json',
+    $schema: '../schemas/governance-build-graph.schema.json',
     schemaVersion: 5,
     stages: [
       stage('audit-rubric', 'deep-audit-rubric', ['governance-manifest']),
@@ -227,6 +226,8 @@ try {
     ],
   }, null, 2)}\n`)
   write('.husky/pre-commit', '#!/bin/sh\n')
+  write('.husky/commit-msg', '#!/bin/sh\n')
+  write('.husky/pre-push', '#!/bin/sh\n')
   write('scripts/gates/static/governance-build-graph.mjs', '// fixture global build-graph input\n')
   write('scripts/tests/gates/static/test-governance-build-graph.mjs', '// fixture global build-graph test input\n')
   write('scripts/schemas/governance-build-graph.schema.json', readFileSync(resolve(repositoryRoot, 'scripts/schemas/governance-build-graph.schema.json'), 'utf8'))
@@ -639,11 +640,13 @@ try {
   }), /CI trust receipt.*invalid or open shape/)
   console.log('✓ judgment/A1b reject generic and uncertified concrete providers even with complete-looking JSON')
 
-  const written = writeDeepAuditEvidenceEnvelope({ repoRoot: fixture, relativePath: 'deterministic/dim-1.json', envelope })
-  assert(existsSync(written.path))
+  const items = [{ relativePath: 'deterministic/dim-1.json', envelope }]
+  const written = writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items })
+  assert(existsSync(written.paths[0]))
+  throwsBlocked(() => writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items }), /publish root already exists/)
   throwsBlocked(
-    () => writeDeepAuditEvidenceEnvelope({ repoRoot: fixture, relativePath: 'deterministic/dim-1.json', envelope }),
-    /cannot be created exclusively/,
+    () => writeDeepAuditEvidenceEnvelopeBatch({ repoRoot: fixture, items, appendExistingCategory: true }),
+    /would overwrite existing evidence:dim-1\.json/,
   )
 
   const waived = prepareDeepAuditRun({

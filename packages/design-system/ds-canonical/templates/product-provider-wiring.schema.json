@@ -20,7 +20,7 @@
         "schemaVersion": { "const": 2 },
         "engine": { "const": "node-posix-toolchain-v2" },
         "minimumNodeVersion": { "const": "22.13.0" },
-        "exactNpmVersion": { "const": "11.19.0" },
+        "exactNpmVersion": { "const": "11.21.3" },
         "supportedHostPlatforms": {
           "type": "array",
           "prefixItems": [{ "const": "darwin" }, { "const": "linux" }],
@@ -70,11 +70,12 @@
         { "const": "setup:governance" },
         { "const": "setup:provider-cli" },
         { "const": "sync-all" },
-        { "const": "sync:workspace-dependencies" }
+        { "const": "sync:workspace-dependencies" },
+        { "const": "verify:consumer" }
       ],
       "items": false,
-      "minItems": 9,
-      "maxItems": 9
+      "minItems": 10,
+      "maxItems": 10
     },
     "settings": {
       "type": "object",

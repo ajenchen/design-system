@@ -6,7 +6,7 @@ import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Badge } from '@/design-system/components/Badge/badge'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Plus } from 'lucide-react'
-import { TutorialPage, TutorialSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocText, TutorialPage, TutorialSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 
 const meta: Meta = {
@@ -16,9 +16,7 @@ const meta: Meta = {
     layout: 'padded',
     docs: {
       description: {
-        component: `
-圓角系統。四檔(sm 2px / md 4px / lg 8px / full),照元素的用途選 —— 用途表與機器判定見 radius.spec.md「四檔」。
-        `,
+        component: '依用途選圓角。一般元件用 4px，浮層外框用 8px，另有小色塊與圓形的專用尺寸。',
       },
     },
   },
@@ -27,7 +25,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 export const Overview: Story = {
   name: '總覽',
   render: () => (
@@ -35,22 +32,22 @@ export const Overview: Story = {
     // 段落之間 loose × 2(md 32 / lg 48)、段落標題 h2 + 淺分隔線 —— 原本 space-y-loose 讓四個圓角段之間只剩 16px,
     // 與段內「名稱 → 樣本」幾乎一樣近;名稱列原本是 12px 的 code + 說明(手刻的段落標題)
     <TutorialPage>
-      <TutorialSection title="rounded-sm(2px)— 極小指示(短邊 ≤ 10px)">
+      <TutorialSection title="小色塊（短邊 ≤ 10px） · rounded-sm · 2px">
         <div className="flex flex-wrap gap-[var(--layout-space-tight)] items-center">
           <div className="flex gap-[var(--layout-space-loose)] items-center">
             <div aria-hidden="true" className="rounded-sm bg-primary h-2 w-2" />
             <div aria-hidden="true" className="rounded-sm bg-success h-2 w-2" />
             <div aria-hidden="true" className="rounded-sm bg-error h-2 w-2" />
           </div>
-          <span className="text-caption text-fg-muted">圖表圖例色塊(8×8):md 4px 在 8×8 上接近 50% 圓,sm 2px 保留「色塊」而非「膠囊」的意思</span>
+          <DocText>8 × 8px 的圖例用 2px 圓角，仍看得出方形。</DocText>
         </div>
       </TutorialSection>
 
-      <TutorialSection title="rounded-md(4px)— 一般元件">
+      <TutorialSection title="一般元件 · rounded-md · 4px">
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-center">
           {/* 2026-10-01:Input / Tag 原為手刻仿製(自帶 12px / 8px 水平內距),改消費真元件 —— 圓角樣本必須就是元件本身,
               元件改了這裡跟著變,不會出現「token 頁的 Tag 與真 Tag 長得不一樣」的漂移。
-              樣本字用真實情境(story-rules.md「❌ 佔位符」);DS 沒有 Card 元件,原本那個手畫的「Card」框拿掉(登記簿 B01 不亂造 DS 沒有的元件)。
+              樣本字用真實情境(example-selection.md「把理由寫給讀者」);DS 沒有 Card 元件,原本那個手畫的「Card」框拿掉(登記簿 B01 不亂造 DS 沒有的元件)。
               「新增任務」是圓角樣本、這頁沒有任務清單:按了跳「已新增任務」會宣稱一件畫面上沒發生的事(登記簿 A13),先不接;
               點了要不要有反應,跟「純比外觀的按鈕格」併成同一題等 user 決定(在那之前不替它編結果) */}
           <Button variant="primary" startIcon={Plus}>新增任務</Button>
@@ -59,20 +56,20 @@ export const Overview: Story = {
         </div>
       </TutorialSection>
 
-      <TutorialSection title="rounded-lg(8px)— 浮層外殼">
+      <TutorialSection title="浮層外框 · rounded-lg · 8px">
         {/* 原本是手畫的「Popover」浮層殼(M23 手刻浮層殼子規則 / 登記簿 B35:浮層一律消費 Popover);token 頁不開真浮層蓋住下方段落,改連到 Popover 頁看實物 */}
-        <p className="text-body text-fg-secondary">
-          Dialog、Popover、Dropdown 等浮層使用 rounded-lg,實際樣子見{' '}
-          <StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">Popover → 篩選面板</StoryLink>。
-        </p>
+        <DocText>
+          提示文字（Tooltip）沿用 4px。8px 的外框請見{' '}
+          <StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。
+        </DocText>
       </TutorialSection>
 
-      <TutorialSection title="rounded-full(9999px)— Pill / 圓形">
+      <TutorialSection title="膠囊與圓形 · rounded-full · 9999px">
         <div className="flex gap-[var(--layout-space-loose)] items-center">
           {/* 2026-10-01:原為手刻仿製 —— 計數「3」自帶 20px 高 / 6px 內距(真 Badge 是 16px 高、4px 內距,樣本與元件已漂移)、
               「Badge」文字膠囊在 DS 裡根本沒有對應元件(DS 的 Badge 是計數指示器)。改消費真元件,
               並換成 radius.spec.md「rounded-full」列出的 Avatar / Switch */}
-          {/* 人員頭像滑過一律出名片(登記簿 B21「我說所有」;avatar.spec.md「ALL person avatars,無例外」) */}
+          {/* 人員頭像滑過一律出名片(登記簿 B21「我說所有」;avatar.spec.md「Avatar HoverCard 原則」) */}
           <Avatar
             size={32}
             src={SAMPLE_PEOPLE.alice.avatarSrc}

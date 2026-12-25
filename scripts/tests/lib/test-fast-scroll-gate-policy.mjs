@@ -7,10 +7,9 @@
  * 已知會紅的必須紅、已知該綠的必須綠。數字來源是 GitHub Actions 的 job log,逐筆註明 commit。
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」 sha:30293ad48954
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,10 +18,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
 import { attributeLongFrames, chunkKey, compareAttribution, cpuInLongFrames, invokerKey, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR } from '../../lib/fast-scroll-gate-policy.mjs'
+import { castDrawTimes } from '../../lib/cdp-trace-summary.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioVerdict, refRatioDecision, ratioZoneText, ratioLimitsFor, STRUCTURE_CHANGE_RATIO_CAP, mannWhitneyGreaterP, logWelchGreater, studentTUpperP, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, median, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, nextExtraRound, estimateRoundMs, readExtraLedger, chargeExtraLedger, MIN_PRESENTED_FRAMES, aaNoise, combineWithAA, roundOrderOf, pinnedMechanismPlan, pinnedComparable, AA_NOISE_SHARE, extraRoundPlan, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, aaMechanismCheck, gpPointerLabels, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, restyleDecision, pinnedRowStats, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const gateSrc0 = readFileSync(new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url), 'utf8')
-const LIMIT = 400 // CI 的 --assert-max-blank-ms
+const BLANK_MS_LIMIT = 400 // CI 的 --assert-max-blank-ms
 const CASES = [
   // [名稱, 每趟的最長連續空白 ms, 期望判定]
   ['eb5b42fc 已發布版(CI 綠)', [276, 282], 'pass'],
@@ -48,7 +48,7 @@ const LONG_TASK_CASES = [
 
 let fail = 0
 for (const [name, vals, want] of CASES) {
-  const got = gateVerdict(vals, LIMIT, CEILING_FACTOR.blank)
+  const got = gateVerdict(vals, BLANK_MS_LIMIT, CEILING_FACTOR.blank)
   const ok = got === want
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} ${name} | ${vals.join(' / ')}ms → ${got}(期望 ${want})`)
@@ -290,7 +290,7 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
   //     (中位數 15.3、p90 18.6)。那是 A/A 之前、pinned 與兩支 selftest 都還在這個 job 的時候 —— 拆出 pinned 之後只會更短,保守沿用。
   //   · verify-browser-datatable-pinned(2026-11-16 拆出,覆核二 SF-R3):還沒有 CI 實測,用 2026-11-15 兩份像素 job log 的時間戳估的最壞值
   //     (2026-11-16 A25 覆核二修補,追蹤改計分 2 → 9 趟:準備 156 秒 + 量測 9 + 追蹤 9 + 開跑前判定 3 全落慢峰 37.3 秒 + 追蹤開銷 9 × 10 秒
-  //     ≈ 17.2 分;改前 11.5 分;ci.yml 該 job 檔頭)。推送後換成實測。
+  //     ≈ 17.2 分;改前 11.5 分)。推送後換成實測。
   const SLOWEST_MS = { 'verify-browser-datatable': 23.6 * 60_000, 'verify-browser-datatable-pinned': 17.2 * 60_000 }
   const ciYml = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const jobBlockOf = (id) => ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).find((b) => b.startsWith(`${id}:\n`)) ?? ''
@@ -417,6 +417,141 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   if (!edge) fail++
   console.log(`${edge ? '✓' : '✗'} 畫面推進|凍住 → ${frozen.advanceGapMean}ms(整窗);沒有簽章 → ${noSig.advanceGapMean}(呼叫端必須明說,不可當 0)`)
 }
+// ── 捲動中最長多久沒有新畫面、只剩骨架底多久(2026-12-22,BL-709;lib stillPictureStats)────────────────────
+// 真實逐幀:CI run 51036597044 釘選欄上捲,受測的第一趟。[相對毫秒, 中央區墨跡, 捲動欄簽章末 4 碼]。
+// 2005 → 3160ms 之間送出 8 張,簽章完全相同(骨架底每一列一樣、捲了列高的整數倍),同一段 DOM 的捲動位置一路在走。
+const SEQ_SKELETON = [[0, 0.137, 3727], [196, 0.137, 6243], [232, 0.137, 6243], [275, 0.124, 6889], [384, 0.136, 8218], [434, 0.135, 9456], [565, 0.135, 9456], [588, 0.025, 5757], [604, 0.025, 9261], [632, 0.025, 5757], [839, 0.057, 7409], [1048, 0.135, 9456], [1181, 0.056, 7066], [1249, 0.025, 5757], [1452, 0.09, 4347], [1474, 0.025, 5757], [1759, 0.061, 3604], [1778, 0.025, 9261], [1972, 0.025, 5757], [2005, 0.025, 9261], [2228, 0.025, 9261], [2254, 0.025, 9261], [2484, 0.025, 9261], [2497, 0.025, 9261], [2726, 0.025, 9261], [2742, 0.025, 9261], [2926, 0.025, 9261], [2943, 0.025, 9261], [3160, 0.025, 5757], [3356, 0.132, 4121], [3554, 0.132, 4121], [3697, 0.132, 4121]]
+{
+  const toStill = (seq) => seq.map(([ms, centerInk, scrollSig]) => ({ ts: ms / 1000, centerInk, scrollSig }))
+  const cell = (name, got, want) => {
+    const ok = Object.entries(want).every(([k, v]) => (Number.isNaN(v) ? Number.isNaN(got[k]) : Math.round(got[k]) === v))
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 沒有新畫面|${name} → 最長 ${Math.round(got.stillMaxMs)}ms 沒有新畫面、只剩骨架底 ${got.skeletonOnlyFrames} 張 ${Math.round(got.skeletonOnlyMaxMs)}ms${ok ? '' : `(應為 ${JSON.stringify(want)})`}`)
+  }
+  const real = toStill(SEQ_SKELETON)
+  cell('真實那一趟:畫面一直在動、只是都是骨架', stillPictureStats(real, 3.735), { stillMaxMs: 285, skeletonOnlyFrames: 17, skeletonOnlyMaxMs: 1578 })
+  // 對照:只看簽章的舊算法把同一段讀成停住 1155ms —— 兩個算法真的不同,不是同一件事換名字
+  const bySig = advanceGapStats(real, 3.735).advanceGapMax
+  if (Math.round(bySig) !== 1155) fail++
+  console.log(`${Math.round(bySig) === 1155 ? '✓' : '✗'} 沒有新畫面|同一段只看簽章 → ${Math.round(bySig)}ms(把「都是骨架」讀成「停住」)`)
+  // 反面:有列內容、畫面真的停住,一毫秒都不能少算;合成器在那段送的補畫幀(簽章沒變、有列)不算新畫面
+  cell('有列、真的停 500ms(中間補畫一張)→ 照算 500ms', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.13, 2], [350, 0.13, 2], [600, 0.13, 3]]), 0.7), { stillMaxMs: 500, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
+  // 反面:只剩骨架底而且一張新的都沒送 → 照算,不因為是骨架就放過
+  cell('只剩骨架底、又停住 800ms → 照算 800ms', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.02, 2], [900, 0.02, 2], [1000, 0.13, 3]]), 1.1), { stillMaxMs: 800, skeletonOnlyFrames: 2, skeletonOnlyMaxMs: 900 })
+  cell('停在骨架底直到觀測窗結束 → 骨架底算到窗尾', stillPictureStats(toStill([[0, 0.13, 1], [100, 0.02, 2]]), 2.1), { stillMaxMs: 100, skeletonOnlyFrames: 1, skeletonOnlyMaxMs: 2000 })
+  cell('捲了卻一張新畫面都沒有 → 整個觀測窗', stillPictureStats(toStill([[0, 0.13, 1], [500, 0.13, 1]]), 3), { stillMaxMs: 3000, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 })
+  cell('舊紀錄沒有簽章 → 量不到(呼叫端要明說,不可當 0)', stillPictureStats([{ ts: 0, centerInk: 0.13 }, { ts: 0.1, centerInk: 0.13 }]), { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN })
+}
+// ── 截圖的時間戳會晚:「最長沒有新畫面」改用畫出來的時刻(2026-12-22;2026-12-23 更正配對;lib/cdp-trace-summary.mjs pairCasts、castDrawTimes、stillOnDrawnClock)──
+{
+  const say = (name, ok, got) => { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 畫出的時刻|${name} → ${got}`) }
+  // 一列 = 一次畫面更新(ms):draw 合成器畫出、begin / end 擷取開始與完成、vsync 預計顯示的時刻、by 誰觸發;begin 是 null = 被擷取器擋掉;sent: false = 拍了沒送到
+  const up = (draw, begin, end, vsync, by = 'compositor', more = {}) => ({ draw, begin, end, vsync, by, sent: begin != null, ...more })
+  const eventsOf = (rows) => rows.flatMap((r, i) => [
+    ...(r.draw == null ? [] : [{ name: 'DrawFrame', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: r.draw * 1000, pid: 1, tid: 1 }]),
+    ...(r.begin == null ? [] : [{ name: 'Capture', cat: 'gpu.capture', ph: 'b', ts: r.begin * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` }, args: { trigger: r.by } },
+      { name: 'Capture', cat: 'gpu.capture', ph: 'e', ts: r.end * 1000, pid: 1, tid: 2, id2: { local: `0x${i}` }, args: { result: 1, timestamp_micros: Math.round((r.key ?? r.vsync) * 1000) - 900_000 } }]),
+  ])
+  // 截圖時間戳的兩種意義:display = 預計顯示的時刻(159);delivery = 完成之後才送到(147)
+  const CLOCKS = { display: (r) => r.vsync + 2.2, delivery: (r, i) => r.end + 0.3 + (i % 4) * 1.4 }
+  // 擷取要多久:真實的 14 筆(2026-12-23 本機手勢捲動,ms)。每一筆不一樣長,是分得出兩種時間戳的原因
+  const TOOK = [17.4, 18.2, 17.8, 16.6, 23.3, 19.9, 13.1, 28, 24.1, 15, 19.2, 15.1, 27.4, 16.1]
+  const castsOf = (rows, clock) => rows.filter((r) => r.sent).map((r, i) => CLOCKS[clock](r, i) * 1000)
+  const timesOf = (rows, clock) => castDrawTimes(eventsOf(rows), castsOf(rows, clock))
+  const ms = (t) => t.drawnUs.map((u) => Math.round(u / 1000)).join()
+  const stillOf = (rows, clock, read = timesOf) => { const casts = castsOf(rows, clock), at = read(rows, clock).drawnUs; return Math.round(stillPictureStats(casts.map((t, i) => ({ ts: t / 1e6, drawnTs: at[i] / 1e6, centerInk: 0.13, scrollSig: i }))).stillMaxMs) }
+  // 真實的樣子(2026-12-23 本機 159 的一段,時刻取整):擷取要 13–20ms,預計顯示的時刻早於擷取完成
+  const HEAD = [0, 1, 2, 3, 4].map((i) => up(1000 + i * 17, 1001 + i * 17, 1001 + i * 17 + TOOK[i], 1000 + i * 17 - (i % 3)))
+  // 停下的那一張:1420 就畫出來,擷取器擋掉、250ms 後自己補拍(補拍那一筆沒有對應的新畫面)
+  const LATE = [...HEAD, up(1420, null, null, null), up(null, 1669, 1687, 1667, 'refresh'), up(1760, 1761, 1779, 1767)]
+  // 真的晚畫的就是晚:沒拍到 1420 那張,1669 又畫一次才拍到
+  const SLOW = [...HEAD, up(1420, null, null, null), up(1669, 1670, 1688, 1667), up(1760, 1761, 1779, 1767)]
+  const UNSEEN = [...HEAD, up(1300, null, null, null), up(1600, 1601, 1619, 1600)]
+  const LOST = [...HEAD, up(1090, 1091, 1105, 1090, 'compositor', { sent: false }), up(1140, 1141, 1159, 1140)]
+  // 一段正常捲動,之後把第 k 張起(連同畫出、擷取、時間戳)整段延後 600ms
+  const V = 1000 / 60, smooth = Array.from({ length: 14 }, (_, i) => up(1000 + i * V, 1001 + i * V, 1001 + i * V + TOOK[i], 1000 + i * V))
+  const later = (rows, k, by = 600) => rows.map((r, i) => (i < k ? r : { ...r, draw: r.draw + by, begin: r.begin + by, end: r.end + by, vsync: r.vsync + by }))
+  // 2026-12-22 的讀法:不管哪一種時間戳都當成「完成之後才送到」,配不到就默默用截圖時間
+  const naive = (rows, clock) => {
+    const done = rows.filter((r) => r.begin != null).map((r) => [r.end * 1000, r.begin * 1000]), draws = rows.filter((r) => r.draw != null).map((r) => r.draw * 1000)
+    let k = 0, d = -1, last = -Infinity
+    return { drawnUs: castsOf(rows, clock).map((t) => { let shot = null; while (k < done.length && done[k][0] <= t + 2000) shot = done[k++][1]; if (shot != null) while (d + 1 < draws.length && draws[d + 1] <= shot + 12_000) d++; return (last = Math.max(last, shot != null && d >= 0 ? Math.min(t, draws[d]) : t)) }) }
+  }
+  for (const clock of Object.keys(CLOCKS)) {
+    const got = (rows) => timesOf(rows, clock)
+    say(`${clock}|認得出是哪一種時間戳`, got(smooth).clock === clock && got(LATE).clock === clock, `${got(smooth).clock} / ${got(LATE).clock}`)
+    say(`${clock}|晚 250ms 才補拍的那一張 → 算它真的畫出來的 1420ms`, ms(got(LATE)) === '1001,1018,1035,1052,1069,1420,1761', ms(got(LATE)))
+    say(`${clock}|1669ms 又畫一次才拍到 → 照算 1670ms`, ms(got(SLOW)) === '1001,1018,1035,1052,1069,1670,1761', ms(got(SLOW)))
+    say(`${clock}|畫了、沒人拍到的那一張不算`, ms(got(UNSEEN)) === '1001,1018,1035,1052,1069,1601', ms(got(UNSEEN)))
+    say(`${clock}|拍了、沒送到的那一筆不會配給別張`, ms(got(LOST)) === '1001,1018,1035,1052,1069,1141', ms(got(LOST)))
+    say(`${clock}|中間停 600ms → 讀得到`, stillOf(later(smooth, 7), clock) === 617, `${stillOf(later(smooth, 7), clock)}(沒停 ${stillOf(smooth, clock)})`)
+    say(`${clock}|最後那一張晚 600ms → 讀得到`, stillOf(later(smooth, 13), clock) === 617, stillOf(later(smooth, 13), clock))
+  }
+  // 停手後的畫面沒拍到、停捲重畫才拍到(2026-12-23 本機 159 四趟都是這個形狀):1420 就畫完整了,1669 只多掛畫面外的列
+  const swaps = [1410, 1660, 1750].map((t) => ({ name: 'ActivateLayerTree', cat: 'disabled-by-default-devtools.timeline.frame', ph: 'I', ts: t * 1000, pid: 1, tid: 1 }))
+  const page = (st, missing, at = 1405) => contentAtOf([{ t: 1000, visible: 9, missing: 0, empty: 0, st: 100, lst: 100 }, { t: 1300, visible: 9, missing: 4, empty: 0, st: 600, lst: 600 }, { t: at, visible: 9, missing, empty: 0, st, lst: st }, { t: 1650, visible: 9, missing: 0, empty: 0, st: 600, lst: 600 }], (t) => t * 1000)
+  const back = (contentAt, more = swaps) => ms(castDrawTimes([...eventsOf(SLOW), ...more], castsOf(SLOW, 'delivery'), { contentAt })).split(',').at(-2)
+  say('沒拍到的 1420 那次,頁面已經跟拍到時同一個樣子 → 算 1420ms', back(page(600, 0)) === '1420', back(page(600, 0)))
+  say('對照組:那一刻還有 4 列沒掛上(真的停住) → 照算 1670ms', back(page(600, 4)) === '1670', back(page(600, 4)))
+  say('對照組:那一刻捲動位置不同 → 照算 1670ms', back(page(580, 0)) === '1670', back(page(580, 0)))
+  say('對照組:頁面變成這個樣子之後沒換過圖層樹(只搬動捲動位置) → 照算 1670ms', back(page(600, 0, 1415)) === '1670', back(page(600, 0, 1415)))
+  say('對照組:只認「完成之後送到」的讀法,在 display 上讀不到最後那一張晚 600ms', stillOf(later(smooth, 13), 'display', naive) < 100 && stillOf(later(smooth, 13), 'delivery', naive) > 580, `display ${stillOf(later(smooth, 13), 'display', naive)} / delivery ${stillOf(later(smooth, 13), 'delivery', naive)}`)
+  // 穩定捲動時瀏覽器把 `timestamp_micros` 改寫成平滑的節奏(真實的樣子:前一段準、之後愈差愈多):準的那幾張認出是哪一種,其餘照順序
+  const eased = smooth.map((r, i) => (i < 5 ? r : { ...r, key: r.vsync + (i - 4) * 9 }))
+  say('後面九張的鍵被改寫 → 照樣每一張都對', ms(timesOf(eased, 'display')) === ms(timesOf(smooth, 'display')) && timesOf(eased, 'display').clock === 'display', ms(timesOf(eased, 'display')))
+  // 真的位移剛好落在計票的格線上(一半的張數落在這一格、一半在下一格),差一個節拍的假位移卻全部在同一格:不把相鄰格一起算就會選到假的
+  const BEAT = 16.67, split = Array.from({ length: 24 }, (_, i) => up(1000 + i * BEAT, 1001 + i * BEAT, 1001 + i * BEAT + TOOK[i % TOOK.length], 1000 + i * BEAT, 'compositor', { key: 1000 + i * BEAT }))
+  const splitGot = castDrawTimes(eventsOf(split), split.map((r, i) => (r.vsync + 2.225 + (i % 2 ? 0.005 : -0.005)) * 1000))
+  say('真的位移被切成兩格 → 不會選到差一個節拍的假位移', splitGot.clock === 'display' && ms(splitGot) === split.map((r) => Math.round(r.begin)).join(), splitGot.clock)
+  // 抽掉一張、旁邊的鍵又被改寫:配給離擷取開始最近的那一組
+  const torn = eased.map((r, i) => (i === 9 ? { ...r, sent: false } : r))
+  say('鍵被改寫的那段又有一筆沒送到 → 空著的是沒送到的那一筆', ms(timesOf(torn, 'display')) === ms(timesOf(smooth.filter((_, i) => i !== 9), 'display')), ms(timesOf(torn, 'display')))
+  // 只認得出是哪一種、但有一張截圖找不到它的擷取(兩筆的事件不在追蹤裡)
+  const gone = eventsOf(smooth).filter((e) => !['0x7', '0x8'].includes(e.id2?.local))
+  for (const [name, events, casts] of [
+    ['追蹤裡少了兩筆擷取', gone, castsOf(smooth, 'display')],
+    ['預計顯示的時間戳、擷取卻沒有記鍵', eventsOf(smooth).map((e) => ({ ...e, args: { trigger: e.args?.trigger } })), castsOf(smooth, 'display')],
+    ['追蹤裡什麼都沒有', [], castsOf(smooth, 'display')],
+    ['只有 4 張', eventsOf(smooth.slice(0, 4)), castsOf(smooth.slice(0, 4), 'display')],
+  ]) { const t = castDrawTimes(events, casts); say(`${name} → 整趟用截圖時間,一張都不混`, t.basis === 'no-data' && t.clock === null && t.drawnUs.join() === casts.join(), t.basis) }
+  // 只認畫出來的時刻:拿不到 = 沒量到,不拿截圖時間頂替;重量只補這一項
+  const vals = [{ stillBasis: 'drawn', stillMaxMs: 200, stillMaxCastMs: 450 }, { stillBasis: 'cast', stillMaxMs: 459, stillMaxCastMs: 459 }, { stillMaxMs: 99 }].map(stillOnDrawnClock)
+  say('拿不到的那一趟 = 沒量到,別趟不換算法,舊紀錄照讀', vals.join() === '200,NaN,99', vals.join(' / '))
+  const lost = { stillBasis: 'cast', stillMaxMs: 459, blankFrames: 3 }
+  say('重量的也拿不到 → 不動', takeStillFrom(lost, { stillBasis: 'cast', stillMaxMs: 300 }) === false && lost.stillMaxMs === 459, lost.stillMaxMs)
+  say('重量拿到 → 只換這一項,原本那趟看到的空白留著', takeStillFrom(lost, { stillBasis: 'drawn', stillMaxMs: 170, blankFrames: 0 }) && stillOnDrawnClock(lost) === 170 && lost.blankFrames === 3, `${lost.stillMaxMs} / 空白 ${lost.blankFrames}`)
+}
+// ── 釘選欄畫的是不是中央區那一列(2026-12-22,BL-709;lib pinnedRowStats,消費者 data-table-pinned-alignment.mjs)─────
+{
+  // 一列 40px、看得見 8 列。釘選欄 / 中央區各自從第幾列開始;off = 釘選欄往下錯開幾 px;bare = 中央區沒有列、只剩骨架底
+  const H = 320, rowsAt = (first, off = 0) => Array.from({ length: H }, (_, y) => (y - off < 0 ? first - 1 : first + Math.floor((y - off) / 40)))
+  const none = Array(H).fill(-1)
+  const cell = (name, input, want) => {
+    const got = pinnedRowStats(input), ok = Object.entries(want).every(([k, v]) => got[k] === v)
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 釘選欄列號|${name} → ${got.usable ? (got.misaligned ? `對不上(差 ${got.rowsOff} 列)` : '同一列') : '量不到'}${ok ? '' : `(應為 ${JSON.stringify(want)},得 ${JSON.stringify(got)})`}`)
+  }
+  const at = (n) => rowsAt(n)
+  cell('同一列', { pinned: at(100), scroll: at(100), cell: at(100) }, { usable: true, misaligned: false, ruler: 0 })
+  cell('中央區只剩骨架底、釘選欄同一列(表格先畫釘選欄)', { pinned: at(100), scroll: at(100), cell: none }, { usable: true, misaligned: false })
+  // 兩容器的表格快捲時的樣子:中央區捲到第 100 列、只剩骨架底,釘選欄還停在第 0 列。舊算法只比釘選欄與中央區自己的格 → 一個像素都比不到、整張丟掉
+  cell('中央區只剩骨架底、釘選欄停在捲動前的舊列', { pinned: at(0), scroll: at(100), cell: none }, { usable: true, misaligned: true, rowsOff: -100, bare: true })
+  cell('錯開剛好 10 列(舊算法只看個位數,看不出來)', { pinned: at(90), scroll: at(100), cell: at(100) }, { misaligned: true, rowsOff: -10, bare: false })
+  cell('上下錯開 13px', { pinned: rowsAt(100, 13), scroll: at(100), cell: at(100) }, { misaligned: true, rowsOff: -1 })
+  cell('跟尺差 1px(兩層各自取整)、跟中央區的格同一條線', { pinned: rowsAt(100, 1), scroll: at(100), cell: rowsAt(100, 1) }, { misaligned: false, ruler: 1 })
+  cell('釘選欄也只剩骨架底 → 沒有列號可比,不當成對得上', { pinned: none, scroll: at(100), cell: none }, { usable: false, misaligned: false })
+  cell('尺放錯 → 尺跟中央區自己的格差一整列高', { pinned: at(100), scroll: at(101), cell: at(100) }, { ruler: 40 * 8 })
+  const boxes = [
+    ['兩份一樣大', { w: 1178, h: 690 }, { w: 1178, h: 690 }, false],
+    ['差 1px(取整)', { w: 1178, h: 690 }, { w: 1177, h: 690 }, false],
+    ['參考把釘選欄也量進來(寬 140)', { w: 1178, h: 690 }, { w: 1318, h: 690 }, true],
+    ['高度不同', { w: 1178, h: 690 }, { w: 1178, h: 650 }, true],
+  ]
+  for (const [name, a, b, want] of boxes) { const got = centerBoxDiffers(a, b), ok = !!got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 中央區那一塊|${name} → ${got ?? '可以比'}`) }
+  const unknown = centerBoxDiffers({ w: undefined, h: 690 }, { w: 1178, h: 690 })
+  if (unknown !== null) fail++
+  console.log(`${unknown === null ? '✓' : '✗'} 中央區那一塊|舊資料沒有大小 → 不判`)
+}
 // ── 長工歸因(2026-10-14 R1d;lib/long-frame-attribution.mjs)──────────────────────────────────────────
 // 閘每次跑都印「長工裡的時間花在哪個檔的哪個進入點」。這裡驗:檔名 key 在兩份建置之間對得起來、一個影格拆成的各格
 // 加總 = 影格長度(不重算、不漏算)、量測樁不混進產品程式碼、並排表取中位數、CPU 取樣只算落在長影格裡的樣本。
@@ -471,7 +606,7 @@ const presentedMean = (seq) => (seq[seq.length - 1][0] - seq[0][0]) / (seq.lengt
   // 把 `if (loaf)` 改成 `if (false)` 原本整套照樣全綠 —— 頁內程式只在瀏覽器裡跑,這裡只能驗它接在哪條線上)
   const observes = /observe\(\{ type: 'long-animation-frame', buffered: true \}\)/.test(gateSrc0) &&
     /\n {2}if \(loaf\) \{\n {4}try \{\n {6}new PerformanceObserver\(/.test(gateSrc0) &&
-    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION \}\)/.test(gateSrc0)
+    /const ATTRIBUTION = ATTRIBUTION_MODE !== 'off'\n/.test(gateSrc0) && /addInitScript\(INIT, \{ loaf: ATTRIBUTION(?:, [^}]*)? \}\)/.test(gateSrc0)  // 2026-12-16:INIT 另帶 ag(AG Grid 37 示範頁的量法),loaf 仍要由 ATTRIBUTION 傳
   const defaultOn = /const ATTRIBUTION_MODE = arg\('attribution', 'on'\)/.test(gateSrc0)
   const returns = /loafs: S\.loafs\.filter\(\(l\) => l\.s \+ l\.d >= S\.t0\)/.test(gateSrc0)
   const sites = ['attributeLongFrames', 'compareAttribution', 'cpuInLongFrames', 'licenseHint', 'longTaskCoverage'].map((n) => [n, countCallSites(gateSrc0, n)])
@@ -519,10 +654,11 @@ else console.log(`✓ 可達性:閘真的消費 classifyRun(${callSites} 個呼�
   const decisionSites = countCallSites(gateSrc, 'refRatioDecision')
   const confirmSites = countCallSites(gateSrc, 'ratioDecisions')
   const advanceSites = countCallSites(gateSrc, 'advanceGapStats')
-  const picksAdvance = /pick: \(r\) => r\.g\?\.advanceGapMean \?\? NaN/.test(gateSrc)
-  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && picksAdvance
+  const stillSites = countCallSites(gateSrc, 'stillPictureStats')
+  const picksAdvance = /pick: \(r\) => r\.g\?\.advanceGapMean \?\? NaN/.test(gateSrc) && /relGate\(RATIO_CHECKS\.stillMax\)/.test(gateSrc)
+  const ok = decisionSites >= 1 && confirmSites >= 1 && advanceSites >= 1 && stillSites >= 1 && /pick: \(r\) => stillOnDrawnClock\(r\.g\)/.test(gateSrc) && countCallSites(gateSrc, 'takeStillFrom') >= 1 && picksAdvance
   if (!ok) fail++
-  console.log(`${ok ? '✓' : '✗'} 可達性:refRatioDecision ${decisionSites} 個、ratioDecisions ${confirmSites} 個、advanceGapStats ${advanceSites} 個呼叫點;幀距取畫面推進 ${picksAdvance ? '是' : '否'}`)
+  console.log(`${ok ? '✓' : '✗'} 可達性:refRatioDecision ${decisionSites} 個、ratioDecisions ${confirmSites} 個、advanceGapStats ${advanceSites} 個、stillPictureStats ${stillSites} 個呼叫點;幀距取畫面推進 ${picksAdvance ? '是' : '否'}`)
   // 灰區加量:閘真的問 nextExtraRound、真的用 extraRoundPlan 估與挑份數、真的讀寫共用帳本(覆核:整段拿掉原本照樣全綠)
   const extraSites = Object.fromEntries(['nextExtraRound', 'extraRoundPlan', 'readExtraLedger', 'chargeExtraLedger'].map((n) => [n, countCallSites(gateSrc, n)]))
   // 帳本在 CI 上真的是整個 job 共用的那一份:預設路徑取 $RUNNER_TEMP(拿掉就退回每次呼叫各算一份,上面的序列對照組就是那個後果)
@@ -567,12 +703,12 @@ const CB = {
 // `--inject-runs` 直接餵合成的 run 進判定段(不開瀏覽器),把三種局面的**退出碼與訊息**鎖住。
 {
   const tmp = mkdtempSync(join(tmpdir(), 'fast-scroll-inject-'))
-  const GESTURE_PX = 6000 // 閘的預設手勢距離;覆蓋率門檻是它的 MIN_SCROLL_COVERAGE 倍
+  const GESTURE_PX = DEFAULT_GESTURE_PX
   // 字面路徑 + cwd:治理 harness 的來源審查只接受**字面字串**的 script 運算元
   // (非字面的一律判成 unreviewable,會擋掉整個 runner —— 2026-09-21 我自己剛踩過一次)。
   const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
   const usableFrames = Array.from({ length: 12 }, () => ({ missing: 0, empty: 0 }))
-  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, fillMs: 10, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
+  const usableG = { presented: 20, bandsPerFrame: 24, blankFrames: 0, blankMs: 0, longTaskMs: 40, frameGapMs: 20, shellFrames: 0 }
   // 幀數不足 = 儀器失效(classifyRun 會判作廢)
   const starvedG = { ...usableG, presented: 3 }
 
@@ -606,6 +742,48 @@ const CB = {
     const r = runGate(runs, LIMITS)
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 一趟拿不到畫出來的時刻(2026-12-24,CI run 51565263133 逐趟的數字:畫出來的時刻 / 截圖時間)──
+  // 參考的名字刻意不是分支名:「執行期零差異就跳過」讀不到它、照判,結果與 git 狀態無關
+  const stillRun = (build, drawn, cast) => ({ build, mode: 'gesture', g: { ...usableG, stillBasis: drawn == null ? 'cast' : 'drawn', stillMaxMs: drawn ?? cast, stillMaxCastMs: cast, skeletonOnlyFrames: 0, skeletonOnlyMaxMs: 0 }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
+  const stillRef = [[314, 314], [269, 269], [334, 332]].map((v) => stillRun('no-such-ref', ...v))
+  const stillCases = [
+    ['每一趟都有畫出來的時刻 → 依它判綠,截圖時間 438 / 461 / 459 不算', [[161, 438], [196, 461], [180, 459]], (r) => r.status === 0 && /✓ branch\/gesture:捲動中最長多久沒有新畫面/.test(r.out)],
+    ['一趟拿不到(重量也沒有)→ 儀器失效,不指控變慢', [[161, 438], [196, 461], [null, 459]], (r) => r.status === 1 && /branch\/gesture:捲動中最長多久沒有新畫面 —— \*\*儀器失效\*\*/.test(r.out) && !/分支確實比較慢|超過硬上限/.test(r.out)],
+    ['畫出來的時刻真的變慢 → 照樣紅', [[459, 700], [438, 690], [461, 710]], (r) => r.status === 1 && /✗ branch\/gesture:捲動中最長多久沒有新畫面中位數 459ms/.test(r.out)],
+  ]
+  for (const [name, mine, want] of stillCases) {
+    const r = runGate([...mine.map((v) => stillRun('branch', ...v)), ...stillRef], ['--ref=no-such-ref', '--assert-max-frame-gap-ms=600'])
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 列殼(已停用,任何機器都不出殼;data-table-scroll-performance.spec.md「快速捲動的列殼」)──
+  // `cost: 692` = 一個視窗要畫 692ms 的慢機器:從前這種機器會自動跳過這條斷言,現在照判。
+  const shellRun = (build, shellFrames, cost = 20) => ({ build, mode: 'gesture', g: { ...usableG, shellFrames, shellMax: shellFrames ? 14 : 0 }, shellCost: { cost }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
+  const shellCases = [
+    ['三趟都沒有列殼 → 綠', [0, 0, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 0 && /✓ branch\/gesture:出現列殼的幀數 0 \/ 0 \/ 0/.test(r.out), '沒有列殼時不得紅'],
+    ['三趟裡一趟出現 1 幀 → 紅(判最差一趟,不判中位數)', [0, 1, 0].map((n) => shellRun('branch', n)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 1 幀/.test(r.out), '一幀都不准'],
+    ['慢機器出殼 → 照樣紅,不跳過', [9, 10, 10].map((n) => shellRun('branch', n, 692)),
+      (r) => r.status === 1 && /✗ branch\/gesture:出現列殼的幀數最差一趟 10 幀/.test(r.out), '任何機器都不出殼,機器慢不是理由'],
+    ['只有參考建置出殼 → 不判(參考是基準,不是受測對象)', [...[0, 0, 0].map((n) => shellRun('branch', n)), ...[9, 9, 9].map((n) => shellRun('main', n))],
+      (r) => r.status === 0 && !/main\/gesture:出現列殼的幀數/.test(r.out), '參考自己的行為不得把受測的閘弄紅', ['--ref=main']],
+  ]
+  for (const [name, runs, want, why, extra = []] of shellCases) {
+    const r = runGate(runs, ['--assert-max-shell-frames=0', ...extra])
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
+  }
+  // ── 呈現幀零空白:判最差一趟(BL-943)。改成看中位數,三趟裡白了一趟就會過 ──
+  const blankFrameRuns = (values) => values.map((n) => ({ build: 'branch', mode: 'gesture', g: { ...usableG, blankFrames: n, blankMaxBands: n ? 3 : 0, blankLongestMs: n * 16 }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] }))
+  for (const [name, values, want] of [
+    ['三趟都沒有空白幀 → 綠', [0, 0, 0], (r) => r.status === 0 && /✓ branch\/gesture:\*\*目的地\*\*呈現幀零空白/.test(r.out)],
+    ['三趟裡一趟 1 幀空白 → 紅(判最差一趟,不判中位數)', [0, 1, 0], (r) => r.status === 1 && /✗ branch\/gesture:\*\*目的地\*\*呈現幀不得有空白,實測最差一趟 1 幀/.test(r.out)],
+  ]) {
+    const r = runGate(blankFrameRuns(values), ['--assert-max-blank-frames=0'])
+    if (want(r)) console.log(`✓ 行為:${name}`)
+    else { console.log(`✗ 行為:${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }
   // ── 對參考的比值判定:呼叫端的行為(2026-10-14)────────────────────────────────────
   // 用「中央區最長連續空白」那一條(不受「零執行期差異就跳過」影響,判定結果與 git 狀態無關)。注入模式不能加量,灰區直接終判。
@@ -650,6 +828,28 @@ const CB = {
     ['幀距 1.69×、秩檢定分得開(a893fa72 那三趟)→ 紅,理由寫「秩檢定分得開」不寫「完全分開」', gapRuns([231.8, 232.7, 223.0], [146.5, 131.0, 137.4]),
       (r) => ran(r) && r.status === 1 && /超過硬上限,而且秩檢定分得開/.test(r.out) && !/兩邊完全分開/.test(r.out), '5 對 5 時 p ≤ 0.05 不代表完全分開'],
   ]
+  // 捲動中最長多久沒有新畫面(2026-12-22,BL-709):平均過、最長一次紅。數字都是 CI 真實三趟(依 lib stillPictureStats 從當時存的逐幀紀錄重算)
+  const maxRun = (build, max, mean) => { const r = gapRun(build, mean); return { ...r, g: { ...r.g, stillMaxMs: max } } }
+  const maxRuns = (branch, main, aa, [mb, mm]) => [...branch.map((ms) => maxRun('branch', ms, mb)), ...main.map((ms) => maxRun(NOGIT_REF, ms, mm)), ...aa.map((ms) => maxRun(`${NOGIT_REF}~aa`, ms, mm))]
+  const meanPassed = (r) => /✓ branch\/mouse:畫面推進的幀距平均中位數/.test(r.out)
+  const maxFailed = (r) => /✗ branch\/mouse:捲動中最長多久沒有新畫面/.test(r.out)
+  gapCases.push(
+    ['最長一次 1.31×、完全分開(run 49777724142 滑鼠滾輪:287 / 304 / 273 對 239 / 217 / 220),平均 0.93× → 平均那條過、最長一次紅', maxRuns([287, 304, 273], [239, 217, 220], [218, 220, 247], [93, 100]),
+      (r) => ran(r) && meanPassed(r) && maxFailed(r) && r.status === 1, '平均看不到「中間停一下」,只有這一條看得到'],
+    ['最長一次 1.67×(run 49907116669 滑鼠滾輪:438 / 404 / 428 對 256 / 344 / 219,同一份參考自己差 1.29×),平均 1.03× → 對兩份參考都分得開才紅,這一輪紅', maxRuns([438, 404, 428], [256, 344, 219], [331, 246, 338], [103, 100]),
+      (r) => ran(r) && meanPassed(r) && maxFailed(r) && r.status === 1, 'A/A 不乾淨但兩份參考都紅時不得放行'],
+    ['最長一次 1.31×、同一份程式碼(b87d5db3:227 / 311 / 351 對 237 / 280 / 232,2026-09-19 誤紅的那三趟)→ 綠,落在跑間雜訊內', maxRuns([227, 311, 351], [237, 280, 232], [235, 240, 238], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*落在灰區但分不開/.test(r.out), '當年讓這個統計量退場的誤紅不得回來'],
+    ['最長一次 1.58×,但同一份參考自己就差 1.4×、對另一份參考不紅 → 不指控', maxRuns([345, 360, 390], [222, 218, 217], [310, 305, 330], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面[^\n]*A\/A 不乾淨/.test(r.out), 'A/A 不乾淨時要兩份參考都紅才紅'],
+    ['只有一趟跳高 2.25 倍(run 50579184578 釘選欄:222 / 506 / 225 對 237 / 236 / 224)→ 綠,判的是三趟的中位', maxRuns([222, 506, 225], [237, 236, 224], [404, 237, 222], [100, 100]),
+      (r) => ran(r) && r.status === 0 && /✓ branch\/mouse:捲動中最長多久沒有新畫面/.test(r.out), '單獨一趟跳高不得變成紅'],
+    // 跟參考比的那一塊(中央區)兩份建置要一樣大:參考把 140px 的釘選欄也量進來 → 儀器失效,不當成變慢也不放行(lib centerBoxDiffers)
+    ['兩份建置量的中央區不一樣大(1178 對 1318px)→ 儀器失效紅', gapRuns([100, 100, 100], [100, 100, 100]).map((r) => ({ ...r, setup: { H: 690 }, g: { ...r.g, bodyUsable: { left: true, right: true, widths: [140, r.build === 'branch' ? 1178 : 1318, 48] } } })),
+      (r) => ran(r) && r.status === 1 && /不一樣大[^\n]*INSTRUMENT-FAIL/.test(r.out), '兩版量的不是同一塊時,比值不得當證據'],
+    ['兩份建置量的中央區一樣大 → 照常判,綠', gapRuns([100, 100, 100], [100, 100, 100]).map((r) => ({ ...r, setup: { H: 690 }, g: { ...r.g, bodyUsable: { left: true, right: true, widths: [140, 1178, 48] } } })),
+      (r) => ran(r) && r.status === 0 && !/不一樣大/.test(r.out), '同一塊時不得誤紅'],
+  )
   for (const [name, runs, want, why] of gapCases) {
     const r = runGate(runs, GAP_ARGS)
     if (want(r)) console.log(`✓ 行為:${name}`)
@@ -695,6 +895,90 @@ const CB = {
       if (want(r)) console.log(`✓ 行為:A/A|${name}`)
       else { console.log(`✗ 行為:A/A|${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-8).map((l) => '   ' + l).join('\n')}`); fail++ }
     }
+  }
+  // ── 結構換代:閘把兩邊結構讀出來、交給判定的那幾行(2026-12-19,BL-709;規格核對 N1)──────────────────
+  // 下方 SC_TABLE 只驗 lib `ratioLimitsFor`「拿到結構之後選哪兩條線」;**結構是誰讀的、讀哪一種跑法的趟、兩條線有沒有真的傳進判定**
+  // 都在閘裡(`ratioDecision` 的 `structureOf` 與 `ratioLimitsFor(...)` 那幾行),原本只有文字比對守著 —— 核對者把參考寫死成舊結構、
+  // 把受測寫死成單一捲動盒、拿掉跑法比對,閘的 `--selftest` 三次都是 0(M37:測了判定式,沒測「那個值是誰算的」)。
+  // 這裡量行為:同一組長工合計(714 / 753 / 710 對 586 / 495 / 506 = 1.41×、3 對 3 完全分開;證據檔 4-2 的本機實測)餵進真的閘,
+  // 只換兩邊各趟的 `setup.pinnedInScroller`,看閘用的是哪兩條線。兩面:原樣 → 每一格都符合;把閘那幾行各改壞一處 → 至少一格不符。
+  {
+    const scRun = (build, mode, ms, native) => ({ build, mode, g: { ...usableG, advanceGapMean: 20 }, longSum: ms, longMax: 40, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: native === undefined ? null : { pinnedInScroller: native } })
+    // native:true = 釘選面板在共用捲動盒裡(單一捲動盒)、false = 三容器舊結構、undefined = 這一趟沒讀到;給陣列 = 各趟各自的值
+    const each = (v, i) => (Array.isArray(v) ? v[i] : v)
+    const scSet = (mode, mineNative, refNative, mine = [714, 753, 710], ref = [586, 495, 506]) => [...mine.map((v, i) => scRun('branch', mode, v, each(mineNative, i))), ...ref.map((v, i) => scRun(NOGIT_REF, mode, v, each(refNative, i)))]
+    const scArgs = (modes) => [`--ref=${NOGIT_REF}`, '--assert-max-long-task-ms=100000', `--mode=${modes}`, '--aa=off']
+    const esc = (n) => String(n).replace('.', '\\.')
+    // 閘這一項實際用了哪兩條線:從它印的那一行讀(倍數 + 結構換代的說明),不是從退出碼猜
+    const lineUsed = (r, mode) => {
+      const line = r.out.split('\n').find((l) => l.includes(`branch/${mode}:主執行緒長工合計中位數`)) ?? ''
+      if (!line || /跳過「對/.test(r.out)) return `沒判(exit ${r.status})`
+      if (r.status === 0 && line.startsWith('✓') && new RegExp(`× ${esc(STRUCTURE_CHANGE_RATIO_CAP)}\\(`).test(line) && /是三容器舊結構、branch 是單一捲動盒/.test(line)) return '換線'
+      if (r.status === 1 && line.startsWith('✗') && new RegExp(`× ${esc(BLANK_RATIO_LIMIT)}\\(`).test(line) && /分支確實比較慢/.test(line)) return '照舊'
+      return `其他(exit ${r.status})`
+    }
+    // [名稱, 注入的趟, --mode, 看哪一種跑法那一行, 期望]
+    const WIRING = [
+      ['參考舊結構、受測單一捲動盒|滑鼠滾輪快捲 → 換線(1.41× 過)', scSet('mouse', true, false), 'mouse', 'mouse', '換線'],
+      ['兩邊都是單一捲動盒(上 main 之後)→ 照舊(1.41× 紅)', scSet('mouse', true, true), 'mouse', 'mouse', '照舊'],
+      ['兩邊都是舊結構 → 照舊', scSet('mouse', false, false), 'mouse', 'mouse', '照舊'],
+      ['參考單一捲動盒、受測舊結構 → 照舊', scSet('mouse', false, true), 'mouse', 'mouse', '照舊'],
+      ['參考各趟都沒讀到結構 → 照舊(讀不到不當成舊結構)', scSet('mouse', true, undefined), 'mouse', 'mouse', '照舊'],
+      ['受測各趟都沒讀到結構 → 照舊(讀不到不當成單一捲動盒)', scSet('mouse', undefined, false), 'mouse', 'mouse', '照舊'],
+      ['參考三趟裡最後一趟讀到單一捲動盒(各趟不一致)→ 照舊', scSet('mouse', true, [false, false, true]), 'mouse', 'mouse', '照舊'],
+      ['參考舊結構、受測單一捲動盒|連續手勢 → 照舊(user 看過的代價只有滑鼠滾輪快捲)', scSet('gesture', true, false), 'gesture', 'gesture', '照舊'],
+      ['滑鼠滾輪快捲的趟讀得到、同一輪連續手勢的趟沒讀到 → 滑鼠滾輪快捲照樣換線(結構只看這一種跑法的趟)',
+        [...scSet('mouse', true, false), ...scSet('gesture', undefined, undefined, [100, 101, 102], [100, 101, 102])], 'mouse,gesture', 'mouse', '換線'],
+    ]
+    // 兩個啟動點各自寫死腳本路徑(治理的來源審查只接受審得到的 script 運算元:字面路徑,或同一個區塊裡由字面路徑組出來的常數)
+    const GATE_URL = new URL('../../gates/browser/data-table-fast-scroll.mjs', import.meta.url)
+    const GATE_MUTANT_FILE = join(import.meta.dirname, '../../../node_modules/.cache/fast-scroll-gate-wiring-mutant.mjs')
+    const runReal = (file, modes) => spawnSync(process.execPath, ['--', 'scripts/gates/browser/data-table-fast-scroll.mjs', `--inject-runs=${file}`, ...scArgs(modes)], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const runCopy = (file, modes) => spawnSync(process.execPath, ['--', GATE_MUTANT_FILE, `--inject-runs=${file}`, ...scArgs(modes)], { cwd: REPO_ROOT, encoding: 'utf8' })
+    const judge = (run, [, runs, modes, mode]) => {
+      const file = join(tmp, `wiring-${Math.abs(JSON.stringify(runs).length)}-${modes}.json`)
+      writeFileSync(file, JSON.stringify(runs))
+      const r = run(file, modes)
+      return lineUsed({ status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }, mode)
+    }
+    // (1) 真的閘(字面路徑,同上方 runGate)
+    for (const c of WIRING) {
+      const got = judge(runReal, c)
+      const ok = got === c[4]; if (!ok) fail++
+      console.log(`${ok ? '✓' : '✗'} 行為:結構換代接線|${c[0]} → ${got}(期望 ${c[4]})`)
+    }
+    // (2) 改壞對照:閘原始碼的副本寫到固定路徑(與下方 lib 突變同一個做法),相對 import 與 import.meta.url 改成指回原位置,其餘原樣。
+    //     原樣的副本也跑一次(量具對照:副本跑得起來、每一格都符合),之後每一種改壞至少要有一格不符。
+    let rewired = 0
+    const relocate = (src) => src.replace(/from '(\.\.?\/[^']+)'/g, (_, rel) => { rewired++; return `from '${new URL(rel, GATE_URL).href}'` }).replaceAll('import.meta.url', JSON.stringify(GATE_URL.href))
+    const STRUCTURE_OF = "const structureOf = (b) => [...new Set(usable.filter((r) => r.build === b && r.mode === mode).map((r) => (typeof r.setup?.pinnedInScroller === 'boolean' ? r.setup.pinnedInScroller : null)))]"
+    // [名稱, 突變, 必須有不符, 先試 WIRING 的哪一格(改壞版找到一格不符就停,先試最該不符的那一格省掉其餘啟動)]
+    const GATE_MUTANTS = [
+      ['原樣(量具對照:必須每一格都符合)', (g) => g, false],
+      ['參考結構寫死成舊結構(N1)', (g) => g.replace('refStructure: structureOf(REF_LABEL)', 'refStructure: [false]'), true, 1],
+      ['受測結構寫死成單一捲動盒(N1)', (g) => g.replace('mineStructure: structureOf(label)', 'mineStructure: [true]'), true, 2],
+      ['拿掉跑法比對:結構看所有跑法的趟(N1)', (g) => g.replace(STRUCTURE_OF, STRUCTURE_OF.replace(' && r.mode === mode', '')), true, 8],
+      ['參考與受測對調', (g) => g.replace('refStructure: structureOf(REF_LABEL), mineStructure: structureOf(label)', 'refStructure: structureOf(label), mineStructure: structureOf(REF_LABEL)'), true, 0],
+      ['各趟只看第一趟', (g) => g.replace(STRUCTURE_OF, `${STRUCTURE_OF}.slice(0, 1)`), true, 6],
+      ['沒讀到當成舊結構', (g) => g.replace(STRUCTURE_OF, STRUCTURE_OF.replace('r.setup.pinnedInScroller : null', 'r.setup.pinnedInScroller : false')), true, 4],
+      ['跑法沒傳給選線(一律當滑鼠滾輪快捲)', (g) => g.replace('ratioLimitsFor({ checkKey: check.key, mode, refStructure', "ratioLimitsFor({ checkKey: check.key, mode: 'mouse', refStructure"), true, 7],
+      ['選出來的兩條線沒傳進判定', (g) => g.replace('const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport, limit: limits.limit, cap: limits.cap })', 'const d = refRatioDecision(mineVals, refVals, { canAddMore, capNeedsNoiseSupport: check.capNeedsNoiseSupport })'), true, 0],
+    ]
+    mkdirSync(dirname(GATE_MUTANT_FILE), { recursive: true })
+    for (const [name, mutate, mustBreak, tryFirst = 0] of GATE_MUTANTS) {
+      const src = mutate(gateSrc0)
+      if (mustBreak && src === gateSrc0) { console.log(`✗ 突變:結構換代接線|${name}:突變沒套上(找不到要改的那一行)—— 這個突變測試是空的`); fail++; continue }
+      rewired = 0
+      writeFileSync(GATE_MUTANT_FILE, relocate(src))
+      if (rewired < 1) { console.log(`✗ 突變:結構換代接線|${name}:副本的 import 一行都沒改到 —— 副本跑的不是閘`); fail++; continue }
+      // 改壞版只要有一格不符就夠(找到就停);原樣要每一格都跑完
+      const wrong = []
+      for (const c of [WIRING[tryFirst], ...WIRING.filter((_, i) => i !== tryFirst)]) { const got = judge(runCopy, c); if (got !== c[4]) { wrong.push([c[0], c[4], got]); if (mustBreak) break } }
+      const ok = mustBreak ? wrong.length > 0 : wrong.length === 0
+      if (!ok) fail++
+      console.log(`${ok ? '✓' : '✗'} 突變:結構換代接線|${name} → ${wrong.length ? `不符:${wrong[0][0]} 期望 ${wrong[0][1]} 得 ${wrong[0][2]}` : `${WIRING.length} 格都符合`}${mustBreak ? '(必須有不符)' : '(必須全部符合)'}`)
+    }
+    rmSync(GATE_MUTANT_FILE, { force: true })
   }
   // ── 規則 G-P:pinned 只比同一種捲動機制(2026-11-16)── 呼叫端行為。幀距那條(需要「有執行期差異」→ 用不是 git ref 的參考名)。
   {
@@ -779,11 +1063,11 @@ const CB = {
       else { console.log(`✗ 行為:空白地板|${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-8).map((l) => '   ' + l).join('\n')}`); fail++ }
     }
   }
-  // ── 持續空白(追蹤 checkerboard 次數;2026-11-16 A25 覆核二修補;lib checkerboardDecision)── 呼叫端行為。
+  // ── 持續空白(追蹤裡有缺圖的合成幀數;2026-11-16 A25 覆核二修補、2026-12-16 BL-011 單位由「每層每幀一筆」改成「張」;lib checkerboardDecision)── 呼叫端行為。
   // 注入物件 { results, traceTrips }(與 --json 同形)。量測趟的空白取「已知盲點」那一列的形狀(白幀張數地板判過),追蹤趟次數取本機實測(出處見 CB)。
   {
     const pinBlank = (build, ms, run, native, pointer = 'pinned') => ({ build, mode: 'pinned', g: { ...usableG, blankLongestMs: ms, blankFrames: run, blankMaxBands: 8, blankSeries: seriesOf(run) }, frames: usableFrames, scrolled: GESTURE_PX, errors: [], setup: { pinnedInScroller: native }, pinnedPointer: pointer })
-    const tr = (build, counts, native, pointer = 'pinned', extra = {}) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
+    const tr = (build, counts, native, pointer = 'pinned', extra = {}, oldPerFrame = 1) => counts.map((c, k) => ({ build, mode: 'pinned', i: k + 1, checkerboard: c * oldPerFrame, checkerboardFrames: c, checkerboardLayersMax: oldPerFrame, drawFrame: 80, scrolled: 18000, pinnedPointer: pointer, setup: { pinnedInScroller: native }, error: null, ...extra }))
     // Q2b 形狀:分支原生(釘選面板在共用捲動盒裡),參考與 A/A 那份由 G-P 移到中央欄(原生)
     const q2bResults = [
       ...[[127, 2], [205, 2], [267, 3]].map(([ms, run]) => pinBlank('branch', ms, run, true)),
@@ -802,24 +1086,32 @@ const CB = {
     const sameTrace = [...tr('branch', sameMine, false), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)]
     // --trace 的值在注入模式只當「這一步判持續空白」的開關(不建目錄;不含斜線,因為 runGate 拿參數拼檔名)
     const TR_ARGS = ['--ref=main', '--assert-max-blank-ms=600', '--mode=pinned', '--trace=unused-in-inject-mode']
-    const cbLine = /branch\/pinned:持續空白\(追蹤 checkerboard 次數\)/
+    const cbLine = /branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)/
     const cbCases = [
       [`同碼(${CB.behaviorSame[0]})→ 綠`, { results: sameResults, traceTrips: sameTrace }, TR_ARGS,
         (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out)],
       [`Q2b 量級(${CB.q2b[0][0]})→ 紅;同一跑的白幀張數地板判過(它的已知盲點),紅的是這一項`, { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS,
-        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /checkerboard 次數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out) && /✓ branch\/pinned:中央區最長連續空白中位數 205ms,比值規則對參考「main\/pinned」的 22ms 判 fail-cap/.test(r.out)],
       // 對照組(這一項拿掉 = 不帶 --trace):同一組資料只剩白幀張數地板,判綠 —— 證明擋住 Q2b 量級的是這一項,不是別的
       ['對照組|同一組 Q2b 資料不帶 --trace(這一項不判)→ 綠:只靠白幀張數擋不住', { results: q2bResults, traceTrips: q2bTrace }, TR_ARGS.filter((a) => !a.startsWith('--trace=')),
         (r) => r.status === 0 && !cbLine.test(r.out)],
+      // 2026-12-16(BL-011):判的是「有缺圖的合成幀數」,不是「每層每幀一筆」的事件數。單一捲動盒每列兩個黏住層,同一張幀常十幾層一起缺 ——
+      // 同碼那組張數原封不動、受測那份的舊單位灌成 17 倍(實測單幀最多 15–25 層):張數沒變 → 綠;判定退回舊單位這一格就紅(對照組)。
+      ['每幀多層同時缺(舊單位 17 倍、有缺圖的合成幀數與同碼相同)→ 綠,舊單位並排印', { results: sameResults, traceTrips: [...tr('branch', sameMine, false, 'pinned', {}, 17), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 0 && new RegExp(`✓ ${cbLine.source}`).test(r.out) && /舊單位\(每層每幀一筆,不進判定\)/.test(r.out)],
+      ['每幀多層同時缺、而且張數也到 Q2b 量級 → 紅(紅的是張數,不是層數)', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true, 'pinned', {}, 17), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
+        (r) => r.status === 1 && new RegExp(`✗ ${cbLine.source}`).test(r.out) && /缺圖幀數地板/.test(r.out)],
+      ['追蹤摘要只有舊單位(沒有「有缺圖的合成幀數」)→ 儀器失效,紅(不拿舊單位頂替)', { results: sameResults, traceTrips: [...tr('branch', sameMine, false).map(({ checkerboardFrames: _drop, ...t }) => t), ...tr('main', sameRef, false), ...tr('main~aa', sameAA, false)] }, TR_ARGS,
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['帶 --trace 但沒有任何追蹤資料 → 儀器失效,紅(沒量到不當 0)', { results: q2bResults }, TR_ARGS,
-        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ main\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:參考「main」0 趟追蹤一趟可用的都沒有\(這一跑沒有任何追蹤資料/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['受測那份的追蹤全部沒量到(追蹤摘要拿不到)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', [NaN, NaN, NaN], true, 'pinned', { error: '儀器拿不到:trace 是空的' }), ...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:受測「branch」3 趟追蹤一趟可用的都沒有/.test(r.out) && /追蹤 #1 沒量到\(儀器拿不到:trace 是空的\)/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
       // 2026-12-13 PR 192 規格核對非必修 ②:「沒有受測建置」那一行原本沒有任何一格走到,拿掉標記測試仍綠
       ['只有參考與 A/A 的量測與追蹤、沒有受測建置 → 儀器失效,紅(帶 INSTRUMENT-FAIL)', { results: q2bResults.filter((r) => r.build !== 'branch'), traceTrips: [...tr('main', q2bRef, false, 'center'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ \*\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:沒有受測建置的量測或追蹤,判不了\(INSTRUMENT-FAIL\)/.test(r.out)],
       ['追蹤趟的機制與 G-P 不符(參考那份還在釘選欄轉發、受測原生)→ 儀器失效,紅', { results: q2bResults, traceTrips: [...tr('branch', q2bMine, true), ...tr('main', q2bRef, false, 'pinned'), ...tr('main~aa', q2bAA, false, 'center')] }, TR_ARGS,
-        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤 checkerboard 次數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
+        (r) => r.status === 1 && /✗ branch\/pinned:持續空白\(追蹤裡有缺圖的合成幀數\)——\*\*儀器失效\*\*:追蹤趟的釘選欄滾輪/.test(r.out) && /\(INSTRUMENT-FAIL\)/.test(r.out)],
     ]
     for (const [name, payload, args, want] of cbCases) {
       const r = runGate(payload, args)
@@ -1022,6 +1314,20 @@ for (const [name, series, want] of RUN_TABLE) { const got = longestBlankRun(seri
   const okCi = /--assert-max-blank-ms=\d+/.test(pinnedStep)
   if (!okCi) fail++
   console.log(`${okCi ? '✓' : '✗'} ci.yml|pinned 步驟有 --assert-max-blank-ms(${okCi ? '有' : '沒有'})`)
+  // 少了參數不會有別的東西紅(BL-943):gesture 步驟的零空白與零列殼;把手「靜止捲動」那一行不可以帶 --hover(帶了就變成量指標有動的情形)
+  const ciHolds = (yml) => {
+    const gesture = /node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3[^\n]*\\\n(?:[^\n]*\\\n)*[^\n]*/.exec(yml)?.[0] ?? ''
+    const still = yml.split('\n').map((l) => l.trim()).some((l) => /^node scripts\/gates\/browser\/data-table-handle-position\.mjs /.test(l) && !/--(?:hover|selftest)\b/.test(l))
+    return { blank: /--assert-max-blank-frames=0(?!\d)/.test(gesture), shell: /--assert-max-shell-frames=0(?!\d)/.test(gesture), still }
+  }
+  const holds = ciHolds(ciYml)
+  const broken = [
+    ['blank', ciYml.replaceAll('--assert-max-blank-frames=0', '')],
+    ['shell', ciYml.replace(/( +--assert-max-blank-frames=0) --assert-max-shell-frames=0/, '$1')],
+    ['still', ciYml.replace(/(data-table-handle-position\.mjs )(?![^\n]*--(?:hover|selftest))/g, '$1--hover=follow ')],
+  ].filter(([key, yml]) => yml === ciYml || ciHolds(yml)[key])
+  if (!holds.blank || !holds.shell || !holds.still || broken.length) fail++
+  console.log(`${holds.blank && holds.shell && holds.still && !broken.length ? '✓' : '✗'} ci.yml|gesture 步驟判零空白 ${holds.blank ? '是' : '否'}、判零列殼 ${holds.shell ? '是' : '否'};把手靜止捲動那一行不帶 --hover ${holds.still ? '是' : '否'}${broken.length ? `;弄壞了卻沒抓到:${broken.map(([k]) => k).join('、')}` : ''}`)
   // 覆核二 SF-R3:pinned 步驟在自己的 job(verify-browser-datatable-pinned),--trace 只留在它身上(gesture / mouse 的追蹤只是診斷)——
   // job 時間的估算以這兩件事為前提,哪一件被改回去,時間估算就不再成立
   const pinnedJob = ciYml.slice(ciYml.indexOf('\n  verify-browser-datatable-pinned:\n'), ciYml.indexOf('\n  verify-browser-datatable-perception:\n'))
@@ -1165,6 +1471,66 @@ for (const row of CB_TABLE) { const got = cbFinal(row); const ok = got === row[4
   console.log(`${ok2 ? '✓' : '✗'} 加量份數|A/A 修正子不產生、也不吃掉 needs-more(3000 組 × 兩種 capNeedsNoiseSupport,不一致 ${mismatch} 組;R1d 待決 ${nm} 組)`)
 }
 
+// ── 結構換代時的上限(2026-12-18,BL-709 ①;lib `ratioLimitsFor`)──
+// 只有「參考是三容器舊結構(false)、受測是單一捲動盒(true)」的滑鼠滾輪快捲長工合計與推進幀距換成 1.6 / 1.6;其餘一律 1.25 / 1.5。
+// [名稱, [指標, 跑法, 參考各趟結構, 受測各趟結構], 期望「灰區線/硬上限」](true = 釘選面板在共用捲動盒裡;null = 讀不到)
+const SC_STRICT = `${BLANK_RATIO_LIMIT}/${RATIO_HARD_CAP}`
+const SC_WIDE = `${STRUCTURE_CHANGE_RATIO_CAP}/${STRUCTURE_CHANGE_RATIO_CAP}`
+const SC_TABLE = [
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|長工合計 → 換線', ['longSum', 'mouse', [false], [true]], SC_WIDE],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|推進幀距 → 換線', ['frameGap', 'mouse', [false], [true]], SC_WIDE],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|中央區最長連續空白 → 照舊(使用者看得到的白不放寬)', ['blank', 'mouse', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|持續空白 → 照舊', ['checkerboard', 'mouse', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|連續手勢|長工合計 → 照舊(user 看過的代價只有滑鼠滾輪快捲)', ['longSum', 'gesture', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|滑鼠滾輪快捲|最長多久沒有新畫面 → 照舊(user 看過的讀數沒有這一項)', ['stillMax', 'mouse', [false], [true]], SC_STRICT],
+  ['舊結構 → 單一捲動盒|釘選欄上滾輪|推進幀距 → 照舊', ['frameGap', 'pinned', [false], [true]], SC_STRICT],
+  ['兩邊都是單一捲動盒(上 main 之後分支對 main)→ 照舊', ['longSum', 'mouse', [true], [true]], SC_STRICT],
+  ['兩邊都是舊結構 → 照舊', ['frameGap', 'mouse', [false], [false]], SC_STRICT],
+  ['參考單一捲動盒、受測舊結構(退回結構的 PR)→ 照舊', ['longSum', 'mouse', [true], [false]], SC_STRICT],
+  ['受測結構讀不到 → 照舊(不猜)', ['longSum', 'mouse', [false], [null]], SC_STRICT],
+  ['參考各趟結構不一致 → 照舊', ['longSum', 'mouse', [false, true], [true]], SC_STRICT],
+  ['參考結構讀不到 → 照舊(讀不到不當成舊結構)', ['frameGap', 'mouse', [null], [true]], SC_STRICT],
+  ['受測一趟都沒有 → 照舊', ['longSum', 'mouse', [false], []], SC_STRICT],
+]
+{
+  const got = (a) => (({ limit, cap }) => `${limit}/${cap}`)(ratioLimitsFor({ checkKey: a[0], mode: a[1], refStructure: a[2], mineStructure: a[3] }))
+  for (const [name, a, want] of SC_TABLE) { const g = got(a); const ok = g === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 結構換代|${name} → ${g}(期望 ${want})`) }
+  // 兩面對照(判定式本身不動,只換兩條線):同一組數字在「舊 → 單一捲動盒」與「兩邊同結構」各判一次。
+  // 本機 2026-12-18 同機交錯三輪的長工合計 ms(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 4-2):
+  // 單一捲動盒 714 / 753 / 710 對 三容器 586 / 495 / 506 = 1.41×,3 對 3 完全分開。
+  const wide = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [false], mineStructure: [true] })
+  const strict = ratioLimitsFor({ checkKey: 'longSum', mode: 'mouse', refStructure: [true], mineStructure: [true] })
+  const judge = (mine, ref, l, canAddMore = false) => refRatioDecision(mine, ref, { capNeedsNoiseSupport: true, canAddMore, limit: l.limit, cap: l.cap }).verdict
+  const rows = [
+    ['舊 → 單一捲動盒 1.41× 完全分開 → 過(在 user 看過的範圍內)', judge([714, 753, 710], [586, 495, 506], wide), 'pass'],
+    ['兩邊同結構、同一組數字 1.41× 完全分開 → 照 1.25 / 1.5 判紅', judge([714, 753, 710], [586, 495, 506], strict), 'fail-separated'],
+    ['舊 → 單一捲動盒 剛好 1.6× → 過(上限含)', judge([800, 810, 790], [500, 505, 495], wide), 'pass'],
+    ['舊 → 單一捲動盒 1.7× 完全分開 → 紅', judge([850, 860, 845], [500, 505, 495], wide), 'fail-cap'],
+    ['舊 → 單一捲動盒 1.7× 但兩邊重疊、不能加量 → 不指控(與原本超過硬上限同一條規則)', judge([850, 300, 900], [500, 880, 495], wide), 'within-noise'],
+    ['舊 → 單一捲動盒 1.7× 但兩邊重疊、能加量 → 加量', judge([850, 300, 900], [500, 880, 495], wide, true), 'needs-more'],
+    ['兩邊同結構 1.7× 完全分開 → 紅(原規則不變)', judge([850, 860, 845], [500, 505, 495], strict), 'fail-cap'],
+    // 雲端 CI 的那一次紅(舊 mp45 4959b069,pixel gates (b) mouse 長工合計中位 1128 對 main 879 = 1.28×,灰區分得開):各趟數字沒有留在待辦裡,
+    // 這裡用同一個中位數與完全分開的三趟重現判定
+    ['CI 1.28× 分得開(1128 對 879)|舊 → 單一捲動盒 → 過', judge([1128, 1140, 1120], [879, 885, 870], wide), 'pass'],
+    ['CI 1.28× 分得開(1128 對 879)|兩邊同結構 → 照舊紅', judge([1128, 1140, 1120], [879, 885, 870], strict), 'fail-separated'],
+  ]
+  for (const [name, g, want] of rows) { const ok = g === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 結構換代|${name} → ${g}(期望 ${want})`) }
+  // A/A 不乾淨時「分支對 ref~aa 再判一次」用的是同兩條線(combineWithAA 的 limit / cap);加量訊息印的也是實際用的線
+  const d = refRatioDecision([850, 860, 845], [500, 505, 495], { capNeedsNoiseSupport: true, limit: wide.limit, cap: wide.cap })
+  const noisyAA = aaNoise([500, 505, 495], [640, 650, 645], { capNeedsNoiseSupport: true })
+  const viaAA = combineWithAA(d, noisyAA, { mineVals: [850, 860, 845], capNeedsNoiseSupport: true, limit: wide.limit, cap: wide.cap })
+  const viaAAStrict = combineWithAA(refRatioDecision([850, 860, 845], [500, 505, 495], { capNeedsNoiseSupport: true }), noisyAA, { mineVals: [850, 860, 845], capNeedsNoiseSupport: true })
+  const zWide = ratioZoneText({ overCapButNoisy: true, limits: wide }), zStrict = ratioZoneText({ overCapButNoisy: true })
+  const sites = countCallSites(gateSrc0, 'ratioLimitsFor')
+  const passesBoth = /refRatioDecision\(mineVals, refVals, \{[^}]*limit: limits\.limit, cap: limits\.cap \}\)/.test(gateSrc0) && /combineWithAA\(d, aaOf\(check, mode, usable\), \{[^}]*limit: limits\.limit, cap: limits\.cap \}\)/.test(gateSrc0)
+  const readsStructure = /structureOf\(REF_LABEL\), mineStructure: structureOf\(label\)/.test(gateSrc0) && /const structureOf = \(b\) => .*r\.setup\?\.pinnedInScroller/.test(gateSrc0)
+  const ok = noisyAA.clean === false && viaAA.verdict === 'aa-noisy' && viaAA.vsAA?.verdict === 'pass' && viaAAStrict.verdict === 'fail-cap' && viaAAStrict.beyondAA === true
+    && zWide === `超過 ${STRUCTURE_CHANGE_RATIO_CAP}× 但兩邊重疊` && zStrict === `超過 ${RATIO_HARD_CAP}× 但兩邊重疊` && sites >= 1 && passesBoth && readsStructure
+  if (!ok) fail++
+  console.log(`${ok ? '✓' : '✗'} 結構換代|A/A 不乾淨(1.29×)時分支 1.70× 對 ref、1.32× 對 ref~aa:換線後對 ref~aa 判 ${viaAA.vsAA?.verdict} → ${viaAA.verdict};同結構照舊 ${viaAAStrict.verdict}${viaAAStrict.beyondAA ? '(兩份都紅)' : ''};加量訊息「${zWide}」/「${zStrict}」;閘呼叫點 ${sites} 個、兩條線都傳給兩支判定 ${passesBoth}、結構讀每趟的 pinnedInScroller ${readsStructure}`)
+}
+
+
 // ── A/A 修正子的判定表(2026-11-16,A28;lib aaNoise / combineWithAA)──────────────────────────────────────
 // 前三列是真實 CI 數字(逐列註明 commit);**A/A 欄是構造的**(當時閘還沒有 A/A):74ac03eb 相對 4f692d17 零個執行期檔案改動
 // (52ec0b6a commit message),分支三趟本來就是同一份程式碼的另一份樣本,拿來當 `main~aa`;8dc9faa7 是 Q2b 退回後那一跑
@@ -1269,11 +1635,11 @@ for (const row of AA_TABLE) {
   const XR_MUT = [
     [['main', 'branch', 'main~aa'], 'main~aa', [{ label: 'main', ms: 8100 }, { label: 'branch', ms: 7900 }, { label: 'main~aa', ms: 39_500 }], 'main,branch|16200'],
   ]
-  const FOOTER = `\nimport { readFileSync as __mutRead } from 'node:fs'\n{\n  const t = JSON.parse(__mutRead(process.argv[2], 'utf8'))\n  const out = {\n    aa: t.aa.map(([, mine, ref, aa, cap, canAddMore]) => combineWithAA(refRatioDecision(mine, ref, { canAddMore, capNeedsNoiseSupport: cap }), aaNoise(ref, aa, { capNeedsNoiseSupport: cap }), { mineVals: mine, capNeedsNoiseSupport: cap, canAddMore }).verdict),\n    bf: t.bf.map(([, mine, ref, aa, , opt]) => blankDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    lr: t.lr.map(([, series]) => String(longestBlankRun(series))),\n    gp: t.gp.map(([kind, a]) => kind === 'cmp' ? (({ compare, why }) => compare + '/' + why)(pinnedComparable(...a)) : kind === 'ptr' ? gpPointerLabels(...a).join(',') : String(aaMechanismCheck(...a).same)),\n    xr: t.xr.map(([labels, aaLabel, trips]) => (({ run, estRoundMs }) => run.join(',') + '|' + estRoundMs)(extraRoundPlan({ labels, isAA: (l) => l === aaLabel, trips }))),\n    cb: t.cb.map(([, mine, ref, aa, , opt]) => checkerboardDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n  }\n  process.stdout.write(JSON.stringify(out))\n}\n`
+  const FOOTER = `\nimport { readFileSync as __mutRead } from 'node:fs'\n{\n  const t = JSON.parse(__mutRead(process.argv[2], 'utf8'))\n  const out = {\n    aa: t.aa.map(([, mine, ref, aa, cap, canAddMore]) => combineWithAA(refRatioDecision(mine, ref, { canAddMore, capNeedsNoiseSupport: cap }), aaNoise(ref, aa, { capNeedsNoiseSupport: cap }), { mineVals: mine, capNeedsNoiseSupport: cap, canAddMore }).verdict),\n    bf: t.bf.map(([, mine, ref, aa, , opt]) => blankDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    lr: t.lr.map(([, series]) => String(longestBlankRun(series))),\n    gp: t.gp.map(([kind, a]) => kind === 'cmp' ? (({ compare, why }) => compare + '/' + why)(pinnedComparable(...a)) : kind === 'ptr' ? gpPointerLabels(...a).join(',') : String(aaMechanismCheck(...a).same)),\n    xr: t.xr.map(([labels, aaLabel, trips]) => (({ run, estRoundMs }) => run.join(',') + '|' + estRoundMs)(extraRoundPlan({ labels, isAA: (l) => l === aaLabel, trips }))),\n    cb: t.cb.map(([, mine, ref, aa, , opt]) => checkerboardDecision({ mine, ref, aa, ...(opt ?? {}) }).verdict),\n    sc: t.sc.map(([, a]) => (({ limit, cap }) => limit + '/' + cap)(ratioLimitsFor({ checkKey: a[0], mode: a[1], refStructure: a[2], mineStructure: a[3] }))),\n  }\n  process.stdout.write(JSON.stringify(out))\n}\n`
   // JSON 沒有 NaN:白幀張數「沒量到」的 NaN 寫成 null,突變版讀回來是 null —— 對 blankDecision 等價(都不是有限數)
-  const tables = { aa: AA_TABLE, bf: BLANK_TABLE, lr: RUN_TABLE, gp: GP_MUT, xr: XR_MUT, cb: CB_TABLE }
-  const want = { aa: AA_TABLE.map((r) => r[6]), bf: BLANK_TABLE.map((r) => r[4]), lr: RUN_TABLE.map((r) => String(r[2])), gp: GP_MUT.map((r) => r[2]), xr: XR_MUT.map((r) => r[3]), cb: CB_TABLE.map((r) => r[4]) }
-  const label = { aa: AA_TABLE.map((r) => r[0]), bf: BLANK_TABLE.map((r) => r[0]), lr: RUN_TABLE.map((r) => r[0]), gp: GP_MUT.map((r) => `${r[0]} ${JSON.stringify(r[1])}`), xr: XR_MUT.map(() => '加量份數'), cb: CB_TABLE.map((r) => r[0]) }
+  const tables = { aa: AA_TABLE, bf: BLANK_TABLE, lr: RUN_TABLE, gp: GP_MUT, xr: XR_MUT, cb: CB_TABLE, sc: SC_TABLE }
+  const want = { aa: AA_TABLE.map((r) => r[6]), bf: BLANK_TABLE.map((r) => r[4]), lr: RUN_TABLE.map((r) => String(r[2])), gp: GP_MUT.map((r) => r[2]), xr: XR_MUT.map((r) => r[3]), cb: CB_TABLE.map((r) => r[4]), sc: SC_TABLE.map((r) => r[2]) }
+  const label = { aa: AA_TABLE.map((r) => r[0]), bf: BLANK_TABLE.map((r) => r[0]), lr: RUN_TABLE.map((r) => r[0]), gp: GP_MUT.map((r) => `${r[0]} ${JSON.stringify(r[1])}`), xr: XR_MUT.map(() => '加量份數'), cb: CB_TABLE.map((r) => r[0]), sc: SC_TABLE.map((r) => r[0]) }
   const MUTANTS = [
     // [名稱, 突變, 必須紅的那張表(null = 原樣、全部都必須相符)]
     ['原樣(量具對照:必須全部相符)', (s) => s, null],
@@ -1282,9 +1648,9 @@ for (const row of AA_TABLE) {
     ['A/A|不取中位數(改平均)', (s) => s.replace('const mr = ref.length ? median(ref) : NaN, ma = aa.length ? median(aa) : NaN', 'const mr = ref.length ? ref.reduce((x, y) => x + y, 0) / ref.length : NaN, ma = aa.length ? aa.reduce((x, y) => x + y, 0) / aa.length : NaN'), 'aa'],
     // 突變值用 join 拼(不寫成「常數 = 值」的字面,named-constant-drift 才不會把突變當成第二份常數)
     ['A/A|½ 改成 1(A/A 用掉整個門檻才算不乾淨)', (s) => s.replace(`export const AA_NOISE_SHARE = ${AA_NOISE_SHARE}`, ['export', 'const', 'AA_NOISE_SHARE', '=', 2 * AA_NOISE_SHARE].join(' ')), 'aa'],
-    ['MF1|只對 ref 比(改回第一版 e − |ln A/A| > ln 1.25)', (s) => s.replace("  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, canAddMore: false, capNeedsNoiseSupport })\n  if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }", '  const vsAA = null\n  if (Math.log(d.mineMedian / d.refMedian) - aa.a > Math.log(limit)) return { ...out, beyondAA: true, vsAA }'), 'aa'],
+    ['MF1|只對 ref 比(改回第一版 e − |ln A/A| > ln 1.25)', (s) => s.replace("  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, cap, canAddMore: false, capNeedsNoiseSupport })\n  if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }", '  const vsAA = null\n  if (Math.log(d.mineMedian / d.refMedian) - aa.a > Math.log(limit)) return { ...out, beyondAA: true, vsAA }'), 'aa'],
     ['MF2|不放寬的那一項也讓 A/A 放寬(拿掉 capBasis 檢查)', (s) => s.replace("  if (d.capBasis === 'no-noise-allowance') return out\n", ''), 'aa'],
-    ['MF4|aa-noisy 能加量時改回 needs-more', (s) => s.replace('export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT } = {}) {', 'export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, canAddMore = false } = {}) {').replace("  return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }", "  return { ...out, verdict: canAddMore ? 'needs-more' : 'aa-noisy', aaNoisy: true, vsAA }"), 'aa'],
+    ['MF4|aa-noisy 能加量時改回 needs-more', (s) => s.replace('export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = {}) {', 'export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP, canAddMore = false } = {}) {').replace("  return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }", "  return { ...out, verdict: canAddMore ? 'needs-more' : 'aa-noisy', aaNoisy: true, vsAA }"), 'aa'],
     ['MF4|加量輪三份都重跑(A/A 那份也進加量)', (s) => s.replace('  const run = labels.filter((l) => !isAA(l))', '  const run = labels'), 'xr'],
     // 覆核二 MF-R1 / SF-R2(白幀張數地板):改回舊式子(參考 > 0 只看比值、參考 0 → 毫秒 > 2 × 平均幀距)= 上方 blankDecisionOld 的原始碼原樣換進去
     ['MF-R1|改回舊式子(修補前那一版)', (s) => s.replace(/export function blankDecision\([\s\S]*?\n\}\n/, `export ${blankDecisionOld.toString().replace('function blankDecisionOld(', 'function blankDecision(')}\n`), 'bf'],
@@ -1300,6 +1666,13 @@ for (const row of AA_TABLE) {
     ['持續空白|地板放大 10 倍', (s) => s.replace(`export const CHECKERBOARD_FLOOR = ${CHECKERBOARD_FLOOR}`, ['export', 'const', 'CHECKERBOARD_FLOOR', '=', CHECKERBOARD_FLOOR * 10].join(' ')), 'cb'],
     ['持續空白|次數不進地板(地板單位恆 0)', (s) => s.replace('xs.map((c) => ({ ms: c, run: c }))', 'xs.map((c) => ({ ms: c, run: 0 }))'), 'cb'],
     ['持續空白|A/A 那份不傳(地板只看 ref)', (s) => s.replace('aa: trips(aa), aaBlockedWhy', 'aa: null, aaBlockedWhy'), 'cb'],
+    // 結構換代時的上限(BL-709 ①):不看結構、所有跑法都換、空白也換、讀不到當成舊結構、上限放大 —— 各讓 sc 表紅
+    ['結構換代|不看結構(任何兩份建置都換線)', (s) => s.replace(' && one(refStructure) === false && one(mineStructure) === true', ''), 'sc'],
+    ['結構換代|所有跑法都換線', (s) => s.replace('const structureChange = mode === STRUCTURE_CHANGE_MODE && ', 'const structureChange = '), 'sc'],
+    ['結構換代|空白與持續空白也換線', (s) => s.replace('STRUCTURE_CHANGE_CHECKS.includes(checkKey) && ', ''), 'sc'],
+    ['結構換代|參考結構讀不到當成舊結構', (s) => s.replace('one(refStructure) === false', 'one(refStructure) !== true'), 'sc'],
+    ['結構換代|受測結構讀不到當成單一捲動盒', (s) => s.replace('one(mineStructure) === true', 'one(mineStructure) !== false'), 'sc'],
+    ['結構換代|上限放大一倍', (s) => s.replace(`export const STRUCTURE_CHANGE_RATIO_CAP = ${STRUCTURE_CHANGE_RATIO_CAP}`, ['export', 'const', 'STRUCTURE_CHANGE_RATIO_CAP', '=', 2 * STRUCTURE_CHANGE_RATIO_CAP].join(' ')), 'sc'],
   ]
   const rowsFile = join(mkdtempSync(join(tmpdir(), 'fast-scroll-aa-table-')), 'rows.json')
   writeFileSync(rowsFile, JSON.stringify(tables))
@@ -1323,10 +1696,80 @@ for (const row of AA_TABLE) {
 {
   // 可達性:閘真的用 lib 的 A/A(呼叫點不含 import)
   const sites = Object.fromEntries(['aaNoise', 'combineWithAA', 'roundOrderOf'].map((n) => [n, countCallSites(gateSrc0, n)]))
-  const addsAA = /BUILDS\.push\(\{ label: AA_LABEL, dir: refBuild\.dir, aa: true \}\)/.test(gateSrc0)
+  const addsAA = /BUILDS\.push\(\{ \.\.\.refBuild, label: AA_LABEL, aa: true \}\)/.test(gateSrc0)
   const ok = Object.values(sites).every((c) => c >= 1) && addsAA
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 可達性:A/A ${Object.entries(sites).map(([n, c]) => `${n} ${c} 個`).join('、')}呼叫點;有 --ref 時自動加 A/A 那份建置 ${addsAA ? '是' : '否'}`)
+}
+
+// ── 主執行緒送出的每一幀都有列、捲動時重算樣式的元素數(2026-12-22)──
+{
+  const F = (st, rTop, rBot, H = 700) => ({ st, rTop, rBot, H })
+  const COVER = [
+    ['每一幀都蓋滿 → 0', [F(0, -400, 1100), F(300, -400, 1100), F(900, -200, 900)], { measured: 2, uncovered: 0 }],
+    ['下緣缺 80px → 數到', [F(0, -400, 1100), F(300, -700, 620)], { measured: 1, uncovered: 1 }],
+    ['往上捲、上緣缺 → 數到', [F(900, -400, 1100), F(300, 80, 1500)], { measured: 1, uncovered: 1 }],
+    ['整批列都捲出去了(蓋 0)→ 數到', [F(0, -400, 1100), F(3000, -2600, -1000)], { measured: 1, uncovered: 1 }],
+    ['一列都沒掛 → 數到', [F(0, -400, 1100), F(300, 0, 0)], { measured: 1, uncovered: 1 }],
+    ['差 1px 以內(次像素)不算', [F(0, -400, 1100), F(300, 0.4, 699.5)], { measured: 1, uncovered: 0 }],
+    ['沒在捲的那幾幀不算(開頭還在就位、停住)', [F(0, 0, 0), F(0, 0, 0), F(0, 0, 200)], { measured: 0, uncovered: 0 }],
+    ['沒有座標的那一筆不算量到', [{ missing: 0 }, { missing: 0 }, F(300, -400, 1100)], { measured: 0, uncovered: 0 }],
+    ['分批那一幀只掛幾列、看得到 → 不算缺', [F(0, -400, 1100), { ...F(300, 200, 360), batch: true }], { measured: 1, uncovered: 0 }],
+    ['分批那一幀一列都看不到 → 照樣算缺', [F(0, -400, 1100), { ...F(300, 900, 1060), batch: true }], { measured: 1, uncovered: 1 }],
+    ['沒在分批、中間空一截 → 數到(頭尾蓋滿也不行)', [F(0, -400, 1100), { ...F(300, -100, 900), iv: [[-100, 200], [400, 900]] }], { measured: 1, uncovered: 1 }],
+    ['沒有資料', undefined, { measured: 0, uncovered: 0 }],
+  ]
+  const runCover = (fn) => COVER.filter(([, frames, want]) => { const g = fn(frames); return g.measured !== want.measured || g.uncovered !== want.uncovered }).map(([n]) => n)
+  const bad = runCover(uncoveredMainFrames)
+  if (bad.length) fail++
+  console.log(`${bad.length ? '✗' : '✓'} 主執行緒每一幀都有列:判定表 ${COVER.length} 列${bad.length ? `,不符:${bad.join('、')}` : '全過'}`)
+  const each = (frames, moved, test) => { let measured = 0, uncovered = 0; for (let i = 1; i < (frames ?? []).length; i++) { const f = frames[i]; if (!Number.isFinite(f.rTop) || !Number.isFinite(frames[i - 1].st) || (moved && f.st === frames[i - 1].st)) continue; measured++; if (test(f)) uncovered++ } return { measured, uncovered } }
+  for (const [name, fn] of [
+    ['只看下緣', (fs) => each(fs, true, (f) => f.rBot < f.H - 1)],
+    ['只看上緣', (fs) => each(fs, true, (f) => f.rTop > 1)],
+    ['沒在捲的也算', (fs) => each(fs, false, (f) => f.rTop > 1 || f.rBot < f.H - 1)],
+    ['一點取整差都不容', (fs) => each(fs, true, (f) => f.rTop > 0 || f.rBot < f.H)],
+  ]) { const n = runCover(fn).length; if (!n) fail++; console.log(`${n ? '✓' : '✗'} 對照組(主執行緒每一幀都有列)|${name} → ${n} 列不符(必須 ≥ 1)`) }
+  const lagRun = (px, fresh, n = 8) => Array.from({ length: n }, (_, i) => ({ st: i * px, H: 690, fresh }))
+  const LAG = [
+    ['每次走 1200px、一次換 19 列 → 紅', lagRun(1200, 19), 'fail'],
+    ['每次走 1200px、一次換 4 列 → 過', lagRun(1200, 4), 'pass'],
+    ['一個畫面更新兩次重畫、共 8 列 → 過', lagRun(1200, 8), 'pass'],
+    ['9 列 → 紅', lagRun(1200, 9), 'fail'],
+    ['只有一次換太多也紅(不看比例)', [...lagRun(1200, 4), { st: 9600, H: 690, fresh: 19 }], 'fail'],
+    ['追得上(每次走 584px)一次換 15 列 → 沒有落後,不判', lagRun(584, 15), 'not-measured'],
+    ['剛開始捲的那一次跳很遠 → 不算', [{ st: 0, H: 690, fresh: 0 }, { st: 0, H: 690, fresh: 0 }, { st: 5000, H: 690, fresh: 19 }], 'not-measured'],
+    ['沒有列數 → 沒量到', lagRun(1200, undefined), 'not-measured'],
+  ]
+  for (const [name, frames, want] of LAG) { const got = lagFreshDecision(frames).verdict, ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 落後時一次換幾列|${name} → ${got}(期望 ${want})`) }
+  const RESTYLE = [
+    ['同機實測:修好的寫法 9312 對 beta.167 的 8465(1.10 倍)→ 過', { mine: [9312], ref: [8465] }, 'pass'],
+    ['同機實測:主體是 * 的相鄰兄弟規則 38815 對 8465(4.6 倍)→ 紅', { mine: [38815], ref: [8465] }, 'fail'],
+    ['剛好 1.5 倍 → 過', { mine: [1500], ref: [1000] }, 'pass'],
+    ['超過 1.5 倍 → 紅', { mine: [1501], ref: [1000] }, 'fail'],
+    ['取中位數,一趟多出來的不算', { mine: [1000, 1100, 9000], ref: [1000, 1000, 1000] }, 'pass'],
+    ['比參考少 → 過', { mine: [500], ref: [1000] }, 'pass'],
+    ['參考沒量到 → 儀器失效,不當通過', { mine: [500], ref: [NaN] }, 'instrument-fail'],
+    ['受測沒量到(0 或缺)→ 儀器失效', { mine: [0, undefined], ref: [1000] }, 'instrument-fail'],
+  ]
+  for (const [name, input, want] of RESTYLE) { const got = restyleDecision(input).verdict; const ok = got === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 重算樣式的元素數|${name} → ${got}(期望 ${want})`) }
+  const reach = ['uncoveredMainFrames', 'restyleDecision'].map((n) => [n, countCallSites(gateSrc0, n)])
+  const ok = reach.every(([, c]) => c >= 2)
+  if (!ok) fail++
+  console.log(`${ok ? '✓' : '✗'} 可達性:${reach.map(([n, c]) => `${n} ${c} 個呼叫點`).join('、')}(判定與對照組各至少一個)`)
+}
+
+// ── 兩支瀏覽器閘都要先停截圖、再停追蹤(2026-12-23)──
+// 反過來的話,停追蹤那段時間又送來的截圖沒有擷取紀錄可以對,整趟只能退回截圖時間(滑鼠快捲 36 趟有 12 趟;改正後三種捲法 108 趟都配得到)
+{
+  const shotsFirst = (src) => { const a = src.search(/cdp\.send\(['"]Page\.stopScreencast['"]\)/), b = src.search(/await tracer\.stop\(\)/); return a > 0 && b > 0 && a < b }
+  for (const f of ['data-table-fast-scroll.mjs', 'data-table-scroll-perception.mjs']) {
+    const src = readFileSync(new URL(`../../gates/browser/${f}`, import.meta.url), 'utf8')
+    const swapped = src.replace(/cdp\.send\((['"])Page\.stopScreencast\1\)/, 'await tracer.stop()').replace(/await tracer\.stop\(\)(?![\s\S]*await tracer\.stop\(\))/, "cdp.send('Page.stopScreencast')")
+    const ok = shotsFirst(src) && !shotsFirst(swapped)
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 停的順序|${f}:先停截圖、再停追蹤;對調之後要判紅`)
+  }
 }
 
 console.log(fail ? `\n✗ ${fail} 項判定不符` : '\n✓ 判定政策對照組全過:該紅的紅、該綠的綠(含呼叫端行為)')

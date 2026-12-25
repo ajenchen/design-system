@@ -1,10 +1,11 @@
 /**
  * 分片閘在 PR CI 切幾片 —— 由 .github/workflows/ci.yml 的 matrix 推導(BL-291,2026-12-08,0.1.0-beta.162)。
  *
- * 為什麼:夜間 meta-test 為了裝進單支預算,只跑「與 PR 同切法的第 0 片」(test-calendar-month-invariant 0/3、test-escape-and-focus-contract 0/6、
- * test-overlay-nested-dismiss 0/5、test-data-table-panel-reset-clear 0/5)。分母原本寫死在 meta-test 裡、與 ci.yml 的 matrix 各寫一份 ——
+ * 為什麼:夜間 meta-test 為了裝進單支預算,只跑「與 PR 同切法的第 0 片」(test-calendar-month-invariant 0/3、test-escape-and-focus-contract 0/3、
+ * test-overlay-nested-dismiss 0/7、test-data-table-panel-reset-clear 0/7)。分母原本寫死在 meta-test 裡、與 ci.yml 的 matrix 各寫一份 ——
  * ci.yml 拆格(BL-046 那種)時夜間那一片就不再是 PR 的第 0 格,單支預算的實測依據也跟著失效,卻沒有任何東西會紅。
  * 這裡讀 ci.yml:找出跑 `node <gate> … --shard="$SHARD"`(或 `${{ matrix.shard }}`)的步驟,回它那個 job 的 matrix.shard 有幾格。
+ * 片號直接寫在指令上的(`--shard=0/2`,各片跟別的檢查同格時),那個 job 必須 0/n … (n−1)/n 各一行,回 n。
  * 找不到、或兩個 job 切法不同 → 丟錯(量具失效),不退回寫死的數字。
  */
 import { readFileSync } from 'node:fs'
@@ -22,6 +23,14 @@ export function shardCountFromWorkflow(doc, gate) {
   const counts = new Map()
   for (const [jobId, job] of Object.entries(doc?.jobs ?? {})) {
     const lines = (job?.steps ?? []).flatMap((step) => String(step?.run ?? '').split('\n')).filter((line) => !/^\s*#/.test(line))
+    const written = lines.filter((line) => runsGate.test(line)).flatMap((line) => /--shard=(\d+\/\d+)(?=\s|$)/.exec(line)?.[1] ?? [])
+    if (written.length) {
+      const n = Number(written[0].split('/')[1])
+      const want = Array.from({ length: n }, (_, k) => `${k}/${n}`)
+      if (n < 1 || [...written].sort().join() !== [...want].sort().join()) throw new Error(`ci-shard-count:${jobId} 跑 ${gate} 的片是 ${written.join('、')},應剛好是 ${want.join('、')}`)
+      counts.set(jobId, n)
+      continue
+    }
     if (!lines.some((line) => runsGate.test(line) && SHARD_ARG.test(line))) continue
     const shards = job?.strategy?.matrix?.shard
     if (!Array.isArray(shards) || shards.length === 0) throw new Error(`ci-shard-count:${jobId} 跑 ${gate} 帶 --shard,卻沒有 matrix.shard`)

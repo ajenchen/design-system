@@ -31,7 +31,7 @@ FAILED_TESTS=""
 
 run_hook() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -84,14 +84,14 @@ run_hook 'not-valid-json'
 expect_exit_0 "5. malformed JSON input → exit 0"
 
 # 6. valid empty transcript → exit 0
-TMP_TRANSCRIPT=$(mktemp)
+TMP_TRANSCRIPT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 echo '' > "$TMP_TRANSCRIPT"
 run_hook "{\"transcript_path\":\"$TMP_TRANSCRIPT\",\"session_id\":\"test\"}"
 rm -f "$TMP_TRANSCRIPT"
 expect_exit_0 "6. empty transcript file → exit 0"
 
 # 7. realistic Stop event payload → exit 0(R3 capture_metrics may write log file,but exit 0 invariant)
-TMP_TRANSCRIPT=$(mktemp)
+TMP_TRANSCRIPT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 cat > "$TMP_TRANSCRIPT" << 'EOF'
 {"type":"user","message":{"role":"user","content":"test"}}
 {"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"reply"}]}}
@@ -101,7 +101,7 @@ rm -f "$TMP_TRANSCRIPT"
 expect_exit_0 "7. realistic Stop event payload → exit 0"
 
 # 8. Provider-neutral metrics must consume registry-declared instruction/skill paths only.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/.claude/skills"
 yes 'shared governance line' | head -601 > "$TMP_PROJECT/AGENTS.md"
@@ -124,7 +124,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 9. A new concrete provider needs registry fixture data,not a hook-code branch.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 FIXTURE_CORPUS="$TMP_PROJECT/corpus"
 mkdir -p "$FIXTURE_CORPUS" "$TMP_PROJECT/.orion/workflows/demo"
@@ -163,7 +163,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 10. Without an adapter-provided runtime root and without telemetry opt-in, nothing is written.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo"
 printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
@@ -179,7 +179,7 @@ fi
 rm -rf "$TMP_PROJECT"
 
 # 11. A nested symlink cannot redirect any passive log outside Git runtime.
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/symlink-target"
 printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
@@ -203,7 +203,7 @@ rm -rf "$TMP_PROJECT"
 
 # 12–14:功能狀態 vs 遙測(_log-fire.sh「兩種寫入、兩道開關」)。adapter 一定設 GOVERNANCE_RUNTIME_ROOT,遙測預設關。
 passive_fixture() {
-  TMP_PROJECT=$(mktemp -d)
+  TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   mkdir -p "$TMP_PROJECT/.agents/skills/demo" "$TMP_PROJECT/scripts/tools"
   printf '# shared\n' > "$TMP_PROJECT/AGENTS.md"
@@ -250,6 +250,69 @@ if [ "$EXIT" = "0" ] && [ ! -e "$RUNTIME_ROOT" ]; then
 else
   echo "  FAIL  14. READ_ONLY wrote runtime bytes ($(ls -A "$RUNTIME_ROOT" 2>/dev/null | tr '\n' ' '))"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14. READ_ONLY"
+fi
+rm -rf "$TMP_PROJECT"
+
+# 14b(2026-12-18):R2 只收 user 本人說的話(lib/_turn_boundary.sh governance_human_texts)。子代理交件報告、排程提示、
+#     背景通知、宿主合成的提醒裡有「不對 / 應該」也不是 user 的糾正(改前 select(.type=="user") 全收 → 這格紅;
+#     session 4bd070fa 真實的 user-corrections.jsonl 那筆 sample 就是子代理報告)。另一面:同一份紀錄再加一則 user 打的 → 照收、只收那一則。
+passive_fixture
+{
+  printf '%s\n' '{"type":"user","isMeta":true,"origin":{"kind":"task-notification"},"turnOrigin":"task_notification","message":{"role":"user","content":"<task-notification>子代理報告:這樣不對,應該先跑測試</task-notification>"}}'
+  printf '%s\n' '{"type":"user","isMeta":true,"promptSource":"system","turnOrigin":"scheduled","wakeupSource":"schedule_wakeup","message":{"role":"user","content":"排程巡檢:不要停工,應該先讀筆記"}}'
+  printf '%s\n' '{"type":"user","promptSource":"sdk","turnOrigin":"host_synthetic","message":{"role":"user","content":"宿主提醒:不要忘了推播,應該要說明"}}'
+  printf '%s\n' '{"type":"user","turnOrigin":"task_notification","promptSource":"system","message":{"role":"user","content":"背景工作做完:結果不對,應該重跑"}}'
+} > "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"prov-r2\"}"
+if [ "$EXIT" = "0" ] && [ ! -e "$RUNTIME_ROOT/user-corrections.jsonl" ]; then
+  echo "  PASS  14b. R2 ignores correction words in subagent reports / scheduled prompts / notifications / host reminders"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14b. R2 harvested non-user text ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b. R2 non-user text"
+fi
+printf '%s\n' '{"type":"user","promptSource":"sdk","turnOrigin":"human","origin":{"kind":"human"},"message":{"role":"user","content":"這樣不對,應該先跑測試"}}' >> "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"prov-r2\"}"
+if [ "$EXIT" = "0" ] && [ "$(jq -r '.count' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "1" ] \
+  && [ "$(jq -r '.sample' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "這樣不對,應該先跑測試" ]; then
+  echo "  PASS  14b. R2 still harvests the user's own correction (only that one)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14b. R2 user correction ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14b. R2 user correction"
+fi
+rm -rf "$TMP_PROJECT"
+
+# 14c(2026-12-18,包 consentappr):AI 忙時 user 送來的糾正(queued_command 附件,沒有 role)也是 user 本人說的話 → 收。
+#     lib/_turn_boundary.sh governance_human_texts 先前預篩只抓 "role":"user",這則整則看不到(改前這格紅:沒有 user-corrections.jsonl)。
+#     另一面:排隊訊息 origin.kind 是 peer(別的代理轉進來)→ 不收。
+passive_fixture
+{
+  printf '%s\n' '{"type":"user","turnOrigin":"human","origin":{"kind":"human"},"message":{"role":"user","content":"幫我修 Button 的間距"}}'
+  printf '%s\n' '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"處理中"}]}}'
+  printf '%s\n' '{"type":"attachment","attachment":{"type":"queued_command","commandMode":"prompt","origin":{"kind":"peer"},"prompt":"代理轉來:這樣不對,應該重跑"}}'
+} > "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"queued-r2\"}"
+if [ "$EXIT" = "0" ] && [ ! -e "$RUNTIME_ROOT/user-corrections.jsonl" ]; then
+  echo "  PASS  14c. R2 ignores a queued message relayed by another agent (origin.kind peer)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14c. R2 harvested a peer queued message ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14c. R2 peer queued"
+fi
+printf '%s\n' '{"type":"attachment","attachment":{"type":"queued_command","commandMode":"prompt","origin":{"kind":"human"},"prompt":"這樣不對,應該先跑測試"}}' >> "$TRANSCRIPT_FIXTURE"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJECT" GOVERNANCE_PROVIDER=codex GOVERNANCE_RUNTIME_ROOT="$RUNTIME_ROOT" \
+  GOVERNANCE_TELEMETRY_OPT_IN=0 \
+  run_hook "{\"transcript_path\":\"$TRANSCRIPT_FIXTURE\",\"session_id\":\"queued-r2\"}"
+if [ "$EXIT" = "0" ] && [ "$(jq -r '.count' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "1" ] \
+  && [ "$(jq -r '.sample' "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null)" = "這樣不對,應該先跑測試" ]; then
+  echo "  PASS  14c. R2 harvests the correction the user sent while the AI was busy (queued_command)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  14c. R2 queued user correction ($(cat "$RUNTIME_ROOT/user-corrections.jsonl" 2>/dev/null | head -c 300))"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 14c. R2 queued user correction"
 fi
 rm -rf "$TMP_PROJECT"
 
@@ -301,6 +364,21 @@ if ! printf '%s' "$ROUND3" | grep -qF 'Infra-score audit' && printf '%s' "$ROUND
 else
   echo "  FAIL  18. relapse after recovery not re-injected (lines=${LINES_AFTER_4} round3=${ROUND3:0:120} round4=${ROUND4:0:120})"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18. R5 relapse"
+fi
+# 18b(D-05):掉分提醒 —— 上次 92、這次 80(各維度都在門檻以上)→ 要提醒;改前上次的分數從一份沒有人寫的檔讀,恆不出聲。
+r5_score_fixture 90 92
+r5_round wp06-r5-5
+r5_score_fixture 85 80
+sleep 1
+r5_round wp06-r5-6
+DROP="$INJECT_TEXT"
+sleep 1
+r5_round wp06-r5-7
+if printf '%s' "$DROP" | grep -qF '92 → 80(drop 12)' && ! printf '%s' "$INJECT_TEXT" | grep -qF 'SCORE REGRESSION'; then
+  echo "  PASS  18b. score 92 → 80 is announced once"; PASS=$((PASS+1))
+else
+  echo "  FAIL  18b. regression reminder (drop=${DROP:0:200} next=${INJECT_TEXT:0:200})"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 18b. R5 regression"
 fi
 rm -rf "$TMP_PROJECT"
 

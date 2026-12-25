@@ -8,9 +8,15 @@ import { useCallback, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Button } from '@/design-system/components/Button/button'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Select } from '@/design-system/components/Select/select'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+
+const ASSIGNEES = Array.from({ length: 40 }, (_, i) => ({ value: `dept-${i + 1}`, label: `部門 ${i + 1}` }))
 
 function Fixture() {
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
@@ -19,12 +25,14 @@ function Fixture() {
   const [open, setOpen] = useState(true)
   const [inside, setInside] = useState('')
   const [aside, setAside] = useState('')
+  const [assignee, setAssignee] = useState('')
+  const [watchers, setWatchers] = useState<string[]>([])
   return (
     <div style={{ display: 'flex', height: '100svh' }}>
       <div
         ref={setStage}
         id="coexist-stage"
-        style={{ position: 'relative', display: 'flex', minWidth: 0, flex: '1 1 0%', flexDirection: 'column', gap: 8, overflow: 'hidden', padding: 16, transform: 'translateZ(0)' }}
+        style={{ position: 'relative', display: 'flex', minWidth: 0, flex: '1 1 0%', flexDirection: 'column', gap: 8, overflow: 'hidden', padding: 16, /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ transform: 'translateZ(0)' }}
       >
         <Button id="coexist-background-btn" variant="primary" onClick={() => setOpen(true)}>開啟</Button>
         {stage && (
@@ -58,6 +66,26 @@ function Fixture() {
           <Input value={aside} onChange={(e) => setAside(e.target.value)} />
         </Field>
         <div><Button id="coexist-aside-btn" variant="primary" disabled={!aside.trim()} onClick={() => setAside('')}>送出</Button></div>
+        <Field id="coexist-aside-select">
+          <FieldLabel>轉給部門</FieldLabel>
+          <Select options={ASSIGNEES} value={assignee} onChange={setAssignee} />
+        </Field>
+        <Field id="coexist-aside-search">
+          <FieldLabel>通知部門</FieldLabel>
+          <Combobox searchable searchIn="trigger" options={ASSIGNEES} value={watchers} onChange={setWatchers} />
+        </Field>
+        <SelectMenu multiple searchable options={ASSIGNEES} value={watchers} onValueChange={(next) => setWatchers(next as string[])}>
+          <Button id="coexist-aside-menu">加入部門</Button>
+        </SelectMenu>
+        <Popover>
+          <PopoverTrigger asChild><Button id="coexist-aside-filter">篩選評論</Button></PopoverTrigger>
+          <PopoverContent><PopoverBody>
+            <Field id="coexist-aside-nested">
+              <FieldLabel>留言的部門</FieldLabel>
+              <Select options={ASSIGNEES} value={assignee} onChange={setAssignee} />
+            </Field>
+          </PopoverBody></PopoverContent>
+        </Popover>
       </aside>
     </div>
   )

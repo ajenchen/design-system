@@ -182,9 +182,10 @@ export function recordUpgradeStamp({ repoRoot, readGit = defaultReadGit, run }) 
  */
 export function upgradePreflight({ repoRoot, sourceRoots, from, installed, readGit = defaultReadGit, force = false }) {
   if (force) return
-  const status = readGit(repoRoot, ['status', '--porcelain=v1', '--untracked-files=all', '--', ...sourceRoots])
+  const status = readGit(repoRoot, ['status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all', '--', ...sourceRoots])
   if (status === null) fail('cannot read git status of the source roots (not a git repository?) — commit first, or pass --force')
-  const dirty = status.split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''))
+  // -z:檔名原樣、以 NUL 分隔(不帶的話有中文或空白的檔名會變成帶引號的跳脫字,訊息印出來對不到檔);--no-renames:一筆一個路徑
+  const dirty = status.split('\0').filter(Boolean).map((entry) => entry.slice(3))
     .filter((path) => !UPGRADE_DIRTY_EXEMPT.has(path.split('/').pop()))
   if (dirty.length) fail(`uncommitted changes in the source roots (${dirty.slice(0, 5).join(', ')}${dirty.length > 5 ? ', …' : ''}) — commit or stash them first so a re-run cannot apply the same renames twice, or pass --force`)
   const fromVersion = resolveFromVersion({ repoRoot, from, installed, readGit })
@@ -304,7 +305,8 @@ function nameRegex(names) {
 const MANIFEST_FILE = 'package.json'
 const isManifest = (path) => path.split('/').pop() === MANIFEST_FILE
 
-function scanSourceFiles(root, sourceRoots) {
+/** skipLinks:只列檔名給「還有哪些沒看」用(accounting.mjs),遇到符號連結跳過;要改檔、要判定的掃描照舊擋下。 */
+export function scanSourceFiles(root, sourceRoots, { skipLinks = false } = {}) {
   const found = []
   const visit = (relativePath) => {
     const absolute = resolve(root, relativePath)
@@ -312,6 +314,7 @@ function scanSourceFiles(root, sourceRoots) {
       .sort((a, b) => compareUtf8Bytes(a.name, b.name))
     for (const entry of entries) {
       const child = relativePath === '.' ? entry.name : `${relativePath}/${entry.name}`
+      if (entry.isSymbolicLink() && skipLinks) continue
       if (entry.isSymbolicLink()) fail(`source traversal crosses a symbolic link:${child}`)
       if (entry.isDirectory()) {
         if (!EXCLUDED_DIRECTORIES.has(entry.name)) visit(child)
@@ -1560,7 +1563,7 @@ export function renderUpgradeReport(proposal, { applied = false } = {}) {
   const manifests = proposal.files.filter((f) => f.path.split('/').pop() === 'package.json').map((f) => `\`${f.path}\``)
   lines.push('## 完成條件', '')
   if (manifests.length) lines.push(`${manifests.join('、')} 的相依範圍改了:先跑 npm install 更新 lock 檔,再跑下面的檢查。`, '')
-  lines.push('依序跑 typecheck、lint:imports、governance:check、build,全綠才算升版完成;behavior / 預設值條目逐條在 PR 說明寫「接受新行為」或「已調整」。', '')
+  lines.push(`先跑 typecheck、lint:imports、build,再逐條交代:\`npm run ds:migrate -- account --root . --from ${proposal.from}\`(不帶 --source = 看整個產品;機器答不出來的條目每一條寫已改 / 不適用 / 待辦編號,behavior / 預設值條目也一樣;做法:governance/consumer-governance.md「Accounting for an upgrade」)。交代完再跑 npm run setup:all(還有條目沒交代、或產品自己的相依有重大弱點時會擋下,後者會印出要下的指令),最後跑 npm run verify:consumer(governance:check、typecheck、lint:imports、build、audit:a11y),都過才算升版完成。`, '')
   return lines.join('\n')
 }
 

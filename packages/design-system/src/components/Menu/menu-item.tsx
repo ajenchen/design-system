@@ -2,17 +2,20 @@
  * @internal — DS-internal 單元(per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical;spec frontmatter `isInternal`)。
  * 不進 root barrel front-door;由 DropdownMenu / SelectMenu 等 menu 類 DS 元件 wrap 消費,end-user app 請用 wrapper 元件。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
+import { maxLinesClass } from '@/lib/max-lines-class'
 import { cn } from '@/lib/utils'
-import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+// 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
+import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { Switch } from '@/design-system/components/Switch/switch'
+import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
+import { disabledParts } from './_disabled-parts'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -22,7 +25,7 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  * 互動行為由各 menu 的 Radix primitive 外層控制。
  *
  * ── 結構 ──
- *   [checkbox?]  [startIcon? | avatar?]  [label + description?]  [tag?]  [endContent? | 開關?]
+ *   [checkbox?]  [startIcon? | avatar?]  [label [labelEndContent?] + description [descriptionLineEndContent?]]  [tag?]  [endContent? | 開關?]
  *
  * ── Prefix 對齊規則（24px 閾值）──
  *   prefix ≤ 24px  → h-[1lh]，對齊第一行 label
@@ -30,21 +33,18 @@ import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, ItemContent, ItemSuffix, type 
  *   無 description → prefix 上限 24px
  *
  * ── 後綴的位置（row-suffix.spec.md「列後面的東西:三個位置」）──
+ *   labelEndContent     → 名字後面，緊接名字（ItemContent 同名參數）
  *   tag                 → 第一行行尾，對第一行
+ *   descriptionLineEndContent → 第二行行尾，對說明的第一行（ItemContent 同名參數；有它時 tag 也排進 ItemContent，兩個行尾的右緣對成一直線）
  *   endContent / 開關   → 列尾，跟 prefix 同一條線（同一個 cva、同一條公式）
  *   大頭像 + 說明的列同時有 tag 與 endContent / 開關 → 後者排在第一行行尾、tag 的右邊，這一列不放列尾（「一翻兩瞪眼:這樣東西放哪」第 1 題）
+ *   例外：endContent 只裝一顆滑過才出現的 <ItemSuffix hoverReveal> → 它當列尾（跟頭像那條線），出現時行尾藏起（成組切換，row-suffix.spec.md「一條限制」）
  *
  * ── Size ──
  *   sm / md / lg — 單行高度對齊 field-height token
  */
 
 const CHECKBOX_SIZE: Record<string, 'sm' | 'md' | 'lg'> = { sm: 'sm', md: 'md', lg: 'lg' }
-
-// inert 傳法依 React 主版本(peer range >=18):React 18 視 inert 為 unknown attr——boolean true
-// 會被丟棄(non-boolean attribute warning,attr 不落 DOM),必須傳空字串;React 19 起 inert 是
-// 內建 boolean prop——空字串反觸發 runtime warning 且視為 false(a11y 靜默失效)。runtime 判定
-// 一次,兩版皆真正落 inert attr(WM patch-package 吸收 2026-07-30;WM React 19 實證空字串失效)。
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: '' }) as object
 
 // 列的水平內距運算式 —— 與下方 cva 的 `px-[var(--item-px,var(--field-px))]` 是同一個(Tailwind 的 class 必須是字面值,
 // 所以這裡另寫一次;兩處改一處要同改)。右端後綴讀它(rowEndSuffixStyle),與內容的最小距離 = 本列右內距。
@@ -70,7 +70,7 @@ const menuItemVariants = cva(
     // 鍵盤游標一律畫框、不上底色(focus-canonical 規則二,user 2026-09-09 拍板)。
     // 列撐滿容器、選項間無 gap → 內描邊(問題二「淨空 < 4px 往裡」)。本節點預設是 <div role="option"> 無 tabIndex,
     // 只有 consumer 給了真焦點(如 SelectMenu 全選列 tabIndex=0)這行才會 match;巢在 Radix / cmdk 內時游標由外層畫。
-    // 2026-09-09 之前這裡是 `outline-none` + `focus-visible:bg-neutral-hover`(底色當游標,AI 推導自 cmdk 慣例,user 撤回)。
+    // 2026-09-09 之前這裡是 `outline-none` + 「focus-visible:bg-neutral-hover」(底色當游標,AI 推導自 cmdk 慣例,user 撤回)。
     'focus-visible:focus-ring-inset',
   ],
   {
@@ -143,9 +143,24 @@ export interface MenuItemProps
   checked?: boolean | 'indeterminate'
   /** 單選選中（bg-neutral-selected 背景高亮，持續選中狀態） */
   selected?: boolean
-  /** 後綴 Tag（ReactNode），靠右對齊 */
+  /**
+   * **名字後面**(row-suffix.spec.md「列後面的東西:三個位置」;名稱同 `ItemContent` 的 `labelEndContent`,props-naming.md「列後面的位置」):
+   * 緊接在名字後面、同一行,名字太長時名字先截斷、它留著。放只有部分選項才有、補充這個名字的註記(「新」「外部」標籤、已驗證圖示)。
+   * 名字設成可換行(`labelMaxLines="none"`)的選項不放這裡(它會排在名字那一塊的右邊),改放 `tag`。
+   */
+  labelEndContent?: React.ReactNode
+  /**
+   * **第一行行尾**(Tag / Badge / 狀態;使用者會上下比較、每一列同一個位置找的東西),靠右、對第一行。
+   * 純文字(字串 / 數字)預設弱化色(`text-fg-muted`;停用的列照停用字色)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14),沒有說明的列跟名字一樣大;
+   * 傳入元素時字級照說明那一級往下繼承,元素自帶字級 / 顏色時照它自己,圖示不改顏色;沒寫顏色的元素跟著弱化色(row-suffix.spec.md「怎麼寫」)。
+   */
   tag?: React.ReactNode
-  /** 後綴自訂內容（ReactNode），用於 DropdownMenu 的 badge/endIcon/shortcut 等 */
+  /**
+   * **第二行行尾**(要有 `description` 才畫;名稱同 `ItemContent` 的 `descriptionLineEndContent`):說明那一行的最右邊,對說明的第一行。
+   * 第一行行尾塞不下時的備案(例:右上時間 = `tag`、右下未讀數 = 這裡)。有它時 `tag` 一起排進內容欄,兩個行尾的右緣對成一直線。
+   */
+  descriptionLineEndContent?: React.ReactNode
+  /** 列尾自訂內容（ReactNode），用於操作、箭頭、快捷鍵；狀態、數量、時間這類文字放 `tag`（menu-item.spec.md「後綴的位置與對齊」） */
   endContent?: React.ReactNode
   /** 停用 */
   disabled?: boolean
@@ -162,7 +177,7 @@ export interface MenuItemProps
    * Label 最大行數(line-clamp 截斷,超過顯示 ellipsis)。
    *
    * - `undefined`(預設 prop 值未傳)→ 套用元件預設 `1`(單行截斷,符合選單快速掃視需求)
-   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 lineClampClass)
+   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 maxLinesClass)
    * - `'none'` → **明確**不截斷,自然 wrap 任意行數
    *
    * 為什麼用 `'none'` 而不是 `undefined` 表達不截斷?React props 的 destructure default
@@ -174,7 +189,7 @@ export interface MenuItemProps
    * Description 最大行數。
    *
    * - `undefined`(預設 prop 值未傳)→ 套用元件預設 `1`(跟 label 對稱,維持掃視節奏)
-   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 lineClampClass)
+   * - 數字(1-6)→ 截斷到該行數;>6 超出 line-clamp utility 支援範圍 → 不截斷(同 'none',見 maxLinesClass)
    * - `'none'` → 明確不截斷
    *
    * 為什麼預設 1?Menu 的設計目的是「快速掃視多個選項挑一個」,垂直空間是
@@ -183,18 +198,6 @@ export interface MenuItemProps
    * Consumer 若有合理理由要 2 行 description,可顯式 override。
    */
   descMaxLines?: number | 'none'
-}
-
-/** 把 maxLines 轉成 line-clamp class;'none' / 0 → 空字串 */
-function lineClampClass(maxLines: number | 'none'): string {
-  if (maxLines === 'none' || !maxLines) return ''
-  if (maxLines === 1) return 'line-clamp-1'
-  if (maxLines === 2) return 'line-clamp-2'
-  if (maxLines === 3) return 'line-clamp-3'
-  if (maxLines === 4) return 'line-clamp-4'
-  if (maxLines === 5) return 'line-clamp-5'
-  if (maxLines === 6) return 'line-clamp-6'
-  return ''
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -212,7 +215,9 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       switchIndicator,
       checked,
       selected,
-      tag,
+      labelEndContent,
+      tag: tagProp,
+      descriptionLineEndContent,
       endContent,
       disabled,
       header,
@@ -227,8 +232,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     ref
   ) => {
     const sizeKey = size ?? 'md'
-    const labelClampClass = lineClampClass(labelMaxLines)
-    const descClampClass = lineClampClass(descMaxLines)
+    const labelClampClass = maxLinesClass(labelMaxLines)
+    const descClampClass = maxLinesClass(descMaxLines)
     const iconPx = ICON_SIZE[sizeKey]
 
     // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
@@ -248,18 +253,56 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       : 'inline'
 
     const hasPrefix = !!StartIcon || !!avatar || !!startContent || checkbox
+    const hasEndOps = !!endContent || !!switchIndicator
+
+    // `tag={name && <Tag/>}` 沒有名字時交進來的是空字串:沒有字可畫,不成盒、不佔行尾的位置
+    const tag = tagProp === '' ? undefined : tagProp
+    // 名字後面 / 第二行行尾(BL-370;row-suffix.spec.md「列後面的東西:三個位置」):交給 ItemContent 的同名參數排。
+    // 有第二行行尾時,第一行行尾(`tag`,以及第 1 題排在它右邊的操作)也進 ItemContent —— 兩個行尾才在同一欄、右緣對成一直線;
+    // 沒有第二行行尾的列 DOM 與修前相同(`tag` 照舊住下面的後綴容器)。停用時這些位置跟後綴容器一樣交給 disabledParts:
+    // 文字與圖示換停用字色、自帶顏色的元件整塊變淡,每一段只變淡一次(M24 停用 > 弱化)。外層寫回 text-foreground,自訂元件裡繼承字色的字才不會又換色又變淡。
+    const dim = (node: React.ReactNode) =>
+      disabled && hasSlotContent(node) ? <span className="inline-flex items-center gap-2 text-foreground">{disabledParts(node)}</span> : node
+    const lineEndsInContent = !!description && hasSlotContent(descriptionLineEndContent)
+    // 第一行行尾裝字的那一層(row-suffix.spec.md「行尾的純文字」那一條;0.1.0-beta.168 BL-754 / BL-787):字級 = 這一列說明的字級(沒有說明的列不掛 = 跟名字一樣大)、顏色 = 弱化色,
+    // 都靠繼承給 —— 沒寫字級 / 顏色的元素跟著它,自帶的照它自己,直接傳的圖示不改顏色(LINE_END_ICON_COLOR)。停用的列照停用字色(disabledParts)。
+    // 直接傳的字自己成一個盒(字高 = 自己的行高,對格子置中),元素包 contents 不成盒;字若也不成盒,會改對名字那一級的基線、往下掉 1px。
+    // 排進 ItemContent 的那一條由 ItemContent 自己包(同一份 descriptionTextClass)
+    const lineEndTextClass = cn(LINE_END_ICON_COLOR, description && descriptionTextClass(readingMode, sizeKey === 'lg' ? 'lg' : 'md'))
+    const lineEndText = (node: React.ReactNode): React.ReactNode => {
+      if (!hasSlotContent(node)) return node
+      // 合成的行尾(DropdownMenuItem 把 `tag` 與 `badge` 合成 `<>{tag}{badge}</>`)逐一判:字那一段成盒、元素那一段不成盒
+      if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+        return React.Children.toArray(node.props.children).map((part, index) => <React.Fragment key={index}>{lineEndText(part)}</React.Fragment>)
+      }
+      const plain = typeof node === 'string' || typeof node === 'number'
+      return <span {...{ [LINE_END_TEXT_ATTR]: '' }} className={cn(!plain && 'contents', disabled && plain ? 'text-fg-disabled' : 'text-fg-muted', lineEndTextClass)}>{disabled && !plain ? disabledParts(node) : node}</span>
+    }
+
     // 列尾盒裡有 > 24px 的東西(欄位高的下拉等)+ 說明 → 列尾也對兩行字中間,不論前綴(row-suffix.spec.md「列尾對哪裡」;BL-449)
     const rowEndRef = React.useRef<HTMLDivElement | null>(null)
-    const rowEndTall = useRowEndTall(rowEndRef, !!description && (!!endContent || !!switchIndicator))
+    const rowEndTall = useRowEndTall(rowEndRef, !!description && hasEndOps && !(lineEndsInContent && isBlockAlign))
     const blockRowEnd = isBlockAlign || (rowEndTall && !!description)
     // 整列的操作 / 控制(快捷鍵、箭頭、值、開關…)。放哪照 row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」:
-    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)
-    const hasRowEnd = (!!endContent || !!switchIndicator) && !(blockRowEnd && !!tag)
-
-    // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明;停用的列照舊包容器,吃容器的 opacity-disabled)
-    const hoverRevealEnd = !tag && !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
-      && endContent.type === ItemSuffix && endContent.props.hoverReveal === true
+    // 大前綴或大列尾 + 說明的列又有 `tag`(第一行行尾)→ 列尾會和它不同高 → 排在第一行行尾、`tag` 的右邊(第 1 題);其餘 → 列尾(第 2 題)。
+    // 有第二行行尾時右邊一定看得到第 3 題的東西 → 大前綴的列不放列尾、操作排第一行行尾(第 1 題),不論有沒有 `tag`;
+    // 這時「要不要列尾」只看前綴、不量列尾 —— 量列尾要先畫出列尾盒,盒畫不畫又取決於量到的結果,會來回跳。
+    // 小前綴的列放了比 24 高的列尾又放行尾,是「一條限制」那張表的誤用(比 24 高的控件 + 要比較的東西 → 這一列不放行尾),不另排。
+    // endContent 只裝一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`;停用的列照舊包容器、由 disabledParts 變淡)
+    const revealSuffix = !switchIndicator && !disabled && React.isValidElement<ItemSuffixProps>(endContent)
+      && endContent.type === ItemSuffix && endContent.props.hoverReveal === true && endContent.props.hoverGroup !== 'cell'
       ? endContent : null
+    // 列尾只有一顆滑過才出現的後綴、這一列又有行尾(`tag` / 第二行行尾)→ 行尾都進 ItemContent、那顆後綴直接當列尾(第 2 題),不包後綴容器:
+    // 包著的話它收起(寬 0)時容器的補距與 gap 仍佔位(row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;BL-370 B-7)。
+    // 大頭像 + 說明的列:它出現時行尾藏起(成組切換,「一條限制」倒數第二列;ItemContent 的 line-end-swap 看前綴自己判,這裡不另判);
+    // 小前綴的列:列尾在第一行、和行尾並存(同表第一列)。只看有沒有行尾、不量列尾,理由同下一段。
+    // `tag={count && <Tag/>}` 數量是 0 時交進來的是 0:不算有行尾(同下面兩行的 `!!tag`),不在滑過才出現的後綴旁邊留一個「0」
+    const lineEndsBesideReveal = !!revealSuffix && (!!tag || lineEndsInContent)
+    const lineEndsInItemContent = lineEndsInContent || lineEndsBesideReveal
+    const hasRowEnd = lineEndsBesideReveal || (lineEndsInContent ? hasEndOps && !isBlockAlign : hasEndOps && !(blockRowEnd && !!tag))
+
+    // 列尾只有一顆滑過才出現的後綴(見下方後綴容器處的說明)
+    const hoverRevealEnd = lineEndsBesideReveal || (hasRowEnd && !tag) ? revealSuffix : null
 
     // ── Message variant(沒有結果 / 沒有選項 / 載入中)──
     if (message) {
@@ -306,20 +349,27 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 互動節點內時傳 role="presentation":外層 primitive 是唯一 ARIA owner(aria-checked /
     // aria-disabled 由外層宣告)。presentation 節點不得掛 ARIA state(axe aria-prohibited-attr
     // + 內外雙重宣告)→ 同步抑制 role="option" 與 aria-selected / aria-disabled 預設;
-    // data-selected / data-disabled 保留(純樣式 hook,非 ARIA)。正規 listbox option 用法
-    //(不傳 role)與 select-all row(role="checkbox")不受影響。
+    // data-selected / data-disabled 保留(純樣式 hook,非 ARIA)。正規 listbox option 用法(不傳 role)不受影響。
     const isPresentation = props.role === 'presentation'
+    // aria-selected 只在自己是選項時掛:換成別的角色(例:role="menuitemcheckbox")時「已選」由那個角色自己的屬性說
+    // (aria-checked,consumer 傳),再掛 aria-selected 是那個角色不收的屬性(axe aria-allowed-attr)。
+    const isOption = (props.role ?? 'option') === 'option'
     // 點了會不會有反應(2026-10-27,稽核 M040;user D17「如果row不能被點擊就不會有hover底色吧？」、FileItem 2026-09-25 同一條已改):
     // 自己是選項(role=option)或傳了 onClick → 有手指游標與滑過底色;role="presentation" 又沒有 onClick → 不是被巢在選單裡,
     // 就是 Avatar / Separator / item-anatomy 展示頁的靜態預覽 —— 前者的滑過與游標由外層畫(DropdownMenu / CommandItem 都把本節點
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
 
+    // 開關外觀的狀態指示(2026-11-27 H41):純視覺 —— checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox),
+    // 這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節;長相與真的開關同一份 `Switch/switch-track.tsx`)。
+    // 停用不傳:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
+    const switchNode = <SwitchIndicatorTrack size={sizeKey} checked={checked === true} />
+
     return (
       <div
         ref={ref}
         role={isPresentation ? 'presentation' : 'option'}
-        aria-selected={isPresentation ? undefined : selected || (checked === true) || undefined}
+        aria-selected={isOption ? selected || (checked === true) || undefined : undefined}
         aria-disabled={isPresentation ? undefined : disabled || undefined}
         data-selected={selected ? '' : undefined}
         data-disabled={disabled ? '' : undefined}
@@ -333,7 +383,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // 歷史:2026-08-11 曾加 `focus-visible:bg-neutral-selected-focus`(深一階),因本節點非可聚焦從未生效,
           // 2026-09-06 移除;2026-09-09「底色當游標」整類撤回(focus-canonical 來源總帳)。
           !disabled && selected && 'bg-neutral-selected',
-          // disabled 用 cursor-not-allowed(對齊 Button + Material/Polaris/Atlassian);
+          // disabled 用 cursor-not-allowed(對齊 Button);
           // pointer-events-none 會讓 cursor 失效,改用 aria-disabled + onClick guard
           disabled && 'text-fg-disabled cursor-not-allowed',
           className,
@@ -350,25 +400,10 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           // data-prefix-align:同一列的列尾(下方後綴容器、或直接當列尾的 `<ItemSuffix hoverReveal>`)跟前綴對同一條線
           <div data-prefix-align={isBlockAlign ? 'block' : undefined} className={cn(itemPrefixAlignVariants({ align: prefixAlign }))}>
             {checkbox && (
-              // 2026-07-14 a11y(axe nested-interactive):此 checkbox 是純視覺 indicator —— checked
-              // ARIA state 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
-              // select-all row role="checkbox",見上方「ARIA 單一 owner gate」)。Radix Checkbox 渲
-              // focusable <button role="checkbox">,巢狀在互動 row 內 = axe nested-interactive
-              // violation;tabIndex=-1 不夠(axe-core no-focusable-content 對 tabindex<0 仍回
-              // violation,僅 messageKey 換 notHidden)。aria-hidden 移出 AT tree(消 SR 內外雙重
-              // checkbox 宣告)+ inert 移除 focusability(axe focusDisabled 認 inert → clean pass)。
-              // inert:React 18/19 傳法不同(18 要空字串、19 要 boolean)→ 消費 module scope
-              // INERT_SPREAD 的 runtime 版本判定,見該處註解。
-              <Checkbox
-                size={CHECKBOX_SIZE[sizeKey]}
-                checked={checked === true ? true : checked === 'indeterminate' ? 'indeterminate' : false}
-                color={checkboxColor}
-                disabled={disabled}
-                tabIndex={-1}
-                aria-hidden
-                {...INERT_SPREAD}
-                className="pointer-events-none"
-              />
+              // 純視覺的狀態指示:checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox / cmdk option /
+              // 「select-all」 row role="checkbox",見上方「ARIA 單一 owner gate」)。aria-hidden 移出無障礙樹、inert 移出焦點順序
+              //(可聚焦的勾選框巢在互動列裡 = axe nested-interactive,tabIndex=-1 不夠);長相與真的勾選框同一份 `Checkbox/checkbox-box.tsx`。
+              <CheckboxIndicatorBox size={CHECKBOX_SIZE[sizeKey]} checked={checked ?? false} color={checkboxColor} disabled={disabled} />
             )}
             {StartIcon && (
               <StartIcon
@@ -393,7 +428,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
               // disabled 用 opacity-disabled(對齊本元件 suffix slot 對自訂 ReactNode 的同款處理)。
               <span
                 data-prefix-type="content"
-                className={cn('flex shrink-0 items-center', disabled && 'opacity-disabled')}
+                className={cn('flex shrink-0 items-center', disabled && 'opacity-disabled text-foreground')}
               >
                 {startContent}
               </span>
@@ -412,14 +447,19 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           labelTruncate={false}
           labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
           descriptionClassName={cn(descClampClass || 'break-words')}
+          labelEndContent={dim(labelEndContent)}
+          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
+          // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
+          rowPaddingEnd={lineEndsInItemContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
         />
 
         {hoverRevealEnd ? (
-          // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除)→ 它直接當本列的右端後綴,不再包下面那層容器:
+          // 列尾只有一顆滑過才出現的後綴(`<ItemSuffix hoverReveal>`,例 AgentPanel 對話列的改名 / 刪除;成組切換的列也是)→ 它直接當本列的右端後綴,不再包下面那層容器:
           // 那層有自己的補距、又吃列的 gap,包著的話後綴收起(寬 0)時那段仍佔位,字提早截斷(BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
           // 與內容的最小距離改由它自己的 rowPaddingEnd 給(同一個運算式 MENU_ITEM_PX),只在出現時才佔。
           React.cloneElement(hoverRevealEnd, { rowPaddingEnd: hoverRevealEnd.props.rowPaddingEnd ?? MENU_ITEM_PX })
-        ) : (tag || endContent || switchIndicator) && (
+        ) : (lineEndsInContent ? hasRowEnd : (tag || endContent || switchIndicator)) && (
           // @row-slot-handcraft-allow: MenuItem 自身即 row primitive（item-anatomy Family 1 owner），此 tag/endContent 容器是 MenuItem 自有 suffix slot 實作，非外部 consumer hand-craft → 不再 wrap ItemSuffix
           // 這是列的右端後綴:與內容的最小距離 = 本列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
           // 傳的是 cva 寫內距的同一個運算式(MENU_ITEM_PX),容器換 `--item-px`(Command `gutter="surface"` 等)時一起動;
@@ -434,26 +474,13 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             className={cn(
               itemPrefixAlignVariants({ align: hasRowEnd && blockRowEnd ? prefixBlockAlign(readingMode, sizeKey) : 'inline' }),
               'ml-auto',
-              disabled && 'opacity-disabled',
+              // 停用由裡面每一段自己變淡(disabledParts);同上方 dim 寫回 text-foreground
+              disabled && 'text-foreground',
             )}
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
-            {tag}
-            {endContent}
-            {switchIndicator && (
-              // 開關外觀的狀態指示(2026-11-27 H41):純視覺,理由同上方 prefix 的 checkbox —— checked 由外層 row 單一 owner
-              // 宣告(Radix menuitemcheckbox),Radix Switch 渲染的是可聚焦的 <button role="switch">,巢狀在互動 row 內 = axe nested-interactive;
-              // aria-hidden 移出無障礙樹 + inert 移出焦點順序(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。
-              // 停用不傳給 Switch:這個 suffix 容器已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-              <Switch
-                size={sizeKey}
-                checked={checked === true}
-                tabIndex={-1}
-                aria-hidden
-                {...INERT_SPREAD}
-                className="pointer-events-none"
-              />
-            )}
+            {!lineEndsInContent && lineEndText(tag)}
+            {disabled ? disabledParts(<>{endContent}{switchIndicator && switchNode}</>) : <>{endContent}{switchIndicator && switchNode}</>}
           </div>
         )}
       </div>

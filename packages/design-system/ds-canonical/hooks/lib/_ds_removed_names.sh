@@ -36,15 +36,18 @@ governance_ds_removed_names_document() {
 governance_ds_removed_names_scan() {
   local file_path="$1" kind="$2" corpus_root="$3" document
   document=$(governance_ds_removed_names_document "$corpus_root") || return 70
-  DS_REMOVED_NAMES_DOCUMENT="$document" python3 - "$file_path" "$kind" <<'PY'
+  DS_REMOVED_NAMES_DOCUMENT="$document" python3 -S - "$file_path" "$kind" <<'PY'
 import json, os, re, sys
 
 file_path, kind = sys.argv[1], sys.argv[2]
 try:
     doc = json.loads(os.environ['DS_REMOVED_NAMES_DOCUMENT'])
     names = doc['names']
-    assert doc.get('schemaVersion') == 1 and isinstance(names, list)
-    assert all(isinstance(n, dict) and n.get('kind') in ('export', 'token', 'class', 'prop', 'subpath') and isinstance(n.get('name'), str) and n['name'] for n in names)
+    # python -O 也必須拒絕損壞的名單，不能靠 assert 擋在預篩前。
+    if doc.get('schemaVersion') != 1 or not isinstance(names, list):
+        raise ValueError('invalid schema or names')
+    if not all(isinstance(n, dict) and n.get('kind') in ('export', 'token', 'class', 'prop', 'subpath') and isinstance(n.get('name'), str) and n['name'] for n in names):
+        raise ValueError('invalid removed-name entry')
 except Exception as error:  # 名單壞了 = 儀器失效,不當成「沒有舊名」
     print(f'GOVERNANCE_INTEGRITY: removed-names list is invalid: {error}', file=sys.stderr)
     sys.exit(70)
@@ -53,6 +56,12 @@ try:
 except Exception as error:
     print(f'GOVERNANCE_INTEGRITY: removed-names target unreadable: {error}', file=sys.stderr)
     sys.exit(70)
+
+# 名單與檔案都驗完才篩。下方遮罩只會換成空格、保留換行，故不含空格的名字
+# 必先逐字出現在原文。含空格的名字仍走完整判定，順序與同名不同條目照舊。
+names = [entry for entry in names if ' ' in entry['name'] or entry['name'] in text]
+if not names:
+    sys.exit(0)
 
 def blank(segment):
     return re.sub(r'[^\n]', ' ', segment)
@@ -87,7 +96,8 @@ if kind == 'doc':
     body = re.sub(r'<!--.*?-->', lambda m: blank(m.group(0)), text, flags=re.S)
     bare = body = quoted.sub(lambda m: blank(m.group(0)), body)
 elif file_path.endswith('.css'):
-    body = bare = re.sub(r'/\*.*?\*/', lambda m: blank(m.group(0)), text, flags=re.S)
+    # 字串先跳過再認註解:@source '../src/*.tsx' 的 /* 不是註解開頭,不跳過的話從那裡到下一個註解結尾整段看不到
+    body = bare = re.sub(r'''("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|/\*.*?\*/''', lambda m: m.group(1) or blank(m.group(0)), text, flags=re.S)
 else:
     body, bare = strip_script(text)
     body = quoted.sub(lambda m: blank(m.group(0)), body)

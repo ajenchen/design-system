@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽 「停留(滑鼠 / 看得見的鍵盤焦點)在某一天 d 時,依正在選的那一端算出「點下去會變成」的區間,交給 DateGrid 以藍色細框畫出」 sha:a4f08510e47c
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#區間預覽框 「用**單日 hover 圈同一條藍色細框**(1.5px `primary-hover`)把「現在點下去,區間會變成從哪到哪」框起來」 sha:22f76ecb305b
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#縫與角裡的點擊 「區間預覽框亮著、指標停在縫或角裡(框仍停在上一天)時,**點下去 = 點那一天**」 sha:dabdf97f7711
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間預覽 「停留(滑鼠 / 看得見的鍵盤焦點)在某一天 d 時,依正在選的那一端算出「點下去會變成」的區間,交給 DateGrid 以藍色細框畫出」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#區間預覽框 「用**單日 hover 圈同一條藍色細框**(1.5px `primary-hover`)把「現在點下去,區間會變成從哪到哪」框起來」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#縫與角裡的點擊 「區間預覽框亮著、指標停在縫或角裡(框仍停在上一天)時,**點下去 = 點那一天**」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#鄰月日子:一條原則 「一張月曆 → 淡字顯示」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#鄰月日子:一條原則 「兩張以上並排 → 不渲染」
  * @gate-contract
  *   保證: DatePicker.Range 停留在某一天時,DateGrid 用單日 hover 圈同一種筆觸(1.5px primary-hover 的 ring / inset 陰影,
  *        不是會被取整的 border)在 td ::after 框出「點下去會變成」的區間:選結束日 → [開始日, 停留日]、選開始日 →
@@ -25,7 +27,7 @@
  */
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC = join(process.cwd(), 'storybook-static')
@@ -38,6 +40,7 @@ const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile:
 // 起不了 Chromium:一般環境 SKIPPED-ENV exit 0;GOVERNANCE_BROWSER_REQUIRED=1 的 CI 瀏覽器 job → exit 1(lib/launch-browser.mjs)
 const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 const story = (id) => storyUrl(`design-system-components-datepicker-展示--${id}`)
 // 開 story:原本是「元素出現 + 固定睡 300ms」—— 固定睡眠是「浮層開好了」的代理(M37),而且 story 檔缺了、
@@ -76,10 +79,10 @@ const primaryHover = () => page.evaluate(() => {
 const hover = async (day) => {
   const preferred = page.locator(`${inView(day)} > button`)
   const target = (await preferred.count()) > 0 ? preferred : page.locator(`${anyCell(day)} > button`).first()
-  await target.hover(); await page.waitForTimeout(80)
+  await target.hover(); await untilSettled(page)
 }
 // 開好浮層後把程式搬過去的焦點放掉,只驗滑鼠這條路(鍵盤那條在下面另驗);焦點不落到別處,浮層不會關
-const blurFocus = async () => { await page.evaluate(() => document.activeElement?.blur?.()); await page.waitForTimeout(50) }
+const blurFocus = async () => { await page.evaluate(() => document.activeElement?.blur?.()); await untilSettled(page) }
 // 某一格 button 的焦點框(outline 三件組 + 瀏覽器是否判成看得見的焦點)
 const focusRing = (day) => page.evaluate((sel) => {
   const b = document.querySelector(sel)?.querySelector('button'); if (!b) return null
@@ -162,10 +165,10 @@ async function runSuite() {
   await hover('2026-05-03')
   await expectNoFrame('順序不合(5/3 在開始日之前)不預覽', days('2026-05-03', '2026-05-12'))
   // 鍵盤:滑鼠移開,焦點放在 5/4,方向鍵右三下 → 焦點 5/7,框 5/4→5/7
-  await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await page.mouse.move(2, 2); await untilSettled(page)
   await page.focus('[data-day="2026-05-04"] > button')
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(120)
+  await untilSettled(page)
   const focused = await page.evaluate(() => document.activeElement?.closest('[data-day]')?.getAttribute('data-day'))
   ok(focused === '2026-05-07', `鍵盤:方向鍵三下後焦點在 5/7(得 ${focused})`)
   await expectFrame('鍵盤焦點 5/4→5/7', days('2026-05-04', '2026-05-07'))
@@ -173,12 +176,12 @@ async function runSuite() {
 
   // ── 鍵盤焦點框(user 2026-09-23:「date 的鍵盤焦點感覺要改成往內畫的那種」;藍底格 = 1px 白線退 3px,user 拍板 D)──
   // 量 outline 顏色前先等過渡:transition-colors 的 transition-property 含 outline-color,聚焦後立刻量會量到過渡中間值
-  await page.waitForTimeout(250)
+  await untilSettled(page)
   const plain = await focusRing('2026-05-07')
   ok(plain?.visible && plain.width === '2px' && plain.offset === '-2px' && plain.color === (await tokenColor('--ring')),
     `焦點:非藍底(中段)5/7 = 往內 2px 藍線(${JSON.stringify(plain)})`, 'focus')
   await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft')
-  await page.waitForTimeout(250)
+  await untilSettled(page)
   const filled = await focusRing('2026-05-04')
   ok(filled?.visible && filled.width === '1px' && filled.offset === '-3px' && filled.color === (await tokenColor('--on-emphasis')),
     `焦點:藍底端點 5/4 = 1px 白線退 3px(${JSON.stringify(filled)})`, 'focus')
@@ -188,7 +191,7 @@ async function runSuite() {
   // 第一版是「滑鼠恆優先」:滑鼠停著時方向鍵怎麼按框都不動 —— 第二段斷言在那版會紅(對照)。
   await hover('2026-05-20')
   await expectFrame('互搶:滑鼠停 5/20', days('2026-05-04', '2026-05-20'))
-  await page.focus('[data-day="2026-05-04"] > button'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(120)
+  await page.focus('[data-day="2026-05-04"] > button'); await page.keyboard.press('ArrowRight'); await untilSettled(page)
   await expectFrame('互搶:滑鼠不動、鍵盤移到 5/5 → 框跟鍵盤', days('2026-05-04', '2026-05-05'))
   await expectNoFrame('互搶:5/6 與滑鼠所在的 5/20 都沒有框', ['2026-05-06', '2026-05-20'])
   await hover('2026-05-07')
@@ -199,7 +202,7 @@ async function runSuite() {
   // 對照組:selftest 把焦點框改回往外 → offset 斷言紅;真要抹掉焦點(blur)則 visible 變 false,也紅。
   const stay = await focusRing('2026-05-05')
   ok(stay?.visible && stay.width === '2px' && stay.offset === '-2px', `互搶:滑鼠停 5/7 時 5/5 的鍵盤焦點框仍在、不被 hover 抹掉(${JSON.stringify(stay)})`, 'focus')
-  await page.mouse.move(2, 2); await page.waitForTimeout(120)
+  await page.mouse.move(2, 2); await untilSettled(page)
   await expectFrame('互搶:滑鼠離開格子 → 回到鍵盤焦點 5/5', days('2026-05-04', '2026-05-05'))
   await expectNoFrame('互搶:滑鼠離開後 5/6、5/7 沒有框', ['2026-05-06', '2026-05-07'])
 
@@ -215,18 +218,18 @@ async function runSuite() {
   const crossing = async (fromDay, toDay, label) => {
     const a = await page.locator(`${inView(fromDay)} > button`).boundingBox()
     const b = await page.locator(`${inView(toDay)} > button`).boundingBox()
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.waitForTimeout(80)
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await untilSettled(page)
     let min = Infinity
     for (let i = 1; i <= 30; i++) {
       await page.mouse.move(a.x + a.width / 2 + (b.x - a.x) * (i / 30), a.y + a.height / 2 + (b.y - a.y) * (i / 30))
-      await page.waitForTimeout(20)
+      await untilSettled(page, undefined, { frames: 2 })
       min = Math.min(min, await framedCount())
     }
     ok(min > 0, `${label}:30 小步跨格,框最少仍有 ${min} 格(0 = 縫隙裡整條框消失)`, 'crossing')
   }
   // 先把鍵盤焦點放掉、指標移出格區:上一段留著鍵盤焦點 5/5,指標一離開格子框就退回 5/4→5/5(兩格),「最少幾格」永遠 ≥ 2,
   // 縫隙裡整條框消失的那一幀根本量不到(2026-09-24 審查抓到:對照組把 ::before 縮回 0 也不會紅)。沒有鍵盤焦點時 leave → null → 0 格
-  await blurFocus(); await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await blurFocus(); await page.mouse.move(2, 2); await untilSettled(page)
   await expectNoFrame('跨格前:焦點放掉、指標移開後沒有任何框', ['2026-05-04', '2026-05-05'])
   await crossing('2026-05-20', '2026-05-21', '水平跨格 5/20→5/21')
   await crossing('2026-05-20', '2026-05-27', '垂直跨列 5/20→5/27')
@@ -243,7 +246,7 @@ async function runSuite() {
   // 看 class 只為了驗「靜態」(停留前就在);圈有沒有真的消失由 expectNoRing 量 box-shadow。
   // DatePicker.Range 選結束日時,開始日之前的日子是 disabled(不可點,自己就不畫圈、也帶同一串壓制 class)——
   // 所以「停留會有框」= 每一個可點的格;disabled 格不算進來,「不是無條件壓制」由下面「沒上膛」對照組證明。
-  await blurFocus(); await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await blurFocus(); await page.mouse.move(2, 2); await untilSettled(page)
   const armed = await page.evaluate(() => [...document.querySelectorAll('td[data-day]:not([data-outside]):not([data-disabled])')]
     .map((td) => ({ day: td.getAttribute('data-day'), armed: td.className.includes('hover:!ring-0') })))
   const notArmed = armed.filter(({ armed: a }) => !a).map(({ day }) => day)
@@ -267,7 +270,7 @@ async function runSuite() {
       if (t instanceof Element && t.hasAttribute('data-day-grid') && !(e.relatedTarget instanceof Node && t.contains(e.relatedTarget))) e.stopImmediatePropagation()
     }, true))
   }
-  await blurFocus(); await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await blurFocus(); await page.mouse.move(2, 2); await untilSettled(page)
   const gridBoxOf = (day) => page.evaluate((sel) => {
     const td = document.querySelector(sel)
     const grid = td?.closest('[data-day-grid]')?.getBoundingClientRect()
@@ -282,15 +285,15 @@ async function runSuite() {
     if (!b || !box) { ok(false, `${label}:找不到起點 ${fromDay} 或它的格陣 / 浮層`, 'exit'); return }
     const y = b.y + b.height / 2 + dy
     let x = b.x + b.width / 2
-    await page.mouse.move(x, y); await page.waitForTimeout(80)
+    await page.mouse.move(x, y); await untilSettled(page)
     let lastInside = null
     while (x < endX) {
       x += 1
       await page.mouse.move(x, y)
       // 格陣盒內的最後一步(縫):量一次,之後再也不在格陣裡
-      if (x < box.gridRight && x + 1 >= box.gridRight) { await page.waitForTimeout(20); lastInside = await framedCount() }
+      if (x < box.gridRight && x + 1 >= box.gridRight) { await untilSettled(page, undefined, { frames: 2 }); lastInside = await framedCount() }
     }
-    await page.waitForTimeout(150)
+    await untilSettled(page)
     const after = await framedCount()
     ok(lastInside !== null && lastInside > 0, `${label}:還在格陣裡的最後一步(縫)框仍在(${lastInside} 格;0 / null = 量不到框,這條路的「離開後 0 格」不算證據)`, 'exit')
     ok(after === 0, `${label}:每步 1px 慢慢走出格陣後框收掉(剩 ${after} 格;> 0 = 框卡在上一天,D1)`, 'exit')
@@ -298,11 +301,11 @@ async function runSuite() {
   const june = await gridBoxOf('2026-06-13')
   if (june) await slowExit('2026-06-13', june.panelRight + 20, '慢慢移出 (a) 6/13 → 浮層外 20px')
   else ok(false, '慢慢移出 (a):找不到 6/13 的格陣 / 浮層', 'exit')
-  await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await page.mouse.move(2, 2); await untilSettled(page)
   const may = await gridBoxOf('2026-05-16')
   if (may && june) await slowExit('2026-05-16', (may.gridRight + june.gridLeft) / 2, '慢慢移出 (b) 5/16 → 兩張月曆之間')
   else ok(false, '慢慢移出 (b):找不到 5/16 或 6/13 的格陣', 'exit')
-  await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await page.mouse.move(2, 2); await untilSettled(page)
   const juneBtn = await page.locator(`${inView('2026-06-13')} > button`).boundingBox()
   if (june && juneBtn) await slowExit('2026-06-13', june.panelRight + 20, '慢慢移出 (c) 6/13 貼上緣 2px(先穿過圓外的角)→ 浮層外 20px', -(juneBtn.height / 2 - 2))
   else ok(false, '慢慢移出 (c):找不到 6/13 的格陣 / 浮層', 'exit')
@@ -326,7 +329,7 @@ async function runSuite() {
       }
     }, true))
   }
-  await blurFocus(); await page.mouse.move(2, 2); await page.waitForTimeout(80)
+  await blurFocus(); await page.mouse.move(2, 2); await untilSettled(page)
   const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const whereAt = (x, y) => page.evaluate(([px, py]) => {
     const el = document.elementFromPoint(px, py)
@@ -392,7 +395,7 @@ async function runSuite() {
     const p = spot(b)
     await page.mouse.move(p.x, p.y, { steps: 8 }); await settle()
     const where = await whereAt(p.x, p.y), lit = await framedCount(), cursor = await cursorAt(p.x, p.y), before = await rangeTexts()
-    await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(150); await settle()
+    await page.mouse.down(); await page.mouse.up(); await untilSettled(page); await settle()
     const after = await rangeTexts(), open_ = await gridIsOpen()
     ok(where === expectWhere && lit > 0, `${label}:指標在${expectWhere === 'corner' ? '角' : '縫'}裡(${where})、框亮著(${lit} 格)—— 不成立就不是在驗縫 / 角`, 'gapclick')
     ok(cursor === 'pointer', `${label}:游標與日期同為手形(${cursor})`, 'gapclick')
@@ -415,7 +418,7 @@ async function runSuite() {
     const p = { x: bareBtn.x + bareBtn.width - 2, y: bareBtn.y + 2 }
     await page.mouse.move(p.x, p.y, { steps: 8 }); await settle()
     const where = await whereAt(p.x, p.y), lit = await framedCount(), cursor = await cursorAt(p.x, p.y)
-    await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(150); await settle()
+    await page.mouse.down(); await page.mouse.up(); await untilSettled(page); await settle()
     const after = await rangeTexts(), open_ = await gridIsOpen()
     ok(where === 'corner' && lit === 0, `沒有框時:指標在角裡(${where})、沒有任何框(${lit} 格)`, 'gapclick')
     ok(cursor !== 'pointer', `沒有框時:角裡的游標不是手形(${cursor})—— 點了不會有反應的地方不給手形`, 'gapclick')
@@ -449,7 +452,7 @@ async function runSuite() {
   await open(story('range-picker'), 'button[aria-haspopup="dialog"]')
   await page.locator('button[aria-haspopup="dialog"]').nth(2).click() // 第二個 Range(「Empty 初始狀態」)的開始欄
   // 兩月視圖的第一個 td 是不渲染的鄰月格(data-hidden,visibility hidden),waitForSelector 等「第一個可見」會逾時 → 明確等可見格
-  await page.waitForSelector('td[data-day]:not([data-hidden])', { timeout: 5000 }); await page.waitForTimeout(200)
+  await page.waitForSelector('td[data-day]:not([data-hidden])', { timeout: 5000 }); await untilSettled(page)
   await blurFocus()
   const bareDay = await page.evaluate(() => document.querySelector('td[data-day]:not([data-outside]) > button:not(:disabled)')?.closest('td')?.getAttribute('data-day'))
   await hover(bareDay)
@@ -460,11 +463,11 @@ async function runSuite() {
   await open(storyUrl('design-system-internal-dategrid-展示--range'), 'td[data-day][data-selected]')
   if (SELFTEST) await page.addStyleTag({ content: 'td>button:focus-visible{outline-offset:2px!important}' })
   const [gridStart, gridMiddle] = await page.evaluate(() => [...document.querySelectorAll('td[data-day][data-selected]:not([data-outside])')].map((td) => td.getAttribute('data-day')))
-  await page.focus(`[data-day="${gridStart}"]:not([data-outside]) > button`); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250)
+  await page.focus(`[data-day="${gridStart}"]:not([data-outside]) > button`); await page.keyboard.press('ArrowRight'); await untilSettled(page)
   const gridMid = await focusRing(gridMiddle)
   ok(gridMid?.visible && gridMid.width === '2px' && gridMid.offset === '-2px' && gridMid.color === (await tokenColor('--ring')),
     `DateGrid range:中段 ${gridMiddle}(RDP 也標 selected)焦點壓回往內 2px 藍線(${JSON.stringify(gridMid)})`, 'focus')
-  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(250)
+  await page.keyboard.press('ArrowLeft'); await untilSettled(page)
   const gridEnd = await focusRing(gridStart)
   ok(gridEnd?.visible && gridEnd.width === '1px' && gridEnd.offset === '-3px' && gridEnd.color === (await tokenColor('--on-emphasis')),
     `DateGrid range:端點 ${gridStart} 焦點 = 1px 白線退 3px(${JSON.stringify(gridEnd)})`, 'focus')

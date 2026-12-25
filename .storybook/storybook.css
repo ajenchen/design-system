@@ -1,0 +1,15 @@
+/* 這個 repo 的 Storybook 樣式進入點 = 根進入點(DS 本身)+ 只有 Storybook 用得到的兩樣。
+   分開的原因:src/globals.css 建出來的那份,是體積上限「DS CSS」量的對象(packages/design-system/bundle-budget.json);
+   說明頁的樣式與範例站工具的 class 產品收不到,放在一起會把上限吃掉,看不出 DS 自己長了多少。 */
+@import "../src/globals.css";
+/* 文件樣式的正本:說明頁只在這個 Storybook 渲染。 */
+@import "../packages/design-system/src/stories-helpers/document.css";
+@import "../packages/design-system/src/stories-helpers/anatomy/spec-inspector.css";
+
+/* 只有 Storybook 會載入的原始碼。source(none) 之後要自己列:漏列 apps/**,Apps/* story 的 class 會從畫面消失。 */
+@source "../packages/storybook-config/**/*.{ts,tsx,jsx,js}";
+@source "../.storybook/**/*.{ts,tsx,jsx,js}";
+@source "../apps/**/*.{ts,tsx,jsx,js}";
+/* 根進入點排除掉的範例與範例用的零件,在這裡加回來 —— 兩邊的樣式要一樣,漏一個範例的 class 就會從畫面消失。 */
+@source "../packages/design-system/src/**/*.stories.tsx";
+@source "../packages/design-system/src/stories-helpers/**/*.{ts,tsx}";

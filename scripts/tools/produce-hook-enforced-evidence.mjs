@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { readFileSync, realpathSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   buildDeepAuditEvidenceEnvelope,
@@ -28,6 +28,7 @@ import {
 import {
   DEFAULT_HOOK_EVIDENCE_PLAN,
   loadHookEvidencePlan,
+  regularFile as regularRepositoryFile,
   selectFrozenHookInventory,
 } from '../lib/hook-evidence-plan.mjs'
 import {
@@ -94,26 +95,7 @@ function parseArgs(argv) {
   return result
 }
 
-function contained(root, path, label) {
-  const absolute = resolve(root, path)
-  const rel = relative(resolve(root), absolute)
-  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) fail(`${label} escapes the repository`)
-  return absolute
-}
-
-function regularFile(root, path, label) {
-  const absolute = contained(root, path, label)
-  let cursor = resolve(root)
-  for (const segment of relative(resolve(root), absolute).split(sep)) {
-    cursor = resolve(cursor, segment)
-    if (!existsSync(cursor)) fail(`${label} is missing:${path}`)
-    const info = lstatSync(cursor)
-    if (info.isSymbolicLink()) fail(`${label} crosses a symbolic link:${path}`)
-    if (cursor !== absolute && !info.isDirectory()) fail(`${label} crosses a non-directory:${path}`)
-    if (cursor === absolute && (!info.isFile() || info.nlink !== 1)) fail(`${label} must be a regular non-aliased file:${path}`)
-  }
-  return absolute
-}
+const regularFile = (root, path, label) => regularRepositoryFile(root, path, label, fail)
 
 function planSummary(validated) {
   const fileReplays = validated.plan.dimensions.reduce((sum, dimension) => sum + dimension.fileReplays.length, 0)

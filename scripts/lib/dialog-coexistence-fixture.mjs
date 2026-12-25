@@ -10,25 +10,19 @@
  * 2026-11-13:打包 / 找 CSS / 起站那一段搬到 lib/storybook-css-fixture.mjs(第二支夾具 field-open-border 也要用,不各寫一份);
  * 本檔只剩「是哪一支夾具」。對外的名字與錯誤訊息不變。
  */
-import { FIXTURE_PAGE, FixtureInstrumentError, previewCssOf as previewCssOfBuild, startStorybookCssFixture } from './storybook-css-fixture.mjs'
+import { FixtureInstrumentError, startStorybookCssFixture } from './storybook-css-fixture.mjs'
 
 export const COEXIST_FIXTURE_SOURCE = 'scripts/test-fixtures/dialog-coexistence/fixture.tsx'
-/** 夾具頁面的路徑(相對於夾具伺服器的根) */
-export const COEXIST_FIXTURE_PAGE = FIXTURE_PAGE
 const LABEL = '並存夾具'
 
 export { FixtureInstrumentError }
 
-/** 找出建置裡 Storybook 預覽的全域 CSS(Tailwind + DS token;沒有 url() 相依)—— 正好一份,否則儀器失效 */
-export function previewCssOf(staticRoot) {
-  return previewCssOfBuild(staticRoot, LABEL)
-}
-
 /**
  * 打包夾具、起本機靜態站。
  * @param {string} staticRoot 正在服務的 storybook 建置根目錄(閘的主伺服器的 servedRoot)
+ * @param {object} [mutate] 只給 selftest 對照組:對 DS 原始碼的突變(storybook-css-fixture.mjs 同名參數)
  * @returns {Promise<{ url: string, notFound: string[], stop: () => Promise<void> }>}
  */
-export async function startDialogCoexistenceFixture(staticRoot) {
-  return startStorybookCssFixture(staticRoot, { source: COEXIST_FIXTURE_SOURCE, label: LABEL, title: 'Dialog 並存夾具' })
+export async function startDialogCoexistenceFixture(staticRoot, mutate) {
+  return startStorybookCssFixture(staticRoot, { source: COEXIST_FIXTURE_SOURCE, label: LABEL, title: 'Dialog 並存夾具', mutate })
 }

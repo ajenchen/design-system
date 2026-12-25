@@ -1,8 +1,6 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
-# @implements AGENTS.md#稽核 canonical 「| 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer |」 sha:899ed713ee1e
-# @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | release / token 大改 / 季度 | full DS |」 sha:899ed713ee1e
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」
+# @implements AGENTS.md#稽核 canonical 「| 2 Daily dev | bug / refactor / 文字改 | git diff + direct consumer |」
+# @implements AGENTS.md#稽核 canonical 「| 3 Periodic deep | user 說要發版或稽核 / token 大改 / 超過 90 天沒跑 | full DS |」
 name: Focus and drag deep gates
 
 # 全 DS 掃描等級的焦點／溢出稽核。它們**不在 PR 閘裡**:
@@ -16,14 +14,22 @@ name: Focus and drag deep gates
 # **pull_request = Tier 2 changed-scope**(2026-09-29,待辦總帳 OE4):只跑這次改到的元件目錄對應的閘,
 # 沒改到就 skip 並印出原因。不是 required check(ci-workflow-scope 的 required 清單不含本檔),紅了不擋五步;
 # 也不用 GitHub 的 `paths:` 過濾 —— 那會讓「沒改到」變成沒有任何 run、零訊號,改到與否要在 job 內用 git diff 判並印出來。
-# PR 閘裡留的是輕量的那幾支(shared-carrier / datepicker / drag-runtime /
-# focus-indicator / virtual-scroll-stress,合計約 63 秒)。
+# PR 閘裡留的是輕量的那幾支(datepicker / drag-runtime / focus-indicator / virtual-scroll-stress)。
 
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * 2'
   pull_request:
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"focus-deep-gates-run"}(只要 contents 寫入權)。
+  # 分支上 push 的 run 不算進 release:status 的「連續幾次排程沒綠」;合併後 repository_dispatch 在 main 上跑的照算(BL-746)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-focus-deep-gates.json]
+  repository_dispatch:
+    types: [focus-deep-gates-run]
 
 permissions:
   contents: read
@@ -38,8 +44,43 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-focus-deep-gates.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow focus-deep-gates.yml --github-output "$GITHUB_OUTPUT"
+
   focus-deep-gates:
     name: Focus geometry and overflow deep sweep
+    needs: [request-gate]
+    # pull_request 與排程 / 手動 / dispatch 照舊(閘只在 push 跑,其他事件它被略過、這裡照常跑);push 只在閘判「給這條分支的請求」才跑。
+    # Resolve scope 對 pull_request 以外的事件一律全掃(Tier 3),push 請求也是全掃。
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     env:
       PLAYWRIGHT_BROWSERS_PATH: '0'
@@ -138,6 +179,14 @@ jobs:
         if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run --silent setup:dependencies
 
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        if: ${{ env.PART_ACTIVE == '1' }}
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
+
       - name: Install Playwright chromium
         if: ${{ env.PART_ACTIVE == '1' }}
         run: npm run --silent setup:playwright -- --with-deps
@@ -193,15 +242,31 @@ jobs:
         run: echo "↷ 沒改到 OverflowIndicator 或任何 import 它的元件,「+N」溢出全寬度掃描不適用"
 
   # 全 DS 實測:滑鼠點一下會不會畫出鍵盤焦點框(BL-106,2026-12-01;user 2026-11-30「到底還有多少類似情況到時候要一起盤查吧？」)。
-  # 每一則 story 都開、真滑鼠點一下量焦點框;取樣:同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點);約 25 分鐘,只在排程 / 手動跑(PR 閘只量 Tabs / Slider:ci.yml test:pointer-focus-ring)。
+  # 每一則 story 都開、真滑鼠點一下量焦點框;取樣:同一元件同一種控件只點前 2 次、每則最多 8 次、只點初始畫面上的控件(浮層內容不點);只在排程 / 手動 / 請求跑
+  #(PR 閘只量 Tabs / Slider:ci.yml test:pointer-focus-ring)。
+  # 2026-12-19 拆四格(不調高上限;0.1.0-beta.168 sched 包):這個 job 從加上(12-01)到現在沒有一次在排程跑完 —— 12-01 / 12-08 紅在安裝,
+  # 12-15 run 49671364996 單格跑到 45 分上限被取消(job 152996071692:掃描加對照組那一步跑了 2566 秒還沒結束;1180 則時本機估約 25 分,現在 1279 則)。
+  # 依 story id 前綴分四格(--only 正規式):取樣的「同一元件」鍵是 story 所屬 title,同一 title 的 story id 前綴相同、一定落在同一格,
+  # 所以四格點到的控件與一格全掃逐筆相同;最後一格 = 前三格的補集,四格恰好分完所有 story(infra/governance/test/ci-workflow-scope.test.mjs 斷言)。
+  # 鍵盤 / 外框 / 選單三種固定探針每格都跑(各幾秒);對照組 --selftest 只在第 1 格跑一次。
   pointer-focus-ring-sweep:
-    name: Pointer focus ring full-DS sweep
-    if: ${{ github.event_name != 'pull_request' }}
+    name: Pointer focus ring full-DS sweep(${{ matrix.shard }}/4)
+    needs: [request-gate]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     env:
       PLAYWRIGHT_BROWSERS_PATH: '0'
       GOVERNANCE_BROWSER_REQUIRED: '1'
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # story 數(2026-12-18 ds168-fix 建置 1279 則):361 / 354 / 286 / 278
+          - { shard: 1, only: '^design-system-components-[a-c]' }
+          - { shard: 2, only: '^design-system-components-[d-l]' }
+          - { shard: 3, only: '^design-system-components-[m-s]' }
+          - { shard: 4, only: '^(?!design-system-components-[a-s])' }
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -215,6 +280,13 @@ jobs:
       - name: Install and audit with the lock-verified npm runtime
         run: npm run --silent setup:dependencies
 
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
+
       - name: Install Playwright chromium
         run: npm run --silent setup:playwright -- --with-deps
 
@@ -224,7 +296,11 @@ jobs:
       - name: Build storybook
         run: npm run build-storybook 2>&1 | tail -20
 
-      - name: Mouse click draws no keyboard focus ring(full DS)+ control group
-        run: |
-          node scripts/gates/browser/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored
-          node scripts/gates/browser/pointer-focus-ring-inventory.mjs --selftest
+      - name: Mouse click draws no keyboard focus ring(full DS,第 ${{ matrix.shard }}/4 格)
+        env:
+          SHARD_ONLY: ${{ matrix.only }}
+        run: node scripts/gates/browser/pointer-focus-ring-inventory.mjs --assert --emulate-tabs-mousedown-focus --emulate-focus-visible-option-ignored "--only=$SHARD_ONLY"
+
+      - name: Pointer focus ring control group
+        if: ${{ matrix.shard == 1 }}
+        run: node scripts/gates/browser/pointer-focus-ring-inventory.mjs --selftest

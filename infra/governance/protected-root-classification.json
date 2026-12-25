@@ -15,7 +15,6 @@
     "generated",
     "skills",
     "hooks",
-    "snapshots-baseline",
     "infra/governance",
     "packages/design-system",
     "packages/design-system/AGENTS.md",
@@ -23,7 +22,6 @@
     "packages/design-system/ds-canonical",
     "packages/design-system/src",
     "packages/design-system/package.json",
-    "packages/eslint-plugin",
     "packages/governance",
     "packages/storybook-config",
     "packages/storybook-config/package.json",
@@ -264,29 +262,9 @@
       "path": ".claude",
       "match": "tree",
       "classification": "non-authority-exclusion",
-      "excludes": [
-        ".claude/snapshots-baseline"
-      ],
+      "excludes": [],
       "allowAbsent": false,
       "reason": "Claude local runtime state outside registry-derived projections is not authority."
-    },
-    {
-      "id": "claude-visual-baseline-mirror",
-      "path": ".claude/snapshots-baseline",
-      "match": "tree",
-      "classification": "generated-output",
-      "excludes": [],
-      "allowAbsent": false,
-      "reason": "Generated exact symlink to the provider-neutral targeted visual-baseline authority."
-    },
-    {
-      "id": "root-visual-baseline-mirror",
-      "path": "snapshots-baseline",
-      "match": "tree",
-      "classification": "generated-output",
-      "excludes": [],
-      "allowAbsent": false,
-      "reason": "Generated exact symlink to the provider-neutral curated visual-baseline authority."
     },
     {
       "id": "governance-authority",
@@ -508,46 +486,6 @@
       "excludes": [],
       "allowAbsent": true,
       "reason": "Installed design-system dependencies are local runtime material."
-    },
-    {
-      "id": "eslint-package",
-      "path": "packages/eslint-plugin",
-      "match": "tree",
-      "classification": "canonical-source",
-      "excludes": [
-        "packages/eslint-plugin/coverage",
-        "packages/eslint-plugin/dist",
-        "packages/eslint-plugin/node_modules"
-      ],
-      "allowAbsent": false,
-      "reason": "Canonical ESLint package corpus consumed by governance metadata."
-    },
-    {
-      "id": "eslint-coverage",
-      "path": "packages/eslint-plugin/coverage",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Local ESLint coverage output is not authority."
-    },
-    {
-      "id": "eslint-dist",
-      "path": "packages/eslint-plugin/dist",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Local ESLint build output is not authority."
-    },
-    {
-      "id": "eslint-node-modules",
-      "path": "packages/eslint-plugin/node_modules",
-      "match": "tree",
-      "classification": "non-authority-exclusion",
-      "excludes": [],
-      "allowAbsent": true,
-      "reason": "Installed ESLint dependencies are not authority."
     },
     {
       "id": "governance-package",
@@ -906,12 +844,32 @@
       "reason": "Canonical pre-commit governance entrypoint."
     },
     {
+      "id": "husky-commit-msg",
+      "path": ".husky/commit-msg",
+      "match": "file",
+      "classification": "canonical-source",
+      "excludes": [],
+      "allowAbsent": false,
+      "reason": "Checks that a component fix commit lists its sibling components."
+    },
+    {
+      "id": "husky-prepush",
+      "path": ".husky/pre-push",
+      "match": "file",
+      "classification": "canonical-source",
+      "excludes": [],
+      "allowAbsent": false,
+      "reason": "Checks what is about to become public before a push."
+    },
+    {
       "id": "husky-local-bootstrap",
       "path": ".husky",
       "match": "tree",
       "classification": "non-authority-exclusion",
       "excludes": [
-        ".husky/pre-commit"
+        ".husky/commit-msg",
+        ".husky/pre-commit",
+        ".husky/pre-push"
       ],
       "allowAbsent": true,
       "reason": "Optional Husky-installed underscore bootstrap files are local runtime material."
@@ -1032,14 +990,8 @@
         "path": ".husky",
         "kind": "directory",
         "category": "ci-environment",
-        "accepts": "本機 git hook 入口(pre-commit)",
+        "accepts": "本機 git hook 入口(pre-commit、commit-msg、pre-push)",
         "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
-      },
-      {
-        "path": ".ignore",
-        "kind": "file",
-        "category": "root-config",
-        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
       },
       {
         "path": ".storybook",
@@ -1123,6 +1075,12 @@
         "kind": "file",
         "category": "root-config",
         "accepts": "Git 忽略規則"
+      },
+      {
+        "path": ".ignore",
+        "kind": "file",
+        "category": "root-config",
+        "accepts": "rg / fd 預設略過的路徑 = 本檔推出的生成輸出(BL-495;內容由 renderGeneratedOutputIgnore 產生、repository-hygiene-invariant R11 擋)"
       },
       {
         "path": ".node-version",
@@ -1209,12 +1167,6 @@
         "accepts": "指向 .claude/skills 的相容 symlink"
       },
       {
-        "path": "snapshots-baseline",
-        "kind": "file",
-        "category": "governance",
-        "accepts": "指向 infra/governance/baseline/visual/curated 的相容 symlink"
-      },
-      {
         "path": "tsconfig.app.json",
         "kind": "file",
         "category": "root-config",
@@ -1266,7 +1218,7 @@
         ],
         "review": {
           "date": "2027-06-05",
-          "note": "502 個追蹤中的證據紀錄、大多沒有任何地方引用;到期前判斷搬 governance/archive、壓成摘要或刪除"
+          "note": "追蹤中的證據紀錄、大多沒有任何地方引用(2026-12-22 已移除最大的 8 份逐字輸出,原話抽到 governance/archive);到期前判斷搬 governance/archive、壓成摘要或刪除。動之前先改 6 份的指向:failure-class-coverage-matrix.json ← failure-class-registry.json;D2-decision.txt ← select.spec.md、failure-class-registry.json;a11y-audit.json ← tabs.spec.md;treeview-keyboard-dnd-design.md ← tree-view.spec.md、tree-view.tsx;deep-audit-2026-07-03/enter-commit-navigation-benchmark.json ← data-table.spec.md;dim74-overlay-backlog.md ← scripts/generators/backlog.mjs。只剩這裡有的使用者原話先抽出來(位置:BL-808 證據「刪檔前要先抽出的原話」)"
         }
       },
       {
@@ -1282,20 +1234,6 @@
         "category": "provider-view",
         "accepts": "Claude 依 paths 自動載入的規則視圖(從 ds-canonical/rules 生成)",
         "rejects": "手寫規則"
-      },
-      {
-        "path": ".claude/scripts",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "Claude 本機自我稽核基線的計算腳本",
-        "rejects": "一般 repo 工具(住 scripts/)"
-      },
-      {
-        "path": ".claude/snapshots",
-        "kind": "directory",
-        "category": "provider-view",
-        "accepts": "舊的視覺稽核報告快照",
-        "rejects": "新快照(視覺基線住 infra/governance/baseline)"
       },
       {
         "path": ".claude/skills",
@@ -1322,7 +1260,7 @@
         "path": "generated/governance",
         "kind": "directory",
         "category": "governance",
-        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的治理計數、覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
+        "accepts": "build graph 步驟(scripts/data/governance-build-graph.json)產生的覆蓋矩陣與 runtime validator;整個資料夾也是 Claude plugin 執行期的根目錄之一(infra/governance/lib/managed-host-assurance.mjs)",
         "rejects": "手寫的檔案;治理編譯器(@qijenchen/governance)的輸出 —— 那住 governance/generated。改內容改上游正本再 governance:generate"
       },
       {
@@ -1357,7 +1295,14 @@
         "kind": "directory",
         "category": "governance",
         "accepts": "治理編譯器(@qijenchen/governance;packages/governance/canonical/manifest.json 的 outputDirectory)產生的控制面投影與 provider adapter,由 governance/control-plane.lock.json 整包封存",
-        "rejects": "手寫的檔案;build graph 步驟產生的計數 / 矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
+        "rejects": "手寫的檔案;build graph 步驟產生的矩陣 —— 那住 generated/governance(這裡多放一個檔,編譯器的封存比對 GOV-SNAPSHOT-001 就紅)。改內容改上游正本再 governance:generate"
+      },
+      {
+        "path": "governance/consumer-receipts",
+        "kind": "directory",
+        "category": "governance",
+        "accepts": "產品回傳的 governance:check 收據(只留數字與檢查名;只由 node scripts/lib/consumer-exemptions.mjs --pack 寫)與判過漏擋的分流紀錄 triage-<日期>.json;讀者 = scripts/lib/consumer-exemptions.mjs",
+        "rejects": "產品附的原檔(有產品的路徑、原始碼與理由原文)、待辦(只住 governance/backlog)、規則正文"
       },
       {
         "path": "governance/defense-verdicts",
@@ -1422,19 +1367,10 @@
           {
             "glob": "packages/design-system/src/patterns/*/index.ts",
             "purpose": "package.json exports「./patterns/*」的公開子路徑入口(scripts/gates/static/gen-component-indexes.mjs 產生)"
-          }
-        ]
-      },
-      {
-        "path": "packages/eslint-plugin",
-        "kind": "directory",
-        "category": "product-source",
-        "accepts": "ESLint plugin 套件(規則、測試、說明)",
-        "rejects": "設計系統元件本體",
-        "purposeGlobs": [
+          },
           {
-            "glob": "packages/eslint-plugin/tests/*.test.js",
-            "purpose": "package.json test script `node --test \"tests/*.test.js\"` 以 glob 載入"
+            "glob": "packages/design-system/tools/eslint-plugin/tests/*.test.js",
+            "purpose": "ci.yml「ESLint plugin rule tests」以 glob 載入(node --test);不隨套件出貨(package.json files 排除 tests)"
           }
         ]
       },

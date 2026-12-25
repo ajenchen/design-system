@@ -1,10 +1,10 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 4 條核心 「必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫」 sha:24626e7e4e6c
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**」 sha:7e3afe9d5fa3
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」 sha:7e3afe9d5fa3
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)」 sha:7e3afe9d5fa3
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#UI 開發 4 條核心 「必用 design tokens(屬於既有刻度的色 / 字 / 間距 / 圓角禁硬寫」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)」
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)」
 set -uo pipefail
 # Tailwind token registry enforcement hook(2026-05-18 升級 per audit Dim 47 + codex P1-5):
 #   原 hook 名 `check_opacity_token_usage.sh`(keep filename for settings.json registration),
@@ -20,11 +20,12 @@ set -uo pipefail
 #   - radius:Tailwind 預設刻度裡不在四檔(sm / md / lg / full)的名字(xs / xl / 2xl / 3xl / 4xl)/ rounded(unscoped)/ rounded-[...] arbitrary(例外 rounded-[inherit])
 #   - elevation:shadow-{2xs|xs|sm|md|lg|xl|2xl|inner} / shadow(unscoped)
 #   (各類「Tailwind 預設名字 ⊆ allow ∪ block」由 scripts/gates/static/token-allowlist-invariant.mjs 在 CI 逐名驗)
+#   - class 裡寫死的字級 / 色值(只判 DS 原始碼):text-[13px] / text-[#333333]
 #   - shadcn alias:bg-popover / text-muted-foreground / bg-accent 等
 #   - primitive 色名:bg-neutral-N / text-blue-N 等(越過 semantic 層)
 #
-# 例外:utility-registry.json `_meta.exceptions` 段定義的 anatomy stories / principles code blocks 豁免
-#       (本 hook 已 skip *.anatomy.stories.tsx / *.principles.stories.tsx 不檢)
+# 範圍:story 檔(*.stories.tsx)與測試檔寫入時不判。DS 的 story 由 CI 判(字級、粗細、行高套文件樣式:
+#       scripts/gates/static/story-layer-drift-invariant.mjs (f)、tutorial-page-invariant.mjs);utility-registry.json 沒有給 story 的例外。
 #
 # 修法:reuse semantic utility / token reference / var() bracket(詳 utility-registry.json `rationale_path`)。
 
@@ -41,6 +42,10 @@ source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY: token registry comment mask unavailable\n' >&2
   exit 70
 }
+source "$(dirname "$0")/lib/_css_utility_view.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: token registry css utility view unavailable\n' >&2
+  exit 70
+}
 
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-opacity-token-usage.XXXXXX") || {
@@ -50,78 +55,29 @@ _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-opacity-token-usage.XXXXXX"
 exec 3>&1 4>&2
 exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
-_finalize_hook_output() {
-  _hook_rc=$?
-  trap - EXIT
-  exec 1>&3 2>&4
-  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
-  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
+trap "governance_hook_finalize_context 'token registry'" EXIT
 
-  case "$_hook_rc" in
-    0)
-      [ -z "$_hook_output" ] && exit 0
-      if ! jq -cn \
-        --arg event "$_HOOK_CONTEXT_EVENT" \
-        --arg message "$_hook_output" \
-        '{governanceContext:{hookEventName:$event,message:$message}}'; then
-        printf 'GOVERNANCE_INTEGRITY: token registry warning envelope encoding failed\n' >&2
-        exit 70
-      fi
-      exit 0
-      ;;
-    2)
-      if grep -q 'GOVERNANCE_INTEGRITY:' <<<"$_hook_output"; then
-        printf '%s\n' "$_hook_output" >&2
-        exit 70
-      elif [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'token registry hook blocked without diagnostic\n' >&2
-      fi
-      exit 2
-      ;;
-    70)
-      if [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'GOVERNANCE_INTEGRITY: token registry failed without diagnostic\n' >&2
-      fi
-      exit 70
-      ;;
-    *)
-      printf 'GOVERNANCE_INTEGRITY: token registry undefined exit code %s\n' "$_hook_rc" >&2
-      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
-      exit 70
-      ;;
-  esac
-}
-trap _finalize_hook_output EXIT
-
-governance_hook_load_input
+governance_hook_load_input content
 governance_hook_require_commands grep python3 sed
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry path extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 case "$TOOL" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-# Scope:.tsx + .css(DS source);skip stories / tests / token spec 自家 / anatomy/principles per registry exception
+# Scope:.tsx + .css(DS source);skip stories / tests / token spec 自家
 # 第一道也是重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs)
 # @replay-path-suffixes: .tsx .css
 case "$FILE_PATH" in *.tsx|*.css) ;; *) exit 0 ;; esac
 case "$FILE_PATH" in
-  # 註解:anatomy + principles stories per utility-registry.json `_meta.exceptions` 豁免
-  *.anatomy.stories.tsx|*.principles.stories.tsx) exit 0 ;;
+  # story 寫入時不判,由 CI 判(檔頭「範圍」)
   *.stories.tsx|*.test.*|*.spec.tsx) exit 0 ;;
   *tokens/opacity/*|*tokens/typography/*|*tokens/radius/*|*tokens/elevation/*|*tokens/color/*) exit 0 ;;
 esac
 
-NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // .tool_input.new_string // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'token registry content extraction failed'
+NEW_CONTENT=$HOOK_CONTENT
 [ -z "$NEW_CONTENT" ] && exit 0
 # 2026-12-11(BL-318 O11):Storybook manager 端的程式(import manager-api;例 packages/storybook-config/addons/ds-devmode/Panel.tsx)
 # 跑在 Storybook 自己的 manager 頁,那裡不載 DS 的 CSS / Tailwind / token —— DS utility 在那裡不存在,本規則管不到。
@@ -135,9 +91,34 @@ if [ "$TOOL" != "Write" ] && [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1
 fi
 # Per-line escape(2026-07-07 方向 2 升 P0 配套):行內含 `@token-registry-ok: <rationale>` 豁免該行(對原文判)。
 # 註解不是程式(2026-11-27 上游判定 E16 + E14 (1)):其餘行掃遮罩後的內容(註解換成等長空白、行號不變)。
-NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments '@token-registry-ok:') \
+TOKEN_MARKER='@token-registry-ok:'
+NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments "$TOKEN_MARKER") \
   || governance_hook_integrity_fail 'token registry comment mask failed'
 NEW_CONTENT="$NEW_CONTENT_FILTERED"
+# .css 的原生宣告(2026-12-19,BL-713):border-radius / font-size 寫死的值換成同義 utility(rounded-[6px] / text-[14px])接在同一行,
+# 交給下面同一份 registry 規則判(lib/_css_utility_view.sh;var() 值與自訂屬性不換)。@apply 那一行原本就照全文比對。
+# Tailwind 主題入口檔也換算(2026-12-22):@theme 裡是自訂屬性(本來就不換)、@import / @source 不是宣告,其餘一般規則照判。
+case "$FILE_PATH" in
+  *.css)
+    if [[ "$HOOK_CONTENT" = *"$TOKEN_MARKER"* ]]; then
+      # 逐行豁免不能先刪掉分隔宣告的分號或大括號。保留語法做換算，再依原文行號略過豁免行。
+      NEW_CONTENT_FILTERED=$(printf '%s' "$HOOK_CONTENT" | governance_mask_comments | governance_css_utility_view |
+        perl -e '
+          open my $raw, "<&=5" or die;
+          while (defined(my $line = <STDIN>)) {
+            my $original = <$raw>;
+            die unless defined $original;
+            print index($original, $ARGV[0]) < 0 ? $line : "\n";
+          }
+        ' "$TOKEN_MARKER" 5<<<"$HOOK_CONTENT") \
+        || governance_hook_integrity_fail 'token registry css line exemption failed'
+    else
+      NEW_CONTENT_FILTERED=$(printf '%s' "$NEW_CONTENT" | governance_css_utility_view) \
+        || governance_hook_integrity_fail 'token registry css utility view failed'
+    fi
+    NEW_CONTENT="$NEW_CONTENT_FILTERED"
+    ;;
+esac
 case "$NEW_CONTENT" in *[![:space:]]*) ;; *) exit 0 ;; esac
 
 # The registry is corpus-owned SSOT. The project resolver is still required to validate the active
@@ -157,10 +138,13 @@ CANONICAL_REGISTRY_OWNER='packages/design-system'"/src/tokens/utility-registry.j
 # 2026-11-27(上游判定 E17 (a)):原料色經 var() 讀(bg-[var(--color-blue-6)])規則 primitive-color-var-bracket 的唯一例外 =
 # token-registry.json「--color-」那一列的 dsReaders(DS 自己的 Tag / Avatar / Calendar 類別色);產品端沒有例外。
 # 只在 DS 原始碼路徑才讀 token-registry(產品 repo 不會落到這裡);讀不到 = 不豁免(照擋,fail closed)。
-EXEMPT_RULES=''
+# class 裡寫死的字級(text-[13px])與色值(text-[#333])兩條只判 DS 原始碼(2026-12-22):產品端同一件事由
+# check_consumer_app_invariants.sh Pattern 8 判,豁免標記也是它那一套;這裡再判一次就是同一行兩份訊息、兩種豁免。
+EXEMPT_RULES='typography-size-arbitrary,color-literal-arbitrary'
 DS_SOURCE_MARK='packages/design-system'"/src/"
 case "$FILE_PATH" in
   *"/$DS_SOURCE_MARK"*)
+    EXEMPT_RULES=''
     DS_RELATIVE="${FILE_PATH##*/$DS_SOURCE_MARK}"
     TOKEN_REGISTRY="$CORPUS_ROOT/${DS_SOURCE_MARK}tokens/token-registry.json"
     if jq -e --arg rel "$DS_RELATIVE" \
@@ -177,7 +161,7 @@ export EXEMPT_RULES
 # a new list that was not deliberately wired to either block or warn behavior.
 case "$FILE_PATH" in *.tsx) SCAN_LANGUAGE=tsx ;; *) SCAN_LANGUAGE=css ;; esac
 export SCAN_LANGUAGE
-SCAN_RESULT=$(python3 - "$REGISTRY" "$CANONICAL_REGISTRY_OWNER" 3<<<"$NEW_CONTENT" <<'PY'
+SCAN_RESULT=$(python3 -S - "$REGISTRY" "$CANONICAL_REGISTRY_OWNER" 3<<<"$NEW_CONTENT" <<'PY'
 import json
 import os
 import re
@@ -329,6 +313,11 @@ for level in ("block", "warn"):
                 raise ValueError("duplicate token-list enforcement rule")
             actual_pointers.add(pointer)
             tokens = token_list(pointer)
+            if level == "warn":
+                # 2026-12-20 BL-760 hook3b:warn 清單(micro gap / fraction width)registry 自己寫「flag for human review」——
+                # 要看元件 spec 有沒有寫明這個例外,hook 判不了;只驗清單形狀(封閉性照舊),不掃、不出聲,
+                # 改由 /design-system-audit Dim 47 人工判讀(audit-prompts.md「47. Tailwind utility registry compliance」)。
+                continue
             matcher = re.compile(
                 r"(?<![A-Za-z0-9_-])(?:" + "|".join(re.escape(token) for token in sorted(tokens, key=len, reverse=True)) + r")(?![A-Za-z0-9_-])"
             )
@@ -340,6 +329,9 @@ for level in ("block", "warn"):
             pattern = rule["pattern"]
             if not isinstance(pattern, str) or not pattern:
                 raise ValueError("empty enforcement pattern")
+            if level == "warn":
+                re.compile(pattern)
+                continue
             matcher = re.compile(pattern)
             excluded = set(token_list(rule["excludeTokenListPointer"])) if "excludeTokenListPointer" in rule else set()
             hits = set() if identifier in exempt_rules else {match.group(0) for match in matcher.finditer(content) if match.group(0) not in excluded}
@@ -372,10 +364,7 @@ fi
 
 VIOLATIONS=$(jq -r '.block[] | "   [\(.label)] \(.hits | join(" "))"' <<<"$SCAN_RESULT" 2>/dev/null) \
   || governance_hook_integrity_fail 'canonical utility block result could not be decoded'
-SOFT_NOTES=$(jq -r '.warn[] | "   [\(.label)] \(.hits | join(" "))"' <<<"$SCAN_RESULT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'canonical utility warning result could not be decoded'
 [ -n "$VIOLATIONS" ] && VIOLATIONS=$'\n'"$VIOLATIONS"
-[ -n "$SOFT_NOTES" ] && SOFT_NOTES=$'\n'"$SOFT_NOTES"
 
 if [ -n "$VIOLATIONS" ]; then
   cat >&2 <<'EOF_HEAD'
@@ -399,17 +388,12 @@ EOF_HEAD
 EOF_BODY
   # P0 BLOCKER(2026-07-07 治理進化方向 2:對齊 user 2026-05-27「SSOT canonical 必 P0」doctrine;
   # 檔級豁免(anatomy/principles stories / token 自家)+ 行級 escape 已備,升級不增誤殺)
-  # micro-gap/fraction soft note 附在硬 block 訊息尾(一起讓 AI 看到,但不影響 exit code 判定)
-  [ -n "$SOFT_NOTES" ] && { echo "" >&2; echo "   （另有 soft flag,非 block 原因）:" >&2; echo -e "$SOFT_NOTES" >&2; }
   exit 2
 fi
 
-# 只有 micro-gap / fraction soft note(無硬 violation)→ WARN 非 block(registry rationale「flag for human review」)
-if [ -n "$SOFT_NOTES" ]; then
-  echo "" >&2
-  echo "⚠️  Dim 47 soft flag(registry micro_gap / fraction「flag for human review」— 非 block,#71 接線):" >&2
-  echo -e "$SOFT_NOTES" >&2
-  echo "   <4px gap / registry fraction width 常違反 item-anatomy slot 幾何 / layout SSOT → 人工 review。合理則行尾 @token-registry-ok: <rationale>。" >&2
-fi
-
+# 2026-12-20 BL-760 hook3b:原本這裡在「只有 micro-gap / fraction」時印「Dim 47 soft flag」只出聲 —— 退場
+# (hooks/README.md 第 5 條:判不準就不寫 hook,寫進審查指引)。registry 對這兩條的 rationale 是「Allow exception in spec.md …
+# but flag for human review」:對不對要看元件 spec 有沒有寫明例外,hook 讀不到;CI 靜態重播全樹 6 支檔有命中
+# (carousel / chart / data-table / file-viewer / sheet / anatomy-utils),寫入當下天天出聲卻沒人能據以判定。
+# 判讀改住 /design-system-audit Dim 47(audit-prompts.md「47.」末段)。
 exit 0

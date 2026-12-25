@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」 sha:202847d1006e
- * @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
- * @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);本閘的既有違規名單 scripts/data/hook-ci-replay-baseline.json#cells 已在 frozenListDue 宣告到期日與讀者,本閘判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「2. hook 不是信任邊界:會擋的 hook 裡的確定性檢查,一律要有 CI 那一份。」
  * @gate-contract
  *   保證: failure-class-registry.json hookCiCopies 宣告「CI 那一份 = 本腳本」的每一支會擋的 hook,在 PR CI 以寫入當下同一支
  *         hook、同一份輸入合約(與消費端 governance-check.mjs 的 CI 重播逐欄相同的 payload / 環境 / 結果判讀)對 DS 樹每個
@@ -32,7 +30,7 @@
  * 所以分六片(ci.yml hooks-ci-replay matrix):每片約 4.7k 次 ≈ 3–8.4 分 + 安裝依賴 < 1 分(PR run 47133567850 讀回 24 秒)。
  * PR 牆鐘不由最長 job 決定,由排隊決定:讀回 PR run 47133567850 牆鐘 30.4 分 > 最長 job 19.7 分(+10.6 分才開始)、
  * main run 47612195089 37.1 分 > 23.9 分(+12.9 分),有效並行約 22 → 本 job 合計 job·分(約 25–51)÷ 22
- * ≈ 牆鐘多 1.2–2.3 分(六片比三片多 3 次安裝,約 +0.1 分),< 3 分,不照 T4(rule-placement.md:152)改排程。
+ * ≈ 牆鐘多 1.2–2.3 分(六片比三片多 3 次安裝,約 +0.1 分),< 3 分,不照 T4(rule-placement.md「觸發層級」)改排程。
  * 第一次 CI 讀回任一片 > 12 分 → 再加片(用 job 起訖時間校正,不靠本機推估)。
  * 新檔模式只在第 0 片跑:HEAD~32 的 18 個新增檔 × 3 provider = 117 次、61 秒(與「每檔 × 有 PreToolUse Write 註冊且副檔名在範圍內的 hook」
  * 逐一算出的 39 × 3 相符)。
@@ -170,6 +168,22 @@ export function judge(observed, baselineCells) {
     for (const [fp, count] of allowedCounts) if ((nowCounts.get(fp) ?? 0) < count) { stale.push(key); break }
   }
   return { added, stale }
+}
+
+/**
+ * 基準檔的內容(純函式;--update-baseline 寫的就是它)。cells = 每格的指紋,判定只讀它;texts = 指紋 → 那一行原文,只給人讀。
+ * 同一行在很多檔都會出現,所以原文照指紋只存一次,不在每一格各抄一份。
+ */
+export function baselineDocument(observed) {
+  const byKey = ([a], [b]) => (a < b ? -1 : 1)
+  const sorted = [...observed].sort(byKey)
+  const texts = new Map(sorted.flatMap(([, items]) => items.map((item) => [item.fingerprint, item.text])))
+  return {
+    note: `${SELF} 的既有違規凍結名單:cells = 每格(hook \\t event \\t 檔)違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts = 指紋對到的那一行原文,每種只存一次、只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。`,
+    cellCount: sorted.length,
+    cells: Object.fromEntries(sorted.map(([key, items]) => [key, items.map((item) => item.fingerprint).sort()])),
+    texts: Object.fromEntries([...texts].sort(byKey)),
+  }
 }
 
 function startChild(command, commandArgs, options) {
@@ -469,6 +483,11 @@ async function selftest() {
   expect(more.added.length === 1 && more.added[0].extra.length === 1 && more.added[0].extra[0].fingerprint === extraLine.fingerprint, 'S5 基準外多一行 → 擋,只指名多出來的那一行')
   const clean = judge(new Map(), baselineCells)
   expect(clean.stale.length === 1 && clean.stale[0] === key, 'S6 基準裡的格已經不紅 → 要求縮基準')
+  const doc = baselineDocument(new Map([[key, items], [`${key}(另一個檔)`, items]]))
+  const cellPrints = [...new Set(Object.values(doc.cells).flat())]
+  expect(cellPrints.length > 0 && Object.keys(doc.texts).sort().join() === cellPrints.sort().join() && items.every((item) => doc.texts[item.fingerprint] === item.text), 'S16 基準檔:兩個檔紅同一行 → 原文只存一次,每個指紋都查得到原文')
+  const reread = judge(new Map([[key, items], [`${key}(另一個檔)`, [...items, extraLine]]]), doc.cells)
+  expect(reread.added.length === 1 && reread.added[0].key === `${key}(另一個檔)` && !reread.stale.length, 'S17 寫出去的基準讀回來判:登記過的不擋,多一行的那個檔照擋')
   const renumbered = violationLines(bad.cells.get(key)?.detail.replace(/1:/g, '7:') ?? '', [root]).map((item) => item.fingerprint).sort().join()
   expect(renumbered === items.map((item) => item.fingerprint).sort().join(), 'S7 行號改變不影響指紋(數字一律正規化)')
   const registration = { outputMode: 'blocking', event: 'PreToolUse' }
@@ -581,14 +600,7 @@ async function main() {
   const observed = new Map([...cells].map(([key, cell]) => [key, cell.items]))
   if (args.includes('--update-baseline')) {
     if (shardCount !== 1) instrument('--update-baseline 要整棵樹一起跑(不帶 --shard)')
-    const sorted = [...observed].sort(([a], [b]) => (a < b ? -1 : 1))
-    const document = {
-      note: `${SELF} 的既有違規凍結名單:每格(hook \\t event \\t 檔)記違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts 只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。`,
-      cellCount: sorted.length,
-      cells: Object.fromEntries(sorted.map(([key, items]) => [key, items.map((item) => item.fingerprint).sort()])),
-      texts: Object.fromEntries(sorted.map(([key, items]) => [key, [...new Set(items.map((item) => item.text))]])),
-    }
-    writeFileSync(baselinePath, `${JSON.stringify(document, null, 1)}\n`)
+    writeFileSync(baselinePath, `${JSON.stringify(baselineDocument(observed), null, 1)}\n`)
     console.log(`基準已更新:${observed.size} 格 → ${BASELINE}`)
     return
   }

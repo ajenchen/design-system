@@ -9,7 +9,7 @@ set -uo pipefail
 HOOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/_token_hygiene.sh"
 REPO_ROOT=$(git -C "$(dirname "$HOOK")" rev-parse --show-toplevel)
 REGISTRY="$REPO_ROOT/packages/design-system/src/tokens/utility-registry.json"
-TMP=$(mktemp -d)
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP:-}" ] && [ -d "$TMP" ] || { echo "❌ mktemp -d failed(TMP;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 PROJECT="$TMP/project"
@@ -97,6 +97,16 @@ write_and_run '<div className="bg-popover" /> // @token-registry-ok: Radix 第�
 expect_clean 'C1 escape with rationale passes'
 write_and_run '<div className="bg-popover" /> // @token-registry-ok:'
 expect_block 'C1 escape without rationale still blocks' 'shadcn compat alias'
+# 多行註解中間的行(不以 * 開頭)也不是用法;同一份裡真的用到的那一行照擋(BL-317;錨 = command.tsx 的 {/* … */} 說明)
+write_and_run '{/* 捲動規則見
+      owner spec「SurfaceBody」:浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;不改 bg-popover
+    */}'
+expect_clean 'multi-line comment prose is not usage'
+write_and_run '{/* 說明寫到
+      overflow-y-auto
+    */}
+<div className="overflow-y-auto" />'
+expect_block 'usage after a multi-line comment still blocks' 'overflow'
 # 收窄的對照(純註解行不算用法):同一個 alias 寫在註解行放行、寫在 className 照擋
 write_and_run ' * shadcn 現行版是 focus:bg-accent,本 DS 刻意不同'
 expect_clean 'C1 alias inside a comment line is not usage'
@@ -185,7 +195,7 @@ run_payload "$(jq -nc --arg path "$FILE" '{hook_event_name:"PostToolUse",tool_na
 expect_block 'runner-shape Edit with nothing comparable falls back to git HEAD instead of reading as no added line' '原生 overflow'
 
 # ── Write 覆寫一個已在 git HEAD 的檔:HEAD 裡已有的違規行是既有,新多的違規行才擋 ──
-GIT_FIX=$(mktemp -d)
+GIT_FIX=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${GIT_FIX:-}" ] && [ -d "$GIT_FIX" ] || { echo "❌ mktemp -d failed(GIT_FIX;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 GIT_FILE="$GIT_FIX/packages/design-system/src/components/Bar/bar.tsx"
 mkdir -p "$(dirname "$GIT_FILE")"

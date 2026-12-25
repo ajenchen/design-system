@@ -5,7 +5,7 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../lib/_chrome_header_handcraft.sh"
-TMPROOT=$(mktemp -d)
+TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMPROOT:-}" ] && [ -d "$TMPROOT" ] || { echo "❌ mktemp -d failed(TMPROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMPROOT"' EXIT
 
@@ -48,8 +48,8 @@ run_hook() {
       ;;
   esac
 
-  STDOUT_FILE=$(mktemp)
-  STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_WRITE_STATE_TRUST=runner-v1 bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"
@@ -65,8 +65,8 @@ run_without_trust() {
   local fp="$TMPROOT/$rel"
   local payload
   payload=$(jq -n --arg fp "$fp" '{tool_name:"Edit",tool_input:{file_path:$fp,new_string:"clean"}}')
-  STDOUT_FILE=$(mktemp)
-  STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | env -u GOVERNANCE_WRITE_STATE_TRUST bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"

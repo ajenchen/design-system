@@ -3,9 +3,10 @@
 // The helper resolves TypeScript from the governed project so consumers use
 // their pinned parser dependency instead of a provider-specific installation.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const [mode, ...extra] = process.argv.slice(2)
 const modes = new Set([
@@ -14,8 +15,13 @@ const modes = new Set([
   'chrome-header-handcraft',
   'item-list-gap',
   'page-block-header-mask',
+  'consumer-separator',
+  'consumer-ui',
+  'consumer-menu-shadow',
+  'consumer-layer-motion',
 ])
-if (extra.length !== 0 || !modes.has(mode)) process.exit(2)
+const consumer = mode.startsWith('consumer-')
+if (extra.length !== (consumer ? 1 : 0) || !modes.has(mode)) process.exit(2)
 
 // 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
 // 含專案自己;一路都沒有 .git 就只看專案自己)。monorepo 把 TypeScript 提升到 repo 根、在子資料夾開 session 的使用端照樣找得到;
@@ -34,14 +40,129 @@ function projectTypescriptBase(start) {
     if (dir === stop || dirname(dir) === dir) return null
   }
 }
-const typescriptBase = projectTypescriptBase(process.cwd())
-if (!typescriptBase) {
-  process.stderr.write('tsx-governance-analysis: 專案(到它的 repository 根為止)的 node_modules 裡沒有 typescript\n')
-  process.exit(1)
+function loadProjectParser() {
+  const typescriptBase = projectTypescriptBase(process.cwd())
+  if (!typescriptBase) {
+    process.stderr.write('tsx-governance-analysis: 專案(到它的 repository 根為止)的 node_modules 裡沒有 typescript\n')
+    process.exit(1)
+  }
+  const requireFromProject = createRequire(join(typescriptBase, 'package.json'))
+  if (consumer) {
+    const entry = realpathSync(join(typescriptBase, 'node_modules/typescript/lib/typescript.js'))
+    if (requireFromProject.resolve('typescript') !== entry) throw new Error('unexpected TypeScript entry')
+  }
+  return requireFromProject('typescript')
 }
-const requireFromProject = createRequire(join(typescriptBase, 'package.json'))
-const ts = requireFromProject('typescript')
+
+// 誰畫的元素(BL-844):`data-*` / `role` 由已安裝的 DS 寫、產品自己沒寫過 → 那個元素是 DS 畫的。
+// 兩邊都從檔案現讀,不抄名單;只有檔裡真的有這種選擇器才會讀(都是用到才算)。
+function elementOwner(file, current, dsSource, loadParser) {
+  const read = (dir, keep) => {
+    const out = []
+    for (const entry of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
+      if (entry.name.startsWith('.') || /^(?:node_modules|dist|build|storybook-static|coverage)$/.test(entry.name)) continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...read(full, keep))
+      else if (keep.test(entry.name) && !/\.(?:stories|test|spec)\.\w+$/.test(entry.name)) out.push({ full, text: readFileSync(full, 'utf8') })
+    }
+    return out
+  }
+  const once = make => { let value; return () => value ??= make() }
+  const quote = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const ds = once(() => read(dsSource, /\.tsx?$/))
+  const product = once(() => [...(/\.css$/.test(file) ? [] : [current]), ...['apps', 'packages', 'src'].flatMap(dir => read(join(process.cwd(), dir), /\.(?:[jt]sx?|html)$/)).map(f => f.text)])
+  const written = ({ name, value }) => product().some(text => {
+    if (!text.includes(name) && !text.includes('dataset.')) return false
+    const camel = name.replace(/^data-/, '').replace(/-(\w)/g, (_, c) => c.toUpperCase())
+    if (name.startsWith('data-') && new RegExp(`dataset\\.${camel}\\s*=[^=]`).test(text)) return true
+    if (!text.includes(name)) return false
+    const ts = loadParser(), tree = ts.createSourceFile('product.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    let hit = false
+    ;(function visit(n) {
+      if (hit) return
+      const own = (ts.isJsxAttribute(n) ? n.name.getText(tree) : ts.isPropertyAssignment(n) && (ts.isStringLiteral(n.name) || ts.isIdentifier(n.name)) ? n.name.text
+        : ts.isCallExpression(n) && /(?:^|\.)setAttribute$/.test(n.expression.getText(tree)) && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0]) ? n.arguments[0].text : '') === name
+      if (own) {
+        const words = []
+        ;(function look(c) { if (ts.isStringLiteralLike(c)) words.push(c.text); ts.forEachChild(c, look) })(ts.isJsxAttribute(n) || ts.isPropertyAssignment(n) ? n.initializer ?? n.name : n.arguments[1] ?? n)
+        // 值寫死而且跟選擇器要的不同,就不是這個元素。算出來的值一律當成可能是(role 例外:每一頁都有 role={role} 這種轉手)。
+        if (value === undefined || words.includes(value) || (!words.length && name !== 'role')) hit = true
+      }
+      ts.forEachChild(n, visit)
+    })(tree)
+    return hit
+  })
+  const memo = (make, key = JSON.stringify) => { const seen = new Map(); return hook => { const k = key(hook); if (!seen.has(k)) seen.set(k, make(hook)); return seen.get(k) } }
+  const drawers = memo(({ name, value }) => {
+    const mark = new RegExp(name === 'role' ? `\\brole[=:]\\s*\\{?[^\\n]*["']${quote(value ?? '')}["']` : `(?<![\\w-])${quote(name)}(?![\\w-])`)
+    return ds().filter(f => mark.test(f.text))
+  })
+  return {
+    drawn: hook => /^(?:data-radix-|cmdk-)/.test(hook.name) || drawers(hook).length > 0,
+    // 只有一個元件寫這個屬性才說得出是誰。
+    partOf: hook => { const names = new Set(drawers(hook).map(f => /[\\/]components[\\/]([^\\/]+)/.exec(f.full)?.[1]).filter(Boolean)); return names.size === 1 ? [...names][0] : '' },
+    /** 「Avatar 畫的,參數有 size、shape…」:參數從已安裝的 DS 讀;太多就只給規格檔名。 */
+    describe(part) {
+      if (!part) return ''
+      const home = ds().find(f => new RegExp(`export (?:interface|type)\\s+${quote(part)}Props\\b`).test(f.text)) ?? ds().find(f => new RegExp(`[\\\\/]${quote(part)}[\\\\/][^\\\\/]+$`).test(f.full))
+      if (!home) return `${part} 畫的`
+      const ts = loadParser(), tree = ts.createSourceFile('ds.tsx', home.text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), names = new Set()
+      const keep = m => m.name && !ts.getJSDocTags(m).some(tag => tag.tagName.text === 'internal') && !/^(?:on[A-Z]|children$|className$|id$|style$|ref$|asChild$|aria|["'])/.test(m.name.getText(tree))
+      ;(function visit(n) {
+        if (ts.isInterfaceDeclaration(n) && n.name.text === `${part}Props`) for (const m of n.members) if (keep(m)) names.add(m.name.getText(tree))
+        if (ts.isPropertyAssignment(n) && n.name.getText(tree) === 'variants' && ts.isObjectLiteralExpression(n.initializer) && ts.isCallExpression(n.parent.parent)) for (const m of n.initializer.properties) if (keep(m)) names.add(m.name.getText(tree))
+        ts.forEachChild(n, visit)
+      })(tree)
+      const spec = readdirSync(dirname(home.full)).find(name => name.replace(/-/g, '') === `${part.toLowerCase()}.spec.md`)
+      return `${part} 畫的${names.size > 0 && names.size <= 20 ? `,參數有 ${[...names].join('、')}` : ''}${spec ? `,見 ${spec}` : ''}`
+    },
+    written: memo(written),
+    // `.mc-g-band` 在程式裡可能是 `mc-g-${style}` 或 'mc-g-' + style 組出來的。
+    known: memo(name => product().some(text => text.includes(name) ||
+      name.split('-').some((_, i, all) => i > 0 && new RegExp(`(?<![\\w-])${quote(all.slice(0, i).join('-'))}-(?:\\$\\{|["'\`])`).test(text))), String),
+  }
+}
+
 const source = readFileSync(0, 'utf8')
+if (consumer) {
+  // Only the runner's authenticated corpus supplies executable policy. The
+  // product supplies its installed TypeScript as for the other modes above.
+  const script = join(process.env.GOVERNANCE_CORPUS_ROOT, 'scripts/lint-ds-internal-imports.mjs')
+  const { findConsumerUiIssues, findLayerMotionIssues, findPlainMistakes } = await import(pathToFileURL(script).href)
+  if (mode === 'consumer-layer-motion') {
+    // 時長只認已安裝的 DS 出貨的值,不抄一份:值改了,判準跟著改。
+    const css = readFileSync(join(process.env.R3_DS_SRC, 'tokens/motion/motion.css'), 'utf8')
+    const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
+    if (!durations.length) throw new Error('DS 動畫時長讀不到')
+    const owner = elementOwner(extra[0], source, process.env.R3_DS_SRC, loadProjectParser)
+    const issues = findLayerMotionIssues(extra[0], source, loadProjectParser, { durations, owner })
+    await new Promise(resolve => process.stdout.write(issues.map(i => [i.kind, i.line, i.kind === 'ds-inside' ? [owner.describe(i.detail), i.weak && `寫的「${i.weak.replace(/[\t\\]/g, ' ').slice(0, 30)}」看不出改什麼,不算理由`].filter(Boolean).join(';') || '-' : i.detail, i.text].join('\t') + '\n').join('') || 'clean', resolve))
+    process.exit(0)
+  }
+  if (mode === 'consumer-separator') {
+    const [hit] = findConsumerUiIssues(extra[0], source, loadProjectParser, { separatorsOnly: true })
+    await new Promise(resolve => process.stdout.write(hit ? 'violation:' + hit.line : 'clean', resolve))
+    process.exit(0)
+  }
+  if (mode === 'consumer-menu-shadow') {
+    const shadowedMenuTags = []
+    findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false, shadowedMenuTags })
+    if (shadowedMenuTags.length) {
+      const masked = source.split('')
+      for (const offset of shadowedMenuTags) masked[offset] = '_'
+      await new Promise(resolve => process.stdout.write(masked.join(''), resolve))
+    }
+    process.exit(0)
+  }
+  const issues = [...findConsumerUiIssues(extra[0], source, loadProjectParser, { includeAdvisories: false }), ...findPlainMistakes(extra[0], source, loadProjectParser)]
+  for (const issue of issues) {
+    console.log(`[${issue.rule}] L${issue.line} ${issue.fix}`)
+  }
+  // Flush diagnostics before exiting without running a second analyzer.
+  await new Promise(resolve => process.stdout.write('', resolve))
+  process.exit(0)
+}
+const ts = loadProjectParser()
 
 const hasLeadingLineEscape = (marker) => {
   let offset = source.charCodeAt(0) === 0xfeff ? 1 : 0
@@ -476,7 +597,7 @@ function analyzeChromeHeaderHandcraft() {
 // 其餘原文照印;閘拿遮過的內容跑自己原本的 regex。條件全成立才遮:
 //   (a) 這個元素是 <div>,className 是純字串,含 px-[var(--layout-space-loose)] + border-divider + border-b 或 border-t;
 //   (b) 它直接寫在父元素底下(中間沒有 `{…}`、條件式或 callback),而且是父元素的第一個子元素(標頭在區塊最上方);
-//   (c) 父元素是原生元素、className 是純字串、含 rounded-md(radius.spec.md「不浮起來的容器(頁面上的卡片…)」)
+//   (c) 父元素是原生元素、className 是純字串、含 rounded-md(radius.spec.md「不浮起來的容器」)
 //       且含 border 或 shadow-[var(--elevation-100)](elevation.spec.md「頁面內容層」);
 //   (d) 父元素與往上所有祖先都不是浮層:元件名不含下方 OVERLAY_NAME 任一字;原生元素的 className(含條件式裡的字串)
 //       不含浮層記號(rounded-lg / bg-surface-raised / elevation-200 系 / fixed / absolute;radius.spec.md
@@ -484,6 +605,10 @@ function analyzeChromeHeaderHandcraft() {
 //   (e) 區塊寫在具名的元件 / 變數 / 函式裡(例 `const BillingBlock = () => <div …>`)時,同一檔裡任何一處引用這個名字
 //       (`<BillingBlock />`、`{block}`、`renderBlock()`)落在浮層底下(祖先照 (d) 判;或引用處本身又在另一個被浮層引用的
 //       名字裡,一路往上推到不再增加)→ 不遮 = 照擋。外層每一層具名宣告都要查,任一層被浮層引用就算。
+// 另有兩種也不是標頭,(a) 成立、再符合下面任一種就遮(2026-12-22 考題實測:產品頁這兩種被當成浮層標頭擋下,AI 只好把底線拆成分隔線):
+//   (f) 重複的列:元素是 `.map` / `.flatMap` / `Array.from` 的 callback 回傳的那一個(同 spec「何時不用」:列表 row 不是 header)。
+//   (g) 頁首下面的直排內容區(搜尋框疊篩選列、會跟著捲動的摘要):元素有 flex-col,而且同一層前面已經有 `<ChromeHeader>`
+//       (中間只穿過 Fragment、`{…}`、條件式與 `<ScrollArea>`),也不在浮層裡(照 (d)(e))。單列的工具列不算:同 spec 要它用 ChromeHeader。
 // 認不出(className 不是純字串、父元素是元件)一律不遮 = 照擋;解析失敗 exit 3,呼叫端改用原文 = 照擋。
 // 已知限制:只看得到同一檔。區塊元件 export 出去、在別的檔放進浮層,這支判法看不到,會被放行。
 function maskPageBlockHeaders() {
@@ -594,6 +719,31 @@ function maskPageBlockHeaders() {
     }
   }
 
+  // 往上穿過不產生外框的節點(括號、條件式、`&&`、`{…}`、Fragment)
+  const transparent = (node) => ts.isParenthesizedExpression(node) || ts.isConditionalExpression(node) || ts.isJsxExpression(node)
+    || ts.isJsxFragment(node) || (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+  // (f):往上只穿過透明節點與 return,就到重複用的 callback
+  const isRepeatedRow = (node) => {
+    let up = node.parent
+    while (up && (transparent(up) || ts.isReturnStatement(up) || ts.isBlock(up))) up = up.parent
+    if (!up || !(ts.isArrowFunction(up) || ts.isFunctionExpression(up)) || !ts.isCallExpression(up.parent)) return false
+    const called = up.parent.expression
+    return ts.isPropertyAccessExpression(called) && (called.name.text === 'map' || called.name.text === 'flatMap'
+      || (called.name.text === 'from' && called.expression.getText(sourceFile) === 'Array'))
+  }
+  // (g):同一層前面有沒有 <ChromeHeader>
+  const followsChromeHeader = (node) => {
+    for (let at = node; at.parent; at = at.parent) {
+      const up = at.parent
+      if (ts.isJsxElement(up) || ts.isJsxFragment(up)) {
+        const before = up.children.slice(0, up.children.indexOf(at))
+        if (before.some((child) => (ts.isJsxElement(child) ? child.openingElement : ts.isJsxSelfClosingElement(child) ? child : null)?.tagName.getText(sourceFile) === 'ChromeHeader')) return true
+      }
+      if (!transparent(up) && !(ts.isJsxElement(up) && up.openingElement.tagName.getText(sourceFile) === 'ScrollArea')) return false
+    }
+    return false
+  }
+
   const masks = []
   const visit = (node) => {
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -604,7 +754,10 @@ function maskPageBlockHeaders() {
         && own.tokens.has('border-divider')
         && (own.tokens.has('border-b') || own.tokens.has('border-t'))
       const parent = node.parent
-      if (signature && ts.isJsxElement(parent) && firstElementChild(parent) === node) {
+      const notHeader = signature && (isRepeatedRow(node) || (own.tokens.has('flex-col') && followsChromeHeader(node)
+        && !hasOverlayAncestor(node.parent) && !enclosingNames(node).some((name) => usedInOverlay.has(name))))
+      if (notHeader) masks.push(own.literal)
+      else if (signature && ts.isJsxElement(parent) && firstElementChild(parent) === node) {
         const block = plainClass(parent.openingElement)
         const pageBlock = isIntrinsic(parent.openingElement)
           && block

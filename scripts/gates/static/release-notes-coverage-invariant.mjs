@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**一個改動登記成下面其中一類**,寫進變更帳本「下一版」那一節(與破壞性變更同一節)」 sha:e9379175a524
- * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);三類登記與涵蓋規則沒變,本閘判定不用改
- * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);欄位形狀由 ledger.mjs externalMajorsProblems 驗,本閘只判改動有沒有登記,判定不用改
+ * @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`(消費端寫得出來的名字)、`note`(一到三句:消費端看得到什麼)、`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「`note`(一到三句」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**一個改動登記成下面其中一類**,寫進變更帳本「下一版」那一節(與破壞性變更同一節)」
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面兩種改動在變更帳本 `packages/design-system/ds-changes.json`「下一版」那一節都有對應登記 ——
  *         發版說明(scripts/tools/release-github-release.mjs 依序產生「新增 / 行為與畫面變更 / 破壞性變更」三段)才不會漏寫:
@@ -12,6 +14,9 @@
  *         (2) 新增的公開出口:scripts/lib/public-surface.mjs 量的同一套 exports(子路徑 + 每個子路徑的出口名;measureExports + exportAdditions)。
  *             每個新子路徑 / 新出口名(或既有名字多了能 import 它的子路徑)都要被涵蓋:added 的 target / exports、noVisibleChange 的 exports、
  *             changes 的 target / to(改名的新名字);新出口若來自一個已被涵蓋的新子路徑,算一起涵蓋。
+ *         (3) 拿掉、併掉或改名的 Storybook 範例(`packages/design-system/src/` 底下每個 `*.stories.tsx` 的 export):舊名寫進範例舊名對照
+ *             `packages/design-system/ds-story-moves.json` 這一版那一節,指到現在看哪一則。產品的 @story-baseline 標記與 GitHub Release 說明都讀它。
+ *         另外,這一版產生的說明放得進 GitHub Release(ledger.mjs releaseNotesLengthProblem;超過要到 npm 發布之後才失敗)。
  *         登記規則(哪些改動算哪一類、誰在什麼時候登記 = 改動的作者在同一個 commit 寫):
  *         packages/design-system/ds-canonical/references/props-naming.md「相容政策」。
  *   紅: 漏登記(預覽看得見的檔 / 新增出口 / 新子路徑沒有任何一條涵蓋,印出可貼上的骨架)/ 寫了卻沒改(某條的 paths 對不到任何跟 tag 不同的檔、
@@ -19,6 +24,8 @@
  *       帳本形狀錯(ledger.mjs ledgerShapeProblems:paths 太寬或用萬用字元、noVisibleChange 沒有 reason、note 不是一到三句、id 重複 …)/
  *       帳本任何一個物件裡同一個鍵出現兩次以上(duplicateKeyProblems,讀原始文字:JSON.parse 只留最後一個,前面那段的條目靜默消失,
  *       上面那支讀解析後物件的形狀檢查看不到;指名物件位置、鍵與每次出現的行號)/
+ *       拿掉或改名的範例沒寫進對照、對照的新名現在不存在、舊名現在又有這一則、舊名上一版沒有 /
+ *       說明縮到底仍超過長度上限 /
  *       這一節依 renderer 產生的說明過不了發版端的讀回驗收(三個段名依序都在、每個條目 id 都在)→ 指名並 exit 1。
  *   綠: 上面全部 0 筆。純靜態:git diff / ls-files 讀檔名 + git archive 上一個 tag + TypeScript checker 讀出口名,沒有時序、取樣或網路。
  *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 找不到上一個發布 tag(CI 要 fetch-depth: 0 帶 tag)、git diff / ls-files 失敗、
@@ -36,14 +43,15 @@
  *   node scripts/gates/static/release-notes-coverage-invariant.mjs --selftest
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PRODUCT_VISIBLE } from '../../tools/release-orchestrator.mjs'
 import { exportAdditions, measureExports, SurfaceInstrumentError } from '../../lib/public-surface.mjs'
 import { archiveTree, lastReleaseTag, resolveCurrentVersion, specProblem } from './public-surface-invariant.mjs'
 import {
-  LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, LedgerError, ledgerShapeProblems, pathCovers, releaseNotesMissingFromText, renderReleaseNotes,
+  LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, LedgerError, ledgerShapeProblems, pathCovers, releaseNotesLengthProblem, releaseNotesMissingFromText, renderReleaseNotes,
+  RELEASE_NOTES_MAX_CHARS, STORY_MOVES_REPO_PATH,
 } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -176,9 +184,54 @@ export function duplicateKeyProblems(text, label = LEDGER_REPO_PATH) {
 }
 
 /** 這一節照 renderer 產生的說明,過得了發版端同一支讀回驗收(三段依序、每個 id 都在)嗎 */
-export function renderedNotesProblems(ledger, version) {
-  const missing = releaseNotesMissingFromText(ledger, version, renderReleaseNotes(ledger, version))
-  return missing.length ? [`renderer 產生的說明過不了讀回驗收,缺:${missing.join('、')}(packages/design-system/tools/changes/ledger.mjs renderReleaseNotes ↔ releaseNotesMissingFromText)`] : []
+export function renderedNotesProblems(ledger, version, storyMoves = null) {
+  const text = renderReleaseNotes(ledger, version, { storyMoves })
+  const tooLong = releaseNotesLengthProblem(text)
+  const missing = releaseNotesMissingFromText(ledger, version, text, { storyMoves })
+  return [...(tooLong ? [tooLong] : []), ...(missing.length ? [`renderer 產生的說明過不了讀回驗收,缺:${missing.join('、')}(packages/design-system/tools/changes/ledger.mjs renderReleaseNotes ↔ releaseNotesMissingFromText)`] : [])]
+}
+
+// ── 範例舊名對照 ──────────────────────────────────────────────────────
+const STORY_FILE = /\.stories\.tsx?$/
+const STORY_REF = /^[\w./-]+\.stories\.tsx?#[A-Za-z_$][\w$]*$/
+/** 一棵樹(repo 根)裡全部範例:`<src/ 底下的路徑>#<export 名>`。認 export 的寫法與 hooks/lib/_story_baseline_target.sh 相同 */
+export function storyExports(root) {
+  const src = join(root, PKG, 'src')
+  const found = new Set()
+  for (const file of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    if (!STORY_FILE.test(file)) continue
+    const rel = file.split('\\').join('/')
+    for (const name of storyExportNames(readFileSync(join(src, file), 'utf8'))) found.add(`${rel}#${name}`)
+  }
+  return found
+}
+export function storyExportNames(text) {
+  const names = [...text.matchAll(/^export\s+(?:const|function|let)\s+([A-Za-z_]\w*)/gm)].map((m) => m[1])
+  for (const [, block] of text.matchAll(/^export\s*\{([^}]*)\}/gm)) {
+    for (const part of block.split(',')) if (part.trim()) names.push(part.split(' as ').at(-1).trim())
+  }
+  return names
+}
+
+/** 純函式:上一版與現在的範例(Set)↔ 對照表。改名、併掉、拿掉都一樣:舊名要在這一版那一節,指到現在有的範例 */
+export function storyMoveProblems({ before, after, doc, version }) {
+  const releases = doc?.releases
+  if (!releases || typeof releases !== 'object' || Array.isArray(releases)) return [`${STORY_MOVES_REPO_PATH}:沒有 releases`]
+  const problems = []
+  const now = releases[version] ?? {}
+  for (const old of [...before].filter((name) => !after.has(name)).sort()) {
+    if (!Object.hasOwn(now, old)) problems.push(`漏登記(拿掉或改名的範例):${old} —— ${STORY_MOVES_REPO_PATH} releases["${version}"] 要寫 "${old}": "<現在看哪一則>",產品指到舊名的標記才不會被擋`)
+  }
+  for (const [release, moves] of Object.entries(releases)) {
+    for (const [old, to] of Object.entries(moves ?? {})) {
+      const at = `${STORY_MOVES_REPO_PATH} releases["${release}"] ${old}`
+      if (!STORY_REF.test(old) || typeof to !== 'string' || !STORY_REF.test(to)) problems.push(`${at}:兩邊都要寫 <src/ 底下的路徑>.stories.tsx#<export 名>`)
+      else if (after.has(old)) problems.push(`${at}:現在又有這一則範例 —— 拿掉這一筆`)
+      else if (!after.has(to)) problems.push(`${at}:指到的 ${to} 現在不存在 —— 改指現在看的那一則`)
+      else if (release === version && !before.has(old)) problems.push(`${at}:上一個發布版沒有這一則範例,不用登記`)
+    }
+  }
+  return problems
 }
 
 /** 漏登記時可貼上的骨架(依資料夾分組:元件資料夾一條;其他檔一條一個檔) */
@@ -223,8 +276,11 @@ function parseJson(text, label) {
 }
 const readJson = (abs, label) => parseJson(readText(abs, label), label)
 function exportsAt(tag) {
+  return measuredAt(tag).exports
+}
+function measuredAt(tag) {
   const dir = archiveTree(tag)
-  try { return measureExports(dir, ROOT) } finally { rmSync(dir, { recursive: true, force: true }) }
+  try { return { exports: measureExports(dir, ROOT), stories: storyExports(dir) } } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 function assertMeasured(snap, label) {
   const n = [...snap.exports.values()].reduce((sum, bySp) => sum + bySp.size, 0)
@@ -242,17 +298,26 @@ export function check() {
   if (shape.length) return { tag, version: null, problems: shape.map((p) => `帳本形狀:${p}`), changed: [], product: [], additions: [] }
   const { version } = resolveCurrentVersion({ ledger, baseVersion: tag.replace(/^v/, ''), pkgVersion: pkg.version })
   const changed = changedSince(tag)
-  const before = exportsAt(tag)
+  const { exports: before, stories: storiesBefore } = measuredAt(tag)
   const after = measureExports(ROOT, ROOT)
   assertMeasured(before, tag)
   assertMeasured(after, '工作樹')
   const additions = exportAdditions(before, after)
   const section = ledger.releases[version] ?? {}
+  const movesText = readText(join(ROOT, STORY_MOVES_REPO_PATH), STORY_MOVES_REPO_PATH)
+  const storyMoves = parseJson(movesText, STORY_MOVES_REPO_PATH)
+  const storiesAfter = storyExports(ROOT)
+  for (const [label, set] of [[tag, storiesBefore], ['工作樹', storiesAfter]]) if (!set.size) throw new SurfaceInstrumentError(`${label} 量到 0 個範例`)
   const problems = [
+    ...duplicateKeyProblems(movesText, STORY_MOVES_REPO_PATH),
+    ...storyMoveProblems({ before: storiesBefore, after: storiesAfter, doc: storyMoves, version }),
     ...coverageProblems({ section, version, changedFiles: changed, additions, pkgDir: join(ROOT, PKG) }),
-    ...renderedNotesProblems(ledger, version),
+    ...renderedNotesProblems(ledger, version, storyMoves),
   ]
-  return { tag, version, problems, changed, product: changed.filter((f) => isProductVisible(f)), additions }
+  return {
+    tag, version, problems, changed, product: changed.filter((f) => isProductVisible(f)), additions,
+    storiesRemoved: [...storiesBefore].filter((name) => !storiesAfter.has(name)).length, notesLength: renderReleaseNotes(ledger, version, { storyMoves }).length,
+  }
 }
 
 // ── selftest ─────────────────────────────────────────────────────────────────────
@@ -351,6 +416,50 @@ function selftest() {
   shape('note 超過三句', { updated: [{ ...green.updated[0], note: '一。二。三。四。' }] }, 'note 要一到三句')
   shape('id 與 changes 重複', { changes: [{ id: `${V}/Bar`, surface: 'export', target: 'Bar', change: 'removed', do: '刪。', spec: 'src/x.spec.md「a」' }], updated: [green.updated[0]] }, '重複')
   shape('id 不是這一版', { added: [{ ...green.added[0], id: '9.9.9/Foo' }] }, 'id 要寫成')
+  // 範例舊名對照(2026-12-22,BL-837;錨例 = 0.1.0-beta.168 拿掉 136 個範例名沒告訴產品)
+  {
+    const A = 'components/Foo/foo.stories.tsx#'
+    const before = new Set([`${A}Old`, `${A}Kept`, `${A}Gone`])
+    const after = new Set([`${A}New`, `${A}Kept`])
+    const moves = (now, older = {}) => storyMoveProblems({ before, after, version: V, doc: { releases: { '9.9.9': older, [V]: now } } })
+    const all = { [`${A}Old`]: `${A}New`, [`${A}Gone`]: `${A}Kept` }
+    expect(moves(all).length === 0, `範例對照綠:改名與併掉都登記,實得 ${JSON.stringify(moves(all))}`)
+    one('範例對照紅:拿掉的範例沒登記', moves({ [`${A}Old`]: `${A}New` }), `漏登記(拿掉或改名的範例):${A}Gone`)
+    one('範例對照紅:登記在別的版本不算', moves({ [`${A}Old`]: `${A}New` }, { [`${A}Gone`]: `${A}Kept` }), `漏登記(拿掉或改名的範例):${A}Gone`)
+    one('範例對照紅:新名不存在', moves({ ...all, [`${A}Gone`]: `${A}Nope` }), '現在不存在')
+    one('範例對照紅:更早版本的新名後來又被拿掉', moves(all, { [`${A}Ancient`]: `${A}Old` }), `${A}Ancient:指到的 ${A}Old 現在不存在`)
+    one('範例對照紅:舊名現在又有', moves({ ...all, [`${A}Kept`]: `${A}New` }), '現在又有這一則範例')
+    one('範例對照紅:上一版沒有的名字', moves({ ...all, [`${A}Never`]: `${A}New` }), '上一個發布版沒有')
+    one('範例對照紅:只寫 export 名', moves({ ...all, [`${A}Old`]: 'New' }), '兩邊都要寫')
+    expect(storyMoveProblems({ before, after, doc: {}, version: V }).length === 1, '範例對照紅:對照表沒有 releases')
+    expect(storyExportNames('const x = 1\nexport const A: Story = {}\nexport function B() {}\nexport { C, d as D }\n  export const nested = 1\nexport type T = 1').join() === 'A,B,C,D', '範例名:const / function / export 清單都認,型別與縮排的不認')
+    // 說明:有登記才出那一段,讀回少了段名要指名
+    const doc = { releases: { [V]: all } }
+    const base = { releases: { [V]: green } }
+    const text = renderReleaseNotes(base, V, { storyMoves: doc })
+    expect(text.includes('## 範例改名或併掉(2 則)') && text.includes('`Old` → `New`、`Gone` → `Kept`') && releaseNotesMissingFromText(base, V, text, { storyMoves: doc }).length === 0, '範例對照:說明列出舊名 → 新名,讀回過')
+    one('範例對照讀回紅:少了那一段', releaseNotesMissingFromText(base, V, renderReleaseNotes(base, V), { storyMoves: doc }), '範例改名或併掉')
+  }
+  // 說明長度(2026-12-22,BL-837;錨例 = 0.1.0-beta.168 的說明 132,026 字元,GitHub 上限 125,000,要到 npm 發布之後才失敗)
+  {
+    const many = (n, note) => ({ releases: { '9.9.9': { changes: [], added: [{ ...green.added[0], id: '9.9.9/Foo' }] }, [V]: {
+      changes: [], errata: [{ supersedes: '9.9.9/Foo', backlog: ['BL-001'] }],
+      updated: Array.from({ length: n }, (_, i) => ({ ...green.updated[0], id: `${V}/u${i}`, note, backlog: [`BL-${String(100 + (i % 800)).padStart(3, '0')}`] })),
+      noVisibleChange: Array.from({ length: 400 }, (_, i) => ({ backlog: [`BL-${String(100 + i)}`], reason: '內部整理'.repeat(30) + '。' })),
+    } } })
+    const long = many(400, '畫面說明'.repeat(30) + '。')
+    const uncut = renderReleaseNotes(long, V, { maxChars: Infinity })
+    expect(uncut.length > 125_000, `長度對照組:合成帳本不縮應超過 125,000 字元,實得 ${uncut.length}`)
+    expect(releaseNotesLengthProblem(uncut)?.includes('發版說明太長'), '長度紅:不縮的那一份過不了長度判定')
+    const cut = renderReleaseNotes(long, V)
+    expect(cut.length <= RELEASE_NOTES_MAX_CHARS && releaseNotesLengthProblem(cut) === null && releaseNotesMissingFromText(long, V, cut).length === 0 && renderedNotesProblems(long, V).length === 0,
+      `長度綠:縮短後 ${cut.length} 字元,每個條目 id 與補登的 id 都還在`)
+    expect(cut.includes('完整清單見套件內的帳本 [`ds-changes.json`](https://github.com/') && cut.includes(`/blob/v${V}/`), '縮短時寫明完整清單在哪、附連結')
+    const hopeless = many(900, '畫面說明'.repeat(40) + '。')
+    expect(renderedNotesProblems(hopeless, V).some((x) => x.includes('發版說明太長')), '長度紅:縮到底還是太長 → 擋')
+    const short = many(3, '畫面改了。'); short.releases[V].noVisibleChange.length = 3
+    expect(renderReleaseNotes(short, V) === renderReleaseNotes(short, V, { maxChars: Infinity }), '長度綠:放得下就一個字都不縮')
+  }
   // renderer ↔ 讀回驗收(release-github-release 用同一支)
   const ledger = { releases: { [V]: { ...green, changes: [{ id: `${V}/old`, surface: 'export', target: 'old', change: 'removed', do: '刪掉。', spec: 'src/x.spec.md「a」' }] } } }
   const notes = renderReleaseNotes(ledger, V)
@@ -441,7 +550,7 @@ function main() {
     if (args.includes('--selftest')) {
       const fails = selftest()
       if (fails.length) { console.error(`✗ release-notes-coverage selftest:\n  ${fails.join('\n  ')}`); process.exit(1) }
-      console.log('✓ release-notes-coverage selftest:合成資料逐條各紅一面(漏登記的檔 / 新增出口 / 新子路徑、寫了卻沒改、寫了卻沒加、形狀十種)、登記齊全綠;renderer 三段依序,讀回少段名 / 換順序 / 少 id 只指名那一處;真實資料 beta.148 → beta.149 照新規則全紅、逐檔豁免綠、拿掉一條只指名那個檔,新增出口沒登記紅、登記後綠')
+      console.log('✓ release-notes-coverage selftest:合成資料逐條各紅一面(漏登記的檔 / 新增出口 / 新子路徑 / 拿掉的範例、寫了卻沒改、寫了卻沒加、形狀十種、範例對照七種、說明太長)、登記齊全綠;renderer 三段依序,讀回少段名 / 換順序 / 少 id 只指名那一處;真實資料 beta.148 → beta.149 照新規則全紅、逐檔豁免綠、拿掉一條只指名那個檔,新增出口沒登記紅、登記後綠')
       return
     }
     const r = check()
@@ -449,10 +558,12 @@ function main() {
     if (r.problems.length) {
       const sk = skeletonFor(r.problems, r.version)
       if (sk.length) console.error(`\n骨架(貼進 ${LEDGER_REPO_PATH} releases["${r.version}"]:新增 → added;既有東西不用改程式、但畫面或行為變了 → updated;消費端看不到差異 → 改寫成 noVisibleChange: { paths, reason }。規則見 props-naming.md「相容政策」):\n${JSON.stringify(sk, null, 2)}`)
+      const gone = r.problems.filter((p) => p.startsWith('漏登記(拿掉或改名的範例)')).map((p) => `      "${p.slice(p.indexOf(':') + 1, p.indexOf(' —— '))}": "<現在看哪一則>"`)
+      if (gone.length) console.error(`\n骨架(貼進 ${STORY_MOVES_REPO_PATH} releases["${r.version}"]):\n${gone.join(',\n')}`)
       console.error(`\n✗ release-notes-coverage:${r.problems.length} 筆(對 ${r.tag};下一版 ${r.version ?? '?'})`)
       process.exit(1)
     }
-    console.log(`✓ release-notes-coverage:對 ${r.tag} 改到的 ${r.product.length} 個預覽看得見的檔與 ${r.additions.length} 個新增出口,全部登記在 ${LEDGER_REPO_PATH} releases["${r.version}"](改到的檔共 ${r.changed.length} 個)`)
+    console.log(`✓ release-notes-coverage:對 ${r.tag} 改到的 ${r.product.length} 個預覽看得見的檔與 ${r.additions.length} 個新增出口,全部登記在 ${LEDGER_REPO_PATH} releases["${r.version}"](改到的檔共 ${r.changed.length} 個);拿掉或改名的 ${r.storiesRemoved} 個範例都有新名;說明 ${r.notesLength} 字元(上限 ${RELEASE_NOTES_MAX_CHARS})`)
   } catch (e) {
     if (e instanceof SurfaceInstrumentError || e instanceof LedgerError) { console.error(`${INSTRUMENT_FAIL} release-notes-coverage:${e.message}`); process.exit(2) }
     throw e

@@ -11,18 +11,14 @@
 #     (1) 全選 handler 的名字:handleSelectAll / onSelectAll / onCheckAll / handleCheckAll / `checkAll =` / `selectAll =`,或
 #     (2) 同一行同時有「全選」二字與事件屬性 `on…={`(例:`<button onClick={() => setSelected(all)}>全選</button>`)。
 #   寫完的檔的程式行有呼叫 `applySelectAll(` → 這支檔的全選走 SSOT,不算命中。
-#   命中落在這次新增的行 → 擋(exit 2);落在既有的行 → 不擋,只列成既有(governanceContext),交 /design-system-audit Dim 17 / 32。
+#   命中落在這次新增的行 → 擋(exit 2);落在既有的行 → 不擋,只列成既有(governanceContext),提醒動到這裡時一起改。
 # 豁免:命中那一行或上一行寫 `// @select-all-canonical-allow: <理由>`(冒號後要有理由;原 hook 的豁免字樣,改成逐行)。
 #
-# 搬進來時判定改了三處(收窄 = 少擋;對照格見 tests/test_post_edit_contract_dispatcher.sh 的 S-* 格):
-#   - 範圍從 src 底下任何檔改成只看程式檔;「全選」二字從「出現在任何地方」改成「跟事件屬性同一行、且不在整行註解裡」。
-#     2026-11-21 全樹唯讀重播(每支檔當成整檔寫入,a05da20a)舊判定命中 43 支檔,幾乎全是規格 / 註解 / 說明文字提到「全選」
-#     (例:input.anatomy.stories.tsx「一般文字編輯鍵(方向鍵 / Backspace / Delete / 全選)由瀏覽器原生提供」),
-#     照舊判定升為擋,這些文字每改一行就被擋 —— 判定不準就換成確定性的判法,不是降回提醒(Decision tree 第 2、3 題)。
-#   - `checkAll =` / `selectAll =` 不再吃到 `==` / `===` / `=>`(比較與箭頭不是在指定 handler)。
-#   - 「有沒有用 SSOT」從「這次寫入的文字裡有沒有出現 applySelectAll」改成「寫完的檔有沒有呼叫 applySelectAll(」:
-#     否則改 select-menu.tsx 的 `handleSelectAll` 那一行(它的呼叫在下幾行)也會被擋,擋到的是 SSOT 唯一的消費端自己。
-#   - 2026-12-11(BL-318 P7)判定 (2) 再看 handler 寫的 state:只寫非陣列 state(Record / 物件 / 布林)的全選鈕不算(見下方)。
+# 三條判法的理由(對照格見 tests/test_post_edit_contract_dispatcher.sh 的 S-* 格):
+#   - 「全選」只在程式檔、跟事件屬性同一行時算:規格、註解、說明文字常提到「全選」,那不是動作(2026-11-21 全樹重播,不這樣判會誤中 43 支檔)。
+#   - `checkAll =` / `selectAll =` 不含 `==` / `===` / `=>`(比較與箭頭不是在指定 handler)。
+#   - 有沒有用 SSOT 看寫完的整支檔,不只看這次寫的片段:改 `handleSelectAll` 那一行時,呼叫常在下幾行。
+#   - 判定 (2) 再看 handler 寫的 state:只寫非陣列 state(Record / 物件 / 布林)的全選鈕不算(見下方;BL-318)。
 #   已知不會中的寫法:「全選」標籤與事件屬性分寫在不同行、handler 又不叫上面那幾個名字
 #   (例:DataTable 表頭 `aria-label="全選可見列"`;它走 DataTable 自己的選取模型,不是值陣列的排序)。這類交給稽核全掃。
 
@@ -219,12 +215,12 @@ $(awk 'NR <= 10' "$WORK/added" | sed 's/^/    /')
 
 SSOT:全部選取之後的順序 = 既有選取保留原順序、其餘依來源順序接在後面、去重
   → onValueChange?.(applySelectAll(selectedValues, allOptionValues))
-  取消全選 → clearSelection()
+  取消全選 → clearSelection();選項可以停用時改成只拿掉沒停用的,停用而已選的留著(select-menu.spec.md「架構」)
 
 刻意自寫(例:值不是陣列、沒有順序問題)→ 在那一行或上一行加 \`// @select-all-canonical-allow: <理由>\`。"
 fi
 if [ -s "$WORK/existing" ]; then
-  EXISTING="Select All ordering 既有命中(不是這次新增的行,不擋;清單由 /design-system-audit Dim 17 / 32 收):${FILE_PATH}
+  EXISTING="Select All ordering 既有命中(不是這次新增的行,不擋;動到這段時一起改用 applySelectAll,規則在 packages/design-system/src/lib/multi-select-ordering.ts):${FILE_PATH}
 $(awk 'NR <= 10' "$WORK/existing" | sed 's/^/    /')"
 fi
 governance_emit_verdict "$BLOCK" "$EXISTING"

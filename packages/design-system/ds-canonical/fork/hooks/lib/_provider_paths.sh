@@ -19,7 +19,7 @@ governance_provider_registry_file() {
   local corpus registry
   corpus="$(governance_corpus_root)" || return 1
   registry="${GOVERNANCE_PROVIDER_REGISTRY:-$corpus/packages/governance/canonical/providers.json}"
-  registry="$(python3 - "$corpus" "$registry" <<'PY'
+  registry="$(python3 -S - "$corpus" "$registry" <<'PY'
 import os
 import sys
 
@@ -76,7 +76,7 @@ governance_canonical_root() {
 governance_provider_string_field() {
   local field="$1" registry provider value
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   case "$field" in
     instructionEntry|sharedInstructionEntry|skillDirectory|hookConfig) ;;
@@ -92,7 +92,7 @@ governance_provider_string_field() {
 governance_provider_managed_roots() {
   local registry provider values value count index=0
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   values=$(jq -cer --arg id "$provider" '
     first(.providers[] | select(.id == $id)) as $provider
@@ -115,7 +115,7 @@ governance_provider_managed_roots() {
 governance_provider_skill_entry_file() {
   local registry provider
   provider="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
-  printf '%s' "$provider" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$provider" || return 1
   registry="$(governance_provider_registry_file)" || return 1
   jq -er --arg id "$provider" '
     first(.providers[] | select(.id == $id)) as $provider
@@ -135,7 +135,12 @@ governance_project_root() {
 governance_project_relative_path() {
   local project target="$1"
   project="$(governance_project_root)" || return 1
-  python3 - "$project" "$target" <<'PY'
+  # 一般路徑不開 python(捷徑的條件住 _hook_integrity.sh;沒載入那一支時照舊走 python)
+  if declare -F governance_plain_path_below >/dev/null && governance_plain_path_below "$project" "$target"; then
+    printf '%s\n' "${target#"$project"/}"
+    return 0
+  fi
+  python3 -S - "$project" "$target" <<'PY'
 import os
 import sys
 
@@ -222,3 +227,72 @@ governance_path_is_under() {
     *) return 1 ;;
   esac
 }
+
+# 同一次 CI 重播共用「只跟已安裝 DS 原始碼有關」的推導值(BL-626):governance:check 重播期間 node_modules 裡的 DS 原始碼不變,
+# 每個 (檔, hook) 子行程各自重掃整份 DS 原始碼只是重算同一個值(0.1.0-beta.168 的 C24 標頭名單與 C27 尺寸參數表各一次,
+# 產品 412 個檔 × 約 0.6 秒)。用法:python3 -c "$GOVERNANCE_REPLAY_MEMO_PY"$'\n'"<主程式>",主程式呼叫
+# governance_replay_memo(mode, root, build, valid)。只在 CI 重播(GOVERNANCE_STATIC_REPLAY=1)而且 checker 給了私有暫存夾
+#(GOVERNANCE_REPLAY_MEMO_DIR,0700、同一使用者)時共用;沒給 → 每次照算(寫入當下的 hook 走這條)。暫存夾或紀錄不合規格 →
+# 丟 ReplayMemoUnsafe,呼叫端轉成 GOVERNANCE_INTEGRITY(fail closed)。命中與沒命中都回傳「JSON 來回一次」後的值,判定逐位元相同。
+# 兩面:hooks/tests/test_check_consumer_ds_primitive_misuse.sh 預放一筆不同的紀錄 → 判定跟著紀錄走(證明真的讀它);
+# scripts/tests/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告逐筆相同。
+# 同族:hooks/lib/_micro_geometry.sh 的 repo-markers(紀錄形狀由 test_check_escape_marker_abuse.sh M-series 固定,未併入)。
+GOVERNANCE_REPLAY_MEMO_PY=""
+IFS= read -r -d '' GOVERNANCE_REPLAY_MEMO_PY <<'PY' || true
+import hashlib as _gm_hashlib
+import json as _gm_json
+import os as _gm_os
+import stat as _gm_stat
+
+
+class ReplayMemoUnsafe(Exception):
+    pass
+
+
+def governance_replay_memo(mode, root, build, valid):
+    memo_dir = _gm_os.environ.get("GOVERNANCE_REPLAY_MEMO_DIR", "")
+    if not memo_dir:
+        return _gm_json.loads(_gm_json.dumps(build()))
+    if _gm_os.environ.get("GOVERNANCE_STATIC_REPLAY", "0") != "1":
+        raise ReplayMemoUnsafe("replay memo is only valid during static CI replay")
+    try:
+        info = _gm_os.lstat(memo_dir)
+    except OSError as error:
+        raise ReplayMemoUnsafe("replay memo directory is unavailable: %s" % error)
+    if (
+        not _gm_os.path.isabs(memo_dir)
+        or not _gm_stat.S_ISDIR(info.st_mode)
+        or info.st_uid != _gm_os.getuid()
+        or info.st_mode & 0o077
+    ):
+        raise ReplayMemoUnsafe("replay memo directory is unsafe")
+    real_root = _gm_os.path.realpath(root)
+    path = _gm_os.path.join(memo_dir, "%s-%s.json" % (mode, _gm_hashlib.sha256(real_root.encode("utf-8")).hexdigest()))
+    if _gm_os.path.lexists(path):
+        entry = _gm_os.lstat(path)
+        if not _gm_stat.S_ISREG(entry.st_mode) or entry.st_uid != _gm_os.getuid() or entry.st_mode & 0o077:
+            raise ReplayMemoUnsafe("replay memo entry is unsafe")
+        try:
+            with open(path, encoding="utf-8", errors="strict") as source:
+                record = _gm_json.load(source)
+        except (OSError, ValueError) as error:
+            raise ReplayMemoUnsafe("replay memo entry is unreadable: %s" % error)
+        if (
+            not isinstance(record, dict)
+            or set(record) != {"schemaVersion", "mode", "root", "value"}
+            or record["schemaVersion"] != 1
+            or record["mode"] != mode
+            or record["root"] != real_root
+            or not valid(record["value"])
+        ):
+            raise ReplayMemoUnsafe("replay memo entry is invalid")
+        return record["value"]
+    value = _gm_json.loads(_gm_json.dumps(build()))
+    # 先寫同資料夾的暫存檔再改名(並行的子行程可能同時算到同一格,內容相同,誰最後改名都一樣)
+    temporary = "%s.%d.tmp" % (path, _gm_os.getpid())
+    descriptor = _gm_os.open(temporary, _gm_os.O_WRONLY | _gm_os.O_CREAT | _gm_os.O_EXCL, 0o600)
+    with _gm_os.fdopen(descriptor, "w", encoding="utf-8") as target:
+        _gm_json.dump({"schemaVersion": 1, "mode": mode, "root": real_root, "value": value}, target)
+    _gm_os.replace(temporary, path)
+    return value
+PY

@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「**逐階取自自家 primitives.css light 色階**」 sha:39a77f33a11f
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「資產內嵌 light 數值而非 var(),每個常數行尾 `// = --color-xxx-N`」 sha:39a77f33a11f
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「**逐階取自自家 primitives.css light 色階**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫的值 「資產內嵌 light 數值而非 var(),每個常數行尾 `// = --color-xxx-N`」
 // agent-logo-brand-scale-invariant — 守「標誌色永遠等於自家色階」(2026-09-02 user:「所有顏色都要根據我們的設計語言調整」)
 //
 //   1) 解析 primitives.css light 段的 `--color-<hue>-6` 基準 + `oklch(from var(...) calc(...) calc(...) h)` 公式,重算 1–10 階
 //   2) 解析 agent-panel-logo.tsx 每個 `oklch(L C H)` 常數與同行尾 `// = --color-<hue>-<n>` 綁定
 //   3) L/C 容差 0.01、H 容差 0.5°;缺綁定 / 對不上 → exit 1(alpha 屬資產層次,不比)
+//   4) 讀不懂的也是紅:#hex / rgb 之類的寫法、有綁定註解卻沒有顏色、整個檔一個常數都沒讀到(遮罩用的 #fff / #000 不算)
 // Run: node scripts/gates/static/agent-logo-brand-scale-invariant.mjs(含 selftest)
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const CSS = 'packages/design-system/src/tokens/color/primitives.css'
@@ -19,13 +21,14 @@ const TOL = 0.01
 const TOL_H = 0.5
 
 /** light 段:所有以 `:root` 開頭且選擇器不含 dark 的頂層區塊串接(品牌色不隨主題,只對 light 基準)。 */
-export function lightBlock(css) {
+export function lightBlock(source) {
+  const css = maskComments(source, { kind: 'css' })
   const blocks = []
   let cursor = 0
   while (cursor < css.length) {
     const open = css.indexOf('{', cursor)
     if (open < 0) break
-    const selector = css.slice(css.lastIndexOf('}', open) + 1, open).replace(/\/\*[\s\S]*?\*\//gu, '').trim()
+    const selector = css.slice(css.lastIndexOf('}', open) + 1, open).trim()
     let depth = 0
     let close = -1
     for (let i = open; i < css.length; i += 1) {
@@ -92,27 +95,36 @@ function splitTopLevel(text) {
   return parts
 }
 
-/** 掃 tsx:每行的 oklch 常數必附 `// = --color-<hue>-<n>`;回傳 [{line, l, c, h, token}] 與缺綁定行。 */
+const COLOR = /['"`](#[\da-f]{3,8}|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^'"`]*\))['"`]/giu
+/** SVG 遮罩的黑白,不是看得見的顏色 */
+const MASK = /^#(?:fff|000)$/iu
+
+/** 掃 tsx:寫死的顏色必是 `oklch(L C H)` 而且行尾附 `// = --color-<hue>-<n>`;回傳讀到的常數、缺綁定的行、讀不懂的行。 */
 export function scanBrandConstants(tsx) {
   const found = []
   const unbound = []
-  tsx.split('\n').forEach((line, index) => {
-    const color = line.match(/'oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)'/u)
-    if (!color) return
-    const binding = line.match(/\/\/\s*=\s*--color-([a-z-]+-\d+)\b/u)
-    if (!binding) {
-      unbound.push(index + 1)
-      return
+  const unread = []
+  tsx.split('\n').forEach((text, index) => {
+    const line = index + 1
+    const colors = [...text.matchAll(COLOR)].map((match) => match[1]).filter((color) => !MASK.test(color))
+    const binding = text.match(/\/\/\s*=\s*--color-([a-z-]+-\d+)\b/u)
+    if (binding && !colors.length) unread.push(line)
+    for (const color of colors) {
+      const value = color.match(/^oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)$/u)
+      if (!value) unread.push(line)
+      else if (!binding) unbound.push(line)
+      else found.push({ line, l: +value[1], c: +value[2], h: +value[3], token: binding[1] })
     }
-    found.push({ line: index + 1, l: +color[1], c: +color[2], h: +color[3], token: binding[1] })
   })
-  return { found, unbound }
+  return { found, unbound, unread }
 }
 
 export function check(css, tsx) {
   const ladder = computeLadder(css)
-  const { found, unbound } = scanBrandConstants(tsx)
+  const { found, unbound, unread } = scanBrandConstants(tsx)
   const issues = unbound.map((line) => `L${line}:oklch 常數缺 \`// = --color-<hue>-<n>\` 綁定`)
+  issues.push(...unread.map((line) => `L${line}:讀不到 oklch(L C H) 常數 —— 標誌色一律寫成 oklch 常數,取自自家 light 色階`))
+  if (!found.length && !issues.length) issues.push('一個顏色常數都沒讀到 —— 標誌色搬走了或換了寫法,先改這支的讀法')
   for (const item of found) {
     const target = ladder.get(item.token)
     if (!target) {
@@ -135,6 +147,12 @@ function selftest() {
     { n: '值偏離 = 該抓', tsx: "  [0, 'oklch(0.76 0.13 252)'], // = --color-blue-4\n", e: 1 },
     { n: '缺綁定 = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'],\n", e: 1 },
     { n: '綁到不存在的階 = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-99\n", e: 1 },
+    { n: '雙引號、值偏離 = 該抓', tsx: '  [0, "oklch(0.76 0.13 252)"], // = --color-blue-4\n', e: 1 },
+    { n: '夾一個 #hex = 該抓', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-4\n  [1, '#3366ff'],\n", e: 1 },
+    { n: '有綁定、換成別種寫法 = 該抓', tsx: "  [0, 'oklch(72% 0.17 258)'], // = --color-blue-4\n", e: 1 },
+    { n: '有綁定、沒有顏色 = 該抓', tsx: '  [0, BLUE], // = --color-blue-4\n', e: 1 },
+    { n: '一個顏色都沒讀到 = 該抓', tsx: 'export const nothing = 1\n', e: 1 },
+    { n: '遮罩的黑白不算', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-4\n  <rect fill=\"#fff\" />\n", e: 0 },
     { n: 'dark 段不得當基準(仍以 light 0.54 算)', tsx: "  [0, 'oklch(0.72 0.17 258)'], // = --color-blue-4\n", e: 0 },
   ]
   let bad = 0
@@ -145,16 +163,17 @@ function selftest() {
       console.error(`❌ selftest「${t.n}」期望 ${t.e} 得 ${got}`)
     }
   }
-  return bad === 0
+  return bad === 0 ? cases.length : 0
 }
 
 if (isDirectRun(import.meta.url)) {
-  if (!selftest()) process.exit(2)
+  const tested = selftest()
+  if (!tested) process.exit(2)
   const result = check(readFileSync(path.join(ROOT, CSS), 'utf8'), readFileSync(path.join(ROOT, TSX), 'utf8'))
   if (result.issues.length) {
     console.error(`❌ agent-logo-brand-scale-invariant:${TSX}`)
     for (const issue of result.issues) console.error(`   - ${issue}`)
     process.exit(1)
   }
-  console.log(`✅ agent-logo-brand-scale-invariant PASS(selftest 5/5;${result.count} 個常數全部等於自家 light 色階)`)
+  console.log(`✅ agent-logo-brand-scale-invariant PASS(selftest ${tested}/${tested};${result.count} 個常數全部等於自家 light 色階)`)
 }

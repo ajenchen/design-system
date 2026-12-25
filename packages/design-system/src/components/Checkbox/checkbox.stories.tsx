@@ -1,6 +1,3 @@
-// @story-history: hasSizes/hasInteractiveStates 由 anatomy.stories.tsx SizeMatrix + StateBehavior
-// owns 完整 trait grid;展示層 States 保留為 compact all-states overview(對齊 Switch 同 Family 檔頭豁免,
-// 2026-07-14 audit Dim 46 補),跟 anatomy focused subsection 不同教學,不另開抽象 Default/AllSizes。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import * as React from 'react'
 import { Checkbox } from './checkbox'
@@ -8,96 +5,117 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { CheckboxGroup } from './checkbox-group'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta<typeof Checkbox> = {
   title: 'Design System/Components/Checkbox/展示',
   component: Checkbox,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '切換彼此獨立的布林選項，支援 checked、unchecked 與 indeterminate。使用者可以同時選多項或單獨同意條款時使用；互斥選擇改用 RadioGroup。' } },
+    docs: { description: { component: '用 Checkbox 勾選可並存的項目，或在送出表單時確認同意。只能選一項時用 RadioGroup，切換後立即生效的設定用 Switch。' } },
   },
 }
 
 export default meta
-type Story = StoryObj<typeof Checkbox>
+/** 只給展示用的開關(Controls 切同一個畫面的條件):群組的排列方向 */
+type DemoArgs = { orientation?: 'vertical' | 'horizontal' }
+type Story = StoryObj<DemoArgs>
 
-/* ── 四模式 ── */
+export const States: Story = {
+  name: '全選與部分勾選',
+  parameters: {
+    docs: { description: { story: '勾選個別報表，觀察「全選」的變化。按半選的方框可選取全部報表。' } },
+  },
+  render: () => {
+    const reports = ['銷售明細', '退貨明細', '庫存異動']
+    const [selected, setSelected] = React.useState([reports[0]])
+    const all = selected.length === reports.length
+    return (
+      <CheckboxGroup aria-label="匯出報表">
+        <Checkbox
+          label="全選"
+          checked={all || (selected.length > 0 ? 'indeterminate' : false)}
+          onCheckedChange={(checked) => setSelected(checked === true ? reports : [])}
+        />
+        {reports.map((report) => (
+          <Checkbox
+            key={report}
+            label={report}
+            checked={selected.includes(report)}
+            onCheckedChange={(checked) => setSelected((current) => checked === true
+              ? [...current, report]
+              : current.filter((item) => item !== report))}
+          />
+        ))}
+      </CheckboxGroup>
+    )
+  },
+}
+
+// 只供量測(field-view-font-size、layer-order 等檢查與 ci.yml 直接開這一則量四種模式):讀者看 Field 的四種模式對照,勾選框的顏色在設計規格「元件檢閱器」切
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '同一筆同意紀錄，檢視時只顯示勾或叉。獨立的唯讀項保留原色，停用時則變灰。' } },
+  },
   render: () => (
     <ExampleStack className="max-w-sm">
       <ExampleSection title="edit">
-        <Checkbox defaultChecked aria-label="同意條款(edit mode demo)" />
+        <Checkbox defaultChecked label="我同意服務條款" />
       </ExampleSection>
       <ExampleSection title="view">
-        <ExampleGroup>
-          <Checkbox mode="view" checked />
-          <p className="text-caption text-fg-muted">純視覺 glyph（勾/叉 icon，Check/X）；語意由 context（如 DataTable 表頭 + 行標籤）提供，view 不暴露獨立 aria-label。需螢幕報讀器可讀的勾選請用 edit / readonly 模式。</p>
-        </ExampleGroup>
+        <Checkbox mode="view" checked aria-label="已同意服務條款" />
       </ExampleSection>
       <ExampleSection title="readonly">
-        <Checkbox readOnly checked aria-label="同意條款(readonly mode demo)" />
+        <Checkbox readOnly checked label="我同意服務條款" />
       </ExampleSection>
       <ExampleSection title="disabled">
-        <Checkbox disabled checked aria-label="同意條款(disabled mode demo)" />
+        <Checkbox disabled checked label="我同意服務條款" />
       </ExampleSection>
     </ExampleStack>
   ),
 }
 
-/* ── 狀態 ── */
-export const States: Story = {
-  name: '狀態',
-  // 尺寸與狀態的說明放 docs(畫布只留元件本身;A-L110 同類)
-  parameters: {
-    docs: { description: { story: '上排是標準尺寸(16px),下排是大尺寸(20px)。由左到右:未勾選、已勾選、部分勾選,後三個是同樣三種狀態的停用。' } },
-  },
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {(['md', 'lg'] as const).map((size) => (
-        <div key={size} className="flex items-center gap-[var(--layout-space-loose)]">
-          <Checkbox size={size} aria-label="未勾選" />
-          <Checkbox size={size} defaultChecked aria-label="已勾選" />
-          <Checkbox size={size} checked="indeterminate" aria-label="部分勾選" />
-          <Checkbox size={size} disabled aria-label="未勾選(停用)" />
-          <Checkbox size={size} disabled defaultChecked aria-label="已勾選(停用)" />
-          <Checkbox size={size} disabled checked="indeterminate" aria-label="部分勾選(停用)" />
-        </div>
-      ))}
-    </div>
-  ),
-}
-
-/* ── 垂直 Group ── */
+// 只供量測(layout-body-edges-invariant.mjs 量勾選群組不被當成清單):讀者看設計規格「狀態行為」的直排與橫排
 export const VerticalGroup: Story = {
-  name: '直式群組',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
-      {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size}>
-          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">size="{size}"</p>
-          {/* 直式群組 = <CheckboxGroup>(預設 vertical = grid、外層 0 gap,列距由 SelectionItem py 擁有;checkbox.spec.md「Orientation」) */}
-          <CheckboxGroup aria-label="商品類別">
-            {/* 公開 API:`<Checkbox label>` 自動包 SelectionItem + wire id/htmlFor(selection-item.spec.md 禁裸用) */}
-            <Checkbox size={size} label="Electronics" />
-            <Checkbox size={size} label="Furniture" description="桌椅、收納、辦公家具" />
-            <Checkbox size={size} label="Food & Beverage" />
-          </CheckboxGroup>
-        </div>
-      ))}
-    </div>
+  name: '一組可複選的項目',
+  tags: ['test-only'],
+  args: { orientation: 'vertical' },
+  argTypes: { orientation: { name: '新增類別的排列', control: { type: 'inline-radio', labels: { vertical: '直排', horizontal: '橫排' } }, options: ['vertical', 'horizontal'] } },
+  parameters: {
+    controls: { include: ['新增類別的排列'] },
+    docs: { description: { story: '項目附說明時直排，讀者可以逐項往下讀。只有幾個短選項時，切到橫排比較占用的高度。' } },
+  },
+  render: ({ orientation }) => (
+    <ExampleStack className="max-w-md">
+      <ExampleSection title="目前販售">
+        <CheckboxGroup aria-label="商品類別">
+          <Checkbox size="sm" label="電子產品" readOnly checked />
+          <Checkbox size="sm" label="食品飲料" readOnly checked />
+        </CheckboxGroup>
+      </ExampleSection>
+      <ExampleSection title="申請新增類別">
+        <CheckboxGroup aria-label="商品類別" orientation={orientation}>
+          <Checkbox label="文具用品" />
+          <Checkbox label="辦公家具" description="桌椅、收納櫃與屏風" />
+          <Checkbox label="清潔用品" />
+        </CheckboxGroup>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-/* ── 水平排列 ── */
+// 只供量測(radio-group-tab-stop-invariant.mjs 量橫排時的 Tab 順序):讀者看設計規格「狀態行為」的橫排
 export const Horizontal: Story = {
   name: '水平排列',
+  tags: ['test-only'],
   render: () => (
-    <CheckboxGroup orientation="horizontal" aria-label="商品類別" className="max-w-md">
-      <Checkbox label="Electronics" />
-      <Checkbox label="Furniture" />
-      <Checkbox label="Food" />
+    <CheckboxGroup orientation="horizontal" aria-label="通知方式" className="max-w-md">
+      <Checkbox label="電子郵件" defaultChecked />
+      <Checkbox label="簡訊" />
+      <Checkbox label="推播" />
     </CheckboxGroup>
   ),
 }
@@ -119,7 +137,7 @@ export const CategoricalSolidParity: Story = {
     <div className="flex gap-[var(--layout-space-loose)]">
       {SOLID_PARITY_THEMES.map(({ theme, label }) => (
         <ExampleGroup key={theme}>
-          <span className="text-caption text-fg-secondary font-medium">{label}</span>
+          <ExampleCaption>{label}</ExampleCaption>
           <div
             data-theme={theme}
             data-solid-parity={theme}
@@ -127,7 +145,7 @@ export const CategoricalSolidParity: Story = {
           >
             {CATEGORICAL_HUES.map((hue) => (
               <React.Fragment key={hue}>
-                <span className="text-caption text-fg-secondary">{hue}</span>
+                <SpecLabel>{hue}</SpecLabel>
                 <Tag solid color={hue} onRemove={() => {}} removeAriaLabel={`移除 ${hue}`}>團隊會議</Tag>
                 <Checkbox color={hue} checked aria-label={`${hue} 已勾`} />
                 <Checkbox color={hue} checked="indeterminate" aria-label={`${hue} 半選`} />
@@ -140,8 +158,3 @@ export const CategoricalSolidParity: Story = {
     </div>
   ),
 }
-
-// @story-history: Disabled retired 2026-05-17 per audit Dim 24/25 strict re-run —
-//   anatomy.stories.tsx StateBehavior「Disabled — 互動色移除,統一 neutral」段(L535-558)已 cover。
-//   非 trait-required(`isSelectionMulti` 不 mandate Disabled);RadioGroup 同 Family 已 retire 同類。
-//   States showcase (compact all-states overview)保留,跟 anatomy「focused subsection」不同教學。

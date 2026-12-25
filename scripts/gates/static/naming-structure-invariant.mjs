@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件資料夾 | PascalCase | `Button/`、`DatePicker/`、`NumberInput/` |」 sha:c743653cf739
- * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件檔案 | kebab-case | `button.tsx`、`date-picker.tsx`、`number-input.tsx` |」 sha:c743653cf739
- * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| Demo / non-export helper 檔 | `_` prefix + kebab-case」 sha:c743653cf739
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件資料夾 | PascalCase | `Button/`、`DatePicker/`、`NumberInput/` |」
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| 元件檔案 | kebab-case | `button.tsx`、`date-picker.tsx`、`number-input.tsx` |」
+ * @implements packages/design-system/ds-canonical/references/naming-conventions.md#檔案 / 資料夾 「| Demo / non-export helper 檔 | `_` prefix + kebab-case」
  * @gate-contract
  *   保證: 元件資料夾與主檔的命名結構一致(資料夾 PascalCase / 檔名 kebab-case / 主檔名對應資料夾名)。
  *   紅: 非 PascalCase 的資料夾、或缺對應主檔 → 列出並 exit 1(--selftest 以合成的 dataGrid /
@@ -80,7 +80,7 @@ if (process.argv.includes('--selftest')) {
 if (bad.length) {
   console.error(`❌ naming-structure-invariant FAIL(${bad.length}):`)
   for (const b of bad) console.error(`   - ${b}`)
-  console.error('   SSOT:CLAUDE.md「# 命名與語言一致性」+ audit dim 14(本 script = 其結構核心謂詞)')
+  console.error('   SSOT:AGENTS.md「命名與語言一致性」+ audit dim 14(本 script = 其結構核心謂詞)')
   process.exit(1)
 }
 console.log(`✅ naming-structure-invariant PASS(${readdirSync(ROOT).length} 目錄;R1 PascalCase / R2 kebab / R3 主檔對應,例外 ${Object.keys(MAIN_FILE_EXCEPTIONS).length} 筆列冊)`)

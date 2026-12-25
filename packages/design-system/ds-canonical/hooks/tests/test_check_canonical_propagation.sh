@@ -11,7 +11,7 @@ PASS=0; FAIL=0; FAILED_TESTS=""
 
 run_hook() {
   local file_path="$1" content="$2" tool="${3:-Write}"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg tool "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$tool, tool_input:{file_path:$fp, content:$c}}' \
@@ -23,7 +23,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -113,27 +113,68 @@ const meta = { title: 'Design System/Components/Foo/設計原則' }
 export default meta
 " Write
 expect_exit "E.1.5 allowlist → silent" 0 ""
+run_hook "/r/packages/design-system/src/components/Foo/foo.principles.stories.tsx" "
+const NOTE = '檔頭寫 @principles-rationale: 理由 就放行'
+const meta = { title: 'Design System/Components/Foo/設計原則' }
+export default meta
+export const ForbiddenPatterns = () => <div />
+export const WhenToUse = () => <div />
+" Write
+expect_exit "E.1.5b 標記寫在字串裡(BL-289)→ 照擋" 2 "principles canonical"
 
 echo ""
 echo "=== E.2 L3 primitive import ==="
 
-# 6. App code import L3 → BLOCK
+# 2026-12-18:E.2 只擋 item-anatomy 標 @internal 的接線零件(名單 = 生成的 root barrel 排除列,
+# packages/design-system/src/index.ts「//   - patterns/element-anatomy:<名>」);公開的 ItemInlineAction / ItemInlineActionButton 放行。
+# 6. App code import 接線零件 → BLOCK(改寫前這格用 ItemInlineAction,它 0.1.0-beta.168 起公開)
 run_hook "/r/src/app/page.tsx" "
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 " Write
-expect_exit "E.2.1 app code L3 import → BLOCK" 2 "L3 primitive import"
+expect_exit "E.2.1 app code internal L3 import → BLOCK" 2 "RowSizeProvider\` 是接線零件"
 
 # 7. DS internal can import L3 → silent
 run_hook "/r/packages/design-system/src/components/MyHost/my-host.tsx" "
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { RowSizeProvider, ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
 " Write
 expect_exit "E.2.2 DS internal L3 → silent" 0 ""
 
 # 8. App code with allowlist comment → silent
 run_hook "/r/src/app/special.tsx" '// @l3-import-allow: spec.md L42 documented exception
-import { ItemInlineAction } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { RowSizeProvider } from "@/design-system/patterns/element-anatomy/item-anatomy"
 ' Write
 expect_exit "E.2.3 app code allowlist → silent" 0 ""
+
+# 8b. 公開的框內小鈕零件 → silent(改寫前會擋:這就是 workspace 回報「產品端拿不到同一顆 ×」的那條)
+run_hook "/r/src/app/find-bar.tsx" "
+import { ItemInlineAction, ItemInlineActionButton, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+expect_exit "E.2.5 public ItemInlineAction(Button) → silent" 0 ""
+
+# 8c. 子路徑 + 多行 + type / as 別名裡藏一個接線零件 → BLOCK,而且指名它
+run_hook "/r/src/app/zoom.tsx" "
+import {
+  ItemInlineActionButton,
+  type InlineActionConfig,
+  RowSizeProvider as SizeScope,
+} from '@qijenchen/design-system/patterns/element-anatomy'
+" Write
+expect_exit "E.2.6 subpath multi-line internal → BLOCK" 2 "RowSizeProvider\` 是接線零件"
+
+# 8d. 整包匯入看不出用到哪幾個 → BLOCK
+run_hook "/r/src/app/all.tsx" "
+import * as Anatomy from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+expect_exit "E.2.7 namespace import → BLOCK" 2 "整包匯入"
+
+# 8e. 名單讀不到 = 量具失效(exit 70),不讀成「沒有違規」
+E2_EMPTY=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+[ -n "${E2_EMPTY:-}" ] && [ -d "$E2_EMPTY" ] || { echo "❌ mktemp -d failed;E.2 fixture unavailable" >&2; exit 1; }
+GOVERNANCE_PROJECT_DIR="$E2_EMPTY" run_hook "/r/src/app/page.tsx" "
+import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+" Write
+rmdir "$E2_EMPTY" 2>/dev/null || true
+expect_exit "E.2.8 internal-symbol list missing → integrity 70" 70 "internal-symbol list unavailable"
 
 # 9. App code without L3 import → silent
 run_hook "/r/src/app/page.tsx" "
@@ -146,7 +187,7 @@ echo "=== E.3 spec-impl default alignment ==="
 # 2026-12-06 收窄(D6-B02):只判「這次改到的句子用反引號寫出 `prop` 與預設值,而同資料夾 tsx 對同名 prop 的預設是另一個值」→ 擋;
 # 判定住 lib/spec-default-alignment.mjs。收窄前只要出現「預設」就提醒(exit 0 + context),104 份 spec 有 101 份命中。
 # 每組兩面:違規情境(收窄前提醒、收窄後擋)/ 只提到「預設」但與程式一致或無從比較(收窄前提醒、收窄後不出聲)。
-E3_DIR=$(mktemp -d)
+E3_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${E3_DIR:-}" ] && [ -d "$E3_DIR" ] || { echo "❌ mktemp -d failed;E.3 fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$E3_DIR"' EXIT
 mkdir -p "$E3_DIR/components/Foo"
@@ -166,7 +207,7 @@ E3_SPEC="$E3_DIR/components/Foo/foo.spec.md"
 
 run_edit() {
   local file_path="$1" old="$2" new="$3"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   jq -n --arg fp "$file_path" --arg o "$old" --arg n "$new" \
     '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:$o, new_string:$n}}' \
@@ -206,6 +247,11 @@ run_hook "$E3_SPEC" '## Size
 <!-- @spec-impl-allow: 寫在正文不算 -->
 ' Write
 expect_exit "E.3.3c 標記寫在正文(不是檔頭)→ 照擋" 2 "spec 預設 ≠ 實作預設"
+run_hook "$E3_SPEC" '檔頭可以寫 `<!-- @spec-impl-allow: 理由 -->` 整檔放行。
+## Size
+`size` 預設 `md`
+' Write
+expect_exit "E.3.3d 檔頭的說明文字提到標記(BL-289)→ 照擋" 2 "spec 預設 ≠ 實作預設"
 
 # 13. 違規對照格(knowledge-prune「Hook 判定收窄」(2)):spec 寫 `size` 預設 `md`、tsx 的 defaultVariants 是 'sm' → 擋
 run_hook "$E3_SPEC" '
@@ -250,6 +296,27 @@ run_hook "$E3_SPEC" '## Size
 expect_exit "E.3.8 Write 整檔、「預設」那行原檔就有 → silent" 0 ""
 rm -f "$E3_SPEC"
 
+# 16b. 「固定 Npx」在同資料夾的程式裡找不到這個數字 → 擋;找得到(Npx 或 Tailwind 的 N/4)、講別家、講歷史 → 不出聲(2026-12-22,BL-842)
+printf '.dense { height: 28px }\n' > "$(dirname "$E3_SPEC")/dense.css"
+run_hook "$E3_SPEC" '
+## Size
+- 圖示與文字之間固定 52px。
+' Write
+expect_exit "E.3.9 規格寫固定 52px、程式沒有 → BLOCK" 2 "規格寫「固定 52px」"
+printf '/* 2026-06-13 改過,原本 52px */\n.dense { height: 28px }\n' > "$(dirname "$E3_SPEC")/dense.css"
+run_hook "$E3_SPEC" '
+## Size
+- 圖示與文字之間固定 52px。
+' Write
+expect_exit "E.3.9a 只有註解裡的日期與舊值對得上 → 照擋" 2 "規格寫「固定 52px」"
+run_hook "$E3_SPEC" '
+## Size
+- 密集列高固定 28px。
+- VS Code 固定 52px;原本固定 52px;固定 52px → 28px。
+' Write
+expect_exit "E.3.9b 樣式檔有這個數字 / 別家 / 歷史 → silent" 0 ""
+rm -f "$(dirname "$E3_SPEC")/dense.css"
+
 # 17. 量具失效不得讀成「一致」:tsx 解析不了 → integrity 70
 mkdir -p "$E3_DIR/components/Broken"
 printf 'export const x = (\n' > "$E3_DIR/components/Broken/broken.tsx"
@@ -269,11 +336,35 @@ git init -q "$E3_MONO" && mkdir -p "$E3_MONO/node_modules" "$E3_MONO/apps/web" \
 GOVERNANCE_PROJECT_DIR="$E3_MONO/apps/web" run_hook "$E3_SPEC" '`size` 預設 `md`' Write
 expect_exit "E.3.11 TypeScript 提升到 repository 根(monorepo 子資料夾)→ 找得到,照常擋" 2 "\`size\`:spec 寫預設 \`md\`,tsx 的預設是 \`sm\`"
 
+# ── BL-760 hook3b(2026-12-20):E.1 既有檔也擋、只擋這次才出現的違規 —— 兩面對照(本段獨立)──
+echo ""
+echo "=== H3B E.1 既有檔 ==="
+H3B_E1="$E3_DIR/components/Foo/h3b.principles.stories.tsx"
+printf '%s\n' "const meta = { title: 'Design System/Components/Foo/設計原則' }" 'export default meta' 'export const WhenToUse = () => <div />' 'export const WhenNotToUse = () => <div />' > "$H3B_E1"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenNotToUse = () => <div />",new_string:"export const DontsList = () => <div />"}}')"
+expect_exit "H3B-E1. 既有檔這次把 WhenNotToUse 改成 Donts* → 擋(以前既有檔只提醒)" 2 "Deprecated naming 'Donts*'"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenNotToUse = () => <div />",new_string:"export const Example = () => <div />"}}')"
+expect_exit "H3B-E2. 既有檔這次讓核心掉到 1/2 → 擋" 2 "have 1/2"
+printf '%s\n' "const meta = { title: 'Design System/Components/Foo/設計原則' }" 'export default meta' 'export const WhenToUse = () => <div />' 'export const ForbiddenPatterns = () => <div />' > "$H3B_E1"
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const ForbiddenPatterns",new_string:"export const WhenNotToUse"}}')"
+expect_exit "H3B-E3. 改名修正 Forbidden* → WhenNotToUse 不被舊名擋(以前磁碟檔 + 新內容接起來算,修正本身會中)" 0 ""
+run_raw "$(jq -cn --arg fp "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"export const WhenToUse = () => <div />",new_string:"export const WhenToUse = () => <section />"}}')"
+expect_exit "H3B-E4. 寫入前就有的 Forbidden*,這次只改別處 → 寫入當下不擋" 0 ""
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+set +e
+jq -cn --arg fp "$H3B_E1" --rawfile c "$H3B_E1" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c,new_string:$c}}' \
+  | GOVERNANCE_STATIC_REPLAY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
+EXIT=$?
+set -e
+STDOUT_TEXT=$(cat "$STDOUT"); STDERR_TEXT=$(cat "$STDERR"); rm -f "$STDOUT" "$STDERR"
+expect_exit "H3B-E5. CI 靜態重播整份判:既有的 Forbidden* 照擋" 2 "Deprecated naming 'Forbidden*'"
+
 echo ""
 echo "=== Output contract ==="
 
-# Quotes/newlines in warning data must remain one safely encoded compact JSON document.
-# 2026-12-06 起 E.3 不再只提醒;唯一還會出 context 的是 E.1 的既有檔提醒,改用它(檔名與內容都帶引號)。
+# Quotes/newlines in diagnostic data must survive the output contract.
+# 2026-12-06 起 E.3 不再只提醒;2026-12-20 BL-760 hook3b 起 E.1 的既有檔也擋 —— 本 hook 已沒有只出聲的規則,
+# 改驗擋下訊息(stderr-only exit 2)帶得出含引號 / 換行的檔名與內容。
 O1_FILE="$E3_DIR/components/Foo/\"quoted\".principles.stories.tsx"
 printf 'export const WhenToUse = () => null\n' > "$O1_FILE"
 run_hook "$O1_FILE" '
@@ -281,10 +372,44 @@ const meta = { title: "Design System/Components/Foo/\"設計原則\"" }
 export default meta
 export const ForbiddenPatterns = () => <div />
 ' Edit
-expect_exit "O.1 adversarial quotes/newlines → exact encoded context" 0 "E.1 principles canonical warning"
+expect_exit "O.1 adversarial quotes/newlines → stderr-only block(既有檔這次才出現淘汰命名)" 2 "Deprecated naming 'Forbidden*'"
 
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"
+
+echo "=== 寫完的樣子(2026-12-23:只有一份算法,入口算好的優先)==="
+A1_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+[ -n "${A1_DIR:-}" ] && [ -d "$A1_DIR" ] || { echo "❌ mktemp -d failed;after-image fixture unavailable" >&2; exit 1; }
+A1_FILE="$A1_DIR/packages/design-system/src/components/Foo/foo.principles.stories.tsx"; mkdir -p "${A1_FILE%/*}"
+A1_TEXT='// 下面兩則:WhenToUse、WhenNotToUse
+export const WhenToUse = () => <div />
+export const WhenNotToUse = () => <div />
+export const VsBarRule = () => <div />'
+printf '%s\n' "$A1_TEXT" > "$A1_FILE"
+a1_edit() { jq -cn --arg fp "$A1_FILE" --arg n "$1" --argjson all "$2" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"WhenNotToUse",new_string:$n,replace_all:$all}}'; }
+run_raw "$(a1_edit ForbiddenPatterns true)"
+expect_exit "A.1 replace_all:第一處在註解、第二處才是 export → 擋(只換第一處會漏)" 2 "Deprecated naming 'Forbidden*'"
+run_raw "$(a1_edit ForbiddenPatterns false)"
+expect_exit "A.2 沒有 replace_all:只換到註解那一處 → silent" 0 ""
+run_raw "$(a1_edit WhenNotToUse true)"
+expect_exit "A.3 replace_all 但沒有違規 → silent" 0 ""
+# 正式入口交來的形狀(proposed-text-v1):只有 file_path 與寫完的整份檔,沒有 content / old_string
+proposed() { # <檔> <寫完的整份檔> [path 欄]
+  jq -cn --arg fp "$1" --arg c "$2" --arg p "${3:-$1}" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,path:$fp,governance_write_state:{schemaVersion:1,path:$p,kind:"text",content:$c}}}'
+}
+export GOVERNANCE_WRITE_STATE_TRUST=runner-v1
+run_raw "$(proposed "$A1_FILE" "${A1_TEXT//WhenNotToUse/ForbiddenPatterns}")"
+expect_exit "A.4 入口交來的整份檔有違規 → 擋" 2 "Deprecated naming 'Forbidden*'"
+run_raw "$(proposed "$A1_FILE" "$A1_TEXT")"
+expect_exit "A.5 入口交來的整份檔乾淨 → silent" 0 ""
+run_raw "$(proposed "$A1_FILE" "$A1_TEXT" "packages/other/file.tsx")"
+expect_exit "A.6 入口交來的是別的檔 → 量具失效,不放行" 70 "GOVERNANCE_INTEGRITY:"
+run_raw "$(jq -cn --arg fp "$A1_FILE" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,content:"x"}}')"
+expect_exit "A.7 登記成入口交整份檔、卻沒交來 → 量具失效,不放行" 70 "GOVERNANCE_INTEGRITY:"
+run_raw "$(jq -cn --arg fp "$A1_FILE" '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,governance_write_state:{schemaVersion:1,path:$fp,kind:"deleted"}}}')"
+expect_exit "A.8 這次是刪檔 → silent" 0 ""
+unset GOVERNANCE_WRITE_STATE_TRUST
+rm -rf -- "$A1_DIR"
 
 echo ""
 echo "═══ Results: $PASS PASS, $FAIL FAIL ═══"

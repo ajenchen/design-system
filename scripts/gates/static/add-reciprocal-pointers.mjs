@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Own 方寫深度 section;被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)」 sha:f4399332e4e7
+// @takes-over packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Own 方寫深度 section;被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)」
+// @takes-over packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「Pointer 必須明確指出 anchor spec + section 名稱」
+// @implements packages/design-system/ds-canonical/references/spec-rules.md#SSOT 結構規則 「被指方寫一行 pointer(**reciprocal 必須存在,不可單向**)」
 /**
  * @gate-contract
  *   保證: 每一份 spec 被別的 spec 在 SSOT 語境(相關 / SSOT / See also / 近親 / 家族 / 消費 段)指到時,它自己的
@@ -111,8 +113,7 @@ const skipped = []
 for (const [targetBase, sources] of reverse.entries()) {
   const targetPath = pathByBase.get(targetBase)
   if (!targetPath) {
-    // 2026-06-11(codex b1):SSOT context 指向不存在的 spec = broken pointer,--check 必 fail(原本只進 skipped = 假綠)
-    if (CHECK) drifted.push(`${targetBase} (SSOT 語境引用但檔案不存在 — broken pointer)`)
+    // 指到不存在的 spec 由 audit-spec-deadlinks.mjs 判(範圍更大,而且認 @deadlink-allow);這裡重生也補不出那個檔
     skipped.push(`${targetBase}: file not found`)
     continue
   }

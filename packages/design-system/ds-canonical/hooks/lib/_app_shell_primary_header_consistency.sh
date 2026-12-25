@@ -25,8 +25,8 @@
 #         浮層)帳號家都在 header 區 → V3 不設浮層豁免;非帳號用途 footer 走 escape allowlist。
 #
 # 對齊 `packages/design-system/ds-canonical/rules/self-verify.md`「Pre-edit」階段 +
-# check_chrome_header_handcraft.sh /
-# check_overlay_handcraft.sh 等既有 SSOT-enforcement hook idiom。
+# lib/_chrome_header_handcraft.sh /
+# lib/_overlay_handcraft.sh 等既有 SSOT-enforcement hook idiom。
 # Exception escape:`// @app-shell-primary-header-allow: <reason>` 檔頭。
 
 set -uo pipefail

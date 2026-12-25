@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`run-gate-meta-tests.mjs`(一次性 disposable snapshot 內執行 paired mutation tests)」 sha:f836f1d3c682
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fake-green-ratchet 「Gate meta-tests execute in a disposable snapshot whose caller bytes, modes, types and Git state are fingerprinted before and after.」 sha:8e8c2feb89e1
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`run-gate-meta-tests.mjs`(一次性 disposable snapshot 內執行 paired mutation tests)」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fake-green-ratchet 「Gate meta-tests execute in a disposable snapshot whose caller bytes, modes, types and Git state are fingerprinted before and after.」
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
@@ -17,8 +17,10 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
-import { laneResultFailed, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { dirname, join, posix, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,
   createDisposableRepositorySnapshot,
@@ -416,6 +418,162 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
 }
 
 {
+  // 成員是閘自己(沒有另寫測試檔):經真的共用跑法跑,現況與對照組兩面都算數,印出來的名字是閘的檔名。
+  // 全部閘走同一條指令,所以再驗一面:共用跑法默默不跑(結束碼 0、什麼都沒印)時,閘的成員全部要紅,不能一起綠。
+  const SHARED = 'scripts/lib/gate-selftest-meta.mjs'
+  const repository = fileURLToPath(new URL('../..', import.meta.url))
+  const gate = (baseline, control) => `if (process.argv.includes('--selftest')) { ${control} } else { ${baseline} }\n`
+  const [green, caught] = ["console.log('✅ PASS')", "console.log('✓ 合成違規被抓到')"]
+  const GATES = {
+    'a-both-sides-hold': [gate(green, caught), 'passed'],
+    'b-control-never-red': [gate(green, "console.log('✗ 合成違規沒被抓到'); process.exitCode = 1"), 'failed'],
+    'c-red-now': [gate("console.log('✗ 1 條不符'); process.exitCode = 1", caught), 'failed'],
+    'd-needs-build': [gate("console.log('✗ MISSING-BUILD'); process.exitCode = 2", caught), 'misassigned'],
+  }
+  const file = (stem) => `gates/static/${stem}-invariant.mjs`
+  const runGates = async (sharedRuns) => {
+    const root = laneFixture({})
+    try {
+      const bring = (path) => {
+        if (existsSync(join(root, path))) return
+        const text = readFileSync(join(repository, path), 'utf8')
+        write(root, path, text)
+        for (const [, spec] of text.matchAll(/^(?:import|export|\}) .*?from '(\.[^']+)'/gmu)) bring(posix.join(posix.dirname(path), spec))
+      }
+      if (sharedRuns) bring(SHARED)
+      else write(root, SHARED, 'export {}\n')
+      write(root, 'node_modules/playwright/package.json', '{"name":"playwright","version":"0.0.0","type":"module","exports":"./index.mjs"}\n')
+      write(root, 'node_modules/playwright/index.mjs', 'export const chromium = {}\n')
+      for (const [stem, [source]] of Object.entries(GATES)) write(root, `scripts/${file(stem)}`, source)
+      const document = singleLane([])
+      document.lanes[0].members = Object.keys(GATES).map((stem) => `scripts/${file(stem)}`)
+      const lines = []
+      const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+        root, dependencyRoot: root, exclusionDocument: NO_EXCLUSIONS, pairedMetaDocument: document, log: line => lines.push(line),
+      }))
+      assert.equal(laneResultFailed(result), true)
+      return { result, lines, statuses: result.timings.map((timing) => [timing.file, timing.status]) }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+  const real = await runGates(true)
+  assert.deepEqual(real.statuses, Object.entries(GATES).map(([stem, [, status]]) => [file(stem), status]), real.lines.join('\n'))
+  assert.match(real.result.failed.find(({ stem }) => stem.startsWith('b-')).detail, /零證據/u, '對照組永遠抓不到的閘要紅,而且說得出是哪一面')
+  assert.deepEqual(gateMetaFailureAnnotations(real.result).map(line => line.slice(0, line.indexOf('::', 2))), ['b-control-never-red', 'c-red-now', 'd-needs-build']
+    .map((stem) => `::error title=gate-meta core ${stem}-invariant.mjs`))
+  const silent = await runGates(false)
+  assert.deepEqual(silent.statuses, Object.keys(GATES).map((stem) => [file(stem), 'failed']), silent.lines.join('\n'))
+  assert.equal(silent.lines.filter((line) => line.includes('沒印出對照組的結果')).length, Object.keys(GATES).length)
+}
+
+{
+  // (BL-055 evidence[22] / 原 BL-292;0.1.0-beta.168 sched 包修正輪)被 ⏱ 終止那支「自成一個行程群組」的子孫也要收掉 ——
+  // Playwright 讓 Chromium 自成一組,只終止成員的群組收不到它(CI:⏱ 之後殘留 chrome-headless pgid = 自己、ppid 1,緊接的下一支紅)。
+  // 純函式:行程表 → 該收哪些群組 / 行程
+  const rows = [
+    { pid: 10, pgid: 10, ppid: 1 }, // runner 自己(不是被終止那支的子孫)
+    { pid: 20, pgid: 20, ppid: 10 }, // 被終止的成員(自成一組,detached)
+    { pid: 21, pgid: 20, ppid: 20 }, // 同組的孫行程:終止成員群組就收得到
+    { pid: 30, pgid: 30, ppid: 20 }, // Chromium:自成一組、領頭是子孫 → 整組收
+    { pid: 31, pgid: 30, ppid: 30 }, // Chromium 的子行程(同組)
+    { pid: 40, pgid: 99, ppid: 21 }, // 跑到別人群組裡的子孫(領頭不是子孫)→ 只收它自己
+    { pid: 50, pgid: 50, ppid: 1 }, // 不相干的行程:不得碰
+  ]
+  assert.deepEqual(escapedDescendants(rows, 20), { groups: [30], pids: [40] })
+  assert.deepEqual(escapedDescendants(rows, 50), { groups: [], pids: [] })
+  assert.equal(describeEscaped(null), '')
+  assert.match(describeEscaped({ groups: [30], pids: [40], unreadable: null }), /另收逃出群組的子孫.*行程群組 30.*行程 40/u)
+  assert.match(describeEscaped({ groups: [], pids: [], unreadable: '行程表量不到(EPERM),只收得到成員自己的行程群組' }), /量不到/u)
+  assert.equal(describeEscaped({ groups: [], pids: [], unreadable: null }), ';沒有逃出群組的子孫')
+
+  // 實跑兩面:成員起一支 detached 孫行程(像 Chromium),然後卡住。孫行程一起來就寫 pid,3 秒後寫哨兵檔。
+  const outside = mkdtempSync(join(tmpdir(), 'gate-meta-escaped-'))
+  const grandchild = join(outside, 'escaped-grandchild.mjs')
+  writeFileSync(grandchild, "import { writeFileSync } from 'node:fs'\nconst [pidFile, sentinel] = process.argv.slice(2)\nwriteFileSync(pidFile, String(process.pid))\nsetTimeout(() => writeFileSync(sentinel, 'survived\\n'), 3000)\nsetInterval(() => {}, 1000)\n")
+  const memberSource = (pidFile, sentinel) => `import { spawn } from 'node:child_process'\nspawn(process.execPath, ['--', ${JSON.stringify(grandchild)}, ${JSON.stringify(pidFile)}, ${JSON.stringify(sentinel)}], { detached: true, stdio: 'ignore' }).unref()\nsetInterval(() => {}, 1000)\n`
+  const alive = (pid) => { try { process.kill(pid, 0); return true } catch { return false } }
+  const waitFor = async (predicate, ms) => { const until = Date.now() + ms; while (!predicate() && Date.now() < until) await sleep(25); return predicate() }
+  const reapPidFile = (pidFile) => { if (existsSync(pidFile)) { const pid = Number(readFileSync(pidFile, 'utf8')); if (alive(pid)) process.kill(pid, 'SIGKILL') } }
+  // 對照組 = 修前的終止法:只對成員的行程群組送 SIGKILL → 自成一組的孫行程活下來、寫出哨兵(夾具真的會留孤兒)
+  const controlPid = join(outside, 'control.pid')
+  const controlSentinel = join(outside, 'control-survived')
+  const controlMember = join(outside, 'control-member.mjs')
+  writeFileSync(controlMember, memberSource(controlPid, controlSentinel))
+  const controlChild = spawn(process.execPath, ['--', controlMember], { detached: true, stdio: 'ignore' })
+  try {
+    assert.ok(await waitFor(() => existsSync(controlPid), 10_000), '對照組的孫行程沒起來')
+    process.kill(-controlChild.pid, 'SIGKILL')
+    assert.ok(await waitFor(() => existsSync(controlSentinel), 6_000), '對照組:只收成員群組時,自成一組的孫行程應該活下來寫出哨兵(夾具沒有重現孤兒)')
+  } finally {
+    reapPidFile(controlPid)
+  }
+  // 實驗組:經 runner 逾時終止 → 孫行程被收掉、哨兵寫不出來;⏱ 那一行點名收了哪個群組
+  const pidFile = join(outside, 'runner.pid')
+  const sentinel = join(outside, 'runner-survived')
+  const root = laneFixture({ 'f-hang-with-escaped-grandchild': memberSource(pidFile, sentinel) })
+  try {
+    const lines = []
+    let killedAt = 0
+    const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+      root,
+      dependencyRoot: root,
+      exclusionDocument: NO_EXCLUSIONS,
+      pairedMetaDocument: singleLane(['f-hang-with-escaped-grandchild'], {
+        memberTimeoutMs: 20_000,
+        totalTimeoutMs: 200_000,
+        memberTimeoutOverrides: [{ path: 'scripts/test-f-hang-with-escaped-grandchild.mjs', timeoutMs: 2_500 }],
+      }),
+      log: (line) => {
+        lines.push(line)
+        if (line.includes('⏱ test-f-hang-with-escaped-grandchild.mjs')) killedAt = Date.now()
+      },
+    }))
+    assert.deepEqual(result.timings.map(timing => [timing.stem, timing.status]), [['f-hang-with-escaped-grandchild', 'timed-out']], lines.join('\n'))
+    assert.ok(existsSync(pidFile), `孫行程沒起來(單支預算 2.5s 內沒寫出 pid):\n${lines.join('\n')}`)
+    const timeoutLine = lines.find(line => line.includes('⏱ test-f-hang-with-escaped-grandchild.mjs'))
+    if (/行程表量不到/u.test(timeoutLine) && process.env.GITHUB_ACTIONS !== 'true') {
+      // 本機沙箱擋 ps:runner 只收得到成員自己的群組 —— 量不到,不判(GitHub Actions 的 Linux 上照判)
+      console.log(`⚠ 沒量到:逃出群組的子孫收掉沒有(${timeoutLine.replace(/^.*;/u, '')});CI 照判`)
+      assert.match(gateMetaFailureAnnotations(result).join('\n'), /timed-out\(.*行程表量不到/u, '量不到也照實帶進指名行(不寫成沒有)')
+    } else {
+      const grandchildPid = Number(readFileSync(pidFile, 'utf8'))
+      assert.match(timeoutLine, new RegExp(`另收逃出群組的子孫\\(Chromium 等\\):行程群組 ${grandchildPid}`, 'u'), timeoutLine)
+      // 指名行(::error)也帶同一句:讀回只讀 check-run 註解就知道收了哪個群組
+      assert.match(gateMetaFailureAnnotations(result).join('\n'), new RegExp(`timed-out\\(.*另收逃出群組的子孫\\(Chromium 等\\):行程群組 ${grandchildPid}`, 'u'))
+      await sleep(Math.max(0, killedAt + 3_500 - Date.now()))
+      assert.equal(existsSync(sentinel), false, '被 ⏱ 終止那支自成一組的孫行程活下來了(只收了成員自己的群組)')
+      assert.equal(alive(grandchildPid), false, `孫行程 pid ${grandchildPid} 還活著`)
+    }
+  } finally {
+    reapPidFile(pidFile)
+    rmSync(root, { recursive: true, force: true })
+    rmSync(outside, { recursive: true, force: true })
+  }
+}
+
+{
+  // 合併基底的參考建置帶進快照(0.1.0-beta.168 sched 包修正輪必修 4):呼叫端有 tmp/ref-storybook → 原樣複製進快照;沒有 → 不動、回 null
+  const caller = mkdtempSync(join(tmpdir(), 'gate-meta-ref-caller-'))
+  const snapshotRoot = mkdtempSync(join(tmpdir(), 'gate-meta-ref-snapshot-'))
+  try {
+    assert.equal(bringReferenceBuild({ callerRoot: caller, snapshotRoot }), null)
+    assert.equal(existsSync(join(snapshotRoot, REFERENCE_STORYBOOK)), false, '呼叫端沒有參考建置時不得在快照裡造一份')
+    mkdirSync(join(caller, REFERENCE_STORYBOOK, 'assets'), { recursive: true })
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'iframe.html'), '<html></html>\n')
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'build-info.json'), '{"commit":"0000000000000000000000000000000000000001"}\n')
+    writeFileSync(join(caller, REFERENCE_STORYBOOK, 'assets', 'a.js'), 'x\n')
+    assert.match(bringReferenceBuild({ callerRoot: caller, snapshotRoot }), /參考建置帶進快照/u)
+    for (const rel of ['iframe.html', 'build-info.json', 'assets/a.js']) {
+      assert.equal(readFileSync(join(snapshotRoot, REFERENCE_STORYBOOK, rel), 'utf8'), readFileSync(join(caller, REFERENCE_STORYBOOK, rel), 'utf8'), rel)
+    }
+  } finally {
+    rmSync(caller, { recursive: true, force: true })
+    rmSync(snapshotRoot, { recursive: true, force: true })
+  }
+}
+
+{
   // lane 預算(含建快照)用完:點名當時在跑的那支(或在開始前就用完)與沒跑到的清單;outer 上限永遠不會先到
   const root = laneFixture({
     'a-quick': 'process.exit(0)\n',
@@ -529,6 +687,150 @@ const sleep = (ms) => new Promise(done => setTimeout(done, ms))
       rmSync(root, { recursive: true, force: true })
     }
   }
+}
+
+{
+  // 只印不判的環境儀器(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-292):⏱ 終止之後、看得出瀏覽器起不來的紅、緊接 ⏱ 之後的紅
+  // 三種時候印 /dev/shm、可用記憶體、群組外殘留行程;狀態一個都不變(兩面:同一份 lane 拿掉儀器時的狀態 = 有儀器時的狀態)
+  const shmStat = { blocks: 16_384, bfree: 4_096, bsize: 4_096 }
+  const probe = {
+    shm: () => shmStat,
+    memory: () => ({ availableBytes: 512 * 1024 * 1024, totalBytes: 7 * 1024 * 1024 * 1024, source: 'MemAvailable' }),
+    processes: () => [
+      { pid: 100, pgid: 100, ppid: 1, etime: '10:00', rssKiB: 1024, comm: 'node' },
+      { pid: 200, pgid: 100, ppid: 100, etime: '09:00', rssKiB: 1024, comm: 'node' },
+      { pid: 300, pgid: 300, ppid: 1, etime: '00:42', rssKiB: 204_800, comm: 'chrome' },
+      { pid: 301, pgid: 301, ppid: 1, etime: '00:40', rssKiB: 1024, comm: 'bash' },
+    ],
+    disk: () => ({ path: '/tmp', stat: { blocks: 262_144, bavail: 65_536, bsize: 4_096 } }),
+    selfPid: () => 200,
+  }
+  // 量具本身:摘要指名四項;祖先(100)與同群組不算殘留,群組外的 chrome 算,bash 不是瀏覽器 / node 不列
+  const [summary, ...rows] = collectMemberDiagnostics(probe)
+  assert.match(summary, /\/dev\/shm 已用 48 MiB \/ 64 MiB\(75%\)/u, summary)
+  assert.match(summary, /可用記憶體 512 MiB \/ 7168 MiB\(MemAvailable\)/u, summary)
+  assert.match(summary, /群組外殘留瀏覽器 \/ node 行程 1 支/u, summary)
+  assert.match(summary, /暫存區磁碟\(\/tmp\)可用 256 MiB \/ 1024 MiB/u, summary)
+  assert.deepEqual(rows.map(row => row.replace(/ rss .*/u, '')), ['pid 300 pgid 300 ppid 1 已跑 00:42'])
+  // 量不到不印 0(M37):每一項丟錯 → 該項印「量不到」與原因,其他項照印;沒有 /dev/shm 的平台照實說
+  const broken = collectMemberDiagnostics({ ...probe, shm: () => { throw new Error('EACCES') }, processes: () => { throw new Error('spawnSync ps EPERM') } })[0]
+  assert.match(broken, /\/dev\/shm 量不到\(EACCES\)/u, broken)
+  assert.match(broken, /行程表 量不到\(spawnSync ps EPERM\)/u, broken)
+  assert.match(broken, /可用記憶體 512 MiB/u, broken)
+  assert.match(collectMemberDiagnostics({ ...probe, disk: () => { throw new Error('ENOENT') } })[0], /暫存區磁碟 量不到\(ENOENT\)/u)
+  assert.match(collectMemberDiagnostics({ ...probe, shm: () => null })[0], /\/dev\/shm 不存在/u)
+  assert.match(collectMemberDiagnostics({ ...probe, selfPid: () => 999 })[0], /行程表裡沒有本 runner pid 999/u)
+  // 觸發判定表
+  assert.equal(memberDiagnosticsTrigger({ status: 'timed-out' }), 'timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'lane-deadline' }), 'timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'browserType.launch: Target page, context or browser has been closed\nsignal=SIGSEGV' }), 'browser-launch')
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'assertion failed' }), null)
+  assert.equal(memberDiagnosticsTrigger({ status: 'failed', tail: 'assertion failed', afterTimeout: true }), 'after-timeout')
+  assert.equal(memberDiagnosticsTrigger({ status: 'passed', tail: 'SIGSEGV in a fixture string', afterTimeout: true }), null, '綠的不印')
+  assert.equal(memberDiagnosticsTrigger({ status: 'skipped', afterTimeout: true }), null)
+
+  // 實跑一條 lane:a 逾時被終止 → b 緊接著紅 → c 紅、輸出像瀏覽器崩潰 → d 普通紅(不印)→ e 綠
+  const members = {
+    'a-hang': 'setInterval(() => {}, 1000)\n',
+    'b-red-after-timeout': "console.error('expected 3 rows, got 2')\nprocess.exit(1)\n",
+    'c-chromium-segv': "console.error('browserType.launch: Target page, context or browser has been closed')\nconsole.error('[pid=4242][err] Received signal 11 SEGV_MAPERR; SIGSEGV')\nprocess.exit(1)\n",
+    'd-plain-red': "console.error('plain assertion')\nprocess.exit(1)\n",
+    'e-green': "import { appendFileSync } from 'node:fs'\nappendFileSync(process.env.GATE_META_BROWSER_RELAUNCH_LOG, 'BROWSER-RELAUNCH: signal=SIGSEGV\\n')\nprocess.exit(0)\n",
+  }
+  const document = singleLane(Object.keys(members), {
+    memberTimeoutMs: 20_000,
+    totalTimeoutMs: 200_000,
+    memberTimeoutOverrides: [{ path: 'scripts/test-a-hang.mjs', timeoutMs: 1_500 }],
+  })
+  const runLane = async (options) => {
+    const root = laneFixture(members)
+    try {
+      const lines = []
+      const result = await withBrowserlessNestedFixtureEnvironment(() => runGateMetaTests({
+        root, dependencyRoot: root, exclusionDocument: NO_EXCLUSIONS, pairedMetaDocument: document, log: line => lines.push(line), ...options,
+      }))
+      return { result, lines }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+  const instrumented = await runLane({ diagnosticProbe: probe, environment: { GITHUB_ACTIONS: 'true' } })
+  const { result, lines } = instrumented
+  const statusOf = (run) => run.result.timings.map(({ stem, status }) => [stem, status])
+  assert.deepEqual(statusOf(instrumented), [
+    ['a-hang', 'timed-out'], ['b-red-after-timeout', 'failed'], ['c-chromium-segv', 'failed'], ['d-plain-red', 'failed'], ['e-green', 'passed'],
+  ], lines.join('\n'))
+  const diag = lines.filter(line => line.includes('🔎 環境(只印不判'))
+  assert.deepEqual(diag.map(line => line.replace(/^.*\[gate-meta core (\d)\/5\] 🔎 環境\(只印不判;([^)]*)\).*$/u, '$1 $2')), [
+    '1 被 ⏱ 終止之後', '2 緊接上一支 ⏱ 之後紅', '3 輸出看得出瀏覽器起不來 / 崩潰',
+  ], lines.join('\n'))
+  assert.ok(diag.every(line => /\/dev\/shm 已用 48 MiB/u.test(line) && /群組外殘留瀏覽器 \/ node 行程 1 支/u.test(line)), diag.join('\n'))
+  assert.ok(lines.some(line => line.includes('pid 300 pgid 300 ppid 1 已跑 00:42')), '殘留行程逐支列出')
+  const notices = lines.filter(line => line.startsWith('::notice title=gate-meta 環境(只印不判)::'))
+  assert.equal(notices.length, 3, 'GitHub Actions 上每次印環境都另印一行 ::notice(讀回只讀 check-run 註解)')
+  assert.ok(notices.every(line => !line.slice('::notice'.length).includes('\n')), 'notice 是單行')
+  assert.ok(notices.every(line => line.includes('pid 300 pgid 300 ppid 1 已跑 00:42')), '殘留行程逐支也進 notice(讀回不讀日誌也看得到是哪幾支)')
+  assert.match(lines.find(line => line.includes('✗ test-b-red-after-timeout.mjs')), / —— 緊接上一支 ⏱ 之後$/u)
+  assert.doesNotMatch(lines.find(line => line.includes('✗ test-c-chromium-segv.mjs')), /緊接上一支 ⏱/u, '上一支不是 ⏱ 就不標')
+  assert.deepEqual(result.failed.filter(failure => failure.afterTimeout).map(failure => failure.stem), ['b-red-after-timeout'])
+  // 兩面:不在 GitHub Actions 不印 notice;儀器只印不判 —— 換一個「什麼都量不到」的量具,狀態與紅的清單完全相同
+  const quiet = await runLane({ diagnosticProbe: { ...probe, shm: () => { throw new Error('x') }, memory: () => { throw new Error('y') }, processes: () => { throw new Error('z') } }, environment: {} })
+  assert.deepEqual(statusOf(quiet), statusOf(instrumented), '儀器量不量得到都不改任何一支的狀態')
+  assert.deepEqual(quiet.result.failed.map(({ stem, status }) => [stem, status]), result.failed.map(({ stem, status }) => [stem, status]))
+  assert.equal(quiet.lines.filter(line => line.startsWith('::notice')).length, 0, '不在 GitHub Actions 不印 ::notice')
+  assert.equal(quiet.lines.filter(line => /🔎 環境.*量不到/u.test(line)).length, 3, '量不到照樣在同三個時點印出「量不到」')
+
+  // 指名行(BL-055,2026-12-19):讓 lane 結束碼變 1 的每一項各一行 ::error,讀回不讀日誌就知道哪幾支紅、紅在哪
+  const unescape = (text) => text.replace(/%0D/g, '\r').replace(/%0A/g, '\n').replace(/%25/g, '%')
+  const messageOf = (line) => unescape(line.slice(line.indexOf('::', 2) + 2))
+  // 逐支用時(只印不判;0.1.0-beta.168 sched 包修正輪必修 2):GitHub Actions 上整條 lane 一則 ::notice,每一支都在、最慢的在最後
+  const timingNotices = lines.filter(line => line.startsWith('::notice title=gate-meta core 逐支用時(只印不判)::'))
+  assert.equal(timingNotices.length, 1, lines.join('\n'))
+  assert.match(lines.at(-1), /lane 結束/u, '逐支用時印在「lane 結束」之前:那一行留在最後(GitHub Actions 上別的 lane 測試也拿最後一行當摘要)')
+  const timingRows = messageOf(timingNotices[0]).split('\n').slice(1)
+  assert.deepEqual(timingRows.map(row => row.replace(/^.* (test-[^ ]+\.mjs)(?: 重開瀏覽器 \d+ 次)?$/u, '$1')).sort(), result.timings.map(({ file }) => file).sort(), '每一支都列')
+  // 瀏覽器剛開就當掉、共用啟動又開一次:判定照舊是綠,但這一支重開過幾次、怎麼結束的,日誌與註解都看得到(BL-055)
+  assert.deepEqual(timingRows.filter(row => row.includes('重開瀏覽器')).map(row => row.replace(/^.* (test-)/u, '$1')), ['test-e-green.mjs 重開瀏覽器 1 次'], timingRows.join('\n'))
+  assert.equal(lines.filter(line => line.trim() === 'BROWSER-RELAUNCH: signal=SIGSEGV').length, 1, lines.join('\n'))
+  assert.ok(timingRows.at(-1).includes('test-a-hang.mjs') && /timed-out/u.test(timingRows.at(-1)), `最慢的(被 ⏱ 那支)在最後:${timingRows.at(-1)}`)
+  assert.ok(timingRows.every(row => /^\S+ \/ \S+\(\d+%\)(?:passed|failed|timed-out) test-/u.test(row)), timingRows.join('\n'))
+  const named = gateMetaFailureAnnotations(result)
+  assert.equal(laneResultFailed(result), true)
+  assert.deepEqual(named.map(line => line.slice(0, line.indexOf('::', 2))), [
+    '::error title=gate-meta core test-a-hang.mjs', '::error title=gate-meta core test-b-red-after-timeout.mjs',
+    '::error title=gate-meta core test-c-chromium-segv.mjs', '::error title=gate-meta core test-d-plain-red.mjs',
+  ], named.join('\n'))
+  // 逾時那一則尾巴帶「另收了哪些逃出群組的子孫 / 沒有 / 行程表量不到」(哪一種看環境;三種都不准缺)
+  assert.match(messageOf(named[0]), /^timed-out\(.* \/ 單支預算 1\.5s;(?:另收逃出群組的子孫|沒有逃出群組的子孫|行程表量不到)/u, named[0])
+  assert.match(messageOf(named[1]), /^failed exit 1\(.*;緊接上一支 ⏱ 之後\)\nexpected 3 rows, got 2$/u, named[1])
+  assert.match(messageOf(named[2]), /SIGSEGV/u, '輸出最後幾行進註解')
+  assert.ok(named.every(line => !line.includes('\n')), '指名行是單行')
+  // 兩面:printResult 只在 GitHub Actions 上印指名行;綠的 lane 一行都不印(有指名行 ⇔ laneResultFailed)
+  const printed = (environment, input = result) => { const out = []; printResult(input, { out: line => out.push(line), err: line => out.push(line), environment }); return out.filter(line => line.startsWith('::error')) }
+  assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }), named)
+  assert.deepEqual(printed({}), [], '本機輸出不變')
+  const green = { ...result, failed: [], notRun: [], callerDrift: [], cleaned: true }
+  assert.equal(laneResultFailed(green), false)
+  assert.deepEqual(printed({ GITHUB_ACTIONS: 'true' }, green), [], '綠的不印')
+  assert.deepEqual(gateMetaFailureAnnotations({ ...green, notRun: ['x.mjs'] }).length, 1, '沒跑到也是讓結束碼變 1 的一項')
+  // 則數上限:GitHub 每步每種最多存 10 則 → 12 項 = 9 則逐支 + 1 則彙總(彙總點名剩下 3 支);每則 ≤ ANNOTATION_MESSAGE_LIMIT 位元組
+  const many = { ...green, failed: Array.from({ length: 12 }, (_, index) => ({ stem: `m${index}`, file: `test-m${index}.mjs`, status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 400 }, (__, line) => `第 ${line} 行 輸出 ${'字'.repeat(30)}`).join('\n') })) }
+  const capped = gateMetaFailureAnnotations(many)
+  assert.equal(capped.length, 10)
+  assert.match(capped[9], /^::error title=gate-meta core 另有 3 項::/u)
+  assert.ok(['m9', 'm10', 'm11'].every(stem => messageOf(capped[9]).includes(`test-${stem}.mjs`)), capped[9])
+  assert.ok(capped.every(line => Buffer.byteLength(messageOf(line), 'utf8') <= ANNOTATION_MESSAGE_LIMIT), '每則不超過單則上限')
+  assert.match(messageOf(capped[0]), /…前 \d+ 行沒列\(全文在該步驟日誌\)\n第 \d+ 行/u, '放不下時留最後幾行、前段併成一行')
+  assert.match(messageOf(capped[0]), /第 399 行/u, '最後一行一定在')
+  assert.equal(fitAnnotationMessage('head', ['a', 'b']), 'head\na\nb', '放得下就全放')
+  // 不符的那一項在最後 8 行之前:指名行另帶輸出裡標了 ✗ 的行(放不下時先丟較早的輸出,✗ 行留著)
+  const early = { ...green, failed: [{ stem: 'early', file: 'test-early.mjs', status: 'failed', code: 1, durationMs: 1000, budgetMs: 60_000, detail: Array.from({ length: 8 }, (_, line) => `✓ 對照 ${line}`).join('\n'), failureLines: ['✗ B1 每一支都停在被拒的那個 mktemp -d', '✗ test-early:1 項不符'] }] }
+  const earlyMessage = messageOf(gateMetaFailureAnnotations(early)[0])
+  assert.match(earlyMessage, /— 輸出裡標了 ✗ 的行 —\n✗ B1 每一支都停在被拒的那個 mktemp -d\n✗ test-early:1 項不符$/u, earlyMessage)
+  const crowded = { ...early, failed: [{ ...early.failed[0], detail: Array.from({ length: 8 }, (_, line) => `✓ ${'很長的輸出'.repeat(120)} ${line}`).join('\n') }] }
+  const crowdedMessage = messageOf(gateMetaFailureAnnotations(crowded)[0])
+  assert.ok(Buffer.byteLength(crowdedMessage, 'utf8') <= ANNOTATION_MESSAGE_LIMIT && crowdedMessage.endsWith('✗ test-early:1 項不符'), '放不下時 ✗ 行優先留著')
+  assert.ok(result.failed.find(failure => failure.stem === 'b-red-after-timeout').failureLines.length === 0, '沒有 ✗ 標記的輸出不另帶')
 }
 
 console.log('✓ disposable gate meta-test snapshot preserves Git/worktree/dependencies, nested .bin links and crash containment; lanes stream per-test lines, enforce explicit per-test and lane budgets, own the Storybook build and clean read-only residue')

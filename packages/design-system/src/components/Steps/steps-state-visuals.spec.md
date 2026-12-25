@@ -1,6 +1,6 @@
 # Steps 狀態視覺設計原則(indicator / 焦點外環 / label / connector 的 state 疊加;獨立 SSOT)
 
-> **本 spec 是 Steps 狀態視覺的獨立 SSOT**(2026-09-27 從 `steps.spec.md` 抽出「State」「自動推導」「Focus marker — Outer ring」「Label 色彩」「Connector 路徑色」五段,避免單一 spec 過長;抽出經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。定位 / Size / Linear vs Non-linear / Expansion / Orientation / API / A11y 仍住 `./steps.spec.md`;「指示點不是命中目標」講的是命中區、不是狀態,也留在 `steps.spec.md`。程式碼對應 `steps.tsx`(`computeState` / `resolveRingColor` / `getOuterRingStyle`)。
+> **本 spec 是 Steps 狀態視覺的獨立 SSOT**(2026-09-27 從 `steps.spec.md` 抽出「State」「自動推導」「Focus marker — Outer ring」「Label 色彩」「Connector 路徑色」五段,避免單一 spec 過長;抽出經過 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。定位、尺寸、順序與展開、方向、API、讀屏仍住 `./steps.spec.md`;「指示點不是命中目標」講的是命中區、不是狀態,也留在 `steps.spec.md`。程式碼對應 `steps.tsx`(`computeState` / `resolveRingColor` / `getOuterRingStyle`)。
 >
 > **Layout Family**:同 `steps.spec.md`(`patterns/element-anatomy/item-anatomy.spec.md` Family 2 List item 的消費者);本檔不另立 family。
 
@@ -8,8 +8,8 @@
 
 | State | 視覺 | 觸發 |
 |---|---|---|
-| `upcoming` | 灰底(inline `background: var(--muted)`)+ 灰字(`text-fg-disabled`)| 未走到 |
-| `current` | 藍底(`bg-info`)+ 白字數字 | step === `value` 且不在 completedValues / errorValues |
+| `upcoming`(linear) | 灰底(inline `background: var(--muted)`)+ 灰字(`text-fg-disabled`)| 未走到 |
+| `current`(linear;不照順序的見下方 non-linear 矩陣) | 藍底(`bg-info`)+ 白字數字 | step === `value` 且不在 completedValues / errorValues |
 | `completed` | 藍底(`bg-info`)+ 白色 ✓ | step 在 `completedValues` 內 |
 | `reachable` | 藍底(`bg-info`)+ 白字數字(僅 linear;sm 為空心環)| linear 下「下一個未完成」step(非 current / completed / error),可點 |
 | `error` | 紅底(`bg-error`)+ 白色 ✕ | step 在 `errorValues` 內(或單項 `state="error"` override)|
@@ -35,15 +35,11 @@ linear && step 在 reachable(completed ∪ 首個未完成)→ reachable
 其他                                                → upcoming
 ```
 
-**關鍵**:`value` 命中的 step 在兩種模式下 content state 都是 `current`,但 **filled 藍的「正在做」視覺只屬於 linear**。非 linear 的 current 渲染中性 `bg-secondary` + `foreground` 數字(見「Non-linear 被選中 ≠ filled 藍」),focus 由 outline 外環表達,**不會**出現 filled 藍。
+Per-item `state="error"` 是 **escape hatch**,只用在 inline JSX 想直接宣告錯誤的罕見場景;一般用 `errorValues`,不要混用。
 
 ### 為什麼非 linear 的 current 不渲染 filled 藍
 
-非 linear 跟 TreeView 步驟導覽樹同一種用法:每一步都能點,點哪一步就換成那一步的內容;「你在哪」看有沒有外環,「狀態」看圓本身(`../TreeView/tree-view.spec.md`「選取」;user 2026-10-21T09:40Z 以問句提出,AI 逐項實測對得上)。停在哪一步不代表做到哪一步,所以不塗 filled 藍。
-
-正確做法:focus 視覺跟「進度視覺」完全解耦——focus 透過 outline 外環表達,filled 藍由 linear / completedValues 決定。filled「正在做」視覺是 linear 的概念。
-
-Per-item `state="error"` prop 存在但是 **escape hatch**,僅用在 inline JSX 想直接宣告錯誤的罕見場景;一般情況用 `errorValues` array 統一管理,不要混用。
+`value` 指到的那一步在兩種模式下 content state 都是 `current`,但 **filled 藍的「正在做」視覺只屬於 linear**。非 linear 每一步都能點,停在哪一步不代表做到哪一步,所以圓維持中性、跟沒走到的步同底同字;「你在哪」只看有沒有外環,「狀態」看圓本身。跟 TreeView 步驟導覽樹同一種用法(`../TreeView/tree-view.spec.md`「選取」;user 2026-10-21T09:40Z 以問句提出,AI 逐項實測對得上)。
 
 ---
 
@@ -55,26 +51,25 @@ Per-item `state="error"` prop 存在但是 **escape hatch**,僅用在 inline JSX
 
 - **Bounding box 固定**:focus 外環以 outline 表達,不改變 indicator 的 bounding box——focused / non-focused 佔用完全相同的寬高(md=24px,lg=32px,sm=24px 排版盒)
 - **透明間隙 + 外環**:`outline` 2px、`outline-offset` 2px —— indicator 與環之間那 2px 是**透明**的,露出底下真正的背景,形成「indicator 外有一圈帶間隙的環」;數值見 steps.tsx `getOuterRingStyle`(`RING_GAP_PX` / `RING_WIDTH_PX`),與全 DS 焦點框(`styles/base.css` `:focus-visible` 的 `outline: 2px solid var(--ring); outline-offset: 2px`)同一組粗細與間隙。outline 不改變 bounding box,因此不會推動連接線或文字。
-- **Ring 色由 state 決定**:`error` → `--error-hover`;non-linear `current` → `--border-hover`;其餘(含 linear current / completed / upcoming / reachable)→ `--info-hover`
+- **Ring 色由 state 決定**:`error` → `--error-hover`;non-linear `current` → `--border-hover`;其餘(linear `current`、`completed`)→ `--info-hover`。`value` 指到的那一步只會是這三種 state(推導順序見上),所以 `upcoming` / `reachable` 永遠沒有外環。三種都取「滑過」那一階:「持續的狀態不用滑過那一階」在這裡是例外(`../../tokens/color/color.spec.md`「邊框 / 分隔」)【AI 推導】
 
 ### State × Focus 視覺矩陣(md/lg)
 
 filled 底色與內容色**完全由 content state 決定,不因 focused 改變**;focused 只額外疊一圈 outline 外環。
 
-| State | 底色 + 內容(focused / non-focused 相同) | Focused 額外疊加 |
+| State | 底色 + 內容(有沒有外環都一樣) | `value` 指到時的外環 |
 |---|---|---|
-| upcoming(linear)| `bg-muted` + `fg-disabled` 數字 | `--info-hover` 外環 |
-| upcoming(non-linear)| `bg-secondary` + `foreground` 數字 | `--info-hover` 外環 |
-| current(linear)| `bg-info` + white 數字 | `--info-hover` 外環 |
-| current(non-linear)| `bg-secondary` + `foreground` 數字 | `--border-hover` 外環 |
-| completed | `bg-info` + white ✓ | `--info-hover` 外環 |
-| error | `bg-error` + white ✕ | `--error-hover` 外環 |
+| upcoming(linear)| `bg-muted` + `fg-disabled` 數字 | 不會發生(指到就變 current) |
+| upcoming(non-linear)| `bg-secondary` + `foreground` 數字 | 不會發生(同上) |
+| reachable(只有 linear)| `bg-info` + white 數字 | 不會發生(同上) |
+| current(linear)| `bg-info` + white 數字 | `--info-hover`,一定有 |
+| current(non-linear)| `bg-secondary` + `foreground` 數字 | `--border-hover`,一定有 |
+| completed | `bg-info` + white ✓ | `--info-hover` |
+| error | `bg-error` + white ✕ | `--error-hover` |
 
-> **linear vs non-linear upcoming 底色刻意不同**:linear upcoming 用 `bg-muted` + `fg-disabled`(灰、弱字 = 「還到不了/鎖住」);non-linear upcoming 用 `bg-secondary` + `foreground`(中性、可讀 = 「可導覽但非當前」)。因為 non-linear 模式所有 step 都可點(reachable),upcoming 不該呈現 linear 那種「鎖住」的 muted 感。
->
-> **為何 upcoming 用 `--muted`(locked surface)而非 `--bg-disabled`(互動元件 disabled)**:indicator 是 `aria-hidden` 狀態圖示(非互動 control),填色是「狀態色盤」不是「互動元件背景」;linear upcoming 恰是不可點(`isClickable`=false、無 `role=button`)的 locked 狀態。世界級對照:Atlassian Progress Tracker `unvisited` ≠ `disabled` 為兩個獨立 status(各自一個樣式,[@atlaskit/progress-tracker@11.4.4 marker.js](https://unpkg.com/@atlaskit/progress-tracker@11.4.4/dist/esm/internal/marker.js) L8 / L11);Carbon `incomplete`(`$border-subtle`,[#L202-L208](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L202-L208))≠ `disabled`(`$icon-disabled`,[#L250-L256](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/progress-indicator/_progress-indicator.scss#L250-L256));Ant Steps `wait` 預設主題用 `colorFillContent`/`colorTextLabel`,只有 wireframe 主題才改用 `colorTextDisabled`([steps/style/index.ts#L205-L207](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/steps/style/index.ts#L205-L207))。三家都以 neutral/locked 語義處理 upcoming。元件真正的 disabled(`disabled` prop)走 `opacity-disabled` 疊加(保留狀態色不換 token)。
-
-**注意 linear mode 的 current 永遠 focused**,所以 linear mode 下 current step 永遠帶外環(底色仍是 filled 藍,只是多疊一圈 ring)。
+- **兩種 upcoming 底色刻意不同**:linear 的呈現「鎖住/還到不了」(灰底弱字);non-linear 的每一步都可點,用中性、可讀的底與字。
+- **`disabled` 的步**:圓點疊 `opacity-disabled`(保留狀態色),步驟名與說明換 `text-fg-disabled`。
+- **為什麼 linear upcoming 用 `--muted` 而不是 `--bg-disabled`**:圓點是 `aria-hidden` 的狀態圖示,填色是「狀態色盤」不是「互動元件背景」;「還沒輪到」與「停用」是兩件事。Atlassian Progress Tracker 同樣把 `unvisited` 與 `disabled` 分成兩個 status([marker.js](https://unpkg.com/@atlaskit/progress-tracker@11.4.4/dist/esm/internal/marker.js) L8 / L11)。
 
 ### Sm 尺寸的 focus 處理
 
@@ -82,26 +77,17 @@ sm 的 8px dot 用同一套 `getOuterRingStyle` outline 外環在 dot 外圍繞�
 
 ### 為什麼 bounding 不變這麼重要
 
-連結線幾何依賴 indicator 的邊緣位置。如果 focus 改變 bounding box,連結線的起點/終點會跟著變,造成「focused step 的連結線比別的短一點點」的視覺不齊感。**outline 外環不佔 layout**——focus 狀態變化時外部幾何完全不變——連結線可以用統一公式,自然一致。
+連接線的起點 / 終點貼著 indicator 的邊緣算。外環若佔 layout,有外環的那一步連接線就會比別步短一點;outline 不佔 layout,所有步用同一條公式。
 
 ### 為什麼外環與圓之間要有一圈間隙
 
-直接在 filled circle 外貼一圈同色 ring 會讀成「雙圈」很醜;環與 indicator 之間隔一圈 2px 的間隙,視覺乾淨且各 state 都清楚。
+同色的環直接貼著圓會讀成「雙圈」;隔 2px 間隙,每一種 state 都看得清楚。
 
-**間隙必須是透明的,不可以用某個底色「畫」出來**(2026-09-26 修,待辦總帳 N48 / L14):用 `var(--surface)` 畫的假間隙在深色(白 8% 半透明)會透出底下的環色、兩主題長得不一樣;就算換成不透明色,Steps 放在卡片、對話框、側欄裡時,那個顏色也不會剛好等於底下的背景。修前寫法、兩主題實測色值與 user 09-25 原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+**間隙必須是透明的,不可以用某個底色「畫」出來**(2026-09-26 修,待辦總帳 N48 / L14):用 `var(--surface)` 畫的假間隙在深色會透出底下的環色;換成不透明色,放在卡片、對話框、側欄裡時也不會剛好等於底下的背景。所以用 `outline` + `outline-offset`:offset 那一圈不畫任何東西,露出的永遠是真正的背景,與全 DS 焦點框同一種畫法(`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。修前寫法、兩主題實測色值與 user 09-25 原話 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
-現行寫法是 `outline` + `outline-offset`:offset 那一圈本來就不畫任何東西,露出的永遠是真正的背景,兩主題、任何容器都同一個長相 ——與全 DS 焦點框(`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」;`styles/base.css` `:focus-visible`)同一種畫法。
+### Ring 不是 selection marker
 
-### Non-linear 被選中 ≠ filled 藍(關鍵規則)
-
-非 linear 模式使用者點 upcoming step 跳過去時,step 的 content state 變為 `current`(`computeState` 對 value 命中者一律回 current),但渲染**刻意中性**。視覺上會是(md/lg):
-- 底色:`bg-secondary`(**刻意不同於 linear upcoming 的 `bg-muted`**——non-linear 所有 step 都可點,不該像 linear upcoming 那樣呈現「鎖住/還到不了」的 muted 灰;secondary 傳達「可導覽但非當前」)
-- 數字:`foreground`(可讀,非 disabled 弱字——呼應 step 可達)
-- 外環:`--border-hover` outline 外環(focus marker,表達「你在這一步」;`resolveRingColor` 對 non-linear current)
-
-**不會**出現 linear current 的 filled 藍。non-linear current 與 upcoming 同為 `bg-secondary` 底,被選中(focused)的 step 以 `--border-hover` 外環標示。sm 尺寸的 dot 在 non-linear current 仍用 `fg-disabled` 灰點(8px dot 最小化呈現)。
-
-**Ring 不是 selection marker**。Steps 不是 SelectMenu / DropdownMenu 這類 selection control;ring 是 focus marker 單一語意。`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」規則 B 指出的 `bg-neutral-selected`、radio 圓圈等 selection 視覺**都不適用 Steps**——Steps 用 outline 外環表達「you are here」,不是「你選中了這個」。
+ring 只表達「你在這一步」。Steps 不是 SelectMenu / DropdownMenu 這類 selection control,`patterns/element-anatomy/item-anatomy.spec.md`「選擇 / 狀態視覺規則」規則 B 的 `bg-neutral-selected`、radio 圓圈等 selection 視覺**都不適用**。
 
 ---
 
@@ -120,16 +106,11 @@ disabled > error > focused > default
 
 ### 為什麼 error label 要跟 indicator 同色
 
-Steps 的 step 本身是「狀態載體」,跟 Field 的「label 只是欄位名,error 靠 help text 表達」不同。Steps 的 label 在視覺上屬於 indicator 的延伸資訊,兩者應該一起講故事:紅 ✕ indicator + 紅 label 形成一致的 error visual language,讓使用者一眼看出這步出了什麼錯(description 不變色,見下段)。
-
-這跟 `components/Field/field.spec.md`「樣式規範」的 FieldLabel foreground 原則不衝突——那是 Field 家族的規則(edit / readonly / disabled 三態的欄位容器)。Steps 是**進度指示器**不是**輸入容器**,label 色彩跟著 step state 走是正確做法。
+步驟名是 indicator 的延伸資訊:紅 ✕ + 紅步驟名一起說「這步出錯」。這跟 Field 的「label 只是欄位名,error 靠 help text 表達」(`components/Field/field.spec.md`「樣式規範」)不衝突:Steps 是**進度指示器**,不是**輸入容器**。
 
 ### Description 沒有 error 變色
 
-Description 在 error state 下維持 `text-fg-secondary`(跟其他 state 一樣)。理由:
-1. Error 的「為什麼出錯」訊息該放在 `<StepContent>` 內(可以用 `text-error-text` 寫錯誤詳情),description 只是輔助說明
-2. 太多紅字會造成視覺壓迫,三層紅(indicator + label + description + content)過多
-3. 保留 description 為 secondary 給 consumer 一個「寫冷靜說明」的空間
+Description 在 error state 下維持 `text-fg-secondary`:為什麼出錯寫在 `<StepContent>` 裡(可以用 `text-error-text`),說明再變紅就是三層紅,過度壓迫。
 
 ---
 
@@ -139,12 +120,9 @@ Description 在 error state 下維持 `text-fg-secondary`(跟其他 state 一樣
 
 ### 為什麼藍色只跟 completedValues 走,不跟 value 走
 
-藍色代表「實際走過的進度路徑」,必須跟 `completedValues` 一對一對應,才能跟 step 本身的底色邏輯保持一致。非線性模式下:
+藍色代表「實際走過的進度路徑」,要跟圓的底色一致。非 linear 把 `value` 跳到還沒完成的第 5 步時,第 1–4 步仍是中性底;線若跟著 `value` 變藍,就成了「藍線連灰 step」。
 
-- 使用者把 `value` 跳到中間未完成的 step 5
-- step 1-4 仍為 upcoming(灰底)
-- 若藍色延伸到 step 5 前面,會產生「藍線連灰 step」的矛盾視覺
-- 正確做法:藍色 connector 跟 step 的 bg 同步,都只在 completed 區段出現
+本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/steps-state-visuals.md`。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

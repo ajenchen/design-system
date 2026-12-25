@@ -5,7 +5,7 @@
   "description": "governance/backlog/goal-coverage.json 的欄位規格。規則與驗法:governance/backlog/README.md「目標缺口表」與 scripts/generators/backlog.mjs goalCoverageProblems(目標逐句、組成、原話覆蓋、新待辦 goalLink:BL-421);缺口數只准縮(scripts/lib/defense-health.mjs FROZEN_LIST_FILES);目標句數有上限 goalLimit、刪掉目標句與調高上限都要點名(defense-health.mjs goalCoverageHealth)。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["$schema", "schemaVersion", "_authority", "goals", "goalLimit", "reviewerModel", "blocks", "gaps", "review"],
+  "required": ["$schema", "schemaVersion", "_authority", "goals", "goalLimit", "blocks", "gaps", "review"],
   "properties": {
     "$schema": { "const": "../../infra/governance/schemas/goal-coverage.schema.json" },
     "schemaVersion": { "const": 3 },
@@ -17,7 +17,7 @@
       "items": { "$ref": "#/$defs/goal" }
     },
     "goalLimit": { "type": "integer", "minimum": 1, "description": "合理與部分合理、沒被取代的目標句數上限;超過 → release:status 防線健康列 /knowledge-prune 到期(整理 goals:併同義、標取代),scripts/lib/defense-health.mjs dueAiSkills。調高要點名(goal-limit-raised)。" },
-    "reviewerModel": { "description": "每版覆蓋核對由哪個模型跑(換模型只改這一欄);合回點紀錄 goal-review 那一包讀出的模型要等於它。", "type": "string", "pattern": "^[a-z][a-z0-9.-]+$" },
+    "reviewerModel": { "description": "已退場(work-process v24,BL-753 ①):每版覆蓋核對不指定模型,由沒參與這一版規劃的模型做。正本這一欄由合回點草稿 coverageFieldRemove 拿掉;拿掉後下一個改這份 schema 的包把本條一起刪。", "deprecated": true, "type": "string" },
     "blocks": { "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/block"} },
     "gaps": { "type": "array", "items": {"$ref": "#/$defs/gap"} },
     "review": { "$ref": "#/$defs/review" }
@@ -107,6 +107,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "date", "model", "gapsBefore", "gapsAfter", "answers"],
+      "dependentRequired": { "base": ["verdicts"], "verdicts": ["base"] },
+      "description": "最近一次每版覆蓋核對。base 與 verdicts(BL-719)要嘛都寫、要嘛都不寫:都不寫 = 舊格式的紀錄,這裡照收(之前各版的紀錄不改寫),但 scripts/lib/defense-health.mjs 判這一版的核對時把它當成「沒綁最終 head、沒逐句判定」(goal-review/stale-<版號> 與 goal-review/verdicts-<版號>,點名不能放行),不冒充新格式。",
       "properties": {
         "version": { "$ref": "#/$defs/version" },
         "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
@@ -114,6 +116,13 @@
         "ref": { "type": "string", "minLength": 4, "description": "核對 / 規劃的交件出處" },
         "gapsBefore": { "anyOf": [{"type": "integer", "minimum": 0}, {"type": "null"}], "description": "上一次核對後的缺口數;第一次 = null" },
         "gapsAfter": { "type": "integer", "minimum": 0 },
+        "base": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "核對時的 commit(40 碼,git rev-parse HEAD):要包含這一版每一包的合回 merge commit(協調者記帳的一般 commit 與核對自己那一輪不算;判法在 scripts/lib/defense-health.mjs readGoalReviewBase)。最後一包合回後在最終 head 核對才寫得出來" },
+        "verdicts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/goalVerdict" },
+          "description": "goals 裡每一句現行目標(合理 / 部分合理、沒被取代)一列,不多不少(多寫、少寫、判兩次由 defense-health.mjs goalReviewVerdicts 判);判部分 / 違反的 items 要指到這一版已 done 的項,否則合併前停"
+        },
         "answers": {
           "type": "object",
           "additionalProperties": false,
@@ -121,6 +130,18 @@
           "properties": { "A": {"type": "string", "minLength": 2}, "B": {"type": "string", "minLength": 2}, "C": {"type": "string", "minLength": 2}, "D": {"type": "string", "minLength": 2, "description": "goals 裡合理、沒被取代的目標兩兩能不能同時成立;不能的怎麼處理(新的取代舊的標 supersededBy,或寫進待辦)。reviewer 判,不另寫閘(packages/design-system/ds-canonical/rules/work-process.md「合回點」)"} }
         }
       }
+    },
+    "goalVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal", "verdict"],
+      "properties": {
+        "goal": { "$ref": "#/$defs/goalId" },
+        "verdict": { "enum": ["滿足", "部分", "違反"], "description": "這一句目標在核對時的 head 上達到了沒" },
+        "items": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/backlogId" }, "description": "判部分 / 違反:接手的待辦項(必寫;要這一版 done)" }
+      },
+      "if": { "properties": { "verdict": { "enum": ["部分", "違反"] } } },
+      "then": { "properties": { "items": true }, "required": ["items"] }
     },
     "mean": {
       "type": "object",
@@ -136,7 +157,7 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
         "plain": { "type": "string", "minLength": 2, "description": "這一樣是什麼(白話)" },
         "quote": { "type": "string", "minLength": 2, "description": "逐字取自 from 的那一句(規劃的量法句、規則句或 user 原話)" },
-        "from": { "type": "string", "pattern": "^(?:[^\\s:]+:\\d+|BL-\\d{3,} source\\[\\d+\\])$", "description": "出處:檔:行,或 BL-xxx source[n](user 原話)" },
+        "from": { "type": "string", "pattern": "^(?:[^\\s:]+:\\d+|BL-\\d{3,} source\\[\\d+\\])$", "description": "出處:檔:行(行號只是提示),或 BL-xxx source[n](user 原話)" },
         "means": { "type": "array", "items": {"$ref": "#/$defs/mean"} },
         "gaps": { "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^G-\\d{2,}$"}, "description": "這一樣量不到 / 沒手段時,接手的缺口列 id" },
         "measure": {

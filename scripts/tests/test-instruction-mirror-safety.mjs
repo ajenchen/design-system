@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkInstructionMirrors, writeInstructionMirrors } from '../lib/instruction-mirrors.mjs'
+import { checkInstructionMirrors } from '../lib/instruction-mirrors.mjs'
+// 這裡只測核對;寫入那一面(同一組符號連結錯例餵正式的同步指令)在 test-sync-ds-canonical-recovery.mjs 第 11 段。
 
 const mirrors = [
   ['scripts/package-role-sources/AGENTS.package.md', 'packages/design-system/AGENTS.md'],
@@ -24,10 +25,15 @@ const makeRepo = () => {
   const root = makeRepo()
   try {
     assert.equal(checkInstructionMirrors(root, mirrors).drift.length, 2)
-    writeInstructionMirrors(root, mirrors)
+    for (const [source, target] of mirrors) {
+      copyFileSync(join(root, source), join(root, target))
+      chmodSync(join(root, target), lstatSync(join(root, source)).mode & 0o777)
+    }
     assert.deepEqual(checkInstructionMirrors(root, mirrors).drift, [])
     chmodSync(join(root, 'packages/design-system/AGENTS.md'), 0o600)
     assert.deepEqual(checkInstructionMirrors(root, mirrors).drift.map((item) => item.kind), ['mode'])
+    rmSync(join(root, 'packages/design-system/AGENTS.md'))
+    assert.deepEqual(checkInstructionMirrors(root, mirrors).drift.map((item) => item.kind), ['missing'])
   } finally { rmSync(root, { recursive: true, force: true }) }
 }
 
@@ -48,7 +54,6 @@ for (const attack of ['source-file', 'target-file', 'target-parent']) {
       symlinkSync(external, join(root, 'packages/design-system'))
     }
     assert.throws(() => checkInstructionMirrors(root, mirrors), /symlink/)
-    assert.throws(() => writeInstructionMirrors(root, mirrors), /symlink/)
     assert.equal(readFileSync(sentinel, 'utf8'), 'do-not-mutate\n')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -56,4 +61,4 @@ for (const attack of ['source-file', 'target-file', 'target-parent']) {
   }
 }
 
-console.log('✓ instruction mirror content/mode parity and source/target/ancestor symlink sentinels')
+console.log('✓ instruction mirror check: content/mode/missing drift and source/target/ancestor symlinks')

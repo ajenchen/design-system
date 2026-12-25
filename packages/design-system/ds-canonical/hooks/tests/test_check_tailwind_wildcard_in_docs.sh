@@ -28,7 +28,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -44,7 +44,7 @@ run_hook() {
   payload=$(jq -n \
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, content:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -60,7 +60,7 @@ run_hook_edit() {
   payload=$(jq -n \
     --arg fp "$file_path" --arg ns "$new_string" \
     '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, new_string:$ns}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -156,6 +156,12 @@ expect_silent "N4. calc(100% / 3) division → silent"
 run_hook "Write" "/repo/ok.css" '.media { aspect-ratio: 16/9; }'
 expect_silent "N5. aspect-ratio 16/9 → silent"
 
+# N0. 反例就寫在這支測試裡:自己的測試檔不判;別支的測試檔照判
+run_hook "Write" "/repo/packages/design-system/ds-canonical/hooks/tests/test_check_tailwind_wildcard_in_docs.sh" 'x var(--elevation-*)'
+expect_silent "N0a. 自己的測試檔 → silent"
+run_hook "Write" "/repo/packages/design-system/ds-canonical/hooks/tests/test_other.sh" 'x var(--elevation-*)'
+expect_block "N0b. 別支的測試檔 → BLOCK"
+
 # N6. escape clause present → silent even with real wildcard
 run_hook "Write" "/repo/escaped.md" \
   'token var(--elevation-*) here // @tailwind-wildcard-allow: documenting raw token form'
@@ -200,6 +206,16 @@ expect_block "W3r. 同一支 .css 的宣告裡寫 var(--tab-height-*) → BLOCK(
 run_hook "Write" "$PROJ/packages/design-system/src/components/Tabs/tabs.css" \
   $'/* @tailwind-wildcard-allow: 文件範例 */\n.tab { height: var(--tab-height-*); }'
 expect_silent "W3e. .css 豁免標記寫在註解裡 → 對原文判,silent"
+# 註解記號在字串裡(BL-837):'../src/*.tsx' 的 /* 不是註解開頭;CSS 也沒有 // 註解
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'@source \'../src/*.tsx\';\n.tab { height: var(--tab-height-*); }\n/* 說明 */'
+expect_block "W3s. 字串裡有註解記號、違規在後面 → BLOCK"
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'@source \'../src/*.tsx\';\n/* 高度吃 var(--tab-height-*) */\n.tab { height: var(--tab-height-md); }'
+expect_silent "W3t. 字串裡有註解記號、後面真的註解裡才寫 → silent"
+run_hook "Write" "$PROJ/apps/web/src/app.css" \
+  $'.tab { color: red; // height: var(--tab-height-*);\n}'
+expect_block "W3u. .css 的 // 不是註解 → BLOCK"
 run_hook "Write" "$PROJ/packages/design-system/src/tokens/foo.ts" 'const note = "var(--field-height-*)"'
 expect_block "W4r. DS src 的 .ts(@source 會掃)→ BLOCK"
 run_hook "Write" "$PROJ/packages/design-system/ds-canonical/skills/demo/SKILL.md" '用 `var(--elevation-*)`'
@@ -220,7 +236,8 @@ if ! grep -qE '^@import "tailwindcss" source\(none\);' "$REPO_ROOT/src/globals.c
 fi
 for entry in src/globals.css apps/template/src/globals.css; do
   [ -f "$REPO_ROOT/$entry" ] || { premise_ok=0; premise_why="${premise_why} 找不到 $entry;"; continue; }
-  source_lines=$(grep -E '^@source ' "$REPO_ROOT/$entry")
+  # `@source not` 只會少掃、不會多掃,不影響前提;其餘每一行照判
+  source_lines=$(grep -E '^@source ' "$REPO_ROOT/$entry" | grep -vE '^@source not ')
   [ -n "$source_lines" ] || { premise_ok=0; premise_why="${premise_why} $entry 沒有 @source;"; continue; }
   while IFS= read -r line; do
     exts=$(printf '%s' "$line" | sed -nE 's/.*\*\.\{([a-z,]+)\}.*/\1/p')

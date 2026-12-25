@@ -16,7 +16,7 @@ import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
- * - components: [ScrollArea(週列捲動區), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
+ * - components: [ScrollArea(週列捲動區), Skeleton(載入中每格一條,skeleton.spec.md「禁止事項」「A11y 預設」), Popover(「+N」清單,經 ./calendar-more-list.tsx)]
  * - tokens: --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]:日期框、事件列高), --divider(格線), --info + --on-emphasis(今天), --fg-secondary(星期列、週數),
  *   --fg-muted(非當月的日期), --calendar-gap / --calendar-text-inset / --calendar-cell-min-h / --calendar-week-number-w(calendar-geometry.ts 元件內變數)
  * - 版面: ./calendar-layout.ts(layoutMonth 的結果由本體算好交進來;「+N」清單的一天 layoutDay)
@@ -70,7 +70,8 @@ interface CalendarMonthGridProps {
   onDateClick: ((date: Date, details: { allDay: boolean }) => void) | null
   dayStopOf: (cell: HTMLElement) => HTMLElement | null
   dayStopByIso: (iso: string) => HTMLElement | null
-  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList?: boolean) => { time: string | null; name: string }
+  /** columns = 這一段橫跨幾欄(寬夠不夠寫時間);「+N」清單裡 = null,不看欄寬 */
+  eventText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null) => { time: string | null; name: string }
   eventModeOf: (event: CalendarEvent) => EventPieceMode
   eventColorOf: (event: CalendarEvent) => CategoricalColor
   barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
@@ -102,7 +103,7 @@ export function CalendarMonthGrid({
         data-layout-region={framed ? 'bounded' : 'unbounded'}
         role="grid"
         aria-label={labels.grid(monthTitle)}
-        // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md:86 aria-busy 由容器 own)
+        // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md「A11y 預設」aria-busy 由容器 own)
         aria-busy={loading || undefined}
         // grid navigation 掛在格陣上(事件委派):日期鈕與事件方塊都在這棵子樹裡,
         // 焦點在哪一層由 handler 自己判,不必每顆鈕各掛一份 handler。
@@ -276,7 +277,7 @@ export function CalendarMonthGrid({
                         ? {
                           onClick: (e: React.MouseEvent<HTMLDivElement>) => {
                             // 只認格內空白處(內距、列與列的縫、日期列空白;calendar.spec.md「命中區」):
-                            // 點到日期鈕、事件列 / 長條(可點與唯讀)、「+N」→ 它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))。
+                            // 點到日期鈕、事件列 / 長條、「+N」→ 它們自己處理,格子略過(CALENDAR_OWN_CLICK;不靠它們擋冒泡,BL-214 (B))。
                             // 「+N」清單畫在 Portal 裡,React 的點擊照元件樹冒泡上來(點清單的標題列 / 內距也會到這裡)——
                             // 那不是點這一格,不新增:只認 DOM 上真的在這一格裡的點擊(判準全 DS 共用 lib/pointer-press.ts `pressLandedInDom`)。
                             if (!pressLandedInDom(e) || pressLandedOnInner(e, CALENDAR_OWN_CLICK)) return
@@ -288,7 +289,7 @@ export function CalendarMonthGrid({
                         : dayStop)}
                       className={cn(
                         // 格子四邊內距 4、日期框到第一列 4(都讀 --calendar-gap;calendar.spec.md「間距」【SPACING(定)】,
-                        // 2026-11-25 前是 p-1.5 = 6,首版 86c5436c 寫的、沒有依據)。格高由週列的 grid 列決定(minmax(格最小高, 1fr)),
+                        // 2026-11-25 前是 「p-1.5」 = 6,首版 86c5436c 寫的、沒有依據)。格高由週列的 grid 列決定(minmax(格最小高, 1fr)),
                         // 不寫 min-h;每格放幾列依量到的格高算(k),放不下的由「+N」取代,不撐高也不疊到下一週。
                         // 裁切只裁上下(overflow-y: clip),左右不裁(overflow-x: visible):跨日長條的 DOM 在第一格、往右畫過後面幾格
                         //(calendar.spec.md「跨日長條」實作備註),裁左右會把長條切成只剩第一格(POC 實測)。
@@ -307,7 +308,7 @@ export function CalendarMonthGrid({
                         //「點得到的地方不一定要有樣式變化」)。2026-11-26 前整格滑過上 --neutral-hover(先是 CSS 滑過,2026-11-25 起
                         // 改由屬性標記只亮指標底下那一格),已依 user 選擇拿掉。
                         // 點得到(點整格 = 在這天新增)→ 手形游標,是格子唯一的滑過訊號(hit-area-canonical.md 滑過原則一-3);
-                        // 唯讀的格(readOnlyDates)不掛 = 箭頭。格內唯讀的列自己寫 cursor-default 蓋掉(見 MonthEventPiece 唯讀那一支)。
+                        // 唯讀的格(readOnlyDates)不掛 = 箭頭。
                         datesInteractive && 'cursor-pointer',
                         !datesInteractive && 'focus-visible:focus-ring-inset',
                       )}
@@ -316,7 +317,7 @@ export function CalendarMonthGrid({
                           **不是**某條最小點擊尺寸(先前這裡寫的「WCAG 2.5.8 ≥24」已於 2026-09-24 撤回)—— 本 DS 以滑鼠精度為前提,不拿觸控尺寸建議當依據
                           (owner = `ds-canonical/references/hit-area-canonical.md`「本 DS 不採納觸控尺寸建議」)。
                           目標是**整格**:整格 div 的 onClick 就是同一個 onDateClick,格子滑過不變色(滑過原則一-2【CELL-HOVER(定)】),
-                          手形游標的範圍 = 整格 = 命中區(上方 gridcell 的 cursor-pointer)。指在唯讀的列上點了什麼都不發生,游標也是箭頭(cursor-default)。
+                          手形游標的範圍 = 整格 = 命中區(上方 gridcell 的 cursor-pointer)。
                           這顆鈕本身沒有任何 hover 樣式、平日底色透明,所以它不是另一個獨立目標,而是同一個目標的鍵盤入口 + 焦點框幾何;
                           它完全落在宿主格內、動作與宿主相同,不會生出隱形帶也搶不走別人的點擊。
                           規格 → `calendar.spec.md`「Cell 規則」的「命中區」條;量測 → scripts/gates/browser/calendar-month-invariant.mjs(日期框離格邊 4 / 4、高 24)。
@@ -356,7 +357,7 @@ export function CalendarMonthGrid({
                       </div>
 
                       {/* 事件區 = CSS grid,一列一條車道(calendar.spec.md「跨日長條」車道分配:每一列在一週裡的 y 位置固定,長條才能在相鄰格對齊):
-                          列高 = 事件列 Tag md(--tag-height-md 24)、列距 4(--calendar-gap;item-anatomy.spec.md:465 standalone pill ≥ 4)。
+                          列高 = 事件列 Tag md(--tag-height-md 24)、列距 4(--calendar-gap;item-anatomy.spec.md「對照表」standalone pill ≥ 4)。
                           列數 = 這一格要顯示的列(rowsShown);每一段放在自己的車道那一列(gridRow = 車道 + 1),從左邊格子橫跨過來的長條佔的列
                           這裡空著、由那條長條蓋過來。欄 = minmax(0, 1fr):格子不裁左右(讓長條畫過去),單格的列不得被長標題撐寬。
                           shrink-0:列是固定高的單位,格子比內容矮時不壓扁列;k 由量到的格高算,放得下才畫(2026-11-25 首版這裡是 min-h-0,
@@ -369,14 +370,14 @@ export function CalendarMonthGrid({
                         }}
                       >
                         {/* 載入中:事件區換成一條與事件列同高的骨架(calendar.spec.md「狀態與邊界案例」載入中【Q11(定);一條是 AI 推導】),
-                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md:64);aria-hidden(同檔 :86-87),
+                            不畫事件與「+N」。形狀對齊事件列(高 h-[var(--tag-height-md)]、rounded-md,skeleton.spec.md「禁止事項」);aria-hidden(同檔「A11y 預設」),
                             格陣另帶 aria-busy。點空白新增、鍵盤走格不受影響(格子與日期鈕照畫)。 */}
                         {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                         {ownPieces.map((piece) => {
                           const { event } = piece.entry
-                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、可點 / 唯讀(eventModeOf),
+                          // 長相由版面的 kind 決定(長條 / 有時段);這裡決定顏色(事件自己的 → 所屬來源的 → 都沒有 / 認不得 = blue)、時間與名稱、點了開什麼(eventModeOf),
                           // 色表在 MonthEventPiece 裡按名字取(見 ./calendar-event-piece.tsx「事件的顏色」)
-                          const { time, name } = eventText(piece.entry, piece.segment)
+                          const { time, name } = eventText(piece.entry, piece.segment, piece.span)
                           return (
                             <MonthEventPiece
                               key={`${event.id}@${piece.startCol}`}
@@ -398,7 +399,7 @@ export function CalendarMonthGrid({
                           )
                         })}
                         {/* 「+N」列與當天清單(./calendar-more-list.tsx):「+N」佔第 k 列、與事件列同高 24、左右內距 8(calendar.spec.md「間距」「+N」列、
-                            「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(阻止冒泡)。
+                            「每格筆數與「+N」」);N = 這一格車道 ≥ k−1 的筆數(看車道不看筆數,總帳更正 #7)。點它開當天完整清單、不會在這天新增(格子略過,CALENDAR_OWN_CLICK)。
                             清單開在這一天時,即使這一格已放得下(「+N」不畫)也留著 Popover 根(見 calendar.tsx moreListDay)。 */}
                         {(cellLayout.moreCount > 0 || moreListDay === iso) && (
                           <CalendarMoreList
@@ -415,9 +416,9 @@ export function CalendarMonthGrid({
                             maxHeight={moreListMaxHeight}
                             fallbackFocus={() => dayStopByIso(iso)}
                             renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) => {
-                              // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:可點的是原生 <button>、唯讀是純文字;
+                              // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:原生 <button>;
                               // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
-                              const { time, name } = eventText(entry, segment, true)
+                              const { time, name } = eventText(entry, segment, null)
                               return (
                                 <div key={entry.event.id} role="listitem">
                                   <MonthEventPiece

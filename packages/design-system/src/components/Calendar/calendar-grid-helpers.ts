@@ -2,9 +2,10 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 import { addDays, isSameWeek } from 'date-fns'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { CALENDAR_SLOT_MINUTES } from './calendar-geometry'
 
 /**
- * 格子裡另有自己動作(或刻意什麼都不做)的子元素:日期鈕、事件列 / 長條 / 方塊(可點與唯讀;`data-calendar-covers`)、「+N」、清單裡的列。
+ * 格子裡另有自己動作的子元素:日期鈕、事件列 / 長條 / 方塊(`data-calendar-covers`)、「+N」、清單裡的列。
  * 點到它們不算點格子空白處 —— 格子的「點一下 = 在這裡新增」用 `pressLandedOnInner` 略過(calendar.spec.md「命中區」)。
  * 2026-12-03 前是這些子元素各自 `stopPropagation()`;`@radix-ui/react-popover` 1.3.1 起那樣會讓別的開著的浮層不關(BL-214 (B),下游 ws-1203-2;
  * 判準與出處在 lib/pointer-press.ts `pressLandedOnInner`)。
@@ -20,6 +21,10 @@ export const CALENDAR_OWN_CLICK = 'button, [role="button"], [data-calendar-cover
  */
 export const closeOtherMoreList = (key: string) => (current: string | null): string | null =>
   current !== null && current !== key ? null : current
+
+/** 時間格一格的停靠點鍵(`data-calendar-slot`):有開始分鐘 = 那半小時一格,沒有 = 那天的全天格 */
+export const calendarSlotKey = (iso: string, startMinute: number | undefined): string =>
+  `${iso}|${startMinute === undefined ? 'allday' : Math.floor(startMinute / CALENDAR_SLOT_MINUTES)}`
 
 /**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。

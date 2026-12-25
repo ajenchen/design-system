@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」
 // Provider-neutral consumer hard gate. Read-only by construction: no install, repair, refresh,
 // registry lookup, or generated-file write. `--content-debt-proposal` only computes the next
 // content-debt baseline (record / prune / amend) or the complete per-finding listing (list) into the JSON
@@ -39,11 +39,15 @@ import {
 // BL-217:下載來源唯一解析處(官方,或產品 repo 提交的 governance/npm-registry.json 鏡像);corpus 也出貨同一支
 //(consumer/lib/npm-registry-mirror.mjs),已安裝的 checker 與 repo 內的這支讀同一份判定。
 import {
+  A11Y_NOT_MEASURED_RULE,
   CANONICAL_NPM_REGISTRY_POLICY,
   NPM_REGISTRY_CONFIG_PATH,
+  a11yNotMeasuredNotice,
   isRegistryTarballForPolicy,
   readNpmRegistryPolicy,
 } from './lib/npm-registry-mirror.mjs'
+// BL-576:沒有 GitHub 時的推送前關卡(pre-push 跑 npm run verify:consumer);corpus 也出貨同一支(consumer/lib/verify-consumer-gate.mjs)
+import { PRE_PUSH_RECEIPT_GIT_PATH, PRE_PUSH_RULE, prePushHookPath, unverifiedPushNotice } from './lib/verify-consumer-gate.mjs'
 // BL-153:產品 workspace 版圖(apps/* 與登記過的共用層 packages/<名稱>)與跨 app 匯入邊界唯一判定處;corpus 也出貨同一支
 //(consumer/lib/product-workspaces.mjs),consumer-source-harness 讀同一份判定。
 import {
@@ -56,6 +60,8 @@ import {
 // BL-431:「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」的唯一判定處;corpus 也出貨同一支
 //(consumer/lib/tailwind-utility.cjs + 它的 worker),ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的那一份。
 import tailwindUtility from './lib/tailwind-utility.cjs'
+// 註解的唯一判法(BL-817 同族);corpus 也出貨同一支(consumer/lib/source-comments.mjs)
+import { maskComments } from './lib/source-comments.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -76,6 +82,8 @@ const valueOf = (flag) => {
 }
 const repo = resolve(valueOf('--repo') || process.cwd())
 const asJson = args.includes('--json')
+// 整次檢查從這裡起算(report.timing.totalMs;BL-626 / BL-711 shipped-check-timeout:產品端一次 governance:check 實際花多久)
+const checkStartedAt = process.hrtime.bigint()
 // 產品自有的內容欠債基準(2026-11-26,產品 canary 缺陷 2):提案模式只算出「下一版基準」放進 JSON 報告,
 // 寫檔由 governance-content-debt.mjs 做,本檔維持唯讀。
 const CONTENT_DEBT_BASELINE_PATH = 'governance/content-debt-baseline.json'
@@ -85,6 +93,8 @@ const CONTENT_DEBT_COMMAND = 'npm run governance:debt'
 // 產品自有的待辦正本(2026-12-01,BL-066):唯一住處,資料夾裡只准這一個檔;形狀與對 DS 帳本的檢查在下方「DS 待辦與暫時做法」。
 const PRODUCT_BACKLOG_DIRECTORY = 'backlog'
 const PRODUCT_BACKLOG_PATH = `governance/${PRODUCT_BACKLOG_DIRECTORY}/items.json`
+const PRODUCT_AUDIT_DIRECTORY = 'product-ui-audit'
+const PRODUCT_AUDIT_REPORT_NAME = /^[a-z0-9][a-z0-9._-]*\.md$/
 const contentDebtProposalMode = args.includes('--content-debt-proposal') ? valueOf('--content-debt-proposal') : undefined
 const contentDebtRegistrant = valueOf('--by')
 const contentDebtReason = valueOf('--reason')
@@ -98,12 +108,12 @@ const contentDebtText = (value, max) => typeof value === 'string'
   && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)
 // 2026-12-04(BL-152):重播改成有上限的並行。下游量到產品 repo 一次 governance:check 約 5 分鐘,範本規模
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
-//(預設 min(8, 可用核心數 − 1)、至少 2 —— 時間花在等子行程,2 核的 GitHub 標準 runner 也要並行;2026-12-05 workspace 回報私有 repo CI 只拿到 1;--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
+//(預設 min(8, 可用核心數)、至少 2 —— 主行程幾乎都在等子行程(CPU 剖析 17.2 秒裡 13.1 秒在等),不替它留一核(2026-12-22,BL-626);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
 // 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
-  ? Math.max(2, Math.min(8, availableParallelism() - 1))
+  ? Math.max(2, Math.min(8, availableParallelism()))
   : /^[1-9][0-9]?$/.test(replayConcurrencyArgument) && Number(replayConcurrencyArgument) <= 64
     ? Number(replayConcurrencyArgument)
     : null
@@ -111,6 +121,7 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 副檔名預篩(第 3 步):每支重播 hook 在自己的原始碼宣告看哪些副檔名(宣告的下一行就是照宣告產生的提早結束條件,
 //   build-fork-governance.mjs 讀出來寫進 manifest ciReplay[].pathSuffixes),副檔名不符的 (檔, hook) 不啟動子行程 ——
 //   那支 hook 對那個檔本來就是第一道就 exit 0、不出聲。hookExecutions 只算真的啟動的,跳過的另記 prefilteredPairs。
+//   內容預篩(BL-626)同一套:hook 宣告「內容沒有這幾個字就不可能成立」(ciReplay[].contentAny),整份檔都沒有就不啟動。
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
@@ -128,7 +139,7 @@ if (
   || (contentDebtProposalMode !== undefined && !asJson)
   || (args.includes('--npm-publish-verification') && contentDebtProposalMode !== undefined)
 ) {
-  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]\n       governance-check.mjs [--repo <dir>] --npm-publish-verification [--json]   (only GOV-NPM-PUBLISH-001; exits before the full check)')
+  console.error('usage: governance-check.mjs [--repo <dir>] [--hooks-off] [--preview-changes] [--replay-concurrency <1-64>] [--replay-reference] [--json [--content-debt-proposal (list | prune | record --by <who> --reason <why> | amend --registration <id> --reason <new reason>)]]\n       governance-check.mjs [--repo <dir>] --npm-publish-verification [--json]   (only GOV-NPM-PUBLISH-001; exits before the full check)')
   process.exit(64)
 }
 // ── 發布到 npm 之前先跑共用安裝驗證(GOV-NPM-PUBLISH-001;BL-514,0.1.0-beta.164)──────────────────────────
@@ -734,10 +745,11 @@ function readWorkflowRepositoryText(repoRoot, relativePath) {
 
 // node 執行的 repo 內 JS 檔:原始碼裡有沒有呼叫 npm 發布。只認呼叫的形狀(引數陣列 / exec 系列字串 / zx / libnpmpublish),
 // 訊息或註解裡的「npm publish」字樣、拒絕清單(!['publish', …].includes)都不算。
-function javascriptPublishesToNpm(source) {
-  const code = String(source)
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1')
+function javascriptPublishesToNpm(source, path) {
+  let code = String(source)
+  // 註解的判法只住 lib/source-comments.mjs(認得字串:'src/*' 不會把後面的程式一路當註解吃掉,BL-817 同族)。
+  // 判讀收尾對不起來、產品又載不到 TypeScript 時不剝註解:寧可多擋一個寫在註解裡的發布,不漏掉真的發布。
+  try { code = maskComments(code, { path }) } catch { /* 原文照判 */ }
   const publishCommand = String.raw`(?:npx\s+(?:-\S+\s+)*)?(?:(?:npm|pnpm|bun)\s+(?:stage\s+)?publish|yarn\s+(?:npm\s+)?publish)\b`
   return [
     /[\w$)\]]\s*\(\s*(?:[^()[\]{};]*?,\s*)?\[\s*(['"`])publish\1/,
@@ -803,7 +815,7 @@ function analyzeShellForNpmPublish(source, context) {
     // 不存在 = 不是 repo 內的檔(照一般指令);存在卻讀不了(符號連結、過大)= 丟出,該步以儀器失效擋下
     const text = readWorkflowRepositoryText(repoRoot, path)
     if (text === null) return null
-    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
+    if (kind === 'javascript') return { events: javascriptPublishesToNpm(text, path) ? [{ kind: 'publish', form: `node ${path} (calls npm publish)`, protectedLocal: false }] : [], failsScript: false }
     seen.add(key)
     const result = nested(text, { errexit: Boolean(options.errexit), directory })
     seen.delete(key)
@@ -1149,6 +1161,12 @@ if (args.includes('--npm-publish-verification')) {
   await new Promise((resolveWrite) => process.stdout.write(output, resolveWrite))
   process.exit(ok ? 0 : 1)
 }
+// A local preview is never a release receipt. Re-enter once with fresh state and
+// the complete plan if the worktree changes under a preview. No shell or mutable
+// child checker is launched to decide what counts as a complete check.
+const localPreview = args.includes('--preview-changes') && !replayReference
+  && contentDebtProposalMode === undefined && !process.env.CI && !process.env.GITHUB_ACTIONS && !process.env.GITLAB_CI
+for (let tryPreview = localPreview; ; tryPreview = false) {
 const canonicalOutputRoots = new Set()
 const canonicalReplayExcludedRoots = new Set()
 const canonicalReplayExcludedFiles = new Set()
@@ -1557,6 +1575,9 @@ try {
 } catch (error) {
   add('GOV-NPM-REGISTRY-001', 'BLOCKER', `${NPM_REGISTRY_CONFIG_PATH} is invalid:${String(error?.message || error).replace(/^GOV-NPM-REGISTRY-001:/, '')}`)
 }
+// BL-576 第 6、9(d) 點。這裡只提示封閉網路的鏡像設定，能否實測由 audit:a11y 判斷。
+const a11yCoverage = a11yNotMeasuredNotice(npmRegistryPolicy)
+if (a11yCoverage) add(A11Y_NOT_MEASURED_RULE, 'WARNING', a11yCoverage)
 const bomManagedFileNames = Object.keys(bom?.payload?.managedFiles || {}).sort()
 const bomManagedPortableKeys = bomManagedFileNames.map(portablePathKey)
 if (
@@ -1655,6 +1676,8 @@ canonicalReplayExcludedFiles.add(resolve(repo, 'governance/a11y-debt-baseline.js
 canonicalReplayExcludedFiles.add(resolve(repo, 'governance/ds-dev-warning-claims.txt'))
 // 產品待辦正本(2026-12-01,BL-066):是資料、由下方「DS 待辦與暫時做法」驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
+// 結束前畫面稽核的收據與報告(BL-714 (a)):報告會引用被判有問題的寫法,是資料不是產品原始碼;放得進什麼檔由下方 GOV-EXTENSION-001 驗。
+canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
 
@@ -1725,6 +1748,12 @@ for (const [entryPath, entry] of Object.entries(packageLock?.packages || {})) {
       `package-lock.json nests a second ${packageName}@${entry?.version || 'unknown'} at ${entryPath}; ${entryPath.slice(0, -suffix.length)} resolves that copy instead of the root ${deps[packageName] || 'missing'}`,
     )
   }
+}
+// 這三個 Radix 內部套件把「誰關住焦點、哪一層在最上面、焦點護欄」記在模組裡:裝成兩份就各記各的,對話框裡的選單、日期、選人會被搶走焦點。
+// 產品自己直接裝 @radix-ui/* 又跟設計系統不同版時,npm 就這樣裝(2026-12-25,BL-911);型別與 lint 看不出來。
+for (const name of ['@radix-ui/react-dismissable-layer', '@radix-ui/react-focus-guards', '@radix-ui/react-focus-scope']) {
+  const copies = Object.entries(packageLock?.packages || {}).filter(([path]) => `/${path}`.endsWith(`/node_modules/${name}`))
+  if (copies.length > 1) add('GOV-WORKSPACE-VERSION-002', 'BLOCKER', `package-lock.json installs ${copies.length} copies of ${name} (${copies.map(([path, entry]) => `${entry?.version || 'unknown'} at ${path}`).join(', ')}); overlays then take focus from each other. Set every @radix-ui/* you depend on directly to the version the design system uses. If another package brings the old copy in, pin ${name} to the design system's version in "overrides" of the root package.json. Then reinstall`)
 }
 
 // BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs 的 workspaceImportBlocked)。app 不得匯入別的 app、
@@ -2091,24 +2120,26 @@ const lifecyclePathValid = (value) => (
   && value.split('/').every((segment) => segment && segment !== '.' && segment !== '..')
   && !['.git', '.github'].includes(lifecyclePathKey(value.split('/')[0]))
 )
-const lifecycleSemverParts = (value) => {
-  const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-  return match ? { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null } : null
-}
+/** 完整版號的先後(-1 / 0 / 1;SemVer 2.0.0 §11);任一個不是完整版號 = null。本檔單檔出貨,規則自己留一份,跟 scripts/lib/provider-lifecycle.mjs compareVersionParts 逐筆一樣(scripts/tests/lib/test-provider-lifecycle.mjs)。 */
 const compareLifecycleSemver = (leftValue, rightValue) => {
-  const left = lifecycleSemverParts(leftValue)
-  const right = lifecycleSemverParts(rightValue)
+  const [left, right] = [leftValue, rightValue].map((value) => {
+    const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+(?:[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(String(value ?? ''))
+    return match && { core: match.slice(1, 4), pre: match[4]?.split('.') ?? null }
+  })
   if (!left || !right) return null
-  for (let index = 0; index < 3; index += 1) if (left.core[index] !== right.core[index]) return left.core[index] - right.core[index]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
+  const numeric = (a, b) => (BigInt(a) === BigInt(b) ? 0 : BigInt(a) < BigInt(b) ? -1 : 1)
+  for (let index = 0; index < 3; index += 1) {
+    const order = numeric(left.core[index], right.core[index])
+    if (order) return order
+  }
+  if (!left.pre || !right.pre) return left.pre ? -1 : right.pre ? 1 : 0
   for (let index = 0; index < Math.max(left.pre.length, right.pre.length); index += 1) {
-    if (left.pre[index] === undefined || right.pre[index] === undefined) return left.pre[index] === undefined ? -1 : 1
-    if (left.pre[index] === right.pre[index]) continue
-    const leftNumeric = /^\d+$/.test(left.pre[index])
-    const rightNumeric = /^\d+$/.test(right.pre[index])
-    if (leftNumeric && rightNumeric) return Number(left.pre[index]) - Number(right.pre[index])
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return compareUtf8Bytes(left.pre[index], right.pre[index])
+    const [a, b] = [left.pre[index], right.pre[index]]
+    if (a === undefined || b === undefined) return a === undefined ? -1 : 1
+    const [aNumeric, bNumeric] = [a, b].map((part) => /^\d+$/.test(part))
+    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1
+    const order = aNumeric ? numeric(a, b) : compareUtf8Bytes(a, b)
+    if (order) return order
   }
   return 0
 }
@@ -2678,7 +2709,7 @@ if (
   || !isRegularFile(commonInstructionDestination)
   || fileSha(commonInstructionArtifact) !== fileSha(commonInstructionDestination)
   || bom?.payload?.commonInstructionSha256 !== fileSha(commonInstructionArtifact)
-) add('GOV-ADAPTER-003', 'BLOCKER', 'common instruction is not the exact locked consumer projection')
+) add('GOV-ADAPTER-003', 'BLOCKER', `common instruction is not the exact locked consumer projection:${commonInstruction?.destination} was edited or is missing. It is generated — restore the installed copy(node_modules/@qijenchen/design-system/ds-canonical/fork/${commonInstruction?.artifact})and put product rules in governance/overlay.md`)
 // Provider-native discovery roots are closed surfaces. Exact hook files and recursively verified
 // skill/launcher trees are the only leaves allowed below each generated dot-directory; otherwise a
 // sibling settings.local.json/command/skill can become an unsigned executable policy source even
@@ -2843,7 +2874,8 @@ for (const [providerId, surface] of Object.entries(providerSurfaces || {}).sort(
     registerProviderPath(instructionDestination, 'file')
   }
   if (!instructionArtifact || !instructionDestination || !isRegularFile(instructionArtifact) || !isRegularFile(instructionDestination) || fileSha(instructionArtifact) !== fileSha(instructionDestination)) {
-    add('GOV-ADAPTER-002', 'BLOCKER', `${providerId} instruction is not the exact installed regular-file projection`)
+    // 訊息指名檔案與該改哪裡(2026-12-22,考題 q61:原本只說 instruction,看不出是哪個檔、產品規則要寫到哪)
+    add('GOV-ADAPTER-002', 'BLOCKER', `${providerId} instruction is not the exact installed regular-file projection:${surface.instructionDestination} was edited or is missing. It is generated — put product rules in governance/overlay.md`)
   }
 
   if (surface.capabilities.hookEnforcement !== (nativeHooks ? 'native-feedback-plus-ci' : 'ci-only')) {
@@ -3775,6 +3807,21 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
       add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_BACKLOG_DIRECTORY} must be one real directory holding only the regular non-executable ${PRODUCT_BACKLOG_PATH}`)
     }
   }
+  // governance/product-ui-audit/:結束前畫面稽核的收據與報告(BL-714 (a);收據位置由 check_fork_product_quality.sh 指定,寫法見
+  // product-ui-audit 技能「判斷類逐類判」)。只准 receipt.json 與小寫檔名的 .md 報告,都是不可執行的一般檔;其他檔照擋。
+  const productAuditDirectory = join(governanceRoot, PRODUCT_AUDIT_DIRECTORY)
+  if (!allowedGovernanceEntries.has(PRODUCT_AUDIT_DIRECTORY) && pathEntryExists(productAuditDirectory)) {
+    allowedGovernanceEntries.add(PRODUCT_AUDIT_DIRECTORY)
+    const info = lstatSync(productAuditDirectory)
+    const children = !info.isSymbolicLink() && info.isDirectory() ? readdirSync(productAuditDirectory).sort() : null
+    const stray = children?.filter((name) => {
+      const file = join(productAuditDirectory, name)
+      return (name !== 'receipt.json' && !PRODUCT_AUDIT_REPORT_NAME.test(name)) || !isRegularFile(file) || (lstatSync(file).mode & 0o111) !== 0
+    })
+    if (!children || stray.length) {
+      add('GOV-EXTENSION-001', 'BLOCKER', `governance/${PRODUCT_AUDIT_DIRECTORY} must be one real directory holding only non-executable receipt.json and lowercase .md reports${stray?.length ? `:${stray.join(',')}` : ''}`)
+    }
+  }
   const unexpected = readdirSync(governanceRoot).filter((name) => !allowedGovernanceEntries.has(name)).sort()
   if (unexpected.length) add('GOV-EXTENSION-001', 'BLOCKER', `governance contains undeclared executable/policy homes:${unexpected.join(',')}`)
   for (const name of authenticatedManagedGovernanceEntries) {
@@ -3834,6 +3881,10 @@ const sourceFiles = collectSourceFiles(repo)
 const replayHooks = Array.isArray(manifest?.ciReplay) ? manifest.ciReplay : []
 let replayExecutionCount = 0
 let replayPrefilteredPairs = 0
+// 每支重播 hook 花多久(子行程啟動到結束)與整段重播的牆鐘(BL-626「先量每支重播 hook 的單次成本」)。只進 report.timing,
+// 不進 evidence / attestationDigest:每次執行都不同,診斷與 digest 照舊跟並行度、機器快慢無關。
+const replayHookTiming = new Map()
+let replayWallMs = null
 const replayHookKeys = [
   'event',
   'file',
@@ -3844,6 +3895,7 @@ const replayHookKeys = [
   'inputContract',
   'transcriptRequirement',
   'pathSuffixes',
+  'contentAny',
 ]
 // 路徑結尾宣告的形狀(副檔名,或檔名結尾 + 副檔名如 token-registry.json)。本檔是獨立出貨的 corpus 入口,不 import repo 腳本。
 // DS repo 專用:同一條規則的另一份在 scripts/lib/replay-path-scope.mjs,兩份相等由 scripts/tests/lib/test-replay-path-scope.mjs 對;
@@ -3853,6 +3905,13 @@ const validReplayPathSuffixes = (value) => Array.isArray(value)
   && value.length > 0
   && value.every((suffix) => typeof suffix === 'string' && replayPathSuffixPattern.test(suffix))
   && new Set(value).size === value.length
+// 內容預篩宣告(BL-626):null = 沒宣告;否則整份檔要含其中一個字才啟動那支 hook。字面規則與 lib 的 CONTENT_WORD_PATTERN 是同一條手抄(同上測試對)。
+const replayContentWordPattern = /^(?:[!-[\]-~]|—)+$/
+const validReplayContentAny = (value) => value === null || (Array.isArray(value)
+  && value.length > 0
+  && value.every((word) => typeof word === 'string' && replayContentWordPattern.test(word))
+  && new Set(value).size === value.length)
+const replayContentInScope = (body, contentAny) => contentAny === null || contentAny.some((word) => body.includes(word))
 const replayPathInScope = (repositoryFile, suffixes) => suffixes.some((suffix) => repositoryFile.endsWith(suffix))
 const nativeHookKeys = [
   'file',
@@ -3902,7 +3961,8 @@ if (!manifest?.hooks || typeof manifest.hooks !== 'object' || Array.isArray(mani
         && hook.sourceHook.length > 0
         && ['SHIP_AS_IS', 'SHIP_REWRITTEN', 'REPLACE'].includes(hook.bucket)
         && typeof hook.matcher === 'string'
-        && matcherTools.every((tool) => /^[A-Za-z][A-Za-z0-9]*$/.test(tool))
+        // 工具名的字元跟 hooks/registrations.schema.json、product-provider-wiring.schema.json 的 matcher 同一條(Codex 的提問工具叫 functions.request_user_input)
+        && matcherTools.every((tool) => /^[A-Za-z0-9_.:-]+$/.test(tool))
         && replayInterpreters.has(hook.runtime)
         && replayOutputModes.has(hook.outputMode)
         && replayInputContracts.has(hook.inputContract)
@@ -3946,6 +4006,7 @@ for (const [index, hook] of replayHooks.entries()) {
     && replayInputContracts.has(hook.inputContract)
     && replayTranscriptRequirements.has(hook.transcriptRequirement)
     && validReplayPathSuffixes(hook.pathSuffixes)
+    && validReplayContentAny(hook.contentAny)
     && (hook.inputContract !== 'proposed-text-v1' || hook.event === 'PreToolUse')
     && nativeHook?.runtime === hook.interpreter
     && nativeHook?.outputMode === hook.outputMode
@@ -4133,10 +4194,12 @@ const interpretReplayResult = ({ hook, status, stdout, stderr }) => {
 // 記下違規的「定位指紋」—— hook 輸出逐行正規化(路徑去掉 repo / 暫存根、數字一律換成 #,不靠行號),
 // 以多重集合比對。基準內的不擋;多出來的照擋;基準裡已經不存在的要求移除(只准縮小)。
 // 基準檔只能經 `npm run governance:debt` 改:entriesSha256 對不上 = 手改 → 擋。沒有基準檔 = 行為同以前(全擋)。
+const contentDebtFingerprint = (text) => sha256(text).slice(0, 16)
 const contentDebtByFingerprint = (left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
   || compareUtf8Bytes(left.text, right.text)
   || (left.registration ?? 0) - (right.registration ?? 0)
-// 內容欠債基準收的規則:hook 重播的兩條,加上 governance:check 自己的未定義 utility 檢查(BL-431;它的「hook / event」固定為下兩個名字)。
+// 內容欠債基準收的規則:hook 重播的兩條。未定義 utility 檢查(BL-431)的發現不可登記(BL-438);0.1.0-beta.162–167 登記過的
+// 舊條目(hook / event = 下兩個名字)仍讀得進來,一律算待移除(--prune),不讓舊基準變成無法修的 GOV-CONTENT-DEBT-001。
 const UNDEFINED_UTILITY_RULE = 'GOV-UNDEFINED-UTILITY-001'
 const UNDEFINED_UTILITY_DEBT_HOOK = 'undefined-tailwind-utility'
 const UNDEFINED_UTILITY_DEBT_EVENT = 'governance:check'
@@ -4167,16 +4230,11 @@ const normalizeContentDebtText = (line, roots) => {
   for (const root of roots) text = text.split(`${root}/`).join('').split(root).join('<root>')
   return text.replace(/[0-9]+/g, '#').replace(/\s+/g, ' ').trim()
 }
-const contentDebtItems = (detail) => {
-  const roots = contentDebtVolatileRoots()
-  const lines = String(detail || '').split(/\r?\n/).map((line) => normalizeContentDebtText(line, roots)).filter(Boolean)
-  const texts = lines.length ? lines : ['<no detail>']
-  return texts
-    .map((text) => ({ fingerprint: sha256(text).slice(0, 16), text: text.slice(0, 240) }))
-    .sort(contentDebtByFingerprint)
-}
-// 同一份報告的顯示版(只進訊息,不進基準):逐行與 contentDebtItems 同一個指紋,但保留報告順序與原文
-// (只去掉 repo / 暫存根、空白收成一格;行號與數字照留)。
+/** 一行報告寫進基準的樣子:指紋是整行的,字只存前面這麼多 */
+// @value-source: infra/governance/schemas/content-debt-baseline.schema.json 「"text": {"type": "string", "maxLength": 240}」
+const CONTENT_DEBT_TEXT_LIMIT = 240
+const contentDebtItem = ({ fingerprint, text }) => ({ fingerprint, text: text.slice(0, CONTENT_DEBT_TEXT_LIMIT) })
+// 一份報告逐行:指紋與 text 是正規化後的(比對、登記用),line 是原文(只進訊息:只去掉 repo / 暫存根、空白收成一格,行號與數字照留)。
 const contentDebtReportLines = (detail) => {
   const roots = contentDebtVolatileRoots()
   const rows = String(detail || '').split(/\r?\n/).flatMap((raw) => {
@@ -4184,21 +4242,23 @@ const contentDebtReportLines = (detail) => {
     if (!text) return []
     let line = String(raw)
     for (const root of roots) line = line.split(`${root}/`).join('').split(root).join('<root>')
-    return [{ fingerprint: sha256(text).slice(0, 16), line: line.replace(/\s+/g, ' ').trim() }]
+    return [{ fingerprint: contentDebtFingerprint(text), text, line: line.replace(/\s+/g, ' ').trim() }]
   })
-  return rows.length ? rows : [{ fingerprint: sha256('<no detail>').slice(0, 16), line: '<no detail>' }]
+  return rows.length ? rows : [{ fingerprint: contentDebtFingerprint('<no detail>'), text: '<no detail>', line: '<no detail>' }]
 }
-// 多重集合差:left 中多於 right 的那些(依指紋計數)。
-const contentDebtMinus = (left, right) => {
-  const counts = new Map()
-  for (const item of right) counts.set(item.fingerprint, (counts.get(item.fingerprint) || 0) + 1)
-  const extra = []
-  for (const item of left) {
-    const count = counts.get(item.fingerprint) || 0
-    if (count > 0) counts.set(item.fingerprint, count - 1)
-    else extra.push(item)
-  }
-  return extra
+// 同一個檔已被其他內容規則登記的 class(BL-438):只讀 token registry 檢查那支 hook 的報告行 `[標籤] class class …`
+//(utility-registry.json 的 hits,逐個就是被判的 class),而且那一行要在基準裡。引用原始碼的報告行不算 ——
+// 那一行登記的是別的問題,剛好夾著的錯 class 不能跟著被放行。
+const TOKEN_REGISTRY_HOOK = 'check_opacity_token_usage.sh'
+const registeredClassesByFile = new Map()
+const recordedRegistryClasses = (observed) => {
+  if (observed.hook !== TOKEN_REGISTRY_HOOK || !contentDebtBaselineByKey.has(contentDebtEntryKey(observed))) return []
+  const fresh = new Set(compareWithBaseline(observed).fresh)
+  return observed.rows.filter((row) => !fresh.has(row)).flatMap((row) => /^\[[^\]]+\] (\S.*)$/.exec(row.line)?.[1].split(' ') || [])
+}
+const isRegisteredClass = (file, cls) => {
+  const bare = cls.replace(/^!|!$/g, '')
+  return [...(registeredClassesByFile.get(file) || [])].some((hit) => bare === hit || bare.endsWith(`:${hit}`))
 }
 const validateContentDebtBaseline = (document) => {
   const fail = (message) => { throw new Error(message) }
@@ -4237,7 +4297,7 @@ const validateContentDebtBaseline = (document) => {
     if (!Array.isArray(entry.items) || entry.items.length === 0) fail(`entry[${index}].items must be a nonempty array`)
     for (const [itemIndex, item] of entry.items.entries()) {
       closed(item, ['fingerprint', 'text', 'registration'], `entry[${index}].items[${itemIndex}]`)
-      if (!/^[a-f0-9]{16}$/.test(item.fingerprint) || typeof item.text !== 'string' || item.text.length > 240) fail(`entry[${index}].items[${itemIndex}] fingerprint/text is invalid`)
+      if (!/^[a-f0-9]{16}$/.test(item.fingerprint) || typeof item.text !== 'string' || item.text.length > CONTENT_DEBT_TEXT_LIMIT) fail(`entry[${index}].items[${itemIndex}] fingerprint/text is invalid`)
       if (!registrationIds.has(item.registration)) fail(`entry[${index}].items[${itemIndex}] names an unknown registration`)
       referenced.add(item.registration)
     }
@@ -4264,7 +4324,159 @@ if (pathEntryExists(contentDebtBaselineFile)) {
     contentDebtBaselineError = error?.message || String(error)
   }
 }
+// ── 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字 ──────────────────────────────────
+// 逐字相同的先配掉;剩下的行分兩種:
+//   發現 = 引到原始碼的行(`12: <程式>`、`> <程式>`、`[標籤] class`)、規則那一句(`- …`、`• …`)、每一段的標題(`🚨` / `┄┄┄` / `╔═══` / `❌ R9`)、任何檢查自己沒寫死的字;
+//   說明 = 檢查原始碼裡固定的一整行(怎麼改、規格在哪),只差這一檔的路徑也算;只有一個英文字串的行不算(那是抓到的 class、變數名)。
+// 所以檢查印的每一筆發現都要帶上面那些記號之一;沒有記號的固定句子會被當成說明。
+// 發現那一行裡檢查沒寫死的字(抓到的原始碼、class、名字)不管印在哪裡 —— 「→」後面、括號裡 —— 登記裡都要有,沒有就是新的。
+// 沒有記號的發現還會漏另一邊:修好了也認不出是哪一筆消失,登記清不掉、之後寫回來就放行。
+// 說明改字、增減都不算新發現,也不算登記過的消失;發現才會擋。沒有任何發現可以對的報告照舊逐字比。
+// 以前每改一次說明就要手寫一列「舊字 → 新字」,漏寫就讓產品登記過的檔在升版時重新被擋(0.1.0-beta.168 候選版:16 個檔 18 筆)。
+// 放寬只准放到這裡:同一支檢查的兩份不同報告,後一份有登記裡沒有的發現就要擋(拿 15 支檢查自己測試的輸出兩兩交叉比過)。
+const contentDebtHookText = new Map()
+const plainHookText = (text) => text.replace(/\\n/g, '\n').replace(/\\/g, '').replace(/[0-9]+/g, '#').replace(/[^\S\n]+/g, ' ')
+/** 這支檢查的原始碼 + 共用程式庫,正規化成跟報告行同一種寫法(換行留著,才分得出一整行) */
+const hookTextOf = (hookName) => {
+  if (!contentDebtHookText.has(hookName)) {
+    const hook = (manifest?.ciReplay || []).find((item) => (item.sourceHook || item.file) === hookName)
+    const library = join(forkRoot, 'hooks/lib')
+    const files = [hook && join(forkRoot, hook.file), ...(pathEntryExists(library) ? readdirSync(library).sort().map((name) => join(library, name)) : [])]
+    contentDebtHookText.set(hookName, files.filter((file) => file && isRegularFile(file)).map((file) => plainHookText(readFileSync(file, 'utf8'))).join('\n'))
+  }
+  return contentDebtHookText.get(hookName)
+}
+/** 檢查裡有沒有寫死這一整句:前後要到行首尾、引號或變數為止。只是某一行裡的一小段(例如註解裡的例子)不算 —— 那可能是抓到的內容剛好同字 */
+const isFixedHookText = (text, hookText) => {
+  const wanted = plainHookText(text).trim()
+  if (!wanted) return true
+  for (let at = hookText.indexOf(wanted); at >= 0; at = hookText.indexOf(wanted, at + 1)) {
+    if (/(?:^|[\n"'`}]|\$\w+) *$/.test(hookText.slice(Math.max(0, at - 48), at)) && /^ *(?:$|[\n"'`$%])/.test(hookText.slice(at + wanted.length, at + wanted.length + 48))) return true
+  }
+  return false
+}
+/** 檢查裡寫死的一段從哪裡開始(行首、引號、變數後面),按前四個字查得到;中間夾的變數就是印報告時才填進去的內容 */
+const contentDebtHookStarts = new Map()
+const hookStartsOf = (hookText) => {
+  if (!contentDebtHookStarts.has(hookText)) {
+    const starts = new Map()
+    for (const match of hookText.matchAll(/(?:^|[\n"'`}]|\$\w+|\$\([^()\n]*\)|%[sd]) ?/g)) {
+      const start = match.index + match[0].length
+      const seed = hookText.slice(start, start + 4)
+      starts.set(seed, [...(starts.get(seed) || []), start])
+    }
+    contentDebtHookStarts.set(hookText, starts)
+  }
+  return contentDebtHookStarts.get(hookText)
+}
+/**
+ * 一行發現裡檢查自己沒寫死的那幾段 = 抓到的內容(原始碼、class、名字),不管印在句子的哪裡(「→」後面、括號裡都算)。
+ * 只有一個英文字串的段不當成寫死的:`tertiary` 這種字檢查裡一定找得到,但它也可能就是抓到的值。只剩行號的段不算內容。
+ * after = 只要結尾超過這個位置的段(跨過去的整段都算)。
+ */
+const contentDebtCaptured = (text, hookText, after = 0) => {
+  const line = plainHookText(text)
+  const starts = hookStartsOf(hookText)
+  const pieces = ['']
+  const ends = [0]
+  for (let at = 0; at < line.length;) {
+    let size = 0
+    for (const start of starts.get(line.slice(at, at + 4)) || []) {
+      let end = 4
+      while (at + end < line.length && line[at + end] === hookText[start + end]) end += 1
+      while (end > size && !/^ *(?:$|[\n"'`$%])/.test(hookText.slice(start + end, start + end + 8))) end -= 1
+      if (end > size && !/^[!-~]*$/.test(line.slice(at, at + end).trim())) size = end
+    }
+    if (size) { at += size; pieces.push(''); ends.push(0) } else { pieces[pieces.length - 1] += line[at]; at += 1; ends[ends.length - 1] = at }
+  }
+  return pieces.filter((_, index) => ends[index] > after).map((piece) => piece.trim()).filter((piece) => /[^\s#第行L:：、,，;；~\-–()（）]/u.test(piece))
+}
+/** 這幾段是不是都在登記的那一行裡;同一段出現兩次就要登記過兩次 */
+const recordedHolds = (recordedText, pieces) => {
+  let rest = plainHookText(recordedText)
+  return pieces.every((piece) => {
+    const at = rest.indexOf(piece)
+    if (at >= 0) rest = `${rest.slice(0, at)}\n${rest.slice(at + piece.length)}`
+    return at >= 0
+  })
+}
+/** 一行報告說的是哪條規則(rule;parts = 括號外的每一段)、哪裡(at);null = 看不出是發現的行 */
+const contentDebtFinding = (text) => {
+  const quoted = /^(L?#+ ?[:：]|>|\[[^\]]+\]) ?(\S.*)$/u.exec(text)
+  if (quoted) return { rule: quoted[1].startsWith('[') ? quoted[1] : '', parts: [quoted[1]], at: quoted[2] }
+  if (/^(?:🚨|⚠|┄|╔|❌ [A-Z]+\.?#)/u.test(text)) return { rule: text, parts: [text], at: '<section>' }
+  if (text.startsWith('• ')) return { rule: text, parts: null, at: '' } // 缺哪一項寫在句子裡,只認逐字相同
+  if (!/^(?:- |🔍|\[)/u.test(text)) return null
+  // 規則句 = 括號外、第一個「→」之前(後面是怎麼改);括號裡帶數字的是位置(第 # 行 …),引規格(.md)或教豁免的不是
+  const at = []
+  const parts = ['']
+  let group = ''
+  let depth = 0
+  for (const char of text.replace(/^- /, '')) {
+    if ('(（'.includes(char) && depth++ === 0) group = ''
+    if (depth) group += char
+    else if (char === '→') break
+    else parts[parts.length - 1] += char
+    if (')）'.includes(char) && depth && --depth === 0) {
+      parts.push('')
+      if (!group.includes('.md') && group.includes('#')) at.push(group)
+    }
+  }
+  return { rule: parts.join('').replace(/\s+/g, ' ').trim(), parts: parts.map((part) => part.trim()).filter(Boolean), at: at.join('') }
+}
+/**
+ * 同一條規則換了說法:舊的那句檢查裡已經找不到、新的這句整句寫死在檢查裡,而且兩句有一半以上的字(相鄰兩字)相同。
+ * 新的這句夾著抓到的內容(名字、class)就不算換說法 —— 分不出是改字還是抓到別的東西,照擋。
+ */
+const isRewordedRule = (from, to, hookText) => {
+  if (from.rule === to.rule) return true
+  if (!from.rule || !to.rule || !from.parts || !to.parts || from.parts.every((part) => hookText.includes(plainHookText(part))) || !to.parts.every((part) => hookText.includes(plainHookText(part)))) return false
+  const pairs = (value) => new Set([...value].slice(0, -1).map((char, index) => char + [...value][index + 1]))
+  const [left, right] = [pairs(from.rule), pairs(to.rule)]
+  return 4 * [...left].filter((pair) => right.has(pair)).length > left.size + right.size
+}
+/**
+ * 一格(同檔、同檢查)的報告行 vs 登記過的行。
+ * fresh = 沒登記的發現;stale = 登記過、現在沒有的發現;kept = [登記過的, 現在的那一行](含只換了說法的);notes = 換過字的說明行。
+ */
+const compareContentDebt = ({ file, hook, rows }, recorded) => {
+  const kept = []
+  const available = [...recorded]
+  const left = rows.filter((row) => {
+    // 「• 」是後來才補的記號:登記時沒有它,還是同一筆
+    const unmarked = row.text.startsWith('• ') ? contentDebtFingerprint(row.text.slice(2)) : row.fingerprint
+    const at = available.findIndex((item) => item.fingerprint === row.fingerprint || item.fingerprint === unmarked)
+    if (at >= 0) kept.push([available.splice(at, 1)[0], row])
+    return at < 0
+  })
+  if (!recorded.length || !rows.length || !rows.some((row) => contentDebtFinding(row.text))) return { fresh: left, stale: available, kept, notes: [] }
+  const hookText = hookTextOf(hook)
+  const fileText = normalizeContentDebtText(file, [])
+  const fixedText = (row) => !/^[!-~]+$/.test(row.text) && row.text.split(fileText).every((part) => isFixedHookText(part, hookText))
+  const fresh = []
+  const notes = []
+  for (const row of left) {
+    const finding = contentDebtFinding(row.text)
+    if (!finding) { (fixedText(row) ? notes : fresh).push(row); continue }
+    const captured = contentDebtCaptured(row.text, hookText)
+    const at = available.findIndex((item) => {
+      // 存滿上限的登記看不到後面的字:存下的那一段要逐字相同,而且這一行後面只剩檢查自己寫死的字(改的是說明)。
+      // 後面還有抓到的內容(例:很長的一行程式)就分不出是不是同一筆,照擋
+      if (item.text.length >= CONTENT_DEBT_TEXT_LIMIT) {
+        return row.text.startsWith(item.text) && contentDebtCaptured(row.text, hookText, plainHookText(item.text).length).length === 0
+      }
+      const known = contentDebtFinding(item.text)
+      // 登記時沒報位置(at 是空的)= 那時就是整檔算一筆;之後開始報位置,還是同一筆
+      return known !== null && (known.at === finding.at || (known.rule !== '' && known.at === ''))
+        && recordedHolds(item.text, captured) && isRewordedRule(known, finding, hookText)
+    })
+    if (at >= 0) kept.push([available.splice(at, 1)[0], row])
+    else fresh.push(row)
+  }
+  return { fresh, stale: available.filter((item) => contentDebtFinding(item.text)), kept, notes }
+}
 const contentDebtBaselineByKey = new Map((contentDebtBaseline?.entries || []).map((entry) => [contentDebtEntryKey(entry), entry]))
+const compareWithBaseline = (observed) => compareContentDebt(observed, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || [])
 // 有基準或要算提案 / 列清單(--list 也要完整,才會等於 --record 登記的集合)時,每個檔案的每支 hook 都要
 // 重播完(不能停在第一個違規),比對才完整。
 const completeContentReplay = Boolean(contentDebtBaseline) || contentDebtProposalMode !== undefined
@@ -4274,6 +4486,47 @@ const contentViolationDiagnostics = new Set()
 
 const replaySkippedForPreexistingBlocker = diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 let verifiedReplayCorpus = null
+const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
+// Git provides candidates, never the release inventory. Only ordinary edits under
+// app source trees can narrow replay. Unknown paths, deletions, renames,
+// hidden index entries, missing Git or a clean tree select the normal full run.
+const previewScope = () => {
+  if (!closedRepositoryGitReady || replaySkippedForPreexistingBlocker) return null
+  const git = (...argv) => {
+    const result = runClosedGit(argv, { cwd: repo, output: 'buffer' })
+    if (result.status !== 0 || result.error) throw new Error('unavailable Git inventory')
+    return strictUtf8.decode(result.stdout)
+  }
+  try {
+    const head = git('rev-parse', '--verify', 'HEAD')
+    const index = git('ls-files', '-v', '-z')
+    const status = git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', '--ignore-submodules=none')
+    if (!head.trim() || !index.endsWith('\0') || !status.endsWith('\0')) return null
+    const tracked = new Set()
+    for (const row of index.slice(0, -1).split('\0')) {
+      if (!row.startsWith('H ')) return null
+      tracked.add(row.slice(2))
+    }
+    const changed = new Set()
+    for (const row of status.slice(0, -1).split('\0')) {
+      const path = row.slice(3)
+      if (!/^(?: M|M |MM|A |AM|\?\?) /.test(row) || !canonicalManagedRepositoryPath(path)
+        || !/^apps\/[^/]+\/src\//.test(path) || !(UNDEFINED_UTILITY_SOURCE.test(path) || path.endsWith('.css'))) return null
+      changed.add(path)
+    }
+    const files = []
+    for (const file of sourceFiles) {
+      const path = relative(repo, file).replaceAll('\\', '/')
+      if (changed.has(path)) files.push(file)
+      else if (!tracked.has(path)) return null
+    }
+    if (!files.length || files.length !== changed.size || files.length === sourceFiles.length) return null
+    return { files, key: sha256(JSON.stringify([head, index, status])) }
+  } catch { return null }
+}
+const preview = tryPreview ? previewScope() : null
+if (tryPreview && !preview) console.error('Preview scope unavailable or ambiguous. Running the complete governance check.')
+const replayFiles = preview?.files ?? sourceFiles
 const replaySourceCaptures = new Map()
 const replaySourceChangeDiagnostics = new Set()
 const addReplaySourceChange = (file, message, evidence = undefined) => {
@@ -4365,7 +4618,11 @@ const startReplayChild = (command, commandArgs, options) => {
   for (const stream of ['stdout', 'stderr']) {
     child[stream].on('data', (chunk) => {
       const room = options.maxBuffer - outputBytes[stream]
-      if (room <= 0) return
+      // 分兩塊送達也要驗總上限。前一塊剛好填滿時，下一個 byte 就超量。
+      if (room === 0) {
+        if (chunk.length && !error) terminate('ENOBUFS')
+        return
+      }
       if (chunk.length > room) {
         output[stream].push(chunk.subarray(0, room))
         outputBytes[stream] = options.maxBuffer
@@ -4434,6 +4691,7 @@ if (
     return {
       command: plan.replayRuntime,
       args: [plan.hookPath],
+      timingLabel: `${hook.event}:${hook.sourceHook || hook.file}`,
       options: {
         cwd: repo,
         input: Buffer.from(payload),
@@ -4490,21 +4748,32 @@ if (
   }
   const replayJobs = new Map()
   let nextReplayLaunch = 0
-  let runningReplayChildren = 0
+  let occupiedReplaySlots = 0
+  const needsReplayRetry = (replay, attempt) => replay.error?.code === 'ETIMEDOUT' && attempt < replayChildMaxAttempts
   let replayLaunchesStopped = false
   let replayLaunchFailure = null
-  const launchReplay = (invocation) => {
+  const launchReplay = (invocation, attempt = 1) => {
     closedToolProfile.verify()
-    runningReplayChildren += 1
+    if (attempt === 1) occupiedReplaySlots += 1
+    const startedAt = process.hrtime.bigint()
     const child = startReplayChild(invocation.command, invocation.args, invocation.options)
-    child.result.then(() => {
-      runningReplayChildren -= 1
+    child.result.then((replay) => {
+      const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6
+      const timing = replayHookTiming.get(invocation.timingLabel) || { executions: 0, totalMs: 0, maxMs: 0 }
+      timing.executions += 1
+      timing.totalMs += elapsedMs
+      timing.maxMs = Math.max(timing.maxMs, elapsedMs)
+      replayHookTiming.set(invocation.timingLabel, timing)
+      // 逾時若還要重試，沿用同一個名額。否則補位和重試會搶到同一個空位，超過並行上限。
+      if (needsReplayRetry(replay, attempt)) return
+      occupiedReplaySlots -= 1
       pumpReplayLaunches()
     })
     return { ...child, invocation }
   }
-  // 副檔名預篩(BL-152 第 3 步):排程端與處理端共用同一支判定。
-  const replayPairInScope = (file, hook) => replayReference || replayPathInScope(file, hook.pathSuffixes)
+  // 副檔名預篩(BL-152 第 3 步)+ 內容預篩(BL-626):排程端與處理端共用同一支判定。
+  const replayPairInScope = (file, body, hook) => replayReference
+    || (replayPathInScope(file, hook.pathSuffixes) && replayContentInScope(body, hook.contentAny))
   // 排程:照 (檔, hook) 順序啟動;同時在跑的 ≤ replayConcurrency,已啟動未處理的 ≤ 2 × replayConcurrency(輸出暫存有上限)。
   // 已啟動未處理的以 replayJobs 的筆數算(預篩跳過的 (檔, hook) 不佔名額,否則一長串被跳過的會把並行度壓下來)。
   const pumpReplayLaunches = () => {
@@ -4512,8 +4781,8 @@ if (
       while (
         !replayLaunchesStopped
         && replayLaunchFailure === null
-        && nextReplayLaunch < sourceFiles.length * replayHookCount
-        && runningReplayChildren < replayConcurrency
+        && nextReplayLaunch < replayFiles.length * replayHookCount
+        && occupiedReplaySlots < replayConcurrency
         && replayJobs.size < replayConcurrency * 2
       ) {
         const index = nextReplayLaunch
@@ -4521,10 +4790,10 @@ if (
         const hookIndex = index % replayHookCount
         // 處理端會在第一支前提不成立的 hook 停下,那支與之後的 hook 不啟動。
         if (firstReplayPlanFailure !== -1 && hookIndex >= firstReplayPlanFailure) continue
-        const file = sourceFiles[Math.floor(index / replayHookCount)]
-        if (!replayPairInScope(file, replayHooks[hookIndex])) continue
+        const file = replayFiles[Math.floor(index / replayHookCount)]
         const record = readReplaySource(file)
         if (record.error) continue
+        if (!replayPairInScope(file, record.body, replayHooks[hookIndex])) continue
         replayJobs.set(index, launchReplay(replayInvocation(file, record.body, replayHooks[hookIndex], replayHookPlans[hookIndex])))
       }
     } catch (error) {
@@ -4536,8 +4805,9 @@ if (
     for (const child of replayJobs.values()) child.kill()
     replayJobs.clear()
   }
-  outer: for (let fileIndex = 0; fileIndex < sourceFiles.length; fileIndex += 1) {
-    const file = sourceFiles[fileIndex]
+  const replayStartedAt = process.hrtime.bigint()
+  outer: for (let fileIndex = 0; fileIndex < replayFiles.length; fileIndex += 1) {
+    const file = replayFiles[fileIndex]
     const repositoryFile = relative(repo, file).replaceAll('\\', '/')
     const record = readReplaySource(file)
     if (record.captured) replaySourceCaptures.set(file, record.captured)
@@ -4555,8 +4825,8 @@ if (
       const index = fileIndex * replayHookCount + hookIndex
       pumpReplayLaunches()
       if (replayLaunchFailure) throw replayLaunchFailure
-      if (!replayPairInScope(file, hook)) {
-        // 這支 hook 宣告不看這種副檔名(它自己的第一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
+      if (!replayPairInScope(file, record.body, hook)) {
+        // 這支 hook 宣告不看這種副檔名、或這份內容沒有它要的字(它自己那一道就是 exit 0、不出聲):不啟動,當成已重播、沒有違規 ——
         // 內容欠債的「這一格有沒有重播過」照算,過期判定與不預篩時相同。
         contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hook.sourceHook || hook.file, hook.event))
         replayPrefilteredPairs += 1
@@ -4568,12 +4838,9 @@ if (
       let replay = await job.result
       closedToolProfile.verify()
       let replayAttempt = 1
-      while (
-        replay.error?.code === 'ETIMEDOUT'
-        && replayAttempt < replayChildMaxAttempts
-      ) {
+      while (needsReplayRetry(replay, replayAttempt)) {
         replayAttempt += 1
-        replay = await launchReplay(job.invocation).result
+        replay = await launchReplay(job.invocation, replayAttempt).result
         closedToolProfile.verify()
       }
       replayExecutionCount += 1
@@ -4624,11 +4891,15 @@ if (
       contentDebtReplayedPairs.add(contentDebtPairKey(repositoryFile, hookName, hook.event))
       if (interpreted.kind === 'content-violation') {
         const ruleId = hook.outputMode === 'diagnostic' ? 'GOV-CONTENT-003' : 'GOV-CONTENT-001'
-        const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, items: contentDebtItems(interpreted.detail) }
+        const observed = { ruleId, file: repositoryFile, hook: hookName, event: hook.event, rows: contentDebtReportLines(interpreted.detail) }
         contentDebtObserved.set(contentDebtEntryKey(observed), observed)
+        for (const cls of recordedRegistryClasses(observed)) {
+          if (!registeredClassesByFile.has(repositoryFile)) registeredClassesByFile.set(repositoryFile, new Set())
+          registeredClassesByFile.get(repositoryFile).add(cls)
+        }
         // 給人看的是 hook 報告的原文(行號、數字都在、照報告順序、整份):2026-12-01(BL-157)以前只給前 8 行(沒有基準時)
         // 或 8 筆正規化後的指紋文字(數字全換成 #、照雜湊排序),產品看不出擋在哪一行。
-        const reportLines = contentDebtReportLines(interpreted.detail)
+        const reportLines = observed.rows
         if (!completeContentReplay) {
           add(ruleId, 'BLOCKER', `${relative(repo, file)} violates ${hookName} (${hook.event})`, reportLines.map((item) => item.line).join(' | '))
           contentViolationDiagnostics.add(diagnostics.at(-1))
@@ -4637,17 +4908,16 @@ if (
           continue
         }
         const recorded = contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []
-        const unrecorded = contentDebtMinus(observed.items, recorded)
+        const unrecorded = compareWithBaseline(observed).fresh
         if (unrecorded.length) {
           // 計數單位 = hook 報告的一行(指紋的粒度),不是一處違規:這一格沒有任何登記時,整份報告(含 hook 固定的說明文字)
           // 都是新的,數字會遠大於被擋的程式行數 —— 訊息照實說。顯示的是基準外那幾行的原文、照報告順序;
           // 正規化後長得一樣的幾行只比數量、不比位置,多出來的顯示報告裡較後面的那幾行。
-          const shown = contentDebtMinus(reportLines, recorded)
           add(
             ruleId,
             'BLOCKER',
             `${relative(repo, file)} violates ${hookName} (${hook.event})${contentDebtBaseline ? `; ${unrecorded.length} reported line(s) are not in ${CONTENT_DEBT_BASELINE_PATH}${recorded.length ? '' : ' (this file has no recorded debt for this hook, so its whole report is new)'}` : ''}`,
-            (contentDebtBaseline ? shown : reportLines).map((item) => item.line).join(' | '),
+            (contentDebtBaseline ? unrecorded : reportLines).map((item) => item.line).join(' | '),
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }
@@ -4655,6 +4925,7 @@ if (
     }
   }
   stopReplayLaunches()
+  replayWallMs = Number(process.hrtime.bigint() - replayStartedAt) / 1e6
 }
 if (verifiedReplayCorpus) {
   try {
@@ -4675,17 +4946,16 @@ if (verifiedReplayCorpus) {
 //   有多個入口、或共用層(每個 app 的建置都吃它)→ 任一份入口產生得出就不算錯。
 // - TypeScript 與 Tailwind 從產品 repo 解析(@qijenchen/design-system 依賴 typescript;Tailwind 是產品自己的建置工具),
 //   不從 checker 所在處解析(setup:all 從私有快照執行 checker)。載不起來 = 儀器失效,照擋並寫原因,不默默放行。
-// - 沒有豁免標記(不看 @ds-workaround 或任何標記)。已經存在的發現與 hook 重播的內容發現同一套內容欠債基準:
-//   npm run governance:debt -- --record 登記(要寫誰、為什麼)、登記數照報、新增的照擋、修掉的要 --prune(基準只准縮小)。
-//   不另開第二條路;也因為不收進基準的話,升級前已登記的欠債(例:shadcn 相容別名 bg-popover,hook 早就擋、已登記)
-//   升級後會被這道新檢查重擋、而且沒有任何出路(2026-12-11 test-consumer-governance 內容欠債夾具實測)。
-// - 欠債的一格 = 規則 + 檔 + hook(undefined-tailwind-utility)+ event(governance:check);一行 = `"class" at 行:欄`,
-//   比對時數字正規化(行號變動不算新發現),同名多處照數量比。儀器失效不算完整掃描:--record / --list 照拒絕。
-// 位置:必須在「內容欠債收尾」之前(收尾要看到這裡的發現,才算得出待移除與未登記)。
-const UNDEFINED_UTILITY_SOURCE = /\.(?:[cm]?[jt]sx?)$/
+// - 沒有豁免標記(不看 @ds-workaround 或任何標記),也不能登記成內容欠債(BL-438,同 ESLint 規則 no-undefined-tailwind-utility:
+//   產生不出樣式的 class 沒有合法用途):登記沒有到期日,登記了就把寫錯的 class 永久凍住。
+//   唯一不重擋的情況 = 同一個檔的同一個 class 已由 token registry 檢查登記過(例:shadcn 相容別名 bg-popover)——
+//   那是同一處欠債,已經照報、只准縮小,不要求登記第二次(recordedRegistryClasses)。
+// - 儀器失效不算完整掃描:--record / --list 照拒絕。
+// 位置:必須在內容重播之後(要先知道哪些 class 已登記)、「內容欠債收尾」之前(舊條目算待移除)。
 const TAILWIND_ENTRY_IMPORT = /@import\s+(?:url\(\s*)?['"]tailwindcss['"]/
-const undefinedUtilityEvidence = { files: 0, findings: 0, themes: [], unavailable: [] }
+const undefinedUtilityEvidence = { files: 0, findings: 0, alreadyRecorded: 0, themes: [], unavailable: [] }
 let undefinedUtilityComplete = true
+const undefinedUtilityBlocked = []
 {
   const productRoots = [
     ...new Set(sourceFiles
@@ -4753,18 +5023,15 @@ let undefinedUtilityComplete = true
         contentDebtReplayedPairs.add(contentDebtPairKey(rel, UNDEFINED_UTILITY_DEBT_HOOK, UNDEFINED_UTILITY_DEBT_EVENT))
         if (findings.length === 0) continue
         undefinedUtilityEvidence.findings += findings.length
-        const detail = findings.map((finding) => `"${finding.cls}" at ${finding.line}:${finding.column + 1}`).join('\n')
-        const observed = { ruleId: UNDEFINED_UTILITY_RULE, file: rel, hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: contentDebtItems(detail) }
-        contentDebtObserved.set(contentDebtEntryKey(observed), observed)
-        // 基準外的那幾處才擋(沒有基準 = 全部);同名多處只比數量,多出來的是報告裡較後面的那幾處(與 hook 重播同一個規則)。
-        const rows = contentDebtReportLines(detail).map((row, index) => ({ ...row, finding: findings[index] }))
-        const shown = completeContentReplay ? contentDebtMinus(rows, contentDebtBaselineByKey.get(contentDebtEntryKey(observed))?.items || []) : rows
-        for (const { finding } of shown) {
+        const blocked = findings.filter((finding) => !(completeContentReplay && isRegisteredClass(rel, finding.cls)))
+        undefinedUtilityEvidence.alreadyRecorded += findings.length - blocked.length
+        if (blocked.length) undefinedUtilityBlocked.push({ hook: UNDEFINED_UTILITY_DEBT_HOOK, event: UNDEFINED_UTILITY_DEBT_EVENT, items: blocked })
+        for (const finding of blocked) {
           add(
             UNDEFINED_UTILITY_RULE,
             'BLOCKER',
             `${rel}:${finding.line}:${finding.column + 1} "${finding.cls}" looks like a Tailwind utility, but the theme this code is built with (${themeLabel}) produces no style for it; the page silently falls back to the inherited value (text color, border color, font size) and nothing else reports it`,
-            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker; a finding that already existed before this check can be recorded as content debt with ${CONTENT_DEBT_COMMAND} -- --record (it stays reported, and new ones still block).`,
+            `Use a token the design system defines: colors are listed in node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md (semantic.css, "Tailwind utility 一覽"), type sizes in src/tokens/typography/typography.spec.md. A class you add yourself (@theme, @utility, or a plain class) must be defined in the CSS entry the app builds with. There is no exemption marker and it cannot be recorded as content debt: fix the class.`,
           )
           contentViolationDiagnostics.add(diagnostics.at(-1))
         }
@@ -4785,7 +5052,8 @@ if (contentDebtBaseline && contentReplayComplete) {
   for (const entry of contentDebtBaseline.entries) {
     const pairKnown = !sourceFileSet.has(entry.file) || contentDebtReplayedPairs.has(contentDebtPairKey(entry.file, entry.hook, entry.event))
     if (!pairKnown) continue
-    const stale = contentDebtMinus(entry.items, contentDebtObserved.get(contentDebtEntryKey(entry))?.items || [])
+    const observed = contentDebtObserved.get(contentDebtEntryKey(entry))
+    const stale = observed ? compareWithBaseline(observed).stale : entry.items
     if (stale.length) contentDebtStale.push({ entry, stale })
   }
   for (const { entry, stale } of contentDebtStale) {
@@ -4828,11 +5096,36 @@ evidence.contentDebt = {
   unrecordedViolations: contentViolationDiagnostics.size,
   staleEntries: contentDebtStale.length,
   registrations: (contentDebtBaseline?.registrations || []).map((registration) => ({ ...registration })),
+  // 這次重播每支檢查擋到幾格(檔 × hook)幾行(登記過的欠債也算:登記 ≠ 合規),BL-711 回傳給 DS 的「擋了幾次」;
+  // 重播被跳過(staticReplay.skippedForPreexistingBlocker)時是空的 —— 讀的一方要當「沒量到」,不是 0。
+  blockedByCheck: Object.fromEntries([...contentDebtObserved.values(), ...undefinedUtilityBlocked]
+    .reduce((byCheck, observed) => {
+      const key = `${observed.event}:${observed.hook}`
+      const row = byCheck.get(key) || { cells: 0, lines: 0 }
+      row.cells += 1
+      row.lines += observed.rows?.length ?? observed.items.length
+      return byCheck.set(key, row)
+    }, new Map())
+    .entries()
+  ),
 }
+evidence.contentDebt.blockedByCheck = Object.fromEntries(Object.entries(evidence.contentDebt.blockedByCheck).sort(([a], [b]) => compareUtf8Bytes(a, b)))
 // 豁免清單(2026-11-27 r72;user 同日 model2 留言「當消費者有合理的理由想要修正應該也要給予可以調整的空間吧？…
 // 若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」,交接資料夾 notes/decisions/morning-151-answers.md)。
 // 只讀、不擋、不進 attestationDigest:產品程式碼裡每個「標記: 理由」形狀的豁免,依標記名計數,讓 DS 定期回看哪些規則常被豁免、
 // 回頭補規格沒想到的情境。evidence.exemptions 有逐筆清單(檔:行 + 理由);文字模式印一行各規則被豁免幾次。
+// 只認註解記號後面緊接的標記(BL-289):正規式與 hook 的放行端逐字相同(ds-canonical/hooks/lib/_hook_integrity.sh GOVERNANCE_REAL_MARKER_RE),
+// 說明文字、字串裡提到的標記兩邊都不算 —— 不會有「放行了卻沒計數」或反過來。
+const REAL_MARKER = new RegExp(String.raw`(?:[^"\x27\x60\\]|\\.|"(?:[^"\\]|\\.)*"|(?!(?<=[A-Za-z])\x27[A-Za-z])\x27(?:[^\x27\\]|\\.)*\x27|\x60(?:[^\x60\\]|\\.)*\x60|(?<=[A-Za-z])\x27(?=[A-Za-z])|"(?![^"]*")|\x27(?![^\x27]*\x27)|\x60(?![^\x60]*\x60)|\\$)*?(?:(?:(?<![^\s{}\[\];,()>0-9])(?:/\*+|//+|<!--|#)|(?<![^\n])[ \t]*\**)[ \t]*((?:@[a-z][a-z0-9-]*[ \t]+)*@[a-z][a-z0-9-]*))`, 'y')
+const realMarkerStarts = (line) => {
+  const starts = new Set()
+  REAL_MARKER.lastIndex = 0
+  for (let match; (match = REAL_MARKER.exec(line)); ) {
+    const at = match.index + match[0].length - match[1].length
+    for (const mark of match[1].matchAll(/@/g)) starts.add(at + mark.index)
+  }
+  return starts
+}
 const EXEMPTION_MARKER_PATTERN = /(?:@((?:[a-z][a-z0-9]*-)+(?:ok|allow|skip))|(?<![\w@-])(any-allow|code-quality-allow|overlay-handcraft-allow|menu-item-handcraft-allow)):/g
 const exemptionEntries = []
 for (const file of sourceFiles) {
@@ -4845,7 +5138,9 @@ for (const file of sourceFiles) {
     continue
   }
   text.split(/\r?\n/).forEach((line, index) => {
+    const real = realMarkerStarts(line)
     for (const match of line.matchAll(EXEMPTION_MARKER_PATTERN)) {
+      if (match[1] && !real.has(match.index)) continue
       const reason = line.slice(match.index + match[0].length).split(/\*\/|-->/)[0].trim().replace(/\}+$/, '').trim()
       exemptionEntries.push({ file: rel, line: index + 1, marker: match[1] || match[2], reason })
     }
@@ -4868,36 +5163,51 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-002 標記格式不對,或編號不在任何未結列的 dsBacklog(沒登記的暫時做法)→ 擋
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
+//   GOV-DS-UPGRADE-001 / 002 升版逐條交代(同一個檔的 dsUpgrade)沒寫完 / 沒做 → 擋,見下方該段
 // 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
-const DS_BACKLOG_ID = /^BL-\d{3}$/
+const DS_BACKLOG_ID = /^BL-\d{3,}$/
 const DS_WORKAROUND_SOURCE = /\.(?:[cm]?[jt]sx?|mdx|css|html|sh|py)$/
-// 標記只認註解記號後面緊接的 @ds-workaround(BL-202):// /* {/* # <!-- 或區塊註解續行開頭的 *。記號在行首,或前一個字是
-// 空白 { ; , ) >(程式後面接的註解),而且記號前面同一行的引號都成對(不在字串裡)。註解說明文字提到標記名稱
+// 標記只認註解記號後面緊接的 @ds-workaround(BL-202;判法 = 上面 REAL_MARKER,與豁免標記同一條)。註解說明文字提到標記名稱
 // (「這裡不標 @ds-workaround」)、字串與正則裡的字樣都不是標記;寫成標記形狀但格式不對的照樣是 GOV-DS-WORKAROUND-002。
-const DS_WORKAROUND_CONTINUATION = /^\s*\*+[ \t]*@ds-workaround(?![\w-])(.*)$/
-const DS_WORKAROUND_AFTER_OPENER = /(?:^|[\s{;,)>])(?:\/\/+|\/\*+|<!--|#)[ \t]*@ds-workaround(?![\w-])/g
 const dsWorkaroundMarkerRest = (line) => {
-  const continuation = DS_WORKAROUND_CONTINUATION.exec(line)
-  if (continuation) return continuation[1]
-  for (const opener of line.matchAll(DS_WORKAROUND_AFTER_OPENER)) {
-    const before = line.slice(0, opener.index + 1)
-    // 單引號夾在兩個字母中間是撇號(don't),不是字串的開頭或結尾
-    const unpaired = [/"/g, /`/g, /(?<!\p{L})'|'(?!\p{L})/gu].some((quote) => (before.match(quote) || []).length % 2 === 1)
-    if (!unpaired) return line.slice(opener.index + opener[0].length)
+  for (const start of realMarkerStarts(line)) {
+    if (/^@ds-workaround(?![\w-])/.test(line.slice(start))) return line.slice(start + '@ds-workaround'.length)
   }
   return null
 }
-const DS_WORKAROUND_FORM = /^\s+(BL-\d{3}):\s*(\S.*)$/
+const DS_WORKAROUND_FORM = /^\s+(BL-\d{3,}):\s*(\S.*)$/
 const WAITING_ON_DS_TEXT = /等上游|等\s*DS|等設計系統|waiting (?:on|for) (?:the )?(?:upstream|design[ -]?system|DS)\b/i
 const productBacklogFile = join(repo, PRODUCT_BACKLOG_PATH)
+// 升版逐條交代的紀錄(寫的人 = 套件 tools/codemods/accounting.mjs `account`;格式的唯一住處 = consumer-governance.md「Accounting for an upgrade」)。
+// 形狀不對 = 待辦檔形狀不對(GOV-BACKLOG-001);答案沒寫完由下面的 GOV-DS-UPGRADE-001 擋,不是形狀問題。
+const DS_UPGRADE_OUTCOMES = ['changed', 'not-applicable', 'backlog', 'pending']
+const dsUpgradeShapeProblems = (account) => {
+  const text = (value) => typeof value === 'string' && value.trim().length > 0
+  if (!account || typeof account !== 'object' || Array.isArray(account)) return ['dsUpgrade must be an object']
+  const problems = Object.keys(account).filter((key) => !['from', 'to', 'entries', 'auto'].includes(key)).map((key) => `dsUpgrade has an unknown key ${key}`)
+  if (!text(account.from) || !text(account.to)) problems.push('dsUpgrade.from and dsUpgrade.to must name the two versions')
+  for (const state of ['clear', 'checked']) if (!Array.isArray(account.auto?.[state]) || account.auto[state].some((id) => !text(id))) problems.push(`dsUpgrade.auto.${state} must be a list of ledger ids`)
+  if (!Array.isArray(account.entries)) return [...problems, 'dsUpgrade.entries must be an array']
+  const seen = new Set()
+  account.entries.forEach((row, index) => {
+    const at = `dsUpgrade.entries[${index}]`
+    if (!row || typeof row !== 'object' || Array.isArray(row)) { problems.push(`${at} must be an object`); return }
+    for (const key of Object.keys(row)) if (!['id', 'outcome', 'note', 'item'].includes(key)) problems.push(`${at} has an unknown key ${key}`)
+    if (!text(row.id)) problems.push(`${at}.id is empty`)
+    else if (seen.has(row.id)) problems.push(`${at}.id ${row.id} is duplicated`)
+    seen.add(row.id)
+    if (!DS_UPGRADE_OUTCOMES.includes(row.outcome)) problems.push(`${at}.outcome must be one of ${DS_UPGRADE_OUTCOMES.join(' / ')}`)
+  })
+  return problems
+}
 const productBacklogProblems = (document) => {
   const problems = []
   const text = (value) => typeof value === 'string' && value.trim().length > 0
   if (!document || typeof document !== 'object' || Array.isArray(document)) return ['the top level must be an object { schemaVersion: 1, items: [...] }']
-  for (const key of Object.keys(document)) if (!['$comment', 'schemaVersion', 'items'].includes(key)) problems.push(`unknown top-level key ${key}`)
+  for (const key of Object.keys(document)) if (!['$comment', 'schemaVersion', 'items', 'dsUpgrade'].includes(key)) problems.push(`unknown top-level key ${key}`)
   if (document.schemaVersion !== 1) problems.push('schemaVersion must be 1')
   if (!Array.isArray(document.items)) return [...problems, 'items must be an array']
   const ids = new Set()
@@ -4923,9 +5233,11 @@ const productBacklogProblems = (document) => {
     if (item.status === 'done' && !text(item.doneRef)) problems.push(`${at} is done without doneRef (the commit or PR that finished it)`)
     if (item.status === 'dropped' && !text(item.droppedReason)) problems.push(`${at} is dropped without droppedReason`)
   })
+  if (document.dsUpgrade !== undefined) problems.push(...dsUpgradeShapeProblems(document.dsUpgrade))
   return problems
 }
 let productBacklogItems = []
+let dsUpgradeAccount = null
 let productBacklogValid = true
 if (pathEntryExists(productBacklogFile)) {
   let problems
@@ -4933,13 +5245,89 @@ if (pathEntryExists(productBacklogFile)) {
     if (!repositoryPathIsSafe(productBacklogFile) || !isRegularFile(productBacklogFile)) throw new Error('it must be one regular repository file')
     const document = JSON.parse(readFileSync(productBacklogFile, 'utf8'))
     problems = productBacklogProblems(document)
-    if (!problems.length) productBacklogItems = document.items
+    if (!problems.length) {
+      productBacklogItems = document.items
+      dsUpgradeAccount = document.dsUpgrade ?? null
+    }
   } catch (error) {
     problems = [error?.message || String(error)]
   }
   if (problems.length) {
     productBacklogValid = false
     add('GOV-BACKLOG-001', 'BLOCKER', `${PRODUCT_BACKLOG_PATH} is invalid (format: governance/consumer-governance.md, Backlog and handoff)`, problems.slice(0, 8).join(' | '))
+  }
+}
+/** 兩個發布版號的先後(-1 / 0 / 1);不是完整版號、或帶 `+build` → 丟錯。 */
+const compareReleaseVersions = (left, right) => {
+  const order = [left, right].some((value) => String(value).includes('+')) ? null : compareLifecycleSemver(left, right)
+  if (order === null) throw new Error(`not a semver version:${left} / ${right}`)
+  return order
+}
+// ── 升版逐條交代 ──
+// 只讀紀錄,不重算哪些要交代(那要掃全部程式,由 `account` 做)。
+//   GOV-DS-UPGRADE-001 紀錄裡還有沒交代的條目、答案缺理由、或待辦編號不在清單上 → 擋
+//   GOV-DS-UPGRADE-002 已裝版本比紀錄新,或 git 裡看得到升過版卻沒有紀錄 → 擋
+// 不擋:從沒升過版;退版(已裝版本比紀錄或前一版舊,沒有要交代的);程式檔全部跟已裝版本附的產品範本一字不差
+// (範本倉庫每一版由發版整份換新、剛建好還沒寫東西的專案:沒有產品自己的程式要交代)。
+// 還沒有紀錄時要從 git 讀升版前的版本。這份簽出看不到(淺層 clone,例:CI 只抓一個 commit;不是 git)→ 不擋,
+// 但輸出要講「沒有查」,不默默過(evidence.dsUpgradeUnseen)。有了紀錄就不靠 git。
+const accountDsUpgradeCommand = (from) => `npm run ds:migrate -- account --root .${from ? ` --from ${from}` : ''}`
+/** before = 升版前的版本(沒升過 / 退版 = null);unseen = 這份簽出看不到升版前的版本。 */
+const upgradedFromInGit = (installed) => {
+  if (!installed) return { before: null }
+  if (!closedRepositoryGitReady) return { before: null, unseen: '不是 git 簽出' }
+  const git = (args) => {
+    try {
+      const result = runClosedGit(args, { cwd: repo, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() : null
+    } catch { return null }
+  }
+  const declared = (revision) => {
+    try {
+      const manifest = JSON.parse(git(['show', `${revision}:package.json`]) || 'null')
+      return manifest?.dependencies?.['@qijenchen/design-system'] ?? manifest?.devDependencies?.['@qijenchen/design-system'] ?? null
+    } catch { return null }
+  }
+  const head = declared('HEAD')
+  const older = (version) => { try { return Boolean(version) && compareReleaseVersions(version, installed) < 0 } catch { return false } }
+  if (head && head !== installed) return { before: older(head) ? head : null }
+  const commit = git(['log', '-1', '--format=%H', `-S"@qijenchen/design-system": "${installed}"`, '--', 'package.json'])
+  const before = commit ? declared(`${commit}^`) : null
+  if (before) return { before: older(before) ? before : null }
+  return { before: null, ...(git(['rev-parse', '--is-shallow-repository']) === 'true' ? { unseen: '簽出的 git 歷史不夠深' } : {}) }
+}
+const onlyShippedTemplate = () => {
+  try {
+    const shipped = JSON.parse(readFileSync(join(dsRoot, 'product-template/manifest.json'), 'utf8'))
+    if (shipped.designSystemVersion !== dsPkg.version) return false
+    const digests = new Map(shipped.files.map((file) => [file.path, file.sha256]))
+    const code = sourceFiles.filter((file) => /\.(?:[cm]?[jt]sx?|css|html)$/.test(file))
+    return code.length > 0 && code.every((file) => digests.get(relative(repo, file).replaceAll('\\', '/')) === sha256(readFileSync(file)))
+  } catch { return false }
+}
+evidence.dsUpgradeAccount = dsUpgradeAccount && {
+  from: dsUpgradeAccount.from,
+  to: dsUpgradeAccount.to,
+  entries: dsUpgradeAccount.entries.length,
+  unanswered: [],
+}
+if (productBacklogValid && dsPkg?.version) {
+  // setup:all 停在這裡會移除剛裝的 node_modules,而交代用的指令就在裡面 → 訊息要先講怎麼把相依裝回來
+  const how = '(if setup:all stopped here, it removed node_modules: run npm ci --legacy-peer-deps --ignore-scripts first; governance/consumer-governance.md, Accounting for an upgrade)'
+  const recordIsAhead = () => { try { return compareReleaseVersions(dsUpgradeAccount.to, dsPkg.version) > 0 } catch { return false } }
+  if (dsUpgradeAccount && recordIsAhead()) evidence.dsUpgradeAccount.aheadOfInstalled = true
+  else if (dsUpgradeAccount) {
+    const ids = new Set(productBacklogItems.map((item) => item.id))
+    const answered = (row) => row.outcome === 'backlog' ? ids.has(row.item) : row.outcome !== 'pending' && typeof row.note === 'string' && row.note.trim().length > 0
+    const unanswered = dsUpgradeAccount.entries.filter((row) => !answered(row)).map((row) => row.id)
+    evidence.dsUpgradeAccount.unanswered = unanswered
+    if (unanswered.length) add('GOV-DS-UPGRADE-001', 'BLOCKER', `the upgrade ${dsUpgradeAccount.from} → ${dsUpgradeAccount.to} is not finished: ${unanswered.length} of ${dsUpgradeAccount.entries.length} change-ledger entries in ${PRODUCT_BACKLOG_PATH} dsUpgrade have no answer; write changed or not-applicable with a note, or backlog with a row id ${how}`, `${unanswered.slice(0, 6).join('; ')}${unanswered.length > 6 ? `; and ${unanswered.length - 6} more` : ''}`)
+    if (dsUpgradeAccount.to !== dsPkg.version) add('GOV-DS-UPGRADE-002', 'BLOCKER', `@qijenchen/design-system is ${dsPkg.version} but the upgrade record stops at ${dsUpgradeAccount.to}; run ${accountDsUpgradeCommand(null)} ${how}`)
+  } else {
+    const { before, unseen } = upgradedFromInGit(dsPkg.version)
+    if (unseen) evidence.dsUpgradeUnseen = unseen
+    if (before && onlyShippedTemplate()) evidence.dsUpgradeOnlyShippedTemplate = true
+    else if (before) add('GOV-DS-UPGRADE-002', 'BLOCKER', `this repository upgraded @qijenchen/design-system ${before} → ${dsPkg.version} without recording what it did about each required change; run ${accountDsUpgradeCommand(before)} ${how}`)
   }
 }
 const dsWorkaroundMarkers = []
@@ -4970,30 +5358,9 @@ if (dsWorkaroundMarkers.length || productWaitsOnDs) {
     if (!isRegularFile(installedLedgerPath)) throw new Error('node_modules/@qijenchen/design-system/ds-changes.json is missing')
     const ledger = JSON.parse(readFileSync(installedLedgerPath, 'utf8'))
     if (!ledger?.releases || typeof ledger.releases !== 'object' || Array.isArray(ledger.releases)) throw new Error('the ledger has no releases object')
-    const parse = (value) => /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(value))
-    const compareVersions = (left, right) => {
-      const a = parse(left)
-      const b = parse(right)
-      if (!a || !b) throw new Error(`not a semver version:${a ? right : left}`)
-      for (let index = 1; index <= 3; index += 1) if (Number(a[index]) !== Number(b[index])) return Number(a[index]) < Number(b[index]) ? -1 : 1
-      if (!a[4] || !b[4]) return a[4] === b[4] ? 0 : a[4] ? -1 : 1
-      const x = a[4].split('.')
-      const y = b[4].split('.')
-      for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
-        if (index >= x.length) return -1
-        if (index >= y.length) return 1
-        if (x[index] === y[index]) continue
-        const xn = /^\d+$/.test(x[index])
-        const yn = /^\d+$/.test(y[index])
-        if (xn && yn) return Number(x[index]) < Number(y[index]) ? -1 : 1
-        if (xn !== yn) return xn ? -1 : 1
-        return x[index] < y[index] ? -1 : 1
-      }
-      return 0
-    }
     const sections = Object.entries(ledger.releases)
-      .filter(([version]) => compareVersions(version, dsPkg?.version) <= 0)
-      .sort(([left], [right]) => compareVersions(left, right))
+      .filter(([version]) => compareReleaseVersions(version, dsPkg?.version) <= 0)
+      .sort(([left], [right]) => compareReleaseVersions(left, right))
     const entryVersion = new Map()
     for (const [version, section] of sections) {
       for (const kind of ['changes', 'added', 'updated']) for (const entry of section?.[kind] || []) if (typeof entry?.id === 'string') entryVersion.set(entry.id, version)
@@ -5056,7 +5423,7 @@ evidence.dsWorkarounds = {
 // 每一格「目前有、基準沒有」的發現:--list 印的、--record 登記的、GOV-CONTENT-001 / 003 擋的,都是這同一個集合。
 const contentDebtUnrecorded = () => [...contentDebtObserved.keys()].sort(compareUtf8Bytes).flatMap((key) => {
   const observed = contentDebtObserved.get(key)
-  const items = contentDebtMinus(observed.items, contentDebtBaselineByKey.get(key)?.items || [])
+  const items = compareWithBaseline(observed).fresh.map(contentDebtItem).sort(contentDebtByFingerprint)
   return items.length ? [{ ruleId: observed.ruleId, file: observed.file, hook: observed.hook, event: observed.event, items }] : []
 })
 if (contentDebtProposalMode === 'list') {
@@ -5144,25 +5511,25 @@ if (contentDebtProposalMode === 'list') {
     const nextId = previousRegistrations.reduce((max, registration) => Math.max(max, registration.id), 0) + 1
     let added = 0
     let removed = 0
+    let reworded = 0
     const entries = []
     const keys = new Set([...contentDebtBaselineByKey.keys(), ...(contentDebtProposalMode === 'record' ? contentDebtObserved.keys() : [])])
     for (const key of [...keys].sort(compareUtf8Bytes)) {
       const previous = contentDebtBaselineByKey.get(key)
       const observed = contentDebtObserved.get(key)
-      const observedItems = observed?.items || []
-      // 留下仍存在的舊條目(保留原登記);prune 只會減少,record 另把新的登記在這次的名下。
-      const remaining = []
-      const available = [...observedItems]
-      for (const item of previous?.items || []) {
-        const match = available.findIndex((candidate) => candidate.fingerprint === item.fingerprint)
-        if (match >= 0) {
-          available.splice(match, 1)
-          remaining.push({ ...item })
-        } else removed += 1
-      }
+      const { fresh, stale, kept, notes } = observed
+        ? compareContentDebt(observed, previous?.items || [])
+        : { fresh: [], stale: previous.items, kept: [], notes: [] }
+      // 留下仍存在的舊條目(保留原登記;檢查換過說法的寫成現在的字);prune 只會減少,record 另把新的登記在這次的名下。
+      const remaining = [
+        ...kept.map(([item, row]) => ({ ...contentDebtItem(row), registration: item.registration })),
+        ...notes.map((row) => ({ ...contentDebtItem(row), registration: previous.items[0].registration })),
+      ]
+      removed += stale.length
+      if (notes.length || kept.length + stale.length < (previous?.items.length ?? 0) || kept.some(([item, row]) => item.fingerprint !== row.fingerprint)) reworded += 1
       if (contentDebtProposalMode === 'record') {
-        for (const item of available) {
-          remaining.push({ ...item, registration: nextId })
+        for (const row of fresh) {
+          remaining.push({ ...contentDebtItem(row), registration: nextId })
           added += 1
         }
       }
@@ -5199,6 +5566,7 @@ if (contentDebtProposalMode === 'list') {
       summary: {
         added,
         removed,
+        reworded,
         entries: entries.length,
         findings: entries.reduce((total, entry) => total + entry.items.length, 0),
         registration: added ? registrations.at(-1) : null,
@@ -5265,6 +5633,34 @@ evidence.git = {
   head: /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(gitHead || '') ? gitHead : null,
   tree: /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(gitTree || '') ? gitTree : null,
 }
+// BL-576 第 2 點:推到 GitHub 以外的遠端、卻沒經過 pre-push 的 npm run verify:consumer(--no-verify / 關卡沒裝)→ 列出來(WARNING,不擋)。
+// 判定在 lib/verify-consumer-gate.mjs unverifiedPushNotice;這裡只讀 git 的值(讀不到一律給 null = 不列,不猜)。
+if (closedRepositoryGitReady) {
+  const gitValue = (args) => {
+    try {
+      const result = runClosedGit(args, { cwd: repo, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() || null : null
+    } catch {
+      return null
+    }
+  }
+  const readOptional = (located) => {
+    if (!located) return null
+    try { return readFileSync(isAbsolute(located) ? located : join(repo, located), 'utf8') } catch { return null }
+  }
+  const branch = gitValue(['symbolic-ref', '--short', '-q', 'HEAD'])
+  // upstream 是本機分支(remote = .)不是推送,不列
+  const configuredRemote = branch ? gitValue(['config', '--get', `branch.${branch}.remote`]) : null
+  const remote = configuredRemote && configuredRemote !== '.' ? configuredRemote : null
+  const upstreamSha = remote ? gitValue(['rev-parse', '-q', '--verify', '@{u}']) : null
+  const prePushNotice = unverifiedPushNotice({
+    hookText: upstreamSha ? readOptional(prePushHookPath(repo, gitValue)) : null,
+    upstreamSha,
+    upstreamUrl: remote ? gitValue(['config', '--get', `remote.${remote}.url`]) : null,
+    passedText: upstreamSha ? readOptional(gitValue(['rev-parse', '--git-path', PRE_PUSH_RECEIPT_GIT_PATH])) : null,
+  })
+  if (prePushNotice) add(PRE_PUSH_RULE, 'WARNING', prePushNotice)
+}
 evidence.staticReplay = {
   sourceFiles: sourceFiles.length,
   hookExecutions: replayExecutionCount,
@@ -5305,7 +5701,7 @@ const ok = !diagnostics.some((diagnostic) => diagnostic.severity === 'BLOCKER')
 // Content-address the complete compliance input, not merely the package version. Two products at
 // the same release therefore cannot share an attestation digest unless their source snapshot,
 // checker/BOM/corpus, provider projections, and replay plan are all identical.
-const attestationDigest = sha256(JSON.stringify({
+const attestationDigest = preview ? null : sha256(JSON.stringify({
   role: bom?.role || null,
   ok,
   bomSha256: evidence.bomSha256 || null,
@@ -5320,20 +5716,59 @@ const attestationDigest = sha256(JSON.stringify({
   sandboxDeniedPaths: evidence.sandboxDeniedPaths,
   blockerRuleIds: diagnostics.filter((item) => item.severity === 'BLOCKER').map((item) => item.ruleId).sort(),
 }))
-const report = { schemaVersion: 1, ok, role: bom?.role || null, hooksRequired: false, attestationDigest, evidence, diagnostics }
+// 耗時(BL-626 / BL-711):每次執行都不同,所以不在 evidence、不進 attestationDigest;比對兩份報告的測試要先拿掉這一欄。
+// 產品回傳 governance:check --json 收據時 DS 由這裡讀「出貨的檢查在產品端實際花多久」(scripts/lib/consumer-exemptions.mjs)。
+const roundMs = (value) => Math.round(value)
+const timing = {
+  schemaVersion: 1,
+  totalMs: roundMs(Number(process.hrtime.bigint() - checkStartedAt) / 1e6),
+  replay: {
+    wallMs: replayWallMs === null ? null : roundMs(replayWallMs),
+    concurrency: replayConcurrency,
+    hooks: [...replayHookTiming.entries()]
+      .map(([hook, value]) => ({ hook, executions: value.executions, totalMs: roundMs(value.totalMs), maxMs: roundMs(value.maxMs) }))
+      .sort((a, b) => b.totalMs - a.totalMs || compareUtf8Bytes(a.hook, b.hook)),
+  },
+}
+if (preview) {
+  if (replaySourceChangeDiagnostics.size || previewScope()?.key !== preview.key) {
+    console.error('Preview inputs changed. Restarting the complete governance check.')
+    continue
+  }
+  const files = preview.files.map((file) => relative(repo, file).replaceAll('\\', '/'))
+  const report = {
+    schemaVersion: 1, kind: 'governance-preview', complete: false, ok: false, attestationDigest: null,
+    previewClean: ok, files, sourceFiles: sourceFiles.length, hookExecutions: replayExecutionCount, diagnostics, timing,
+  }
+  if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
+  else {
+    console.log(`PREVIEW ONLY — ${files.length}/${sourceFiles.length} files, ${replayExecutionCount} hook runs. ${ok ? 'No blockers observed in this preview.' : 'Blockers found.'} Run npm run governance:check before delivery.`)
+    for (const item of diagnostics) if (item.severity !== 'INFO') console.log(`   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`)
+  }
+  process.exitCode = ok ? 3 : 1 // 0 remains reserved for a complete pass
+  break
+}
+const report = { schemaVersion: 1, ok, role: bom?.role || null, hooksRequired: false, attestationDigest, evidence, diagnostics, timing }
 
 if (asJson) process.stdout.write(JSON.stringify(report, null, 2) + '\n')
 else {
   console.log(`${ok ? '✅' : '❌'} provider-neutral governance check: ${ok ? 'PASS' : 'FAIL'} (${diagnostics.length} diagnostics)`)
   console.log(`   attestationDigest: ${attestationDigest}`)
+  const slowest = timing.replay.hooks.slice(0, 3).map((item) => `${item.hook.replace(/^[A-Za-z]+:/, '')} ${(item.totalMs / 1000).toFixed(1)}s`).join('、')
+  console.log(`   timing: 總 ${(timing.totalMs / 1000).toFixed(1)} 秒${timing.replay.wallMs === null ? '(沒跑重播)' : `(hook 重播 ${(timing.replay.wallMs / 1000).toFixed(1)} 秒、同時 ${timing.replay.concurrency} 支${slowest ? `;累計最久:${slowest}` : ''})`};每支 hook 的次數與耗時在 --json 的 timing`)
   if (evidence.exemptions.total > 0) {
     const counts = Object.entries(evidence.exemptions.byMarker).map(([marker, count]) => `${marker} ×${count}`).join('、')
     console.log(`   exemptions: ${evidence.exemptions.total} 個豁免標記、${evidence.exemptions.files} 個檔(${counts});逐筆(檔:行 + 理由)在 --json 的 evidence.exemptions`)
   }
+  if (evidence.dsUpgradeUnseen) console.log(`   upgrade record: 這次看不到舊版號,沒有查升版交代(${evidence.dsUpgradeUnseen};在完整的 clone 跑 npm run governance:check 才查得到)`)
   for (const item of diagnostics) console.log(`   ${item.severity} ${item.ruleId}: ${item.message}${item.evidence ? ` (${item.evidence})` : ''}`)
+  // 前置問題會讓整段內容檢查不跑;不講的話,修完一條又冒出一批像是新壞的
+  if (replaySkippedForPreexistingBlocker) console.log('   content checks NOT run: the blockers above stop them. Fix those first, then run npm run governance:check again — it may report more.')
 }
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
 // 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
 process.exitCode = ok ? 0 : 1
+break
+}

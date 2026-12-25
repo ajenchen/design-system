@@ -1,8 +1,6 @@
 # 元件完成 Checklist(完整 35 項)
 
-每個元件在進入 design-system 前必須逐項對照。這是品質閘門,不可跳過。
-
-**本 checklist 是純勾選表**——規則定義在各自的 canonical home,此處只做 checkbox + pointer。勾每項前先讀該 pointer 指向的章節。
+只有勾選與指標。規則本身住每一段開頭寫的那份檔,勾之前先讀那一節。
 
 ---
 
@@ -19,46 +17,47 @@
 - [ ] 禁止事項(❌)列出常見誤用
 - [ ] 邊界案例覆蓋(disabled / loading / empty / dark mode / density / icon-only 適用時)
 - [ ] 「相關」section 指向近親元件 + SSOT pointer(reciprocal 成立)
-- [ ] 對標世界級 DS 的 7 維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
-- [ ] Layout Family 宣告(第一段必含——1/2/3/4 或「非 family,自己的結構」)
+- [ ] 對標世界級 DS 的維度(清單 SSOT = `packages/design-system/ds-canonical/rules/spec-rules.md`「編輯 spec 或建新元件時必對照」那一條,本檔不重列)
+- [ ] Layout Family 宣告(第一段必含——1/2/3/4、`self-contained` 或 `composite`)
 
 ---
 
 ## Phase 2 — Code(`{name}.tsx`)
 > 規則定義:`packages/design-system/ds-canonical/rules/ui-development.md`(含「shadcn 元件規範」/「Tailwind 5 條核心」/「Token 命名 4 條硬規則」/「元件 Props 命名」)
 
-- [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全
-- [ ] variants 用 cva(),不條件拼字串(或 documented 例外:style-prop variant → object map / 結構性 variant → if-branches)
+- [ ] 以 shadcn 為基底,forwardRef / displayName / asChild / ...props spread 齊全;檔案結構照 `ui-development.md`「shadcn 元件規範」
+- [ ] 變體寫法照 `packages/design-system/ds-canonical/references/cva-patterns.md`「變體 × 實作模式對照」,不條件拼字串
 - [ ] 同時 export 元件本體 + cva(供外部組合)
 - [ ] 保留 Radix `data-state` / `data-disabled` / `data-orientation` 等 attribute
 - [ ] 樣式優先用 `data-*` selector,而非自訂 class 模擬狀態
 - [ ] 無硬寫顏色 / 字體 / padding / radius / 高度——全用 design token
 - [ ] `cn()` 合併 class;Tailwind v4 CSS var 必用 `var(...)` 包覆
 - [ ] 未包 Provider(Tooltip / Theme / Toast 等由應用層設定)
-- [ ] Props 命名按「是什麼」而非「在哪裡」(icon / avatar / onDismiss,不 prefix / suffix)
+- [ ] Props 命名按「是什麼」而非「在哪裡」(照 `packages/design-system/ds-canonical/references/props-naming.md`「怎麼替一個 prop 取名」)
 - [ ] 互動元素有 ARIA 屬性;icon-only 有 `aria-label`
 - [ ] 若屬 field-height family,`defaultVariants.size = 'md'`
-- [ ] 若修改 cva `defaultVariants`,已同步 spec / docblock / anatomy 三方(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` → 高風險漂移點)
-- [ ] 未使用 shadcn compat alias(`bg-popover` / `text-muted-foreground` / `bg-accent` 等),改用我們的 direct token
+- [ ] `cva` 的 `defaultVariants` 與主規格、元件註解、設計規格頁一致。
+- [ ] 沒有用 shadcn 舊別名(`bg-popover` 這類),用語意色
 
 ---
 
-## Phase 3 — Stories(展示 / 設計規格 / 設計原則)
-> 規則定義:`packages/design-system/ds-canonical/skills/story-writing/`(完整 workflow) + `packages/design-system/ds-canonical/rules/story-rules.md`(high-level)
+## Phase 3 — Storybook
 
-- [ ] 範例選擇原則的自我檢查清單全部打勾(詳見 `packages/design-system/ds-canonical/skills/story-writing/references/self-check.md`)
-- [ ] 設計規格 6-canonical 齊全(元件總覽 / 元件檢閱器 / 色彩對照表 / 尺寸對照表 / 狀態行為 / 無障礙與鍵盤;N/A 段在檔頭 `@anatomy-rationale:` 寫理由,`rules/story-rules.md`「三層定位」)
-- [ ] TOKEN_MAP / SIZE_SPECS 資料與 cva() 定義完全一致
-- [ ] Rule note 傳達原則(「為什麼」),不只結論(「是什麼」)
-- [ ] Storybook title 對齊命名規則;元件放對 `Components/` vs `Internal/`(見 `packages/design-system/ds-canonical/rules/story-rules.md` → 「Internal vs Components 判準」)
-- [ ] 每個重要規則有正確範例;常見誤用有錯誤範例(對比呈現)
+依元件分類與 `packages/design-system/ds-canonical/rules/story-rules.md`「規格與範例雙向檢閱」驗收適用的頁面。
+
+- [ ] 已完成 `packages/design-system/ds-canonical/skills/story-writing/references/self-check.md`。
+- [ ] 設計規格頁按 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` 核對各段及省略理由。
+- [ ] 色彩與尺寸資料可追溯至元件實作。
+- [ ] 設計原則說明理由與改用其他做法的條件。
+- [ ] 頁面標題與公開、內部分類正確。
+- [ ] 能從現有內容判斷常見誤用。容易混淆時才補正反例對照。
 
 ---
 
 ## Phase 4 — Ship(上線前)
 
 - [ ] `npm run storybook` 本地確認所有 stories 正常渲染
-- [ ] `npm run build:lib` 無錯(型別證明;設計系統本庫的 `tsc -b` 不檢查 DS 原始碼,不算 —— 對齊 `packages/design-system/ds-canonical/rules/self-verify.md` Post-edit)
+- [ ] `npm run build:lib` 無錯(這才是 DS 的型別證明;`tsc -b` 只看根目錄 `src/`,不檢查 DS 原始碼,不算)
 - [ ] Import 路徑正確(`@/design-system/...`)
 - [ ] 若為 internal primitive 或 shadcn passthrough,分類標註正確
 
@@ -67,13 +66,9 @@
 ## 簽結報告格式
 
 ```
-元件 {Name} Quality Gate 結果:
-- Phase 1 Spec: 12/12 ✓
-- Phase 2 Code: 13/13 ✓  (cva defaultVariants = 'sm',已同步 spec+docblock+anatomy)
-- Phase 3 Stories: 6/6 ✓
-- Phase 4 Ship: 4/4 ✓
-Total: 35/35 ✓
-
-Documented 例外:
-- (無 / 或列出元件 spec 明文允許的偏離 + 理由)
+元件 {Name}:35 / 35 過
+- Spec 12 / 12 · Code 13 / 13 · Storybook 6 / 6 · Ship 4 / 4
+- 機器結果:中繼資料 {過} · 程式整潔 P0 {0} P1 {N} · 第一層視覺違規 {0}
+- 6 維:D3 {N 條} · D4 {N 條} · D5 {N 條} · D6 {N 條}(已修 {N}、交使用者 {N})
+- 例外:{沒有 / 規格寫明的哪一條}
 ```

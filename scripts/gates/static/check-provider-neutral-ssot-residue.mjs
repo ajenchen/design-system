@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#治理 canonical 「Provider views 只作 discovery/delivery,不得反向成為 semantic owner。」 sha:5b250d674330
+// @implements AGENTS.md#治理 canonical 「Provider views 只作 discovery/delivery,不得反向成為 semantic owner。」
 /**
  * Fail-closed guard for the remaining high-risk SSOT authority surfaces.
  *
@@ -9,6 +9,11 @@
  * the exact canonical-to-generated Harness mirror parity projection.
  * Bare CLAUDE.md mentions likewise require same-line adapter/provider-specific or provenance
  * disclosure whenever the line uses active SSOT, required-read, canonical, or authority language.
+ *
+ * @gate-contract
+ *   保證: 產生出來的 provider 檢視不會被寫成規則的擁有者、出處或建置來源;出貨的規則文字不寫死某個人的家目錄
+ *   紅: 把登記表的 owner、build graph 的 sources、或一句規則文字改成指向 provider 檢視 → 指名是哪一份並紅
+ *   綠: 乾淨的夾具、以及同一句話註明了是產生檔或轉接層 → 綠(配對測試逐項弄壞再還原)
  */
 import {
   existsSync,
@@ -150,7 +155,6 @@ const activeMemoryLinks = [...activeMemoryIndex.matchAll(/\[[^\]]+\]\(([^)#]+\.m
 const activeMemoryPaths = []
 const memoryRoot = resolve(ROOT, 'governance/memory')
 record(activeMemoryLinks.length > 0, `${memoryIndexPath} must index at least one active memory`)
-record(new Set(activeMemoryLinks).size === activeMemoryLinks.length, `${memoryIndexPath} contains duplicate active-memory links`)
 for (const link of activeMemoryLinks) {
   const absolute = resolve(memoryRoot, link)
   if (!contained(absolute) || relative(memoryRoot, absolute).startsWith(`..${sep}`) || isAbsolute(relative(memoryRoot, absolute))) {

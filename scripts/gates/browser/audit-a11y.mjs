@@ -1,10 +1,18 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」 sha:61b53138e52e
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」 sha:61b53138e52e
-// @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-11: SKILL.md Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列 / 別段,觸發與判定不變,判定不用改
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「只顯示圖示的按鈕須有可及名稱。」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「headless axe 對每 story 跑 wcag2a/wcag2aa 含 color-contrast AA + baseline-diff gate)」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P — World-class tier 「WCAG AA contrast ≥ 4.5:1(text)/ 3:1(large text / UI)」
+// @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「任何一列放了操作鈕(`endContent` 裡的改名 / 封存 / 靜音)→ 整份清單改成 `grid`」
 /**
  * audit-a11y.mjs — Run axe-core against every Storybook story headlessly
+ *
+ * @gate-contract
+ *   保證: 每一則 story 在渲染完成、版面靜止之後,axe 的 WCAG 2 A / AA 違規與「表單控制項沒有名稱」都不比進版控的基線多;
+ *         axe 判不出對比的字(incomplete)也不比基線多 —— 判不出變多、違規變少,是看不見了,不是修好了(lib/a11y-gate.mjs collectUndecidedText);
+ *         本來就有判不出的範例多 8 個以內、不合格又沒變少,可能只是西文字型不同,只列出(splitUndecidedIncreases)
+ *   紅: 任一則多一個違規的元素、判不出的字變多、少掃或多掃一則、有一則等不到渲染完成 → 指名 story 與規則(判不出的另寫原因與前幾個元素)並紅;
+ *       基線沒有判不出那一欄 → 紅並說「先整份重掃」,不當成 0;中文字型前提不成立(lib/cjk-font-probe.mjs)→ 那一則算沒量到,紅
+ *   綠: 與基線逐筆相同 → 綠;配對測試 test-audit-a11y.mjs 用寫死的違規資料加一筆 → 紅、還原 → 綠
  *
  * 2026-05-23 Decision 4 autonomous (per user verbatim「決策四你看怎樣世界級的做法就怎樣不以省工為前提，
  * 這種東西為何需要我決策?不是就是按照我規定的標準跑嗎?」)
@@ -17,6 +25,7 @@
  *   4b. 同一則 story 讀瀏覽器算好的無障礙樹(CDP Accessibility.getFullAXTree):表單控件(combobox / textbox / searchbox / listbox / spinbutton)
  *       名稱空白 → `ds-unnamed-form-control`(serious,進基線指紋)。axe 不報 `div[role=combobox]` 這類自建控件的空名稱,
  *       修前 21 則 story / 47 個控件 axe 全掃 0 筆(2026-10-21 r1b fields N3;判準 lib/a11y-gate.mjs findUnnamedFormControls)
+ *   4c. axe 的 incomplete 只收 color-contrast 那一條(判不出對比的字),照原因合計,記進報告與基線的 incomplete(2026-12-25;只在 Linux 判,字寬不同數字就不同)
  *   5. Aggregate violations + exit code(0 = clean, 1 = WCAG AA violations)
  *
  * Output:
@@ -27,6 +36,7 @@
  *   npm run a11y:check                 # full sweep (CI mode)
  *   npm run a11y:check -- --story=N    # spot-check first N stories (dev)
  *   npm run a11y:check -- --tag=button # only stories matching tag (dev)
+ *   npm run a11y:check -- --baseline-write --new-only # 加 / 刪 / 改名 story 後:只掃新的那幾則就登記進基線
  *
  * Pre-condition:
  *   - storybook-static/ exists(run `npm run build-storybook` first)
@@ -50,16 +60,26 @@ import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentE
 import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import {
-  UNNAMED_CONTROL_RULE, a11yShardIndex, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
+  UNNAMED_CONTROL_RULE, a11yShardIndex, applyA11yBaselineDelta, applyA11yLinuxOnlyBaseline, buildA11yBaselineDocument,
   createA11yFingerprintMap,
+  createA11yIncompleteMap,
+  collectUndecidedText,
+  compareUndecidedText,
   createA11yStoryCorpus,
+  describeUndecidedReason,
   evaluateA11yRegressionGate,
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  isSettledMutedText,
+  mergeA11yIncompleteBaseline,
+  planA11yBaselineDelta,
   parseA11yAuditArgs,
+  readBaselineIncomplete,
+  UNDECIDED_FONT_DRIFT,
 } from '../../lib/a11y-gate.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { prepareRuntimeEvidenceFile, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 
 const ROOT = process.cwd()
@@ -74,9 +94,10 @@ try {
   console.error(`❌ ${error.message}`)
   process.exit(2)
 }
-const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, shard: SHARD } = parsedArgs
+const { limit: LIMIT, tag: TAG, verbose: VERBOSE, gate: GATE, writeBaseline: WRITE_BASELINE, newOnly: NEW_ONLY, shard: SHARD } = parsedArgs
 // 2026-06-04 baseline-diff gate(Carbon AVT pattern,advisory → enforce-on-new transition):
 //   --baseline-write:跑全掃 → 寫 a11y-baseline.json(現存 violation 快照)。建 / 更新 baseline 用。
+//   --baseline-write --new-only:只掃建置裡有、baseline 沒有的 story,拿掉已不存在的,其他則的數字不動。加 / 刪 / 改名 story 後用。
 //   --gate:跑全掃 → 對照 baseline,只在「新增 / 增量」violation(regression)fail。CI enforce 用。
 //   (不帶旗標:原行為 = critical+serious 任一即 fail,dev spot-check 用。)
 // 指紋粒度:`storyId|ruleId` → nodeCount。regression = 新 key OR count 增加(catch 既有 violating story
@@ -106,6 +127,37 @@ let stories = Object.values(index.entries).filter(e => e.type === 'story')
 if (stories.length === 0) {
   console.error('❌ 0 stories — manifest empty/format changed (no `type === "story"` entries). Refusing false-green pass.')
   process.exit(1)
+}
+
+// --new-only:清單的差異在這裡算一次,下面只掃 added 那幾則;沒有要掃的就不開瀏覽器
+const builtIds = stories.map(s => s.id)
+let previousBaseline = null
+if (NEW_ONLY) {
+  let plan
+  try {
+    previousBaseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'))
+    plan = planA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds })
+  } catch (error) {
+    console.error(`\n❌ refusing baseline write: 既有基線 ${BASELINE_FILE} 不能用(${String(error.message).split('\n')[0]})`)
+    process.exit(1)
+  }
+  console.log(`▶ 只登記清單的差異:新的 ${plan.added.length} 則、已不存在的 ${plan.removed.length} 則`)
+  if (plan.added.length === 0) {
+    if (plan.removed.length === 0) console.log('✅ 基線的 story 清單跟這次建置相同,不用寫')
+    else writeBaselineDelta([], {}, {})
+    process.exit(0)
+  }
+  const added = new Set(plan.added)
+  stories = stories.filter(s => added.has(s.id))
+}
+function writeBaselineDelta(scannedStoryIds, violationsByStory, incompleteByStory, settledNodes = {}) {
+  const { document, added, removed, settled, undecided } = applyA11yBaselineDelta({ previousDocument: previousBaseline, builtStoryIds: builtIds, scannedStoryIds, violationsByStory, incompleteByStory, settledNodes })
+  fs.writeFileSync(BASELINE_FILE, JSON.stringify(document, null, 2))
+  for (const id of removed) console.log(`   − ${id}`)
+  for (const id of added) console.log(`   + ${id}`)
+  for (const [key, nodes] of Object.entries(settled)) console.log(`   ⓘ ${key} = ${nodes}:全是 --fg-muted 淡灰字,color.spec.md 已定案,照數登記`)
+  for (const [key, nodes] of Object.entries(undecided)) console.log(`   ⓘ ${key} = ${nodes}:axe 判不出對比(${describeUndecidedReason(key.split('|')[2])}),照數登記;這些字的對比要人看過`)
+  console.log(`✅ baseline written: ${BASELINE_FILE}(其他 ${document._meta.stories - added.length} 則的數字沒動,由 CI 全掃判)`)
 }
 
 if (TAG) stories = stories.filter(s => s.id.toLowerCase().includes(TAG.toLowerCase()))
@@ -140,7 +192,7 @@ await installShiftedDate(page)
 const cdp = await ctx.newCDPSession(page)
 await cdp.send('Accessibility.enable')
 
-const results = { ts: new Date().toISOString(), total: stories.length, violationsByStory: {}, summary: { totalViolations: 0, byRule: {}, bySeverity: { critical: 0, serious: 0, moderate: 0, minor: 0 } } }
+const results = { ts: new Date().toISOString(), total: stories.length, violationsByStory: {}, incompleteByStory: {}, summary: { totalViolations: 0, byRule: {}, bySeverity: { critical: 0, serious: 0, moderate: 0, minor: 0 } } }
 const completedStoryIds = []
 let instrumentFailures = 0
 /**
@@ -149,6 +201,12 @@ let instrumentFailures = 0
  * 基線規則要求逐節點寫明,閘自己不指名就沒人寫得出來)。不進報告檔(報告形狀不變)。
  */
 const nodeDetails = new Map()
+/** `storyId|原因` → 前幾個判不出的元素;同樣只給紅的時候指名,不進報告檔 */
+const undecidedTargets = new Map()
+function printUndecided({ storyId, base, now, reasons }, print) {
+  print(`   • ${storyId}  判不出 ${base} → ${now}(${reasons.map((r) => `${describeUndecidedReason(r.reason)}〔${r.reason}〕 ${r.base} → ${r.now}`).join('、')})`)
+  for (const { reason, base: before, now: after } of reasons) if (after > before) for (const target of undecidedTargets.get(`${storyId}|${reason}`) ?? []) print(`       ${reason}:${target.slice(0, 200)}`)
+}
 const describeNode = (n) => {
   const d = n?.any?.[0]?.data ?? n?.all?.[0]?.data ?? null
   return {
@@ -158,6 +216,8 @@ const describeNode = (n) => {
   }
 }
 
+/** 中文字型前提(BL-276):判不出多少跟字寬有關;第一則掃完時確認一次,不成立 = 那一則算沒量到(紅,也不准寫基線) */
+let cjkFont = null
 for (let i = 0; i < stories.length; i++) {
   const s = stories[i]
   const url = `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`
@@ -167,6 +227,11 @@ for (let i = 0; i < stories.length; i++) {
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze()
     const { nodes: axNodes } = await cdp.send('Accessibility.getFullAXTree')
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+      if (!cjkFont.ok) throw new Error(`INSTRUMENT-FAIL: ${describeCjkFont(cjkFont)}`)
+      console.log(`  ${describeCjkFont(cjkFont)}`)
+    }
     const unnamedControls = findUnnamedFormControls(axNodes)
     if (unnamedControls.length > 0) {
       result.violations.push({
@@ -189,6 +254,11 @@ for (let i = 0; i < stories.length; i++) {
         results.summary.byRule[v.id] = (results.summary.byRule[v.id] || 0) + v.nodes.length
         if (v.impact) results.summary.bySeverity[v.impact] = (results.summary.bySeverity[v.impact] || 0) + v.nodes.length
       }
+    }
+    const undecided = collectUndecidedText(result.incomplete)
+    if (undecided.length > 0) {
+      results.incompleteByStory[s.id] = undecided.map(({ id, reason, nodes }) => ({ id, reason, nodes }))
+      for (const { reason, targets } of undecided) undecidedTargets.set(`${s.id}|${reason}`, targets)
     }
     if (VERBOSE || (i + 1) % 20 === 0) {
       console.log(`  [${i + 1}/${stories.length}] ${s.id} — ${result.violations.length} violation type(s)`)
@@ -234,6 +304,8 @@ console.log(`   Stories scanned: ${results.total}`)
 console.log(`   Stories with violations: ${Object.keys(results.violationsByStory).length}`)
 console.log(`   Total violation instances: ${results.summary.totalViolations}`)
 console.log(`   By severity: critical=${results.summary.bySeverity.critical} / serious=${results.summary.bySeverity.serious} / moderate=${results.summary.bySeverity.moderate} / minor=${results.summary.bySeverity.minor}`)
+const undecidedTotal = Object.values(createA11yIncompleteMap(results.incompleteByStory)).reduce((sum, nodes) => sum + nodes, 0)
+console.log(`   判不出對比的字: ${undecidedTotal}(${Object.keys(results.incompleteByStory).length} 則;axe 量不到,不是合格)`)
 console.log(`   Report: ${LOG_FILE}`)
 
 if (results.summary.totalViolations > 0) {
@@ -260,6 +332,20 @@ const sortedMap = createA11yFingerprintMap(results.violationsByStory)
 const scanIntegrity = evaluateA11yScanIntegrity(results.violationsByStory)
 const scanErrors = scanIntegrity.auditErrors
 
+// ── --baseline-write --new-only:只登記清單的差異 ──
+if (NEW_ONLY) {
+  const isSettled = key => node => isSettledMutedText({ ruleId: key.slice(key.indexOf('|') + 1), fg: node.fg, bg: node.bg })
+  try {
+    writeBaselineDelta(scanCorpus.storyIds, results.violationsByStory, results.incompleteByStory, Object.fromEntries([...nodeDetails].map(([key, nodes]) => [key, nodes.filter(isSettled(key)).length])))
+  } catch (error) {
+    console.error(`\n❌ refusing baseline write: ${error.message}`)
+    for (const [key, nodes] of nodeDetails) for (const d of nodes.filter(node => !isSettled(key)(node))) console.error(`   • ${key}  ${d.target}${d.fg || d.bg ? `  前景 ${d.fg ?? '?'} / 背景 ${d.bg ?? '?'} / 對比 ${d.ratio ?? '?'}` : ''}`)
+    console.error('修:先修掉新範例的違規再跑一次。是已定案的例外(理由要寫進 commit 說明)才改用全掃的 `npm run a11y:check -- --baseline-write`。')
+    process.exit(1)
+  }
+  process.exit(0)
+}
+
 // ── --baseline-write:寫 / 更新 baseline 快照 ──
 if (WRITE_BASELINE) {
   if (scanErrors.length) {
@@ -278,6 +364,7 @@ if (WRITE_BASELINE) {
     }
   }
   let merged
+  let incomplete
   try {
     merged = applyA11yLinuxOnlyBaseline({
       measuredFingerprints: sortedMap,
@@ -285,22 +372,27 @@ if (WRITE_BASELINE) {
       platform: process.platform,
       storyIds: scanCorpus.storyIds,
     })
+    incomplete = mergeA11yIncompleteBaseline({ measured: createA11yIncompleteMap(results.incompleteByStory), previousDocument, platform: process.platform, storyIds: scanCorpus.storyIds })
   } catch (error) {
     console.error(`\n❌ refusing baseline write: ${error.message}`)
     process.exit(1)
   }
   for (const k of merged.kept) console.log(`   ⓘ 保留 Linux 實測值 ${k.key} = ${k.kept}(本機 ${process.platform} 量到 ${k.measured};_meta.linuxOnly)`)
   for (const d of merged.dropped) console.log(`   ⓘ _meta.linuxOnly 拿掉 ${d.key}(${d.why})`)
+  // 違規變少、判不出變多 = 看不見了,不是修好:寫之前逐則列出來,提交說明要寫理由
+  const previousIncomplete = previousDocument && readBaselineIncomplete(previousDocument)
+  if (previousIncomplete) for (const change of compareUndecidedText({ baseline: previousIncomplete, current: incomplete })) if (change.now > change.base) printUndecided(change, console.log)
   const dir = path.dirname(BASELINE_FILE)
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
   // 整份文件(含寫回 _meta.linuxOnly)由 lib 的 buildA11yBaselineDocument 組,test-audit-a11y.mjs 跑「macOS 連寫兩次」測的就是它。
   fs.writeFileSync(BASELINE_FILE, JSON.stringify(buildA11yBaselineDocument({
     merged,
+    incomplete,
     corpus: scanCorpus,
     generatedAt: new Date().toISOString(),
   }), null, 2))
   console.log(`\n✅ baseline written: ${BASELINE_FILE}`)
-  console.log(`   ${Object.keys(merged.fingerprints).length} fingerprints(storyId|ruleId)across ${results.total} stories`)
+  console.log(`   ${Object.keys(merged.fingerprints).length} fingerprints(storyId|ruleId)across ${results.total} stories;判不出對比的字 ${Object.values(incomplete).reduce((sum, nodes) => sum + nodes, 0)} 個`)
   process.exit(0)
 }
 
@@ -313,16 +405,31 @@ if (GATE) {
   const baselineDocument = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'))
   const decision = evaluateA11yRegressionGate({
     violationsByStory: results.violationsByStory,
+    incompleteByStory: results.incompleteByStory,
     baselineDocument,
     scannedStoryIds: scanCorpus.storyIds,
     shard: SHARD,
+    platform: process.platform,
   })
-  const { regressions, auditErrors, improved, corpus } = decision
+  const { regressions, auditErrors, improved, corpus, undecided } = decision
   if (auditErrors.length) console.error(`\n❌ ${auditErrors.length} story 掃描出錯；refusing false-green:${auditErrors.slice(0, 5).join(', ')}${auditErrors.length > 5 ? ' …' : ''}`)
   if (!corpus.ok) {
     console.error(`\n❌ Storybook corpus differs from the governed a11y baseline; refusing subset/replacement false-green.`)
     if (corpus.missingStoryIds.length) console.error(`   Missing:${corpus.missingStoryIds.slice(0, 10).join(', ')}${corpus.missingStoryIds.length > 10 ? ' …' : ''}`)
     if (corpus.unexpectedStoryIds.length) console.error(`   Unexpected:${corpus.unexpectedStoryIds.slice(0, 10).join(', ')}${corpus.unexpectedStoryIds.length > 10 ? ' …' : ''}`)
+  }
+  if (!undecided.judged) console.log(`\nⓘ 判不出對比的字只在 Linux(CI)判,這台是 ${process.platform}:字寬不同,數字不能比`)
+  else if (undecided.missing) console.error(`\n❌ 基線沒有判不出對比的字那一欄(incomplete)—— 先整份重掃 \`npm run a11y:check -- --baseline-write\`;不當成 0。`)
+  else if (undecided.increased.length) {
+    console.error(`\n❌ axe 判不出對比的字變多:${undecided.increased.length} 則。判不出不是合格,這些字好不好讀現在沒有檢查看得到:`)
+    for (const change of undecided.increased.slice(0, 30)) printUndecided(change, console.error)
+    if (undecided.increased.length > 30) console.error(`   … +${undecided.increased.length - 30} more`)
+    console.error('修:先看是不是這次的樣式改動讓整塊字變成判不出(常見:祖先加了 isolation: isolate、蓋了一層看不見的框),改掉就會回來;'
+      + '是範例多了字、或同一則真的把字改合格又另外多了判不出的字:上面點名的元素逐一看過對比都夠,才跑 --baseline-write 並在 commit 說明理由。')
+  }
+  if (undecided.judged && undecided.drifted.length) {
+    console.log(`\nⓘ 判不出對比的字小幅變多 ${undecided.drifted.length} 則(每則 ≤ ${UNDECIDED_FONT_DRIFT} 個、不合格沒有變少;換一套西文字型也會差這麼多,只列出):`)
+    for (const change of undecided.drifted) printUndecided(change, console.log)
   }
   if (!decision.ok) {
     if (regressions.length) {
@@ -336,11 +443,15 @@ if (GATE) {
         }
       }
       if (regressions.length > 30) console.error(`   … +${regressions.length - 30} more`)
+      // 最後再印一次只有指紋與數字的一覽:CI 紅時 check-run 註解只留輸出最後約 4 KB(ci-tail-keep-annotations.mjs 檔頭「長度與則數」),
+      // 上面逐節點的明細一長,前面幾個指紋就被截掉、只讀註解的人看不到全部回歸(2026-12-20 0.1.0-beta.168 run 50602544289 兩片都只剩最後一兩個)
+      console.error(`\n回歸一覽(${regressions.length} 個指紋,基線 → 這次)${corpus.ok ? '' : `;story 清單跟基線不同:基線有、這次沒有 ${corpus.missingStoryIds.length} 則,這次有、基線沒有 ${corpus.unexpectedStoryIds.length} 則`}:`)
+      for (const r of regressions) console.error(`   ${r.key}  ${r.base} → ${r.now}`)
       console.error(`\n修:消除新違規;或若為 documented exception(如 green 綠底白字)+ intentional,跑 --baseline-write 更新 baseline 並在 commit 說明理由。`)
     }
     process.exit(1)
   }
-  // 改善(baseline 有、現在沒了)提示更新
+  // 改善(baseline 有、現在沒了)提示更新。判不出變多的那幾則走不到這裡,所以這裡的「已修復」不會是看不見造成的
   console.log(`\n✅ a11y GATE PASS — 0 regression vs baseline${improved.length ? `(且 ${improved.length} 個已修復,可跑 --baseline-write 收緊 baseline)` : ''}`)
   process.exit(0)
 }

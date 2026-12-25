@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qijenchen.local/schemas/user-asks.schema.json",
+  "title": "一台工作階段的使用者訊息清點檔(BL-839)",
+  "description": "由 scripts/lib/session-asks.mjs 從那一台的對話紀錄產出;人只補 backlog 或 answered。內有使用者原話 —— 只放私人交接資料夾,不進公開 repo。merge-point --apply 由 manifest.sessions[].asks 讀",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "session", "generatedAt", "asks"],
+  "properties": {
+    "version": { "const": 1 },
+    "session": { "type": "string", "pattern": "^[0-9a-f]{8}", "description": "對話紀錄的編號(工具填)" },
+    "generatedAt": { "type": "string", "minLength": 10, "description": "清點的時間(工具填);這之後說的話不在檔裡" },
+    "asks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sentAt", "at", "quote"],
+        "properties": {
+          "sentAt": { "type": "string", "minLength": 10, "description": "使用者送出的時間(工具填)" },
+          "at": { "type": ["string", "null"], "description": "進到對話的時間(工具填);null = 送出了卻沒進到對話" },
+          "quote": { "type": "string", "minLength": 1, "description": "逐字(工具填)" },
+          "backlog": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^(?:BL-\\d{3,}|[\\w-]+:BL-NEW-\\d+|(?!BL-)[A-Z]{2,6}-\\d+)$" }, "description": "對到的待辦;還沒取號的寫 <包名>:BL-NEW-<n>;別的 repo 的待辦寫它的編號(這裡查不到狀態,只列出)" },
+          "answered": { "const": true, "description": "問句,已在對話裡回答,沒有要做的事" },
+          "unread": { "anyOf": [{ "const": true }, { "type": "string", "minLength": 6 }], "description": "舊清點檔有、這次紀錄裡讀不到的一則(工具標 true)。人確認後改寫成一句怎麼確認的;不是使用者說的就整列刪掉" },
+          "comment": { "type": "string", "minLength": 3, "description": "來源:留言。使用者在成品頁或決策頁上寫的,不在對話紀錄裡;值 = 留言檔名與第幾則(工具由 --comments 填)" },
+          "stillAsk": { "type": "string", "minLength": 6, "description": "這一則對到的待辦還要再問使用者時才寫:為什麼這一句沒有答到那一題" },
+          "state": { "enum": ["done", "doing", "waiting-owner"], "description": "選填,給總帳用:這一則做完了 / 還在做 / 等使用者。沒寫就照待辦的狀態" },
+          "owner": { "type": "string", "minLength": 1, "description": "選填:誰在做;沒寫就是這一台" },
+          "evidence": { "type": "string", "minLength": 1, "description": "選填:做完的證據(commit、檔案、回覆時間)" },
+          "caughtUp": { "type": "string", "minLength": 6, "description": "只有 at 是 null 才寫:什麼時候、怎麼補看到這一則" }
+        }
+      }
+    }
+  }
+}

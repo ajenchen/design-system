@@ -23,36 +23,7 @@
     ],
     "rationale": "World-class DS(Atlassian @atlaskit/tokens / Carbon @carbon/themes / Ant ConfigProvider / Polaris polaris-tokens)用 registry + lint, 不靠 grep 各處 spec.md。Rule-of-3 violation 已存在(典型禁止 list 在 3 個 spec.md 各寫一份)— 本檔抽 SSOT。",
     "exceptions": {
-      "_added": "2026-05-17 per audit Dim 47 codex 比稿後 codify;補 anatomy stories Inspector panel UI 跟 DS surface 分層 carve-out",
-      "anatomy_stories_inspector": {
-        "scope": "*.anatomy.stories.tsx — Inspector panel / Side legend / Section H3 decoration UI",
-        "allowed_utilities": [
-          "tracking-wider",
-          "font-semibold",
-          "text-[10px]",
-          "text-[11px]",
-          "text-[12px]",
-          "leading-none"
-        ],
-        "rationale": "Anatomy stories Inspector panel 是 storybook-internal 教學工具 UI(展示元件結構的 side legend / footnote / uppercase header),非 DS component surface。需視覺辨識(uppercase label + 寬 letter-spacing / 小字 metadata)跟 DS 主元件 typography 分層。對齊 Carbon storybook addon、Material storybook addon 共識:tool UI 不受 token-first 約束。`leading-none` 2026-05-21 D1 codex 抓 badge.anatomy L117/118 後加入(10-11px monospace inspector label 需要緊湊 line-height,跟 DS body/body-lg `leading-compact 1.3` 場景分層)。",
-        "audit_dim_53_fix": "Dim 47 sub-agent 抓 anatomy stories tracking-wider / font-semibold / text-[NN] / leading-none 多處違反 = false positive(本例外段 codify 後豁免)"
-      },
-      "token_stories_section_label": {
-        "scope": "packages/design-system/src/tokens/**/*.stories.tsx — SectionLabel helper(uppercase + wider tracking section header)",
-        "allowed_utilities": [
-          "tracking-wider",
-          "font-semibold"
-        ],
-        "rationale": "Token stories(color / typography / radius / elevation / opacity / uiSize / layoutSpace / density)是 token 展示 storybook,用 SectionLabel(`uppercase + tracking-wider`)分區 swatch 群組,跟 anatomy stories Inspector panel 同 storybook-internal teaching UI 性質,非 DS component surface。Phase A audit 2026-05-21 codify。"
-      },
-      "principles_stories_codepre": {
-        "scope": "*.principles.stories.tsx — <pre><code> code sample blocks",
-        "allowed_utilities": [
-          "text-xs",
-          "text-sm"
-        ],
-        "rationale": "Code sample 區塊用 <pre><code> + monospace font,需小字呈現程式碼 — 跟 DS prose 不同層級。Polaris / Carbon storybook code blocks 同樣使用 smaller font。"
-      },
+      "_added": "元件原始碼的例外,逐條寫範圍。story 檔沒有例外:說明頁的字級、粗細與行高一律套文件樣式(packages/design-system/src/tokens/typography/typography.spec.md「文件樣式」);原本給設計規格頁、token 頁、設計原則頁的三條例外 2026-12-22 移除(user「一律全部換成文件樣式，確保樣式SSOT」)",
       "icon_as_text_and_numeric_in_circle": {
         "scope": "Production tsx — icon-as-text / numeric-in-circle / single-line short text in fixed-h container",
         "allowed_utilities": [
@@ -95,6 +66,16 @@
         "id": "typography-tracking",
         "label": "tracking raw",
         "tokenListPointer": "/typography/block/tracking_raw"
+      },
+      {
+        "id": "typography-size-arbitrary",
+        "label": "typography size arbitrary",
+        "pattern": "(?<![A-Za-z0-9_-])text-\\[(?:length:)?[0-9.]+(?:px|rem|em|pt)\\](?![A-Za-z0-9_-])"
+      },
+      {
+        "id": "color-literal-arbitrary",
+        "label": "color literal in a class",
+        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder|shadow)-\\[(?:color:)?(?:#[0-9A-Fa-f]{3,8}(?![0-9A-Za-z])|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\\()"
       },
       {
         "id": "typography-inline-style",
@@ -161,7 +142,7 @@
       {
         "id": "primitive-color-family",
         "label": "primitive color as utility",
-        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border)-(?:neutral|blue|red|green|yellow|orange|purple|pink|cyan|teal|deep-orange|deep-purple|light-blue|light-green|lime|amber|indigo|brown|gray|magenta|turquoise|emerald|fuchsia|mauve|mist|olive|rose|sky|slate|stone|taupe|violet|zinc)-[0-9]+(?![A-Za-z0-9_-])"
+        "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border)-(?:(?:neutral|blue|red|green|yellow|orange|purple|pink|cyan|teal|deep-orange|deep-purple|light-blue|light-green|lime|amber|indigo|brown|gray|magenta|turquoise|emerald|fuchsia|mauve|mist|olive|rose|sky|slate|stone|taupe|violet|zinc)-[0-9]+|white|black)(?![A-Za-z0-9_-])"
       },
       {
         "id": "primitive-color-var-bracket",
@@ -169,9 +150,19 @@
         "pattern": "(?<![A-Za-z0-9_-])(?:bg|text|border(?:-[trblxy])?|ring|outline|fill|stroke|from|via|to|divide|decoration|caret|accent|placeholder)-\\[var\\(--color-[a-z]+(?:-[a-z]+)*-[0-9]+\\)\\]"
       },
       {
+        "id": "state-opacity-modifier",
+        "label": "hover/active opacity modifier (use the -hover / -active token, opacity.spec.md Scope)",
+        "pattern": "(?<![A-Za-z0-9_-])(?:(?:group|peer)-)?(?:hover|active|focus-visible|focus):(?:bg|text|border)-(?!on-emphasis/)[a-z][a-z0-9-]*/(?:[0-9]+|\\[[^\\]\\s]+\\])(?![A-Za-z0-9_-])"
+      },
+      {
         "id": "phantom-state-suffix",
         "label": "phantom state suffix(silent no-op)",
         "pattern": "(?<![A-Za-z0-9_-])(?:(?:hover|active|focus):)?(?:bg|text|border|ring)-[a-z][a-z-]*-(?:hovered|actived|focussed|pressed)(?![A-Za-z0-9_-])"
+      },
+      {
+        "id": "css-var-shorthand",
+        "label": "css variable without var()(silent no-op; write name-[var(--token)])",
+        "pattern": "(?<![A-Za-z0-9_-])(?:[a-z][a-z0-9-]*)-\\[--[a-z][a-z0-9-]*\\]"
       }
     ],
     "warn": [
@@ -360,12 +351,7 @@
       "field_group_roles": [
         "group"
       ],
-      "field_control_elements": [
-        "Field",
-        "input",
-        "select",
-        "textarea"
-      ],
+      "field_control_elements": ["Field", "Input", "NumberInput", "DatePicker", "Select", "Combobox", "LinkInput", "TimePicker", "Textarea", "PeoplePicker", "input", "select", "textarea"],
       "assist_chip_row": {
         "gap_utilities": [
           "gap-1"
@@ -377,6 +363,61 @@
         "item_variant": "assist",
         "rationale": "一排 assist chip(訊息附件以外)= 會換行的語意清單(ul/ol 同時寫 role=\"list\",每顆包 li),間距 4 與 AgentMessage 附件列同值。只認這一個結構:手刻 div、沒寫 role=\"list\"、間距不是 gap-1、清單裡有非 assist 的 Chip,一律照擋。",
         "rationale_path": "packages/design-system/src/components/Chip/chip.spec.md「一排 assist chip(訊息附件以外)」; packages/design-system/src/components/AgentPanel/agent-panel.spec.md「4. AgentMessage(訊息)」附件列"
+      },
+      "tag_row": {
+        "gap_utilities": ["gap-1"],
+        "item_component": "Tag",
+        "item_wrappers": ["Tooltip", "TooltipTrigger"],
+        "overlay_components": ["TooltipContent"],
+        "typing_cells": ["input", "span", "Popover"],
+        "rationale": "一排 Tag:Tag 與 Tag 之間 4px。帶 gap-1 的元素本身橫排(flex、不是 flex-col),直屬畫出來的東西全部是 Tag(或只包一顆 Tag 的 Tooltip),至少兩顆、或由 .map( 產生;欄位裡的 Tag 區可以另有打字的那一格(typing_cells 裡裝著 <input>)。寫成變數或同檔函式時順著宣告看它真正畫什麼(含 push / unshift / splice 加進去的)。文字、{children}、別的元件、看不出畫什麼的運算式一律照擋。",
+        "rationale_path": "packages/design-system/src/components/Tag/tag.spec.md「圓角與間距」; packages/design-system/src/components/DescriptionList/description-list.spec.md「一組 = dd 底下直接裝 Tag 的容器」; packages/design-system/src/components/Combobox/combobox.spec.md「邊界案例」Empty(搜尋框是 Tag 區的最後一格)"
+      },
+      "list_cell": {
+        "menu_items": ["MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem", "DropdownMenuRadioItem", "DropdownMenuSubTrigger"],
+        "menu_companions": ["DropdownMenuLabel", "DropdownMenuSeparator"],
+        "list_components": ["SidebarMenu", "TreeView"],
+        "row_parts": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent"],
+        "row_elements": ["div", "li", "button", "a", "label"],
+        "wrappers": ["DropdownMenuGroup", "DropdownMenuRadioGroup", "DropdownMenuSub", "ContextMenu", "ContextMenuTrigger", "Tooltip", "TooltipTrigger", "DndContext", "SortableContext"],
+        "floating_components": ["DropdownMenuSubContent", "ContextMenuContent", "TooltipContent"],
+        "unpainted_members": ["liveRegion"],
+        "rationale": "捲動區、浮層主體與有外框的列清單裡,自帶上下 8px 的清單格:直屬畫出來的東西每一個都要是列 —— 選單項目(menu_items;menu_companions 是選單的小標題與分隔線,可以夾在中間、不能只有它們)、清單(list_components,或自己不再帶上下內距的 ul / ol / role=list / role=listbox)、零件列(row_elements 其中一個或產品自己的元件(例:路由的 Link)、橫排、直屬有 row_parts;直屬還放了輸入元件的,至少兩列或由 .map( 產生才算)。那一格自己標成清單時另收清單項(li / role=listitem / role=option,至少兩個或由 .map( 產生,裡面就是零件列或選單項目的一個也算;只裝一個輸入元件的不算)與產品自己的列元件(同檔的看它真正畫什麼;別檔的看不到,至少兩個同名或由 .map( 產生才算)。wrappers 自己不畫東西,看它裡面;floating_components 開在別處、unpainted_members 是只給讀屏的節點,都不算這一格的內容。自己帶上下內距的元件(MenuGroup、CommandList、SelectMenu、SortableList、SidebarGroup)不收,再包一層會變 16。文字、輸入框、空狀態、設計系統其他元件、看不出畫什麼的運算式一律照擋。",
+        "rationale_path": "packages/design-system/src/components/ScrollArea/scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」; packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」; packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」"
+      },
+      "inline_label": {
+        "gap_utilities": [
+          "gap-1",
+          "gap-2"
+        ],
+        "icon_modules": [
+          "lucide-react"
+        ],
+        "glyph_components": [
+          "PresenceDot",
+          "Badge",
+          "ItemPrefix"
+        ],
+        "dot_size_utilities": [
+          "size-1",
+          "size-1.5",
+          "size-2",
+          "size-2.5",
+          "size-3"
+        ],
+        "text_elements": [
+          "span",
+          "strong",
+          "em",
+          "b",
+          "time",
+          "a",
+          "code",
+          "abbr",
+          "small"
+        ],
+        "rationale": "一行字與它自己的圖示 / 色點:帶間距的元素橫排(flex、不是 flex-col)且有垂直對齊,直屬畫出來的東西剛好一顆圖示(icon_modules 匯入)、狀態點 / 計數元件(Badge)、前綴格(ItemPrefix)或沒有內容的小圓點(rounded-full + dot_size_utilities),其餘只有字與最多一個 text_elements;運算式的名字或同一份檔裡的定義看得出裝的是元件或一串東西就不放行({children}、{actions}、{cards}、{props.left}、陣列、const x = rows.map(renderCard);陣列用 join 接成一段字的照放),其餘當成一段字({label}、{count};比一排 Tag 寬,那邊看不出來就不放行)。這是元件內部的前綴 ↔ 內容,不是版面間距,值同 prefix ↔ content(8)與更緊的 4。混了按鈕、欄位、別的元件、兩顆以上圖示、.map( 產生的一串內容、沒有對齊或直排,一律照擋。",
+        "rationale_path": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8px(gap-2)與「Prefix 垂直對齊」的範例; packages/design-system/src/components/Badge/badge.spec.md「2. Inline(跟 label 並列)」「3. Standalone(獨立狀態指示)」; packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro / icon / 控件內部"
       },
       "chain": {
         "seam_utilities": ["gap-2"],
@@ -440,28 +481,58 @@
           "id": "page-list-row",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
-          "magic_tokens_exact": ["gap-3", "px-4"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "owner_any": ["^(?=[\\s\\S]*(?<![\\w:!-])px-\\[var\\(--layout-space-loose\\)\\](?![\\w-]))(?![\\s\\S]*(?<![\\w-])p[xlrse]-0(?![\\w.-]))"],
           "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
           "subtree_min": 1,
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」(px-4 / prefix ↔ content gap-3;上下不寫死,消費 ROW_TEXT_PADDING(item-anatomy.spec.md「列的上下留白」);證據 = 這一列自己的子樹裡有頭像或 Item 零件)"
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右 = px-[var(--layout-space-loose)](標準密度 16、寬鬆密度 24,跟頁首同一條線;固定的 px-4 不放行),頭像到文字照規格寫 gap-3,固定 12、不隨密度變。列用哪一種元素都可以(li、section、路由的 Link)。證據 = 左右這個 class 沒有斷點前綴、沒有被 p*-0 收掉,而且這一列自己有頭像或 Item 零件:直屬,或隔著連結、div 這種自己不畫框的包裝(_micro_geometry.sh own_parts);包在產品自己的元件(例:卡片)裡的不算"
         },
         {
           "id": "page-list-row-contained",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
           "magic_tokens_exact": ["gap-3"],
-          "subtree_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
-          "subtree_min": 1,
-          "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」padding-x 那一列:列沒有整列底色、放在已經有左右留白的容器裡 → 左右 0(prefix ↔ content gap-3 不變;上下消費 ROW_TEXT_PADDING;證據 = 這一列自己的子樹裡有頭像或 Item 零件,而且祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "utilities_none": ["flex-col"],
+          "item_components": ["Avatar", "ItemAvatar", "ItemLabel", "ItemContent"],
+          "item_min": 1,
+          "padded_by": ["DialogBody", "SheetBody", "PopoverBody", "SurfaceBody"],
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「頁面列表（以 slot 零件組）」左右內距只由一方給。列不可點、無整列底色，直屬有頭像或 Item 零件，祖先為帶左右留白的主體或明寫 layout-space 左右留白的容器。列本身不再加左右內距，保留前綴與內容的間距。"
+        },
+        {
+          "id": "tree-wrapper",
+          "utilities": ["py-2"],
+          "utilities_none": ["flex-row"],
+          "magic_tokens_exact": ["py-2"],
+          "direct_children_all": ["TreeView"],
+          "direct_children_min": 1,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」表「TreeView(獨立使用)」列:外層自己加 py-2。證據 = 直屬子元素全是 TreeView"
+        },
+        {
+          "id": "framed-row-list",
+          "utilities": ["border", "py-2"],
+          "utilities_none": ["divide-y"],
+          "magic_tokens_exact": ["py-2"],
+          "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<(?:ul|ol)\\b"],
+          "rows_only": true,
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「垂直 padding 歸屬:row 集合不加 py,由外層容器負責」實作規則:有框的容器裝一份列的集合時,容器自己加 py-2,否則列會貼邊(列與列之間有分隔線時不適用,列自己給 tight)。證據 = 帶 py-2 的元素本身是有外框的語意清單(ul / ol / role=list),裡面有 Item 零件的列"
+        },
+        {
+          "id": "scroll-area-list",
+          "utilities": ["py-2"],
+          "magic_tokens_exact": ["py-2"],
+          "ancestor_any": ["ScrollArea"],
+          "rows_only": true,
+          "source": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 選單中間那串自己捲的範例、packages/design-system/src/components/ScrollArea/scroll-area.spec.md「內層 div 帶內距」(ScrollArea 裡那一層自帶 py-2;證據 = 帶 py-2 的元素在 ScrollArea 裡,而且直屬畫出來的東西全部是列,判法住 list_cell)"
         },
         {
           "id": "overlay-list-region",
-          "utilities": ["flex", "flex-col"],
+          "utilities": ["py-2"],
           "magic_tokens_exact": ["py-2"],
-          "owner_any": ["\\brole\\s*=\\s*['\"]list['\"]", "^<ul\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
-          "ancestor_any": ["DialogBody", "SheetBody", "SurfaceBody"],
-          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身是 ul / role=list / data-layout-region=unbounded,而且它的祖先鏈有 DialogBody / SheetBody / SurfaceBody)"
+          "owner_any": ["\\brole\\s*=\\s*['\"]list(?:box)?['\"]", "^<(?:ul|ol)\\b", "\\bdata-layout-region\\s*=\\s*['\"]unbounded['\"]"],
+          "ancestor_any": ["DialogBody", "SheetBody", "PopoverBody", "SurfaceBody"],
+          "rows_only": true,
+          "source": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md「List-as-region in overlay body」(判定條件:list outer wrapper 自帶 py-2;證據 = 帶 py-2 的元素本身標成清單(ul / ol / role=list / role=listbox / data-layout-region=unbounded)、祖先鏈有 DialogBody / SheetBody / PopoverBody / SurfaceBody,而且直屬畫出來的東西全部是列,判法住 list_cell;標了清單、裡面卻是輸入框或一段說明的不算。規格的範例沒寫 flex flex-col,不拿排法當證據)"
         },
         {
           "id": "rule5-field-groups-row",
@@ -472,6 +543,48 @@
           "source": "packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「規則 5:橫排 Input Gap」非緊密(不同組值並列)gap-4(16,固定不隨 density;證據與 gap-2 那一格同一個判法:帶 gap-4 的元素本身是 fieldset 或 role=group、橫排 flex(flex-wrap 也算),直屬子元素裡至少兩個是欄位或包著欄位;看 JSX 結構、不看行數,field_group_elements / field_group_roles / field_control_elements 同上)"
         },
         {
+          "id": "button-row",
+          "utilities": [
+            "flex"
+          ],
+          "utilities_none": [
+            "flex-col"
+          ],
+          "magic_tokens_exact": [
+            "gap-2"
+          ],
+          "direct_children_all": [
+            "Button"
+          ],
+          "direct_children_min": 2,
+          "source": "packages/design-system/src/patterns/action-bar/action-bar.spec.md「搜尋框 / 標題 ↔ 操作群間距」列「操作群內部鈕與鈕仍是 gap-2」、第五節「水平間距」(直屬子元素全是 Button、至少兩顆;混了搜尋框 / 標題 / 別的元件 = 那個縫是 loose,照擋。首選仍是 ButtonGroup / Toolbar,值同為 8)"
+        },
+        {
+          "id": "dialog-opener-row",
+          "utilities": ["flex"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-2"],
+          "direct_children_all": ["Button", "ButtonGroup"],
+          "direct_children_min": 2,
+          "dialog_opener": ["Input", "SidebarInput"],
+          "source": "packages/design-system/src/patterns/action-bar/action-bar.spec.md「搜尋框 / 標題 ↔ 操作群間距」列「例外:只開搜尋對話框、不在原地打字的搜尋框是按鈕」(跟旁邊的按鈕 gap-2;證據 = 直屬子元素剛好一個是這種搜尋框 —— 自己寫 data-opens-dialog、aria-haspopup=\"dialog\"、value 是空字串,可以包一層只裝它的 div / span 管寬度 —— 其餘全是 Button / ButtonGroup。少一個記號、框裡有字或值看不出來 = 可以打字的欄位,縫是 loose,照擋)"
+        },
+        {
+          "id": "skeleton-lines",
+          "utilities": [
+            "flex",
+            "flex-col"
+          ],
+          "magic_tokens_exact": [
+            "gap-2"
+          ],
+          "direct_children_all": [
+            "Skeleton"
+          ],
+          "direct_children_min": 1,
+          "source": "packages/design-system/src/components/Skeleton/skeleton.stories.tsx 一段文字骨架(flex flex-col gap-2 直接裝 Skeleton);packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md「該用 token(縮放)vs 刻意固定」micro(占位灰條模仿一段字的行,不是並列的內容塊;直屬子元素全是 Skeleton,混了別的元素照擋)"
+        },
+        {
           "id": "item-slot-row",
           "utilities": ["flex"],
           "utilities_any": ["items-start", "items-center"],
@@ -480,6 +593,14 @@
           "direct_children_all": ["ItemPrefix", "ItemIcon", "ItemAvatar", "ItemLabel", "ItemContent", "ItemSuffix", "ItemInlineAction"],
           "direct_children_min": 2,
           "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「消費元件預設」prefix ↔ content gap 8(gap-2)、suffix 之間 8(gap-2)(右端後綴與內容的最小距離另讀列的右內距,見同檔「列的右端後綴與內容的最小距離」,不在本條 gap-2 內;公開 slot 零件組的一列:直屬子元素全是 Item 零件、至少兩個)"
+        },
+        {
+          "id": "large-prefix-row",
+          "utilities": ["flex", "items-start"],
+          "utilities_none": ["flex-col"],
+          "magic_tokens_exact": ["gap-3"],
+          "prefix_above": { "scanning": 35.8, "scanning-lg": 41, "reading": 44, "reading-lg": 47, "body-caption": 38.6 },
+          "source": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」。前綴高度必須大於名字、間距與說明的總高。下一個直屬文字欄置中，minHeight 等於前綴高度。高度由 token-twin-invariant 依字級、行高與間距重算。只判可辨識的寫法，實際字級及換行仍需畫面驗證。"
         }
       ]
     },
@@ -530,7 +651,7 @@
         "border-input"
       ],
       "rationale": "shadcn compat alias 不聯動 DS dark mode。改用 direct token(--surface-raised / --fg-muted / --error 等)",
-      "rationale_path": "AGENTS.md `# 失敗記憶索引`「shadcn compat alias 回流」列"
+      "rationale_path": "packages/design-system/ds-canonical/rules/ui-development.md「Tailwind 5 條核心」第 4 條"
     }
   },
   "primitive_color_as_utility": {
@@ -542,7 +663,7 @@
         "text-red-7",
         "border-blue-3"
       ],
-      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相(閘 scripts/gates/static/token-allowlist-invariant.mjs)"
+      "rationale": "primitive 色名作 utility = 越過 semantic 層。依用途選語意色(color.spec.md「Surface 分層」「文字層級」「muted / secondary」等用途表),不要換成 var() bracket 讀原料(bg-[var(--color-blue-6)] 同樣是越過語意層,color.spec.md「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外,token-registry.json --color- 那一列)。enforcement primitive-color-family 的色相 ⊇ primitives.css 的色相 ∪ Tailwind 預設色相,含沒有數字階的 white / black(bg-white 同樣是寫死色值,暗色模式不會跟著換;2026-12-19 BL-654 補,下游 workspace ENG-32 回報 ⑤4)(閘 scripts/gates/static/token-allowlist-invariant.mjs T5)"
     }
   }
 }

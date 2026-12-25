@@ -16,6 +16,8 @@
 
 ## 機械面
 
+- 共用外掛和 DS 的產物檢查讀同一份 `packages/storybook-config/addons/third-party-notices/licenses/index.json` 的 `noticeLicenses`。只對實際打包的套件，比對整個授權表示式。這份清單記錄現有聲明程序能核對的範圍，依據是既有 Storybook 建置與已處理的授權義務（BL-777）。axe-core 的 MPL-2.0 另查原始碼位置與原有聲明，不能套用到其他套件。遇到未處理的授權或組合，即使附了全文仍會中止，應先確認用途、再散布權和額外義務，再替換相依或補齊處理。這個結果不代表法律判決。
+- 下游 Storybook 隨共用 preset 啟用。一般 Vite 網站可從同一入口載入 `thirdPartyNoticesPlugin()`（見 `packages/storybook-config/README.md`）。外掛在輸出後讀回本次建置的聲明全文，缺檔、截短或內容被替換都會失敗。發布者仍須核對不經模組圖的素材、另行部署的檔案，以及散布時確實附上聲明。產品自有的較嚴政策仍由產品端執行。產品的 `Verify consumer` 在建置後由 `scripts/audit-consumer-a11y.mjs` 查每個打包 DS 的 Vite app:沒有聲明檔、是空的、或外掛寫的那一份跟已安裝的 DS 對不上 → `third-party-notices` 擋下(BL-778;部署端另附聲明的以欠債清單登記理由)。
 - Storybook:共用 preset 的 `third-party-notices` 外掛(`packages/storybook-config/addons/third-party-notices/plugin.ts`,經 `sharedAddons` 載入)在建置時輸出 `THIRD_PARTY_NOTICES.txt`(JS 模組、CSS 模組與沿 `@import` / `@plugin` 找到的套件、帶 Tailwind 檔頭的 CSS、node_modules 來的資產、管理介面、字型),並在 axe-core 檔最前面加原始碼位置。套件沒附授權檔時補的全文住在 `packages/storybook-config/addons/third-party-notices/licenses/`(`index.json` 登記每份的套件、版本與來源網址,每個檔都跟來源逐位元組比對過);新的沒附授權檔的套件照上面的順序補進去。
 - DS 的 `.storybook/main.ts` 用外掛的 `extraNotices` 選項把 `packages/design-system/THIRD_PARTY_NOTICES.md` 併進 `THIRD_PARTY_NOTICES.txt`;下游沒有這份就不傳。
 - DS 的 CI 在建好的 `storybook-static` 上跑 `scripts/gates/browser/storybook-third-party-notices-invariant.mjs`:自己從建置的模組清單認套件(CSS 自己沿 `@import` 找)、讀已安裝的授權檔與建置裡每個字型的 name 表,跟聲明檔逐套件、逐字型對;缺一節、缺全文、缺版權行、專案聲明沒併入都紅。

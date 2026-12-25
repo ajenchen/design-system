@@ -5,6 +5,22 @@
 #        npm run hooks:test                        every suite —— the canonical full run(gates / CI / harness)
 #        npm run hooks:test -- test_x.sh [...]     only the named suites(file names, or paths that resolve
 #                                                  into this directory; relative to where this was started)
+#        npm run hooks:test -- --shard=i/n         part i(0-based)of the full suite cut into n parts round-robin:
+#                                                  the k-th suite of the byte-sorted list(LC_ALL=C)goes to part k mod n,
+#                                                  so the n parts together run every suite exactly once
+#
+# Shards(BL-639): CI's hooks-linux job is a matrix that runs every part(ci.yml, one part per cell), so its cells
+# together are the full run; one part alone is not —— its summary says SHARD i/n and how many suites the other
+# parts hold. --shard takes no suite names(a part is always a part of the full suite). Same round-robin cut as the
+# DataTable pixel baseline(scripts/tools/data-table-baseline-invariant.mjs: item i goes to part i % n), same flag and
+# SHARD env as the other matrix jobs(SHARD from ${{ matrix.shard }}); ci-steps-for-changes.mjs localCommand drops the
+# --shard part, so a local replay runs the whole suite once.
+#
+# Timing(BL-639): every suite's wall time is printed after it(full output:「⏱ test_x.sh 12.3 秒」; summary mode: on
+# its 通過 line)and the end lists every suite slowest first with the total. Under GitHub Actions the same list is
+# also one ::notice annotation, so per-suite times of a CI run can be read from the check-run annotations API without
+# downloading the job log. The clock is bash 5's EPOCHREALTIME, else perl Time::HiRes(macOS bash 3.2), else whole
+# seconds from date.
 #
 # A subset run keeps every guard of the full run —— the static mktemp gate, the TMPDIR probe, the
 # repository-write detector after each suite and the hook coverage closure —— but it is not the full
@@ -59,6 +75,32 @@ for test_file in test_*.sh; do
 done
 SUITES=()
 SUBSET=0
+SHARD=""
+SHARD_INDEX=0
+SHARD_COUNT=1
+case "${1:-}" in
+  --shard=*)
+    SHARD="${1#--shard=}"
+    shift
+    case "$SHARD" in
+      [0-9]*/[0-9]*) ;;
+      *) echo "❌ hooks:test:--shard=$SHARD is not i/n(two whole numbers, e.g. --shard=0/3)" >&2; exit 1 ;;
+    esac
+    case "${SHARD%/*}/${SHARD#*/}" in
+      *[!0-9/]*|*/*/*) echo "❌ hooks:test:--shard=$SHARD is not i/n(two whole numbers, e.g. --shard=0/3)" >&2; exit 1 ;;
+    esac
+    SHARD_INDEX=$((10#${SHARD%/*}))
+    SHARD_COUNT=$((10#${SHARD#*/}))
+    if [ "$SHARD_COUNT" -lt 1 ] || [ "$SHARD_INDEX" -ge "$SHARD_COUNT" ]; then
+      echo "❌ hooks:test:--shard=$SHARD needs 0 <= i < n" >&2
+      exit 1
+    fi
+    if [ "$#" -gt 0 ]; then
+      echo "❌ hooks:test:--shard takes no suite names(a shard is a part of the full suite);got: $*" >&2
+      exit 1
+    fi
+    ;;
+esac
 if [ "$#" -gt 0 ]; then
   SUBSET=1
   SUITE_DIR_REAL="$(pwd -P)"
@@ -88,6 +130,19 @@ if [ "$#" -gt 0 ]; then
     done
     [ "$duplicate" = 1 ] || SUITES+=("$name")
   done
+elif [ -n "$SHARD" ]; then
+  shard_position=0
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    [ $((shard_position % SHARD_COUNT)) -eq "$SHARD_INDEX" ] && SUITES+=("$name")
+    shard_position=$((shard_position+1))
+  done <<SHARD_LIST
+$(printf '%s\n' ${ALL_SUITES[@]+"${ALL_SUITES[@]}"} | LC_ALL=C sort)
+SHARD_LIST
+  if [ "${#SUITES[@]}" -eq 0 ]; then
+    echo "❌ hooks:test:--shard=$SHARD holds no suite(${#ALL_SUITES[@]} suites cut into $SHARD_COUNT parts)" >&2
+    exit 1
+  fi
 else
   SUITES=(${ALL_SUITES[@]+"${ALL_SUITES[@]}"})
 fi
@@ -109,7 +164,7 @@ fi
 # returns empty, and the classic `VAR="$(cd "$VAR" && pwd -P)"` normalization then
 # resolves to this directory — turning a cleanup trap into corpus deletion. Prove the
 # temporary directory works once, here, instead of discovering it 60 tests later.
-TMPDIR_PROBE="$(mktemp -d 2>/dev/null || true)"
+TMPDIR_PROBE="$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX" 2>/dev/null || true)"
 if [ -z "$TMPDIR_PROBE" ] || [ ! -d "$TMPDIR_PROBE" ]; then
   echo "❌ mktemp -d is unusable(TMPDIR=${TMPDIR:-unset});hook tests cannot build fixtures" >&2
   exit 1
@@ -166,7 +221,7 @@ QUIET=1
 if [ -n "${CI:-}" ] || [ "${GOVERNANCE_FULL_OUTPUT:-}" = 1 ]; then QUIET=0; fi
 SUITE_LOG_DIR=""
 if [ "$QUIET" = 1 ]; then
-  SUITE_LOG_DIR="$(mktemp -d 2>/dev/null || true)"
+  SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX" 2>/dev/null || true)"
   if [ -z "$SUITE_LOG_DIR" ] || [ ! -d "$SUITE_LOG_DIR" ]; then
     echo "❌ mktemp -d is unusable(TMPDIR=${TMPDIR:-unset});cannot keep the suite logs" >&2
     exit 1
@@ -176,6 +231,21 @@ fi
 TOTAL_SUITES=0
 PASSED_SUITES=0
 FAILED_SUITES=""
+
+# Wall clock in milliseconds(see「Timing」at the top). EPOCHREALTIME's decimal mark follows the locale(. or ,).
+now_ms() {
+  if [ -n "${EPOCHREALTIME:-}" ]; then
+    local micros="${EPOCHREALTIME/[.,]/}"
+    echo $(( 10#$micros / 1000 ))
+  elif perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000' 2>/dev/null; then
+    :
+  else
+    echo $(( $(date +%s) * 1000 ))
+  fi
+}
+seconds_text() { printf '%d.%d' $(( $1 / 1000 )) $(( ($1 % 1000) / 100 )); }
+SUITE_TIMES=""
+RUN_STARTED_MS="$(now_ms)"
 
 echo "════════════════════════════════════════"
 echo "  Hook test runner"
@@ -190,21 +260,31 @@ for test_file in "${SUITES[@]}"; do
   echo "▶ Running: $test_file"
   echo "────────────────────────────────────────"
   # stdin from /dev/null(see the header): a suite must never wait on the caller's stdin.
+  SUITE_STARTED_MS="$(now_ms)"
   if [ "$QUIET" = 1 ]; then
     SUITE_LOG="$SUITE_LOG_DIR/${test_file%.sh}.log"
     if bash "$test_file" < /dev/null > "$SUITE_LOG" 2>&1; then
       PASSED_SUITES=$((PASSED_SUITES+1))
-      echo "  通過(全文 $SUITE_LOG)"
+      SUITE_MS=$(( $(now_ms) - SUITE_STARTED_MS ))
+      echo "  通過(全文 $SUITE_LOG;$(seconds_text "$SUITE_MS") 秒)"
     else
+      SUITE_MS=$(( $(now_ms) - SUITE_STARTED_MS ))
       FAILED_SUITES="${FAILED_SUITES}\n  - $test_file"
       node "$GOVERNANCE_PROJECT_DIR/scripts/lib/output-summary.mjs" "$SUITE_LOG" --label="$test_file" \
         || echo "  (摘要印不出來;全文在 $SUITE_LOG)"
+      echo "  ⏱ $test_file $(seconds_text "$SUITE_MS") 秒"
     fi
-  elif bash "$test_file" < /dev/null; then
-    PASSED_SUITES=$((PASSED_SUITES+1))
   else
-    FAILED_SUITES="${FAILED_SUITES}\n  - $test_file"
+    if bash "$test_file" < /dev/null; then
+      PASSED_SUITES=$((PASSED_SUITES+1))
+    else
+      FAILED_SUITES="${FAILED_SUITES}\n  - $test_file"
+    fi
+    SUITE_MS=$(( $(now_ms) - SUITE_STARTED_MS ))
+    echo "⏱ $test_file $(seconds_text "$SUITE_MS") 秒"
   fi
+  SUITE_TIMES="${SUITE_TIMES}${SUITE_MS} $test_file
+"
   # Name the destroyer immediately. Without this a suite that deletes shared sources
   # stays silent and the failure surfaces much later as an unrelated ENOENT, blaming
   # whichever consumer reads the corpus next.
@@ -228,6 +308,18 @@ echo "════════════════════════�
 echo "  Suites: $PASSED_SUITES / $TOTAL_SUITES passed"
 if [ "$SUBSET" = 1 ]; then
   echo "  SUBSET:$TOTAL_SUITES of ${#ALL_SUITES[@]} suites(named on the command line);$(( ${#ALL_SUITES[@]} - TOTAL_SUITES )) did not run —— not the full hook suite"
+fi
+if [ -n "$SHARD" ]; then
+  echo "  SHARD $SHARD:$TOTAL_SUITES of ${#ALL_SUITES[@]} suites;the other $(( SHARD_COUNT - 1 )) part(s) hold the remaining $(( ${#ALL_SUITES[@]} - TOTAL_SUITES )) —— the full hook suite only when every part ran(CI hooks-linux matrix)"
+fi
+RUN_MS=$(( $(now_ms) - RUN_STARTED_MS ))
+TIMING_LIST="$(printf '%s' "$SUITE_TIMES" | LC_ALL=C sort -k1,1nr -k2,2 | while read -r ms name; do printf '%7s 秒  %s\n' "$(seconds_text "$ms")" "$name"; done)"
+echo "  ⏱ $TOTAL_SUITES 支 suite 共 $(seconds_text "$RUN_MS") 秒(含每支之後的寫入偵測);逐支由慢到快:"
+printf '%s\n' "$TIMING_LIST"
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  # 一則 notice = check-run 的一筆 annotation(唯讀 API 讀得到);訊息裡換行寫成 %0A(這份清單沒有百分號、冒號與逗號)
+  printf '::notice title=hook 測試逐支時長 %s::%s 支共 %s 秒%%0A%s\n' "${SHARD:-全套}" "$TOTAL_SUITES" "$(seconds_text "$RUN_MS")" \
+    "$(printf '%s\n' "$TIMING_LIST" | sed 's/^ *//' | awk 'BEGIN { ORS = "%0A" } { print }')"
 fi
 echo "════════════════════════════════════════"
 

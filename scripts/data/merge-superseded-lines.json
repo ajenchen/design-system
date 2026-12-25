@@ -1,0 +1,167 @@
+{
+  "_meta": {
+    "purpose": "合併時整份取一邊、蓋掉另一邊的行,而那幾行已被取代、不該補回的逐處登記。規則與判法住 scripts/gates/static/merge-point.mjs(--resolutions);缺的行其實該留的,不登記、補回來。"
+  },
+  "entries": [
+    {
+      "merge": "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+      "path": "packages/design-system/src/components/Carousel/carousel.spec.md",
+      "missingDigest": "7fb5e7e9af0ebb00",
+      "reason": "缺的五行講指示點墊底後的內距與主題;同一天較晚的決定改成不墊底、不設主題,間距與命中區改寫成沒有墊底的版本",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/Carousel/carousel.spec.md",
+        "includes": "兩種擺法的形狀、大小、間距、命中區都相同,指示點都沒有墊底"
+      }
+    },
+    {
+      "merge": "3b098c0b018c7884e6d1fd8c4d32a30aa389a3f5",
+      "path": "packages/design-system/src/components/Carousel/carousel.stories.tsx",
+      "missingDigest": "2fbad39eaee6a234",
+      "reason": "缺的是固定淺色主題的範例與主題回歸鎖;輪播已不收 theme,回歸鎖改成照箭頭位置驗配色",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/Carousel/carousel.stories.tsx",
+        "includes": "配色:照片上固定、文字卡照頁面(回歸鎖)"
+      }
+    },
+    {
+      "merge": "d83dfde4724fded998b9a611abc4a46b9b92a754",
+      "path": "packages/design-system/src/components/InfoTooltip/info-tooltip.anatomy.stories.tsx",
+      "missingDigest": "ece94fc957833ca5",
+      "reason": "同一個匯入併進既有那一行,ExampleStack 仍有匯入",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/InfoTooltip/info-tooltip.anatomy.stories.tsx",
+        "includes": "ExampleSection, ExampleStack"
+      }
+    },
+    {
+      "merge": "6356a5d894c65b33a9498bb35409f123452ff9be",
+      "path": "packages/design-system/src/components/DatePicker/date-picker.tsx",
+      "missingDigest": "403f6730f54337e9",
+      "reason": "只處理停用的寫法由更完整的規則取代:唯讀、純顯示、停用的空端都畫「-」",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DatePicker/date-picker.tsx",
+        "includes": "只空一端照兩段畫,空的那端也是「-」"
+      }
+    },
+    {
+      "merge": "cefa1b3af8f0132cd95866f6dbf690d7a5e2813d",
+      "path": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
+      "missingDigest": "3f80153ed1064c19",
+      "reason": "只差註解裡的行號;行號後來整個拿掉,改成只寫那一段樣式",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/InlineEdit/inline-edit.tsx",
+        "includes": "指示器在外層 div(上方的"
+      }
+    },
+    {
+      "merge": "cefa1b3af8f0132cd95866f6dbf690d7a5e2813d",
+      "path": "scripts/tests/test-hover-revealed-affordances.mjs",
+      "missingDigest": "1ff3c665f5acdf2e",
+      "reason": "收起條件改成把共用常數換回 class 再逐支驗,一次驗到有沒有套用與兩條條件;停用就收起那一條已補回",
+      "replacedBy": {
+        "file": "scripts/tests/test-hover-revealed-affordances.mjs",
+        "includes": "mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION]"
+      }
+    },
+    {
+      "merge": "8c3409bbf82b9938ffa628ebc4870237656b9b54",
+      "path": "scripts/gates/static/ds-range-latest-root.mjs",
+      "missingDigest": "c5296aa51aba8129",
+      "reason": "拖曳那支有了只跑鍵盤段的旗標,已進 lane;分頁那支的理由改寫在同一張表的另一列",
+      "replacedBy": {
+        "file": "scripts/gates/static/ds-range-latest-root.mjs",
+        "includes": "{ gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true }"
+      }
+    },
+    {
+      "merge": "0cea80af541e752162a9ebe6edbaa7376a2d87d6",
+      "path": "packages/storybook-config/addons/ds-devmode/manager.tsx",
+      "missingDigest": "a6b0125bb21a20d7",
+      "reason": "同一個判斷改成先存進變數,下方掛上整張縮小時再用一次;缺的那一行就是變數那兩行",
+      "replacedBy": {
+        "file": "packages/storybook-config/addons/ds-devmode/manager.tsx",
+        "includes": "const alone = address.searchParams.has('uf')"
+      }
+    },
+    {
+      "merge": "499ce5e154157e911f607660c4f1c9adeaeea338",
+      "path": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+      "missingDigest": "9edf663e0f5f5186",
+      "reason": "兩邊各修了同一個誤記,取畫布那一份;缺的兩行就是另一份的判斷,由 closing 取代",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+        "includes": "const closing = (error) =>"
+      }
+    },
+    {
+      "merge": "80d94d990f2ccaa80f87952f07febeac4ce7c830",
+      "path": "packages/storybook-config/ui-flow-tools/sync.test.mjs",
+      "missingDigest": "664dcb9264f4fc98",
+      "reason": "造錯誤的小工具少收一個名稱參數:Playwright 不替這種錯誤取名,判斷只看訊息;每一種訊息的對照都還在",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/sync.test.mjs",
+        "includes": "const fail = (message) => async () => {"
+      }
+    },
+    {
+      "merge": "6e616b94e3e2c917f2b5df99825f437bba08cdb2",
+      "path": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+      "missingDigest": "7abb7985554d36c9",
+      "reason": "同一個判斷後來多認一種訊息(分頁關到一半先丟掉已讀到的內容),一行改成三行",
+      "replacedBy": {
+        "file": "packages/storybook-config/ui-flow-tools/local-storybook.mjs",
+        "includes": "const closing = (error) =>"
+      }
+    },
+    {
+      "merge": "bb4371e9684fbd27f45f2cd3f22a0ac3594ec1e8",
+      "path": "packages/design-system/ds-story-manifest.json",
+      "missingDigest": "0e247674197c2c93",
+      "reason": "缺的是兩則範例的編號:一則併進同一頁的「使用指引」,在線狀態點那則併進「頭像疊加層」那一則;清單由建置重生、不再列它們",
+      "replacedBy": {
+        "file": "packages/design-system/ds-story-moves.json",
+        "includes": "\"components/Avatar/avatar.principles.stories.tsx#HoverCardIntegrationRule\": \"components/Avatar/avatar.principles.stories.tsx#UsageGuidance\""
+      }
+    },
+    {
+      "merge": "c8a69ebd5e76fd9b216df8716322d913f8deee04",
+      "path": "scripts/data/story-layer-drift-baseline.json",
+      "missingDigest": "ed4494d6bf557be6",
+      "reason": "缺的兩行是 DatePicker 展示頁兩處放行的指紋;範例後來又併掉一處,基準照現行原始碼重寫,只剩三處",
+      "replacedBy": {
+        "file": "scripts/data/story-layer-drift-baseline.json",
+        "includes": "\"packages/design-system/src/components/DatePicker/date-picker.stories.tsx\": {"
+      }
+    },
+    {
+      "merge": "6fe4f6715c8fd9df24d412b952b71a8cac28dd1c",
+      "path": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+      "missingDigest": "45c40d3bbd0317dc",
+      "reason": "兩邊只差兩列的先後順序與列尾逗號;「六、溢出選單」那一列逐字都在,「停用而已選的那一項」那一列後來因規格多一句又重判過一次,換成新指紋",
+      "replacedBy": {
+        "file": "packages/design-system/ds-canonical/references/failure-class-registry.json",
+        "includes": "\"ref\":\"packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項\",\"sha\":\"2f607f245f66\""
+      }
+    },
+    {
+      "merge": "9a395e2d96d9d687354b90659f0f0e554c90ba76",
+      "path": "scripts/gates/browser/data-table-scroll-cost.mjs",
+      "missingDigest": "3535afe15d73038b",
+      "reason": "缺的五行是「捲動區墊實底會蓋掉背後的背景」的測試擺法;墊實底的做法整批退回(BL-907),沒有東西可測,改記成已知限制",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
+        "includes": "放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea)跟螢幕倍率無關"
+      }
+    },
+    {
+      "merge": "805a4e9fe3ec63e5a5a9a3e080b9b7a361920d6f",
+      "path": "packages/design-system/src/components/ScrollArea/use-scroll-ground.ts",
+      "missingDigest": "24b4a9b8f77fcb3e",
+      "reason": "缺的兩行是「墊實底前先看背後有沒有別的背景」;墊實底的做法連同這個檔整批退回(BL-907),改記成已知限制",
+      "replacedBy": {
+        "file": "packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md",
+        "includes": "放在「圓角 + 裁切」的外框裡時(彈出面板、對話框、卡片、有圓角的 ScrollArea)跟螢幕倍率無關"
+      }
+    }
+  ]
+}

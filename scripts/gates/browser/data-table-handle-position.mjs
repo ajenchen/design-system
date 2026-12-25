@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手(hover 中或淡出中)**立即**隱藏(不淡出、不跟列走),直到指標座標真的改變才依 hover 重新顯示(150ms 淡入照舊)。」 sha:9ab60f7a0c34
-// @implements-reviewed 2026-12-11: Row drag 段這版(BL-296)在「樹狀搬移」(b) 補了「而且只念最新一趟」與 T12 / T15 閘清單;本閘量捲動後把手隱藏到指標真的移動,那句沒變,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手**立即**隱藏(不跟列走),直到指標座標真的改變才依 hover 重新顯示(瞬間,不淡入)。」
 // R17: compare portal geometry, fading ghosts, row identity, and hover mutations.
 // 2026-09-10 捲動閂鎖(data-table.spec.md「捲動與可視帶」):
 //   --hover=stationary(預設):指標不動的捲動 → 第一個 scroll 事件之後不得有任何 opacity>0 的把手(殘影 = 0);
@@ -15,7 +14,7 @@
 // 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)—— Storybook 回報渲染完成(含 play)
 //   + render-health + 捲動容器本身出現 + 版面連續 10 影格靜止才開始,取代「load + 等捲動容器 + 固定睡 1800ms」(M37)。
 //   story 開不起來 = 儀器失效:點名 story、附同源 404、exit 2 —— 不是產品裁決,--selftest 下也不算「control rejected」。
-import { launchBrowser, openStory, StoryRenderInstrumentError } from "../../lib/launch-browser.mjs";
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from "../../lib/launch-browser.mjs";
 import { startA11yStaticServer } from "../../lib/a11y-static-server.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -61,6 +60,7 @@ try {
     viewport: { width: 1203, height: 592 },
     deviceScaleFactor: cfg.dpr,
   });
+  await installPendingTimerLedger(page, { currentDocument: true })
   const cdp = await page.context().newCDPSession(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -83,10 +83,10 @@ try {
     };
   });
   // 等程式捲到 1000 之後的 scroll 事件、虛擬列換列與捲動閂鎖處理走完,再放指標
-  await page.waitForTimeout(500);
+  await untilSettled(page);
   await page.mouse.move(setup.x, setup.y);
   // 等指標底下那一列的 hover 與把手 150ms 淡入過渡走完(量的是穩態起點,不是過渡中的值)
-  await page.waitForTimeout(400);
+  await untilSettled(page);
   if (cfg.control === "freeze-hover") {
     await page.evaluate(() => {
       for (const n of document.querySelectorAll("[data-hovered]"))
@@ -99,7 +99,7 @@ try {
         );
     });
     // 等移除 data-hovered 之後那一輪重畫與把手淡出開始
-    await page.waitForTimeout(200);
+    await untilSettled(page);
   }
   if (cfg.control === "no-hover")
     await page.addStyleTag({
@@ -426,11 +426,11 @@ try {
         if (cfg.hover === "follow")
           await page.mouse.move(setup.x, setup.y + (gestures.length % 2) * 2);
       }
-      await page.waitForTimeout(75);
+      await page.waitForTimeout(75); // 固定等待:手勢之間的停頓,輸入節奏本身
     }
   }
-  // 等最後一個手勢的 scroll 事件派發完、把手 150ms 淡出走完,再停止收集
-  await page.waitForTimeout(350);
+  // 等最後一個手勢的 scroll 事件派發完、把手淡出走完,再停止收集。取樣器自己每一格都排一個 0ms 計時器,所以這裡不看計時器帳本(淡出是 CSS 過渡,靜止判定看得到)
+  await untilSettled(page, "最後一個手勢", { pendingTimers: false });
   const data = await page.evaluate(() => {
     performance.mark("r17-end");
     return window.__h.stop();

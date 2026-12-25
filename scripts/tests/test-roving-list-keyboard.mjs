@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」 sha:c21e2463f7d4
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」 sha:c21e2463f7d4
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「= 不當工具列**:跟少於 3 顆同一個做法(`role="group"`、每顆一站、不接方向鍵)」
  * @gate-contract
  *   保證: 「列上有小按鈕的一串」的共用鍵盤判定(lib/roving-list-keyboard.ts `resolveRovingKey` / `pickRovingTarget` /
  *        `pickRovingTabStop` / `applyRovingAction`)對四個宿主(側欄、檔案清單、樹、Command)的每一種狀態都回
@@ -15,6 +19,15 @@
  *   綠: 全部相符時綠;純函式與假元素(只有 focus / preventDefault 兩個方法),無時鐘、無隨機、無瀏覽器,重複跑結果恆等。
  *   2026-09-29 加(待辦總帳 N46):(1) `typeahead` 宿主(樹)項目上打字 → `typeahead`,平面清單照舊不處理;
  *        (2)「isTextEntryElement 的消費者」段:判斷式本身的判定表 + carousel.tsx 根容器方向鍵必先問它(修前形狀 = 沒那一行,同段自帶對照組必紅)。
+ *   2026-12-19 加(BL-633):「工具列」段 —— `resolveToolbarKey` 判定表(keyboard-model-canonical.md「工具列:整條一站 + ← →」按鍵表:
+ *        → / ← 換控件、Home / End、Tab / Shift+Tab 一下離開、↑↓ / Enter / 空白鍵 / 修飾鍵不處理、文字輸入與巢狀組合元件讓出方向鍵);
+ *        同段自帶對照組 = 改前的工具列(沒有任何按鍵處理,每顆一站)必須被抓到 ≥ 4 格;宿主(Toolbar、Calendar 工具列;BulkActionBar 的根就是 Toolbar)真的接
+ *        共用的 useToolbarKeyboard、而 useToolbarKeyboard 真的呼叫 resolveToolbarKey;3 顆門檻 = APG 原文的 3。
+ *   0.1.0-beta.168 起 useToolbarKeyboard 住 lib/toolbar-keyboard.ts、ToolbarRadiosContext 住 lib/toolbar-radios-context.ts(用到 React 的部分搬出判定檔,
+ *        Dialog 等只 import 判定函式的元件不再帶 React import 進打包):宿主 import 與 hook 本體讀那一支;判定與 DOM 小工具照舊讀 lib/roving-list-keyboard.ts,
+ *        另加一格「判定檔不 import React」。
+ *
+ *   BL-246 加「複合元件停靠點」段:`pickCompositeTabStop` 判定表 7 格 + 兩個呼叫端都用同一支 `compositeTabStopOf`。
  *
  * 樹專屬的格(展開 / 收合 / 回上一層 / 重排)另在 scripts/tests/test-tree-keyboard-route.mjs(同一支純函式,以樹的輸入形狀驗)。
  * 瀏覽器實按:scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs / scripts/gates/browser/tree-view-keyboard-route-invariant.mjs。
@@ -27,10 +40,14 @@ import { fileURLToPath } from 'node:url'
 import {
   applyRovingAction,
   isTextEntryElement,
+  pickCompositeTabStop,
   pickRovingTabStop,
   pickRovingTarget,
   resolveRovingKey,
+  resolveToolbarKey,
+  TOOLBAR_MIN_CONTROLS,
 } from '../../packages/design-system/src/lib/roving-list-keyboard.ts'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -210,6 +227,26 @@ const harness = (action, extra = {}) => {
   ck('expand / collapse / parent 交給宿主(樹)', h.event.prevented && h.calls.join() === 'expand')
 }
 
+// ── 別人的 roving 複合元件(Radix 單選群組 / 分段 / 分頁)在 Tab 路上的那一項(BL-246:浮層開啟落點與工具列換樣子重掛兩份內嵌合成一支)──
+const citem = (name, extra = {}) => ({ name, stop: false, selected: false, disabled: false, ariaDisabled: false, visible: true, ...extra })
+const COMPOSITE_TABLE = [
+  ['剛掛上、每一項都是 tabindex=-1、有選中的 → 選中的', [citem('日'), citem('週', { selected: true }), citem('月')], '週'],
+  ['沒有選中 → 第一個可用的', [citem('日', { disabled: true }), citem('週'), citem('月')], '週'],
+  ['上次停過的(tabindex=0)贏過選中的', [citem('日', { selected: true }), citem('週', { stop: true })], '週'],
+  ['上次停的是給了原因的停用項(aria-disabled,停得到)→ 照停', [citem('日', { selected: true }), citem('週', { stop: true, ariaDisabled: true })], '週'],
+  ['選中的是 aria-disabled → 第一個可用的', [citem('日'), citem('週', { selected: true, ariaDisabled: true })], '日'],
+  ['上次停的看不見了 → 選中的', [citem('日', { stop: true, visible: false }), citem('週', { selected: true })], '週'],
+  ['整組停用 → 沒有落點(往下一個控件找)', [citem('日', { disabled: true }), citem('週', { disabled: true })], null],
+]
+for (const [name, items, want] of COMPOSITE_TABLE) {
+  const got = pickCompositeTabStop(items, (item) => item)?.name ?? null
+  ck(`複合元件停靠點:${name}`, got === want, `得到 ${got},期望 ${want}`)
+}
+for (const host of ['packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/hooks/use-overflow-items.ts']) {
+  const src = readFileSync(join(ROOT, host), 'utf8')
+  ck(`${host} 用共用的 compositeTabStopOf、沒有自己再列一次項目角色`, /compositeTabStopOf\(/.test(src) && !/\[role="radio"\]/.test(src))
+}
+
 // ── 呼叫端真的消費這支共用判定(否則判定表驗的是平行實作,M37)──
 const HOSTS = [
   'packages/design-system/src/components/Sidebar/sidebar.tsx',
@@ -260,6 +297,102 @@ if (SELFTEST_CONSUMERS) {
   const caught = before !== carouselSrc && !carouselGuardsTextEntry(before)
   ck('selftest:修前的 carousel.tsx(沒有 isTextEntryElement 那一行)被抓到', caught)
 }
+
+// ── 工具列(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」)──
+// 工具列只有一層:每一顆控件就是一項。判定表列的是**期望值**(規格那張按鍵表),不是抄輸出。
+const tb = (key, extra = {}) => ({ key, defaultPrevented: false, metaKey: false, ctrlKey: false, altKey: false, ...extra })
+const TOOLBAR_TABLE = [
+  ['→ 下一顆', tb('ArrowRight'), 'item-next'],
+  ['← 上一顆', tb('ArrowLeft'), 'item-prev'],
+  ['Home 第一顆', tb('Home'), 'item-first'],
+  ['End 最後一顆', tb('End'), 'item-last'],
+  ['Tab 一下離開', tb('Tab'), 'leave'],
+  ['Shift+Tab 一下離開(shift 不是擋鍵的修飾鍵)', tb('Tab', { shiftKey: true }), 'leave'],
+  ['↓ 不處理(水平工具列;選單鈕自己的 ↓ 照它自己)', tb('ArrowDown'), 'none'],
+  ['↑ 不處理', tb('ArrowUp'), 'none'],
+  ['Enter 不處理(按鈕原生)', tb('Enter'), 'none'],
+  ['空白鍵不處理(按鈕原生)', tb(' '), 'none'],
+  ['Ctrl+→ 不處理(留給應用程式快捷鍵)', tb('ArrowRight', { ctrlKey: true }), 'none'],
+  ['⌘+← 不處理', tb('ArrowLeft', { metaKey: true }), 'none'],
+  ['Alt+Home 不處理', tb('Home', { altKey: true }), 'none'],
+  ['別人已處理(defaultPrevented)不再處理', tb('ArrowRight', { defaultPrevented: true }), 'none'],
+  ['文字輸入裡的 → 歸它自己', tb('ArrowRight', { controlIsTextEntry: true }), 'none'],
+  ['文字輸入裡的 Home 歸它自己', tb('Home', { controlIsTextEntry: true }), 'none'],
+  ['文字輸入裡 Tab 仍一下離開', tb('Tab', { controlIsTextEntry: true }), 'leave'],
+  // 單選分段(交給工具列管,data-toolbar-radios):每一項是工具列的控件 —— APG Toolbar 範例的 radio group
+  // 「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;↑ ↓ 在組裡繞
+  ['單選分段一項上 → 照工具列走(下一顆控件,可能是同組下一項或組外下一顆)', tb('ArrowRight', { radioIndex: 3, radioCount: 4 }), 'item-next'],
+  ['單選分段一項上 ← 照工具列走', tb('ArrowLeft', { radioIndex: 0, radioCount: 4 }), 'item-prev'],
+  ['單選分段一項上 Home 照工具列走(第一顆控件)', tb('Home', { radioIndex: 2, radioCount: 4 }), 'item-first'],
+  ['單選分段一項上 ↓ = 同組下一項', tb('ArrowDown', { radioIndex: 1, radioCount: 4 }), 'control#2'],
+  ['單選分段最後一項 ↓ 繞回同組第一項(APG「If the last radio button has focus, focus moves to the first radio button.」)', tb('ArrowDown', { radioIndex: 3, radioCount: 4 }), 'control#0'],
+  ['單選分段第一項 ↑ 繞回同組最後一項', tb('ArrowUp', { radioIndex: 0, radioCount: 4 }), 'control#3'],
+  ['單選分段一項上 Tab 一下離開', tb('Tab', { radioIndex: 1, radioCount: 4 }), 'leave'],
+  ['單選分段一項上 Enter 不處理(按鈕原生 = 選它)', tb('Enter', { radioIndex: 1, radioCount: 4 }), 'none'],
+]
+const runToolbar = (resolve) => TOOLBAR_TABLE.map(([name, input, expected]) => {
+  const got = show(resolve(input))
+  return { name, expected, got, ok: got === expected }
+})
+for (const r of runToolbar(resolveToolbarKey)) ck(`工具列:${r.name}`, r.ok, `得到 ${r.got},期望 ${r.expected}`)
+ck('工具列:3 顆以上才是工具列(APG「only if the group contains 3 or more controls」)', TOOLBAR_MIN_CONTROLS === 3, `得到 ${TOOLBAR_MIN_CONTROLS}`)
+if (SELFTEST_CONSUMERS) {
+  // 對照組:改前的工具列 = 沒有任何按鍵處理(每顆一站、← → 不動)。判定表必須認得出它是錯的
+  const caught = runToolbar(() => ({ type: 'none' })).filter((r) => !r.ok).length
+  ck(`selftest:改前「每顆一站、沒有方向鍵」的工具列被判定表抓到 ${caught} 格(期望 ≥ 4)`, caught >= 4)
+  // 對照組:單選分段自己管(分段自己管 ← →、工具列不碰;2026-12-19 第一版的寫法)—— 單選分段那幾格必須被抓到
+  const nestedRadios = (input) => input.radioIndex !== undefined && input.key !== 'Tab' ? { type: 'none' } : resolveToolbarKey(input)
+  const caughtRadios = runToolbar(nestedRadios).filter((r) => !r.ok).length
+  ck(`selftest:單選分段自己管(← → 歸分段)被判定表抓到 ${caughtRadios} 格(期望 ≥ 5)`, caughtRadios >= 5)
+}
+// 宿主真的接共用的工具列鍵盤,共用的那一份真的呼叫判定(否則判定表驗的是沒人用的函式,M37)
+const libSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/toolbar-keyboard.ts'), 'utf8')
+const hookBody = libSrc.slice(libSrc.indexOf('export function useToolbarKeyboard'))
+ck('lib 的 useToolbarKeyboard 呼叫 resolveToolbarKey 與 applyRovingAction', libSrc.includes('export function useToolbarKeyboard') && /resolveToolbarKey\(/.test(hookBody) && /applyRovingAction\(/.test(hookBody))
+for (const host of [
+  'packages/design-system/src/patterns/action-bar/toolbar.tsx',
+  'packages/design-system/src/components/Calendar/calendar.tsx',
+]) {
+  const src = readFileSync(join(ROOT, host), 'utf8')
+  const imports = /from ["']@\/design-system\/lib\/toolbar-keyboard["']/.test(src)
+  const calls = /useToolbarKeyboard(?:<[^>]*>)?\(/.test(src)
+  const role = /role=\{(?:keyboard|toolbarKeyboard)\.role\}/.test(src)
+  ck(`${host} 接共用的 useToolbarKeyboard、role 由它給`, imports && calls && role, `import=${imports} call=${calls} role=${role}`)
+}
+// 批次操作列的根就是 Toolbar(BL-633):鍵盤由它帶進來,自己不再接一份、也不另寫 role
+{
+  const rootIsToolbar = (text) => { const src = maskComments(text, { kind: 'tsx' }); return /return \(\s*<Toolbar\b/.test(src) && !/useToolbarKeyboard/.test(src) && !/(?<!\[)\brole=/.test(src) } // `[role=…]` 是選擇器裡的字,不是另寫 role
+  ck('bulk-action-bar.tsx 的根是 Toolbar,自己沒有另接鍵盤或另寫 role', rootIsToolbar(readFileSync(join(ROOT, 'packages/design-system/src/components/BulkActionBar/bulk-action-bar.tsx'), 'utf8')))
+  // 對照組(BL-817 同族):註解記號在字串裡、另接的鍵盤在後面 → 照抓;只在註解裡提到 → 不算
+  const root = 'return (\n  <Toolbar />)'
+  ck('對照組:字串裡有註解記號、另接的鍵盤在後面也抓得到', !rootIsToolbar(`${root}\nconst accept = 'image/*'\nuseToolbarKeyboard()\n/* 說明 */`) && rootIsToolbar(`${root} // 不用 useToolbarKeyboard`))
+  // 2026-12-24:找表格的勾選框用到 `[role="checkbox"]`,被當成另寫 role
+  ck('對照組:另寫 role 抓得到,選擇器字串裡的 [role=…] 不算', !rootIsToolbar('return (\n  <Toolbar role="group" />)') && !rootIsToolbar('return (\n  <Toolbar\n    role={role} />)') && rootIsToolbar(`${root}\nconst checked = '[role="checkbox"]'`))
+}
+// 會放單選分段的工具列宿主把此刻的 role 交給分段;是 toolbar 時分段交出自己的停點(否則 ← → 被分段與工具列搶,M37:有宣告沒接上)
+for (const host of [
+  'packages/design-system/src/patterns/action-bar/toolbar.tsx',
+  'packages/design-system/src/components/Calendar/calendar.tsx',
+]) {
+  const src = readFileSync(join(ROOT, host), 'utf8')
+  const provides = /<ToolbarRadiosContext\.Provider value=\{(?:keyboard|toolbarKeyboard)\.role\}>/.test(src)
+  ck(`${host} 把此刻的 role 交給裡面的單選分段(ToolbarRadiosContext)`, provides)
+}
+// 自己用 ← → 的控件在工具列裡 → 整條不當工具列、每顆一站;Radix ToggleGroup 多選的根元素是 role="toolbar",同族。
+// DOM 行為與弄壞對照在 scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs 的 own-arrows / segment / slider / input-* 各格
+const rovSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/roving-list-keyboard.ts'), 'utf8')
+ck('自己用 ← → 的控件(role="toolbar" 的 ToggleGroup 多選也算)讓整條不當工具列',
+  /const NESTED_COMPOSITE_SELECTOR = '[^']*\[role="toolbar"\]/.test(rovSrc) && /controls\.some\(\(el\) => usesOwnArrows\(root, el\)\)/.test(hookBody))
+// 判定檔不 import React:Dialog 等元件只為了 isTextEntryElement / pickRovingTabStop import 它,React import 與頂層 createContext 會跟著進它們的打包
+//(0.1.0-beta.168 size-limit「Dialog(modal overlay)」超出上限的成因;對照組 = 改前 BL-633 那一版有 `import * as React`,這格必紅)
+ck('判定檔(lib/roving-list-keyboard.ts)不 import React、沒有頂層 createContext', !/from ['"]react['"]/.test(rovSrc) && !/createContext\(/.test(rovSrc))
+const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/SegmentedControl/segmented-control.tsx'), 'utf8')
+// 項目的 tabIndex 只在工具列裡才帶:不在工具列裡連鍵都不能帶 —— `tabIndex={inToolbar ? -1 : undefined}` 會在 Radix Slot 合併時(子元件的 props 後蓋)
+// 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
+// 兩面對照是瀏覽器實測(BL-633、commit 231dc1f3a):862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
+ck('SegmentedControl 在工具列裡交出外框的停點、外框標 data-toolbar-radios、不開關 rovingFocus(一開關整組重掛);項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
+  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && !/\brovingFocus=/.test(maskComments(segSrc, { kind: 'tsx' })) && /data-toolbar-radios=\{toolbarRole === 'toolbar' \? '' : toolbarRole \?\? undefined\}/.test(segSrc) && /toolbarRole === 'toolbar' \? \{ tabIndex: undefined \} : \{\}/.test(segSrc)
+  && /inToolbar \? \{ tabIndex: -1 \} : \{\}/.test(segSrc) && !/tabIndex=\{inToolbar \? -1 : undefined\}/.test(segSrc))
 
 if (failed) { console.log(`\n✗ ${failed} 格不符`); process.exit(1) }
 console.log(`\n✓ 列上有小按鈕的一串:${results.length} 格判定 + 落點 / 停靠點 / 執行器 / 四個呼叫端全部相符`)

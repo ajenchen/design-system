@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「把預覽連結交給 user 前,要確認線上那份是由這個 commit 建的。」
 /**
  * 「線上那份預覽是不是我這個 commit」(2026-09-11)
  *
@@ -8,10 +9,12 @@
  *   node scripts/tools/verify-preview-head.mjs [<url>] [--expect=<sha>] [--wait=<秒>]
  *
  * 不給 url 時用 governance 的部署目標推導(與 hook 相同的分支預覽網域規則)。
+ * commit 相符後再讀流程畫布的連線檔與第一張縮圖(scripts/lib/ui-flow-deploy-check.mjs),少了就 exit 1。
  * `--wait` 會輪詢到相符或逾時(Netlify 建置要幾分鐘),逾時 exit 1 並印出線上那份的 commit。
  */
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
+import { checkUiFlow } from '../lib/ui-flow-deploy-check.mjs'
 import { fileURLToPath } from 'node:url'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -49,4 +52,8 @@ console.log(`${ok ? '✓' : '✗'} ${url}`)
 console.log(`   期望 commit ${EXPECT.slice(0, 8)}`)
 console.log(`   線上 commit ${info.commit ? info.commit.slice(0, 8) : `(讀不到:${info.error ?? '無 commit 欄位'})`}${info.builtAt ? `,build 於 ${info.builtAt}` : ''}`)
 if (!ok) console.log('   → 這份預覽不是目前的 commit,不要拿它當「修過了沒」的證據。')
-process.exit(ok ? 0 : 1)
+if (!ok) process.exit(1)
+const flow = checkUiFlow((path) => execFileSync('curl', ['-fsS', '--max-time', '20', `${url.replace(/\/+$/, '')}/${path.split('/').map(encodeURIComponent).join('/')}`], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }))
+for (const problem of flow.problems) console.log(`✗ 流程畫布:${problem.split('\n')[0]}`)
+if (!flow.problems.length) console.log(`✓ 流程畫布 ${flow.stories.length} 則都拿得到連線檔與第一張縮圖`)
+process.exit(flow.problems.length ? 1 : 0)

@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from 'clsx'
-import { extendTailwindMerge } from 'tailwind-merge'
+import { extendTailwindMerge, validators } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
 
 /**
@@ -15,7 +15,7 @@ import { dsDevWarn } from './dev-warnings'
  * 修法:**font-size group 和 text-color group 都明確列舉**,不留猜測空間。
  */
 // 泛型參數 = 本檔新增(非 tailwind-merge 內建)的 class group id;內建的(font-size / text-color / opacity / bg-image)只是擴充成員
-const twMerge = extendTailwindMerge<'animation-fill-mode'>({
+const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
   extend: {
     classGroups: {
       'font-size': [
@@ -39,7 +39,7 @@ const twMerge = extendTailwindMerge<'animation-fill-mode'>({
         'text-fg-disabled',
         'text-inverse-fg',
         'text-on-emphasis',       // 白字於白字對比不低於綠色的飽和色底(Avatar / Tag solid / Steps filled indicator)
-        'text-on-emphasis-dark',  // 深字於白字對比低於綠色的亮色底(目前 yellow/amber/lime solid、--surface-strong;原 warning-foreground)
+        'text-on-emphasis-dark',  // 深字於白字對比低於綠色的亮色底(目前 yellow/amber/lime solid;原 warning-foreground)
 
         // Status 基色(base)
         'text-primary',
@@ -84,9 +84,19 @@ const twMerge = extendTailwindMerge<'animation-fill-mode'>({
       // 會把 bg-surface 刪掉,底色整個消失(2026-09-25 以 tailwind-merge 3.5 實測)。登記在 bg-image 才對得上它真正寫的屬性。
       'bg-image': ['bg-interaction-hover', 'bg-interaction-active', 'bg-interaction-selected', 'bg-interaction-selected-hover', 'bg-interaction-selected-active'],
       // tw-animate-css 的 `fill-mode-*`(animation-fill-mode)。不登記的話 tailwind-merge 把它當成 SVG 的 `fill-{color}`,
-      // 同一個變體下遇到 `fill-current` / `fill-primary` 會被當成衝突刪掉(2026-10-07 實測:`fill-mode-forwards fill-current` → `fill-current`)。
+      // 同一個變體下遇到 `fill-current` / 「fill-primary」 會被當成衝突刪掉(2026-10-07 實測:`fill-mode-forwards fill-current` → `fill-current`)。
       // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
       'animation-fill-mode': ['fill-mode-none', 'fill-mode-forwards', 'fill-mode-backwards', 'fill-mode-both'],
+      // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
+      // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
+      // 0.1.0-beta.168 試做實測 `cn('my-2', '「line-bleed-[…]」')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。
+      'my': [{ 'line-bleed': [validators.isArbitraryValue] }],
+      // line-slot 一次寫 display + align-items + height 三個屬性:自己一組,後寫的它蓋掉先寫的那三組(下方 conflictingClassGroups)。
+      // 反過來先寫它、後寫 `h-*` / `items-*` / `hidden` 時兩個都留 —— 單一屬性的 class 在 CSS 裡排在它後面,照樣蓋過它那一個屬性。
+      'line-slot': ['line-slot', { 'line-slot': [validators.isArbitraryValue] }],
+    },
+    conflictingClassGroups: {
+      'line-slot': ['display', 'align-items', 'h'],
     },
   },
 })
@@ -120,5 +130,7 @@ export function lineClampClass(n: number | undefined | null): string | undefined
       dsDevWarn('line-clamp/out-of-range', `[DS] line-clamp 值 ${n} 超出 canonical 範圍 1-6(或非整數)→ clamp 回 6。請傳 1-6 整數。`)
     }
   }
-  return LINE_CLAMP[Math.min(6, Math.max(1, rounded))]
+  // 限行數一定同時帶斷字:沒有空白的長字(網址、檔名、編號)不斷的話會撐出格子、被切掉半個字,也沒有「…」。
+  // 用 break-words 不用 wrap-anywhere:它不改內容的最小寬度,欄寬與選單寬照舊;放得下的字不受影響。
+  return `${LINE_CLAMP[Math.min(6, Math.max(1, rounded))]} break-words`
 }

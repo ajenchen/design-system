@@ -333,8 +333,7 @@ export const OPERATOR_REGISTRY: Record<ColumnType, OperatorSpec[]> = {
   number:      NUMBER_OPS,
   currency:    NUMBER_OPS,
   date:        DATE_OPS,
-  // Phase C(2026-05-05):time column 暫先 reuse DATE_OPS shape — advanced filter `time_*`
-  // ValueShape 整合留 Phase D+。consumer 走基本 cell render(無 advanced filter)不影響。
+  // time 欄不能新設篩選條件(`lib/column-meta.ts` `canStartColumnFilter`);這一格只為了型別齊全,等 `time_*` ValueShape 做了再換
   time:        DATE_OPS,
   select:      SELECT_OPS,
   multiSelect: MULTI_SELECT_OPS,

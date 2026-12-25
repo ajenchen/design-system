@@ -1,13 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」 sha:1ffdd375ce9c
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-// @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
-// @implements infra/governance/release-workflow.json#steps.id=publish 「npm-publish-success」 sha:b07e5f5bdaee
-// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」 sha:df23858d45ae
-// @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
+// @implements infra/governance/release-workflow.json#steps.id=publish 「npm-publish-success」
+// @implements infra/governance/release-workflow.json#steps.id=readback 「github-release-readback」
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
@@ -27,49 +23,12 @@ import {
   reportReleaseChannelLag,
 } from '../tools/release-npm-lib.mjs'
 
-const workflow = readFileSync('.github/workflows/release.yml', 'utf8')
 const npmPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
-const githubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
 const bomBuilder = readFileSync('scripts/tools/build-release-bom.mjs', 'utf8')
 const npmReadback = readFileSync('scripts/tools/release-npm-readback.mjs', 'utf8')
 
-// 0.1.0-beta.164 hotfix(BL-514 規格核對必修):打包 → matrix 共用安裝驗證(0.1.0-beta.166 起四格)→ npm 發布 → GitHub Release,拆成五個 job
-//(形狀與兩面由 scripts/gates/static/audit-workflow-security.mjs WF-RELEASE-* 與 scripts/tests/test-workflow-security.mjs 守)。
-test('release is a protected-default five-job workflow', () => {
-  assert.match(workflow, /on:\n  repository_dispatch:\n[\s\S]*types: \[stage-protected-release\]/)
-  assert.doesNotMatch(workflow, /^  (?:push|workflow_dispatch|pull_request):/m)
-  const jobs = [...workflow.matchAll(/^  ([a-z][a-z0-9-]+):\n    name:/gm)].map(match => match[1])
-  assert.deepEqual(jobs, ['resolve-release-request', 'pack-release', 'verify-release-install', 'publish-npm', 'publish-github-release'])
-  assert.match(workflow, /test "\$event_commit" = "\$main_commit"/)
-  assert.match(workflow, /test "\$tag_commit" = "\$main_commit"/)
-})
-
-test('release separates npm OIDC from GitHub contents authority', () => {
-  const packJob = workflow.slice(workflow.indexOf('\n  pack-release:\n'), workflow.indexOf('\n  verify-release-install:\n'))
-  const verifyJob = workflow.slice(workflow.indexOf('\n  verify-release-install:\n'), workflow.indexOf('\n  publish-npm:\n'))
-  const npmJob = workflow.slice(workflow.indexOf('\n  publish-npm:\n'), workflow.indexOf('\n  publish-github-release:\n'))
-  for (const job of [packJob, verifyJob]) {
-    assert.match(job, /contents: read/)
-    assert.doesNotMatch(job, /id-token: write|contents: write|attestations: write|environment:/)
-  }
-  const githubJob = workflow.slice(workflow.indexOf('  publish-github-release:'))
-  assert.match(npmJob, /environment:\n      name: npm-release/)
-  assert.match(npmJob, /contents: read/)
-  assert.match(npmJob, /id-token: write/)
-  assert.doesNotMatch(npmJob, /contents: write|attestations: write/)
-  assert.match(githubJob, /actions: read/)
-  assert.match(githubJob, /contents: write/)
-  assert.doesNotMatch(githubJob, /id-token: write|attestations: write/)
-})
-
-test('release builds and binds exactly six artifacts once', () => {
-  assert.equal((workflow.match(/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length, 3)
-  assert.equal((workflow.match(/node scripts\/tools\/release-sbom\.mjs/g) || []).length, 1)
-  assert.match(workflow, /product-template-scaffold-lock\.mjs[\s\S]*build-release-bom\.mjs/)
-  assert.match(workflow, /release_set_sha256: \$\{\{ steps\.release_set\.outputs\.sha256 \}\}/)
-  assert.match(workflow, /release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.pack-release\.outputs\.release_set_sha256 \}\}"/)
-})
-
+// 這裡只測行為。release.yml 的工作、權限、產物,以及兩支發布器原文裡一定要有 / 不得有的寫法,由 audit-workflow-security.mjs 的
+// WF-RELEASE-* 與 WF-TRUSTED-PUBLISH 守(兩面在 test-workflow-security.mjs)。
 test('governance package contains the canonical closed-tool runtime', () => {
   const output = mkdtempSync(join(tmpdir(), 'governance-pack-'))
   const governancePackage = 'packages/governance'
@@ -88,18 +47,6 @@ test('governance package contains the canonical closed-tool runtime', () => {
   } finally {
     rmSync(output, { recursive: true, force: true })
   }
-})
-
-test('npm publisher is tokenless, direct, resumable, and closes all three packages', () => {
-  assert.match(npmPublisher, /assertTokenlessNpmEnvironment/)
-  assert.match(npmPublisher, /npmResult\(npmCli, \[[\s\S]*'publish', archive,[\s\S]*'--provenance'/)
-  assert.match(npmPublisher, /existing\.kind === 'found'[\s\S]*validateRegistryPackage[\s\S]*continue/)
-  assert.match(npmPublisher, /existing\.kind !== 'missing'/)
-  assert.match(npmPublisher, /waitForPublishedPackage/)
-  assert.match(npmPublisher, /for \(const item of context\.ordered\) await validateRegistryPackage/)
-  assert.match(npmPublisher, /readTagVersions\(npmCli, context\.ordered, context\.targetTag\)/)
-  assert.doesNotMatch(npmPublisher, /git\/ref\/heads\/main|protected main moved/, 'main may advance after the immutable release tag is bound')
-  assert.doesNotMatch(npmPublisher, /NPM_TOKEN|NODE_AUTH_TOKEN|_authToken|stage publish/)
 })
 
 // BL-508:發版掛哪個 npm dist-tag。兩面 —— 沒有正式版(現況:0.1.0-beta.N,registry 三包 0 個正式版)/ 有正式版之後。
@@ -359,19 +306,7 @@ test('npm provenance readback tolerates normal registry propagation delay', () =
   assert.equal(PUBLISHED_PACKAGE_READBACK_ATTEMPTS, 180)
 })
 
-test('retired staging and finalizer gates are absent from release', () => {
-  assert.equal(existsSync('.github/workflows/release-finalize.yml'), false)
-  assert.doesNotMatch(workflow, /trust-preflight|release-finalize|release-npm-(?:approve|promote)|actions\/attest@|test:governance-harnesses|build-storybook/)
-})
-
 test('GitHub Release helper reads back the exact asset name, size, and digest', () => {
-  assert.match(githubPublisher, /release', 'create'/)
-  assert.match(githubPublisher, /release', 'upload'/)
-  assert.match(githubPublisher, /release', 'edit'/)
-  assert.match(githubPublisher, /observed\.digest !== wanted\.digest \|\| observed\.size !== wanted\.size/)
-  assert.match(githubPublisher, /state\.isImmutable !== true/)
-  assert.match(readFileSync('scripts/tools/release-orchestrator.mjs', 'utf8'), /repos\/\$\{repository\}\/immutable-releases/)
-
   const files = Array.from({ length: 6 }, (_, index) => ({
     name: `asset-${index}`,
     size: 100 + index,

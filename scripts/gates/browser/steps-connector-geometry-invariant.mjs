@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**圓到線的縫兩端各 8px**,兩端對稱。」 sha:998421a160c7
- * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。」 sha:998421a160c7
- * @implements packages/design-system/src/components/Steps/steps.spec.md#水平版步驟名放不下 「水平版步驟名放不下 → 單行截斷,截斷才顯提示;直式折行」 sha:3bd54979be5c
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**圓到線的縫兩端各 8px**,兩端對稱。」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#Connector 幾何 「**線最短 = 一個步間距(「線至少一個步間距」),長度不隨說明文字有無變動**。」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#水平版步驟名放不下 「水平版步驟名放不下 → 單行截斷,截斷才顯提示;直式折行」
  * @gate-contract
  *   保證: (一)垂直:Steps 垂直排列、**沒有說明文字**時,三個尺寸的連接線都符合 `steps.spec.md`「Connector 幾何」——
  *         線高 ≥ 24px(地板,MUI StepConnector vertical minHeight 24),圓到線的縫兩端各 8px(對稱),而且線長不是「列高的餘數」。
@@ -25,7 +25,7 @@
  *   量法: 靜態站開 story,讀 `[data-steps-indicator]` / `[data-steps-connector]` / `[data-steps-label]` 的 getBoundingClientRect 與
  *         scrollWidth / clientWidth(M32:量像素幾何,不看 class);tooltip 由 Playwright 真的滑過步驟名、等 `[role="tooltip"]` 畫出來。
  *   對照組(`--selftest`):(a) 判定表 —— 修前實測數字(垂直 18.2 / 2.2 / 0、水平 480 的 216–240 對 208)與每一項的壞形狀必紅、好形狀必綠;
- *         (b) 有建置時,在真的建置上注入七種破壞,各自讓指定那一項紅:拿掉截斷(步驟名照修前不准縮)→ 推導窄寬的連接線進圓;
+ *         (b) 有建置時,在真的建置上注入八種破壞,各自讓指定那一項紅:垂直的線壓到 10px → 三個尺寸都紅、訊息都說得出是哪個尺寸;拿掉截斷(步驟名照修前不准縮)→ 推導窄寬的連接線進圓;
  *         步驟名改回折行 → 窄的單行紅;tooltip 藏掉 → 窄的 tooltip 紅;最後一步照修前不准縮 → 長名字的「前面被擠成…」紅;
  *         最後一步撐滿 → 寬的「最後一步自然寬」紅;水平地板改回 24 / 改成 8 → 推導窄寬的水平地板各自紅(E12w)。
  *         每一格只量它要證明的那一項:只有 tooltip 那一格滑過步驟名,其餘只量幾何(見 LIVE_SABOTAGE 檔頭);
@@ -58,11 +58,11 @@ const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : pa
 const STORY = 'design-system-components-steps-設計規格--size-matrix'
 // 與 steps.tsx 的 CONNECTOR_MIN_VERTICAL_PX / CONNECTOR_MIN_HORIZONTAL_PX / CONNECTOR_GAP_PX 同值
 //(規格數字住 steps.spec.md「Connector 幾何」:線最短 = 一個步間距,垂直 pb-6 = 24、水平 gap-3 = 12)
-// @value-source: packages/design-system/src/components/Steps/steps.spec.md:286 「**垂直 24**(步與步之間的 `pb-6`」
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md 「**垂直 24**(步與步之間的 `pb-6`」
 export const V_MIN_LINE_PX = 24
-// @value-source: packages/design-system/src/components/Steps/steps.spec.md:286 「**水平 12**(水平版的步間距 `gap-3`」
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md 「**水平 12**(水平版的步間距 `gap-3`」
 export const H_MIN_LINE_PX = 12
-// @value-source: packages/design-system/src/components/Steps/steps.spec.md:285 「**圓到線的縫兩端各 8px**,兩端對稱」
+// @value-source: packages/design-system/src/components/Steps/steps.spec.md 「**圓到線的縫兩端各 8px**,兩端對稱」
 export const GAP_PX = 8
 const TOL = 0.6
 
@@ -353,15 +353,26 @@ function selftestTable() {
   return ok
 }
 
+const VERTICAL_SIZES = ['sm', 'md', 'lg']
+const UNKNOWN_SIZE = '?'
+/** 每一組都要認得出是哪個尺寸(讀範例上的 `size="…"` 小標);認不出 = 紅的時候說不出是哪一個,當儀器失效,不讀成通過。 */
+const sizeNamesProblem = (sizes) => {
+  const got = sizes.map((s) => s.size).join(' / '), want = VERTICAL_SIZES.join(' / ')
+  return got === want ? null : `垂直的尺寸認成「${got}」(應「${want}」)`
+}
+// 垂直連接線壓到 10px:三個尺寸都要紅,而且各自叫得出名字(selftest (b))
+const SHORT_VERTICAL_CSS = '[data-steps-connector="vertical"]{flex:none!important;height:10px!important;min-height:0!important}'
+
 // ── 量測(瀏覽器)──────────────────────────────────────────────────────────
-async function measureVertical(page, origin) {
+async function measureVertical(page, origin, sabotageCss = null) {
   await page.setViewportSize({ width: 1200, height: 900 })
   await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, { waitFor: '[data-steps-connector="vertical"]' })
-  return await page.evaluate(() => {
+  if (sabotageCss) await page.addStyleTag({ content: sabotageCss })
+  return await page.evaluate((UNKNOWN) => {
     const lists = [...document.querySelectorAll('ol, ul')].filter((l) => l.querySelector('li[data-state]'))
     return lists.map((list) => {
       const items = [...list.querySelectorAll(':scope > li[data-state]')]
-      const size = list.closest('[class*="border-dashed"]')?.querySelector('.font-mono')?.textContent?.match(/size="(\w+)"/)?.[1] ?? '?'
+      const size = list.closest('[class*="border-dashed"]')?.querySelector('.document-label-mono')?.textContent?.match(/size="(\w+)"/)?.[1] ?? UNKNOWN
       const lines = []
       items.forEach((li, i) => {
         const line = li.querySelector('[data-steps-connector="vertical"]')
@@ -374,7 +385,7 @@ async function measureVertical(page, origin) {
       })
       return { size, lines }
     })
-  })
+  }, UNKNOWN_SIZE)
 }
 
 function readHorizontalInPage() {
@@ -526,7 +537,7 @@ const NO_TRUNCATE_CSS = 'div:has(> [data-steps-label]){flex-shrink:0!important}[
 const FLOOR_24_CSS = 'div:has(> [data-steps-connector="horizontal"]){min-width:24px!important}'
 const FLOOR_8_CSS = 'div:has(> [data-steps-connector="horizontal"]){min-width:8px!important}'
 
-// 真建置上的七種破壞(selftest (b)):各自必須讓指定那一項紅
+// 真建置上水平的七種破壞(selftest (b)):各自必須讓指定那一項紅
 // 「拿掉截斷」與水平地板兩格在 narrow-derived(由實測內容推導的窄寬,deriveNarrowWidth)上注入,不在固定的 480:
 // 480 擠不擠得爆取決於字寬(2026-11-27 當時 CI 沒有中文字型、每字 8px,拿掉截斷只把線推出本步 5px —— PR #174 CI 1b6eed00 紅)。
 // 推導寬保證:最長的步驟名照原寬時線必進下一步的圓;同一個寬度下,地板 24 時必有截斷(線 24 > 12)、地板 8 時最長那步線必 < 12。
@@ -570,6 +581,11 @@ if (isMain) {
         if (font.instrument) return [`${INSTRUMENT_FAIL_MARKER}(中文字型前提):${font.instrument}`]
         console.log(`  ${font.line}`)
         const cssOf = (css) => css || null
+        const short = await measureVertical(page, origin, SHORT_VERTICAL_CSS)
+        const shortFails = judge(short)
+        const unnamed = VERTICAL_SIZES.filter((size) => !shortFails.some((msg) => msg.startsWith(`${size} `) && msg.includes('線高')))
+        if (sizeNamesProblem(short) || unnamed.length) problems.push(`對照組「垂直的線壓到 10px」沒有點名每個尺寸 —— 量具無效;少 ${unnamed.join(' / ') || '無'};${sizeNamesProblem(short) ?? '尺寸都認得'};實得 ${shortFails.join(' | ') || '全綠'}`)
+        else console.log(`✓ 對照組「垂直的線壓到 10px」→ 三個尺寸都紅、都叫得出名字(例:${shortFails[0]})`)
         for (const [name, sceneName, css, kind] of LIVE_SABOTAGE) {
           // 只有證明 tooltip 的那一格需要滑過;其餘只量幾何(LIVE_SABOTAGE 檔頭)
           const r = await measureHorizontalScene(page, origin, sceneName, cssOf(css), { hover: kind === 'tooltip' })
@@ -592,7 +608,7 @@ if (isMain) {
       })
       if (live === null) process.exit(tableOk ? 0 : 1) // 起不了瀏覽器:launchBrowserOrSkip 已印判定
       if (live.length) console.error('❌ steps-connector-geometry selftest(真建置破壞)FAIL:\n  ' + live.join('\n  '))
-      else console.log(`✅ steps-connector-geometry selftest 真建置破壞 ${LIVE_SABOTAGE.length} 種全部讓指定那一項紅、綠面 ${LIVE_GREEN.length} 種全綠`)
+      else console.log(`✅ steps-connector-geometry selftest 真建置破壞 ${LIVE_SABOTAGE.length + 1} 種全部讓指定那一項紅、綠面 ${LIVE_GREEN.length} 種全綠`)
       process.exit(tableOk && !live.length ? 0 : 1)
     }
     const result = await withBrowser(async (page, origin) => {
@@ -618,7 +634,7 @@ if (isMain) {
         + (sc.derived ? `  容器 ${sc.derived.container}(視窗 ${sc.derived.vw};由實測推導,區間 [${sc.derived.lower}, ${sc.derived.upper}))` : ''))
     }
     const failures = judge(sizes)
-    if (sizes.length < 3) failures.push(`${INSTRUMENT_FAIL_MARKER}:只量到 ${sizes.length} 組尺寸(應 3)`)
+    if (!instrument.length && sizeNamesProblem(sizes)) failures.push(`${INSTRUMENT_FAIL_MARKER}:${sizeNamesProblem(sizes)}`)
     for (const msg of instrument) failures.push(`${INSTRUMENT_FAIL_MARKER}:${msg}`)
     for (const sc of scenes) {
       for (const x of judgeHorizontal(sc)) failures.push(x.kind === 'premise' ? `${INSTRUMENT_FAIL_MARKER}:${x.msg}` : x.msg)

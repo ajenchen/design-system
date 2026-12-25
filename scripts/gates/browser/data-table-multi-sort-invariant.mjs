@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」 sha:ed780e8d540e
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」 sha:ed780e8d540e
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**已排序的欄**:一般點擊 = Shift+點擊 = 只翻這一欄的方向,其他欄的排序保留、順位不變」 sha:ed780e8d540e
- * @implements-reviewed 2026-12-12: 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**每個被排序的欄顯示「箭頭 + 順位數字」,只有一欄排序時只有箭頭**」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**已排序的欄**:一般點擊 = Shift+點擊 = 只翻這一欄的方向,其他欄的排序保留、順位不變」
  * @gate-contract
  *   保證: DataTable 表頭的多重排序(data-table.spec.md「Multi-sort header」列;user 2026-10-30 規格 + 2026-11-11 R16 定案)在真的瀏覽器裡成立 ——
  *        P 狀態轉移:真點擊 / Shift+點擊 / Enter / Shift+Enter / Space / Shift+Space 的每一步,表頭讀出來的排序(aria-sort + 畫出來的順位數字)
@@ -23,7 +22,7 @@
  *          —— 全 DS 像素 / a11y 閘只拍 story 初始狀態,而沒有任何 story 一開始就多重排序,這個狀態只有本閘看得到;
  *        S 與排序面板雙向同步:表頭改 → 面板列序與方向相同;面板改方向 / 刪除 → 表頭跟著變;只從面板加排序時列把手不可拖;
  *        U 不受控的表格(內部 state)同一套行為;
- *        D 桌機(有滑過能力的環境)靜止時 ⌄ 欄位選單收起(2026-11-14 加,A7 ⑥):設計規格「功能特性」第一張表點 Price 排序、指標移開、版面靜止後,
+ *        D 桌機(有滑過能力的環境)靜止時 ⌄ 欄位選單收起(2026-11-14 加,A7 ⑥):展示「調整欄位（排序、順序與寬度）」點 Price 排序、指標移開、版面靜止後,
  *          D1 每個沒排序的表頭 ⌄ 外層寬 0 而且透明;D2 已排序的那一欄也一樣 —— data-table.spec.md「Multi-sort header」列
  *          「桌機維持現況:已排序欄的 ⌄ 仍是滑過才出現」(user 2026-11-12 逐字「第四批成品的問題都照你建議，但清除全部的按鈕用TERTIARY」,
  *          那一頁「排序取消」題的建議選項是「甲：維持現況」)。「⌄ 收著沒」的量法只有一份:lib/data-table-column-menu-state.mjs
@@ -40,8 +39,8 @@
  *        「9+」改寫成數字 / 數字變成沒有名字的圖(axe role-img-alt);sm、lg 各再跑一種長相破法 /
  *        只讓已排序的欄 ⌄ 恆顯示(chevron-sorted-always = 成品頁沒被選的「乙」→ D2 紅、D1 是對照列必綠)/
  *        每一欄 ⌄ 都恆顯示(chevron-always → D1、D2 都紅)/
- *        C 段三種 = 0.1.0-beta.151 的三個症狀:沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
- *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)),各組必紅,對照列必綠;
+ *        C 段四種:前三種 = 0.1.0-beta.151 的三個症狀,沒有項目的欄也補一個 ⌄(menu-empty-trigger → C1、C5 的 ⌄ 格紅)/ 選單最後多一條分隔線
+ *        (menu-trailing-separator → C2 紅)/ 畫出來的英文換回預設中文(labels-ignored → C3、C4 篩選那格紅)/ 第四種 = 逐欄關掉的篩選與調整寬度照樣列(column-switches-ignored → C6 關掉的三欄與把手那格紅)),各組必紅,對照列必綠;
  *        **規則本身的對照組 = 修前的建置**(`--build=<那份建置>`):R16 之前(5db512f2,三態 + 一般點擊清掉其他欄 + 選單「取消排序」清掉全部)
  *        的建置跑本閘,P / M / K / A / U 的規則列必紅(2026-11-11 實測數字寫在 commit,不抄進這裡);判定另由判定表
  *        `scripts/tests/test-data-table-sort-cycle.mjs --selftest` 以同一份修前行為當對照組。
@@ -84,7 +83,7 @@ requireStorybookBuild(join(STATIC, 'index.json'))
 if (!buildArg) requireFreshStorybookBuild(STATIC, ['packages/design-system/src/components/DataTable'])
 
 const ROADMAP = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--roadmap-all-in-one')}&viewMode=story`
-const FEATURES = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-設計規格--features')}&viewMode=story`
+const COLUMNS = `iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--column-reorder')}&viewMode=story`
 // 設計規格「元件檢閱器」:size 是 story 的 args(sm / md / lg),用網址的 args 切 —— 全 DS 只有這則可排序的表能切尺寸
 const INSPECTOR = (size) => `iframe.html?id=${encodeURIComponent('design-system-components-datatable-設計規格--inspector')}&viewMode=story&args=size:${size}`
 const HEADERS_READY = () => document.querySelectorAll('[role="columnheader"][data-column-id] [role="button"]').length >= 3
@@ -258,6 +257,27 @@ async function injectBreak(kind) {
       revert() // ⌄ 的讀屏名在注入前就畫好了,先換一次;之後新長出來的(選單項、播報、順位描述)由下面的觀察者換
       new MutationObserver(revert).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'] })
     }
+    if (kind === 'column-switches-ignored') {
+      // C 段:選單只看整張表、不看這一欄自己的開關(= 2026-12-22 前)—— 關掉的那一項照樣列、關掉調整寬度的欄照樣有把手
+      const add = () => {
+        for (const m of document.querySelectorAll('[role="menu"]')) {
+          const trigger = document.getElementById(m.getAttribute('aria-labelledby') || '')
+          const items = [...m.querySelectorAll('[role="menuitem"]')]
+          if (!items.length || !trigger?.closest('[data-case="switches"]')) continue
+          for (const label of ['依此欄篩選…', '自動調整寬度']) {
+            if (items.some((el) => (el.textContent || '').trim() === label) || m.querySelector(`[data-ms-fake-item="${label}"]`)) continue
+            const item = document.createElement('div'); item.setAttribute('role', 'menuitem'); item.setAttribute('data-ms-fake-item', label); item.textContent = label
+            items[items.length - 1].after(item)
+          }
+        }
+        for (const h of document.querySelectorAll('[data-case="switches"] [role="columnheader"][data-column-id]')) {
+          if (h.querySelector('[role="separator"]')) continue
+          const grip = document.createElement('div'); grip.setAttribute('role', 'separator'); h.appendChild(grip)
+        }
+      }
+      add()
+      new MutationObserver(add).observe(document.body, { subtree: true, childList: true })
+    }
     if (kind === 'nine-plus-numeric') {
       // 「9+」改寫成實際順位(= 沒有上限)
       const fix = () => {
@@ -387,21 +407,15 @@ const geo = (col, hover = false) => page.evaluate(([col]) => {
   const btn = h?.querySelector('[role="button"]')
   if (!btn) return null
   const rect = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, cy: b.top + b.height / 2 } }
-  // label = 排序區裡第一個帶字的子元素(TruncatedText);量「畫出來的字」的右緣(文字節點範圍),不量盒子
+  // label = 排序區裡第一個帶字的子元素(TruncatedText)
   const label = btn.firstElementChild
-  let textRight = null
-  if (label) {
-    const w = document.createTreeWalker(label, NodeFilter.SHOW_TEXT); let rr = -Infinity
-    for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const range = document.createRange(); range.selectNodeContents(n); rr = Math.max(rr, range.getBoundingClientRect().right) }
-    if (Number.isFinite(rr)) textRight = rr
-  }
   const svg = btn.querySelector('svg')
   const indicator = svg?.parentElement !== btn ? svg?.parentElement : svg
   const num = btn.querySelector('[data-sort-priority]')
   const cs = (e) => (e ? getComputedStyle(e) : null)
   const n = cs(num); const s = cs(svg); const lb = cs(label)
   return {
-    label: rect(label), textRight, indicator: rect(indicator), arrow: rect(svg), num: num && num.getBoundingClientRect().width > 0 ? rect(num) : null,
+    label: rect(label), indicator: rect(indicator), arrow: rect(svg), num: num && num.getBoundingClientRect().width > 0 ? rect(num) : null,
     numFont: n && { size: n.fontSize, line: n.lineHeight, weight: n.fontWeight, family: n.fontFamily, color: n.color },
     labelFont: lb && { size: lb.fontSize, line: lb.lineHeight, weight: lb.fontWeight, family: lb.fontFamily, color: lb.color },
     arrowColor: s?.color ?? null,
@@ -713,7 +727,9 @@ if (await open(ROADMAP, [])) {
   if (await openPanel()) {
     await page.getByRole('button', { name: '加排序' }).click(); await settle()
     await closePanel()
-    const row = page.locator('[role="row"][data-sortable-row-id]').nth(3)
+    // 第 4 列(data-row-index 3)。不用 nth(3):那預設「同一面板的列排在一起」,2026-12-14 起(BL-011 照 AG 37)每列左 / 中 / 右三條 lane
+    // 排在一起,nth(3) 變成列號 1 的左 lane(子列 RDM-100-1,本來就沒有把手)→ 儀器失效。照列號取,兩代結構都是同一列的第一個 row 元素
+    const row = page.locator('[role="row"][data-sortable-row-id][data-row-index="3"]').first()
     const rb = await row.boundingBox()
     if (!rb) instrument('S 列把手', '找不到列')
     else {
@@ -726,8 +742,8 @@ if (await open(ROADMAP, [])) {
   }
 }
 
-// ═══ U 不受控的表格(設計規格「功能特性」:Product / Category / Price,state 在 DataTable 內部)═════════
-if (await open(FEATURES, ['shift-dropped'])) {
+// ═══ U 不受控的表格(展示「調整欄位（排序、順序與寬度）」:排序的 state 在 DataTable 內部)═════════
+if (await open(COLUMNS, ['shift-dropped'])) {
   await act('click', 'price')
   const r1 = await readHeaders()
   check('U', '不受控 / 數字欄(Price)第一下升冪(修前降冪)', r1.state === 'price↑', `實得「${r1.state}」`, { control: true })
@@ -754,7 +770,7 @@ for (const [name, state, want] of [
   ['找不到 ⌄ → 不算收起(呼叫端另判儀器失效)', { found: false }, false],
 ]) check('D', `判定表:${name}`, isColumnMenuCollapsed(state) === want, `實得 ${isColumnMenuCollapsed(state)}`, { control: true })
 for (const breaks of SELFTEST ? [['chevron-sorted-always'], ['chevron-always']] : [[]]) {
-  if (!(await open(FEATURES, breaks))) continue
+  if (!(await open(COLUMNS, breaks))) continue
   // 地板:這一段保證的是「有滑過能力的環境」。不成立 = 量的不是桌機(例:瀏覽器被設成觸控模擬)→ 儀器失效,不讀成通過
   if (!(await page.evaluate(() => matchMedia('(hover: hover)').matches))) { instrument('D 桌機環境', '(hover: hover) 不成立 —— 量的不是有滑過能力的環境'); continue }
   // 一般點擊第一張表的 Price(act 會把指標停到中性位置、等版面靜止);焦點留在排序區上,但那是滑鼠點出來的(data-pointer-focus),不算鍵盤焦點
@@ -789,7 +805,7 @@ async function openCaseMenu(caseId, col) {
   const name = await trigger.first().getAttribute('aria-label')
   await trigger.first().click(); await settle()
   const menu = await page.evaluate(() => {
-    const m = [...document.querySelectorAll('[role="menu"]')].at(-1)
+    const m = [...document.querySelectorAll('[role="menu"][data-state="open"]')].at(-1)
     return m ? [...m.querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) => (el.getAttribute('role') === 'separator' ? '|' : (el.textContent || '').trim())) : null
   })
   return { name, menu }
@@ -797,9 +813,9 @@ async function openCaseMenu(caseId, col) {
 const closeMenu = async () => { await page.keyboard.press('Escape'); await parkPointer(page); await settle() }
 const itemsOnly = (menu) => (menu ?? []).filter((t) => t !== '|')
 const leftAreaWidth = (caseId, col) => page.evaluate((sel) => document.querySelector(sel)?.firstElementChild?.getBoundingClientRect().width ?? null, caseHead(caseId, col))
-for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separator'], ['labels-ignored']] : [[]]) {
+for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separator'], ['labels-ignored'], ['column-switches-ignored']] : [[]]) {
   if (!(await open(COLUMN_MENU_STORY, breaks))) continue
-  const emptyBreak = breaks.includes('menu-empty-trigger'); const sepBreak = breaks.includes('menu-trailing-separator'); const labelBreak = breaks.includes('labels-ignored')
+  const emptyBreak = breaks.includes('menu-empty-trigger'); const sepBreak = breaks.includes('menu-trailing-separator'); const labelBreak = breaks.includes('labels-ignored'); const switchBreak = breaks.includes('column-switches-ignored')
   // ── C1:no-hiding 的 SKU(不可排序、不能隱藏、沒有篩選與欄寬)= 沒有任何項目 ──
   const sku = await page.evaluate((sel) => { const h = document.querySelector(sel); return h ? { menu: !!h.querySelector('[data-col-menu]'), buttons: h.querySelectorAll('button').length } : null }, caseHead('no-hiding', 'sku'))
   if (!sku) { instrument('C1 no-hiding SKU', '找不到表頭'); continue }
@@ -864,6 +880,16 @@ for (const breaks of SELFTEST ? [['menu-empty-trigger'], ['menu-trailing-separat
     const still = await page.locator(caseHead('hiding', 'category')).count()
     check('C', 'C4「隱藏欄位」→ 那一欄從表頭消失', picked && still === 0, `按到=${picked} / 還在的表頭 ${still} 個`, { control: true })
   } else instrument('C4 hiding Category', '找不到 ⌄')
+  // ── C6:逐欄關掉篩選 / 調整寬度(2026-12-22;修前選單只看整張表,關掉的那一項照樣列)──
+  for (const [column, off] of [['name', []], ['sku', ['依此欄篩選…']], ['category', ['依此欄篩選…']], ['stock', ['自動調整寬度']]]) {
+    const opened = await openCaseMenu('switches', column)
+    if (!opened) { instrument(`C6 switches ${column}`, '找不到 ⌄'); continue }
+    const want = ['升冪排序', '降冪排序', '依此欄篩選…', '隱藏欄位', '自動調整寬度'].filter((item) => !off.includes(item))
+    check('C', `C6 ${column}:選單${off.length ? `少了「${off[0]}」、其餘照列` : '五項都在'}`, JSON.stringify(itemsOnly(opened.menu)) === JSON.stringify(want), `實得 ${JSON.stringify(opened.menu)}`, { control: !switchBreak || !off.length })
+    await closeMenu()
+  }
+  const grips = await page.evaluate(() => [...document.querySelectorAll('[data-case="switches"] [role="columnheader"][data-column-id]')].filter((h) => h.querySelector('[role="separator"]')).map((h) => h.getAttribute('data-column-id')))
+  check('C', 'C6 欄寬把手:關掉調整寬度的欄(Stock)沒有,其餘三欄都有', JSON.stringify(grips) === JSON.stringify(['name', 'sku', 'category']), JSON.stringify(grips), { control: !switchBreak })
   // ── C5:整張表 enableColumnMenu={false}(workspace 2026-11-27 追加)—— 每一欄都沒有 ⌄、點表頭 / 鍵盤照常排序 ──
   const OFF = '[data-case="menu-off"]'
   const off = await page.evaluate((scope) => [...document.querySelectorAll(`${scope} [role="columnheader"][data-column-id]`)].map((h) => ({ id: h.getAttribute('data-column-id'), menu: !!h.querySelector('[data-col-menu]'), buttons: h.querySelectorAll('button').length })), OFF)

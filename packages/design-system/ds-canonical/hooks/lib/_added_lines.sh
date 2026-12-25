@@ -40,6 +40,9 @@
 # 量具壞了(python3 / git 以外的失敗、輸入不是 JSON、輸出寫不進去)回非 0,呼叫端必須以 GOVERNANCE_INTEGRITY 名義 exit 70,
 # 不得讀成「沒有新增行」(M37:沒觀察到 ≠ 沒發生)。
 
+if ! declare -F governance_marker_view >/dev/null 2>&1; then
+  source "$(dirname "${BASH_SOURCE[0]}")/_hook_integrity.sh" || return 1
+fi
 _GOVERNANCE_ADDED_LINES_PY='
 import json, os, subprocess, sys
 
@@ -151,7 +154,7 @@ with open(out_path, "w") as handle:
 governance_added_line_numbers() {
   local input="$1" file="$2" out="$3"
   [ -f "$file" ] || return 1
-  printf '%s' "$input" | python3 -I -c "$_GOVERNANCE_ADDED_LINES_PY" added "$file" "$out" 2>/dev/null
+  printf '%s' "$input" | python3 -I -S -c "$_GOVERNANCE_ADDED_LINES_PY" added "$file" "$out" 2>/dev/null
 }
 
 # governance_line_growth <canonical event JSON> <寫完的檔案路徑> <輸出檔>
@@ -159,18 +162,27 @@ governance_added_line_numbers() {
 governance_line_growth() {
   local input="$1" file="$2" out="$3"
   [ -f "$file" ] || return 1
-  printf '%s' "$input" | python3 -I -c "$_GOVERNANCE_ADDED_LINES_PY" growth "$file" "$out" 2>/dev/null
+  printf '%s' "$input" | python3 -I -S -c "$_GOVERNANCE_ADDED_LINES_PY" growth "$file" "$out" 2>/dev/null
 }
 
 # governance_drop_escaped_hits <「行號:內容」命中清單> <檔案> <豁免標記 ERE> [same|same-or-prev]
 #   拿掉「該行(same-or-prev 時含上一行)寫了豁免標記」的命中,其餘照原樣印出。
+#   標記只認註解記號後面緊接的那一個(BL-289);標記名沒有 @ 的家族(any-allow、overlay-handcraft-allow)同一個判法。
 #   標記 ERE 由呼叫端給,一律要求冒號後有理由(例 `@native-overflow-ok:[ \t]*[^ \t]`);
 #   只用 [ \t] 不用 [[:space:]],Linux CI 的 mawk 與 macOS awk 都認得。
 governance_drop_escaped_hits() {
-  local hits="$1" file="$2" marker="$3" scope="${4:-same}"
+  local hits="$1" file="$2" marker="$3" scope="${4:-same}" view bare=()
   [ -n "$hits" ] || return 0
-  printf '%s\n' "$hits" | awk -v f="$file" -v re="$marker" -v scope="$scope" '
-    BEGIN { n = 0; while ((getline l < f) > 0) { n++; L[n] = l } }
+  # 只認註解記號後面緊接的標記(BL-289,_hook_integrity.sh governance_marker_view):寫進字串或說明文字的不放行
+  case "$marker" in
+    @*|*[!a-z-]*:*) ;;
+    [a-z]*-allow:*|[a-z]*-ok:*|[a-z]*-skip:*) bare=("${marker%%:*}"); marker="@$marker" ;;
+  esac
+  view=$(governance_marker_view "$(cat "$file")" ${bare[@]+"${bare[@]}"}) || return 1
+  # 檔案與命中清單走同一條 stdin(中間用 \001 隔開):不靠 /dev/fd,沙箱裡也讀得到
+  printf '%s\n\001\n%s\n' "$view" "$hits" | awk -v re="$marker" -v scope="$scope" '
+    !sep && $0 == "\001" { sep = 1; next }
+    !sep { L[++n] = $0; next }
     /^[0-9]+:/ {
       split($0, p, ":"); k = p[1] + 0
       if (L[k] ~ re) next

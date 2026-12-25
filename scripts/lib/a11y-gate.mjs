@@ -11,6 +11,7 @@ function fail(message) {
  * 所以「每一片各自對上基線的那一片」的聯集 = 全掃對上整份基線(多的 / 少的那一則一定落在某一片、那一片紅)。
  * 只准跟 --gate 一起用;--baseline-write 一律全掃(寫基線要整份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「全掃 1077 秒,同一個 job 其餘準備 2–7 分(CI,2026-12-01 前四輪);切到 8 片時每片只掃約 135 秒,已經跟準備一樣短,再切只是重複準備(數字讀自 ci.yml 註解,位置是 AI 推導)」
 export const A11Y_SHARD_MAX = 8
 export function a11yShardIndex(storyId, n) {
   validateStoryId(storyId)
@@ -21,11 +22,11 @@ export function a11yShardIndex(storyId, n) {
 /** Closed CLI grammar: enforcement/baseline modes always scan the complete Storybook corpus(--gate 可另帶 --shard,見 a11yShardIndex). */
 export function parseA11yAuditArgs(argv) {
   if (!Array.isArray(argv) || argv.some(argument => typeof argument !== 'string')) fail('argv must be a string array')
-  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, shard: null }
+  const parsed = { limit: 0, tag: null, verbose: false, gate: false, writeBaseline: false, newOnly: false, shard: null }
   const seen = new Set()
   for (const argument of argv) {
     let key
-    if (['--verbose', '--gate', '--baseline-write'].includes(argument)) key = argument
+    if (['--verbose', '--gate', '--baseline-write', '--new-only'].includes(argument)) key = argument
     else if (argument.startsWith('--story=')) key = '--story'
     else if (argument.startsWith('--tag=')) key = '--tag'
     else if (argument.startsWith('--shard=')) key = '--shard'
@@ -36,6 +37,7 @@ export function parseA11yAuditArgs(argv) {
     if (argument === '--verbose') parsed.verbose = true
     else if (argument === '--gate') parsed.gate = true
     else if (argument === '--baseline-write') parsed.writeBaseline = true
+    else if (argument === '--new-only') parsed.newOnly = true
     else if (key === '--shard') {
       const match = /^([0-9])\/([1-9])$/.exec(argument.slice('--shard='.length))
       const k = match ? Number(match[1]) : NaN
@@ -56,6 +58,7 @@ export function parseA11yAuditArgs(argv) {
   if ((parsed.gate || parsed.writeBaseline) && (parsed.limit > 0 || parsed.tag !== null)) {
     fail('gate and baseline-write modes must scan the complete unfiltered story corpus')
   }
+  if (parsed.newOnly && !parsed.writeBaseline) fail('--new-only is only allowed with --baseline-write')
   if (parsed.shard && !parsed.gate) fail('--shard is only allowed with --gate (baseline-write and spot checks scan without shards)')
   return Object.freeze(parsed)
 }
@@ -139,6 +142,115 @@ export function createA11yFingerprintMap(violationsByStory) {
   return Object.fromEntries([...fingerprints.entries()].sort(([left], [right]) => compareUtf8Bytes(left, right)))
 }
 
+/**
+ * 對比判不出的字(axe 的 `incomplete`;2026-12-25 K169):axe 的 color-contrast 有三種結果 —— 不合格(violations)、合格、判不出
+ *(字被別的元素蓋住、底是漸層或圖、前後補了內容、只有一個字)。判不出 ≠ 合格,axe 把它交給人看
+ *(https://github.com/dequelabs/axe-core/blob/v4.11.3/doc/API.md「incomplete」)。
+ * 修前本閘只讀 violations:一個樣式改動讓整塊字變成判不出,違規數變 0,閘照樣綠 —— 替捲動內容加 `isolation: isolate`,
+ * 行事曆月檢視從 違規 5、判不出 1 變成 違規 0、判不出 51,畫面一點都沒變。所以判不出的字數也進基線,變多就紅(splitUndecidedIncreases)。
+ * 只收 color-contrast:其他規則的 incomplete 講的是結構(例:跳過連結),不是看不見的字。
+ */
+export const UNDECIDED_RULE = 'color-contrast'
+const UNDECIDED_REASONS = Object.freeze({
+  bgOverlap: '被別的元素蓋住', elmPartiallyObscured: '有一部分被蓋住', elmPartiallyObscuring: '有一部分蓋到別的元素', pseudoContent: '底下有前後補的內容(::before / ::after)',
+  bgGradient: '底是漸層', bgImage: '底是圖', imgNode: '底下有圖', outsideViewport: '在畫面外', shortTextContent: '只有一個字', nonBmp: '只有符號或圖示字',
+  equalRatio: '字跟底同色', colorParse: 'axe 讀不懂的顏色寫法', complexTextShadows: '字有陰影',
+})
+export const describeUndecidedReason = (reason) => UNDECIDED_REASONS[reason] ?? '原因照 axe 代號'
+
+/** axe 的 results.incomplete → [{ id, reason, nodes, targets }](照原因合計;targets = 前幾個元素,只給紅的時候指名) */
+export function collectUndecidedText(incomplete) {
+  if (!Array.isArray(incomplete)) fail('axe incomplete must be an array')
+  const byReason = new Map()
+  for (const { id, nodes } of incomplete) {
+    if (id !== UNDECIDED_RULE) continue
+    if (!Array.isArray(nodes)) fail(`${id} incomplete nodes must be an array`)
+    for (const node of nodes) {
+      const reason = node?.any?.find((check) => check?.data?.messageKey)?.data.messageKey ?? 'unknown'
+      const entry = byReason.get(reason) ?? { id, reason, nodes: 0, targets: [] }
+      entry.nodes += 1
+      if (entry.targets.length < 5) entry.targets.push(Array.isArray(node?.target) ? node.target.join(' ') : '?')
+      byReason.set(reason, entry)
+    }
+  }
+  return [...byReason.values()].sort((left, right) => compareUtf8Bytes(left.reason, right.reason))
+}
+
+/** incompleteByStory → `storyId|ruleId|原因` → 字數(基線 `incomplete` 那一欄的形狀) */
+export function createA11yIncompleteMap(incompleteByStory) {
+  if (!isRecord(incompleteByStory)) fail('incompleteByStory must be an object')
+  const counts = new Map()
+  for (const [storyId, entries] of Object.entries(incompleteByStory)) {
+    if (!Array.isArray(entries)) fail(`${storyId} incomplete must be an array`)
+    for (const entry of entries) {
+      if (!isRecord(entry) || typeof entry.reason !== 'string' || !/^[\w-]+$/.test(entry.reason)) fail(`${storyId} incomplete reason must be an axe message key`)
+      const key = `${fingerprintKey(storyId, entry.id)}|${entry.reason}`
+      counts.set(key, (counts.get(key) || 0) + positiveInteger(entry.nodes, `${key} nodes`))
+    }
+  }
+  return Object.fromEntries([...counts.entries()].sort(([left], [right]) => compareUtf8Bytes(left, right)))
+}
+
+/** 基線的 incomplete 那一欄;沒有這一欄 → null(呼叫端要說「先重掃」,不得當成全部 0) */
+export function readBaselineIncomplete(baselineDocument) {
+  if (!Object.hasOwn(baselineDocument ?? {}, 'incomplete')) return null
+  if (!isRecord(baselineDocument.incomplete)) fail('baseline incomplete must be an object')
+  for (const [key, count] of Object.entries(baselineDocument.incomplete)) {
+    const parts = key.split('|')
+    if (parts.length !== 3 || !/^[\w-]+$/.test(parts[2])) fail(`baseline incomplete key is invalid:${key}`)
+    fingerprintKey(parts[0], parts[1])
+    positiveInteger(count, `baseline incomplete ${key}`)
+  }
+  return baselineDocument.incomplete
+}
+
+const storyOf = (key) => key.slice(0, key.indexOf('|'))
+/** 逐則合計比較:同一則裡原因換了、字數沒變不算變多(看不見的字沒有增加)。回 [{ storyId, base, now, reasons }](reasons = 有變的原因) */
+export function compareUndecidedText({ baseline, current }) {
+  const total = (map) => { const out = new Map(); for (const [key, count] of Object.entries(map)) out.set(storyOf(key), (out.get(storyOf(key)) || 0) + count); return out }
+  const before = total(baseline), after = total(current)
+  const changes = []
+  for (const storyId of new Set([...before.keys(), ...after.keys()])) {
+    const base = before.get(storyId) || 0, now = after.get(storyId) || 0
+    if (base === now) continue
+    const reasons = [...new Set([...Object.keys(baseline), ...Object.keys(current)])].filter((key) => storyOf(key) === storyId && (baseline[key] || 0) !== (current[key] || 0))
+      .map((key) => ({ reason: key.split('|')[2], base: baseline[key] || 0, now: current[key] || 0 }))
+    changes.push({ storyId, base, now, reasons })
+  }
+  return changes.sort((left, right) => compareUtf8Bytes(left.storyId, right.storyId))
+}
+
+/**
+ * 換一套西文字型會讓判不出的字數小幅變動(字寬不同,表格看得見的列與格就不同)。同一份建置用兩組字型各量 1,061 則(2026-12-25;
+ * 一組有 Inter,一組只有 DejaVu / Liberation / 文泉驛):不合格一則都沒變;判不出 15 則有變,全部本來就有判不出,最多差 8 個;
+ * 本來全部判得出的 807 則沒有一則變。
+ * CI 只釘了中文字型(ci-install-cjk-font.mjs),西文是哪一套由 runner 決定,所以這個範圍內只列出、不紅。
+ */
+export const UNDECIDED_FONT_DRIFT = 8
+/**
+ * 變多的那幾則分兩堆:increased = 紅;drifted = 可能只是字型,只列出。紅的三種:
+ *   1. 本來全部判得出,現在有判不出的;2. 比基線多超過 UNDECIDED_FONT_DRIFT 個;
+ *   3. 同一則的對比不合格變少、判不出變多(不論多少)—— 字是看不見了,不是修好了。
+ */
+export function splitUndecidedIncreases({ changes, baselineFingerprints, currentFingerprints }) {
+  const contrast = (fingerprints, storyId) => fingerprints[`${storyId}|${UNDECIDED_RULE}`] || 0
+  const more = changes.filter(({ base, now }) => now > base)
+  const isRed = ({ storyId, base, now }) => base === 0 || now - base > UNDECIDED_FONT_DRIFT || contrast(currentFingerprints, storyId) < contrast(baselineFingerprints, storyId)
+  return { increased: more.filter(isRed), drifted: more.filter((change) => !isRed(change)) }
+}
+
+/**
+ * 寫基線時的 incomplete 那一欄。判不出多少跟字寬有關(字溢出框就被判成蓋住),別的平台量到的數字跟 CI 不同(同 applyA11yLinuxOnlyBaseline 的錨例),
+ * 所以只有 Linux 寫這次量到的;別的平台保留原值,原本沒有這一欄 → 拒寫。
+ */
+export function mergeA11yIncompleteBaseline({ measured, previousDocument, platform, storyIds }) {
+  if (platform === 'linux') return measured
+  const previous = previousDocument ? readBaselineIncomplete(previousDocument) : null
+  if (!previous) fail(`基線沒有判不出的字那一欄(incomplete),只能在 Linux 整份重掃寫入(platform=${platform})`)
+  const inCorpus = new Set(storyIds)
+  return Object.fromEntries(Object.entries(previous).filter(([key]) => inCorpus.has(storyOf(key))))
+}
+
 function validateBaselineFingerprints(baselineDocument) {
   if (!isRecord(baselineDocument) || !isRecord(baselineDocument.fingerprints)) {
     fail('baseline must contain a fingerprints object')
@@ -174,23 +286,31 @@ function validateBaselineCorpus(baselineDocument) {
  * Compare real axe output with the immutable governance baseline.
  * shard({ k, n },可省):只判那一片 —— 基線先整份驗(digest 照舊對整份),再把基線的故事清單與指紋切成同一片來比;
  * 掃到的故事必須全在這一片(混進別片的 = 呼叫端切錯,fail closed)。
+ * undecided = 對比判不出的字(collectUndecidedText 那一段):變多就不過(字型造成的小幅變動只列出,splitUndecidedIncreases);基線沒有那一欄 → missing、不過(不當成 0,否則每一則都算變多)。
+ * platform 不是 linux 時只回報、不影響 ok(數字只在 Linux 可比,見 mergeA11yIncompleteBaseline)。
  */
-export function evaluateA11yRegressionGate({ violationsByStory, baselineDocument, scannedStoryIds, shard = null }) {
+export function evaluateA11yRegressionGate({ violationsByStory, incompleteByStory, baselineDocument, scannedStoryIds, shard = null, platform = 'linux' }) {
   const currentFingerprints = createA11yFingerprintMap(violationsByStory)
+  const currentIncomplete = createA11yIncompleteMap(incompleteByStory)
   const fullBaselineFingerprints = validateBaselineFingerprints(baselineDocument)
+  const fullBaselineIncomplete = readBaselineIncomplete(baselineDocument)
   const currentCorpus = createA11yStoryCorpus(scannedStoryIds)
   const fullBaselineCorpus = validateBaselineCorpus(baselineDocument)
   const currentSet = new Set(currentCorpus.storyIds)
   for (const storyId of Object.keys(violationsByStory)) {
     if (!currentSet.has(storyId)) fail(`violationsByStory contains an unscanned story:${storyId}`)
   }
+  for (const storyId of Object.keys(incompleteByStory)) {
+    if (!currentSet.has(storyId)) fail(`incompleteByStory contains an unscanned story:${storyId}`)
+  }
   const fullBaselineSet = new Set(fullBaselineCorpus.storyIds)
-  for (const key of Object.keys(fullBaselineFingerprints)) {
+  for (const key of [...Object.keys(fullBaselineFingerprints), ...Object.keys(fullBaselineIncomplete ?? {})]) {
     const storyId = key.slice(0, key.indexOf('|'))
     if (!fullBaselineSet.has(storyId)) fail(`baseline fingerprint references a story outside its corpus:${storyId}`)
   }
   let baselineCorpus = fullBaselineCorpus
   let baselineFingerprints = fullBaselineFingerprints
+  let baselineIncomplete = fullBaselineIncomplete
   if (shard !== null) {
     if (!isRecord(shard) || !Number.isSafeInteger(shard.k) || !Number.isSafeInteger(shard.n) || shard.k < 0 || shard.k >= shard.n) fail('shard must be { k, n } with 0 ≤ k < n')
     const inShard = storyId => a11yShardIndex(storyId, shard.n) === shard.k
@@ -200,6 +320,7 @@ export function evaluateA11yRegressionGate({ violationsByStory, baselineDocument
     // 這一片的基線可以是空的(極小的 corpus);空的就用一個不可能等於任何掃描結果的雜湊,讓「掃到東西 = 多出來」照常紅
     baselineCorpus = shardIds.length ? createA11yStoryCorpus(shardIds) : { storyIds: [], storyIdsSha256: 'empty-shard' }
     baselineFingerprints = Object.fromEntries(Object.entries(fullBaselineFingerprints).filter(([key]) => inShard(key.slice(0, key.indexOf('|')))))
+    if (baselineIncomplete) baselineIncomplete = Object.fromEntries(Object.entries(baselineIncomplete).filter(([key]) => inShard(storyOf(key))))
   }
   const baselineSet = new Set(baselineCorpus.storyIds)
   const missingStoryIds = baselineCorpus.storyIds.filter(storyId => !currentSet.has(storyId))
@@ -214,8 +335,16 @@ export function evaluateA11yRegressionGate({ violationsByStory, baselineDocument
     .filter(([key]) => !Object.hasOwn(currentFingerprints, key))
     .map(([key, base]) => ({ key, base, now: 0 }))
   const { auditErrors } = evaluateA11yScanIntegrity(violationsByStory)
+  const changes = baselineIncomplete ? compareUndecidedText({ baseline: baselineIncomplete, current: currentIncomplete }) : []
+  const undecided = {
+    judged: platform === 'linux',
+    missing: baselineIncomplete === null,
+    ...splitUndecidedIncreases({ changes, baselineFingerprints, currentFingerprints }),
+    decreased: changes.filter(({ base, now }) => now < base),
+  }
   return {
-    ok: corpusMatches && regressions.length === 0 && auditErrors.length === 0,
+    ok: corpusMatches && regressions.length === 0 && auditErrors.length === 0 && (!undecided.judged || (!undecided.missing && undecided.increased.length === 0)),
+    undecided,
     currentFingerprints,
     regressions,
     improved,
@@ -276,7 +405,7 @@ export function applyA11yLinuxOnlyBaseline({ measuredFingerprints, previousDocum
   return { fingerprints: sorted(fingerprints), linuxOnly: sorted(linuxOnly), kept, dropped }
 }
 
-export const A11Y_BASELINE_PURPOSE = 'a11y baseline-diff gate — 現存 violation 快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)'
+export const A11Y_BASELINE_PURPOSE = 'a11y baseline-diff gate — 現存 violation 與對比判不出的字(incomplete)快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)'
 
 /**
  * `--baseline-write` 寫出去的整份基線文件(audit-a11y.mjs 只負責寫檔)。
@@ -284,10 +413,11 @@ export const A11Y_BASELINE_PURPOSE = 'a11y baseline-diff gate — 現存 violati
  * 下一次 macOS 寫基線就沒有登記可認,又寫回本機值(22 / 40,e017c41c 那一種)。抽成純函式,讓 test-audit-a11y.mjs 能跑
  * 「macOS 連寫兩次」的序列,測的就是正式流程寫出去的那一份(2026-11-20,A123 r1 審查 minor)。
  */
-export function buildA11yBaselineDocument({ merged, corpus, generatedAt }) {
+export function buildA11yBaselineDocument({ merged, incomplete, corpus, generatedAt }) {
   if (!isRecord(merged?.fingerprints) || !isRecord(merged?.linuxOnly)) fail('baseline document needs the fingerprints and linuxOnly returned by applyA11yLinuxOnlyBaseline')
   if (!Array.isArray(corpus?.storyIds) || typeof corpus?.storyIdsSha256 !== 'string') fail('baseline document needs the scanned story corpus from createA11yStoryCorpus')
   if (typeof generatedAt !== 'string' || !generatedAt) fail('baseline document needs generatedAt')
+  if (!isRecord(incomplete)) fail('baseline document needs the incomplete counts returned by mergeA11yIncompleteBaseline')
   return {
     _meta: {
       purpose: A11Y_BASELINE_PURPOSE,
@@ -299,7 +429,70 @@ export function buildA11yBaselineDocument({ merged, corpus, generatedAt }) {
       ...(Object.keys(merged.linuxOnly).length ? { linuxOnly: merged.linuxOnly } : {}),
     },
     fingerprints: merged.fingerprints,
+    incomplete,
   }
+}
+
+/**
+ * `--baseline-write --new-only`:只登記清單的差異。修前改一則範例的名稱也要把全庫一千多則重掃一次才能登記。
+ * 建置裡有、基線沒有的 = added(只掃這幾則);基線有、建置裡沒有的 = removed(清單、指紋、linuxOnly 一起拿掉)。
+ * 其他則的數字沒有重量,照基線原樣留著,對不對仍由 CI 的全掃(--gate)判。
+ */
+export function planA11yBaselineDelta({ previousDocument, builtStoryIds }) {
+  validateBaselineFingerprints(previousDocument)
+  const baseline = validateBaselineCorpus(previousDocument)
+  const built = createA11yStoryCorpus(builtStoryIds)
+  const inBaseline = new Set(baseline.storyIds)
+  const inBuild = new Set(built.storyIds)
+  return { added: built.storyIds.filter(id => !inBaseline.has(id)), removed: baseline.storyIds.filter(id => !inBuild.has(id)) }
+}
+
+/**
+ * 這個對比違規節點是不是已定案的淡灰字:color.spec.md「已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA」。
+ * 認法:淺色 `--fg-muted` = 45% 黑疊在底色上(primitives.css `--_na7`),所以字色 = 底色 × 0.55,差 1 以內(取整)。
+ * 疊了半透明、換成別的灰都不會相等,照違規算。
+ */
+export const A11Y_SETTLED_MUTED_ALPHA = 0.45
+export function isSettledMutedText({ ruleId, fg, bg }) {
+  const channels = hex => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16)) : null)
+  const text = channels(fg)
+  const surface = channels(bg)
+  return ruleId === 'color-contrast' && text !== null && surface !== null
+    && text.every((value, index) => Math.abs(value - surface[index] * (1 - A11Y_SETTLED_MUTED_ALPHA)) <= 1)
+}
+
+/**
+ * 依上面的差異產出新的基線文件。新的那幾則有違規、或沒掃完,就丟例外不寫 ——
+ * 沒有舊數字可比,替它登記等於把新違規直接收進基線。唯一例外:整則的違規節點全是已定案的淡灰字(isSettledMutedText)
+ * → 登記那個數字(settledNodes:指紋 → 其中淡灰字的節點數)。generatedAt 留原值:沒重量的數字仍是那一次全掃量到的。
+ */
+export function applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory, incompleteByStory, settledNodes = {} }) {
+  const { added, removed } = planA11yBaselineDelta({ previousDocument, builtStoryIds })
+  if (!Array.isArray(scannedStoryIds) || JSON.stringify([...scannedStoryIds].sort()) !== JSON.stringify(added)) fail('--new-only must scan exactly the stories missing from the baseline')
+  const previousIncomplete = readBaselineIncomplete(previousDocument)
+  if (!previousIncomplete) fail('基線沒有判不出的字那一欄(incomplete):先整份重掃 `npm run a11y:check -- --baseline-write`')
+  const undecided = createA11yIncompleteMap(incompleteByStory)
+  const { auditErrors } = evaluateA11yScanIntegrity(violationsByStory)
+  if (auditErrors.length) fail(`story scan failed:${auditErrors.join(', ')}`)
+  const settled = {}
+  const found = []
+  for (const [key, nodes] of Object.entries(createA11yFingerprintMap(violationsByStory))) {
+    if (key.endsWith('|color-contrast') && settledNodes[key] === nodes) settled[key] = nodes
+    else found.push([key, nodes])
+  }
+  if (found.length) fail(`new stories have violations:${found.map(([key, nodes]) => `${key} = ${nodes}`).join(', ')}`)
+  const gone = new Set(removed)
+  const keep = record => Object.fromEntries(Object.entries(record).filter(([key]) => !gone.has(key.slice(0, key.indexOf('|')))))
+  const document = buildA11yBaselineDocument({
+    merged: {
+      fingerprints: Object.fromEntries(Object.entries({ ...keep(previousDocument.fingerprints), ...settled }).sort(([left], [right]) => compareUtf8Bytes(left, right))),
+      linuxOnly: keep(previousDocument._meta.linuxOnly ?? {}),
+    },
+    incomplete: Object.fromEntries(Object.entries({ ...keep(previousIncomplete), ...undecided }).sort(([left], [right]) => compareUtf8Bytes(left, right))),
+    corpus: createA11yStoryCorpus(builtStoryIds),
+    generatedAt: previousDocument._meta.generatedAt,
+  })
+  return { document, added, removed, settled, undecided }
 }
 
 /** Default developer-mode gate: critical and serious violations are blocking. */

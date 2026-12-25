@@ -1,10 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // same-row-mixed-allow: header chrome corner buttons(refresh/close)跟 row inline actions(drag/trash)不在同 row
 import * as React from 'react'
 import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
 import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
 import { SortableList } from '@/design-system/components/SortableList/sortable-list'
@@ -14,6 +14,7 @@ import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/ove
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, resolveColumnName } from './lib/column-meta'
+import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -27,7 +28,7 @@ export { DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS }
 export type { DataTableSortManagerLabels }
 
 /**
- * DataTableSortManager — Notion-style 多欄排序管理 panel
+ * DataTableSortManager — 多欄排序管理 panel
  *
  * 對齊 ref/進階篩選/sort.png 設計:
  *   Header(title + 恢復預設 + close)/ list(field + direction + delete + reorder)/
@@ -129,14 +130,13 @@ function DataTableSortManagerInner<TData extends RowData>({
   )
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加排序」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
+  const listRef = React.useRef<HTMLDivElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
   // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     setPanelElement(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  }, []), ref)
   const bulk = usePanelBulkAction({
     value: sorting,
     isEqual: isSortingEqual,
@@ -212,6 +212,7 @@ function DataTableSortManagerInner<TData extends RowData>({
         {sorting.length > 0 && (
           // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
           <SortableList
+            ref={listRef}
             // 自訂列(欄位 + 方向 + 刪除)自己排:不要 List-as-region 的上下內距與列內距
             gutter="none"
             className="flex flex-col gap-[var(--layout-space-tight)]"
@@ -233,7 +234,7 @@ function DataTableSortManagerInner<TData extends RowData>({
                   directionOptions={directionOptions}
                   onChangeId={(v) => updateAt(index, { id: v })}
                   onChangeDir={(v) => updateAt(index, { desc: v === 'desc' })}
-                  onRemove={() => removeAt(index)}
+                  onRemove={(trigger) => { focusAfterPanelRowRemoval(listRef.current, trigger, addRef.current); removeAt(index) }}
                 />
               )
             })}
@@ -269,7 +270,7 @@ export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) 
 ) => React.ReactElement
 ;(DataTableSortManager as { displayName?: string }).displayName = 'DataTableSortManager'
 
-// SortRow:DnD-enabled row。GripVertical 為 drag listener handle(對齊 Notion / Airtable 拖曳 idiom)。
+// SortRow:DnD-enabled row。GripVertical 為 drag listener handle。
 function SortRow({
   sort, labels, optionsForRow, directionOptions, onChangeId, onChangeDir, onRemove,
 }: {
@@ -279,7 +280,8 @@ function SortRow({
   directionOptions: SelectOption[]
   onChangeId: (v: string) => void
   onChangeDir: (v: string) => void
-  onRemove: () => void
+  /** 收按下的垃圾桶:焦點接力要以它為基準(lib/panel-row-removal.ts),呼叫端在更新 state 之前用 */
+  onRemove: (trigger: HTMLElement) => void
 }) {
   // 位移 / 過渡 / 來源半透(`--opacity-disabled` token)與把手屬性:lib/drag-sortable-list.ts(三處同一份)
   const sortable = useSortableListItem(sort.id)
@@ -301,7 +303,7 @@ function SortRow({
         <Select size="sm" aria-label={labels.directionAriaLabel} options={directionOptions} value={sort.desc ? 'desc' : 'asc'} onChange={onChangeDir} />
       </div>
       {/* Trash 用 text Button(Q4 對齊 filter panel)— form-control row 必 Field 同高 */}
-      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} onClick={onRemove} />
+      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={(e) => onRemove(e.currentTarget)} />
     </div>
   )
 }

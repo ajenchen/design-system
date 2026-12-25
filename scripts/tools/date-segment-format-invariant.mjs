@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「**只換日期段**:收到那一天的 `Date`、回日期段的字;`showTime` 的時間段、日期與時間之間的字、Range 合併顯示的區間連接字照 `locale` 交給 Intl」 sha:729fa0a82015
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「**只換日期段**:收到那一天的 `Date`、回日期段的字;`showTime` 的時間段、日期與時間之間的字、Range 合併顯示的區間連接字照 `locale` 交給 Intl」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#A11y 預設 「根節點的 `lang` = 同一個語系代碼(沒傳 = zh-TW;consumer 傳 `lang` 勝過)」
  * @gate-contract
  *   保證: 英文介面 + 平台日期寫法(產品給日期段寫法函式 `DateFormatOptions.format`,BL-095)時,DS 畫出來的日期字**沒有任何中文**,
  *         而且日期段是那支函式寫的字、其餘(時間段、日期與時間之間的字、區間連接字)照 `locale` —— date-picker.spec.md「格式化」日期段寫法(函式)、
@@ -24,12 +25,17 @@
  *         EP-VALUE / EP-EMPTY / EP-I18N  DatePicker.Range 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」,2026-12-01 bug 修正:修前 aria-label
  *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期,2026/07/08」「結束日期,2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
  *                      沒值 = 端點名(「開始日期」「結束日期」)、I18nProvider `date-picker.rangeEndpointValue` 給函式 → 名稱照它接。
+ *         GRID-LANG    DateGrid 根節點的 lang = 實際用的語系(不傳 = zh-TW、字串照字串、date-fns 物件照它的 code),使用端傳 lang 勝過(date-grid.spec.md「Locale」;
+ *                      修前字串語系不交給 react-day-picker,它自己填 en-US → 中文日期用英文語音念);
+ *         RANGE-EMPTY / RANGE-HALF  DatePicker.Range 唯讀 / 停用:兩端都空 = 只有一個「-」(唯讀 text-foreground、停用 text-fg-disabled)、沒有提示字與箭頭
+ *                      (field-controls.spec.md「null / undefined 值」);只空一端 = 有值那端的日期 + 箭頭 + 空的那端一個「-」(同一節;2026-12-22 前空的那端畫提示字)。
  *   對照組(每一趟都跑,量具有眼睛): 同一條「沒有中文」判定套在 2026-12-01 前的寫法(不傳 format、只借 zh-TW 語系)的跨日全天
  *         (DatePicker.Range locale zh-TW + 兩位數年月日,= Calendar 詳情 Team offsite 那一格)上必須判「有中文」(「至」)—— 判不出來 = 儀器失效。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:合併顯示不理 format、單日 / 端點不理 format、
  *       議程不理 format、連接字寫死「至」、同一天也兩端各寫、預設路徑也走函式、詳情沒接、DateGrid 讀屏寫死 zh-TW / 預設改英文、
  *       DateGrid 看得見的字不跟語系字串 / 英文也改走 Intl、
- *       端點鈕名稱改回只用端點名、端點名接字不讀 I18nProvider),
+ *       端點鈕名稱改回只用端點名、端點名接字不讀 I18nProvider、
+ *       DateGrid 根不寫 lang / 寫死蓋過使用端、區間兩端都空照畫提示字 / 只空一端也畫「-」),
  *       每個突變必須**剛好**紅它負責的那幾格,而且每一條契約格都被某個突變弄紅過。
  *   綠: 現行原始碼每格都量到且符合。打包 / 執行失敗、任一場景渲染出空字串、議程裡找不到那一列的時間字、對照組判不出中文、突變錨點對不到
  *       = 儀器失效(INSTRUMENT-FAIL,exit 2),不讀成通過。
@@ -99,6 +105,10 @@ const SCENES: Record<string, React.ReactElement> = {
   'grid-default': <DateGrid mode="single" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
   'grid-en-string': <DateGrid mode="single" locale="en-US" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
   'grid-de': <DateGrid mode="single" locale="de-DE" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
+  'grid-lang-prop': <DateGrid mode="single" lang="ja" month={new Date(2026, 6, 1)} today={new Date(2026, 6, 15)} onSelect={() => {}} />,
+  'range-empty-readonly': <DatePicker.Range mode="readonly" value={[null, null]} aria-label="Trip dates" />,
+  'range-empty-disabled': <DatePicker.Range mode="disabled" value={[null, null]} aria-label="Trip dates" />,
+  'range-half-readonly': <DatePicker.Range mode="readonly" value={['2026-07-08', null]} aria-label="Trip dates" />,
 }
 const out: Record<string, string> = {}
 for (const [name, el] of Object.entries(SCENES)) {
@@ -133,6 +143,11 @@ function gridText(html) {
   const weekdays = [...html.matchAll(/<th[^>]*scope="col"[^>]*>([^<]*)<\/th>/g)].map((m) => decode(m[1]).trim())
   return { caption: caption === undefined ? null : decode(caption).trim(), weekdays: weekdays.join(' ') }
 }
+
+/** DateGrid 根節點(整段 HTML 的第一個標籤)的 lang */
+const rootLang = (html) => html.match(/^<[^>]*?\slang="([^"]*)"/)?.[1] ?? null
+/** 唯讀 / 停用的區間欄位:畫面上的字、空值符號那一格的 class、有沒有箭頭(lucide 的 arrow-right) */
+const rangeStatic = (html) => ({ text: text(html), emptyClass: html.match(/<span class="([^"]*)">-<\/span>/)?.[1] ?? null, arrow: /lucide-arrow-right/.test(html) })
 
 /** 契約格:id → (量到的東西, 原始碼) → 通過與否。判定只有這一份(基準與每個突變共用,M37) */
 const ROWS = [
@@ -175,6 +190,12 @@ const ROWS = [
     (o) => o.gridTextEn.caption === 'July 2026' && o.gridTextEn.weekdays === 'Su Mo Tu We Th Fr Sa'],
   ['GRID-TEXT-DE', 'DateGrid locale="de-DE"(字串):月份標題「Juli 2026」、星期列照語系由週一起「M D M D F S S」',
     (o) => o.gridTextDe.caption === 'Juli 2026' && o.gridTextDe.weekdays === 'M D M D F S S'],
+  ['GRID-LANG', 'DateGrid 根節點 lang = 實際用的語系:不傳 zh-TW、"en-US"、"de-DE"、date-fns enUS 的 en-US;使用端傳 lang="ja" 勝過',
+    (o) => JSON.stringify(o.gridLang) === JSON.stringify(['zh-TW', 'en-US', 'de-DE', 'en-US', 'ja'])],
+  ['RANGE-EMPTY', 'DatePicker.Range 唯讀 / 停用兩端都空:只有一個「-」(唯讀 text-foreground、停用 text-fg-disabled)、沒有箭頭',
+    (o) => [[o.rangeEmptyReadonly, 'text-foreground'], [o.rangeEmptyDisabled, 'text-fg-disabled']].every(([r, color]) => r.text === '-' && r.emptyClass === color && !r.arrow)],
+  ['RANGE-HALF', 'DatePicker.Range 唯讀只空一端:「2026/07/08」+ 箭頭 + 「-」、沒有提示字',
+    (o) => o.rangeHalfReadonly.text === '2026/07/08 -' && o.rangeHalfReadonly.arrow],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
@@ -202,6 +223,8 @@ async function measure(mutate) {
     rangeDefaultZh: text(html['range-default-zh']), rangeDefaultEn: text(html['range-default-en']),
     gridEn: attrs(html['grid-en'], 'aria-label'), gridDefault: attrs(html['grid-default'], 'aria-label'),
     gridTextDefault: gridText(html['grid-default']), gridTextEn: gridText(html['grid-en-string']), gridTextDe: gridText(html['grid-de']),
+    gridLang: ['grid-default', 'grid-en-string', 'grid-de', 'grid-en', 'grid-lang-prop'].map((name) => rootLang(html[name])),
+    rangeEmptyReadonly: rangeStatic(html['range-empty-readonly']), rangeEmptyDisabled: rangeStatic(html['range-empty-disabled']), rangeHalfReadonly: rangeStatic(html['range-half-readonly']),
     ep: Object.fromEntries(['ep-value', 'ep-empty', 'ep-i18n'].map((name) => [name, { start: endpointLabel(html[name], 'start'), end: endpointLabel(html[name], 'end') }])),
   }
   if (!mutate && Object.values(out.ep).some((e) => e.start === null || e.end === null)) throw new InstrumentError('DatePicker.Range 找不到端點鈕(data-range-end)或它沒有 aria-label —— 量具沒在看')
@@ -260,7 +283,7 @@ const MUTANTS = [
     expectRed: ['GRID-EN'],
     apply: (src) => replaceOnce(src, /srDateFormattersFor\(localeCode\)/, "srDateFormattersFor('zh-TW')") },
   { id: 'grid-default-en', what: 'DateGrid 不傳 locale 時的預設語系改成英文(讀屏日期與看得見的字一起變英文)', file: DATE_GRID,
-    expectRed: ['GRID-DEFAULT', 'GRID-TEXT-DEFAULT'],
+    expectRed: ['GRID-DEFAULT', 'GRID-TEXT-DEFAULT', 'GRID-LANG'],
     apply: (src) => replaceOnce(src, /\? locale : locale\?\.code\) \?\? DEFAULT_DATE_LOCALE/, "? locale : locale?.code) ?? 'en-US'") },
   { id: 'grid-text-ignores-string', what: 'DateGrid 看得見的字不跟語系字串(= 2026-12-04 前:沒收到 date-fns 物件就是 react-day-picker 內建英文)', file: DATE_GRID,
     expectRed: ['GRID-TEXT-DEFAULT', 'GRID-TEXT-DE'],
@@ -268,6 +291,18 @@ const MUTANTS = [
   { id: 'grid-text-overrides-en', what: 'DateGrid 英文也改走 Intl(星期列從「Su Mo」變「S M」—— 沒人要求的畫面變化)', file: DATE_GRID,
     expectRed: ['GRID-TEXT-EN'],
     apply: (src) => replaceOnce(src, /if \(language && language !== 'en'\) \{/, 'if (language) {') },
+  { id: 'grid-lang-missing', what: 'DateGrid 根不寫 lang(= 2026-12-22 前:react-day-picker 填 en-US)', file: DATE_GRID,
+    expectRed: ['GRID-LANG'],
+    apply: (src) => replaceOnce(src, /\n\s*lang=\{props\.lang \?\? localeCode\}/, '') },
+  { id: 'range-empty-placeholder', what: 'DatePicker.Range 唯讀 / 停用兩端都空仍畫「開始日期 → 結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
+    expectRed: ['RANGE-EMPTY'],
+    apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{false ? (') },
+  { id: 'range-half-dash', what: 'DatePicker.Range 只空一端也整欄畫「-」(蓋掉有值的那一端)', file: DATE_PICKER,
+    expectRed: ['RANGE-HALF'],
+    apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{!startIso || !endIso ? (') },
+  { id: 'range-half-placeholder', what: 'DatePicker.Range 唯讀只空一端,空的那端畫提示字「結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
+    expectRed: ['RANGE-HALF'],
+    apply: (src) => replaceOnce(src, /(\{endIso \? formatDateOrDateTime\(endIso, [^\n]*\) : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
     apply: (src) => replaceOnce(

@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileText } from 'lucide-react'
@@ -7,7 +7,7 @@ import { DataTable, type DataTableColumnDef } from '@/design-system/components/D
 import { Button } from '@/design-system/components/Button/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/design-system/components/Dialog/dialog'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging
 
 const meta: Meta<typeof ProgressBar> = {
@@ -18,30 +18,13 @@ const meta: Meta<typeof ProgressBar> = {
     docs: {
       description: {
         component:
-          '量化 linear 進度(determinate progress)視覺 primitive。0–100% 已知進度、單向推進、可預期終點。未知進度或 inline 小空間改用 CircularProgress。',
+          '能算出完成比例時，用 ProgressBar 顯示批次工作進度或配額使用率。進度未知或只剩圖示空間時，用 CircularProgress。',
       },
     },
-  },
-  argTypes: {
-    value: { control: { type: 'range', min: 0, max: 100, step: 1 } },
-    status: { control: 'select', options: ['inProgress', 'success', 'error'] },
-    affix: { control: 'select', options: [undefined, 'value', 'status-icon'] },
   },
 }
 export default meta
 type Story = StoryObj<typeof ProgressBar>
-
-// ── Default(基本範例) ──────────────────────────────────────────────────
-
-export const Default: Story = {
-  name: '預設',
-  args: { value: 45, status: 'inProgress', affix: 'value' },
-  render: (args) => (
-    <div className="w-[360px]">
-      <ProgressBar {...args} aria-label="進度 45%" />
-    </div>
-  ),
-}
 
 // ── 真實情境 1: 批次匯入 ──────────────────────────────────────────────
 //
@@ -94,7 +77,7 @@ function CustomerImport() {
         <DialogBody>
           {/* 說明 ↔ 進度條 = tight(說明替這條進度命名 = labeling,layoutSpace.spec.md「親疏 3 級」functional 交互) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <p className="text-body">正在匯入 {IMPORT_TOTAL.toLocaleString('en-US')} 筆客戶資料。可以關閉這個視窗,匯入會在背景繼續,完成時會通知你。</p>
+            <p className="text-body">正在匯入 {IMPORT_TOTAL.toLocaleString('en-US')} 筆客戶資料。關閉視窗後會繼續匯入，完成時再通知你。</p>
             <ProgressBar value={percent ?? 0} status="inProgress" affix="value" aria-label="匯入客戶名單進度" />
           </div>
         </DialogBody>
@@ -111,32 +94,29 @@ export const BatchTask: Story = {
       <Toaster />
       <ExampleSection
         title="批次匯入"
-        description="匯入 1,250 筆客戶資料:進度放在對話框裡,只顯示百分比;跑完關閉對話框並跳通知。"
+        description={<>匯入途中關閉視窗，再按一次按鈕可查看進度。到<StoryLink kind="Design System/Components/ProgressBar/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>調整比例、狀態與右側內容。</>}
       >
-        <div>
-          <CustomerImport />
-        </div>
+        <CustomerImport />
       </ExampleSection>
     </>
   ),
 }
 
-// ── 真實情境 3: DataTable cell inline 進度 ─────────────────────────────
+// ── 真實情境 2: DataTable cell inline 進度 ─────────────────────────────
 // 2026-07-14 audit(R1 A.2):手刻 table markup → 消費真 <DataTable>(對齊 Skeleton
 // TableRowLoading 同款 consumer-自訂-cell 模式;columns 不設 meta.type 走自訂 cell)。
 
 interface QuotaRow {
   name: string
   quota: number
-  status: 'inProgress' | 'success' | 'error'
 }
 
+const QUOTA_LIMIT = 95
+
 const quotaRows: QuotaRow[] = [
-  { name: 'Acme Corp 專案', quota: 45, status: 'inProgress' },
-  { name: 'Globex 整合', quota: 78, status: 'inProgress' },
-  { name: 'Initech 改版', quota: 100, status: 'success' },
-  { name: 'Umbrella 導入', quota: 12, status: 'inProgress' },
-  { name: 'Wonka 客製化', quota: 95, status: 'error' },
+  { name: '官網改版', quota: 94 },
+  { name: '行動版測試', quota: QUOTA_LIMIT },
+  { name: '客戶資料移轉', quota: 100 },
 ]
 
 const quotaColumns: DataTableColumnDef<QuotaRow>[] = [
@@ -158,7 +138,7 @@ const quotaColumns: DataTableColumnDef<QuotaRow>[] = [
     cell: ({ row }) => (
       <ProgressBar
         value={row.original.quota}
-        status={row.original.status}
+        status={row.original.quota >= QUOTA_LIMIT ? 'error' : 'inProgress'}
         affix="value"
         aria-label={`${row.original.name} 配額使用率`}
       />
@@ -170,12 +150,24 @@ export const InlineTableCell: Story = {
   name: 'DataTable 儲存格內進度',
   render: () => (
     <ExampleSection
-      className="w-[560px]"
-      title="配額使用率(DataTable inline)"
-      description="Table cell 內顯示配額使用率(4px 細線不搶走主要欄位的閱讀重量)。value affix 讓使用者快速讀數字。"
+      className="w-full max-w-[560px]"
+      title="各專案的配額使用率"
+      description={`使用率達到 ${QUOTA_LIMIT}% 就顯示警示，100% 表示額度已用盡。`}
     >
       <DataTable columns={quotaColumns} data={quotaRows} getRowId={(r) => r.name} maxHeight="none" />
     </ExampleSection>
   ),
 }
 
+// visual-assertions.json 比對固定畫面，公開範例使用可操作的情境。
+export const Default: Story = {
+  tags: ['test-only'],
+  name: '預設',
+  args: { value: 45, status: 'inProgress', affix: 'value' },
+  render: (args) => (
+    <div className="flex flex-col gap-[var(--layout-space-tight)] w-[360px]">
+      <span className="text-body">匯出季度報表</span>
+      <ProgressBar {...args} aria-label="報表匯出進度" />
+    </div>
+  ),
+}

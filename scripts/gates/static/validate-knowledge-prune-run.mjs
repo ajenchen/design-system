@@ -1,22 +1,35 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「`Prune-Items` 只能是 ID 清單」 sha:3d4c616d8553
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「`Prune-Items` 只能是 ID 清單」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 5 — Final report 「它同時驗原話還在、刪掉的檔沒有讀者」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Retire rules 「執行與指引的讀者都改完才動」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0 — Baseline scan 「改一個元件要讀多少、常讀與最大的塊、同一句寫在兩處以上、斷掉的段名指標、沒有別的檔提到的檔」
+ * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 3 — Apply P0 + P1 fixes 「問原題、再換一個關鍵條件問一次」
+ * @implements packages/design-system/ds-canonical/rules/self-verify.md#修元件的 bug:先看同類,再提交 「commit 訊息要有這一段」
  * @gate-contract
  *   保證: 一輪 /knowledge-prune 真的照 SKILL.md 走完 —— Phase 5 報告有範本規定的每一段、Metric delta 五列有數字、
  *         Retire rate 的 N / M 與百分比算得對、D1–D10 每維恰好一個判定、Retired 每項附 grep、
  *         metric snapshot 那一筆是這一輪寫的(base 與 --base 同一個 commit;不比日期)且數字與報告一致、
  *         Phase 1 每個 ID 都有結局(區間內、Prune-Items 列了這個 ID 的 commit,或「沒做 + 理由」),
+ *         區間裡刪掉的 user 引文在 HEAD 還找得到、刪掉或搬走的檔沒有還在指它的讀者(不成立的逐筆寫在「沒掉東西的證明」)、
+ *         改名或拿掉的段名沒有還在指它的指標、處置總表有內容、合併的那一列寫了四個案例而且近似情境是盲讀全對、
+ *         最常讀與最大的知識檔每一塊都有處置、機器時間與 token 有寫,
  *         而且每個 prune commit 都記了 Prune-Items 與 Phase0-After(範本寫了第四格之後的 commit 要四格:最後一格 = memory 索引條數)
- *   紅: (a)–(i) 任一項拿掉一段 —— 少一段、少一列數字、百分比算錯、某維兩個判定、Retired 某項沒附 grep、snapshot 對不上、
+ *   紅: (a)–(m) 任一項拿掉一段 —— 少一段、少一列數字、百分比算錯、某維兩個判定、Retired 某項沒附 grep、snapshot 對不上、
  *       某個 ID 沒有結局或理由寫「下次再做 / 時間不夠」、sha 不在區間、引用的 commit 的 Prune-Items 沒有這個 ID(或根本不是
  *       prune commit)、prune commit 缺 trailer、Prune-Items 不是 ID 清單,
+ *       user 引文從整個 repo 消失、刪掉的檔或段名還有讀者、找讀者的指令截斷輸出(head / -m)或用會略過檔案的 rg、合併沒寫四個案例、
+ *       盲讀沒寫或有答錯、常讀的大塊漏一塊,
  *       或把兩個 P2 項塞進同一個 commit(不論 ID 之間用逗號、空白還是斜線)
  *       → 印出「❌ (字母)」並點名那一段 / 那個 ID / 那個 commit,exit 1;範本讀不到、缺代號、git 失敗、區間是空的 → exit 2(不是綠)
  *       --commits-only(ci.yml verify-static 每支 PR 跑 `--commits-only auto`):區間裡、標記 commit 之後的 prune commit 缺 trailer 或
  *       Prune-Items 不是 ID 清單 → (i) 紅;`auto` 找不到 base → exit 2
+ *       同一次也看修元件的 commit((n);提交當下由 .husky/commit-msg 用 --commit-msg 先擋):主旨是 fix 或「修正:」、改到元件程式或共用樣式(註解、範例、純搬檔不算),
+ *       訊息沒有「同類元件:」那一段、每一列都是自己改的檔、引的那一行不在那裡、或檢查點名的可疑元件(suspects)沒列 → 紅。不判寫得對不對
  *   綠: 齊全的 fixture exit 0。scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs 每次先用同一份齊全 fixture 證綠,再逐項拿掉一段證紅、
  *       並把範本段名改掉證明段名真的是從範本讀的;純讀檔與讀 git,不看時鐘,同一份輸入重複跑結果相同。
  *       --commits-only 的標記:標記是 HEAD 的祖先時,標記與它之前的 commit 不檢查(印出略過幾個);標記不在祖先鏈 → 照原區間檢查、不報錯
+ *       --inventory 只列候選、不判,有候選也是 exit 0(同一個 commit 誰來跑都是同一份)
  *
  * ── 為什麼有這支 ──
  *
@@ -40,19 +53,23 @@
  *     auto = base 用 story-layer-drift-invariant.mjs 的 resolveBase(同一條規則,不另寫一份):PR 是 origin/<GITHUB_BASE_REF> 的 merge-base、
  *     CI 上的 push / 手動觸發是 HEAD^、本機依序 origin/main → main;區間 = <base>..HEAD。ci.yml 用這個寫法(指令裡不出現 $GITHUB_*)。
  *     --marker 只給對照組用(合成 repo 換標記);CI 一律不帶,用下面的 COMMITS_ONLY_MARKER。
+ *   node scripts/gates/static/validate-knowledge-prune-run.mjs --commit-msg <訊息檔>   (只看 (n),對暫存區;.husky/commit-msg)
+ *   node scripts/gates/static/validate-knowledge-prune-run.mjs --inventory <commit> [--limit <n>]
+ *     列候選(SKILL.md Phase 1):固定載入、改一個元件要讀多少、常讀與最大的塊、重複的句子、斷掉的段名指標、沒人指的檔。每類先印 10 筆,--limit 0 全印。
  * 結束碼:0 綠 / 1 紅 / 2 量具讀不到東西(範本、git、參數、空區間、auto 找不到 base)
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, matchesGlob, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELF_PATH = 'scripts/gates/static/validate-knowledge-prune-run.mjs'
 const TEMPLATE_PATH = 'packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md'
 const EXIT = Object.freeze({ green: 0, red: 1, instrument: 2 })
-const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'template', 'marker'])
+const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'commit-msg', 'template', 'marker', 'inventory', 'limit'])
 
 // --commits-only 的標記 commit(2026-11-20 knowledge-prune WP-21,反駁 A3 的工程決定;AI 推導,不是 user 拍板):
 // 區間裡標記與它之前的 commit 不檢查。標記 = b0296c96「chore(integrate wave-a)」—— 第一波 21 包合回、本檔的紅面接進 PR 必過的那個 commit。
@@ -74,17 +91,54 @@ const SECTION = Object.freeze({
   humanOnly: 'human-only',
   blocked: 'blocked',
   selfImprovement: 'self-improvement',
+  dispositions: 'dispositions',
+  cost: 'cost',
+  losses: 'losses',
+  bigBlocks: 'big-blocks',
 })
 
+// 處置只有這五種(SKILL.md Phase 2);合併之後要重播的四個案例(SKILL.md Phase 3)。
+const DISPOSITIONS = Object.freeze(['保留', '合併', '移動', '降成提醒', '退場'])
+const REPLAY_CASES = Object.freeze(['舊錯例', '合法例外', '無關案例', '近似情境'])
+// 近似情境由沒讀過舊版的人作答(SKILL.md Phase 3):寫「盲讀 答對/題數」,至少兩題(原題 + 換一個關鍵條件)。
+const BLIND_READ = /盲讀\s*(\d+)\s*\/\s*(\d+)/
+const MIN_BLIND_QUESTIONS = 2
+// (j)(k) 看哪些檔被刪改:治理正本與檢查腳本。產生的檢視跟著正本重生,不另外比。
+const HOMES = Object.freeze(['AGENTS.md', 'packages/design-system/ds-canonical', 'governance', 'infra/governance', 'scripts', '.github', ':(glob)**/*.spec.md'])
+const NOT_HOMES = Object.freeze([':(exclude)packages/design-system/ds-canonical/fork', ':(exclude)governance/generated', ':(exclude)governance/control-plane.lock.json', ':(exclude)governance/merge-points'])
+// 紀錄:裡面提到舊檔名是歷史,不是在用它。
+const RECORDS = Object.freeze(['governance/planning/', 'governance/archive/', 'governance/backlog/', 'governance/merge-points/', 'governance/defense-verdicts/', '.claude/logs/',
+  'packages/design-system/ds-canonical/skills/knowledge-prune/references/meta-pattern-history.md',
+  'packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md'])
+// 產生的檢視:內容跟著正本走,不當候選、不當段名指標的讀者。
+const GENERATED = Object.freeze(['.claude/', '.agents/', '.codex/', 'generated/', 'governance/generated/', 'template/', 'packages/design-system/product-template/', 'packages/design-system/ds-canonical/fork/'])
+// 退役的 hook、測試與合成資料裡的指標是舊事或假資料,不算讀者。
+const NOT_READERS = /(?:^|\/)(?:retired|tests?|test-fixtures)\//
+// 人與 AI 會讀的知識檔(--inventory 與 (m) 看這些):每次都讀的、碰到某類檔才讀的、叫到才讀的。
+const RULES_DIR = 'packages/design-system/ds-canonical/rules/'
+const ON_DEMAND = Object.freeze(['packages/design-system/ds-canonical/skills/', 'packages/design-system/ds-canonical/references/', 'governance/memory/'])
+const COMPONENT_DIR = /^packages\/design-system\/src\/components\/[^/]+\//
+const PRODUCT_ROOT = 'template/ds-product-template/'
+const RECENT_COMMITS = 300
+const BLOCKS = 10
+const MIN_SENTENCE = 24
+// 「檔名「段名」」這種指標。段名常寫成「上層 › 下層」,逐節比。
+const SECTION_POINTER = /([A-Za-z0-9_./-]+\.(?:md|mjs|sh))`?\)?\s*(?:的|之)?\s*「([^「」]{2,60})」/g
+const USER_LINE = /user|使用者|原話|拍板|verbatim/i
+const MIN_QUOTE = 6
+// 截斷或會略過檔案的搜尋不能證明「沒有讀者」(meta-patterns M10「掃描不得截斷」)。
+const TRUNCATED_SEARCH = /\|\s*(?:head|tail)\b|\s-m\s*\d|--max-count/
+const PARTIAL_RG = /\brg(?=\s)(?![^`\n]*\s-uuu?\b)/
+
 // AGENTS.md「# 自主執行 canonical」把延後列為反 pattern;「時間不夠」是 2026-11-17 報告「沒做的與理由」P1 段點名的無效理由。
-const BANNED_REASONS = Object.freeze(['下次再做', '時間不夠', '下個 session'])
+const BANNED_REASONS = Object.freeze(['下次再做', '時間不夠', '下個 session', '省工', 'context budget'])
 const ID_SOURCE = '[A-Z][A-Za-z0-9]*(?:[-#][A-Za-z0-9]+)+'
 const LEADING_ID = new RegExp(`^\\s*(?:[-*+]|\\d+[.)]|\\|)\\s*\\**\`?(${ID_SOURCE})\`?\\**(?![A-Za-z0-9#-])(.*)$`)
 // Prune-Items 只能是 ID 清單:ID 之間只准空白、逗號、頓號、斜線。只認逗號拆的話,「D9-01 D9-02」「D9-01 / D9-02」會被當成 1 個 ID。
 const ID_IN_LIST = new RegExp(`(?<![A-Za-z0-9#-])${ID_SOURCE}(?![A-Za-z0-9#-])`, 'g')
-const ID_LIST_SEPARATORS = /[\s,,、//]+/g
+const ID_LIST_SEPARATORS = /[\s,\uFF0C、/\uFF0F]+/g
 const SHA_TOKEN = /\b[0-9a-f]{7,40}\b/g
-const LEADING_SKIP = /^[\s::*`|—–-]*(?:沒做|未做|不做)(.*)$/
+const LEADING_SKIP = /^[\s:\uFF1A*`|—–-]*(?:沒做|未做|不做)(.*)$/
 const SHA_ONLY = /^[0-9a-f]{7,40}$/
 const ARROW_WITH_NUMBERS = /\d[^\n]*?(?:→|->)[^\n]*?\d/
 const PHASE0_FORMAT = /^\d[\d,]*\s*\/\s*\d[\d,]*\s*\/\s*\d[\d,]*/
@@ -331,6 +385,270 @@ function parseIdList(text) {
   return { ids, leftover }
 }
 
+// ─────────────────────────────── 沒掉東西的證明 ───────────────────────────────
+
+const squash = (text) => text.replace(/\s+/g, '')
+
+const indentOf = (line) => line.match(/^\s*/)[0].length
+
+/**
+ * 帶出這一行的那一行:「> 引文」往上找第一行不是引用的字;縮排的(清單子項)往上找縮排較淺的;頂層清單往上找清單前那一行;
+ * 其餘 = 同一段的第一行。中間最多隔一個空行。沒有就回空字串。
+ */
+function leadLine(lines, index) {
+  const self = lines[index]
+  const quoted = /^\s*>/.test(self)
+  const listed = /^\s*(?:[-*+]|\d+[.)、])\s/.test(self)
+  const indent = indentOf(self)
+  let blanks = 0
+  let first = ''
+  for (let at = index - 1; at >= 0; at -= 1) {
+    const line = lines[at]
+    if (!line.trim()) {
+      if (!(quoted || listed || indent > 0) || ++blanks > 1) return first
+      continue
+    }
+    if (quoted) { if (!/^\s*>/.test(line)) return line; blanks = 0; continue }
+    if (indent > 0) { if (indentOf(line) < indent) return line; blanks = 0; continue }
+    if (listed) { if (indentOf(line) === 0 && !/^(?:[-*+]|\d+[.)、])\s/.test(line)) return line; blanks = 0; continue }
+    first = line
+  }
+  return first
+}
+
+/**
+ * HEAD 每一個檔的內容接成一塊,一次讀進來找:幾千句各跑一次 git grep 要十幾分鐘,這樣幾秒。
+ * 檔與檔之間夾著 git 的「編號 blob 大小」那一行,一句話不會跨兩個檔接起來。
+ */
+function headBytes() {
+  const ids = git(['ls-tree', '-r', 'HEAD']).split('\n').filter((line) => line.startsWith('100')).map((line) => line.split(/\s+/)[2])
+  const result = spawnSync('git', ['cat-file', '--batch'], { cwd: process.cwd(), input: `${ids.join('\n')}\n`, maxBuffer: 1024 * 1024 * 1024 })
+  if (result.error || result.status !== 0) throw new InstrumentError(`讀不到 HEAD 的檔:${result.error?.message || result.stderr}`)
+  return result.stdout
+}
+
+/** 區間裡從治理檔刪掉、而且那一行或帶出它的那一行提到 user 的引文;還在 HEAD 任何一個追蹤檔裡的不算消失。 */
+function vanishedQuotes(base) {
+  const quotes = new Map()
+  let file = ''
+  let oldLines = null
+  let at = 0
+  for (const line of git(['diff', '-U0', '--no-renames', '--no-color', '--no-ext-diff', `${base}..HEAD`, '--', ...HOMES, ...NOT_HOMES]).split('\n')) {
+    if (line.startsWith('--- ')) { file = line.slice(4).replace(/^a\//, ''); oldLines = null; continue }
+    const hunk = /^@@ -(\d+)/.exec(line)
+    if (hunk) { at = Number(hunk[1]) - 1; continue }
+    if (!line.startsWith('-')) continue
+    const index = at
+    at += 1
+    if (!line.includes('「')) continue
+    if (!USER_LINE.test(line)) {
+      oldLines ??= git(['show', `${base}:${file}`]).split('\n')
+      if (!USER_LINE.test(leadLine(oldLines, index))) continue
+    }
+    for (const [, quote] of line.matchAll(/「([^「」]+)」/g)) if (squash(quote).length >= MIN_QUOTE && !quotes.has(quote)) quotes.set(quote, file)
+  }
+  const tree = quotes.size ? headBytes() : null
+  const missing = [...quotes].filter(([quote]) => !tree.includes(Buffer.from(quote)))
+  if (!missing.length) return { total: quotes.size, missing }
+  // 搬家時只換了行或空白的,不算消失:對這個區間改過的檔去空白再比一次
+  const changed = git(['diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', `${base}..HEAD`]).split('\0').filter(Boolean)
+  const corpus = changed.map((path) => squash(gitResult(['show', `HEAD:${path}`]).stdout)).join('\n')
+  return { total: quotes.size, missing: missing.filter(([quote]) => !corpus.includes(squash(quote))) }
+}
+
+/** 區間裡刪掉或搬走的治理檔,HEAD 還有誰提到它(產生的檢視也是讀者;紀錄類的檔不算)。 */
+function danglingReaders(base) {
+  const gone = git(['diff', '--name-only', '--no-renames', '--diff-filter=D', '-z', `${base}..HEAD`, '--', ...HOMES, ...NOT_HOMES]).split('\0').filter(Boolean)
+  const names = new Map()
+  for (const path of git(['ls-tree', '-r', '--name-only', '-z', 'HEAD']).split('\0').filter(Boolean)) names.set(path.split('/').at(-1), path)
+  const found = []
+  for (const path of gone) {
+    const parts = path.split('/')
+    // 同名檔還在別處時,單看檔名分不出指的是哪一份,改用「上一層/檔名」
+    const key = names.has(parts.at(-1)) ? parts.slice(-2).join('/') : parts.at(-1)
+    const hits = gitResult(['grep', '-lF', '-z', '-e', key, 'HEAD', '--'])
+    if (!hits.ok && hits.stderr) throw new InstrumentError(`找 ${key} 的讀者失敗:${hits.stderr}`)
+    for (const hit of hits.stdout.split('\0').filter(Boolean)) {
+      const reader = hit.replace(/^HEAD:/, '')
+      if (!RECORDS.some((prefix) => reader.startsWith(prefix))) found.push({ path, key, reader })
+    }
+  }
+  return { total: gone.length, found }
+}
+
+// ─────────────────────────────── 候選清單 ───────────────────────────────
+
+const startsWithAny = (path, prefixes) => prefixes.some((prefix) => path.startsWith(prefix))
+const basename = (path) => path.split('/').at(-1)
+/** 比段名用:全形半形、空白、粗體、反引號不算差別。 */
+const plain = (text) => text.normalize('NFKC').replace(/[\s`*「」\\]/g, '')
+
+const treeCache = new Map()
+/** 某個 commit 的檔名與內容(快取;內容讀不到回空字串)。 */
+function treeAt(rev) {
+  if (!treeCache.has(rev)) {
+    const paths = git(['ls-tree', '-r', '--name-only', '-z', rev]).split('\0').filter(Boolean)
+    const byName = new Map()
+    for (const path of paths) byName.set(basename(path), [...(byName.get(basename(path)) ?? []), path])
+    const texts = new Map()
+    const read = (path) => {
+      if (!texts.has(path)) texts.set(path, gitResult(['show', `${rev}:${path}`]).stdout)
+      return texts.get(path)
+    }
+    const plains = new Map()
+    const readPlain = (path) => {
+      if (!plains.has(path)) plains.set(path, plain(read(path)))
+      return plains.get(path)
+    }
+    treeCache.set(rev, { paths, byName, read, readPlain })
+  }
+  return treeCache.get(rev)
+}
+
+/** 規則檔開頭 `paths:` 底下的樣式;沒寫 = 每次都載入,回 null。 */
+function rulePaths(text) {
+  const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
+  if (!/^paths\s*:/m.test(front)) return null
+  return [...front.matchAll(/^\s*-\s*["']?([^"'\n]+?)["']?\s*$/gm)].map((match) => match[1])
+}
+
+const charsOf = (text) => [...text].length
+
+/**
+ * 知識檔清單。reads = 最近 RECENT_COMMITS 個 commit 裡,有幾個改到的檔會讓人讀到它;叫到才讀的沒有觸發條件可數 = null。
+ * 不用遙測、不用 GitHub:同一個 commit 誰來跑都一樣。
+ */
+function knowledgeFiles(rev, prefix = '') {
+  const tree = treeAt(rev)
+  const commits = prefix ? [] : git(['log', '-n', String(RECENT_COMMITS), '--no-merges', '--format=%x1e', '--name-only', '-z', rev])
+    .split('\x1e').map((chunk) => chunk.split(/[\0\n]+/).filter(Boolean)).filter((files) => files.length)
+  const files = []
+  for (const path of tree.paths) {
+    if (!path.endsWith('.md') || (!prefix && startsWithAny(path, [...RECORDS, ...GENERATED])) || !path.startsWith(prefix)) continue
+    const local = path.slice(prefix.length)
+    const always = local === 'AGENTS.md' || local === 'CLAUDE.md'
+    const rule = local.startsWith(RULES_DIR) && !local.slice(RULES_DIR.length).includes('/')
+    const spec = local.endsWith('.spec.md')
+    const demand = startsWithAny(local, ON_DEMAND)
+    if (!always && !rule && !spec && !demand) continue
+    const globs = rule ? rulePaths(tree.read(path)) : null
+    const folder = path.slice(0, path.length - basename(path).length)
+    const triggers = spec ? (file) => file.startsWith(folder) : globs ? (file) => globs.some((glob) => matchesGlob(file, glob)) : null
+    const kind = always || (rule && !globs) ? 'fixed' : triggers ? 'path' : 'demand'
+    const reads = kind === 'fixed' ? commits.length : kind === 'path' ? commits.filter((list) => list.some(triggers)).length : null
+    files.push({ path, kind, spec, triggers, chars: charsOf(tree.read(path)), reads })
+  }
+  return files
+}
+
+const heavier = (key) => (a, b) => b[key] - a[key] || (a.path < b.path ? -1 : 1)
+
+/** 要逐塊處置的檔:最常讀 × 最長的 10 份,加上叫到才讀的裡面最長的 10 份。 */
+function bigBlocks(files) {
+  const often = files.filter((file) => file.reads !== null).map((file) => ({ ...file, load: file.chars * file.reads })).sort(heavier('load')).slice(0, BLOCKS)
+  return { often, rare: files.filter((file) => file.reads === null).sort(heavier('chars')).slice(0, BLOCKS) }
+}
+
+/** 改一個元件要讀的字數 = 每次都讀的 + 改它的 .tsx 會載入的規則 + 它資料夾裡的規格。 */
+function taskLoads(rev, files) {
+  const folders = [...new Set(treeAt(rev).paths.filter((path) => path.endsWith('.spec.md')).map((path) => path.match(COMPONENT_DIR)?.[0]).filter(Boolean))]
+  const sum = (list) => list.reduce((total, file) => total + file.chars, 0)
+  const fixed = sum(files.filter((file) => file.kind === 'fixed'))
+  return folders.map((folder) => ({
+    path: folder,
+    chars: fixed + sum(files.filter((file) => file.kind === 'path' && (file.spec ? file.path.startsWith(folder) : file.triggers(`${folder}component.tsx`)))),
+  })).sort(heavier('chars'))
+}
+
+/** 同一句話(去掉空白與標記後至少 MIN_SENTENCE 個字)寫在兩處以上;程式碼區塊與規則出處註解是照抄的,不算。 */
+function repeatedSentences(rev, files) {
+  const seen = new Map()
+  for (const { path } of files) {
+    for (const line of toLines(treeAt(rev).read(path))) {
+      if (line.fence || line.text.trimStart().startsWith('<!--')) continue
+      for (const part of line.text.split(/[。;；]|\s\|\s/)) {
+        const key = plain(part).replace(/^[-|>#\d.)、]+/, '')
+        if (key.length >= MIN_SENTENCE) seen.set(key, [...(seen.get(key) ?? []), `${path}:${line.number}`])
+      }
+    }
+  }
+  return [...seen].filter(([, places]) => places.length > 1)
+    .map(([path, places]) => ({ path, places, chars: (places.length - 1) * path.length })).sort(heavier('chars'))
+}
+
+/** HEAD(或任一 commit)裡每一個「檔名「段名」」指標;紀錄與產生的檢視不算讀者。 */
+function sectionPointers(rev) {
+  const pointers = []
+  const lines = gitResult(['grep', '-nIzE', '-e', '\\.(md|mjs|sh)`?\\)? *(的|之)? *「', rev, '--'])
+  if (!lines.ok && lines.stderr) throw new InstrumentError(`找段名指標失敗:${lines.stderr}`)
+  for (const line of lines.stdout.split('\n')) {
+    const [name, number, ...rest] = line.split('\0')
+    const reader = name.slice(rev.length + 1)
+    if (number === undefined || NOT_READERS.test(reader) || startsWithAny(reader, [...RECORDS, ...GENERATED])) continue
+    for (const [, file, section] of rest.join('\0').matchAll(SECTION_POINTER)) pointers.push({ reader, number, file, section })
+  }
+  return pointers
+}
+
+/** 指標指的那一段在不在:true / false;那份檔不在這棵樹 = null(由 (k) 的「刪掉的檔」管)。 */
+function sectionExists(rev, { reader, file, section }) {
+  const tree = treeAt(rev)
+  const parts = file.split('/')
+  let targets = tree.byName.get(parts.at(-1)) ?? []
+  // 每支技能都有 SKILL.md:寫了上一層就認那一支,沒寫就是自己這支
+  if (parts.at(-1) === 'SKILL.md') targets = targets.filter((path) => (parts.length > 1 ? path.endsWith(`/${parts.at(-2)}/SKILL.md`) : path.slice(0, -'SKILL.md'.length) === `${reader.split('/skills/')[0]}/skills/${reader.split('/skills/')[1]?.split('/')[0]}/`))
+  targets = targets.filter((path) => !startsWithAny(path, GENERATED))
+  if (!targets.length) return null
+  const wanted = [plain(section), ...(/[›/→]/.test(section) ? [section.split(/[›/→]/).map(plain).filter(Boolean)] : [])]
+  return targets.some((path) => wanted.some((want) => [want].flat().every((word) => tree.readPlain(path).includes(word))))
+}
+
+/** 這一輪弄斷的:起點那棵樹找得到那一段、HEAD 找不到。起點就已經斷的不算這一輪的,由 --inventory 列。 */
+function brokenPointers(base) {
+  const all = sectionPointers('HEAD')
+  return { total: all.length, found: all.filter((pointer) => sectionExists('HEAD', pointer) === false && sectionExists(base, pointer) === true) }
+}
+
+/** 叫到才讀、卻除了自己與索引(README.md / MEMORY.md)沒有任何非紀錄檔提到檔名的。零個讀者只是候選:還要查用目錄讀檔的程式與使用端。 */
+function unmentioned(rev, files) {
+  const isIndex = (path) => /^(?:README|MEMORY)\.md$/.test(basename(path))
+  const mentioned = new Set()
+  for (const hit of git(['grep', '-IzoE', '-e', '[A-Za-z0-9_.-]+\\.md', rev, '--']).split('\n')) {
+    const [name, word] = hit.split('\0')
+    const reader = name.slice(rev.length + 1)
+    if (word && basename(reader) !== word && !isIndex(reader) && !startsWithAny(reader, [...RECORDS, ...GENERATED])) mentioned.add(word)
+  }
+  return files.filter((file) => file.kind === 'demand' && !isIndex(file.path) && !mentioned.has(basename(file.path))).sort(heavier('chars'))
+}
+
+function runInventory(rev, limitText = String(BLOCKS)) {
+  if (!/^\d+$/.test(limitText)) throw new InstrumentError(`--limit 要給數字(0 = 全部),收到「${limitText}」`)
+  const sha = resolveCommit(rev)
+  if (!sha) throw new InstrumentError(`--inventory ${rev} 解不到 commit`)
+  const files = knowledgeFiles(sha)
+  if (!files.length) throw new InstrumentError(`${rev} 裡沒有任何知識檔 —— 量不到,不是「沒有候選」`)
+  const limit = Number(limitText) || Infinity
+  const list = (title, rows, show) => {
+    console.log(`\n${title}:${rows.length}${rows.length > limit ? `(印前 ${limit};全部加 --limit 0)` : ''}`)
+    for (const row of rows.slice(0, limit)) console.log(`- ${show(row)}`)
+  }
+  const fixedOf = (group) => group.filter((file) => file.kind === 'fixed').reduce((total, file) => total + file.chars, 0)
+  const product = knowledgeFiles(sha, PRODUCT_ROOT)
+  const tasks = taskLoads(sha, files)
+  const { often, rare } = bigBlocks(files)
+  console.log(`=== knowledge-prune 候選清單(${sha.slice(0, 8)};只列、不判)===`)
+  console.log(`固定載入(DS 端):${fixedOf(files)} 字元`)
+  console.log(`固定載入(產品端):${product.length ? `${fixedOf(product)} 字元` : `量不到(沒有 ${PRODUCT_ROOT})`}`)
+  console.log(`改一個元件要讀(中位數):${tasks.length ? `${tasks[Math.floor(tasks.length / 2)].chars} 字元` : '量不到(沒有元件規格)'}`)
+  list('改一個元件要讀最多的', tasks, (row) => `${row.path} ${row.chars} 字元`)
+  list(`常讀的大塊(字元 × 最近 ${RECENT_COMMITS} 個 commit 裡會讀到它的次數)`, often, (row) => `${row.path} ${row.chars} × ${row.reads}`)
+  list('叫到才讀的大塊', rare, (row) => `${row.path} ${row.chars}`)
+  list('同一句寫在兩處以上', repeatedSentences(sha, files), (row) => `「${short(row.path, 60)}」 ${row.places.join('、')}`)
+  list('段名指標斷掉', sectionPointers(sha).filter((pointer) => sectionExists(sha, pointer) === false), (row) => `${row.reader}:${row.number} → ${row.file}「${row.section}」`)
+  list('沒有別的檔提到', unmentioned(sha, files), (row) => `${row.path} ${row.chars}`)
+  return EXIT.green
+}
+
 // ─────────────────────────────── 各項檢查 ───────────────────────────────
 
 function checkCommits(commits, { findingsPriority = new Map() } = {}) {
@@ -340,6 +658,7 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
   let checked = 0
   let grandfathered = 0
   let pruneCount = 0
+  let fullScope = 0
   for (const commit of commits) {
     if (!isPruneSubject(commit.subject)) continue
     pruneCount += 1
@@ -365,6 +684,9 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
       : '<bootstrap 行數>/<hook 數>/<meta-patterns 字數>'
     if (!phase0) problems.push(`${tag} 缺 Phase0-After(${phase0Shape})`)
     else if (!(needsMemory ? PHASE0_FORMAT_WITH_MEMORY : PHASE0_FORMAT).test(phase0)) problems.push(`${tag} 的 Phase0-After「${short(phase0)}」不是 ${phase0Shape}`)
+    const scope = lastLine(commit.message, 'Prune-Scope')
+    if (scope !== null && scope !== 'full') problems.push(`${tag} 的 Prune-Scope「${short(scope)}」只准 full(局部輪不寫這一行)`)
+    if (scope === 'full') fullScope += 1
     const declared = /\bP2[EH]?\b/i.test(lastLine(commit.message, 'Prune-Priority') ?? '')
     const fromFindings = ids.filter((id) => /^P2/.test(findingsPriority.get(id) ?? ''))
     if ((declared || fromFindings.length) && ids.length > 1) {
@@ -373,7 +695,151 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
     }
   }
   const summary = `區間 ${commits.length} 個 commit;prune commit ${pruneCount} 個(檢查 ${checked}、早於本規則 ${grandfathered})`
-  return { problems, notes, summary, itemsBySha }
+  return { problems, notes, summary, itemsBySha, fullScope }
+}
+
+// (n) 修元件的 commit:底線開頭的是範例用的檔,不算元件程式
+const COMPONENT_CODE = /^packages\/design-system\/src\/(?:components|patterns|lib|styles|tokens|hooks)\/(?!.*(?:\/_|\/stories-helpers\/|\.(?:stories|test|spec)\.)).+\.(?:tsx?|css)$/
+const SIBLING_SHAPE = `照這個樣子補一段(前後各空一行):
+
+同類元件:
+- <元件> — <這次修的是哪一種情況,例:載入中> — 有 / 沒有同樣的錯 — <檔>:<行>「<那一行的原文>」
+
+一行一個,至少一個不是這次改的檔;原文引不出來 = 它也有同樣的錯,這次一起修。真的沒有同類:- 沒有同類 — <怎麼找的、搜尋字>
+同類 = 長得像,或用到同一支共用程式(self-verify.md 最前面)。`
+
+/** 訊息裡的「同類元件:」那一段(到空行為止);補寫前面漏的 → 「同類元件(補 <短碼>):」。沒有 → null */
+function siblingRows(message, missing = null) {
+  // 標題下面空一行再列也算
+  const found = [...message.replace(/^(同類元件.*[:\uff1a])[ \t]*\n(?:[ \t]*\n)+/gm, '$1\n').matchAll(/^同類元件(?:[(\uff08]補 ([0-9a-f]{7,40})[)\uff09])?[:\uff1a](.*(?:\n(?!\s*$).*)*)/gm)].find((hit) => (missing ? hit[1] && missing.startsWith(hit[1]) : !hit[1]))
+  return found ? found[2].split('\n').map((line) => line.trim()).filter((line) => line && !/^[A-Z][A-Za-z]*-[\w-]+:/.test(line)) : null
+}
+
+const STYLE_NAME = /^[a-z[][\w:[\]./%#*~+-]*-[\w:[\]./%#*~+-]+$/
+const styleNames = (line) => [...new Set(line.split(/[\s'"`,(){}<>;=?&|!]+/).filter((word) => STYLE_NAME.test(word)))]
+
+/** 一行 → 那些樣式名真的設了哪些 CSS 屬性(連 hover: 這類狀態),問 Tailwind 自己的編譯器,不自己列對照表。沒裝套件 → null */
+async function loadCssReader() {
+  const sheet = await import('@tailwindcss/node').then(({ __unstable__loadDesignSystem: load }) => load(['tailwindcss', './packages/design-system/src/styles/tokens.css', './packages/design-system/src/styles/base.css'].map((path) => `@import "${path}";`).join('\n'), { base: ROOT })).catch(() => null)
+  if (!sheet) return null
+  const known = new Map()
+  return (line) => {
+    const names = [...new Set(line.match(/(?:[\w:./%#*~+&>!@-]|\[(?!['"`])[^\]\s]*\])+/g) ?? [])], fresh = names.filter((name) => !known.has(name))
+    sheet.candidatesToCss(fresh).forEach((css, index) => {
+      const state = /^(?:(?:[^:[\]]|\[[^\]]*\])+:)*/.exec(fresh[index])[0]
+      known.set(fresh[index], new Set([...(css ?? '').matchAll(/^\s+([a-z][a-z-]+): /gm)].map((hit) => state + hit[1])))
+    })
+    return names.map((name) => ({ name, sets: known.get(name) })).filter(({ sets }) => sets.size)
+  }
+}
+
+const TOP_LEVEL = /^(?:export )?(?:default )?(?:async )?(?:function|const) (\w+)/
+
+/**
+ * 最可疑的同類由這裡點名,不靠寫的人自己想(拿修好的寫法去搜,壞掉的那個正好搜不到)。四種,最多 8 個檔:
+ *   同名:改到的那個函式 / 常數,別的檔自己也有一份
+ *   同一組:這次加了樣式 / 屬性名 F 的那幾行,別的檔有同樣的一組(兩個以上只有三個檔以內在用的名字),卻沒有 F
+ *   常一起寫:別處寫了 T 的行有六成也寫 F(兩個以上的檔),那個檔寫了 T 卻沒寫 F
+ *   效果一樣、名字不同:同「常一起寫」,但 F 換成這次加的樣式真的設了的 CSS 屬性(readCss);wrap-anywhere 與 break-words 是同一個屬性。
+ *     只看全庫 40 行以內在設的屬性:display、position 這種到處都有,拿來比只會點到不相干的
+ * 點不到的:別處還沒有人寫對、修法也沒有留下上面四種痕跡的 —— 所以沒點名不等於沒有(checkSiblings 會說出來)。
+ * before / after = 這次改的元件檔:路徑 → 拿掉註解的內容
+ */
+function suspects(rev, before, after, readCss) {
+  const linesOf = (texts) => [...texts.values()].flatMap((text) => text.split('\n').map((line) => line.trim()).filter(Boolean))
+  const was = new Set(linesOf(before)), now = new Set(linesOf(after)), count = (texts, name) => linesOf(texts).filter((line) => styleNames(line).includes(name)).length
+  const fresh = [...now].filter((line) => !was.has(line)).map(styleNames)
+  const added = [...new Set(fresh.flat())].filter((name) => count(after, name) > count(before, name))
+  const touched = new Set()
+  for (const [texts, same] of [[before, now], [after, was]]) for (const text of texts.values()) {
+    let owner = null
+    for (const line of text.split('\n')) {
+      owner = TOP_LEVEL.exec(line)?.[1] ?? (/^[^\s)\]}]/.test(line) ? null : owner)
+      if (owner && line.trim() && !same.has(line.trim())) touched.add(owner)
+    }
+  }
+  const texts = new Map(), at = new Map(), found = new Map()
+  const name = (path, line, score, why) => { if (!before.has(path) && !after.has(path) && !(found.get(path)?.score >= score)) found.set(path, { path, line, score, why }) }
+  for (const hit of git(['grep', '-nI', '-e', '', rev, '--', ...['ts', 'tsx', 'css'].map((ext) => `:(glob)packages/design-system/src/**/*.${ext}`)]).split('\n')) {
+    const [, path, text] = /^[^:]*:([^:]+):\d+:(.*)$/.exec(hit) ?? []
+    if (!path || !COMPONENT_CODE.test(path)) continue
+    if (!texts.has(path)) texts.set(path, [])
+    texts.get(path).push(text)
+  }
+  for (const [path, lines] of texts) maskComments(lines.join('\n'), { path }).split('\n').forEach((text, index) => {
+    const names = styleNames(text), twin = TOP_LEVEL.exec(text)?.[1]
+    if (touched.has(twin)) name(path, index + 1, 3, `自己也有一份 ${twin}`)
+    for (const has of names) { if (!at.has(has)) at.set(has, []); at.get(has).push({ path, line: index + 1, names }) }
+  })
+  for (const lacks of added) {
+    const group = new Map()
+    for (const has of new Set(fresh.filter((names) => names.includes(lacks)).flat())) {
+      const spots = (at.get(has) ?? []).filter(({ path }) => !before.has(path))
+      if (!added.includes(has) && new Set(spots.map(({ path }) => path)).size <= 3) for (const spot of spots) if (!spot.names.includes(lacks)) group.set(spot.path, [...(group.get(spot.path) ?? []), { ...spot, has }])
+    }
+    for (const [path, hits] of group) if (new Set(hits.map(({ has }) => has)).size > 1) name(path, hits[0].line, 2, `寫了 ${hits[0].has} 卻沒有這次加的 ${lacks}`)
+    for (const has of new Set((at.get(lacks) ?? []).flatMap(({ names }) => names))) {
+      const spots = at.get(has), both = spots.filter(({ names }) => names.includes(lacks))
+      if (has === lacks || new Set(both.map(({ path }) => path)).size < 2 || both.length / spots.length < 0.6) continue
+      for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有這次加的 ${lacks}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起寫)`)
+    }
+  }
+  const setsOf = (line) => new Set((readCss?.(line) ?? []).flatMap(({ sets }) => [...sets])), setBy = (texts, prop) => linesOf(texts).filter((line) => setsOf(line).has(prop)).length
+  const addedSets = [...new Set([...now].filter((line) => !was.has(line)).flatMap((line) => [...setsOf(line)]))].filter((prop) => setBy(after, prop) > setBy(before, prop))
+  if (addedSets.length) {
+    const lines = [...texts].flatMap(([path, all]) => (path.endsWith('.css') ? [] : maskComments(all.join('\n'), { path }).split('\n').map((text, index) => ({ path, line: index + 1, css: readCss(text), sets: setsOf(text) })))).filter(({ css }) => css.length)
+    const users = new Map()
+    for (const spot of lines) for (const { name: has, sets } of spot.css) { if (!users.has(has)) users.set(has, { sets, spots: [] }); users.get(has).spots.push(spot) }
+    for (const prop of addedSets) {
+      if (lines.filter(({ sets }) => sets.has(prop)).length > 40) continue
+      for (const [has, { sets, spots }] of users) {
+        const both = spots.filter((spot) => spot.sets.has(prop))
+        if (sets.has(prop) || new Set(both.map(({ path }) => path)).size < 2 || both.length / spots.length < 0.6) continue
+        for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有設這次加的 ${prop}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起設)`)
+      }
+    }
+  }
+  return [...found.values()].sort((a, b) => b.score - a.score).slice(0, 8)
+}
+
+/** sha = null → 暫存區。只看四件:有沒有那一段、有沒有看別的檔、引的那一行真的在那裡、suspects 點名的都列了;不判寫得對不對 */
+const COMPONENT_FIX = /^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i
+function checkSiblings(commits, readCss, say = () => {}) {
+  const problems = []
+  commits.forEach(({ sha, subject, message }, index) => {
+    if (!COMPONENT_FIX.test(subject)) return
+    if (sha && !gitResult(['show', `${sha}^:${SELF_PATH}`]).stdout.includes('SIBLING_SHAPE')) return
+    const names = (args) => git([...args, '-z']).split('\0').filter(Boolean)
+    const own = names(sha ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '--no-renames', sha] : ['diff', '--cached', '--name-only', '--no-renames'])
+    // 整批比內容,不逐檔比:純搬檔不算改。剝掉註解剩下的空 {}(JSX 註解)也不算
+    const texts = (rev) => new Map(own.filter((path) => COMPONENT_CODE.test(path)).map((path) => [path, gitResult(['show', `${rev}:${path}`])]).filter(([, { ok }]) => ok).map(([path, { stdout }]) => [path, maskComments(stdout, { path })]))
+    const code = (map) => [...map.values()].map((text) => text.replace(/\s+/g, '').replaceAll('{}', '')).filter(Boolean).sort().join('\n')
+    const old = sha ? `${sha}^` : 'HEAD', before = texts(old), after = texts(sha ?? '')
+    if (code(before) === code(after)) return
+    const from = siblingRows(message) ? { sha, message } : commits.slice(index + 1).find((commit) => siblingRows(commit.message, sha))
+    const rows = from ? siblingRows(from.message, from.sha === sha ? null : sha) : [], why = []
+    const tree = rows.length ? names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files']) : []
+    const listed = new Set()
+    let elsewhere = false
+    for (const row of rows) {
+      if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
+      const [, file, line, quote] = /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
+      if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
+      const hit = tree.filter((path) => path === file || path.endsWith(`/${file}`))
+        .filter((path) => git(['show', `${from.sha ?? ''}:${path}`]).split('\n')[line - 1]?.includes(quote.trim()))
+      if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
+      else if (hit.some((path) => !own.includes(path))) elsewhere = true
+      for (const path of hit) listed.add(path)
+    }
+    if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
+    else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
+    const all = suspects(old, before, after, readCss), named = all.filter(({ path }) => !listed.has(path))
+    if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+    if (!readCss) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
+    if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
+    if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)
+  })
+  return problems
 }
 
 function validateReport({ template, report, findings, findingsError, snapshot, snapshotError, commits, base, baseSha }) {
@@ -454,7 +920,7 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
         code = stripDecor(cells[0] ?? '').match(/^(D\d+)(?!\d)/)?.[1]
         judgment = cells[judgmentColumn] ?? ''
       } else {
-        const bullet = line.text.match(/^\s*(?:[-*+]|\d+[.)])\s+\**(D\d+)(?!\d)\**\s*[::]?\s*(.*)$/)
+        const bullet = line.text.match(/^\s*(?:[-*+]|\d+[.)])\s+\**(D\d+)(?!\d)\**\s*[:\uFF1A]?\s*(.*)$/)
         if (bullet) [, code, judgment] = bullet
       }
       if (!code) continue
@@ -496,7 +962,11 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
       const hasGrep = item.lines.some((line) =>
         (line.fence && /\b(?:git\s+grep|grep|rg)\s/.test(line.text)) || /`[^`\n]*\b(?:git\s+grep|grep|rg)\s[^`\n]*`/.test(line.text))
       if (!hasGrep) eProblems.push(`「${retiredKey}」第 ${index + 1} 項「${short(rowText(item.head.text))}」沒有附 grep 指令(第 ${item.head.number} 行)`)
+      const text = item.lines.map((line) => line.text.replaceAll('\\|', '|')).join('\n')
+      if (TRUNCATED_SEARCH.test(text)) eProblems.push(`「${retiredKey}」第 ${index + 1} 項的指令截斷了輸出(head / tail / -m),證明不了沒有讀者(第 ${item.head.number} 行)`)
+      if (PARTIAL_RG.test(text)) eProblems.push(`「${retiredKey}」第 ${index + 1} 項用 rg 卻沒帶 -uu:.ignore 與隱藏目錄裡的讀者看不到(第 ${item.head.number} 行)`)
     })
+    if (real.length && rate && real.length < rate.retired) eProblems.push(`「${retiredKey}」列了 ${real.length} 項,Retire rate 卻說 retired ${rate.retired}`)
   }
   add('e', 'Retired 每項附 grep', eProblems)
 
@@ -562,7 +1032,10 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
       if (match) outcomes.set(match[1], [...(outcomes.get(match[1]) ?? []), { text: match[2], number: line.number }])
     }
     const checkReason = (id, reason, entry) => {
-      if (!reason.replace(/[\s::,,。.;;、—–\-()()]/g, '')) hProblems.push(`${id} 寫了沒做,但沒有理由(第 ${entry.number} 行)`)
+      const bare = reason.replace(/[\s:\uFF1A,\uFF0C。.;\uFF1B、—–\-()\uFF08\uFF09]/g, '')
+      const banned = BANNED_REASONS.find((phrase) => reason.includes(phrase))
+      if (banned) hProblems.push(`${id} 的理由是「${banned}」(第 ${entry.number} 行)—— 這不是理由`)
+      else if (!bare || bare === '無') hProblems.push(`${id} 寫了沒做,但沒有理由(第 ${entry.number} 行)`)
     }
     for (const { id } of findings) {
       const entries = outcomes.get(id)
@@ -571,11 +1044,6 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
         continue
       }
       for (const entry of entries) {
-        const banned = BANNED_REASONS.find((phrase) => entry.text.includes(phrase))
-        if (banned) {
-          hProblems.push(`${id} 的理由是「${banned}」(第 ${entry.number} 行)—— 這不是理由`)
-          continue
-        }
         // 開頭就寫「沒做」= 這列是「沒做 + 理由」;理由裡順帶提到的 sha 只是參考,不當成結局去核對
         const declaredSkip = entry.text.match(LEADING_SKIP)
         if (declaredSkip) {
@@ -609,7 +1077,56 @@ function validateReport({ template, report, findings, findingsError, snapshot, s
   }
   add('h', 'Phase 1 每個 ID 都有結局', hProblems, findings.length ? `findings ${findings.length} 個 ID` : '')
 
+  // (j)(k) 沒掉東西:user 引文還在、刪掉的檔沒有還在指它的讀者;不成立的要在「沒掉東西的證明」逐筆寫理由
+  const lossRows = (sectionOf(SECTION.losses)?.body ?? []).filter((line) => !line.fence).map((line) => line.text)
+  const explained = (kind, ...needles) => lossRows.some((text) => {
+    const row = text.replace(/^\s*[-*+]\s*/, '')
+    if (!row.startsWith(kind) || !needles.every((needle) => squash(row).includes(squash(needle)))) return false
+    return squash(needles.reduce((rest, needle) => rest.replace(needle, ''), row.slice(kind.length))).replace(/[「」`→:\uFF1A—–\-]/g, '').length >= 4
+  })
+  const quotes = vanishedQuotes(base)
+  add('j', 'user 引文都還在', quotes.missing.filter(([quote]) => !explained('引文', quote))
+    .map(([quote, file]) => `${file} 刪掉的引文「${quote}」在 HEAD 任何檔都找不到;是 user 原話就搬回來,不是就在「${template.byId[SECTION.losses].key}」寫一列「引文「…」:理由」`), `刪改到 ${quotes.total} 句,消失 ${quotes.missing.length} 句`)
+  const readers = danglingReaders(base)
+  const pointers = brokenPointers(baseSha)
+  add('k', '刪掉的檔與段名沒有讀者', [
+    ...readers.found.filter(({ key, reader }) => !explained('讀者', reader, key))
+      .map(({ path, key, reader }) => `${reader} 還提到已刪掉的 ${path};改掉它,或在「${template.byId[SECTION.losses].key}」寫一列「讀者 ${reader} → ${key}:理由」`),
+    ...pointers.found.filter(({ reader, section }) => !explained('讀者', reader, section))
+      .map(({ reader, number, file, section }) => `${reader}:${number} 指向 ${file}「${section}」,這一輪改掉了那一段;改指標,或在「${template.byId[SECTION.losses].key}」寫一列「讀者 ${reader} → ${section}:理由」`),
+  ], `刪掉或搬走 ${readers.total} 個檔;段名指標 ${pointers.total} 個`)
+
+  // (l) 處置總表與成本不是空的;合併的列寫了四個案例
+  const lProblems = []
+  const dispositionKey = template.byId[SECTION.dispositions].key
+  const dispositionRows = (sectionOf(SECTION.dispositions)?.body ?? []).filter((line) => !line.fence && /^\s*\|/.test(line.text))
+    .map((line) => ({ cells: splitCells(line.text).map(stripDecor), number: line.number })).filter(({ cells }) => DISPOSITIONS.includes(cells[0]))
+  if (!dispositionRows.length) lProblems.push(`「${dispositionKey}」沒有任何一列(處置只有 ${DISPOSITIONS.join(' / ')})`)
+  for (const { cells, number } of dispositionRows) {
+    if (!/^\d+$/.test(cells[1] ?? '')) lProblems.push(`「${dispositionKey}」${cells[0]} 沒有寫項數(第 ${number} 行)`)
+    if (cells[0] !== '合併' || Number(cells[1]) === 0) continue
+    const absent = REPLAY_CASES.filter((name) => !cells.slice(2).join(' ').includes(name))
+    if (absent.length) lProblems.push(`「${dispositionKey}」合併 ${cells[1]} 項,沒寫 ${absent.join('、')} 的結果(第 ${number} 行)`)
+    const [, right, asked] = cells.slice(2).join(' ').match(BLIND_READ) ?? []
+    if (asked === undefined) lProblems.push(`「${dispositionKey}」合併的近似情境沒寫「盲讀 答對/題數」(第 ${number} 行)—— 剛讀過舊版的人自己作答不算`)
+    else if (Number(asked) < MIN_BLIND_QUESTIONS) lProblems.push(`「${dispositionKey}」盲讀只問了 ${asked} 題,至少 ${MIN_BLIND_QUESTIONS} 題(原題,再換一個關鍵條件;第 ${number} 行)`)
+    else if (right !== asked) lProblems.push(`「${dispositionKey}」盲讀 ${asked} 題只對 ${right} 題(第 ${number} 行):規則少了條件,補上再找沒讀過的人重問`)
+  }
+  const costSection = sectionOf(SECTION.cost)
+  if (costSection && !substantive(costSection.body).length) lProblems.push(`「${template.byId[SECTION.cost].key}」段是空的(量不到就寫量不到與原因)`)
+  add('l', '處置總表與成本', lProblems)
+
+  // (m) 起點那棵樹最常讀與最長的知識檔,每一塊都有處置(程式列的,不由報告自己挑)
+  const { often, rare } = bigBlocks(knowledgeFiles(baseSha))
+  const blocks = [...often, ...rare]
+  if (!blocks.length) throw new InstrumentError(`--base ${base} 裡沒有任何知識檔 —— 量不到,不是「沒有大塊」`)
+  const blocksKey = template.byId[SECTION.bigBlocks].key
+  const blockRows = (sectionOf(SECTION.bigBlocks)?.body ?? []).filter((line) => !line.fence).map((line) => line.text)
+  add('m', '常讀的大塊每塊都有處置', blocks.filter(({ path }) => !blockRows.some((row) => row.includes(path) && DISPOSITIONS.some((name) => row.includes(name))))
+    .map(({ path, chars }) => `「${blocksKey}」漏了 ${path}(${chars} 字元);寫一列處置與理由`), `${blocks.length} 塊`)
+
   // (i) 區間內每個 prune commit 都帶 Prune-Items 與 Phase0-After
+  if (!commitCheck.fullScope) commitCheck.problems.push('全盤輪沒有任何一個 prune commit 帶 `Prune-Scope: full`(收尾那個要帶;「超過 180 天」的時鐘只認它)')
   add('i', 'prune commit 的 Prune-Items / Phase0-After', commitCheck.problems, commitCheck.summary)
   return { results, notes: [...commitCheck.notes, ...hNotes] }
 }
@@ -690,7 +1207,20 @@ async function runCommitsOnly(spec, marker) {
     ? `· 標記 ${markerSha.slice(0, 8)} 是 ${head} 的祖先:區間 ${all.length} 個 commit 裡,標記與它之前的 ${all.length - commits.length} 個不檢查(只檢查之後的 ${commits.length} 個)`
     : `· 標記 ${marker.slice(0, 8)} 不在 ${head} 的祖先鏈(或 repo 裡沒有它):照原區間 ${all.length} 個 commit 檢查`
   const { problems, notes, summary } = checkCommits(commits)
-  return print([{ letter: 'i', title: 'prune commit 的 Prune-Items / Phase0-After', problems, detail: summary }], [markerNote, ...notes])
+  return print([{ letter: 'i', title: 'prune commit 的 Prune-Items / Phase0-After', problems, detail: summary },
+    { letter: 'n', title: '修元件的 commit 寫了同類元件', problems: checkSiblings(commits, commits.some(({ subject }) => COMPONENT_FIX.test(subject)) ? await loadCssReader() : null) }], [markerNote, ...notes])
+}
+
+/** 提交當下只看 (n)。合併、還原、揀選、rebase 途中不看;--amend 只改字時暫存區沒有元件程式,自然不看 */
+async function runCommitMsg(path) {
+  const gitDir = git(['rev-parse', '--git-dir']).trim()
+  if (['MERGE_HEAD', 'REVERT_HEAD', 'CHERRY_PICK_HEAD', 'rebase-merge', 'rebase-apply'].some((name) => existsSync(resolve(process.cwd(), gitDir, name)))) return EXIT.green
+  const message = readFileSync(path, 'utf8').split(/^# -+ >8 -+$/m)[0].replace(/^#.*\n?/gm, '').trim()
+  const subject = message.split('\n')[0].trim()
+  if (!COMPONENT_FIX.test(subject)) return EXIT.green
+  const problems = checkSiblings([{ sha: null, message, subject }], await loadCssReader(), (note) => console.error(`ℹ️ ${note}`))
+  for (const problem of problems) console.error(`❌ ${problem}`)
+  return problems.length ? EXIT.red : EXIT.green
 }
 
 function runFull(args) {
@@ -726,11 +1256,14 @@ async function main(argv) {
   try {
     const args = parseArgs(argv)
     if (args.marker && !args['commits-only']) throw new InstrumentError('--marker 只配 --commits-only')
+    if (args.limit && !args.inventory) throw new InstrumentError('--limit 只配 --inventory')
+    if (args.inventory) return runInventory(args.inventory, args.limit)
+    if (args['commit-msg']) return await runCommitMsg(args['commit-msg'])
     return args['commits-only'] ? await runCommitsOnly(args['commits-only'], args.marker ?? COMMITS_ONLY_MARKER) : runFull(args)
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     console.error(`INSTRUMENT-FAIL ${error.message}`)
-    console.error('用法:--report <md> --findings <md> --snapshot <jsonl> --base <commit> [--template <md>] | --commits-only <base>..<head>|auto [--marker <commit>]')
+    console.error('用法:--report <md> --findings <md> --snapshot <jsonl> --base <commit> [--template <md>] | --commits-only <base>..<head>|auto [--marker <commit>] | --inventory <commit> [--limit <n>]')
     return EXIT.instrument
   }
 }

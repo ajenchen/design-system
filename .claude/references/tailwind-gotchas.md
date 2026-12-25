@@ -1,14 +1,12 @@
-# Tailwind 使用完整陷阱對照(historical provenance:從 provider-specific generated adapter CLAUDE.md 拆出)
+# Tailwind 使用完整陷阱對照
 
-Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」段保留最精要 rules 和一行 bug anchor;完整範例、完整禁止清單、每條 bug 的詳細歷史在本檔。
-
----
+`packages/design-system/ds-canonical/rules/ui-development.md`「Tailwind 5 條核心」的細節:每個陷阱怎麼壞、怎麼寫才對、誰在擋。這裡的壞法幾乎都不會報錯。
 
 ## Tailwind v4 任意值:CSS variable 必須用 `var()` 包覆
 
-**必須寫 `w-[var(--foo)]`,不能寫 `w-[--foo]`**。Tailwind v4 對任意值裡的 CSS variable 處理改了——舊的 `[--foo]` shorthand **不會自動包 `var()`**,會被當成 custom property declaration,整個 class **靜默失效**(不報錯,但完全沒效果)。
+**必須寫 `w-[var(--foo)]`,不能寫 `w-[--foo]`**。Tailwind v4 不會自動幫 `[--foo]` 包 `var()`,整個 class **靜默失效**(不報錯,但完全沒效果)。
 
-**曾經發生的 bug**:Sidebar 從 shadcn 複製的 `w-[--sidebar-width]` 在 8 個位置寬度全失效,sidebar 寬度變成 content fallback 導致主內容被蓋住。
+**曾經發生的 bug**:Sidebar 從 shadcn 複製的 `w-[--sidebar-width]` 8 處寬度全失效,主內容被蓋住。
 
 ```tsx
 // ❌ 錯(v4 失效)
@@ -18,15 +16,11 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 <div className="w-[var(--sidebar-width)] min-w-[var(--sidebar-width-icon)]" />
 ```
 
-**自我檢查**:若 CSS var 相關寬高看起來怪怪的,先 `grep '\[--[a-z]'` 在 src 裡找有沒有漏網的 shorthand 語法。
-
----
+**自我檢查**:寬高看起來怪怪的,先在 src 裡 `grep '\[--[a-z]'`。
 
 ## 圓角對應表
 
 四檔與用途的唯一住處是 `packages/design-system/src/tokens/radius/radius.spec.md`「四檔」(這裡只記技術陷阱):**本系統的 `rounded-sm` 是 2px**,Tailwind 預設的 `rounded-sm` 是 4px —— 照 Tailwind 習慣寫會靜默拿到 2px;`rounded-xs` / `rounded-xl` 等 Tailwind 預設名字不在刻度上,Tailwind 照樣產生,值不歸設計系統管(utility-registry 擋)。
-
----
 
 ## tailwind-merge 自訂 utility 註冊(技術陷阱)
 
@@ -35,29 +29,23 @@ Canonical `packages/design-system/ds-canonical/rules/ui-development.md`「Tailwi
 **曾發生的 bug**:`text-body`(font-size)和 `text-fg-secondary`(color)被誤判同組,description 失去 font-size。
 
 **診斷法**:`cn()` 後某個 class 消失 → 99% 是 tailwind-merge 誤判 → 去 `lib/utils.ts` 註冊。
-**逃生艙**:inline style + CSS variable(`style={{ fontSize: 'var(--font-body-size)' }}`)。
-
----
+**不用 inline style 繞過**(`style={{ fontSize: … }}` 會被 `check_opacity_token_usage.sh` 擋):註冊之後 class 就不會消失。
 
 ## `group-*` 變體寫在 `group` 自己身上 = 靜默失效(技術陷阱)
 
 `group-data-[x=y]:…` / `group-hover:…` 等編譯成**後代選擇器**(`:is(:where(.group)[data-x=y] *)`),只比得到 `group` 底下的元素,**比不到帶 `group` 的那個元素自己**。寫在同一個元素上 = 那條 class 永遠不生效,而且沒有任何警告。`peer-*` 同理(編譯成**兄弟選擇器** `:is(:where(.peer):checked ~ *)`,只比得到後面的兄弟);具名的 `group/x` 配 `group-*/x` 也一樣。
 
-**曾發生的 bug**(2026-10-14,2026-10-15 r1b 複驗 F1):Sidebar 外框同時是 `group`,又在自己身上寫 `group-data-[collapsible=icon]:!w-[var(--sidebar-width-icon)]` → 單獨使用的 Sidebar 收起後仍 240 寬。
+**曾發生的 bug**(2026-10-14):Sidebar 外框同時是 `group`,又在自己身上寫 `group-data-[collapsible=icon]:!w-[var(--sidebar-width-icon)]` → 單獨使用的 Sidebar 收起後仍 240 寬。
 **正解**:要比自己的屬性就用自己的變體(`data-[collapsible=icon]:…`),或把那條 class 放到子元素;能由同一個值算出的寬度直接給 style(Sidebar 現行做法)。
-**機械閘**:`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 靜態段掃全 DS 的 `.tsx` / `.ts`:同一個元素的 class 來源(`className=` 屬性,以及 `cn(` / `clsx(` / `twMerge(` / `cva(` 的引數 —— cva 的 base 與各 variant 套在同一個元素上)裡同時有 `group` 與 `group-*` 變體、或 `peer` 與 `peer-*` 變體 → 紅;疊加變體(`md:group-hover:`)算,具名只配同名(`group/x` 配不具名的 `group-*` 不算)。2026-10-20 前只看 `className=`、只認 `group-` 開頭的單一變體(r1b 複核 D5)。
-
----
+**機械閘**:`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 靜態段掃全 DS 的 `.tsx` / `.ts`,同一個元素的 class 來源裡同時有 `group` 與 `group-*`(或 `peer` 與 `peer-*`)→ 紅;`md:group-hover:` 這種疊加的也算,具名只配同名。
 
 ## class 名裡有插值 = 整組規則靜默不生成(技術陷阱)
 
-Tailwind 只認原始碼裡**寫完整**的 class 名;class 名本身含 `${…}` 插值(例:`h-table-row-${size}`)時,掃描看不到完整的 class,只在專案別處剛好有同名字面值才會生成,那個字面值一消失整組規則就不生成,build 與型別檢查都不會報錯。
+Tailwind 把原始碼當純文字掃,只認**寫完整**的 class 名([官方說明](https://tailwindcss.com/docs/detecting-classes-in-source-files))。class 裡有 `${…}` 就不完整,插在名字裡(`h-table-row-${size}`)或方括號的值裡(`w-[${n}px]`、`h-[var(--field-height-${size})]`)都一樣掃不到;只在專案別處剛好有同名字面值才會生成,那個字面值一消失整組規則就不生成,build 與型別檢查都不會報錯。
 
-**規則**:class 名一律寫成完整字面值;要隨變數換 class,用「每個值對到一個寫完整的 class 名」的對照表,或交給 `cva()` variant。值的插值(CSS 變數名裡的 `${…}`、任意值方括號裡的 `${…}`)不在此列 —— 那是值,不是 class 名。
+**規則**:class 名一律寫成完整字面值;要隨變數換 class,用「每個值對到一個寫完整的 class 名」的對照表,或交給 `cva()` variant。執行時才知道的值寫在 `style`(`style={{ width: n }}`、``style={{ height: `var(--field-height-${size})` }}``):那是瀏覽器讀的 CSS,不經過 Tailwind 掃描,可以插值。
 **曾發生的 bug**(2026-07-09):DataTable 列高 class 用插值,掃描範圍一變,整組列高規則沒生成,列塌成內容高度。
-**機械閘**:hook `check_dynamic_tailwind_class.sh`(寫入 `.tsx` / `.ts` 當下擋;逐行豁免 `// @dynamic-tailwind-allow: <理由>`)。
-
----
+**機械閘**:hook `check_dynamic_tailwind_class.sh`(寫入 `.tsx` / `.ts` 當下擋;逐行豁免 `// @dynamic-tailwind-allow: <理由>`)。它只擋插在名字裡的,方括號裡的會放行 —— **檢查不擋 ≠ 會生效**。
 
 ## 文件裡列舉 CSS 變數不用星號或斜線(技術陷阱)
 
@@ -67,57 +55,33 @@ Tailwind v4 的 vite plugin 預設也掃 `.md` / `.spec.md` 等文件;文件裡�
 **曾發生的 bug**(2026-05-28,0.1.0-beta.27):文件範例的星號列舉讓發版 CI 連續失敗 6 次以上。
 **機械閘**:hook `check_tailwind_wildcard_in_docs.sh`(寫入當下擋;Tailwind 掃不到的位置與 CSS 註解不判;豁免 `@tailwind-wildcard-allow:`)。
 
----
-
 ## token 存在 ≠ 有同名的 utility(技術陷阱)
 
-設計 token 有定義,不代表 Tailwind 有一個同名的具名 utility;`@theme` 只註冊了部分 spacing(field / table-row / tab / tree-indent),layout-space 的 loose / tight / cozy / bottom 沒有註冊,寫成 `px-loose` 這種具名形式產不出任何 CSS,畫面靜默少了那段間距。
+設計 token 有定義,不代表 Tailwind 有一個同名的具名 utility;`@theme` 只註冊了部分 spacing(field / table-row / tab / tree-indent),layout-space 的 loose / tight / bottom / viewport-inset 沒有註冊,寫成 `px-loose` 這種具名形式產不出任何 CSS,畫面靜默少了那段間距。
 
 **規則**:沒在 `@theme` 註冊的 token,class 一律寫任意值形式 `px-[var(--layout-space-loose)]`(換成要用的那個 token 名);要用具名形式,先在 `@theme` 註冊。
 **曾發生的 bug**(2026-06-05):ResizeHandle 範例手寫 `px-loose`,欄標題文字貼左邊界、沒有左間距。
-**機械閘**:`scripts/gates/static/layout-space-utility-invariant.mjs`(DS repo 專用,掃 `packages/design-system/src` 的 className 字串;消費端照本段規則寫)。
-
----
+**機械閘**:ESLint 規則 `design-system/no-undefined-tailwind-utility`(DS repo 跑 `npm run check:react-hooks`,`eslint.config.mjs` 的 `alwaysClass` 認 loose / tight / cozy / bottom 四個字尾(cozy 這顆 token 已經沒有,留著擋舊寫法),單字常數也判;消費端由 `governance:check` 的 GOV-UNDEFINED-UTILITY-001 判 class 裡的字)。
 
 ## 何時可以 / 不可以用 Tailwind utility
 
-### 核可清單(我們的元件 code 可以直接用)
+**可以直接用**:
+- 版面與定位:`flex` / `grid` / `items-*` / `justify-*` / `w-*` / `h-*` / `min-*` / `max-*` / `block` / `hidden` / `absolute` / `relative` / `z-*`(只排同一塊內容裡的前後;浮層的層級走層級表,`elevation.spec.md`「疊放順序(z-index 層級表)」「產品怎麼寫疊放(2026-12-22)」)
+- 間距刻度(`p-4` / `m-2` / `gap-2` 等):只用在規格寫明固定值的地方 —— DS 元件內部、`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md`「常見誤解」第一條列的幾處、`packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表」的 `gap-3`;其餘版面間距用 `--layout-space-tight` / `--layout-space-loose`
+- DS 自訂的 token utility:`bg-surface-raised` / `text-foreground` / `text-fg-secondary` / `border-divider` / `text-body` / `h-field-*` / `rounded-md` 等
+- 包了 `var()` 的任意值:`shadow-[var(--elevation-200)]` / `h-[var(--field-height-md)]`
 
-| 類別 | 允許 utility | 備註 |
-|------|-------------|------|
-| **Layout / Flex / Grid** | `flex`, `grid`, `items-*`, `justify-*`, `gap-*`, `p-*`, `m-*`, `w-*`, `h-*`, `min-*`, `max-*` 等 Tailwind 預設 | spacing scale `p-4` / `gap-2` 等都 OK |
-| **Display / Position** | `block`, `hidden`, `absolute`, `relative`, `z-*` | |
-| **我們 DS 自訂 token utility** | `bg-surface-raised`, `text-foreground`, `text-fg-secondary`, `text-fg-muted`, `border-border`, `border-divider`, `text-body`, `text-caption`, `h-field-*`, `rounded-md` 等 | 所有 semantic token 對應的 utility |
-| **CSS variable 任意值** | `shadow-[var(--elevation-200)]`, `h-[var(--field-height-md)]` 等 | **必須 `var()` 包覆**,不能 `[--foo]` shorthand |
+**禁止**:
 
-### 禁止清單
-
-| 類別 | 為什麼禁止 | 改用 |
+| 禁止 | 為什麼 | 改用 |
 |------|----------|------|
-| `shadow-sm/md/lg/xl/2xl` | 繞過 elevation token 系統,沒跟 dark mode 調整聯動 | 用 `shadow-[var(--elevation-N)]` 其中 N ∈ `{100, 200}`(+`-hover` 變體;per elevation.spec.md tier;2026-05-31 修:無 300)|
-| 硬寫色值 `#xxx`, `rgb(...)`, `bg-red-500` | 繞過 semantic token,換主題 / 互動色換色會斷 | 對應 semantic token |
-| Tailwind 預設 typography `text-xs/sm/base/lg` | 我們有自己的 `text-caption/body/body-lg/h1/h2` 系統 | 用我們的 typography token |
-| 硬寫 px 值 `w-[48px]` 當有 token | 失去 token 關聯,改值時零散處要一起改 | 對應 token 或 calc() |
-
----
+| `shadow-sm/md/lg/xl/2xl` | 繞過 elevation token,深色模式不跟著調整 | `shadow-[var(--elevation-100)]` 或 `-200`(+ `-hover`;`elevation.spec.md`「層級」) |
+| 硬寫色值 `#xxx`、`rgb(...)`、`bg-red-500` | 換主題、互動時換色會斷 | 對應 semantic token |
+| `text-xs/sm/base/lg` | 不是本系統的字級 | `text-caption/body/body-lg/h1/h2` |
+| 有 token 卻硬寫 px,例 `w-[48px]` | 改值時每一處都要自己找 | 對應 token 或 `calc()` |
 
 ## shadcn compat aliases — 不給我們元件用
 
-`semantic.css` 原有的「shadcn Compat Aliases」段(`--popover`, `--popover-foreground`, `--muted-foreground`, `--accent`, `--accent-foreground` 等)**已於 2026-04-18 全數移除**(`semantic.css` 檔頭「命名原則」),不再有安全網:`npx shadcn add X` 貼進來的 shadcn 原生 className 找不到 CSS variable,必須當場換成下表的 direct token。完整禁用清單 SSOT = `packages/design-system/src/tokens/utility-registry.json` 的 `shadcn_alias.block.color_alias`。
+本系統已拿掉這些別名(2026-04-18):`npx shadcn add X` 貼進來的 shadcn 原生 className 找不到 CSS 變數,**寫了沒有顏色、深色模式也不聯動**,貼完當場換掉;每個名字換成哪一個 → `packages/design-system/src/tokens/color/color.spec.md`「shadcn Compat Aliases」(被擋下時訊息裡也有對照)。完整禁用清單只住 `packages/design-system/src/tokens/utility-registry.json` 的 `shadcn_alias.block.color_alias`,由 hook `lib/_token_hygiene.sh` Check 1 擋。
 
-**我們自己 design-system 的元件 code 禁止直接使用這些 alias**:
-
-| 禁止(shadcn alias) | 必用(我們的 token) |
-|--------------------|--------------------|
-| `bg-popover` | `bg-surface-raised` |
-| `text-popover-foreground` | `text-foreground` |
-| `text-muted-foreground` | `text-fg-muted` |
-| `bg-accent` | `bg-neutral-hover` |
-| `text-accent-foreground` | `text-foreground` |
-| `bg-muted` | 這個是我們核可的 token(neutral-2 subtle bg),**不是** shadcn alias,OK 用 |
-
-**原則**:alias 已移除,shadcn 原生 utility 沒有遷移緩衝可留;`shadcn add` 生成或人類編輯的元件 code 都必須用我們的 direct token。**用 shadcn alias = 設計 bug**,優先改為 direct token。
-
-**為什麼**:shadcn alias 原本(2026-04-18 移除前)是「臨時橋」讓 shadcn add 不炸;我們有自己 design opinion 後直接用 own token,保持 DS 單一真實來源。允許 shadcn alias 進我們的 code = 慢慢讓 shadcn 命名污染回流,DS 自主性退化。
-
-**曾經發生的 bug**:Popover.tsx / Command.tsx 保留 shadcn template 的 `bg-popover`, `text-popover-foreground`, `text-muted-foreground`, `bg-accent`, `text-accent-foreground` 多處,2026-04-18 session 時 audit 發現統一遷移為 direct token(`bg-surface-raised` / `text-foreground` / `text-fg-muted` / `bg-neutral-hover`)。hook `lib/_token_hygiene.sh`(由 `post_edit_dispatcher.sh` source)現已自動攔截此類回流(Check 1 shadcn alias)。
+`bg-muted` 不在禁用之列:它是本系統自己的 token(neutral-2 的淡底),可以用。

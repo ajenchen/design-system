@@ -1,29 +1,16 @@
 #!/bin/bash
 # post_edit_dispatcher.sh — orchestrate 5 lib helper rules (PostToolUse Write|Edit|MultiEdit)
 #
-# 2026-05-13 /knowledge-prune consolidation:
-#   Per hook count budget(SSOT = session_start_governance_check.sh Check 7)
-#   Pre-consolidation: 32 hooks → BLOCKER 30 cap breached
-#   This dispatcher folds lib/_*.sh helpers into one hook registration
-#   Lib helpers remain as standalone testable files (renamed `_*` per Unix internal-helper convention)
-#   2026-11-04 退役 _layout_space_canonical.sh:它教的是 v1 的 block 相鄰判法(block 相鄰 = tight、inline ↔ inline = loose),
-#   且用 grep -m 截斷;間距看 layoutSpace.spec.md 規則 3 親疏。檔案留在 hooks/retired/。
-#
-# D4-02 審計(2026-11-18 起,依 user 2026-05-27 永久指令 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md
-# 「Decision tree(寫 hook 前自問)」逐支判原本的 8 支 advisory helper):
-#   - 留下的 5 支 = 下方迴圈列的那 5 支,全部升為會擋;各自的判定(執法等級 + 理由)只寫在該 helper 檔頭第 2 行,這裡不重抄。
-#   - 退場的 3 支(判不出規格說的那件事 → 回到規格當指引,不留 helper;檔案已刪):
-#     _hardcoded_strings.sh  —— 規範是「文案可被覆寫」(packages/design-system/src/lib/i18n/README.md「Fallback chain」:prop → I18nProvider → DS 預設中文;
-#        元件逐步 opt-in,不是每個字串都要接),它量的是「有 3 個以上中文字的字串沒標 i18n-allow」—— 有 fallback 的預設字串照樣被抓、
-#        標了 i18n-allow 卻不能覆寫的照樣放行。2026-11-20 全樹唯讀 16 檔命中:7 檔是 _demo / 探針 / 量測面板;其餘混著
-#        有後備的具名預設值(BulkActionBar 的 BULK_ACTION_BAR_DEFAULT_LABELS、Avatar 的 DEFAULT_HOVER_TRIGGER_LABEL —— 照規格可覆寫,卻被抓)、
-#        還沒 opt-in 的 aria-label(DataTable 拖曳把手、FileUpload 清單等 —— README 說逐元件 opt-in,不是違規)、
-#        開發用 console 訊息(TreeView)與 className 字串裡的註解(AccountMenu)。
-#     _person_data_richness.sh —— 規範(packages/design-system/src/components/ProfileCard/profile-card.spec.md「DS-wide PersonData 預設展示一致 canonical」)講的是
-#        「展示 ProfileCard 時 description / fields 要給」;它量的是單行 `{ name, avatarUrl }` 字面值,判不出是否會展示 ProfileCard,
-#        訊息還要求已改成 opt-in 的 status / statusMessage、指向的 NameCard 規格已改名成 ProfileCard。2026-11-20 全樹 0 命中。
-#     _cva_default_sync.sh —— 只要編輯碰到 cva 就印同一句「去核對三方」,算出來的三份預設值從沒拿來比;沒有偵測。
-#        spec frontmatter 沒有結構化的預設值欄位(只有 `when:` 散文裡的「預設」),三方漂移(cva ↔ spec ↔ anatomy)由 design-system-audit dim 1 稽核。
+# 五支 lib/_*.sh 寫入後檢查收成一個登記;每支 helper 仍可單獨測。五支都會擋(hooks/README.md「新 hook 的 criteria」第 5 條;
+#   依 user 2026-05-27 永久指令 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md);
+#   各自的判定(執法等級 + 理由)只寫在該 helper 檔頭第 2 行,這裡不重抄。
+# 退場、不再加回來的四支(偵測判不出規格說的那件事,規則回規格當指引):
+#   _layout_space_canonical.sh(檔案已不存在)—— 教的是 v1 的 block 相鄰判法;間距看 layoutSpace.spec.md 規則 3 親疏。
+#   _hardcoded_strings.sh(檔案已不存在)—— 規範是「文案可被覆寫」(packages/design-system/src/lib/i18n/README.md「Fallback chain」),它量的是有沒有中文字串沒標
+#     i18n-allow:有後備的預設字串照樣被抓,標了卻不能覆寫的照樣放行。
+#   _person_data_richness.sh(檔案已不存在)—— 規範(packages/design-system/src/components/ProfileCard/profile-card.spec.md「DS-wide PersonData 預設展示一致 canonical」)
+#     講的是展示 ProfileCard 時要給什麼;它只看單行 `{ name, avatarUrl }` 字面值,判不出是否會展示 ProfileCard。
+#   _cva_default_sync.sh(檔案已不存在)—— 碰到 cva 就印同一句「去核對三方」,沒有偵測;三方漂移(cva ↔ spec ↔ anatomy)由 design-system-audit dim 1 稽核。
 #
 # 輸出契約(registrations.json outputMode = governance-context-or-block):
 #   - 每支 helper:exit 0 不出聲 / exit 0 + stdout 一個 PostToolUse governanceContext(既有違規清單)/
@@ -34,12 +21,12 @@
 #     exit 2 卻寫 stdout 或沒理由 → enforcement-integrity failure,exit 70(fail closed)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#overflow 使用三規則 「Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`」 sha:6eb21ec35405
-# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」 sha:bfdef1483333
-# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「File size(.tsx)| P0 > 800 / P1 > 500」 sha:bfdef1483333
-# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Consumer rule 「寫 Popover / Dialog / Sheet 內容必消費 `SurfaceHeader/Body/Footer`(或上層 `PopoverHeader/...`),**禁自刻 `<div className="px-loose ... border-(b|t)">` 取代**」 sha:d205d0f9ce04
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I 「(a) 已 migration 元件 key 不齊 = **P0 drift**(立即修)」 sha:e28b62c19df2
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 0.5 「**Coverage matrix**:每原則 → audit dim 對應(N 對應 / NO COVER gap)」 sha:3eee63e99b9c
+# @implements packages/design-system/ds-canonical/references/build-ui-canonicals.md#overflow 使用三規則 「Design-system 元件 `.tsx` 內**禁止** raw `overflow-auto / overflow-scroll / overflow-{x,y}-{auto,scroll}`」
+# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「`any` 使用 | P0 | grep `: any` / `as any`」
+# @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「File size(.tsx)| P0 > 800 / P1 > 500」
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Consumer rule 「寫 Popover / Dialog / Sheet 內容必消費 `SurfaceHeader/Body/Footer`(或上層 `PopoverHeader/...`),**禁自刻 `<div className="px-loose ... border-(b|t)">` 取代**」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group I 「(a) 已 migration 元件 key 不齊 = **P0 drift**(立即修)」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Phase 0.5 「**Coverage matrix**:每原則 → audit dim 對應(N 對應 / NO COVER gap)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 

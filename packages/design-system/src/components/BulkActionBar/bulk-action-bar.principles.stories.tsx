@@ -1,11 +1,9 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Trash2, Archive, Info } from 'lucide-react'
-import { BulkActionBar } from './bulk-action-bar'
+import { useState } from 'react'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { Button } from '@/design-system/components/Button/button'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { StatusInfoIcon } from '@/design-system/patterns/element-anatomy/status-icon'
+import { createTutorialRule, DocText, StoryLink, TutorialList, TutorialPage, UsageSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/BulkActionBar/設計原則',
@@ -14,7 +12,6 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true })
 
 export const UsageGuidance: Story = {
@@ -22,201 +19,57 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>BulkActionBar 是「選取狀態驅動」的批次操作列,跟 selection state 生命週期綁定。真實業務場景:</p>
-          <TutorialList>
-            <li><StoryLink kind="Design System/Components/BulkActionBar/展示" name="基本">基本</StoryLink>(收件匣多選郵件後,一次封存 / 加標籤 / 刪除)</li>
-            <li><StoryLink kind="Design System/Components/BulkActionBar/展示" name="提示擴選整個資料集">提示擴選整個資料集</StoryLink>(資料集共 5370 筆、本頁只顯示 50 筆:本頁全選後浮出提示,可一鍵把選取範圍擴大到全部 5370 筆)</li>
-          </TutorialList>
-        </div>
+        <DocText>清除選取後就不再適用的動作，才放進批次操作列。</DocText>
+        <TutorialList>
+          <li>在<StoryLink kind="Design System/Components/BulkActionBar/展示" name="表格的批次操作">議題表格</StoryLink>勾選資料，一次封存多筆。進行中只有被按的那顆顯示載入並擋住再按，操作列不另加轉圈。成功後用 Toast 回報並清除選取，失敗時保留選取供重試。</li>
+          <li>先選取本頁，再讓使用者決定是否跨頁。本頁全選且還有其他資料時，才用 Alert 提示總數，試著<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取所有頁面</StoryLink>，核對操作列的數量。</li>
+          <li>操作列的數字一律是選取總數。篩選後看不到的也算進去，不另外註明。</li>
+          <li>各項動作用同等強調的按鈕。刪除先開啟確認視窗，最後確認刪除的按鈕才用紅色。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 對單一 item 操作不用 BulkActionBar"
-          note="單項 inline action(編輯 / 刪除某一筆)應在 row 內 inline action region(item-anatomy)。BulkActionBar 是『multi 狀態浮現』語意,單項 action 升 toolbar 是過度反應"
-        >
-          <ExampleCaption warn>單項操作 → row 內 InlineAction(MoreVertical / Edit / Delete icon button)</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ Page-level Submit / Save 不放 BulkActionBar"
-          note="Page-level CTA 跟 selection 無關(沒選任何 row 也要 Submit)。耦合 BulkActionBar 生命週期會導致 selection 清空時 Submit 跟著消失,使用者卡關"
-        >
-          <ExampleCaption warn>頁面主要按鈕放在頁尾或頁首,不與 BulkActionBar 耦合</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 永遠顯示的 toolbar(filter / sort / search)不用 BulkActionBar"
-          note="filter / sort / search 不依賴 selection,沒選也要顯示。用 action-bar pattern 組 toolbar 即可"
-        >
-          <ExampleCaption warn>常駐工具列 → 用 Action Bar 的規則組成(Patterns / Action Bar)</ExampleCaption>
-        </TutorialRule>
+        <DocText>編輯單一項目的入口放在該列。儲存整頁的按鈕要一直可用，避免清除選取後找不到。</DocText>
+        <DocText>操作列接在表格下方，不會自己固定在畫面底部。整頁一起捲動時，由頁面在外面包一層固定在底部的容器。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="BulkActionBar — selection-driven,length=0 自動藏"
-          note="只在多選狀態浮現,清除選取就消失。生命週期跟 selection state 綁定。對齊 Linear / Notion / Polaris IndexTable / Material DataGrid"
-        >
-          <BulkActionBar
-            selection={['a', 'b', 'c']}
-            actions={
-              <>
-                <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-                <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-              </>
-            }
-            onClearSelection={() => {}}
-          />
-          <ExampleCaption>↑ selection {`>`} 0 浮現,= 0 完全藏</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Action Bar / Toolbar pattern — 永遠顯示,不依賴 selection"
-          note="filter / sort / search / 新增按鈕等頁面層級操作,用 Action Bar 的規則組成(Patterns / Action Bar)"
-        >
-          <ExampleCaption>常駐工具列,不隨 selection 變化</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Notice / Toast — 系統訊息,不是批次操作"
-          note="通知使用者某事發生(操作成功 / 失敗 / 系統公告)。可帶 1-2 個 action,但語意是『回應系統訊息』非『對選取項做事』"
-        >
-          <ExampleCaption>系統訊息走 Notice / Toast,單純 ack 而非 batch operate</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule title="判斷法:沒有選取時它該消失嗎?" note="是 → BulkActionBar;否 → Action Bar 組成的工具列 / Notice" />
+        <DocText>搜尋、篩選和排序放在常駐工具列。使用者選取資料後，仍能用這些工具找下一筆。</DocText>
       </UsageSection>
 
     </TutorialPage>
   ),
 }
 
-export const VsToastRule: Story = {
-  name: 'BulkActionBar vs Toast — 角色區分',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="✅ BulkActionBar = 選取狀態下的批次操作;Toast = 事件後的短暫回饋"
-        note="兩者都浮在底部,但語意完全不同。BulkActionBar 隨 selection state 決定顯示(state-driven),容納多 action,使用者主動操作;Toast 是事件後 transient 通知(event-driven),自動消失,僅 1-2 action(undo / dismiss)。對齊 Polaris BulkActions vs Toast / Material BulkActionsBar vs Snackbar 共識。"
-      >
-        <ExampleCaption>BulkActionBar</ExampleCaption>
-        <BulkActionBar
-          selection={['a', 'b', 'c']}
-          actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-              <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-            </>
-          }
-        />
-      </TutorialRule>
-      <TutorialRule
-        title="❌ 不要用 BulkActionBar 顯示「3 個項目已封存,Undo」這類事件後通知"
-        note="BulkActionBar 由目前 selection state 驅動;封存完成後 selection 已結束,再保留操作列會把『接下來能做什麼』與『剛才發生什麼』混在一起。事件後復原應交給短暫的 Toast。"
-      >
-        <ExampleCaption warn>這種情況應改用 Toast</ExampleCaption>
-        <p className="text-fg-secondary text-body">
-          事件後通知 → 用 Toast(sonner Toaster)。
-          BulkActionBar 是「選了 N 項要做什麼」的選取後 toolbar,不是「我做完了」的回饋。
-        </p>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const ActionVariantRule: Story = {
-  name: '動作變體規則（不用主要）',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="✅ 批次 action 一律用 tertiary,包含 destructive"
-        note="批次操作是『開啟下一步確認的入口』,不是最終不可逆動作;因此刪除也維持 tertiary,由 Trash icon + 動作文字辨識語意。primary 與 danger 紅色都留給確認視窗裡的最終按鈕。"
-      >
-        <BulkActionBar
-          selection={['a', 'b', 'c']}
-          actions={
-            <>
-              <Button variant="tertiary" size="md" startIcon={Archive}>封存</Button>
-              <Button variant="tertiary" size="md" startIcon={Trash2}>刪除</Button>
-            </>
-          }
-          onClearSelection={() => {}}
-        />
-        <ExampleCaption>↑ 一律 tertiary;破壞性由 Trash icon +「刪除」文字辨識</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 批次 action 用 primary"
-        note="primary 視覺權重最高,留給 dialog 內最終確認。批次 toolbar 用 primary 會跟 page-level Submit 視覺衝突,user 認知混淆"
-      >
-        <BulkActionBar
-          selection={['a', 'b', 'c']}
-          actions={
-            <>
-              <Button variant="primary" size="md" startIcon={Archive}>封存</Button>
-              <Button variant="primary" size="md" startIcon={Trash2} danger>刪除</Button>
-            </>
-          }
-          onClearSelection={() => {}}
-        />
-        <ExampleCaption warn>↑ 兩顆都 primary → 視覺重量過高,跟 page Submit 競爭</ExampleCaption>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
+// 不放側邊欄:讀者看「使用指引」與 DataTable 展示「選取 + 批次操作」。匯出留著,因為待辦 BL-452 的落地處指到這一則
 export const HintBannerRule: Story = {
-  name: '提示橫幅 — 用 Alert 不自刻',
+  name: '如何提示跨頁選取',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="✅ 擴 dataset 提示用灰底 Alert(neutral + 前綴 Info 圖示,placement=fixed)+ 句中連結"
-        note="不在 BulkActionBar 內部 hardcode 提示列。Alert 既有 placement=fixed 已支援(rounded-none border-none);動作是句子的一部分,用 Button variant=link inline 放進 title,字跟著句子。提示列黏在 BulkActionBar 上方"
+        title="先選取本頁，再讓使用者決定是否跨頁"
+        note={<>本頁全選且還有其他資料時，才用 Alert 提示總數。請試著<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">選取所有頁面</StoryLink>，核對操作列的數量。</>}
       >
-        <div className="border border-divider rounded-md overflow-hidden">
-          <Alert
-            variant="neutral"
-            icon={Info}
-            placement="fixed"
-            dismissible={false}
-            title={
-              <>
-                已選取本頁全部 50 個。{' '}
-                <Button variant="link" inline>點此選取全部 5370 個項目</Button>
-              </>
-            }
-          />
-          <div className="border-t border-divider">
-            <BulkActionBar
-              selection={Array.from({ length: 50 }, (_, i) => `f-${i}`)}
-              actions={<Button variant="tertiary" size="md">下載</Button>}
-              onClearSelection={() => {}}
-            />
-          </div>
-        </div>
-        <ExampleCaption>↑ Alert + BulkActionBar 兩 bar 黏一起,inline link 流暢呈現</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 自刻提示列(手刻灰底 div + 純文字)"
-        note="提示列是 Alert 的職責(自帶 a11y role / aria-live / 前綴圖示 / 視覺一致性)。就算底色一樣是灰的,自刻也會破壞跟其他 Alert 的一致性,也漏 a11y"
-      >
-        <div className="border border-divider rounded-md overflow-hidden">
-          <div className="bg-muted px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-footnote">
-            已選取本頁全部 50 個。點此選取全部 5370 個項目
-          </div>
-          <div className="border-t border-divider">
-            <BulkActionBar
-              selection={Array.from({ length: 50 }, (_, i) => `f-${i}`)}
-              actions={<Button variant="tertiary" size="md">下載</Button>}
-              onClearSelection={() => {}}
-            />
-          </div>
-        </div>
-        <ExampleCaption warn>↑ 手刻 div 當提示列:無 role=&quot;status&quot; / aria-live,讀屏不會念出狀態變化;字級、內距、圖示都跟 Alert 不一致(沒有前綴 Info 圖示);「點此選取」是純文字、不能操作</ExampleCaption>
+        <ScopeHint />
       </TutorialRule>
     </TutorialPage>
   ),
+}
+
+function ScopeHint() {
+  const [count, setCount] = useState(50)
+  if (!count) return <Button variant="tertiary" onClick={() => setCount(50)}>選取本頁 50 個項目</Button>
+  return (
+    <Alert
+      variant="neutral"
+      icon={StatusInfoIcon}
+      placement="fixed"
+      dismissible={false}
+      title={<>
+        {count === 50 ? '已選取本頁全部 50 個。' : '已選取全部 5,370 個項目。'}{' '}
+        <Button variant="link" inline onClick={() => setCount(count === 50 ? 5370 : 0)}>{count === 50 ? '點此選取全部 5,370 個項目' : '清除選取項目'}</Button>
+      </>}
+    />
+  )
 }

@@ -2,8 +2,9 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Folder, FileText, Image, Users, User, Pencil, Trash2 } from 'lucide-react'
 import { TreeView, TreeItem } from './tree-view'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { Button } from '@/design-system/components/Button/button'
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
 import { Field, FieldError, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
@@ -20,86 +21,48 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy</H3>
-        <Desc>TreeView 是階層結構的遞迴元件——一個 TreeItem 就是一個 node,有 children 就可展開,沒有就是 leaf。展開/收合的高度動畫借用 Collapsible 元件,樹的結構與 ARIA 樹狀表格(treegrid)鍵盤導覽由元件自建(2026-09-25 由 tree 改為 treegrid,見 spec「鍵盤導覽」)。</Desc>
-        <div className="border border-border rounded-md p-4 max-w-md">
-          <TreeView aria-label="文件樹範例" defaultExpandedIds={['docs', 'photos']}>
-            <TreeItem id="docs" label="Documents" icon={Folder}>
-              <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-              <TreeItem id="photos" label="Photos" icon={Folder}>
-                <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                <TreeItem id="trip" label="trip.jpg" icon={Image} />
-              </TreeItem>
-            </TreeItem>
-            <TreeItem id="downloads" label="Downloads" icon={Folder}>
-              <TreeItem id="installer" label="installer.dmg" icon={FileText} />
-            </TreeItem>
-          </TreeView>
-        </div>
-      </div>
+    <ExampleStack>
+      <ExampleSection title="樹狀結構" description={<>每個 <code>TreeItem</code> 代表一列。有子項的資料夾可展開，沒有子項的檔案會保留箭頭的位置。一列由左到右是展開箭頭、多選時的勾選框、圖示、名稱和列尾動作。步驟樹在名稱後面多留一格放結果：成功是綠勾、失敗是紅叉，滑過時也不隱藏。還沒有結果時照樣保留這一格，名稱截斷的位置不會跳。整棵樹見<StoryLink kind="Design System/Components/TreeView/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，步驟樹見<StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>，顏色見<StoryLink kind="Design System/Components/TreeView/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
 
-      <div>
-        <H3>TreeItem 內部結構</H3>
-        <Desc>依序排列 chevron placeholder、多選模式的 checkbox、indicator 或 icon、label，以及可選的 hover inline action / badge suffix；整體遵循 item-layout pattern。Checkbox 位於 chevron 之後、icon 之前(對齊 tsx render 順序)。葉節點(無 children)自動填入透明 chevron placeholder 保持 column 對齊。步驟導覽樹(<code>stepNavigation</code>)在 label 之後多一格列尾的步驟結果(成功綠勾 / 失敗紅叉,常駐、不隨滑過隱藏,與滑過才出現的按鈕並排;沒有結果也保留這一格,標題截斷位置不跳)—— 顏色與疊加見「色彩對照表」,規則見 spec「步驟結果」。</Desc>
-      </div>
-
-      <div>
-        <H3>TreeView 的四項職責(不超出此範圍)</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>職責</Th><Th>說明</Th></tr></thead>
-            <tbody>
-              <tr><Td>1. 遞迴渲染 + indent</Td><Td mono>indentStep = chevronSize + gap-2(跟 item-layout 一致)</Td></tr>
-              <tr><Td>2. 展開 / 收合狀態管理</Td><Td>TreeView 自管 expand state(受控 expandedIds / 非受控 defaultExpandedIds);Radix Collapsible 僅負責子節點高度動畫</Td></tr>
-              <tr><Td>3. 鍵盤導覽 + ARIA 樹狀表格</Td><Td>整棵樹一個 Tab 停靠點 / ↑↓ 換列 / → 展開或進這一列的按鈕 / ← 收合或回上一層 / Enter 選取</Td></tr>
-              <tr><Td>4. 步驟導覽樹(stepNavigation)</Td><Td>點大步驟的文字:會換位置就去那裡並只展開、什麼都不會變才開合(同一列的連點只算一下);收起的沒頁面大步驟替目前那一步代顯灰底與列尾結果</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="Props 速查">
+        <DocTable aria-label="TreeView 屬性表">
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
                 ['TreeView', '', '', ''],
-                ['  selectedIds', 'Set<string>', '—', '選取的 node id(受控)'],
+                ['  selectedIds', 'Set<string>', '—', '選取的 node id（受控）'],
                 ['  onSelectedChange', '(ids: Set<string>) => void', '—', '選取變更 callback'],
-                ['  selectionMode', "'single' | 'multiple' | 'none'", "'single'", "multiple 模式自動顯示 checkbox;none=純展開展示不可選(JSON viewer)"],
+                ['  selectionMode', "'single' | 'multiple' | 'none'", "'single'", "multiple 模式自動顯示 checkbox；none=純展開展示不可選（JSON viewer）"],
                 ['  expandedIds / onExpandedChange', 'Set<string> / handler', '—', '展開狀態受控'],
-                ['  defaultExpandedIds', 'string[]', '—', '初始展開(uncontrolled)'],
-                ['  defaultSelectedIds', 'string[]', '—', '初始選取(uncontrolled)'],
-                ['  expandOnSelect', 'boolean', 'false', '點 label 會改變選取就 select + 只展開,不會改變才開合(預設 chevron 是展開唯一控件)'],
-                ['  stepNavigation', 'boolean', 'false', '步驟導覽樹(只用在單選):包含 expandOnSelect,另開灰底代顯、列尾結果與 aria-current="step"'],
+                ['  defaultExpandedIds', 'string[]', '—', '初始展開（uncontrolled）'],
+                ['  defaultSelectedIds', 'string[]', '—', '初始選取（uncontrolled）'],
+                ['  expandOnSelect', 'boolean', 'false', '點名稱也會展開。會改變選取時只展開、不收合，多選時每次點都是；選取不變（例如單選時點目前那一列）才切換展開和收合。沒開時只有箭頭能開合'],
+                ['  stepNavigation', 'boolean', 'false', '步驟導覽樹（只用在單選）：包含 expandOnSelect，另開灰底代顯、列尾結果與 aria-current="step"'],
                 ['  draggable / onDragEnd', 'boolean / handler', 'false', '拖曳重排'],
-                ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序(拖曳的點得到的替代路徑);[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
-                ['  size', "'sm' | 'md' | 'lg'", "'md'", '尺寸 tier(node 高度 / icon 大小 / indent 寬度連動)'],
-                ['  context', "'sidebar' | 'menu'", "'sidebar'", '使用脈絡,決定水平 padding(sidebar=--layout-space-loose / menu=12px 對齊 MenuItem)'],
+                ['  moveActions', "('up' | 'down' | 'inside' | 'out')[]", "全部四項", '列 ⋯ 選單裡的搬移項與順序（拖曳的點得到的替代路徑）；[] = 不放、也不補 ⋯。有自己 ⋯ 的列在選單裡放 <TreeItemMoveItems />'],
+                ['  reorderAnnouncements', 'TreeReorderAnnouncements', '—', '換掉鍵盤重排時念給讀屏的句子，可以只換其中幾句；只在 draggable 時有作用'],
+                ['  size', "'sm' | 'md' | 'lg'", "'md'", '尺寸 tier（node 高度 / icon 大小 / indent 寬度連動）'],
+                ['  context', "'sidebar' | 'menu'", "'sidebar'", '使用脈絡，決定水平 padding（sidebar=--layout-space-loose / menu=12px 對齊 MenuItem）'],
                 ['TreeItem', '', '', ''],
                 ['  id', 'string', '必填', '唯一識別碼'],
                 ['  label', 'ReactNode', '必填', 'node 名稱'],
-                ['  icon', 'LucideIcon', '—', 'Prefix icon(資料夾 / 檔案類型)'],
-                ['  checkbox', 'ReactNode', '—', 'multiple 模式 selection checkbox(通常自動帶入)'],
-                ['  inlineActions', 'InlineActionConfig[]', '—', '右側 inline actions(宣告式 config,內部用 <ItemInlineAction> 渲染)'],
-                ['  inlineActionsSlot', 'ReactNode', '—', 'escape-hatch slot(放自訂元素,跟 inlineActions 互斥)'],
-                ['  actionsReveal', "false | 'hover'", "'hover'", 'inline actions 顯示時機(hover reveal;false=常駐)'],
-                ['  indicator', 'ReactNode', '—', '取代 icon 位置(chevron 永存);步驟結果不走這裡(用 status)'],
-                ['  selectable', 'boolean', 'true', 'false = 不能被選;步驟導覽樹的「沒有自己頁面的大步驟」'],
-                ['  status', "'completed' | 'error'", '—', '步驟導覽樹:這一列自己那一頁的結果,畫在列尾'],
+                ['  icon', 'LucideIcon', '—', 'Prefix icon（資料夾 / 檔案類型）'],
+                ['  checkbox', 'ReactNode', '—', 'multiple 模式的勾選框，通常自動帶入。上層要顯示半選時自己傳 Checkbox，checked 設為 indeterminate'],
+                ['  inlineActions', 'InlineActionConfig[]', '—', '右側 inline actions（宣告式 config，內部用 <ItemInlineAction> 渲染）'],
+                ['  inlineActionsSlot', 'ReactNode', '—', 'escape-hatch slot（放自訂元素，跟 inlineActions 互斥）'],
+                ['  actionsReveal', "false | 'hover'", "'hover'", 'inline actions 顯示時機（hover reveal；false=常駐）'],
+                ['  indicator', 'ReactNode', '—', '取代 icon 位置（chevron 永存）；步驟結果不走這裡（用 status）'],
+                ['  selectable', 'boolean', 'true', 'false = 不能被選；步驟導覽樹的「沒有自己頁面的大步驟」'],
+                ['  acceptsChildren', 'boolean', 'false', '沒有子項的列也能收東西，例如空資料夾；不畫展開箭頭'],
+                ['  status', "'completed' | 'error'", '—', '步驟導覽樹：這一列自己那一頁的結果，畫在列尾'],
                 ['  disabled', 'boolean', 'false', '停用該 node'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -116,14 +79,6 @@ interface InspectorArgs {
 
 export const Inspector: Story = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '右側 Controls 切 TreeView props 即時 render,取代 Figma inspect。切 `size` 看 row height tier 與 indentStep(sm/md=24 / lg=28);切 `context` 看水平 padding 差異(sidebar=16px / menu=12px);切 `selectionMode` 觀察單選 / 多選互動差異。使用真實的 Engineering 團隊檔案樹。',
-      },
-    },
-  },
   args: {
     size: 'md',
     context: 'sidebar',
@@ -159,102 +114,51 @@ export const Inspector: Story = {
   render: (args) => {
     const { size, context, selectionMode, expandOnSelect, stepNavigation } = args as InspectorArgs
     return (
-      <div className="border border-border rounded-md p-4 max-w-md">
-        <TreeView
-          size={size}
-          context={context}
-          selectionMode={selectionMode}
-          expandOnSelect={expandOnSelect}
-          stepNavigation={stepNavigation}
-          defaultExpandedIds={['src', 'components']}
-          defaultSelectedIds={['button']}
-          aria-label="Project file tree"
-        >
-          <TreeItem id="src" label="src" icon={Folder}>
-            <TreeItem id="components" label="components" icon={Folder}>
-              <TreeItem id="button" label="Button.tsx" icon={FileText} />
-              <TreeItem id="input" label="Input.tsx" icon={FileText} />
-              <TreeItem id="avatar" label="Avatar.tsx" icon={FileText} />
+      <ExampleSection
+        title="元件檢閱器"
+        description={<>調整 size 比較列高與縮排，切換 context 查看兩側留白，再用 selectionMode 試試單選與多選。列高、字級與圖示大小是清單共用的，數字見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">選單的尺寸對照表</StoryLink>。列尾動作怎麼放，見<StoryLink kind="Design System/Patterns/Item Anatomy" name="列後面的三個位置">列後面的三個位置</StoryLink>。</>}
+      >
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
+          <TreeView
+            size={size}
+            context={context}
+            selectionMode={selectionMode}
+            expandOnSelect={expandOnSelect}
+            stepNavigation={stepNavigation}
+            defaultExpandedIds={['src', 'components']}
+            defaultSelectedIds={['button']}
+            aria-label="Project file tree"
+          >
+            <TreeItem id="src" label="src" icon={Folder}>
+              <TreeItem id="components" label="components" icon={Folder}>
+                <TreeItem id="button" label="Button.tsx" icon={FileText} />
+                <TreeItem id="input" label="Input.tsx" icon={FileText} />
+                <TreeItem id="avatar" label="Avatar.tsx" icon={FileText} />
+              </TreeItem>
+              <TreeItem id="hooks" label="hooks" icon={Folder}>
+                <TreeItem id="use-theme" label="useTheme.ts" icon={FileText} />
+              </TreeItem>
+              <TreeItem id="assets" label="assets" icon={Folder}>
+                <TreeItem id="logo" label="logo.svg" icon={Image} />
+              </TreeItem>
             </TreeItem>
-            <TreeItem id="hooks" label="hooks" icon={Folder}>
-              <TreeItem id="use-theme" label="useTheme.ts" icon={FileText} />
+            <TreeItem id="docs" label="docs" icon={Folder}>
+              <TreeItem id="readme" label="README.md" icon={FileText} />
             </TreeItem>
-            <TreeItem id="assets" label="assets" icon={Folder}>
-              <TreeItem id="logo" label="logo.svg" icon={Image} />
-            </TreeItem>
-          </TreeItem>
-          <TreeItem id="docs" label="docs" icon={Folder}>
-            <TreeItem id="readme" label="README.md" icon={FileText} />
-          </TreeItem>
-        </TreeView>
-      </div>
+          </TreeView>
+        </div>
+      </ExampleSection>
     )
   },
 }
 
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>三種 Size — 對齊 item-layout row-height tier</H3>
-        <Desc>
-          TreeView 的 size 傳給每個 TreeItem,決定 row 高度 / 字體 / icon 尺寸。對齊 item-layout
-          pattern(MenuItem / SidebarMenuButton 用同一套 tier),tree indent 公式也跟著調整。
-        </Desc>
-        <div className="overflow-x-auto mb-4">
-          <table className="text-caption border-collapse">
-            <thead>
-              <tr>
-                <Th>Size</Th>
-                <Th>Row 高度</Th>
-                <Th>字體</Th>
-                <Th>Icon size</Th>
-                <Th>indentStep</Th>
-                <Th>使用場景</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><Td mono>sm</Td><Td mono>h-field-sm</Td><Td mono>text-body</Td><Td mono>16px</Td><Td mono>24px(chevron + gap-2)</Td><Td>Sidebar / Dialog 內 dense tree</Td></tr>
-              <tr><Td mono>md ★default</Td><Td mono>h-field-md</Td><Td mono>text-body</Td><Td mono>16px</Td><Td mono>24px</Td><Td>一般檔案瀏覽器、設定樹</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>h-field-lg</Td><Td mono>text-body-lg</Td><Td mono>20px</Td><Td mono>28px(chevron + gap-2)</Td><Td>需閱讀舒適的場景(doc outline)</Td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="flex flex-col gap-6">
-          {(['sm', 'md', 'lg'] as const).map(size => (
-            <div key={size} className="border border-dashed border-divider rounded-md p-4 max-w-md">
-              <div className="text-caption text-fg-muted mb-2 font-mono">size="{size}"</div>
-              <TreeView aria-label={`${size} 尺寸文件樹`} size={size} defaultExpandedIds={['docs', 'photos']}>
-                <TreeItem id="docs" label="Documents" icon={Folder}>
-                  <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                  <TreeItem id="photos" label="Photos" icon={Folder}>
-                    <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                  </TreeItem>
-                </TreeItem>
-              </TreeView>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  ),
-}
-
 export const ColorMatrix: Story = {
   name: '色彩對照表',
-  render: () => {
-    const [selected, setSelected] = React.useState<Set<string>>(new Set(['beach']))
-    return (
-      <div className="flex flex-col gap-10">
-        <div>
-          <H3>Row 四態色彩 Token</H3>
-          <Desc>
-            TreeItem 每一行的色彩沿用列表項目的「選取 / 狀態視覺規則」——樹、選單、側邊欄共用同一套狀態色彩,
-            這樣使用者在不同地方看到的 hover、選取效果都一致。
-          </Desc>
-          <div className="overflow-x-auto mb-4">
-            <table className="text-caption border-collapse">
+  render: () => (
+      <ExampleStack>
+        <ExampleSection title="列的狀態色彩" description={<>滑過和選取的底色跟選單列一樣。名稱和圖示平常淡一階，滑過或選取才變深；箭頭維持更淡。滑過<StoryLink kind="Design System/Components/TreeView/設計規格" name="狀態行為">狀態行為</StoryLink>裡沒選取的列，可以對照兩種底色。</>}>
+          <ExampleGroup>
+          <DocTable aria-label="列的狀態色彩表">
               <thead>
                 <tr>
                   <Th>狀態</Th>
@@ -289,23 +193,21 @@ export const ColorMatrix: Story = {
                   <Td><TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
                 </tr>
               </tbody>
-            </table>
-          </div>
-          <p className="text-footnote text-fg-muted mt-3">
-            selected 用 <code>--neutral-selected</code>(不是 primary 色)——tree 的選取是「當前導航位置」的標記,
-            不是「重要強調項」。用 primary 會讓使用者誤以為是可互動操作。
-          </p>
-        </div>
+            </DocTable>
+          <ExampleCaption>
+            selected 用 <code>--neutral-selected</code>(不是 primary 色)——tree 的選取是「當前導航位置」的標記,不是「重要強調項」。用 primary 會讓使用者誤以為是可互動操作。
+          </ExampleCaption>
+          </ExampleGroup>
+        </ExampleSection>
 
-        <div>
-          <H3>步驟結果 × 列狀態(步驟導覽樹)</H3>
-          <Desc>
-            列尾的步驟結果是「事實」,圖示顏色只看結果本身與這一列停不停用 —— 灰底(你在哪)、滑過、收起代顯都不改它的顏色;
-            停用的列一律停用色、靠形狀(勾 / 叉)分辨(disabled 勝過其他狀態)。畫出來的樣子見{' '}
+        <ExampleSection
+          title="步驟結果 × 列狀態(步驟導覽樹)"
+          description={<>
+            列尾的步驟結果是「事實」,圖示顏色只看結果本身與這一列停不停用 —— 灰底(你在哪)、滑過、收起代顯都不改它的顏色;停用的列一律停用色、靠形狀(勾 / 叉)分辨(disabled 勝過其他狀態)。畫出來的樣子見{' '}
             <StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>(預設、灰底、代顯)。
-          </Desc>
-          <div className="overflow-x-auto">
-            <table className="text-caption border-collapse">
+          </>}
+        >
+          <DocTable aria-label="步驟結果與列狀態對照表">
               <thead>
                 <tr>
                   <Th>列的狀態</Th>
@@ -317,8 +219,8 @@ export const ColorMatrix: Story = {
               <tbody>
                 <tr>
                   <Td mono>default / hover</Td>
-                  <Td>CircleCheck <TokenCell token="--success" display="success" /></Td>
-                  <Td>XCircle <TokenCell token="--error" display="error" /></Td>
+                  <Td>StatusSuccessIcon <TokenCell token="--success" display="success" /></Td>
+                  <Td>StatusErrorIcon <TokenCell token="--error" display="error" /></Td>
                   <Td>已完成 / 錯誤</Td>
                 </tr>
                 <tr>
@@ -329,8 +231,8 @@ export const ColorMatrix: Story = {
                 </tr>
                 <tr>
                   <Td mono>disabled</Td>
-                  <Td>CircleCheck <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
-                  <Td>XCircle <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+                  <Td>StatusSuccessIcon <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
+                  <Td>StatusErrorIcon <TokenCell token="--fg-disabled" display="fg-disabled" /></Td>
                   <Td>已完成 / 錯誤</Td>
                 </tr>
                 <tr>
@@ -340,67 +242,46 @@ export const ColorMatrix: Story = {
                   <Td>全部已完成 / 其中有錯誤</Td>
                 </tr>
               </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div>
-          <H3>Hover + Selected 並存的實際渲染</H3>
-          <Desc>以下 <code>Documents/Photos/beach.jpg</code> 為 selected row,可 hover 任一其他 row 觀察 neutral-hover。</Desc>
-          <div className="border border-border rounded-md p-4 max-w-md">
-            <TreeView aria-label="色彩狀態範例檔案樹" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
-              <TreeItem id="docs" label="Documents" icon={Folder}>
-                <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                <TreeItem id="photos" label="Photos" icon={Folder}>
-                  <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                  <TreeItem id="trip" label="trip.jpg" icon={Image} />
-                </TreeItem>
-              </TreeItem>
-            </TreeView>
-          </div>
-        </div>
-      </div>
-    )
-  },
+            </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+  ),
 }
 
-export const IndentMatrix: Story = {
-  name: '縮排與樹狀導引',
+export const SizeMatrix: Story = {
+  name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>indentStep = chevronSize + gap-2</H3>
-        <Desc>每層 indent 剛好是 chevron(16 / 20px)+ gap-2(8px)的距離——跟 item-layout 的 prefix-content gap 一致。讓 tree indent 視覺跟 item-layout 融為一體,不是獨立數字系統。</Desc>
-        <div className="border border-border rounded-md p-4 max-w-md">
-          <TreeView aria-label="品牌資產資料夾樹" defaultExpandedIds={['brand', 'website', 'images']}>
-            <TreeItem id="brand" label="品牌資產" icon={Folder}>
-              <TreeItem id="website" label="網站" icon={Folder}>
-                <TreeItem id="images" label="圖片" icon={Folder}>
-                  <TreeItem id="hero" label="首頁橫幅.png" icon={Image} />
+    <ExampleSection title="尺寸與縮排" description="整棵樹共用一種尺寸，列高、字級、圖示大小與縮排一起變。每往下一層，向右縮排一個箭頭的寬度加 8px 間距。沒有子項的列也保留箭頭的位置，所以同一層的 Resume.pdf 和 Photos 名稱齊左。">
+        <DocTable aria-label="尺寸與縮排對照表">
+            <thead>
+              <tr>
+                <Th>Size</Th>
+                <Th>每層縮排</Th>
+                <Th>適合放在哪裡</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><Td mono>sm</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>側欄、對話框裡較緊的樹</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td>24px（箭頭 16 + 間距 8）</Td><Td>一般檔案瀏覽器、設定樹</Td></tr>
+              <tr><Td mono>lg</Td><Td>28px（箭頭 20 + 間距 8）</Td><Td>需要舒適閱讀的樹，例如文件大綱</Td></tr>
+            </tbody>
+          </DocTable>
+        <div className="flex flex-col gap-[var(--layout-space-loose)]">
+          {(['sm', 'md', 'lg'] as const).map(size => (
+            <ExampleGroup key={size} className="border border-dashed border-divider rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)] max-w-md">
+              <SpecLabel as="div" mono>size="{size}"</SpecLabel>
+              <TreeView aria-label={`${size} 尺寸文件樹`} size={size} defaultExpandedIds={['docs', 'photos']}>
+                <TreeItem id="docs" label="Documents" icon={Folder}>
+                  <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
+                  <TreeItem id="photos" label="Photos" icon={Folder}>
+                    <TreeItem id="beach" label="beach.jpg" icon={Image} />
+                  </TreeItem>
                 </TreeItem>
-              </TreeItem>
-            </TreeItem>
-          </TreeView>
+              </TreeView>
+            </ExampleGroup>
+          ))}
         </div>
-      </div>
-
-      <div>
-        <H3>葉節點 chevron placeholder</H3>
-        <Desc>同層有展開 icon、有的沒有 → label 不會對齊。TreeView 自動給葉節點留透明 chevron placeholder,label 永遠對齊 column。</Desc>
-        <div className="border border-border rounded-md p-4 max-w-md">
-          <TreeView aria-label="設計交付資料夾樹" defaultExpandedIds={['delivery']}>
-            <TreeItem id="delivery" label="設計交付" icon={Folder}>
-              <TreeItem id="spec" label="元件規格.pdf" icon={FileText} />
-              <TreeItem id="assets" label="切版素材" icon={Folder}>
-                <TreeItem id="icons" label="圖示集.svg" icon={Image} />
-              </TreeItem>
-              <TreeItem id="checklist" label="交付清單.md" icon={FileText} />
-            </TreeItem>
-          </TreeView>
-        </div>
-        <p className="text-footnote text-fg-muted mt-3">↑ 葉節點(元件規格.pdf / 交付清單.md)與可展開資料夾(切版素材)label 左側對齊 — 不因有無 chevron 位移</p>
-      </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
@@ -494,11 +375,10 @@ function StateBehaviorDemo() {
     <>
     {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);放在版面容器外,不佔間距 */}
     <Toaster />
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Selected vs Expanded 語意分離</H3>
-        <Desc>Chevron 負責展開/收合,label 負責選取——兩者獨立(除非 consumer 顯式 opt-in <code>expandOnSelect</code>)。分開才能「只選不展開」——選一個資料夾看它的資訊,不必連帶把整串子項攤開。現在選取中的是「Resume.pdf」;Documents、Photos 點箭頭可以展開 / 收合。</Desc> {/* 來源:https://github.com/microsoft/vscode/blob/37a810122e886264b40e69a0c505b5a92e6f3a18/src/vs/platform/list/browser/listService.ts#L1478-L1482 */}
-        <div className="border border-border rounded-md p-4 max-w-md">
+    <ExampleStack>
+      <ExampleSection title="選取和展開各自獨立" description={<>點箭頭只會展開或收合，點名稱只會選取。所以可以選一個資料夾看它的資訊，不必把底下的項目攤開。現在選取的是「Resume.pdf」，點 Documents 或 Photos 的箭頭，選取不會變。想讓點名稱也一起展開，開啟 <code>expandOnSelect</code>。</>}>
+        {/* 來源:https://github.com/microsoft/vscode/blob/37a810122e886264b40e69a0c505b5a92e6f3a18/src/vs/platform/list/browser/listService.ts#L1478-L1482 */}
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="選取與展開範例" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
             <TreeItem id="docs" label="Documents" icon={Folder}>
               <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
@@ -508,18 +388,13 @@ function StateBehaviorDemo() {
             </TreeItem>
           </TreeView>
         </div>
-        <p className="text-footnote text-fg-muted mt-3">↑ 點 chevron 只展開 / 點 label 只選取,兩個獨立互動區</p>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>列上的動作(suffix)</H3>
-        <Desc>
-          滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時,suffix 顯示列上的動作(重新命名、刪除等);其他時候隱藏。
-          這裡每一列(團隊或人)都有「重新命名」「刪除」:「重新命名」打開改名對話框,「刪除」把那一列從樹上拿掉(團隊連同底下的成員)。
-          鍵盤:↑↓ 換列、→ 進這一列的按鈕、← 回到列;Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上
-          (2026-09-25 前,這棵樹從 Engineering 出發要按 5 下 Tab 才出得去,走過的全是 Alice、Bob 的按鈕)。
-        </Desc>
-        <div className="border border-border rounded-md p-4 max-w-md">
+      <ExampleSection
+        title="列上的動作"
+        description={<>滑過列，或鍵盤焦點在這一列時，列尾才顯示動作，其他時候隱藏。每一列都放同一組動作。要等一下才做完的動作傳 <code>loading</code>，那顆按鈕會<StoryLink kind="Design System/Components/Sidebar/展示" name="重新同步一列">原地轉圈</StoryLink>，移開滑鼠也不會消失。從「更多操作」選的就由「更多操作」轉，提示也換成正在做的事，例如「正在重新同步」。按鍵怎麼走見<StoryLink kind="Design System/Components/TreeView/設計規格" name="無障礙與鍵盤">無障礙與鍵盤</StoryLink>。</>}
+      >
+        <div className="border border-border rounded-md p-[var(--layout-space-loose)] max-w-md">
           <TreeView aria-label="工程團隊樹" defaultExpandedIds={['eng', 'frontend']}>
             {renderTeam(team)}
           </TreeView>
@@ -529,55 +404,10 @@ function StateBehaviorDemo() {
             {renaming && <RenameMemberForm key={renaming.id} member={renaming} onSave={saveRename} />}
           </DialogContent>
         </Dialog>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
     </>
   )
-}
-
-export const KeyboardMatrix: Story = {
-  name: '鍵盤導覽（樹狀表格）',
-  render: () => (
-    <ExampleStack>
-      <div>
-        <H3>鍵盤操作對照 — 焦點在列上</H3>
-        <Desc>整棵樹在 Tab 路上只佔一站(列上的 roving tabindex)。Tab 進來落在上次停的那一列,沒有就落在選中的列,再沒有就第一列。重排鍵位(最後三列)僅在 <code>draggable</code> 時生效,每按一下立即 commit(發出 onDragEnd,同 pointer 契約)。</Desc>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>↑ / ↓</Td><Td>在可見、未停用的列之間移動(跳過已收合的 children)</Td></tr>
-              <tr><Td mono>→</Td><Td>收著的資料夾 → 展開;已展開的資料夾或葉節點 → 進這一列的第一顆按鈕;沒有按鈕 → 不動</Td></tr>
-              <tr><Td mono>←</Td><Td>展開的資料夾 → 收合;收著的資料夾或葉節點 → 回上一層</Td></tr>
-              <tr><Td mono>Enter / Space</Td><Td>選取這一列(= 到那一步;步驟導覽樹的沒有自己頁面的大步驟 → 到它底下第一個子步驟並展開,見 spec「步驟導覽樹」)</Td></tr>
-              <tr><Td mono>Home / End</Td><Td>跳到第一個 / 最後一個可見列</Td></tr>
-              <tr><Td mono>Tab / Shift+Tab</Td><Td>一下就離開整棵樹(別列、本列的按鈕都不在 Tab 路上)</Td></tr>
-              <tr><Td mono>Cmd/Ctrl+Shift+↑ / ↓</Td><Td>重排:同層上移 / 下移(需 draggable;整個子樹一起動,結果經 SR live region 播報)</Td></tr>
-              <tr><Td mono>Cmd/Ctrl+Shift+→</Td><Td>重排:移入上一個 sibling(需為 folder;收合時自動展開)</Td></tr>
-              <tr><Td mono>Cmd/Ctrl+Shift+←</Td><Td>重排:移出,成為 parent 的下一個 sibling</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div>
-        <H3>鍵盤操作對照 — 焦點在列上的按鈕</H3>
-        <Desc>列上的按鈕(更多、新增…)平常可能隱藏,焦點在這一列裡時一定看得到。可實際操作的範例在{' '}<StoryLink kind="Design System/Components/TreeView/展示" name="列上的動作">列上的動作</StoryLink>。</Desc>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>→</Td><Td>下一顆;已是最後一顆 → 不動</Td></tr>
-              <tr><Td mono>←</Td><Td>上一顆;已是第一顆 → 回到這一列</Td></tr>
-              <tr><Td mono>↑ / ↓</Td><Td>回到上 / 下一列(選單鈕的 ↓ 讓給它自己開選單)</Td></tr>
-              <tr><Td mono>Enter / Space</Td><Td>按鈕自己的動作</Td></tr>
-              <tr><Td mono>Tab</Td><Td>一下就離開整棵樹</Td></tr>
-              <tr><Td mono>Shift+Tab</Td><Td>回到這一列</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </ExampleStack>
-  ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
@@ -585,9 +415,43 @@ export const KeyboardMatrix: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"TreeView 的無障礙是元件自建的,不是沿用第三方套件的預設。\n\n  角色與屬性  :外層容器標記為 role=\"treegrid\"(樹狀表格;2026-09-25 由 tree 改,因為只有樹狀表格定義了「列上有按鈕時鍵盤怎麼走」),每個節點的那一列標記為 role=\"row\",列裡分成主格與放按鈕的動作格(role=\"gridcell\");列上逐一寫著展開狀態、是否選取、所在層級,列名只取標籤文字;步驟導覽樹另外在「你在哪」那一列(含收起時替目前那一步代顯的大步驟)標 aria-current=\"step\",每一步的結果(已完成 / 錯誤,代顯時是全部已完成 / 其中有錯誤)掛在列的說明上。多選時容器再加上「允許多選」標記。展開/收合的動畫是借用 Collapsible 元件,樹的角色、屬性、鍵盤導覽都是元件自己實作的。讀螢幕軟體會念成「樹狀表格」——尚未用讀螢幕軟體實測。\n\n  鍵盤操作(焦點在列上)  :\n\n- Tab — 進到樹,落在上次停的那一列(沒有就選中的列、再沒有就第一列);再按一下就離開整棵樹\n- 上 / 下 — 換到上 / 下一列\n- 右 — 收著的資料夾先展開;已展開的資料夾或葉節點,進到這一列的第一顆按鈕\n- 左 — 收合資料夾,收著或葉節點時回到上一層\n- Home / End — 跳到第一個 / 最後一個可見列\n- Enter / 空白鍵 — 選取這一列(步驟導覽樹:沒有自己頁面的大步驟會到它底下第一個子步驟並展開,焦點跟過去)\n- Cmd(Ctrl)+Shift+方向鍵 — 重新排列節點(啟用拖曳時:上下=同層移動、右=移入資料夾、左=移出到上層,每按一下立即生效)\n\n  鍵盤操作(焦點在列上的按鈕)  :右 / 左在按鈕之間走,第一顆再按左回到列;上 / 下換到上 / 下一列;Enter / 空白鍵執行按鈕;Tab 一下離開整棵樹,Shift+Tab 回到列。別列的按鈕永遠不在 Tab 路上。\n\n  焦點  :整棵樹只有一個 Tab 停靠點(那一列的 tabIndex 是 0,其他列與所有按鈕都是 -1),焦點是真的落在列或按鈕上。焦點在列上時,列畫一圈內描邊(focus-ring-inset:outline 2px solid var(--ring),往內 2px;由瀏覽器的 :focus-visible 決定畫不畫——滑鼠點列不畫、鍵盤畫);焦點在按鈕上時由按鈕自己畫框。平常隱藏的列上按鈕,焦點在這一列裡時一定看得到。沒有焦點鎖定;唯一的「還焦點」是鍵盤重排後把焦點還給被移動的那一列。\n\n  播報  :鍵盤重排的結果(移到第幾項、移入哪個資料夾)會透過隱藏的即時播報區域唸給螢幕閱讀器;無法移動時(已在最上方、不是資料夾等)也會說明原因。文案預設繁體中文,可用 reorderAnnouncements 屬性覆寫。\n\n  驗證  :Storybook a11y 面板應為 0 項嚴重問題;不靠滑鼠也能完整操作(含列上的按鈕與拖曳重排)。文字對比度達 WCAG AA(內文 4.5:1、介面元素 3:1)。"}</p>
-    </div>
+    <ExampleStack>
+      <ExampleSection title="無障礙設計" paragraph>
+        <DocText>整棵樹使用 <code>treegrid</code>，每列是 <code>row</code>，列內的主格和動作格是 <code>gridcell</code>。列名取自標籤，展開、選取和層級由列的屬性表達。多選時在樹上標記可多選。</DocText>
+        <DocText>步驟樹以 <code>aria-current="step"</code> 標記目前步驟。收合後由大步驟代為標記。完成或錯誤結果放在列的說明裡。</DocText>
+        <DocText>整棵樹只有一個 Tab 停靠點。第一次進入時，焦點落在已選取的列，沒有選取就落在第一列；之後會回到上次停留的列。用方向鍵移動，焦點框會跟著列或按鈕走。</DocText>
+        <DocText>用鍵盤重排後，焦點回到移動的列。即時播報區會說明新位置或無法移動的原因，可用 <code>reorderAnnouncements</code> 更換預設的繁體中文文案。</DocText>
+      </ExampleSection>
+      <ExampleSection title="焦點在列上" description={<>啟用 <code>draggable</code> 後，表中最後三組按鍵每按一次就觸發一次 <code>onDragEnd</code>。</>}>
+        <DocTable aria-label="焦點在列上的按鍵表">
+            <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>↑ / ↓</Td><Td>移到上一列或下一列，跳過收合起來的子項和停用的列</Td></tr>
+              <tr><Td mono>→</Td><Td>收合的資料夾會展開；已展開的資料夾或沒有子項的列，進到這一列的第一顆按鈕；沒有按鈕就不動</Td></tr>
+              <tr><Td mono>←</Td><Td>展開的資料夾會收合；其他列回到上一層</Td></tr>
+              <tr><Td mono>Enter / Space</Td><Td>選取這一列。<StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟樹</StoryLink>裡沒有自己頁面的大步驟，會展開並前往底下第一個子步驟</Td></tr>
+              <tr><Td mono>Home / End</Td><Td>移到第一列或最後一列</Td></tr>
+              <tr><Td>打字</Td><Td>跳到下一個名稱以這些字開頭的列；1 秒內連打會一起比對</Td></tr>
+              <tr><Td mono>Tab / Shift+Tab</Td><Td>一下就離開整棵樹，不會停在別列或列上的按鈕</Td></tr>
+              <tr><Td mono>Cmd/Ctrl+Shift+↑ / ↓</Td><Td>在同一層往上或往下移一個位置，底下的子項一起移動</Td></tr>
+              <tr><Td mono>Cmd/Ctrl+Shift+→</Td><Td>移入上一個資料夾；資料夾收合時會自動展開</Td></tr>
+              <tr><Td mono>Cmd/Ctrl+Shift+←</Td><Td>移出到上一層，排在原本的資料夾後面</Td></tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+      <ExampleSection title="焦點在列上的按鈕" description={<>列上的按鈕平常可能隱藏，焦點在這一列時一定看得到。可以在<StoryLink kind="Design System/Components/TreeView/展示" name="列上的動作">列上的動作</StoryLink>實際操作。</>}>
+        <DocTable aria-label="焦點在列上按鈕的按鍵表">
+            <thead><tr><Th>按鍵</Th><Th>行為</Th></tr></thead>
+            <tbody>
+              <tr><Td mono>→</Td><Td>下一顆；已是最後一顆就不動</Td></tr>
+              <tr><Td mono>←</Td><Td>上一顆；已是第一顆就回到這一列</Td></tr>
+              <tr><Td mono>↑ / ↓</Td><Td>回到上一列或下一列。選單按鈕也一樣，開選單用 Enter 或 Space</Td></tr>
+              <tr><Td mono>Home / End</Td><Td>移到第一列或最後一列</Td></tr>
+              <tr><Td mono>Enter / Space</Td><Td>執行按鈕自己的動作</Td></tr>
+              <tr><Td mono>Tab / Shift+Tab</Td><Td>一下就離開整棵樹</Td></tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }

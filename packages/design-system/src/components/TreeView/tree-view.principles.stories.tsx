@@ -1,10 +1,6 @@
 // @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse(含近親對照)into single 使用指引 story per refactor task (2026-04-26)
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Folder, FileText, Image, Users, User } from 'lucide-react'
-import { TreeView, TreeItem } from './tree-view'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/TreeView/設計原則',
@@ -14,8 +10,6 @@ export default meta
 type Story = StoryObj
 
 
-const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
-
 // ── Stories ───────────────────────────────────────────────────────────────────
 
 export const UsageGuidance: Story = {
@@ -23,188 +17,25 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>適合 TreeView 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-          <TutorialList>
-            <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/TreeView/展示" name="多選">多選</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/TreeView/展示" name="長標籤">長標籤</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/TreeView/展示" name="拖曳重排">拖曳重排</StoryLink></li>
-          </TutorialList>
-        </div>
-
-        <TutorialRule
-          title="TreeView 的 sweet spot — 階層資料 + 任意多層 + 展開收合"
-          note="檔案資料夾、組織架構、專案 / 子專案 / 任務。每個 node 有 children 就可展開,沒有就是 leaf"
-        >
-          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-          <div className="border border-border rounded-md py-2 w-80">
-            <TreeView aria-label="文件與下載資料夾樹" defaultExpandedIds={['docs', 'photos', 'downloads']}>
-              <TreeItem id="docs" label="Documents" icon={Folder}>
-                <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                <TreeItem id="photos" label="Photos" icon={Folder}>
-                  <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                  <TreeItem id="trip" label="trip.jpg" icon={Image} />
-                </TreeItem>
-              </TreeItem>
-              <TreeItem id="downloads" label="Downloads" icon={Folder}>
-                <TreeItem id="installer" label="installer.dmg" icon={FileText} />
-              </TreeItem>
-            </TreeView>
-          </div>
-        </TutorialRule>
+        <DocText>需要逐層瀏覽資料，又要保留其他已展開的分支時，用 TreeView。</DocText>
+        <TutorialList>
+          <li><StoryLink kind="Design System/Components/TreeView/展示" name="檔案瀏覽">檔案瀏覽</StoryLink>可展開兩個資料夾比對。</li>
+          <li><StoryLink kind="Design System/Components/TreeView/展示" name="步驟引導">步驟引導</StoryLink>可展開大步驟，直接前往要修改的子步驟。</li>
+          <li>資料夾、圖片、文件這些類型要一眼分得出來時，同一層每一列都放圖示。類型都一樣（例如全是頁面）就全部不放。只放一部分，沒有圖示的名稱會往左移，看起來像不同層。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title='❌ 互斥展開(同時只開一個):用 Accordion type="single"'
-          note='TreeView 預設允許任意多個節點同時展開。平面設定分段若需要「展開一個、其他自動收合」的互斥語意,用 Accordion type="single"(非 TreeView)'
-        >
-          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-          <div className="border border-border rounded-md py-2 w-80">
-            <TreeView aria-label="帳號設定分段" selectionMode="none" defaultExpandedIds={['account', 'notify', 'privacy']}>
-              <TreeItem id="account" label="帳號設定">
-                <TreeItem id="account-email" label="電子郵件" />
-                <TreeItem id="account-password" label="密碼" />
-              </TreeItem>
-              <TreeItem id="notify" label="通知偏好">
-                <TreeItem id="notify-email" label="信件通知" />
-                <TreeItem id="notify-push" label="推播通知" />
-              </TreeItem>
-              <TreeItem id="privacy" label="隱私與安全">
-                <TreeItem id="privacy-2fa" label="兩步驟驗證" />
-              </TreeItem>
-            </TreeView>
-          </div>
-          <ExampleCaption warn>↑ 三個設定分段在 TreeView 裡可同時展開;要「展開一個自動收其他」的互斥手風琴,用 Accordion type="single"</ExampleCaption>
-        </TutorialRule>
+        <DocText>資料只有一層、以後也不會再分時，用清單就能列出所有項目。需要比較訂單金額、日期等欄位時，改用 DataTable。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="❌ 平面資料(無階層):用 DataTable / list"
-          note="TreeView 為階層而設計——若資料本質是平面(使用者清單、訂單清單),用 DataTable 更自然,TreeView 的遞迴結構徒增 overhead"
-        >
-          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-          <div className="border border-border rounded-md py-2 w-80">
-            <TreeView aria-label="平面使用者清單反例">
-              <TreeItem id="alice" label="Alice" icon={User} />
-              <TreeItem id="bob" label="Bob" icon={User} />
-              <TreeItem id="charlie" label="Charlie" icon={User} />
-              <TreeItem id="diana" label="Diana" icon={User} />
-            </TreeView>
-          </div>
-          <ExampleCaption warn>↑ 平面的使用者清單用 TreeView → TreeView 的 chevron / indent 都用不上,用 DataTable 或 list</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 純視覺分段(設計時可列舉的固定選單):用 SidebarGroup 不用 TreeView"
-          note={<>Sidebar 主選單只接受 1 層可列舉項目——設計時就固定死、不會 runtime 新增的分段,用 SidebarGroup 純視覺分段即可。真階層 user data(專案 / 子專案、部門樹,即使只有 2 層、未來會長)才用 TreeView(見 Sidebar 設計原則「<StoryLink kind="Design System/Components/Sidebar/設計原則" name="SidebarMenu vs TreeView 的選擇">SidebarMenu vs TreeView 的選擇</StoryLink>」)</>}
-        >
-          <ExampleCaption warn>固定分段用 SidebarGroup 就夠,不需要 TreeView 的遞迴 overhead;user data 樹則一律 TreeView</ExampleCaption>
-        </TutorialRule>
+        <TutorialList>
+          <li>固定的單層主導覽用 SidebarMenu。使用者可以建立或巢狀排列的專案，見<StoryLink kind="Design System/Components/Sidebar/設計原則" name="使用指引">側欄的使用指引</StoryLink>。</li>
+          <li>展開標題閱讀內文用 Accordion。若一次只讀一段，可設定為單一展開。</li>
+          <li>依序完成一組沒有子層的步驟，用 Steps 呈現進度。</li>
+        </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ExpandSelectSeparationRule: Story = {
-  name: '展開與 Select 語意分離',
-  render: () => {
-    const [selected, setSelected] = React.useState<Set<string>>(new Set(['resume']))
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="Chevron = 展開 / 收合;Label = 選取 / 執行"
-          note="兩個獨立的互動區——點 chevron 只展開不選,點 label 只選不展開(除非 consumer 顯式 opt-in expandOnSelect)。分開才能只選不展開,選一個資料夾不必連帶攤開整串子項" /* 來源:https://github.com/microsoft/vscode/blob/37a810122e886264b40e69a0c505b5a92e6f3a18/src/vs/platform/list/browser/listService.ts#L1478-L1482 */
-        >
-          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-          <div className="border border-border rounded-md py-2 w-80">
-            <TreeView aria-label="展開與選取行為範例" selectedIds={selected} onSelectedChange={setSelected} defaultExpandedIds={['docs', 'photos']}>
-              <TreeItem id="docs" label="Documents" icon={Folder}>
-                <TreeItem id="resume" label="Resume.pdf" icon={FileText} />
-                <TreeItem id="photos" label="Photos" icon={Folder}>
-                  <TreeItem id="beach" label="beach.jpg" icon={Image} />
-                </TreeItem>
-              </TreeItem>
-            </TreeView>
-          </div>
-          <ExampleCaption>↑ 點 chevron 展開資料夾,點檔名選取該檔。兩個動作獨立</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 混淆 expand 和 select 語意"
-          note="點 node 同時展開 + 選取,使用者會困惑:「我只想展開看看,不想選它」。分離讓使用者有更細的控制"
-        >
-          <ExampleCaption warn>若強制合併,變成「想展開必須選」,破壞檔案瀏覽的自然 pattern(想看裡面但不選起來)</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-export const IndentRule: Story = {
-  name: '縮排與欄位節奏',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="Indent 必須用 gap-2(8px)和 chevronSize 對齊"
-        note="indentStep = chevronSize + gap-2,跟 item-layout 的 prefix-content gap 一致。讓 indent 視覺跟 item-layout 融為一體,而非獨立數字系統"
-      >
-        {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-        <div className="border border-border rounded-md py-2 w-80">
-          <TreeView aria-label="工程團隊縮排範例" defaultExpandedIds={['eng', 'frontend', 'backend']}>
-            <TreeItem id="eng" label="Engineering" icon={Users}>
-              <TreeItem id="frontend" label="Frontend" icon={Users}>
-                <TreeItem id="alice" label="Alice" icon={User} />
-                <TreeItem id="bob" label="Bob" icon={User} />
-              </TreeItem>
-              <TreeItem id="backend" label="Backend" icon={Users}>
-                <TreeItem id="charlie" label="Charlie" icon={User} />
-              </TreeItem>
-            </TreeItem>
-          </TreeView>
-        </div>
-        <ExampleCaption>↑ 三層縮排節奏一致——每層 indent 剛好是 chevron + gap-2</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="Chevron placeholder 保留對齊"
-        note="同層 siblings 有展開 icon、有的沒有 → label 不對齊。TreeView 自動給葉節點留 chevron 位置(透明 placeholder),consumer 不需介入"
-      >
-        {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-        <div className="border border-border rounded-md py-2 w-80">
-          <TreeView aria-label="行銷素材資料夾樹" defaultExpandedIds={['assets', 'social']}>
-            <TreeItem id="assets" label="行銷素材" icon={Folder}>
-              <TreeItem id="hero" label="活動主視覺.png" icon={Image} />
-              <TreeItem id="social" label="社群貼文" icon={Folder}>
-                <TreeItem id="story" label="限動範本.psd" icon={FileText} />
-              </TreeItem>
-            </TreeItem>
-          </TreeView>
-        </div>
-        <ExampleCaption>↑ 「活動主視覺.png」是葉,「社群貼文」可展開——兩者 label 依然垂直對齊</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 混用有 icon / 無 icon 的節點"
-        note="Chevron 有自動佔位(leaf 也留等寬空白),但 icon 無自動佔位——同層有些節點傳 icon、有些沒傳,label 起點會直接錯開。要嘛全傳 icon,要嘛全不傳"
-      >
-        {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-        <div className="border border-border rounded-md py-2 w-80">
-          <TreeView aria-label="icon 混用反例檔案樹" defaultExpandedIds={['src', 'public']}>
-            <TreeItem id="src" label="src" icon={Folder}>
-              <TreeItem id="app" label="App.tsx" icon={FileText} />
-              <TreeItem id="readme" label="README.md" />
-            </TreeItem>
-            <TreeItem id="public" label="public">
-              <TreeItem id="favicon" label="favicon.ico" icon={Image} />
-            </TreeItem>
-          </TreeView>
-        </div>
-        <ExampleCaption warn>↑ 「README.md」「public」沒傳 icon → label 起點比有 icon 的節點前移,視覺節奏錯開</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

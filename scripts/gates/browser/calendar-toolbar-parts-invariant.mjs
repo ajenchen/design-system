@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」 sha:1a043c8dcb94
-// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」 sha:1a043c8dcb94
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設 「每一項是工具列的控件,整條工具列只有一個 Tab 停點」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **預設排法 = 拆零件前的長相,不另訂排法**」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **產品自己組 = 傳 `toolbar`**:整列換成產品組的內容,容器照舊由 Calendar 給(一列 sm、子項 `gap-2`、對齊格子區兩緣、貼邊時左右 loose」
+// @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#工具列:標準零件 + 一組預設排法 「- **鍵盤 = 工具列的**(2026-12-19 BL-633):工具列容器是 `role="toolbar"`(名稱 `labels.toolbar`,預設「行事曆工具列」),按鍵見 `./calendar.spec.md`「A11y 預設」—— 產品放進來的按鈕、`CalendarToolbarItem` 包的按鈕一樣自動接上,不必另寫。」
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
 /**
  * @gate-contract
  *   保證: Calendar 工具列拆成標準零件之後(BL-137,0.1.0-beta.158;calendar-parts.spec.md「工具列」),不傳 `toolbar` 的預設排法 = 拆之前的長相:
  *         TP1 工具列的直屬子項依序 = 〔nav(今天 / 上一段 / 下一段 三顆鈕;2026-12-10 user 把今天移到 ‹ 左邊)〕〔標題 h2〕〔檢視切換 role=radiogroup(views 幾項就幾顆)〕〔新事件鈕〕
  *             〔末端「…」(平常 hidden;2026-12-04 起 Calendar 一律接上)〕—— 前四項是拆零件前 calendar.tsx 工具列 JSX 的逐字形狀(842eb114),寫死在本閘、不從元件讀;
- *         TP2 用公開零件照文件的預設順序組起來(test-only「工具列零件組成預設排法」)與不傳 `toolbar`(「團隊行事曆:週檢視」)同一組資料:
+ *         TP2 用公開零件照文件的預設順序組起來(test-only「工具列零件組成預設排法」)與不傳 `toolbar`(「團隊行事曆:切換日、週、月、議程」)同一組資料:
  *             工具列 DOM(去掉每次產生的 id)逐字相同、每個子項的位置與大小相同(±0.5)—— 文件寫的預設排法就是真正的預設;
  *         TP3 幾何:看得見的子項之間 = 8(gap-2),只有標題 → 下一項 = loose(標題列規則,action-bar.spec.md 第七節「搜尋框 / 標題」間距列)、
  *             導覽區三顆鈕之間 = 8、第一顆鈕左緣 = 格子區左緣、最後一顆右緣 = 格子區右緣(標題撐開中間)、工具列高 = sm 控件高(--field-height-sm)。
@@ -21,7 +24,12 @@
  *             差在門檻 ±1.5px 內不判 —— 標題縮到下限才進下一階、進了就該進;
  *         NW8 下拉鈕:名稱以按鈕上看得到的字開頭(Label in Name);點開的單選選單 = views 的順序、目前那一項 aria-checked;
  *         NW9 「…」點開有「新事件」。
- *         NW11 鍵盤焦點來回(2026-12-04 cal2 核對必修 F):焦點在分段選中的那一項 → 縮到下拉鈕(焦點跟到下拉鈕)→ 放回寬變回分段,
+ *         工具列鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」,calendar-parts.spec.md「鍵盤 = 工具列的」):
+ *         TB1 工具列容器 role=toolbar、有名稱;
+ *         TB2 整條只有一個 Tab 停點(進頁還沒碰過時數工具列裡 tabIndex ≥ 0 的東西 = 1)、在裡面按 Tab 焦點離開工具列、Shift+Tab 回到上次停的那一顆;
+ *         TB3 從「今天」連按 → 依序 = 今天 / 上一週 / 下一週 / 日 / 週 / 月 / 議程 / 新事件(分段每一項各一顆,寫死在本閘)、到頭停住;Home / End = 頭 / 尾;
+ *         TB4 分段上 ↑ ↓ 在組裡繞(週 ↓ 月 ↑ 週 ↑ 日 ↑ 議程 ↓ 日)、選中的仍是「週」(方向鍵只移焦點)。
+ *         NW11 鍵盤焦點來回(2026-12-04 cal2 核對必修 F):焦點在分段選中的那一項(2026-12-19 起從「下一週」按 → 走到,工具列整條一站、Tab 會離開工具列)→ 縮到下拉鈕(焦點跟到下拉鈕)→ 放回寬變回分段,
  *             焦點落在選中的那一項(role=radio、aria-checked)、有焦點框(:focus-visible + outline)、方向鍵會換到別的項目 ——
  *             不是停在 role=group 的外框(看不到框、方向鍵沒反應、Tab 整組跳過)。
  *         產品自己組又決定誰先收(2026-12-05 第 12 項;calendar-parts.spec.md「工具列」收合那條;範例「工具列由產品自己組」= 篩選 CalendarToolbarItem
@@ -35,6 +43,8 @@
  *   紅: --selftest 逐一造壞(各自點名的格必須紅):改一處預設排法(新事件搬到檢視切換前面)、子項間距改 12、標題不再撐開、
  *       標題下限被壓成 40、檢視切換多出 40 的左外距(hook 量不到)、下拉選單少一項、「…」選單空了;
  *       收起的產品項仍留在列上(外框 hidden 被行內樣式蓋掉)、「…」選單裡少了收起的篩選、篩選的子選單少了「只看指派給我的」;
+ *       工具列鍵盤:改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)→ TB2 / TB3;分段上的 ← → 不到工具列(第一版:分段自己管 ← →)→ TB3;
+ *       分段上 ↑ ↓ 不到工具列 → TB4;
  *       另以判定表(純函式 judgeNarrow / judgeFocusRoundtrip / judgeProductCollapse,拿正式量到的資料改一格)證明 NW3 / NW4 / NW5 / NW11 會紅,
  *       以及「改了 priority 收的順序沒跟著變」(PR1)、「篩選比新增晚收」(PO1-order)、「同時兩顆「…」」(PO1-single)會紅。
  *       NW11 修前(use-overflow-items.ts 只在焦點「不在」新元素裡才接力)的建置上實跑是紅的(2026-12-04,cal2 報告 (12))。
@@ -46,10 +56,14 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
+/** 對照組同時開幾個瀏覽器(--lanes=<n>) */
+const LANES = lanesFromArgs()
+const VIEWPORT = { width: 1280, height: 800 }
 
 const STORY_DEFAULT = 'design-system-components-calendar-展示--team-week-view'
 const STORY_COMPOSED = 'design-system-components-calendar-展示--toolbar-parts-default-composition'
@@ -85,6 +99,11 @@ const EXPECTED_SIGNATURE = [
 ]
 const VIEW_NAMES = ['日', '週', '月', '議程']
 const CURRENT_VIEW = '週'
+/** TB3:預設排法(週檢視)從「今天」連按 → 依序走到的控件 —— 分段每一項各一顆(W3C APG 工具列範例的 radio group);寫死、不從元件讀 */
+const EXPECTED_WALK = ['今天', '上一週', '下一週', ...VIEW_NAMES, '新事件']
+/** TB4:焦點在「週」上依序按 ↓ ↑ ↑ ↑ ↓ 的落點(到頭繞回) */
+const RADIO_KEYS = ['ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']
+const EXPECTED_RADIO_WALK = ['月', '週', '日', '議程', '日']
 
 /** 標題下限的規格值(唯一住處 calendar-geometry.ts;M37:量「標題寬 ≥ 這個值」,不讀元件算出來的 min-inline-size) */
 const GEOMETRY_SRC = join(process.cwd(), 'packages/design-system/src/components/Calendar/calendar-geometry.ts')
@@ -95,6 +114,22 @@ const SWEEP_WIDE = 820
 const SWEEP_NARROW = 330
 
 const MUTANTS = [
+  // 工具列鍵盤(TB):window 捕獲階段先攔住方向鍵 = 工具列收不到(React 的處理程式掛在根節點,比 window 的捕獲晚)
+  { name: '改前的每顆一站(每顆 tabindex 0、方向鍵不到工具列)', expect: ['TB2', 'TB3'], kbd: true,
+    dom: () => {
+      // 工具列的 roving 一拿到焦點就重排 tabindex:對照組自己也盯著 tabindex、被改就改回 0,才真的是「每顆一站」
+      //(2026-12-19 第一版只在開頭設一次,被 roving 蓋回去,TB2 沒紅 —— 對照組本身失效)
+      const bar = document.querySelector('[data-calendar-toolbar]')
+      const pin = () => { for (const el of bar?.querySelectorAll('button:not([hidden])') ?? []) if (el.getAttribute('tabindex') !== '0') el.setAttribute('tabindex', '0') }
+      pin()
+      if (bar) new MutationObserver(pin).observe(bar, { subtree: true, attributes: true, attributeFilter: ['tabindex'] })
+      window.addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) e.stopPropagation() }, true)
+    } },
+  // 不能只拿掉 data-toolbar-radios:工具列換身分時 React 會把它寫回來(2026-12-25 實跑沒紅)
+  { name: '分段上的 ← → 不到工具列(第一版:分段自己管 ← →)', expect: ['TB3'], kbd: true,
+    dom: () => { window.addEventListener('keydown', (e) => { if (['ArrowRight', 'ArrowLeft'].includes(e.key) && e.target.closest?.('[data-toolbar-radios]')) e.stopPropagation() }, true) } },
+  { name: '分段上 ↑ ↓ 不到工具列(沒有在組裡繞)', expect: ['TB4'], kbd: true,
+    dom: () => { window.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.stopPropagation() }, true) } },
   { name: '改一處預設排法:新事件搬到檢視切換前面', expect: ['TP1', 'TP2'],
     dom: () => { const bar = document.querySelector('[data-calendar-toolbar]'); const create = [...(bar?.children ?? [])].find((el) => el.textContent?.trim() === '新事件'); const group = bar?.querySelector(':scope > [role="radiogroup"]'); if (create && group) bar.insertBefore(create, group) } },
   { name: '子項間距改 12', expect: ['TP2', 'TP3-gap'],
@@ -162,6 +197,27 @@ export function judgeFocusRoundtrip(m) {
     && Boolean(m?.afterArrow) && m.afterArrow.role === 'radio' && m.afterArrow.inGroup && m.afterArrow.name !== m.after.name
   return { id: 'NW11-focus-roundtrip 分段 → 下拉 → 分段後焦點在選中項、有焦點框、方向鍵會動', ok: Boolean(ok),
     detail: m ? `寬 ${say(m.before)} → 窄 ${say(m.mid)} → 放回 ${say(m.after)} → 按 → ${say(m.afterArrow)}` : '量不到' }
+}
+
+/**
+ * TB1–TB4(純函式):k = { role, label, tabStops: [名稱…], walk: [起點, 每按一下 → 之後…], home, end, radioWalk: [每按一下 ↑ / ↓ 之後…],
+ *   checkedAfter, afterTabInside, afterShiftTab, shiftTabFrom }(名稱 = aria-label 或字)。
+ */
+export function judgeToolbarKeyboard(k) {
+  const say = (xs) => (xs ?? []).join(' → ')
+  const walkExpected = [...EXPECTED_WALK, EXPECTED_WALK[EXPECTED_WALK.length - 1]]
+  return [
+    { id: 'TB1 工具列 role=toolbar、有名稱', ok: Boolean(k) && k.role === 'toolbar' && Boolean(k.label), detail: k ? `role=${k.role} 名稱=${k.label ?? '(無)'}` : '量不到' },
+    { id: 'TB2 整條只有一個 Tab 停點、Tab 一下離開、Shift+Tab 回到上次停的那一顆',
+      ok: Boolean(k) && k.tabStops.length === 1 && k.afterTabInside === false && k.afterShiftTab === k.shiftTabFrom,
+      detail: k ? `停點 ${k.tabStops.length}(${k.tabStops.join('、')});Tab 後${k.afterTabInside ? '仍在工具列裡' : '離開工具列'};Shift+Tab 回到「${k.afterShiftTab}」(上次停「${k.shiftTabFrom}」)` : '量不到' },
+    { id: 'TB3 → 依序走過每一顆(分段每一項各一顆)、到頭停住;Home / End = 頭 / 尾',
+      ok: Boolean(k) && JSON.stringify(k.walk) === JSON.stringify(walkExpected) && k.home === EXPECTED_WALK[0] && k.end === EXPECTED_WALK[EXPECTED_WALK.length - 1],
+      detail: k ? `→ ${say(k.walk)}(應為 ${say(walkExpected)});Home「${k.home}」End「${k.end}」` : '量不到' },
+    { id: 'TB4 分段上 ↑ ↓ 在組裡繞、只移焦點',
+      ok: Boolean(k) && JSON.stringify(k.radioWalk) === JSON.stringify(EXPECTED_RADIO_WALK) && k.checkedAfter === CURRENT_VIEW,
+      detail: k ? `從「${CURRENT_VIEW}」按 ${RADIO_KEYS.map((x) => (x === 'ArrowUp' ? '↑' : '↓')).join(' ')}:${say(k.radioWalk)}(應為 ${say(EXPECTED_RADIO_WALK)});選中「${k.checkedAfter}」` : '量不到' },
+  ]
 }
 
 /**
@@ -532,8 +588,12 @@ async function main() {
     const waitFor = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 3000 }).catch(() => null)
     await open(page, STORY_DEFAULT)
     await page.evaluate(setWidthInPage, SWEEP_WIDE)
+    // 2026-12-19 起工具列整條一站(TB):從「下一週」按 → 走到分段選中的那一項(Tab 會離開工具列)
     await page.getByRole('button', { name: '下一週' }).focus()
-    await page.keyboard.press('Tab')
+    for (let i = 0; i < VIEW_NAMES.length + 1; i++) {
+      if (await page.evaluate(() => document.activeElement?.getAttribute('role') === 'radio' && document.activeElement.getAttribute('aria-checked') === 'true')) break
+      await page.keyboard.press('ArrowRight')
+    }
     await waitFor(() => document.activeElement?.getAttribute('role') === 'radio')
     const before = await page.evaluate(describe)
     await page.evaluate(setWidthInPage, Math.floor((req[0] + req[1]) / 2))
@@ -548,10 +608,47 @@ async function main() {
     return { before, mid, after, afterArrow }
   }
 
+  /** TB:工具列鍵盤。進頁還沒碰過時先數停點,再從「今天」走 → / Home / End、在「週」上走 ↑ ↓、最後 Tab 出去再 Shift+Tab 回來 */
+  async function measureToolbarKeyboard(page, mutant) {
+    await open(page, STORY_DEFAULT, { mutant })
+    await page.evaluate(setWidthInPage, SWEEP_WIDE)
+    const nameOf = () => {
+      const a = document.activeElement
+      return a ? (a.getAttribute('aria-label') || a.textContent?.trim() || a.tagName) : '(無)'
+    }
+    const head = await page.evaluate(() => {
+      const bar = document.querySelector('[data-calendar-toolbar]')
+      if (!bar) return null
+      const stops = [...bar.querySelectorAll('*')].filter((el) => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length > 0 && !el.closest('[hidden], [inert]'))
+      return { role: bar.getAttribute('role'), label: bar.getAttribute('aria-label'), tabStops: stops.map((el) => el.getAttribute('aria-label') || el.textContent?.trim() || el.tagName) }
+    })
+    if (!head) return null
+    const press = async (key) => { await page.keyboard.press(key); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r()))); return page.evaluate(nameOf) }
+    await page.getByRole('button', { name: EXPECTED_WALK[0], exact: true }).focus()
+    const walk = [await page.evaluate(nameOf)]
+    for (let i = 0; i < EXPECTED_WALK.length; i++) walk.push(await press('ArrowRight'))
+    const home = await press('Home')
+    const end = await press('End')
+    await press('Home')
+    for (let i = 0; i < 20 && (await page.evaluate(nameOf)) !== CURRENT_VIEW; i++) await press('ArrowRight')
+    const radioWalk = []
+    for (const key of RADIO_KEYS) radioWalk.push(await press(key))
+    const checkedAfter = await page.evaluate(() => document.querySelector('[data-calendar-toolbar] [role="radio"][aria-checked="true"]')?.textContent?.trim() ?? '(無)')
+    const shiftTabFrom = await page.evaluate(nameOf)
+    await page.keyboard.press('Tab')
+    const afterTabInside = await page.evaluate(() => Boolean(document.activeElement?.closest('[data-calendar-toolbar]')))
+    const afterShiftTab = await press('Shift+Tab')
+    return { ...head, walk, home, end, radioWalk, checkedAfter, shiftTabFrom, afterTabInside, afterShiftTab }
+  }
+
   async function runOnce(page, mutant) {
     const results = []
     const check = (id, ok, detail = '') => results.push({ id, ok: Boolean(ok), detail })
     let sweeps = []
+    if (!mutant || mutant.kbd) {
+      results.push(...judgeToolbarKeyboard(await measureToolbarKeyboard(page, mutant)))
+      if (mutant) return { results, sweeps }
+    }
     if (!mutant || (!mutant.narrow && !mutant.menus && !mutant.product && !mutant.productMenu)) {
       const def = await measure(page, STORY_DEFAULT, mutant)
       const composed = await measure(page, STORY_COMPOSED, null)
@@ -665,7 +762,7 @@ async function main() {
     const browser = await launchBrowser()
     try {
       // 沙箱參數(--single-process)下一個 browser 只能開一個 context:整支只開一頁,每一趟換 story 時導覽(注入的樣式 / 監聽隨導覽清掉)
-      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+      const page = await browser.newPage({ viewport: VIEWPORT })
       const { results: base, sweeps } = await runOnce(page, null)
       for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
       fail = base.filter((r) => !r.ok).length
@@ -673,13 +770,18 @@ async function main() {
         // 基準 = 一趟完整判定(npm 別名與 CI 只跑 --selftest,2026-12-05 BL-261):基準紅就是產品裁決,上面已逐格印出紅在哪
         if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
         else {
-          for (const mutant of MUTANTS) {
-            const { results: res } = await runOnce(page, mutant)
+          // 每條 lane 一個自己的瀏覽器(同一個瀏覽器只開得了一個 context);基準那一個先關掉。結果照 MUTANTS 順序印
+          await browser.close()
+          const judgeMutant = ({ results: res }, mutant) => {
             const red = res.filter((r) => !r.ok).map((r) => r.id)
             const caught = mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix)))
             console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? `點名 ${mutant.expect.join(' / ')}` : `沒有全部點名(應紅 ${mutant.expect.join(' / ')},實紅 ${red.join(' / ') || '無'})`}`)
             if (!caught) missed++
           }
+          await runLanes({
+            items: MUTANTS, lanes: LANES, onResult: judgeMutant, run: (mutant, lane) => runOnce(lane.page, mutant),
+            ...pageLanes({ launch: launchBrowser, openPage: (b) => b.newPage({ viewport: VIEWPORT }) }),
+          })
           for (const row of (runOnce.tableRows = judgeTable(sweeps))) {
             console.log(`${row.caught ? '✓' : '✗'} 對照組「${row.name}」${row.caught ? `點名 ${row.expect.join(' / ')}` : `沒有點名(實紅 ${row.red.join(' / ') || '無'})`}`)
             if (!row.caught) missed++

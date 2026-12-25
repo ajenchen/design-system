@@ -16,7 +16,7 @@
  *       prepareStableScreenshot 之後轉圈(CSS 動畫或 SVG SMIL)相隔 350ms 的兩張不同、清快取後縮小顯示的圖畫成空白;圖片就緒又呼叫 decode() —— 任一成立即紅。
  *       對照組:不帶 pendingTimers 的同一題 5 次內可達「提示還沒出現」、沒先準備的轉圈(CSS / SMIL 各一)兩張不同、把 decode() 放回的副本被靜態查抓到
  *   綠: 正常 story 必須成功;圖晚 2.5 秒到、CSS 背景圖晚 2 秒到、版面長完才掛上的晚到圖、互動後才掛上的圖都必須等到(關掉 images 的對照量到還沒載完);
- *       RFC 保留名稱與同源 404 照拍(列在 deterministicFailures)、視窗外 lazy 圖不等;示範圖主機預設換成同尺寸本機合成圖(321×123);story 檔故意晚 3 秒才到(同一段固定睡 600ms 必然看不到)、play 1.5 秒後才把焦點移走、渲染完成後版面還要長 45 個影格、允許 afterEach 時卡在 afterEach 的 story、管理介面 iframe 裡的 story、preview 靜止但管理介面還要重畫 45 個影格、preview 等待途中自己重新載入一次,都必須等到並成功 —— 全部是本機造的合成 Storybook 頁(startA11yStaticServer 供檔 + page.route 攔截),判定只看訊號本身、與機器快慢無關;有 storybook-static 時另在真實建置上驗同樣三題(真實 story 成功、不存在的 id、被擋的 story 檔)。同檔另驗同一支 lib 的指標落點(2026-10-01):ownSurfacePosition 必須點在觸發欄位自己的表面(不在 Tag / 頭像 / 按鈕 / Radix 觸發點上)、整格被蓋住回 ok:false,parkPointer 必須停在沒有滑過反應的位置 —— 合成頁與真實建置(PeoplePicker「多人 × 欄位內搜尋」第 3 格正中央是頭像)兩面:舊點法(點正中央、指標留在原地)必須重現「名片卡蓋住下一格」,helper 必須讓下一格點得到
+ *       RFC 保留名稱與同源 404 照拍(列在 deterministicFailures)、視窗外 lazy 圖不等;示範圖主機預設換成同尺寸本機合成圖(321×123);story 檔故意晚 3 秒才到(同一段固定睡 600ms 必然看不到)、play 1.5 秒後才把焦點移走、渲染完成後版面還要長 45 個影格、允許 afterEach 時卡在 afterEach 的 story、管理介面 iframe 裡的 story、preview 靜止但管理介面還要重畫 45 個影格、preview 等待途中自己重新載入一次,都必須等到並成功 —— 全部是本機造的合成 Storybook 頁(startA11yStaticServer 供檔 + page.route 攔截),判定只看訊號本身、與機器快慢無關;有 storybook-static 時另在真實建置上驗同樣三題(真實 story 成功、不存在的 id、被擋的 story 檔)。同檔另驗同一支 lib 的指標落點(2026-10-01):ownSurfacePosition 必須點在觸發欄位自己的表面(不在 Tag / 頭像 / 按鈕 / Radix 觸發點上)、整格被蓋住回 ok:false,parkPointer 必須停在沒有滑過反應的位置 —— 合成頁與真實建置(PeoplePicker「多人 × 欄位內搜尋」第 3 格正中央是頭像)兩面:指標停在正中央、或點完留在原地就開下一則,必須重現「名片卡打開、蓋住下一格」;停在 ownSurfacePosition 給的點一樣久、或先 parkPointer 再開,必須不開、下一格點得到
  *
  * 為什麼有這支(2026-09-25):四支閘各自長出一份「等 story 真的畫完」,收斂成 openStory 之後,
  * 原本散在各閘 selftest 裡驗「等待本身」的對照組(focus-geometry 的不存在 id / 刪 chunk、overflow 的晚到 +N /
@@ -24,10 +24,8 @@
  *
  * Run: `node scripts/tests/test-open-story.mjs [--static-dir <Storybook 建置>] [--require-storybook-build]`
  *   預設另驗 ./storybook-static(存在時);`--require-storybook-build`(CI 用)= 沒有建置就紅,不准只跑合成頁。
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何 `page.goto` 之後要抓元素的閘,一律等**那個元素本身**(`waitForSelector`)」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」
  */
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -35,7 +33,8 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { managedScriptPathsOnDisk } from '../lib/script-placement.mjs'
-import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
+import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, untilSettled, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const ARGV = process.argv.slice(2)
@@ -266,7 +265,7 @@ try {
   const lateRoute = /\/assets\/late\.js(\?.*)?$/
   await page.route(lateRoute, async (route) => { held++; await new Promise((r) => setTimeout(r, 3000)); await route.continue().catch(() => {}) })
   await page.goto(url('late'), { waitUntil: 'load' })
-  await page.waitForTimeout(600)
+  await page.waitForTimeout(600) // 固定等待:對照組:被淘汰的「載入後睡 600ms」
   const bySleep = await page.evaluate(() => Boolean(document.querySelector('[data-late]')))
   const late = await attempt(page, url('late'), { waitFor: '[data-late]', notFound: server.notFound })
   await page.unroute(lateRoute)
@@ -421,7 +420,12 @@ try {
     check('waitForStoryRender 的前置:管理介面開得起來', false, short(base.error.message))
   } else {
     const frame = base.value.frame
-    const switchTo = (id) => frame.evaluate((target) => { location.href = target }, `iframe.html?id=${encodeURIComponent(id)}&viewMode=story`).catch(() => {})
+    // 等 iframe 真的換頁才回來:前一則停在錯誤頁時,慢機器上還沒換頁就開始等,讀到的是前一則的錯誤(2026-12-23 CI 紅一次)
+    const switchTo = async (id) => {
+      const moved = page.waitForEvent('framenavigated', { predicate: (f) => f === frame })
+      await frame.evaluate((target) => { location.href = target }, `iframe.html?id=${encodeURIComponent(id)}&viewMode=story`).catch(() => {})
+      await moved
+    }
     let frameNavigations = 0
     const countNavigations = (f) => { if (f === frame) frameNavigations++ }
     page.on('framenavigated', countNavigations)
@@ -445,7 +449,7 @@ try {
         && noId && noTarget,
       `重新載入=${reloaded.ok ? `成功(frame 導覽 ${frameNavigations} 次,畫面${reloadedShown ? '是' : '不是'}第二次載入)` : short(reloaded.error.message)};`
       + `別的 story=${wrong.ok ? '成功(錯)' : wrong.error.kind};404=${blockedWait.ok ? '成功(錯)' : blockedWait.error.failedRequests.join(',') || blockedWait.error.kind};`
-      + `不存在的 id=${missingWait.ok ? '成功(錯)' : missingWait.error.kind};TypeError=${noId}/${noTarget}`)
+      + `不存在的 id=${missingWait.ok ? '成功(錯)' : `${missingWait.error.kind}(${short(missingWait.error.storybookError)})`};TypeError=${noId}/${noTarget}`)
   }
 
   // ── settleAfterInteraction:互動之後等靜止(2026-09-25,待辦總帳 C5)──────────────────────────────
@@ -476,13 +480,13 @@ try {
     const reset = () => interactionPage.setContent(INTERACTION_HTML)
     const overlayState = () => interactionPage.evaluate(() => { const d = document.getElementById('ov'); return d ? Number(getComputedStyle(d).opacity) : null })
     // (a)
-    await reset(); await interactionPage.click('#late'); await interactionPage.waitForTimeout(260)
+    await reset(); await interactionPage.click('#late'); await interactionPage.waitForTimeout(260) // 固定等待:對照組:被淘汰的「互動後睡 260ms」
     const lateBySleep = await overlayState()
     await reset(); await interactionPage.click('#late')
     const lateSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 10_000 })
     const lateByHelper = await overlayState()
     // (b)
-    await reset(); await interactionPage.click('#fade'); await interactionPage.waitForTimeout(260)
+    await reset(); await interactionPage.click('#fade'); await interactionPage.waitForTimeout(260) // 固定等待:對照組:被淘汰的「互動後睡 260ms」
     const fadeBySleep = await overlayState()
     await reset(); await interactionPage.click('#fade')
     const fadeSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 10_000 })
@@ -542,6 +546,7 @@ try {
     // (e) 先做:installPendingTimerLedger 會在這個分頁掛 init script(之後每份文件都有帳本),沒有帳本的文件只能在那之前造
     await freshTimerPage({ ledger: false })
     const missingSettle = await settleAfterInteraction(page, { frames: 10, pendingTimers: true })
+    const untilMissing = await untilSettled(page, '滑過匯出鈕').then(() => null, (error) => error)
     let missingError = null
     try { await waitForImages(page, { pendingTimers: true, label: 'no-ledger' }) } catch (error) { missingError = error }
     // (a) 對照組:不帶 pendingTimers(= 修正前的判定),5 次內有一次回來時還沒有提示就算可達
@@ -560,6 +565,10 @@ try {
       const verdict = await waitForImages(page, { pendingTimers: true, label: 'export-tooltip' })
       withTimers.push({ tip: await tipState(), timerFrames: verdict.settle?.timerFrames ?? 0 })
     }
+    // (h) untilSettled(BL-821,互動之後固定睡 N 毫秒的替代)= 同一份判定、等不到直接丟:沒有帳本 → timer-ledger;提示 600ms 後才掛上 → 回來時已在、淡入跑完
+    await freshTimerPage({ ledger: true })
+    await page.hover('#export')
+    const untilTip = await untilSettled(page, '滑過匯出鈕').then(async (v) => ({ timerFrames: v.timerFrames ?? 0, tip: await tipState() }), (error) => ({ error }))
     // (b)(c)(g)
     await freshTimerPage({ ledger: true })
     const transparency = await page.evaluate(() => new Promise((resolve) => {
@@ -575,6 +584,7 @@ try {
     await freshTimerPage({ ledger: true })
     await page.evaluate(() => { const poll = () => setTimeout(poll, 100); poll() })
     const pollingSettle = await settleAfterInteraction(page, { frames: 10, capMs: 1500, pendingTimers: true })
+    const untilPolling = await untilSettled(page, '按下重新整理', { capMs: 1500 }).then(() => null, (error) => error)
     let pollingError = null
     try { await waitForImages(page, { pendingTimers: true, settleTimeoutMs: 1500, label: 'polling-feed' }) } catch (error) { pollingError = error }
     await page.goto('about:blank') // 收掉輪詢迴圈
@@ -595,6 +605,11 @@ try {
     const badWait = await throwsTypeError(() => waitForImages(page, { pendingTimers: true, settleFrames: 0 }))
     const badSettle = await throwsTypeError(() => settleAfterInteraction(page, { pendingTimers: 1 }))
     const badInstall = await throwsTypeError(() => installPendingTimerLedger(null))
+    check('untilSettled:600ms 後才掛上的提示等得到(淡入跑完);永遠有計時器在排隊 → 丟 dom-not-settled、說出剛做了什麼與延遲;沒有帳本 → 丟 timer-ledger(都不當成「停了」)',
+      untilTip.tip === 1 && untilTip.timerFrames > 0
+        && untilPolling instanceof StoryRenderInstrumentError && untilPolling.kind === 'dom-not-settled' && untilPolling.message.includes('按下重新整理之後') && untilPolling.message.includes('100ms')
+        && untilMissing instanceof StoryRenderInstrumentError && untilMissing.kind === 'timer-ledger',
+      `提示=${untilTip.error ? short(untilTip.error.message) : `${untilTip.tip}(等計時器 ${untilTip.timerFrames} 格)`};輪詢=${untilPolling ? short(untilPolling.message) : '沒丟(錯)'};沒有帳本=${untilMissing ? untilMissing.kind : '沒丟(錯)'}`)
     check(`計時器帳本(門檻 ${PENDING_TIMER_HORIZON_MS}ms):滑過後 600ms 才掛上的提示 —— 只看影格的 settle 回來時還沒有(5 次內可達),帶 pendingTimers 的 waitForImages 兩次都等到提示在、淡入跑完`,
       bare?.settled.ok && bare.tip === null && withTimers.every((r) => r.tip === 1 && r.timerFrames > 0),
       `只看影格=${bare?.tip};帶計時器=${withTimers.map((r) => `${r.tip}(等計時器 ${r.timerFrames} 格)`).join(' / ')}`)
@@ -634,14 +649,14 @@ try {
     let bareDiffer = false
     for (let i = 0; i < 5 && !bareDiffer; i++) {
       await page.goto('about:blank'); await page.setContent(SPIN_HTML)
-      const first = digest(await spinnerShot()); await page.waitForTimeout(350)
+      const first = digest(await spinnerShot()); await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
       bareDiffer = first !== digest(await spinnerShot())
     }
     await page.goto('about:blank'); await page.setContent(SPIN_HTML)
     const prepA = await prepareStableScreenshot(page, { label: 'spinner' })
     const stableA = digest(await spinnerShot())
     await page.goto('about:blank'); await page.setContent(SPIN_HTML)
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
     const prepB = await prepareStableScreenshot(page, { label: 'spinner' })
     const stableB = digest(await spinnerShot())
     check('prepareStableScreenshot:轉圈相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 毫秒)',
@@ -655,14 +670,14 @@ try {
     let smilBareDiffer = false
     for (let i = 0; i < 5 && !smilBareDiffer; i++) {
       await page.goto('about:blank'); await page.setContent(SMIL_HTML)
-      const first = digest(await smilShot()); await page.waitForTimeout(350)
+      const first = digest(await smilShot()); await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
       smilBareDiffer = first !== digest(await smilShot())
     }
     await page.goto('about:blank'); await page.setContent(SMIL_HTML)
     const smilPrepA = await prepareStableScreenshot(page, { label: 'smil' })
     const smilStableA = digest(await smilShot())
     await page.goto('about:blank'); await page.setContent(SMIL_HTML)
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(350) // 固定等待:讓動畫走到別的相位(被驗的條件)
     const smilPrepB = await prepareStableScreenshot(page, { label: 'smil' })
     const smilStableB = digest(await smilShot())
     check('prepareStableScreenshot:SVG SMIL 動畫相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 秒)',
@@ -689,10 +704,12 @@ try {
     // (c)
     const libSource = readFileSync(join(ROOT, 'scripts/lib/launch-browser.mjs'), 'utf8')
     const frameImagesBody = (text) => { const start = text.indexOf('function awaitFrameImages('); return text.slice(start, text.indexOf('\nfunction ', start + 10)) }
-    const callsDecode = (text) => /\.decode\(\)/.test(frameImagesBody(text).replace(/\/\/[^\n]*/g, ''))
+    const callsDecode = (text) => /\.decode\(\)/.test(frameImagesBody(maskComments(text, { kind: 'ts' })))
     const mutant = libSource.replace("return { url, state: 'loaded' }\n  }\n  const settleBackground", "await img.decode()\n    return { url, state: 'loaded' }\n  }\n  const settleBackground")
     check('圖片就緒不呼叫 decode()(靜態查 awaitFrameImages);把 decode() 放回的副本被抓到(對照組)',
-      frameImagesBody(libSource).length > 200 && !callsDecode(libSource) && mutant !== libSource && callsDecode(mutant),
+      frameImagesBody(libSource).length > 200 && !callsDecode(libSource) && mutant !== libSource && callsDecode(mutant)
+        // 註解記號在字串裡、違規在後面(BL-817 同族)→ 照抓;只在註解裡提到 → 不算
+        && callsDecode("function awaitFrameImages() {\n  const glob = 'image/*'\n  img.decode()\n  /* 說明 */\n}\nfunction next() {}") && !callsDecode('function awaitFrameImages() {\n  // img.decode()\n}\nfunction next() {}'),
       `目前呼叫 decode()=${callsDecode(libSource)};放回的副本被抓到=${mutant !== libSource && callsDecode(mutant)}`)
     // (d)
     const badPage = await throwsTypeError(() => prepareStableScreenshot(null))
@@ -724,7 +741,7 @@ try {
       </script></body></html>`
     const reset = async () => { await focusPage.setContent(FOCUS_HTML); await focusPage.focus('#field') }
     const activeId = () => focusPage.evaluate(() => document.activeElement?.id ?? null)
-    await reset(); await focusPage.click('#late'); await focusPage.waitForTimeout(30)
+    await reset(); await focusPage.click('#late'); await focusPage.waitForTimeout(30) // 固定等待:對照組:被淘汰的「睡 30ms」
     const lateBySleep = await activeId()
     await reset(); await focusPage.click('#late')
     const lateStable = await waitForFocusStable(focusPage, { frames: 10, capMs: 10_000 })
@@ -748,8 +765,8 @@ try {
 
   // ── ownSurfacePosition + parkPointer:點觸發欄位自己的表面、開關後指標停到中性位置(2026-10-01)──────────────
   // 取代全掃閘「點正中央、點完指標留在原地」的代理(M37)。合成頁照真的形狀造:第一格觸發欄位的正中央是一顆 Tag 頭像,
-  // 滑過 / 聚焦頭像就開一張卡(同 Radix HoverCard 的觸發),卡片蓋住第二格。兩面都要成立:
-  //   (a) 舊寫法(handle.click() 點正中央、指標留在原地)→ 卡片打開、第二格的 trial click 失敗(= overlay-footer-gutter 在「多人 × 欄位內搜尋」紅的形狀);
+  // 指標停在頭像上就開一張卡(同名片卡,只差這裡不等開啟延遲;滑鼠點下去的焦點不開),卡片蓋住第二格。兩面都要成立:
+  //   (a) 舊寫法(handle.click() 點正中央、指標留在原地)→ 指標停在頭像上、卡片打開,第二格的 trial click 失敗(= overlay-footer-gutter 在「多人 × 欄位內搜尋」紅的形狀);
   //   (b) helper:ownSurfacePosition 找到的點不在 Tag / 頭像 / 按鈕 / Radix 觸發點上,按下去開的是欄位自己的選單、卡片沒開;
   //       parkPointer 停的位置沒有滑過反應;之後第二格點得到。
   //   (c) 整格被遮罩蓋住 → ok:false(呼叫端當「被蓋住」計數,不得退回正中央);(d) 右下角有會滑過反應的東西 → parkPointer 換下一個候選;
@@ -771,7 +788,6 @@ try {
         const avatar = document.getElementById('avatar')
         const openCard = () => { if (document.getElementById('card')) return; const c = document.createElement('div'); c.id = 'card'; c.style.cssText = 'position:absolute;left:30px;top:80px;width:340px;height:100px;background:#333'; document.body.appendChild(c) }
         avatar.addEventListener('pointerenter', openCard)
-        avatar.addEventListener('focus', openCard)
         for (const id of ['t1', 't2']) document.getElementById(id).addEventListener('click', (e) => { if (e.target.closest('#avatar, button')) return; document.getElementById(id).dataset.opened = String(Number(document.getElementById(id).dataset.opened || 0) + 1) })
       })()
       </script></body></html>`
@@ -1074,7 +1090,8 @@ try {
     const stripped = writers.map(([name, text]) => [name, text.replace(/demoImages\s*:\s*[^,}\n]+,?\s*/g, '')])
     const controlCaught = stripped.every(([, text]) => callOptions(text).some((call) => !/demoImages\s*:/.test(call)))
     check('寫已提交基準圖的程式(呼叫 prepareVisualBaselineFile)每個 openStory 都明寫 demoImages;拿掉之後的副本會被抓到(對照組)',
-      writers.length >= 2 && implicit.length === 0 && controlCaught,
+      // 查法沒壞的下限 = 查得到現役寫基準的那一支;另一支 peoplepicker-baseline 與它那組截圖 0.1.0-beta.168 一起退場,PeoplePicker 改由 visual-audit 的 curated 兩張守
+      writers.some(([name]) => name === 'visual-audit.mjs') && implicit.length === 0 && controlCaught,
       `寫基準的程式:${writers.map(([name]) => name).join(', ') || '(無 —— 查法壞了)'};沒明寫:${implicit.join(', ') || '無'};對照組抓到=${controlCaught}`)
   }
 
@@ -1137,38 +1154,69 @@ try {
           offState?.feature === false && offState.booted === false && onState?.feature === true && onState.booted === true && switchRejected,
           `預設=${JSON.stringify(offState)};storybookHighlight:true=${JSON.stringify(onState)};換模式 TypeError=${switchRejected}`)
       }
-      // ownSurfacePosition + parkPointer 的真實對照(2026-10-01):PeoplePicker「多人 × 欄位內搜尋」第 3 格的正中央是「Eric Tsai」Tag 的頭像 ——
-      // 全掃閘(overlay-footer-gutter / select-all-footer)舊的點法在這一則紅過。舊點法必須重現「名片卡打開、蓋住第 4 格」,helper 必須讓第 4 格點得到、開得起來。
-      // 前提(正中央真的落在頭像上)不成立 = 這組對照失去牙齒,照樣紅 —— 換一則正中央落在頭像上的觸發欄位,不准默默放行。
+      // ownSurfacePosition + parkPointer 的真實對照(2026-10-01;重現法 2026-12-23 換過):PeoplePicker「多人 × 欄位內搜尋」第 3 格的正中央是
+      // 「Eric Tsai」Tag 的頭像 —— 全掃閘(overlay-footer-gutter / select-all-footer)點正中央的寫法在這一則紅過。當時滑鼠點下去就開名片卡;
+      // 現在點下去的焦點不開(hover-card.spec.md「Keyboard 行為」),會開的是**指標停在頭像上**超過開啟延遲。兩組對照,每組兩面只差一件事:
+      //   停:指標停在正中央 → 卡片打開、蓋住第 4 格;停在 ownSurfacePosition 給的點 → 一樣久也不開、第 4 格點得到。
+      //   留:點完正中央、按 Esc、接著開下一則(全掃閘就是同一個分頁一則接一則;這裡重開同一則)→ 頭像剛好在指標底下,卡片自己打開、
+      //       蓋住第 4 格;開下一則之前先 parkPointer → 一樣久也不開、第 4 格點得到。
+      // 另外照全掃閘的完整走法走一遍:點自己的表面開的是選單,關掉、停到中性位置之後,第 4 格點得到也開得起來。
+      // 前提(正中央真的落在頭像上)不成立 = 這兩組對照失去牙齒,照樣紅 —— 換一則正中央落在頭像上的觸發欄位,不准默默放行。
       {
         const id = 'design-system-components-peoplepicker-展示--multi-inline-search'
+        // 開啟延遲讀它唯一的住處;「不開」要看滿三倍,免得慢機器上晚開的卡被讀成沒開
+        const cardDelay = Number(/export const MOTION_DELAY_RICH_MS = (\d+)/u.exec(readFileSync(join(ROOT, 'packages/design-system/src/tokens/motion/motion.ts'), 'utf8'))?.[1])
         const covered = (h) => h.click({ trial: true, timeout: 2_000 }).then(() => false, () => true)
-        const hoverCardShown = () => page.waitForFunction(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
-          .some((w) => !w.querySelector('[cmdk-root]') && w.getBoundingClientRect().height > 60), null, { timeout: 5_000, polling: 'raf' }).then(() => true, () => false)
-        const openAndGrab = async () => {
-          // 導覽不會移動指標:上一次停在頭像上的指標,在新載入的同一則 story 上照樣停在頭像上 → 先停到中性位置再開始(兩面同一個起點)
-          await page.mouse.move(1, 1)
+        const hoverCardShown = (timeout = 5_000) => page.waitForFunction(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+          .some((w) => !w.querySelector('[cmdk-root]') && w.getBoundingClientRect().height > 60), null, { timeout, polling: 'raf' }).then(() => true, () => false)
+        // 開這一則、不碰指標:導覽不會移動指標,上一次停在哪,新載入的頁面上就還在哪
+        const openNext = async () => {
           await openStory(page, `${real.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { settleFrames: 10, notFound: real.notFound })
-          await parkPointer(page)
-          await settleAfterInteraction(page, { frames: 10 })
           const handles = await page.locator('[role="combobox"]:visible').elementHandles()
           return { third: handles[2], fourth: handles[3] }
+        }
+        // 每一面的起點相同:先把上一面留下的指標移到中性位置
+        const openAndGrab = async () => {
+          await page.mouse.move(1, 1)
+          const fields = await openNext()
+          await parkPointer(page)
+          await settleAfterInteraction(page, { frames: 10 })
+          return fields
+        }
+        const clickCenterThenEscape = async (field) => {
+          await field.click({ timeout: 10_000 })
+          await settleAfterInteraction(page, { frames: 10 })
+          await page.keyboard.press('Escape')
+          await settleAfterInteraction(page, { frames: 10 })
         }
         if (!index.entries[id]) {
           check(`真實建置:指標落點對照組的 story ${id} 存在`, false, 'index.json 裡找不到 —— 這組對照失效,要換一則正中央落在頭像上的觸發欄位')
         } else {
-          // 舊點法:點正中央、指標留在原地
-          const old = await openAndGrab()
-          const centerOnAvatar = await old.third.evaluate((el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-avatar-size]') })
-          await old.third.click({ timeout: 10_000 })
-          await settleAfterInteraction(page, { frames: 10 })
-          await page.keyboard.press('Escape')
-          await settleAfterInteraction(page, { frames: 10 })
-          const oldCard = await hoverCardShown()
-          const oldCovered = await covered(old.fourth)
-          // helper:點自己的表面、開關之後把指標停到中性位置
+          // 停在正中央
+          const rest = await openAndGrab()
+          const centerOnAvatar = await rest.third.evaluate((el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[data-avatar-size]') })
+          await rest.third.hover({ timeout: 10_000 })
+          const restCard = await hoverCardShown()
+          const restCovered = await covered(rest.fourth)
+          // 停在自己的表面,一樣久
+          const own = await openAndGrab()
+          const at = await ownSurfacePosition(own.third)
+          if (at.ok) await own.third.hover({ position: at.position, timeout: 10_000 })
+          const ownCard = await hoverCardShown(cardDelay * 3)
+          const ownCovered = await covered(own.fourth)
+          // 留在原地就開下一則
+          await clickCenterThenEscape((await openAndGrab()).third)
+          const left = await openNext()
+          const leftCard = await hoverCardShown()
+          const leftCovered = await covered(left.fourth)
+          // 先停到中性位置再開下一則
+          await clickCenterThenEscape((await openAndGrab()).third)
+          await parkPointer(page)
+          const parked = await openNext()
+          const parkedCard = await hoverCardShown(cardDelay * 3)
+          const parkedCovered = await covered(parked.fourth)
+          // 全掃閘的完整走法
           const neu = await openAndGrab()
-          const at = await ownSurfacePosition(neu.third)
           if (at.ok) await neu.third.click({ position: at.position, timeout: 10_000 })
           await settleAfterInteraction(page, { frames: 10 })
           const thirdOpened = await neu.third.getAttribute('aria-expanded')
@@ -1183,10 +1231,13 @@ try {
           await settleAfterInteraction(page, { frames: 10 })
           const fourthOpened = await neu.fourth.getAttribute('aria-expanded')
           await page.keyboard.press('Escape')
-          check('真實建置:正中央落在 Tag 頭像的觸發欄位 —— 舊點法開了名片卡、蓋住下一格;ownSurfacePosition + parkPointer 開的是選單、下一格點得到也開得起來',
-            centerOnAvatar && oldCard && oldCovered && at.ok && thirdOpened === 'true' && !newCovered && at4.ok && fourthOpened === 'true',
-            `前提(正中央是頭像)=${centerOnAvatar};舊:名片卡=${oldCard} 第 4 格被蓋=${oldCovered};`
-            + `helper:第 3 格${at.ok ? `點在 ${at.hit}、開了=${thirdOpened}` : `ok:false(${at.why})`} 第 4 格被蓋=${newCovered} 開了=${fourthOpened}`)
+          check('真實建置:正中央落在 Tag 頭像的觸發欄位 —— 指標停在正中央、或點完留在原地就開下一則,名片卡打開、蓋住下一格;ownSurfacePosition 給的點停一樣久、或先 parkPointer 再開,都不開、下一格點得到;照完整走法開的是選單、下一格開得起來',
+            cardDelay > 0 && centerOnAvatar && restCard && restCovered && leftCard && leftCovered
+              && at.ok && !ownCard && !ownCovered && !parkedCard && !parkedCovered
+              && thirdOpened === 'true' && !newCovered && at4.ok && fourthOpened === 'true',
+            `前提(正中央是頭像)=${centerOnAvatar}、開啟延遲=${cardDelay}ms;停在正中央:名片卡=${restCard} 第 4 格被蓋=${restCovered};留在原地:名片卡=${leftCard} 被蓋=${leftCovered};`
+            + `停在${at.ok ? `自己的表面(${at.hit})` : `—— ok:false(${at.why})`}:名片卡=${ownCard} 被蓋=${ownCovered};先 parkPointer:名片卡=${parkedCard} 被蓋=${parkedCovered};`
+            + `完整走法:第 3 格開了=${thirdOpened} 第 4 格被蓋=${newCovered} 開了=${fourthOpened}`)
         }
       }
     } finally { await real.stop() }

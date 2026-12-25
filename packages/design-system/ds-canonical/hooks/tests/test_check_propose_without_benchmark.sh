@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_propose_without_benchmark.sh"
 [ ! -f "$HOOK" ] && { echo "FATAL"; exit 1; }
 PASS=0; FAIL=0
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -36,7 +36,7 @@ if [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL: sh
 
 # Test 4:true-positive + transcript with < 2 WebFetch → inject
 echo "Test 4: true-positive + 0 fetch in transcript → inject"
-TMP_TR=$(mktemp)
+TMP_TR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 echo '{"message":{"role":"user","content":"hello"}}' > "$TMP_TR"
 run "建議.方案 sidebar collapse" "$TMP_TR"
 # 建議.方案 matches the tightened regex
@@ -161,7 +161,7 @@ else
   echo "  FAIL: 問句注入仍是舊措辭或缺新三點:$STDOUT"; FAIL=$((FAIL+1))
 fi
 
-# ── 2026-11-25:提到額度 → 注入一行指向 feedback_orchestration_verify_before_scale.md「交接常備與額度」──
+# ── 2026-11-25:提到額度 → 注入一行指向 multi-agent-orchestration.md 第 5 條(交接常備與額度)──
 quota_hit() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("交接常備與額度"))' <<<"$STDOUT" >/dev/null 2>&1; }
 quota_case() { # $1 = 期望 hit / silent,$2 = prompt,$3 = hook(預設本檔的 HOOK)
   STDOUT=$(jq -n --arg p "$2" '{hook_event_name:"UserPromptSubmit",prompt:$p,transcript_path:"/tmp/missing-transcript"}' | bash "${3:-$HOOK}")
@@ -226,6 +226,71 @@ question_frame_case silent "$(printf 'Another Claude session sent a message:\n<c
 echo "Test 42: 同一句由 user 自己打 → 照舊注入(對照組的另一面)"
 question_frame_case hit "剩下兩項要不要併進 BL-497?"
 
+# Test 43–50(2026-12-19,BL-497 (2) / BL-700 (2) 兩面對照;M37「role=user 的輸入 ≠ user 說的話」、M32 先證明會紅):
+# 框的判斷只剩一份 —— release-consent-language.mjs 的 userVoiceOfPrompt(release-workflow.json nonUserFrames / nonUserPreambles);
+# 額度與 M26 同族一起改成只看 user 自己打的字;排程提示(同一份對話紀錄裡 CronCreate 的 prompt 逐字相同)整組不注入。
+NOTICE_WITH_QUOTA="$(printf '<task-notification>\n<task-id>b2</task-id>\n<summary>Agent \"x\" completed: 我的額度剩 12%%,交棒</summary>\n</task-notification>')"
+NOTICE_WITH_PROPOSE="$(printf '<task-notification>\n<task-id>b3</task-id>\n<summary>Agent \"x\" completed: 建議做法 A,propose me 3 options</summary>\n</task-notification>')"
+TR_NOFETCH="$TMP_DIR/no-fetch-transcript.jsonl"
+printf '%s\n' '{"type":"user","message":{"role":"user","content":"hello"}}' >"$TR_NOFETCH"
+m26_hit() { jq -e '.governanceContext.message | contains("M26 Propose-without-benchmark")' <<<"$STDOUT" >/dev/null 2>&1; }
+voice_case() { # $1 = 期望 hit / silent,$2 = 判哪一段(ask / quota / m26),$3 = prompt,$4 = transcript(預設沒有),$5 = hook(預設本檔的 HOOK)
+  STDOUT=$(printf '%s' "$3" | jq -Rs --arg t "${4:-/tmp/missing-transcript}" '{hook_event_name:"UserPromptSubmit",prompt:.,transcript_path:$t}' | bash "${5:-$HOOK}")
+  case "$2" in ask) ask_first && got=hit || got=silent ;; quota) quota_hit && got=hit || got=silent ;; m26) m26_hit && got=hit || got=silent ;; esac
+  if [ "$got" = "$1" ]; then echo "  PASS($got)"; PASS=$((PASS+1)); else echo "  FAIL: 期望 $1、實際 $got($2):$(printf '%s' "$3" | head -c 120)"; FAIL=$((FAIL+1)); fi
+}
+echo "Test 43: 背景通知之後 user 自己打的問句 → 照舊注入(舊寫法只看第一行行首,第一行是框就整則跳過)"
+voice_case hit ask "$(printf '<task-notification>\n<task-id>b1</task-id>\n<summary>done</summary>\n</task-notification>\n剩下兩項要不要併進 BL-497?')"
+echo "Test 44: 背景通知裡提到額度 → 不注入額度提示(同族;改前會注入)"
+voice_case silent quota "$NOTICE_WITH_QUOTA"
+echo "Test 45: 同一則背景通知後面 user 自己提到額度 → 照舊注入(對照組的另一面)"
+voice_case hit quota "$(printf '%s\n我的額度，還剩 21%%' "$NOTICE_WITH_QUOTA")"
+echo "Test 46: 背景通知裡的 propose 觸發字 + 對話紀錄沒有 fetch → 不注入 M26(同族;改前會注入)"
+voice_case silent m26 "$NOTICE_WITH_PROPOSE" "$TR_NOFETCH"
+echo "Test 47: user 自己打的 propose 觸發字 + 沒有 fetch → 照舊注入 M26(對照組的另一面)"
+voice_case hit m26 "propose me 3 options for the sidebar" "$TR_NOFETCH"
+
+# BL-700 (2):排程提示。夾具 = 2026-12-18 協調者真實排程的形狀(CronCreate tool_use 在 assistant 那一筆,送進來的 prompt 與它逐字相同)
+SCHEDULED_PROMPT='ds-168 協調者定時巡檢(排程觸發,不是擁有者打的字)。額度剩 30% 嗎?propose me 3 options 之前先看通知。'
+TR_CRON="$TMP_DIR/cron-transcript.jsonl"
+jq -nc --arg p "$SCHEDULED_PROMPT" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_fixture",name:"CronCreate",input:{cron:"7 * * * *",prompt:$p,recurring:true}}]}}' >"$TR_CRON"
+cat "$TR_NOFETCH" >>"$TR_CRON"
+echo "Test 48: 排程提示(同一份紀錄裡 CronCreate 的 prompt)→ 問句 / 額度 / M26 都不注入"
+voice_case silent ask "$SCHEDULED_PROMPT" "$TR_CRON"
+voice_case silent quota "$SCHEDULED_PROMPT" "$TR_CRON"
+voice_case silent m26 "$SCHEDULED_PROMPT" "$TR_CRON"
+echo "Test 49: 同一段字、紀錄裡沒有那筆 CronCreate(user 自己打的)→ 三段都照舊注入(對照組的另一面)"
+voice_case hit ask "$SCHEDULED_PROMPT" "$TR_NOFETCH"
+voice_case hit quota "$SCHEDULED_PROMPT" "$TR_NOFETCH"
+voice_case hit m26 "$SCHEDULED_PROMPT" "$TR_NOFETCH"
+echo "Test 49b: CronCreate 的 prompt 只差頭尾空白 → 仍算排程;差一個字 → 不算"
+voice_case silent ask "  ${SCHEDULED_PROMPT}
+" "$TR_CRON"
+voice_case hit ask "${SCHEDULED_PROMPT}!" "$TR_CRON"
+echo "Test 49c: 排程提示後面還有 5 萬多字(超過 128 KiB)→ 仍認得是排程;紀錄裡沒有那筆 → 照舊注入"
+LONG_SCHEDULED="$(printf '%s\n' "$SCHEDULED_PROMPT"; awk 'BEGIN { for (i = 1; i <= 1650; i++) print "這一列是貼上來的其他內容,跟這次要判的事沒有關係,第 " i " 列" }')"
+TR_CRON_LONG="$TMP_DIR/cron-long-transcript.jsonl"
+printf '%s' "$LONG_SCHEDULED" | jq -Rsc '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_fixture",name:"CronCreate",input:{cron:"7 * * * *",prompt:.,recurring:true}}]}}' >"$TR_CRON_LONG"
+voice_case silent quota "$LONG_SCHEDULED" "$TR_CRON_LONG"
+voice_case hit quota "$LONG_SCHEDULED" "$TR_NOFETCH"
+# Test 50(對照組,M32):弄壞判斷,上面的格子要能紅 —— hook 副本只改一處。副本放在暫存目錄裡同樣深度的 hooks/ 底下,
+# scripts 連回 repo,CLI 的相對路徑(../../../../scripts/lib)才找得到判準;不寫進 repo。
+MIRROR="$TMP_DIR/mirror"; mkdir -p "$MIRROR/packages/design-system/ds-canonical/hooks"
+ln -s "$(cd "$SCRIPT_DIR/../../../../../scripts" && pwd -P)" "$MIRROR/scripts"
+BROKEN_VOICE="$MIRROR/packages/design-system/ds-canonical/hooks/broken_voice.sh"; BROKEN_CRON="$MIRROR/packages/design-system/ds-canonical/hooks/broken_cron.sh"
+sed 's/^  if \[ -f "\$QUESTION_CLI" \] && USER_VOICE=.*/  USER_VOICE="$PROMPT"/' "$HOOK" >"$BROKEN_VOICE"
+sed "s/\"name\":\"CronCreate\"/\"name\":\"__never_matches__\"/" "$HOOK" >"$BROKEN_CRON"
+if grep -q '^  USER_VOICE="\$PROMPT"$' "$BROKEN_VOICE" && grep -q '__never_matches__' "$BROKEN_CRON"; then
+  echo "Test 50a: 不取 user 那一段(退回判整則)→ Test 44 / 46 的背景通知被誤注入(證明 44 / 46 會紅)"
+  voice_case hit quota "$NOTICE_WITH_QUOTA" "" "$BROKEN_VOICE"
+  voice_case hit m26 "$NOTICE_WITH_PROPOSE" "$TR_NOFETCH" "$BROKEN_VOICE"
+  echo "Test 50b: 不認 CronCreate → Test 48 的排程提示被注入(證明 48 會紅)"
+  voice_case hit ask "$SCHEDULED_PROMPT" "$TR_CRON" "$BROKEN_CRON"
+  voice_case hit quota "$SCHEDULED_PROMPT" "$TR_CRON" "$BROKEN_CRON"
+else
+  echo "  FAIL: 對照組沒改到判斷(read_user_voice 那一行或 CronCreate 比對改名了?)"; FAIL=$((FAIL+1))
+fi
+
 # ── 2026-11-27:另一個 session 傳來、像下游回報的訊息 → 注入指向 /consumer-feedback-triage(判準見 hook 檔頭「第四件事」)──
 triage_hit() { jq -e '.governanceContext.hookEventName == "UserPromptSubmit" and (.governanceContext.message | contains("consumer-feedback-triage"))' <<<"$STDOUT" >/dev/null 2>&1; }
 triage_case() { # $1 = 期望 hit / silent,$2 = prompt 檔,$3 = hook(預設本檔的 HOOK)
@@ -249,7 +314,7 @@ EOF
 # 另一種框寫法(from=)的回報
 cat >"$FB/report-from.txt" <<'EOF'
 <cross-session-message from="bridge:session_01HSRtrF3AtuG7rRd1cvtHgj" from-name="workspace">
-2. H42 DataTable 表頭 ⌄ 選單在「沒有選項」時仍然出現(151 實測,MNP Send messages 列表,1440 寬)
+2. H42 DataTable 表頭 ⌄ 選單在「沒有選項」時仍然出現(151 實測,某產品 Send messages 列表,1440 寬)
 - 想請 DS:選單沒有任何項目時不畫 ⌄。
 </cross-session-message>
 EOF

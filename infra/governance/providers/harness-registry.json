@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "aba810db174649d47c580a77fe5f0193b6ba8be03715845cceb68fd706e9c9de",
+    "sha256": "643c2f29f937d62b0a5d989756c8cff6fdbbd9946c22d8e79cbdc0cbf0b2c621",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "bca89bd443c328f69f33b7983555f7d26dad12b09f2faf477be949c8c7b3c988",
+    "sha256": "54399534e835211ab1d95c8188e837e5620fdccd5031987e6322db2ffedff283",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -115,7 +115,43 @@
           "--lane",
           "browser-1"
         ],
-        "timeoutMs": 9360000
+        "timeoutMs": 6660000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-10"
+        ],
+        "timeoutMs": 4980000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-11"
+        ],
+        "timeoutMs": 4380000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-12"
+        ],
+        "timeoutMs": 3720000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-13"
+        ],
+        "timeoutMs": 3720000
       },
       {
         "command": [
@@ -124,7 +160,7 @@
           "--lane",
           "browser-2"
         ],
-        "timeoutMs": 9420000
+        "timeoutMs": 7320000
       },
       {
         "command": [
@@ -133,7 +169,7 @@
           "--lane",
           "browser-3"
         ],
-        "timeoutMs": 9540000
+        "timeoutMs": 7200000
       },
       {
         "command": [
@@ -142,7 +178,7 @@
           "--lane",
           "browser-4"
         ],
-        "timeoutMs": 9540000
+        "timeoutMs": 6720000
       },
       {
         "command": [
@@ -151,7 +187,7 @@
           "--lane",
           "browser-5"
         ],
-        "timeoutMs": 9120000
+        "timeoutMs": 6480000
       },
       {
         "command": [
@@ -160,7 +196,34 @@
           "--lane",
           "browser-6"
         ],
-        "timeoutMs": 9720000
+        "timeoutMs": 7680000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-7"
+        ],
+        "timeoutMs": 5100000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-8"
+        ],
+        "timeoutMs": 4320000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-9"
+        ],
+        "timeoutMs": 4140000
       },
       {
         "command": [
@@ -169,7 +232,25 @@
           "--lane",
           "core"
         ],
-        "timeoutMs": 5640000
+        "timeoutMs": 2460000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-2"
+        ],
+        "timeoutMs": 2400000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
+        ],
+        "timeoutMs": 3960000
       }
     ],
     "requiredConsumers": [
@@ -298,6 +379,7 @@
         "infra/governance/schemas/managed-repos.schema.json",
         "infra/governance/inventory/managed-repos.json",
         "infra/governance/release-rings.json",
+        "packages/design-system/tools/codemods/accounting.mjs",
         "packages/design-system/tools/codemods/index.mjs",
         "packages/design-system/tools/codemods/cli.mjs",
         "packages/design-system/tools/shared/safe-filesystem.mjs",
@@ -582,9 +664,6 @@
         "packages/governance/src/provider-review-binding.mjs",
         "infra/governance/providers/compatibility-matrix.json",
         "infra/governance/providers/certifications.json",
-        "infra/governance/model-evidence-plan.json",
-        "infra/governance/schemas/model-evidence-plan.schema.json",
-        "infra/governance/schemas/model-deep-audit-result.schema.json",
         "infra/governance/providers/model-invocation-profiles.json",
         "infra/governance/schemas/model-invocation-profiles.schema.json",
         "infra/governance/providers/review-capability-registry.json",
@@ -596,8 +675,6 @@
         "infra/governance/schemas/model-release-documentation-assertion.schema.json",
         "scripts/lib/deep-audit-evidence-contract.mjs",
         "scripts/lib/model-evidence-plan.mjs",
-        "scripts/lib/component-dependency-source-inventory.mjs",
-        "scripts/lib/component-claim-inventory.mjs",
         "scripts/lib/model-release-registry.mjs",
         "packages/design-system/ds-canonical/skills/independent-review/SKILL.md",
         "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md",
@@ -631,28 +708,22 @@
       ],
       "testPaths": [
         "scripts/tests/tools/test-verify-mirror-evidence.mjs",
-        "scripts/tests/tools/test-verify-mirror-release.mjs",
-        "scripts/tests/tools/test-mirror-run-artifact-identity.mjs",
         "scripts/tests/test-product-template-scaffold-lock.mjs"
       ],
       "authorityPaths": [
         ".github/workflows/mirror-to-published-template.yml",
         "scripts/tools/build-published-template-mirror.mjs",
         "scripts/tools/generate-product-template-package-lock.mjs",
-        "scripts/lib/github-actions-artifact-identity.mjs",
-        "scripts/tools/mirror-run-artifact-identity.mjs",
         "scripts/data/published-template-mirror-policy.json",
         "scripts/product-template-scaffold-lock.mjs",
-        "scripts/tools/release-finalizer-mirror-handoff.mjs",
         "scripts/tools/verify-mirror-evidence.mjs",
-        "scripts/tools/verify-mirror-release.mjs",
         "scripts/verify-upgrade-provenance.mjs"
       ],
       "executionClass": "fixture-integration",
       "certificationClaim": "external-readback-required",
       "proves": [
         "Mirror evidence binds one completed finalizer run/attempt, its immutable signed release, exact BOM/scaffold bytes, provider-derived managed surfaces and the final tree digest.",
-        "The fresh writer re-resolves the finalizer handoff and same-run artifact ID/digest before credentials; unregistered provider siblings, forged artifacts and stale release identities fail closed."
+        "Unregistered provider siblings, forged evidence and stale release identities fail closed."
       ],
       "doesNotProve": [
         "The remote template repository was updated until Writer App mutation and independent readback complete.",
@@ -677,10 +748,6 @@
         ],
         [
           "node",
-          "scripts/tests/tools/test-check-src-republish.mjs"
-        ],
-        [
-          "node",
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core"
@@ -688,26 +755,21 @@
       ],
       "testPaths": [
         "scripts/tests/test-release-bom.mjs",
-        "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs",
         "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
         "scripts/tests/test-workflow-security.mjs",
-        "infra/governance/test/signed-release-tag.test.mjs",
-        "scripts/tests/tools/test-check-src-republish.mjs"
+        "infra/governance/test/signed-release-tag.test.mjs"
       ],
       "authorityPaths": [
         ".github/workflows/release.yml",
-        "scripts/lib/github-actions-artifact-identity.mjs",
         "scripts/release-bom-contract.mjs",
         "scripts/tools/release-sbom.mjs",
-        "scripts/tools/release-finalizer-mirror-handoff.mjs",
-        "scripts/tools/release-stage-run-identity.mjs",
         "scripts/verify-upgrade-provenance.mjs",
         "scripts/gates/static/install-candidate-dependencies.mjs"
       ],
       "executionClass": "fixture-integration",
       "certificationClaim": "external-readback-required",
       "proves": [
-        "Release BOM, workflow identity and finalization receipts are closed and digest-bound.",
+        "Release BOM and workflow identity are closed and digest-bound.",
         "Candidate bytes cannot self-certify trusted execution or bypass protected-main identity."
       ],
       "doesNotProve": [
@@ -825,9 +887,6 @@
         "infra/governance/trust/issuers.json",
         "infra/governance/visual-baseline-review-policy.json",
         "infra/governance/schemas/provider-surface-certification.schema.json",
-        "infra/governance/schemas/external-surface-import-receipt.schema.json",
-        "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-        "infra/governance/schemas/provider-review-capability-certification-proposal.schema.json",
         "infra/governance/schemas/role-surface-policy.schema.json",
         "infra/governance/schemas/managed-repos.schema.json",
         "infra/governance/schemas/issuer-registry.schema.json",
@@ -894,7 +953,43 @@
           "node",
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
+          "core-2"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-3"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
           "browser-1"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-10"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-11"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-12"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-13"
         ],
         [
           "node",
@@ -925,6 +1020,24 @@
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "browser-6"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-7"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-8"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "browser-9"
         ]
       ],
       "testPaths": [

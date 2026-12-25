@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取欄位裡第一段看得見的字的左緣,比的是左緣 = 邊框 + --field-px;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Select 顯示模式 「Placeholder/空值狀態使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding，確保文字與邊框有足夠間距。」 sha:0dc36384e0f5
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」 sha:7cd93b6efedc
- * @implements-reviewed 2026-12-10: 「Field 框架地圖」段只把 InlineEdit 多行 view 的上下內距由舊寫法 py-2 更正成「Textarea edit 同尺寸的上下內距」(BL-381 M-22);本檔量的值左緣那一句沒變,判定不用改
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Select 顯示模式 「Placeholder/空值狀態使用 fieldWrapper 的標準 `--field-px`(`px-[var(--field-px)]`)padding，確保文字與邊框有足夠間距。」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Field 框架地圖 「**左內距與左邊框歸 0** → 值的第一個可見元素齊控件左緣 = 標籤左緣」
  * @gate-contract
  *   保證: Field control 裡第一段看得見的字,左緣落在「邊框 + --field-px」(field-controls.spec.md「Select 顯示模式」;純顯示 view × default 是 0,見同檔「軸一 view mode」),而且每一則 story 量到的受管欄位個數不少於覆蓋清單記的數
  *   紅: 把受管欄位的左內距推 6px 必須紅;在欄位最前面塞一個畫得出來的小方塊、讓欄位被當成「前面有東西」而不量,覆蓋清單必須點名掉了的 story 並紅
@@ -95,7 +94,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -338,6 +337,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
     const lane = async () => {
       const browser = await launchBrowser(); browsers.push(browser)
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      await installPendingTimerLedger(page, { currentDocument: true })
       for (;;) {
         if (stopOnBad && result.bad.length > 0) break
         if (result.instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) break
@@ -351,7 +351,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
             })
           } catch (error) {
             if (!(error instanceof StoryRenderInstrumentError)) throw error
-            result.instrumentFailures.push({ story: s.id, detail: error.detail })
+            result.instrumentFailures.push({ story: s.id, message: error.message })
             console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
             continue
           }
@@ -363,12 +363,12 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
             Promise.allSettled(document.getAnimations()
               .filter((a) => { const t = a.effect?.getTiming?.(); return !t || Number.isFinite(t.iterations) })
               .map((a) => a.finished)),
-            new Promise((resolve) => setTimeout(resolve, 5_000)),
+            new Promise((resolve) => setTimeout(resolve, 5_000)), // 固定等待:上限(等的是動畫結束)
           ]))
           const settled = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-          if (!settled.ok) { result.instrumentFailures.push({ story: s.id, detail: `動畫結束後 ${settled.framesWaited} 格內版面沒有靜止(變動 ${settled.lateChanges} 次)` }); continue }
+          if (!settled.ok) { result.instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 動畫結束後 ${settled.framesWaited} 格內版面沒有靜止(變動 ${settled.lateChanges} 次)` }); continue }
           // 對照組:動手腳後等 30ms 讓樣式生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
-          if (inject) { await page.evaluate(INJECT[inject]); await page.waitForTimeout(30) }
+          if (inject) { await page.evaluate(INJECT[inject]); await untilSettled(page, undefined, { frames: 2 }) }
           const probed = await page.evaluate(PROBE)
           result.perStory.set(s.id, probed)
           for (const c of probed.unknownClips) result.unknownClips.add(c)
@@ -377,7 +377,7 @@ async function scan(list, { inject = null, stopOnBad = false } = {}) {
           }
         } catch (error) {
           // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-          result.instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+          result.instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
           console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
         }
         if (result.scanned % 250 === 0) console.error(`… ${result.scanned}/${list.length} 支掃完`)
@@ -416,7 +416,7 @@ const skipSummary = (skipped) => {
 
 const printInstrumentFailures = (failures, scanned, total) => {
   console.error(`\n✗ 儀器失效:${failures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of failures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of failures) console.error(`  - ${f.message}`)
   if (failures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${total - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)
@@ -437,9 +437,10 @@ try {
     const shifted = await scan(stories, { inject: 'shift', stopOnBad: true })
     if (shifted.instrumentFailures.length) { printInstrumentFailures(shifted.instrumentFailures, shifted.scanned, stories.length); exitCode = 1 }
     else {
-      const ok = shifted.bad.length > 0
+      // 推多少就要量到差多少:只看「有紅」的話,別的原因紅了也算抓到(BL-943)
+      const ok = shifted.bad.length > 0 && shifted.bad.every((b) => Math.abs(Math.abs(b.量到 - b.應為) - 6) <= 0.5)
       if (ok) console.log(`… 對照組 ① 在第 ${shifted.scanned} 支就抓到了,提早收工`)
-      verdicts.push([ok, `① 把左內距推 6px → ${ok ? `抓到偏離(例:${shifted.bad[0].story}「${shifted.bad[0].文字}」量到 ${shifted.bad[0].量到}px,應為 ${shifted.bad[0].應為}px)` : '沒抓到'}`])
+      verdicts.push([ok, `① 把左內距推 6px → ${ok ? `抓到偏離(例:${shifted.bad[0].story}「${shifted.bad[0].文字}」量到 ${shifted.bad[0].量到}px,應為 ${shifted.bad[0].應為}px)` : shifted.bad.length ? `紅了 ${shifted.bad.length} 筆,但量到的差不是 6px(例:量到 ${shifted.bad[0].量到}、應為 ${shifted.bad[0].應為})` : '沒抓到'}`])
     }
     const sample = spread(stories, CONTROL_STORIES)
     // ② 塞畫得出來的前置方塊 → 每一則抽到的 story 都必須被覆蓋清單點名「掉了」

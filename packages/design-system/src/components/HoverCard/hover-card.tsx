@@ -10,10 +10,14 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
+import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
+import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
  * HoverCard — hover 顯示可互動內容的浮層（行為 primitive）
@@ -24,11 +28,11 @@ import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
  * - ProfileCard / 內容預覽:`HOVER_CARD_SURFACE_CLASS`(亮色卡片殼,跟隨頁面主題)
  * - OverflowIndicator 溢出清單:`HOVER_CARD_TOOLTIP_SURFACE_CLASS` + `data-theme="dark"`(深色 tooltip 殼)
  *
- * 只提供：z-index、動畫、sideOffset。
+ * 只提供行為與定位：z-index、動畫與開合延遲、定位（間距 / 視窗邊距 / 高度上限）、沒寫 size 時的預設尺寸；清單住 hover-card.spec.md「純行為 primitive」。
  */
 
 /**
- * 亮色卡片殼(人員卡、連結 / 儲存庫預覽):跟隨頁面主題的浮起面 —— 底色 / 字色 / 邊框 / 圓角 / elevation-200 同 Popover 殼
+ * 亮色卡片殼(人員卡、連結 / 儲存庫預覽):跟隨頁面主題的浮起面 —— 底色 / 字色 / 邊框 / 圓角 / 陰影同 Popover 殼
  * (popover.tsx PopoverContent;tokens/elevation/elevation.spec.md 配對規則)。**不含內距**:ProfileCard 自帶內距,自訂內容自己加。
  * hover-card.spec.md「純行為 primitive」表第 1 列的唯一住所:Avatar hoverCard 內建外殼(avatar.tsx)與所有 story 都消費這一份。
  * 2026-10-20 前這個殼在 DS 裡手抄 14 處、寫法各異(陰影寫在 class / style、有無字色),其中 6 處沒有陰影、1 處連底色邊框都沒有
@@ -45,7 +49,7 @@ export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground borde
 export const HOVER_CARD_TOOLTIP_SURFACE_CLASS = 'bg-tooltip text-foreground rounded-lg'
 
 // 2026-06-11 user 拍板 A 案(要確保所有 hover 延遲都照設計原則):Root 預設接 motion token SSOT
-// (rich 700ms open / close 200ms)— 對齊 tooltip.tsx 同 pattern(2026-05-18 拍板 #3A)。
+// (rich 700ms open / close 200ms)— 對齊 tooltip.tsx 同 pattern(2026-05-18 起;當時記為 user 拍板、查無原話【AI 推導】)。
 // 原裸用 Radix 預設 open 700 / close 300:open 巧合同值、close 300 ≠ canonical 200(drift)。
 // Consumer 仍可 per-instance override(Avatar 同值傳入、OverflowIndicator 傳 plain)。
 // 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」)
@@ -57,15 +61,33 @@ const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY
 
 // 觸控也走滑過(2026-12-04,BL-006):Radix 的觸發點與內容讀到觸控指標就不開 / 不關(excludeTouch),
 // 這兩處在 Radix 讀之前讓它照滑鼠那條路走(lib/touch-hover.ts;開啟 / 關閉延遲照舊)。consumer 自己的 handler 先跑、看到的是真的指標種類。
+// 不是鍵盤給的焦點不開卡(規則同 Tooltip,tooltip.spec.md「A11y 預設」「程式搬來的焦點不顯示」):Radix 的 onFocus 一律排開啟 ——
+// 滑鼠關掉對話框、焦點還給觸發點時卡片自己跳出來;滑鼠點下去的聚焦又多排一次,蓋掉滑過那一次的計時編號(react-hover-card handleOpen 不清舊的),
+// 離開時取消不到,卡片會在剛打開的對話框上面冒出來。鍵盤 Tab / Esc 還回來的焦點(:focus-visible)照開,滑過照開。
+// 兩種點下去的聚焦放行(focusFromPress):手指點 —— 手機上點一下就是靠這次聚焦開卡;卡片開著時用滑鼠點觸發點 —— Radix 先當成點外面收掉,
+// 再靠跟著來的聚焦開回來,擋了讀到一半的 +N 清單就不見。
 const HoverCardTrigger = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Trigger>
->(({ onPointerEnter, onPointerLeave, ...props }, ref) => {
+>(({ onFocus, onPointerDown, onMouseDown, onPointerEnter, onPointerLeave, ...props }, ref) => {
   const composedRef = useRegisterOverlayNode("hover-card", "trigger", ref)
+  const pressMayOpen = React.useRef(false)
+  const focusFromPress = React.useRef(false)
   return (
     <HoverCardPrimitive.Trigger
       ref={composedRef}
       {...props}
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        pressMayOpen.current = event.pointerType !== "mouse" || event.currentTarget.getAttribute("data-state") === "open"
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        // 聚焦緊接在 mousedown 之後、同一輪事件裡(手指點也會補送 mousedown);過了這一輪就不算,免得連之後程式還回來的焦點也放行
+        focusFromPress.current = pressMayOpen.current
+        setTimeout(() => { focusFromPress.current = false })
+      }}
+      onFocus={(event) => { onFocus?.(event); if (!focusFromPress.current && !matchesFocusVisible(event.currentTarget)) hideFromRadixOpen(event) }}
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     />
@@ -73,7 +95,10 @@ const HoverCardTrigger = React.forwardRef<
 })
 HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
-interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content> {
+const HoverCardPortal = createOverlayPortal(HoverCardPrimitive.Portal)
+
+// asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
+interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>, 'asChild'> {
   /**
    * 最大高度 —— **只能選更矮的上限**(2026-11-24;契約同 `DialogContent` / `PopoverContent` 的 `maxHeight`)。預設上限 = 觸發點那一側的可用高
    * (`OVERLAY_AVAILABLE_HEIGHT`);傳值時取 `min(可用高, 此值)`。數字 = px;字串照原樣。公式住 `tokens/elevation/overlay-geometry.ts` 的 `capHeight`。
@@ -84,7 +109,7 @@ interface HoverCardContentProps extends React.ComponentPropsWithoutRef<typeof Ho
 const HoverCardContent = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Content>,
   HoverCardContentProps
->(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, ...props }, ref) => {
+>(({ className, style, maxHeight, side = OVERLAY_PREFERRED_PLACEMENT.hoverCard.side, align = OVERLAY_PREFERRED_PLACEMENT.hoverCard.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onPointerEnter, onPointerLeave, children, ...props }, ref) => {
   // 登記進浮層疊(lib/overlay-nesting.ts):卡片是從觸發點開出來的一層 —— 觸發點住在另一層浮層裡時(清單旁的詳情裡的頭像),點卡片不關那一層
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
@@ -97,7 +122,9 @@ const HoverCardContent = React.forwardRef<
   })
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
+  const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
+    contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
     layerRef(node)
@@ -105,7 +132,7 @@ const HoverCardContent = React.forwardRef<
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
-  // HoverCardPrimitive.Portal(2026-04-23):把 Content 搬到 `document.body`。
+  // HoverCardPortal(2026-04-23):把 Content 搬到 `document.body`。
   // 不 Portal 時 Content 會 DOM-nested 在 trigger subtree,如 trigger 位於 OverflowIndicator
   // `data-theme="dark"` tooltip 內部 → Avatar 自帶 HoverCard 的 Content 也卡在 dark subtree,
   // CSS var(--foreground) 繼承 dark 值 → ProfileCard 內部文字變 white 看不見(user 抓的 bug)。
@@ -113,7 +140,7 @@ const HoverCardContent = React.forwardRef<
   //
   // collisionPadding = OVERLAY_COLLISION_PADDING(8,與其他錨定浮層同一個;elevation.spec.md「擺放」)。2026-12-08 BL-352 前是 12,
   // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
-  <HoverCardPrimitive.Portal>
+  <HoverCardPortal>
     <HoverCardPrimitive.Content
       ref={contentRef}
       {...regionDensity}
@@ -149,14 +176,23 @@ const HoverCardContent = React.forwardRef<
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}
+      asChild={false}
+      // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
+      {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
       onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
-    />
-  </HoverCardPrimitive.Portal>
+    >
+      {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
+      <FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider>
+    </HoverCardPrimitive.Content>
+  </HoverCardPortal>
   )
 })
 HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
+
+/** 懸浮卡片內容給沒寫 size 的欄位控件與按鈕的預設尺寸 = overlay-chrome-sizing.spec.md「Size canonical」表 HoverCard 列(body sm / footer sm);同 popover.tsx POPOVER_REGION_SIZE 一套 */
+const HOVER_CARD_REGION_SIZE: FieldSize = "sm"
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

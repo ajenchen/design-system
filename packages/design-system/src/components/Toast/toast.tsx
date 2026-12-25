@@ -2,7 +2,9 @@ import * as React from 'react'
 import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner'
 import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/components/Notice/notice'
 import { Button } from '@/design-system/components/Button/button'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
 
 /**
  * Toast — 非阻斷式浮動通知
@@ -107,7 +109,7 @@ function ToastLiveRegions() {
 export interface ToastSurfaceProps extends Omit<ToastOptions, 'duration'> {
   /** 關閉(右上 ×,與按下 action 之後)—— toast() 接 sonner 的 dismiss;靜態對照接自己的狀態 */
   onDismiss?: () => void
-  /** 反轉主題(neutral / success 用);省略 = 依頁面主題自動反轉。Toast 展示頁「淺 / 深色頁」兩欄靜態對照用它固定欄位主題 */
+  /** 反轉主題(neutral / success 用);省略 = 依頁面主題自動反轉。Toast 展示頁「有標題與描述」兩欄靜態對照用它固定欄位主題 */
   inverseTheme?: 'dark' | 'light'
 }
 
@@ -128,12 +130,13 @@ export function ToastSurface({
 
   // action 執行後自動 dismiss:關閉「復原/重試」的重複觸發窗口(double-undo / double-retry),
   // 對齊 Material Snackbar action 按後即收(MDC 關閉原因含 'action');Polaris Toast 的 action 只呼叫 onAction、不自動收,本 DS 不跟;(來源:https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L85-L95 https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-snackbar/README.md#L185)
-  // toast.anatomy.stories.tsx「點 action button 執行 callback + 關閉 toast」宣稱自此為真。
+  // toast.anatomy.stories.tsx「按下動作後關閉」宣稱自此為真。
+  // 先把焦點還給頁面再執行:動作常常自己搬焦點(開對話框、跳到那一筆),通知清單不先還,就會把它搬走(lib/toast-focus.ts;toast.spec.md「A11y 預設」焦點交接)
   const actionButton = action ? (
-    <Button variant="tertiary" size="xs" onClick={() => { action.onClick(); onDismiss?.() }}>{action.label}</Button>
+    <Button variant="tertiary" size="xs" onClick={() => { handBackToastFocus(); action.onClick(); onDismiss?.() }}>{action.label}</Button>
   ) : undefined
 
-  // Sonner 2.0.7 owns a fixed aria-live="polite" section around every visual toast and does not
+  // Sonner 2.0.8 owns a fixed aria-live="polite" section around every visual toast and does not
   // expose an override. Mark our custom visual subtree as non-live so it remains readable/focusable
   // through Sonner's tabIndex=0 toast + ⌥T hotkey without becoming a nested live region. The two
   // stable sibling regions rendered by <Toaster> own announcements and severity routing.
@@ -151,7 +154,7 @@ export function ToastSurface({
     return (
       <div {...visualA11yProps} className="rounded-lg overflow-hidden" style={{ boxShadow: 'var(--elevation-200)' }}>
         <div data-theme={inverseTheme} className="bg-surface-raised text-foreground">
-          <Notice variant={variant} iconClassName={variant === 'success' ? 'text-success' : undefined}
+          <Notice variant={variant} iconClassName={variant === 'success' ? STATUS_ICON.success.color : undefined}
             endContent={actionButton} onDismiss={onDismiss} {...rest} />
         </div>
       </div>
@@ -173,12 +176,13 @@ export function ToastSurface({
 }
 
 function ToastInner({ id, ...options }: ToastOptions & { id: string | number }) {
-  return <ToastSurface {...options} onDismiss={() => sonnerToast.dismiss(id)} />
+  // 按 × 的那一刻就還焦點,不等收起動畫;清單裡還有別則時 sonner 只移除這一則、不還焦點,會掉到 body
+  return <ToastSurface {...options} onDismiss={() => { handBackToastFocus(); sonnerToast.dismiss(id) }} />
 }
 
 export function toast(options: ToastOptions) {
   // 2026-07-05 D4:sonner 計時器不因鍵盤 Tab 焦點暫停(僅 hover / pointer 按住 / ⌥T hotkey)——
-  // 含 action(復原/重試)預設 10s,給鍵盤使用者足夠時間 Tab 到 action(user 拍板;對齊 Polaris toast with action ≥10s:`DEFAULT_TOAST_DURATION_WITH_ACTION = 10000`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)
+  // 含 action(復原/重試)預設 10s,給鍵盤使用者足夠時間 Tab 到 action(AI 推導;對齊 Polaris toast with action ≥10s:`DEFAULT_TOAST_DURATION_WITH_ACTION = 10000`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)
   const { duration = options.action ? 10000 : 4000, ...rest } = options
   const id = sonnerToast.custom((toastId) => <ToastInner id={toastId} {...rest} />, { duration })
   publishToastAnnouncement(options)
@@ -204,6 +208,10 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
     // 地標名稱:containerAriaLabel prop → I18nProvider `toast.containerAriaLabel` → 預設「通知」(lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
     const containerAriaLabel = containerAriaLabelProp ?? t('toast', 'containerAriaLabel', '通知')
+    // 點過通知再點頁面別處:焦點先還、再交給被按的那一格(lib/toast-focus.ts)
+    React.useEffect(() => handBackToastFocusOnOutsidePress(), [])
+    // modal 開著時 Alt+T 也進得來(同檔)
+    React.useEffect(() => letKeyboardReachToastOverModal(), [])
     return (
       <>
         <SonnerToaster
@@ -212,7 +220,7 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
           // 層級表 tokens/elevation/elevation.spec.md「疊放順序」。sonner 不經 portal,清單就地渲染在 `<Toaster>` 掛的地方 → 依「app root 掛一次」的合約在頁面層。
           // sonner 自己注入的樣式寫死 `[data-sonner-toaster]{z-index:999999999}`,而且**不在任何 cascade layer 裡**;
           // Tailwind 的 utility 住在 `@layer utilities`,一般權重一律輸給沒有 layer 的樣式 → 必須用 important(`!`)才蓋得過。
-          // className 落在清單 `<ol data-sonner-toaster>` 本身(sonner 2.0.7 dist/index.mjs 的 `className: className`)。
+          // className 落在清單 `<ol data-sonner-toaster>` 本身(sonner 2.0.8 dist/index.mjs 的 `className: className`)。
           // 這裡只放層級、不放任何落點:不傳 offset / mobileOffset / style,落點一律 sonner 預設(toast.spec.md「落點」)。
           className="!z-[60]"
           containerAriaLabel={containerAriaLabel}

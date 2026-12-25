@@ -120,13 +120,39 @@ export const pointerFocusGuard = {
   },
 }
 
+/**
+ * 指標點在別處、焦點由程式交給 `el`(點欄位標籤 → 它的控件,`components/Field/field.tsx` `focusLabelledControl`):跟指標直接點它一樣算 ——
+ * 不畫焦點框,之後真的按了鍵才畫,失焦就拿掉。不用 `focus({ focusVisible: false })`:Chromium 147 實測,那樣聚焦的 div 之後按方向鍵也不再判 `:focus-visible`,框回不來。
+ * 回傳有沒有真的聚焦(元素不收焦點 = false)。
+ */
+export function focusFromPointer(el: HTMLElement): boolean {
+  // 先掛再聚焦:聚焦那一刻就在讀它的也算得到(提示只在看得見的焦點才開,`components/Tooltip/tooltip.tsx` `matchesFocusVisible`)
+  el.setAttribute(POINTER_FOCUS_ATTR, '')
+  el.focus()
+  if (!el.matches(':focus')) {
+    el.removeAttribute(POINTER_FOCUS_ATTR)
+    return false
+  }
+  // 再掛一次:自己掛了 `pointerFocusGuard` 的控件(日期區間兩端)聚焦時重判,剛用過鍵盤就把記號拿掉
+  el.setAttribute(POINTER_FOCUS_ATTR, '')
+  const clear = () => {
+    el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.removeEventListener('keydown', onKeyDown, true)
+    el.removeEventListener('blur', clear)
+  }
+  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) clear() }
+  el.addEventListener('keydown', onKeyDown, true)
+  el.addEventListener('blur', clear)
+  return true
+}
+
 // ── 唯讀欄位:滑鼠點不畫焦點,鍵盤 Tab 進來才畫(2026-11-11)─────────────────────────────────────────────
 //
 // **規則**(`ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列;`components/Field/field-controls.spec.md`「Focus 行為」):
 // 唯讀欄位滑鼠點下去**不變**;鍵盤進來才出 1px 主色邊框。user 2026-11-11(逐字):「確認 polaris真的就是這樣的話那就照你建議」——
 // 查證成立:Shopify Polaris 現行 `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己的 CSS 有唯讀專屬的
 // `.input-wrapper.read-only:has(input:focus, textarea:focus) { box-shadow: none; }`,鍵盤另掛 `keyboard-focus` class
-//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀 shadow root 樣式)。
+//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀「shadow root」 樣式)。
 //
 // **為什麼要 JS**:div 型唯讀宿主(Select / Combobox / DatePicker / TimePicker / NumberInput 觸發器、唯讀三兄弟)滑鼠點時瀏覽器自己就判
 // `:focus-visible` 不成立,CSS 寫 `:focus-visible` 就夠;但唯讀的 `<input>` / `<textarea>` 兩大引擎都當成文字輸入,滑鼠點也判成立 ——

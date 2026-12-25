@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -20,15 +19,15 @@ import {
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Coachmark — 功能介紹 / onboarding tour 的浮層卡片
  *
- * 世界級對照:Apple HIG「Coachmark」(Apple 命名原處)/ Material「Feature Discovery」/
- * Ant Design `<Tour>` / Shepherd.js / react-joyride / Intercom Product Tours。
  *
  * 本元件 = **Popover 的 composition pattern**,consume 相同 overlay-surface SSOT:
  *   - Header(可選,多步驟建議傳 `kind="tips" | "new-features" | 自訂 title`,
@@ -39,11 +38,11 @@ import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-contex
  *
  * ── 單 vs 多步驟 canonical(世界級行為規則) ──
  *   1. **Single step**(無 `onPrev` 且 `isLastStep`):CTA 文字 = `doneLabel ?? '知道了'`
- *      (Apple HIG / Intercom 慣例;不用「下一步」因為沒有下一步)
+ *      (不用「下一步」因為沒有下一步)
  *   2. **Multi step 第一步**(無 `onPrev`,有 `onNext`):CTA =「下一步」,「略過」顯示
  *   3. **Multi step 中間 / 最後步**(有 `onPrev`):**「略過」不顯示**(使用者已投入進度,
- *      再給略過會讓「放棄」入口與「回上一步」衝突 — Linear / Pendo / Shepherd.js
- *      同樣規則)。CTA = `isLastStep ? '完成' : '下一步'`
+ *      再給略過會讓「放棄」入口與「回上一步」衝突)。
+ *      CTA = `isLastStep ? '完成' : '下一步'`
  *   (預設文案照 DS 的語言 SSOT = 中文(lib/i18n/README.md「Fallback chain」3);consumer 經 `labels` 覆寫 —— 同 FileViewer `labels` 先例。
  *    2026-10-20 前是寫死的英文 Previous / Skip / Next / Done / `N of M`,連覆寫的 prop 都沒有(獨立驗證 OV-10)。)
  *   4. **抑制 CTA 自動 focus,焦點落在 content 容器** — `onOpenAutoFocus` preventDefault
@@ -57,7 +56,7 @@ import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-contex
  * ── 高度隨內容,超過可用高度時內容區捲動(2026-11-22 user 拍板「丙」;spec「高度與捲動」)──
  *   外殼沿用 PopoverContent 的可用高度上限(popover.tsx#PopoverContent;公式住 tokens/elevation/overlay-geometry.ts capHeight);
  *   Header / Footer 不縮、永遠看得到,中間「內容區」= Media + Body 一起包 ScrollArea(overlay-surface.spec.md
- *   「Popover 例外」:長內容 Popover 走 ScrollArea)。放得下時內容區高度 = 內容,畫面跟以前一樣;
+ *   「Body overflow canonical」的 Coachmark 那一條:兩塊要一起捲,所以包 ScrollArea)。放得下時內容區高度 = 內容,畫面跟以前一樣;
  *   放不下才捲。內容區真的捲得動時才進 Tab 順序(tabIndex 0,ScrollArea 自帶 inset 焦點框,可用方向鍵 / PageDown 捲);
  *   放得下時不加這一站(overlay-surface.spec.md「Focus ownership」:短內容不是捲動區,不製造多餘 tab stop)——
  *   2026-12-01 起這是 ScrollArea 自己的預設(BL-042,判定住 scroll-area.tsx useViewportOverflows),這裡不另量。
@@ -73,7 +72,7 @@ import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-contex
  *      寬照舊,視窗比卡片還窄時夾在「視窗寬 − 左右各一份距離」裡(自然縮小)。
  *   2. 鍵盤:⌥T / Alt+T(= Toast 的熱鍵)從頁面跳進卡片;焦點已在卡片裡時這一下照舊交給 Toast(sonner 跳進通知清單)。
  *   3. Esc:只有焦點在卡片裡才關(lib/overlay-escape.ts useEscapeRegion);開啟不搶焦點;讀屏 polite 播報卡片名稱與熱鍵。
- *   層級不變(經 Popover 外殼的 z-50):Toast(z-[60])出現時暫時蓋在卡片上,不避讓(toast.spec.md「落點」〔UD-H31〕)。
+ *   層級不變(經 Popover 外殼的 z-50):Toast(「z-[60]」)出現時暫時蓋在卡片上,不避讓(toast.spec.md「落點」〔UD-H31〕)。
  */
 
 interface CoachmarkStep {
@@ -105,13 +104,13 @@ export interface CoachmarkLabels {
 }
 
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` / I18nProvider `coachmark.*` 覆寫。
-// 步驟計數沿用 Steps 的同一句話(steps.tsx 讀屏文字「第 N 步,共 M 步」),全 DS 一種說法。
+// 步驟計數沿用 Steps 的同一句話(steps.tsx 讀屏文字「第 N 步，共 M 步」),全 DS 一種說法。
 const DEFAULT_LABELS: CoachmarkLabels = {
   previous: '上一步',
   skip: '略過',
   next: '下一步',
   finish: '完成',
-  step: (current, total) => `第 ${current} 步,共 ${total} 步`,
+  step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`,
   kindTips: '使用技巧',
   kindNewFeatures: '新功能介紹',
   ariaLabel: '提示',
@@ -153,7 +152,7 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
   title?: React.ReactNode
   /** 說明文字(normal weight,多行 OK) */
   description?: React.ReactNode
-  /** 步驟計數(預設顯示「第 2 步,共 3 步」);若需多步導覽 consumer 自行管理 current */
+  /** 步驟計數(預設顯示「第 2 步，共 3 步」);若需多步導覽 consumer 自行管理 current */
   step?: CoachmarkStep
   /** 略過鍵 callback;不傳則不顯示略過鍵。多步驟中間 / 最後步自動隱藏(有 onPrev 時) */
   onSkip?: () => void
@@ -183,7 +182,7 @@ export interface CoachmarkProps extends Omit<React.HTMLAttributes<HTMLDivElement
 // ── 固定在畫面右下角(不指定錨點;spec「固定在畫面右下角(不指定錨點)」)────────────────────────────
 
 /**
- * 跳進右下角那一區的熱鍵 = Toast 的熱鍵:sonner 2.0.7 `<Toaster hotkey>` 的預設 `['altKey', 'KeyT']`
+ * 跳進右下角那一區的熱鍵 = Toast 的熱鍵:sonner 2.0.8 `<Toaster hotkey>` 的預設 `['altKey', 'KeyT']`
  * (https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L609;
  * DS 的 `<Toaster>` 不傳 hotkey;toast.spec.md「A11y 預設」⌥T)。判定式照抄 sonner 的
  * `hotkey.every((key) => event[key] || event.code === key)`
@@ -255,7 +254,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     // 單/多步驟行為推導
     const isSingleStep = isLastStep && !onPrev
     // canonical(spec.md「CTA 語義表」):有 onPrev → 不顯示略過鍵;**單步驟也不顯示略過鍵**
-    // (單步「skip」與「知道了」語義重複 = 同一個關閉動作,雙關閉鍵造成困惑;對齊 Apple HIG / Intercom / Pendo 單步 tip 僅一個完成鍵)
+    // (單步「skip」與「知道了」語義重複 = 同一個關閉動作,雙關閉鍵造成困惑)
     const showSkip = Boolean(onSkip) && !onPrev && !isSingleStep
     // 文案逐鍵:labels prop → I18nProvider `coachmark.<鍵>` → DEFAULT_LABELS;doneLabel 同一條路(既有個別 prop)
     const { t } = useI18n()
@@ -294,14 +293,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
     )
     const cornerOffset = useViewportCornerOffset()
     const surfaceRef = React.useRef<HTMLDivElement | null>(null)
-    const setSurface = React.useCallback(
-      (node: HTMLDivElement | null) => {
-        surfaceRef.current = node
-        if (typeof ref === 'function') ref(node)
-        else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-      },
-      [ref],
-    )
+    const setSurface = useComposedRefs<HTMLDivElement>(surfaceRef, ref)
     /** 焦點進卡片之前在哪(熱鍵 / Tab 進來時記;同 sonner 通知清單的 lastFocusedElementRef):關閉時還給它 */
     const openerRef = React.useRef<HTMLElement | null>(null)
 
@@ -389,15 +381,14 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               // 對齊 Dialog / Popover canonical:body 左對齊(不中置)
               // Why: Coachmark 雖是 onboarding / feature discovery,但文字可讀性 > 視覺焦點;
               // 中文 / 長句中置會「每行起點不同」造成閱讀鋸齒,左對齊最穩。
-              // 世界級參考:Notion / Linear / Figma onboarding tour 皆左對齊;Intercom Messenger 亦如是。
               <PopoverBody className="flex flex-col">
                 {title && (
-                  <h3 id={!headerTitle ? bodyTitleId : undefined} className="text-body-lg font-medium text-foreground">{title}</h3>
+                  <h3 id={!headerTitle ? bodyTitleId : undefined} className="text-body-lg font-medium text-foreground break-words">{title}</h3>
                 )}
                 {description && (
                   // title(body-lg 16)+ desc(body 14)→ reading-lg token(label tier 決定)
                   // 對齊 Dialog / Sheet canonical;移除原 gap-1(4px)drift
-                  <p className="mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary">{description}</p>
+                  <p className="mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words">{description}</p>
                 )}
               </PopoverBody>
             )}

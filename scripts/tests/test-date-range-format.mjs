@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併 「合併時拿 `formatRangeToParts` 的每一段,選項要求兩位數的月 / 日若被寫成一位數就前面補 0 再接起來」 sha:6577ce59dfe1
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「數字日期一律兩位數月日,不給補零開關」 sha:729fa0a82015
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「上下午的字從 Intl `formatToParts` 反推、不寫死任何語言」 sha:e50e81b11ff9
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#區間檢視合併 「合併時拿 `formatRangeToParts` 的每一段,選項要求兩位數的月 / 日若被寫成一位數就前面補 0 再接起來」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#格式化 「數字日期一律兩位數月日,不給補零開關」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「上下午的字從 Intl `formatToParts` 反推、不寫死任何語言」
  * @gate-contract
  *   保證: DatePicker 的日期時間文字只有一份判定(packages/design-system/src/components/DatePicker/range-format.ts),而且照
  *        date-picker.spec.md「區間檢視合併(formatRange)」「格式化」「Typed input」與 DATE-TIME(定)2026-11-26
@@ -12,6 +12,10 @@
  *            (zh-TW「上午10:00」、en-US「10:00 AM」、en-GB「10:00」);只有日期的跨月跨年、有秒(ICU 也丟零)、showTime 但兩端都沒時間、
  *            只有一端帶時間、起點晚於終點、Invalid Date、環境沒有 formatRangeToParts、consumer 傳 formatOptions(dateStyle 補 timeStyle、
  *            其餘補預設時間、自己寫了時間就不補、自己寫 month: 'numeric' 就不補零)各一格;呼叫端注入的 formatter 工廠真的被用到。
+ *            區間裡的上下午字跟單一時刻同一個(zh-TW「下午9:00至10:00」,不是 ICU 的「晚上9:00至10:00」;BL-1059):zh-TW 晚上 / 凌晨 / 跨中午、
+ *            產品給日期段寫法各一格,另有 38 個語系 × 每一對整點的性質(只有 zh-TW / zh-HK / zh-MO 跟 ICU 原樣不同);Calendar 的區間經同一支(C7)。
+ *            兩端共用一個字、而兩端單獨寫的字不同(產品傳 dayPeriod: 'long',en-US 12:00 noon → 13:30 in the afternoon)時留 ICU 原樣:
+ *            en-US / zh-TW / ja-JP 各一格,另有 38 個語系 × 每一對整點的性質。
  *        (b) 合併不了而退回兩段時,每一端(formatDateRangeEndpoint)用合併的同一套寫法:zh-TW / en-US / en-GB × 有時段、
  *            zh-TW / en-US × 只有日期、showTime 但這一端沒時間、沒開 showTime、有秒、個位數月日、沒值 / Invalid Date 回 null、
  *            consumer dateStyle、注入的工廠被用到,各一格。
@@ -58,6 +62,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SELFTEST_STALE_MARKER } from '../lib/selftest-stale-marker.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const DIR = 'packages/design-system/src/components/DatePicker'
@@ -92,7 +97,7 @@ async function bundle(file, sources) {
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
 const EXPORTS = [
-  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'parseTimeText',
+  'formatDateRange', 'formatDateRangeEndpoint', 'resolveDateRangeFormatOptions', 'resolveTimeFormatOptions', 'padRangeDateParts', 'matchRangeDayPeriods', 'parseTimeText',
   'resolveTimePanelFormat', 'periodOfHour', 'clockHourValues', 'clockHourLabel', 'hourWithPeriod', 'formatPanelTime', 'timePlaceholder',
 ]
 const assertExports = (lib, label) => {
@@ -136,6 +141,40 @@ function roundTrip(lib) {
 }
 
 // [id, 說明, (lib) => 實得, 應得]
+/** 量區間上下午字的語系:DS 有字表的、繁簡中文各地區,再加各大語族(含右到左與沒有上下午的 24 小時語系) */
+const DAY_PERIOD_LOCALES = ['zh-TW', 'zh-HK', 'zh-MO', 'zh-CN', 'zh-SG', 'ja-JP', 'ko-KR', 'en-US', 'en-GB', 'en-IN', 'de-DE', 'fr-FR', 'fr-CA', 'es-ES', 'es-MX', 'pt-BR', 'it-IT', 'nl-NL', 'pl-PL',
+  'ru-RU', 'uk-UA', 'tr-TR', 'el-GR', 'he-IL', 'ar-EG', 'fa-IR', 'hi-IN', 'bn-BD', 'ta-IN', 'te-IN', 'th-TH', 'vi-VN', 'id-ID', 'ms-MY', 'fil-PH', 'am-ET', 'my-MM', 'mn-MN']
+/** 產品要時段名稱(noon / 中午 / 夕方)時傳的選項;12 小時制才寫得出來,所以 ja-JP 要明寫 */
+const LONG_PERIOD = { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true, dayPeriod: 'long' }
+/** Intl 自己寫的字(每個語系 × 每一對整點):跟受測的程式無關,每一種寫法只算一次,對照組共用 */
+const intlHours = new Map()
+function intlByHour(options) {
+  const key = JSON.stringify(options)
+  if (!intlHours.has(key)) intlHours.set(key, DAY_PERIOD_LOCALES.map((locale) => {
+    const formatter = new Intl.DateTimeFormat(locale, options)
+    const at = Array.from({ length: 24 }, (_, hour) => d(2026, 7, 15, hour))
+    const pairs = at.flatMap((start, from) => at.slice(from + 1).map((end, step) => ({ start, end, from, to: from + 1 + step, raw: formatter.formatRangeToParts(start, end) })))
+    return { locale, formatter, single: at.map((date) => formatter.formatToParts(date).find((part) => part.type === 'dayPeriod')?.value), pairs }
+  }))
+  return intlHours.get(key)
+}
+/** 應得的字:屬於一端的照那一端;兩端共用的,兩端單獨寫的字相同才用它,不同就是 ICU 原樣。`kept` = 有「留原樣」的語系(證明這一格真的走到那一條) */
+function dayPeriodsMatch(lib, options = lib.DEFAULT_TIME_FORMAT_OPTIONS) {
+  const bad = []
+  const changed = new Set()
+  const kept = new Set()
+  for (const { locale, formatter, single, pairs } of intlByHour(options)) for (const { start, end, from, to, raw } of pairs) {
+    const parts = lib.matchRangeDayPeriods(raw, formatter, start, end)
+    for (const [index, { type, value, source }] of parts.entries()) {
+      if (value !== raw[index].value) changed.add(locale)
+      if (type !== 'dayPeriod') continue
+      const differ = source === 'shared' && single[from] !== single[to]
+      if (differ) kept.add(locale)
+      if (value !== (differ ? raw[index].value : single[source === 'endRange' ? to : from])) bad.push(`${locale} ${from}–${to} ${value}`)
+    }
+  }
+  return { bad: bad.slice(0, 5), changed: [...changed], kept: [...kept] }
+}
 const ROWS = [
   // 規格表的情況 × 三個語系:日期一律兩位數月日、時間 12 / 24 跟語系
   ['T1zh', 'zh-TW 同一天有時段 → 日期只寫一次、12 小時', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 10), d(2026, 7, 15, 11))), '2026/07/15 上午10:00至11:00'],
@@ -198,6 +237,20 @@ const ROWS = [
     lib.formatDateRangeEndpoint(ep(d(2026, 7, 15, 10), { getFormatter: spy, locale: 'en-US' }))
     return JSON.stringify(calls)
   }, JSON.stringify([['en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit' }]])],
+  // 區間裡的上下午字跟單一時刻同一個(BL-1059):ICU 的區間會換成「凌晨 / 清晨 / 中午 / 晚上」
+  ['D1', 'zh-TW 晚上的區間 → 下午9:00至10:00(ICU 原樣是「晚上9:00至10:00」)', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 21), d(2026, 7, 15, 22))), '2026/07/15 下午9:00至10:00'],
+  ['D2', 'zh-TW 凌晨的區間 → 上午2:00至3:00(ICU 原樣是「凌晨2:00至3:00」)', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 2), d(2026, 7, 15, 3))), '2026/07/15 上午2:00至3:00'],
+  ['D3', 'zh-TW 上午到中午 → 上午11:00至下午12:00(兩端各照自己那一刻)', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 11), d(2026, 7, 15, 12))), '2026/07/15 上午11:00至下午12:00'],
+  ['D4', 'zh-TW 產品給日期段寫法(函式)→ 時間段同一套', (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 21), d(2026, 7, 15, 22), { format: () => '7/15' })), `7/15 下午9:00至10:00`],
+  ['D5', '性質:每個語系 × 每一對整點,區間寫的上下午字 = 單一時刻的字;只有繁體中文跟 ICU 原樣不同', (lib) => JSON.stringify(dayPeriodsMatch(lib)), JSON.stringify({ bad: [], changed: ['zh-TW', 'zh-HK', 'zh-MO'], kept: [] })],
+  // 兩端共用一個字、而兩端單獨寫的字不同:留 ICU 原樣(en-US 挑終點的字,zh-TW / ja-JP 挑起點的字,所以固定拿哪一端都會有語系寫錯)
+  ['D6', "en-US dayPeriod: 'long' 中午到下午 → 1:30 in the afternoon(不是 noon)", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 12), d(2026, 7, 15, 13, 30), { ...EN, formatOptions: LONG_PERIOD })), `07/15/2026, 12:00${R}1:30 in the afternoon`],
+  ['D7', "zh-TW dayPeriod: 'long' 中午到下午 → 中午12:00–1:30", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 12), d(2026, 7, 15, 13, 30), { formatOptions: LONG_PERIOD })), `2026/07/15 中午12:00${NDASH}1:30`],
+  ['D8', "ja-JP dayPeriod: 'long' 傍晚到晚上 → 夕方5:00～7:00", (lib) => lib.formatDateRange(timed(d(2026, 7, 15, 17), d(2026, 7, 15, 19), { locale: 'ja-JP', formatOptions: LONG_PERIOD })), '2026/07/15 夕方5:00～7:00'],
+  ['D9', "性質:dayPeriod: 'long' 時每個語系 × 每一對整點,共用的字只在兩端單獨寫的字相同時才換", (lib) => {
+    const { bad, kept } = dayPeriodsMatch(lib, LONG_PERIOD)
+    return JSON.stringify({ bad, kept: ['zh-TW', 'ja-JP', 'en-US'].filter((locale) => kept.includes(locale)) })
+  }, JSON.stringify({ bad: [], kept: ['zh-TW', 'ja-JP', 'en-US'] })],
   // 打字解析的時間段(parseTimeText):顯示跟語系之後輸入框裡的寫法要打得回去
   ['Q1', 'zh-TW「下午2:30」→ 14:30', (lib) => parsed(lib, '下午2:30', 'zh-TW'), '14:30:0'],
   ['Q2', 'zh-TW「上午12:00」→ 0:00(午夜)', (lib) => parsed(lib, '上午12:00', 'zh-TW'), '0:0:0'],
@@ -444,6 +497,9 @@ function checkWiring(picker) {
   if (!/placeholder \?\? \(showTime \? `YYYY\/MM\/DD \$\{timePlaceholder\(timePanelFormat, false, getDateTimeFormatter\)\}`/.test(picker)) bad.push('[W14] showTime 的空白提示字沒經 timePlaceholder(12 小時語系仍寫 HH:MM)')
   return bad
 }
+const writesHourCycle = (src) => /hour12\s*:|hourCycle\s*:/.test(maskComments(src, { kind: 'tsx' }))
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;區塊註解中段(行首沒有 *)提到 → 不算,以前會誤擋
+if (!writesHourCycle("const accept = 'image/*'\nconst o = { hour12: true }\n/* 說明 */") || writesHourCycle('/* 說明\n   hour12: true 是舊寫法 */')) instrumentFail('剝註解的判法壞了(writesHourCycle 對照組)')
 function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
   const bad = []
   // 下拉面板(TIME-12H-PANEL):時欄的值與字、上下午欄、容器寬都經 range-format / timeColumnsWidthClass
@@ -458,8 +514,9 @@ function checkConsumers({ timePicker, timeColumns, calendar, detail }) {
     || !/const defaultPlaceholder = timePlaceholder\(panelFormat, showSeconds, getDateTimeFormatter\)/.test(timePicker)) bad.push('[C6] time-picker.tsx 的面板格式沒從欄位寫法算、沒把 clock 傳給面板,或空白提示字沒經 timePlaceholder')
   const formatTime = functionBody(timePicker, 'formatTime') ?? ''
   if (!/from '@\/design-system\/components\/DatePicker\/range-format'/.test(timePicker) || !/formatOptions = resolveTimeFormatOptions\(options\.showSeconds\)/.test(formatTime)) bad.push('[C1] time-picker.tsx 的顯示預設沒讀 range-format.ts resolveTimeFormatOptions(showSeconds)')
-  if (/hour12\s*:|hourCycle\s*:/.test(timePicker.replace(/\/\/.*$|^\s*\*.*$/gm, ''))) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
+  if (writesHourCycle(timePicker)) bad.push('[C2] time-picker.tsx 程式碼裡寫了 hour12 / hourCycle 字面(12 / 24 應交給語系)')
   if (!/import \{[^}]*\bDEFAULT_TIME_FORMAT_OPTIONS\b[^}]*\} from '@\/design-system\/components\/DatePicker\/range-format'/.test(calendar) || !/const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl\.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS$/m.test(calendar)) bad.push('[C3] calendar-formatters.ts 月格時間預設沒讀 DEFAULT_TIME_FORMAT_OPTIONS(另寫了一份)')
+  if (!/return matchRangeDayPeriods\(capable\.formatRangeToParts\(start, end\), formatter, start, end\)/.test(functionBody(calendar, 'formatRangeText') ?? '')) bad.push('[C7] calendar-formatters.ts 的時間區間沒經 matchRangeDayPeriods(同一頁「下午9:00」與「晚上9:00至10:00」兩種說法)')
   // C4:詳情開始 / 結束兩欄(2026-12-08 BL-353 起訖拆兩欄)平常與編輯中交給 DatePicker 同一份 readFormat —— 寫法是先算成一個常數,
   // 再把同一個常數交給檢視(mode="view")與編輯中那兩處;常數只算一次、兩處都讀它,看和改才不會是兩種寫法
   if ((detail.match(/const formatOptions = showTime \? readFormat\.timed : readFormat\.allDay$/gm) ?? []).length !== 1
@@ -524,13 +581,18 @@ const MUTANTS = [
   ['預設日期改回不補零(2026-11-25 版)', (s, n) => replaceOnce(s, "  month: '2-digit',\n  day: '2-digit',\n", "  month: 'numeric',\n  day: 'numeric',\n", n), ['T1zh', 'T2zh', 'T2en', 'X1', 'F2zh', 'F6']],
   ["預設日期改成 dateStyle: 'full'", (s, n) => replaceOnce(s, "  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit',\n", "  dateStyle: 'full',\n", n), ['T1zh', 'T2zh', 'P1']],
   ['區間不補零(拿掉 padRangeDateParts 的補回)', (s, n) => replaceOnce(s, 'padded.has(part.type) && /^[0-9]$/.test(part.value)', 'false && /^[0-9]$/.test(part.value)', n), ['T2zh', 'T2en', 'X2', 'X3', 'X4', 'P1']],
+  ['區間的上下午字照 ICU 原樣(同一個時間兩種說法)', (s, n) => replaceOnce(s, "    if (part.type !== 'dayPeriod') return part\n", '    if (part) return part\n', n), ['D1', 'D2', 'D3', 'D4', 'D5']],
+  ['區間兩端的上下午字都照起點', (s, n) => replaceOnce(s, "part.source === 'endRange' ? end : start", 'start', n), ['D3', 'D5']],
+  ['兩端共用的字不同時照起點(「12:00 – 1:30 noon」)', (s, n) => replaceOnce(s, 'first !== undefined && first === last ?', 'first !== undefined ?', n), ['D6', 'D9']],
+  ['兩端共用的字不同時照終點', (s, n) => replaceOnce(s, 'first !== undefined && first === last ? { ...part, value: first }', 'last !== undefined ? { ...part, value: last }', n), ['D7', 'D8', 'D9']],
+  ['產品給日期段寫法時,時間段照 ICU 原樣', (s, n) => replaceOnce(s, 'matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end)', 'capable.formatRangeToParts(start, end)', n), ['D4']],
   ['補零不看請求(consumer 寫 numeric 也補)', (s, n) => replaceOnce(s, "options[field] === '2-digit'", 'true', n), ['X17']],
   ['時間寫死 24 小時(h23,不跟語系)', (s, n) => replaceOnce(s, "  hour: 'numeric',\n  minute: '2-digit',\n})", "  hour: 'numeric',\n  minute: '2-digit',\n  hourCycle: 'h23',\n})", n), ['T1zh', 'T1en', 'H1zh', 'H1en', 'F1zh']],
   ['showTime 但兩端沒時間也寫時間', (s, n) => replaceOnce(s, '  const withTime = showTime && startHasTime && endHasTime\n', '  const withTime = showTime\n', n), ['X5']],
   ['有秒不補秒', (s, n) => replaceOnce(s, "...(showSeconds ? { second: '2-digit' as const } : {})", '', n), ['X4', 'X15', 'F5']],
   ['dateStyle 也補時分(拿掉 timeStyle 那條)', (s, n) => replaceOnce(s, "  if ('dateStyle' in dateOptions) return { ...dateOptions, timeStyle: showSeconds ? 'medium' : 'short' }\n", '', n), ['X11']],
   ['consumer 寫了時間欄位仍補', (s, n) => replaceOnce(s, '  if (TIME_FIELDS.some((field) => field in dateOptions)) return dateOptions\n', '', n), ['X14']],
-  ['不用 formatRange、自己把兩端各寫一次接起來', (s, n) => replaceOnce(s, "  return padRangeDateParts(formatter.formatRangeToParts(start, end), options).map((part) => part.value).join('')\n", "  return `${formatter.format(start)} – ${formatter.format(end)}`\n", n), ['T1zh', 'T4zh', 'X1']],
+  ['不用 formatRange、自己把兩端各寫一次接起來', (s, n) => replaceOnce(s, "  return matchRangeDayPeriods(padRangeDateParts(formatter.formatRangeToParts(start, end), options), formatter, start, end).map((part) => part.value).join('')\n", "  return `${formatter.format(start)} – ${formatter.format(end)}`\n", n), ['T1zh', 'T4zh', 'X1']],
   ['不用呼叫端注入的工廠(一律 new Intl.DateTimeFormat)', (s, n) => replaceOnce(s, '(input.getFormatter ?? defaultFactory)(locale, options)', 'defaultFactory(locale, options)', n), ['X10', 'X16']],
   ['退回兩段的一端不補零(2026-11-25 版的畫面)', (s, n) => replaceOnce(s, '(locale, endpointOptions).format(date)', "(locale, { ...endpointOptions, month: 'numeric', day: 'numeric' }).format(date)", n), ['F1zh', 'F2zh', 'F6', 'P1']],
   ['退回兩段的一端不寫時間', (s, n) => replaceOnce(s, 'resolveDateRangeFormatOptions(showTime && hasTime, showSeconds, formatOptions)', 'resolveDateRangeFormatOptions(false, showSeconds, formatOptions)', n), ['F1zh', 'F1en', 'F1gb', 'F5', 'F6', 'F9']],
@@ -569,7 +631,7 @@ const WIRING_MUTANTS = [
   ['不傳 formatter 快取', (p) => p.replace('        getFormatter: getDateTimeFormatter,\n', ''), /\[W5\]/],
   ['回 null 也不退回兩段', (p) => p.replace('if (mergedText !== null) {', 'if (true) {'), /\[W6\]/],
   ['退回兩段不呼叫 formatDateRangeEndpoint', (p) => p.replace('formatRange ? formatDateRangeEndpoint({', 'false ? formatDateRangeEndpoint({'), /\[W7\]/],
-  ['退回兩段的結束端繞過 helper', (p) => p.replace('{endIso ? viewEndpointText(endIso, endDate) : resolvedPlaceholder[1]}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale }) : resolvedPlaceholder[1]}'), /\[W7\]/],
+  ['退回兩段的結束端繞過 helper', (p) => p.replace('{endIso ? viewEndpointText(endIso, endDate) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale }) : emptyDisplay}'), /\[W7\]/],
   ['合併不帶共用選項(自己另寫一份)', (p) => p.replace('            ...rangeTextOptions,\n          })', "            showTime,\n            showSeconds,\n            formatOptions,\n            locale: 'zh-TW',\n          })"), /\[W8\]/],
   ['帶時間的顯示改回接 24 小時 HH:MM(修正前)', (p) => p.replace('resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date)', 'resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date) + timePartsToString({ hours: 0, minutes: 0, seconds: 0 })'), /\[W9\]/],
   ['只有日期的 Intl 預設另寫字面', (p) => p.replace('options.formatOptions ?? DATE_RANGE_DEFAULT_DATE_OPTIONS', "options.formatOptions ?? { year: 'numeric', month: '2-digit', day: '2-digit' }"), /\[W10\]/],
@@ -584,6 +646,7 @@ const CONSUMER_MUTANTS = [
   ['TimePicker 顯示預設改回寫死 24 小時', (c) => ({ ...c, timePicker: c.timePicker.replace('formatOptions = resolveTimeFormatOptions(options.showSeconds),', "formatOptions = { hour: '2-digit', minute: '2-digit', hour12: false },") }), /\[C1\]/],
   ['TimePicker 程式碼另寫 hourCycle', (c) => ({ ...c, timePicker: c.timePicker.replace('    locale = DEFAULT_DATE_LOCALE,\n  } = options', "    locale = DEFAULT_DATE_LOCALE,\n  } = { ...options, hourCycle: 'h23' }") }), /\[C2\]/],
   ['Calendar 月格時間預設另寫一份', (c) => ({ ...c, calendar: c.calendar.replace('const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = DEFAULT_TIME_FORMAT_OPTIONS', "const DEFAULT_EVENT_TIME_FORMAT: Readonly<Intl.DateTimeFormatOptions> = { hour: 'numeric', minute: '2-digit' }") }), /\[C3\]/],
+  ['Calendar 時間區間照 ICU 原樣', (c) => ({ ...c, calendar: c.calendar.replace('matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end)', 'capable.formatRangeToParts(start, end)') }), /\[C7\]/],
   // 片段跟著原始碼:2026-12-08 BL-353 起訖拆兩欄後,詳情先算 `const formatOptions`,再交給檢視與編輯中兩顆 DatePicker(calendar-event-detail.tsx)
   ['詳情編輯中改傳別的寫法(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('                  weekStartsOn={weekStartsOn}\n                  formatOptions={formatOptions}\n', '                  weekStartsOn={weekStartsOn}\n                  formatOptions={readFormat.timed}\n') }), /\[C4\]/],
   ['詳情檢視不傳 readFormat(看和改兩種寫法)', (c) => ({ ...c, detail: c.detail.replace('locale={locale} formatOptions={formatOptions} format={dateFormat} />', 'locale={locale} format={dateFormat} />') }), /\[C4\]/],

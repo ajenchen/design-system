@@ -153,16 +153,16 @@ try {
   } finally {
     writeFileSync(target, before)
   }
-  const cbBefore = readFileSync('packages/design-system/src/components/Checkbox/checkbox.tsx', 'utf8')
+  const cbBefore = readFileSync('packages/design-system/src/components/Checkbox/checkbox-box.tsx', 'utf8')
   const NEEDLE_FG = "'--checkbox-accent-fg': CAT_SOLID_TOKENS[color].text,"
   const ownJudgement = cbBefore.replace(NEEDLE_FG, "'--checkbox-accent-fg': color === 'green' || color === 'orange' ? 'var(--on-emphasis-dark)' : CAT_SOLID_TOKENS[color].text,")
-  if (ownJudgement === cbBefore) { console.error('✗ checkbox.tsx 勾號自己判色:注入 no-op(找不到現行接線)'); process.exit(1) }
+  if (ownJudgement === cbBefore) { console.error('✗ checkbox-box.tsx 勾號自己判色:注入 no-op(找不到現行接線)'); process.exit(1) }
   const cbTmp = mkdtempSync(join(tmpdir(), 'cat-checkbox-'))
   try {
     writeFileSync(join(cbTmp, 'checkbox.tsx'), ownJudgement)
     const r = runOut({ CATEGORICAL_COLOR_CHECKBOX: join(cbTmp, 'checkbox.tsx') })
-    if (r.status === 0 || !/✗ I4 \| 勾號接線/.test(r.out)) { console.error('✗ checkbox.tsx 勾號自己判色後 I4 勾號接線格沒紅'); ok = false }
-    else console.log('✓ checkbox.tsx 勾號自己判色(green / orange 改深)→ I4 勾號接線格紅')
+    if (r.status === 0 || !/✗ I4 \| 勾號接線/.test(r.out)) { console.error('✗ checkbox-box.tsx 勾號自己判色後 I4 勾號接線格沒紅'); ok = false }
+    else console.log('✓ checkbox-box.tsx 勾號自己判色(green / orange 改深)→ I4 勾號接線格紅')
   } finally {
     rmSync(cbTmp, { recursive: true, force: true })
   }

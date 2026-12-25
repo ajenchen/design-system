@@ -115,7 +115,10 @@
   --table-row-divider-width: 1px;
 }
 
-[data-table-size] > :is(.dtHeaderRowGroup, [role="columnheader"]) {
+/* 2026-12-14 單盒結構(照 AG Grid 37.0.0):表頭列群組住在捲動盒裡,不再是根元素的子代 —— 改成直接認 .dtHeaderRowGroup。
+   格子裡的表格仍各算各的:它自己的表頭列群組在這裡取 var(--table-header-row),解析到的是它自己根元素宣告的那一檔。 */
+.dtHeaderRowGroup,
+[data-table-size] > [role="columnheader"] {
   --table-row-height: var(--table-header-row);
 }
 
@@ -182,8 +185,8 @@
      (Firefox 本來就沒有 hover,所以那是 webkit 專屬加值,不是既有承諾)。
 
    **跟 ScrollArea 的關係**:機制上不可能共用 —— ScrollArea 是 Radix 自繪的 DOM 拇指(不吃版面寬),
-   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。**能共用的顏色早就已經是 SSOT**:
-   兩邊都吃 `--scrollbar-thumb` / `--scrollbar-track`(semantic.css#--scrollbar-thumb、semantic.css#--scrollbar-track,2026-05-09 抽出)。
+   這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。顏色也不共用:ScrollArea 吃 `--scrollbar-thumb` / `--scrollbar-thumb-hover`,
+   這裡一律交給瀏覽器(`scrollbar-color: auto`,2026-12-23)。
 
    實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量,所以 15 → 11 的變化
    由量測自動流過去,補償邏輯不需要改。
@@ -195,17 +198,238 @@
    裝飾槽(分支新增,main 沒有)共用同一組規則。**Windows 上「各半」的繪製/裁切機制與變慢的原因仍待 exact-version
    實機驗證**(Codex R5 2026-09-08 以 Blink/cc 原始碼反證了我原本寫的「NativeThemeWin 內距 / 主執行緒重繪」推論,
    已撤回;AD27 有兩組最小實機實驗清單)。上面 2026-09-04 那段「現在的選擇:只留 W3C 標準屬性」自此為歷史,不再是有效 CSS 的說明。 */
-[data-datatable-hscroll],
-.dtScrollbarTrough {
+/* 單盒結構(照 AG Grid 37.0.0):表身捲動盒([data-datatable-hscroll])直 / 橫都原生捲,但它自己的捲軸藏起來
+   (AG `.ag-grid-viewport` 同一招:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L93-L117);
+   使用者看得到的兩條捲軸是原生代理([data-datatable-hscroll-proxy] 橫、[data-datatable-vscroll-proxy] 直)。
+   量厚度的探針(.dtScrollbarProbe)吃同一組規則,量到的就是代理會長出來的厚度。
+   右下角的交會方塊([data-datatable-scroll-corner],空的原生捲動元素)也吃同一組:厚度、顏色都跟兩條代理一致,由瀏覽器畫。 */
+[data-datatable-hscroll] {
+  scrollbar-width: none;
+}
+[data-datatable-hscroll]::-webkit-scrollbar {
+  display: none;
+}
+/* 捲動盒自己要有不透明的底(2026-12-23):Chromium 在螢幕倍率 1.5 以下(多數 Windows)為了保住文字的次像素平滑,底色透明的捲動盒不交給合成器捲 ——
+   每一格滾輪都要等主執行緒,頁面一忙就完全不動。實測把主執行緒卡住再滾:透明底畫面 0 變化,有底色照樣捲。
+   疊出來是表格根節點在這裡看起來的同一個顏色(同下方 `.dtStickyLane` 那三層),畫面不變;拆成兩個盒子是因為**兩層都只能用純色**:
+   - 實底寫在捲動盒的 background-color —— 只寫在內容盒上不算(實測每一格仍要等主執行緒);
+   - `--surface`(dark 是半透明白)那層寫在內容盒 `.dtScrollBackdrop` 的 background-color。寫成捲動盒的漸層底圖也交得給合成器,
+     但每一塊磚都要重算漸層:同一條捲動路線交錯量三輪,畫磚合計漸層 1112–1119ms、純色 723–855ms(上一版 655–690ms)。
+   內容盒至少跟捲動盒一樣高:列不滿一頁時,下面那段也要有同一層。 */
+[data-datatable-hscroll] {
+  background-color: var(--dt-underlay, var(--canvas));
+  /* 直接要瀏覽器給捲動盒自己一層。只靠「底色不透明」不夠:分數倍率下盒子的邊落在半個裝置像素,底色差一格沒蓋滿,瀏覽器就不給。 */
+  will-change: scroll-position;
+}
+/* 滑鼠停在釘選欄上:捲到頂或底不帶動外面的頁面(2026-12-24,回到 beta.167 —— 那時釘選欄的滾輪由程式轉給表身,到底也一律攔下)。
+   不設的話,到底後再往下滾,Chromium 改捲外面那一層,而且同一串滾輪不還給表格:馬上往回滾,表格不動,要停 0.5 秒或移動滑鼠才行
+   (cc/input/input_handler.cc `FindNodeToLatch`;停多久、移多遠在 content/browser/renderer_host/input/mouse_wheel_phase_handler.h)。
+   - 中間欄不設,到底照舊輪到頁面:beta.167 就是這樣分的。
+   - 捲不動的表格不設(沒有 `data-scrolls-y`):設了的話,滑鼠停在上面時整頁都捲不動(Chromium 147 實測,滾 3 格頁面 360 → 0px)。
+   - 只該管滾輪,但這條樣式連鍵盤也擋:按著鍵的時候標記會先拿掉(data-table.tsx)。
+   - 用樣式而不是攔滾輪:攔滾輪每次都要等主執行緒,頁面一忙就捲不動。 */
+[data-datatable-hscroll][data-pinned-pointer][data-scrolls-y] {
+  overscroll-behavior-y: contain;
+}
+.dtScrollBackdrop {
+  min-height: 100%;
+  background-color: var(--dt-surface);
+  box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
+}
+[data-datatable-hscroll-proxy],
+[data-datatable-vscroll-proxy],
+[data-datatable-scroll-corner],
+.dtScrollbarProbe {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  /* 顏色一律由瀏覽器依 `color-scheme` 畫,Firefox 也是(2026-12-23;使用者:「我看mac上的dark mode thumb 是白的，但你的成品是黑的」)。
+     修前只有 Firefox 走自訂色 `--border` / `--muted`:深色滑塊疊出來是灰階 100(macOS 原生是半透明白),軌道半透明、橫捲時透出底下的內容。 */
+  scrollbar-color: auto;
 }
 @supports selector(::-webkit-scrollbar) {
-  [data-datatable-hscroll],
-  .dtScrollbarTrough {
+  [data-datatable-hscroll-proxy],
+  [data-datatable-vscroll-proxy],
+  [data-datatable-scroll-corner],
+  .dtScrollbarProbe {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }
+}
+/* 捲軸厚度探針:隱形、不佔版面、不接指標(data-table.tsx measureScrollbarGutters 讀 offsetHeight − clientHeight)。 */
+.dtScrollbarProbe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  overflow: scroll;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* overlay 捲軸(厚度 0)時兩條代理疊在表身底部 / 最右:平常不接指標(不擋最後一列底部、最右一欄的點擊),
+   那一軸正在捲、滑鼠停在上面或正被拖(data-active,data-table.tsx syncOverlayProxy)才接 ——
+   照 AG Grid 37.0.0 `.ag-apple-scrollbar` 平常不接、`ag-scrollbar-scrolling` 時才接。 */
+[data-datatable-hscroll-proxy][data-overlay]:not([data-active]),
+[data-datatable-vscroll-proxy][data-overlay]:not([data-active]) {
+  pointer-events: none;
+}
+/* 直的那條浮動捲軸自己一個合成層(2026-12-23)。1 倍螢幕上沒有這一條,瀏覽器會把它跟橫的那條併成一張蓋住整個捲動盒的圖層;捲動中兩條都接指標,
+   合成執行緒判不出要捲哪一個盒,第二下起每次捲動開始都回主執行緒問。只有直的需要(只給橫的無效);佔寬的捲軸沒有這件事,不多開一層。
+   → data-table-scroll-performance.spec.md「捲動開始不回主執行緒」。 */
+[data-datatable-vscroll-proxy][data-overlay] {
+  will-change: transform;
+}
+/* 主要用手指操作的裝置(手機 / 平板):捲動中也不接 —— 那裡的捲軸只是指示,手指落在邊緣是要捲內容;接了的話,捲完馬上從邊緣往另一個方向滑,
+   會落在只捲得動一軸的代理上、表格不動(2026-12-23,瀏覽器自己的自動隱藏捲軸同樣不接手指)。
+   這是早就有的例外,不當先例(ds-canonical/rules/ui-development.md「以桌機為準,不為手機另做」)。 */
+@media (pointer: coarse) {
+  [data-datatable-hscroll-proxy][data-overlay],
+  [data-datatable-vscroll-proxy][data-overlay] {
+    pointer-events: none;
+  }
+}
+/* 釘選面板(左 / 右各一整塊,2026-12-18 BL-673)與黏頂表頭的底色必須不透明:中面板的列從它們底下捲過去(AG 同樣給釘選 lane / 表頭不透明底,
+   https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L345-L364)。
+   顏色 = 表格根節點在它底下那一層不透明底上看起來的顏色:不透明底(`--dt-underlay`)上疊一層 `--surface`(dark 是半透明白,見 color/semantic.css);
+   表頭的釘選區再疊一層 `--muted`(同 HEADER_PANEL)。
+   `--dt-underlay` = 最近一層不透明底:預設頁面底色 `--canvas`;遮蓋型浮層(`bg-surface-raised`:Dialog / Sheet / Popover …,
+   color/semantic.css「--surface-raised 遮蓋型浮層」)裡改成浮層底色 —— 由那一層宣告、往下繼承,所以最近的一層勝。
+   2026-12-14 規格核對 B-8(b):修前固定墊 `--canvas`,dark 的 Dialog 裡表頭比修前(三容器、表頭半透明疊在浮層上)暗(灰階 47 對 65)。
+   `--dt-underlay-tint` = 不透明底與表格之間那一層 `bg-surface`(卡片、ScrollArea 外框;dark 的 `--surface` 是半透明白)畫成的一層底圖 ——
+   實底上要補疊這一層,否則表頭與列幾乎分不出來(2026-12-14 再驗 M-3:ScrollArea「尺寸對照表」dark 表頭修前灰階 64、補疊前 48、列 47)。
+   同樣由那一層宣告、往下繼承,最近的一層勝(不透明底那兩條把它歸零成 `none`);表格根節點自己的 `bg-surface` 不算(那一層由下面的 `--surface` 疊)。
+   沒有中間那一層時是 `none`(不多畫一層透明底圖),實底上仍只有一層 `--surface`。
+   `--dt-underlay-tint-color` = 同一層寫成顏色(沒有時 transparent),給畫不了底圖的地方用(根節點最上層那一圈的 box-shadow,見下方 `::after`);兩個恆一起宣告。
+   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 在根節點覆蓋成實際疊出來的顏色。 */
+.bg-canvas {
+  --dt-underlay: var(--canvas);
+  --dt-underlay-tint: none;
+  --dt-underlay-tint-color: transparent;
+}
+.bg-surface-raised {
+  --dt-underlay: var(--surface-raised);
+  --dt-underlay-tint: none;
+  --dt-underlay-tint-color: transparent;
+}
+.bg-surface:not([data-data-table-outer]) {
+  --dt-underlay-tint: linear-gradient(var(--surface), var(--surface));
+  --dt-underlay-tint-color: var(--surface);
+}
+/* 黏住的不必讓(2026-12-23):捲動盒的 `scroll-padding` 告訴瀏覽器「上緣被表頭、兩側被釘選欄蓋住」,Tab 到中間的格時會讓開。
+   但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
+   Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
+   (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。 */
+[data-covered-edges] {
+  scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
+}
+[data-covered-edges] [data-datatable-header-panel] :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: calc(-1 * var(--dt-cover-top));
+}
+[data-covered-edges] :is([data-datatable-panel="left"], [data-datatable-header-panel="left"]) :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-left: calc(-1 * var(--dt-cover-left));
+}
+[data-covered-edges] :is([data-datatable-panel="right"], [data-datatable-header-panel="right"]) :is(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-right: calc(-1 * var(--dt-cover-right));
+}
+/* 佔版面的直捲軸疊在捲動盒最右那一條上,中間區橫捲時從它底下過去,所以它自己要墊實底:軌道不透不透明由瀏覽器決定(Chromium 畫實心;
+   Safari 的傳統捲軸軌道是透明的),沒有實底就透出底下的內容(2026-12-23 使用者回報)。
+   自動隱藏的捲軸(data-overlay)不墊:它本來就疊在內容上,而且捲動元素自己有底色時 Chromium 改用底色的亮度決定滑塊黑白。 */
+[data-datatable-vscroll-proxy]:not([data-overlay]),
+.dtHeaderBand,
+.dtStickyLane {
+  background-color: var(--dt-underlay, var(--canvas));
+  background-image: linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+}
+[data-datatable-header-panel].dtStickyLane,
+[data-datatable-vscroll-start] {
+  /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
+  --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
+  background-color: var(--dt-underlay, var(--canvas));
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+}
+/* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
+   上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
+   為什麼:這兩塊各是一整個跟列區一樣高的圖層,快捲時每捲過一格就有新的一塊 256×256 的磚要畫。量到的是同色漸層每塊磚的
+   光柵處理器時間是實心填的十幾倍(同一趟捲動、降速 8 倍:左面板 35–58ms / 17–23 塊 → 2.6–3.4ms,右面板 14–20ms → 1.0–1.2ms),
+   連續快捲時出現過釘選區整段露白、同一段時間中央區前緣也有空白幀的那一趟,空白就集中在這一層
+   (證據:governance/planning/2026-12-17-bl011-scroll-performance-evidence.md「4-14」)。
+   畫面:同樣幾層疊出來的顏色。同色漸層會抖色(淺色約 3% 的點在一個色版差 1 色階,深色是 29 / 30 兩個色階交錯),
+   實心填是均勻的一個色階(淺色 255、深色 30),每一點最多差 1 色階;分數解析度(1.25 / 1.5 倍)下面板邊緣那一欄像素與原畫法相同。
+   試過改用兩個偽元素的 background-color:成本一樣低,但分數解析度下面板邊緣那一欄像素會變(差 3–7 色階),不採。
+   這不是「線」:凍結邊界線照舊是 1px 偽元素(下方 `.dtPanelBoundary*`),不用陰影畫。
+   表頭那一列不改(高一列、黏頂,不隨直向捲動重畫)。主閘 I28 比的是兩邊「實底相同、上面疊的層數與顏色相同」,不比寫法。 */
+/* `.dtMountedGround` = 已掛載的列底下那一塊(data-table.tsx `mounted`;2026-12-23):蓋住整條不動的骨架底,顏色要跟沒有骨架底時一模一樣,
+   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。 */
+.dtMountedGround {
+  background-color: var(--dt-underlay, var(--canvas));
+}
+[data-datatable-rows] > .dtStickyLane,
+.dtMountedGround {
+  background-image: none;
+  box-shadow:
+    inset 0 0 0 100000px var(--dt-surface),
+    inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
+}
+/* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
+   單盒結構(2026-12-14,BL-011)下黏頂表頭(z 2)與釘選面板(z 3)是有層級的定位元素,畫在根節點的 outline 上面,
+   蓋掉內側那 1px(規格核對 B-10:頂邊、左釘選、左下只剩 1px)。這一層照抄根節點此刻的 outline(inherit:根節點沒畫框時也是 none,
+   何時出框仍只由根節點的 class 決定),疊在 z 4 再畫一次;盒子 = 根節點的 border box(往外推一個外框寬 `--dt-outer-bw`),
+   與根節點自己的 outline 同位置、同形狀(`--ring` 是不透明色,疊兩次顏色不變),四邊都是完整的 2px。不接指標、沒有內容。
+
+   同一層也畫**看得見的外框那一圈**(2026-12-17,BL-011):根節點有外框時不用圓角裁切內容(理由見 data-table.tsx dataTableVariants),
+   內容的方形四角會壓到外框弧線,所以外框改在最上層畫 —— 往內一個外框寬的一圈(inset box-shadow 跟著圓角走,外緣 = 根節點的 border box、
+   內緣 = 內容盒的圓角),由下往上疊四層:`--dt-underlay` 實底 → `--dt-underlay-tint-color` → `--surface` → `--divider`。
+   前三層 = 表格底下原本的底(與上方 `.dtStickyLane` 同一套,只是寫成顏色),把壓到弧線的內容角蓋回去;最上面那層是外框線
+   (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
+   根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
+   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
+[data-data-table-outer] {
+  /* 表格自己的底色與「產品沒給框色」的記號;兩個都由 lib/use-table-underlay.ts 在產品改了外觀時覆蓋 */
+  --dt-surface: var(--surface);
+  --dt-outer-hold: rgb(255 255 255 / 0);
+  --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
+}
+/* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
+   有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
+[data-data-table-outer][data-own-frame] {
+  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`frameLook` 才分得出來 */
+  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
+  overflow: hidden;
+  background-clip: border-box;
+}
+[data-data-table-outer]::after {
+  content: '';
+  position: absolute;
+  inset: var(--dt-outer-inset, calc(-1 * var(--dt-outer-bw, 0px)));
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
+  outline: inherit;
+  outline-offset: inherit;
+  /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
+     每次開始捲都要等主執行緒。用 opacity 不用 transform:transform 會讓分數倍率的線落到不同的裝置像素。 */
+  will-change: opacity;
+}
+[data-data-table-outer][data-own-frame]::after {
+  box-shadow: none;
+}
+/* 對話框裡不給這一層:對話框置中時常停在半個像素,這一圈自己一層會各自對齊,上緣那條線就不見了。對話框本身有圓角裁切,
+   開始捲本來就要等主執行緒,給了也沒有好處。認 DialogContent 的標記,不認 role:Sheet 也是 role="dialog",但它貼邊、沒有圓角,不給這一層會多等。 */
+[data-dialog-height] [data-data-table-outer]::after {
+  will-change: auto;
+}
+/* 捲動區的焦點框(data-table.tsx `.dtScrollStopRing`):捲動區的 Tab 停點在捲動盒裡、0 大小,框畫在盒外同 main 中間捲動區的位置,
+   只在停點 :focus-visible 時出現(停點的 focus / blur / keydown 標 data-visible;不用 :has(),見 data-table.tsx scrollStopRingRef)。 */
+.dtScrollStopRing {
+  visibility: hidden;
+}
+.dtScrollStopRing[data-visible] {
+  visibility: visible;
 }
 /* V/H 交會方塊:**刻意不宣告**(2026-09-14 移除)。
    這條規則當初(軌道也吃 `scrollbar-color: var(--scrollbar-track)` 的年代)是對的:兩邊同一個 token。
@@ -223,7 +447,7 @@
      - web.dev:暗色模式要拿到正確的原生捲軸,用 `color-scheme`,不是自訂捲軸樣式
        https://web.dev/articles/color-scheme
    機械防線 = `scripts/gates/browser/color-scheme-invariant.mjs` 的 C3(禁止「軌道原生 + 交會方塊 token」的混合擁有)。
-   `--scrollbar-track` / `--scrollbar-thumb` 仍供 Firefox 那條路徑(上面沒被 `@supports` 蓋掉)使用。 */
+   2026-12-23 起 Firefox 也走這條(上面 `scrollbar-color: auto`),它原本是唯一還吃 `--scrollbar-*` 的漏網分支。 */
 
 /* ────────────────────────────────────────────────────────────
    Cell grid geometry(Phase 9 Issue 8 fix,2026-05-10)
@@ -338,7 +562,7 @@
    做法:**含區間格的列被滑過時,滑過色不畫在列上,改畫在這一列的非區間格上**。
    - 非區間格:同一層 `--neutral-hover` 疊在同一個底上,顏色與一般列相同(I31 的對照列逐像素比過)。
    - 區間格:底下不再有滑過層,兩個主題都是平常的區間色。
-   不新增 token(tokens/README.md「找不到現有 family 可鏡射 → 先質疑是否真需要」)、不在彩色底上疊一層
+   不新增 token(tokens/token-system.spec.md「判斷流程」)、不在彩色底上疊一層
    (color.spec.md「疊層只用在「底」」)。DS 內 `--primary-subtle` 被滑過時也從不換底(按下的 Button:
    button.tsx 的 `hover:bg-primary-subtle` 只換字色)。世界級兩派都有:MUI X 同列別格被滑過時選中格不變
    (GridRootStyles.ts `selectedStyles` 是實色,https://github.com/mui/mui-x/blob/c83b3dd6996f6913947b1be3e5d47655153ced60/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L142-L151);
@@ -360,11 +584,13 @@
    scripts/gates/browser/focus-indicator-invariants.mjs F2「一次互動只能有一個指示器」(容器不得在裡面有自帶框的控件被聚焦時再畫)。
    判準是 `:focus-visible` —— **瀏覽器真的替那個控件畫框的時候**:滑鼠點勾選框不畫控件框(`:focus-visible` 不成立),格游標框照留,
    仍然只有一個。格游標跟著鍵盤焦點走到控件所在的那一格(data-table.tsx 根節點 onFocus),所以藏起來的框與控件在同一格;
-   焦點回到格導覽(F2 / Esc)時這條不再成立,格游標框立刻回來。用 CSS 的 :has() 讓它跟著瀏覽器的焦點狀態走,不另存一份狀態。
+   焦點回到格導覽(F2 / Esc)時這條不再成立,格游標框立刻回來。
    閘:scripts/gates/browser/data-table-link-cell-invariant.mjs L9。
-   `:not([data-pointer-focus])`(2026-11-05,3f G-16):Shift+點擊勾選框之後瀏覽器會讓它 :focus-visible 成立,但 DS 不替它畫框
-   (`../../lib/pointer-focus-guard.ts`)—— 控件沒畫框,格游標框就要照留,判準跟著「控件真的畫了框」走。 */
-[data-data-table-outer]:has([role='gridcell'] :focus-visible:not([data-pointer-focus])) [data-selected-cell-id] {
+   判準排除 `[data-pointer-focus]`(2026-11-05,3f G-16):Shift+點擊勾選框之後瀏覽器會讓它 :focus-visible 成立,但 DS 不替它畫框
+   (`../../lib/pointer-focus-guard.ts`)—— 控件沒畫框,格游標框就要照留,判準跟著「控件真的畫了框」走。
+   **標記由 data-table-interaction-layer.tsx 的 useCellControlFocusMark 掛在圖層根節點,不寫成 :has()**(2026-12-17):
+   :has() 只能掛在表格根節點(格與圖層的共同祖先),格游標在的時候每插 / 拔一個節點都要整張表重算樣式(同上方「停點」那一段的理由)。 */
+[data-cell-control-focus] [data-selected-cell-id] {
   visibility: hidden;
 }
 
@@ -423,8 +649,26 @@
   height: var(--table-row-divider-width);
   background: var(--divider);
   pointer-events: none;
-  /* 疊在凍結邊界線之上:兩條線在轉角交會時,水平線壓過去比較像一個完整的「田」字。 */
-  z-index: 1;
+  /* 疊在凍結邊界線之上:兩條線在轉角交會時,水平線壓過去比較像一個完整的「田」字。
+     2026-12-14 單盒結構:左右表頭區是 sticky、z 3(照 AG 的釘選 lane),線要在它們之上才橫貫整表 → 4。 */
+  z-index: 4;
+}
+
+/* 直捲軸上面那一格(單盒結構:直向代理從表頭下緣開始,這一格疊在捲動盒右上角、蓋住表頭列群組最右那一段):
+   自己補上同一條表頭下分隔線,線才橫貫到整表最右(同上一條:1px 偽元素,不佔盒模型、不用陰影)。 */
+[data-datatable-vscroll-start] {
+  position: relative;
+}
+
+[data-datatable-vscroll-start]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--table-row-divider-width);
+  background: var(--divider);
+  pointer-events: none;
 }
 
 /* ── 凍結邊界線 ──
@@ -477,8 +721,9 @@
   content: '';
   position: absolute;
   top: 0;
-  bottom: 0;
-  /* 佔左側面板的最後一個像素(等同原本掛在面板上的 `right: 0`)。 */
+  /* 佔左側面板的最後一個像素(等同原本掛在面板上的 `right: 0`)。
+     2026-12-13 BL-011 第 2 步:線停在代理捲軸上緣(--table-hscroll-h;捲軸不分段,線不穿過它)。 */
+  bottom: var(--table-hscroll-h, 0px);
   left: calc(var(--table-pinned-left-w, 0px) - 1px);
   width: 1px;
   background: var(--divider);
@@ -490,9 +735,10 @@
   content: '';
   position: absolute;
   top: 0;
-  bottom: 0;
-  /* 佔右側面板的第一個像素(等同原本掛在面板上的 `left: 0`)。 */
-  right: calc(var(--table-pinned-right-w, 0px) - 1px);
+  /* 佔右側面板的第一個像素(等同原本掛在面板上的 `left: 0`)。
+     2026-12-13 BL-011 第 2 步:直捲軸改在整表最右(捲動盒包著三區),右面板左緣 = 右邊界 − 直捲軸寬 − 右面板寬;線停在代理捲軸上緣。 */
+  bottom: var(--table-hscroll-h, 0px);
+  right: calc(var(--table-pinned-right-w, 0px) + var(--table-vscroll-w, 0px) - 1px);
   width: 1px;
   background: var(--divider);
   pointer-events: none;

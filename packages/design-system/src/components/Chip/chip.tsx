@@ -1,11 +1,12 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { useOwnFieldLabelId } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -23,12 +24,14 @@ import {
   useRevealSelected,
   buildFadeMask,
   useHorizontalOverflowLabels,
-  ARROW_BUTTON_WIDTH,
+  ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' } } as const
@@ -48,7 +51,6 @@ const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { n
  *
  * ── Size ──
  *   單一 size = h-field-sm（28/32 density-aware）
- *   對齊 Material 3 / Atlassian / Polaris 世界級共識
  *
  * ── State ──
  *   default   bg-surface border-border text-fg-secondary
@@ -80,20 +82,19 @@ const chipVariants = cva(
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變
     //   ── pill 風格 canonical 選中規則,跟 SegmentedControl 完全一致(SSOT = semantic.css「選中狀態」段):
     //      primary base 同時染文字和線條;底色不改 (不用 primary-subtle)。
-    //   2026-07-06 user 拍板:持續選中 hover 階 → base — Ant(pagination/tabs/input focus 全 base)/
-    //   Atlassian(selected = brand 同顆)/ Material 3(active tab = primary)三家實錘「瞬時弱、持續強」;
+    //   2026-07-06 原記 user 拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269):持續選中 hover 階 → base —「瞬時弱、持續強」;
     //   hover 階專屬瞬時態(hover/預覽),持續選中站 base。
     'data-[state=on]:border-primary data-[state=on]:text-primary',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover
-    // data-[state=on]:hover:text-primary-hover 家族 + Ant active 頁 hover = colorPrimaryHover
-    // 同派)。原本靠 CSS 平手 source-order 讓選中「碰巧」贏過未選 hover(靜止無回饋)= 脆弱,
+    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;Button pressed hover
+    // data-[state=on]:hover:text-primary-hover 家族
+    // 同一條)。原本靠 CSS 平手 source-order 讓選中「碰巧」贏過未選 hover(靜止無回饋)= 脆弱,
     // 顯式宣告一併解掉。
     'data-[state=on]:hover:border-primary-hover data-[state=on]:hover:text-primary-hover',
     // disabled：cursor-not-allowed + 鎖 hover 不變色
     // 不用 pointer-events-none（否則 cursor-not-allowed 不會顯示）
     'disabled:cursor-not-allowed disabled:text-fg-disabled',
     'disabled:hover:border-border disabled:hover:text-fg-disabled',
-    // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 state > emphasis:disabled 全滅,
+    // disabled × selected 疊加(2026-07-07 統一,AI 推導:原記 user 拍板,查無原話;M24 state > emphasis:disabled 全滅,
     // 選中的 primary 描邊/染字一併退場——原本只滅字不滅框 = 半滅,Checkbox checked+disabled 全滅同族)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',
     'data-[state=on]:disabled:hover:border-border data-[state=on]:disabled:hover:text-fg-disabled',
@@ -138,7 +139,7 @@ export type ChipProps = ChipFilterProps | ChipAssistProps
 
 const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
   ({ className, startIcon: StartIcon, badge, endIcon: EndIcon, children, variant, ...props }, ref) => {
-    const hasSuffix = badge != null || EndIcon !== undefined
+    const hasSuffix = hasSlotContent(badge) || EndIcon !== undefined
     // 長標籤(2026-12-01,BL-146):單行、放不下時截斷,截斷了才用 Tooltip 補全(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
     // 量測點 = 標籤 span、觸發點 = 整顆 chip(滑過與鍵盤聚焦都出)—— 同 Tag(tag.tsx:觸發≠量測元素時直接消費 useTruncated,
     // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
@@ -147,7 +148,7 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     const inner = (
       <>
         {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
-        {children != null && <span ref={labelRef} className="px-1 truncate min-w-0">{children}</span>}
+        {hasSlotContent(children) && <span ref={labelRef} className="px-1 truncate min-w-0">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -237,7 +238,7 @@ export type ChipGroupLayout = 'wrap' | 'scroll' | 'menu'
 export type ChipGroupLabels = HorizontalOverflowLabels
 
 const CHIP_GROUP_DEFAULT_LABELS: ChipGroupLabels = {
-  overflowMenu: (count) => `選項選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
+  overflowMenu: (count) => `選項選單（共 ${formatCount(count)} 個）`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 
@@ -249,7 +250,7 @@ export type ChipGroupProps = React.ComponentPropsWithoutRef<
   /**
    * scroll / menu 模式工具鈕的讀屏名稱(Partial,與 DS 預設合併;2026-11-29)。取值順序照 `lib/i18n/README.md`「Fallback chain」:
    * 這裡 → I18nProvider 的 `chip.scrollLeft` / `chip.scrollRight` → 預設「向左捲動」/「向右捲動」;
-   * ⌄ 的 `overflowMenu(count)` 帶數字,只經這裡(預設「選項選單(共 N 個)」)。
+   * ⌄ 的 `overflowMenu(count)` 同一條路,provider 的 `chip.overflowMenu` 收函式(預設「選項選單（共 N 個）」)。
    */
   labels?: Partial<ChipGroupLabels>
 }
@@ -257,7 +258,10 @@ export type ChipGroupProps = React.ComponentPropsWithoutRef<
 type ChipGroupModeProps = React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> & { labels: ChipGroupLabels }
 
 const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
-  ({ layout = 'wrap', className, children, labels: labelsProp, ...props }, ref) => {
+  ({ layout = 'wrap', className, children, labels: labelsProp, ...rest }, ref) => {
+    // 群組不能用 <label for> 命名 → 放在 Field 裡時接 Field 的標籤;使用端自己給了名稱就不接(同 SegmentedControl / RadioGroup)
+    const fieldLabelId = useOwnFieldLabelId()
+    const props = { ...rest, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
     // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
     const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)
     if (layout === 'scroll') {
@@ -304,12 +308,12 @@ const ScrollChipGroup = React.forwardRef<
 >(({ className, children, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH })
+  useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })
   const maskImage = buildFadeMask({
     canScroll,
     atStart,
     atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (
@@ -339,7 +343,7 @@ const ScrollChipGroup = React.forwardRef<
 ScrollChipGroup.displayName = 'ScrollChipGroup'
 
 // ── MenuChipGroup ────────────────────────────────────────────────────────────
-// Show-all navigator pattern (Chrome tab dropdown / VS Code editor tabs):
+// Show-all navigator pattern:
 //   - Menu 永遠顯示全部 chips:多選用 DropdownMenuCheckboxItem + checked、單選用 DropdownMenuItem + selected 反映 selection
 //   - 點 menu item = toggle selection;捲到中央由 useRevealSelected 看選中狀態做(直接點 chip / 方向鍵同一條,
 //     2026-11-11 前捲動只寫在這裡的選單處理程式 → 直接點同一個 chip 不捲,user 回報的不一致)
@@ -354,6 +358,10 @@ ScrollChipGroup.displayName = 'ScrollChipGroup'
 // 已按 `horizontal-overflow.spec.md` 的 canonical 規則改回 text button。
 //
 // Fade mask 仍保留(reserveArrowWidth: 0),軟化內容硬邊。
+//
+// 捲動區撐到 ⌄(2026-12-17,BL-632 同族;scroll-area.spec.md「捲動區撐到邊界」):⌄ 緊接捲動區(外層不留 gap),
+// 最後一顆 chip 到 ⌄ 的 8px(= chip 之間的 gap-2)放進捲動內容(ToggleGroup 尾端內距,只在 ⌄ 出現時)。
+// 修前外層 gap-2 在捲動區外面 → 捲動中的 chip 在 ⌄ 左邊 8px 就被切掉;捲到底時最後一顆離 ⌄ 照舊 8px。
 //
 // 2026-11-11:原本的 local ref map + cloneElement 合併 ref(+ getElementRef)只為了選單選取後找 chip 去 scrollIntoView;
 // 揭露搬進 horizontal-overflow 的 useRevealSelected(看項目上的選中屬性)之後不需要找元素,children 原樣渲染,consumer 的 ref 也不再被包一層。
@@ -370,10 +378,12 @@ const MenuChipGroup = React.forwardRef<
   const menuMaskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
   const items = React.useMemo(
-    () => React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[],
+    () => flattenChildren(children).filter((child) => React.isValidElement(child)) as React.ReactElement[],
     [children]
   )
 
+  // 整排停用:可見的 chip 由 Radix 群組停用;選單項在群組外、收不到,自己接(chip.spec.md「menu」段)
+  const groupDisabled = props.disabled
   const groupType = (props as { type?: 'single' | 'multiple' }).type ?? 'single'
   const groupValue = (props as { value?: string | string[] }).value
   const groupOnValueChange = (
@@ -418,7 +428,7 @@ const MenuChipGroup = React.forwardRef<
   )
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center">
       <div
         ref={scrollRef}
         className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -426,7 +436,7 @@ const MenuChipGroup = React.forwardRef<
       >
         <ToggleGroupPrimitive.Root
           ref={ref}
-          className={cn('flex flex-nowrap gap-2 w-fit', className)}
+          className={cn('flex flex-nowrap gap-2 w-fit', canScroll && 'pr-2', className)}
           {...props}
         >
           {children}
@@ -452,7 +462,7 @@ const MenuChipGroup = React.forwardRef<
                   <DropdownMenuItem
                     key={chipValue}
                     selected={isSelected(chipValue)}
-                    disabled={chipProps.disabled}
+                    disabled={groupDisabled || chipProps.disabled}
                     onSelect={() => toggleFromMenu(chipValue)}
                   >
                     {chipProps.children}
@@ -463,7 +473,7 @@ const MenuChipGroup = React.forwardRef<
                 <DropdownMenuCheckboxItem
                   key={chipValue}
                   checked={isSelected(chipValue)}
-                  disabled={chipProps.disabled}
+                  disabled={groupDisabled || chipProps.disabled}
                   onCheckedChange={() => toggleFromMenu(chipValue)}
                 >
                   {chipProps.children}
@@ -490,7 +500,7 @@ export const chipMeta = {
     // 單一尺寸:h-field-sm(28/32 依 density)、icon 16、text-body、px-3(cva 真值)
     sm: { fieldHeight: 28, iconSize: 16, typography: 'body' },
   },
-  states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'], // selected = data-[state=on](primary base,2026-07-06 拍板);cva 無 active 樣式
+  states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'], // selected = data-[state=on](primary base,2026-07-06 起;AI 推導,BL-269);cva 無 active 樣式
   tokens: {
     bg: ['bg-surface'],
     fg: ['text-fg-disabled', 'text-fg-secondary', 'text-foreground', 'text-primary'],

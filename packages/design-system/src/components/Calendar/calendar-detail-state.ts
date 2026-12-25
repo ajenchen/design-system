@@ -2,7 +2,9 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { calendarSlotKey } from './calendar-grid-helpers'
 import {
   detailRangeOf,
   toggleAllDayPatch,
@@ -18,6 +20,44 @@ import {
 } from './calendar-event-detail'
 import type { CalendarEvent } from './calendar-props'
 
+/** 議程裡的列;「+N」清單的列在 Portal 裡,不在格子區底下 */
+const AGENDA_ROW = 'button[data-calendar-list-row]'
+
+/** 開的那一刻的議程列與它排第幾:關閉時那一列已卸載,DOM 裡找不到它原本的位置 */
+const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
+  const rows = Array.from(grid?.querySelectorAll<HTMLElement>(AGENDA_ROW) ?? [])
+  return { rows, index: rows.indexOf(opener) }
+}
+
+/** 事件此刻在格子區裡可點的那一段 / 那一列 */
+const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
+  grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${CSS.escape(eventId)}"]`) ?? null
+
+/** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
+function agendaRelay(grid: HTMLElement | null, { rows, index }: ReturnType<typeof agendaRowsAt>): HTMLElement | null {
+  if (!grid || index < 0) return null
+  const target = removalRelayTarget(rows, index, grid)
+  if (target === grid) {
+    grid.tabIndex = -1
+    grid.addEventListener('blur', () => grid.removeAttribute('tabindex'), { once: true })
+  }
+  return target
+}
+
+/** 打開詳情的那一段原本在時間格的哪一格(= Esc 出格會回的那一格);「+N」清單 = 那一組「+N」開始的那一格 */
+function originSlotOf(anchor: HTMLElement, list: HTMLElement | null, entrySlot: string | null): string | null {
+  if (list) {
+    const [iso, time] = (list.getAttribute('data-calendar-more-list') ?? '').split('T')
+    const [hours, minutes] = (time ?? '').split(':').map(Number)
+    return calendarSlotKey(iso, time === undefined ? undefined : hours * 60 + minutes)
+  }
+  const covers = anchor.getAttribute('data-calendar-covers')?.split(' ')
+  if (!covers) return null
+  if (entrySlot !== null && covers.includes(entrySlot.split('|')[0])) return entrySlot
+  const start = anchor.dataset.calendarStart
+  return calendarSlotKey(covers[0], start === undefined ? undefined : Number(start))
+}
+
 /**
  * 詳情浮層的狀態與處理(Calendar 本體呼叫一次)。回傳的 `openDetail` 是 Calendar 本體 eventModeOf 交給可點事件的那一支
  *(開不開內建詳情只問 calendar-layout.ts calendarEventOpensDetail,在本體判斷)。
@@ -29,6 +69,7 @@ export function useCalendarEventDetail({
   monthLayout,
   gridRef,
   entryDayRef,
+  entrySlotRef,
   dayStopByIso,
 }: {
   normalizedEvents: readonly NormalizedCalendarEvent<CalendarEvent>[]
@@ -40,13 +81,16 @@ export function useCalendarEventDetail({
   gridRef: React.MutableRefObject<HTMLDivElement | null>
   /** 進格那一天(./calendar-month-keyboard.ts):從格陣開時焦點的後備日 */
   entryDayRef: React.MutableRefObject<string | null>
+  /** 週 / 日檢視進格那一格(./calendar-time-grid.tsx) */
+  entrySlotRef: React.MutableRefObject<string | null>
   dayStopByIso: (iso: string) => HTMLElement | null
 }) {
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;外殼與欄位 ./calendar-event-detail.tsx)──────────────────────────────
   // 只記「開的是哪一筆、錨在哪、從哪裡開」;事件本身一律依 id 從當下的 events 取最新那一筆(元件不存事件,calendar.spec.md「禁止事項」第 2 條)。
   //   anchor = 交給 PopoverAnchor 的虛擬錨點(換錨點 = 換物件,Radix 才重算);opener = 打開它的那一段 / 那一列(焦點歸還、維持滑過色);
   //   originIso = 打開時是哪一天(打開它的元素與事件新位置都不在時,焦點回這一天的停靠點);host = 從格陣或「+N」清單開的。
-  type DetailTarget = { eventId: string; anchor: CalendarDetailAnchor; opener: HTMLElement; originIso: string | null; host: 'grid' | 'list' }
+  //   originSlot / agendaRows = 週 / 日、議程檢視的同一個後備:那一格的停靠點 / 接力用的列。
+  type DetailTarget = { eventId: string; anchor: CalendarDetailAnchor; opener: HTMLElement; originIso: string | null; originSlot: string | null; agendaRows: ReturnType<typeof agendaRowsAt>; host: 'grid' | 'list' }
   const [detailTarget, setDetailTarget] = React.useState<DetailTarget | null>(null)
   // 關閉的那一刻 detailTarget 已是 null,焦點歸還與卸載時的提交(InlineEdit 卸載仍在編輯 = 提交)讀這一份最後的目標
   const lastDetailTargetRef = React.useRef<DetailTarget | null>(null)
@@ -71,7 +115,7 @@ export function useCalendarEventDetail({
     const covers = anchor.getAttribute('data-calendar-covers')?.split(' ') ?? []
     const entry = entryDayRef.current
     const iso = list ? list.getAttribute('data-calendar-more-list') : (entry !== null && covers.includes(entry) ? entry : covers[0] ?? null)
-    setDetailTarget({ eventId: event.id, anchor: createDetailAnchor(anchor, list), opener: anchor, originIso: iso, host: list ? 'list' : 'grid' })
+    setDetailTarget({ eventId: event.id, anchor: createDetailAnchor(anchor, list), opener: anchor, originIso: iso, originSlot: originSlotOf(anchor, list, entrySlotRef.current), agendaRows: agendaRowsAt(gridRef.current, anchor), host: list ? 'list' : 'grid' })
   }
   const detailNormalized = detailTarget ? normalizedEvents.find((entry) => entry.event.id === detailTarget.eventId) ?? null : null
   // 時間欄的值依 start / end 字面 memo:同一筆沒改就是同一個陣列(InlineEdit 以參照比對草稿有沒有變,每次新陣列會被當成改過)
@@ -94,10 +138,10 @@ export function useCalendarEventDetail({
     const inList = detailTarget.host === 'list' && moreListDay !== null
       ? document.querySelector<HTMLElement>(`[data-calendar-more-list="${moreListDay}"] [data-calendar-event-id="${id}"]`)
       : null
-    const next = inList ?? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-tile][data-calendar-event-id="${id}"]`) ?? null
+    const next = inList ?? eventPieceIn(gridRef.current, detailTarget.eventId)
     if (next) {
       const list = next.closest<HTMLElement>('[data-calendar-more-list]')
-      setDetailTarget({ ...detailTarget, opener: next, anchor: createDetailAnchor(next, list), host: list ? 'list' : 'grid' })
+      setDetailTarget({ ...detailTarget, opener: next, anchor: createDetailAnchor(next, list), agendaRows: agendaRowsAt(gridRef.current, next), host: list ? 'list' : 'grid' })
     }
   }, [detailTarget, detailNormalized, moreListDay, monthLayout, gridRef])
   const closeDetail = () => setDetailTarget(null)
@@ -107,7 +151,7 @@ export function useCalendarEventDetail({
   //   結果是換成那一筆;收起動畫中被重新打開由 lib/overlay-focus-return.ts useExitStartFocusReturn 重跑開啟落點 → 焦點進新詳情第一欄。
   //   calendar.spec.md 沒寫「詳情開著時點另一個事件」,行為以升版前實測為準(2026-12-07 radix 包,舊鎖檔建置 5d21f997 與新鎖檔建置逐格對照)。
   //   延後的那一下由 isSwitchPress 認出來(同一個 pointerdown 物件)、詳情的 onPointerDownOutside 擋掉,不關剛打開的那一筆。
-  // 只有點了開內建詳情的事件掛這一支(calendar.tsx eventModeOf);交給 onEventClick 的、唯讀的照 Radix(click 先跑、之後關詳情,結果同升版前)。
+  // 只有點了開內建詳情的事件掛這一支(calendar.tsx eventModeOf);交給 onEventClick 的照 Radix(click 先跑、之後關詳情,結果同升版前)。
   const switchPressRef = React.useRef<PointerEvent | null>(null)
   const pressDetailOpener = (press: PointerEvent) => {
     if (!detailTarget) return
@@ -116,6 +160,8 @@ export function useCalendarEventDetail({
   }
   const isSwitchPress = (press: Event) => press === switchPressRef.current
   // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點。
+  // 週 / 日的停靠點是半小時一格 / 全天格(data-calendar-slot);議程沒有日期停靠點,照清單的移除接力:下一列 → 上一列 → 清單本身
+  //(keyboard-model-canonical.md「鍵盤移除接力」)。
   // 指標在外面關的不搶焦點(returnFocusToOpener 的非 modal 規則)。
   const handleDetailCloseAutoFocus = (e: Event) => {
     const target = lastDetailTargetRef.current
@@ -123,8 +169,10 @@ export function useCalendarEventDetail({
     returnFocusToOpener(e, target.opener, {
       noTrigger: true,
       fallback: () =>
-        gridRef.current?.querySelector<HTMLElement>(`[data-calendar-tile][data-calendar-event-id="${CSS.escape(target.eventId)}"]`)
-        ?? (target.originIso ? dayStopByIso(target.originIso) : null),
+        eventPieceIn(gridRef.current, target.eventId)
+        ?? (target.originSlot ? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${target.originSlot}"]`) : null)
+        ?? (target.originIso ? dayStopByIso(target.originIso) : null)
+        ?? agendaRelay(gridRef.current, target.agendaRows),
     })
   }
   const handleDetailChange = (patch: CalendarEventPatch) => {

@@ -24,10 +24,27 @@ export default defineStyle({
       scrim: { rgb: '244,245,248', flatRgb: '244,245,248', amount: 0.74 },
     },
   },
+  // type: the product's face for the words, a CJK display face for the opening title's eyebrow and unit (text is the
+  // engine's styles.css --font-sans, so the first approved film's words render as before)
+  fonts: { text: "Roboto, 'Noto Sans TC', 'Noto Color Emoji', sans-serif", display: "'Noto Sans TC', Roboto, sans-serif" },
+  type: {
+    chapterLabel: { face: 'text', size: 42, weight: 600, tracking: -0.01 },
+    chapterWord: { face: 'text', size: 236, weight: 700, tracking: -0.055, leading: 252 },
+    titleEyebrow: { face: 'display', size: 60, weight: 500, tracking: 0.16 },
+    titleBig: { face: 'text', size: 330, weight: 700, tracking: -0.06, leading: 330 },
+    titleUnit: { face: 'display', size: 120, weight: 700, tracking: 0, leading: 180 },
+    recapLabel: { face: 'text', size: 34, weight: 600, tracking: -0.01 },
+    brandWord: { face: 'text', size: 116, weight: 700, tracking: -0.045 },
+    tagline: { face: 'text', size: 46, weight: 500, tracking: -0.015 },
+  },
+  // a full-frame chapter card: icon and name, the big word and its full stop beside the real element
+  card: { layout: 'side', label: true, word: true, dot: true, hero: 1 },
+  // a change of scene blurs and fades the last frame; the turn opens from the centre
+  transitions: { zoom: { kind: 'zoom', dur: 0.55 }, bloom: { kind: 'bloom', dur: 1.4 } },
+  motion: { tempo: 1, damping: 1 },
   liftShadowRgb: '16,24,40',
   cardDot: { from: '#06b6d4', to: '#2563eb' },
   titleSub: 'rgba(226,232,240,0.7)',
-  cjkDisplay: "'Noto Sans TC', Roboto, sans-serif",
   vignette: 'radial-gradient(1200px 800px at 50% 60%, rgba(6,8,14,0) 0%, rgba(6,8,14,0.85) 100%)',
   connector: '#2563eb',
 })

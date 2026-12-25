@@ -5,12 +5,15 @@
 本資料夾 `governance/memory/` 是唯一可審查、可攜、跨 provider 的 memory SSOT。Claude 的
 `~/.claude/projects/<cwd-hash>/memory/` 只是可刪除重建的 discovery cache，不是 authority。
 
+記憶不是必須照做的指示(Claude Code 2.1.348 起明說,Codex 本來就不讀):固定規則住正本,這裡只留狀態、user 偏好、決策紀錄、user 原話與出過的事,
+每份用「**規則正本**」指過去(BL-488 E-03)。要新增一條「以後都要這樣做」→ 照 `rule-placement.md` 放進規則檔,不寫在記憶。
+
 ## 單向 materialize(避免 split-brain)
 
 先在本目錄修改並經 Git review，再執行 `npm run sync-memory` 將內容單向刷新到 Claude home。
 `node scripts/tools/sync-memory.mjs --check` 是 read-only drift probe；`--reverse` 會 fail closed。
-`node scripts/tools/validate-memory-contract.mjs` 會驗 index 與 top-level Markdown exact inventory、20-entry/
-100-line 上限、active planning pointer、regular-file/no-symlink 與高可信 secret 形狀；任何 orphan、漏檔或重複連結都失敗。
+`node scripts/tools/validate-memory-contract.mjs` 會驗 index 與 top-level Markdown exact inventory、條數與行數上限
+(數值見 `contract.json`)、active planning pointer、regular-file/no-symlink 與高可信 secret 形狀；任何 orphan、漏檔或重複連結都失敗。
 
 ## 注意
 
@@ -30,3 +33,4 @@
 - 2026-08-12 superset 收斂:home-only dual_track+exec_transport → full_access 三檔合併(codex 域 D1,invariant 零損;home-only 來源,無 repo 原文可歸檔);promote agent_ui backlog 指標入 repo;index 20 = hard cap
 - 2026-08-18 D8 prune:nearest_same_purpose 完全吸收退役(M23(d) + story-rules + story-writing SKILL + story-baseline-registry 全覆蓋)/ governance_evolution_roadmap 純 pointer 退役(planning registry 已是 status SSOT)/ wm_ds_alignment_campaign 收官歸檔(live 操作檔案併入 project_provider_neutral_governance);20→17
 - 2026-10-07 D1+D4 consolidation:feedback_anti_self_lock_release_transport → reference_auto_mode_sandbox_boundaries 第六節(兩份都自稱「被擋先查這裡」且互相矛盾:分類器擋下要不要換指令、AI 能不能直接合併 consumer PR)。原表 35 列:1 列依第三節刪除(擋下就換工具)、1 列移到第一節(sync-memory)、33 列保留:26 列逐字原文,6 列加註「2026-10-07 更正」(依第三節:git branch -D 改成停下回報、兩列 consumer PR 合併改走 release:auto 並待 G1 (2) 讀回;過時說法:.claude/hooks 鏡像已退役、發版同意綁內容不綁 commit、Bash 套 patch 已被核准閘擋),1 列加註「2026-10-07 補」(純註解判定讀 adapter 的 content 欄位);原文 `governance/archive/memory-retired/2026-10-07-blocked-route-merge/`;19→18
+- 2026-12-23:`consume_existing_classification_ssot` 的錨例與原話搬進 historical-bugs.md「M23」;`project_goal` 併進 `user_role`;19→17

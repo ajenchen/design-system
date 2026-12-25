@@ -1,16 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」 sha:9ccf38c58b40
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**點擊範圍 = 框裡 Pencil 以外全部**」 sha:9ccf38c58b40
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**能編輯的地方,Pencil = 滑鼠唯一的編輯入口**」 sha:9ccf38c58b40
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」 sha:5ca4fb27391b
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」 sha:763b1e28903e
- * @implements-reviewed 2026-12-12: 段內「控件的懸停回饋形狀 ≡ 命中區」「判斷流程」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-11: 「Navigate-valued cell 通用類別」換行那句改成「換行欄讓不寫 `verticalAlign` 的表照第一行規則靠上」並補「明寫 `"middle"` 照做置中,BL-428」(0.1.0-beta.162);只動換行欄的垂直對齊說明,本檔判的連結盒子寬度、點擊範圍、鉛筆入口與試算表 Enter / F2 沒變,判定不用改
- * @implements-reviewed 2026-12-12: 段內前置節點那句的出處改寫成「同一支閘的 L13」(L13 是本閘的案例編號,原寫法被 owner-claims C6(f) 當成解析不到檔的行號;BL-315 搬檔改寫到這一行的腳本路徑後才算新寫的行),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**點擊範圍 = 框裡 Pencil 以外全部**」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#Link 狀態 「**能編輯的地方,Pencil = 滑鼠唯一的編輯入口**」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Navigate-valued cell 通用類別 「試算表模式格游標停在這格時 Enter / F2 = 焦點進到格裡的連結(不是進編輯),Tab 到 Pencil,F2 / Esc 回格導覽」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#試算表模式 「**格裡的控件自己畫焦點框時,格游標框不畫;格游標跟著鍵盤焦點走**」
  * @gate-contract
  *   保證: LinkInput 各模式與表格連結格的連結盒子只有網址文字那麼寬;網址框裡鉛筆以外點了開連結、鉛筆是滑鼠唯一的編輯入口(L2 / L10,2026-11-06 起);試算表 Enter / F2 進到格裡的控件、F2 / Esc 回格導覽;一般模式編輯結束焦點回打開編輯的那個東西;每種格的編輯器名字 = 欄標題(而且欄標題不是型別註記);鉛筆是 16px 無框行內按鈕;不合法網址存進去顯示成一般文字;
  *        2026-10-21 起(r1b DT-01 / DT-02 / DT-03 / NEW-1 / DT-07):連結(表格兩種模式、LinkInput 唯讀 / 檢視)與可拖的欄頭,鍵盤焦點框四邊真的畫出來(截圖比對,L8);
@@ -21,12 +15,12 @@
  *        不能編輯的網址格滑過不出淺框(L2 / L10);
  *        2026-11-27 起(user 定案,link-input.spec.md「值的前綴圖示」):值的前綴圖示在連結裡、顏色 = 字色 = 連結色(靜止與滑過)、滑過圖示 = 滑過連結、
  *        圖示 ↔ 字 8、尺寸 = 欄位圖示尺寸、截斷時圖示不縮、連結盒子 = 圖示 + 8 + 字;停用 / 值不是網址照畫且同色;空值 / 打字狀態不畫(L11)
- *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onRowOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換連結色 + 手形、
+ *        2026-11-29 起(user 2026-11-27 H7):可開啟的文字欄(type 'title' + meta.onRowOpen)與網址格同一套 —— 字靜止主文字色、滑過整格換 hover 藍 + 手形、
  *        點空白處呼叫 onRowOpen 不進編輯、鉛筆進編輯、格不是 Tab 停靠點(按鈕是)、沒有 onRowOpen / 空標題 = 文字格、試算表第一下只選格、Enter 進按鈕(L12)
  *        2026-11-29 深夜起(user「為何不能另開新分頁？我覺得要可以吧？」):有 meta.getRowHref = 真連結(href 正確、同一分頁),一般左鍵呼叫 onRowOpen、
  *        中鍵 / Cmd·Ctrl+點不呼叫 onRowOpen、瀏覽器開新分頁;只有回呼 = 按鈕(L12 j / k / l / m / o)
  *        0.1.0-beta.160 起(BL-201):標題欄字前的前置節點(meta.getRowStartContent)在字左邊、間距 8、跟第一行字置中;點它 = 點字(有目標開、沒目標進編輯);
- *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變連結色、自帶顏色的不變;
+ *        BL-201 續(user D11 乙、D12、「為何編輯時還會有前置圖示？？？？？」):有目標時在開詳情的連結 / 按鈕裡、單色圖示跟字一起變 hover 藍、自帶顏色的不變;
  *        打字狀態不畫、字從原本前置節點的位置開始、格高不變;meta.wrap 的標題欄(可開 / 不可開)換行、前置節點與鉛筆對第一行、編輯 = Textarea;連結名字 = 看得到的標題 + 類型(標題在前,核對必修 4)(L13 a–h、n、p)
  *        —— 「打字狀態不畫」的全家族 DOM 判定在 scripts/tools/link-input-url-display-invariant.mjs judgeTypingPrefix(一支閘),本檔量真瀏覽器的幾何與顏色
  *        0.1.0-beta.160 起(BL-258,workspace 回報「連結鋪滿整格的點擊區可能疊在展開箭頭上」):樹狀表第一欄是可開的標題欄時,展開箭頭中心命中箭頭本身、
@@ -34,7 +28,7 @@
  *   紅(L14): --selftest L14(拿掉箭頭的 z-index = 修前)只紅 a / b,c / d 當對照列必綠;修前建置(479a36c2 + 這則量測頁、沒修)三張表 a / b 都紅
  *   紅(L13): --selftest L13shift 只紅 c / d / f;L13stretch 只紅 g;L13click 只紅 b / g / h;L13first 只紅 e;L13center 只紅 p;L13paint 只紅 g;L13swatch 只紅 h;L13name 只紅 n;其餘當對照列必綠。
  *       35ab987a8 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
- *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
+ *   紅(L12): --selftest L12color(字靜止就是連結色)只紅 a;L12hover(滑過色打回 --primary)只紅 b;L12stretch(拿掉延伸區)只紅 b / c / h2;L12href(拿掉 href = 只剩回呼)只紅 j / l / m;
  *       L12plain(一般左鍵沒交給 onRowOpen)只紅 k;L12intercept(攔下所有點擊的預設 = 不能另開分頁)只紅 l / m;L12underline(滑過加底線 = 跟網址格長一樣)只紅 q;其餘當對照列必綠
  *   紅(L11): --selftest 六種破法(圖示搬到連結外面 / 圖示改色 / 間距改 4 / 截斷時圖示會縮 / 連結撐滿 / 空值與打字狀態塞圖示)各只紅自己那幾項,其餘當對照列必綠;
  *       eb985952 的建置沒有這則量測頁 → 開不起來 = 儀器失效(exit 2),不讀成通過
@@ -49,10 +43,10 @@
  *
  * user 2026-10-13 原話「照你建議做到完美並自行驗證到完美」,回覆 AI 同日的建議乙
  * (原文:「**乙:** 跟其他可編輯格一樣進入編輯,只有點網址文字才開連結;這和你 9/26 給 LinkInput 定的規則是同一句話。」)。
- * 規則住:`LinkInput/link-input.spec.md`「Link 狀態」(連結的可點範圍 = 網址文字本身,所有模式)、
+ * 規則住:`LinkInput/link-input.spec.md`「Link 狀態」(連結盒子 = 網址文字本身;點擊範圍 = 框裡鉛筆以外全部)、
  * `DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」與鍵盤段、`ds-canonical/references/keyboard-model-canonical.md`。
  *
- *   L1 連結的可點範圍 ≤ 畫出來的網址文字寬 + 1px —— LinkInput 每個模式(編輯模式的連結狀態 / view / readonly)與
+ *   L1 連結盒子的寬 ≤ 畫出來的網址文字寬 + 1px —— LinkInput 每個模式(編輯模式的連結狀態 / view / readonly)與
  *      三則表格(就地編輯、專案排程「規格」欄、試算表)的每一個連結格(Q3a;修前 block 盒子撐滿外層)
  *   L2 可編輯的表格連結格 4 個點擊區 × 兩種模式的結果(2026-11-06 ①乙;10-13 Q3f 那版是空白 / 內距進編輯):
  *        一般模式  網址文字 / 文字右邊空白 / 內距 → 開連結、不進編輯;鉛筆 → 進編輯、不開連結
@@ -86,6 +80,7 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, waitForFocusStable, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -132,9 +127,16 @@ const page = await context.newPage()
 
 /** --selftest 下這一頁要注入哪一種破法(每一段量測前設定;各段只打自己那一組) */
 let currentBreak = null
+/** 中文字型前提(BL-276):L13e 要中文標題換成兩行才量得到,靠中文字寬;第一則 story 開好就確認一次,不成立 = 儀器失效 */
+let cjkFont = null
 const open = async (url, waitFor) => {
   try {
     await openStory(page, `${server.origin}/${url}`, { waitFor, settleFrames: 10, notFound: server.notFound })
+    if (!cjkFont) {
+      cjkFont = await probeCjkFont(page, { within: '#storybook-root' })
+      if (!cjkFont.ok) instrument('中文字型前提', cjkFont.instrument)
+      else console.log(describeCjkFont(cjkFont))
+    }
     if (SELFTEST && currentBreak) await injectBreaks(currentBreak)
     return true
   } catch (error) {
@@ -188,7 +190,9 @@ async function injectBreaks(kind) {
   // L14(樹狀表的展開箭頭):拿掉箭頭的 z-index(= 修前:箭頭排在延伸區之前,照樹的順序被延伸區的 ::before 蓋住)
   if (kind === 'L14') await page.addStyleTag({ content: '[data-dt-expander]{z-index:auto!important}' })
   if (kind === 'L12underline') await page.addStyleTag({ content: 'button[data-link-stretch]:hover, button[data-link-stretch]:hover *{text-decoration:underline!important}' })
-  if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]{color:var(--primary)!important}' })
+  if (kind === 'L12color') await page.addStyleTag({ content: 'button[data-link-stretch]:not(:hover){color:var(--primary)!important}' })
+  // L12hover:滑過的字色打回平常的藍(= 2026-12-23 前;BL-882)
+  if (kind === 'L12hover') await page.addStyleTag({ content: 'button[data-link-stretch]:hover{color:var(--primary)!important}' })
   if (kind === 'L12stretch') await page.addStyleTag({ content: 'button[data-link-stretch]::before{display:none!important}' })
   // L12href:有網址的標題格拿掉 href(= 修前:只能是按鈕、不能另開分頁);L12plain:一般左鍵在捕獲階段吞掉(= 沒交給 onRowOpen);
   // L12intercept:Cmd / Ctrl+點與中鍵也擋下預設(= 攔下所有點擊,不能另開分頁)。三種都只碰「任務(有網址)」那一欄
@@ -834,7 +838,7 @@ async function ringCheck(group, label, { control = false } = {}) {
       await ringCheck('L8', `LinkInput「四模式」第 ${t.i + 1} 個連結(${t.host})`)
     }
   }
-  // (d) 可拖的欄頭(展示「欄位拖曳重排」):每一欄都 Tab 過去
+  // (d) 可拖的欄頭(展示「調整欄位（排序、順序與寬度）」):每一欄都 Tab 過去
   if (await open(DT('column-reorder'), '[role="columnheader"]')) {
     await page.mouse.move(2, 2)
     await page.evaluate(() => document.body.focus())
@@ -1152,19 +1156,19 @@ currentBreak = null
 // ── L12:可開啟的文字欄(type: 'title' + meta.onRowOpen;user 2026-11-27 H7,2026-11-29 實作;data-table.spec.md「Navigate-valued cell 通用類別」)──
 // 量測頁兩張表:一般模式(data-probe=normal)與試算表(data-probe=sheet);欄 title 有 onRowOpen、titleNoOpen 沒有;第 4 列(index 3)標題是空的。
 // 開了哪一筆寫在 [data-title-open-log](逗號分隔的列 id)。
-//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換連結色、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
+//   a 字靜止 = 主文字色(不是連結色)  b 滑過格裡空白處 = 按鈕被滑過、字換 hover 藍、手形  c 點空白處 = 呼叫 onRowOpen、不進編輯
 //   d 鉛筆 = 進編輯、不呼叫 onRowOpen  e 格本身不是 Tab 停靠點、按鈕是;焦點在按鈕上 Enter = 呼叫 onRowOpen
 //   f 沒傳 onRowOpen 的 title 格 = 文字格(是 Tab 停靠點、點格進編輯)  g 空標題的格 = 點格進編輯
 //   h 試算表沒選中的格點空白處第一下只選格、再點一下才呼叫 onRowOpen  i 試算表格游標在這格按 Enter = 焦點進到按鈕
 //   (2026-11-29 深夜加,欄 titleLink 同時有 onRowOpen 與 getRowHref)j 有網址 = 真連結(<a href="/ops/tasks/OPS-118">、同一分頁)
 //   k 一般左鍵點空白處 = 呼叫 onRowOpen、不導覽、不進編輯  l Cmd / Ctrl+點 = 不呼叫 onRowOpen、瀏覽器開新分頁(網址 = href)
 //   m 中鍵 = 同 l  o 只有回呼的 title 欄 = 按鈕(不是連結)
-// --selftest:L12color 字靜止就是連結色 → a 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
+// --selftest:L12color 字靜止就是連結色 → a 紅;L12hover 滑過色打回 --primary → b 紅;L12stretch 拿掉延伸區 → b c h2 紅;L12href 拿掉 href → j l m 紅;
 //   L12plain 一般左鍵沒交給 onRowOpen → k 紅;L12intercept 擋下 Cmd / Ctrl+點與中鍵的預設 → l m 紅;
 //   L12underline 滑過畫底線(= 跟網址格看不出差別)→ q 紅;其餘當對照列必綠。
-//   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變連結色、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
+//   q(BL-259,user 2026-12-05「1. 可以」):可開啟的標題欄滑過只變 hover 藍、不畫底線;網址格滑過照舊畫底線(L2 / L10 的 underlineAt 量),兩者分得開。
 const TITLE_PROBE = DT('openable-title-probe')
-const L12_TARGETS = { L12color: 'a', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
+const L12_TARGETS = { L12color: 'a', L12hover: 'b', L12stretch: 'bch', L12href: 'jlm', L12plain: 'k', L12intercept: 'lm', L12underline: 'q' }
 const openLog = () => page.evaluate(() => document.querySelector('[data-title-open-log]')?.getAttribute('data-title-open-log') ?? null)
 const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const cell = document.querySelector(`[data-probe="${probe}"] [role="row"][data-row-index="${r}"] [data-column-id="${col}"][data-cell-id]`)
@@ -1176,7 +1180,7 @@ const titleCellReport = (probe, r, col) => page.evaluate(([probe, r, col]) => {
   const colorOf = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c }
   return {
     id: cell.getAttribute('data-cell-id'), cell: rect(cell), btn: btn ? rect(btn) : null, pencil: pencil ? rect(pencil) : null,
-    color: btn ? getComputedStyle(btn).color : null, fg: colorOf('--foreground'), primary: colorOf('--primary'),
+    color: btn ? getComputedStyle(btn).color : null, fg: colorOf('--foreground'), primary: colorOf('--primary'), hoverBlue: colorOf('--primary-hover'),
     hovered: btn?.matches(':hover') ?? false, cellTab: cell.tabIndex, btnTab: btn?.tabIndex ?? null,
   }
 }, [probe, r, col])
@@ -1199,11 +1203,11 @@ for (const brk of SELFTEST ? Object.keys(L12_TARGETS) : [null]) {
   await page.mouse.move(p.x, p.y); await settle()
   const hv = await titleCellReport('normal', 0, 'title')
   const cursor = await page.evaluate(({ x, y }) => { const h = document.elementFromPoint(x, y); return h ? getComputedStyle(h).cursor : null }, p)
-  check('L12', `${tag}b 滑過空白處 = 滑過標題、字換連結色、手形`, hv.hovered && hv.color === hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
+  check('L12', `${tag}b 滑過空白處 = 滑過標題、字換 hover 藍(--primary-hover)、手形`, hv.hovered && hv.color === hv.hoverBlue && hv.hoverBlue !== hv.primary && cursor === 'pointer', JSON.stringify({ hovered: hv.hovered, color: hv.color, cursor }), ctl('b'))
   // q 自己滑到標題字上量(不借 b 的空白處:L12stretch 拿掉延伸區後空白處不算滑過按鈕,但 q 量的是字的底線,跟延伸區無關)
   await page.mouse.move(g.btn.x + Math.min(8, g.btn.w / 2), g.btn.y + g.btn.h / 2); await settle()
   const noUnderline = await page.evaluate(() => { const b = document.querySelector('[data-probe="normal"] [role="row"][data-row-index="0"] [data-column-id="title"] [data-link-stretch]'); return !!b && b.matches(':hover') && ![b, ...b.querySelectorAll('*')].some((e) => getComputedStyle(e).textDecorationLine.includes('underline')) })
-  check('L12', `${tag}q 滑過標題 = 不畫底線(只變連結色;網址格才畫底線)`, noUnderline, `無底線 ${noUnderline}`, ctl('q'))
+  check('L12', `${tag}q 滑過標題 = 不畫底線(只變 hover 藍;網址格才畫底線)`, noUnderline, `無底線 ${noUnderline}`, ctl('q'))
   await page.mouse.move(0, 0); await settle()
   const log0 = await openLog()
   await page.mouse.click(p.x, p.y); await settle()
@@ -1303,7 +1307,7 @@ currentBreak = null
 //   e 換行欄(兩欄):字真的換成兩行以上、前置節點跟**第一行**字置中(data-table.spec.md 第一行規則);有目標的那欄前置節點在連結裡
 //   p 換行欄有目標的格:滑過出現的鉛筆跟第一行字置中(外殼靠上)
 //   f 換行欄進編輯 = 多行輸入框(Textarea)、不畫前置節點、字從原本前置節點的位置開始
-//   g 單色圖示(currentColor):靜止 = 字色;滑過 = 連結色(跟字一起變,而且真的變了)
+//   g 單色圖示(currentColor):靜止 = 字色;滑過 = hover 藍(跟字一起變,而且真的變了)
 //   h 自帶顏色的類型方塊:滑過前後底色與裡面圖示的顏色都不變(不被連結色蓋掉)
 //   n 讀屏名字(瀏覽器自己算的,CDP Accessibility):第 0 / 1 列開詳情的連結 = 看得到的標題 + 空格 + 節點的 aria-label(標題在前;data-table.spec.md「前置節點」讀屏名字)
 // --selftest:L13shift 把輸入框往右推 → c d f 紅;L13stretch 拿掉延伸區 → g 紅(滑過格裡連結盒以外的地方不再是滑過連結);
@@ -1383,7 +1387,7 @@ for (const brk of SELFTEST ? Object.keys(L13_TARGETS) : [null]) {
   const stretchY = above >= below ? v.cell.y + above / 2 : v.openBox.y + v.openBox.h + below / 2
   await page.mouse.move(v.cell.x + v.cell.w / 2, stretchY); await settle()
   const vh = await startContentReport(0, 'title')
-  check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = 連結色(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
+  check('L13', `${tag}g 單色圖示:靜止 = 字色、滑過 = hover 藍(跟字一起變)`, v.iconColor === v.openColor && vh.iconColor === vh.openColor && vh.openColor !== v.openColor,
     `靜止 圖示 ${v.iconColor} / 字 ${v.openColor};滑過 圖示 ${vh.iconColor} / 字 ${vh.openColor}`, ctl('g'))
   await page.mouse.move(s1.text.x + 4, s1.text.cy); await settle()
   const sh = await startContentReport(1, 'title')

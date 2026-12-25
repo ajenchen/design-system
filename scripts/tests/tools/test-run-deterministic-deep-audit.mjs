@@ -22,7 +22,7 @@ import { captureDeepAuditSnapshot } from '../../lib/deep-audit-evidence-contract
 import {
   assertDeterministicMatrixParity,
   expandDeterministicCoverage,
-  loadDeterministicDeepAuditPlan,
+  loadDeterministicDeepAuditPlan, matchesDeterministicCoveragePattern,
   validateDeterministicDeepAuditPlan,
 } from '../../lib/deep-audit-deterministic-plan.mjs'
 import {
@@ -40,7 +40,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const RUNNER = resolve(ROOT, 'scripts/tools/run-deterministic-deep-audit.mjs')
 const PLAN_PATH = resolve(ROOT, 'scripts/data/deep-audit-deterministic-plan.json')
 const PROCESS_TREE_FIXTURE_ROOT = resolve(ROOT, 'scripts/test-fixtures/deterministic-deep-audit')
-const EXPECTED_DIMS = [2, 3, 5, 14, 15, 16, 23, 27, 36, 40, 41, 42, 45, 48, 49, 50, 51, 58, 75, 77, 83, 84, 85, 86, 87, 88, 91] // 58 / 75:2026-11-21 起(原掛的 SessionStart hook 已退場)
+const EXPECTED_DIMS = [2, 3, 5, 11, 14, 15, 16, 23, 27, 36, 40, 41, 42, 45, 48, 49, 50, 51, 58, 75, 77, 83, 84, 85, 86, 87, 88, 91] // 58 / 75:2026-11-21 起(原掛的 SessionStart hook 已退場)
 
 function browserlessNestedFixtureEnvironment(snapshot) {
   // The outer gate-meta snapshot can provide Playwright for the real DS repo.
@@ -67,12 +67,15 @@ function browserlessNestedFixtureEnvironment(snapshot) {
   return environment
 }
 
-test('execution plan exactly closes the 27 deterministic matrix dimensions and corrected argv', () => {
+test('execution plan exactly closes the 28 deterministic matrix dimensions and corrected argv', () => {
   const state = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
   assertDeterministicMatrixParity(state, { repoRoot: ROOT })
   assert.deepEqual([...state.dimensionByNumber.keys()].sort((a, b) => a - b), EXPECTED_DIMS)
   assert.deepEqual(state.commandById.get('code-quality').argv, ['node', 'scripts/gates/static/code-quality-audit.mjs', '--scope=all', '--check'])
   assert.deepEqual(state.commandById.get('compile-stories').argv, ['node', 'scripts/gates/static/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'])
+  assert.deepEqual(state.dimensionByNumber.get(11).commandIds, ['three-layer-stories', 'story-classification'])
+  assert.deepEqual(state.commandById.get('three-layer-stories').argv, ['node', 'scripts/gates/static/check-three-layer-stories.mjs', '--check'])
+  assert.deepEqual(state.commandById.get('story-classification').argv, ['node', 'scripts/gates/static/category-classification-invariant.mjs'])
   assert.deepEqual(state.dimensionByNumber.get(14).commandIds, ['naming-structure', 'repository-hygiene'])
   assert.deepEqual(state.commandById.get('repository-hygiene').argv, ['node', 'scripts/gates/static/repository-hygiene-invariant.mjs', '--profile=authority', '--check'])
   assert.deepEqual(state.commandById.get('visual-theme-density-matrix').argv, ['node', 'scripts/gates/browser/visual-audit.mjs', '--static', '--scope=all', '--matrix=theme-density'])
@@ -184,6 +187,20 @@ test('every dimension coverage selector expands to a non-empty exact frozen-inve
     assert.deepEqual(coverage.inventoryPaths, [...coverage.inventoryPaths].sort())
     assert.match(coverage.inventoryDigest, /^[a-f0-9]{64}$/)
   }
+})
+
+// 同一份轉法也判 repository-hygiene 的「慣例」「用途」樣式與消費端檔案歸屬
+test('coverage patterns: **/ may be zero folders, * and ? stay inside one folder, everything else is literal', () => {
+  for (const [pattern, path, expected] of [
+    ['scripts/**/*.mjs', 'scripts/a.mjs', true],
+    ['scripts/**/*.mjs', 'scripts/lib/x/a.mjs', true],
+    ['scripts/*.mjs', 'scripts/lib/a.mjs', false],
+    ['scripts/?.mjs', 'scripts/ab.mjs', false],
+    ['scripts/**', 'scripts/lib/a.mjs', true],
+    ['scripts/**', 'scripts-old/a.mjs', false],
+    ['scripts/a.mjs', 'scripts/aXmjs', false],
+    ['{scripts,infra}/*.mjs', 'infra/a.mjs', true],
+  ]) assert.equal(matchesDeterministicCoveragePattern(path, pattern), expected, `${pattern} × ${path}`)
 })
 
 test('plan validator and CLI reject unsafe or unknown argv', () => {

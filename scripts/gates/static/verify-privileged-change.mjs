@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「候選版的每一份規則來源都要在受保護範圍內;信任設定有改時,形狀要合格、一次性啟用不得重開,簽發者紀錄只能新增或撤銷,不得刪除、改寫或把已撤銷的恢復。」
+// @gate-contract
+//   保證: 候選版的每一份規則來源都在受保護範圍內;簽發者名單與政策只能往後接,不能改寫歷史、不能重開一次性啟用
+//   紅: 新的規則來源沒進受保護範圍、路徑夾著連結、撤銷過的簽發者又被啟用 → 指名並紅
+//   綠: 沒動到信任設定 → 綠;動到受保護的檔就逐個列出改了哪幾個(test-privileged-change-authorization.mjs 兩面都跑)
 
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -12,22 +17,15 @@ import {
 import { validateAttestationPolicy } from '../../../infra/governance/lib/attestation.mjs'
 import { validateRuntimeProfile } from '../../../infra/governance/lib/provider-runtime-conformance.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
-// Phase A of the activation-cluster retirement (2026-08-04, baton §8.1): this verifier no longer
-// reads or validates the external-activation / release-tag-authorization ceremony policies. It
-// runs from the PROTECTED BASE against candidate trees (ci.yml verify-authority-candidate; the
-// pull_request_target governance-anchor it ran in until 2026-12-04 is retired, BL-230), so
-// retirement is two-phase to avoid a bootstrap deadlock: Phase A ships a verifier that tolerates
-// both trust-root shapes while candidates still carry the ceremony files; only after this is the
-// protected base may Phase B delete the files and the legacy keys.
+// This verifier runs from the PROTECTED BASE against candidate trees (ci.yml verify-authority-candidate),
+// so an edit here only takes effect once it is merged. For a policy key or file that means
+// retirement is two-phase to avoid a bootstrap deadlock: first ship a verifier that accepts both shapes;
+// once that one is the protected base, delete the old shape together with its tolerance.
 
 const POLICY_KEYS = [
   '$schema', 'schemaVersion', 'repository', 'algorithm', 'maxAuthorizationTtlMinutes',
   'clockSkewSeconds', 'authorizationDirectory', 'issuerRegistryDigest', 'allowedKeyIds',
   'protectedPaths', 'protectedPrefixes', 'trustRootQuorum', 'bootstrap',
-]
-// Tolerated-but-ignored during Phase A; rejected again after Phase B removes them for good.
-const RETIRED_ACTIVATION_POLICY_KEYS = [
-  'externalActivationPolicyDigest', 'authorizationProfileId', 'authorizationProfileDigest',
 ]
 const BOOTSTRAP_KEYS = ['schemaVersion', 'enabled', 'ownerLogins', 'nonce', 'maxCommentTtlMinutes']
 const shaPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
@@ -35,7 +33,6 @@ const REGISTRY_PATH = 'infra/governance/trust/issuers.json'
 const POLICY_PATH = 'infra/governance/privileged-trust-roots.json'
 const RELEASE_RINGS_PATH = 'infra/governance/release-rings.json'
 const RUNTIME_PROFILE_PATH = 'infra/governance/providers/runtime-conformance.json'
-const RELEASE_TAG_POLICY_PATH = 'infra/governance/release-tag-authorization-policy.json'
 const SEMANTIC_MANIFEST_PATH = 'packages/governance/canonical/manifest.json'
 
 function invariant(condition, message) {
@@ -152,11 +149,7 @@ function walkFiles(root, prefix) {
 }
 
 function validatePolicy(policy, registry, { root, now = new Date() } = {}) {
-  // Phase A shape tolerance: accept the trimmed shape or the legacy shape that still carries the
-  // retired activation keys (which are no longer read or validated).
-  const policyShapeValid = exactKeys(policy, POLICY_KEYS)
-    || exactKeys(policy, [...POLICY_KEYS, ...RETIRED_ACTIVATION_POLICY_KEYS])
-  invariant(policyShapeValid, 'privileged trust-root policy has an invalid or open shape')
+  invariant(exactKeys(policy, POLICY_KEYS), 'privileged trust-root policy has an invalid or open shape')
   invariant(policy.$schema === 'schemas/privileged-trust-roots.schema.json', 'privileged trust-root schema reference is invalid')
   invariant(policy.schemaVersion === 2 && policy.algorithm === 'ed25519', 'privileged trust-root policy version/algorithm is invalid')
   invariant(typeof policy.repository === 'string' && /^[^/]+\/[^/]+$/.test(policy.repository), 'privileged trust-root repository is invalid')
@@ -255,15 +248,8 @@ function trustProjection(root) {
   const policy = readRegularJson(root, POLICY_PATH, 'privileged trust-root policy')
   const rings = readRegularJson(root, RELEASE_RINGS_PATH, 'release-rings policy')
   const runtime = readRegularJson(root, RUNTIME_PROFILE_PATH, 'runtime conformance profile')
-  // Phase A tolerance: the retired release-tag ceremony policy may already be absent from one
-  // side; its bytes still participate in change detection while present so a candidate cannot
-  // silently rewrite it, and absence on both sides is simply the post-retirement steady state.
-  const releaseTag = entry(root, RELEASE_TAG_POLICY_PATH).type === 'absent'
-    ? null
-    : readRegularJson(root, RELEASE_TAG_POLICY_PATH, 'release-tag authorization policy')
   return {
     privileged: {
-      retiredActivationKeys: RETIRED_ACTIVATION_POLICY_KEYS.map((key) => policy[key] ?? null),
       issuerRegistryDigest: policy.issuerRegistryDigest,
       allowedKeyIds: policy.allowedKeyIds,
       trustRootQuorum: policy.trustRootQuorum,
@@ -271,7 +257,6 @@ function trustProjection(root) {
     },
     rollout: rings.attestationPolicy,
     runtime: { issuerRegistryDigest: runtime.issuerRegistryDigest, allowedKeyIds: runtime.allowedKeyIds, requiredIssuerQuorum: runtime.requiredIssuerQuorum },
-    releaseTag,
   }
 }
 
@@ -291,8 +276,6 @@ function validateCandidateTrustConfiguration(candidateRoot, { now = new Date() }
   const runtime = readRegularJson(candidateRoot, RUNTIME_PROFILE_PATH, 'runtime conformance profile')
   validateRuntimeProfile(runtime, { issuerRegistry: registry, now, allowUnactivated: false })
   invariant(runtime.allowedKeyIds.length > 0, 'candidate runtime policy must configure registry key references')
-  // Ceremony policies (external-activation / release-tag-authorization) are no longer validated:
-  // they had no live consumer (baton §8.1 reachability audit) and Phase B removes their files.
   return { registry, policy }
 }
 

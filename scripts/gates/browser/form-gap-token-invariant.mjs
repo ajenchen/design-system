@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/field-group.spec.md#FieldGroup — 多 Field 垂直堆疊 「**欄位垂直間距 = `--layout-space-loose`,不開放 per-instance 選檔。**」 sha:36aaa983b79a
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#親疏 3 級 「| **跨範疇 + parallel / independent** | form fields stack(parallel inputs)」 sha:aad55ee70adc
+ * @implements packages/design-system/src/components/Field/field-group.spec.md#FieldGroup — 多 Field 垂直堆疊 「**欄位垂直間距 = `--layout-space-loose`,不開放 per-instance 選檔。**」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#親疏 3 級 「| **跨範疇 + parallel / independent** | form fields stack(parallel inputs)」
  * 表單欄位垂直間距 = `--layout-space-loose`,不開放逐一選檔(2026-09-12;出處 = AI 建議、user 採納,
  * user 當天原話「照你建議並確保整個 ds 都有 ssot,不要有任何偏移」—— `components/Field/field-group.spec.md`「欄位垂直間距」的出處更正)
  *
@@ -37,7 +37,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -48,7 +48,7 @@ const EXPECTED = { md: '16px', lg: '24px' } // = --layout-space-loose 的兩個 
 
 // ── S:靜態掃 className 覆寫 ──
 // 掃的範圍 = 這四個根底下的 .tsx(walk 跳過 node_modules / dist / 點開頭的資料夾)。寫成 glob,依改動選 job 才只認 .tsx
-//(寫成資料夾名時,改範本的 package.json / 文件也會選到這支所在的 job;BL-NEW-1)。根 = glob 在 /** 之前的那一段
+//(寫成資料夾名時,改範本的 package.json / 文件也會選到這支所在的 job;BL-340「閘的輸入縮到真的讀的」)。根 = glob 在 /** 之前的那一段
 const SRC_GLOBS = ['packages/design-system/src/**/*.tsx', 'apps/**/*.tsx', 'src/**/*.tsx', 'template/**/*.tsx']
 const SRC_ROOTS = SRC_GLOBS.map((g) => join(REPO, g.slice(0, g.indexOf('/**')))).filter((d) => existsSync(d))
 const tsxFiles = []
@@ -82,6 +82,7 @@ let seen = 0
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   if (SELFTEST) {
     await page.addInitScript(() => {
       document.addEventListener('DOMContentLoaded', () => {
@@ -110,7 +111,7 @@ try {
     for (const density of ['md', 'lg']) {
       await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
       // 元素早已在畫面上;給 density 切換後可能的 JS 端重算一小段時間(純 CSS 變數本身在 getComputedStyle 時就已同步生效)
-      await page.waitForTimeout(90)
+      await untilSettled(page, undefined, { frames: 2 })
       for (const gap of await page.evaluate(() => [...document.querySelectorAll('[data-field-group]')].map((n) => getComputedStyle(n).rowGap))) {
         seen += 1
         if (gap !== EXPECTED[density]) violations.push({ id, density, gap, 期望: EXPECTED[density] })

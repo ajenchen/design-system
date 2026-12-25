@@ -4,7 +4,8 @@
 //      --shard=k/n 原樣轉給閘(CI matrix)。
 //   ② 夜間 gate-meta 的 storybook: "lane-build" lane(infra/governance/providers/harness-source-inventory.json):只建候選一份、在 main 上跑 ——
 //      候選建自合併基底(HEAD = origin/main)、建置輸入乾淨 → 閘把候選當基準,現況只判「生效的宣告是空的」,對照組照跑
-//      (lib/data-table-baseline-judge.mjs resolveBaseBuild)。不放 storybook: "absent" 的 lane:那裡缺建置會印「略過」= 放錯 lane(2026-12-04 規格核對必修 M1)。
+//      (lib/data-table-baseline-judge.mjs resolveBaseBuild)。分支請求(governance-harnesses.yml push 觸發,HEAD 有合併基底之後的提交)
+//      照 ① 由 workflow 先在合併基底建 tmp/ref-storybook、runner 帶進快照(run-gate-meta-tests.mjs bringReferenceBuild)。不放 storybook: "absent" 的 lane:那裡缺建置會印「略過」= 放錯 lane(2026-12-04 規格核對必修 M1)。
 // 現況:有變的範例集合 = scripts/data/data-table-baseline-declared.json 這一次生效的筆數(候選有、合併基底那一份沒有的)。
 // 對照組(--selftest):判定表 13 格(全部相同 / 沒宣告卻變 / 宣告了沒變 / 宣告且變 / 量不到 / 有變 + 量不到 / 一則都沒比到 /
 // 計畫內沒有結果 / 宣告的鍵不在範圍(全範圍、縮小範圍)/ Map 形式的宣告 / 分片時宣告的鍵在別片、哪一片都沒有)+ 宣告清單 13 格(取差、

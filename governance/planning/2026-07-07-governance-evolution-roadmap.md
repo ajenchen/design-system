@@ -28,11 +28,13 @@
 - **同族**:shadcn 目錄決策謂詞(2026-07-07 FileItem vs Attachment 研究定案)→ ui-development.md shadcn 段 + spec-rules.md L18 clarifier + file-item.spec 對照行。
 
 ### 4. 防線下沉 eslint/stylelint(分期;trigger:下一次 fork 端 token/primitive 違規實例,或 beta.9x 前主動排program)
+- **2026-12-22 現況**:ESLint 那一半做完了,隨 `@qijenchen/design-system/tools/eslint-plugin` 出貨(BL-593)。Stylelint 那一半沒有做;產品 `.css` 檔裡寫死的間距、字級、圓角改由出貨檢查擋(BL-713)。
 - **理由**:hooks 只防 AI 經 Claude Code 寫入;fork user 手寫 code 無防線。Polaris(stylelint 40+ rules,「command line, CI, and supported editors」三處同源)/ Primer(eslint 20 rules)/ Atlassian(ensure-design-token-usage,68 rules)三家同款。
 - **形態**:`@qijenchen/eslint-plugin-design-system` 隨 npm 發;第一批規則 = token 硬寫、shadcn compat alias、primitive 繞過(從 hooks 平移)。
 - **驗收**:fork repo CI 掛 plugin 後注入違規 → 紅。
 
 ### 5. 品質狀態回灌(分期;trigger:方向 1 跑滿一季後,或 stakeholder 要求品質儀表板)
+- **2026-12-22 現況**:沒有做,也沒有登記待辦;觸發條件(有人要品質儀表板)還沒發生。
 - **理由**:Carbon「@avt test tags populate accessibility statuses within component pages」——測試即文件。我們稽核結果躺 logs。
 - **形態**:per-component quality manifest(45 項 gate / AVT / VRT / 成熟度)自動生成進 Storybook docs 頁。
 - **驗收**:任一元件頁可見其品質狀態,資料源 = CI artifact 非手寫。

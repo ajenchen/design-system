@@ -1,6 +1,6 @@
 #!/bin/bash
 # stop_passive_logging.sh — Cluster B partial merge(2026-05-10,extended 2026-05-13)
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「Stop hook `rule_infra_best_practice_score`(R5 in `stop_passive_logging.sh`,2026-05-13 folded from retired `stop_meta_self_audit.sh`)每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「Stop hook `rule_infra_best_practice_score`(R5 in `stop_passive_logging.sh`)每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」
 # Per codex mega review Q-16 + Layer A own scope decision:
 #   Merges 5 stop hooks into 1 mega dispatcher with 5 internal functions:
 #     R1 tsc_sanity(原 lib/stop_tsc_sanity.sh)— 2026-10-07 退役,原因見下方 R1 段
@@ -28,7 +28,7 @@
 #     R3 metric-snapshots.jsonl(/governance-health 讀)。原本還有 R4 governance-drift.jsonl,2026-12-05 退役(見 R4 段)。
 #   兩個目錄都拿不到(READ_ONLY=1、沒有 adapter 又沒開遙測)才整支結束;只拿到一個就只跑那一類。
 #
-# 登記成 Stop 的獨立一組、照常同步(2026-12-14 BL-498):harness 對同一事件的各組並行跑、組內依序跑,
+# 登記成 Stop 的獨立一組、照常同步(2026-12-14 BL-498):Claude Code 對同一事件的各組並行跑、組內依序跑(量測檔見下;別的 provider 沒量),
 #   本支原本排在 stop_self_audit 等三支前面同一組,它的時間整段加在每次 Stop 上;獨立一組後跟其餘三支並行,
 #   Stop 仍等全部同步組跑完才結束,所以下一回合 inject_pending_self_audit.sh 一定讀得到 R5 剛寫的 score-history。
 #   不改 async:實測(證據 governance/planning/2026-12-14-bl498-hook-latency-measurement.md)排隊訊息在本支寫完前就送出時,
@@ -40,6 +40,8 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'GOVERNANCE_INTEGRITY:PASSIVE_LOGGING_PROVIDER_RESOLVER_UNAVAILABLE\n' >&2
   exit 70
 }
+# R2 只收 user 本人說的話:判斷住 lib/_turn_boundary.sh(載不到 → R2 不收,寧缺勿把子代理報告記成 user 糾正)
+source "$(dirname "$0")/lib/_turn_boundary.sh" 2>/dev/null || governance_human_texts() { return 0; }
 set -uo pipefail
 
 INPUT=$(cat 2>/dev/null || echo "{}")
@@ -116,8 +118,9 @@ rule_harvest_corrections() {
 
   local timestamp corrections count escaped
   timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  corrections=$(tail -500 "$TRANSCRIPT_PATH" 2>/dev/null \
-    | jq -r 'select(.type=="user") | .message.content? // empty | if type=="string" then . else (.[]? | select(.type=="text") | .text) end' 2>/dev/null \
+  # 2026-12-18:只看 user 本人說的話(lib/_turn_boundary.sh governance_human_texts)。先前 `select(.type=="user")` 把子代理交件報告、
+  # 排程提示、背景通知都當成 user 的糾正收進來(session 4bd070fa 的 user-corrections.jsonl 那筆 sample 就是子代理報告)。
+  corrections=$(governance_human_texts "$TRANSCRIPT_PATH" 500 2>/dev/null \
     | grep -E '不是|不對|錯了|應該|糾正|為什麼沒|先不管|之後再|別再|不要' \
     | awk 'NR <= 5' || true)
 
@@ -176,7 +179,7 @@ rule_capture_metrics() {
   fi
 
   local hooks_total=0 hooks_dir="$CANONICAL_HOOK_ROOT"
-  if printf '%s' "${GOVERNANCE_REGISTERED_HOOK_COUNT:-}" | grep -qE '^[0-9]+$'; then
+  if grep -qE '^[0-9]+$' <<<"${GOVERNANCE_REGISTERED_HOOK_COUNT:-}"; then
     hooks_total="$GOVERNANCE_REGISTERED_HOOK_COUNT"
   elif [ -d "$hooks_dir" ]; then
     hooks_total=$(find "$hooks_dir" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.py' \) 2>/dev/null \
@@ -189,24 +192,9 @@ rule_capture_metrics() {
     skills_total=$(find "$skill_dir" -maxdepth 1 -type d 2>/dev/null | tail -n +2 | wc -l | tr -d ' ' || echo 0)
   fi
 
-  local tested=0
-  if [ -d "$hooks_dir/tests" ]; then
-    tested=$(find "$hooks_dir/tests" -maxdepth 1 -name 'test_*.sh' 2>/dev/null | wc -l | tr -d ' ' || echo 0)
-  fi
   # Defensive: strip non-digit chars (multiline / fallback "0\n0" from pipefail edge case)
   hooks_total="${hooks_total//[^0-9]/}"
   hooks_total=${hooks_total:-0}
-  tested="${tested//[^0-9]/}"
-  tested=${tested:-0}
-  local untested=$(( hooks_total - tested ))
-  [ "$untested" -lt 0 ] && untested=0
-
-  local last_prune_ts last_prune_days=-1 now
-  last_prune_ts=$(git log --format='%ct' --grep='knowledge-prune\|prune:\|governance.*prune' -1 2>/dev/null || echo "")
-  if [ -n "$last_prune_ts" ]; then
-    now=$(date +%s)
-    last_prune_days=$(( (now - last_prune_ts) / 86400 ))
-  fi
 
   # 讀 R2 的檔:兩個目錄是同一個解析結果(_log-fire.sh _governance_resolve_runtime_state_dir),遙測開著就讀得到。
   local corrections_log corrections=0
@@ -216,12 +204,11 @@ rule_capture_metrics() {
   local timestamp snapshot
   timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   snapshot=$(jq -nc \
-    --arg ts "$timestamp" --arg tag "auto-daily" --arg sv "v3" \
+    --arg ts "$timestamp" --arg tag "auto-daily" --arg sv "v4" \
     --argjson il "$instruction_lines" --argjson me "$memory_entries" \
     --argjson ht "$hooks_total" --argjson st "$skills_total" \
-    --argjson uh "$untested" --argjson lpd "$last_prune_days" \
     --argjson c "$corrections" \
-    '{ts:$ts, schema_version:$sv, tag:$tag, instruction_lines:$il, memory_entries:$me, hooks_total:$ht, skills_total:$st, untested_hooks:$uh, last_prune_days_ago:$lpd, corrections_pending:$c}')
+    '{ts:$ts, schema_version:$sv, tag:$tag, instruction_lines:$il, memory_entries:$me, hooks_total:$ht, skills_total:$st, corrections_pending:$c}')
 
   echo "$snapshot" >> "$snapshot_file"
 }
@@ -233,8 +220,7 @@ rule_capture_metrics() {
 #  (1) 沒有讀者:governance-drift.jsonl 全庫 git grep 只有本段寫入端與它自己的測試,沒有任何 skill / script / 文件讀它;
 #      Stop 回合也不經 context 通道送給模型 —— 寫了沒人看。
 #  (2) 它量的事別處都已經量、而且模型看得到:spec 超過表上上限 = stop_self_audit.sh Mechanism 2(同一支
-#      governance_size_spec_overruns,下一回合注入;測試 test_stop_self_audit.sh 110–112);開場檔行數 = stop_self_audit.sh
-#      同一段(兩份開場檔合計 > 500 → 提醒跑 /knowledge-prune);單檔寫完超過上限而且變長 = check_file_size_budget.sh
+#      governance_size_spec_overruns,下一回合注入;測試 test_stop_self_audit.sh 110–112);單檔寫完超過上限而且變長 = check_file_size_budget.sh
 #      寫入當下擋;兩份開場檔合計 > 800 = session_start_governance_check.sh Check 1 BLOCKER。
 #  (3) 本支其餘段落不再需要 lib/_size_budget.sh 與治理路徑判定(is_governance_change),一併拿掉,少兩個 exit 70 的失效點。
 # 守門:tests/test_stop_governance_drift_check.sh 改成「開遙測、治理檔有改也不寫 governance-drift.jsonl /
@@ -248,55 +234,56 @@ rule_capture_metrics() {
 #   silent log only(no provider-native context transport)
 # ─────────────────────────────────────────────────────────────────────────────
 rule_infra_best_practice_score() {
-  local log_file score_history_file
-  log_file="$(state_file infra-best-practice-score.jsonl)" || return 0
+  local score_history_file
   score_history_file="$(state_file score-history.jsonl)" || return 0
-  local score_output current_score prev_score=0 warnings="" drop low_dims
+  local score_output current_score prev_score=0 standing="" regression="" warnings low_dims
 
   score_output=$(node scripts/tools/score-infra-best-practice.mjs --json 2>/dev/null)
   [ -z "$score_output" ] && return 0
 
-  current_score=$(echo "$score_output" | jq -r '.finalScore // 0' 2>/dev/null || echo 0)
-  [ "$current_score" = "0" ] && return 0
+  current_score=$(jq -r '.finalScore // 0 | floor' <<< "$score_output" 2>/dev/null || echo 0)
+  case "$current_score" in ''|0|*[!0-9]*) return 0 ;; esac
 
-  if [ -f "$log_file" ]; then
-    prev_score=$(tail -2 "$log_file" | sed -n '1p' | jq -r '.finalScore // 0' 2>/dev/null || echo 0)
-  fi
+  # 上一次的分數 = 自己寫的最後一筆(分數一變就寫一筆,所以最後一筆就是上一次的分數)
+  local last_row='{}'
+  [ -s "$score_history_file" ] && last_row="$(tail -1 "$score_history_file" 2>/dev/null | jq -c 'objects' 2>/dev/null)"
+  [ -n "$last_row" ] || last_row='{}'
+  prev_score=$(jq -r '.score // 0 | floor' <<< "$last_row" 2>/dev/null || echo 0)
+  case "$prev_score" in ''|*[!0-9]*) prev_score=0 ;; esac
 
   # Trigger 1: regression(score dropped ≥ 5)
-  if [ "$prev_score" -gt 0 ] && [ "$current_score" -lt "$prev_score" ]; then
-    drop=$((prev_score - current_score))
-    if [ "$drop" -ge 5 ]; then
-      warnings="${warnings}\n  🚨 SCORE REGRESSION: ${prev_score} → ${current_score}(drop ${drop})"
-    fi
+  if [ "$prev_score" -gt 0 ] && [ $((prev_score - current_score)) -ge 5 ]; then
+    regression="\n  🚨 SCORE REGRESSION: ${prev_score} → ${current_score}(drop $((prev_score - current_score)))"
   fi
 
   # Trigger 2: any dim < 80
-  low_dims=$(echo "$score_output" | jq -r '.dimensions[] | select(.score < 80) | "\(.dim): \(.score)/100 (\(.value))"' 2>/dev/null)
+  low_dims=$(jq -r '.dimensions[] | select(.score < 80) | "\(.dim): \(.score)/100 (\(.value))"' <<< "$score_output" 2>/dev/null)
   if [ -n "$low_dims" ]; then
-    warnings="${warnings}\n  ⚠️  Sub-threshold dimensions:\n$(echo "$low_dims" | sed 's/^/    • /')"
+    standing="${standing}\n  ⚠️  Sub-threshold dimensions:\n$(echo "$low_dims" | sed 's/^/    • /')"
   fi
 
   # Trigger 3: overall < 80
   if [ "$current_score" -lt 80 ]; then
-    warnings="${warnings}\n  ❌ Overall score ${current_score}/100 below threshold 80"
+    standing="${standing}\n  ❌ Overall score ${current_score}/100 below threshold 80"
   fi
 
-  # 去重(2026-11-21 WP-06 審查必修 3):每一筆都會被下一則訊息注入一次(inject_pending_self_audit.sh),
-  # 長期低分的維度(例:D8a Hook count)若每回合照寫,就每回合注入同一則、永遠停不下來。
-  # 所以只在提醒內容跟上一筆不同時才寫;回到門檻以上時記一筆空提醒(inject 不注入空的),之後再掉下來會重新提醒一次。
-  local warnings_json last_json
-  warnings_json="$(printf '%b' "$warnings" | jq -Rs .)" || return 0
-  last_json=""
-  if [ -s "$score_history_file" ]; then
-    last_json="$(tail -1 "$score_history_file" 2>/dev/null | jq -c '.warnings // ""' 2>/dev/null)" || last_json=""
+  # 去重(2026-11-21 WP-06 審查必修 3):每一筆都會被下一則訊息注入一次(inject_pending_self_audit.sh),長期低分的維度
+  # 若每回合照寫就永遠停不下來。standing(低於門檻的那幾行)跟上一筆相同 → 這次不再講;只有掉分或分數變了才寫一筆
+  # (inject 不注入空的 warnings)。回到門檻以上時 standing 變空、照樣記一筆,之後再掉下來會重新提醒。
+  local standing_json last_standing
+  standing_json="$(printf '%b' "$standing" | jq -Rs .)" || return 0
+  last_standing="$(jq -c '.standing // .warnings // ""' <<< "$last_row" 2>/dev/null)" || last_standing='""'
+  warnings="$regression"
+  if [ "$standing_json" != "${last_standing:-\"\"}" ]; then
+    warnings="${regression}${standing}"
+  elif [ "$current_score" = "$prev_score" ]; then
+    return 0
   fi
-  [ "$warnings_json" = "${last_json:-\"\"}" ] && return 0
 
-  printf '{"ts":"%s","score":%s,"prev":%s,"warnings":%s}\n' \
+  printf '{"ts":"%s","score":%s,"prev":%s,"standing":%s,"warnings":%s}\n' \
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    "$current_score" "$prev_score" \
-    "$warnings_json" \
+    "$current_score" "$prev_score" "$standing_json" \
+    "$(printf '%b' "$warnings" | jq -Rs .)" \
     >> "$score_history_file" 2>/dev/null || true
 }
 

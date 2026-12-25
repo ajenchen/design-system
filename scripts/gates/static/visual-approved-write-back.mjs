@@ -13,7 +13,7 @@
  *   綠: 全對 → 只寫那幾張、印 notice;--paths-out 寫出這幾個路徑、--message-out 寫出 commit 訊息(commit / push 在 workflow 那一步)。
  *       判定只比 sha256 與 git 樹,不碰網路、不依機器速度
  *
- * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」 sha:ca7e5f2b251f
+ * @implements AGENTS.md#自主執行 canonical 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。」
  *
  * 為什麼另一支、而且只用 node 內建模組 + closed git:寫回 job 是這條 workflow 唯一有 contents: write 的 job
  *(.github/workflows/visual-regression.yml 的 write-back-approved),它不裝 npm 依賴、不跑任何第三方程式碼;
@@ -35,6 +35,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { ANNOTATION_MESSAGE_LIMIT, escapeData, escapeProperty, messageBytes } from './ci-tail-keep-annotations.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
@@ -66,7 +67,7 @@ function git(repoRoot, args, { output = 'capture' } = {}) {
 
 /** git HEAD 裡某個檔的位元組;沒有這個檔 → null。 */
 function committedBytes(repoRoot, path) {
-  const listed = String(git(repoRoot, ['ls-tree', '--name-only', 'HEAD', '--', path]).stdout).trim()
+  const [listed] = splitNulPaths(git(repoRoot, ['ls-tree', '-z', '--name-only', 'HEAD', '--', path]).stdout)
   if (listed !== path) return null
   return Buffer.from(git(repoRoot, ['show', `HEAD:${path}`], { output: 'buffer' }).stdout)
 }

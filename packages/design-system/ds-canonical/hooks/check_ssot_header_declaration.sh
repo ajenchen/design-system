@@ -12,11 +12,15 @@
 # P0 BLOCKER(user 2026-05-27「SSOT canonical 必 P0」doctrine)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/references/ssot-consultation.md#強制 Checklist 「新元件 / 新 feature 的 tsx 開頭**必須**有註解段落」 sha:e1a263043014
-# @implements AGENTS.md#SSOT 消費 canonical 「新元件 tsx 檔頭「── 消費的 SSOT ──」段」 sha:37cc9c1b5511
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M1 「強制跑 `# SSOT 消費 canonical` 清單,沒列出 = 自創」 sha:cf9e3c0146fa
+# @implements packages/design-system/ds-canonical/references/ssot-consultation.md#強制 Checklist 「新元件 / 新 feature 的 tsx 開頭**必須**有註解段落」
+# @implements AGENTS.md#SSOT 消費 canonical 「新元件 tsx 檔頭「── 消費的 SSOT ──」段」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M1 「強制跑 `# SSOT 消費 canonical` 清單,沒列出 = 自創」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: canonical hook integrity helper is unavailable\n' >&2
+  exit 70
+}
 
 set -euo pipefail
 
@@ -40,7 +44,7 @@ esac
 # Ratchet:磁碟已存在 = 存量覆寫,豁免(存量清理另走 audit)
 [ -f "$FILE_PATH" ] && exit 0
 
-CONTENT=$(echo "$INPUT" | jq -r '.tool_input.content // ""')
+CONTENT=$(governance_real_markers "$(echo "$INPUT" | jq -r '.tool_input.content // ""')")
 grep -q '[^[:space:]]' <<<"$CONTENT" || exit 0
 
 # 宣告段或 escape 任一存在 → 過
@@ -55,11 +59,11 @@ packages/design-system/ds-canonical/references/ssot-consultation.md 強制:
 新元件 tsx 開頭必列本檔消費的 components / patterns / tokens / spec(沒列 = 自創 = mindset #2 違規)。
 
 修法 — 2 選 1:
-  (a) 檔頭補宣告段(格式見 ssot-consultation.md;近例:pagination.tsx 檔頭):
+  (a) 檔頭補宣告段(格式見 ssot-consultation.md「強制 Checklist — 新 tsx 檔 top-of-file 註解」;近例:pagination.tsx 檔頭):
         // ── 消費的 SSOT ──
         // - <primitive / token / spec 清單 + 消費點一句>
   (b) 真的零 SSOT 可消費(罕見,純 utility)→ 內容加 `// @ssot-header-exempt: <rationale>`
 
-對應:mindset #2 / M23 / 治理進化 roadmap 方向 3(planning/2026-07-07-governance-evolution-roadmap.md)
+對應:mindset #2 / meta-patterns.md M23
 EOF
 exit 2

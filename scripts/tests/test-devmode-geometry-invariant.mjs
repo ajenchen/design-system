@@ -12,6 +12,8 @@ const CANONICAL_UTILS = join(ROOT, 'packages/storybook-config/addons/ds-devmode/
 const LEGACY_LOCAL_ADDON = join(ROOT, '.storybook/addons/ds-devmode')
 const STORYBOOK_MAIN = join(ROOT, '.storybook/main.ts')
 const SHARED_ADDONS_PRESET = join(ROOT, 'packages/storybook-config/addons-preset.ts')
+const FLOW = join(CANONICAL_UTILS, '..', '..', 'ui-flow')
+const SPACING_SOURCE = join(CANONICAL_UTILS, 'spacing.ts')
 const OVERLAY_SOURCE = join(CANONICAL_UTILS, 'overlay.ts')
 const DIAGNOSTIC_SOURCE = join(CANONICAL_UTILS, 'geometry-diagnostic.ts')
 const DPRS = [1, 1.25, 2]
@@ -58,9 +60,12 @@ const bundle = await build({
   write: false,
   stdin: {
     contents: `
+      import { capture } from ${JSON.stringify(join(FLOW, 'capture.ts'))}
+      import { recordedPeer, recordedPick, recordedSpacing } from ${JSON.stringify(join(FLOW, 'recorded.ts'))}
+      import { measureSpacing } from ${JSON.stringify(SPACING_SOURCE)}
       import { drawOverlay } from ${JSON.stringify(OVERLAY_SOURCE)}
       import { installGeometryDiagnosticGlobal } from ${JSON.stringify(DIAGNOSTIC_SOURCE)}
-      window.__dsGeometryHarness = { drawOverlay, installGeometryDiagnosticGlobal }
+      window.__dsGeometryHarness = { capture, recordedPeer, recordedPick, recordedSpacing, drawOverlay, measureSpacing, installGeometryDiagnosticGlobal }
     `,
     resolveDir: ROOT,
     sourcefile: 'devmode-geometry-authority-entry.ts',
@@ -87,16 +92,78 @@ for (const dpr of DPRS) {
           html, body { margin: 0; transform: none; zoom: normal; }
           body { min-height: 720px; }
           #fixture { position: relative; width: 640px; height: 360px; padding: 24px; border: 1px solid #ccd2d8; }
-          #target { position: absolute; left: 137px; top: 83px; width: 173px; height: 47px; padding: 8px 16px; border: 1px solid #65727f; }
-        </style></head><body><main id="fixture"><button id="target">Geometry target</button></main></body></html>`)
+          #peer { position: absolute; left: 334px; top: 83px; width: 90px; height: 47px; }
+          #target { box-sizing: border-box; position: absolute; left: 137px; top: 83px; width: 173px; height: 47px; padding: 8px 16px; border: 1px solid #65727f; }
+        </style></head><body><main id="fixture"><button id="target">Geometry target</button><button id="peer">Peer</button></main></body></html>`)
       await page.addScriptTag({ content: authorityBundle })
       const diagnostic = await page.evaluate(() => {
         const harness = window.__dsGeometryHarness
         const target = document.querySelector('#target')
         if (!harness || !target) return { error: 'authority harness or target missing' }
         harness.installGeometryDiagnosticGlobal()
-        harness.drawOverlay({ element: target, mode: 'live', label: 'Geometry target' })
+        // The same DOM measurements drive the panel, hover and the projected guides.
+        const peer = document.querySelector('#peer')
+        if (!peer) return { error: 'comparison target missing' }
+        for (const [other, side] of [[null, 'right'], [peer, 'horizontal'], [null, 'right']]) {
+          const measures = harness.measureSpacing(target, other)
+          harness.drawOverlay({ element: target, mode: 'live', label: 'Geometry target', measures })
+          const line = document.querySelector(`[data-ds-guide="${side}"]`)
+          const gap = measures.guides.find(guide => guide.side === side)
+          if (!gap || gap.to - gap.from !== 24 || line?.getBoundingClientRect().width !== 24) {
+            return { error: `${side} should measure the 24px gap between the buttons` }
+          }
+          if ((measures.siblingDistance?.horizontal ?? null) !== (other ? 24 : null)) {
+            return { error: 'hover comparison did not follow the pointer' }
+          }
+          if (!other && document.querySelector('[data-ds-guide="horizontal"]')) {
+            return { error: 'stale hover line after returning to the selection' }
+          }
+        }
         return window.__ds_devmode_diagnostic?.('#target') ?? { error: 'geometry diagnostic not installed' }
+      })
+      // In a flow the selection can appear before the interactive prototype.
+      // An equal-size wrapper is not a zero-distance neighbour.
+      await page.setContent(`<!doctype html><body>
+        <main id="storybook-root" style="display:flex;gap:12px">
+          <span style="display:inline-flex"><button>First</button></span>
+          <span style="display:inline-flex"><button>Next</button></span>
+        </main>
+      </body>`)
+      await page.evaluate(async () => {
+        const { capture, recordedPeer, recordedPick, recordedSpacing, measureSpacing } = window.__dsGeometryHarness
+        const [a, b] = document.querySelectorAll('button')
+        const frame = JSON.parse(JSON.stringify({ ...(await capture()), width: innerWidth, height: innerHeight }))
+        const point = el => {
+          const { x, y, width, height } = el.getBoundingClientRect()
+          return { x: (x + width / 2) / innerWidth, y: (y + height / 2) / innerHeight }
+        }
+        const first = recordedPick(frame, point(a))
+        if (!first) throw new Error('missing recorded button')
+        for (const other of [null, b, null]) {
+          const saved = recordedSpacing(frame, first, other ? recordedPeer(frame, first, point(other)) : undefined)
+          const live = measureSpacing(a, other)
+          const side = other ? 'horizontal' : 'right'
+          const gap = saved.guides.find(g => g.side === side)
+          if (!gap || gap.to - gap.from !== 12 || JSON.stringify(saved.guides) !== JSON.stringify(live.guides)) {
+            throw new Error(`recorded/live ${side} mismatch: expected 12px, got ${gap && gap.to - gap.from}`)
+          }
+        }
+        // Overlap by 4px. Both endpoints stay visible, without a fictitious
+        // distance to an unrelated neighbour, until the pointer moves away.
+        b.style.transform = 'translateX(-16px)'
+        const overlap = JSON.parse(JSON.stringify({ ...(await capture()), width: innerWidth, height: innerHeight }))
+        const selected = recordedPick(overlap, point(a))
+        const peer = recordedPeer(overlap, selected, point(b))
+        const live = measureSpacing(a, b)
+        const saved = recordedSpacing(overlap, selected, peer)
+        if (!live.other || !saved.compareRect || !live.siblingDistance?.overlap || !saved.siblingDistance?.overlap ||
+            live.guides.length || saved.guides.length) {
+          throw new Error('overlapping peers lost an endpoint or displayed a spurious distance')
+        }
+        const restored = recordedSpacing(overlap, selected)
+        if (restored.compareRect || restored.siblingDistance || JSON.stringify(restored.guides) !== JSON.stringify(measureSpacing(a, null).guides)) {
+          throw new Error('recorded guides did not return after leaving the overlapping peer')
+        }
       })
       results.push({ dpr, diagnostic })
 

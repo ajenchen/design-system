@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」 sha:f03a2f57ef32
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 可點的事件列 / 長條 | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」 sha:f03a2f57ef32
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」 sha:e23bd65d7a99
-// @implements-reviewed 2026-12-12: 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-// @implements-reviewed 2026-12-12: 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-// @implements-reviewed 2026-12-11: overlay-surface.spec.md「A11y 預設」只在 AutoFocus on open 那一條加一句「Dialog / Sheet 的開啟落點住」dialog.spec.md(BL-380 L-19);本檔量的「Esc / 點外面關閉」沒變,判定不用改
-// @implements-reviewed 2026-12-09: overlay-surface.spec.md「A11y 預設」這版只改 AutoFocus on open 那一條(舊句「consumer 自管 `onOpenAutoFocus`」改成「預設已接好」、欄位類浮層的開啟焦點指到 field-controls.spec.md 一處;dptype);本檔量的「Esc / 點外面關閉」那一句沒變,判定不用改
-// @implements-reviewed 2026-12-13: 同段延後判那一句的例子改成「例:AgentPanel 歷史列的刪除鈕開刪除對話框」(原本是改名鈕)(現行原始碼只有刪除那一下還有洞,證據在 inner-click-outside-dismiss-invariant.mjs 檔頭 2026-12-13);規則句沒變,本檔判定不用改
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「- **命中區**【Q6(定)、總帳更正 #3】:滑過有樣式變化的位置,按下去就必須觸發它」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「| 事件列 / 長條(含唯讀) | 開詳情(或呼叫 `onEventClick`);**不新增**(格子略過)」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#現在時間線(D9) 「沒傳 `today` 時切進週 / 日當下取一次」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】 「週 / 日的停靠點 = 進格那一格(同 `Esc` 出格),不是那天的第一格」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「**詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「議程本身(清空時)」
+// @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點 「**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換」
 /**
  * @gate-contract
  *   保證: 頁面上有一個非 modal 浮層開著(例:行事曆工具列的「來源」)時,點月曆裡的東西 —— 事件、「+N」、跨日長條的第 3 天、唯讀事件、日期鈕、
@@ -18,6 +18,9 @@
  *        浮層實際有沒有關另外直接量(舊版 1.1.15 按下就關,新版要等到 click)。
  *        規則:`components/Calendar/calendar.spec.md`「命中區」(「不新增」由格子自己判、不擋冒泡)、`calendar-views.spec.md` 空白時段那條、
  *        `patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」。
+ *        2026-12-22 起同一份原始碼 harness 另量三件「資料或時間變了,月曆要跟上」的事(F / N / T 列):詳情開著時事件離開原位,Esc 後焦點有落點、不掉到 body
+ *        (`calendar.spec.md`「事件詳情浮層」、`calendar-views.spec.md`「鍵盤」「議程」);沒傳 `today` 時切進週 / 日當下現在線就在此刻;
+ *        工具列標題換字後,截斷才出全文、沒截斷不出(`truncated-text.spec.md`;字沒換的重畫不讀版面)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS):事件 / 「+N」/ 日期鈕擋冒泡(2026-12-03 前的寫法)、
  *        格子不略過落在自己子元素上的點擊;每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過。
  *   綠: 現行原始碼每列都量到且符合;對照列(點格內空白:新增 1 次、浮層關 —— 修前就對)在現行原始碼與每個突變上都綠。
@@ -32,6 +35,13 @@
  *   M-event / M-more / M-bar-day3 / M-readonly   月檢視:點有時段的事件 / 「+N」/ 跨日長條的第 3 天 / 唯讀事件 → 浮層關、四個事件到 document、onDateClick 0
  *   M-date                                         月檢視:點日期鈕 → 浮層關、到 document、onDateClick 剛好 1
  *   W-tile / W-more                                週檢視:點事件方塊 / 時間格「+N」→ 浮層關、到 document、onDateClick 0
+ *   F-week / F-day / F-week-bar                    週 / 日檢視詳情開著、事件被移走,Esc → 焦點在原本那一格(時段格 / 全天格)
+ *   F-agenda-moved / -next / -gone / -last         議程:事件改到別天 → 它的新列;中間那一列移走 → 下一列;最後一列移走 → 上一列;清空 → 議程本身
+ *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
+ *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
+ *   C-focus-month / C-focus-stay / C-tip-long      [對照] 月檢視移走 → 日期鈕;沒移走 → 原方塊;標題一開始就長 → 有提示
+ *   F 列的場景裡,行事曆後面還有一顆別的按鈕:開啟者不見、行事曆自己又沒接手時,共用的那一支(`lib/overlay-focus-return.ts` landingNear)會走到那一顆,
+ *   不會剛好落回該去的格子 —— 少了這顆,拿掉行事曆自己的接手也全綠(2026-12-24)
  *   C-month-blank / C-week-blank                   [對照] 點格內空白 → 浮層關、到 document、onDateClick 1(修前就對;證明量具看得到「關」與「新增」)
  *
  * 用法:
@@ -40,6 +50,7 @@
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -67,14 +78,29 @@ const ROWS = {
   'C-month-blank': { view: 'month', target: 'blank', dates: 1, control: true, title: '月檢視:點格內空白(新增 1 次)' },
   'C-week-blank': { view: 'week', target: 'blank', dates: 1, control: true, title: '週檢視:點空白時段(新增 1 次)' },
 }
+/** 詳情開著時對事件做一件事再按 Esc(`keep` = 畫面上只留這幾筆):`gone` = 鍵盤打開、從 events 拿掉(詳情自己關;最後一下是滑鼠時照「非 modal 不搶焦點」不量)、`away` = 改到 4/20(離開看得見的範圍)、`moved` = 改到 3/14;expect = 焦點該在的選擇器 */
+const FOCUS_ROWS = {
+  'F-week': { view: 'week', id: 'e1', change: 'away', expect: '[data-calendar-slot="2026-03-12|18"]', title: '週檢視:事件移走 → 原本那一格(9:00)' },
+  'F-day': { view: 'day', id: 'e1', change: 'gone', expect: '[data-calendar-slot="2026-03-12|18"]', title: '日檢視:事件移走 → 原本那一格(9:00)' },
+  'F-week-bar': { view: 'week', id: 'bar', date: 17, at: 'center', change: 'away', expect: '[data-calendar-slot="2026-03-17|allday"]', title: '週檢視:跨日長條移走 → 點的那一天的全天格' },
+  'F-agenda-moved': { view: 'agenda', id: 'e1', change: 'moved', expect: '[data-calendar-agenda-day="2026-03-14"] [data-calendar-event-id="e1"]', title: '議程:事件改到 3/14 → 它的新列' },
+  'F-agenda-next': { view: 'agenda', id: 'e3', change: 'away', expect: '[data-was-next-row]', title: '議程:中間那一列移走 → 下一列' },
+  'F-agenda-gone': { view: 'agenda', id: 'e2', keep: ['e1', 'e2'], change: 'away', expect: '[data-calendar-list-row][data-calendar-event-id="e1"]', title: '議程:最後一列移走 → 上一列' },
+  'F-agenda-last': { view: 'agenda', id: 'e1', keep: ['e1'], change: 'gone', expect: '[data-calendar-view="agenda"]', title: '議程:最後一筆移走 → 議程本身' },
+  'C-focus-month': { view: 'month', id: 'e1', change: 'away', expect: '[data-calendar-day="2026-03-12"]', control: true, title: '月檢視:事件移走 → 日期鈕' },
+  'C-focus-stay': { view: 'week', id: 'e1', change: null, expect: '[data-calendar-tile][data-calendar-event-id="e1"]', control: true, title: '週檢視:事件沒動 → 原方塊' },
+}
+/** 標題列寬:「2026年3月」放得下、跨月那一週的標題放不下(前提在頁面上量,不成立 = 儀器失效) */
+const TITLE_WIDTH = 300
 const MONTH_STOPPERS = ['M-event', 'M-more', 'M-bar-day3', 'M-readonly', 'M-date']
 
+/** `block` = 這個突變碰得到的那一組列(不寫 = 點外面那一組);selftest 只跑那一組,基準一趟跑全部 */
 const MUTANTS = [
   {
     id: 'tile-stop-propagation',
-    what: '事件方塊的 onClick 擋冒泡(2026-12-03 前的寫法:不讓格子新增;可點的長條同一支 onClick)',
+    what: '事件方塊的 onClick 擋冒泡(2026-12-03 前的寫法:不讓格子新增;長條與唯讀的事件同一支 onClick)',
     file: 'components/Calendar/calendar-event-piece.tsx', // 2026-12-03 BL-018 由 calendar.tsx 逐字拆出
-    expectRed: ['M-event', 'M-bar-day3', 'W-tile'],
+    expectRed: ['M-event', 'M-bar-day3', 'M-readonly', 'W-tile'],
     apply: (src) => replaceOnce(src, /(\n(\s*)\/\/ 不略過會在錯的日子新增[^\n]*\n)/, (m, line, indent) => `${line}${indent}e.stopPropagation()\n`),
   },
   {
@@ -107,6 +133,54 @@ const MUTANTS = [
     expectRed: ['W-tile', 'W-more'],
     apply: (src) => replaceOnce(src, /if \(!onDateActivate \|\| !pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CALENDAR_OWN_CLICK\)\) return/, 'if (!onDateActivate || !pressLandedInDom(e)) return'),
   },
+  {
+    id: 'detail-no-slot-fallback',
+    block: 'focus',
+    what: '詳情關閉的後備只認月檢視的日期停靠點(2026-12-22 前)',
+    file: 'components/Calendar/calendar-detail-state.ts',
+    expectRed: ['F-week', 'F-day', 'F-week-bar'],
+    apply: (src) => replaceOnce(src, /\n\s*\?\? \(target\.originSlot \? [^\n]*/, ''),
+  },
+  {
+    id: 'agenda-no-grid-ref',
+    block: 'focus',
+    what: '議程沒接格子區的 ref(2026-12-22 前):找不到事件的新列,也沒有地方接力',
+    file: 'components/Calendar/calendar-agenda.tsx',
+    expectRed: ['F-agenda-moved', 'F-agenda-gone', 'F-agenda-last'],
+    apply: (src) => replaceOnce(src, /\n\s*ref=\{gridRef\}/, ''),
+  },
+  {
+    id: 'relay-previous-first',
+    block: 'focus',
+    what: '接力順序顛倒:先找上一列、沒有才找下一列(議程與別的清單共用這一支)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-agenda-next'],
+    apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
+  },
+  {
+    id: 'clock-only-interval',
+    block: 'clock',
+    what: '切進週 / 日不取時刻,等下一次每分鐘的更新(2026-12-22 前)',
+    file: 'components/Calendar/calendar.tsx',
+    expectRed: ['N-week', 'N-day'],
+    apply: (src) => replaceOnce(src, /(if \(todayProp \|\| !timeView\) return\n)\s*setClockMs\(Date\.now\(\)\)\n/, '$1'),
+  },
+  {
+    id: 'truncation-mount-once',
+    block: 'title',
+    what: '截斷只在掛載與外框變寬時量,換字不重量(2026-12-22 前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-grow', 'T-shrink'],
+    apply: (src) => replaceOnce(src, / remeasureRef\.current\?\.\(\)/, ' void 0'),
+  },
+  {
+    id: 'truncation-every-render',
+    block: 'title',
+    what: '每次重畫都重量,不看字有沒有換(會在每次重畫讀版面)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-idle'],
+    apply: (src) => replaceOnce(src, / && textRef\.current !== text\)/, ')'),
+  },
 ]
 
 const HARNESS = `
@@ -134,9 +208,28 @@ const EVENTS = [
 function Scene() {
   const [s, setS] = React.useState(null)
   const [sourcesOpen, setSourcesOpen] = React.useState(true)
-  window.__scene = (x) => { setSourcesOpen(true); setS(x) }
+  const [events, setEvents] = React.useState(EVENTS)
+  const [, redraw] = React.useReducer((n) => n + 1, 0)
+  window.__scene = (x) => { setSourcesOpen(true); setEvents(x?.keep ? EVENTS.filter((e) => x.keep.includes(e.id)) : EVENTS); setS(x) }
+  window.__change = (id, how) => setEvents((list) => how === 'gone'
+    ? list.filter((e) => e.id !== id)
+    : list.map((e) => (e.id === id ? { ...e, allDay: false, ...(how === 'away' ? { start: '2026-04-20T09:00', end: '2026-04-20T10:00' } : { start: T(14, 9), end: T(14, 10) }) } : e)))
+  window.__redraw = redraw
   window.__sourcesOpen = sourcesOpen
   if (!s) return <p id="idle">待命</p>
+  if (s.kind) {
+    const extra = s.kind === 'focus' ? { eventDetail: { onEventChange: () => {} }, today: new Date(2026, 2, 1) } : s.kind === 'title' ? { today: new Date(2026, 2, 1) } : {}
+    return (
+      <>
+        <div style={{ height: 700, width: s.width ?? 1100, display: 'flex' }}>
+          <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} defaultView={s.view} defaultReferenceDate={new Date(2026, 2, s.date ?? 12)}
+            locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => {}} onCreateEvent={() => {}} {...extra} />
+        </div>
+        {/* 行事曆後面的別的控件(產品頁面常有);為什麼要有見檔頭判定表「F 列的場景裡」 */}
+        {s.kind === 'focus' && <button type="button" id="after-calendar">匯出</button>}
+      </>
+    )
+  }
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', height: 40 }}>
@@ -199,8 +292,7 @@ async function locate(page, view, target) {
   }, { view, target })
 }
 
-async function runChecks(page) {
-  const checks = []
+async function runDismissChecks(page, checks) {
   for (const [id, row] of Object.entries(ROWS)) {
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
@@ -234,16 +326,117 @@ async function runChecks(page) {
     const pass = got.closed && reachedAll && got.counts.date === row.dates
     checks.push({ id, kind: row.control ? 'control' : 'contract', title: `${row.title} → 「來源」關、四個事件到 document、onDateClick ${row.dates} 次`, pass, detail: got })
   }
-  return checks
 }
 
-async function runVariant(page, label, mutate) {
+const nextFrames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))))
+async function showScene(page, scene, ready) {
+  await page.evaluate(() => window.__scene(null))
+  await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+  await page.evaluate((x) => window.__scene(x), scene)
+  await page.waitForSelector(ready, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${scene.key}:場景沒有畫出來(${ready})`) })
+  await nextFrames(page)
+}
+
+async function runFocusChecks(page, checks) {
+  for (const [id, row] of Object.entries(FOCUS_ROWS)) {
+    const opener = `#ready [data-calendar-event-id="${row.id}"]:is(button, [role="button"])`
+    await showScene(page, { kind: 'focus', key: id, view: row.view, date: row.date, keep: row.keep }, opener)
+    // 滑鼠按在方塊頂端 = 按在它開始的那一格;鍵盤 = 焦點在方塊上按 Enter
+    if (row.change === 'gone') { await page.focus(opener); await page.keyboard.press('Enter') } else await page.click(opener, { timeout: WAIT_CAP_MS, position: row.at === 'center' ? undefined : { x: 12, y: 8 } }).catch(() => { throw new InstrumentError(`${id}:點不到事件`) })
+    await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:詳情沒開,或焦點沒進詳情`) })
+    await page.evaluate((selector) => {
+      const rows = [...document.querySelectorAll('#ready button[data-calendar-list-row]')]
+      rows[rows.indexOf(document.querySelector(selector)) + 1]?.setAttribute('data-was-next-row', '')
+    }, opener)
+    if (row.change) await page.evaluate(([eventId, how]) => window.__change(eventId, how), [row.id, row.change])
+    await nextFrames(page)
+    // 事件從 events 拿掉時詳情自己關;還在就按 Esc(欄位沒有在編輯,一下就關)
+    if (await page.$('[role="dialog"][data-state="open"]')) await page.keyboard.press('Escape')
+    await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:詳情沒關掉`) })
+    await nextFrames(page)
+    const got = await page.evaluate((expect) => {
+      const el = document.activeElement
+      return { pass: !!el && el === document.querySelector(expect), focus: el?.outerHTML.slice(0, 160) ?? null }
+    }, row.expect)
+    checks.push({ id, kind: row.control ? 'control' : 'contract', title: row.title, pass: got.pass, detail: got.focus })
+  }
+}
+
+async function runTitleChecks(page, checks) {
+  const title = '[data-calendar-title] > span'
+  const read = () => page.$eval(title, (el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, same: el === window.__title }))
+  const tip = async () => {
+    await page.mouse.move(1, 790)
+    await page.waitForSelector('[role="tooltip"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('提示收不起來') })
+    await page.hover(title)
+    return page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 1500 }).then(() => true, () => false)
+  }
+  const scene = (date) => showScene(page, { kind: 'title', key: `title-${date}`, view: 'week', width: TITLE_WIDTH, date }, title)
+    .then(() => page.$eval(title, (el) => { window.__title = el }))
+  const want = (id, got, cut) => { if (got.cut !== cut) throw new InstrumentError(`${id}:標題「${got.text}」${cut ? '沒有' : ''}被截斷 —— 前提不成立(TITLE_WIDTH ${TITLE_WIDTH})`) }
+  await scene(25)
+  want('T-grow', await read(), false)
+  // TruncatedText 要等指標在那段字上動過才開始量(truncated-text.tsx,2026-12-23):先動一次再移開,後面「字沒換不重量」「換字要重量」才測得到
+  await page.hover(title); await page.mouse.move(1, 790)
+  await page.evaluate(() => {
+    window.__reads = 0
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')
+    Object.defineProperty(window.__title, 'scrollWidth', { configurable: true, get() { window.__reads++; return own.get.call(this) } })
+  })
+  await nextFrames(page)
+  // 掛載後那兩次補量(下一幀、100ms)先跑完。不能等整頁靜止:突變 truncation-every-render 量了又重畫、重畫又量,永遠不會停,
+  // 等靜止會把該紅的突變讀成沒量到。元件的 100ms 計時器先排,這裡後排一個同樣長的,一定比它晚到。固定等待:對齊 use-truncated 的 100ms 補量
+  await page.evaluate(() => new Promise((r) => setTimeout(() => requestAnimationFrame(() => r()), 100))) // 固定等待:對齊 use-truncated 的 100ms 補量
+  const idle = await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+    window.__reads = 0
+    for (let i = 0; i < 5; i++) { window.__redraw(); await frame(); await frame() }
+    return window.__reads
+  })
+  checks.push({ id: 'T-idle', kind: 'contract', title: '標題字沒換、重畫 5 次 → 讀 scrollWidth 0 次', pass: idle === 0, detail: idle })
+  const step = (name) => page.click(`[data-calendar-toolbar] button[aria-label="${name}"]`, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`按不到「${name}」`) })
+  await step('下一週'); await nextFrames(page)
+  const grown = await read(); want('T-grow', grown, true)
+  const grownTip = await tip()
+  checks.push({ id: 'T-grow', kind: 'contract', title: '標題換成放不下的字 → 有全文提示、節點不換', pass: grownTip && grown.same, detail: { ...grown, tip: grownTip } })
+  await scene(31)
+  const long = await read(); want('C-tip-long', long, true)
+  const longTip = await tip()
+  checks.push({ id: 'C-tip-long', kind: 'control', title: '標題一開始就放不下 → 有全文提示', pass: longTip, detail: { ...long, tip: longTip } })
+  await step('上一週'); await nextFrames(page)
+  const shrunk = await read(); want('T-shrink', shrunk, false)
+  const shrunkTip = await tip()
+  checks.push({ id: 'T-shrink', kind: 'contract', title: '標題換成放得下的字 → 沒有提示、節點不換', pass: !shrunkTip && shrunk.same, detail: { ...shrunk, tip: shrunkTip } })
+}
+
+async function runClockChecks(page, checks) {
+  for (const [view, name] of [['week', '週'], ['day', '日']]) {
+    const id = `N-${view}`
+    await page.clock.setFixedTime(new Date(2026, 2, 12, 9, 0, 0))
+    await showScene(page, { kind: 'clock', key: id, view: 'month' }, '[data-calendar-view="month"], [role="grid"]')
+    await page.clock.setFixedTime(new Date(2026, 2, 12, 14, 0, 0))
+    await page.click(`[data-calendar-toolbar] [role="radio"]:has-text("${name}")`, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:切不到${name}檢視`) })
+    await page.waitForSelector(`[data-calendar-view="${view}"] [data-calendar-now]`, { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:沒有現在線`) })
+    await nextFrames(page)
+    const off = await page.evaluate(() => {
+      const line = document.querySelector('[data-calendar-now]').getBoundingClientRect()
+      const slot = document.querySelector('[data-calendar-slot="2026-03-12|28"]').getBoundingClientRect()
+      return line.top + line.height / 2 - slot.top
+    })
+    checks.push({ id, kind: 'contract', title: `09:00 掛月檢視、14:00 切${name}檢視 → 現在線在 14:00(±2)`, pass: Math.abs(off) <= 2, detail: { offsetFrom14: off } })
+  }
+}
+
+const BLOCKS = { dismiss: runDismissChecks, focus: runFocusChecks, title: runTitleChecks, clock: runClockChecks }
+
+async function runVariant(page, label, mutate, blocks = Object.keys(BLOCKS)) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'calendar-outside-dismiss-harness.tsx', mutate })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
+    const checks = []
+    for (const block of blocks) await BLOCKS[block](page, checks)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -259,21 +452,30 @@ function report({ label, checks }) {
   }
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
-const verdictRedLine = (red) => `\n✗ 浮層開著時點月曆:${red.length} 條不符(${red.join(' / ')})—— SSOT calendar.spec.md「命中區」`
+const verdictRedLine = (red) => `\n✗ 月曆互動:${red.length} 條不符(${red.join(' / ')})—— 規則出處見檔頭判定表`
 
 const versions = radixOverlayVersions(SOURCE_ROOT)
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
+const LANES = lanesFromArgs()
+/** 判定與對照組的每個分頁都一樣開 */
+const openPage = async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+const mutantLanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage,
+})
+
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = `${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}(@radix-ui/react-popover ${versions.popover ?? '?'} / react-dismissable-layer ${versions.layer ?? '?'})`
   if (!versions.popover || !versions.layer) throw new InstrumentError(`這棵樹解析不到 Radix 版本(popover ${versions.popover} / dismissable-layer ${versions.layer})`)
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
     report(result)
     const red = redIds(result.checks)
-    if (red.length) { console.log(verdictRedLine(red)); process.exitCode = 1 } else console.log(`\n✓ 浮層開著時點月曆:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
+    if (red.length) { console.log(verdictRedLine(red)); process.exitCode = 1 } else console.log(`\n✓ 月曆互動:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
   } else {
     const baseline = await runVariant(page, `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`, null)
     report(baseline)
@@ -281,17 +483,20 @@ try {
     if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      report(result)
-      const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
-    }
+    await runLanes({
+      items: MUTANTS, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply), [m.block ?? 'dismiss']),
+      onResult: (result, m) => {
+        report(result)
+        const red = redIds(result.checks)
+        const want = [...m.expectRed].sort()
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {

@@ -48,6 +48,7 @@ const MAX_NAMED_FILES = 8
 // 正常結束、丟例外都會在 exit 時刪快照;只有被 SIGKILL / 逾時強制中止的那一次會留下(每份約 16MB)。
 // 下一次建快照時順手清掉「超過這個年紀」的殘留 —— 年紀取得夠長,不會刪到別人正在用的那份
 // (最慢的全 story 掃描約 6 分鐘,這裡給 6 小時)。清不掉就算了,不影響本次量測。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「GitHub Actions 一個 job 最長 6 小時,超過這個年紀的快照不可能還有人在用」
 const STALE_SNAPSHOT_AGE_MS = 6 * 60 * 60 * 1000
 
 export function sweepStaleSnapshots({ root = tmpdir(), now = Date.now(), maxAgeMs = STALE_SNAPSHOT_AGE_MS } = {}) {

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」 sha:23d173f110d2
-// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」 sha:93f668254ed0
-// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」 sha:1616c6b6d5a7
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「右鍵、長按、`Shift+F10` 都開在同一個位置 —— 觸發區下方(下面放不下開上方)」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「左緣對齊,觸發區在容器右三分之一時改右緣對齊」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」
 // @font-independent: Range 只取 FP 那一題檔案列檔名字的左緣,比的是字左緣離列左緣的距離(兩則範例同一套字型);字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // 右鍵選單 ContextMenu(BL-077,2026-12-01)
@@ -13,6 +15,8 @@
 //      選單內容是 DropdownMenuContent(data-radix-menu-content + bg-surface-raised)、4 個 menuitem;
 //      焦點在選單本身(role=menu 那一層)、反白 0 項(context-menu.spec.md「A11y 預設」:指標打開 → 選單本身,不反白任何一項;BL-386)
 //   E  「檢視分頁右鍵」真滑鼠右鍵第二個分頁鈕再按 Esc → 選單關、焦點 = 那顆分頁鈕(右鍵當下的開啟者;Radix Tabs 右鍵按下不會自己聚焦)
+//   A  `anchor="trigger"`(「檢視分頁右鍵」的分頁、AgentPanel「展示 › Fab」的浮動鈕):真滑鼠右鍵(點在偏左上的位置)與 Shift+F10 都對齊觸發區 ——
+//      分頁:選單上緣 = 分頁底 + 8、左緣 = 分頁左緣;浮動鈕(視窗右下,下面放不下):選單底 = 鈕頂 − 8、右緣 = 鈕右緣(各 ±1.5)
 //   K  焦點在第二列「開啟 …」鈕按 Shift+F10 → 選單開、焦點在第一項、選單上緣 = 鈕底 + 8(±1.5)、左緣 = 鈕左(±1.5);
 //      反白剛好 1 項、焦點不在選單本身 —— 同一支落點探針在 K 量到「有反白、在項目上」,P 的「反白 0 項、在選單本身」才是證據(儀器對照,M32)
 //   O  DropdownMenu 觸發鈕(第二列的 ⋯,dropdown-menu.spec.md「A11y 預設」Focus;BL-386 2026-12-10 補寫,行為 = Radix 預設):
@@ -51,7 +55,7 @@
 // Run: `node scripts/gates/browser/context-menu-invariant.mjs [--selftest | --control] [--static-dir <Storybook 建置>]`(要 storybook-static;`--static-dir` 預設 ./storybook-static)
 //
 // @gate-contract
-//   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;Shift+F10 開在焦點元素左下、第一項取得焦點;
+//   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;`anchor="trigger"`(分頁、浮動鈕)右鍵與 Shift+F10 都對齊觸發區自己;Shift+F10 開在焦點元素左下、第一項取得焦點;
 //         Esc 焦點回開啟者、Tab 走到開啟者的下一站;在選單外面滾動收起;觸控長按打開且吞掉放開後的 click、移動超過拖曳門檻不開;
 //         產品在 onContextMenu 裡 preventDefault 時不開;打開選單的那一下放開不選項目、按住拖過門檻再放開照樣選;
 //         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
@@ -72,13 +76,14 @@
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
-//       meta-test scripts/tests/gates/browser/test-context-menu-invariant.mjs 兩面都跑。
+//       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = process.cwd()
 const SELFTEST = process.argv.includes('--selftest')
@@ -109,7 +114,7 @@ export function triggerWritesChildState(text) {
   const a = text.indexOf('const ContextMenuTrigger')
   const b = text.indexOf('ContextMenuTrigger.displayName')
   if (a < 0 || b < 0) return true // 找不到 = 量不到,當紅
-  return /\bdata-(state|disabled)\s*=/.test(text.slice(a, b).replace(/\/\/.*$/gm, ''))
+  return /\bdata-(state|disabled)\s*=/.test(maskComments(text, { kind: 'tsx' }).slice(a, b))
 }
 const STATEFUL_TRIGGER = '(?:DropdownMenuTrigger|PopoverTrigger|DialogTrigger|HoverCardTrigger|SheetTrigger|CollapsibleTrigger|AccordionTrigger|[A-Za-z]+Primitive\\.Trigger)'
 /** @returns {string[]} TooltipTrigger asChild 直接包另一個會寫 data-state 的觸發層的 檔:行 */
@@ -306,6 +311,16 @@ export function judge(m) {
     if (!near(k.menuTop, k.btnBottom + 8, 1.5)) bad.push(`K 選單上緣 ${k.menuTop} ≠ 焦點元素底 ${k.btnBottom} + 8`)
     if (!near(k.menuLeft, k.btnLeft, 1.5)) bad.push(`K 選單左緣 ${k.menuLeft} ≠ 焦點元素左緣 ${k.btnLeft}`)
   }
+  for (const [name, a] of Object.entries(m.anchorTrigger ?? {})) {
+    if (a === NOT_MEASURED) continue // --control:錨點釘在 (0,0),這一格不量
+    const { trigger, pointer, keyboard } = a ?? {}
+    if (!trigger || !pointer || !keyboard) { bad.push(`A 儀器失效:${name} 沒有量到選單位置(觸發區 ${!!trigger} / 右鍵 ${!!pointer} / 鍵盤 ${!!keyboard})`); continue }
+    for (const [how, menu] of [['右鍵', pointer], ['Shift+F10', keyboard]]) {
+      if (a.side === 'top' ? !near(menu.bottom, trigger.top - 8, 1.5) : !near(menu.top, trigger.bottom + 8, 1.5)) bad.push(`A ${name} ${how}:選單沒有貼著觸發區${a.side === 'top' ? '上' : '下'}方 8px(選單 ${menu.top}–${menu.bottom},觸發區 ${trigger.top}–${trigger.bottom})`)
+      if (!near(menu[a.edge], trigger[a.edge], 1.5)) bad.push(`A ${name} ${how}:選單${a.edge === 'left' ? '左' : '右'}緣 ${menu[a.edge]} ≠ 觸發區 ${trigger[a.edge]}`)
+    }
+  }
+  if (!m.anchorTrigger) bad.push('A 儀器失效:沒量 anchor="trigger"')
   if (t?.open !== false) bad.push('T 按 Tab 後選單沒關')
   else if (t.landed !== t.expected) bad.push(`T 按 Tab 後焦點「${t.landed}」≠ 關著時在開啟者上按 Tab 的落點「${t.expected}」`)
   if (!s?.openBefore) bad.push('S 前提:右鍵沒打開選單')
@@ -353,6 +368,10 @@ const GOOD = {
   },
   esc: { open: false, focus: '清單', expected: '清單' },
   key: { open: true, firstItemFocused: true, focus: '開啟', menuTop: 168, btnBottom: 160, menuLeft: 40, btnLeft: 40, highlighted: 1, onMenu: false },
+  anchorTrigger: {
+    分頁: { side: 'bottom', edge: 'left', trigger: { left: 80, right: 140, top: 10, bottom: 42 }, pointer: { left: 80, right: 240, top: 50, bottom: 180 }, keyboard: { left: 80, right: 240, top: 50, bottom: 180 } },
+    浮動鈕: { side: 'top', edge: 'right', trigger: { left: 1200, right: 1240, top: 700, bottom: 740 }, pointer: { left: 1080, right: 1240, top: 640, bottom: 692 }, keyboard: { left: 1080, right: 1240, top: 640, bottom: 692 } },
+  },
   tab: { open: false, landed: 'BUTTON:開啟 客戶訪談逐字稿.docx', expected: 'BUTTON:開啟 客戶訪談逐字稿.docx' },
   scroll: { openBefore: true, openAfter: false },
   touch: { openAfterHold: true, clickRan: false, openAfterMove: false },
@@ -378,6 +397,9 @@ const TABLE = [
   ['右鍵打開就反白第一項(焦點進第一項,BL-386)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 1 } } }, false],
   ['右鍵打開焦點留在原處(沒進選單)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 0 } } }, false],
   ['右鍵打開量不到落點(儀器失效)', { ...GOOD, point: { ...GOOD.point, landing: null } }, false],
+  ['分頁右鍵開在指標旁(沒對齊分頁)', { ...GOOD, anchorTrigger: { ...GOOD.anchorTrigger, 分頁: { ...GOOD.anchorTrigger.分頁, pointer: { left: 112, right: 272, top: 26, bottom: 156 } } } }, false],
+  ['浮動鈕的選單左緣對齊、沒有右緣對齊', { ...GOOD, anchorTrigger: { ...GOOD.anchorTrigger, 浮動鈕: { ...GOOD.anchorTrigger.浮動鈕, pointer: { left: 1112, right: 1272, top: 640, bottom: 692 } } } }, false],
+  ['沒量到對齊觸發區(儀器失效)', { ...GOOD, anchorTrigger: { ...GOOD.anchorTrigger, 浮動鈕: null } }, false],
   ['落點探針看不到反白(K 量到 0 項)', { ...GOOD, key: { ...GOOD.key, highlighted: 0 } }, false],
   ['滑鼠點 ⋯ 就反白第一項(APG 範例程式的樣子)', { ...GOOD, kebab: { ...GOOD.kebab, pointer: { open: true, onMenu: false, highlighted: 1 } } }, false],
   ['焦點在 ⋯ 按 Enter 沒落第一項', { ...GOOD, kebab: { ...GOOD.kebab, key: { gone: true, open: true, firstItemFocused: false, highlighted: 0 } } }, false],
@@ -438,7 +460,7 @@ const TABLE = [
   ['主模式漏量 B / BD(只有一題標成不量)', { ...GOOD, release: NOT_MEASURED }, false],
   ['按住拖選被擋(攔截不看距離)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, selected: false } }, false],
   ['拖的距離不到門檻(量不到「拖過門檻」)', { ...GOOD, dragSelect: { ...GOOD.dragSelect, distance: 5 } }, false],
-  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:495(…)'] }, false],
+  ['元件自己的 style 被外面展開的參數蓋掉(Z3)', { ...GOOD, styleDropped: ['packages/design-system/src/components/FileItem/file-item.tsx:495(…)'] }, false], // @cite-fixture 判定表的假資料,不是引用
   ['Z3 沒有掃描結果(儀器失效)', { ...GOOD, styleDropped: undefined }, false],
   ['檔案列左右留白消失(0.1.0-beta.158 的形狀:檔名離列左緣只剩迴紋針 + 間距)', { ...GOOD, filePad: { list: [24, 24, 24], own: [36, 36] } }, false],
   ['量不到 FileItem 自己範例的列(儀器失效)', { ...GOOD, filePad: { list: [36, 36, 36], own: [] } }, false],
@@ -461,7 +483,8 @@ function selftest() {
   console.log(`${ok ? '✓' : '✗'} selftest「靜態掃描:ContextMenu 以外的 onContextMenu 被指名」→ ${JSON.stringify(strays)}`)
   // Z1:觸發層寫 data-state(24a0b4ff 的寫法)必紅、改掛 data-context-menu-state 綠、註解裡提到不算
   const trigger = (attrs) => `const ContextMenuTrigger = x(() => {\n  // 不寫 data-state\n  return <Comp ref={ref} ${attrs} {...props} />\n})\nContextMenuTrigger.displayName = 'x'`
-  const z1 = triggerWritesChildState(trigger('data-state={s} data-disabled={d}')) && !triggerWritesChildState(trigger('data-context-menu-state={s}'))
+  // 註解記號在字串裡、違規在後面照抓(BL-817 同族)
+  const z1 = triggerWritesChildState(trigger('data-state={s} data-disabled={d}')) && triggerWritesChildState(trigger("data-accept='image/*' data-state={s} /* 說明 */")) && !triggerWritesChildState(trigger('data-context-menu-state={s}'))
   if (!z1) f++
   console.log(`${z1 ? '✓' : '✗'} selftest「Z1 觸發層寫 data-state 紅、改掛 data-context-menu-state 綠」`)
   // Z2:Tooltip 在外側包 DropdownMenuTrigger(中間夾註解)紅、Tooltip 在內側綠
@@ -506,7 +529,7 @@ function selftest() {
 if (SELFTEST) { const f = selftest(); process.exit(f ? 1 : 0) }
 
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
-const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } = await import('../../lib/launch-browser.mjs')
+const { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
 // `--static-dir <目錄>`:改量另一份 Storybook 建置(預設 ./storybook-static;修前建置的對照組用,寫法同 radio-group-tab-stop-invariant.mjs)
 const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
@@ -516,7 +539,9 @@ if (selftest()) { console.error('✗ INSTRUMENT-FAIL 判定表不符'); process.
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
 const br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
 const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(pg, { currentDocument: true })
 const STORY = (name) => `${sv.origin}/iframe.html?id=design-system-components-contextmenu-展示--${name}&viewMode=story`
+const FAB_STORY = 'design-system-components-agentpanel-展示--fab'
 const OPEN_MENU = '[role="menu"][data-state="open"]'
 const FILE2 = '開啟 品牌識別規範 v2.fig'
 
@@ -628,7 +653,7 @@ try {
     await toastOrOpen()
     const reopened = await isOpen()
     if (reopened) await settle()
-    await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的 toast(sonner 掛上有延遲);判定只看「出現過」
+    await untilSettled(pg) // 給同一下按鍵可能晚到的 toast(sonner 掛上有延遲);判定只看「出現過」
     const lk = reopened ? await landing() : null
     return { toasts: await toastsSeen(), reopened, onFirst: !!lk?.onFirst }
   }
@@ -685,7 +710,7 @@ try {
     if (key.toLowerCase().endsWith('enter')) {
       await pg.keyboard.press('Enter')
       await anyToast()
-      await pg.waitForTimeout(300) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
+      await untilSettled(pg) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
       r.toasts = await toastsSeen()
     } else {
       await pg.keyboard.press('Tab')
@@ -693,6 +718,33 @@ try {
       Object.assign(r, { landed: await activeKey(), toasts: await toastsSeen() })
     }
     m.ctxExit[key] = r
+  }
+
+  // A:`anchor="trigger"` —— 右鍵與 Shift+F10 都對齊觸發區自己(分頁 = 下方、左緣;浮動鈕在視窗右下 = 上方、右緣)
+  m.anchorTrigger = {}
+  const boxOf = (sel) => pg.evaluate((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null }, sel)
+  const FAB = '[data-placement][data-shape] button[aria-haspopup="menu"]'
+  for (const [name, storyId, sel, side, edge] of [
+    ['分頁', 'view-tabs', '[data-probe="view-tabs"] [role="tab"]:nth-of-type(2)', 'bottom', 'left'],
+    ['浮動鈕', null, FAB, 'top', 'right'],
+  ]) {
+    if (CONTROL) { m.anchorTrigger[name] = NOT_MEASURED; continue }
+    if (storyId) await open(storyId, sel)
+    else await openStory(pg, `${sv.origin}/iframe.html?id=${FAB_STORY}&viewMode=story`, { waitFor: sel, settleFrames: 6, notFound: sv.notFound })
+    const trigger = await boxOf(sel)
+    const cell = { side, edge, trigger }
+    m.anchorTrigger[name] = cell
+    if (!trigger) continue
+    // 點在離中心偏一點的地方:對齊指標的話,選單位置會跟著偏
+    await pg.mouse.click(Math.round(trigger.left + (trigger.right - trigger.left) * 0.3), Math.round(trigger.top + (trigger.bottom - trigger.top) * 0.3), { button: 'right' })
+    if (await waitMenu(true)) { await settle(); cell.pointer = await boxOf(OPEN_MENU) }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+    await pg.focus(sel)
+    await pg.keyboard.press('Shift+F10')
+    if (await waitMenu(true)) { await settle(); cell.keyboard = await boxOf(OPEN_MENU) }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
   }
 
   // E:右鍵點在可聚焦的東西上(檢視分頁鈕;Radix Tabs 右鍵按下時擋掉聚焦,焦點不會自己跑到鈕上)→ Esc → 焦點 = 那顆分頁鈕。
@@ -789,7 +841,7 @@ try {
     const ev = (type, px) => new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, clientX: px, clientY: y })
     el.dispatchEvent(ev('pointerdown', x))
     if (dx) el.dispatchEvent(ev('pointermove', x + dx))
-    await new Promise((res) => setTimeout(res, 800))
+    await new Promise((res) => setTimeout(res, 800)) // 固定等待:被驗的手勢:手指按住 800ms
     return !!document.querySelector('[role="menu"][data-state="open"]')
   }, [sel, move])
   const openAfterHold = await touch(btnSel(FILE2))
@@ -912,7 +964,7 @@ try {
   // FP:檔案列左右留白 —— 每一列「檔名文字左緣 − 列左緣」(列 = 整列隱形「開啟」鈕的父元素,即 FileItem 根;文字用 Range 量字形本身)。
   // 右鍵範例的 3 列 vs FileItem 自己的「已上傳」範例文件區(compact、surface=form,與右鍵範例同一種列)。
   const textInsets = (scopeSel) => pg.evaluate((sel) => {
-    const scope = sel ? document.querySelector(sel) : ([...document.querySelectorAll('h3')].find((h) => (h.textContent ?? '').trim() === '文件')?.parentElement ?? null)
+    const scope = sel ? document.querySelector(sel) : ([...document.querySelectorAll('h2, h3, h4')].find((h) => (h.textContent ?? '').trim() === '文件')?.parentElement ?? null)
     if (!scope) return []
     return [...scope.querySelectorAll('button[data-row-focus-target][aria-label^="開啟 "]')].map((b) => {
       const row = b.parentElement
@@ -946,5 +998,5 @@ if (CONTROL) {
   console.log(caught ? '\n✓ 對照組:錨點釘回 (0,0) 時 P / K 位置都判紅(量得到位置)' : '\n✗ 對照組:錨點釘回 (0,0) 仍判綠 —— 位置量具無效')
   process.exit(caught ? 0 : 1)
 }
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(右鍵 / Shift+F10 / Esc / Tab / 外面捲動 / 長按 / 產品取消 / 分頁選中記號不被蓋 / 看得見的 ⋯ / 沒有第二份自組右鍵選單 / 觸發層不疊錯 / 元件自己的 style 不被外面蓋掉 / 檔案列左右留白同 FileItem 自己的範例)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(右鍵 / Shift+F10 / Esc / Tab / 外面捲動 / 長按 / 產品取消 / 分頁選中記號不被蓋 / 看得見的 ⋯ / 沒有第二份自組右鍵選單 / 觸發層不疊錯 / anchor=trigger 對齊觸發區 / 元件自己的 style 不被外面蓋掉 / 檔案列左右留白同 FileItem 自己的範例)')
 process.exit(bad.length ? 1 : 0)

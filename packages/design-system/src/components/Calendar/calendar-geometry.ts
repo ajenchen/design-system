@@ -8,7 +8,7 @@
  * - tokens: [--tag-height-md(CSS 側的同一個列高;它與 TAG_HEIGHT_PX 相等由 scripts/tools/token-twin-invariant.mjs 鎖)]
  * - utilities: [border-b(格線 = Tailwind `border` 預設寬 1px,算進格最小高)]
  * - spec refs: calendar.spec.md「間距」表、tag.spec.md「尺寸」(:196-200 Tag px / Text px 4)、
- *   item-anatomy.spec.md:465(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
+ *   item-anatomy.spec.md「對照表」(有底色 + 圓角 + 內縮的 standalone pill,清單 gap ≥ 4)、
  *   calendar.spec.md「Cell 規則」週數欄寬【WEEKNUM-BOX(定)】、「窄寬度」門檻【Q8(定);值為 AI 推導】
  *
  * ── 為什麼是元件自己的值、不開 token ──
@@ -34,7 +34,7 @@ export const CALENDAR_ROW_HEIGHT_PX = 24
 
 /**
  * 格內所有空隙(4):列距、格子四邊內距、日期框到第一列、事件文字兩層內距的每一層。
- * 依據:tag.spec.md:196-200 Tag md 的「Tag px」4、「Text px」4;item-anatomy.spec.md:465 standalone pill 清單 gap ≥ 4;
+ * 依據:tag.spec.md「尺寸」表 md 那一列的「Tag px」4、「Text px」4;item-anatomy.spec.md「對照表」standalone pill 清單 gap ≥ 4;
  * 也等於 Tag 與 Tag 之間 4(tag.spec.md「圓角與間距」)。格子內距與列距同值 → 格邊到事件列 = 事件列到事件列(四邊等距)。
  */
 export const CALENDAR_GAP_PX = 4
@@ -72,15 +72,31 @@ export const CALENDAR_CELL_MIN_HEIGHT_PX =
 
 /**
  * 窄寬度門檻:**欄寬**(一個日期格的外框寬,含它自己的右格線)≤ 這個值就是「窄」—— 星期縮一字(`Intl` `weekday: 'narrow'`)、
- * 1 號只顯示「1」,有時段列拿掉時間也讀同一個旗標(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。
+ * 1 號只顯示「1」(calendar.spec.md「窄寬度」【Q8(定)、總帳更正 #8】)。有時段的事件拿掉時間更早開始,見下一個常數。
  * 值 60【AI 推導,實量後回報 user】:起點取 FullCalendar 的 micro 門檻(欄寬 ≤ 60 拿掉時間、星期縮一字、只顯示「+N」;
  * `dayMicroWidth = 60` 與 `cellIsMicro = measuredColWidth <= dayMicroWidth`,
  * <https://github.com/fullcalendar/fullcalendar/blob/main/packages/preact/src/daygrid/components/DayGridLayoutNormal.tsx#L78>)。
- * 2026-11-25 在 1280 × 900 實量現有範例的欄寬:展示 / 設計規格各則 178、設計原則三則 141.14、「與 DatePicker 的分工」那則(半寬)69.28 ——
+ * 2026-11-25 在 1280 × 900 實量現有範例的欄寬:展示 / 設計規格各則 178、設計原則三則 141.14、半寬的一則(現已不在)69.28 ——
  * 都沒有跨過,現有範例的畫面不變。只看欄寬、不看內容寬:欄是 `minmax(0, 1fr)`,縮內容不會讓欄寬變,旗標不會來回跳
  *(scripts/gates/browser/calendar-month-invariant.mjs 掃 20 個寬度量)。
  */
 export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
+
+/**
+ * 只留標題的門檻:有時段的事件,一段的寬(欄寬 × 橫跨幾欄;沒跨日 = 欄寬)≤ 這個值就不寫開始時間、只留標題(calendar.spec.md「窄寬度」)。
+ * 值 134 = 時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬:可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8);
+ * 最長的時間字「上午10:00」連間隔約 68,加兩個字 28、省略號約 14 = 約 110 → 135 起才放得下(2026-12-24 逐個欄寬實量:61–119 標題 0 字、120 起 1 字、135 起 2 字)。
+ */
+export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
+
+/**
+ * 這一段寫不寫開始時間(calendar.spec.md「窄寬度」先留標題):月格與週 / 日的全天列同一支。`columnWidthPx` = 欄寬、`columns` = 橫跨幾欄;
+ * null = 還沒量到,或不看欄寬的地方(「+N」清單、議程)→ 照寫。時間格的方塊標題在前,放不放得下由那一行自己決定(calendar-event-piece.tsx)。
+ */
+export function calendarFitsTime(columnWidthPx: number | null, columns: number | null): boolean {
+  if (columnWidthPx === null || columns === null) return true
+  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+}
 
 /**
  * 工具列期間標題的下限預設值(`titleMinWidth` 不傳時;calendar.spec.md「工具列」標題條、action-bar.spec.md 第七節「搜尋框 / 標題」下限列)。
@@ -98,6 +114,27 @@ export const CALENDAR_TITLE_MIN_WIDTH_PX = 128
  * 2026-12-09 以 360 加回。開始 / 結束進編輯不被裁由 scripts/gates/browser/calendar-month-invariant.mjs DT-time-fit 讀回,寬由 DT-width 讀回(閘不 import 本常數)。
  */
 export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
+
+/**
+ * 事件詳情的標籤欄最寬多少(calendar.spec.md「事件詳情浮層」「標籤欄多寬」;更長就換行;BL-1056):編輯中的日期加時間不被切 ——
+ * 內容寬(浮層寬 − 框線 2 − 左右內距 48)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
+ * 字寬由 Calendar 量當下語言最寬的那一串(calendar-event-detail.tsx `widestDateTimePx`),換語言、換時制不用改數字。
+ */
+export function calendarDetailLabelMaxPx(dateTimeTextPx: number): number {
+  return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 48 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
+}
+
+/** canvas 量字要的字型字串:不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組 */
+export function calendarFontOf(element: Element): string {
+  const style = getComputedStyle(element)
+  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+}
+/** 量字寬的尺(canvas,不放看不見的元素;時間格「+N」與事件詳情的標籤欄共用)。還沒有字型、或沒有 canvas = 0 */
+export function calendarTextRuler(font: string | null): (text: string) => number {
+  const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
+  if (context && font) context.font = font
+  return (text) => (context ? context.measureText(text).width : 0)
+}
 
 /**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。

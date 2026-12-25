@@ -15,32 +15,87 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Slider } from '@/design-system/components/Slider/slider'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
-import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
-import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { InlineSearchYieldWidthProbe, ViewAlignmentProbe } from './_field-contract-probes'
 import { ReadingContextDemo, ReadingContextFixture } from './_demo-reading-context'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SaveButtons } from '@/design-system/stories-helpers/scene/save-buttons'
 
 const meta: Meta = {
   title: 'Design System/Components/Field/展示',
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '表單欄位的語意與版面容器，統一 label、說明、錯誤、必填狀態和控制項模式。任何需要讓輸入控制項與其說明、驗證建立關係的表單情境都使用 Field。' } },
+    docs: { description: { component: 'Field 把標籤、輸入區、說明與錯誤訊息放在一起。點標籤即可移到對應的欄位。整塊資料都不會編輯時，用 DescriptionList。' } },
   },
 }
 export default meta
 
 type Story = StoryObj
 
-// ── Vertical（預設） ────────────────────────────────────────────────────
+// ── 表單驗證:放第一則,讀者一進頁看到的就是一張真的表單(兩張表的實作在下方「表單驗證(useFormValidation)」)──
+
+export const FormValidation: Story = {
+  name: '建立與更新時的表單驗證',
+  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);兩張表共用這一個
+  render: () => (
+    <>
+    <Toaster />
+    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
+      <ExampleSection
+        className="max-w-80"
+        title="更新專案設定"
+        description="修改後才能儲存。試著把名稱改成「產品路線圖 Q3」再儲存，查看名稱重複的提示。按「還原」改回全部，Escape 只改回一欄。"
+      >
+        <UpdateProjectSettingsForm />
+      </ExampleSection>
+      <ExampleSection
+        className="max-w-80"
+        title="建立新專案"
+        description="先留空，按「建立專案」找出第一個需要修正的欄位。開始輸入後，該欄的錯誤訊息就會消失。"
+      >
+        <CreateProjectForm />
+      </ExampleSection>
+    </div>
+    </>
+  ),
+}
+
+// ── 垂直(測試專用)────────────────────────────────────────────────────
+// 標準圖與 agent-decision-card-validation-invariant 量它的欄位間距與錯誤字樣;讀者看設計規格「方向與控制元件對照」與展示「建立與更新時的表單驗證」。
+
+// 一進頁停在剛離開必填欄位的樣子;開始輸入就收起錯誤,離開時再檢查(form-validation.spec.md「已出錯的欄位」)
+function PasswordField() {
+  const [password, setPassword] = React.useState('')
+  const [checked, setChecked] = React.useState(true)
+  const error = !checked || password.length >= 8 ? undefined : password ? '密碼至少要 8 碼' : '請輸入密碼'
+  return (
+    <Field required invalid={!!error}>
+      <FieldLabel>密碼</FieldLabel>
+      <Input
+        type="password"
+        placeholder="至少 8 碼"
+        value={password}
+        onChange={(e) => { setPassword(e.target.value); setChecked(false) }}
+        onBlur={() => setChecked(true)}
+      />
+      <FieldError>{error}</FieldError>
+    </Field>
+  )
+}
 
 export const Vertical: Story = {
   name: '垂直',
+  tags: ['test-only'],
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-sm">
+    // 表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」):區塊夠寬時置中、窄了兩側固定 loose;
+    // 畫布就是內容區 → layout fullscreen(畫布外層的 1rem 內距不疊上 loose),上下由 data-layout-body 給
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field required>
           <FieldLabel>姓名</FieldLabel>
@@ -53,11 +108,7 @@ export const Vertical: Story = {
           <Input placeholder="name@example.com" />
         </Field>
 
-        <Field required invalid>
-          <FieldLabel>密碼</FieldLabel>
-          <Input type="password" placeholder="至少 8 碼" />
-          <FieldError>請輸入密碼</FieldError>
-        </Field>
+        <PasswordField />
 
         <Field>
           <FieldLabel>備註</FieldLabel>
@@ -65,7 +116,7 @@ export const Vertical: Story = {
           <FieldDescription>其他專案相關說明</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
 
@@ -75,8 +126,9 @@ export const Vertical: Story = {
 
 export const LabelInfo: Story = {
   name: '標籤旁的說明圖示',
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field>
           <FieldLabel info="開立公司發票才需要填寫;個人發票可以留空">統一編號</FieldLabel>
@@ -88,7 +140,7 @@ export const LabelInfo: Story = {
           <Input placeholder="billing@example.com" />
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
   // 點擊範圍(2026-11-26 C8 (b) 把 ⓘ 移出 <label> 之後):標籤列上 ⓘ 以外的地方 —— 文字右邊的空白、文字與 ⓘ 之間的 4px、文字本身 —— 點了都聚焦輸入框
   //(同修前整列都是 <label>);點 ⓘ 是看說明,不聚焦。而且一下只交給控件一次:label 交給控件 = 對控件派一次 click,
@@ -142,7 +194,7 @@ function TaskFormWithLabelActions() {
   const [description, setDescription] = React.useState('')
   const [reminder, setReminder] = React.useState('1w')
   return (
-    <div className="max-w-sm">
+    <WidthContainer maxWidth={384} data-layout-body="hug">
       <FieldGroup>
         <Field>
           <FieldLabel>描述</FieldLabel>
@@ -156,17 +208,18 @@ function TaskFormWithLabelActions() {
           <FieldDescription>預設截止前 1 天寄通知給負責人</FieldDescription>
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   )
 }
 
 export const LabelAction: Story = {
   name: '標籤行的次要動作',
   parameters: {
+    layout: 'fullscreen',
     docs: {
       description: {
         story:
-          '欄位的次要動作(帶入範本、重設、全選)只放在標籤行右端,寫成 `<FieldLabelAction>`:連結樣的字,與標籤同字級同行高,所以標籤行不會因為它變高;點它不會聚焦輸入框,點標籤行的其他空白處照舊聚焦。已經是預設值時「重設」停用;整個欄位停用時它跟著停用。不放在輸入框下面、錯誤訊息的位置或欄位外面。',
+          '按「從範本帶入」填入任務描述，再試著重設提醒。回到預設值後，「重設」會停用。',
       },
     },
   },
@@ -176,7 +229,7 @@ export const LabelAction: Story = {
 // 量測用(標籤行高度 / 右端 / 水平排 / 停用 / 長標籤換行;本機與審查的幾何探針量這一則):不是讀者看的範例
 function LabelActionGeometryCases() {
   return (
-    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">{/* width-container-allow: test-only 量測範例「標籤行次要動作(量測用)」的內容,只服務量測 */}
       <section data-geometry-case="vertical">
         <Field>
           <FieldLabel>負責人</FieldLabel>
@@ -249,7 +302,7 @@ export const StateCascade: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field disabled> — 所有控件自動停用（含 Switch / Rating / Slider / Select / DatePicker）'}</p>
+        <ExampleCaption>{'<Field disabled> — 所有控件自動停用（含 Switch / Rating / Slider / Select / DatePicker）'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field disabled className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field disabled className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} value="high" onChange={() => {}} aria-label="優先級" /></Field>
@@ -262,7 +315,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Rating 顯示精簡版「★ 數值」、Slider 鎖互動保留視覺'}</p>
+        <ExampleCaption>{'<Field mode="readonly"> — 鎖定表單:文字控件灰框;boolean/單選 = 灰框 + 勾/叉 icon/選中項(2026-06-12 拍板);Slider 灰框 + 數值、SegmentedControl 灰框 + 選中項、Rating 顯示精簡版「★ 數值」'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="readonly" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="readonly" className="w-44"><FieldLabel>同意條款</FieldLabel><Checkbox checked /></Field>
@@ -274,7 +327,7 @@ export const StateCascade: Story = {
         </div>
       </ExampleGroup>
       <ExampleGroup>
-        <p className="text-caption font-medium text-fg-secondary">{'<Field mode="view"> — 有展示態的控件自動切純展示（Select / DatePicker / Checkbox / Switch 修復後生效）'}</p>
+        <ExampleCaption>{'<Field mode="view"> — 所有控件自動切純展示,值跟唯讀一樣、沒有灰框'}</ExampleCaption>
         <div className="flex flex-wrap gap-[var(--layout-space-loose)] max-w-3xl">
           <Field mode="view" className="w-44"><FieldLabel>負責人</FieldLabel><Input value="王小明" onChange={() => {}} /></Field>
           <Field mode="view" className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} value="high" aria-label="優先級" /></Field>
@@ -288,35 +341,102 @@ export const StateCascade: Story = {
   ),
 }
 
-// ── Horizontal ──────────────────────────────────────────────────────────
+// ── 四種模式怎麼選 ──────────────────────────────────────────────────────
+// 編輯 / 唯讀 / 檢視 / 停用的正本是 field-controls.spec.md「Mode」「View — 值呈現」;各輸入元件的說明都連到這一則。
+// 後四格(評分、兩種滑桿、分段控制)放在 data-row 裡:下方 play 逐一核對三種模式的值與鍵盤停點,其餘格子在 data-row 外,不影響數到的停點。
+const LABEL_OPTIONS = [
+  { value: 'design', label: '設計' },
+  { value: 'marketing', label: '行銷' },
+  { value: 'legal', label: '法務' },
+]
+
+const FIELD_MODES = [
+  { mode: 'edit', title: '編輯（edit）', use: '可以修改。沒有值時顯示提示文字。' },
+  { mode: 'readonly', title: '唯讀（readonly）', use: '表單裡這一欄不能修改，但還要能選取、複製或點開連結。仍然佔一個欄位的位置，有值時可用鍵盤聚焦。' },
+  { mode: 'view', title: '檢視（view）', use: '只顯示資料，沒有外框，也不佔鍵盤停留點。整塊資料都不會編輯時，改用 DescriptionList。' },
+  { mode: 'disabled', title: '停用（disabled）', use: '條件還沒滿足，暫時不能修改。原因和怎麼解除寫在欄位下方。' },
+] as const
+
+function FieldsInMode({ mode }: { mode: (typeof FIELD_MODES)[number]['mode'] }) {
+  const [labels, setLabels] = React.useState(['design', 'marketing'])
+  const state = mode === 'disabled' ? { disabled: true } : { mode }
+  return (
+    <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
+      <Field {...state} className="w-44">
+        <FieldLabel>負責人</FieldLabel>
+        <Input defaultValue="王小明" />
+        {mode === 'disabled' && <FieldDescription>專案鎖定中，解除鎖定後才能更換負責人</FieldDescription>}
+      </Field>
+      <Field {...state} className="w-44"><FieldLabel>優先級</FieldLabel><Select options={CASCADE_PRIORITY} defaultValue="high" /></Field>
+      <Field {...state} className="w-44"><FieldLabel>標籤</FieldLabel><Combobox options={LABEL_OPTIONS} value={labels} onChange={setLabels} /></Field>
+      <Field {...state} className="w-44"><FieldLabel>同意條款</FieldLabel><Checkbox defaultChecked /></Field>
+      <Field {...state} className="w-44"><FieldLabel>專案通知（部分開啟）</FieldLabel><Checkbox defaultChecked="indeterminate" /></Field>
+      <Field {...state} className="w-44"><FieldLabel>公開專案</FieldLabel><Switch defaultChecked /></Field>
+      <Field {...state} className="w-44"><FieldLabel>付款方式</FieldLabel><RadioGroup defaultValue="card"><RadioGroupItem value="card" label="信用卡" /><RadioGroupItem value="cash" label="貨到付款" /></RadioGroup></Field>
+      <Field {...state} className="w-44"><FieldLabel>備註（未填）</FieldLabel><Input placeholder="例如週五前完成" /></Field>
+      <div data-row={mode} className="contents">
+        <Field {...state} className="w-44"><FieldLabel>滿意度</FieldLabel><Rating defaultValue={4} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>完成度（%）</FieldLabel><Slider defaultValue={[40]} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>年齡範圍</FieldLabel><Slider defaultValue={[20, 60]} /></Field>
+        <Field {...state} className="w-44"><FieldLabel>計費週期</FieldLabel><SegmentedControl width="fill" defaultValue="year"><SegmentedControlItem value="month">月繳</SegmentedControlItem><SegmentedControlItem value="year">年繳</SegmentedControlItem></SegmentedControl></Field>
+      </div>
+    </div>
+  )
+}
+
+export const ValueInsteadOfControl: Story = {
+  name: '四種模式怎麼選',
+  parameters: { docs: { description: { story: '四段是同一組欄位，往下對照同一格的變化。唯讀和檢視時，勾選與開關改用圖示表示，單選、[滑桿](?path=/story/design-system-components-slider-設計原則--usage-guidance)和分段控制只顯示選到的值。評分顯示一顆星和分數，唯讀時也沒有灰底。除了編輯，沒有值的欄位都顯示短橫線。' } } },
+  render: () => (
+    <ExampleStack>
+      {FIELD_MODES.map(({ mode, title, use }) => (
+        <ExampleSection key={mode} title={title} description={use}>
+          <FieldsInMode mode={mode} />
+        </ExampleSection>
+      ))}
+    </ExampleStack>
+  ),
+  play: async ({ canvasElement }) => {
+    const row = (mode: string) => canvasElement.querySelector(`[data-row="${mode}"]`)!
+    await expect(row('edit').querySelectorAll('[role="slider"]').length, '編輯態照常畫控件').toBe(4)
+    for (const mode of ['readonly', 'view']) {
+      await expect(row(mode).querySelectorAll('[role="slider"], [role="radio"]').length, `${mode} 不畫控件`).toBe(0)
+      for (const value of ['4', '40', '20 – 60', '年繳']) await expect(within(row(mode) as HTMLElement).getByText(value)).toBeVisible()
+      await expect(within(row(mode) as HTMLElement).queryByText('月繳')).toBeNull()
+      await expect(row(mode).querySelectorAll('[tabindex="0"]').length, `${mode} 的停點`).toBe(mode === 'readonly' ? 3 : 0)
+    }
+  },
+}
+
+// ── 水平(測試專用)──────────────────────────────────────────────────────
+// layout-body-edges-invariant 量它的四邊留白;讀者看設計規格「方向與控制元件對照」。
 
 export const Horizontal: Story = {
   name: '水平',
+  tags: ['test-only'],
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="max-w-2xl">
+    <WidthContainer maxWidth={672} data-layout-body="hug">
       <FieldGroup labelWidth={120}>
         <Field orientation="horizontal" required>
           <FieldLabel>姓名</FieldLabel>
           <Input placeholder="請輸入姓名" />
-          <FieldDescription>中英文皆可</FieldDescription>
         </Field>
-
         <Field orientation="horizontal">
-          <FieldLabel>Email</FieldLabel>
-          <Input placeholder="name@example.com" />
+          <FieldLabel>發票寄送方式</FieldLabel>
+          <RadioGroup defaultValue="email">
+            <RadioGroupItem value="email" label="電子郵件" />
+            <RadioGroupItem value="post" label="郵寄" />
+          </RadioGroup>
         </Field>
-
-        <Field orientation="horizontal" required invalid>
-          <FieldLabel>密碼</FieldLabel>
-          <Input type="password" placeholder="至少 8 碼" />
-          <FieldError>請輸入密碼</FieldError>
+        <Field orientation="horizontal">
+          <FieldLabel>備註</FieldLabel>
+          <Input placeholder="選填" />
         </Field>
       </FieldGroup>
-    </div>
+    </WidthContainer>
   ),
 }
-
-// ── Horizontal 垂直對齊公式驗證 ─────────────────────────────────────────
 
 export const HorizontalLabelAlignment: Story = {
   name: '水平:標籤與控件垂直對齊',
@@ -324,46 +444,43 @@ export const HorizontalLabelAlignment: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="驗證：單行 label 與 input 中線對齊" description={<>Label 是單行時，文字應與 input 的文字中線完全對齊。
-          這是 padding-top: calc((field-height - 1lh) / 2) 的基本情境。</>}>
+      <ExampleSection title="驗證：單行 label 與 input 中線對齊" description={<>Label 是單行時，文字應與 input 的文字中線完全對齊。這是 padding-top: calc((field-height - 1lh) / 2) 的基本情境。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>職稱</FieldLabel>
-          <Input placeholder="如:資深產品設計師" />
+          <Input placeholder="例如資深產品設計師" />
         </Field>
       </ExampleSection>
 
-      <ExampleSection title="驗證：多行 label 第一行對齊 input 中線" description={<>Label 換行時，第一行仍然與 input 中線對齊，後續行往下流。
-          視覺上 label 從 input 中線往下延伸，而不是從 input 頂部開始。</>}>
+      <ExampleSection title="驗證：多行 label 第一行對齊 input 中線" description={<>Label 換行時，第一行仍然與 input 中線對齊，後續行往下流。視覺上 label 從 input 中線往下延伸，而不是從 input 頂部開始。</>}>
         <Field orientation="horizontal" labelWidth="160px">
           <FieldLabel>緊急聯絡人手機(發生狀況時優先撥打)</FieldLabel>
-          <Input placeholder="如:0912-345-678" />
+          <Input placeholder="例如 0912-345-678" />
         </Field>
       </ExampleSection>
 
-      <ExampleSection title="驗證：size 切換時 label 自動跟隨" description={<>公式用 <code>var(--field-height-&#123;size&#125;)</code>，size 切換時 padding-top 自動重算，
-          無需 JS 測量。</>}>
+      <ExampleSection title="驗證：size 切換時 label 自動跟隨" description={<>公式用 <code>var(--field-height-&#123;size&#125;)</code>，size 切換時 padding-top 自動重算，無需 JS 測量。</>}>
         <div className="flex flex-col gap-[var(--layout-space-loose)]">
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">小尺寸 sm — 控件高 28px</div>
+          <ExampleGroup>
+            <ExampleCaption>小尺寸 sm — 控件高 28px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="sm">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="sm" placeholder="name@example.com" />
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">中尺寸 md — 控件高 32px</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>中尺寸 md — 控件高 32px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="md">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="md" placeholder="name@example.com" />
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">大尺寸 lg — 控件高 36px</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>大尺寸 lg — 控件高 36px</ExampleCaption>
             <Field orientation="horizontal" labelWidth="100px" size="lg">
               <FieldLabel>電子郵件</FieldLabel>
               <Input size="lg" placeholder="name@example.com" />
             </Field>
-          </div>
+          </ExampleGroup>
         </div>
       </ExampleSection>
     </ExampleStack>
@@ -378,8 +495,7 @@ export const MixedControlAlignment: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="垂直 Field：Input / Checkbox / Switch 高度節奏一致" description={<>每個欄位的控件區都有相同的最小高度,讓整欄看起來節奏一致。
-          文字輸入框會撐滿整個高度,勾選框與開關則維持原本尺寸並在區內垂直置中。</>}>
+      <ExampleSection title="垂直 Field：Input / Checkbox / Switch 高度節奏一致" description={<>每個欄位的控件區都有相同的最小高度,讓整欄看起來節奏一致。文字輸入框會撐滿整個高度,勾選框與開關則維持原本尺寸並在區內垂直置中。</>}>
         <FieldGroup>
           <Field>
             <FieldLabel>姓名</FieldLabel>
@@ -442,11 +558,10 @@ export const SegmentedControlInField: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-3xl">
-      <ExampleSection title="Vertical：SegmentedControl 自動繼承 Field size" description={<>分段控制器放進欄位後,會自動沿用欄位設定的尺寸,不需要再單獨指定——跟按鈕、輸入框的做法一致。
-          整個欄位改尺寸時,分段控制器也會跟著一起縮放。</>}>
+      <ExampleSection title="Vertical：SegmentedControl 自動繼承 Field size" description={<>分段控制器放進欄位後,會自動沿用欄位設定的尺寸,不需要再單獨指定——跟按鈕、輸入框的做法一致。整個欄位改尺寸時,分段控制器也會跟著一起縮放。</>}>
         <FieldGroup>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">小尺寸 sm</div>
+          <ExampleGroup>
+            <ExampleCaption>小尺寸 sm</ExampleCaption>
             <Field size="sm">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -456,9 +571,9 @@ export const SegmentedControlInField: Story = {
               </SegmentedControl>
               <FieldDescription>切換內容呈現方式</FieldDescription>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">中尺寸 md</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>中尺寸 md</ExampleCaption>
             <Field size="md">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -467,9 +582,9 @@ export const SegmentedControlInField: Story = {
                 <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
               </SegmentedControl>
             </Field>
-          </div>
-          <div>
-            <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">大尺寸 lg</div>
+          </ExampleGroup>
+          <ExampleGroup>
+            <ExampleCaption>大尺寸 lg</ExampleCaption>
             <Field size="lg">
               <FieldLabel>檢視模式</FieldLabel>
               <SegmentedControl defaultValue="list">
@@ -478,16 +593,15 @@ export const SegmentedControlInField: Story = {
                 <SegmentedControlItem value="calendar">行事曆</SegmentedControlItem>
               </SegmentedControl>
             </Field>
-          </div>
+          </ExampleGroup>
         </FieldGroup>
       </ExampleSection>
 
-      <ExampleSection title="Horizontal：label 與 SegmentedControl 中線對齊" description={<>水平排列時,分段控制器跟其他控件(輸入框、勾選框、開關)一樣維持相同的行高節奏,
-          標籤的第一行會對齊控件的垂直中線。</>}>
+      <ExampleSection title="Horizontal：label 與 SegmentedControl 中線對齊" description={<>水平排列時,分段控制器跟其他控件(輸入框、勾選框、開關)一樣維持相同的行高節奏,標籤的第一行會對齊控件的垂直中線。</>}>
         <FieldGroup labelWidth={120}>
           <Field orientation="horizontal">
             <FieldLabel>名稱</FieldLabel>
-            <Input placeholder="如:Q3 行銷看板" />
+            <Input placeholder="例如 Q3 行銷看板" />
           </Field>
           <Field orientation="horizontal">
             <FieldLabel>檢視模式</FieldLabel>
@@ -506,8 +620,7 @@ export const SegmentedControlInField: Story = {
         </FieldGroup>
       </ExampleSection>
 
-      <ExampleSection title="Disabled：Field disabled 時 SegmentedControl 跟著 disabled" description={<>跟 Button / Input 相同——Field 的 disabled state 透過 context 傳給 SegmentedControl，
-          consumer 不需要在 SegmentedControl 上重複傳 disabled。</>}>
+      <ExampleSection title="Disabled：Field disabled 時 SegmentedControl 跟著 disabled" description={<>跟 Button / Input 相同——Field 的 disabled state 透過 context 傳給 SegmentedControl，consumer 不需要在 SegmentedControl 上重複傳 disabled。</>}>
         <Field disabled>
           <FieldLabel>檢視模式</FieldLabel>
           <SegmentedControl defaultValue="list">
@@ -521,198 +634,6 @@ export const SegmentedControlInField: Story = {
   ),
 }
 
-// @story-history: States retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx StateBehavior own required/disabled/invalid/readonly state matrix。
-//   展示層保留 typical real-product 情境(Block control / Mode 等),避免跟 anatomy trait grid 重複。
-
-// ── Block Control: RadioGroup ───────────────────────────────────────────
-
-export const BlockControlRadioGroup: Story = {
-  name: '區塊內控制元件 — RadioGroup',
-  render: () => (
-    <ExampleStack className="max-w-3xl">
-      <ExampleSection title="Vertical:RadioGroup 在 control area 內堆疊" description={<>單選群組會讓欄位自動切換成「多行區塊」排版——
-          控件區不固定高度,而是把第一個選項的中線對齊到單行控件的中線位置。
-          使用時不需要額外傳任何設定。</>}>
-        <div className="max-w-sm">
-          <Field>
-            <FieldLabel>性別</FieldLabel>
-            <RadioGroup defaultValue="female">
-              <RadioGroupItem value="male" label="男性" />
-              <RadioGroupItem value="female" label="女性" />
-              <RadioGroupItem value="other" label="其他" />
-            </RadioGroup>
-            <FieldDescription>會用於統計報表,可隨時修改</FieldDescription>
-          </Field>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="Horizontal:label 第一行對齊第一個 option 中線" description={<>水平排列時,標籤與控件區用同一套對齊方式,讓兩者的「第一行中線」落在同一條基準線上,
-          所以標籤文字會精準對齊第一個單選項的文字中線,後面的選項往下排列。</>}>
-        <Field orientation="horizontal" labelWidth="120px">
-          <FieldLabel>性別</FieldLabel>
-          <RadioGroup defaultValue="female">
-            <RadioGroupItem value="male" label="男性" />
-            <RadioGroupItem value="female" label="女性" />
-            <RadioGroupItem value="other" label="其他" />
-          </RadioGroup>
-        </Field>
-      </ExampleSection>
-
-      <ExampleSection title="Inline + Block 並排:FieldGroup 韻律不斷" description={<>同一組欄位裡混用單行控件(輸入框)和多行控件(單選群組)時,每個欄位標籤的
-          第一行中線都落在同一條視覺基準上——姓名輸入框的中線、性別第一個選項(男性)的中線、Email 輸入框的中線。
-          這就是整套欄位一致的行高節奏。</>}>
-        <FieldGroup labelWidth={120}>
-          <Field orientation="horizontal" required>
-            <FieldLabel>姓名</FieldLabel>
-            <Input placeholder="請輸入姓名" />
-          </Field>
-          <Field orientation="horizontal" required>
-            <FieldLabel>性別</FieldLabel>
-            <RadioGroup defaultValue="female">
-              <RadioGroupItem value="male" label="男性" />
-              <RadioGroupItem value="female" label="女性" />
-              <RadioGroupItem value="other" label="其他" />
-            </RadioGroup>
-          </Field>
-          <Field orientation="horizontal">
-            <FieldLabel>Email</FieldLabel>
-            <Input placeholder="name@example.com" />
-          </Field>
-        </FieldGroup>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-// ── Button as Data Input Affordance ─────────────────────────────────────
-
-export const ButtonAsControl: Story = {
-  name: 'Button 作為控制元件',
-  render: () => {
-    // 附件欄位的控件 = FileUpload 的按鈕樣式(file-upload.principles「表單內 inline field — 用 FileUpload variant="button"」):
-    // 點「上傳檔案」開檔案選擇器,選好的檔案列在按鈕下方、可移除(同 file-upload.stories 內建 files 清單的接法)
-    const [files, setFiles] = React.useState<{ id: string; name: string; size?: number; status?: 'completed' }[]>([])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-3xl">
-        <ExampleSection title="Upload Button 作為附件欄位的 control" description={<>Button 是「承載 file value 的輸入介面」——點擊開檔案選擇器,結果寫回 field。
-            Button 高度與 <code>field-height</code> 共用同一組 token,放進 inline control area 自然對齊
-            Input 中線,horizontal label 公式也直接套用,不需要任何特例。</>}>
-          <FieldGroup labelWidth={120}>
-            <Field orientation="horizontal" required>
-              <FieldLabel>專案名稱</FieldLabel>
-              <Input placeholder="如:Q2 行銷活動" />
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>合約附件</FieldLabel>
-              <FileUpload
-                variant="button"
-                buttonLabel="上傳檔案"
-                accept=".pdf,.docx"
-                maxSize={10_000_000}
-                files={files}
-                fileListMode="compact"
-                onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
-                onUpload={(accepted) =>
-                  setFiles((prev) => [...prev, ...accepted.map((f, k) => ({ id: `contract-${Date.now()}-${k}`, name: f.name, size: f.size, status: 'completed' as const }))]) // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-                }
-              />
-              <FieldDescription>PDF / DOCX,最大 10 MB</FieldDescription>
-            </Field>
-            <Field orientation="horizontal">
-              <FieldLabel>備註</FieldLabel>
-              <Input placeholder="選填" />
-            </Field>
-          </FieldGroup>
-        </ExampleSection>
-      </div>
-    )
-  },
-}
-
-// ── Label Width 變化 ────────────────────────────────────────────────────
-
-export const LabelWidth: Story = {
-  name: '標籤寬度',
-  render: () => (
-    <ExampleGroup className="max-w-2xl">
-      <p className="text-caption text-fg-muted">labelWidth 支援任何 CSS length 值(80px / 160px / 240px / 30% 等);同一表單依最長的 label 挑一個固定寬,讓控件起點對齊。</p>
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 80px</div>
-        <Field orientation="horizontal" labelWidth="80px">
-          <FieldLabel>城市</FieldLabel>
-          <Input placeholder="如:台北市" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 160px(預設常用)</div>
-        <Field orientation="horizontal" labelWidth="160px">
-          <FieldLabel>公司統一編號</FieldLabel>
-          <Input placeholder="8 碼數字" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 240px(寬 label 欄)</div>
-        <Field orientation="horizontal" labelWidth="240px">
-          <FieldLabel>發票寄送電子郵件地址</FieldLabel>
-          <Input placeholder="billing@company.com" />
-        </Field>
-      </div>
-      <div>
-        <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">labelWidth = 30%(比例)</div>
-        <Field orientation="horizontal" labelWidth="30%">
-          <FieldLabel>備註</FieldLabel>
-          <Input placeholder="選填" />
-        </Field>
-      </div>
-      </div>
-    </ExampleGroup>
-  ),
-}
-
-// ── Slider in Field ──────────────────────────────────────────────────────
-
-export const WithSlider: Story = {
-  name: '包 Slider',
-  render: () => {
-    const [volume, setVolume] = React.useState([60])
-    const [priceRange, setPriceRange] = React.useState([2000, 8000])
-    return (
-      <div className="max-w-sm">
-        <FieldGroup>
-          <Field>
-            <FieldLabel>音量</FieldLabel>
-            <Slider value={volume} onValueChange={setVolume} />
-            <FieldDescription>目前 {volume[0]}%</FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel>價格區間</FieldLabel>
-            <Slider
-              value={priceRange}
-              onValueChange={setPriceRange}
-              min={0}
-              max={10000}
-              step={100}
-            />
-            <FieldDescription>
-              NT$ {priceRange[0].toLocaleString()} – NT${' '}
-              {priceRange[1].toLocaleString()}
-            </FieldDescription>
-          </Field>
-
-          <Field>
-            <FieldLabel>儲存空間配額</FieldLabel>
-            <Slider defaultValue={[40]} disabled />
-            <FieldDescription>由系統管理員設定,無法自行調整</FieldDescription>
-          </Field>
-        </FieldGroup>
-      </div>
-    )
-  },
-}
-
 // ── Slider 跟 Input 並排:驗證 field-height 對齊 ─────────────────────────
 
 export const SliderAlignsWithOtherFields: Story = {
@@ -721,15 +642,13 @@ export const SliderAlignsWithOtherFields: Story = {
   tags: ['test-only'],
   render: () => (
     <ExampleGroup>
-      <p className="text-caption text-fg-secondary max-w-[560px]">
-        把 Slider、Input、NumberInput 並排在同一個 Field 行裡,會看到三者的高度
-        完全對齊(<code>h-field-*</code>)——Slider 的 track/thumb 視覺身分不變,只有容器
-        外高跟著 Field size 變。
-      </p>
+      <ExampleCaption>
+        把 Slider、Input、NumberInput 並排在同一個 Field 行裡,會看到三者的高度完全對齊(<code>h-field-*</code>)——Slider 的 track/thumb 視覺身分不變,只有容器外高跟著 Field size 變。
+      </ExampleCaption>
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {(['sm', 'md', 'lg'] as const).map(size => (
-        <div key={size}>
-          <div className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">size = {size}</div>
+        <ExampleGroup key={size}>
+          <ExampleCaption>size = {size}</ExampleCaption>
           <FieldGroup labelWidth={96}>
             <Field orientation="horizontal">
               <FieldLabel>姓名</FieldLabel>
@@ -744,49 +663,11 @@ export const SliderAlignsWithOtherFields: Story = {
               <Slider size={size} defaultValue={[50]} />
             </Field>
           </FieldGroup>
-        </div>
+        </ExampleGroup>
       ))}
       </div>
     </ExampleGroup>
   ),
-}
-
-// ── Slider 配 NumberInput(常見雙向綁定 pattern)──────────────────────
-
-export const SliderWithLiveNumberInput: Story = {
-  name: 'Slider + NumberInput 雙向綁定',
-  render: () => {
-    const [value, setValue] = React.useState(50)
-    return (
-      <div className="max-w-sm">
-        <Field>
-          <FieldLabel>縮放比例</FieldLabel>
-          {/* @layout-space-magic-ok: Slider ↔ 同步的 NumberInput = 同一個值的兩個橫排輸入,規則 5「緊密相關」gap 8px(layoutSpace.spec.md:246 規則 5) */}
-          <div className="flex items-center gap-2 w-full">
-            <div className="flex-1 min-w-0">
-              <Slider
-                value={[value]}
-                onValueChange={v => setValue(v[0])}
-                min={0}
-                max={200}
-              />
-            </div>
-            <NumberInput
-              width={96}
-              value={value}
-              onChange={v => setValue(v ?? 0)}
-              min={0}
-              max={200}
-            />
-          </div>
-          {/* Slider 與 NumberInput 透過 `h-field-md` 對齊高度——實作細節,不進使用者可見文案 */}
-          <FieldDescription>
-            拖曳滑桿或直接輸入數字都能即時調整縮放比例,範圍 0–200%。
-          </FieldDescription>
-        </Field>
-      </div>
-    )
-  },
 }
 
 // ── 表單驗證(useFormValidation)──────────────────────────────────────────
@@ -800,13 +681,13 @@ function UpdateProjectSettingsForm() {
   // 讀屏由 Toaster 的 polite 朗讀區宣讀(toast.spec.md「DS 自帶完整 announcer」),表單內不再自建 role=status;
   // 業務驗證回傳錯誤時不跳。文案沿用 toast.spec 範例的「名詞 + 已 + 動詞」句型(「專案已儲存」;Polaris "noun + verb",
   // https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L81-L88)。
-  // 存檔後:送出的值成為新的比對基準 → 「儲存變更」再度停用、Escape 回到已存的值;焦點留在送出鈕上(button.tsx 可聚焦的停用)。
+  // 存檔後:送出的值成為新的比對基準 → 「儲存」「還原」再度停用、Escape 回到已存的值。
   const form = useFormValidation({
     initialValues: { name: '產品路線圖', ownerEmail: 'pm@acme.com' },
     intent: 'update', // Update:disabled-until-dirty(沒改就不用存)
     validate: {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
-      ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+      ownerEmail: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
     onSubmit: (values) => {
       if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) {
@@ -816,8 +697,8 @@ function UpdateProjectSettingsForm() {
     },
   })
   return (
-    // 表單放進卡片(四邊 loose,同 Checkbox 設計原則的卡片):按鈕下方 = 卡片自己的底內距,不貼邊也不另訂(layoutSpace.spec.md 規則 4「最後一個東西 → 容器底邊」;依 user 2026-10-21 09:25 同意的 Q5 建議「表單放進看得見的容器」,原話逐字「Q5可以基於你的建議」)
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md p-[var(--layout-space-loose)]" aria-label="專案設定">
+    // 表單放進卡片(左右下 loose;最上面是文字,上方 tight —— layoutSpace.spec.md 總原則 ③ 第 1 條):按鈕下方 = 卡片自己的底內距,不貼邊也不另訂(layoutSpace.spec.md 規則 4「最後一個東西 → 容器底邊」;依 user 2026-10-21 09:25 同意的 Q5 建議「表單放進看得見的容器」,原話逐字「Q5可以基於你的建議」)
+    <form noValidate onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="專案設定">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>
@@ -827,16 +708,11 @@ function UpdateProjectSettingsForm() {
         </Field>
         <Field required invalid={!!form.errors.ownerEmail}>
           <FieldLabel>負責人 Email</FieldLabel>
-          <Input {...form.getInputProps('ownerEmail')} />
+          <Input type="email" {...form.getInputProps('ownerEmail')} />
           <FieldError>{form.errors.ownerEmail}</FieldError>
         </Field>
       </FieldGroup>
-      {/* 欄位 → 表單按鈕列 = loose × 2(layoutSpace.spec.md 規則 3「組 ↔ 組」:一條隱形分隔線的位置,上下各 loose;user 2026-11-10 PR #172 留言指這顆鈕)。
-          規則 4 核心:「內容 → 按鈕」走規則 3,跟「最後一個東西 → 容器底邊」是兩回事 */}
-      <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
-        {/* 送出中 = 忙碌(焦點留著、擋重送);存檔後因 pristine 停用 —— 兩種都不把焦點丟到 body(button.tsx 可聚焦的停用,待辦總帳 N69) */}
-        <Button type="submit" variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled}>儲存變更</Button>
-      </ButtonGroup>
+      <SaveButtons form={form} />
     </form>
   )
 }
@@ -847,13 +723,17 @@ function CreateProjectForm() {
     intent: 'create', // Create:不看填了沒、填對沒,一律 enabled(不讓使用者猜「為什麼按不了」)
     validate: {
       name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
-      ownerEmail: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
+      ownerEmail: (v) => (!String(v).trim() ? 'Email 必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : 'Email 格式不正確'),
     },
-    onSubmit: () => { toast({ variant: 'success', title: '專案已建立' }) }, // 送出成功 → Toast(同上方更新表單;新建不重設基準,consumer 要清空自己 reset())
+    onSubmit: (values): { name: string } | void => {
+      if (EXISTING_PROJECT_NAMES.includes(String(values.name).trim())) return { name: '此專案名稱已存在' } // 同上方更新表單
+      toast({ variant: 'success', title: '專案已建立' }) // 送出成功 → Toast(同上方更新表單)
+      form.reset() // 清空,接著建下一筆(form-validation.spec.md「Submit Button 狀態」:新建表單由使用端自己 reset())
+    },
   })
   return (
     // 表單放進卡片:同上方更新表單
-    <form onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md p-[var(--layout-space-loose)]" aria-label="建立專案">
+    <form noValidate onSubmit={form.handleSubmit} className="w-80 border border-border rounded-md px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]" aria-label="建立專案">
       <FieldGroup>
         <Field required invalid={!!form.errors.name}>
           <FieldLabel>專案名稱</FieldLabel>
@@ -862,7 +742,7 @@ function CreateProjectForm() {
         </Field>
         <Field required invalid={!!form.errors.ownerEmail}>
           <FieldLabel>負責人 Email</FieldLabel>
-          <Input placeholder="pm@company.com" {...form.getInputProps('ownerEmail')} />
+          <Input type="email" placeholder="pm@company.com" {...form.getInputProps('ownerEmail')} />
           <FieldError>{form.errors.ownerEmail}</FieldError>
         </Field>
       </FieldGroup>
@@ -872,40 +752,6 @@ function CreateProjectForm() {
       </ButtonGroup>
     </form>
   )
-}
-
-export const FormValidation: Story = {
-  name: '表單驗證 — useFormValidation 可執行層',
-  // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個);兩張表共用這一個
-  render: () => (
-    <>
-    <Toaster />
-    <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-      <ExampleSection
-        className="max-w-80"
-        title="更新:專案設定(disabled-until-dirty)"
-        description={<>
-          按鈕沒改不亮;打字中不報錯(blur 才驗);已出錯欄位一編輯立即清 error;
-          Escape 回復原值;空 submit / 格式錯 → anchor 到第一個錯誤欄位。送出成功跳 Toast,
-          存檔後按鈕再度停用、焦點留在按鈕上、Escape 回到剛存的值。
-          試著把名稱改成「產品路線圖 Q3」再儲存,會觸發「名稱重複」業務驗證。
-        </>}
-      >
-        <UpdateProjectSettingsForm />
-      </ExampleSection>
-      <ExampleSection
-        className="max-w-80"
-        title="建立:新專案(不看填了沒、填對沒,一律 enabled)"
-        description={<>
-          Create 按鈕不看填了沒、填對沒,一律可按 —— 點了才驗證全部並 scroll 到第一個錯誤,
-          不讓使用者對著 disabled 按鈕猜原因。
-        </>}
-      >
-        <CreateProjectForm />
-      </ExampleSection>
-    </div>
-    </>
-  ),
 }
 
 // ── 欄位內搜尋讓位 × 欄寬(test-only 契約 probe,2026-10-07 待辦總帳 K4;2026-10-13 加 K6 / K7)──────────────────────────
@@ -928,7 +774,7 @@ export const ViewAlignmentContract: Story = {
 // 前後對照圖 → test-only(story-rules.md「Technical probe visibility」);size 由閘以網址 args 切(不給 = 看同組同高怎麼解)。
 const readingArgTypes = { size: { control: 'inline-radio', options: ['sm', 'md'] } } as const
 export const ReadingContextDetail: StoryObj<{ size?: 'sm' | 'md' }> = {
-  name: '閱讀情境:工作項目與行事曆事件詳情', tags: ['test-only'], argTypes: readingArgTypes,
+  name: '閱讀情境:標籤在左與標籤在上', tags: ['test-only'], argTypes: readingArgTypes,
   render: (args) => <ReadingContextDemo size={args.size} />,
 }
 export const ReadingContextContract: StoryObj<{ size?: 'sm' | 'md' }> = {

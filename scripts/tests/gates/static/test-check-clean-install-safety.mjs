@@ -1,42 +1,51 @@
 #!/usr/bin/env node
-// meta-test for check-clean-install-safety — 注入 consumer-install lifecycle script → gate 必 exit 1 → 還原(PNG P4.3 gate-meta-test 家族)
-//
-// Gate 斷言 published package 無 preinstall/install/postinstall。本 meta-test 在 design-system package.json
-// 注入一個 postinstall script → gate 必 exit 1(baseline PASS → 注入 FAIL → 還原 PASS)。
-//
-// 2026-11-20 起由 ci.yml verify-static 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑。
-//
 // @gate-contract
-//   保證: check-clean-install-safety.mjs(--check) 在該紅的時候會紅 —— 在 packages/design-system/package.json 的 scripts 注入 postinstall,閘必須 exit 非 0;注入前與還原後同一支閘都必須 exit 0
-//   紅: 現況就紅(repo 已有真違規)、注入後閘仍 exit 0(偵測失效)、或還原後不綠 → 印出是哪一步並 exit 1
-//   綠: 三步都照預期時 exit 0;package.json 在 finally 寫回原文,不連網,不讀時間,重複跑結果相同
+//   保證: clean-install-safety 讀取 release BOM，清單增減時仍逐包檢查全部安裝腳本。
+//   紅: 真實清單有錯、漏掉任一出貨套件或腳本、誤擋清單外套件、只因閘崩潰而紅。
+//   綠: 真實清單和隔離對照皆符合預期。只寫暫存目錄，不改工作區的 package.json。
+import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
+import { RELEASE_PACKAGE_NAMES, RELEASE_PUBLISH_ORDER } from '../../../release-bom-contract.mjs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/check-clean-install-safety.mjs', '--check'], { stdio: 'pipe' }).status ?? 1
-let ok = true
+const GATE_ARGS = ['scripts/gates/static/check-clean-install-safety.mjs', '--check']
+const [gate] = GATE_ARGS
+const run = (cwd) => spawnSync(process.execPath, ['--', ...GATE_ARGS], { cwd, encoding: 'utf8' })
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
+assert.deepEqual([...RELEASE_PUBLISH_ORDER].sort(), [...RELEASE_PACKAGE_NAMES].sort())
 
-// 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL(published package 已有 install-lifecycle script?)'); process.exit(1) }
-console.log('✓ baseline PASS(exit 0)')
-
-// 2) 注入 consumer-install lifecycle script → 必 FAIL → 還原
-const target = 'packages/design-system/package.json'
-const orig = readFileSync(target, 'utf8')
+const root = mkdtempSync(join(tmpdir(), 'clean-install-'))
 try {
-  const pkg = JSON.parse(orig)
-  pkg.scripts = { ...(pkg.scripts || {}), postinstall: 'node -e "0" // meta-test probe' }
-  writeFileSync(target, JSON.stringify(pkg, null, 2) + '\n')
-  const code = run()
-  if (code === 0) { console.error('✗ 注入 postinstall 後 gate 未 FAIL(detection 失效)'); ok = false }
-  else console.log('✓ 注入 consumer-install lifecycle script 被抓(exit ' + code + ')')
+  mkdirSync(join(root, dirname(gate)), { recursive: true })
+  copyFileSync(gate, join(root, gate))
+  const setTrain = (names) => writeFileSync(join(root, 'scripts/release-bom-contract.mjs'),
+    `export const RELEASE_PACKAGE_NAMES = ${JSON.stringify(names)}\n`)
+  const next = '@fixture/new-package'
+  const names = [...RELEASE_PACKAGE_NAMES, next]
+  const manifest = (name, scripts) => {
+    const dir = join(root, 'packages', name.split('/').at(-1))
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, scripts }))
+  }
+  setTrain(names)
+  for (const hook of ['preinstall', 'install', 'postinstall']) {
+    for (const name of names) manifest(name, { [hook]: 'probe' })
+    const red = run(root)
+    assert.equal(red.status, 1, red.stderr)
+    for (const name of names) {
+      const line = red.stderr.split('\n').find((s) => s.includes(`${name}(`))
+      assert.ok(line?.includes(`${hook}="probe"`), `漏檢 ${name} ${hook}\n${red.stderr}`)
+    }
+  }
+  setTrain([next])
+  manifest(next, { prepare: 'pack' })
+  const green = run(root)
+  assert.equal(green.status, 0, green.stderr)
+  console.log('✓ clean-install-safety 出貨套件及新增套件均抓到三種安裝腳本，清單外與打包腳本不誤擋')
 } finally {
-  writeFileSync(target, orig)
+  rmSync(root, { recursive: true, force: true })
 }
-
-// 3) 還原後必 PASS
-if (run() !== 0) { console.error('✗ 還原後應 PASS 卻 FAIL'); process.exit(1) }
-console.log('✓ 還原後 PASS(exit 0)')
-
-console.log(ok ? '✅ meta-test PASS' : '❌ meta-test FAIL')
-process.exit(ok ? 0 : 1)

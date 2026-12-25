@@ -24,7 +24,7 @@ function Fixture() {
     setLog((prev) => [...prev, entry])
   }
   return (
-    <div data-lic-fixture="" data-blur-log={log.join(' ')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, width: 360, padding: 24 }}>
+    <div data-lic-fixture="" data-blur-log={log.join(' ')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16, width: 360, padding: 24 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}>
       <div style={{ width: '100%' }}>
         <LinkInput clearable value={value} onChange={setValue} onBlur={onBlur} aria-label="設計稿連結" />
       </div>

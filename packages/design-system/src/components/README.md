@@ -33,26 +33,22 @@
 
 | 疑似要放這但其實不是 | 實際應去 | 為什麼 |
 |-------------------|---------|--------|
-| 平坦 `.md` 檔(`components/foo.md`) | Skill / CLAUDE.md / spec | 本 dir 慣例是 PascalCase folder,平坦 md 破壞結構 |
+| 平坦 `.md` 檔(`components/foo.md`) | Skill / `AGENTS.md` / spec | 本 dir 慣例是 PascalCase folder,平坦 md 破壞結構 |
 | 跨元件共用的 checklist | `packages/design-system/ds-canonical/skills/component-quality-gate/` | 是 invoke-time workflow |
 | 跨元件 runtime primitive | `../patterns/` | 本 dir 是單元件,跨元件去 patterns |
-| 命名規則 / Props 命名慣例 | `CLAUDE.md` | 每 session signal |
+| 命名規則 / Props 命名慣例 | `packages/design-system/ds-canonical/references/naming-conventions.md`、`props-naming.md` | 跨元件共用的規則 |
 
 ## 新元件進來的條件
 
 進 `components/` 前:
 1. 走 `packages/design-system/ds-canonical/skills/component-quality-gate/`(完整 checklist)
 2. 聲明 Layout Family(第一段 spec 必含,見 `patterns/element-anatomy/element-anatomy.spec.md`「4-Family Model Taxonomy」)
-3. 對標至少 2 個世界級 DS 的相似元件
-4. spec 第一段寫明實作基礎(Radix X / cmdk / native / 自建+理由)
+3. 查世界級做法,至少 3 家(`packages/design-system/ds-canonical/skills/new-component/SKILL.md`「Phase 1 — 近親 spec 掃讀」)
+4. 規格照 `packages/design-system/ds-canonical/rules/spec-rules.md` 與同一份 new-component 的「Phase 3」
 
 ## Internal primitive vs Public 元件
 
-兩類都住同一個 folder,差別在:
-- **Public**(Components/):有預設視覺,consumer 直接 `<X>` 就能用 — Storybook title `Design System/Components/{Name}`
-- **Internal primitive**(Internal/):無預設視覺,必被 wrapper 元件包 — Storybook title `Design System/Internal/{Name}`
-
-判斷 test 見 `packages/design-system/ds-canonical/rules/story-rules.md` → 「Internal vs Components 三 test」。
+兩類都住同一個 folder。怎麼判、放哪裡、怎麼標 → `packages/design-system/ds-canonical/rules/ui-development.md`「Public component vs Internal primitive canonical」(唯一判準 = DS 要不要讓使用端直接 import 來用)。
 
 ## 建立前必 Read
 

@@ -11,29 +11,25 @@ plan 不得使用此狀態。`reference/completed/rejected/superseded` 一律不
 `node scripts/tools/validate-planning-registry.mjs` 會驗證 registry 與實際檔案 exact inventory、狀態/可執行
 布林、完成/拒絕檔名、regular-file/no-symlink 與每份文件的 registry pointer。新增 plan 但漏登記會直接失敗。
 
-## 這裡**不收**(反例 + 正確去處)
+## 收什麼
 
-| 疑似要放這但其實不是 | 正確去處 | 為什麼 |
-|---------------------|---------|--------|
-| 已開工且 in-progress 的 task | `TaskCreate` / TaskList(session-local)+ commit progress | planning 是 spec,不是 progress tracker |
-| 設計 canonical judgment | `spec.md` | 已執行的 canonical 不該寄生 planning |
-| 跨 session feedback / 用戶偏好 | `memory/` | memory 管 preferences,planning 管未來 tasks |
-| 單次探索思考 / 過程紀錄 | commit messages / memory | planning 是定稿 execution plan,非思考 scratch |
+歸屬判法只住 `packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md`「Level 9 — Planning」;本檔只說怎麼放、怎麼收尾。三種都收,登記時 `registry.json` 的 `reason` 寫清楚是哪一種:
 
-## 新 planning 的 criteria
+- **計畫與提案**:多步驟、要跨 session 接手的。寫明步驟、做到什麼算完成、什麼條件才開始;純工程步驟不得寫成等人核准。
+- **時點證據**:某一天的量測、對照、研究。寫明日期與量法,之後不改寫。
+- **交接紀錄**:跨 session 接手要用的現況。
 
-1. **Scope ≥ 1 day focused work**(小任務用 TaskCreate 或直接 commit)
-2. **有明確 phases + deliverables**(否則是 wish-list,不該存)
-3. **明示可驗證 start trigger**(dependency / hard gate / standing authorization；只有
-   genuine product／UI／UX P2H 才以 user exact decision 作 trigger)
-4. **成功 criteria 清楚**(做到什麼算 done)
+## 不收
 
-## Memory vs Planning 分工
+| 內容 | 去處 |
+|---|---|
+| 要做的事、做到哪裡 | `governance/backlog/items.json`(唯一的待辦,`governance/backlog/README.md` 規則 1) |
+| 元件與樣式的規則 | 該元件的 `*.spec.md` |
+| 使用者偏好、反覆出現的回饋 | `governance/memory/` |
 
-- **Memory**(`governance/memory/`)- pointer 指向 active planning doc + 1-line summary；Claude home 只是 cache
-- **Planning**(本 dir)- 完整 spec / scope / phases / deliverables
+## 跟 memory 的分工
 
-Rationale:memory 會被 MEMORY.md 行數 cap 約束,planning doc 存 git 永久在。**冗餘一層**,防 AI forget。
+memory 只放一行摘要,指到這裡的檔;完整內容住這裡。
 
 ## Plan 完成後處理
 

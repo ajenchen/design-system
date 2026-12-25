@@ -5,24 +5,25 @@
  *         執行緒分組照 thread_name、合成幀 / render pass / quad / EventLatency 次數照實數、擷取缺口歸因照判定表;
  *         拿不到資料時丟「儀器拿不到」,不回 0。
  *   紅: 任一列不符 → 逐列點名 exit 1。對照組(`--selftest`):把聯集改成直接相加、把 instant DrawFrame 與區間 DrawFrame 一起數、
- *       把空 trace 改成回傳全 0、把 EventLatency 的時間窗檢查拿掉(b/e 與 X 形各一個,2026-11-16 覆核 SF12 補)—— 每一個突變都必須讓判定表至少一列不符。
+ *       把空 trace 改成回傳全 0、把 EventLatency 的時間窗檢查拿掉(b/e 與 X 形各一個,2026-11-16 覆核 SF12 補)、
+ *       把有缺圖的合成幀退回數事件 / 歸幀不看執行緒 / 時間分群不分(2026-12-16,BL-011)—— 每一個突變都必須讓判定表至少一列不符。
  *   綠: 判定表全部相符時綠;輸入是固定的合成 trace、純函式,無時鐘、無隨機、無瀏覽器,重複跑結果恆等(不是抽籤)。
  *
- * 2026-11-16(A25;【AI 推導 2026-11-16】)。為什麼要它:headless 下「每幀時間」無效(M32(g)),捲動效能閘在 CI 上紅的當下,
+ * 2026-11-16(A25;【AI 推導 2026-11-16】)。為什麼要它:headless 下「每幀時間」無效(M32 儀器錨例 (g)),捲動效能閘在 CI 上紅的當下,
  * 唯一說得出「成本在哪條執行緒」的就是這支 lib 的摘要;它算錯 = 歸因整個指錯方向。事件形狀取自 Chromium 147 headless 實測
  * (instant `DrawFrame` 與區間 `DirectRenderer::DrawFrame` 一一對應、`EventLatency` 是 ph b / e 以 id 配對)。
  *
  *   node scripts/tests/lib/test-cdp-trace-summary.mjs [--selftest]
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「看最長缺口那段時間合成器(DrawFrame)與主執行緒在做什麼(`captureGapDiagnosis`)」 sha:e10a11a8ebdd
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」 sha:54aab54676ae
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
- * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「看最長缺口那段時間合成器(DrawFrame)與主執行緒在做什麼(`captureGapDiagnosis`)」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「這一項改數 CDP 追蹤裡 cc 的 `TileBasedLayerImpl::AppendQuads checkerboard`:合成器畫到還沒光柵好的圖塊時,每張合成幀、每個缺圖塊的層記一次」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「把 checkerboard 事件照「包住它的 `LayerTreeHostImpl::CalculateRenderPasses` 區間」歸回合成幀(同一條合成執行緒;沒有被任何區間包住的事件照 4ms 分群)」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」
  */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { summarizeTrace, unionLength, threadGroup, findMark, captureGapDiagnosis, traceTable, TraceInstrumentError, THREAD_GROUPS } from '../../lib/cdp-trace-summary.mjs'
+import { summarizeTrace, checkerboardFrames, CHECKERBOARD_CLUSTER_GAP_US, unionLength, threadGroup, findMark, captureGapDiagnosis, traceTable, TraceInstrumentError, THREAD_GROUPS, restyledElements } from '../../lib/cdp-trace-summary.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 let fail = 0
@@ -72,6 +73,28 @@ check('compositor / browser / other 各自分組', s.busy.compositor === 0.3 && 
 check('合成幀 = 窗內 instant DrawFrame 2 個(不與區間 DirectRenderer::DrawFrame 重算、窗外那一幀不算)', s.counts.drawFrame === 2 && s.drawFrameTs.join() === '3990,8990', `${s.counts.drawFrame} / ${s.drawFrameTs.join()}`)
 check('每幀 render pass 1、quad 3', s.perFrame.renderPasses === 1 && s.perFrame.quads === 3, JSON.stringify(s.perFrame))
 check('checkerboard(畫到還沒光柵好的圖塊)窗內 2 次(窗外那次不算)', s.counts.checkerboard === 2, s.counts.checkerboard)
+check('有缺圖的合成幀(沒有 CalculateRenderPasses 區間的追蹤)= 照時間分群 2 張(兩筆相隔 5ms),算法照實標 time-cluster', s.counts.checkerboardFrames === 2 && s.checkerboardBasis === 'time-cluster' && s.counts.checkerboardLayersMax === 1, `${s.counts.checkerboardFrames} / ${s.checkerboardBasis} / ${s.counts.checkerboardLayersMax}`)
+// ── 有缺圖的合成幀(2026-12-16,BL-011):事件是每張合成幀、每個缺圖的層各一筆,要歸回它所在的那一張幀再數張數 ──
+{
+  const I = (tid, ts) => ({ ph: 'I', name: 'TileBasedLayerImpl::AppendQuads checkerboard', pid: 1, tid, ts, args: { missing_tile_count: 1 } })
+  const P = (tid, ts) => ({ ph: 'X', name: 'LayerTreeHostImpl::CalculateRenderPasses', pid: 1, tid, ts, dur: 100, args: { 'missing tiles': 0 } })
+  const p1 = [P(2, 100000), ...Array.from({ length: 14 }, (_, k) => I(2, 100010 + k * 5))] // 一張幀、14 個層同時缺
+  const p2 = [P(2, 116700), I(2, 116750)]                                                    // 下一張幀、1 個層缺
+  const p3 = [P(2, 133400)]                                                                  // 沒缺圖的一張幀
+  const win = [1000, 400000]
+  const a = checkerboardFrames([...p1, ...p2, ...p3, I(2, 50)], ...win)
+  check('一張幀 14 個層同時缺 + 下一張幀 1 個層缺 → 事件 15 筆、有缺圖的合成幀 2 張、單一張幀最多 14 層(窗外那一筆不算;沒缺圖的那張不算)', a.events === 15 && a.frames === 2 && a.layersMax === 14 && a.basis === 'render-pass' && a.orphans === 0, JSON.stringify(a))
+  // 沒被區間包住的事件照時間分群:三筆相隔 0.1ms = 同一張;隔一個 vsync(16.7ms)= 下一張;別條執行緒的區間不算包住
+  const orphans = [I(2, 150000), I(2, 150100), I(2, 150200), I(2, 166700), P(9, 180000), I(2, 180050)]
+  const b = checkerboardFrames([...p1, ...p2, ...p3, ...orphans], ...win)
+  check('沒被區間包住的 5 筆照時間分成 3 張(0.1ms 內 3 筆 = 1 張、隔 16.7ms 各 1 張;別條執行緒的區間不算包住)→ 共 5 張,算法標 time-cluster', b.events === 20 && b.frames === 5 && b.orphans === 5 && b.basis === 'time-cluster' && b.layersMax === 14, JSON.stringify(b))
+  const edge = checkerboardFrames([I(2, 200000), I(2, 200000 + CHECKERBOARD_CLUSTER_GAP_US), I(2, 200000 + 2 * CHECKERBOARD_CLUSTER_GAP_US + 1)], ...win)
+  check('時間分群的邊界:剛好隔一個門檻 = 同一張,多 1µs = 下一張', edge.frames === 2 && edge.layersMax === 2, JSON.stringify(edge))
+  const none = checkerboardFrames([...p3], ...win)
+  check('沒有任何 checkerboard 事件 → 0 筆、0 張、算法標 none(不丟例外:沒缺圖是合法結果)', none.events === 0 && none.frames === 0 && none.basis === 'none', JSON.stringify(none))
+  const sum = summarizeTrace([...SYN.filter((e) => !/checkerboard/.test(e.name ?? '')), ...p1.map((e) => ({ ...e, ts: e.ts / 100 + 3000 })), ...p2.map((e) => ({ ...e, ts: e.ts / 100 + 3000 }))], 1000, 11000)
+  check('摘要:counts.checkerboard 留舊單位(15 筆)、counts.checkerboardFrames = 2 張、counts.checkerboardLayersMax = 14', sum.counts.checkerboard === 15 && sum.counts.checkerboardFrames === 2 && sum.counts.checkerboardLayersMax === 14 && sum.checkerboardBasis === 'render-pass', JSON.stringify(sum.counts))
+}
 check('EventLatency b/e 以 id 配對:8ms、12ms(只有 b 的不算;開始在窗外的 b/e 兩筆與 X 形一筆都不算)', s.eventLatencyMs.join() === '8,12', s.eventLatencyMs.join())
 check('主執行緒任務清單(給擷取缺口歸因)3 筆', s.mainTasks.length === 3, s.mainTasks.length)
 check('區間聯集:[0,10]+[5,15]+[20,25] = 20', unionLength([[0, 10], [5, 15], [20, 25]]) === 20)
@@ -98,10 +121,21 @@ const rows = [
 for (const [name, x, want] of rows) { const got = captureGapDiagnosis({ ...x, ...G }).verdict; check(`擷取缺口歸因|${name} → ${got}`, got === want, got) }
 // 並排表:兩組時附比值、每組取各趟中位數
 const t = traceTable({ a: [s, s], b: [{ ...s, busy: { ...s.busy, raster: 4 } }] })
+check('並排表:有缺圖的合成幀與舊單位(每層每幀一筆)兩列都印', /次數 checkerboardFrames/.test(t) && /次數 checkerboard\s/.test(t), t.split('\n').filter((l) => l.includes('checkerboard')).join(' | '))
 check('並排表:raster 比值 2.00×、THREAD_GROUPS 全列', /忙碌 raster\(ms\)\s+a 2\s+b 4 比值 2\.00×/.test(t) && THREAD_GROUPS.every((g) => t.includes(`忙碌 ${g}`)), t.split('\n').find((l) => l.includes('raster')))
 
-// ── 對照組(--selftest):五個單一根因突變,每一個都必須讓上面的判定表至少一列不符 ──
+// ── 對照組(--selftest):八個單一根因突變,每一個都必須讓上面的判定表至少一列不符 ──
 // 突變版寫到固定路徑(node_modules/.cache;被啟動的檔路徑必須能被 harness 來源清單靜態審查,與 test-gen-design-system-barrel 同一個做法)
+// 重算樣式的元素數(2026-12-22):窗內加總、兩種事件名都收、沒量到是 NaN 不是 0
+{
+  const U = (ts, n, name = 'UpdateLayoutTree') => ({ name, ph: 'X', ts, dur: 1, args: n == null ? {} : { elementCount: n } })
+  const same = (a, b) => Object.is(a, b)
+  check('重算樣式的元素數|窗內加總、窗外不算、舊事件名一併收', same(restyledElements([U(5, 900), U(20, 100), U(30, 40, 'RecalculateStyles'), U(200, 900)], 10, 100), 140))
+  check('重算樣式的元素數|窗內一筆都沒有 → NaN(沒量到)', same(restyledElements([U(5, 900)], 10, 100), NaN))
+  check('重算樣式的元素數|事件沒帶 elementCount → NaN', same(restyledElements([U(20, null)], 10, 100), NaN))
+  check('重算樣式的元素數|找不到時間戳 → NaN', same(restyledElements([U(20, 100)], null, 100), NaN))
+}
+
 if (SELFTEST) {
   const lib = readFileSync(new URL('../../lib/cdp-trace-summary.mjs', import.meta.url), 'utf8')
   const self = readFileSync(new URL(import.meta.url), 'utf8')
@@ -113,6 +147,13 @@ if (SELFTEST) {
     ['空 trace 回全 0(不丟儀器拿不到)', (x) => x.replace("if (!Array.isArray(events) || !events.length) throw new TraceInstrumentError('trace 是空的(沒有收到任何事件)')", "if (!Array.isArray(events) || !events.length) return { windowMs: 0, busy: {}, counts: {}, perFrame: {}, drawFrameTs: [], mainTasks: [], eventLatencyMs: [], byName: {} }")],
     // 覆核 SF12:EventLatency 的時間窗檢查拿掉(b/e 配對與 X 形各一處)→ 窗外那幾筆被算進來
     ['EventLatency 的 b/e 時間窗檢查拿掉', (x) => x.replace('if (b > t0us && b < t1us) eventLatencyMs.push((e.ts - b) / 1000)', 'eventLatencyMs.push((e.ts - b) / 1000)')],
+    // 有缺圖的合成幀(2026-12-16):張數退回事件數、不看執行緒、時間分群門檻拿掉 —— 各讓判定表紅
+    ['有缺圖的合成幀退回數事件(每層每幀一筆)', (x) => x.replace("  return { events: cb.length, frames, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }", "  return { events: cb.length, frames: cb.length, layersMax, basis: orphans.length ? 'time-cluster' : 'render-pass', orphans: orphans.length }")],
+    ['事件歸幀不看執行緒(別條執行緒的區間也算包住)', (x) => x.replace("    const list = passes.get(`${e.pid}:${e.tid}`) ?? []", "    const list = [...passes.values()].flat().sort((p, q) => p.ts - q.ts)")],
+    ['時間分群不分(沒被包住的全部算同一張)', (x) => x.replace('    if (e.ts - last > CHECKERBOARD_CLUSTER_GAP_US) { frames++; run = 0 }', '    if (last === -Infinity) { frames++; run = 0 }')],
+    // 重算樣式的元素數(2026-12-22):時間窗不看、沒量到當 0
+    ['重算樣式的元素數不看時間窗', (x) => x.replace("(e.name === 'UpdateLayoutTree' || e.name === 'RecalculateStyles') && e.ts > t0us && e.ts < t1us", "(e.name === 'UpdateLayoutTree' || e.name === 'RecalculateStyles')")],
+    ['重算樣式的元素數沒量到當成 0', (x) => x.replace('return xs.length ? xs.reduce((a, b) => a + b, 0) : NaN', 'return xs.reduce((a, b) => a + b, 0)')],
     ['EventLatency 的 X 形時間窗檢查拿掉', (x) => x.replace("if (e.ph === 'X' && e.dur != null && e.ts > t0us && e.ts < t1us) eventLatencyMs.push(e.dur / 1000)", "if (e.ph === 'X' && e.dur != null) eventLatencyMs.push(e.dur / 1000)")],
   ]
   mkdirSync(join(MUT_DIR, 'lib'), { recursive: true })
@@ -128,5 +169,5 @@ if (SELFTEST) {
   rmSync(MUT_DIR, { recursive: true, force: true })
 }
 
-console.log(fail ? `\n✗ ${fail} 項不符` : `\n✓ CDP Tracing 摘要判定表全過${SELFTEST ? '(含五個突變對照組)' : ''}`)
+console.log(fail ? `\n✗ ${fail} 項不符` : `\n✓ CDP Tracing 摘要判定表全過${SELFTEST ? '(含突變對照組)' : ''}`)
 process.exit(fail ? 1 : 0)

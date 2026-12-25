@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(Button + iconOnly + danger + loading + asChild + dismiss + pressedTone)— 跨 7 axis variant 集中 SSOT 一處,拆分會 fragment cva variant catalog。當前 528 < cap 800。
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
@@ -13,6 +12,7 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useLinkPlacementCheck } from './link-placement-measure'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * `link` 的底、框與字色和互動狀態 —— 連結的三種樣子(button.spec.md「連結的三種樣子」)共用這一組,只寫一次:
@@ -40,7 +40,7 @@ const LINK_TONE = [
  * 留下的只有:透明底與框、連結色與互動狀態(LINK_TONE)、可點游標、停用的游標與不透明度(同 Button 基底)、圓角與往內畫的焦點框。
  * 這一組本身沒有底線 = 獨立文字連結:滑過只換字色,底線不出現也不消失(tokens/color/color.spec.md「連結 hover = 換色」)。
  * 焦點框往內(focus-ring-inset):句中的字上下貼著同一行的邊(單行標題的 truncate 會把往外的框上下裁掉,多行段落貼著上下行),
- * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「被裁切／貼鄰居」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
+ * 四周淨空 < 4px = focus-canonical.md「框怎麼畫」的「位置:往內(四周最小淨空 < 4px)」那一列。2026-12-11 實測:往外的全域框在擴選提示列只剩左右兩條。
  * 獨立文字連結共用同一個焦點框,不另寫一套(兩者只差底線)。
  * `w-fit text-start`:任何容器裡盒都是字的寬、字從盒的左緣起排。放進會撐開子項的容器(`flex flex-col` 沒寫 `items-start`、`grid`)時,
  * 原生 `<button>` 會被撐滿整列、瀏覽器預設 `text-align: center` 讓字置中(2026-12-11 核對實量:480px 容器裡字左緣差 212px);
@@ -60,7 +60,7 @@ const TEXT_LINK_CLASSES = [
 const INLINE_LINK_CLASSES = `${TEXT_LINK_CLASSES} underline`
 
 /**
- * Button — shadcn 風格，橋接設計系統 token
+ * Button — 橋接設計系統 token
  *
  * ── Variants ──
  *   primary    主要操作，藍底白字
@@ -75,7 +75,7 @@ const INLINE_LINK_CLASSES = `${TEXT_LINK_CLASSES} underline`
  *   danger     套用危險色（紅色）；僅 primary / secondary / text 支援（tertiary / link 不支援，見 spec 禁止事項）
  *
  *   <Button variant="primary" danger>永久刪除</Button>        → 紅底白字（立即不可逆）
- *   <Button variant="secondary" danger>移至垃圾桶</Button>    → 紅框紅字（點下去還可反悔）
+ *   <Button variant="secondary" danger>刪除專案</Button>      → 紅框紅字（還會再跳確認，想先提醒時用；預設不加 danger）
  *
  * ── pressed prop（toggle）──
  *   pressed    Toggle 按下狀態（持續 on/off），寫入 aria-pressed + data-state
@@ -115,7 +115,7 @@ const buttonVariants = cva(
     'border border-transparent',
     // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
     'cursor-pointer select-none disabled:cursor-not-allowed aria-disabled:cursor-not-allowed',
-    // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):`aria-disabled` visual 分支補(per WAI-ARIA APG — aria-disabled 給語意 + visual,但不 suppress functionality;functionality 由 consumer 阻 e.g.
+    // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):`aria-disabled` visual 分支補(aria-disabled 給語意 + visual,但不 suppress functionality;functionality 由 consumer 阻 e.g.
     // RowDragHandle listeners 只在 canDrag spread)。**故意不加** `aria-disabled:pointer-events-none`
     // — Round 4 RowDragHandle Tooltip flicker fix root cause:aria-disabled buttons 必保 pointer events
     // 讓 Radix Tooltip pointerenter 通過。
@@ -127,9 +127,9 @@ const buttonVariants = cva(
     // 2026-05-12 fix v2(playwright pixel-quantified verify 抓 opacity=1 不生效):
     // `opacity-disabled` 是 custom Tailwind v4 `@utility`(opacity.css:21),variant prefix
     // `aria-disabled:` 跟 custom @utility 不 compose(`aria-disabled:cursor-not-allowed` 標準
-    // utility 能 work,custom 不行)。改 arbitrary value `opacity-[var(--opacity-disabled)]`
+    // utility 能 work,custom 不行)。改 arbitrary value 「opacity-[var(--opacity-disabled)]」
     // 繞 custom @utility 限制(Tailwind v4 arbitrary value 直接生 `opacity: var(--opacity-disabled)`)。
-    'aria-disabled:opacity-[var(--opacity-disabled)]',
+    'aria-disabled:opacity-[var(--opacity-disabled)]', // @token-registry-ok: aria-disabled 變體不與自訂 @utility opacity-disabled 組合,理由見上面這段註解(2026-12-22)
     'rounded-md',
     // Defensive:SVG 不被 flex shrink 擠扁(防 inner-area 計算誤差導致 icon 被擠成
     // width<intrinsic 的 asymmetric 顯示)。詳 ICON_ONLY_PX 段 rationale。
@@ -143,8 +143,7 @@ const buttonVariants = cva(
           'hover:bg-primary-hover',
           'active:bg-primary-active',
           // 開啟中 = 自己的 hover(inline-action.spec.md「互動狀態」表 overlay 開啟列:同 host hover)。2026-09-29 待辦總帳 C13:
-          // 七家一手裡沒有任何一家「給部分 variant、獨獨豁免 primary」(Atlassian / Fluent 每個 appearance 含 primary 都給;
-          // Radix / shadcn / MUI / Ant / Carbon 全都不給);DS 早選了「給」,primary / link 缺的只是同一條規則的落地。
+          // 不得「給部分 variant、獨獨豁免 primary」;DS 早選了「給」,primary / link 缺的只是同一條規則的落地。
           'data-[state=open]:bg-primary-hover',
           // aria-disabled 的 hover / active 釘在靜止(button.spec.md「狀態疊加」表 aria-disabled 列:與 disabled 同樣不給互動回饋;
           // 原生 disabled 與 aria-disabled 都顯式釘住(2026-09-29 前原生 disabled 靠 pointer-events-none,見檔頭);先例 switch.tsx 的 `disabled:…:hover:` 守衛)
@@ -184,7 +183,7 @@ const buttonVariants = cva(
           'hover:bg-neutral-hover',
           'active:bg-neutral-active',
           // Overlay trigger active — 維持 hover 樣式(canonical 2026-05-02 改:hover token,
-          // 不另開 selected 4% — 對齊 shadcn/Radix/Material 狀態極簡派,跨 host 一致)
+          // 不另開 selected 4%,跨 host 一致)
           'data-[state=open]:bg-neutral-hover',
           // aria-disabled 釘住(同 secondary 註解)
           'aria-disabled:not-aria-pressed:hover:bg-transparent aria-disabled:not-aria-pressed:active:bg-transparent',
@@ -199,8 +198,7 @@ const buttonVariants = cva(
       },
       /**
        * 2026-05-21 v12 — pressed visual tone(user 當日同意 AI 提的方向、預設 emphasis;原話已不可考,此為轉述):
-       * emphasis = 淡藍底(toolbar functional toggle / 篩選啟用 / 面板開關 — Figma toolbar /
-       *            Linear toolbar / Material ToggleButton 共識)
+       * emphasis = 淡藍底(toolbar functional toggle / 篩選啟用 / 面板開關)
        * neutral  = 灰底(**可取消**的切換鈕、要比藍底低一級時;不用於導覽 / 目前頁 —— 那是選中列,
        *            owner = item-anatomy.spec.md「選中 × 互動疊加」;button.spec.md pressedTone 表,待辦總帳 B5 2026-09-25 更正)
        * 預設 `emphasis` per user directive。實際樣式由 compoundVariants(variant × pressedTone)套用。
@@ -232,7 +230,7 @@ const buttonVariants = cva(
           'aria-disabled:hover:bg-error aria-disabled:active:bg-error',
         ],
       },
-      // secondary + danger → 紅框紅字（有確認步驟的危險操作）
+      // secondary + danger → 紅框紅字（還會再跳確認、想在按下去之前就提醒）
       {
         variant: 'secondary',
         danger: true,
@@ -325,7 +323,7 @@ const buttonVariants = cva(
       // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css `bg-interaction-selected` 家族 =
       // 把 --neutral-selected / -hover / -active 畫成 background-image,在底色之上、內容之下;配對總則第 2 列「底不換,疊一層」)。
       // 淺色疊層結果與換底相同(#F5F5F5 / #F0F0F0 / #E8E8E8),深色才分得出來(#303030 / #37 / #3D)。逐條鏡像上一組;
-      // 停用態拿掉疊層(`bg-none`)而不是把底換成透明 —— 白底鈕停用仍是白底。
+      // 停用態拿掉疊層(「bg-none」)而不是把底換成透明 —— 白底鈕停用仍是白底。
       {
         variant: 'secondary',
         pressedTone: 'neutral',
@@ -373,10 +371,15 @@ export interface ButtonProps
     Omit<VariantProps<typeof buttonVariants>, 'variant' | 'danger'> {
   /**
    * 將樣式套用至子元件（e.g. React Router Link）。
+   * 子元件裡的字照原生包進同一層 label(兩側隱性 4px),字的位置與整顆寬與原生 `<button>` 相同;子元件裡自帶的圖示 / 自訂元件原樣排、吃外層 gap,
+   * 圖示大小要自己設成跟原生相同才等於 startIcon / endIcon 的位置:前面的圖示 xs / sm / md 16、lg 20(`<Download size={16} />`);
+   * 尾端箭頭 xs / sm / md 10、lg 12,線粗 1.17 / lg 1.46 並加 `absoluteStrokeWidth`(lucide 預設 24 會讓字右移、整顆變寬)。
+   * 包在自訂元件裡的字(例:i18n 元件)認不出是字、不包 —— 要對齊原生就把字直接寫成子元件的子節點(`t('…')` 回傳的字串可以);
+   * 字裡夾原生標籤(例 `<strong>`)時只包字串那一段。
    *
    * ⚠️ **icon-only + asChild 警告**:當 `iconOnly={true}` 且 `asChild={true}` 時,內建
    * Tooltip wrapper 不啟動(Radix Slot 不接受多 child)。consumer 必須**自管 child 的 `aria-label`**
-   * 給 screen reader,並視需要自行包 `<Tooltip>`(對齊 Polaris / Radix asChild idiom)。
+   * 給 screen reader,並視需要自行包 `<Tooltip>`。
    * Button 不會主動補 tooltip — 否則會破壞 Slot 單 child 規則。
    */
   asChild?: boolean
@@ -411,8 +414,7 @@ export interface ButtonProps
   pressed?: boolean
   /**
    * Pressed 視覺色調(2026-05-21 v12 加):
-   * - `'emphasis'`(預設)→ 淡藍底 / primary 字(對齊 Figma toolbar / Linear toolbar /
-   *   Material ToggleButton 共識 — toolbar functional toggle / 篩選啟用 / 面板開關)
+   * - `'emphasis'`(預設)→ 淡藍底 / primary 字(toolbar functional toggle / 篩選啟用 / 面板開關)
    * - `'neutral'` → 灰底 / foreground 字 —— **可取消**的切換鈕(再點一次就關掉)需要低一級強調時;
    *   導覽 / 目前頁不用它(那是選中列,滑過釘住;button.spec.md pressedTone 表,2026-09-25 更正)
    *
@@ -426,10 +428,10 @@ export interface ButtonProps
   badge?: React.ReactNode
   /**
    * Overlay badge(iconOnly 專用)。接收 `<Badge>` 元素,Button 內部**自動定位在 startIcon 右上角**——
-   * badge 中心對齊 icon 的 top-right corner(Material BadgedBox / iOS App icon canonical),不是按鈕邊緣。
+   * badge 中心對齊 icon 的 top-right corner,不是按鈕邊緣。
    * 解決手刻 `relative + absolute -top-1 -right-1` 讓 badge 飄在按鈕 chrome 右上的問題。
    *
-   * 世界級對照:Material BadgedBox、iOS App Icon、Ant Badge wrap icon,badge 相對於**視覺重心**(icon)。
+   * badge 相對於**視覺重心**(icon)定位。
    * 只在 `iconOnly=true` 時生效;非 iconOnly 時應該用 inline `badge` prop 放 suffix 位置。
    */
   overlayBadge?: React.ReactNode
@@ -450,7 +452,7 @@ export interface ButtonProps
    * (action group region — corner 可多 action,close 左側加 Separator + refresh / share 等)。
    *
    * 非 dismiss(**不套此 prop**):
-   * - Trash / Delete → destructive action,Button 用一般 variant 或 Inline Action(按 row size 判)
+   * - Trash / Delete → destructive action,檔案列 / 表格列尾一律 Button xs;其餘照 inline-action.spec.md「決策樹(2 步)」看位置
    * - Clear → 欄位清空,用 Inline Action
    * - Remove → collection 移除,用一般 Button / Inline Action
    *
@@ -479,14 +481,13 @@ export interface ButtonProps
   width?: SizingMode
 }
 
-// IconOnly 用 padding-free + aspect-square + flex-center 的 Polaris/Atlassian idiom
+// IconOnly 用 padding-free + aspect-square + flex-center
 // (M17 SSOT 必可傳播 — 取代 4 個 size 的 magic-number 公式):
 //   - aspect-square 鎖 width=height(來自 h-field-X)
 //   - p-0 移除 px-3 (label 模式) override
 //   - flex justify-center items-center(base 已有)→ SVG 自動視覺置中
 // 結果:0 magic number,0 公式,0 border-deduction,任何 size / icon size 都自然正方形。
-// World-class 對照:Polaris + Atlassian iconOnly 走 padding-free 派(Material/Ant 走
-// padding-based)。我們選 padding-free 因 SSOT 性更強(SegmentedControl / Tag dismiss
+// 選 padding-free 而不是 padding-based,因 SSOT 性更強(SegmentedControl / Tag dismiss
 // 等 host 全可共用同 utility class,無需各自抄公式)。詳 button.spec.md「iconOnly 的邊界」。
 const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
@@ -501,6 +502,41 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 // 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `stripActivationHandlers`。
 /** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `data-[state=on]:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
 const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter((c) => !/(^|:)aria-disabled:/.test(c)).join(' ')
+
+// ── asChild 的 label 層(button.spec.md「間距機制」label 兩側隱性 `px-1`;「選元素」asChild 包 `<a href>`「外觀與三種一致」)──
+// 原生的字包在 `<span className="px-1" data-button-label>`(label 兩側隱性 4px);asChild 時使用端元素的子節點就是原生的 children,
+// 同一層 label 放進**使用端元素裡面**(Slot 仍只收那一個子元素,React.Children.only 不會壞;同 Breadcrumb 把截斷層放進連結元素的作法)。
+// 只包連續的字(字串 / 數字,例 `{count} 個專案` 併成一層):使用端自帶的圖示、自訂元件照原樣當 flex 項目、吃外層 gap。
+// 圖示大小跟原生相同時才等於原生的 startIcon / endIcon(`<a><Download size={16} />下載報表</a>` 與 `startIcon={Download}` 同一個 DOM 形狀、同幾何;
+// 前面的圖示 = 下方 iconSize:xs / sm / md 16、lg 20;尾端箭頭 = DISCLOSURE_INDICATOR_SIZE 10 / 12 + DISCLOSURE_INDICATOR_STROKE_PX + absoluteStrokeWidth)。
+// 大小不同(例 lucide 預設 24)時圖示照它自己的大小排,字跟著右移 —— 本函式不改使用端圖示的大小。
+// 只有空白的那段不包(flex 容器本來就不畫它)。沒有字可包 → 原樣交回同一個值,呼叫端不 clone。
+// 子節點不是 ReactNode 陣列 / 字(例:render-prop 函式)也原樣交回。
+const LABEL_SPAN_CLASS = 'px-1'
+function wrapAsChildLabel(content: React.ReactNode): React.ReactNode {
+  if (typeof content === 'string' || typeof content === 'number') {
+    return String(content).trim() === '' ? content : <span className={LABEL_SPAN_CLASS} data-button-label="">{content}</span>
+  }
+  if (!Array.isArray(content)) return content
+  const flat: React.ReactNode[] = []
+  const flatten = (node: React.ReactNode) => { if (Array.isArray(node)) node.forEach(flatten); else flat.push(node) }
+  flatten(content)
+  const out: React.ReactNode[] = []
+  let run: Array<string | number> = []
+  let wrapped = false
+  const flush = () => {
+    if (run.length === 0) return
+    if (run.join('').trim() === '') out.push(...run)
+    else { out.push(<span key={`button-label-${out.length}`} className={LABEL_SPAN_CLASS} data-button-label="">{run}</span>); wrapped = true }
+    run = []
+  }
+  for (const node of flat) {
+    if (typeof node === 'string' || typeof node === 'number') run.push(node)
+    else { flush(); out.push(node) }
+  }
+  flush()
+  return wrapped ? out : content
+}
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -559,7 +595,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Spec SSOT:button.spec.md「iconOnly 的邊界」(只有一個 icon、正方形,不可與 endIcon 或 badge 並用)。
     // 例外:overlayBadge 跟 iconOnly 並用 canonical(上方 overlayBadge 反向 warn 已 cover;相對指法,免行號漂移)。
     // 沒有 iconOnly 卻「沒有字 + endIcon」的那一型(2026-11-28 退役,下拉箭頭只畫在有字的鈕上)由下一段警告管,不在這裡。
-    if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || badge != null)) {
+    if (process.env.NODE_ENV !== 'production' && iconOnly && (EndIcon !== undefined || hasSlotContent(badge))) {
       dsDevWarn(
         'button/icon-only-with-end-icon-or-badge',
         '[DS Button] `iconOnly` 嚴格定義為「只有一個 icon,正方形」,不可與 `endIcon` 或 `badge` 並用。只有圖示、會開選單的鈕 → iconOnly + aria-label,不畫下拉箭頭;若需 icon + 角標 → iconOnly + overlayBadge。SSOT:button.spec.md `iconOnly 的邊界` 節 + `badge.spec.md` Overlay 適用元件 canonical。'
@@ -593,10 +629,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }
 
     // dismiss=true 強制 variant=text(dismiss canonical);override 其他 variant 傳入。
-    // 2026-06-06 預設 emphasis 改低(對齊世界級:MUI 預設 text / Ant 預設 default / Polaris 低 emphasis —
-    // 預設 primary CTA 是 outlier)。labeled 無 variant → `tertiary`(中性外框,清楚可點性,再按重要程度升 primary);
+    // 2026-06-06 預設 emphasis 改低(預設就是 primary CTA 會讓每顆沒指定的按鈕都搶主要動作)。labeled 無 variant → `tertiary`(中性外框,清楚可點性,再按重要程度升 primary);
     // iconOnly 無 variant → `text`(toolbar ghost,對齊 action-bar.spec.md「Variant 選擇 narrow scope」表「純動作工具(無 state)/ 低重量輔助」列 → `text` +
-    // Material 3「icon-only = no fill」)。**CTA 必 explicit `variant="primary"`**(不靠預設)。dismiss 仍強制 text。
+    // icon-only 不填底」)。**CTA 必 explicit `variant="primary"`**(不靠預設)。dismiss 仍強制 text。
     const resolvedVariant: InternalVariant =
       dismiss ? 'text' :
       variantProp ?? (iconOnly ? 'text' : 'tertiary')
@@ -610,7 +645,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (process.env.NODE_ENV !== 'production' && resolvedDanger && (resolvedVariant === 'tertiary' || resolvedVariant === 'link')) {
       dsDevWarn(
         'button/danger-unsupported-variant',
-        `[DS Button] \`danger\` 不支援 variant="${resolvedVariant}"(無對應 compoundVariant,會靜默渲染成一般 ${resolvedVariant},無紅色 danger 視覺)。危險操作請改用 primary(立即不可逆)/ secondary(可反悔)/ text(低度)。SSOT:button.spec.md「禁止事項」danger 條。`
+        `[DS Button] \`danger\` 不支援 variant="${resolvedVariant}"(無對應 compoundVariant,會靜默渲染成一般 ${resolvedVariant},無紅色 danger 視覺)。看按下去之後還會不會再跳確認:不會、點了就執行 → primary + danger;還會再跳確認 → 拿掉 danger(預設),要在按之前就提醒才用 secondary / text + danger。SSOT:button.spec.md「danger prop — 語意意圖」。`
       )
     }
 
@@ -639,7 +674,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // loading 行為：spinner 永遠在 prefix 位置
     //   有 prefix icon → icon 換成 spinner（同位置，零 layout shift）
     //   無 prefix icon → spinner 加在文字左邊（按鈕略微變寬，可接受）
-    const hasSuffix = badge != null || EndIcon !== undefined
+    const hasSuffix = hasSlotContent(badge) || EndIcon !== undefined
 
     // icon-only 自動 tooltip：從 props 提取 aria-label，同時保留在 DOM
     const { 'aria-label': ariaLabel, ...restProps } = props
@@ -656,7 +691,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         : { 'aria-pressed': pressed, 'data-state': pressed ? 'on' : 'off' }
 
     // Chrome-unbounded marker(2026-04-22 v5 canonical):button 若無視覺邊界(text variant 或 dismiss),
-    // 標記 data-unbounded="true"。SurfaceHeader 透過 [&_[data-unbounded]]:my-[...] 套負 margin
+    // 標記 data-unbounded="true"。SurfaceHeader 透過 overlay-surface.tsx `CHROME_UNBOUNDED_SLOT`(styles/base.css `line-bleed`)套負外距
     // 讓 layout 佔位縮到 24(chrome-header-height 幾何)— button native size 與命中區不變
     // (命中 ≡ 可視,見 ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的
     //  「touch target」正名為命中區 —— 本 DS 以滑鼠精度為前提,尺寸不以觸控門檻推導)。
@@ -675,7 +710,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Native path 內部結構:[loading spinner | startIcon(+overlayBadge)] [label] [badge + endIcon]。
     // asChild 時**不渲染**(2026-07-04 fix):Radix Slot 規範 children 必為單一 element
     // (React.Children.only)— 內部多 expression children 變 array 必 runtime throw;
-    // asChild 分支只 render consumer child,內容由 consumer 自帶。
+    // asChild 分支只 render consumer child,內容由 consumer 自帶 —— 只有 label 層例外:放進 consumer child 裡面(見 wrapAsChildLabel)。
     // 詳 CLAUDE.md 失敗記憶索引「asChild ? Slot : Native 內部 JSX 仍渲染多 children」條。
     // 沒有盒子的連結(inline / standalone):只有字,不包 label 的 px-1、沒有圖示 / 角標槽(字跟前後文同一條流、字的左緣 = 盒的左緣)
     const nativeChildren = textLink ? children : (
@@ -684,8 +719,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           <CircularProgress size={iconSize} className="text-current" />
         ) : StartIcon ? (
           resolvedIconOnly && overlayBadge ? (
-            // Overlay badge canonical:wrapper 貼 icon 尺寸,badge 中心對齊 icon top-right corner
-            // (Material BadgedBox / iOS App icon),不是 button chrome 角。
+            // Overlay badge canonical:wrapper 貼 icon 尺寸,badge 中心對齊 icon top-right corner,
+            // 不是 button chrome 角。
             //
             // CSS 細節(2026-04-20 bug fix):用 `inline-block` + 明確 width/height + `leading-none`
             // 避免 `inline-flex` span 在 Button flex container 內被撐高/撐寬(inline-flex 的 span
@@ -704,7 +739,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             <StartIcon size={iconSize} aria-hidden />
           )
         ) : null}
-        {children != null && <span className="px-1" data-button-label="">{children}</span>}
+        {hasSlotContent(children) && <span className={LABEL_SPAN_CLASS} data-button-label="">{children}</span>}
         {hasSuffix && (
           <span className="inline-flex items-center gap-1">
             {badge}
@@ -729,7 +764,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
         resolvedWidth === 'hug' && 'shrink-0',
         className,
-        // iconOnly 鐵律:padding-free + aspect-square + flex-center (Polaris idiom)
+        // iconOnly 鐵律:padding-free + aspect-square + flex-center
         // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。
         resolvedIconOnly && ICON_ONLY_BASE,
         // Dismiss 視覺弱化:override Button text variant 預設 foreground 為 fg-muted → hover fg-secondary
@@ -744,8 +779,17 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // 2026-07-05 D4 修:asChild 原 silently drop loading/disabled 語意(無 aria-busy/aria-disabled/
     // click guard → <a> loading 期間可重複點擊)。補 ARIA(任何 element 合法;aria-disabled 自動點亮
-    // cva 既有視覺)+ functional guard(APG aria-disabled 模式:語意+視覺由元件、功能阻斷由 guard)。
+    // cva 既有視覺)+ functional guard(語意+視覺由元件、功能阻斷由 guard)。
     const { onClick: slotConsumerOnClick, ...slotRest } = restProps as typeof restProps & { onClick?: React.MouseEventHandler<HTMLElement> }
+    // asChild 的 label 層放進 consumer child 裡面(wrapAsChildLabel):字的位置、整顆寬與原生相同(button.spec.md「選元素」asChild「外觀與三種一致」)。
+    // 原生不包 label 的兩種這裡也不包:只有圖示(iconOnly / dismiss,ICON_ONLY_BASE 無內距)、沒有盒子的連結(inline / standalone,見上方 nativeChildren)。
+    // 沒有字可包時不 clone,consumer child 原樣交給 Slot。
+    const slotLabel = asChild && !textLink && !resolvedIconOnly && React.isValidElement<{ children?: React.ReactNode }>(children)
+      ? wrapAsChildLabel(children.props.children)
+      : undefined
+    const slotChild = slotLabel !== undefined && React.isValidElement<{ children?: React.ReactNode }>(children) && slotLabel !== children.props.children
+      ? React.cloneElement(children, undefined, ...(Array.isArray(slotLabel) ? slotLabel : [slotLabel]))
+      : children
     const buttonEl = asChild ? (
       // Slot 分支:children 必為單一 consumer element(React.Children.only),
       // 內部 slot(loading/startIcon/badge)不渲染;不硬塞 type/disabled(consumer child 可能是 <a>)。
@@ -763,7 +807,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...framelessActionAttr}
         {...slotRest}
       >
-        {children}
+        {slotChild}
       </Comp>
     ) : (
       <Comp
@@ -836,8 +880,7 @@ Button.displayName = 'Button'
  * componentMeta — Story Auto-Compile 系統消費的結構化 canonical
  * (見 governance/planning/story-auto-compile.md Phase 1)
  *
- * compile-stories.mjs 讀本 export + spec.md frontmatter 產出
- * anatomy.stories.tsx 的 variant/size/state/token 矩陣 canonical section。
+ * compile-stories.mjs 讀本 export,核對規格與本 export 有沒有對齊;它不產生範例內容。
  *
  * Keys 必跟 buttonVariants cva + spec frontmatter 對齊(compile-time 驗證)。
  */

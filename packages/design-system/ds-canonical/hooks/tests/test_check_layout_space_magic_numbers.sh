@@ -30,7 +30,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -48,7 +48,7 @@ run_hook() {
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" --arg f "$field" \
     '{hook_event_name:"PostToolUse", tool_name:$t,
       tool_input: ({file_path:$fp} + {($f):$c})}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -210,10 +210,139 @@ run_hook "Write" "$DS_TSX" "content" \
   'const Btn = () => <button className="px-4 py-2 gap-2">click</button>;'
 expect_silent "N5. magic in packages/design-system/src → silent (out of scope)"
 
-# N6. Non-.tsx/.ts file (e.g. .css) → silent
+# N6(0.1.0-beta.168 BL-713 改):產品 .css 進同一份判準 —— 寫死的間距宣告換算成等價 utility 再判(lib/_css_utility_view.sh),
+#     不另寫一套 CSS 版;註解、var() / calc()、0 / auto、theme 入口不算(以前 .css 整個跳過 = 下游 doc.css 寫死間距沒人擋)
 run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
   '.card { padding: 16px; } /* p-4 in a comment */'
-expect_silent "N6. .css file → silent (scope is tsx/ts only)"
+expect_block "N6. 產品 .css 寫死 padding: 16px → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  '@import "tailwindcss";
+@theme { --spacing-panel: 1rem; }
+.card { padding: var(--space-loose); margin: 0 auto; gap: calc(var(--space-loose) * 2); } /* p-4 in a comment */'
+expect_silent "N6b. theme 入口 / var() / calc() / 0 auto / 註解 → silent"
+# 主題入口檔只略過 @theme / @import / @source(2026-12-22;以前整份略過 = 產品的 globals.css 全部不判):一般規則與一般 .css 同一個判定
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@import '@qijenchen/design-system/styles/tokens';
+.scroll-hover { padding: 8px; }"
+expect_block "N6c. 主題入口檔裡一般規則 padding: 8px → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@source '../src/**/*.{ts,tsx}'; @source inline(\"p-4 gap-3\");
+@theme inline {
+  --spacing-panel: 16px;
+  @keyframes slide { from { padding: 8px; } to { padding: 0; } }
+}
+.order-panel { padding: var(--layout-space-loose); }"
+expect_silent "N6c2. @theme / @source inline / @import 裡的值是設定,不是畫面樣式 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/globals.css" "content" \
+  "@import 'tailwindcss';
+@theme { --a: 1px; }
+.order-panel { @apply p-4 gap-3; }"
+expect_block "N6c3. 主題入口檔裡的 @apply p-4 → BLOCK"
+case "$STDERR_TEXT" in *"3:.order-panel"*) echo "  PASS  N6c4. 行號照原文"; PASS=$((PASS+1)) ;; *) echo "  FAIL  N6c4. 行號照原文"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS\n  - N6c4" ;; esac
+
+# style={{ … }} 寫死的間距(2026-12-22):跟 className、樣式表同一條判準
+style_case() { run_hook "Write" "$APP_TSX" "content" "const W = 72; const gap = 20
+export const A = ({ pad }: { pad: number }) => $2"; "expect_$1" "$3"; }
+style_case block '<section style={{ padding: 16, marginTop: 24 }}>x</section>' "ST1. style 數字內距 → BLOCK"
+style_case block "<section style={{ color: 'red', padding: '12px 1rem' }}>x</section>" "ST2. style 字串 px / rem → BLOCK"
+style_case block '<section style={{ marginTop: pad ? 24 : 0 }}>x</section>' "ST3. 三元式其中一邊寫死 → BLOCK"
+style_case block '<Tabs><p style={{ gap: 12 }} className="flex items-center gap-2"><span className="size-2 rounded-full" />x</p></Tabs>' "ST4. 同一行另有合法的微間距也不能帶過 → BLOCK"
+style_case silent '<div style={{ width: `${W}%`, height: 240, padding: pad, margin: "0 auto", gap, transform: "translateX(16px)" }} />' "ST5. 資料算出來的值、尺寸、位移 → silent"
+style_case silent '<div style={{ padding: "var(--layout-space-loose)", marginTop: "calc(100% - 12px)", paddingLeft: 1 }} />' "ST6. token、calc、1px → silent"
+style_case silent '<div style={{ display: "flex", alignItems: "center", gap: 8 }}><Truck />運送中</div>' "ST7. gap 8 在 style 裡看不出是不是微間距 → 不擋"
+# 影片專案的數字是 1080p 畫面座標;同一份內容放在產品 app 裡、或放在 docs/film 但不是影片專案的資料夾 → 照擋
+FILM_ROW='export const Card = () => <div style={{ position: "absolute", left: 168, top: 384, display: "flex", gap: 16 }}>片名</div>'
+run_hook "Write" "/Users/x/my-project/docs/film/every-promise-kept/video/src/Film.tsx" "content" "$FILM_ROW"
+expect_silent "FM1. 影片專案的畫面座標 → silent"
+run_hook "Write" "/Users/x/my-project/apps/docs/src/Film.tsx" "content" "$FILM_ROW"
+expect_block "FM2. 同一份內容在產品 app 裡 → BLOCK"
+run_hook "Write" "/Users/x/my-project/docs/film/Notes.tsx" "content" "$FILM_ROW"
+expect_block "FM3. docs/film 底下但不是影片專案 → BLOCK"
+style_case silent '<p style={{ padding: `${x}px 12px`, gap: `${x}px` }}>x</p>' "ST9. 含插值的樣板字串 → silent"
+style_case block '<p style={{ padding: `12px 16px` }}>x</p>' "ST10. 沒有插值的樣板字串 = 寫死 → BLOCK"
+style_case silent '<Chart style={{ data: { padding: 16 } }} margin={{ top: 16 }} />' "ST8. 巢狀設定物件、不是 style 的參數 → silent"
+
+# 一行字與它自己的圖示 / 色點、一排按鈕、文字骨架(2026-12-22;registry inline_label / button-row / skeleton-lines)
+micro_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck, Box } from 'lucide-react'
+export const A = ({ label, rows }: P) => $2"; "expect_$1" "$3"; }
+micro_case silent '<p className="flex items-center gap-2 text-body"><Truck size={16} aria-hidden />今日有 6 筆待出貨訂單</p>' "IL1. 圖示 + 字 gap-2 → silent"
+micro_case silent '<div className="flex items-center gap-1">{label}<Truck size={16} /></div>' "IL2. 字 + 圖示 gap-1(字是變數)→ silent"
+micro_case silent '<p className="flex items-center gap-2"><span className="size-2 rounded-full bg-error" aria-hidden /><span>付款<strong>失敗</strong></span></p>' "IL3. 色點 + 文字元素 → silent"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Button>匯出</Button></div>' "IL4. 圖示 + 按鈕 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><section>x</section></div>' "IL5. 圖示 + 內容塊 → BLOCK"
+micro_case block '<div className="flex items-center gap-3"><Truck size={16} />運送中</div>' "IL6. 12px 不是這一種 → BLOCK"
+micro_case block '<div className="flex flex-col items-center gap-2"><Truck size={16} />運送中</div>' "IL7. 直排 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><Box size={16} /></div>' "IL8. 只有圖示沒有字 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} />{rows.map((r) => <span key={r}>{r}</span>)}</div>' "IL9. 後面是一串 → BLOCK"
+micro_case block '<div className="flex items-center gap-2"><Avatar size={24} />運送中</div>' "IL10. 不是圖示 → BLOCK"
+micro_case block '<p className="flex items-center gap-2 p-4"><Truck size={16} />運送中</p>' "IL11. 同一個元素混了 p-4 → BLOCK"
+for opaque in '{children}' '{actions}' '{renderToolbar()}' '{row.actions}' '{open && children}' '{cards}' '{rows}' '{menu}' '{left}{right}' '{props.left}' '{this.props.right}' '{props?.card}' '{[a, b, c]}' '{open ? [a, b] : label}' '{[a, b].filter(Boolean)}' '{([a, b])}' '{[actions, a][0]}' '{data.map(renderCard)[0]}' '{data.map(renderCard).at(-1)}' '{[<b>x</b>, a].at(0)}'; do
+  micro_case block "<div className=\"flex items-center gap-2\"><Truck size={16} />$opaque</div>" "IL12. 圖示 + 看不出畫什麼的 $opaque → BLOCK"
+done
+micro_case block '<div className="flex items-center gap-2"><Truck size={16} /><a href="/a">A</a><a href="/b">B</a><a href="/c">C</a></div>' "IL13. 圖示 + 三個連結是一排並列 → BLOCK"
+for text in '{label}' '{row.name}' '{rows.length} 筆' '{formatDate(row.at)}' '{open ? "展開" : "收合"}' '<span>{label}</span>' \
+  "{[user.dept, user.title].filter(Boolean).join(' · ')}" '{[a, b].join(" / ")}' '{([a, b]).join(" / ")}' '{[...new Set(tags)].join("、")}' '{open ? [a, b].join("、") : label}' \
+  '{data.map((d) => d.name)[0]}' '{data.map((d) => d.name).at(-1)}' '{data.map((d) => d.name).find(Boolean)}' '{data.map((d) => d.name)?.[0] ?? label}' '{[a, b][step]}' '{["draft", "sent"].includes(state) ? "未完成" : "完成"}' '{[a, b].toString()}' '{[start, end].map(fmt).join(" – ")}' '{Math.max(...data.map((d) => d.count))} 筆' '{user.group}' '{range.left}'; do
+  micro_case silent "<div className=\"flex items-center gap-2\"><Truck size={16} />$text</div>" "IL14. 圖示 + 單純文字 $text → silent"
+done
+# 名字像一串東西,但同一份檔裡的定義寫著一段字 → 放;定義看不出來 → 照名字擋
+named_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck } from 'lucide-react'
+export const A = ({ data, open }: P) => {
+  const $2 = $3
+  return <div className=\"flex items-center gap-2\"><Truck size={16} />{$2}</div>
+}"; "expect_$1" "IL16. 圖示 + {$2},定義是 $3 → $1"; }
+named_case silent right '`${data.length} 筆`'
+named_case silent group 'open ? "展開" : "收合"'
+named_case silent options '[data.size, data.color].join(" / ")'
+named_case block actions 'useSlot("actions")'
+named_case block rows 'useRows(data)'
+named_case block content 'open ? <b>x</b> : "收合"'
+# 名字看不出來時,看同一份檔裡的定義
+inline_case() { run_hook "Write" "$APP_TSX" "content" "import { Truck } from 'lucide-react'
+export const A = ({ data, renderCard }: P) => {
+  const info = $2
+  return <div className=\"flex items-center gap-2\"><Truck size={16} />{info}</div>
+}"; "expect_$1" "IL15. 圖示 + 變數,定義是 $2 → $1"; }
+for made in 'data.map(renderCard)' 'useMemo(() => data.map(renderCard), [data])' 'Array.from({ length: 3 }, renderCard)' '<Badge>3</Badge>' '[a, b]' '[a, b].slice(0, 1)' 'data.map(renderCard)[0]' 'open ? <Badge>3</Badge> : null'; do inline_case block "$made"; done
+for made in '"運送中"' 'useMemo(() => formatDate(data.at), [data])' 'useMemo<string>(() => label(data), [data])' 'data.map((d) => d.name).join("、")' 'data.map((d) => d.id).filter(Boolean).length' 'data[0]' '[data.dept, data.title].filter(Boolean).join(" · ")' '[...new Set(data.tags)].join("、")' 'data.map((d) => d.name)[0]' 'open ? "展開" : "收合"' 'open ? <b>x</b> : null'; do inline_case silent "$made"; done
+micro_case silent '<div className="flex gap-2"><Button variant="tertiary">存成草稿</Button><Button variant="primary">送出訂單</Button></div>' "BR1. 一排按鈕 gap-2 → silent"
+micro_case block '<div className="flex items-center gap-2"><Input aria-label="搜尋訂單" /><Button>篩選</Button><Button>建立訂單</Button></div>' "BR2. 搜尋框與按鈕同一個 gap-2 → BLOCK"
+micro_case block '<div className="flex gap-4"><Button>存成草稿</Button><Button>送出訂單</Button></div>' "BR3. 按鈕間 16px → BLOCK"
+for opaque in '{children}' '{actions}' '{rows.map(renderAction)}'; do
+  micro_case block "<div className=\"flex gap-2\"><Button>存成草稿</Button><Button>送出訂單</Button>$opaque</div>" "BR4. 按鈕 + $opaque → BLOCK"
+done
+micro_case silent '<div className="flex gap-2"><Button>存成草稿</Button>{open && <Button variant="primary">送出訂單</Button>}</div>' "BR5. 有條件的按鈕 → silent"
+for opaque in '{children}' '{rows.map(renderCard)}'; do
+  micro_case block "<div className=\"flex flex-col gap-2\">{open && <Skeleton />}$opaque</div>" "SK4. 骨架 + $opaque → BLOCK"
+done
+micro_case silent '<div role="status" className="flex flex-col gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK1. 骨架直排 gap-2 → silent"
+micro_case silent '<div className="flex flex-col gap-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>' "SK5. Array.from 的第二個參數畫骨架 → silent"
+micro_case block '<div className="flex flex-col gap-2">{Array.from({ length: 5 }, (_, i) => <section key={i}>訂單</section>)}</div>' "SK6. Array.from 畫的是內容塊 → BLOCK"
+micro_case block '<div className="flex flex-col gap-2"><Skeleton className="h-8" /><p>訂單</p></div>' "SK2. 骨架混內容 → BLOCK"
+micro_case block '<div className="flex flex-col gap-2"><section>A</section><section>B</section></div>' "SK3. 一般內容塊 → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  ".scroll-hover { padding: 8px; }"
+expect_block "N6d. 一般 .css 同一行 padding: 8px → BLOCK"
+
+# BL-713：宣告可跨行，變數或函式僅佔一個值。保留原始行號，不把函式內部當成間距。
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { padding:
+  var(--inset, 12px)
+  8px; }'
+expect_block "N6e. 換行混用 token 與固定值 → 擋固定值那一行" '3:  8px; }'
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { gap: 8px calc(var(--extra) + 2px); }'
+expect_block "N6f. 寫在函式前的固定值仍擋"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  '.row { gap: var(--a, 8px) calc(2px + var(--b)); }
+   .row::after { content: "sample; padding: 8px;"; }
+   @supports (gap: 8px) { .row { margin: auto; } }'
+expect_silent "N6g. 函式內部、字串及條件不當宣告"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" \
+  $'.row {\r\n  margin: 8px;\r\n}'
+expect_block "N6h. CRLF 仍是內容阻擋，不能變成分類器故障" '2:  margin: 8px;'
 
 # N7. Wrong tool (Read) → silent
 run_hook "Read" "$APP_TSX" "content" \
@@ -472,17 +601,16 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_silent "S1b. FileItem 清單 flex-col gap-1(規格寫法)→ silent"
-# S2. 頁面列表列:flex items-start gap-3 px-4,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
-# (2026-12-10 清單列一包:規格的上下留白改成消費 ROW_TEXT_PADDING,不寫死 → utility-registry.json 的 page-list-row 登記拿掉 py-3;
-#  這一組正反例跟著拿掉 py-3,否則反例會因為 py-3 本身被擋,對照組就失效)
+# S2. 頁面列表列:flex items-start gap-3 + 左右 loose,鄰近頭像 / Item 零件(item-anatomy.spec.md「頁面列表」)
+# (2026-12-10 清單列一包:規格的上下留白改成消費 ROW_TEXT_PADDING,不寫死;這一組正反例不帶 py-3,否則反例會因為 py-3 本身被擋,對照組就失效)
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4">
+  <div className="flex items-start gap-3 px-[var(--layout-space-loose)]">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} description={member.role} mode="reading" />
   </div>
 );'
-expect_silent "S2. 頁面列表列 gap-3 px-4 + Avatar / ItemContent → silent"
+expect_silent "S2. 頁面列表列 gap-3 + 左右 loose + Avatar / ItemContent → silent"
 # S2b. 頁面列表列放在已有左右留白的容器裡(DialogBody):左右 0 → flex items-start gap-3(item-anatomy.spec.md「頁面列表」padding-x 那一列;2026-12-09)
 run_hook "Write" "$APP_TSX" "content" \
   'const ShareMembers = () => (
@@ -502,7 +630,7 @@ run_hook "Write" "$APP_TSX" "content" \
   </Dialog>
 );'
 expect_silent "S2b. DialogBody 裡的頁面列表列 gap-3(左右 0)+ ItemAvatar / ItemContent → silent"
-# X2b. 反例:同一列不在 DialogBody / SheetBody / SurfaceBody 裡(頁面上自己一份清單,左右要 px-4)→ 照擋
+# X2b. 反例:同一列不在 DialogBody / SheetBody / SurfaceBody 裡(頁面上自己一份清單,左右要 loose)→ 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
   <section>
@@ -516,7 +644,7 @@ run_hook "Write" "$APP_TSX" "content" \
     </ul>
   </section>
 );'
-expect_block "X2b. 不在浮層主體裡的 gap-3 列(少了 px-4)→ BLOCK"
+expect_block "X2b. 不在浮層主體裡的 gap-3 列(少了左右 loose)→ BLOCK"
 # X2c. 反例:在 DialogBody 裡,但沒有頭像也沒有 Item 零件的 gap-3 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Notes = () => (
@@ -552,6 +680,266 @@ run_hook "Write" "$APP_TSX" "content" \
   </SheetBody>
 );'
 expect_silent "S3b. SheetBody 裡 ul flex-col py-2 → silent"
+# S3c–S3h(BL-311):規格自己的正例餵進來不該被擋;旁邊的反例照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <DialogBody className="!px-0">
+    <div data-layout-region="unbounded" className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </DialogBody>
+);'
+expect_silent "S3c. overlay-surface.spec 的清單外框(沒寫 flex)→ silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Members = () => (
+  <DialogBody>
+    <div className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </DialogBody>
+);'
+expect_block "X3c. DialogBody 裡沒標清單的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Spaces = () => (
+  <DropdownMenuContent>
+    <ScrollArea className="max-h-60">
+      <div className="py-2">{spaces.map((space) => <DropdownMenuItem key={space.id}>{space.name}</DropdownMenuItem>)}</div>
+    </ScrollArea>
+  </DropdownMenuContent>
+);'
+expect_silent "S3d. dropdown-menu.spec 自己捲的那一串 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Notes = () => (
+  <ScrollArea>
+    <div className="py-2">{notes.map((note) => <p key={note.id}>{note.text}</p>)}</div>
+  </ScrollArea>
+);'
+expect_block "X3d. ScrollArea 裡不是選單項目的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Title = () => (
+  <div className="flex items-center gap-2">
+    <span>文件</span>
+    <Badge count={12} variant="low" />
+  </div>
+);'
+expect_silent "S3e. badge.spec 名稱 + 計數 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const State = () => (
+  <div className="flex items-center gap-2">
+    <Badge dot variant="critical" aria-label="同步失敗" />
+    <span>同步失敗</span>
+  </div>
+);'
+expect_silent "S3f. badge.spec 狀態點 + 描述 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Title = () => (
+  <div className="flex items-center gap-2">
+    <Badge count={12} />
+    <Button>匯出</Button>
+  </div>
+);'
+expect_block "X3e. Badge 旁邊是按鈕 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Row = () => (
+  <div className="flex items-start gap-2">
+    <ItemPrefix>
+      <FileText size={16} />
+    </ItemPrefix>
+    <span className="min-w-0 flex-1 truncate">{label}</span>
+  </div>
+);'
+expect_silent "S3g. item-anatomy.spec 前綴格 + 名稱 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const Row = () => (
+  <div className="flex items-start gap-2">
+    <ItemPrefix><FileText size={16} /></ItemPrefix>
+    <ProjectCard project={project} />
+  </div>
+);'
+expect_block "X3g. 前綴格旁邊是一整塊卡片 → BLOCK"
+# ── 規格的正例餵進來不該被擋(2026-12-22):輸入元件並排、Popover 裡的清單、只開對話框的搜尋框 ──
+# D. 欄位並排直接放 DS 輸入元件(field_control_elements;名單由 token-twin-invariant 對 field-controls.spec.md)
+for control in Input NumberInput DatePicker DatePicker.Range Select Combobox LinkInput TimePicker Textarea PeoplePicker; do
+  run_hook "Write" "$APP_TSX" "content" "const Period = () => (
+  <div role=\"group\" aria-label=\"時段\" className=\"flex gap-2\">
+    <$control aria-label=\"開始\" />
+    <$control aria-label=\"結束\" />
+  </div>
+);"
+  expect_silent "N1. 群組裡兩個 $control 並排 gap-2 → silent"
+done
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <fieldset className="flex gap-4">
+    <TimePicker aria-label="開始" />
+    <TimePicker aria-label="結束" />
+  </fieldset>
+);'
+expect_silent "N2. fieldset 裡兩個 TimePicker gap-4 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div className="flex gap-2">
+    <Input aria-label="開始" />
+    <Input aria-label="結束" />
+  </div>
+);'
+expect_block "NX1. 兩個 Input 沒有群組語意 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div role="group" className="flex gap-2">
+    <Input aria-label="搜尋" />
+    <Button>匯出</Button>
+  </div>
+);'
+expect_block "NX2. 群組裡一個 Input 配按鈕 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const P = () => (
+  <div role="group" className="flex gap-2">
+    <Slider aria-label="音量" />
+    <Slider aria-label="亮度" />
+  </div>
+);'
+expect_block "NX3. 群組裡兩個 Slider(不是輸入框) → BLOCK"
+# B. Popover 主體跟 Dialog / Sheet 同一條
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div data-layout-region="unbounded" className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </PopoverBody>
+);'
+expect_silent "N3. PopoverBody 裡標了 unbounded 的清單 py-2 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div className="py-2">{members.map((m) => <MemberRow key={m.id} member={m} />)}</div>
+  </PopoverBody>
+);'
+expect_block "NX4. PopoverBody 裡沒標清單的 py-2 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody>
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverBody>
+);'
+expect_silent "N4. PopoverBody 裡的零件列 gap-3 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverBody className="!px-0">
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverBody>
+);'
+expect_block "NX5. PopoverBody 撤掉左右內距、列又沒給 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const M = () => (
+  <PopoverContent>
+    <div className="flex items-center gap-3">
+      <ItemAvatar mode="block" alt="小林" />
+      <ItemContent mode="scanning" label="小林" description="北區" />
+    </div>
+  </PopoverContent>
+);'
+expect_block "NX6. PopoverContent 裡沒有主體的零件列 → BLOCK"
+# C. 只開對話框的搜尋框(action-bar.spec.md「例外」)
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N5. 開對話框的搜尋框 + 按鈕 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <div className="min-w-40 max-w-xs flex-1"><Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} /></div>
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N6. 同上,外面包一層管寬度 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <SidebarInput data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_silent "N7. SidebarInput 同一條 → silent"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX7. 沒寫 data-opens-dialog → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input readOnly aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX8. 用 readOnly 代替 data-opens-dialog → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX9. 沒寫 aria-haspopup → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="發票" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX10. 框裡有字 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value={query} aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX11. 值是變數 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" {...rest} onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX12. 展開屬性可能蓋掉記號 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX13. 兩個都是搜尋框 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex items-center gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Input aria-label="篩選" />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX14. 旁邊多一個可打字的欄位 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" \
+  'const S = () => (
+  <div className="flex flex-col gap-2">
+    <Input data-opens-dialog="" aria-haspopup="dialog" value="" aria-label="搜尋文件" onClick={open} />
+    <Button>問答</Button>
+  </div>
+);'
+expect_block "NX15. 直排 → BLOCK"
 # X1. 反例:沒有 FileItem 的 flex-col gap-2 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Cards = () => (
@@ -560,15 +948,15 @@ run_hook "Write" "$APP_TSX" "content" \
   </div>
 );'
 expect_block "X1. 沒有 FileItem 的 flex-col gap-2 → BLOCK"
-# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 px-4 → 照擋
+# X2. 反例:沒有頭像也沒有 Item 零件的 gap-3 + 左右 loose → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Notice = () => (
-  <div className="flex items-start gap-3 px-4">
+  <div className="flex items-start gap-3 px-[var(--layout-space-loose)]">
     <Info size={16} />
     <span>本週五 22:00 系統維護</span>
   </div>
 );'
-expect_block "X2. 沒有頭像 / Item 零件的 gap-3 px-4 → BLOCK"
+expect_block "X2. 沒有頭像 / Item 零件的 gap-3 + 左右 loose → BLOCK"
 # X3. 反例:不在浮層主體裡的 py-2 清單 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const Members = () => (
@@ -593,7 +981,7 @@ expect_block "X3b. DialogBody 已關閉後的 py-2 清單 → BLOCK"
 # X4. 反例:規格組合多帶一個 magic(mb-4)→ 整組對不上 → 照擋
 run_hook "Write" "$APP_TSX" "content" \
   'const MemberRow = ({ member }) => (
-  <div className="flex items-start gap-3 px-4 mb-4">
+  <div className="flex items-start gap-3 px-[var(--layout-space-loose)] mb-4">
     <Avatar src={member.photo} alt={member.name} size={32} />
     <ItemContent label={member.name} mode="reading" />
   </div>
@@ -1143,6 +1531,18 @@ else
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L1"
 fi
+# L2. 候選行之間有空白、中文與 CRLF。直接比原文，避免豁免串到下一行或指紋改變。
+MIXED_LINES=$'  <div className="p-4">第一列</div>\r\n  {/* @layout-space-magic-ok: chip 文案例外 */}\r\n  <div className="gap-2"/>\r\n<div className="p-2"/> // @layout-space-magic-ok: 緊鄰按鈕\r\n<div className="p-4">下一列</div>\r\n// @layout-space-magic-ok: 不跨空白行\r\n\r\n\t<div className="px-6">最後: 100%</div>'
+run_hook "Edit" "$APP_TSX" "new_string" "$MIXED_LINES"
+if [ "$EXIT" = 2 ] && [ "$(printf '%s\n' "$STDERR_TEXT" | grep -E '^    [0-9]+:')" = \
+  $'    1:  <div className="p-4">第一列</div>\r\n    5:<div className="p-4">下一列</div>\r\n    8:\t<div className="px-6">最後: 100%</div>' ]; then
+  echo "  PASS  L2. 稀疏候選依原行號與原文輸出"; PASS=$((PASS+1))
+else
+  echo "  FAIL  L2. 候選行、標記或原文有誤(exit=$EXIT)"
+  printf '%s\n' "$STDERR_TEXT"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - L2"
+fi
+
 # I1. 公開 Item 零件組的一列:直屬子元素全是 Item 零件、至少兩個、gap-2(item-anatomy.spec.md「消費元件預設」)→ 放行
 ITEM_ROW='const Member = ({ m }) => (
   <div className="flex items-start gap-2">
@@ -1166,6 +1566,78 @@ expect_block "IX2. Item 列只有一個零件 → BLOCK"
 # IX3. 直排(flex-col)→ 照擋
 run_hook "Write" "$APP_TSX" "content" "${ITEM_ROW/flex items-start gap-2/flex flex-col items-start gap-2}"
 expect_block "IX3. Item 零件直排 flex-col gap-2 → BLOCK"
+# ── BL-711 (3)(2026-12-19,產品回報「列的前綴到內容」誤擋):item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」的規格寫法
+# (列 flex items-start gap-3、文字欄 justify-center + minHeight = 前綴高;判準只看高度,不看在不在卡片 / 選單裡)。兩面:
+# LP1 / LP2 照規格寫 → 放行;LPX1–LPX4 各拿掉一個條件 → 照擋。
+# LP1. 帳號選單第一列(64 頭像,在 DropdownMenu 裡;同 DS ProfileCard 頭像那一列)→ 放行
+LARGE_PREFIX_ROW='const AccountHeader = ({ user }) => (
+  <DropdownMenu>
+    <DropdownMenuContent>
+      <DropdownMenuGroup>
+        <div className="flex items-start gap-3 px-[var(--item-px,var(--field-px))]">
+          <Avatar size={64} src={user.src} alt={user.name} className="shrink-0" />
+          <ItemContent label={user.name} description={user.email} mode="reading" size="lg" className="justify-center" style={{ minHeight: 64 }} />
+        </div>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>
+);'
+run_hook "Write" "$APP_TSX" "content" "$LARGE_PREFIX_ROW"
+expect_silent "LP1. 選單裡 64 頭像那一列 gap-3 + 文字欄 justify-center / minHeight → silent"
+# LP2. 卡片第一列(40 圖示 > 名字 21 + 說明 15.6;產品自組的卡片,文字欄照規格範例用 div)→ 放行
+LARGE_PREFIX_CARD='const AppCard = ({ app }) => (
+  <article className="flex flex-col gap-[var(--layout-space-tight)] rounded-lg border border-border bg-surface p-[var(--layout-space-loose)]">
+    <div className="flex items-start gap-3">
+      <StoreAppIcon app={app} size={40} />
+      <div className="flex min-w-0 flex-1 flex-col justify-center" style={{ minHeight: 40 }}>
+        <span className="truncate text-body font-medium text-foreground">{app.name}</span>
+        <span className="truncate text-caption text-fg-secondary">{app.owner}</span>
+      </div>
+      <AppActions app={app} />
+    </div>
+  </article>
+);'
+run_hook "Write" "$APP_TSX" "content" "$LARGE_PREFIX_CARD"
+expect_silent "LP2. 卡片第一列 40 圖示 gap-3 + 文字欄 justify-center / minHeight → silent"
+# LPX1. 產品原樣:items-center、文字欄沒有 justify-center / minHeight → 照擋
+run_hook "Write" "$APP_TSX" "content" \
+  'const AppCard = ({ app }) => (
+  <article className="p-[var(--layout-space-loose)]">
+    <div className="flex items-center gap-3">
+      <StoreAppIcon app={app} size={40} />
+      <div className="min-w-0 flex-1">{app.name}</div>
+    </div>
+  </article>
+);'
+expect_block "LPX1. items-center gap-3、文字欄沒有對前綴置中 → BLOCK"
+# LPX2. 只有 justify-center、沒有 minHeight(文字欄沒有撐到前綴高,置中不成立)→ 照擋
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/ style=\{\{ minHeight: 40 \}\}/}"
+expect_block "LPX2. 文字欄少了 minHeight → BLOCK"
+# LPX3. 同一個元素另帶寫死的上下留白(py-1)→ 照擋(gap-3 要是它唯一的寫死間距)
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW/flex items-start gap-3 px-/flex items-start gap-3 py-1 px-}"
+expect_block "LPX3. 前綴列另帶 py-1 → BLOCK"
+# LPX4. 直排(flex-col gap-3)裡面剛好有 justify-center / minHeight → 照擋
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/flex items-start gap-3/flex flex-col items-start gap-3}"
+expect_block "LPX4. flex-col gap-3 → BLOCK"
+# BL-711. 同一列只有容器或列自己帶左右留白，動作按鈕的樣式不屬於文字欄。
+PAGE_ROW='<li className="flex items-start gap-3"><ItemAvatar mode="block" /><ItemContent label={name} /></li>'
+PADDED_LIST='<article className="border p-[var(--layout-space-loose)]"><ul>'"$PAGE_ROW"'</ul></article>'
+run_hook "Write" "$APP_TSX" "content" "$PADDED_LIST"
+expect_silent "P1. 自組卡片已給左右留白 → silent"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/ p-/ py-}"
+expect_block "P2. 只有上下留白 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/gap-3/gap-3 hover:bg-surface}"
+expect_block "P3. 滑過時有整列底色 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${PADDED_LIST/<li /<li onClick=\{select\} }"
+expect_block "P4. 整列可點 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" '<div className="flex items-start gap-3"><Icon size={16}/><span>{name}</span><Button className="justify-center" style={{minHeight: 40}}/></div>'
+expect_block "P8. 16px 圖示旁的按鈕有置中與高度，不能替文字欄作證 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW/minHeight: 64/minHeight: 48}"
+expect_block "P9. 文字欄沒有撐到前綴高度 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW//64/47}"
+expect_block "P10. 47px 只等於閱讀 lg 兩行字高 → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_ROW//64/48}"
+expect_silent "P11. 超過閱讀 lg 兩行字高且文字欄對齊 → silent"
 # ── BL-158(2026-12-01,BL-157 同族):其餘各條的證據也改看 JSX 結構(帶間距的元素自己的開標籤、直屬子元素、子樹、祖先鏈),
 # 不看「往下 16 行 / 往上 24 行」,也不借同一行別的元素。每一格兩面:
 #   放行 = 證據在舊範圍外(屬性寫很長 / 開標籤拆行);照擋 = 舊範圍內看得到、但結構上不是它的(元素關掉以後才出現 / 不是祖先 /
@@ -1202,7 +1674,7 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
 expect_block "BX1. FileItem 在清單元素外面 → BLOCK"
 # B2. 頁面列表列:前面的 Checkbox 屬性很長,Avatar / ItemContent 在 16 行外 → 放行
 run_hook "Write" "$APP_TSX" "content" "const MemberRow = ({ member }) => (
-  <div className=\"flex items-start gap-3 px-4\">
+  <div className=\"flex items-start gap-3 px-[var(--layout-space-loose)]\">
     <Checkbox
         aria-label={member.name}
 $LONG_ATTRS
@@ -1215,7 +1687,7 @@ expect_silent "B2. 頁面列表列:頭像 / Item 零件在 16 行外(同一列�
 # BX2. 頭像寫在這一列關掉以後 → 照擋(舊:16 行內看得到 <Avatar → 誤放)
 run_hook "Write" "$APP_TSX" "content" 'const Notice = () => (
   <>
-    <div className="flex items-start gap-3 px-4">
+    <div className="flex items-start gap-3 px-[var(--layout-space-loose)]">
       <span>本週五 22:00 系統維護</span>
     </div>
     <Avatar src={owner.photo} alt={owner.name} size={32} />
@@ -1627,6 +2099,11 @@ run_hook "Write" "$APP_TSX" "content" "$KP2"
 expect_block "KP2. 一串本身就是 SurfaceBody 用 gap-2 → BLOCK" '<SurfaceBody className="flex flex-col gap-2">'
 run_hook "Write" "$APP_TSX" "content" "${KP2/flex flex-col gap-2/flex flex-col $TIGHT}"
 expect_silent "KP2b.(對照)同一份縫換 tight token → silent"
+# KP2c.(反向對照,BL-297)同一份內容住在對話框 / 側板裡(整頁尺度)→ 不是貼著內容的面板,縫是預設 8 → gap-2 放行
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/DialogContent}"
+expect_silent "KP2c. 對話框裡的 SurfaceBody 用 gap-2 → silent"
+run_hook "Write" "$APP_TSX" "content" "${KP2//PopoverContent/SheetContent}"
+expect_silent "KP2d. 側板裡的 SurfaceBody 用 gap-2 → silent"
 # KP3. 一串本身就是 PopoverContent
 KP3=$(panel_doc "  <PopoverContent className=\"flex flex-col gap-2\">
     $FILE_ROW
@@ -1904,6 +2381,334 @@ run_hook "Write" "$APP_TSX" "content" 'const Attachments = () => (
   </div>
 );'
 expect_block "BL166-3e. 檔案清單旁邊並排的不是上傳控件 → BLOCK"
+
+# ── 一排 Tag(BL-711 / BL-755 同族;產品端 168 候選實測誤擋):tag.spec.md「圓角與間距」「Tag 與 Tag 之間：gap-1（4px）」──
+tag_row() { run_hook "Write" "$APP_TSX" "content" "$2"; "$1" "$3"; }
+ROW='<div className="flex flex-wrap gap-1">'
+tag_row expect_silent "export const A = () => $ROW<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR1. 直接並排的兩顆 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>;" "TR2. map 出來的 Tag → silent"
+tag_row expect_silent "export const A = () => $ROW{tags.map((t) => (
+  <Tooltip key={t.id}><TooltipTrigger asChild><Tag>{t.name}</Tag></TooltipTrigger><TooltipContent>{t.note}</TooltipContent></Tooltip>
+))}</div>;" "TR3. 每顆 Tag 外面包 Tooltip → silent"
+# 欄位裡的 Tag 區:內容先存成變數,每顆由同檔函式畫,最後一格是打字的地方(combobox.spec.md「邊界案例」Empty)
+FIELD='export function Recipients() {
+  const plain = (r: Row) => {
+    const onKey = () => { return null }
+    if (!r.tip) return <Tag key={r.id} onKeyDown={onKey}>{r.name}</Tag>
+    const t = <Tag key={r.id}>{r.name}</Tag>
+    return <Tooltip key={r.id}><TooltipTrigger asChild>{t}</TooltipTrigger><TooltipContent>{r.tip}</TooltipContent></Tooltip>
+  }
+  const box = (<span className="flex flex-1"><input aria-label="收件人" /></span>)
+  const cells = rows.map((r) => (r.bad ? BAD(r) : plain(r)))
+  cells.splice(cells.length, 0, box)
+  return <div className={cn(error && "border-error", "flex w-full flex-wrap items-center gap-1 rounded-md border")}>{cells}</div>
+}
+function BAD(r: Row) { return <Button>{r.name}</Button> }'
+tag_row expect_silent "${FIELD//BAD(r)/plain(r)}" "TR4. 欄位的 Tag 區:變數 + 同檔函式 + 打字那一格 → silent"
+tag_row expect_block "$(sed 's/^function BAD.*//; s/^export function/function BAD(r: Row) { return <Button>{r.name}<\/Button> }\nexport function/' <<<"$FIELD")" "TR5. 同一份,其中一種會畫成 Button → BLOCK"
+tag_row expect_block "${FIELD//<input aria-label=\"收件人\" \/>/收件人}" "TR6. 加進去的那一格不是打字的地方 → BLOCK"
+# 同一組 class 包別的內容照擋
+tag_row expect_block "export const A = () => $ROW<Tag>財務</Tag><Button>編輯</Button></div>;" "TR7. Tag 與 Button 混排 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{people.map((p) => <span key={p}>{p}</span>)}</div>;" "TR8. 一般內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW{children}<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR9. 裡面有看不出畫什麼的內容 → BLOCK"
+tag_row expect_block "export const A = () => $ROW 部門<Tag>財務</Tag><Tag>急件</Tag></div>;" "TR10. 裡面有直接寫的字 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-col gap-1\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR11. 直排 → BLOCK"
+tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\"><Tag>財務</Tag><Tag>急件</Tag></div>;" "TR12. 間距不是 4px → BLOCK"
+
+# 擋下時的訊息要帶到對的值:標籤 8px 被擋,訊息只列 12 / 16 → 產品端實測照著改成 12px,仍然不是規格的 4px。
+# TR13 看訊息;TR15 = 照訊息改完的同一段內容要放行(文字、按鈕留在外層)。
+MIXED() { printf '%s' "export const A = () => (
+  <div role=\"group\" aria-label=\"已套用的篩選條件\" className=\"flex flex-wrap items-center $1\">
+    <span>符合條件 12 張</span>
+    $2{conditions.map(({ key, text }) => <Tag key={key} onRemove={() => clear(key)}>{text}</Tag>)}$3
+    <Button variant=\"text\" size=\"xs\" onClick={clearAll}>清除全部</Button>
+  </div>
+);"; }
+run_hook "Write" "$APP_TSX" "content" "$(MIXED gap-2 '' '')"
+expect_block "TR13. 標籤跟文字、按鈕混排 8px → BLOCK,訊息講出標籤之間用 gap-1" "標籤之間用 gap-1"
+tag_row expect_block "export const A = () => <div className=\"flex flex-wrap gap-2\">{tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>;" "TR14. 整排只有標籤但 8px → BLOCK"
+run_hook "Write" "$APP_TSX" "content" "$(MIXED 'gap-[var(--layout-space-tight)]' '<div className="flex flex-wrap gap-1">' '</div>')"
+expect_silent "TR15. 照訊息改:標籤自己包一層 gap-1 → silent"
+
+# ── 同一個值在 .tsx 與 .css 同一個判定(BL-713;產品端 168 候選實測:膠囊 .tsx 放行、.css 擋下)──
+# 每一列:名稱 | .tsx 的 class | .css 的宣告 | 兩邊共同的判定
+while IFS='|' read -r name cls css verdict; do
+  run_hook "Write" "$APP_TSX" "content" "export const A = () => <a href=\"/d\" className=\"$cls\">文件</a>;"
+  "expect_$verdict" "CSS=TSX $name(.tsx)→ $verdict"
+  run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" ".doc { $css }"
+  "expect_$verdict" "CSS=TSX $name(.css)→ $verdict"
+done <<'PAIRS'
+膠囊圖示與字 4px|inline-flex items-center gap-1 rounded-md|display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-md)|silent
+同上,8px|inline-flex items-center gap-2|display: inline-flex; align-items: center; gap: .5rem|silent
+左右外距 1px|inline-flex mx-px|display: inline-flex; margin: 0 1px|silent
+膠囊左右留白 6px|inline-flex items-center gap-1 px-1.5|display: inline-flex; align-items: center; gap: 4px; padding: 0 6px|block
+膠囊間距 12px|inline-flex items-center gap-3|display: inline-flex; align-items: center; gap: 12px|block
+沒有對齊|inline-flex gap-1|display: inline-flex; gap: 4px|block
+一般橫排|flex items-center gap-1|display: flex; align-items: center; gap: 4px|block
+PAIRS
+# 一塊宣告不能借隔壁那一塊的 inline-flex;@apply 與宣告同一個判定
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { display: inline-flex; align-items: center; gap: 4px } .b { display: grid; gap: 4px }'
+expect_block "CSS1. 同一行另一塊的 gap 沒有自己的證據 → BLOCK"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply inline-flex items-center gap-1; }'
+expect_silent "CSS2. @apply inline-flex items-center gap-1 → silent"
+run_hook "Write" "/Users/x/my-project/apps/template/src/doc.css" "content" '.a { @apply grid gap-1; }'
+expect_block "CSS3. @apply grid gap-1 → BLOCK"
+
+# ── 規格每一列寫的值,檢查都認得(2026-12-22,產品回報:頁面列表的頭像到文字規格寫 gap-3,左右用 token 時卻被擋)──
+# 值直接讀 item-anatomy.spec.md 的表,不在這裡抄一份:規格改了值而登記沒跟上,放行那幾格就紅。
+ITEM_SPEC="$SCRIPT_DIR/../../../src/patterns/element-anatomy/item-anatomy.spec.md"
+SPEC_VALUES=$(python3 - "$ITEM_SPEC" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+page = text.split("### 頁面列表", 1)[1].split("\n## ", 1)[0]
+row = lambda name: next(line for line in page.split("\n") if line.startswith(f"| {name} |")).split("|")[2]
+side = re.findall(r"`(px-[^`]+)`", row("padding-x"))
+gap = re.findall(r"`(gap-[^`]+)`", row("prefix ↔ content gap"))
+owner = text.split("## 垂直 padding 歸屬", 1)[1].split("\n## ", 1)[0]
+tree = next(line for line in owner.split("\n") if line.startswith("| `TreeView`(獨立使用"))
+outer = re.findall(r"`(py-[^`]+)`", tree)
+if len(side) != 1 or len(gap) != 1 or len(outer) != 1:
+    raise SystemExit(f"規格表的值讀不到:{side} {gap} {outer}")
+print(side[0], gap[0], outer[0])
+PY
+) || { echo "  FAIL  SV0. 規格表的值讀不到"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - SV0"; SPEC_VALUES="x x x"; }
+read -r SV_SIDE SV_GAP SV_OUTER <<< "$SPEC_VALUES"
+SV_PARTS='<ItemAvatar mode="block" src={m.photo} alt={m.name} /><ItemContent mode="scanning" label={m.name} description={m.role} />'
+# sv_row <列的 class> [<列裡面的東西>] [<標籤與屬性>]
+sv_row() {
+  local kids="${2:-$SV_PARTS}" tag="${3:-li}"
+  printf 'const Members = () => (\n  <ul className="flex flex-col">\n    {members.map((m) => (\n      <%s className="%s">\n        %s\n      </%s>\n    ))}\n  </ul>\n);' \
+    "$tag" "$1" "$kids" "${tag%% *}"
+}
+sv_case() { # sv_case silent|block <名稱> <內容>
+  run_hook "Write" "$APP_TSX" "content" "$3"
+  if [ "$1" = silent ]; then expect_silent "$2 → silent"; else expect_block "$2 → BLOCK"; fi
+}
+SV_TIGHT='py-[var(--layout-space-tight)]'
+sv_case silent "SV1. 頁面列表列:$SV_GAP + $SV_SIDE" "$(sv_row "flex items-start $SV_GAP $SV_SIDE $SV_TIGHT")"
+# 左右寫死 16:寬鬆密度比頁首的標題往外 8(規格只留跟密度變的那一種)
+sv_case block "SV2. 同一列,左右寫死 px-4" "$(sv_row "flex items-start $SV_GAP px-4 $SV_TIGHT")"
+sv_case block "SV2b. 列上只有名字零件,左右寫死 px-4" "$(sv_row "flex items-start px-4" '<ItemContent label={m.name} />')"
+sv_case silent "SV3. 同上,整列可點、滑過有底色" "$(sv_row "flex items-start $SV_GAP $SV_SIDE hover:bg-neutral-hover" "" 'button onClick={open}')"
+sv_case silent "SV4. 同上,頭像是產品自己的包裝(由 ItemContent 作證)" \
+  "$(sv_row "flex items-start $SV_GAP $SV_SIDE" '<PersonAvatar person={m} /><ItemContent label={m.name} />')"
+sv_case silent "SV5. 列上只有名字零件:只寫 $SV_SIDE" "$(sv_row "flex items-start $SV_SIDE" '<ItemContent label={m.name} />')"
+# 同一列的五種包法:放行只看左右,寫死 px-4 的同一列照擋
+while IFS='|' read -r name tag kids; do
+  sv_case silent "SV5. $name:$SV_SIDE" "$(sv_row "flex items-start $SV_GAP $SV_SIDE" "$kids" "$tag")"
+  sv_case block "SV5x. $name:px-4" "$(sv_row "flex items-start $SV_GAP px-4" "$kids" "$tag")"
+done <<'ROWS'
+列是路由的 Link|Link to={m.url}|<ItemAvatar src={m.photo} alt={m.name} /><ItemContent label={m.name} />
+列是 section|section|<ItemAvatar src={m.photo} alt={m.name} /><ItemContent label={m.name} />
+頭像包在連結裡、內容包一層|li|<Link to={m.url}><ItemAvatar src={m.photo} alt={m.name} /></Link><div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+只有內容、包一層|li|<div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+有照片才畫頭像、內容包一層|li|{m.photo && <ItemAvatar src={m.photo} alt={m.name} />}<div className="min-w-0 flex-1"><ItemContent label={m.name} /></div>
+ROWS
+sv_case silent "SV6. 獨立使用的 TreeView 外層 $SV_OUTER" "const Folders = () => (
+  <div className=\"rounded-md border border-divider $SV_OUTER\"><TreeView items={folders} /></div>
+);"
+SV_LIST="const Members = () => (
+  <ul className=\"flex flex-col rounded-md border border-divider $SV_OUTER\">
+    {members.map((m) => (
+      <li key={m.id} className={cn('flex items-start', ROW_TEXT_PADDING.scanning.md)}>$SV_PARTS</li>
+    ))}
+  </ul>
+);"
+sv_case silent "SV7. 有框的語意清單外層 $SV_OUTER" "$SV_LIST"
+# 反例:每一條都差一個條件
+sv_case block "SVX1. 沒有頭像也沒有 Item 零件" "$(sv_row "flex items-start $SV_GAP $SV_SIDE" '<Info size={16} /><span>北區本週五維護</span>')"
+sv_case block "SVX2. 零件在更深一層,不是這一列的" "$(sv_row "flex items-start $SV_GAP $SV_SIDE" '<Card><ItemAvatar /></Card><Card />')"
+sv_case block "SVX3. 直排" "$(sv_row "flex flex-col items-start $SV_GAP $SV_SIDE")"
+sv_case block "SVX4. 列距不是規格的值(gap-4)" "$(sv_row "flex items-start gap-4 $SV_SIDE")"
+sv_case block "SVX5. 左右只在寬螢幕才有" "$(sv_row "flex items-start $SV_GAP md:$SV_SIDE")"
+sv_case block "SVX6. 左邊又收成 0" "$(sv_row "flex items-start $SV_GAP $SV_SIDE pl-0")"
+sv_case block "SVX7. 上下寫死 py-3" "$(sv_row "flex items-start $SV_GAP $SV_SIDE py-3")"
+sv_case block "SVX8. 左右寫死 px-4、裡面不是列" "$(sv_row "px-4" '<p>{m.note}</p>')"
+sv_case block "SVX9. TreeView 旁邊還有別的東西" "const Folders = () => (
+  <div className=\"$SV_OUTER\"><h3>北區資料夾</h3><TreeView items={folders} /></div>
+);"
+sv_case block "SVX10. 有分隔線的清單(列自己給上下)" "${SV_LIST/flex flex-col rounded/flex flex-col divide-y rounded}"
+sv_case block "SVX11. 沒有框的清單" "${SV_LIST/ rounded-md border border-divider/}"
+sv_case block "SVX12. 有框但不是清單" "const Card = () => (
+  <div className=\"border $SV_OUTER\"><ItemContent label={name} /></div>
+);"
+# 對照:拿掉這三筆登記,放行那幾格就紅(證明放行真的來自登記)
+SV_OFF_CORPUS="$TMP_DIR/spec-values-off"
+mkdir -p "$SV_OFF_CORPUS/references" "$SV_OFF_CORPUS/packages/design-system/src/tokens/layoutSpace"
+cp "$SCRIPT_DIR/../../../src/tokens/layoutSpace/layoutSpace.css" "$SV_OFF_CORPUS/packages/design-system/src/tokens/layoutSpace/layoutSpace.css"
+python3 - "$SCRIPT_DIR/../../../src/tokens/utility-registry.json" "$SV_OFF_CORPUS/references/utility-registry.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+policy = data["spacing"]["canonical_micro_geometry"]
+drop = {"page-list-row", "tree-wrapper", "framed-row-list"}
+kept = [p for p in policy["spec_registered_patterns"] if p["id"] not in drop]
+assert len(policy["spec_registered_patterns"]) - len(kept) == len(drop)
+policy["spec_registered_patterns"] = kept
+json.dump(data, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)
+PY
+export GOVERNANCE_CORPUS_ROOT="$SV_OFF_CORPUS"
+sv_case block "SVC1. 拿掉登記:$SV_GAP + $SV_SIDE" "$(sv_row "flex items-start $SV_GAP $SV_SIDE")"
+sv_case block "SVC2. 拿掉登記:有框清單 $SV_OUTER" "$SV_LIST"
+unset GOVERNANCE_CORPUS_ROOT
+
+# ── BL-869:自帶上下 8px 的清單格,直屬畫出來的東西每一個都要是列(registry list_cell)──
+# 每一格跑兩次:現行版照預期,弄壞那一條之後要翻面(第三個參數 = 弄壞哪一條)。翻不了面 = 這一格沒有在量它說的事。
+LC="$TMP_DIR/list-cell"
+python3 - "$SCRIPT_DIR/.." "$LC" <<'PY'
+import json, os, re, shutil, sys
+hooks, out = sys.argv[1:]
+lib = open(f"{hooks}/lib/_micro_geometry.sh", encoding="utf-8").read()
+registry = open(f"{hooks}/../../src/tokens/utility-registry.json", encoding="utf-8").read()
+# 程式的每一條:(原文, 弄壞成)
+code = {
+    "every-one": ("        if got is None:\n            return None\n        out += [(kind, many or again)", "        if got is None:\n            continue\n        out += [(kind, many or again)"),
+    "see-through": ("    return None if kids is None else rows_of(lines, kids, listed, depth)", "    kids = [(kid, True) for kid, _ in dom_children(node)] if kids is None else kids\n    return rows_of(lines, kids, listed, depth)"),
+    "label-only": ('any(kind != "label" for kind in kinds)', "bool(kinds)"),
+    "several": ("several = lambda kind: kinds.count(kind) >= 2 or (kind, True) in rows", "several = lambda kind: True"),
+    "one-owner": ("own = _OWN_VERTICAL_RE.search(attrs) is None and is_stacked(node)", "own = is_stacked(node)"),
+    "stacked": ("rows = rows_in(lines, node, listed, depth) if is_stacked(node) else None", "rows = rows_in(lines, node, listed, depth)"),
+    "field-in-item": (" if listed and not (kids and all(is_field_control(kid) for kid in kids)) else None", " if listed else None"),
+    "known-design-system": ('known = node["name"] in imports or name != node["name"] or name.endswith', "known = name.endswith"),
+    "known-field-name": (" or name.endswith(tuple(field_controls))", ""),
+    "item-needs-list": ('return [("item", False)] if listed and not', 'return [("item", False)] if not'),
+    "unseen-needs-list": ("if listed and own_component else None", "if own_component else None"),
+    "row-direction": ('or own_component) and not has_utility(attrs, "flex-col")', "or own_component)"),
+    "row-component": ('(name in list_cell["row_elements"] or own_component)', 'name in list_cell["row_elements"]'),
+    "tree-row": ('if node["name"] in drawing:', "if False:"),
+    "control-row": ('return [("control-row" if any(is_field_control(kid) for kid in kids) else "row", False)]', 'return None if any(is_field_control(kid) for kid in kids) else [("row", False)]'),
+    "control-row-several": ('"control-row" if any(is_field_control(kid) for kid in kids) else "row"', '"row"'),
+    "nested-list": ("if is_list_element(node) and name[:1].islower():", "if False:"),
+    "item": ('if name in list_items or has_role(attrs, list_item_roles | {"option"}):', "if False:"),
+    "item-holds-row": ('if wrapped and all(kind == "row" for kind, _ in wrapped):', "if False:"),
+    "item-holds-label": ('if wrapped and all(kind == "row" for kind, _ in wrapped):', "if wrapped:"),
+    "listbox": ('list_container_roles | {"listbox"}', "list_container_roles"),
+    "same-file": ("    if inside is not None:\n        # 樹狀", "    if False:\n        # 樹狀"),
+    "same-file-wrapped": ("wrap = _COMPONENT_WRAP_RE.match(text, lo, hi)", "wrap = None"),
+    "unseen": ("return [(name, False)] if listed and own_component else None", "return None"),
+    "screen-reader-only": ('if "sr-only" in (jsx_prop(node, "className")[1] or "").split():', "if False:"),
+    "anchor": ('return node["self_closing"] and node["name"] in ("div", "span") and all(', "return False and all("),
+    "import-alias": ('name = imports.get(node["name"]) or (', "name = ("),
+    "namespace": ('head == "DS" or head + "." in imports', "False"),
+}
+# 登記的每一份名單:換成對不到的名字
+lists = ["menu_items", "menu_companions", "list_components", "row_parts", "row_elements", "wrappers", "floating_components", "unpainted_members"]
+def edit(change):
+    data = json.loads(registry)
+    change(data["spacing"]["canonical_micro_geometry"])
+    return json.dumps(data, ensure_ascii=False)
+def patterns(policy, change):
+    for p in policy["spec_registered_patterns"]:
+        if p["id"] in ("scroll-area-list", "overlay-list-region"):
+            change(p)
+corpora = {name: edit(lambda policy, name=name: policy["list_cell"].update({name: ["LaneRemoved"]})) for name in lists}
+corpora["double-inset"] = edit(lambda policy: policy["list_cell"]["wrappers"].append("MenuGroup"))
+corpora["marked"] = edit(lambda policy: patterns(policy, lambda p: p.pop("owner_any", None)))
+corpora["framed-off"] = edit(lambda policy: policy.update(spec_registered_patterns=[p for p in policy["spec_registered_patterns"] if p["id"] != "framed-row-list"]))
+# 改成只看裡面有沒有一個零件(BL-869 以前的寫法)
+corpora["framed-any-part"] = edit(lambda policy: [(p.pop("rows_only"), p.update(subtree_components=["ItemLabel", "ItemContent", "MenuItem"], subtree_min=1)) for p in policy["spec_registered_patterns"] if p["id"] == "framed-row-list"])
+corpora["ancestor"] = edit(lambda policy: patterns(policy, lambda p: p.pop("ancestor_any")))
+for name in sorted({*code, *corpora}):
+    target = f"{out}/{name}"
+    shutil.copytree(f"{hooks}/lib", f"{target}/hooks/lib")
+    for item in ("check_layout_space_magic_numbers.sh", "_log-fire.sh"):
+        if os.path.exists(f"{hooks}/{item}"):
+            shutil.copy(f"{hooks}/{item}", f"{target}/hooks/{item}")
+    text = lib
+    if name in code:
+        before, after = code[name]
+        assert lib.count(before) == 1, (name, lib.count(before))
+        text = lib.replace(before, after)
+    open(f"{target}/hooks/lib/_micro_geometry.sh", "w", encoding="utf-8").write(text)
+    os.makedirs(f"{target}/corpus/references")
+    os.makedirs(f"{target}/corpus/packages/design-system/src/tokens/layoutSpace")
+    shutil.copy(f"{hooks}/../../src/tokens/layoutSpace/layoutSpace.css", f"{target}/corpus/packages/design-system/src/tokens/layoutSpace/")
+    open(f"{target}/corpus/references/utility-registry.json", "w", encoding="utf-8").write(corpora.get(name, registry))
+PY
+LC_IMPORTS="import { Alert, DropdownMenuItem, Empty, Input, MenuItem as Item, SortableList } from '@qijenchen/design-system'
+import * as Kit from '@qijenchen/design-system'
+import { MemberRow } from './member-row'"
+# lc_scroll / lc_body <格子的開標籤> <裡面> [同檔的其他宣告]
+# 裡面另起一行:寫著 Separator 的那一行整行不判,寫在同一行會把格子一起放掉
+lc_scroll() { printf '%s\n%s\nconst Panel = () => (\n  <ScrollArea className="max-h-60">\n    <%s>\n      %s\n    </%s>\n  </ScrollArea>\n);' "$LC_IMPORTS" "${3:-}" "$1" "$2" "${1%% *}"; }
+lc_body() { printf '%s\n%s\nconst Panel = () => (\n  <DialogBody className="!px-0">\n    <%s>\n      %s\n    </%s>\n  </DialogBody>\n);' "$LC_IMPORTS" "${3:-}" "$1" "$2" "${1%% *}"; }
+lc() {
+  local want="$1" name="$2" broken="$3" content="$4" hook="$HOOK"
+  run_hook "Write" "$APP_TSX" "content" "$content"
+  "expect_$want" "$name"
+  HOOK="$LC/$broken/hooks/check_layout_space_magic_numbers.sh"; export GOVERNANCE_CORPUS_ROOT="$LC/$broken/corpus"
+  run_hook "Write" "$APP_TSX" "content" "$content"
+  HOOK="$hook"; unset GOVERNANCE_CORPUS_ROOT
+  if [ "$want" = silent ]; then expect_block "${name%%.*} 弄壞 $broken → 擋"; else expect_silent "${name%%.*} 弄壞 $broken → 放行"; fi
+}
+LC_DIV='div className="py-2"'
+LC_REGION='div data-layout-region="unbounded" className="py-2"'
+LC_LIST='div role="list" className="flex flex-col py-2"'
+LC_UL='ul className="py-2"'
+LC_MENU='{spaces.map((s) => <DropdownMenuItem key={s.id}>{s.name}</DropdownMenuItem>)}'
+LC_LI='{members.map((m) => <li key={m.id}>{m.name}</li>)}'
+LC_ROWS='{members.map((m) => <MemberRow key={m.id} member={m} />)}'
+LC_PARTS='<div key={m.id} className="flex items-start"><ItemAvatar src={m.src} /><ItemContent label={m.name} /></div>'
+
+# 放行:捲動區
+lc silent "LC1. 選單項目" menu_items "$(lc_scroll "$LC_DIV" "$LC_MENU")"
+lc silent "LC2. 選單項目,中間夾小標題與分隔線" menu_companions "$(lc_scroll "$LC_DIV" "<DropdownMenuLabel>我的</DropdownMenuLabel>$LC_MENU<DropdownMenuSeparator />$LC_MENU")"
+lc silent "LC3. 選單項目分組(群組自己不帶上下內距)" wrappers "$(lc_scroll "$LC_DIV" "<DropdownMenuGroup>$LC_MENU</DropdownMenuGroup>")"
+lc silent "LC4. 子選單:開在旁邊的內容不算這一格" floating_components "$(lc_scroll "$LC_DIV" '<DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><Input /></DropdownMenuSubContent></DropdownMenuSub>')"
+lc silent "LC5. Item 零件組的列" row_parts "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
+lc silent "LC6. 同上,列的元素" row_elements "$(lc_scroll "$LC_DIV" "{members.map((m) => $LC_PARTS)}")"
+lc silent "LC6b. 同上,整列是路由的 Link" row-component "$(lc_scroll "$LC_DIV" '{members.map((m) => <Link key={m.id} to={m.url} className="flex items-start"><ItemAvatar src={m.src} /><ItemContent label={m.name} /></Link>)}')"
+lc silent "LC6c. 同上,列尾端放角色選單" control-row "$(lc_scroll "$LC_DIV" '{members.map((m) => <div key={m.id} className="flex items-start gap-3 px-[var(--layout-space-loose)]"><ItemAvatar src={m.src} /><ItemContent label={m.name} /><Select options={roles} /></div>)}')"
+lc silent "LC7. 裡面一份 ul" nested-list "$(lc_scroll "$LC_DIV" "<ul>$LC_LI</ul>")"
+lc silent "LC8. 這一格自己就是 ul" item "$(lc_scroll "$LC_UL" "$LC_LI")"
+lc silent "LC9. role=listbox + role=option(同 TimePicker 的欄)" listbox "$(lc_scroll 'div role="listbox" className="flex flex-col py-2"' '{hours.map((h) => <button key={h} role="option">{h}</button>)}')"
+lc silent "LC10. 導覽清單 SidebarMenu" list_components "$(lc_scroll "$LC_DIV" '<SidebarMenu>{links}</SidebarMenu>')"
+lc silent "LC11. 列寫成同檔元件" same-file "$(lc_scroll "$LC_DIV" '{members.map((m) => <PersonRow key={m.id} m={m} />)}' "function PersonRow({ m }: { m: Member }) {
+  if (!m) return null
+  return ($LC_PARTS)
+}")"
+lc silent "LC12. 同上,包在 memo / forwardRef 裡" same-file-wrapped "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <SpaceItem key={s.id} s={s} />)}' 'const SpaceItem = React.memo(forwardRef<HTMLDivElement, Props>(({ s }, ref) => <DropdownMenuItem ref={ref}>{s.name}</DropdownMenuItem>))')"
+lc silent "LC12b. 樹狀清單:列元件裡面畫自己" tree-row "$(lc_scroll "$LC_DIV" '{pages.map((p) => <PageRow key={p.id} p={p} />)}' 'function PageRow({ p }: { p: Page }) {
+  return <><DropdownMenuItem>{p.name}</DropdownMenuItem>{p.children.map((c) => <PageRow key={c.id} p={c} />)}</>
+}')"
+lc silent "LC13. 捲到底才載入的定位點" anchor "$(lc_scroll "$LC_DIV" "$LC_MENU<div ref={sentinelRef} aria-hidden />")"
+lc silent "LC14. 只給讀屏的狀態" screen-reader-only "$(lc_scroll "$LC_DIV" "$LC_MENU<div role=\"status\" className=\"sr-only\">{message}</div>")"
+lc silent "LC15. 換了名字匯入" import-alias "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <Item key={s.id}>{s.name}</Item>)}')"
+lc silent "LC16. 整包匯入(Kit.MenuItem)" namespace "$(lc_scroll "$LC_DIV" '{spaces.map((s) => <Kit.MenuItem key={s.id}>{s.name}</Kit.MenuItem>)}')"
+# 放行:對話框主體裡標成清單的那一格
+lc silent "LC17. 別檔的列元件" unseen "$(lc_body "$LC_REGION" "$LC_ROWS")"
+lc silent "LC18. 可拖曳的清單(拖曳外層與讀屏播報不畫東西)" unpainted_members "$(lc_body "$LC_REGION" "<DndContext onDragEnd={end}>{drag.liveRegion}<SortableContext items={ids}>$LC_ROWS</SortableContext></DndContext>")"
+lc silent "LC19. ol" item "$(lc_body 'ol className="py-2"' "$LC_LI")"
+LC_FRAME='div role="list" className="rounded-lg border border-border py-2"'
+lc silent "LC19b. 只有一筆的清單,裡面是一列零件" item-holds-row "$(lc_scroll "$LC_UL" '<li><div className="flex items-start gap-3 px-[var(--layout-space-loose)]"><ItemAvatar src={me.src} /><ItemContent label={me.name} /></div></li>')"
+lc silent "LC20. 有外框的列清單" framed-off "$(lc_scroll "$LC_FRAME" "$LC_MENU" | sed 's/ScrollArea/section/')"
+
+# 擋:混了別的內容
+lc block "LCX1. 說明 + 輸入框 + 一個選單項目" every-one "$(lc_scroll "$LC_DIV" '<p>先選範圍</p><Input value={q} /><DropdownMenuItem>全部</DropdownMenuItem>')"
+lc block "LCX2. 一行字 + 選單項目" see-through "$(lc_scroll "$LC_DIV" "共 3 個$LC_MENU")"
+lc block "LCX3. 選單項目 + 看不出畫什麼的運算式" see-through "$(lc_scroll "$LC_DIV" "$LC_MENU{footer}")"
+lc block "LCX4. 沒有資料時換成空狀態" every-one "$(lc_scroll "$LC_DIV" '{spaces.length ? spaces.map((s) => <DropdownMenuItem key={s.id}>{s.name}</DropdownMenuItem>) : <Empty title="沒有 space" />}')"
+lc block "LCX5. 分組裡混了輸入框" every-one "$(lc_scroll "$LC_DIV" "<DropdownMenuGroup><Input />$LC_MENU</DropdownMenuGroup>")"
+lc block "LCX6. 只有小標題,沒有項目" label-only "$(lc_scroll "$LC_DIV" '<DropdownMenuLabel>我的</DropdownMenuLabel>')"
+lc block "LCX7. MenuGroup 自己帶上下 8,再包一層變 16" double-inset "$(lc_scroll "$LC_DIV" "<MenuGroup>$LC_MENU</MenuGroup>")"
+lc block "LCX8. 裡面的 ul 自己又帶上下內距" one-owner "$(lc_scroll "$LC_DIV" "<ul className=\"py-[var(--layout-space-tight)]\">$LC_LI</ul>")"
+lc block "LCX9. 橫排的 ul" stacked "$(lc_scroll 'ul className="flex py-2"' "$LC_LI")"
+lc block "LCX10. 清單項裡只有輸入框" field-in-item "$(lc_scroll "$LC_UL" '{fields.map((f) => <li key={f}><Input /></li>)}')"
+lc block "LCX11. 清單只有一項" several "$(lc_scroll "$LC_UL" '<li><section><Input /></section></li>')"
+lc block "LCX11b. 清單只有一項,裡面只有一列「名稱 + 輸入框」" item-holds-label "$(lc_scroll "$LC_UL" '<li><div className="flex items-start"><ItemLabel>名稱</ItemLabel><Input value={name} /></div></li>')"
+lc block "LCX12. li 不在清單裡" item-needs-list "$(lc_scroll "$LC_DIV" "$LC_LI")"
+lc block "LCX13. 別檔的列元件,這一格沒標成清單" unseen-needs-list "$(lc_scroll "$LC_DIV" "$LC_ROWS")"
+lc block "LCX14. 直排的零件(不是一列)" row-direction "$(lc_scroll "$LC_DIV" '<div className="flex flex-col"><ItemLabel>名稱</ItemLabel><p>說明</p></div>')"
+# 擋:標成清單,裡面不是
+lc block "LCX14b. 只有一列「名稱 + 輸入框」" control-row-several "$(lc_scroll "$LC_DIV" '<div className="flex items-start"><ItemLabel>名稱</ItemLabel><Input value={name} /></div>')"
+lc block "LCX15. 標了清單,其實是輸入框" every-one "$(lc_body "$LC_REGION" "<Input value={q} />$LC_ROWS")"
+lc block "LCX16. 標了清單,其實是一段說明" see-through "$(lc_body "$LC_REGION" "請先選擇範圍$LC_ROWS")"
+lc block "LCX17. 列的後面接一張表單" several "$(lc_body "$LC_REGION" "$LC_ROWS<InviteForm />")"
+lc block "LCX18. 一排設計系統的 Alert" known-design-system "$(lc_body "$LC_LIST" '{alerts.map((a) => <Alert key={a.id} title={a.title} />)}')"
+lc block "LCX19. 一排產品自己的輸入框" known-field-name "$(lc_body "$LC_REGION" '{fields.map((f) => <NameInput key={f} />)}')"
+lc block "LCX20. 清單元件自己帶上下 8(SortableList)" known-design-system "$(lc_body "$LC_REGION" '{groups.map((g) => <SortableList key={g.id} items={g.items} />)}')"
+lc block "LCX20b. 有外框、標了清單,裡面是說明與一個零件" framed-any-part "$(lc_scroll "$LC_FRAME" '<p>說明</p><div className="flex flex-col"><ItemLabel>名稱</ItemLabel><Input /></div>' | sed 's/ScrollArea/section/')"
+lc block "LCX21. 對話框裡沒標成清單" marked "$(lc_body "$LC_DIV" "$LC_MENU")"
+lc block "LCX22. 不在捲動區也不在浮層主體" ancestor "$(lc_scroll "$LC_DIV" "$LC_MENU" | sed 's/ScrollArea/section/')"
 
 echo ""
 echo "=== Summary ==="

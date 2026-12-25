@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { Download, Image as ImageIcon, Link2, Paperclip } from 'lucide-react'
 import { FileUpload, type FileUploadStatus } from './file-upload'
 import { Button } from '@/design-system/components/Button/button'
-import { Empty } from '@/design-system/components/Empty/empty'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { useDemoFiles, RejectedAlert } from './_file-upload-demo'
 
@@ -15,17 +15,23 @@ const meta: Meta<typeof FileUpload> = {
   component: FileUpload,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '接收拖放或檔案選擇並呈現上傳入口，可配合 FileItem 管理進度與錯誤。產品需要新增本機檔案到工作流時使用；既有檔案的預覽改用 FileViewer。' } },
+    docs: { description: { component: '把本機檔案加入表單或工作區時，用 FileUpload。頁面不用上傳、只要列出附件時，用 FileItem。以下範例只在頁面上模擬上傳結果。' } },
   },
 }
 export default meta
 
 const noop = () => {}
 
+// 超過上限的檔案另行通知，避免同一批允許加入的檔案清掉提示。
+function reportOversizedAttachments(files: File[]) {
+  toast({ variant: 'error', title: '以下檔案超過 20 MB', description: files.map(file => file.name).join('、') })
+}
+
 // 單檔上傳:履歷(PDF / Word),5 MB 上限 — LinkedIn / 104 Job 慣例
 // 選檔後列出那一個檔(單檔:再選一次就換掉)、可移除;格式或大小不符時欄位下方出錯誤提示(稽核 L069)
 export const ResumeUpload = {
   name: '單檔上傳',
+  parameters: { docs: { description: { story: '再選一次會換掉原本的檔案。格式不符或超過 5 MB 時，下方會列出沒收下的檔名和原因。' } } },
   render: () => {
     const resume = useDemoFiles({ single: true })
     return (
@@ -34,7 +40,7 @@ export const ResumeUpload = {
           accept=".pdf,.doc,.docx"
           maxSize={5_000_000}
           title="上傳你的履歷"
-          description="PDF / Word 格式,單檔最大 5 MB"
+          description="PDF 或 Word，檔案上限 5 MB"
           files={resume.files}
           fileListMode="compact"
           onUpload={resume.onUpload}
@@ -42,36 +48,6 @@ export const ResumeUpload = {
           onReject={resume.onReject}
         />
         <RejectedAlert rejected={resume.rejected} limit="5 MB" />
-      </div>
-    )
-  },
-}
-
-// 批次上傳:相簿匯入 —— 一次拖進整批照片,逐檔顯示進度
-export const BulkImageUpload = {
-  name: '批次上傳',
-  render: () => {
-    // 選好的相片交給 FileUpload 內建 `files` / `onRemove` 清單(與下方 WithFileList / ButtonVariant 同一條路):
-    // 上傳入口 ↔ 清單的距離、清單列距、移除鈕全由元件依 fileListMode 套用(file-item.spec.md「List wrapper canonical」),story 不手刻 FileItem。
-    type Photo = { id: string; name: string; size?: number; status?: 'completed' }
-    const [files, setFiles] = useState<Photo[]>([])
-    return (
-      <div className="max-w-lg">
-        <FileUpload
-          multiple
-          accept="image/*"
-          title="拖曳相片到這裡,或點擊選取"
-          description="支援 JPG / PNG / GIF,可一次選多張"
-          files={files}
-          fileListMode="compact"
-          onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
-          onUpload={(accepted) =>
-            setFiles((prev) => [
-              ...prev,
-              ...accepted.map((f, i) => ({ id: `photo-${Date.now()}-${i}`, name: f.name, size: f.size, status: 'completed' as const })), // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-            ])
-          }
-        />
       </div>
     )
   },
@@ -91,21 +67,22 @@ const attachmentActions = (file: FileUploadStatus) =>
     </>
   )
 
-// 2026-04-24 canonical:內建 `files` prop — FileUpload own success state display
+// 內建 `files`:傳完的檔案是已上傳的靜態樣式,傳送中與失敗才有進度條和狀態圖示
 // `withActions`:同一份清單加上產品動作(只給「檔案清單鍵盤走法驗證」用,展示的那則照舊不帶)
 const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
     type UploadItem = { id: string; name: string; size?: number; status?: 'uploading' | 'completed' | 'error'; progress?: number; description?: string }
     const [items, setItems] = useState<UploadItem[]>([
       { id: '1', name: '2026-Q1-report.pdf', size: 2_500_000, status: 'completed' },
       { id: '2', name: 'cover-image.png', size: 1_200_000, status: 'uploading', progress: 68 },
-      { id: '3', name: 'malware.exe', status: 'error', description: '檔案類型不允許' },
+      { id: '3', name: '財務附註.xlsx', status: 'error', description: '網路中斷，請移除後重新選取。' },
     ])
     return (
       <div className="max-w-lg">
         <FileUpload
           multiple
           title="上傳附件"
-          description="最多 20 MB / 檔"
+          description="每個附件最多 20 MB"
+          onReject={reportOversizedAttachments}
           maxSize={20_000_000}
           files={items}
           fileListMode="compact"
@@ -123,14 +100,16 @@ const FileListDemo = ({ withActions = false }: { withActions?: boolean }) => {
             ])
           }
         />
-        {withActions && <Toaster />}
+        <Toaster />
       </div>
     )
 }
 
 
+// 只供量測(focus-geometry-browser-audit 量檔案清單的焦點外框)。讀者看「頁首開檔與列上動作」
 export const WithFileList = {
-  name: '內建 files 屬性',
+  name: '附件清單與移除',
+  tags: ['test-only'],
   render: () => <FileListDemo />,
 }
 
@@ -139,9 +118,11 @@ export const WithFileList = {
 const ISSUE_ATTACHMENTS: FileUploadStatus[] = [
   { id: 'att-login-error', name: '登入失敗-錯誤畫面.png', size: 842_000 },
   { id: 'att-api-log', name: 'API 回應紀錄-2026-11-28.json', size: 12_400 },
+  { id: 'att-recording', name: '重現步驟錄影.mp4', size: 18_600_000, status: 'uploading', progress: 68 },
+  { id: 'att-console', name: '主控台紀錄.txt', status: 'error', description: '網路中斷，請移除後重新選取。' },
 ]
 
-function IssueAttachments() {
+function IssueAttachments({ mode = 'compact' }: { mode?: 'compact' | 'rich' }) {
   const openRef = useRef<(() => void) | null>(null)
   const [files, setFiles] = useState<FileUploadStatus[]>(ISSUE_ATTACHMENTS)
   return (
@@ -154,10 +135,11 @@ function IssueAttachments() {
         openRef={openRef}
         multiple
         maxSize={20_000_000}
-        title="拖曳檔案到這裡,或點擊選取"
-        description="截圖、紀錄檔都可以,單檔最大 20 MB"
+        title="將檔案拖到這裡，或點擊選取"
+        description="可加入截圖與紀錄檔，每個檔案最多 20 MB"
+        onReject={reportOversizedAttachments}
         files={files}
-        fileListMode="compact"
+        fileListMode={mode}
         fileActions={attachmentActions}
         onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
         onUpload={(accepted) =>
@@ -174,10 +156,12 @@ function IssueAttachments() {
 
 export const OpenFromPageAndFileActions = {
   name: '頁首開檔與列上動作',
+  args: { mode: 'compact' },
+  argTypes: { mode: { name: '清單樣式', control: { type: 'radio', labels: { compact: '緊湊', rich: '豐富' } }, options: ['compact', 'rich'] } },
   parameters: {
-    docs: { description: { story: '開檔入口不在 FileUpload 自己身上時(附件區標題列的「新增附件」),產品的按鈕呼叫 `openRef.current?.()` 打開同一個選檔視窗;已上傳的檔每列可放產品自己的動作(`fileActions`),排在移除鈕前面。' } },
+    docs: { description: { story: '按「新增附件」或點擊拖放區，都能開啟同一個選檔視窗。一次可以選多個，新檔案接在清單後面。傳完的檔案才有下載與複製連結，這兩項以通知模擬。傳送中和失敗的檔案多一條進度條，失敗時先移除那一列，再選同一個檔案。' } },
   },
-  render: () => <IssueAttachments />,
+  render: ({ mode }: { mode: 'compact' | 'rich' }) => <IssueAttachments mode={mode} />,
 }
 
 // 合約封存後的附件區:上傳停用,但已簽署的檔仍可下載(只有 fileActions、沒有 onRemove 的清單)。只給下方驗證用。
@@ -265,8 +249,8 @@ export const OpenAndFileActionsContract = {
 // 2026-08-05 anchor;story-rules「Technical probe visibility」canonical)。
 export const FileListRemoveFocusContract = {
   name: '移除焦點接力驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:118「移除焦點:在 callback 前把 focus 交給下一項 remove button」
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md「本元件的退路 = 上傳鈕或拖放區」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo />,
@@ -283,8 +267,8 @@ export const FileListRemoveFocusContract = {
 // → 依序走過產品動作再到移除鈕,按產品動作不移除、焦點留在原地(file-upload.spec.md「檔案列的產品動作」)。
 export const FileListKeyboardContract = {
   name: '檔案清單鍵盤走法驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md:225「上 / 下一列,不繞回」
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md「上 / 下一列,不繞回」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <FileListDemo withActions />,
@@ -367,55 +351,35 @@ export const RemoveHoverState = {
   },
 }
 
-// children 覆寫:設計資產匯入的客製文案 / 品牌 logo
-export const CustomChildren = {
-  name: '自訂內容',
-  render: () => {
-    const assets = useDemoFiles()
-    return (
-    <div className="max-w-lg">
-      {/* children 覆寫的正確用法:換 icon(FileUpload 無 icon prop)時仍**消費 Empty SSOT** —
-          字級 / icon 48 / 間距全跟 Empty 不漂移。只改文字用 title/description prop 即可、不必 children;
-          children 是給「換 icon」或「加 icon+title+desc 以外的元素(品牌 logo / 格式 chips)」用。
-          ❌ 反 pattern:hand-build 自訂字級/icon尺寸/間距(= 偏離 Empty 設計語言)。 */}
-      <FileUpload accept="image/*,.svg,.fig" multiple files={assets.files} fileListMode="compact" onUpload={assets.onUpload} onRemove={assets.onRemove}>
-        <Empty
-          icon={ImageIcon}
-          title="匯入你的設計資產"
-          description="支援 SVG / PNG / .fig 檔案 · 一次最多 50 個"
-        />
-      </FileUpload>
+// 放進 Field 就跟著它:停用、唯讀、出錯、名稱(file-upload.spec.md「放進 Field」)
+const SIGNED_COPY: FileUploadStatus[] = [{ id: 'signed', name: '簽署頁.pdf', size: 182_000, status: 'completed' }]
+export const FollowsFieldContract = {
+  name: '放進 Field 跟著停用、唯讀、出錯(回歸鎖)',
+  // @example-basis: packages/design-system/src/components/FileUpload/file-upload.spec.md「放進 Field」只留檔案清單:不畫拖放區或按鈕、沒有移除鈕
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">
+      <Field data-case="disabled" disabled><FieldLabel>合約附件(送審中)</FieldLabel><FileUpload /></Field>
+      <Field data-case="disabled-button" disabled><FieldLabel>報價單(送審中)</FieldLabel><FileUpload variant="button" /></Field>
+      <Field data-case="readonly" mode="readonly"><FieldLabel>已簽署的合約</FieldLabel><FileUpload files={SIGNED_COPY} onRemove={() => {}} /></Field>
+      <Field data-case="readonly-empty" mode="readonly"><FieldLabel>補充文件</FieldLabel><FileUpload /></Field>
+      <Field data-case="invalid" invalid><FieldLabel>身分證影本</FieldLabel><FileUpload /><FieldError>請上傳身分證影本</FieldError></Field>
+      <Field data-case="normal"><FieldLabel>其他附件</FieldLabel><FileUpload /></Field>
     </div>
-    )
-  },
-}
-
-// variant="button":表單內緊湊上傳(*試算表檔案欄位場景)— 大 dropzone 太重時用按鈕觸發,
-// 檔案清單在按鈕下方(form compact 靜態)。2026-06-03 加 — FileUpload 常出現在 form。
-export const ButtonVariant = {
-  name: '按鈕觸發(表單內)',
-  render: () => {
-    type Item = { id: string; name: string; size?: number; status?: 'completed' }
-    const [items, setItems] = useState<Item[]>([
-      { id: '1', name: 'UXP T-Phone.xlsx', size: 1_800_000, status: 'completed' },
-    ])
-    return (
-      <div className="max-w-md">
-        <FileUpload
-          variant="button"
-          buttonLabel="Choose spreadsheet file" // i18n-allow: story label
-          accept=".xls,.xlsx,.csv"
-          files={items}
-          fileListMode="compact"
-          onRemove={(id) => setItems((prev) => prev.filter((i) => i.id !== id))}
-          onUpload={(accepted) =>
-            setItems((prev) => [
-              ...prev,
-              ...accepted.map((f, i) => ({ id: `n-${Date.now()}-${i}`, name: f.name, size: f.size, status: 'completed' as const })), // @nondeterministic-ok: 使用者操作後才產生,初次渲染和截圖都不會有(見 check_story_determinism.sh)
-            ])
-          }
-        />
-      </div>
-    )
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const at = (name: string) => canvasElement.querySelector<HTMLElement>(`[data-case="${name}"]`)!
+    const trigger = (name: string) => at(name).querySelector<HTMLElement>('[data-file-upload-owner]')
+    await expect(trigger('disabled')).toHaveAttribute('aria-disabled', 'true')
+    await expect(trigger('disabled-button')).toBeDisabled()
+    for (const name of ['readonly', 'readonly-empty']) {
+      await expect(trigger(name), `${name}:沒有開檔的東西`).toBeNull()
+      await expect(at(name).querySelector('input[type="file"]')).toBeNull()
+    }
+    await expect(at('readonly')).toHaveTextContent('簽署頁.pdf')
+    await expect(within(at('readonly')).queryByRole('button', { name: /^移除/ })).toBeNull()
+    await expect(at('readonly-empty')).toHaveTextContent(/-$/)
+    await expect(getComputedStyle(trigger('invalid')!).borderTopColor).not.toBe(getComputedStyle(trigger('normal')!).borderTopColor)
+    await expect(within(at('invalid')).getByRole('button', { name: /^身分證影本 / })).toHaveAccessibleDescription('請上傳身分證影本')
   },
 }

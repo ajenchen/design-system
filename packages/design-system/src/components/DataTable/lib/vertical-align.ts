@@ -162,7 +162,7 @@ export function splitExtraContentHits(
  * (三區同一列依 data-row-index 合併,列高取三區最大)、第一行盒 `[data-dt-cell-box]`(值 = 欄 id;編輯中的格沒有盒、不讀)、
  * DS 兩行格 `[data-table-cell-text][data-item-desc]`(量它的外層 = DataTableCellContent 根節點,含上下透明框)。
  * 格子裡的表格是另一張表:最近的表格根節點(`[data-data-table-outer]`)不是 `root` 的一律略過。
- * 第一行(`lineOff`)= 盒裡最上面那一行字(看得見的文字節點、字面盒最上緣;略過 `.sr-only` 與錯誤提示 `[role="alert"]`);
+ * 第一行(`lineOff`)= 盒裡最上面那一行字(看得見的文字節點、字面盒最上緣;略過 `.sr-only`、錯誤提示 `[data-dt-cell-error]` 與產品自己的 `[role="alert"]`);
  * 一個字都沒有才取最上面的控件(按鈕 / 勾選 / 開關 / 圖片 / 圖示 / 輸入框)—— 同 I14 量第一行的取法(先字、後控件)。
  * `boxHeight` = 版面盒高(data-table.tsx 傳 lib/layout-box.ts 那一支;列高也用它量);一個盒都沒有 → null(量不到,不判)。
  * 本函式必須自給自足(只用參數與 DOM):量測閘用 `toString()` 注入頁面執行。
@@ -178,7 +178,7 @@ export function readMiddleRowCells(root: Element, boxHeight: (el: Element) => nu
     const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const p = n.parentElement
-      if (!n.textContent?.trim() || !p || p.closest('.sr-only, [role="alert"]') || getComputedStyle(p).visibility === 'hidden') continue
+      if (!n.textContent?.trim() || !p || p.closest('.sr-only, [role="alert"], [data-dt-cell-error]') || getComputedStyle(p).visibility === 'hidden') continue
       const range = document.createRange()
       range.selectNodeContents(n)
       Array.from(range.getClientRects()).forEach(take)

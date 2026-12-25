@@ -8,7 +8,7 @@
  *   2. `overflowEl` 不被 ResizeObserver observe,first calc 用 fallback 後不會 recalc
  *   (1)(2) 在一般文字 Tag 那條路當時沒修,一直留到 2026-10-13 —— DataTable 標籤格一點就變「+2」(待辦 Q1)才在
  *    `../OverflowIndicator/overflow-tag-list.tsx` 拆掉:「+N」恆渲染、量真的寬,也被觀察。頭像堆疊仍走本檔公式。
- *   3. `offsetWidth` 不減 overlap(當時 `-ml-0.5`) → measurement 偏保守
+ *   3. `offsetWidth` 不減 overlap(當時 「-ml-0.5」) → measurement 偏保守
  *   4. **架構違反**:`MultiPersonDisplay` display path 用 canvas-based 算 / Combobox edit path 用 DOM offsetWidth
  *      → 同 cell width 兩 path 不同結果 → user 指出同寬 cell overflow 時間不一樣,SSOT 根本被違反
  *
@@ -19,7 +19,7 @@
  * firstAvatar + (visible - 1) * (avatar - overlap) + overflowChip <= available
  * ```
  * - `firstAvatar`:第一個 avatar 全寬 = `avatarPx`
- * - subsequent items:`avatar - overlap`(stack `-ml-0.5` 視覺等同 measurement subtract)
+ * - subsequent items:`avatar - overlap`(stack 「-ml-0.5」 視覺等同 measurement subtract)
  * - `overflowChip`:若有 hidden,留 +N chip 空間;最後一個 visible item 不需留(`remaining === 0`)
  *
  * **Why centralize**:M14 mechanical guard against future drift。`MultiPersonDisplay` +
@@ -32,7 +32,7 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -92,32 +92,59 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
   lg: 24,
 }
 
-/** 外框開銷的快取:同一次量測生命週期(一個 effect)裡量一次就夠,外框的 padding / 邊框 / 同排的箭頭與清除鈕不隨欄寬變。 */
+/** 外框開銷的快取(只有依內容寬那條路用):同一次量測生命週期(一個 effect)裡量一次就夠,外框的 padding / 邊框 / 同排的箭頭與清除鈕不隨欄寬變。 */
 export interface StackChromeCache { chromePx: number | null }
+
+/** 依內容寬(`width="hug"` → `w-fit`,field-wrapper.tsx `fieldWrapperStyles`)的欄位外框;使用端用 className 改成別的寬時 class 已被合併掉,就不算 */
+const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
+  const wrapper = slot.closest<HTMLElement>('[data-field-mode]')
+  return wrapper?.classList.contains('w-fit') ? wrapper : null
+}
+
+/**
+ * 量測要觀察的元素 —— 寬度不隨「畫了幾顆」變的那一個:依內容寬 = 外框所在的容器(外框自己跟著內容縮,看它等於看自己的輸出);
+ * 其餘 = 這一格(寬由外層決定)。
+ */
+export const stackObserveTarget = (slot: HTMLElement): HTMLElement => hugWrapperOf(slot)?.parentElement ?? slot
+
+/** 容器裡能分給外框的寬 = 容器的內容寬(不含內距),橫排時再扣同排的兄弟與間距。會長的兄弟(flex-grow)吃的是剩下的空間,不扣。 */
+function containerRoomPx(container: HTMLElement, wrapper: HTMLElement): number {
+  const content = layoutContentInlineSize(container)
+  const cs = getComputedStyle(container)
+  if (!cs.display.endsWith('flex') || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'nowrap') return content
+  const siblings = Array.from(container.children).filter((el) => {
+    if (el === wrapper) return false
+    const s = getComputedStyle(el)
+    return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'
+  })
+  const taken = siblings.reduce((sum, el) => (parseFloat(getComputedStyle(el).flexGrow) > 0 ? sum : sum + layoutOuterInlineSize(el)), 0)
+  return content - taken - siblings.length * (parseFloat(cs.columnGap) || 0)
+}
 
 /**
  * 頭像堆疊「被分配到的寬」—— **不隨畫了幾顆變**(view 與 edit 兩條路徑共用這一支,2026-10-28 前 edit 另量自己那一格)。
  *
+ * 填滿寬與固定寬:外框的寬由外層決定,這一格自己的內容寬就是答案。
+ *
  * 依內容寬(`width="hug"`)的欄位外框是 `w-fit`,寬度由內容決定:量外框、或量外框裡那一格,都是在量自己的輸出 ——
  * 少畫一顆 → 變窄 → 再少畫一顆,最後停在「1 顆 + +N」(2026-09-07 B1 在檢視態拆過;編輯態一直沒拆,r-F3 缺陷 K:
  * 依內容寬的編輯欄位 2 人只剩「+2」、6 人只畫 4 顆)。拆法是找一個不隨內容變的量:
- *     可用寬 = 外框所在容器的寬 − 外框開銷
+ *     可用寬 = 外框所在容器分得給它的寬(`containerRoomPx`)− 外框開銷
  *     外框開銷 = 外框現在的寬 − 這一格的內容寬
- * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。填滿寬時與「量這一格的內容寬」逐像素相同(外框寬由容器決定);
- * 沒有 Field 外框(找不到 `[data-field-mode]`)時就是這一格的內容寬(那時這一格的寬由外層決定)。
+ * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。這條算式只給依內容寬用:它看不到容器裡其他東西怎麼分空間,
+ * 拿去量填滿寬的欄位,容器有內距或同排有標籤時就會多算、把「+N」擠出欄位外。
+ *
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
  * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
  */
 export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCache): number {
   // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
-  // 修前只扣左右內距、沒扣框線;這一格(Tag 區 / 頭像堆疊那一格)沒有框線,兩者相同
   const slotContentW = () => layoutContentInlineSize(slot)
-  const wrapper = slot.closest<HTMLElement>('[data-field-mode]')
-  const containingBlock = wrapper?.parentElement ?? null
-  if (!wrapper || !containingBlock) return Math.max(0, slotContentW())
-  // 先用一次便宜的讀取確認版面好了沒;外框開銷快取後,之後每次只讀這一個整數(DataTable 一次欄寬變動會喚醒視窗內每一格,2026-09 CPU 剖析)
-  const rawAvail = containingBlock.clientWidth
-  if (rawAvail <= 0) { cache.chromePx = null; return 0 }
+  const wrapper = hugWrapperOf(slot)
+  const container = wrapper?.parentElement ?? null
+  if (!wrapper || !container) return Math.max(0, slotContentW())
+  // 容器還沒有寬 = 版面沒好:不量外框開銷、不快取
+  if (container.clientWidth <= 0) { cache.chromePx = null; return 0 }
   if (cache.chromePx === null) cache.chromePx = layoutBorderBox(wrapper).width - slotContentW()
-  return rawAvail - cache.chromePx
+  return Math.max(0, containerRoomPx(container, wrapper) - cache.chromePx)
 }

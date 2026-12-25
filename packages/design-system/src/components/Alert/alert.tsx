@@ -1,9 +1,9 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '@/design-system/components/Notice/notice'
+import { useFocusLayer } from '@/design-system/lib/overlay-focus-return'
 
 /**
  * Alert — inline / fixed 通知
@@ -14,7 +14,7 @@ import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '
  *
  * ── Appearance ──
  * subtle: 淺底色 + 四邊 1px border(色相 text 色 = icon 同色,見下方 SUBTLE_CONTAINER 註)。不設 data-theme,跟隨頁面。
- * solid: 跟 Toast 對齊:
+ * solid: neutral / info / error / warning 跟 Toast 對齊;success 的底色見 alert.spec.md:
  *   neutral → data-theme={inverse} + bg-surface-raised（同層翻轉）
  *   info/success/error → bg on outer, data-theme="dark" on inner
  *   warning → bg on outer, data-theme="light" on inner
@@ -24,7 +24,7 @@ import { Notice, useInverseTheme, SUBTLE_ICON_COLOR, type NoticeVariant } from '
  * fixed: 無圓角,full-width,無 border
  */
 
-// border 用 `--{hue}-text`(= icon 同色,2026-06-15 user 拍板,登記簿 J16;直接共用 hue-text,不開新 token)。
+// border 用 `--{hue}-text`(= icon 同色,AI 推導,登記簿 J16;直接共用 hue-text,不開新 token)。
 // 原借 `--{hue}-hover`(互動狀態 token)當靜態 border 是語意 smell + 跟 icon 不同色;
 // 改共用 hue-text(SUBTLE_ICON_COLOR 用的同一顆,blue-7 等)→ 0 新 token + border/icon cohesion。
 const SUBTLE_CONTAINER: Record<NoticeVariant, string> = {
@@ -71,7 +71,7 @@ export interface AlertProps
   endContent?: React.ReactNode
   /**
    * 顯示關閉鈕(預設 true)。**需同時傳 `onDismiss` 才會渲染 X** — Alert 是 controlled-only
-   * (不自我移除),無 handler 的 X 是死按鈕(2026-07-05 D4;對齊 Polaris Banner / Ant Alert)。
+   * (不自我移除),無 handler 的 X 是死按鈕(2026-07-05 D4)。
    * 條件判斷 SSOT 在 Notice(notice.tsx `showDismiss`),Alert 原樣 forward。
    */
   dismissible?: boolean
@@ -95,15 +95,18 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       dismissible,
       onDismiss,
       className,
+      onFocusCapture,
       ...props
     },
     ref,
   ) => {
     const inverseTheme = useInverseTheme()
+    // 自己消失時還焦點(alert.spec.md「A11y 預設」):按 × 或句中連結讓 Alert 不見 → 回進來之前的那一顆
+    const focusLayer = useFocusLayer<HTMLDivElement>(ref, onFocusCapture)
     const isSolid = appearance === 'solid'
     const iconClassName = !isSolid ? SUBTLE_ICON_COLOR[variant] : undefined
 
-    // ── Live region 由 wrapping consumer 擁有(WAI-ARIA + Atlassian / Polaris / Material 共識) ──
+    // ── Live region 由 wrapping consumer 擁有 ──
     // Alert 是 outer host —— 自己擁有 role + aria-live;Notice(inner layout)不再帶 role,
     // 避免 nested live region 造成 screen reader 重複朗讀。
     // - error / warning → role="alert" + aria-live="assertive"(中斷,使用者必須立刻知道)
@@ -134,7 +137,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     if (!isSolid) {
       return (
         <div
-          ref={ref}
+          {...focusLayer}
           role={liveRole}
           aria-live={liveLevel}
           className={cn(alertVariants({ placement }), SUBTLE_CONTAINER[variant], className)}
@@ -149,7 +152,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     if (variant === 'neutral') {
       return (
         <div
-          ref={ref}
+          {...focusLayer}
           role={liveRole}
           aria-live={liveLevel}
           data-theme={inverseTheme}
@@ -164,7 +167,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     // ── Solid 有色相: bg outer + data-theme inner ──
     return (
       <div
-        ref={ref}
+        {...focusLayer}
         role={liveRole}
         aria-live={liveLevel}
         className={cn(alertVariants({ placement }), SOLID_HUE_BG[variant], className)}
@@ -193,7 +196,7 @@ export const alertMeta = {
     error: { purpose: '錯誤但非阻斷(系統錯誤可重試、API 失敗摘要);aria-live=assertive' },
   },
   sizes: {},
-  states: ['default'], // 2026-06-11 R2:Alert 本體無互動 state(spec L183 明文無 disabled;dismiss 互動屬內部 Button),
+  states: ['default'], // 2026-06-11 R2:Alert 本體無互動 state(alert.spec.md「邊界案例」明文無 disabled;dismiss 互動屬內部 Button),
   tokens: {
     bg: ['bg-error', 'bg-error-subtle', 'bg-info', 'bg-info-subtle', 'bg-muted', 'bg-success', 'bg-success-subtle', 'bg-surface-raised', 'bg-warning', 'bg-warning-subtle'],
     fg: ['text-foreground'],

@@ -19,6 +19,11 @@
 //      setup 裝的那一份(.local-browsers)→ 環境變數 PLAYWRIGHT_BROWSERS_PATH 指的那一份 → 使用者快取,第一個對版的就用它的執行檔
 //     (executablePath);映像只有別版時不會再撞上。一份都找不到才交給 Playwright 自己找;它也找不到時,錯誤第一行改寫成
 //      要的 revision 與一行安裝法(INSTRUMENT-FAIL 的摘要只印第一行),原文接在後面不丟。呼叫端自己給 executablePath / channel 的照原樣。
+//   4. findSystemChromium(2026-12-19,0.1.0-beta.168 系統瀏覽器):setup 裝的那一份(CDN 或 playwrightBrowserMirror 裝進來的都是它)找不到時,
+//      audit:a11y 放棄量測之前先找這台電腦已經裝好的 Google Chrome / Microsoft Edge —— 只看 Playwright 的 channel 'chrome' / 'msedge'
+//      找的那幾個固定路徑(playwright-core lib/server/registry/index.js _createChromiumChannel)檔案在不在,不下載、不執行;找到就以
+//      executablePath 交給 launchProvisionedChromium(上一條「呼叫端給 executablePath 照原樣」)。封閉網路的開發機多半有公司裝的 Chrome / Edge;
+//      版本不是鎖定的那一版,所以 audit:a11y 每次印出用的是哪一個瀏覽器與版本。
 //
 // ── 取捨:宣告封閉網路時,瀏覽器下載不到不讓 setup:all 失敗(BL-021 × BL-516;這段是唯一住處)──
 //   瀏覽器從 Playwright 的 CDN 下載,不經 npm registry,也不經 governance/npm-registry.json 設定的鏡像。封閉網路 / 只開 npm 的環境
@@ -26,21 +31,30 @@
 //   這類消費者連相依套件裝好、治理檢查跑完的 setup:all 都過不了 —— 而瀏覽器只有 audit:a11y 一支在用。所以:
 //     · 只有 readNpmRegistryPolicy(root).closedNetwork === true(消費者在 governance/npm-registry.json 明寫 "closedNetwork": true)
 //       時,安裝程式失敗(結束碼非 0 / 起不來)→ 不丟錯,回 { status: 'unavailable', notice };呼叫端印那一行提醒
-//      (GOV-PLAYWRIGHT-NOTICE):這台機器跑不了 npm run audit:a11y、要在連得到 CDN 的地方跑哪一行補。只看 closedNetwork,
-//       不另要求 mirror(宣告封閉網路與用不用鏡像是兩件事)。
+//       GOV-PLAYWRIGHT-NOTICE，列出安裝結果與補裝指令。僅依 closedNetwork 判斷，不要求另設鏡像。
 //     · 沒宣告 → 下載失敗照舊丟錯、setup:all 失敗。不做「連不到就自動降級」:那樣有人只要擋掉 CDN,就能讓所有人的
 //       a11y 量具默默不見(與 npm-registry-mirror.mjs「封閉網路宣告」同一條原則)。
 //     · 宣告了也只放寬「下載」這一步:安裝程式跑完但讀回對不上版本、找不到 CLI、解析器判定被竄改,照舊丟錯。
-//     · 少的是本機的 a11y 量具,不是 a11y 檢查本身:產品 repo 的 Verify consumer(.github/workflows/audit.yml)照常在 CI 量;
-//       本機要量就照提醒在連得到 CDN 的地方補裝(給人看的說明在範本 docs/05-troubleshooting.md「Playwright 瀏覽器」)。
-//   Linux 上 setup 另帶 --with-deps(裝 Chromium 要的系統函式庫,要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;
+//     · BL-576。安裝結果、鏡像設定與本次量測分開報告。啟動順序見 resolveLaunchPlaywrightRuntime，
+//       系統瀏覽器與無法量測時的判定見 audit-consumer-a11y.mjs browserMeasurementPlan。
+//   Linux 上 setup 另裝 Chromium 要的系統函式庫(要 root / sudo),讓讀回 `--version` 的結果代表「起得來」;
 //   封閉網路裡 apt 也連不到時一樣走上面的提醒。
+//   系統函式庫的 apt 只讀發行版自己簽章的來源(BL-587 同族,0.1.0-beta.168):Playwright 的 --with-deps / install-deps 自己叫
+//   `apt-get update`(playwright-core server/registry/dependencies.js:不是 root 就 `sudo -- sh -c`,收不到 -o,sudo 又清掉 APT_CONFIG),
+//   會一併刷新執行機內建、用不到的第三方來源(例 GitHub runner 的 packages.microsoft.com),那個來源回 403 → exit 100 → 產品 setup 整步失敗。
+//   做法同 DS 自己 CI 那一步(.github/workflows 的「Install Chromium's system libraries from Ubuntu's signed archive only」,選法逐條對應):
+//   /etc/apt/sources.list.d(APT_SOURCE_PARTS_DIR)裡每一段都由發行版套件庫金鑰簽章的 .sources 檔抄進暫存資料夾,寫一份只讀它們的 apt 設定,
+//   以 APT_CONFIG 交給 `playwright install-deps chromium`(root 直接帶;不是 root 走 `sudo -- env APT_CONFIG=… node …`,讓 sudo 之後的
+//   Playwright 是 root、直接 sh -c 呼叫 apt 並繼承它),再 `install chromium` 下載。和 DS CI 不同處:不寫 /etc/apt(產品 setup 也跑在開發者
+//   自己的機器上,不改系統設定;APT::Get::List-Cleanup false = 其他來源已下載的清單不刪);金鑰多認 Debian 的(範本 .gitlab-ci.yml 的 node 映像
+//   是 Debian);找不到這種 .sources 檔(舊式一行 sources.list、非 Debian 系)或不是 root 又沒有 sudo → 印一行 ℹ️、照 Playwright 原本的
+//   --with-deps(與改前相同,不擋)。closedNetwork 的取捨不變:任一步沒裝成照上面的提醒 / 丟錯。
 
 import { spawnSync } from 'node:child_process'
-import { accessSync, constants, lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { arch as hostArchitecture, cpus } from 'node:os'
-import { dirname, isAbsolute, join, parse, relative, resolve, sep, win32 } from 'node:path'
+import { arch as hostArchitecture, cpus, tmpdir } from 'node:os'
+import { delimiter, dirname, isAbsolute, join, parse, relative, resolve, sep, win32 } from 'node:path'
 
 const EXECUTABLE_LAYOUTS = Object.freeze({
   darwin: Object.freeze({
@@ -392,10 +406,98 @@ export function verifyPlaywrightBrowserReadback({
 
 /** 封閉網路下載不到時印的那一行(單行;failure 只取第一行)。 */
 export function closedNetworkPlaywrightBrowserNotice({ required = null, configPath = 'governance/npm-registry.json', failure = '' } = {}) {
-  return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}:已宣告封閉網路(${configPath} 的 closedNetwork),`
-    + `${describeRequiredBrowser(required)}這次沒裝成(${firstLine(failure) || '安裝程式失敗'};瀏覽器從 Playwright 的 CDN 下載,不經 npm 鏡像)`
-    + ` —— setup 照常完成,但這台機器跑不了 npm run audit:a11y(CI 的 Verify consumer 照常量)。`
-    + `要補:在連得到 Playwright CDN 的網路,於 repo 根目錄跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}(說明見 docs/05-troubleshooting.md「Playwright 瀏覽器」)`
+  return `⚠️  ${PLAYWRIGHT_BROWSER_NOTICE_CODE}: ${configPath} 已宣告 closedNetwork。`
+    + `${describeRequiredBrowser(required)}這次未安裝成功（${firstLine(failure) || '安裝程式失敗'}）。`
+    + 'setup 可繼續。瀏覽器能否量測，以 npm run audit:a11y 的實際結果為準。'
+    + '若稽核僅執行靜態檢查，請核對本機瀏覽器或瀏覽器鏡像設定。'
+    + `可連線到 Playwright CDN 時可跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND}，詳見 docs/05-troubleshooting.md「Playwright 瀏覽器」。`
+}
+
+/** apt 的 deb822 來源資料夾(系統預設位置;測試注入別的資料夾)。 */
+export const APT_SOURCE_PARTS_DIR = '/etc/apt/sources.list.d'
+/** 發行版自己的套件庫金鑰:Ubuntu(GitHub runner、Playwright 映像)與 Debian(node 官方映像,範本 .gitlab-ci.yml)。 */
+export const DISTRO_ARCHIVE_KEYRINGS = Object.freeze([
+  '/usr/share/keyrings/ubuntu-archive-keyring.gpg',
+  '/usr/share/keyrings/debian-archive-keyring.gpg',
+])
+
+/**
+ * 一份 deb822 .sources 檔是否每一段都由發行版套件庫金鑰簽章(同 DS CI 那段 awk:跳過 # 開頭;Types: 數段數;
+ * Signed-By: 是發行版金鑰的段數要等於段數,且沒有任何別的 Signed-By)。
+ */
+export function isDistroSignedAptSource(text) {
+  let stanzas = 0
+  let distro = 0
+  let other = 0
+  for (const raw of String(text).split('\n')) {
+    if (raw.startsWith('#')) continue
+    if (/^types:/i.test(raw)) stanzas += 1
+    else if (/^signed-by:/i.test(raw)) {
+      const value = raw.replace(/^[^:]*:[ \t]*/, '').replace(/[ \t\r]+$/, '')
+      if (DISTRO_ARCHIVE_KEYRINGS.includes(value)) distro += 1
+      else other += 1
+    }
+  }
+  return stanzas > 0 && distro === stanzas && other === 0
+}
+
+/** 只讀 parts 那個資料夾的 apt 設定(APT_CONFIG 的主設定檔;apt.conf.d 先讀、這份後讀蓋過)。 */
+export function distroOnlyAptConfig(parts) {
+  return [
+    'Dir::Etc::sourcelist "/dev/null";',
+    `Dir::Etc::sourceparts "${parts}";`,
+    'APT::Get::List-Cleanup "false";',
+    'Dir::Cache::pkgcache "";',
+    'Dir::Cache::srcpkgcache "";',
+    '',
+  ].join('\n')
+}
+
+/**
+ * 把 partsDir 裡發行版簽章的 .sources 檔抄進暫存資料夾、寫好 apt 設定。一個都沒有(或讀不到資料夾)回 null。
+ * @returns {{ config: string, kept: string[], cleanup: () => void } | null}
+ */
+export function prepareDistroOnlyApt({ partsDir = APT_SOURCE_PARTS_DIR, temporaryRoot = tmpdir() } = {}) {
+  let names
+  try {
+    names = readdirSync(partsDir).filter((name) => name.endsWith('.sources')).sort()
+  } catch {
+    return null
+  }
+  const kept = names.filter((name) => {
+    try {
+      const path = join(partsDir, name)
+      return statSync(path).isFile() && isDistroSignedAptSource(readFileSync(path, 'utf8'))
+    } catch {
+      return false
+    }
+  })
+  if (kept.length === 0) return null
+  const directory = mkdtempSync(join(temporaryRoot, 'ds-apt-distro-only-'))
+  const cleanup = () => rmSync(directory, { recursive: true, force: true })
+  const parts = join(directory, 'sources.list.d')
+  if (/["\n]/.test(parts)) {
+    cleanup()
+    return null
+  }
+  mkdirSync(parts)
+  for (const name of kept) writeFileSync(join(parts, name), readFileSync(join(partsDir, name)))
+  const config = join(directory, 'apt.conf')
+  writeFileSync(config, distroOnlyAptConfig(parts))
+  return { config, kept, cleanup }
+}
+
+function executableOnPath(name, pathValue) {
+  for (const directory of String(pathValue ?? '').split(delimiter)) {
+    if (!directory) continue
+    try {
+      accessSync(join(directory, name), constants.X_OK)
+      return true
+    } catch {
+      // 下一個
+    }
+  }
+  return false
 }
 
 /**
@@ -413,6 +515,10 @@ export function provisionPlaywrightBrowsers({
   resolver = resolveProvisionedPlaywrightRuntime,
   trustArgs,
   registryPolicy,
+  // withDeps 時系統函式庫的 apt 只讀這個資料夾裡發行版簽章的來源(見檔頭;測試注入)
+  aptSourcePartsDir = APT_SOURCE_PARTS_DIR,
+  uid = process.getuid?.(),
+  report = (line) => console.error(line),
 } = {}) {
   if (typeof requestedRoot !== 'string' || requestedRoot.length === 0) throw new Error('Playwright setup blocked:repository root is required')
   if (typeof withDeps !== 'boolean') throw new Error('Playwright setup blocked:withDeps must be a boolean')
@@ -426,6 +532,10 @@ export function provisionPlaywrightBrowsers({
   const setupEnvironment = {
     ...Object.fromEntries(Object.entries(environment).filter(([name, value]) => value !== undefined && !BLOCKED_PLAYWRIGHT_ENVIRONMENT.test(name))),
     PLAYWRIGHT_BROWSERS_PATH: '0',
+    // 公司內部的瀏覽器鏡像只認提交的 governance/npm-registry.json(BL-576;上一行已剝掉環境裡的同名變數)
+    ...(typeof registryPolicy.playwrightBrowserMirror === 'string' && registryPolicy.playwrightBrowserMirror
+      ? { PLAYWRIGHT_DOWNLOAD_HOST: registryPolicy.playwrightBrowserMirror }
+      : {}),
   }
   const currentRuntime = () => resolver({ repoRoot: root, environment: setupEnvironment })
   // Provisioner semantics:this script's job is to CREATE the pinned runtime, so a
@@ -458,19 +568,51 @@ export function provisionPlaywrightBrowsers({
     // 傳進下載子行程(NODE_EXTRA_CA_CERTS 多信任它指的 CA;Linux 上 SSL_CERT_FILE / SSL_CERT_DIR 改由它們指定系統憑證庫的位置)。
     // Playwright CLI 以不帶 options 的 child_process.fork() 開下載子行程,execArgv 預設 = process.execArgv,旗標會傳下去
     //(依據與出處:scripts/lib/verified-exact-npm-runtime.mjs「TLS 信任錨」段;fork 呼叫形狀由 test-verified-exact-npm-runtime.mjs 守)。
-    const result = runner(process.execPath, [...trustArgs, cli, 'install', ...(withDeps ? ['--with-deps'] : []), 'chromium'], {
+    const spawnOptions = (env) => ({
       cwd: root,
-      env: setupEnvironment,
+      env,
       shell: false,
       // 下載進度是診斷,不是程式輸出:子行程的 stdout 轉到本行程的 stderr,stdout 留給呼叫端(同 runClosedBootstrapStep)。
       stdio: ['inherit', 2, 'inherit'],
       windowsHide: true,
     })
-    const failure = result?.error
+    const failureOf = (result) => result?.error
       ? firstLine(result.error.message)
       : result?.status !== 0
         ? `exit ${result?.signal || result?.status || 'without a status'}`
         : null
+    let failure = null
+    let failedResult = null
+    let installArgs = ['install', ...(withDeps ? ['--with-deps'] : []), 'chromium']
+    if (withDeps) {
+      const apt = prepareDistroOnlyApt({ partsDir: aptSourcePartsDir })
+      const asRoot = uid === 0
+      if (apt && (asRoot || executableOnPath('sudo', setupEnvironment.PATH))) {
+        try {
+          report(`· Chromium 的系統函式庫:apt 只讀發行版套件庫金鑰簽章的來源(${apt.kept.join(', ')}),`
+            + '其他來源(例 packages.microsoft.com)這一步不刷新、不讀')
+          const deps = asRoot
+            ? runner(process.execPath, [...trustArgs, cli, 'install-deps', 'chromium'], spawnOptions({ ...setupEnvironment, APT_CONFIG: apt.config }))
+            : runner('sudo', ['--', 'env', `APT_CONFIG=${apt.config}`, process.execPath, ...trustArgs, cli, 'install-deps', 'chromium'], spawnOptions(setupEnvironment))
+          const depsFailure = failureOf(deps)
+          if (depsFailure) {
+            failure = `install-deps(系統函式庫)${depsFailure}`
+            failedResult = deps
+          }
+        } finally {
+          apt.cleanup()
+        }
+        installArgs = ['install', 'chromium']
+      } else {
+        apt?.cleanup()
+        report(`ℹ️  Chromium 的系統函式庫:${apt ? '不是 root、也沒有 sudo' : `${aptSourcePartsDir} 沒有每一段都由發行版套件庫金鑰簽章的 .sources 檔`},`
+          + '照 Playwright 原本的 --with-deps 裝(apt 讀全部來源;任一個來源回錯就會失敗)')
+      }
+    }
+    if (!failure) {
+      failedResult = runner(process.execPath, [...trustArgs, cli, ...installArgs], spawnOptions(setupEnvironment))
+      failure = failureOf(failedResult)
+    }
     if (failure) {
       const required = readRequiredPlaywrightBrowser(root)
       if (registryPolicy.closedNetwork === true) {
@@ -483,13 +625,38 @@ export function provisionPlaywrightBrowsers({
       }
       throw new Error(`Playwright setup failed:${failure}(${describeRequiredBrowser(required)} 沒裝成;`
         + `連不到 Playwright CDN 的封閉網路請在 governance/npm-registry.json 宣告 "closedNetwork": true,或在連得到的網路跑 ${PLAYWRIGHT_BROWSER_INSTALL_COMMAND})`,
-      { cause: result?.error })
+      { cause: failedResult?.error })
     }
     runtime = currentRuntime()
   }
 
   if (!runtime) throw new Error('Playwright setup completed without an exact-revision browser readback')
   return { status: 'ready', runtime: verifyPlaywrightBrowserReadback({ root, runtime, environment: setupEnvironment, runner }) }
+}
+
+/**
+ * 系統裝的 Chrome / Edge:Playwright channel 'chrome' / 'msedge' 的穩定版固定路徑(playwright-core 1.59 lib/server/registry/index.js
+ * _createChromiumChannel;win32 的前綴照它的順序:LOCALAPPDATA → PROGRAMFILES → PROGRAMFILES(X86) → HOMEDRIVE\Program Files(與 (x86)))。
+ * 先 Chrome 後 Edge;每個候選只問檔案在不在(exists 給測試注入)。
+ */
+export const SYSTEM_CHROMIUM_CHANNELS = Object.freeze([
+  Object.freeze({ channel: 'chrome', label: 'Google Chrome', linux: ['/opt/google/chrome/chrome'], darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'], win32Suffix: '\\Google\\Chrome\\Application\\chrome.exe' }),
+  Object.freeze({ channel: 'msedge', label: 'Microsoft Edge', linux: ['/opt/microsoft/msedge/msedge'], darwin: ['/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'], win32Suffix: '\\Microsoft\\Edge\\Application\\msedge.exe' }),
+])
+
+/** @returns {null | { channel: 'chrome'|'msedge', label: string, executablePath: string }} */
+export function findSystemChromium({ platform = process.platform, environment = process.env, exists = existsSync } = {}) {
+  for (const entry of SYSTEM_CHROMIUM_CHANNELS) {
+    const candidates = platform === 'win32'
+      ? [environment.LOCALAPPDATA, environment.PROGRAMFILES, environment['PROGRAMFILES(X86)'],
+          environment.HOMEDRIVE && `${environment.HOMEDRIVE}\\Program Files`, environment.HOMEDRIVE && `${environment.HOMEDRIVE}\\Program Files (x86)`]
+          .filter((prefix) => typeof prefix === 'string' && prefix.length > 0).map((prefix) => `${prefix}${entry.win32Suffix}`)
+      : (entry[platform] ?? [])
+    for (const executablePath of candidates) {
+      if (exists(executablePath)) return { channel: entry.channel, label: entry.label, executablePath }
+    }
+  }
+  return null
 }
 
 /**

@@ -1,19 +1,21 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useFieldEmptyDisplay } from '@/design-system/components/Field/field-context'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
-import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle } from '@/design-system/components/Avatar/avatar'
+import { Avatar, AVATAR_STACK_CLASS, AVATAR_STACK_ITEM_CLASS, AVATAR_DISMISS_OVERLAY_PX, avatarStackItemStyle, type AvatarProps } from '@/design-system/components/Avatar/avatar'
 import { ProfileCard, ProfileCardDefaultActions, type ProfileCardDefaultAction } from '@/design-system/components/ProfileCard/profile-card'
 import type { ButtonProps } from '@/design-system/components/Button/button'
 import { useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
+  stackObserveTarget,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -30,11 +32,11 @@ export interface PersonData {
   avatarUrl?: string
   /** 角色 / 部門 / ID 等 meta 單行(ProfileCard subtitle) */
   description?: string
-  /** Presence 狀態(對齊 Avatar presence canonical)。**2026-05-14 v12 update**(per user 拍板):
+  /** Presence 狀態(型別直接取 Avatar 的 `status`,五態見 avatar.spec.md「Status 形狀(五態)」)。**2026-05-14 v12 update**(per user 拍板):
    *  production 每 user 一定有 presence state,**undefined = loading transient(資料還沒讀到)**,
    *  不是「user 沒設定」。ProfileCard 在 undefined 期間隱藏整 status block,**禁** render「Status not set」
    *  placeholder 文字。 */
-  status?: 'online' | 'away' | 'busy' | 'offline'
+  status?: AvatarProps['status']
   /** Status 訊息(ProfileCard status section)。只在 status defined 時 render,缺則顯半形 `-` placeholder(同 profile-card.tsx `FIELD_PLACEHOLDER`)。
    *  Status undefined 整 block skip(無 statusMessage 也跟著 skip)。 */
   statusMessage?: React.ReactNode
@@ -46,14 +48,14 @@ export interface PersonData {
   /** 自訂額外 fields(在 default fields 之後 append)。Email / Phone / Department / Location
    *  / 任何其他 description 一律走這個 prop(opt-in,consumer 自選)。 */
   fields?: { label: string; value: string }[]
-  /** 跳至完整 profile 頁的 handler(hover ProfileCard 必含,不傳時 fallback noop placeholder) */
+  /** 跳至完整 profile 頁的 handler(hover ProfileCard 必含,不傳時鈕照畫、按了不做事,開發模式印提醒) */
   onViewProfile?: () => void
   /** ProfileCard 預設 Chat 按鈕 handler(2026-07-06 user 拍板加接線;未傳 dev-warn,見 ProfileCardDefaultActions) */
   onChat?: () => void
   /** ProfileCard 預設 Audio call 按鈕 handler(按下直接撥出、不開選單,鈕上不畫下拉箭頭 —— BL-044) */
   onCall?: () => void
   /** 這一位在 PeoplePicker 的選單裡不能選(例:休假中不可指派;2026-12-03,BL-059 user「人員要可以停用吧？」)。
-   *  只影響選單裡的那一列(轉成選項的 `disabled`,people-picker-helpers.ts personToSelectOption);已選值的顯示與名片不變。 */
+   *  轉成選項的 `disabled`(people-picker-helpers.ts personToSelectOption)。多人已選的這一位拿不掉、長相與名片不變(people-picker.spec.md「邊界案例」)。 */
   disabled?: boolean
   /** 停用的原因(配 `disabled`):帶原因的停用列方向鍵停得到、停到或滑過時原因出在列的右側(Tooltip)、讀屏固定念;
    *  不寫進 `description`(行為同選單停用項,select-menu.spec.md「邊界案例」/ people-picker.spec.md「邊界案例」停用某一位)。 */
@@ -67,6 +69,16 @@ export type PersonValue = string | PersonData
 
 function resolvePerson(value: PersonValue): PersonData {
   return typeof value === 'string' ? { name: value } : value
+}
+
+function warnViewProfileMissing(name: string) {
+  if (process.env.NODE_ENV !== 'production') {
+    dsDevWarn(
+      'profile-card/view-more-without-handler',
+      `[DS PersonData] "${name}":名片的「查看更多」未接 onViewProfile——按鈕點擊無反應。請在 PersonData 傳入 onViewProfile。`,
+      { subject: name },
+    )
+  }
 }
 
 // buildPersonProfileCard — DS 全域 person avatar hoverCard 的 canonical ProfileCard JSX 建構器。
@@ -90,10 +102,9 @@ function buildPersonProfileCard(person: PersonData): React.ReactNode {
       }}
       fields={person.fields}
       actions={<ProfileCardDefaultActions onChat={person.onChat} onCall={person.onCall} actionStates={person.actionStates} />}
-      // onViewMore hover context 必含(avatar.spec.md canonical)。consumer 傳
-      // `onViewProfile` 則用真 handler,否則 noop placeholder(UI 仍渲染 View more
-      // footer,避免 preview 變死路)。
-      onViewMore={person.onViewProfile ?? (() => {})}
+      // 名片恆有「查看更多」(avatar.spec.md「`onViewMore` 為 hover context 必含」)。產品還沒傳 `onViewProfile` 時不藏起來、
+      // 也不改成停用:按了不做事,開發模式印提醒(同 ProfileCardDefaultActions 沒接 onChat / onCall)。
+      onViewMore={person.onViewProfile ?? (() => warnViewProfileMissing(person.name))}
       viewMoreState={person.actionStates?.viewMore}
     />
   )
@@ -192,12 +203,11 @@ const emptyDisplay = useFieldEmptyDisplay()
   // 2026-05-14 I1 fix(per codex addendum verdict):outer `inline-flex` → `flex w-full`
   // 完成 truncate 寬度約束鏈。原 inline-flex content-width parent constrain 不到 name span
   // → cell overflow-hidden 硬裁 → ellipsis dots 不可見。改 flex(block-level full width)
-  // + inner name span `flex-1 min-w-0 truncate` 真實 truncate-with-ellipsis 顯示。
-  // 對齊 GitHub Primer ActionList / Slack users_select / Atlassian UserPicker truncation canonical。
+  // + 名字那一格 `TruncatedText`(flex-1 min-w-0):放不下出省略號、滑過看全名(tooltip.spec.md「截斷文字」;2026-12-22 前只有省略號,BL-816)。
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
       <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
-      {nameYielded ? <span aria-hidden className="w-0" /> : <span className="truncate flex-1 min-w-0">{person.name}</span>}
+      {nameYielded ? <span aria-hidden className="w-0" /> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
     </span>
   )
 }
@@ -245,6 +255,8 @@ function MultiPersonDisplay({
   // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
+  /** 重算可見數那一刻,焦點在這疊頭像裡 */
+  const heldFocus = React.useRef(false)
   React.useLayoutEffect(() => {
     if (!measured || !value || value.length === 0) return
     const el = containerRef.current
@@ -256,9 +268,9 @@ function MultiPersonDisplay({
     // 於是量測與佈局互為因果,形成單向棘輪:少畫一顆 → 量到更窄 → 再少畫一顆;而
     // 「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點(2 slots ⇒ visible = 1),
     // 空間還回來也**永遠回不去**。線上實測 grpW=46 / cellW=180 即此循環的證據 ——
-    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(GitHub main 同樣有,非本次改壞)。
+    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(main 上同樣有,非本次改壞)。
     //
-    // 三個 `measured` 消費點(people-picker.tsx:285 / 288 / 317)的父層分別是
+    // 三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層分別是
     // `flex w-full min-w-0` 與 `flex-1 min-w-0`,寬度由外層決定、**不受本元件內容影響**,
     // 量它才是 `getAvatarStackVisibleCount` jsdoc 講的 availablePx。
     const box = el.parentElement ?? el
@@ -274,15 +286,11 @@ function MultiPersonDisplay({
     //     外框開銷 = wrapper 現在的寬 − 這個 slot 現在的寬
     // 兩個減數都在同一幀量,內容多寡同時影響兩者、相減後抵消 → 迴圈斷掉。
     //
-    // fill 模式下這條公式與原本的「量父層」逐像素相同(wrapper 寬由容器決定,
-    // slot = wrapper − 開銷,相減回來就是容器寬 − 開銷),所以**不需要分兩條路**;
-    // 沒有 field wrapper 的用法(people-picker.tsx:281 那個 `flex w-full min-w-0`)
-    // 找不到 `[data-field-mode]`,自然落回原本的量父層。
+    // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
+    // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
     // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
     //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
-    const wrapper = el.closest<HTMLElement>('[data-field-mode]')
-    const containingBlock = wrapper?.parentElement ?? null
-    // 觀察對象是**儲存格的父層**,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
+    // 觀察對象在每一格都有一個,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
     // 每一個 reviewers 儲存格同時收到通知。若每次通知都重量一遍外框開銷,就是
     // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
     // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
@@ -306,15 +314,23 @@ function MultiPersonDisplay({
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
+      heldFocus.current = el.contains(document.activeElement)
       setMeasuredCount(visible)
     }
     calc()
     // 觀察對象也要是不隨內容變的那個 —— hug 下 wrapper 自己會跟著內容縮,
     // 只觀察它等於在觀察自己的輸出。
     const ro = new ResizeObserver(calc)
-    ro.observe(containingBlock ?? box)
+    const containingBlock = stackObserveTarget(box)
+    ro.observe(containingBlock)
     return () => ro.disconnect()
   }, [measured, size, value])
+
+  // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
+  React.useLayoutEffect(() => {
+    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).pop()?.focus({ preventScroll: true })
+    heldFocus.current = false
+  }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>
 
@@ -333,8 +349,12 @@ function MultiPersonDisplay({
   // 鎖 first-line baseline(整 stack 是 prefix slot,h-[1lh] 對齊 first line)。
   // 項目總數含 +N(它是最後一項、在最下層)。
   const stackCount = visible.length + (overflow > 0 ? 1 : 0)
+  // `align-top`:放進一段文字的行框裡(例:DescriptionList 的值)時,沒有字的行內盒照基線放、頭像的底坐在字的基線上,
+  // 那一行會多出字母下伸的那一截(工單詳情「關注者」列比純文字列高 6.5px,BL-598);靠行頂後一行高的頭像疊剛好佔滿第一行、不撐高
+  // (比錨線高的東西置中、不撐高那一列,description-list.spec.md「標籤與值的對齊」;寫法同 LinkInput 連結的 `align-top`)。
+  // 父層是 flex / grid 時 vertical-align 不起作用,其他呼叫處不變。
   return (
-    <span ref={containerRef} className="inline-flex items-start min-w-0">
+    <span ref={containerRef} className="inline-flex items-start min-w-0 align-top">
       <ItemPrefix className="!justify-start"><span className={cn('inline-flex items-center min-w-0', AVATAR_STACK_CLASS)}>
       {visible.map((person, i) => {
         // **2026-05-07 v15.11 Bug D 升級 SSOT**:visible avatar 也支援 inline dismiss
@@ -394,20 +414,19 @@ function MultiPersonDisplay({
 MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 
 // ── AvatarDismissOverlay ────────────────────────────────────────────────────
-// SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12,user spec confirmed)。
+// SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12;原標「user confirmed」,查無 user 原話 → AI 推導)。
 //
-// **Visual canonical**(對齊 DS new token `--surface-strong`):
+// **Visual canonical**(跟同一排的「+N」同一組灰):
 //   - **12×12 圓**(固定,不隨 field size 變)
-//   - **bg `--surface-strong`**(neutral-6-opaque),hover → `--surface-strong-hover`(自己的配對 = 下一階,
-//     color.spec.md「Hover 換色配對總則」)。兩個主題都是靜止 neutral-6-opaque、滑過 neutral-7-opaque:淺 #BFBFBF→#8C8C8C 變深、
-//     深 #737373→#A6A6A6 變亮(semantic.css Surface 段)。2026-09-25 更正:原註解寫「light=neutral-5」與實值不符;
-//     2026-12-04 再更正:原句寫「兩個主題都是 neutral-7-opaque」把滑過那階寫成靜止。
-//   - **X icon size=12 strokeWidth=3**(icon 跟底色一樣大,對齊 checkbox checkmark
-//     sm/md stroke 規格;2026-06-12 同步 checkbox 2026-05-18 簡化 3.5→3,SSOT →
+//   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
+//     **外層墊 `--surface-raised`**:× 有一截壓在隔壁頭像的照片上,半透明的灰會透出照片。
+//   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
+//     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
+//     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
+//   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
-//   - **text-on-emphasis-dark**(深 ×;2026-12-11 由白 × 改,BL-248):照 color.spec.md「實心底字色原則」—— 中性 step-6 實心底同樣適用,白 × 對淺色 #BFBFBF 只有 1.84,低於綠色 2.47 → 深;兩個模式同一桶(深色 #737373 上深 × 約 3.98)
-//   - **位置 `absolute -top-px -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
-//     v15.15 user-confirmed asymmetric canonical,rationale 見下方 className 內註解)
+//   - **位置 `absolute 「-top-px」 -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
+//     v15.15 起上下左右不對稱【AI 推導:原標「user-confirmed」,查無 user 原話】,理由見下方註解)
 //
 // **a11y**(codex P1 fix):`opacity-0` 而非 `display:none` — element 在 DOM/tab-order,
 // keyboard tab 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時 `opacity-100`(條件只寫在下方 className 一處)。
@@ -424,9 +443,9 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
       data-collection-remove
       // 讀屏名稱:I18nProvider `people-picker.remove` → DS 預設(只換字的來源;× 的出現條件照 people-picker.spec.md §D)
       aria-label={t('people-picker', 'remove', (name: string) => `移除 ${name}`)(label)}
-      // **Position(2026-05-07 v15.15 user-confirmed)**:asymmetric top -1px / right -4px — field padding-y
+      // **Position(2026-05-07 v15.15)**:asymmetric top -1px / right -4px — field padding-y
       // (4px sm/md)緊 → top 只 -1px 安全;padding-x 12px 寬鬆 → right 凸 4px 達 badge canonical visual。
-      // 對齊 ClickUp 世界級 idiom(asymmetric offset by avatar/field size constraint)。
+      // 兩軸不同的位移 = 由頭像與欄位尺寸的限制決定。
       // 幾何只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`(avatar.tsx):Avatar 用同一組數字在頭像上挖 × 底下的洞。
       style={{ top: AVATAR_DISMISS_OVERLAY_PX.top, right: AVATAR_DISMISS_OVERLAY_PX.right, width: AVATAR_DISMISS_OVERLAY_PX.size, height: AVATAR_DISMISS_OVERLAY_PX.size }}
       className={[
@@ -437,9 +456,8 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊)。
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
-        // bg-surface-strong = neutral-6-opaque / hover = neutral-7-opaque(both modes,
-        // step-7 dark 公式自動 lighter → engaged 跨 mode 對稱);× 用深色前景(上方「Visual canonical」第四點)
-        'bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover',
+        // 配色見上方「Visual canonical」
+        'group/dismiss bg-surface-raised text-foreground',
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
@@ -453,7 +471,9 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <X size={12} strokeWidth={3} aria-hidden />
+      <span className="inline-flex size-full items-center justify-center rounded-full bg-secondary group-hover/dismiss:bg-secondary-hover">
+        <X size={10} strokeWidth={3} aria-hidden />
+      </span>
     </button>
   )
 }

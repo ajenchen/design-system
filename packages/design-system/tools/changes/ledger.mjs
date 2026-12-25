@@ -46,6 +46,22 @@ export const LEDGER_NOTE_KINDS = Object.freeze({ added: '新增', updated: '行�
 export const RELEASE_NOTE_HEADINGS = Object.freeze([LEDGER_NOTE_KINDS.added, LEDGER_NOTE_KINDS.updated, '破壞性變更'])
 /** 「解掉的待辦」段名:這一節有任何 backlog 登記(條目、noVisibleChange、勘誤補登)才出這一段,接在三段之後 */
 export const RELEASE_NOTE_BACKLOG_HEADING = '解掉的待辦'
+/** 範例舊名 → 現在看哪一則(DS 拿掉、併掉或改名的 Storybook 範例);這一版有登記才出這一段。規則:props-naming.md「發版說明的登記規則」第 7 條 */
+export const STORY_MOVES_PACKAGE_PATH = 'ds-story-moves.json'
+export const STORY_MOVES_REPO_PATH = 'packages/design-system/ds-story-moves.json'
+export const RELEASE_NOTE_STORY_HEADING = '範例改名或併掉'
+/**
+ * 說明的長度(字元)。GitHub Release 說明最多 125,000 字元,超過回 422、Release 建不起來,而那時 npm 已經發布
+ *(0.1.0-beta.168 的帳本說明一度 132,026 字元)。這支產生的部分最多用到 118,000,其餘約 5% 留給受管 workflow 檔變更那一段與
+ * GitHub 自動產生的 PR 清單。超過就依 RELEASE_NOTES_SHRINK 一級一級縮;縮到底還超過 = releaseNotesLengthProblem 報錯(PR CI 紅)。
+ */
+export const RELEASE_BODY_HARD_MAX = 125_000
+export const RELEASE_NOTES_MAX_CHARS = 118_000
+/** 縮的順序:先縮查得到完整內容的清單,再拿掉條目後面的規格出處。每一條的 id、名字、說明與做法不縮。 */
+export const RELEASE_NOTES_SHRINK = Object.freeze(['backlog', 'stories', 'noteSpecs', 'breakingSpecs'])
+/** 縮短時指到完整內容的連結(同一版 tag 上的檔;套件裡也有同一份) */
+const packageFileUrl = (version, file) => `https://github.com/ajenchen/design-system/blob/v${version}/packages/design-system/${file}`
+const shortenedLine = (version, file, what) => `${what}完整清單見套件內的帳本 [\`${file}\`](${packageFileUrl(version, file)})。`
 const NOTE_KEYS = Object.freeze({ added: new Set(['id', 'target', 'note', 'spec', 'paths', 'exports', 'backlog', 'reviewPage']), updated: new Set(['id', 'target', 'note', 'spec', 'paths', 'backlog', 'reviewPage']) })
 // spec(2026-12-12,規格核對 pointers-review.md 必修 3):只涵蓋一份規格的一段 —— 同一份規格別段有別的包的改動時,paths 會把那些段也算進來
 const EXEMPTION_KEYS = new Set(['paths', 'exports', 'spec', 'reason', 'backlog', 'reviewPage'])
@@ -67,7 +83,7 @@ const REVIEW_PAGE_KEYS = Object.freeze({
   'text-only': ['skip'],
 })
 /** DS 待辦正本(governance/backlog/items.json)的編號形狀;帳本的 backlog 只收這種 */
-export const BACKLOG_ID = /^BL-\d{3}$/
+export const BACKLOG_ID = /^BL-\d{3,}$/
 const SECTION_KEYS = new Set(['changes', 'errata', ...Object.keys(LEDGER_NOTE_KINDS), 'noVisibleChange', 'productAwaiting'])
 /** productAwaiting 一條的欄位:有產品在等(repository / ref / waitsFor),或明寫沒有(none) */
 const AWAITING_KEYS = new Set(['repository', 'ref', 'waitsFor'])
@@ -495,7 +511,7 @@ const isBacklogOnlyErratum = (e) => Object.keys(e ?? {}).every((k) => k === 'sup
 const CHANGE_LABEL = Object.freeze({ removed: '移除', renamed: '改名', required: '改必填', narrowed: '收窄', default: '預設值', behavior: '行為', rule: '規則' })
 
 /** GitHub Release「破壞性變更」段:帳本那一節(含 errata)→ markdown。節不存在或沒有條目 → 空字串。 */
-export function renderReleaseSection(ledger, version) {
+export function renderReleaseSection(ledger, version, { specs = true } = {}) {
   const problems = ledgerShapeProblems(ledger)
   if (problems.length) throw new LedgerError(`帳本形狀不對:${problems.slice(0, 3).join(';')}`)
   const section = ledger.releases[version]
@@ -507,8 +523,9 @@ export function renderReleaseSection(ledger, version) {
     '',
     `來源:套件內 \`${LEDGER_PACKAGE_PATH}\` 的「${version}」節(唯一來源,本段由它產生)。升版:開專用分支、裝這個 exact 版本,再跑 \`npx qijenchen-ds-codemod upgrade\` —— 帶 fix 的 ${fixable} 條會自動改,其餘列出檔案:行號、做法與規格段落。`,
     '',
-    ...section.changes.map((e) => `- \`${e.id}\` ${CHANGE_LABEL[e.change] ?? e.change} \`${e.target}\`${e.to ? ` → \`${e.to}\`` : ''}${e.fix ? '(可自動改)' : ''}:${oneLine(e.do)}(規格:${oneLine(e.spec)})`),
+    ...section.changes.map((e) => `- \`${e.id}\` ${CHANGE_LABEL[e.change] ?? e.change} \`${e.target}\`${e.to ? ` → \`${e.to}\`` : ''}${e.fix ? '(可自動改)' : ''}:${oneLine(e.do)}${specs ? `(規格:${oneLine(e.spec)})` : ''}`),
   ]
+  if (!specs) lines.splice(4, 0, shortenedLine(version, LEDGER_PACKAGE_PATH, '每一條的規格出處太長,這裡不列;'), '')
   if (corrections.length) {
     lines.push('', '### 勘誤(更正更早版本的條目)', '')
     for (const e of corrections) lines.push(`- 更正 \`${e.supersedes}\`:${Object.entries(e).filter(([k]) => k !== 'supersedes').map(([k, v]) => `${k} = ${typeof v === 'string' ? oneLine(v) : JSON.stringify(v)}`).join(';')}`)
@@ -522,13 +539,14 @@ const NOTE_INTRO = Object.freeze({
 })
 
 /** 「新增」或「行為與畫面變更」段:帳本那一節的 added / updated → markdown(沒有條目也照樣出段,寫明這一節沒有登記) */
-function renderNoteSection(section, version, kind) {
+function renderNoteSection(section, version, kind, { specs = true } = {}) {
   const entries = section?.[kind] ?? []
   const label = LEDGER_NOTE_KINDS[kind]
   const lines = [`## ${label}(${entries.length} 條)`, '']
   if (!entries.length) return [...lines, `帳本「${version}」節沒有登記${label}。`].join('\n')
   lines.push(`來源:套件內 \`${LEDGER_PACKAGE_PATH}\` 的「${version}」節 \`${kind}\`(唯一來源,本段由它產生)。${NOTE_INTRO[kind]}`, '')
-  for (const e of entries) lines.push(`- \`${e.id}\` \`${e.target}\`:${oneLine(e.note)}(規格:${oneLine(e.spec)})`)
+  if (!specs) lines.push(shortenedLine(version, LEDGER_PACKAGE_PATH, '每一條的規格出處太長,這裡不列;'), '')
+  for (const e of entries) lines.push(`- \`${e.id}\` \`${e.target}\`:${oneLine(e.note)}${specs ? `(規格:${oneLine(e.spec)})` : ''}`)
   return lines.join('\n')
 }
 
@@ -536,21 +554,59 @@ function renderNoteSection(section, version, kind) {
  * GitHub Release 說明的帳本部分:依序「新增 / 行為與畫面變更 / 破壞性變更」三段(RELEASE_NOTE_HEADINGS),一段都不省 ——
  * 沒有條目的段寫「帳本這一節沒有登記」,讀回驗收靠三個段名都在(releaseNotesMissingFromText)。節不存在 = 三段都沒有登記。
  */
-export function renderReleaseNotes(ledger, version) {
+export function renderReleaseNotes(ledger, version, { storyMoves = null, maxChars = RELEASE_NOTES_MAX_CHARS } = {}) {
   const problems = ledgerShapeProblems(ledger)
   if (problems.length) throw new LedgerError(`帳本形狀不對:${problems.slice(0, 3).join(';')}`)
   const section = ledger.releases[version]
-  const breaking = renderReleaseSection(ledger, version)
-    || [`## ${RELEASE_NOTE_HEADINGS[2]}(0 條)`, '', `帳本「${version}」節沒有登記${RELEASE_NOTE_HEADINGS[2]}。`].join('\n')
-  const backlog = renderBacklogSection(ledger, version)
-  return [renderNoteSection(section, version, 'added'), renderNoteSection(section, version, 'updated'), breaking, ...(backlog ? [backlog] : [])].join('\n\n')
+  const assemble = (shrunk) => {
+    const breaking = renderReleaseSection(ledger, version, { specs: !shrunk.includes('breakingSpecs') })
+      || [`## ${RELEASE_NOTE_HEADINGS[2]}(0 條)`, '', `帳本「${version}」節沒有登記${RELEASE_NOTE_HEADINGS[2]}。`].join('\n')
+    return [
+      ...Object.keys(LEDGER_NOTE_KINDS).map((kind) => renderNoteSection(section, version, kind, { specs: !shrunk.includes('noteSpecs') })), breaking,
+      renderStoryMovesSection(storyMoves, version, { short: shrunk.includes('stories') }), renderBacklogSection(ledger, version, { short: shrunk.includes('backlog') }),
+    ].filter(Boolean).join('\n\n')
+  }
+  let text = assemble([])
+  for (let i = 1; text.length > maxChars && i <= RELEASE_NOTES_SHRINK.length; i++) text = assemble(RELEASE_NOTES_SHRINK.slice(0, i))
+  return text
+}
+
+/** 縮到底還是太長 → 一句說明(PR CI 與 release:status 共用這一個判定);放得下 → null */
+export function releaseNotesLengthProblem(text, { maxChars = RELEASE_NOTES_MAX_CHARS } = {}) {
+  if (text.length <= maxChars) return null
+  return `發版說明太長:縮到底仍有 ${text.length} 字元,上限 ${maxChars}(GitHub Release 說明最多 ${RELEASE_BODY_HARD_MAX} 字元,超過會在 npm 發布之後才失敗)—— 把帳本這一節的 note / do 寫短,或併掉講同一件事的條目`
+}
+
+/** 這一版登記的 [舊名, 新名](範例檔路徑#export 名,src/ 底下) */
+const storyMovesOf = (storyMoves, version) => Object.entries(storyMoves?.releases?.[version] ?? {})
+
+/** 「範例改名或併掉」段:依舊名所在的檔分組,一個檔一行;同一個檔裡的新名只寫 export。沒有登記 → 空字串(不出段) */
+export function renderStoryMovesSection(storyMoves, version, { short = false } = {}) {
+  const moves = storyMovesOf(storyMoves, version)
+  if (!moves.length) return ''
+  const lines = [
+    `## ${RELEASE_NOTE_STORY_HEADING}(${moves.length} 則)`,
+    '',
+    `舊名 → 現在看哪一則;整則拿掉的指到最接近的。產品的 \`@story-baseline\` 標記寫舊名照樣算數,不用為了升版改。${short ? shortenedLine(version, STORY_MOVES_PACKAGE_PATH, '這一版太多,這裡不列;') : `來源:套件內 \`${STORY_MOVES_PACKAGE_PATH}\`。`}`,
+  ]
+  if (short) return lines.join('\n')
+  const byFile = new Map()
+  for (const [from, to] of moves) {
+    const [file, name] = from.split('#')
+    const [toFile, toName] = to.split('#')
+    if (!byFile.has(file)) byFile.set(file, [])
+    byFile.get(file).push(`\`${name}\` → \`${toFile === file ? toName : to}\``)
+  }
+  lines.push('', ...[...byFile].map(([file, pairs]) => `- \`${file}\`:${pairs.join('、')}`))
+  return lines.join('\n')
 }
 
 /**
  * 「解掉的待辦」段:這一節寫到的每個 DS 待辦編號(條目的 backlog、無使用者可見變化、勘誤補登更早條目),一個編號一行。
  * 這一節沒有任何 backlog 登記 → 空字串(不出段)。勘誤補登的條目 id 只在這一段出現,讀回驗收靠它。
+ * short = 整份說明太長時的寫法:只列編號,加上勘誤補登的條目 id。
  */
-export function renderBacklogSection(ledger, version) {
+export function renderBacklogSection(ledger, version, { short = false } = {}) {
   const mentions = backlogMentions(ledger, { to: version }).filter((m) => m.section === version)
   if (!mentions.length) return ''
   const byId = new Map()
@@ -565,6 +621,12 @@ export function renderBacklogSection(ledger, version) {
     `來源:套件內 \`${LEDGER_PACKAGE_PATH}\` 的「${version}」節(條目的 \`backlog\`、noVisibleChange 的 \`backlog\`、勘誤補登)。產品端程式裡標 \`@ds-workaround BL-###\` 的暫時做法、待辦裡等這些編號的列,升到這一版後 \`npm run governance:check\` 會擋下,拿掉暫時做法、改用 DS 再結案。`,
     '',
   ]
+  if (short) {
+    lines.push(shortenedLine(version, LEDGER_PACKAGE_PATH, '這一版太多,這裡只列編號;'), '', ids.join('、'))
+    const backfilled = [...new Set(mentions.filter((m) => m.via === 'errata').map((m) => `\`${m.entry}\``))]
+    if (backfilled.length) lines.push('', `其中補登到更早條目的:${backfilled.join('、')}`)
+    return lines.join('\n')
+  }
   for (const id of ids) {
     const ms = byId.get(id)
     const current = ms.filter((m) => m.via !== 'errata' && m.via !== 'noVisibleChange').map((m) => `\`${m.entry}\``)
@@ -610,16 +672,19 @@ export function headingsMissingFromText(text) {
 }
 
 /** 讀回驗收(release-github-release 發布前用):缺的段名 + 缺的條目 id;說明空白 = 全部缺 */
-export function releaseNotesMissingFromText(ledger, version, text) {
+export function releaseNotesMissingFromText(ledger, version, text, { storyMoves = null } = {}) {
+  const moves = storyMovesOf(storyMoves, version).length
+  const storyHeading = moves ? [`## ${RELEASE_NOTE_STORY_HEADING}(${moves} 則)`] : []
   if (typeof text !== 'string' || !text.trim()) {
     const section = ledger?.releases?.[version] ?? {}
     return [
       ...RELEASE_NOTE_HEADINGS.map((label) => `## ${label}`),
       ...(section.changes ?? []).map((e) => e.id), ...(section.errata ?? []).map((e) => e.supersedes),
       ...Object.keys(LEDGER_NOTE_KINDS).flatMap((kind) => (section[kind] ?? []).map((e) => e.id)),
+      ...storyHeading,
     ]
   }
-  return [...headingsMissingFromText(text), ...idsMissingFromText(ledger, version, text)]
+  return [...headingsMissingFromText(text), ...idsMissingFromText(ledger, version, text), ...storyHeading.filter((h) => !text.split(/\r?\n/).includes(h))]
 }
 
 // ── 消費端名單 ────────────────────────────────────────────────────────────────────

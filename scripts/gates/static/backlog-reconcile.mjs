@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @implements governance/backlog/README.md#規則 「PR 裡任何 commit 訊息提到未結的 `BL-編號`,同一個 PR 就要改到正本的那一項」
+// @implements governance/backlog/README.md#規則 「這個 PR 新增或改過的未結項,`verifiedAt` 一律寫查證時 **origin/main** 的 commit」
 /**
  * @gate-contract
  *   保證: 這個 PR 的 commit 提到的未結待辦編號,同一個 PR 都回寫了正本那一項;改過的未結項 verifiedAt 都在 main 上(squash 後查得到)
@@ -51,7 +53,8 @@
 //   勘誤也要對得上:E1 格式不合 / E2 短碼不是這個區間裡唯一的一個 commit / E3 那個 commit 的訊息沒提到該編號 / E4 正本其實有這個編號
 //   (那就是真的待辦編號,不能勘誤掉)→ 紅並指名。理由必填,而且不能以 BL-### 開頭(否則最後一個編號會被當成理由)→ E1。
 //   錨:e6a0df68(ledger 包)訊息寫了兩個合成編號(九九九、五百號)→ R2 紅,已推、已被三包分支包含,不改歷史。
-//   squash 型(2026-12-08 規格核對必修 3-A):PR 用 squash 合進 main(release-orchestrator.mjs --squash,squash 說明 = PR 每個 commit 的說明串起來),
+//   squash 型(2026-12-08 規格核對必修 3-A):PR 用 squash 合進 main(release-orchestrator.mjs --squash,squash 說明 = PR 每個 commit 的說明串起來;
+//   超過 SQUASH_MESSAGE_MAX_BYTES 不逐則列,那時說明裡沒有待辦編號也沒有勘誤行,這一段沒有對象),
 //   push 到 main 時區間只有那一個 squash commit,被勘誤的 commit 不在區間裡。這時勘誤行所在的 commit 自己的說明(勘誤行以外)就有那幾個編號
 //   = 被勘誤的那則已經併進來 → 只對「這個 commit 的這幾個編號」放行;它自己的說明沒有的編號照 E2 / E3,正本有的照 E4。
 // 用法:
@@ -74,10 +77,10 @@ import { isDirectRun } from '../../lib/direct-run.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ITEMS_PATH = 'governance/backlog/items.json'
 const OPEN = new Set(['open', 'in-progress', 'blocked'])
-const ID_RE = /\bBL-\d{3}\b/g
+const ID_RE = /\bBL-\d{3,}\b/g
 export const ERRATA_KEY = 'Backlog-Id-Errata'
 const ERRATA_LINE_RE = new RegExp(`^${ERRATA_KEY}:(.*)$`, 'gm')
-const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3}[ \t]+)+)((?!BL-\d{3}\b)\S.*)$/
+const ERRATA_BODY_RE = /^[ \t]*([0-9a-f]{7,40})[ \t]+((?:BL-\d{3,}[ \t]+)+)((?!BL-\d{3,}\b)\S.*)$/
 
 /** 訊息裡的勘誤行與拿掉勘誤行之後的文字(勘誤行本身不算提到編號)。純函式。 */
 export function parseErrata(message) {

@@ -41,12 +41,13 @@ check('026d5788 之前的 Calendar 非當月格原文 → 紅,且指名 bg-muted
 })
 
 const current = readFileSync(join(REPO, CAL_REL), 'utf8')
-// 錨點 = 有時段事件那一列(透明底,可點時滑過 --neutral-hover;calendar.tsx MonthEventPiece「有時段(右欄)」那一支)。
+// 錨點 = 有時段事件那一列(透明底,滑過 --neutral-hover;calendar.tsx MonthEventPiece「有時段(右欄)」那一支)。
 // 2026-11-26 前錨在日期格的滑過(先 `hover:bg-neutral-hover`、2026-11-25 起 `data-[hovered]:bg-neutral-hover`);日期格的滑過底色
 // 拿掉後(calendar.spec.md「Cell 規則」滑過條【CELL-HOVER(定)】)格子沒有滑過色可配,非當月格再塞回 bg-muted 也不構成「借了別的底的配對」
 //(那一條改由 U3「非當月格不加底色」管),所以改錨在 calendar.tsx 現存的這一組透明底配對。
 const ROW_HOVER = 'hover:bg-neutral-hover'
-const ROW_ANCHOR = `!mode.readOnly && '${ROW_HOVER} data-[detail-open]:bg-neutral-hover'`
+// 2026-12-24 起唯讀的事件也點得開、滑過色跟別筆一樣,這一組寫在那一列整串 class 的最後
+const ROW_ANCHOR = `${ROW_HOVER} data-[detail-open]:bg-neutral-hover'`
 check('現行 calendar.tsx 整份 → 0 筆', () => {
   const { violations, evaluated } = scanSource(current, CAL_REL, table)
   assert.deepEqual(violations, [])

@@ -23,6 +23,15 @@
     },
     {
       "kind": "export",
+      "name": "ARROW_BUTTON_WIDTH",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ARROW_BUTTON_WIDTH",
+      "to": null,
+      "do": "從 ./patterns/horizontal-overflow 拿掉寫死 32 的 ARROW_BUTTON_WIDTH:箭頭寬跟著密度(md 28 / lg 32)。遮罩與「選到就露出來」的預留寬改傳 ARROW_BUTTON_WIDTH_CSS(CSS 長度,buildFadeMask / useRevealSelected 直接收);型別從數字變字串,不是單純改名,沒有自動改寫。",
+      "spec": "src/patterns/horizontal-overflow/horizontal-overflow.spec.md「常數」"
+    },
+    {
+      "kind": "export",
       "name": "BETA_84_MIGRATION_ID",
       "since": "0.1.0-beta.149",
       "id": "0.1.0-beta.149/BETA_84_MIGRATION_ID",
@@ -47,6 +56,15 @@
       "to": null,
       "do": "改用 <DropdownMenuItem shortcut=\"⌘N\">(快捷鍵提示是 DropdownMenuItem 的參數,不是 child)。",
       "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「快捷鍵提示 API」"
+    },
+    {
+      "kind": "export",
+      "name": "DropPosition",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropPosition",
+      "to": "TreeDropPosition",
+      "do": "型別 DropPosition 拿掉了,改用 TreeDropPosition(值一樣:'before'、'after'、'inside')。沒有匯入過這個型別的不用改。",
+      "spec": "src/components/TreeView/tree-view.tsx「TreeDropPosition」"
     },
     {
       "kind": "export",
@@ -312,6 +330,16 @@
     },
     {
       "kind": "prop",
+      "name": "disabled",
+      "component": "AgentFab",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/AgentFabProps.disabled",
+      "to": null,
+      "do": "拿掉傳給 AgentFab 的 disabled 就好,樣子不變;留著會編不過。以前傳了只是按了沒反應,拿掉後就按得到:代理不能用時照常打開面板說明原因,或不放入口鈕。",
+      "spec": "src/components/AgentPanel/agent-panel-fab.spec.md「AgentFab(浮動開關鈕;附屬資產)」"
+    },
+    {
+      "kind": "prop",
       "name": "width",
       "component": "AppShellAside",
       "since": "0.1.0-beta.148",
@@ -352,6 +380,16 @@
     },
     {
       "kind": "prop",
+      "name": "readOnlyEvents",
+      "component": "CalendarEventTile",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/CalendarEventTileProps.readOnlyEvents",
+      "to": null,
+      "do": "<Calendar readOnlyEvents> 拿掉,事件一律點得開。原本只寫它的,改給 eventDetail(內建詳情)或 onEventClick(自己開)其中一個;不能改的事件或整個來源標 readOnly,詳情就只能看(全部都唯讀時 onEventChange 不會被呼叫,傳 () => {} 就好)。",
+      "spec": "src/components/Calendar/calendar.spec.md「日期格與事件方塊:可點或唯讀」"
+    },
+    {
+      "kind": "prop",
       "name": "lockDensity",
       "component": "ChromeHeader",
       "since": "0.1.0-beta.149",
@@ -379,6 +417,16 @@
       "to": "placeholder",
       "do": "trigger 的空值提示只有 placeholder 一個名字,emptyPlaceholder 改名 placeholder(預設「選擇…」)。",
       "spec": "src/components/Field/field-controls.spec.md「共享 contract」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "CommandEmpty",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/CommandEmptyProps.asChild",
+      "to": null,
+      "do": "CommandEmpty 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/Command/command.spec.md「邊界案例」"
     },
     {
       "kind": "prop",
@@ -462,6 +510,36 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "DialogTitle",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DialogTitleProps.asChild",
+      "to": null,
+      "do": "DialogTitle 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "spec": "src/components/Dialog/dialog.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "DropdownMenuLabel",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropdownMenuLabelProps.asChild",
+      "to": null,
+      "do": "DropdownMenuLabel 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "DropdownMenuSubContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/DropdownMenuSubContentProps.asChild",
+      "to": null,
+      "do": "DropdownMenuSubContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "disabled",
       "component": "DropdownMenuSubTrigger",
       "since": "0.1.0-beta.158",
@@ -489,6 +567,16 @@
       "to": "labelWidth",
       "do": "horizontalLabelWidth 改名 labelWidth(數字 = px,也收 CSS 長度字串),跟單一 Field 同一個名字。",
       "spec": "src/components/Field/field.spec.md「labelWidth」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "HoverCardContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/HoverCardContentProps.asChild",
+      "to": null,
+      "do": "HoverCardContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/HoverCard/hover-card.spec.md「A11y 預設」"
     },
     {
       "kind": "prop",
@@ -542,6 +630,26 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "PopoverContent",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/PopoverContentProps.asChild",
+      "to": null,
+      "do": "PopoverContent 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。拿掉 asChild,把內容當 children 傳。",
+      "spec": "src/components/Popover/popover.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "ProgressBar",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ProgressBarProps.asChild",
+      "to": null,
+      "do": "ProgressBar 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。進度條的內容由 value 畫,拿掉 asChild 就好。",
+      "spec": "src/components/ProgressBar/progress-bar.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "precision",
       "component": "Rating",
       "since": "0.1.0-beta.146",
@@ -552,6 +660,16 @@
     },
     {
       "kind": "prop",
+      "name": "asChild",
+      "component": "ScrollBar",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/ScrollBarProps.asChild",
+      "to": null,
+      "do": "ScrollBar 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。捲軸的內容由 DS 畫,拿掉 asChild 就好。",
+      "spec": "src/components/ScrollArea/scroll-area.spec.md「A11y 預設」"
+    },
+    {
+      "kind": "prop",
       "name": "fullWidth",
       "component": "SegmentedControl",
       "since": "0.1.0-beta.149",
@@ -559,6 +677,36 @@
       "to": "width",
       "do": "fullWidth 改名 width:fullWidth → width=\"fill\";fullWidth={false} 直接拿掉(不寫 = hug)。",
       "spec": "src/components/SegmentedControl/segmented-control.spec.md「width=\"fill\"」"
+    },
+    {
+      "kind": "prop",
+      "name": "autoComplete",
+      "component": "Select",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SelectProps.autoComplete",
+      "to": null,
+      "do": "Select 不再收 autoComplete:它只有以前手機的原生下拉在用,那條路已拿掉。直接刪掉這個參數。",
+      "spec": "src/components/Select/select.spec.md「單一路徑（不分裝置）」"
+    },
+    {
+      "kind": "prop",
+      "name": "autoFocus",
+      "component": "Select",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SelectProps.autoFocus",
+      "to": null,
+      "do": "Select 不再收 autoFocus:它只有以前手機的原生下拉在用,那條路已拿掉。直接刪掉這個參數;想一進來就展開用 defaultOpen。",
+      "spec": "src/components/Select/select.spec.md「單一路徑（不分裝置）」"
+    },
+    {
+      "kind": "prop",
+      "name": "asChild",
+      "component": "SheetTitle",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/SheetTitleProps.asChild",
+      "to": null,
+      "do": "SheetTitle 不再收 asChild:它的內容是 DS 固定的內部結構,傳了只會把樣式合併到內部包裝、不是你的元素。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "spec": "src/components/Sheet/sheet.spec.md「A11y 預設」"
     },
     {
       "kind": "prop",

@@ -67,8 +67,7 @@
         "runtime": { "type": "string", "minLength": 1 },
         "outputMode": { "enum": ["diagnostic", "blocking", "governance-context", "governance-decision", "governance-context-or-block"] },
         "inputContract": { "enum": ["event-v1", "proposed-text-v1"] },
-        "transcriptRequirement": { "enum": ["none", "optional", "stable-required"] },
-        "requirements": { "$ref": "#/$defs/stringArray" }
+        "transcriptRequirement": { "enum": ["none", "optional", "stable-required"] }
       }
     },
     "projectedHook": {
@@ -77,7 +76,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["event", "nativeEvent", "canonicalMatcher", "hook", "kind", "runtime", "outputMode", "inputContract", "transcriptRequirement", "requirements", "projectedMatcher", "nativeCoverage", "certificationImpact"],
+          "required": ["event", "nativeEvent", "canonicalMatcher", "hook", "kind", "runtime", "outputMode", "inputContract", "transcriptRequirement", "projectedMatcher", "nativeCoverage", "certificationImpact"],
           "properties": {
             "event": { "type": "string", "minLength": 1 },
             "nativeEvent": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.:@/-]*$" },
@@ -88,7 +87,6 @@
             "outputMode": { "enum": ["diagnostic", "blocking", "governance-context", "governance-decision", "governance-context-or-block"] },
             "inputContract": { "enum": ["event-v1", "proposed-text-v1"] },
             "transcriptRequirement": { "enum": ["none", "optional", "stable-required"] },
-            "requirements": { "$ref": "#/$defs/stringArray" },
             "projectedMatcher": { "type": "string" },
             "nativeCoverage": { "const": "projected" },
             "certificationImpact": { "const": "runtime-certification-required" }
@@ -132,7 +130,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["event", "canonicalMatcher", "hook", "kind", "runtime", "outputMode", "inputContract", "transcriptRequirement", "requirements", "nativeCoverage", "reasonCode", "detail", "certificationImpact", "authoritativeFallback"],
+          "required": ["event", "canonicalMatcher", "hook", "kind", "runtime", "outputMode", "inputContract", "transcriptRequirement", "nativeCoverage", "reasonCode", "detail", "certificationImpact", "authoritativeFallback"],
           "properties": {
             "event": { "type": "string", "minLength": 1 },
             "canonicalMatcher": { "type": "string" },
@@ -142,7 +140,6 @@
             "outputMode": { "enum": ["diagnostic", "blocking", "governance-context", "governance-decision", "governance-context-or-block"] },
             "inputContract": { "enum": ["event-v1", "proposed-text-v1"] },
             "transcriptRequirement": { "enum": ["none", "optional", "stable-required"] },
-            "requirements": { "$ref": "#/$defs/stringArray" },
             "nativeCoverage": { "const": "gap" },
             "reasonCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
             "detail": { "type": "string", "minLength": 1 },

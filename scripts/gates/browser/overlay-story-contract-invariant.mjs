@@ -1,7 +1,12 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/tokens/color/color.spec.md#使用方式 「同一個元素要重新宣告字色」
+// @implements packages/design-system/src/components/Notice/notice.spec.md#Theme 策略 「消費者在 container 設 `data-theme` + `text-foreground`」
+// @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 開啟 surface,**不 trap**,focus 仍在 trigger」
+// @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」 sha:334a668e52c4
- * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」 sha:9c32448765e3
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「分頁 / 左導覽的設定對話框因此沒有頁尾:每一頁各自存,沒有一顆按鈕管整個對話框」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——
@@ -34,6 +39,12 @@
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         群組之間的分隔線(2026-12-22,S16;command.spec.md「A11y 預設」分隔線):CommandGroup 自己畫,兩個 CommandGroup 之間不手插 CommandSeparator(會變兩條線);
+ *         Popover 要有浮層(2026-12-22,S17;popover.spec.md「A11y 預設」Esc 關閉):DS 原始碼裡每個 `<Popover>` 的子樹都要有 PopoverContent。只放根、把面板直接擺在頁面上時
+ *         × 按了沒反應、Esc 也關不掉(2026-12-22 真瀏覽器實測:DataTable 四則面板頁、SortableList 三則)。刻意攤開的逐處登記在 STATIC_POPOVER_OK(處數 + 理由),登記對不上實際處數也紅。
+ *         為什麼擴這支:浮層範例的契約只住這裡,S15 已經在讀 Popover 的 JSX;
+ *         按鈕只管其中一頁的對話框沒有頁尾(S18;dialog.spec.md「Footer 按鈕」):標題列帶分頁(`<DialogHeader tabsSlot>`)的 DialogContent 不放 DialogFooter / SurfaceFooter / SaveFooter ——
+ *         釘在對話框底下會讀成存整個對話框。管一整塊的按鈕才放那一塊的頁尾:裡面能單獨關掉的並排面板(<aside>)、疊在上面的對話框各有自己的頁尾,不算;左導覽那一種左欄包在子元件裡,這裡看不出來。
  *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
  *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
  *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
@@ -72,6 +83,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 /** 量哪一棵原始碼(預設本 repo;`--root=<修改前的整棵樹>` = 靜態的天然對照組) */
@@ -127,6 +139,20 @@ const NOTE_LABEL = [
 const COLUMN_VISIBILITY = { label: '欄位顯示', icon: 'Eye', aliases: ['顯示欄位', '欄位顯示'] }
 /** ProfileCard 預設欄位曾經用過的標籤(現行預設另從 profile-card.tsx DEFAULT_LABELS 讀):`fields` 裡出現任一個 = 把預設欄位重寫一次 */
 const DEFAULT_FIELD_LABEL_ALIASES = ['ID', '員工編號', 'Employee number']
+/**
+ * S17 的放行清單:`<Popover>` 裡刻意沒有 PopoverContent 的地方。`owner` = 檔案頂層宣告的名字,`count` = 那個宣告裡有幾處(多一處或少一處都紅,
+ * 不讓新的混進來、也不留過期的登記)。給讀者看的頁面要登記,頁面上必須告訴讀者按 × 不會關。
+ */
+const STATIC_POPOVER_OK = [
+  { file: 'packages/design-system/src/components/Coachmark/coachmark.tsx', owner: 'Coachmark', count: 1, why: '固定在視窗右下角的卡片沒有錨點,不能用會定位的 PopoverContent;外殼是同一支 PopoverSurface,Popover 根收 open / onOpenChange,× 真的關得掉(2026-12-22 真瀏覽器按過)' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'FilterPanelStates', count: 5, why: '五種篩選狀態攤開來並排比較(2026-09-06 五則併一則);同時打開五個浮層會搶焦點、互相關掉。頁面第一行寫明按 × 不會關閉' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'SortPanelStates', count: 3, why: '三種排序狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'ColumnVisibilityPanelStates', count: 3, why: '三種欄位顯示狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'FilterPanelLabelsAndLimitHarness', count: 6, why: 'test-only 夾具(FilterPanelLabelsAndLimit),不給讀者看:play 一次對六個面板查欄位名稱與條件上限,要同時在頁面上' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'HeaderActionsFixture', count: 4, why: 'test-only 夾具,不給讀者看:overlay-header-actions-invariant 一次量四個標題列的按鈕位置,要同時在頁面上' },
+  { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderActions', count: 1, why: 'test-only 夾具,不給讀者看:只量 Popover 標題列的按鈕位置,跟 Dialog / Sheet 的標題列並排' },
+  { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderTitleTooltip', count: 1, why: 'test-only 夾具,不給讀者看:只量標題截斷時有沒有提示,跟 Dialog / Sheet 的標題並排' },
+]
 const PROFILE_CARD_SRC = 'packages/design-system/src/components/ProfileCard/profile-card.tsx'
 
 function jsxAttrs(node) {
@@ -223,7 +249,7 @@ function runStatic(files, { quiet = false } = {}) {
           themeBoundaries++
           const tagText = src.slice(opening.getStart(), opening.getEnd())
           const near = `${lines[line - 2] ?? ''}\n${tagText}`
-          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(near)) {
+          if (!classNameHasTextColor(attrs.get('className')) && !THEME_OK.test(realMarkers(near))) {
             add('S1', `${where} <${tag} data-theme=…> 沒有宣告字色(text-foreground 等)—— color 從外面繼承的是已解析的值,換了主題的子樹文字仍是外層主題的顏色;沒有文字的元素在上一行寫 @theme-boundary-ok: 理由`)
           }
         }
@@ -408,6 +434,94 @@ function runStatic(files, { quiet = false } = {}) {
       ts.forEachChild(n, visitS15)
     }
     visitS15(sf)
+    // S16 兩個 CommandGroup 之間不手插 CommandSeparator(command.spec.md「分隔線」:線由 CommandGroup 自己畫,手插 = 兩條線)
+  }
+  let commandGroups = 0
+  const S16_GROUP = /<CommandGroup\b/
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !S16_GROUP.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visitS16 = (n) => {
+      if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'CommandGroup') commandGroups++
+      if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
+        const kids = n.children.filter((c) => c.getText().trim() && !(ts.isJsxExpression(c) && !c.expression)) // 空白與 JSX 註解不算
+        kids.forEach((c, i) => {
+          if (/^(?:\{[^<]*)?<CommandSeparator\b/.test(c.getText()) && S16_GROUP.test(kids[i - 1]?.getText() ?? '') && S16_GROUP.test(kids[i + 1]?.getText() ?? '')) {
+            add('S16', `${rel}:${sf.getLineAndCharacterOfPosition(c.getStart()).line + 1} 兩個 CommandGroup 之間手插了 CommandSeparator —— 線由 CommandGroup 自己畫,手插會變兩條線(command.spec.md「分隔線」)`)
+          }
+        })
+      }
+      ts.forEachChild(n, visitS16)
+    }
+    visitS16(sf)
+  }
+  // S17 `<Popover>` 的子樹要有 PopoverContent(popover.spec.md「A11y 預設」Esc 關閉):只放根、面板直接擺在頁面上 = 沒有浮層,× 按了沒反應、Esc 也關不掉。
+  // 子樹裡有 `{children}` / `{props.children}` 的是轉手的殼(內容由外面給),這裡看不到,不判。內容包在另一支元件裡的 → 那一處要登記。
+  let popoverRoots = 0
+  const staticPopovers = new Map() // `${file}#${owner}` → 行號[]
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !/<Popover[\s/>]/.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const hasContent = (n) => {
+      if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && n.tagName.getText() === 'PopoverContent') return true
+      if (ts.isJsxExpression(n) && n.expression && /^(?:\w+\.)?children$/.test(n.expression.getText())) return true
+      return ts.forEachChild(n, (c) => hasContent(c) || undefined) ?? false
+    }
+    const visitS17 = (n, owner) => {
+      const tag = ts.isJsxElement(n) ? n.openingElement.tagName.getText() : ts.isJsxSelfClosingElement(n) ? n.tagName.getText() : null
+      if (tag === 'Popover') {
+        popoverRoots += 1
+        if (!(ts.isJsxElement(n) && n.children.some(hasContent))) {
+          const key = `${rel}#${owner}`
+          staticPopovers.set(key, [...(staticPopovers.get(key) ?? []), sf.getLineAndCharacterOfPosition(n.getStart()).line + 1])
+        }
+      }
+      ts.forEachChild(n, (c) => visitS17(c, owner))
+    }
+    for (const st of sf.statements) {
+      visitS17(st, st.name?.text ?? (ts.isVariableStatement(st) ? st.declarationList.declarations[0]?.name.getText() : null) ?? '(檔案頂層)')
+    }
+  }
+  for (const [key, lines] of staticPopovers) {
+    const ok = STATIC_POPOVER_OK.find((e) => `${e.file}#${e.owner}` === key)
+    if (ok && ok.count === lines.length) continue
+    const [rel, owner] = key.split('#')
+    add('S17', ok
+      ? `${rel}:${lines.join(', ')} ${owner} 裡沒有 PopoverContent 的 <Popover> 有 ${lines.length} 處,放行清單登記 ${ok.count} 處 —— 多的那一處接成真的浮層,或改登記的處數`
+      : `${rel}:${lines.join(', ')} ${owner}:<Popover> 裡沒有 PopoverContent —— 沒有浮層,× 按了沒反應、Esc 關不掉。接成 PopoverTrigger + PopoverContent;刻意攤開的登記 STATIC_POPOVER_OK 並在頁面上告訴讀者`)
+  }
+  for (const e of STATIC_POPOVER_OK) {
+    if (files.has(e.file) && !staticPopovers.has(`${e.file}#${e.owner}`)) add('S17', `${e.file} ${e.owner}:放行清單登記了 ${e.count} 處,原始碼裡一處都沒有 —— 拿掉這一筆登記`)
+  }
+  // S18 按鈕只管其中一頁的對話框沒有頁尾(dialog.spec.md「Footer 按鈕」):標題列帶分頁的 DialogContent。
+  // 裡面能單獨關掉的並排面板(<aside>)、疊在上面的另一個 DialogContent 是另外一塊,按鈕管那一整塊就放那一塊的頁尾 → 不往裡看。
+  const FOOTER_TAGS = new Set(['DialogFooter', 'SurfaceFooter', 'SaveFooter'])
+  let tabbedDialogs = 0
+  const attrOf = (o, name) => o.attributes.properties.some((p) => ts.isJsxAttribute(p) && p.name.getText() === name)
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !/<DialogHeader\b[^>]*\btabsSlot\b/.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visitS18 = (n) => {
+      if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'DialogContent') {
+        let tabbed = false
+        let footer = null
+        const look = (c) => {
+          const o = ts.isJsxElement(c) ? c.openingElement : ts.isJsxSelfClosingElement(c) ? c : null
+          const tag = o?.tagName.getText()
+          if (tag === 'DialogContent' || tag === 'aside') return
+          if (tag === 'DialogHeader' && attrOf(o, 'tabsSlot')) tabbed = true
+          if (FOOTER_TAGS.has(tag)) footer ??= c
+          ts.forEachChild(c, look)
+        }
+        n.children.forEach(look)
+        if (tabbed) tabbedDialogs += 1
+        if (tabbed && footer) {
+          add('S18', `${rel}:${sf.getLineAndCharacterOfPosition(footer.getStart()).line + 1} 標題列帶分頁的對話框放了頁尾 —— 按鈕只管其中一頁:要按才存的,「儲存」「還原」接在那一頁的欄位下方;一改就生效的沒有按鈕(dialog.spec.md「Footer 按鈕」)`)
+        }
+      }
+      ts.forEachChild(n, visitS18)
+    }
+    visitS18(sf)
   }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
@@ -491,7 +605,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
+  const counts = { commandGroups, popoverRoots, tabbedDialogs, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -513,6 +627,9 @@ const ROWS = {
   S13: 'Coachmark 頁腳靠右的理由指向真正的 owner(overlay-surface.spec.md);不把「計數 / 步數」說成 action-bar「對齊方向的決定」的條件(覆核 2026-10-21 題 3)',
   S14: '人員名片只有一個建構器 buildPersonProfileCard(story 共用 helper 不另組 <ProfileCard>;覆核 2026-10-21)',
   S15: 'Popover 裡是一份清單時,至少有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕);否則該用 DropdownMenu 或 SelectMenu(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」,BL-213)',
+  S16: '兩個 CommandGroup 之間不手插 CommandSeparator(線由 CommandGroup 自己畫;command.spec.md「分隔線」)',
+  S17: '<Popover> 的子樹有 PopoverContent(沒有就沒有浮層,× 與 Esc 都關不掉;刻意攤開的逐處登記;popover.spec.md「A11y 預設」Esc 關閉)',
+  S18: '標題列帶分頁的對話框沒有頁尾(按鈕只管其中一頁,接在那一頁的欄位下方;dialog.spec.md「Footer 按鈕」)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -529,7 +646,7 @@ const ROWS = {
   R13: 'ProfileCard 欄位值在自己那一欄內斷行,不畫進旁邊那一欄(description-list.spec.md「長值換行」;2026-10-20 視覺稽查同族)',
   R14: 'ProfileCard 多字欄位值只在空白處斷(description-list.spec.md「長值換行」直式自然流文字依字詞換行;只有比整欄還寬的字才准在字中斷;覆核 2026-10-21)',
   R16: 'Coachmark 頁腳(單步 / 多步)按鈕群靠右、primary 在最右(overlay-surface.spec.md SurfaceFooter + action-bar.spec.md「全局排序」;覆核 2026-10-21 題 3)',
-  R15: '深色溢出清單每人一列(同 hover-card.stories.tsx「溢出清單」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
+  R15: '深色溢出清單每人一列(同 hover-card.anatomy.stories.tsx「使用方的兩種常見視覺」/ overflow-indicator.stories.tsx 正規用法 flex-col;覆核 2026-10-21)',
   R17: 'Coachmark 媒體區上緣貼齊:有標題列貼標題列的分隔線、沒有貼外殼頂(coachmark.spec.md「Media 區規則」位置;layoutSpace.spec.md 規則 2 結構分區不套表【AI 推導 2026-11-13】)',
   R18: 'Coachmark 媒體區左右貼齊外殼內緣(滿版;coachmark.spec.md「Media 區規則」位置)',
   R19: 'Coachmark 放得下時高度貼內容:1280×800「多步提示」第 1 步(3 行說明)說明底不低於頁腳頂、內容區不是 Tab 停點(coachmark.spec.md「高度與捲動」;user 2026-11-22「丙」)',
@@ -551,7 +668,7 @@ const instrument = []
 
 // ─── 真建置 ──────────────────────────────────────────────────────────────────
 async function runRuntime({ mutateRow = null } = {}) {
-  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError } = await import('../../lib/launch-browser.mjs')
+  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
   // 預設建置要比 DS 原始碼新(過時 = STALE-BUILD,缺前置);`--build=` 指名另一份建置(天然對照組)時只要求它存在
   if (process.argv.some((a) => a.startsWith('--build='))) requireStorybookBuild(join(BUILD, 'index.json'))
@@ -562,6 +679,7 @@ async function runRuntime({ mutateRow = null } = {}) {
   const rec = (id, ok, detail) => { const p = out.get(id) ?? { ok: true, detail: [] }; out.set(id, { ok: p.ok && ok, detail: ok ? p.detail : [...p.detail, detail] }) }
   const fail = (msg) => { throw new StoryRenderInstrumentError({ storyId: '(overlay-story-contract)', kind: 'instrument', reason: msg }) }
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const consoleLines = []
   page.on('console', (m) => consoleLines.push(m.text()))
   const open = async (id, { theme = 'light', density = 'md' } = {}) => {
@@ -572,7 +690,7 @@ async function runRuntime({ mutateRow = null } = {}) {
   const waitFor = async (fn, arg, what, timeout = 8000) => {
     try { await page.waitForFunction(fn, arg, { timeout, polling: 'raf' }) } catch { fail(`等不到:${what}`) }
   }
-  const settle = (ms = 400) => page.waitForTimeout(ms)
+  const settle = () => untilSettled(page)
   /** 有一層看得見的陰影(模糊半徑 > 0;Tailwind 的透明佔位層 `rgba(0, 0, 0, 0) 0px 0px 0px 0px` 不算) */
   const hasShadow = (v) => !!v && v !== 'none' && v.split(/,(?![^(]*\))/).some((layer) => !/rgba\(0, 0, 0, 0\)/.test(layer) && /\d+px\s+-?\d+px\s+[1-9]/.test(layer))
   // 對照組:'ALL' = 每一列量測前一刻套上它自己的拆法(每列都在新開的頁面上量,拆法不會漏到別列)
@@ -624,7 +742,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (!t) fail(`找不到觸發點 ${what}(${triggerSelector})`)
     await t.hover()
     await waitFor(() => !!document.querySelector('[data-radix-popper-content-wrapper] [data-state="open"], [data-radix-popper-content-wrapper] [data-state="delayed-open"], [data-radix-popper-content-wrapper] [data-state="instant-open"]'), null, `${what} 的卡片打開`)
-    await settle(350)
+    await settle()
   }
   const closeHoverCards = async () => {
     await page.mouse.move(2, 2)
@@ -634,7 +752,6 @@ async function runRuntime({ mutateRow = null } = {}) {
   try {
     // R1 深色溢出清單對比
     const DARK_LISTS = [
-      ['design-system-internal-hovercard-展示--overflow-list', 'HoverCard 展示「溢出清單」'],
       ['design-system-internal-overflowindicator-展示--avatar-stack-overflow', 'OverflowIndicator 展示「頭像堆疊」'],
       ['design-system-internal-hovercard-設計規格--visual-variants', 'HoverCard 設計規格「深色 Tooltip 樣式」'],
     ]
@@ -676,11 +793,11 @@ async function runRuntime({ mutateRow = null } = {}) {
       }
     }
 
-    // R2 亮色卡陰影(TriggerShowcase「觸發延遲」)
+    // R2 亮色卡陰影(HoverCard 展示「人員頭像 ProfileCard」,test-only;2026-12-23 前量的「觸發延遲」是同一顆頭像、同一張名片,那則已併掉)
     // 2026-10-28 稽核 M017(overlay 0ea107d1):這則只留 DS 實際用到的那一種觸發點(人員頭像),「Button / 文字連結」兩個
     // 觸發點與三則 trigger: 說明一起拿掉 → R3「並排說明同一條線」在這則已無對象(R3 仍由下方 HoverCard 原則頁與 CircularProgress 原則頁量);
     // R2 照量剩下的頭像觸發點
-    await open('design-system-internal-hovercard-展示--trigger-showcase')
+    await open('design-system-internal-hovercard-展示--person-profile-card')
     for (const [sel, what] of [
       ['#storybook-root [role="img"][aria-label="Ada Chen"], #storybook-root button[aria-label="Ada Chen 個人資訊"]', 'trigger: Avatar'],
     ]) {
@@ -688,7 +805,7 @@ async function runRuntime({ mutateRow = null } = {}) {
       await mutate('R2')
       const shadow = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')].pop(); return c ? getComputedStyle(c).boxShadow : null })
       if (shadow == null) fail(`${what} 卡片不見了`)
-      rec('R2', hasShadow(shadow), `TriggerShowcase ${what}:box-shadow ${shadow}`)
+      rec('R2', hasShadow(shadow), `HoverCard 展示 ${what}:box-shadow ${shadow}`)
       await closeHoverCards()
     }
 
@@ -700,12 +817,20 @@ async function runRuntime({ mutateRow = null } = {}) {
       if (tops.some((t) => t == null)) fail('HoverCard 原則頁找不到「判斷法」的兩則說明')
       rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `HoverCard 原則「判斷法」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
-    // 同族(說明在下的並排):CircularProgress 原則「達 100% 不 swap」那一列
+    // 同族(說明在下的並排):CircularProgress 原則「完成後換成結果」那一列
     for (const density of ['md', 'lg']) {
       await open('design-system-components-circularprogress-設計原則--usage-guidance', { density })
-      const tops = await page.evaluate(() => [...document.querySelectorAll('#storybook-root p')].filter((p) => /穩態停留 100%|Swap 為 Check icon/.test(p.textContent)).map((p) => p.getBoundingClientRect().top))
-      if (tops.length !== 2) fail(`CircularProgress 原則頁「達 100% 不 swap」說明數 ${tops.length}(應為 2)`)
-      rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「達 100% 不 swap」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
+      // 用完成範例的語意標記定位，說明改寫後仍要量到兩組各自的一則說明。
+      const tops = await page.evaluate(() => {
+        const rows = document.querySelectorAll('#storybook-root [data-example-completion]')
+        if (rows.length !== 1 || rows[0].children.length !== 2) return null
+        return [...rows[0].children].map((group) => {
+          const captions = group.querySelectorAll(':scope > p')
+          return captions.length === 1 && captions[0].textContent.trim() && captions[0].getClientRects().length ? captions[0].getBoundingClientRect().top : null
+        })
+      })
+      if (!tops || tops.some((top) => top == null)) fail('CircularProgress 原則頁「完成後換成結果」需要一對範例，各有一則可見的說明')
+      rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「完成後換成結果」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
     await open('design-system-internal-hovercard-設計原則--usage-guidance')
     for (const [sel, what] of [
@@ -731,6 +856,14 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (reached) {
       opened = await page.waitForFunction(() => !!document.querySelector('[data-radix-popper-content-wrapper] [data-state]'), null, { timeout: 4000 }).then(() => true, () => false)
     }
+    // 焦點留在觸發點、再按 Tab 走得出去(不關住焦點;hover-card.spec.md「A11y 預設」)
+    const isTrigger = () => page.evaluate(() => document.activeElement !== document.body && /@Ada Chen/.test(document.activeElement?.textContent ?? '') && !document.activeElement.closest('[data-radix-popper-content-wrapper]'))
+    if (opened) {
+      rec('R4', await isTrigger(), '@Ada Chen 開卡後焦點不在觸發點')
+      await page.keyboard.press('Tab')
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('[data-radix-popper-content-wrapper]'))
+      rec('R4', !inside && !(await isTrigger()), `@Ada Chen 開卡後再按 Tab:焦點${inside ? '跑進卡片裡' : '還卡在觸發點'}`)
+    }
     rec('R4', reached && opened, `@Ada Chen 觸發點:Tab 60 下${reached ? '到得了' : '到不了'}${reached ? (opened ? '、開了卡' : '、聚焦後沒開卡') : ''}`)
     await closeHoverCards()
 
@@ -738,7 +871,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     const CLOSE = ['知道了', '完成', '略過', 'Done', 'Skip']
     const STEP = ['下一步', '上一步', 'Next', 'Previous']
     let coachTried = 0
-    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule', 'design-system-components-coachmark-設計原則--media-content-rule']) {
+    for (const id of ['design-system-components-coachmark-設計原則--usage-guidance', 'design-system-components-coachmark-設計原則--multi-step-best-practices-rule']) {
       await open(id)
       const triggerCount = await page.evaluate(() => document.querySelectorAll('#storybook-root button[aria-haspopup="dialog"]').length)
       for (let ti = 0; ti < triggerCount; ti++) {
@@ -750,7 +883,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           await t.click()
           const card = await page.waitForFunction(() => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.querySelector('[data-popover-footer], footer, div') && d.className.includes('w-80')) ?? null, null, { timeout: 3000, polling: 'raf' }).catch(() => null)
           if (!card) return { skip: true }
-          await settle(250)
+          await settle()
           const before = await page.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.className.includes('w-80')); return d ? { text: d.textContent, buttons: [...d.querySelectorAll('button')].map((b) => b.textContent.trim()) } : null })
           if (!ctaText) return { buttons: before.buttons }
           await mutate('R5')
@@ -758,7 +891,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           for (const h of await page.$$('[role="dialog"].w-80 button')) if ((await h.textContent())?.trim() === ctaText) { b = h; break }
           if (!b) return { skip: true }
           await b.click()
-          await settle(500)
+          await settle()
           const after = await page.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.className.includes('w-80') && x.getAttribute('data-state') !== 'closed'); return d ? d.textContent : null })
           return { before: before.text, after }
         }
@@ -796,12 +929,12 @@ async function runRuntime({ mutateRow = null } = {}) {
     }
 
     // R7 aria-describedby
-    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--header-actions', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
+    for (const id of ['design-system-components-dialog-展示--open-snapshot', 'design-system-components-dialog-展示--list-body', 'design-system-components-dialog-展示--extra-large-two-column', 'design-system-components-sheet-展示--open-snapshot', 'design-system-components-fileviewer-展示--open-snapshot']) {
       await open(id)
       // 展示 story 按了才開(D2 甲,2026-10-28):沒有開著的對話框就點 story 裡第一顆看得見的鈕(= 觸發鈕);open-snapshot 本來就開著
       if (!(await page.locator('[role="dialog"][data-state="open"]').count())) await page.locator('#storybook-root button:visible').first().click({ timeout: 10_000 }).catch(() => {})
       await waitFor(() => !!document.querySelector('[role="dialog"][data-state="open"]'), null, `${id} 開著的對話框`)
-      await settle(300)
+      await settle()
       await mutate('R7')
       const r = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"][data-state="open"]')].map((d) => {
         const ids = (d.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
@@ -812,14 +945,16 @@ async function runRuntime({ mutateRow = null } = {}) {
       rec('R7', dangling.length === 0 && warned.length === 0, `${id.split('--').join(' ')}:aria-describedby 指向不存在的 ${dangling.join(', ') || '-'};Missing Description 警告 ${warned.length} 次`)
     }
     // R7 確認框的後果句綁成說明(2026-11-27,產品 canary 回報 H21;dialog.spec.md「A11y 預設」確認框的後果句):
-    // 危險操作確認框的 aria-describedby 指到的元素存在、字含那一句後果。四處:Dialog 展示「危險操作」(按「刪除專案」開)、test-only「開啟狀態」、
-    // AgentPanel 歷史浮層裡第一列的「刪除」開的確認框(DS 元件內建)、Item Anatomy「列後面的三個位置」成員名單的列尾 × 開的移除確認框
+    // 危險操作確認框的 aria-describedby 指到的元素存在、字含那一句後果。五處:Dialog 展示「危險操作」(按「刪除專案」開)、test-only「開啟狀態」、
+    // AgentPanel 歷史浮層裡第一列的「刪除」開的確認框(DS 元件內建)、Button 設計原則「放棄變更」(範例共用的確認框)、Item Anatomy「列後面的三個位置」成員名單的列尾 × 開的移除確認框
     // (2026-12-10 listrows;分享名單的「移除」同一份確認框,row-suffix.spec.md「列尾移除:要不要先確認」)。
     // 同一列的拆法(把 aria-describedby 換成不存在的 id)也讓這一格紅。
     const CONSEQUENCE = [
       ['design-system-components-dialog-展示--destructive', 'button', '刪除專案', '刪除後無法復原'],
       ['design-system-components-dialog-展示--open-snapshot', null, null, '這個操作無法復原'],
       ['design-system-components-agentpanel-展示--history-open', 'inline', '刪除', '不可復原'],
+      // 範例共用的確認框(stories-helpers/examples/demo-actions.tsx `ConfirmAction`)
+      ['design-system-components-button-設計原則--variant-rule', 'button', '放棄變更', '放棄後無法復原'],
       ['design-system-patterns-item-anatomy--row-end-positions', 'button', '移除 Ada Chen', '將無法再開啟「官網改版」'],
     ]
     for (const [id, how, trigger, phrase] of CONSEQUENCE) {
@@ -830,7 +965,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await page.evaluate((t) => document.querySelector(`[role="dialog"] button[aria-label="${t}"]`)?.click(), trigger)
       }
       await waitFor((p) => [...document.querySelectorAll('[role="dialog"][data-state="open"]')].some((d) => d.textContent?.includes(p)), phrase, `${id} 開著、含「${phrase}」的確認框`)
-      await settle(300)
+      await settle()
       await mutate('R7')
       const got = await page.evaluate((p) => {
         const d = [...document.querySelectorAll('[role="dialog"][data-state="open"]')].find((x) => x.textContent?.includes(p))
@@ -880,7 +1015,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           return true
         }, { sel, pick })
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
-        await settle(200)
+        await settle()
         await page.hover('[data-r26-probe]', { timeout: 10_000 })
         // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
         // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
@@ -889,7 +1024,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           const triggerOpen = ['data-state', 'data-tooltip-state'].some((a) => /^(delayed|instant)-open$/.test(t?.getAttribute(a) ?? ''))
           return !!node && (triggerOpen || t?.getAttribute('aria-describedby') === node.id)
         }, OPEN_TIP, `${what} 的提示打開`)
-        await settle(200)
+        await settle()
         await mutate('R26')
         const tipText = flat(await page.evaluate((tip) => document.querySelector(tip)?.textContent, OPEN_TIP))
         const { result } = await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("[data-r26-probe]")' })
@@ -938,13 +1073,13 @@ async function runRuntime({ mutateRow = null } = {}) {
           const all = [...document.querySelectorAll(sel)]
           return all.length >= 2 && all.every((o) => o.querySelector('button[role="checkbox"]'))
         }, OPTION, `${what} 的勾選列(至少兩列、每列有勾選框)`)
-        await settle(300)
+        await settle()
         const before = await drawn()
         const target = await page.$$(OPTION).then((all) => all[1])
         await target.click()
         await waitFor(({ sel, was }) => document.querySelectorAll(sel)[1]?.querySelector('button[role="checkbox"]')?.getAttribute('data-state') !== was,
           { sel: OPTION, was: before[1].box }, `${what}:點「${before[1].name}」之後勾選框換狀態`)
-        await settle(200)
+        await settle()
         await mutate('R27')
         const after = await drawn()
         const wrong = []
@@ -990,7 +1125,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (!save) fail('Sheet 編輯成員:找不到「儲存變更」')
     await save.click()
     await page.waitForFunction(() => !document.querySelector('[role="dialog"][data-state="open"]'), null, { timeout: 5000 }).catch(() => fail('Sheet 編輯成員:存檔後側板沒關'))
-    await settle(400)
+    await settle()
     tb = await trig()
     const trigText = (await tb?.textContent())?.trim() ?? ''
     await tb.click()
@@ -1012,7 +1147,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     await mutate('R11')
     const coachText = await page.evaluate(() => document.querySelector('[role="dialog"].w-80')?.textContent ?? '')
     const enCoach = ['Next', 'Skip', 'Previous', 'Done', ' of '].filter((w) => coachText.includes(w))
-    rec('R11', enCoach.length === 0 && coachText.includes('第 1 步,共 3 步'), `Coachmark 多步導覽卡片:英文預設 ${enCoach.join(' / ') || '-'};步驟計數${coachText.includes('第 1 步,共 3 步') ? '是' : '不是'}「第 1 步,共 3 步」`)
+    rec('R11', enCoach.length === 0 && coachText.includes('第 1 步，共 3 步'), `Coachmark 多步導覽卡片:英文預設 ${enCoach.join(' / ') || '-'};步驟計數${coachText.includes('第 1 步，共 3 步') ? '是' : '不是'}「第 1 步，共 3 步」`)
     await open('design-system-components-profilecard-設計規格--section-matrix')
     await mutate('R11')
     // 只看元件畫出來的字(葉節點全文 = 預設詞),不看規格頁的說明表格與段落(那裡寫 View more 是在講區塊名)
@@ -1027,7 +1162,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     for (const [id, what] of [['design-system-components-coachmark-展示--feature-discovery', '單步驟新功能介紹'], ['design-system-components-coachmark-展示--multi-step-tour', '多步新手導覽']]) {
       await open(id)
       await waitFor(() => !!document.querySelector('[role="dialog"].w-80'), null, `Coachmark ${what} 卡片`)
-      await settle(300)
+      await settle()
       await mutate('R16')
       const f = await page.evaluate(() => {
         const card = document.querySelector('[role="dialog"].w-80')
@@ -1103,7 +1238,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await open('design-system-components-coachmark-展示--tips-multi-step', { density })
         await settleCoach(`Coachmark 多步提示(${density})打開、開場動畫跑完`)
         await mutate('R19')
-        await settle(200)
+        await settle()
         const m = await readCoach()
         if (!m || !m.hasDesc || !m.hasFoot) fail(`Coachmark 多步提示(${density}):讀不到卡片 / 說明 / 頁腳`)
         // 第 1 步說明要真的是 3 行(PV4 的那一格);少於 3 行 = 範例換了,量的不是原本那一格
@@ -1116,7 +1251,7 @@ async function runRuntime({ mutateRow = null } = {}) {
         await open('design-system-components-coachmark-展示--long-content', { density })
         await settleCoach(`Coachmark 捲動回歸量測夾具(${density})打開、開場動畫跑完`)
         await mutate('R20')
-        await settle(200)
+        await settle()
         const a = await readCoach()
         if (!a || !a.hasDesc || !a.hasFoot || !a.hasHead) fail(`Coachmark 捲動回歸量測夾具(${density}):讀不到卡片 / 說明 / 標題列 / 頁腳`)
         const overflows = !!a.vp && a.vp.sh - a.vp.ch > 1
@@ -1171,7 +1306,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     // 選擇器只認 role=dialog、[data-dialog-body](兩欄區;dialog.tsx 開啟焦點的標記)、[data-slot="surface-header"]、[data-dismiss](×)、Radix 捲動區 viewport。
     const TWO_PANE = [
       ['design-system-components-dialog-展示--extra-large-settings', '個人設定', '兩欄個人設定'],
-      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情(兩欄)', '兩欄記錄詳情'],
+      ['design-system-components-dialog-展示--extra-large-two-column', '開啟任務詳情', '兩欄記錄詳情'],
     ]
     for (const [storyId, trigger, what] of TWO_PANE) {
       for (const density of ['md', 'lg']) {
@@ -1522,6 +1657,16 @@ const STATIC_MUTANTS = [
   ['S13', 'packages/design-system/src/__selftest__/coachmark-footer-before.spec.md', '**順序的 owner 不在本檔**:`action-bar.spec.md`「對齊方向的決定」(有標題 / 計數在左時按鈕靠右,沒有時靠左)'],
   // S14:2026-10-20 第二輪的 stories-helpers/scene/person-card.tsx —— 自己組 ProfileCard
   ['S14', 'packages/design-system/src/__selftest__/person-card-before.tsx', 'export const card = () => (\n  <ProfileCard name="Ada Chen" defaultFieldValues={{ id: \'YHANAX\', employeeNumber: \'EMP-1001\' }} />\n)'],
+  // S16:command.stories.tsx「CommandPalette」2026-12-22 前的形狀 —— 群組之間手插一條(畫面上兩條線)
+  ['S16', 'packages/design-system/src/__selftest__/command-separator-before.stories.tsx', 'const a = (\n  <CommandList>\n    <CommandGroup heading="最近開啟"><CommandItem>週報</CommandItem></CommandGroup>\n    <CommandSeparator />\n    <CommandGroup heading="帳號"><CommandItem>登出</CommandItem></CommandGroup>\n  </CommandList>\n)'],
+  // S17:sortable-list.stories.tsx「專案檢視清單」2026-12-22 前的形狀 —— Popover 只有根,面板直接擺在頁面上
+  ['S17', 'packages/design-system/src/__selftest__/popover-root-only-before.stories.tsx', 'function ProjectViewsPanel() {\n  return (\n    <Popover>\n      <div className="flex w-72 flex-col"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></div>\n    </Popover>\n  )\n}'],
+  // S17 同族:有觸發鈕、沒有內容(按了什麼都不會出現)
+  ['S17', 'packages/design-system/src/__selftest__/popover-trigger-only-before.stories.tsx', 'const a = <Popover><PopoverTrigger asChild><Button variant="tertiary">調整欄位順序</Button></PopoverTrigger></Popover>'],
+  // S18 同族:並排面板的頁尾(「還原 / 儲存」)搬到分頁的對話框 —— 只存「一般」那一頁,卻釘在整個對話框底下
+  ['S18', 'packages/design-system/src/__selftest__/tabbed-settings-save-footer.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs value={page} onValueChange={setPage}>\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form id="general">欄位</form></TabsContent></DialogBody>\n      <SaveFooter form={form} formId="general" />\n    </Tabs>\n  </DialogContent>\n)'],
+  // S18:dialog.stories.tsx「標頭內含分頁」2026-12-24 前的形狀 —— 分頁底下一顆頁尾「儲存」,存完就關
+  ['S18', 'packages/design-system/src/__selftest__/tabbed-settings-footer-before.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general">欄位</TabsContent></DialogBody>\n      <DialogFooter><Button variant="primary">儲存</Button></DialogFooter>\n    </Tabs>\n  </DialogContent>\n)'],
   // S15:行事曆「來源」2026-12-03 前的形狀 —— Popover + Command 勾選列 + 底部一顆「新增來源」(附加動作,不是提交)
   ['S15', 'packages/design-system/src/__selftest__/sources-popover-before.tsx', 'const a = (\n  <PopoverContent align="end" aria-label="來源">\n    <PopoverBody><Command><CommandList><CommandGroup><CommandItem checkbox checked>團隊會議</CommandItem></CommandGroup></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">新增來源</Button></PopoverFooter>\n  </PopoverContent>\n)'],
   // S11:Coachmark 展示頁 2026-10-21 前的錨點 —— 目前那一步換成 primary
@@ -1530,6 +1675,15 @@ const STATIC_MUTANTS = [
 
 /** 乾淨對照:本來就正確的寫法,注入後不得讓任何一列紅(S5:be2f1324 的兩句歷史句 —— 2026-10-20 曾因量具只認「同一行寫出接班者」被改寫) */
 const STATIC_CLEAN = [
+  // S16 乾淨對照:分隔的不是群組(規格留給它的用途)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-command-separator.tsx', 'const a = (\n  <CommandList><CommandGroup><CommandItem>週報</CommandItem></CommandGroup><CommandSeparator /><p>共 1 筆</p></CommandList>\n)'],
+  // S17 乾淨對照:同一塊面板接成真的浮層(sortable-list.stories.tsx 2026-12-22 後的形狀)、內容由外面給的轉手殼 → 不紅
+  ['packages/design-system/src/__selftest__/clean-popover-with-content.stories.tsx', 'function ProjectViewsPanel({ defaultOpen }: { defaultOpen: boolean }) {\n  return (\n    <Popover defaultOpen={defaultOpen}>\n      <PopoverTrigger asChild><Button variant="tertiary">檢視：產品路線圖</Button></PopoverTrigger>\n      <PopoverContent align="start"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></PopoverContent>\n    </Popover>\n  )\n}'],
+  ['packages/design-system/src/__selftest__/clean-popover-passthrough.tsx', 'function FilterShell({ children }: { children: React.ReactNode }) { return <Popover>{children}</Popover> }'],
+  // S18 乾淨對照:分頁的設定對話框沒有頁尾、頁尾在疊上去的確認框裡 → 不紅
+  ['packages/design-system/src/__selftest__/clean-tabbed-settings.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form><Button type="submit" variant="primary">儲存</Button></form></TabsContent></DialogBody>\n    </Tabs>\n    <Dialog><DialogContent><DialogFooter><Button variant="primary" danger>不儲存並關閉</Button></DialogFooter></DialogContent></Dialog>\n  </DialogContent>\n)'],
+  // S18 乾淨對照:分頁裡打開的並排面板,按鈕管整個面板 → 放面板自己的頁尾,不算對話框的 → 不紅
+  ['packages/design-system/src/__selftest__/clean-side-panel-footer.stories.tsx', 'const a = (\n  <DialogContent width="xl">\n    <Tabs defaultValue="status">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="status">狀態</TabsTrigger></TabsList>}><DialogTitle>任務類型設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="status"><Table /></TabsContent></DialogBody>\n    </Tabs>\n    <aside aria-label="狀態設定">\n      <DialogPaneHeader closable onClose={close}><DialogPaneTitle>待驗收</DialogPaneTitle></DialogPaneHeader>\n      <form id="status">欄位</form>\n      <SurfaceFooter><Button variant="tertiary">還原</Button><Button type="submit" form="status" variant="primary">儲存</Button></SurfaceFooter>\n    </aside>\n  </DialogContent>\n)'],
   // S15 乾淨對照:要草稿的面板(清除 + 套用 = primary 提交鈕,StatusFilterPopover 的形狀)、有搜尋框的清單(AI 面板對話歷史的形狀)、
   // 列內有按鈕的清單 → 都做不成選單,是面板,不紅
   ['packages/design-system/src/__selftest__/clean-filter-panel.tsx', 'const a = (\n  <PopoverContent><PopoverBody><Command><CommandList><CommandItem checkbox>進行中</CommandItem></CommandList></Command></PopoverBody>\n    <PopoverFooter><Button variant="tertiary" size="sm">清除</Button><Button variant="primary" size="sm">套用</Button></PopoverFooter></PopoverContent>\n)'],
@@ -1575,7 +1729,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
@@ -1583,7 +1737,7 @@ const staticRes = (fs) => {
 if (!SELFTEST) {
   const { m, counts } = staticRes(files)
   for (const [k, v] of m) mark(k, v.ok, v.detail)
-  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、帶清單的 Popover ${counts.listPopovers} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
+  console.log(`靜態:掃到換主題的元素 ${counts.themeBoundaries} 個、HoverCardContent ${counts.hoverContents} 個、Button ${counts.buttons} 個、帶 fields 的 ProfileCard ${counts.profileCardFields} 個、帶清單的 Popover ${counts.listPopovers} 個、CommandGroup ${counts.commandGroups} 個、Popover ${counts.popoverRoots} 個、標題列帶分頁的對話框 ${counts.tabbedDialogs} 個、有文案物件的元件 ${counts.labelledComponents} 支(其中設計規格有 Props 表的 ${counts.labelledPropsTables} 支)`)
   if (!STATIC_ONLY) {
     const rt = await runRuntime()
     for (const [k, v] of rt) mark(k, v.ok, v.detail)

@@ -23,8 +23,7 @@
 //   - 讀 stdin(process.stdin、fd 0、/dev/stdin 這類路徑)與遞迴列目錄(readdir / opendir 帶 recursive):前者沒有可比的
 //     指紋,後者的資料夾指紋只看第一層,子層新增會被當成沒變(BL-520 規格核對後補,M37「看不到就不准默默放行」);
 //   - 沒有 module.registerHooks 的 Node(< 22.15 / 23.5)。
-// 不追蹤時間:只給不讀時間的純靜態判定用(audit-content-quality.mjs 的 @gate-contract 寫明「純靜態、不讀時間」;
-//   extract-canonical-rules.mjs 只讀檔)。
+// 不追蹤時間:只給不讀時間的純靜態判定用(audit-content-quality.mjs 的 @gate-contract 寫明「純靜態、不讀時間」)。
 // 上次的結果不論是 0 或程式自己給的非 0(判定有發現),只要讀的東西都沒變就不再跑:同一棵樹重跑結果相同,
 //   上次那一回合已經說過了;權威仍是 CI(test:content-quality)。
 

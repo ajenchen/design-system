@@ -2,9 +2,9 @@
 /**
  * @gate-contract
  *   保證: dpr2 感知那一步非 0 結束時，annotation 指名是哪一條指令，並原文帶出它自己印的 ✗ / FAIL / 診斷行與它寫出的量測值;
- *         它不是閘、不判定(判準只在 data-table-scroll-perception.mjs / data-table-handle-position.mjs),結束碼恆為 0。
+ *         它不是閘、不判定(判準只在 data-table-scroll-perception.mjs),結束碼恆為 0。
  *   紅: 本身不會紅(那一步的結束碼由 ci.yml 的 EXIT trap 保住、照傳);讀不到紀錄或量測檔時照實印「讀不到 / 沒寫出量測」,
- *       不會把沒量到的那一條印得像有結果。本機以 ci.yml 原文 + 重播真實紀錄的替身驗過：送幀缺口 / INSTRUMENT-FAIL / 把手儀器失效各自指名、rc 照傳。
+ *       不會把沒量到的那一條印得像有結果。本機以 ci.yml 原文 + 重播真實紀錄的替身驗過：送幀缺口 / INSTRUMENT-FAIL 各自指名、rc 照傳。
  *   綠: 那一步全過時 EXIT trap 不呼叫它(0 則 annotation);同一組輸入重跑印出逐字相同(只讀檔、不取樣、不看時間)。
  *
  * DataTable dpr2 感知那一步紅的時候，把「哪一條、量到什麼」印成 GitHub `::error` annotation(2026-12-04 ci3)。
@@ -16,8 +16,7 @@
  * 只讀、只印、不判定：
  *   - 那一條紀錄裡的 ✗ / FAIL / 診斷行(最後 5 行,原文照抄);
  *   - 它寫出的 attempts.json 各次(exit、停頓、最大單步、擷取有效、最長送幀缺口)與 summary.json 最後一次的量測值
- *     (殼 / 留白 / 補齊 / 輸入距離 …,只列數值，判準仍只在 data-table-scroll-perception.mjs);
- *   - 把手閘則是 verdict.json 的摘要。
+ *     (殼 / 留白 / 補齊 / 輸入距離 …,只列數值，判準仍只在 data-table-scroll-perception.mjs)。
  * 結束碼恆為 0(它不是閘;步驟的結束碼由 trap 保住)。讀不到的檔照實說「沒寫出量測」。
  *
  * 用法:node scripts/gates/static/data-table-perception-annotate.mjs --name=<條目名> --out=<該條的 --out 目錄> --log=<該條的輸出紀錄>
@@ -53,8 +52,7 @@ for (const l of lines.slice(-5)) emit(`dpr2 ${name}`, l)
 
 const attempts = read('attempts.json')
 const summary = read('summary.json')
-const verdict = read('verdict.json')
-if (!attempts && !verdict) emit(`dpr2 ${name}`, `${out} 裡沒有 attempts.json / verdict.json(這一條沒寫出量測)`)
+if (!attempts) emit(`dpr2 ${name}`, `${out} 裡沒有 attempts.json(這一條沒寫出量測)`)
 if (attempts)
   emit(
     `dpr2 ${name} 數值`,
@@ -62,10 +60,10 @@ if (attempts)
       attempts.attempts
         .map((x) =>
           x.attempt === 'diag'
-            ? `診斷趟(不計分)最長送幀缺口 ${ms(x.maxActiveGapMs)}`
+            ? `診斷趟(不計分)最長送幀缺口 ${ms(x.judgedGapMs ?? x.maxActiveGapMs)}`
             : x.summary
               ? `#${x.attempt} ${x.summary}`
-              : `#${x.attempt} exit ${x.exit} 停頓 ${x.stalled} 最大單步 ${x.maxScrollEventJumpPx}px 擷取有效 ${x.captureCoverageValid} 最長送幀缺口 ${ms(x.maxActiveGapMs)}`,
+              : `#${x.attempt} exit ${x.exit} 停頓 ${x.stalled} 最大單步 ${x.maxScrollEventJumpPx}px 擷取有效 ${x.captureCoverageValid} 最長送幀缺口 ${ms(x.judgedGapMs ?? x.maxActiveGapMs)} 最長沒有新畫面 ${ms(x.captureLoss?.maxStillMs ?? x.maxActiveGapMs)}`,
         )
         .join(' ; '),
   )
@@ -77,7 +75,3 @@ if (attempts && summary)
       `擷取 ${summary.castFrames} 幀 有效 ${summary.captureCoverageValid}(${(summary.captureCoverage?.reasons ?? []).join('、')}) / ` +
       `捲到 ${summary.finalY} 要 ${summary.inputDistance} / 頁面錯誤 ${summary.errors?.length} / 靜止後未補齊 ${summary.settled?.incompleteRows}`,
   )
-if (verdict) {
-  const { pass, validRun, inputComplete, expectedDistance, actualDistance, covered, ghostFrames, framesAfterScroll } = verdict
-  emit(`dpr2 ${name} 數值`, 'verdict:' + JSON.stringify({ pass, validRun, inputComplete, expectedDistance, actualDistance, covered, ghostFrames, framesAfterScroll }))
-}

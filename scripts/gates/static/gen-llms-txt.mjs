@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#出貨的產生檔 「隨 npm 出貨的 `llms.txt` 與 `llms-full.txt` 要跟從各份規格重新產生的結果逐位元組相同。」
 /**
  * @gate-contract
  *   保證: 隨 npm 出貨的 `packages/design-system/llms.txt` / `llms-full.txt`(package `files` + `exports` 的公開資產)
@@ -20,7 +21,7 @@
  * sizes.when/禁止事項)。**禁手維護**;內容**不含版號**:這兩個檔只隨 npm 包出貨,包的版號就是它們的版號,
  * 再抄一份進檔裡等於同一個值兩個住所,而且每次 bump 都要重生(2026-09-29 之前就是這樣過期了 14 個版)。
  *
- * Run:`npm run build-storybook` 鏈尾自動重生(同 ds-story-manifest);ci.yml verify-static 跑 `--check`。
+ * Run:`npm run build-storybook` 鏈尾自動重生(同 ds-story-manifest);ci.yml verify-static 在建置之前跑 `--check`(建置之後比的是剛重寫的檔,永遠綠)。
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
@@ -129,6 +130,8 @@ const llms = [
   `本檔由 source(spec.md frontmatter)build-time 自動生成,**禁手改**(CI --check drift gate 守)。`,
   `每元件 / pattern 的完整 variants / sizes / 禁止事項 全文見 [llms-full.txt](./llms-full.txt)。`,
   `元件原始範例 source:node_modules/@qijenchen/design-system/src/<dir>/*.stories.tsx;rendered:Storybook 連結。`,
+  `自己寫疊放(z-index)或動效前先讀:src/tokens/elevation/elevation.spec.md「產品怎麼寫疊放」、src/tokens/motion/motion.spec.md「產品怎麼寫動效」。`,
+  `要改 DS 元件的樣子前先讀:src/tokens/token-system.spec.md「產品可以改到 DS 元件的哪裡」。`,
   `升版:各版的新增(added)、行為與畫面變更(updated)、破壞性變更(changes:改名 / 移除 / 必填 / 預設值 / 行為,每條附做法與規格段落)見 [ds-changes.json](./ds-changes.json);讀舊版之後到新版的各節,再跑 \`npx qijenchen-ds-codemod upgrade\`。`,
   ``,
   `## Components`,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」 sha:1ffdd375ce9c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」
 /**
  * BL-486:Release Recover 建 GitHub Release 之前,逐檔比「tag commit 上的 workflow 檔」與「遠端每一條分支上的 workflow 檔」。
  *
@@ -18,6 +18,7 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 
 export const WORKFLOW_DIR = '.github/workflows/'
 export const RELEASE_SOURCE_PREFIX = 'release-source/'
@@ -27,7 +28,7 @@ const PRIVATE_NAMESPACE = 'refs/release-source-coverage/'
 /** `git ls-tree -r <ref> -- .github/workflows/` 的輸出 → Map(path → blob sha)。只收 blob。 */
 export function parseWorkflowTree(text) {
   const files = new Map()
-  for (const line of `${text}`.split('\n')) {
+  for (const line of splitNulPaths(text)) {
     const match = /^\d{6} blob ([0-9a-f]{40,64})\t(.+)$/.exec(line)
     if (match && match[2].startsWith(WORKFLOW_DIR)) files.set(match[2], match[1])
   }
@@ -75,11 +76,11 @@ export function readCoverage({ repo, remote = 'origin', commit }) {
   const heads = listed.stdout.split('\n').map(line => /^([0-9a-f]{40,64}) (.+)$/.exec(line)).filter(Boolean)
     .map(match => ({ sha: match[1], name: match[2].slice(PRIVATE_NAMESPACE.length) }))
   if (!heads.length) return { error: `${remote} 上 0 條分支 —— 量不到,不是「沒有分支有這些檔」` }
-  const tagTree = git(repo, ['ls-tree', '-r', commit, '--', WORKFLOW_DIR])
+  const tagTree = git(repo, ['ls-tree', '-r', '-z', commit, '--', WORKFLOW_DIR])
   if (!tagTree.ok) return { error: `讀不到 ${commit.slice(0, 12)} 的 workflow 樹:${tagTree.stderr || '沒有訊息'}` }
   const branches = []
   for (const head of heads) {
-    const tree = git(repo, ['ls-tree', '-r', head.sha, '--', WORKFLOW_DIR])
+    const tree = git(repo, ['ls-tree', '-r', '-z', head.sha, '--', WORKFLOW_DIR])
     if (!tree.ok) return { error: `讀不到分支 ${head.name}(${head.sha.slice(0, 12)})的 workflow 樹:${tree.stderr || '沒有訊息'}` }
     branches.push({ name: head.name, files: parseWorkflowTree(tree.stdout) })
   }
@@ -124,5 +125,3 @@ export function main(argv = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main())
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-// @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)

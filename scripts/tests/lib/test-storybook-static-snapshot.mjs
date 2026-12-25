@@ -8,8 +8,7 @@
  *       修前的 HEAD 版(只驗標記)對「清單裡的 chunk 被截成 0 位元組」照樣放行
  *   綠: 全部用本機造的小型建置夾具、以注入的複製函式確定性地走到「複製途中被重建」那一枝;截斷 / 刪檔 / 衝突副本都是對夾具直接下手,
  *        清單由真正的 gen-build-info.mjs(--dir 指向夾具)產生,不依賴時序或真實建置,重複跑結果相同
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26
- * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
  */
 // meta-test for lib/storybook-static-snapshot.mjs —— 兩面對照:該拒絕時拒絕(以「儀器失效」的名義),
 // 該放行時放行,而且放行後的快照真的與原目錄脫鉤(原目錄被清空/重建,快照不動)。
@@ -24,7 +23,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { snapshotStorybookStatic, StorybookBuildNotStableError, sweepStaleSnapshots, uncommittedPaths } from '../../lib/storybook-static-snapshot.mjs'
-import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { FROZEN_ASSET_CACHE_CONTROL, readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -218,6 +217,12 @@ try {
     assert.equal(missing.status, 404)
     assert.deepEqual(server.notFound, ['/assets/nope.js'])
   })
+  // 快取只給凍結快照裡的資產(0.1.0-beta.168):同一個 origin 的內容從頭到尾不變,瀏覽器不必每則重抓、重編譯;
+  // 頁面、清單與 404 不快取(對照組會換掉清單或數請求次數;缺檔要每次都進帳本)
+  const cacheOf = async (origin, path) => (await fetch(`${origin}${path}`)).headers.get('cache-control')
+  const frozenCache = { js: await cacheOf(server.origin, '/assets/data-table.js'), html: await cacheOf(server.origin, '/iframe.html?id=a'), json: await cacheOf(server.origin, '/index.json'), missing: await cacheOf(server.origin, '/assets/nope.js') }
+  check('共用伺服器:快照的資產可以一直快取;頁面、清單、404 不快取', () =>
+    assert.deepEqual(frozenCache, { js: FROZEN_ASSET_CACHE_CONTROL, html: null, json: null, missing: null }))
   const snapDir = server.snapshot.dir
   await server.stop()
   check('共用伺服器:stop 之後快照目錄被移除', () => assert.equal(existsSync(snapDir), false))
@@ -233,11 +238,14 @@ try {
   const consumerDist = join(work, 'consumer-dist')
   mkdirSync(consumerDist, { recursive: true })
   writeFileSync(join(consumerDist, 'iframe.html'), '<div id="app"></div>')
+  writeFileSync(join(consumerDist, 'app.js'), 'export {}')
   const plain = await startA11yStaticServer({ rootDirectory: consumerDist, defaultFile: 'iframe.html' })
   check('共用伺服器:沒有 build-info.json 的根目錄(consumer dist 等)照舊直接服務', () => assert.equal(plain.snapshot, null))
   check('共用伺服器:沒有快照時 servedRoot 就是原根目錄(清單從服務中的那一份讀)', () => assert.equal(plain.servedRoot, realpathSync(consumerDist)))
   const live = await fetch(`${plain.origin}/iframe.html`)
   check('共用伺服器:直接服務的根目錄照常 200', () => assert.equal(live.status, 200))
+  const liveCache = await cacheOf(plain.origin, '/app.js')
+  check('共用伺服器:直接服務的活目錄不快取(檔案可能在量測途中被改寫)', () => assert.equal(liveCache, null))
   await plain.stop()
   // 缺口一:目錄叫 storybook-static 但沒有完成標記(別人重建到一半)→ 不得退回讀活目錄,要以儀器失效丟出。
   const namedBuild = join(work, 'storybook-static')

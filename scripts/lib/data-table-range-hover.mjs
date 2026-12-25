@@ -21,8 +21,10 @@ import { openStory } from './launch-browser.mjs'
 
 export const RANGE_HOVER_STORY = 'design-system-components-datatable-展示--inline-edit-with-spreadsheet-overlay'
 /** 區間格「沒變」的容差(每個通道,8-bit):只吸收編碼誤差 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「8-bit 色版四捨五入最多差 1,差到 2 就是真的變色」
 export const PIN_TOLERANCE = 1
 /** 儀器「看得到列滑過」的下限:非區間格滑過前後至少要差這麼多(淺色 #FFFFFF→#FAFAFA = 5) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 3 在兩者之間(位置是 AI 推導)」
 export const HOVER_VISIBLE_MIN = 3
 
 /** 每通道最大差 */

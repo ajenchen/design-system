@@ -1,31 +1,33 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**教學頁的版面只有一個住所** `src/stories-helpers/examples/tutorial-page.tsx`」 sha:0b304dd97c94
- * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**規則 ↔ 規則 = 段落 ↔ 段落 = `--layout-space-loose` × 2**」 sha:0b304dd97c94
- * @implements-reviewed 2026-12-12: 段內「兩種閱讀模式」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「**教學頁的版面只有一個住所** `src/stories-helpers/examples/tutorial-page.tsx`」
+ * @implements packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md#教學框的間距與標題 「說明文字的字級、粗細、顏色與上下距照文件樣式，由共用小工具套上。各頁不另設字級或重算距離。」
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「**正本只有一份** `../../stories-helpers/document.css`」
  * @gate-contract
  *   保證: DS 的教學頁(全部 *.principles.stories.tsx,以及 Patterns 文件頁裡用到教學框的 story 檔)的段落 / 規則版面只來自
- *         stories-helpers/examples/tutorial-page.tsx(user 2026-10-07「第一題照你建議」= 建議 ②:規則之間 = 段落之間 = loose × 2、
- *         段落標題 text-h3 半粗體 + 淺分隔線、所有教學頁收成一個共用元件);各頁不自抄 Rule / Section、不手寫段落 / 規則之間的間距;
- *         共用元件本身仍是 ② 的寫法(值由 loose 推出、不借 --layout-space-bottom)。2026-10-20 起另守:「使用指引」固定三段
+ *         stories-helpers/examples/tutorial-page.tsx;各頁不自抄 Rule / Section、不手寫段落 / 規則之間的間距。
+ *         2026-12-22 起(user「一律全部換成文件樣式，確保樣式SSOT」)說明文字的樣子只有一份 = stories-helpers/document.css:共用元件與自動「文件」頁
+ *         只套那一份的樣式名,自己不寫字級 / 粗細 / 顏色 / 標題與段落的距離(取代 2026-10-07 / 10-27 / 11-11 / 11-12 對標題與間距的決定)。
+ *         2026-10-20 起另守:「使用指引」固定三段
  *         (T4 甲)、說明 / 清單 / 連結 / 對錯記號各只有一種寫法、頁根擁有 text-body、Tokens / Patterns 文件頁的段落也是 TutorialSection(T7 甲)。
  *         2026-11-05 起另守:整頁寬度也由共用元件擁有,各頁不自訂(BA-tutorial-width;要限寬的是範例,不是頁)。
  *   紅: 教學頁自抄教學框(看結構不看名字:小元件回傳的區塊以手寫標題開頭,改名照樣紅)、手寫 <h2> / <section>、規則或段落被別的容器包著
  *       (間距不再由共用元件給)、TutorialPage / TutorialSection 直接子層是手寫標題、以標題開頭的區塊、或下一層藏著 ≥ 2 則手刻規則、
  *       直接子層自帶間距(margin / padding / 空白 spacer / style;sm: / [&>*+*]: 這類前綴照樣算;className / style 讀不到值也算)、
  *       TutorialPage 帶間距 / 字級、TutorialPage 帶任何 className / style(整頁寬)、createTutorialRule 不在 module 層、設計原則頁的 story(物件 story 的 render 與 CSF2 函式 story)根節點
- *       不是 TutorialPage、設計原則頁完全沒用共用元件、loose × 2 寫在共用元件以外、共用元件改成別的值 / 別的標題;使用指引不是依序三段
+ *       不是 TutorialPage、設計原則頁完全沒用共用元件、loose × 2 寫在範例的表單按鈕列以外、共用元件自己寫字級 / 粗細 / 顏色 / 距離或標題級數對不到樣式名、
+ *       文件樣式在 document.css 以外又定義一次、自動文件頁寫了歸零以外的值;DS 或 Storybook 的 CSS 有拿每一個節點來比兄弟或第幾個的選擇器(R15);使用指引不是依序三段
  *       UsageSection / 名稱不是「使用指引」、自抄說明元件、caption / noteTone 選項、手寫 LinkTo / 說明清單 / 工具列高度、✓ ✗ ⚠ 記號、清單項或手寫標題帶
  *       對錯記號、範例區只放空元素、Tokens / Patterns 頁手寫 h2 / section 或疊 ≥ 2 塊以標題開頭的區塊 → 指名 file:line,exit 1;
  *       --selftest 以 c6c192a1 與 be2f1324 的真檔(git blob 驗明正身)與合成違規(含 2026-10-14 審查抓到的七種繞法)證明每一條在指定行紅。
+ *       任何 .tsx 的 JSX 文字把中文句子斷成兩行(R16,畫面多一個空格)→ 指名後一行的 file:line,exit 1;
  *   綠: 現況 0 筆;合成的乾淨教學頁(含 fragment / 條件式 / .map 包住的規則、render 內定義再回傳 TutorialPage 的小元件、範例裡的產品標題、
  *       左右並排的多欄比較、清單自己的縮排 / 列距、只渲染元件本身的 story)0 筆。純靜態(TypeScript AST)、不讀時間、不開瀏覽器,
  *       重複跑結果相同;掃到 0 個設計原則頁、讀不到共用元件 = 儀器失效(exit 2),不讀成通過。
  *
- * SSOT:packages/design-system/src/stories-helpers/examples/tutorial-page.tsx(元件與 ② 的出處);
+ * SSOT:packages/design-system/src/stories-helpers/examples/tutorial-page.tsx(元件);packages/design-system/src/stories-helpers/document.css(樣子);
  *       packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md「教學框的間距與標題」(規範文字);
- *       packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md 規則 3「組 ↔ 組」(指標:文件頁 —— 教學頁、Tokens / Patterns 文件頁、展示 / 設計規格頁的範例堆疊 —— 的這一級只由共用元件給;
- *       2026-11-06 起同一級也用在產品畫面的區塊 ↔ 區塊,那一面由 scripts/gates/browser/section-gap-invariant.mjs 量)。
+ *       packages/design-system/src/tokens/typography/typography.spec.md「文件樣式」(樣子的規範文字)。
  *
  * 為什麼要有這支(2026-10-14):研究時 66 個設計原則頁 + Action Bar 教學框各自抄一份 Rule / Section,段落標題至少 6 種長相、
  * 段落之間的間距有 16 / 32 / 33 三種(gap + 下方 margin 疊加、或分隔線 + 內距)—— 同一個值散在 60 個檔,只要有一頁照舊寫,② 就漂回去。
@@ -49,45 +51,64 @@
  *          className / style 不是字面值、或用 {...展開},閘讀不到 = 不放行(沒讀到 ≠ 沒有)。
  *        範例裡的產品標題(卡片標題等)在規則裡面,不受影響。
  *   (R5) TutorialPage 的 className / style 不得帶間距(gap / space / m* / p*,含前綴;margin / padding / gap 的 style 鍵)—— 間距由共用元件擁有;
- *        也不得帶字級 / 字色(text-*)—— 內文字級 text-body 由共用元件擁有(2026-10-20 T2)。
+ *        也不得帶字級 / 字色(text-*)—— 內文的樣子由文件樣式擁有(2026-10-20 T2;2026-12-22 起 = document-text)。
  *   (R13) TutorialPage 不收 className / style / {...展開}(2026-11-05,BA-tutorial-width):整頁寬度跟間距、字級一樣由共用元件擁有。
  *        原本 31 則各自給整頁寬(10 種值);給頁根一個共用寬會讓範例溢出(720px 溢出 17 則、1024px 還有 4 則),所以限寬落在
  *        需要它的範例上 —— 規則的範例區 = createTutorialRule({ examplesClassName }),規則外的表格 / 示範塊 = 自己容器的 class;
  *        段落文字跟著頁寬走(與其餘頁相同)。
  *   (R6) createTutorialRule(…) 只能在 module 層呼叫(寫在 render 裡會每次重建元件;story-rules.md「元件一律定義在 module 層」)。
- *   (R7) 「loose × 2」(calc(var(--layout-space-loose) * 2))在 story 檔與 stories-helpers 只准寫在 tutorial-page.tsx;寫在別處 = 手寫段落 / 規則 / 範例堆疊間距。
+ *   (R7) 「loose × 2」(calc(var(--layout-space-loose) * 2))在 story 檔與 stories-helpers 都不寫:說明頁的標題與段落距離由文件樣式給(2026-12-22;
+ *        之前這是教學頁段落 / 規則之間的距離,唯一住所是 tutorial-page.tsx),寫了 = 手寫段落 / 規則 / 範例堆疊間距。
  *        元件 / pattern 原始碼(非 story、非 stories-helpers)不在 R7 範圍:產品畫面的區塊 ↔ 區塊本來就是這一級(layoutSpace 規則 3「組 ↔ 組」,user 2026-11-06 #18)。
- *        唯一放行(2026-11-11):範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
+ *        放行三種,其餘照紅。(一)(2026-12-22,BL-826)**檢視頁的左右兩欄**:className(字面字串)同時有 `grid`、一個
+ *        「彈性欄 + 固定寬檢視欄」的兩欄樣板(例:`grid-cols-[1fr_320px]`,可帶斷點前綴)與 `gap-[calc(var(--layout-space-loose)*2)]`。兩欄各有小標、
+ *        是兩組內容(layoutSpace.spec.md 規則 3「組 ↔ 組」= loose × 2),不是上下段落的距離。
+ *        (二)(2026-11-11)範例裡的**表單按鈕列** —— `<ButtonGroup>`,或子層只有 `<Button>` 的容器 —— 自己 className(字面字串)上的
  *        `mt-[calc(var(--layout-space-loose)*2)]`。依據 layoutSpace.spec.md 規則 3「表單欄位 → 跟在後面的表單按鈕列 = loose × 2」(user 2026-11-10
  *        PR #172 決策頁留言);那是範例畫面本身(consumer 照抄的產品寫法),不是教學頁的段落間距,值由 section-gap-invariant 表單 8 列量像素在守。
  *        其他形狀(gap / 帶前綴 / 容器混了非按鈕 / className 不是字面字串 / 包的是 ButtonGroup 而非按鈕)照紅。
- *   (R8) tutorial-page.tsx 本身仍是 ②:塊距 = calc(var(--layout-space-loose)*2)、不出現 --layout-space-bottom、
- *        段落標題 <h2> = text-h3 + font-semibold + border-divider、規則標題 <h3> = text-h6 + font-semibold;
- *        (2026-10-20)頁根有 text-body、使用指引三段段名 = 何時用 / 何時不用 / 和相近元件怎麼選、沒有 noteTone、
- *        規則說明 = text-caption + text-fg-muted、判斷「有沒有範例」用 Children.toArray(不是 Children.count)。
+ *        (三)(2026-12-23)範例畫面裡**上下疊的幾塊,每一塊都以自己的標題(h1–h6)開頭**:`flex flex-col gap-[calc(var(--layout-space-loose)*2)]`。
+ *        這就是規則 3「組 ↔ 組」的不畫線寫法。拿同一個形狀在教學頁手刻段落 / 規則,由 R4、R12 紅(「≥ 2 塊以標題開頭的區塊」),不靠 R7。
+ *        顯示數值的不算寫間距(2026-12-25):`<LivePx length="calc(2 * var(--layout-space-loose))" />` 只把這個長度現在幾 px 印成字(anatomy-utils.tsx),
+ *        只認從 anatomy-utils 匯入的 LivePx、而且只認 `length` 那一個字面字串;同一個標籤的其他屬性、別的元件照紅。
+ *   (R8) 共用元件的骨架:頁根 = `document-flow`(不收別的 class)、段落 = <section data-document-level> + 照級數的 DocumentHeading、
+ *        級數 1–4 → 標籤 h1–h4 → 樣式名 document-h1–h4 逐一對上(標籤與樣子不會各走各的)、標題底下的說明 = document-text、不出現 --layout-space-bottom;
+ *        (2026-10-20)使用指引三段段名 = 何時用 / 何時不用 / 和相近元件怎麼選、沒有 noteTone、
+ *        判斷「有沒有範例」用 Children.toArray(不是 Children.count)。
  *   (R9) 設計原則頁的「使用指引」(UsageGuidance):story 名稱「使用指引」、TutorialPage 底下依序剛好三段
  *        <UsageSection kind="when" / "whenNot" / "siblings">(T4 甲);沒有 UsageGuidance 的頁必須是被接受的舊 split style
  *        (category-templates.md「Legacy aliases 接受」,例:InlineEdit);UsageSection 不准用在別則 story;不准手寫同名 TutorialSection。
  *   (R10) 單一住所(T6 / T3 / T5):不自定說明元件(根節點是 caption / footnote 字級的小元件)、createTutorialRule 不帶 caption / noteTone、
  *        不手寫 LinkTo(用 StoryLink)、不手寫說明清單(用 TutorialList;排成 flex / grid 的範例清單不算)、對錯記號只用 ✅ / ❌
  *        (規則標題與 ExampleCaption 不得用 ✓ ✗ ✕ ✔ ✘ ⚠)、清單項與手寫標題不以對錯記號開頭(對錯寫在規則標題 / 說明)、
- *        畫面上不顯示 Markdown 反引號(用 <code>)、規則範例裡不逐顆寫 self-start(自然寬度 = createTutorialRule({ naturalWidth }))、
+ *        規則範例裡不逐顆寫 self-start(自然寬度 = createTutorialRule({ naturalWidth }))、
  *        不手刻工具列 / 標題列(橫向置中一列寫死 px 高度;工具列示範框用 ChromeHeader,T9)。
  *   (R11) 規則的範例區不放空元素(<div /> 這類畫不出東西卻佔一段範例區;T13)。
  *   (R12) Tokens / Patterns 文件頁(tokens/** 與 patterns/** 的 *.stories.tsx,不論有沒有 import 共用元件):story 裡疊了 ≥ 2 塊以標題
  *        (h1–h6,或大寫小字 / text-h* / 半粗體的一行字)開頭的區塊 = 手刻的段落 → 改用 TutorialPage + TutorialSection(T7 甲);
  *        這些頁手寫 <h2> / <section> 也由 R2 收(chrome / 浮層標題槽 *Header 裡的 <h2> 是範例的產品標題,不算)。
- *   (R14) 標題區 → 內容(2026-11-11,layoutSpace.spec.md 規則 3「標題區 → 內容」;user 2026-11-11「我覺得主要取決於那個標題和說明是否是
- *        完完全全在描述下方的東西？若是的話，那就是親近吧？如果是描述下方的多個東西，那確實是用loose沒錯？…」+ 決策頁「說明頁:甲」):
- *        2026-11-17 起規格改成照順序問三題(user 對 r12 第 1 題回「都照你建議，你的理由合理」= 乙),文件頁用「幾塊」自動近似:
- *        底下只有一塊 → tight、兩塊以上 → loose(好幾個示範塊彼此只隔 tight 也算兩塊以上 —— user 2026-11-12 第四批成品頁「多塊緊排」
- *        = 「乙：有兩塊以上就維持遠的距離」),由共用元件自己數(各頁不寫、不選)。守:tutorial-page.tsx 有 `headingContentOf` /
- *        `useHeadingContent`,`ExampleSection` 呼叫 `useHeadingContent`;區塊模式的 gap 與設計規格頁小標的下方距離都是「預設 loose +
- *        data-[heading-content=one] 時 tight」;anatomy-utils.tsx 的 `H3` / `Desc` 都呼叫 `useHeadingContent`、用 `SPEC_HEADING_GAP`,
- *        不自己寫 loose(值只在 tutorial-page.tsx);「隔多遠才算兩塊」的門檻 `HEADING_BLOCK_MIN_GAP_PX` 等於 layoutSpace.css 的 md
- *        `--layout-space-tight`(版面間距刻度最小的一格),而且 `headingContentOf` 真的拿它來比(常數存在 ≠ 有被用)。
- *        數法本身(幾塊、隔多遠算兩塊)由 section-gap-invariant 的「標題區 → 內容」各列量像素;全站每一個標題區(兩種密度判定相同、
- *        首次 = 重判、判定 → 距離)由 doc-heading-inventory-invariant 逐則 story 量(2026-11-14 A7 ⑤)。
+ *   (R14) 文件樣式只有一份(2026-12-22,user「一律全部換成文件樣式，確保樣式SSOT」;typography.spec.md「文件樣式」)。取代原本的 R14「標題區 → 內容
+ *        數幾塊」:文件樣式的標題下方固定一個距離,不再數。守六件:
+ *        · 樣式名(`@utility document-*`)與它的常數(`--document-*`)只在 stories-helpers/document.css 定義,DS 與 .storybook 的別支 CSS 不得再定義;
+ *        · document.css 自己的長度一律由 token 或行高推出,字面長度只有兩個:說明最寬 760px、格線 1px;
+ *        · 自動「文件」頁(.storybook/docs-page.css)只寫「哪個節點套哪個樣式名」:`@apply` 只接 document-*,其餘宣告只准把 Storybook 預設歸零
+ *          (0 / none / normal / inherit / contents)與頁面底色 var(--canvas);
+ *        · 共用小工具(tutorial-page / section-heading / document)不寫字級、粗細、行高、字距、字色、間距 —— 唯一例外是範例彼此的 loose(範例的排法,
+ *          不是文件文字);example-captions 與 anatomy-utils 還排範例與標註,間距不看,其餘照看;
+ *        · typography.spec.md「文件樣式」對照表的標題 1–4(字級、粗細、上方倍數)與最寬跟 document.css 是同一組值(規格寫的 = 畫面用的);
+ *        · 小工具與自動文件頁用到的每一個 document-* 樣式名都真的存在(打錯字的 class 不會報錯,只會沒樣式)。
+ *        畫出來的像素(自動文件頁與三種單頁同一份樣子)由 doc-heading-inventory-invariant 逐則 story 量。
+ *   (R15) DS 與 Storybook 的 CSS 不得有「拿頁面上每一個節點來比兄弟或第幾個」的選擇器(2026-12-22)。瀏覽器比過一次就把那個節點的容器記成
+ *        「受兄弟位置影響」,之後容器裡每掛上或拿掉一個節點,整個容器的樣式都重算;表格捲動時就是每一批新列重算整張表。
+ *        三件同時成立才紅:① 主體(最右邊那一段)沒有 class / id / 屬性可以先篩(只有 *、div、span、:not()、:where() 這類);
+ *        ② 主體左邊接 + 或 ~,或主體帶 :nth-*;③ 更左邊沒有祖先段的 class / id / 屬性(有的話瀏覽器先用祖先名單整條跳過)。
+ *        逐種寫法實測(展示「整合範例」慢捲 1500px 重算的節點數):「.x + *」「.x ~ *」「.x + div」「:nth-child(2)」都是 5.8 萬以上;
+ *        「.祖先 > * + *」「.x > *」「.x:not(:last-child)」與沒有這條規則一樣,約 9 千。class 裡的 [&+*]: / [&~*]: 編出來是同一種,一起看。
+ *
+ *   (R16) 中文句子中間不換行(2026-12-22):JSX 的文字裡換一行,畫面上就多一個空格(「高度 完全對齊」)。看 packages/design-system/src 底下
+ *        全部 .tsx(展示、設計規格、設計原則、共用小工具與元件)的 JSX 文字與標籤參數的字串:同一段文字裡前一行最後一字與後一行第一字,
+ *        兩邊都是中文字、有一邊是全形標點、或一邊中文字另一邊半形標點 → 紅。中文字與英文字母、數字之間本來就要空一格,不算;
+ *        文字與標籤(<code> 這類)之間換行不會多出空格,也不算。看不到的:`{}` 裡的樣板字串與用 + 接起來的字串。
  *
  * 教學頁的範圍:全部 *.principles.stories.tsx(R1–R11、R13),加上 tokens/** 與 patterns/** 裡 import 共用元件的 *.stories.tsx(R2–R6、R10、R11、R13);
  * 其餘 Tokens / Patterns 文件頁只收「自抄教學框小元件」、手寫 <h2> / <section>(R2)與手刻段落清單(R12)。
@@ -100,16 +121,30 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import postcss from 'postcss'
 import ts from 'typescript'
+import { utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { DOC_HEADING_LEVELS, documentHeadingSpec } from '../../lib/doc-heading-zones.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/tutorial-page-invariant.mjs'
 export const HELPER = 'packages/design-system/src/stories-helpers/examples/tutorial-page.tsx'
 // 規則標題 / 說明(SectionTitle / SectionDescription)的定義住同資料夾的 section-heading.tsx,由 tutorial-page.tsx 匯入再轉出
 // (BL-024 DT6:非 story 的探針檔要用區段標題,又不能把範例層 —— 含 @storybook/addon-links —— 帶進 build:dts 的宣告檔)。
-// R8 量共用元件的標題字級時一併讀它;tutorial-page.tsx 沒有從 './section-heading' 匯入時不讀(不拿無關的檔充數)。
+// R8 量標題級數時一併讀它;tutorial-page.tsx 沒有從 './section-heading' 匯入時不讀(不拿無關的檔充數)。
 export const HEADING_HELPER = 'packages/design-system/src/stories-helpers/examples/section-heading.tsx'
+/** 文件樣式的唯一正本 */
+export const DOCUMENT_CSS = 'packages/design-system/src/stories-helpers/document.css'
+/** 文件樣式的規範文字(角色對照表) */
+export const TYPOGRAPHY_SPEC = 'packages/design-system/src/tokens/typography/typography.spec.md'
+/** 自動「文件」頁的樣式接線 */
+export const DOCS_PAGE_CSS = '.storybook/docs-page.css'
+/** 只套文件樣式、自己不寫任何文字樣式與間距的小工具 */
+export const STYLE_HELPERS = [HELPER, HEADING_HELPER, 'packages/design-system/src/stories-helpers/examples/document.tsx']
+/** 同時排範例與標註的小工具:只看字級、行高、字距 */
+export const LAYOUT_HELPERS = ['packages/design-system/src/stories-helpers/examples/example-captions.tsx', 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx']
 const SRC = 'packages/design-system/src'
 
 export class InstrumentError extends Error {}
@@ -129,19 +164,6 @@ const STYLE_MARGIN = /^margin/
 const STYLE_PAGE_SPACING = /^(?:margin|padding|gap|rowgap|columngap)/
 const CLASS_HELPERS = /^(?:cn|clsx|classnames|cx|twMerge)$/
 const LOOSE_TIMES_TWO = /calc\(\s*var\(\s*--layout-space-loose\s*\)\s*\*\s*2\s*\)|calc\(\s*2\s*\*\s*var\(\s*--layout-space-loose\s*\)\s*\)/
-
-/** 一個 class token 去掉 variant 前綴(`sm:` / `hover:` / `*:` / `[&>*+*]:`,方括號 / 圓括號裡的冒號不算)與 important 記號後的本體 */
-export function utilityBase(token) {
-  let depth = 0
-  let cut = 0
-  for (let i = 0; i < token.length; i++) {
-    const ch = token[i]
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth--
-    else if (ch === ':' && depth === 0) cut = i + 1
-  }
-  return token.slice(cut).replace(/^!/, '').replace(/!$/, '')
-}
 
 /** 一筆命中 */
 const hit = (rule, file, sf, node, message) => {
@@ -436,11 +458,6 @@ const CAPTION_ARROW = /^[↑↓←→\s]+/
 const HEADER_SLOT = /Header$/
 /** 手寫的清單排成範例版面(flex / grid)= 範例本身,不是說明清單 */
 const LIST_LAYOUT = /^(?:inline-)?(?:flex|grid)$/
-/** 畫面上原樣顯示的 Markdown 反引號(Storybook canvas 不解析 Markdown;T12) */
-const LITERAL_BACKTICK = /`[^`\n]+`/
-/** 不會顯示在畫面上的屬性(class / 識別 / 值)—— 反引號在這些屬性裡不算 */
-const NON_RENDERED_ATTR = /^(?:className|class|kind|name|key|id|src|href|value|defaultValue|variant|size|type|align|side|mode|layout|role|style|data-.*)$/
-
 /** 一個 JSX 屬性的初始值節點 */
 const attrInit = (el, name) => attrs(el).find((p) => ts.isJsxAttribute(p) && p.name.getText() === name)?.initializer ?? null
 
@@ -606,17 +623,6 @@ export function checkTutorialFile(file, text) {
         if (tag === 'LinkTo') hits.push(hit('R10', file, sf, n, '手寫 <LinkTo> + 自己的連結字色 —— 教學頁的 story 連結一律 StoryLink(tutorial-page.tsx)'))
         if ((tag === 'ul' || tag === 'ol') && !classInfo(n).tokens.map(utilityBase).some((b) => LIST_LAYOUT.test(b))) hits.push(hit('R10', file, sf, n, `手寫 <${tag}> 清單 —— 教學頁的說明清單一律 TutorialList(圓點 + 縮排 + 列距只住在 tutorial-page.tsx);排成 flex / grid 的範例清單不算`))
         const lead = leadingText(n)
-        // (R10) Markdown 反引號會原樣顯示(T12:37 則 story 畫面上出現 `pressed` 這種字)—— 程式碼字樣用 <code>
-        for (const a of attrs(n)) {
-          if (!ts.isJsxAttribute(a) || !a.initializer || NON_RENDERED_ATTR.test(a.name.getText(sf))) continue
-          const t = ts.isStringLiteral(a.initializer) ? a.initializer.text : ''
-          if (LITERAL_BACKTICK.test(t)) hits.push(hit('R10', file, sf, a, `${a.name.getText(sf)} 裡的 Markdown 反引號「${t.match(LITERAL_BACKTICK)[0]}」會原樣顯示 —— 改用 <code>(title / note 都收 ReactNode)`))
-        }
-        // <code> / <pre> 裡的反引號是程式碼字樣本身(例:樣板字串),不算
-        if (ts.isJsxElement(n) && tag !== 'code' && tag !== 'pre') for (const c of n.children) {
-          const t = ts.isJsxText(c) ? c.text : ts.isJsxExpression(c) && c.expression && (ts.isStringLiteral(c.expression) || ts.isNoSubstitutionTemplateLiteral(c.expression)) ? c.expression.text : ''
-          if (LITERAL_BACKTICK.test(t)) hits.push(hit('R10', file, sf, c, `<${tag}> 的文字裡有 Markdown 反引號「${t.match(LITERAL_BACKTICK)[0]}」會原樣顯示 —— 改用 <code>`))
-        }
         if (tag === 'li' && VERDICT.test(lead)) hits.push(hit('R10', file, sf, n, `清單項以對錯記號開頭(「${lead.slice(0, 12)}…」)—— 對錯判斷寫在規則標題:每條改成一則 TutorialRule(title「❌ …」/「✅ …」)`))
         if (HEADING.test(tag) && VERDICT.test(lead) && !inHeaderSlot(sf, n)) hits.push(hit('R10', file, sf, n, `手寫的對錯標題 <${tag}>「${lead.slice(0, 12)}…」—— 對錯判斷寫在 TutorialRule 的標題,範例的對錯寫在 ExampleCaption`))
         // (R10) 範例維持自然寬度只有一個機制:createTutorialRule({ naturalWidth })(T15:32 處逐顆寫 self-start)
@@ -658,7 +664,7 @@ export function checkTutorialFile(file, text) {
         if (own.length) hits.push(hit('R5', file, sf, n, `TutorialPage 帶間距 ${own.join(' ')} —— 頁裡的間距由共用元件擁有`))
         // (R5) 字級 / 字色也由共用元件擁有(2026-10-20 T2:TutorialPage 自己就是 text-body)
         const typo = classInfo(n).tokens.filter((t) => /^text-/.test(utilityBase(t)))
-        if (typo.length) hits.push(hit('R5', file, sf, n, `TutorialPage 自帶字級 / 字色 ${typo.map((t) => `\`${t}\``).join(' ')} —— 內文字級由共用元件擁有(text-body,typography.spec.md:44)`))
+        if (typo.length) hits.push(hit('R5', file, sf, n, `TutorialPage 自帶字級 / 字色 ${typo.map((t) => `\`${t}\``).join(' ')} —— 內文字級由共用元件擁有(text-body,typography.spec.md「Token 表」)`))
         // (R13) 頁根不收 className / style / 展開(2026-11-05 BA-tutorial-width):整頁寬度由共用元件擁有,各頁不自訂;
         // 寬度寫成什麼形狀都一樣(字面值、cn(…)、style、{...props}),讀得到讀不到都不放行
         const pageOwn = attrs(n).filter((p) => ts.isJsxSpreadAttribute(p) || (ts.isJsxAttribute(p) && ['className', 'style'].includes(p.name.getText())))
@@ -695,7 +701,7 @@ export function checkTutorialFile(file, text) {
           if (stack) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 在 :${lineOf(sf, stack)} 疊了 ≥ 2 塊以手寫標題開頭的區塊 = 手刻的規則(間距由那個容器手寫)—— 每則改成 TutorialRule;左右並排比較用多欄 grid`)); continue }
           // (R4,2026-10-20 T8)「標題樣式的一行字」當標題(span / p 加半粗體、大寫小字):同樣是手刻的規則 / 段落外框
           const labelLead = leadingHeadingOrLabel(sf, resolved, ctx)
-          if (labelLead) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 以標題樣式的一行字 <${labelLead}> 開頭 = 手刻的段落 / 規則外框 —— 改用 TutorialSection / TutorialRule(標題一律 h1–h6,typography.spec.md:49)`)); continue }
+          if (labelLead) { hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 以標題樣式的一行字 <${labelLead}> 開頭 = 手刻的段落 / 規則外框 —— 改用 TutorialSection / TutorialRule(標題一律 h1–h6,typography.spec.md「文件樣式」)`)); continue }
           const labelStack = stackedLabelBlocks(sf, resolved, ctx)
           if (labelStack) hits.push(hit('R4', file, sf, c, `<${tag}> 裡的 <${ct}>${via} 在 :${lineOf(sf, labelStack)} 疊了 ≥ 2 塊以標題樣式的一行字開頭的區塊 = 手刻的規則 —— 每則改成 TutorialRule`))
         }
@@ -783,17 +789,36 @@ function isFormActionRow(sf, el) {
   const kids = el.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
   return kids.length > 0 && kids.every((c) => isJsx(c) && tagName(sf, c) === 'Button')
 }
-/** 放行範圍:表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
-function formActionRanges(file, text) {
+/** (R7) 檢視頁左右兩欄、範例畫面上下幾塊的間距 —— 放行的只有這一個 class 本體,不帶 variant 前綴 */
+const BLOCKS_GAP = 'gap-[calc(var(--layout-space-loose)*2)]'
+/** 剛好兩欄:前一欄彈性(1fr / minmax(0,1fr))、後一欄固定 px */
+const INSPECTOR_COLUMNS_RE = /^(?:[a-z0-9]+:)?grid-cols-\[(?:1fr|minmax\(0,1fr\))_\d+px\]$/
+const isInspectorColumns = (words) => words.includes('grid') && words.some((w) => INSPECTOR_COLUMNS_RE.test(w))
+/** 上下疊的幾塊:≥ 2 塊、每一塊都以自己的標題開頭、中間沒有散字 */
+const isTitledBlocks = (sf, el, words) => {
+  const kids = words.includes('flex') && words.includes('flex-col') ? flatChildren(sf, el) : []
+  return kids.length >= 2 && kids.every((k) => leadingHeading(sf, k, NOT_TUTORIAL)) && !el.children.some((c) => ts.isJsxText(c) && c.text.trim())
+}
+const NOT_TUTORIAL = { isTutorialTag: (t) => /^(?:Tutorial|Usage)/.test(t), isStackHelper: () => false }
+/** 放行範圍:LivePx 的 length(印成字,不排版);表單按鈕列的 className 是字面字串,且裡面每個含 loose × 2 的 class 都正好是 FORM_ACTION_TOP */
+function looseTimesTwoAllowedRanges(file, text) {
   if (!file.endsWith('.tsx')) return []
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const ranges = []
+  const livePx = sf.statements.some((s) => ts.isImportDeclaration(s) && /(?:^|\/)anatomy-utils$/.test(s.moduleSpecifier.text)
+    && s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings) && s.importClause.namedBindings.elements.some((e) => !e.propertyName && e.name.text === 'LivePx'))
   const walk = (n) => {
-    if (isJsx(n) && isFormActionRow(sf, n)) {
+    if (livePx && isJsx(n) && tagName(sf, n) === 'LivePx') {
+      const length = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'length')?.initializer
+      if (length && ts.isStringLiteral(length)) ranges.push([length.getStart(sf), length.end])
+    }
+    if (isJsx(n)) {
       const a = attrs(n).find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'className')
       if (a?.initializer && ts.isStringLiteral(a.initializer)) {
-        const hot = a.initializer.text.split(/\s+/).filter((t) => LOOSE_TIMES_TWO.test(t))
-        if (hot.length && hot.every((t) => t === FORM_ACTION_TOP)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
+        const words = a.initializer.text.split(/\s+/)
+        const hot = words.filter((t) => LOOSE_TIMES_TWO.test(t))
+        const only = hot.length && isFormActionRow(sf, n) ? FORM_ACTION_TOP : isInspectorColumns(words) || isTitledBlocks(sf, n, words) ? BLOCKS_GAP : null
+        if (hot.length && hot.every((t) => t === only)) ranges.push([a.initializer.getStart(sf), a.initializer.end])
       }
     }
     ts.forEachChild(n, walk)
@@ -802,12 +827,11 @@ function formActionRanges(file, text) {
   return ranges
 }
 
-/** (R7) loose × 2 只准在共用元件裡(唯一放行:表單按鈕列的上外距,見檔頭 R7) */
+/** (R7) story 與 stories-helpers 不寫 loose × 2(放行三種:表單按鈕列的上外距、檢視頁左右兩欄、範例畫面裡各有標題的幾塊,見檔頭 R7) */
 export function checkLooseTimesTwo(file, text) {
-  if (file === HELPER) return []
   if (!/\.stories\.tsx$/.test(file) && !file.includes('/stories-helpers/')) return [] // 產品原始碼:區塊 ↔ 區塊(section-gap-invariant 量)
   if (!LOOSE_TIMES_TWO.test(text)) return []
-  const allowed = formActionRanges(file, text)
+  const allowed = looseTimesTwoAllowedRanges(file, text)
   const lineStarts = [0]
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1)
   const lineAt = (pos) => { let lo = 0; let hi = lineStarts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lineStarts[mid] <= pos) lo = mid; else hi = mid - 1 } return lo + 1 }
@@ -819,126 +843,179 @@ export function checkLooseTimesTwo(file, text) {
     const line = lineAt(m.index)
     if (seen.has(line)) continue
     seen.add(line)
-    out.push({ rule: 'R7', file, line, message: '「loose × 2」寫在共用元件以外 = 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx);唯一放行的是範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
+    out.push({ rule: 'R7', file, line, message: '手寫「loose × 2」= 手寫段落 / 規則 / 範例堆疊間距 —— 改用 TutorialPage / TutorialSection / ExampleStack(stories-helpers/examples/tutorial-page.tsx),標題與段落的距離由文件樣式給;放行的只有檢視頁左右兩欄的欄距(grid + grid-cols-[1fr_320px] 這種兩欄樣板)、範例畫面裡上下疊的幾塊(flex flex-col,每一塊都以自己的標題開頭)與範例裡表單按鈕列(<ButtonGroup> 或只包 <Button> 的容器)字面 className 上的 mt-[calc(var(--layout-space-loose)*2)](layoutSpace.spec.md 規則 3,user 2026-11-10)' })
   }
   return out
 }
 
-/** (R8) 共用元件本身仍是 ② */
+/** 檔裡全部字串(含樣板字串的靜態段)拆成 class 字:[{ word, base, line }] */
+// R16:中文句子中間換行。JSX 把同一段文字的換行收成一個空格,中文字之間與標點旁邊都不該有這個空格。
+const CJK_LETTER = /[\u3400-\u9fff\uf900-\ufaff]/
+const FULL_WIDTH_MARK = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/
+const HALF_WIDTH_MARK = /[,;:.!?()…]/
+
+/** 前一行最後一字與後一行第一字之間多出來的空格是不是錯的 */
+export function straySpaceBetween(before, after) {
+  if (FULL_WIDTH_MARK.test(before) || FULL_WIDTH_MARK.test(after)) return true
+  if (CJK_LETTER.test(before)) return CJK_LETTER.test(after) || HALF_WIDTH_MARK.test(after)
+  return CJK_LETTER.test(after) && HALF_WIDTH_MARK.test(before)
+}
+
+export function checkSentenceLineBreak(file, text) {
+  if (!file.endsWith('.tsx') || !/[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/.test(text)) return []
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const hits = []
+  const visit = (n) => {
+    if (ts.isJsxText(n) || (ts.isStringLiteral(n) && ts.isJsxAttribute(n.parent))) {
+      const start = ts.isJsxText(n) ? n.pos : n.getStart(sf)
+      const raw = text.slice(start, n.end)
+      const first = sf.getLineAndCharacterOfPosition(start).line + 1
+      let previous = ''
+      raw.split('\n').forEach((part, i) => {
+        const words = part.trim()
+        if (!words) return
+        if (previous && straySpaceBetween(previous.at(-1), words[0])) {
+          hits.push({ rule: 'R16', file, line: first + i, message: `中文句子中間換行,畫面會多一個空格:「…${previous.slice(-8)}」⏎「${words.slice(0, 8)}…」→ 寫成同一行` })
+        }
+        previous = words
+      })
+    }
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  return hits
+}
+
+function classTokens(file, text) {
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const out = []
+  const walk = (n) => {
+    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) return
+    if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) for (const word of n.text.split(/\s+/).filter(Boolean)) out.push({ word, base: utilityBase(word), line: lineOf(sf, n) })
+    ts.forEachChild(n, walk)
+  }
+  walk(sf)
+  return out
+}
+
+const LEVELS = DOC_HEADING_LEVELS.map(String)
+
+/** (R8) 共用元件的骨架:頁根、段落、標題級數、使用指引段名 */
 export function checkHelper(text, headingText = '') {
   const out = []
+  const r8 = (message, file = HELPER) => out.push({ rule: 'R8', file, line: 1, message })
   const sf = ts.createSourceFile(HELPER, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const importsHeading = sf.statements.some((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier) && st.moduleSpecifier.text === './section-heading')
   const headingSf = importsHeading && headingText ? ts.createSourceFile(HEADING_HELPER, headingText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX) : null
-  const strings = []
-  const walk = (n) => { if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) strings.push(n.text); ts.forEachChild(n, walk) }
-  walk(sf)
-  if (headingSf) walk(headingSf)
-  const code = strings.join('\n')
-  if (!/gap-\[calc\(var\(--layout-space-loose\)\*2\)\]/.test(code)) out.push({ rule: 'R8', file: HELPER, line: 1, message: '共用元件的塊距不是 gap-[calc(var(--layout-space-loose)*2)](② = 規則之間 = 段落之間 = loose × 2,user 2026-10-07)' })
-  if (/--layout-space-bottom/.test(code)) out.push({ rule: 'R8', file: HELPER, line: 1, message: '共用元件用到 --layout-space-bottom —— 那是「結論留白:一塊 body 的最後一個 element(含按鈕)→ body 底」(layoutSpace.spec.md:13),段落之間不借它' })
-  const headingClass = (tag) => {
-    let found = null
-    for (const file of headingSf ? [sf, headingSf] : [sf]) {
-      const v = (n) => { if (isJsx(n) && tagName(file, n) === tag) found = classNameOf(n); if (!found) ts.forEachChild(n, v) }
-      v(file)
-      if (found) break
-    }
-    return found ?? ''
+  const declsOf = (source) => {
+    const decls = new Map()
+    const v = (n) => { if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) decls.set(n.name.text, unwrap(n.initializer)); ts.forEachChild(n, v) }
+    if (source) v(source)
+    return decls
   }
-  const h2 = headingClass('h2').split(/\s+/)
-  const h3 = headingClass('h3').split(/\s+/)
-  if (!(h2.includes('text-h3') && h2.includes('font-semibold') && h2.includes('border-divider'))) out.push({ rule: 'R8', file: HELPER, line: 1, message: `段落標題不是 text-h3 + font-semibold + border-divider(② 的段落標題;現為「${h2.join(' ')}」)` })
-  if (!(h3.includes('text-h6') && h3.includes('font-semibold'))) out.push({ rule: 'R8', file: HELPER, line: 1, message: `規則標題不是 text-h6 + font-semibold(現為「${h3.join(' ')}」)` })
-  // ── 2026-10-20 新增(T2 / T4 / T6 / T13):頁根擁有內文字級、使用指引三段的段名、說明一律 fg-muted、只畫真的有東西的範例區 ──
-  const decls = new Map()
+  const decls = declsOf(sf)
+  const headingDecls = declsOf(headingSf)
   const idents = []
   const calls = []
   const v2 = (n) => {
-    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) decls.set(n.name.text, unwrap(n.initializer))
     if (ts.isIdentifier(n)) idents.push(n.text)
     if (ts.isPropertyAccessExpression(n)) calls.push(n.getText(sf))
     ts.forEachChild(n, v2)
   }
   v2(sf)
-  const pageText = decls.get('PAGE_TEXT')
-  const pageFn = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.text === 'TutorialPage')
-  const pageRoot = pageFn ? fnRoot(pageFn) : null
-  const pageUses = pageRoot && pageRoot.getText(sf).includes('PAGE_TEXT')
-  if (!(pageText && ts.isStringLiteral(pageText) && pageText.text.split(/\s+/).includes('text-body') && pageUses)) out.push({ rule: 'R8', file: HELPER, line: 1, message: 'TutorialPage 的根節點沒有內文字級 text-body(PAGE_TEXT)—— 頁裡沒寫字級的段落 / 清單會落到瀏覽器預設 16px(typography.spec.md:14 / :39;2026-10-20 T2)' })
+  const rootOf = (name) => {
+    const fn = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.text === name)
+    return fn ? fnRoot(fn) : null
+  }
+  const pageRoot = rootOf('TutorialPage')
+  if (!pageRoot || classNameOf(pageRoot) !== 'document-flow') r8(`TutorialPage 的根節點不是只套 document-flow(現為「${pageRoot ? classNameOf(pageRoot) : '讀不到'}」)—— 塊與塊的距離由文件樣式給`)
+  const sectionRoot = rootOf('TutorialSection')
+  if (!sectionRoot || tagName(sf, sectionRoot) !== 'section' || !attrInit(sectionRoot, 'data-document-level') || !/<DocumentHeading\s+level=\{level\}/.test(sectionRoot.getText(sf))) r8('TutorialSection 不是「<section data-document-level> + 照級數的 DocumentHeading」—— 段落標題的級數與上方距離對不起來')
+  const levels = headingDecls.get('HEADING_CLASS')
+  const map = {}
+  if (levels && ts.isObjectLiteralExpression(levels)) for (const pr of levels.properties) if (ts.isPropertyAssignment(pr) && ts.isStringLiteral(unwrap(pr.initializer))) map[pr.name.getText(headingSf)] = unwrap(pr.initializer).text
+  if (LEVELS.some((n) => map[n] !== `document-h${n}`)) r8(`標題級數對不到同一級的樣式名(要 1–4 → document-h1–h4,現為 ${JSON.stringify(map)})`, HEADING_HELPER)
+  const headingCode = headingSf ? headingSf.getText() : ''
+  if (!headingCode.includes('const Tag = `h${level}`') || !/<Tag[^>]*HEADING_CLASS\[level\]/.test(headingCode)) r8('DocumentHeading 的標籤(h1–h4)與樣式名不是由同一個 level 決定 —— 標題階層與樣子會各走各的', HEADING_HELPER)
+  if (!/<p[^>]*'document-text'/.test(headingCode)) r8('標題底下的說明(SectionDescription)不是 document-text', HEADING_HELPER)
+  if ([...classTokens(HELPER, text), ...(headingSf ? classTokens(HEADING_HELPER, headingText) : [])].some((t) => t.word.includes('--layout-space-bottom'))) r8('共用元件用到 --layout-space-bottom —— 那是「結論留白:一塊 body 的最後一個 element(含按鈕)→ body 底」(layoutSpace.spec.md「規則 4」),段落之間不借它')
   const titles = decls.get('USAGE_SECTION_TITLES')
   const got = {}
   if (titles && ts.isObjectLiteralExpression(titles)) for (const pr of titles.properties) if (ts.isPropertyAssignment(pr) && ts.isStringLiteral(unwrap(pr.initializer))) got[pr.name.getText(sf)] = unwrap(pr.initializer).text
-  if (JSON.stringify(got) !== JSON.stringify(USAGE_TITLES)) out.push({ rule: 'R8', file: HELPER, line: 1, message: `使用指引三段的段名不是 ${JSON.stringify(USAGE_TITLES)}(現為 ${JSON.stringify(got)};T4 甲,user 2026-10-20 核准)` })
-  if (idents.includes('noteTone')) out.push({ rule: 'R8', file: HELPER, line: 1, message: '共用元件又有 noteTone —— 規則說明的字色只有一種(text-fg-muted,color.spec.md caption 列;2026-10-20 T6)' })
-  if (!/text-caption[^'"`]*text-fg-muted|text-fg-muted[^'"`]*text-caption/.test(code)) out.push({ rule: 'R8', file: HELPER, line: 1, message: '規則說明不是 text-caption + text-fg-muted' })
-  if (calls.some((c) => /(?:^|\.)Children\.count$/.test(c)) || !calls.some((c) => /(?:^|\.)Children\.toArray$/.test(c))) out.push({ rule: 'R8', file: HELPER, line: 1, message: '判斷「有沒有範例」不是用 React.Children.toArray —— Children.count 把 null / false 也算成一個(react.dev Children.count),沒有範例時會多畫一段空的範例區(2026-10-20 T13)' })
+  if (JSON.stringify(got) !== JSON.stringify(USAGE_TITLES)) r8(`使用指引三段的段名不是 ${JSON.stringify(USAGE_TITLES)}(現為 ${JSON.stringify(got)};T4 甲,user 2026-10-20 核准)`)
+  if (idents.includes('noteTone')) r8('共用元件又有 noteTone —— 規則說明的字色只有一種(文件樣式 document-text;2026-10-20 T6)')
+  if (calls.some((c) => /(?:^|\.)Children\.count$/.test(c)) || !calls.some((c) => /(?:^|\.)Children\.toArray$/.test(c))) r8('判斷「有沒有範例」不是用 React.Children.toArray —— Children.count 把 null / false 也算成一個(react.dev Children.count),沒有範例時會多畫一段空的範例區(2026-10-20 T13)')
   return out
 }
 
-export const ANATOMY_UTILS = 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx'
-export const LAYOUT_SPACE_CSS = 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css'
-const BLOCK_MIN_GAP = 'HEADING_BLOCK_MIN_GAP_PX'
+const TEXT_SIZE = /^text-(?:h[1-6]|body|body-lg|caption|footnote|xs|sm|base|lg|\d?xl)$|^text-\[(?:length:)?\d|^\[(?:font-size|line-height|letter-spacing):/
+const TEXT_SETTING = /^-?(?:leading|tracking)-/
+const TEXT_LOOK = /^font-(?!mono$)|^text-(?:fg-|foreground$|primary$|error$|\[(?:var|color))/
+const OWN_GAP = /^-?(?:gap(?:-[xy])?|space-[xy]|[mp][trblxyse]?)-/
+/** 範例彼此的距離是範例的排法(layoutSpace 規則 3),不是文件文字 */
+const EXAMPLE_GAP = 'mt-[var(--layout-space-loose)]'
+/** 把 Storybook 預設歸零的值與頁面底色 */
+const RESET_VALUE = /^(?:0|none|normal|inherit|contents|var\(--canvas\))$/
+const blankComments = (css) => maskComments(css, { kind: 'css' })
+const lineAtOffset = (text, pos) => text.slice(0, pos).split('\n').length
 
-/** layoutSpace.css 第一個 `:root` 區塊(md,預設密度)的 `--layout-space-tight`,單位 px;讀不到回 null */
-export function mdLayoutSpaceTight(cssText) {
-  const m = /:root\s*\{[^}]*?--layout-space-tight:\s*([\d.]+)px/.exec(cssText ?? '')
-  return m ? Number(m[1]) : null
-}
-const HEADING_ONE_GAP = 'data-[heading-content=one]:gap-[var(--layout-space-tight)]'
-const HEADING_ONE_MB = 'data-[heading-content=one]:mb-[var(--layout-space-tight)]'
-
-/** (R14) 標題區 → 內容:共用元件自己數幾塊(一塊 tight / 兩塊以上 loose);值只在 tutorial-page.tsx */
-export function checkHeadingProximity(helperText, anatomyText, layoutCssText) {
+/**
+ * (R14) 文件樣式只有一份。
+ * @param {{ documentCss: string | null, docsPageCss: string | null, specText: string | null, helpers: [string, string][], otherCss: [string, string][] }} input
+ *   helpers = 共用小工具 [路徑, 原文];otherCss = DS 與 .storybook 裡其餘 CSS
+ */
+export function checkDocumentStyle({ documentCss, docsPageCss, specText, helpers, otherCss }) {
   const out = []
-  const r14 = (file, message) => out.push({ rule: 'R14', file, line: 1, message })
-  const sf = ts.createSourceFile(HELPER, helperText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const decls = new Map()
-  const exported = new Set()
-  const v = (n) => {
-    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) decls.set(n.name.text, unwrap(n.initializer))
-    ts.forEachChild(n, v)
+  const r14 = (file, line, message) => out.push({ rule: 'R14', file, line, message })
+  if (documentCss === null) { r14(DOCUMENT_CSS, 1, '讀不到文件樣式的正本 stories-helpers/document.css —— 沒量到不是通過'); return out }
+  const css = blankComments(documentCss)
+  const names = new Set([...css.matchAll(/^@utility\s+(document-[\w-]+)/gm)].map((m) => m[1]))
+  if (!names.size) r14(DOCUMENT_CSS, 1, 'stories-helpers/document.css 裡一個 `@utility document-*` 都沒有 —— 沒量到不是通過')
+  // 正本自己的字面長度:只有最寬 760px 與格線 1px
+  for (const m of css.matchAll(/(?<![\w.-])(\d*\.?\d+)(px|rem|em)\b/g)) {
+    const lineText = css.slice(css.lastIndexOf('\n', m.index) + 1, css.indexOf('\n', m.index))
+    if (m[0] === '1px' || /^\s*--document-measure:\s*760px;/.test(lineText)) continue
+    r14(DOCUMENT_CSS, lineAtOffset(css, m.index), `寫死 ${m[0]} —— 文件樣式的長度由 DS 的字級 / 間距 token 推出,字面長度只有說明最寬 760px 與格線 1px`)
   }
-  v(sf)
-  for (const st of sf.statements) {
-    const isExp = st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
-    if (!isExp) continue
-    if (ts.isFunctionDeclaration(st) && st.name) exported.add(st.name.text)
-    if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name)) exported.add(d.name.text)
+  // 規格的對照表 = 正本的值
+  const bodyOf = (name) => css.match(new RegExp(`^@utility ${name} \\{([\\s\\S]*?)^\\}`, 'm'))?.[1] ?? ''
+  const specLines = (specText ?? '').split('\n')
+  for (const { level: n, line, size, weight, factor } of documentHeadingSpec(specText)) {
+    if (!size) { r14(TYPOGRAPHY_SPEC, line, `「文件樣式」對照表讀不到標題 ${n} 那一列(\`字級\` / \`粗細\` | 內文字級 × 倍數)—— 沒量到不是通過`); continue }
+    const applied = (bodyOf(`document-h${n}`).match(/@apply ([^;]+);/)?.[1] ?? '').split(/\s+/)
+    const cssFactor = bodyOf(`document-gap-h${n}`).match(/calc\(var\(--font-body-lg-size\) \* ([\d.]+)\)/)?.[1] ?? null
+    if (!applied.includes(size) || !applied.includes(weight) || cssFactor !== factor) r14(TYPOGRAPHY_SPEC, line, `標題 ${n} 規格寫 ${size} / ${weight} / × ${factor},stories-helpers/document.css 是「${applied.join(' ')}」/ × ${cssFactor} —— 兩邊要一樣`)
   }
-  for (const name of ['headingContentOf', 'useHeadingContent', 'specHeadingContent', 'SPEC_HEADING_GAP']) if (!exported.has(name)) r14(HELPER, `共用元件沒有 export ${name} —— 標題區 → 內容的判斷與值只住在 tutorial-page.tsx(layoutSpace.spec.md 規則 3「標題區 → 內容」)`)
-  const strOf = (name) => { const d = decls.get(name); return d && (ts.isStringLiteral(d) || ts.isNoSubstitutionTemplateLiteral(d)) ? d.text : '' }
-  const blockGap = strOf('SECTION_BLOCK_GAP').split(/\s+/)
-  if (!(blockGap.includes('gap-[var(--layout-space-loose)]') && blockGap.includes(HEADING_ONE_GAP))) r14(HELPER, `ExampleSection 區塊模式的間距不是「預設 loose + ${HEADING_ONE_GAP}」(現為「${blockGap.join(' ')}」)—— 只有一塊時要 tight(user 2026-11-11)`)
-  const specGap = strOf('SPEC_HEADING_GAP').split(/\s+/)
-  if (!(specGap.includes('mb-[var(--layout-space-loose)]') && specGap.includes(HEADING_ONE_MB))) r14(HELPER, `設計規格頁小標的下方距離不是「預設 loose + ${HEADING_ONE_MB}」(現為「${specGap.join(' ')}」)`)
-  const esFn = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.text === 'ExampleSection')
-  if (!esFn || !/\buseHeadingContent\(/.test(esFn.getText(sf)) || !/\bSECTION_BLOCK_GAP\b/.test(esFn.getText(sf))) r14(HELPER, 'ExampleSection 沒有呼叫 useHeadingContent / 沒用 SECTION_BLOCK_GAP —— 標題區 → 內容不再看底下幾塊')
-  // 「隔多遠才算兩塊」的門檻:值 = layoutSpace.css 的 md tight;headingContentOf 真的拿它來比(user 2026-11-12「多塊緊排」= 乙)
-  const mdTight = layoutCssText == null ? null : mdLayoutSpaceTight(layoutCssText)
-  const minGapDecl = decls.get(BLOCK_MIN_GAP)
-  const minGap = minGapDecl && ts.isNumericLiteral(minGapDecl) ? Number(minGapDecl.text) : null
-  if (mdTight === null) r14(LAYOUT_SPACE_CSS, '讀不到 layoutSpace.css 的 md `--layout-space-tight`(第一個 :root 區塊)—— 沒辦法核對「兩塊」的門檻,不讀成通過')
-  if (minGap === null) r14(HELPER, `共用元件沒有數字常數 ${BLOCK_MIN_GAP} —— 好幾個示範塊彼此隔多遠才算兩塊,門檻只寫在 tutorial-page.tsx(user 2026-11-12:有兩塊以上就維持遠的距離)`)
-  else if (mdTight !== null && minGap !== mdTight) r14(HELPER, `${BLOCK_MIN_GAP} = ${minGap},但 layoutSpace.css 的 md --layout-space-tight = ${mdTight} —— 門檻是版面間距刻度最小的一格,兩邊要同一個值`)
-  const hcFn = sf.statements.find((st) => ts.isFunctionDeclaration(st) && st.name?.text === 'headingContentOf')
-  const hcBody = hcFn?.body ? hcFn.body.getText(sf) : ''
-  if (!new RegExp(`\\b${BLOCK_MIN_GAP}\\b`).test(hcBody)) r14(HELPER, `headingContentOf 沒有用 ${BLOCK_MIN_GAP} 判斷 —— 好幾個示範塊彼此只隔 tight 會被算成一塊(標題變近),違反 user 2026-11-12「多塊緊排」= 乙`)
-  if (anatomyText === null) { r14(ANATOMY_UTILS, '讀不到 anatomy-utils.tsx(設計規格頁的 H3 / Desc)'); return out }
-  const af = ts.createSourceFile(ANATOMY_UTILS, anatomyText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const comp = (name) => {
-    let found = null
-    const w = (n) => { if (!found && ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.name.text === name) found = n; if (!found) ts.forEachChild(n, w) }
-    w(af)
-    return found ? found.getText(af) : ''
+  const measure = css.match(/^\s*--document-measure:\s*(\d+)px;/m)?.[1]
+  if (measure && !specLines.some((l) => l.includes(`**一行最寬 ${measure}**`))) r14(TYPOGRAPHY_SPEC, 1, `「文件樣式」沒有寫「**一行最寬 ${measure}**」(stories-helpers/document.css 的 --document-measure)—— 兩邊要同一個值`)
+  // 別支 CSS 不得再定義一次
+  for (const [file, text] of [...otherCss, ...(docsPageCss === null ? [] : [[DOCS_PAGE_CSS, docsPageCss]])]) {
+    const clean = blankComments(text)
+    for (const m of clean.matchAll(/@utility\s+document-[\w-]+|--document-[\w-]+\s*:/g)) r14(file, lineAtOffset(clean, m.index), `又定義了一次「${m[0].replace(/\s*:$/, '')}」—— 文件樣式只在 stories-helpers/document.css 定義`)
   }
-  for (const name of ['H3', 'Desc']) {
-    const text = comp(name)
-    if (!text) { r14(ANATOMY_UTILS, `anatomy-utils.tsx 沒有 ${name}`); continue }
-    if (!/\buseHeadingContent\(/.test(text)) r14(ANATOMY_UTILS, `${name} 沒有呼叫 useHeadingContent —— 設計規格頁的小標不再看底下幾塊`)
-    if (!/\bSPEC_HEADING_GAP\b/.test(text)) r14(ANATOMY_UTILS, `${name} 沒用 SPEC_HEADING_GAP(值只在 tutorial-page.tsx)`)
-    if (/mb-\[var\(--layout-space-loose\)\]/.test(text)) r14(ANATOMY_UTILS, `${name} 自己寫了 mb-[var(--layout-space-loose)] —— 標題區 → 內容的值只在 tutorial-page.tsx(SPEC_HEADING_GAP)`)
+  const used = []
+  if (docsPageCss === null) r14(DOCS_PAGE_CSS, 1, '讀不到自動「文件」頁的 docs-page.css —— 沒量到不是通過')
+  else {
+    const clean = blankComments(docsPageCss)
+    for (const m of clean.matchAll(/@apply\s+([^;}]+)/g)) for (const word of m[1].trim().split(/\s+/)) {
+      const line = lineAtOffset(clean, m.index)
+      if (/^document-/.test(word)) used.push([DOCS_PAGE_CSS, line, word])
+      else r14(DOCS_PAGE_CSS, line, `@apply ${word} —— 自動文件頁只套 document-* 樣式名,樣子寫進 stories-helpers/document.css`)
+    }
+    for (const m of clean.matchAll(/(?:^|[;{])\s*([a-z-]+)\s*:\s*([^;{}]+);/gm)) {
+      if (RESET_VALUE.test(m[2].trim())) continue
+      r14(DOCS_PAGE_CSS, lineAtOffset(clean, m.index + m[0].indexOf(m[1])), `${m[1]}: ${m[2].trim()} —— 自動文件頁除了把 Storybook 預設歸零,不寫任何值;樣子寫進 stories-helpers/document.css`)
+    }
   }
+  for (const [file, text] of helpers) {
+    const strict = STYLE_HELPERS.includes(file)
+    for (const { word, base, line } of classTokens(file, text)) {
+      const look = TEXT_SIZE.test(base) || TEXT_SETTING.test(base) ? '字級 / 行高 / 字距' : TEXT_LOOK.test(base) ? '粗細 / 顏色' : strict && OWN_GAP.test(base) && base !== EXAMPLE_GAP ? '間距' : null
+      if (look) r14(file, line, `共用小工具自己寫了${look}「${word}」—— 只套 document-* 樣式名,值寫進 stories-helpers/document.css`)
+      if (/^document-[a-z][\w-]*$/.test(base)) used.push([file, line, base])
+    }
+  }
+  for (const [file, line, name] of used) if (!names.has(name)) r14(file, line, `用了不存在的樣式名「${name}」(stories-helpers/document.css 沒有這個 @utility)—— 畫面不會報錯,只會沒有樣式`)
   return out
 }
 
@@ -951,6 +1028,96 @@ function walkFiles(dir, acc = []) {
   return acc
 }
 
+/** 最外層(括號與方括號以外)切開;keep = 留下分隔的組合符 */
+function splitTop(sel, isSep) {
+  const parts = [{ text: '', before: '' }]
+  let depth = 0
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i]
+    if (c === '\\') { parts.at(-1).text += c + (sel[++i] ?? ''); continue }
+    if (c === '(' || c === '[') depth++
+    if (c === ')' || c === ']') depth--
+    if (depth === 0 && isSep(c)) parts.push({ text: '', before: c })
+    else parts.at(-1).text += c
+  }
+  return parts
+}
+const selectorList = (sel) => splitTop(sel, (c) => c === ',').map((p) => p.text.trim()).filter(Boolean)
+/** 一段選擇器最外層(括號以外)有沒有 class / id / 屬性 */
+const hasIdentity = (compound) => {
+  let depth = 0
+  for (let i = 0; i < compound.length; i++) {
+    const c = compound[i]
+    if (c === '\\') { i++; continue }
+    if (c === '(') depth++
+    else if (c === ')') depth--
+    else if (depth === 0 && (c === '.' || c === '#' || c === '[')) return true
+  }
+  return false
+}
+/** (R15) 這一條選擇器會不會拿每一個節點來比兄弟或第幾個 */
+export function comparesEveryNode(selector) {
+  return selectorList(selector).some((one) => {
+    const parts = splitTop(one.replace(/\s*([>+~])\s*/g, '$1').trim(), (c) => /[>+~\s]/.test(c))
+    const subject = parts.at(-1)
+    // 主體只有一個 :is() / :where():看它裡面
+    const wrapped = subject.text.match(/^:(?:is|where)\((.*)\)$/s)
+    const ancestorNamed = parts.some((p, i) => i < parts.length - 1 && !/[+~]/.test(parts[i + 1].before) && hasIdentity(p.text))
+    if (ancestorNamed) return false
+    if (wrapped && !/[+~]/.test(subject.before)) return comparesEveryNode(wrapped[1])
+    if (wrapped && selectorList(wrapped[1]).every((s) => hasIdentity(s))) return false
+    if (hasIdentity(subject.text)) return false
+    const tag = subject.text.match(/^[a-zA-Z][\w-]*/)?.[0].toLowerCase()
+    if (tag && !['div', 'span'].includes(tag)) return false
+    return /[+~]/.test(subject.before) || /:nth-(?:last-)?(?:child|of-type)\(/.test(subject.text)
+  })
+}
+/** (R15) @param {[string, string][]} cssFiles [路徑, 原文];@param {[string, string][]} sources 寫 class 的檔 */
+export function checkEveryNodeSelectors(cssFiles, sources) {
+  const out = []
+  let rules = 0
+  for (const [file, text] of cssFiles) {
+    const full = (rule) => {
+      let up = rule.parent
+      while (up && up.type === 'atrule' && up.name !== 'utility') up = up.parent
+      const outer = !up || up.type === 'root' ? null : up.type === 'atrule' ? [`.${up.params.trim()}`] : full(up)
+      const own = selectorList(rule.selector)
+      return outer ? outer.flatMap((o) => own.map((s) => (s.includes('&') ? s.replaceAll('&', o) : `${o} ${s}`))) : own
+    }
+    postcss.parse(text, { from: file }).walkRules((rule) => {
+      if (rule.parent?.type === 'atrule' && /keyframes$/.test(rule.parent.name)) return
+      rules++
+      for (const sel of full(rule)) if (comparesEveryNode(sel)) out.push({ rule: 'R15', file, line: rule.source.start.line, message: `「${sel}」會拿頁面上每一個節點來比兄弟或第幾個 —— 表格捲動時每掛上一批新列,整張表的樣式都要重算;主體寫出 class 或屬性,或前面加上祖先的 class(例:.x > * + *)` })
+    })
+  }
+  if (!rules) out.push({ rule: 'R15', file: DOCUMENT_CSS, line: 1, message: 'DS 與 Storybook 的 CSS 讀到 0 條規則 —— 沒量到不是通過' })
+  for (const [file, text] of sources) for (const m of text.matchAll(/\[&_?[+~]_?(?:\*|div|span|:[^\]\s]*)?\]:/g)) out.push({ rule: 'R15', file, line: lineAtOffset(text, m.index), message: `class「${m[0]}」編出來的主體沒有 class 可以先篩,會拿頁面上每一個節點來比 —— 間距寫在自己身上或寫在容器上` })
+  return out
+}
+
+const readOrNull = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null)
+/** (R14) 要看的檔:正本、自動文件頁、小工具,與 DS / .storybook 其餘 CSS */
+export function readDocumentStyle(root, all) {
+  const helpers = [...STYLE_HELPERS, ...LAYOUT_HELPERS].map((f) => {
+    const text = readOrNull(join(root, f))
+    if (text === null) throw new InstrumentError(`讀不到共用小工具 ${f} —— 沒量到不是通過`)
+    return [f, text]
+  })
+  const storybookDir = join(root, '.storybook')
+  const css = [...all.filter((f) => f.endsWith('.css')), ...(existsSync(storybookDir) ? readdirSync(storybookDir).filter((f) => f.endsWith('.css')).map((f) => `.storybook/${f}`) : [])]
+  return {
+    documentCss: readOrNull(join(root, DOCUMENT_CSS)),
+    docsPageCss: readOrNull(join(root, DOCS_PAGE_CSS)),
+    specText: readOrNull(join(root, TYPOGRAPHY_SPEC)),
+    helpers,
+    otherCss: css.filter((f) => f !== DOCUMENT_CSS && f !== DOCS_PAGE_CSS).map((f) => [f, readFileSync(join(root, f), 'utf8')]),
+  }
+}
+
+/** (R15) 要看的 CSS = 正本、自動文件頁與其餘;要看的 class = DS 全部 tsx / ts */
+const styleSheets = ({ documentCss, docsPageCss, otherCss }) => [...(documentCss === null ? [] : [[DOCUMENT_CSS, documentCss]]), ...(docsPageCss === null ? [] : [[DOCS_PAGE_CSS, docsPageCss]]), ...otherCss]
+const classSources = (root, all) => all.filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(join(root, f), 'utf8')])
+
 export function scanTree(root) {
   const srcDir = join(root, SRC)
   if (!existsSync(srcDir)) throw new InstrumentError(`找不到 ${SRC}(--root=${root})`)
@@ -960,15 +1127,18 @@ export function scanTree(root) {
   const patternPages = all.filter((f) => (f.startsWith(`${SRC}/patterns/`) || f.startsWith(`${SRC}/tokens/`)) && f.endsWith('.stories.tsx'))
   const hits = []
   for (const f of [...principles, ...patternPages]) hits.push(...checkTutorialFile(f, readFileSync(join(root, f), 'utf8')))
-  for (const f of all.filter((x) => /\.(tsx?|css)$/.test(x))) hits.push(...checkLooseTimesTwo(f, readFileSync(join(root, f), 'utf8')))
+  for (const f of all.filter((x) => /\.(tsx?|css)$/.test(x))) {
+    const text = readFileSync(join(root, f), 'utf8')
+    hits.push(...checkLooseTimesTwo(f, text), ...checkSentenceLineBreak(f, text))
+  }
   const helperPath = join(root, HELPER)
   if (existsSync(helperPath)) {
     const helperText = readFileSync(helperPath, 'utf8')
     const headingPath = join(root, HEADING_HELPER)
     hits.push(...checkHelper(helperText, existsSync(headingPath) ? readFileSync(headingPath, 'utf8') : ''))
-    const anatomyPath = join(root, ANATOMY_UTILS)
-    const layoutCssPath = join(root, LAYOUT_SPACE_CSS)
-    hits.push(...checkHeadingProximity(helperText, existsSync(anatomyPath) ? readFileSync(anatomyPath, 'utf8') : null, existsSync(layoutCssPath) ? readFileSync(layoutCssPath, 'utf8') : null))
+    const style = readDocumentStyle(root, all)
+    hits.push(...checkDocumentStyle(style))
+    hits.push(...checkEveryNodeSelectors(styleSheets(style), classSources(root, all)))
   } else hits.push({ rule: 'R8', file: HELPER, line: 1, message: '共用教學頁元件不存在' })
   return { hits, scanned: { principles: principles.length, patternPages: patternPages.length, files: all.length } }
 }
@@ -1001,8 +1171,8 @@ export const BASE_FIXTURES = [
     fixture: 'scripts/test-fixtures/tutorial-page/app-shell.principles.stories.be2f1324.tsx.txt',
     blob: '69c1485a11099d709f26b11628f53d2876803d9e',
     // T4:story 名「使用準則」(:17)、五段手寫段落(:19)、手寫段名「何時用 AppShell」(:20);T3 手寫 <ul>(:22);T6 手寫 LinkTo(:25);
-    // T5「❌ 禁:」清單項(:67);T12 清單裡的 Markdown 反引號「`&lt;main&gt;`」(:41);BA-tutorial-width:整頁寬 max-w-2xl(:19 :84)
-    expect: [['R9', 17], ['R9', 19], ['R9', 20], ['R10', 22], ['R10', 25], ['R10', 67], ['R10', 41], ['R13', 19], ['R13', 84]],
+    // T5「❌ 禁:」清單項(舊版檔第 67 行);BA-tutorial-width:整頁寬 max-w-2xl(第 19、84 行)
+    expect: [['R9', 17], ['R9', 19], ['R9', 20], ['R10', 22], ['R10', 25], ['R10', 67], ['R13', 19], ['R13', 84]],
   },
   {
     file: 'packages/design-system/src/components/Chart/chart.principles.stories.tsx',
@@ -1036,8 +1206,8 @@ export const BASE_FIXTURES = [
     file: 'packages/design-system/src/components/Badge/badge.principles.stories.tsx',
     fixture: 'scripts/test-fixtures/tutorial-page/badge.principles.stories.be2f1324.tsx.txt',
     blob: '724523454c05309671a2505554d3f9d23335ad52',
-    // T5:規則標題「✓ 正確做法」(:268);T12 note 裡的 Markdown 反引號(:339)
-    expect: [['R10', 268], ['R10', 339]],
+    // T5:規則標題「✓ 正確做法」(舊版檔第 268 行)
+    expect: [['R10', 268]],
   },
   {
     file: 'packages/design-system/src/tokens/color/color.stories.tsx',
@@ -1069,7 +1239,7 @@ export const BASE_FIXTURES = [
   },
 ]
 
-/** be2f1324 的共用元件(本輪修正前):沒有 text-body、沒有三段段名、還有 noteTone、用 Children.count → R8 */
+/** be2f1324 的共用元件:自己寫字級與間距、沒有三段段名、還有 noteTone、用 Children.count → R8 / R14 */
 export const BASE_HELPER = { fixture: 'scripts/test-fixtures/tutorial-page/tutorial-page.be2f1324.tsx.txt', blob: 'a936b95a28faf7d52420cc150b5bc78a8b505909' }
 
 export const CLEAN = `import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -1225,10 +1395,6 @@ export const MUTATIONS = [
   ['(T15) 規則範例裡逐顆寫 self-start', [['<h3 className="text-h6 font-medium">產品卡片標題</h3>', '<h3 className="text-h6 font-medium">產品卡片標題</h3>'], ['            <ExampleCaption>↑ 說明</ExampleCaption>\n          </TutorialRule>', '            <ExampleCaption>↑ 說明</ExampleCaption>\n            <Dialog><DialogTrigger asChild><Button className="self-start">建立專案</Button></DialogTrigger></Dialog>\n          </TutorialRule>']], 'R10', 27],
   ['(T15) 範例自己的版面裡的 self-start 不算(對照組)', [['<h3 className="text-h6 font-medium">產品卡片標題</h3>', '<h3 className="text-h6 font-medium">產品卡片標題</h3><div className="inline-flex self-start">藍圖</div>']], null, 0],
   ['(T9) 手刻的工具列標題列(橫向一列寫死 px 高度)', [['        <div className="max-w-prose"><p>適合的場景</p></div>\n', '        <div className="flex items-center justify-between min-h-[52px] border rounded-lg"><span className="text-body font-bold">文件</span><Button>送出</Button></div>\n']], 'R10', 18],
-  ['(T12) note 字串裡的 Markdown 反引號', [['note="說明">', 'note="用 `pressed` 標示啟用">']], 'R10', 22],
-  ['(T12) JSX 文字裡的 Markdown 反引號', [['<p>適合的場景</p>', '<p>適合 `inline` 的場景</p>']], 'R10', 18],
-  ['(T12) {字串} 子節點裡的 Markdown 反引號', [['<p>適合的場景</p>', "<p>{'適合 `inline` 的場景'}</p>"]], 'R10', 18],
-  ['(T12) <code> 裡的樣板字串反引號是程式碼 → 不算(對照組:同一句不在 <code> 裡就紅)', [['<p>適合的場景</p>', "<p><code>{'formatter={(v) => `$${v}`}'}</code></p>"]], null, 0],
   ['(T13) 範例區只放一個空的 <div />', [['{ITEMS.map((t) => <TutorialRule key={t} title={t} />)}', '<TutorialRule title="空範例區"><div /></TutorialRule>']], 'R11', 29],
 ]
 
@@ -1287,23 +1453,62 @@ export function runSelftest(root = SCRIPT_ROOT) {
     const commit = fx.fixture.match(/\.([0-9a-f]{8})\.tsx\.txt$/)?.[1] ?? '?'
     for (const [rule, line] of fx.expect) expect(hits.some((h) => h.rule === rule && h.line === line), `${commit} ${fx.file.split('/').pop()} → ${rule} :${line}(實得 ${hits.map((h) => `${h.rule}:${h.line}`).join(' ')})`)
   }
-  // R8:共用元件被改成借 bottom / 換標題 → 紅;現況 → 綠
+  // R8:共用元件的骨架 —— 現況綠;頁根 / 段落 / 級數對照 / 說明各改掉一處 → 紅
   const helper = readFileSync(join(root, HELPER), 'utf8')
   const heading = readFileSync(join(root, HEADING_HELPER), 'utf8')
-  expect(checkHelper(helper, heading).length === 0, '現況的 tutorial-page.tsx(+ 它匯入的 section-heading.tsx)仍是 ②')
-  // BL-024 DT6:規則標題 / 說明搬到 section-heading.tsx 後,改那邊照紅;不讀它 = 量不到(紅,不是放行);tutorial-page 不再從它匯入 → 不拿它充數
-  expect(checkHelper(helper, heading.replace('text-h6 font-semibold', 'text-h5 font-semibold')).some((h) => h.message.includes('規則標題')), 'section-heading.tsx 的規則標題改成 text-h5 → R8')
-  expect(checkHelper(helper, heading.replace('text-caption max-w-[720px] text-fg-muted', 'text-body max-w-[720px] text-fg-muted')).some((h) => h.message.includes('規則說明')), 'section-heading.tsx 的規則說明改成 text-body → R8')
-  expect(checkHelper(helper).some((h) => h.message.includes('規則標題')), '不給 section-heading.tsx → 規則標題量不到 → R8')
-  expect(checkHelper(helper.replace("from './section-heading'", "from './other-heading'"), heading).some((h) => h.message.includes('規則標題')), 'tutorial-page 不再從 ./section-heading 匯入 → 不讀它 → R8')
-  expect(checkHelper(helper.replace('gap-[calc(var(--layout-space-loose)*2)]', 'gap-[var(--layout-space-bottom)]'), heading).filter((h) => h.rule === 'R8').length === 2, '塊距改成 --layout-space-bottom → R8 兩筆(值不對 + 借 bottom)')
-  expect(checkHelper(helper.replace('text-h3 font-semibold', 'text-h5 font-semibold'), heading).length === 1, '段落標題改回 text-h5 → R8')
-  expect(checkLooseTimesTwo(HELPER, helper).length === 0, 'loose × 2 寫在共用元件裡 → 不算(那是它唯一的住所)')
+  const swap = (text, from, to) => { expect(text.includes(from), `對照組要改的「${from}」真的存在`); return text.replace(from, to) }
+  const r8 = (t, h = heading) => checkHelper(t, h).filter((x) => x.rule === 'R8').map((x) => x.message)
+  expect(r8(helper).length === 0, `現況的 tutorial-page.tsx + section-heading.tsx R8 0 筆(實得 ${JSON.stringify(r8(helper))})`)
+  expect(r8(helper, swap(heading, "3: 'document-h3'", "3: 'document-h2'")).some((m) => m.includes('標題級數')), '標題 3 套成標題 2 的樣子 → R8')
+  expect(r8(helper, swap(heading, 'const Tag = `h${level}`', 'const Tag = `h3`')).some((m) => m.includes('同一個 level')), '標籤寫死 h3、樣子照級數 → R8')
+  expect(r8(helper, swap(heading, "cn('document-text', className)", "cn('document-caption', className)")).some((m) => m.includes('document-text')), '標題底下的說明改成圖說的樣子 → R8')
+  expect(r8(helper, '').some((m) => m.includes('標題級數')), '不給 section-heading.tsx → 級數量不到 → R8(不讀成通過)')
+  expect(r8(swap(helper, "from './section-heading'", "from './other-heading'").replaceAll("from './section-heading'", "from './other-heading'")).some((m) => m.includes('標題級數')), 'tutorial-page 不再從 ./section-heading 匯入 → 不讀它 → R8')
+  expect(r8(swap(helper, '<div data-tutorial-page="" className="document-flow">', '<div data-tutorial-page="" className="document-flow gap-4">')).some((m) => m.includes('TutorialPage')), '頁根多一個間距 class → R8')
+  expect(r8(swap(helper, 'data-tutorial-section="" data-document-level={level}', 'data-tutorial-section=""')).some((m) => m.includes('TutorialSection')), '段落沒寫級數(上方距離會落回一般塊距)→ R8')
+  expect(r8(swap(helper, 'mt-[var(--layout-space-loose)]', 'mt-[var(--layout-space-bottom)]')).some((m) => m.includes('--layout-space-bottom')), '借 --layout-space-bottom → R8')
   const LT2 = 'className="gap-[calc(var(--layout-space-loose)*2)]"'
   expect(checkLooseTimesTwo(`${SRC}/components/FileViewer/file-viewer.tsx`, LT2).length === 0, '產品元件原始碼的區塊 ↔ 區塊 → 不算(layoutSpace 規則 3「組 ↔ 組」)')
   expect(checkLooseTimesTwo(`${SRC}/components/FileViewer/file-viewer.stories.tsx`, LT2).length === 1, 'story 檔手寫 loose × 2 → R7 仍紅')
   expect(checkLooseTimesTwo(`${SRC}/stories-helpers/examples/other-helper.tsx`, LT2).length === 1, 'stories-helpers 其他檔手寫 loose × 2 → R7 仍紅')
-  // R7 唯一放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
+  expect(checkLooseTimesTwo(HELPER, helper).length === 0 && checkLooseTimesTwo(HELPER, LT2).length === 1, 'tutorial-page.tsx 現況 0 筆;寫回 loose × 2 → R7(2026-12-22 起它不再是例外)')
+  // R7 放行:檢視頁左右兩欄的欄距(layoutSpace 規則 3「組 ↔ 組」)—— 兩面都要成立
+  {
+    const at = `${SRC}/components/Accordion/accordion.anatomy.stories.tsx`
+    const G2 = 'gap-[calc(var(--layout-space-loose)*2)]'
+    const n = (cls) => checkLooseTimesTwo(at, `const V = () => <div className="${cls}"><p>左</p><p>右</p></div>\n`).length
+    expect(n(`grid grid-cols-[1fr_320px] ${G2}`) === 0, 'R7 放行:彈性欄 + 固定寬檢視欄的欄距')
+    expect(n(`grid ${G2} p-8 xl:grid-cols-[minmax(0,1fr)_340px]`) === 0, 'R7 放行:帶斷點的同一種兩欄')
+    for (const [cls, why] of [[`grid ${G2}`, '單欄直排'], [`flex flex-col ${G2}`, '上下疊的段落'], [`grid grid-cols-2 ${G2}`, '等寬兩欄(不是檢視頁版型)'],
+      [`grid grid-cols-[1fr_1fr_320px] ${G2}`, '三欄'], [`grid grid-cols-[1fr_320px] mt-[calc(var(--layout-space-loose)*2)]`, '兩欄上的上外距'], [`grid-cols-[1fr_320px] flex ${G2}`, '沒有 grid']]) {
+      expect(n(cls) === 1, `R7 紅:${why}`)
+    }
+  }
+  // R7 不算:LivePx 的 length 是把長度印成字;真的拿 loose × 2 排版仍紅
+  {
+    const at = `${SRC}/components/Demo/demo.anatomy.stories.tsx`
+    const L2 = 'calc(2 * var(--layout-space-loose))'
+    const n = (jsx, from = "import { DocTable, LivePx } from '@/design-system/stories-helpers/anatomy/anatomy-utils'") => checkLooseTimesTwo(at, `${from}\nconst V = () => ${jsx}\n`).length
+    expect(n(`<p>目前是 <LivePx length="${L2}" /></p>`) === 0, 'R7 不算:LivePx 印出 loose × 2 現在幾 px')
+    for (const [jsx, why, from] of [[`<LivePx length="${L2}" className="mt-[calc(var(--layout-space-loose)*2)]" />`, 'LivePx 自己的 className 拿來排版'],
+      [`<div style={{ marginTop: '${L2}' }}><LivePx length="--layout-space-loose" /></div>`, '外層用 inline style 排版'], [`<Spacer length="${L2}" />`, '別的元件的 length'],
+      [`<LivePx length="${L2}" />`, '自己寫的同名元件', "import { LivePx } from './live-px'"]]) expect(n(jsx, from) === 1, `R7 紅:${why}`)
+  }
+  // R7 放行:範例畫面裡上下疊的幾塊,每一塊都以自己的標題開頭(layoutSpace 規則 3「組 ↔ 組」)—— 兩面都要成立
+  {
+    const at = `${SRC}/components/Demo/demo.stories.tsx`
+    const G2 = 'gap-[calc(var(--layout-space-loose)*2)]'
+    const block = (t) => `<div className="flex flex-col gap-2"><h3>${t}</h3><Table /></div>`
+    const n = (cls, inside) => checkLooseTimesTwo(at, `const V = () => <div className="${cls}">${inside}</div>\n`).length
+    expect(n(`flex flex-col ${G2}`, block('成員') + block('邀請中')) === 0, 'R7 放行:兩塊各有標題')
+    for (const [cls, inside, why] of [[`flex flex-col ${G2}`, `<p>說明</p>${block('成員')}`, '有一塊不是以標題開頭'], [`flex flex-col ${G2}`, block('成員'), '只有一塊'],
+      [`flex flex-col ${G2}`, `說明${block('成員')}${block('邀請中')}`, '中間有散字'], [`flex flex-col md:${G2}`, block('成員') + block('邀請中'), '帶 variant 前綴'],
+      [`grid ${G2}`, block('成員') + block('邀請中'), '不是 flex 直排']]) expect(n(cls, inside) === 1, `R7 紅:${why}`)
+    // 同一個形狀直接放在教學頁 = 手刻的規則:R7 放行之後仍由 R4 紅
+    const page = `import { TutorialPage } from '../../stories-helpers/examples/tutorial-page'\nexport const Rules = { render: () => (\n  <TutorialPage>\n    <div className="flex flex-col ${G2}">${block('規則一')}${block('規則二')}</div>\n  </TutorialPage>\n) }\n`
+    expect(checkTutorialFile(`${SRC}/components/Demo/demo.principles.stories.tsx`, page).some((h) => h.rule === 'R4'), '各有標題的幾塊直接放在教學頁 → R4 仍紅')
+  }
+  // R7 放行:表單按鈕列的上外距(layoutSpace 規則 3「表單欄位 → 表單按鈕列 = loose × 2」,user 2026-11-10)—— 兩面都要成立
   const STORY = `${SRC}/components/Demo/demo.stories.tsx`
   const MT2 = 'mt-[calc(var(--layout-space-loose)*2)]'
   const r7 = (t) => checkLooseTimesTwo(STORY, t).map((h) => h.line)
@@ -1324,45 +1529,114 @@ export function runSelftest(root = SCRIPT_ROOT) {
   const cbBad = cb.replace(cbDiv, `${cbDiv}\n                <p>說明</p>`)
   const cbWant = cbBad.split('\n').findIndex((l) => l.includes(cbDiv)) + 1
   expect(checkLooseTimesTwo(cbFile, cbBad).map((h) => h.line).join() === String(cbWant), `真檔 ${cbFile.split('/').pop()} 按鈕容器混進說明 → R7 :${cbWant}`)
-  // R8(2026-10-20):頁根字級 / 三段段名 / noteTone / Children.count —— 現況綠、各注入一種舊形狀紅、be2f1324 的原檔紅
-  const r8 = (t) => checkHelper(t, heading).filter((h) => h.rule === 'R8').map((h) => h.message)
-  expect(r8(helper.replace("const PAGE_TEXT = 'text-body'", "const PAGE_TEXT = ''")).some((m) => m.includes('text-body')), '頁根拿掉 text-body → R8')
+  // R8(2026-10-20):三段段名 / noteTone / Children.count —— 各注入一種舊形狀紅、be2f1324 的原檔紅
   expect(r8(helper.replace("siblings: '和相近元件怎麼選'", "siblings: 'vs 近親'")).some((m) => m.includes('段名')), '段名改回「vs 近親」→ R8')
   expect(r8(helper.replace('React.Children.toArray(children)', 'React.Children.count(children)')).some((m) => m.includes('toArray')), '改回 Children.count → R8')
   expect(r8(helper.replace('  examplesClassName?: string\n}', "  examplesClassName?: string\n  noteTone?: 'muted' | 'secondary'\n}")).some((m) => m.includes('noteTone')), '加回 noteTone 選項 → R8')
   const baseHelper = readFileSync(join(root, BASE_HELPER.fixture))
   if (gitBlobId(baseHelper) !== BASE_HELPER.blob) throw new InstrumentError(`對照組 fixture ${BASE_HELPER.fixture} 不是 be2f1324 的原檔`)
   const baseR8 = r8(baseHelper.toString('utf8'))
-  for (const k of ['text-body', '段名', 'noteTone', 'toArray']) expect(baseR8.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx → R8「${k}」(實得 ${baseR8.length} 筆)`)
-  // R14(2026-11-11):標題區 → 內容由共用元件數幾塊 —— 現況綠;拿掉「一塊 → tight」/ 不再呼叫判斷 / H3 自己寫 loose 各紅;
-  // 本規則上線前的共用元件(be2f1324,標題區 → 內容一律 loose)紅
-  const anatomy = readFileSync(join(root, ANATOMY_UTILS), 'utf8')
-  const layoutCss = readFileSync(join(root, LAYOUT_SPACE_CSS), 'utf8')
-  const r14 = (h, a = anatomy, c = layoutCss) => checkHeadingProximity(h, a, c).map((x) => x.message)
-  expect(r14(helper).length === 0, `現況 tutorial-page.tsx + anatomy-utils.tsx R14 0 筆(實得 ${JSON.stringify(r14(helper))})`)
-  expect(r14(helper.replace(` ${HEADING_ONE_GAP}'`, "'")).some((m) => m.includes('ExampleSection 區塊模式')), '區塊模式拿掉 data-[heading-content=one] → R14')
-  expect(r14(helper.replace(` ${HEADING_ONE_MB}'`, "'")).some((m) => m.includes('設計規格頁小標')), '設計規格頁小標拿掉 data-[heading-content=one] → R14')
-  // 2026-11-15(A11)useHeadingContent 多一個必填的 watch(看不到 ↔ 看得到時重判),要拿掉的那一段跟著改;先確認那一段真的在(對照組的前提)
-  const esCall = 'useHeadingContent(ref, (el) => (paragraph ? null : sectionContent(el)), sectionWatched)'
-  expect(helper.includes(esCall), `現況 tutorial-page.tsx 有「${esCall}」(對照組要拿掉的那一段真的存在)`)
-  expect(r14(helper.replace(esCall, '')).some((m) => m.includes('ExampleSection 沒有呼叫')), 'ExampleSection 不再呼叫 useHeadingContent → R14')
-  expect(r14(helper, anatomy.replace('paragraph ? SPEC_HEADING_GAP_PARAGRAPH : SPEC_HEADING_GAP', "paragraph ? SPEC_HEADING_GAP_PARAGRAPH : 'mb-[var(--layout-space-loose)]'")).some((m) => m.includes('H3 沒用 SPEC_HEADING_GAP')), 'H3 改回自己寫 mb loose → R14')
-  expect(r14(helper, null).some((m) => m.includes('讀不到 anatomy-utils')), '讀不到 anatomy-utils.tsx → R14(不讀成通過)')
-  // 「兩塊」的門檻(2026-11-12 多塊緊排 = 乙):現況 = md tight;改值 / 改 token / 不再用它 / 讀不到 token 各紅
-  const mdTight = mdLayoutSpaceTight(layoutCss)
-  expect(mdTight !== null && mdTight > 0, `讀得到 layoutSpace.css 的 md tight(實得 ${mdTight})`)
-  const minGapLine = `const ${BLOCK_MIN_GAP} = ${mdTight}\n`
-  expect(helper.includes(minGapLine), `現況 tutorial-page.tsx 有「${minGapLine.trim()}」(對照組要改的那一行真的存在)`)
-  expect(r14(helper.replace(minGapLine, `const ${BLOCK_MIN_GAP} = ${mdTight + 4}\n`)).some((m) => m.includes('兩邊要同一個值')), '門檻常數改成別的值 → R14')
-  expect(r14(helper, anatomy, layoutCss.replace(/(:root\s*\{[^}]*?--layout-space-tight:\s*)[\d.]+px/, '$18px')).some((m) => m.includes('兩邊要同一個值')), 'layoutSpace.css 的 md tight 改值、常數沒跟 → R14')
-  expect(r14(helper.replace(minGapLine, '')).some((m) => m.includes(`沒有數字常數 ${BLOCK_MIN_GAP}`)), '拿掉門檻常數 → R14')
-  const useLine = `blocks >= 2 ? ${BLOCK_MIN_GAP} : loose`
-  expect(helper.includes(useLine), `現況 headingContentOf 有「${useLine}」(對照組要改的那一行真的存在)`)
-  expect(r14(helper.replace(useLine, 'loose')).some((m) => m.includes(`headingContentOf 沒有用 ${BLOCK_MIN_GAP}`)), 'headingContentOf 改回只比 loose(2026-11-11 那版)→ R14')
-  expect(r14(helper, anatomy, null).some((m) => m.includes('讀不到 layoutSpace.css')), '讀不到 layoutSpace.css → R14(不讀成通過)')
-  expect(r14(helper, anatomy, ':root { --layout-space-loose: 16px; }').some((m) => m.includes('讀不到 layoutSpace.css')), 'layoutSpace.css 裡沒有 md tight → R14(不讀成通過)')
-  const baseR14 = r14(baseHelper.toString('utf8'))
-  expect(baseR14.some((m) => m.includes('headingContentOf')) && baseR14.some((m) => m.includes('ExampleSection 沒有呼叫')), `be2f1324 的 tutorial-page.tsx(標題區 → 內容一律 loose)→ R14(實得 ${baseR14.length} 筆)`)
+  for (const k of ['TutorialPage', '段名', 'noteTone', 'toArray']) expect(baseR8.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx → R8「${k}」(實得 ${baseR8.length} 筆)`)
+
+  // R14(2026-12-22):文件樣式只有一份 —— 現況綠;每一種第二份各紅並指名檔與行;正當寫法 0 筆
+  const all = walkFiles(join(root, SRC)).map((p) => relative(root, p).split(sep).join('/'))
+  const now = readDocumentStyle(root, all)
+  const r14 = (patch) => checkDocumentStyle({ ...now, ...patch }).map((h) => `${h.file.split('/').pop()}:${h.line} ${h.message}`)
+  expect(r14({}).length === 0, `現況 R14 0 筆(實得 ${JSON.stringify(r14({}))})`)
+  expect(now.otherCss.length >= 10 && now.otherCss.some(([f]) => f.endsWith('typography.css')), `讀得到 DS 其餘 CSS(實得 ${now.otherCss.length} 支)`)
+  const css = now.documentCss
+  expect(r14({ documentCss: null }).some((m) => m.includes('讀不到文件樣式')) && r14({ docsPageCss: null }).some((m) => m.includes('讀不到自動')), '正本或自動文件頁讀不到 → R14(不讀成通過)')
+  expect(r14({ documentCss: swap(css, 'margin-block-start: calc(var(--spacing) * 3);', 'margin-block-start: 12px;') }).some((m) => m.startsWith('document.css:') && m.includes('寫死 12px')), '正本把塊距寫死 12px → R14')
+  expect(r14({ documentCss: `${css}\n/* 舊值 40px */\n` }).length === 0, '正本註解裡的 40px → 0 筆')
+  expect(r14({ otherCss: [...now.otherCss, ['packages/design-system/src/styles/other.css', '\n@utility document-text {\n  color: red;\n}\n']] }).some((m) => m.startsWith('other.css:2 ')), '別支 CSS 又定義 document-text → R14 :2')
+  expect(r14({ otherCss: [...now.otherCss, ['packages/design-system/src/styles/other.css', ':root { --document-measure: 720px; }\n']] }).some((m) => m.startsWith('other.css:1 ')), '別支 CSS 改寫 --document-measure → R14')
+  expect(r14({ specText: swap(now.specText, '`text-h4` / `font-medium` | 內文字級 × 1.5 |', '`text-h4` / `font-medium` | 內文字級 × 2 |') }).some((m) => m.startsWith('typography.spec.md:') && m.includes('標題 3')), '規格的標題 3 倍數跟正本不同 → R14 指名規格那一列')
+  expect(r14({ documentCss: swap(css, 'text-h5 font-medium', 'text-h5 font-bold') }).some((m) => m.includes('標題 4')), '正本改了標題 4 的粗細、規格沒跟 → R14')
+  expect(r14({ specText: swap(now.specText, '**一行最寬 760**', '**一行最寬 720**') }).some((m) => m.includes('一行最寬 760')), '規格的最寬跟正本不同 → R14')
+  expect(r14({ specText: null }).filter((m) => m.includes('沒量到')).length === 4, '讀不到規格 → R14(不讀成通過)')
+  const docs = now.docsPageCss
+  const docsLine = (needle, text) => text.slice(0, text.indexOf(needle)).split('\n').length
+  for (const [why, from, to, needle] of [
+    ['自動文件頁自己寫字級', '& > p { @apply document-text document-gap; }', '& > p { @apply document-text document-gap; font-size: 14px; }', 'font-size: 14px'],
+    ['自動文件頁自己寫標題距離', '& > h1 { @apply document-h1; }', '& > h1 { @apply document-h1; margin-block-start: calc(var(--font-body-lg-size) * 2.5); }', 'margin-block-start: calc'],
+    ['自動文件頁套了別的 class', '& > hr { @apply document-rule; }', '& > hr { @apply document-rule text-body; }', '@apply document-rule text-body'],
+    ['自動文件頁打錯樣式名', '& > h2 { @apply document-h2 ', '& > h2 { @apply document-heading2 ', '@apply document-heading2'],
+  ]) {
+    const text = swap(docs, from, to)
+    expect(r14({ docsPageCss: text }).some((m) => m.startsWith(`docs-page.css:${docsLine(needle, text)} `)), `${why} → R14 :${docsLine(needle, text)}(實得 ${JSON.stringify(r14({ docsPageCss: text }))})`)
+  }
+  const withHelper = (file, from, to) => r14({ helpers: now.helpers.map(([f, t]) => (f === file ? [f, swap(t, from, to)] : [f, t])) })
+  const DOCUMENT_HELPER = STYLE_HELPERS[2]
+  const [CAPTION_HELPER, ANATOMY_HELPER] = LAYOUT_HELPERS
+  for (const [why, file, from, to, want] of [
+    ['內文小工具加回 text-body', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-text text-body">', '字級'],
+    ['內文小工具加回淡色', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-text text-fg-secondary">', '顏色'],
+    ['標題加回半粗體', HEADING_HELPER, "cn(HEADING_CLASS[level], className)", "cn(HEADING_CLASS[level], 'font-semibold', className)", '粗細'],
+    ['段落自己寫間距', HELPER, '<section data-tutorial-section="" data-document-level={level} className="document-flow">', '<section data-tutorial-section="" data-document-level={level} className="document-flow gap-[var(--layout-space-loose)]">', '間距'],
+    ['圖說小工具自己寫 10px', CAPTION_HELPER, "cn('document-caption'", "cn('text-footnote'", '字級'],
+    ['標註小工具自己寫行高', ANATOMY_HELPER, "cn('document-label'", "cn('document-label leading-compact'", '字級'],
+    ['標註小工具自己加粗', ANATOMY_HELPER, "'document-label-strong'", "'font-medium'", '粗細'],
+    ['圖說小工具自己配錯誤色', CAPTION_HELPER, "'document-caption-warn'", "'text-error'", '顏色'],
+    ['小工具打錯樣式名', DOCUMENT_HELPER, '<p className="document-text">', '<p className="document-txt">', '不存在的樣式名'],
+  ]) expect(withHelper(file, from, to).some((m) => m.includes(want)), `${why} → R14「${want}」(實得 ${JSON.stringify(withHelper(file, from, to))})`)
+  expect(withHelper(ANATOMY_HELPER, "cn('document-label'", "cn('document-label document-label-strong'").length === 0, '標註小工具套正本的小標樣式 → 0 筆')
+  const baseR14 = r14({ helpers: now.helpers.map(([f, t]) => (f === HELPER ? [f, baseHelper.toString('utf8')] : [f, t])) })
+  for (const k of ['「text-h3」', '「font-semibold」', '間距']) expect(baseR14.some((m) => m.includes(k)), `be2f1324 的 tutorial-page.tsx(自己寫字級、粗細、間距)→ R14${k}(實得 ${baseR14.length} 筆)`)
+
+  // R15(2026-12-22):拿每一個節點來比兄弟或第幾個的選擇器 —— 每一題的答案照展示「整合範例」慢捲實測(標頭)
+  const sheets = styleSheets(now)
+  const r15 = (cssFiles, sources = []) => checkEveryNodeSelectors(cssFiles, sources).map((h) => `${h.file.split('/').pop()}:${h.line} ${h.message}`)
+  expect(r15(sheets, classSources(root, all)).length === 0, `現況 R15 0 筆(實得 ${JSON.stringify(r15(sheets, classSources(root, all)))})`)
+  // 真的發生過的那一條(2026-12-22 拿掉:用它的兩個小工具沒有頁面在用)
+  const withOldGap = `${css}\n@utility document-gap-next {\n  & + * {\n    @apply document-gap;\n  }\n}\n`
+  const gapLine = withOldGap.slice(0, withOldGap.indexOf('  & + * {')).split('\n').length
+  expect(r15([[DOCUMENT_CSS, withOldGap]]).some((m) => m.startsWith(`document.css:${gapLine} `) && m.includes('.document-gap-next + *')), `把「& + *」的距離樣式名加回 document.css → R15 document.css:${gapLine}`)
+  for (const sel of ['.x + *', '.x ~ *', ':where(.x + *)', '.x + div', '.x + :not(.y)', ':nth-child(2)', '.a, .x + *']) expect(comparesEveryNode(sel), `「${sel}」→ 紅`)
+  for (const sel of ['.x', '.x + .y', '.x > *', '.x *', '.x:not(:last-child)', '.flow > * + *', '.flow > :where(* + *)', '.flow > :where(:nth-child(n + 3))', '.x + [data-y]', '.x + p', ':where(.space > :not(:last-child))', '[data-a="b + *"] .x']) expect(!comparesEveryNode(sel), `「${sel}」→ 綠`)
+  expect(r15(sheets, [['a.tsx', '<div className="flex [&+*]:mt-2" />']]).some((m) => m.startsWith('a.tsx:1 ')) && r15(sheets, [['a.tsx', '<div className="[&+&]:border-t" />']]).length === 0, 'class 寫 [&+*]: → R15;[&+&]: → 0 筆')
+  expect(r15([]).some((m) => m.includes('沒量到')), '一條規則都讀不到 → R15(不讀成通過)')
+  // R16(2026-12-22):中文句子中間換行 —— 弄壞會紅、修好會綠;不會多出空格、或本來就要空一格的換行 0 筆
+  {
+    const at = `${SRC}/components/Demo/demo.anatomy.stories.tsx`
+    const r16 = (jsx) => checkSentenceLineBreak(at, `const V = () => (\n${jsx}\n)\n`).map((h) => h.line).join()
+    for (const [why, jsx, want] of [
+      ['兩邊都是中文字', '  <p>會看到三者的高度\n    完全對齊。</p>', '3'],
+      ['句號後面換行', '  <p>\n    按下用 active。\n    再按一次不變。\n  </p>', '4'],
+      ['全形逗號後面接英文字', '  <p>狀態透過 context 傳下去，\n    consumer 不用再傳。</p>', '3'],
+      ['半形逗號後面接中文字', '  <p>維持相同的節奏,\n    標籤對齊中線。</p>', '3'],
+      ['夾了標籤,同一段文字裡換行', '  <p><code>Tag</code> 的字級。\n    中文 <code>sm</code> 用</p>', '3'],
+      ['標籤參數的字串', '  <Rule note="第一句寫完。\n    第二句接著寫。" />', '3'],
+      ['一段裡斷兩次', '  <p>第一行\n    第二行\n    第三行</p>', '3,4'],
+      ['修好:寫成同一行', '  <p>會看到三者的高度完全對齊。</p>', ''],
+      ['中文字與英文字之間換行(本來就要空一格)', '  <p>不超過 24 的 action\n    會搶走視線,改用\n    Button 就好。</p>', ''],
+      ['文字與標籤之間換行(不會多出空格)', '  <p>\n    高度用\n    <code>sm</code>\n    的理由。\n  </p>', ''],
+      ['JSX 註解與程式註解裡的換行', '  <p>{/* 第一行\n    第二行 */}說明。</p>', ''],
+    ]) expect(r16(jsx) === want, `R16 ${why} → ${want ? `:${want}` : '0 筆'}(實得 ${r16(jsx) || '0 筆'})`)
+    // 真檔兩面:每一種頁各拿一支,現況 0 筆;把第一句 JSX 中文從中間斷開 → 只紅那一行;接回去 → 0 筆
+    const middleOfSentence = (text) => {
+      const sf = ts.createSourceFile('real.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+      let at = -1
+      const visit = (n) => {
+        if (at >= 0) return
+        const found = ts.isJsxText(n) ? n.text.search(/[\u4e00-\u9fff]{4}/) : -1
+        if (found >= 0) at = n.pos + found + 2
+        else ts.forEachChild(n, visit)
+      }
+      visit(sf)
+      return at
+    }
+    for (const kind of [/^[^.]+\.stories\.tsx$/, /\.anatomy\.stories\.tsx$/, /\.principles\.stories\.tsx$/]) {
+      const real = all.filter((f) => kind.test(f.split('/').pop())).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') })).map((r) => ({ ...r, at: middleOfSentence(r.text) })).find((r) => r.at > 0)
+      expect(Boolean(real), `R16 真檔 ${kind} 找得到中文句子`)
+      if (!real) continue
+      const { file: f, text, at: cut } = real
+      const lines = (t) => checkSentenceLineBreak(f, t).map((h) => h.line).join()
+      const line = String(text.slice(0, cut).split('\n').length + 1)
+      const broken = lines(`${text.slice(0, cut)}\n        ${text.slice(cut)}`)
+      expect(lines(text) === '', `R16 真檔 ${f.split('/').pop()} 現況 0 筆(實得 ${lines(text) || '0 筆'})`)
+      expect(broken === line, `R16 真檔 ${f.split('/').pop()} 把句子從中間斷開 → 只紅 :${line}(實得 ${broken || '0 筆'})`)
+    }
+  }
   return { ok, fails }
 }
 
@@ -1386,11 +1660,11 @@ function main() {
     }
     const { hits, scanned } = scanTree(root)
     if (hits.length) {
-      console.error(`✗ 教學頁繞過共用元件 / 手寫段落與規則間距 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
+      console.error(`✗ 教學頁繞過共用元件、手寫段落與規則間距,或中文句子中間換行 ${hits.length} 處(stories-helpers/examples/tutorial-page.tsx;category-templates.md「教學框的間距與標題」):`)
       for (const h of hits) console.error(`  ${h.rule} ${h.file}:${h.line}  ${h.message}`)
       process.exit(1)
     }
-    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫(掃 ${scanned.files} 檔)`)
+    console.log(`✓ tutorial-page-invariant:${scanned.principles} 個設計原則頁 + ${scanned.patternPages} 個 Tokens / Patterns 文件頁都由共用教學頁元件組成,段落 / 規則間距沒有手寫,文件樣式只有一份,中文句子中間沒有換行(掃 ${scanned.files} 檔)`)
   } catch (error) {
     if (error instanceof InstrumentError) {
       console.error(`INSTRUMENT-FAIL tutorial-page-invariant:${error.message}`)

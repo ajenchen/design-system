@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」 sha:61fec1f5b4e6
- * @implements-reviewed 2026-12-11: 同段右側面板那幾條多一行「標頭:標題 + 右側操作(`actions`)+ ×,可多一列分頁(`tabsSlot`)」(BL-427);只講標頭裡放什麼,不動寬度、並排與連帶關閉,版面模型判定不用改
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#11. 算例 「| 1100,最小 600 / 300 / 300,AI agent 開著時打開 Right | 合計 1200 > 1100 → 關閉 AI agent |」 sha:ddcabd21ef30
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#11. 算例 「| 1100,最小 600 / 300 / 300,AI agent 開著時打開 Right | 合計 1200 > 1100 → 關閉 AI agent |」
  * @gate-contract
  *   保證: AppShell 四區版面模型(packages/design-system/src/components/AppShell/layout-model.ts)對 user 2026-10-14 規格寫的每一個數字例子、
  *        10-14 第二則核准的每一條(寬度紀錄、關閉的 Menu 一按出浮層、浮層收回暫藏、浮層 Esc、點連結收起、細列、浮層可疊、沒有固定門檻),
@@ -36,6 +35,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import * as real from '../../packages/design-system/src/components/AppShell/layout-model.ts'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const MODEL = join(ROOT, 'packages/design-system/src/components/AppShell/layout-model.ts')
@@ -478,13 +478,16 @@ const APP_SHELL_TSX = join(ROOT, 'packages/design-system/src/components/AppShell
 const AGENT_PANEL_TSX = join(ROOT, 'packages/design-system/src/components/AgentPanel/agent-panel.tsx')
 /** 任何一個「自己算版面」的跡象:固定門檻、比例上限、自己的並排判斷 */
 const PARALLEL = [/\b960\b/, /\b768\b/, /\b1280\b/, /\* ?3 ?\/ ?8/, /useIsNarrowViewport/, /matchMedia\(/, /SIDE_BY_SIDE_MIN/, /function placePanels|function computeSideBySideCaps|function computeOverlayRange/]
+const ownsLayout = (src) => PARALLEL.some((re) => re.test(maskComments(src, { kind: 'tsx' })))
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;只在註解裡提到 → 不算
+if (!ownsLayout("const accept = 'image/*'\nconst w = 960\n/* 說明 */") || ownsLayout('// 舊的門檻 960\n/* 960 */ const a = 1')) { console.error('✗ 對照組失效:剝註解的判法壞了'); process.exit(1) }
 function callerChecks(appShellSrc, agentPanelSrc) {
   const appShell = /from '\.\/layout-model'/.test(appShellSrc) && /reduceLayout\(/.test(appShellSrc) && /deriveLayout\(/.test(appShellSrc)
     && /menuDefaultRange: defaultMenuWidthRange\(/.test(appShellSrc)
-    && !PARALLEL.some((re) => re.test(appShellSrc.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
+    && !ownsLayout(appShellSrc)
   const agent = /from '@\/design-system\/components\/AppShell\/layout-model'/.test(agentPanelSrc) && /computeStandaloneAgentLayout\(/.test(agentPanelSrc)
     && /useAppShellPanel\(\s*'agent'/.test(agentPanelSrc)
-    && !PARALLEL.some((re) => re.test(agentPanelSrc.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '')))
+    && !ownsLayout(agentPanelSrc)
   const unreached = modelActionTypes(readFileSync(MODEL, 'utf8')).filter((type) => !OWNER_HELD[type] && !appShellSrc.includes(`type: '${type}'`))
   return [
     { code: 'C1', ok: appShell, name: 'app-shell.tsx 經 layout-model 的 reduceLayout / deriveLayout 排四區、Menu 預設範圍經 defaultMenuWidthRange(A13),沒有自己的門檻、比例或並排判斷' },

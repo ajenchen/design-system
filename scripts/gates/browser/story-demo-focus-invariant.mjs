@@ -1,12 +1,34 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範 = 滑鼠使用者 「我不要用滑鼠看範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」 sha:ed1012341203
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「等 `data-demo-focus-settled` 對應到當前範例再量測。」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#示範時的焦點 「以滑鼠看範例時，不應先看見鍵盤焦點框。」
+ * play 的斷言(每支 test-only 範例的 play 丟錯 = 本閘紅)守的規格句子;改到這幾段時一起看對應那支範例:
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#位置與互動 「底部中央:水平置中、貼齊媒體底緣疊於其上(定位 class 見 `.tsx`);垂直輪播改在右側中央直排(user 2026-12-22「我認為輪播元件可以照你建議」,14-016;見「Orientation」)」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Orientation 「`vertical` 時 `CarouselPrevious` / `CarouselNext` 自動旋轉 90° 並改為 `top-3` / `bottom-3`;`CarouselDots` 改到右側中央直排(`right-3`)、現張改成加高,命中區兩軸對調(user 2026-12-22「我認為輪播元件可以照你建議」,14-016)—— 底部中央是「下一張」的位置,留在那裡會被箭頭蓋住、按不到(Swiper 垂直方向的分頁點同樣放右側中央直排,[pagination.css#L100-L122](https://github.com/nolimits4web/swiper/blob/82cb393aaf3793c92bd31ae23006215c813ab984/src/modules/pagination/pagination.css#L99-L122))。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Renderer Registry(延伸機制) 「**內容範圍**:透明的地方點了會關,不透明的地方點了不關(user 2026-12-24 看圖後選定「就照你建議」)。透明 = 看得到背後的遮罩;不透明 = 檢視器的內容。預覽元件在內容最外層標 `data-file-content`(圖片本身、文件的紙張;標好幾個就取合起來的外框),從範圍內按下拖出去(選文字、拖曳放大的圖)也不關。一個都沒標 = 檢視器不知道哪裡是空白,點預覽區不關(仍可按 × 或 `Esc`)。內建的已標好:看得到圖時是圖片本身,看不到內容時是整塊檢視區。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應 「**Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#A11y 預設 「實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)」
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#尺寸 「沒寫 `size` 時跟著 `<Field>`」
+ * @implements packages/design-system/src/components/Switch/switch.spec.md#尺寸 「沒寫 `size` 時跟著 `<Field>`」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#放進 Field 「放進 `<Field>` 就跟著它,不用另外傳」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#選中指示器 「每一段只變淡一次,不又換色又降透明」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「停用的列照停用字色」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Avatar HoverCard 原則(DS-wide canonical,必遵守) 「產品還沒接時不藏起來」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#A11y 預設 「一張圖只有這一個 Tab 停點」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「直到指標座標真的改變才依 hover 重新顯示(瞬間,不淡入)。」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**勾選 / 取消反白的那一項**,與 Enter 相同,清單不收起;焦點在全選按鈕時是按那顆按鈕」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`inside`(成為子 node;有子項的列,或宣告 `acceptsChildren` 的空資料夾」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤重排(2026-07-14 v1) 「移入上一個 sibling(需為 folder,含宣告 `acceptsChildren` 的空資料夾」
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看
  *        範例結果直接就看到鍵盤焦點,我當下明明就沒有用鍵盤操作」)。放掉焦點的事由 storybook-config preview.tsx
  *        `settleDemoFocus` 做,本閘只驗它有做到;它會把當次模式寫在 `<html data-demo-focus>`(mouse | keep),
- *        沒有這個屬性 = 預覽層沒跑到,以儀器失效紅,不當綠燈。SSOT ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
+ *        沒有這個屬性 = 預覽層沒跑到,以儀器失效紅,不當綠燈。SSOT ds-canonical/rules/story-rules.md「示範時的焦點」。
  *   紅: 任一支非 keep 的 story 留著畫得出線的 :focus-visible → exit 1,逐支列出 story id / 焦點元素 / outline;
  *        任一支載入後沒有 data-demo-focus → exit 1(儀器失效);任一支沒渲染完成(共用 openStory 丟 StoryRenderInstrumentError:
  *        story 檔 404 / play 丟錯 / 收尾章等不到 / 版面不靜止)→ 印 INSTRUMENT-FAIL、點名 story、附同源 404 帳本、exit 1
@@ -82,6 +104,7 @@ const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(i
 // 等不到任一項 → StoryRenderInstrumentError(訊息開頭就是 INSTRUMENT-FAIL、點名 story、附 404),呼叫端歸進「儀器失效」。
 // 名字刻意跟其他閘的 SETTLE_FRAMES(10)分開:這裡等的是示範收尾「之後」的程式聚焦,窗要比一般靜止判定長(named-constant-drift 閘:同名必同值)。
 const DEMO_FOCUS_SETTLE_FRAMES = 20
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 60000 毫秒(倍數是 AI 推導)」
 const SETTLED_TIMEOUT_MS = 60_000
 const settledStamp = (storyId) => document.documentElement.dataset.demoFocusSettled === storyId
 async function inspectStory(page, id, extra = {}) {
@@ -143,7 +166,7 @@ async function runSelftest(browser) {
       waitFor: '#storybook-root > *', requireRenderFinished: false, health: false, fonts: false, notFound: server.notFound,
       navigationTimeoutMs: 90_000, timeoutMs: 20_000, // 與原本 gotoStory 的上限相同(只是等不到的天花板)
     })
-    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定
+    await page.waitForTimeout(900) // 對照組:被淘汰的「根節點出現 + 900ms」代理(見上),不是「已渲染」的判定 —— 固定等待:對照組
     const early = await page.evaluate(() => document.documentElement.dataset.demoFocusSettled ?? null)
     earlyOk = early === null
     console.log(`${earlyOk ? '✓' : '✗'} 對照組 節流:根節點出現 + 900ms 時收尾章還沒蓋(章=${early})—— 固定睡眠量不到 play 跑完`)

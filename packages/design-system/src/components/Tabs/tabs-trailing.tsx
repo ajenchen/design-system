@@ -1,5 +1,6 @@
 // @internal 模組:Tabs 內部用,子路徑 index 不轉出口(scripts/gates/static/gen-component-indexes.mjs 檔頭 @internal 排除);對外的四個型別由 tabs.tsx 轉出口
 import * as React from 'react'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -12,6 +13,7 @@ import {
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Tabs 分頁列尾端的兩件工具:尾端插槽(`TabsList endContent`)與 ⌄(`overflow="menu"`)的面板。
@@ -30,7 +32,15 @@ import {
 // (2026-11-29:「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」),所以是一個常數,不是兩份同值。
 // 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
 /** @internal Tabs 內部用(⌄ 與尾端插槽的外框) */
-export const TABS_TRAILING_CONTROL_CLASS = 'flex-shrink-0 pl-[var(--layout-space-loose)] pb-px flex items-center'
+export const TABS_TRAILING_CONTROL_CLASS = 'flex-shrink-0 pb-px flex items-center'
+/**
+ * @internal 尾端工具鈕左邊的空:前面是**不捲動**的東西(none 模式的 tablist、[尾端插槽][⌄] 的插槽)→ 一份 loose;
+ * 前面是**捲動區**(scroll / menu 模式)→ 只留一個焦點框的位置(捲動容器外推的那一截落在這裡,捲動區的裁切邊 = 鈕的左緣),
+ * 字到鈕那一份 loose 改放在捲動內容的尾端(tabs.tsx TABS_LIST_END_BEFORE_TRAILING;scroll-area.spec.md「捲動區撐到邊界」,BL-632)。
+ */
+export const TABS_TRAILING_GAP_CLASS = 'pl-[var(--layout-space-loose)]'
+/** @internal 見 TABS_TRAILING_GAP_CLASS */
+export const TABS_TRAILING_AFTER_SCROLLER_CLASS = 'pl-[var(--tab-focus-room,0px)]'
 
 /** 尾端插槽拿到的狀態(`endContent` 寫成函式時) */
 export interface TabsListEndContentState {
@@ -47,11 +57,21 @@ export type TabsListEndContent = React.ReactNode | ((state: TabsListEndContentSt
 /**
  * @internal 尾端插槽:算出內容,空的(null / undefined / 布林 / 空字串)就不畫外框 —— 外框的左邊留白不能單獨留在畫面上
  */
-export function TabsEndSlot({ endContent, overflowing }: { endContent: TabsListEndContent; overflowing: boolean }) {
+/**
+ * @internal 尾端插槽這一輪畫不畫得出東西(`endContent` 寫成函式時可以回 null,例:放不下就不畫「+」);
+ * TabsEndSlot 與 menu 模式判「⌄ 前面是不是捲動區」共用這一份
+ */
+export function resolveTabsEndContent(endContent: TabsListEndContent | undefined, overflowing: boolean): React.ReactNode {
+  if (endContent === undefined) return null
   const node = typeof endContent === 'function' ? endContent({ overflowing }) : endContent
-  if (node == null || typeof node === 'boolean' || node === '') return null
+  return node == null || typeof node === 'boolean' || node === '' ? null : node
+}
+
+export function TabsEndSlot({ endContent, overflowing, afterScroller = false }: { endContent: TabsListEndContent; overflowing: boolean; afterScroller?: boolean }) {
+  const node = resolveTabsEndContent(endContent, overflowing)
+  if (node === null) return null
   return (
-    <div data-tabs-end="" className={TABS_TRAILING_CONTROL_CLASS}>
+    <div data-tabs-end="" className={cn(TABS_TRAILING_CONTROL_CLASS, afterScroller ? TABS_TRAILING_AFTER_SCROLLER_CLASS : TABS_TRAILING_GAP_CLASS)}>
       {node}
     </div>
   )
@@ -88,7 +108,7 @@ export type TabsListLabels = HorizontalOverflowLabels
 
 /** @internal DS 預設讀屏名稱(= 2026-11-29 前寫死的字) */
 export const TABS_LIST_DEFAULT_LABELS: TabsListLabels = {
-  overflowMenu: (count) => `頁籤選單(共 ${count} 個)`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
+  overflowMenu: (count) => `頁籤選單（共 ${formatCount(count)} 個）`, // i18n-allow: DS 預設(帶參數;labels prop / I18nProvider 可換)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
 }
 

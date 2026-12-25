@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「在推送之前查,沒過就不送出去」
+# 判定與省時間的做法在這支程式的檔頭。
+exec node scripts/tools/public-push-check.mjs --remote="$1" --url="$2"

@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/governance-build-graph.schema.json",
+  "$schema": "../schemas/governance-build-graph.schema.json",
   "schemaVersion": 5,
   "stages": [
     {
@@ -79,7 +79,6 @@
         "packages/design-system/ds-canonical/adapters/",
         "packages/design-system/ds-canonical/commands/",
         "packages/design-system/ds-canonical/hooks/",
-        "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
         "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
         "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
@@ -189,28 +188,31 @@
       "sources": [
         "infra/governance/lib/common.mjs",
         "infra/governance/lib/consumer-upgrade-protocol.mjs",
+        "infra/governance/lib/harness-registry.mjs",
         "infra/governance/lib/harness-source-inventory.mjs",
         "infra/governance/lib/managed-repository-ownership.mjs",
         "infra/governance/lib/repository-path-topology.mjs",
         "infra/governance/providers/compatibility-matrix.json",
+        "infra/governance/providers/harness-authority-contracts.json",
+        "infra/governance/providers/harness-non-governance-exclusions.json",
         "infra/governance/providers/harness-registry.json",
         "infra/governance/providers/harness-source-inventory.json",
-        "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
-        "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
+        "infra/governance/schemas/harness-authority-contracts.schema.json",
+        "packages/design-system/ds-canonical/hooks/lib/",
         "packages/design-system/ds-canonical/hooks/tests/",
+        "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
         "packages/governance/src/closed-tool-execution.mjs",
+        "scripts/data/gate-meta-test-exclusions.json",
         "scripts/data/governance-build-graph.json",
+        "scripts/generators/sync-harness-authority-bindings.mjs",
+        "scripts/lib/browser-gate-markers.mjs",
         "scripts/lib/closed-tool-execution.mjs",
+        "scripts/lib/direct-run.mjs",
         "scripts/lib/gate-meta-test-inventory.mjs",
         "scripts/lib/provider-lifecycle.mjs",
         "scripts/lib/script-placement.mjs",
-        "scripts/lib/direct-run.mjs",
-        "scripts/lib/browser-gate-markers.mjs",
-        "scripts/generators/sync-harness-authority-bindings.mjs"
+        "scripts/lib/source-comments.mjs",
+        "scripts/test-fixtures/transitive-execution/"
       ],
       "sourceResolvers": [],
       "sourceExcludes": [],
@@ -247,7 +249,6 @@
         "packages/design-system/ds-canonical/adapters/",
         "packages/design-system/ds-canonical/commands/",
         "packages/design-system/ds-canonical/hooks/",
-        "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
         "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
         "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
@@ -314,39 +315,6 @@
       "outputResolvers": [
         "product-provider-views"
       ],
-      "sourceOutputOverlaps": []
-    },
-    {
-      "id": "baseline-mirrors",
-      "auditScope": "none",
-      "generate": [
-        "node",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs"
-      ],
-      "check": [
-        "node",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs",
-        "--check"
-      ],
-      "runtimeEntrypoints": [
-        "scripts/generators/sync-governance-baseline-mirrors.mjs"
-      ],
-      "sources": [
-        "infra/governance/baseline/visual/",
-        "packages/governance/src/closed-tool-execution.mjs",
-        "scripts/generators/sync-governance-baseline-mirrors.mjs",
-        "scripts/lib/closed-tool-execution.mjs",
-        "scripts/lib/governance-visual-baselines.mjs"
-      ],
-      "sourceResolvers": [],
-      "sourceExcludes": [],
-      "outputs": [
-        ".claude/snapshots-baseline",
-        ".claude/snapshots-baseline/",
-        "snapshots-baseline",
-        "snapshots-baseline/"
-      ],
-      "outputResolvers": [],
       "sourceOutputOverlaps": []
     },
     {
@@ -432,7 +400,6 @@
         "AGENTS.md",
         "CLAUDE.md",
         "packages/design-system/",
-        "packages/eslint-plugin/",
         "packages/governance/",
         "packages/storybook-config/",
         "scripts/generators/generate-governance-metadata.mjs",
@@ -450,9 +417,6 @@
         "packages/design-system/dist/",
         "packages/design-system/ds-canonical/.claude/",
         "packages/design-system/node_modules/",
-        "packages/eslint-plugin/coverage/",
-        "packages/eslint-plugin/dist/",
-        "packages/eslint-plugin/node_modules/",
         "packages/governance/coverage/",
         "packages/governance/dist/",
         "packages/governance/node_modules/",
@@ -478,8 +442,7 @@
         "template/ds-product-template/tmp/"
       ],
       "outputs": [
-        "generated/governance/audit-coverage-matrix.json",
-        "generated/governance/governance-counters.json"
+        "generated/governance/audit-coverage-matrix.json"
       ],
       "outputResolvers": [],
       "sourceOutputOverlaps": []
@@ -512,7 +475,13 @@
         "scripts/lib/sentence-segments.mjs",
         "scripts/lib/direct-run.mjs",
         "scripts/lib/browser-gate-markers.mjs",
-        "scripts/lib/anchored-ref.mjs"
+        "scripts/lib/anchored-ref.mjs",
+        "scripts/lib/schedule-deferral.mjs",
+        "packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs",
+        "scripts/lib/user-prompt-quotes.mjs",
+        "scripts/lib/release-consent-language.mjs",
+        "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
+        "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs"
       ],
       "sourceResolvers": [],
       "scanResolvers": [
@@ -569,11 +538,9 @@
         "infra/governance/lib/playwright-runtime.mjs",
         "infra/governance/lib/provider-compatibility.mjs",
         "infra/governance/lib/role-surface-policy.mjs",
-        "infra/governance/model-evidence-plan.json",
         "infra/governance/providers/",
         "infra/governance/providers/certifications.json",
         "infra/governance/providers/compatibility-matrix.json",
-        "infra/governance/providers/github-mutation-boundary-contract.json",
         "infra/governance/providers/harness-authority-contracts.json",
         "infra/governance/providers/harness-non-governance-exclusions.json",
         "infra/governance/providers/harness-registry.json",
@@ -595,17 +562,12 @@
         "infra/governance/schemas/consumer-fanout-dispatch-evidence.schema.json",
         "infra/governance/schemas/consumer-fanout-review.schema.json",
         "infra/governance/schemas/consumer-upgrade-protocol.schema.json",
-        "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-        "infra/governance/schemas/external-surface-import-receipt.schema.json",
-        "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
         "infra/governance/schemas/harness-authority-contracts.schema.json",
         "infra/governance/schemas/harness-non-governance-exclusions.schema.json",
         "infra/governance/schemas/harness-registry.schema.json",
         "infra/governance/schemas/harness-source-inventory.schema.json",
         "infra/governance/schemas/hook-evidence-plan.schema.json",
         "infra/governance/schemas/managed-repos.schema.json",
-        "infra/governance/schemas/model-deep-audit-result.schema.json",
-        "infra/governance/schemas/model-evidence-plan.schema.json",
         "infra/governance/schemas/model-invocation-profiles.schema.json",
         "infra/governance/schemas/provider-cli-toolchain.schema.json",
         "infra/governance/schemas/provider-surface-certification.schema.json",
@@ -622,7 +584,6 @@
         "packages/design-system/ds-canonical/fork/",
         "packages/design-system/ds-canonical/hooks/",
         "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
         "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
         "packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs",
         "packages/design-system/ds-canonical/references/",
@@ -638,11 +599,9 @@
         "scripts/gates/static/ensure-playwright-browsers.mjs",
         "scripts/gates/static/install-candidate-dependencies.mjs",
         "scripts/gates/static/setup-authority-governance.mjs",
-        "scripts/lib/component-dependency-source-inventory.mjs",
         "scripts/lib/consumer-control-plane-policy.mjs",
         "scripts/lib/deep-audit-deterministic-plan.mjs",
         "scripts/lib/deep-audit-evidence-contract.mjs",
-        "scripts/lib/github-mutation-boundary.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
         "scripts/lib/hook-evidence-plan.mjs",
         "scripts/lib/model-api-transport.mjs",
@@ -705,7 +664,6 @@
         "root-provider-views"
       ],
       "sourceExcludes": [
-        "packages/design-system/ds-canonical/fork/preamble.md",
         "scripts/.gate-bundles/"
       ],
       "outputs": [

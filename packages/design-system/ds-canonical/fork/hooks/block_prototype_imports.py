@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#元件完成 + Exploration 「正式 `packages/design-system/src/`,比稿 `src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)」 sha:3b1de36a379b
+# @implements AGENTS.md#元件完成 + Exploration 「正式 `packages/design-system/src/`,比稿 `apps/<app>/src/explorations/`(`*.v1.stories.tsx` + `notes.md`,定案才升級 patterns/ 或 components/)」
 import json
 import hashlib
 import os
@@ -239,6 +239,9 @@ def should_check(path):
 
 # 逐行豁免(2026-11-27 r72;以前這條沒有任何出口):import 那一行或它上一行寫 `@exploration-import-ok: <理由>`
 # (例:暫時把比稿頁接進產品 demo 給 stakeholder 看)。冒號後要有理由,只寫冒號或只剩註解收尾照擋。
+# 內容預篩宣告(BL-626,格式與檢查同上一支宣告):四個樣式都含 explorations/
+# @replay-content-any: explorations/
+REPLAY_CONTENT_ANY = ("explorations/",)
 EXPLORATION_IMPORT_OK = re.compile(r'@exploration-import-ok:[ \t]*(?!\*/|-->)\S')
 
 
@@ -287,6 +290,8 @@ def main():
                 f"prototype import target could not be read:{rel_path}:{error.__class__.__name__}"
             )
 
+        if not any(word in content for word in REPLAY_CONTENT_ANY):
+            continue
         if contains_exploration_import(content):
             offenders.append(rel_path)
 

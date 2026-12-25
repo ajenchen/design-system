@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」 sha:aa8f5a8a7fc1
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」 sha:6a1612129ca6
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」 sha:6a1612129ca6
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#關閉不等於卸載 「但捲到哪、展開了哪些、面板內部的狀態全部留著」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
@@ -53,8 +55,143 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
+import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+// ── W 系列(原始碼段,2026-12-22;`--source` 只跑這段,不需要 storybook 建置):拖曳調寬時面板邊緣跟著指標,不起寬度過渡 ──
+// 修前進場動畫的 duration-* 同時給了 transition-duration,寬度每次改都滑 0.25 秒。`--selftest` 還原那個寫法,兩列都必須紅。
+const WIDTH_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AgentPanel, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { CommandDialog, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
+
+// 給突變用的 class(樣式照這份來源編):duration-[var(--motion-duration-surface)]
+function Case() {
+  const [width, setWidth] = React.useState(400)
+  return <div style={{ position: 'relative', display: 'flex', width: 1180, height: 600 }}><div style={{ flex: 1 }}>工單清單</div><AgentPanel data-t="panel" width={width} onWidthChange={setWidth} onClose={() => {}}><p>面板內容</p></AgentPanel></div>
+}
+// 開關:入口鈕 ↔ 面板(並排放得下);寬度可以縮到變成浮層
+function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
+  const [draft, setDraft] = React.useState('')
+  const [narrow, setNarrow] = React.useState(false)
+  const [hidden, setHidden] = React.useState(false)
+  const [open, setOpen] = React.useState(defaultOpen)
+  const [palette, setPalette] = React.useState(false) // 指令面板
+  ;(window as any).__openAgent = () => setOpen(true) // 產品程式自己打開
+  return <div data-t="host" style={{ position: 'relative', display: 'flex', width: narrow ? 420 : 1180, height: 600 }}>
+    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button><input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } if (e.ctrlKey && e.key === 'k') { e.preventDefault(); setPalette(true) } }} /></div>
+    <CommandDialog open={palette} onOpenChange={setPalette} title="指令"><CommandInput placeholder="搜尋指令" /><CommandList><CommandItem onSelect={() => { setPalette(false); if (!(window as any).__openAfter) setOpen(true) }}>問智慧代理</CommandItem></CommandList></CommandDialog>
+    <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
+  </div>
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open'} /> : <Case />}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const dragWidth = async ({ page }) => {
+  const edge = () => page.evaluate(() => document.querySelector('[data-t="panel"]').getBoundingClientRect().left)
+  const handle = await page.locator('[data-t="panel"] [role="separator"]').boundingBox()
+  await page.evaluate(() => { window.__widthRuns = 0; document.querySelector('[data-t="panel"]').addEventListener('transitionrun', (e) => { if (e.propertyName === 'width') window.__widthRuns++ }) })
+  const from = await edge(), x = handle.x + handle.width / 2, y = handle.y + handle.height / 2
+  await page.mouse.move(x, y); await page.mouse.down()
+  await page.mouse.move(x - 4, y); const lags = []
+  for (const dx of [-30, -60, -90]) {
+    await page.mouse.move(x + dx, y)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    lags.push(Math.round((await edge() - from - dx) * 10) / 10)
+  }
+  await page.mouse.up()
+  // 過渡有沒有起動比「兩格後落後多少」可靠:機器很忙時兩格可能就夠它滑完
+  const runs = await page.evaluate(() => window.__widthRuns)
+  return [runs === 0 && lags.every((l) => Math.abs(l) <= 1), `每拖 30px、兩格後邊緣離指標 ${lags.join(' / ')}px;寬度過渡起動 ${runs} 次`]
+}
+// ── F 系列(原始碼段):並排面板打開後焦點在輸入框(agent-panel.spec.md「Esc 與關閉語意」焦點段)──
+const panelState = (page) => page.evaluate(() => {
+  const a = document.activeElement, panel = document.querySelector('[data-t="panel"]')
+  return { mode: panel?.getAttribute('data-agent-panel-mode') ?? null, shown: (panel?.clientWidth ?? 0) > 0, at: a === document.body || !a ? 'body' : panel?.contains(a) ? a.tagName.toLowerCase() : a.getAttribute('data-t') ?? a.tagName.toLowerCase() }
+})
+const DOCK_FAB = 'button[aria-label="開啟智慧代理"]'
+const openDock = (how) => async ({ page }) => {
+  await page.waitForSelector(DOCK_FAB)
+  if (how === 'keyboard') { await page.focus(DOCK_FAB); await page.keyboard.press('Enter') } else await page.click(DOCK_FAB)
+  await page.waitForFunction(() => (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0 && document.querySelector('[data-t="panel"]').hasAttribute('data-agent-panel-mode'))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const s = await panelState(page)
+  return [s.mode === 'side-by-side' && s.at === 'textarea', JSON.stringify(s)]
+}
+// 在頁面的欄位裡打字時打開:program = 產品程式打開、shortcut = 使用者從欄位裡按快捷鍵、palette = 從欄位裡叫出指令面板,Enter 選「問智慧代理」(-after = 面板收掉、焦點回到欄位之後才打開)、entry = 打完字去按入口鈕
+const openWhileTyping = (how, narrow) => async ({ page }) => {
+  await page.waitForSelector(DOCK_FAB)
+  if (narrow) { await page.click('[data-t="outside"]'); await page.waitForFunction(() => document.querySelector('[data-t="host"]').clientWidth === 420) }
+  await page.click('[data-t="field"]'); await page.keyboard.type('ab')
+  if (how === 'program') await page.evaluate(() => window.__openAgent()); else if (how === 'shortcut') await page.keyboard.press('Control+j'); else if (how.startsWith('palette')) {
+    await page.evaluate((after) => { window.__openAfter = after }, how === 'palette-after')
+    await page.keyboard.press('Control+k'); await page.waitForSelector('[role="option"][aria-selected="true"]'); await page.keyboard.press('Enter')
+    if (how === 'palette-after') { await page.waitForFunction(() => document.activeElement === document.querySelector('[data-t="field"]')); await page.evaluate(() => window.__openAgent()) }
+  } else await page.click(DOCK_FAB)
+  await page.waitForFunction(() => (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0 && document.querySelector('[data-t="panel"]').hasAttribute('data-agent-panel-mode'))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await page.keyboard.type('cd')
+  const s = { ...await panelState(page), field: await page.inputValue('[data-t="field"]') }
+  const stays = how === 'program' && !narrow
+  return [s.mode === (narrow ? 'overlay' : 'side-by-side') && s.at === (stays ? 'field' : 'textarea') && s.field === (stays ? 'abcd' : 'ab'), JSON.stringify(s)]
+}
+const FOCUS_ROWS = [
+  { id: 'dock-typing-program', group: 'dock', show: 'dock-typing-program', what: 'F 並排:正在頁面欄位打字、產品程式打開 → 不搶,接著打的字留在原欄位', run: openWhileTyping('program') },
+  { id: 'dock-typing-shortcut', group: 'dock', show: 'dock-typing-shortcut', what: 'F 並排:從欄位裡按快捷鍵打開 → 焦點在輸入框', run: openWhileTyping('shortcut') },
+  { id: 'dock-typing-palette', group: 'dock', show: 'dock-typing-palette', motion: 'no-preference', what: 'F 並排:從欄位裡叫出指令面板、Enter 選打開 → 焦點在輸入框', run: openWhileTyping('palette') },
+  { id: 'dock-typing-palette-after', group: 'dock', show: 'dock-typing-palette-after', motion: 'no-preference', what: 'F 並排:同上,指令面板收掉、焦點回到欄位後才打開 → 焦點在輸入框', run: openWhileTyping('palette-after') },
+  { id: 'dock-typing-entry', group: 'dock', show: 'dock-typing-entry', what: 'F 並排:打完字按入口鈕 → 焦點在輸入框', run: openWhileTyping('entry') },
+  { id: 'dock-typing-overlay', group: 'dock', show: 'dock-typing-overlay', what: 'F 浮層:正在頁面欄位打字、產品程式打開 → 照搬(底下的欄位不能用)', run: openWhileTyping('program', true) },
+  { id: 'dock-key', group: 'dock', show: 'dock-key', what: 'F 並排:鍵盤打開 → 焦點在輸入框', run: openDock('keyboard') },
+  { id: 'dock-mouse', group: 'dock', show: 'dock-mouse', what: 'F 並排:滑鼠打開 → 焦點在輸入框', run: openDock('mouse') },
+  { id: 'dock-loaded-open', group: 'dock', show: 'dock-open', what: 'F 並排:載入時就開著 → 不搶焦點;縮成浮層再拉寬也不搶', run: async ({ page }) => {
+    await page.waitForFunction(() => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === 'side-by-side')
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const first = await panelState(page)
+    await page.focus('[data-t="outside"]')
+    await page.evaluate(() => document.querySelector('[data-t="outside"]').click())
+    await page.waitForFunction(() => document.querySelector('[data-t="panel"]').getAttribute('data-agent-panel-mode') === 'overlay')
+    await page.evaluate(() => document.querySelector('[data-t="outside"]').click())
+    await page.waitForFunction(() => document.querySelector('[data-t="panel"]').getAttribute('data-agent-panel-mode') === 'side-by-side')
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const back = await panelState(page)
+    return [first.at === 'body' && back.at !== 'textarea', JSON.stringify({ first, back })]
+  } },
+  { id: 'dock-revealed-later', group: 'dock', show: 'dock-hidden', what: 'F 並排:藏著的時候打開 → 之後露出來不搶焦點', run: async ({ page }) => {
+    const frames = () => page.evaluate(() => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+    const press = (t) => page.evaluate((name) => { const b = document.querySelector(`[data-t="${name}"]`); b.focus(); b.click() }, t)
+    await press('area'); await frames(); await press('ask'); await frames(); await press('area')
+    await page.waitForFunction(() => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === 'side-by-side' && document.querySelector('[data-t="panel"]').clientWidth > 0)
+    await frames()
+    const s = await panelState(page)
+    return [s.at === 'area', JSON.stringify(s)]
+  } },
+]
+const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
+const FOCUS_MUTANTS = [
+  { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
+  { id: 'dock-shortcut-stays', group: 'dock', what: '分不出快捷鍵與打字', file: PANEL_FILE, red: ['dock-typing-shortcut'], apply: (s) => replaceOnce(s, /return !last\.shortcut/, 'return true') },
+  { id: 'dock-palette-closed', group: 'dock', what: '指令面板收掉後,當成還在原欄位打字(修前)', file: PANEL_FILE, red: ['dock-typing-palette', 'dock-typing-palette-after'], apply: (s) => replaceOnce(s, /if \(last\.target !== active && /, 'if (false && ') },
+  { id: 'dock-overlay-stays', group: 'dock', what: '浮層也不移', file: PANEL_FILE, red: ['dock-typing-overlay'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, 'if (isTypingInPage()) return') },
+  { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse', 'dock-typing-shortcut', 'dock-typing-palette', 'dock-typing-palette-after', 'dock-typing-entry'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
+  { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open', 'dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
+  { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
+]
+
+const widthExit = await runSourceRows({
+  name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
+  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS),
+  mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
+    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS],
+})
+if (widthExit || process.argv.includes('--source')) process.exit(widthExit)
+
 const S=join(process.cwd(),'storybook-static')
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記)。原本下一段 statSync 直接 ENOENT 崩掉(2026-09-25,待辦總帳 C5)
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
@@ -94,7 +231,7 @@ async function openProse(density) {
     await br.close(); await sv.stop(); process.exit(2)
   }
 }
-/** 頁面上量一次(先把那一則捲到畫面中間再量:截圖要量標記那一格,座標必須是捲完之後的 —— M32(f)) */
+/** 頁面上量一次(先把那一則捲到畫面中間再量:截圖要量標記那一格,座標必須是捲完之後的 —— M32 儀器錨例 (f)) */
 async function measureProse() {
   const scrolled = await pg.evaluate(() => { const q = document.querySelector('[role="log"] blockquote'); q?.parentElement?.scrollIntoView({ block: 'center' }); return !!q })
   if (!scrolled) return { err: '找不到含 blockquote 的代理那一則(範例沒有畫出來)' }
@@ -338,11 +475,19 @@ ck('N30 殼重掛後寫進 DOM 的每一個 top(含被覆寫掉的第一格)都�
 ck('N30 畫出來的每一格都在合法範圍', n30.frames.length > 0 && n30.frames.every(inRange), JSON.stringify({ range: [n30.minY, n30.maxY], frames: n30.frames }))
 ck('N30 視窗變矮後貼邊 y 被夾到帶底', Math.abs(n30.finalTop - n30.maxY) <= 1, `top ${n30.finalTop} / maxY ${n30.maxY}`)
 ck('N30 靜止位置不是量出來的 px 代理:top 是對舞台的 clamp() 表達式', /^clamp\(/.test(n30.finalStyleTop), `top="${n30.finalStyleTop}" right="${n30.finalStyleRight}"`)
-// 家 ↔ 貼邊的位置過渡仍在(calc / clamp 之間要能內插):按 Home 回家,100ms 取樣要落在兩端之間
-await pg.focus(FAB); const fromTop = await shellTop(); await pg.keyboard.press('Home'); await pg.waitForTimeout(100); const midTop = await shellTop(); await settle('回家')
+// 家 ↔ 貼邊的位置過渡仍在(calc / clamp 之間要能內插):按 Home 回家,逐幀記位置,要有一幀落在兩端之間(固定等 100ms 只取一次,機器忙就讀到終點、誤紅)
+await pg.focus(FAB); const fromTop = await shellTop()
+await pg.evaluate(() => {
+  const tops = window.__homeTops = []
+  const read = () => { const s = document.querySelector('[data-placement]'); if (s) tops.push(s.getBoundingClientRect().top - s.offsetParent.getBoundingClientRect().top); if (window.__homeTops === tops) requestAnimationFrame(read) }
+  requestAnimationFrame(read)
+})
+await pg.keyboard.press('Home'); await settle('回家')
+const homeFrames = await pg.evaluate(() => { const tops = window.__homeTops; window.__homeTops = null; return tops })
 const homeTop = await shellTop()
+const homeMids = homeFrames.filter((top) => top > Math.min(fromTop, homeTop) + 2 && top < Math.max(fromTop, homeTop) - 2)
 const homeExpect = n30.H - n30.loose - 40
-ck('N30 貼邊 → 回家:過渡中途(100ms)位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && midTop != null && homeTop != null && midTop > Math.min(fromTop, homeTop) + 2 && midTop < Math.max(fromTop, homeTop) - 2, `貼邊 ${fromTop} → 100ms ${midTop} → 家 ${homeTop}`)
+ck('N30 貼邊 → 回家:過渡中有一幀的位置落在兩端之間(calc / clamp 之間仍有內插)', fromTop != null && homeTop != null && homeMids.length > 0, `貼邊 ${fromTop} → 中間 ${homeMids.length} / ${homeFrames.length} 幀 → 家 ${homeTop}`)
 ck('N30 回家後 top = 舞台高 − loose − 40(right / top 都由 CSS 變數錨定,不吃 fallback 16)', homeTop != null && Math.abs(homeTop - homeExpect) <= 1 && (await pg.evaluate(() => document.querySelector('[data-placement]').style.right)) === 'var(--layout-space-loose)', `top ${homeTop} / 應 ${homeExpect}`)
 
 // ── P 系列(檔頭):代理回覆的內文,標準 / 寬鬆密度各量一次 ──

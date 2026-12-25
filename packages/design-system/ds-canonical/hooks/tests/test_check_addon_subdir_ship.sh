@@ -7,7 +7,7 @@
 #          (addon 主檔。子資料夾檔 utils/x.ts / *.stories.tsx 等不在 scope)
 #   Reads: tool_input.new_string // tool_input.content (CONTENT)
 #   BLOCKER(exit 2 + stderr "ADDON SUBDIR SHIP BLOCKER"):
-#          CONTENT 含 `from './<subdir>/...'` relative-subdir import,
+#          CONTENT 含 `from` / `import './<subdir>/...'` / `import(…)` relative-subdir import,
 #          但 dirname(file_path)/<subdir> 在真實檔案系統不存在 → block + cite missing dir。
 #   Escape: CONTENT 含 `@addon-subdir-skip:` → silent。
 #   Non-block(silent exit 0):
@@ -34,7 +34,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -57,7 +57,7 @@ run_hook() {
     payload=$(jq -n --arg fp "$file_path" --arg c "$content" --arg t "$tool" \
       '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, content:$c}}')
   fi
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -115,6 +115,19 @@ rm -rf "$ADDON/utils"
 run_hook "$PREVIEW" "import { drift } from './utils/token-drift-detector';" "Edit" "new_string"
 expect_block "P3. Edit tool via new_string, missing subdir → BLOCK" "$NEEDLE"
 
+# P4 / P5. 只求副作用的 import 與動態 import() 一樣會讓建置找不到檔(規則寫的是「import」,不是「from」)→ BLOCK
+run_hook "$PREVIEW" "import './nope/register';"
+expect_block "P4. side-effect import './nope/*' absent → BLOCK" "$NEEDLE"
+run_hook "$PREVIEW" "const panel = await import( './nope/panel' );"
+expect_block "P5. dynamic import('./nope/*') absent → BLOCK" "$NEEDLE"
+
+# P6. 修法第 1 點要印得出那條 cp 指令,訊息不得被 shell 當指令執行
+run_hook "$PREVIEW" "import { x } from './nope/x';"
+expect_block "P6. 修法第 1 點印得出 cp 指令" "\`cp -r <source>/<dir> $ADDON/<dir>\`"
+if printf '%s' "$STDERR_TEXT" | grep -qE 'syntax error|command substitution|No such file'; then
+  echo "  FAIL  P6b. 訊息裡有 shell 錯誤"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - P6b"
+else echo "  PASS  P6b. 訊息裡沒有 shell 錯誤"; PASS=$((PASS+1)); fi
+
 # ─────────────────────────────────────────────────────────────────────
 # NEGATIVE cases — SHOULD stay silent (exit 0)
 # ─────────────────────────────────────────────────────────────────────
@@ -126,6 +139,11 @@ mkdir -p "$ADDON/utils"
 run_hook "$PREVIEW" "import { measure } from './utils/dom-geometry';
 export const decorators = [];"
 expect_pass_silent "N1. import ./utils/* AND utils/ shipped → silent [M34 over-broad guard]"
+
+# N1b. 副作用 import / 動態 import 的 dir 有一起出貨 → silent(P4 / P5 的另一面)
+run_hook "$PREVIEW" "import './utils/dom-geometry';
+const panel = await import('./utils/dom-geometry');"
+expect_pass_silent "N1b. side-effect / dynamic import AND utils/ shipped → silent"
 
 # N2. 只 same-dir import(`from './constants'` 無第二層 subdir 段)→ silent
 #     (near-miss:./constants 是同層檔不是子資料夾,不該被當 subdir import 誤抓)

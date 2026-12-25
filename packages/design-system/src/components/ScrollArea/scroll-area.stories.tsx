@@ -1,4 +1,4 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#AlignmentRule
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.anatomy.stories.tsx#ColumnTypes
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import React from 'react'
@@ -22,7 +22,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '為受限尺寸內容提供一致的自訂捲軸與可存取捲動區域。面板、選單或資料區必須在固定邊界內捲動時使用；整頁瀏覽仍交給瀏覽器。' } },
+    docs: { description: { component: '側欄、面板等區塊需獨立捲動時，用 ScrollArea 讓捲軸浮在內容上方，保留原有欄寬。整頁捲動交給瀏覽器。' } },
   },
 }
 export default meta
@@ -30,7 +30,7 @@ type Story = StoryObj
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 // 稽核 L094 / M090:議題 / PR 改成一般產品的真實內容(原本全是這套 DS 自己的 bug);狀態欄改用 DataTable 的 select 欄 + Tag
-//(column-types.ts `display: 'tag'`),不再手刻圓點 + inline 色;商品表與設計規格 / 設計原則頁共用 stories-helpers 那一份。
+//(column-types.ts `display: 'tag'`),不再手刻圓點 + inline 色;商品表用 stories-helpers 那一份。
 
 // 議題追蹤工具式 issue list
 const LINEAR_ISSUES: Array<{ id: string; title: string; status: string }> = [
@@ -73,108 +73,20 @@ const NOTION_NAV = [
   { section: '共享', items: ['產品手冊', '品牌規範', '客戶訪談', '競品分析', '媒體資料包'] },
 ]
 
-// ── DataTable columns ─────────────────────────────────────────────────────────
-// 消費真 <DataTable>(per data-table.spec.md「簡單展示也用 DataTable」:不維護第二個靜態 Table 元件)。
-// ScrollArea 包 maxHeight="none" DataTable = scroll-area.spec.md「Orientation」段 canonical 組合:
-// 捲動完全由 ScrollArea own(DataTable 無高度約束 + min-w-max 不啟內部捲軸)。
-
-interface PullRequest {
-  id: string
-  title: string
-  author: string
-  reviewer: string
-  base: string
-  compare: string
-  checks: string
-  additions: number
-  deletions: number
-}
-
-const PR_SAMPLES = [
-  { title: 'feat: 結帳頁支援 Apple Pay', branch: 'feat/checkout-apple-pay' },
-  { title: 'fix: 匯出 CSV 中文欄名亂碼', branch: 'fix/csv-utf8-bom' },
-  { title: 'refactor: 抽出訂單金額計算的共用函式', branch: 'refactor/order-total' },
-  { title: 'docs: 補上 Webhook 重送機制說明', branch: 'docs/webhook-retry' },
-  { title: 'fix: 搜尋翻頁後保留排序', branch: 'fix/search-sort-persist' },
-  { title: 'feat: 邀請成員時可以指定預設角色', branch: 'feat/invite-default-role' },
-]
-
-const PR_AUTHORS = ['@alice-chen', '@bob-liu', '@carol-wang', '@david-kuo', '@eve-lin', '@frank-ho']
-
-// CI 檢查結果:大多數通過,每 6 筆有 1 筆失敗、1 筆還在跑(value 是資料裡的鍵,不上畫面;畫面上的字與表頭用中文 —— 2026-11-21 前是英文,稽核 PV2 驗證 J-e1478e1ab2)
-const PR_CHECKS = ['passing', 'passing', 'failing', 'passing', 'pending', 'passing']
-
-const PULL_REQUESTS: PullRequest[] = Array.from({ length: 18 }, (_, i) => ({
-  id: `#${4210 - i}`,
-  title: PR_SAMPLES[i % PR_SAMPLES.length].title,
-  author: PR_AUTHORS[i % PR_AUTHORS.length],
-  reviewer: `${PR_AUTHORS[(i + 1) % PR_AUTHORS.length]}, ${PR_AUTHORS[(i + 2) % PR_AUTHORS.length]}`,
-  base: 'main',
-  compare: PR_SAMPLES[i % PR_SAMPLES.length].branch,
-  checks: PR_CHECKS[i % PR_CHECKS.length],
-  additions: 128 + i * 7,
-  deletions: 24 + i * 3,
-}))
-
-const CHECK_OPTIONS: SelectOption[] = [
-  { value: 'passing', label: '12 / 12 通過', tagVariant: 'green' },
-  { value: 'failing', label: '1 項失敗', tagVariant: 'red' },
-  { value: 'pending', label: '執行中', tagVariant: 'yellow' },
-]
-
-const prCol = createDataTableColumnHelper<PullRequest>()
-
-const PR_COLUMNS = [
-  prCol.accessor('id', { header: '#', meta: { type: 'string', width: 90 } }),
-  prCol.accessor('title', { header: '標題', meta: { type: 'string', width: 360 } }),
-  prCol.accessor('author', { header: '作者', meta: { type: 'string', width: 130 } }),
-  prCol.accessor('reviewer', { header: '審查者', meta: { type: 'string', width: 190 } }),
-  prCol.accessor('base', { header: '目標分支', meta: { type: 'string', width: 90 } }),
-  prCol.accessor('compare', { header: '來源分支', meta: { type: 'string', width: 200 } }),
-  prCol.accessor('checks', { header: '檢查', meta: { type: 'select', options: CHECK_OPTIONS, display: 'tag', width: 160 } }),
-  prCol.accessor('additions', {
-    header: '新增行數',
-    meta: { width: 110, align: 'right' },
-    cell: (info) => <span className="text-success">+{info.getValue()}</span>,
-  }),
-  prCol.accessor('deletions', {
-    header: '刪除行數',
-    meta: { width: 110, align: 'right' },
-    cell: (info) => <span className="text-error">-{info.getValue()}</span>,
-  }),
-]
-
 // ── Stories ───────────────────────────────────────────────────────────────────
 
-export const VerticalIssueList: Story = {
-  name: '垂直捲動 — Linear 議題清單',
-  render: () => (
-    <div className="max-w-xl">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        長議題清單(12 筆),容器固定 320px 高。macOS / Windows 呈現一致,捲軸不佔內容寬度。
-      </p>
-      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
-      <ScrollArea className="h-[320px] border border-border rounded-md">
-        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
-      </ScrollArea>
-    </div>
-  ),
-}
-
 export const SidebarNav: Story = {
-  name: '垂直捲動 — Notion 側欄導覽',
+  name: '側欄導覽',
+  parameters: { docs: { description: { story: '按 Tab 移到「團隊空間」，再用方向鍵往下，側欄會捲到畫面外的頁面。按 Enter 才會切換頁面。' } } },
   render: function SidebarNavStory() {
     const [activeId, setActiveId] = React.useState('工程知識庫')
     return (
       <div className="w-[260px]">
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-          Sidebar 導覽區,多個群組項目超過可見高度。
-        </p>
         {/* 列是真的 Sidebar 列元件(SidebarGroup / SidebarMenu):群組間距、分隔線、列高都由元件擁有,不手抄列幾何。
             Sidebar 自己的 SidebarContent 內建的就是同一個 ScrollArea;這裡把同一組列放進獨立的 ScrollArea 示範捲動。
             SidebarProvider 只為了列元件需要的 context(作用中項目 / 列尺寸);它預設撐滿視窗高(min-h-svh,app 外殼用),這裡高度交給 ScrollArea */}
         <SidebarProvider activeId={activeId} onActiveChange={setActiveId} className="min-h-0">
-          {/* 內容是一串自帶方向鍵的 SidebarMenu,捲動區本身不當 Tab 停靠點(scroll-area.spec.md:103,同 SidebarContent) */}
+          {/* 內容是一串自帶方向鍵的 SidebarMenu,捲動區本身不當 Tab 停靠點(scroll-area.spec.md「A11y 預設」,同 SidebarContent) */}
           <ScrollArea className="h-[400px] w-full border border-border rounded-md bg-canvas" viewportTabIndex={-1}>
             {NOTION_NAV.map((group) => (
               <SidebarGroup key={group.section}>
@@ -197,38 +109,28 @@ export const SidebarNav: Story = {
   },
 }
 
-export const HorizontalProductTable: Story = {
-  name: '水平捲動 — Stripe 寬欄位商品表',
+// 外層捲動的表格只給檢查量:產品裡的表格讓 DataTable 自己捲(scroll-area.spec.md「何時用」)
+export const VerticalIssueList: Story = {
+  tags: ['test-only'],
+  name: '垂直捲動 — Linear 議題清單',
   render: () => (
-    <div className="max-w-[640px]">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        8 欄商品表(SKU / 商品 / 類別 / 庫存 / 價格 / 毛利 / 通路 / 狀態)的欄寬加總超過 640px 的容器,所以多加一條橫向捲軸{' '}
-        {/* @layout-space-magic-ok: 句子裡的行內 code 左右 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <code className="font-mono text-footnote bg-muted px-1 rounded">orientation=&quot;horizontal&quot;</code>。
-        比瀏覽器原生捲軸好的地方:Windows 上捲軸不佔掉 17px 的內容寬,最右邊的「狀態」欄不會被裁掉。
-        表格本體是 DataTable,不限高度,捲動交給外層的 ScrollArea。
-      </p>
-      <ScrollArea className="border border-border rounded-md">
-        <div className="min-w-max">
-          <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
-        </div>
-        <ScrollBar orientation="horizontal" />
+    <div className="max-w-xl">
+      {/* 議題清單直接用 DataTable(稽核 M090:原本每一列都是手刻 div + 手刻狀態圓點);捲動由外層 ScrollArea 擁有 */}
+      <ScrollArea className="h-[320px] border border-border rounded-md">
+        <DataTable columns={ISSUE_COLUMNS} data={LINEAR_ISSUES} getRowId={(issue) => issue.id} maxHeight="none" bordered={false} />
       </ScrollArea>
     </div>
   ),
 }
 
-export const BothDirections: Story = {
-  name: '雙向捲動 — GitHub PR 大型檢閱表',
+export const HorizontalProductTable: Story = {
+  tags: ['test-only'],
+  name: '水平捲動 — Stripe 寬欄位商品表',
   render: () => (
-    <div className="max-w-[560px]">
-      <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">
-        容器 560×280px,內容比它寬、也比它高,所以直向、橫向兩條捲軸都會出現(ScrollArea 已內建直向捲軸,使用時只要再加一條橫向的)。
-        表格本體是 DataTable,不限高度,捲動都交給外層的 ScrollArea。
-      </p>
-      <ScrollArea className="h-[280px] border border-border rounded-md">
+    <div className="max-w-[640px]">
+      <ScrollArea className="border border-border rounded-md">
         <div className="min-w-max">
-          <DataTable columns={PR_COLUMNS} data={PULL_REQUESTS} getRowId={(pr) => pr.id} maxHeight="none" bordered={false} />
+          <DataTable columns={PRODUCT_COLUMNS} data={STRIPE_PRODUCTS} getRowId={(p) => p.sku} maxHeight="none" bordered={false} />
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>

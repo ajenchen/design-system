@@ -1,21 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 1 列 = ③ 第 2 條「一整塊」(bounded region:格子,或自己有完整外框的 table / card / panel)」 sha:903a86c53bf7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 2 列 = ③ 第 6 條「自帶上下內距的清單」(unbounded region:自帶 py 的 list / nav stack → 0)」 sha:903a86c53bf7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」 sha:903a86c53bf7
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」 sha:a781ad4c8500
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」 sha:a781ad4c8500
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」 sha:f6950f3a4156
- * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」 sha:f6950f3a4156
- * @implements-reviewed 2026-12-12: 規格核對兩條必修 —— 表的「有框、高度固定或撐滿的區域」位置欄拿掉「上下至少各 bottom」(framed 改成上下可伸縮的留白,撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);兩句引文一字未改。判定跟著改:新格 agentpanel-new-conversation-short(1280×300 置中,修前 48 / 5 紅)、appshell-aside-empty-with-footer(置中,修前靠上 96 紅),--selftest 判定表與 (d) 真建置對照各加兩格
- * @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加「上下各 `--layout-space-bottom`」(48,一份結論留白;user「照你建議」);兩句引文一字未改。判定跟著改:新格 dialog-hug-empty(framed:標頭底 → 空狀態頂 = bottom),--selftest 判定表(tight / 2 × bottom 紅)與 (d) 拿掉 data-dialog-height → 紅、放回綠
- * @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」,新加「視窗邊緣不算邊」(user 2026-12-12 方向「基本上是甲的方向」)。判定跟著改:右側面板那一格由 centered 改 unframed(id appshell-aside-empty-top),加側滑面板兩格(sheet-empty-no-footer = unframed、sheet-empty-with-footer = centered);--selftest 靠上三格同一組判定表(0 / 疊 tight / 置中 360 紅),(d) 拿掉「其他 DS 容器」那一條紅、無底部列塞底部列紅、有底部列拿掉標記紅
- * @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列(自己寫的有框卡片裡的分頁不再被擺成無框)。本檔引用的兩句一字未改;判定跟著改:selftest (d) 的上外距 class 換成 tabs.tsx 只在主內容區直接放的分頁面板、Empty 沒傳 placement 時才有的那一個,拿掉 DS 自動擺只算 layoutSpace.css 的規則(Tailwind 產生的 class 選擇器帶反斜線,不算)
- * @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:Empty 沒傳 placement、是唯一的東西時,AppShell 主內容區 / TabsContent = 無框靠上、AppShellAside 主體 = 有框置中)與情境表兩列。判定跟著改:CASES 加 appshell-board-tab-empty(無框)/ appshell-aside-empty-centered(置中),整頁 404 / 403 改量自動擺;--selftest (d) 在真建置拿掉那幾條 DS 規則必紅、放回綠。本檔引用的兩句一字未改
- * @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0,空狀態底 → 卡片框 = 2 × bottom」(BL-401)。判定跟著改:BELOW_CONTENT_CASES 加對話 / 通知面板兩格(登記 frame,另比「空狀態內容底 → 卡片框」),上方的內容找不到兄弟時往上一層找;對照組 (e) 加 ④ 卡片底內距改回 loose 紅
- * @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變,本檔量的就是這一則清空後的空狀態);本檔引用的那一句一字未改,判定不用改
- * @implements-reviewed 2026-12-09: 規格三處補了靠上的空狀態下面那一段怎麼給 —— empty.spec「垂直定位」無框那一列「下面那一段也只由 Empty 給」(下面留多少由 user 定:「上下各 96（建議）」)、layoutSpace.spec 總原則第 6 條「整頁狀態與靠上的空狀態」、規則 2「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」;本檔引用的六句一字未改,頂部各格與「空狀態上方是別的內容」那一格的判定不用改(下面那一段到主體底由 layout-body-edges 的 exceptions 登記量);同日 empty.spec「垂直定位」再收說法 —— 兩張表合成一張(原有框 / 無框兩列那張表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」),判準兩條與本檔引用的那一句一字未改,量的值與判定不用改
- * @implements-reviewed 2026-12-12: 「垂直定位」卡片上下那一句(BL-357)加標 AI 推導與出處(BL-454),判準與兩句引文一字未改,判定不用改
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 1 列 = ③ 第 2 條「一整塊」(bounded region:格子,或自己有完整外框的 table / card / panel)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 2 列 = ③ 第 6 條「自帶上下內距的清單」(unbounded region:自帶 py 的 list / nav stack → 0)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2:頂部 「第 3 列 = ③ 第 1 條預設(element:控件列、input / button / alert、文字)」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「1. **預設** = `tight`」
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「有任何一邊不是:是別的內容(例:上方的邀請欄)、是視窗邊緣(**視窗邊緣不算邊**)、或根本沒有邊(頁面區段)→ 這一塊算**無框** → **靠上**,上下各 2 × `--layout-space-bottom`。」
+ * @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「自己寫的卡片照同一條規則手寫 —— 空狀態出現時卡片的底內距寫 0」
  * @gate-contract
  *   保證: layoutSpace.spec.md 規則 2「標頭 → 第一個東西」依第一個東西的角色決定距離 ——
  *         bounded region(有框的表格 / 卡 / 面板)= loose、unbounded region(自帶 py 的清單 / nav)= 0、element(標題 / 文字 / 欄位 / 按鈕 / 工具列)= tight。
@@ -32,11 +23,12 @@
  *       登記 topException 的格(目前只有對話區「代理文字在前」一格):頂距期望值改用例外寫的 token,紅燈訊息附例外的理由;角色仍照登記比對。
  *       登記 centered 的格(新對話空白頁、對話框主體只有空狀態、2026-12-01 起兩種設定對話框的空狀態 —— 分頁裡 / 左導覽右欄,BL-151;
  *       這兩格另登記 minCenteredGap:上段 < 該值 = 主體沒撐滿,紅 —— 主體只有內容高時上下也相等,首跑分頁那一格就是這樣假綠):不比規則 2 的值,改比「標頭底 → 內容頂」與「內容底 → 下一塊頂」差 > 0.5px → 紅(不在可用範圍正中)。
- *       登記 unframed 的格(整頁 404 / 403):無框容器裡的狀態 = empty.spec.md「垂直定位」無框那一列「頂部對齊 + 上下 2 × bottom」——
+ *       登記 unframed 的格(整頁 404 / 403 / 載入失敗):無框容器裡的狀態 = empty.spec.md「垂直定位」無框那一列「頂部對齊 + 上下 2 × bottom」——
  *       不比規則 2 的值,改比「標頭底 → 內容頂」= 2 × `--layout-space-bottom`(從同一處讀,隨密度;差 > 0.5px → 紅;讀不到 bottom → 儀器失效)。
  *       整頁 404 / 403(2026-11-26 加,當時登記 centered;2026-11-28 改 unframed:user 選研究頁的甲,原話逐字節錄「我覺得是照你建議的甲，因為原本ds就這樣定義」,
  *       取代第六輪決策卡 C22 選項 A(AI 撰寫、意見欄空白)的「狀態置中」;empty.spec.md「整頁狀態」第 4 點):另驗頁面上看得見的 h1 只有一個、在主內容區裡、
- *       字 = 狀態標題,主內容區裡看得到那顆動作鈕 —— 少了任一樣紅(CASES fullPage)。這兩則沒有本頁標頭,標頭 = 全域標頭,用 CASES body 指名主內容區。
+ *       字 = 狀態標題,主內容區裡看得到那顆動作鈕 —— 少了任一樣紅(CASES fullPage)。這幾則沒有本頁標頭,標頭 = 全域標頭,用 CASES body 指名主內容區。
+ *       載入失敗(2026-12-24 加,user 選「帶圖示」那一張;同段第 5 點)另驗標題上方看得到圖示 —— 沒有就紅(CASES fullPage.icon)。
  *       量的當下第一個內容所在的捲動區沒有捲在最上面(捲回頂端後讀回的捲動位置不是 0)→ 儀器失效,那一格不再往下判 —— 不拿被捲走的距離指控產品(見量法)。
  *       空狀態上方是別的內容的格(BELOW_CONTENT_CASES,2026-12-09 加;empty.spec.md「垂直定位」判準:空狀態那一塊有一邊是別的內容 → 無框 → 靠上):
  *       上方那個內容的底 → 空狀態內容的頂、空狀態內容的底 → 空狀態外框的底,兩段都 = 2 × `--layout-space-bottom`(差 > 0.5px → 紅;在剩下的高度裡置中時訊息點名);
@@ -81,9 +73,9 @@
  *         空白頁不在可用範圍正中(A5 建置以本閘視窗 1280×900 實測 標頭底 → 空狀態頂 308.5 / 300.5、空狀態底 → 輸入框頂 344.5 / 332.5)必紅、
  *         沒量到 / 距離 NaN / 置中的下一段量不到 / 密度沒套上 / 沒捲在最上面 / 沒讀到捲動位置判儀器失效、修後形狀必綠;(b) classifyFirst 逐列;
  *         整頁 404 / 403 每格 × 兩密度:修後(頂距 = 2 × bottom = 96)綠、置中(2026-11-26 的形狀:beta.152 線上實量 1440×900 頂距 375)紅、
- *         貼頂沒給內距(0)紅、第二個 h1 / 沒有 h1 / h1 不在主內容區 / 字不對紅、拿掉動作紅、h1 / 動作沒量到與 bottom 讀不到判儀器失效;
- *         (d) 整頁狀態對照(真建置、真瀏覽器;(c) 之後跑):整頁 404 / 403 兩格 @md,先量現況 → 綠;同一頁注入一行 CSS 把包層改回置中(撐滿高、
- *         justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 紅「無框」;把 h1 換成 div → 紅「唯一的 h1」;藏起動作鈕 → 紅「一定附動作」(每一步量完還原,證明量具看得到這三件事)。
+ *         貼頂沒給內距(0)紅、第二個 h1 / 沒有 h1 / h1 不在主內容區 / 字不對紅、拿掉動作紅、載入失敗拿掉圖示紅、h1 / 動作 / 圖示沒量到與 bottom 讀不到判儀器失效;
+ *         (d) 整頁狀態對照(真建置、真瀏覽器;(c) 之後跑):整頁 404 / 403 / 載入失敗三格 @md,先量現況 → 綠;同一頁注入一行 CSS 把包層改回置中(撐滿高、
+ *         justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 紅「無框」;把 h1 換成 div → 紅「唯一的 h1」;藏起動作鈕 → 紅「一定附動作」;載入失敗藏起圖示 → 紅「要有圖示」(每一步量完還原,證明量具看得到這幾件事)。
  *         (c) 對話溢出對照(真建置、真瀏覽器;(a)(b) 先過才跑;沒有建置 / 起不了瀏覽器照共用政策印缺前置 / 略過標記):對話區兩格 × 兩密度,
  *         把視窗高縮到對話內容真的比捲動區高(從 300 往下試,量到捲得動才算數;都造不出溢出 = 對照組不成立 = selftest 失敗 —— 不靠範例現在剛好多長),
  *         同一頁量兩次:不先捲(把對話捲到底,= 進頁自動捲到底的那個狀態)→ 必須判成儀器失效「對話沒有捲在最上面」而且沒有任何一行指控產品;
@@ -122,8 +114,8 @@ const AGENT_PANEL_HEADER = '[data-agent-panel-mode] header'
  * framed = 有框、高度跟著內容的容器裡只有空狀態(empty.spec.md「垂直定位」判準第 1 條:上下各 bottom;2026-12-12 user「照你建議」;目前:height="hug" 的對話框):
  *   不比規則 2 的值,改驗「標頭底 → 內容頂」= `--layout-space-bottom`;底由 layout-body-edges 與姊妹閘比(modal → 撐滿 → bottom)。
  * body = 標頭之後那一塊的選擇器(沒寫 = pageKit.findBody 找同層下一個看得見的兄弟)。只給「標頭的下一塊不是內容區」的格(整頁狀態:全域標頭的下一塊是 Menu + 主內容欄整列)。
- * fullPage = { heading, action }:整頁 404 / 403(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
- *   那一塊裡要看得到字 = action 的按鈕 / 連結。少了任一樣 → 紅(產品,不是儀器失效);沒量到 → 儀器失效。
+ * fullPage = { heading, action, icon? }:整頁 404 / 403 / 載入失敗(empty.spec.md「整頁狀態」)—— 頁面上看得見的 h1 只能有一個、在那一塊裡、字 = heading;
+ *   那一塊裡要看得到字 = action 的按鈕 / 連結;icon: true = 標題上方要看得到圖示。少了任一樣 → 紅(產品,不是儀器失效);沒量到 → 儀器失效。
  * topException = { want: 'loose' | 'tight', why }:頂距不照角色查規則 2 表、改用這個 token 的格(理由寫在 why,紅燈訊息會印出來);角色仍照 role 比對。
  *   只准登記真的「容器只有一個值、不知道第一個是誰」的格(目前只有對話區「代理文字在前」一格,selftest 鎖數量)。
  * scroller = 第一個內容所在的捲動區在訊息裡怎麼稱呼(沒捲在最上面時點名用;沒寫 = 「第一個內容所在的捲動區」)。寫了這一欄的格 = 進頁會自己捲動的格
@@ -145,17 +137,18 @@ export const CASES = [
   { id: 'sidebar-mixed-ios', story: `${C}sidebar-展示--mixed-content`, header: 'main > header', waitFor: '[aria-label="frontend 裡的檔案"]', steps: [{ click: 'Mobile App', waitFor: '[aria-label="Mobile App 裡的檔案"]' }, { press: 'ArrowRight', waitFor: '#storybook-root [role="treegrid"] [role="row"][aria-level="2"]:has-text("iOS")' }, { click: 'iOS', waitFor: '[aria-label="iOS 裡的檔案"]' }], role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 混合內容 資料夾 Mobile App → iOS → 檔案表格(MainTable;user 2026-11-11 在這張圖留言「你要確保這個table有按照layout space的設計原則排版吧？」)' },
   { id: 'sidebar-dashboard-table', story: `${C}sidebar-展示--icon-collapse`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '今日待處理議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 完整佈局 Due soon → 今日待處理議題表格(MainTable)' },
   { id: 'sidebar-project-table', story: `${C}sidebar-展示--group-action`, header: 'main > header', waitFor: 'main [role="table"]', tableName: '進行中的議題', role: 'bounded', src: `${DS}components/Sidebar/sidebar.stories.tsx#MainTable`, label: 'Sidebar 群組動作 專案 → 進行中的議題表格(MainTable)' },
-  { id: 'appshell-active-sprint', story: `${C}appshell-設計規格--overview`, header: 'header', headerText: 'Active sprint', waitFor: '#app-shell-main [role="table"]', tableName: 'Sprint 42 還沒完成的議題', role: 'bounded', src: `${DS}components/AppShell/_demo-helpers.tsx#ActiveSprintView`, label: 'AppShell 元件總覽 Main → ActiveSprintView 表格' },
-  { id: 'appshell-aside-issue', story: `${C}appshell-設計規格--overview`, header: 'header', headerText: 'ENG-1042', waitFor: 'dl', role: 'element', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 元件總覽 Right panel 議題詳情(主區表格的 ENG-1042)→ 標題列' },
+  { id: 'appshell-active-sprint', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'Active sprint', waitFor: '#app-shell-main [role="table"]', tableName: 'Sprint 42 還沒完成的議題', role: 'bounded', src: `${DS}components/AppShell/_demo-helpers.tsx#ActiveSprintView`, label: 'AppShell 整頁外框(只供量測) Main → ActiveSprintView 表格' },
+  { id: 'appshell-aside-issue', story: `${C}appshell-設計規格--shell-snapshot`, header: 'header', headerText: 'ENG-1042', waitFor: 'dl', role: 'element', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 整頁外框(只供量測) Right panel 議題詳情(主區表格的 ENG-1042)→ 標題列' },
   { id: 'appshell-readout', story: `${C}appshell-設計規格--state-behavior`, header: 'header', headerText: 'Sprint 42 議題', waitFor: '[data-readout="menu"]', role: 'element', src: `${DS}components/AppShell/app-shell.anatomy.stories.tsx#LayoutReadout`, label: 'AppShell 狀態行為 Main → 讀數 DescriptionList(LayoutReadout)' },
   { id: 'appshell-rule-aside', story: `${C}appshell-設計規格--state-behavior`, header: 'header', headerText: 'ENG-1042', waitFor: '[data-readout="menu"]', role: 'element', src: `${DS}components/AppShell/app-shell.anatomy.stories.tsx#LayoutRuleDemo`, label: 'AppShell 狀態行為 Right panel → 一段文字(LayoutRuleDemo 的 aside)' },
-  { id: 'appshell-inbox-toolbar', story: `${C}appshell-展示--primary-sidebar`, header: 'header', headerText: 'Inbox', waitFor: '#app-shell-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx:41`, label: 'AppShell 主側欄 Inbox → 工具列(搜尋 / 篩選)' },
-  { id: 'appshell-inbox-tabs-toolbar', story: `${C}appshell-展示--primary-sidebar-with-tabs`, header: 'header', headerText: 'Inbox', waitFor: '#app-shell-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx:41`, label: 'AppShell 主側欄 + 分頁 Inbox → 分頁內容的工具列' },
+  { id: 'appshell-inbox-toolbar', story: `${C}appshell-展示--primary-sidebar`, header: 'header', headerText: 'Inbox', waitFor: '#app-shell-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx#DataToolbar`, label: 'AppShell 主側欄 Inbox → 工具列(搜尋 / 篩選)' },
+  { id: 'appshell-inbox-tabs-toolbar', story: `${C}appshell-展示--primary-sidebar-with-tabs`, header: 'header', headerText: 'Inbox', waitFor: '#app-shell-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx#DataToolbar`, label: 'AppShell 主側欄 + 分頁 Inbox → 分頁內容的工具列' },
   { id: 'appshell-issue-detail', story: `${C}appshell-展示--primary-sidebar`, header: 'header', headerText: 'ENG-1042', waitFor: '#app-shell-main [role="table"]', role: 'element', src: `${DS}components/AppShell/_demo-helpers.tsx#IssueDetail`, label: 'AppShell 主側欄 Right panel 議題詳情 → 標題列' },
   { id: 'template-dashboard', story: 'apps-template-appshell-dashboard--default', header: 'header', headerText: '待出貨訂單', waitFor: 'main [role="table"]', tableName: '今日待處理訂單', role: 'bounded', src: 'apps/template/src/App.tsx#DashboardPage', label: '範本 DashboardPage(待出貨訂單)→ 今日待處理訂單表格(ds-canonical/templates/dashboard-app.tsx 同一份)' },
-  { id: 'agentpanel-task-list', story: `${C}agentpanel-展示--url-registry-demo`, header: 'header', headerText: '結帳流程改版', waitFor: '#demo-stage-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx:41`, label: 'AgentPanel 有網址的頁 任務清單 → 分頁內容的工具列' },
-  { id: 'header-single-row', story: 'design-system-patterns-header-anatomy--single-row', header: 'header', waitFor: 'header + div p', role: 'element', src: `${DS}patterns/header-canonical/header-canonical.stories.tsx:136`, label: 'Header 單列 → 一行說明' },
-  { id: 'header-with-tabs', story: 'design-system-patterns-header-anatomy--with-tabs', header: 'header', waitFor: '[role="tabpanel"] p', role: 'element', src: `${DS}patterns/header-canonical/header-canonical.stories.tsx:179`, label: 'Header 帶分頁 → 概覽兩行(TabsContent 內建 mt-tight)' },
+  { id: 'template-primary-header-dashboard', story: 'apps-template-appshell-primary-header--default', header: 'header', headerText: '待出貨訂單', waitFor: 'main [role="table"]', tableName: '今日待處理訂單', role: 'bounded', src: 'apps/template/src/PrimaryHeaderApp.tsx#DashboardPage', label: '範本第二種版面 primary-header 的 DashboardPage(待出貨訂單;頁首在全站列下方)→ 今日待處理訂單表格(BL-584)' },
+  { id: 'agentpanel-task-list', story: `${C}agentpanel-展示--url-registry-demo`, header: 'header', headerText: '結帳流程改版', waitFor: '#demo-stage-main [role="table"]', role: 'element', src: `${DS}stories-helpers/scene/data-toolbar.tsx#DataToolbar`, label: 'AgentPanel 有網址的頁 任務清單 → 分頁內容的工具列' },
+  { id: 'header-single-row', story: 'design-system-patterns-header-anatomy--single-row', header: 'header', waitFor: 'header + div p', role: 'element', src: `${DS}patterns/header-canonical/header-canonical.stories.tsx#SingleRow`, label: 'Header 單列 → 一行說明' },
+  { id: 'header-with-tabs', story: 'design-system-patterns-header-anatomy--with-tabs', header: 'header', waitFor: '[role="tabpanel"] p', role: 'element', src: `${DS}patterns/header-canonical/header-canonical.stories.tsx#WithTabs`, label: 'Header 帶分頁 → 概覽兩行(TabsContent 內建 mt-tight)' },
   // ── 元件自己給的頂部內距(DialogBody / SheetBody / SurfaceBody / FileViewer 資訊面板 / Popover 清單即區域)
   { id: 'fileviewer-info-panel', story: `${C}fileviewer-展示--open-snapshot`, header: 'aside header', waitFor: 'button[aria-label="展開詳細資訊面板"]', steps: [{ clickSelector: 'button[aria-label="展開詳細資訊面板"]', waitFor: 'aside textarea' }], role: 'element', src: `${DS}components/FileViewer/file-viewer.tsx#InfoPanel`, label: 'FileViewer 資訊面板 → 說明欄位(規格範例 3)' },
   { id: 'dialog-body', story: `${C}dialog-展示--open-snapshot`, header: SURFACE_HEADER, waitFor: '[role="dialog"] p', role: 'element', src: `${DS}components/Dialog/dialog.tsx#DialogBody`, label: 'Dialog → 內文第一段' },
@@ -165,10 +158,10 @@ export const CASES = [
   { id: 'dialog-empty-centered', story: `${C}dialog-展示--empty-body`, header: SURFACE_HEADER, waitFor: '#storybook-root button', steps: [{ click: '開啟分享連結 WM-208', waitFor: '[role="dialog"] [data-empty]' }], role: 'bounded', centered: true, nextBlock: '頁尾', src: `${DS}components/Dialog/dialog.stories.tsx#TaskNotFoundDialog`, label: 'Dialog 主體只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
   // 空狀態在兩種設定對話框裡(2026-12-01 BL-151,同一條「有框 → 置中」):① 標頭內含分頁的某一頁只有 Empty —— 撐滿層裡唯一看得見的是分頁面板
   // (其他頁是 Radix 畫的 hidden 空 div),layoutSpace.css 認這個形狀;② 左導覽右欄只有 Empty —— 右欄 ScrollArea fillY + 內層 min-h-full。
-  // 兩則都是 test-only 夾具(defaultOpen);① 的下一塊 = 頁尾,② 的標頭 = 右欄的欄內標頭(DialogPaneHeader,字 = 分類名「通知」)、右欄之後沒有下一塊 → 量到右欄底
+  // 兩則都是 test-only 夾具(defaultOpen);① 沒有頁尾(dialog.spec.md「Footer 按鈕」)→ 量到主體底,② 的標頭 = 右欄的欄內標頭(DialogPaneHeader,字 = 分類名「通知」)、右欄之後沒有下一塊 → 量到右欄底
   // minCenteredGap:主體只有內容高時「上下相等」也成立(上下都只剩容器內距 12 / 16)—— 2026-12-01 首跑分頁那一格就是這樣假綠(<Tabs> 那一層沒撐滿、
   // 頁尾浮在中間)。兩格都在 1280×900 開 fill 高度的對話框,撐滿時上下各 ≥ 260,這裡要求 ≥ 100 才算「主體撐滿、空狀態在正中」
-  { id: 'dialog-tab-empty-centered', story: `${C}dialog-展示--empty-tab-panel`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [role="tabpanel"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, nextBlock: '頁尾', src: `${DS}components/Dialog/dialog.stories.tsx#EmptyTabPanel`, label: 'Dialog 標頭內含分頁、這一頁只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 頁尾頂)' },
+  { id: 'dialog-tab-empty-centered', story: `${C}dialog-展示--empty-tab-panel`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [role="tabpanel"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '主體底', src: `${DS}components/Dialog/dialog.stories.tsx#EmptyTabPanel`, label: 'Dialog 標頭內含分頁、這一頁只有空狀態 → Empty(在主體可視區正中:標頭底 → 空狀態頂 = 空狀態底 → 主體底)' },
   { id: 'dialog-column-empty-centered', story: `${C}dialog-展示--empty-settings-column`, header: SURFACE_HEADER, headerText: '通知', waitFor: '[role="dialog"] [data-empty]', role: 'bounded', centered: true, minCenteredGap: 100, availableEnd: 'body', nextBlock: '右欄底', src: `${DS}components/Dialog/dialog.stories.tsx#EmptySettingsColumnDialog`, label: 'Dialog 左導覽 + 右內容、右欄只有空狀態 → Empty(在右欄可視區正中:欄內標頭底 → 空狀態頂 = 空狀態底 → 右欄底)' },
   // 跟著內容高的對話框(height="hug")主體只有空狀態(2026-12-12 BL-392;empty.spec.md「垂直定位」判準第 1 條,user「照你建議」:有框、高度跟著內容 → 上下各 bottom):
   // 標頭底 → 空狀態頂 = bottom(framed;底由 layout-body-edges 量)。修前跟撐滿的對話框同一條置中規則、主體上下各 tight(12 / 16)。test-only 夾具(defaultOpen);
@@ -176,11 +169,11 @@ export const CASES = [
   { id: 'dialog-hug-empty', story: `${C}dialog-展示--empty-body-hug`, header: SURFACE_HEADER, waitFor: '[role="dialog"] [data-empty]', role: 'bounded', framed: true, src: `${DS}components/Dialog/dialog.stories.tsx#EmptyBodyHug`, label: 'Dialog height="hug" 主體只有空狀態 → Empty(標頭底 → 空狀態頂 = bottom,上下各 bottom)' },
   { id: 'sheet-body', story: `${C}sheet-展示--open-snapshot`, header: SURFACE_HEADER, waitFor: '[role="dialog"] label', role: 'element', src: `${DS}components/Sheet/sheet.tsx#SheetBody`, label: 'Sheet → 第一個欄位' },
   { id: 'surface-body', story: 'design-system-internal-patterns-overlay-surface--three-part-structure', header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] p', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'SurfaceHeader / Body / Footer 三段 → 內文第一段' },
-  { id: 'header-anatomy-surface', story: 'design-system-patterns-header-anatomy--overview', header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] dl', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'Header 元件總覽 SurfaceHeader → DescriptionList' },
+  { id: 'header-anatomy-surface', story: 'design-system-patterns-header-anatomy--overview', header: SURFACE_HEADER, waitFor: '#storybook-root button', steps: [{ click: '編輯專案', waitFor: '[role="dialog"] label' }], role: 'element', src: `${DS}components/Dialog/dialog.tsx#DialogBody`, label: 'Header 元件總覽的對話框(編輯專案)→ 第一個欄位' },
   // 2026-11-28:檢視器的「依類型篩選」改成 Command 勾選清單(overlay-surface.spec.md「預設:浮層的 body 是一份可選清單 → 走選單列」)→ 第一個是自帶 py 的清單
   // 2026-11-29:檢視器與展示「開啟狀態」改用同一份「依狀態篩選」(stories-helpers/scene/status-filter-popover.tsx),src 跟著指過去
   { id: 'popover-inspector', story: `${C}popover-設計規格--inspector`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] [role="option"]', role: 'unbounded', src: `${DS}stories-helpers/scene/status-filter-popover.tsx#StatusFilterPopover`, label: 'Popover 檢視器 → 選項清單(body 撤內距、清單自帶 py)' },
-  { id: 'datatable-filter-panel', story: `${C}datatable-展示--filter-panel-empty`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] button', role: 'element', src: `${DS}components/DataTable/data-table-filter-panel.tsx:427`, label: 'DataTable 篩選面板 → 第一列條件' },
+  { id: 'datatable-filter-panel', story: `${C}datatable-展示--filter-panel-empty`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] button', role: 'element', src: `${DS}components/DataTable/data-table-filter-panel.tsx#DataTableFilterPanelInner`, label: 'DataTable 篩選面板 → 第一列條件' },
   { id: 'fileitem-upload-manager', story: `${C}fileitem-展示--upload-manager-surface`, header: SURFACE_HEADER, waitFor: '[data-slot="surface-body"] img', role: 'element', src: `${DS}patterns/overlay-surface/overlay-surface.tsx#SurfaceBody`, label: 'FileItem 上傳管理面板 → 第一個檔案列' },
   { id: 'popover-list-region', story: `${C}popover-展示--open-snapshot`, header: SURFACE_HEADER, waitFor: '[role="listbox"]', role: 'unbounded', src: `${DS}stories-helpers/scene/status-filter-popover.tsx#StatusFilterPopover`, label: 'Popover 清單即區域 → 選項清單(body 撤內距、清單自帶 py)' },
   // ── AgentPanel 對話區(2026-11-13 A5 加;2026-11-14 A70 照 user 在 A5 成品頁的兩則留言改回)
@@ -199,6 +192,8 @@ export const CASES = [
   // 全域標頭的下一塊是整列(Menu + 主內容欄),所以用 body 指名主內容區。fullPage:頁面唯一的 h1 = 狀態標題、在主內容區裡;主內容區裡有這顆動作鈕。
   { id: 'appshell-full-page-404', story: `${C}appshell-展示--full-page-not-found`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '找不到這個專案', action: '回到 Dashboard' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 404 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「回到 Dashboard」)' },
   { id: 'appshell-full-page-403', story: `${C}appshell-展示--full-page-no-access`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'element', unframed: true, fullPage: { heading: '你沒有這個專案的存取權限', action: '申請存取' }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁 403 → 狀態(無框、貼上方:全域標頭底 → 標題頂 = 2 × bottom;唯一的 h1 = 狀態標題;有「申請存取」)' },
+  // 載入失敗(2026-12-24 user 選「帶圖示」那一張):第一個東西是圖示的圓圈(有底色 = bounded),量的是 全域標頭底 → 圓圈頂;位置規則同上兩格
+  { id: 'appshell-full-page-500', story: `${C}appshell-展示--full-page-load-failed`, header: 'header', headerText: 'Acme Inc', body: '#app-shell-main', waitFor: '#app-shell-main h1', role: 'bounded', unframed: true, fullPage: { heading: '這一頁載入不出來', action: '重新載入', icon: true }, src: `${DS}components/AppShell/app-shell.stories.tsx#FullPageState`, label: 'AppShell 整頁載入失敗 → 狀態(無框、貼上方:全域標頭底 → 圖示頂 = 2 × bottom;唯一的 h1 = 狀態標題;有圖示與「重新載入」)' },
   // DS 容器只放一個 Empty、不傳 placement → DS 自動擺(2026-12-12 BL-392;layoutSpace.css「其他 DS 容器」,empty.spec.md「垂直定位」)。上面 404 / 403 兩格
   // 同日起也是測自動擺(FullPageState 不再傳 placement)。看板的分頁內容 = 無框 → 貼上方(分頁列底 → 空狀態頂 = 2 × bottom);右側面板主體 = 下緣是視窗底、
   // 不算邊 → 無框 → 也貼上方(面板標頭底 → 空狀態頂 = 2 × bottom;BL-392 第一版登記 centered,2026-12-12 同日依 user 方向「基本上是甲的方向」改,
@@ -231,7 +226,7 @@ export const NOT_COVERED = [
   ['Coachmark 標頭 → 媒體區 0','結構分區:媒體區與標頭 / body / footer 並列、貼齊外殼,不是 body 裡的內容,不套規則 2 的表(同上 (1);coachmark.spec.md「Media 區規則」位置那一條)。由 overlay-story-contract-invariant.mjs R17(上緣)/ R18(左右)守'],
   ['DataTable 巢狀篩選面板 標題列 → 第一個灰底群組', '標題列底下是一串群組 = layoutSpace.spec.md 總原則 ③ 第 3 條「一串」→ 頂 = 預設 tight、不比縫窄 = 群組 ↔ 群組 = tight(data-table.spec.md「巢狀群組的間距」;user 2026-11-14 下午在對話裡說篩選條件第一個距頂應對齊條件之間的距離(問句,AI 評估同意))。第一個東西是整串、不是第一個群組框,所以本檔 classifyFirst 把群組框「單看」判成 bounded 的那一格不決定這裡的頂。【更正 2026-11-14】A70 照留言 ① 把群組框當 bounded → loose,A72 改回 tight。平鋪那一格本檔 datatable-filter-panel 守;巢狀那則(標題列 → 群組 tight、三個面板 —— 巢狀 / 平鋪 / 排序 —— 每一筆上下一樣長的韻律 K、群組清光只剩按鈕列 tight、收尾與頂部同值 —— 規則 4 第 4 列,借姊妹閘的 probeSides 量)與群組框內的固定 8 由 data-table-filter-group-spacing-invariant.mjs 守 —— 群組框左邊還有 Where / Or 標籤,不另登記進 CASES(姊妹閘的 SIDES 要一一對應,量左右那一套不必為這一格重做)'],
   ['FileViewer 工具列 → Viewport(檢視區)', '結構分區(Viewport 貼齊外殼、圖置中),不是標頭底下的內容,不套規則 2 的表(layoutSpace.spec.md 規則 2「適用範圍與量法三點」(1))'],
-  ['Alert placement="fixed"', 'alert.spec.md:152「頂部全域警告,無圓角無邊框,橫跨頁面寬度」= 頁首橫條,不是內容'],
+  ['Alert placement="fixed"', 'alert.spec.md「Placement」:「頂部全域警告,無圓角無邊框,橫跨頁面寬度」= 頁首橫條,不是內容'],
   ['Sidebar 標頭 → nav', 'unbounded = 0 成立(SidebarContent 頂 = 標頭底),但清單的 py 在 SidebarGroup 包層(p-2)上、不在清單元素上,DOM 判法分不出;Sidebar 規格自管'],
 ]
 
@@ -295,14 +290,15 @@ export function judge(rows) {
       const why = r.topException ? `例外:${r.topException.why}` : `規則 2:${RULE[r.role]}`
       if (Math.abs(r.gap - want) > TOL) failures.push(`${where} 標頭底 → 第一個內容頂 = ${r.gap}px,應 ${want}(${why};第一個內容 = ${r.first ?? '?'})`)
     }
-    // 整頁 404 / 403(empty.spec.md「整頁狀態」第 2、3 點;user 2026-11-26 第六輪決策卡 C22 選 A):唯一的 h1 = 狀態標題、在主內容區裡;一定附動作
+    // 整頁 404 / 403 / 載入失敗(empty.spec.md「整頁狀態」第 2、3、5 點;user 2026-11-26 第六輪決策卡 C22 選 A、2026-12-24 選帶圖示):唯一的 h1 = 狀態標題、在主內容區裡;一定附動作;登記 icon 的格標題上方有圖示
     if (r.fullPage) {
       const got = r.fullPageGot
-      if (!got || !Array.isArray(got.h1s) || !Array.isArray(got.actions)) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 整頁狀態沒量到頁面上的 h1 / 主內容區裡的動作`)
+      if (!got || !Array.isArray(got.h1s) || !Array.isArray(got.actions) || (r.fullPage.icon && typeof got.icon !== 'boolean')) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 整頁狀態沒量到頁面上的 h1 / 主內容區裡的動作或圖示`)
       else {
         const h = got.h1s
         if (!(h.length === 1 && h[0].inBody && h[0].text === r.fullPage.heading)) failures.push(`${where} 整頁狀態的標題要是這一頁唯一的 h1、在主內容區裡、字 =「${r.fullPage.heading}」(empty.spec.md「整頁狀態」第 2 點:Empty 的 title + titleAs="h1"),量到看得見的 h1 = ${JSON.stringify(h)}`)
         if (!got.actions.includes(r.fullPage.action)) failures.push(`${where} 整頁狀態一定附動作「${r.fullPage.action}」(empty.spec.md「整頁狀態」第 3 點),主內容區裡看得見的按鈕 / 連結 = ${JSON.stringify(got.actions)}`)
+        if (r.fullPage.icon && !got.icon) failures.push(`${where} 整頁載入失敗的範例標題上方要有圖示(empty.spec.md「整頁狀態」第 5 點:傳 Empty 的 icon),標題上方看不到圖示`)
       }
     }
     // 主區只有一張表、不放區段標題的頁(app-shell.spec.md「Main 內塞什麼」):表格的讀屏名稱是那個標題唯一剩下的地方 —— 拿掉不能沒人知道
@@ -330,7 +326,7 @@ function selftest() {
   // 有框、高度跟著內容的格(CASES framed):頂距期望 = bottom
   const framedRow = (id, density, gap) => ({ ...row(id, 'element', 'element', density, gap), framed: true })
   // 整頁狀態的格(CASES fullPage):量測另帶頁面上看得見的 h1 與主內容區裡的動作(修後 = 唯一的 h1 是狀態標題、動作在)
-  const fullGot = (c, over = {}) => ({ h1s: [{ text: c.fullPage.heading, inBody: true }], actions: [c.fullPage.action], ...over })
+  const fullGot = (c, over = {}) => ({ h1s: [{ text: c.fullPage.heading, inBody: true }], actions: [c.fullPage.action], icon: !!c.fullPage.icon, ...over })
   const withFull = (c) => (c.fullPage ? { fullPage: c.fullPage, fullPageGot: fullGot(c) } : {})
   const good = CASES.flatMap((c) => DENSITIES.map((d) => (c.centered ? { ...centeredRow(c.id, d, 326.5), ...withFull(c) }
     : c.unframed ? { ...unframedRow(c.id, d, 2 * T[d].bottom), ...withFull(c) }
@@ -376,7 +372,7 @@ function selftest() {
   // 空狀態底 → 輸入框頂 344.5 / 332.5,兩密度都必紅(不是儀器失效);修後在可用範圍正中(326.5 / 326.5、316.5 / 316.5)綠;內容貼頂必紅;
   // 下一段量不到 / 缺 → 儀器失效;登記必須是 centered
   const EMPTY = 'agentpanel-new-conversation'
-  const FULL = ['appshell-full-page-404', 'appshell-full-page-403']
+  const FULL = ['appshell-full-page-404', 'appshell-full-page-403', 'appshell-full-page-500']
   const DIALOG_EMPTY = 'dialog-empty-centered'
   const SETTINGS_EMPTY = ['dialog-tab-empty-centered', 'dialog-column-empty-centered'] // 2026-12-01 BL-151
   const ASIDE_EMPTY = 'appshell-aside-empty-top' // 2026-12-12 BL-392(DS 自動擺;同日由置中改靠上)
@@ -455,8 +451,9 @@ function selftest() {
   // 整頁 404 / 403(2026-11-28 起 unframed;empty.spec.md「整頁狀態」第 4 點,user 選研究頁的甲):每一格 × 兩密度的對照組 ——
   //   修後(頂距 = 2 × bottom = 96、唯一的 h1 = 狀態標題、動作在)綠;改回置中(2026-11-26 的寫法;beta.152 線上 1440×900 實量 全域標頭底 → 狀態頂 375)紅「無框」;
   //   貼頂沒給上內距(0)紅;本頁標頭放回來(第二個 h1)、標題改傳 Empty 的 title(沒有 h1)、h1 跑出主內容區、h1 字不對 → 紅「唯一的 h1」;
-  //   拿掉動作 → 紅「一定附動作」;h1 / 動作沒量到、bottom 讀不到 → 儀器失效;登記必須是 unframed + body(不得帶 centered)
+  //   拿掉動作 → 紅「一定附動作」;載入失敗拿掉圖示 → 紅「要有圖示」(404 / 403 沒有圖示照樣綠);h1 / 動作 / 圖示沒量到、bottom 讀不到 → 儀器失效;登記必須是 unframed + body(不得帶 centered)
   const fullCases = CASES.filter((c) => c.fullPage)
+  expect(JSON.stringify(fullCases.filter((c) => c.fullPage.icon).map((c) => c.id)) === JSON.stringify(['appshell-full-page-500']), `登記圖示的格應只有載入失敗,實得 ${JSON.stringify(fullCases.filter((c) => c.fullPage.icon).map((c) => c.id))}`)
   expect(JSON.stringify(fullCases.map((c) => c.id).sort()) === JSON.stringify([...FULL].sort()) && fullCases.every((c) => c.unframed && !c.centered && c.body === '#app-shell-main' && c.fullPage.heading && c.fullPage.action),
     `整頁狀態的格應是 ${FULL.join(' / ')},且登記 unframed + body #app-shell-main + heading / action、不帶 centered,實得 ${JSON.stringify(fullCases.map((c) => c.id))}`)
   for (const c of fullCases) for (const d of DENSITIES) {
@@ -475,14 +472,22 @@ function selftest() {
     }
     const noAction = judge([fr(want, fullGot(c, { actions: [] }))])
     expect(noAction.length === 1 && noAction[0].includes('一定附動作') && !noAction[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉動作應紅「一定附動作」,實得 ${JSON.stringify(noAction)}`)
+    const noIcon = judge([fr(want, fullGot(c, { icon: false }))])
+    if (c.fullPage.icon) {
+      expect(noIcon.length === 1 && noIcon[0].includes('要有圖示') && !noIcon[0].includes(INSTRUMENT_FAIL_MARKER), `${where} 拿掉圖示應紅「要有圖示」,實得 ${JSON.stringify(noIcon)}`)
+      expect(judge([fr(want, fullGot(c, { icon: undefined }))]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('圖示')), `${where} 圖示沒量到應判儀器失效`)
+    } else expect(noIcon.length === 0, `${where} 沒登記圖示的格沒有圖示應綠,實得 ${JSON.stringify(noIcon)}`)
     expect(judge([fr(want, undefined)]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('整頁狀態沒量到')), `${where} h1 / 動作沒量到應判儀器失效`)
     expect(judge([{ ...fr(want, fullGot(c)), bottom: NaN }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('--layout-space-bottom')), `${where} bottom 讀不到應判儀器失效`)
   }
   // 角色沒量到(量測列缺 role)→ 儀器失效
   expect(judge([row('x', 'element', null, 'md', 12)]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER) && s.includes('判不出角色')), '角色判不出來應判儀器失效')
   // 主區表格的讀屏名稱(2026-11-11 r3 審查:拿掉區段標題後,AppShell Active sprint(原 Insights)/ 範本兩張表的 aria-label 被拿掉不會有任何紅燈)
+  // 主區只有一張表、不放區段標題的頁:這份名單是下面「登記 tableName」與「放回區段標題必紅」兩題共用的一份(新增一處只改這裡;
+  // 2026-12-16 BL-584 加範本 primary-header 版面的 DashboardPage —— PrimaryHeaderApp.tsx#DashboardPage 主區只有一張 DataTable、沒有區段標題)
+  const SINGLE_TABLE = ['sidebar-dashboard-table', 'sidebar-project-table', 'appshell-active-sprint', 'template-dashboard', 'template-primary-header-dashboard']
   const named = CASES.filter((c) => c.tableName)
-  expect(named.length === 4 && ['appshell-active-sprint', 'template-dashboard', 'sidebar-dashboard-table', 'sidebar-project-table'].every((id) => named.some((c) => c.id === id)), `登記 tableName 的應是主區只有一張表的 4 處,實得 ${named.map((c) => c.id).join(', ')}`)
+  expect(named.length === SINGLE_TABLE.length && SINGLE_TABLE.every((id) => named.some((c) => c.id === id)), `登記 tableName 的應是主區只有一張表的 ${SINGLE_TABLE.length} 處(${SINGLE_TABLE.join(', ')}),實得 ${named.map((c) => c.id).join(', ')}`)
   const nameRow = (got) => ({ ...row('appshell-active-sprint', 'bounded', 'bounded', 'md', 16), tableName: 'Sprint 42 還沒完成的議題', tableNameGot: got })
   expect(judge([nameRow(['Sprint 42 還沒完成的議題'])]).length === 0, '表格讀屏名稱對 → 綠')
   expect(judge([nameRow([])]).some((s) => s.includes('讀屏名稱') && !s.includes(INSTRUMENT_FAIL_MARKER)), '表格拿掉 aria-label → 紅(產品缺名字,不是儀器失效)')
@@ -494,10 +499,9 @@ function selftest() {
   const titleLoose = judge([row('appshell-issue-detail', 'element', 'element', 'md', 16), row('appshell-issue-detail', 'element', 'element', 'lg', 24)])
   expect(titleLoose.length === 2 && titleLoose.every((s) => s.includes('element → tight')), `標題在前卻用 loose 應兩密度都紅,實得 ${JSON.stringify(titleLoose)}`)
   // 主區只有一張表格卻又放回區段標題(修前 411fcc49 建置實測的形狀:第一個 = h2 = element、頂距 tight 12 / 16)—— 登記是 bounded,必紅
-  const SINGLE_TABLE = ['sidebar-dashboard-table', 'sidebar-project-table', 'appshell-active-sprint', 'template-dashboard']
   expect(SINGLE_TABLE.every((id) => CASES.find((c) => c.id === id)?.role === 'bounded'), `主區只有一張表格的 ${SINGLE_TABLE.join(' / ')} 應登記 bounded`)
   const titleBack = judge(SINGLE_TABLE.flatMap((id) => [row(id, 'bounded', 'element', 'md', 12), row(id, 'bounded', 'element', 'lg', 16)]))
-  expect(SINGLE_TABLE.every((id) => ['md', 'lg'].every((d) => titleBack.some((s) => s.startsWith(`${id} @${d}`) && s.includes('盤點登記的是 bounded')))), `主區放回區段標題應 4 處 × 2 密度都紅,實得 ${JSON.stringify(titleBack)}`)
+  expect(SINGLE_TABLE.every((id) => ['md', 'lg'].every((d) => titleBack.some((s) => s.startsWith(`${id} @${d}`) && s.includes('盤點登記的是 bounded')))), `主區放回區段標題應 ${SINGLE_TABLE.length} 處 × 2 密度都紅,實得 ${JSON.stringify(titleBack)}`)
   expect(judge([row('x', 'unbounded', 'unbounded', 'md', 12), row('x', 'unbounded', 'unbounded', 'lg', 0)]).some((s) => s.includes('unbounded region → 0') && s.includes('@md')), '清單沒貼標頭(多了 tight)應紅')
   expect(judge([row('x', 'bounded', 'element', 'md', 12), row('x', 'bounded', 'element', 'lg', 16)]).some((s) => s.includes('盤點登記的是 bounded')), '角色與盤點不符應紅(即使頂距照新角色算是對的)')
   expect(judge([{ id: 'x', density: 'md', declared: 'bounded', err: '找不到標頭' }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
@@ -676,9 +680,11 @@ export const pageKit = () => {
   // 格子(layoutSpace.spec.md 總原則 ③ 第 2 條 (a)「同一種有框的格子橫著並排兩格以上」):回傳 el 裡同一橫排、同寬同高、左右不重疊的
   // 有框格子最多幾格(按鈕 / 欄位這類控件不算;看不見的不算)。看板的灰底格子靠這個認 —— 標 bounded 的那一層自己沒有外框時,
   // layout-body-edges 用它驗標記實不實、也用它把格子排在「一串」前面判(③ 第 4 條判的順序)【AI 推導 2026-12-05】
+  // 有框的格子 / 條目(gridOf 與 layout-body-edges 的 framedAll 同讀):表格的外框線畫在最上層的 ::after,元素自己量不到邊框,先認標記(BL-681)
+  const framedCell = (f) => (f.dataTable || f.framed) && !f.control && !f.fieldControl
   const gridOf = (el) => {
     const cells = [...el.querySelectorAll('*')].filter(vis).map((n) => ({ f: feat(n), r: n.getBoundingClientRect() }))
-      .filter((c) => c.f.framed && !c.f.control && !c.f.fieldControl)
+      .filter((c) => framedCell(c.f))
     let best = 0
     for (const c of cells) {
       const lefts = cells.filter((o) => Math.abs(o.r.top - c.r.top) <= 1 && Math.abs(o.r.width - c.r.width) <= 1 && Math.abs(o.r.height - c.r.height) <= 1)
@@ -689,7 +695,7 @@ export const pageKit = () => {
     }
     return best
   }
-  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, gridOf }
+  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
 }
 
 /** 把 pageKit 裝進目前頁面(window.__layoutKit);每次換頁後、量之前呼叫。 */
@@ -724,10 +730,12 @@ export const probeFirst = ({ header, headerText = null, nth = 0, scroll = 'top',
   // availableEnd = 'body'(那一塊之後沒有下一塊,例:主內容區):可用範圍到那一塊的內容框底
   const bodyCs = getComputedStyle(body)
   const bodyEnd = body.getBoundingClientRect().bottom - parseFloat(bodyCs.borderBottomWidth) - parseFloat(bodyCs.paddingBottom)
-  // 整頁狀態(CASES fullPage):頁面上看得見的每一個 h1(字、在不在那一塊裡)與那一塊裡看得見的按鈕 / 連結的字
+  // 整頁狀態(CASES fullPage):頁面上看得見的每一個 h1(字、在不在那一塊裡)、那一塊裡看得見的按鈕 / 連結的字、標題上方有沒有看得見的圖示或插圖
+  const fullH1 = body.querySelector('h1')
   const fullPageGot = fullPage ? {
     h1s: [...document.querySelectorAll('h1')].filter(K.vis).map((e) => ({ text: (e.textContent ?? '').trim(), inBody: body.contains(e) })),
     actions: [...body.querySelectorAll('button, a[href], [role="button"]')].filter(K.vis).map((e) => (e.textContent ?? '').trim()),
+    icon: !!fullH1 && [...body.querySelectorAll('svg, img')].some((e) => K.vis(e) && e.getBoundingClientRect().bottom <= fullH1.getBoundingClientRect().top),
   } : undefined
   // 捲完讀回:第一個內容往上到那一塊的每一層,量的當下捲在哪(scrolled)、內容比捲動區高出多少(scrollOverflow,只供列印與對照組的前提)
   const at = K.scrollOffset(pick.el, body)
@@ -853,8 +861,8 @@ async function selftestOverflow() {
 /**
  * --selftest (d):整頁狀態對照(真建置、真瀏覽器)。CASES 裡登記 fullPage 的每一格 @md:同一頁先量現況(必須綠),再各弄壞一件事量一次、量完還原 ——
  *   注入 CSS 把包層改回置中(撐滿高、justify-content: center、上下內距 0 = 2026-11-26 的寫法)→ 必須紅「無框」;h1 換成 div → 必須紅「唯一的 h1」;
- *   藏起動作鈕 → 必須紅「一定附動作」。
- *   三種都不得判成儀器失效(量具真的看到了東西,只是產品壞了)。
+ *   藏起動作鈕 → 必須紅「一定附動作」;登記圖示的格(載入失敗)藏起圖示 → 必須紅「要有圖示」。
+ *   每一種都不得判成儀器失效(量具真的看到了東西,只是產品壞了)。
  *   DS 自動擺(2026-12-12 BL-392;404、看板分頁、右側面板還沒選、側滑面板沒有底部列四格):從樣式表拿掉 layoutSpace.css「其他 DS 容器」那一條 → 必須紅「無框」,
  *   放回 → 綠;看板那格另把分頁面板換回 TabsContent 預設上外距(綠)、再拿掉「只有一個 Empty 就不給上外距」的 class(紅「無框」);
  *   側滑面板沒有底部列那格另塞一個底部列(紅「無框」)、拿掉(綠);有底部列那格拿掉底部列標記(紅「在可用範圍正中」)、放回(綠)。
@@ -892,9 +900,17 @@ async function selftestFullPage() {
       const noAction = await measureNow()
       expect(noAction.some((s) => s.includes('一定附動作') && !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 藏起動作鈕應紅「一定附動作」,實得 ${plain(noAction)}`)
       await page.evaluate(() => document.querySelectorAll('[data-selftest-hidden]').forEach((b) => { b.style.display = ''; b.removeAttribute('data-selftest-hidden') }))
+      // ④ 藏起圖示(只有登記圖示的格)
+      if (c.fullPage.icon) {
+        const setIcon = (value) => page.evaluate((v) => document.querySelectorAll('#app-shell-main svg').forEach((e) => { e.style.display = v }), value)
+        await setIcon('none')
+        const noIcon = await measureNow()
+        expect(noIcon.some((s) => s.includes('要有圖示') && !s.includes(INSTRUMENT_FAIL_MARKER)), `${where} 藏起圖示應紅「要有圖示」,實得 ${plain(noIcon)}`)
+        await setIcon('')
+      }
       const restored = await measureNow()
       expect(restored.length === 0, `${where} 還原後應綠,實得 ${plain(restored)}`)
-      console.log(`  (d) ${where}:現況綠 / 改回置中紅 ${centeredBack.length} 筆 / h1 換成 div 紅 / 藏起動作紅 / 還原綠`)
+      console.log(`  (d) ${where}:現況綠 / 改回置中紅 ${centeredBack.length} 筆 / h1 換成 div 紅 / 藏起動作紅${c.fullPage.icon ? ' / 藏起圖示紅' : ''} / 還原綠`)
     }
     // 對話框主體只有空狀態(2026-11-27 H10):同一頁先量現況(綠),再拿掉「內層撐滿可視高」(ScrollArea fillY 的包層 min-height 與內層 min-h-full)
     // = 修前形狀:內層只有內容高、空狀態貼著主體頂 → 必須紅「在可用範圍正中」、不判儀器失效;還原後綠

@@ -1,4 +1,12 @@
 import type { LucideIcon } from 'lucide-react'
+import { CAT_SOLID_TOKENS } from '@/design-system/tokens/categorical-color'
+
+/** 展示和設計原則使用同一張工作區示意圖。 */
+export const WORKSPACE_MEDIA = {
+  from: CAT_SOLID_TOKENS.blue.bg,
+  to: CAT_SOLID_TOKENS.turquoise.bg,
+  label: '工作區',
+} as const
 
 /**
  * Shared media-illustration helper for all Coachmark story files
@@ -11,7 +19,7 @@ import type { LucideIcon } from 'lucide-react'
  * - `bg-black/30` overlay 均勻壓暗:某些 DS primitive 色 lightness 較高
  *   (如 `--color-yellow-6` OKLCH L=0.87),白字直接疊上去會失去 AA 對比。
  *   壓暗 overlay 保證 icon+label 在任何 gradient 色上都 ≥ 4.5:1。
- * - 文字走 `text-on-emphasis`(DS emphasis-surface token)而非半透明 `text-white/90`,
+ * - 文字走 `text-on-emphasis`(DS emphasis-surface token)而非半透明 「text-white/90」,
  *   對齊 DS typography tier + 確保對比。
  */
 export const MediaGradient = ({
@@ -30,7 +38,7 @@ export const MediaGradient = ({
     style={{ background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)` }}
   >
     {/* 均勻壓暗 overlay — 保底白字在任何 gradient 色上都 AA 通過 */}
-    <div className="absolute inset-0 bg-black/30 pointer-events-none" aria-hidden />
+    <div className="absolute inset-0 bg-black/30 pointer-events-none" aria-hidden /* @token-registry-ok: 範例用的壓暗層,疊在任意原料色漸層上保 AA;bg-overlay 是 Dialog 遮罩(α45/α65)不是同一個值,換掉會改範例畫面;2026-12-20 複查:semantic.css 的 --overlay 仍是 black-a45 / a65,理由成立 */ />
     <div className="relative flex flex-col items-center gap-2 text-on-emphasis">
       <Icon size={32} strokeWidth={1.75} />
       <span className="text-body font-medium">{label}</span>

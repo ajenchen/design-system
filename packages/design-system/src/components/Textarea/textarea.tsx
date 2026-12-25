@@ -1,11 +1,11 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { fieldDefaultChromeCompounds } from '@/design-system/components/Field/field-wrapper'
+import { fieldDefaultChromeCompounds, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-system/components/Field/field-types'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
+import { useFieldEmptyDisplay, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
@@ -19,7 +19,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
  * 不同於 Input：
  *   - 沒有固定 field-height（高度由 rows 或 min-h 決定）
  *   - 沒有 startIcon / endAction（textarea 慣例不放 icon）
- *   - readonly 呈現保留邊框與 padding，只改底色，讓多行文字有合理閱讀區
+ *   - readonly 保留 padding、填上 bg-readonly 底色，不畫邊框（同 Input readonly），讓多行文字有清楚的閱讀區
  *   - view 渲染 <div> + white-space:pre-wrap 保留多行文本
  *
  * ── Padding 規則 ───────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatom
  * ── height="fill"(撐滿;2026-12-01 BL-154 甲)──────────────────────────
  * 放在 flex 直欄裡(例:`height="fill"` 對話框的主體寫 `flex flex-col`)時,框長到撐滿那一欄剩下的高度;
  * 欄變矮時縮到 rows 行就不再縮,再矮由外層(對話框主體)捲。撐滿時關掉右下角拖拉手把。
- * 在 Field 裡時經 FieldContext `registerControlHeight` 讓 Field 與控件那一層一起長高(textarea.spec.md「Rows / 高度控制」)。
+ * 在 Field 裡時經公開的 `useFieldFillHeight`(產品自訂控件同一份)讓 Field 與控件那一層一起長高、根帶撐滿欄位的記號(textarea.spec.md「Rows / 高度控制」)。
  */
 
 // Phase B1(2026-05-05):chrome variant(default / naked;`bare` 2026-07-09 退役),mode×chrome 的
@@ -97,7 +97,7 @@ const textareaVariants = cva(
       // (2026-07-09 `bare` chrome × mode compounds 退役已移除;error:true 為 variant-agnostic 保留)
       // (2026-07-09 display×bare / readonly×bare / disabled×bare compounds 退役已移除)
       // naked chrome × mode — cell-as-input substrate(2026-05-06 v14 revert v12)。
-      //   v12 `!absolute -inset-px` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容 → revert v9 baseline + 保留 v13.3
+      //   v12 `「!absolute」 「-inset-px」` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容 → revert v9 baseline + 保留 v13.3
       //   focus !important。focus-visible 用 textarea 自身 selector(focusable element)。
       {
         mode: 'edit',
@@ -125,7 +125,7 @@ const textareaVariants = cva(
       // 高度,文字 anchored to cell.top + cell padding(同視覺結果 Field wrapper autoRow !h-auto)。
       // 此 divergence intentional + documented;非 SSOT violation。
       // 透明框只留上下(2026-11-25,同 field-wrapper.tsx view×naked 條):上下是行高契約,左右那兩條讓字比表頭多 1
-      { mode: 'view', variant: 'naked', className: 'bg-transparent !rounded-none !h-full !resize-none !px-0 !py-0 border-y-[length:var(--field-border-width)] border-transparent !leading-[1.5]' },
+      { mode: 'view', variant: 'naked', className: ['bg-transparent !rounded-none !h-full !resize-none !px-0 !py-0', nakedCellViewBorderY, '!leading-[1.5]'] },
       // 2026-07-16 round16:`readonly×naked` / `disabled×naked` 死格移除(鏡射 field-wrapper.tsx;
       //   DataTable cell 廢 disabled 態 + readonly 從不入 naked,全庫 0 消費)。
     ],
@@ -147,13 +147,13 @@ export interface TextareaProps
    * Visual chrome(正交於 mode);Phase B1(2026-05-05)新增。透傳自 FieldContext.variant,per-prop override。
    * - `'default'` — 完整 chrome(form 場景)
    * (2026-07-09 `bare` variant 退役;naked = cell-as-input substrate,@internal)
-   * - `'naked'` — 完全無 chrome,cell-as-input(host cell 提供 border + focus frame,對齊 Airtable / Notion / Excel cell editing)
+   * - `'naked'` — 完全無 chrome,cell-as-input(host cell 提供 border + focus frame)
    */
   variant?: FieldVariant
   /** Error 狀態（正交於 mode）。border-error + aria-invalid。 */
   error?: boolean
   /**
-   * Edit 態高度隨內容(`field-sizing: content`)。`{ maxRows }` 設上限,超過改捲動。
+   * Edit 態高度隨內容(`field-sizing: content`)。`{ maxRows }` 設上限,超過改捲動;同時寫 `rows` = 最少幾行(沒寫從一行開始)。
    *
    * 為何是能力而非預設:表單 Textarea 的 `rows={3}` 預留高度是刻意的(textarea.spec.md
    * 「rows / min-h」);但 cell-as-input 與 InlineEdit 的 view 態高度由內容決定,edit 若固定
@@ -229,10 +229,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
     const isView = resolvedMode === 'view'
-    const inputId = idProp ?? fieldCtx?.id
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
 
     // ── view mode(+ readonly 空值)純展示,渲染 <div> 取代 <textarea>(white-space:pre-wrap 保留多行) ──
-    // 對齊 Carbon read-only / Cloudscape display-mode
     // 2026-07-08 user 拍板:readonly 空值也走 view-div 顯 '-'(readonly **有值** 仍走下方
     // native <textarea readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
     // 2026-07-13 fix:空值判斷需認得 uncontrolled defaultValue — readonly / view 也要顯示內容,
@@ -265,12 +265,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       form.addEventListener('reset', handleReset)
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // Merge refs(LinkInput setRef idiom,link-input.tsx#setRef)
-    const setRef = React.useCallback((el: HTMLTextAreaElement | null) => {
-      innerRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLTextAreaElement | null>).current = el
-    }, [ref])
+    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    const setRef = useComposedRefs<HTMLTextAreaElement>(innerRef, ref)
 
     // 超過字數上限(同 Input;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現
     const overLimit = useControlOverLimit({
@@ -297,14 +293,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     }, [overLimit.standaloneError])
     const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
     // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。
-    // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高(field.tsx;FieldContext registerControlHeight)
+    // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高、根帶撐滿欄位的記號 —— 走公開的 useFieldFillHeight,
+    // 跟產品自己做的控件同一份(field-context.ts;2026-12-20 BL-775)
     const fill = heightProp === 'fill' && !showDisplaySpan && variant !== 'naked'
-    const registerControlHeight = fieldCtx?.registerControlHeight
-    React.useLayoutEffect(() => {
-      if (!registerControlHeight || !fill) return undefined
-      registerControlHeight('fill')
-      return () => registerControlHeight(null)
-    }, [registerControlHeight, fill])
+    useFieldFillHeight(fill)
     const autoSize = fill ? false : autoSizeProp
 
     if (showDisplaySpan) {
@@ -351,16 +343,22 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         // any-allow: CSS `field-sizing` 尚未進 TypeScript lib.dom,narrow 到 CSSProperties 仍需 cast
         fieldSizing: 'content',
         ...(autoSizeMaxRows === undefined ? {} : { maxHeight: rowsHeight(autoSizeMaxRows) }),
+        ...(rowsProp === undefined ? {} : { '--textarea-min-height': rowsHeight(rowsProp) }),
       } as React.CSSProperties)
       : undefined
     // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)
     const sizingStyle: React.CSSProperties | undefined = fill ? { minHeight: rowsHeight(rows) } : autoSizeStyle
+    // 框的底畫成底圖(`bg-scroller-*`;ScrollArea/scroll-area.spec.md「邊界案例」)。產品只要動到底(class 的 `bg-*`,或 `style` 的 `background*`),
+    // 這一顆就改用一般底色(顏色一樣):底圖會蓋住產品的底色,產品換掉底圖時底下又是透明的。CSS 檔裡的 `background-color` 這裡看不到,要寫成 `background`。
+    const ownFill = /bg-|\[background/.test(className ?? '') || Object.entries(props.style ?? {}).some(([key, value]) => key.startsWith('background') && value !== undefined)
+    const fillClass = (classes: string) => (ownFill ? classes.replace(/(^|\s)bg-scroller-/g, '$1bg-') : classes)
 
     const control = (
       <textarea
         ref={setRef}
         // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
         id={charCount.controlId}
+        aria-labelledby={inputLabelledBy}
         rows={rows}
         value={resolved}
         // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
@@ -375,13 +373,17 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         aria-errormessage={ariaErrorMessage}
         data-field-mode={resolvedMode}
         data-error={isEditable && error ? '' : undefined}
-        className={cn(
+        className={fillClass(cn(
           textareaVariants({ mode: resolvedMode, variant: variant, size, error }),
           // 撐滿:在 flex 直欄裡長高(flex-grow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
           fill && 'grow resize-none',
+          // 自動長高又寫了 rows:框最矮 = rows 行(空的、字少時不縮成一行)。用 class 不用行內 min-height,產品的 `min-h-*` 才照舊蓋得過
+          autoSize && rowsProp !== undefined && 'min-h-[var(--textarea-min-height)]',
           className
-        )}
+        ))}
         {...props}
+        // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+        placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
         // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
         style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
         // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
@@ -428,8 +430,8 @@ export const textareaMeta = {
     md: { typography: 'body' },
     lg: { typography: 'body-lg' },
   },
-  // states 對齊 cva compoundVariants + anatomy ColorMatrix 真實 state 集合;
-  //   text input 無 'active'(按下)視覺態(Material/Polaris/Carbon TextArea 共識)。
+  // states 對齊 cva compoundVariants + Field 規格 ColorMatrix 真實 state 集合;
+  //   text input 無 'active'(按下)視覺態。
   //   'focus-visible' 泛指 focus 態:default chrome 實為 focus-within(滑鼠+鍵盤皆亮),naked chrome
   //   naked chrome 寫 focus-visible: 只因宿主是控件自己(textarea 滑鼠點擊也 match :focus-visible,與 default 等價);
   //   readonly 有值態的焦點長相同編輯態 = 邊框轉主色 1px,但只在鍵盤聚焦時畫、滑鼠點不變(見上方 compoundVariants;2026-11-11)。

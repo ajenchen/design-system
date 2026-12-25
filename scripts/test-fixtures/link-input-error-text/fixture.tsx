@@ -19,6 +19,8 @@
 //   count-over-alone Input 單獨用、allowOverLimit、上限 10 → 離開後「超過上限」那一行畫在計數那一行下面
 //   count-submit     useFormValidation 表單(沒有 <form>,footer 鈕 onClick 送出)、Textarea allowOverLimit、上限 10、一開始就超過 →
 //                    按「送出報價」:算錯、欄位下方「超過上限 N 字」、焦點移到它、onSubmit 沒被呼叫(送出次數記進 data-eti-submitted)
+// 2026-12-24 加「按著指標離開」(form-validation.spec.md 規則 2,BL-1026):
+//   press            單獨用、一開始空白,三顆按鈕緊接在下方 → 閘打不合法的字後直接按按鈕:這一下要落在按鈕上,錯誤放開後才出現
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -54,6 +56,30 @@ function QuoteNoteForm() {
   )
 }
 
+const COMPANY_SITE = 'https://www.acme.com'
+
+/** press:三顆按鈕緊接在網址欄下方(中間沒有間距),錯誤那一行一長出來按鈕就被往下推。
+ *  next = 記次數(閘量「這一下有沒有落在按鈕上」);send = 送出,這格不合法就擋下、把焦點放回網址欄;company = 外部換值 */
+function PressScene() {
+  const [link, setLink] = React.useState('')
+  const [pressed, setPressed] = React.useState(0)
+  const [log, setLog] = React.useState<string[]>([])
+  const hostRef = React.useRef<HTMLDivElement | null>(null)
+  const invalidRef = React.useRef(false)
+  const report = (invalid: boolean) => { invalidRef.current = invalid; setLog((prev) => [...prev, String(invalid)]) }
+  const send = () => { if (invalidRef.current) hostRef.current?.querySelector('input')?.focus(); else setPressed((n) => n + 100) }
+  return (
+    <div ref={hostRef} data-eti="press" data-eti-pressed={pressed} data-eti-press-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column' }}>
+      <LinkInput value={link} onChange={setLink} aria-label="作品集網址" onInvalidChange={report} />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <Button size="sm" data-eti-press="next" onClick={() => setPressed((n) => n + 1)}>下一步</Button>
+        <Button size="sm" data-eti-press="send" onClick={send}>送出</Button>
+        <Button size="sm" data-eti-press="company" onClick={() => setLink((v) => (v === COMPANY_SITE ? `${COMPANY_SITE}/work` : COMPANY_SITE))}>改用公司網站</Button>
+      </div>
+    </div>
+  )
+}
+
 function Fixture() {
   const [typed, setTyped] = React.useState('')
   const [custom, setCustom] = React.useState('週三下午三點 3F 會議室')
@@ -67,7 +93,7 @@ function Fixture() {
   const [shortCode, setShortCode] = React.useState('ACME-2026-Q4-07')
   const [tagline, setTagline] = React.useState('')
   return (
-    <div data-eti-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24, width: 360, padding: 24 }}>
+    <div data-eti-log={log.join('|')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24, width: 360, padding: 24 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}>
       {/* 單獨用的兩個欄位各放在有 gap 的 flex 直欄裡(展示頁的範例區就是這樣):容器的 gap 不得疊進框與說明之間 */}
       <div data-eti="typed" style={STACK}>
         <LinkInput value={typed} onChange={setTyped} aria-label="公司網站" onInvalidChange={(invalid, draft) => setLog((prev) => [...prev, `${invalid}:${draft}`])} />
@@ -136,6 +162,7 @@ function Fixture() {
         <Input value={tagline} onChange={(e) => setTagline(e.target.value)} aria-label="商品標語" maxLength={10} showCount allowOverLimit />
       </div>
       <QuoteNoteForm />
+      <PressScene />
       <div><Button size="sm">下一個欄位</Button></div>
     </div>
   )

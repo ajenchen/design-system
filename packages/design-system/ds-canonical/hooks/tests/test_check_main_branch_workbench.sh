@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_main_branch_workbench.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not executable: $HOOK"; exit 1; }
 
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ] || { echo "❌ mktemp -d failed(TMP_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT
 REPO_MAIN="$TMP_ROOT/repo-main"
@@ -33,7 +33,7 @@ run_hook() {
   local file_path="$1" project_dir="$2" tool="${3:-Edit}"
   local payload stdout_file stderr_file
   payload=$(jq -n --arg fp "$file_path" --arg tool "$tool" '{tool_name:$tool,tool_input:{file_path:$fp}}')
-  stdout_file=$(mktemp); stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$project_dir" bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
   EXIT=$?
@@ -70,7 +70,7 @@ run_hook "$TMP_ROOT/outside.txt" "$REPO_MAIN"
 expect_pass "5. file outside checkout skips"
 
 payload=$(jq -n --arg fp "$REPO_MAIN/README.md" '{tool_name:"Edit",tool_input:{file_path:$fp}}')
-stdout_file=$(mktemp); stderr_file=$(mktemp)
+stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" GOVERNANCE_BYPASS_MAIN_WORKBENCH=1 bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
 EXIT=$?
@@ -82,13 +82,13 @@ expect_pass "6. local recovery override passes"
 # 2026-11-04(待辦 3i):gitignore 命中、沒被追蹤的工作區放行;其餘照擋(兩面對照)
 printf 'tmp/\n*.log\n' > "$REPO_MAIN/.gitignore"
 git -C "$REPO_MAIN" add .gitignore && git -C "$REPO_MAIN" commit -qm ignore
-mkdir -p "$REPO_MAIN/tmp/wip" "$REPO_MAIN/src"
+mkdir -p "$REPO_MAIN/tmp/work" "$REPO_MAIN/src"
 printf 'x\n' > "$REPO_MAIN/src/tracked.ts" && git -C "$REPO_MAIN" add src/tracked.ts
 printf 'forced\n' > "$REPO_MAIN/tmp/forced.md" && git -C "$REPO_MAIN" add -f tmp/forced.md
 git -C "$REPO_MAIN" commit -qm tracked
-run_hook "$REPO_MAIN/tmp/wip/notes.md" "$REPO_MAIN" Write
+run_hook "$REPO_MAIN/tmp/work/notes.md" "$REPO_MAIN" Write
 expect_pass "7. main 上寫 gitignore 的 tmp/ 工作檔 → 放行"
-run_hook "tmp/wip/notes.md" "$REPO_MAIN"
+run_hook "tmp/work/notes.md" "$REPO_MAIN"
 expect_pass "8. 相對路徑的 gitignore 工作檔 → 放行"
 run_hook "$REPO_MAIN/src/tracked.ts" "$REPO_MAIN"
 expect_block "9. 對照組:main 上改受追蹤檔 → 仍擋"
@@ -104,8 +104,8 @@ expect_block "13. 對照組:main 上新建沒被 ignore 的檔 → 仍擋"
 NO_PY_BIN="$TMP_ROOT/no-python-bin"
 mkdir -p "$NO_PY_BIN"
 for tool in jq git cat dirname; do ln -s "$(command -v "$tool")" "$NO_PY_BIN/$tool"; done
-payload=$(jq -n --arg fp "$REPO_MAIN/tmp/wip/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
-stdout_file=$(mktemp); stderr_file=$(mktemp)
+payload=$(jq -n --arg fp "$REPO_MAIN/tmp/work/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
+stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$NO_PY_BIN" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"
 EXIT=$?
@@ -119,7 +119,7 @@ run_write() {
   local file_path="$1" content="$2" path_override="${3:-}"
   local payload stdout_file stderr_file
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" '{tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')
-  stdout_file=$(mktemp); stderr_file=$(mktemp)
+  stdout_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); stderr_file=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   if [ -n "$path_override" ]; then
     printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$REPO_MAIN" PATH="$path_override" /bin/bash "$HOOK" >"$stdout_file" 2>"$stderr_file"

@@ -1,19 +1,18 @@
 #!/bin/bash
 # Tests for stop_repository_text_checks.sh
-# 2026-11-17 /knowledge-prune:原 test_stop_audit_content_quality.sh、test_stop_extract_canonical_rules.sh、
-# test_stop_repository_command_context.sh 三份合併;每條規則的「有缺口會出聲 / 沒缺口靜默 / 指令失敗可見」
-# 兩面都保留,另加「兩條同時出聲」與「一條失敗不吞掉另一條」。
+# 三面:有問題會出聲 / 沒問題靜默 / 指令失敗看得見。2026-12-23 拿掉規則關鍵字抽取那一段(從來不出聲),對應的格一起拿掉,
+# 補一格確認結束時不再叫那支程式。
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../stop_repository_text_checks.sh"
 ORIGINAL_PATH="$PATH"
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "$TMP_ROOT" ] && [ -d "$TMP_ROOT" ] || { echo "FATAL: mktemp failed"; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT HUP INT TERM
 mkdir -p "$TMP_ROOT/bin" "$TMP_ROOT/project/scripts"
 
-# Fake node:依被叫的腳本分流,兩條規則各自有模式。
+# Fake node:只認內容品質檢查;被叫去跑別的腳本 → exit 31(會變成一則「執行失敗」的訊息)。
 FAKE_NODE="$TMP_ROOT/bin/node"
 printf '%s\n' '#!/bin/bash' \
   'case "$(basename "$1")" in' \
@@ -23,13 +22,6 @@ printf '%s\n' '#!/bin/bash' \
   '      silent) printf "ordinary output\\n" ;;' \
   '      failure) printf "synthetic command failure\\n" >&2; exit 17 ;;' \
   '      *) exit 19 ;;' \
-  '    esac ;;' \
-  '  extract-canonical-rules.mjs) MODE="${FAKE_RULES_MODE:-silent}"' \
-  '    case "$MODE" in' \
-  '      message) printf "noise\\nGAPS: synthetic rule gap\\nkeywords missing: synthetic\\n" ;;' \
-  '      silent) printf "ordinary output\\n" ;;' \
-  '      failure) printf "synthetic extraction failure\\n" >&2; exit 23 ;;' \
-  '      *) exit 29 ;;' \
   '    esac ;;' \
   '  *) exit 31 ;;' \
   'esac' > "$FAKE_NODE"
@@ -41,11 +33,11 @@ pass() { printf '  PASS  %s\n' "$1"; PASS=$((PASS+1)); }
 fail() { printf '  FAIL  %s\n' "$1"; FAIL=$((FAIL+1)); }
 
 run_hook() {
-  local cq="$1" rules="$2"
-  STDOUT_FILE=$(mktemp); STDERR_FILE=$(mktemp)
+  local cq="$1"
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '{"hook_event_name":"Stop","last_assistant_message":"fixture"}\n' \
-    | PATH="$TMP_ROOT/bin:$ORIGINAL_PATH" FAKE_CQ_MODE="$cq" FAKE_RULES_MODE="$rules" \
+    | PATH="$TMP_ROOT/bin:$ORIGINAL_PATH" FAKE_CQ_MODE="$cq" \
       GOVERNANCE_PROJECT_DIR="$TMP_ROOT/project" bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"
   EXIT_CODE=$?
   set -e
@@ -56,67 +48,42 @@ msg_has() { printf '%s' "$STDOUT_TEXT" | jq -e --arg n "$1" '.governanceContext.
 
 if bash -n "$HOOK"; then pass 'syntax is valid'; else fail 'syntax is valid'; fi
 
-run_hook silent silent
+run_hook silent
 if [ "$EXIT_CODE" = 0 ] && [ -z "$STDOUT_TEXT" ] && [ -z "$STDERR_TEXT" ]; then
-  pass 'both checks clean → silent'
+  pass 'check clean → silent, and no other script is launched'
 else
-  fail "both checks clean → silent (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
+  fail "check clean → silent (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
 fi
 
-run_hook message silent
-if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'Content-quality Stop check:' && msg_has '[P0] synthetic finding' \
-  && ! msg_has '✅ checked' && ! msg_has 'Canonical-rule extraction'; then
-  pass 'content-quality finding alone is reported (green line filtered)'
-else
-  fail "content-quality finding alone (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
-fi
-
-run_hook silent message
-if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'Canonical-rule extraction Stop check:' && msg_has 'GAPS: synthetic rule gap' \
-  && ! msg_has 'Content-quality'; then
-  pass 'canonical-rule gap alone is reported'
-else
-  fail "canonical-rule gap alone (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
-fi
-
-run_hook message message
-if [ "$EXIT_CODE" = 0 ] && msg_has '[P0] synthetic finding' && msg_has 'GAPS: synthetic rule gap' \
+run_hook message
+if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'Content-quality Stop check:' && msg_has '[P0] synthetic finding' && ! msg_has '✅ checked' \
   && printf '%s' "$STDOUT_TEXT" | jq -e 'keys == ["governanceContext"] and (.governanceContext | keys == ["hookEventName", "message"]) and .governanceContext.hookEventName == "Stop" and (.governanceContext.message | type == "string")' >/dev/null; then
-  pass 'both findings share one exact provider-neutral JSON envelope'
+  pass 'a finding is reported in one exact provider-neutral JSON envelope (green line filtered)'
 else
-  fail "both findings share one envelope ($STDOUT_TEXT)"
+  fail "finding reported (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
 fi
 
-run_hook failure message
-if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'execution failed (exit 17)' && msg_has 'synthetic command failure' \
-  && msg_has 'GAPS: synthetic rule gap'; then
-  pass 'content-quality command failure is visible and does not swallow the other check'
+run_hook failure
+if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'execution failed (exit 17)' && msg_has 'synthetic command failure'; then
+  pass 'a command failure is visible without becoming a false blocker'
 else
-  fail "content-quality failure visible (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
-fi
-
-run_hook silent failure
-if [ "$EXIT_CODE" = 0 ] && [ -z "$STDERR_TEXT" ] && msg_has 'execution failed (exit 23)' && msg_has 'synthetic extraction failure'; then
-  pass 'canonical-rule command failure is visible without becoming a false blocker'
-else
-  fail "canonical-rule failure visible (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
+  fail "command failure visible (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
 fi
 
 # 真 node + 專案內 fixture 腳本(原 test_stop_repository_command_context.sh):repository command 被 JSON 包好
 REAL="$TMP_ROOT/real"
 mkdir -p "$REAL/scripts/gates/static" "$REAL/scripts/tools"
 printf 'console.log("[P0] fixture content drift")\n' > "$REAL/scripts/gates/static/audit-content-quality.mjs"
-printf 'console.log("GAPS fixture canonical keyword")\n' > "$REAL/scripts/tools/extract-canonical-rules.mjs"
 STDOUT_TEXT=$(printf '{"hook_event_name":"Stop","last_assistant_message":"fixture"}\n' | GOVERNANCE_PROJECT_DIR="$REAL" bash "$HOOK" 2>/dev/null)
-if msg_has '[P0] fixture content drift' && msg_has 'GAPS fixture canonical keyword'; then
-  pass 'real repository commands are JSON-wrapped'
+if msg_has '[P0] fixture content drift'; then
+  pass 'the real repository command is JSON-wrapped'
 else
-  fail "real repository commands are JSON-wrapped ($STDOUT_TEXT)"
+  fail "the real repository command is JSON-wrapped ($STDOUT_TEXT)"
 fi
 
 # ── BL-520(2026-12-15):讀的東西沒變就不跑 ─────────────────────────────────────────
 # 真 node + 真的 scripts/tools/skip-when-inputs-unchanged.mjs + git fixture(功能狀態目錄要有 Git 目錄與 adapter 給的 runtime root)。
-# 兩支替身照真腳本的讀法:內容品質替身列 stories/ 再逐檔讀(相對 cwd),規則替身讀 rules.md 與 GOVERNANCE_CORPUS_ROOT。
+# 替身照真腳本的讀法:列 stories/ 再逐檔讀(相對 cwd),另外讀一個環境變數 GOVERNANCE_CORPUS_ROOT。
 # 「讀哪些檔」不在測試裡列:由工具跑的時候量,這裡只改檔、看出不出聲。
 SKIP_TOOL_SOURCE="$SCRIPT_DIR/../../../../../scripts/tools/skip-when-inputs-unchanged.mjs"
 FIX="$TMP_ROOT/skip"
@@ -124,21 +91,16 @@ mkdir -p "$FIX/scripts/gates/static" "$FIX/scripts/tools" "$FIX/stories"
 cp "$SKIP_TOOL_SOURCE" "$FIX/scripts/tools/skip-when-inputs-unchanged.mjs"
 cat > "$FIX/scripts/gates/static/audit-content-quality.mjs" <<'JS'
 import { readdirSync, readFileSync } from 'node:fs'
+const corpus = process.env.GOVERNANCE_CORPUS_ROOT || 'default'
 for (const name of readdirSync('stories').sort()) {
   const text = readFileSync(`stories/${name}`, 'utf8')
   if (name === 'crash') throw new Error('fixture crash')
-  if (text.includes('BAD')) console.log(`[P1] fixture finding ${name}: ${text.trim()}`)
+  if (text.includes('BAD')) console.log(`[P1] fixture finding ${name}: ${text.trim()} (${corpus})`)
 }
 console.log('checked')
 JS
-cat > "$FIX/scripts/tools/extract-canonical-rules.mjs" <<'JS'
-import { readFileSync } from 'node:fs'
-const corpus = process.env.GOVERNANCE_CORPUS_ROOT || 'default'
-if (readFileSync('rules.md', 'utf8').includes('GAP')) console.log(`GAPS fixture gap (${corpus})`)
-JS
 printf 'BAD one\n' > "$FIX/stories/a.story"
-printf 'fine\n' > "$FIX/rules.md"
-printf 'not read by either check\n' > "$FIX/README.md"
+printf 'not read by the check\n' > "$FIX/README.md"
 git -C "$FIX" init -q
 STATE_FILE="$FIX/.git/governance-runtime/stop-repository-text-checks-inputs.json"
 BEFORE_STATUS=$(git -C "$FIX" status --porcelain --untracked-files=all)
@@ -153,9 +115,9 @@ run_skip() {
 quiet() { [ "$EXIT_CODE" = 0 ] && [ -z "$STDOUT_TEXT" ] && [ -z "$STDERR_TEXT" ]; }
 
 run_skip
-if [ "$EXIT_CODE" = 0 ] && msg_has '[P1] fixture finding a.story: BAD one' && ! msg_has 'Canonical-rule' && [ -f "$STATE_FILE" ] \
-  && jq -e 'has("audit-content-quality") and has("extract-canonical-rules")' "$STATE_FILE" >/dev/null; then
-  pass 'BL-520 first run: both checks run, finding reported, inputs recorded under .git/governance-runtime'
+if [ "$EXIT_CODE" = 0 ] && msg_has '[P1] fixture finding a.story: BAD one' && [ -f "$STATE_FILE" ] \
+  && jq -e 'keys == ["audit-content-quality"]' "$STATE_FILE" >/dev/null; then
+  pass 'BL-520 first run: the check runs, finding reported, inputs recorded under .git/governance-runtime'
 else
   fail "BL-520 first run (exit=$EXIT_CODE stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"
 fi
@@ -166,7 +128,7 @@ else
 fi
 
 run_skip
-if quiet; then pass 'BL-520 nothing the checks read changed → neither runs, silent'; else fail "BL-520 unchanged → silent (stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"; fi
+if quiet; then pass 'BL-520 nothing the check read changed → it does not run, silent'; else fail "BL-520 unchanged → silent (stdout=$STDOUT_TEXT stderr=$STDERR_TEXT)"; fi
 
 # 同大小改寫、再把 mtime 撥回原值(rsync -a / touch -r 那一型):大小與 mtime 都跟紀錄一樣,只剩 ctime 會變
 touch -r "$FIX/stories/a.story" "$TMP_ROOT/a.story.times"
@@ -179,11 +141,11 @@ if quiet; then pass 'BL-520 after that run, unchanged again → silent'; else fa
 
 printf 'edited\n' >> "$FIX/README.md"
 run_skip
-if quiet; then pass 'BL-520 a file neither check reads changed → still silent'; else fail "BL-520 unread file (stdout=$STDOUT_TEXT)"; fi
+if quiet; then pass 'BL-520 a file the check does not read changed → still silent'; else fail "BL-520 unread file (stdout=$STDOUT_TEXT)"; fi
 
 printf '// rule changed\n' >> "$FIX/scripts/gates/static/audit-content-quality.mjs"
 run_skip
-if msg_has '[P1] fixture finding a.story: BAD two' && ! msg_has 'Canonical-rule'; then
+if msg_has '[P1] fixture finding a.story: BAD two'; then
   pass 'BL-520 the check program itself changed → it runs again'
 else
   fail "BL-520 check program changed (stdout=$STDOUT_TEXT)"
@@ -191,21 +153,14 @@ fi
 
 printf 'fine\n' > "$FIX/stories/b.story"
 run_skip
-if msg_has '[P1] fixture finding a.story: BAD two' && ! msg_has 'Canonical-rule'; then
+if msg_has '[P1] fixture finding a.story: BAD two'; then
   pass 'BL-520 a new file in a listed directory → content-quality runs again'
 else
   fail "BL-520 new file in listed directory (stdout=$STDOUT_TEXT)"
 fi
 
-printf 'GAP here\n' > "$FIX/rules.md"
-run_skip
-if msg_has 'GAPS fixture gap (one)' && ! msg_has 'Content-quality'; then
-  pass 'BL-520 only the check whose input changed runs (rules.md → extraction only)'
-else
-  fail "BL-520 per-check inputs (stdout=$STDOUT_TEXT)"
-fi
 CORPUS=two run_skip
-if msg_has 'GAPS fixture gap (two)' && ! msg_has 'Content-quality'; then
+if msg_has 'BAD two (two)'; then
   pass 'BL-520 an environment variable the check read changed → runs again'
 else
   fail "BL-520 env change (stdout=$STDOUT_TEXT)"

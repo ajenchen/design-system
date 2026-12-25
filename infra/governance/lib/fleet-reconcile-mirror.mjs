@@ -1,5 +1,15 @@
+// fleet-reconcile-mirror.mjs — 由人手動用:沒有任何程式、CI 步驟或 npm 指令呼叫它,只有 reconcile-github.test.mjs 匯入它。
+//
+// 什麼情況下用:要把 reconcile 的 journal 另存一份到「只能追加、保存期限內刪不掉」的異地儲存,並親手驗收對方的回條時。
+//   它做三件事:組出送過去的請求;驗回條(是不是這一筆、保存夠不夠久、Ed25519 簽章);請對方讀回事件鏈尾端,跟本機逐欄比對。
+// 怎麼用:沒有命令列入口,也不自己連線 —— 寫一小段 node 匯入,異地儲存的身分(FLEET_RECONCILE_MIRROR_IDENTITY_KEYS)與收送由你帶進來。
+//   現在的 journal 不帶異地身分,要傳 `{ ...journal, mirrorIdentity }`。
+//
+// 平常的路:infra/governance/bin/reconcile-github.mjs(--apply / --recover-journal / --rollback-journal)。它的紀錄只寫在本機並讀回
+//   (evidenceDurabilityClass = local-content-addressed-fsync-v1),不送異地,也不經過這裡;本機紀錄不能當成異地耐久證據(infra/governance/README.md「Safety invariants」)。
+
 import { createPublicKey, randomUUID, verify as verifySignature } from 'node:crypto'
-import { invariant, sha256, stableStringify } from './common.mjs'
+import { assertClosedKeys, invariant, sha256, stableStringify } from './common.mjs'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 
@@ -102,11 +112,6 @@ const HEAD_VERIFICATION_REQUEST_KEYS = Object.freeze([
   'requestDigest',
 ])
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-
-function assertClosedKeys(value, allowed, message) {
-  invariant(value && typeof value === 'object' && !Array.isArray(value), message)
-  for (const key of Object.keys(value)) invariant(allowed.has(key), `${message}: unexpected field ${key}`)
-}
 
 export function fleetReconcileMirrorReceiptDigest(receipt) {
   const unsigned = clone(receipt)

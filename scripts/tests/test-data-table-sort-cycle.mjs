@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」 sha:ed780e8d540e
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「判定唯一住所 `lib/sort-cycle.ts` `nextSorting`(表頭點擊、Enter / Space、Shift 版、⌄ 選單三項全部呼叫這一支)」 sha:ed780e8d540e
- * @implements-reviewed 2026-12-12: 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「循環**兩態** —— 點已排序的欄只在升冪 ↔ 降冪之間切,點表頭永遠不會變成沒排序」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「判定唯一住所 `lib/sort-cycle.ts` `nextSorting`(表頭點擊、Enter / Space、Shift 版、⌄ 選單三項全部呼叫這一支)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「**逐欄關掉的能力,選單就不列那一項**」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Filterable column 判定 「| Accessor + `meta.filterable: false`(或 `enableColumnFilter: false`)| ❌ opt-out,⌄ 選單的「依此欄篩選」一起收起 |」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「不是只有時間的欄(面板裡選不到,`lib/column-meta.ts` `canStartColumnFilter`)」
  * @gate-contract
  *   保證: DataTable 表頭排序的判定(components/DataTable/lib/sort-cycle.ts `nextSorting`)對每一種狀態轉移都回
  *        data-table.spec.md「Multi-sort header」列寫的那個結果(user 2026-11-11 R16 定案):
@@ -22,7 +24,7 @@
  *        沒給的鍵回預設」由 i18n-labels-override-invariant 量 —— 2026-12-01 前這裡驗的是面板自己的 `resolveDataTableSortManagerLabels`,已併掉)、
  *        13 個鍵每個都有被讀,而且原始碼的字串 / JSX 文字裡**沒有任何寫死的中文**(註解不算;拖曳播報的種類 2026-12-01 起傳 `'sort'`)。
  *        **⌄ 選單的項目**(2026-11-27,workspace H42;lib/column-menu.ts `columnMenuGroups` + sort-cycle.ts `columnMenuSortItems`):
- *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
+ *        沒有任何項目不畫 ⌄、分隔線只在兩組之間、整張表 `enableColumnMenu={false}` 每一欄都不畫 ⌄(判定表 7,10 格);逐欄關掉篩選 / 欄寬時選單、把手、篩選面板一起收起(判定表 8,10 格);只有時間的欄不列「依此欄篩選…」(判定表 7b,2026-12-22;修前選了打開的是一條別欄的條件);呼叫端觸發鈕與選單讀同一份清單、字走 tableLabels(labels → I18nProvider → 預設)、
  *        播報與順位描述拿同一份 tableLabels、表頭不自己判項目出不出。瀏覽器裡畫出來的樣子由 data-table-multi-sort-invariant.mjs C 段量。
  *   紅: 判定表任一格與純函式輸出不符即 exit 1(判定表列的是**期望值**,不是抄輸出);
  *        `--selftest` 換上兩份修前的行為當對照組,判定表對每一份都必須抓到 ≥ 4 格不符,抓不到 = 判定表沒在驗這條規則 → exit 1:
@@ -42,10 +44,19 @@
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { registerHooks } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import * as real from '../../packages/design-system/src/components/DataTable/lib/sort-cycle.ts'
-import * as columnMenu from '../../packages/design-system/src/components/DataTable/lib/column-menu.ts'
+
+// 原始碼用 `@/design-system/…` 引共用小工具(sort-cycle.ts 的 formatCount):純 node 不認得這個別名,照 tsconfig 的 paths 轉成原始檔
+registerHooks({
+  resolve: (specifier, context, next) => (specifier.startsWith('@/design-system/')
+    ? next(new URL(`../../packages/design-system/src/${specifier.slice('@/design-system/'.length)}.ts`, import.meta.url).href, context)
+    : next(specifier, context)),
+})
+const real = await import('../../packages/design-system/src/components/DataTable/lib/sort-cycle.ts')
+const columnMenu = await import('../../packages/design-system/src/components/DataTable/lib/column-menu.ts')
+const { canStartColumnFilter } = await import('../../packages/design-system/src/components/DataTable/lib/column-meta.ts')
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -413,6 +424,42 @@ let fail = runTables(real)
 fail += checkManagerLabels(real, readManagerSrc())
 fail += checkColumnMenu(realColumnMenuView)
 
+// ── 判定表 8:逐欄關掉的能力,⌄ 選單、欄寬把手與篩選面板都收起(2026-12-22;修前選單只看整張表,關掉篩選或欄寬的欄照樣列出那一項)──
+const COLUMN_SWITCH_TABLE = [
+  ['篩選:什麼都沒寫 → 可以', 'columnAllowsFilter', {}, {}, true],
+  ['篩選:enableColumnFilter: false → 收起', 'columnAllowsFilter', { enableColumnFilter: false }, {}, false],
+  ['篩選:meta.filterable: false → 收起', 'columnAllowsFilter', { meta: { filterable: false } }, {}, false],
+  ['篩選:整張表 enableColumnFilters: false → 照列(篩選面板不走 TanStack 的逐欄篩選)', 'columnAllowsFilter', {}, { enableColumnFilters: false }, true],
+  ['篩選:整張表 enableFilters: false → 照列', 'columnAllowsFilter', {}, { enableFilters: false }, true],
+  ['篩選:關的是欄寬 → 不受影響', 'columnAllowsFilter', { enableResizing: false, meta: { resizable: false } }, {}, true],
+  ['欄寬:什麼都沒寫 → 可以', 'columnAllowsResize', {}, {}, true],
+  ['欄寬:meta.resizable: false → 收起', 'columnAllowsResize', { meta: { resizable: false } }, {}, false],
+  ['欄寬:enableResizing: false → 收起', 'columnAllowsResize', { enableResizing: false }, {}, false],
+  ['欄寬:關的是篩選 → 不受影響', 'columnAllowsResize', { enableColumnFilter: false, meta: { filterable: false } }, {}, true],
+]
+for (const [name, fn, column, options, want] of COLUMN_SWITCH_TABLE) {
+  const got = columnMenu[fn]?.(column, options)
+  if (got !== want) fail++
+  console.log(`${got === want ? '✓' : '✗'} 逐欄開關 ${name}${got === want ? '' : `:期望 ${want} 實得 ${got}`}`)
+}
+
+// ── 判定表 7b:哪些欄能新設篩選條件(lib/column-meta.ts `canStartColumnFilter`;篩選面板的欄位選單與 ⌄「依此欄篩選…」同一支)──
+const FILTER_START_TABLE = [
+  ['沒寫 meta 的欄', undefined, true], ['文字欄', { type: 'text' }, true], ['日期時間欄', { type: 'datetime' }, true],
+  ['只有時間的欄(還沒有自己的條件)', { type: 'time' }, false],
+]
+const checkFilterStart = (can) => FILTER_START_TABLE.filter(([, meta, want]) => can(meta) !== want).map(([name]) => name)
+{
+  const bad = checkFilterStart(canStartColumnFilter)
+  if (bad.length) fail++
+  console.log(`${bad.length ? '✗' : '✓'} 能新設篩選條件的欄 ${FILTER_START_TABLE.length} 格${bad.length ? ` | 不符:${bad.join('、')}` : ''}`)
+  if (SELFTEST) {
+    // 對照組 = 修前的 ⌄(有接篩選、沒關掉就列)
+    const caught = checkFilterStart(() => true).length
+    if (caught !== 1) fail++
+    console.log(`${caught === 1 ? '✓' : '✗'} selftest:修前「沒關掉就列」抓到 ${caught} 格`)
+  }
+}
 // ── 呼叫端真的消費這支判定、值由誰算(M37 / M32:判定表測的若是平行實作,或呼叫端交的值另外推,等於沒測)──
 // `--src=<檔>`:改讀另一份 data-table.tsx(對照組用:拿修前那份來跑,呼叫端這段必須紅)
 const srcArg = process.argv.find((a) => a.startsWith('--src='))?.slice('--src='.length)
@@ -420,7 +467,7 @@ const src = readFileSync(srcArg ?? join(ROOT, 'packages/design-system/src/compon
 const must = [
   ['「之前」= 表格此刻的排序(TanStack v9 `table.store.state`,v8 名 `getState()`),交給 nextSorting 與播報的是同一個值', /const previous = table\.(?:getState\(\)|store\.state)\.sorting \?\? \[\]\s*\n\s*const next = nextSorting\(previous, columnId, action\)\s*\n\s*table\.setSorting\(next\)\s*\n\s*setSortAnnouncement\(sortChangeAnnouncement\(previous, next, columnId,/],
   ['additive 由 Shift + 表允許 + 欄允許多重排序算出,表頭點擊 / 鍵盤經 nextSorting', /const additive = shiftKey && enableMultiSort && header\.column\.getCanMultiSort\(\)\s*\n\s*applyHeaderSorting\(header\.column\.id, \{ kind: 'activate', additive \}\)/],
-  ['點擊帶 Shift', /onClick=\{canSort \? \(e\) => activateSort\(e\.shiftKey\)/],
+  ['點擊帶 Shift;落在標題自己的提示上、拖欄之後補送的那一下不算', /onClick=\{canSort \? \(e\) => \{ if \(pressLandedInDom\(e\) && !columnDragRelease\.isRelease\(e\)\) activateSort\(e\.shiftKey\) \}/],
   ['Enter / Space 帶 Shift(與點擊同一支)', /if \(e\.key === 'Enter' \|\| e\.key === ' '\) \{ e\.preventDefault\(\); activateSort\(e\.shiftKey\) \}/],
   // ⌄ 選單(2026-11-27 H42 起項目清單只有一份):出不出經 columnMenuGroups(排序組 = columnMenuSortItems,內含 columnMenuShows… 兩支判定);
   // 觸發鈕與選單內容讀同一份 `columnMenu`;每一項做什麼在 runColumnMenuItem 的 switch,排序三項經 nextSorting
@@ -428,6 +475,9 @@ const must = [
   ['⌄ 觸發鈕只在清單有項目時畫(與選單內容讀同一份)', /\{columnMenu\.length > 0 && <ItemSuffix data-col-menu/],
   ['整張表開關 enableColumnMenu 交給同一份清單(預設 true)', /enableColumnMenu = true,/],
   ['清單的 enabled = enableColumnMenu', /enabled: enableColumnMenu,/],
+  ['「依此欄篩選」看這一欄有沒有關掉篩選', /canFilter: Boolean\(onColumnFilterTrigger\) && columnAllowsFilter\(header\.column\.columnDef\) &&/],
+  ['「自動調整寬度」與欄寬把手看同一支開關', /canAutoFit: canResizeColumn\(header\.column\)[\s\S]*const isResizable = canResizeColumn\(header\.column\)/],
+  ['「依此欄篩選…」只在面板選得到這一欄時列(canStartColumnFilter)', /columnDef\) && canStartColumnFilter\(header\.column\.columnDef\.meta\),/],
   ['分隔線只畫在組與組之間', /\{columnMenu\.map\(\(group, groupIndex\) => \([\s\S]{0,80}\{groupIndex > 0 && <DropdownMenuSeparator \/>\}/],
   ['⌄ 選單「升冪排序」:按了經 nextSorting set asc', /case 'sortAscending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'asc' \}\)/],
   ['⌄ 選單「降冪排序」:按了經 nextSorting set desc', /case 'sortDescending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'desc' \}\)/],
@@ -451,6 +501,9 @@ for (const [name, re] of forbid) { const hit = re.test(src); if (hit) fail++; co
 const setSortingCalls = (src.match(/table\.setSorting\(/g) || []).length
 if (setSortingCalls !== 1) fail++
 console.log(`${setSortingCalls === 1 ? '✓' : '✗'} 呼叫端 table.setSorting 只有一處(applyHeaderSorting),沒有繞過 nextSorting 的入口 | 實得 ${setSortingCalls} 處`)
+
+const panelSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table-filter-panel.tsx'), 'utf8')
+if (!/closed: !columnAllowsFilter\(col\),/.test(panelSrc)) { fail++; console.log('✗ 篩選面板沒有讀同一支 columnAllowsFilter') } else console.log('✓ 篩選面板與 ⌄ 選單讀同一支 columnAllowsFilter')
 
 console.log(fail ? `✗ ${fail} 項不符` : '✅ 表頭排序判定表 PASS')
 process.exit(fail ? 1 : 0)

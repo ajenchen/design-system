@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR」 sha:ce8a2484b1a0
- * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`」 sha:ce8a2484b1a0
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR」
+ * @implements packages/design-system/src/components/DateGrid/date-grid.spec.md#週起始日 「唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`」
  * @gate-contract
  *   保證: 「這個語系的一週從哪天開始」只有一條規則(lib/date-locale.ts `resolveWeekStartsOn`;user 2026-11-24 選「跟語系的 CLDR (Recommended)」):
  *        有傳 weekStartsOn 就用它,沒傳時語系 → CLDR —— 先 Intl.Locale `getWeekInfo()`(舊版的 `weekInfo` 屬性也認),沒有就查內建 CLDR 表,
@@ -39,6 +39,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SELFTEST_STALE_MARKER } from '../lib/selftest-stale-marker.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const DS = 'packages/design-system/src'
@@ -358,7 +359,9 @@ function checkFilter(evaluateTree) {
 }
 
 // ── 消費端:真的呼叫這一支、舊形狀不在 ────────────────────────────────────────────────────────────────
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+const stripComments = (src) => maskComments(src, { kind: 'tsx' })
+// 對照組(BL-817 同族):註解記號在字串裡、違規在後面看得到;註解裡的字看不到
+if (!stripComments("const accept = 'image/*'\nconst weekStartsOn = 1\n/* 說明 */").includes('weekStartsOn') || stripComments('// weekStartsOn\n/* weekStartsOn */').includes('weekStartsOn')) { console.error('✗ 對照組失效:剝註解的判法壞了'); process.exit(1) }
 const count = (src, needle) => src.split(needle).length - 1
 const IMPORT_FROM_LIB = /from '@\/design-system\/lib\/date-locale'/
 // 2026-12-03 BL-018:Calendar 本體拆檔(狀態與接線留在 calendar.tsx,其餘逐字搬到同資料夾的 @internal 檔;例:Home / End 的 startOfWeek / endOfWeek

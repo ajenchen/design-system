@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q 「prepublish 攔「ship 出去裝不起來」」 sha:46c72be88321
- * @implements-reviewed 2026-12-12: 段內「該用 token(縮放)vs 刻意固定」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+ * @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group Q 「prepublish 攔「ship 出去裝不起來」」
  * @gate-contract
  *   保證: 本 commit 打包的 DS + storybook-config 在全新、**不鎖版**的最小專案(react@19 / vite@7 / tailwind@4)裝得起來、
  *         vite build 過;出貨檔含 ds-canonical 與 scoped AGENTS/CLAUDE、bin qijenchen-ds-init 可執行且開出的產品 repo 釘剛打包的版號
- *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。2026-12-07 起每個 PR 在 ci.yml
- *         verify-fresh-consumer 跑(BL-279 規格 (4);原本只在叫 deep audit 時才跑,第 87 項)。
+ *         —— 抓「裝完才發現少宣告的 peer」(beta.1–10 的 lucide-react / react-is 類)。每個 PR 在 ci.yml
+ *         pack-release-candidate 跑(BL-279 規格 (4);也是 deep audit 第 87 項)。
  *         Step 6(2026-12-11 BL-429 s0 / s6,協調者採乙案):DS 開發提醒走消費端整條路 —— 裝好的 DS(dist/lib/dev-warnings.js)、
  *         消費端自己的 Vite 建置、消費端認領檔:正式建置不帶提醒的收集器名與登記表字句、開發模式建置帶;只存在暫存資料夾的夾具 app
  *         (明寫置中、換行欄、列高會變的一張表)經 scripts/audit-consumer-a11y.mjs 四面判定。
- *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
+ *   紅: 任一步失敗即 exit 1 並印該步:Step 0 鏡像漂移 / Step 3 安裝 / 4.5 出貨清單指名缺哪個檔 / 4.55 出貨程式引用了自己沒宣告的套件 / 4.6 bin 沒裝、執行失敗或釘錯版號 /
  *       Step 5 vite build(附完整輸出)/ Step 6 正式建置帶了提醒字句、開發模式建置沒帶,或四面任一面不符(印該面與稽核輸出);
  *       夾具的中文不是由真的中文字型畫(scripts/lib/cjk-font-probe.mjs probeCjkFont;夾具靠中文換行撐高一列)= 儀器失效,四面不跑。
- *       Step 0–5 弄壞一次看它紅的兩面對照組**還沒做**(本機 npm 封閉跑不了;接進 PR CI 時記為 BL-279 待補);Step 6 本身就是兩面對照
+ *       Step 0–5 逐步弄壞一次(2026-12-23,拋棄式副本、真的連 registry,每種弄壞還原後 git 乾淨):產生檔尾加一個空白 → Step 0 指名該檔;
+ *       相依版號改成不存在的 → Step 3 npm ETARGET;出貨清單排除 ds-canonical/commands → 4.5 指名;拿掉 lucide-react 或 @dnd-kit/sortable
+ *       的宣告 → 4.55 指名;拿掉 bin → 4.6「not installed」;bin 一啟動就 exit 3 → 4.6「執行失敗」;拿掉 styles/tokens 出口 → Step 5。
+ *       4.55 每次跑都自帶對照(拿掉一個宣告要點名它,點不到 = INSTRUMENT-FAIL)。Step 6 本身就是兩面對照
  *       (沒認領 → 紅且指名 datatable/middle-row-height-varies;改 top → 綠;認領 → 綠且照印;拿掉認領 → 紅)。
  *   綠: 六步都過才 exit 0。安裝刻意不鎖版、跟 registry 最新相容版走,結果會隨上游變 —— 上游 peer 變了就該紅,這正是它要抓的;
  *       網路失敗也是 exit 1(不分「上游壞」與「連不上」,紅了先看 Step 3 輸出)。
@@ -88,7 +90,8 @@ console.log('  packed:', dsTgz, sbTgz)
 console.log('=== Step 2: fresh consumer project ===')
 const consumerDir = mkdtempSync(join(tmpdir(), 'ds-dogfood-consumer-'))
 console.log('  consumer:', consumerDir)
-runNpm(['init', '-y'], { cwd: consumerDir })
+// 直接寫,不跑 `npm init`:它會載入 promzard(GHSA-fc4x-77cm-c82f,沒有修正版);認列的依據之一就是我們沒有任何地方跑它
+writeFileSync(join(consumerDir, 'package.json'), `${JSON.stringify({ name: 'ds-dogfood-consumer', version: '1.0.0', private: true }, null, 2)}\n`)
 
 // Step 3: install
 console.log('=== Step 3: install ===')
@@ -184,6 +187,45 @@ for (const [path, label] of canonicalChecks) {
     process.exit(1)
   }
   console.log(`✓ ${label} shipped`)
+}
+
+// Step 4.55: 出貨的程式引用到的套件,每個都由那個套件自己宣告。
+// Step 5 的 vite build 看不出「DS 沒宣告、剛好由一起裝的另一包帶進來」:storybook-config 2026-12-21 起自己也依賴 lucide-react,
+// 從那天起拿掉 DS 的 lucide-react 宣告,Step 5 照樣綠(2026-12-23 BL-279 (5) 逐步弄壞時量到)。只看 npm 裝得到不夠,要看宣告。
+console.log('=== Step 4.55: every package imported by the shipped code is declared by that package ===')
+function undeclaredImports(packageRoot, manifest) {
+  const declared = new Set([manifest.name, ...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})])
+  const missing = new Set()
+  let files = 0
+  for (const entry of readdirSync(join(packageRoot, 'dist'), { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile() || !/\.m?js$/.test(entry.name)) continue
+    files += 1
+    const text = readFileSync(join(entry.parentPath, entry.name), 'utf8')
+    for (const match of text.matchAll(/(?:^|[;\n}])\s*(?:import|export)\b[^'"`;()]*?\bfrom\s*["']([^"']+)["']|(?:^|[;\n}])\s*import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g)) {
+      const specifier = match[1] ?? match[2] ?? match[3]
+      if (/^(?:[./#]|node:|virtual:|https?:)/.test(specifier)) continue
+      const name = specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
+      if (!declared.has(name)) missing.add(name)
+    }
+  }
+  return { files, missing: [...missing].sort() }
+}
+for (const name of ['design-system', 'storybook-config']) {
+  const root = join(consumerDir, 'node_modules/@qijenchen', name)
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const { files, missing } = undeclaredImports(root, manifest)
+  if (missing.length > 0) {
+    console.error(`❌ @qijenchen/${name} 的出貨程式引用了自己沒宣告的套件:${missing.join('、')}(加進它的 dependencies 或 peerDependencies)`)
+    process.exit(1)
+  }
+  // 對照組:每次都拿掉一個真的宣告再量一次,一定要點名它;點不到 = 量具失效,不是通過
+  const control = 'lucide-react'
+  const { [control]: _removed, ...rest } = manifest.dependencies ?? {}
+  if (!undeclaredImports(root, { ...manifest, dependencies: rest }).missing.includes(control)) {
+    console.error(`❌ INSTRUMENT-FAIL:拿掉 @qijenchen/${name} 的 ${control} 宣告卻沒有點名它(掃了 ${files} 支)`)
+    process.exit(1)
+  }
+  console.log(`✓ @qijenchen/${name}:${files} 支出貨程式引用的套件都有宣告(拿掉 ${control} 宣告會點名)`)
 }
 
 // Step 4.6: verify CLI bin
@@ -302,7 +344,7 @@ async function verifyDevWarningsConsumerPath() {
     mkdirSync(dirname(join(consumerDir, rel)), { recursive: true })
     copyFileSync(join(REPO_ROOT, rel), join(consumerDir, rel))
   }
-  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:verify-fresh-consumer job 沒有裝瀏覽器的步驟
+  // 量測工具沿用 DS repo 鎖定的那一份(符號連結,不另外裝、不漂版)。瀏覽器由這裡自己確保:pack-release-candidate job 沒有裝瀏覽器的步驟
   //(ci.yml 裝 Chromium 的 job 會被當成「依改動略過」的瀏覽器 job —— ci-steps-for-changes.mjs browserJobsToScope;這個 job 每個 PR 都要跑,
   // 發版自稽核逐字讀它的 check run)—— 先用稽核同一組沙箱參數開一次,開得起來就不動;開不起來才跑其他 CI job 同一個 `playwright install chromium`
   //(本機沙箱寫不進瀏覽器快取,已裝好時去跑 install 會卡在快取鎖,所以不無條件跑)。

@@ -1,9 +1,9 @@
 {
   "_provenance": {
-    "contractDigest": "sha256:cfd7177287aca3c76ab897f0f0221fea1a21541d0599e4a1ec1a9141729cd15f",
+    "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
     "generated": true,
     "generator": "@qijenchen/governance",
-    "generatorVersion": "0.1.0-beta.167",
+    "generatorVersion": "0.1.0-beta.168",
     "manifestId": "qijenchen-provider-neutral-governance",
     "role": "ds-author"
   },
@@ -65,6 +65,7 @@
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_PROJECT_DIR": "CLAUDE_PROJECT_DIR",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_SESSION_ID": "CLAUDE_SESSION_ID",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
@@ -79,7 +80,20 @@
           "Stop": "Stop",
           "UserPromptSubmit": "UserPromptSubmit"
         },
-        "matcherAliases": {},
+        "matcherAliases": {
+          "mcp__claude_ai_Claude_Docs__batch": [
+            "mcp__claude_ai_Claude_Docs__batch",
+            "^mcp__.+__batch$"
+          ],
+          "mcp__claude_ai_Claude_Docs__create": [
+            "mcp__claude_ai_Claude_Docs__create",
+            "^mcp__.+__create$"
+          ],
+          "mcp__claude_ai_Claude_Docs__update": [
+            "mcp__claude_ai_Claude_Docs__update",
+            "^mcp__.+__update$"
+          ]
+        },
         "materializerId": "claude-settings-json-v1",
         "output": ".claude/settings.json",
         "settingsTemplate": "packages/design-system/ds-canonical/adapters/claude-settings-base.json",
@@ -121,15 +135,6 @@
           "selectionPolicy": "highest-certified-independent-review-v1",
           "self": "claude",
           "transport": "external-or-orchestrator"
-        },
-        "codex-collab": {
-          "invocation": {
-            "strategy": "main-context"
-          },
-          "reviewClass": "tier-0-governance",
-          "selectionPolicy": "highest-certified-independent-review-v1",
-          "self": "claude",
-          "transport": "scripts/lib/retired-model-entrypoint.mjs"
         },
         "deep-audit-cross-codex": {
           "certificationContract": "exact-provider-runtime-surface-role-target-v1",

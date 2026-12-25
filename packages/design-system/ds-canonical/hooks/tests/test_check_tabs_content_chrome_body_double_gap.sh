@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_tabs_content_chrome_body_double_gap.sh"
 PASS=0; FAIL=0; FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GOVERNANCE_PROJECT_DIR="$TMP_DIR"
@@ -25,7 +25,7 @@ run_hook_file() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{tool_name:"Edit", tool_input:{file_path:$fp, new_string:$c}}')
-  STDERR=$(mktemp)
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >/dev/null 2>"$STDERR"
   EXIT=$?

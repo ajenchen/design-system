@@ -20,7 +20,7 @@
 //   沒有這個檔 = 官方 registry,行為逐位元不變。
 //
 // ── 不從環境變數讀來源 ──
-//   鎖定安裝鏈把 NPM_CONFIG_* / npm_config_* 整族剝除(governance-dependency-bootstrap.mjs HOSTILE_NAME),防的就是
+//   鎖定安裝鏈把 NPM_CONFIG_* / npm_config_* 整族剝除(governance-dependency-bootstrap.mjs NPM_CONFIG_NAME),防的就是
 //   「環境改寫下載來源」。鏡像網址只認 repo 裡提交的那一份;環境變數只能提供**憑證**,而且變數名要寫在設定檔裡(見 auth)。
 //
 // ── 完整性邊界不變 ──
@@ -86,8 +86,7 @@
 //     · 來源證明(attestation):要 Sigstore 信任根,封閉網路取不到 → 不擋,提醒幾個套件沒驗。
 //     · 弱點通報:先問 registry 的 -/npm/v1/security/advisories/bulk(probeMirrorAdvisoryEndpoint)。在 → 照跑、真弱點照擋;不在 → 不擋,提醒「這次沒有查弱點通報」。
 //     · 鎖檔 SHA-512:照比,不放寬。
-//     · Playwright 瀏覽器(setup:all 最後一步,0.1.0-beta.164 起,BL-021):從 Playwright CDN 下載、不經鏡像;下載不到不讓 setup 失敗,
-//       改印一行 GOV-PLAYWRIGHT-NOTICE(這台機器跑不了 audit:a11y、補裝指令)。取捨唯一住處:scripts/lib/playwright-runtime.mjs 檔頭。
+//     · Playwright 安裝結果由 playwright-runtime.mjs 回報，瀏覽器量測結果以 audit:a11y 為準。
 //   這次沒做的檢查逐項列進安裝提醒,與明文 http 那幾點同一個區塊(npmRegistryInstallNotices)。
 //
 // ── 只連得到 npm 的環境也能升級(BL-516,0.1.0-beta.164 hotfix)──
@@ -114,8 +113,7 @@
 //         安裝的規則(registry 自己的公鑰 / 弱點端點,沒有就提醒);DS 兩個套件不靠鏡像的公鑰,見 (1)。
 //     (4) GitHub releases 清單(只在跳版失敗時用來指名下一版,sync-all.mjs listPublishedDesignSystemVersions):宣告後改讀 registry 的
 //         套件資料(versions)。
-//   不變:鎖檔 SHA-512、DS 兩個套件的 integrity 等於 registry 簽過的值、升級只執行 protected main 上既有的程式(所以 0.1.0-beta.163
-//   以前建的 repo,第一次升到 164 仍要在連得到外網的機器上做 —— 範本 README.md「Company npm registry mirror」、docs/04-ds-upgrade.md)。
+//   不變:鎖檔 SHA-512、DS 兩個套件的 integrity 等於 registry 簽過的值、升級只執行 protected main 上既有的程式。
 //   沒宣告照舊:GitHub、Sigstore 任一連不到就 fail closed,不自動降級。
 
 import { lstatSync, readFileSync, realpathSync } from 'node:fs'
@@ -126,9 +124,10 @@ export const CANONICAL_NPM_REGISTRY = 'https://registry.npmjs.org/'
 export const NPM_REGISTRY_CONFIG_PATH = 'governance/npm-registry.json'
 export const NPM_REGISTRY_CONFIG_SCHEMA_VERSION = 1
 // 讀取上限:設定檔只有幾行;使用者 npmrc 只為了取一行憑證。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每個欄位都填的設定檔是 306 位元組;上限 16 KiB(16 × 1024),放得下很長的網址(倍數是 AI 推導)」
 const MAX_CONFIG_BYTES = 16 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「把 npm 每一項設定都寫出來(`npm config ls -l`)是 3888 位元組;上限 256 KiB(256 × 1024),約 67 倍(倍數是 AI 推導)」
 const MAX_USER_NPMRC_BYTES = 256 * 1024
-const MAX_URL_LENGTH = 2048
 // 只收大寫的一般環境變數名;npm 自己會讀的 NPM_CONFIG_* / npm_config_* 不可拿來當憑證參照(那一族在子行程一律剝除,
 // 允許它就等於讓 npm 設定經環境進來)。
 const CREDENTIAL_VARIABLE_NAME = /^[A-Z][A-Z0-9_]{0,63}$/
@@ -151,7 +150,7 @@ function exactKeys(value, required, optional, label) {
  * 回傳 `${origin}${pathname}`(主機小寫、預設埠省略)。任何一項不合 → 丟錯,訊息只指名哪一條,不回顯整串網址以外的東西。
  */
 export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
-  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_URL_LENGTH) fail(`${label} must be a non-empty URL string`)
+  if (typeof value !== 'string' || value.length === 0) fail(`${label} must be a non-empty URL string`)
   // 空白與控制字元(U+0000–U+001F、U+007F)逐字元判,不用含控制字元範圍的 regex(免 eslint no-control-regex 豁免)
   if ([...value].some((ch) => /\s/.test(ch) || ch.codePointAt(0) <= 0x1f || ch.codePointAt(0) === 0x7f)) {
     fail(`${label} must not contain whitespace or control characters`)
@@ -177,7 +176,7 @@ export function normalizeNpmRegistryUrl(value, label = 'npm registry') {
  * 唯一的例外是「直連官方、宣告封閉網路」(BL-516):registry 寫 https://registry.npmjs.org/ 且 closedNetwork: true,不帶 auth。
  */
 export function parseNpmRegistryConfig(value) {
-  exactKeys(value, ['schemaVersion', 'registry'], ['$schema', 'auth', 'closedNetwork'], NPM_REGISTRY_CONFIG_PATH)
+  exactKeys(value, ['schemaVersion', 'registry'], ['$schema', 'auth', 'closedNetwork', 'playwrightBrowserMirror'], NPM_REGISTRY_CONFIG_PATH)
   // 封閉網路宣告(BL-511):只收 true;沒寫 = 現行行為。寫 false 也擋 —— 一個看起來「關掉」卻其實什麼都沒做的鍵只會讓人誤讀。
   if (value.closedNetwork !== undefined && value.closedNetwork !== true) fail(`${NPM_REGISTRY_CONFIG_PATH} closedNetwork must be true (delete the key for the default)`)
   if (value.schemaVersion !== NPM_REGISTRY_CONFIG_SCHEMA_VERSION) fail(`${NPM_REGISTRY_CONFIG_PATH} schemaVersion must be ${NPM_REGISTRY_CONFIG_SCHEMA_VERSION}`)
@@ -204,10 +203,16 @@ export function parseNpmRegistryConfig(value) {
       auth = Object.freeze({ kind: 'user-npmrc' })
     }
   }
-  return Object.freeze({ schemaVersion: NPM_REGISTRY_CONFIG_SCHEMA_VERSION, registry, auth, closedNetwork: value.closedNetwork === true })
+  // 公司內部的 Playwright 瀏覽器鏡像(BL-576 第 6 點):照 Playwright CDN 的路徑排(<網址>/builds/chromium/<revision>/…);
+  // setup 以 PLAYWRIGHT_DOWNLOAD_HOST 交給 Playwright 安裝程式(playwright-core registry _downloadURLs:「${mirror}/${downloadPath}」),
+  // 裝完照舊讀回確切版本(playwright-runtime.mjs verifyPlaywrightBrowserReadback)。網址規則與 registry 相同(不帶帳密 / query / fragment)。
+  const playwrightBrowserMirror = value.playwrightBrowserMirror === undefined
+    ? null
+    : normalizeNpmRegistryUrl(value.playwrightBrowserMirror, `${NPM_REGISTRY_CONFIG_PATH} playwrightBrowserMirror`).replace(/\/$/, '')
+  return Object.freeze({ schemaVersion: NPM_REGISTRY_CONFIG_SCHEMA_VERSION, registry, auth, closedNetwork: value.closedNetwork === true, playwrightBrowserMirror })
 }
 
-function policyFrom(registry, { mirror, configPath = null, auth = null, closedNetwork = false }) {
+function policyFrom(registry, { mirror, configPath = null, auth = null, closedNetwork = false, playwrightBrowserMirror = null }) {
   const url = new URL(registry)
   return Object.freeze({
     mirror,
@@ -222,6 +227,8 @@ function policyFrom(registry, { mirror, configPath = null, auth = null, closedNe
     closedNetwork: Boolean(closedNetwork),
     configPath,
     auth,
+    // 公司內部的 Playwright 瀏覽器鏡像(BL-576;沒宣告 = null,瀏覽器照舊從 Playwright CDN 下載)
+    playwrightBrowserMirror,
   })
 }
 
@@ -254,9 +261,26 @@ export function readNpmRegistryPolicy(repositoryRoot) {
   const config = parseNpmRegistryConfig(parsed)
   // 直連官方、宣告封閉網路(BL-516):不是鏡像(下載、鎖檔網址、憑證與沒有設定檔時相同),只多 closedNetwork
   if (config.registry === CANONICAL_NPM_REGISTRY) {
-    return policyFrom(CANONICAL_NPM_REGISTRY, { mirror: false, configPath: NPM_REGISTRY_CONFIG_PATH, closedNetwork: true })
+    return policyFrom(CANONICAL_NPM_REGISTRY, { mirror: false, configPath: NPM_REGISTRY_CONFIG_PATH, closedNetwork: true, playwrightBrowserMirror: config.playwrightBrowserMirror })
   }
-  return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork })
+  return policyFrom(config.registry, { mirror: true, configPath: NPM_REGISTRY_CONFIG_PATH, auth: config.auth, closedNetwork: config.closedNetwork, playwrightBrowserMirror: config.playwrightBrowserMirror })
+}
+
+/** 未設定封網瀏覽器鏡像的提示代號。這個檢查只讀政策，不探測本機。 */
+export const A11Y_NOT_MEASURED_RULE = 'GOV-A11Y-COVERAGE-001'
+/**
+ * 宣告受限、瀏覽器量測沒跑時 audit:a11y 印的那一行的開頭(scripts/audit-consumer-a11y.mjs 印、共用安裝驗證比對)。
+ * 住在這支不依賴任何套件的檔:共用安裝驗證(registry-install-runner.mjs)的隔離自檢排在裝依賴之前,
+ * 從 audit-consumer-a11y.mjs 取會連帶載入 playwright → ERR_MODULE_NOT_FOUND(0.1.0-beta.168 整合分支 d9a553ead 的 Verify fresh consumer 四格)。
+ */
+export const DECLARED_UNMEASURED_MARKER = '沒量到:'
+
+/** BL-576。量測結果由 audit:a11y 的 browserMeasurementPlan 判定，治理檢查只提示如何驗收。 */
+export function a11yNotMeasuredNotice(policy) {
+  if (!policy?.closedNetwork || policy.playwrightBrowserMirror) return null
+  return `${policy.configPath ?? NPM_REGISTRY_CONFIG_PATH} 已宣告 closedNetwork，未設定 playwrightBrowserMirror。`
+    + '請核對 npm run audit:a11y 印出的瀏覽器及版本。優先使用鎖定版 Chromium，其次為通過對照頁的 Chrome 或 Edge。'
+    + '交付時請設定 DS_REQUIRE_BROWSER=1 再跑 npm run verify:consumer，避免只跑靜態檢查。'
 }
 
 /** 給日誌看的一行(不含任何憑證)。 */

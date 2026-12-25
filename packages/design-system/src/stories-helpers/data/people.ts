@@ -9,13 +9,13 @@
  * 1. 網址一律 `https://i.pravatar.cc/<px>?img=<n>` —— px 只能一段數字且 ≤ 1000(取顯示尺寸 ×2),瀏覽器閘的本機替身
  *    (`scripts/lib/launch-browser.mjs` pravatarRoute)才接得上;不得省參數、不得亂數或時間(story-determinism)。
  * 2. 同一個人全 DS 同一張臉(名字 → 編號只有這一張表);同一支 story 檔裡不同人不共用臉。
- *    跨檔可以共用(可用的臉比名字少):例 Dialog 成員清單 26 人各一張,其中有些臉在別支檔是另一個人。
+ *    跨檔可以共用(可用的臉比名字少):例 Dialog 成員清單 25 人各一張,其中有些臉在別支檔是另一個人。
  * 3. 臉要在 24–32px 也認得出來:正面或四分之三側臉、看得到眼睛、單一成人、沒被杯子 / 手 / 帽子 / 墨鏡遮住、不是重度藝術處理;
  *    臉的性別觀感配名字(名字性別不明確的 Alex / Jamie / Yuki 依原頁用法)。不合格的臉列在 `DEMO_FACE_UNUSABLE`,名冊不得引用。
  * 4. 字串型人員值只會顯示縮寫(PeoplePicker/person-display.tsx `toPersonData`)—— 要顯示照片就傳人員物件(`demoPersonData`)。
  *
  * Avatar 元件自己的頁(components/Avatar/**)也走本名冊(2026-11-15 起;之前寫死 `?u=` 照片、不歸本名冊管):user 2026-11-11
- * 回覆第三批成品頁原話「第一題照你建議」= 採 AI 建議的甲(選項文字「Avatar 自己的頁面也改用名冊照片」)。示範「圖片載入失敗 → 縮寫 / 圖示」
+ * 回覆第三批成品頁原話「第一題照你建議」= 採 AI 建議的甲(選項文字「Avatar 自己的頁面也改用名冊照片」)。示範「照片載入失敗」
  * 的那幾顆照舊用載不到的網址(RFC 保留網域 / 同源 404)或不給照片,那是在示範失敗,不是人員照片。
  */
 export const DEMO_PERSON_PHOTO = {
@@ -71,12 +71,10 @@ export const DEMO_PERSON_PHOTO = {
   陳美惠: 21,
   // ── ProfileCard 長姓名換行 ──
   'Alexander Benjamin Christopher Davidson-Williams III': 17,
-  // ── Dialog 成員清單(26 人同一支檔:26 張臉互不重複) ──
+  // ── Dialog 成員清單(25 人,清單內一人一張臉;其中 Ada Chen / Bob Wang / Carol Lee / Dave Lin 就是同一支檔「設定」對話框的四人,見 scene/project-members.tsx) ──
   'Charlie Lee': 70, // 2026-11-17:原 63 照剔除表不合格(黑白、深色眼鏡、畫面有第二人)→ 接手 70(原 Tom Liang;Charlie Lee 在 Dialog 的任務 / 留言範例也出現,留在清單)
   'Diana Kim': 43,
   'Ethan Park': 12,
-  'Fiona Lin': 32,
-  'George Ho': 60,
   'Hana Yu': 47,
   'Ivan Sun': 8,
   'Julia Shen': 44,
@@ -91,11 +89,8 @@ export const DEMO_PERSON_PHOTO = {
   'Xavier Ma': 64,
   'Yuki Du': 23,
   'Zach Feng': 17,
-  'Amy Zhao': 16,
   'Brad Fan': 18,
   'Cathy Miao': 25,
-  'Derek Qu': 51,
-  'Elena Xu': 5,
 } as const satisfies Record<string, number>
 
 /** 名冊裡的人名 —— 打錯字編譯就紅(`npm run build:lib` / typecheck:stories)。 */
@@ -114,6 +109,9 @@ export type DemoPersonName = keyof typeof DEMO_PERSON_PHOTO
  * 剔除後合格的臉 26 張:照 2026-11-15 同一個做法(「盡量都用真實圖片」,不改顯示縮寫),Dialog 成員清單改 26 人 —— 拿掉 Mark Tseng /
  * Sophia Fei / Tom Liang(Charlie Lee 在同檔任務與留言範例也出現,留下並接手 Tom Liang 的 70);Carol Wu / Ben Liu 換成各自檔裡
  * 沒人用的合格臉 32 / 54【AI 推導 2026-11-17】。
+ * 2026-12-24 同一個做法:dialog.stories.tsx 的「設定」對話框當時有一位候選人用 5,26 張臉都有人用、沒有第 27 張可換 → 成員清單拿掉用 5 的
+ * Elena Xu、改 25 人【AI 推導 2026-12-24】。同日候選人改成清單裡的同事,那個人不在這支檔了;清單維持 25 人。
+ * 2026-12-25 清單裡四位換成「設定」對話框的那四人(原本各跟他們同臉),人數不變。
  */
 export const DEMO_FACE_UNUSABLE = {
   1: '兩人同框',

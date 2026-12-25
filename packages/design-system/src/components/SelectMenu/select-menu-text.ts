@@ -15,6 +15,9 @@ const SELECT_MENU_DEFAULT_TEXT = {
   /** 2026-09-08 user 拍板:一句到底,對應 No options;打開就沒選項與搜尋無結果共用 */
   emptyText: '沒有選項',
   loadingText: '載入選項中',
+  /** 選項沒載入成功的整句話;跟 `retryLabel` 相同的字是連結(BL-978,user 2026-12-24 選的字)。參數在 `optionsError` 裡(`message` / `retryLabel`) */
+  loadErrorText: '選項載入失敗，請重試',
+  retryLabel: '重試',
   /** 2026-09-09:遠端搜尋還沒打字、也沒建議時的提示 */
   searchHintText: '輸入關鍵字搜尋',
   selectAllLabel: '全選',

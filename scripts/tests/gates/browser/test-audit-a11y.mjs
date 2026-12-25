@@ -14,17 +14,28 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   a11yShardIndex,
+  applyA11yBaselineDelta,
+  A11Y_SETTLED_MUTED_ALPHA,
   applyA11yLinuxOnlyBaseline,
   buildA11yBaselineDocument,
+  collectUndecidedText,
+  createA11yIncompleteMap,
   createA11yStoryCorpus,
-  evaluateA11yRegressionGate,
+  evaluateA11yRegressionGate as evaluateWithUndecided,
   evaluateA11yScanIntegrity,
   evaluateA11ySeverityGate,
   findUnnamedFormControls,
+  isSettledMutedText,
+  mergeA11yIncompleteBaseline,
   parseA11yAuditArgs,
+  planA11yBaselineDelta,
+  UNDECIDED_FONT_DRIFT,
   UNNAMED_CONTROL_RULE,
 } from '../../../lib/a11y-gate.mjs'
 import { resolveA11yStaticFile } from '../../../lib/a11y-static-server.mjs'
+
+// 這一檔前半的對照組只看違規,判不出的字一律 0;判不出那一段自己傳(檔尾「判不出的字」)
+const evaluateA11yRegressionGate = (input) => evaluateWithUndecided({ incompleteByStory: {}, ...input })
 
 const storyId = 'fixture-button--default'
 const ruleId = 'color-contrast'
@@ -38,6 +49,7 @@ const baselineDocument = {
     storyIdsSha256: fixtureCorpus.storyIdsSha256,
   },
   fingerprints: { [fingerprint]: 1 },
+  incomplete: {},
 }
 const results = {
   summary: {
@@ -136,6 +148,7 @@ const twoStoryBaseline = {
     storyIdsSha256: twoStoryCorpus.storyIdsSha256,
   },
   fingerprints: baselineDocument.fingerprints,
+  incomplete: {},
 }
 const completeCorpusDecision = evaluateA11yRegressionGate({
   violationsByStory: results.violationsByStory,
@@ -212,8 +225,9 @@ assert.throws(
 
 assert.deepEqual(
   parseA11yAuditArgs(['--verbose', '--story=2', '--tag=button']),
-  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false, shard: null },
+  { limit: 2, tag: 'button', verbose: true, gate: false, writeBaseline: false, newOnly: false, shard: null },
 )
+assert.equal(parseA11yAuditArgs(['--baseline-write', '--new-only']).newOnly, true)
 // 分片(2026-12-01 BL-046):只准跟 --gate 一起用;k / n 寫法封閉
 assert.deepEqual(parseA11yAuditArgs(['--gate', '--shard=1/2']).shard, { k: 1, n: 2 })
 for (const unsafeArgs of [
@@ -221,6 +235,9 @@ for (const unsafeArgs of [
   ['--gate', '--tag=button'],
   ['--baseline-write', '--story=1'],
   ['--gate', '--baseline-write'],
+  ['--new-only'],
+  ['--gate', '--new-only'],
+  ['--baseline-write', '--new-only', '--tag=button'],
   ['--gate', '--gate'],
   ['--unknown'],
   ['--story=0'],
@@ -284,7 +301,7 @@ assert.match(productionSource, /scannedStoryIds: scanCorpus\.storyIds/, 'product
 assert.match(productionSource, /completedStoryIds\.push\(s\.id\)/, 'production CLI must record each completed story instead of assuming the manifest was scanned')
 assert.match(productionSource, /scanCorpus\.storyIdsSha256 !== expectedScanCorpus\.storyIdsSha256/, 'production CLI must reject an incomplete completed-scan corpus')
 // 基線文件由 lib 的 buildA11yBaselineDocument 組(它寫 corpus.storyIdsSha256;下面「macOS 連寫兩次」那段實跑驗證寫出去的摘要)
-assert.match(productionSource, /buildA11yBaselineDocument\(\{\s*merged,\s*corpus: scanCorpus,/, 'baseline writes must bind the sorted story corpus digest')
+assert.match(productionSource, /buildA11yBaselineDocument\(\{\s*merged,\s*incomplete,\s*corpus: scanCorpus,/, 'baseline writes must bind the sorted story corpus digest')
 assert.match(productionSource, /evaluateA11yScanIntegrity\(results\.violationsByStory\)/, 'production CLI must block scan errors before all output modes')
 assert.match(productionSource, /evaluateA11ySeverityGate\(results\)/, 'production CLI must call the tested severity gate')
 assert.match(productionSource, /startA11yStaticServer\(\{ rootDirectory: STORYBOOK_DIR/, 'production CLI must use the owned contained server')
@@ -391,7 +408,8 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   const writeOnMac = (previousDocument, measuredFingerprints) => {
     const storyIds = previousDocument._meta.storyIds
     const merged = applyA11yLinuxOnlyBaseline({ measuredFingerprints, previousDocument, platform: 'darwin', storyIds })
-    const document = buildA11yBaselineDocument({ merged, corpus: createA11yStoryCorpus(storyIds), generatedAt: '2026-11-20T00:00:00.000Z' })
+    const incomplete = mergeA11yIncompleteBaseline({ measured: {}, previousDocument, platform: 'darwin', storyIds })
+    const document = buildA11yBaselineDocument({ merged, incomplete, corpus: createA11yStoryCorpus(storyIds), generatedAt: '2026-11-20T00:00:00.000Z' })
     return JSON.parse(JSON.stringify(document, null, 2))
   }
   const registered = Object.keys(canonicalBaseline._meta.linuxOnly ?? {})
@@ -423,6 +441,119 @@ assert.match(productionSource, /cdp\.send\('Accessibility\.getFullAXTree'\)/, 'p
   assert.match(productionSource, /JSON\.stringify\(buildA11yBaselineDocument\(\{/, 'production --baseline-write must write the tested document builder output')
   assert.doesNotMatch(productionSource, /_meta:\s*\{/, 'production must not assemble a second, untested baseline document')
   console.log(`   macOS 連寫兩次基線:${registered.map((key) => `${key.split('|')[0]} = ${second.fingerprints[key]}`).join('、')}(登記仍在)`)
+}
+
+// ── --baseline-write --new-only:用現行基線走一次「改名一則 + 刪一則」,兩面都測 ──
+{
+  const previousText = readFileSync(new URL('../../../../infra/governance/baseline/a11y-baseline.json', import.meta.url), 'utf8')
+  const previousDocument = JSON.parse(previousText)
+  const withFingerprint = Object.keys(previousDocument.fingerprints)[0].split('|')[0]
+  const registered = Object.keys(previousDocument._meta.linuxOnly ?? {})[0]?.split('|')[0]
+  const renamed = previousDocument._meta.storyIds.find((id) => id !== withFingerprint && id !== registered)
+  const fresh = `${renamed}-renamed`
+  const gone = new Set([renamed, withFingerprint, ...(registered ? [registered] : [])])
+  const builtStoryIds = [...previousDocument._meta.storyIds.filter((id) => !gone.has(id)), fresh]
+  const write = (violationsByStory, scannedStoryIds = [fresh]) => applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds, violationsByStory, incompleteByStory: {} })
+
+  assert.deepEqual(planA11yBaselineDelta({ previousDocument, builtStoryIds }), { added: [fresh], removed: [...gone].sort() }, 'only the corpus difference may be scanned')
+  const { document } = write({})
+  // 其他列逐位元組相同:舊檔拿掉「該動的那幾列」,跟新檔拿掉「該動的那幾列」要一字不差
+  const touched = (line) => [...gone, fresh].some((id) => line.includes(`"${id}"`) || line.includes(`"${id}|`)) || /^    "(stories|storyIdsSha256|fingerprints)": /.test(line)
+  const rest = (text) => text.split('\n').filter((line) => !touched(line)).map((line) => line.replace(/,$/, ''))
+  assert.deepEqual(rest(JSON.stringify(document, null, 2)), rest(previousText), 'every untouched baseline line must stay byte-identical')
+  assert.ok(document._meta.storyIds.includes(fresh) && !Object.keys(document.fingerprints).some((key) => gone.has(key.split('|')[0])), 'the new story is registered and removed stories leave no fingerprint')
+  assert.equal(document._meta.generatedAt, previousDocument._meta.generatedAt, 'numbers that were not re-measured must keep their measurement date')
+  const violationsByStory = {}
+  for (const [key, nodes] of Object.entries(document.fingerprints)) (violationsByStory[key.split('|')[0]] ||= []).push({ id: key.split('|')[1], nodes })
+  const gate = (extra = {}) => evaluateA11yRegressionGate({ violationsByStory: { ...violationsByStory, ...extra }, baselineDocument: document, scannedStoryIds: builtStoryIds })
+  assert.equal(gate().ok, true, 'the full-scan gate accepts the written baseline')
+  assert.equal(gate({ [fresh]: [{ id: ruleId, nodes: 1 }] }).ok, false, 'a later violation in the new story is still a regression')
+
+  assert.throws(() => write({ [fresh]: [{ id: ruleId, nodes: 1 }] }), /new stories have violations/, 'a new story with one violation must not be registered')
+  // 唯一例外:整則只有已定案的淡灰字 → 照數登記;混一個別的違規、或別的規則 → 整份拒寫
+  const contrast = `${fresh}|color-contrast`
+  const settled = (nodes, settledNodes, extra = []) => applyA11yBaselineDelta({ previousDocument, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: { [fresh]: [{ id: 'color-contrast', nodes }, ...extra] }, incompleteByStory: {}, settledNodes: { [contrast]: settledNodes } })
+  assert.equal(settled(2, 2).document.fingerprints[contrast], 2, 'a new story whose only violations are the settled muted text is registered with its count')
+  assert.deepEqual(rest(JSON.stringify(settled(2, 2).document, null, 2)), rest(previousText), 'registering the settled count must not move any other line')
+  assert.throws(() => settled(3, 2), /new stories have violations/, 'settled muted text plus one other contrast violation must be refused')
+  assert.throws(() => settled(2, 2, [{ id: 'button-name', nodes: 1 }]), /button-name = 1/, 'settled muted text plus another rule must be refused')
+  const muted = (fg, bg, rule = 'color-contrast') => isSettledMutedText({ ruleId: rule, fg, bg })
+  assert.ok(muted('#8c8c8c', '#ffffff') && muted('#878787', '#f5f5f5'), '--fg-muted on white and on a light grey surface is the settled exception')
+  for (const [fg, bg] of [['#bfbfbf', '#ffffff'], ['#767676', '#f5f5f5'], ['#2f85fe', '#ffffff'], ['#8c8c8c', '#f5f5f5'], [undefined, '#ffffff']]) assert.equal(muted(fg, bg), false, `${fg} on ${bg} is not the settled exception`)
+  assert.equal(muted('#8c8c8c', '#ffffff', 'link-in-text-block'), false, 'only the contrast rule has the settled exception')
+  const primitives = readFileSync(new URL('../../../../packages/design-system/src/tokens/color/primitives.css', import.meta.url), 'utf8')
+  assert.equal(Number(/--_na7:\s*(\d+)%/.exec(primitives)?.[1]) / 100, A11Y_SETTLED_MUTED_ALPHA, 'the settled exception must follow the light --fg-muted token')
+
+  assert.throws(() => write({ [fresh]: [{ id: 'audit-error', nodes: 1 }] }), /story scan failed/, 'a new story that was not measured must not be registered')
+  assert.throws(() => write({}, []), /must scan exactly/, 'an unscanned new story must not be registered')
+  assert.throws(() => applyA11yBaselineDelta({ previousDocument: { ...previousDocument, _meta: { ...previousDocument._meta, storyIdsSha256: '0' } }, builtStoryIds, scannedStoryIds: [fresh], violationsByStory: {}, incompleteByStory: {} }), /storyIdsSha256/, 'a baseline that no longer matches its own digest must not be extended')
+}
+
+// ── 判不出的字(2026-12-25 K169):違規變少、判不出變多 = 看不見了,不是修好 ──
+{
+  // axe 4.11.3 的真實形狀:color-contrast 的 incomplete 節點,原因在 any[0].data.messageKey;別條規則的 incomplete 不算
+  const node = (reason, target) => ({ target: [target], any: [{ id: 'color-contrast', data: { messageKey: reason } }] })
+  const incomplete = [
+    { id: 'color-contrast', nodes: [node('bgOverlap', '.day-1'), node('bgOverlap', '.day-2'), node('bgGradient', '.legend')] },
+    { id: 'bypass', nodes: [node('internal-link-present', 'html')] },
+  ]
+  const collected = collectUndecidedText(incomplete)
+  assert.deepEqual(collected.map(({ reason, nodes }) => [reason, nodes]), [['bgGradient', 1], ['bgOverlap', 2]], 'only undecided contrast text is counted, by reason')
+  assert.deepEqual(collected[1].targets, ['.day-1', '.day-2'], 'a red result must be able to name the elements')
+  assert.deepEqual(collectUndecidedText([]), [])
+  assert.throws(() => collectUndecidedText(undefined), /incomplete must be an array/, 'an axe result without incomplete must not read as zero undecided')
+
+  const [month, other] = ['fixture-calendar--month', 'fixture-select--default']
+  const corpus = createA11yStoryCorpus([month, other])
+  const count = (nodes, reason = 'bgOverlap') => [{ id: ruleId, reason, nodes }]
+  const document = {
+    _meta: { generatedAt: '2026-12-25T00:00:00.000Z', stories: 2, storyIds: corpus.storyIds, storyIdsSha256: corpus.storyIdsSha256 },
+    fingerprints: { [`${month}|${ruleId}`]: 5 },
+    incomplete: createA11yIncompleteMap({ [month]: count(1), [other]: count(3) }),
+  }
+  assert.deepEqual(document.incomplete, { [`${month}|${ruleId}|bgOverlap`]: 1, [`${other}|${ruleId}|bgOverlap`]: 3 })
+  const decide = ({ violations = 5, undecided = { [month]: count(1), [other]: count(3) }, baselineDocument: baselineUsed = document, ...rest } = {}) => evaluateWithUndecided({
+    violationsByStory: violations ? { [month]: [{ id: ruleId, nodes: violations }] } : {}, incompleteByStory: undecided, baselineDocument: baselineUsed, scannedStoryIds: corpus.storyIds, ...rest,
+  })
+  assert.equal(decide().ok, true, 'the same counts pass')
+  // 對照組 = 真的發生過的那一次(捲動內容加 isolation: isolate,行事曆月檢視):違規 5 → 0、判不出 1 → 51
+  const blinded = decide({ violations: 0, undecided: { [month]: count(51), [other]: count(3) } })
+  assert.equal(blinded.regressions.length, 0, 'control: looking at violations alone calls this an improvement')
+  assert.equal(blinded.ok, false, 'fewer violations with more undecided text must fail')
+  assert.deepEqual(blinded.undecided.increased, [{ storyId: month, base: 1, now: 51, reasons: [{ reason: 'bgOverlap', base: 1, now: 51 }] }])
+  // 換一套西文字型會讓本來就有判不出的範例差幾個:範圍內只列出;超過、或不合格同時變少 → 紅
+  const drift = decide({ undecided: { [month]: count(1), [other]: count(3 + UNDECIDED_FONT_DRIFT) } })
+  assert.deepEqual([drift.ok, drift.undecided.increased.length, drift.undecided.drifted.map(({ storyId }) => storyId)], [true, 0, [other]], 'a small increase in a story that already had undecided text is listed, not blocked')
+  assert.equal(decide({ undecided: { [month]: count(1), [other]: count(4 + UNDECIDED_FONT_DRIFT) } }).ok, false, 'an increase beyond the font drift fails even when violations are unchanged')
+  assert.equal(decide({ violations: 4, undecided: { [month]: count(2), [other]: count(3) } }).ok, false, 'one violation turning into one undecided text fails whatever the size')
+  const clean = { ...document, incomplete: createA11yIncompleteMap({ [month]: count(1) }) }
+  assert.equal(decide({ baselineDocument: clean, undecided: { [month]: count(1), [other]: count(1) } }).ok, false, 'a story whose text was all decided must stay decided')
+  assert.equal(decide({ undecided: { [other]: count(3) } }).ok, true, 'fewer undecided texts pass')
+  assert.equal(decide({ undecided: { [month]: count(1, 'bgGradient'), [other]: count(3) } }).ok, true, 'the same text undecided for another reason is not a loss of coverage')
+  // 基線沒有那一欄:說先重掃,不當成 0
+  const { incomplete: _dropped, ...legacy } = document
+  const legacyDecision = decide({ baselineDocument: legacy })
+  assert.deepEqual([legacyDecision.ok, legacyDecision.undecided.missing, legacyDecision.undecided.increased.length], [false, true, 0], 'a baseline without the column must ask for a rescan instead of reporting every story')
+  assert.throws(() => decide({ undecided: undefined, baselineDocument: { ...document, incomplete: [] } }), /incomplete must be an object/)
+  assert.throws(() => evaluateWithUndecided({ violationsByStory: {}, baselineDocument: document, scannedStoryIds: corpus.storyIds }), /incompleteByStory must be an object/, 'a caller that forgets the undecided counts must not pass')
+  // 分片:各片只比自己那一片
+  const split = [2, 3, 4, 5, 6, 7, 8].find((n) => a11yShardIndex(month, n) !== a11yShardIndex(other, n))
+  const shardDecision = (undecided) => evaluateWithUndecided({ violationsByStory: {}, incompleteByStory: undecided, baselineDocument: document, scannedStoryIds: [other], shard: { k: a11yShardIndex(other, split), n: split } })
+  assert.equal(shardDecision({ [other]: count(3) }).ok, true, 'a shard is compared with its own slice only')
+  assert.equal(shardDecision({ [other]: count(4 + UNDECIDED_FONT_DRIFT) }).ok, false)
+  // 別的平台字寬不同:只回報、不紅;寫基線保留 Linux 的數字
+  const mac = decide({ undecided: { [month]: count(10), [other]: count(3) }, platform: 'darwin' })
+  assert.deepEqual([mac.ok, mac.undecided.judged, mac.undecided.increased.length], [true, false, 1], 'undecided counts are judged on Linux only')
+  assert.deepEqual(mergeA11yIncompleteBaseline({ measured: { [`${month}|${ruleId}|bgOverlap`]: 9 }, previousDocument: document, platform: 'darwin', storyIds: [month] }), { [`${month}|${ruleId}|bgOverlap`]: 1 }, 'a macOS write keeps the Linux counts and drops removed stories')
+  assert.throws(() => mergeA11yIncompleteBaseline({ measured: {}, previousDocument: legacy, platform: 'darwin', storyIds: [month] }), /只能在 Linux/, 'a macOS write must not invent the first Linux column')
+  assert.throws(() => buildA11yBaselineDocument({ merged: { fingerprints: {}, linuxOnly: {} }, corpus, generatedAt: '2026-12-25T00:00:00.000Z' }), /incomplete/, 'a baseline must not be written without the undecided counts')
+  // --new-only:新範例的判不出照數登記,其他則的數字不動
+  const fresh = 'fixture-tree--default'
+  const delta = applyA11yBaselineDelta({ previousDocument: document, builtStoryIds: [month, fresh], scannedStoryIds: [fresh], violationsByStory: {}, incompleteByStory: { [fresh]: count(2) } })
+  assert.deepEqual(delta.document.incomplete, { [`${month}|${ruleId}|bgOverlap`]: 1, [`${fresh}|${ruleId}|bgOverlap`]: 2 })
+  assert.throws(() => applyA11yBaselineDelta({ previousDocument: legacy, builtStoryIds: [month, fresh], scannedStoryIds: [fresh], violationsByStory: {}, incompleteByStory: {} }), /先整份重掃/)
+  assert.match(productionSource, /collectUndecidedText\(result\.incomplete\)/, 'production CLI must read the undecided results of every story')
+  assert.match(productionSource, /incompleteByStory: results\.incompleteByStory,[\s\S]{0,160}platform: process\.platform/, 'production --gate must judge the undecided counts with the real platform')
 }
 
 console.log('✅ a11y paired mutation: regression + scan-integrity + argv + static containment fail closed(no browser/external network)')

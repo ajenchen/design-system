@@ -25,7 +25,7 @@
  * - 決策卡:SurfaceHeader(compact)+SurfaceFooter(overlay-surface);選項=灰底卡(--secondary、
  *   rounded-md、內距 8/12、整卡可點)包 RadioGroup md(Popover all-sm 律之拍板豁免;footer 鈕 sm 守律);
  *   一題一問步進(上一題 / 下一題 / 送出);標題列 × 與焦點在卡裡按 Esc = 取消(不送答案;卡片算一層,overlay-escape);
- *   N>1 才顯示「n / N」小標;淡入+下滑 --motion-duration-overlay;
+ *   N>1 才顯示「n / N」小標;進場淡入+從下方往上滑 --motion-duration-overlay;
  *   選填單選題有選取時 footer 左側「清除選取」(選取類浮層 footer 順序,overlay-surface.spec.md;Select clearable 的有值才出現 / 焦點交回)。
  * - 改名/刪除:Dialog(header md+X;body Field+Input;footer md 鈕;刪除=primary+danger;
  *   form-validation:儲存 dirty 規則、空名 blur 顯錯;Esc=Dialog 取消)。
@@ -33,6 +33,7 @@
  * 全表:agent-panel.spec.md。
  */
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   createLucideIcon,
@@ -48,10 +49,13 @@ import {
   X as XIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
-import { useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
+import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * 停止實心正方:12/24 grid(= Material Symbols `stop` 480/960)→ 8px @ Button icon 16。(來源:https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web/stop/materialsymbolsoutlined/stop_24px.svg https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/icons/src/svg/32/stop.svg)
@@ -87,7 +91,7 @@ import {
 } from '@/design-system/components/Command/command'
 import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -121,6 +125,7 @@ import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tok
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDockContext } from './agent-panel-dock-context'
+import { useDecisionCardBounds } from './agent-decision-card-bounds'
 import {
   useAppShellPanel,
   useAppShellPanelOpen,
@@ -138,7 +143,7 @@ import './agent-panel.css'
  * 1. AgentPanel(容器;可拖拉寬度)
  * ──────────────────────────────────────────────────────────────────────── */
 
-/** 產品沒設時的寬度設定(spec「Token」節:面板寬只住這裡,2026-10-15 退役 `--agent-panel-width`)。範圍 / 紀錄 / 實際顯示寬的規則住 app-shell.spec.md「版面規則」§1、§5、§7、§9。 */
+/** 產品沒設時的寬度設定(spec「動畫的值」節:面板寬只住這裡,2026-10-15 退役 `--agent-panel-width`)。範圍 / 紀錄 / 實際顯示寬的規則住 app-shell.spec.md「版面規則」§1、§5、§7、§9。 */
 const PANEL_WIDTH_DEFAULT = 400
 const PANEL_WIDTH_MIN = 360
 const PANEL_WIDTH_MAX = 640
@@ -299,6 +304,20 @@ function claimPendingComposerFocus(node: HTMLTextAreaElement, composer: AgentCom
   if (!doc.activeElement || doc.activeElement === doc.body) node.focus({ preventScroll: true })
 }
 
+/**
+ * 焦點此刻在頁面的文字欄位裡、而這次打開不是使用者按的(產品程式自己打開):`agent-panel.spec.md`「Esc 與關閉語意」焦點段。
+ * 使用者按的 = 最近一次輸入是快捷鍵,或按在按鈕 / 連結 / 選單項上(按下時焦點可能留在欄位裡)。
+ */
+function isTypingInPage(): boolean {
+  const active = document.activeElement
+  if (!active || !isTextEntryElement(active)) return false
+  const last = getLastUserInput()
+  if (last.kind === 'pointer') return !(last.target instanceof Element && last.target.closest('button, a[href], [role="button"], [role^="menuitem"]'))
+  // 那一鍵按在指令面板的搜尋框(Enter 選了一項):它收掉後焦點回到原欄位,不是在這一欄打字(2026-12-25)
+  if (last.target !== active && last.target instanceof Element && last.target.closest('[cmdk-root]')) return false
+  return !last.shortcut
+}
+
 // code-quality-allow: long-function — 容器 = 兩種形態(AppShell 裡 / 單獨使用)× 兩種顯示(並排 / 浮層)的單一實作;拆開會讓遮罩、抑制、Esc、把手的啟用條件各寫兩份
 const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
   (
@@ -326,6 +345,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 讀屏字:I18nProvider `agent-panel.panelLabel` / `agent-panel.resizePanel` → DS 預設(面板的 aria-label 另可由 props 展開覆寫)
     const { t } = useI18n()
     const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composerRef = React.useRef<HTMLTextAreaElement | null>(null)
     const composerPendingFocus = React.useRef(false)
     const composer = React.useMemo<AgentComposerHandle>(() => ({ input: composerRef, pendingFocus: composerPendingFocus }), [])
@@ -473,15 +493,36 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     // 判定全 DS 一支 lib/overlay-escape.ts `useEscapeRegion`(含 Tooltip 特例、輸入法、欄位自己那一層);面板永不進 Radix DismissableLayer(負向鐵律)。
     useEscapeRegion(rootRef, { onEscapeClose: overlayActive ? onClose : undefined })
 
-    // 浮層形態**開啟時焦點進面板**(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,AI 推導 WCAG 2.4.3);並排不移焦。
+    // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
     // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
+    // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
+    // 產品程式打開、而使用者正在頁面的欄位裡打字也不搶(`isTypingInPage`);浮層照搬:底下那個欄位已經不能用。
+    // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
+    const prevOpenRef = React.useRef(true)
+    const justOpenedRef = React.useRef(false)
+    React.useEffect(() => {
+      const prev = prevOpenRef.current
+      prevOpenRef.current = effectiveOpen
+      if (!effectiveOpen || prev) { justOpenedRef.current = false; return }
+      justOpenedRef.current = true
+      // 打開當下外層是藏著的 → 之後露出來不算「剛打開」。版面最晚下一格才量得到(ResizeObserver),過兩格還看不到就作廢
+      const view = rootRef.current?.ownerDocument.defaultView ?? window
+      let frame = view.requestAnimationFrame(() => {
+        frame = view.requestAnimationFrame(() => { if (!rootRef.current?.clientWidth) justOpenedRef.current = false })
+      })
+      return () => view.cancelAnimationFrame(frame)
+    }, [effectiveOpen])
     const wasVisibleRef = React.useRef(false)
     React.useEffect(() => {
       const was = wasVisibleRef.current
       wasVisibleRef.current = visible
-      if (!visible || was || !isOverlay) return
+      if (!visible || was) return
+      const justOpened = justOpenedRef.current
+      justOpenedRef.current = false
+      if (!isOverlay && !justOpened) return
       const root = rootRef.current
       if (!root || root.contains(document.activeElement)) return
+      if (!isOverlay && isTypingInPage()) return
       const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
       target.focus({ preventScroll: true })
     }, [visible, isOverlay])
@@ -517,15 +558,11 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute z-[42] animate-overlay-enter fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none"
+            className="absolute z-[42] animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none"
           />
         )}
         <div
-          ref={(node) => {
-            rootRef.current = node
-            if (typeof ref === 'function') ref(node)
-            else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-          }}
+          ref={composedRootRef}
           id={panelId}
           role="complementary"
           aria-label={t('agent-panel', 'panelLabel', '智慧代理')}
@@ -537,7 +574,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 不 `overflow-hidden`(2026-09-29,待辦總帳 OE1):它會把左緣把手跨到宿主那側的外側 3px 裁掉,7px 命中區只剩面板內的 4px 可點 ——
             // resize-handle.spec.md「命中區」明寫消費端容器不得用 overflow:hidden 裁到它、要壓 flex `min-width:auto` 改 `min-w-0`。橫向不裁;縱向改 `overflow-y-clip`
             // (與 overflow-x:visible 並存不會被升成 auto、不成為捲動容器),讓貼底浮層的 slide-in 仍照舊被面板底緣裁住。
-            // @focus-suppress E — E 浮層程式落點;承擔者:tabIndex=-1 的面板殼,只在浮層形態開啟、面板內沒有輸入盒時被上方 effect 程式聚焦,本身不可操作;內部控件各自有指示
+            // @focus-suppress E — E 浮層程式落點;承擔者:tabIndex=-1 的面板殼,只在開啟時面板內沒有輸入盒的情況被上方 effect 程式聚焦,本身不可操作;內部控件各自有指示
             'relative flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-y-clip bg-surface outline-none',
             // 浮層(2026-10-14 起由版面決定,沒有固定門檻):右貼齊、上下貼齊定位祖先;寬 = 紀錄夾在「版面規則」§9 的範圍,
             // 左側至少留 `--layout-space-viewport-inset`(範圍保證,不再撐滿「容器 − 48」)。用 absolute 而不是把宿主推走:浮層不佔並排空間(U:53)。
@@ -549,7 +586,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 分隔線只有一個 owner:可拖時由 ResizeHandle 的 1px line 擁有(DataTable 欄間同款,hover/拖曳會變色);
             // 不可拖才由容器畫 border-l(app-shell aside 前例)。兩者並存 = 2px 粗線(2026-09-02 user 抓到)。
             !resizable && !isOverlay && 'border-l border-divider',
-            'animate-overlay-enter fade-in-0 slide-in-from-right-4 duration-[var(--motion-duration-surface)] motion-reduce:animate-none',
+            'animate-overlay-enter fade-in-0 slide-in-from-right-4 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none',
             className,
           )}
           // 寬度還沒算出來(單獨使用、宿主還沒量到)的那一格先用初始寬,量到之前不畫浮層
@@ -687,7 +724,7 @@ function HistoryRow({
           // 懸停/focus-visible 瞬間出現(不淡入,待辦總帳 L9)=ItemSuffix hoverReveal SSOT,鍵盤反白這一列時也浮出(cursorByKeyboard)。
           /* endContent 只放這一顆 ItemSuffix hoverReveal → MenuItem 不再包自己的後綴容器,直接拿它當列的右端後綴(與字的距離由 MenuItem 補成本列右內距):
              收起時寬 0、不佔位,字用滿整列;出現時字截斷讓位(BL-221,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)。
-             鍵盤反白這一列時另加的出現條件掛 `hover-reveal-expanded`(只掛 opacity-100 會是寬 0 的透明鈕)。 */
+             鍵盤反白這一列時另加的出現條件掛 「hover-reveal-expanded」(只掛 opacity-100 會是寬 0 的透明鈕)。 */
           <ItemSuffix
             hoverReveal
             hoverGroup="menu-item"
@@ -1034,14 +1071,14 @@ const LastAgentMessageContext = React.createContext<boolean>(false)
 const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProps>(
   ({ className, children, ...props }, ref) => {
     // 找最後一則 role="agent" 的直接子訊息:它的工具列常駐,其他訊息懸停才顯(spec「AgentToolbar」)。
-    const items = React.Children.toArray(children)
+    const items = flattenChildren(children)
     let lastAgentIndex = -1
     items.forEach((child, index) => {
       if (React.isValidElement<AgentMessageProps>(child) && child.type === AgentMessage && (child.props.role ?? 'agent') === 'agent') {
         lastAgentIndex = index
       }
     })
-    // 自動捲到最新:掛載時與訊息數增加時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
+    // 自動捲到最新:掛載時與內容變高時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
     // 往上捲 = 正在讀舊訊息,不把人拉走);全家族一致,consumer 不自接。
     const logRef = React.useRef<HTMLDivElement | null>(null)
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
@@ -1140,16 +1177,15 @@ export interface AgentMessageProps extends React.HTMLAttributes<HTMLDivElement> 
  * 產品直接放不加 class 的 p / ul / ol / blockquote(markdown 轉出來的樣子),間距、項目符號、引用線由這裡給。
  * ── 消費的 SSOT ──
  * - 連結:text-primary / hover text-primary-hover + 底線(spec「4. AgentMessage」第一條)
- * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;與文件頁的文字 / 清單同一個值 ——
- *   stories-helpers/examples/tutorial-page.tsx `createTutorialRule`「文字 / 清單 … 彼此照順序以 tight 排」)【AI 推導 2026-11-26】
- * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(stories-helpers/examples/tutorial-page.tsx `TutorialList` 的 `list-disc pl-5 space-y-1`)
+ * - 段距:`--layout-space-tight`(tokens/layoutSpace/layoutSpace.css;layoutSpace.spec.md「親疏 3 級」的 tight)【AI 推導 2026-11-26】
+ * - 清單縮排 20(`ps-5`)、項目之間 4(`mt-1`):DS 清單既有值(與說明頁的清單同值:stories-helpers/document.css `document-list`)
  * - 引用:AgentThinking 內文那條左線(本檔「5. AgentThinking」:`border-l border-divider` + 左縮排 12 + `text-fg-secondary`)
  * 只管直接子節點之間(段距)與不帶 class 的清單 / 引用 —— DS 元件內部的清單都帶 class,不會被套上項目符號。
  * 首尾不留外距:第一個子節點的上外距、最後一個的下外距歸零(三家世界級同做法,spec「世界級對照」);
  * `flow-root` 讓外距留在這一則裡、量得到,不穿出去跟訊息之間的輪距疊在一起。
  */
 const AGENT_PROSE_CLASSES = [
-  '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // spec:151 長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
+  '[&_a]:text-primary [&_a:hover]:text-primary-hover [&_a]:underline-offset-2 [&_a]:underline', // agent-panel.spec.md「4. AgentMessage(訊息)」:長文閱讀需要底線可掃描(2026-09-08 從 hover 才畫改回恆畫)
   'flow-root [&>:first-child]:mt-0 [&>:last-child]:mb-0',
   'break-words', // 長網址 / 長字串斷行,不把回覆撐出面板(BL-146,同使用者泡泡)
   '[&>*+*]:mt-[var(--layout-space-tight)]',
@@ -1181,7 +1217,7 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
               ? [
                   // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
                   'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
-                  'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+                  'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
           )}
@@ -1301,7 +1337,7 @@ const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
           {/* 完成步驟=fg-secondary(2026-09-02 拍板;原 muted 太淺);微光行基色由 agent-panel.css 自管。 */}
           <div className="mt-2 flex flex-col gap-1 border-l border-divider pl-3 text-fg-secondary">
             {steps?.map((step, index) => <div key={index}>{step}</div>)}
-            {currentStep != null && (
+            {hasSlotContent(currentStep) && (
               <div className={cn(thinking && 'agent-shimmer')}>{currentStep}</div>
             )}
           </div>
@@ -1433,7 +1469,7 @@ function PromptAttachmentRow({
     // 鍵盤停在 Tag / +N 時焦點框下緣被切掉(列底沒有內距)—— focus-canonical.md「框怎麼畫」:預設往外、四邊完整(SH-clip)。
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
-    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md:284「相互間距 4、距內緣 4」(「7. AgentPromptInput(複合輸入盒)」附件列那一行)
+    // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」附件列「相互間距 4、距內緣 4」
     <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
       <OverflowTagList
         items={items}
@@ -1441,7 +1477,7 @@ function PromptAttachmentRow({
         wrap={false}
         renderTag={(item) => <Tag size="md" onRemove={() => remove(item.value)}>{item.label}</Tag>}
         renderHiddenTag={(item, onRemoveHidden) => <Tag size="md" onRemove={onRemoveHidden}>{item.label}</Tag>}
-        onRemove={remove}
+        removeAction={(value) => () => remove(value)}
         // 浮出清單在另一個 portal,外框的 onMouseDown 看不到它 → 卡上掛同一支判準(同 Combobox `keepSearchFocus`;OverflowIndicator `onContentMouseDown`)
         onOverflowMouseDown={(e) => keepFocusOnPointerPress(e, e.currentTarget, owner.current)}
       />
@@ -1505,7 +1541,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
         // textarea 握著焦點時,用滑鼠按這個複合輸入控件的零件(附件 ×、+、送出、停止、空白處)焦點與正在打的字都留在輸入盒,click 照常
         //(2026-10-01,待辦總帳 OE30;判準全 DS 一支 lib/pointer-press.ts keepFocusOnPointerPress,Select / Combobox 觸發欄位同一支;
         // 修前 Chrome 在 mousedown 把焦點交給那顆 ×、移除後掉到 body,接著打的字不見,實測)。+、送出、停止是同根延伸(AI 推導)。
-        onMouseDown={(e) => { props.onMouseDown?.(e); keepFocusOnPointerPress(e, e.currentTarget, textareaRef.current) }}
+        onMouseDown={(e) => { props.onMouseDown?.(e); keepFieldFocusOnPointerPress(e, textareaRef.current) }}
       >
         {attachments.length > 0 && (
           <PromptAttachmentRow attachments={attachments} onRemove={onRemoveAttachment} owner={textareaRef} />
@@ -1531,9 +1567,9 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
             'block w-full resize-none bg-transparent outline-none',
             'px-[var(--field-px)] py-[var(--field-control-py-md)] text-body text-foreground',
             // @disabled-color-allow: 這個輸入盒沒有 disabled 狀態,placeholder 的 muted 不會跟 disabled 疊在一起(M24 管的是 disabled 元件內的字)——
-            // textarea(本檔 :1454)不帶 disabled;props(:1330 AgentPromptInputProps 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
-            // 外框寫死 fieldChromeVariants({ mode: 'edit' })(:1442);代理進行中(busy,:1337)只把送出鈕換成停止,輸入框照常可打字。
-            // 規格 agent-panel.spec.md:278 外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
+            // 上面的 textarea 不帶 disabled;props(`AgentPromptInputProps` 只繼承 div 的 HTMLAttributes)沒有 disabled 可傳;
+            // 外框寫死 fieldChromeVariants({ mode: 'edit' });代理進行中(`busy`)只把送出鈕換成停止,輸入框照常可打字。
+            // 規格 agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」外框 =「Textarea edit×default 同一組字串」,沒有停用態。日後若加 disabled,
             // 照同族 `textarea.tsx#textareaVariants`(K10 那一行)的寫法補 disabled 時 placeholder 換 fg-disabled 的覆寫,並拿掉這段豁免。
             'placeholder:text-fg-muted',
             'field-sizing-content max-h-40',
@@ -1556,7 +1592,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               startIcon={StopFilled}
               aria-label={t('agent-panel', 'stopGenerating', '停止生成')}
               onClick={() => onStop?.()}
-              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           ) : (
             <Button
@@ -1567,7 +1603,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
               aria-label={t('agent-panel', 'send', '送出')}
               disabled={!canSubmit}
               onClick={submit}
-              className="animate-overlay-enter fade-in-0 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none"
+              className="animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none"
             />
           )}
         </div>
@@ -1768,7 +1804,7 @@ function decisionError(q: AgentDecisionQuestion, answer: string, other: string):
  * 所以用 DS 既有的「外層具名群組帶動內層」寫法(item-anatomy.tsx 的 `hoverGroup`):卡片掛 `group/agent-option`,
  * 控件把**它自己的** `hover:` 配對原樣接到群組滑過上。下面兩串逐條鏡射 owner,不新增任何顏色:
  *   Radio    ← radio-group.tsx `radioItemVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
- *   Checkbox ← checkbox.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
+ *   Checkbox ← checkbox-box.tsx `checkboxVariants` 的 `hover:border-border-hover` 與 `data-[state=checked]:hover:…` 兩行
  *              (indeterminate 那行不鏡射:選項卡不會半選)
  * owner 的 hover 配對一改,這裡必須同一次改動跟著改。
  * 不帶 owner 的停用 / 唯讀守衛:決策卡的選項沒有停用或唯讀(AgentDecisionOption 無此欄);日後要加,守衛必一起鏡射。
@@ -1872,6 +1908,8 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // the first radio button in the group.」https://www.w3.org/WAI/ARIA/apg/patterns/radio/ ),複選 = 第一個方框。
     // 【AI 推導】按上一題 = 要改上一題的答案,所以落在答案上。2026-11-11 前第 1 題同一格是「跳過」鈕(React 沿用同一個 DOM 元素,焦點留在原處),拿掉後才需要接手。
     // 第 1 題的控件要等這一次渲染完才在 → 按下時記下目標,版面效果裡聚焦(只 focus、不另外捲動,同 advance)。
+    const rootRef = React.useRef<HTMLDivElement | null>(null)
+    useDecisionCardBounds(rootRef, step, className, props.style?.maxHeight) // 先於下面的聚焦:換題捲回頂端,聚焦再把落點捲進來
     const focusAfterBack = React.useRef<string | null>(null)
     React.useLayoutEffect(() => {
       const id = focusAfterBack.current
@@ -1894,7 +1932,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 用版面效果的收尾:React 卸載時先跑它、再把 DOM 拿掉,這一刻卡片還在、還看得到焦點在不在裡面。
     // consumer 送出後不卸載卡片(例如換成讀取中)就不會跑,焦點照舊留在原處。2026-11-11 前送出 / × 之後焦點落在 body(r3 實測)。
     // 輸入框比卡片晚出現(consumer 卡片顯示時不畫輸入框)→ 記下欠一次,輸入框一登記就接手(handOffFocusToComposer;2026-11-15 前這條掉到 body)。
-    const rootRef = React.useRef<HTMLDivElement | null>(null)
+    const composedRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
     const composer = React.useContext(AgentComposerContext)
     React.useLayoutEffect(
       () => () => handOffFocusToComposer(rootRef.current, composer),
@@ -2009,11 +2047,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
     return (
       <div
-        ref={(node) => {
-          rootRef.current = node
-          if (typeof ref === 'function') ref(node)
-          else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-        }}
+        ref={composedRootRef}
         role="group"
         aria-labelledby={titleId}
         // 卡片本身是一層 Esc(焦點在卡片裡才算;見上方 onCardKeyDown)
@@ -2024,7 +2058,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
           'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
           'shadow-[var(--elevation-200)]',
-          'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 duration-[var(--motion-duration-overlay)] motion-reduce:animate-none',
+          'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
         {...props}

@@ -10,14 +10,12 @@
 //
 // 用法:node scripts/tests/test-fork-governance.mjs   (CI / preflight 跑;非 0 = fail)
 //
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「fork 後 fork user 在自己獨立環境下仍能如預期運行」 sha:61b53138e52e
-// @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-// @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「fork 後 fork user 在自己獨立環境下仍能如預期運行」
 // @gate-contract
 //   保證: 生成給 fork 的 hook 在合成 fork(沒有 packages/design-system、DS 從 node_modules 讀)裡真的有作用:該擋的對違規樣本有反應、
 //         對乾淨樣本放行,REPLACE 的 fork-quality hook 不 brick apps/**,全部不 crash;原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
 //         出貨技能指到的 DS 文件(ds-canonical/…)裡，使用端沒有的 DS repo 路徑 / `npm run` 都在同一行標了「DS repo 專用」(0.1.0-beta.167 S1;
-//         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面);出貨技能本身的行也照同一套判(BL-NEW-5;
+//         判定在 build-fork-governance.mjs findConsumerUnrunnableLines,本檔跑它的兩面);出貨技能本身的行也照同一套判(BL-563;
 //         產生器的出處檔頭、技能自己資料夾裡的相對路徑不算);出貨面上 ./ ../ 的 .md 指標要指得到檔;待別包修的名單照技能身分比對,
 //         不綁 provider 的入口檔名(入口檔叫 WORKFLOW.md 的 provider 也認得)
 //   紅: 任一 hook 對違規樣本靜默 exit 0 無輸出(false-green)、對乾淨樣本擋、或 exit 127 / 語法錯 → 指名該 hook 並非 0 結束
@@ -39,11 +37,13 @@ import {
   validateInstalledForkCorpus,
   validateInstalledProviderTransition,
 } from '../refresh-fork-launchers.mjs'
-import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
+import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { installShippedTokenFiles as installShippedTokenFilesFrom } from '../lib/shipped-token-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const CODEX_PROVIDER = JSON.parse(readFileSync(join(ROOT, 'packages/governance/canonical/providers.json'), 'utf8'))
+  .providers.find((provider) => provider.id === 'codex')
 const FORK_HOOKS = join(ROOT, 'packages/design-system/ds-canonical/fork/hooks')
 const CANONICAL_UTILITY_REGISTRY = join(ROOT, 'packages/design-system/src/tokens/utility-registry.json')
 // 已安裝套件裡 hook 會讀的發布檔:清單與理由只住 scripts/lib/shipped-token-files.mjs(consumer clean-room 夾具取同一份)
@@ -105,7 +105,9 @@ function runHook(hookFile, toolName, filePath, content) {
   const r = hookFile.endsWith('.py')
     ? spawnSync('python3', args, options)
     : spawnSync('bash', args, options)
-  if (r.error) return { exit: 127, stderr: String(r.error.message || r.error) }
+  // EPIPE = hook 沒讀輸入就先結束(例:_log-fire.sh 只給別支 source),機器忙時才會遇到;有結束碼就照結束碼判,
+  // 同 scripts/run-provider-hook.mjs 對 child stdin 的處理。啟動不了、逾時、被殺掉都沒有結束碼,照舊算 127。
+  if (r.error && !(r.error.code === 'EPIPE' && r.status !== null)) return { exit: 127, stderr: String(r.error.message || r.error) }
   return { exit: r.status == null ? 127 : r.status, stderr: (r.stderr || '') + (r.stdout || '') }
 }
 
@@ -201,6 +203,189 @@ for (const c of CASES) {
   if (violation.exit !== 2 || !violation.stderr.includes('Blocked')) {
     results.push(`  block_prototype_imports.py(apps/*/src): ❌ FALSE-GREEN(exit=${violation.exit})`); fail++
   } else results.push('  block_prototype_imports.py(apps/*/src): ✅ real consumer production import blocked')
+}
+
+// BL-714 (a)(2026-12-19):check_fork_product_quality.sh 的 Stop 分支 —— 這一輪改到產品畫面檔(apps/** 的 tsx / css)
+// → 結束前要有綁這次改動的 product-ui-audit 收據(governance/product-ui-audit/receipt.json 的 fingerprint 對得上、報告寫到每個檔),
+// 沒有就 governanceDecision block,同一份改動只擋一次。兩面 + 對照組(弄壞畫面檔判準 → 該擋的那格放行)。
+{
+  const label = 'check_fork_product_quality.sh(Stop 收據)'
+  const repo = join(TEST_ROOT, 'ui-audit-receipt')
+  const gitEnv = childEnvironment({ GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.test', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.test' })
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { stdio: 'pipe', env: gitEnv }).toString()
+  const write = (rel, text) => { mkdirSync(dirname(join(repo, rel)), { recursive: true }); writeFileSync(join(repo, rel), text) }
+  mkdirSync(repo, { recursive: true })
+  git('init', '-q', '-b', 'main')
+  write('apps/demo/src/App.tsx', 'export const App = () => <div>x</div>\n')
+  git('add', '-A'); git('commit', '-qm', 'base'); git('checkout', '-qb', 'feat')
+  const stop = (hookPath = join(FORK_HOOKS, 'check_fork_product_quality.sh')) => {
+    const env = childEnvironment({ GOVERNANCE_PROJECT_DIR: repo, GOVERNANCE_PROVIDER: 'generic' })
+    delete env.CLAUDE_PROJECT_DIR
+    const r = spawnSync('bash', ['--', hookPath], { input: JSON.stringify({ hook_event_name: 'Stop', session_id: 's' }), encoding: 'utf8', cwd: repo, env })
+    let reason = ''
+    if ((r.stdout || '').trim()) {
+      try { const j = JSON.parse(r.stdout.trim()); reason = j.governanceDecision === 'block' ? String(j.reason) : `UNEXPECTED:${r.stdout.trim()}` } catch { reason = `UNPARSEABLE:${r.stdout.trim()}` }
+    }
+    return { exit: r.status, reason, stderr: r.stderr || '' }
+  }
+  const clearAsked = () => rmSync(join(repo, '.git/governance-runtime/product-ui-audit-asked'), { recursive: true, force: true })
+  const fingerprintOf = (reason) => (reason.match(/"fingerprint": "([0-9a-f]{40})"/) || [])[1] || ''
+  const cells = []
+  const cell = (name, ok, detail = '') => { cells.push(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `(${detail})`}`); if (!ok) fail++ }
+
+  write('apps/demo/src/App.stories.tsx', 'export default {}\n'); write('apps/demo/src/util.ts', 'export const u = 1\n')
+  let r = stop()
+  cell('只改範例 / .ts → 不擋', r.exit === 0 && r.reason === '', `exit=${r.exit} reason=${r.reason.slice(0, 80)}`)
+  write('apps/demo/src/App.tsx', 'export const App = () => <div className="p-4">x</div>\n'); write('apps/demo/src/new.css', '.x{}\n')
+  r = stop()
+  const fp1 = fingerprintOf(r.reason)
+  cell('改到 App.tsx + 新的 new.css → 擋,列出兩個檔、不列範例、exit 0',
+    r.exit === 0 && r.reason.includes('apps/demo/src/App.tsx') && r.reason.includes('apps/demo/src/new.css')
+      && !r.reason.includes('App.stories.tsx') && r.reason.includes('/product-ui-audit') && Boolean(fp1),
+    `exit=${r.exit} reason=${r.reason.slice(0, 120)}`)
+  r = stop()
+  cell('同一份改動再停 → 只擋一次', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 80)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n')
+  write('governance/product-ui-audit/receipt.json', JSON.stringify({ fingerprint: fp1, report: 'governance/product-ui-audit/2026-12-19.md' }))
+  clearAsked(); r = stop()
+  cell('收據對、報告缺 new.css → 擋並點名 new.css', r.reason.includes('沒有寫到') && r.reason.includes('apps/demo/src/new.css'), `reason=${r.reason.slice(0, 120)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n- apps/demo/src/new.css:無問題\n')
+  clearAsked(); r = stop()
+  cell('收據對、報告寫到每個檔 → 不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx.bak\n- other/apps/demo/src/new.css\n')
+  clearAsked(); r = stop()
+  cell('路徑只佔另一檔名的一部分不可代替正本', r.reason.includes('沒有寫到') && r.reason.includes('App.tsx') && r.reason.includes('new.css'))
+  write('governance/product-ui-audit/2026-12-19.md', '# 稽核\n- apps/demo/src/App.tsx:無問題\n- apps/demo/src/new.css:無問題\n')
+  git('add', '-A'); git('commit', '-qm', 'ui')
+  clearAsked(); r = stop()
+  cell('commit 之後(內容沒變)→ 收據仍對、不擋', r.exit === 0 && r.reason === '', `reason=${r.reason.slice(0, 120)}`)
+  write('apps/demo/src/App.tsx', 'export const App = () => <div className="p-2">y</div>\n')
+  r = stop()
+  cell('收據之後又改畫面檔 → 指紋對不上、再擋', r.reason.includes('fingerprint 不是這份改動的') && fingerprintOf(r.reason) !== fp1, `reason=${r.reason.slice(0, 120)}`)
+  // 對照組(M32):畫面檔判準弄壞(永遠比不到)→ 上一格的情境放行,證明上面幾格會紅;副本放暫存目錄
+  const broken = join(TEST_ROOT, 'broken-product-quality.sh')
+  const source = readFileSync(join(FORK_HOOKS, 'check_fork_product_quality.sh'), 'utf8')
+  const mutated = source.replace("SCREEN_RE='^(apps|packages)/.+\\.(tsx|css)$'", "SCREEN_RE='^__never__$'")
+  writeFileSync(broken, mutated)
+  clearAsked(); r = stop(broken)
+  cell('對照組:畫面檔判準弄壞 → 同一情境放行(證明會紅)', mutated !== source && r.reason === '', mutated === source ? '沒改到 SCREEN_RE' : `reason=${r.reason.slice(0, 80)}`)
+  // Git 預設會在顯示路徑時替中文及引號加跳脫字元。收據綁實際路徑，不能漏掉或誤列舊檔。
+  git('config', 'core.quotePath', 'true')
+  const moved = 'apps/demo/src/報告 "A".tsx'
+  const style = 'apps/demo/src/自訂 樣式.css'
+  git('mv', 'apps/demo/src/App.tsx', moved)
+  write(style, '.page {}\n')
+  write('apps/demo/src/報告.stories.tsx', 'export default {}\n')
+  r = stop()
+  const renamed = fingerprintOf(r.reason)
+  cell('改名與未追蹤檔 → 中文、引號、空格按原路徑列出', r.exit === 0 && Boolean(renamed)
+    && r.reason.includes(moved) && r.reason.includes(style) && !r.reason.includes('apps/demo/src/App.tsx')
+    && !r.reason.includes('報告.stories.tsx'), r.reason.slice(0, 220))
+  git('add', '--', style, moved)
+  git('commit', '-qm', 'rename')
+  clearAsked(); r = stop()
+  cell('同一份改動提交後仍按中文路徑綁定', Boolean(renamed) && fingerprintOf(r.reason) === renamed)
+  git('checkout', '-qb', 'shared-only', 'main')
+  write('governance/shared-workspaces.json', JSON.stringify({ schemaVersion: 1, sharedWorkspaces: ['packages/platform-ui'], hosts: ['apps/demo'] }))
+  write('packages/other/src/Other.tsx', 'export const x = 1\n')
+  write('packages/platform-ui/src/Button.stories.tsx', 'export default {}\n')
+  clearAsked(); r = stop()
+  cell('未登記套件和共用層 story 不觸發', r.reason === '' && r.exit === 0)
+  const common = 'packages/platform-ui/src/編輯器 樣式.css'
+  const commonEditor = 'packages/platform-ui/src/RichTextEditor.tsx'
+  write(common, '.probe{}\n')
+  write(commonEditor, 'export const Editor = () => <div/>\n')
+  git('add', '--', commonEditor)
+  r = stop()
+  cell('只改登記過的共用層也要提醒，略過其他套件和範例', Boolean(fingerprintOf(r.reason)) && r.reason.includes(common) && r.reason.includes(commonEditor)
+    && !r.reason.includes('Other.tsx') && !r.reason.includes('.stories.tsx'))
+  cell('同一份共用層改動只提醒一次', stop().reason === '')
+
+  results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
+}
+
+// 2026-12-24:scripts/fork-hook-overrides/check_fork_user_question.sh —— 結束前看這一則回覆、提問工具送出前看它的題目:定過的又問、規則說 AI 自己比對就能換的又問 → 擋
+// (回覆只擋一次);讀不到回覆或題目 / 判定跑不成 → 印「沒有檢查」,不當通過。句子是自編的中性例子;認哪些寫法由 hooks/tests/test_check_user_question.sh 逐條測。
+{
+  const label = 'check_fork_user_question.sh(提問檢查)'
+  const HOOK = 'check_fork_user_question.sh'
+  const send = (payload, corpus = dirname(FORK_HOOKS)) => {
+    const r = spawnSync('bash', ['--', join(corpus, 'hooks', HOOK)], {
+      input: JSON.stringify({ session_id: 's', ...payload }), encoding: 'utf8', cwd: TEST_ROOT, env: childEnvironment(),
+    })
+    let context = ''
+    try {
+      const note = JSON.parse(r.stdout || '{}').governanceContext
+      context = !note || note.hookEventName === payload.hook_event_name ? note?.message || '' : `WRONG_EVENT:${note.hookEventName}`
+    } catch { context = `UNPARSEABLE:${r.stdout}` }
+    return { exit: r.status, stdout: r.stdout || '', stderr: r.stderr || '', context }
+  }
+  const stop = (fields, corpus) => send({ hook_event_name: 'Stop', stop_hook_active: false, ...fields }, corpus)
+  const ask = (questions, corpus) => send({ hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion', tool_input: { questions } }, corpus)
+  // 弄壞的複本:只放這支 hook 用到的檔,edit(複本根目錄) 改掉其中一處
+  const copyCorpus = (name, edit) => {
+    const root = join(TEST_ROOT, name)
+    for (const rel of [`hooks/${HOOK}`, 'hooks/lib/ask-route.mjs', 'hooks/lib/request-exclusion.mjs', 'launchers/approval-evidence.mjs', 'skills/propose-options/SKILL.md']) {
+      mkdirSync(dirname(join(root, rel)), { recursive: true })
+      copyFileSync(join(dirname(FORK_HOOKS), rel), join(root, rel))
+    }
+    const swap = (rel, from, to) => {
+      const source = readFileSync(join(root, rel), 'utf8')
+      if (source.split(from).length !== 2) throw new Error(`${name}: 要弄壞的那一行不是剛好一處:${from}`)
+      writeFileSync(join(root, rel), source.replace(from, () => to))
+    }
+    edit(swap)
+    return root
+  }
+  const cells = []
+  const cell = (name, ok, detail = '') => { cells.push(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `(${JSON.stringify(detail).slice(0, 300)})`}`); if (!ok) fail++ }
+  const settled = { last_assistant_message: '1. **側欄寬度**:你上次說維持 240,新版檢查量到 236 才合格,我建議改成 236。可以嗎？\n2. 空白頁要不要放插圖？' }
+  const captionOnly = { last_assistant_message: '這 5 張基準圖只有說明文字改了,元件沒有變,請回「可以改」。' }
+  const blocked = (r, words) => r.exit === 2 && r.stdout === '' && words.every((word) => r.stderr.includes(word))
+  const silent = (r) => r.exit === 0 && r.stdout === '' && r.stderr === ''
+  const unchecked = (r) => r.exit === 0 && r.stderr === '' && r.context.includes('沒有檢查')
+
+  let r = stop(settled)
+  cell('定過的又問 → 擋,點名那一題、不列另一題', blocked(r, ['提問檢查', '側欄寬度', '已經定過']) && !r.stderr.includes('空白頁'), r)
+  r = stop(captionOnly)
+  cell('只有說明文字改的圖又問 → 擋', blocked(r, ['說明文字', '不問 user']), r)
+  r = stop({ ...settled, stop_hook_active: true })
+  cell('同一則被擋回來重寫(stop_hook_active = true)→ 放行,只擋一次', silent(r), r)
+  r = stop({ last_assistant_message: '1. 儲存鈕要放左邊還是右邊？\n2. 空白頁要不要放插圖？' })
+  cell('一般題目 → 安靜放行', silent(r), r)
+  r = stop({ last_assistant_message: '標題你已經同意了。圖示要不要改成線條的？\n\n大約 19:30 請你決定封面用哪一張。' })
+  cell('定的是標題、問的是圖示;排時間的一句 → 安靜放行', silent(r), r)
+  for (const [name, fields] of [['沒有回覆欄位', {}], ['回覆是空白', { last_assistant_message: ' \n' }], ['回覆不是文字', { last_assistant_message: null }]]) {
+    r = stop(fields)
+    cell(`${name} → 印「沒有檢查」,不當通過`, unchecked(r), r)
+  }
+  r = stop({ last_assistant_message: '這題你之前說照舊,GOVERNANCE_INTEGRITY: 那一行又紅了,檢查要改,可以改嗎？' })
+  cell('題目裡剛好寫著宿主保留的標記 → 照擋,不變成儀器失效', blocked(r, ['照舊']) && !r.stderr.includes('GOVERNANCE_INTEGRITY:'), r)
+  // 對照組:弄壞判定 → 同一則放行;規則少了那一句 → 沒檢查(不是通過);import 路徑壞掉 → 沒檢查
+  r = stop(settled, copyCorpus('ask-broken-settled', (swap) => swap('hooks/lib/ask-route.mjs', 'const settled = settledHit(item)', 'const settled = null')))
+  cell('對照組:「定過的再問」判定弄壞 → 同一則放行(證明會紅)', silent(r), r)
+  r = stop(captionOnly, copyCorpus('ask-broken-caption', (swap) => swap('hooks/lib/ask-route.mjs', 'const selfChecked = selfCheckedHit(item, things)', 'const selfChecked = null')))
+  cell('對照組:「不用給 user 看」判定弄壞 → 同一則放行(證明會紅)', silent(r), r)
+  r = stop(settled, copyCorpus('ask-no-rule', (swap) => swap('skills/propose-options/SKILL.md', '由 AI 逐張自查後自己換', '由 AI 處理')))
+  cell('規則少了那一句 → 印「沒有檢查」', unchecked(r), r)
+  r = stop(settled, copyCorpus('ask-bad-import', (swap) => swap('hooks/lib/ask-route.mjs', "'../../launchers/approval-evidence.mjs'", "'./approval-evidence.mjs'")))
+  cell('判定載入失敗 → 印「沒有檢查」', unchecked(r), r)
+  // 提問工具:同一套判法,一題一題看;每次送出都看(改好重送就過)
+  const [settledAsk, openAsk] = settled.last_assistant_message.split('\n').map((line) => line.replace(/^\d\. /, ''))
+  const captionAsk = captionOnly.last_assistant_message
+  r = ask([{ question: openAsk }, { question: settledAsk }])
+  cell('提問工具:定過的又問 → 不送出,點名第 2 題、不列另一題', blocked(r, ['提問檢查', '沒有送出', '第 2 題', '已經定過']) && !r.stderr.includes('空白頁'), r)
+  r = ask([{ title: captionAsk, options: ['可以', '不行'] }])
+  cell('提問工具(題目欄位叫 title):只有說明文字改的圖又問 → 不送出', blocked(r, ['第 1 題', '說明文字', '不問 user']), r)
+  r = ask([{ question: openAsk, options: [{ label: '放', description: '小插圖' }, { label: '不放' }] }])
+  cell('提問工具:一般題目 → 安靜放行', silent(r), r)
+  for (const [name, questions] of [['沒有題目欄位', undefined], ['題目是空的', []], ['有一題是空白', [{ question: openAsk }, { question: ' ' }]]]) {
+    r = ask(questions)
+    cell(`提問工具:${name} → 印「沒有檢查」,不當通過`, unchecked(r), r)
+  }
+  r = ask([{ question: settledAsk }], copyCorpus('ask-tool-broken', (swap) => swap('hooks/lib/ask-route.mjs', 'const settled = settledHit(item)', 'const settled = null')))
+  cell('對照組:提問工具的「定過的再問」判定弄壞 → 放行(證明會紅)', silent(r), r)
+  results.push(`  ${label}:\n${cells.map((line) => `    ${line}`).join('\n')}`)
 }
 
 // 2) 全 15 hook crash 檢查(語法 + 不得 127)
@@ -341,6 +526,45 @@ buildFullFixture()
   if (claude.exit !== 2 || codex.exit !== 2 || codexClean.exit !== 0) {
     flowResults.push(`  provider normalization parity: ❌ Claude=${claude.exit} Codex=${codex.exit} Codex-clean=${codexClean.exit}; clean-stderr=${JSON.stringify(codexClean.err.trim())}`); fail++
   } else flowResults.push('  provider normalization parity: ✅ Claude Write = Codex apply_patch; both block, clean passes')
+}
+// 2026-12-24:結束前提問檢查要經產品派發器真的收到回覆文字與 stop_hook_active(兩個欄位在派發器的欄位清單裡),
+// 而且排在 product-ui-audit 收據那支前面(第一支擋下就結束這一批;排後面會因 stop_hook_active 變 true 而輪不到)。
+{
+  const reply = '側欄寬度:你上次說維持 240,新版檢查量到 236 才合格,要改成 236 嗎？'
+  const stop = (provider, fields) => runTpl('fork-governance-dispatcher.sh', JSON.stringify({
+    ...(provider === 'claude' ? { hook_event_name: 'Stop' } : { event: 'Stop' }), session_id: 'ask-item', ...fields,
+  }), { GOVERNANCE_PROVIDER: provider })
+  const wrong = []
+  for (const provider of ['claude', 'codex']) {
+    const first = stop(provider, { last_assistant_message: reply, stop_hook_active: false })
+    if (first.exit !== 2 || !first.err.includes('提問檢查') || first.err.includes('product-ui-audit')) wrong.push(`${provider} 第一次 exit=${first.exit} ${first.err.slice(0, 160)}`)
+    const second = stop(provider, { last_assistant_message: reply, stop_hook_active: true })
+    if (second.exit !== 0 || second.err.includes('提問檢查') || second.out.includes('提問檢查')) wrong.push(`${provider} 重寫後 exit=${second.exit} ${second.out.slice(0, 160)}`)
+    const unread = stop(provider, { stop_hook_active: false })
+    if (unread.exit !== 0 || !unread.out.includes('這次沒有檢查')) wrong.push(`${provider} 沒有回覆文字 exit=${unread.exit} ${unread.out.slice(0, 160)}`)
+  }
+  if (wrong.length) { flowResults.push(`  Stop 提問檢查(派發器端到端): ❌ ${wrong.join(' | ')}`); fail++ }
+  else flowResults.push('  Stop 提問檢查(派發器端到端): ✅ 兩家都擋一次、重寫後放行、讀不到回覆會說沒有檢查')
+
+  // 提問工具:DS 登記的每一個工具名,產品的兩份設定都要掛到(漏一個 = 那個工具的題目永遠沒人看),而且題目真的送得到那支 hook
+  const registered = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')).hooks.PreToolUse
+    .find((group) => group.hooks.some((entry) => entry.hook === 'check_user_question.sh')).matcher.split('|')
+  const unasked = []
+  for (const [provider, config] of [['claude', '.claude/settings.json'], ['codex', '.codex/hooks.json']]) {
+    const wired = JSON.parse(readFileSync(join(ROOT, 'template/ds-product-template', config), 'utf8')).hooks.PreToolUse.flatMap((group) => group.matcher.split('|'))
+    for (const tool of registered) {
+      if (!wired.includes(tool)) unasked.push(`${config} 沒掛 ${tool}`)
+      const sent = (question) => runTpl('fork-governance-dispatcher.sh', JSON.stringify({
+        ...(provider === 'claude' ? { hook_event_name: 'PreToolUse', tool_name: tool } : { event: 'PreToolUse', tool }), tool_input: { questions: [{ question }] },
+      }), { GOVERNANCE_PROVIDER: provider })
+      const bad = sent(reply)
+      if (bad.exit !== 2 || !bad.err.includes('沒有送出')) unasked.push(`${provider} ${tool} exit=${bad.exit} ${bad.err.slice(0, 160)}`)
+      const good = sent('空白頁要不要放插圖？')
+      if (good.exit !== 0 || good.out || good.err) unasked.push(`${provider} ${tool} 一般題目 exit=${good.exit} ${(good.out + good.err).slice(0, 160)}`)
+    }
+  }
+  if (!registered.includes('AskUserQuestion') || unasked.length) { flowResults.push(`  提問工具檢查(派發器端到端): ❌ ${unasked.join(' | ') || 'DS 登記裡找不到提問工具'}`); fail++ }
+  else flowResults.push(`  提問工具檢查(派發器端到端): ✅ DS 登記的 ${registered.length} 個工具名兩家都掛到;不該問的不送出、一般題目放行`)
 }
 // An undeclared provider has no normalization/environment contract and must not silently reuse one.
 {
@@ -528,7 +752,9 @@ const r1 = authorizedRefresh(SKEL)
   const events5 = ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit'].every((ev) => s.hooks[ev])
   const userHookKept = cmds.includes('my-own-hook.sh') && cmds.includes('user-lint.sh')
   const substringHookKept = cmds.includes('my-fork-governance-dispatcher.sh.bak') // FINDING 2b:子字串碰撞不得誤刪
-  const noDupInject = (cmds.match(/\/inject_fork_governance_preamble\.sh/g) || []).length === 1
+  // 數「幾個 handler 會啟動它」,不數字串出現幾次(一條啟動指令裡入口路徑會出現不只一次)
+  const noDupInject = Object.values(s.hooks).flat().flatMap((group) => group.hooks || [])
+    .filter((handler) => (handler.command || '').includes('/inject_fork_governance_preamble.sh ')).length === 1
   const retiredUnsafeAllows = ['Bash(npm install)', 'Bash(npm ci)', 'Bash(npm run *)', 'Bash(npx *)', 'Bash(git *)']
   const retiredUnsafeAllowsGone = retiredUnsafeAllows.every((rule) => !(s.permissions?.allow || []).includes(rule))
   const canonicalClaudeConfig = JSON.parse(readFileSync(
@@ -858,21 +1084,19 @@ const codexResults = []
   else {
     let parsed = null
     try { parsed = JSON.parse(readFileSync(hj, 'utf8')) } catch { /* parse fail ↓ */ }
-    const cmds = parsed ? Object.values(parsed.hooks || {}).flatMap((groups) => groups.flatMap((g) => (g.hooks || []).map((h) => h.command || ''))) : []
+    const eventCmds = parsed ? Object.entries(parsed.hooks || {}).flatMap(([event, groups]) => groups.flatMap((g) => (g.hooks || []).map((h) => [event, h.command || '']))) : []
+    const cmds = eventCmds.map(([, command]) => command)
     const tplSettings = JSON.parse(readFileSync(join(ROOT, 'template/ds-product-template/.claude/settings.json'), 'utf8'))
     const expectedEvents = Object.keys(tplSettings.hooks || {}).sort()
     const actualEvents = Object.keys(parsed?.hooks || {}).sort()
     const launcherNames = cmds.map((c) => c.match(/governance\/bin\/([a-z0-9_-]+\.sh)/)?.[1]).filter(Boolean)
     const badPath = launcherNames.filter((name) => !existsSync(join(ROOT, 'template/ds-product-template/governance/bin', name)))
-    const rootPinned = cmds.every((command) => {
+    const rootPinned = eventCmds.every(([event, command]) => {
       const launcher = command.match(/governance\/bin\/([a-z0-9_-]+\.sh) codex$/)?.[1]
       if (!launcher) return false
-      const expected = buildProviderHookLaunchArgv([
-        '/bin/bash',
-        '--',
-        `governance/bin/${launcher}`,
-        'codex',
-      ]).join(' ')
+      const entry = `governance/bin/${launcher}`
+      const expected = providerHookCommandLine(
+        buildRepositoryHookLaunchArgv({ provider: CODEX_PROVIDER, event, entry, argv: ['/bin/bash', '--', entry, 'codex'] }))
       return command === expected
         && !/\$\(|bash\s+-lc|GOVERNANCE_PROJECT_DIR=|GOVERNANCE_PROVIDER=/.test(command)
     })
@@ -960,8 +1184,11 @@ const codexResults = []
   const sharedOwnedByProvider = Object.entries(forkManifest.providerSurfaces).some(([, surface]) =>
     (surface.managedSurfaces || []).some((managed) => managed.path === launcherDestination || managed.path.startsWith(`${launcherDestination}/`)))
   const codexDependsOnClaude = commands.some((command) => command.includes('/.claude/'))
-  const neutralLauncherCommands = new Set((forkManifest.codex.hooksJson || []).map((name) =>
-    buildProviderHookLaunchArgv(['/bin/bash', '--', `${launcherDestination}/${name}`, 'codex']).join(' ')))
+  const neutralLauncherCommands = new Set((forkManifest.codex.hooksJson || []).flatMap((name) => {
+    const entry = `${launcherDestination}/${name}`
+    return Object.keys(codexConfig.hooks || {}).map((event) => providerHookCommandLine(
+      buildRepositoryHookLaunchArgv({ provider: CODEX_PROVIDER, event, entry, argv: ['/bin/bash', '--', entry, 'codex'] })))
+  }))
   const codexUsesNeutral = commands.length > 0 && commands.every((command) => neutralLauncherCommands.has(command))
   rmSync(join(SKEL, '.claude'), { recursive: true, force: true })
   const runCodex = (payload) => spawnSync('bash', ['--', join(SKEL, launcherDestination, 'fork-governance-dispatcher.sh')], {
@@ -1115,8 +1342,8 @@ const chainResults = []
 const consumerDocResults = []
 {
   const {
-    DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers, packageFilesShip,
-    GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf,
+    DS_REPO_ONLY_MARK, PENDING_CONSUMER_POINTERS, checkShippedDsDocuments, findConsumerUnrunnableLines, localizeForkSkillPointers,
+    rewriteForkHookMessagePaths, GENERATED_HEADER, retargetSkillEntryPointers, skillFileOf, skillRootOf, markedSpans, pathGlobRegExp, managedMarkdownSurfaces,
   } = await import('../generators/build-fork-governance.mjs')
   const { markdownRange } = await import('../lib/implements-trace.mjs')
   const record = (label, ok, detail = '') => {
@@ -1154,7 +1381,7 @@ const consumerDocResults = []
   record('別包正在改的指標(pending)→ 先不跟', held.length === 0, held.join(' | '))
   const stale = run({ pointer: '`node_modules/@qijenchen/design-system/ds-canonical/rules/other.md`', pending: [{ surface: 'demo/SKILL.md', target: TARGET, owner: '測試' }] })
   record('pending 那一筆已不存在 → 紅(只准縮)', stale.some((item) => item.includes('待別包修的指標已不存在')), stale.join(' | '))
-  // 出貨技能本身的行(BL-NEW-5):同一套判定;產生器的出處檔頭與技能自己資料夾裡的相對路徑不算
+  // 出貨技能本身的行(BL-563):同一套判定;產生器的出處檔頭與技能自己資料夾裡的相對路徑不算
   const runSelf = (line, { own = false } = {}) => findConsumerUnrunnableLines({
     surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `# demo\n${line}\n`, skillRoot: '/fixture/.claude/skills/demo' }],
     readTarget: () => null,
@@ -1179,6 +1406,56 @@ const consumerDocResults = []
   const ownGreen = runSelf('| `scripts/tests/` | 工具自測', { own: true })
   const ownRed = runSelf('| `scripts/tests/` | 工具自測')
   record('技能自己資料夾裡有的相對路徑不算;同一個路徑技能資料夾沒有 → 紅', ownGreen.length === 0 && ownRed.length === 1 && ownRed[0].includes('scripts/tests/'), `${ownGreen.join(' | ')} / ${ownRed.join(' | ')}`)
+  // BL-564(0.1.0-beta.168):「DS repo 專用」只放過它所在的那一段指令(markedSpans);認得 ./、generated/ 等頂層資料夾、
+  // 萬用字元整串比對、不帶 node_modules 的套件指標、.cjs / .py 指標、npm run-script。改前(整行 includes / 舊正規式)下面標「改前綠」的格都不紅。
+  const runSeg = (line, extra = {}) => findConsumerUnrunnableLines({
+    surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `# demo\n${line}\n` }],
+    readTarget: () => null,
+    dsRepoHas: (path) => ['scripts/lib/demo-evidence.mjs', 'scripts/lib', 'generated/governance', 'apps/template'].includes(path),
+    consumerHas: () => false,
+    templateScripts: new Set(['build', 'governance:check']),
+    sectionRange: markdownRange,
+    ...extra,
+  })
+  const segRed = runSeg(`跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK})再跑 \`npm run hooks:test\``)
+  record('一行兩個指令、記號只標在前一個 → 後一個紅並指名(改前整行放過)', segRed.length === 1 && segRed[0].includes('npm run hooks:test') && !segRed[0].includes('release:status'), segRed.join(' | '))
+  const segBefore = runSeg(`跑 \`npm run hooks:test\` 再跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK})`)
+  record('記號標在後一個 → 只放過最近的那一個,前一個紅(改前整行放過)', segBefore.length === 1 && segBefore[0].includes('npm run hooks:test'), segBefore.join(' | '))
+  const segAlt = runSeg(`跑 \`npm run release:status\`(${DS_REPO_ONLY_MARK};使用端跑 \`npm run hooks:test\`)`)
+  record('括號裡分號後給使用端的替代做法照判(替代做法使用端也沒有 → 紅)', segAlt.length === 1 && segAlt[0].includes('npm run hooks:test'), segAlt.join(' | '))
+  const segLabel = runSeg(`The surviving surfaces (${DS_REPO_ONLY_MARK}) are \`scripts/lib/demo-evidence.mjs\` and \`npm run release:status\`. Product reviewers never run them.`)
+  const segBack = runSeg(`版本判斷 \`scripts/lib/demo-evidence.mjs\`、\`npm run release:status\`。這些閘是 ${DS_REPO_ONLY_MARK};使用端跑 \`npm run governance:check\`。`)
+  const segInner = runSeg(`\`apps/**\`(create-app 產物;${DS_REPO_ONLY_MARK}:DS repo 自家的 \`apps/template\` 也算)`)
+  record('標在主詞上(後面整句)、回指(「這些閘是 DS repo 專用」)、記號後同一段的 DS 說明 → 綠', segLabel.length === 0 && segBack.length === 0 && segInner.length === 0, [...segLabel, ...segBack, ...segInner].join(' | '))
+  record('markedSpans:記號在括號裡、前面有指令 → 從那個指令到括號收起',
+    JSON.stringify(markedSpans('跑 `a`(DS repo 專用)再跑 `b`', [2])) === JSON.stringify([[2, 17]]))
+  const dotSlash = runSeg('跑 `node ./scripts/lib/demo-evidence.mjs`')
+  const generatedDir = runSeg('計數住 `generated/governance`')
+  const runScript = runSeg('跑 `npm run-script release:status`')
+  record('認得 ./scripts、generated/ 頂層資料夾、npm run-script(改前三格都綠)',
+    dotSlash.length === 1 && dotSlash[0].includes('scripts/lib/demo-evidence.mjs') && generatedDir.length === 1 && runScript.length === 1 && runScript[0].includes('release:status'),
+    [...dotSlash, ...generatedDir, ...runScript].join(' | '))
+  const globRed = runSeg('跑 `scripts/**/demo-*.mjs`', { dsRepoMatches: (glob) => pathGlobRegExp(glob).test('scripts/lib/demo-evidence.mjs'), consumerMatches: () => false })
+  const globGreen = runSeg('跑 `scripts/**/demo-*.mjs`', { dsRepoMatches: () => true, consumerMatches: (glob) => pathGlobRegExp(glob).test('scripts/demo-x.mjs') })
+  const layout = runSeg('放在 `apps/**` 或 `scripts/`', { dsRepoMatches: () => true, consumerMatches: () => false })
+  record('萬用字元整串比對:DS 有符合、使用端沒有 → 紅(改前只看萬用字元前一段 scripts、不判);使用端有符合 → 綠;只寫資料夾(apps/**、scripts/)= 版面描述不判',
+    globRed.length === 1 && globRed[0].includes('scripts/**/demo-*.mjs') && globGreen.length === 0 && layout.length === 0, [...globRed, ...globGreen, ...layout].join(' | '))
+  const twoFiles = (glob) => ['scripts/gates/demo.mjs', 'scripts/gates/static/demo.mjs'].some((path) => pathGlobRegExp(glob).test(path))
+  const folderRed = runSeg('看 `scripts/gates/**`', { dsRepoMatches: twoFiles, consumerMatches: () => false })
+  const folderGreen = runSeg('看 `scripts/gates/**`', { dsRepoMatches: () => true, consumerMatches: twoFiles })
+  const folderNear = runSeg('看 `scripts/gate/**`', { dsRepoMatches: twoFiles, consumerMatches: () => false })
+  record('點名整個資料夾(** 收尾)= 底下每一支檔:DS 有、使用端沒有 → 紅(改前一支都對不到、一律放過);使用端有 → 綠;名字只像一半的資料夾 → 綠',
+    folderRed.length === 1 && folderRed[0].includes('scripts/gates/**') && folderGreen.length === 0 && folderNear.length === 0, [...folderRed, ...folderGreen, ...folderNear].join(' | '))
+  record('pathGlobRegExp:** 跨資料夾、* 不跨、{a,b} 擇一',
+    pathGlobRegExp('scripts/**/test-*.mjs').test('scripts/tests/gates/test-x.mjs') && !pathGlobRegExp('scripts/*.mjs').test('scripts/lib/x.mjs')
+      && pathGlobRegExp('infra/{a,b}/*.png').test('infra/b/x.png') && !pathGlobRegExp('infra/{a,b}/*.png').test('infra/c/x.png'))
+  const bare = findConsumerUnrunnableLines({
+    surfaces: [{ rel: '.claude/skills/demo/SKILL.md', body: `照 \`@qijenchen/design-system/${TARGET}\`「段甲」做;腳本 \`node_modules/@qijenchen/design-system/ds-canonical/skills/demo/scripts/run.py\`\n` }],
+    readTarget: (target) => (target === TARGET ? targetBody('跑 `npm run release:status` 看結果') : null),
+    dsRepoHas: () => false, consumerHas: () => false, templateScripts: new Set(['build']), sectionRange: markdownRange,
+  })
+  record('不帶 node_modules 的套件指標照跟(段甲的 release:status 紅);.py 指標指到套件裡沒有的檔 → 紅(改前兩格都不認)',
+    bare.some((item) => item.startsWith(`packages/design-system/${TARGET}:2 `) && item.includes('release:status')) && bare.some((item) => item.includes('scripts/run.py') && item.includes('套件裡沒有這個檔')), bare.join(' | '))
   record('技能資料夾 = base 底下第一個 skills/<名>(fork codex 是 agents/skills/<名>)',
     skillRootOf('/t/.claude/skills', '/t/.claude/skills/x/references/y.md') === '/t/.claude/skills/x'
       && skillRootOf('/c/codex', '/c/codex/agents/skills/z/SKILL.md') === '/c/codex/agents/skills/z'
@@ -1222,10 +1499,12 @@ const consumerDocResults = []
     'skills/visual-audit/references/x.md', new Set(['ux-audit', 'visual-audit']))
   record('指到也出貨的技能文件 → 改指出貨面自己那一份;指令與沒出貨的技能不動',
     localized === 'a `../../ux-audit/SKILL.md` b `node node_modules/@qijenchen/design-system/ds-canonical/skills/ux-audit/scripts/t.mjs` c `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md`', localized)
-  const files = JSON.parse(readFileSync(join(ROOT, 'packages/design-system/package.json'), 'utf8')).files
-  record('套件出貨範圍照 package.json files(src 的 spec 有、README 沒有;ds-canonical/.claude 排除)',
-    packageFilesShip(files, 'src/tokens/radius/radius.spec.md') && !packageFilesShip(files, 'src/tokens/README.md')
-      && packageFilesShip(files, 'ds-canonical/rules/work-process.md') && !packageFilesShip(files, 'ds-canonical/.claude/x.md'))
+  // 出貨說明指到套件裡的檔:照 npm 真的會放進去的算(README / LICENSE / package.json 不管 `files` 寫什麼都在;BL-935),資料夾看底下有沒有出貨的檔
+  const shipped = (pointer) => checkShippedDsDocuments([{ rel: '.claude/skills/seeded/SKILL.md', body: `看 \`packages/${pointer}\`\n` }], { pending: [] }).length === 0
+  const inPackage = ['design-system/README.md', 'design-system/package.json', 'design-system/src/tokens/README.md', 'design-system/src/tokens/radius/radius.spec.md', 'design-system/src/tokens', 'storybook-config/addons/ui-flow', 'storybook-config/ui-flow-tools']
+  const notInPackage = ['design-system/vite.config.ts', 'design-system/tools/eslint-plugin/tests', 'storybook-config/tsconfig.json', 'storybook-config/addons/ds-devmode']
+  record('指到套件裡的檔與資料夾:npm 會放進去的 → 綠,不會放的 → 紅', inPackage.every(shipped) && !notInPackage.some(shipped),
+    `該綠卻紅 ${inPackage.filter((pointer) => !shipped(pointer)).join('、') || '無'};該紅卻綠 ${notInPackage.filter(shipped).join('、') || '無'}`)
   // 真實接線:現行出貨面全綠;同一份真實接線，加一個指到 work-process.md(DS 專用工具滿檔)而沒標記的出貨行 → 紅;那一行標「DS repo 專用」→ 綠
   const templateDir = join(ROOT, 'template/ds-product-template')
   const surfaces = []
@@ -1244,6 +1523,10 @@ const consumerDocResults = []
   collect(join(templateDir, '.agents/skills'))
   collect(join(ROOT, 'packages/design-system/ds-canonical/fork/skills'), 'packages/design-system/ds-canonical/fork/skills')
   collect(join(ROOT, 'packages/design-system/ds-canonical/fork/codex'), 'packages/design-system/ds-canonical/fork/codex')
+  // 受管的 .md(鏡像到產品 repo,例 governance/consumer-governance.md)也是出貨面(BL-564;assertConsumerRoleSurface 同一支)
+  const managed = managedMarkdownSurfaces()
+  record('受管的 .md 進出貨面(至少有 governance/consumer-governance.md)', managed.some((surface) => surface.rel === 'governance/consumer-governance.md'), managed.map((surface) => surface.rel).join('、'))
+  surfaces.push(...managed)
   const realGreen = checkShippedDsDocuments(surfaces)
   record(`真實出貨面(${surfaces.length} 個 .md,pending ${PENDING_CONSUMER_POINTERS.length} 筆)→ 綠`, surfaces.length > 0 && realGreen.length === 0, realGreen.slice(0, 5).join(' | '))
   const seeded = { rel: '.claude/skills/seeded/SKILL.md', body: '流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`\n' }
@@ -1252,7 +1535,7 @@ const consumerDocResults = []
     realRed.length > 0 && realRed.every((item) => /^packages\/design-system\/ds-canonical\/rules\/work-process\.md:\d+ /.test(item)), `${realRed.length} 行;${realRed[0] || ''}`)
   const realMarked = checkShippedDsDocuments([...surfaces, { ...seeded, body: seeded.body.replace('\n', `(${DS_REPO_ONLY_MARK};使用端本機跑 \`npm run governance:check\`)\n`) }])
   record('同一行標「DS repo 專用」→ 綠', realMarked.length === 0, realMarked.slice(0, 3).join(' | '))
-  // 出貨技能本身(BL-NEW-5)真實接線兩面:真的照做會壞的一行(visual-audit 寫證據檔前的 governance-runtime-evidence.mjs)拿掉標記 → 紅並指名那一行;
+  // 出貨技能本身(BL-563)真實接線兩面:真的照做會壞的一行(visual-audit 寫證據檔前的 governance-runtime-evidence.mjs)拿掉標記 → 紅並指名那一行;
   // 誤報(產生器出處檔頭)與技能自己資料夾的路徑(product-story-film 的 scripts/tests/)在上面的全綠裡;拿掉技能資料夾 → 那一行紅(排除規則是承重的)
   const visualRel = '.claude/skills/visual-audit/SKILL.md'
   const visual = surfaces.find((surface) => surface.rel === visualRel)
@@ -1277,6 +1560,23 @@ const consumerDocResults = []
   const perfRel = '.claude/skills/performance-audit/SKILL.md'
   const perf = surfaces.find((surface) => surface.rel === perfRel)
   const asFuture = (keepIdentity) => checkShippedDsDocuments(surfaces.map((surface) => (surface === perf ? { ...surface, rel: '.future-provider/skills/performance-audit/WORKFLOW.md', skillFile: keepIdentity ? surface.skillFile : undefined } : surface)))
+  // 受管檔真實接線兩面:consumer-governance.md 加一行 DS 專用腳本 → 紅並指名產品 repo 裡的路徑;`apps/*/package.json`(使用端 create-app 建的)不紅(在全綠裡)
+  const consumerDoc = surfaces.find((surface) => surface.rel === 'governance/consumer-governance.md')
+  const managedRed = checkShippedDsDocuments(surfaces.map((surface) => (surface === consumerDoc ? { ...surface, body: `${surface.body}\n跑 \`node scripts/gates/static/merge-point.mjs\`\n` } : surface)))
+  record('真實接線:受管檔(governance/consumer-governance.md)寫了使用端沒有的 DS 腳本 → 紅並指名;它的 `apps/*/package.json` 是使用端 create-app 的版面 → 不紅',
+    Boolean(consumerDoc) && consumerDoc.body.includes('apps/*/package.json') && managedRed.length === 1 && managedRed[0].startsWith('governance/consumer-governance.md:') && managedRed[0].includes('merge-point.mjs'), managedRed.join(' | '))
+  // 出貨 hook 印給使用端看的路徑(2026-12-22):DS repo 路徑改指已安裝的套件;註解、程式在比對的字串不動;指到沒出貨的檔 → 丟錯
+  const messagePaths = (content, options) => rewriteForkHookMessagePaths(content, { file: 'demo.sh', ...options })
+  const hookMessage = '  詳 packages/design-system/ds-canonical/rules/story-rules.md「Title 命名」\n  - \\`packages/design-system/ds-story-manifest.json\\`'
+  const hookCode = '# 註解 packages/design-system/ds-canonical/rules/story-rules.md\nowner "packages/design-system/ds-canonical/references/story-baseline-registry.json"\n[ -f "$ROOT/packages/design-system/ds-changes.json" ]\n  packages/design-system/*.json) exit 0 ;;\n  packages/design-system/src/*.stories.tsx) ;;'
+  record('hook 訊息裡的 DS repo 路徑 → 改指 node_modules;註解與程式比對用的字串 → 不動',
+    messagePaths(hookMessage) === hookMessage.replaceAll('packages/design-system/', 'node_modules/@qijenchen/design-system/') && messagePaths(hookCode) === hookCode, messagePaths(hookCode) === hookCode ? messagePaths(hookMessage) : '程式被改到')
+  let unshipped = ''
+  try { messagePaths('  見 packages/design-system/scripts/not-shipped.md') } catch (error) { unshipped = error.message }
+  record('hook 訊息指到套件沒出貨的檔 → 擋建置並指名 檔:行', unshipped.startsWith('demo.sh:1 ') && unshipped.includes('scripts/not-shipped.md'), unshipped)
+  const staleMessages = readdirSync(FORK_HOOKS).filter((name) => /\.(?:sh|py)$/.test(name))
+    .flatMap((name) => { const body = readFileSync(join(FORK_HOOKS, name), 'utf8'); return rewriteForkHookMessagePaths(body, { file: name }) === body ? [] : [name] })
+  record('真實接線:出貨的每支 hook 訊息都不帶 DS repo 路徑', staleMessages.length === 0, staleMessages.join('、'))
   const futureGreen = asFuture(true)
   const futureRed = asFuture(false)
   record(`真實接線:performance-audit 放在入口檔叫 WORKFLOW.md 的 provider 路徑,待別包修的名單照技能身分仍認得(只比路徑結尾 → ${futureRed.length} 行紅)`,

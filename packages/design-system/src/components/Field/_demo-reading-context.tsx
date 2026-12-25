@@ -1,10 +1,11 @@
 // ── 閱讀情境的畫面與驗證夾具(field.spec.md「閱讀情境」)──────────────────────────────────────────────
-// 兩支都只給 test-only story 用(field.stories.tsx「閱讀情境:工作項目與行事曆事件詳情」「閱讀情境驗證」):
-//   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
+// 兩支都只給 test-only story 用(field.stories.tsx「閱讀情境:標籤在左與標籤在上」「閱讀情境驗證」):
+//   ReadingContextDemo     真實情境 —— 工作項目詳情(標籤在左)+ 會議詳情(標籤在上),各有文字、日期、類別 Tag、負責人頭像、
 //                          開關、勾選框、editable=false 鎖定的值。給 scripts/gates/browser/reading-context-invariant.mjs 量,也是給 user 看的前後對照圖的唯一來源。
 //   ReadingContextFixture  邊界 —— 只有一個就地編輯的組(編輯中不翻轉)、包一層的就地編輯、巢狀組(範圍 = 最外層)、不在組裡的單一欄位、
 //                          不能改的值(LK 標籤在左 / LKV 標籤在上:editable={false} 的文字與開關、標籤旁 ⓘ 說明為什麼不能改、
 //                          一列 readonly;2026-12-08 BL-355,取代原本的「閱讀情境裡的停用列」)、一般表單(對照:不得變)、
+//                          標籤在左、沒給標籤欄寬的組(AU 閱讀情境、標籤長短差很多;AF 一般表單)、
 //                          DescriptionList(三者同色的參照)、Field 層純顯示的組混放一個輸入框(VG:純顯示也觸發標籤色、同一組只用一個顏色;2026-11-26)。
 // 照規格不混純顯示、不放停用:就地編輯的組裡不能改的值一律 editable={false}(不分權限不足或永遠不能改),不寫 disabled、
 // 不直接寫 mode="view"(inline-edit.spec.md「editable 閘」;readonly 可用、有代價,同段 —— 這裡寫 mode="readonly";
@@ -93,7 +94,7 @@ function TagValue({ initial, label, options, size = 'sm' }: { initial: string; l
       label={label}
       renderRead={(v) => <Select mode="view" display="tag" size={size} value={v} options={options} />}
       renderEdit={(p) => (
-        <Select autoFocus display="tag" size={p.size} value={p.value} options={options} defaultOpen
+        <Select display="tag" size={p.size} value={p.value} options={options} defaultOpen
           onChange={(next) => { p.onChange(next as string); p.commit() }} />
       )}
     />
@@ -133,9 +134,10 @@ function LockedToggle({ initial, label }: { initial: boolean; label: string }) {
   return <InlineEdit<boolean> value={initial} onCommit={() => {}} label={label} editable={false} renderRead={(v) => <Switch mode="view" checked={v} />} />
 }
 
-const CARD = 'rounded-md border border-border bg-surface p-[var(--layout-space-loose)]'
+// 最上面是標題的卡片:上 tight、左右下 loose(同 inline-edit.stories.tsx 的詳情卡;user 2026-12-22「文字在最上面時（靠上對齊），預設建議可以距離上方tight」)
+const CARD = 'rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]'
 
-/** 真實情境:工作項目詳情(標籤在左)+ 行事曆事件詳情(標籤在上) */
+/** 真實情境:工作項目詳情(標籤在左)+ 會議詳情(標籤在上) */
 export function ReadingContextDemo({ size }: { size?: FieldSize }) {
   const viewSize = size ?? 'sm'
   return (
@@ -299,6 +301,26 @@ export function ReadingContextFixture({ size }: { size?: FieldSize }) {
             <Row set="FV" label="專案名稱" kind="input" orientation="vertical" size={size}><Input defaultValue="結帳體驗改版" /></Row>
             <Row set="FV" label="公開" kind="switch" orientation="vertical" size={size}><ToggleValue initial={false} /></Row>
             <Row set="FV" label="接收通知" kind="checkbox" orientation="vertical" size={size}><CheckValue initial /></Row>
+          </FieldGroup>
+        </section>
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-body text-fg-secondary">標籤在左、沒給標籤欄寬:整組同寬 = 最長的標籤</p>
+        <section data-reading-set="AU" className={`w-[400px] ${CARD}`}>
+          <FieldGroup>
+            <Row set="AU" label="備註" kind="text" orientation="horizontal" size={size}><TextValue initial="改約下週三下午" label="備註" /></Row>
+            <Row set="AU" label="公開" kind="switch" orientation="horizontal" size={size}><ToggleValue initial /></Row>
+            <Row set="AU" label="客戶希望收到通知的方式與時段" kind="text" orientation="horizontal" size={size}><TextValue initial="上班時間打電話" label="客戶希望收到通知的方式與時段" /></Row>
+          </FieldGroup>
+        </section>
+      </div>
+      <div className="flex flex-col gap-[var(--layout-space-tight)]">
+        <p className="text-body text-fg-secondary">一般表單(標籤在左、沒給標籤欄寬):整組同寬 = 最長的標籤</p>
+        <section data-reading-set="AF" className={`w-[400px] ${CARD}`}>
+          <FieldGroup>
+            <Row set="AF" label="專案名稱" kind="input" orientation="horizontal" size={size}><Input defaultValue="結帳體驗改版" /></Row>
+            <Row set="AF" label="公開" kind="switch" orientation="horizontal" size={size}><ToggleValue initial /></Row>
+            <Row set="AF" label="代號" kind="input" orientation="horizontal" size={size}><Input defaultValue="CHK" /></Row>
           </FieldGroup>
         </section>
       </div>

@@ -8,6 +8,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/design-system/compone
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -83,7 +84,7 @@ export interface TagProps
   onRemove?: () => void
   /** remove 按鈕的 aria-label 目標名(a11y)。children 為非字串 ReactNode 時建議傳,否則 SR 讀不出移除哪個 tag。預設取 string children。對齊 FileUpload `removeAriaLabel`(同「移除集合項目」場景 + DS `<動作>AriaLabel` 命名慣例)。 */
   removeAriaLabel?: string
-  /** 深底模式（step-6 背景 + on-emphasis 配對前景;白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字） */
+  /** 深底模式（色相 = step-6 背景 + on-emphasis 配對前景;白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘色相白字;neutral = --color-neutral-9 背景 + --inverse-fg 文字） */
   solid?: boolean
   /**
    * 2026-05-15 Q3 真 SSOT fix(per user 指出同空間兩判斷點、要求不要冰山一角):
@@ -186,6 +187,7 @@ function TagInner(
     timing: 'layoutEffect',
     recheckAfterPaint: false,
   })
+  const composedRef = useComposedRefs<HTMLDivElement>(ownRef, forwardedRef)
 
   const label = typeof children === 'string' ? children : ''
 
@@ -202,11 +204,7 @@ function TagInner(
 
   const tag = (
     <div
-      ref={(el) => {
-        ownRef.current = el
-        if (typeof forwardedRef === 'function') forwardedRef(el)
-        else if (forwardedRef) (forwardedRef as React.MutableRefObject<HTMLDivElement | null>).current = el
-      }}
+      ref={composedRef}
       data-tag-root=""
       // 截斷時條件性可 focus(2026-07-06 user 拍板:確認世界級有這樣做就做 ——APG Tooltip(來源:https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27)
       // pattern 原文:tooltip 在元素「收到鍵盤焦點」或 hover 時顯示,trigger 可 focus 是
@@ -246,7 +244,7 @@ function TagInner(
   )
 
   // 永遠 wrap Tooltip、以 open 控制可見(對齊 truncated-text.spec.md「`open` 控制而非條件 wrap(canonical)」與禁止事項的條件 wrap 那條
-  // + useTruncated 家族;tooltip.principles.stories.tsx#NeedsTooltipRule「沒被截斷就不該顯示 tooltip」由 open={false} 機械保證)。
+  // + useTruncated 家族;tooltip.principles.stories.tsx#UsageGuidance「只有名稱顯示不全時才補全文」由 open={false} 機械保證)。
   // 未截斷 open={false} → tooltip 靜默(TooltipTrigger asChild 只把 handler/data-state 合併到 tag div,零多餘 DOM、
   // 視覺與裸 tag 等價,pixel-identical)。always-wrap 保 tag div 生命週期穩定 → isTruncated false→true 不 remount:
   // 先前條件-wrap(未截斷回裸 tag / 截斷才 wrap)切換 JSX 樹會 remount tag div,但 useTruncated deps=[children] 未變
@@ -286,14 +284,15 @@ export const tagMeta = {
     purple: { purpose: 'categorical 色相(--color-purple-*)' },
     magenta: { purpose: 'categorical 色相(--color-magenta-*)' },
   },
-  sizes: {
+  // 包一層標了 PURE 的函式:直接讀 `TAG_HEIGHT_PX.sm`,打包工具當它可能有副作用,沒人用的 tagMeta 整份留在 Combobox、DataTable、Calendar 裡
+  sizes: /* @__PURE__ */ (() => ({
     // Tag 尺寸不引用 field-height token（spec「尺寸」段——Tag 與 Field 尺寸獨立;段名指法免行號漂移）。
     // height = Tag 自身高度 = TAG_HEIGHT_PX(對應 --tag-height-* token;lg = md alias)。
     // iconSize 全尺寸統一 16（本檔 CAT icon render 硬寫 size={16}）。
     sm: { height: TAG_HEIGHT_PX.sm, iconSize: 16, typography: 'caption' },
     md: { height: TAG_HEIGHT_PX.md, iconSize: 16, typography: 'body' },
     lg: { height: TAG_HEIGHT_PX.lg, iconSize: 16, typography: 'body' },
-  },
+  } as const))(),
   // Tag 為純展示 indicator，無互動 state（spec「為何無 StateBehavior」段;段名指法免行號漂移）。
   // 唯一行為 dismiss 屬 Inline Action pattern，非 Tag 自有 state。
   states: ['default'],

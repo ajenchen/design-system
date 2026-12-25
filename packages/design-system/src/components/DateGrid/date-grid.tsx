@@ -2,13 +2,13 @@
  * @internal — DS-internal 單元(per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical;spec frontmatter `isInternal`)。
  * 不進 root barrel front-door;由 DatePicker wrap 消費,end-user app 請用 wrapper 元件。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
 import { DayPicker, Nav } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
+import { formatCount } from '@/design-system/lib/format-count'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn } from '@/design-system/lib/date-locale'
@@ -21,12 +21,12 @@ import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
  * 尺寸 / 內距 / 格距 / 標頭排法的正本 = date-grid.spec.md「Spacing canonical」「Nav button canonical」「Weekday header canonical」;
  * 每種日期格狀態(today / disabled / outside / selected / range 端點與中段 / hover / range 預覽框 / focus-visible)的視覺 = 同檔「五種 cell state canonical」狀態表;
  * class 的正本 = 下方 DATE_GRID_CLASSNAMES 與 dateGridHeaderClassNames(DatePicker anatomy 對照表直接 import 顯示)。
- * 先前這裡抄了一份對照表(外距 `p-3`、五種狀態),實作搬到 `--item-px` / `--field-px` 後沒跟著改(BL-384)。
+ * 先前這裡抄了一份對照表(外距 「p-3」、五種狀態),實作搬到 `--item-px` / `--field-px` 後沒跟著改(BL-384)。
  *
  * ── Range track 高度 canonical(2026-05-03 v6,M8 4 家對照)──
  * Ant Design([picker source](https://github.com/ant-design/ant-design/blob/master/components/date-picker/style/panel.ts))/ Material X DateRangePicker([mui-x source](https://github.com/mui/mui-x/tree/master/packages/x-date-pickers-pro/src/DateRangeCalendar))/ Apple Calendar `@benchmark-unverified`(closed-source)/ Google Calendar `@benchmark-unverified`(closed-source)共識:
  * **range track 為連續 stadium**,跟 selected 圓緊貼成連續 pill。
- * 實作:bg 走 `before:` pseudo 用 `inset-y-0`(滿 cell 高度)+ `-inset-x-[2px]`
+ * 實作:bg 走 `before:` pseudo 用 `inset-y-0`(滿 cell 高度)+ 「-inset-x-[2px]」
  * (左右各外擴 2px bridge 相鄰 cell gap)→ 相鄰 cell 的 pseudo 連續銜接 = 橫向連貫;
  * day cell 本身就是 button 容器(L102-105 day = h-field-sm cell),故滿 cell 高 = 滿 button 高。
  *
@@ -84,8 +84,8 @@ export const RANGE_TRACK_CLASSNAMES = Object.freeze({
   ),
 })
 
-// 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] hover:ring-primary-hover):同一套語言,
-// 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用 Ant v4 / MUI 的虛線)。
+// 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] 「hover:ring-primary-hover」):同一套語言,
+// 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用虛線)。
 // **用 ring(box-shadow)畫、不用 border**:瀏覽器把 border-width 1.5px 在 DPR 1 取整成 1px(閘實測 computed 1px),
 // box-shadow 不取整 —— 只有這樣才跟 hover 圈同一種筆觸(同色、同粗、同反鋸齒),不是「看起來差不多」。
 const PREVIEW_FRAME = cn(
@@ -203,7 +203,7 @@ const DEFAULT_DATE_GRID_TEXT: DateGridText = {
   selectedSuffix: ',已選取',
   monthDropdown: '選擇月份',
   yearDropdown: '選擇年份',
-  weekNumber: (weekNumber) => `第 ${weekNumber} 週`,
+  weekNumber: (weekNumber) => `第 ${formatCount(weekNumber)} 週`,
   weekNumberHeader: '週數',
 }
 
@@ -245,7 +245,7 @@ const GAP_CONFIRMS_ATTR = 'data-gap-confirms'
 // ⚠️ **必須定義在 module 層,不能寫成 render 內的 inline 箭頭函式。** 寫成 inline 時每次 render 都是一個
 // 新的 component type,React 會把整個格陣 unmount 再 mount,RDP 內部的焦點/動畫 effect 因此重新設 state,
 // 立刻撞上「Maximum update depth exceeded」(React #185)—— 2026-09-24 第一版就是這樣寫的,storybook
-// 整個 DatePicker range 故事白畫面。同檔的 PreviousMonthButton / NextMonthButton 是葉節點按鈕,沒有這個問題。
+// 整個 DatePicker range 故事白畫面。傳進 RDP `components` 的每一個都一樣,下方 ‹ › 與它們的容器也是。
 // handler 走 context 而不是 props,正是因為 RDP 只給 MonthGrid 固定的那組 props,塞不進額外的。
 interface GridPointerHandlers {
   onMouseOver?: (event: React.MouseEvent<HTMLTableElement>) => void
@@ -271,9 +271,32 @@ function AnchoredMonthGrid(props: React.TableHTMLAttributes<HTMLTableElement>) {
   )
 }
 
+// ── ‹ › 與單月的容器(date-grid.spec.md「Nav button canonical」)──
+// 必須定義在 module 層,同上方 AnchoredMonthGrid:寫在 render 裡時每次重畫都是新的元件型別,React 把按鈕卸載重建,
+// 鍵盤焦點掉到 <body> —— 按 Enter 翻一個月就得從頁首重新 Tab(2026-12-22 前)。
+//
+// 走 Button 預設 text-foreground(neutral-9;User 2026-05-03 audit:icon-only 的 icon 都用 neutral-9,只有 dismiss 用 45%)。
+// children 必丟棄:RDP 把 <Chevron> 當 children 傳,會跟 startIcon 疊成兩個箭頭。
+// 不 hardcode aria-label:中文走 labels API 正門,RDP 算好後經 {...props} 流入;寫死會蓋掉 consumer 的 labels(2026-07-05)。
+type MonthNavButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>
+
+function PreviousMonthNavButton({ children: _children, ...props }: MonthNavButtonProps) {
+  return <Button variant="text" size="xs" iconOnly startIcon={ChevronLeft} {...props} />
+}
+
+function NextMonthNavButton({ children: _children, ...props }: MonthNavButtonProps) {
+  return <Button variant="text" size="xs" iconOnly startIcon={ChevronRight} {...props} />
+}
+
+// 單月的 ‹ › 容器(navLayout="after"):沿用 RDP 的 Nav(到頭到尾的停用、點擊轉發都在它裡面),但**不當 landmark** ——
+// 否則讀屏地標清單多一筆英文名「Navigation bar」。role="none" 帶著 aria-label 會被瀏覽器還原成地標,所以名稱一起拿掉。
+function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<typeof Nav>) {
+  return <Nav {...props} role="none" />
+}
+
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
-// DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「Calendar 內部設計變數」的對照表直接 import 這一份顯示,
-// 不另抄 class 字串(先前對照表手抄的 h-7 / p-3 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
+// DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「月曆與日期格配色」的對照表直接 import 這一份顯示,
+// 不另抄 class 字串(先前對照表手抄的 「h-7」 / 「p-3」 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
 // 只有標頭三格(年月列、‹ ›)跟單月 / 多月走,住在下一支 dateGridHeaderClassNames。
 export const DATE_GRID_CLASSNAMES = Object.freeze({
   // **兩張月曆之間不設 gap**(2026-09-18 user 裁示)。
@@ -293,7 +316,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
   caption_label: 'text-body font-medium',
   // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
   // RDP month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
-  // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
+  // 「table-row」layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
   // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
   //
   // `-m-1` 抵銷**最外圈**的 border-spacing(2026-09-18 user 拍板)。
@@ -330,7 +353,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 不弱化(撤銷 v3 fg-secondary 的 mistake)。對齊 icon-only Button 預設 neutral-9 一致。
     'text-foreground text-body font-medium',
     // h-field-sm(md=28/lg=32 隨 density):對齊 day cell 同 token 同 row cadence
-    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 h-7 固定 drift)
+    // (date-grid.spec.md「Spacing canonical」既定 canonical;Ant 36/36、Carbon 40/40 header/day 同節奏;2026-07-14 修 「h-7」 固定 drift)
     'h-[var(--field-height-sm)] align-middle text-center',
   ),
   week: '',  // tr default
@@ -347,7 +370,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     'font-normal text-body rounded-full',
     // Hover 藍圈 1.5px(對齊 Apple HIG / Ant `@benchmark-unverified` visual ring measurement)— ring 在 button 之上 + 透明 bg 不擋 range track
     // 2026-07-07 user 拍板統一:瞬時 hover 進 primary 家族 = hover 階(FileUpload dropzone /
-    // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → ring-primary-hover
+    // Slider thumb hover 同族;base 專屬持續選中與 focus)——ring-primary → 「ring-primary-hover」
     'hover:ring-[1.5px] hover:ring-primary-hover hover:bg-transparent',
     // 鍵盤焦點框往內畫(focus-canonical「問題二」):格與格只隔 4px,而區間 track(::before)與預覽框(::after)
     // 就跑在那 4px 縫裡 —— 往外畫的 2px 框正好壓在框線上(user 2026-09-23:「date 的鍵盤焦點感覺要改成
@@ -355,7 +378,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     'focus-visible:focus-ring-inset',
     // 命中區 = 懸停回饋形狀(上面那圈 1.5px 藍圈就畫在這顆圓上)= 可視形狀 = 這顆 28×28(lg 32)的圓,不外擴
     //(hit-area-canonical「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」;理由與實測數字寫在 date-grid.spec.md「日期格的命中區 = 可視形狀」)。
-    // 2026-09-23 這裡曾有一條 `before:-inset-[2px]`,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
+    // 2026-09-23 這裡曾有一條 「before:-inset-[2px]」,用四邊各 2px 的**不畫任何東西**的帶去補格間 4px 縫,
     // 解的是「跨格時區間框閃一下」。帶是對的解嗎?不是 —— 閃動的根因是**停留日在縫裡被清掉**,
     // 幾何外擴只是讓縫裡也有人收 enter。根因層的解法寫在下方 DateGrid 元件裡的 handleDayMouseLeave(只在指標真的離開整張格陣時才清),
     // 那正是同一條註解當時就引到的 MUI 作法。
@@ -370,7 +393,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     '[&>button]:after:w-[40%] [&>button]:after:h-[1.5px] [&>button]:after:rounded-full',
     '[&>button]:after:bg-primary',
     // today + selected:bar 切 on-emphasis(白)— 只為「藍底白字圓」的選中日/端點設計;
-    // range 中段(淺灰底)由 range_middle 的 !bg-primary 覆寫回藍(2026-07-07 user 拍板)。
+    // range 中段(淺灰底)由 range_middle 的 「!bg-primary」 覆寫回藍(2026-07-07 user 拍板)。
     '[&[data-selected=true]>button]:after:bg-on-emphasis',
   ),
   // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
@@ -470,7 +493,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 指標經過這些地方時瀏覽器必然先送一次 leave、再送 enter,消費端(DatePicker 的 previewAnchor)因此把整條區間
   // 預覽框卸掉再補回 —— user 2026-09-23 回報從某日水平移動到隔日時,藍色區間框線會閃動一下。
   //
-  // 先前的解法是給 button 一條 `before:-inset-[2px]` 的隱形帶,讓縫裡也有人收 enter。
+  // 先前的解法是給 button 一條 「before:-inset-[2px]」 的隱形帶,讓縫裡也有人收 enter。
   // 那是**表層**解:它改的是命中幾何,而閃動的根因是「停留日被清掉」。而且它讓命中區(32)大於
   // 懸停回饋(28 圓 + 1.5px ring),違反 hit-area-canonical「懸停回饋的形狀 ≡ 命中區」,
   // 而日期格既不是線也不是點,吃不到那條唯一例外。
@@ -583,8 +606,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 上面兩支都不管這條路:離開最外圈那一天時 relatedTarget 落在縫或角裡 → leave 被吞(欠著);接著指標走出 <table>,
   // 已經沒有任何一天會再收到 leave、也沒有 td / th 會收到 mouseover —— 預覽框就一直卡在上一天(實測:從 6/13 每步 1px
   // 往右移到浮層外 20px,停 2 秒仍是 5/4→6/13;一次跳出去則會清,因為 day button 的 leave 直接落在格陣外、照常轉發)。
-  // 本檔「只在指標真的離開整張格陣時才清」的判準本來就涵蓋這條,缺的是實作:MUI X 在月份容器掛
-  // `onMouseLeave: () => setRangePreviewDay(null)`(上方同一條連結),09-24 照 MUI 做「縫裡不清」時沒一起做這一半。
+  // 本檔「只在指標真的離開整張格陣時才清」的判準本來就涵蓋這條,缺的是實作:月份容器離開時
+  // 也要清(上方那條連結的寫法),09-24 做「縫裡不清」時沒一起做這一半。
   // 只在「欠著」時補送:一次跳出去的那條路,day button 的 leave 已經照常轉發過,不重送。
   // 兩張月曆並排時每張各是一張格陣,兩張之間的空白 = 離開格陣(date-picker.spec.md「滑鼠離開日期格區」)。
   const handleGridMouseLeave =
@@ -616,7 +639,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   // 世界級:React Aria 預設就是「在月曆裡、但不在按鈕上放開 = 確認正在預覽的區間」(`useRangeCalendar.ts#L23-L32` 預設 `select`:
   // "select the currently hovered range of dates."、`#L80-L86` 的條件 `!target.closest('button, [role="button"]')`,
   // https://github.com/adobe/react-spectrum/blob/4dd44e0f400636a87a9ad4390903e78c5ae6113c/packages/react-aria/src/calendar/useRangeCalendar.ts#L80-L86 );
-  // MUI X、Chakra 在縫裡點沒反應(R21 實測)—— 本 DS 取前者,理由是 user 的原則:滑過有變化的地方,點下去要有反應(待辦總帳 N50)。
+  // 也有做法是縫裡點沒反應(R21 實測)—— 本 DS 取前者,理由是 user 的原則:滑過有變化的地方,點下去要有反應(待辦總帳 N50)。
   const handleGridClick =
     onDayMouseLeave &&
     ((event: React.MouseEvent<HTMLTableElement>) => {
@@ -662,15 +685,14 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       locale={dateFnsLocale}
       weekStartsOn={resolvedWeekStartsOn}
       // 兩月以上**不渲染鄰月日子**(2026-09-23 user 拍板):同一天會在相鄰兩張月曆各出現一次,區間 track / 端點藍圓 /
-      // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。MUI X(calendars > 1 時 filler 格 opacity 0,
-      // 原註解「otherwise the same day would be rendered in two calendars」)/ Polaris(空格)/ flatpickr(hidden)與
-      // react-day-picker 自家預設都不顯示;consumer 傳 showOutsideDays 也不放行(MUI 同樣忽略)。單月照舊(預設顯示、淡字)。
+      // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。
+      // react-day-picker 自家預設也不顯示;consumer 傳 showOutsideDays 也不放行。單月照舊(預設顯示、淡字)。
       // 一條原則(2026-09-24 user 拍板):鄰月日子只在「同一天不會被畫兩次」時顯示;八家對照 → date-grid.spec.md「鄰月日子:一條原則」。
       showOutsideDays={(numberOfMonths ?? 1) > 1 ? false : showOutsideDays}
       numberOfMonths={numberOfMonths}
       // 標頭排法(date-grid.spec.md「Nav button canonical」;2026-12-04 D16):
       // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
-      //   react-day-picker v10.0.2 原文(dist/esm/types/props.d.ts `navLayout`)「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
+      //   react-day-picker v10.0.3 原文(dist/esm/types/props.d.ts `navLayout`)「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」
       //   (src/types/props.ts L228-241)。2026-12-04 前單月用 "around"(‹ 在左、› 在右、年月置中)。
       // - 多月並排 navLayout="around":‹ 在第一張左上、› 在最後一張右上、每張年月置中 —— 多月不跟單月改(2026-12-04 user 定案,
       //   依據見 spec 同節);"after" 在多月只把兩顆放在最後一張後面,第一張就沒有 ‹。
@@ -685,7 +707,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         ...classNames,
       }}
       // ── SR label 中文 defaults(2026-07-05,RDP labels API 正門)──
-      // 對齊 MUI X localeText「預設可覆寫」idiom + 2026-07-04 全庫 SR label 中文
+      // 預設可覆寫;2026-07-04 全庫 SR label 中文
       // canonical(commit 241676c6):DS 給中文 default,consumer 傳 labels 逐鍵覆寫(i18n)。
       // 禁在 components override 內 spread 後 hardcode aria-label — 會蓋死此覆寫通道
       // (2026-07-05 修正 07-04 的錯誤修法:中文要走 labels 正門,不是蓋 RDP 算好的值)。
@@ -719,30 +741,14 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       components={{
         // 月曆格陣的錨點(module 層 AnchoredMonthGrid,不可寫成 inline —— 見該處註解)
         MonthGrid: AnchoredMonthGrid,
-        // ── Prev/Next nav(canonical 2026-05-03 v9,DS 一致設計語言)──
-        // User 2026-05-03 audit:icon-only Button 的 icon 都用 neutral-9,只有 dismiss 用 45%
-        // → chevron 不是 dismiss,**走 Button 預設 text-foreground**(neutral-9;2026-12-01 起實色,BL-141),
-        // 不開新 tier 自打嘴(撤銷 v6-v8 用 fg-muted override 的 mistake)。
-        // RDP `PreviousMonthButton / NextMonthButton` override(node_modules/react-day-picker/dist/esm/components/Nav.js)
-        // ⚠️ children: _ 必丟棄(RDP 把 <Chevron> 當 children 傳 → 跟 Button startIcon 重疊變 double chevron)
-        // 2026-07-05 修:此處**不** hardcode aria-label — 中文走上方 labels API 正門,
-        // RDP 算好 labelPrevious()/labelNext() 後經 {...props} 流入 Button;
-        // spread 後 hardcode(07-04 舊修法)= 蓋死 consumer labels 覆寫通道。
-        PreviousMonthButton: ({ className, children: _children, ...props }) => (
-          <Button variant="text" size="xs" iconOnly startIcon={ChevronLeft}
-            className={className} {...props} />
-        ),
-        NextMonthButton: ({ className, children: _children, ...props }) => (
-          <Button variant="text" size="xs" iconOnly startIcon={ChevronRight}
-            className={className} {...props} />
-        ),
-        // 單月的 ‹ › 容器(navLayout="after"):沿用 react-day-picker 的 Nav(到頭到尾不能翻時的停用、點擊轉發都在它裡面),
-        // 但**不當 landmark**:2026-12-04 前兩顆按鈕直接放在月曆裡、沒有 nav 地標;日期選單 / 導覽小月曆裡多一個名叫
-        // 「Navigation bar」(react-day-picker 預設英文名)的地標,讀屏地標清單會多一筆、而且中英夾雜。
-        // role="none" + 拿掉 aria-label:<nav> 允許 role="none"(ARIA in HTML),而帶著 aria-label 的 role="none" 會被瀏覽器還原成地標,所以名稱一起拿掉。
-        Nav: ({ 'aria-label': _ariaLabel, ...props }) => <Nav {...props} role="none" />,
+        // ‹ › 與它們的容器:同樣只能指到模組層元件(見 PreviousMonthNavButton 上方註解)
+        PreviousMonthButton: PreviousMonthNavButton,
+        NextMonthButton: NextMonthNavButton,
+        Nav: MonthNav,
       }}
       {...props}
+      // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期
+      lang={props.lang ?? localeCode}
       // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉
       formatters={formatters}
       // 放在 {...props} 之後:本元件對 enter/leave/focus 的記錄與過濾是格陣幾何的不變條件,不可被 consumer 的同名 prop 蓋掉

@@ -32,25 +32,40 @@ export const formatAnchoredRef = ({ path, hint, quote }) =>
   `${path}${hint ? `:${hint[0]}${hint[1] !== hint[0] ? `–${hint[1]}` : ''}` : ''}${quote == null ? '' : ` 「${quote}」`}`
 
 // 同一份全文的去空白索引只建一次(0.1.0-beta.167:merge-point --selftest 約 50 格各對真正本整本驗一次,每次對同幾個大檔逐字重建,
-// CI 的 Verify static (b) 因此超過 15 分上限)。鍵 = 全文本身:內容不同就是不同鍵,不會拿到別份的索引;最多留 LOCATE_INDEX_MAX 份,先進先出。
+// CI 的 Verify static (b) 因此超過 15 分上限)。鍵 = 全文本身:內容不同就是不同鍵,不會拿到別份的索引;依全文、去空白文字與行起點合計限量,先進先出。
 // starts[i] = 第 i+1 行在去空白全文裡的起點,和 String#indexOf 同一種位置(UTF-16)。以前逐 code point 建表、拿 UTF-16 位置去查,
 // 一行裡有表情符號這類兩格字元之後,回的行號會偏到 undefined。
-// @value-role: output-cap — 快取最多留幾份全文的記憶體上限;超過只是丟掉最舊那份、下次重建索引,不影響任何判定結果
-const LOCATE_INDEX_MAX = 64
-const locateIndexCache = new Map()
-function locateIndex(text) {
-  const key = String(text)
-  const hit = locateIndexCache.get(key)
-  if (hit) return hit
-  const squashed = key.split('\n').map((line) => line.replace(/\s+/g, ''))
-  const starts = new Array(squashed.length)
-  let offset = 0
-  squashed.forEach((line, i) => { starts[i] = offset; offset += line.length })
-  const index = { all: squashed.join(''), starts }
-  if (locateIndexCache.size >= LOCATE_INDEX_MAX) locateIndexCache.delete(locateIndexCache.keys().next().value)
-  locateIndexCache.set(key, index)
-  return index
+// 同一輪跨過數百份檔，按份數逐出會讓少量短文趕走大檔。用 UTF-16 長度與行起點的位元組數估算，
+// 每筆至少算 1 KiB 以限制小檔筆數。索引只保存文字與位置，每次仍逐字檢查所有命中及唯一性。
+// 上限要裝得下一輪會讀到的全部檔:先進先出,裝不下時每一輪都從頭重建,一次也用不到(2026-12-25:64 MiB 時 merge-point --selftest 281 秒,256 MiB 時 168 秒)。
+// @value-role: output-cap — 限制程序內保留的索引，超額重建不改判定。
+const LOCATE_INDEX_MAX_BYTES = 256 * 1024 * 1024
+function indexLookup(maxBytes) {
+  const cache = new Map()
+  let retained = 0
+  return (text) => {
+    const key = String(text)
+    const hit = cache.get(key)
+    if (hit) return hit
+    const squashed = key.split('\n').map((line) => line.replace(/\s+/g, ''))
+    const starts = new Uint32Array(squashed.length)
+    let offset = 0
+    squashed.forEach((line, i) => { starts[i] = offset; offset += line.length })
+    const all = squashed.join('')
+    const bytes = Math.max(1024, 2 * (key.length + all.length) + starts.byteLength)
+    const index = { all, starts, bytes }
+    if (bytes > maxBytes) return index
+    while (retained + bytes > maxBytes) {
+      const oldest = cache.keys().next().value
+      retained -= cache.get(oldest).bytes
+      cache.delete(oldest)
+    }
+    retained += bytes
+    cache.set(key, index)
+    return index
+  }
 }
+const locateIndex = indexLookup(LOCATE_INDEX_MAX_BYTES)
 /** 去空白全文的位置 at 落在第幾行(1 起算):最後一個 starts[i] <= at 的 i(空行與下一行同起點,取後面那一行 = 字真正所在的行) */
 function lineAt(starts, at) {
   let lo = 0
@@ -183,6 +198,20 @@ export function runSelftest() {
   expect(locateQuote('另一份\n\n\n乙\n', '乙').lines[0] === 4 && locateQuote(astral, '丙').lines[0] === 3, '內容不同的全文各用各的索引')
   expect(JSON.stringify(locateQuote('甲\n乙丙\n丙丁', '丙')) === JSON.stringify({ count: 2, lines: [2, 3] }), '多處各回自己的起始行')
   expect(locateQuote('甲\n\n\n乙丙', '乙丙').lines[0] === 4 && locateQuote('甲乙\n丙', '乙丙').lines[0] === 1, '連續空行之後取字真正所在的行;跨行的句子回起始行')
+  const lookup = indexLookup(2048)
+  const first = lookup(astral)
+  lookup('短文')
+  const huge = '乙'.repeat(2048)
+  expect(lookup(huge).all === huge && lookup(huge) !== lookup(huge) && lookup(astral) === first, '超額全文仍完整檢查，不留存也不清空其餘索引')
+  lookup('新檔')
+  expect(lookup(astral) !== first && lookup(astral).all === first.all, '超額按序逐出，重建結果相同')
+  expect(verifyAnchoredRef('a/y.md 「only」', textOf).ok, '只有一處時成立')
+  files['a/y.md'] = 'gone'
+  expect(!verifyAnchoredRef('a/y.md 「only」', textOf).ok, '同路徑等長文字修改後舊錨點失效')
+  files['a/y.md'] = 'only\nonly'
+  expect(!verifyAnchoredRef('a/y.md 「only」', textOf).ok, '同路徑新增第二處命中，必須拒絕')
+  files['a/y.md'] = 'only'
+  expect(verifyAnchoredRef('a/y.md 「only」', textOf).ok, '改回全文再驗得到唯一的一處')
   return { fails }
 }
 

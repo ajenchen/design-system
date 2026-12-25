@@ -4,10 +4,15 @@
   "title": "Consumer story archetype registry",
   "type": "object",
   "additionalProperties": false,
-  "required": ["$schema", "schemaVersion", "_meta", "components"],
+  "required": ["$schema", "schemaVersion", "_meta", "components", "additionalStoryReference"],
   "properties": {
     "$schema": { "const": "./story-baseline-registry.schema.json" },
     "schemaVersion": { "const": 1 },
+    "additionalStoryReference": {
+      "type": "string",
+      "minLength": 1,
+      "description": "同一行後續的故事引用。第 1、2 組是路徑及匯出名，第 3 組是 + #匯出名，沿用上一個路徑。"
+    },
     "_meta": {
       "type": "object",
       "additionalProperties": false,
@@ -137,7 +142,7 @@
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
         "regex": { "$ref": "#/$defs/nonEmptyString" },
         "unlessRegex": { "$ref": "#/$defs/nonEmptyString" },
-        "severity": { "enum": ["block", "warn"] },
+        "severity": { "enum": ["block"] },
         "rationale": { "$ref": "#/$defs/nonEmptyString" }
       }
     }

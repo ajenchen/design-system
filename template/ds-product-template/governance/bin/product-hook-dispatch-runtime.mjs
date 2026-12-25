@@ -53,7 +53,8 @@ const RUNTIMES = Object.freeze({ bash: '/bin/bash', python3: '/usr/bin/python3' 
 const CHILD_INTEGRITY_MARKER = 'GOVERNANCE_INTEGRITY:'
 const EVENT_PASSTHROUGH_FIELDS = Object.freeze({
   SessionStart: Object.freeze(['cwd', 'session_id', 'source']),
-  Stop: Object.freeze(['session_id']),
+  // 結束前檢查要看的是這一則回覆(check_fork_user_question.sh)和「是不是被擋回來重寫的」(只擋一次)。
+  Stop: Object.freeze(['last_assistant_message', 'session_id', 'stop_hook_active']),
   UserPromptSubmit: Object.freeze(['cwd', 'permission_mode', 'prompt', 'session_id']),
 })
 const PASSTHROUGH_TOOL_FIELDS = Object.freeze([
@@ -685,7 +686,11 @@ function invocationForFile({ normalized, changedFile, projectRoot, writeState = 
     transcript_path: '',
     tool_input: changedFile
       ? {}
-      : allowlistedScalars(normalized.tool_input, PASSTHROUGH_TOOL_FIELDS),
+      : {
+          ...allowlistedScalars(normalized.tool_input, PASSTHROUGH_TOOL_FIELDS),
+          // 提問工具送出前要看的題目(check_fork_user_question.sh)
+          ...(Array.isArray(normalized.tool_input?.questions) ? { questions: normalized.tool_input.questions } : {}),
+        },
   }
   if (!changedFile) return invocation
 
@@ -713,7 +718,12 @@ function invocationForFile({ normalized, changedFile, projectRoot, writeState = 
             new_string: content,
             edits: [{ ...materializedFile, new_string: content }],
           }
-        : { ...materializedFile, new_string: content }
+        : {
+            ...materializedFile,
+            ...(typeof changedFile.old_string === 'string' ? { old_string: changedFile.old_string } : {}),
+            new_string: content,
+            ...(changedFile.replace_all === true ? { replace_all: true } : {}),
+          }
   invocation.governance_normalized.paths = [changedFile.path]
   invocation.tool_input = {
     ...pathLocalToolInput,
@@ -1013,13 +1023,15 @@ async function main() {
   }
 
   if (stopReason) {
+    // 前面的 hook 印的提示(例:「這次沒有檢查」)跟著擋下的理由一起給,不因後一支擋下就不見。
+    const reason = [...governanceContexts, stopReason].join('\n\n')
     const formatted = formatProviderStopDecision({
       transport: adapter.stopDecisionTransport,
-      reason: stopReason,
+      reason,
     })
     if (formatted) writeBoundedOutput(process.stdout, `${JSON.stringify(formatted)}\n`, 'stop-decision')
     else if (adapter.stopDecisionTransport === 'blocking-exit') {
-      writeBoundedOutput(process.stderr, `${stopReason}\n`, 'stop-decision')
+      writeBoundedOutput(process.stderr, `${reason}\n`, 'stop-decision')
       return adapter.blockingExitCode
     } else integrity(`stop decision transport is unavailable:${providerId}`)
     return 0

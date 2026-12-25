@@ -18,6 +18,7 @@
  *   數字 / 人員 / 日期物件欄第一下降冪),兩者都不是本 DS 的規則;判定表的對照組保留那段修前行為(`scripts/tests/test-data-table-sort-cycle.mjs`)。
  */
 import type { SortingState } from '@tanstack/react-table'
+import { formatCount } from '@/design-system/lib/format-count'
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -130,12 +131,12 @@ export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
   cancelSort: '取消排序',
   ascending: '升冪',
   descending: '降冪',
-  priorityDescription: (priority) => `排序順位 ${priority}`,
+  priorityDescription: (priority) => `排序順位 ${formatCount(priority)}`,
   announceSorted: (column, direction) => `已依 ${column} ${direction}排序`,
   announceRemoved: (column) => `已取消 ${column} 的排序`,
   announceOthersCleared: '其他欄的排序已清除',
-  announceSummary: (count, entries) => `共 ${count} 欄排序:${entries}`,
-  announceSummaryEntry: (priority, column, direction) => `${priority} ${column} ${direction}`,
+  announceSummary: (count, entries) => `共 ${formatCount(count)} 欄排序:${entries}`,
+  announceSummaryEntry: (priority, column, direction) => `${formatCount(priority)} ${column} ${direction}`,
   announceRemaining: (column, direction) => `目前依 ${column} ${direction}排序`,
   announceNone: '目前沒有排序',
   announcementSeparator: ',',

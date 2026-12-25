@@ -3,11 +3,11 @@
 /**
  * tailwind-utility.cjs —「寫在 class 裡、看起來是 utility 的字串,Tailwind 用消費者實際建置的同一套 DS 主題產生得出樣式」
  * 這件事的**唯一判定處**(BL-431)。兩個呼叫端讀同一份:
- *   - ESLint 規則 no-undefined-tailwind-utility(packages/eslint-plugin;編輯器 / DS repo 的 check:react-hooks);
+ *   - ESLint 規則 no-undefined-tailwind-utility(packages/design-system/tools/eslint-plugin;編輯器 / DS repo 的 check:react-hooks);
  *   - 消費端 governance:check(scripts/governance-check.mjs,已安裝的那支 = 套件裡的 ds-canonical/fork/consumer/governance-check.mjs)
  *     的 GOV-UNDEFINED-UTILITY-001 —— 每個產品 repo 的 CI 本來就跑它,所以消費端不用另裝 ESLint 就自動吃到。
  * 正本住這裡;build-fork-governance.mjs 逐位元組出貨到 @qijenchen/design-system 的 ds-canonical/fork/consumer/lib/(進 lock),
- * 外掛引用的就是套件裡出貨的那一份(packages/eslint-plugin/lib/ds-tailwind-utility.js)—— 只有一份(M17)。
+ * 外掛引用的就是套件裡出貨的那一份(packages/design-system/tools/eslint-plugin/lib/ds-tailwind-utility.js)—— 只有一份(M17)。
  * 前例:同目錄的 product-workspaces.mjs / npm-registry-mirror.mjs(checker 與 corpus 讀同一支)。
  *
  * 內容:
@@ -17,7 +17,7 @@
  *   3. 一個字串裡哪些字要紅(findUndefinedUtilities):只抓「根 + 值」、class 情境外只在明顯是一串 class 時判。
  *   4. 沒有 ESLint 的地方(消費端 governance:check)怎麼拿到 ESTree:scanSourceText 用 TypeScript(@qijenchen/design-system 的
  *      dependency,消費端一定裝得到)解析原始碼,轉成 1. 需要的那幾種 ESTree 節點,再走同一條 1. → 3.;不另寫第二份 class 情境判定。
- * 世界級先例與方法的兩面實測寫在 packages/eslint-plugin/rules/no-undefined-tailwind-utility.js 檔頭。
+ * 世界級先例與方法的兩面實測寫在 packages/design-system/tools/eslint-plugin/rules/no-undefined-tailwind-utility.js 檔頭。
  */
 
 // ── class 情境判斷(no-undefined-tailwind-utility 用;前三條規則靠專屬簽名不需要)──────────────
@@ -521,19 +521,39 @@ function convertSource(ts, sourceFile, text) {
  */
 function scanSourceText({ ts, text, fileName, judge }) {
   const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKindOf(ts, fileName));
+  const nodes = convertSource(ts, sourceFile, text);
+  const rawOf = node => node.type === 'Literal' ? node.raw : node.value.raw;
+  // 同檔先按首次出現順序問編譯器。只留各個字的結果，避免整檔所有出現位置同時佔記憶體。
+  const verdicts = new Map();
+  const batch = [];
+  function flush() {
+    const results = judge(batch.slice());
+    if (!results) return false;
+    for (const token of batch) {
+      const verdict = results.get(token);
+      if (!verdict) return false;
+      verdicts.set(token, verdict);
+    }
+    batch.length = 0;
+    return true;
+  }
+  for (const node of nodes) {
+    for (const { token } of classTokens(rawOf(node), node)) {
+      if (verdicts.has(token)) continue;
+      verdicts.set(token, null);
+      batch.push(token);
+      if (batch.length === 256 && !flush()) return null;
+    }
+  }
+  if (batch.length && !flush()) return null;
+  // 仍由 ESLint 共用的判定逐字串檢查情境，保留原位置、順序與重複診斷。
   const findings = [];
-  let unavailable = false;
-  const guardedJudge = (tokens) => {
-    const result = judge(tokens);
-    if (!result) unavailable = true;
-    return result;
-  };
-  for (const node of convertSource(ts, sourceFile, text)) {
-    const rawText = node.type === 'Literal' ? node.raw : node.value.raw;
-    for (const { index, length, data } of findUndefinedUtilities(rawText, node, guardedJudge)) {
+  const lookup = () => verdicts;
+  for (const node of nodes) {
+    const rawText = rawOf(node);
+    for (const { index, length, data } of findUndefinedUtilities(rawText, node, lookup)) {
       findings.push({ ...locOfIndex(node.loc.start, rawText, index), length, cls: data.cls });
     }
-    if (unavailable) return null;
   }
   return findings;
 }

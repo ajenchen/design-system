@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Star, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -7,12 +6,12 @@ import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wr
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Rating — 星星評分元件
  *
- * 世界級對照:Ant Design `<Rate>`、Material MUI `<Rating>`。
- * shadcn 核心沒有 Rating,本元件自建。
+ * 沒有可包裝的 primitive,本元件自建。
  *
  * ── 使用情境 ──
  * - review / feedback:商品評分 / 服務評分(可編輯 + 唯讀兩種)
@@ -43,7 +42,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // ── 高度模型(2026-09-27;user:「我反而覺得其跟 switch 和 checkbox 十分接近的邏輯」)──
 // 元件只有內容高、不吃 `--field-height-*` 容器:可以點的評分根高 = 星高;唯讀精簡版 = 星與文字行高的較大者。
 // 列高由所在的列供給 —— Field 控件槽 `min-h-field-* + items-center`(field.tsx)、表格格子、列的 items-center。
-// 世界級六家(MUI / Ant / Fluent / Mantine / Chakra / PrimeReact)評分根容器都 hug 星、表單對齊交給表單列;
+// 評分根容器 hug 星、表單對齊交給表單列;
 // 之前自己吃容器會把 Field 外的列撐高(商品卡 24 容器實佔 26px),對命中零幫助。出處與實量:rating.spec.md「Size」。
 // xs 於同日退役(可以點的 xs 與 sm 只差容器;唯讀 xs 是 AI 自訂、無 user 同意、產品零處)。
 type RatingSize = 'sm' | 'md' | 'lg'
@@ -58,7 +57,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   onChange?: (value: number) => void
   /** 滿分(預設 5) */
   max?: number
-  /** 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類:明傳 > Field 明確指定 > Field 預設 md > 表格 surface size > md。沒有 xs(2026-09-27 退役) */
+  /** 尺寸。預設 md、元件只有內容高(同 Switch / Checkbox);解析序同 Input 類,住 field-controls.spec.md「Field context cascade」表 size 列(不傳 fallback:接表格 surface size,也接所在區域給的那一檔,區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)。沒有 xs(2026-09-27 退役) */
   size?: RatingSize
   /** 唯讀:顯示精簡版「★ 數值 (評論數)」,不響應 hover / click / 鍵盤 */
   readOnly?: boolean
@@ -78,7 +77,7 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   /**
    * a11y label。readOnly(role=img)時必填。
    * interactive(role=slider)時:在 Field 內免填(自動 aria-labelledby 指向 FieldLabel);
-   * standalone(無 Field)時必填——role=slider 依 WAI-ARIA APG 必有 accessible name。
+   * standalone(無 Field)時必填——role=slider 依 WAI-ARIA APG(https://www.w3.org/WAI/ARIA/apg/patterns/slider/)必有 accessible name。
    */
   'aria-label'?: string
 }
@@ -102,21 +101,23 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     },
     ref,
   ) => {
-    // 2026-07-18 決策4:max dev-warn(spec canonical ≤7;維持 number 型別不收窄,對齊 MUI Rating.max)。
+    // 2026-07-18 決策4:max dev-warn(spec canonical ≤7;維持 number 型別不收窄)。
     // 都是寫錯類(BL-429;rating.spec.md「`max` 不設超過 7」):小於 1 或非整數、超過 7 各一個代號,都不能認領
     if (process.env.NODE_ENV !== 'production' && (max > 7 || max < 1 || Math.round(max) !== max)) {
       dsDevWarn(max < 1 || Math.round(max) !== max ? 'rating/max-invalid' : 'rating/max-above-recommended', `[DS] Rating max ${max} 超出 canonical 範圍 1-7(或非整數)。建議 ≤7 顆星(對齊世界級 review-stars)。`)
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
     const { t } = useI18n()
-    const valueText = t('rating', 'valueText', (value: number, max: number) => `${value} 星,共 ${max} 星`)
+    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星,共 ${formatCount(max)} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
-    // <Field mode="readonly"> cascade(2026-06-12 補):Rating 的 readonly 呈現 = 唯讀精簡版「★ 數值」
+    // <Field mode="readonly" / "view"> cascade(view 2026-12-22 補):Rating 兩種的呈現 = 唯讀精簡版「★ 數值」
     // (2026-09-26 起;role=img)——不包灰框,只鎖互動。
     const resolvedMode = useResolvedFieldMode({ mode: undefined, disabled, readOnly: readOnlyProp })
-    const readOnly = readOnlyProp || resolvedMode === 'readonly'
-    // 尺寸解析(field-context useResolvedFieldSize):prop > Field 明確指定的 size > Field 預設 md > 表格 surface size > md。
+    // 精簡版不只看解析結果:readOnly 與停用同時成立仍是精簡版、整塊淡化(rating.spec.md「邊界案例」),跟 Checkbox / Switch(只看解析結果)不同
+    const readOnly = readOnlyProp || resolvedMode === 'readonly' || resolvedMode === 'view'
+    // 尺寸解析(field-context useResolvedFieldSize;順序住 field-controls.spec.md「Field context cascade」表 size 列):
+    // prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> Field 預設 md > 表格 surface size > md。
     // 不傳 fallback:傳了會排在 Field 預設與 surface size 前面(那是 Switch / Checkbox 的 'md' 寫法,表格格子就接不到 surface size);
     // Rating 在表格格子裡要跟表格(rating.spec.md「Size」:使用時機 = 跟所在容器)。閘 scripts/tools/rating-field-size-invariant.mjs(meta test scripts/tests/tools/test-rating-field-size-invariant.mjs)。
     // size="xs" 2026-09-27 退役,型別不收;執行期轉 sm 的相容映射 2026-11-15 拿掉(0.x 相容政策,props-naming.md「相容政策」)。
@@ -151,6 +152,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
           // standalone 沒有 labelId → 走 consumer 的 aria-label(規格必填)
           aria-labelledby={fieldCtx?.labelId ? `${fieldCtx.labelId} ${valueTextId}` : undefined}
+          aria-describedby={fieldCtx?.descriptionId}
           aria-disabled={disabled || undefined}
           aria-busy={loading || undefined}
           className={cn(
@@ -180,6 +182,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (!isInteractive) return
+      // 必填的評過就不能退回沒評,最低停在 1;選填可以退到 0
+      const lowest = fieldCtx?.required && wholeValue > 0 ? 1 : 0
       const step = 1 // 只有整顆(rating.spec.md「Interactive vs ReadOnly」)
       // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
@@ -187,27 +191,42 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         setValue(Math.min(max, wholeValue + step))
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
         e.preventDefault()
-        setValue(Math.max(0, wholeValue - step))
+        setValue(Math.max(lowest, wholeValue - step))
       } else if (e.key === 'Home') {
         e.preventDefault()
-        setValue(0)
+        setValue(lowest)
       } else if (e.key === 'End') {
         e.preventDefault()
         setValue(max)
       }
     }
 
+    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星,共 5 星」。
+    // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
+    const staticId = props.id ?? valueTextId
+    const nameProps = isInteractive
+      ? { 'aria-labelledby': props['aria-label'] ? undefined : fieldCtx?.labelId } // 使用端自己給名稱時不接欄位標籤
+      : {
+          id: staticId,
+          'aria-label': valueText(wholeValue, max),
+          'aria-labelledby': fieldCtx?.labelId ? `${fieldCtx.labelId} ${staticId}` : undefined,
+        }
+
     return (
       <div
         ref={ref}
         role={isInteractive ? 'slider' : 'img'}
         data-size={size}
-        // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern)。
+        // 星列的標記與星高(rating.spec.md「Size」放進一段文字的行框裡那一段,BL-609):星列沒有字、比一行字高時(md / lg 星 24)
+        // 由那一行的主人用 `--rating-star-size` 算上下各收多少(description-list.tsx VALUE_RATING_LINE)。唯讀精簡版有字、照字的基線放,不帶。
+        data-rating-stars=""
+        // a11y(#30):role=slider 必有 accessible name(WAI-ARIA APG slider pattern,https://www.w3.org/WAI/ARIA/apg/patterns/slider/)。
         //   Field 內 → 自動 aria-labelledby 指向 FieldLabel 的 id(fieldCtx.labelId,免填);
         //   Standalone → 仍需 consumer 傳 aria-label。對齊 TimePicker / DatePicker 同 canonical
-        //   (time-picker.tsx#TimePicker / date-picker.tsx#DatePicker:aria-labelledby={fieldCtx?.labelId})。
+        //   (field-context.ts useFieldControlIdentity 的 labelledBy)。
         //   置於 {...props} 前,consumer 顯式傳的 aria-labelledby 仍可覆寫。
-        aria-labelledby={fieldCtx?.labelId}  // 2026-06-12 修:readonly/disabled(role=img)也需 accessible name,labelledby 對 img 合法
+        {...nameProps}
+        aria-describedby={fieldCtx?.descriptionId}
         aria-valuenow={isInteractive ? wholeValue : undefined}
         aria-valuemin={isInteractive ? 0 : undefined}
         aria-valuemax={isInteractive ? max : undefined}
@@ -226,7 +245,9 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         tabIndex={isInteractive ? 0 : undefined}
         className={cn(
           // 元件只有內容高(= 星高);列高由所在的列供給(見檔頭「高度模型」)。焦點框跟著這個內容盒(rounded-md)
-          'inline-flex items-center gap-1 rounded-md',
+          // 靠行頂(align-top,rating.spec.md「Size」,BL-609):星列沒有字,放進一段文字的行框(表格格子、段落)照基線放會多出字母下伸那一截;
+          // flex 列與 Field 槽裡不起作用。唯讀精簡版有字、照基線對字,不加
+          'inline-flex items-center gap-1 rounded-md align-top',
           // 預覽亮著時縫裡點得到 → 縫裡也是手形(與星同一個游標)
           isInteractive && hoverValue !== null && 'cursor-pointer',
           // disabled 跟 loading 視覺相同(composite uniform dim),semantic 由 aria-disabled / aria-busy 區分。
@@ -237,6 +258,10 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           className,
         )}
         {...props}
+        // Field 內名稱一律「欄位標籤 + 分數」(名稱指回自己,自己的 aria-label 就得是分數);又傳了 aria-label 的,不讓它把分數蓋成標籤念兩次
+        {...(!isInteractive && fieldCtx?.labelId ? { 'aria-label': valueText(wholeValue, max) } : {})}
+        // 星高寫在 consumer 的 style 前面(consumer 同名的仍可覆寫);列在 {...props} 之後,consumer 傳 style 時不會整個蓋掉
+        style={{ ['--rating-star-size' as string]: `${iconPx}px`, ...props.style }}
         // 元件自己的三個 handler 必列在 {...props} 之後,consumer 傳同名 handler 時先跑 consumer 的、再跑元件的
         // (consumer preventDefault = 跳過元件的,同 Radix composeEventHandlers 慣例;Switch / Checkbox 的 onClick 同一修法)。
         // 列在前面時會被整個蓋掉:rating.spec.md「放入 Field 的可組合性」的 `{...form.getInputProps('rating')}`
@@ -269,7 +294,14 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
               filled={displayValue >= starValue}
               interactive={isInteractive}
               onHover={() => { if (isInteractive) setHoverValue(starValue) }}
-              onClick={() => { if (isInteractive) setValue(starValue) }}
+              // 選填:再點目前那一顆 = 清回沒評,預覽一起收掉才看得到結果;Field 標了必填就不清(rating.spec.md「清除」)
+              onClick={() => {
+                if (!isInteractive) return
+                if (starValue !== wholeValue) return setValue(starValue)
+                if (fieldCtx?.required) return
+                setHoverValue(null)
+                setValue(0)
+              }}
             />
           )
         })}
@@ -291,7 +323,7 @@ interface StarIconProps {
 }
 
 const FILL_FILLED = 'var(--warning)' // yellow-6 — 黃星 convention
-const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4 借 divider semantic alias,user 2026-05-09 拍板;對齊 Material rgba(0,0,0,0.26) muted-fill canonical)
+const FILL_EMPTY = 'var(--divider)' // 灰色空星(neutral-4,與分隔線同級的淡填色;AI 推導,見 rating.spec.md「視覺 Token」Empty star 列)
 
 /** 唯讀數值:整數照原樣,小數取一位(4 → "4"、4.7 → "4.7"、4.25 → "4.3");不走 locale,避免小數點變逗號 */
 function formatRatingValue(value: number): string {
@@ -301,7 +333,7 @@ function formatRatingValue(value: number): string {
 function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarIconProps) {
   // a11y(2026-04-25 axe nested-interactive fix):inner 點擊目標改 <span>(非 interactive
   // element),不會跟外層 role='slider' 形成 nested-interactive 違規。鍵盤控制統一在外層
-  // slider 的 arrow keys,inner 只處理 mouse click 定位。Ant Rate / Material MUI 同模式。
+  // slider 的 arrow keys,inner 只處理 mouse click 定位。
   const fill = filled ? FILL_FILLED : FILL_EMPTY
   return (
     <span
@@ -318,7 +350,7 @@ function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarI
       {/* stroke="none" 移除 Lucide Star 預設的 outline stroke(lucide defaultAttributes
           strokeWidth=2 + stroke=currentColor 會畫輪廓),讓星星是純 fill-only 的 shape——
           fill 與 outline 同色視覺上仍有亮度差。
-          世界級對照:Ant Rate / Material MUI Rating 皆純 fill,無 outline stroke。*/}
+          純 fill,無 outline stroke。*/}
       <Icon size={sizePx} fill={fill} stroke="none" className="shrink-0" />
     </span>
   )

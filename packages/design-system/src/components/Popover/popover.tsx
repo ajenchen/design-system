@@ -1,22 +1,29 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
+import { useFocusGuards } from "@radix-ui/react-focus-guards"
 import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
+import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
+import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
+import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
+import type { FieldSize } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
@@ -28,7 +35,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * 2026-11-11 起從「跟整頁」改成「跟觸發點」—— user「浮層密度:跟按鈕」,lib/overlay-density.tsx）。
  *
  * ── 結構 ──
- * PopoverContent：外殼（bg / border / radius / shadow / density），無內距。
+ * PopoverContent：外殼（bg / border / radius / 陰影 / density），無內距。
  * PopoverHeader / PopoverBody / PopoverFooter：消費 overlay-surface pattern
  * 共用的 SurfaceHeader / SurfaceBody / SurfaceFooter primitives(padding SSOT)。
  *
@@ -94,9 +101,12 @@ Popover.displayName = "Popover"
  * 這一下的 click 走到 window(沒被擋下)而且 Radix 自己的 setTimeout 0 也跑完時,Radix 沒為這一下呼叫過 onInteractOutside、
  * 這一層還開著、而且已經變成不接受外面的指標事件(= 那個 effect 重跑的條件)→ 交給 `onDropped` 照 Radix 本來的順序處理。
  * Radix 有判(不論 consumer 擋不擋)、或那個 effect 沒重跑,一律不動。
+ *
+ * 第二種弄丟(BL-305):浮層剛掛上、Radix 還沒開始聽時就按在外面(原因與範圍住 lib/overlay-early-press.ts)→ 同樣在 click 時補,
+ * 不看「變成不接受指標事件」那一條。
  */
 function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> | null, onDropped: (press: PointerEvent) => void) {
-  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; insideTree: boolean; handled: boolean } | null>(null)
+  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; early: boolean; insideTree: boolean; handled: boolean } | null>(null)
   const latest = React.useRef({ triggerRef, onDropped })
   latest.current = { triggerRef, onDropped }
   const release = React.useRef<(() => void) | null>(null)
@@ -108,10 +118,11 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
     const doc = node.ownerDocument
     const win = doc.defaultView
     if (!win) return
+    noteOverlayMounted(node)
     const timers = new Set<number>()
     const onPointerDown = (event: PointerEvent) => {
       // 按下那一刻這一層接不接受外面的指標事件:Radix 寫在這一層的 style.pointerEvents(上面有蓋全頁的層 = none)
-      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", insideTree: false, handled: false }
+      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", early: isOverlayDeaf(node), insideTree: false, handled: false }
     }
     const onClick = () => {
       const press = pressRef.current
@@ -122,8 +133,9 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
         if (pressRef.current !== press) return
         pressRef.current = null
         const target = press.event.target
-        if (press.handled || press.insideTree || !press.enabled || press.event.button !== 0) return
-        if (!node.isConnected || node.getAttribute("data-state") !== "open" || node.style.pointerEvents !== "none") return
+        // 剛掛上的那一刻這一層還沒登記進 Radix 的層疊,在 Dialog / Sheet 裡它自己也暫時是 none(不是上面有蓋全頁的層)→ 不看
+        if (press.handled || press.insideTree || (!press.enabled && !press.early) || press.event.button !== 0) return
+        if (!node.isConnected || node.getAttribute("data-state") !== "open" || (!press.early && node.style.pointerEvents !== "none")) return
         if (!(target instanceof Node) || node.contains(target) || latest.current.triggerRef?.current?.contains(target)) return
         latest.current.onDropped(press.event)
       }, 0)
@@ -156,6 +168,8 @@ const PopoverTrigger = React.forwardRef<
 })
 PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 
+const PopoverPortal = createOverlayPortal(PopoverPrimitive.Portal)
+
 // ── 蓋在錨點上(PopoverContent `coverAnchor`;2026-11-24,總帳 Q2b(定))──
 // Radix 只會把浮層貼在錨點某一側(side + align;floating-ui 的 offset / shift / flip),沒有「浮層中心 = 錨點中心」這種擺法。
 // 做法(POC 2026-11-24:6 種錨點位置 × 3 種內容高,18 / 18 中心與推回量誤差 0px;改用 Radix 預設的對照組 0 / 18):
@@ -171,11 +185,16 @@ PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 // contextElement = 錨點真正的元素:floating-ui 用它找捲動祖先、裁切範圍(Floating UI「virtual elements」https://floating-ui.com/docs/virtual-elements )。
 //
 // **換錨點 = 換一個包裝物件**(2026-11-24 審查必修):Radix 只在 virtualRef.current 換了物件時才通知「錨點變了」、floating-ui 才換參考元素
-// 並重算位置(@radix-ui/react-popper 1.2.8 dist/index.mjs:43-48 PopperAnchor 的 useEffect:`anchorRef.current = virtualRef?.current || ref.current`,
-// 與上一次不同才 `context.onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current 是同一個東西 → 回同一個包裝;
-// 換成另一個 → 回一個綁定新錨點的新包裝;null → null —— 與直接把 consumer 的 virtualRef 交給 Radix 時,Radix 看到的「換了沒」逐次相同。
+// 並重算位置(@radix-ui/react-popper 1.5.1 dist/index.mjs:96-101 PopperAnchor 的 useEffect(沒有依賴陣列、沒有清理):
+// 跟現在的錨點不是同一個物件才 `onAnchorChange`)。所以交給 Radix 的 ref 的 current 是 getter:consumer 的 current
+// 是同一個東西 → 回同一個包裝;換成另一個 → 回一個綁定新錨點的新包裝;null → null。
 // 只交一個永遠不變的包裝時:浮層還掛著(收起動畫中又被打開、或一直開著)consumer 改指另一個元素,Radix 不重算 → 浮層停在舊錨點、內容卻是新的
 // (Calendar 示範殼開著時點另一個事件;閘 scripts/gates/browser/overlay-cover-anchor-invariant.mjs M 列,對照突變 = 那個寫法)。
+//
+// **與 PopoverTrigger 並存時誰當錨點,交給 Radix**(BL-665、BL-667):`@radix-ui/react-popper` 1.5.1 起,PopperAnchor 的
+// effect 每次重畫都把錨點交回 `virtualRef?.current || ref.current`(dist/index.mjs:96-101),React 19 的 StrictMode 重放、`<Activity>` 由藏到顯、元素錨點寫在
+// Trigger 前面都不會停在已脫離的觸發鈕。相依範圍的下緣因此是 `@radix-ui/react-popover` ^1.4.1(它釘 popper 1.5.1),不可以往回放寬。
+// 閘:scripts/gates/browser/overlay-placement-invariant.mjs A 列。
 type CoverAwareAnchor = { getBoundingClientRect: () => DOMRect; readonly contextElement: Element | undefined }
 type MeasurableSource = { getBoundingClientRect?: () => DOMRect }
 
@@ -188,7 +207,7 @@ function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLEl
       if (!content?.isConnected) return rect
       const root = content.ownerDocument.documentElement
       const viewport = { width: root.clientWidth, height: root.clientHeight }
-      // 錨點本身看不看得到(不是虛擬矩形;見上方「蓋在錨點上」)。每次定位都重判:捲動、縮放視窗時 floating-ui 會再問一次
+      // 錨點本身看不看得到(不是虛擬矩形;見上方「蓋在錨點上」)。每次定位都重判:捲動、縮放視窗時定位引擎會再問一次
       const element = elementOfVirtual(source)
       const detached = coverAnchorHidden(rect, viewport, element ? clipEdgesOf(element) : [])
       content.toggleAttribute("data-cover-anchor-hidden", detached)
@@ -222,26 +241,31 @@ function useCoverAwareAnchor(virtualRef: React.RefObject<unknown> | undefined, r
   return virtualRef ? handle.current : undefined
 }
 
-const PopoverAnchor = React.forwardRef<
-  React.ElementRef<typeof PopoverPrimitive.Anchor>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
->(({ virtualRef, ...props }, ref) => {
-  const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
-  // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
-  useRegisterVirtualAnchor("popover", virtualRef)
-  // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
-  const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
-  return <PopoverPrimitive.Anchor ref={composedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
-})
-PopoverAnchor.displayName = PopoverPrimitive.Anchor.displayName
+// 整段標 `@__PURE__`(= 沒有副作用):只有自己指定錨點的浮層用得到它;不標的話打包工具不敢丟,每個用到 Popover 的元件(Combobox …)都白帶
+// 這一段與它的三支錨點 hook(gzip 後約 0.7 kB)。同 tokens/elevation/overlay-geometry.ts 的 `listCaps`。
+const PopoverAnchor = /* @__PURE__ */ (() => {
+  const Anchor = React.forwardRef<
+    React.ElementRef<typeof PopoverPrimitive.Anchor>,
+    React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>
+  >(({ virtualRef, ...props }, ref) => {
+    const composedRef = useRegisterOverlayNode("popover", "anchor", ref)
+    // virtualRef 時 Radix 不畫元素(callback ref 拿不到節點)→ 登記 ref 本身,密度改從它指到的元素那一區讀
+    useRegisterVirtualAnchor("popover", virtualRef)
+    // 交給 Radix 的是包過一層的虛擬錨點(見上方「蓋在錨點上」;consumer 換錨點 = 換一個包裝,Radix 才會重算);沒開 coverAnchor 時它原樣回 virtualRef 指到的那個東西的矩形
+    const radixVirtualRef = useCoverAwareAnchor(virtualRef, useOverlayAnchorRegistry("popover"))
+    return <PopoverPrimitive.Anchor ref={composedRef} {...props} virtualRef={radixVirtualRef as React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Anchor>["virtualRef"]} />
+  })
+  Anchor.displayName = PopoverPrimitive.Anchor.displayName
+  return Anchor
+})()
 const PopoverClose = PopoverPrimitive.Close
 
-// AutoFocus canonical(對齊 Dialog / Sheet / Material / Polaris)—
+// AutoFocus canonical(對齊 Dialog / Sheet)—
 // 開啟時 focus 落在 body 第一個有意義互動元素,避免 focus 到 close X 觸發 tooltip leak。
 // 兩段查詢對齊 dialog.tsx handleOpenAutoFocus(2026-07-05 修):舊版單一混合清單按 DOM 序取
 // 第一 match,header 內互動元素(非 data-dismiss)會搶走 body 首元素焦點,且 bare 段漏 select。
 // 改為:先 body-scoped 查詢,查無才退 bare 全域清單(保留 naked popover — consumer 不用
-// PopoverBody 自管結構 — 的 fallback 意圖),最後 footer → content 容器。
+// PopoverBody 自管結構 — 的 fallback 意圖;頁尾按鈕也在這一步的範圍裡),最後 content 容器。
 // 比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Sheet 同一支):排除停用(含 `aria-disabled="true"`,2026-10-01:忙碌 / 握著焦點時
 // 被停用的 Button 不轉原生 disabled)與不在 Tab 路上的(2026-12-04 前自寫選擇器,Select 的表單鏡像輸入框 aria-hidden + tabindex=-1 會被選中,b160 審查 N9)。
 const handlePopoverOpenAutoFocus = (e: Event) => {
@@ -249,8 +273,7 @@ const handlePopoverOpenAutoFocus = (e: Event) => {
   const content = e.currentTarget as HTMLElement
   const firstBodyTarget = firstOpenFocusTarget(content, '[data-popover-body]')
   const firstBareTarget = firstOpenFocusTarget(content, null)
-  const firstFooterButton = firstOpenFocusTarget(content, '[data-popover-footer]', 'button')
-  ;(firstBodyTarget ?? firstBareTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
+  ;(firstBodyTarget ?? firstBareTarget ?? content).focus({ preventScroll: true })
 }
 
 // ── PopoverTitle → aria-labelledby 自動接線(2026-07-05,照 Radix Dialog Title 機制補 DS 層)──
@@ -268,7 +291,8 @@ interface PopoverTitleContextValue {
 
 const PopoverTitleContext = React.createContext<PopoverTitleContextValue | null>(null)
 
-interface PopoverContentProps extends React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content> {
+// asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
+interface PopoverContentProps extends Omit<React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>, 'asChild'> {
   /**
    * 浮層寬(2026-11-15;`ds-canonical/references/props-naming.md`「尺寸參數」= user「尺寸:甲」)。不傳 = 預設 18rem(`w-72`,畫面不變)。
    * - 數字 = px 固定寬,夾在視窗內(`OVERLAY_VIEWPORT_MAX_WIDTH`,左右各留 1rem)—— 視窗再窄也不超出畫面;
@@ -316,6 +340,17 @@ const POPOVER_SURFACE_CLASS = [
   "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
 ]
 
+/**
+ * 內容掛著的期間,頁首與頁尾各放一個看不見的護欄(Radix 自己的 `useFocusGuards`,跟 Dialog / DropdownMenu 共用同一組、最後一層卸載才拿掉;BL-911)。
+ * 為什麼要有:焦點離開網頁(頁首 Shift+Tab、頁尾 Tab)時,瀏覽器只送一個沒有去處的 `focusout`,浮層不知道焦點走了、留在畫面上;先落在護欄上,
+ * Radix 才收到「焦點到外面」→ 收起。`@radix-ui/react-popover` 1.3.4 每一種 Popover 都放,1.4.0 起只剩 modal 才放,所以由 DS 放回去。
+ * 掛在內容裡面 = 沒打開的 Popover 不多放任何東西。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-leave-page-*。
+ */
+function PageEdgeGuards() {
+  useFocusGuards()
+  return null
+}
+
 const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
@@ -330,13 +365,18 @@ const PopoverContent = React.forwardRef<
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 收起動畫不延後焦點歸還(lib/overlay-focus-return.ts useExitStartFocusReturn;2026-10-21 r1b fields N1):關閉的那一刻就跑 consumer 的 onCloseAutoFocus,沒被擋再走 Radix 非 modal 的預設 —— 沒互動過外面就還給觸發點(@radix-ui/react-popover 1.1.15 dist/index.mjs PopoverContentNonModal 的 onCloseAutoFocus / onInteractOutside,這裡照抄同一個判斷)。
   // 沒有 PopoverTrigger(PopoverAnchor 定位、普通按鈕 / 受控 open 開的)時 Radix 沒東西可還、焦點掉到 body → 開啟時記下開啟者、關閉時還(2026-11-27 H20,與 Dialog 同一支 useTriggerlessFocusReturn;非 modal:指標按在外面收起不搶;有觸發點照舊不經它;keyboard-model-canonical.md「關了之後焦點去哪」)
-  const focusReturn = useTriggerlessFocusReturn(false, { preferLiveOpener: true })
+  const focusReturn = useTriggerlessFocusReturn(false)
   const anchorRegistry = useOverlayAnchorRegistry("popover")
   const triggerNodeRef = anchorRegistry?.trigger ?? null
   const interactedOutsideRef = React.useRef(false)
   const resolvedOpenAutoFocus = onOpenAutoFocus ?? handlePopoverOpenAutoFocus
   const exitFocus = useExitStartFocusReturn({
-    onCloseAutoFocus: (e: Event) => { onCloseAutoFocus?.(e); if (!triggerNodeRef?.current) focusReturn.onCloseAutoFocus(e) },
+    onCloseAutoFocus: (e: Event) => {
+      onCloseAutoFocus?.(e)
+      if (!triggerNodeRef?.current) focusReturn.onCloseAutoFocus(e)
+      // 被從別處開的另一層一起關掉 → 焦點由那一層還,這一層不搶(keyboard-model-canonical.md「關了之後焦點去哪」)
+      else yieldToOtherLayer(e, triggerNodeRef.current)
+    },
     onOpenAutoFocus: resolvedOpenAutoFocus,
     radixDefault: () => {
       if (!interactedOutsideRef.current) triggerNodeRef?.current?.focus()
@@ -351,13 +391,15 @@ const PopoverContent = React.forwardRef<
   const handleInteractOutside: NonNullable<PopoverContentProps["onInteractOutside"]> = (e) => {
     droppedPress.noteHandled(e.detail.originalEvent)
     if (isInChildLayer(contentRef.current, e.detail.originalEvent)) { e.preventDefault(); return }
+    // 焦點在通知(Toast)裡時打開這一層:通知先把焦點還給頁面,那一下不是使用者離開(lib/toast-focus.ts);點通知本身照舊收起
+    if (isHandingBackToastFocus()) { e.preventDefault(); return }
     onInteractOutside?.(e)
     if (!e.defaultPrevented) interactedOutsideRef.current = true
   }
   // 新版 Radix 弄丟的點外關閉(見 useDroppedOutsidePress):照 dismissable-layer 本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關
   const dismiss = React.useContext(PopoverDismissContext)
   const droppedPress = useDroppedOutsidePress(triggerNodeRef, (press) => {
-    const event = new CustomEvent<{ originalEvent: PointerEvent }>("dismissableLayer.pointerDownOutside", { cancelable: true, detail: { originalEvent: press } })
+    const event = pointerDownOutsideEvent(press)
     onPointerDownOutside?.(event)
     handleInteractOutside(event)
     if (!event.defaultPrevented) dismiss?.()
@@ -377,7 +419,7 @@ const PopoverContent = React.forwardRef<
   })
   const attachSideFallback = overlayPlacement.attach
   const placement = overlayPlacement.placement
-  const innerRef = React.useCallback((node: HTMLDivElement | null) => {
+  const innerRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
     attachLayer(node)
@@ -386,9 +428,7 @@ const PopoverContent = React.forwardRef<
     attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
-    if (typeof ref === 'function') ref(node)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry])
+  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), ref)
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
@@ -408,7 +448,7 @@ const PopoverContent = React.forwardRef<
   // React context 本來就穿得過 Portal,搬到外面 PopoverTitle 照樣讀得到,行為不變。
   return (
     <PopoverTitleContext.Provider value={titleContext}>
-      <PopoverPrimitive.Portal>
+      <PopoverPortal>
         <PopoverPrimitive.Content
           ref={composedRef}
           // 不必改擺 → consumer 傳的值原樣;左右都放不下 / 欄位類選單 → 改交 useOverlayPlacement 判的值,左右都放不下時內容掛 data-side-fallback = 改到哪一側
@@ -459,22 +499,22 @@ const PopoverContent = React.forwardRef<
             ...style,
           }}
           {...props}
+          asChild={false}
           {...(coverAnchor ? OVERLAY_COVER_PLACEMENT : null)}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
           // 且在這一層裡面(面板裡改過的欄位 / 鍵盤拖曳中的條件)→ 留給控件、不關;控件在外面(可打字的 DatePicker 欄位 + 它自己的日曆)→ 照舊關這一層
-          onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
+          {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
         >
-          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope) */}
-          <FieldMenuAlignContext.Provider value={false}>{children}</FieldMenuAlignContext.Provider>
+          {/* 欄位類選單的 align 規則只管這一層,不往浮層裡面的浮層傳(lib/overlay-placement.ts FieldMenuAlignScope);
+              外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層傳(從 Popover 內文打開的另一個 Popover / 下拉用它自己的規格;field-context.ts FieldSurfaceSizeBoundary) */}
+          <PageEdgeGuards />
+          <FieldMenuAlignContext.Provider value={false}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></FieldMenuAlignContext.Provider>
         </PopoverPrimitive.Content>
-      </PopoverPrimitive.Portal>
+      </PopoverPortal>
     </PopoverTitleContext.Provider>
   )
 })
 PopoverContent.displayName = PopoverPrimitive.Content.displayName
-
-// inert:React 18 要空字串、19 要 boolean(同 menu-item.tsx / sidebar.tsx 的寫法)
-const INERT_SPREAD = (Number.parseInt(React.version, 10) >= 19 ? { inert: true } : { inert: "" }) as object
 
 interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 開 / 關,寫成 `data-state`(進出場動畫與 PopoverContent 同一組 class)。Radix 的 Popover 狀態不外露,由使用端傳 —— 與包住它的 `<Popover open>` 同一個值 */
@@ -491,7 +531,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * Popover 的外殼,但**不經 Radix 的定位、關閉層與焦點鎖**:Coachmark 不指定錨點、固定在畫面右下角時用
  * (`../Coachmark/coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)。
  * 與 PopoverContent 相同:外殼 class(`POPOVER_SURFACE_CLASS`)、版面間距鎖 md、`role="dialog"`、PopoverTitle 自動接 aria-labelledby、
- * 進出場動畫 —— 節點是 `PopoverPrimitive.Portal` 的直接子元素,Portal 自己那層 Presence 經 Slot 讀它的動畫、等收起動畫播完才卸載
+ * 進出場動畫 —— 節點是 `PopoverPortal` 的直接子元素,Portal 自己那層 Presence 經 Slot 讀它的動畫、等收起動畫播完才卸載
  * (同 PopoverContent 上方 2026-10-13 那段);收起動畫期間 `inert`(同 PopoverContent 經 useExitStartFocusReturn 的做法)。
  * 不同:沒有 DismissableLayer(不收全文件的 `Esc`、點外面或焦點離開都不關 —— 一直停在角落的卡片若照非 modal Popover 那樣,
  * 使用者在頁面裡按 Tab 或點任何地方就被關掉,而且它比 Dialog 晚掛上時會搶走 Dialog 的 `Esc`)、沒有 FocusScope(開啟不搶焦點)、
@@ -500,7 +540,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * 必須放在 `<Popover>` 裡:Portal 與標題列的 ×(`PopoverPrimitive.Close` = `onOpenChange(false)`)讀 Radix 的 Popover 狀態。
  */
 const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
-  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, ...props }, ref) => {
+  ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
     const titleId = React.useId()
     const [hasTitle, setHasTitle] = React.useState(false)
     const titleContext = React.useMemo<PopoverTitleContextValue>(
@@ -509,7 +549,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
     )
     return (
       <PopoverTitleContext.Provider value={titleContext}>
-        <PopoverPrimitive.Portal>
+        <PopoverPortal>
           <div
             ref={ref}
             role="dialog"
@@ -524,8 +564,11 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}
-          />
-        </PopoverPrimitive.Portal>
+          >
+            {/* 同 PopoverContent:外面區域給的預設尺寸不往這一層傳(field-context.ts FieldSurfaceSizeBoundary) */}
+            <FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>
+          </div>
+        </PopoverPortal>
       </PopoverTitleContext.Provider>
     )
   },
@@ -537,7 +580,7 @@ PopoverSurface.displayName = "PopoverSurface"
 interface PopoverHeaderProps extends React.HTMLAttributes<HTMLDivElement>, Pick<SurfaceHeaderProps, 'actions'> {
   /**
    * 隱藏右上 close X(預設 false,顯示)。
-   * Coachmark / Tour 類 composition 用 Skip / Done 自管 close,不需 X。
+   * 只給自己另有關閉鈕的組合元件用;Coachmark 有標題列時照樣保留 ×(coachmark.tsx「不 hideClose」)。
    */
   hideClose?: boolean
   /**
@@ -589,13 +632,28 @@ PopoverHeader.displayName = "PopoverHeader"
 // `<PopoverBody className="!px-0 !py-0"><div className="py-2">{items}</div></PopoverBody>`
 // 或乾脆不用 PopoverBody,直接 PopoverContent > 自管 list 結構(naked popover)。
 // 詳 DialogBody comment + `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」
+//
+// ── 內文與底部的控件尺寸 = sm(2026-12-18)──
+// 不寫 size 的欄位、控件與按鈕 = sm;明寫的 size 永遠優先(escape hatch)。值 = overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列
+// (body sm / footer sm),機制住同檔「沒寫 size 時由區域給」段;傳遞走 field-context.ts FieldSurfaceSizeContext 的 region(不另開 context)。
+// 標題列不在這裡(× 自己明寫 sm、標題列的動作鈕照 overlay-surface.spec.md「SurfaceHeader」)。
+const POPOVER_REGION_SIZE: FieldSize = "sm"
+
 const PopoverBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceBody ref={ref} data-popover-body {...props} />,
+  ({ children, ...props }, ref) => (
+    <SurfaceBody ref={ref} data-popover-body {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceBody>
+  ),
 )
 PopoverBody.displayName = "PopoverBody"
 
 const PopoverFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ ...props }, ref) => <SurfaceFooter ref={ref} data-popover-footer {...props} />
+  ({ children, ...props }, ref) => (
+    <SurfaceFooter ref={ref} data-popover-footer {...props}>
+      <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
+    </SurfaceFooter>
+  ),
 )
 PopoverFooter.displayName = "PopoverFooter"
 
@@ -605,10 +663,9 @@ PopoverFooter.displayName = "PopoverFooter"
 //   - layout-space 鎖 md(ui-size 不鎖,2026-06-15;2026-11-11 起跟觸發點那一區,popover.spec.md「定位」、density.spec.md「浮層跟觸發點」)
 //   - dismiss X 走 COMPACT_HEADER_SLOT 佔位 21(= title text-body line-box;見 PopoverHeader docblock)
 //   - **title `text-body`(14px)跟 Dialog / Sheet modal 的 body-lg(16px)形成重量級 vs 輕量級視覺區分**
-// 世界級對照:Figma / Notion / Linear / Material 的 popover / filter panel / inline settings
-// 的 header title 多半比 modal dialog title 小一級(16→14 或同比),視覺宣告「此浮層可忽略」
+// 浮層的 header title 比 modal dialog title 小一級(16→14),視覺宣告「此浮層可忽略」
 //
-// Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如 "新功能介紹" / "Tip 1 of 3"),
+// Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如「使用技巧」「新功能介紹」;步數在 footer、不在標題列),
 // CoachmarkBody 的主 title 另走 text-body-lg(見 coachmark.tsx CoachmarkBody 主 title <h3>)。
 const PopoverTitle = React.forwardRef<
   HTMLHeadingElement,
@@ -651,7 +708,7 @@ export const popoverMeta = {
   sizes: {
 
   },
-  states: ['default'], // 浮層容器 primitive,無自己的 variant/size/disabled 互動 state(spec「為何無 Inspector」段;對齊 separator.tsx meta canonical)
+  states: ['default'], // 浮層容器 primitive,無自己的 variant/size/disabled 互動 state(對齊 separator.tsx meta canonical)
   tokens: {
     bg: ['bg-surface-raised'],
     fg: ['text-foreground'],

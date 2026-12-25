@@ -18,7 +18,7 @@
  *
  * 判定是純函式 judgeCjkFont,判定表在 infra/governance/test/ci-workflow-scope.test.mjs。
  * 量字幾何的瀏覽器閘必須呼叫 probeCjkFont,或在檔頭宣告 `@font-independent: <理由>`;不變式在同一支測試裡
- * (2026-12-06 時還沒逐支判定的既有閘列在那裡的凍結名單,只准縮)。
+ * (沒有例外名單:每一支都要二選一)。
  */
 import { PINNED } from '../gates/static/ci-install-cjk-font.mjs'
 

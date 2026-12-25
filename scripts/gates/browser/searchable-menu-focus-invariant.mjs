@@ -1,12 +1,15 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#元件一律定義在 module 層 「在浮層內改變選項時，除非操作本來就要關閉，焦點與浮層都應保留。」
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」 sha:f7a3686377e6
- * @implements-reviewed 2026-12-12: 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的「滑鼠點選項 DOM 焦點不離開搜尋框」沒變,判定不用改
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「**滑鼠點選項 = 按 `Enter`:DOM 焦點不離開搜尋框**」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#邊界案例 「按 Tag 的 × 移到 value=[] 後量搜尋框看得見、點得到、打得進字、`Enter` 選得到且清空關鍵字」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「**清空**;浮層不關」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「接著打下一個」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「**保留**;浮層不關,可接著勾同一批結果」
  * @gate-contract
  *   保證: 可搜尋的選單開著時,**滑鼠點選項與按 Enter 結果相同**:DOM 焦點不離開搜尋框(欄位內 / 浮層內兩種位置都一樣),點完接著打的字進得去;
  *         焦點所在的搜尋框帶 aria-activedescendant,指向清單裡看得見、正被反白的那一列,而且那一列是搜尋框的後代、或搜尋框的
- *         aria-controls 指到包住它的 listbox(ARIA 1.2 MUST);欄位內搜尋 × 多選每挑一次清空關鍵字、浮層內搜尋保留;
+ *         aria-controls 指到包住它的清單(ARIA 1.2 MUST;listbox,列上有操作鈕的清單是 grid);欄位內搜尋 × 多選每挑一次清空關鍵字、浮層內搜尋保留;
  *         單選照舊收起、焦點回觸發點,**指標挑選收起時觸發點不帶 :focus-visible**(打過字也一樣);Combobox `searchIn='trigger'` 在 value=[]
  *         時仍有看得見、點得到、打得進字的搜尋框;搜尋框握著焦點時按欄位上的 Tag ×(多選)、「+N」浮出清單裡的 × 與卡片本身、欄位內搜尋時按浮層的全選鈕,
  *         焦點與關鍵字都不動、選單不關、接著打的字進得去;選單關著時按「+N」浮出清單裡的 ×,移除後焦點不掉到 body;欄位內多選 Tag 排滿後打的字看得全
@@ -17,7 +20,7 @@
  *         其餘是同一條不變式在其他位置的延伸或既有規則,出處分列在各 spec:`SelectMenu/select-menu.spec.md`「A11y 預設」Focus 段與
  *         「搜尋關鍵字何時保留、何時清空」、`Combobox/combobox.spec.md`「Tag 操作」與「邊界案例」Empty、`Command/command.spec.md`「A11y 預設」)。
  *   紅: 任一個被找到的可搜尋選單,按下選項的當下或點完之後焦點落在搜尋框以外([pick-focus])、點完打的字沒進搜尋框([typing-after-pick])、
- *       搜尋框的 aria-activedescendant 是空的 / 指向不存在或不是反白那一列 / 那一列既不是它的後代也不在它 aria-controls 的 listbox 裡([aad])、
+ *       搜尋框的 aria-activedescendant 是空的 / 指向不存在或不是反白那一列 / 那一列既不是它的後代也不在它 aria-controls 的清單裡 / 角色跟清單對不上([aad])、
  *       欄位內多選點完關鍵字沒清空或浮層內被清掉([keyword])、value=[] 時欄位裡沒有可聚焦的搜尋框([empty-input])、點開 / 打字後焦點不在搜尋框
  *       ([open-focus] / [typing])、單選點完沒收起或焦點沒回觸發點([single-close])、指標挑選收起後觸發點帶 :focus-visible([pick-ring])、
  *       按 Tag × / +N 浮出清單裡的 × / +N 卡片本身 / 全選時焦點離開搜尋框或關鍵字被動到或選單關了或接著打的字沒進去([chrome-press])、
@@ -39,8 +42,9 @@
  *         每則 story 逐一真的用滑鼠點開每個觸發點,**看 DOM 決定它是不是可搜尋選單**:浮層(popper 或對話框)裡有 cmdk 清單、而且觸發欄位裡(欄位內)
  *         或浮層裡(`[cmdk-input]`,浮層內)有搜尋框才算;多選 = 選項列帶勾選框。
  *         量的全是真事件的結果:`document.activeElement` 的身分與 `:focus-visible`(按下的當下、放開之後各讀一次)、真的用鍵盤打字後讀搜尋框的 value、
- *         aria-activedescendant 解析到的元素是否在這個浮層裡、`role=option`、有 getBoundingClientRect 面積、就是 `data-selected="true"` 那一列、
- *         是不是搜尋框的後代或在它 aria-controls 的 listbox 裡;點的位置先用 elementFromPoint 證明落在目標上。每次互動後等版面連續靜止
+ *         aria-activedescendant 解析到的元素是否在這個浮層裡、角色跟它那份清單配得上(listbox 配 `option`;列上有操作鈕的清單是 grid 配 `row`,
+ *         command.spec.md「A11y 預設」BL-790)、有 getBoundingClientRect 面積、就是 `data-selected="true"` 那一列、
+ *         是不是搜尋框的後代或在它 aria-controls 的清單裡;點的位置先用 elementFromPoint 證明落在目標上。每次互動後等版面連續靜止
  *         (settleAfterInteraction)、焦點主張再等焦點連續穩定(waitForFocusStable);遠端搜尋等 `aria-busy` 解除(等元素本身,上限只是天花板)
  *         —— 沒有固定睡眠當「已就緒」的代理。組字中的 Enter / Esc 用 `new KeyboardEvent('keydown', { isComposing: true })`(與 keyCode 229 那一型)派在搜尋框上;
  *         Esc 另派一次不帶組字旗標的同一顆(對照:同一條派發路徑的一般 Esc 必須關得掉,組字 Esc「沒關」才算數),之後重新點開、打回原本的關鍵字。
@@ -69,6 +73,7 @@
  *           k. 欄位內搜尋框的量尺不算數(= 修前固定 60px、Tag 可見數不扣它的位)→ 欄位內多選必須紅在 [typed-visible](打的字比不讓位時的空位寬,任何字型下都放不下);
  *           l. 組字中的 Esc 被當成一般 Esc(= 2026-10-01 前:浮層 / 對話框的 onEscapeKeyDown 沒有組字判斷,Radix 只看 event.key)→ 四型都必須紅在 [ime];
  *           m. 欄位內搜尋框那一格的寬沒有上限(= 2026-09-30 第三輪:一格 grid 的隱含 auto 欄跟著量尺長,max-w-full 管不到欄寬)→ 欄位內多選必須紅在 [typed-visible]。
+ *           n. 列上有操作鈕的清單只換了清單的角色、列留在 `option`(= grid 裡裝 option,command-row-roles.ts 只做一半)→ 那份清單必須紅在 [aad]。
  *         一鍵清空連關鍵字一起清、按 +N 卡片本身不關選單,沒有頁面上的對照組(前者是 React state、後者是 SelectMenu 觸發欄位開關裡的 React ref 旗標,
  *         頁面上都拆不掉):判定表必紅 + 對修前建置實跑必紅(2026-09-30 / 2026-10-01 紀錄)。
  *         每一組都印出紅在哪一型、哪一則 story;任一組沒紅 = 這支閘的綠燈是零證據。
@@ -93,6 +98,7 @@ import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // �
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isImeComposing } from '../../../packages/design-system/src/lib/ime-composition.ts'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback
@@ -103,9 +109,9 @@ const SELFTEST = process.argv.includes('--selftest')
 const LANES = Math.max(1, Number(arg('lanes', '4')) || 1)
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
 /** 遠端搜尋 / 選項載入中:等 aria-busy 解除的天花板(story 的假延遲最長 1500ms;成功由訊號本身決定,不是這個數)。 */
-const BUSY_CAP_MS = 6000
+const BUSY_CAP_MS = WAIT_CAP_MS
 /** 「+N」浮出清單(HoverCard,開啟延遲 MOTION_DELAY_PLAIN_MS = 500ms)出現的天花板;成功由卡片裡的 × 真的出現決定,不是這個數。 */
-const OVERFLOW_CARD_CAP_MS = 5000
+const OVERFLOW_CARD_CAP_MS = WAIT_CAP_MS
 
 const COMPONENTS_DIR = 'packages/design-system/src/components'
 /** 可搜尋選單的唯一 owner(焦點 / 關鍵字 / aria-activedescendant 規則的 spec 住所)。家族從它往上推導。 */
@@ -132,7 +138,7 @@ const RULE_SOURCES = [
 export const REQUIRED_KINDS = Object.freeze(['inline-single', 'inline-multi', 'popover-single', 'popover-multi'])
 /** 組字 Esc 的兩種形狀(頁面端 op imeEscape 的 shape;plain = 同一條派發路徑、不帶組字旗標的對照)。 */
 export const IME_SHAPE_LABEL = Object.freeze({ composing: 'isComposing', keyCode229: 'keyCode 229 —— Safari 選字的最後一顆', plain: '一般 Esc(對照)' })
-/** 「比整列還長的字」:比任何一個 1280px 視窗裡的欄位都寬(實際寬度仍逐次量、沒比整列寬 = 儀器失效,不靠這個長度當代理)。 */
+/** 長字測試的第一段。欄位寬度與字型會變，是否比整列寬一律看實測。 */
 export const LONG_KEYWORD = 'quarterly-report-2026-draft-for-finance-review-and-legal-signoff-v3-final-approved-by-procurement-and-security-teams'
 export const KIND_LABEL = Object.freeze({
   'inline-single': '欄位內搜尋・單選',
@@ -210,19 +216,19 @@ export function candidateStories(index, family) {
 export const whereKey = (inst) => `${KIND_LABEL[inst.kind] ?? '型別未知'} ${inst.story}${inst.trigger >= 0 ? ` 第 ${inst.trigger + 1} 個觸發點` : ''}`
 export const where = (inst) => `${whereKey(inst)}「${inst.label}」`
 
-/** aria-activedescendant 的判定:清單有可選項 → 必須非空、指向這個浮層裡看得見的 option、就是反白那一列;清單 0 筆 → 不得懸空。 */
+/** aria-activedescendant 的判定:清單有可選項 → 必須非空、指向這個浮層裡看得見、角色跟清單配得上的列、就是反白那一列;清單 0 筆 → 不得懸空。 */
 export function aadProblem(aad) {
   if (!aad) return '量不到(找不到搜尋框)'
   if (aad.selectable === 0) return aad.id && !aad.exists ? `清單 0 筆,aria-activedescendant 卻指向不存在的「${aad.id}」` : null
   if (!aad.id) return `清單有 ${aad.selectable} 個可選項${aad.highlightedId ? `、反白在「${aad.highlightedId}」` : '、卻沒有任何反白'},搜尋框沒有 aria-activedescendant`
   if (!aad.exists) return `指向的「${aad.id}」在文件裡不存在`
-  if (!aad.isOption) return `指向的「${aad.id}」不是 role=option`
+  if (!aad.isRow) return `指向的「${aad.id}」是 role=${aad.role || '(沒有)'},跟它那份清單 role=${aad.listRole || '(沒有)'} 配不上(listbox 配 option、grid 配 row)`
   if (!aad.inPopup) return `指向的「${aad.id}」不在這個選單的浮層裡`
   if (!aad.rendered) return `指向的「${aad.id}」沒有渲染面積(看不見)`
   if (!aad.highlighted) return `指向「${aad.id}」,但反白的是「${aad.highlightedId}」`
   // ARIA 1.2 aria-activedescendant 的 MUST:指到的元素是焦點元素的後代,或焦點元素(combobox / textbox / searchbox)的 aria-controls
   // 指到包住它的元素(https://www.w3.org/TR/wai-aria-1.2/#aria-activedescendant)
-  if (!aad.owned && !aad.controlled) return `指向「${aad.id}」,但搜尋框既不包含它,aria-controls(${aad.controls || '無'})也沒有指到包住它的 listbox`
+  if (!aad.owned && !aad.controlled) return `指向「${aad.id}」,但搜尋框既不包含它,aria-controls(${aad.controls || '無'})也沒有指到包住它的清單`
   return null
 }
 
@@ -439,7 +445,7 @@ export function judge(report) {
 }
 
 // ── 判定表(--selftest 第一部分)─────────────────────────────────────────────
-function goodAad(id = 'opt-2') { return { id, exists: true, isOption: true, inPopup: true, rendered: true, highlighted: true, highlightedId: id, selectable: 3, owned: false, controlled: true, controls: 'list-1' } }
+function goodAad(id = 'opt-2') { return { id, exists: true, isRow: true, role: 'option', listRole: 'listbox', inPopup: true, rendered: true, highlighted: true, highlightedId: id, selectable: 3, owned: false, controlled: true, controls: 'list-1' } }
 function goodInstance(kind) {
   const multi = kind.endsWith('-multi')
   const inline = kind.startsWith('inline-')
@@ -529,6 +535,7 @@ export function judgeTableSelftest() {
   expect('value=[] 時 Enter 後關鍵字沒清空必紅在 [keyword]', mutate('inline-multi', (i) => { i.empty.enter.keyword = 'f' }), only('keyword'))
   expect('打字後滑鼠挑選收起、觸發點帶 :focus-visible 必紅在 [pick-ring]', mutate('popover-single', (i) => { i.steps.picks[0].after.ring = true; i.steps.picks[0].after.outline = 'solid 2px' }), only('pick-ring'))
   expect('aria-activedescendant 指到的列不是後代、aria-controls 也沒指到 listbox 必紅在 [aad]', mutate('inline-single', (i) => { i.steps.typed.aad = { ...goodAad(), controlled: false, controls: '' } }), only('aad'))
+  expect('grid 清單裡的列還是 option 必紅在 [aad]', mutate('popover-single', (i) => { i.steps.open.aad = { ...goodAad('opt-1'), isRow: false, listRole: 'grid' } }), only('aad'))
   expect('aria-activedescendant 指到後代(不需要 aria-controls)必綠', mutate('inline-single', (i) => { i.steps.typed.aad = { ...goodAad(), owned: true, controlled: false, controls: '' } }), (v) => v.failures.length === 0 && v.instrument.length === 0)
   expect('按 Tag × 的當下焦點被搬走必紅在 [chrome-press]', mutate('inline-multi', (i) => { i.chrome[0].press = { focusOnSearch: false, active: 'button「移除 Food」' } }), only('chrome-press'))
   expect('按全選後焦點不在搜尋框必紅在 [chrome-press]', mutate('inline-multi', (i) => { i.chrome[1].after = { ...i.chrome[1].after, focusOnSearch: false, active: 'button「取消全選」' } }), only('chrome-press'))
@@ -655,7 +662,12 @@ function pageProbe(arg) {
     return open.length === 1 ? open[0] : null
   }
   const inlineInput = () => (trigger ? [...trigger.querySelectorAll('input')].find((i) => i.getAttribute('aria-hidden') !== 'true' && i.type !== 'hidden' && visible(i)) : null) || null
-  const options = (w) => (w ? [...w.querySelectorAll('[cmdk-item][role="option"]')].filter((o) => visible(o) && o.getAttribute('aria-disabled') !== 'true') : [])
+  // 可挑選的列用 cmdk 自己的記號 `[cmdk-item]` 認,不用角色:列上有操作鈕的清單整份是 grid / row(command-row-roles.ts,BL-790),
+  // 只認 `role=option` 會讓那種清單整份「沒有可挑選的一般選項」、靜默不計入(2026-12-22 CI:AgentPanel 歷史清單一個都沒量到)。
+  // 角色對不對由 [aad] 判(清單與列要成對),不在這裡把配錯的列濾掉。
+  const options = (w) => (w ? [...w.querySelectorAll('[cmdk-item]')].filter((o) => visible(o) && o.getAttribute('aria-disabled') !== 'true') : [])
+  const ROW_ROLE = { listbox: 'option', grid: 'row' }
+  const listOf = (el) => el?.closest('[cmdk-list]') ?? null
   // 挑選目標只用一般選項:「不限」列(結構記號 data-unrestricted)與建立列(select-menu.tsx 以 `__create__` 前綴當 cmdk 身分)各有自己的關鍵字規則
   const isNormal = (o) => !o.hasAttribute('data-unrestricted') && !(o.getAttribute('data-value') || '').startsWith('__create__')
   const optionByValue = (w, value) => [...(w?.querySelectorAll('[cmdk-item]') ?? [])].find((o) => o.getAttribute('data-value') === value) || null
@@ -686,11 +698,12 @@ function pageProbe(arg) {
       const r = el?.getBoundingClientRect()
       const controls = search.getAttribute('aria-controls') || ''
       aad = {
-        id, exists: !!el, isOption: el?.getAttribute('role') === 'option', inPopup: !!(w && el && w.contains(el)),
+        id, exists: !!el, role: el?.getAttribute('role') ?? '', listRole: listOf(el)?.getAttribute('role') ?? '',
+        isRow: !!el && el.getAttribute('role') === ROW_ROLE[listOf(el)?.getAttribute('role')], inPopup: !!(w && el && w.contains(el)),
         rendered: !!r && r.width > 0 && r.height > 0, highlighted: el?.getAttribute('data-selected') === 'true',
         highlightedId: w?.querySelector('[cmdk-item][data-selected="true"]')?.id || null, selectable: all.length,
         owned: !!el && search !== el && search.contains(el), controls,
-        controlled: !!el && controls.split(/\s+/).filter(Boolean).some((c) => { const t = document.getElementById(c); return !!t && t.getAttribute('role') === 'listbox' && t.contains(el) }),
+        controlled: !!el && controls.split(/\s+/).filter(Boolean).some((c) => { const t = document.getElementById(c); return !!t && t.getAttribute('role') in ROW_ROLE && t.contains(el) }),
       }
     }
     return {
@@ -875,7 +888,7 @@ function pageProbe(arg) {
   if (op === 'clearGone') return !trigger.querySelector('button[aria-label="清除選取"], button[aria-label="清除全部"]')
 
   if (op === 'queryChars') {
-    // 關鍵字取自清單裡第 2 個(沒有就第 1 個)一般選項的標籤文字 —— 本機過濾(label 子字串 / cmdk 模糊比對)與
+    // 關鍵字取自清單裡第 2 個(沒有就第 1 個)一般選項的標籤文字 —— 本機過濾(label 含有那一段字)與
     // story 的假後端(label + keywords 子字串)都一定留下它;字母或數字才用,最多三個候選(第一個不行才換下一個)。
     // 同一個標籤裡,優先用「也出現在最多其他選項標籤裡」的字:過濾後還剩 ≥ 2 列,多選才量得到第二次挑選(勾選框)
     const normal = options(popup()).filter(isNormal)
@@ -1128,6 +1141,14 @@ function controlUnboundedInlineTrack() {
   if (document.head) add()
   else document.addEventListener('DOMContentLoaded', add, { once: true })
 }
+/** n. 列上有操作鈕的清單只換了清單的角色、列留在 option(grid 的子層只准 row / rowgroup)—— command-row-roles.ts 只做一半的形狀。 */
+function controlGridKeepsOptionRows() {
+  const setAttribute = Element.prototype.setAttribute
+  Element.prototype.setAttribute = function set(name, value) {
+    if (name === 'role' && value === 'row' && this.hasAttribute('cmdk-item')) return undefined
+    return setAttribute.call(this, name, value)
+  }
+}
 
 const CONTROLS = [
   { id: 'focus-theft', title: '選項 mousedown 的 preventDefault 失效(cmdk 原生:焦點被搬到 [cmdk-list])', initScript: controlRestoreFocusTheft, tag: 'pick-focus', kinds: REQUIRED_KINDS },
@@ -1150,6 +1171,8 @@ const CONTROLS = [
   { id: 'ime-escape-pre-guard-clean', title: '乾淨對照:「Radix 不擋組字 Esc」的環境、DS 那道判斷不拆 → 不得紅在 [ime](證明上一組紅是因為拆了 DS 那道判斷,不是環境本身)', initScripts: [emulatePreGuardRadixEscape], tag: 'ime', kinds: REQUIRED_KINDS, expectGreen: true },
   { id: 'unbounded-inline-track', title: '欄位內搜尋框那一格的寬沒有上限(2026-09-30 第三輪:隱含 auto 欄跟著量尺長)', initScript: controlUnboundedInlineTrack, tag: 'typed-visible', kinds: ['inline-multi'],
     needs: (inst) => !!inst?.longTyped },
+  { id: 'grid-keeps-option-rows', title: '列上有操作鈕的清單換成 grid、列卻還是 option(角色只換一半)', initScript: controlGridKeepsOptionRows, tag: 'aad', kinds: ['popover-single'],
+    needs: (inst) => inst?.steps?.open?.aad?.listRole === 'grid' },
 ]
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1591,10 +1614,15 @@ async function reopenWithQuery(page, k, query) {
  * 回傳量測(判定見 longTypedProblem)或字串(儀器失效原因)。
  */
 async function measureLongKeyword(page, k, query) {
-  await page.keyboard.type(LONG_KEYWORD)
-  await settle(page, '打比整列還長的字')
-  await waitIdle(page, k, '打比整列還長的字')
-  const v = await probe(page, { op: 'inlineVisible', k })
+  const typeAndMeasure = async () => {
+    await page.keyboard.type(LONG_KEYWORD)
+    await settle(page, '打比整列還長的字')
+    await waitIdle(page, k, '打比整列還長的字')
+    return probe(page, { op: 'inlineVisible', k })
+  }
+  let v = await typeAndMeasure()
+  // 滿寬範例可能放得下整段。只在尚未超過列寬時補打一段，仍放得下就由 longTypedProblem 判儀器失效。
+  if (v && v.scrollWidth <= v.rowWidth) v = await typeAndMeasure()
   if (!v) return '打比整列還長的字之後找不到欄位內搜尋框'
   await clearSearch(page, k)
   const typed = await typeQuery(page, k, [query])

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#負向鐵律 「這是本家族**唯一的單向門** —— 一旦哪天有人把面板包進 `DismissableLayer`(或任何自帶 dismiss 的 Radix primitive:`Popover.Content` / `DropdownMenu.Content` / `Dialog.Content` / `HoverCard.Content`),上表會同時失效,而且**是靜默失效**」 sha:afd3d37a7bb2
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#負向鐵律 「這是本家族**唯一的單向門** —— 一旦哪天有人把面板包進 `DismissableLayer`(或任何自帶 dismiss 的 Radix primitive:`Popover.Content` / `DropdownMenu.Content` / `Dialog.Content` / `HoverCard.Content`),上表會同時失效,而且**是靜默失效**」
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel × DismissableLayer 負向鐵律
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15,17 +15,19 @@
 //     面板從常駐 app UI 變成暫時性浮層。
 // 兩者都不會有任何錯誤訊息,只會「有一天它自己關掉了」。
 //
-// 掃描對象只限**面板殼自己**(AgentPanel 容器 / FAB 的面板分支)。
+// 掃描對象只限**面板殼自己**(讀語法樹):裝著面板內容的每一層,加上元件 return 的最外層(判準見 `dismissingShells`)。
+// 2026-12-23 前是逐行找 return 之後的第一個標籤;浮層遮罩加在面板前面之後,它一直只看到遮罩,真的面板殼換成什麼都綠。
+// 認不出面板殼(元件改名、不再收 {children})也算紅,不當成沒問題。
 // 面板**內部**開浮層是合法的 —— spec 第一列就是「關那個最內層的浮層」,
 // 所以 DropdownMenu / Popover / Tooltip 出現在檔案裡不算違規,
-// 違規的是把它們套在**面板根節點**上。
+// 違規的是把它們套在**面板殼**上;跟面板並列的對話框也不算。
 
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
-// 路徑含中文 → 必須 fileURLToPath,`.pathname` 會留下百分號編碼
-const DIR = fileURLToPath(new URL('../../../packages/design-system/src/components/AgentPanel', import.meta.url))
+// 資料夾從根目錄寫起:本機檢查清單(ci-steps-for-changes.mjs)靠這段字知道改了面板要跑這一支
+const DIR = join(import.meta.dirname, '../../..', 'packages/design-system/src/components/AgentPanel')
 
 /** 自帶 dismiss 行為的 Radix content primitive(套在根節點上就會改變面板語意) */
 const DISMISSING = [
@@ -35,30 +37,61 @@ const DISMISSING = [
   'PopoverContent', 'DropdownMenuContent', 'DialogContent', 'SheetContent',
 ]
 
-/** 面板殼的根節點:這幾個 forwardRef 元件回傳的最外層 JSX */
+/** 面板殼的元件名 */
 const SHELL_COMPONENTS = ['AgentPanel', 'AgentPanelRoot']
+
+const isDeclaration = (node) => ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node)
+const isComponentBody = (node) => ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)
+const walk = (node, fn) => { fn(node); ts.forEachChild(node, (child) => walk(child, fn)) }
+const some = (node, test) => test(node) || (ts.forEachChild(node, (child) => some(child, test) || undefined) ?? false)
+
+/**
+ * 面板殼用了哪些自帶 dismiss 的元件。算殼的有兩種:
+ *   1) 裡面裝著面板自己的內容:`{children}`、`{props.children}`、`{...props}`,或先把這些存進去的變數 / 小函式
+ *   2) 元件 return 的最外層就是它(內容改由 context 帶進來時,1 看不到)
+ * `known` = 有沒有找到面板的內容;找不到就是認不出殼。
+ */
+function dismissingShells(sourceFile, root) {
+  let component
+  walk(root, (node) => { component ??= isComponentBody(node) ? node : undefined })
+  const own = new Set((component?.parameters ?? []).flatMap(({ name }) => ts.isIdentifier(name) ? [name.text] : name.elements.filter((e) => e.dotDotDotToken).map((e) => e.name.getText(sourceFile))))
+  const stored = new Set()
+  const isContent = (node) => {
+    if (ts.isIdentifier(node) && stored.has(node.text)) return true
+    if (ts.isJsxSpreadAttribute(node)) return own.has(node.expression.getText(sourceFile))
+    return ts.isJsxExpression(node) && /^(?:\w+\.)?children$/.test(node.expression?.getText(sourceFile) ?? '')
+  }
+  for (let before = -1; before !== stored.size;) {
+    before = stored.size
+    walk(root, (node) => { if (node !== root && isDeclaration(node) && some(node, isContent)) stored.add(node.name.getText(sourceFile)) })
+  }
+  const returned = (node) => {
+    const up = ts.findAncestor(node.parent, (p) => !(ts.isParenthesizedExpression(p) || ts.isConditionalExpression(p) || ts.isBinaryExpression(p)))
+    return up === component || (ts.isReturnStatement(up) && ts.findAncestor(up, isComponentBody) === component)
+  }
+  const shells = []
+  walk(root, (node) => {
+    const opening = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null
+    const tag = opening?.tagName.getText(sourceFile)
+    if (!tag || !DISMISSING.some((d) => tag === d || tag.endsWith('.' + d)) || !(some(node, isContent) || returned(node))) return
+    shells.push({ tag, line: sourceFile.getLineAndCharacterOfPosition(opening.getStart(sourceFile)).line + 1 })
+  })
+  return { known: some(root, isContent), shells }
+}
 
 export function scanAgentPanelShell(files) {
   const violations = []
+  let known = false
   for (const { path, src } of files) {
     const lines = src.split('\n')
-    // 找面板殼元件的宣告位置
-    for (const shell of SHELL_COMPONENTS) {
-      const declRe = new RegExp(`(const|function)\\s+${shell}\\b`)
-      const start = lines.findIndex(l => declRe.test(l))
-      if (start === -1) continue
-      // 從宣告往下找它 return 的第一個 JSX 開標籤
-      for (let i = start; i < Math.min(start + 400, lines.length); i++) {
-        const m = lines[i].match(/^\s*(?:return\s*\(?\s*)?<([A-Za-z_][\w.]*)/)
-        if (!m) continue
-        if (!/return|^\s*</.test(lines[i])) continue
-        const tag = m[1]
-        if (DISMISSING.some(d => tag === d || tag.endsWith('.' + d))) {
-          violations.push({ path, line: i + 1, shell, tag })
-        }
-        break
-      }
-    }
+    const sourceFile = ts.createSourceFile(path, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    walk(sourceFile, (node) => {
+      const shell = isDeclaration(node) ? node.name?.getText(sourceFile) : undefined
+      if (!SHELL_COMPONENTS.includes(shell)) return
+      const found = dismissingShells(sourceFile, node)
+      known ||= found.known
+      violations.push(...found.shells.map((layer) => ({ path, shell, ...layer })))
+    })
     // 第二層:任何直接 import DismissableLayer 進本目錄都要人看一眼
     lines.forEach((l, i) => {
       if (/from ['"]@radix-ui\/react-dismissable-layer['"]/.test(l)) {
@@ -66,6 +99,7 @@ export function scanAgentPanelShell(files) {
       }
     })
   }
+  if (!known) violations.push({ path: 'AgentPanel', line: 0, shell: SHELL_COMPONENTS.join(' / '), tag: '認不出面板殼(元件改名、或不再收 {children})—— 先修這支檢查' })
   return violations
 }
 
@@ -77,11 +111,20 @@ function load(dir) {
 
 if (process.argv.includes('--selftest')) {
   const cases = [
-    { name: '乾淨的面板殼', src: 'const AgentPanel = React.forwardRef((p, r) => {\n  return (\n    <aside ref={r}>\n', bad: false },
-    { name: '面板殼被包進 DismissableLayer', src: 'const AgentPanel = React.forwardRef((p, r) => {\n  return (\n    <DismissableLayer>\n', bad: true },
-    { name: '面板殼是 Popover.Content', src: 'function AgentPanel() {\n  return <PopoverPrimitive.Content>\n', bad: true },
-    { name: '面板內部用 DropdownMenu(合法)', src: 'const AgentPanel = () => {\n  return (\n    <aside>\n      <DropdownMenuContent />\n', bad: false },
-    { name: '直接 import dismissable-layer', src: "import { DismissableLayer } from '@radix-ui/react-dismissable-layer'\nconst AgentPanel = () => <aside/>", bad: true },
+    { name: '乾淨的面板殼,前面有遮罩', src: 'const AgentPanel = React.forwardRef(({ children }, r) => { return (<>{scrim && <CoexistenceMask />}<aside ref={r}>{children}</aside></>) })', bad: false },
+    { name: '前面有遮罩,面板殼外面包 Dialog.Content', src: 'const AgentPanel = React.forwardRef(({ children }, r) => { return (<>{scrim && <CoexistenceMask />}<DialogPrimitive.Content asChild><aside ref={r}>{children}</aside></DialogPrimitive.Content></>) })', bad: true },
+    { name: '前面有遮罩,面板殼換成 Dialog.Content', src: 'const AgentPanel = React.forwardRef(({ children }, r) => { return (<>{scrim && <CoexistenceMask />}<DialogPrimitive.Content ref={r}>{children}</DialogPrimitive.Content></>) })', bad: true },
+    { name: '面板殼被包進 DismissableLayer', src: 'const AgentPanel = React.forwardRef((p, r) => {\n  return (\n    <DismissableLayer>\n      <aside ref={r}>{p.children}</aside>\n    </DismissableLayer>\n  )\n})', bad: true },
+    { name: '面板殼是 Popover.Content', src: 'function AgentPanel({ children }) {\n  return <PopoverPrimitive.Content>{children}</PopoverPrimitive.Content>\n}', bad: true },
+    { name: '只有浮層那一支包 SheetContent', src: 'const AgentPanel = ({ children }) => overlay ? <SheetContent><div>{children}</div></SheetContent> : <aside>{children}</aside>', bad: true },
+    { name: '內容先存進變數,再放進 DialogContent', src: 'const AgentPanel = ({ children }) => { const body = <aside>{children}</aside>; return <>{scrim && <CoexistenceMask />}<DialogContent>{body}</DialogContent></> }', bad: true },
+    { name: '內容走 context,那一支的最外層是 SheetContent', src: 'const AgentPanel = ({ children }) => { if (mobile) return <SheetContent><MobilePanel /></SheetContent>; return <aside>{children}</aside> }', bad: true },
+    { name: '面板裡的小函式回傳選單(合法)', src: 'const AgentPanel = ({ children }) => { const menu = () => { return <DropdownMenuContent /> }; return <aside>{menu()}{children}</aside> }', bad: false },
+    { name: '面板內部用 DropdownMenu(合法)', src: 'const AgentPanel = ({ children }) => {\n  return (\n    <aside>\n      <DropdownMenuContent />\n      {children}\n    </aside>\n  )\n}', bad: false },
+    { name: '跟面板並列的對話框(合法)', src: 'const AgentPanel = ({ children }) => <><aside>{children}</aside><DialogContent>要放棄嗎?</DialogContent></>', bad: false },
+    { name: '別的元件自己是浮層(合法)', src: 'const AgentPanel = ({ children }) => <aside>{children}</aside>\nconst AgentMenu = ({ children }) => <PopoverContent>{children}</PopoverContent>', bad: false },
+    { name: '直接 import dismissable-layer', src: "import { DismissableLayer } from '@radix-ui/react-dismissable-layer'\nconst AgentPanel = ({ children }) => <aside>{children}</aside>", bad: true },
+    { name: '面板元件改了名,認不出殼', src: 'const AgentDrawer = ({ children }) => <aside>{children}</aside>', bad: true },
   ]
   let ok = true
   for (const c of cases) {

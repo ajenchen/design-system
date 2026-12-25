@@ -20,6 +20,7 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
+import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
 
 type CellId = string
@@ -143,6 +144,41 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
   if (!panelEl) return null
   const panel = panelEl.dataset.datatablePanel as 'left' | 'center' | 'right'
   const cellR = cellEl.getBoundingClientRect()
+  // 2026-12-13 BL-011 第 2 步:三個面板都在表身唯一的捲動盒(`data-datatable-hscroll`)裡,面板本身不裁切、不捲動,
+  // 高度是整段虛擬高 —— 可視區改由捲動盒的 client box 給;中間再扣掉左右釘選區蓋住的兩段(2026-12-14 起是同一列裡的 sticky lane,
+  // `lanes` = 列元素;F2 時是三個面板的共同父層)。
+  const scroller = panelEl.closest<HTMLElement>('[data-datatable-hscroll]')
+  if (scroller) {
+    const sR = scroller.getBoundingClientRect()
+    const kx = scroller.offsetWidth > 0 ? sR.width / scroller.offsetWidth : 1
+    const ky = scroller.offsetHeight > 0 ? sR.height / scroller.offsetHeight : 1
+    let x0 = sR.x + scroller.clientLeft * kx
+    let x1 = x0 + scroller.clientWidth * kx
+    const top = sR.y + scroller.clientTop * ky
+    const y1 = top + scroller.clientHeight * ky
+    // 2026-12-14 單盒結構(結構與出處見 data-table.spec.md「三、三區域架構」):表頭在捲動盒裡黏頂、佔版面的直向代理捲軸疊在盒子最右 ——
+    // 列的可視區從表頭下緣開始、到代理捲軸左緣為止(main 的表頭在盒外、原生直捲軸不算 client box,兩者本來就不在可視區裡)
+    const stickyHeader = scroller.querySelector<HTMLElement>(':scope > div > .dtHeaderRowGroup')
+    const y0 = stickyHeader ? Math.max(top, stickyHeader.getBoundingClientRect().bottom) : top
+    const vProxy = scroller.parentElement?.querySelector<HTMLElement>('[data-datatable-vscroll-proxy]:not([data-overlay])')
+    if (vProxy) x1 = Math.min(x1, vProxy.getBoundingClientRect().left)
+    if (panel === 'center') {
+      const lanes = panelEl.parentElement
+      const left = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="left"]')
+      const right = lanes?.querySelector<HTMLElement>(':scope > [data-datatable-panel="right"]')
+      if (left) x0 = Math.max(x0, left.getBoundingClientRect().right)
+      if (right) x1 = Math.min(x1, right.getBoundingClientRect().left)
+    } else {
+      const pR = panelEl.getBoundingClientRect()
+      x0 = Math.max(x0, pR.left)
+      x1 = Math.min(x1, pR.right)
+    }
+    return {
+      rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
+      clipRect: { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) },
+      panel,
+    }
+  }
   const panelR = panelEl.getBoundingClientRect()
   return {
     rect: { x: cellR.x, y: cellR.y, width: cellR.width, height: cellR.height },
@@ -251,6 +287,48 @@ function useHoveredCell(
  * layer root = position:fixed inset:0,pointerEvents:none(僅 ActiveEditorHost 開 auto);座標換算到圖層的 fixed 定位基準
  * (視窗,或帶 transform 等的祖先 —— lib/fixed-layer-origin.ts,2026-11-26 F3)。
  */
+/** 圖層根節點上的標記:「格裡的控件此刻自己畫著焦點框」(data-table.css 據此收起格游標框) */
+const CELL_CONTROL_FOCUS_ATTR = 'data-cell-control-focus'
+
+/**
+ * 格裡的控件被鍵盤聚焦、自己畫焦點框時,在圖層根節點標 `data-cell-control-focus`(一次互動只有一個指示器,data-table.spec.md「試算表模式」)。
+ * 判準與全域焦點框同一個:聚焦的元素在某一格裡面,而且 `:focus-visible:not([data-pointer-focus])`(`styles/base.css`、`lib/pointer-focus-guard.ts`)。
+ *
+ * **不寫成 CSS `:has()`**:格與這個圖層的共同祖先是表格根節點,`:has()` 只能掛在那裡;格游標在的時候,根節點底下每插 / 拔一個節點
+ * (捲動換列、頭像補名片外層)瀏覽器都要重驗、整張表重算樣式 —— 2026-12-17 追蹤:試算表模式按方向鍵把格游標移出可視範圍,
+ * 每按一下兩次、各 1500 多個元素(governance/planning/2026-12-17-bl011-scroll-performance-evidence.md 第三節)。
+ *
+ * 焦點進出、按鍵、指標按下之後、**下一次繪製之前**重讀一次(rAF):`data-pointer-focus` 由控件自己的處理器掛上 / 拿掉,
+ * React 的事件要等冒泡到它的根容器才派發,比掛在表格根節點的原生監聽晚,所以不在事件當下讀;rAF 在同一幀的樣式計算之前跑,
+ * 控件的框與格游標框在同一幀換手。視窗失焦 / 回來時瀏覽器照樣對聚焦的元素送 focusout / focusin。
+ */
+function useCellControlFocusMark(layerRef: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
+  React.useEffect(() => {
+    const layer = layerRef.current
+    const outer = layer?.closest<HTMLElement>('[data-data-table-outer]')
+    if (!enabled || !layer || !outer) return
+    let raf = 0
+    const read = () => {
+      raf = 0
+      const active = document.activeElement
+      const cell = active?.parentElement?.closest('[role="gridcell"]')
+      layer.toggleAttribute(
+        CELL_CONTROL_FOCUS_ATTR,
+        !!active && !!cell && outer.contains(cell) && active.matches(':focus-visible') && !active.hasAttribute(POINTER_FOCUS_ATTR)
+      )
+    }
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(read) }
+    const events = ['focusin', 'focusout', 'keydown', 'pointerdown'] as const
+    for (const type of events) outer.addEventListener(type, schedule, true)
+    read()
+    return () => {
+      for (const type of events) outer.removeEventListener(type, schedule, true)
+      if (raf) cancelAnimationFrame(raf)
+      layer.removeAttribute(CELL_CONTROL_FOCUS_ATTR)
+    }
+  }, [layerRef, enabled])
+}
+
 export function DataTableInteractionLayer({
   enabled,
   containerRef,
@@ -266,6 +344,7 @@ export function DataTableInteractionLayer({
   useReactiveRect(containerRef, enabled)
   // 圖層根節點:量它自己畫出來的框 = fixed 定位基準(下方 render 的 originFromInsetLayer)
   const layerRef = React.useRef<HTMLDivElement | null>(null)
+  useCellControlFocusMark(layerRef, enabled)
 
   // Contract 14 state precedence:editing > selected > hover(per RFC §State Precedence Matrix)
   const isEditingHovered = activeEditorCellId != null && activeEditorCellId === hoveredCellId
@@ -325,7 +404,7 @@ export function DataTableInteractionLayer({
         </ClipMask>
       )}
       {/* SelectionRing — kind=selected(DS 焦點框 `focus-ring-inset`)z 2;幾何與 hover 同一個 rect / ClipMask。
-          格裡的控件被鍵盤聚焦、自己畫框時這一圈收起(data-table.css 的 `:has([role='gridcell'] :focus-visible)`,一次只一個指示器) */}
+          格裡的控件被鍵盤聚焦、自己畫框時這一圈收起(上方 useCellControlFocusMark 標在圖層根節點 + data-table.css,一次只一個指示器) */}
       {selectedLocal && (
         <ClipMask clipRect={selectedLocal.clipRect}>
           <CellRingOverlay

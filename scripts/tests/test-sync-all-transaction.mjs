@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」 sha:c6efba460717
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=consumer-transactional-upgrade 「Ordinary consumer upgrade is transactional and validates authenticated governance evidence.」 sha:9ca3ab2e7007
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=process-crash-boundary 「Process-crash recovery can use a dead-process journal to restore authenticated upgrade sources, provider surfaces and node_modules exactly.」 sha:ddb71d2558cd
+// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=consumer-transactional-upgrade 「Ordinary consumer upgrade is transactional and validates authenticated governance evidence.」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=process-crash-boundary 「Process-crash recovery can use a dead-process journal to restore authenticated upgrade sources, provider surfaces and node_modules exactly.」
 // Destructive clean-room fixtures for exact upgrades: success, supply-chain failure, candidate-code
 // isolation, and recovery-journal behavior after an uncatchable process interruption.
 
@@ -18,6 +18,7 @@ import { buildCorpus } from '../generators/build-fork-governance.mjs'
 import { buildPublishedTemplateMirror } from '../tools/build-published-template-mirror.mjs'
 import { collectProviderMutationPaths, validateInstalledForkCorpus } from '../refresh-fork-launchers.mjs'
 import { buildDeterministicNpmRuntimeArchive } from '../test-fixtures/verified-npm-runtime-archive.mjs'
+import { NPM_RUNTIME_OVERLAY_VERSION, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmRuntimeBundledPreimage } from '../lib/verified-exact-npm-runtime.mjs'
 import {
   PROVIDER_CLI_SYNC_FIXTURE_RECEIPT_KIND,
   PROVIDER_CLI_SYNC_FIXTURE_SHIM_MARKER,
@@ -263,7 +264,7 @@ const mode = fixture.FAKE_NPM_MODE
 const DS = '@qijenchen/design-system'
 const SB = '@qijenchen/storybook-config'
 // npm 11.19 的 \`audit signatures --json\` 只吐封閉的 {invalid, missing} 失敗集合,沒有 verified
-// bundle 陣列(verify-upgrade-provenance.mjs:416-421)。SLSA provenance 改由 registry 的
+// bundle 陣列(verify-upgrade-provenance.mjs:417-422)。SLSA provenance 改由 registry 的
 // attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不再偽造 verified,否則 fixture
 // 會比真 npm 多給資訊,掩蓋 readback 路徑的回歸。
 if (process.argv[2] === 'audit' && process.argv[3] === 'signatures') {
@@ -391,7 +392,7 @@ const installedTar = path.join(npm, 'node_modules/tar')
 fs.mkdirSync(installedBrace, { recursive: true })
 fs.mkdirSync(installedMinimatch, { recursive: true })
 fs.mkdirSync(installedTar, { recursive: true })
-fs.writeFileSync(path.join(installedBrace, 'package.json'), JSON.stringify({ name: 'brace-expansion', version: '5.0.7' }) + '\\n')
+fs.writeFileSync(path.join(installedBrace, 'package.json'), JSON.stringify({ name: 'brace-expansion', version: fixture.FAKE_NPM_BUNDLED_PREIMAGE.overlayReplacedVersion }) + '\\n')
 fs.writeFileSync(path.join(installedBrace, 'index.js'), 'exports.expand = value => [value]\\n')
 fs.writeFileSync(path.join(installedMinimatch, 'package.json'), JSON.stringify({
   name: 'minimatch',
@@ -400,10 +401,10 @@ fs.writeFileSync(path.join(installedMinimatch, 'package.json'), JSON.stringify({
   dependencies: { 'brace-expansion': '^5.0.5' },
 }) + '\\n')
 fs.writeFileSync(path.join(installedMinimatch, 'index.js'), "const { expand } = require('brace-expansion')\\nexports.minimatch = (value, pattern) => expand(pattern).includes(value)\\n")
-fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: '7.5.19' }) + '\\n')
+fs.writeFileSync(path.join(installedTar, 'package.json'), JSON.stringify({ name: 'tar', version: fixture.FAKE_NPM_BUNDLED_PREIMAGE.secondaryReplacedVersion }) + '\\n')
 for (const [directory, manifest] of [
-  ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: '5.0.12' }],
-  ['npm-runtime-tar-patch', { name: 'tar', version: '7.5.24' }],
+  ['npm-runtime-brace-expansion-patch', { name: 'brace-expansion', version: fixture.FAKE_NPM_OVERLAY_VERSIONS.brace }],
+  ['npm-runtime-tar-patch', { name: 'tar', version: fixture.FAKE_NPM_OVERLAY_VERSIONS.tar }],
 ]) {
   const target = path.join(process.cwd(), 'node_modules', directory)
   fs.mkdirSync(target, { recursive: true })
@@ -700,6 +701,7 @@ try {
   const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'))
   const exactNpmVersion = pkg.devDependencies?.npm || pkg.dependencies?.npm
   if (!/^\d+\.\d+\.\d+$/.test(exactNpmVersion || '')) throw new Error('fixture product must pin an exact npm toolchain')
+  if (!npmRuntimeBundledPreimage(exactNpmVersion)) throw new Error(`fixture product npm ${exactNpmVersion} is not a certified npm version`)
   const verifiedNpmRuntime = buildDeterministicNpmRuntimeArchive({
     version: exactNpmVersion,
     cliSource: fakeNpmSource,
@@ -884,7 +886,8 @@ try {
   const providerCliExecutionMarker = join(temp, 'provider-cli-executed.txt')
   const providerCliPoisonSecret = 'PROVIDER-CLI-SYNC-SECRET-MUST-NOT-BE-READ'
   const baseEnv = {
-    ...process.env,
+    // 機器自己的代理變數不帶進來:正式程式會照規則轉送它,假 npm 的封閉環境就拒收(雲端容器有設代理,CI 沒有)。轉送規則另有測試
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(https?|all|no)_proxy$/i.test(name))),
     PATH: `${fakeBin}:${process.env.PATH}`,
     NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --import=${fakeFetch}`.trim(),
     FAKE_DS_PACKAGE: dsPackage,
@@ -896,6 +899,9 @@ try {
     FAKE_UTILITY_REGISTRY: join(root, 'packages/design-system/src/tokens/utility-registry.json'),
     FAKE_PREVIOUS_VERSION: previousVersion,
     FAKE_NPM_VERSION: exactNpmVersion,
+    // 內建原裝版本跟著這一版 npm 走(npmRuntimeBundledPreimage 是唯一住處;BL-582 換 11.21.3 後寫死 11.19.0 的版本會讓 sync 判原裝版本不符)
+    FAKE_NPM_BUNDLED_PREIMAGE: npmRuntimeBundledPreimage(exactNpmVersion),
+    FAKE_NPM_OVERLAY_VERSIONS: { brace: NPM_RUNTIME_OVERLAY_VERSION, tar: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION },
     FAKE_NPM_RUNTIME_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.artifact)).toString('base64'),
     FAKE_NPM_RUNTIME_TARBALL: verifiedNpmRuntime.tarballBytes.toString('base64'),
     FAKE_NPM_RUNTIME_SECURITY_OVERLAY_ARTIFACT: Buffer.from(JSON.stringify(verifiedNpmRuntime.securityOverlayArtifact)).toString('base64'),
@@ -1021,7 +1027,7 @@ try {
         ...(state.providerSnapshot?.entries || []),
         ...(state.commonSnapshot ? [state.commonSnapshot] : []),
       ]
-      if (!records.some((entry) => entry.replacementStarted === true)) return
+      if (!records.some((entry) => entry.path === 'governance' && entry.replacementCompleted)) return
       const stagedImages = [
         ...(state.entries || []).map((entry, index) => join(state.transactionRoot, 'live-staging', 'fixed', String(index))),
         ...(state.providerSnapshot?.entries || []).map((entry, index) => join(state.transactionRoot, 'live-staging', 'provider', String(index))),
@@ -1510,11 +1516,22 @@ try {
   assertSnapshotEqual(snapshot(), nodeModulesCommitBefore, 'node_modules commit race recovery')
   console.log('✅ node_modules CAS: post-verification mutation blocks commit, remains preserved, and is recoverable after reconciliation')
 
+  // Old private trees may be upgraded by a writer with a permissive umask and recovered
+  // by another process with a restrictive one. Include a nested mode neither would create.
+  const modePaths = [join(repo, 'governance'), join(repo, 'governance/backlog')]
+  const directoryModes = () => modePaths.map((path) => lstatSync(path).mode & 0o777)
+  const resetModes = directoryModes()
+  const setModes = (modes) => modePaths.forEach((path, index) => chmodSync(path, modes[index]))
+  const initialMask = process.umask(0o022)
+  setModes([0o700, 0o750])
+  const treeBeforeKill = pathFingerprint(modePaths[0])
   const beforeRealSigkill = snapshot()
   await killAfterJournaledReplacementStarts({ ...baseEnv, FAKE_NPM_MODE: 'success' })
   if (!existsSync(join(repo, '.governance-upgrade-journal.json'))) {
     throw new Error('real SIGKILL phase harness lost its recovery pointer')
   }
+  if (directoryModes().join() !== [0o700, 0o750].join()) throw new Error('live replacement widened private directory modes')
+  process.umask(0o077)
   const sigkillRecovery = run(process.execPath, [join(repo, 'scripts/sync-all.mjs'), '--json'])
   const sigkillRecoveryReport = parseReport(sigkillRecovery, 'real SIGKILL recovery')
   if (
@@ -1524,6 +1541,9 @@ try {
     || run('git', ['status', '--porcelain']).stdout.trim()
   ) throw new Error(`real SIGKILL recovery did not converge:${sigkillRecovery.stdout}\n${sigkillRecovery.stderr}`)
   assertSnapshotEqual(snapshot(), beforeRealSigkill, 'real SIGKILL recovery')
+  if (pathFingerprint(modePaths[0]) !== treeBeforeKill) throw new Error('recovery changed managed tree modes or contents')
+  process.umask(initialMask)
+  setModes(resetModes)
   console.log('✅ recovery: real SIGKILL after a live rename converges to the exact predecessor')
 
   const providerCliStaticFailureBefore = snapshot()
@@ -1566,6 +1586,8 @@ try {
   )
   console.log('✅ provider CLI lifecycle: corrupt static candidate rolls back with zero provider execution')
 
+  setModes([0o755, 0o750])
+  process.umask(0o077)
   const success = run(process.execPath, [
     join(repo, 'scripts/sync-all.mjs'),
     '--apply',
@@ -1576,6 +1598,7 @@ try {
   ], {
     env: { ...baseEnv, NODE_ENV: 'test', FAKE_NPM_MODE: 'success' },
   })
+  process.umask(initialMask)
   const successReport = parseReport(success, 'success transaction')
   if (
     success.status !== 0
@@ -1595,6 +1618,8 @@ try {
   ) {
     throw new Error(`success transaction not certified:${success.stdout}\n${success.stderr}`)
   }
+  if (directoryModes().join() !== [0o755, 0o750].join()) throw new Error('upgrade narrowed existing directory modes')
+  setModes(resetModes)
   rmSync(successReport.transactionGarbageCollection.retainedPath, { recursive: true, force: true })
   const expectedProviderCliReportKeys = [
     'authorityDigest',

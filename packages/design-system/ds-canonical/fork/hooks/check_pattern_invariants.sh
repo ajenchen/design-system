@@ -7,8 +7,8 @@
 #   C.2 inline-action canonical gap(原 check_inline_action_canonical_gap;2026-11-21 起 P0 BLOCK exit 2)
 #   C.3 primitive wrapper padding(原 check_primitive_wrapper_padding,P0 BLOCK exit 2)
 #   C.4 row slot handcraft(原 check_row_slot_handcraft,P0 BLOCK exit 2)
-#   C.5 弱化 icon hover 階梯(2026-07-30 user 拍板,P0 BLOCK exit 2)
-#   C.6 selected token 狀態語意(2026-08-11 user 拍板,P0 BLOCK exit 2)
+#   C.5 弱化 icon 滑過與按住色階(P0 BLOCK exit 2)
+#   C.6 selected token 狀態語意(color.spec.md「Selected state family」,P0 BLOCK exit 2)
 #   C.8 Empty 上下手寫(P0 BLOCK exit 2,2026-12-08 BL-357)
 #
 # Why merge:皆 element-anatomy / overlay-surface SSOT 消費紀律 invariant,共用 INPUT
@@ -29,42 +29,33 @@
 #   C.3: `// @primitive-padding-allow: <reason>`(檔案前 5 行)
 #   C.4: `// @row-slot-handcraft-allow: <reason>`(any line)
 #   C.5: `// @hover-ramp-allow: <reason>`(any line)
-#   C.6: `// @token-state-allow: <reason>`(any line)
+#   C.6: `// @token-state-allow: <reason>`(行尾或緊接前一行的獨立註解)
 #   C.8: `@empty-placement-ok: <reason>`(Empty 標籤或只包著它的那一層標籤所在的行、或上一行;JSX 裡寫成 {/* … */})
 #   (2026-11-27 r72:C.1 / C.2 / C.4 / C.5 / C.6 / C.7 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
 #    空理由、只在說明文字裡提到標記名也過;C.3 本來就要冒號。理由必填、空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」 sha:33f47755dae5
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」 sha:a8a8e547cf92
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」 sha:bf99231e7056
-# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」 sha:046cfe8c032a
-# @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」 sha:f671eec6925f
-# @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」 sha:13efe300b0ba
-# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」 sha:f6950f3a4156
-# @implements-reviewed 2026-12-12: 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-# @implements-reviewed 2026-12-12: 規格核對兩條必修 —— framed 的上下改成可伸縮的留白(撐滿區域變矮時仍置中)、右側面板拆成有底部區(置中)/ 沒有底部區(靠上);引文那一句(消費端不寫上下)一字未改,C.8 判的是消費端寫的 class,判定不用改;擋下訊息「右側面板主體 → 不傳 placement」兩種都成立
-# @implements-reviewed 2026-12-12: 同日第三次,判準第 1 條加值「上下各 `--layout-space-bottom`」、區塊卡片那一列改「`<Empty placement="framed">`;卡片只寫左右內距」、`placement="framed"` 加「上下至少各 `--layout-space-bottom`」(user「照你建議」);本檔引用那一句一字未改,C.8 判定不用改(擋的仍是 Empty 與直接外層手寫上下),擋下訊息加區塊卡片那一列
-# @implements-reviewed 2026-12-12: 判準改成「先看容器高度;撐滿 / 固定高時上下兩邊都是畫出來的邊才置中」、加「視窗邊緣不算邊」(右側面板與沒有底部列的側滑面板改靠上,DS 自動擺);本檔引用的「消費端不寫上下 class」那一句一字未改,C.8 判的寫法不變,只改訊息裡的對照(有框改看上下兩邊、AppShell 兩處列進不傳 placement)
-# @implements-reviewed 2026-12-12: 規格核對必修 2 —— 分頁內容那一列收窄成「主內容區直接放的分頁內容(頁首分頁的 `TabsContent`)只有空狀態」,其他沒有外框的分頁內容放回傳 placement 那一列;「消費端不寫上下 class」那一句一字未改,C.8 判定不用改(大寫元件 TabsContent 本來就只判置中,訊息裡「沒有外框的分頁內容 → placement="page"」與放回的那一列一致)
-# @implements-reviewed 2026-12-12: 「垂直定位」加 DS 自動擺的三種容器(BL-392:AppShell 主內容區 / TabsContent / AppShellAside 主體裡唯一的 Empty 不傳 placement,DS 擺);「消費端不寫上下 class」那一句一字未改,C.8 的判定不用改(擋的仍是消費端在 Empty 與直接外層手寫上下 class)
-# @implements-reviewed 2026-12-10: 「垂直定位」加「自己寫的有框卡片裡,靠上的空狀態是最後一塊 → 卡片底內距寫 0」(BL-401),本檔引用那一句的括號補「只有一個例外…見下方」;C.8 管的是 Empty 自己與直接包住它的外層,有框的外層(卡片)本來就不擋、底內距寫 0 也不擋,判定不用改(卡片底的距離由 header-first-gap-invariant.mjs 量)
-# @implements-reviewed 2026-12-10: 「垂直定位」只把範例名「列尾移除後的焦點」改成「分享名單:角色選擇器與移除確認」(story id 不變);本檔引用的那一句一字未改,C.8 判定不用改
-# @implements-reviewed 2026-12-09: 「垂直定位」段加判準(有框 / 無框看的是空狀態取代的那一塊的四邊,不是外面的容器)與情境表、卡片那一句由「尚未定」改定案;
+# @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Viewport-aware scroll chain invariant(2026-05-04 K11 升 SSOT) 「所有中間 wrapper 都必 `flex flex-col h-full min-h-0`」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M25 「root → SurfaceBody 之間**所有中間 wrapper 都 forward `flex flex-col h-full`**」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M25 「Hook `check_pattern_invariants.sh` C.1」
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#多個 Inline Action 並排 「**間距**:`gap-2`(8px)——跟 fieldWrapperStyles 的元素間距一致」
+# @implements packages/design-system/src/patterns/element-anatomy/inline-action.spec.md#Icon 色彩 「預設 `fg-muted`,hover / active 時變 `fg-secondary`(**往前一階,不跳階**」
+# @implements packages/design-system/src/tokens/color/color.spec.md#Selected state family 「`bg-neutral-selected-hover` | neutral-3 | **可取消切換鈕專屬**（**列元件禁用本 token**」
+# @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「搜尋無結果 / 打開就沒選項 → 一列 **`<MenuItem message>`**,由 `CommandEmpty` own」
+# @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#Prefix 垂直對齊 「或 `<ItemPrefix>`,不手刻 wrapper」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group N — State precedence + chain invariants(2026-05-04 新增,M24/M25 codify) 「| 39 | **Row-layout slot primitive consumption**(M1+M17)| 禁自刻 `<span h-[1lh] shrink-0 flex items-center>` 或 `<span line-slot shrink-0>` slot wrapper(item-anatomy / field-wrapper 外),必消費 `<ItemPrefix>` / `<ItemSuffix>`。`line-slot-[…]`(帶錨線的家族預設)與沒有 `shrink-0` 的撐寬格子不算(正本 `element-anatomy.spec.md` 第一行中線)」
+# @implements packages/design-system/src/components/Empty/empty.spec.md#垂直定位 「消費端不在 Empty 上、也不在直接包住它的那個外層寫上下內距 / 外距 / 高度 / 置中」
 #   「消費端不寫上下 class」那幾條一字未改,C.8 的三條判定不用改(上方有別的內容的那一塊 Empty 不是第一個子元素,本來就在看不到的範圍,由量測閘 header-first-gap 的範例目標守);錯誤訊息補一行對照
-# @implements-reviewed 2026-12-12: 「垂直定位」卡片上下那一句(BL-357)加標 AI 推導與出處(BL-454),「消費端不在 Empty 上…」一字未改,判定不用改
-# @implements-reviewed 2026-12-09: 「垂直定位」無框那一列再補「下面那一段也只由 Empty 給」(主體的底內距歸 0,layoutSpace.css「靠上的狀態」;下面留多少由 user 定:「上下各 96（建議）」);「消費端不寫上下 class」那幾條一字未改,C.8 不用改;同日再收說法 —— 兩張表合成一張(原「容器類型」表的做法搬到「每一列怎麼做到」、沿革搬到段尾「來由」)、用詞改白話(「只包著它的那一層」→「直接包住它的那個外層」,本檔引用的那一句跟著改),擋什麼、放行什麼都沒變,C.8 的判定與測試不用改
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
 set -uo pipefail
 
+# 收尾函式在這支共用檔裡,先載入再把輸出導到暫存檔;載入失敗的原因才印得出來
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-pattern-invariants.XXXXXX") || {
   printf 'GOVERNANCE_INTEGRITY: pattern invariants output capture unavailable\n' >&2
@@ -73,60 +64,11 @@ _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-pattern-invariants.XXXXXX")
 exec 3>&1 4>&2
 exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
-_finalize_hook_output() {
-  _hook_rc=$?
-  trap - EXIT
-  exec 1>&3 2>&4
-  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
-  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
+trap "governance_hook_finalize_context 'pattern invariants'" EXIT
 
-  case "$_hook_rc" in
-    0)
-      [ -z "$_hook_output" ] && exit 0
-      if ! jq -cn \
-        --arg event "$_HOOK_CONTEXT_EVENT" \
-        --arg message "$_hook_output" \
-        '{governanceContext:{hookEventName:$event,message:$message}}'; then
-        printf 'GOVERNANCE_INTEGRITY: pattern invariants warning envelope encoding failed\n' >&2
-        exit 70
-      fi
-      exit 0
-      ;;
-    2)
-      if grep -q 'GOVERNANCE_INTEGRITY:' <<<"$_hook_output"; then
-        printf '%s\n' "$_hook_output" >&2
-        exit 70
-      elif [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'pattern invariants hook blocked without diagnostic\n' >&2
-      fi
-      exit 2
-      ;;
-    70)
-      if [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'GOVERNANCE_INTEGRITY: pattern invariants failed without diagnostic\n' >&2
-      fi
-      exit 70
-      ;;
-    *)
-      printf 'GOVERNANCE_INTEGRITY: pattern invariants undefined exit code %s\n' "$_hook_rc" >&2
-      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
-      exit 70
-      ;;
-  esac
-}
-trap _finalize_hook_output EXIT
-
-INPUT=$(cat)
-if ! printf '%s' "$INPUT" | jq -e 'type == "object"' >/dev/null 2>&1; then
-  printf 'GOVERNANCE_INTEGRITY: pattern invariants invalid input envelope\n' >&2
-  exit 70
-fi
-TOOL=$(echo "$INPUT" | jq -r '.tool_name // ""')
-FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // ""')
+governance_hook_load_input metadata
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 case "$TOOL" in
   Edit|Write|MultiEdit) ;;
@@ -137,26 +79,51 @@ esac
 # @replay-path-suffixes: .tsx
 case "$FILE_PATH" in *.tsx) ;; *) exit 0 ;; esac
 
-NEW_CONTENT=$(echo "$INPUT" | jq -r '
+NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.content // "") + "\n" +
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
-' 2>/dev/null || echo "")
+' 2>/dev/null) || governance_hook_integrity_fail 'pattern edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 grep -q '[^[:space:]]' <<<"$NEW_CONTENT" || exit 0
 
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
 
-# ── C.6 selected token 狀態語意(P0 BLOCK exit 2;2026-08-11 user 拍板)──────────
-# 教義(semantic.css + color.spec.md「Selected state family」):
-#   -active = 按壓專屬 / -hover = 可取消切換鈕專屬(已按下的下一階:2026-09-07 由「變淺」改為「變深」neutral-3)。
-#   -focus 已於 2026-09-07 退役:鍵盤焦點一律畫框(focus-ring-inset),不改底色(user 2026-09-09 拍板)。
-#   (2026-09-25 更正本段過期說法;SSOT = color.spec.md「Selected state family」+ semantic.css 選中家族註解)
-# 兩年偏移錨:2026-07-05 D4 借 -active 裝反白、滑鼠搭便車,選單 vs sidebar 因此不一致。
-# 本規則攔「-active/-hover 出現在 hover/焦點/反白修飾鏈」的借用寫法(零誤判:合法用途已窮舉排除)。
-if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
-  SUSPECT_C6=$(printf '%s' "$NEW_CONTENT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
+# C.5 與 C.6 共用註解遮罩。先按路徑和必要字串篩選，無關的編輯不多開子程序。
+CHECK_RAMP=0
+case "$FILE_PATH" in
+  *components/*.tsx|*patterns/*.tsx)
+    if [[ "$NEW_CONTENT" == *text-fg-muted* && "$NEW_CONTENT" == *text-foreground* &&
+          ( "$NEW_CONTENT" == *hover* || "$NEW_CONTENT" == *active* ) ]]; then
+      CHECK_RAMP=1
+    fi
+    ;;
+esac
+COLOR_TEXT=""
+if [[ "$NEW_CONTENT" == *bg-neutral-selected* || "$CHECK_RAMP" == 1 ]]; then
+  # CI 三欄是同一份檔案。不同的寫入片段隔一空行,避免前一段末尾的註解授權下一段。
+  # 遮罩保留位元組數。讀取失敗或不完整的輸出都不能當成沒有違例。
+  color_complete_mask() {
+    local LC_ALL=C
+    [ "${#COLOR_TEXT}" -eq "${#COLOR_SRC}" ]
+  }
+  COLOR_SRC=$(printf '%s' "$INPUT" | jq -er '
+    [.tool_input.content, .tool_input.new_string, .tool_input.edits[]?.new_string]
+    | map(select(. != null and . != "")) as $parts
+    | if ($parts | all(. == $parts[0])) then $parts[0] else ($parts | join("\n\n")) end
+  ') && source "$(dirname "$0")/lib/_comment_mask.sh" && \
+  COLOR_TEXT=$(printf '%s\n' "$COLOR_SRC" | governance_mask_comments "" "@token-state-allow" "bg-neutral-selected") && color_complete_mask || {
+    printf 'GOVERNANCE_INTEGRITY: C.5 / C.6 scoped comment analysis failed\n' >&2
+    exit 70
+  }
+fi
+# ── C.6 selected token 狀態語意(P0 BLOCK exit 2)──────────
+# 可取消切換鈕與選中列的條件見 color.spec.md「Selected state family」與
+# item-anatomy.spec.md「選中 × 互動疊加」。C.6 只檢查能從寫法判定的部分。
+if [[ "$COLOR_TEXT" == *bg-neutral-selected-* ]]; then
+  SUSPECT_C6=$(printf '%s' "$COLOR_TEXT" | grep -oE "[][A-Za-z0-9_=:.-]*bg-neutral-selected-(active|hover)" | while IFS= read -r tok; do
     case "$tok" in
       (*active:*) ;;                                # 修飾鏈含按壓(active:)= 合法按壓用途
       (*hover:*bg-neutral-selected-hover) ;;        # 切換鈕 pressed 上 hover 深一階(neutral-2 → neutral-3,2026-09-07 起)= 誕生語意,合法
@@ -175,7 +142,7 @@ if ! grep -q '@token-state-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; t
 
 [P0] ${FILE_PATH}
 偵測按壓/切換鈕專屬 token 被借用到反白·焦點·hover 修飾鏈:
-$SUSPECT_C6
+$(sed 's/^/• /' <<< "$SUSPECT_C6")
 
 教義(item-anatomy.spec.md「選中 × 互動疊加」+ color.spec.md「Selected state family」):
   滑鼠 hover 選中列 → 釘住 bg-neutral-selected 不變
@@ -190,6 +157,125 @@ $SUSPECT_C6
        sidebar.tsx / tree-view.tsx 列的 focus-visible:focus-ring-inset(真焦點;TreeView 2026-09-25 起列上 roving tabindex,待辦總帳 B9)。
   bg-neutral-selected-active → 只准出現在含 active:(按壓)的修飾鏈
   bg-neutral-selected-hover  → 只准切換鈕 pressed 上 hover(深一階;2026-09-07 起 neutral-3)
+例外:行尾 \`// @token-state-allow: <reason>\`
+
+EOF
+    record_worst 2
+  fi
+fi
+
+# ── C.6 續:選取色當一般底(2026-12-19,BL-654;下游 workspace ENG-32 回報 ⑤1)───────────────────
+# color.spec.md「Selected state family」:bg-neutral-selected = 持續選中 / toggle on 的狀態色;卡片、面板的底是 bg-surface。
+# 上面那段只抓 -active / -hover 字尾借錯修飾;沒有任何狀態條件的 bg-neutral-selected 就是把選取色當底,一樣是借用。
+# 判法(class 位置才算,遮掉註解後判):className="…" 字面、className={…} / cn( / clsx( / cva( / twMerge( 參數裡的字串字面,
+# 出現沒有修飾前綴的 bg-neutral-selected,而且 ——
+#   不是條件式(前面接 && / ? / :,或後面接 : 當物件 key;cva variants 的值在 : 後面 = 條件)
+#   同一個標籤沒有 aria-selected / aria-current / aria-pressed / data-state / data-selected / data-active(狀態由屬性帶)
+# → 紅。data-[selected=true]:bg-neutral-selected、selected && "bg-neutral-selected"、componentMeta 的 token 清單陣列都不算。
+# 條件式但條件不是「被選取」(例:hover 才套)看文字判不出,歸判斷類(BL-714)。例外同上:`// @token-state-allow: <reason>`
+if [[ "$COLOR_TEXT" == *bg-neutral-selected* ]]; then
+  C6S_PY='
+import re, sys
+src = sys.stdin.read()
+STR = re.compile(r"\"([^\"\n]*)\"|\x27([^\x27\n]*)\x27|`([^`]*)`")
+STATE_ATTR = re.compile(r"(?<![\w-])(?:aria-selected|aria-current|aria-pressed|data-state|data-selected|data-active)(?![\w-])")
+TOKEN = re.compile(r"(?<![\w:/\[-])bg-neutral-selected(?![\w/-])")
+
+
+def close_paren(i, open_ch, close_ch):
+    d = 0
+    for k in range(i, len(src)):
+        c = src[k]
+        if c == open_ch:
+            d += 1
+        elif c == close_ch:
+            d -= 1
+            if d == 0:
+                return k
+    return len(src)
+
+
+def tag_close(i):
+    # 開頭標籤的 >:大括號裡的箭頭函式(=>)與引號裡的 > 不算
+    d, q = 0, ""
+    for k in range(i, len(src)):
+        c = src[k]
+        if q:
+            q = "" if c == q else q
+        elif c in "\"\x27`":
+            q = c
+        elif c == "{":
+            d += 1
+        elif c == "}":
+            d -= 1
+        elif c == ">" and d <= 0:
+            return k
+    return len(src)
+
+
+def array_open(a, i):
+    # 字串在陣列裡 → 回陣列開頭;陣列的條件寫在 [ 前面(cva variants 的 selected: { true: [...] })
+    d = 0
+    for k in range(i - 1, a - 1, -1):
+        c = src[k]
+        if c in ")]}":
+            d += 1
+        elif c in "([{":
+            if d == 0:
+                return k if c == "[" else i
+            d -= 1
+    return i
+
+
+regions = []
+for m in re.finditer(r"\bclassName\s*=\s*", src):
+    j = m.end()
+    if j < len(src) and src[j] in "\"\x27":
+        e = src.find(src[j], j + 1)
+        regions.append((j, e + 1 if e >= 0 else len(src)))
+    elif j < len(src) and src[j] == "{":
+        regions.append((j, close_paren(j, "{", "}") + 1))
+for m in re.finditer(r"\b(?:cn|clsx|cva|twMerge|classnames)\s*\(", src):
+    regions.append((m.end() - 1, close_paren(m.end() - 1, "(", ")") + 1))
+
+hits = []
+for a, b in regions:
+    for sm in STR.finditer(src, a, b):
+        val = sm.group(1) if sm.group(1) is not None else sm.group(2) if sm.group(2) is not None else sm.group(3)
+        if sm.group(3) is not None:
+            val = re.sub(r"\$\{[^}]*\}", " ", val)
+        if not TOKEN.search(val):
+            continue
+        before = src[a:sm.start()].rstrip()
+        outer = src[a:array_open(a, sm.start())].rstrip()
+        after = src[sm.end():b].lstrip()
+        if outer.endswith(("&&", "?", ":")):
+            continue
+        if before.endswith(("&&", "?", ":", "||")) or after.startswith(":"):
+            continue
+        tag_start = src.rfind("<", 0, sm.start())
+        if tag_start >= 0 and STATE_ATTR.search(src[tag_start:tag_close(tag_start)]):
+            continue
+        hits.append("%d: %s" % (src.count("\n", 0, sm.start()) + 1, val.strip()[:80]))
+print("\n".join(sorted(set(hits), key=lambda h: int(h.split(":")[0]))))
+'
+  SUSPECT_C6S=$(printf '%s' "$COLOR_TEXT" | python3 -S -c "$C6S_PY") || {
+    printf 'GOVERNANCE_INTEGRITY: C.6 selected-as-surface analyzer failed\n' >&2
+    exit 70
+  }
+  if [ -n "$SUSPECT_C6S" ]; then
+    cat >&2 <<EOF
+
+┄┄┄ C.6 check_pattern_invariants — 選取色當一般底 BLOCKER ┄┄┄
+
+[P0] ${FILE_PATH}
+沒有狀態條件的 bg-neutral-selected(第幾行: class 字串):
+$SUSPECT_C6S
+
+bg-neutral-selected = 持續選中 / toggle on 的狀態色(color.spec.md「Selected state family」),不是一般底:
+  卡片 / 面板 / 區塊的底 → bg-surface(color.spec.md「Surface」)
+  真的是選中狀態 → 由狀態帶:data-[selected=true]:bg-neutral-selected / aria-selected 的列 / 條件式 selected && "bg-neutral-selected"
+    (能用 DS 元件就用:MenuItem selected、SelectionItem、Sidebar 列都自帶選中底)
 例外:行尾 \`// @token-state-allow: <reason>\`
 
 EOF
@@ -215,7 +301,7 @@ if ! grep -q '@command-empty-handcraft-ok:[[:space:]]*[^[:space:]*]' <<<"$NEW_CO
 $SUSPECT_C7
 
 空狀態的長相由 CommandEmpty own:MenuGroup 包一列 MenuItem message(非互動、次要色、字級同選項、置中),
-不經 Empty、沒有任何最小高度(舊 minRows / getMenuListMinHeight 已退役,0 筆與 1 筆結果等高);
+不經 Empty、沒有任何最小高度(0 筆與 1 筆結果等高);
 consumer 只傳文案:<CommandEmpty size={size}>{emptyText}</CommandEmpty>
 loading 放 <CommandLoading label=…/> 當 children(同一種訊息列 + 前綴轉圈)。SSOT:select-menu.spec.md「Empty state」「Loading」。
 例外:行尾 \`// @command-empty-handcraft-ok: <reason>\`
@@ -292,7 +378,7 @@ fi
 #   標籤列 gap-1)、components/DataTable/data-table.tsx(錯誤訊息清單 flex-col gap-1)、components/Tabs/tabs.tsx
 #   (徽章 + 結尾圖示 gap-1)—— 全是同一檔裡跟 inline action 無關的 gap,升成擋會擋錯。這是收窄;
 #   違規形狀(同一個容器裡的 inline action 用非 gap-2)仍擋 —— 測試 C.2.1 / C.2.4 / C.2.5 / C.2.6。
-# JSX 掃描用 perl(C.3 已依賴 perl,缺 perl 同樣 fail-closed 擋);純註解行與 /* */ 先剝掉(保留行號)。
+# JSX 掃描用 perl(C.3 已依賴 perl,缺 perl 同樣 fail-closed 擋);註解先遮成等長空白(共用 _comment_mask.sh)。
 case "$FILE_PATH" in
   *components/*.tsx|*patterns/*.tsx)
     case "$FILE_PATH" in
@@ -304,11 +390,11 @@ case "$FILE_PATH" in
             echo '🚨 check_pattern_invariants: required interpreter perl is unavailable — C.2 gate cannot run(fail-closed)' >&2
             exit 2
           fi
-          WRONG_GAP=$(printf '%s' "$NEW_CONTENT" | perl -MEncode -0777 -ne '
+          # 註解用共用遮罩換成等長空白(行號對得上);認得字串,accept="image/*" 後面的程式照樣看得到(BL-837)
+          C2_TEXT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
+            || governance_hook_integrity_fail 'C.2 comment mask failed'
+          WRONG_GAP=$(printf '%s' "$C2_TEXT" | perl -MEncode -0777 -ne '
             my $src = $_;
-            # 剝註解但保留換行(行號才對得上)
-            $src =~ s{/\*.*?\*/}{ (my $m = $&) =~ s/[^\n]//g; $m }gse;
-            $src =~ s{^[ \t]*//[^\n]*}{}gm;
             my @stack;
             my %seen;
             # 不產生 DOM 的包裝:Fragment、Radix Root(Context provider)、asChild 觸發點
@@ -379,7 +465,7 @@ EOF
 esac
 
 
-# ── C.5 弱化 icon hover 階梯(P0 BLOCK exit 2;2026-07-30 user 拍板)─────────────
+# ── C.5 弱化 icon 滑過與按住色階(P0 BLOCK exit 2)─────────────
 # Root invariant:hover 往前一階,不跳階。rest \`text-fg-muted\`(neutral-7)的弱化 icon
 # hover 必 \`text-fg-secondary\`(neutral-8),不得直接跳 \`text-foreground\`(neutral-9)。
 # rule owner = inline-action.spec.md「Icon 色彩」段 + tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」那一行。
@@ -387,33 +473,48 @@ esac
 # 錨例:2026-04-08 97e62a80 為修「colored Tag 上 fg-muted 不連貫」而 unified 全 variant 繼承文字色,
 # 連中性宿主一起改且未經 user 拍板;primitive 本身也一直跳兩階,四個月無機械防線。
 # rest 已是 fg-secondary 的整列/文字 hover(→ foreground)本身就是一階,不在射程內。
-case "$FILE_PATH" in
-  *components/*.tsx|*patterns/*.tsx|*.css)
-    if ! grep -q '@hover-ramp-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
-      SKIP_RAMP=$(grep -m 3 -nE 'text-fg-muted[^"'"'"'\`]*hover:text-foreground|hover:text-foreground[^"'"'"'\`]*text-fg-muted' <<<"$NEW_CONTENT" || true)
-      if [ -n "$SKIP_RAMP" ]; then
-        cat >&2 <<EOF
+if [[ "$CHECK_RAMP" == 1 ]] && ! grep -q '@hover-ramp-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT"; then
+  # 同行同一字串才配對。具名 group / peer 和直接操作走相同階梯。
+  SKIP_RAMP=$(perl -ne '
+    for my $classes (split /["\x27\x60]/) {
+      my (%rest, @targets);
+      for my $token (split /\s+/, $classes) {
+        next unless $token =~ m{^((?:\S+:)?)!?text-(fg-muted|foreground)(?:/\S+)?!?$};
+        my ($scope, $color) = ($1, $2);
+        if ($color eq "fg-muted") {
+          $rest{$scope} = 1;
+        } elsif ($scope =~ s{(?:^|(?<=:))(?:(?:group|peer)-)?(?:hover|active)(?:/[\w-]+)?:}{}) {
+          push @targets, $scope;
+        }
+      }
+      # 只去掉這次互動的修飾，保留斷點和子元素選擇器。未加條件的起始色也適用。
+      next unless grep { $rest{""} || $rest{$_} } @targets;
+      print "$.:$_";
+      exit if ++$reported == 3;
+      last;
+    }
+  ' <<<"$COLOR_TEXT") || governance_hook_integrity_fail 'C.5 color analysis failed'
+  if [ -n "$SKIP_RAMP" ]; then
+    cat >&2 <<EOF
 
-┄┄┄ C.5 check_pattern_invariants — 弱化 icon hover 跳階 BLOCK ┄┄┄
+┄┄┄ C.5 check_pattern_invariants — 弱化 icon hover 跳階 / active 跳階 BLOCK ┄┄┄
 
 [P0] ${FILE_PATH}
-rest \`text-fg-muted\` 的弱化 icon 直接 hover 到 \`text-foreground\`(跳兩階):
+rest \`text-fg-muted\` 的弱化 icon 滑過或按住時直接跳到 \`text-foreground\`(跳兩階):
 ${SKIP_RAMP}
 
 ❌ inline-action.spec.md「Icon 色彩」+ tokens/color/semantic.css 檔頭註解框「弱化 icon hover 後變 fg-secondary」:
    弱化 icon hover 後變 \`fg-secondary\`(neutral-8),不是 \`foreground\`(neutral-9)。
    世界級對照:Fluent 2 neutralForeground3Hover = neutralForeground2 / MUI Chip deleteIcon .26→.4。
 
-修法:\`hover:text-foreground\` → \`hover:text-fg-secondary\`(active 同步);
+修法:保留原本的修飾條件，將滑過或按住時的 \`text-foreground\` 改為 \`text-fg-secondary\`。
       優先直接消費 \`ItemInlineActionButton\`(primitive 已內建正確階梯)而非手刻。
       真有理由跳階 → 加 \`// @hover-ramp-allow: <rationale>\` 行豁免。
 
 EOF
-        exit 2
-      fi
-    fi
-    ;;
-esac
+    exit 2
+  fi
+fi
 
 # ── C.3 primitive wrapper padding(P0 BLOCK exit 2)───────────────────────────
 # File-level allowlist:檔頭前 5 行
@@ -421,7 +522,7 @@ ALLOW_C3=0
 FIRST_LINES_NEW=$(printf '%s\n' "$NEW_CONTENT" | sed -n '1,5p')
 grep -qE '//[[:space:]]*@primitive-padding-allow:' <<<"$FIRST_LINES_NEW" && ALLOW_C3=1
 if [ -f "$FILE_PATH" ] && [ "$ALLOW_C3" = "0" ]; then
-  ON_DISK_FIRST=$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)
+  ON_DISK_FIRST=$(governance_real_markers "$(sed -n '1,5p' "$FILE_PATH" 2>/dev/null || true)")
   grep -qE '//[[:space:]]*@primitive-padding-allow:' <<<"$ON_DISK_FIRST" && ALLOW_C3=1
 fi
 if [ "$ALLOW_C3" = "0" ]; then
@@ -433,13 +534,18 @@ if [ "$ALLOW_C3" = "0" ]; then
   # Calendar 不在名單:它的根節點沒有內距、四周距離由容器給(calendar.spec.md「外殼」的「四周距離:元件不帶外距,由容器給」),
   # 外層包 p-* 是正確用法;2026-11-27 前名單裡有它,會把照規格寫的範例外層擋下(R8-E27)。
   PRIMITIVES_REGEX='DateGrid|Surface|SurfaceHeader|SurfaceBody|SurfaceFooter'
-  VIOLATIONS_C3=$(printf '%s' "$NEW_CONTENT" | perl -0777 -ne '
+  # 註解裡的反例不是程式(2026-12-22):先遮註解;遮罩讀不到就用原文判(寧可多擋)。
+  CONTENT_C3=$NEW_CONTENT
+  if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
+    CONTENT_C3=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || CONTENT_C3=$NEW_CONTENT
+  fi
+  VIOLATIONS_C3=$(printf '%s' "$CONTENT_C3" | perl -0777 -ne '
     while (/<div\b[^>]*className\s*=\s*["\x27`][^"\x27`]*\bp-\d+[^"\x27`]*["\x27`][^>]*>(?:[^<]*<(?!\/div\b)){0,8}\s*<('"$PRIMITIVES_REGEX"')\b/gs) {
       my $primitive = $1;
       my $offset = $-[0];
       my $before = substr($_, 0, $offset);
       my $line = ($before =~ tr/\n//) + 1;
-      print "line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
+      print "• line $line: <div className=\"...p-X...\"> wrapping <$primitive>\n";
     }
   ')
   if [ -n "$VIOLATIONS_C3" ]; then
@@ -474,22 +580,42 @@ case "$FILE_PATH" in
       *)
         # 2026-05-30(dim 39 M7/M34 fix):order-INDEPENDENT — extract className attrs,require ALL 4 tokens
         # present(natural Tailwind 序 `flex items-center gap-2 shrink-0 h-[1lh]` 之前漏抓)。BSD/GNU grep 通用。
+        # 2026-12-17(BL-612):0.1.0-beta.168 起一行高格子收成 `line-slot`(element-anatomy.spec.md「第一行中線」),
+        # 手刻列槽多一種寫法 = 獨立的 `line-slot` 字 + `shrink-0`;`line-slot-[…]`(帶錨線的家族預設)與沒有 shrink-0 的撐寬格子不算。
+        # 2026-12-19(BL-654,下游 ENG-32):原本只抽 className="…" 雙引號字面,cn(…) 的參數、單引號、樣板字串、常數、cva 基底字串都漏。
+        # 改成:遮掉註解後,檔內**每一個字串字面**(" / ' / `)都當 class 候選 —— 寫法換了、class 字串本身沒變,同一條規則就該抓到。
+        # 每個字面印成一行、外面包雙引號,下面兩條判斷照舊。
+        # 2026-12-22(BL-625 (a)):變體前綴與重要記號先剝掉(md:shrink-0、shrink-0!、!line-slot 都是同一個 class);
+        # cn / clsx / cx / twMerge 一次呼叫裡的字面另外合成一行 —— 拆成多個參數寫的手刻列槽也是同一個元素的 class。
+        C4_TEXT="$NEW_CONTENT"
+        if source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null; then
+          C4_TEXT=$(printf '%s' "$NEW_CONTENT" | governance_mask_comments) || C4_TEXT="$NEW_CONTENT"
+        fi
+        C4_CLASSES=$(printf '%s' "$C4_TEXT" | perl -0777 -ne '
+          sub literals { my $t = $_[0]; my @v; while ($t =~ /"([^"\n]*)"|\x27([^\x27\n]*)\x27|`([^`]*)`/g) { push @v, defined $1 ? $1 : defined $2 ? $2 : $3 } @v }
+          sub show { my $v = join " ", map { s/^!|!$//gr } map { s/^(?:[\w@*-]*(?:\[[^\]\s]*\])?(?:\/[\w-]+)?:)+//r } split /\s+/, $_[0]; print "\"$v\"\n" }
+          show($_) for literals($_);
+          while (/\b(?:cn|clsx|cx|twMerge)(\((?:[^()]++|(?1))*+\))/g) { my $call = $1; my @v = literals($call); show(join " ", @v) if @v > 1 }
+        ' 2>/dev/null || true)
+        C4_OLD=$(printf '%s\n' "$C4_CLASSES" | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' 2>/dev/null || true)
+        C4_LINE_SLOT=$(printf '%s\n' "$C4_CLASSES" | grep -E '["[:space:]]line-slot["[:space:]]' | grep -E '["[:space:]]shrink-0["[:space:]]' 2>/dev/null || true)
         if ! grep -q '@row-slot-handcraft-allow:[[:space:]]*[^[:space:]*]' <<<"$NEW_CONTENT" \
-           && echo "$NEW_CONTENT" | grep -oE 'class(Name)?="[^"]*"' | grep -F 'h-[1lh]' | grep -F 'shrink-0' | grep -F 'flex' | grep -F 'items-center' >/dev/null 2>&1; then
+           && [ -n "$C4_OLD$C4_LINE_SLOT" ]; then
           cat >&2 <<EOF
 
 ┄┄┄ C.4 check_pattern_invariants — row slot handcraft BLOCKER ┄┄┄
 
 [P0] ${FILE_PATH}
-偵測自刻 row-layout slot:\`<span class="h-[1lh] shrink-0 flex items-center...">\`
+偵測自刻 row-layout slot:\`<span class="h-[1lh] shrink-0 flex items-center...">\` 或 \`<span class="line-slot shrink-0">\`
 M1+M17 違反 — 該消費 L1 primitive。
 
-⚠️  M19 canonical(2026-05-05 v8):row prefix/suffix slot 必走 patterns/element-anatomy:
+⚠️  規則:row prefix/suffix slot 必走 patterns/element-anatomy:
   import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
   <ItemPrefix><StartIcon /></ItemPrefix>
   <ItemSuffix>{chevron}</ItemSuffix>
 
-\`<ItemPrefix>\` / \`<ItemSuffix>\` 永遠 \`h-[1lh] shrink-0 flex items-center\`(item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[1lh] wrapper」)。
+\`<ItemPrefix>\` / \`<ItemSuffix>\` 內部就是一行高格子(\`line-slot shrink-0\`;0.1.0-beta.168 前寫成 \`h-[1lh] shrink-0 flex items-center\`)。
+原則正本 = element-anatomy.spec.md「第一行中線」;清單列做法 = item-anatomy.spec.md「Prefix 垂直對齊:items-start + h-[1lh] wrapper」。
 例外:行尾 \`// @row-slot-handcraft-allow: <reason>\`
 
 EOF
@@ -540,13 +666,12 @@ case "$FILE_PATH" in
         echo '🚨 check_pattern_invariants: required interpreter perl is unavailable — C.8 gate cannot run(fail-closed)' >&2
         exit 2
       fi
-      C8_OUT=$(printf '%s' "$NEW_CONTENT" | perl -0777 -ne '
+      # 註解用共用遮罩換成等長空白(位置與行號都對得上;認得字串,BL-837);豁免標記另外對原文判,所以兩份一起送、中間隔一個 NUL
+      C8_TEXT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$NEW_CONTENT" | governance_mask_comments) \
+        || governance_hook_integrity_fail 'C.8 comment mask failed'
+      C8_OUT=$(printf '%s\0%s' "$NEW_CONTENT" "$C8_TEXT" | perl -0777 -ne '
         use strict;
-        my $orig = $_;
-        my $src = $orig;
-        # 剝註解:換成等長空白(位置與行號都對得上);豁免標記另外對原文判
-        $src =~ s{/\*.*?\*/}{ (my $m = $&) =~ s/[^\n]/ /g; $m }gse;
-        $src =~ s{^([ \t]*)(//[^\n]*)}{ $1 . (" " x length($2)) }gme;
+        my ($orig, $src) = split /\0/, $_, 2;
         my @lines = split /\n/, $orig, -1;
         my $len = length $src;
         my @hits;

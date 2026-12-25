@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#9. Phase B 進度 「**整套逐字照 AG Grid advancedFilter**(缺口最少、同樣是「欄位 / 運算子 / 值」小寫片語),AG Grid 沒有的兩個鍵由 DS 照同一種小寫片語自補、逐個標「AG Grid 沒有,DS 自己的字」:`operatorHasAllOf`「is all of」、`operatorIsRelative`「is within」」 sha:ee68951f276a
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#9. 換字與英文用字 「**整套逐字照 AG Grid advancedFilter**(缺口最少、同樣是「欄位 / 運算子 / 值」小寫片語),AG Grid 沒有的兩個鍵由 DS 照同一種小寫片語自補、逐個標「AG Grid 沒有,DS 自己的字」:`operatorHasAllOf`「is all of」、`operatorIsRelative`「is within」」
  * @gate-contract
  *   保證: DS 提供的英文字表 `EN_US_LABELS`(packages/design-system/src/lib/i18n/en-us.ts,BL-128,0.1.0-beta.158)是一份**真的能用**的英文語系:
  *         (C) 涵蓋 —— 原始碼裡每一個可換的鍵(scripts/lib/i18n-catalog.mjs 由 t() / resolveI18nLabels / useI18nLabels 機械讀出,與 `I18nLabelCatalog` 同一份)
@@ -337,9 +337,17 @@ function cjkHits(html) {
  * 量測墊片(不是突變;判定與每個突變都套):Radix 的 Portal 在伺服器端渲染時不輸出任何東西(掛上之後才建 portal),
  * Coachmark 的卡片(PopoverSurface)因此量不到。打包時把 popover.tsx 的 `PopoverPrimitive.Portal` 換成原地渲染的元件 ——
  * 只改「卡片掛在哪裡」,不改卡片裡的字與屬性。命中 0 處 = popover.tsx 改了寫法,墊片沒套上(儀器失效)。
+ * DS 的浮層另外「打開的那一輪先不畫」(lib/overlay-portal.tsx NextPass,BL-911),等 layout effect 才畫;伺服器端渲染只跑一輪、不跑 effect,
+ * 永遠畫不出來 → 換成第一輪就畫。找不到那一行 = NextPass 改了寫法(儀器失效)。
  */
 const POPOVER = `${path.sep}components${path.sep}Popover${path.sep}popover.tsx`
+const OVERLAY_PORTAL = `${path.sep}lib${path.sep}overlay-portal.tsx`
+const NEXT_PASS_WAIT = 'const [ready, setReady] = React.useState(false)'
 function portalShim(p, src) {
+  if (p.endsWith(OVERLAY_PORTAL)) {
+    if (src.split(NEXT_PASS_WAIT).length !== 2) throw new InstrumentError(`${SELFTEST_STALE_MARKER} overlay-portal.tsx 找不到 NextPass 的等待狀態 —— 量測墊片沒套上,Coachmark 量不到`)
+    return src.replace(NEXT_PASS_WAIT, NEXT_PASS_WAIT.replace('false', 'true'))
+  }
   if (!p.endsWith(POPOVER)) return src
   if (!/PopoverPrimitive\.Portal\b/.test(src)) throw new InstrumentError(`${SELFTEST_STALE_MARKER} popover.tsx 找不到 PopoverPrimitive.Portal —— 量測墊片沒套上,Coachmark 量不到`)
   return `${src.replace(/PopoverPrimitive\.Portal\b/g, 'InlinePortalForSsr')}\nfunction InlinePortalForSsr({ children }: { children?: React.ReactNode }) { return <>{children}</> }\n`
@@ -386,8 +394,7 @@ const ROWS = {
   'R-en': '包 <I18nProvider labels={EN_US_LABELS}> 渲染一批元件(英文資料)→ 畫面字與 aria-* / title / placeholder / alt 沒有中文(對照組不包 → 每個場景都有中文)',
 }
 
-async function runOnce(root, mutate) {
-  const table = sourceCatalog(root)
+async function runOnce(root, { table = sourceCatalog(root), mutate } = {}) {
   const en = await loadEnUs(root, mutate)
   const c = checkLabels(table, en)
   const op = checkOperators(table, en.labels, loadOpTable(root, mutate), operatorDefaultKeys(root))
@@ -437,14 +444,17 @@ const newReds = (base, mutant) => {
 }
 
 async function selftest() {
-  const base = await runOnce(SOURCE_ROOT)
+  // 突變只在打包或讀取英文字表與運算子時套用，原始碼的鍵與型別在這趟自測內相同。
+  // 只共用這份唯讀字表。每個案例仍重打包與渲染，下次執行重新讀取原始碼。
+  const table = sourceCatalog(SOURCE_ROOT)
+  const base = await runOnce(SOURCE_ROOT, { table })
   const baseRed = Object.keys(base.red)
   if (baseRed.length) console.log(`(基準有紅:${baseRed.join(' / ')} —— 判定那一趟會紅;以下只看每個突變新增的紅)\n`)
   let ok = true
   const covered = new Set()
   for (const m of MUTANTS) {
     const mutate = m.make(SOURCE_ROOT)
-    const { red } = await runOnce(SOURCE_ROOT, mutate)
+    const { red } = await runOnce(SOURCE_ROOT, { table, mutate })
     mutate.assertApplied?.()
     const fresh = newReds(base.red, red)
     const got = Object.keys(fresh).sort()

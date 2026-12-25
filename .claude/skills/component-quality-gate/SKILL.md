@@ -1,106 +1,84 @@
 ---
 name: component-quality-gate
-description: Pre-merge quality gate for new or significantly refactored design-system components. Walks through Spec / Code / Stories / Ship checklist (35 items) to ensure world-class discipline before a component enters `packages/design-system/src/components/`. Invoke when user says「元件做完了」「這元件可以收工了嗎」「元件 ready 嗎」「check 這個 element」「要 merge 進 DS 了」or before closing a component PR.
+description: Pre-merge gate for a new or heavily refactored design-system component — the 35-item Spec / Code / Stories / Ship checklist plus the 6-dimension audit. Invoke when user says「元件做完了」「這元件可以收工了嗎」「元件 ready 嗎」「check 這個 element」「要 merge 進 DS 了」or before closing a component PR. Not for small fixes or product UI (/product-ui-audit).
 ---
 
 <!-- _generated: scripts/tools/gen-codex-adapter.mjs; source: packages/design-system/ds-canonical/skills/component-quality-gate/SKILL.md; provider: claude; do not edit this adapter view. -->
-<!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 sha:3b1de36a379b -->
-<!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 sha:899ed713ee1e -->
+<!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 -->
+<!-- @implements AGENTS.md#稽核 canonical 「**Stakeholder-visible artifact**(prototype / 元件 merge / 產品 demo)**必過 code + visual 雙層 audit**(搭配 M6+M10)」 -->
 
 # Component Quality Gate
 
-Purpose: 元件進 `packages/design-system/src/components/` 前的最終 checklist。防止「code 寫完但 spec / stories / token 消費紀律有漂移」的半成品進入系統。
+元件進 `packages/design-system/src/components/` 前的最後一關:程式寫完了,規格、範例、token 有沒有跟上。
 
 ## When to run
 
-- 新元件即將合入 design-system
-- 既有元件大改(variant / size / token 結構重構)
-- Code review 前的自審
-- `/design-system-audit` 發現某元件偏離 checklist 後的修復驗證
+- 新元件要合入,或既有元件的變體、尺寸、token、結構大改。
+- `/design-system-audit` 查到某個元件不合清單,修完要驗。
+- 送 code review 之前自己先審一次。
 
-**不 invoke 的情境**:小改(typo / 單 bug fix),走 spec 本身的 sync hook 即可。
+改錯字、修單一 bug 不跑這一關。
 
 ## Preconditions
 
-- 元件 folder 存在於 `packages/design-system/src/components/{Name}/`
-- 該元件的 `.spec.md` / `.tsx` / `.stories.tsx` / `.anatomy.stories.tsx` / `.principles.stories.tsx` 已完成初稿
-- 已讀相關 path-scoped rules(`packages/design-system/ds-canonical/rules/spec-rules.md` / `packages/design-system/ds-canonical/rules/ui-development.md`(含 Tailwind / Token 命名 / Props 命名 / shadcn 元件規範) / `packages/design-system/ds-canonical/rules/story-rules.md`)
+- 元件資料夾裡 `.spec.md`、`.tsx` 與適用的 story 檔都有初稿。還沒有就先跑 `/new-component`。
 
 ## Workflow
 
+35 項的內容只住 [references/checklist.md](references/checklist.md)。Phase 1 到 Phase 4 照它逐項勾,這裡只寫順序與沒過時怎麼辦。
+
 ### Phase 1 — Spec 審查(先於 code,spec 是 judgment home)
 
-逐條走 `references/checklist.md` 的 **Spec section**(12 項):定位明確 / 實作基礎宣告 / 每個 prop/variant 有何時用何時不用 / 互斥規則 / 為什麼不只是什麼 / 術語一致 / 無視覺描述 / 禁止事項列出 / 邊界案例覆蓋 / 近親 SSOT pointer / 對標世界級 7 維度。
-
-任一不過 → 停下補 spec。**不往下跑 Phase 2**。
+走 Spec 段 12 項。任一項不過就停下補規格,**不往下跑 Phase 2**:後面三段都拿規格當標準。
 
 ### Phase 2 — Code 審查
 
-走 **Code section**(13 項):shadcn 基底完整 / cva() 不條件字串 / data-* selector / 無硬寫 token / Tailwind v4 var() 正確 / 無自包 Provider / Props 命名按「是什麼」/ ARIA 齊 / defaultVariants size=md 若屬 field-height family。
+走 Code 段 13 項。
 
-cva `defaultVariants` 異動 → 強制 grep 該元件所有檔案確認三方同步(見 `packages/design-system/ds-canonical/skills/story-writing/references/anatomy-standard.md` → 高風險漂移點)。
+`cva` 的 `defaultVariants` 有改動時，逐檔核對元件註解、主規格與設計規格頁的預設值。
 
 ### Phase 3 — Stories 審查
 
-走 **Stories section**(6 項):展示 / 設計規格 6-canonical 齊全(`rules/story-rules.md`「三層定位」)/ TOKEN_MAP 對得上 cva / Rule note 傳達原則 / title 命名對齊 / Internal vs Components 判斷正確。
-
-範例品質問題 → invoke `/story-writing` skill 做深度審。
+走 Storybook 段 6 項。範例品質有問題 → 執行 `/story-writing`。
 
 ### Phase 4 — Ship 審查(最後驗證)
 
-走 **Ship section**(checklist 4 項 = 35 項總數的 Ship 份額;下列 5-7 為 checklist 外加掛的 mechanical gate,不計入 35):
-1. `npm run storybook` 本地渲染正常
-2. `npm run build:lib` 無錯(型別證明;設計系統本庫的 `tsc -b` 只看根目錄 `src/`、不檢查 DS 原始碼,不算)
-3. import 路徑 `@/design-system/...`
-4. 分類標註(Internal vs public)正確
-5. **Visual audit 過關**(2026-04-21,stakeholder-gate 強制)
-6. **Story canonical-drift 過關**(2026-04-24,Phase 4 story auto-compile)— 若元件已 migration(有 `componentMeta` export + spec frontmatter)→ 跑 `node scripts/gates/static/compile-stories.mjs {Name} --check` 必 exit 0;migration 未做 → skip 此項(另 new-component skill 推動逐步 migration)
-7. **Code quality 過關**(2026-04-24,Dim 27)— 跑 `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check` 必 exit 0(無 P0 clean-code violation)。P1 flag 但不 block;P0(`any` 無 escape / file-size > 800 / circular dep)必修才 ship
+走 Ship 段 4 項,再看三個機器結果(不算在 35 項裡)。PR CI 都會跑(前兩個對全部元件,視覺稽核對這個 PR 改到的元件),讀同一個 commit 的結果;還沒開 PR 才在本機跑同一支:
+
+| 看什麼 | 本機指令 | 沒過 |
+|---|---|---|
+| 元件中繼資料跟規格檔頭對得上 | `node scripts/gates/static/compile-stories.mjs {Name} --check` | 補 `*Meta` 匯出或規格檔頭(寫法見 `/new-component` Phase 3、Phase 4) |
+| 程式整潔 | `node scripts/gates/static/code-quality-audit.mjs --scope=component:{Name} --check`(不含範例檔,跟 CI 一樣) | P0 必修;P1 列出來,不擋 |
+| 第一層視覺稽核 | `npm run visual-audit -- --scope=component:{Name}` | 有違規就修到沒有 |
 
 ### Phase 4.5 — 進階稽核 6 維(強制 chain,對齊 shared governance `# 稽核 canonical` M6)
 
-**這是 stakeholder-gate,不能跳**。元件 merge = stakeholder-visible 產出,**必過進階模式 6 維**(非高效)。
+元件合入就是給人看的產出,6 維都要過;不能用「日常小修只看改到的部分」那種跑法代替。只改 `spec.md` 的文字、沒有動到 tsx、token、cva、樣式時,可以跳過這一段,而且只有這一段:Phase 1 到 Phase 4 照樣全跑。
 
-| 維度 | 做法 | Chain 的 skill / tool |
-|------|------|--------------------|
-| D1 設計語言一致 | Phase 1-3 已覆蓋 | — |
-| D2 程式語言一致 | Phase 2 + tsc + lint | — |
-| **D3 元件效能** | 檢查 render / memo / bundle | chain `/performance-audit` |
-| **D4 UX 行為** | keyboard / focus / ARIA / animation / interaction canonical | chain `/ux-audit` |
-| **D5 視覺品質** | Layer A mechanical + Layer B AI judgement | Auto `npm run visual-audit -- --scope=component:{Name}` + chain `/visual-audit` |
-| D6 設計原則自檢(5 子維)| chain `principle-audit-protocol.md` 對該元件 scope scan | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測;auto vs STOP 依判斷公式 |
+其他技能說的「Ship phase」就是 Phase 4 加上這一段:`/code-quality-audit` 看的是 Phase 4「程式整潔」那一列,`/visual-audit` 由下表 D5 叫。
 
-**執行步驟**:
+| 維度 | 怎麼做 |
+|------|------|
+| D1 設計語言、D2 程式語言 | Phase 1 到 Phase 4 已經看過 |
+| D3 效能 | `/performance-audit --scope=component:{Name}` |
+| D4 操作行為 | `/ux-audit --scope=component:{Name}` |
+| D5 畫面 | 本機跑 Phase 4 那支第一層拿到截圖,再執行 `/visual-audit` 看圖 |
+| D6 設計原則 | 照 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 的每一個子維,查這個元件與它規格指到的近親規格;先讀該檔「常見 false positive 記憶」 |
 
-1. `npm run visual-audit -- --scope=component:{Name}`(D5 Layer A:WCAG / 幾何 assertion / 1x snapshot,`--retina` opt-in debug)
-2. Layer A exit code != 0 → 停下修到 0
-3. Chain `/visual-audit`(D5 Layer B):讀 `snapshots/{Name}-*.png` 做 AI judgement
-4. Chain `/performance-audit --scope=component:{Name}`(D3)
-5. Chain `/ux-audit --scope=component:{Name}`(D4)
-6. **D6 真 scan**:讀 `packages/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對該元件 + 其 spec 跨指的 kin specs 跑 4 子維(合理 / 一致 / 無矛盾 / 完整);先讀「常見 FP 記憶」節避免誤報
-7. 彙整 6 維 findings並套用 shared governance authority classifier：**改變產品／UI／UX SSOT 且仍有真取捨 → P2H/STOP；對齊既有 canonical 或純工程／治理 remediation → P2E/AUTO**
-8. **Self-improvement capture**(強制):Phase 結束寫「新 FP / 新 pattern / user 糾正」—格式見 `design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」;回填 home 的反向 cross-check 見 meta-patterns M7
+同一個問題幾支都看得到時,由哪一支報,照 `packages/design-system/ds-canonical/skills/product-ui-audit/SKILL.md`「同一個問題誰報」。
 
-**為什麼 mandatory**:code / spec 對不夠;效能 / UX / 視覺三維各有歷史 bug(DatePicker 四邊不對稱、DropdownMenu 鍵盤不通、Badge 位置離譜、Rating 邊框、Carousel 箭頭壓文字、inline 物件 prop 造成 render 爆)。merge 前沒過 6 維 = 把 bug 帶進 DS。
+跑完後:
 
-**合理跳過情境**(極少):純 spec.md 文字修正(無 tsx 改動)→ 視覺 / 效能 / UX 無變,可跳 Phase 4.5;但 tsx / token / cva / style 任一動 → 必跑全 6 維。
+1. 發現逐條分嚴重度與「誰決定」(P2E 自己修、P2H 交使用者),都照 `packages/design-system/ds-canonical/skills/product-ui-audit/references/report-template.md`「Severity 分類」。P2H:題目備妥就先送(稽核還沒跑完也一樣),其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改,也不簽結。
+2. 寫下這次學到的:新的誤報、新的模式、使用者的糾正。格式見 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 4 — Final report + memory + Self-improvement(強制)」。
 
 ### Phase 5 — 簽結(receipt，不是 approval checkpoint)
 
-全部打勾後,回報 user:
-- 「元件 {Name} 已過 quality gate,35 項全綠(含 Layer A visual)+ Layer B AI 視覺判斷通過」
-- 列出 Phase 1-4.5 各 section 打勾結果
-- 列出 `<absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json` 摘要(contrast / geometry violation 數 = 0)
-- 若任一 phase 有合理例外(documented 在 spec),列出例外清單
+回報使用者,格式照 `references/checklist.md`「簽結報告格式」:四段各幾項過、6 維各有什麼發現、第一層視覺稽核的違規數、規格寫明的例外。
 
-**Fail-closed 路由**:任一項不過都不得默默放行。純工程／治理失敗依 Engineering Decision Policy、tests 與 hard gates 自行釐清並 remediation；依既定重試仍無法收斂則回報 technical blocker，不把工程選擇轉問 user。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨才 P2H/STOP。**Phase 4.5 Layer A 有 violation 絕不放行**。
-
-## References
-
-- `references/checklist.md` — 完整 35 項 checklist(Spec 12 / Code 13 / Stories 6 / Ship 4 + 各項的 shared-governance pointer)
+任一項沒過都不放行,第一層視覺稽核有違規更不放行。工程與治理的失敗自己查清楚、修掉;照既定重試仍收不了,就回報卡在哪,不把工程選擇丟給使用者。
 
 ## 相關
 
-- `packages/design-system/ds-canonical/skills/design-system-audit/` — 本 skill focus 在單元件進 DS 的 gate;design-system-audit 是系統級 full-dim sweep(per design-system-audit SSOT),兩者互補
-- `packages/design-system/ds-canonical/skills/story-writing/` — Phase 3 story 深審可 chain 進去
-- retired canonical hook `pre_edit_spec_check.sh`(改靠 shared governance mindset #3「改一處必看三處」)— 編輯 tsx 前提醒讀 spec(session 級)
+- 從零做元件 → `/new-component`,做完由它叫這一關。
+- 整個 DS 的稽核 → `/design-system-audit`。

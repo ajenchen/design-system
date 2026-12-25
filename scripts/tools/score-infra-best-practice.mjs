@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」 sha:10b802102ea9
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「每 turn 跑 score → < 80 / regression ≥ 5 log to `score-history.jsonl`」
 // Compute provider-neutral governance infra best-practice score (0-100).
 // This command is a pure observer: callers own any runtime history it feeds.
 //
@@ -136,26 +136,21 @@ if (existsSync(join(ROOT, 'governance', 'memory', 'contract.json'))) {
 
 // === D7: Codify-principle generator skill presence ===
 {
-  const exists = existsSync(join(canonicalRoots.skills, 'codify-principle/SKILL.md'));
+  const exists = existsSync(join(canonicalRoots.skills, 'ensure-canonical/SKILL.md'));
   const score = exists ? 100 : 0;
   dimensions.push({ dim: 'D7 Principle generator skill', value: exists ? 'present' : 'missing', score, max: 100 });
 }
 
 // === D8a: Hook count discipline ===
-// Bench:claude-code-hooks-mastery 13 / Anthropic plugins 0-1 each
-// DS-specific governance project 需更多 enforcement hooks(每 hook = 1 個 real
-// bug class 的 mechanical 防線),~30 是 codified governance density 的健康值
-// (per provider-neutral bootstrap M14 hard cap 30 + canonical rules/meta-patterns.md M-rule 密度)。
-// 2026-05-08 re-calibration(was 26-40 → 50,跟「30 hard cap」M14 一致性 align):
-//   ≤ 15 → 100(industry ideal,non-DS-governance projects)
-//   16-30 → 85(DS-specific governance acceptable — 每 hook codified per M-rule)
-//   31-40 → 65(warning zone — 可能該 prune / consolidate)
-//   > 40 → 30(likely bloat — 必跑 /knowledge-prune)
-// .sh + .py 都計(`block_prototype_imports.py` 之前漏算 = bug)。
+// 上限只住在 session_start_governance_check.sh Check 7(meta-patterns M20),這裡讀它、不另訂數字(D-06):
+//   ≤ 上限 → 100;> 上限 → 30(要跑 /knowledge-prune);讀不到上限 → 0 分並印「量不到」,不當成沒超過。
 {
   const count = registeredHookNames.length;
-  const score = count <= 15 ? 100 : count <= 30 ? 85 : count <= 40 ? 65 : 30;
-  dimensions.push({ dim: 'D8a Hook count', value: `${count} hooks`, score, max: 100 });
+  const owner = join(canonicalRoots.hooks, 'session_start_governance_check.sh');
+  const cap = Number(existsSync(owner) ? readFileSync(owner, 'utf8').match(/"\$HOOK_COUNT" -gt (\d+)/)?.[1] : NaN);
+  const known = Number.isInteger(cap) && cap > 0;
+  const score = !known ? 0 : count <= cap ? 100 : 30;
+  dimensions.push({ dim: 'D8a Hook count', value: known ? `${count} hooks(上限 ${cap})` : `${count} hooks(上限量不到)`, score, max: 100 });
 }
 
 // === D8b: Subagent presence(Anthropic best-practices: "one of the most powerful tools")===

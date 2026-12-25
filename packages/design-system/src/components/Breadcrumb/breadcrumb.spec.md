@@ -4,10 +4,10 @@ family: composite
 variants: {}
 sizes:
   sm:
-    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)"
+    when: "Dialog / panel / drawer 內;text-body(14)+ icon 16,標題照容器自己的(Dialog / Sheet 16,header-canonical.spec.md「5. Title typography」)。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)"
     world-class: ["Ant Design Breadcrumb"]
   md:
-    when: "預設 — 一般頁面 header;text-body(14)+ icon 16,建議配 text-h3(24)title"
+    when: "預設 — 頁首裡(標題 16,同上)或內容區大標題上方(配 text-h3(24));text-body(14)+ icon 16"
     world-class: ["Ant Design Breadcrumb default", "MUI Breadcrumbs", "Polaris Breadcrumbs"]
   lg:
     when: "Detail page hero / landing;text-body-lg(16)+ icon 20,建議配 text-h2(32)title"
@@ -42,6 +42,10 @@ Breadcrumb 顯示「當前頁面在資訊階層中的位置」，同時提供快
 - **頁面深度 ≥ 3 層**的資訊階層導覽（專案 / 子專案 / 任務，組織 / 團隊 / 成員 / 設定）
 - **檔案管理器類 UI**（folder 路徑）
 - **電商多層分類**（Home / Electronics / Phones / iPhone 15）
+
+### 和頁面標題怎麼放
+
+**預設:頁首放麵包屑,末位就是頁名,主區不再放大標題**(`../AppShell/app-shell.spec.md`「主區只有一塊內容時,不在主區重複放標題與說明」)。要再放一個大標題也可以,不禁止;字級搭配與「兩處同字」見「Title-breadcrumb-end 同步 canonical」。沒有頁首的獨立頁,麵包屑在內容頂端、下面接標題。user 2026-12-22:「10-008預設乙，但消費者想要再補上大標題也不限制吧？」
 
 ## 何時不用
 
@@ -91,7 +95,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 | `Breadcrumb` | 整個 nav 容器 | `<nav aria-label="麵包屑">`(讀屏名稱:`aria-label` prop → I18nProvider `breadcrumb.navigation` → 預設「麵包屑」)|
 | `BreadcrumbList` | items 清單 | `<ol>` flex row |
 | `BreadcrumbItem` | 單一項目容器 | `<li>` |
-| `BreadcrumbLink` | 可點擊路徑項（非當前）| `<a>` 或 Slot（支援 `asChild` 給 router Link）|
+| `BreadcrumbLink` | 可點擊路徑項（非當前）| `<a>` 或 Slot（支援 `asChild` 給 router Link）；沒有 `href` = `<span>`（「邊界案例」）|
 | `BreadcrumbPage` | 當前頁面（非 clickable）| `<span role="link" aria-disabled="true" aria-current="page">` |
 | `BreadcrumbSeparator` | 項目間分隔 | `<li role="presentation">` + `ChevronRight` icon |
 | `BreadcrumbEllipsis` | 省略中間路徑的 `⋯`（可點擊展開折疊路徑）| `<button type="button" aria-label="顯示折疊路徑">` + `MoreHorizontal`（消費 `ItemInlineActionButton` primitive，作為 DropdownMenuTrigger）|
@@ -102,19 +106,19 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 | Slot | Token | 原因 |
 |---|---|---|
-| 基底字體 | `text-body` (14px) | navigation 尺度的標準 |
+| 基底字體 | sm / md `text-body` (14px);lg `text-body-lg` (16px) | navigation 尺度的標準 |
 | 間距（items 之間，含 separator）| `gap-1` (4px) | 緊湊節奏，符合 breadcrumb 密集流動感（`breadcrumb.tsx` BreadcrumbList `<ol>`）|
 | **`BreadcrumbLink`（可點擊）預設** | `text-fg-secondary` | neutral-8, 提示「可互動但非焦點」 |
 | **`BreadcrumbLink` hover** | **`text-primary-hover`** | 藍字,**瞬間切換不做過渡**(owner = `tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色),明確回饋「點這個會有動作」 |
 | **`BreadcrumbPage`（當前）** | `text-foreground`（不加粗）| neutral-9 深色區分於 fg-secondary 的 links，但**不加粗**——加粗會讓 breadcrumb 最右端視覺過重，破壞「你從哪來 → 你在這」的流動感 |
 | **`BreadcrumbSeparator`** | `text-fg-muted` + `ChevronRight`,尺寸消費 `BREADCRUMB_ICON_SIZE`(`breadcrumb.tsx` SSOT,對齊 `uiSize.spec.md` Icon Size Tier)| 視覺降噪,separator 不搶焦點 |
 | **`BreadcrumbEllipsis`** | `text-fg-muted` + `MoreHorizontal`,消費 `ItemInlineActionButton` 固定 `size="md"`(不隨 BreadcrumbList size 變化)| 尺寸 SSOT 在 `inline-action.spec.md` 尺寸表;固定 md 的理由詳 `breadcrumb.tsx` |
-| **`BreadcrumbLink` / `BreadcrumbPage` `startIcon`** | `<Icon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden />` | 首項可放 Home icon,讓使用者一眼認出根層級。Consumer 只傳 `LucideIcon`,DS 統一管 size 消費 BREADCRUMB_ICON_SIZE SSOT — 對齊 `uiSize.spec.md` Icon Size Tier,**禁 consumer 傳 size prop**(避免寫死 drift)|
+| **`BreadcrumbLink` / `BreadcrumbPage` `startIcon`** | `<Icon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden />` | 首項可放 Home icon,讓使用者一眼認出根層級。Consumer 只傳 `LucideIcon`,DS 統一管 size 消費 BREADCRUMB_ICON_SIZE SSOT — 對齊 `uiSize.spec.md` Icon Size Tier,**禁 consumer 傳 size prop**(避免寫死 drift)。`asChild`(router Link)一樣用它:DS 把圖示畫進連結元素、排在字前面;不要把圖示放進連結的字裡(截斷層是一整塊,svg 會自成一行)|
 
 ## 對齊既有設計語言
 
 - **色彩三階層**（fg-secondary → foreground / primary-hover → fg-muted）跟 MenuItem / Tabs trigger / SegmentedControl 的三階層結構一致：**次要 → 主要（或 hover 強調） → 弱化**
-- **`primary-hover` 在 Breadcrumb 的用法是「互動時文字變藍」**——屬於全系統「瞬時互動高亮」色彩語言（連結 hover 換色 canonical 同族，`primary-hover` = 瞬時態專用階）。注意與「持續選中」分軌：選中規則（Tabs underline / Chip / SegmentedControl selected）自 2026-07-06 拍板起用 primary **base**（semantic.css「選中狀態」段 SSOT）——瞬時弱、持續強
+- **`primary-hover` 在 Breadcrumb 的用法是「互動時文字變藍」**——屬於全系統「瞬時互動高亮」色彩語言（連結 hover 換色 canonical 同族，`primary-hover` = 瞬時態專用階）。注意與「持續選中」分軌：選中規則（Tabs underline / Chip / SegmentedControl selected）自 2026-07-06 起(原記拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)用 primary **base**（semantic.css「選中狀態」段 SSOT）——瞬時弱、持續強
 - **分隔 icon 用 `ChevronRight`**（不用 `/` 字元）對齊 Button `endIcon` 的「方向指示」icon 選擇
 
 ---
@@ -123,9 +127,9 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ### `BreadcrumbLink`
 - **Default**：`text-fg-secondary`
-- **Hover**：`text-primary-hover`（使用者要求的核心互動）
+- **Hover**：`text-primary-hover`（原記「使用者要求的核心互動」,查無原話 —— 2026-12-19 改標 AI 推導,BL-269）
 - **Active/Click**：瀏覽器原生 `:active` 反饋，不特別覆寫
-- **Focus-visible**：全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus 規則）
+- **Focus-visible**：全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus 規則）
 - **Disabled**：通常 breadcrumb link 不會 disabled（如果需要，consumer 自己處理為 `BreadcrumbPage` 樣式）
 
 ### `BreadcrumbPage`
@@ -140,18 +144,13 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **Single-line canonical**:BreadcrumbList 預設 `flex-nowrap`,**不 wrap 到下一行**。路徑過長走中段折疊,非 multi-line wrap；如此保留單一由左至右的 ancestry scan path。
 
-當路徑層級太深(> 4–5 層)且容器寬度有限,world-class 作法是**中段折疊**:
+路徑超過 4 項(`maxItems`)就**折疊中段**:
 
 ```
-首頁 › ⋯ › 成員管理 › 權限設定
+首頁 › ⋯ › 權限設定
 ```
 
-**v1 現況**(consumer 手動):
-- 保留第一個 + 最後 1–2 items;中間用 `<BreadcrumbEllipsis>` 折疊
-- `<BreadcrumbEllipsis>` 消費 `ItemInlineActionButton` primitive(per inline-action.spec.md predicate + M1 SSOT 消費),`overlayTrigger=true` 內建 DropdownMenu open 視覺鎖
-- 包 `<DropdownMenuTrigger asChild>` 提供點 ⋯ 展開互動
-
-**v2 shipped Phase B**(2026-05-10):declarative `items` prop + `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)auto-collapse mode。Collapse 保留 root 與目前位置兩端，中段只透過 ellipsis 展開。
+**自動折疊**:用 `items` 或手寫子項都一樣 —— `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)。折疊保留 root 與目前位置兩端，中段點 ⋯ 展開。要自己控制折哪幾項時才手放 `<BreadcrumbEllipsis>`,外包 `<DropdownMenuTrigger asChild>`。
 
 ```tsx
 <BreadcrumbList
@@ -160,7 +159,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
     { label: '產品團隊', href: '/team' },
     { label: '成員管理', href: '/members' },
     { label: '權限', href: '/permissions' },
-    { label: '編輯角色' },  // 無 href → 自動 BreadcrumbPage(末位)
+    { label: '編輯角色' },  // 末位 → 自動 BreadcrumbPage(給了 href 也不會變成連結)
   ]}
   // maxItems={4}              // default
   // itemsBeforeCollapse={1}   // default
@@ -180,15 +179,13 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **Compositional 手動 ellipsis 注意**:compositional path 按位置自動分派 role(first=root / last=current / 其餘=middle,`breadcrumb.tsx` `cloneWithRole` 尊重顯式 role),手動 `<BreadcrumbItem><BreadcrumbEllipsis/></BreadcrumbItem>` 需顯式傳 `role="ellipsis"` 才拿到 shrink:0(否則按位置拿 middle / shrink:2);declarative `items` 與自動收合路徑由元件自動標 `role="ellipsis"`。
 
-**為何 flex-shrink hierarchy 不用 fixed max-width**:
-- 容器寬 / items 少 → 各 item 自然寬度,**不浪費剩餘空間**
-- 容器窄 / items 多 → 按 priority 縮(root 先 → middle → current 最後)
-- 都縮到 `min-w-0` 後 CSS `truncate` 開啟 + Tooltip 補完整文字
-- Root **也會** truncate(shrink:3 縮最積極)— 不是 `shrink-0`
+**為何 flex-shrink hierarchy 不用 fixed max-width**:容器寬或項目少時各項照自然寬,**不浪費剩餘空間**;容器窄時照上表的先後縮(`root` 也會截斷,不是 `shrink-0`)。每項最窄 24px(1.5rem),放不下的字截斷 + Tooltip 補完整文字。
 
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):
 - 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedText>`(`../../patterns/element-anatomy/truncated-text.spec.md`)— 與 DataTable 格、Tag 的截斷同一個 primitive(偵測機制詳 `breadcrumb.tsx`)
+- 一項裡並排兩塊以上、其中有標籤時(例:`<span>#12</span><span>北區</span>`)不自動包:它們是連結的直接子元素,中間 8px(`gap-2`)由連結給;要截斷就在連結裡自己放 `<TruncatedText>`。`items` 寫法照舊包。
 - 只在實際 truncate 時才顯 Tooltip — 沒被截斷不顯
+- 點提示不算點連結(`href` 與 `asChild` 同一條):不換頁、不觸發它的 `onClick`
 
 世界級對照:
 - **Material UI**:`maxItems=8` declarative auto-collapse(`maxItems = 8`,https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Breadcrumbs/Breadcrumbs.js#L90;no per-item width rule)
@@ -196,6 +193,8 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - Per-item width(flex-shrink hierarchy)無世界級 source 可考(**unverified**)— 本 DS 自有設計,依據詳上方「為何 flex-shrink hierarchy 不用 fixed max-width」
 
 ## Title-breadcrumb-end 同步 canonical(2026-05-10 新增)
+
+主區要不要放大標題見「何時用」的「和頁面標題怎麼放」;放了就照這裡。
 
 **Breadcrumb 末位 `<BreadcrumbPage>` 文字 = page title `<h2>` / `<h3>` / `<h4>` 內容**。兩處必共享同一頁面 identity，禁止同頁出現兩個互相矛盾的名稱。
 
@@ -206,7 +205,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **為何同字重複**:breadcrumb 末位是 a11y 階層 navigation 階梯末端(`aria-current="page"`);title h2/h3/h4 是同字**視覺大字 emphasis**。兩者各司其職:小字 breadcrumb 提供路徑 context,大字 title 提供 page identity。同 SSOT 兩 view。
 
-**禁止**:breadcrumb 末位用 `BreadcrumbLink`(parent path)+ title 才顯示 current page = breadcrumb 末位 ≠ title 內容 = 違反「禁止事項」段「最後一項不可是 `BreadcrumbLink`,必須用 `BreadcrumbPage`」+ 違反 world-class consensus。
+**禁止**:breadcrumb 末位用 `BreadcrumbLink`(parent path)、只靠 title 顯示目前頁 —— 末位就不等於 title 內容,也違反「禁止事項」的「最後一項不可是 `BreadcrumbLink`」。
 
 **同族**:側欄選中項 ↔ 頁面標頭也是同字,規則與例外住 `../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」,本段不重述。
 
@@ -215,7 +214,12 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 ## 邊界案例
 
 - **空值**:`items={[]}` 渲染空容器、空 label 渲染空節點(元件皆不 guard)— 沒有項目時 consumer 應條件性不渲染
-- **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`(輸出無 `href` 的 `<a>`,不可 focus / 不可導覽)
+- **組合寫法的 Fragment 與條件渲染**:`BreadcrumbItem` 可以用 Fragment 包(`map` 出「項目 + 分隔」成對的寫法),也可以條件渲染;DS 攤平後只認 `BreadcrumbItem`,分隔照自己的規則重排(`../../lib/flatten-children.ts`)
+- **中段項無 `href`**:declarative mode 僅末位自動轉 `BreadcrumbPage`;中段項無 `href` 仍渲染 `BreadcrumbLink`,輸出 `<span>`(長相不變,不可 focus / 不可導覽;2026-12-22 起,產品端回報;組合寫法 `<BreadcrumbLink>` 不給 `href` 同)。只給 `onClick` 鍵盤到不了 —— 要能點就給 `href`,或用 `asChild` 放自己的 router Link
+  - 為什麼不輸出沒有 `href` 的 `<a>`:它聚焦不了,DOM 的 `tabIndex` 卻讀到 0。對話框的焦點鎖(Radix FocusScope)用 `tabIndex >= 0` 找第一個與最後一個可 Tab 的元素([react-focus-scope 1.1.7 index.mjs](https://cdn.jsdelivr.net/npm/@radix-ui/react-focus-scope@1.1.7/dist/index.mjs) `getTabbableCandidates`),把它當成第一個 → 走到最後一欄按 Tab 要繞回它、放不上去,焦點停住
+  - 報讀不變:沒有 `href` 的 `<a>` 本來就不是連結(HTML 規格:「If the a element has no href attribute, then the element represents a placeholder for where a link might otherwise have been placed」,<https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element>),報讀只念文字,與 `<span>` 相同;不加 `role="link"`(那是當前頁 `BreadcrumbPage` 的語意)
+  - 世界級同:有 `href` 才輸出連結,否則 `<span>` / 純文字 —— Ant Design([useItemRender.js](https://cdn.jsdelivr.net/npm/antd@6.6.6/es/breadcrumb/useItemRender.js))、React Aria Components([Link.tsx](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/src/Link.tsx#L102))、Carbon([BreadcrumbItem.tsx](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Breadcrumb/BreadcrumbItem.tsx#L96-L106));Fluent UI v8 只給 `onClick` 也算連結([Breadcrumb.base.js](https://cdn.jsdelivr.net/npm/@fluentui/react@8.125.11/lib/components/Breadcrumb/Breadcrumb.base.js)),本 DS 不跟
+  - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-breadcrumb-no-href
 - **Loading / Error**:本元件無 loading / error state — 純 sync 展示元件;async 路徑載入時 consumer 以 Skeleton 取代整條(對齊 Steps 同類處理),路徑解析失敗的降級由 consumer own
 - **多語言長字串**:truncate 為 CSS 字元級裁切,不分語言(中英同規則),完整文字由 Tooltip 補(見 truncate canonical)
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。separator / hierarchy 不在本檔另立支援決策。
@@ -234,7 +238,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 ## anatomy story 結構
 
-互動 `Inspector`(切 `size` / `showHomeIcon` / `pathLength` / `maxItems` / collapse 設定,即時看路徑深度 × 折疊行為)搭配 `CollapseMatrix` / `SizeMatrix` / `ColorMatrix` / `StateBehavior` 結構矩陣,完整覆蓋 collapse 策略 × size × 當前頁狀態的決策維度。
+互動 `Inspector`(切 `size` / `showHomeIcon` / `pathLength` / `maxItems` / collapse 設定,即時看路徑深度 × 折疊行為)搭配 `SizeMatrix` / `ColorMatrix` 結構矩陣,完整覆蓋 collapse 策略 × size × 當前頁狀態的決策維度。
 
 ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節點的 default / hover / focus 色彩矩陣,採 fg-muted → fg-secondary → foreground 的 DS 內部資訊階層。
 
@@ -251,21 +255,18 @@ ColorMatrix 已建:展示 BreadcrumbLink / Page / Separator / Ellipsis 四種節
 
 **ARIA / Pattern**:結構為原生 HTML(nav + ol + li + a/span),a11y 來自原生 HTML 語意(`asChild` 用 Radix Slot 只合併 prop、不管理焦點 / ARIA / 鍵盤;truncate Tooltip 與 collapse DropdownMenu 各自帶自身 a11y)— 外層 `<nav aria-label="麵包屑">`(可經 `aria-label` 或 I18nProvider 換字)、當前頁 `<span role="link" aria-disabled="true" aria-current="page">`、分隔符 `aria-hidden`(不進無障礙樹)。對齊 [WAI-ARIA Breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/)。
 
-**為何當前頁加 `role="link" aria-disabled="true"`**:BreadcrumbPage 是「被 disable 的連結」— 把它標記成連結家族(`role="link"`)讓螢幕閱讀器把整條 breadcrumb 念成同一個連結序列,再以 `aria-disabled="true"` 告知不可操作(對齊 shadcn/ui Breadcrumb canonical `BreadcrumbPage`:`role="link" aria-disabled="true" aria-current="page"`,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/breadcrumb.tsx#L52-L58)。WAI-ARIA APG 允許 current 用 link + `aria-current`(「The link to the current page has aria-current set to page.」https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/breadcrumb/breadcrumb-pattern.html#L46-L47),shadcn 加 `aria-disabled` 是合理增強。
+**為何當前頁加 `role="link" aria-disabled="true"`**:標成連結家族,螢幕閱讀器才把整條 breadcrumb 念成同一個連結序列;`aria-disabled="true"` 再告知不可操作。寫法同 shadcn/ui 的 `BreadcrumbPage`(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/breadcrumb.tsx#L52-L58);WAI-ARIA APG 也允許 current 用 link + `aria-current`(https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/breadcrumb/breadcrumb-pattern.html#L46-L47)。
 
 **Keyboard 行為**:
 
 - Tab — 逐個 link 導覽
 - Enter — navigate
 
-**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（`outline: 2px solid var(--ring)`，往外 2px；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
-
-**驗證**:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。
+**Focus**:聚焦時顯示焦點框;`BreadcrumbLink` 與 `BreadcrumbEllipsis` 按鈕（消費 `ItemInlineActionButton`）都吃全域 `:focus-visible` 外描邊（往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」；元件不寫任何 class，對齊全系統 focus-visible canonical，見上方「互動狀態」段）。連結逐個依序成為 tab stop,不攔截焦點(無 focus trap — breadcrumb 是序列式導覽,trap 反而是無障礙 bug)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `app-shell.spec.md`
-- `dialog.spec.md`
 - `steps.spec.md`

@@ -37,7 +37,7 @@
  *      還沒搬的就是這樣。第二階段的 14 顆 2026-11-11 已全部搬完,這條改由 --selftest 的夾具 --fixture-parked-gap 守著);
  *      原料 / 共用刻度不搬家,`target` 只能等於 `home`。
  *   C4 新名字完整出現在登記的那份規格裡(整個名字比對);既有在規格裡完全找不到的,列已知名單 `known.missingSpec`,只能變短。
- *   C5 有寬鬆密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔。已知名單 `known.missingRestore`。
+ *   C5 有寬鬆密度覆寫就要有回復,而且覆寫、回復、預設值同一個檔;深色主題覆寫也跟預設值同檔;直接寫色碼的顏色要有深色值(原料色階與寫了 `retain` 的除外)。已知名單 `known.missingRestore`。
  *   C6 元件樣式檔有進對外彙總檔(`styles/tokens.css`)或被設計系統程式匯入 —— 2026-05-26 事故(產品拿不到值、版面跑掉)。
  *      原本另有一支本機收工(Stop)時提醒的 hook `check_orphan_ds_css.sh`,2026-11-18 退場(knowledge-prune H-R3),
  *      這條只剩本閘負責(CI verify-static 必跑)。跟那支比:較嚴 —— 只認真的 import / @import(彙總檔註解裡寫了路徑不算)、
@@ -88,9 +88,11 @@
  *   node scripts/gates/static/token-creation-invariant.mjs --selftest   對照組:每一條各自注入違規、確認紅的是它而且指名;每條也有一筆該綠的
  *   node scripts/gates/static/token-creation-invariant.mjs --inventory  列出需要登記的名字、它對到的列、宣告處與讀者資料夾(搬家時用)
  * 純讀檔比對,不開瀏覽器、不量時間;機器快慢不影響結果。
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」 sha:599719e64484
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」 sha:599719e64484
- * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」 sha:f7ba7833ff27
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**主人決定三件事:住處、名字開頭、說明它的規格。**」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「新名字先登記才放行(閘 C1、C2)。」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#擺放 「**原料、共用刻度**:`tokens/<類別>/`。」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#判斷流程(新增或檢查一個值時,照順序問三題) 「寫不出來就還不是共用(分類表該列的 `secondReader` / `scale`,閘 C2 強制)」
+ * @implements packages/design-system/src/tokens/orphan-tokens.spec.md#Orphan Token 分類設計原則(retire vs structural-keep SSOT) 「本檔每類標題裡的反引號字 = 分類表 `retention` 的鍵」
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, posix } from 'node:path'
@@ -99,14 +101,16 @@ import { execFileSync } from 'node:child_process'
 import ts from 'typescript'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup } from '../../lib/token-registry-lookup.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** C10 的相容政策(唯一判斷住 scripts/lib/compat-policy.mjs);讀不到回 error,由 C10 判紅 */
 function loadCompatPolicy() {
   try { return { compatPolicy: readCompatPolicy(REPO), compatPolicyError: null } } catch (e) { return { compatPolicy: null, compatPolicyError: String(e.message) } }
 }
-// 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-NEW-1),這裡照舊匯出
+// 分類表的位置與查法住 scripts/lib/token-registry-lookup.mjs(只查名字的腳本不必 import 整支閘;BL-340「閘的輸入縮到真的讀的」),這裡照舊匯出
 export { DS_ROOT, REGISTRY_PATH, isPrefixRow, lookup }
 const AGGREGATOR = 'styles/tokens.css'
 /** 主人規格的點名句開頭(C7 丙;寫法定義住 token-system.spec.md「誰可以讀」) */
@@ -138,7 +142,7 @@ export function readWorkingFiles() {
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: REPO, maxBuffer: 512 * 1024 * 1024, ...opts })
 /** main 的檔案快照(一次 cat-file --batch);拿不到 ref → 丟例外(呼叫端判紅)。 */
 export function readFilesAt(ref) {
-  const list = git(['ls-tree', '-r', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' }).split('\n').filter(isScannable)
+  const list = splitNulPaths(git(['ls-tree', '-r', '-z', '--name-only', ref, '--', DS_ROOT, 'apps'], { encoding: 'utf8' })).filter(isScannable)
   const out = git(['cat-file', '--batch'], { input: list.map((p) => `${ref}:${p}`).join('\n') + '\n' })
   const files = new Map()
   let off = 0, i = 0
@@ -238,7 +242,7 @@ function blockOf(stack) {
 }
 
 function scanCss(text) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const src = maskComments(text, { kind: 'css' })
   const lineAt = (i) => src.slice(0, i).split('\n').length
   const decls = [], reads = [], utilities = new Map()
   // fallback:`var(--x, 預設)` 這種讀法自帶一份預設值(C3 後備值不分家,2026-11-16)
@@ -353,6 +357,7 @@ const NS_UTILS = {
   color: ['bg', 'text', 'border', 'border-t', 'border-b', 'border-l', 'border-r', 'border-x', 'border-y', 'border-s', 'border-e', 'ring', 'ring-offset', 'outline', 'fill', 'stroke', 'divide', 'from', 'via', 'to', 'caret', 'accent', 'decoration', 'shadow', 'placeholder', 'inset-ring'],
   radius: ['rounded', 'rounded-t', 'rounded-b', 'rounded-l', 'rounded-r', 'rounded-s', 'rounded-e', 'rounded-tl', 'rounded-tr', 'rounded-bl', 'rounded-br', 'rounded-ss', 'rounded-se', 'rounded-es', 'rounded-ee'],
   font: ['font'], text: ['text'], opacity: ['opacity'], shadow: ['shadow'], ease: ['ease'], animate: ['animate'],
+  scroller: ['bg-scroller'], // semantic.css 的 `@utility bg-scroller-*`:`--scroller-surface` ↔ `bg-scroller-surface`
 }
 
 export function buildModel(files) {
@@ -655,6 +660,13 @@ export function runChecks(ctx) {
       if (!list.some((x) => x.block === 'density-md' && x.path === d.path)) missingRestore.push(n)
     }
   }
+  // C5(寫死的顏色要有深色值,2026-12-22 BL-842):直接寫色碼的顏色不會跟著主題翻,深色畫面會是亮色那一份。
+  // 原料色階(class = raw)不算:哪個主題用哪一格由語意色挑。兩個主題本來就同一個值的(品牌色)在分類表寫保留類別 `retain`。
+  for (const [n, list] of m.globalDecls) {
+    const light = list.find((d) => d.block === 'root' && /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl|oklch|oklab|lab|lch|hwb)a?\([^)]*\))$/i.test(d.value ?? ''))
+    if (!light || list.some((d) => d.block === 'theme-dark') || ownRow(n)?.retain || ownRow(n)?.class === 'raw') continue
+    P.C5.push(`${n} 只有亮色的值(${light.value},${dsRel(light.path)}:${light.line})—— 改成 var(--color-…) 跟著色階翻,或在同一個檔的 [data-theme="dark"] 補深色值`)
+  }
   ratchet(P.C5, 'missingRestore', [...new Set(missingRestore)], known.missingRestore, ctx.mainRegistry?.known?.missingRestore, ctx.mainRegistry, (n) => `${n} 有寬鬆密度覆寫,但同一個檔的「鎖回標準密度」段沒有它`)
 
   // C6
@@ -950,7 +962,7 @@ const LABEL = {
   C2: 'C2 新名字有自己的一列、理由、住處;元件的值的開頭與規格住處',
   C3: 'C3 宣告的檔案 = 登記的住處;原料 / 共用刻度住 tokens/;元件的值住主人資料夾(搬家中 / 執行期寫值除外,後者每個寫它的檔都在 home);後備值不分家',
   C4: 'C4 新名字完整出現在登記的規格裡;既有缺漏只能變短',
-  C5: 'C5 寬鬆密度覆寫有回復、覆寫與預設同檔',
+  C5: 'C5 寬鬆密度覆寫有回復、覆寫與預設同檔、寫死的顏色有深色值',
   C6: 'C6 樣式檔有進對外彙總檔或被程式匯入',
   C7: 'C7 誰可以讀(產品讀 / 產品不寫 / 設計系統讀原料 / 元件的值主人規格點名 ↔ 分類表)',
   C9: 'C9 不該有全系統的名字:只有主人自己在讀、主人以外沒有人寫、又不切換(含甲:唯一讀者只在程式裡量值)/ 只當同檔公式的中間值卻沒寫明(乙)/ 沒有任何讀者(丙;寫了保留類別 retain 的不算)',
@@ -1055,6 +1067,10 @@ function selftest() {
     ['C5', true, '--table-row-sm', '拿掉一顆的回復', () => run({ files: withFiles({ [DT]: files.get(DT).replace(/(\[data-density="md"\][^{]*\{[\s\S]*?)--table-row-sm:[^;]*;/, '$1') }) })],
     ['C5', true, '--tab-height-sm', '把覆寫放到另一個檔', () => run({ files: withFiles({ [`${DS_ROOT}/tokens/layoutSpace/layoutSpace.css`]: `${files.get(`${DS_ROOT}/tokens/layoutSpace/layoutSpace.css`)}\n[data-density="lg"] { --tab-height-sm: 2.5rem; }\n` }) })],
     ['C5', false, '--table-row-sm', '現況', () => run({})],
+    ['C5', true, '--fixture-light-only', '寫死色碼、沒有深色值', () => run({ files: appendRoot('--fixture-light-only: #8c8c8c;') })],
+    ['C5', false, '--fixture-both', '寫死色碼、同一個檔有深色值', () => run({ files: withFiles({ [UI]: `${files.get(UI)}\n:root { --fixture-both: #8c8c8c; }\n[data-theme="dark"] { --fixture-both: #595959; }\n` }) })],
+    ['C5', false, '--fixture-scale', '跟著色階翻', () => run({ files: appendRoot('--fixture-scale: var(--color-neutral-6-opaque);') })],
+    ['C5', false, '--brand', '品牌色兩主題同一個值(分類表寫了保留類別)', () => run({})],
     // C6
     ['C6', true, 'components/FixtureOrphan/orphan.css', '假造一個沒被匯入的元件樣式檔', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/orphan.css`]: '.x { color: red; }\n' }) })],
     ['C6', false, 'components/FixtureOrphan/orphan.css', '同一個檔被元件程式匯入', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/orphan.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/orphan.tsx`]: "import './orphan.css'\nexport const x = 1\n" }) })],
@@ -1199,7 +1215,8 @@ function selftest() {
         ['C10', true, '--color-brand', '刪掉指向產品可讀本尊的 Tailwind 轉接名(bg-brand)', () => run({ files: dropDecl(SEM, '--color-brand') })],
         ['C10', true, '--spacing-tree-indent-md', '刪掉樹狀縮排的轉接名(本尊 --tree-indent-* 產品可讀)', () => run({ files: dropDecl(UI, '--spacing-tree-indent-md') })],
         ['C10', true, '--radius-sm', '刪掉產品可讀的圓角刻度(@theme 裡直接給值的那種)', () => run({ files: dropDecl(RAD, '--radius-sm') })],
-        ['C10', false, '--motion-duration-surface', '刪掉 product: no 的動畫時長(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        ['C10', true, '--motion-duration-surface', '刪掉產品可讀的動畫時長(產品自己的動效讀它)', () => run({ files: dropDecl(MO, '--motion-duration-surface') })],
+        ['C10', false, '--field-border-width', '刪掉 product: no 的欄位框線寬(產品不讀,刪是設計系統內部的事)', () => run({ files: dropDecl(UI, '--field-border-width') })],
         // 相容政策(scripts/lib/compat-policy.mjs):0.x 同一版刪、不要求版本欄;1.0 以後兩個版本必填且不同
         ['C10', false, '--brand', '0.x:同樣刪掉兩顆,分類表 retired 登記了原話(不要求版本欄,同一版刪)', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand'), entry('--color-brand')]) })],
         ['C10', false, '--brand', '0.x:寫了 deprecatedIn = removedIn(同一版刪)也綠 —— 2026-11-15 前這格是紅', () => run({ files: noBrandBoth, registry: withRetired([entry('--brand', { deprecatedIn: '0.1.0-beta.149', removedIn: '0.1.0-beta.149' }), entry('--color-brand')]) })],

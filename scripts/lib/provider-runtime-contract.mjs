@@ -344,13 +344,6 @@ export function buildProviderDiscoveryPolicy(registry) {
   return { schemaVersion: 1, ...policy }
 }
 
-export function buildProviderLifecycle(registry) {
-  return {
-    schemaVersion: 1,
-    retiredProviders: structuredClone(registry.canonical.retiredProviders || []),
-  }
-}
-
 // This function is the one semantic implementation used by both the development Ajv validator
 // and the dependency-free clean-plugin facade. Keeping it free of filesystem/package imports makes
 // cross-record behavior identical in every runtime instead of relying on mutation-test sampling.
@@ -657,13 +650,6 @@ export function validateHookRegistrationSemantics(registrations) {
       for (const descriptor of group.hooks) {
         const identity = `hook:${descriptor.hook}`
         if (descriptors.has(identity)) throw new Error(`${event} contains duplicate/ambiguous descriptor ${identity}; combine its matcher into one canonical registration`)
-        const peerRequirements = (descriptor.requires || []).filter((requirement) => requirement === 'peer-review-binding' || requirement === 'peer-cli')
-        if (peerRequirements.length && typeof descriptor.reviewSkill !== 'string') {
-          throw new Error(`${event}/${descriptor.hook} peer requirements must declare the reviewSkill they consume`)
-        }
-        if (!peerRequirements.length && descriptor.reviewSkill !== undefined) {
-          throw new Error(`${event}/${descriptor.hook} reviewSkill is allowed only with a peer requirement`)
-        }
         // activation telemetry-opt-in 讓入口在遙測關閉時整群不派工(scripts/run-provider-hook.mjs 前段)。
         // 只准標在只寫遙測、輸出只供診斷的 hook 上:標在任何會擋或會送 context 的閘上 = 遙測一關閘就沒了。
         if (descriptor.activation !== undefined && descriptor.outputMode !== 'diagnostic') {

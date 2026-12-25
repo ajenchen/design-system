@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
  * 量測頁(scripts/lib/ds-source-harness.mjs compileDsCss)產出的主題變數 = 真實建置會產出的那一份(BL-394)。
  *
  * 為什麼有這支(2026-12-09 協調者實測):overlay-placement-invariant --shots 重拍的頭像特寫裡,沒照片的頭像是方形;
@@ -12,7 +11,7 @@
  * @gate-contract
  *   保證: (1) 靜態:DS 原始碼(.ts / .tsx)裡每個 `var(--x)` 的 --x 只要是 DS 樣式 `@theme` 區塊宣告的主題變數,compileDsCss 編出的 CSS
  *         就有 `--x:` 宣告(量測頁與真實建置同一份變數);(2) 瀏覽器:量測頁(DS 原始碼打包進空白頁 + compileDsCss)與 Storybook
- *         (Avatar 展示「備援顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
+ *         (Avatar 展示「頭像內容與缺少資料時的顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
  *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1。
  *       --selftest(對照組):compileDsCss 以修前的候選法(cssVars: false)重編 —— 靜態那一層必須紅、而且指名 --radius-full;
  *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
@@ -29,19 +28,20 @@ import path from 'node:path'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from '../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness } from '../lib/ds-source-harness.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? null
 // 量具真的在讀的錨:BL-394 那一顆變數必須同時被解析成主題變數、也在原始碼的 var() 引用裡讀到(讀不到 = 解析壞了,儀器失效)
 const ANCHOR_VAR = '--radius-full'
-const STORY = { title: 'Design System/Components/Avatar/展示', name: '備援顯示' }
+const STORY = { title: 'Design System/Components/Avatar/展示', name: '頭像內容與缺少資料時的顯示' }
 const AVATAR_SEL = '[data-avatar-size="40"]'
 
 /** DS 樣式(.css)裡 `@theme` 區塊(含 inline / static)宣告的變數名 */
 export function themeVariables(cssTexts) {
   const out = new Set()
   for (const css of cssTexts) {
-    const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const text = maskComments(css, { kind: 'css' })
     for (const m of text.matchAll(/@theme\b[^{]*\{/g)) {
       let depth = 1
       let i = m.index + m[0].length

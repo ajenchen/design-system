@@ -7,7 +7,6 @@ import {
 export const PRODUCT_TEMPLATE_PROJECTION_ROOT = 'template/ds-product-template'
 export const CLOSED_TREE_MATERIALIZER_ENGINE = 'closed-tree-copy-v1'
 export const CLOSED_TREE_TRANSFORM_POLICY = 'byte-exact'
-export const SHARED_INSTRUCTION_MATERIALIZER_ID = 'shared-instruction-v1'
 
 function invariant(condition, message) {
   if (!condition) throw new Error(message)

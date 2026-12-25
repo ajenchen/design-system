@@ -1,17 +1,18 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「已定案、只知會、過程紀錄一律不放。」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page` 產生骨架、AI 只填說明區塊」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「整頁的字(產生器寫死的字與 AI 填的說明都算)」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「不用術語」 sha:b73bdf882e3f
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」 sha:b73bdf882e3f
-// @implements-reviewed 2026-12-16: 段落第 1 點把決策題目標版本的來源從待辦標題的「目標 版號」改成待辦那一項排程欄的「排 版號」(同一個值只留一種讀法,判定在 scripts/gates/static/user-review-page.mjs decisionVersion → scripts/lib/schedule-deferral.mjs scheduledVersionLabel);本檔引的句子沒變,判定不用改
-// @implements-reviewed 2026-12-15: 段落第 1 點改成「每一題標目標版本」「頁上可以有別版的題目」(BL-540 依 source[2] 撤回「別版的待決題不放」;判定在 scripts/gates/static/user-review-page.mjs);同日第 1 點再加一句「DS repo 專用」與使用端替代做法(出貨檔不指使用端沒有的產生器);本檔引的句子沒變,判定不用改
-// @implements-reviewed 2026-12-08: 段落加了第 6 點「頁面要有手機版面」(新增 layoutProblems 判定)與「整頁的字…中文人話」(本檔不判字,見 textOnlyRules);原有兩條引文的判定不用改
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只知會、過程紀錄一律不放」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「這幾種頁與檢視頁同樣由 `node scripts/gates/static/user-review-page.mjs --page --out=<html>` 產生骨架、AI 只填說明區塊」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「批次收尾要 user 拍板 / 檢視時,做一份全新 artifact(新路徑 = 新網址),不在舊確認頁或總覽頁追加。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「用傳檔工具送頁也擋(手機的檔案檢視只顯示原始碼,圖也帶不過去)」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「禁止只丟代號」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「整頁的字(產生器寫死的字與 AI 填的說明都算)」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「不用術語」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「頁面要有手機版面:在手機上照螢幕寬度排版,不是把桌面寬度縮小顯示,長字(路徑、網址、識別碼)要換行,不撐出橫向捲動。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「字要夠大:內文至少 16px,圖說與出處等小字至少 14px。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「重點要一眼看得到:決策題的「要你回」放進醒目的黃底區塊。」
 // 接手(meta-patterns M7 子規則「接手不取代」):本檔是「只准 AI 填 ai-note 區」的守門,與產生器同一段規則;逐句標記見 scripts/gates/static/user-review-page.mjs 檔頭。
 // @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁
 //
@@ -22,8 +23,9 @@
 //     同一張圖只放一次、頁面引用的圖檔(img/<內容 sha256>.png)跟頁面一起發且沒被換、樣式支援淺色 / 深色 / 未設、頁面大小與內嵌圖數在上限內;
 //     沒有機器標記卻像檢視頁的頁 → 擋(手寫的檢視頁就是 2026-12-07 那次放了 8 項不該放的來源)。給 user 看的頁一律要帶標記,
 //     「像不像檢視頁」只是沒帶標記時的攔截網,所以寧寬勿窄(錯擋 = 改由產生器出頁,不會漏給)。
-//   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create。
-//   不受保護(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、上傳素材(upload_asset)、Netlify 預覽連結本身 —— 見 scripts/gates/static/user-review-page.mjs 檔頭。
+//   受保護的發布路:claude-artifacts publish_version / publish_files / edit_version、Claude Docs batch / update / create、
+//   傳檔工具 SendUserFile(BL-725:檢視頁 / 決策頁的 .html 用傳檔送 → 擋,不論是不是產生器出的)。
+//   不受保護(hook 掛不上或判不到內容):聊天回覆裡的圖與連結、推播、上傳素材(upload_asset)、傳檔送的圖或文字檔(不是 .html)、Netlify 預覽連結本身 —— 見 scripts/gates/static/user-review-page.mjs 檔頭。
 //
 // 頁面格式(由 scripts/gates/static/user-review-page.mjs 產生,AI 只准改 ai-note 區塊裡的字):
 //   <meta name="ds-review-page" content="v1;repo=<絕對路徑>;head=<40 碼 sha>;digest=<sha256>">
@@ -50,10 +52,46 @@ export const MANIFEST_RELATIVE = 'governance-runtime/review-page/manifest.json'
 export const REVIEW_PAGE_WORDS = /檢視頁|發版前檢視|給你檢視|請你檢視|要你檢視|審視|決策頁|審核|查證|核對頁|對照頁|研究頁|確認頁|總覽頁|發版前|拍板|要你決定|要你看|要你確認|給你看|給你確認|請你看|請你確認|請確認|基準圖|可以改|改前改後|前後對照/
 /** ai-note 區塊裡不准出現的東西:圖、連結、內嵌框、媒體(圖與連結只能由產生器放進骨架:--images / --preview)。 */
 export const AI_NOTE_MEDIA = /<\s*(?:img|a|iframe|video|audio|picture|source|svg|object|embed|link|image|use)\b|\b(?:href|src|srcset|poster|data)\s*=|url\s*\(|https?:\/\/|data:[a-z]+\//i
-/** 本 hook 判的發布工具;參數形狀照 claude-artifacts 的工具說明(publish_version.content / publish_files.files[].path / edit_version.edits[].new_text)。 */
-export const PUBLISH_TOOLS = Object.freeze(['mcp__claude-artifacts__publish_version', 'mcp__claude-artifacts__publish_files', 'mcp__claude-artifacts__edit_version'])
+/**
+ * Claude Code 內建的發布工具(BL-725;參數形狀照工具說明;files / root / edits 不在同版 sdk-tools.d.ts 的 ArtifactInput 裡):
+ * action(不寫 = publish)、file_path(整頁)、title / description、url(蓋掉那個舊網址)、edits(局部改)、
+ * files(一起發的檔:發布路徑 → 來源檔;null = 拿掉、{ artifact } = 從別的 artifact 複製)、root(files 相對路徑的起點)。
+ * 起因:發布的路逐支寫死在四個地方(這裡、hook 的 case、登記表 matcher、派工入口),內建這一支四處都沒有 ——
+ * 同一頁用 SendUserFile 送 exit 2、用 Artifact 發 exit 0(2026-12-22 規格核對實測)。
+ */
+export const ARTIFACT_TOOL = 'Artifact'
+/**
+ * 本 hook 判的發布工具 → 判定讀的參數(派工入口 scripts/run-provider-hook.mjs 照這張表轉交,不另抄欄位;少一欄 = 閘看不到)。
+ * 其餘形狀照 claude-artifacts 的工具說明(publish_version.content / publish_files.files[].path / edit_version.edits[].new_text)。
+ * 加一支發布工具:這張表、hook 的 case、registrations.json 的 matcher 與派工入口的前置判斷都要認得 —— 漏一處,
+ * test_check_review_page_publish.sh「每一種發布工具都跑三面」會指名紅(它的工具清單就是這張表)。
+ */
+export const PUBLISH_TOOL_FIELDS = Object.freeze({
+  'mcp__claude-artifacts__publish_version': Object.freeze(['title', 'content', 'slug']),
+  'mcp__claude-artifacts__publish_files': Object.freeze(['title', 'files', 'slug']),
+  'mcp__claude-artifacts__edit_version': Object.freeze(['title', 'edits', 'slug']),
+  [ARTIFACT_TOOL]: Object.freeze(['action', 'title', 'description', 'file_path', 'file_paths', 'files', 'root', 'edits', 'url']),
+})
+export const PUBLISH_TOOLS = Object.freeze(Object.keys(PUBLISH_TOOL_FIELDS))
 /** Claude Docs 的寫入工具:文件不能當檢視頁(檢視頁只准由產生器出、以 artifact 發布),像檢視頁 → 擋。 */
 export const DOCS_TOOLS = Object.freeze(['mcp__claude_ai_Claude_Docs__batch', 'mcp__claude_ai_Claude_Docs__update', 'mcp__claude_ai_Claude_Docs__create'])
+/**
+ * BL-467:Claude Docs 的 connector 名每個環境不同(claude.ai 雲端 = claude_ai_Claude_Docs;桌面 app 這一台 = 1a59c906-04da-521d-bda7-7f71b9f9e01c),
+ * 寫死上面三個全名的時候,桌面 app 的 mcp__1a59c906-…__update 根本派不到這支閘。改認形狀:任何 server、工具名剛好是 batch / update / create。
+ * 代價(照實):別的 connector 若也有剛好叫 batch / update / create 的工具,也會被當 Docs 判 —— 只在內容寫著像檢視頁的字時才擋(寧寬勿窄,
+ * 與 REVIEW_PAGE_WORDS 同一取捨);2026-12-20 本機 session 的工具清單裡只有 Docs 這三支符合。派工那一層(Claude 設定檔的 matcher)由
+ * providers.json claude adapter.hookView.matcherAliases 的三個 `^mcp__.+__<名>$` 投影出去,入口 scripts/run-provider-hook.mjs 用同一份別名判。
+ */
+export const DOCS_TOOL_SHAPE = /^mcp__.+__(?:batch|update|create)$/
+export function isDocsTool(toolName) {
+  return typeof toolName === 'string' && (DOCS_TOOLS.includes(toolName) || DOCS_TOOL_SHAPE.test(toolName))
+}
+
+/**
+ * 傳檔工具(BL-725;參數形狀照工具說明:{ files: [路徑字串], caption, status, display })。檢視頁 / 決策頁不准用它送:手機的檔案檢視
+ * 只顯示 html 原始碼,頁面旁的圖檔也不會一起過去(2026-12-19 同一份決策頁這樣送了兩次,user 都看不到圖)。只判 .html / .htm。
+ */
+export const SEND_FILE_TOOL = 'SendUserFile'
 
 /** 一頁 html 的上限:整份 ≤ 4 MiB、內嵌圖(data: URI)少於 50 個。產生器的圖是頁面旁的獨立檔(BL-446),這兩個數字只擋把圖塞回 html 的頁。 */
 export const REVIEW_PAGE_MAX_BYTES = 4 * 1024 * 1024
@@ -119,6 +157,15 @@ export const pageItemIds = (html) => [...String(html).matchAll(/data-review-item
  * manifest = { head, skeletonDigest, ids: [...] }(產生器寫的);currentHead = 產生頁面的那個 repo 現在的 HEAD(null = 讀不到)。
  * readImage(src) → Buffer | null:讀頁面旁的圖檔(img/<sha256>.png,相對頁面);沒給 → 頁上有圖檔就紅(驗不到圖不當成有圖)。
  */
+/** 產生器在還沒填的說明區塊裡放的提示,都用這幾個字開頭;留著就是沒填(user 會原樣看到)。 */
+export const AI_NOTE_PLACEHOLDER = '請寫:'
+/** 純函式:說明區塊沒填(空的,或還留著產生器的提示)。 */
+export function unfilledNoteProblems(html) {
+  return [...String(html).matchAll(NOTE_BODY)].flatMap(([, id, body]) => {
+    const text = textOf(body).trim()
+    return !text || text.startsWith(AI_NOTE_PLACEHOLDER) ? [`「${id}」的說明還沒填(${text ? `還留著「${text.slice(0, 12)}…」` : '空的'})—— user 會原樣看到,填好再發`] : []
+  })
+}
 export function pageProblems(html, manifest, { currentHead = null, readImage = null } = {}) {
   const marker = parseMarker(html)
   if (!marker) return ['頁面沒有 ds-review-page 機器標記 —— 檢視頁要由 scripts/gates/static/user-review-page.mjs 產生,不手寫']
@@ -137,7 +184,7 @@ export function pageProblems(html, manifest, { currentHead = null, readImage = n
     const hit = AI_NOTE_MEDIA.exec(body)
     if (hit) problems.push(`ai-note:${id} 區塊裡有圖或連結(「${hit[0]}」)—— 說明區塊只准放字;圖與連結由產生器放進骨架(--images / --preview)`)
   }
-  problems.push(...themeProblems(html), ...layoutProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
+  problems.push(...unfilledNoteProblems(html), ...themeProblems(html), ...layoutProblems(html), ...decisionAskProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
   return problems
 }
 
@@ -164,12 +211,41 @@ export function jargonProblems(html) {
   })
 }
 
-/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)。 */
+// 字級(propose-options SKILL「給 user 的決策頁」第 6 點「字要夠大」;BL-725,2026-12-19 user「字太小了」):內文 ≥ 16px、任何寫死的字級 ≥ 14px。
+// 只判樣式裡寫死的 px;圖裡的字由 AI 照手機寬度畫(failure-class-registry textOnlyRules)。
+export const REVIEW_PAGE_MIN_BODY_PX = 16
+export const REVIEW_PAGE_MIN_TEXT_PX = 14
+/** 純函式:字級 —— body 的字 ≥ REVIEW_PAGE_MIN_BODY_PX、任何 font / font-size 的 px ≥ REVIEW_PAGE_MIN_TEXT_PX。 */
+export function fontSizeProblems(css) {
+  const out = []
+  const body = /(?:^|[}\s])body\s*\{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const bodyPx = /font(?:-size)?\s*:\s*(?:[a-z-]+\s+)*?(\d+(?:\.\d+)?)px/i.exec(body)?.[1]
+  if (!bodyPx || Number(bodyPx) < REVIEW_PAGE_MIN_BODY_PX) out.push(`頁面字太小:內文要至少 ${REVIEW_PAGE_MIN_BODY_PX}px,現在 ${bodyPx ? bodyPx + 'px' : '沒寫(瀏覽器預設不一定夠大)'} —— 產生器 PAGE_STYLE 的 body`)
+  for (const m of css.matchAll(/font(?:-size)?\s*:\s*(?:[a-z-]+\s+)*?(\d+(?:\.\d+)?)px/gi)) {
+    if (Number(m[1]) < REVIEW_PAGE_MIN_TEXT_PX) { out.push(`頁面字太小:「${m[0]}」小於 ${REVIEW_PAGE_MIN_TEXT_PX}px —— 圖說、出處等小字也要在手機上看得清楚(產生器 PAGE_STYLE)`); break }
+  }
+  return out
+}
+
+/** 純函式:決策題(有 data-decision-version 的那一項)的說明裡要有「要你回」的醒目區塊(class="ask"),不是整段同一種純文字。 */
+export function decisionAskProblems(html) {
+  const page = String(html)
+  const out = []
+  for (const m of page.matchAll(/<section data-review-item="([^"]+)">([\s\S]*?)<\/section>/g)) {
+    if (!m[2].includes('data-decision-version')) continue
+    const id = m[1]
+    const note = new RegExp(`<!--ai-note:${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-->([\\s\\S]*?)<!--/ai-note:`).exec(m[2])?.[1] ?? ''
+    if (!/<[a-z]+[^>]*\sclass="[^"]*\bask\b[^"]*"[^>]*>[\s\S]*?\S[\s\S]*?<\//i.test(note)) out.push(`決策題「${id}」的說明沒有「要你回」的醒目區塊 —— 要你回什麼寫在 class="ask" 的區塊裡(黃底),不跟其他字混成同一種純文字`)
+  }
+  return out
+}
+
+/** 純函式:手機版面 —— 有沒有 viewport、長字會不會換行(REVIEW_PAGE_LAYOUT)、字夠不夠大(fontSizeProblems)。 */
 export function layoutProblems(html) {
   const page = String(html)
   const head = /<head[^>]*>([\s\S]*?)<\/head>/i.exec(page)?.[1] ?? ''
   const css = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')
-  return REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/gates/static/user-review-page.mjs renderPage / PAGE_STYLE)`)
+  return [...REVIEW_PAGE_LAYOUT.filter(([where, re]) => !re.test(where === 'head' ? head : css)).map(([, , what]) => `頁面沒有手機版面:缺 ${what} —— 產生器的骨架(scripts/gates/static/user-review-page.mjs renderPage / PAGE_STYLE)`), ...fontSizeProblems(css)]
 }
 
 /** 純函式:頁面樣式有沒有支援淺色 / 深色 / 未設三種(REVIEW_PAGE_THEME),有沒有寫死色值。 */
@@ -259,7 +335,7 @@ export function figureProblems(html, manifest) {
       if (!hit.length) out.push(`「${id}」同機量測有 ${f.measured.length} 張場景超過門檻(${f.measured.slice(0, 3).join('、')}${f.measured.length > 3 ? ' …' : ''}),頁上沒有它的前後圖`)
       const lost = [...(f.shown ?? []).filter((file) => !onPage.has(file)), ...(f.refs ?? []).filter((file) => !refs.has(file))]
       if (hit.length && lost.length) out.push(`「${id}」產生器放的前後圖被拿掉:${lost.join('、')}`)
-    } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖:[^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
+    } else if (!/<[^>]+\bdata-no-figure\b[^>]*>\s*沒有圖[:：][^<]+/.test(section) || typeof f.none !== 'string' || !f.none.startsWith('沒有圖:')) {
       out.push(`「${id}」沒有前後圖,也沒寫機器理由「沒有圖:…」`)
     }
   }
@@ -307,10 +383,56 @@ export function publishedTexts(toolName, input, readFile) {
       add(`edits[${i}].new_text`, e.new_text)
       add(`edits[${i}].old_text`, e.old_text)
     }
+  } else if (toolName === ARTIFACT_TOOL) {
+    const unknownShape = artifactToolTexts(input, readFile, add, published)
+    if (unknownShape) return { texts, unknownShape }
   } else {
     return { texts, unknownShape: `不認得的工具 ${toolName}` }
   }
   return { texts, unknownShape: null, published }
+}
+
+const HTML_FILE_RE = /\.html?$/i
+/** 純函式:內建 Artifact 這一次呼叫會不會送出頁面。讀 / 列清單 / 釘選 / 傳素材 → 不會;不認得的動作帶著 .html → 當成會(寧寬勿窄)。 */
+export function artifactPublishes(input) {
+  if (!input || typeof input !== 'object') return true
+  if (input.action === undefined || input.action === null || input.action === 'publish') return true
+  return [input.file_path, ...(Array.isArray(input.file_paths) ? input.file_paths : [])].some((p) => typeof p === 'string' && HTML_FILE_RE.test(p))
+}
+/** 內建 Artifact:把要判的文字加進 add、一起發的檔加進 published。回形狀不認得的原因(null = 認得)。 */
+function artifactToolTexts(input, readFile, add, published) {
+  if (!artifactPublishes(input)) return null
+  add('title', input.description)
+  if (input.root !== undefined && typeof input.root !== 'string') return 'Artifact.root 不是字串'
+  const pages = [] // [發布路徑, 本機路徑]
+  if (input.file_path !== undefined) {
+    if (typeof input.file_path !== 'string' || !input.file_path) return 'Artifact.file_path 不是路徑字串'
+    pages.push(['index.html', input.file_path]) // 整頁:不看副檔名(.md 也會被畫成頁面)
+  }
+  for (const p of Array.isArray(input.file_paths) ? input.file_paths : []) if (typeof p === 'string' && HTML_FILE_RE.test(p)) pages.push([p, p])
+  if (input.files !== undefined && input.files !== null) {
+    if (typeof input.files !== 'object') return 'Artifact.files 不是「發布路徑 → 來源檔」的對照'
+    const local = (p) => (input.root && !isAbsolute(p) ? join(input.root, p) : p)
+    const entries = Array.isArray(input.files) ? input.files.map((f) => [typeof f === 'string' ? f : f?.as ?? f?.path, f]) : Object.entries(input.files)
+    for (const [served, source] of entries) {
+      if (source === null || (typeof source === 'object' && source.artifact !== undefined)) continue // 拿掉 / 從別的 artifact 複製(html 不能這樣複製)
+      const path = typeof source === 'string' ? source : (source?.from ?? source?.path)
+      if (typeof served !== 'string' || typeof path !== 'string' || !path) return `Artifact.files 的「${String(served)}」沒有本機來源路徑`
+      published.set(posix.normalize(served), local(path))
+      if (HTML_FILE_RE.test(served) || HTML_FILE_RE.test(path)) pages.push([served, local(path)])
+    }
+  }
+  // 整頁一定來自 file_path / files(工具說明);都沒有 = 只改名或工具自己會退回,只看標題
+  for (const [label, path] of pages) {
+    const text = readFile(path)
+    if (text === null) return `讀不到 ${path}`
+    add(label, text)
+  }
+  if (input.edits !== undefined) {
+    if (!Array.isArray(input.edits)) return 'Artifact.edits 不是陣列'
+    allStrings(input.edits).forEach((s, i) => add(`edits#${i}`, s))
+  }
+  return null
 }
 
 /**
@@ -326,23 +448,36 @@ export function allStrings(value, out = []) {
 }
 
 export function guardDecision(toolName, input, deps) {
-  if (DOCS_TOOLS.includes(toolName)) {
+  if (isDocsTool(toolName)) {
     if (!input || typeof input !== 'object') return { block: true, message: `檢視頁發布檢查判不到 ${toolName} 的內容(tool_input 不是物件)—— 改 review-page-guard.mjs 的 guardDecision` }
     const all = allStrings(input).join('\n')
     const hit = all.match(REVIEW_PAGE_WORDS) ?? (all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:') ? [REVIEW_ITEM_ATTR] : null)
     if (!hit) return { block: false, message: '' }
     return { block: true, message: `Claude Docs 文件寫著「${hit[0]}」—— 給 user 看 / 拍板的內容不放 Docs:一律由 node scripts/gates/static/user-review-page.mjs --page 產生、以 artifact 整頁發布(項目由機器從 PR 差異算,排除理由要驗得過)。規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
+  if (toolName === SEND_FILE_TOOL) {
+    if (!input || typeof input !== 'object' || !Array.isArray(input.files)) return { block: true, message: '檢視頁發布檢查判不到這次傳檔的內容(SendUserFile 沒有 files 陣列)。工具參數形狀變了 → 改 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs 的 guardDecision。' }
+    for (const file of input.files) {
+      if (typeof file !== 'string') return { block: true, message: '檢視頁發布檢查判不到這次傳檔的內容(SendUserFile.files 有不是路徑字串的項目)—— 改 review-page-guard.mjs 的 guardDecision。' }
+      if (!/\.html?$/i.test(file)) continue
+      const text = deps.readFile(file)
+      if (text === null) return { block: true, message: `檢視頁發布檢查讀不到要傳的 ${file} —— 判不到是不是檢視頁,不當成不是。` }
+      const all = `${input.caption ?? ''}\n${text}`
+      const hit = parseMarker(text) ? [REVIEW_PAGE_MARKER] : all.match(REVIEW_PAGE_WORDS)
+      if (hit) return { block: true, message: `要傳的 ${file} 是給 user 看 / 拍板的頁(「${hit[0]}」)—— 不用傳檔送:手機的檔案檢視只顯示原始碼,頁面旁的圖也不會一起過去。改由 node scripts/gates/static/user-review-page.mjs --page(只有決策題加 --decisions-only)產生、--verify-page 驗過、以新的 artifact 發布,再到 artifact 網址用手機寬度看一次。規則正本 propose-options SKILL「給 user 的決策頁」。` }
+    }
+    return { block: false, message: '' }
+  }
   if (!PUBLISH_TOOLS.includes(toolName)) return { block: false, message: '' }
   const { texts, unknownShape, published } = publishedTexts(toolName, input, deps.readFile)
   // 參數形狀不認得 = 判不到這一頁是不是檢視頁;量不到不當成沒有(M37 第八種形狀)→ 擋並指名要改的地方
   if (unknownShape) return { block: true, message: `檢視頁發布檢查判不到這次發布的內容(${unknownShape})。工具參數形狀變了 → 改 packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs 的 publishedTexts。` }
-  const isEdit = toolName === 'mcp__claude-artifacts__edit_version'
+  const isEdit = toolName === 'mcp__claude-artifacts__edit_version' || (toolName === ARTIFACT_TOOL && Array.isArray(input.edits) && input.edits.length > 0)
   const all = texts.map((t) => t.text).join('\n')
   const hasMarker = all.includes(`name="${REVIEW_PAGE_MARKER}"`) || all.includes(REVIEW_ITEM_ATTR) || all.includes('<!--ai-note:')
   if (isEdit) {
     if (!hasMarker && !REVIEW_PAGE_WORDS.test(all)) return { block: false, message: '' }
-    return { block: true, message: '檢視頁不用 edit_version 局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/gates/static/user-review-page.mjs --page 再用 publish_version / publish_files 整頁發布(局部改判不到整頁的項目集合)。' }
+    return { block: true, message: '檢視頁不用 edit_version(或 Artifact 的 edits)局部改:改帳本理由或 ai-note 說明後,重跑 node scripts/gates/static/user-review-page.mjs --page 再整頁發布(局部改判不到整頁的項目集合)。' }
   }
   const pages = texts.filter((t) => t.label !== 'title')
   const marked = pages.filter((t) => parseMarker(t.text))
@@ -352,6 +487,9 @@ export function guardDecision(toolName, input, deps) {
     return { block: true, message: `這頁寫著「${word}」卻不是機器產生的檢視頁。給 user 看 / 拍板的頁一律由 node scripts/gates/static/user-review-page.mjs --page 產生(候選由 PR 差異算、排除理由要機器驗得過),AI 只補 ai-note 區塊的說明;規則正本 propose-options SKILL「給 user 的決策頁」。` }
   }
   const problems = []
+  // 新頁 = 新網址(SKILL「給 user 的決策頁」規則那一句;feedback_propose_discipline.md Sub-rule 10):帶 slug(內建 Artifact 是 url)= 蓋掉舊網址那一份
+  const reused = ['slug', 'url'].find((field) => typeof input[field] === 'string' && input[field])
+  if (reused) problems.push(`帶了 ${reused}(蓋掉舊網址那一份)—— 檢視頁 / 決策頁每一份都發成新的 artifact(不帶 slug、base_version、url),頁首用 --follows=<舊網址> 寫接續哪一份`)
   for (const page of marked) {
     const marker = parseMarker(page.text)
     const repo = marker.repo && isAbsolute(marker.repo) ? marker.repo : null
@@ -394,13 +532,21 @@ if (isMain && process.argv[2] === 'digest') {
   process.stdout.write(`${skeletonDigest(readFileSync(process.argv[3], 'utf8'))}\n`)
   process.exit(0)
 }
+// publish-tools:逐行印本 hook 判的 artifact 發布工具名(hook 測試照它逐支跑三面,不另抄一份工具清單)
+if (isMain && process.argv[2] === 'publish-tools') {
+  process.stdout.write(`${PUBLISH_TOOLS.join('\n')}\n`)
+  process.exit(0)
+}
 if (isMain && process.argv[2] === 'hook') {
   let payload
   try { payload = JSON.parse(readFileSync(0, 'utf8')) } catch (e) {
     process.stderr.write(`檢視頁發布檢查讀不到 hook 輸入(${e.message})—— 量不到不當成通過\n`)
     process.exit(2)
   }
-  const { block, message } = guardDecision(payload?.tool_name ?? '', payload?.tool_input, defaultDeps)
+  // 傳檔與內建 Artifact 的路徑可以是相對的(相對 session 的工作目錄,不是這支 hook 的)
+  const readFile = (p) => defaultDeps.readFile(typeof payload?.cwd === 'string' && payload.cwd ? resolve(payload.cwd, p) : p)
+  const readBinary = (p) => defaultDeps.readBinary(typeof payload?.cwd === 'string' && payload.cwd ? resolve(payload.cwd, p) : p)
+  const { block, message } = guardDecision(payload?.tool_name ?? '', payload?.tool_input, { ...defaultDeps, readFile, readBinary })
   if (block) { process.stderr.write(`${message}\n`); process.exit(2) }
   process.exit(0)
 }

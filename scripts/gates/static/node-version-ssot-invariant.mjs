@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements infra/governance/protected-root-classification.json#entries.id=root-node-version 「Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify」 sha:0e5969612003
+ * @implements infra/governance/protected-root-classification.json#entries.id=root-node-version 「Canonical Node.js version read by every workflow setup-node step, the dev container, and Netlify」
  * Node 版本唯一出處閘(2026-11-28,0.1.0-beta.153,TRACKER R96)
  *
  * @gate-contract
@@ -43,6 +43,8 @@
  * N5 兩份 netlify.toml 不寫 `NODE_VERSION`:DS 的 Netlify 讀 base 目錄(repo 根)的 `.node-version`;產品端升級送不進根目錄受管檔,
  *    所以範本 netlify.toml 改寫「在 Netlify UI 設站台環境變數 NODE_VERSION = scripts/.node-version 的值」並指名 scripts/.node-version
  *    (說明不准消失)。根與範本都不准有 `.nvmrc` / `.tool-versions`,範本根也不准有 `.node-version`(升級不會更新它 = 會漂的第二份)。
+ *    範本 `.gitlab-ci.yml`(BL-576,地端 GitLab;範本專屬、升級不更新)同理:image 寫 `node:${NODE_VERSION}`(GitLab CI/CD 變數 =
+ *    scripts/.node-version 的值,前面可接內部 registry 路徑),不寫死版號,而且說明裡指名 scripts/.node-version。
  * N6 兩份 package.json 的 `engines.node` 是消費者範圍 `>=X.Y.Z`,必須涵蓋正本(X.Y.Z ≤ 正本)。
  * N7 範本 README 的雲端 Setup script 恰好一個 bash 區塊、而且是短版:指令只有 1 行、最後一個指令是 `exec bash scripts/cloud-setup.sh`
  *    (獨立一行或接在 `||` / `&&` / `;` 後;判的是「最後交給受管腳本」這件事,不是那一行的形狀)、不寫死版號
@@ -68,10 +70,12 @@ const WORKFLOW_DIRS = ['.github/workflows', `${TEMPLATE_ROOT}/.github/workflows`
 const expectedVersionFile = (workflowPath) => (workflowPath.startsWith(`${TEMPLATE_ROOT}/`) ? PRODUCT_COPY : CANONICAL_PATH)
 const DEVCONTAINERS = ['.devcontainer/devcontainer.json', `${TEMPLATE_ROOT}/.devcontainer/devcontainer.json`]
 const NETLIFY = ['netlify.toml', `${TEMPLATE_ROOT}/netlify.toml`]
+const GITLAB_CI = `${TEMPLATE_ROOT}/.gitlab-ci.yml`
 const PACKAGES = ['package.json', `${TEMPLATE_ROOT}/package.json`]
 const SECOND_SOURCES = ['.nvmrc', '.tool-versions', `${TEMPLATE_ROOT}/.nvmrc`, `${TEMPLATE_ROOT}/.tool-versions`, `${TEMPLATE_ROOT}/.node-version`]
 const README = `${TEMPLATE_ROOT}/README.md`
 export const CLOUD_SETUP = 'scripts/cloud-setup.sh'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「雲端環境設定貼上的那段,最短可行就是 1 行(交給受管的安裝腳本),所以上限也是它」
 const MAX_SETUP_SCRIPT_COMMANDS = 1
 
 // 量過的映像 → 映像設定裡的 NODE_VERSION(2026-11-28 以 --measure-image 讀 mcr.microsoft.com:amd64 / arm64 都是 24.14.0)。
@@ -98,7 +102,7 @@ export function loadFiles(root = REPO) {
     const abs = join(root, path)
     if (existsSync(abs)) files.set(path, readFileSync(abs, 'utf8'))
   }
-  for (const path of [CANONICAL_PATH, PRODUCT_COPY, ...DEVCONTAINERS, ...NETLIFY, ...PACKAGES, ...SECOND_SOURCES, README, CLOUD_SETUP]) read(path)
+  for (const path of [CANONICAL_PATH, PRODUCT_COPY, ...DEVCONTAINERS, ...NETLIFY, GITLAB_CI, ...PACKAGES, ...SECOND_SOURCES, README, CLOUD_SETUP]) read(path)
   for (const dir of WORKFLOW_DIRS) {
     for (const name of readdirSync(join(root, dir)).filter((f) => /\.ya?ml$/.test(f)).sort()) read(`${dir}/${name}`)
   }
@@ -204,6 +208,14 @@ export function checkNodeVersionSsot(files) {
       violations.push(`N5 ${path}: 少了「在 Netlify UI 設站台環境變數 NODE_VERSION = ${PRODUCT_COPY} 的值」的說明(產品端唯一能釘 Netlify 的做法)`)
     }
   }
+  {
+    const text = files.get(GITLAB_CI)
+    const images = [...String(text ?? '').matchAll(/^[ \t]*image:[ \t]*(\S+)/gm)].map((m) => m[1].replace(/^(['"])(.*)\1$/, '$2'))
+    if (text === undefined) violations.push(`N5 ${GITLAB_CI}: 讀不到(儀器失效)`)
+    else if (!images.length || images.some((image) => !/(?:^|\/)node:\$(?:\{NODE_VERSION\}|NODE_VERSION)$/.test(image))) {
+      violations.push(`N5 ${GITLAB_CI}: image 要是 node:\${NODE_VERSION}(CI/CD 變數 = ${PRODUCT_COPY} 的值),實際 ${JSON.stringify(images)};寫死版號 = 升級不會更新的第二份`)
+    } else if (!text.includes(PRODUCT_COPY)) violations.push(`N5 ${GITLAB_CI}: 少了「NODE_VERSION = ${PRODUCT_COPY} 的值」的說明`)
+  }
   for (const path of SECOND_SOURCES) if (files.has(path)) violations.push(`N5 ${path}: 第二份 Node 版本出處,刪掉(DS 只留根 .node-version、產品端只留 ${PRODUCT_COPY})`)
 
   for (const path of PACKAGES) {
@@ -289,6 +301,8 @@ function selftest() {
       const path = firstWith(NETLIFY[1], PRODUCT_COPY)
       f.set(path, f.get(path).split('\n').filter((line) => !line.includes(PRODUCT_COPY) && !line.includes('NODE_VERSION')).join('\n'))
     }, '少了'],
+    ['N5', '範本 .gitlab-ci.yml 的 image 寫死版號', (f) => f.set(GITLAB_CI, f.get(GITLAB_CI).replace('image: node:${NODE_VERSION}', 'image: node:24.14.0'))],
+    ['N5', '範本 .gitlab-ci.yml 拿掉「NODE_VERSION = scripts/.node-version」的說明', (f) => f.set(GITLAB_CI, f.get(GITLAB_CI).split(PRODUCT_COPY).join('the Node version file'))],
     ['N5', '多一份 .nvmrc', (f) => f.set(`${TEMPLATE_ROOT}/.nvmrc`, '24.14.0\n')],
     ['N5', '範本根再放一份 .node-version(升級不會更新它)', (f) => f.set(`${TEMPLATE_ROOT}/.node-version`, '24.14.0\n')],
     ['N6', 'engines 下限高過正本', (f) => {

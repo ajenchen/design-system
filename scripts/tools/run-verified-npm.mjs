@@ -168,7 +168,8 @@ export async function runVerifiedNpm({
   environment = process.env,
   runner = spawnSync,
   runtimeFactory = prepareVerifiedExactNpmRuntime,
-  // BL-582 規格核對必修 1(0.1.0-beta.167):替「宣告另一版認證 npm 的樹」產鎖檔時用那一版跑(範本:DS 鎖 11.21.3、範本宣告消費端契約 11.19.0)。
+  // BL-582 規格核對必修 1(0.1.0-beta.167):替「宣告另一版認證 npm 的樹」產鎖檔時用那一版跑(167 的範本:DS 鎖 11.21.3、範本宣告消費端契約 11.19.0;
+  // 168 起兩者同版,範本產鎖檔照樣指定、走根鎖檔那一版)。
   // 只給 `install --package-lock-only`;版本要認證、tarball SHA-512 綁 verified-exact-npm-runtime.mjs 提交的值。跑完照舊比
   // 「產出鎖檔的 npm 契約 = 實際跑的 runtime」,目標樹宣告的 npm 跟這一版不同就紅。不給 = DS 根鎖檔那一版(原行為)。
   npmVersion = null,

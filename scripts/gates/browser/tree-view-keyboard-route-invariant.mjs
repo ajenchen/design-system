@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「**整棵樹在 Tab 路上只佔一站**:列上 roving tabindex —— 停靠點那一列 `tabIndex=0`,其餘列、所有列上的按鈕、展開箭頭、勾選框都是 `-1`。」 sha:31f1d0c4255f
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤導覽 「**整棵樹在 Tab 路上只佔一站**:列上 roving tabindex —— 停靠點那一列 `tabIndex=0`,其餘列、所有列上的按鈕、展開箭頭、勾選框都是 `-1`。」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#展開/收合 「只做按鈕自己的事:**不選取**該列」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#A11y 預設 「換焦點只重畫離開與進入的那兩列,各一次(BL-819)」
  * @gate-contract
  *   保證: TreeView(設計規格「工程團隊樹」)用真按鍵量時,整棵樹在 Tab 路上只佔一站、列上的按鈕只能用 → / ← 走到、
- *         從列或按鈕上 Tab 一下就離開整棵樹,鍵盤焦點在列上時該列的隱藏按鈕看得到(待辦總帳 B9 路線乙),淺色與深色各一輪
+ *         從列或按鈕上 Tab 一下就離開整棵樹,鍵盤焦點在列上時該列的隱藏按鈕看得到(待辦總帳 B9 路線乙),
+ *         按列上的按鈕(滑鼠點、鍵盤 Enter)只做按鈕自己的事、不改選取;淺色與深色各一輪
  *   紅: --selftest 注入舊路線的四個形狀(每列主格塞一顆可 Tab 的按鈕、document capture 吞掉 → / ← 與列上的可見字元、動作格釘成 opacity 0),
- *       S1 / T1 / R1 / V1 / K1 在兩個主題都必須紅;少一條沒紅 → exit 1;story 開不起來或建置比原始碼舊 = exit 2(不算通過)
+ *       P1 另在按鍵當下把資料夾收合再展開(= 樹共用的 context 換了一份,每一列都重畫);A1 另在按按鈕時替它點一下那一列(= 以前按鈕也會選取);
+ *       S1 / T1 / R1 / V1 / K1 / P1 / A1 在兩個主題都必須紅;少一條沒紅 → exit 1;story 開不起來或建置比原始碼舊 = exit 2(不算通過)
  *   綠: 沒弄壞時必須綠;story 經 openStory 等渲染完成 + 版面靜止才量,按鍵後等影格(rAF)再讀焦點,隱藏按鈕的透明度
  *       以 waitForFunction 等到過渡跑完才判(不量過渡中間值);Tab 次數是實按數出來的,不是從 DOM 結構推算
  *
@@ -37,6 +41,11 @@
  *   L1 ← 在葉節點 Alice → 回到 Frontend;← 在展開的 Frontend → 收合(aria-expanded=false);→ 再展開、焦點留在 Frontend
  *   K1 列上打字跳位(2026-09-29 N46;W3C APG Tree View "Type a character"):b → Bob、a → Alice(繞回)、f → Frontend、e → Engineering、
  *      快打「al」→ Alice、「alx」沒有 → 不動;對照組把列上的可見字元在 document 捕獲階段吞掉(= 2026-09-29 前沒有打字跳位)→ 必紅
+ *   P1 列上按一次 ↓ → 只有離開與進入的兩列重畫、各一次(BL-819:焦點列與停靠點放在整棵樹共用的 context 時,每一列都重畫兩次,
+ *      500 列實量 1000 次、正式建置約 103ms)。量**次數**不量毫秒:次數跟機器快慢無關,四列的樹就分得出「兩列」與「全部」。
+ *      次數從 React 的 commit 通知讀(__REACT_DEVTOOLS_GLOBAL_HOOK__;正式建置也會叫),同 data-table-scroll-cost.mjs 的入口
+ *
+ *   A1 選著 Bob:滑鼠點 Alice 的「重新命名」、關掉之後再用鍵盤 Enter 按同一顆 → 兩次對話框都打開(按鈕自己的事有做)、選的還是 Bob
  *
  * 對照組 `--selftest`:注入舊路線的三個形狀 —— 在每一列的主格裡塞一顆可 Tab 的按鈕(= 別列的按鈕在 Tab 路上)、
  * 在 document 捕獲階段吞掉 → / ←(= 方向鍵進不了按鈕)、把動作格釘成 opacity 0(= 焦點在列裡時按鈕仍隱藏)。
@@ -95,13 +104,39 @@ const BREAK_BACK_TO_OLD_ROUTE = () => {
     // K1 的舊形狀(2026-09-29 前):列上打字沒有任何處理 —— 把可見字元吞掉,焦點不動
     if (e.key.length === 1 && e.key !== ' ' && e.target?.closest?.('[data-tree-row]')) e.stopImmediatePropagation()
   }, true)
+  // A1 的舊形狀:按列上的按鈕同時選取那一列(替它點一下主格)
+  document.addEventListener('click', (e) => {
+    const row = e.target?.closest?.('[data-tree-actions]')?.closest('[data-tree-row]')
+    if (row) row.querySelector('[role="gridcell"]').click()
+  }, true)
   new MutationObserver(apply).observe(document, { childList: true, subtree: true })
   apply()
+}
+
+// P1 的計數器:每次 commit 走一遍這次動到的 fiber,數 TreeItem 真的跑過 render 的次數。
+// 判定同 React DevTools:fiber 跟它的 alternate 是不同一份、而且 flags 帶 PerformedWork(1)才算重畫;child 沒換 = 那棵子樹整個跳過,不往下走。
+const COUNT_TREE_ITEM_RENDERS = () => {
+  const PERFORMED_WORK = 1
+  window.__treeItemRenders = {}
+  const walk = (fiber) => {
+    for (let f = fiber; f; f = f.sibling) {
+      const prev = f.alternate
+      if (f.type?.displayName === 'TreeItem' && prev && (f.flags & PERFORMED_WORK) !== 0) {
+        const id = f.memoizedProps.id
+        window.__treeItemRenders[id] = (window.__treeItemRenders[id] ?? 0) + 1
+      }
+      if (!prev || f.child !== prev.child) walk(f.child)
+    }
+  }
+  const hook = window.__REACT_DEVTOOLS_GLOBAL_HOOK__ ??= { supportsFiber: true, renderers: new Map(), inject: () => 1, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {} }
+  const previous = hook.onCommitFiberRoot
+  hook.onCommitFiberRoot = function (...args) { previous?.apply(this, args); walk(args[1].current.child) }
 }
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+await page.addInitScript(COUNT_TREE_ITEM_RENDERS)
 if (SELFTEST) await page.addInitScript(BREAK_BACK_TO_OLD_ROUTE)
 
 let instrumentFailure = null
@@ -264,8 +299,8 @@ const runTheme = async (theme) => {
   // 1 秒內連打的字算同一串(「ba」→ 沒有名字以 ba 開頭 → 不動),這裡要驗的是四個**獨立**的單字跳位;這不是「等版面穩定」的固定睡眠,
   // 是被驗的性質本身有時間窗(M37:量測必須照性質的定義,不是照機器速度)。快打那一步反過來用 30ms 間隔,證明累積真的成串。
   const typed = []
-  for (const k of ['b', 'a', 'f', 'e']) { await page.waitForTimeout(1100); await press(k); await settled(); typed.push(await where()) }
-  await page.waitForTimeout(1100)
+  for (const k of ['b', 'a', 'f', 'e']) { await page.waitForTimeout(1100); await press(k); await settled(); typed.push(await where()) } // 固定等待:被驗的就是打字累積的 1 秒窗
+  await page.waitForTimeout(1100) // 固定等待:同上
   await page.keyboard.type('al', { delay: 30 })
   await settled()
   typed.push(await where())
@@ -307,6 +342,46 @@ const runTheme = async (theme) => {
   ck(`V3${tag} 滑鼠點 Bob → 焦點在 Bob、不畫框;Tab 1 下離開`,
     clicked === 'row:bob' && !!clickRing && !clickRing.fv && (clickRing.style === 'none' || clickRing.width === 0) && afterClick === 'after',
     `${clicked} ${JSON.stringify(clickRing)} → Tab → ${afterClick}`)
+
+  // A1 列上的按鈕只做自己的事。放在 P1 前面:P1 的對照組會把 Frontend 收起來,之後就沒有 Alice 可以按
+  const selectedRow = () => page.evaluate((treeSel) => [...document.querySelectorAll(`${treeSel} [data-tree-row][aria-selected="true"]`)].map((r) => r.dataset.treeRow).join(','), TREE)
+  const opened = () => page.waitForFunction(() => !!document.querySelector('[role="dialog"]')?.contains(document.activeElement), null, { timeout: 5_000 }).then(() => true, () => false)
+  const escaped = async () => {
+    await press('Escape')
+    const gone = await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 5_000 }).then(() => true, () => false)
+    await settled()
+    return gone
+  }
+  await page.click(`${TREE} [data-tree-row="bob"] [role="gridcell"]`)
+  const picked = await selectedRow()
+  await page.hover(`${TREE} [data-tree-row="alice"]`)
+  await page.click(`${TREE} [data-tree-row="alice"] [data-tree-actions] [aria-label="重新命名"]`)
+  const byMouse = { opened: await opened(), selected: await selectedRow(), closed: await escaped() }
+  const returnedTo = await where()
+  await press('Enter')
+  const byKey = { opened: await opened(), selected: await selectedRow(), closed: await escaped() }
+  ck(`A1${tag} 選著 Bob,按 Alice 的「重新命名」(滑鼠、鍵盤 Enter)→ 對話框打開、選的還是 Bob`,
+    picked === 'bob' && returnedTo === 'action:alice:重新命名' && [byMouse, byKey].every((r) => r.opened && r.selected === 'bob' && r.closed),
+    `先選 ${picked} / 滑鼠 ${JSON.stringify(byMouse)} / 關掉後焦點 ${returnedTo} / 鍵盤 ${JSON.stringify(byKey)}`)
+
+  // P1 換焦點只重畫兩列(BL-819)。焦點先放好、等畫面靜下來才歸零,只數這一下 ↓ 造成的
+  await page.evaluate((treeSel) => document.querySelector(treeSel).querySelector('[data-tree-row="eng"]').focus(), TREE)
+  await settled()
+  await page.evaluate(({ treeSel, selftest }) => {
+    window.__treeItemRenders = {}
+    if (!selftest) return
+    // 對照組:這一下按鍵同時把 Frontend 收合再展開 —— 展開狀態住在整棵樹共用的 context,等於回到「每一列都重畫」
+    document.addEventListener('keydown', () => {
+      for (let i = 0; i < 2; i++) document.querySelector(treeSel)?.querySelector('[data-tree-row="frontend"] [data-tree-chevron]')?.click()
+    }, { capture: true, once: true })
+  }, { treeSel: TREE, selftest: SELFTEST })
+  await press('ArrowDown')
+  await settled()
+  const movedTo = await where()
+  const renders = await page.evaluate(() => window.__treeItemRenders)
+  ck(`P1${tag} 按一次 ↓ 只重畫離開與進入的兩列、各一次`,
+    movedTo === 'row:frontend' && Object.keys(renders).length === 2 && renders.eng === 1 && renders.frontend === 1,
+    `${movedTo} / 重畫次數 ${JSON.stringify(renders)}`)
 }
 
 try {
@@ -330,8 +405,8 @@ if (instrumentFailure) {
 const 失敗 = results.filter((r) => !r.通過)
 
 if (SELFTEST) {
-  // 對照組要紅在對的地方:S1(多出停靠點)、T1(Tab 出不去)、R1(方向鍵進不了按鈕)、V1(按鈕仍隱藏),兩個主題都要
-  const mustFail = ['S1', 'T1', 'R1', 'V1', 'K1']
+  // 對照組要紅在對的地方:S1(多出停靠點)、T1(Tab 出不去)、R1(方向鍵進不了按鈕)、V1(按鈕仍隱藏)、A1(按按鈕也選取),兩個主題都要
+  const mustFail = ['S1', 'T1', 'R1', 'V1', 'K1', 'P1', 'A1']
   const missed = []
   for (const theme of ['light', 'dark']) {
     for (const id of mustFail) {
@@ -339,7 +414,7 @@ if (SELFTEST) {
       if (!r || r.通過) missed.push(`${id}[${theme}]`)
     }
   }
-  if (missed.length === 0) { console.log(`\n✓ selftest:舊路線的三個形狀讓 ${mustFail.length * 2} 條該紅的全紅了,量具會紅`); process.exit(0) }
+  if (missed.length === 0) { console.log(`\n✓ selftest:舊路線的形狀讓 ${mustFail.length * 2} 條該紅的全紅了,量具會紅`); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西,綠燈不能當證據`)
   process.exit(1)
 }

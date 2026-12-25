@@ -6,15 +6,19 @@ import {
   Folder, FileText, FileCode, Image, Settings,
   MoreVertical, Plus, Trash2, Link2, Copy,
   type LucideIcon,
+  RefreshCw,
 } from 'lucide-react'
 import { TreeView, TreeItem, TreeItemMoveItems } from './tree-view'
 import type { StepResult } from './tree-step-navigation'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Field, FieldError, FieldGroup, FieldLabel, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
+import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 import { Select } from '@/design-system/components/Select/select'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
@@ -30,7 +34,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '呈現可展開的階層資料，支援選取、鍵盤導覽與拖放重排。資料具有父子關係且使用者需要逐層瀏覽資料夾、文件或分類時使用。' } },
+    docs: { description: { component: '逐層展開資料夾、文件或分類。可選取項目，也可以用鍵盤或拖曳重新排列。資料只有一層、以後也不會再分時用清單，要比較金額、日期等欄位時用 DataTable。' } },
   },
 }
 export default meta
@@ -41,6 +45,7 @@ type Story = StoryObj
 
 export const FileBrowser: Story = {
   name: '檔案瀏覽',
+  parameters: { docs: { description: { story: '用左右鍵展開或收起資料夾。滑過截短的檔名可查看全名。' } } },
   render: () => (
     // @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
     <div className="w-[300px] border border-divider rounded-md bg-surface overflow-hidden py-2">
@@ -49,7 +54,7 @@ export const FileBrowser: Story = {
           <TreeItem id="components" icon={Folder} label="components">
             <TreeItem id="button" icon={FileCode} label="Button.tsx" />
             <TreeItem id="input" icon={FileCode} label="Input.tsx" />
-            <TreeItem id="dialog" icon={FileCode} label="Dialog.tsx" />
+            <TreeItem id="dialog" icon={FileCode} label="ProjectNotificationSettingsDialog.tsx" />
           </TreeItem>
           <TreeItem id="utils" icon={Folder} label="utils">
             <TreeItem id="cn" icon={FileCode} label="cn.ts" />
@@ -387,11 +392,7 @@ export const Stepper: Story = {
     docs: {
       description: {
         story:
-          '商家開通收款帳戶:左邊步驟樹、右邊是目前那一步的整頁內容。三個大步驟都沒有自己的頁面(`selectable={false}`),只把子步驟分組 —— ' +
-          '點大步驟的文字會到它底下的第一個子步驟並展開;目前那一步已在裡面、而且看得到時,點它就是開 / 合(同一列的連點只算一下)。' +
-          '灰底是「你在哪」;大步驟收起時,灰底與列尾結果一起移到它身上(例如「1. 商家資料」收著,替裡面的「負責人身分驗證」代顯紅叉)。' +
-          '按「下一步」先驗證這一頁:過了列尾畫綠勾並前往下一步,沒過畫紅叉並停在這一頁。換頁不會清掉頁上的東西:回到有紅叉的那一頁,錯誤還在。' +
-          '鍵盤:Enter / 空白鍵 = 到那一步,原地開合用 → / ←;用頁面上的「下一步 / 上一步」換頁後,焦點回到樹上目前那一步。',
+          '開通商家帳戶時，按「下一步」驗證本頁。留空必填欄位，再收起所屬步驟，紅叉會移到群組名稱旁。重新展開後，已填內容和錯誤提示都還在。',
       },
     },
   },
@@ -505,7 +506,8 @@ const PERMISSION_GROUPS: Record<string, readonly string[]> = {
   write: ['write-docs', 'write-media'],
 }
 
-const CheckboxTree = () => {
+/** `sentinels`:樹的前後各放一顆看不見的按鈕,只給 test-only「多選 — 鍵盤路線」量「Tab 一下離開整棵樹」;讀者看的「多選」不放 */
+const CheckboxTree = ({ sentinels = false }: { sentinels?: boolean }) => {
   const [selectedIds, setSelectedIds] = React.useState(
     () => new Set(['read', 'read-docs', 'read-media', 'write-docs'])
   )
@@ -541,7 +543,7 @@ const CheckboxTree = () => {
 
   return (
     <div>
-      <button type="button" className="sr-only">樹狀清單之前</button>
+      {sentinels && <button type="button" className="sr-only">樹狀清單之前</button>}
       {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
       <div className="w-[300px] border border-divider rounded-md bg-surface overflow-hidden py-2">
         <TreeView
@@ -583,13 +585,14 @@ const CheckboxTree = () => {
           </TreeItem>
         </TreeView>
       </div>
-      <button type="button" className="sr-only">樹狀清單之後</button>
+      {sentinels && <button type="button" className="sr-only">樹狀清單之後</button>}
     </div>
   )
 }
 
 export const WithCheckbox: Story = {
   name: '多選',
+  parameters: { docs: { description: { story: '取消「讀取權限」，底下兩項會一起取消。「寫入權限」只勾了其中一項，所以顯示半選。這個連動由產品算好，元件預設每一列各自勾選。' } } },
   render: () => <CheckboxTree />,
 }
 
@@ -597,10 +600,10 @@ export const WithCheckbox: Story = {
 export const WithCheckboxKeyboardContract: Story = {
   name: '多選 — 鍵盤路線',
   tags: ['test-only'],
-  // play 造出的鍵盤焦點就是本則要驗的東西(story-rules「示範 = 滑鼠使用者」:留著焦點的 story 必須標 keep)
-  // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
+  // play 造出的鍵盤焦點就是本則要驗的東西(story-rules.md「示範時的焦點」:留著焦點的 story 必須標 keep)
+  // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
   parameters: { demoFocus: 'keep' },
-  render: () => <CheckboxTree />,
+  render: () => <CheckboxTree sentinels />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const before = canvas.getByRole('button', { name: '樹狀清單之前' })
@@ -662,9 +665,9 @@ const RowActionsContractTree = () => {
           <TreeItem id="meeting-notes" icon={FileText} label="週會紀錄" inlineActions={[more('週會紀錄'), add('週會紀錄')]} />
         </TreeView>
       </div>
-      <p className="text-caption text-fg-muted" aria-live="polite">
+      <SpecLabel as="p" aria-live="polite">
         {lastAction ? `最近一次動作:${lastAction}` : '尚未執行任何動作'}
-      </p>
+      </SpecLabel>
       <button type="button" className="sr-only">樹狀清單之後</button>
     </ExampleGroup>
   )
@@ -675,8 +678,8 @@ export const RowActionsKeyboardContract: Story = {
   name: '列上的動作 — 鍵盤路線',
   tags: ['test-only'],
   parameters: {
-    // play 用鍵盤走完整條路線(story-rules「示範 = 滑鼠使用者」:示範焦點的 story 必須標 keep)
-    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
+    // play 用鍵盤走完整條路線(story-rules.md「示範時的焦點」:示範焦點的 story 必須標 keep)
+    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
     demoFocus: 'keep',
     docs: {
       description: {
@@ -768,7 +771,7 @@ export const RowActionsKeyboardContract: Story = {
 // 「if you hover over any existing page in your sidebar, you'll see a `+` appear. Click that to add a page nested inside that page.」
 // https://www.notion.com/help/navigate-with-the-sidebar )。
 // 平常隱藏、滑過或鍵盤焦點在這一列時出現;鍵盤路線見 docs 說明,自動驗證在 test-only「列上的動作 — 鍵盤路線」。
-// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton + overlayTrigger,
+// 「更多操作」是選單觸發鈕:走 inlineActionsSlot(inline-action.spec.md「Escape hatch slot」;觸發鈕 = ItemInlineActionButton,
 // 同 Breadcrumb 折疊 ⋯ / DataTable 欄位選單),圖示、尺寸、滑過底色與 inlineActions 那顆同一個 primitive。
 // folder = 這一列是資料夾(圖示);頁面加了子頁仍是頁面圖示,只多出展開箭頭
 interface DocNode { id: string; label: string; folder?: boolean; children?: DocNode[] }
@@ -798,12 +801,12 @@ function DocRowActions({ node, onDuplicate, onAddPage }: { node: DocNode; onDupl
   return (
     <>
       <DropdownMenu>
-        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open,overlayTrigger 的「選單開著維持底色」不出
+        {/* TooltipTrigger 放最內側:放外側時它的 data-state 蓋掉 DropdownMenuTrigger 的 open
             (lib/toggle-under-tooltip.tsx 檔頭;scripts/gates/browser/context-menu-invariant.mjs Z2) */}
         <Tooltip>
           <DropdownMenuTrigger asChild>
             <TooltipTrigger asChild>
-              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+              <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
             </TooltipTrigger>
           </DropdownMenuTrigger>
           <TooltipContent>更多操作</TooltipContent>
@@ -861,22 +864,69 @@ export const RowActions: Story = {
     docs: {
       description: {
         story:
-          '每一列的「更多操作」打開選單(複製連結 / 建立副本),「新增頁面」在這一頁底下加一頁。每一列都有這兩顆,平常隱藏,滑過列、或鍵盤焦點在這一列(列本身或列上的按鈕)時出現。' +
-          '鍵盤:Tab 進到樹(落在選中的那一列)→ ↑↓ 換列 → → 進這一列的按鈕,→ / ← 在按鈕之間走,第一顆再按 ← 回到列;' +
-          '收著的資料夾按 → 先展開,已展開的資料夾再按 → 才進按鈕。不論停在列上或按鈕上,Tab 一下就離開整棵樹 —— 別列的按鈕不在 Tab 路上。',
+          '滑過任一頁並按「新增頁面」，子頁會長在它底下，原本沒有子頁的頁面也會多出展開箭頭。用鍵盤時，按右方向鍵先展開收合的資料夾，再按一次走進這一列的按鈕。按 Tab 直接離開整棵樹。',
       },
     },
   },
   render: () => <RowActionsTree />,
 }
 
+// ── 從 ⋯ 選單重新同步(inline-action.spec.md「處理中」)────────────────────
+// 量測依據 hover-reveal-open-menu-invariant.mjs(從選單選的,由 ⋯ 轉圈);讀者看的在 Sidebar 展示「重新同步一列」與設計規格「狀態行為」的「列上的動作」。
+const SYNC_DELAY = 2500
+const SyncRowMenu = ({ name }: { name: string }) => {
+  const [syncing, setSyncing] = React.useState(false)
+  const label = syncing ? '正在重新同步' : '更多操作'
+  const sync = () => {
+    setSyncing(true)
+    setTimeout(() => { setSyncing(false); toast({ variant: 'success', title: `「${name}」已同步` }) }, SYNC_DELAY)
+  }
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <ItemInlineActionButton icon={MoreVertical} aria-label={label} loading={syncing} />
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem startIcon={RefreshCw} onClick={sync}>重新同步</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Link2} onClick={() => toast({ variant: 'neutral', title: '已複製連結' })}>複製連結</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export const RowSync: Story = {
+  name: '重新同步一列',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '滑過「場地報價」，從「更多操作」選「重新同步」。選單關上後，那顆按鈕會原地轉圈，提示換成「正在重新同步」，做完才恢復。' } } },
+  render: () => (
+    <>
+      <Toaster />
+      <div className="w-[320px]">
+        <TreeView aria-label="春季活動檔案" defaultExpandedIds={['campaign']}>
+          <TreeItem id="campaign" icon={Folder} label="春季活動" inlineActionsSlot={<SyncRowMenu name="春季活動" />}>
+            <TreeItem id="signup" icon={FileText} label="報名表" inlineActionsSlot={<SyncRowMenu name="報名表" />} />
+            <TreeItem id="venue-quote" icon={FileText} label="場地報價" inlineActionsSlot={<SyncRowMenu name="場地報價" />} />
+          </TreeItem>
+        </TreeView>
+      </div>
+    </>
+  ),
+}
+
 // ── 刪除節點後焦點接力(2026-09-29 待辦總帳 N46「刪除 / 消失後焦點去下一項」)──────────
 // 真實情境:知識庫的頁面樹,列上的「刪除」把節點從資料裡拿掉。焦點在被刪的那一列(或它的按鈕)上時,
-// 接力到畫面順序的**下一個可見列**(可能是下一個頂層節點);沒有下一列 → **上一個可見列**(可能就是父節點);禁止掉到 body。
+// 接力到畫面順序的**下一個可見列**(可能是下一個頂層節點);沒有下一列 → **上一個可見列**(可能就是父節點);刪到一個不剩 → **樹本身**;禁止掉到 body。
 // 落點順序同 FileUpload 的移除鈕(下一個 → 上一個 → 擁有者)。
 type WikiNode = { id: string; label: string; children?: WikiNode[] }
 const dropNode = (nodes: WikiNode[], id: string): WikiNode[] =>
   nodes.filter((n) => n.id !== id).map((n) => (n.children ? { ...n, children: dropNode(n.children, id) } : n))
+// @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
+const TreeFrame = ({ children }: { children: React.ReactNode }) => <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">{children}</div>
 const DeleteHandoffTree = () => {
   const [nodes, setNodes] = React.useState<WikiNode[]>([
     { id: 'handbook', label: '員工手冊', children: [
@@ -885,6 +935,13 @@ const DeleteHandoffTree = () => {
       { id: 'leave', label: '請假規定' },
     ] },
     { id: 'archive', label: '封存' },
+  ])
+  const [guides, setGuides] = React.useState<WikiNode[]>([{ id: 'refund', label: '退款規則' }, { id: 'shipping', label: '出貨時程' }])
+  const [team, setTeam] = React.useState<WikiNode[]>([
+    { id: 'launch', label: '上線專案', children: [{ id: 'interview', label: '需求訪談' }, { id: 'schedule', label: '時程表' }] },
+    { id: 'minutes', label: '會議紀錄' },
+    { id: 'checklist', label: '上線檢查表' },
+    { id: 'review', label: '回顧' },
   ])
   const remove = (id: string) => ({ icon: Trash2, label: '刪除', onClick: () => setNodes((prev) => dropNode(prev, id)) })
   const renderNodes = (list: WikiNode[]) => list.map((n) => (
@@ -896,11 +953,26 @@ const DeleteHandoffTree = () => {
     // 前後兩顆 sr-only 鈕絕對定位、不佔版位 → 版面上只有樹框一個子節點,不設 gap(原本的 8px 不作用)
     <div className="flex flex-col">
       <button type="button" className="sr-only">樹狀清單之前</button>
-      {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-      <div className="w-[320px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-        <TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView>
-      </div>
+      <TreeFrame><TreeView aria-label="知識庫" defaultExpandedIds={['handbook']}>{renderNodes(nodes)}</TreeView></TreeFrame>
       <button type="button" className="sr-only">樹狀清單之後</button>
+      <TreeFrame>
+        <TreeView aria-label="客服指引">
+          {guides.map((n) => (
+            <TreeItem key={n.id} id={n.id} icon={FileText} label={n.label} inlineActionsSlot={
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" /></DropdownMenuTrigger>
+                <DropdownMenuContent align="end"><DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => setGuides((prev) => dropNode(prev, n.id))}>刪除</DropdownMenuItem></DropdownMenuContent>
+              </DropdownMenu>
+            } />
+          ))}
+        </TreeView>
+      </TreeFrame>
+      {/* 同事在別處刪(資料推進來):一次少掉好幾列,焦點一直在樹上 */}
+      <button type="button" className="sr-only" onClick={() => setTeam((prev) => dropNode(prev, 'launch'))}>同事刪掉上線專案</button>
+      <button type="button" className="sr-only" onClick={() => setTeam((prev) => dropNode(dropNode(prev, 'minutes'), 'checklist'))}>同事刪掉會議紀錄與上線檢查表</button>
+      <TreeFrame><TreeView aria-label="專案文件" defaultExpandedIds={['launch']}>
+        {team.map((n) => <TreeItem key={n.id} id={n.id} icon={n.children ? Folder : FileText} label={n.label}>{n.children?.map((c) => <TreeItem key={c.id} id={c.id} icon={FileText} label={c.label} />)}</TreeItem>)}
+      </TreeView></TreeFrame>
     </div>
   )
 }
@@ -910,13 +982,13 @@ export const DeleteHandoff: Story = {
   name: '刪除後焦點接力',
   tags: ['test-only'],
   parameters: {
-    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
+    // @example-basis: packages/design-system/ds-canonical/rules/story-rules.md「示範時的焦點」段:「滑鼠移過 / 鍵盤聚焦、焦點鎖、焦點接力、play 裡明寫 `.focus()` 或 `userEvent.keyboard`」
     demoFocus: 'keep',
     docs: {
       description: {
         story:
           '列上的「刪除」把節點從資料裡拿掉時,鍵盤焦點不會掉到頁面外:接力到畫面順序的下一個可見列(可能是下一個頂層節點);' +
-          '已是最後一列 → 上一個可見列(可能就是父節點)。這則的 play 用鍵盤實際刪四次驗證(同層下一列 / 下一個頂層節點 / 上一列 / 父節點)。',
+          '已是最後一列 → 上一個可見列(可能就是父節點);刪到一個不剩 → 樹本身。這則的 play 用鍵盤實際刪五次驗證(同層下一列 / 下一個頂層節點 / 上一列 / 父節點 / 樹本身),再從列上的 ⋯ 選單刪兩次,最後是一次少掉好幾列(整個父節點不見、這一列與下一列同時不見)。',
       },
     },
   },
@@ -953,32 +1025,37 @@ export const DeleteHandoff: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[data-tree-row="onboarding"]')).toBeNull())
     await waitFor(() => expect(row('handbook')).toHaveFocus())
     await expect(row('handbook')).toHaveAttribute('tabindex', '0')
-    // 收尾:焦點放回樹外
-    canvas.getByRole('button', { name: '樹狀清單之後' }).focus()
+    // 刪掉最後一個節點「員工手冊」:沒有列可以接 → 樹本身(沒接住就是 body,下一次 Tab 要從整頁開頭重來)
+    const tree = canvas.getByRole('treegrid', { name: '知識庫' })
+    await userEvent.keyboard('{ArrowRight}{Enter}')
+    await waitFor(() => expect(tree.querySelector('[data-tree-row]')).toBeNull())
+    await waitFor(() => expect(tree).toHaveFocus())
+    // 樹只在這一刻接得住焦點:往前 Tab 到樹後面,樹不留在 Tab 路上
+    await userEvent.tab()
+    await expect(canvas.getByRole('button', { name: '樹狀清單之後' })).toHaveFocus()
+    await expect(tree).not.toHaveAttribute('tabindex')
+    // 從列上的 ⋯ 選單刪除:同一條順序(下一列 → 樹本身)
+    const deleteFromMenu = async () => {
+      await userEvent.keyboard('{ArrowRight}{Enter}')
+      const item = await within(canvasElement.ownerDocument.body).findByRole('menuitem', { name: '刪除' })
+      await waitFor(() => expect(item).toHaveFocus())
+      await userEvent.keyboard('{Enter}')
+    }
+    await userEvent.tab()
+    await expect(row('refund')).toHaveFocus()
+    await deleteFromMenu()
+    await waitFor(() => expect(row('shipping')).toHaveFocus())
+    await deleteFromMenu()
+    await waitFor(() => expect(canvas.getByRole('treegrid', { name: '客服指引' })).toHaveFocus())
+    // 一次少掉好幾列:落點也要是還在的那一列(直接觸發資料改變,不點按鈕 —— 焦點留在樹上)
+    row('interview').focus()
+    canvas.getByRole('button', { name: '同事刪掉上線專案' }).click() // 焦點在子節點、整個父節點不見:旁邊的「時程表」也一起走了
+    await waitFor(() => expect(canvasElement.querySelector('[data-tree-row="launch"]')).toBeNull())
+    await waitFor(() => expect(row('minutes')).toHaveFocus())
+    canvas.getByRole('button', { name: '同事刪掉會議紀錄與上線檢查表' }).click() // 焦點這一列與下一列同時不見
+    await waitFor(() => expect(canvasElement.querySelector('[data-tree-row="checklist"]')).toBeNull())
+    await waitFor(() => expect(row('review')).toHaveFocus())
   },
-}
-
-// ── 長標籤 ───────────────────────────────────────────────────────────────
-// 名稱放不下就單行截斷;只有真的被截斷時,滑鼠停在名稱上出現完整名稱(tree-view.tsx 標籤消費 TruncatedText;
-// 依據:user 2026-09-02「所有溢出的地方若hover無其他顯詳情的交互都必須要有tooltip顯示完整溢出內容」)。
-// 2026-10-27 前右半邊示範「移除 truncate 讓 label 換行」—— 那不是 TreeView 的模式(稽核 M062),拿掉。
-
-export const LongLabel: Story = {
-  name: '長標籤',
-  parameters: {
-    docs: { description: { story: '名稱放不下時單行截斷;只有真的被截斷的那一列,滑鼠停在名稱上才出現完整名稱。' } },
-  },
-  render: () => (
-    // @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句)
-    <div className="w-[220px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-      <TreeView aria-label="產品設計檔案樹" defaultExpandedIds={['proj']}>
-        <TreeItem id="proj" icon={Folder} label="2026 產品品牌識別設計提案">
-          <TreeItem id="f1" icon={FileText} label="首頁主視覺設計稿-桌面版-v3.fig" />
-          <TreeItem id="f2" icon={FileText} label="logo.svg" />
-        </TreeItem>
-      </TreeView>
-    </div>
-  ),
 }
 
 // ── Drag and Drop (functional — items actually move) ────────────────────
@@ -1016,10 +1093,12 @@ function insertNode(nodes: DemoNode[], targetId: string, node: DemoNode, positio
   return result
 }
 
-function renderNodes(nodes: DemoNode[]) {
+/** `menuOf`:每一列都用產品自己的選單時,回傳那顆 ⋯;不傳 = 整棵由元件自己補 */
+function renderNodes(nodes: DemoNode[], menuOf?: (n: DemoNode) => React.ReactNode) {
   return nodes.map(n => (
-    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label}>
-      {n.children && n.children.length > 0 && renderNodes(n.children)}
+    // acceptsChildren:資料夾裡的東西全拖走後還是資料夾,拖得回去
+    <TreeItem key={n.id} id={n.id} icon={n.icon} label={n.label} acceptsChildren={n.children != null} inlineActionsSlot={menuOf?.(n)}>
+      {n.children && renderNodes(n.children, menuOf)}
     </TreeItem>
   ))
 }
@@ -1037,37 +1116,172 @@ const INITIAL_TREE: DemoNode[] = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ]
 
-export const DragAndDrop: Story = {
-  name: '拖曳重排',
+/* 資料晚到(test-only):列由子元件自己讀資料後才畫出來,那一刻 TreeView 本身不會重畫。
+   樹要照樣留一站給 Tab:沒有選中 → 第一個可用列;有選中 → 選中的那一列;原本全部停用、後來開放 → 開放的那一列。 */
+const LATE_FOLDERS = [
+  { id: 'contracts', label: '採購合約' },
+  { id: 'invoices', label: '發票' },
+  { id: 'receipts', label: '驗收單' },
+]
+type LateStage = 'empty' | 'disabled' | 'ready'
+/** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
+function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
+  const [stage, setStage] = React.useState<LateStage>('empty')
+  advance.current = setStage
+  if (stage === 'empty') return null
+  return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
+}
+function LateTree({ label, selected }: { label: string; selected?: string }) {
+  const advance = React.useRef<(stage: LateStage) => void>(() => {})
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('disabled')}>{`載入${label}(唯讀)`}</Button>
+        <Button variant="tertiary" size="sm" onClick={() => advance.current('ready')}>{`載入${label}`}</Button>
+      </div>
+      <TreeView aria-label={label} selectionMode="single" defaultSelectedIds={selected ? [selected] : undefined}>
+        <LateRows advance={advance} />
+      </TreeView>
+    </section>
+  )
+}
+/** 一次選中很多列:停靠點要整棵樹重算,一輪只准算一次(每列各算一次時,2000 列全選慢三倍) */
+const BATCH_ROWS = Array.from({ length: 40 }, (_, index) => `批次文件 ${index + 1}`)
+function SelectAllTree() {
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  return (
+    <section className="flex flex-col gap-2">
+      <Button variant="tertiary" size="sm" onClick={() => setSelected((prev) => new Set(applySelectAll([...prev], BATCH_ROWS)))}>全選批次文件</Button>
+      <TreeView aria-label="批次文件" selectionMode="multiple" selectedIds={selected} onSelectedChange={setSelected}>
+        {BATCH_ROWS.map((name) => <TreeItem key={name} id={name} icon={Folder} label={name} />)}
+      </TreeView>
+    </section>
+  )
+}
+export const RowsArriveLate: Story = {
+  name: '資料晚到 — 鍵盤停靠點',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex w-[300px] flex-col gap-4">
+      <LateTree label="專案文件" />
+      <LateTree label="已選的文件" selected="invoices" />
+      <SelectAllTree />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const stops = (name: string) =>
+      Array.from(canvas.getByRole('treegrid', { name }).querySelectorAll<HTMLElement>('[tabindex="0"]')).map((el) => el.dataset.treeRow)
+    await expect(stops('專案文件'), '空的樹沒有東西可以停').toEqual([])
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入專案文件' }))
+    await waitFor(() => expect(stops('專案文件'), '資料到了,第一列要能用 Tab 走進去').toEqual(['contracts']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'contracts')
+
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件(唯讀)' }))
+    await canvas.findAllByRole('row', { name: '發票' })
+    await expect(stops('已選的文件'), '全部停用時沒有一站').toEqual([])
+    await userEvent.click(canvas.getByRole('button', { name: '載入已選的文件' }))
+    await waitFor(() => expect(stops('已選的文件'), '開放之後落在選中的那一列').toEqual(['invoices']))
+    await userEvent.tab()
+    await expect(canvasElement.ownerDocument.activeElement).toHaveAttribute('data-tree-row', 'invoices')
+
+    // 量次數不量毫秒:掃整棵樹 = 對樹根叫一次 querySelectorAll
+    const batch = canvas.getByRole('treegrid', { name: '批次文件' })
+    const scan = batch.querySelectorAll.bind(batch)
+    let scans = 0
+    batch.querySelectorAll = ((selector: string) => { scans += 1; return scan(selector) }) as typeof batch.querySelectorAll
+    await userEvent.click(canvas.getByRole('button', { name: '全選批次文件' }))
+    await waitFor(() => expect(scan('[role="row"][aria-selected="true"]')).toHaveLength(BATCH_ROWS.length))
+    await expect(scans, '全選 40 列,掃整棵樹的次數跟列數無關').toBeLessThanOrEqual(3)
+    await expect(stops('批次文件')).toEqual([BATCH_ROWS[0]])
+  },
+}
+
+// 空資料夾:宣告 acceptsChildren 的列,鍵盤「移入」放得進去;沒宣告的葉節點照舊不行(tree-view.spec.md「Drag and Drop」)。指標那條路由 tree-view-move-menu-invariant.mjs 量。
+export const EmptyFolderAcceptsItems: Story = {
+  name: '空資料夾可以收東西(回歸鎖)',
+  tags: ['test-only'],
   render: () => {
-    const [tree, setTree] = React.useState(INITIAL_TREE)
+    const [moves, setMoves] = React.useState<string[]>([])
     return (
-      // 說明 → 樹 = tight(說明在替樹命名,layoutSpace.spec.md 規則 3)。
-      // 2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責
-      <ExampleGroup>
-        <p className="text-caption text-fg-muted max-w-xs">
-          Figma 風格:整列拖曳(沒有把手),項目真的會移動。拖到其他項目上方 / 下方 / 中間(成為它的子項)。
-          鍵盤同樣可重排:Tab 聚焦樹、↑↓ 移到目標後,Cmd/Ctrl+Shift+↑↓ 同層移動、→ 移入資料夾、← 移出到上層(每按一下立即生效,結果會播報給螢幕閱讀器)。
-          不拖也能搬:這些列沒有自己的動作,元件自動補一顆 ⋯,裡面是同樣四種搬法(做不到的那一項停用,滑過看得到原因)。
-        </p>
-        {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
-        <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
-          <TreeView
-            aria-label="拖曳排序"
-            draggable
-            defaultExpandedIds={['pages', 'docs']}
-            onDragEnd={(e) => {
-              setTree(prev => {
-                const [without, node] = removeNode(prev, e.sourceId)
-                if (!node) return prev
-                return insertNode(without, e.targetId, node, e.position)
-              })
-            }}
-          >
-            {renderNodes(tree)}
-          </TreeView>
-        </div>
-      </ExampleGroup>
+      <div className="w-[280px]" data-testid="moves" data-moves={moves.join(',')}>
+        <TreeView aria-label="專案文件" draggable onDragEnd={(e) => setMoves((prev) => [...prev, `${e.sourceId}>${e.position}>${e.targetId}`])}>
+          <TreeItem id="contracts" icon={Folder} label="合約" acceptsChildren />
+          <TreeItem id="quote" icon={FileText} label="報價單" />
+          <TreeItem id="memo" icon={FileText} label="備忘錄" />
+        </TreeView>
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const moves = () => within(canvasElement).getByTestId('moves').dataset.moves
+    const press = async (id: string) => {
+      canvasElement.querySelector<HTMLElement>(`[data-tree-row="${id}"]`)!.focus()
+      await userEvent.keyboard('{Control>}{Shift>}{ArrowRight}{/Shift}{/Control}')
+    }
+    await press('memo')
+    await expect(moves(), '葉節點不收').toBe('')
+    await press('quote')
+    await expect(moves(), '空資料夾收得進去').toBe('quote>inside>contracts')
+    // 指標:停在空資料夾那一列中間放開
+    const row = (id: string) => canvasElement.querySelector<HTMLElement>(`[data-tree-row="${id}"]`)!.getBoundingClientRect()
+    const from = row('memo'), to = row('contracts')
+    const at = (r: DOMRect) => ({ clientX: r.left + 80, clientY: r.top + r.height / 2 })
+    const source = canvasElement.querySelector<HTMLElement>('[data-tree-row="memo"]')!
+    const fire = (target: EventTarget, type: string, point: { clientX: number; clientY: number }) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, button: 0, buttons: 1, pointerId: 1, ...point }))
+    fire(source, 'pointerdown', at(from))
+    for (const step of [0.3, 0.6, 1, 1]) {
+      fire(document, 'pointermove', { clientX: at(from).clientX, clientY: at(from).clientY + (at(to).clientY - at(from).clientY) * step })
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    }
+    fire(document, 'pointerup', at(to))
+    await waitFor(() => expect(moves(), '拖到空資料夾中間 = 放進去').toBe('quote>inside>contracts,memo>inside>contracts'))
+  },
+}
+
+// 同一棵樹的列選單只有一種(tree-view.spec.md「點得到的替代路徑」Uniform):一打開整棵由元件補 ⋯,切換後整棵改用產品自己的選單。
+export const DragAndDrop: StoryObj<{ rowMenu: 'built-in' | 'own' }> = {
+  name: '拖曳重排',
+  args: { rowMenu: 'built-in' },
+  argTypes: { rowMenu: { name: '列選單', control: { type: 'inline-radio', labels: { 'built-in': '元件補的', own: '產品自己的' } }, options: ['built-in', 'own'] } },
+  parameters: { controls: { include: ['列選單'] } },
+  render: function DragAndDropStory({ rowMenu }) {
+    const [tree, setTree] = React.useState(INITIAL_TREE)
+    const copies = React.useRef(0)
+    const duplicate = (n: DemoNode) => {
+      copies.current += 1
+      const copy = { ...n, id: `${n.id}-copy-${copies.current}`, label: `${n.label}(副本)` }
+      setTree((prev) => insertNode(prev, n.id, copy, 'after'))
+    }
+    return (
+      <>
+        <Toaster />
+        {/* 操作說明放在樹的上方,用內文(ExampleSection 的 description)。
+            2026-10-27 前旁邊還有「重設」鈕與「移動紀錄」欄(稽核 H20):拖曳的結果就是樹的順序變了,不需要讀數;鍵盤重排的播報由元件的 live region 負責 */}
+        <ExampleSection description="拖到另一列的上方或下方可換順序，拖到資料夾中間可移入。不想拖曳時，從列尾的「更多操作」搬移，或按住 Cmd/Ctrl + Shift，用上下鍵排序、左右鍵改層級。灰色的搬移項，滑過或用方向鍵移到就能看原因。列本來就有自己的選單時，搬移項放在同一個選單的第二組。">
+          {/* @layout-space-magic-ok: 有框容器裡的樹列集合:外框只給上下 8px,左右 0 讓滑過 / 選中底色貼齊框邊 = tree-view.spec.md「使用脈絡(Context)與水平 Padding」的「垂直 padding 的歸屬」(story wrapper 自己加 `py-2`;已發布版規格同一句) */}
+          <div className="w-[280px] border border-divider rounded-md bg-surface overflow-hidden py-2">
+            <TreeView
+              aria-label="拖曳排序"
+              draggable
+              defaultExpandedIds={['pages', 'docs']}
+              onDragEnd={(e) => {
+                setTree(prev => {
+                  const [without, node] = removeNode(prev, e.sourceId)
+                  if (!node) return prev
+                  return insertNode(without, e.targetId, node, e.position)
+                })
+              }}
+            >
+              {/* 產品自己的選單 = 產品的項目 + TreeItemMoveItems(tree-view.spec.md「點得到的替代路徑」);不傳就由元件補 ⋯ */}
+              {renderNodes(tree, rowMenu === 'own' ? (n) => <WikiPageMenu page={n} onDuplicate={() => duplicate(n)} /> : undefined)}
+            </TreeView>
+          </div>
+        </ExampleSection>
+      </>
     )
   },
 }
@@ -1121,7 +1335,7 @@ function WikiPageMenu({ page, onDuplicate, defaultOpen }: { page: WikiPage; onDu
       <Tooltip>
         <DropdownMenuTrigger asChild>
           <TooltipTrigger asChild>
-            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" overlayTrigger />
+            <ItemInlineActionButton icon={MoreVertical} aria-label="更多操作" />
           </TooltipTrigger>
         </DropdownMenuTrigger>
         <TooltipContent>更多操作</TooltipContent>
@@ -1146,7 +1360,7 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
     setPages((prev) => placePage(prev, page.id, copy, 'after'))
   }
   const render = (list: WikiPage[]): React.ReactNode => list.map((p) => (
-    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label}
+    <TreeItem key={p.id} id={p.id} icon={p.children ? Folder : FileText} label={p.label} acceptsChildren={p.children != null}
       inlineActionsSlot={<WikiPageMenu page={p} onDuplicate={() => duplicate(p)} defaultOpen={p.id === openMenuOf} />}>
       {p.children ? render(p.children) : undefined}
     </TreeItem>
@@ -1172,18 +1386,11 @@ const WikiMoveTree = ({ openMenuOf }: { openMenuOf?: string }) => {
   )
 }
 
+// 只給量測閘用(test-only):scripts/gates/browser/tree-view-move-menu-invariant.mjs(搬移項在同一個選單的第二組)與 hover-reveal-uniform-actions-invariant.mjs(每列滑過出現的動作一樣)。
+// 給讀者看的在「拖曳重排」:同樣的搬移項、停用原因;「列選單」切到「產品自己的」,每一列的搬移項就放進產品自己的選單。
 export const MoveFromRowMenu: Story = {
   name: '列選單裡的搬移',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '每一頁的 ⋯ 是產品自己的選單(複製連結 / 建立副本),第二組是搬移項 `TreeItemMoveItems`:上移 / 下移 / 移入上一個資料夾 / 移出到上一層 —— ' +
-          '跟拖曳、跟 Cmd/Ctrl+Shift+方向鍵是同一套搬法。做不到的那一項停用,滑過或用方向鍵停上去看得到原因(例:第一頁「上移」=「已在最上方」)。' +
-          '沒有自己動作的列不用放,元件自動補一顆只有搬移項的 ⋯(見「拖曳重排」)。要放哪幾項、什麼順序由 TreeView `moveActions` 決定;`moveActions={[]}` 就不放、也不補 ⋯。',
-      },
-    },
-  },
+  tags: ['test-only'],
   render: () => <WikiMoveTree />,
 }
 
@@ -1196,4 +1403,4 @@ export const MoveFromRowMenuOpen: Story = {
 }
 
 // @story-history: AllSizes retired per F migration(2026-05-15)— anatomy.stories.tsx SizeMatrix auto-compile owns size showcase。
-// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— indentStep=chevronSize+gap-2 幾何三重重複(showcase / anatomy IndentMatrix / principles IndentRule)。geometry 歸 anatomy.stories.tsx IndentMatrix、縮排原則 + icon 混用反例(唯一在此的內容)已遷入 principles.stories.tsx IndentRule;showcase 層不重複教 geometry(同 AllSizes / States 退役先例)。
+// @story-history: IndentAlignment retired per Dim 24 dedup(2026-07-17)— 同一個縮排幾何(indentStep=chevronSize+gap-2)在三層各畫一次。現在的家(2026-12-23 再收一次):每層縮排的數字在 anatomy.stories.tsx SizeMatrix「尺寸對照表」,圖示「全放或全不放」在 principles.stories.tsx UsageGuidance「使用指引」;展示層不重複教縮排(同 AllSizes / States 退役先例)。

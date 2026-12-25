@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+// @font-independent: Range 只用來略過看不見的字(寬或高 < 2px),判的是每段字算出來的 font-size / line-height,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**整頁預設字級 = `text-body`**:`../../styles/base.css` 的 `body` 規則寫 `font-size: var(--font-body-size)` 與 `line-height: 1.5`」 sha:1a0071b6db61
- * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**唯一住處就是那條規則**:DS 的元件外殼與浮層不另設「這一區的預設字級」」 sha:1a0071b6db61
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**整頁預設字級 = `text-body`**:`../../styles/base.css` 的 `body` 規則寫 `font-size: var(--font-body-size)` 與 `line-height: 1.5`」
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#整頁預設字級 「**唯一住處就是那條規則**:DS 的元件外殼與浮層不另設「這一區的預設字級」」
  * @gate-contract
  *   保證: 整頁預設字級只有一個住處,而且就是 `text-body`(`packages/design-system/src/tokens/typography/typography.spec.md`「整頁預設字級」);
  *         浮層經 Portal 掛到 body 底下,沒自己設字級的內文吃到它,外殼不另設(`patterns/overlay-surface/overlay-surface.spec.md`「SurfaceBody」)。
@@ -36,6 +37,7 @@ import {
   settleAfterInteraction,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = process.cwd()
 const SELFTEST = process.argv.includes('--selftest')
@@ -57,14 +59,13 @@ const NO_INHERITED = 'B1 一段繼承整頁預設的浮層內文都沒量到 —
 
 // ── 靜態 ────────────────────────────────────────────────────────────────
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
-
 /** 最內層的 `selector { declarations }`(巢在 @layer / @media 裡的也取得到;@utility 之類的 at-rule 本身也算一條,selector 欄是 `@utility text-body`)。 */
 function cssRules(css) {
   const out = []
+  const code = maskComments(css, { kind: 'css' })
   const re = /([^{}]+)\{([^{}]*)\}/g
   let m
-  while ((m = re.exec(stripComments(css)))) {
+  while ((m = re.exec(code))) {
     const declarations = {}
     for (const part of m[2].split(';')) {
       const i = part.indexOf(':')

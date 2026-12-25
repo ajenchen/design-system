@@ -942,11 +942,43 @@ test('outer deadlines are generated from the inventory: a stale suite / lane row
   assert.throws(() => validateHarnessRegistry(drifted), new RegExp(`lane outer process-group deadline must equal its source-inventory lane budget plus 60 seconds:${lane.id}$`))
 })
 
+test('governance:check names a hand-edited registry row that a merge silently dropped (BL-231)', () => {
+  // 0.1.0-beta.160 合回把 registry 整份取一邊、丟掉兩處手改,governance:check 仍 0,要到 test:governance-evidence-control-plane 才紅。
+  // 產生器 --check(governance:check 的一個階段)現在也跑 validateHarnessRegistry;每個 entry 丟掉第一列與最後一列,都要紅(2026-12-22 逐列全試過一次:296 / 298 紅,另 2 列是別的 entry 也登記的同一條指令,沒有東西少跑)。
+  assert.doesNotThrow(() => validateHarnessRegistry(registry, { sourceScan: false }))
+  for (const field of ['testPaths', 'authorityPaths']) {
+    for (const { id, [field]: rows } of registry.entries) {
+      for (const index of new Set([0, rows.length - 1])) {
+        const dropped = structuredClone(registry)
+        dropped.entries.find(entry => entry.id === id)[field].splice(index, 1)
+        assert.throws(() => validateHarnessRegistry(dropped, { sourceScan: false }), undefined, `${id} 少了 ${field} ${rows[index]} 必紅`)
+      }
+    }
+  }
+  const generator = readFileSync(resolve(DEFAULT_REPO_ROOT, 'scripts/generators/sync-harness-authority-bindings.mjs'), 'utf8')
+  assert.ok(generator.split('if (check) {')[1].split('} else {')[0].includes('validateHarnessRegistry(registry, { repoRoot: ROOT, sourceScan: false })'), '產生器 --check 沒有跑 registry 驗證')
+})
+
 // 夜間 workflow 的 matrix 對照段清單(BL-055)。回傳問題清單,空 = 綠。setup 保留 15 分:checkout + 安裝 + build:lib +
 // Playwright + provider CLI(09-28 實測 setup 約 2 分;build:lib 與瀏覽器安裝另計),不含在任何 harness 指令的外層上限裡。
 const NIGHTLY_SETUP_RESERVE_MINUTES = 15
-function judgeNightlyHarnessMatrix(workflow, parts) {
+const NIGHTLY_HARNESS_JOB = 'all-harness'
+// 只取 all-harness 那個 job 的文字(到下一個兩格縮排的 job id 或檔尾)。2026-12-19(0.1.0-beta.168 sched 包)這支 workflow 多了
+// request-gate(分支上的排程請求閘,自己有 5 分上限);逐字掃整份檔的話,那一格的 timeout-minutes 會被誤算成 harness job 的第二個上限。
+function workflowJobBlock(workflow, id) {
+  const lines = workflow.split('\n')
+  const start = lines.indexOf(`  ${id}:`)
+  if (start < 0) return null
+  let end = lines.length
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^ {2}[A-Za-z0-9_-]+:\s*$/.test(lines[index]) || /^\S/.test(lines[index])) { end = index; break }
+  }
+  return lines.slice(start, end).join('\n')
+}
+function judgeNightlyHarnessMatrix(source, parts) {
   const problems = []
+  const workflow = workflowJobBlock(source, NIGHTLY_HARNESS_JOB)
+  if (workflow === null) return [`the nightly workflow has no ${NIGHTLY_HARNESS_JOB} job`]
   const rows = [...workflow.matchAll(/^\s+-\s*\{\s*part:\s*([a-z][a-z0-9-]*)\s*,\s*timeout:\s*(\d+)\s*\}\s*$/gm)]
     .map(match => ({ part: match[1], timeout: Number(match[2]) }))
   const want = new Map(parts.map(item => [item.part, item]))
@@ -974,7 +1006,7 @@ function judgeNightlyHarnessMatrix(workflow, parts) {
 test('nightly harness matrix judge: missing / extra / short / over-360 / unwired parts are red, the real workflow is green', () => {
   const parts = harnessExecutionParts(registry, { repoRoot: DEFAULT_REPO_ROOT })
   const workflow = readFileSync(resolve(DEFAULT_REPO_ROOT, '.github/workflows/governance-harnesses.yml'), 'utf8')
-  assert.ok(parts.length >= 3 && parts.at(-1).part === HARNESS_REST_PART, 'parts = every lane + the non-meta rest')
+  assert.ok(parts.length >= 3 && parts.at(-1).part === HARNESS_REST_PART, 'parts = every lane + the split-off suites + the non-meta rest')
   assert.deepEqual(parts.flatMap(item => item.commands).map(command => JSON.stringify(command)).sort(),
     [...new Set(registry.entries.flatMap(entry => entry.commands).map(command => JSON.stringify(command)))].sort(),
     'the parts must cover every registered command exactly once')
@@ -983,19 +1015,30 @@ test('nightly harness matrix judge: missing / extra / short / over-360 / unwired
   const firstRow = new RegExp(`^(\\s+-\\s*\\{\\s*part:\\s*${first.part}\\s*,\\s*timeout:\\s*)(\\d+)(\\s*\\}\\s*)$`, 'm')
   assert.match(workflow, firstRow, 'fixture premise: the first part has a matrix row')
   const cells = [
-    ['one part missing', workflow.replace(firstRow, ''), /missing harness part/],
+    // 逐段拿掉都要紅:拆成更多段之後,漏列任何一段 = 那一段的測試夜間沒人跑(2026-12-24 core 與其餘那一段各拆開時加)
+    ...parts.map(({ part }) => [
+      `part ${part} missing`,
+      workflow.replace(new RegExp(`^\\s+-\\s*\\{\\s*part:\\s*${part}\\s*,[^\\n]*\\n`, 'm'), ''),
+      new RegExp(`missing harness part ${part}$`),
+    ]),
     ['extra part', workflow.replace(firstRow, (row) => `${row}\n          - { part: not-a-part, timeout: 60 }`), /not a harness part/],
     ['deadline below the part outer deadlines + setup', workflow.replace(firstRow, (_, a, __, c) => `${a}${Math.ceil(first.timeoutMs / 60_000)}${c}`), /< outer deadlines/],
     ['deadline over 360', workflow.replace(firstRow, (_, a, __, c) => `${a}361${c}`), /> GitHub-hosted max 360/],
     ['job deadline not taken from the matrix', workflow.replace('timeout-minutes: ${{ matrix.timeout }}', 'timeout-minutes: 355'), /exactly/],
     ['part not handed to the runner', workflow.replace(' -- "--part=$HARNESS_PART"', ''), /hand matrix\.part/],
     ['fail-fast left on', workflow.replace('fail-fast: false', 'fail-fast: true'), /fail-fast/],
+    ['a second deadline inside the harness job', workflow.replace('timeout-minutes: ${{ matrix.timeout }}', 'timeout-minutes: ${{ matrix.timeout }}\n    steps-timeout:\n      timeout-minutes: 30'), /exactly/],
+    ['harness job renamed away', workflow.replace(`\n  ${NIGHTLY_HARNESS_JOB}:\n`, '\n  all-harness-renamed:\n'), /has no all-harness job/],
   ]
   for (const [label, mutated, expected] of cells) {
     assert.notEqual(mutated, workflow, `${label}: the mutation must change the workflow`)
     const problems = judgeNightlyHarnessMatrix(mutated, parts)
     assert.ok(problems.some(problem => expected.test(problem)), `${label}: expected red ${expected}, got ${JSON.stringify(problems)}`)
   }
+  // 綠的那一面:別的 job(request-gate)自己的上限不屬於 harness job —— 改它的值、或整格拿掉,判定都不變
+  const gateDeadline = /^( {4}timeout-minutes: )5$/m
+  assert.match(workflow, gateDeadline, 'fixture premise: request-gate has its own 5-minute deadline outside the harness job')
+  assert.deepEqual(judgeNightlyHarnessMatrix(workflow.replace(gateDeadline, '$110'), parts), [], 'another job\'s deadline must not count as a harness deadline')
 })
 
 test('product-template classification keeps every DS-author workflow out of the consumer skill role', () => {
@@ -1013,12 +1056,9 @@ test('product-template classification keeps every DS-author workflow out of the 
     'knowledge-prune',
     'governance-health',
     'canonical-reviewer',
-    'governance-status',
     'codify-corrections',
-    'codify-principle',
     'consumer-feedback-triage',
     'ensure-canonical',
-    'codex-collab',
     'deep-audit-cross-codex',
   ]) {
     assert.equal(bucketFor.get(name), 'DROP', `${name} leaked across the product-consumer role boundary`)

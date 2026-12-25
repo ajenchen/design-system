@@ -1,12 +1,13 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
-// @anatomy-rationale:
+// @anatomy-rationale: 規則主人 = alert.spec.md(2026-12-24 複查)
 //   SizeMatrix N/A — Alert 固定 md tier(由消費的 Notice primitive 決定),
 //     不隨 density 縮放(僅 placement="fixed" 的水平 px 走 --layout-space-loose,density-aware)。Placement(inline / fixed)取代 size 作為佈局決策,
-//     已由 PlacementMatrix 涵蓋。
+//     兩種位置的圓角、邊框與內距寫在 Overview「Props 速查」的 placement 那一列。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Alert, type AlertProps } from './alert'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 
 const meta: Meta = {
   title: 'Design System/Components/Alert/設計規格',
@@ -17,7 +18,7 @@ type Story = StoryObj
 type InspectorStory = StoryObj<AlertProps>
 
 /**
- * 按 × 真的把這條 Alert 移除(Alert 不自己管顯示狀態,由使用端從畫面拿掉 —— 下方「狀態行為」那段的寫法)。
+ * 按 × 真的把這條 Alert 移除(Alert 不自己管顯示狀態,由使用端從畫面拿掉 —— 寫法見下方「狀態行為」)。
  * 2026-10-28 前範例接的是空函式,× 點了沒反應(登記簿 A16「一堆按鈕都無法正常反應」;alert.spec.md「無 handler 的 X 是死按鈕」)。
  */
 function DismissibleAlert(props: Omit<AlertProps, 'onDismiss'>) {
@@ -25,217 +26,168 @@ function DismissibleAlert(props: Omit<AlertProps, 'onDismiss'>) {
   return shown ? <Alert {...props} onDismiss={() => setShown(false)} /> : null
 }
 
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  ['狀態圖示', '跟著 variant 換，neutral 沒有。'],
+  ['標題', '只有一行，放不下就截斷，句尾的連結也會一起被截掉，所以整句要短。'],
+  ['說明', '選填，可以換行。'],
+  ['右側動作', <>選填，放在 <code>endContent</code>。跟關閉按鈕之間自動加分隔線。</>],
+  ['關閉按鈕', <>傳入 <code>onDismiss</code> 才出現。</>],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy</H3>
-        <Desc>Alert 跟 Toast 共用同一套排版、圖示與主題策略。結構:圖示 + 標題 + 說明文字 + 右側操作區(endContent)+ 右上角關閉鈕(需傳 onDismiss 才渲染)。</Desc>
-        {/* 展示含右上角 × 的完整結構(× 只在傳 onDismiss 時渲染) */}
-        <DismissibleAlert
-          variant="warning"
-          title="方案即將到期"
-          description="您的 Pro 方案將在 3 天後到期,請及時續訂以維持服務"
-        />
-      </div>
+    <ExampleStack>
+      <ExampleSection title="部位" description={<>圖示、右側動作和關閉按鈕都對齊標題那一行。換類型、加說明的畫面見<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>，加動作的畫面見<StoryLink kind="Design System/Components/Alert/展示" name="附操作按鈕">附操作按鈕</StoryLink>。</>}>
+        <DocTable>
+          <thead><tr><Th>部位</Th><Th>說明</Th></tr></thead>
+          <tbody>
+            {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+          </tbody>
+        </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="Props 速查">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '語意類型(決定 icon + 色彩)'],
-                ['appearance', "'subtle' | 'solid'", "'subtle'", '視覺重量(淺底邊框 vs 飽和底色)'],
-                ['placement', "'inline' | 'fixed'", "'inline'", 'inline 嵌內容 vs fixed 頂部全域警告'],
-                ['icon', 'LucideIcon', '照 variant', '前綴圖示;換掉 variant 給的圖示、顏色仍照 variant(neutral 預設沒有圖示)'],
-                ['title', 'ReactNode', '必填', '主要訊息;動作是句子的一部分時,句中放 Button variant="link" inline'],
+                ['variant', "'neutral' | 'info' | 'success' | 'warning' | 'error'", "'neutral'", '決定圖示、色彩與朗讀優先順序'],
+                ['appearance', "'subtle' | 'solid'", "'subtle'", '淺底或實心底色'],
+                ['placement', "'inline' | 'fixed'", "'inline'", '內嵌有圓角（rounded-md，4px），淺底另有 1px 邊框，左右內距固定 16px（--notice-px）。頁首橫幅沒有圓角和邊框，左右內距跟著密度變（--layout-space-loose）'],
+                ['icon', 'LucideIcon', '照 variant', '替換預設圖示，保留原色'],
+                ['title', 'ReactNode', '必填', '主要訊息。句中動作用 Button variant="link" inline'],
                 ['description', 'ReactNode', '—', '補充說明'],
-                ['endContent', 'ReactNode', '—', '右側操作區（跟句子分開讀的 CTA 按鈕等）'],
-                ['dismissible', 'boolean', 'true', '搭配 onDismiss 顯示右上角關閉按鈕(兩者同時成立才渲染 X)'],
-                ['onDismiss', '() => void', '—', '按下關閉按鈕時觸發;未傳則不渲染 X(2026-07-05 D4)'],
+                ['endContent', 'ReactNode', '—', '獨立動作放右側，按鈕尺寸用 xs'],
+                ['dismissible', 'boolean', 'true', '設為 false 時隱藏關閉按鈕'],
+                ['onDismiss', '() => void', '—', '按下關閉時呼叫，未提供時隱藏按鈕'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
-  parameters: {
-    docs: {
-      description: {
-        story: '在右側 Controls 面板切換 variant / appearance / placement / dismissible,即時查看 render 結果。Controls 面板讓 designer 直接在 Storybook 試出各種組合,不必另開設計檔對照。',
-      },
-    },
-  },
+  // 設定的初值 = 元件預設
   args: {
-    variant: 'warning',
+    variant: 'neutral',
     appearance: 'subtle',
     placement: 'inline',
-    title: '方案即將到期',
-    description: '您的 Pro 方案將在 3 天後到期,請及時續訂以維持服務',
+    title: '新功能上線',
+    description: '可在設定開啟深色模式。',
     dismissible: true,
   },
   argTypes: {
     variant: {
       control: 'select',
       options: ['neutral', 'info', 'success', 'warning', 'error'],
-      description: '語意類型(決定 icon + 色彩)',
+      description: '決定圖示、色彩與朗讀優先順序',
     },
     appearance: {
       control: 'radio',
       options: ['subtle', 'solid'],
-      description: '視覺重量:subtle(淺底邊框,預設)/ solid(飽和底色,全站警告)',
+      description: '淺底或實心底色',
     },
     placement: {
       control: 'radio',
       options: ['inline', 'fixed'],
-      description: 'inline(預設,圓角嵌入)/ fixed(頂部全域,無圓角無邊框)',
+      description: '內嵌或頁首橫幅',
     },
     title: { control: 'text', description: '主要訊息' },
     description: { control: 'text', description: '補充說明' },
-    dismissible: { control: 'boolean', description: '是否顯示關閉按鈕(需同時傳 onDismiss 才渲染 X)' },
+    dismissible: { control: 'boolean', description: '提供 onDismiss 時可顯示關閉按鈕' },
   },
   // × 只在傳 onDismiss 時渲染;這裡由 DismissibleAlert 接上「按下就移除」,切任何 control 會重新掛上(key)
-  render: (args) => <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />,
+  render: (args) => (
+    <ExampleSection title="元件檢閱器" description={<>切換 <code>appearance</code> 和 <code>placement</code>，比較邊框與圓角。關閉後改任一設定，通知就會再出現。</>}>
+      <DismissibleAlert key={[args.variant, args.appearance, args.placement, args.title, args.description, String(args.dismissible)].join('|')} {...args} />
+    </ExampleSection>
+  ),
 }
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Subtle(淺底 + 邊框,預設)</H3>
-        <Desc>視覺重量適中,99% 的 Alert 用 subtle。不搶頁面焦點,使用者注意但可繼續主要任務。</Desc>
+    <ExampleStack>
+      <ExampleSection title="淺底（subtle，預設）" description="淺底跟隨頁面主題。除了中性通知，內嵌通知的邊框與圖示同色。">
         <div className="flex flex-col gap-3 max-w-xl">
-          <Alert variant="neutral" title="新功能上線" description="我們推出了 Dark Mode,請前往設定啟用" />
-          <Alert variant="info" title="系統維護中" description="部分功能暫停服務,預計 30 分鐘內恢復" />
-          <Alert variant="success" title="驗證通過" description="您的電子郵件已成功驗證" />
-          <Alert variant="warning" title="額度即將用完" description="您本月 API 額度已使用 90%" />
-          <Alert variant="error" title="付款失敗" description="您上次的訂閱付款失敗,請更新付款方式" />
+          <Alert variant="neutral" title="新功能上線" description="可在設定開啟深色模式。" />
+          <Alert variant="info" title="系統維護中" description="部分功能暫停，預計 30 分鐘內恢復。" />
+          <Alert variant="success" title="驗證通過" description="電子郵件已驗證。" />
+          <Alert variant="warning" title="額度即將用完" description="本月 API 額度已使用 90%。" />
+          <Alert variant="error" title="付款失敗" description="請更新付款方式後重試。" />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Solid(飽和底色)</H3>
-        <Desc>視覺重量高,用於真的很重要的全站警告。一個頁面最多一個 solid Alert。</Desc>
+      <ExampleSection title="實心底色（solid）" description="下方列出不同配色。同一頁最多用一則實心通知。">
         <div className="flex flex-col gap-3 max-w-xl">
           <Alert variant="info" appearance="solid" title="系統升級" description="本站將於 02:00 進行升級" />
           <Alert variant="warning" appearance="solid" title="配額用盡" description="請立即升級方案以繼續使用" />
-          <Alert variant="error" appearance="solid" title="服務中斷" description="API 服務暫時不可用,工程團隊正在修復" />
+          <Alert variant="error" appearance="solid" title="服務中斷" description="工程團隊正在修復 API 服務。" />
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>Variant × Theme 策略</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="底色、邊框與內容主題">
+        <DocTable>
             <thead><tr><Th>Variant</Th><Th>Subtle</Th><Th>Solid</Th></tr></thead>
             <tbody>
-              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border;無 status icon(VARIANT_ICON.neutral = null)</Td><Td>bg-surface-raised + data-theme inverse(跟頁面反)</Td></tr>
+              <tr><Td mono>neutral</Td><Td mono>bg-muted + border-border（預設無圖示）</Td><Td>bg-surface-raised + data-theme（與頁面相反）</Td></tr>
               <tr><Td mono>info</Td><Td mono>bg-info-subtle + border-[var(--info-text)] + text-info-text</Td><Td mono>bg-info + data-theme="dark"(藍底白字)</Td></tr>
               <tr><Td mono>success</Td><Td mono>bg-success-subtle + border-[var(--success-text)] + text-success-text</Td><Td mono>bg-success + data-theme="dark"(綠底白字)</Td></tr>
               <tr><Td mono>warning</Td><Td mono>bg-warning-subtle + border-[var(--warning-text)] + text-warning-text</Td><Td mono>bg-warning + data-theme="light"(黃底深字)</Td></tr>
               <tr><Td mono>error</Td><Td mono>bg-error-subtle + border-[var(--error-text)] + text-error-text</Td><Td mono>bg-error + data-theme="dark"(橘底白字)</Td></tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
+// 只供量測(row-suffix-first-line-invariant.mjs 量兩種位置的圖示對齊第一行):讀者在「元件檢閱器」切換 placement,數字在「元件總覽」的 Props 速查
 export const PlacementMatrix: Story = {
   name: '出現位置（內嵌 vs 固定）',
+  tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Inline(預設) — 嵌入頁面內容</H3>
-        <Desc><code>rounded-md</code>(4px)圓角 + 邊框,像一張 card 嵌在內容區塊裡。Settings 頁的方案提示、表單內的注意事項。</Desc>
-        <Alert
-          variant="warning"
-          title="即將到期"
-          description="您的方案將在 3 天後到期"
-        />
-      </div>
-
-      <div>
-        <H3>Fixed — 頂部全域警告</H3>
-        <Desc>無圓角無邊框,頁面寬度橫條。系統維護、服務降級、全站重要公告。</Desc>
-        <Alert
-          variant="info"
-          placement="fixed"
-          title="系統維護中"
-          description="2026-04-20 02:00-04:00 進行系統升級,部分功能暫停"
-        />
-      </div>
-
-      <div>
-        <H3>Placement 對照</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Placement</Th><Th>圓角</Th><Th>Border</Th><Th>用途</Th></tr></thead>
-            <tbody>
-              <tr><Td mono>inline ★default</Td><Td mono>rounded-md(4px)</Td><Td>有</Td><Td>頁面內嵌</Td></tr>
-              <tr><Td mono>fixed</Td><Td>無(rounded-none)</Td><Td>無</Td><Td>header 底下全域警告</Td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-footnote text-fg-muted mt-3">Alert 是 inline 容器(不是浮層),用 <code>rounded-md</code>(4px)。Toast 是浮層用 <code>rounded-lg</code>(8px)。</p>
-      </div>
-    </div>
+    <ExampleStack>
+      <ExampleSection
+        title="內嵌（inline，預設）"
+        description={<>圓角 <code>rounded-md</code>（4px），淺底有 1px 邊框。左右內距 <code>--notice-px</code> 固定為 16px。</>}
+      >
+        <Alert variant="warning" title="方案將在 3 天後到期" />
+      </ExampleSection>
+      <ExampleSection
+        title="頁首橫幅（fixed）"
+        description={<>無圓角、無邊框，左右內距改用 <code>--layout-space-loose</code>。切換密度即可比較。橫幅跟著頁面捲動。</>}
+      >
+        <Alert variant="info" placement="fixed" title="系統維護中，部分功能暫停至凌晨 4 點" />
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>Dismissible(右側 close icon)</H3>
-        <Desc>
-          Alert 預設 <code>dismissible=true</code>,傳入 <code>onDismiss</code> 時右上角顯示 close button(未傳 handler 不渲染 X——controlled-only,無 handler 的 X 是死按鈕)。按 close 觸發 <code>onDismiss</code> 由 consumer 控制移除(Alert 本身不 own unmount 狀態——inline 通知通常需要 consumer 記住「使用者已關閉」狀態)。
-        </Desc>
-        <div className="flex flex-col gap-3 max-w-xl">
-          <DismissibleAlert variant="info" title="可關閉" description="右上角有 close icon,按下觸發 onDismiss(這裡接上「從畫面移除」)" />
-          <Alert variant="warning" title="不可關閉" description="永久性警告,設 dismissible={false} 隱藏 close icon" dismissible={false} />
-          <Alert variant="neutral" title="靜態通知" description="沒傳 onDismiss 時同樣不渲染 close icon(避免按了沒反應的假 affordance)" />
-        </div>
-      </div>
-
-      <div>
-        <H3>Close button 互動狀態</H3>
-        <Desc>
-          Chrome corner close 用 Button iconOnly <code>dismiss</code> size="xs"(通知橫幅家族的準則)。現行 canonical 為兩分:notification banner family(Notice / Alert / Toast,px-4 py-3 固定)dismiss 用 <code>xs</code>;overlay surface(Dialog / Sheet / Popover)另走 <code>sm</code> + unbounded 負 margin trick。corner 屬 action group region,實務上可與 refresh / share 等 Button 並排(用 ButtonDivider 分群),必須統一 Button primitive + 同 family 全 xs。外觀(variant、顏色、hover)照 Button <code>dismiss</code>(button.spec.md「dismiss prop 規則」),下表是它現在的值。
-        </Desc>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
-            <tbody>
-              <tr><Td>default</Td><Td>Button xs iconOnly(24×24),X icon 16,fg-muted</Td><Td mono>text-fg-muted(<code>dismiss</code> override)</Td></tr>
-              <tr><Td>hover</Td><Td>Button bg 套 neutral-hover,icon 往前一階到 fg-secondary</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
-              <tr><Td>focus</Td><Td>2px 外描邊(鍵盤導航;全域 <code>:focus-visible</code> 規則,Button 不寫任何 class)</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px(全域規則,無 class)</Td></tr>
-              <tr><Td>solid appearance</Td><Td>icon 隨 variant 的 data-theme:info / success / error(dark theme)白字,warning(light theme)深字</Td><Td mono>text-fg-muted → hover text-fg-secondary(隨 data-theme 翻轉)</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>非互動 Alert(無內建 open/close state)</H3>
-        <Desc>
-          Alert 本身無 open/closed state——它是 inline 容器,「顯示」= consumer 把 Alert render 進 tree,「關閉」= consumer 從 tree 移除。與 Toast(有 open 動畫 + auto-dismiss timer)語意不同。
-        </Desc>
-      </div>
-    </div>
+    <ExampleSection
+      title="關閉通知"
+      description={<>傳入 <code>onDismiss</code> 才有關閉按鈕。按下後由頁面移除通知。需要保留時，省略回呼或將 <code>dismissible</code> 設為 false。按鈕出現後一直可按，沒有停用狀態，要避免重複觸發，由頁面在回呼裡擋掉。到<StoryLink kind="Design System/Components/Alert/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>按一次。</>}
+    >
+      <DocTable>
+          <thead><tr><Th>State</Th><Th>視覺</Th><Th>Token</Th></tr></thead>
+          <tbody>
+            <tr><Td>default</Td><Td>關閉按鈕 24 × 24px，圖示 16px</Td><Td mono>text-fg-muted</Td></tr>
+            <tr><Td>hover</Td><Td>顯示底色並加深圖示</Td><Td mono>bg-neutral-hover / text-fg-secondary</Td></tr>
+            <tr><Td>active</Td><Td>按住時，底色再明顯一階</Td><Td mono>bg-neutral-active / text-fg-secondary</Td></tr>
+            <tr><Td>focus</Td><Td>鍵盤聚焦時顯示外框</Td><Td mono>outline: 2px solid var(--ring) / outline-offset: 2px</Td></tr>
+            <tr><Td>solid</Td><Td>圖示顏色依通知的內容主題切換</Td><Td mono>text-fg-muted → text-fg-secondary</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }
 
@@ -244,9 +196,12 @@ export const StateBehavior: Story = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"無障礙朗讀行為依 variant 自動切換：\n\n-   一般提示（neutral / info / success）  ： role=\"status\"  +  aria-live=\"polite\" ——螢幕報讀器在使用者空閒時才讀出內容，不打斷目前動作\n-   緊急提示（warning / error）  ： role=\"alert\"  +  aria-live=\"assertive\" ——立即中斷目前朗讀讀出內容，因為使用者必須馬上知道\n-   關閉按鈕  ：必須有  aria-label （如「關閉通知」）\n-   行動按鈕  ：放在 Alert 內的操作按鈕用最小尺寸、低調樣式，文字直接描述動作（「前往設定」「立即更新」）"}</p>
-    </div>
+    <ExampleSection title="通知的朗讀順序" paragraph>
+      <TutorialList>
+        <li>neutral、info、success 使用 <code>role="status"</code> 和 <code>aria-live="polite"</code>，等目前的內容讀完再通知。</li>
+        <li>warning、error 使用 <code>role="alert"</code> 和 <code>aria-live="assertive"</code>，要求立即朗讀。</li>
+        <li>按 Tab 依序移到句中連結、右側動作及「關閉通知」。用 Enter 或空白鍵執行。純圖示按鈕要用 aria-label 說明動作。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

@@ -17,26 +17,27 @@
  *
  * 落地規則:
  * - Property badge:rect.width < BADGE_MIN_W OR rect.height < BADGE_MIN_H → suppress。
- * - Distance label:line length < LABEL_MIN_LINE → 不畫數字,只畫 line + T-cap。
- * - Compact label style(font 10px / padding 1px 4px / halo 1px)— 比 11px+halo 2px 省 ~10px
- *   寬度,小距離 fit 範圍擴大。
+ * - 短距離的數字移到線外，以引線指向間距中點。
+ * - 數字或標籤跟選取框、另一元素或其他標籤重疊時，以量測對象為優先。
  */
+import { measureBox } from './dom-geometry'
+import { horizontal, measureSpacing, type Guide } from './spacing'
+import type { InspectPayload } from '../constants'
+
 const OVERLAY_ID = '__ds_devmode_overlay__'
 
 // Threshold constants(對齊 Chrome inspector_overlay/tool_highlight.ts)
-const BADGE_MIN_W = 18  // Chrome 同值:arrowWidth + 2 * arrowInset
-const BADGE_MIN_H = 12  // 我們 redline 派 minimum;< 12 連 outline 視覺都太小,badge 多餘
-const LABEL_MIN_LINE = 8  // compact label(font 10px + pad 1x4 + halo 1px)實測寬 ~14px,8px 線可放下
-const MAX_LINE = 200  // 超過此長度的 redline 無視覺價值且必跨過其他元件遮擋(常見:page-wide
-                     // parent container 邊到元件 1000+ px),改 panel canonical(值在那裡)
-                     // Trade-off vs 完整視覺:>200px 線視覺資訊量低,Panel 顯數字更實用
+const BADGE_MIN_W = 18 // Chrome 同值:arrowWidth + 2 * arrowInset
+const BADGE_MIN_H = 12 // 我們 redline 派 minimum;< 12 連 outline 視覺都太小,badge 多餘
+const MAX_LINE = 200 // 超過此長度的 redline 無視覺價值且必跨過其他元件遮擋(常見:page-wide
+// parent container 邊到元件 1000+ px),改 panel canonical(值在那裡)
+// Trade-off vs 完整視覺:>200px 線視覺資訊量低,Panel 顯數字更實用
 
 interface DrawOptions {
   element: Element
   mode: 'live' | 'pin'
   label?: string
-  /** Figma-style sibling distance:pin mode hover 到其他元素時畫 edge-to-edge gap */
-  sibling?: Element | null
+  measures?: { guides: Guide[]; boxes: DOMRect[]; outer: DOMRect | null; other?: DOMRect }
 }
 
 // Labels-hidden state — toggled via `H` key(對齊 Chrome `Ctrl+hold` idiom 暫時清空 redline
@@ -48,26 +49,31 @@ export function toggleLabels(): boolean {
   if (root) root.setAttribute('data-labels-hidden', String(labelsHidden))
   return labelsHidden
 }
-export function getLabelsHidden(): boolean { return labelsHidden }
+export function getLabelsHidden(): boolean {
+  return labelsHidden
+}
 
 const ensureRoot = (): HTMLElement => {
   let root = document.getElementById(OVERLAY_ID) as HTMLElement | null
   if (root) return root
   root = document.createElement('div')
   root.id = OVERLAY_ID
+  root.setAttribute('aria-hidden', 'true')
   root.style.cssText = `
-    position: fixed; inset: 0; pointer-events: none; z-index: 2147483647;
+    position: fixed; inset: 0; overflow: clip; pointer-events: none; z-index: 2147483647;
     font: 11px -apple-system, 'SF Pro Text', system-ui, sans-serif;
   `
   if (labelsHidden) root.setAttribute('data-labels-hidden', 'true')
-  document.body.appendChild(root)
+  // DOMRect already includes transforms and zoom on the story body.
+  // Mount beside it so those transforms are not applied to the overlay again.
+  document.documentElement.appendChild(root)
   // CSS rule:`H` 鍵切到 hidden 時 fade 全 redline 數字 label(class `__ds-label`),保留
   //   line + outline + hatch。inject 一次即可,後續 ensureRoot 不重複插。
   const STYLE_ID = '__ds_devmode_overlay_style__'
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style')
     style.id = STYLE_ID
-    style.textContent = `#${OVERLAY_ID}[data-labels-hidden="true"] .__ds-label { display: none !important; }`
+    style.textContent = `#${OVERLAY_ID}[data-labels-hidden="true"] .__ds-label { visibility: hidden !important; }`
     document.head.appendChild(style)
   }
   return root
@@ -80,84 +86,40 @@ const makeDiv = (cssText: string, text?: string) => {
   return d
 }
 
-// Visibility halo — 2px white shadow ring around elements ensures redlines /
-// outlines remain readable on any bg(white / dark / busy / colored)。
-// World-class 對照:Chrome ruler / Figma annotation / Photoshop guides 3+。
-const HALO_LABEL = '0 0 0 1px #fff, 0 1px 3px rgba(0,0,0,0.35)'
-const HALO_OUTLINE = '0 0 0 2px rgba(255,255,255,0.85)'  // 純白 halo,移除外層裝飾色 halo
-                                                         // (Chrome / Figma / Sketch 都不畫此層)
+const SELECTION = '#7c3aed'
+const HALO_OUTLINE = '0 0 0 2px rgba(255,255,255,.9)'
+const GUIDE = '#e23345'
 
-const distanceLabel = (value: number, left: string, top: string, transform: string) => {
-  // White-bg + red-text(2026-04-25 v4)— 對齊 addon-measure canvas-rendered 派
-  //(canvas fillRect 形成 opaque bg 自然遮 line,我們 DOM 同效果)。
-  // 為什麼不純文字 Figma 派:純文字無 bg,redline 紅 line 穿過 label 中心,文字看似
-  // 被「1-3」切割(line color = text color)。Figma 用獨立 SVG 分層才避免衝突,
-  // DOM 場景白 bg + 紅字最省視覺體積又不衝突。
-  // 寬度:font 10 + padding 0×3 = ~13-15px(兩位數),比舊 ~14px 微減,字體更醒目。
-  const d = makeDiv(
-    `position:absolute;left:${left};top:${top};transform:${transform};
-     background:#fff;color:#EC4436;padding:0 3px;border-radius:2px;
-     font-weight:700;font-size:10px;line-height:1.4;
-     box-shadow:0 0 0 1px rgba(236,68,54,0.35);
-     white-space:nowrap;z-index:1;`,
-    String(Math.round(value)),
-  )
-  d.className = '__ds-label'
-  return d
+const T_CAP = 6
+const LINE_HALO = '0 0 0 1px rgba(255,255,255,.75)'
+const LINE_STYLE = `position:absolute;background:${GUIDE};box-shadow:${LINE_HALO};`
+const LABEL_STYLE = `position:absolute;transform:translate(-50%,-50%);
+  background:#fff;color:#b91c30;padding:0 4px;border-radius:4px;
+  font-weight:650;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 1px rgba(225,48,65,.4),0 1px 3px rgba(15,23,42,.12);
+  white-space:nowrap;z-index:1;`
+// A translucent leader joins a displaced label to the midpoint of its guide.
+const EXTENSION_STYLE = `position:absolute;background:rgba(236,68,54,0.5);
+  box-shadow:0 0 0 1px rgba(255,255,255,0.7);`
+
+const outlineStyle = (color: string) =>
+  `position:absolute;outline:2px solid ${color};outline-offset:-1px;box-shadow:${HALO_OUTLINE};pointer-events:none;`
+
+const markStyles = {
+  line: LINE_STYLE,
+  cap: LINE_STYLE,
+  value: LABEL_STYLE,
+  extension: EXTENSION_STYLE,
+  selection: outlineStyle(SELECTION),
+  preview: outlineStyle(SELECTION) + ';outline-style:dashed;',
+  compare: outlineStyle('#00A8B3'),
 }
-
-// Distance line — 2px solid + white halo box-shadow(取代 dashed 1px,visibility 強化)
-// 1px dashed 在 retina + busy bg 幾乎看不見;2px solid + halo 任何 bg 上都清楚。
-const redLine = (cssText: string) =>
-  makeDiv(
-    `position:absolute;background:#EC4436;
-     box-shadow:0 0 0 1px rgba(255,255,255,0.85);
-     ${cssText}`,
-  )
-
-/**
- * T-cap(短 perpendicular line)在 distance line 兩端,讓起終點 unambiguous。
- * World-class:Figma / Sketch / Zeplin / Adobe XD / CAD 5+ 家共識。
- *
- * Horizontal distance line(width=W,height=2px):兩端各加 vertical 短 stub
- * Vertical distance line(width=2px,height=H):兩端各加 horizontal 短 stub
- *
- * cap-length = 8px(視覺平衡,不擋元素也不太短)
- */
-const T_CAP = 8
-
-const tCapVertical = (centerX: number, centerY: number) =>
-  makeDiv(
-    `position:absolute;left:${centerX - 1}px;top:${centerY - T_CAP / 2}px;
-     width:2px;height:${T_CAP}px;background:#EC4436;
-     box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
-  )
-
-const tCapHorizontal = (centerX: number, centerY: number) =>
-  makeDiv(
-    `position:absolute;left:${centerX - T_CAP / 2}px;top:${centerY - 1}px;
-     width:${T_CAP}px;height:2px;background:#EC4436;
-     box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
-  )
-
-/**
- * Dimension extension line(從元素邊延伸的短 perpendicular line)。
- * CAD / drafting / Chrome DevTools 慣例,讓「測量從哪元素邊出發」一目了然。
- * 比 distance line 更細(1px,半透明)避免 noise,但仍 visible halo。
- */
-const EXTENSION_LEN = 6
-const extensionLine = (cssText: string) =>
-  makeDiv(
-    `position:absolute;background:rgba(236,68,54,0.5);
-     box-shadow:0 0 0 1px rgba(255,255,255,0.7);
-     ${cssText}`,
-  )
 
 const paddingHatch = (left: number, top: number, width: number, height: number) => {
   if (width <= 0 || height <= 0) return null
   return makeDiv(
     `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px;
-     background:repeating-linear-gradient(-45deg,rgba(147,196,125,0.55) 0 4px,rgba(147,196,125,0.2) 4px 8px);
+     background:repeating-linear-gradient(-45deg,rgba(219,234,254,.48) 0 3px,rgba(37,99,235,.35) 3px 6px);
      pointer-events:none;`,
   )
 }
@@ -167,316 +129,284 @@ export function clearOverlay() {
   if (root) root.remove()
 }
 
-/**
- * Sibling-to-sibling edge-to-edge 距離計算 + 繪製(Figma-style)。
- *
- * 4 種空間關係:
- * - B 在 A 右邊(B.left ≥ A.right) → horizontal gap = B.left - A.right
- * - B 在 A 左邊(B.right ≤ A.left) → horizontal gap = A.left - B.right
- * - B 在 A 下方(B.top ≥ A.bottom) → vertical gap = B.top - A.bottom
- * - B 在 A 上方(B.bottom ≤ A.top) → vertical gap = A.top - B.bottom
- *
- * 兩軸獨立計算,可能都畫(diagonal)或只一軸(aligned)或都不畫(overlap / contain)。
- */
-function drawSiblingDistance(root: HTMLElement, a: DOMRect, b: DOMRect) {
-  // Sibling outline(青 cyan,跟主元素 purple 對比,Figma 慣例)— 同 element outline:
-  // 2px solid + 白 halo,移除外層裝飾色 halo(冗餘)。
-  root.appendChild(
-    makeDiv(
-      `position:absolute;left:${b.left - 1}px;top:${b.top - 1}px;
-       width:${b.width}px;height:${b.height}px;
-       border:2px solid #00A8B3;box-shadow:0 0 0 2px rgba(255,255,255,0.85);
-       box-sizing:content-box;pointer-events:none;`,
-    ),
+function outline(rect: DOMRect, color: string) {
+  // 使用 outline 而非 content-box border，DOMRect 就是所量的框。
+  return makeDiv(
+    outlineStyle(color) +
+      `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;`,
   )
+}
 
-  // Horizontal axis(左 / 右)— T-caps + extension lines + main line + label
-  if (b.left >= a.right) {
-    // B 在 A 右邊
-    const gap = b.left - a.right
-    if (gap >= 1 && gap <= MAX_LINE) {
-      const yTop = Math.max(a.top, b.top)
-      const yBot = Math.min(a.bottom, b.bottom)
-      const y = yTop <= yBot ? (yTop + yBot) / 2 : (a.top + a.bottom + b.top + b.bottom) / 4
-      // Main horizontal line
-      root.appendChild(redLine(`left:${a.right}px;top:${y}px;width:${gap}px;height:2px;`))
-      // T-caps at both endpoints
-      root.appendChild(tCapVertical(a.right, y))
-      root.appendChild(tCapVertical(b.left, y))
-      // Extension lines from element edges(若 measurement y 不在 element vertical 範圍內才畫)
-      if (y < a.top || y > a.bottom) {
-        const eyTop = Math.min(a.bottom, y)
-        const eyBot = Math.max(a.bottom, y)
-        root.appendChild(extensionLine(`left:${a.right - 1}px;top:${eyTop}px;width:2px;height:${eyBot - eyTop}px;`))
-      }
-      if (y < b.top || y > b.bottom) {
-        const eyTop = Math.min(b.top, y)
-        const eyBot = Math.max(b.top, y)
-        root.appendChild(extensionLine(`left:${b.left - 1}px;top:${eyTop}px;width:2px;height:${eyBot - eyTop}px;`))
-      }
-      if (gap >= LABEL_MIN_LINE) {
-        root.appendChild(distanceLabel(gap, `${a.right + gap / 2}px`, `${y}px`, 'translate(-50%,-50%)'))
-      }
+type Area = { left: number; top: number; width: number; height: number }
+const intersects = (a: Area, b: Area) =>
+  a.left < b.left + b.width + 1 &&
+  b.left < a.left + a.width + 1 &&
+  a.top < b.top + b.height + 1 &&
+  b.top < a.top + a.height + 1
+
+// Position short-gap labels outside the gap, with a leader back to its midpoint.
+// Use the same layout in the preview and on the unscaled thumbnail surface.
+// No layout reads in this loop (it also runs during continuous zoom).
+function dimensions(
+  root: HTMLElement,
+  guides: Guide[],
+  target: DOMRect,
+  other: DOMRect | undefined,
+  occupied: Area[],
+  width: number,
+  height: number,
+  scale = 1,
+  left = 0,
+  top = 0,
+  hide = false,
+  preview?: DOMRect,
+) {
+  // The canvas owns one stable node per mark across camera frames. In
+  // ordinary stories, start after the outline and padding hatches.
+  const projected = root.hasAttribute('data-uf-measures')
+  let index = projected ? 0 : root.childElementCount
+  function mark(type: keyof typeof markStyles, x: number, y: number, w?: number, h?: number) {
+    let el = root.children[index++] as HTMLDivElement | undefined
+    if (!el) {
+      el = document.createElement('div')
+      root.append(el)
     }
-  } else if (b.right <= a.left) {
-    // B 在 A 左邊
-    const gap = a.left - b.right
-    if (gap >= 1 && gap <= MAX_LINE) {
-      const yTop = Math.max(a.top, b.top)
-      const yBot = Math.min(a.bottom, b.bottom)
-      const y = yTop <= yBot ? (yTop + yBot) / 2 : (a.top + a.bottom + b.top + b.bottom) / 4
-      root.appendChild(redLine(`left:${b.right}px;top:${y}px;width:${gap}px;height:2px;`))
-      root.appendChild(tCapVertical(b.right, y))
-      root.appendChild(tCapVertical(a.left, y))
-      if (y < a.top || y > a.bottom) {
-        const eyTop = Math.min(a.top, y)
-        const eyBot = Math.max(a.top, y)
-        root.appendChild(extensionLine(`left:${a.left - 1}px;top:${eyTop}px;width:2px;height:${eyBot - eyTop}px;`))
-      }
-      if (y < b.top || y > b.bottom) {
-        const eyTop = Math.min(b.bottom, y)
-        const eyBot = Math.max(b.bottom, y)
-        root.appendChild(extensionLine(`left:${b.right - 1}px;top:${eyTop}px;width:2px;height:${eyBot - eyTop}px;`))
-      }
-      if (gap >= LABEL_MIN_LINE) {
-        root.appendChild(distanceLabel(gap, `${b.right + gap / 2}px`, `${y}px`, 'translate(-50%,-50%)'))
-      }
+    if (el.dataset.mark !== type) {
+      el.dataset.mark = type
+      el.className = type === 'value' ? '__ds-label' : ''
+      el.style.cssText = markStyles[type]
+      el.toggleAttribute('data-ds-compare', type === 'compare')
+      el.toggleAttribute('data-ds-preview', type === 'preview')
+      delete el.dataset.dsGuide
+      delete el.dataset.dsValue
+      if (el.firstChild) el.textContent = ''
+    }
+    el.style.left = x + 'px'
+    el.style.top = y + 'px'
+    if (w !== undefined) el.style.width = w + 'px'
+    if (h !== undefined) el.style.height = h + 'px'
+    return el
+  }
+  // Put both outlines on the same plane. At overview scale even an 8px
+  // product gap can be narrower than the halo of a single outline.
+  const tight = other && (!guides.length || guides.some((g) => (g.to - g.from) * scale < 4))
+  function border(type: 'selection' | 'compare', box: DOMRect) {
+    const el = mark(type, box.left, box.top, box.width, box.height)
+    const thin = Math.min(box.width, box.height) < 8
+    el.style.outlineWidth = thin ? '1px' : '2px'
+    // At small scales a label can be just a couple of screen pixels high.
+    // Keep its edge outside the guide caps, without reducing the measured gap.
+    el.style.outlineOffset = projected && !other && thin ? '0px' : tight && !thin ? '-2px' : '-1px'
+    el.style.boxShadow = tight ? 'none' : HALO_OUTLINE
+  }
+  if (projected) border('selection', target)
+  if (preview) mark('preview', preview.left, preview.top, preview.width, preview.height)
+  // The peer outline belongs to the same surface as its guides, including
+  // before the live iframe is ready. Its stroke stays in screen pixels.
+  if (other) {
+    occupied.push(other)
+    border('compare', other)
+    const [h, v] = guides
+    if (h?.side === 'horizontal' && v?.side === 'vertical') {
+      const bx = other.left > target.left ? other.left : other.right
+      const by = other.top > target.top ? other.top : other.bottom
+      const ax = target.left < other.left ? target.right : target.left
+      const ay = target.top < other.top ? target.bottom : target.top
+      const y = top + h.at * scale
+      const x = left + v.at * scale
+      mark('extension', bx - 1, Math.min(y, by), 2, Math.abs(y - by))
+      mark('extension', Math.min(x, ax), ay - 1, Math.abs(x - ax), 2)
     }
   }
+  const lines: Area[] = []
+  for (const g of guides) {
+    const value = g.to - g.from
+    const length = value * scale
+    if (g.kind !== 'compare' && (length <= 0 || value > MAX_LINE)) continue
+    const h = horizontal(g.side)
+    const start = (h ? left : top) + g.from * scale
+    const end = start + length
+    let at = (h ? top : left) + g.at * scale
+    // Panning can push the shared midpoint offscreen while both facing
+    // edges remain visible. Move only the stroke within that shared span.
+    if (other) {
+      const low = h ? Math.max(0, target.top, other.top) : Math.max(0, target.left, other.left)
+      const high = h
+        ? Math.min(height, target.bottom, other.bottom)
+        : Math.min(width, target.right, other.right)
+      if (low < high) at = (low + high) / 2
+    }
+    const x = h ? (start + end) / 2 : at
+    const y = h ? at : (start + end) / 2
+    const line = h
+      ? mark('line', start, at - 0.5, length || 1, 1)
+      : mark('line', at - 0.5, start, 1, length || 1)
+    if (line.dataset.dsGuide !== g.side) line.dataset.dsGuide = g.side
+    // A full-size end cap and its white rim can hide an entire facing
+    // edge when the controls are only a few screen pixels tall.
+    const extent = other
+      ? Math.min(h ? target.height : target.width, h ? other.height : other.width)
+      : projected
+        ? h
+          ? target.height
+          : target.width
+        : Infinity
+    const cap = Math.min(T_CAP, Math.max(projected && !other ? 1 : 2, Math.floor(extent / 2)))
+    const half = cap / 2
+    for (const edge of [start, end]) {
+      const tick = h ? mark('cap', edge - 0.5, at - half, 1, cap) : mark('cap', at - half, edge - 0.5, cap, 1)
+      tick.style.boxShadow = cap < T_CAP ? 'none' : LINE_HALO
+    }
+    lines.push(
+      h
+        ? { left: start - 1, top: at - half, width: length + 2, height: cap }
+        : { left: at - half, top: start - 1, width: cap, height: length + 2 },
+    )
+    if (hide) continue
 
-  // Vertical axis(上 / 下)— T-caps + extension lines + main line + label
-  if (b.top >= a.bottom) {
-    // B 在 A 下方
-    const gap = b.top - a.bottom
-    if (gap >= 1 && gap <= MAX_LINE) {
-      const xLeft = Math.max(a.left, b.left)
-      const xRight = Math.min(a.right, b.right)
-      const x = xLeft <= xRight ? (xLeft + xRight) / 2 : (a.left + a.right + b.left + b.right) / 4
-      root.appendChild(
-        makeDiv(
-          `position:absolute;left:${x}px;top:${a.bottom}px;width:2px;height:${gap}px;
-           background:#EC4436;box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
-        ),
-      )
-      root.appendChild(tCapHorizontal(x, a.bottom))
-      root.appendChild(tCapHorizontal(x, b.top))
-      if (x < a.left || x > a.right) {
-        const exLeft = Math.min(a.right, x)
-        const exRight = Math.max(a.right, x)
-        root.appendChild(extensionLine(`left:${exLeft}px;top:${a.bottom - 1}px;height:2px;width:${exRight - exLeft}px;`))
-      }
-      if (x < b.left || x > b.right) {
-        const exLeft = Math.min(b.left, x)
-        const exRight = Math.max(b.left, x)
-        root.appendChild(extensionLine(`left:${exLeft}px;top:${b.top - 1}px;height:2px;width:${exRight - exLeft}px;`))
-      }
-      if (gap >= LABEL_MIN_LINE) {
-        root.appendChild(distanceLabel(gap, `${x}px`, `${a.bottom + gap / 2}px`, 'translate(-50%,-50%)'))
-      }
+    const w = 9 + String(Number(value.toFixed(2))).length * 7
+    const gap = h ? target.height / 2 + 13 : target.width / 2 + w / 2 + 5
+    const candidates = [[x, y]]
+    const outside = g.side === 'left' || g.side === 'top' ? -1 : 1
+    if (h) candidates.push([x + outside * (w / 2 + 5), y], [x, y - gap], [x, y + gap])
+    else candidates.push([x, y + outside * 13], [x + gap, y], [x - gap, y])
+    // When zoomed far out, leave room for the labels on the other axis.
+    if (h) candidates.push([x + outside * (w + 6), y])
+    else candidates.push([x, y + outside * 25])
+    for (let i = 1; i <= 3; i++) {
+      if (h) candidates.push([x, y - gap - i * 18], [x, y + gap + i * 18])
+      else candidates.push([x + gap + i * (w + 3), y], [x - gap - i * (w + 3), y])
     }
-  } else if (b.bottom <= a.top) {
-    // B 在 A 上方
-    const gap = a.top - b.bottom
-    if (gap >= 1 && gap <= MAX_LINE) {
-      const xLeft = Math.max(a.left, b.left)
-      const xRight = Math.min(a.right, b.right)
-      const x = xLeft <= xRight ? (xLeft + xRight) / 2 : (a.left + a.right + b.left + b.right) / 4
-      root.appendChild(
-        makeDiv(
-          `position:absolute;left:${x}px;top:${b.bottom}px;width:2px;height:${gap}px;
-           background:#EC4436;box-shadow:0 0 0 1px rgba(255,255,255,0.85);pointer-events:none;`,
-        ),
+    for (const [cx, cy] of candidates) {
+      const box = { left: cx - w / 2, top: cy - 8, width: w, height: 16 }
+      if (
+        box.left < 2 ||
+        box.left + w > width - 2 ||
+        box.top < 2 ||
+        box.top + 16 > height - 2 ||
+        occupied.some((r) => intersects(box, r))
       )
-      root.appendChild(tCapHorizontal(x, b.bottom))
-      root.appendChild(tCapHorizontal(x, a.top))
-      if (x < a.left || x > a.right) {
-        const exLeft = Math.min(a.left, x)
-        const exRight = Math.max(a.left, x)
-        root.appendChild(extensionLine(`left:${exLeft}px;top:${a.top - 1}px;height:2px;width:${exRight - exLeft}px;`))
-      }
-      if (x < b.left || x > b.right) {
-        const exLeft = Math.min(b.right, x)
-        const exRight = Math.max(b.right, x)
-        root.appendChild(extensionLine(`left:${exLeft}px;top:${b.bottom - 1}px;height:2px;width:${exRight - exLeft}px;`))
-      }
-      if (gap >= LABEL_MIN_LINE) {
-        root.appendChild(distanceLabel(gap, `${x}px`, `${b.bottom + gap / 2}px`, 'translate(-50%,-50%)'))
-      }
+        continue
+      if (cx !== x || cy !== y)
+        mark(
+          'extension',
+          Math.min(x, cx),
+          Math.min(y, cy),
+          Math.max(1, Math.abs(cx - x)),
+          Math.max(1, Math.abs(cy - y)),
+        )
+      const badge = mark('value', cx, cy)
+      if (badge.dataset.dsValue !== g.side) badge.dataset.dsValue = g.side
+      const text = String(Number(value.toFixed(2)))
+      if (badge.textContent !== text) badge.textContent = text
+      occupied.push(box)
+      break
     }
+  }
+  // Size badges must clear both ends of every line, even a 1px gap.
+  occupied.push(...lines)
+  while (root.childElementCount > index) root.lastElementChild!.remove()
+}
+
+export function projectMeasures(
+  root: HTMLElement,
+  spec: InspectPayload,
+  scale: number,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  /** The numbers of the notes. They lie on the canvas below, so leave them bare. */
+  numbers: Area[] = [],
+) {
+  const holes = numbers.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join('')
+  root.style.clipPath = holes && `path(evenodd, "M0 0H${width}V${height}H0Z${holes}")`
+  const project = (r: InspectPayload['rect']) =>
+    new DOMRect(left + r.x * scale, top + r.y * scale, r.width * scale, r.height * scale)
+  const selected = project(spec.rect)
+  const other = spec.compareRect && project(spec.compareRect)
+  dimensions(
+    root,
+    spec.guides ?? [],
+    selected,
+    other,
+    [selected, ...numbers],
+    width,
+    height,
+    scale,
+    left,
+    top,
+    spec.labelsHidden,
+    spec.previewRect && project(spec.previewRect),
+  )
+}
+
+function placeLabel(root: HTMLElement, rect: DOMRect, reserved: Area[], label?: string) {
+  if (!label || rect.width < BADGE_MIN_W || rect.height < BADGE_MIN_H) return
+  const widthLimit = root.clientWidth - 2
+  const heightLimit = root.clientHeight - 2
+  const fits = (box: DOMRect) =>
+    box.left >= 2 &&
+    box.right <= widthLimit &&
+    box.top >= 2 &&
+    box.bottom <= heightLimit &&
+    reserved.every((r) => !intersects(r, box))
+  const badge = makeDiv(
+    `position:absolute;left:0;top:0;background:${SELECTION};color:white;padding:2px 7px;border-radius:5px;
+     font-size:11px;font-weight:600;line-height:16px;font-variant-numeric:tabular-nums;
+     display:inline-flex;align-items:center;gap:6px;z-index:1;
+     box-shadow:0 0 0 1px rgba(255,255,255,.88),0 2px 6px rgba(30,17,71,.18);
+     pointer-events:none;white-space:nowrap;`,
+    label,
+  )
+  badge.className = '__ds-label'
+  badge.prepend(
+    makeDiv(
+      `width:7px;height:7px;border:1.5px solid currentColor;border-radius:1px;transform:rotate(45deg);box-sizing:border-box;`,
+    ),
+  )
+  root.append(badge)
+  const { width, height } = badge.getBoundingClientRect()
+  const left = Math.max(4, Math.min(rect.left, widthLimit - width - 2))
+  const candidates = [
+    new DOMRect(left, rect.bottom + 6, width, height),
+    new DOMRect(left, rect.top - height - 6, width, height),
+  ]
+  const position = candidates.find(fits)
+  if (!position) badge.remove()
+  else {
+    badge.style.top = `${position.top}px`
+    badge.style.left = `${position.left}px`
   }
 }
 
-export function drawOverlay({ element, mode, label, sibling }: DrawOptions) {
-  clearOverlay()
+export function drawOverlay({ element, mode, label, measures }: DrawOptions) {
+  const { rect, paddingBox: box, projectedPadding: pad, contentBox: content } = measureBox(element)
+  const { guides, boxes, other } = measures ?? measureSpacing(element, null)
   const root = ensureRoot()
   root.dataset.mode = mode
+  const selection = outline(rect, SELECTION)
+  selection.dataset.dsSelection = ''
+  root.replaceChildren(selection)
+  for (const hatch of [
+    paddingHatch(box.left, box.top, box.width, pad.top),
+    paddingHatch(box.left, content.bottom, box.width, pad.bottom),
+    paddingHatch(box.left, content.top, pad.left, content.height),
+    paddingHatch(content.right, content.top, pad.right, content.height),
+  ]) {
+    if (hatch) root.append(hatch)
+  }
+  // A scaled thumbnail draws the comparison and guides on its outer surface.
+  if (document.documentElement.hasAttribute('data-uf-projected')) return
+  const occupied: Area[] = [rect, ...boxes]
+  dimensions(root, guides, rect, other, occupied, root.clientWidth, root.clientHeight)
+  placeLabel(root, rect, occupied, label)
+}
 
-  const rect = element.getBoundingClientRect()
-  const siblingRect = sibling && sibling !== element ? sibling.getBoundingClientRect() : null
-  // 當 sibling 存在時,不畫 parent distance(避免視覺混亂),專注 A↔B 測量
-  const parentEl = siblingRect ? null : element.parentElement
-  const parentRaw = parentEl?.getBoundingClientRect() ?? null
-  const parentCs = parentEl ? getComputedStyle(parentEl) : null
-  // Parent's CONTENT AREA edges(2026-04-25 v2):redline 終點到 parent's 內側,
-  // 距離 = 元件 CSS margin / position offset(對齊 Figma idiom + 產品定位「看見 CSS」)。
-  const parent = parentRaw && parentCs ? {
-    left: parentRaw.left + (parseFloat(parentCs.borderLeftWidth) || 0) + (parseFloat(parentCs.paddingLeft) || 0),
-    top: parentRaw.top + (parseFloat(parentCs.borderTopWidth) || 0) + (parseFloat(parentCs.paddingTop) || 0),
-    right: parentRaw.right - (parseFloat(parentCs.borderRightWidth) || 0) - (parseFloat(parentCs.paddingRight) || 0),
-    bottom: parentRaw.bottom - (parseFloat(parentCs.borderBottomWidth) || 0) - (parseFloat(parentCs.paddingBottom) || 0),
-  } : null
-  const cs = getComputedStyle(element)
-  const pad = {
-    top: parseFloat(cs.paddingTop) || 0,
-    right: parseFloat(cs.paddingRight) || 0,
-    bottom: parseFloat(cs.paddingBottom) || 0,
-    left: parseFloat(cs.paddingLeft) || 0,
-  }
-
-  // 1. Purple outline around element — 2px solid 已足夠識別 + 白 halo for busy-bg visibility。
-  //    移除外層裝飾紫 halo(對齊 Chrome / Figma / Sketch — 純 outline + 可選 visibility halo,
-  //    無多重裝飾 halo)。
-  const outline = makeDiv(
-    `position:absolute;left:${rect.left - 1}px;top:${rect.top - 1}px;
-     width:${rect.width}px;height:${rect.height}px;
-     border:2px solid #B668FF;box-shadow:0 0 0 2px rgba(255,255,255,0.85);
-     box-sizing:content-box;`,
-  )
-  root.appendChild(outline)
-
-  // 2. Padding hatching (4 sides, non-overlapping)
-  if (pad.top > 0) {
-    const n = paddingHatch(rect.left, rect.top, rect.width, pad.top)
-    if (n) root.appendChild(n)
-  }
-  if (pad.bottom > 0) {
-    const n = paddingHatch(rect.left, rect.bottom - pad.bottom, rect.width, pad.bottom)
-    if (n) root.appendChild(n)
-  }
-  if (pad.left > 0) {
-    const n = paddingHatch(rect.left, rect.top + pad.top, pad.left, rect.height - pad.top - pad.bottom)
-    if (n) root.appendChild(n)
-  }
-  if (pad.right > 0) {
-    const n = paddingHatch(
-      rect.right - pad.right,
-      rect.top + pad.top,
-      pad.right,
-      rect.height - pad.top - pad.bottom,
-    )
-    if (n) root.appendChild(n)
-  }
-
-  // (Padding 數字 label 不畫 — Chrome idiom:per-side padding 只在 panel anatomy box 顯示,
-  //  canvas 留 hatch 色塊作 visual hint。Panel.tsx AnatomyBox 已含 4 邊 padding 數值。)
-
-  // 3. Distance to parent (red lines + T-caps + labels)
-  if (parent) {
-    // vertical line through element center to top/bottom
-    const cx = rect.left + rect.width / 2
-    let anyRedlineDrawn = false  // 至少一條 redline 畫了 → 才畫 parent outline 作 context
-    // top
-    if (rect.top > parent.top) {
-      const dist = rect.top - parent.top
-      if (dist <= MAX_LINE) {
-        root.appendChild(redLine(`left:${cx}px;top:${parent.top}px;width:2px;height:${dist}px;`))
-        root.appendChild(tCapHorizontal(cx, parent.top))
-        root.appendChild(tCapHorizontal(cx, rect.top))
-        anyRedlineDrawn = true
-        if (dist >= LABEL_MIN_LINE) {
-          root.appendChild(
-            distanceLabel(dist, `${cx}px`, `${parent.top + dist / 2}px`, 'translate(-50%,-50%)'),
-          )
-        }
-      }
-    }
-    // bottom
-    if (rect.bottom < parent.bottom) {
-      const dist = parent.bottom - rect.bottom
-      if (dist <= MAX_LINE) {
-        root.appendChild(redLine(`left:${cx}px;top:${rect.bottom}px;width:2px;height:${dist}px;`))
-        root.appendChild(tCapHorizontal(cx, rect.bottom))
-        root.appendChild(tCapHorizontal(cx, parent.bottom))
-        anyRedlineDrawn = true
-        if (dist >= LABEL_MIN_LINE) {
-          root.appendChild(
-            distanceLabel(dist, `${cx}px`, `${rect.bottom + dist / 2}px`, 'translate(-50%,-50%)'),
-          )
-        }
-      }
-    }
-    const cy = rect.top + rect.height / 2
-    // left
-    if (rect.left > parent.left) {
-      const dist = rect.left - parent.left
-      if (dist <= MAX_LINE) {
-        root.appendChild(redLine(`left:${parent.left}px;top:${cy}px;width:${dist}px;height:2px;`))
-        root.appendChild(tCapVertical(parent.left, cy))
-        root.appendChild(tCapVertical(rect.left, cy))
-        anyRedlineDrawn = true
-        if (dist >= LABEL_MIN_LINE) {
-          root.appendChild(
-            distanceLabel(dist, `${parent.left + dist / 2}px`, `${cy}px`, 'translate(-50%,-50%)'),
-          )
-        }
-      }
-    }
-    // right
-    if (rect.right < parent.right) {
-      const dist = parent.right - rect.right
-      if (dist <= MAX_LINE) {
-        root.appendChild(redLine(`left:${rect.right}px;top:${cy}px;width:${dist}px;height:2px;`))
-        root.appendChild(tCapVertical(rect.right, cy))
-        root.appendChild(tCapVertical(parent.right, cy))
-        anyRedlineDrawn = true
-        if (dist >= LABEL_MIN_LINE) {
-          root.appendChild(
-            distanceLabel(dist, `${rect.right + dist / 2}px`, `${cy}px`, 'translate(-50%,-50%)'),
-          )
-        }
-      }
-    }
-    // Parent content area outline — 只在「至少一條 redline 畫了」才畫:
-    // - 有 redline → outline 標記 redline 終點 = parent content edge,有 context 意義
-    // - 全 redline 都被 MAX_LINE 過濾(huge parent)→ outline 純跨螢幕視覺噪音,不畫
-    if (anyRedlineDrawn) {
-      root.appendChild(
-        makeDiv(
-          `position:absolute;left:${parent.left}px;top:${parent.top}px;
-           width:${parent.right - parent.left}px;height:${parent.bottom - parent.top}px;
-           border:1px dashed rgba(182,104,255,0.4);pointer-events:none;box-sizing:border-box;`,
-        ),
-      )
-    }
-  }
-
-  // 3b. Sibling distance(Figma-style,只在 sibling 存在時畫)
-  if (siblingRect) {
-    drawSiblingDistance(root, rect, siblingRect)
-  }
-
-  // 4. Property badge(默認 top,若太靠頂邊切換到 bottom 防 clip)
-  // 對齊 Chrome inspector_overlay/tool_highlight.ts:元件過小(< BADGE_MIN_W × BADGE_MIN_H)
-  // → 整個 badge suppress(避免 badge 比 element 還大造成「badge 吃掉 element」)。
-  // 此情況 user 可看 panel 的 Element 段落讀 selector / 尺寸。
-  if (label && rect.width >= BADGE_MIN_W && rect.height >= BADGE_MIN_H) {
-    const badgeAbove = rect.top - 24 >= 4
-    const badgeTop = badgeAbove ? rect.top - 24 : rect.bottom + 4
-    const badge = makeDiv(
-      // 對齊 Chrome `tool_highlight.css` `.section-name` font 10 + `.tooltip-content`
-      // radius 3 + 整體 compact 風;color 紫 #B668FF 是 redline 派 pinned-element identity。
-      `position:absolute;left:${rect.left}px;top:${badgeTop}px;
-       background:#B668FF;color:#fff;padding:2px 7px;border-radius:3px;
-       font-size:10px;font-weight:500;display:inline-flex;align-items:center;gap:3px;
-       box-shadow:0 2px 6px rgba(0,0,0,0.2);pointer-events:none;white-space:nowrap;`,
-      label,
-    )
-    badge.className = '__ds-label'
-    // diamond icon — 7×7 對齊 badge 10px font scale(原 8×8 比 font 大 1px,輕微比例違和)
-    const icon = makeDiv(
-      `width:7px;height:7px;background:#fff;transform:rotate(45deg);display:inline-block;margin-right:2px;`,
-    )
-    badge.prepend(icon)
-    root.appendChild(badge)
-  }
+export function drawLayerPreview(el: Element | null) {
+  document.getElementById(OVERLAY_ID)?.querySelector('[data-ds-preview]')?.remove()
+  if (!el?.isConnected || !el.getClientRects().length) return
+  const box = outline(el.getBoundingClientRect(), '#0065ea')
+  box.dataset.dsPreview = ''
+  ensureRoot().append(box)
 }

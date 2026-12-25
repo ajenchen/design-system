@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」 sha:d58d8bbfeeb7
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」 sha:63d8a4b95e77
- * @implements-reviewed 2026-12-15: 「元件 Props 命名」段在閘名後加了「(DS repo 專用,只量 DS 公開元件;使用端用到已移除的舊名由 `npm run typecheck` 報錯)」與相容政策那一列的使用端升級做法(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);禁同義名的規則沒改,本檔判定不用改
- * @implements-reviewed 2026-12-10: 「尺寸參數」表 standardRowHeight 那一列由「內距、第一行位置、表頭跟著它算」改成「內距、第一行位置跟著它算(表頭不跟」(0.1.0-beta.162);本檔判的是尺寸類參數的名字與型別(standardRowHeight 收數字、舊名不回流),不管表頭,判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#尺寸參數 「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;高度同理;上下限叫 minWidth / maxWidth;大小檔位叫 size。」
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「禁 `fullWidth` / `block` / `autoWidth` 這類同義名」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「**多欄位表單(FieldGroup 或兩個以上 Field)要限寬** → `WidthContainer maxWidth={N}`,不在 FieldGroup / 外層 div 寫 `max-w-*` / `w-*`。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「其餘例外在那一行或上一行寫 `width-container-allow: <屬於上面哪一種、為什麼>`,沒寫就紅,寫了卻沒有對應的寫法也紅。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#範例怎麼寫 「靜態檢查(見「機械強制」)把浮層內容那一層本身(`*Content`;它裡面的寫法照常判,BL-630)、`<aside>`、有框(`border*`)、並排格子(`grid-cols-*`)、`test-only` story 裡的寫法直接放行」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「在 `FieldGroup` 或外層 div 寫 `max-w-*` / `w-*` 限表單寬」
  * @gate-contract
  *   保證: 尺寸參數只有一套名字(`ds-canonical/references/props-naming.md`「尺寸參數」,user 2026-11-11「尺寸:甲」)——
  *         撐滿 / 跟內容只叫 `width="fill"` / `width="hug"`,`size` 只當檔位,欄位家族不漏 HTML 原生 width / height,
@@ -22,8 +24,16 @@
  *       R6 「一行的列有多高」只叫 `standardRowHeight`、只收數字(px)(2026-12-01 BL-159;props-naming.md「尺寸參數」表):
  *          *Props 出現它的同義名(STANDARD_ROW_HEIGHT_ALIASES:baseRowHeight / minRowHeight / defaultRowHeight …)、或
  *          `standardRowHeight` 的型別不是 `number`(收字串 / 檔名 = 跟 size 搶檔位,跟 0.1.0-beta.160 前 rowHeight 的模式詞混在一起);
- *       → 指名 file:line 與修法,exit 1(閘夾具指名的是 .mjs 原檔的行)。`--selftest` 用合成原始碼證明六條各自會紅、合規寫法不誤報。
- *   綠: 六條 0 筆。純語法掃描(TypeScript createSourceFile,不做型別推論),同一份 worktree 恆等,沒有取樣。
+ *       R7 表單寬度不寫在 FieldGroup / 外層元素上(2026-12-16 BL-586;width-container.spec.md「範例怎麼寫」):DS 的範例
+ *          (packages/design-system/src 底下的 .stories.tsx)與產品(apps/ 底下的 .tsx)裡,`<FieldGroup>` 自己的 className 有 `max-w-*` /
+ *          固定 `w-*`,或任一元素(WidthContainer 除外)的 className 有它、子樹直接包著 `<FieldGroup>` 或兩個以上 `<Field>` ——
+ *          放行:浮層內容那一層本身(*Content;它裡面照常判,2026-12-19 BL-630)、`<aside>`、className 有 `border*` 或 `grid-cols-*`、`tags: ['test-only']` 的 story 物件裡;
+ *          其餘例外在那一行或上一行寫 `width-container-allow: <理由>`(理由 ≥ 8 字);例外寫了、那一行與下一行卻沒有命中 → 過期也紅。
+ *          只看 className 裡寫死的字串(cn(…) / 樣板字串裡的字面也算);className 用變數傳進來的看不到(已知限制)。
+ *          盲區:外層 max-w 包著表單子元件(<div className="max-w-md"><SettingsForm/></div>,FieldGroup / Field 寫在子元件裡)看不到 ——
+ *          只數同一段 JSX 裡直接寫出來的 <FieldGroup> / <Field>(2026-12-16 Steps 兩則的 w-[480px] 就是這樣漏掉、靠人工判出來的)。
+ *       → 指名 file:line 與修法,exit 1(閘夾具指名的是 .mjs 原檔的行)。`--selftest` 用合成原始碼證明七條各自會紅、合規寫法不誤報。
+ *   綠: 七條 0 筆。純語法掃描(TypeScript createSourceFile,不做型別推論),同一份 worktree 恆等,沒有取樣。
  *        任一類掃到 0(*Props 檔 / JSX 檔 / scripts/ 腳本支數 / 其中的字串 JSX 段數)= 掃描或抽取壞了,exit 2,不讀成乾淨。
  *        豁免清單(FIXTURE_EXEMPT)裡的檔已經不存在、或裡面已經沒有舊名 = 豁免過期,exit 1(沒有作用的豁免就是沒人看的洞)。
  *   註: 2026-11-15 新寫(audit-r7 INV-24:「沒有任何一份 SSOT 規定尺寸類 prop 怎麼命名,所以各元件各自照外部某一家取名」)。
@@ -49,6 +59,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
+import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = process.cwd()
 
@@ -266,11 +277,91 @@ function jsxHitsIn(sf, path, lineAt) {
   return hits
 }
 
-/** R2 / R5:掃一個檔案裡的 JSX 屬性。 */
+// ── R7:表單寬度歸 WidthContainer(width-container.spec.md「範例怎麼寫」「禁止事項」;2026-12-16 BL-586)────────────
+// 範圍 = DS 的範例(.stories.tsx)與產品(apps/)。DS 元件原始碼不在範圍:元件內部的寬由各自規格管。
+export const R7_ESCAPE = 'width-container-allow:'
+const R7_LIMIT = /(?:^|\s)(?:[\w-]+:)*(max-w-(?!none(?:\s|$)|full(?:\s|$))\S+|w-(?:\d+(?:\.\d+)?|\[[^\]\s]+\]|px))(?=\s|$)/
+const R7_PASS_CLASS = /(?:^|\s)(?:[\w-]+:)*(?:border(?:-\S+)?|grid-cols-\S+)(?=\s|$)/
+const R7_OVERLAY = /^(?:Dialog|Sheet|Popover|AlertDialog|Drawer|HoverCard)Content$/
+export const inR7Scope = (path) => (path.startsWith('packages/design-system/src/') && path.endsWith('.stories.tsx')) || (path.startsWith('apps/') && path.endsWith('.tsx'))
+
+function r7Literals(node, out = []) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) out.push(node.text)
+  else if (ts.isTemplateExpression(node)) { out.push(node.head.text); for (const span of node.templateSpans) out.push(span.literal.text) }
+  ts.forEachChild(node, (child) => { r7Literals(child, out) }) // 回呼回傳真值會讓 forEachChild 提早停,這裡不回傳
+  return out
+}
+
+/** R7 判定本體:回 { hits, escapes }。hits 每筆帶 line;escape 是「例外寫在第幾行、理由」。 */
+export function widthContainerHits(path, text) {
+  if (!inR7Scope(path)) return []
+  const sf = parse(path, text)
+  const lines = text.split('\n')
+  const lineOf0 = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line
+  const opening = (el) => (ts.isJsxElement(el) ? el.openingElement : el)
+  const tagOf = (el) => opening(el).tagName.getText(sf)
+  const isEl = (n) => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)
+  const escapeAt = (i) => {
+    const at = i >= 0 ? realMarkers(lines[i] ?? '').indexOf(R7_ESCAPE) : -1
+    return at < 0 ? null : (lines[i].slice(at + R7_ESCAPE.length).replace(/\*\/\}?\s*$/, '').trim())
+  }
+  const hits = []
+  const usedEscapes = new Set()
+  const passed = (n) => {
+    if (R7_OVERLAY.test(tagOf(n)) || tagOf(n) === 'aside' || tagOf(n) === 'WidthContainer') return true
+    // 浮層只放行 *Content 那一層本身(它寫的寬是浮層多寬);它裡面的表單限寬照常判 —— 浮層 body 裡要最大寬也是包 WidthContainer
+    // (width-container.spec.md「版面規則」浮層 body 那一條、「範例怎麼寫」不動的六種第一種;2026-12-19 BL-630。修前「與它裡面」整棵放行)
+    for (let p = n.parent; p; p = p.parent) {
+      if (ts.isObjectLiteralExpression(p) && p.properties.some((pr) => ts.isPropertyAssignment(pr) && pr.name.getText(sf) === 'tags'
+        && ts.isArrayLiteralExpression(pr.initializer) && pr.initializer.elements.some((e) => ts.isStringLiteralLike(e) && e.text === 'test-only'))) return true
+    }
+    return false
+  }
+  const formInside = (el) => {
+    let groups = 0
+    let fields = 0
+    const visit = (n) => { if (isEl(n)) { const t = tagOf(n); if (t === 'FieldGroup') groups++; if (t === 'Field') fields++ } ts.forEachChild(n, visit) }
+    if (ts.isJsxElement(el)) for (const child of el.children) visit(child)
+    return { groups, fields }
+  }
+  const visit = (n) => {
+    if (isEl(n) && !passed(n)) {
+      const cls = opening(n).attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className')
+      const literal = cls?.initializer ? r7Literals(cls.initializer).join(' ') : ''
+      const limit = R7_PASS_CLASS.test(literal) ? null : literal.match(R7_LIMIT)
+      if (limit) {
+        const tag = tagOf(n)
+        const { groups, fields } = formInside(n)
+        if (tag === 'FieldGroup' || groups > 0 || fields >= 2) {
+          const line0 = lineOf0(n)
+          const reasonHere = escapeAt(line0) ?? escapeAt(line0 - 1)
+          const escLine = escapeAt(line0) !== null ? line0 : (escapeAt(line0 - 1) !== null ? line0 - 1 : null)
+          if (escLine !== null) usedEscapes.add(escLine)
+          if (reasonHere === null || reasonHere.length < 8) {
+            const what = tag === 'FieldGroup' ? `<FieldGroup className="…${limit[1]}…">` : `<${tag} className="…${limit[1]}…">(包著 ${groups ? `${groups} 個 FieldGroup` : `${fields} 個 Field`})`
+            hits.push({ rule: 'R7', path, line: line0 + 1, found: what, fix: reasonHere === null
+              ? `表單限寬改包 <WidthContainer maxWidth={N}>(width-container.spec.md「範例怎麼寫」);屬於「不動的六種」就在這一行或上一行寫 ${R7_ESCAPE} <哪一種、為什麼>`
+              : `${R7_ESCAPE} 後面的理由太短(要寫屬於「不動的六種」哪一種、為什麼;≥ 8 字)` })
+          }
+        }
+      }
+    }
+    ts.forEachChild(n, visit)
+  }
+  visit(sf)
+  lines.forEach((line, i) => {
+    if (realMarkers(line).includes(R7_ESCAPE) && !usedEscapes.has(i)) {
+      hits.push({ rule: 'R7', path, line: i + 1, found: `${R7_ESCAPE}(這一行與下一行沒有表單寬度的寫法)`, fix: '例外過期:拿掉這行註解(沒有作用的豁免就是沒人看的洞)' })
+    }
+  })
+  return hits
+}
+
+/** R2 / R5 / R7:掃一個檔案裡的 JSX。 */
 export function checkJsxSource(path, text) {
   if (!path.endsWith('.tsx')) return []
   const sf = parse(path, text)
-  return jsxHitsIn(sf, path, (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1)
+  return [...jsxHitsIn(sf, path, (pos) => sf.getLineAndCharacterOfPosition(pos).line + 1), ...widthContainerHits(path, text)]
 }
 
 // ── 閘夾具:scripts/ 底下腳本裡寫成字串的 JSX(R2)──────────────────────────────────────────
@@ -541,6 +632,38 @@ function selftest() {
   const stale = staleExemptions(new Map([['scripts/a.mjs', 3], ['scripts/b.mjs', 0], ['scripts/c.mjs', null]]))
   expect(stale.join(',') === 'scripts/b.mjs,scripts/c.mjs', `豁免過期:0 筆與檔不在應判過期、還有 3 筆舊名的不判(實得 ${stale.join(',') || '無'})`)
 
+  // R7:表單寬度歸 WidthContainer —— 該紅的每一種都紅(兩面對照的「紅」那一面)
+  const S = 'packages/design-system/src/components/X/x.stories.tsx'
+  const r7 = (src, path = S) => checkJsxSource(path, src).filter((h) => h.rule === 'R7')
+  expect(r7('const a = <FieldGroup className="max-w-md"><Field /></FieldGroup>').length === 1, 'R7:FieldGroup 自己寫 max-w-md 應紅')
+  expect(r7('const a = <FieldGroup className="w-80"><Field /></FieldGroup>').length === 1, 'R7:FieldGroup 自己寫固定 w-80 應紅')
+  expect(r7('const a = <div className="flex flex-col max-w-sm"><FieldGroup><Field /></FieldGroup></div>').length === 1, 'R7:外層 div max-w-sm 包 FieldGroup 應紅')
+  expect(r7('const a = <div className={cn("w-[480px]", x)}><Field /><Field /></div>').length === 1, 'R7:外層 cn() 裡固定 w-[480px] 包兩個 Field 應紅')
+  expect(r7('const a = <form className="sm:max-w-lg"><Field /><Field /></form>').length === 1, 'R7:帶斷點前綴的 sm:max-w-lg 應紅')
+  expect(r7('const a = <div className="max-w-sm"><FieldGroup /></div>', 'apps/acme/src/settings.tsx').length === 1, 'R7:產品(apps/)也掃')
+  expect(r7('const a = (\n  // width-container-allow: 短\n  <div className="max-w-sm"><FieldGroup /></div>\n)').length === 1, 'R7:例外理由太短應紅')
+  expect(r7('// width-container-allow: 這裡已經沒有任何表單寬度寫法了\nconst a = <div />').some((h) => h.found.includes('沒有表單寬度')), 'R7:例外寫了卻沒有對應寫法(過期)應紅')
+  // 浮層裡面照常判(2026-12-19 BL-630;修前整棵放行,這兩題在修前的放行法下是綠 = 漏抓)
+  expect(r7('const a = <DialogContent><div className="max-w-sm"><FieldGroup /></div></DialogContent>').length === 1, 'R7:浮層內容裡的外層 div max-w-sm 包 FieldGroup 應紅')
+  expect(r7('const a = <SheetContent><SheetBody><FieldGroup className="max-w-md"><Field /></FieldGroup></SheetBody></SheetContent>').length === 1, 'R7:側滑面板 body 裡 FieldGroup 自己寫 max-w-md 應紅')
+  // 放行的每一種都不誤報(兩面對照的「綠」那一面)
+  const r7Green = [
+    ['WidthContainer', 'const a = <WidthContainer maxWidth={384}><FieldGroup><Field /></FieldGroup></WidthContainer>'],
+    ['單一 Field 的窄框', 'const a = <div className="max-w-sm"><Field /></div>'],
+    ['max-w-none / max-w-full', 'const a = <div className="max-w-none"><FieldGroup /></div>'],
+    ['w-full', 'const a = <FieldGroup className="w-full"><Field /></FieldGroup>'],
+    ['有框卡片', 'const a = <form className="w-80 border border-border rounded-md"><Field /><Field /></form>'],
+    ['並排格子', 'const a = <div className="grid grid-cols-2 max-w-4xl"><FieldGroup /></div>'],
+    ['浮層內容', 'const a = <SheetContent className="sm:max-w-lg"><Field /><Field /></SheetContent>'],
+    ['浮層 body 裡的 WidthContainer', 'const a = <DialogContent width="xl"><DialogBody><WidthContainer maxWidth={640}><FieldGroup><Field /></FieldGroup></WidthContainer></DialogBody></DialogContent>'],
+    ['aside 區塊', 'const a = <aside className="w-80"><Field /><Field /></aside>'],
+    ['test-only story', "export const T = { tags: ['test-only'], render: () => <div className=\"max-w-sm\"><FieldGroup /></div> }"],
+    ['上一行例外', 'const a = (\n  // width-container-allow: 設計原則頁的規則示意框\n  <div className="max-w-sm"><FieldGroup /></div>\n)'],
+    ['同一行 JSX 例外', 'const a = <>{/* width-container-allow: 設計原則頁的規則示意框 */}<div className="max-w-sm"><FieldGroup /></div></>'],
+    ['元件原始碼不在範圍', 'const a = <div className="max-w-sm"><FieldGroup /></div>', 'packages/design-system/src/components/X/x.tsx'],
+  ]
+  for (const [what, src, path] of r7Green) expect(r7(src, path).length === 0, `R7:${what}不應紅(實得 ${r7(src, path).map((h) => h.found).join(' / ')})`)
+
   if (problems.length) {
     console.error(`✗ sizing-props selftest:${problems.length} 格不符`)
     for (const p of problems) console.error(`   - ${p}`)
@@ -567,5 +690,5 @@ if (!isDirectRun(import.meta.url)) {
     console.error('   SSOT:packages/design-system/ds-canonical/references/props-naming.md「尺寸參數」')
     process.exit(1)
   }
-  console.log(`✓ sizing-props-invariant:R1–R6 0 筆(*Props 掃 ${propsFiles} 檔、JSX 掃 ${jsxFiles} 檔、閘夾具掃 scripts/ ${gateFiles} 支腳本(豁免 ${FIXTURE_EXEMPT.size} 支,都還有作用)裡 ${gateFixtures} 段字串 JSX;已移除的舊名 ${REMOVED_PROP_NAMES.size} 個都沒回來;相容政策 ${currentPolicy().mode}(${currentPolicy().version}))`)
+  console.log(`✓ sizing-props-invariant:R1–R7 0 筆(*Props 掃 ${propsFiles} 檔、JSX 掃 ${jsxFiles} 檔、閘夾具掃 scripts/ ${gateFiles} 支腳本(豁免 ${FIXTURE_EXEMPT.size} 支,都還有作用)裡 ${gateFixtures} 段字串 JSX;已移除的舊名 ${REMOVED_PROP_NAMES.size} 個都沒回來;相容政策 ${currentPolicy().mode}(${currentPolicy().version}))`)
 }

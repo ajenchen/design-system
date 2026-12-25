@@ -1,18 +1,18 @@
 // 看板檢視頁範例:工作項目的類型圖示、狀態、優先級、人員、日期(`_` 前綴 = 示範用的私有 helper,不進 index)。
 // 照抄下游 Tasks `components/work-item-meta.tsx` 看板用到的部分;平台日期格式 / 名片「傳訊息」等平台依賴換成範例內的寫法。
-// 唯一刻意不同:進行中 / 完成兩種狀態圖示照 user 2026-12-05 改(下方 STARTED_VISUAL / DONE_VISUAL),下游待同步。
+// 唯一刻意不同:進行中(user 2026-12-05)與完成(user 2026-12-24)兩種狀態圖示(下方 STARTED_VISUAL / DONE_VISUAL),下游待同步。
 // ── 消費的 SSOT ──
 // - 分類色:../../tokens/categorical-color.ts CAT_SOLID_TOKENS —— 類型方塊的底與前景
 // - 圖示尺寸:../../patterns/element-anatomy/item-anatomy.tsx ICON_SIZE(16 / 16 / 20)
-// - 語意文字色:text-info-text / text-fg-muted(color.spec.md 用途表)
-// - 完成的實心圓:--success(Alert / ProgressBar 實心成功同一個底)+ --on-emphasis(實心勾選框同一個前景)
-// - 自繪圖示:createLucideIcon(同 ../AgentPanel/agent-panel.tsx StopFilled 的做法)
+// - 圖示色:text-info(站在白底、灰底上的狀態圖示,color.spec.md「文字色 Step 原則」)/ text-fg-muted
+// - 完成的圖示與顏色:../../patterns/element-anatomy/status-icon.tsx STATUS_ICON(item-anatomy.spec.md「狀態圖示」)
 // - Tag 顏色值:../Select/select.tsx SelectOption['tagVariant']
 // - 人員:../PeoplePicker/person-display.tsx PersonData + stories-helpers/scene/person-card.tsx 名冊
 import type { LucideIcon } from 'lucide-react'
-import { CircleDashed, CircleFadingCheck, CircleX, FileText, RefreshCw, Target, createLucideIcon } from 'lucide-react'
+import { CircleDashed, CircleFadingCheck, CircleX, FileText, RefreshCw, Target } from 'lucide-react'
 import { CAT_SOLID_TOKENS } from '@/design-system/tokens/categorical-color'
 import { ICON_SIZE } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import type { SelectOption } from '@/design-system/components/Select/select'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
@@ -20,26 +20,21 @@ import type { Member, Priority, Status, StatusCategory, WorkItemType } from './_
 
 interface StatusVisual {
   icon: LucideIcon
-  /** 線稿圖示的顏色 = 語意文字色(進行中 info-text,其餘 fg-muted);完成的實心圓自帶顏色,這裡留空 */
+  /** 圖示的顏色:完成 success、進行中 info,其餘 fg-muted */
   colorClass: string
 }
 
-/**
- * 完成 = 實心成功色圓 + 白勾(user 2026-12-05:「done type改用solid成功色的底加白勾」)。
- * 圓的外緣與 lucide CircleCheck 同大(r 10 + 線寬 2 的一半 = 11),勾沿用 CircleCheck 的路徑 —— 換圖示時大小與位置不跳。
- */
-const CircleCheckSolid = createLucideIcon('CircleCheckSolid', [
-  ['circle', { cx: '12', cy: '12', r: '11', fill: 'var(--success)', stroke: 'none', key: 'disc' }],
-  ['path', { d: 'm16 9-5.5 5.5L8 12', stroke: 'var(--on-emphasis)', key: 'check' }],
-])
-
 /** 進行中 = 半圈實線、半圈虛點的勾(lucide CircleFadingCheck;user 2026-12-05 指定換掉 CircleDot) */
-const STARTED_VISUAL: StatusVisual = { icon: CircleFadingCheck, colorClass: 'text-info-text' }
-const DONE_VISUAL: StatusVisual = { icon: CircleCheckSolid, colorClass: '' }
+const STARTED_VISUAL: StatusVisual = { icon: CircleFadingCheck, colorClass: 'text-info' }
+/**
+ * 完成 = 全 DS 同一顆實心的成功圖示(user 2026-12-24 看過深淺兩張對照圖後定案)。
+ * 取代 user 2026-12-05「done type改用solid成功色的底加白勾」:底色與大小不變,勾改成挖空,深色從白勾變成透出底色。
+ */
+const DONE_VISUAL: StatusVisual = { icon: STATUS_ICON.success.icon, colorClass: STATUS_ICON.success.color }
 
 const STATUS_VISUAL_BY_NAME: Record<string, StatusVisual> = {
   'To do': { icon: CircleDashed, colorClass: 'text-fg-muted' },
-  Pending: { icon: RefreshCw, colorClass: 'text-info-text' },
+  Pending: { icon: RefreshCw, colorClass: 'text-info' },
   'In progress': STARTED_VISUAL,
   Completed: DONE_VISUAL,
   Cancelled: { icon: CircleX, colorClass: 'text-fg-muted' },

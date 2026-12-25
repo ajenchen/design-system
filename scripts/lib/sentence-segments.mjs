@@ -43,6 +43,13 @@ export function splitSentences(quote) {
   return sentences
 }
 
+/**
+ * 比對前把全形標點換成半形(Unicode 相容分解;只動 U+FF01–U+FF65 裡的標點與符號,全形字母、數字與其他字不動)。一個字換一個字、長度不變,
+ * 換完的位置就是原文的位置。同一句話 user 打全形、AI 引半形(或反過來)是同一句,不該因為標點寬度判成對不上(BL-831)。
+ * 只給「引文跟登記好的原話比」用;原話登記進正本時照舊一字不差(user-prompt-quotes.mjs quoteKey 不換)。
+ */
+export const halfWidthPunctuation = (text) => String(text ?? '').replace(/[\uFF01-\uFF65]/gu, (char) => (/[\p{P}\p{S}]/u.test(char) ? char.normalize('NFKC') : char))
+
 /** 「有沒有要求」的判準:只剩標點與空白(沒有任何字母 / 數字)= 沒有要求被丟掉(README 第 11 條「段與段之間只准剩標點與空白」)。 */
 export const hasWords = (text) => /[\p{L}\p{N}]/u.test(String(text ?? ''))
 /** 沒蓋到的字,只留字母數字、以空白隔開(錯誤訊息指名用)。 */
@@ -71,6 +78,7 @@ export function orderedPartsLeftover(sentence, parts) {
  * 分段驗法(不照順序;給「多條引文合起來蓋一段規則」用):fragments 各自在 text 裡找(空白不計、可重疊、每處出現都算),
  * 再照 splitSentences 切句,回傳每一句沒被任何片段蓋到的字。片段可以跨句(一條引文蓋兩句的尾與頭)。
  * markdown 記號不算要求:標題行整行(標題 = 宣告指到的段名;標題裡的要求要在正文重述,正文才是逐句判的對象)、
+ * 段落標記行整行(`<!-- 名:start -->` / `<!-- 名:end -->`:宣告用標記名定位時圈住那一段的兩行)、
  * 清單編號 / 項目符號、行首的粗體標籤(`**規則**:` 這種 ≤ 8 字的欄名)。
  * @param {string} text
  * @param {string[]} fragments
@@ -79,10 +87,11 @@ export function orderedPartsLeftover(sentence, parts) {
 export function uncoveredSentences(text, fragments) {
   const raw = String(text ?? '')
   const ignored = new Array(raw.length).fill(false)
-  // markdown 記號(逐行):標題行整行、清單編號、項目符號、行首粗體標籤
+  // markdown 記號(逐行):標題行整行、段落標記行整行(`<!-- 名:start -->` / `<!-- 名:end -->`,宣告的段落定位用,BL-328)、
+  // 清單編號、項目符號、行首粗體標籤
   let offset = 0
   for (const line of raw.split('\n')) {
-    const mark = /^\s*#{1,6}\s/.test(line) ? [line] : /^(\s*(?:\d+\.\s+|[-*+]\s+)?)(\*\*[^*\n]{1,8}\*\*\s*[::]\s*)?/.exec(line)
+    const mark = /^\s*#{1,6}\s/.test(line) || /^\s*<!--\s*[^\s>]+:(?:start|end)\s*-->\s*$/.test(line) ? [line] : /^(\s*(?:\d+\.\s+|[-*+]\s+)?)(\*\*[^*\n]{1,8}\*\*\s*[:\uFF1A]\s*)?/.exec(line)
     const length = mark ? mark[0].length : 0
     for (let k = 0; k < length; k += 1) ignored[offset + k] = true
     offset += line.length + 1

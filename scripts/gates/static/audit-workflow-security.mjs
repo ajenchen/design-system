@@ -1,6 +1,12 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「workflow 引用外部 action 要釘完整 commit SHA、簽出不留憑證、`npm ci` 關掉安裝腳本,必過的 workflow 不得設成失敗也放行。」
 // Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
+//
+// @gate-contract
+//   保證: 本 repo 與產品範本的 workflow 守住信任邊界:外部 action 釘完整 commit SHA、PR 拿不到寫入權與密鑰、必過的檢查真的會擋、發版一定先驗簽章
+//   紅: 夾具把任一條弄壞(PR job 拿到寫入權、必過的 PR workflow 加路徑過濾、發版少驗簽章…)→ 印規則代號與檔名並紅
+//   綠: 夾具沒弄壞的那一份、與本 repo 現況 → 綠(scripts/tests/test-workflow-security.mjs 兩面都跑)
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -10,7 +16,6 @@ import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import {
   MODE_IDS as INSTALL_MODE_IDS,
-  PREVIOUS_MODE_IDS as PREVIOUS_INSTALL_MODE_IDS,
   RETIRED_MODE_IDS as RETIRED_INSTALL_MODE_IDS,
   ROUNDS as INSTALL_ROUNDS,
 } from '../../lib/registry-install-verification.mjs'
@@ -231,8 +236,10 @@ export function auditWorkflowSources(sources, {
   rootNpmrc = '',
   releaseNpmPublisher = '',
   releaseGithubPublisher = '',
-  // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)
-  installModes = { current: INSTALL_MODE_IDS, previous: PREVIOUS_INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
+  releaseOrchestrator = '',
+  // 共用安裝驗證的模式表(測試注入;預設讀 registry-install-verification.mjs —— 受保護基底那一份跑時就是基底自己的表)。
+  // previous = 退場第一階段放上一版模式表的地方;沒有退場在進行時等於現行表(0.1.0-beta.168 BL-565 第二階段做完)
+  installModes = { current: INSTALL_MODE_IDS, previous: INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
 } = {}) {
   const findings = []
   const add = (file, rule, message) => findings.push({ file, rule, message })
@@ -428,11 +435,12 @@ export function auditWorkflowSources(sources, {
     || /^\s{2}(?:push|workflow_dispatch|pull_request):/m.test(directRelease)
   ) add(releaseFile, 'WF-RELEASE-TRIGGER', 'release must load only from protected-default repository_dispatch')
   if (
-    directReleaseJobs.size !== 5 || !directResolve || !directPack || !directVerify || !directNpm || !directGithub
+    [...directReleaseJobs.keys()].join() !== 'resolve-release-request,pack-release,verify-release-install,publish-npm,publish-github-release'
+    || [...directReleaseJobs.values()].some(job => !/^    name:/m.test(job))
     || !/^\s{4}if:\s*github\.ref == 'refs\/heads\/main'\s*$/m.test(directResolve)
     || !/test "\$event_commit" = "\$main_commit"/.test(directResolve)
     || !/test "\$tag_commit" = "\$main_commit"/.test(directResolve)
-  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly five jobs (resolve-release-request, pack-release, verify-release-install, publish-npm, publish-github-release) and bind event SHA plus exact tag to current main')
+  ) add(releaseFile, 'WF-RELEASE-IDENTITY', 'release must have exactly five named jobs in order (resolve-release-request, pack-release, verify-release-install, publish-npm, publish-github-release) and bind event SHA plus exact tag to current main')
   if (
     !needsJob(directPack, 'resolve-release-request')
     || !/contents:\s*read/.test(directPack) || /id-token:\s*write|contents:\s*write|attestations:\s*write|^\s{4}environment:/m.test(directPack)
@@ -449,9 +457,10 @@ export function auditWorkflowSources(sources, {
     || !/actions:\s*read/.test(directGithub) || !/contents:\s*write/.test(directGithub)
     || /id-token:\s*write|attestations:\s*write/.test(directGithub)
   ) add(releaseFile, 'WF-RELEASE-PRIVILEGE', 'npm OIDC must live only in publish-npm, apart from the credential-free pack and install-verification jobs and the GitHub contents job')
-  // 模式退場分兩階段(registry-install-verification.mjs PREVIOUS_MODE_IDS 檔頭;免得受保護基底自鎖):matrix.mode 收兩種形狀 ——
-  // 現行模式表,或上一版的模式表;上一版有、現行沒有的每一種都要列在 RETIRED_MODE_IDS 並指到現行的接手模式(沒列 = 默默拿掉一格 → 紅);
-  // matrix 還寫著退場代號時,兩個指令都要帶 --retired-mode-alias(那幾格才跑得動),已是現行形狀就不准再帶(第二階段要拿掉)。
+  // 模式退場分兩階段(registry-install-verification.mjs RETIRED_MODE_IDS 檔頭;免得受保護基底自鎖):matrix.mode 收兩種形狀 ——
+  // 現行模式表,或上一版的模式表(installModes.previous;沒有退場在進行時等於現行表);上一版有、現行沒有的每一種都要列在
+  // RETIRED_MODE_IDS 並指到現行的接手模式(沒列 = 默默拿掉一格 → 紅)。0.1.0-beta.167 第一階段用過的 --retired-mode-alias
+  // 已在 0.1.0-beta.168 第二階段(BL-565)隨上一版模式表退場,共用驗證不再認得它 —— 還帶著 = 發版那一格才以用法錯誤停下,這裡先紅。
   // 發布前的共用安裝驗證:matrix = 共用驗證的模式 × 回合(唯一住處 registry-install-verification.mjs),每格先隔離自檢、
   // 下載 pack-release 那一份並以它的 digest 重驗,再以該格的 mode / round 跑。publish-npm 的 needs 必須含本 job
   // (少了它 GOV-NPM-PUBLISH-001 也會紅;這裡多指名 job,訊息直接說是哪一條 needs 掉了)。
@@ -466,7 +475,6 @@ export function auditWorkflowSources(sources, {
     const previousModes = [...(installModes.previous || currentModes)]
     const retiredModes = installModes.retired || {}
     const matrixModes = matrixList('mode')
-    const listsRetired = matrixModes.some(id => Object.hasOwn(retiredModes, id))
     const aliasLines = [
       /registry-install-runner\.mjs --isolation-self-check --mode="\$MODE"[^\n]*--retired-mode-alias/,
       /node scripts\/verify-registry-install\.mjs --candidate="\$candidates" --mode="\$MODE" --round="\$ROUND"[^\n]*--retired-mode-alias/,
@@ -476,10 +484,8 @@ export function auditWorkflowSources(sources, {
         .map(id => `mode ${id} was dropped from [${currentModes.join(', ')}] without a RETIRED_MODE_IDS entry naming its successor`),
       matrixModes.join() !== currentModes.join() && matrixModes.join() !== previousModes.join()
         && `matrix.mode must be exactly [${currentModes.join(', ')}]${previousModes.join() !== currentModes.join() ? ` (or, while protected main still expects it, the previous [${previousModes.join(', ')}])` : ''}`,
-      listsRetired && !aliasLines.every(Boolean)
-        && `matrix.mode still lists retired modes (${matrixModes.filter(id => Object.hasOwn(retiredModes, id)).join(', ')}): the isolation self-check and the verification must both pass --retired-mode-alias so those cells run their successor`,
-      !listsRetired && aliasLines.some(Boolean) && previousModes.join() !== currentModes.join()
-        && 'matrix.mode is the current shape: drop --retired-mode-alias',
+      aliasLines.some(Boolean)
+        && '--retired-mode-alias was retired in 0.1.0-beta.168 (the shared install verification rejects it): drop it from the isolation self-check and the verification',
       matrixList('round').join() !== INSTALL_ROUNDS.join() && `matrix.round must be exactly [${INSTALL_ROUNDS.join(', ')}]`,
       /^\s{4}(?:if|continue-on-error):/m.test(directVerify) && 'the job may not carry if: or continue-on-error:',
       !(selfCheckAt >= 0 && selfCheckAt < stepAt(directVerify, /npm run --silent setup:dependencies/) && selfCheckAt < stepAt(directVerify, packArtifact))
@@ -507,12 +513,17 @@ export function auditWorkflowSources(sources, {
     || !/for \(const item of context\.ordered\) await validateRegistryPackage/.test(releaseNpmPublisher)
     || !/readTagVersions\(npmCli, context\.ordered, context\.targetTag\)/.test(releaseNpmPublisher)
     || /\bstage\b|NPM_TOKEN|NODE_AUTH_TOKEN|_authToken/.test(executableSource(releaseNpmPublisher))
-  ) add(releaseFile, 'WF-TRUSTED-PUBLISH', 'release must use tokenless direct npm publish --provenance with resumable three-package readback')
+    || !/^\s*assertTokenlessNpmEnvironment\(process\.env\)/m.test(executableSource(releaseNpmPublisher))
+    // 發版標籤綁定之後 main 可以繼續前進:發布器不得再回頭比 main
+    || /git\/ref\/heads\/main|protected main moved/.test(releaseNpmPublisher)
+  ) add(releaseFile, 'WF-TRUSTED-PUBLISH', 'release must use tokenless direct npm publish --provenance with resumable three-package readback, bound to the release tag instead of a moving main')
   if (
     (directRelease.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
     || (directPack.match(/node scripts\/tools\/run-verified-npm\.mjs -- pack \.\/packages\//g) || []).length !== 3
-    || !/build-release-bom\.mjs/.test(directPack)
-    || !/product-template-scaffold-lock\.mjs/.test(directPack)
+    // 範本的鎖檔先做好,BOM 才綁它
+    || !(stepAt(directPack, /product-template-scaffold-lock\.mjs/) >= 0
+      && stepAt(directPack, /product-template-scaffold-lock\.mjs/) < stepAt(directPack, /build-release-bom\.mjs/))
+    || (directRelease.match(/node scripts\/tools\/release-sbom\.mjs/g) || []).length !== 1
     || !/release-set\.mjs[\s\S]*--github-output/.test(directPack)
     || !/release_set_sha256:\s*\$\{\{\s*steps\.release_set\.outputs\.sha256\s*\}\}/.test(directPack)
     || !/^\s{6}artifact:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*$/m.test(directPack)
@@ -531,7 +542,9 @@ export function auditWorkflowSources(sources, {
     || !/release', 'create'/.test(releaseGithubPublisher)
     || !/release', 'upload'/.test(releaseGithubPublisher)
     || !/release', 'edit'/.test(releaseGithubPublisher)
-  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be built once in pack-release, re-verified by digest before every publication, and read back by name, size, and digest')
+    || !/state\.isImmutable !== true/.test(releaseGithubPublisher)
+    || !/repos\/\$\{repository\}\/immutable-releases/.test(releaseOrchestrator)
+  ) add(releaseFile, 'WF-RELEASE-EVIDENCE', 'the exact six-file release set must be built once in pack-release, re-verified by digest before every publication, and read back by name, size, digest, and immutability')
   if (/trust-preflight|release-finalize|stage\s+publish|release-npm-(?:approve|promote)|actions\/attest@|test:governance-harnesses|build-storybook/.test(executableSource(directRelease))) {
     add(releaseFile, 'WF-RELEASE-LEGACY', 'retired trust, staging, finalizer, attestation, and duplicate harness gates must stay off the release path')
   }
@@ -668,10 +681,12 @@ export function auditWorkflowSources(sources, {
     add(baseVerifierFile, 'WF-BASE-VERIFIER', `verify-authority-candidate (protected-base verifiers on pull_request) is incomplete: ${baseVerifierFailures.join('; ')}`)
   }
 
-  const composition = sources['.github/workflows/composition-fidelity.yml'] || ''
-  if (!/--require-mappings\b/.test(composition)) add('.github/workflows/composition-fidelity.yml', 'WF-NONVACUOUS', 'composition required check must reject zero executable mappings')
-
   const ci = sources['.github/workflows/ci.yml'] || ''
+  // 樣板複製品比對:CI 至少跑一次,而且每一次(--selftest 除外)都帶 --require-mappings —— 一組對照都沒有要紅,不是安靜通過
+  const fidelityRuns = executableSource(ci).replace(/\\\r?\n/g, ' ').split(/\r?\n/).filter((line) => /\bcomposition-fidelity-visual-diff\.mjs\b/.test(line) && !/\s--selftest\b/.test(line))
+  if (!fidelityRuns.length || !fidelityRuns.every((line) => /\s--require-mappings(?=\s|$)/.test(line))) {
+    add('.github/workflows/ci.yml', 'WF-NONVACUOUS', 'composition required check must run in CI and reject zero executable mappings')
+  }
   if (/always\(\).*pages_ready/.test(ci)) add('.github/workflows/ci.yml', 'WF-DEPLOY-ON-FAILURE', 'production deploy may not bypass a failed Verify job')
   if (/(?:pages|id-token):\s*write|actions\/deploy-pages@|actions\/upload-pages-artifact@/.test(ci)) {
     add('.github/workflows/ci.yml', 'WF-CI-PRIVILEGE', 'PR/manual CI must remain read-only and may not build, upload, or deploy with Pages/OIDC authority')
@@ -741,7 +756,9 @@ export function auditRepository(root = ROOT) {
   const releaseNpmPublisher = existsSync(publisher) ? readFileSync(publisher, 'utf8') : ''
   const githubPublisher = join(root, 'scripts/tools/release-github-release.mjs')
   const releaseGithubPublisher = existsSync(githubPublisher) ? readFileSync(githubPublisher, 'utf8') : ''
-  return [...auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher }), ...auditNpmPublishVerification(root)]
+  const orchestrator = join(root, 'scripts/tools/release-orchestrator.mjs')
+  const releaseOrchestrator = existsSync(orchestrator) ? readFileSync(orchestrator, 'utf8') : ''
+  return [...auditWorkflowSources(sources, { rootNpmrc, releaseNpmPublisher, releaseGithubPublisher, releaseOrchestrator }), ...auditNpmPublishVerification(root)]
     .sort((a, b) => compareUtf8Bytes(`${a.file}:${a.rule}:${a.message}`, `${b.file}:${b.rule}:${b.message}`))
 }
 

@@ -3,7 +3,7 @@
 //   workers 'auto' (default): one per CPU core minus one (the engine server needs a core), capped by free memory
 //   (~1.5 GB per worker: Chromium + up to 14 decoded 3x frames, the LRU cap in Film.tsx `want()`). The end frame defaults to the film's total, read from the
 //   engine page, so TOTAL no longer has to be copied by hand (TOTAL still overrides it).
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright_launch.cjs'); // the one place that picks the Playwright (BL-613)
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +11,7 @@ const os = require('os');
 const engineReady = require('./engine_ready.cjs');
 
 async function worker(id, from, to, outDir) {
-  const browser = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
+  const browser = await launchChromium({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
@@ -44,7 +44,7 @@ async function worker(id, from, to, outDir) {
   fs.mkdirSync(outDir, { recursive: true });
   let total = +process.env.TOTAL;
   if (!total && !e0) {
-    const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
+    const b = await launchChromium({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
     const p = await b.newPage();
     await p.goto(`http://localhost:${process.env.PORT || 5190}/?frame=0${engineReady.storyParam()}`, { waitUntil: 'networkidle' });
     await engineReady(p);

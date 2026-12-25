@@ -83,15 +83,15 @@
       "required": true
     },
     {
-      "id": "governance-audit-coverage-metadata",
+      "id": "provider-neutral-consumer-receipts",
       "ownerRepo": "design-system",
-      "path": "generated/governance/audit-coverage-matrix.json",
+      "path": "governance/consumer-receipts",
       "required": true
     },
     {
-      "id": "governance-counter-metadata",
+      "id": "governance-audit-coverage-metadata",
       "ownerRepo": "design-system",
-      "path": "generated/governance/governance-counters.json",
+      "path": "generated/governance/audit-coverage-matrix.json",
       "required": true
     },
     {
@@ -138,12 +138,6 @@
       "id": "canonical-hook-approval-evidence-helper",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-      "required": true
-    },
-    {
-      "id": "canonical-hook-provider-marker-regex-helper",
-      "ownerRepo": "design-system",
-      "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
       "required": true
     },
     {
@@ -399,24 +393,6 @@
       "required": true
     },
     {
-      "id": "deep-audit-model-evidence-plan",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/model-evidence-plan.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-evidence-plan-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-evidence-plan.schema.json",
-      "required": true
-    },
-    {
-      "id": "deep-audit-model-result-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/model-deep-audit-result.schema.json",
-      "required": true
-    },
-    {
       "id": "model-invocation-profiles",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/model-invocation-profiles.json",
@@ -502,39 +478,9 @@
       "required": true
     },
     {
-      "id": "component-dependency-source-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-dependency-source-inventory.mjs",
-      "required": true
-    },
-    {
-      "id": "component-claim-inventory",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/component-claim-inventory.mjs",
-      "required": true
-    },
-    {
       "id": "deep-audit-evidence-schema-parity-tests",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
-      "required": true
-    },
-    {
-      "id": "external-surface-import-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-surface-import-receipt.schema.json",
-      "required": true
-    },
-    {
-      "id": "external-runtime-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/external-runtime-certification-proposal.schema.json",
-      "required": true
-    },
-    {
-      "id": "provider-review-capability-certification-proposal-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/provider-review-capability-certification-proposal.schema.json",
       "required": true
     },
     {
@@ -1031,6 +977,12 @@
       "required": true
     },
     {
+      "id": "public-prepush-entrypoint",
+      "ownerRepo": "design-system",
+      "path": ".husky/pre-push",
+      "required": true
+    },
+    {
       "id": "governance-root-script-registry",
       "ownerRepo": "design-system",
       "path": "package.json",
@@ -1088,12 +1040,6 @@
       "id": "design-system-migration-tools",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools",
-      "required": true
-    },
-    {
-      "id": "eslint-plugin-package-contract",
-      "ownerRepo": "design-system",
-      "path": "packages/eslint-plugin/package.json",
       "required": true
     },
     {
@@ -1415,24 +1361,6 @@
       "required": true
     },
     {
-      "id": "github-mutation-boundary-contract",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/providers/github-mutation-boundary-contract.json",
-      "required": true
-    },
-    {
-      "id": "github-mutation-boundary-contract-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/github-mutation-boundary-contract.schema.json",
-      "required": true
-    },
-    {
-      "id": "github-mutation-boundary-library",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/github-mutation-boundary.mjs",
-      "required": true
-    },
-    {
       "id": "claude-managed-plugin-marketplace",
       "ownerRepo": "design-system",
       "path": ".claude-plugin/marketplace.json",
@@ -1484,12 +1412,6 @@
       "id": "privileged-trust-root-schema",
       "ownerRepo": "design-system",
       "path": "infra/governance/schemas/privileged-trust-roots.schema.json",
-      "required": true
-    },
-    {
-      "id": "privileged-change-schema",
-      "ownerRepo": "design-system",
-      "path": "infra/governance/schemas/privileged-change-authorization.schema.json",
       "required": true
     },
     {
@@ -1553,48 +1475,6 @@
       "required": true
     },
     {
-      "id": "release-npm-approver",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-approve.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-promoter",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-promote.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-rejector",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-reject.mjs",
-      "required": true
-    },
-    {
-      "id": "release-npm-recovery",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-stage-recover.mjs",
-      "required": true
-    },
-    {
-      "id": "release-stage-run-identity",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-stage-run-identity.mjs",
-      "required": true
-    },
-    {
-      "id": "release-finalization-receipt-writer",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-finalization-receipt.mjs",
-      "required": true
-    },
-    {
-      "id": "release-finalization-verifier",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-npm-finalize-verify.mjs",
-      "required": true
-    },
-    {
       "id": "release-github-release-writer",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-github-release.mjs",
@@ -1604,24 +1484,6 @@
       "id": "release-github-release-breaking-notes",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "required": true
-    },
-    {
-      "id": "release-remote-tag-guard",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-remote-tag.mjs",
-      "required": true
-    },
-    {
-      "id": "release-stage-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "scripts/schemas/npm-stage-receipt.schema.json",
-      "required": true
-    },
-    {
-      "id": "release-finalization-receipt-schema",
-      "ownerRepo": "design-system",
-      "path": "scripts/schemas/npm-finalization-receipt.schema.json",
       "required": true
     },
     {
@@ -1829,6 +1691,12 @@
       "required": true
     },
     {
+      "id": "exact-codemod-accounting",
+      "ownerRepo": "design-system",
+      "path": "packages/design-system/tools/codemods/accounting.mjs",
+      "required": true
+    },
+    {
       "id": "exact-codemod-library",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/codemods/index.mjs",
@@ -1991,12 +1859,6 @@
       "required": true
     },
     {
-      "id": "exact-github-actions-artifact-identity-library",
-      "ownerRepo": "design-system",
-      "path": "scripts/lib/github-actions-artifact-identity.mjs",
-      "required": true
-    },
-    {
       "id": "exact-governance-dependency-bootstrap-library",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
@@ -2051,12 +1913,6 @@
       "required": true
     },
     {
-      "id": "exact-mirror-run-artifact-identity",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/mirror-run-artifact-identity.mjs",
-      "required": true
-    },
-    {
       "id": "exact-product-template-scaffold-lock",
       "ownerRepo": "design-system",
       "path": "scripts/product-template-scaffold-lock.mjs",
@@ -2078,12 +1934,6 @@
       "id": "exact-fork-launcher-refresher",
       "ownerRepo": "design-system",
       "path": "scripts/refresh-fork-launchers.mjs",
-      "required": true
-    },
-    {
-      "id": "exact-release-finalizer-mirror-handoff",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/release-finalizer-mirror-handoff.mjs",
       "required": true
     },
     {
@@ -2117,12 +1967,6 @@
       "required": true
     },
     {
-      "id": "exact-baseline-mirror-sync-entrypoint",
-      "ownerRepo": "design-system",
-      "path": "scripts/generators/sync-governance-baseline-mirrors.mjs",
-      "required": true
-    },
-    {
       "id": "exact-release-version-sync-entrypoint",
       "ownerRepo": "design-system",
       "path": "scripts/generators/sync-version-to-all-manifests.mjs",
@@ -2150,12 +1994,6 @@
       "id": "exact-mirror-evidence-verifier",
       "ownerRepo": "design-system",
       "path": "scripts/tools/verify-mirror-evidence.mjs",
-      "required": true
-    },
-    {
-      "id": "exact-mirror-release-verifier",
-      "ownerRepo": "design-system",
-      "path": "scripts/tools/verify-mirror-release.mjs",
       "required": true
     },
     {

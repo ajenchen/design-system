@@ -4,20 +4,21 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
-import { Combobox } from './combobox'
+import { Combobox, type ComboboxProps } from './combobox'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import '@/design-system/components/DataTable/column-types'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof Combobox> = {
   title: 'Design System/Components/Combobox/展示',
   component: Combobox,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '可搜尋並選取一個或多個選項，已選值以 tag 或摘要呈現。選項很多、需要篩選或多選時使用；少量單選且不需搜尋時優先用 Select。' } },
+    docs: { description: { component: 'Combobox 在同一欄位保留多個選項。標籤可逐一移除，清單較長時可加上搜尋。只選一個值時用 Select。' } },
   },
 }
 
@@ -31,30 +32,90 @@ function LiveCombobox({ value: initial, ...rest }: React.ComponentProps<typeof C
 }
 
 
+/* ── 搜尋 ── */
+// 用下方內容後台的文章標籤(articleTagOptions,中文):打「設計」可以連勾,要有兩個以上標籤含同一段字 —— 設計系統 / 介面設計 / 互動設計。
+// 真的表單只有一個「文章標籤」欄位,兩種搜尋位置用切換看,不上下各放一個。
+export const Search: StoryObj<{ searchIn: 'menu' | 'trigger' }> = {
+  name: '搜尋',
+  args: { searchIn: 'menu' },
+  argTypes: { searchIn: { name: '搜尋框的位置', control: { type: 'inline-radio', labels: { menu: '選單裡', trigger: '欄位裡' } }, options: ['menu', 'trigger'] } },
+  parameters: {
+    controls: { include: ['搜尋框的位置'] },
+    docs: { description: { story: '輸入「設計」，選取「介面設計」，再試著加上「互動設計」。搜尋框在選單裡時，勾選後關鍵字還在，可以接著選。在欄位裡時，勾選後就清空，直接找下一個。' } },
+  },
+  render: function SearchStory({ searchIn }) {
+    const [value, setValue] = React.useState<string[]>(['frontend'])
+    return (
+      <Field className="max-w-sm">
+        <FieldLabel>文章標籤</FieldLabel>
+        <Combobox options={articleTagOptions} value={value} onChange={setValue} searchable searchIn={searchIn} />
+      </Field>
+    )
+  },
+}
+
+// 只供量測(field-open-border、select-tab-leave、tag-overflow-room、virtual-cursor-modality 量兩種搜尋位置,視覺標準圖也用):
+// 讀者在「搜尋」切換位置。每組上緣的 pt-2 讓欄位停在固定的位置:標準圖比的是欄位,說明字改短時整塊不跟著移動
+export const Searchable: Story = {
+  name: '搜尋位置對照',
+  tags: ['test-only'],
+  render: () => {
+    const [value, setValue] = React.useState<string[]>(['frontend'])
+    const [value2, setValue2] = React.useState<string[]>(['frontend'])
+    return (
+      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+        <ExampleGroup className="pt-2">
+          <ExampleCaption>在選單搜尋，勾選後保留關鍵字</ExampleCaption>
+          <Combobox
+            options={articleTagOptions}
+            value={value}
+            onChange={setValue}
+            searchable
+            aria-label="文章標籤(浮層內搜尋)"
+          />
+        </ExampleGroup>
+        <ExampleGroup className="pt-2">
+          <ExampleCaption>在欄位搜尋，勾選後清空關鍵字</ExampleCaption>
+          <Combobox
+            options={articleTagOptions}
+            value={value2}
+            onChange={setValue2}
+            searchable
+            searchIn="trigger"
+            aria-label="文章標籤(欄位內搜尋)"
+          />
+        </ExampleGroup>
+      </div>
+    )
+  },
+}
+
 /* ── 四模式 ── */
 // 純展示:四個模式各放同一組已選值。這裡不放任何 play(),也不放為了復原而生的「重設」假 UI ——
 // 破壞性互動(逐一移除到清空)屬測試,住下方 test-only 的 ModesRemoveFocusContract
 //(anchor:2026-08-05 user「不要給錯誤的範例」抓 PeoplePicker 同款「重設協作者」;Combobox 這顆
 // ccf83b24 加、ce0fc613 拆掉但留著 play() 的清空步驟、83c9533c 我為了讓畫面不空又補回,2026-09-15 user 再抓)。
+// 只供量測(多支欄位檢查直接開這一則量四種模式):讀者在設計規格「元件檢閱器」切 Mode;四種模式的通用規則看 Field
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="edit">
+        <ExampleSection title="編輯分類">
           <Combobox options={categoryOptions} value={value} onChange={setValue} aria-label="類別(edit mode demo)" />
         </ExampleSection>
-        <ExampleSection title="view">
+        <ExampleSection title="清單顯示">
           <Combobox mode="view" options={categoryOptions} value={value} aria-label="類別(view 模式示範)" />
         </ExampleSection>
-        <ExampleSection title="readonly">
+        <ExampleSection title="唯讀欄位">
           <Combobox mode="readonly" options={categoryOptions} value={value} aria-label="類別(readonly mode demo)" />
         </ExampleSection>
-        <ExampleSection title="disabled">
+        <ExampleSection title="停用欄位">
           <Combobox mode="disabled" options={categoryOptions} value={value} aria-label="類別(disabled mode demo)" />
         </ExampleSection>
-        <ExampleSection title="readonly(空值)">
+        <ExampleSection title="尚未分類的唯讀欄位">
           <Combobox mode="readonly" options={categoryOptions} value={[]} aria-label="類別(readonly empty demo)" />
         </ExampleSection>
       </ExampleStack>
@@ -75,8 +136,8 @@ const EditModeProbe = () => {
 }
 export const ModesRemoveFocusContract: Story = {
   name: '移除焦點接力驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的鍵盤焦點
-  // @example-basis: packages/design-system/src/components/Combobox/combobox.spec.md:117「Keyboard focus 在移除後依序交給下一個可見 Tag remove button」
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的鍵盤焦點
+  // @example-basis: packages/design-system/src/components/Combobox/combobox.spec.md「移除後焦點去哪照」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <EditModeProbe />,
@@ -109,70 +170,26 @@ function ComboboxErrorExample() {
   )
 }
 
+// 只供量測(field-open-border):讀者在「不限」清空指定分類就看得到;錯誤怎麼寫看 Field
 export const WithError: Story = {
   name: '驗證錯誤',
+  tags: ['test-only'],
   render: () => <ComboboxErrorExample />,
 }
 
-/* ── 尺寸與 Button 對齊 ── */
 const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
+// 只供量測(tag-overflow-room):讀者看設計規格「尺寸對照表」三種尺寸的預覽
 export const SizeAlignment: Story = {
-  name: '三種尺寸',
-  // 只留欄位本身(稽核 L101 / M100:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
+  name: '相同寬度能放幾個標籤',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '任選一欄增減分類，三欄同步更新。由上到下依序是小、標準、大，觀察哪些標籤會收進 +N。' } } },
   render: () => {
-    const [sm, setSm] = React.useState(['electronics', 'food', 'lifestyle'])
-    const [md, setMd] = React.useState(['electronics', 'food', 'lifestyle'])
-    const [lg, setLg] = React.useState(['electronics', 'food', 'lifestyle'])
-    const states: Record<string, [string[], (v: string[]) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }
+    const [value, setValue] = React.useState(['electronics', 'food', 'lifestyle'])
     return (
       <div className="flex flex-col gap-[var(--layout-space-loose)]">
         {(['sm', 'md', 'lg'] as const).map(size => (
-          <Combobox key={size} size={size} options={categoryOptions} value={states[size][0]} onChange={states[size][1]} className="max-w-xs" aria-label={`商品分類(${SIZE_NAME[size]}尺寸)`} />
+          <Combobox key={size} size={size} options={categoryOptions} value={value} onChange={setValue} className="max-w-xs" aria-label={`商品分類(${SIZE_NAME[size]}尺寸)`} />
         ))}
-      </div>
-    )
-  },
-}
-
-// @story-history: 原 WrapModes(單行 vs 換行)retired 2026-07-17(Dim 24 earn-existence)—
-//   單行/wrap × edit/readonly 矩陣已由 anatomy「狀態行為」(單行溢出 + readonly 溢出 + edit/readonly wrap)
-//   完整覆蓋機制,wrap 選擇原則由 principles「Wrap 模式選擇」(WrapRule)owns。展示層不重演矩陣(三層定位);
-//   principles 使用指引頁對應 LinkTo(單行 vs 換行)同步移除。
-
-/* ── 搜尋 ── */
-// 兩格都用下方內容後台的文章標籤(articleTagOptions,中文);2026-11-18 前用共用的英文商品類別(Electronics / Food…),
-// 範例夾英文、說明寫程式寫法(searchable / searchIn='trigger')—— 稽核 A113(AGENTS.md「範例必真實業務場景」「單一檔案不中英夾雜」)。
-// 「打『設計』可以連勾」要有兩個以上標籤含同一段字:設計系統 / 介面設計 / 互動設計。
-export const Searchable: Story = {
-  name: '搜尋',
-  parameters: { docs: { description: { story: '內容後台幫文章貼標籤。上面的搜尋框在浮層裡:打「設計」可以連勾介面設計、互動設計,勾完關鍵字還在;下面的搜尋框在欄位裡:勾完一項關鍵字就清空,直接打下一個。兩種位置用滑鼠點選或按 Enter 結果一樣,游標一直留在搜尋框裡。把下面欄位的「前端工程」按 × 清空後,點欄位直接打字一樣會過濾 —— 空值時欄位裡也有搜尋框。' } } },
-  render: () => {
-    const [value, setValue] = React.useState<string[]>(['frontend'])
-    const [value2, setValue2] = React.useState<string[]>(['frontend'])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">搜尋框在浮層裡:勾選後關鍵字保留,可以接著勾</p>
-          <Combobox
-            options={articleTagOptions}
-            value={value}
-            onChange={setValue}
-            searchable
-            aria-label="文章標籤(浮層內搜尋)"
-          />
-        </div>
-        <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <p className="text-caption text-fg-muted">搜尋框在欄位裡:勾一項就清空關鍵字</p>
-          <Combobox
-            options={articleTagOptions}
-            value={value2}
-            onChange={setValue2}
-            searchable
-            searchIn="trigger"
-            aria-label="文章標籤(欄位內搜尋)"
-          />
-        </div>
       </div>
     )
   },
@@ -212,9 +229,11 @@ function ArticleTagsField() {
     </div>
   )
 }
+// 只供量測(視覺標準圖量搜尋框接在最後一顆標籤後面):讀者在設計規格「元件檢閱器」打開 Wrap 與欄位內搜尋
 export const SearchableInlineWrap: Story = {
   name: '欄位內搜尋 × 換行',
-  parameters: { docs: { description: { story: '內容後台幫文章貼標籤。五個標籤放不下一列,自動換到第二列;欄位內的搜尋框接在最後一個標籤後面(空的時候只佔一個游標寬,欄位不會多出一列空白);點欄位直接打字找下一個標籤,打的字放不下這一列才換到下一列,選完關鍵字清空、游標留在欄位裡。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '在最後一個標籤後輸入關鍵字。字放不下時搜尋框會換行，選完可接著輸入下一個關鍵字。' } } },
   render: () => <ArticleTagsField />,
 }
 
@@ -235,8 +254,8 @@ const InlineSearchProbe = () => {
 }
 export const InlineSearchFocusContract: Story = {
   name: '欄位內搜尋焦點驗證',
-  // 示範焦點是本則的主題(story-rules「示範 = 滑鼠使用者」):不放掉 play 造出的焦點
-  // @example-basis: packages/design-system/src/components/Combobox/combobox.spec.md:180「開啟後插入點就在這裡,打字即過濾」
+  // 示範焦點是本則的主題(story-rules.md「示範時的焦點」):不放掉 play 造出的焦點
+  // @example-basis: packages/design-system/src/components/Combobox/combobox.spec.md「開啟後插入點就在這裡,打字即過濾」
   parameters: { demoFocus: 'keep' },
   tags: ['test-only'],
   render: () => <InlineSearchProbe />,
@@ -288,26 +307,91 @@ export const InlineSearchFocusContract: Story = {
   },
 }
 
+// 回歸鎖:同一份清單、同一個字,搜尋框在浮層裡、在欄位裡、清單只畫看得到的列(virtualScroll),篩出來的選項與順序都一樣(select-menu.spec.md「遠端搜尋」
+// 表格第一列)。每一格都打三個字:要相連的「報告」、只在說明裡的「差旅」、只在看不見的 value 裡的「hr-7」。
+// 三種擺法各再放一格由產品決定比對的(`filterOption` 收函式,比名稱和看不見的代碼、不比說明):打「HR-7」只剩報名公告、打「差旅」沒有。
+// 對照組:換回字母不必相連的比對 →「報名公告」「提報公告」多出來;select-menu-search.ts 不看函式 → 打「HR-7」沒有選項 → 這裡都丟錯。
+const SEARCH_MATCH_OPTIONS = [
+  { value: 'fin-1', label: '季度報告' },
+  { value: 'cs-2', label: '客訴報告' },
+  { value: 'hr-7', label: '報名公告' },
+  { value: 'hr-8', label: '提報公告' },
+  { value: 'fin-9', label: '出差申請', description: '差旅與住宿' },
+]
+const SEARCH_MATCH_PLACES = [
+  { name: '浮層內搜尋', props: { searchIn: 'menu' as const } },
+  { name: '浮層內搜尋,只畫看得到的列', props: { searchIn: 'menu' as const, virtualScroll: true } },
+  { name: '欄位內搜尋', props: { searchIn: 'trigger' as const } },
+]
+const SEARCH_MATCH_RULES: { rule: string; filterOption?: ComboboxProps['filterOption']; typed: [string, string[]][] }[] = [
+  { rule: '文件類型', typed: [['報告', ['季度報告', '客訴報告']], ['差旅', ['出差申請']], ['hr-7', []]] },
+  { rule: '文件代碼', filterOption: (option, search) => option.label.includes(search) || option.value === search.toLowerCase(), typed: [['HR-7 ', ['報名公告']], ['報告', ['季度報告', '客訴報告']], ['差旅', []]] },
+]
+const SEARCH_MATCH_CASES = SEARCH_MATCH_RULES.flatMap(({ rule, filterOption, typed }) =>
+  SEARCH_MATCH_PLACES.map(({ name, props }) => ({ name: `${rule}(${name})`, props: { ...props, filterOption }, typed })))
+export const SearchMatchContract: Story = {
+  name: '搜尋比對驗證',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
+      {SEARCH_MATCH_CASES.map(({ name, props }) => (
+        <LiveCombobox key={name} options={SEARCH_MATCH_OPTIONS} value={[]} searchable {...props} placeholder="選擇文件類型…" aria-label={name} />
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument
+    const page = within(doc.body)
+    const listed = () => page.queryAllByRole('option').map((row) => SEARCH_MATCH_OPTIONS.find((o) => row.textContent?.includes(o.label))?.label)
+    for (const { name, props, typed } of SEARCH_MATCH_CASES) {
+      await userEvent.click(await within(canvasElement).findByRole(props.searchIn === 'trigger' ? 'textbox' : 'combobox', { name }))
+      await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      await expect(page.getByRole('button', { name: '全選' })).toBeInTheDocument() // 給了函式也還是本機清單:全選照舊
+      const input = doc.activeElement as HTMLInputElement
+      for (const [text, want] of typed) {
+        await userEvent.type(input, text)
+        await waitFor(() => expect(listed()).toEqual(want))
+        await userEvent.clear(input)
+        await waitFor(() => expect(listed()).toHaveLength(SEARCH_MATCH_OPTIONS.length))
+      }
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(page.queryAllByRole('option')).toHaveLength(0))
+    }
+  },
+}
+
 // 欄位上的按鍵契約 probe(2026-10-07,待辦總帳 K1–K3 與同族焦點修正):兩種搜尋框位置各一格,都開一鍵清空、開場兩個 Tag。
 // 閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs` 逐格量:關鍵字空白按 Backspace 刪最後一個 Tag(連發 / 組字中不刪)、清單開著按 × 反白回第一列、
 // 焦點在欄位本身打字 = 打開清單且字進搜尋框(含輸入法第一鍵)、按過 × / Tag × 再 Esc 焦點回觸發欄位。
 // 規則住 select-menu.spec.md「A11y 預設」;這些都是互動之後的狀態,沒有新畫面可看,所以 test-only。
-function FieldKeysProbe() {
+// 後兩格(2026-12-24,BL-1002):Food 停用而已選(combobox.spec.md「停用而已選的那一項」);寬的看 Tag、全部清除、Backspace,窄的看「+N」清單。
+// 同一支閘的對照組用網址參數把 `locked` 關掉 —— Food 變回一般選項,就是修前的樣子。
+function FieldKeysProbe({ locked }: { locked: boolean }) {
   const [inline, setInline] = React.useState<string[]>(['electronics', 'food'])
   const [popover, setPopover] = React.useState<string[]>(['electronics', 'food'])
+  const [kept, setKept] = React.useState<string[]>(['electronics', 'clothing', 'food'])
+  const [hidden, setHidden] = React.useState<string[]>(['electronics', 'clothing', 'food'])
+  const lockedOptions = categoryOptions.map((option) => (option.value === 'food' ? { ...option, disabled: locked } : option))
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
       <Combobox options={categoryOptions} value={inline} onChange={setInline} searchable searchIn="trigger" clearable
         placeholder="選擇商品分類…" aria-label="商品分類(欄位內搜尋,可清空)" />
       <Combobox options={categoryOptions} value={popover} onChange={setPopover} searchable clearable
         placeholder="選擇商品分類…" aria-label="商品分類(浮層內搜尋,可清空)" />
+      <Combobox options={lockedOptions} value={kept} onChange={setKept} searchable searchIn="trigger" clearable
+        placeholder="選擇商品分類…" aria-label="商品分類(停用而已選,可清空)" />
+      {/* 176:離「放得下 Electronics」那條線遠一點。192 剛好在線上,英文字型窄 3px 就從「+3」變成「Electronics +2」(BL-1067) */}
+      <div className="w-44">
+        <Combobox options={lockedOptions} value={hidden} onChange={setHidden} aria-label="商品分類(停用而已選,收進 +N)" />
+      </div>
     </div>
   )
 }
-export const FieldKeysContract: Story = {
+export const FieldKeysContract: StoryObj<{ locked: boolean }> = {
   name: '欄位按鍵驗證',
   tags: ['test-only'],
-  render: () => <FieldKeysProbe />,
+  args: { locked: true },
+  render: ({ locked }) => <FieldKeysProbe locked={locked} />,
 }
 
 /* ── 載入中(開啟態快照:defaultOpen 讓瀏覽器閘不用點擊就看得到)── */
@@ -320,9 +404,11 @@ const databaseOptions = [
   { value: 'hiring', label: '招募流程' },
 ]
 
+// 只供量測(menu-message-row-invariant.mjs 量載入列):讀者看 SelectMenu 展示「選項狀態」
 export const LoadingFirstOpen: Story = {
   name: '選項載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Notion 頁面「連結資料庫」第一次展開,工作區的資料庫清單還沒回來:清單裡只有一列「載入選項中」訊息列;觸發點與搜尋列都不轉圈、搜尋列仍可打字(選項載入的指示只在選單內)。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '第一次載入資料庫清單時，選單內顯示「載入選項中」。搜尋框仍可輸入。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={[]} value={[]} searchable optionsLoading defaultOpen searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(首次載入)" />
@@ -330,9 +416,11 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Select 設計規格「元件檢閱器」的 Loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
-  parameters: { docs: { description: { story: '剛把「CRM 客戶名單」連結進頁面,關聯正在寫回 Notion:`loading` 是 Field 家族共用的「這個值在讀取 / 驗證 / 儲存」—— 觸發點右側、箭頭左邊轉圈並標 aria-busy,選單照常可開;跟選項有沒有載入無關。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '正在儲存與「CRM 客戶名單」的連結。欄位右側顯示進度，仍可展開清單。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={databaseOptions} value={['crm']} searchable loading searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(儲存中)" />
@@ -384,9 +472,11 @@ function RemoteSearchDemo() {
   )
 }
 
+// 只供量測(menu-message-row-invariant.mjs 量提示列):讀者看 SelectMenu 展示「選項狀態」
 export const RemoteSearchHint: Story = {
   name: '遠端搜尋(還沒打字、沒有建議)',
-  parameters: { docs: { description: { story: 'Notion 連結資料庫、名單在後端,但這個工作區還沒有「最近用過」可以當建議:展開只有一列「輸入關鍵字搜尋」提示 —— 不是「沒有選項」(那句只留給真的搜不到的時候)。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '沒有近期使用的資料庫可推薦，展開時先提示輸入關鍵字。查詢後找不到結果才顯示「沒有選項」。' } } },
   render: () => (
     <div className="max-w-sm">
       <LiveCombobox options={[]} value={[]} searchable filterOption={false} searchPlaceholder="搜尋資料庫…" aria-label="連結資料庫(還沒打字)" />
@@ -394,9 +484,11 @@ export const RemoteSearchHint: Story = {
   ),
 }
 
+// 只供量測(menu-message-row 量查詢中的載入列、tag-overflow-room 量標籤):讀者看 Select 展示「從伺服器搜尋」,多選的查詢流程相同
 export const RemoteSearch: Story = {
   name: '遠端搜尋(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: 'Notion 連結資料庫、名單在後端:還沒打字先列「建議」群組(最近用過的兩個,群組標題告訴你名單不只這些);每打一個字向後端要一次,抓資料中舊清單不留、只剩一列「載入選項中」;後端回什麼列什麼(打「customer」也找得到「CRM 客戶名單」,本機過濾做不到),真的沒有才顯示「沒有選項」;清掉關鍵字就回到建議。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '輸入 customer，透過模擬的遠端查詢找到「CRM 客戶名單」。查詢期間只顯示「載入選項中」，搜尋框仍可輸入。清空搜尋後會重新列出最近用過的兩個資料庫。沒有近期項目可推薦時，先提示輸入關鍵字，查過找不到才顯示「沒有選項」。' } } },
   render: () => <RemoteSearchDemo />,
 }
 
@@ -409,18 +501,38 @@ export const RemoteSearch: Story = {
  * 所以它是一個獨立的值,不會被展開成具體選項;選了它就不能再選別的(互斥)。
  * 只選「不限」時欄位不渲 tag,跟一般填值的單選欄位長得一樣。
  */
-export const UnrestrictedOption: Story = {
+export const Unrestricted: Story = {
   name: '不限',
+  parameters: { docs: { description: { story: '「不限」也適用於未來新增的類別，改選個別類別後就會取消。「全選」只包含目前的類別。全部取消則是還沒選，欄位會提示補選。' } } },
   render: function UnrestrictedStory() {
+    const [value, setValue] = React.useState<string[]>(['__unrestricted__'])
+    return (
+      <Field required invalid={value.length === 0} className="max-w-sm">
+        <FieldLabel>商品類別</FieldLabel>
+        <Combobox unrestricted options={categoryOptions} value={value} onChange={setValue} />
+        {value.length === 0 && <FieldError>請選擇商品類別。不想限制範圍時，選「不限」。</FieldError>}
+      </Field>
+    )
+  },
+}
+
+// 只供量測(unrestricted-option、combobox-single-path、tag-overflow-room 量「只選個別類別」與「只選不限」兩格並列):讀者看「不限」
+export const UnrestrictedOption: Story = {
+  name: '不限:兩種已選值',
+  tags: ['test-only'],
+  render: function UnrestrictedOptionStory() {
     // 欄位名與選項對得上(稽核 M100:選項是商品類別,欄位就叫商品類別)
     const [category, setCategory] = React.useState<string[]>(['electronics'])
     const [any, setAny] = React.useState<string[]>(['__unrestricted__'])
     return (
       <ExampleStack className="max-w-sm">
-        <ExampleSection title="清單最上面多一列,下面自動有分隔線">
-          <Combobox unrestricted options={categoryOptions} value={category} onChange={setCategory} aria-label="商品類別" />
+        <ExampleSection title="只納入指定分類">
+          <Field required invalid={category.length === 0}>
+            <Combobox unrestricted options={categoryOptions} value={category} onChange={setCategory} aria-label="商品類別" />
+            {category.length === 0 && <FieldError>請選擇商品類別。不想限制範圍時，選「不限」。</FieldError>}
+          </Field>
         </ExampleSection>
-        <ExampleSection title="只選「不限」時,欄位是純文字不是 tag">
+        <ExampleSection title="不限分類，日後新增的類別也適用">
           <Combobox unrestricted options={categoryOptions} value={any} onChange={setAny} aria-label="商品類別(不限)" />
         </ExampleSection>
       </ExampleStack>
@@ -593,35 +705,37 @@ export const UnrestrictedOffInert: Story = {
 }
 
 
-/* ── 分組與浮層寬度(2026-11-26,產品 canary 回報 C1 / C24)── */
-// 權限設定:角色可勾的權限分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
-// 權限名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
-const PERMISSION_GROUPS = [
+/* ── 選單比欄位寬(2026-11-26,產品 canary 回報 C1 / C24)── */
+// 通知訂閱:選項超過 5 個,用 Combobox(combobox.spec.md「與 Checkbox stack 的分界」第 2 條)。可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
+// 選單本來就會跟著最長的名稱變寬、不截斷;`minWidth` 把浮層下限拉到 320px,名稱都短或搜尋後只剩短名稱時也不縮(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
+// 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」第 1 條、「禁止事項」)。
+const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
   { key: 'project', label: '專案' },
   { key: 'admin', label: '管理' },
 ]
-const PERMISSION_OPTIONS = [
-  { value: 'issue.create', label: '建立議題', group: 'issue' },
-  { value: 'issue.edit', label: '編輯他人建立的議題', group: 'issue' },
-  { value: 'issue.delete', label: '刪除議題', group: 'issue' },
-  { value: 'project.board', label: '管理看板與篩選器', group: 'project' },
-  { value: 'project.release', label: '建立與發布版本', group: 'project' },
-  { value: 'admin.members', label: '邀請與移除專案成員', group: 'admin' },
-  { value: 'admin.billing', label: '檢視帳單與用量', group: 'admin' },
+const NOTIFICATION_OPTIONS = [
+  { value: 'issue.assigned', label: '指派給我', group: 'issue' },
+  { value: 'issue.comment', label: '我建立的議題有新留言', group: 'issue' },
+  { value: 'issue.overdue', label: '議題逾期', group: 'issue' },
+  { value: 'project.board', label: '看板欄位有調整', group: 'project' },
+  { value: 'project.release', label: '新版本已發布', group: 'project' },
+  { value: 'admin.members', label: '成員加入或離開專案', group: 'admin' },
+  { value: 'admin.usage', label: '用量接近方案上限', group: 'admin' },
 ]
 export const GroupsAndMinWidth: Story = {
-  name: '分組與浮層寬度',
+  name: '選單比欄位寬、選項分組',
+  parameters: { docs: { description: { story: '欄位放在窄欄時，選單不會跟著變窄：預設至少 240px，選項名稱更長就自動變寬，搜尋後只剩短名稱又會縮回來。想讓選單一直保有一定寬度，就設 `minWidth`。這裡欄位寬 200px，選單至少 320px。`minWidth` 只能加寬，不會讓選單比欄位或預設的 240px 更窄。選項分類時傳 `groups`，每一類上方會出現組名。' } } },
   render: () => (
     <div className="w-[200px]">
       <Field>
-        <FieldLabel>開發者角色的權限</FieldLabel>
+        <FieldLabel>要收到的通知</FieldLabel>
         <LiveCombobox
-          options={PERMISSION_OPTIONS}
-          groups={PERMISSION_GROUPS}
+          options={NOTIFICATION_OPTIONS}
+          groups={NOTIFICATION_GROUPS}
           minWidth={320}
           searchable
-          value={['issue.create', 'issue.edit']}
+          value={['issue.assigned', 'issue.comment']}
         />
       </Field>
     </div>
@@ -656,9 +770,11 @@ export const GroupsAndMinWidth: Story = {
 const workItemTypeOptions = WORK_ITEM_TYPES.map((t) => ({ value: t.value, label: t.label, startContent: workItemTypeBadge(t.value) }))
 const workItemStatusOptions = WORK_ITEM_STATUSES.map((s) => ({ value: s.value, label: s.label, icon: s.icon, iconClassName: s.iconClassName }))
 
+// 只供互動測試(startContent / iconClassName 有沒有轉給 SelectMenu):讀者看 Select 展示「選項前綴:工作項類型」
 export const OptionPrefix: Story = {
   name: '選項前綴:工作項類型',
-  parameters: { docs: { description: { story: '看板篩選:勾要看的工作項類型與狀態。類型選項前面是類型方塊(選項的 `startContent`),狀態選項是圖示加語意色(`icon` + `iconClassName`)。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '篩選看板時，用彩色方塊辨識工作項目類型，用不同的圖示辨識進度。' } } },
   render: () => (
     <div className="flex flex-wrap gap-[var(--layout-space-loose)]">
       <Field className="w-72">
@@ -698,8 +814,10 @@ export const OptionPrefix: Story = {
   },
 }
 
+// 只供量測(layer-order、tag-overflow-room、表格像素基準):讀者看設計原則「何時讓標籤換行」的表格那一條
 export const InDataTable: Story = {
-  name: 'DataTable 整合',
+  name: '在表格顯示多個分類',
+  tags: ['test-only'],
   render: () => {
     interface Product {
       name: string
@@ -725,10 +843,10 @@ export const InDataTable: Story = {
     ]
 
     return (
-      <div>
-        <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">multiSelect 欄位自動用多個 Tag 渲染</p>
+      <ExampleGroup>
+        <ExampleCaption>同一欄可同時顯示多個分類，每個分類各有一個標籤。</ExampleCaption>
         <DataTable columns={columns} data={data} maxHeight="none" />
-      </div>
+      </ExampleGroup>
     )
   },
 }

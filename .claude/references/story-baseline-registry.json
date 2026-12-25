@@ -1,15 +1,16 @@
 {
   "$schema": "./story-baseline-registry.schema.json",
   "schemaVersion": 1,
+  "additionalStoryReference": "(?:^|[\\s+\uff08(\u3001\uff0c,:\uff1a])([@a-zA-Z0-9_./-]+\\.stories\\.tsx)#([A-Za-z_$][a-zA-Z0-9_$]*)|\\+\\s*#([A-Za-z_$][a-zA-Z0-9_$]*)",
   "_meta": {
-    "purpose": "Anti-drift registry for stories wrap既有 primitive(Sidebar / ChromeHeader / DataTable / Dialog / Sheet / Popover)— machine-readable canonical archetype。Hook `check_story_invariants.sh R8` reads this(not grep spec.md / not憑 Claude judgment)to enforce nearest same-purpose canonical usage(per codex Layer B D4 2026-05-20)。新增 primitive entry 必先寫 baseline + helper list + antiPatterns regex + buttonCanonical。",
+    "purpose": "組合既有元件時，從同用途的完整範例確認結構和共用工具。規則由 check_story_invariants.sh 的 R8 讀取。",
     "owner": "packages/design-system/ds-canonical/references/story-baseline-registry.json",
     "consumed_by": [
       "packages/design-system/ds-canonical/hooks/check_story_invariants.sh#R8(story_archetype_registry)",
-      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#Phase-0.0(load registry + read baseline + produce diff table)"
+      "packages/design-system/ds-canonical/skills/story-writing/SKILL.md#套用寫法"
     ],
     "provider_view_policy": ".claude/.agents/.codex projections are generated discovery adapters only; they are never registry owners or edit targets.",
-    "rollout": "ship as warn mode first;確認 zero existing violation → 升 P0 BLOCKER"
+    "rollout": "新增 antiPatterns 前先掃全樹、重播實際寫入，確認沒有誤擋。依 BL-760，DS 與產品端一律使用 block，命中即攔下。"
   },
   "components": {
     "Sidebar": {
@@ -43,13 +44,13 @@
           "id": "sidebar-footer-two-line",
           "regex": "<SidebarFooter[^>]*>.{0,255}(text-xs|leading-tight)",
           "severity": "block",
-          "rationale": "SidebarFooter user 區必單行(名字 only;職稱/email 等身份資訊歸帳號選單 DropdownMenuLabel 第二行 text-caption,sidebar.stories.tsx UserFooter canonical;自己的 avatar 不掛 ProfileCard hoverCard——rule owner app-shell.spec.md 帳號入口放置 SSOT)。shadcn nav-user 的「name + email text-xs 兩行」是強 LLM 先驗,且 text-xs 違反 chrome typography canonical(sidebar.spec『chrome 內 text 一律 text-body-lg』);255 字元窗符合 POSIX ERE RE_DUP_MAX 並限制 greediness"
+          "rationale": "SidebarFooter user 區必單行(名字 only;職稱/email 等身份資訊歸帳號選單 DropdownMenuLabel 第二行 text-caption,sidebar.stories.tsx UserFooter canonical;自己的 avatar 不掛 ProfileCard hoverCard——rule owner app-shell.spec.md 帳號入口放置 SSOT)。shadcn nav-user 的「name + email text-xs 兩行」是強 LLM 先驗,且名字的字級跟選單列走(sidebar.spec「SidebarFooter user 區必單行」),不自己寫 text-xs;255 字元窗符合 POSIX ERE RE_DUP_MAX 並限制 greediness"
         },
         {
           "id": "sidebar-handbuilt-account-trigger",
           "regex": "<DropdownMenuTrigger[^>]*>[[:space:]]*<button[^>]*>.{0,160}<Avatar\\b",
-          "severity": "warn",
-          "rationale": "手刻帳號觸發鏈(DropdownMenuTrigger 直包 raw <button> 再包 raw <Avatar>)= 帳號入口 hand-mock 簽名 — 帳號選單必消費 AccountMenu reference(AppShell/_demo-helpers.tsx;app-shell.spec.md「帳號入口(Account entry)放置 SSOT」),且帳號入口只能出現一次(primary-sidebar = SidebarFooter / primary-header = globalHeader 右)。WM F9 錨例(2026-07-30 pre-fix 1a26bd1^):SidebarHeader 右上手刻此鏈與 SidebarFooter user 區並存。雙位置 duplicate 的完整 conjunction 不可單條 ERE 表達(unlessRegex 檔級豁免在錨例實測失效 — 錨例檔同時含 ChromeHeader / 浮層判斷字面;2026-10-14 前的浮層判斷是 768 斷點的 isMobile)→ hard P0 BLOCK 由 check_consumer_code_quality.sh 帳號入口 duplicate 段(python block-scope)承擔;本條為 story 層 early-warn。footer canonical(DropdownMenuTrigger > SidebarMenuButton)不直包 raw <button> → 不誤警;stories 全 corpus 實測 0 hit"
+          "severity": "block",
+          "rationale": "手刻帳號觸發鏈(DropdownMenuTrigger 直包 raw <button> 再包 raw <Avatar>)= 帳號入口 hand-mock 簽名 — 帳號選單必消費 AccountMenu reference(AppShell/_demo-helpers.tsx;app-shell.spec.md「帳號入口(Account entry)放置 SSOT」),且帳號入口只能出現一次(primary-sidebar = SidebarFooter / primary-header = globalHeader 右)。WM F9 錨例(2026-07-30 pre-fix 1a26bd1^):SidebarHeader 右上手刻此鏈與 SidebarFooter user 區並存。雙位置 duplicate 的完整 conjunction 不可單條 ERE 表達(unlessRegex 檔級豁免在錨例實測失效 — 錨例檔同時含 ChromeHeader / 浮層判斷字面;2026-10-14 前的浮層判斷是 768 斷點的 isMobile)→ 「只能出現一次」由 check_consumer_code_quality.sh 帳號入口 duplicate 段(python block-scope)擋;本條擋手刻觸發鏈本身(2026-12-20 BL-760 由 warn 升 block:全樹 216 支 story、範本 9 支 tsx、2705 筆真實寫入重播 0 筆命中)。footer canonical 見 Sidebar 的 UserFooter，使用 ItemAvatar，不會命中裸 Avatar 的條件"
         }
       ]
     },
@@ -88,8 +89,8 @@
         {
           "id": "datatable-toolbar-no-popover-wrap",
           "regex": "startIcon=\\{(Filter|ArrowUpDown)\\}",
-          "severity": "warn",
-          "rationale": "DataTable toolbar filter/sort button 必包在 Popover 內,內含真 DataTableFilterPanel / DataTableSortManager primitive(2026-07-04 dim 54:原 PCRE lookahead 在 ERE grep exit 2 永不 fire → 改兩段式 regex+unlessRegex)",
+          "severity": "block",
+          "rationale": "DataTable toolbar filter/sort button 必包在 Popover 內,內含真 DataTableFilterPanel / DataTableSortManager primitive(2026-07-04 dim 54:原 PCRE lookahead 在 ERE grep exit 2 永不 fire → 改兩段式 regex+unlessRegex;2026-12-20 BL-760 由 warn 升 block,同一次重播 0 筆命中)",
           "unlessRegex": "DataTableFilterPanel|DataTableSortManager"
         },
         {
@@ -115,7 +116,7 @@
           "id": "chromeheader-subtitle-second-line",
           "regex": "<(ChromeHeader|PageHeader)[^>]*>[[:space:]]*<div[^>]*flex-col",
           "severity": "block",
-          "rationale": "Chrome 家族永遠 single-row(header-canonical.spec.md:47,剛性 --chrome-header-height);title 下加副標/description = LLM 先驗回填(Polaris Page subtitle / Tailwind UI page heading 先驗),頁面說明文字歸 content 區,非 chrome。flex-col 直接子層 = 兩行結構簽名"
+          "rationale": "Chrome 家族永遠 single-row(header-canonical.spec.md「定位」,剛性 --chrome-header-height);title 下加副標/description = LLM 先驗回填(Polaris Page subtitle / Tailwind UI page heading 先驗),頁面說明文字歸 content 區,非 chrome。flex-col 直接子層 = 兩行結構簽名"
         }
       ]
     }

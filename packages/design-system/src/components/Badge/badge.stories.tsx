@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { UsersRound } from 'lucide-react'
 import { Badge } from './badge'
+import { ItemContent, ItemIcon, ItemSuffix, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { cn } from '@/lib/utils'
 
 const meta: Meta<typeof Badge> = {
   title: 'Design System/Components/Badge/展示',
@@ -8,7 +11,7 @@ const meta: Meta<typeof Badge> = {
   parameters: {
     docs: {
       description: {
-        component: '通知計數指示器，用於未讀數量、待辦計數。count 四級 severity（critical / high / medium / low）；dot 模式只 critical / high（單一 attention 點）。',
+        component: '用數字顯示未讀或待辦數量。只需要提醒有新內容時用圓點，需要寫出狀態名稱時用 Tag。',
       },
     },
   },
@@ -17,80 +20,40 @@ const meta: Meta<typeof Badge> = {
 export default meta
 type Story = StoryObj<typeof Badge>
 
-/* ── 形狀：正圓 vs 膠囊 ── */
-export const Shape: Story = {
-  name: '正圓 vs 膠囊',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={1} />
-          <Badge count={5} />
-          <Badge count={9} />
-        </div>
-        <span className="text-caption text-fg-muted">個位數 → 正圓（16×16）</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={10} />
-          <Badge count={42} />
-          <Badge count={99} />
-        </div>
-        <span className="text-caption text-fg-muted">多位數 → 膠囊</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={100} max={99} />
-          <Badge count={1000} max={999} />
-        </div>
-        <span className="text-caption text-fg-muted">超過上限 → "max+"</span>
-      </div>
-    </div>
-  ),
-}
-
-/* ── Dot 模式 ── */
-export const Dot: Story = {
-  name: '圓點模式',
-  render: () => (
-    <div className="flex items-center gap-[var(--layout-space-tight)]">
-      <div className="flex items-center gap-[var(--layout-space-loose)]">
-        {/* dot 無文字 → 必帶 aria-label(badge.spec.md 禁止事項:「dot 模式不帶 aria-label——
-            無文字的 dot 對 screen reader 完全不存在」) */}
-        <Badge dot variant="critical" aria-label="有緊急待處理事項" />
-        <Badge dot variant="high" aria-label="有新通知" />
-      </div>
-      <span className="text-caption text-fg-muted">6×6px attention 點 —— 只 critical / high(單一注意點,不分 medium/low)</span>
-    </div>
-  ),
-}
-
-/* ── Max 上限 ── */
+// 聊天的未讀 = critical(badge.spec.md「具體場景對照」)。一份清單只放一種徽章(BL-891)。
+// 右邊只有徽章、沒有時間或人數 → 放列尾(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」第 3 題)。
+const GROUPS = [
+  { name: '結帳流程改版', topic: '付款頁與退款流程的設計討論', unread: 0 },
+  { name: '全公司公告', topic: '活動、休假與系統維護通知', unread: 128 },
+  { name: '客服支援', topic: '客戶回報與處理進度', unread: 9 },
+]
 export const MaxCount: Story = {
-  name: '數量上限',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={5} max={9} />
-          <Badge count={10} max={9} />
-        </div>
-        <span className="text-caption text-fg-muted">max=9 → 超過顯示 "9+"</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={50} max={99} />
-          <Badge count={100} max={99} />
-        </div>
-        <span className="text-caption text-fg-muted">max=99 → 超過顯示 "99+"</span>
-      </div>
-      <div className="flex items-center gap-[var(--layout-space-tight)]">
-        <div className="flex items-center gap-[var(--layout-space-loose)]">
-          <Badge count={500} max={999} />
-          <Badge count={1000} max={999} />
-        </div>
-        <span className="text-caption text-fg-muted">max=999 → 超過顯示 "999+"</span>
-      </div>
-    </div>
+  name: '未讀數量',
+  args: { count: 128 },
+  argTypes: { count: { name: '全公司公告的未讀數', control: { type: 'number', min: 1, step: 1 } } },
+  parameters: { docs: { description: { story: '群組清單的未讀數最多寫到 99+，沒有未讀就不顯示。個位數是正圓，兩位數以上是膠囊。' } } },
+  render: ({ count = 128 }) => (
+    <ul aria-label="群組" className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+      {GROUPS.map((g) => {
+        const unread = g.unread === 128 ? count : g.unread
+        return (
+          <li key={g.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemIcon icon={UsersRound} />
+            <ItemContent
+              className="flex-1"
+              label={g.name}
+              labelClassName="font-medium"
+              description={g.topic}
+              descriptionWrap={false}
+            />
+            {unread > 0 && (
+              <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+                <Badge count={unread} max={99} variant="critical" aria-label={`${unread} 則未讀`} />
+              </ItemSuffix>
+            )}
+          </li>
+        )
+      })}
+    </ul>
   ),
 }

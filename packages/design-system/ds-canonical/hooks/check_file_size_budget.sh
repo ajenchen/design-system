@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#治理 canonical 「**行數預算**(數值不在本檔重述):各檔上限 = `check_file_size_budget.sh` 的 case 表」 sha:5b250d674330
+# @implements AGENTS.md#治理 canonical 「**行數預算**:各檔上限 = `check_file_size_budget.sh` 的 case 表」
 set -uo pipefail
 # PreToolUse Edit/Write/MultiEdit: per-file size budgets for governance files(行數或字數)。
 #
@@ -42,6 +42,10 @@ set -uo pipefail
 
 # Per-hook fire logging(enables /knowledge-prune D2 dead-hook detection)
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
   printf 'file-size hook blocked: canonical provider resolver unavailable\n' >&2
   exit 2
@@ -123,7 +127,7 @@ if [ "${1:-}" = "--check-tree" ]; then
     amount="${measured%%$'\t'*}"
     checked=$((checked + 1))
     [ "$amount" -gt "$transition" ] || continue
-    if awk '/^## / { body = 1 } !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 } END { exit(found ? 0 : 1) }' "$rel"; then
+    if governance_spec_head_allows "$(cat "$rel")" size-budget-allow; then
       printf 'ⓘ %s:%s %s,超過過渡上限 %s,檔頭有 @size-budget-allow(照理由放行)\n' "$rel" "$amount" "$unit" "$transition"
       continue
     fi
@@ -149,6 +153,8 @@ FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty') || {
 [ -z "$FILE_PATH" ] && exit 0
 [ -d "$FILE_PATH" ] && exit 0
 REL_PATH="$(governance_project_relative_path "$FILE_PATH" 2>/dev/null)" || exit 0
+# 上限表的檔全是 .md(tests/test_check_file_size_budget.sh Test 49 守 registry 那幾類);其他檔不查表,每次編輯省約 0.2 秒。
+case "$REL_PATH" in *.md) ;; *) exit 0 ;; esac
 
 if BUDGET_ROW="$(governance_size_budget "$REL_PATH")"; then
   :
@@ -277,11 +283,7 @@ AUTO_NOTE=""
 
 # 檔案層級豁免:寫完的檔在檔頭(第一個 `## ` 標題之前)有 `@size-budget-allow: <reason>`
 EXEMPT=0
-if [ "$CAN_BLOCK" = 1 ] && awk '
-    /^## / { body = 1 }
-    !body && /@size-budget-allow:[ \t]*[^ \t>*-]/ { found = 1 }
-    END { exit(found ? 0 : 1) }
-  ' "$AFTER_FILE"; then
+if [ "$CAN_BLOCK" = 1 ] && governance_spec_head_allows "$(cat "$AFTER_FILE")" size-budget-allow; then
   EXEMPT=1
 fi
 

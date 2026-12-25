@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「CI 替瀏覽器檢查裝的中文字型,只收固定版本、大小與雜湊都對得上的那一份;裝不上或裝完系統看不到就紅。」
 // @font-independent: 這支是安裝中文字型的腳本本身(「中文字型」只出現在它印的訊息裡),不開瀏覽器、不量任何字(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * CI 的 Linux runner 補上固定版本的中文字型(BL-276,0.1.0-beta.161)。
@@ -23,12 +24,15 @@
  *
  * 誰跑:ci.yml 每個裝 Chromium 的 job,緊接在 `npx --no-install playwright install chromium` 下一行
  * (infra/governance/test/ci-workflow-scope.test.mjs 釘:裝 Chromium 的 job 都要有、而且就在下一行;沒裝 Chromium 的 job 不准有)。
- * 唯一的例外是 scripts/gates/static/dogfood-prepublish-verify.mjs Step 6:verify-fresh-consumer job 在 ci.yml 不裝 Chromium(那會讓它變成依改動略過的瀏覽器 job),
+ * 唯一的例外是 scripts/gates/static/dogfood-prepublish-verify.mjs Step 6:pack-release-candidate job 在 ci.yml 不裝 Chromium(那會讓它變成依改動略過的瀏覽器 job),
  * Step 6 在腳本裡自己確保 Chromium,緊接著跑這一支(2026-12-11 cifix9;沒有它夾具的中文換行撐不高那一列)。
  * 本機(不是 Linux)印一行略過、結束碼 0 —— 本機字型由作業系統提供;在 GitHub Actions 上卻不是 Linux = 紅。
  * 每次印下載與安裝各花幾秒(job 時間的影響以 CI 讀回為準)。
  *
- * 用法:node scripts/gates/static/ci-install-cjk-font.mjs
+ * Netlify 建置(2026-12-24,`npm run storybook:ui-flow`):替流程畫布拍縮圖前也要中文字型,那台機器沒有 sudo → 帶 `--user`,
+ * 同一份釘住的 .deb 用 dpkg-deb 解開,只把字型檔放進使用者字型資料夾;下載、比對、fc-list 確認都跟 CI 同一套。
+ *
+ * 用法:node scripts/gates/static/ci-install-cjk-font.mjs [--user]
  *
  * @gate-contract
  *   保證: CI 跑瀏覽器閘的 Linux runner 上,fontconfig 看得到寫死版本(大小與 sha256 逐位元對上)的「WenQuanYi Zen Hei」而且涵蓋 zh-tw ——
@@ -42,9 +46,9 @@
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const PINNED = Object.freeze({
@@ -54,6 +58,7 @@ export const PINNED = Object.freeze({
   sha256: '496969d65dc5664a3291e678d5cbef6815dc308ee5bf37b656c00af2cb490410',
   family: 'WenQuanYi Zen Hei',
   lang: 'zh-tw',
+  fontFile: 'usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
   // 先走 runner 自己 apt 設定的 Azure 鏡像(同一個資料中心),再退到 Launchpad;來源只影響快慢,內容一律逐位元比對雜湊
   urls: Object.freeze([
     'http://azure.archive.ubuntu.com/ubuntu/pool/universe/f/fonts-wqy-zenhei/fonts-wqy-zenhei_0.9.45-8_all.deb',
@@ -121,6 +126,18 @@ function dpkgInstall(file) {
   }
 }
 
+/** 不用 sudo:解開 .deb,把字型檔放進使用者字型資料夾(fontconfig 預設就讀 $XDG_DATA_HOME/fonts) */
+export function userInstall(file, pinned = PINNED, { environment = process.env, run = spawnSync } = {}) {
+  const out = mkdtempSync(join(tmpdir(), 'cjk-font-x-'))
+  const r = run('dpkg-deb', ['-x', file, out], { encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`dpkg-deb -x 結束碼 ${r.status ?? r.signal ?? r.error?.message}:${(r.stderr ?? '').trim()}`)
+  const dir = join(environment.XDG_DATA_HOME || join(environment.HOME || homedir(), '.local/share'), 'fonts')
+  mkdirSync(dir, { recursive: true })
+  const target = join(dir, basename(pinned.fontFile))
+  copyFileSync(join(out, pinned.fontFile), target)
+  return target
+}
+
 function installedVersion(pinned) {
   const r = spawnSync('dpkg-query', ['-W', '-f=${Status}|${Version}', pinned.package], { encoding: 'utf8' })
   if (r.status !== 0) return null
@@ -154,7 +171,8 @@ async function main() {
   const downloaded = Date.now()
   const file = join(mkdtempSync(join(tmpdir(), 'cjk-font-')), `${pinned.package}_${pinned.version}_all.deb`)
   writeFileSync(file, bytes)
-  dpkgInstall(file)
+  if (process.argv.includes('--user')) userInstall(file, pinned)
+  else dpkgInstall(file)
   verifyFontconfig(pinned)
   console.log(`✓ 中文字型 ${pinned.package} ${pinned.version} 已裝(sha256 ${pinned.sha256.slice(0, 12)}… 對上;來源 ${new URL(url).host};下載 ${((downloaded - started) / 1000).toFixed(1)} 秒、安裝與確認 ${seconds(downloaded)} 秒)`)
 }

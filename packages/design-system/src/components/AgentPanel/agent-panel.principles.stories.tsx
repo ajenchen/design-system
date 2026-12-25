@@ -1,6 +1,5 @@
-// 設計原則層:使用指引(固定三段)+ 決策卡出題守則(內容準則)+ 動態規則 —— 2026-10-20 前三者擠在使用指引裡(T4)
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/AgentPanel/設計原則',
@@ -14,24 +13,23 @@ export const UsageGuidance: StoryObj = {
     <TutorialPage>
       <UsageSection kind="when">
         <TutorialList>
-          <li>產品頁右側需要常駐、可開合的智慧代理對話(任務助理、資料問答、批次操作代理)。</li>
-          <li>代理需要人類拍板時(AgentDecisionCard)、回顧歷史對話時(歷史浮層)。</li>
-          <li>頁面需要全域入口喚起代理(AgentFab,含有新訊招喚)。</li>
+          <li>需要邊看資料邊追問時，例如先查出貨延遲原因，再請代理分倉統計。</li>
+          <li>需要決定下一步時，在對話底部顯示決策卡，送出後保留答案。</li>
+          <li>面板收起後，<StoryLink kind="Design System/Components/AgentPanel/展示" name="入口鈕">入口鈕</StoryLink>在處理中旋轉，有新回覆時顯示光圈。啟用「減少動態效果」後，保留進度文字。</li>
+          <li>入口鈕不會自己讓開，右下角常有送出或分頁時，設 <code>{'defaultPlacement={AGENT_FAB_DOCK_BOTTOM}'}</code> 讓它一開始就貼著右緣。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
         <TutorialList>
-          <li>單次確認 / 破壞性確認 → Dialog(要擋住畫面讓人決定,不是代理協作)。</li>
-          <li>靜態說明 / 導覽提示 → Coachmark / Tooltip(沒有對話來回)。</li>
-          <li>全螢幕沉浸式的對話產品 → 產品自建頁面(面板是側欄輔助,不是主畫面)。</li>
-          <li>一般表單輸入 → Field 家族(AgentPromptInput 是代理專用的複合輸入盒,不是通用欄位)。</li>
+          <li>只要指出功能位置或說明按鈕用途，用 Coachmark 或 Tooltip。</li>
+          <li>對話本身就是主要工作時，給它完整頁面。</li>
+          <li>簡訊預覽等不是代理對話的畫面，不借用代理的訊息氣泡，它帶著代理的語意和進場動畫。設計系統沒有通用氣泡，由產品自己組。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
         <TutorialList>
-          <li><strong>Sheet</strong> —— 只有外觀像:面板和主畫面同時可操作(並排或浮層),Sheet 是蓋住主畫面的浮層;面板不得改用 Sheet 承載。</li>
-          <li><strong>Dialog</strong> —— 需要人停下來單次確認用 Dialog;代理需要人拍板、而且要留在對話脈絡裡,用面板裡的決策卡(AgentDecisionCard)。</li>
-          <li><strong>Chip / Tag(附件)</strong> —— 訊息裡的附件 = Chip(點了開啟,按鈕語意);輸入中的附件 = Tag(可移除),兩者不互換。</li>
+          <li>編輯一筆資料用 <strong>Sheet</strong>。需要持續追問才用 <strong>AgentPanel</strong>。並排時可以同時操作主畫面，空間不足改成浮層時，要先收起面板才能操作下方內容。</li>
+          <li>刪除前的單次確認用 <strong>Dialog</strong>。選公告語氣或發布管道，會改變代理接下來的工作，才用決策卡。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>
@@ -43,33 +41,13 @@ export const ContentGuidelines: StoryObj = {
   render: () => (
     <TutorialPage>
       <TutorialList>
-        <li>1–3 題,每題必須真的改變代理下一步;能一題就不問兩題,禁「計畫可以嗎?」類空問。</li>
-        <li>一題一步:一次只顯示一題,兩題以上才顯示「n / N」;footer 右側:第一題只有下一題(只有一題時是送出),第二題起上一題(答案保留、不可跳題)+ 下一題 / 末題送出;選填單選題有選取時,左側出現「清除選取」。</li>
-        <li>題目=完整問句、以「?」結尾、句內點名決策對象(「公告要用哪種語氣?」);禁「確定嗎?」。</li>
-        <li>2–4 個具名選項:標籤單行、≤10 字、無句尾標點、同題平行結構,說「選了會怎樣」;每項附一行差異描述,比同一個維度。</li>
-        <li>「其他」由元件附加、永遠最後、常駐輸入格;代理不得自列「其他」;文字為空不得前進。</li>
-        <li>單選必預選推薦解且排第一,「(建議)」由元件標;不可逆/安全/法律/稱謂類題用 noDefault 不預選,把後果寫進描述。</li>
-        <li>單選為預設;答案本質可複選才 multiSelect,複選題選項不得互斥、不預選。</li>
-        <li>標題列 × = 取消:不送任何答案(預選的建議也不算),代理停下等使用者下一則訊息;焦點在卡裡按 Esc 同一個動作;footer 沒有跳過 / 取消鈕;無外點關閉。預選的建議只有按「下一題 / 送出」才算答案。</li>
-        <li>題與題互不依賴;要分支就下一回合另開一張卡。題目與選項必是真實業務情境,禁 Option A/B/C。</li>
-      </TutorialList>
-    </TutorialPage>
-  ),
-}
-
-export const MotionRule: StoryObj = {
-  name: '動態規則',
-  render: () => (
-    <TutorialPage>
-      <TutorialList>
-        <li>標誌三態(靜止=待機 / 招喚 / 思考)只有一份定義(AgentLogo),不另立一套本體動態語言。</li>
-        <li>呼吸包絡全家族共用:一息 3 秒,35% 吸頂、85% 回落、之後靜止空拍;呼出去的波 90% 才散盡。吸氣變亮、呼氣變暗,本體不變淡。</li>
-        <li>標誌配色全部取自自家色階(藍 blue-3→7、紫 purple-3→7、陰影 purple-8、提亮 blue-2、波 blue-5→indigo-5→purple-5),機械腳本每次比對;入口鈕邊框與光圈只從 AgentLogo 的 AGENT_BRAND(blue-4 / purple-4)取色。</li>
-        <li>思考:靜止起步半圈時間加速到 0.5 秒一圈,一直思考就不停;離開思考才減速,落回正位後直接接靜止(不淡入)。</li>
-        <li>入口鈕的標誌 = <b>面板裡那個代理當下的狀態</b>(<code>logoState</code>,與面板標題列同名 prop):代理在回覆時即使面板關著、入口鈕也在轉,回覆完轉招喚態提醒回來看。</li>
-        <li>入口鈕只有「家」(右下角 40 圓鈕)與「貼邊」(右緣中線以下 28 半圓,只有高度可調)兩種位置;拖 40 圓鈕時右緣帶(寬 36、從視窗中線到家上方一個 loose)亮出 drop-target 半透明藍底 + 三邊虛線框(貼右緣那側不畫),進帶預覽就貼在右緣、放開落定,帶外放開飛回家;兩種形態點一下都直接開面板;位置由產品端受控保存。</li>
-        <li>每次進入狀態都從靜止起跑第一口氣;標誌本體與入口鈕光圈同一拍掛上、同相。</li>
-        <li>常駐 loop 遵 prefers-reduced-motion 全停,一律回靜止。</li>
+        <li>一次問 1–3 題，每題都要能改變下一步。<StoryLink kind="Design System/Components/AgentPanel/展示" name="決策卡三題步進">公告範例</StoryLink>分別問語氣、時間和管道。若後一題取決於前一題的答案，等下一輪再問。</li>
+        <li>用完整問句點名要決定的事，例如「公告要用哪種語氣？」。列出 2–4 個選項，每個標籤不超過 10 字，末尾不加標點。各用一行說明相同面向的差異，例如正式版用完整書面語，輕鬆版用口語短句。</li>
+        <li>單選把建議放第一個並預選。「建議」標記和最後的「其他」輸入格由元件補上。涉及署名、安全、法律或不可逆操作時，用 <code>noDefault</code> 留給使用者決定，並寫清楚後果。一送出就會執行、又不能復原的(例如永久刪除客戶)，送出後再開確認框，按了才執行。</li>
+        <li>可以同時採用多個答案時才用 <code>multiSelect</code>，例如同步到多個管道。複選不預選。</li>
+        <li>不回答也能繼續才設為 <code>optional</code>。在同一個公告範例打開「題目可以不回答」，清除封面選擇就會保留原稿。選「其他」就要填寫內容。</li>
+        <li>面板太矮、放不下整張卡時，題目和按鈕留在原位，只有選項區自己捲動。</li>
+        <li>按 × 或在卡內按 Esc 會取消整張卡，前面答過的題目也不送出。記錄取消後，等使用者傳來下一則訊息再繼續。</li>
       </TutorialList>
     </TutorialPage>
   ),

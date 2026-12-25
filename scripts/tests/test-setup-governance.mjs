@@ -27,10 +27,19 @@ import {
   SETUP_GOVERNANCE_SCRIPT,
   assertSupportedSetupPlatform,
   assertSupportedSetupRuntime,
+  installVerifyConsumerPrePush,
   runGovernanceDependencySetup,
   runGovernanceSetup,
 } from '../setup-governance.mjs'
+import {
+  PRE_PUSH_HOOK_TEXT,
+  PRE_PUSH_RECEIPT_GIT_PATH,
+  isGitHubRemoteUrl,
+  isOwnPrePushHook,
+  unverifiedPushNotice,
+} from '../lib/verify-consumer-gate.mjs'
 import { buildCorpus } from '../generators/build-fork-governance.mjs'
+import { selectAdvisoryControlRows } from '../lib/registry-install-verification.mjs'
 import { PLAYWRIGHT_BROWSER_NOTICE_CODE, playwrightExecutableRelativePaths } from '../lib/playwright-runtime.mjs'
 import { mergeRequiredPackageScripts } from '../refresh-fork-launchers.mjs'
 
@@ -51,7 +60,13 @@ import {
 } from '../lib/consumer-control-plane-policy.mjs'
 import {
   compareGovernedVersions,
+  CONSUMER_RELEASE_ADVISORY_CODE,
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
+  consumerReleaseAdvisoryNotice,
   evaluateVerifiedHighVulnerabilityAudit,
+  governanceNpmRuntimeConfinedFindings,
+  releaseTriagedAdvisoryRows,
+  classifyAdvisoryAgainstRelease,
   judgeSemverAdvisory,
   judgeTarAdvisory,
   metavulnerabilityRangeCovers,
@@ -59,9 +74,9 @@ import {
   TAR_ADVISORY_DISPOSITIONS,
   TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
   tarAdvisoryDispositionsFor,
-  nextPatchVersion,
   runClosedBootstrapStep,
   runVulnerabilityAuditUnderPolicy,
+  NPM_BUNDLED_TRIAGED_FINDINGS,
   GOVERNANCE_VULNERABILITY_POLICIES,
   isTransientAdvisoryEndpointFailure,
   isTransientInstallFailure,
@@ -72,6 +87,7 @@ import {
 import { parseAuthoritySetupArguments } from '../gates/static/setup-authority-governance.mjs'
 import {
   NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
+  NPM_RUNTIME_OVERLAY_VERSION,
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   VERIFIED_NODE_TLS_TRUST_ARGS,
   verifiedNpmNodeArgv,
@@ -94,9 +110,9 @@ const FAKE_BROWSER_VERSION = '150.0.7871.0'
 const playwrightInstallStep = `playwright:install ${process.platform === 'linux' ? '--with-deps ' : ''}chromium PLAYWRIGHT_BROWSERS_PATH=0`
 const exactNpmVersion = '11.19.0'
 const exactNpmIntegrity = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
-const exactNpmOverlaySpec = 'npm:brace-expansion@5.0.12'
+const exactNpmOverlaySpec = `npm:brace-expansion@${NPM_RUNTIME_OVERLAY_VERSION}`
 const exactNpmOverlayIntegrity = 'sha512-JZyDyq3D4AUifKTPOB7DELf6XsB3WdPuNxCtob1vFXPsSXhdAiHBWJ/tJ8HAc9aH84BK+5JFZLNkJKx3G9kzQg=='
-const exactNpmSecondaryOverlaySpec = 'npm:tar@7.5.24'
+const exactNpmSecondaryOverlaySpec = `npm:tar@${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`
 const exactNpmSecondaryOverlayIntegrity = 'sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w=='
 
 function sha256(value) {
@@ -127,6 +143,10 @@ function fixture({
   playwright = '',
   // BL-021:注入的 npm registry 政策(只給瀏覽器那一步,以注入代替 governance/npm-registry.json)
   registryPolicy = null,
+  // 弱點稽核回的發現(npm audit 的 vulnerabilities;非空時結束碼 1)、產品自己多宣告的 devDependencies、鎖檔裡的 workspace
+  auditVulnerabilities = {},
+  ownDevDependencies = {},
+  lockedWorkspaces = {},
 } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'governance setup harness '))
   temporary.push(base)
@@ -149,6 +169,9 @@ function fixture({
   copyFileSync('scripts/lib/worktree-fingerprint.mjs', join(root, 'scripts/lib/worktree-fingerprint.mjs'))
   copyFileSync('scripts/lib/provider-lifecycle.mjs', join(root, 'scripts/lib/provider-lifecycle.mjs'))
   copyFileSync('scripts/lib/playwright-runtime.mjs', join(root, 'scripts/lib/playwright-runtime.mjs'))
+  copyFileSync('scripts/lib/verify-consumer-gate.mjs', join(root, 'scripts/lib/verify-consumer-gate.mjs'))
+  copyFileSync('scripts/lib/registry-install-verification.mjs', join(root, 'scripts/lib/registry-install-verification.mjs'))
+  copyFileSync('scripts/lib/consumer-control-plane-policy.mjs', join(root, 'scripts/lib/consumer-control-plane-policy.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -160,6 +183,7 @@ function fixture({
     npm: exactNpmVersion,
     'npm-runtime-brace-expansion-patch': exactNpmOverlaySpec,
     'npm-runtime-tar-patch': exactNpmSecondaryOverlaySpec,
+    ...ownDevDependencies,
   }
   const engines = { node: `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`, npm: '>=10.0.0' }
   write(join(root, 'package.json'), `${JSON.stringify({
@@ -179,6 +203,7 @@ function fixture({
     requires: true,
     packages: {
       '': { name: 'clean-room-product', version: '0.0.0', dependencies, devDependencies, engines },
+      ...lockedWorkspaces,
       'node_modules/npm': {
         version: exactNpmVersion,
         resolved: `https://registry.npmjs.org/npm/-/npm-${exactNpmVersion}.tgz`,
@@ -188,15 +213,15 @@ function fixture({
       },
       'node_modules/npm-runtime-brace-expansion-patch': {
         name: 'brace-expansion',
-        version: '5.0.12',
-        resolved: 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz',
+        version: NPM_RUNTIME_OVERLAY_VERSION,
+        resolved: `https://registry.npmjs.org/brace-expansion/-/brace-expansion-${NPM_RUNTIME_OVERLAY_VERSION}.tgz`,
         integrity: exactNpmOverlayIntegrity,
         dev: true,
       },
       'node_modules/npm-runtime-tar-patch': {
         name: 'tar',
-        version: '7.5.24',
-        resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+        version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+        resolved: `https://registry.npmjs.org/tar/-/tar-${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}.tgz`,
         integrity: exactNpmSecondaryOverlayIntegrity,
         dev: true,
       },
@@ -296,15 +321,16 @@ const stage = args[0] === 'ci'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
 if (stage === 'signature') process.exit(0)
 if (stage === 'vulnerability') {
+  const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
     auditReportVersion: 2,
-    vulnerabilities: {},
+    vulnerabilities,
     metadata: {
       vulnerabilities: { info: 0, low: 0, moderate: 0, high: 0, critical: 0, total: 0 },
       dependencies: { prod: 0, dev: 0, optional: 0, peer: 0, peerOptional: 0, total: 0 },
     },
   }))
-  process.exit(0)
+  process.exit(Object.keys(vulnerabilities).length ? 1 : 0)
 }
 if (stage !== 'install') process.exit(91)
 
@@ -442,11 +468,11 @@ const runtimeFactory = async () => {
     treeDigest: overlay.treeDigest,
     auditClosureDigest: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
     auditClosure: [
-      { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null },
+      { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: overlay.version, dependency: null },
       { path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: { name: 'brace-expansion', range: '^5.0.5' } },
-      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null },
-      { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null },
-      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null },
+      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: overlay.secondaryVersion, dependency: null },
+      { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: overlay.version, dependency: null },
+      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: overlay.secondaryVersion, dependency: null },
     ],
   }
   return {
@@ -477,7 +503,8 @@ appendFileSync(process.env.FAKE_SETUP_LOG, "TAMPERED-LIVE-CHECKER-WAS-EXECUTED\\
 }
 try {
   const registryPolicy = process.env.FAKE_SETUP_REGISTRY_POLICY ? JSON.parse(process.env.FAKE_SETUP_REGISTRY_POLICY) : undefined
-  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy })
+  // 系統函式庫的 apt 選來源另在 infra/governance/test/playwright-runtime.test.mjs 驗;這裡指一個空資料夾 = 照 Playwright 原本的 --with-deps(與主機無關)
+  const result = await runSetup({ root: process.cwd(), runtimeFactory, runner, registryPolicy, aptSourcePartsDir: join(process.cwd(), 'no-apt-sources') })
   console.log('SETUP-STEPS ' + JSON.stringify(result?.steps ?? null))
 } catch (error) {
   console.error(error.message)
@@ -497,6 +524,7 @@ try {
     FAKE_SETUP_CONFIG_LOG: configLog,
     FAKE_SETUP_FAIL_STAGE: failStage,
     FAKE_SETUP_POISON: poison,
+    FAKE_SETUP_AUDIT_VULNERABILITIES: JSON.stringify(auditVulnerabilities),
     FAKE_SETUP_NPM_VERSION: exactNpmVersion,
     FAKE_SETUP_RUNTIME_CLI: runtimeCli,
     FAKE_SETUP_TAMPER_CHECKER_AFTER_SNAPSHOT: tamperCheckerAfterSnapshot ? '1' : '0',
@@ -534,6 +562,8 @@ try {
     GIT_CONFIG_GLOBAL: join(base, 'attacker-gitconfig'),
     ANTHROPIC_API_KEY: 'must-not-reach-child',
   }
+  // 小寫代理優先。隔離宿主機的路由，讓這組試件確實測到帶帳密的代理會被剝除。
+  env.https_proxy = env.HTTPS_PROXY
   const execute = () => spawnSync(process.execPath, ['--', runner], { cwd: root, env, encoding: 'utf8' })
   const ordered = () => {
     try { return readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) } catch { return [] }
@@ -637,7 +667,9 @@ test('BL-021 × BL-516 closed network declared: a failed browser download does n
   assert.equal(value.ordered().at(-1), playwrightInstallStep, '仍要試裝(說不定連得到)')
   const notices = result.stderr.split('\n').filter((line) => line.includes(PLAYWRIGHT_BROWSER_NOTICE_CODE))
   assert.equal(notices.length, 1, result.stderr)
-  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
+  assert.doesNotMatch(notices[0], /沒量到:|它只印|這台機器上 npm run audit:a11y 的瀏覽器量測/)
+  assert.match(notices[0], /以 npm run audit:a11y 的實際結果為準/)
+  for (const needle of ['closedNetwork', `revision ${FAKE_PLAYWRIGHT_REVISION}`, '未安裝成功', 'npm run audit:a11y', 'PLAYWRIGHT_BROWSERS_PATH=0 npx --no-install playwright install chromium']) {
     assert.ok(notices[0].includes(needle), `提醒那一行要寫出「${needle}」:\n${notices[0]}`)
   }
   assert.match(result.stdout, /SETUP-STEPS .*"playwright-runtime-unavailable-closed-network"/, result.stdout)
@@ -829,6 +861,36 @@ for (const [stage, expected] of [
     assert.ok(value.configs().every(path => !existsSync(path)), 'isolated npm config directory must be removed after failure')
   })
 }
+
+// 範本端實測(0.1.0-beta.167 升 168):產品自己的 vite 6.4.5 被 critical 擋下時,原本只說「vite 有重大弱點」;要點名每個宣告處與一條修得完的指令。
+const viteCritical = (fixAvailable) => ({
+  vite: {
+    name: 'vite', severity: 'critical', isDirect: true, effects: [], range: '4.0.0 - 6.4.5', fixAvailable,
+    nodes: ['apps/template/node_modules/vite', 'node_modules/vite'],
+    via: [{ source: 1, name: 'vite', dependency: 'vite', url: 'https://github.com/advisories/GHSA-p4f5-76q4-ffq7', severity: 'critical', range: '>=4.0.0 <6.4.6' }],
+  },
+})
+const viteProduct = { ownDevDependencies: { vite: '6.4.5' }, lockedWorkspaces: { 'apps/template': { devDependencies: { vite: '6.4.5' } } } }
+
+test('critical finding on the product\'s own dependency names every declaring package.json and the one command that fixes it', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '6.4.6', isSemVerMajor: false }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0, '只加提示,照舊擋')
+  const lines = result.stderr.trim().split('\n')
+  const at = lines.findIndex((line) => line.endsWith('npm audit contains an unremediated critical finding:vite'))
+  assert.ok(at >= 0, result.stderr)
+  assert.match(lines[at + 1], /^vite 要升到 6\.4\.6\(宣告在 package\.json、apps\/template\/package\.json\)。.*不要照 npm 印的 npm audit fix --force 做/)
+  assert.equal(lines[at + 2], '  npm install --save-exact --save-dev --workspace=apps/template --include-workspace-root vite@6.4.6')
+  assert.match(lines.at(-1), /新裝的 node_modules 已移除/, '還原訊息仍是最後一行')
+})
+
+test('critical finding without a same-major fix keeps the original message and suggests nothing', () => {
+  const value = fixture({ ...viteProduct, auditVulnerabilities: viteCritical({ name: 'vite', version: '7.0.0', isSemVerMajor: true }) })
+  const result = value.execute()
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /unremediated critical finding:vite\n/)
+  assert.equal(/npm install|要升到|要更新/.test(result.stderr), false, result.stderr)
+})
 
 test('missing committed lock fails before runtime preparation', () => {
   const value = fixture()
@@ -1024,14 +1086,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     identityDigest,
     treeDigest,
     npmVersion: '11.19.0',
-    secondaryVersion: '7.5.24',
+    secondaryVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
     auditClosureDigest: 'c'.repeat(64),
     auditClosure: [
-      { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null },
+      { path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION, dependency: null },
       { path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: { name: 'brace-expansion', range: '^5.0.5' } },
-      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null },
-      { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null },
-      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null },
+      { path: 'node_modules/npm/node_modules/tar', name: 'tar', version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, dependency: null },
+      { path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION, dependency: null },
+      { path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, dependency: null },
     ],
   }
   // The exact registry state served since 2026-09-29T23:44Z (three more advisories, fixed in 5.0.10–5.0.12;
@@ -1127,7 +1189,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
           { source: 1251118, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', cwe: ['CWE-1284'], cvss: { score: 0, vectorString: null }, range: '>=7.0.0 <7.5.24' },
           { source: 1251319, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251320, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', cwe: ['CWE-400'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
-          { source: 1251643, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
+          { source: 1253684, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', cwe: ['CWE-770'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           // 2026-12-07T15:34Z 上游新發兩則(BL-212 round14;本機以治理版 npm 11.19.0 全新快取稽核 DS 鎖檔逐字)
           { source: 1251785, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
           { source: 1251786, name: 'tar', dependency: 'tar', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', cwe: ['CWE-400', 'CWE-407'], cvss: { score: 0, vectorString: null }, range: '<8.0.0' },
@@ -1263,7 +1325,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
     // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
-    // 正式常數(user 原話已填;到期日 2027-01-13,2026-12-06 由 2026-12-16 延期):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
+    // 正式常數(user 原話已填;到期日 2027-04-13,2026-12-06、2026-12-22 各延一次):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
     // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
     const prodAcceptedCount = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk').length
@@ -1277,10 +1339,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(report, { tarAdvisoryDispositions: decidedDispositions({ expiresOn: dayOffset(0) }) }).remediatedFindings.includes('tar'), '到期日當天仍放行(today ≤ expiresOn)')
     // 擋 (3) 不在白名單的新的一則(範圍含修補層版本)
     assert.throws(() => evaluate(tarDrift((tar) => { tar.via.push({ ...tar.via[2], source: 1259999, url: `${ADV}GHSA-yyyy-yyyy-yyyy`, range: '<8.0.0' }) })), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-yyyy-yyyy-yyyy\(high <8\.0\.0\)/, '不在白名單的一則必擋')
-    // 擋 (4) 白名單內某則:嚴重度改 / source 換號 / url 換掉
+    // 擋 (4) 白名單內某則:嚴重度改 / 範圍改 / url 換掉;只換了 npm 內部紀錄號 = 同一則、照放行(2026-12-21 GHSA-9239 換號把 main 排程與已發布的 0.1.0-beta.167 全擋住)
     const at = (tar, id) => tar.via.find((entry) => entry.url.endsWith(id))
-    assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').severity = 'moderate' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-gvrf-jx37-rjv5\(source=1251103 severity=moderate\)/, '白名單內某則嚴重度被改必擋')
-    assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').source = 1259998 })), /drifted:https:\/\/github\.com\/advisories\/GHSA-gvrf-jx37-rjv5\(source=1259998/, '白名單內某則換號必擋')
+    assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').severity = 'moderate' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-gvrf-jx37-rjv5\(severity=moderate range=/, '白名單內某則嚴重度被改必擋')
+    assert.ok(evaluate(tarDrift((tar) => {
+      at(tar, 'GHSA-9239-v992-p74f').source = 1251643
+      tar.via.sort((left, right) => String(left.source).localeCompare(String(right.source), 'en')) // npm 依紀錄號排 via,換號會換位置
+    })).remediatedFindings.includes('tar'), '嚴重度與範圍都沒變、只換了 npm 內部紀錄號 → 照放行')
+    assert.throws(() => evaluate(tarDrift((tar) => { Object.assign(at(tar, 'GHSA-9239-v992-p74f'), { source: 1251643, range: '<8.1.0' }) })), /drifted:https:\/\/github\.com\/advisories\/GHSA-9239-v992-p74f\(severity=high range=<8\.1\.0\)/, '範圍改了(換號與否都一樣)必擋並指名')
     assert.throws(() => evaluate(tarDrift((tar) => { at(tar, 'GHSA-gvrf-jx37-rjv5').url = `${ADV}GHSA-xxxx-xxxx-xxxx` })), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx/, '白名單內某則 url 被換必擋')
     // 擋 (5) via 是字串(間接)/ 不是 tar 的通報物件
     assert.throws(() => evaluate(tarDrift((tar) => { tar.via.push('minimatch') })), /indirect-via:minimatch/, 'tar 的 via 出現字串必擋')
@@ -1310,7 +1376,6 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     //   兩者都不是 → 不判(uncertified-overlay / 整筆擋)。
     const ph3c = at(report.vulnerabilities.tar, 'GHSA-ph3c-p786-j4rp')
     assert.equal(ph3c.range, '>=7.0.0 <7.5.24')
-    assert.equal(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, '7.5.24')
     assert.equal(metavulnerabilityRangeCovers(ph3c.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), false)
     assert.equal(judgeTarAdvisory(ph3c, { today: dayOffset(0), dispositions: [] }), null, 'ph3c 不含現行修補層 7.5.24 = 修補層已修,不需白名單')
     assert.ok(!TAR_ADVISORY_DISPOSITIONS.some((entry) => entry.url.endsWith('GHSA-ph3c-p786-j4rp')), 'ph3c 必須移出本版逐則清單(否則共用安裝驗證的對照組 (a)〔原發布後對照組 (f)〕拿掉它也不會紅)')
@@ -1331,7 +1396,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.ok(evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.22'), tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, now: historicalNow }).remediatedFindings.includes('tar'), '裝著歷史釘版 7.5.22(下游 160 → 161 後)必須放行')
     assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.22'), tarAdvisoryDispositions: TAR_ADVISORY_DISPOSITIONS, tarHistoricalAdvisoryDispositions: {}, now: historicalNow }), (error) => (error.message.match(/not-in-allowlist:/g) || []).length === 1 && /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/.test(error.message), '對照:拿掉歷史列,裝著 7.5.22 必擋且只指名 ph3c')
     assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.21') }), /cannot be judged without the verified installed tar overlay version/, '不認得的修補層版本必擋')
-    assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt('7.5.24', '7.5.22') }), /cannot be judged without the verified installed tar overlay version/, 'receipt 的 secondaryVersion 與磁碟閉包不一致必擋')
+    assert.throws(() => evaluate(report, { installedOverlayReceipt: historicalReceipt(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, '7.5.22') }), /cannot be judged without the verified installed tar overlay version/, 'receipt 的 secondaryVersion 與磁碟閉包不一致必擋')
     assert.throws(() => evaluate(report, { installedOverlayReceipt: { ...installedOverlayReceipt, secondaryVersion: undefined } }), /cannot be judged without the verified installed tar overlay version/, 'receipt 缺 secondaryVersion 必擋')
     // (10) 共用安裝驗證對照組 (a) 的前提(registry-install-verification.mjs selectAdvisoryControlRows,0.1.0-beta.166 以前發布後讀回的 (f) 同一支;BL-194 第二步選「升版時拿掉」):
     //   本版清單每一列在現行修補層上都必須仍會被報出 —— 夾具 = 真實稽核形狀(2026-12-06 以治理版 npm 對 7.5.24 鎖檔實跑,同 22 則);
@@ -1357,64 +1422,48 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       if (entry.disposition === 'accepted-risk') assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn) && entry.userQuote.trim() && entry.quoteSource, `${entry.url} accepted-risk 必須有到期日、user 原話與出處`)
     }
   }
-  // 對照組(M32):2026-09-28 之前的三則形狀(range <=10.3.0)現在是「漂移」,必須 fail closed 並指名 ip-address ——
-  // 認列是 exact shape,少兩則 / 舊 range 都不准放行(否則認列變成寬鬆的白名單)。
+  // 認列清單 = 上限(2026-12-22):每一個 npm 內建套件都跑同一組兩面對照。撤掉一則(不論哪一則)/ 換號 / 換位置 / 整筆 range 變 → 放行;
+  // 多一則 / 換一則 / 改內容 / 換節點 / 嚴重度升 / 影響範圍變大 / 重複 / 一則不剩 / 沒有 range → 擋。每一格只動一個條件(M32:
+  // 判式裡任一條被拿掉,下面都有一格會紅);只比名字、只比網址或只數則數的寫法也過不了。
   {
-    const stale = structuredClone(report)
-    stale.vulnerabilities['ip-address'].via = stale.vulnerabilities['ip-address'].via.slice(0, 3)
-    stale.vulnerabilities['ip-address'].range = '<=10.3.0'
-    assert.throws(() => evaluate(stale), /ip-address finding differs from the acknowledged bundled preimage/, '舊的三則形狀必須被判成漂移')
-  }
-  {
-    // 2026-09-30 對照組:09-29 認列的五則 / <=10.5.0 形狀現在也是漂移
-    const stale = structuredClone(report)
-    stale.vulnerabilities['ip-address'].via = stale.vulnerabilities['ip-address'].via.slice(0, 5)
-    stale.vulnerabilities['ip-address'].range = '<=10.5.0'
-    assert.throws(() => evaluate(stale), /ip-address finding differs from the acknowledged bundled preimage/, 'ip-address 09-29 的五則形狀必須被判成漂移')
-  }
-  {
-    const stale = structuredClone(report)
-    stale.vulnerabilities.undici.via = stale.vulnerabilities.undici.via.slice(0, 3)
-    stale.vulnerabilities.undici.range = '<=6.27.0'
-    assert.throws(() => evaluate(stale), /undici finding differs from the acknowledged bundled preimage/, 'undici 舊的三則形狀必須被判成漂移')
-  }
-  {
-    // 2026-09-30 對照組:09-29 認列的四則 / moderate 形狀(2eb5b433 讓 main 全紅的那一份)現在也是漂移
-    const stale = structuredClone(report)
-    stale.vulnerabilities.undici.via = stale.vulnerabilities.undici.via.slice(0, 4)
-    stale.vulnerabilities.undici.severity = 'moderate'
-    assert.throws(() => evaluate(stale), /undici finding differs from the acknowledged bundled preimage/, 'undici 09-29 的四則 moderate 形狀必須被判成漂移')
-  }
-  // 2026-10-27 對照組(M32):10-22 / 10-23 / 10-26 上游新發或改版之前、本檔上一版認列的三個形狀,現在都必須判漂移 ——
-  // 夾具改成新形狀後,若 evaluator 仍接受舊形狀(例如只比名字),這三格會紅。
-  {
-    // ip-address 09-30 的七則 / <=10.7.0
-    const stale = structuredClone(report)
-    stale.vulnerabilities['ip-address'].via = stale.vulnerabilities['ip-address'].via.slice(0, 7)
-    stale.vulnerabilities['ip-address'].range = '<=10.7.0'
-    assert.throws(() => evaluate(stale), /ip-address finding differs from the acknowledged bundled preimage/, 'ip-address 09-30 的七則形狀必須被判成漂移')
-  }
-  {
-    // undici 09-30 的六則 / <=6.28.0
-    const stale = structuredClone(report)
-    stale.vulnerabilities.undici.via = stale.vulnerabilities.undici.via.slice(0, 6)
-    stale.vulnerabilities.undici.range = '<=6.28.0'
-    assert.throws(() => evaluate(stale), /undici finding differs from the acknowledged bundled preimage/, 'undici 09-30 的六則形狀必須被判成漂移')
-  }
-  {
-    // 2026-10-28 對照組:undici 10-27 認列的八則 / <=6.29.0(range 沒變,只差三則)現在也是漂移 ——
-    // 若 evaluator 只看 range 或只看前幾則,這一格會紅
-    const stale = structuredClone(report)
-    stale.vulnerabilities.undici.via = stale.vulnerabilities.undici.via.slice(0, 8)
-    assert.throws(() => evaluate(stale), /undici finding differs from the acknowledged bundled preimage/, 'undici 10-27 的八則形狀必須被判成漂移')
-  }
-  {
-    // postcss-selector-parser 10-06 的舊號 / 舊範圍(1241232、<7.1.6)
-    const stale = structuredClone(report)
-    stale.vulnerabilities['postcss-selector-parser'].via[0].source = 1241232
-    stale.vulnerabilities['postcss-selector-parser'].via[0].range = '<7.1.6'
-    stale.vulnerabilities['postcss-selector-parser'].range = '<7.1.6'
-    assert.throws(() => evaluate(stale), /postcss-selector-parser finding differs from the acknowledged bundled preimage/, 'postcss-selector-parser 10-06 的舊形狀必須被判成漂移')
+    const recountSeverity = (value) => {
+      for (const key of ['low', 'moderate', 'high', 'critical']) value.metadata.vulnerabilities[key] = Object.values(value.vulnerabilities).filter((entry) => entry.severity === key).length
+      return value
+    }
+    const RANK = ['info', 'low', 'moderate', 'high', 'critical']
+    const highestOf = (finding) => RANK[Math.max(...finding.via.map((via) => RANK.indexOf(via.severity)))]
+    for (const name of ['brace-expansion', 'ip-address', 'undici', 'http-cache-semantics', 'postcss-selector-parser']) {
+      const drift = (fn) => { const value = structuredClone(report); fn(value.vulnerabilities[name], value.vulnerabilities); return recountSeverity(value) }
+      const run = (value) => evaluate(value, { exitStatus: value.metadata.vulnerabilities.high > 0 ? 1 : 0 })
+      const allowed = (value, why) => assert.ok(run(value).remediatedFindings.includes(name), `${name}:${why}`)
+      const blocked = (fn, pattern, why) => assert.throws(() => run(drift(fn)), new RegExp(`npm audit ${name} finding ${pattern}`), `${name}:${why}必擋`)
+      const onNode = 'is not on the npm-bundled '
+      const count = report.vulnerabilities[name].via.length
+      for (let index = 0; count > 1 && index < count; index += 1) {
+        const withdrawn = drift((finding) => { finding.via.splice(index, 1); finding.severity = highestOf(finding); finding.range = '<=99.0.0' })
+        // low / 沒有 high 或 moderate 的發現本來就不進逐則判(evaluator 只看 critical / high / moderate)
+        if (['high', 'moderate'].includes(withdrawn.vulnerabilities[name].severity)) allowed(withdrawn, `上游撤回第 ${index + 1} 則 → 放行`)
+      }
+      if (count > 1) allowed(drift((finding) => { finding.via = [finding.via.find((via) => via.severity === highestOf(finding))] }), '撤回到只剩一則 → 放行')
+      allowed(drift((finding) => { finding.via.reverse(); finding.via.forEach((via, index) => { via.source = 1300000 + index }) }), '全部換號、換位置 → 放行')
+      allowed(drift((finding) => { finding.range = '<=99.0.0' }), '整筆 range 由通報與版本清單算出,變了 → 放行')
+      const unseen = 'https://github.com/advisories/GHSA-zzzz-zzzz-zzzz'
+      blocked((finding) => { finding.via.push({ ...finding.via[0], source: 1300099, url: unseen }) }, `has advisories that are not verified:not-in-allowlist:${unseen}\\(`, '多一則沒見過的(範圍、嚴重度都一樣)')
+      blocked((finding) => { finding.via.at(-1).url = unseen }, `has advisories that are not verified:not-in-allowlist:${unseen}\\(`, '則數相同、其中一則換成沒見過的')
+      blocked((finding) => { finding.via[0].range = '<98.0.0' }, 'has advisories that are not verified:drifted:https://github\\.com/advisories/GHSA-[a-z0-9-]+\\(severity=[a-z]+ range=<98\\.0\\.0\\)', '某一則改了範圍')
+      if (count > 1) blocked((finding) => { finding.via.pop(); finding.via[0].range = '<98.0.0' }, 'has advisories that are not verified:drifted:', '撤回一則、另一則改了範圍')
+      blocked((finding) => { finding.via[0].severity = finding.via[0].severity === 'high' ? 'moderate' : 'high'; finding.severity = highestOf(finding) }, 'has advisories that are not verified:drifted:', '某一則改了嚴重度')
+      blocked((finding) => { finding.via[0].name = `${name}-fork` }, 'has advisories that are not verified:malformed:', '通報講的不是這個套件')
+      blocked((finding) => { finding.via.push('semver') }, 'has advisories that are not verified:indirect-via:semver', '多一條沒認列的經由')
+      blocked((finding) => { finding.severity = finding.severity === 'high' ? 'moderate' : 'high' }, 'severity differs from its advisories', '整筆嚴重度跟它的通報對不上')
+      blocked((finding) => { finding.via.push({ ...finding.via[0], source: 1300098 }) }, onNode, '同一則重複出現')
+      blocked((finding) => { finding.via = [] }, onNode, '一則都沒有卻仍報這個套件')
+      blocked((finding) => { finding.range = '' }, onNode, 'range 空字串(npm 沒拿到版本清單)')
+      blocked((finding) => { finding.nodes = [`node_modules/${name}`] }, onNode, '落在專案自己的相依')
+      blocked((finding) => { finding.nodes.push(`node_modules/${name}`) }, onNode, '多一個專案自己的節點')
+      blocked((finding) => { finding.isDirect = true }, onNode, '變成直接相依')
+      blocked((finding) => { finding.effects = ['npm'] }, onNode, '多出受影響的上層套件')
+    }
   }
   // 2026-10-27 對照組:專案自己的相依(不在 npm 內建樹)沒有認列這條路 —— 只能真的升版。下面三筆是 10-27 本機以
   // 治理版 npm 11.19.0 對 a6390356 的鎖檔跑出的真實形狀(storybook / @storybook/core critical、zod high、fast-uri moderate);
@@ -1481,13 +1530,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       ['sigstore', '1.6.0 - 4.1.1', ['@sigstore/tuf'], ['libnpmpublish', 'pacote']],
       ['tuf-js', '1.1.2 - 6.0.2', ['@tufjs/models'], ['@sigstore/tuf']],
     ]
-    // 2026-12-05:上游 12-04T21:47Z 加發 GHSA-c6wh-w8c3-cv3g(<=14.0.5,只修在 14.0.6),內建 glob 那筆變三則、range `<=14.0.5`
-    //(治理版 npm 11.19.0、全新快取、正式 argv 對本 commit 鎖檔實跑逐字;其餘內建套件的表格與 12-01 相同)。
+    // glob 的經過(12-05 加發 GHSA-c6wh、12-21 撤回)→ governance/planning/2026-12-22-npm-bundled-advisories-evidence.md「glob」
     const globAdvisories = [
       { source: 1250742, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate', range: '>=9.0.0 <13.0.7' },
       { source: 1250818, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate', range: '>=13.0.5 <=14.0.5' },
-      { source: 1251594, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate', range: '<=14.0.5' },
     ]
+    // 2026-12-21 上游撤回的那一則:仍在上限清單裡,撤回或再出現都不擋(兩面都在下面)
+    const withdrawnGlobAdvisory = { source: 1251594, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate', range: '<=14.0.5' }
     const minimatchAdvisory = { source: 1244623, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate', range: '>=7.0.0 <11.0.1' }
     // 2026-12-02:上游 12-01T18:06Z 加發 GHSA-c859-jr93-m5j4(escape() 的輸出比對到的比字面多或少),npm 內建 10.2.5 落在範圍裡
     const minimatchEscapeAdvisory = { source: 1251034, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate', range: '>=7.4.0 <=11.0.7' }
@@ -1502,7 +1551,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const withGlobClosure = structuredClone(report)
     withGlobClosure.vulnerabilities.glob = {
       name: 'glob', severity: 'moderate', isDirect: false, via: [...structuredClone(globAdvisories), 'minimatch'],
-      effects: ['npm'], range: '<=14.0.5',
+      effects: ['npm'], range: '9.0.0 - 14.0.5',
       nodes: ['node_modules/npm/node_modules/glob'], fixAvailable: { name: 'npm', version: '9.6.2', isSemVerMajor: true },
     }
     withGlobClosure.vulnerabilities.minimatch = {
@@ -1525,7 +1574,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       [...new Set(expectedNames)].sort(),
       '12-05 真實形狀(根樹已升版,只剩 npm 內建樹)必須放行',
     )
-    const closureMessage = (name) => new RegExp(`npm audit ${name.replace(/[/@.-]/g, '\\$&')} finding differs from the acknowledged bundled minimatch/glob closure`)
+    const closureMessage = (name, pattern) => new RegExp(`npm audit ${name.replace(/[/@.-]/g, '\\$&')} finding ${pattern}`)
     const mutate = (fn) => { const value = structuredClone(withGlobClosure); fn(value.vulnerabilities); return recount(value) }
 
     // 認列必須綁已驗過的修補層收據:同一份真實形狀,收據與執行環境的修補層對不上 → 整份不放行(不會只看形狀)。
@@ -1536,46 +1585,48 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       installedOverlayReceipt: { ...installedOverlayReceipt, status: 'applied' },
     }), /matching runtime and installed-tree receipts/, '真實形狀 + 安裝樹修補層沒驗過必紅')
 
-    // 對照組(M32):上游改版前、本檔上一版認列的 glob 形狀,現在都必須判漂移 —— 若 evaluator 只比名字或只比網址,這幾格會紅。
-    // (a) 11-05 認列的形狀:舊號 1244013、>=9.0.0 <=14.0.1、range 9.0.0 - 14.0.1。
+    // glob 兩面對照:內容改了 → 擋並指名那一則;撤回、再出現 → 放行。
+    // (a) GHSA-3g3m 改版前的內容(>=9.0.0 <=14.0.1)= 內容跟認列的不同。
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.via = [{ ...globAdvisories[0], source: 1244013, range: '>=9.0.0 <=14.0.1' }, 'minimatch']
       v.glob.range = '9.0.0 - 14.0.1'
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 11-05 的舊形狀必須被判成漂移')
-    // (b) 11-30T15:53Z 到 12-01T01:39Z 之間供應的形狀(DS PR #185 run 46568359649 每個 job 的那一句,訊息逐字比對)。
+    })), /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-3g3m-2fjr-6pw4\(/, 'glob 某一則的範圍跟認列的不同必擋')
+    // (b) 認列的三則:全在、撤回任一則、只剩一則、自己的通報全撤回只剩經 minimatch → 照放行。
+    //     「兩則 + 經 minimatch、range 9.0.0 - 14.0.5」= 2026-12-21 已發布的 0.1.0-beta.167 全新 setup:all 停下來的真實形狀(上面 withGlobClosure 本身)。
+    const threeGlobAdvisories = [...globAdvisories, withdrawnGlobAdvisory]
+    for (const [why, via, range] of [
+      ['三則全在(12-05 到 12-21 的形狀)', threeGlobAdvisories, '<=14.0.5'],
+      ...threeGlobAdvisories.map((advisory) => [`撤回 ${advisory.url.slice(-19)}`, threeGlobAdvisories.filter((entry) => entry !== advisory), '9.0.0 - 14.0.5']),
+      ...threeGlobAdvisories.map((advisory) => [`只剩 ${advisory.url.slice(-19)}`, [advisory], advisory.range]),
+      ['自己的通報全撤回、只經 minimatch', [], '9.0.0 - 13.0.6'],
+    ]) assert.ok(evaluate(mutate((v) => { Object.assign(v.glob, { via: [...structuredClone(via), 'minimatch'], range }) })).remediatedFindings.includes('glob'), `glob ${why} → 照放行`)
+    // 訊息帶出實際形狀(range / 節點 / effects / 每一則網址),擋下時不必在本機重建同一棵樹。
     assert.throws(() => evaluate(mutate((v) => {
-      v.glob.via = [structuredClone(globAdvisories[0]), 'minimatch']
+      v.glob.via = [{ ...globAdvisories[0], range: '>=9.0.0 <13.0.8' }, 'minimatch']
       v.glob.range = '9.0.0 - 13.0.7'
-    })), (error) => error.message.includes('npm audit glob finding differs from the acknowledged bundled preimage(severity=moderate range=9.0.0 - 13.0.7 nodes=node_modules/npm/node_modules/glob effects=npm via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)'),
-    'glob 11-30 的單則形狀必須被判成漂移(訊息與 CI 逐字相同)')
+    })), (error) => error.message.includes('npm audit glob finding has advisories that are not verified:drifted:https://github.com/advisories/GHSA-3g3m-2fjr-6pw4(severity=moderate range=>=9.0.0 <13.0.8)(severity=moderate range=9.0.0 - 13.0.7 nodes=node_modules/npm/node_modules/glob effects=npm via=https://github.com/advisories/GHSA-3g3m-2fjr-6pw4|minimatch)'),
+    'glob 撤回一則、剩下那則改了範圍必紅(訊息逐欄指名)')
     // (c) 沒見過的第三則通報(同範圍、同嚴重度,只有 via 多一則)→ 必紅。
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.via = [...structuredClone(globAdvisories), { ...globAdvisories[1], source: 1250999, url: 'https://github.com/advisories/GHSA-zzzz-zzzz-zzzz' }, 'minimatch']
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 多一則沒見過的通報必紅')
-    // (d) 兩則順序、範圍、號碼各自只改一個條件。
-    assert.throws(() => evaluate(mutate((v) => {
-      v.glob.via = [structuredClone(globAdvisories[0]), 'minimatch']
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了 GHSA-qxr8(range 不變)必紅')
+    })), /npm audit glob finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-zzzz-zzzz-zzzz\(/, 'glob 多一則沒見過的通報必紅')
+    // (d) 某一則自己的範圍改寫 → 擋;整筆 range 變(由通報與版本清單算出)→ 放行;c6wh 帶著改過的範圍回來 → 擋。
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.via[1].range = '>=13.0.5 <14.0.6'
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'GHSA-qxr8 範圍改寫必紅')
-    assert.throws(() => evaluate(mutate((v) => {
+    })), /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-qxr8-q827-836c\(/, 'GHSA-qxr8 範圍改寫必紅')
+    assert.ok(evaluate(mutate((v) => {
       v.glob.range = '9.0.0 - 14.0.6'
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob finding range 改變必紅')
-    // (e) 12-01 到 12-04T21:47Z 之間認列的兩則形狀(range 9.0.0 - 14.0.5)現在必須判漂移;c6wh 單獨少掉(range 不變)也必紅。
+    })).remediatedFindings.includes('glob'), 'glob 整筆 range 變、每一則都沒變 → 照放行')
     assert.throws(() => evaluate(mutate((v) => {
-      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
-      v.glob.range = '9.0.0 - 14.0.5'
-    })), /npm audit glob finding differs from the acknowledged bundled preimage\(severity=moderate range=9\.0\.0 - 14\.0\.5 /, 'glob 12-01 的兩則舊形狀必須被判成漂移')
-    assert.throws(() => evaluate(mutate((v) => {
-      v.glob.via = [...structuredClone(globAdvisories.slice(0, 2)), 'minimatch']
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了 GHSA-c6wh(range 不變)必紅')
+      v.glob.via = [...structuredClone(globAdvisories), { ...withdrawnGlobAdvisory, range: '<=14.0.6' }, 'minimatch']
+    })), /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-c6wh-w8c3-cv3g\(/, 'c6wh 帶著改過的範圍回來必擋')
+    assert.throws(() => evaluate(mutate((v) => { v.glob.severity = 'high' })), /npm audit glob finding severity differs from its advisories/, 'glob 整筆嚴重度升、沒有一則通報說得出來必擋')
     // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
       v.minimatch.via = [...v.minimatch.via, { source: 1251593, name: 'minimatch', dependency: 'minimatch', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-3924-r96c-gp9w', severity: 'low', range: '>=11.0.6 <=11.0.9' }]
       v.minimatch.range = '7.0.0 - 11.0.9'
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage\(severity=moderate range=7\.0\.0 - 11\.0\.9 nodes=node_modules\/minimatch\|node_modules\/npm\/node_modules\/minimatch /, 'minimatch 12-05 修前形狀(根樹 11.0.9 帶 GHSA-3924)必紅')
+    })), /npm audit minimatch finding is not on the npm-bundled minimatch node\(severity=moderate range=7\.0\.0 - 11\.0\.9 nodes=node_modules\/minimatch\|node_modules\/npm\/node_modules\/minimatch /, 'minimatch 12-05 修前形狀(根樹 11.0.9 帶 GHSA-3924)必紅')
 
     // 根樹那筆(CI 2a051b59 逐字):專案自己的相依不可認列 —— 必紅並指名。
     assert.throws(() => evaluate(mutate((v) => {
@@ -1587,89 +1638,113 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 修前的 minimatch:根樹 + 內建兩個節點 → 必紅(overrides 被拿掉就是這個形狀)。
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 多出根樹節點必紅')
+    })), /npm audit minimatch finding is not on the npm-bundled minimatch node\(/, 'minimatch 多出根樹節點必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.effects = [...v.minimatch.effects, 'eslint']
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 的影響範圍離開 npm 內建樹必紅')
+    })), /npm audit minimatch finding is not on the npm-bundled minimatch node\(/, 'minimatch 的影響範圍離開 npm 內建樹必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.via = [...v.minimatch.via, { ...minimatchAdvisory, source: 1249999, url: 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx' }]
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 多一則通報必紅')
-    assert.throws(() => evaluate(mutate((v) => {
+    })), /npm audit minimatch finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-xxxx-xxxx-xxxx\(/, 'minimatch 多一則通報必紅')
+    assert.ok(evaluate(mutate((v) => {
       v.minimatch.range = '7.0.0 - 11.0.1'
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch range 改變必紅')
+    })).remediatedFindings.includes('minimatch'), 'minimatch 整筆 range 變、每一則都沒變 → 照放行')
     // 2026-12-02 規格核對補格:嚴重度、isDirect 各自走樣必紅(mutate 會重算 metadata,紅的原因只能是 minimatch 那筆)。
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.severity = 'high'
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage\(severity=high /, 'minimatch 嚴重度不是 moderate 必紅')
+    })), /npm audit minimatch finding severity differs from its advisories\(severity=high /, 'minimatch 嚴重度不是 moderate 必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.isDirect = true
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch isDirect=true 必紅')
-    // 對照組(M32):12-01T18:06Z 之前認列的 minimatch 形狀(只有 GHSA-g3hv、range 7.0.0 - 11.0.0)現在必須判漂移;
-    // 新的那則單獨出現、或兩則順序對調也必紅(evaluator 若只比名字 / 只比網址集合,這幾格會紅)
+    })), /npm audit minimatch finding is not on the npm-bundled minimatch node\(/, 'minimatch isDirect=true 必紅')
+    // 上游撤回其中一則、或換號換了位置 → 照放行;兩則重複同一則 → 必紅(evaluator 若只比名字 / 只數則數,這一格會紅)
+    for (const [why, via, range] of [
+      ['撤回 GHSA-c859', [minimatchAdvisory], '7.0.0 - 11.0.0'],
+      ['撤回 GHSA-g3hv', [minimatchEscapeAdvisory], '7.4.0 - 11.0.7'],
+      ['兩則對調', [minimatchEscapeAdvisory, minimatchAdvisory], '7.0.0 - 11.0.7'],
+    ]) assert.ok(evaluate(mutate((v) => { Object.assign(v.minimatch, { via: structuredClone(via), range }) })).remediatedFindings.includes('minimatch'), `minimatch ${why} → 照放行`)
     assert.throws(() => evaluate(mutate((v) => {
-      v.minimatch.via = [structuredClone(minimatchAdvisory)]
-      v.minimatch.range = '7.0.0 - 11.0.0'
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 12-01 之前的單則舊形狀必須被判成漂移')
-    assert.throws(() => evaluate(mutate((v) => {
-      v.minimatch.via = [structuredClone(minimatchEscapeAdvisory)]
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 少了 GHSA-g3hv 必紅')
-    assert.throws(() => evaluate(mutate((v) => {
-      v.minimatch.via = [structuredClone(minimatchEscapeAdvisory), structuredClone(minimatchAdvisory)]
-    })), /npm audit minimatch finding differs from the acknowledged bundled preimage/, 'minimatch 兩則順序對調必紅')
+      v.minimatch.via = [structuredClone(minimatchAdvisory), structuredClone(minimatchAdvisory)]
+    })), /npm audit minimatch finding is not on the npm-bundled minimatch node\(/, 'minimatch 同一則出現兩次必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.via = structuredClone(globAdvisories)
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 少了經 minimatch 那條 = 形狀變了,必紅')
+    })), /npm audit glob finding has advisories that are not verified:effect-without-via:minimatch\(/, 'minimatch 說影響到 glob、glob 的經由卻沒有它 = 報告自相矛盾,必紅')
     // 修前的根樹(overrides 還是 14.0.3,GHSA-qxr8 打到它):12-01 實跑報告的 glob 那筆是「根樹 + 內建」兩個節點,
     // 並帶出根樹的 docgen 外掛 / @storybook/react-vite 兩筆 —— 只能真升版,兩條路都必紅。
     assert.throws(() => evaluate(mutate((v) => {
       v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob']
       v.glob.effects = ['@joshwooding/vite-plugin-react-docgen-typescript', 'npm']
-    })), /npm audit glob finding differs from the acknowledged bundled preimage/, 'glob 多出根樹節點必紅')
+    })), /npm audit glob finding is not on the npm-bundled glob node\(/, 'glob 多出根樹節點必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['@joshwooding/vite-plugin-react-docgen-typescript'] = { name: '@joshwooding/vite-plugin-react-docgen-typescript', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['@storybook/react-vite'], range: '0.8.0 - 0.9.0', nodes: ['node_modules/@joshwooding/vite-plugin-react-docgen-typescript'] }
     })), /unremediated high\/moderate finding:@joshwooding\/vite-plugin-react-docgen-typescript\(/, '根樹經 glob 受影響的套件必紅並指名')
     // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單逐字釘 12-01 那 16 個。
     assert.throws(() => evaluate(mutate((v) => {
       v.libnpmfund.via = [...v.libnpmfund.via, { source: 1249998, name: 'libnpmfund', dependency: 'libnpmfund', url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy', severity: 'moderate', range: '<7.0.5' }]
-    })), closureMessage('libnpmfund'), '內建套件帶自己的通報必紅')
+    })), closureMessage('libnpmfund', 'has advisories that are not verified:not-in-allowlist:'), '內建套件帶自己的通報必紅')
     // 11-05 那 29 個裡、12-01 已不受影響的(例:cacache)又出現 → 不在清單,必紅(多一個節點 fail closed)。
     assert.throws(() => evaluate(mutate((v) => {
       v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '>=17.0.5', nodes: ['node_modules/npm/node_modules/cacache'] }
     })), /unremediated high\/moderate finding:cacache\(/, '11-05 清單裡已退出的內建套件再出現必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.pacote.nodes = ['node_modules/npm/node_modules/pacote', 'node_modules/pacote']
-    })), closureMessage('pacote'), '內建套件多出根樹節點必紅')
+    })), closureMessage('pacote', 'is not on the npm-bundled '), '內建套件多出根樹節點必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['ignore-walk'].via = ['minimatch', 'brace-expansion']
-    })), closureMessage('ignore-walk'), 'via 指到清單外的名字必紅')
+    })), closureMessage('ignore-walk', 'has advisories that are not verified:indirect-via:brace-expansion'), 'via 指到清單外的名字必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.sigstore.effects = [...v.sigstore.effects, 'eslint']
-    })), closureMessage('sigstore'), '影響範圍離開 npm 內建樹必紅')
+    })), closureMessage('sigstore', 'is not on the npm-bundled '), '影響範圍離開 npm 內建樹必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['tuf-js'].severity = 'high'
-    })), closureMessage('tuf-js'), '嚴重度改變必紅')
+    })), closureMessage('tuf-js', 'severity differs from its advisories'), '嚴重度改變必紅')
     // @tufjs/models 不在 npm 那筆的 via 裡,所以這一格只有「via 的名字必須在同一份報告」那條規則能抓(npm 規則幫不上忙)。
     assert.throws(() => evaluate(mutate((v) => {
       delete v['@tufjs/models']
-    })), closureMessage('tuf-js'), 'via 指到的名字不在同一份報告 = 那個根沒被驗過,必紅')
+    })), closureMessage('tuf-js', 'has advisories that are not verified:via-not-in-report:@tufjs/models'), 'via 指到的名字不在同一份報告 = 那個根沒被驗過,必紅')
     assert.throws(() => evaluate(mutate((v) => {
       delete v.libnpmexec
-    })), /finding differs from the acknowledged bundled minimatch\/glob closure|npm metavulnerability differs/, 'npm via 指到的名字不在同一份報告必紅')
+    })), /npm metavulnerability differs from the verified tar overlay closure:via-not-in-report:libnpmexec\(/, 'npm via 指到的名字不在同一份報告必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v['node-gyp'] = { name: 'node-gyp', severity: 'moderate', isDirect: false, via: ['minimatch'], effects: ['npm'], range: '>=10.0.0', nodes: ['node_modules/npm/node_modules/node-gyp'] }
     })), /unremediated high\/moderate finding:node-gyp\(/, '清單外的新內建套件必紅(名字逐字釘)')
-    // npm 那筆:via 剛好 14 個名字;多一條、少一條都紅;只經 tar 的舊形狀仍照舊三件性質。
+    // npm 那筆:via 的名單是上限 —— 多一個名字、名字不在報告裡、報告自相矛盾 → 紅;上游撤回造成的變少(下面 withdraw)→ 放行。
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...v.npm.via, 'ssri']
     })), /npm metavulnerability differs/, 'npm via 多一條必紅')
-    // 對照組:11-05 認列的 26 個名字(多出的 12 個在 12-01 已不受影響)現在必須判漂移。
+    // 對照組:11-05 的 26 個名字,多出的 12 個不在上限裡。
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...npmVia, '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'init-package-json', 'libnpmaccess', 'libnpmorg',
         'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch']
-    })), /npm metavulnerability differs/, 'npm 11-05 的 26 個名字 via 必須被判成漂移')
+    })), /npm metavulnerability differs from the verified tar overlay closure:indirect-via:@npmcli\/package-json;/, 'npm 11-05 的 26 個名字 via 必須被判成漂移')
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch')
-    })), /npm metavulnerability differs/, 'npm via 少一條必紅')
+    })), /npm metavulnerability differs from the verified tar overlay closure:effect-without-via:minimatch\(/, 'minimatch 說影響到 npm、npm 的經由卻沒有它 = 報告自相矛盾,必紅')
+    // 上游撤回:照 npm 重算的方式拿掉那幾筆(通報全撤回的發現消失、經由它的一併重算),剩下的都認列過 → 每一種都放行。
+    const withdraw = (...names) => mutate((v) => {
+      const gone = [...names]
+      while (gone.length) {
+        const name = gone.pop()
+        delete v[name]
+        for (const entry of Object.values(v)) {
+          entry.effects = entry.effects.filter((effect) => effect !== name)
+          if (!entry.via.includes(name)) continue
+          entry.via = entry.via.filter((via) => via !== name)
+          if (!entry.via.length) gone.push(entry.name)
+        }
+      }
+      if (v.npm && !v.npm.via.includes('tar')) v.npm.severity = 'moderate'
+    })
+    for (const [names, npmVia] of [
+      [['glob'], withGlobClosure.vulnerabilities.npm.via.filter((entry) => entry !== 'glob')],
+      [['minimatch'], ['glob', 'tar']],
+      [['glob', 'minimatch'], ['tar']],
+      [['tar'], withGlobClosure.vulnerabilities.npm.via.filter((entry) => entry !== 'tar')],
+      [['tar', 'minimatch'], ['glob']],
+    ]) {
+      const value = withdraw(...names)
+      assert.deepEqual(value.vulnerabilities.npm.via, npmVia, `撤回 ${names.join('、')} 之後 npm 的經由`)
+      const remediated = evaluate(value).remediatedFindings
+      assert.ok(remediated.includes('npm') && names.every((name) => !remediated.includes(name)), `上游撤回 ${names.join('、')} 的通報 → 照放行`)
+    }
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.range = '<=10.9.8 || 12.0.0-pre.0.0 - 12.2.2'
     })), /npm metavulnerability differs/, '治理版 11.19.0 不在範圍必紅')
@@ -1694,12 +1769,12 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       }
     }
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.via = [...v.npm.via, 'ssri'] })),
-      (error) => error.message.includes('npm metavulnerability differs from the verified tar overlay closure(severity=moderate range=7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0 nodes=node_modules/npm effects=<none> via=@npmcli/arborist|@npmcli/config|@npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob)'),
+      (error) => error.message.includes('npm metavulnerability differs from the verified tar overlay closure:indirect-via:ssri(severity=moderate range=7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0 nodes=node_modules/npm effects=<none> via=@npmcli/arborist|@npmcli/config|@npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob)'),
       '形狀 (C) via 多一個名字必紅(訊息帶出實際形狀)')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch') })),
-      /npm metavulnerability differs/, '形狀 (C) via 少一個名字必紅')
+      /npm metavulnerability differs/, '形狀 (C) 報告裡 minimatch 影響到 npm、via 卻沒有它必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.severity = 'high' })),
-      /npm metavulnerability differs/, '形狀 (C) 的 via 配 high = 不是 (B) 也不是 (C),必紅')
+      /npm metavulnerability differs/, '形狀 (C) 沒有任何一條經由說得出 high,必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.tar = structuredClone(withGlobClosure.vulnerabilities.tar) })),
       /npm metavulnerability differs/, '報告裡仍有受影響的 tar、npm 的 via 卻沒有它 = 形狀自相矛盾,必紅')
     assert.throws(() => evaluate(lockedFixedTar(false, (v) => { v.npm.range = '<=10.9.8 || 12.0.0-pre.0.0 - 12.2.2' })),
@@ -1721,7 +1796,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
         `鎖檔記 7.5.22 + 25mm 的實跑形狀(alsoBrace=${alsoBrace})必須放行`)
     }
     assert.throws(() => evaluate(lockedOverlayTarWith25mm(false, (v) => { v.npm.severity = 'moderate'; v.npm.via = npmVia.filter((entry) => entry !== 'tar') })),
-      /npm metavulnerability differs/, '報告裡有 25mm 的 tar、npm 卻是 (C) = 自相矛盾,必紅((C) 條件不放寬)')
+      /npm metavulnerability differs/, '報告裡有 25mm 的 tar、npm 的經由卻沒有它 = 自相矛盾,必紅')
 
     // 2026-12-16 semver(GHSA-rfgr-cjwv-66j6;DS PR #199 run 49678596793 的 19 個 job 停在 npm 那筆):以治理版 npm 11.19.0、全新可寫快取、正式 argv
     // (`audit --audit-level=high --json --package-lock-only --registry=https://registry.npmjs.org/`)對 2cdac9d0 鎖檔實跑的真實形狀(25 筆;
@@ -1768,12 +1843,12 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 拿掉 semver 那一列 → 擋並指名(對照組:這一列是放行的唯一理由)
     assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: [] }), (error) => error.message.includes('npm audit semver finding has advisories that are not verified:not-in-allowlist:https://github.com/advisories/GHSA-rfgr-cjwv-66j6(moderate >=7.0.0 <7.8.6)'), '拿掉 semver 那列必擋並指名')
     // 嚴重度改 high:通報本身(與白名單不符 → drifted)/ 只有發現那層(與通報不符)
-    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(source=1253088 severity=high\)/, 'semver 通報嚴重度改 high 必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' })), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(severity=high range=/, 'semver 通報嚴重度改 high 必擋')
     assert.throws(() => evaluate(semverMutate((v) => { v.semver.severity = 'high' })), /npm audit semver finding severity differs from its advisories/, 'semver 發現嚴重度與通報不符必擋')
     // 通報範圍改(上游改了受影響範圍):逐字比白名單列的 range,不同就擋並指名(user 同意的提案「嚴重度或範圍改變…都照擋」)
-    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].range = '>=7.0.0 <7.8.7' })), (error) => error.message.includes('drifted:https://github.com/advisories/GHSA-rfgr-cjwv-66j6(range=>=7.0.0 <7.8.7)'), 'semver 通報範圍改必擋並指名')
-    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ range: undefined }) }), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(range=/, 'semver 白名單列沒寫範圍必擋')
-    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].source = 1259997 })),/drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(source=1259997/, 'semver 通報換號必擋')
+    assert.throws(() => evaluate(semverMutate((v) => { v.semver.via[0].range = '>=7.0.0 <7.8.7' })), (error) => error.message.includes('drifted:https://github.com/advisories/GHSA-rfgr-cjwv-66j6(severity=moderate range=>=7.0.0 <7.8.7)'), 'semver 通報範圍改必擋並指名')
+    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ range: undefined }) }), /drifted:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(severity=moderate range=/, 'semver 白名單列沒寫範圍必擋')
+    assert.ok(evaluate(semverMutate((v) => { v.semver.via[0].source = 1259997 })).remediatedFindings.includes('semver'), 'semver 通報只換了 npm 內部紀錄號 → 照放行')
     assert.throws(() => evaluate(semverMutate((v) => { v.semver.via.push({ ...semverAdvisory, source: 1259996, url: 'https://github.com/advisories/GHSA-wwww-wwww-wwww' }) })), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-wwww-wwww-wwww/, 'semver 多一則沒見過的通報必擋')
     // 根樹的 semver 帶這則 = 專案自己的相依受影響,只能真升版
     const semverNotOnNode = /npm audit semver finding is not on the npm-bundled semver node\(/
@@ -1801,7 +1876,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(new Set([...npmViaDec16, ...unwritableCacheExtra]).size, 32, '快取不可寫形狀的 npm via 是 32 個名字')
     assert.throws(() => evaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, ...unwritableCacheExtra] })), /npm metavulnerability differs/, '快取不可寫的 32 個名字 via 必紅')
     assert.throws(() => evaluate(semverMutate((v) => {
-      v['@npmcli/fs'] = { name: '@npmcli/fs', severity: 'moderate', isDirect: false, via: ['semver'], effects: ['@npmcli/arborist', 'cacache', 'npm'], range: '', nodes: ['node_modules/npm/node_modules/@npmcli/fs'] }
+      v['@npmcli/fs'] = { name: '@npmcli/fs', severity: 'moderate', isDirect: false, via: ['semver'], effects: ['cacache'], range: '', nodes: ['node_modules/npm/node_modules/@npmcli/fs'] }
     })), /unremediated high\/moderate finding:@npmcli\/fs\(/, '快取不可寫才會出現的內建套件(@npmcli/fs 經 semver)必紅')
     // 形狀 (C)(鎖檔記修好的 tar)+ semver:via = (B) 拿掉 tar,仍含 semver
     const lockedFixedTarWithSemver = lockedFixedTar(false, (v) => {
@@ -1829,7 +1904,11 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據的 npm 不認證必擋')
     assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: undefined } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據沒有 npm 版本必擋')
     // 「治理版仍被列為受影響」問的是收據上裝著的那一版(M37):範圍只涵蓋到 11.19.0 時,裝 11.19.0 放行、裝 11.21.3 擋(npm 那筆不是在講它)
-    const npmRangeTo11190 = mutate((v) => { v.npm.range = '7.21.0 - 11.19.0' })
+    // (r292 只打到 11.19.0 內建的 tar,拿掉它,兩張收據的差別就只剩 npm 版本)
+    const npmRangeTo11190 = mutate((v) => {
+      v.npm.range = '7.21.0 - 11.19.0'
+      v.tar.via = v.tar.via.filter((entry) => entry.url !== 'https://github.com/advisories/GHSA-r292-9mhp-454m')
+    })
     assert.ok(evaluate(npmRangeTo11190).remediatedFindings.includes('npm'), '範圍涵蓋收據上的 11.19.0 → 放行')
     assert.throws(() => evaluate(npmRangeTo11190, { installedOverlayReceipt: npm213Receipt }), /npm metavulnerability differs/, '同一份報告、收據換成 11.21.3(範圍沒涵蓋)必擋')
     // tar 的原裝版本跟著 npm 本體走:只打到原裝 7.5.20–7.5.22 的一則,裝 11.21.3(內建 7.5.22)時是「修補層已修」放行;
@@ -1840,80 +1919,196 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [] }), null, '預設 replacedVersion = 現行 npm(11.21.3)內建的 7.5.22')
     const r292 = report.vulnerabilities.tar.via.find((entry) => entry.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m')
     assert.match(judgeTarAdvisory(r292, { today: dayOffset(0), dispositions: [] }), /^not-our-version:/, 'r292 打不到 11.21.3 內建的 7.5.22 與修補層 7.5.24')
+
+    // 2026-12-16 rec(workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅):消費端政策 enforce-consumer-release 的兩面對照組。
+    // dec16 = 上游 12-15T21:16:58Z 發 GHSA-rfgr 之後的真實形狀;semverAdvisoryDispositions = [] 重現「發版時還沒有這一則」的舊版(166 以前)。
+    // 收據帶修補層欄位(正式安裝的 receipt 形狀),修補層別名節點才推得出來。
+    const runtimeReceipt = { ...installedOverlayReceipt, package: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION, target: 'node_modules/brace-expansion', secondaryPackage: 'tar', secondaryTarget: 'node_modules/tar' }
+    const consumerEvaluate = (value, mode, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
+      stdout: JSON.stringify(value), exitStatus: 1, npmRuntime, installedOverlayReceipt: options.installedOverlayReceipt ?? runtimeReceipt,
+      tarAdvisoryDispositions: options.tarAdvisoryDispositions ?? decidedDispositions(), semverAdvisoryDispositions: options.semverAdvisoryDispositions ?? [], untriagedRuntimeAdvisories: mode,
+      ...(options.npmBundledFindings ? { npmBundledFindings: options.npmBundledFindings } : {}),
+      ...(options.now ? { now: options.now } : {}),
+    })
+    const untriagedNotInAllowlist = /npm audit semver finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/
+    // 綠面:發版後才登記、只打在治理用 npm 樹 → 設計系統自己(fail)照擋;消費端(report)放行、列進收據、印提醒
+    assert.throws(() => consumerEvaluate(dec16, 'fail'), untriagedNotInAllowlist, '設計系統自己:沒認列的新一則照擋')
+    const consumerReceipt = consumerEvaluate(dec16, 'report')
+    assert.equal(consumerReceipt.status, 'passed-with-untriaged-runtime-advisories')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings.map((item) => item.name), ['semver'], '消費端:只放行打在治理用 npm 樹的那一筆')
+    assert.deepEqual(consumerReceipt.untriagedRuntimeFindings[0].advisories, ['https://github.com/advisories/GHSA-rfgr-cjwv-66j6'])
+    assert.equal(consumerReceipt.effectiveModerate, 1, '收據的有效筆數照實記 1 筆 moderate')
+    const notice = consumerReleaseAdvisoryNotice(consumerReceipt)
+    assert.ok(notice[0].includes(CONSUMER_RELEASE_ADVISORY_CODE) && notice.some((line) => line.includes('GHSA-rfgr-cjwv-66j6')) && notice.some((line) => line.includes('sync-all -- --apply')), '提醒帶代號、通報網址、升級指令')
+    assert.deepEqual(consumerReleaseAdvisoryNotice(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() })), [], '全部認列過 → 沒有提醒')
+    assert.equal(consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).status, 'passed')
+    // 166 那種形狀:npm 內建樹多一個新受影響的套件(ssri)→ npm 那筆的 via 也對不上;兩筆都關在治理用 npm 樹 → 消費端放行、設計系統擋
+    const newBundled = semverMutate((v) => {
+      v.ssri = { name: 'ssri', severity: 'moderate', isDirect: false, via: [{ source: 1299001, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0001', severity: 'moderate', range: '<14.0.0' }],
+        effects: ['npm'], range: '<14.0.0', nodes: ['node_modules/npm/node_modules/ssri'], fixAvailable: false }
+      v.npm.via = [...v.npm.via, 'ssri']
+    })
+    assert.throws(() => consumerEvaluate(newBundled, 'fail', { semverAdvisoryDispositions: decidedSemverDispositions() }), /npm metavulnerability differs|unremediated high\/moderate finding:ssri/, '設計系統自己:npm 內建樹的新一則照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '消費端:npm 與新受影響的內建套件都放行、都列出')
+    // 已認列的那一則被改了 → 消費端照擋(user 同意 semver 認列時原句「嚴重度或範圍改變…都照擋」;12-16 採甲只放「本版沒認列的新一則」)
+    const decided = { semverAdvisoryDispositions: decidedSemverDispositions() }
+    assert.equal(consumerEvaluate(dec16, 'report', decided).status, 'passed', '對照組:已認列、沒被改 → 通過、不提醒')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].range = '>=7.0.0 <7.9.0' }), 'report', decided), /npm audit semver finding/, '已認列的範圍改變 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.via[0].severity = 'high'; v.semver.severity = 'high' }), 'report', decided), /npm audit semver finding/, '已認列的嚴重度改變 → 照擋')
+    assert.deepEqual(consumerEvaluate(newBundled, 'report', decided).untriagedRuntimeFindings.map((item) => item.name), ['npm', 'ssri'], '同一份報告裡本版沒認列的新一則照舊只提醒')
+    // 2026-12-22 真實形狀(治理版 npm 11.21.3、全新快取實跑):promzard GHSA-fc4x-77cm-c82f 沒有修正版,經 init-package-json 影響到 npm。
+    // 上限清單:認列過 → 設計系統與消費端都過;每格只動一個條件的另一面照擋。
+    const promzardShape = (v) => {
+      v.promzard = { name: 'promzard', severity: 'high', isDirect: false, via: [{ source: 1253802, name: 'promzard', dependency: 'promzard', title: 'promzard context property names allow JavaScript code injection', url: 'https://github.com/advisories/GHSA-fc4x-77cm-c82f', severity: 'high', range: '<=4.0.0' }],
+        effects: ['init-package-json'], range: '*', nodes: ['node_modules/npm/node_modules/promzard'], fixAvailable: false }
+      v['init-package-json'] = { name: 'init-package-json', severity: 'high', isDirect: false, via: ['promzard'], effects: ['npm'], range: '*', nodes: ['node_modules/npm/node_modules/init-package-json'], fixAvailable: false }
+      v.npm.via = [...v.npm.via, 'init-package-json']
+      v.npm.severity = 'high'
+      v.npm.range = '>=1.1.70'
+    }
+    for (const mode of ['fail', 'report']) {
+      const value = semverMutate(promzardShape)
+      const receipt = consumerEvaluate(value, mode, decided)
+      assert.equal(receipt.status, 'passed', `promzard 逐則認列(${mode})→ 過、不提醒`)
+      assert.ok(['promzard', 'init-package-json', 'npm'].every((name) => receipt.remediatedFindings.includes(name)))
+      for (const [why, pattern, fn] of [
+        ['範圍改了', /npm audit promzard finding has advisories that are not verified:drifted:/, (v) => { v.promzard.via[0].range = '<=4.1.0' }],
+        ['嚴重度改了', /npm audit promzard finding has advisories that are not verified:drifted:/, (v) => { v.promzard.via[0].severity = 'moderate'; v.promzard.severity = 'moderate' }],
+        ['多一個專案自己的節點', /npm audit promzard finding is not on the npm-bundled promzard node/, (v) => { v.promzard.nodes.push('node_modules/promzard') }],
+        ['落在專案自己的相依', /npm audit promzard finding is not on the npm-bundled promzard node/, (v) => { v.promzard.nodes = ['node_modules/promzard'] }],
+        ['init-package-json 多一條沒認列的經由', /npm audit init-package-json finding has advisories that are not verified:indirect-via:semver/, (v) => { v['init-package-json'].via.push('semver') }],
+        ['init-package-json 落在專案自己的相依', /npm audit init-package-json finding is not on the npm-bundled init-package-json node/, (v) => { v['init-package-json'].nodes = ['node_modules/init-package-json'] }],
+      ]) assert.throws(() => consumerEvaluate(semverMutate((v) => { promzardShape(v); fn(v) }), mode, decided), pattern, `promzard ${why}(${mode})→ 照擋`)
+    }
+    // 2026-12-22T20:29Z 真實形狀(CI run 51159616694):postcss-selector-parser GHSA-67xj-gfww-g738 打到 npm 11.21.3 內建的 7.1.6(只有這一則)
+    // 與 11.19.0 內建的 7.1.4(連同 GHSA-rj75 兩則)。兩種都過;每格只動一個條件照擋;拿掉這一列 = 設計系統照擋、使用端只提醒。
+    const selectorAdvisory = { source: 1254466, name: 'postcss-selector-parser', dependency: 'postcss-selector-parser', title: 'postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion', url: 'https://github.com/advisories/GHSA-67xj-gfww-g738', severity: 'moderate', range: '>=7.0.0 <7.1.8' }
+    const selectorShape = (keepOlder) => (v) => {
+      const finding = v['postcss-selector-parser']
+      finding.via = [...(keepOlder ? finding.via : []), { ...selectorAdvisory }]
+      finding.range = '7.0.0 - 7.1.7'
+    }
+    const selectorRows = NPM_BUNDLED_TRIAGED_FINDINGS['postcss-selector-parser']
+    const beforeSelector = { ...decided, npmBundledFindings: { ...NPM_BUNDLED_TRIAGED_FINDINGS, 'postcss-selector-parser': { ...selectorRows, advisories: selectorRows.advisories.filter((row) => row.url !== selectorAdvisory.url) } } }
+    for (const keepOlder of [false, true]) {
+      const value = semverMutate(selectorShape(keepOlder))
+      for (const mode of ['fail', 'report']) {
+        assert.deepEqual(consumerEvaluate(value, mode, decided).untriagedRuntimeFindings ?? [], [], `選擇器解析的新一則逐則認列(${mode})→ 過、不提醒`)
+        for (const [why, pattern, fn] of [
+          ['範圍改了', /postcss-selector-parser finding has advisories that are not verified:drifted:/, (v) => { v['postcss-selector-parser'].via.at(-1).range = '>=7.0.0 <7.2.0' }],
+          ['嚴重度改了', /postcss-selector-parser finding has advisories that are not verified:drifted:/, (v) => { v['postcss-selector-parser'].via.at(-1).severity = 'high'; v['postcss-selector-parser'].severity = 'high' }],
+          ['落在專案自己的相依', /postcss-selector-parser finding is not on the npm-bundled postcss-selector-parser node/, (v) => { v['postcss-selector-parser'].nodes = ['node_modules/postcss-selector-parser'] }],
+        ]) assert.throws(() => consumerEvaluate(semverMutate((v) => { selectorShape(keepOlder)(v); fn(v) }), mode, decided), pattern, `選擇器解析的新一則 ${why}(${mode})→ 照擋`)
+      }
+      assert.throws(() => consumerEvaluate(value, 'fail', beforeSelector), /postcss-selector-parser finding has advisories that are not verified:not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-67xj-gfww-g738/, '拿掉這一列 = 2026-12-22 CI 停在安裝步驟的那一句')
+      assert.ok(consumerReleaseAdvisoryNotice(consumerEvaluate(value, 'report', beforeSelector)).join('\n').includes('GHSA-67xj-gfww-g738'), '拿掉這一列 → 使用端只提醒、指名這一則')
+    }
+    // 沒認列它的版本(= 發版後才公布):同一份真實形狀 → 設計系統照擋;使用端放行並逐筆提醒三筆。中間層 init-package-json 自己沒有通報,
+    // 原本判不到新的一則而照擋(2026-12-22 產品端用 beta.168 候選實跑 setup:all 被擋在這裡)。四個反例各動一個條件,照擋。
+    const beforePromzard = { ...decided, npmBundledFindings: Object.fromEntries(Object.entries(NPM_BUNDLED_TRIAGED_FINDINGS).filter(([name]) => !['promzard', 'init-package-json'].includes(name))) }
+    assert.throws(() => consumerEvaluate(semverMutate(promzardShape), 'fail', beforePromzard), /unremediated high\/moderate finding:(promzard|init-package-json)/, '設計系統自己:新的一則照擋')
+    const promzardReceipt = consumerEvaluate(semverMutate(promzardShape), 'report', beforePromzard)
+    assert.deepEqual(promzardReceipt.untriagedRuntimeFindings.map((item) => item.name), ['init-package-json', 'npm', 'promzard'], '使用端:新一則、中間層、npm 都放行、都列出')
+    const promzardNotice = consumerReleaseAdvisoryNotice(promzardReceipt).join('\n')
+    assert.ok(['init-package-json', 'npm', 'promzard', 'GHSA-fc4x-77cm-c82f'].every((text) => promzardNotice.includes(text)), '提醒指名三筆與那一則通報')
+    for (const [why, pattern, fn] of [
+      ['critical', /unremediated critical finding:/, (v) => { for (const name of ['promzard', 'init-package-json', 'npm']) v[name].severity = 'critical'; v.promzard.via[0].severity = 'critical' }],
+      ['漏到專案自己的樹(新一則那筆)', /unremediated high\/moderate finding:/, (v) => { v.promzard.nodes.push('node_modules/promzard') }],
+      ['漏到專案自己的樹(中間層)', /unremediated high\/moderate finding:/, (v) => { v['init-package-json'].nodes.push('node_modules/init-package-json') }],
+      ['中間層經由報告裡沒有的套件', /unremediated high\/moderate finding:/, (v) => { v['init-package-json'].via.push('left-pad') }],
+      ['中間層不再經由新一則', /unremediated high\/moderate finding:init-package-json/, (v) => { v['init-package-json'].via = ['semver'] }],
+      ['同一份報告裡已認列的通報改了範圍', /npm audit semver finding has advisories that are not verified:drifted:/, (v) => { v.semver.via[0].range = '>=7.0.0 <7.9.0' }],
+    ]) assert.throws(() => consumerEvaluate(semverMutate((v) => { promzardShape(v); fn(v) }), 'report', beforePromzard), pattern, `使用端:${why} → 照擋`)
+    // 消費端(已發布版本)對「中間那一層」:新一則打在最裡面的內建套件時,經由它的每一層(自己沒有新通報)也要跟著列,不得擋 ——
+    // 上面 promzard 對沒認列它的版本就是這個形狀。經由鏈互相指(npm 內建樹真的有環)也要收斂;鏈上沒有任何新一則 → 照擋。
+    const bundled = (name, via, effects) => ({ name, severity: 'moderate', isDirect: false, via, effects, range: '*', nodes: [`node_modules/npm/node_modules/${name}`], fixAvailable: false })
+    const chain = (leafVia, tweak = () => {}) => semverMutate((v) => {
+      v.ssri = bundled('ssri', leafVia, ['cacache'])
+      v.cacache = bundled('cacache', ['ssri', 'make-fetch-happen'], ['make-fetch-happen', 'npm', 'pacote'])
+      v['make-fetch-happen'] = bundled('make-fetch-happen', ['cacache'], ['cacache', 'npm'])
+      v.pacote.via = [...v.pacote.via, 'cacache']
+      v.npm.via = [...v.npm.via, 'cacache', 'make-fetch-happen']
+      tweak(v)
+    })
+    const newLeaf = [{ source: 1299005, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0005', severity: 'moderate', range: '<14.0.0' }]
+    assert.throws(() => consumerEvaluate(chain(newLeaf), 'fail', decided), /npm audit (contains an unremediated high\/moderate finding:(ssri|cacache)|pacote finding)/, '設計系統自己:新一則與經由它的每一層照擋')
+    const chained = consumerEvaluate(chain(newLeaf), 'report', decided).untriagedRuntimeFindings
+    assert.deepEqual(chained.map((item) => item.name), ['cacache', 'make-fetch-happen', 'npm', 'pacote', 'ssri'], '消費端:新一則與經由它的每一層都放行、都列出')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => {
+      v.npm.via.push({ source: 1299006, name: 'npm', dependency: 'npm', title: 'fixture', url: 'https://github.com/advisories/GHSA-npm0-0000-0006', severity: 'moderate', range: '*' })
+    }), 'report', decided), /npm metavulnerability differs/, 'npm 自己帶的通報(不是經由內建套件)→ 照擋')
+    assert.throws(() => consumerEvaluate(chain(['cacache'], (v) => { v.cacache.effects.push('ssri') }), 'report', decided), /unremediated high\/moderate finding:(ssri|cacache|make-fetch-happen)|pacote finding/, '一圈互相指、沒有任何新一則 = 形狀變了 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].via.push('left-pad') }), 'report', decided), /unremediated high\/moderate finding:make-fetch-happen|pacote finding has advisories/, '其中一層還經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].nodes.push('node_modules/make-fetch-happen') }), 'report', decided), /unremediated high\/moderate finding:|pacote finding has advisories/, '其中一層落在專案自己的相依 → 照擋')
+    const newPlusChanged = semverMutate((v) => {
+      v.semver.via[0].range = '>=7.0.0 <7.9.0'
+      v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
+    })
+    assert.throws(() => consumerEvaluate(newPlusChanged, 'report', decided), /npm audit semver finding/, '同一筆裡有新一則、也有已認列的被改了 → 照擋')
+    // 2026-12-16(整合分支 2b55fa96b 的 Verify fresh consumer https-open 對照組 (a) 紅):放行的那一筆有很多則沒認列時,提醒要逐則指名每一則
+    // 「為什麼沒過」(not-in-allowlist:<網址>)。原本理由截在 400 字,拿掉 22 列 tar 豁免時只印得出前 4 則,使用端看不到其餘沒認列的、對照組也指名不到。
+    // 選列與 Verify fresh consumer 對照組 (a) 同一支(registry-install-verification.mjs selectAdvisoryControlRows):拿掉現在放行的豁免列 →
+    // 收據的 reason 照原樣、提醒逐列印出 not-in-allowlist:<網址>(對照組 (a) 判的就是這一句)。
+    const allowingRows = selectAdvisoryControlRows(decidedDispositions(), dayOffset(0))
+    assert.ok(allowingRows.length > 4, `現在放行的豁免列要超過 4 列才量得到截斷(實有 ${allowingRows.length})`)
+    const allowingUrls = new Set(allowingRows.map((row) => row.url))
+    const withoutAllowing = consumerEvaluate(dec16, 'report', { ...decided, tarAdvisoryDispositions: decidedDispositions().filter((row) => !allowingUrls.has(row.url)) })
+    assert.ok(withoutAllowing.untriagedRuntimeFindings.some((item) => item.name === 'tar'), '消費端:拿掉放行的豁免列 → tar 那筆列進提醒')
+    const tarNotice = consumerReleaseAdvisoryNotice(withoutAllowing).join('\n')
+    const tarUnnamed = allowingRows.filter((row) => !tarNotice.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+    assert.deepEqual(tarUnnamed, [], `提醒要逐列指名 not-in-allowlist(${allowingRows.length} 列;漏 ${tarUnnamed.length} 列)`)
+    // BL-645(同族,41635a43a 只修了收據那一處):只報告的弱點稽核(runVulnerabilityAuditUnderPolicy)把錯誤理由截在 600 字,
+    // 理由同樣是逐則 not-in-allowlist:<網址> 清單。同一組選列、設計系統自己的判法(fail)拿掉放行的豁免列 → 丟出的理由逐列指名;
+    // 兩個只報告政策的收據 reason 與印出的那一行都要逐列指名(截斷放回去 → 紅「漏 N 列」)
+    const enforceWithoutAllowing = () => consumerEvaluate(dec16, 'fail', { ...decided, tarAdvisoryDispositions: decidedDispositions().filter((row) => !allowingUrls.has(row.url)) })
+    let enforceReason = ''
+    try { enforceWithoutAllowing() } catch (error) { enforceReason = String(error?.message || error) }
+    assert.ok(enforceReason.length > 600 && allowingRows.every((row) => enforceReason.includes(`not-in-allowlist:${row.url}`)), `對照組前提:拿掉放行列後丟出的理由逐列指名、而且超過 600 字才量得到截斷(實有 ${enforceReason.length} 字)`)
+    for (const policy of ['report-render-only-reference', 'report-protected-base-verifier']) {
+      const reported = []
+      const reportOnlyReceipt = runVulnerabilityAuditUnderPolicy(policy, enforceWithoutAllowing, { report: (line) => reported.push(line) })
+      const reasonUnnamed = allowingRows.filter((row) => !reportOnlyReceipt.reason.includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+      const lineUnnamed = allowingRows.filter((row) => !reported.join('\n').includes(`not-in-allowlist:${row.url}`)).map((row) => row.url)
+      assert.deepEqual({ reasonUnnamed, lineUnnamed }, { reasonUnnamed: [], lineUnnamed: [] }, `${policy}:只報告的收據與印出的那一行要逐列指名 not-in-allowlist(${allowingRows.length} 列;收據漏 ${reasonUnnamed.length} 列、印出漏 ${lineUnnamed.length} 列)`)
+      assert.equal(reportOnlyReceipt.reason, enforceReason, `${policy}:收據的 reason 照原樣`)
+    }
+    const triagedRows = releaseTriagedAdvisoryRows(decided)
+    const rfgr = dec16.vulnerabilities.semver.via[0]
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, triagedRows), 'known')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, range: '>=7.0.0 <7.9.0' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, severity: 'high' }, triagedRows), 'changed')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, source: 1299009 }, triagedRows), 'known', '只換了 npm 內部紀錄號 = 同一則(已發布的版本不因換號擋住使用端)')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, url: 'https://github.com/advisories/GHSA-new0-0000-0009' }, triagedRows), 'changed', '同號換了公告網址 → 照擋')
+    assert.equal(classifyAdvisoryAgainstRelease({ ...rfgr, source: 1299003, url: 'https://github.com/advisories/GHSA-new0-0000-0003' }, triagedRows), 'new')
+    assert.equal(classifyAdvisoryAgainstRelease(rfgr, releaseTriagedAdvisoryRows({ semverAdvisoryDispositions: [] })), 'new', '166 沒認列這一則 → 新一則')
+    // 紅面(形狀出界 / 竄改 / user 同意過的到期):消費端照擋,每格只動一個條件
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.nodes.push('node_modules/semver') }), 'report'), /npm-bundled semver node/, '專案自己的 semver 也受影響 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.effects.push('eslint') }), 'report'), /npm-bundled semver node/, '影響範圍出了治理用 npm 樹 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.nodes = ['node_modules/npm', 'node_modules/foo/node_modules/npm'] }), 'report', decided), /npm metavulnerability differs/, 'npm 節點被換 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.npm.via = [...v.npm.via, 'left-pad'] }), 'report', decided), /npm metavulnerability differs/, 'npm 經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(newBundled, 'report', { semverAdvisoryDispositions: decidedSemverDispositions(), installedOverlayReceipt: { ...runtimeReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified/, '裝上的 npm 不是認證版 → 不分流、照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { installedOverlayReceipt: { ...runtimeReceipt, treeDigest: 'd'.repeat(64) } }), /without matching runtime and installed-tree receipts/, '治理用 npm 的樹與收據對不上 → 照擋')
+    assert.throws(() => consumerEvaluate(semverMutate((v) => { v.semver.severity = 'critical'; v.semver.via[0].severity = 'critical' }), 'report'), /unremediated critical finding:semver/, 'critical 照擋')
+    assert.throws(() => consumerEvaluate(dec16, 'report', { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'user 同意過、已到期的接受風險照擋')
+    // 根樹的新一則(專案自己改得到)→ 消費端照擋
+    const rootFinding = semverMutate((v) => {
+      v['left-pad'] = { name: 'left-pad', severity: 'moderate', isDirect: true, via: [{ source: 1299002, name: 'left-pad', dependency: 'left-pad', title: 'fixture', url: 'https://github.com/advisories/GHSA-left-0000-0002', severity: 'moderate', range: '<2.0.0' }],
+        effects: [], range: '<2.0.0', nodes: ['node_modules/left-pad'], fixAvailable: true }
+    })
+    assert.throws(() => consumerEvaluate(rootFinding, 'report', { semverAdvisoryDispositions: decidedSemverDispositions() }), /unremediated high\/moderate finding:left-pad/, '專案自己的相依 → 照擋')
+    // 純函式:修補層別名推不出來(收據不完整)= 只認 npm 內建樹,tar(含別名節點)不算,牽連 npm、semver 一起出界
+    assert.deepEqual([...governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: [] })].filter((name) => ['tar', 'npm', 'semver'].includes(name)), [], '別名推不出來 → tar / npm / semver 都不算在裡面')
+    assert.ok(governanceNpmRuntimeConfinedFindings(dec16.vulnerabilities, { aliasNodes: ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-brace-expansion-patch'] }).has('semver'), '別名已驗 → semver 在裡面')
+    assert.ok(GOVERNANCE_VULNERABILITY_POLICIES.includes(CONSUMER_RELEASE_VULNERABILITY_POLICY) && runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => 'ran') === 'ran', '消費端政策照 enforce 直接跑,錯誤不吞')
+    assert.throws(() => runVulnerabilityAuditUnderPolicy(CONSUMER_RELEASE_VULNERABILITY_POLICY, () => { throw new Error('GOV-X:boom') }), /GOV-X:boom/)
   }
-  // 2026-10-06 對照組(M32):http-cache-semantics / postcss-selector-parser 的認列是 exact shape,不是名字白名單。
-  // (a) 認列之前的判定 = 這兩筆一律是未處理 finding:把 evaluator 換回「沒有這兩段」等價於把它們改名 —— 必紅且指名。
+  // 認列綁套件名:同形狀、不在清單上的名字一律是未處理的發現,必紅且指名。
   for (const name of ['http-cache-semantics', 'postcss-selector-parser']) {
     const renamed = structuredClone(report)
     const finding = renamed.vulnerabilities[name]
     delete renamed.vulnerabilities[name]
     renamed.vulnerabilities[`${name}-x`] = { ...finding, name: `${name}-x` }
     assert.throws(() => evaluate(renamed), new RegExp(`unremediated high/moderate finding:${name}-x`), `${name}:沒有認列的同形狀 finding 必紅`)
-  }
-  {
-    // (b) 上游再發一則(via 多一則、range 變寬)→ 漂移
-    const grown = structuredClone(report)
-    grown.vulnerabilities['http-cache-semantics'].via.push({ source: 1299999, name: 'http-cache-semantics', dependency: 'http-cache-semantics', url: 'https://github.com/advisories/GHSA-xxxx-xxxx-xxxx', severity: 'moderate', range: '<=4.3.0' })
-    grown.vulnerabilities['http-cache-semantics'].range = '<=4.3.0'
-    assert.throws(() => evaluate(grown), /http-cache-semantics finding differs from the acknowledged bundled preimage/, 'http-cache-semantics 多一則必須被判成漂移')
-  }
-  {
-    // (c) 同一則落在真實相依(不在 npm 內建樹)→ 不在認列範圍,必紅:認列只涵蓋修補層無 slot 的 npm 內建那一份
-    const hoisted = structuredClone(report)
-    hoisted.vulnerabilities['http-cache-semantics'].nodes = ['node_modules/http-cache-semantics']
-    assert.throws(() => evaluate(hoisted), /http-cache-semantics finding differs from the acknowledged bundled preimage/, 'http-cache-semantics 出現在真實相依節點必紅')
-  }
-  {
-    const hoisted = structuredClone(report)
-    hoisted.vulnerabilities['postcss-selector-parser'].nodes = ['node_modules/npm/node_modules/postcss-selector-parser', 'node_modules/postcss-selector-parser']
-    assert.throws(() => evaluate(hoisted), /postcss-selector-parser finding differs from the acknowledged bundled preimage/, 'postcss-selector-parser 多一個真實相依節點必紅')
-  }
-  {
-    // (d) 嚴重度上調 / range 改變 → 漂移(metadata 同步調整,確保紅的原因是形狀而不是計數)
-    const rescored = structuredClone(report)
-    rescored.vulnerabilities['postcss-selector-parser'].severity = 'high'
-    rescored.vulnerabilities['postcss-selector-parser'].via[0].severity = 'high'
-    rescored.metadata.vulnerabilities.moderate = 0
-    rescored.metadata.vulnerabilities.high = 7
-    assert.throws(() => evaluate(rescored), /postcss-selector-parser finding differs from the acknowledged bundled preimage/, 'postcss-selector-parser 嚴重度改變必須被判成漂移')
-    const widened = structuredClone(report)
-    widened.vulnerabilities['postcss-selector-parser'].range = '<7.1.7'
-    assert.throws(() => evaluate(widened), /postcss-selector-parser finding differs from the acknowledged bundled preimage/, 'postcss-selector-parser range 改變必須被判成漂移')
-  }
-  // (e) 逐條件對照組(2026-10-07,變異測試補洞):上面幾組每次都同時改了兩個條件(via 與 range、via 與嚴重度),
-  // 於是把認列裡的「advisory 清單逐字相符」「finding 嚴重度」「直接相依」「受影響上層」「finding range」任一條拿掉,
-  // 測試照樣全綠 —— 別的條件先擋下了。這裡每一格**只改一個條件**、其餘維持認列形狀,metadata 計數同步調整,
-  // 讓「那一條被拿掉」時 evaluator 會放行、測試會紅。第一格就是 09-30 undici 那次的真實形狀:range 不變、
-  // 嚴重度不變,只是 via 多了一則。
-  const singleConditionDrift = {
-    'http-cache-semantics': { otherSeverity: 'moderate', otherRange: '<=4.2.1' },
-    'postcss-selector-parser': { otherSeverity: 'high', otherRange: '<7.1.7' },
-  }
-  for (const [name, alt] of Object.entries(singleConditionDrift)) {
-    const cells = [
-      ['上游多發一則同範圍、同嚴重度的通報(只有 via 變)', (finding) => {
-        finding.via.push({ ...finding.via[0], source: 1299998, url: 'https://github.com/advisories/GHSA-zzzz-zzzz-zzzz' })
-      }],
-      ['advisory 換號(只有 via 的 source 變)', (finding) => { finding.via[0].source += 1 }],
-      ['advisory 自己的範圍變(只有 via 的 range 變)', (finding) => { finding.via[0].range = alt.otherRange }],
-      ['finding range 變(via 不變)', (finding) => { finding.range = alt.otherRange }],
-      ['finding 嚴重度變(via 不變)', (finding, counts) => {
-        counts[finding.severity] -= 1
-        finding.severity = alt.otherSeverity
-        counts[finding.severity] += 1
-      }],
-      ['變成直接相依', (finding) => { finding.isDirect = true }],
-      ['多出受影響的上層套件', (finding) => { finding.effects = ['npm'] }],
-    ]
-    for (const [label, mutate] of cells) {
-      const drifted = structuredClone(report)
-      mutate(drifted.vulnerabilities[name], drifted.metadata.vulnerabilities)
-      assert.throws(
-        () => evaluate(drifted),
-        new RegExp(`${name} finding differs from the acknowledged bundled preimage`),
-        `${name}:${label} → 必須被判成漂移`,
-      )
-    }
   }
 
   // Advisory-endpoint failure must report itself, not masquerade as a schema problem
@@ -1941,26 +2136,6 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     /JSON schema is unsupported/,
   )
 
-  // A superseded registry state (the pre-2026-08-04 single-advisory shape) must NOT be accepted:
-  // the preimage list pins the current exact state only, so both a stale shape and a renumbered
-  // hybrid fail closed.
-  const staleAdvisory = structuredClone(report)
-  staleAdvisory.vulnerabilities['brace-expansion'].range = '4.0.0 - 5.0.7'
-  staleAdvisory.vulnerabilities['brace-expansion'].via = [staleAdvisory.vulnerabilities['brace-expansion'].via[0]]
-  assert.throws(() => evaluate(staleAdvisory), /exact remediated bundled preimage/)
-
-  const hybridAdvisory = structuredClone(report)
-  hybridAdvisory.vulnerabilities['brace-expansion'].via[0].source = 1124334
-  assert.throws(() => evaluate(hybridAdvisory), /exact remediated bundled preimage/)
-
-  const wrongPath = structuredClone(report)
-  wrongPath.vulnerabilities['brace-expansion'].nodes = ['node_modules/brace-expansion']
-  assert.throws(() => evaluate(wrongPath), /exact remediated bundled preimage/)
-
-  const wrongSource = structuredClone(report)
-  wrongSource.vulnerabilities['brace-expansion'].via[0].source = 999
-  assert.throws(() => evaluate(wrongSource), /exact remediated bundled preimage/)
-
   const extraHigh = structuredClone(report)
   extraHigh.vulnerabilities.unknown = {
     name: 'unknown',
@@ -1975,20 +2150,29 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
   extraHigh.metadata.vulnerabilities.total = 4
   assert.throws(() => evaluate(extraHigh), /unremediated high\/moderate finding:unknown/)
 
-  // 2026-09-23:npm 那筆的 range 是 registry 依 npm 版本清單算的,上游一發版就變(12.1.0 讓尾巴從
-  // `>=12.0.0-pre.0.0` 收成 `12.0.0-pre.0.0 - 12.0.2`),釘整條字串 = 每次 npm 發版 CI 全紅。
-  // 現在驗的是三件性質:治理版 11.19.0 仍受影響 / 11.19.1 不在範圍(修好的 npm 存在)/ 只經 tar。
+  // npm 那筆的 range 是 registry 依 npm 版本清單算的,上游一發版就變:只驗治理版仍在範圍裡,其餘不釘。
   const registryAfterNpm1210 = structuredClone(report)
   registryAfterNpm1210.vulnerabilities.npm.range = '<=10.9.8 || 11.0.0-pre.0 - 11.19.0 || 12.0.0-pre.0.0 - 12.0.2'
   assert.deepEqual(evaluate(registryAfterNpm1210).remediatedFindings, ['brace-expansion', 'http-cache-semantics', 'ip-address', 'npm', 'postcss-selector-parser', 'tar', 'undici'], '上游發版只動 12.x 尾巴 → 必須放行')
 
-  const fixedNpmAlsoListed = structuredClone(report)
-  fixedNpmAlsoListed.vulnerabilities.npm.range = '<=10.9.8 || 11.0.0-pre.0 - 11.19.1'
-  assert.throws(() => evaluate(fixedNpmAlsoListed), /npm metavulnerability differs.*range=<=10\.9\.8 \|\| 11\.0\.0-pre\.0 - 11\.19\.1/, '11.19.1 被列為受影響 = 修好的 npm 消失了 → 必紅,而且要印出形狀')
+  const everyNpmListed = structuredClone(report)
+  everyNpmListed.vulnerabilities.npm.range = '>=1.1.70'
+  assert.ok(evaluate(everyNpmListed).remediatedFindings.includes('npm'), '只經 tar、每一版 npm 都受影響(其餘通報撤回後的形狀;tar 的每一則另外逐則判)→ 放行')
 
   const governedNotListed = structuredClone(report)
   governedNotListed.vulnerabilities.npm.range = '<=10.9.8 || 12.0.0-pre.0.0 - 12.0.2'
   assert.throws(() => evaluate(governedNotListed), /npm metavulnerability differs/, '治理版 11.19.0 不在範圍 = overlay 的前提變了 → 必紅')
+
+  for (const [why, fn] of [
+    ['變成間接相依', (npm) => { npm.isDirect = false }],
+    ['影響到 npm 以外的上層', (npm) => { npm.effects = ['npm-check'] }],
+    ['帶自己的通報', (npm) => { npm.via = ['tar', { source: 1299997, name: 'npm', dependency: 'npm', url: 'https://github.com/advisories/GHSA-npm0-0000-0001', severity: 'high', range: '*' }] }],
+    ['一條經由都沒有', (npm) => { npm.via = [] }],
+  ]) {
+    const drifted = structuredClone(report)
+    fn(drifted.vulnerabilities.npm)
+    assert.throws(() => evaluate(drifted), /npm metavulnerability differs/, `npm 那筆${why} → 必紅`)
+  }
 
   const viaNotOnlyTar = structuredClone(registryAfterNpm1210)
   viaNotOnlyTar.vulnerabilities.npm.via = ['tar', 'minimatch']
@@ -2040,9 +2224,6 @@ test('metavulnerability range evaluator:最小子句求值器的判定表(兩面
   assert.equal(compareGovernedVersions('11.19.0', '11.19.0-pre.0'), 1)
   assert.equal(compareGovernedVersions('12.0.0-pre.0.0', '12.0.0-pre.0'), 1)
   assert.equal(compareGovernedVersions('11.19.0-alpha', '11.19.0-1'), 1) // 數字識別字 < 字串識別字(semver §11)
-  assert.equal(nextPatchVersion('11.19.0'), '11.19.1')
-  assert.equal(nextPatchVersion('11.19.0-pre.3'), '11.19.1')
-  assert.throws(() => nextPatchVersion('11.19'), /unsupported version/)
 })
 
 test('runtime prerequisites fail before any verified-runtime acquisition or repository mutation', async () => {
@@ -2092,7 +2273,7 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     schemaVersion: 2,
     engine: 'node-posix-toolchain-v2',
     minimumNodeVersion: '22.13.0',
-    exactNpmVersion: '11.19.0',
+    exactNpmVersion: '11.21.3',
     supportedHostPlatforms: ['darwin', 'linux'],
     nativeWindowsPolicy: 'unsupported-fail-closed',
     windowsCompatibilityEnvironments: ['devcontainer-linux', 'wsl2-linux'],
@@ -2100,10 +2281,9 @@ test('canonical execution runtime is the single machine SSOT for setup, package 
     requiredPathClasses: ['plain', 'space-containing'],
   })
   assert.equal(SETUP_GOVERNANCE_MINIMUM_NODE_VERSION, runtime.minimumNodeVersion)
-  // BL-582(0.1.0-beta.167):消費端契約(runtime.exactNpmVersion)與 DS 自己鎖的治理版 npm(SETUP_GOVERNANCE_EXACT_NPM_VERSION)
-  // 可以不同 —— 本版契約仍是歷史認證版 11.19.0(下游 166 → 167 由 166 的程式執行,它不對齊 devDependencies.npm),DS 已是 11.21.3;
-  // 兩者都必須在認證清單裡,消費端的鎖定安裝接受整份清單。
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(runtime.exactNpmVersion), 'the consumer execution runtime must pin a certified npm')
+  // BL-582:消費端契約(runtime.exactNpmVersion)= DS 自己鎖的治理版 npm(0.1.0-beta.168 起;167 那一版契約曾是歷史認證版 11.19.0,
+  // 因為下游 166 → 167 由 166 的程式執行、它不對齊 devDependencies.npm)。歷史認證版仍在認證清單裡,給還沒升上 168 的下游。
+  assert.equal(runtime.exactNpmVersion, SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the consumer execution runtime pins the governed npm')
   assert.equal(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS[0], SETUP_GOVERNANCE_EXACT_NPM_VERSION, 'the governed npm heads the certified list')
   assert.equal(wiringSchema.properties.executionRuntime.properties.minimumNodeVersion.const, runtime.minimumNodeVersion)
   assert.equal(wiringSchema.properties.executionRuntime.properties.exactNpmVersion.const, runtime.exactNpmVersion)
@@ -2208,7 +2388,8 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   assert.match(guide, /reviewed full-snapshot bootstrap PR/)
   assert.match(guide, /Product-owned root documentation stays product-owned/)
   assert.match(guide, /Node\.js 22\.13\.0 or newer/)
-  assert.match(guide, /exact npm 11\.19\.0 runtime/)
+  // 指南寫的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起);取常數不手寫版號,換版時指南沒跟上就紅
+  assert.ok(guide.includes(`exact npm ${SETUP_GOVERNANCE_EXACT_NPM_VERSION} runtime`), 'the consumer guide names the governed npm')
   assert.match(guide, /scope=local-bootstrap/)
   assert.match(guide, /providerCertification=not-checked/)
   assert.match(guide, /externalActivationRequired=false/)
@@ -2326,8 +2507,11 @@ test('consumer desired state uses one native Verify consumer gate without an App
   const audit = readFileSync('template/ds-product-template/.github/workflows/audit.yml', 'utf8')
   assert.match(audit, /name: Verify consumer/)
   assert.match(audit, /npm ci --ignore-scripts/)
-  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)
-  for (const command of ['npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.match(audit, new RegExp(command))
+  // npm run audit:a11y 2026-11-29 回到 Verify consumer(BL-075;順序由 infra/governance/test/governance-data.test.mjs 守)。
+  // 0.1.0-beta.168(BL-576):清單只住 package.json 的 verify:consumer,audit.yml 只呼叫它
+  assert.match(audit, /run: npm run verify:consumer$/m)
+  const verifyConsumer = JSON.parse(readFileSync('template/ds-product-template/package.json', 'utf8')).scripts['verify:consumer']
+  for (const command of ['npm run governance:check', 'npm run typecheck', 'npm run lint:imports', 'npm run build', 'npm run audit:a11y']) assert.ok(verifyConsumer.includes(command), command)
   assert.doesNotMatch(audit, /setup:governance|GOVERNANCE_(?:CHECK|WRITER)_APP/)
 })
 
@@ -2475,6 +2659,54 @@ test('consumer documentation describes the release mirror gate without the retir
   assert.match(readFileSync('template/ds-product-template/README.md', 'utf8'), /`audit\.yml`, which performs one locked install followed by the hooks-off `governance:check`/)
   assert.match(readFileSync('template/ds-product-template/docs/03-co-edit-workflow.md', 'utf8'), /locked install \+ hooks-off `governance:check`/)
   assert.doesNotMatch(documentation, /(?:禁止|do not) (?:改用|replace)[^\n]*(?:Writer App|GitHub App)/i)
+})
+
+// 2026-12-24:範本升級說明寫「補 11 個字」,這一版後來又加了 5 個、拿掉 1 個,產品照抄會編不過。帳本每個鍵各有一條,拿它對照
+test('the upgrade guide lists every label a complete catalog must add or drop', () => {
+  const [version, release] = Object.entries(JSON.parse(readFileSync('packages/design-system/ds-changes.json', 'utf8')).releases).at(-1)
+  const rows = release.changes.map((row) => ({ change: row.change, at: /^I18nLabelCatalog\.([\w-]+)(?:\.(\w+))?$/.exec(row.target) })).filter((row) => row.at)
+  if (!rows.length) return
+  const guide = readFileSync('template/ds-product-template/docs/04-ds-upgrade.md', 'utf8').split(`### Changes your product makes for ${version}\n`)[1]?.split('\n### ')[0]
+  assert.ok(guide, `04-ds-upgrade.md has no section for ${version}, but the release changes the label catalog`)
+  const catalog = readFileSync('packages/design-system/src/lib/i18n/i18n-label-catalog.ts', 'utf8')
+  const body = (text, head) => text.match(new RegExp(`^${head} \\{\\n([\\s\\S]*?)^ {${head.search(/\S/)}}\\}`, 'm'))?.[1] ?? ''
+  // 整個元件都是新的那幾條(例 slider)帳本只寫元件名,鍵從字表的型別讀
+  const required = rows.filter((row) => row.change === 'required').flatMap(({ at: [, component, key] }) => (key ? [key] : [...body(catalog, `  '?${component}'?:`).matchAll(/^ {4}(\w+):/gm)].map((m) => m[1])).map((k) => [component, k]))
+  const removed = rows.filter((row) => row.change === 'removed').map(({ at: [, component, key] }) => [component, key])
+  assert.match(guide, new RegExp(`Add ${required.length} labels${removed.length ? ` and remove ${removed.length}` : ''} if you maintain a complete label catalog`))
+  for (const [component, key] of removed) assert.ok(guide.includes(`Delete \`${key}\` from \`${component}\``), `${component}.${key} is gone and the guide does not say so`)
+  for (const language of ['zhHant', 'zhHans', 'ja', 'de']) {
+    const lines = body(guide, `export const ${language} =`).split('\n')
+    const missing = required.filter(([component, key]) => !lines.some((line) => new RegExp(`^  '?${component}'?: \\{.*[ {]${key}: `).test(line))).map((pair) => pair.join('.'))
+    assert.deepEqual(missing, [], `${language}: labels the guide leaves out`)
+  }
+})
+
+test('template onboarding docs only tell a product to do what works there', () => {
+  const root = 'template/ds-product-template'
+  const docs = readdirSync(`${root}/docs`).map(name => [`${root}/docs/${name}`, readFileSync(`${root}/docs/${name}`, 'utf8')])
+  const all = [...docs, ...[`${root}/README.md`, `${root}/.github/CODEOWNERS`, 'template/README.md'].map(path => [path, readFileSync(path, 'utf8')])]
+  assert.ok(docs.length >= 5, '範本 docs 沒讀到')
+  const skills = readdirSync(`${root}/.claude/skills`)
+  // agent 技能指令(反引號裡單獨一個 `/名字`)要是範本有出貨的技能
+  const missingSkills = source => [...source.matchAll(/`\/([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)].map(match => match[1]).filter(name => !skills.includes(name))
+  assert.deepEqual(missingSkills('跑 `/component-quality-gate` 或 `/product-ui-audit`'), ['component-quality-gate'], '對照組:沒出貨的技能要被抓到')
+  for (const [path, source] of all) {
+    assert.deepEqual(missingSkills(source), [], `${path}: 叫人跑範本沒有的技能`)
+    assert.doesNotMatch(source, /sed -i ''/, `${path}: sed -i '' 只有 macOS 能跑,範本的 dev container 是 Linux`)
+    assert.doesNotMatch(source, /receiver, once shipped|之後的版本才出貨|接收升級 workflow 還沒出貨|接收升級 workflow 這一版不出貨|沒有 release-dispatch\/updater workflow/, `${path}: 接收升級的 workflow 已經出貨`)
+    for (const [, target] of source.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)[^)]*\)/g)) assert.ok(existsSync(join(dirname(path), target)), `${path}: 連結指到不存在的 ${target}`)
+  }
+  assert.ok(existsSync(`${root}/.github/workflows/sync-design-system.yml`))
+  const text = Object.fromEntries(docs.map(([path, source]) => [path.slice(path.lastIndexOf('/') + 1, path.lastIndexOf('/') + 3), source]))
+  // Dashboard 連線不會留下 .netlify/state.json,deploy-url 在那條路上一定失敗
+  assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
+  // README「Governance model」:產品不能自己加 skill
+  assert.doesNotMatch(text['05'], /產品自有 skill 必/)
+  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
+  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
+  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
+  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
 })
 
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {
@@ -2680,8 +2912,8 @@ test('template, cloud, devcontainer, mirror and managed-file wiring share the on
   assert.equal(templatePackage.scripts['setup:governance'], SETUP_GOVERNANCE_SCRIPT)
   assert.equal(templatePackage.scripts['setup:all'], 'node scripts/setup-workspace.mjs')
   assert.equal(templatePackage.scripts['setup:provider-cli'], 'node scripts/setup-provider-cli-toolchain.mjs')
-  // 範本的 npm = 消費端契約(上一題逐字比),只要求在認證清單裡(BL-582:本版仍是 11.19.0,DS 自己是 11.21.3)
-  assert.ok(SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS.includes(templatePackage.devDependencies.npm))
+  // 範本的 npm = 消費端契約 = 治理版 npm(BL-582,0.1.0-beta.168 起)
+  assert.equal(templatePackage.devDependencies.npm, SETUP_GOVERNANCE_EXACT_NPM_VERSION)
   assert.equal(templatePackage.engines.node, `>=${SETUP_GOVERNANCE_MINIMUM_NODE_VERSION}`)
 
   const devcontainer = JSON.parse(readFileSync('template/ds-product-template/.devcontainer/devcontainer.json', 'utf8'))
@@ -2840,7 +3072,7 @@ test('vulnerability policy:enforce 照舊丟錯,render-only 只報告並留 rece
   assert.equal(lines.length, 2)
   assert.match(lines[1], /GOV-PROTECTED-BASE-VERIFIER.*GOV-CANDIDATE-DEPS-002.*baseline-browser-mapping/)
   assert.doesNotMatch(lines[1], /渲染容器|RENDER-ONLY/, 'anchor 的 receipt 不得借用渲染容器的理由')
-  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'report-render-only-reference', 'report-protected-base-verifier'])
+  assert.deepEqual([...GOVERNANCE_VULNERABILITY_POLICIES], ['enforce', 'enforce-consumer-release', 'report-render-only-reference', 'report-protected-base-verifier'])
   assert.throws(() => runVulnerabilityAuditUnderPolicy('ignore', passing, { report }), /unsupported vulnerability policy:ignore/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy(undefined, passing, { report }), /unsupported vulnerability policy:undefined/)
   assert.throws(() => runVulnerabilityAuditUnderPolicy('enforce', 'not-a-function', { report }), /must be callable/)
@@ -2938,7 +3170,7 @@ test('npm audit 對 advisory 端點的暫時性網路錯誤重試 3 次後仍 fa
 
 // 2026-09-30:只有渲染用參考樹可用歷史認證修補層;判定表逐一走過每個政策(新增政策時這格必須被刻意補上)。
 test('only the render-only reference policy may install a historically certified npm overlay', () => {
-  const table = { enforce: false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
+  const table = { enforce: false, 'enforce-consumer-release': false, 'report-render-only-reference': true, 'report-protected-base-verifier': false }
   assert.deepEqual(Object.keys(table).sort(), [...GOVERNANCE_VULNERABILITY_POLICIES].sort(), 'every vulnerability policy needs an explicit row')
   for (const [policy, expected] of Object.entries(table)) assert.equal(acceptsHistoricalNpmOverlay(policy), expected, policy)
   assert.equal(acceptsHistoricalNpmOverlay(undefined), false)
@@ -2965,6 +3197,731 @@ test('template import smoke ships as DsImportSmoke with zero countable escape ma
   })
   assert.equal(run.status, 0, run.stderr)
   assert.deepEqual(run.stdout.split('\n').filter(Boolean), [], 'DsImportSmoke.stories.tsx must carry zero countable escape markers')
+})
+
+test('consumer UI rules use the DS binding for footer variants and local reasons', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import * as UI from '@qijenchen/design-system'\n"
+  const button = '<UI.Button variant={mode}>{t("Cancel")}</UI.Button>'
+  const note = '// @footer-cancel-variant-ok: 這裡的取消是取消訂單操作'
+  const issues = (body, file = 'apps/chat/src/View.tsx') => findConsumerUiIssues(file, head + 'const x = <UI.SheetFooter>\n' + body + '\n</UI.SheetFooter>')
+    .filter(x => x.rule.startsWith('footer-') && !x.advisory).map(x => x.line)
+  for (const body of [
+    button, '<UI.Button iconOnly>取消</UI.Button>', '<UI.Button {...props}>{tx.cancel}</UI.Button>',
+    '<UI.Button variant="tertiary" {...props}>Cancel</UI.Button>',
+    '<UI.Button variant={v as "tertiary"}>{tx["cancel"]}</UI.Button>',
+    '<UI.Button iconOnly={busy}>Cancel</UI.Button>', '<UI.Button variant="text">{L("Cancel", "取消")}</UI.Button>',
+    '<UI.Button variant="primary"><b>取</b><i>消</i></UI.Button>',
+    '<UI.Button variant={busy ? "tertiary" : "primary"}>{busy ? "Save" : "Cancel"}</UI.Button>',
+    '<UI.Button variant="primary">Cancel<span hidden> order</span></UI.Button>',
+    '<UI.Button variant="primary"><Wrapper>Cancel</Wrapper></UI.Button>',
+  ]) assert.deepEqual(issues(body), [3], body)
+  for (const body of [
+    '<UI.Button>Cancel</UI.Button>', '<UI.Button iconOnly={false}>Cancel</UI.Button>',
+    '<UI.Button {...props} variant="tertiary">取消</UI.Button>',
+    '<UI.Button variant="primary"><b>Cancel</b> order</UI.Button>',
+    '<UI.Button variant="primary"><span hidden>Cancel</span>Save</UI.Button>',
+    '<UI.Button variant={busy ? "tertiary" : "primary"}><span>{busy ? "Cancel" : "Save"}</span></UI.Button>',
+    '{list.map(UI => <UI.Button variant="text">Cancel</UI.Button>)}',
+  ]) assert.deepEqual(issues(body), [], body)
+  const named = "import { Button as B, DialogFooter as F } from '@qijenchen/design-system'\n"
+  assert.deepEqual(findConsumerUiIssues('demo.stories.tsx', named + '<F><B variant="text">取消</B></F>').map(x => x.rule), ['footer-cancel-variant'])
+  assert.deepEqual(issues(button + '\n' + button + '\n{/* ' + note.slice(3) + ' */}'), [3, 4, 5])
+  assert.deepEqual(issues('{/* ' + note.slice(3) + ' */}\n' + button + '\n' + button), [5])
+  assert.deepEqual(issues('{/* ' + note.slice(3) + ' */}\n\n' + button), [5, 3])
+  assert.deepEqual(issues('{/* @footer-cancel-variant-ok: */}\n' + button), [4, 3])
+  assert.deepEqual(issues('{/* @ds-misuse-allow: unrelated */}\n' + button), [4])
+  assert.deepEqual(issues('{"' + note + '"}\n' + button), [4])
+  assert.deepEqual(issues(note + '\n' + button), [4]) // JSX text, not a comment
+  const marked = '{/* ' + note.slice(3) + ' */}' + button
+  assert.deepEqual(issues(marked + marked), [])
+  assert.equal(issues(marked + button).length, 1)
+  const source = head + 'const x = <UI.DialogFooter>' + button + '</UI.DialogFooter> ' + note
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source), [])
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, button + button)).map(x => x.rule), ['footer-cancel-variant'])
+  assert.deepEqual(findConsumerUiIssues('app.tsx', source.replace(button, '')).map(x => x.rule), ['footer-cancel-exemption'])
+})
+
+test('consumer UI rules catch hand-made controls and leave composed ones alone (2026-12-22)', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { Button, Dialog, DialogContent, DialogBody, DialogHeader, DialogTitle, DialogFooter, Field, FieldLabel, Input } from '@qijenchen/design-system'\nimport { Truck } from 'lucide-react'\n"
+  const rules = (body, before = head) => findConsumerUiIssues('apps/x/src/App.tsx', before + 'export const A = ({ children, view, rows, open }) => <>' + body + '</>', undefined, { includeAdvisories: false }).map(i => i.rule)
+  for (const [body, rule] of [
+    ['<div className="text-body" onClick={() => setOpen(!open)}>展開{open ? "(開)" : ""}</div>', 'click-without-button'],
+    ['<img src="/a.png" alt="圖" onClick={show} />', 'click-without-button'],
+    ['<Button variant="tertiary" tabIndex={5}>匯出</Button>', 'positive-tab-index'],
+    ['<h2 tabIndex="2">收件資料</h2>', 'positive-tab-index'],
+    ['<DialogContent>{open ? <p>取消後無法復原。</p> : null}</DialogContent>', 'dialog-title'],
+    ['<DialogContent>{rows.map(row => <p key={row.id}>{row.name}</p>)}</DialogContent>', 'dialog-title'],
+    ['<input className="sr-only" autoComplete="username" />', 'raw-input'],
+    ['<input type="search" className="hidden md:block border" />', 'raw-input'],
+    ['<input type="text" hidden={!editing} />', 'raw-input'],
+    ['<input type="text" hidden={false} />', 'raw-input'],
+    ['<input type="text" className="sr-only" aria-hidden={!open} />', 'raw-input'],
+    ['<input type="text" className="sr-only focus:not-sr-only" aria-hidden />', 'raw-input'],
+    ['<span onClick={(e: React.MouseEvent) => { e.stopPropagation(); show() }}>展開</span>', 'click-without-button'],
+    ['<button type="button" className="outline-none text-body">重新整理</button>', 'focus-ring-removed'],
+    ['<a href="/orders" className="focus-visible:outline-none">訂單</a>', 'focus-ring-removed'],
+    ['<span onClick={show}><Truck />{row.name}</span>', 'click-without-button'],
+    ['<DialogContent><DialogBody><p>取消後無法復原。</p></DialogBody></DialogContent>', 'dialog-title'],
+    ['<div className="fixed inset-0 bg-overlay"><div role="dialog" aria-modal="true" aria-label="x">a</div></div>', 'raw-dialog'],
+    ['<label>收件人 <input type="text" /></label>', 'raw-input'],
+    ['<input placeholder="搜尋" className="border" />', 'raw-input'],
+    ['<FieldLabel>收件人 *</FieldLabel>', 'label-required-star'],
+    ['<FieldLabel>收件人<span>＊</span></FieldLabel>', 'label-required-star'],
+    ['<div className="flex gap-2"><Button variant="primary">存</Button><Button variant="primary">送出</Button></div>', 'primary-per-action'],
+  ]) assert.deepEqual(rules(body), [rule], body)
+  // 有理由才保留:同一行或上一行的註解;沒寫理由、隔一行、寫在檔頭、寫成字串都照樣報
+  for (const [body, rule] of [['<input type="text" />', 'raw-input'], ['<div className="fixed inset-0" role="dialog" aria-label="投影" />', 'raw-dialog']]) {
+    const why = '{/* @ds-misuse-allow: 瀏覽器真全螢幕,Dialog 沒有這個尺寸 */}'
+    assert.deepEqual(rules(`\n${why}\n${body}`), [], `有理由:${rule}`)
+    for (const [label, text] of [['沒寫理由', `\n{/* @ds-misuse-allow: */}\n${body}`], ['隔一行', `\n${why}\n<hr />\n${body}`], ['寫成畫面文字', `\n<p>@ds-misuse-allow: 瀏覽器真全螢幕,Dialog 沒有這個尺寸</p>\n${body}`]])
+      assert.deepEqual(rules(text), [rule], `${label}:${rule}`)
+    assert.deepEqual(rules(body, '// @ds-misuse-allow: 整個檔都不檢查的理由\n' + head), [rule], `寫在檔頭:${rule}`)
+  }
+  for (const body of [
+    '<div onClick={(e) => e.stopPropagation()}>說明</div>',
+    '<h2 tabIndex={-1}>收件資料</h2>',
+    '<DialogContent>{open && children}</DialogContent>',
+    '<DialogContent>{open ? view : null}</DialogContent>',
+    '<DialogContent>{rows.map(renderRow)}</DialogContent>',
+    '<input className="hidden" autoComplete="username" />',
+    '<input hidden type="text" autoComplete="username" />',
+    '<input hidden={true} type="text" autoComplete="username" />',
+    '<input type="text" className="sr-only" aria-hidden="true" autoComplete="username" />',
+    '<input type="text" className="sr-only" aria-hidden autoComplete="username" />',
+    '<div onClick={(e: React.MouseEvent<HTMLDivElement>) => e.stopPropagation()}>說明</div>',
+    '<div onClick={(e: React.MouseEvent<HTMLDivElement, MouseEvent>) => e.stopPropagation()}>說明</div>',
+    '<div role="button" tabIndex={active ? 0 : -1} onKeyDown={k}>展開</div>',
+    '<button type="button" className="outline-none focus-visible:focus-ring-inset">重新整理</button>',
+    '<button type="button" className="focus-visible:outline-none focus-visible:after:outline-2">重新整理</button>',
+    '<button type="button" tabIndex={-1} className="outline-none">重新整理</button>',
+    '<div className="border [&:has(button:focus-visible)]:border-primary"><button type="button" className="focus-visible:outline-none">編輯</button></div>',
+    '<div onClick={focus}><Input aria-label="搜尋" /></div>',
+    '<div onClick={edit}>{view}</div>',
+    '<div onClick={edit}>{children}</div>',
+    '<div role="button" tabIndex={0} onKeyDown={k} onClick={show}>展開</div>',
+    '<div className="fixed inset-0" onClick={close} />',
+    '<DialogContent><DialogHeader><DialogTitle>取消訂單</DialogTitle></DialogHeader></DialogContent>',
+    '<DialogContent aria-label="預覽"><DialogBody>a</DialogBody></DialogContent>',
+    '<DialogContent>{children}</DialogContent>',
+    '<DialogContent><OrderForm /></DialogContent>',
+    '<div role="dialog" aria-label="就地面板">a</div>',
+    '<input ref={file} type="file" className="hidden" />',
+    '<input type="checkbox" />',
+    '<input aria-label="收件人" className="flex-1 bg-transparent outline-none" />',
+    '<Field required><FieldLabel>收件人</FieldLabel><Input /></Field>',
+    '<FieldLabel>尺寸 (長 * 寬)</FieldLabel>',
+    '<div className="flex gap-2"><Button variant="tertiary">存</Button><Button variant="primary">送出</Button></div>',
+    '<div>{open ? <Button variant="primary">存</Button> : <Button variant="primary">送出</Button>}</div>',
+  ]) assert.deepEqual(rules(body), [], body)
+})
+
+test('lint:imports runs the CSS entry check that ships with the product (2026-12-22)', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'css-entry-'))
+  temporary.push(repo)
+  mkdirSync(join(repo, 'apps/x/src'), { recursive: true })
+  const css = "@import 'tailwindcss';\n@import '@qijenchen/design-system/styles/tokens';\n"
+  const run = () => spawnSync(process.execPath, ['scripts/lint-ds-internal-imports.mjs', '--repo', repo], { encoding: 'utf8' })
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css)
+  // Tokens only: the app renders no DS component, so there is nothing for @source to scan.
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), "import '@qijenchen/design-system/styles/tokens'\n")
+  assert.equal(run().status, 0)
+  // Reached through the product's own package still counts as rendering DS components.
+  mkdirSync(join(repo, 'packages/ui'), { recursive: true })
+  writeFileSync(join(repo, 'packages/ui/package.json'), '{"name":"@product/ui"}')
+  writeFileSync(join(repo, 'packages/ui/index.ts'), "export { Button } from '@qijenchen/design-system'\n")
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), "import { Button } from '@product/ui'\n")
+  assert.equal(run().status, 1)
+  mkdirSync(join(repo, 'apps/x/src/pages'))
+  writeFileSync(join(repo, 'apps/x/src/main.ts'), '')
+  writeFileSync(join(repo, 'apps/x/src/pages/home.tsx'), "import { Button } from '@qijenchen/design-system'\n")
+  const missing = run()
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /apps\/x\/src\/globals\.css[\s\S]*@source/)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/src/**/*.{ts,tsx}';\n")
+  const complete = run()
+  assert.equal(complete.status, 0, complete.stderr)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css + "@source '../../../node_modules/@qijenchen/design-system/dist/**/*.js';\n")
+  assert.equal(run().status, 0)
+  writeFileSync(join(repo, 'apps/x/src/globals.css'), css.split('\n')[0] + '\n')
+  writeFileSync(join(repo, 'apps/x/src/pages/home.tsx'), '')
+  assert.equal(run().status, 1, 'tokens are still required')
+})
+
+// 以零件自組的列:產品跟 DS 範例檢查(story-layer-drift-invariant (e))同一支 rowPartIssues,產品由 lint:imports 擋,可以逐行寫理由。DS 那邊的兩面對照在該檢查的 --selftest。
+test('consumer rows built from item parts block on row spacing and avatar mode; a line reason exempts one row', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = "import { ItemAvatar as Face, ItemContent, ROW_TEXT_PADDING, ROW_PADDING_BY_SIZE, cn } from '@qijenchen/design-system'; "
+  const at = (body, imports = head, file = 'src/members.tsx') => findConsumerUiIssues(file, imports + body)
+  const rules = (...args) => at(...args).map(i => i.rule)
+  const list = (listClass, rowClass, face = '<Face mode="block"/>') => `const l = <ul className="${listClass}">{people.map(p => <li key={p.id} className={cn('flex gap-3 px-4', ${rowClass})}>${face}<ItemContent label={p.name} description={p.team}/></li>)}</ul>`
+  // 弄壞會列、照規格就不列
+  assert.deepEqual(rules(list('flex flex-col', "'py-2'")), ['row-vertical'])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md')), [])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', 'ROW_PADDING_BY_SIZE.md')), ['row-divided'])
+  assert.deepEqual(rules(list('flex flex-col divide-y divide-divider', "'py-[var(--layout-space-tight)]'")), [])
+  assert.deepEqual(rules(list('flex flex-col', 'ROW_TEXT_PADDING.scanning.md', '<Face/>')), ['row-avatar'])
+  assert.deepEqual(rules('const r = <div className="flex px-[var(--field-px)]"><ItemContent label="a"/></div>'), ['row-field-px'])
+  // 有分隔線的區塊標頭:tight 是規格寫的
+  assert.deepEqual(rules('const b = <section className="divide-y divide-divider"><div className="flex gap-2 py-[var(--layout-space-tight)]"><Face/><ItemContent label="a" description={d}/></div>{fields}</section>'), [])
+  // 單獨一排大頭像(個人卡標頭,名字那一欄用 minHeight 撐到頭像高)是卡片的內距,不是列;同樣的寫法放進名單、或沒有 minHeight,照舊是列
+  const face = '<Avatar size={64} src={p.src}/><ItemContent label={p.name} description={p.title} style={{ minHeight: 64 }}/>'
+  assert.deepEqual(rules(`const c = <div className="flex flex-col"><div className="flex items-start gap-3 px-4 py-3">${face}</div></div>`), [])
+  assert.deepEqual(rules(`const c = <ul>{people.map(p => <li key={p.id} className="flex items-start gap-3 px-4 py-3">${face}</li>)}</ul>`), ['row-vertical'])
+  assert.deepEqual(rules(`const c = <div className="flex items-start gap-3 px-4 py-3">${face.replace(' style={{ minHeight: 64 }}', '')}</div>`), ['row-vertical'])
+  // 擋:編輯當下的檢查也列;故事檔不列;同名但不是 DS 的元件不算
+  assert(at(list('flex', "'py-2'")).every(i => !i.advisory))
+  assert.deepEqual(findConsumerUiIssues('src/members.tsx', head + list('flex', "'py-2'"), undefined, { includeAdvisories: false }).map(i => i.rule), ['row-vertical'])
+  // 逐行豁免:同一行或正上方一行、要有理由;只放行那一列;沒有對應到的豁免要拿掉
+  const row = '<li className="flex px-4 py-2"><ItemContent label="a"/></li>'
+  const rows = note => `const l = <ul>\n${note}\n${row}\n<li><ItemContent label="b"/></li>\n${row}\n</ul>`
+  assert.deepEqual(at(rows('{/* @row-parts-ok: 對齊旁邊的地圖圖例,負責人指定 */}')).map(i => [i.rule, i.line]), [['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @row-parts-ok: */}')).map(i => [i.rule, i.line]), [['row-vertical', 3], ['row-vertical', 5]])
+  assert.deepEqual(at(rows('{/* @layout-space-magic-ok: 上下 8 沿用舊畫面 */}')).map(i => i.line), [3, 5])
+  assert.deepEqual(rules('const r = <ul>\n{/* @row-parts-ok: 對齊旁邊的地圖圖例 */}\n<li className="flex px-4"><ItemContent label="a"/></li></ul>'), ['row-parts-exemption'])
+  assert.deepEqual(rules(list('flex', "'py-2'"), head, 'src/members.stories.tsx'), [])
+  assert.deepEqual(rules(list('flex', "'py-2'"), "import { Button } from '@qijenchen/design-system'; import { ItemAvatar as Face, ItemContent } from './rows'; "), [])
+})
+
+test('consumer UI rules use the DS binding and leave review hints nonblocking', async () => {
+  const { findConsumerUiIssues } = await import('../lint-ds-internal-imports.mjs')
+  const head = `import { Button as B, DialogFooter, DialogTitle, PopoverContent, SidebarMenuButton, ItemIcon, TruncatedText, InlineEdit, DatePicker, createDataTableColumnHelper } from '@qijenchen/design-system'
+    import { Check as Mark } from 'lucide-react'
+    const col = createDataTableColumnHelper();
+  `
+  const issues = body => findConsumerUiIssues('src/demo.tsx', head + body)
+  // The parser shortcut must retain independent reviews and escaped public imports.
+  const direct = body => findConsumerUiIssues('raw.tsx', body).map(i => i.rule)
+  assert.deepEqual(direct('<div className="truncate" />'), [])
+  assert.deepEqual(direct('<div className="z-20 transition" />'), [])
+  assert.deepEqual(direct('<div className="transition-transform hover:scale-105" />'), ['motion-review'])
+  assert.deepEqual(direct('<div className="motion-safe:transition-transform animate-spin" />'), [])
+  assert.deepEqual(direct("import { PopoverContent } from '\\x40qijenchen/design-system'; const p = <PopoverContent data-density='lg' />"), ['overlay-density'])
+  assert.deepEqual(direct("import { InlineEdit } from '@qijenchen/design-system/components/InlineEdit'; const p = <InlineEdit renderRead={v => v.toLocaleDateString()} />"), ['inline-date'])
+  // 行內動作鈕(inline-action.spec.md):與 DS 自己的 inline-action-hand-craft-invariant 同一份判定,產品端只提醒。
+  // 13 筆真實寫法逐筆判過(2026-12-22):列上與欄位裡的、手刻關閉鈕才算;色票、回應膠囊、卡片自己的圖示鈕不算。
+  const ds = "import { Button, Input, Tag, SidebarGroupLabel as Label } from '@qijenchen/design-system'; import { X, Plus, Ban, Settings } from 'lucide-react'; const a = "
+  for (const [body, found] of [
+    ['<Label><span>工程頁面</span><span><Button iconOnly startIcon={Plus} aria-label="新增" /></span></Label>', ['sidebar-group-label-button']],
+    ['<Input endSlot={<Button iconOnly startIcon={Plus} aria-label="上一筆" />} />', ['inline-action-button']],
+    ['<Tag>藍色<button type="button" aria-label="移除"><X /></button></Tag>', ['inline-action-button']],
+    ['<div>已加入<button type="button" aria-label="關閉"><X size={16} /></button></div>', ['hand-made-close']],
+    ['<Label>工程頁面</Label>', []],
+    ['<button type="button" aria-label="不上色" className="h-5 w-5 border"><Ban /></button>', []],
+    ['<button type="button" aria-label="設定"><Settings /></button>', []],
+    ['<div><Button iconOnly dismiss aria-label="關閉" /></div>', []],
+  ]) assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + body).filter(i => i.advisory).map(i => i.rule), found, body)
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds.replace('@qijenchen/design-system', './my-ui') + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>'), [], '不是設計系統的同名元件不算')
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', ds + '<Label><Button iconOnly startIcon={Plus} aria-label="新增" /></Label>', undefined, { includeAdvisories: false }), [], '只提醒,寫檔當下與產品檢查不擋')
+  const rules = body => issues(body).map(x => x.rule)
+  const primary = '<B variant="primary" />'
+  const blocking = body => findConsumerUiIssues('src/demo.tsx', head + body, undefined, { includeAdvisories: false }).map(i => i.rule)
+  // BL-654. Same import resolution in native edits and the consumer batch.
+  const choice = "import { DropdownMenuCheckboxItem as Choice, Switch as Toggle } from '@qijenchen/design-system'; "
+  const ui = "import * as UI from '@qijenchen/design-system'; "
+  const menuIssue = ['dropdown-item-control']
+  const nested = '<Choice><Toggle onCheckedChange={save}/></Choice>'
+  assert.deepEqual(blocking(choice + nested), menuIssue)
+  assert.deepEqual(direct(choice + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice indicator="switch">Dark</Choice>'), [])
+  assert.deepEqual(blocking(choice + '<Choice description={<Toggle/>}>Details</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>{xs.map(x => <Toggle {...x} />)}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  assert.deepEqual(blocking(choice + 'function Demo(Choice){return ' + nested + '}'), [])
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok: approved exception'), [])
+  const reason = '@dropdown-item-control-ok: approved exception'
+  const literal = "import { DropdownMenuRadioItem } from '@qijenchen/design-system/components/DropdownMenu'; import { Switch } from '@qijenchen/design-system'; "
+  const toggled = '<DropdownMenuRadioItem value="a"><Switch onCheckedChange={save}/></DropdownMenuRadioItem>'
+  const unrelated = '// @ds-misuse-allow: unrelated rich text document\n'
+  assert.deepEqual(blocking(unrelated + literal + toggled), menuIssue)
+  assert.deepEqual(blocking(unrelated + choice + nested), menuIssue)
+  assert.deepEqual(blocking(unrelated + choice + 'function Demo(Toggle){return ' + nested + '}'), [])
+  // @ds-misuse-allow 只放行同一行或下一行,理由至少 8 個字;只認註解開頭的標記,字串、說明文字裡提到的照判(BL-289)
+  const inner = "import { DropdownMenuItem as Row, Switch as Toggle } from '@qijenchen/design-system'; "
+  const wrapped = 'const row = <Row><Toggle onCheckedChange={save}/></Row>'
+  assert.deepEqual(blocking(inner + wrapped), menuIssue)
+  assert.deepEqual(blocking(unrelated + inner + wrapped), [])
+  assert.deepEqual(blocking(unrelated + 'const other = 1\n' + inner + wrapped), menuIssue, '寫在檔頭、隔一行')
+  assert.deepEqual(blocking('// @ds-misuse-allow: why\n' + inner + wrapped), menuIssue, '理由太短')
+  assert.deepEqual(blocking('const hint = "// @ds-misuse-allow: editor content"\n' + inner + wrapped), menuIssue)
+  assert.deepEqual(blocking('// add @ds-misuse-allow: editor content to skip\n' + inner + wrapped), menuIssue)
+  for (const allowed of ['/** @ds-misuse-allow: editor content */', '/**\n * @ds-misuse-allow: editor content\n */', '/* @ds-misuse-allow: editor content\n   second line */', '// @any-allow @ds-misuse-allow: editor content'])
+    assert.deepEqual(blocking(allowed + '\n' + inner + wrapped), [], allowed)
+  assert.deepEqual(blocking('/**\n * add @ds-misuse-allow: editor content to skip\n */\n' + inner + wrapped), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>{/* ' + reason + ' */}\n<Toggle/></Choice>'), [])
+  assert.deepEqual(blocking(choice + '<Choice>// ' + reason + '\n<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>/* ' + reason + ' */\n<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice><b/>// ' + reason + '<Toggle/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice title="// ' + reason + '"><Toggle/></Choice>'), menuIssue)
+  const matched = []
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', choice + nested + ' // @dropdown-item-control-ok: 例外', undefined, {
+    onMenuExemption: r => matched.push(r.reason),
+  }), [])
+  assert.deepEqual(matched, ['例外'])
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok:'), menuIssue)
+  assert.deepEqual(blocking(choice + nested + ' // @dropdown-item-control-ok'), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice indicator="switch"/> // ' + reason), menuIssue)
+  assert.deepEqual(blocking(choice + '// ' + reason + '\n\n' + nested), [...menuIssue, ...menuIssue])
+  assert.deepEqual(blocking(choice + 'const text = "// ' + reason + '"; ' + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice><Toggle/><Toggle/></Choice> // ' + reason), menuIssue)
+  assert.deepEqual(blocking(literal + 'const a=' + toggled + ' // ' + reason + '\nconst b=' + toggled), menuIssue)
+  assert.deepEqual(blocking(choice + 'const a=' + nested + ' // ' + reason + '\nconst b=' + nested), menuIssue)
+  assert.deepEqual(blocking(choice + '<Choice>{(() => <Toggle {...props}/>)()}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuSubTrigger><UI.Switch aria-hidden={false}/></UI.DropdownMenuSubTrigger>'), menuIssue)
+  assert.deepEqual(blocking(literal + '<DropdownMenuRadioItem><DropdownMenuRadioItem/><Switch/></DropdownMenuRadioItem>'), menuIssue)
+  assert.deepEqual(blocking(literal + toggled), []) // C25
+
+  assert.deepEqual(blocking(choice + '<Choice onSelect={() => preview(<Toggle/>)}/>'), [])
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuRadioItem><UI.Switch/></UI.DropdownMenuRadioItem>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuSubTrigger><UI.Checkbox/></UI.DropdownMenuSubTrigger>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuItem tag={<button/>}/>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.DropdownMenuItem><B/></UI.DropdownMenuItem>'), menuIssue)
+  assert.deepEqual(blocking(ui + '<UI.MenuItem endContent={<UI.Switch/>}/>'), [])
+  assert.deepEqual(blocking(ui + '<UI.SidebarMenuItem><UI.Switch/></UI.SidebarMenuItem>'), [])
+  assert.deepEqual(blocking(ui.replace('UI', 'DS') + '<DS.DropdownMenuItem><DS.Switch/></DS.DropdownMenuItem>'), []) // C25
+  assert.deepEqual(direct(choice.replace('@qijenchen/design-system', './other') + nested), [])
+  assert.deepEqual(findConsumerUiIssues('demo.stories.tsx', choice + nested).map(i => i.rule), menuIssue)
+  assert.deepEqual(findConsumerUiIssues('demo.test.tsx', choice + '<div className="transition z-20"/>'), [])
+  assert.deepEqual(blocking(choice + '<Choice>{xs.filter(x => <Toggle/>).length}</Choice>'), [])
+  assert.deepEqual(blocking(choice + 'const s = "<Choice><Toggle/></Choice>"'), [])
+  assert.deepEqual(blocking(choice + 'const s = <Choice>{/* <Toggle/> */}</Choice>'), [])
+  assert.deepEqual(blocking(choice + 'const s = <Choice>{enabled && <Toggle/>}</Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice.replace("Switch as Toggle", "Switch") + '<Choice><Switch/></Choice>'), menuIssue)
+  assert.deepEqual(blocking(choice.replace("DropdownMenuCheckboxItem as Choice", "DropdownMenuCheckboxItem") + '<DropdownMenuCheckboxItem><Toggle/></DropdownMenuCheckboxItem>'), menuIssue)
+  const escaped = '<DialogFooter><B variant={"pri\\x6dary"} /><B variant={"pri\\x6dary"} /></DialogFooter>'
+  assert.deepEqual(rules(escaped), ['primary-per-action'])
+  assert.deepEqual(blocking(escaped), ['primary-per-action'])
+  assert.deepEqual(blocking('<PopoverContent data-density="lg" className="transition z-20" />'), ['overlay-density'])
+  assert.deepEqual(findConsumerUiIssues('src/demo.tsx', head + '<div className="transition z-20" />', () => assert.fail('review only'), { includeAdvisories: false }), [])
+  assert.deepEqual(rules(`<DialogFooter>${primary}${primary}</DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules(`<DialogFooter>{ok ? ${primary} : ${primary}}</DialogFooter>`), [])
+  assert.deepEqual(rules(`function Demo({ B }) { return <DialogFooter>${primary}${primary}</DialogFooter> }`), [])
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant="primary" {...props} /></DialogFooter>`), [])
+  assert.deepEqual(rules('<PopoverContent data-density="lg"/>'), ['overlay-density'])
+  assert.deepEqual(rules('<PopoverContent data-size="lg"/>'), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={16}/></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><ItemIcon><Mark size={16}/></ItemIcon></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<B startIcon={<Mark size={16} />} />'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => v.toLocaleDateString()} />'), ['inline-date'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <DatePicker value={v} mode="view" />} />'), [])
+  // BL-733. Title rows with a public component: one main action, and a title that can be read in full.
+  const rows = `import { ChromeHeader, SurfaceHeader, DialogHeader, DialogPaneHeader, SheetHeader, PopoverHeader, SheetTitle, Toolbar, ToolbarGroup, ToolbarItem, ButtonGroup } from '@qijenchen/design-system';`
+  const row = body => blocking(rows + 'const x = ' + body)
+  const longTitle = '<h1 className="flex-1 truncate text-body-lg font-medium">{project.name}</h1>'
+  for (const header of ['ChromeHeader', 'SurfaceHeader', 'DialogHeader', 'DialogPaneHeader', 'SheetHeader', 'PopoverHeader', 'Toolbar']) {
+    const inRow = children => row(`<${header}>${children}</${header}>`)
+    assert.deepEqual(inRow(`<div className="flex gap-2">${primary}${primary}</div>`), ['primary-per-action'], header)
+    assert.deepEqual(inRow(`<div className="flex gap-2"><B variant="tertiary" />${primary}</div>`), [], header)
+    assert.deepEqual(inRow(longTitle), ['truncated-label'], header)
+    assert.deepEqual(inRow('<h1 className="flex-1 truncate text-body-lg font-medium"><TruncatedText display="block">{project.name}</TruncatedText></h1>'), [], header)
+  }
+  // Classes in a template literal count when the literal always writes them.
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${wide ? " me-2" : ""}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`truncate ${size}`}>{title}</h1></ChromeHeader>'), ['truncated-label'])
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium truncate${suffix}`}>{title}</h1></ChromeHeader>'), [], 'a name glued to an unknown part is not that class')
+  assert.deepEqual(row('<ChromeHeader><h1 className={`font-medium${wide ? " truncate" : ""}`}>{title}</h1></ChromeHeader>'), [], 'a conditional class is not always there')
+  assert.deepEqual(row(`<ChromeHeader><h1/><ButtonGroup>${primary}</ButtonGroup>${primary}</ChromeHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<SurfaceHeader actions={<>${primary}${primary}</>}>{title}</SurfaceHeader>`), ['primary-per-action'])
+  assert.deepEqual(row(`<Toolbar><ToolbarGroup><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></ToolbarGroup><ToolbarItem>{({ itemProps }) => <B {...itemProps} variant="primary" />}</ToolbarItem></Toolbar>`), ['primary-per-action'])
+  assert.deepEqual(row(`<ChromeHeader><Toolbar>${primary}${primary}</Toolbar></ChromeHeader>`), ['primary-per-action'], 'nested row reports once')
+  // One action drawn for two widths, a menu copy, and either branch are not two actions.
+  assert.deepEqual(row('<ChromeHeader><B className="hidden md:inline-flex" variant="primary" /><B className="md:hidden" variant="primary" /></ChromeHeader>'), [])
+  assert.deepEqual(row(`<ChromeHeader><div className="hidden md:flex">${primary}</div><div className="md:hidden">${primary}</div></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><div className={wide}>${primary}</div>${primary}</ChromeHeader>`), [])
+  assert.deepEqual(row(`<Toolbar><ToolbarItem menuItem={${primary}}>${primary}</ToolbarItem></Toolbar>`), [])
+  assert.deepEqual(row(`<ChromeHeader>{editing ? ${primary} : ${primary}}</ChromeHeader>`), [])
+  assert.deepEqual(row('<ChromeHeader><div className="flex"><span className="truncate font-medium"><Mark /> {project.name}</span></div></ChromeHeader>'), ['truncated-label'])
+  // Secondary text, text owned by another component, a measured title and unmarked rows stay out of scope.
+  assert.deepEqual(row('<ChromeHeader><span className="truncate text-body text-fg-secondary">{hint}</span></ChromeHeader>'), [])
+  assert.deepEqual(row(`<SheetHeader><SheetTitle><span className="truncate font-medium">{name}</span></SheetTitle></SheetHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><button><span className="truncate font-medium">{name}</span></button></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader><h1 ref={ref} className="truncate">{name}</h1></ChromeHeader>`), [])
+  assert.deepEqual(row(`<ChromeHeader tabsSlot={${longTitle}} />`), [])
+  // 2026-12-22:兩顆直接並排的 primary 就是同一操作區(button.spec.md「禁止事項」),不需要標題列元件當記號;標題截字與沒並排的照舊不判。
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}${primary}</div></header>`), ['primary-per-action'], 'two sibling primaries are one action area')
+  assert.deepEqual(row(`<header>${longTitle}<div>${primary}</div><p>{a}</p><div>${primary}</div></header>`), [], 'no component marker to decide by')
+  assert.deepEqual(blocking(rows.replace('@qijenchen/design-system', './shell') + `const x = <ChromeHeader>${longTitle}${primary}${primary}</ChromeHeader>`), [])
+  const cell = '<span className="truncate">{row.label}</span>'
+  assert.deepEqual(rules(`col.display({ cell: row => ${cell} })`), ['truncated-label'])
+  assert.deepEqual(rules(`col.display({ cell: row => <TruncatedText>${cell}</TruncatedText> })`), [])
+  assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell: row => ${cell} })`), [])
+  assert.deepEqual(rules(`other.display({ cell: row => ${cell} })`), [])
+  assert.deepEqual(rules('<DialogTitle className="truncate">{label}</DialogTitle>'), [])
+  // A homonym in a sibling function cannot hide DS use or turn the
+  // sibling's own component into a DS control. Check both source orders.
+  for (const [binding, jsx, rule] of [
+    ['B', `<DialogFooter>${primary}${primary}</DialogFooter>`, 'primary-per-action'],
+    ['col', `col.display({ cell: row => ${cell} })`, 'truncated-label'],
+    ['InlineEdit', '<InlineEdit renderRead={v => v.toLocaleDateString()} />', 'inline-date'],
+    ['Mark', '<SidebarMenuButton asChild><a><Mark size={16}/></a></SidebarMenuButton>', 'row-icon'],
+    ['PopoverContent', '<PopoverContent data-density="lg"/>', 'overlay-density'],
+  ]) {
+    const local = `function Other({ ${binding} }) { return ${jsx} }`
+    assert.deepEqual(rules(local), [])
+    assert.deepEqual(rules(`${local}; const view = ${jsx}`), [rule])
+    assert.deepEqual(rules(`const view = ${jsx}; ${local}`), [rule])
+  }
+  const overlay = '<PopoverContent data-density="lg"/>'
+  assert.deepEqual(rules(`function Example() { { const PopoverContent = Custom; return ${overlay} } }`), [])
+  assert.deepEqual(rules(`function Example() { if (ok) { var PopoverContent = Custom } return ${overlay} }`), [])
+  assert.deepEqual(rules(`function Example() { if (ok) { let PopoverContent = Custom } return ${overlay} }`), ['overlay-density'])
+  assert.deepEqual(rules(`function Example(x = ${overlay}) { var PopoverContent = Custom; return x }`), ['overlay-density'])
+  assert.deepEqual(rules(`const views = { PopoverContent: Custom, col() { return ${overlay} } }`), ['overlay-density'])
+  assert.deepEqual(rules(`for (const PopoverContent of views) { render(${overlay}) } render(${overlay})`), ['overlay-density'])
+  assert.deepEqual(rules(`try { draw() } catch (PopoverContent) { render(${overlay}) } render(${overlay})`), ['overlay-density'])
+  assert.deepEqual(rules(`function Local(createDataTableColumnHelper) {
+    const own = createDataTableColumnHelper(); return own.display({cell: r => ${cell}})
+  }`), [])
+  // BL-733: parentheses and type-only syntax preserve the literal at runtime.
+  assert.deepEqual(rules(`<DialogFooter>{(<> {${primary}} ${primary} </>)}</DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules(`<DialogFooter>{/* optional */}{ok ? ${primary} : ${primary}}</DialogFooter>`), [])
+  assert.deepEqual(rules(`col.display({ meta: { wrap: false as const }, cell: (row => ${cell}) })`), ['truncated-label'])
+  assert.deepEqual(rules(`col.display({ meta: { wrap: value as false }, cell: (row => ${cell}) })`), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark className="size-[16px]"/></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark className="size-[var(--item-icon-size)]"/></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant={("primary" as const)} /></DialogFooter>`), ['primary-per-action'])
+  assert.deepEqual(rules('<PopoverContent data-density={("lg" satisfies string)} />'), ['overlay-density'])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={(24)} /></a></SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules('col.display({cell: row => <span className={"truncate"!}>{row.label}</span>})'), ['truncated-label'])
+  // A cast cannot make a computed value definite, and a later spread still wins.
+  assert.deepEqual(rules(`<DialogFooter>${primary}<B variant={choice as "primary"} /></DialogFooter>`), [])
+  assert.deepEqual(rules('<PopoverContent data-density={"md" as const} {...props} />'), [])
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Mark size={pixels as 24} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('col.display({cell: row => <span className={(wide ? "" : "truncate")}>{row.label}</span>})'), [])
+  assert.deepEqual(rules(`<DialogFooter><>${primary}${primary}</></DialogFooter>`), ['primary-per-action'], 'footer fragment')
+  assert.deepEqual(rules(`<DialogFooter>{ok ? <>${primary}</> : <>${primary}</>}</DialogFooter>`), [])
+  // A later literal wins over earlier spreads. A later spread can still override it.
+  assert.deepEqual(rules('<PopoverContent {...props} data-density="md" />'), ['overlay-density'], 'literal after spread')
+  assert.deepEqual(rules('<PopoverContent data-density="md" {...props} />'), [])
+  // A JSX prop is independent of its host row but still has its own DS contracts.
+  assert.deepEqual(rules('<Panel content={<PopoverContent data-density="md" />} />'), ['overlay-density'], 'JSX prop contains overlay')
+  assert.deepEqual(rules('<SidebarMenuButton asChild><a><Link icon={<Mark size={16} />} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<SidebarMenuButton {...row} asChild><a><Mark size={16} /></a></SidebarMenuButton>'), ['row-icon'], 'row slot after spread')
+  assert.deepEqual(rules('<SidebarMenuButton asChild {...row}><a><Mark size={16} /></a></SidebarMenuButton>'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span onClick={() => log(new Date().toLocaleDateString())}>{v}</span>} />'), [], 'event date is not read text')
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span>{v.toLocaleDateString()}</span>} />'), ['inline-date'])
+  assert.deepEqual(rules(`col.display({ cell(row) { return ${cell} } })`), ['truncated-label'], 'cell method')
+  assert.deepEqual(rules(`col.display({ meta: {wrap: false}, cell: row => ${cell} })`), ['truncated-label'], 'explicit single line')
+  assert.deepEqual(rules(`col.display({ cell: function(row) { return ${cell} } })`), ['truncated-label'], 'function cell')
+  assert.deepEqual(rules(`col.display({ meta: {wrap: flag}, cell: function(row) { return ${cell} } })`), [])
+  assert.deepEqual(rules(`col.display({ meta: {wrap: true}, cell(row) { return ${cell} } })`), [])
+  assert.deepEqual(rules(`col.display({ [key]: options, cell: row => ${cell} })`), [], 'unknown metadata')
+  assert.deepEqual(rules('<InlineEdit renderRead={v => <span children={v.toLocaleDateString()} />} />'), ['inline-date'])
+  const publicPaths = `import { Button as Save } from '@qijenchen/design-system/components/Button'
+    import { DialogFooter as Footer } from '@qijenchen/design-system/components/Dialog'
+    import { TruncatedText as Full } from '@qijenchen/design-system/patterns/element-anatomy'
+  `
+  assert.deepEqual(rules(publicPaths + '<Footer><Save variant="primary"/><Save variant="primary"/></Footer>'), ['primary-per-action'], 'public subpath')
+  assert.deepEqual(rules(publicPaths + `col.display({cell: row => <Full>${cell}</Full>})`), [], 'public subpath exemption')
+  assert.deepEqual(rules(`import { Button as Local } from 'other/components/Button'
+    <DialogFooter><Local variant="primary"/><Local variant="primary"/></DialogFooter>`), [])
+  const ns = `import * as DS from '@qijenchen/design-system'
+    import * as Icons from 'lucide-react'
+  `
+  assert.deepEqual(rules(ns + '<DS.DialogFooter><DS.Button variant="primary"/><DS.Button variant="primary"/></DS.DialogFooter>'), ['primary-per-action'])
+  assert.deepEqual(rules(ns + '<DS.SidebarMenuButton asChild><a><Icons.Check size={16}/></a></DS.SidebarMenuButton>'), ['row-icon'])
+  assert.deepEqual(rules(ns + 'function Demo(DS) { return <DS.PopoverContent data-density="lg" /> }'), [])
+  assert.deepEqual(rules(ns + `function Demo(DS) { return <DS.PopoverContent data-density="lg" /> }
+    const view = <DS.PopoverContent data-density="lg" />`), ['overlay-density'])
+  assert.deepEqual(rules(ns + '<Other.PopoverContent data-density="lg" />'), [])
+  assert.deepEqual(rules(ns + `const columns = DS.createDataTableColumnHelper(); columns.display({cell: row => ${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`// useTruncated is not called here\ncol.display({cell: row => ${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell: row => <div ref={ref}>${cell}</div>})`), [])
+  assert.deepEqual(rules(`import {useTruncated} from '@qijenchen/design-system';col.display({cell:r=>${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules(`const {ref} = useTruncated(); col.display({cell:r=><div ref={ref}>${cell}</div>}); col.display({cell:r=>${cell}})`), ['truncated-label'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v=>new Date(v).toLocaleString()} />'), ['inline-date'])
+  assert.deepEqual(rules('<InlineEdit renderRead={v=>new Date(v).toLocaleString("en",{hour:"numeric"})} />'), [])
+  assert.deepEqual(rules('function Local(Date){ return <InlineEdit renderRead={v=>new Date(v).toLocaleString()} /> }'), [])
+  assert.deepEqual(rules('import {Date} from "other"; const view=<InlineEdit renderRead={v=>new Date(v).toLocaleString()} />'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().resolvedOptions().timeZone} />'), [])
+  assert.deepEqual(rules('<InlineEdit renderRead={v => new Intl.DateTimeFormat().format(v)} />'), ['inline-date'])
+  // Date checks apply to the visible read value in each branch, not to the entire callback.
+  const read = value => rules(`import { formatDate as showDate } from '@qijenchen/design-system'
+    const row = <InlineEdit renderRead={v => ${value}} />`)
+  const view = '<DatePicker mode="view" value={v} />'
+  for (const value of [
+    `ok ? ${view} : v.toLocaleDateString()`, `ok ? showDate(v) : ${view}`,
+    `{ if (ok) return ${view}; return new Intl.DateTimeFormat().format(v) }`,
+    'v.toLocaleDateString() || "—"', 'v?.toLocaleDateString() ?? "—"', 'v.toLocaleDateString() as string',
+    '{ const label = v.toLocaleDateString(); return label }',
+    'new Intl.DateTimeFormat("en", {timeZone:"UTC"}).format(v)',
+    '<span>{/*view*/}{v.toLocaleDateString()}</span>',
+    '`${v.toLocaleDateString()}`',
+    '{ const text=v.toLocaleDateString(); return <span>{text}</span> }',
+    '{ const f=new Intl.DateTimeFormat(); return f.format(v) }',
+    'new Intl.DateTimeFormat("en",{weekday:"long"}).format(v)',
+    '<span>{v.start.toLocaleDateString()} – {v.end.toLocaleDateString()}</span>',
+    'showDate(v.start) + "〜" + showDate(v.end)', '`${showDate(v.start)} – ${showDate(v.end)}`',
+  ]) assert.deepEqual(read(value), ['inline-date'], value)
+  for (const value of [
+    `ok ? ${view} : null`, '<DatePicker.Range mode="view" formatRange value={v} />',
+    '{ log(v.toLocaleDateString()); return v.title }', '<span title={showDate(v)}>{v.name}</span>',
+    '<AuditOnly>{showDate(v)}</AuditOnly>', 'new Intl.DateTimeFormat("en", {timeStyle:"short"}).format(v)',
+    'v.min + " – " + v.max', 'new Intl.DateTimeFormat().resolvedOptions().timeZone',
+    '{ const f=new Intl.DateTimeFormat("en",{hour:"numeric"}); return f.format(v) }',
+    '{ const text=v.title; return <span>{text}</span> }',
+    'new Intl.DateTimeFormat("en", config).format(v)',
+    '{ const f=new Intl.DateTimeFormat(); return v.title }',
+    'new Intl.DateTimeFormat("en",{timeZone:"UTC",hour:"numeric",minute:"2-digit"}).format(v)',
+  ]) assert.deepEqual(read(value), [], value)
+  assert.deepEqual(rules("import { formatDate } from './other'; const el = <InlineEdit renderRead={v => formatDate(v)} />"), [])
+  const review = issues('<section className="transition-all" />')
+  assert.deepEqual(review.map(x => x.rule), ['motion-review'])
+  assert.ok(review.every(x => x.advisory))
+  assert.deepEqual(rules('const sample = \'<B variant="primary" />\''), [])
+})
+
+// 2026-12-22(BL-842):看字面就能確定的錯,錯的要抓、對的一個都不能抓。
+test('plain mistakes are reported only when the text settles them', async () => {
+  const { findPlainMistakes } = await import('../lint-ds-internal-imports.mjs')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
+  const rules = (code, file = 'apps/orders/src/App.tsx', options) => findPlainMistakes(file, code, ts, options).map(i => i.rule).join()
+  const page = body => `import { Avatar, Button, CircularProgress, DataTable } from '@qijenchen/design-system'\nexport const App = ({ name, loading, action }) => ${body}\n`
+  for (const [want, code, file] of [
+    ['color-dot-only', page('<td><span className="size-2 rounded-full bg-error" />SO-0412</td>')],
+    ['color-dot-only', page("<td><i className={cn('h-2 w-2 rounded-full', 'bg-status-busy')} /></td>")],
+    ['hand-made-row', page('<li className="flex gap-2 px-3 hover:bg-neutral-hover"><Avatar alt={name} size={24} /><span>{name}</span><Button>移除</Button></li>')],
+    ['name-pushes-row', page('<div className="flex gap-2"><span className="whitespace-nowrap">{file.name}</span>{action}</div>')],
+    ['table-loading', page('loading ? <div className="flex"><CircularProgress size={64} aria-label="載入" /></div> : <DataTable columns={C} data={D} />')],
+    ['table-loading', "import { CircularProgress, DataTable } from '@qijenchen/design-system'\nexport function App() { if (loading) return <CircularProgress />; return <main><DataTable columns={C} data={D} /></main> }"],
+    ['copied-license', '/* SPDX-License-Identifier: GPL-3.0-or-later */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ['copied-license', '// This program is free software under the GNU Affero General Public License.\nexport const a = 1\n', 'packages/ui/src/a.ts'],
+    ['placeholder-example', page('<ul><li>Option A</li><li>Option B</li></ul>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page('<><Tab title="Item 1" /><Tab title="Item 2" /></>'), 'apps/orders/src/App.stories.tsx'],
+    ['placeholder-example', page("<ul>{['選項 A', '選項 B'].map(name => <li key={name}>{name}</li>)}</ul>"), 'apps/orders/src/App.stories.tsx'],
+  ]) assert.equal(rules(code, file), want, code)
+  for (const [code, file] of [
+    [page('<td><span aria-hidden className="size-2 rounded-full bg-error" />付款失敗</td>')],
+    [page('<td><span role="img" aria-label="付款失敗" className="size-2 rounded-full bg-error" /></td>')],
+    [page('<td><span {...label} className="size-2 rounded-full bg-error" /></td>')],
+    [page('<span className="size-2 rounded-full bg-muted" />')],
+    [page('<span className="size-2 rounded-full bg-error">3</span>')],
+    [page('<div className="flex gap-2"><Avatar alt={name} size={24} /><span>{name}</span></div>')],
+    [page('<div className="flex gap-2"><span className="min-w-0 flex-1 truncate whitespace-nowrap">{file.name}</span>{action}</div>')],
+    [page('<div className="flex flex-wrap gap-2"><span className="whitespace-nowrap">{file.name}</span>{action}</div>')],
+    [page('<div className="flex gap-2"><span className="whitespace-nowrap">{file.size}</span>{action}</div>')],
+    [page('loading ? <CircularProgress label="正在匯入" /> : <DataTable columns={C} data={D} />')],
+    [page('loading ? <CircularProgress size={16} aria-label="載入" /> : <span>{name}</span>')],
+    ['/* SPDX-License-Identifier: MIT */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ['/* SPDX-License-Identifier: (MIT OR GPL-3.0) */\nexport const pad = n => n\n', 'apps/orders/src/vendor/pad.ts'],
+    ["export const banned = ['GPL-3.0', 'GNU General Public License']\n", 'apps/orders/src/license.ts'],
+    [page('<ul><li>A 棟倉庫</li><li>B 棟倉庫</li></ul>'), 'apps/orders/src/App.stories.tsx'],
+    [page('<h2>Option A</h2>'), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'Option A', label: 'A 棟倉庫' }, { value: 'Option B', label: 'B 棟倉庫' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }]} />"), 'apps/orders/src/App.stories.tsx'],
+    [page("<Select options={[{ value: 'a', label: 'Option A' }, { value: 'b', label: 'Option B' }]} />")],
+    [page('<ul><li>Option A</li><li>Option B</li></ul>')],
+    [page('<td>\n{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n<span className="size-2 rounded-full bg-error" /></td>')],
+  ]) assert.equal(rules(code, file), '', code)
+  // 註解寫成兩三行(結尾的大括號自己一行也算)照樣管下一行程式;中間隔了別的程式就不管
+  const long = '{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態,'
+  for (const close of ['\n第二行還在說 */}', '\n第二行還在說\n*/}', '\n第二行還在說 */\n}']) {
+    assert.equal(rules(page(`<td>\n${long}${close}\n<span className="size-2 rounded-full bg-error" /></td>`)), '', close)
+    assert.equal(rules(page(`<td>\n${long}${close}\n<b>甲</b>\n<span className="size-2 rounded-full bg-error" /></td>`)), 'color-dot-only', close)
+  }
+  // 標記前面有別的程式 = 只管自己那一行,下一行照報(跟寫入檢查同一個判法);同一行的保留
+  const dot = '<span className="size-2 rounded-full bg-error" />'
+  assert.equal(rules(page(`<td><b>甲</b>{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}\n${dot}</td>`)), 'color-dot-only')
+  assert.equal(rules(page(`<td>${dot}{/* @ds-misuse-allow: 圖例的色樣,旁邊的表頭已寫狀態 */}</td>`)), '')
+  // 理由太短、寫在字串裡都不算豁免;圖示奇數尺寸只判 DS 自己的原始碼,產品那邊由畫面稽核看。
+  assert.equal(rules(page('<td>{/* @ds-misuse-allow: 暫時 */}\n<span className="size-2 rounded-full bg-error" /></td>')), 'color-dot-only')
+  const icon = "import { ChevronDown } from 'lucide-react'\nexport const A = () => <ChevronDown size={15} />\n"
+  assert.equal(rules(icon, 'src/a.tsx', { ds: true }), 'icon-odd-size')
+  assert.equal(rules(icon), '')
+  // DS 的一般圖示只有 16 與 20;產品可以用 24(uiSize.spec.md「Icon 尺寸 Tier」)
+  for (const size of ['size={24}', 'size="24"', '', 'className="size-6"']) {
+    assert.equal(rules(icon.replace('size={15}', size), 'src/a.tsx', { ds: true }), 'icon-off-scale', size)
+    assert.equal(rules(icon.replace('size={15}', size)), '', size)
+  }
+  for (const size of ['size={16}', 'size={20}', 'size={48}', 'size={px}', 'className="size-4"', 'className={own}']) assert.equal(rules(icon.replace('size={15}', size), 'src/a.tsx', { ds: true }), '', size)
+})
+
+// 2026-12-22(BL-844):選擇器選到 DS 畫的元素要寫理由;自己的元素、放進去的內容、只當條件的選擇器放行。
+test('consumer styles stay free until they reach an element the DS drew', async () => {
+  const { findLayerMotionIssues } = await import('../lint-ds-internal-imports.mjs')
+  const { default: parser } = await import('typescript')
+  const ts = () => parser
+  const drawn = new Set(['role=columnheader', 'role=row', 'role=checkbox', 'data-row-index', 'data-col-menu', 'data-prefix-type', 'data-orientation', 'data-state', 'data-slot'])
+  const owner = {
+    drawn: h => drawn.has(h.name) || drawn.has(`${h.name}=${h.value}`),
+    written: h => h.name === 'data-gpos' || h.name === 'data-prefix-type' || (h.name === 'role' && h.value === 'checkbox'),
+    known: name => !name.startsWith('rf-'),
+  }
+  const t = (name, file, content, want) => assert.equal(findLayerMotionIssues(file, content, ts, { durations: [150], owner }).map(i => i.text).join(' | '), want, name)
+  const css = (name, content, want) => t(name, 'a.css', content, want)
+  const x = (name, body, want) => t(name, 'a.tsx', `import { Avatar, Button, DialogBody, DataTable, ScrollArea, TreeItem as Node } from '@qijenchen/design-system'\nexport function A(){ return (${body}) }`, want)
+
+  css('表頭格', '.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  css('沒引號、單引號、多空白', ".a [ role = 'row' ] { color: red } .a [role=row]:hover { color: red }", ".a [ role = 'row' ] | .a [role=row]:hover")
+  css('沒有自己的 class、只圈範圍', "body:has([data-gpos]) [role='columnheader'] { color: red }", "body:has([data-gpos]) [role='columnheader']")
+  css('一串選擇器裡有一個', '.a, .a [role="row"] { color: red }', '.a [role="row"]')
+  css('巢狀寫法', '.orders { [role="columnheader"] { color: red } }', '.orders [role="columnheader"]')
+  css(':is 裡面', '.a :is([role="row"], [role="columnheader"]) { color: red }', '.a :is([role="row"], [role="columnheader"])')
+  css('條件疊在 DS 元素上', ':is(.a, .b) [role="row"]:is(:has([data-gpos="last"]), :has([data-gpos="solo"])) { color: red }', ':is(.a, .b) [role="row"]:is(:has([data-gpos="last"]), :has([data-gpos="solo"]))')
+  css('@media 裡面', '@media (min-width: 640px) { .a [data-col-menu] { display: none } }', '.a [data-col-menu]')
+  css('自己的外框', '.orders { border: 1px solid }', '')
+  css('只當條件', '.orders:has([role="row"]) { color: red } [data-theme="dark"] .card { color: red } [role="row"] .mine { color: red } [data-state="open"] > .mine { color: red }', '')
+  css('自己寫過的屬性', '.a [data-gpos="last"] { color: red } .a [role="checkbox"] { color: red }', '')
+  css('自己的 class 加屬性', '.mine[data-state="open"] { color: red } .a .mine[role="row"] { color: red } .a :is(.mine, [role="row"]) { color: red }', '')
+  css('到處都有的狀態屬性,分不出是誰的', '.panel [data-state="open"] { color: red }', '')
+  css('標籤名分不出是誰的', '.card td { color: red } .card > * { margin: 0 }', '')
+  css('別的套件的區塊', '.rf-pane [role="row"] { color: red }', '')
+  css('沒有宣告只有巢狀', '.orders [role="row"] { .mine { color: red } }', '')
+  css('理由', '/* @ds-inside-allow: 沒有表頭底色的參數 */\n.orders [role="columnheader"] { background: red }', '')
+  css('空理由', '/* @ds-inside-allow: */\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+
+  x('頭像裡面', '<Avatar alt="a" className="[&>div]:!rounded-none" />', '[&>div]:!rounded-none')
+  x('只放文字的按鈕', '<Button className="[&>span]:!px-0">{t("remove")} {n.length}</Button>', '[&>span]:!px-0')
+  x('*: 與 **:', '<Avatar alt="a" className="*:border **:data-[slot=x]:flex" />', '*:border | **:data-[slot=x]:flex')
+  x('疊了別的條件', '<Avatar alt="a" className="md:[&_div]:hover:flex" />', 'md:[&_div]:hover:flex')
+  x('捲動區的軸', '<ScrollArea className="[&>[data-orientation=vertical]]:hidden">{rows}</ScrollArea>', '[&>[data-orientation=vertical]]:hidden')
+  x('從外層選表格列', '<div className="[&_[data-row-index]]:cursor-pointer"><DataTable /></div>', '[&_[data-row-index]]:cursor-pointer')
+  x('改了名的元件;沒放元素進去就一定是 DS 的', '<Node id="a" className="[&_[data-prefix-type=icon]]:text-fg-disabled" />', '[&_[data-prefix-type=icon]]:text-fg-disabled')
+  t('同檔的常數', 'a.tsx', 'import { Avatar } from "@qijenchen/design-system"\nconst FRAME = "[&>div]:border"\nexport const A = () => <Avatar alt="a" className={FRAME} />', '[&>div]:border')
+  t('放在 cn() 裡匯出', 'a.ts', 'export const row = cn("[&_[data-row-index]]:cursor-pointer")', '[&_[data-row-index]]:cursor-pointer')
+  x('圖示是自己傳進去的', '<Button startIcon={I} className="[&_svg]:rotate-90">x</Button>', '')
+  x('放進去的內容', '<DialogBody className="[&>p]:mt-2 *:mt-2"><p>x</p></DialogBody>', '')
+  x('放進去什麼看不出來', '<div><DialogBody className="[&>p]:mt-2">{paragraphs}</DialogBody><Button {...rest} className="[&>span]:px-0">x</Button><Avatar alt="a" fallback={<div />} className="[&>div]:border" /></div>', '')
+  x('元件自己與條件', '<Button className="w-full [&:has([data-state=open])]:flex [&[data-state=open]]:flex group-data-[state=open]:flex has-[[role=row]]:flex [.dark_&]:flex">x</Button>', '')
+  x('自己的元素', '<div className="[&_a]:underline [&>span]:mt-1 [&+&]:border-t [&_[data-gpos]]:flex"><a href="/">x</a></div>', '')
+  x('不是 DS 的元件', '<Two className="[&>span:last-child]:whitespace-normal" />', '')
+  x('理由', '<Avatar alt="a" className="[&>div]:!rounded-none" /* @ds-inside-allow: 拼貼頭像要直角 */ />', '')
+  css('理由寫成兩行,第二行沒打星號', '/* @ds-inside-allow: 要把表頭底色改成淺灰,\n   DS 沒有這個參數 */\n.orders [role="columnheader"] { background: red }', '')
+  css('理由接到第二行才說完', '/* @ds-inside-allow: 表頭底色\n * 要改成淺灰 */\n.orders [role="columnheader"] { background: red }', '')
+  css('兩行都是套話', '/* @ds-inside-allow: 暫時\n * 設計需要 */\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  css('理由在別條規則上面不算', '/* @ds-inside-allow: 要把表頭底色改成淺灰 */\n.mine { color: red }\n.orders [role="columnheader"] { background: red }', '.orders [role="columnheader"]')
+  x('程式註解的理由接到第二行', '\n// @ds-inside-allow: 拼貼頭像\n// 要改成直角\n<Avatar alt="a" className="[&>div]:!rounded-none" />', '')
+  x('同一個元素上面才算;註解寫在字串裡不算', '<Avatar alt="/* @ds-inside-allow: 要把拼貼頭像改成直角 */" className="[&>div]:!rounded-none" />', '[&>div]:!rounded-none')
+  // 敷衍的理由不算理由;說得出改什麼的短句算。指出的那一句要帶回訊息裡。
+  const reason = (text, want) => {
+    const [hit] = findLayerMotionIssues('a.css', `/* @ds-inside-allow: ${text} */\n.orders [role="columnheader"] { background: red }`, ts, { durations: [150], owner })
+    assert.equal(hit?.weak, want ? undefined : text, text)
+    assert.equal(Boolean(hit), !want, text)
+  }
+  for (const text of ['暫時', '先這樣,之後再改', '設計需要', '因為設計師要求這樣做', '客製化樣式', '畫面需要,必須覆寫', 'TODO', 'n/a', 'needed for the design', 'temporary style override', '。。。。。。。。', '改改改改改改改改', 'xxxxxxxxxxxx',
+    'DS 沒有這個參數', 'DS 沒有對應的參數可以用', '要把<哪裡>改成<什麼>,DS 沒有這個參數', '<改什麼、DS 缺哪個參數>', '要把 改成 ,DS 沒有這個參數']) reason(text, false)
+  for (const text of ['沒有表頭底色的參數', '拼貼頭像要直角', '要把 div 改成直角', '同上,滑過時再深一階', '要把表頭底色改成淺灰,DS 沒有這個參數', 'hide the checkbox', 'square corners for the stacked avatars', '照設計稿把捲軸藏起來,DS 沒有這個參數', 'ヘッダーの背景を薄い灰色にする', '표 머리글 배경을 연한 회색으로']) reason(text, true)
+  x('querySelector 不是樣式', '<b onClick={() => document.querySelector("[data-row-index]")} />', '')
+})
+
+// 2026-12-22(BL-732):局部疊放與 DS 出貨的時長放行,只擋「自己排到整頁那一層」與「DS 沒有的時長」。每格 = 名稱、檔名、內容、應得的命中。
+test('consumer layers and durations stay free until they compete with the whole page', async () => {
+  const { findLayerMotionIssues, LOCAL_LAYER_MAX } = await import('../lint-ds-internal-imports.mjs')
+  const { default: typescript } = await import('typescript')
+  const ts = () => typescript
+  const css = readFileSync('packages/design-system/src/tokens/motion/motion.css', 'utf8')
+  const durations = [...css.matchAll(/^\s*--motion-duration-[\w-]+:\s*(\d+)ms/gm)].map(m => Number(m[1]))
+  assert.deepEqual([...durations].sort(), [150, 200, 250], '規格情境表寫的三個時長要跟 motion.css 一樣')
+  assert.match(readFileSync('packages/design-system/src/tokens/elevation/elevation.spec.md', 'utf8'), new RegExp(`局部列的\\*\\*數字\\*\\*值 ≤ ${LOCAL_LAYER_MAX}`))
+  const x = body => `export function A(){ return (${body}) }`
+  const t = (name, file, content, want) => assert.equal(findLayerMotionIssues(file, content, ts, { durations }).map(i => `${i.kind}:${i.text}`).join('|'), want, name)
+  t('局部 z-10','a.tsx',x('<div className="relative"><span className="absolute z-10"/></div>'),'')
+  t('z-20','a.tsx',x('<div className="absolute z-20"/>'),'')
+  t('全頁 z-50','a.tsx',x('<div className="fixed inset-0 z-50"/>'),'layer:z-50')
+  t('z-[999]','a.tsx',x('<div className="absolute z-[999]"/>'),'layer:z-[999]')
+  t('isolate 裡 z-[999]','a.tsx',x('<div className="isolate"><div className="absolute z-[999]"/></div>'),'')
+  t('自己 isolate 不算','a.tsx',x('<div className="isolate z-50"/>'),'layer:z-50')
+  t('variant','a.tsx',x('<div className="absolute md:z-50"/>'),'layer:md:z-50')
+  t('variant2','a.tsx',x('<div className="absolute group-hover/msg:!z-50 [&>*:hover]:z-[60]"/>'),'layer:group-hover/msg:!z-50|layer:[&>*:hover]:z-[60]')
+  t('style','a.tsx',x('<div style={{ position: "absolute", zIndex: 100 }}/>'),'layer:zIndex: 100')
+  t('style isolate','a.tsx',x('<div style={{ isolation: "isolate" }}><div style={{ zIndex: 100 }}/></div>'),'')
+  t('cn 條件','a.tsx',x('<div className={cn("absolute", open && "z-50")}/>'),'layer:z-50')
+  t('const','a.tsx','const L = "absolute z-50"\n'+x('<div className={L}/>'),'layer:z-50')
+  t('const isolate','a.tsx','const L = "absolute z-50"\nconst B={ root: "isolate p-2" }\n'+x('<div className={B.root}><div className={L}/></div>'),'')
+  t('portal 逃出 isolate','a.tsx',x('<div className="isolate">{createPortal(<div className="fixed z-50"/>, document.body)}</div>'),'layer:z-50')
+  t('浮層內容','a.tsx',x('<Popover><PopoverContent><div className="absolute z-50"/></PopoverContent></Popover>'),'')
+  t('浮層改自己','a.tsx',x('<PopoverContent className="z-[70]"/>'),'layer:z-[70]')
+  t('理由同行','a.tsx',x('<div className="fixed z-50" /* @layer-allow: 全頁編輯器 */ />'),'')
+  t('理由上行','a.tsx','export function A(){ return (\n // @layer-allow: 全頁編輯器\n <div\n className="fixed z-50"/>)}','')
+  t('空理由','a.tsx','export function A(){ return (\n // @layer-allow:\n <div className="fixed z-50"/>)}','layer:z-50')
+  t('空理由2','a.tsx',x('<div className="fixed z-50" /* @layer-allow: */ />'),'layer:z-50')
+  t('理由寫在字串','a.tsx',x('<div title="@layer-allow: x" className="fixed z-50"/>'),'layer:z-50')
+  t('拖影','a.tsx',x('<DragOverlay zIndex={999}/>'),''); t('拖影別的','a.tsx',x('<DragOverlay zIndex={1000}/>'),'layer:zIndex={1000}')
+  t('同檔元件都在 isolate','a.tsx','function H(){ return <i className="absolute z-50"/> }\n'+x('<div className="isolate"><H/></div>'),'')
+  t('同檔元件有一處沒有','a.tsx','function H(){ return <i className="absolute z-50"/> }\n'+x('<div><div className="isolate"><H/></div><H/></div>'),'layer:z-50')
+  t('變數值','a.tsx',x('<div className="z-[var(--n)]" style={{zIndex: i}}/>'),'')
+  t('.ts fixed','a.ts','export const L = "fixed inset-0 z-50"','layer:z-50'); t('.ts 局部','a.ts','export const L = "absolute z-50"','')
+  t('duration-150','a.tsx',x('<div className="transition-colors duration-150"/>'),''); t('duration-700','a.tsx',x('<div className="transition-colors duration-700"/>'),'motion:duration-700')
+  t('duration-[300ms]','a.tsx',x('<div className="duration-[300ms] duration-[.25s] duration-[var(--motion-duration-surface)]"/>'),'motion:duration-[300ms]')
+  t('animate','a.tsx',x('<div className="motion-safe:animate-[pop_700ms_both] animate-[a_1s_infinite] animate-[b_150ms_300ms_ease-out]"/>'),'motion:motion-safe:animate-[pop_700ms_both]')
+  t('style transition','a.tsx',x('<div style={{ transition: "opacity 300ms cubic-bezier(0,0,.2s,1) 100ms, width 150ms" }}/>'),'motion:transition: opacity 300ms cubic-bezier(0,0,.2s,1) 100ms, width 150ms')
+  t('style var','a.tsx',x('<div style={{ transition: "opacity var(--motion-duration-overlay) var(--motion-easing-enter)" }}/>'),'')
+  t('spin','a.tsx',x('<div className="animate-spin duration-1000 delay-300"/>'),''); t('duration-0','a.tsx',x('<div className="duration-0"/>'),'')
+  t('動效理由','a.tsx',x('<div className="duration-700" /* @motion-allow: 底色提示要停得夠久 */ />'),'')
+  t('字串說明','a.tsx',x('<p>duration-700 z-50</p>'),'')
+  t('css','a.css','.a { position: fixed; z-index: 50; }\n.b { z-index: 10 }','layer:z-index: 50')
+  t('css isolate','a.css','.b { isolation: isolate }\n.b .c { z-index: 90 }\n.b__d { z-index: 90 }\n.b{ &:hover { z-index: 90 } }\n.e .c{z-index:90}','layer:z-index: 90|layer:z-index: 90')
+  t('css 路徑萬用字元後面','a.css','@source "../src/*.tsx";\n.a { position: fixed; z-index: 50; }\n/* 說明 */\n.b { transition: opacity 700ms; }','layer:z-index: 50|motion:transition: opacity 700ms')
+  t('css 理由','a.css','.a {\n /* @layer-allow: 蓋住狀態列 */\n z-index: 50; }',''); t('css apply','a.css','.a { @apply fixed z-50 duration-300; }','layer:z-50|motion:duration-300')
+  t('css 時長','a.css','.a { transition: opacity .15s, width .3s ease; animation: blink 1.06s steps(1) infinite; }\n@keyframes x { to { z-index: 99 } }\n.c{animation-duration: 1s}','motion:transition: opacity .15s, width .3s ease|motion:animation-duration: 1s')
+  t('任意屬性','a.tsx',x('<div className="absolute [z-index:50] [transition:opacity_300ms]"/>'),'layer:[z-index:50]|motion:[transition:opacity_300ms]')
+  t('條件裡的字不是 class','a.tsx',x('<div className={m === "fixed" ? "p-2" : "p-1"}><i className="absolute z-50"/></div>'),'layer:z-50')
+  t('常數的理由寫在用的地方','a.tsx','const L = "duration-700"\n'+x('<div className={L} /* @motion-allow: 要看得清楚 */ />'),'')
+  t('匯出常數','a.ts','export const L = "transition duration-700"','motion:duration-700')
+  t('說明用的屬性','a.tsx',x('<Code code="duration-700"/>'),'')
+  t('理由兩行','a.tsx','export function A(){ return (\n // @layer-allow: 全頁編輯器\n // 要蓋過側欄\n <div className="fixed z-50"/>)}','')
+  t('理由在 JSX 子層','a.tsx',x('<section>\n{/* @layer-allow: 全頁編輯器 */}\n<div className="fixed z-50"/></section>'),'')
+  t('網址裡的字不算理由','a.tsx',x('<div title="http://a @layer-allow: x" className="fixed z-50"/>'),'layer:z-50')
+  // 規格核對找到的寫法(BL-732):規格說可以自由做的要放行,寫死的值不管怎麼寫都要判。
+  const free = [
+    ['浮層零件拆檔', 'a.tsx', x('<DialogBody><div className="relative"><i className="absolute z-50"/></div></DialogBody>')],
+    ['SheetBody 與 PopoverBody', 'a.tsx', x('<><SheetBody><i className="z-30"/></SheetBody><PopoverBody><i className="z-50"/></PopoverBody></>')],
+    ['Coachmark 的內容', 'a.tsx', x('<Coachmark open title="看板" description={<span className="relative block"><i className="absolute z-50"/></span>}><Button/></Coachmark>')],
+    ['css 外層 sticky', 'a.css', '.bar { position: sticky; top: 0; }\n.bar .badge { z-index: 30; }'],
+    ['css 外層合寫', 'a.css', '.card, .tile { isolation: isolate; }\n.card .x, .tile > .y { z-index: 40; }'],
+    ['css 外層帶狀態', 'a.css', '.card { isolation: isolate; }\n.card.open .x { z-index: 40; }\n.card__badge { z-index: 40; }'],
+    ['css 巢狀', 'a.css', '.card, .tile { isolation: isolate; & > .x { z-index: 40; } }'],
+    ['style 一直重複', 'a.tsx', x('<i style={{ animationName: "blink", animationDuration: "1.2s", animationIterationCount: "infinite" }}/>')],
+    ['class 一直重複', 'a.tsx', x('<i className="animate-[blink_1.2s_linear_infinite] duration-1000"/>')],
+    ['JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: 全頁白板要蓋過側欄 */\n  <div className="fixed z-[46]"/>\n)'],
+    ['理由在註解第二行', 'a.tsx', 'export const A = () => (\n  /*\n   * @layer-allow: 全頁白板\n   * 要蓋過側欄\n   */\n  <div className="fixed z-[46]"/>\n)'],
+    ['css 理由在註解第二行', 'a.css', '.a {\n  /*\n   * @layer-allow: 蓋住狀態列\n   */\n  z-index: 50; }'],
+    ['css 理由在整條規則上面', 'a.css', '/* @motion-allow: 提示要看得清楚 */\n.a {\n  color: red;\n  transition: opacity 400ms;\n}'],
+    ['render 函式畫在 isolate 裡', 'a.tsx', 'export function A({ rows }){ const badge = r => <b className="absolute z-[100]">{r.n}</b>\n return <div className="isolate">{rows.map(badge)}</div> }'],
+    ['不是 class 的字串', 'a.ts', "export const PRESETS = [{ id: 'duration-30' }]; track('filter', 'duration-60')"],
+    ['變數是時長、數字是延遲', 'a.css', '.a { transition: opacity var(--motion-duration-overlay) var(--motion-easing-enter) 400ms; }'],
+    ['css 容器自己的偽元素', 'a.css', '.card { isolation: isolate; &::after { z-index: 40; } }\n.card::before, .card:hover:after { z-index: 30; }'],
+    ['class 容器自己的偽元素與子元素', 'a.tsx', x('<div className="relative isolate after:absolute after:z-[99] [&>img]:z-50 *:z-30"/>')],
+    ['同名常數各看各的', 'a.tsx', 'function P(){ const style = { zIndex: 9 }; return <i style={style}/> }\nfunction Q(){ const style = { zIndex: 50 }; return <div className="isolate"><i style={style}/></div> }'],
+    ['css 零件自己的偽元素與零件裡面', 'a.css', '.card { isolation: isolate; }\n.card__badge::after { z-index: 40; }\n.card__body .badge { z-index: 40; }'],
+    ['方括號裡還有方括號', 'a.tsx', x('<div className="isolate [&[data-open]>img]:z-50"/>')],
+    ['變體的名稱不是 class', 'a.ts', "export const slot = cva('p-2', { variants: { slot: { 'duration-30': 'h-4' } }, defaultVariants: { slot: 'duration-30' } })"],
+    ['參數跟外層常數同名', 'a.tsx', 'const style = { zIndex: 9999 }\nexport const Dot = ({ style }) => <i style={style}/>'],
+    ['只匯出的單一 class', 'a.ts', "export const SLOW = 'duration-700'"],
+    ['減少動態', 'a.css', '* { transition-duration: 1ms !important; animation-duration: 0.01ms !important; }'],
+  ]
+  for (const [name, file, content] of free) t(name, file, content, '')
+  const written = [
+    ['style 條件式', 'a.tsx', x('<div style={{ position: "fixed", zIndex: open ? 1000 : 1 }}/>'), 'layer:zIndex: 1000'],
+    ['style 字串', 'a.tsx', x('<div style={{ zIndex: "1000" }}/>'), 'layer:zIndex: 1000'],
+    ['style 常數', 'a.tsx', 'const S = { mask: { position: "fixed", zIndex: 9999 } } as const\n' + x('<div style={S.mask}/>'), 'layer:zIndex: 9999'],
+    ['匯出的 style', 'a.ts', "export const mask = { position: 'fixed', inset: 0, zIndex: 9999 } as const", 'layer:zIndex: 9999'],
+    ['匯出的局部 style', 'a.ts', "export const mark = { position: 'absolute', zIndex: 9999 }", ''],
+    ['transition 條件式', 'a.tsx', x('<div style={{ transition: open ? "opacity 400ms" : "none" }}/>'), 'motion:transition: opacity 400ms'],
+    ['transition 樣板', 'a.tsx', x('<div style={{ transition: `opacity 400ms ${ease}` }}/>'), 'motion:transition: opacity 400ms ?'],
+    ['偽元素沒有容器', 'a.tsx', x('<div className="relative after:absolute after:z-[99]"/>'), 'layer:after:z-[99]'],
+    ['css 偽元素沒有容器', 'a.css', '.card { position: relative; }\n.card::before { z-index: 30; }', 'layer:z-index: 30'],
+    ['自己的狀態不是偽元素', 'a.tsx', x('<div className="isolate [&:hover]:z-50"/>'), 'layer:[&:hover]:z-50'],
+    ['自己含有圖片的狀態', 'a.tsx', x('<div className="isolate [&:has(>img)]:z-50"/>'), 'layer:[&:has(>img)]:z-50'],
+    ['cva 的變體', 'a.ts', "export const card = cva('transition-colors', { variants: { slow: { true: 'duration-700' } } })", 'motion:duration-700'],
+    ['opacity-100 不成容器', 'a.tsx', x('<div className="relative opacity-100"><i className="absolute z-50"/></div>'), 'layer:z-50'],
+    ['css 名字開頭相同', 'a.css', '.app { isolation: isolate; }\n.app-mask { position: fixed; z-index: 999; }', 'layer:z-index: 999'],
+    ['css 同一個元素', 'a.css', '.card { isolation: isolate; }\n.card.open { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 旁邊的元素', 'a.css', '.card { isolation: isolate; }\n.card + .x { z-index: 90; }', 'layer:z-index: 90'],
+    ['css 只有一半在容器裡', 'a.css', '.card { isolation: isolate; }\n.card .x, .other { z-index: 40; }', 'layer:z-index: 40'],
+    ['Coachmark 指著的元素不算內容', 'a.tsx', x('<Coachmark open title="看板"><i className="absolute z-50"/></Coachmark>'), 'layer:z-50'],
+    ['空的 JSDoc 理由', 'a.tsx', 'export const A = () => (\n  /** @layer-allow: */\n  <div className="fixed z-[46]"/>\n)', 'layer:z-[46]'],
+  ]
+  for (const [name, file, content, want] of written) t(name, file, content, want)
+  // 浮層零件對公開出口:出口多一個零件,這裡就要說得出它在浮層裡面還是外面。
+  const outside = /(?:Trigger|Anchor|Portal|Overlay|Provider|Surface|Labels|Props)$/
+  const parts = [...new Set(readFileSync('packages/design-system/src/index.ts', 'utf8').match(/\b(?:Dialog|Sheet|Popover|HoverCard|DropdownMenu|ContextMenu|Tooltip)[A-Z]\w*/g))]
+  for (const part of parts.filter(name => !outside.test(name) || name === 'DropdownMenuSubTrigger')) t(`浮層零件 ${part}`, 'a.tsx', x(`<${part}><i className="absolute z-50"/></${part}>`), '')
+  assert.ok(parts.includes('DialogBody') && parts.includes('DropdownMenuItem'), '公開出口讀得到浮層零件')
+  t('理由隔一行不算','a.tsx','export function A(){ return (<section>\n{/* @layer-allow: 全頁編輯器 */}\n<p/>\n<div className="fixed z-50"/></section>)}','layer:z-50')
 })
 
 // 2026-11-27(上游判定 B4):規範位置的建置輸出清單只住 scripts/lib/consumer-output-roots.mjs。
@@ -3025,27 +3982,27 @@ test('consumer output roots (BL-138): nested project output is skipped only when
   }
   const bad = "import x from '@qijenchen/design-system/src/components/Button/button'\n"
   const put = (path) => { mkdirSync(join(repo, dirname(path)), { recursive: true }); writeFileSync(join(repo, path), bad) }
-  put('apps/mnp/nested/dist/built.js')
-  put('apps/mnp/nested/build/built.js')
-  put('apps/mnp/src/dist/source.ts')
-  put('apps/mnp/nested/out/built.js')
+  put('apps/mail/nested/dist/built.js')
+  put('apps/mail/nested/build/built.js')
+  put('apps/mail/src/dist/source.ts')
+  put('apps/mail/nested/out/built.js')
   const files = () => findDsInternalImportViolations(repo).map((v) => v.file).sort()
   // 對照組 0:不是 git repo → 一個巢狀資料夾都不略過(照舊全掃)
-  assert.deepEqual(files(), ['apps/mnp/nested/build/built.js', 'apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  assert.deepEqual(files(), ['apps/mail/nested/build/built.js', 'apps/mail/nested/dist/built.js', 'apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
   git('init', '-q')
   writeFileSync(join(repo, '.gitignore'), 'dist/\nbuild/\n')
-  git('add', '-f', 'apps/mnp/src/dist/source.ts')
+  git('add', '-f', 'apps/mail/src/dist/source.ts')
   // 綠:巢狀 dist / build 未追蹤且被忽略 → 不報;追蹤中的 src/dist 照報;未追蹤沒被忽略的 out/ 照報
-  assert.deepEqual(files(), ['apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
-  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mnp/nested/build'), join(repo, 'apps/mnp/nested/dist')])
+  assert.deepEqual(files(), ['apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
+  assert.deepEqual([...readUntrackedIgnoredOutputDirectories(repo)].sort(), [join(repo, 'apps/mail/nested/build'), join(repo, 'apps/mail/nested/dist')])
   // 紅:同一個巢狀 dist 改成追蹤中 → 照報
-  git('add', '-f', 'apps/mnp/nested/dist/built.js')
-  assert.deepEqual(files(), ['apps/mnp/nested/dist/built.js', 'apps/mnp/nested/out/built.js', 'apps/mnp/src/dist/source.ts'])
+  git('add', '-f', 'apps/mail/nested/dist/built.js')
+  assert.deepEqual(files(), ['apps/mail/nested/dist/built.js', 'apps/mail/nested/out/built.js', 'apps/mail/src/dist/source.ts'])
   // 紅:資料夾裡有一個追蹤中的檔 → git 不列整個資料夾,同資料夾未追蹤的檔也照報
-  put('apps/mnp/nested/dist/extra.js')
-  assert.ok(files().includes('apps/mnp/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
+  put('apps/mail/nested/dist/extra.js')
+  assert.ok(files().includes('apps/mail/nested/dist/extra.js'), 'an untracked file beside a tracked one in dist/ is still scanned')
   // 對照組:外層 repo 的子資料夾不是 git 頂層 → 不略過
-  const inner = join(repo, 'apps/mnp')
+  const inner = join(repo, 'apps/mail')
   assert.deepEqual([...readUntrackedIgnoredOutputDirectories(inner)], [], 'a folder inside an outer repository is not that repository top level')
 })
 
@@ -3260,3 +4217,105 @@ test('product workspaces (BL-422): host apps may import apps and shared layers; 
   }
 })
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BL-576 第 2、4 點:沒有 GitHub 時的推送前關卡(setup:all 寫 pre-push 跑 npm run verify:consumer;--no-verify 由 governance:check 列出)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('BL-576 pre-push gate: setup writes it once, keeps a foreign hook, follows core.hooksPath; a failing verify:consumer blocks the push, a passing one records the commit', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'verify-consumer-pre-push-')))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.invalid' }
+  const git = (cwd, ...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' })
+  const ok = (result, label) => { assert.equal(result.status, 0, `${label}: ${result.stderr}`); return result.stdout.trim() }
+  const runGit = (args, options) => spawnSync('git', args, { cwd: options.cwd, env, encoding: 'utf8' })
+  try {
+    const remote = join(base, 'remote.git')
+    const repo = join(base, 'product')
+    ok(git(base, 'init', '-q', '--bare', remote), 'bare remote')
+    mkdirSync(repo)
+    ok(git(repo, 'init', '-q', '-b', 'main'), 'init')
+    // verify:consumer 的替身:結束碼由環境變數決定(真的 5 項由 CI 的全新消費端格實跑,registry-install-runner.mjs 違規對照組)
+    writeFileSync(join(repo, 'package.json'), JSON.stringify({ name: 'p', private: true, scripts: { 'verify:consumer': 'node -e "process.exit(Number(process.env.VERIFY_EXIT))"' } }, null, 2) + '\n')
+    ok(git(repo, 'add', '-A'), 'add')
+    ok(git(repo, 'commit', '-q', '-m', 'c1'), 'commit')
+    ok(git(repo, 'remote', 'add', 'origin', remote), 'remote')
+
+    // 寫入:第一次寫、第二次不變(同一份),0755,第二行是標記
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    const hookPath = join(repo, '.git/hooks/pre-push')
+    assert.equal(readFileSync(hookPath, 'utf8'), PRE_PUSH_HOOK_TEXT)
+    assert.ok(isOwnPrePushHook(readFileSync(hookPath, 'utf8')))
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+
+    // 兩面 ①:verify:consumer 沒過 → 推送被擋、遠端沒有這個 commit、沒有通過紀錄
+    const head = ok(git(repo, 'rev-parse', 'HEAD'), 'head')
+    const blocked = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, encoding: 'utf8' })
+    assert.notEqual(blocked.status, 0, 'failing verify:consumer must block the push')
+    assert.match(blocked.stderr, /npm run verify:consumer failed, push blocked/)
+    assert.notEqual(git(remote, 'rev-parse', '-q', '--verify', 'refs/heads/main').status, 0, 'the remote did not receive the commit')
+    const receipt = join(repo, '.git', PRE_PUSH_RECEIPT_GIT_PATH)
+    assert.equal(existsSync(receipt), false)
+
+    // 工作樹有改動 → 擋(量到的不會是要推的 commit),連 verify:consumer 都不跑
+    writeFileSync(join(repo, 'scratch.txt'), 'x\n')
+    const dirty = spawnSync('git', ['push', '-q', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.notEqual(dirty.status, 0)
+    assert.match(dirty.stderr, /working tree has uncommitted or untracked changes/)
+    rmSync(join(repo, 'scratch.txt'))
+
+    // 兩面 ②:verify:consumer 通過 → 推送成功、通過紀錄記下這個 commit
+    const pushed = spawnSync('git', ['push', '-q', '-u', 'origin', 'main'], { cwd: repo, env: { ...env, VERIFY_EXIT: '0' }, encoding: 'utf8' })
+    assert.equal(pushed.status, 0, pushed.stderr)
+    assert.equal(ok(git(remote, 'rev-parse', 'refs/heads/main'), 'remote head'), head)
+    assert.equal(readFileSync(receipt, 'utf8').trim(), head)
+
+    // governance:check 的判定(GOV-PRE-PUSH-001,WARNING):有紀錄 → 不列;--no-verify(沒紀錄)→ 列;GitHub → 不列;關卡沒裝 → 列
+    const hookText = readFileSync(hookPath, 'utf8')
+    const passedText = readFileSync(receipt, 'utf8')
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText }), null)
+    assert.match(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: remote, passedText: null }), /沒有 npm run verify:consumer 通過紀錄/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: 'https://github.com/acme/product.git', passedText: null }), null)
+    assert.match(unverifiedPushNotice({ hookText: null, upstreamSha: head, upstreamUrl: remote }), /推送前的關卡沒裝/)
+    assert.equal(unverifiedPushNotice({ hookText, upstreamSha: null, upstreamUrl: remote }), null, '還沒推過:沒有東西可列')
+    // 同一批網址直接餵給 hook 與治理判定，無需連上這些主機。內網鏡像路徑也可能含 github.com。
+    for (const [url, github] of [
+      ['git@github.com:acme/product.git', true],
+      ['https://build@GitHub.com/acme/product.git', true],
+      ['ssh://git@github.com:22/acme/product.git', true],
+      ['https://gitlab.corp.example/github.com/acme/product.git', false],
+      ['git@mirror-github.com:acme/product.git', false],
+      ['https://github.com:443@internal.example/acme/product.git', false],
+      ['/srv/github.com/acme/product.git', false],
+    ]) {
+      const result = spawnSync('sh', ['--', '.git/hooks/pre-push', 'origin', url], { cwd: repo, env: { ...env, VERIFY_EXIT: '1' }, input: `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`, encoding: 'utf8' })
+      assert.equal(result.status, github ? 0 : 1, url)
+      if (!github) assert.match(result.stderr, /verify:consumer failed, push blocked/)
+      assert.equal(isGitHubRemoteUrl(url), github, url)
+      assert.equal(unverifiedPushNotice({ hookText, upstreamSha: head, upstreamUrl: url }) === null, github, url)
+    }
+    const missing = unverifiedPushNotice({ upstreamSha: head, upstreamUrl: 'https://build:example-value@internal.example/acme/product.git' })
+    assert.match(missing, /關卡沒裝/)
+    assert.doesNotMatch(missing, /example-value/)
+    // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費)
+    const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
+    assert.match(checker, /const prePushNotice = unverifiedPushNotice\(/)
+    assert.match(checker, /if \(prePushNotice\) add\(PRE_PUSH_RULE, 'WARNING', prePushNotice\)/)
+
+    // 已有別人的 pre-push → 不覆寫;repo 自己設 core.hooksPath → 寫到那個資料夾
+    writeFileSync(hookPath, '#!/bin/sh\nexit 0\n')
+    const notes = []
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: (line) => notes.push(line) }), 'pre-push-existing-hook-kept')
+    assert.equal(readFileSync(hookPath, 'utf8'), '#!/bin/sh\nexit 0\n')
+    assert.match(notes.join('\n'), /GOV-PRE-PUSH-001/)
+    ok(git(repo, 'config', 'core.hooksPath', '.husky'), 'hooksPath')
+    assert.equal(installVerifyConsumerPrePush({ root: repo, git: runGit, report: () => {} }), 'verify-consumer-pre-push')
+    assert.equal(readFileSync(join(repo, '.husky/pre-push'), 'utf8'), PRE_PUSH_HOOK_TEXT)
+
+    // 不在 git 工作樹 → 不寫
+    const plain = join(base, 'plain')
+    mkdirSync(plain)
+    assert.equal(installVerifyConsumerPrePush({ root: plain, git: (args, options) => spawnSync('git', args, { cwd: options.cwd, env: { ...env, GIT_CEILING_DIRECTORIES: base }, encoding: 'utf8' }), report: () => {} }), 'pre-push-not-a-git-checkout')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

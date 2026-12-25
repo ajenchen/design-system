@@ -1,7 +1,7 @@
 // @story-history: isOverlay OpenSnapshot / hasInteractiveStates Disabled 由 anatomy.stories.tsx StateBehavior + Inspector auto-compile owns(2026-05-15 F-migration);showcase 展示真實多選 / 角色切換 / Checkbox 整合情境。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages, MoreVertical, Download, Settings, Layers } from 'lucide-react'
+import { Trash2, Copy, Pencil, ExternalLink, ChevronDown, FileText, FileSpreadsheet, CalendarClock, MessageSquare, ListCollapse, Rows3, RotateCcw, FolderInput, Link, Share2, UserPlus, Eye, Hash, MoveHorizontal, Languages, MoreVertical, Download, Paperclip, Settings, Layers } from 'lucide-react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import {
@@ -13,14 +13,16 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Badge } from '@/design-system/components/Badge/badge'
+import { demoPersonPhoto, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 
 const meta: Meta = {
   title: 'Design System/Components/DropdownMenu/展示',
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '由 trigger 開啟的浮層動作選單，支援一般、勾選、單選與巢狀項目。當操作需要節省畫面空間且不必持續可見時使用；主要 CTA 不應藏入選單。' } },
+    docs: { description: { component: '按下按鈕，選擇次要動作或立即調整設定。主要動作直接放按鈕，表單選值用 Select。' } },
   },
 }
 export default meta
@@ -29,20 +31,33 @@ export default meta
 
 export const Default: StoryObj = {
   name: '基本',
+  parameters: { docs: { description: { story: '打開「操作」。數量、外開箭頭和快捷鍵各自成組。' } } },
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="tertiary" endIcon={ChevronDown}>操作</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem startIcon={Copy} shortcut="⌘C">
-          複製
+        {/* 同一組裡右邊放同一種東西:數量、前往別處的箭頭、快捷鍵各一組(menu-item.spec.md「後綴的位置與對齊」) */}
+        <DropdownMenuItem startIcon={MessageSquare} badge={<Badge count={3} aria-label="3 則留言" />} onSelect={fn().mockName('開啟留言')}>
+          留言
         </DropdownMenuItem>
-        <DropdownMenuItem startIcon={Pencil} shortcut="⌘E">
-          編輯
+        <DropdownMenuItem startIcon={Paperclip} badge={<Badge count={2} aria-label="2 個附件" />} onSelect={fn().mockName('開啟附件')}>
+          附件
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error">
+        <DropdownMenuItem startIcon={Pencil} endIcon={ExternalLink} onSelect={fn().mockName('在雲端硬碟編輯')}>
+          在雲端硬碟編輯
+        </DropdownMenuItem>
+        <DropdownMenuItem startIcon={Eye} endIcon={ExternalLink} onSelect={fn().mockName('在新分頁預覽')}>
+          在新分頁預覽
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem startIcon={Copy} shortcut="⌘C" onSelect={fn().mockName('複製檔案')}>
+          複製
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error" onSelect={fn().mockName('刪除檔案')}>
           刪除
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -53,8 +68,10 @@ export const Default: StoryObj = {
 // ── 群組 + Label ──
 // 一般動作選單用 raw DropdownMenu(account-menu.spec.md「何時不用」:排序 / 匯出 / row actions);帳號選單由 AccountMenu 負責
 
+// 量測依據 visual-assertions.json;讀者看的在「開關項」(兩組之間自動加線)與「勾選項」(群組標題)
 export const Groups: StoryObj = {
   name: '群組',
+  tags: ['test-only'],
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -78,28 +95,6 @@ export const Groups: StoryObj = {
             排程匯出…
           </DropdownMenuItem>
         </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  ),
-}
-
-// ── Suffix（badge + endIcon）──
-
-export const WithSuffix: StoryObj = {
-  name: '後綴',
-  render: () => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="tertiary" endIcon={ChevronDown}>檔案操作</Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuItem startIcon={MessageSquare} badge={<Badge count={3} />} onSelect={fn().mockName('開啟留言')}>
-          留言
-        </DropdownMenuItem>
-        <DropdownMenuItem startIcon={FileText} endIcon={ExternalLink} onSelect={fn().mockName('前往 雲端硬碟')}>
-          在雲端硬碟開啟
-        </DropdownMenuItem>
-        {/* disabled state 由 anatomy StateBehavior / Inspector owns(檔頭 trait-rationale),不在後綴 story 重複 */}
       </DropdownMenuContent>
     </DropdownMenu>
   ),
@@ -147,6 +142,15 @@ const SubMenuDemo = () => {
 
 export const SubMenu: StoryObj = {
   name: '子選單',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '打開「檢視」。「列密度」右側直接寫出目前的值，不必展開就看得到。在子選單改選一項，選單保持開啟，再選另一項就會換掉。' +
+          '子選單裡還能再放一層，按 Esc 或左方向鍵一次回上一層。',
+      },
+    },
+  },
   render: () => <SubMenuDemo />,
 }
 
@@ -196,19 +200,50 @@ const NestedSubMenuDemo = () => (
   </>
 )
 
+// 量測依據 dropdown-menu-keyboard-invariant.mjs(Esc 一次關一層、Tab 收起全部);讀者看的在「子選單」
 export const NestedSubMenu: StoryObj = {
   name: '多層子選單',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
         story:
-          '用鍵盤從「更多動作」一路按 → 開到第三層(移動到 → 專案 → 欄位)。' +
-          '按 Esc 每次只關最內層的那一層,焦點回到上一層打開它的那一項(跟 ← 一樣);三層要按三次才全部關掉、回到「更多動作」。' +
-          '選單開著時按 Tab,不論在第幾層都一次收起全部,焦點落在「分享」;按 Shift+Tab 則落在「指派給我」。',
+          '開啟「更多動作」，用右方向鍵展開「移動到」，再展開任一專案。按 Esc 或左方向鍵退回上一層，按 Esc 三次可回到「更多動作」。' +
+          '在任一層按 Tab 會收起全部選單並移到「分享」，Shift+Tab 則移到「指派給我」。',
       },
     },
   },
   render: () => <NestedSubMenuDemo />,
+}
+
+// ── 上千個項目(virtualScroll,BL-505)──
+
+// 量測依據 dropdown-menu-rows.tsx 的 @story-baseline 與全部範例的無障礙檢查;讀者看的在 Select「上千個選項」
+export const ThousandsOfItems: StoryObj = {
+  name: '上千個項目',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '子選單列出 3000 個貨位，只畫看得到的那幾列。打開「移到貨位」後直接輸入「退貨」，焦點跳到那一區的第一個貨位。' } } },
+  render: () => {
+    const [bin, setBin] = useState('常溫區 10-05-2')
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="tertiary" endIcon={ChevronDown}>{bin}</Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem startIcon={Copy} onSelect={fn().mockName('複製貨位編號')}>複製貨位編號</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger startIcon={FolderInput}>移到貨位</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent virtualScroll>
+              {STORAGE_BINS.map((option) => (
+                <DropdownMenuItem key={option.value} onSelect={() => setBin(option.label)}>{option.label}</DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  },
 }
 
 // ── Checkbox Items ──
@@ -231,8 +266,9 @@ const CheckboxDemo = () => {
         <DropdownMenuCheckboxItem checked={showActivity} onCheckedChange={setShowActivity}>
           最近活動
         </DropdownMenuCheckboxItem>
-        <DropdownMenuCheckboxItem checked disabled>
-          名稱（必要）
+        {/* 停用原因不寫進選項,滑過 / 方向鍵停到時出在選項右邊(dropdown-menu.spec.md「停用項的原因」) */}
+        <DropdownMenuCheckboxItem checked disabled disabledReason="每一列都要有名稱，不能隱藏">
+          名稱
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -242,7 +278,7 @@ const CheckboxDemo = () => {
 export const CheckboxItems: StoryObj = {
   name: '勾選項',
   parameters: {
-    docs: { description: { story: '從一組裡挑幾個(這裡是表格要顯示哪幾欄)用勾選外觀:每一項都是同一組的成員。判準住 checkbox.spec.md「與 Switch 的分界」的「選單裡」。' } },
+    docs: { description: { story: '連續勾選要顯示的欄位，再取消其中一項。選單會保持開啟。滑過「名稱」或用方向鍵移到該列，可查看不能隱藏的原因。' } },
   },
   render: () => <CheckboxDemo />,
 }
@@ -260,8 +296,8 @@ const SwitchDemo = () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuGroup>
-          <DropdownMenuItem startIcon={Link}>複製聊天室連結</DropdownMenuItem>
-          <DropdownMenuItem startIcon={UserPlus}>邀請成員</DropdownMenuItem>
+          <DropdownMenuItem startIcon={Link} onSelect={fn().mockName('複製聊天室連結')}>複製聊天室連結</DropdownMenuItem>
+          <DropdownMenuItem startIcon={UserPlus} onSelect={fn().mockName('開啟邀請成員')}>邀請成員</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuGroup>
           <DropdownMenuCheckboxItem indicator="switch" startIcon={MoveHorizontal} checked={fullWidth} onCheckedChange={setFullWidth}>
@@ -283,10 +319,8 @@ export const SwitchItems: StoryObj = {
     docs: {
       description: {
         story:
-          '單獨一個點了就生效的設定(全寬顯示)跟一般動作並列時用開關外觀:`<DropdownMenuCheckboxItem indicator="switch">`。' +
-          '整列點了就切換、選單不關;列尾的開關只是畫面(不能單獨點、不會拿到焦點),讀屏念的是整列的「已勾選 / 未勾選」。' +
-          '一組裡挑幾個(上一則「勾選項」)仍用勾選外觀。' +
-          '「自動翻譯訊息」由工作區管理員統一開啟、這裡不能改:停用的原因不寫在選項裡,滑過或用方向鍵停到它時出在選項右邊(`disabledReason`),按了不會切換。',
+          '點「全寬顯示」整列切換設定。開關只顯示狀態，螢幕報讀器會讀出整列的勾選狀態。' +
+          '滑過「自動翻譯訊息」或用方向鍵移到該列，可查看管理員鎖定設定的原因。動作和設定各包成一組，中間會自動加線。',
       },
     },
   },
@@ -350,15 +384,15 @@ const SourceLegendDemo = () => {
   )
 }
 
+// 量測依據 本則的 play(子選單裡染色勾選框的勾選狀態);讀者看的在 SelectMenu「按鈕觸發」
 export const ColoredCheckboxItems: StoryObj = {
   name: '勾選框當顏色圖例:行事曆來源收進更多操作',
+  tags: ['test-only'],
   parameters: {
     docs: {
       description: {
         story:
-          '行事曆工具列放不下時,「來源」收進末端「⋯」,子選單裡放與工具列上同一份選項。每一列的勾選框染成來源色(`checkboxColor`,與 CommandItem、SelectMenu 選項同一個欄位),' +
-          '顏色同時是月曆上事件的圖例,收進選單也不能掉色;勾 = 顯示這個來源的事件,點了立刻生效、選單不關。' +
-          '一般的「挑幾個」(上方「勾選項」)不染色。',
+          '從「更多操作」打開「來源」，勾選要顯示的行事曆。勾選框顏色對應日曆上的事件，方便辨認來源。',
       },
     },
   },
@@ -398,14 +432,20 @@ const RadioDemo = () => {
               {opt.label}
             </DropdownMenuRadioItem>
           ))}
+          {/* 刻意不寫停用原因:方向鍵跳過、滑過不反白的那一種停用項,只有這一列給檢查量(dropdown-menu.spec.md「邊界案例」Disabled item) */}
+          <DropdownMenuRadioItem value="owner" disabled>
+            擁有者
+          </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
+// 量測依據 virtual-cursor-modality-invariant.mjs(一打開就看得到單選、沒寫原因的停用項);讀者看的在「子選單」
 export const RadioItems: StoryObj = {
   name: '單選',
+  tags: ['test-only'],
   render: () => <RadioDemo />,
 }
 
@@ -439,9 +479,11 @@ function WorkItemTypeMenuDemo() {
   )
 }
 
+// 量測依據 本則的 play(前綴與圖示顏色有沒有轉過來);讀者看的在 Select「選項前綴:工作項類型」
 export const OptionPrefix: StoryObj = {
   name: '選項前綴:工作項類型',
-  parameters: { docs: { description: { story: '工作項詳情頁的「變更類型」選單:類型項目前面是類型方塊(`startContent`),狀態項目是圖示加語意色(`startIcon` + `startIconClassName`)。' } } },
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '打開類型選單。上半部用彩色方塊區分類型，下半部用圖示顏色區分狀態。' } } },
   render: () => (<><WorkItemTypeMenuDemo /><Toaster /></>),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -494,6 +536,39 @@ export const OpenSnapshot: StoryObj = {
         <DropdownMenuSeparator />
         <DropdownMenuItem startIcon={Trash2} shortcut="⌘⌫" className="text-error">
           刪除
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+}
+
+// 只給量測閘用(test-only):大頭像 + 說明的選項上只有 `badge` 時在列尾、對兩行字中間(row-suffix.spec.md「一翻兩瞪眼:這樣東西放哪」
+// 第 3 題)。情境:切換帳號,右邊是未讀數;最後一列沒有未讀、只有外部連結箭頭,同樣是列尾。
+// 「Orion 設計團隊」同時有 `tag`(成員數)、說明與 `badge`:成員數在第一行行尾、未讀數在第二行行尾。
+// 「前端小組」沒有說明:兩者合成同一個第一行行尾,成員數照樣是行尾的純文字(row-suffix.spec.md「怎麼寫」行尾的純文字那一條),給 row-suffix-first-line-invariant 行尾字級段量 tag + badge 那一格
+export const BadgeOnAvatarRowsOpen: StoryObj = {
+  name: '大頭像選項的 Badge',
+  tags: ['test-only'],
+  render: () => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenuTrigger asChild>
+        <Button variant="tertiary" endIcon={ChevronDown}>切換帳號</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Ada Chen', 64), alt: 'Ada Chen', hoverCard: samplePersonCard({ name: 'Ada Chen', avatarSrc: demoPersonPhoto('Ada Chen', 128) }) }} description="ada@orion.design" badge={<Badge count={3} variant="critical" aria-label="3 則未讀" />}>
+          Ada Chen
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Bob Wang', 64), alt: 'Bob Wang', hoverCard: samplePersonCard({ name: 'Bob Wang', avatarSrc: demoPersonPhoto('Bob Wang', 128) }) }} description="bob@orion.design" badge={<Badge count={12} variant="critical" aria-label="12 則未讀" />}>
+          Bob Wang
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ alt: 'Orion 設計團隊', color: 'blue' }} description="team@orion.design" tag="9 人" badge={<Badge count={5} aria-label="5 則未讀" />}>
+          Orion 設計團隊
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ alt: '前端小組', color: 'green' }} tag="4 人" badge={<Badge count={2} aria-label="2 則未讀" />}>
+          前端小組
+        </DropdownMenuItem>
+        <DropdownMenuItem avatar={{ src: demoPersonPhoto('Carol Lee', 64), alt: 'Carol Lee', hoverCard: samplePersonCard({ name: 'Carol Lee', avatarSrc: demoPersonPhoto('Carol Lee', 128) }) }} description="carol@partner.studio" endIcon={ExternalLink}>
+          Carol Lee
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

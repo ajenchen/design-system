@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」 sha:109ef83c7546
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」 sha:1fc59b6caef9
- * @implements-reviewed 2026-12-13: L5 這版(BL-011 第 1 步)只把 TanStack 分頁列模型的名字改寫成 v9(新字「v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`」);分頁 labels 的取值順序沒變,本檔判定不用改
- * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」 sha:ca49a9ae33d5
- * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」 sha:752f31e7e515
- * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換:`TabsList labels` → I18nProvider `tabs.scrollLeft` / `tabs.scrollRight` → 預設「向左捲動」/「向右捲動」」 sha:dafbf082d73f
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」 sha:f7625bd1cd95
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」 sha:f7625bd1cd95
- * @implements-reviewed 2026-12-08: 這段改的是捲動區什麼時候是 Tab 停點(「中間捲動區是 Tab 停點的條件 = 真的捲得動」,BL-360;勾選模式也給、捲不動不給),欄名與格內控件名字的取值順序沒變;捲動區讀屏名經 I18nProvider 換字的 I87-dt-scroll-region 量的是 SSR(量捲動之前當捲得動、照樣有名字),判定不用改;2026-12-09 同段只補 MUI X / AG Grid 的逐家一手來源網址(benchmark-citation),規則字沒變
- * @implements-reviewed 2026-12-10: BL-379 L-09 把 Root 那一條改成程式已經做的樣子(「`spreadsheetMode` 時套 `role="grid"`」),aria-multiselectable 與 APG 完整鍵盤模型兩句跟著改寫;「念的都是同一個欄名」與「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名」兩句一字未改,本閘量的欄名與格內控件名字取值順序不受影響,判定不用改
- * @implements-reviewed 2026-12-11: BL-408 只在 Cmd/Ctrl+A 那一條補「產品收掉全選(`showSelectAll={false}`,L2 三、全選邏輯末段)時不攔,交還瀏覽器」;欄名與格內控件名字的取值順序兩句一字未改,判定不用改
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「`labels?: Partial<PaginationLabels>`,只給要換的鍵、其餘用 DS 預設」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#L5:分頁 「`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#5. AgentThinking 「取值順序 = `labels` → I18nProvider 的 `agent-panel` 那一組(AgentPanel 家族共用的 componentKey;鍵名同上)→ DS 預設「思考中 / 思考過程」」
+ * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#8. AgentDecisionCard 「取值順序(每個鍵)= `labels` → I18nProvider 的 `agent-panel` 那一組」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#Props 結構 「有值則 footer 左側顯示步驟計數(預設「第 2 步，共 3 步」,與 Steps 的讀屏文字同一句話)」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「每個 step header 含 visually-hidden `<span>`「第 N 步，共 M 步，{已完成 / 進行中 / 錯誤 / 未開始}」」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#讀屏名稱 「⌄ 與左右箭頭的讀屏名稱可換(`TabsList labels`),I18nProvider key = `tabs.*`,⌄ 預設「頁籤選單（共 N 個）」」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「念的都是同一個欄名 = `meta.headerName` → 字串的 `header` → 欄 id」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡的勾選框 / 開關與各型編輯器以 `meta.ariaLabel` 為名 —— 字串 = 整欄同一個、`(row) => string` = 每一列各自的名字、沒給 = 欄名」
  * @gate-contract
  *   保證: 照 `packages/design-system/src/lib/i18n/README.md`「Fallback chain」(1 consumer prop → 2 I18nProvider → 3 DS 預設中文)開放換字的元件,
  *         傳進去的字**真的畫到畫面 / 讀屏名稱上**,不傳時是 DS 預設(= 開放前寫死的字,一字未改)。2026-11-26 E10 / E11 開放的三支:
@@ -25,7 +23,7 @@
  *             按「送出」→ 量 role="alert" 錯誤訊息(複選沒勾 / 不預選單選沒選 / 選了「其他」沒打字),不包的那一份量預設中文。
  *             找按鈕只靠結構(區塊裡最後一顆 button = 主鈕、最後一個 radio =「其他」),不靠被驗的字 —— 突變把字弄回中文時照樣按得到、紅在格上。
  *         (TB / CH)Tabs / ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片):左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*`
- *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 只經 prop。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
+ *             → 預設「向左捲動 / 向右捲動」,prop 勝過 provider;⌄ 的 `overflowMenu(count)` 同一條路(provider 收函式,2026-12-01 起)。箭頭與 ⌄ 放不下才畫 → 在 Chromium 裡掛(OV_PROBE)。
  *         (BV)Checkbox / Switch 檢視態(勾 / 叉)的讀屏字(2026-11-29,0.1.0-beta.154 工作區 H9):aria-label prop → I18nProvider `boolean-value.true` / `.false`
  *             → 預設「是 / 否」(修前兩個元件各寫死中文);DataTable 唯讀布林格經 Checkbox 檢視態同一份。
  *         (DR)DataTable 格內控件依列給讀屏名稱(2026-11-29,工作區 H9):`meta.ariaLabel` 是函式時每一列各自的名字(修前 12 個勾選框都叫欄名),
@@ -41,6 +39,9 @@
  *         (F) I18nProvider 收函式(2026-12-01,0.1.0-beta.158 BL-086;README「帶參數的句子」):帶參數的句子(Pagination `range` / `pageSizeOption`、
  *             TabsList ⌄ 的 `overflowMenu(count)`)經 I18nProvider 給函式 → 畫面 / 讀屏名稱換上,labels prop 仍勝過它;字表給錯型別(該給函式卻給字串)
  *             → 不採用、回 DS 預設、不丟例外;巢狀時外層的函式鍵照樣生效。修前 I18nProvider 只收字串,這幾格全紅(F-* 與 TB-i18n-menu)。
+ *         (FW)畫面上看得到的中文預設字用全形標點(2026-12-24,BL-980):上傳區標題、網址欄錯誤句、表格「排序中無法拖曳 / 移動」兩句、
+ *             Coachmark 步驟計數各一格,Steps 的讀屏句跟 Coachmark 是同一句話(coachmark.spec.md「Props 結構」),也一格;
+ *             分頁列、頁籤、篩選條那三句由 P-defaults / TB-defaults / CH-defaults 逐字釘。改回半形逗號或括號就紅。
  *         (I) I18nProvider 巢狀合併(2026-11-27,workspace H 組 H23;README「巢狀 provider 會合併」):內層只寫別的 componentKey → 外層的字照樣換上;
  *             同一個 componentKey 兩層都寫 → 內層那一組為準(整組)。修前內層整份取代 → I-nest-other-key 退回預設中文(`--root=` 修前樹實跑紅)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(含修前寫法:Pagination 兩段字寫死、DataTable 不轉發、
@@ -82,10 +83,14 @@ const HOVERFLOW = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const BOOLEAN_VALUE = 'components/SelectionControl/boolean-value.tsx'
 const CHECKBOX = 'components/Checkbox/checkbox.tsx'
 const SWITCH = 'components/Switch/switch.tsx'
+const FILE_UPLOAD = 'components/FileUpload/file-upload.tsx'
+const LINK_INPUT = 'components/LinkInput/link-input.tsx'
+const COACHMARK = 'components/Coachmark/coachmark.tsx'
+const STEPS = 'components/Steps/steps.tsx'
 
 /**
  * (TB / CH)Tabs 與 ChipGroup 溢出工具鈕的讀屏名稱(2026-11-29,0.1.0-beta.154 BL-012 片;tabs.spec.md / chip.spec.md「讀屏名稱」):
- * 左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*` → 預設「向左捲動 / 向右捲動」;⌄ 的 `overflowMenu(count)` 只經 prop。
+ * 左右箭頭 `labels` prop → I18nProvider `tabs.*` / `chip.*` → 預設「向左捲動 / 向右捲動」;⌄ 的 `overflowMenu(count)` 同一條路(provider 收函式,2026-12-01 起)。
  * 箭頭與 ⌄ 要「放不下」才畫(useScrollEdges 在瀏覽器量),所以在 Chromium 裡掛:每一份放在 160px 寬的 <section data-ov>,
  * 捲到中間(左右箭頭同時在),讀箭頭與 ⌄ 的 aria-label。harness 沒有 Tailwind 建置 → 注入讓「放不下」成立的最少幾條 CSS(量的是字,不是版面)。
  */
@@ -112,6 +117,12 @@ const P_LABELS_SRC = '{ range: (s: number, e: number, t: number) => `Showing ${s
 /** (F)I18nProvider 給的函式字(與 prop 那一份不同字,才分得出誰勝) */
 const P_I18N_SRC = '{ range: (s: number, e: number, t: number) => `Items ${s}–${e} of ${t}`, pageSizeOption: (n: number) => `${n} / page` }'
 const P_TOTAL = 128
+// (FW)畫面上看得到、會帶標點的預設字。網址欄的錯誤句要離開欄位、表格兩句要滑過把手或開列尾選單才出現、Coachmark 的卡片畫在浮層裡 → 靜態比對
+const FW_UPLOAD = '拖曳檔案到這裡，或點擊選取'
+const FW_LINK = "const LINK_INPUT_DEFAULT_ERROR_TEXT = '請輸入網址，例如 acme.com'"
+const FW_TABLE = ["rowDragDisabledTooltip: '排序中無法拖曳，清除排序後可重排'", "moveRowSorted: '排序中無法移動，清除排序後可移動'"]
+const FW_COACHMARK = 'step: (current, total) => `第 ${formatCount(current)} 步，共 ${formatCount(total)} 步`'
+const FW_STEPS = '第 1 步，共 2 步，進行中'
 const DT_TOTAL = 45
 const T_PROP = { titleThinking: 'Thinking', titleDone: 'Thought process' }
 const T_I18N = { titleThinking: 'Working it out', titleDone: 'How I got here' }
@@ -168,6 +179,9 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentThinking, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
+import { Steps, StepItem, StepLabel } from '@/design-system/components/Steps/steps'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
@@ -250,6 +264,9 @@ const SCENES: Record<string, React.ReactElement> = {
   'i87-vis-default': i87Vis(),
   'hn-i18n': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable()}</I18nProvider>,
   'hn-both': <I18nProvider labels={{ 'data-table': { columnResizeHandle: (c: string) => 'Resize ' + c + ' column' } }}>{hnTable({ labels: { columnResizeHandle: (c: string) => 'Width of ' + c } })}</I18nProvider>,
+  'upload-default': <FileUpload onUpload={noop} />,
+  'steps-default': <Steps defaultValue="account" aria-label="註冊流程進度"><StepItem value="account"><StepLabel>建立帳號</StepLabel></StepItem><StepItem value="team"><StepLabel>邀請成員</StepLabel></StepItem></Steps>,
+  'coachmark-anchor': <Coachmark title="用看板追蹤進度" step={{ current: 1, total: 3 }}><button type="button">看板</button></Coachmark>,
   'pagination-default': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} />,
   'pagination-labels': <Pagination total={${P_TOTAL}} pageSize={20} showTotal pageSizeOptions={[10, 20, 50]} labels={P_LABELS} />,
   // (F) I18nProvider 收函式:provider 給、prop 勝過 provider、型別錯回預設、巢狀時外層的函式鍵照樣生效
@@ -492,19 +509,25 @@ const hasAttr = (html, name, v) => attrs(html, name).includes(v)
 /** 契約格:id → (場景輸出, 原始碼) → 通過與否 + 細節。判定只有這一份(基準與每個突變共用,M37) */
 const ROWS = [
   // ── (P) Pagination ──
-  ['P-range', 'Pagination labels.range → 左側 range 資訊換字(帶對三個數字)', (o) => has(o['pagination-labels'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-labels'], '筆,共')],
+  ['P-range', 'Pagination labels.range → 左側 range 資訊換字(帶對三個數字)', (o) => has(o['pagination-labels'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-labels'], '筆，共')],
   ['P-size', 'Pagination labels.pageSizeOption → 每頁筆數選單觸發鈕上的字換掉', (o) => has(o['pagination-labels'], '20 per page') && !has(o['pagination-labels'], '筆/頁')],
-  ['P-defaults', 'Pagination 不傳 labels → 預設「第 1–20 筆,共 128 筆」「20 筆/頁」', (o) => has(o['pagination-default'], `第 1–20 筆,共 ${P_TOTAL} 筆`) && has(o['pagination-default'], '20 筆/頁')],
+  ['P-defaults', 'Pagination 不傳 labels → 預設「第 1–20 筆，共 128 筆」「20 筆/頁」', (o) => has(o['pagination-default'], `第 1–20 筆，共 ${P_TOTAL} 筆`) && has(o['pagination-default'], '20 筆/頁')],
+  // ── (FW) 看得到的中文預設字用全形標點(BL-980);分頁列、頁籤、篩選條那三句由 P-defaults / TB-defaults / CH-defaults 逐字釘 ──
+  ['FW-upload', 'FileUpload 不傳 title → 預設「拖曳檔案到這裡，或點擊選取」', (o) => has(o['upload-default'], FW_UPLOAD)],
+  ['FW-link', 'LinkInput 不合法、不傳 errorText → 預設「請輸入網址，例如 acme.com」(靜態比對 link-input.tsx)', (o) => o.src.linkInput.includes(FW_LINK)],
+  ['FW-table', 'DataTable 排序中不能拖、不能移的兩句預設字(靜態比對 data-table.tsx)', (o) => FW_TABLE.every((line) => o.src.dataTable.includes(line))],
+  ['FW-coachmark', 'Coachmark 步驟計數預設「第 N 步，共 M 步」(靜態比對 coachmark.tsx;畫出來的字由 overlay-story-contract R11 量)', (o) => o.src.coachmark.includes(FW_COACHMARK)],
+  ['FW-steps', 'Steps 的讀屏句跟 Coachmark 同一句「第 N 步，共 M 步，狀態」', (o) => has(o['steps-default'], FW_STEPS)],
   // ── (F) I18nProvider 收函式(BL-086)──
-  ['F-i18n-fn', 'I18nProvider pagination.range / .pageSizeOption 給函式 → range 資訊與每頁筆數換字(帶對三個數字)', (o) => has(o['pagination-i18n'], `Items 1–20 of ${P_TOTAL}`) && has(o['pagination-i18n'], '20 / page') && !has(o['pagination-i18n'], '筆,共')],
+  ['F-i18n-fn', 'I18nProvider pagination.range / .pageSizeOption 給函式 → range 資訊與每頁筆數換字(帶對三個數字)', (o) => has(o['pagination-i18n'], `Items 1–20 of ${P_TOTAL}`) && has(o['pagination-i18n'], '20 / page') && !has(o['pagination-i18n'], '筆，共')],
   ['F-prop-over-i18n', 'Pagination 兩層都給函式 → labels prop 勝過 I18nProvider', (o) => has(o['pagination-both'], `Showing 1–20 of ${P_TOTAL}`) && !has(o['pagination-both'], `Items 1–20`)],
-  ['F-type-mismatch', 'I18nProvider 給錯型別(該給函式卻給字串)→ 不採用、回 DS 預設,不丟例外', (o) => has(o['pagination-i18n-mismatch'], `第 1–20 筆,共 ${P_TOTAL} 筆`) && !has(o['pagination-i18n-mismatch'], 'RENDER-THREW')],
+  ['F-type-mismatch', 'I18nProvider 給錯型別(該給函式卻給字串)→ 不採用、回 DS 預設,不丟例外', (o) => has(o['pagination-i18n-mismatch'], `第 1–20 筆，共 ${P_TOTAL} 筆`) && !has(o['pagination-i18n-mismatch'], 'RENDER-THREW')],
   ['F-nest-fn', 'I18nProvider 巢狀:內層只寫別的 componentKey → 外層 pagination 的函式鍵照樣生效', (o) => has(o['pagination-nest-fn'], `Items 1–20 of ${P_TOTAL}`)],
   ['DT-range', 'DataTable pagination.labels.range 轉發到分頁列', (o) => has(o['datatable-labels'], `Showing 1–20 of ${DT_TOTAL}`)],
   ['DT-size', 'DataTable pagination.labels.pageSizeOption 轉發到分頁列', (o) => has(o['datatable-labels'], '20 per page')],
   ['DT-prev', 'DataTable pagination.prevAriaLabel 轉發 → 上一頁鈕讀屏名稱', (o) => hasAttr(o['datatable-labels'], 'aria-label', 'Previous page')],
   ['DT-next', 'DataTable pagination.nextAriaLabel 轉發 → 下一頁鈕讀屏名稱', (o) => hasAttr(o['datatable-labels'], 'aria-label', 'Next page')],
-  ['DT-defaults', 'DataTable 分頁不傳字 → 預設 range、「20 筆/頁」、上一頁 / 下一頁', (o) => has(o['datatable-default'], `第 1–20 筆,共 ${DT_TOTAL} 筆`) && has(o['datatable-default'], '20 筆/頁')
+  ['DT-defaults', 'DataTable 分頁不傳字 → 預設 range、「20 筆/頁」、上一頁 / 下一頁', (o) => has(o['datatable-default'], `第 1–20 筆，共 ${DT_TOTAL} 筆`) && has(o['datatable-default'], '20 筆/頁')
     && hasAttr(o['datatable-default'], 'aria-label', '上一頁') && hasAttr(o['datatable-default'], 'aria-label', '下一頁')],
   // ── (T) AgentThinking ──
   ['T-prop-thinking', 'AgentThinking labels.titleThinking → 進行中的標題', (o) => has(o['thinking-prop-on'], T_PROP.titleThinking) && !has(o['thinking-prop-on'], '思考中')],
@@ -552,8 +575,8 @@ const ROWS = [
   ['TB-i18n-menu', 'I18nProvider tabs.overflowMenu 給函式 → ⌄ 的讀屏名稱(帶分頁數;修前 I18nProvider 只收字串)', (o) => o.ov['tabs-i18n-menu'].menu === `More tabs (${OV_COUNT})`],
   ['TB-i18n-arrows', 'I18nProvider tabs.scrollLeft / scrollRight → 左右箭頭', (o) => o.ov['tabs-i18n-scroll'].left === OV_TABS_I18N.scrollLeft && o.ov['tabs-i18n-scroll'].right === OV_TABS_I18N.scrollRight],
   ['TB-prop-over-i18n', 'TabsList 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['tabs-both-scroll'].left === OV_TABS_PROP.scrollLeft && o.ov['tabs-both-scroll'].right === OV_TABS_PROP.scrollRight],
-  ['TB-defaults', 'TabsList 都不給 → 預設「向左捲動」「向右捲動」「頁籤選單(共 N 個)」(= 2026-11-29 前寫死的字)', (o) =>
-    o.ov['tabs-default-scroll'].left === '向左捲動' && o.ov['tabs-default-scroll'].right === '向右捲動' && o.ov['tabs-default-menu'].menu === `頁籤選單(共 ${OV_COUNT} 個)`],
+  ['TB-defaults', 'TabsList 都不給 → 預設「向左捲動」「向右捲動」「頁籤選單（共 N 個）」(= 2026-11-29 前寫死的字)', (o) =>
+    o.ov['tabs-default-scroll'].left === '向左捲動' && o.ov['tabs-default-scroll'].right === '向右捲動' && o.ov['tabs-default-menu'].menu === `頁籤選單（共 ${OV_COUNT} 個）`],
   // ── (BV) Checkbox / Switch 檢視態讀屏字 ──
   ['BV-defaults', 'Checkbox / Switch 檢視態不給字 → 預設「是」「否」', (o) => attrs(o['bv-default'], 'aria-label').join('|') === '是|否|是|否'],
   ['BV-i18n-checkbox', 'I18nProvider boolean-value.true / .false → Checkbox 檢視態讀屏字', (o) => attrs(o['bv-i18n-checkbox'], 'aria-label').join('|') === 'Yes|No'],
@@ -591,12 +614,27 @@ const ROWS = [
   ['CH-prop-menu', 'ChipGroup labels.overflowMenu(count) → ⌄ 的讀屏名稱', (o) => o.ov['chip-prop-menu'].menu === `Filter menu (${OV_COUNT})`],
   ['CH-i18n-arrows', 'I18nProvider chip.scrollLeft / scrollRight → 左右箭頭', (o) => o.ov['chip-i18n-scroll'].left === OV_CHIP_I18N.scrollLeft && o.ov['chip-i18n-scroll'].right === OV_CHIP_I18N.scrollRight],
   ['CH-prop-over-i18n', 'ChipGroup 兩層都給 → labels prop 勝過 I18nProvider', (o) => o.ov['chip-both-scroll'].left === OV_CHIP_PROP.scrollLeft && o.ov['chip-both-scroll'].right === OV_CHIP_PROP.scrollRight],
-  ['CH-defaults', 'ChipGroup 都不給 → 預設「向左捲動」「向右捲動」「選項選單(共 N 個)」', (o) =>
-    o.ov['chip-default-scroll'].left === '向左捲動' && o.ov['chip-default-scroll'].right === '向右捲動' && o.ov['chip-default-menu'].menu === `選項選單(共 ${OV_COUNT} 個)`],
+  ['CH-defaults', 'ChipGroup 都不給 → 預設「向左捲動」「向右捲動」「選項選單（共 N 個）」', (o) =>
+    o.ov['chip-default-scroll'].left === '向左捲動' && o.ov['chip-default-scroll'].right === '向右捲動' && o.ov['chip-default-menu'].menu === `選項選單（共 ${OV_COUNT} 個）`],
 ]
 const ROW_IDS = ROWS.map(([id]) => id)
 
 const MUTANTS = [
+  { id: 'upload-title-halfwidth', what: 'FileUpload 預設標題用半形逗號(= 2026-12-24 前)', file: FILE_UPLOAD,
+    expectRed: ['FW-upload'],
+    apply: (src) => replaceOnce(src, /'拖曳檔案到這裡，或點擊選取'/, "'拖曳檔案到這裡,或點擊選取'") },
+  { id: 'link-error-halfwidth', what: 'LinkInput 預設錯誤句用半形逗號(= 2026-12-24 前)', file: LINK_INPUT,
+    expectRed: ['FW-link'],
+    apply: (src) => replaceOnce(src, /= '請輸入網址，例如 acme\.com'/, "= '請輸入網址,例如 acme.com'") },
+  { id: 'table-sorted-halfwidth', what: 'DataTable「排序中無法移動…」用半形逗號(= 2026-12-24 前)', file: DATA_TABLE,
+    expectRed: ['FW-table'],
+    apply: (src) => replaceOnce(src, /'排序中無法移動，清除排序後可移動'/, "'排序中無法移動,清除排序後可移動'") },
+  { id: 'coachmark-step-halfwidth', what: 'Coachmark 步驟計數用半形逗號(= 2026-12-24 前)', file: COACHMARK,
+    expectRed: ['FW-coachmark'],
+    apply: (src) => replaceOnce(src, /formatCount\(current\)\} 步，共/, 'formatCount(current)} 步,共') },
+  { id: 'steps-position-halfwidth', what: 'Steps 的讀屏句用半形逗號(= 2026-12-24 前)', file: STEPS,
+    expectRed: ['FW-steps'],
+    apply: (src) => replaceOnce(src, /formatCount\(step\)\} 步，共/, 'formatCount(step)} 步,共') },
   { id: 'pagination-labels-ignored', what: 'Pagination 不理 labels(= 2026-11-26 前兩段字寫死)', file: PAGINATION,
     expectRed: ['P-range', 'P-size', 'DT-range', 'DT-size', 'F-prop-over-i18n'],
     apply: (src) => replaceOnce(src, /resolveI18nLabels\(t, 'pagination', DEFAULT_PAGINATION_LABELS, labelsOverride\)/, "resolveI18nLabels(t, 'pagination', DEFAULT_PAGINATION_LABELS, undefined)") },
@@ -679,7 +717,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, / aria-label=\{labels\.scrollLeft\}/, ''), / aria-label=\{labels\.scrollRight\}/, '') },
   { id: 'tabs-menu-hardcoded', what: 'Tabs ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: TABS,
     expectRed: ['TB-prop-menu', 'TB-i18n-menu'],
-    apply: (src) => replaceOnce(src, /label=\{labels\.overflowMenu\(items\.length\)\}/, 'label={`頁籤選單(共 ${items.length} 個)`}') },
+    apply: (src) => replaceOnce(src, /label=\{labels\.overflowMenu\(items\.length\)\}/, 'label={`頁籤選單（共 ${items.length} 個）`}') },
   { id: 'chip-labels-ignored', what: 'ChipGroup 不理 labels prop', file: CHIP,
     expectRed: ['CH-prop-arrows', 'CH-prop-menu', 'CH-prop-over-i18n'],
     apply: (src) => replaceOnce(src, /useHorizontalOverflowLabels\('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp\)/, "useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, undefined)") },
@@ -694,10 +732,10 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /t\('boolean-value', 'true', '是'\)/, "t('boolean-value', 'true', '否')"), /t\('boolean-value', 'false', '否'\)/, "t('boolean-value', 'false', '是')") },
   { id: 'checkbox-view-hardcoded', what: 'Checkbox 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: CHECKBOX,
     expectRed: ['BV-i18n-checkbox', 'DR-readonly-i18n'],
-    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },
+    apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(resolvedChecked\)/, "?? (resolvedChecked ? '是' : '否')") },
   { id: 'checkbox-view-ignores-prop', what: 'Checkbox 檢視態不理使用端的 aria-label', file: CHECKBOX,
     expectRed: ['BV-prop-over-i18n'],
-    apply: (src) => replaceOnce(src, /\(restDomProps as \{ 'aria-label'\?: string \}\)\['aria-label'\] \?\? booleanValueLabel\(isChecked\)/, 'booleanValueLabel(isChecked)') },
+    apply: (src) => replaceOnce(src, /consumerLabel \?\? booleanValueLabel\(resolvedChecked\)/, 'booleanValueLabel(resolvedChecked)') },
   { id: 'switch-view-hardcoded', what: 'Switch 檢視態不用共用讀屏字、自己寫死(= 2026-11-29 前)', file: SWITCH,
     expectRed: ['BV-i18n-switch'],
     apply: (src) => replaceOnce(src, /\?\? booleanValueLabel\(isChecked\)/, "?? (isChecked ? '是' : '否')") },
@@ -736,10 +774,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /: tableLabels\.emptyState\}/, ": '沒有資料'}") },
   { id: 'datatable-scroll-region-hardcoded', what: 'DataTable 捲動區讀屏名寫死(= 2026-12-01 前)', file: DATA_TABLE,
     expectRed: ['I87-dt-scroll-region'],
-    apply: (src) => replaceOnce(src, /\? undefined : tableLabels\.scrollRegion\}/, "? undefined : '表格內容,可捲動'}") },
+    // 2026-12-17:單盒結構(BL-011)後讀屏名掛在捲動區停點上,寫法是 `aria-label={tableLabels.scrollRegion}`(原本是捲動盒上的三元式);
+    // 替換字串跟著改,不然這個突變打不中、selftest 以「替換沒有命中」紅(整合分支 cc2a6314b 那一輪 control-groups (b) 的紅就是它)。
+    apply: (src) => replaceOnce(src, /aria-label=\{tableLabels\.scrollRegion\}/, "aria-label={'表格內容,可捲動'}") },
   { id: 'datatable-cell-labels-not-provided', what: 'DataTable 沒把解析好的字交給格子(格子永遠用預設)', file: DATA_TABLE,
     expectRed: ['I87-dt-edit-cell'],
-    apply: (src) => replaceOnce(src, /<DataTableCellLabelsContext\.Provider value=\{tableLabels\}>\{content\}<\/DataTableCellLabelsContext\.Provider>/, '<>{content}</>') },
+    // 2026-12-17:「只重畫那一列」(BL-011,12fc00ae1)之後 {content} 外面多包一層 DataTableRowActionsRenderContext.Provider,
+    // 原本「開標籤 + {content} + 關標籤」連在一起的錨點打不中、selftest 以「突變錨點命中 0 次」紅。改成只拿掉字的那一層:開、關標籤各換一次。
+    apply: (src) => replaceOnce(replaceOnce(src, /<DataTableCellLabelsContext\.Provider value=\{tableLabels\}>/, '<>'), /<\/DataTableCellLabelsContext\.Provider>/, '</>') },
   { id: 'cell-edit-default-changed', what: '格子鉛筆讀屏名的 DS 預設改了(「編輯」不見)', file: CELL_REGISTRY,
     expectRed: ['I87-defaults'],
     apply: (src) => replaceOnce(src, /editCell: \(name\) => `編輯\$\{name\}`/, 'editCell: (name) => name') },
@@ -757,7 +799,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /return column \? columnAccessibleName\(column\) : id/, 'return id') },
   { id: 'chip-menu-hardcoded', what: 'ChipGroup ⌄ 的讀屏名稱寫死(= 2026-11-29 前)', file: CHIP,
     expectRed: ['CH-prop-menu'],
-    apply: (src) => replaceOnce(src, /aria-label=\{labels\.overflowMenu\(items\.length\)\}/, 'aria-label={`選項選單(共 ${items.length} 個)`}') },
+    apply: (src) => replaceOnce(src, /aria-label=\{labels\.overflowMenu\(items\.length\)\}/, 'aria-label={`選項選單（共 ${items.length} 個）`}') },
 ]
 
 /** 判定:回傳每一格 { id, pass } */
@@ -771,7 +813,8 @@ async function runOnce(page, mutant) {
   const out = await measure(mutate)
   out.ui = await measureInteractive(page, mutate)
   out.ov = await measureOverflowLabels(page, mutate)
-  out.src = { dataTable: readDsSource(DATA_TABLE, mutant), columnMeta: readDsSource(COLUMN_META, mutant) }
+  out.src = { dataTable: readDsSource(DATA_TABLE, mutant), columnMeta: readDsSource(COLUMN_META, mutant), linkInput: readDsSource(LINK_INPUT, mutant),
+    coachmark: readDsSource(COACHMARK, mutant) }
   mutate?.assertApplied?.()
   return judge(out)
 }

@@ -10,6 +10,7 @@ import type { CalendarViewOption, CalendarView } from './calendar-toolbar-contex
 import type { CalendarEventSource } from './calendar-event-source'
 import type { CalendarEventSegment } from './calendar-layout'
 import type { CalendarEventDetail, CalendarEventDetailLabels } from './calendar-event-detail'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * ── 消費的 SSOT ──(與 calendar.tsx 檔頭同一份,這裡只列本檔用到的)
@@ -43,22 +44,23 @@ export interface CalendarEvent {
    * 與 Tag / Avatar 共用同一組色相;neutral 的長條 / 色條在 `CAT_EVENT_NEUTRAL`(calendar.spec.md「事件的兩種長相」)。沒傳 → 所屬來源的顏色(`eventSourceId`)→ 都沒有才是 blue。
    * 2026-11-25 前只收 12 色相(`CategoricalHue`);在 `renderEventTile` 裡拿 `event.color` 去查 12 色相的表(例 `CAT_SUBTLE[event.color]`)的,
    * 要先處理 `'neutral'`。2026-06-04 修:原 `orange` 與 `red` 都誤接 deep-orange;改消費 SSOT 後 orange→`--color-orange-*`、red→`--color-red-*`
-   *(品牌紅 hue 25),各自獨立。
+   *(品牌紅 hue 25),各自獨立。`null` = 沒有自己的顏色,同沒傳(詳情清空類別時交回 `null`,2026-12-22)。
    */
-  color?: CategoricalColor
+  color?: CategoricalColor | null
   /**
-   * 只有這一筆唯讀(例:可點的團隊月曆裡的公司假日):不是按鈕、不亮、不進格內導覽,點了什麼都不發生(也不在這天新增)。
-   * 整個月曆的事件都唯讀用 `readOnlyEvents`(calendar.spec.md「日期格與事件方塊:可點或唯讀」單筆事件那一列【AI 推導】)。
+   * 這一筆唯讀(例:團隊月曆裡的公司假日):長相與點擊跟別筆一樣,點了照開詳情,每一欄只能看 = 這一筆的 `eventDetail.isEditable` 回 false
+   *(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。`eventDetail.actions` / `renderExtra` 照樣會問這一筆:產品給的「刪除」、可以改的欄位,
+   * 要自己依唯讀決定給不給。走 `onEventClick` 的照樣呼叫產品。
    */
   readOnly?: boolean
   /** 地點(詳情「地點」欄;calendar.spec.md「CalendarEvent」) */
   location?: string
   /** 說明(詳情「說明」欄,多行) */
   description?: string
-  /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】 */
-  categoryId?: string
+  /** 類別(`eventDetail.categories` 裡某一個的 id;詳情「類別」欄,沒傳清單時不顯示)【COLORFIELD(定)】;`null` = 沒有類別,同沒傳(清空時交回)【COLOR-CLEAR(定)】 */
+  categoryId?: string | null
   /**
-   * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
+   * 這一筆從哪個來源來(`eventSources` 裡某一個的 id;BL-112,2026-12-01;calendar-parts.spec.md「來源」)。來源給:沒指定 `color` 時的顏色、
    * 整個來源唯讀、顯示 / 隱藏(`eventSourceVisibility`)。沒寫 / 對不到 = 不屬於任何來源,照舊。類別(`categoryId`)與來源並存、不互相取代。
    * 依來源分流「點了開什麼」不另開 API:`shouldOpenDetail={(e) => e.eventSourceId !== 'tasks'}` + `onEventClick`(任務開產品自己的任務框)。
    * 命名:不叫 `sourceId` —— DS 拖曳回呼的 `sourceId` 是「被拖的那一項」(TreeView `onDragEnd`、DataTable 列拖曳),同字別義;
@@ -69,12 +71,12 @@ export interface CalendarEvent {
 }
 
 // ── 日期格 / 事件方塊:可點或唯讀(2026-09-26,待辦總帳 L8 / C15;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──
-// 日期格二擇一、事件方塊三擇一,由型別層逼出來 —— 不拿「回調有沒有傳」當渲染閘(meta-patterns M23(f)):
-//   可點(預設)= 必傳回調(日期格 `onDateClick`;事件方塊 `eventDetail` 內建詳情或 `onEventClick` 產品自己處理);長成可點的樣子(按鈕、滑過換色、手形游標、Enter / Space)。
-//   唯讀      = 寫 `readOnlyDates` / `readOnlyEvents`、**不可以**傳回調;不是按鈕、滑過不變、游標不變。
+// 日期格與事件方塊各自擇一,由型別層逼出來 —— 不拿「回調有沒有傳」當渲染閘(meta-patterns M23(f)):
+//   日期格 = `onDateClick`(可點,在這天新增)或 `readOnlyDates`(唯讀,**不可以**傳回調;不是按鈕、滑過不變、游標不變)。
+//   事件方塊 = `eventDetail`(內建詳情)或 `onEventClick`(產品自己處理);一律點得開,沒有「點不開」的選項 —— 畫得出來的事件就有資訊可看。
 // 先前(2026-09-25 批次)把兩個回調改成無條件必填,等於規定月曆一定可點,與「沒有新增功能的月曆格子不亮」相反(C15),已撤回。
-// 命名:沿用 DS 既有的 `readOnly`(Rating `readOnly`「唯讀:…不響應 hover / click / 鍵盤」、Field 家族 readonly 模式),
-// 加上作用對象 —— 日期格與事件方塊是兩個獨立的點擊目標,要能分開宣告(內容排程月曆:事件點得開、日子不能點來新增)。
+// 命名:沿用 DS 既有的 `readOnly`(Rating `readOnly`、Field 家族 readonly 模式),日期格的加上作用對象 `readOnlyDates`;
+// 事件的 `readOnly`(單筆 / 來源)= 內容不能改,照樣點得開看(Field 家族 readonly 同義:看得到、改不了)。
 
 /** 日期格(整格 + 日期數字)可點與否。不單獨匯出:consumer 一律用 CalendarProps(root barrel 只列 CalendarProps / CalendarEvent)。 */
 type CalendarDateCellProps =
@@ -96,10 +98,10 @@ type CalendarDateCellProps =
     }
 
 /**
- * 事件方塊三擇一(calendar.spec.md「日期格與事件方塊:可點或唯讀」;2026-11-26 由二擇一擴成三擇一):內建詳情 `eventDetail` / 產品自己開 `onEventClick` /
- * 唯讀 `readOnlyEvents`。同上,不單獨匯出;每一段事件的可點 / 唯讀由 Calendar 本體的 eventModeOf 依這一份(加上單筆 readOnly)決定,
- * 分支只看明示的欄位(M23(f))。2026-11-29 加第四種組合:內建詳情依事件分流 —— `shouldOpenDetail(event)` 回 false 的那幾筆改呼叫
- * `onEventClick`(這時 `onEventClick` 必填;去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
+ * 事件方塊點了開什麼(calendar.spec.md「日期格與事件方塊:可點或唯讀」):內建詳情 `eventDetail` / 產品自己開 `onEventClick`,必擇一。同上,不單獨匯出;
+ * 每一段事件的去向由 Calendar 本體的 eventModeOf 依這一份決定,分支只看明示的欄位(M23(f))。
+ * 內建詳情可以依事件分流 —— `shouldOpenDetail(event)` 回 false 的那幾筆改呼叫 `onEventClick`(這時 `onEventClick` 必填;
+ * 去向的判斷只有 calendar-layout.ts `calendarEventOpensDetail` 一支)。
  * 分流的判斷放在自己的分支、不放進 `CalendarEventDetail`:用出口型別宣告的詳情設定(`const detail: CalendarEventDetail<CalendarEvent>`)照樣能單獨傳。
  */
 type CalendarEventTileProps =
@@ -111,26 +113,22 @@ type CalendarEventTileProps =
       eventDetail: CalendarEventDetail<CalendarEvent>
       shouldOpenDetail?: never
       onEventClick?: never
-      readOnlyEvents?: false
     }
   | {
       eventDetail: CalendarEventDetail<CalendarEvent>
       /**
        * 依事件分流:回 true 的那一筆點了開內建詳情,回 false 的點了呼叫 `onEventClick`(例:同一個月曆裡會議開內建詳情、任務開產品自己的任務對話框)。
-       * 單筆 `readOnly` / `readOnlyEvents` 仍最優先(什麼都不開)。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」事件方塊 `eventDetail` 那一列。
+       * 唯讀的那一筆照同一條分流,只是內建詳情只能看。命名三重測試見 calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流。
        */
       shouldOpenDetail: (event: CalendarEvent) => boolean
       /** `shouldOpenDetail` 回 false 的那幾筆點了呼叫這一支;參數同下方「產品自己開」那一種(`{ anchor }` = 被點的那一列 / 那一段) */
       onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
-      readOnlyEvents?: false
     }
   | {
       eventDetail?: never
       shouldOpenDetail?: never
-      /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件,例如公司假日這類沒有詳情可開的標記)。 */
-      readOnlyEvents?: false
       /**
-       * 點 event tile 回調。事件方塊可點時**必填**:元件沒有內建的「打開事件」行為。
+       * 點 event tile 回調。不用內建詳情時**必填**:畫得出來的事件一律點得開。
        * 第二個參數 `{ anchor }` = 被點的那一列 / 那一段(事件方塊的外層元素;跨日長條換週切開時是被點的那一段)—— 滑鼠點與格內導覽的
        * `Enter` / `Space` 都一樣(calendar.spec.md「API」`onEventClick={(event, { anchor }) => …}`、命中區表事件方塊列【總帳更正 #4】)。
        * 產品自己開詳情浮層時拿它當錨點(例:Popover 的 `PopoverAnchor virtualRef`)。不要改從 `document.activeElement` 反推:
@@ -141,13 +139,6 @@ type CalendarEventTileProps =
        *(同檔:27「寧可多關,不可不關」;calendar.spec.md「點清單裡的事件」)。
        */
       onEventClick: (event: CalendarEvent, details: { anchor: HTMLElement }) => void
-    }
-  | {
-      eventDetail?: never
-      shouldOpenDetail?: never
-      /** 事件方塊唯讀:不可點、不亮、不是按鈕(只顯示事件)。宣告了就不可以傳 `onEventClick` / `eventDetail`。 */
-      readOnlyEvents: true
-      onEventClick?: never
     }
 
 /**
@@ -161,7 +152,7 @@ type CalendarCreateProps =
        * 右上角「新事件」CTA 的回調 —— 全域新增入口;日期能不能新增由新增流程自己擋,不由這顆鈕的有無表達
        *(user 2026-09-29:「右上角那是全域新增，表示點了之後要先選了日期才能新增啊，那肯定會擋住不能新增的日期啊」)。
        * 元件沒有內建的「新增」行為,所以畫這顆鈕時必填:meta-patterns M23(f)—— 固定元素不以 callback 有無當渲染閘、
-       * 無內建 fallback 的 callback 必填。唯讀月曆(`readOnlyDates` / `readOnlyEvents`)一樣要傳。
+       * 無內建 fallback 的 callback 必填。日期格唯讀(`readOnlyDates`)一樣要傳。
        */
       onCreateEvent: () => void
       hideCreate?: false
@@ -183,7 +174,7 @@ type CalendarCreateProps =
 // 元件裡不另寫死 aria-label。已有個別參數的字串(prevAriaLabel / nextAriaLabel / navAriaLabel / todayLabel / createLabel / moreLabel)
 // 不收進來、照用那些參數(決策總帳 2026-11-25「labels 不收已有個別參數的字串」);事件、「+N」、清單與詳情的關閉等鍵隨各自的功能加進來
 //(週數欄的兩個鍵 weekNumberHeader / weekNumber 2026-11-25 隨 showWeekNumbers 加進來)。
-// 命名(AGENTS.md「命名 3 重 test」):(1) 本 DS 既有寫法 —— BulkActionBar `labels?: Partial<BulkActionBarLabels>`、AgentDecisionCard / Coachmark /
+// 命名(AGENTS.md「3 重 test」):(1) 本 DS 既有寫法 —— BulkActionBar `labels?: Partial<BulkActionBarLabels>`、AgentDecisionCard / Coachmark /
 // FileViewer / ProfileCard 同一形狀;鍵名的「前 / 後綴」用 `…Prefix` / `…Suffix`(AgentDecisionCard `recommendedSuffix`);
 // (2) 外部同名同義:Mantine Schedule `labels`(<https://github.com/mantinedev/mantine/blob/master/packages/@mantine/schedule/src/labels.ts>)、
 // react-day-picker `labels`(格陣 `labelGrid`、日期鈕 `labelDayButton`,今天在完整日期前加「Today, 」:
@@ -212,7 +203,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
    * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題},{開始時間 或 起訖日期}{,全天}」【AI 推導】)。
    * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
-   * 結束日是畫出來的最後一天)。唯讀的事件不命名(沒有角色,標題與時間就是它的文字內容)。
+   * 結束日是畫出來的最後一天)。
    */
   event: (title: string, when: string, allDay: boolean) => string
   /**
@@ -222,7 +213,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   more: (fullDate: string, count: number) => string
   /** 「+N」清單浮層右上角 × 的讀屏名稱(calendar.spec.md「A11y 預設」字串可覆寫「清單 / 詳情的關閉」;經 PopoverHeader `closeAriaLabel`) */
   moreListClose: string
-  // 詳情浮層的 10 個鍵(detailClose … detailCategoryPlaceholder)住 calendar-event-detail.tsx CalendarEventDetailLabels,這裡只繼承、不重抄
+  // 詳情浮層的鍵(detailClose … detailCategoryPlaceholder)住 calendar-event-detail.tsx CalendarEventDetailLabels,這裡只繼承、不重抄
   // ── 第二段(週 / 日 / 議程;2026-11-28,calendar-views.spec.md「API」labels 那條)──
   /** 檢視切換鈕上的字(segmented-control.spec.md:47「日 / 週 / 月」) */
   viewMonth: string
@@ -240,6 +231,11 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewSwitchMenu: (viewName: string) => string
   /** 工具列末端「…」的讀屏名稱(窄到「新事件」收進去時才出現;2026-12-04) */
   toolbarMore: string
+  /**
+   * 工具列(`role="toolbar"`:整條一個 Tab 停點、← → 換控件;2026-12-19 BL-633,calendar.spec.md「A11y 預設」)的讀屏名稱。
+   * W3C APG Toolbar:沒有看得見的標題時「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
+   */
+  toolbar: string
   /** 週 / 日 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
   weekPrev: string
   weekNext: string
@@ -271,16 +267,16 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-25 前寫死在格陣上
   grid: (monthTitle) => `月行事曆,${monthTitle}`,
   // 2026-11-25 前是「2026-07-15,N 個事件」(yyyy-MM-dd,不念星期、不分今天)
-  day: (fullDate, eventCount) => `${fullDate},${eventCount} 個事件`,
+  day: (fullDate, eventCount) => `${fullDate},${formatCount(eventCount)} 個事件`,
   // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天,」前綴)
   todayPrefix: '今天,',
   // 2026-11-25 加(週數欄):欄頭「週」照規格字面;週數格念「第 27 週」(只念數字聽不出是週數)
   weekNumberHeader: '週',
-  weekNumber: (week) => `第 ${week} 週`,
+  weekNumber: (week) => `第 ${formatCount(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
   event: (title, when, allDay) => `${title},${when}${allDay ? ',全天' : ''}`,
   // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期},還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
-  more: (fullDate, count) => `${fullDate},還有 ${count} 個事件`,
+  more: (fullDate, count) => `${fullDate},還有 ${formatCount(count)} 個事件`,
   // 同 Popover × 的 DS 預設(popover.tsx PopoverCloseButton「關閉」);浮層本身的名稱 = 標題日期,讀屏先念到是哪一天的清單【AI 推導】
   moreListClose: '關閉',
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
@@ -307,21 +303,23 @@ const DEFAULT_LABELS: CalendarLabels = {
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
   viewSwitchMenu: (viewName) => `${viewName},檢視`,
   toolbarMore: '更多操作',
+  // 2026-12-19 加(工具列 role="toolbar",BL-633)【字串 AI 推導;同導覽區「行事曆月份導覽」的「行事曆」開頭】
+  toolbar: '行事曆工具列',
   weekPrev: '上一週',
   weekNext: '下一週',
   dayPrev: '前一天',
   dayNext: '後一天',
-  agendaPrev: (days) => `前 ${days} 天`,
-  agendaNext: (days) => `後 ${days} 天`,
+  agendaPrev: (days) => `前 ${formatCount(days)} 天`,
+  agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
   weekGrid: (title) => `週行事曆,${title}`,
   dayGrid: (title) => `日行事曆,${title}`,
   agenda: (title) => `議程,${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
-  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${eventCount} 個事件`,
+  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate},切到日檢視`,
-  goToWeek: (week) => `第 ${week} 週,切到週檢視`,
+  goToWeek: (week) => `第 ${formatCount(week)} 週,切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 
@@ -352,7 +350,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   events?: CalendarEvent[]
 
   /**
-   * 來源清單(BL-112,2026-12-01;calendar.spec.md「來源」):`{ id, name, color?, readOnly? }[]`,事件以 `eventSourceId` 指向其中一筆。
+   * 來源清單(BL-112,2026-12-01;calendar-parts.spec.md「來源」):`{ id, name, color?, readOnly? }[]`,事件以 `eventSourceId` 指向其中一筆。
    * Calendar 從這裡讀:事件沒指定 `color` 時的顏色(事件自己的 > 來源的 > blue)、整個來源唯讀。有哪些來源、資料從哪來由產品定;
    * 清單的列與新增入口是另外的零件(`CalendarEventSourceItem` / `CalendarAddEventSourceButton`),放哪由產品定。
    * 命名同 FullCalendar `eventSources`(https://fullcalendar.io/docs/eventSources)。
@@ -440,7 +438,7 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
   /**
    * 自訂事件方塊的內容。每一段呼叫一次:跨日長條換週切開、被「+N」切開時,同一筆事件會收到好幾次,第二個參數 `segment` 說明這一段的
    * 延續(isStart / isEnd / continuesBefore / continuesAfter / isSegmentRepeat;畫延續或重複標題用)。
-   * 外層(位置、寬、命中、按鈕角色、Enter / Space、阻止冒泡、焦點框)由本元件擁有;回傳的內容要放得進一列的高度(`--tag-height-md`,
+   * 外層(位置、寬、命中、按鈕角色、Enter / Space、焦點框)由本元件擁有;回傳的內容要放得進一列的高度(`--tag-height-md`,
    * 車道等距)、鋪滿外層、不可再巢狀按鈕或連結(calendar.spec.md「renderEventTile 的鍵盤責任歸屬」「滑過責任歸屬」)。
    */
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode

@@ -77,9 +77,9 @@
       "file": "calendar-event-empty.png"
     },
     {
-      "id": "design-system-components-calendar-展示--sidebar-date-navigator-and-sources",
+      "id": "design-system-components-calendar-展示--source-strip-month-baseline-probe",
       "file": "calendar-event-sources-month.png",
-      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。"
+      "rationale": "BL-186:有來源(eventSources)的月檢視 —— 有底色長相的來源色條(「v2.0 上線」紅底綠條、跨週「上線前程式碼凍結」、「結帳頁改版設計稿」綠底綠條、「下半年規劃日」藍底藍條)與只有色條的有時段列(「設計審查」「上線演練」);上面三張行事曆場景都沒設來源,看不到 CLICKUP-BAR / BAR-2PX 的有底色長相。test-only 夾具,只服務視覺回歸:「多個來源」開頁就打開「來源」選單,會蓋住兩格日期;「側欄:導覽小月曆與來源」明寫開日檢視,色條都拍不到。"
     },
     {
       "id": "design-system-components-calendar-展示--source-strip-week-baseline-probe",
@@ -443,7 +443,7 @@
       "file": "accordion-faq.png"
     },
     {
-      "id": "design-system-components-appshell-設計規格--overview",
+      "id": "design-system-components-appshell-設計規格--shell-snapshot",
       "file": "appshell-overview.png"
     },
     {
@@ -642,8 +642,8 @@
       "file": "steps-default.png"
     },
     {
-      "id": "design-system-components-switch-展示--states",
-      "file": "switch-states.png"
+      "id": "design-system-components-switch-展示--with-label",
+      "file": "switch-with-label.png"
     },
     {
       "id": "design-system-components-tabs-展示--default",
@@ -923,6 +923,236 @@
           "selector": "[role=\"menuitem\"] [role=\"presentation\"]",
           "expected": 8,
           "rationale": "項目 = DropdownMenuItem(menuItemVariants base 的 gap-2),同 dropdownmenu-open-snapshot 那一條;右鍵選單不另做一套外觀。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-widthcontainer-展示--switch-region-width",
+      "file": "widthcontainer-switch-region-width.png",
+      "rationale": "WidthContainer(BL-757):一進頁的「主區」—— 區塊比上限寬,表單停在最大寬、置中。放在右側面板那一格(360,窄於門檻)見「寬窄對照」那一張。",
+      "assertions": [
+        {
+          "name": "主區的兩側留白由 WidthContainer 給一個 loose(16)",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "width-container.spec.md「版面規則」:多出來的留白是置中的外距,兩側內距固定 loose。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-widthcontainer-設計規格--width-states",
+      "file": "widthcontainer-width-states.png",
+      "rationale": "WidthContainer(BL-757):截圖第一屏的三態 —— 寬於門檻(停在最大寬、置中)、剛好等於門檻、窄於門檻(跟著縮、兩側內距不變)。第四態「沒有最大寬(撐滿)」在第一屏之外,由 header-content-sides-invariant 版心段量。",
+      "assertions": [
+        {
+          "name": "寬於、等於、窄於門檻時兩側內距都是 loose(16)",
+          "type": "padding4Sided",
+          "selector": "[data-width-container]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "width-container.spec.md「版面規則」:多出來的留白是置中的外距,不是內距。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-columns-展示--notification-settings",
+      "file": "columns-notification-settings.png",
+      "rationale": "Columns(BL-757):設定頁裡的「通知」那一區 —— 放得下,三組排成一列。剛好門檻、換到下一列與改成一欄的那幾格見「寬窄對照」那一張。",
+      "assertions": [
+        {
+          "name": "組與組之間的間距是 loose(16)",
+          "type": "gap",
+          "selector": "[data-columns]",
+          "expected": 16,
+          "rationale": "columns.spec.md:並排與上下排的間距是同一個 loose。"
+        },
+        {
+          "name": "放得下時三組排成一列",
+          "type": "sharesRow",
+          "selector": "[data-columns] > :first-child",
+          "peers": "[data-columns] > :last-child",
+          "scope": "[data-columns]",
+          "rationale": "那一區寬 806,大於三欄門檻 752;沒有排成一列 = 換欄規則壞了。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-columns-設計規格--width-states",
+      "file": "columns-width-states.png",
+      "rationale": "Columns(BL-757):欄數隨容器寬變、間距分開設的對照(兩組 / 三組)。",
+      "assertions": [
+        {
+          "name": "沒設間距時,並排與換列後的間距都是 loose(16)",
+          "type": "gap",
+          "selector": "[data-columns]:not([data-column-gap]):not([data-row-gap])",
+          "expected": 16,
+          "rationale": "columns.spec.md「間距」:兩個方向各自預設 loose。"
+        },
+        {
+          "name": "上下設 loose-2x = 32",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 32,
+          "axis": "row",
+          "rationale": "columns.spec.md「間距」:loose-2x 由 loose 推出。"
+        },
+        {
+          "name": "只設上下時,左右仍是 loose(16)",
+          "type": "gap",
+          "selector": "[data-row-gap=\"loose-2x\"]",
+          "expected": 16,
+          "axis": "column",
+          "rationale": "columns.spec.md「間距」:沒設的那個方向不受另一個影響。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-splitbutton-展示--open-snapshot",
+      "file": "splitbutton-open-snapshot.png",
+      "rationale": "SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+    },
+    {
+      "id": "design-system-components-splitbutton-展示--open-snapshot",
+      "file": "splitbutton-open-snapshot--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--overview",
+      "file": "splitbutton-overview.png",
+      "rationale": "SplitButton(BL-757):四型的接縫(primary 空 1、secondary / tertiary 共用一條與外框同色的框、text 貼齊)與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--overview",
+      "file": "splitbutton-overview--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):四型的接縫(primary 空 1、secondary / tertiary 共用一條與外框同色的框、text 貼齊)與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--size-matrix",
+      "file": "splitbutton-size-matrix.png",
+      "rationale": "SplitButton(BL-757):四個尺寸 × 有字 / 只有圖示的高度、箭頭盒與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--size-matrix",
+      "file": "splitbutton-size-matrix--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):四個尺寸 × 有字 / 只有圖示的高度、箭頭盒與箭頭鈕寬。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--state-behavior",
+      "file": "splitbutton-state-behavior.png",
+      "rationale": "SplitButton(BL-757):整組停用(接縫與外框同色)、直排 ButtonGroup 裡撐滿。"
+    },
+    {
+      "id": "design-system-components-splitbutton-設計規格--state-behavior",
+      "file": "splitbutton-state-behavior--dark.png",
+      "globals": { "theme": "dark" },
+      "rationale": "深色主題版 SplitButton(BL-757):整組停用(接縫與外框同色)、直排 ButtonGroup 裡撐滿。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--history-open",
+      "file": "agentpanel-history-open.png",
+      "rationale": "AgentPanel(BL-757):歷史對話清單開啟(搜尋框、分組、選中列)。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--decision-card-open",
+      "file": "agentpanel-decision-card-open.png",
+      "rationale": "AgentPanel(BL-757):決策卡開啟(題目、選項、送出列)。",
+      "assertions": [
+        {
+          "name": "選項卡之間 = 8",
+          "type": "gap",
+          "selector": "[role=\"radiogroup\"]",
+          "expected": 8,
+          "rationale": "agent-panel.tsx 決策卡:選項是灰底卡,間距 8。"
+        },
+        {
+          "name": "選項卡左右內距 = 12",
+          "type": "padding4Sided",
+          "selector": "[role=\"radiogroup\"] > [data-state]",
+          "symmetric": "horizontal",
+          "expected": 12,
+          "rationale": "agent-panel.tsx 決策卡 cardClass px-3。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-agentpanel-設計規格--size-matrix",
+      "file": "agentpanel-size-matrix.png",
+      "rationale": "AgentPanel(BL-757):尺寸對照。"
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--task-assistant",
+      "file": "agentpanel-task-assistant.png",
+      "rationale": "AgentPanel(BL-757):一般對話 —— 標題列、我方氣泡、思考過程展開、回覆與工具列、回覆中的停止鈕。其他場景看不到訊息區。",
+      "assertions": [
+        {
+          "name": "對話區左右內距 = loose(16)",
+          "type": "padding4Sided",
+          "selector": "[role=\"log\"]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "agent-panel.tsx AgentConversation:左右 = --layout-space-loose,第一則有底色的氣泡才會上下左右對稱。"
+        },
+        {
+          "name": "訊息輪距 = 40",
+          "type": "gap",
+          "selector": "[role=\"log\"]",
+          "expected": 40,
+          "rationale": "agent-panel.tsx AgentConversation:8 + 工具列 24 + 8。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--task-assistant",
+      "file": "agentpanel-task-assistant-dark.png",
+      "globals": {
+        "theme": "dark"
+      },
+      "rationale": "同一段對話的深色主題:面板、氣泡、思考過程與輸入盒各用不同的面色,深色要分得開。",
+      "assertions": [
+        {
+          "name": "對話區左右內距 = loose(16)",
+          "type": "padding4Sided",
+          "selector": "[role=\"log\"]",
+          "symmetric": "horizontal",
+          "expected": 16,
+          "rationale": "agent-panel.tsx AgentConversation:左右 = --layout-space-loose,第一則有底色的氣泡才會上下左右對稱。"
+        },
+        {
+          "name": "訊息輪距 = 40",
+          "type": "gap",
+          "selector": "[role=\"log\"]",
+          "expected": 40,
+          "rationale": "agent-panel.tsx AgentConversation:8 + 工具列 24 + 8。"
+        }
+      ]
+    },
+    {
+      "id": "design-system-components-agentpanel-展示--decision-card-open",
+      "file": "agentpanel-decision-card-open-dark.png",
+      "globals": {
+        "theme": "dark"
+      },
+      "rationale": "決策卡的深色主題:浮起的卡、灰底選項、選項裡的輸入框三層面色疊在一起。",
+      "assertions": [
+        {
+          "name": "選項卡之間 = 8",
+          "type": "gap",
+          "selector": "[role=\"radiogroup\"]",
+          "expected": 8,
+          "rationale": "agent-panel.tsx 決策卡:選項是灰底卡,間距 8。"
+        },
+        {
+          "name": "選項卡左右內距 = 12",
+          "type": "padding4Sided",
+          "selector": "[role=\"radiogroup\"] > [data-state]",
+          "symmetric": "horizontal",
+          "expected": 12,
+          "rationale": "agent-panel.tsx 決策卡 cardClass px-3。"
         }
       ]
     }

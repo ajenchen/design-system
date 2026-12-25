@@ -24,6 +24,7 @@
  * - **不認識 agent**。它只知道「保留這些節點」,誰是 agent 由呼叫端決定 —— DS 元件不被產品概念汙染。
  */
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal } from 'react-dom'
 import { hideOthers } from 'aria-hidden'
 import { cn } from '@/lib/utils'
@@ -211,14 +212,11 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
 export const CoexistenceMask = React.forwardRef<HTMLDivElement, { keep: CoexistenceTargets; maskContainer?: HTMLElement | null } & React.HTMLAttributes<HTMLDivElement>>(
 function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedRef) {
   const selfRef = React.useRef<HTMLDivElement | null>(null)
+  const composedRef = useComposedRefs<HTMLDivElement>(selfRef, forwardedRef)
   const { shape } = useMaskShape(selfRef, keep)
   // 本檔是 .ts(不是 .tsx),用 createElement 而不是 JSX
   const stage = React.createElement('div', {
-    ref: (node: HTMLDivElement | null): void => {
-      selfRef.current = node
-      if (typeof forwardedRef === 'function') forwardedRef(node)
-      else if (forwardedRef) (forwardedRef as React.MutableRefObject<HTMLDivElement | null>).current = node
-    },
+    ref: composedRef,
     'aria-hidden': true,
     'data-coexistence-mask': '',
     className: cn('fixed inset-0 z-30 bg-overlay', className),
@@ -442,6 +440,69 @@ function recordPressPaths() {
   window.addEventListener('pointerdown', (event) => { pressPaths.set(event, logicalPath(event.composedPath())) }, { capture: true, passive: true })
 }
 
+function ancestorsOf(el: Element): Element[] {
+  const chain: Element[] = []
+  for (let cur: Element | null = el; cur; cur = cur.parentElement) chain.push(cur)
+  return chain
+}
+
+/** 祖先鏈上,保留區自己開出來的那個浮層(createPersistentGuard 第 2 條的三道認法;`confirmed` 記著認過的);沒有 → null */
+function createKeptOverlayFinder() {
+  const confirmed = new Set<string>()
+  const escapeId = (id: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&'))
+  return function find(chain: readonly Element[], kept: readonly Element[], seen = new Set<Element>()): Element | null {
+    for (const cur of chain) {
+      // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
+      const labelledBy = cur.getAttribute('aria-labelledby')
+      if (labelledBy && labelledBy.split(/\s+/).some((ref) => { const el = ref ? document.getElementById(ref) : null; return !!el && kept.some((k) => k.contains(el)) })) {
+        if (cur.id) confirmed.add(cur.id)
+        return cur
+      }
+      if (!cur.id) continue
+      const opener = document.querySelector(`[aria-controls="${escapeId(cur.id)}"], [aria-owns="${escapeId(cur.id)}"]`)
+      if (opener) {
+        // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
+        if (kept.some((el) => el.contains(opener)) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener)))) {
+          confirmed.add(cur.id)
+          return cur
+        }
+        continue
+      }
+      if (confirmed.has(cur.id)) return cur
+    }
+    return null
+  }
+}
+
+/**
+ * @internal 只給 Dialog 用。
+ *
+ * 並存捲動鎖的 shard:保留區自己開出來的浮層(下拉清單)。它 portal 到 body、開關不定,掛鎖時列不出來 ——
+ * 所以每次滾輪 / 觸控先在 window 捕獲階段認一次目標落在哪個浮層(同並存守衛第 2 條),鎖在 document 冒泡階段讀 `current` 時就是它。
+ */
+export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | undefined): React.MutableRefObject<Element | null> {
+  const shard = React.useRef<Element | null>(null)
+  React.useEffect(() => {
+    if (!active || !keep) return
+    const findKeptOverlay = createKeptOverlayFinder()
+    const recognize = (event: Event) => {
+      const chain = event.composedPath().filter((t): t is Element => t instanceof Element)
+      const kept = findKeptOverlay(chain, keep().filter((el): el is Element => !!el))
+      // 鎖只在「滾到的地方 → shard」之間找捲得動的那一層;先認到的可能是捲動盒裡面的 listbox(搜尋框的 aria-controls 指著它),所以給浮層最外面的定位殼
+      shard.current = kept?.closest('[data-radix-popper-content-wrapper]') ?? kept
+    }
+    const options = { capture: true, passive: true }
+    window.addEventListener('wheel', recognize, options)
+    window.addEventListener('touchmove', recognize, options)
+    return () => {
+      window.removeEventListener('wheel', recognize, options)
+      window.removeEventListener('touchmove', recognize, options)
+      shard.current = null
+    }
+  }, [active, keep])
+  return shard
+}
+
 /**
  * 並存守衛 —— 判定一個「框外事件」(Radix `onPointerDownOutside` / `onFocusOutside` / `onInteractOutside`)的目標
  * 其實屬於保留區,不該關閉並存浮層。三種情況算保留區(Dialog 與 FileViewer 共用這一份,不得各自再寫一套):
@@ -469,8 +530,7 @@ function recordPressPaths() {
  */
 export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => Element | null) {
   recordPressPaths()
-  const confirmed = new Set<string>()
-  const escapeId = (id: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&'))
+  const findKeptOverlay = createKeptOverlayFinder()
   return (input: Event | EventTarget | null): boolean => {
     const event = typeof Event !== 'undefined' && input instanceof Event ? input : null
     const node = event ? event.target : input
@@ -485,24 +545,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(here)
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
-    for (const cur of chain) {
-      // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
-      const labelledBy = cur.getAttribute('aria-labelledby')
-      if (labelledBy && labelledBy.split(/\s+/).some((ref) => { const el = ref ? document.getElementById(ref) : null; return !!el && kept.some((k) => k.contains(el)) })) {
-        if (cur.id) confirmed.add(cur.id)
-        return true
-      }
-      if (!cur.id) continue
-      const opener = document.querySelector(`[aria-controls="${escapeId(cur.id)}"], [aria-owns="${escapeId(cur.id)}"]`)
-      if (opener) {
-        if (kept.some((el) => el.contains(opener))) {
-          confirmed.add(cur.id)
-          return true
-        }
-        continue
-      }
-      if (confirmed.has(cur.id)) return true
-    }
+    if (findKeptOverlay(chain, kept)) return true
     // (3)「疊在上面的」另一個 dialog —— 裝著本浮層的外層 dialog 不算(2026-11-03):`portalContainer` 指到另一個 dialog 裡面的容器時,
     // 外層 dialog 是本浮層的宿主,不是疊在上面的確認框;修前「自己以外的任何一個 dialog」連宿主也算,點宿主空白不關(與 SelectMenu
     // 「任何一個 popper 殼」同一個形狀;閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs C 列)

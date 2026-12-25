@@ -52,10 +52,10 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Badge/
 
 ### Variants
-- **critical**: 最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）
-- **high**: 高優先級通知 — 主要計數（訊息未讀數 / 待審 PR 數）
-- **medium**: 中優先級提示 — 次級計數（議題數 / 側欄頁面上的提示點）
-- **low**: 低強度指示 — 使用者切 tab 才看（側欄靜默標記 / 分頁「已修改」小點）
+- **critical**: 最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀私訊）
+- **high**: 高優先級通知 — 主要計數（待審 PR 數）與提示點
+- **medium**: 中優先級提示 — 次級計數（議題數）
+- **low**: 低強度指示 — 使用者切 tab 才看的計數（側欄、分頁上的總數）
 
 ## Breadcrumb(family composite)
 
@@ -63,8 +63,8 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Breadcrumb/
 
 ### Sizes
-- **sm**: Dialog / panel / drawer 內;text-body(14)+ icon 16,建議配 text-h4(20)title。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)
-- **md**: 預設 — 一般頁面 header;text-body(14)+ icon 16,建議配 text-h3(24)title
+- **sm**: Dialog / panel / drawer 內;text-body(14)+ icon 16,標題照容器自己的(Dialog / Sheet 16,header-canonical.spec.md「5. Title typography」)。對齊 BREADCRUMB_TEXT_CLASS.sm + BREADCRUMB_ICON_SIZE.sm(breadcrumb.tsx)
+- **md**: 預設 — 頁首裡(標題 16,同上)或內容區大標題上方(配 text-h3(24));text-body(14)+ icon 16
 - **lg**: Detail page hero / landing;text-body-lg(16)+ icon 20,建議配 text-h2(32)title
 
 ## BulkActionBar(family composite)
@@ -138,6 +138,11 @@ Source(AI 讀此看官方範例): src/components/CircularProgress/
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Coachmark/
 
+## Columns(family self-contained)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/Columns/
+
 ## Combobox(family 4)
 
 Storybook: https://ajenchen-design-system.netlify.app
@@ -170,9 +175,9 @@ Source(AI 讀此看官方範例): src/components/Dialog/
 
 ### Sizes
 - **sm**: 寬度檔位 400px —— 只有一件事:一兩句話(確認、刪除確認、告知、離開不儲存)或一個控制項(改名輸入框、一個選單)
-- **md**: 寬度檔位 480px ★ 預設 —— 幾件事疊成一欄:多欄位表單、說明加欄位、成員清單;不確定時用它
-- **lg**: 寬度檔位 640px —— 有一件東西本身就寬:表格、拖放上傳區、圖片預覽;只有文字時不用
-- **xl**: 寬度檔位 960px —— 兩欄並排(主內容 + 資訊欄)或 lg 放不下的表格;建議上限
+- **md**: 寬度檔位 480px ★ 預設 —— 幾件事疊成一欄:多欄位表單(帶一張簡單的小表格也算)、說明加欄位、成員清單;不確定時用它
+- **lg**: 寬度檔位 640px —— 有一件東西本身就寬:整張資料表、拖放上傳區、圖片預覽;只有文字時不用
+- **xl**: 寬度檔位 960px —— 兩欄並排(主內容 + 資訊欄,或左分類導覽 + 右內容)或 lg 放不下的表格;建議上限
 
 ## DropdownMenu(family 1)
 
@@ -307,7 +312,7 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SegmentedControl/
 
 ### Sizes
-- **xs**: row-embedded inline action(DataTable row inline action / Toolbar 內塞 segmented filter);text-caption
+- **xs**: row-embedded inline action(DataTable row inline action / Toolbar 內的純圖示切換);text-caption
 - **sm**: form field-height 28 / compact chrome bar(Filter bar / dense Toolbar)
 - **md**: 預設 — 跟 Button / Input / 所有 field-height 系列一致;通用 form 內 toggle
 - **lg**: prominent 切換(landing 主視覺切 chart 維度、marketing form);text-body-lg;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
@@ -342,7 +347,7 @@ Source(AI 讀此看官方範例): src/components/Sidebar/
 - **meta**: Section 底部命令 row(「Show more」「載入更多」「+ 新增專案」);font-normal + fg-muted,不參與 selection
 
 ### Sizes
-- **sm**: 頁面內次導覽(整頁設定頁的分類)/ 緊湊空間;對齊 field-height-sm。對話框裡的分類導覽用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)
+- **sm**: 緊湊空間:用 md 真的放不下時;對齊 field-height-sm。對話框裡的左導覽跟主側欄同一個尺寸,用預設 md(Dialog body 屬 md 檔,見 patterns/overlay-surface/overlay-chrome-sizing.spec.md「Size canonical」)
 - **md**: 預設 — 應用程式主導覽 row;對齊 TreeView / MenuItem 同 size 視覺無縫
 - **lg**: 重要主導覽(horizontal headroom 大)、icon-prominent workspace switcher
 
@@ -365,6 +370,23 @@ Source(AI 讀此看官方範例): src/components/Slider/
 
 Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/SortableList/
+
+## SplitButton(family 3)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/SplitButton/
+
+### Variants
+- **primary**: 頁面或區塊唯一的主要動作,而且它有幾種同類的其他做法(例:清單頁首的「建立任務 ▾」)
+- **secondary**: 正負選項並存時的正面選項(同 Button secondary),而且它有幾種同類的其他做法
+- **tertiary**: **有字的預設**。一般輔助動作(例:「匯出 Excel ▾」,其他格式在選單)
+- **text**: **只有圖示**(`iconOnly`)。工具列裡的格式工具:主鈕套用目前的樣式,箭頭換樣式(螢光筆顏色、清單樣式)
+
+### Sizes
+- **xs**: 跟 Button xs 同:列內的小動作
+- **sm**: 標題列 / 工具列(chrome header 一律 sm)
+- **md**: 預設;表單與內容區
+- **lg**: 跟 Button lg 同
 
 ## Steps(family 2)
 
@@ -419,7 +441,7 @@ Source(AI 讀此看官方範例): src/components/Tag/
 ### Sizes
 - **sm**: form field-height 28 / compact chrome / dialog / panel context
 - **md**: default general UI
-- **lg**: prominent CTA / stakeholder-facing surface;不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
+- **lg**: 放在 field lg 裡(與 md 同值);不以觸控當理由(hit-area-canonical「本 DS 不採納觸控尺寸建議」)
 
 ## Textarea(family 4)
 
@@ -459,9 +481,14 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/TreeView/
 
 ### Sizes
-- **sm**: 緊湊清單(與 md 同視覺,保留供密度語意)
+- **sm**: 緊湊清單(字級、縮排與 md 相同,列高少 4px)
 - **md**: default 一般導覽樹
 - **lg**: 大字級
+
+## WidthContainer(family self-contained)
+
+Storybook: https://ajenchen-design-system.netlify.app
+Source(AI 讀此看官方範例): src/components/WidthContainer/
 
 # Patterns
 

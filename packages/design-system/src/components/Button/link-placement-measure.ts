@@ -18,6 +18,7 @@
  *   - 多縮的量與自己的留白:字邊 − 同容器上一個區塊的字邊、盒邊到字邊(靠起點量起點那一側、靠終點量終點那一側;右到左的版面左右對調)。
  */
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevSubjectOf, dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { judgeLinkPlacement, linkPlacementMessage, LINK_PLACEMENT_TOLERANCE_PX, type LinkAlignment, type LinkPlacement, type LinkShape } from './link-placement'
 
@@ -208,11 +209,7 @@ function warnLinkPlacement(code: DsDevWarningCode, message: string, el: Element)
 function useLinkPlacementCheckDev<T extends HTMLElement>(ref: React.ForwardedRef<T>, shape: LinkShape | null): React.Ref<T> {
   const node = React.useRef<T | null>(null)
   const measured = React.useRef(false)
-  const merged = React.useCallback((el: T | null) => {
-    node.current = el
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  const merged = useComposedRefs<T>(node, ref)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
       const el = node.current

@@ -4,14 +4,17 @@
     "type": "git",
     "url": "git+https://github.com/ajenchen/design-system.git"
   },
-  "version": "0.1.0-beta.167",
+  "version": "0.1.0-beta.168",
   "private": false,
   "description": "Shared Storybook config (addons preset + preview parameters + decorators) for design-system + consumer products. Single SSOT for storybook UX.",
   "type": "module",
   "license": "MIT",
   "files": [
     "dist",
+    "addons/ui-flow/flow.css",
+    "ui-flow-tools/*.mjs",
     "addons/third-party-notices/licenses",
+    "THIRD_PARTY_NOTICES.md",
     "README.md"
   ],
   "exports": {
@@ -56,18 +59,26 @@
       "default": "./dist/addons/third-party-notices/preset.js"
     },
     "./dist/addons/ds-devmode/*": "./dist/addons/ds-devmode/*",
-    "./dist/addons/ds-devmode/*.js": "./dist/addons/ds-devmode/*.js"
+    "./dist/addons/ds-devmode/*.js": "./dist/addons/ds-devmode/*.js",
+    "./ui-flow": {
+      "types": "./dist/addons/ui-flow/index.d.ts",
+      "import": "./dist/addons/ui-flow/index.js",
+      "default": "./dist/addons/ui-flow/index.js"
+    },
+    "./ui-flow.css": "./addons/ui-flow/flow.css"
   },
   "main": "./dist/preview.js",
   "types": "./dist/preview.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:ui-flow": "node --experimental-strip-types --test ui-flow-tools/check-flow.test.mjs"
   },
   "dependencies": {
     "@storybook/addon-a11y": "10.6.9",
     "@storybook/addon-docs": "10.6.9",
-    "@storybook/addon-links": "10.6.9"
+    "@storybook/addon-links": "10.6.9",
+    "lucide-react": "^1.91.0"
   },
   "peerDependencies": {
     "@qijenchen/design-system": ">=0.1.0-beta.162",

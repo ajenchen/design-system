@@ -2,8 +2,17 @@
 // 閘的 meta-test 共用跑法:「現況必綠 + 對照組必紅」
 // ═══════════════════════════════════════════════════════════════════════════
 //
+// 兩種叫法,跑的是同一件事:
+//   node scripts/lib/gate-selftest-meta.mjs <閘的路徑>   一次一支閘。夜間分道的閘成員、CI、package.json 都這樣叫;閘不必另開測試檔
+//   import { runGateSelftestMeta }                      測試檔除了這兩面還要多驗別的時候用
+//
+// @gate-contract
+//   保證: 點名的那支閘現況是綠的,而且它的對照組(--selftest:把它保證的東西弄壞)真的讓它紅 —— 那支閘的綠燈不是恆綠。
+//   紅: 現況判定紅、對照組沒被抓到、那支閘的程式根本不讀對照組的參數、閘說它沒量到(儀器失效),或沒有恰好點名一支閘 → 結束碼不是 0。
+//   綠: 兩面都照預期才綠;略過只認閘自己印的缺前置 / 起不了瀏覽器標記,必需瀏覽器的 lane 裡連略過也紅。
+//
 // **為什麼需要這一支**(2026-09-21):`audit-gate-meta-test-coverage` 要求每一支 checker gate
-// 都要有一支 `scripts/test-<閘名>.mjs`,證明它**在該紅的時候會紅**。當天機械盤點:87 支閘裡
+// 都有人證明它**在該紅的時候會紅**。當天機械盤點:87 支閘裡
 // 41 支沒有 —— 而那支稽核**自己也沒有任何執行面呼叫它**,所以這 47% 的缺口從來沒有人看見。
 // 它們大多早就自帶 `--selftest`(注入合成違規、必須被抓到),缺的只是「有人去跑」。
 //
@@ -30,6 +39,9 @@
 //   · 五支手寫的 meta-test(action-bar-toolbar 等)各自抄了一份「exit 2 = 略過」→ 改呼叫本檔(M17)。
 
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { isDirectRun } from './direct-run.mjs'
+import { maskComments } from './source-comments.mjs'
 import {
   BROWSER_REQUIRED_ENV,
   BROWSER_REQUIRED_MARKER,
@@ -122,14 +134,24 @@ export function printSelftestLine(line) {
 }
 
 /**
+ * 一支配對測試可以連呼叫幾次、一次一支閘(同一族的閘共用一個檔,不必每支閘各開一個只差檔名的檔)。所以這裡不 process.exit:
+ * 任何一支紅 → exitCode 1,後面幾支照跑,結束碼不會被後面的綠蓋掉。配對怎麼認:lib/gate-meta-test-inventory.mjs discoverGateMetaTestPairs。
+ *
  * @param {string} gate 閘的檔名(相對 repo 根,例如 `scripts/gates/browser/button-variant-invariant.mjs`)
  * @param {{ baseArgs?: string[], selftestArgs?: string[] }} [options] 現況 / 對照組各自的參數
- * @returns {never} 直接 process.exit
+ * @returns {boolean} 這一支有沒有過(略過也算 true,略過的那一行照印)
  */
 // 判定行印在閘輸出的前後各一次:夜間 runner(scripts/tools/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
 // 長輸出推掉 —— 2026-12-06 夜間 test-layout-body-edges-invariant 紅了卻看不到是「對照組儀器失效」(BL-055)。
 function failWith(verdictLine, text) {
   console.error(`${verdictLine}\n${text}${text.endsWith('\n') ? '' : '\n'}↑ ${verdictLine}`)
+}
+
+// 手寫反例仍由原測試負責。只把注入前的第一次檢查和 CI 直接入口合併，原樣保留診斷與失敗碼。
+export function runGateBaseline(args) {
+  const run = spawnSync(process.execPath, ['--', ...args], { cwd: new URL('../../', import.meta.url), stdio: 'inherit' })
+  if (run.error) throw run.error
+  if (run.status !== 0) process.exit(run.status ?? 1)
 }
 
 export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--selftest'] } = {}) {
@@ -139,19 +161,30 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
   }
   const browserRequired = isBrowserRequired()
 
+  // 不讀這個參數的閘會把它當沒看到、照現況跑一次就結束碼 0,被讀成「對照組被抓到」(BL-943)
+  const source = maskComments(readFileSync(gate, 'utf8'), { path: gate })
+  const reads = (arg) => (arg === '--selftest' ? /selftest/i.test(source) : source.includes(arg)) // 有兩支不分參數、每次都先跑自測,也算
+  const unread = selftestArgs.map((arg) => arg.split('=')[0]).filter((arg) => arg.startsWith('--') && !reads(arg))
+  if (unread.length) {
+    console.error(`✗ ${gate} 的程式沒有讀 ${unread.join('、')} —— 對照組沒有跑,這支閘的綠燈是零證據`)
+    process.exitCode = 1
+    return false
+  }
+
   const base = run(baseArgs)
   const baseVerdict = classifyGateRun(base, { browserRequired }).verdict
   if (baseVerdict === 'skip-prerequisite') {
     console.log(`· 略過:${gate} 缺 storybook-static(exit ${base.status})—— 這是缺前置,不是產品壞掉;`)
     console.log('  真正的紅綠由 CI 的瀏覽器 job 裁決(那裡會先 build-storybook)。')
-    process.exit(0)
+    return true
   }
   if (baseVerdict === 'skip-env') {
     console.log(`· 略過:${gate} 起不了環境(exit ${base.status};閘印了 ${SKIPPED_ENV_MARKER} 或 Playwright 啟動失敗)`)
-    process.exit(0)
+    return true
   }
 
   let ok = true
+  const settle = () => { if (!ok) process.exitCode = 1; return ok }
   const explain = {
     'instrument-fail': `✗ baseline 儀器失效(exit ${base.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不是略過,也不是通過`,
     'browser-required': `✗ baseline 起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${base.status})—— 不准略過`,
@@ -163,14 +196,14 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     failWith(explain[baseVerdict], base.text)
     ok = false
   } else {
-    console.log('✓ baseline PASS(現況乾淨)')
+    console.log(`✓ baseline PASS(現況乾淨):${gate}`)
   }
 
   const control = run(selftestArgs)
   const controlVerdict = classifyGateRun(control, { browserRequired }).verdict
   if (controlVerdict === 'skip-prerequisite' || controlVerdict === 'skip-env') {
-    console.log('· 略過:對照組起不了環境')
-    process.exit(ok ? 0 : 1)
+    console.log(`· 略過:${gate} 的對照組起不了環境`)
+    return settle()
   }
   if (controlVerdict === 'instrument-fail') {
     failWith(`✗ 對照組儀器失效(exit ${control.status};輸出含 ${INSTRUMENT_FAIL_MARKER})—— 沒量到不得讀成「對照組被抓到」`, control.text)
@@ -185,8 +218,17 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     failWith(`✗ 對照組沒讓閘紅 —— 這支閘的綠燈是零證據(exit ${control.status})`, control.text)
     ok = false
   } else {
-    console.log('✓ 對照組被抓到(閘在該紅的時候會紅)')
+    console.log(`✓ 對照組被抓到(閘在該紅的時候會紅):${gate}`)
   }
 
-  process.exit(ok ? 0 : 1)
+  return settle()
+}
+
+if (isDirectRun(import.meta.url)) {
+  const [gate, ...rest] = process.argv.slice(2)
+  if (!gate || gate.startsWith('-') || rest.length) {
+    console.error('用法:node scripts/lib/gate-selftest-meta.mjs <閘的路徑(相對 repo 根)>;一次一支,不收別的參數')
+    process.exit(2)
+  }
+  runGateSelftestMeta(gate)
 }

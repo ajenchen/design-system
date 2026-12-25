@@ -60,8 +60,8 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
    * FileUpload 拖放區這類元件內建的 Empty 也不傳。
    */
   placement?: EmptyPlacement
-  /** 必填的情境說明；不得用空字串代替載入中或其他狀態。 */
-  description: string
+  /** 必填的情境說明；不得用空字串代替載入中或其他狀態。多半是一句字;要包一層(例:讓讀屏念出來的播報區)時傳元素。 */
+  description: React.ReactNode
   /** 行動按鈕(可選) */
   action?: React.ReactNode
   /**
@@ -113,13 +113,15 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
           <div className="mb-4">{iconElement}</div>
         )}
         {title && (
-          <TitleTag className={cn('text-body-lg font-medium', disabled ? 'text-fg-disabled' : 'text-foreground')}>
+          <TitleTag className={cn('text-body-lg font-medium wrap-anywhere', disabled ? 'text-fg-disabled' : 'text-foreground')}>
             {title}
           </TitleTag>
         )}
         {description && (
           <span
             className={cn(
+              // 沒有空白的長字在字中斷行。用 anywhere 不用 break-word:外層常是跟著內容寬的置中盒,最小寬要跟著縮,才不會被長字撐開(標題同)
+              'wrap-anywhere',
               // 字體跟 RowSizeContext 對齊:sm/md = text-body (14px),lg = text-body-lg (16px)
               // 在 menu 內自動對齊 menu items;standalone 時 fallback text-body
               descFont,

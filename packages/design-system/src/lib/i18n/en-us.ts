@@ -109,6 +109,7 @@ export const EN_US_LABELS = {
   },
   'boolean-value': {
     false: 'No',
+    mixed: 'Partially selected',
     true: 'Yes',
   },
   breadcrumb: {
@@ -168,6 +169,7 @@ export const EN_US_LABELS = {
     // 窄寬的檢視下拉鈕:照 Primer SegmentedControl dropdown 的 `${selected}, ${ariaLabel}`【AI 推導】
     viewSwitchMenu: (viewName) => `${viewName}, View`,
     toolbarMore: 'More actions',
+    toolbar: 'Calendar toolbar',
     viewWeek: 'Week',
     weekGrid: (title) => `Week calendar, ${title}`,
     weekNext: 'Next week',
@@ -225,6 +227,7 @@ export const EN_US_LABELS = {
     ascending: 'ascending',
     autoFitColumnWidth: 'Autosize column',
     cancelSort: 'Clear sort',
+    cellErrorCount: (count) => `${n(count)} ${count === 1 ? 'cell has an error' : 'cells have errors'}`,
     collapseRow: 'Collapse',
     columnMenu: (column) => `${column} column menu`,
     columnResizeHandle: (column) => `Resize ${column} column`,
@@ -384,7 +387,6 @@ export const EN_US_LABELS = {
   'date-picker': {
     clear: 'Clear date',
     clearRange: 'Clear date range',
-    close: 'Close',
     confirm: 'OK',
     now: 'Now',
     nowDisabledReason: 'Today is unavailable',
@@ -397,6 +399,7 @@ export const EN_US_LABELS = {
     rangePanelLabel: 'Choose date range',
     rangeStartDateTimePlaceholder: 'Start date time',
     rangeStartPlaceholder: 'Start date',
+    today: 'Today',
   },
   'date-grid': {
     monthDropdown: 'Choose a month',
@@ -483,10 +486,13 @@ export const EN_US_LABELS = {
     filmstripLabel: 'Files',
     fitPage: 'Fit to page',
     fitWidth: 'Fit to width',
+    imageLoadFailed: 'This image couldn’t be loaded. Download it to view.',
+    imageLoadFailedNoDownload: 'This image couldn’t be loaded.',
     infoToggleCollapse: 'Collapse details panel',
     infoToggleExpand: 'Expand details panel',
     nextFile: 'Next file',
     previewUnavailable: (mimeType) => `This file type (${mimeType}) can’t be previewed in the browser. Download it to view.`,
+    previewUnavailableNoDownload: (mimeType) => `This file type (${mimeType}) can’t be previewed in the browser.`,
     previousFile: 'Previous file',
     scrollLeft: 'Scroll left',
     scrollRight: 'Scroll right',
@@ -527,11 +533,12 @@ export const EN_US_LABELS = {
   },
   'profile-card': {
     audioCall: 'Audio call',
-    chat: 'Send message',
+    chat: 'Message',
     employeeNumber: 'Employee number',
     id: 'ID',
     statusAway: 'Away',
     statusBusy: 'Busy',
+    statusDoNotDisturb: 'Do not disturb',
     statusMessage: 'Status message',
     statusOffline: 'Offline',
     statusOnline: 'Online',
@@ -552,8 +559,10 @@ export const EN_US_LABELS = {
     deselectAllLabel: 'Deselect all',
     emptyText: 'No options',
     listboxLabel: 'Options',
+    loadErrorText: 'Couldn’t load options. Retry',
     loadingText: 'Loading options',
     removalAnnouncement: (label) => `${label} removed`,
+    retryLabel: 'Retry',
     searchAriaLabel: 'Search options',
     searchHintText: 'Type to search',
     searchPlaceholder: 'Search…',
@@ -569,6 +578,20 @@ export const EN_US_LABELS = {
     resizeHandle: 'Resize menu',
     toggleAriaLabel: 'Expand or collapse',
     trigger: 'Toggle sidebar',
+  },
+  // 'Minimum' / 'Maximum' / 'Value N of M' 逐字照 Radix Slider 內建的把手名稱(@radix-ui/react-slider getLabel)
+  slider: {
+    maximum: 'Maximum',
+    minimum: 'Minimum',
+    thumb: (position, total) => `Value ${n(position)} of ${n(total)}`,
+  },
+  'sortable-list': {
+    // 鎖定的列:把手位那顆鎖頭的名字【AI 推導】
+    locked: 'Locked',
+  },
+  'split-button': {
+    // 分割按鈕箭頭那一半的名字(產品沒傳 menuLabel 時)
+    more: 'More options',
   },
   steps: {
     statusCompleted: 'Completed',
@@ -624,6 +647,7 @@ export const EN_US_LABELS = {
     hour: 'Hour',
     minute: 'Minute',
     now: 'Now',
+    nowDisabledReason: 'The current time is unavailable',
     panelLabel: 'Select time',
     period: 'AM/PM',
     second: 'Second',
@@ -631,5 +655,9 @@ export const EN_US_LABELS = {
   toast: {
     announcementSeparator: '. ',
     containerAriaLabel: 'Notifications',
+  },
+  toolbar: {
+    // 同 calendar.toolbarMore(工具列末端「⋯」同一句)
+    more: 'More actions',
   },
 } satisfies I18nLabelCatalog

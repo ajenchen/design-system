@@ -55,6 +55,15 @@ test('check rejects missing, extra, tampered, and wrong-mode files', async (t) =
   assert.equal(hasKind(await checkRepository({ repoRoot }), 'mode-mismatch'), true)
 })
 
+test('the digest follows what git records, not the local umask', async (t) => {
+  const repoRoot = await generatedRepository(t)
+  await chmod(resolve(repoRoot, 'AGENTS.md'), 0o600)
+  await chmod(resolve(repoRoot, 'packages/design-system/ds-canonical'), 0o700)
+  assert.equal((await checkRepository({ repoRoot })).outcome, 'PASS')
+  await chmod(resolve(repoRoot, 'AGENTS.md'), 0o755)
+  assert.equal((await checkRepository({ repoRoot })).outcome, 'FAIL')
+})
+
 test('lock is external to the snapshot and participates in exact checking', async (t) => {
   const repoRoot = await generatedRepository(t)
   await writeFile(resolve(repoRoot, 'governance/control-plane.lock.json'), '{}\n')

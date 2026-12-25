@@ -94,10 +94,14 @@ export type {
 } from './components/AspectRatio/index'
 export {
   Avatar,
+  PRESENCE_STATUSES,
+  PresenceDot,
 } from './components/Avatar/index'
 export type {
   AvatarData,
   AvatarProps,
+  PresenceDotProps,
+  PresenceStatus,
 } from './components/Avatar/index'
 export {
   Badge,
@@ -235,6 +239,12 @@ export type {
   CoachmarkProps,
 } from './components/Coachmark/index'
 export {
+  Columns,
+} from './components/Columns/index'
+export type {
+  ColumnsProps,
+} from './components/Columns/index'
+export {
   Combobox,
 } from './components/Combobox/index'
 export type {
@@ -370,6 +380,7 @@ export {
   FieldLabel,
   FieldLabelAction,
   fieldChromeVariants,
+  useFieldFillHeight,
   useFieldState,
   useFormValidation,
 } from './components/Field/index'
@@ -605,6 +616,15 @@ export type {
   SortableListProps,
 } from './components/SortableList/index'
 export {
+  SplitButton,
+} from './components/SplitButton/index'
+export type {
+  SplitButtonIconOnlyProps,
+  SplitButtonLabeledProps,
+  SplitButtonProps,
+  SplitButtonSize,
+} from './components/SplitButton/index'
+export {
   StepContent,
   StepDescription,
   StepItem,
@@ -698,8 +718,30 @@ export type {
   TreeReorderAnnouncements,
   TreeViewProps,
 } from './components/TreeView/index'
+export {
+  WidthContainer,
+} from './components/WidthContainer/index'
+export type {
+  WidthContainerProps,
+} from './components/WidthContainer/index'
 
 // ─── Patterns(named re-exports;/Meta$/ 收窄出 front-door)────────────────
+export {
+  TOOLBAR_DEFAULT_LABELS,
+  Toolbar,
+  ToolbarGroup,
+  ToolbarItem,
+  ToolbarOverflowMenu,
+} from './patterns/action-bar/index'
+export type {
+  ToolbarGroupOverflow,
+  ToolbarGroupProps,
+  ToolbarItemProps,
+  ToolbarItemRenderState,
+  ToolbarLabels,
+  ToolbarOverflowMenuProps,
+  ToolbarProps,
+} from './patterns/action-bar/index'
 export {
   AVATAR_SIZE,
   ICON_SIZE,
@@ -707,11 +749,18 @@ export {
   ItemAvatar,
   ItemContent,
   ItemIcon,
+  ItemInlineAction,
+  ItemInlineActionButton,
   ItemLabel,
   ItemPrefix,
   ItemSuffix,
   ROW_PADDING_BY_SIZE,
   ROW_TEXT_PADDING,
+  STATUS_ICON,
+  StatusErrorIcon,
+  StatusInfoIcon,
+  StatusSuccessIcon,
+  StatusWarningIcon,
   TruncatedText,
   blockAvatarSize,
   getUniformPrefixSlotStyle,
@@ -723,6 +772,8 @@ export type {
   ItemAvatarProps,
   ItemContentProps,
   ItemIconProps,
+  ItemInlineActionButtonProps,
+  ItemInlineActionProps,
   ItemSuffixHoverGroup,
   ItemSuffixProps,
   RowSize,
@@ -730,6 +781,7 @@ export type {
   TruncatedTextProps,
 } from './patterns/element-anatomy/index'
 export {
+  CHROME_HEADER_AVATAR_PX,
   ChromeHeader,
   HEADER_TABS_SLOT_WRAPPER_CLASS,
 } from './patterns/header-canonical/index'
@@ -777,10 +829,16 @@ export type {
 //   - components/Avatar:AVATAR_STACK_ITEM_CLASS
 //   - components/Avatar:AVATAR_STACK_OVERLAP_PX
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
+//   - components/Avatar:PRESENCE_SOLID_HUE
+//   - components/Avatar:PresenceDotShape
+//   - components/Avatar:PresenceDotShapeProps
 //   - components/Avatar:avatarOverlayCutout
 //   - components/Avatar:avatarStackCutoutImage
 //   - components/Avatar:avatarStackCutoutStyle
 //   - components/Avatar:avatarStackItemStyle
+//   - components/Avatar:presenceDotInsetOnAvatar
+//   - components/Avatar:presenceDotSizeInIconCell
+//   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
 //   - components/DropdownMenu:floatingLayerClass
@@ -805,35 +863,41 @@ export type {
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
+//   - hooks/use-input-modality.ts:isRealPointerMove(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
+//   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:FIELD_KEYBOARD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FocusEventLike(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:OwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:UseCompositeFieldBlurOptions(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:compositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/composite-field-focus.ts:installFieldKeyboardOpenTracking(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:isWithinCompositeField(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useCompositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
-//   - patterns/element-anatomy:ItemInlineAction
-//   - patterns/element-anatomy:ItemInlineActionButton
-//   - patterns/element-anatomy:ItemInlineActionButtonProps
-//   - patterns/element-anatomy:ItemInlineActionProps
+//   - lib/overlay-coexistence.ts:useKeptOverlayShard(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - patterns/element-anatomy:LINE_END_ICON_COLOR
+//   - patterns/element-anatomy:LINE_END_TEXT_ATTR
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
+//   - patterns/element-anatomy:descriptionTextClass
 //   - patterns/element-anatomy:hoverRevealSelfClassName
+//   - patterns/element-anatomy:inlineActionList
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope
 //   - patterns/element-anatomy:useRowEndTall
 //   - patterns/header-canonical:ChromeHeaderDefaultRoleContext
+//   - patterns/header-canonical:HeaderSizeRegion
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_PREFERRED_PLACEMENT(subpath 仍有)
@@ -841,30 +905,52 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:anchorAlign(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:fieldMenuAlign(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:groupAlignOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - lib/compose-refs.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/dev-warnings.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/drag-overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/file-type-icon.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/flatten-children.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/focus-landing.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focusable-disabled.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/format-count.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/ime-composition.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/inert.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/max-lines-class.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-description.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-early-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-scroll-handoff.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/radix-open-guard.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/scroll-behavior.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/slot-content.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/toast-focus.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/toggle-under-tooltip.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/toolbar-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/toolbar-radios-context.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/touch-hover.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/windowed-rows.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────
@@ -885,7 +971,7 @@ export type { InputModality } from './hooks/use-input-modality'
 export * from './hooks/use-is-touch-device'
 export * from './hooks/use-known-options'
 export { useOverflowCollapse, useOverflowIndices, useScrollEdges } from './hooks/use-overflow-items'
-export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
+export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
 export * from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
@@ -900,5 +986,6 @@ export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
 export * from './lib/i18n/i18n-label-catalog'
 export * from './lib/multi-select-ordering'
-export * from './lib/overlay-coexistence'
+export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
+export type { CoexistenceTargets } from './lib/overlay-coexistence'
 export * from './lib/utils'

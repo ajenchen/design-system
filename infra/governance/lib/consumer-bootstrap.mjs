@@ -71,10 +71,8 @@ export const CONSUMER_BOOTSTRAP_READBACK_VERIFICATION_SCHEMA = 'https://qijenche
 export const CONSUMER_BOOTSTRAP_PROMOTION_PROPOSAL_SCHEMA = 'https://qijenchen.dev/schemas/consumer-bootstrap-promotion-proposal-v1.schema.json'
 export const CONSUMER_CONTROL_PLANE_UPDATE_PLAN_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-update-plan-v1.schema.json'
 export const CONSUMER_CONTROL_PLANE_UPDATE_SNAPSHOT_VERIFICATION_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-update-snapshot-verification-v1.schema.json'
-export const CONSUMER_CONTROL_PLANE_UPDATE_READBACK_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-update-readback-v1.schema.json'
 export const CONSUMER_CONTROL_PLANE_UPDATE_READBACK_VERIFICATION_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-update-readback-verification-v1.schema.json'
 export const CONSUMER_CONTROL_PLANE_UPDATE_ACCEPTANCE_PROPOSAL_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-update-acceptance-proposal-v1.schema.json'
-export const CONSUMER_CONTROL_PLANE_BASELINE_RECEIPT_SCHEMA = 'https://qijenchen.dev/schemas/consumer-control-plane-baseline-receipt-v1.schema.json'
 
 const PLAN_SCHEMA_PATH = resolve(LIB_ROOT, '../schemas/consumer-bootstrap-plan.schema.json')
 const SNAPSHOT_VERIFICATION_SCHEMA_PATH = resolve(LIB_ROOT, '../schemas/consumer-bootstrap-snapshot-verification.schema.json')

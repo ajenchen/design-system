@@ -1,6 +1,6 @@
 // Calendar 三層 story 共用的示範殼(`_` 前綴 = 示範用的私有 helper,不進 index)。
 // 月曆的三個點擊目標各給一個真實的結果,取代瀏覽器原生 alert(原生對話框不是 DS 元件):
-//   點事件方塊 → 內建詳情浮層(`eventDetail`):各欄就地改、改了寫回事件、標題列「⋯」收「刪除」(action-bar.spec.md:123 破壞性動作收進溢出選單);
+//   點事件方塊 → 內建詳情浮層(`eventDetail`):各欄就地改、改了寫回事件、標題列「⋯」收「刪除」(action-bar.spec.md「業務操作」 破壞性動作收進溢出選單);
 //   點日期 / 右上角「新事件」→ Dialog「新增事件」(名稱必填 + 日期),送出成功跳 Toast、事件排進月曆
 //  (送出成功的宣告照 form-validation.spec.md「Submit 成功宣告」;對話框表單的接法同 dialog.stories.tsx 建立專案表單)。
 // 依據:user 2026-10-21 確認頁 D13「d13照你建議」(點事件看名稱與日期、點日期 / 新事件開表單);點事件的內容由 calendar.spec.md【C7、Q5(定)】擴成詳情。
@@ -8,13 +8,13 @@
 // `productDetailFor` = 依事件分流(`shouldOpenDetail` + `onEventClick`):回 true 的那幾筆由產品自己處理,這裡開標準的 DS Dialog(標準標題列 + 內文,
 // 不另設樣式;user 2026-12-08「我不想要範例出現這種客製化的，因為這個客製化太醜了」—— 2026-12-08 前是手刻的 Popover);
 // `hideCreate` + `createRef` = 新增入口由頁面提供(頁首「建立」打開同一個對話框)。
-// 唯讀的日期格 / 事件方塊(`readOnlyDates` / `readOnlyEvents`)照樣唯讀 —— 殼只替可點的那一半接上結果。
+// 日期格唯讀(`readOnlyDates`)照樣唯讀 —— 殼只替可點的那一半接上結果;唯讀的事件(單筆 / 來源 `readOnly`)照開詳情,只能看、不給「刪除」。
 import * as React from 'react'
 import { addDays, addHours, format } from 'date-fns'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { MoreVertical, Trash2 } from 'lucide-react'
-import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarProps } from './calendar'
-import { normalizeEvents, parseEventDate } from './calendar-layout'
+import { Calendar, type CalendarCategory, type CalendarEvent, type CalendarEventDetailField, type CalendarLabels, type CalendarProps } from './calendar'
+import { calendarEventIsReadOnly, normalizeEvents, parseEventDate } from './calendar-layout'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { DescriptionItem, DescriptionList } from '@/design-system/components/DescriptionList/description-list'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -26,7 +26,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 
-type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates' | 'readOnlyEvents'> & {
+type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'eventDetail' | 'shouldOpenDetail' | 'onCreateEvent' | 'hideCreate' | 'readOnlyDates'> & {
   /**
    * 新增入口由頁面提供(Calendar `hideCreate`):工具列不畫「新事件」;頁面自己的「建立」鈕經 `createRef.current()` 打開同一個新增對話框
    *(示範殼的新增流程只有一份)
@@ -41,9 +41,10 @@ type CalendarDemoProps = Omit<CalendarProps, 'onDateClick' | 'onEventClick' | 'e
   /** 這一筆的詳情要哪幾個內建欄位(`eventDetail.fields`;沒傳 = 全部) */
   detailFields?: (event: CalendarEvent) => readonly CalendarEventDetailField[] | undefined
   readOnlyDates?: boolean
-  readOnlyEvents?: boolean
   /** 新增的是什麼(對話框標題「新增{noun}」、欄位「{noun}名稱」、送出後「{noun}已新增」);預設「事件」 */
   noun?: string
+  /** 介面換成別的語言時給整組字;給了就不看 `noun` */
+  words?: CalendarDemoWords
   /** 詳情的類別清單(`eventDetail.categories`;沒傳 = 詳情沒有「類別」欄) */
   categories?: readonly CalendarCategory[]
   /** 這一筆能不能改(`eventDetail.isEditable`;預設全部可改) */
@@ -72,25 +73,113 @@ export const TASK_STATUSES: SelectOption[] = [
  * 不自己拼「7 月 12 日」—— 同一頁不出現第三種日期寫法。
  * 畫在哪幾天照元件同一份資料語意(calendar-layout.ts normalizeEvents:end 不含、只有日期 → 全天、未滿 24 小時只算開始那天)。
  */
-const eventWhen = (event: CalendarEvent, locale: string) => {
+const eventWhen = (event: CalendarEvent, locale: string, allDay: string) => {
   const [entry] = normalizeEvents([event])
   if (!entry) return ''
   const dayText = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' })
   const s = dayText.format(entry.firstDay)
   const e = dayText.format(entry.lastDay)
-  return `${s === e ? s : `${s} – ${e}`}${entry.allDay ? ' · 全天' : ''}`
+  return `${s === e ? s : `${s} – ${e}`}${entry.allDay ? ` · ${allDay}` : ''}`
 }
+
+/** 英文產品給 `labels` 的整份字(已有個別參數的字串 —— ‹ › / 月份導覽 / 今天 / 新事件 —— 不在這裡;calendar.spec.md「A11y 預設」字串可覆寫) */
+export const ENGLISH_CALENDAR_LABELS: CalendarLabels = {
+  grid: (monthTitle) => `Calendar, ${monthTitle}`,
+  day: (fullDate, count) => `${fullDate}, ${count} ${count === 1 ? 'event' : 'events'}`,
+  todayPrefix: 'Today, ',
+  weekNumberHeader: 'W',
+  weekNumber: (week) => `Week ${week}`,
+  event: (title, when, allDay) => `${title}, ${when}${allDay ? ', all day' : ''}`,
+  more: (fullDate, count) => `${fullDate}, ${count} more ${count === 1 ? 'event' : 'events'}`,
+  moreListClose: 'Close',
+  // 事件詳情的字
+  detailClose: 'Close',
+  detailTitle: 'Title',
+  detailStart: 'Start',
+  detailEnd: 'End',
+  detailErrorEndBeforeStart: 'End can’t be before start',
+  detailAllDay: 'All day',
+  detailLocation: 'Location',
+  detailLocationPlaceholder: 'Add location…',
+  detailDescription: 'Description',
+  detailDescriptionPlaceholder: 'Add description…',
+  detailCategory: 'Category',
+  detailCategoryPlaceholder: 'Choose a category…',
+  // 週 / 日 / 議程的字(2026-11-28 第二段加)
+  viewMonth: 'Month',
+  viewWeek: 'Week',
+  viewDay: 'Day',
+  viewAgenda: 'Agenda',
+  viewSwitch: 'View',
+  weekPrev: 'Previous week',
+  weekNext: 'Next week',
+  dayPrev: 'Previous day',
+  dayNext: 'Next day',
+  agendaPrev: (days) => `Previous ${days} days`,
+  agendaNext: (days) => `Next ${days} days`,
+  viewNav: (viewName) => `${viewName} navigation`,
+  weekGrid: (title) => `Week calendar, ${title}`,
+  dayGrid: (title) => `Day calendar, ${title}`,
+  agenda: (title) => `Agenda, ${title}`,
+  slot: (fullDate, time) => `${fullDate} ${time}`,
+  allDay: 'All day',
+  allDayCell: (fullDate, count) => `${fullDate}, all day, ${count} ${count === 1 ? 'event' : 'events'}`,
+  goToDay: (fullDate) => `${fullDate}, open day view`,
+  goToWeek: (week) => `Week ${week}, open week view`,
+  agendaEmpty: 'No events',
+  viewSwitchMenu: (viewName) => `${viewName}, View`,
+  toolbarMore: 'More actions',
+  toolbar: 'Calendar toolbar',
+}
+
+/** 示範殼自己的字(刪除、新增對話框、產品的任務對話框);沒傳 = 繁中,換語言的範例從 ./_detail-languages.ts 給 */
+export interface CalendarDemoWords {
+  moreActions: string
+  remove: string
+  removed: string
+  undo: string
+  createTitle: string
+  name: string
+  namePlaceholder: string
+  nameRequired: string
+  date: string
+  cancel: string
+  create: string
+  created: string
+  allDay: string
+  assignee: string
+  status: string
+  statuses: Readonly<Record<'todo' | 'in-progress' | 'done', string>>
+}
+const demoWordsZh = (noun: string): CalendarDemoWords => ({
+  moreActions: '更多操作',
+  remove: '刪除',
+  removed: `${noun}已刪除`,
+  undo: '復原',
+  createTitle: `新增${noun}`,
+  name: `${noun}名稱`,
+  namePlaceholder: '例:設計審查',
+  nameRequired: `${noun}名稱必填`,
+  date: '日期',
+  cancel: '取消',
+  create: '新增',
+  created: `${noun}已新增`,
+  allDay: '全天',
+  assignee: '負責人',
+  status: '狀態',
+  statuses: { todo: '待處理', 'in-progress': '進行中', done: '已完成' },
+})
 
 /** 月曆 + 三個點擊目標的結果 + 這一則 story 自己的 Toaster(toast.spec.md「app-level-one」允許 Storybook 每個 story root 一個) */
 export function CalendarDemo({
-  events: initialEvents = [], readOnlyDates, readOnlyEvents, noun = '事件', today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
+  events: initialEvents = [], readOnlyDates, noun = '事件', words = demoWordsZh(noun), today, categories, isEditable, detailFields, renderExtra, extraActions, onEventChange, portalContainer,
   hideCreate = false, createRef, productDetailFor, ...rest
 }: CalendarDemoProps) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(initialEvents)
   const [createOpen, setCreateOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: { title: '', date: isoOf(today ?? new Date()) },
-    validate: { title: (v) => (String(v).trim() ? undefined : `${noun}名稱必填`) },
+    validate: { title: (v) => (String(v).trim() ? undefined : words.nameRequired) },
     onSubmit: (values) => {
       const date = String(values.date)
       // 從週 / 日時間格點空白時段打開的:在那個時刻新增一小時(長度由產品定,calendar-views.spec.md「空白時段」;示範取一小時)
@@ -99,14 +188,14 @@ export function CalendarDemo({
         const start = `${date}T${time}`
         const endAt = format(addHours(parseEventDate(start), 1), "yyyy-MM-dd'T'HH:mm")
         setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start, end: endAt, color: 'blue' }])
-        toast({ variant: 'success', title: `${noun}已新增` })
+        toast({ variant: 'success', title: words.created })
         setCreateOpen(false)
         return
       }
       // 新增的是那一天的全天事件:end 不含 → 寫隔天(calendar.spec.md「資料語意」;寫同一天會被當成零長度、開發期警告)
       const end = isoOf(addDays(parseEventDate(date), 1))
       setEvents((prev) => [...prev, { id: `new-${prev.length + 1}`, title: String(values.title).trim(), start: date, end, color: 'blue' }])
-      toast({ variant: 'success', title: `${noun}已新增` })
+      toast({ variant: 'success', title: words.created })
       setCreateOpen(false)
     },
   })
@@ -123,7 +212,7 @@ export function CalendarDemo({
     setEvents((prev) => prev.map((e) => (e.id === target.id ? { ...e, ...patch } : e)))
   const removeEvent = (target: CalendarEvent) => {
     setEvents((prev) => prev.filter((e) => e.id !== target.id))
-    toast({ variant: 'success', title: `${noun}已刪除`, action: { label: '復原', onClick: () => setEvents((prev) => [...prev, target]) } })
+    toast({ variant: 'success', title: words.removed, action: { label: words.undo, onClick: () => setEvents((prev) => [...prev, target]) } })
   }
   // 產品自己處理的那幾筆(productDetailFor):開任務對話框;anchor = 被點的那一段 / 那一列,關掉時焦點還給它(對話框沒有觸發鈕)
   const [openEvent, setOpenEvent] = React.useState<CalendarEvent | null>(null)
@@ -143,12 +232,12 @@ export function CalendarDemo({
     fields: detailFields,
     renderExtra: renderExtra ? (event: CalendarEvent) => renderExtra(event, (patch) => updateEvent(event, patch)) : undefined,
     categories,
-    // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md:123;溢出圖示 MoreVertical,ui-development.md Icon canonical)
-    // 只能看的那一筆(isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
+    // 標題列操作位:「⋯」收「刪除」(破壞性動作預設收進溢出選單,action-bar.spec.md「業務操作」;溢出圖示 MoreVertical,ui-development.md Icon canonical)
+    // 只能看的那一筆(唯讀、或 isEditable 回 false)不給「刪除」:能不能刪跟能不能改是同一個權限判斷,由產品決定(calendar.spec.md「API(第一段)」eventDetail 那條「誰決定」)【AI 推導】。
     // 一個操作都沒有時回 null,不回空的 <></>:標題列只看 actions 有沒有值,空 Fragment 也算有,會在 × 前面多畫一條孤立的分隔線(overlay-surface.tsx surfaceHeaderRow)
     actions: (event: CalendarEvent) => {
       const extra = extraActions?.(event, (patch) => updateEvent(event, patch))
-      const canDelete = isEditable?.(event) !== false
+      const canDelete = !calendarEventIsReadOnly(event, rest.eventSources?.find((source) => source.id === event.eventSourceId)) && isEditable?.(event) !== false
       if (extra == null && !canDelete) return null
       return (
         <>
@@ -156,10 +245,10 @@ export function CalendarDemo({
         {canDelete && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />
+            <Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label={words.moreActions} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => removeEvent(event)}>刪除</DropdownMenuItem>
+            <DropdownMenuItem startIcon={Trash2} className="text-error" onSelect={() => removeEvent(event)}>{words.remove}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         )}
@@ -167,13 +256,11 @@ export function CalendarDemo({
       )
     },
   }
-  const eventProps = readOnlyEvents
-    ? { readOnlyEvents: true as const }
-    : productDetailFor
-      // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
-      ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
-      : { eventDetail: detail }
-  const openStatus = TASK_STATUSES.find((status) => status.value === openEvent?.metadata?.status)
+  const eventProps = productDetailFor
+    // 依事件分流:productDetailFor 回 true 的那幾筆交給產品(shouldOpenDetail 回 false → onEventClick),其餘開內建詳情
+    ? { eventDetail: detail, shouldOpenDetail: (event: CalendarEvent) => !productDetailFor(event), onEventClick: openProductDetail }
+    : { eventDetail: detail }
+  const openStatus = (['todo', 'in-progress', 'done'] as const).find((status) => status === openEvent?.metadata?.status)
   return (
     <>
       <Toaster />
@@ -186,9 +273,9 @@ export function CalendarDemo({
             <DialogHeader><DialogTitle>{openEvent?.title}</DialogTitle></DialogHeader>
             <DialogBody>
               <DescriptionList>
-                <DescriptionItem label="日期">{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE) : null}</DescriptionItem>
-                <DescriptionItem label="負責人">{typeof openEvent?.metadata?.assignee === 'string' ? openEvent.metadata.assignee : null}</DescriptionItem>
-                <DescriptionItem label="狀態">{openStatus?.label}</DescriptionItem>
+                <DescriptionItem label={words.date}>{openEvent ? eventWhen(openEvent, rest.locale ?? DEFAULT_DATE_LOCALE, words.allDay) : null}</DescriptionItem>
+                <DescriptionItem label={words.assignee}>{typeof openEvent?.metadata?.assignee === 'string' ? openEvent.metadata.assignee : null}</DescriptionItem>
+                <DescriptionItem label={words.status}>{openStatus ? words.statuses[openStatus] : null}</DescriptionItem>
               </DescriptionList>
             </DialogBody>
           </DialogContent>
@@ -197,23 +284,23 @@ export function CalendarDemo({
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         {/* 兩個欄位的短表單,開著的時候內容高度不變 → hug(dialog.spec「高度軸」判準,同建立專案) */}
         <DialogContent height="hug" portalContainer={portalContainer}>
-          <DialogHeader><DialogTitle>新增{noun}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{words.createTitle}</DialogTitle></DialogHeader>
           <DialogBody>
             <div className="flex flex-col gap-[var(--layout-space-loose)]">
               <Field required invalid={!!form.errors.title}>
-                <FieldLabel>{noun}名稱</FieldLabel>
-                <Input placeholder="例:設計審查" {...form.getInputProps('title')} />
+                <FieldLabel>{words.name}</FieldLabel>
+                <Input placeholder={words.namePlaceholder} {...form.getInputProps('title')} />
                 <FieldError>{form.errors.title}</FieldError>
               </Field>
               <Field>
-                <FieldLabel>日期</FieldLabel>
+                <FieldLabel>{words.date}</FieldLabel>
                 <DatePicker {...form.getInputProps('date')} />
               </Field>
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
-            <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>新增</Button>
+            <DialogClose asChild><Button variant="tertiary">{words.cancel}</Button></DialogClose>
+            <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>{words.create}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

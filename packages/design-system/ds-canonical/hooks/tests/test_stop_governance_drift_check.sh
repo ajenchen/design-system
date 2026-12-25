@@ -31,7 +31,7 @@ FAILED=""
 
 # Each test in own temp project to avoid cross-contamination
 setup_proj() {
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   cd "$TMP_PROJ" || exit 1
   git init --quiet

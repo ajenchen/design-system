@@ -19,6 +19,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { WidthContainer } from '@/design-system/components/WidthContainer/width-container'
 
 const meta: Meta<typeof Steps> = {
   title: 'Design System/Components/Steps/展示',
@@ -26,7 +27,7 @@ const meta: Meta<typeof Steps> = {
   component: Steps,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '呈現有固定順序的多步驟流程、目前位置與完成狀態，可搭配逐步內容。使用者必須依序完成設定、申請或結帳時使用；平行內容切換改用 Tabs。' } },
+    docs: { description: { component: '流程有固定步驟，而且需要指出目前位置時，用 Steps。可以依序填寫，也可以分別儲存各步。只有分段說明時，用 Accordion。' } },
   },
 }
 export default meta
@@ -48,7 +49,7 @@ const requiredText = (label: string) => (v: unknown) => (String(v ?? '').trim() 
  *  取代 2026-10-20「Q2 我認為可以基於你的建議」定的 loose)。按鈕下方不在這裡給:展開這一步的 li 給到下一步 bottom 48、最後一步交給外層容器(steps.tsx StepItem)。 */
 function StepForm({ label, submitLabel, onSubmit, children }: { label: string; submitLabel: string; onSubmit: (e?: React.FormEvent) => void; children: React.ReactNode }) {
   return (
-    <form onSubmit={onSubmit} aria-label={label}>
+    <form noValidate onSubmit={onSubmit} aria-label={label}>
       {children}
       <ButtonGroup className="mt-[calc(var(--layout-space-loose)*2)]">
         <Button type="submit" variant="primary">{submitLabel}</Button>
@@ -62,7 +63,7 @@ function ContactStep({ draft, onPass }: { draft: SignUpDraft; onPass: (patch: Pa
     initialValues: { name: draft.name, email: draft.email, phone: draft.phone },
     validate: {
       name: requiredText('姓名'),
-      email: (v) => (/^\S+@\S+\.\S+$/.test(String(v)) ? undefined : '電子郵件格式不正確'),
+      email: (v) => (!String(v).trim() ? '電子郵件必填' : /^\S+@\S+\.\S+$/.test(String(v)) ? undefined : '電子郵件格式不正確'),
       phone: (v) => (/^0\d{8,9}$/.test(String(v).replace(/[\s-]/g, '')) ? undefined : '電話是 0 開頭的 9 到 10 位數字'),
     },
     onSubmit: onPass,
@@ -71,7 +72,7 @@ function ContactStep({ draft, onPass }: { draft: SignUpDraft; onPass: (patch: Pa
     <StepForm label="基本資料" submitLabel="下一步" onSubmit={form.handleSubmit}>
       <FieldGroup>
         <Field required invalid={!!form.errors.name}><FieldLabel>姓名</FieldLabel><Input autoComplete="name" {...form.getInputProps('name')} /><FieldError>{form.errors.name}</FieldError></Field>
-        <Field required invalid={!!form.errors.email}><FieldLabel>電子郵件</FieldLabel><Input inputMode="email" autoComplete="email" {...form.getInputProps('email')} /><FieldError>{form.errors.email}</FieldError></Field>
+        <Field required invalid={!!form.errors.email}><FieldLabel>電子郵件</FieldLabel><Input type="email" autoComplete="email" {...form.getInputProps('email')} /><FieldError>{form.errors.email}</FieldError></Field>
         <Field required invalid={!!form.errors.phone}><FieldLabel>電話</FieldLabel><Input inputMode="tel" autoComplete="tel" {...form.getInputProps('phone')} /><FieldError>{form.errors.phone}</FieldError></Field>
       </FieldGroup>
     </StepForm>
@@ -113,6 +114,7 @@ function ReviewStep({ draft, onSubmit }: { draft: SignUpDraft; onSubmit: () => v
 
 export const Default: Story = {
   name: '預設',
+  parameters: { layout: 'fullscreen' },
   render: () => {
     const [value, setValue] = React.useState('info')
     const [completed, setCompleted] = React.useState<string[]>([])
@@ -136,59 +138,55 @@ export const Default: Story = {
       if (next) { focusStepAfterNav.current = true; setValue(next) }
     }
     // 送出:三步全部打勾、跳 Toast,畫面停在第三步,焦點留在「送出」(按鈕沒有卸載,焦點本來就在它身上)——
-    // 不把整個精靈換成成功卡(user 2026-10-21「D1照你建議」…「不要看到任何成功卡，根本沒有人會那樣做」;keyboard-model-canonical.md「送出成功一律用 Toast」;field.stories.tsx「表單驗證」同款)
+    // 不把整個精靈換成成功卡(user 2026-10-21「D1照你建議」…「不要看到任何成功卡，根本沒有人會那樣做」;keyboard-model-sources.md「送出成功一律用 Toast」;field.stories.tsx「表單驗證」同款)
     const submit = () => {
       setCompleted(['info', 'account', 'review'])
       toast({ variant: 'success', title: '帳號已建立' })
     }
 
     return (
-      <div className="w-[480px]">
+      <>
         {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
         <Toaster />
-        <Steps
-          ref={stepsRef}
-          aria-label="註冊流程進度"
-          value={value}
-          onValueChange={setValue}
-          completedValues={completed}
-        >
-          <StepItem value="info">
-            <StepLabel>基本資料</StepLabel>
-            <StepDescription>填寫姓名與聯絡方式</StepDescription>
-            <StepContent>
-              <ContactStep draft={draft} onPass={advance} />
-            </StepContent>
-          </StepItem>
+        {/* 多步表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;畫布是內容區:layout fullscreen) */}
+        <WidthContainer maxWidth={480} data-layout-body="hug">
+          <Steps
+            ref={stepsRef}
+            aria-label="註冊流程進度"
+            value={value}
+            onValueChange={setValue}
+            completedValues={completed}
+          >
+            <StepItem value="info">
+              <StepLabel>基本資料</StepLabel>
+              <StepDescription>填寫姓名與聯絡方式</StepDescription>
+              <StepContent>
+                <ContactStep draft={draft} onPass={advance} />
+              </StepContent>
+            </StepItem>
 
-          <StepItem value="account">
-            <StepLabel>帳號設定</StepLabel>
-            <StepDescription>選擇使用者名稱與密碼</StepDescription>
-            <StepContent>
-              <AccountStep draft={draft} onPass={advance} />
-            </StepContent>
-          </StepItem>
+            <StepItem value="account">
+              <StepLabel>帳號設定</StepLabel>
+              <StepDescription>選擇使用者名稱與密碼</StepDescription>
+              <StepContent>
+                <AccountStep draft={draft} onPass={advance} />
+              </StepContent>
+            </StepItem>
 
-          <StepItem value="review">
-            <StepLabel>確認並送出</StepLabel>
-            <StepDescription>送出前最後檢查</StepDescription>
-            <StepContent>
-              <ReviewStep draft={draft} onSubmit={submit} />
-            </StepContent>
-          </StepItem>
-        </Steps>
-      </div>
+            <StepItem value="review">
+              <StepLabel>確認並送出</StepLabel>
+              <StepContent>
+                <ReviewStep draft={draft} onSubmit={submit} />
+              </StepContent>
+            </StepItem>
+          </Steps>
+        </WidthContainer>
+      </>
     )
   },
 }
 
-// @story-history: AllSizes + AllStates retired per F migration 2026-05-17 —
-//   AllSizes retired 2026-05-15(anatomy SizeMatrix own);AllStates retired 2026-05-17
-//   per Dim 46 audit(anatomy StateBehavior 已 own state matrix,manual trait grid 違反
-//   story-rules.md 三層定位「展示層應為典型使用情境,不是 trait grid」)。
-//   FocusRingCombinations retired 2026-07-17 per Dim 24 audit — ring⊥state 正交規則已由
-//   principles「規則:環是聚焦標記,不是選取」live own(completed+ring / error+ring 兩例);
-//   互動式聚焦移動於「預設」「非線性」既有 clickable steps 已可見,展示層不重複原則 grid。
+// @story-history: FocusRingCombinations 的完成、錯誤與目前位置互動見設計規格 StateBehavior。
 
 // ── Non-linear ──────────────────────────────────────────────────────────
 
@@ -319,39 +317,45 @@ function AdCampaignWizard() {
   }
 
   return (
-    <div className="w-[480px]">
+    <>
       {/* Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個) */}
       <Toaster />
-      <Steps
-        ref={stepsRef}
-        aria-label="建立廣告活動進度"
-        value={value}
-        onValueChange={(v) => setValue(v as AdStepId)}
-        completedValues={completed}
-        errorValues={errors}
-        linear={false}
-      >
-        {AD_STEPS.map((st) => (
-          <StepItem key={st.id} value={st.id}>
-            <StepLabel>{st.label}</StepLabel>
-            <StepDescription>{st.description}</StepDescription>
-            <StepContent>{content[st.id]}</StepContent>
-          </StepItem>
-        ))}
-      </Steps>
-    </div>
+      {/* 多步表單限寬 = WidthContainer(width-container.spec.md「範例怎麼寫」;畫布是內容區:layout fullscreen) */}
+      <WidthContainer maxWidth={480} data-layout-body="hug">
+        <Steps
+          ref={stepsRef}
+          aria-label="建立廣告活動進度"
+          value={value}
+          onValueChange={(v) => setValue(v as AdStepId)}
+          completedValues={completed}
+          errorValues={errors}
+          linear={false}
+        >
+          {AD_STEPS.map((st) => (
+            <StepItem key={st.id} value={st.id}>
+              <StepLabel>{st.label}</StepLabel>
+              <StepDescription>{st.description}</StepDescription>
+              <StepContent>{content[st.id]}</StepContent>
+            </StepItem>
+          ))}
+        </Steps>
+      </WidthContainer>
+    </>
   )
 }
 
 export const NonLinear: Story = {
   name: '非線性',
+  parameters: { layout: 'fullscreen' },
   render: () => <AdCampaignWizard />,
 }
 
 // ── Horizontal ──────────────────────────────────────────────────────────
 
+// 只供量測(steps-connector-geometry 量橫排的連接線)。讀者看設計規格「狀態行為」的橫向結帳與設計原則
 export const Horizontal: Story = {
   name: '水平',
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState('shipping')
     return (
@@ -365,15 +369,15 @@ export const Horizontal: Story = {
         >
           <StepItem value="cart">
             <StepLabel>購物車</StepLabel>
-            <StepDescription>已確認</StepDescription>
+            <StepDescription>共 3 件商品</StepDescription>
           </StepItem>
           <StepItem value="address">
             <StepLabel>寄送地址</StepLabel>
-            <StepDescription>已填寫</StepDescription>
+            <StepDescription>台北市信義區</StepDescription>
           </StepItem>
           <StepItem value="shipping">
             <StepLabel>運送方式</StepLabel>
-            <StepDescription>選擇配送</StepDescription>
+            <StepDescription>宅配或超商取貨</StepDescription>
           </StepItem>
           <StepItem value="payment">
             <StepLabel>付款</StepLabel>
@@ -397,5 +401,4 @@ export const Horizontal: Story = {
 //   (steps.spec.md「A11y 預設」如實寫明),規則文字保留為指引。
 
 // @story-history: MixedDescription(欄節奏驗證 grid)retired 2026-06-11 per audit
-//   EXAMPLE_REDUNDANT — indicator 對齊 label 第一行的 column rhythm 已由 anatomy「欄位節奏」+
-//   principles「規則:指示欄節奏一致」雙層 own;展示層不重複 trait 驗證 grid。
+//   指示點對齊標題第一行的範例由設計規格 SizeMatrix 呈現。

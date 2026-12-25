@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」 sha:fd79fa0965da
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」 sha:ed780e8d540e
- * @implements-reviewed 2026-12-12: 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-12: 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴 「收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#九之二、Cell action primitive 分類 「DS 非 story 原始碼不得出現「不能滑過的裝置」的媒體條件(`(hover: none)` / `(any-hover: none)` / 同一條件的否定寫法,大小寫不分;註解裡提到不算)」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#觸控 「手機 / 觸控走跟滑鼠同一條路,不另寫觸控規則」
  * test-hover-revealed-affordances.mjs — hover-reveal 可見性 gating 的機械防線。
  *
  * @gate-contract
@@ -11,12 +10,20 @@
  *        (2) 全 DS 非 story 原始碼的鍵盤揭示不用 focus-within;(3) 全 DS 非 story 原始碼(.ts / .tsx / .css)沒有
  *        「不能滑過的裝置」的媒體條件 `(hover: none)`(含 `(any-hover: none)`、Tailwind 的 `[@media(hover:none)]:`、
  *        JS 的 matchMedia 字串,以及同一個條件的否定寫法 `not (hover: hover)` / `not all and (hover)`;大小寫不分、括號裡換行也算)
- *        —— 註解與 .spec.md 裡提到不算,只擋會生效的樣式 / class / 程式。
+ *        —— 註解與 .spec.md 裡提到不算,只擋會生效的樣式 / class / 程式;
+ *        (4)(2026-12-20,BL-006)觸控也走滑過:node_modules/@radix-ui 每個套件讀 `pointerType` 的地方都認得出是哪一種略過、掛在哪個 handler,
+ *        處數等於 RADIX_TOUCH_GATES 表(Tooltip / HoverCard / 選單三個套件);表上每個套件的 DS 包裝處接上 treatTouchAsHover 的 handler 屬性數等於表;
+ *        treatTouchAsHover 本身的判定表(補一次 / 同一顆事件疊兩次 / 滑鼠 / 筆)全對;
+ *        (5)(2026-12-25)名片(HoverCard)與頭像打包後不帶整個 Tooltip:兩家共用的小函式住 lib/radix-open-guard.ts。
  *   紅: 任一條不成立 → 指名檔名:行號與命中的字並 exit 1。每次執行先跑對照組:(2) 拿一組已知該抓 / 不該抓的 class 字串餵同一個正規式,
  *        加一筆剝註解的對照;(3) 拿一組假原始碼字串餵真掃描用的同一支判定(該抓的要指名到行號與命中的字:2026-11-12 c78b35e1 加過的
  *        那一行原文、CSS、matchMedia、否定寫法、字串或行尾註解裡的「斜線 + 星號」之後;不該抓的要 0 個:各種註解裡提到、正向的 hover:hover),
  *        另把 c78b35e1 那一行塞進現在的 data-table.tsx 真檔(只在記憶體裡)必須在那一行抓到 4 個;答錯 = INSTRUMENT-FAIL(exit 2),不讀成通過。
- *   綠: 現況三條都成立。純靜態讀檔、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
+ *        (4) 的對照組:假 dist(兩種已知略過 + 一處認不出)要數對、假包裝處(直接呼叫 / 經同檔小工具 / 沒接 / 只在註解裡)要數到 2、
+ *        改前那一版 treatTouchAsHover(第一次讀就還原)要只錯在「疊兩次」那一格;讀不到 node_modules/@radix-ui 或表上的套件不在 = INSTRUMENT-FAIL(exit 2)。
+ *        兩面實跑(2026-12-20):拿掉 dropdown-menu.tsx 一處 onPointerLeave → 紅(onPointerLeave 3 ≠ 4);helper 拿掉「疊上去多留一次」→ 紅;還原 → 綠。
+ *        (5) 的對照組:入口多匯入一次 tooltip.tsx,打包結果必須數得到它;數不到 = INSTRUMENT-FAIL(exit 2)。
+ *   綠: 現況五條都成立。純靜態讀檔與固定輸入的 esbuild 打包、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
  *        (剝註解的結果不可靠)= INSTRUMENT-FAIL(exit 2)。
  *
  * Anchor(2026-08-05):撤回「touch 恆顯」實驗時,連同 `AvatarDismissOverlay` 的整條
@@ -56,20 +63,27 @@
  *     媒體特徵的名稱與值不分大小寫(`(HOVER: NONE)` 一樣擋);條件寫成好幾行(括號裡換行)也擋,行號報起點那一行。
  *     (這三種 2026-11-14 審查 A 實測原本放行,補進對照組。)
  *   不擋:註解裡提到(區塊註解、JSX 註解、`//` 行尾註解;data-table.tsx 現在那段說明「收回」的註解就是這一種)、.spec.md、*.stories.tsx、
- *     正向的 `(hover: hover)`(只給有滑過能力的裝置加東西,桌機本來的行為)、`(pointer: coarse)`(hooks/use-is-touch-device.ts 既有的觸控判斷,
- *     Select 觸控走原生選單那一題 user 也已決維持,不屬本條 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
+ *     正向的 `(hover: hover)`(只給有滑過能力的裝置加東西,桌機本來的行為)、`(pointer: coarse)`(hooks/use-is-touch-device.ts 既有的觸控判斷;
+ *     DS 的 Select 2026-12-22 起不分裝置、已不用它 —— 所以「用那支 hook 的結果替觸控加樣式」這條靜態檢查看不到,照實寫)。
  *   沒有例外清單:要替不能滑過的裝置加東西,先拿 09-26 那一則去問 user,不是在這裡加一筆。
- *   剝註解的做法(`blankComments`,兩條全 DS 掃描共用):逐字元走,先認行尾註解與字串(單引號 / 雙引號 / 反引號),
+ *   剝註解的做法(`blankComments`,兩條全 DS 掃描共用):判法住 scripts/lib/source-comments.mjs,認得字串、樣板字串、正規式與 JSX 內文,
  *     字串裡、行尾註解裡的「斜線 + 星號」不當區塊註解的起頭 —— 用一條正規式先剝區塊註解的話,那個位置到下一個註解結尾之間的程式會整段被當成註解
- *     (靜默漏掃)。2026-11-14 實量:行尾註解裡的粗體字讓 data-table.tsx 13 行、date-picker.tsx 77 行程式沒被掃到;
- *     FileUpload 的 `p.endsWith('/*')` 是字串版的同一種,只是它後面剛好沒有註解結尾才沒出事。
+ *     (靜默漏掃)。2026-11-14 實量:行尾註解裡的粗體字讓 data-table.tsx 13 行、date-picker.tsx 77 行程式沒被掃到。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { treatTouchAsHover } from '../../packages/design-system/src/lib/touch-hover.ts'
+import { commentRanges, maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
+
+/** 「上一張 / 下一張」到端點那一顆的收起條件(Carousel、FileViewer 共用 lib/focusable-disabled.ts 的常數) */
+const END_ARROW_CLASSES = readFileSync(join(ROOT, 'packages/design-system/src/lib/focusable-disabled.ts'), 'utf8').match(/export const HIDE_AT_END_UNLESS_KEYBOARD = \[([\s\S]*?)\]\.join/)?.[1] ?? ''
+const END_ARROW_HIDES = { re: /\[&:has\(button:disabled\)\]:opacity-0/, why: '到端點停用的箭頭不收起(沒有套 lib/focusable-disabled.ts 的 HIDE_AT_END_UNLESS_KEYBOARD,或那一份少了停用就收起)' }
+const END_ARROW_KEYBOARD_EXCEPTION = { re: /\[&:has\(button\[data-disabled-focusable\]:not\(:focus-visible\)\)\]:opacity-0/, why: '到端點的收起條件沒有排除鍵盤焦點 → 鍵盤按到底的箭頭連同焦點框一起消失' }
 // 每筆 = 一個 hover-reveal affordance:檔案 + 定位它的函式/註解錨點
 const REGISTRY = [
   {
@@ -122,7 +136,7 @@ const REGISTRY = [
     // 到端點的箭頭:滑鼠按到底照舊收起,鍵盤按到底的留著讓焦點框看得見(keyboard-model-canonical.md「按了之後自己變停用」);
     // 收起條件必須排除 :focus-visible,而且 owner 規格要寫出同一個例外 —— 2026-10-01 程式改了、carousel.spec.md「邊界」
     // 仍寫「到邊界直接消失」,兩份說法不同(r1b OTH-08)。
-    mustInclude: [{ re: /\[&:has\(button\[data-disabled-focusable\]:not\(:focus-visible\)\)\]:opacity-0/, why: '到端點的收起條件沒有排除鍵盤焦點 → 鍵盤按到底的箭頭連同焦點框一起消失' }],
+    mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION],
     specMentions: { file: 'packages/design-system/src/components/Carousel/carousel.spec.md', heading: '- **邊界**', re: /可聚焦的停用/, why: 'carousel.spec.md「邊界」沒寫鍵盤按到端點的例外(規格說直接消失,程式卻留著)' },
   },
   // 2026-10-21(r1b DT-06 同族,複驗缺陷 1)補登記:這兩處的鍵盤那一條剛從 focus-within 改成 has-[:focus-visible],
@@ -133,13 +147,14 @@ const REGISTRY = [
     anchor: 'const AgentToolbar = React.forwardRef',
     scope: 'agent-message',
   },
-  ...[['左', 'showArrows && activeIndex > 0 &&'], ['右', 'showArrows && activeIndex < files.length - 1 &&']].map(([side, anchor]) => ({
+  ...[['左', "'absolute left-[var(--layout-space-loose)] top-1/2"], ['右', "'absolute right-[var(--layout-space-loose)] top-1/2"]].map(([side, anchor]) => ({
     // 滑過由 JS idle-timer 的 armVisible 控制(file-viewer.spec.md「Prev/Next 檔案切換」),不是 group-hover
     label: `FileViewer ${side}切檔箭頭`,
     file: 'packages/design-system/src/components/FileViewer/file-viewer.tsx',
     anchor,
     scope: 'viewport',
     hoverReveal: /armVisible \? 'opacity-100'/,
+    mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION],
   })),
   {
     // 表格連結格的「編輯連結」:2026-10-13 鉛筆改成行內小按鈕(待辦總帳 Q3b);2026-10-21(r1b DT-06)起不再自抄 gating 字串;
@@ -165,7 +180,7 @@ const REGISTRY = [
  * 鍵盤揭示用 focus-within 的例外(每一筆都要寫得出為什麼、誰要決定)。目前 0 筆:
  * 原本成對的兩筆(PeoplePicker 頭像疊的移除 × `group-focus-within/avatar:opacity-100`、Avatar 自己的挖洞
  * `group-focus-within/avatar:[--avatar-dismiss-on:1]`,待辦總帳 R1b-DT2)已由 FL-dismiss-focus(b836d4b0)與 OV-dismiss-focus(8ce71fcf)
- * 一起改成 `:focus-visible` 系 —— 依據 user 10-14「我們這套ds本來目前就是以desktop web為主去設計」(逐字;tmp wip 帳本 MASTER-TODO 第 59 行。
+ * 一起改成 `:focus-visible` 系 —— 依據 user 10-14「我們這套ds本來目前就是以desktop web為主去設計」(逐字;tmp work 帳本 MASTER-TODO 第 59 行。
  * 2026-11-14 前這裡用引號寫的是另一句、帳本裡查無那一句,已換成逐字),由這句推到「觸控那條理由拿掉」是 AI 的判斷;兩邊同時改,× 與洞的出現條件沒有分家。
  * 例外過期就紅的機制保留:以後要加例外,照上面寫理由、誰要決定、成對的那一筆。
  */
@@ -214,38 +229,14 @@ function revealSelfCheck(re = FOCUS_WITHIN_REVEAL) {
 // ── 「不能滑過的裝置」的媒體條件(規則、依據、擋 / 不擋見檔頭「再加全 DS 一條」)────────────────────────────
 /**
  * 把註解換成同樣位置的空白(行數、每一行的欄位都不變),回傳 `{ code, unterminated }`。純函式。
- * 逐字元走:字串(單引號 / 雙引號到同一行結束為止、反引號可跨行)裡的註解起頭不算;`lineComments: false`(.css)不認兩條斜線
- * (CSS 沒有這種註解,`url(http://…)` 會被切掉);兩條斜線前面緊接冒號(`https://`)也不認。
- * `unterminated` = 檔尾還停在區塊註解或反引號字串裡 —— 這個檔剝出來的結果不可靠,呼叫端要當儀器失效。
- * 走錯的方向一律偏向「多掃」:JSX 文字裡落單的引號會讓那一行剩下的註解被當成程式(可能多報,不會漏報)。
+ * 判法住 scripts/lib/source-comments.mjs(BL-817 同族);`lineComments: false`(.css)不認兩條斜線(CSS 沒有這種註解)。
+ * `unterminated` = 檔尾還停在區塊註解裡 —— 這個檔剝出來的結果不可靠,呼叫端要當儀器失效。反引號字串沒收尾是語法錯,TypeScript 會擋。
  */
 function blankComments(source, { lineComments = true } = {}) {
-  let code = ''
-  let state = 'code' // code | single | double | template | line | block
-  for (let i = 0; i < source.length; i += 1) {
-    const c = source[i]
-    const next = source[i + 1]
-    if (state === 'line') {
-      if (c === '\n') { state = 'code'; code += c } else code += ' '
-    } else if (state === 'block') {
-      if (c === '*' && next === '/') { state = 'code'; code += '  '; i += 1 } else code += c === '\n' ? c : ' '
-    } else if (state !== 'code') {
-      code += c
-      if (c === '\\' && next !== undefined) { code += next; i += 1 }
-      else if ((state === 'single' && c === "'") || (state === 'double' && c === '"') || (state === 'template' && c === '`')) state = 'code'
-      else if (c === '\n' && state !== 'template') state = 'code'
-    } else if (c === '/' && next === '*') {
-      state = 'block'; code += '  '; i += 1
-    } else if (lineComments && c === '/' && next === '/' && source[i - 1] !== ':') {
-      state = 'line'; code += '  '; i += 1
-    } else {
-      if (c === "'") state = 'single'
-      else if (c === '"') state = 'double'
-      else if (c === '`') state = 'template'
-      code += c
-    }
-  }
-  return { code, unterminated: state === 'block' || state === 'template' ? state : null }
+  const kind = lineComments ? 'tsx' : 'css'
+  const [start, end] = commentRanges(source, { kind }).at(-1) ?? [0, 0]
+  const last = source.slice(start, end)
+  return { code: maskComments(source, { kind }), unterminated: last.startsWith('/*') && (last.length < 4 || !last.endsWith('*/')) ? 'block' : null }
 }
 
 /**
@@ -372,7 +363,8 @@ for (const entry of REGISTRY) {
     continue
   }
   // 取錨點後一段(涵蓋該 affordance 的 className 區塊)
-  const block = source.slice(start, start + 2500)
+  // 兩支切換箭頭共用的收起條件抽成常數(lib/focusable-disabled.ts),比對前把常數名換回它的 class 字串
+  const block = source.slice(start, start + 2500).replaceAll('HIDE_AT_END_UNLESS_KEYBOARD', END_ARROW_CLASSES)
   if (entry.consumes) {
     // 消費者:gating class 住在 ItemSuffix(item-anatomy.tsx),這裡只驗有傳 hoverReveal / hoverGroup,且檔內沒有自己的一份
     const missing = entry.consumes.filter((re) => !re.test(block)).map(String)
@@ -451,7 +443,7 @@ for (const entry of REGISTRY) {
     .map((f) => ({ rel: f.slice(ROOT.length + 1), unterminated: blankComments(readFileSync(f, 'utf8'), { lineComments: !f.endsWith('.css') }).unterminated }))
     .filter((entry) => entry.unterminated)
   if (unreliable.length) {
-    console.error(`✗ INSTRUMENT-FAIL 全 DS 掃描:這些檔剝註解沒有收尾,掃到的結果不可靠(不讀成通過):\n    - ${unreliable.map((entry) => `${entry.rel}(檔尾還停在${entry.unterminated === 'block' ? '區塊註解' : '反引號字串'}裡)`).join('\n    - ')}`)
+    console.error(`✗ INSTRUMENT-FAIL 全 DS 掃描:這些檔剝註解沒有收尾,掃到的結果不可靠(不讀成通過):\n    - ${unreliable.map((entry) => `${entry.rel}(檔尾還停在區塊註解裡)`).join('\n    - ')}`)
     process.exit(2)
   }
   const found = []
@@ -508,6 +500,271 @@ for (const entry of REGISTRY) {
   } else {
     console.log(`✓ 全 DS ${files.length} 個原始碼檔:沒有「不能滑過的裝置」的媒體條件((hover: none) / (any-hover: none) / not (hover: hover) / not all and (hover);大小寫不分、括號裡換行也算;註解裡提到不算)`)
   }
+}
+
+// ── (4) 觸控也走滑過:依賴的 Radix 每一處「讀 pointerType 略過觸控」,DS 包裝處都接上 treatTouchAsHover(2026-12-20,BL-006)──
+// 規則與依據住 packages/design-system/src/lib/touch-hover.ts 檔頭(user 原話與做法);本段只對帳:
+//   (a) node_modules/@radix-ui 底下每個套件 dist/index.mjs 讀 pointerType 的每一處,都要認得出是哪一種略過、掛在哪個 handler
+//       (認不出的 = 升版後多了新的判斷,紅;同一個套件的處數與表不同 = 多了 / 少了,紅 —— 兩種都要人重判 DS 包裝處要不要跟著接);
+//   (b) 表上每個套件,DS 包裝處接上 treatTouchAsHover 的 handler 屬性數 = 表上的數(少了 = 有一處又被 Radix 擋掉觸控;多了 = 表過期)。
+//   (c) treatTouchAsHover 本身:同一顆事件兩個包裝處各補一次時,接著兩次讀取都要讀到 mouse、第三次讀到 touch(對照組 = 2026-12-04 那一版只留一次)。
+//   (d) 每顆事件讀幾次(2026-12-20 tb2 規格核對 M1):Radix 元件把自己略過觸控的那層 handler 交給它渲染的 Radix 元件、那一層又自己再判一次時,
+//       同一顆事件讀兩次 pointerType(子選單觸發項 = 開子選單計時 + 反白聚焦);DS 包裝處每顆事件補的次數要等於從 Radix 原始碼數出來的次數(少補 = 後面那層照樣略過觸控)。
+// 為什麼不是瀏覽器閘:這裡要擋的是「升版或改包裝處後,某一處又擋掉觸控」—— 讀原始碼就判得出,不用起 Storybook;觸控實際手感由 user 看預覽(BL-006)。
+const RADIX_TOUCH_GATES = [
+  {
+    pkg: '@radix-ui/react-tooltip', radix: { onPointerMove: 1 },
+    wrapper: 'packages/design-system/src/components/Tooltip/tooltip.tsx', ds: { onPointerMove: 1 },
+    why: 'TooltipTrigger 的 onPointerMove 第一行略過觸控;DS TooltipTrigger 一處',
+  },
+  {
+    pkg: '@radix-ui/react-hover-card', radix: { onPointerEnter: 2, onPointerLeave: 2 },
+    wrapper: 'packages/design-system/src/components/HoverCard/hover-card.tsx', ds: { onPointerEnter: 2, onPointerLeave: 2 },
+    why: '觸發點與內容的進 / 出都包 excludeTouch;DS 觸發點與內容各一處',
+  },
+  {
+    pkg: '@radix-ui/react-menu', radix: { onPointerMove: 3, onPointerLeave: 2 },
+    wrapper: 'packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', ds: { onPointerMove: 6, onPointerLeave: 4 },
+    why: 'whenMouse 包在內容的 move、項目的 move / leave、子選單觸發項的 move / leave;Radix 的項目一份實作給 Item / CheckboxItem / RadioItem 共用、'
+      + '內容一份給 Content / SubContent 共用,所以 DS 是 move 6 處(Content、SubContent、Item、SubTrigger、CheckboxItem、RadioItem)、leave 4 處(四種項目);右鍵選單用 DS DropdownMenu 的零件,一起涵蓋',
+    // (d):子選單觸發項自己包一層 whenMouse 再交給 MenuItemImpl(又一層)= 每顆 move / leave 讀 2 次;其餘項目只經 MenuItemImpl 一層 = 1 次
+    perEvent: [
+      { radix: 'MenuSubTrigger', ds: 'DropdownMenuSubTrigger', reads: { onPointerMove: 2, onPointerLeave: 2 } },
+      { radix: 'MenuItem', ds: 'DropdownMenuItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+      { radix: 'MenuCheckboxItem', ds: 'DropdownMenuCheckboxItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+      { radix: 'MenuRadioItem', ds: 'DropdownMenuRadioItem', reads: { onPointerMove: 1, onPointerLeave: 1 } },
+    ],
+  },
+]
+
+/** 一份 Radix dist 讀 pointerType 的每一處 → 掛在哪個 handler 的哪一種略過。純函式。 */
+function radixTouchGates(source) {
+  const helpers = new Map()
+  for (const m of source.matchAll(/function (\w+)\((\w+)\) \{\s*return \(event\) => event\.pointerType === "(touch|mouse)" \?/g)) helpers.set(m[1], m[3] === 'touch' ? 'excludes-touch' : 'mouse-only')
+  const handlers = {}
+  let explained = helpers.size
+  for (const [name] of helpers) {
+    for (const m of source.matchAll(new RegExp(String.raw`(on\w+): composeEventHandlers\(\s*props\.\1,\s*${name}\(`, 'g'))) handlers[m[1]] = (handlers[m[1]] ?? 0) + 1
+  }
+  for (const m of source.matchAll(/(on\w+): composeEventHandlers\(props\.\1, \(event\) => \{\s*if \(event\.pointerType === "touch"\) return;/g)) {
+    handlers[m[1]] = (handlers[m[1]] ?? 0) + 1
+    explained += 1
+  }
+  const reads = (source.match(/pointerType/g) ?? []).length
+  return { handlers, unexplained: reads - explained }
+}
+
+/** DS 包裝處:某個 handler 屬性的值(大括號配對)裡呼叫了 treatTouchAsHover,或呼叫同檔一行定義、本身呼叫它的小工具 —— 這種屬性有幾個。純函式(註解先剝掉)。 */
+function patchedHandlerCount(source, handler) {
+  const { code } = blankComments(source)
+  const callers = ['treatTouchAsHover', ...[...code.matchAll(/const (\w+) = [^\n]*\btreatTouchAsHover\(/g)].map((m) => m[1])]
+  const calls = new RegExp(String.raw`\b(?:${callers.join('|')})\(`)
+  let count = 0
+  for (const m of code.matchAll(new RegExp(String.raw`\b${handler}=\{`, 'g'))) {
+    let depth = 0
+    let end = m.index + m[0].length - 1
+    for (; end < code.length; end += 1) {
+      if (code[end] === '{') depth += 1
+      else if (code[end] === '}') { depth -= 1; if (depth === 0) break }
+    }
+    if (calls.test(code.slice(m.index, end + 1))) count += 1
+  }
+  return count
+}
+
+/** (d)Radix:元件的一顆事件裡,handler 略過觸控的判斷讀幾次 = 自己組的那一層 + 它渲染的 Radix 元件同名 handler 的層數(遞迴;
+ *  假設 handler 經 props 往下傳,Radix Menu 的組法就是這樣)。元件不在這份 dist(例:Provider、Primitive.div)= 0。純函式。 */
+function radixReadsPerEvent(source, component, handler, seen = new Set()) {
+  if (seen.has(component)) return 0
+  seen.add(component)
+  const start = source.indexOf(`var ${component} = /* @__PURE__ */ React.forwardRef(`)
+  if (start < 0) return 0
+  const next = source.slice(start + 1).search(/\nvar \w+ = \/\* @__PURE__ \*\/ React\.forwardRef\(/)
+  const segment = next < 0 ? source.slice(start) : source.slice(start, start + 1 + next)
+  const helpers = [...source.matchAll(/function (\w+)\((\w+)\) \{\s*return \(event\) => event\.pointerType === "(?:touch|mouse)" \?/g)].map((m) => m[1])
+  let reads = 0
+  for (const name of helpers) reads += [...segment.matchAll(new RegExp(String.raw`${handler}: composeEventHandlers\(\s*props\.${handler},\s*${name}\(`, 'g'))].length
+  reads += [...segment.matchAll(new RegExp(String.raw`${handler}: composeEventHandlers\(props\.${handler}, \(event\) => \{\s*if \(event\.pointerType === "touch"\) return;`, 'g'))].length
+  for (const m of segment.matchAll(/jsxs?\(\s*(\w+),/g)) if (m[1] !== component) reads += radixReadsPerEvent(source, m[1], handler, seen)
+  return reads
+}
+
+/** (d)DS:包裝元件某個 handler 屬性的值,每顆事件呼叫 treatTouchAsHover 幾次(直接呼叫 + 經同檔一行小工具,小工具裡呼叫幾次就算幾次)。
+ *  找不到元件 = null(表過期)。純函式(註解先剝掉)。 */
+function dsReadsPerEvent(source, component, handler) {
+  const { code } = blankComments(source)
+  // 兩種宣告都認:直接 `React.forwardRef<…`,或名字與元件一起包進 `named('X', React.forwardRef<…`(lib/named-component.ts;註解已剝成空白)。
+  // 終點 = 下一個頂格的宣告:named 的沒有 `X.displayName` 那一行可以當終點,拿不到終點會把後面元件的補法算進來
+  const start = code.search(new RegExp(String.raw`^(?:export )?const ${component} =\s*(?:named\(\s*'${component}',\s*)?React\.forwardRef<`, 'm'))
+  if (start < 0) return null
+  const next = code.slice(start + 1).search(/^(?:export |const |function |[A-Z]\w*\.displayName)/m)
+  const end = next < 0 ? -1 : start + 1 + next
+  const segment = code.slice(start, end < 0 ? undefined : end)
+  const helperCalls = [...code.matchAll(/const (\w+) = ([^\n]*\btreatTouchAsHover\([^\n]*)/g)].map((m) => [m[1], (m[2].match(/\btreatTouchAsHover\(/g) ?? []).length])
+  const m = new RegExp(String.raw`\b${handler}=\{`).exec(segment)
+  if (!m) return 0
+  let depth = 0
+  let end2 = m.index + m[0].length - 1
+  for (; end2 < segment.length; end2 += 1) {
+    if (segment[end2] === '{') depth += 1
+    else if (segment[end2] === '}') { depth -= 1; if (depth === 0) break }
+  }
+  const block = segment.slice(m.index, end2 + 1)
+  let reads = (block.match(/\btreatTouchAsHover\(/g) ?? []).length
+  for (const [name, calls] of helperCalls) reads += (block.match(new RegExp(String.raw`\b${name}\(`, 'g')) ?? []).length * calls
+  return reads
+}
+
+const sameCounts = (a, b) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((k) => (a[k] ?? 0) === (b[k] ?? 0))
+}
+const showCounts = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join('、') || '無'
+
+/** (c) 的判定表:拿一支 treatTouchAsHover 實作跑三格,回傳答錯的格。純函式(事件用一般物件代替)。 */
+function touchHoverTable(treat) {
+  const problems = []
+  const read = (e, n) => Array.from({ length: n }, () => e.pointerType)
+  const one = { pointerType: 'touch' }
+  treat(one)
+  if (read(one, 2).join() !== 'mouse,touch') problems.push('補一次:接著第一次讀到 mouse、第二次讀到 touch')
+  const two = { pointerType: 'touch' }
+  treat(two); treat(two)
+  if (read(two, 3).join() !== 'mouse,mouse,touch') problems.push('同一顆事件兩個包裝處各補一次(選單項外面包停用原因的 Tooltip):接著兩次讀到 mouse、第三次讀到 touch')
+  const mouse = { pointerType: 'mouse' }
+  treat(mouse)
+  if (read(mouse, 2).join() !== 'mouse,mouse') problems.push('滑鼠事件不動')
+  const pen = { pointerType: 'pen' }
+  treat(pen)
+  if (read(pen, 1).join() !== 'pen') problems.push('筆的事件不動')
+  return problems
+}
+
+/** 對照組 = 2026-12-04 那一版(第一次讀就還原,不認得疊上去的第二次)—— (c) 的判定表必須判它錯 */
+function treatTouchAsHoverBefore20261220(event) {
+  if (event.pointerType !== 'touch') return
+  let restored = false
+  const restore = () => {
+    if (restored) return
+    restored = true
+    Object.defineProperty(event, 'pointerType', { configurable: true, enumerable: true, writable: true, value: 'touch' })
+  }
+  Object.defineProperty(event, 'pointerType', { configurable: true, enumerable: true, get() { restore(); return 'mouse' } })
+  queueMicrotask(restore)
+}
+
+{
+  const instrument = []
+  // 對照組(a):假的 dist —— 已知的兩種略過各一處、再多一處認不出的讀取 → 處數要對、認不出的要是 1
+  const fakeDist = [
+    'function whenMouse(handler) {\n  return (event) => event.pointerType === "mouse" ? handler(event) : void 0;\n}',
+    'x = { onPointerMove: composeEventHandlers(\n  props.onPointerMove,\n  whenMouse((event) => {}) ) }',
+    'y = { onPointerLeave: composeEventHandlers(props.onPointerLeave, whenMouse((event) => {})) }',
+    'z = { onPointerMove: composeEventHandlers(props.onPointerMove, (event) => {\n  if (event.pointerType === "touch") return;\n}) }',
+    'w = { onPointerDown: (event) => { if (event.pointerType === "pen") return } }',
+  ].join('\n')
+  const fake = radixTouchGates(fakeDist)
+  if (!sameCounts(fake.handlers, { onPointerMove: 2, onPointerLeave: 1 }) || fake.unexplained !== 1) instrument.push(`假 dist 應認出 onPointerMove 2、onPointerLeave 1、認不出 1,實得 ${showCounts(fake.handlers)}、認不出 ${fake.unexplained}`)
+  // 對照組(b):假的包裝處 —— 兩個屬性接上(一個直接呼叫、一個經同檔小工具)、一個沒接、一個只在註解裡提到 → 2
+  const fakeWrapper = [
+    'const viaHelper = (c) => (e) => { c?.(e); treatTouchAsHover(e) }',
+    '<A onPointerMove={(e) => { if (x) { y() } treatTouchAsHover(e) }} />',
+    '<B onPointerMove={viaHelper(props.onPointerMove)} />',
+    '<C onPointerMove={(e) => { props.onPointerMove?.(e) }} />',
+    '<D onPointerMove={(e) => { /* treatTouchAsHover(e) 拿掉了 */ }} />',
+  ].join('\n')
+  if (patchedHandlerCount(fakeWrapper, 'onPointerMove') !== 2) instrument.push(`假包裝處應數到 2 個接上的 onPointerMove,實得 ${patchedHandlerCount(fakeWrapper, 'onPointerMove')}`)
+  // 對照組(c):改前那一版必須被判錯、而且錯在「疊兩次」那一格
+  const before = touchHoverTable(treatTouchAsHoverBefore20261220)
+  if (before.length !== 1 || !before[0].startsWith('同一顆事件兩個包裝處')) instrument.push(`改前那一版應只錯「疊兩次」一格,實得 ${JSON.stringify(before)}`)
+  // 對照組(d):假的 dist —— 外層自己包一層再交給內層(內層又一層)= 2、只轉交給內層 = 1、內層自己 = 1;假的包裝處 —— 經「補兩次」小工具 = 2、經「補一次」= 1
+  const fakeNested = [
+    'function whenMouse(handler) {\n  return (event) => event.pointerType === "mouse" ? handler(event) : void 0;\n}',
+    'var Inner = /* @__PURE__ */ React.forwardRef(\n  function Inner2(props) { return jsx(Primitive.div, { onPointerMove: composeEventHandlers(props.onPointerMove, whenMouse(() => {})) }) })',
+    'var Outer = /* @__PURE__ */ React.forwardRef(\n  function Outer2(props) { return jsx(\n    Inner,\n    { ...props, onPointerMove: composeEventHandlers(\n      props.onPointerMove,\n      whenMouse(() => {})\n    ) }) })',
+    'var Plain = /* @__PURE__ */ React.forwardRef(\n  function Plain2(props) { return jsx(Provider, { children: jsx(\n    Inner,\n    { ...props }) }) })',
+  ].join('\n')
+  const nested = ['Outer', 'Plain', 'Inner'].map((c) => radixReadsPerEvent(fakeNested, c, 'onPointerMove'))
+  if (nested.join() !== '2,1,1') instrument.push(`假 dist 每顆事件讀幾次應是 Outer 2、Plain 1、Inner 1,實得 ${nested.join('、')}`)
+  const fakePerEvent = [
+    'const once = (c) => (e) => { c?.(e); treatTouchAsHover(e) }',
+    'const twice = (c) => (e) => { c?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }',
+    'const A = React.forwardRef<X>((props) => <P onPointerMoveCapture={once(props.x)} onPointerMove={twice(props.onPointerMove)} />)',
+    "A.displayName = 'A'",
+    'const B = React.forwardRef<X>((props) => <P onPointerMove={once(props.onPointerMove)} />)',
+    "B.displayName = 'B'",
+    // named 的寫法:C 補一次、D 一次都沒補(少補 = 讀到 0,不可以把後面 E 的那一次算給它)、E 補兩次
+    "const C = /* @__PURE__ */ named('C', /* @__PURE__ */ React.forwardRef<X>((props) => <P onPointerMove={once(props.onPointerMove)} />))",
+    "export const D = /* @__PURE__ */ named('D', /* @__PURE__ */ React.forwardRef<X>((props) => <P {...props} />))",
+    "const E = /* @__PURE__ */ named('E', /* @__PURE__ */ React.forwardRef<X>((props) => <P onPointerMove={twice(props.onPointerMove)} />))",
+  ].join('\n')
+  const perEvent = ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => dsReadsPerEvent(fakePerEvent, c, 'onPointerMove') ?? '找不到')
+  if (perEvent.join() !== '2,1,1,0,2,找不到') instrument.push(`假包裝處每顆事件補幾次應是 A 2、B 1、C 1、D 0、E 2、F 找不到,實得 ${perEvent.join('、')}`)
+  // 真資料讀得到:套件目錄存在、表上每個套件都在
+  const radixDir = join(ROOT, 'node_modules/@radix-ui')
+  let pkgs = []
+  try { pkgs = readdirSync(radixDir).filter((name) => { try { return statSync(join(radixDir, name, 'dist/index.mjs')).isFile() } catch { return false } }) } catch { /* 下面報 */ }
+  if (pkgs.length === 0) instrument.push(`讀不到 ${radixDir} 底下任何 dist/index.mjs(沒裝依賴?)`)
+  for (const g of RADIX_TOUCH_GATES) if (!pkgs.includes(g.pkg.replace('@radix-ui/', ''))) instrument.push(`表上的 ${g.pkg} 不在 node_modules 裡(改名或拿掉了?改表)`)
+  if (instrument.length) {
+    console.error(`✗ INSTRUMENT-FAIL 觸控也走滑過的對帳:\n    - ${instrument.join('\n    - ')}`)
+    process.exit(2)
+  }
+
+  const problems = []
+  for (const name of pkgs) {
+    const pkg = `@radix-ui/${name}`
+    const found = radixTouchGates(readFileSync(join(radixDir, name, 'dist/index.mjs'), 'utf8'))
+    const row = RADIX_TOUCH_GATES.find((g) => g.pkg === pkg)
+    if (found.unexplained) problems.push(`${pkg} dist/index.mjs 有 ${found.unexplained} 處讀 pointerType 認不出是哪一種略過 —— 升版多了新的觸控判斷:看它擋的是不是滑過,是就在 DS 包裝處接 treatTouchAsHover(lib/touch-hover.ts)並加進 RADIX_TOUCH_GATES`)
+    if (!row) { if (Object.keys(found.handlers).length) problems.push(`${pkg} 有略過觸控的 handler(${showCounts(found.handlers)})但不在 RADIX_TOUCH_GATES —— 判它是不是滑過、DS 有沒有用,再加進表`); continue }
+    if (!sameCounts(found.handlers, row.radix)) problems.push(`${pkg} 略過觸控的地方變了:表 ${showCounts(row.radix)},實得 ${showCounts(found.handlers)} —— 升版後重判 DS 包裝處(${row.wrapper})要接幾處,改表`)
+  }
+  for (const g of RADIX_TOUCH_GATES) {
+    const source = readFileSync(join(ROOT, g.wrapper), 'utf8')
+    const ds = Object.fromEntries(Object.keys(g.ds).map((h) => [h, patchedHandlerCount(source, h)]))
+    if (!sameCounts(ds, g.ds)) problems.push(`${g.wrapper} 接上 treatTouchAsHover 的屬性:表 ${showCounts(g.ds)},實得 ${showCounts(ds)}(${g.why})—— 少了 = 那一處觸控又被 Radix 擋掉;多了 = 表過期`)
+    const dist = g.perEvent ? readFileSync(join(radixDir, g.pkg.replace('@radix-ui/', ''), 'dist/index.mjs'), 'utf8') : ''
+    for (const row of g.perEvent ?? []) {
+      for (const [handler, want] of Object.entries(row.reads)) {
+        const radixReads = radixReadsPerEvent(dist, row.radix, handler)
+        const dsReads = dsReadsPerEvent(source, row.ds, handler)
+        if (radixReads !== want) problems.push(`${g.pkg} ${row.radix} 的 ${handler} 每顆事件讀 pointerType:表 ${want} 次,原始碼數出 ${radixReads} 次 —— 升版後組法變了,重判 ${row.ds} 要補幾次,改表`)
+        if (dsReads !== radixReads) problems.push(`${g.wrapper} ${row.ds} 的 ${handler} 每顆事件補 ${dsReads ?? '(找不到元件)'} 次,Radix ${row.radix} 讀 ${radixReads} 次 —— 少補 = 後面那層照樣略過觸控(子選單觸發項少補一次 = 只開子選單、不反白);用 dropdown-menu.tsx 的 touchAsHoverTwice`)
+      }
+    }
+  }
+  const real = touchHoverTable(treatTouchAsHover)
+  if (real.length) problems.push(`lib/touch-hover.ts treatTouchAsHover 判定表答錯:${real.join(';')}`)
+  if (problems.length) {
+    console.error(`✗ 觸控也走滑過(BL-006):\n    - ${problems.join('\n    - ')}`)
+    failures += 1
+  } else {
+    console.log(`✓ 觸控也走滑過:node_modules/@radix-ui ${pkgs.length} 個套件讀 pointerType 的地方都認得出,${RADIX_TOUCH_GATES.length} 個有略過觸控的套件在 DS 包裝處都接上(${RADIX_TOUCH_GATES.map((g) => `${g.pkg.replace('@radix-ui/react-', '')} ${showCounts(g.ds)}`).join(';')});每顆事件補的次數 = Radix 判的次數(${RADIX_TOUCH_GATES.flatMap((g) => (g.perEvent ?? []).map((r) => `${r.ds} ${Object.values(r.reads).join('/')}`)).join('、')});treatTouchAsHover 判定表 4 格全對、改前那一版錯在疊兩次`)
+  }
+}
+
+// (5) 只用名片或頭像的產品,不該把整個 Tooltip 一起帶進去(兩支共用小函式放在 tooltip.tsx 時多帶約 8 kB)
+{
+  const src = join(ROOT, 'packages/design-system/src')
+  const tooltipBytes = async (contents) => {
+    const { metafile } = await build({
+      stdin: { contents, resolveDir: src, loader: 'ts' }, bundle: true, write: false, metafile: true, minify: true, format: 'esm', jsx: 'automatic', packages: 'external', logLevel: 'silent',
+      outfile: 'out.js', alias: { '@/design-system': src, '@/lib/utils': join(src, 'lib/utils.ts') },
+    })
+    return Object.entries(Object.values(metafile.outputs)[0].inputs).find(([file]) => file.endsWith('components/Tooltip/tooltip.tsx'))?.[1].bytesInOutput ?? 0
+  }
+  const USERS = ["export { HoverCard, HoverCardTrigger, HoverCardContent } from './components/HoverCard/hover-card'", "export { Avatar } from './components/Avatar/avatar'"]
+  if (!(await tooltipBytes(`${USERS[0]}\nexport { Tooltip, TooltipContent } from './components/Tooltip/tooltip'`))) {
+    console.error('INSTRUMENT-FAIL 對照組:入口明明匯入了 tooltip.tsx,打包結果卻數不到它')
+    process.exit(2)
+  }
+  const carried = []
+  for (const entry of USERS) { const bytes = await tooltipBytes(entry); if (bytes) carried.push(`${entry} → 帶了 ${bytes} 位元組的 tooltip.tsx`) }
+  if (carried.length) {
+    console.error(`✗ 名片 / 頭像把整個 Tooltip 帶進打包結果(共用的小函式放 lib/,不要從 tooltip.tsx 匯入):\n    - ${carried.join('\n    - ')}`)
+    failures += 1
+  } else console.log('✓ 名片與頭像打包後不帶 Tooltip')
 }
 
 if (failures) {

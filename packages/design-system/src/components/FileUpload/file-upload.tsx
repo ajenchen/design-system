@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
@@ -8,6 +7,7 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { FileItem, FILE_ITEM_RING_LAYER_CLASS, fileItemRingCutoutStyle } from '@/design-system/components/FileItem/file-item'
 import { Button } from '@/design-system/components/Button/button'
+import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldInvalid, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定與執行(與 Sidebar / TreeView / Command 共用;見下方檔案清單鍵盤段)
 import {
   ROVING_CONTROL_SELECTOR,
@@ -22,13 +22,12 @@ import {
 /**
  * FileUpload — 拖放 / 點擊上傳區塊
  *
- * 世界級對照:Ant Design `Upload.Dragger`、Polaris `DropZone`、Material community MUI-File-Input。
  * 與本 DS 既有 FileItem(顯示已上傳檔案)配對 — 這裡 own「上傳觸發 + 拖放偵測」；
  * 上傳後可由 `files` 走內建 FileItem 清單，也可由 consumer 自行組合 FileItem。
  *
  * ── 4 狀態(2026-06-03 修正)──
  * idle     (default) — border-dashed border-border  bg-surface
- * hover = drag-over  — border-primary-hover(統一,純 border-driven,底維持 surface;2026-07-06 對齊 Ant colorPrimaryHover)
+ * hover = drag-over  — border-primary-hover(統一,純 border-driven,底維持 surface;2026-07-06)
  * loading            — CircularProgress;cursor-progress(無 pointer-events-none)
  * disabled           — bg-disabled + 文字 fg-disabled(語意 token,非 opacity)+ cursor-not-allowed
  *
@@ -77,7 +76,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   maxSize?: number
   disabled?: boolean
   /**
-   * 觸發外觀(2026-06-03 加,M21 prop-variant + Ant `Upload`(button)/`Upload.Dragger`(dropzone)先例):
+   * 觸發外觀(2026-06-03 加,M21 prop-variant):
    * - `dropzone`(預設):大拖放區 + 點擊,支援 drag-and-drop。
    * - `button`:緊湊 Button 觸發(form-friendly,省空間),click-only(無拖放區)。
    * 兩者共用 onUpload / onReject / files 清單渲染;都可放進 Field control slot。
@@ -89,13 +88,13 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
    * Loading 狀態(async 上傳 / 伺服器處理中)。
    * - 2026-06-03 **deferred**:其唯一用途(無清單單檔 / 頭像替換)場景尚未定義,故已從 3-state showcase
    *   移除、不作為當前 feature 呈現;prop 保留供未來該場景。有清單的上傳進度走 FileItem 自身 progress bar(status=uploading）。
-   * - 顯示 CircularProgress 取代預設 Empty 內容;`cursor-progress`;互動由 handleClick/handlers 的 isBlocked guard 擋
+   * - 顯示 CircularProgress 取代預設 Empty 內容;「cursor-progress」;互動由 handleClick/handlers 的 isBlocked guard 擋
    * - 宣告 `aria-busy="true"` 讓 screen reader 感知處理中
    */
   loading?: boolean
   /** Loading 狀態的文字標題(預設「上傳中…」;也可經 I18nProvider `file-upload.loadingTitle` 換字) */
   loadingTitle?: string
-  /** dropzone 標題文字(預設「拖曳檔案到這裡,或點擊選取」;也可經 I18nProvider `file-upload.title` 換字;button variant 忽略) */
+  /** dropzone 標題文字(預設「拖曳檔案到這裡，或點擊選取」;也可經 I18nProvider `file-upload.title` 換字;button variant 忽略) */
   title?: string
   /** dropzone 說明文字(預設依 multiple 切換「可一次上傳多個檔案」/「一次上傳一個檔案」;也可經 I18nProvider `file-upload.descriptionMultiple` / `descriptionSingle` 換字;button variant 忽略) */
   description?: string
@@ -106,7 +105,7 @@ export interface FileUploadProps extends Omit<React.HTMLAttributes<HTMLDivElemen
    * 不傳 → 不顯示(consumer 可自行用 FileItem 組成,pre-2026-04-24 行為)。
    * 每項由 FileItem 渲染,status 狀態對應視覺:
    *   - `uploading`:linear ProgressBar(via FileItem;rich mode 另顯示 {progress}%)
-   *   - `completed`:綠色 ✓(success 狀態視覺確認)
+   *   - `completed`:已上傳的靜態樣式,跟不傳 `status` 一樣(沒有進度條、沒有 ✓;file-item.spec.md「`surface="form"`」)
    *   - `error`:紅色 ✗(+ description 顯示錯誤訊息)
    */
   files?: FileUploadStatus[]
@@ -151,7 +150,7 @@ function focusAfterFileRemoval(current: HTMLButtonElement) {
 // 實作取捨(AI 推導):
 //   - 列(role=row)的 0 / -1 由 React 管(列是本元件自己渲染的);列裡的按鈕一律 -1,但用 DOM 收 ——
 //     列裡除了本元件的移除鈕,還可能有 consumer 經 `description`(ReactNode)放進來的連結,React 管不到。
-//   - 只在有 `onRemove`(= 列上有本元件自己的按鈕)時才變成一站 + 方向鍵;沒有 onRemove 的唯讀清單沒有可操作的東西,
+//   - 只在列上有按鈕(`onRemove`,或 `fileActions` 至少一列有東西)時才變成一站 + 方向鍵;兩者都沒有的唯讀清單沒有可操作的東西,
 //     列不該是焦點站(focus-canonical「問題一」:不可操作 → 不可聚焦),維持原本的純清單。
 
 function getFileRows(list: HTMLElement): HTMLElement[] {
@@ -159,6 +158,10 @@ function getFileRows(list: HTMLElement): HTMLElement[] {
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
+// 傳完的檔案在表單裡是「已存在的附件」:不留 100% 進度條與 ✓,畫成已上傳的靜態樣式(file-item.spec.md「`surface="form"`」:完成後清掉 status)。
+// 由這裡收,使用端照實傳 `completed` 就好;要一直看得到上傳結果的地方用 FileItem `surface="upload-manager"`
+const listStatus = (status: FileUploadStatus['status']) => (status === 'completed' ? undefined : status)
+
 const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
   (
     {
@@ -167,7 +170,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       multiple = false,
       accept,
       maxSize,
-      disabled = false,
+      disabled: disabledProp,
       variant = 'dropzone',
       buttonLabel: buttonLabelProp,
       loading = false,
@@ -177,21 +180,48 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       children,
       files,
       fileListMode = 'compact',
-      onRemove,
+      onRemove: onRemoveProp,
       removeAriaLabel: removeAriaLabelProp,
       fileActions,
       openRef,
       className,
       onClick,
+      onKeyDown,
+      onDragEnter,
+      onDragLeave,
+      onDragOver,
       ...props
     },
     ref,
   ) => {
     // 文案:consumer prop → I18nProvider `file-upload.*` → DS 預設中文(F1 甲「預設語言是中文」;lib/i18n/README.md「Fallback chain」)
     const { t } = useI18n()
+    // 跟著 <Field>(file-upload.spec.md「放進 Field」):停用、唯讀 / 純顯示、出錯、名稱都由 Field 流下來,不用另外傳
+    const fieldCtx = useFieldContext()
+    const disabled = useResolvedFieldDisabled(disabledProp)
+    const mode = useResolvedFieldMode({ disabled })
+    const displayOnly = mode === 'view' || mode === 'readonly'
+    const invalid = useResolvedFieldInvalid()
+    const emptyDisplay = useFieldEmptyDisplay()
+    const onRemove = displayOnly ? undefined : onRemoveProp
+    // 觸發元件帶 Field 的 id(標籤與錯誤摘要指得到)。拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;
+    // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
+    const isButton = variant === 'button'
+    // 同一格先有別的控件(證號 + 附上照片)時用自己的 id(field.spec.md「一個 Field 放一組控件」)
+    const ownFieldLabelId = useOwnFieldLabelId() // 放在 Field 裡的表格、從 Field 裡打開的浮層:不是這個 Field 的控件,不領 id 也不接標籤,念自己的字
+    const { id: triggerId } = useFieldControlIdentity({ id: isButton ? undefined : props.id }, !displayOnly && ownFieldLabelId != null)
+    // 名稱 = 欄位標籤 + 觸發外觀自己的字;說明 = 欄位說明,出錯時再加錯誤訊息。按鈕的字是本元件畫的,指到包著它的那一層。
+    // 拖放區指回自己(WCAG 技術 ARIA7,同 slider.tsx 的把手),內容外面不包一層:多一層,產品寫給直接子元素的樣式(「*:mb-10」)就套不到(spec「children 插槽」)
+    const ownTextId = React.useId()
+    const fieldA11y = fieldCtx ? {
+      id: ownFieldLabelId ? triggerId : isButton ? undefined : props.id,
+      'aria-labelledby': !ownFieldLabelId || (!isButton && props['aria-label']) ? undefined : `${ownFieldLabelId} ${isButton ? ownTextId : triggerId}`,
+      'aria-describedby': [fieldCtx.descriptionId, invalid && fieldCtx.errorId].filter(Boolean).join(' ') || undefined,
+      'aria-invalid': invalid || undefined,
+    } : undefined
     const buttonLabel = buttonLabelProp ?? t('file-upload', 'buttonLabel', '選擇檔案') // i18n-allow: DS 預設文案(中文)
     const loadingTitle = loadingTitleProp ?? t('file-upload', 'loadingTitle', '上傳中…') // i18n-allow: DS 預設文案(中文)
-    const title = titleProp ?? t('file-upload', 'title', '拖曳檔案到這裡,或點擊選取') // i18n-allow: DS 預設文案(中文)
+    const title = titleProp ?? t('file-upload', 'title', '拖曳檔案到這裡，或點擊選取') // i18n-allow: DS 預設文案(中文)
     const description = descriptionProp ?? (multiple
       ? t('file-upload', 'descriptionMultiple', '可一次上傳多個檔案') // i18n-allow: DS 預設文案(中文)
       : t('file-upload', 'descriptionSingle', '一次上傳一個檔案')) // i18n-allow: DS 預設文案(中文)
@@ -199,7 +229,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const fileListLabel = t('file-upload', 'fileListLabel', '已上傳的檔案')
     const inputRef = React.useRef<HTMLInputElement>(null)
     const [isDragOver, setDragOver] = React.useState(false)
-    // drag enter/leave 深度計數(react-dropzone / Mantine Dropzone 同款):跨進內部子元素時
+    // drag enter/leave 深度計數:跨進內部子元素時
     // 瀏覽器發「子 dragenter → 外層 dragleave」成對事件,+1/−1 抵銷後計數仍 > 0 = 沒離開。
     // 不依賴 e.relatedTarget —— Safari/WebKit 的 dragleave relatedTarget 恆 null,guard 法必失效。
     const dragDepth = React.useRef(0)
@@ -229,7 +259,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
 
     // State 優先序:disabled > loading > drag-over > idle(disabled 最硬,loading 次之)
     const state = disabled ? 'disabled' : loading ? 'loading' : isDragOver ? 'drag-over' : 'idle'
-    const isBlocked = disabled || loading
+    const isBlocked = disabled || loading || displayOnly
 
     // 開選檔視窗的唯一入口:拖放區點擊 / 鍵盤、button variant、產品的 openRef 都走這一支(file-upload.spec.md「從產品自己的按鈕開檔」)。
     // 2026-06-03 Q4:停用與載入中都不開(loading 時也擋,防 double-submit;原只 guard !disabled,靠 pointer-events-none 擋 loading)。
@@ -322,7 +352,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           startIcon={X}
           aria-label={removeAriaLabel(f.name)}
           data-collection-remove
-          // 不擋冒泡(BL-214):在 FileItem `actions` 那一層裡,整列自己略過(FILE_ITEM_OWN_CLICK);清單也不在拖放區裡,不會開檔
+          // 不擋冒泡(BL-214):放在 FileItem `actions` 裡,整列自己略過落在鈕上的點擊(ROW_OWN_CLICK);清單也不在拖放區裡,不會開檔
           onClick={(e) => {
             focusAfterFileRemoval(e.currentTarget)
             onRemove(f.id)
@@ -332,11 +362,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       ) : null
       return (
         <FileItem
-          // grid 的每一列只放一格,列的直接子元素是 gridcell(Fluent List 多動作列與 React Aria GridList 同構,出處見 spec)
+          // grid 的每一列只放一格,列的直接子元素是 gridcell(對照與出處見 spec)
           role={rowKeyboard ? 'gridcell' : undefined}
           mode={fileListMode}
           name={f.name}
-          status={f.status}
+          status={listStatus(f.status)}
           progress={f.progress}
           description={f.description ?? (f.size != null ? formatBytes(f.size) : undefined)}
           thumbnailSrc={f.thumbnailSrc}
@@ -358,12 +388,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const fileListNode = !hasFiles ? null : rowKeyboard ? (
       // 列上有按鈕的清單用 grid / row / gridcell 身分(file-upload.spec.md「A11y 預設 › 檔案清單鍵盤」;W3C:listbox 的選項裡不能互動,
       // 「To present a list of interactive elements, see the Grid Pattern」)。用 div 不用 ul / li:HTML 的 ul / li
-      // 不允許改成 grid / row 角色(W3C ARIA in HTML 允許角色表;React Aria GridList 同樣渲染 div)。
+      // 不允許改成 grid / row 角色(W3C ARIA in HTML 允許角色表)。
       // 宣告了 composite 角色就得真的有方向鍵 —— 處理程式 = 上方 handleFileListKeyDownCapture
       // (keyboard-model-canonical.md「宣告了 composite 角色,就必須真的實作那套鍵盤」)。
-      <div
-        ref={listRef}
-        role="grid"
+      <FileListGrid
+        listRef={listRef}
         aria-label={fileListLabel}
         data-file-upload-list=""
         className={fileListClassName}
@@ -371,9 +400,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         onFocus={handleFileListFocus}
       >
         {files!.map((f) => {
-          // 列底貼著 FileItem 的進度條時(compact 且有 status),框改畫在列自己的框圖層 ::before,進度條那一段挖空
+          // 列底貼著 FileItem 的進度條時(compact 且傳送中 / 失敗;傳完的沒有進度條),框改畫在列自己的框圖層 ::before,進度條那一段挖空
           // (file-item.spec.md「焦點框 × 貼著列底的進度條」;挖的位置由 FileItem 給,與進度條同源)。其餘列照舊畫在列上。
-          const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: f.status })
+          const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: listStatus(f.status) })
           return (
             <div
               key={f.id}
@@ -388,7 +417,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:389
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx#FileUpload
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
@@ -397,7 +426,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             </div>
           )
         })}
-      </div>
+      </FileListGrid>
     ) : (
       <ul className={fileListClassName} aria-label={fileListLabel} data-file-upload-list="">
         {files!.map((f) => (
@@ -408,6 +437,15 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       </ul>
     )
 
+    // 唯讀 / 純顯示:只留檔案清單(產品動作照舊、沒有移除鈕),不畫開檔的拖放區或按鈕;沒有檔案 = 家族的空值顯示
+    if (displayOnly) {
+      return (
+        <div ref={ref} className={cn('w-full', className)} onClick={onClick} {...props}>
+          {fileListNode ?? <span className={cn('text-body', fieldEmptyColorClass(mode))}>{emptyDisplay}</span>}
+        </div>
+      )
+    }
+
     return (
       <div ref={ref} className={cn('w-full', hasFiles && 'flex flex-col')}>
       {variant === 'button' ? (
@@ -416,7 +454,15 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         // extends HTMLAttributes<HTMLDivElement>)。Button 觸發開檔會冒泡至此 → 同時觸發 consumer handler。
         // 2026-07-17 修:onClick 於 L128 destructure 後未再 compose,button variant 靜默丟失公開 DOM prop
         // (dropzone variant 經 handleClick 的 onClick?.(e) 正確 compose,button variant 漏接)。
-        <div className={className} onClick={onClick} {...props}>
+        <div
+          className={className}
+          onClick={onClick}
+          onKeyDown={onKeyDown}
+          onDragEnter={onDragEnter}
+          onDragLeave={onDragLeave}
+          onDragOver={onDragOver}
+          {...props}
+        >
           <input
             ref={inputRef}
             type="file"
@@ -438,21 +484,25 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             loading={loading}
             disabled={disabled}
             aria-busy={loading || undefined}
+            {...fieldA11y}
             onClick={openFileDialog}
           >
-            {buttonLabel}
+            {fieldCtx ? <span id={ownTextId}>{buttonLabel}</span> : buttonLabel}
           </Button>
         </div>
       ) : (
+      // 產品傳的事件處理先跑、內建的照跑(同 onClick):蓋掉內建就開不了檔、拖入沒有高亮、放下的檔案會被瀏覽器直接打開
       <div
         data-file-upload-owner
         role="button"
+        {...fieldA11y}
         tabIndex={isBlocked ? -1 : 0}
         aria-disabled={disabled || undefined}
         aria-busy={loading || undefined}
         data-state={state}
         onClick={handleClick}
         onKeyDown={(e) => {
+          onKeyDown?.(e)
           if (isBlocked) return
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -460,6 +510,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           }
         }}
         onDragEnter={(e) => {
+          onDragEnter?.(e)
           if (isBlocked) return
           e.preventDefault()
           // 2026-07-06 深度計數升級(user 實測抓到「拖入約一秒高亮熄滅」):游標從邊緣飄到中央
@@ -470,12 +521,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           setDragOver(true)
         }}
         onDragLeave={(e) => {
+          onDragLeave?.(e)
           if (isBlocked) return
           e.preventDefault()
           dragDepth.current = Math.max(0, dragDepth.current - 1)
           if (dragDepth.current === 0) setDragOver(false)
         }}
         onDragOver={(e) => {
+          onDragOver?.(e)
           // 2026-07-05 D4:blocked 時仍先 preventDefault — dragover 未取消 = 非合法 drop target,
           // 瀏覽器 default 會在當前 tab 直接開啟被丟檔案(整頁導航,app 狀態全失);吞掉操作而非讓瀏覽器接管
           e.preventDefault()
@@ -492,25 +545,29 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
           // 寬度 w-full 填滿 consumer 容器(user 明示「寬度填滿」);高度由 padding + 內容物決定(不固定 h)
           'flex flex-col items-center justify-center gap-2 text-center w-full',
           // 對稱 padding p-[var(--layout-space-loose)]:四邊等距,density-aware(md=16px / lg=24px),對齊 DS chrome padding canonical。
-          // 不再硬寫 px-6 py-10(不對稱+非 token)。內容物(icon + title + description)垂直堆疊由 gap-2 控制
+          // 不再硬寫 「px-6」 py-10(不對稱+非 token)。內容物(icon + title + description)垂直堆疊由 gap-2 控制
           'rounded-md border-2 border-dashed p-[var(--layout-space-loose)]',
           // 滑過 / 拖進來的邊框變色瞬間切換,不做過渡(2026-09-26 待辦總帳 L9「全部瞬間」延伸到外框,user:「確定這樣才是一致設計語言就做」;
           // 同一次滑過底色瞬間、外框卻 0.15 秒 = 兩套手感;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
           'cursor-pointer',
           // idle:--border(元件邊框,非 --divider 分隔線 — 2026-06-03 Q2 token 修正)+ surface 底
           'border-border bg-surface',
-          // hover = drag-over 統一(2026-06-03 Q2-A 純 border-driven,對齊 Ant Dragger colorPrimaryHover):
+          // 出錯(只在 <Field invalid>):邊框換錯誤色,滑過 / 拖進來照錯誤的滑過色 —— 錯誤勝過滑過(同 field-wrapper 的 error 條)
+          invalid && !disabled && 'border-error',
+          // hover = drag-over 統一(2026-06-03 Q2-A 純 border-driven):
           // 兩者都 → primary-hover 邊框(2026-07-06 修:註解與 spec 一直宣稱 colorPrimaryHover、
           // code 卻寫 base = claim-vs-code 反向 drift;瞬時態歸 hover 階,雙向全掃唯一 B 類違規),
           // 底色維持 surface(不變 bg)。state 信號靠邊框,非底色。
-          // 2026-06-11 R2(M5 狀態疊加):hover 變 primary 僅限 idle —— disabled/loading 維持原邊框(spec「disabled 邊框不變色」;dropzone 狀態機無 error 態,error 屬 files 清單 FileItem status)
+          // 2026-06-11 R2(M5 狀態疊加):hover 變 primary 僅限 idle —— disabled/loading 維持原邊框(spec「disabled 邊框不變色」;出錯不是 `data-state` 的一種:它來自 `<Field invalid>`,由下面 `invalid` 那條處理)
           // 2026-09-03:改消費 DS「可放下的區域」配對 --drop-target-border(= --primary-hover,零視覺差),
           // 與 AgentFabDock 停靠帶同一組 token;各自的組合仍不同(常駐區只換邊框、暫態區才填色 — color.spec.md「Drop target」)
-          'data-[state=idle]:hover:border-drop-target-border data-[state=drag-over]:border-drop-target-border',
-          // loading(2026-06-03 Q4:移除 pointer-events-none — 它會讓 cursor-progress 失效;
+          invalid
+            ? 'data-[state=idle]:hover:border-error-hover data-[state=drag-over]:border-error-hover'
+            : 'data-[state=idle]:hover:border-drop-target-border data-[state=drag-over]:border-drop-target-border',
+          // loading(2026-06-03 Q4:移除 pointer-events-none — 它會讓 「cursor-progress」 失效;
           // 互動已由 handleClick + drag/key handlers 的 isBlocked guard 擋,不需 pointer-events-none)
           'data-[state=loading]:cursor-progress',
-          // disabled(2026-06-03 Q3:語意 token 非 opacity — dashed outline surface 走 DS outline-disabled 慣例;
+          // disabled(2026-06-03 Q3:語意 token 非 opacity — dashed outline surface 走 DS 「outline-disabled」 慣例;
           // bg→disabled,border 不變色,文字/icon 由 Empty disabled 控;cursor-not-allowed 現在生效)
           'data-[state=disabled]:bg-disabled data-[state=disabled]:cursor-not-allowed',
           className,
@@ -554,6 +611,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
   },
 )
 FileUpload.displayName = 'FileUpload'
+
+// 檔案清單的格線自成一支,沒有匯出:Dev Mode 靠它認出這張格線是 FileUpload 自己畫的(做法同 calendar.tsx 檔尾的 parts;畫面與行為不看它)。
+function FileListGrid({ listRef, ...props }: React.ComponentProps<'div'> & { listRef: React.Ref<HTMLDivElement> }) {
+  return <div ref={listRef} role="grid" {...props} />
+}
 
 // ── helper: bytes formatter ───────────────────────────────────────────────
 function formatBytes(n: number): string {
@@ -606,5 +668,8 @@ export const fileUploadMeta = {
 // button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
 ;(FileUpload as unknown as { fieldLayout: (props: FileUploadProps) => 'block' | 'inline' }).fieldLayout = (props) =>
   props.variant === 'button' ? 'inline' : 'block'
+
+// Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
+Object.assign(FileUpload, { [Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid] })
 
 export { FileUpload }

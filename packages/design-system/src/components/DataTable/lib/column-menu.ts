@@ -24,12 +24,34 @@ export type ColumnMenuItem = SortMenuItem | 'filterByColumn' | 'hideColumn' | 'a
 export interface ColumnMenuActions {
   /** DataTable 的 `enableColumnMenu`(預設 true);false = 整張表關掉欄位選單 → 恆回空陣列,每一欄都不畫 ⌄ */
   enabled: boolean
-  /** DataTable 有傳 `onColumnFilterTrigger` */
+  /** DataTable 有傳 `onColumnFilterTrigger`,而且這一欄沒關掉篩選(`columnAllowsFilter`)、能新設條件(`./column-meta.ts` `canStartColumnFilter`) */
   canFilter: boolean
   /** `column.getCanHide()`(表層 `tableOptions.enableHiding` 與欄層 `enableHiding` 都由 TanStack 算進來) */
   canHide: boolean
-  /** `enableColumnResize` 而且不是系統欄 */
+  /** `enableColumnResize`、不是系統欄,而且這一欄沒關掉調整寬度(`columnAllowsResize`;欄寬把手讀同一份) */
   canAutoFit: boolean
+}
+
+/** 這一欄自己的開關:`meta.*` 是 DS 的寫法,`enable*` 是 TanStack 的寫法,任一個寫 false 就是關掉。 */
+interface ColumnSwitches {
+  enableColumnFilter?: boolean
+  enableResizing?: boolean
+  meta?: unknown
+}
+const metaOff = (column: ColumnSwitches, key: 'filterable' | 'resizable') =>
+  (column.meta as Partial<Record<typeof key, boolean>> | undefined)?.[key] === false
+
+/**
+ * 這一欄可不可以篩選。⌄ 選單的「依此欄篩選」與篩選面板的欄位清單讀同一支。
+ * 只看逐欄的開關:整張表的 `enableColumnFilters` / `enableFilters` 關的是 TanStack 自己的逐欄篩選,篩選面板不走那一套,關了照樣能用。
+ */
+export function columnAllowsFilter(column: ColumnSwitches): boolean {
+  return column.enableColumnFilter !== false && !metaOff(column, 'filterable')
+}
+
+/** 這一欄可不可以調整寬度。⌄ 選單的「自動調整寬度」與欄寬把手讀同一支。 */
+export function columnAllowsResize(column: ColumnSwitches): boolean {
+  return column.enableResizing !== false && !metaOff(column, 'resizable')
 }
 
 /**

@@ -33,7 +33,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 # mktemp 失敗會回空字串;空字串拿去 cd / git init 就落回目前目錄(run-all.sh 已經切到測試語料)。先驗再用。
 if [ -z "${TMP_DIR:-}" ] || [ ! -d "$TMP_DIR" ]; then
   echo "❌ mktemp -d failed(TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2
@@ -204,11 +204,13 @@ DRIFT_ITEMAVATAR='export function UserFooter() {
 }'
 
 # CLEAN: asChild + consumer 自管 div role="group" layout(canonical 修法)
+# 2026-12-19 BL-714 (a):原本這格寫 raw <Avatar size="sm">;item-anatomy.spec.md「Avatar 尺寸選擇」要 asChild 的列用 <ItemAvatar>,
+# 原寫法現在由 r3 擋(搬到 R3-1 當正面)。這格仍是 r2 的近似反例(有 asChild),改成規格寫法。
 CLEAN_ASCHILD='export function UserFooter() {
   return (
     <SidebarMenuButton asChild>
       <div role="group" className="flex items-center gap-2">
-        <Avatar src="/jane.png" alt="Jane Cooper" size="sm" />
+        <ItemAvatar src="/jane.png" alt="Jane Cooper" />
         <span data-sidebar="menu-label" className="min-w-0 flex-1 truncate">Jane Cooper</span>
       </div>
     </SidebarMenuButton>
@@ -391,6 +393,100 @@ expect_block "E-6. 空理由的 @sidebar-menu-button-wrap-ok → 照擋" "$R2_NE
 run_hook "$USER_FOOTER" "$DRIFT_AVATAR"
 expect_block "E-7. 對照:沒標記 → 照擋,訊息教怎麼豁免" "@sidebar-menu-button-wrap-ok: <理由>"
 
+echo "--- R3 列裡直接寫 <Avatar>(2026-12-19 BL-714 (a);row-raw-avatar)---"
+R3_NEEDLE="列裡直接寫 <Avatar>(row-raw-avatar"
+R3_ASCHILD_RAW=$'<SidebarMenuButton asChild>\n  <div role="group" className="flex items-center gap-2">\n    <Avatar src="/jane.png" alt="Jane Cooper" size="sm" />\n    <span data-sidebar="menu-label">Jane Cooper</span>\n  </div>\n</SidebarMenuButton>'
+run_hook "$USER_FOOTER" "$R3_ASCHILD_RAW"
+expect_block "R3-1. SidebarMenuButton asChild 裡 raw <Avatar>(R2-4 改前的寫法)→ 擋" "$R3_NEEDLE" "$R2_NEEDLE"
+run_hook "$APP_FILE" $'<DropdownMenuItem onSelect={assign}>\n  <Avatar size={20} alt="Alan" />\n  <span>Alan Chen</span>\n</DropdownMenuItem>' "new_string" "Edit"
+expect_block "R3-2. DropdownMenuItem 子節點 raw <Avatar>(Edit)→ 擋" "$R3_NEEDLE" "$R1_NEEDLE"
+run_hook "$APP_FILE" $'<MenuItem startContent={<Avatar size={20} alt="Alan" />} onSelect={pick}>Alan Chen</MenuItem>'
+expect_block "R3-3. MenuItem 的 startContent={<Avatar …/>} → 擋" "$R3_NEEDLE"
+run_hook "$APP_FILE" $'<div className="flex">\n  <ItemPrefix><Avatar size={24} alt="Alan" /></ItemPrefix>\n  <ItemContent label="Alan Chen" />\n</div>'
+expect_block "R3-4. 以零件自組的列 <ItemPrefix><Avatar/></ItemPrefix> → 擋" "$R3_NEEDLE"
+run_hook "/repo/my-project/packages/design-system/src/components/Sidebar/sidebar.stories.tsx" "$R3_ASCHILD_RAW"
+expect_block "R3-5. DS 範例(*.stories.tsx)同一寫法 → 擋(範例是使用端照抄的)" "$R3_NEEDLE"
+# 反面(不擋)
+run_hook "$USER_FOOTER" $'<SidebarMenuButton asChild>\n  <button type="button"><ItemAvatar alt="Alan" /><ItemLabel>Alan</ItemLabel></button>\n</SidebarMenuButton>'
+expect_silent "R3-6. 規格寫法 ItemAvatar → 放行"
+run_hook "$APP_FILE" $'<MenuItem avatar={{ alt: "Alan" }} onSelect={pick}>Alan Chen</MenuItem>'
+expect_silent "R3-7. MenuItem 的 avatar prop → 放行"
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <SidebarMenuButton asChild>\n    <a href="/"><Avatar size={24} shape="square" alt="Acme" /><span>Acme</span></a>\n  </SidebarMenuButton>\n</SidebarHeader>'
+expect_silent "R3-8. SidebarHeader 內的 raw <Avatar size={24}>(chrome header 不是列,規格要 raw)→ 放行"
+run_hook "$APP_FILE" $'<div className="flex items-center gap-2">\n  <Avatar size={32} alt="Alan" />\n  <h2>Alan Chen</h2>\n</div>'
+expect_silent "R3-9. 不在列裡的單獨 <Avatar>(個人頁標頭)→ 放行(情境判斷不歸本條)"
+run_hook "$APP_FILE" $'<DropdownMenuItem onSelect={a}>指派</DropdownMenuItem>\n<AvatarGroup><Avatar alt="A" /></AvatarGroup>'
+expect_silent "R3-10. 列結束之後的 <Avatar>(不在列裡)→ 放行"
+run_hook "/repo/my-project/packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx" $'<ItemPrefix align={align}><Avatar size={px} {...props} /></ItemPrefix>'
+expect_silent "R3-11. DS 元件實作(ItemAvatar 本身)→ 放行"
+run_hook "$APP_FILE" $'{/* @row-avatar-ok: 品牌規定這一列用 32 的方形頭像 */}\n<DropdownMenuItem>\n  <Avatar size={32} shape="square" alt="Acme" />\n</DropdownMenuItem>'
+expect_silent "R3-12. 上一行附理由的 @row-avatar-ok → 放行"
+run_hook "$APP_FILE" $'{/* @row-avatar-ok: */}\n<DropdownMenuItem>\n  <Avatar size={32} alt="Acme" />\n</DropdownMenuItem>'
+expect_block "R3-13. 空理由的 @row-avatar-ok → 照擋" "$R3_NEEDLE"
+run_hook "$APP_FILE" $'<DropdownMenuItem>\n  <Avatar size={20} alt="Alan" />\n</DropdownMenuItem>' "content" "Write" "PreToolUse" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR=1"
+expect_block "R3-14. r3 沒有整條略過的環境變數,設了也照擋;例外只走 @row-avatar-ok" "$R3_NEEDLE" "GOVERNANCE_BYPASS_ROW_RAW_AVATAR"
+
+# 字串裡的 /* 不是註解開頭(遮罩用 lib/_comment_mask.sh):accept="image/*" 後面的程式照判,配只差那個字的對照
+STAR_TAIL=$'\nexport const x = 1 /* 說明 */'
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/png" />\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-1. r1:accept=image/png → 擋(對照)" "$R1_NEEDLE"
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/*" />\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-2. r1:accept=image/* → 照擋" "$R1_NEEDLE"
+run_hook "$APP_FILE" $'<input accept="image/*" />\n<DropdownMenuItem>\n  <Avatar size={20} alt="A" />\n</DropdownMenuItem>'"$STAR_TAIL"
+expect_block "M-3. r3:accept=image/* → 照擋" "$R3_NEEDLE"
+run_hook "$APP_FILE" $'<SidebarHeader>\n  <input accept="image/*" />\n  {/* 不要用 <ItemAvatar /> */}\n  <Avatar size={24} alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_silent "M-4. 真的寫在註解裡的 <ItemAvatar> → 放行(另一面)"
+run_hook "$APP_FILE" $'<input accept="image/*" />\n{/* @row-avatar-ok: 品牌規定\n    這一列用方形頭像 */}\n<DropdownMenuItem>\n  <Avatar size={32} alt="A" />\n</DropdownMenuItem>'
+expect_silent "M-5. 跨行的 @row-avatar-ok 註解緊接在列上方 → 放行"
+run_hook "$APP_FILE" $'const u = 1 // 只收 image/*\n<SidebarHeader>\n  <ItemAvatar alt="A" />\n</SidebarHeader>'"$STAR_TAIL"
+expect_block "M-6. 行尾 // 註解裡的 /* 不會吃掉後面的程式 → 照擋" "$R1_NEEDLE"
+# 同一份來源，三條同時命中，按原順序逐一回報。只啟動一次判讀，不得因第一條違規就停。
+TRIPLE_DRIFT="$BOTH_DRIFT"$'\n'"$R3_ASCHILD_RAW"
+TRACE_BIN="$TMP_DIR/trace-bin"
+mkdir -p "$TRACE_BIN"
+cat >"$TRACE_BIN/python3" <<'TRACE'
+#!/bin/sh
+printf 'scan\n' >>"$SCANS"
+exec "$REAL_PYTHON" "$@"
+TRACE
+chmod +x "$TRACE_BIN/python3"
+run_hook "$APP_FILE" "$TRIPLE_DRIFT" "content" "Write" "PreToolUse" \
+  PATH="$TRACE_BIN:$PATH" REAL_PYTHON="$(command -v python3)" SCANS="$TMP_DIR/scans"
+if [ "$EXIT" = 2 ] && [ "$(cat "$TMP_DIR/scans")" = scan ] && \
+   [[ "$STDERR_TEXT" == *"$R1_NEEDLE"*"$R2_NEEDLE"*"$R3_NEEDLE"* ]]; then
+  echo "  PASS  C-8. 三條同中，單次判讀，依序回報"
+  PASS=$((PASS+1))
+else
+  echo "  FAIL  C-8. 單次判讀或回報順序不符"
+  record_fail "C-8. 單次判讀或回報順序不符"
+fi
+# r1/r3 擦去註解，r2 讀原文。共用程序不能混用它們的判斷依據。
+run_hook "$APP_FILE" "/* $TRIPLE_DRIFT */"
+if [ "$EXIT" = 2 ] && ! has_needle "$R1_NEEDLE" && has_needle "$R2_NEEDLE" && ! has_needle "$R3_NEEDLE"; then
+  echo "  PASS  C-9. 三條的註解處理彼此獨立"
+  PASS=$((PASS+1))
+else
+  echo "  FAIL  C-9. 註解處理不符"
+  record_fail "C-9. 註解處理不符"
+fi
+# 就算判讀程序退出碼為 0，缺少任一欄也不能放行。
+printf '#!/bin/sh\ncat >/dev/null\nprintf "0 0\\n"\n' >"$POISON_BIN/python3"
+run_hook "$APP_FILE" "$TRIPLE_DRIFT" "content" "Write" "PreToolUse" PATH="$POISON_BIN:$PATH"
+expect_integrity "C-10. 判讀結果少一欄 → GOVERNANCE_INTEGRITY exit 70"
+
+# 對照組(M32):弄壞 r3 的列清單 → R3-1 的寫法要放行(證明 R3-1 會紅)。副本放在暫存目錄、帶上 lib,不寫進 repo。
+BROKEN_R3="$TMP_DIR/broken-r3/hooks"; mkdir -p "$BROKEN_R3/lib"
+cp "$SCRIPT_DIR/../lib/"* "$BROKEN_R3/lib/" 2>/dev/null; cp "$SCRIPT_DIR/../_log-fire.sh" "$BROKEN_R3/" 2>/dev/null
+sed -e 's/^ROW = ("SidebarMenuButton", "TreeItem", "MenuItem", "DropdownMenuItem", "DropdownMenuCheckboxItem",$/ROW = ("__none__",/' \
+    -e 's/^       "DropdownMenuRadioItem", "CommandItem", "ContextMenuItem", "ItemPrefix")$/)/' "$HOOK" >"$BROKEN_R3/check_sidebar_avatar_canonical.sh"
+if grep -q '^ROW = ("__none__",$' "$BROKEN_R3/check_sidebar_avatar_canonical.sh"; then
+  SAVED_HOOK="$HOOK"; HOOK="$BROKEN_R3/check_sidebar_avatar_canonical.sh"
+  run_hook "$USER_FOOTER" "$R3_ASCHILD_RAW"
+  expect_silent "R3-16. 對照組:列清單清空 → R3-1 的寫法放行(證明 R3-1 會紅)"
+  HOOK="$SAVED_HOOK"
+else
+  echo "  FAIL  R3-16. 對照組沒改到列清單(ROW 那兩行改寫了?)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - R3-16"
+fi
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

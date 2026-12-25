@@ -3,8 +3,8 @@
 
   video   FILM.mp4 [--cues cues.json] [--srt film.srt] [--size 1920x1080] [--fps 60] [--lufs -14] [--tp -1]
           [--allow-black 0-0.3,59.6-60] [--no-subs-ok] [--json report.json]
-      The delivery gate. Exit code 1 when any check FAILs. Checks: format, single-frame snaps (the old
-      jumpcheck, same thresholds), flicker/glitches, black frames, loudness and true peak, the subtitle
+      The delivery gate. Exit code 1 when any check FAILs. Checks: format, single-frame snaps,
+      flicker/glitches, black frames, loudness and true peak, the subtitle
       track (present, one cue per narration line, starts within 0.25 s of the line, no overlaps); `cadence`
       (below) is a WARN row here until it has been calibrated on a real film.
 
@@ -66,7 +66,9 @@
       Proves a revision changed only what it meant to. OLD/NEW are two videos, or two folders of stills
       with the same file names. Reports the time ranges (or stills) that changed, and tells a retimed
       stretch (same pictures, shifted) apart from a changed one. --out writes before | after | diff
-      sheets for stills.
+      sheets for stills. Stills count as changed when a 60x60 px cell differs by more than 2 levels on average
+      (scripts/tests/golden_engine.sh is the pixel-for-pixel comparison). Exit 1: something changed outside
+      --allow, or a still changed or is missing in NEW.
 """
 import argparse
 import glob
@@ -78,7 +80,7 @@ import sys
 
 import numpy as np
 
-W, H = 240, 135        # analysis thumbnail; same size as the original jumpcheck so its thresholds keep their meaning
+W, H = 240, 135        # analysis thumbnail; the snap thresholds were set at this size
 CW = CH = 5            # signature cell (px of the thumbnail) -> 48 x 27 cells
 TS = 3                 # tile = 3 x 3 cells = 15 px -> 16 x 9 tiles
 NX, NY = W // CW, H // CH
@@ -215,7 +217,7 @@ def pair_diff(fr):
 # ───────────────────────── detectors ─────────────────────────
 
 def snaps(d, ratio=4.0):
-    """The original jumpcheck: a frame-to-frame difference far above its local median, lasting 1-2 frames."""
+    """Snaps: a frame-to-frame difference far above its local median, lasting 1-2 frames."""
     n, flags = len(d), []
     for i in range(n):
         lo, hi = max(0, i - 15), min(n, i + 16)
@@ -832,7 +834,11 @@ def regress_stills(a):
         os.makedirs(a.out, exist_ok=True)
     for nm in names:
         po, pn = os.path.join(a.old, nm), os.path.join(a.new, nm)
-        if not os.path.exists(pn) or not nm.lower().endswith(('.png', '.jpg')):
+        if not nm.lower().endswith(('.png', '.jpg')):
+            continue
+        if not os.path.exists(pn):
+            print(f'  [MISSING] {nm} is not in {a.new}')
+            bad += 1
             continue
         io, inn = Image.open(po).convert('RGB'), Image.open(pn).convert('RGB')
         if io.size != inn.size:
@@ -858,8 +864,8 @@ def regress_stills(a):
             sheet.paste(inn, (io.width, 0))
             sheet.paste(Image.fromarray(heat).convert('RGB'), (io.width * 2, 0))
             sheet.resize((sheet.width // 2, sheet.height // 2)).save(os.path.join(a.out, os.path.splitext(nm)[0] + '_before_after_diff.jpg'), quality=88)
-    print(f'\n{bad} stills differ')
-    return 0
+    print(f'\n{"FAIL" if bad else "PASS"}: {bad} stills differ')
+    return 1 if bad else 0
 
 
 def layout_takes(srcs):

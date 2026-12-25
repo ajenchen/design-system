@@ -42,8 +42,8 @@ run_hook() {
     --arg c  "$content" \
     '{hook_event_name: "PreToolUse", tool_name: $tool, tool_input: {file_path: $fp, content: $c}}')
 
-  STDOUT=$(mktemp)
-  STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

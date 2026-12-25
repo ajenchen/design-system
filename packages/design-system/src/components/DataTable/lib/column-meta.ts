@@ -21,6 +21,8 @@ import type { DataTableFeatures } from './table-features'
 
 /** DataTable 的一欄定義(v9 起型別第一個參數是功能集合,這裡綁好 DataTable 的那一份) */
 type AnyColumnDef<T extends RowData> = ColumnDef<DataTableFeatures, T, unknown>
+/** 認得出是哪一欄要讀的那兩格;四種欄定義都收,跟列型別無關 */
+export interface ColumnIdSource { id?: string; accessorKey?: unknown }
 
 /**
  * 取 column 的 stable identifier。
@@ -31,16 +33,9 @@ type AnyColumnDef<T extends RowData> = ColumnDef<DataTableFeatures, T, unknown>
  *
  * 都無 → return undefined(display column 無 accessorKey 且未設 id)。
  */
-export function getColumnId<T extends RowData>(
-  col: AnyColumnDef<T>,
-): string | undefined {
-  if ('id' in col && typeof col.id === 'string' && col.id) return col.id
-  if (
-    'accessorKey' in col &&
-    (typeof col.accessorKey === 'string' || typeof col.accessorKey === 'number')
-  ) {
-    return String(col.accessorKey)
-  }
+export function getColumnId(col: ColumnIdSource): string | undefined {
+  if (typeof col.id === 'string' && col.id) return col.id
+  if (typeof col.accessorKey === 'string' || typeof col.accessorKey === 'number') return String(col.accessorKey)
   return undefined
 }
 
@@ -63,6 +58,14 @@ export function getColumnMeta<T extends RowData>(
   col: AnyColumnDef<T>,
 ): ColumnMeta<DataTableFeatures, T, unknown> | undefined {
   return col.meta
+}
+
+/**
+ * 沒關掉篩選的欄(`./column-menu.ts` `columnAllowsFilter`)裡,這一欄能不能新設條件:只有時間的欄還沒有自己的條件(`../filter-operators.spec.md`
+ * 「2026-05-02 v3 datetime 拍板」第 13 項),不行。篩選面板的欄位選單與表頭 ⌄「依此欄篩選…」都讀這一支。
+ */
+export function canStartColumnFilter(meta: { type?: string } | undefined): boolean {
+  return meta?.type !== 'time'
 }
 
 /**

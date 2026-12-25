@@ -2,7 +2,7 @@
 /**
  * pagination-narrow-ladder-invariant — Pagination 窄容器階梯的機械驗證(pagination.spec.md「窄容器階梯」)。
  *
- * 載入 storybook-static 的「窄容器階梯」story —— 它把同一份分頁列放進五個固定寬度的容器,
+ * 載入 storybook-static 的「容器變窄時先收什麼」story —— 它把同一份分頁列放進五個固定寬度的容器,
  * 所以每一份都在**掛載時**由 layout effect 收斂到自己的階,不依賴 ResizeObserver
  * (背景分頁不送 RO callback,靠 RO 的驗證在很多環境會是空轉)。
  *
@@ -16,13 +16,29 @@
  *   P4 階梯真的有動:五個容器至少要走過 3 個不同的階,否則這條閘是空轉
  *      (全部同一階時 P1/P2/P3 恆真,測不到東西)。
  *   P5 收斂不抖:同一份量兩次(中間隔一個 rAF)結果必須相同 —— 抓「量測 → setState → 再量 → 又改」的來回跳。
+ *   P6 每頁筆數選單依內容寬、不截字(pagination.spec.md「完整形態」,2026-12-20 BL-751):「換成其他語言」story 的英 / 德 / 日三份
+ *      與「容器變窄時先收什麼」裡還帶每頁筆數選單的那幾份(預設字「N 筆/頁」),觸發鈕裡會裁字的元素(overflow 不是 visible)
+ *      `scrollWidth` 都不得大於 `clientWidth`、觸發鈕本身也不得溢出 —— 量的是字被裁掉沒有,不是「有沒有 hug class」。
+ *      量不到(換字那一份不到 3 個選單、或某個選單裡沒有會裁字的元素)= 這格沒有能力看到截字,紅並寫明是量不到。
+ *      修前寫死 `w-28`(7rem = 112px):英文「20 per page」、德文「20 Einträge pro Seite」、日文「20 件 / ページ」被省略號吃掉。
+ *
+ *   P7 一開始 0 筆、資料到了才出現的分頁列,容器後來變窄照樣降階(「量的是容器不是視窗」)。0 筆時不畫 nav,量測器要在 nav 出現時才掛。
+ *      Storybook 沒有這個先後,改用 DS 原始碼現場打包(scripts/lib/ds-source-harness.mjs);同一頁另放一份一開始就有資料的當對照,兩份在每個寬度要一樣。
+ *
+ *   P8 內容變短要放回來、翻頁不換階(「門檻不寫死」):總筆數變少、每頁筆數變大、換成較短的字之後,同一個寬度的那一列要跟一開始就短的那份一樣;
+ *      反過來,只翻頁(每一頁的寬本來就差一點)不換階,下一頁鈕才不會在指標底下移走。同 P7 用原始碼現場打包;容器寬由兩份的自然寬現算,不寫死。
+ *
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半。
+ * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」 sha:f921c0477c39
- * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」 sha:f921c0477c39
- * @implements-reviewed 2026-12-12: 段內「Ant 的 `useBreakpoint`」是把 DS 程式碼裡沒有的 hook 名標明是外部來源(BL-378 L-05),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,7 +50,167 @@ const ROOT = join(__dirname, '../../..')
 const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.slice('--static-dir='.length)
   ?? (process.argv.includes('--static-dir') ? process.argv[process.argv.indexOf('--static-dir') + 1] : null)
 const STATIC = resolve(staticDirArg ?? join(ROOT, 'storybook-static'))
-const STORY_ID = 'design-system-components-pagination-展示--narrow-ladder'
+const STORY_ID = 'design-system-components-pagination-設計規格--narrow-ladder'
+// P6 的換字範例(英 / 德 / 日三份產品字表,每份都帶每頁筆數選單)
+const LOCALIZED_STORY_ID = 'design-system-components-pagination-展示--localized-page-size'
+// P6 對照組 = 修前的寫死寬 `w-28`(Tailwind 的 7rem);選單根 = 分頁列裡第一個帶 data-field-mode 的欄位外框
+const SELFTEST_FIXED_WIDTH_CSS = 'nav [data-field-mode] { width: 7rem !important; }'
+
+/**
+ * 量每個分頁列的每頁筆數選單有沒有裁字(在頁面裡跑)。回傳每一份 { sizer, clippers, clipped: [{ text, scroll, client }], overflow }:
+ * clippers = 選單裡 overflow 不是 visible 的元素數(= 這一份有沒有能力看到截字);clipped = 內容比可見寬多的那幾個。
+ */
+const measureSizers = (page, navSelector) => page.evaluate((sel) => {
+  return [...document.querySelectorAll(sel)].map((nav) => {
+    const root = nav.querySelector('[data-field-mode]')
+    if (!root) return { sizer: false, clippers: 0, clipped: [], overflow: 0 }
+    const els = [root, ...root.querySelectorAll('*')]
+    const clippers = els.filter((el) => getComputedStyle(el).overflowX !== 'visible')
+    const clipped = clippers
+      .filter((el) => el.scrollWidth > el.clientWidth + 0.5)
+      .map((el) => ({ text: (el.textContent || '').trim().slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth }))
+    const r = root.getBoundingClientRect()
+    const navR = nav.getBoundingClientRect()
+    return { sizer: true, label: (root.textContent || '').trim().slice(0, 40), clippers: clippers.length, clipped, overflow: +Math.max(0, r.right - navR.right).toFixed(1) }
+  })
+}, navSelector)
+// P7:兩份分頁列放在同一個寬度的容器裡,late 先 0 筆、之後才有資料
+const LATE_DATA_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+function App() {
+  const [total, setTotal] = React.useState(0)
+  window.__setTotal = setTotal
+  const bar = (id, count) => <div id={id} style={{ width: 900 }}><Pagination total={count} page={5} pageSize={20} onPageChange={() => {}} onPageSizeChange={() => {}} pageSizeOptions={[20, 50]} /></div>
+  return <main id="ready" style={{ minHeight: 1 }}>{bar('late', total)}{bar('always', 400)}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+const P7_WIDTHS = [900, 420, 300]
+/** 回傳每個寬度 { width, late, always };late / always = 每個子元素的寬 + 有沒有超出容器 */
+async function measureLateData(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: LATE_DATA_HARNESS, harnessName: 'pagination-late-data-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [LATE_DATA_HARNESS] }) })
+    if (await page.locator('#late nav').count()) throw new InstrumentError('0 筆時不該有分頁列')
+    await page.evaluate(() => window.__setTotal(400))
+    await page.waitForSelector('#late nav')
+    const rows = []
+    for (const width of P7_WIDTHS) {
+      // 直接改 DOM 的寬:經 React 改會讓分頁列重繪、順便重量,就量不到「只有容器變寬窄」
+      await page.evaluate((w) => { for (const id of ['late', 'always']) document.getElementById(id).style.width = `${w}px` }, width)
+      // 降一階 = 一次 ResizeObserver + 一次重繪;最多五階,等 12 個影格
+      await page.evaluate(() => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+      rows.push(await page.evaluate((w) => {
+        const read = (id) => {
+          const nav = document.querySelector('#' + id + ' nav')
+          return { kids: [...nav.children].map((k) => Math.round(k.getBoundingClientRect().width)), overflow: nav.scrollWidth > nav.clientWidth + 0.5 }
+        }
+        return { width: w, late: read('late'), always: read('always') }
+      }, width))
+    }
+    return rows
+  } finally { dispose() }
+}
+/** 修前的寫法:量測器拿 ref 物件,只在第一次掛載時掛得上(ref 換了元素不會重跑 effect) */
+const refObjectMutant = (src) => [
+  [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
+  [/if \(!nav\) return\n(\s*)const kids/, 'const nav = navRef.current\n$1if (!nav) return\n$1const kids'],
+  [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
+  [/\}, \[nav\]\)/, '}, [navRef])'],
+  [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
+  [/const \[nav, setNav\] = React\.useState<HTMLElement \| null>\(null\)/, 'const nav = React.useRef<HTMLElement | null>(null)'],
+  [/useComposedRefs<HTMLElement>\(setNav, ref\)/, 'useComposedRefs<HTMLElement>(nav, ref)'],
+].reduce((out, [from, to]) => replaceOnce(out, from, to), src)
+const p7Problems = (rows) => {
+  if (new Set(rows.map((r) => JSON.stringify(r.always))).size < rows.length) throw new InstrumentError('對照的分頁列在這幾個寬度沒有換階 —— 量不到')
+  return rows.filter((r) => JSON.stringify(r.late) !== JSON.stringify(r.always))
+}
+// P8:long 先用長內容、再換成跟 short 一樣的短內容;turn 只翻頁
+const CONTENT_CHANGE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+// 換字每次重繪都是新函式(產品常見寫法):不能因此每次翻頁都當成換了內容
+const words = (sizer) => ({ range: (a, b, n) => a + '-' + b + ' / ' + n, pageSizeOption: (n) => n + sizer })
+const SHORT = { total: 90, pageSize: 20, page: 1, sizer: ' 筆' }
+const LONG = {
+  '總筆數變少': { ...SHORT, total: 100000 },
+  '每頁筆數變大': { ...SHORT, total: 2000, pageSize: 20, short: { ...SHORT, total: 2000, pageSize: 500 } },
+  '換成較短的字': { ...SHORT, sizer: ' Einträge pro Seite' },
+}
+const LAST = 100000 / 20
+function Bar({ id, c }) {
+  return <div id={id} style={{ width: 2000 }}><Pagination showTotal total={c.total} pageSize={c.pageSize} page={c.page} pageSizeOptions={[20, 500]} labels={words(c.sizer)} onPageChange={() => {}} onPageSizeChange={() => {}} /></div>
+}
+function App() {
+  const [scene, setScene] = React.useState(null)
+  window.__set = setScene
+  if (!scene) return <main id="ready" style={{ minHeight: 1 }} />
+  const { name, changed } = scene
+  if (name === 'turn') return <main><Bar id="long" c={{ ...LONG['總筆數變少'], page: changed ? 1 : LAST / 2 }} /><Bar id="short" c={LONG['總筆數變少']} /></main>
+  const { short = SHORT, ...long } = LONG[name]
+  return <main key={name}><Bar id="long" c={changed ? short : long} /><Bar id="short" c={short} /></main>
+}
+window.__scenes = Object.keys(LONG)
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳 { shrink: [{ name, width, after, want }], turn: { width, before, after, fits } };每一份 = 子元素的寬 */
+async function measureContentChange(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: CONTENT_CHANGE_HARNESS, harnessName: 'pagination-content-change-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  // 換一階 = 一次重繪(ResizeObserver 或 layout effect);最多五階,等 12 個影格
+  const settle = () => page.evaluate(() => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+  const set = async (scene) => { await page.evaluate((s) => window.__set(s), scene); await page.waitForSelector('#short nav'); await settle() }
+  const read = (id) => page.evaluate((i) => [...document.querySelector('#' + i + ' nav').children].map((k) => Math.round(k.getBoundingClientRect().width)), id)
+  const natural = (id) => page.evaluate((i) => {
+    const nav = document.querySelector('#' + i + ' nav')
+    return [...nav.children].reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + parseFloat(getComputedStyle(nav).columnGap || '0') * (nav.children.length - 1)
+  }, id)
+  const setWidth = async (width) => { await page.evaluate((w) => { for (const id of ['long', 'short']) document.getElementById(id).style.width = `${w}px` }, width); await settle() }
+  /** 長的放不下完整形態、短的放得下的那個寬 */
+  const between = async (what) => {
+    const [long, short] = [await natural('long'), await natural('short')]
+    if (!(long > short + 8)) throw new InstrumentError(`P8「${what}」:長內容(${long.toFixed(1)}px)沒有比短內容(${short.toFixed(1)}px)寬 —— 量不到`)
+    return Math.round((long + short) / 2)
+  }
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [CONTENT_CHANGE_HARNESS] }) })
+    const shrink = []
+    for (const name of await page.evaluate(() => window.__scenes)) {
+      await set({ name })
+      const width = await between(name)
+      const full = await read('long')
+      await setWidth(width)
+      if (JSON.stringify(await read('long')) === JSON.stringify(full)) throw new InstrumentError(`P8「${name}」:容器 ${width}px 時長內容沒有收 —— 量不到放回來`)
+      await set({ name, changed: true })
+      shrink.push({ name, width, after: await read('long'), want: await read('short') })
+    }
+    await set({ name: 'turn' })
+    const width = await between('翻頁')
+    await setWidth(width)
+    const before = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    await set({ name: 'turn', changed: true })
+    const after = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
+    if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
+    return { shrink, turn: { width, before, after } }
+  } finally { dispose() }
+}
+const p8Problems = ({ shrink, turn }) => ({
+  shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
+  turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
+})
+const P8_MUTANTS = [
+  ['內容換了不清舊的寬(修前)', (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{ needRef\.current = \[\] \}, \[contentKey\]\)/, ''), (bad) => bad.shrink.length === 3 && bad.turn.length === 0],
+  ['翻頁也算換內容', (src) => replaceOnce(src, /const contentKey = \[\n/, 'const contentKey = [\n      page,\n'), (bad) => bad.shrink.length === 0 && bad.turn.length === 1],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -48,6 +224,7 @@ const browser = await launchBrowserOrSkip({}, {
   hint: '請於可開瀏覽器環境執行 npm run test:pagination-invariants 補驗。',
 })
 
+const p8Selftest = []
 const findings = []
 const record = (id, desc, pass, detail) => { findings.push({ id, pass }); console.log(`${pass ? '✅' : '❌'} ${id} ${desc}${detail ? ` — ${detail}` : ''}`) }
 
@@ -124,7 +301,51 @@ try {
 
   const unstable = first.map((f, i) => JSON.stringify(rank(f)) !== JSON.stringify(rank(second[i])) ? f.container : null).filter(Boolean)
   record('P5', '收斂不抖(隔一個 rAF 再量結果相同)', unstable.length === 0, unstable.length ? `容器 ${unstable.join('/')} 在兩次量測間改變` : 'stable')
+
+  // P6:先量階梯裡還帶選單的那幾份(預設字),再開換字範例量英 / 德 / 日
+  const ladderSizers = (await measureSizers(page, 'nav[aria-label="分頁"]')).filter((s) => s.sizer)
+  await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(LOCALIZED_STORY_ID)}&viewMode=story`, {
+    waitFor: 'nav [data-field-mode]', notFound: server.notFound,
+  })
+  if (SELFTEST) {
+    await page.addStyleTag({ content: SELFTEST_FIXED_WIDTH_CSS })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  }
+  const localizedSizers = (await measureSizers(page, 'nav')).filter((s) => s.sizer)
+  const sizers = [...ladderSizers, ...localizedSizers]
+  const blind = sizers.filter((s) => s.clippers === 0)
+  const cut = sizers.filter((s) => s.clipped.length > 0 || s.overflow > 0.5)
+  const p6Blind = localizedSizers.length < 3 || blind.length > 0
+  record('P6', '每頁筆數選單依內容寬、不截字(預設字 + 英 / 德 / 日)', !p6Blind && cut.length === 0,
+    p6Blind
+      ? `量不到:換字範例找到 ${localizedSizers.length} 個選單(應有 3 個)、${blind.length} 個選單裡沒有會裁字的元素 —— 這次看不到截字,不算通過`
+      : cut.length
+        ? cut.map((s) => `「${s.label}」${s.clipped.map((c) => `內容 ${c.scroll}px > 可見 ${c.client}px`).join('、')}${s.overflow > 0.5 ? ` 溢出分頁列 ${s.overflow}px` : ''}`).join(' / ')
+        : `${sizers.length} 個選單都沒裁字(${sizers.map((s) => s.label).join(' / ')})`)
+  const lateRows = await measureLateData(page, SELFTEST
+    ? mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', refObjectMutant)
+    : undefined)
+  const p7Bad = p7Problems(lateRows)
+  record('P7', '0 筆之後才有資料:容器變窄照樣降階(與一開始就有資料的那份相同)', p7Bad.length === 0,
+    p7Bad.length ? p7Bad.map((r) => `容器 ${r.width}:子元素寬 ${JSON.stringify(r.late.kids)}${r.late.overflow ? '(超出)' : ''},應為 ${JSON.stringify(r.always.kids)}`).join(' / ') : `容器 ${P7_WIDTHS.join(' / ')} 都相同`)
+
+  const content = await measureContentChange(page)
+  const p8Bad = p8Problems(content)
+  record('P8', '內容變短會放回完整形態;只翻頁不換階', p8Bad.shrink.length + p8Bad.turn.length === 0,
+    [...p8Bad.shrink, ...p8Bad.turn].join(' / ') || [...content.shrink.map((r) => `${r.name} @${r.width}`), `翻頁 @${content.turn.width}`].join('、'))
+  if (SELFTEST) {
+    for (const [name, apply, expect] of P8_MUTANTS) {
+      const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
+      p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
+    }
+  }
 } catch (error) {
+  if (error instanceof InstrumentError) {
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7 / P8)—— ${error.message}`)
+    await browser.close()
+    await server.stop()
+    process.exit(2)
+  }
   if (error instanceof StoryRenderInstrumentError) {
     // 沒量到 ≠ 沒問題:story 開不起來是儀器失效(exit 2),點名 story、列同源 404,不是產品裁決,也絕不算通過(selftest 亦同)
     console.error(`✗ ${error.message}`)
@@ -143,11 +364,14 @@ try {
 const failed = findings.filter((f) => !f.pass)
 
 if (SELFTEST) {
-  // 合成違規只該打到 P1;其餘條目仍應維持原判,否則注入的形狀不對。
-  const caught = failed.some((f) => f.id === 'P1')
+  // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
+  // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => f.id === 'P8')
+  const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到,量具會紅'
-    : `\n✗ selftest:P1 沒抓到強制換行 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6 / P7 / P8 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

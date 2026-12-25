@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「**巢狀 instruction 只准補充 scope,不得複製本檔**:Codex 由 repo root→cwd 合併 `AGENTS.md`,**整條鏈必守預設 32KiB**(超過會靜默截斷」 sha:546c6e389690
-// @implements AGENTS.md#Rule Index 「Rule Index(編對應檔案前必先讀)」 sha:9920ec32f630
+// @implements AGENTS.md#本專案 AI 治理核心 「**巢狀 instruction 只准補充 scope,不得複製本檔**:Codex 由 repo root→cwd 合併 `AGENTS.md`,**整條鏈必守預設 32KiB**(超過會靜默截斷」
+// @implements AGENTS.md#Rule Index 「Rule Index(編對應檔案前必先讀)」
 /**
  * @gate-contract
  *   保證: AGENTS.md / CLAUDE.md 的 bootstrap 結構完整 —— A1 root→最深 package scope 的指令鏈 ≤ 32KiB(Codex 靜默截斷上限)、
  *         A2 CLAUDE.md 以 `@AGENTS.md` 開頭、A3 Rule Index 路徑存在且 provider view 只出現在明示 adapter 的說明、
- *         A4 兩檔無重複 normative 標題、A5 npm files 含兩檔且 shipped package instructions 來自獨立短 source、
+ *         A4 兩檔無重複 normative 標題、A5 npm files 含兩檔、套件自己的兩份指令檔都在而且不是複製根目錄那份、
  *         A6 開場固定載入檔(AGENTS.md + CLAUDE.md + 無 paths 的規則檔)總 bytes ≤ 釘住的上限、A7「分診與預算」段與 meta-patterns 優先序那一行還在、
  *         A8「交 user / human-only」集合只住 AGENTS.md#canonical-decision-authority + approval-evidence.mjs + release-workflow.json,
  *         別處的手抄清單(英文、中文、中英混寫,或「標籤 → 交 user」的誰決定清單)/ 寫死的 scope id / 手寫類別數都要引用它
- *         (引了 id 清單就要與它相同),分類器與收據契約的 fork / template 投影逐位元組相同。
+ *         (引了 id 清單就要與它相同)。
+ *         複製出去的檔(套件指令檔、分類器與收據契約的 fork / template 投影)跟正本一不一樣由產生器判,本檔不判:
+ *         sync-ds-canonical.mjs --check、build-fork-governance.mjs --check(都由 verify-static 的 governance-build-graph --check 跑)。
  *   紅: 任一斷言不成立 → 印出哪一條與實測數字(例:鏈的 bytes)或 檔:行,exit 1。
  *       A6 的對照組(上限本身綠、多一行紅)答錯 → exit 2;A8 讀不到 SSOT、或每次先跑的對照組(用 SSOT 字彙造的合成文字,
  *       與 scripts/test-fixtures/agents-bootstrap-a8/cases.json 的真實寫法)答錯 → 量具失效 exit 2(不是綠)。
@@ -28,7 +30,7 @@
  *   A2 CLAUDE.md 首個非空行 = `@AGENTS.md`(Claude import 完整)
  *   A3 AGENTS.md canonical repo 路徑存在；provider-view 路徑只准出現在明示 adapter/non-authority 的說明
  *   A4 兩檔無重複 normative 標題(# / ## 級;Claude 段的機制說明豁免清單)
- *   A5 npm files 含 AGENTS/CLAUDE；shipped package instructions 精確來自獨立短 source，且不得複製 root
+ *   A5 npm files 含 AGENTS/CLAUDE；套件自己的兩份指令檔與它們的短 source 都在，且不得複製 root
  *   A6 開場固定載入檔總 bytes ≤ OPENING_FILES_MAX_BYTES(2026-11-22 CG0-SLIM-CAP)
  *   A7 AGENTS.md「分診與預算」段 + meta-patterns 優先序那一行存在(2026-11-22 CG0-THRIFT)
  *   A8 authority 集合不在別處手抄(2026-11-22 WP-AGENTS / ASKFIX-REPO-DRIFT;判法見 A8 段開頭)
@@ -146,14 +148,9 @@ try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages/design-system/package.json'), 'utf8'))
   if (!pkg.files?.includes('AGENTS.md')) errors.push('A5: packages/design-system/package.json files 缺 AGENTS.md')
   if (!pkg.files?.includes('CLAUDE.md')) errors.push('A5: packages/design-system/package.json files 缺 CLAUDE.md')
-  for (const [label, source, shipped] of [
-    ['AGENTS.md', PACKAGE_AGENTS_SOURCE, PACKAGE_AGENTS],
-    ['CLAUDE.md', PACKAGE_CLAUDE_SOURCE, PACKAGE_CLAUDE],
-  ]) {
+  for (const [source, shipped] of [[PACKAGE_AGENTS_SOURCE, PACKAGE_AGENTS], [PACKAGE_CLAUDE_SOURCE, PACKAGE_CLAUDE]]) {
     if (!fs.existsSync(source)) errors.push(`A5: package instruction source ${path.relative(ROOT, source)} 不存在`)
     if (!fs.existsSync(shipped)) errors.push(`A5: shipped package instruction ${path.relative(ROOT, shipped)} 不存在(跑 npm run sync:ds-canonical)`)
-    if (fs.existsSync(source) && fs.existsSync(shipped)
-      && !fs.readFileSync(shipped).equals(fs.readFileSync(source))) errors.push(`A5: shipped ${label} 與 package-scope source 不同步(跑 npm run sync:ds-canonical)`)
   }
   if (fs.existsSync(A) && fs.existsSync(PACKAGE_AGENTS)
     && fs.readFileSync(A).equals(fs.readFileSync(PACKAGE_AGENTS))) errors.push('A5: nested package AGENTS.md 不得複製 root AGENTS.md(重複 SSOT/context)')
@@ -236,8 +233,26 @@ try {
 // 2026-12-16 quotes 包(v19)合進已含 relflow(v17)、placement(v18)的整合分支 bf9a3878 後實量 83,396(+1,011 = 本包 work-process.md 第 1、2、6 點與合回點、版本紀錄一列),釘回實量。
 // 2026-12-16 align 包(v20)明改 83,396 → 83,595(+199 = work-process.md「合回點」包 × 目標表那一句 +41、版本紀錄一列 +158):同目標不同項改成只標出、
 // 判部分 / 違反的列要指到未結項(0.1.0-beta.167 合回點這條 8 個目標 8/8 誤擋;那一句已拿掉「一張」「兩包以上」「先收成一份再合回」抵掉一部分,版本紀錄一列 W1 必有)。
-// @value-source: governance/planning/2026-12-16-work-process-evidence-v20.md 「**合回點(0.1.0-beta.167 pkg/b166,align 包 v20 改後)開場固定載入上限 = 83595 bytes**」
-const OPENING_FILES_MAX_BYTES = 83_595
+// 2026-12-20 fable-scope 包(v24)合進整合分支後實量 83,715(改前 83,583;+132 = work-process.md「合回點」每版目標覆蓋核對那一句 −17、版本紀錄一列 +149,
+// W1 必有):包交件時沒改上限,0.1.0-beta.168 合回點 e203c5f51 CI A6 紅 → 明改 83,595 → 83,715、釘回實量(出處檔第 5 節)。
+// 2026-12-20 0.1.0-beta.168 goal 包(v25,BL-719)明改 83,715 → 84,034(+319 = work-process.md「合回點」目標覆蓋核對那一句 +173、版本紀錄 v25 一列 +146,W1 必有):
+// 核對在最後一包合回後做、基準漏看任一包 / 有一句沒達標 / 缺口接手項沒 done 也沒 user 原話延後 → 合併前停、點名不放行
+// (168 的核對之後又有 12 個合回 merge commit(first-parent 上 3 個)沒人重核;改前實量 83,715 = 上限,餘 0,出處檔第 5 節)。
+// 2026-12-20 0.1.0-beta.168 bl782 包(v26,BL-782 (4))明改 84,034 → 84,927(+893 = 基底 6c8cf94e6 已超的 +109(hook3b 包 b190e86ae 改 meta-patterns.md 一行、沒改上限,
+// 基底 A6 本來就紅)+ 本包 work-process.md +784(「適用」之後加「派工單」一段 622、版本紀錄 v26 一列 162,W1 必有)):共用派工規則原本住交接夾(「適用」禁止),
+// 搬進正本並由 check_audit_sample_escape.sh 擋沒帶那一行的派工;五句長版 85,137 收成一句加四條指向(出處檔第 5 節)。
+// 2026-12-20 0.1.0-beta.168 合回點 mp-v3b 明改 84,927 → 84,794(−133):上面的 +109 在合回時已不存在 —— 合回點 mp-ci5(2a45d7cb2)已把 meta-patterns.md
+// M20 那一列縮 133 bytes(整合分支實量 84,010);合進 vis3(不碰開場檔)、bl782 之後實量 84,010 + 784 = 84,794,釘回實量(餘 0;出處檔第 5 節)。
+// 2026-12-22 0.1.0-beta.168 BL-494 第二次釘回實量 84,794 → 78,463(−6,331):meta-patterns.md 搬出沿革、長錨例與獨立審查五步(出處檔第 3 節)。
+// 2026-12-22 knowledge-prune 第三次釘回實量 78,463 → 76,970(−1,493):self-verify.md、work-process.md、meta-patterns.md 刪重複段與沿革。
+// 2026-12-23 knowledge-prune 第四次釘回實量 76,970 → 70,794(−6,176):開場四檔同一件事只留一份。
+// 2026-12-24 0.1.0-beta.168(v34)明改 70,794 → 71,211(+417 = work-process.md 加「說好的時間」一段與版本列;
+// 規則寫了但沒有東西提醒,說好的時間晚了 4 次、其中 2 次沒記)。「交件前記花費」那一條靠刪重複字塞進原上限,沒佔這裡的額度(出處檔末)。
+// 同日再明改 71,211 → 71,300(+89 = meta-patterns.md M36 (a) 加「使用條件與理由要寫出處」一句,使用者 2026-12-24 同意)。
+// 同日再明改 71,300 → 71,505(+205 = 「說好的時間」加一句:超過 30 分鐘的檢查先用當時的整合分支跑一輪;
+// 夜間整套約 90 分,排在最後版本推出去之後才開始,推完到請使用者決定因此多等一個多小時)。
+// @value-source: governance/planning/2026-12-14-bl494-meta-patterns-enforcement-move.md 「**2026-12-24 加「長檢查先跑」那一句後的開場固定載入上限 = 71505 bytes**」
+const OPENING_FILES_MAX_BYTES = 71_505
 const RULES_DIR = path.join(ROOT, 'packages/design-system/ds-canonical/rules')
 const alwaysLoadedRules = fs.existsSync(RULES_DIR)
   ? fs.readdirSync(RULES_DIR).filter((name) => name.endsWith('.md')).sort().filter((name) => {
@@ -277,7 +292,6 @@ if (fs.existsSync(DS_CANONICAL) && fs.existsSync(META_PATTERNS) && !/^\*\*優先
 //       動作詞 = 決策區塊「**Human-only boundaries**」第一句(括號內的補充除外)裡,以 / ／ 、 , 分開的每一項的英文詞,
 //       以及每一項裡 ≥ 2 字的中文詞(回指前文的「上述…」那一項除外)—— 中文、中英混寫的清單一樣抓(2026-11-22 審查必修 1)。
 //   A8c 寫「交 user 的只有 N 種 / 類」這種類別數 → 同一段要引用 SSOT,且 N = SSOT 集合大小。
-//   A8d approval-evidence.mjs、authority-decision-evidence.mjs 的 fork / template 投影與正本逐位元組相同。
 //   A8e「誰決定」清單(結構判定,照交接參考實作 drift-scan.py):一行一筆的「標籤 → 去處」(條列、表格列、程式裡一行一筆的鍵值)
 //       有 ≥ 2 個不同標籤交 user;或 markdown 條列裡 ≥ 2 筆用箭頭分流、其中有一筆交 user → 清單本身或它前一行要引用 SSOT。
 //       「交 user」= ask-route.mjs 的 askSpans(Stop hook 同一份寬判定),再加 human-only / ASK 字樣。
@@ -288,14 +302,7 @@ if (fs.existsSync(DS_CANONICAL) && fs.existsSync(META_PATTERNS) && !/^\*\*優先
 // 的真實寫法(規格點名 4 支 skill 在 68c260ee 的手抄原文與現行引用寫法、中文 / 混寫清單)—— 該紅的要紅、該綠的要綠。
 if (fs.existsSync(DS_CANONICAL)) {
   const CLASSIFIER_REL = 'packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
-  const RECEIPT_REL = 'packages/governance/src/authority-decision-evidence.mjs'
   const SSOT_FILES = new Set([CLASSIFIER_REL, 'packages/design-system/ds-canonical/hooks/lib/ask-route.mjs', 'infra/governance/release-workflow.json'])
-  const PROJECTIONS = [
-    [CLASSIFIER_REL, 'packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs'],
-    [CLASSIFIER_REL, 'template/ds-product-template/governance/bin/approval-evidence.mjs'],
-    [RECEIPT_REL, 'packages/design-system/ds-canonical/fork/launchers/authority-decision-evidence.mjs'],
-    [RECEIPT_REL, 'template/ds-product-template/governance/bin/authority-decision-evidence.mjs'],
-  ]
   const CITE = /canonical-decision-authority|approval-evidence\.mjs|release-workflow\.json|humanOnlyAuthorityScopes/
   const INCLUDE = [/^[^/]+\.md$/, /^packages\/design-system\/ds-canonical\//, /^scripts\//, /^infra\//, /^packages\/governance\//, /^governance\/memory\//, /^docs\//]
   const EXCLUDE = [/^packages\/design-system\/ds-canonical\/fork\//, /^governance\/(?:planning|archive|generated)\//, /(?:^|\/)(?:test-)?fixtures\//,
@@ -514,17 +521,12 @@ if (fs.existsSync(DS_CANONICAL)) {
     }
     return out
   }
-  const corpus = walk(ROOT).filter((rel) => TEXT.test(rel) && INCLUDE.some((re) => re.test(rel)) && !EXCLUDE.some((re) => re.test(rel)) && !SSOT_FILES.has(rel))
+  // scripts/.gate-bundles 是 gitignore 的打包輸出(把 Storybook 等第三方程式一起打進去),不是正本;別支閘先跑過就會在,不收(同 owner-claims-invariant 的 CITE_SKIP_DIRS)
+  const corpus = walk(ROOT).filter((rel) => !rel.startsWith('scripts/.gate-bundles/') && TEXT.test(rel) && INCLUDE.some((re) => re.test(rel)) && !EXCLUDE.some((re) => re.test(rel)) && !SSOT_FILES.has(rel))
   const blockLines = ssot.refLines
   for (const rel of corpus) {
     const skip = rel === 'AGENTS.md' ? (i) => blockLines.has(i + 1) : undefined
     errors.push(...scan(rel, fs.readFileSync(path.join(ROOT, rel), 'utf8'), skip))
-  }
-  for (const [source, projection] of PROJECTIONS) {
-    const a = path.join(ROOT, source)
-    const b = path.join(ROOT, projection)
-    if (!fs.existsSync(a) || !fs.existsSync(b)) errors.push(`A8d 缺檔:${!fs.existsSync(a) ? source : projection}`)
-    else if (!fs.readFileSync(a).equals(fs.readFileSync(b))) errors.push(`A8d ${projection} 與正本 ${source} 位元組不同(跑 npm run governance:generate)`)
   }
   console.log(`A8 掃了 ${corpus.length} 個正本文字檔;動作詞 英文 ${terms.length} 個 + 中文 ${cnTerms.length} 個、scope id ${ssot.scopes.length} 個、SSOT 集合 ${ssot.allowed.length} 個(皆由 SSOT 讀);對照組 ${controlCount} 格答對`)
 }
@@ -535,4 +537,4 @@ if (errors.length) {
   process.exit(1)
 }
 console.log(`A6 開場固定載入 ${openingBytes} / ${OPENING_FILES_MAX_BYTES} bytes(${openingFiles.length} 檔)`)
-console.log('✅ agents-bootstrap 閘 PASS(root→cwd AGENTS chain ≤32KiB / Claude @import / Rule Index 零死鏈 / 無雙 SSOT / scoped npm instructions 同步 / 開場 bytes 上限 / 分診段 / authority 集合不手抄)')
+console.log('✅ agents-bootstrap 閘 PASS(root→cwd AGENTS chain ≤32KiB / Claude @import / Rule Index 零死鏈 / 無雙 SSOT / scoped npm instructions 齊全 / 開場 bytes 上限 / 分診段 / authority 集合不手抄)')

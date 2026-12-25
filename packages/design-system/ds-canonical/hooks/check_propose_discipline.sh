@@ -1,22 +1,14 @@
 #!/bin/bash
-# check_propose_discipline.sh — Stop ×3 — propose 紀律(中文人話 + file:line cite;SSOT memory/feedback_propose_discipline.md)
+# check_propose_discipline.sh — Stop ×3 — propose 紀律(中文人話 + file:line cite;規則正本 skills/propose-options/SKILL.md「回覆與決策頁紀律」)
 #
-# 2026-06-11 prune merge(user 拍板「照你建議做」;59→51 headroom):
-# #   r1_plain_chinese = 原 check_propose_plain_chinese.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r2_cite_required = 原 check_propose_cite_required.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
-# 2026-11-18 knowledge-prune H-M4:
-#   r3_planning_doc_cite = 原 check_propose_pre_grep_verify.sh(PreToolUse 只寫 stderr、exit 0,模型看不到)併入,
-#   改成 Stop 端會擋;改了什麼、為什麼,寫在 r3 函式上方。
+# 2026-06-11 起併成一支(user 拍板「照你建議做」):r1_plain_chinese、r2_cite_required;2026-11-18 加 r3_planning_doc_cite
+#(原本在 PreToolUse 只寫 stderr、模型看不到,改成 Stop 端會擋;為什麼寫在 r3 函式上方)。
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「propose 給 user 拍板前必 grep DS-wide + Read 相關 spec.md + Read consumer usage 確認 problem 真存在」 sha:aa7a00c0bbfa
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M18 「Hook `check_propose_discipline.sh` r3 在 Stop 端擋 Q0」 sha:12681422008d
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements-reviewed 2026-12-07: M18 的 M21 子規則後綴清單補上「Rich / Variant)」,對齊 check_naming_and_abstraction.sh D.1 早就有的 Variant(規格核對必修 4:程式與規則不一致);本 hook 判 propose 文件的 Q0 引證,不讀後綴清單,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」 sha:9b2e8a1a6b26
-# @implements-reviewed 2026-12-08: BL-330 擋下改走 lib/_stop_block.sh 共用出口、帶 [stop:<id>],id 登記在 failure-class-registry.json stopChecks(M37 第十三種形狀;規則句由 rules 包同版寫進 meta-patterns.md,合回後重蓋 sha)
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M18 「propose 給 user 拍板前必 grep DS-wide + Read 相關 spec.md + Read consumer usage 確認 problem 真存在」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M18 「Hook `check_propose_discipline.sh` r3 在 Stop 端擋 Q0」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「判的對象先是交付物(檔案差異、工具呼叫紀錄、待辦正本、頁面清單)」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 # 「本回合 / 這一則回覆從 transcript 哪一行開始」只在這支 helper 判(2026-11-21,工作包 E7;與 stop_self_audit.sh 共用)。
@@ -187,7 +179,7 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
   }
   if [ "$(jq -r '.ok' <<<"$MID_ANALYSIS" 2>/dev/null)" = "true" ] && [ "$(jq -r '.count' <<<"$MID_ANALYSIS" 2>/dev/null)" -gt 0 ]; then
     governance_stop_block r1-mid "$(
-      echo "🚨 PLAIN-CHINESE BLOCKER(中途文字,feedback_propose_discipline Sub-rule 1):這一輪做事中途寫出來的文字有 $(jq -r '.count' <<<"$MID_ANALYSIS") 段以英文為主 —— 中途的字 user 一樣看得到:"
+      echo "🚨 PLAIN-CHINESE BLOCKER(中途文字,propose-options 技能「中文人話」):這一輪做事中途寫出來的文字有 $(jq -r '.count' <<<"$MID_ANALYSIS") 段以英文為主 —— 中途的字 user 一樣看得到:"
       jq -r '.flagged[]' <<<"$MID_ANALYSIS" | sed 's/^/    • /'
       echo "  中途只寫 user 需要知道的(發現的問題、要 user 決定的、做完的結果),一律繁體中文;沒有必要讓 user 知道的進度句就不要寫,不是翻成英文寫出來。"
       echo "  user 原話(2026-11-15):「為何你他媽又一直回覆我英文？到底要我教你幾次？以及若是沒必要讓我知道的垃圾訊息，你評估真的是垃圾，那就不用讓我看到吧？而不是把垃圾訊息轉成我看不懂的英文然後全部吐出來吧？」"
@@ -209,7 +201,7 @@ HAS_DECISION=${HAS_DECISION:-0}
 #       且多於漢字數的一半(一個中文詞約兩個字)→ 這段回覆 user 讀不懂,等於白做。
 #   (2) 要 user 拍板的回覆裡,有一行只列內部代號(N4、OE24、G7…)卻沒有中文說明(該行漢字 < 6)
 #       → user 2026-09-25:「這到底在講什麼鬼話？鬼看得懂？」
-# 判斷都在下面這段 python 裡,單一住所;沒有命中才往下走原本的術語密度提醒。
+# 判斷都在下面這段 python 裡,單一住所;沒有命中就放行(原本接著跑的術語密度提醒 2026-12-20 已退場,經過寫在本函式結尾)。
 # 原始碼用 read + quoted heredoc 讀進變數(不包在 $(...) 裡:bash 3.2 在命令替換內仍會掃引號,
 # python 字串裡的單引號會讓整支 hook 語法錯)。
 PLAIN_PY=''
@@ -275,7 +267,7 @@ if [ -n "$PLAIN_ANALYSIS" ]; then
   PLAIN_ENGLISH=$(jq -r '.english' <<<"$PLAIN_ANALYSIS")
   if [ "$PLAIN_ENGLISH" -ge 30 ] && [ $((PLAIN_ENGLISH * 2)) -gt "$PLAIN_HAN" ]; then
     governance_stop_block r1-reply "$(printf '%s\n' \
-      "🚨 PLAIN-CHINESE BLOCKER(N15,feedback_propose_discipline Sub-rule 1):這段回覆以英文為主" \
+      "🚨 PLAIN-CHINESE BLOCKER(N15,propose-options 技能「中文人話」):這段回覆以英文為主" \
       "  (程式碼、路徑、網址以外的英文字 ${PLAIN_ENGLISH} 個,漢字 ${PLAIN_HAN} 個)。user 看不懂英文,這樣的回覆等於沒有交代。" \
       "  請用繁體中文白話重寫:先說發生什麼、影響什麼、接下來做什麼;必要的檔名 / 指令放在反引號裡並緊跟中文說明。" \
       "  user 原話:「你他媽給我講中文，我們的工作流程不是定義過了嗎」。")"
@@ -293,36 +285,11 @@ if [ -n "$PLAIN_ANALYSIS" ]; then
   fi
 fi
 
-[ "$HAS_DECISION" -eq 0 ] && exit 0
-
-# GAP 4 fix(2026-05-18 M34 codify):升級 narrow 17-keyword fixed list 到
-# Python unicode 中英夾雜 density detector(對齊 check_story_invariants.sh R5.5 fix template)。
-# Spec wording「任何沒中譯的縮寫 / 內部代號 / hook 名」廣義,hook 過去窄 keyword list 漏:
-# Earn-existence / compound-component / Polaris-aligned / wrapper-vs-primitive / Anchor preflight
-# / *-canonical-allow / L42-58 / check_xxx.sh 等。
-#
-# 升級邏輯:
-# (a) EXEMPT list:legitimate retained-English(framework/brand/DS API)
-# (b) Density measure:jargon-word count / total Chinese-char count ratio
-# (c) jargon = 英文 token 不在 EXEMPT(任何 alphanumeric word ≥ 3 char)
-JARGON_COUNT=$(python3 -c "
-import re, sys
-text = sys.stdin.read()
-EXEMPT = re.compile(r'\b(cva|Radix|Polaris|Material|Atlassian|Carbon|Ant|Apple|MUI|TanStack|shadcn|Recharts|cmdk|dnd-kit|TypeScript|JavaScript|API|UI|UX|Jira|Stripe|Notion|Figma|Linear|GitHub|Gmail|Dropbox|Slack|Spotify|Discord|Storybook|Tailwind|ARIA|WCAG|FAQ|HSL|CSS|HTML|DOM|DS|F[1-9]|TODO|FIXME|XXX|NOTE|README|MIT|JSON|YAML|TSX|CSS|HTTP|HTTPS|URL|UUID|REST|GraphQL|SDK|CDN|CI|CD|PR|RFC|MR|UI/UX|primary|secondary|tertiary|hover|focus|active|disabled|invalid|readonly|null|true|false|undefined|void)\b', re.I)
-words = re.findall(r'\b[a-zA-Z][a-zA-Z\-_]{2,}\b', text)
-jargon = [w for w in words if not EXEMPT.fullmatch(w)]
-print(len(jargon))
-" <<< "$AI_REPLY_TEXT" 2>/dev/null)
-JARGON_COUNT=${JARGON_COUNT:-0}
-
-# Threshold:含決策 prompt + jargon count ≥ 10 → warn(Python 計數較廣,threshold 提高)
-THRESHOLD=10
-
-if [ "$JARGON_COUNT" -ge "$THRESHOLD" ]; then
-  MESSAGE=$(printf '🟡 check_propose_plain_chinese WARN:本 turn reply 含 user 決策 prompt + jargon 密度 %s(threshold %s)\n\n→ 違反 propose-in-plain-chinese canonical(memory/feedback_propose_discipline.md SSOT)\n→ User 原話「請講具體人話,為何又跟智障一樣講人聽不懂的話」\n→ Rewrite reply:必含 3 段(發生什麼 / 影響什麼 / 各選項 outcome — 全中文具體,禁 jargon)' "$JARGON_COUNT" "$THRESHOLD")
-  printf '{"governanceContext":{"hookEventName":"Stop","message":%s}}\n' "$(printf '%s' "$MESSAGE" | jq -Rs .)"
-fi
-
+# 原本這裡還有一段「術語密度提醒」(2026-05-18 GAP 4:要拍板的回覆裡非豁免英文字 ≥ 10 → 只出聲 🟡 WARN、exit 0)。
+# 2026-12-20 BL-760 rule2 依 hooks/README.md 第 5 條退場(偵測到卻只出聲 = 假裝有擋;偵測不準就不寫成提醒):
+# 本機 26 份主對話紀錄重播,要拍板的回覆 333 則,這段會提醒 108 則(32%),抽讀 8 則都是中文白話夾檔名 / 指令 / 代號說明,
+# 不是 user 讀不懂的回覆;讀不懂的那種由上面 N15 兩道擋。中文語法夾術語、英文不到 30 字的拍板回覆沒有機器擋,
+# 只靠送出前自查:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「中文人話」。
 exit 0
 }
 
@@ -370,7 +337,7 @@ if grep -q 'propose-cite-skip' <<<"$LAST_REPLY" || grep -qF '撤回 claim' <<<"$
 fi
 
 # Detect claim keywords
-# 2026-12-08(BL-330;規劃 2.B 做法 3,照 /knowledge-prune「只移除有證據的噪音」):比宣稱字之前先拿掉兩種有證據的誤擋 ——
+# 2026-12-08(BL-330;規劃 2.B 做法 3,照 /knowledge-prune「核心前提」):比宣稱字之前先拿掉兩種有證據的誤擋 ——
 #   「說明文字 / 說明文」裡的「明文」(161 一個對話 4 次:第 32、34、40、44 次擋下,句子講的是說明文字,不是「明文規定」);
 #   描述檢查本身的「強制檢查」(161 第 37 次;BL-330「描述用的「強制」被當成規範宣稱」)。
 #   其他寫法照擋:「spec 明文寫了…」「DS 強制 caption 配 muted」(test_check_propose_discipline.sh 兩面對照)。
@@ -429,7 +396,7 @@ exit 0
 #       2026-11-21 PROC-H 起,Stop 的 context 在第一次停下(stop_hook_active 為 false)會走 Stop additionalContext,模型看得到,
 #       續跑中仍只給 user(scripts/lib/provider-hook-output-transport.mjs#formatProviderHookContext);r3 照舊用擋:
 #       沒出處的拍板請求不該在提醒後才補,而且續跑中那一次的提醒模型看不到。
-#       也照 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md:29(偵測 → 警告但 exit 0 = 假 enforcement)。
+#       也照 packages/design-system/ds-canonical/hooks/README.md「新 hook 的 criteria」第 5 條(偵測到卻 exit 0 只出聲 = 假裝有擋;2026-12-20 由 governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md 搬去)。
 #   (2) 範圍:原支只認字面 */planning/*.md|*/reports/*.md|*/handoff/*.md,`handoff-2026-11-12/` 這種目錄名對不上;
 #       改成「任一層目錄名以 planning / report / handoff 開頭」的 .md。提案字眼另收全形冒號「選項：」(原支只收半形)。
 #   (3) 出處:原支只認反引號裡小寫路徑的 .tsx/.ts/.css/.md,引 `AGENTS.md` 或 .mjs/.sh/.json 的行號都算沒附;
@@ -448,7 +415,7 @@ exit 0
 #   工作包 E7 收進共用 helper,與 stop_self_audit.sh、r2 同一份)。helper 只認 type 與 role 一致的紀錄 —— 真實 transcript 每則訊息
 #   另有一份 api-request-blob 副本(role 也是 user / assistant),算進來會把邊界切在本輪中間。不用 r1 中途文字的邊界:那個邊界在
 #   「Stop hook feedback」(isMeta 的 user 紀錄)之後重算,r1 需要這樣(說出口的話收不回來),r3 不行(被擋後要看得到原本那次寫入)。
-# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json:530)
+# 看不到就不判:transcript 讀不到、或找不到使用者訊息(Codex 沒有 versioned transcript:packages/governance/canonical/providers.json 的 codex `transcript`,`stability` = `unstable-opaque`)
 #   → exit 0;解析失敗 → GOVERNANCE_INTEGRITY exit 70,不讀成合格。
 # Escape:檔案前 3 行有 `<!-- @propose-pre-verified: 查過什麼、為何不附出處 -->`(冒號後理由必填;原支不檢查理由,改成擋之後補上),
 #   而且這一輪有寫進去(見 (4):檔頭舊的 escape 不涵蓋本輪新加的提案)。
@@ -662,7 +629,7 @@ for _rule in r1_plain_chinese r2_cite_required r3_planning_doc_cite; do
       # 擋下只認共用出口印的(第一行以 [stop:<id>] 開頭);規則自己印 stderr 再 exit 2 = 繞過出口 → 70(BL-330)
       if [ ! -s "$_stdout" ] && [ -s "$_stderr" ] \
         && ! grep -qF 'GOVERNANCE_INTEGRITY:' "$_stderr" \
-        && head -n 1 "$_stderr" | grep -qE '^\[stop:[A-Za-z0-9-]+\] '; then
+        && grep -qE '^\[stop:[A-Za-z0-9-]+\] ' <<<"$(head -n 1 "$_stderr")"; then
         cat "$_stderr" >&2
         exit 2
       fi

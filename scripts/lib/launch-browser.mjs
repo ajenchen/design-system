@@ -2,7 +2,7 @@
 // Playwright 啟動參數的單一來源
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設 false,畫面照常、play 沒跑;閘 = `scripts/lib/launch-browser.mjs` openStory 的渲染錯誤帳本(render-errored)。」 sha:c12074f12bd1
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#Storybook 版本與匯入路徑 「`throwPlayFunctionExceptions` 預設為 `false`，須由 `openStory` 檢查渲染錯誤，畫面出現不能證明互動測試通過。」
 //
 // **為什麼有這個檔**(2026-09-07):
 // 全 repo 有 20 支以上的腳本各自寫 `chromium.launch({ headless: true })`,
@@ -48,7 +48,7 @@
 
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
@@ -62,6 +62,30 @@ import { uncommittedPaths } from './storybook-static-snapshot.mjs'
 export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 
 /**
+ * 這台裝好的完整版 Google Chrome / Microsoft Edge(audit-consumer-a11y 找不到鎖定版時用的;playwright-runtime.mjs findSystemChromium)的啟動參數:
+ * SANDBOX_ARGS 拿掉 `--single-process`(BL-738,2026-12-19)。`--single-process` 是給 setup 裝的 chromium-headless-shell(舊 headless)在受限沙箱起得來用的;
+ * 完整版 Chrome 的 headless 是新 headless(舊 headless 自 Chrome 132 起只剩獨立的 chrome-headless-shell:https://developer.chrome.com/docs/chromium/headless)。
+ * 有回報新 headless 帶 `--single-process` 會崩(https://github.com/hardkoded/puppeteer-sharp/issues/2512,回報者跑的是 chrome.exe、啟動就崩;維護者說「I think」它比較是
+ * chromium 的旗標、不是 chrome 的,也說「not 100% sure」)—— 這撐得住「完整版 Chrome 不要帶它」,撐不住「帶它會空白頁」。
+ * 錨例:0.1.0-beta.168 整合分支 794ff5b10 的 CI,封閉格(GitHub ubuntu runner 內建 Chrome)帶 SANDBOX_ARGS 開 Chrome,頁面 15 秒內根節點一直是空的、
+ * 沒有任何資源失敗 → INSTRUMENT-FAIL。**空白是否由 `--single-process` 造成是推論、沒有實測**;驗收靠共用安裝驗證 http-closed 格在 GitHub runner 讀回
+ *(registry-install-verification.mjs judgeClosedCellA11y:要印「瀏覽器:這台裝好的 …」與「UI 幾何量到」)。推論錯了也不會靜默:對照頁開不出來 → 那一格紅並指名。
+ * DS repo 本機沙箱(macOS)2026-12-19 實測:Google Chrome 159 與 Chrome for Testing 147 帶不帶 `--single-process` 都起不來(ProcessSingleton),
+ * 拿掉它沒有讓這裡原本起得來的變成起不來;起不來時怎麼判見 audit-consumer-a11y.mjs browserMeasurementPlan(對照頁)。
+ */
+export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
+
+/**
+ * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。launchBrowser 只對這一種再開一次:還沒有頁面、還沒有任何判定,
+ * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
+ * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
+ * 夜間沒有自動重跑,一格要重跑約一小時。每次重開都印 BROWSER-RELAUNCH 與瀏覽器結束的原因;執行器給了檔名就另記一份(browser-gate-markers.mjs)。
+ */
+const CLOSED_WHILE_LAUNCHING = /Target page, context or browser has been closed/
+/** 訊號與結束碼只在 Playwright 錯誤訊息後段的 Browser logs 裡;失敗時只印第一行,所以在這裡挑出來 */
+const browserEndReason = (message) => [...message.matchAll(/<process did exit: ([^>]+)>|(Received signal [\w ]+)/gu)].map(([, exit, signal]) => exit ?? signal).join(';') || '沒有留下訊號或結束碼'
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
@@ -70,7 +94,18 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
  */
 export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
+  const launch = () => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext)
+  let browser
+  try {
+    browser = await launch()
+  } catch (error) {
+    const message = String(error?.message ?? error)
+    if (!CLOSED_WHILE_LAUNCHING.test(message)) throw error
+    const note = `${BROWSER_RELAUNCH_MARKER}: 瀏覽器剛開就自己關掉(${browserEndReason(message)}),再開一次(還沒開任何頁面,什麼都還沒量;再掛一次就照原樣失敗)`
+    console.error(`⚠️  ${note}`)
+    if (process.env[BROWSER_RELAUNCH_LOG_ENV]) appendFileSync(process.env[BROWSER_RELAUNCH_LOG_ENV], `${note}\n`)
+    browser = await launch()
+  }
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)
@@ -98,6 +133,7 @@ export async function launchBrowser(options = {}, { browserType = chromium, ...l
 // 五個標記的值住在 browser-gate-markers.mjs(不載入任何套件;0.1.0-beta.162:direct-run.mjs 從這裡 import 標記,
 // 連帶把 playwright 拉進沒裝套件的排程 job,packaging-canary「Rule-provenance debt due dates」run 47904799887 因此紅)。
 import {
+  BROWSER_RELAUNCH_LOG_ENV, BROWSER_RELAUNCH_MARKER,
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
 } from './browser-gate-markers.mjs'
 export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER }
@@ -107,6 +143,7 @@ export { BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, 
  * (放寬不會造成假綠,只讓慢的機器多等一會兒;M32 第四題)。要跟 openStory 同一個上限的閘 import 這一份,不另寫 30 秒
  * (0.1.0-beta.161 trig2c,BL-279:同值只留一份)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「Playwright 自己的預設等待上限是 30 秒(30000 毫秒)」
 export const STORY_WAIT_CAP_MS = 30_000
 
 // **必需瀏覽器的 lane**(2026-09-25):CI 的瀏覽器 job 裝好 Chromium 就是為了跑這些閘,在那裡起不了瀏覽器
@@ -162,8 +199,8 @@ export async function launchBrowserOrSkip(options = {}, onFailure = {}) {
   }
 }
 
-/** closeBrowsersAtExit 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
-// @value-role: output-cap — 收尾時等瀏覽器自己關掉的上限,等不到就照原 exitCode 結束行程;不是通過與否的判準(判定的 exitCode 在閘的 try 裡設)
+/** closeBrowsersAtExit / closeBrowserBetweenRounds 等瀏覽器自己關掉的上限(毫秒)。正常關閉不到 1 秒;這只是收尾上限,不是判定條件。 */
+// @value-role: output-cap — 收尾時等瀏覽器自己關掉的上限,等不到就照原 exitCode 結束行程,或接著跑下一輪;不是通過與否的判準(判定的 exitCode 在閘的 try 裡設)
 export const BROWSER_CLOSE_CAP_MS = 5_000
 
 /**
@@ -199,6 +236,33 @@ export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_
   await Promise.all([process.stdout, process.stderr].map((stream) => new Promise((flushed) => stream.write('', () => flushed()))))
   exit(process.exitCode)
   return 'exited'
+}
+
+/**
+ * 一支檢查依序開很多次瀏覽器時,**每一輪**的收尾:等它自己關掉,最多等 capMs 就往下走,不結束行程(0.1.0-beta.168)。
+ *
+ * 為什麼:原因同 closeBrowsersAtExit —— 關不掉的瀏覽器每個要等 30 秒,一輪開一個就多等「輪數 × 30 秒」,撞到夜間的單支上限。
+ * 沒關掉的那一個由 Playwright 在 30 秒後強制關;行程先結束的話一起關。
+ * 行程的最後一步用 closeBrowsersAtExit:這個函式不結束行程,最後一輪沒關掉時,自然結束的行程仍要等 Playwright 的計時器。
+ * close() 丟的錯照原樣往外丟(過了時限才丟的不處理)。
+ * 兩面(DS repo 專用):scripts/tests/test-close-browsers-at-exit.mjs。
+ * @param {{ close: () => Promise<unknown> } | null | undefined} browser
+ * @param {{ capMs?: number, log?: (line: string) => void }} [options]
+ * @returns {Promise<'closed' | 'cap'>}
+ */
+export async function closeBrowserBetweenRounds(browser, { capMs = BROWSER_CLOSE_CAP_MS, log = (line) => console.log(line) } = {}) {
+  if (!browser) return 'closed'
+  let timer
+  try {
+    const outcome = await Promise.race([
+      browser.close().then(() => 'closed'),
+      new Promise((resolveCap) => { timer = setTimeout(() => resolveCap('cap'), capMs) }),
+    ])
+    if (outcome === 'cap') log(`· 收尾:這一輪的瀏覽器 ${capMs / 1000} 秒內沒有關掉 —— 不再等,接著往下跑(Playwright 會強制關掉它)`)
+    return outcome
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -396,8 +460,8 @@ export function requireFreshStorybookBuild(staticDir, sources, { hint = '先跑 
 //     pravatar 的 /S)。用 CDP Fetch、**只攔這幾個主機的 Image 請求**:不關 HTTP 快取、不攔其他請求 —— Playwright 的
 //     page.route 兩件都會做(實測:有 route 時 roadmap 捲動期間每一列新頭像都重新請求一次,361 次;沒有 route 時 0 次)。
 //     自然尺寸與 CI 載到真圖時相同、與任何網路無關 —— 給一切**不跟已提交基準圖比**的閘(幾何、行為、效能、同一跑之內的前後比對);
-//   · 'network':照常向遠端要真圖 —— 給**跟已提交基準圖比、寫基準、或給人看**的截圖(visual-audit、story-screenshots、
-//     peoplepicker-baseline):基準圖裡是真圖,換成合成圖等於改基準(R3:要 user 逐張核准)。連不到就是儀器失效,點名網址。
+//   · 'network':照常向遠端要真圖 —— 給**跟已提交基準圖比、寫基準、或給人看**的截圖(visual-audit、story-screenshots):
+//     基準圖裡是真圖,換成合成圖等於改基準(R3:要 user 逐張核准)。連不到就是儀器失效,點名網址。
 // 本機代換只模仿**真站本來就會給的圖**(網址 → 真站行為的模型 demoImageRoute,2026-10-14 逐一以 curl 實測):
 //   · image  → 真站回這個尺寸的圖 → 'local' 回同尺寸合成圖;
 //   · missing → 真站對這種網址回不出圖(404 / 400 / 不是圖)→ 'local' 就地回 404(不放行到網路),兩種取法都判確定性 ——
@@ -445,6 +509,7 @@ export function classifyImageFailure(url, context = {}) {
 
 // ── 示範圖主機的真站行為模型(2026-10-14 以 curl 逐一實測;改模型前先實測,不准推定)──────────────────────────────
 // 本機合成圖的尺寸上限(記憶體):picsum 真站接受到 5000(5000 → 200、5001 → 400),4001–5000 真站有圖但本機不合成 → 照常走網路
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「本機最多合成 4000,超過就走真站,不影響判定(位置是 AI 推導)」
 const DEMO_IMAGE_MAX_EDGE = 4000
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md:46 「**picsum 最大邊長 = 5000**:`/5000` 轉址一次後回 5000 × 5000 的圖;`/5001` 直接回 400。」
 const PICSUM_MAX_EDGE = 5000
@@ -877,7 +942,7 @@ export async function waitForImages(target, options = {}) {
 //
 // **為什麼有這個**(2026-09-25):同一天四支閘各自長出一份「等 story 真的畫完」——
 // focus-geometry-browser-audit(loadStory)、overflow-indicator-containment(settleAndProbe)、
-// field-size-regression-diff(shot 裡的四步等待)、field-view-typography-invariant(gotoStory + waitForFunction)。
+// 舊的欄位尺寸對照工具(shot 裡的四步等待,2026-12-22 由 state-compare.mjs 接手)、量檢視態字級的那一支(gotoStory + waitForFunction,2026-12-23 併進 field-view-font-size-invariant)。
 // 四份判準各不相同(有的看 render phase、有的看 DOM 靜止幾毫秒、有的看影格、有的只看元素出現),
 // 修一份其他三份不會跟著好 —— 正是 M17 禁止的平行實作。現在收成這一支,四支閘都呼叫它。
 //
@@ -1102,6 +1167,7 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
 // 遞迴自我重排的短計時器(輪詢)會讓靜止永遠不成立 → 等滿上限回失敗(儀器失效、點名排隊中的延遲),不會被當成「已經停了」。
 
 /** 計時器帳本的門檻:延遲超過這個值的 setTimeout 不算「這一下的反應」(理由見「計時器帳本」區塊)。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「門檻 2000 毫秒在兩者之間(位置是 AI 推導)」
 export const PENDING_TIMER_HORIZON_MS = 2000
 const PENDING_TIMER_LEDGER_KEY = '__dsPendingTimerLedger__'
 const TIMER_LEDGER_MISSING_REASON = '要求等排隊中的計時器,但這份文件裡沒有計時器帳本(沒用 openStory({ pendingTimers: true }) 開、或沒先 installPendingTimerLedger)—— 證明不了沒有排隊中的反應,不能當成「沒有計時器」'
@@ -1275,6 +1341,22 @@ export async function settleAfterInteraction(target, { frames = 10, capMs = 10_0
   return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null })
 }
 
+/**
+ * 同一份靜止判定,等不到直接丟儀器失效(BL-821:取代「互動之後固定睡 N 毫秒」)。預設連排隊中的短計時器一起等 ——
+ * 「過一段時間再看有沒有反應」也用這一支:沒有計時器在排隊、沒有動畫在跑、連續 frames 格沒變,就是不會再有反應。
+ * 帳本要在互動之前就裝:openStory 帶 pendingTimers: true,或開分頁後先 installPendingTimerLedger(page)。
+ * @param {object} target  Playwright 的 Page 或 Frame
+ * @param {string} [what]  剛做了什麼(寫進錯誤訊息)
+ * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean }} [options]
+ */
+export async function untilSettled(target, what = '互動', { frames = 10, capMs = 10_000, pendingTimers = true } = {}) {
+  const r = await settleAfterInteraction(target, { frames, capMs, pendingTimers })
+  if (r.ok) return r
+  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來${describePendingTimers(r.pendingTimers)}`
+  const url = typeof target.url === 'function' ? target.url() : ''
+  throw new StoryRenderInstrumentError({ storyId: storyIdOf(url) ?? '(畫面)', url, kind: r.timerLedgerMissing ? 'timer-ledger' : 'dom-not-settled', reason: `${what}之後${why}` })
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 截圖前的確定性 —— 「同一個建置、同一台機器、同一個最終畫面,拍兩次逐位元組相同」(2026-10-14)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1400,10 +1482,12 @@ export async function waitForFocusStable(target, { frames = 10, capMs = 10_000 }
 // **為什麼有這兩支**:掃全部 story、逐一點開每個 `[role="combobox"]` 的閘(overlay-footer-gutter、select-all-footer)原本用
 // Playwright 的預設點法 —— 點元素**正中央**,點完指標就停在那裡。那是「點開這個下拉」的代理(M37):正中央剛好是欄位空白處時成立,
 // 正中央落在欄位裡的 Tag 頭像 / 頭像堆疊 / Tag × 上時就不成立 —— 2026-09-30 欄位內搜尋框改成與 Tag 同列後,PeoplePicker
-// 「多人 × 欄位內搜尋」第 3 格高度 60 → 32,正中央變成「Eric Tsai」那顆頭像:按下去焦點與指標都落在頭像上,名片卡(322×374)
+// 「多人 × 欄位內搜尋」第 3 格高度 60 → 32,正中央變成「Eric Tsai」那顆頭像:指標落在頭像上,名片卡(322×374)
 // 打開並蓋住第 4 格,第 4 格點不到(overlay-footer-gutter 兩次全掃都紅在 Timeout;select-all-footer 9 次紅 4 次)。
 // 同一天另一則(「+N 浮出清單移除驗證」)正中央是頭像堆疊的「+N」,指標停在那裡 → 名單卡打開蓋住第 2 格,被默默算成「被遮罩蓋住」而沒量。
-// 產品在 main 上點頭像本來就會開名片卡(實測 main 與分支同一個行為)—— 錯的是量具:點的不是「欄位」,而是欄位裡另一個有自己行為的東西。
+// 當時滑鼠點下去就開卡;2026-12-23 起點下去的焦點不開(hover-card.spec.md「Keyboard 行為」),會開的是**指標停在上面**超過開啟延遲。
+// 兩種仍然實測得到(test-open-story.mjs 的真實對照):停在正中央沒有動;點完留在原地就開下一則,頭像剛好在指標底下。
+// 產品沒有錯 —— 錯的是量具:指標碰的不是「欄位」,而是欄位裡另一個有自己行為的東西。
 //
 // 要保證的性質(逐字):**按下去的那一點,elementFromPoint 是觸發欄位自己(或它裡面沒有自己行為的部分:空白、文字、欄位內輸入框);
 // 不在它裡面任何一個自有行為的東西上(按鈕、連結、Tag、頭像、頭像堆疊 / +N、任何 Radix 觸發點)**;
@@ -1818,7 +1902,7 @@ export async function openStory(page, url, options = {}) {
         if (Date.now() > deadline) {
           throw instrument('requests-timeout', `請求 ${timeoutMs / 1000} 秒未結束:${[...inflight].slice(0, 3).map((r) => describe(r.url())).join(', ')}`)
         }
-        await page.waitForTimeout(50)
+        await page.waitForTimeout(50) // 固定等待:輪詢間隔,等的是請求結束
       }
     }
 

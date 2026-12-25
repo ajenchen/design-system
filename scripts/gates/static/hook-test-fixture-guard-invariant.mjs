@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫、mktemp 後驗非空」 sha:acac421518c5
- * @implements-reviewed 2026-12-13: AGENTS.md「失敗記憶索引」工具靜默陷阱那一格這版加了 zsh 第四種形狀「變數名 `path` 蓋掉 PATH」(0.1.0-beta.163,user 交代;詳情住 historical-bugs.md,格子裡只留形狀、不另寫解法,開場檔字數上限);本處引文那幾個字沒變、意思沒變,判定不用改
+ * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫、mktemp 後驗非空」
  * @gate-contract
  *   保證: hook 測試(packages/design-system/ds-canonical/hooks/tests/*.sh)裡每一個 `mktemp -d` 都存進變數,
  *         而且緊接著的下一個敘述就驗「非空、而且是目錄」,驗不過就 exit 整支測試 —— 空字串永遠沒有機會被拿去 cd / git init / rm
- *   紅: 任一處 `mktemp -d` 沒有緊接防護(或防護只驗非空不驗目錄、用 return 不用 exit、驗的是別的變數、
+ *         而且每一個 mktemp(含檔案型)都帶 `${TMPDIR:-/tmp}/…XXXX` 這種樣板 —— macOS 沙箱裡才跑得起來(BL-603)
+ *   紅: 任一處 mktemp 沒帶樣板、或任一處 `mktemp -d` 沒有緊接防護(或防護只驗非空不驗目錄、用 return 不用 exit、驗的是別的變數、
  *       中間夾了別的敘述、結果沒存進變數)→ 指名 檔案:行號 與變數並紅;selftest 每種壞法各一個合成檔,必須逐一被點名
  *   綠: 全部 `mktemp -d` 都有緊接防護時綠;selftest 的合成檔涵蓋 if 區塊、單行 `||`、同一行 `&&` 接續、
  *       函式單行寫法、以及註解 / 字串 / heredoc / 單引號腳本裡的 `mktemp -d` 字樣(不是程式,不算)—— 必須全部放行
@@ -35,11 +35,10 @@
  *
  * ── 範圍 ──
  *
- * 只管 `mktemp -d`(建 fixture 根目錄的那一種)。檔案型 `mktemp`(擷取 stdout / stderr 用)失敗時,
- * 之後的 `> "$F"` 會直接報錯、寫不出任何東西。2026-11-18 WP-03 反駁複查時全掃:206 處、120 行、59 支檔
- *(量法:對 listHookTestFiles 列出的每支檔,用 maskShellSource 遮掉註解 / 字串 / heredoc 後,
- * 數所有不帶 -d / --directory 旗標的 mktemp 指令),沒有任何一個被拿去當目錄或路徑前綴
- *(`cd "$F"`、`-C "$F"`、`"$F/…"`、`"$F.…"`)。萬一以後有,run-all.sh 的汙染偵測會當場點名。
+ * 緊接防護只管 `mktemp -d`(建 fixture 根目錄的那一種)。檔案型 `mktemp`(擷取 stdout / stderr 用)失敗時,
+ * 之後的 `> "$F"` 會直接報錯、寫不出任何東西;萬一被拿去當路徑前綴,run-all.sh 的汙染偵測會當場點名。
+ * 樣板管每一個 mktemp:macOS 的裸 `mktemp`(與 BSD `-t 前綴`)走 confstr 暫存區、不吃 TMPDIR,沙箱不准寫 ——
+ * 2026-12-22 以前約 270 處裸呼叫,本機沙箱裡整套 hook 測試只能記「沒量到」(BL-603)。
  * 只看會執行的程式:註解、字串字面(含防護訊息裡的「mktemp -d failed」)、單引號腳本、heredoc 內容都不算。
  *
  * 用法:
@@ -143,6 +142,9 @@ export function maskShellSource(source) {
 
 // ── 2. 找出每一個 `mktemp -d` 與它緊接的下一個敘述 ─────────────────────────────
 const DIR_FLAG = /^(?:--directory|-[A-Za-z]*d[A-Za-z]*)$/
+// 帶了樣板(路徑)= 有一個不是旗標、也不是轉向的參數,而且不是 BSD `-t 前綴`(它跟裸 mktemp 一樣走 confstr 暫存區,不吃 TMPDIR)
+const hasTemplate = (args) => !args.some(a => /^-[A-Za-z]*t[A-Za-z]*$/.test(a)) && args.some(a => !a.startsWith('-') && !/^\d*[<>]/.test(a))
+const BARE_REASON = 'mktemp 沒帶樣板 —— macOS 的裸 mktemp 不吃 TMPDIR,在沙箱裡必失敗;寫成 mktemp [-d] "${TMPDIR:-/tmp}/ht.XXXXXXXX"'
 const lineOf = (text, offset) => text.slice(0, offset).split('\n').length
 const escapeName = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -246,8 +248,12 @@ export function scanSource(source, file = '<source>') {
     const at = m.index + m[1].length
     const argsEnd = masked.slice(at + 6).search(/[);&|`\n]/)
     const args = masked.slice(at + 6, argsEnd < 0 ? masked.length : at + 6 + argsEnd).trim().split(/\s+/).filter(Boolean)
-    if (!args.some(a => DIR_FLAG.test(a))) continue
     const line = lineOf(masked, at)
+    const bare = !hasTemplate(args)
+    if (!args.some(a => DIR_FLAG.test(a))) {
+      if (bare) sites.push({ file, line, variable: null, guarded: false, reason: BARE_REASON })
+      continue
+    }
     const lineStart = masked.lastIndexOf('\n', at - 1) + 1
     const before = masked.slice(lineStart, at)
     const assign = /(?:^|[\s;&|({])(?:(?:local|export|readonly|declare(?:\s+-[A-Za-z]+)*)\s+)?([A-Za-z_][A-Za-z0-9_]*)=\s*"?\s*(\$\(|`)\s*$/.exec(before)
@@ -274,8 +280,8 @@ export function scanSource(source, file = '<source>') {
       file,
       line,
       variable,
-      guarded,
-      reason: guarded ? null : describeMissingGuard(guard, variable, source.slice(...span)),
+      guarded: guarded && !bare,
+      reason: !guarded ? describeMissingGuard(guard, variable, source.slice(...span)) : bare ? BARE_REASON : null,
     })
   }
   return sites
@@ -317,13 +323,15 @@ export function scanHookTests(root = ROOT, testDir = join(root, HOOK_TEST_DIR)) 
 
 function report(sites) {
   const bad = sites.filter(s => !s.guarded)
+  const missingGuard = bad.some(s => s.reason !== BARE_REASON)
   const files = new Set(sites.map(s => s.file))
   if (bad.length === 0) {
-    console.log(`✓ hook-test-fixture-guard:${sites.length} 處 mktemp -d(${files.size} 支檔)全部緊接防護`)
+    console.log(`✓ hook-test-fixture-guard:${sites.length} 處 mktemp -d(${files.size} 支檔)全部緊接防護,每個 mktemp 都帶樣板`)
     return 0
   }
-  console.error(`✗ hook-test-fixture-guard:${bad.length} / ${sites.length} 處 mktemp -d 沒有緊接防護(${new Set(bad.map(s => s.file)).size} 支檔)`)
+  console.error(`✗ hook-test-fixture-guard:${bad.length} / ${sites.length} 處 mktemp 沒帶樣板或 mktemp -d 沒有緊接防護(${new Set(bad.map(s => s.file)).size} 支檔)`)
   for (const s of bad) console.error(`  ${s.file}:${s.line}${s.variable ? ` ${s.variable}` : ''} —— ${s.reason}`)
+  if (!missingGuard) return 1
   console.error('  緊接在 mktemp -d 之後加(寫在函式裡也一樣用 exit):')
   console.error('    [ -n "${VAR:-}" ] && [ -d "$VAR" ] || { echo "❌ mktemp -d failed(VAR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }')
   return 1
@@ -334,30 +342,34 @@ const GUARD = (v) => `[ -n "\${${v}:-}" ] && [ -d "$${v}" ] || { echo "❌ mktem
 const SELFTEST_CASES = [
   // 放行(green):各種合法的防護寫法 + 不是程式的 mktemp -d 字樣
   { name: 'green-if-block.sh', expect: [], source: [
-    '#!/bin/bash', 'TMP_DIR=$(mktemp -d)', '# A failed mktemp leaves TMP_DIR empty.', '',
+    '#!/bin/bash', 'TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', '# A failed mktemp leaves TMP_DIR empty.', '',
     'if [ -z "${TMP_DIR:-}" ] || [ ! -d "$TMP_DIR" ]; then', '  echo "❌ mktemp -d failed" >&2', '  exit 1', 'fi', 'cd "$TMP_DIR"'] },
   { name: 'green-one-line.sh', expect: [], source: ['#!/bin/bash', 'FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX" 2>/dev/null || true)"', GUARD('FIXTURE'), 'git -C "$FIXTURE" init -q'] },
   { name: 'green-same-line-chain.sh', expect: [], source: ['#!/bin/bash', 'FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/t.XXXXXX") && [ -n "$FAULT_DIR" ] && [ -d "$FAULT_DIR" ] \\', '  || { echo "SUB-FAIL: mktemp -d failed"; exit 1; }'] },
-  { name: 'green-function-one-liner.sh', expect: [], source: ['#!/bin/bash', `setup() { TMP=$(mktemp -d); ${GUARD('TMP')}; mkdir -p "$TMP/.claude/hooks"; }`, 'setup'] },
-  { name: 'green-local-and-dt.sh', expect: [], source: ['#!/bin/bash', 'make() {', '  local D=$(mktemp -dt fixture)', `  ${GUARD('D')}`, '  echo "$D"', '}'] },
+  { name: 'green-function-one-liner.sh', expect: [], source: ['#!/bin/bash', `setup() { TMP=$(mktemp -d "\${TMPDIR:-/tmp}/x.XXXXXX"); ${GUARD('TMP')}; mkdir -p "$TMP/.claude/hooks"; }`, 'setup'] },
+  { name: 'green-local-and-dt.sh', expect: [], source: ['#!/bin/bash', 'make() {', '  local D=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', `  ${GUARD('D')}`, '  echo "$D"', '}'] },
   { name: 'green-not-code.sh', expect: [], source: [
-    '#!/bin/bash', '# TMP=$(mktemp -d) 只是註解', 'echo "❌ mktemp -d failed(TMPDIR=${TMPDIR:-unset})"',
+    '#!/bin/bash', '# TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX") 只是註解', 'echo "❌ mktemp -d failed(TMPDIR=${TMPDIR:-unset})"',
     "awk '", '  /x/ { system("mktemp -d") }', "'", 'cat > "$OUT" <<\'EOF\'', 'X=$(mktemp -d)', 'cd "$X"', 'EOF',
-    'STDOUT=$(mktemp); STDERR=$(mktemp)'] },
+    'STDOUT=$(mktemp "${TMPDIR:-/tmp}/x.XXXXXX"); STDERR=$(mktemp "$OUT/err.XXXXXX")'] },
   // 必紅(red):每一種壞法一個檔,必須指名到那一行與變數
-  { name: 'red-unguarded.sh', expect: [[2, 'TMP_DIR']], source: ['#!/bin/bash', 'TMP_DIR=$(mktemp -d)', 'trap \'rm -rf "$TMP_DIR"\' EXIT', 'git -C "$TMP_DIR" init -q'] },
-  { name: 'red-only-nonempty.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', '[ -n "$TMP" ] || exit 1'] },
-  { name: 'red-return-in-function.sh', expect: [[3, 'TMP']], source: ['#!/bin/bash', 'setup() {', '  TMP=$(mktemp -d)', '  [ -n "$TMP" ] && [ -d "$TMP" ] || return 1', '}'] },
-  { name: 'red-subshell-exit.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', '[ -n "$TMP" ] && [ -d "$TMP" ] || ( echo "mktemp -d failed" >&2; exit 1 )', 'cd "$TMP"'] },
-  { name: 'red-exit-zero.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', 'if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then echo "skip"; exit 0; fi'] },
-  { name: 'red-bare-exit.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', '[ -n "$TMP" ] && [ -d "$TMP" ] || { echo "no fixture"; exit; }'] },
+  { name: 'red-unguarded.sh', expect: [[2, 'TMP_DIR']], source: ['#!/bin/bash', 'TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', 'trap \'rm -rf "$TMP_DIR"\' EXIT', 'git -C "$TMP_DIR" init -q'] },
+  { name: 'red-only-nonempty.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', '[ -n "$TMP" ] || exit 1'] },
+  { name: 'red-return-in-function.sh', expect: [[3, 'TMP']], source: ['#!/bin/bash', 'setup() {', '  TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', '  [ -n "$TMP" ] && [ -d "$TMP" ] || return 1', '}'] },
+  { name: 'red-subshell-exit.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', '[ -n "$TMP" ] && [ -d "$TMP" ] || ( echo "mktemp -d failed" >&2; exit 1 )', 'cd "$TMP"'] },
+  { name: 'red-exit-zero.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', 'if [ -z "$TMP" ] || [ ! -d "$TMP" ]; then echo "skip"; exit 0; fi'] },
+  { name: 'red-bare-exit.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', '[ -n "$TMP" ] && [ -d "$TMP" ] || { echo "no fixture"; exit; }'] },
   // A 的下一個敘述是 B 的 mktemp(兩個一起建、再一起驗 = A 在被驗之前就已經可以被用掉);B 的下一個敘述驗的是 A
-  { name: 'red-other-variable.sh', expect: [[2, 'A'], [3, 'B']], source: ['#!/bin/bash', 'A=$(mktemp -d)', 'B=$(mktemp -d)', GUARD('A'), GUARD('B')] },
-  { name: 'red-statement-in-between.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', 'mkdir -p "$TMP/x"', GUARD('TMP')] },
-  { name: 'red-cd-or-exit.sh', expect: [[2, 'TMP_PROJ']], source: ['#!/bin/bash', 'TMP_PROJ=$(mktemp -d)', 'cd "$TMP_PROJ" || exit 1', 'git init --quiet'] },
-  { name: 'red-inline-next-command.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d); mkdir -p "$TMP/packages"'] },
-  { name: 'red-unassigned.sh', expect: [[2, null]], source: ['#!/bin/bash', 'cd "$(mktemp -d)" && git init -q'] },
-  { name: 'red-local-combined-flag.sh', expect: [[3, 'D']], source: ['#!/bin/bash', 'f() {', '  local D=$(mktemp -qd)', '  touch "$D/x"', '}'] },
+  { name: 'red-other-variable.sh', expect: [[2, 'A'], [3, 'B']], source: ['#!/bin/bash', 'A=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', 'B=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', GUARD('A'), GUARD('B')] },
+  { name: 'red-statement-in-between.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', 'mkdir -p "$TMP/x"', GUARD('TMP')] },
+  { name: 'red-cd-or-exit.sh', expect: [[2, 'TMP_PROJ']], source: ['#!/bin/bash', 'TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")', 'cd "$TMP_PROJ" || exit 1', 'git init --quiet'] },
+  { name: 'red-inline-next-command.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX"); mkdir -p "$TMP/packages"'] },
+  { name: 'red-unassigned.sh', expect: [[2, null]], source: ['#!/bin/bash', 'cd "$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX")" && git init -q'] },
+  { name: 'red-local-combined-flag.sh', expect: [[3, 'D']], source: ['#!/bin/bash', 'f() {', '  local D=$(mktemp -qd "${TMPDIR:-/tmp}/x.XXXXXX")', '  touch "$D/x"', '}'] },
+  // BL-603:沒帶樣板 —— macOS 沙箱裡必失敗(不吃 TMPDIR);防護寫得再好也只是把整支測試結束掉。檔案型 mktemp 同罪
+  { name: 'red-bare-guarded.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -d)', GUARD('TMP')] },
+  { name: 'red-bare-file.sh', expect: [[2, null], [2, null]], source: ['#!/bin/bash', 'OUT=$(mktemp); ERR=$(mktemp 2>/dev/null)'] },
+  { name: 'red-bsd-prefix.sh', expect: [[2, 'TMP']], source: ['#!/bin/bash', 'TMP=$(mktemp -dt fixture)', GUARD('TMP')] },
 ]
 
 function selftest() {

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**底色不換,在上面疊一層**:`hover:bg-interaction-hover` / `active:bg-interaction-active`」 sha:52f467f2596a
- * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**借用別的底色的配對一律禁止**(例:有底色的元素換成透明底專用的 `--neutral-hover`)。」 sha:52f467f2596a
- * @implements-reviewed 2026-12-12: 段內「命名 › Tailwind 轉接不改名」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**底色不換,在上面疊一層**:`hover:bg-interaction-hover` / `active:bg-interaction-active`」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Hover 換色配對總則 「**借用別的底色的配對一律禁止**(例:有底色的元素換成透明底專用的 `--neutral-hover`)。」
  * @gate-contract
  *   保證: 同一個元素的 class 組合裡,同一型態內滑過 / 按住時的底色回饋必須是「這個元素自己靜止底色」的那一種 ——
  *         (a) 靜止底是「底」(--canvas / --surface / --surface-raised)→ 底色不換,疊 `bg-interaction-hover` / `-active`(2026-09-25 B8);
@@ -14,7 +13,7 @@
  *       「巢狀 hover 借透明底配對」「CSS :hover 借用」「底按住換成 --neutral-active」「疊層疊在 secondary / 透明 / surface-strong 上」
  *       「滑過疊按住那一層」「手刻 arbitrary 疊層」等合成違規,各自必須指名紅;單檔模式(--file)判到 0 組 = 沒有證據(紅),不印 ✓
  *   綠: 現行 calendar.tsx 同一段必須 0 筆;selftest 的合法寫法(配對、釘住、選中列以 !selected 守衛排除、三元互斥分支、cva 不同 variant 互斥、
- *        twMerge 後寫者勝、色相 hover 配 step-6、巢狀 hover 沿用同一對、區域變數不判、帶透明度修飾不判、「底」疊一層、
+ *        twMerge 後寫者勝、色相 hover 配 step-6、巢狀 hover 沿用同一對、區域變數不判、填色帶透明度修飾不判、「底」疊一層(帶透明度也一樣)、
  *        疊層與底色 class 分屬不同 twMerge 群組互不蓋掉、secondary 配自己的 -hover / -active)必須全部 0 筆;
  *        全樹掃描判到 0 組 = 儀器失效(紅),不讀成通過;純靜態分析、不讀時間也不開瀏覽器,重複跑結果相同
  */
@@ -60,8 +59,8 @@
 //      (型態切換 —— 例 `data-[state=on]:` 已按下 —— 是另一個型態,各自有自己的靜止底;本閘只比同一型態內的一對,B8 範圍)
 //   4. 只判底色(bg 的 background-color 與「底」疊層)。文字與邊框的滑過不在本閘範圍。
 //
-// 不判(會印出件數,不當成通過):靜止底或滑過值是區域 CSS 變數(例 Tag 的 --tag-dismiss-hover)、帶透明度修飾
-//(例 Carousel 圓點 `bg-on-emphasis/60`,底色換不掉的圖片疊層,carousel.spec.md 有明文)、任意色值;
+// 不判(會印出件數,不當成通過):靜止底或滑過值是區域 CSS 變數(例 Tag 的 --tag-dismiss-hover)、帶透明度修飾的填色
+//(例 `bg-on-emphasis/60`)、任意色值;「底」帶透明度照判(例 Carousel 疊在照片上的箭頭 `bg-surface-raised/85`,color.spec.md「Surface 分層」);
 // 以及組合裡看不到靜止底、滑過值又不是透明底配對的情形(靜止底寫在別的變數裡,靜態分析看不到;疊層同理 ——
 // 疊層本來就是給有底色的元素用,組合裡一個靜止底都看不到時列入「看不到靜止底」;看得到但只在某些情況成立時,
 // 不成立的那一支照「透明」判,所以條件式的 `isForm && 'bg-surface'` + 無條件疊層會紅)。
@@ -76,7 +75,9 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { splitVariants } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(REPO, 'packages/design-system/src')
@@ -89,7 +90,7 @@ const BASELINE = join(REPO, 'scripts/data/hover-own-pair-baseline.json')
 /** 取出 CSS 內所有 `--name: value;` 定義(同名多處時保留第一個 = 淺色 / 預設值) */
 function readDefinitions(css) {
   const out = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const m of stripped.matchAll(/(--[A-Za-z0-9_-]+)\s*:\s*([^;]+);/g)) {
     if (!out.has(m[1])) out.set(m[1], m[2].trim())
   }
@@ -99,7 +100,7 @@ function readDefinitions(css) {
 /** `@theme inline { --color-NAME: var(--TOKEN) }` → utility 色名 NAME → token --TOKEN */
 function readBridge(css) {
   const bridge = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const block of stripped.matchAll(/@theme(?:\s+inline)?\s*\{([^}]*)\}/g)) {
     for (const m of block[1].matchAll(/--color-([A-Za-z0-9_-]+)\s*:\s*([^;]+);/g)) {
       const target = m[2].trim().match(/^var\((--[A-Za-z0-9_-]+)\)$/)
@@ -119,7 +120,7 @@ export const BASE_SURFACES = ['--canvas', '--surface', '--surface-raised']
 /** `@utility NAME { background-image: linear-gradient(var(--T), var(--T)); }` → NAME → { token, level } */
 function readLayers(css) {
   const layers = new Map()
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const stripped = maskComments(css, { kind: 'css' })
   for (const m of stripped.matchAll(/@utility\s+([A-Za-z0-9_-]+)\s*\{([^}]*)\}/g)) {
     const g = m[2].match(/background-image\s*:\s*linear-gradient\(\s*var\((--[A-Za-z0-9_-]+)\)\s*,\s*var\(\1\)\s*\)\s*;?/)
     if (!g) continue
@@ -189,19 +190,6 @@ const isHoverish = (seg) => HOVERISH.some((re) => re.test(seg))
 /** 按住類前綴(只認 `active`;`group-active` 之類不在 DS 用法裡,不猜) */
 const isPressish = (seg) => seg === 'active'
 
-/** 依 `:` 切變體前綴,略過 [] 與 () 內的冒號 */
-function splitVariants(cls) {
-  const parts = []
-  let depth = 0, cur = ''
-  for (const ch of cls) {
-    if (ch === '[' || ch === '(') depth++
-    else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1)
-    if (ch === ':' && depth === 0) { parts.push(cur); cur = '' } else cur += ch
-  }
-  parts.push(cur)
-  return parts
-}
-
 /**
  * 解析一個 class。回 null = 不是底色 class。
  * @returns {{ raw:string, segs:string[], state:'hover'|'press'|null, hoverish:boolean, rest:string[], group:'color'|'image',
@@ -210,13 +198,12 @@ function splitVariants(cls) {
  *   group:twMerge 群組 —— 底色 = color;「底」疊層寫的是 background-image = image(lib/utils.ts 登記在 bg-image)
  */
 function parseBgClass(cls, table) {
-  const parts = splitVariants(cls)
-  let util = parts.pop()
-  if (!util) return null
-  util = util.replace(/^!/, '').replace(/!$/, '')
+  const { variants, utility } = splitVariants(cls)
+  if (!utility) return null
+  const util = utility.replace(/^!|!$/g, '')
   if (!util.startsWith('bg-')) return null
   const name = util.slice(3)
-  const segs = parts.filter(Boolean)
+  const segs = variants.filter(Boolean)
   const hoverish = segs.some(isHoverish)
   const state = hoverish ? 'hover' : segs.some(isPressish) ? 'press' : null
   const rest = segs.filter((s) => !isHoverish(s) && !isPressish(s)).sort()
@@ -229,7 +216,10 @@ function parseBgClass(cls, table) {
   }
   let token = null, kind = 'unknown'
   if (name === 'transparent') { kind = 'transparent' }
-  else if (name.includes('/')) { kind = 'unknown' }                          // 帶透明度修飾:底色換不掉的疊層(不判)
+  else if (name.includes('/')) {                                             // 帶透明度修飾:「底」照判(半透明仍是那一層的底),其他不判
+    const base = table.bridge.get(name.slice(0, name.indexOf('/')))
+    if (BASE_SURFACES.includes(base)) { token = base; kind = 'token' }
+  }
   else if (name.startsWith('[')) {
     const v = name.match(/^\[var\((--[A-Za-z0-9_-]+)(?:,[^\]]*)?\)\]$/)
     if (v && table.defined.has(v[1])) { token = v[1]; kind = 'token' }       // 未定義 = 區域變數(不判)
@@ -532,7 +522,7 @@ export function scanSource(source, path, table) {
 
 /** 掃 CSS:`sel:hover { background(-color): var(--T) }` 對照同一個 selector 的靜止底 */
 export function scanCss(css, path, table) {
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+  const stripped = maskComments(css, { kind: 'css' })
   const rules = []
   for (const m of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const bg = m[2].match(/background(?:-color)?\s*:\s*([^;]+);?/)
@@ -626,8 +616,8 @@ export function selftest(table, log = console.log) {
     ['色相淡底 step-1 滑過配同色 step-2(月曆事件方塊,2026-09-26)', `const a = 'bg-[var(--color-blue-1)] hover:bg-[var(--color-blue-2)]'`, 0],
     ['色相淡底滑過換到別的色相', `const a = 'bg-[var(--color-blue-1)] hover:bg-[var(--color-red-2)]'`, 1, /--color-red-1/],
     ['區域變數不判(Tag dismiss)', `const a = 'bg-transparent group-hover/action:bg-[var(--tag-dismiss-hover)]'`, 0],
-    ['帶透明度修飾不判(圖片上的圓點)', `const a = 'bg-on-emphasis/60 hover:bg-on-emphasis/80'`, 0],
-    ['--surface-strong 配自己的 -hover(person-display)', `const a = ['bg-surface-strong text-on-emphasis-dark hover:bg-surface-strong-hover'].join(' ')`, 0],
+    ['填色帶透明度修飾不判', `const a = 'bg-on-emphasis/60 hover:bg-on-emphasis/80'`, 0],
+    ['--surface-strong 配自己的 -hover', `const a = ['bg-surface-strong text-foreground hover:bg-surface-strong-hover'].join(' ')`, 0],
     ['--scrollbar-thumb 配自己的 -hover(scroll-area)', `const a = cn('bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')`, 0],
     ['巢狀 hover(指到兄弟動作鈕時宿主保留自己的配對,sidebar 的形狀)', `const v = cva(['hover:bg-neutral-hover', '[@media(hover:hover)]:[&:where(:has(~[data-sidebar=menu-action]:hover))]:bg-neutral-hover'])`, 0],
     ['巢狀 hover 借透明底配對(宿主有自己的底色)', `const v = cn('bg-secondary', '[@media(hover:hover)]:[&:where(:has(~[data-x]:hover))]:bg-neutral-hover')`, 1, /--secondary/],
@@ -644,7 +634,9 @@ export function selftest(table, log = console.log) {
     ['secondary 滑過借透明底配對(FileItem 小膠囊的形狀,深色變暗)', `const a = cn('bg-secondary hover:bg-neutral-hover')`, 1, /--secondary-hover/],
     ['已按下型態的填色滑過改疊層(要換自己的 -selected-hover)', `const a = cn('data-[state=on]:bg-neutral-selected data-[state=on]:hover:bg-interaction-hover')`, 1, /--neutral-selected-hover/],
     ['手刻的疊層(arbitrary linear-gradient)→ 改用具名 utility', `const a = cn('bg-surface hover:bg-[image:linear-gradient(var(--neutral-hover),var(--neutral-hover))]')`, 1, /具名 utility/],
+    ['「底」帶透明度,滑過仍不准直接換成 --neutral-hover(照片上的箭頭)', `const a = cn('bg-surface-raised/85 hover:bg-neutral-hover')`, 1, /bg-interaction-hover/],
     // 必須綠
+    ['「底」帶透明度,滑過 / 按住疊一層(照片上的箭頭)', `const a = cn('bg-surface-raised/85 hover:bg-interaction-hover active:bg-interaction-active')`, 0],
     ['「底」滑過 / 按住疊一層(B8)', `const a = cn('bg-surface hover:bg-interaction-hover active:bg-interaction-active')`, 0],
     ['浮層底(surface-raised)滑過與開啟中疊一層', `const a = cn('bg-surface-raised hover:bg-interaction-hover data-[state=open]:bg-interaction-hover')`, 0],
     ['secondary 配自己的 -hover / -active', `const a = cn('bg-secondary hover:bg-secondary-hover active:bg-secondary-active')`, 0],

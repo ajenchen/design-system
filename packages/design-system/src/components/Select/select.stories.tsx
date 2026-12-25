@@ -1,14 +1,9 @@
-// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions
-// (per .claude/references/story-baseline-registry.json#DataTable)
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
 import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
-import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
-import { DataTable } from '@/design-system/components/DataTable/data-table'
-import '@/design-system/components/DataTable/column-types'
-import { CATEGORY_OPTIONS as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
+import { STORAGE_BINS } from '@/design-system/stories-helpers/data/storage-bins'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WORK_ITEM_STATUSES, WORK_ITEM_TYPES, workItemTypeBadge } from '@/design-system/stories-helpers/scene/work-item-type'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -19,21 +14,76 @@ const statusOptions: SelectOption[] = [
   { value: 'out_of_stock', label: 'Out of stock', tagVariant: 'red' },
 ]
 
+// 同設計原則頁的商品分類
+const categoryOptions: SelectOption[] = [
+  { value: 'electronics', label: 'Electronics' },
+  { value: 'furniture', label: 'Furniture' },
+  { value: 'food', label: 'Food' },
+]
+
 const meta: Meta<typeof Select> = {
   title: 'Design System/Components/Select/展示',
   component: Select,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '從預先定義的選項中選取單一值，支援清除、建立與檢視模式。選項數量適中且不需同時比較時使用；需要搜尋或多選時改用 Combobox。' } },
+    docs: { description: { component: '從一份清單選一個值。選項多，或名稱是編號時開搜尋。要保留多個值時用 Combobox。' } },
   },
 }
 
 export default meta
 type Story = StoryObj<typeof Select>
 
+function SelectErrorExample() {
+  const [value, setValue] = React.useState('')
+  return (
+    <Field required invalid={!value} className="max-w-xs">
+      <FieldLabel>出貨倉庫</FieldLabel>
+      <Select
+        options={[
+          { value: 'taipei', label: '台北倉' },
+          { value: 'taichung', label: '台中倉' },
+          { value: 'kaohsiung', label: '高雄倉' },
+        ]}
+        value={value}
+        onChange={setValue}
+        placeholder="選擇出貨倉庫"
+        aria-label="出貨倉庫"
+      />
+      {!value && <FieldError>請選擇出貨倉庫</FieldError>}
+    </Field>
+  )
+}
+
+/* ── 可清除(可以留空的欄位才給清除鈕;必填的沒選就標出錯誤)── */
+export const Clearable: Story = {
+  name: '可清除',
+  parameters: { docs: { description: { story: '按右側的 × 會回到「選擇狀態」，清單開著也一起收起；多選欄位清空後清單留著，可以接著選。必填的出貨倉庫還沒選，所以標出錯誤；選了就消失。' } } },
+  render: () => {
+    const [value, setValue] = React.useState<string>('in_stock')
+    return (
+      <ExampleStack className="max-w-xs">
+        <ExampleSection title="可以留空">
+          <Select aria-label="庫存狀態"
+            options={statusOptions}
+            value={value}
+            onChange={setValue}
+            clearable
+            placeholder="選擇狀態"
+          />
+        </ExampleSection>
+        <ExampleSection title="必填">
+          <SelectErrorExample />
+        </ExampleSection>
+      </ExampleStack>
+    )
+  },
+}
+
 /* ── 四模式 ── */
+// 量測用:readonly-focus-pointer、row-suffix-first-line、virtual-cursor-modality、field-open-border、select-tab-leave 與 visual-assertions.json 都開這一則。讀者看 Field 展示「四種模式怎麼選」。
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => {
     const [value, setValue] = React.useState('in_stock')
     return (
@@ -58,133 +108,111 @@ export const Modes: Story = {
   },
 }
 
-function SelectErrorExample() {
-  const [value, setValue] = React.useState('')
-  return (
-    <Field required invalid={!value} className="max-w-xs">
-      <FieldLabel>出貨倉庫</FieldLabel>
-      <Select
-        options={[
-          { value: 'taipei', label: '台北倉' },
-          { value: 'taichung', label: '台中倉' },
-          { value: 'kaohsiung', label: '高雄倉' },
-        ]}
-        value={value}
-        onChange={setValue}
-        placeholder="選擇出貨倉庫"
-        aria-label="出貨倉庫"
-      />
-      {!value && <FieldError>請選擇出貨倉庫</FieldError>}
-    </Field>
-  )
-}
-
+// 量測用:field-open-border-invariant 量出錯時打開清單的框色。讀者看上面「可清除」的必填那一段。
 export const WithError: Story = {
   name: '驗證錯誤',
+  tags: ['test-only'],
   render: () => <SelectErrorExample />,
 }
 
-/* ── 寬度軸 hug(任務詳情 metadata)── */
+/* ── 寬度:撐滿 / 貼合內容 / 固定(選法:Field/field-controls.spec.md「寬度軸」)── */
 export const HugWidth: Story = {
-  name: '寬度貼合內容(詳情欄)',
+  name: '寬度貼合內容',
+  parameters: { docs: { description: { story: '標題旁的一格貼合內容，改選 Out of stock 只有它跟著變寬，打開的清單仍有最小寬度。篩選列給固定寬度，各格才一樣寬。表單直欄與表格格子撐滿容器，左右才對得齊，這也是預設。' } } },
   render: () => {
-    const [status, setStatus] = React.useState('in_stock')
-    const [priority, setPriority] = React.useState('medium')
+    const [view, setView] = React.useState('in_stock')
+    const [filter, setFilter] = React.useState({ status: 'low_stock', category: 'electronics' })
+    const [form, setForm] = React.useState({ status: 'in_stock', category: 'furniture' })
     return (
-      // 任務詳情右欄場景:label 上、hug 寬 select 下 — 框線互動與一般 field 完全相同,只有寬度依 value 收縮
-      <div className="flex w-72 flex-col gap-[var(--layout-space-loose)]">
-        <Field>
-          <FieldLabel>Status</FieldLabel>
-          <Select width="hug" size="sm" options={statusOptions} value={status} onChange={setStatus} aria-label="Status(hug width demo)" />
-        </Field>
-        <Field>
-          <FieldLabel>Priority</FieldLabel>
-          <Select
-            width="hug"
-            size="sm"
-            options={[
-              { value: 'high', label: 'High' },
-              { value: 'medium', label: 'Medium' },
-              { value: 'low', label: 'Low' },
-            ]}
-            value={priority}
-            onChange={setPriority}
-            aria-label="Priority(hug width demo)"
-          />
-        </Field>
-      </div>
+      <ExampleStack className="max-w-md">{/* width-container-allow: 有說明文字的範例排版欄 —— 用 ExampleStack 疊標題旁、篩選列、表單三段範例,欄寬是文件排版,不是表單的最大寬 */}
+        <ExampleSection title="標題旁，貼合內容">
+          <div className="flex items-center justify-between gap-[var(--layout-space-tight)]">
+            <h4 className="text-body-lg font-medium text-foreground">商品清單</h4>
+            <Select width="hug" size="sm" options={statusOptions} value={view} onChange={setView} aria-label="顯示的庫存狀態" />
+          </div>
+        </ExampleSection>
+        <ExampleSection title="篩選列，固定寬度">
+          <div className="flex flex-wrap gap-[var(--layout-space-tight)]">
+            <Select width={160} size="sm" options={statusOptions} value={filter.status} onChange={(status) => setFilter((f) => ({ ...f, status }))} aria-label="篩選庫存狀態" />
+            <Select width={160} size="sm" options={categoryOptions} value={filter.category} onChange={(category) => setFilter((f) => ({ ...f, category }))} aria-label="篩選商品分類" />
+          </div>
+        </ExampleSection>
+        <ExampleSection title="表單，撐滿容器">
+          <FieldGroup>
+            <Field>
+              <FieldLabel>商品分類</FieldLabel>
+              <Select options={categoryOptions} value={form.category} onChange={(category) => setForm((f) => ({ ...f, category }))} />
+            </Field>
+            <Field>
+              <FieldLabel>庫存狀態</FieldLabel>
+              <Select options={statusOptions} value={form.status} onChange={(status) => setForm((f) => ({ ...f, status }))} />
+            </Field>
+          </FieldGroup>
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }
 
-// @story-history: DisplayMode(plain/tag × edit/readonly)retired 2026-07-17 per audit Dim 24 —
-//   為 anatomy.stories.tsx ColorMatrix(plain/tag × edit/readonly/disabled 完整矩陣)的嚴格子集;
-//   plain vs tag 的選用原則另由 principles.stories.tsx DisplayModeRule 承載。展示版無新增約束
-//   (earn-existence 2-test 雙 NO)→ retire。display 模式 canonical home = anatomy ColorMatrix + principles DisplayModeRule。
-
-/* ── 尺寸與 Button 對齊 ── */
-const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
-export const SizeAlignment: Story = {
-  name: '三種尺寸',
-  // 只放 Select 本身(稽核 L073 / L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
-  render: () => {
-    const [sm, setSm] = React.useState('in_stock')
-    const [md, setMd] = React.useState('in_stock')
-    const [lg, setLg] = React.useState('in_stock')
-    const states: Record<string, [string, (v: string) => void]> = { sm: [sm, setSm], md: [md, setMd], lg: [lg, setLg] }
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
-        {(['sm', 'md', 'lg'] as const).map(size => (
-          <Select key={size} aria-label={`庫存狀態(${SIZE_NAME[size]}尺寸)`} size={size} options={statusOptions} value={states[size][0]} onChange={states[size][1]} className="max-w-xs" />
-        ))}
-      </div>
-    )
-  },
+/* ── 搜尋 ── */
+const countryOptions = [
+  { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
+  { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
+  { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
+  { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
+  { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
+]
+// 選項上看不到、但使用者會拿來找的字:英文名(國碼就是選項的 value)
+const COUNTRY_ENGLISH_NAMES: Record<string, string> = {
+  tw: 'Taiwan', jp: 'Japan', us: 'United States', gb: 'United Kingdom', de: 'Germany', fr: 'France', kr: 'South Korea', sg: 'Singapore', au: 'Australia', ca: 'Canada',
 }
-
-/* ── 可清除 ── */
-export const Clearable: Story = {
-  name: '可清除',
-  parameters: { docs: { description: { story: '有值時右側出現清除按鈕,按一下清空。' } } },
-  render: () => {
-    const [value, setValue] = React.useState<string>('in_stock')
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <Select aria-label="庫存狀態"
-          options={statusOptions}
-          value={value}
-          onChange={setValue}
-          clearable
-          placeholder="選擇狀態"
-        />
-      </div>
-    )
-  },
-}
-
-/* ── 搜尋（Combobox 模式）── */
 export const Searchable: Story = {
   name: '搜尋',
-  parameters: { docs: { description: { story: '點開後欄位變成搜尋框,打字就篩選選項。' } } },
+  parameters: { docs: { description: { story: '直接在欄位裡打字找。在「國家」輸入「國」縮小清單，選一個國家後清單收起，打的字也清掉。輸入沒有的名稱，清單只剩一列「沒有選項」。出貨單常從國外訂單抄國名，所以「收件國家」多比英文名和國碼，輸入「Japan」或「jp」也找得到日本。多選時搜尋框可以放在選單或欄位裡，兩種的差別見 Combobox。' } } },
   render: () => {
     const [value, setValue] = React.useState<string>('')
-    const manyOptions = [
-      { value: 'tw', label: '台灣' }, { value: 'jp', label: '日本' },
-      { value: 'us', label: '美國' }, { value: 'gb', label: '英國' },
-      { value: 'de', label: '德國' }, { value: 'fr', label: '法國' },
-      { value: 'kr', label: '韓國' }, { value: 'sg', label: '新加坡' },
-      { value: 'au', label: '澳洲' }, { value: 'ca', label: '加拿大' },
-    ]
+    const [shipTo, setShipTo] = React.useState<string>('')
+    return (
+      <ExampleStack className="max-w-xs">
+        <ExampleSection title="比選項上的字">
+          <Select aria-label="國家" options={countryOptions} value={value} onChange={setValue} searchable clearable placeholder="選擇國家…" />
+        </ExampleSection>
+        <ExampleSection title="也比英文名和國碼">
+          <Select
+            aria-label="收件國家"
+            options={countryOptions}
+            value={shipTo}
+            onChange={setShipTo}
+            searchable
+            clearable
+            placeholder="選擇收件國家…"
+            filterOption={(option, search) =>
+              option.label.includes(search) ||
+              option.value === search.toLowerCase() ||
+              COUNTRY_ENGLISH_NAMES[option.value].toLowerCase().startsWith(search.toLowerCase())
+            }
+          />
+        </ExampleSection>
+      </ExampleStack>
+    )
+  },
+}
+
+/* ── 上千個選項(virtualScroll,BL-505)── */
+export const ThousandsOfOptions: Story = {
+  name: '上千個選項',
+  parameters: { docs: { description: { story: '3000 個貨位只畫看得到的那幾列，打開和打字都不會卡。清單這麼長一定要能搜尋，輸入「冷凍區 07」就只剩那一排。按鈕打開的選單項目上千時，做法相同。' } } },
+  render: () => {
+    const [value, setValue] = React.useState<string>('常溫-10-05-2')
     return (
       <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-xs">
-        <Select aria-label="國家"
-          options={manyOptions}
+        <Select aria-label="上架貨位"
+          options={STORAGE_BINS}
           value={value}
           onChange={setValue}
           searchable
-          clearable
-          placeholder="選擇國家…"
+          virtualScroll
+          placeholder="選擇貨位…"
         />
       </div>
     )
@@ -194,7 +222,7 @@ export const Searchable: Story = {
 /* ── Creatable(搜尋 + 建立新選項）── */
 export const Creatable: Story = {
   name: '建立新選項',
-  parameters: { docs: { description: { story: '搜尋不到既有標籤時,選單底部出現「直接使用「…」」那一列,點一下就新增並選取。' } } },
+  parameters: { docs: { description: { story: '輸入「Research」，再選清單底部的新增列。新標籤會加入選項並成為目前的值，清單隨即收起。' } } },
   render: () => {
     const [labels, setLabels] = React.useState([
       { value: 'bug', label: 'Bug' },
@@ -233,9 +261,10 @@ const currencyOptions = [
   { value: 'gbp', label: 'GBP 英鎊' },
 ]
 
+// 量測用:menu-message-row-invariant 量「載入選項中」那一列。讀者看 SelectMenu 展示「選項狀態」。
 export const LoadingFirstOpen: Story = {
-  name: '選項載入中(首次開啟)',
-  parameters: { docs: { description: { story: 'Stripe 付款設定的「結算幣別」第一次展開,幣別清單還沒從後端回來:選單裡只有一列「載入選項中」訊息列,與一筆結果等高;觸發點不轉圈(選項載入的指示只在選單內,觸發點的轉圈留給「這個值正在處理」)。' } } },
+  name: '首次開啟時載入選項',
+  tags: ['test-only'],
   render: () => (
     <div className="max-w-xs">
       <Select options={[]} defaultValue={null} searchable optionsLoading defaultOpen placeholder="選擇結算幣別…" aria-label="結算幣別(首次載入)" />
@@ -243,9 +272,10 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
+// 只供量測(menu-message-row 量儲存中的欄位)。讀者看設計規格「元件檢閱器」的 Loading
 export const ValueLoading: Story = {
-  name: '值處理中(儲存)',
-  parameters: { docs: { description: { story: '結算幣別改成 JPY 後正在寫回 Stripe:`loading` 是 Field 家族共用的「這個值在讀取 / 驗證 / 儲存」—— 觸發點右側、箭頭左邊轉圈並標 aria-busy,選單照常可開可選;跟 Input 的 loading 同一個意思,跟選項有沒有載入無關。' } } },
+  name: '儲存選取結果',
+  tags: ['test-only'],
   render: () => (
     <div className="max-w-xs">
       <Select options={currencyOptions} defaultValue="jpy" loading placeholder="選擇結算幣別…" aria-label="結算幣別(儲存中)" />
@@ -253,9 +283,10 @@ export const ValueLoading: Story = {
   ),
 }
 
+// 量測用:menu-message-row-invariant 量「沒有選項」那一列。讀者看 SelectMenu 展示「選項狀態」。
 export const NoOptions: Story = {
   name: '沒有選項',
-  parameters: { docs: { description: { story: 'Jira 建立議題時的 Sprint 欄位,專案還沒建立任何 Sprint:打開就是一列「沒有選項」訊息列,與一筆結果等高;不放圖示、也不用整塊空狀態。' } } },
+  tags: ['test-only'],
   render: () => (
     <div className="max-w-xs">
       <Select options={[]} defaultValue={null} defaultOpen placeholder="選擇 Sprint" aria-label="Sprint(沒有選項)" />
@@ -264,8 +295,8 @@ export const NoOptions: Story = {
 }
 
 export const GroupedSearch: Story = {
-  name: '分組 + 搜尋',
-  parameters: { docs: { description: { story: 'Stripe 結算幣別分「亞洲」「歐美」兩組:群組之間的分隔線由群組自己畫,搜尋時只剩一組就沒有線、剩兩組就一條線 —— 不是手插分隔線(手插的在搜尋時會消失)。' } } },
+  name: '搜尋分組選項',
+  parameters: { docs: { description: { story: '輸入 JPY，只留下亞洲組。清空搜尋後，亞洲和歐美兩組之間的分隔線會重新出現。' } } },
   render: () => (
     <div className="max-w-xs">
       <Select
@@ -332,12 +363,11 @@ function RemoteSearchDemo() {
 }
 
 export const RemoteSearch: Story = {
-  name: '遠端搜尋(建議 → 載入 → 結果)',
-  parameters: { docs: { description: { story: 'Notion「移動到」、頁面在後端:還沒打字先列「建議」群組(最近瀏覽的三頁,群組標題告訴你頁面不只這些);每打一個字向後端要一次,抓資料中舊清單不留、只剩一列「載入選項中」;後端回什麼列什麼,真的沒有才顯示「沒有選項」;清掉關鍵字就回到建議。' } } },
+  name: '從伺服器搜尋',
+  parameters: { docs: { description: { story: '選項在伺服器上時分三步。還沒打字，先給最近瀏覽的三頁當建議。輸入 meeting，舊清單收掉，只留載入提示。結果回來才列出「會議記錄」。清空關鍵字就回到建議，多選與選人員的欄位也照這三步。' } } },
   render: () => <RemoteSearchDemo />,
 }
 
-/* ── DataTable 整合 ── */
 /* ── 選項前綴:工作項類型方塊 + 狀態色(2026-11-26,workspace F 組 F4-2)── */
 // 建立工作項時選類型與狀態:類型選項前面是類型方塊(`startContent`,LucideIcon 表達不了的彩底 + glyph),
 // 狀態選項是圖示 + 語意色(`icon` + `iconClassName`)。欄位上的已選值前綴跟著選中項畫(select.spec.md 圖示對照表)。
@@ -347,7 +377,7 @@ const workItemStatusOptions: SelectOption[] = WORK_ITEM_STATUSES.map((s) => ({ v
 
 export const OptionPrefix: Story = {
   name: '選項前綴:工作項類型',
-  parameters: { docs: { description: { story: '建立工作項時選類型與狀態。類型選項前面是類型方塊(選項的 `startContent`),狀態選項是圖示加語意色(`icon` + `iconClassName`);欄位上已選的值前面也畫同一個方塊或同色圖示。' } } },
+  parameters: { docs: { description: { story: '光看名稱不夠快時，在選項前面加圖示或顏色。類型用彩色方塊，狀態用圖示加顏色，選好以後欄位裡的值也帶著同一個。多選欄位的已選標籤只有文字、不帶前綴。選人員時用 PeoplePicker，頭像會留在欄位上。' } } },
   render: () => {
     const [type, setType] = React.useState('bug')
     const [status, setStatus] = React.useState('done')
@@ -471,35 +501,15 @@ export const OptionPrefixAcrossModes: Story = {
   },
 }
 
-export const InDataTable: Story = {
-  name: 'DataTable 整合',
-  parameters: { docs: { description: { story: '表格裡的選項欄預設顯示選項的文字;需要彩色標籤時,在欄位設定裡改用標籤樣式。' } } },
-  render: () => {
-    interface Product {
-      name: string
-      category: string
-      stock: string
-      price: number
-    }
-
-    const data: Product[] = [
-      { name: 'Wireless Headphones', category: 'electronics', stock: 'in_stock', price: 2490 },
-      { name: 'Office Chair', category: 'furniture', stock: 'low_stock', price: 8900 },
-      { name: 'Green Tea 100 Bags', category: 'food', stock: 'in_stock', price: 350 },
-      { name: 'USB-C Hub', category: 'electronics', stock: 'out_of_stock', price: 1290 },
-    ]
-
-    const col = createDataTableColumnHelper<Product>()
-
-    const columns = [
-      col.accessor('name', { header: 'Product', meta: { type: 'string', width: 200 } }),
-      col.accessor('category', { header: 'Category', meta: { type: 'select', options: categoryOptions, width: 120 } }),
-      col.accessor('stock', { header: 'Stock', meta: { type: 'select', options: statusOptions, width: 120 } }),
-      col.accessor('price', { header: 'Price', meta: { type: 'currency', prefix: '$', width: 100 } }),
-    ]
-
-    return (
-      <DataTable columns={columns} data={data} maxHeight="none" />
-    )
-  },
+// field-text-left-edge-inventory.json 固定量測這個案例。
+export const SizeAlignment: Story = {
+  name: '比較欄位和選單的尺寸',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      {(['sm', 'md', 'lg'] as const).map(size => (
+        <Select key={size} aria-label={`庫存狀態（${size}）`} size={size} options={statusOptions} defaultValue="in_stock" className="max-w-xs" />
+      ))}
+    </div>
+  ),
 }

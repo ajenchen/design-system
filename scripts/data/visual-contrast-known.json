@@ -1,0 +1,154 @@
+{
+ "_note": "不足、但看過而照規格維持的文字對比(scripts/gates/browser/visual-audit.mjs 讀;K169,2026-12-25 整庫 1,061 則 × 淺深色)。一列 = 一種字色 / 底色,ratio 給人看;有 stories 的只認那幾則。只准縮:要多一列,先判它是不是規格允許的、寫理由。",
+ "rows": [
+  {
+   "fg": "#bfbfbf",
+   "bg": "#ffffff",
+   "ratio": 1.84,
+   "stories": [
+    "design-system-components-datatable-展示--column-visibility-panel-states",
+    "design-system-components-sortablelist-展示--board-columns",
+    "design-system-components-sortablelist-展示--locked-but-clickable",
+    "design-system-components-switch-展示--modes",
+    "design-system-internal-menu-展示--row-content",
+    "design-system-internal-menu-設計規格--color-matrix",
+    "design-system-tokens-color--text"
+   ],
+   "why": "停用中的字(停用中的控件不算,color.spec.md「對比門檻」);字不在標了停用的元素裡,所以逐則點名,別的範例用到停用色照列"
+  },
+  {
+   "fg": "#ffffff",
+   "bg": "#4a9dff",
+   "ratio": 2.78,
+   "why": "深色的主按鈕滑過:底換成 --primary-hover(深色較亮),字照實心底用白(同一節)【AI 推導】"
+  },
+  {
+   "fg": "#2f85fe",
+   "bg": "#e3f1ff",
+   "ratio": 3.1,
+   "why": "滑過、按住、打開中的字用 --{名}-hover / --{名}-active(同一節「滑過 / 按住」列);滑過藍使用者 2026-12-23 看過對比後定「維持使用正確的token」(「Action — Primary」);這裡是已按下的淡底"
+  },
+  {
+   "fg": "#e8663c",
+   "bg": "#fafafa",
+   "ratio": 3.15,
+   "why": "滑過、按住、打開中的字用 --{名}-hover / --{名}-active(同一節「滑過 / 按住」列);滑過藍使用者 2026-12-23 看過對比後定「維持使用正確的token」(「Action — Primary」)"
+  },
+  {
+   "fg": "#e8663c",
+   "bg": "#ffffff",
+   "ratio": 3.28,
+   "why": "滑過、按住、打開中的字用 --{名}-hover / --{名}-active(同一節「滑過 / 按住」列);滑過藍使用者 2026-12-23 看過對比後定「維持使用正確的token」(「Action — Primary」)"
+  },
+  {
+   "fg": "#df5729",
+   "bg": "#313131",
+   "ratio": 3.43,
+   "why": "深色選單的危險項在按住的底上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#df5729",
+   "bg": "#303030",
+   "ratio": 3.48,
+   "why": "深色,站在卡片上的按鈕裡(兩層半透明白):可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#1982ff",
+   "bg": "#313131",
+   "ratio": 3.52,
+   "why": "深色,浮層裡分頁的目前頁碼:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#2f85fe",
+   "bg": "#ffffff",
+   "ratio": 3.56,
+   "why": "滑過、按住、打開中的字用 --{名}-hover / --{名}-active(同一節「滑過 / 按住」列);滑過藍使用者 2026-12-23 看過對比後定「維持使用正確的token」(「Action — Primary」)"
+  },
+  {
+   "fg": "#ffffff",
+   "bg": "#2f85fe",
+   "ratio": 3.56,
+   "why": "主按鈕滑過:底換成 --primary-hover,字照實心底用白(同一節「站在 step-6 實心底上的字」)【AI 推導】"
+  },
+  {
+   "fg": "#1982ff",
+   "bg": "#303030",
+   "ratio": 3.57,
+   "why": "深色,站在卡片上的按鈕、晶片、輸入框裡(兩層半透明白):可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#df5729",
+   "bg": "#282828",
+   "ratio": 3.88,
+   "why": "深色選單的危險項在滑過的底上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#d24100",
+   "bg": "#f5f5f5",
+   "ratio": 4.28,
+   "why": "淺色選單的危險項在按住的底上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#df5729",
+   "bg": "#1f1f1f",
+   "ratio": 4.34,
+   "why": "深色,站在選單上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#1982ff",
+   "bg": "#0d213b",
+   "ratio": 4.38,
+   "why": "深色,分段控制的選中格:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#df5729",
+   "bg": "#1e1e1e",
+   "ratio": 4.39,
+   "why": "深色,站在卡片上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#848484",
+   "bg": "#1f1f1f",
+   "ratio": 4.41,
+   "stories": [
+    "design-system-components-sortablelist-展示--board-columns",
+    "design-system-internal-menu-展示--row-content",
+    "design-system-internal-menu-設計規格--color-matrix"
+   ],
+   "why": "停用中的字(停用中的控件不算,color.spec.md「對比門檻」);字不在標了停用的元素裡,所以逐則點名,別的範例用到停用色照列"
+  },
+  {
+   "fg": "#1982ff",
+   "bg": "#1f1f1f",
+   "ratio": 4.46,
+   "why": "深色,站在卡片上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#d24100",
+   "bg": "#fafafa",
+   "ratio": 4.47,
+   "why": "淺色選單的危險項在滑過的底上:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  },
+  {
+   "fg": "#787878",
+   "bg": "#0a0a0a",
+   "ratio": 4.48,
+   "stories": [
+    "design-system-components-datatable-展示--column-visibility-panel-states",
+    "design-system-components-sortablelist-展示--locked-but-clickable",
+    "design-system-components-switch-展示--modes",
+    "design-system-tokens-color--text"
+   ],
+   "why": "停用中的字(停用中的控件不算,color.spec.md「對比門檻」);字不在標了停用的元素裡,所以逐則點名,別的範例用到停用色照列"
+  },
+  {
+   "fg": "#7bb8ff",
+   "bg": "#284c58",
+   "ratio": 4.48,
+   "stories": [
+    "design-system-components-avatar-設計規格--inspector"
+   ],
+   "why": "深色,設計規格頁試玩面板的選中鈕:可以按的字用語意本體(第 6 階),能不能點靠滑過、按住的變化,不靠字色深淺(color.spec.md「文字色 Step 原則」互動入口列)【AI 推導:規格沒有逐一列到這個底】"
+  }
+ ]
+}

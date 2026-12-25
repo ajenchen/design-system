@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**每次進入狀態從靜止起跑**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**起跑鍵必含 exit 段**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**轉心 = 外輪廓圓心 (634.671, 604.106),不是 viewBox 中心 (627, 627)**」 sha:5dfbc2ee0da5
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出」 sha:5dfbc2ee0da5
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**每次進入狀態從靜止起跑**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**起跑鍵必含 exit 段**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「**轉心 = 外輪廓圓心 (634.671, 604.106),不是 viewBox 中心 (627, 627)**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-logo.spec.md#AgentLogo(標誌;附屬資產) 「ω 必須由 `BREATH_S / SPIN_TURNS_PER_BREATH` 推出」
 /**
  * agent-logo-continuity-invariant — AgentLogo 思考動畫「有始有終、一氣呵成」機械驗證(spec「AgentLogo」節)。
  *
@@ -45,6 +45,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '../../..')
@@ -101,7 +102,10 @@ const centerOk = Math.abs(cx - logoCx) <= 0.01 && Math.abs(cy - logoCy) <= 0.01
 // 殘留掃描:先把註解整段拿掉(註解裡本來就要提 627 說明為什麼不能用),剩下的**任何** 627 都是殘留。
 // 用「扣掉註解再全掃」而不是列舉 translate/rotate/scale 的寫法 —— 列舉會漏掉
 // `rotate(${angle} 627 627)` 這種中心不在括號第一個參數的形式(M10:掃描不得只覆蓋想得到的形狀)。
-const stray = [...LOGO_TSX.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '').matchAll(/627/gu)].length
+const strayCenters = (source) => [...maskComments(source, { kind: 'tsx' }).matchAll(/627/gu)].length
+// 對照組(BL-817 同族):註解記號在字串裡、殘留在後面 → 照算;只在註解裡提到 → 不算
+if (strayCenters("const accept = 'image/*'\nrotate(1 627 627)\n/* 說明 */") !== 2 || strayCenters('// 627\n/* 627 */') !== 0) { console.error('INSTRUMENT-FAIL C7 殘留掃描的對照組不成立(剝註解的判法壞了)'); process.exit(1) }
+const stray = strayCenters(LOGO_TSX)
 record('C7', `轉心 = 外輪廓圓心(反解 ${cx.toFixed(3)}, ${cy.toFixed(3)};viewBox 中心殘留 ${stray} 處)`, centerOk && stray === 0, `LOGO_CX/CY ${logoCx}, ${logoCy}`)
 
 const breathS = num(/const\s+BREATH_S\s*=\s*([\d.]+)/u, 'BREATH_S')
@@ -270,6 +274,7 @@ record('C1b', '減速停定 → 靜止:角度 ≡ 0、色場 ≡ 0、形狀 = �
 //
 // 為什麼不是直接用毫秒:取樣有時相隔不到 1 毫秒(狀態交接處會連 record 兩筆),而角度是**按影格**跳的,
 // 兩個相隔 1ms 的取樣仍可能跨過一個影格邊界、看到一整格的轉動量。所以下限一律至少一格。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「曲線段超過 3 格(約 50 毫秒)就當成看不到(位置是 AI 推導)」
 const STEP_CAP_FRAMES = 3
 const steadyFromFt = first ? first.ft + SPIN_ACCEL_MS + oneFrameMs : Infinity
 const isSteady = (f) => f.state === 'think' && !f.phase && f.ft >= steadyFromFt

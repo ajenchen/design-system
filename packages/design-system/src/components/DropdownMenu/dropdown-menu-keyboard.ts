@@ -17,9 +17,13 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
+import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
+import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
@@ -32,11 +36,6 @@ const FOCUSABLE = 'a[href], area[href], button, input, select, textarea, iframe,
 
 /** 選單各層(含收合動畫中還掛著的那層)不是頁面上的一站 */
 const isInsideMenu = (el: HTMLElement) => !!el.closest('[data-radix-menu-content]')
-
-function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null) {
-  if (typeof ref === 'function') ref(value)
-  else if (ref) ref.current = value
-}
 
 /**
  * 選單的「開啟者」—— Tab 離開時從它算下一站。
@@ -286,13 +285,7 @@ export function DropdownMenuLevelProvider({ level, children }: { level: Dropdown
 /** 觸發點:記下它,選單開著按 Tab 時從它算下一站(B11) */
 export function useMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
-  return React.useCallback(
-    (node: T | null) => {
-      if (keyboard) keyboard.triggerRef.current = node
-      assignRef(ref, node)
-    },
-    [keyboard, ref],
-  )
+  return useComposedRefs<T>(keyboard?.triggerRef as React.Ref<T> | undefined, ref)
 }
 
 type TriggerFocusHandlers = {
@@ -321,13 +314,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
 /** 子選單觸發項:記下它,子選單按 Esc 只關這一層時焦點回到它(B10) */
 export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.ForwardedRef<T>) {
   const level = React.useContext(DropdownMenuLevelContext)
-  return React.useCallback(
-    (node: T | null) => {
-      if (level) level.triggerRef.current = node
-      assignRef(ref, node)
-    },
-    [level, ref],
-  )
+  return useComposedRefs<T>(level?.triggerRef as React.Ref<T> | undefined, ref)
 }
 
 /**
@@ -353,6 +340,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   onCloseAutoFocus: ((event: Event) => void) | undefined,
   onEscapeKeyDown: ((event: KeyboardEvent) => void) | undefined,
   onInteractOutside: ((event: MenuOutsideInteractionEvent) => void) | undefined,
+  onPointerDownOutside: ((event: CustomEvent<{ originalEvent: PointerEvent }>) => void) | undefined,
 ) {
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const { open, modal } = React.useContext(DropdownMenuOpenStateContext)
@@ -361,6 +349,28 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   if (session.open !== open) setSession({ open, key: open ? session.key + 1 : session.key })
   // 與 Radix 同一個判準記「互動過外面」(Radix 的那一份不外露):非 modal 任何外面的互動、modal 只有右鍵 → 關閉時不還觸發鈕
   const interactedOutsideRef = React.useRef(false)
+  // 剛開就按在外面、Radix 還沒開始聽(lib/overlay-early-press.ts):照它本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關。
+  // Radix 自己那一份「互動過外面」記不到這一下 → 卸載時它會把焦點搶回觸發鈕,所以另外記著、到時擋掉
+  const earlyClosedRef = React.useRef(false)
+  // consumer 先跑;沒擋 = 照 Radix DropdownMenuContent 的 onInteractOutside 記(右鍵 = button 2 或 Ctrl+左鍵)
+  const handleInteractOutside = (event: MenuOutsideInteractionEvent) => {
+    const original = event.detail.originalEvent
+    earlyPress.noteHandled(original)
+    onInteractOutside?.(event)
+    if (event.defaultPrevented) return
+    const isRightClick = 'button' in original && (original.button === 2 || (original.button === 0 && original.ctrlKey === true))
+    if (!modal || isRightClick) interactedOutsideRef.current = true
+  }
+  const earlyPress = useEarlyOutsidePress((press) => {
+    if (isInChildLayer(keyboard?.contentRef.current, press)) return
+    const event = pointerDownOutsideEvent(press)
+    onPointerDownOutside?.(event)
+    handleInteractOutside(event)
+    if (event.defaultPrevented) return
+    earlyClosedRef.current = interactedOutsideRef.current
+    keyboard?.closeAll()
+  })
+  const attachEarlyPress = earlyPress.attach
   const exitFocus = useExitStartFocusReturn({
     // 關閉時的判斷鏈(Tab 離開 → consumer → 移除接力),關閉那一刻由這支 hook 呼叫一次
     onCloseAutoFocus: (event: Event) => {
@@ -385,7 +395,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
       if (!replacement) return
       event.preventDefault()
-      replacement.focus()
+      handFocusTo(replacement)
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
@@ -405,18 +415,18 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     event.preventDefault()
     keyboard.closeAll()
   })
-  const setRef = React.useCallback(
+  const setRef = useComposedRefs<T>(React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
-      if (node && node !== mountedNodeRef.current) interactedOutsideRef.current = false
+      if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false }
       if (node) mountedNodeRef.current = node
       attachExitFocus(node)
       registerEscapeLayer(node)
-      assignRef(ref, node)
+      attachEarlyPress(node)
     },
-    [keyboard, ref, registerEscapeLayer, attachExitFocus],
-  )
+    [keyboard, registerEscapeLayer, attachExitFocus, attachEarlyPress],
+  ), ref)
   return {
     ref: setRef,
     /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
@@ -428,20 +438,18 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       recoverUnhandledEscape(keyboard, event.nativeEvent)
     },
     // 根不是此刻的最上層(子選單剛開、Radix 還沒拿掉根的監聽)→ 交給最上層;是 → 照舊交給 consumer,再由 Radix 預設關整棵
-    onEscapeKeyDown: (event: KeyboardEvent) => {
+    // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts)
+    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
       if (routeEscapeToTopLayer(keyboard, keyboard?.contentRef.current ?? null, event)) return
       onEscapeKeyDown?.(event)
-    },
-    // consumer 先跑;沒擋 = 照 Radix DropdownMenuContent 的 onInteractOutside 記(右鍵 = button 2 或 Ctrl+左鍵)
-    onInteractOutside: (event: MenuOutsideInteractionEvent) => {
-      onInteractOutside?.(event)
-      if (event.defaultPrevented) return
-      const original = event.detail.originalEvent
-      const isRightClick = 'button' in original && (original.button === 2 || (original.button === 0 && original.ctrlKey === true))
-      if (!modal || isRightClick) interactedOutsideRef.current = true
-    },
+    } },
+    onInteractOutside: handleInteractOutside,
     // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
-    onCloseAutoFocus: exitFocus.onCloseAutoFocus,
+    onCloseAutoFocus: (event: Event) => {
+      exitFocus.onCloseAutoFocus(event)
+      if (earlyClosedRef.current) event.preventDefault()
+    },
   }
 }
 
@@ -466,23 +474,17 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
     level.closeLevel()
   }
   const registerEscapeLayer = useMenuEscapeLayer(keyboard, escapeThisLevel)
-  const setRef = React.useCallback(
-    (node: T | null) => {
-      nodeRef.current = node
-      registerEscapeLayer(node)
-      assignRef(ref, node)
-    },
-    [ref, registerEscapeLayer],
-  )
+  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, registerEscapeLayer, ref)
   return {
     ref: setRef,
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
     },
-    onEscapeKeyDown: (event: KeyboardEvent) => {
+    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+      if (passEscapeOnIfClosing(event, nodeRef.current)) return
       if (routeEscapeToTopLayer(keyboard, nodeRef.current, event)) return
       escapeThisLevel(event)
-    },
+    } },
   }
 }

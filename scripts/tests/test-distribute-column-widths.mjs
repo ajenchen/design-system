@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「讓誤差被下一欄吸收、上限 ±0.5px 不累積,餘數補給最後一欄;撞到 `maxSize` 的欄先凍結再重分配」 sha:7513414b980f
-// @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
-// @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「讓誤差被下一欄吸收、上限 ±0.5px 不累積,餘數補給最後一欄;撞到 `maxSize` 的欄先凍結再重分配」
 // `distributeColumnWidths` 純函式單測 —— 補上「凍結 → 重分配」這條路徑的 runtime 證據。
 //
 // 為什麼需要:I11 / I11b 跑的 story 沒有任何 `meta.maxWidth`,所以撞上限後凍結、重分配剩餘空間

@@ -1,7 +1,5 @@
-# @implements AGENTS.md#canonical-decision-authority 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章」 sha:36610fbebfe3
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
+# @implements AGENTS.md#canonical-decision-authority 「**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」
 name: Visual Regression
 
 # Scheduled/manual monitor for curated Ubuntu pixel baselines. It is not a
@@ -165,8 +163,9 @@ jobs:
           # 2026-09-23 run #294:歸因要跑 `git log <reference>..HEAD -- <元件目錄>`,淺層簽出(預設 depth 1)沒有那段歷史。
           fetch-depth: 0
           # 拍 TARGET_REF 那棵樹(分支或 commit;預設 = 觸發當下的 commit)。歸因區間仍是 REFERENCE_REF..HEAD,HEAD 就是它。
-          # 這棵樹的 scripts/gates/static/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults):要拍的樹得是 0.1.0-beta.161
-          # 以後的 —— 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提相同(更舊的樹本來就跑不過那幾步)。
+          # 這棵樹的 scripts/gates/static/ci-tail-keep-annotations.mjs 也是本 job 每一步的 shell(檔頭 defaults),補直譯器與 Chromium 系統函式庫
+          # 那兩步跑這棵樹的 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs(BL-587):要拍的樹得是 0.1.0-beta.168 以後的 ——
+          # 與下方 visual-audit 輸出接 ci-tail-keep-annotations 的前提同一類(更舊的樹本來就跑不過那幾步)。
           ref: ${{ env.TARGET_REF }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -178,10 +177,12 @@ jobs:
       # 缺一就停(PR #152 第一次跑就死在這裡:「No authenticated jq executable」)。從 Ubuntu 簽章過的套件庫補齊,
       # 再逐一斷言存在 —— 跟 hooks-linux 一樣「斷言而不是假設」。兩支 workflow 這一步必須逐字相同
       #(infra/governance/test/ci-workflow-scope.test.mjs 斷言),否則 PR 閘測的又是另一個環境。
+      # BL-587:只刷新、只從 Ubuntu 自己的套件庫裝 —— 映像另帶我們用不到的 deb.nodesource.com 來源(Playwright utils/docker/Dockerfile.noble),
+      # 它壞掉時 apt-get update 整步紅;做法與判準在 scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭。apt-get 本身失敗印 INSTRUMENT-FAIL:
+      # ci.yml container-closed-git 這一步交 CI instrument-fail rerun 自動重跑一次;visual-regression.yml 那一步不在它的範圍(它只收 ci.yml),要人手重跑。
       - name: Provide the closed tool profile interpreters the image lacks
         run: |
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends jq perl python3
+          node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" install jq perl python3
           for tool in bash git jq node perl python3; do
             command -v "$tool" >/dev/null || { echo "missing closed-profile interpreter: $tool" >&2; exit 1; }
           done
@@ -252,6 +253,13 @@ jobs:
       - name: Install and audit with the lock-verified npm runtime
         run: npm run --silent setup:dependencies
 
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
+
       - name: Install Playwright chromium
         run: npm run --silent setup:playwright -- --with-deps
 
@@ -261,12 +269,6 @@ jobs:
       - name: Build Storybook
         id: build-storybook
         run: npm run build-storybook 2>&1 | tail -5
-
-      # 分隔線幾何是「算出來幾 px」的不變式:class 完全相同也可能算出不同長度
-      # (2026-08-07 事故 — 同一條 canonical 跑出 13 / 16 / 24px)。靜態防線鎖不到,
-      # 只能實際渲染量。SSOT → action-bar.spec.md「分隔線幾何」。
-      - name: Measure action divider geometry
-        run: node scripts/gates/browser/measure-action-dividers.mjs --dir storybook-static
 
       - name: Visual regression diff(scope=all)
         if: ${{ env.UPDATE_BASELINE != 'true' }}
@@ -284,7 +286,9 @@ jobs:
 
       # ── 手動重拍 baseline(update_baseline)──────────────────────────────────────────────
       # 「新拍的圖」不等於「對的圖」,重拍要證三件事(2026-09-22):
-      #  1. 儀器穩:重拍完立刻再比一次,任何一張不是 0% 就整個 job 紅、不上傳 —— 儀器不穩時不該產生 baseline。
+      #  1. 儀器穩:重拍完立刻再比一次,任何一張超過像素預算(lib/visual-audit-exit-policy.mjs PIXEL_DIFF_PCT_BUDGET)、
+      #     拍不成或比不了,整個 job 紅、不上傳 —— 儀器不穩時不該產生 baseline。畫面內容(幾何 / 對比)是另一個判定,
+      #     排在審核包之後單獨一步,照樣讓 job 紅(BL-308)。
       #  2. 差異可歸因:像素形態學分不開「同一段字、不同光柵器」與「內容真的變了」(兩版實測都失敗),
       #     唯一可靠的辦法是把參考 commit 也放到同一個容器重拍,同渲染器下逐張比,差異全是真的內容變動,
       #     再以 reference_ref..HEAD 的 commit 歸因(scripts/gates/static/visual-baseline-diff-report.mjs)。
@@ -326,16 +330,19 @@ jobs:
           node scripts/gates/browser/visual-audit.mjs --static --scope=all --update-baseline 2>&1 | node "$GITHUB_WORKSPACE/scripts/gates/static/ci-tail-keep-annotations.mjs" 40
           mkdir -p "$RUNNER_TEMP/reference-baseline"
           cp infra/governance/baseline/visual/curated/*.png "$RUNNER_TEMP/reference-baseline/"
+          # 參考版每一張的範例框與說明字框(BL-1033):歸因那一步拿它跟 HEAD 那一份證「只有說明字變」
+          cp .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json "$RUNNER_TEMP/reference-example-blocks.json"
           echo "reference baseline: $(ls "$RUNNER_TEMP/reference-baseline" | wc -l) files"
       - name: Recapture curated baselines(update_baseline)
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
           npm run visual-audit -- --scope=all --update-baseline 2>&1 | node scripts/gates/static/ci-tail-keep-annotations.mjs 20
       - name: Instrument stability —— re-diff right after recapture must be clean
+        id: stability
         if: ${{ env.UPDATE_BASELINE == 'true' }}
         run: |
           # 剛寫入的 baseline vs 立刻再拍一次:必須 0 張超標,否則渲染器仍在浮動,這批 baseline 不可信
-          npm run visual-audit -- --scope=all 2>&1 | node scripts/gates/static/ci-tail-keep-annotations.mjs 12
+          npm run visual-audit -- --scope=all --judge=stability 2>&1 | node scripts/gates/static/ci-tail-keep-annotations.mjs 12
       - name: Attribute recaptured baselines against the reference(same renderer)
         id: attribution
         if: ${{ env.UPDATE_BASELINE == 'true' }}
@@ -343,6 +350,8 @@ jobs:
           node scripts/gates/static/visual-baseline-diff-report.mjs --selftest
           node scripts/gates/static/visual-baseline-diff-report.mjs \
             --old-dir "$RUNNER_TEMP/reference-baseline" \
+            --old-blocks "$RUNNER_TEMP/reference-example-blocks.json" \
+            --new-blocks .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json \
             --since-ref "$REFERENCE_REF" \
             --out .git/governance-runtime/evidence/visual/baseline-diff
           sed -n 1,60p .git/governance-runtime/evidence/visual/baseline-diff/summary.md
@@ -397,6 +406,11 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+
+      # 上面「穩定性」那一步拍的同一批圖,判內容:不重拍,讀它寫的 report.json。排在審核包與核准之後 —— 斷言紅了 user 還是看得到圖,job 仍然紅。
+      - name: Content assertions of the recaptured set(geometry + contrast)
+        if: ${{ !cancelled() && env.UPDATE_BASELINE == 'true' && (steps.stability.outcome == 'success' || steps.stability.outcome == 'failure') }}
+        run: node scripts/gates/browser/visual-audit.mjs --judge=content
 
       - name: Upload diff artifacts(on failure)
         if: failure()

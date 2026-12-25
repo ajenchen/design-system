@@ -1,13 +1,12 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」 sha:31b999703c18
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」 sha:1f2aa5d88aa6
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」 sha:1f2aa5d88aa6
-// @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的全局排序與同 variant 內 danger 在後兩句沒變,判定不用改
-// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」 sha:4baed58fa866
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#二、標準結構 「**對齊方向的決定**：操作列有標題時，標題在左、按鈕靠右（最常見）。操作列沒有標題時，按鈕靠左」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「先對所有可見業務按鈕做全局排序：`primary > secondary > tertiary > text`；靠右對齊時 primary 在業務層最右，靠左對齊時 primary 在業務層最左」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「同 variant 內，danger 排在非 danger 之後（遠離主要焦點）」
+// @implements packages/design-system/src/components/Button/button.spec.md#垂直排列 「**最希望被點擊的按鈕放最上方**——視覺動線由上往下。」
 /**
  * @gate-contract
  *   保證: DS 裡每一列按鈕(stories / 元件原始碼 / 範本裡的 ButtonGroup、手寫 flex 按鈕列、Dialog / Sheet / Popover / Surface footer、
- *         toolbar)的順序與對齊都照 patterns/action-bar/action-bar.spec.md:109(有標題 → 靠右;沒有標題 → 靠左)與 :121
+ *         toolbar)的順序與對齊都照 patterns/action-bar/action-bar.spec.md:105(有標題 → 靠右;沒有標題 → 靠左)與 :121
  *         (全局排序 primary > secondary > tertiary > text;靠右時 primary 最右、靠左時 primary 最左;同 variant 內 danger 在後),
  *         直排照 components/Button/button.spec.md「垂直排列」(最希望被點的放最上);stories 裡手寫的按鈕列不得自己重抄 ButtonGroup。
  *   紅: 靠左 / 直排的列裡 primary 不在最前、靠右的列裡 primary 不在最後、同 variant 內 danger 排在非 danger 前面;沒有標題卻靠右
@@ -20,16 +19,16 @@
  *       掃到 0 檔或 0 列 = 儀器失效(exit 2),不讀成通過。
  *
  * SSOT:patterns/action-bar/action-bar.spec.md 第二節「對齊方向的決定」(:109)與第三節「全局排序」「danger 位置」(:121–:122);
- *       components/Button/button.spec.md「按鈕排列 › 垂直排列」;浮層 footer 靠右的 owner = components/Dialog/dialog.spec.md:235
+ *       components/Button/button.spec.md「按鈕排列 › 垂直排列」;浮層 footer 靠右的 owner = components/Dialog/dialog.spec.md「Footer 按鈕」
  *       「Footer 按鈕」(按鈕靠右 justify-end)+ patterns/overlay-surface/overlay-surface.spec.md「底部區域:按鈕列 vs 列式」排版列(SurfaceFooter justify-end,
  *       Sheet / Popover 頁腳純轉發);
  *       ButtonGroup 擁有群組內鈕距(components/Button/button-group.tsx 檔頭:「負責群組內的間距(gap 8px)與對齊方式」)。
  *
  * 為什麼有這支(2026-10-20,user 的提問觸發盤查 —— 原話「我們應該也有定義何時primary放右何時放左吧？為何沒注意？為何會漂移？我們有SSOT吧？」,
- *   是提問不是拍板;規則本身是既有的 action-bar.spec.md:109 / :121):
+ *   是提問不是拍板;規則本身是既有的 action-bar.spec.md:105 / :117):
  *   TreeView 展示的步驟引導(f0dbaf5a)把「上一步」放在「下一步」左邊、整列靠左 —— 註解引 coachmark.spec.md「Footer 按鈕順序」,
  *   但那是 Coachmark 浮層 footer(右側 actions)的規則,搬到沒有標題、靠左的表單頁底就正好反了;Steps 設計規格頁從 main 就是同一個錯,
- *   而且是手寫 `flex gap-2`。順序 / 對齊的 SSOT 早就寫在 action-bar.spec.md:109 / :121,卻沒有任何機械面看得到:
+ *   而且是手寫 `flex gap-2`。順序 / 對齊的 SSOT 早就寫在 action-bar.spec.md:105 / :117,卻沒有任何機械面看得到:
  *   2026-10-13 的稽核(XF-01)查到的是 coachmark / dialog 各自的頁腳規則,結論寫成「沒有 owner」,沒有往上走到 patterns/action-bar;
  *   也沒有任何閘。這支就是那個機械面。
  *
@@ -40,8 +39,8 @@
  *     只包一顆按鈕的包裝(`<DialogClose asChild>`、`<TooltipTrigger asChild>`、`<Tooltip>` 根底下只有一個 TooltipTrigger …)看穿到那顆
  *     Button:它本身不算一列,裡面的按鈕算進它所在的那一列(2026-10-20 獨立複核 R1b-T6:原本 Dialog 頁腳的「取消」包在 DialogClose
  *     裡,整列只剩一顆 primary,順序從來沒比過)。
- *     有字的 Button 才排序(iconOnly 是工具層 / 溢出,action-bar.spec.md:125 / 第二節「工具層永遠在業務層右側」不參與全局排序);
- *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(:119)。
+ *     有字的 Button 才排序(排序規則 action-bar.spec.md:117;iconOnly 是工具層 / 溢出,:121「溢出按鈕（···）排除在全局排序之外」/ 第二節「工具層永遠在業務層右側」不參與全局排序);
+ *     variant 讀字面值,沒寫 = tertiary(button.tsx defaultVariants),讀不到(運算式)= 不比;`link` 是導覽,不在操作列(action-bar.spec.md「業務操作」)。
  *     子節點帶 `mr-auto` 的那顆把列切成左右兩群(左群靠左、右群靠右且左群就是它的「標題」—— DatePicker footer「此刻 | 確定」)。
  *   · 對齊:SurfaceFooter / DialogFooter / SheetFooter / PopoverFooter = 靠右(owner 已規定,不需標題);ButtonGroup align="end" /
  *     className 有 justify-end / 自己帶 ml-auto / self-end = 靠右;justify-center 或在 Empty 的 action 裡 = 置中(SSOT 沒定順序,不比);
@@ -213,16 +212,16 @@ function isTitleLeftFrame(root) {
  * 不在表上的槽 = 不知道 owner 的位置 → 列出來(--list 標 `slot?`),不判對錯;新槽出現時補上 owner 出處即可。
  */
 export const SLOT_OWNERS = {
-  // 批次操作緊接在「已選 N 項」與分隔線後、由左往右排(bulk-action-bar.tsx 的 actions 容器 `flex … flex-1`;spec「結構」圖)
-  'BulkActionBar.actions': { align: 'start', titled: false, cite: 'components/BulkActionBar/bulk-action-bar.tsx:163-164(actions 容器 flex-1,接在計數與分隔線後)+ bulk-action-bar.spec.md「結構」' },
+  // 批次操作緊接在「已選 N 項」與分隔線後、由左往右排(bulk-action-bar.tsx:actions 是根 Toolbar 的直屬子項;spec「結構」圖)
+  'BulkActionBar.actions': { align: 'start', titled: false, cite: 'components/BulkActionBar/bulk-action-bar.tsx(actions 接在計數與分隔線後)+ bulk-action-bar.spec.md「結構」' },
   // 標題在左、header 操作在右上(Close X 左側)
-  'DialogHeader.actions': { align: 'end', titled: true, cite: 'components/Dialog/dialog.spec.md:220「Header actions slot」' },
+  'DialogHeader.actions': { align: 'end', titled: true, cite: 'components/Dialog/dialog.spec.md「Header actions slot」' },
   // 右側操作區(對齊第一行、靠右)
-  'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md:94 / :113「右側操作區」' },
+  'Alert.endContent': { align: 'end', titled: true, cite: 'components/Alert/alert.spec.md「Corner action group 佈局 canonical」「右側操作區」' },
   'Notice.endContent': { align: 'end', titled: true, cite: 'components/Notice/notice.spec.md「Layout」[title + description] [endContent] [dismiss X]' },
   // 列的尾端操作(名稱在左)
-  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:318 / :430(trailing actions)' },
-  // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:109 / :121 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
+  'FileItem.actions': { align: 'end', titled: true, cite: 'components/FileItem/file-item.spec.md:316 / :430(trailing actions)' },
+  // 等寬均分整條寬度 —— 不是靠左也不是靠右,action-bar.spec.md:105 / :117 沒有定這種列的順序(ProfileCard spec 寫「無主次之分」)→ 不判
   'ProfileCard.actions': { align: 'fill', titled: false, cite: 'components/ProfileCard/profile-card.spec.md「Action 行」等寬均分' },
   // 置中的空狀態(SSOT 沒定順序)
   'Empty.action': { align: 'center', titled: false, cite: 'components/Empty/empty.spec.md:59(Action 居中)' },
@@ -361,8 +360,8 @@ export function checkActionRows(file, text) {
               const bad = startLike ? ranks.findIndex((r, i) => i > 0 && r < ranks[i - 1]) : g.align === 'end' ? ranks.findIndex((r, i) => i > 0 && r > ranks[i - 1]) : -1
               if (bad > 0) {
                 const where = g.align === 'vertical' ? '直排的列裡最希望被點的按鈕必須在最上(button.spec.md「垂直排列」)'
-                  : g.align === 'start' ? '靠左的列裡 primary 必須在最左、依 primary > secondary > tertiary > text 往右排(action-bar.spec.md:121)'
-                    : '靠右的列裡 primary 必須在最右、依重量由右往左遞減(action-bar.spec.md:121)'
+                  : g.align === 'start' ? '靠左的列裡 primary 必須在最左、依 primary > secondary > tertiary > text 往右排(action-bar.spec.md:117)'
+                    : '靠右的列裡 primary 必須在最右、依重量由右往左遞減(action-bar.spec.md:117)'
                 const got = keys.map((x) => x.k.variant + (x.k.rank % 2 ? '+danger' : '')).join(' → ')
                 hits.push({ rule: 'A1', file, line: lineOf(sf, unwrap(keys[bad].b)), message: `按鈕順序 ${got} —— ${where}` })
                 break
@@ -537,7 +536,7 @@ function main() {
       for (const h of hits) console.error(`  ${h.rule} ${h.file}:${h.line}  ${h.message}`)
       process.exit(1)
     }
-    console.log(`✓ action-row-order-invariant:${rows.length} 列按鈕(${files} 檔)的順序與對齊都照 action-bar.spec.md:109 / :121`)
+    console.log(`✓ action-row-order-invariant:${rows.length} 列按鈕(${files} 檔)的順序與對齊都照 action-bar.spec.md:105 / :117`)
   } catch (error) {
     if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL action-row-order-invariant:${error.message}`); process.exit(2) }
     throw error

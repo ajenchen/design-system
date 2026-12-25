@@ -36,8 +36,8 @@ run_hook() {
       ;;
   esac
 
-  STDOUT_FILE=$(mktemp)
-  STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_WRITE_STATE_TRUST=runner-v1 bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"
@@ -52,8 +52,8 @@ run_without_trust() {
   local file_path="$1"
   local payload
   payload=$(jq -n --arg fp "$file_path" '{tool_name:"Edit",tool_input:{file_path:$fp}}')
-  STDOUT_FILE=$(mktemp)
-  STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | env -u GOVERNANCE_WRITE_STATE_TRUST bash "$HOOK" >"$STDOUT_FILE" 2>"$STDERR_FILE"

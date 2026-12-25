@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「不傳 `children`(錨點)時,卡片固定在畫面右下角。」 sha:80a408930d40
-// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「只改下面三點(位置、⌥T、Esc),其餘不動。」 sha:80a408930d40
+// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「不傳 `children`(錨點)時,卡片固定在畫面右下角。」
+// @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#固定在畫面右下角 「只改下面三點(位置、⌥T、Esc),其餘不動。」
 /**
  * @gate-contract
  *   保證: Coachmark 不指定錨點時「固定在畫面右下角」的三點(packages/design-system/src/components/Coachmark/coachmark.spec.md
@@ -99,10 +99,8 @@ const MIRROR = readMirror(GEOMETRY, COACHMARK)
 if (!complete(MIRROR)) instrumentFail(`讀不到 DS 的鏡像(${GEOMETRY_TS} VIEWPORT_CORNER_OFFSET / VIEWPORT_CORNER_NARROW_QUERY、${COACHMARK_TSX} CORNER_HOTKEY):${JSON.stringify(MIRROR)}`)
 
 let staticSelftestOk = true
-if (!SELFTEST) {
-  compareStatic(SONNER, MIRROR)
-} else {
-  const baseline = compareStatic(SONNER, MIRROR, { quiet: true })
+const baseline = compareStatic(SONNER, MIRROR)
+if (SELFTEST) {
   rec('S0', baseline.length === 0, '對照組前提:現況靜態判定全綠', baseline.join('、'))
   const MUTANTS = [
     ['距離寫成 layout-space loose(16 / 24 對調)', readMirror(GEOMETRY.replace(/wide:\s*\d+,\s*narrow:\s*\d+/, 'wide: 16, narrow: 24'), COACHMARK), 'S1'],
@@ -334,20 +332,18 @@ async function escapeInside(mutation) {
   })
 }
 
-if (!SELFTEST) {
-  await wide(null)
-  await narrow(null)
-  await escapeInside(null)
-} else {
-  // 沒注入的那一次:全部要綠(否則注入後紅了也不能證明是注入造成的)
-  await wide(null)
-  await narrow(null)
-  await escapeInside(null)
+// 沒注入的這一趟就是現況的判定,兩種跑法都做、逐條印;--selftest 另要求它全綠(否則注入後紅了也不能證明是注入造成的)。
+// 所以 CI 只跑 --selftest,不另開一輪現況
+await wide(null)
+await narrow(null)
+await escapeInside(null)
+if (SELFTEST) {
   const baselineRed = Object.keys(redBy)
   for (const k of Object.keys(redBy)) delete redBy[k]
   const caught = []
   const missed = []
-  for (const [name, mutation] of Object.entries(MUTATIONS)) {
+  // 現況已經紅就不跑注入的那幾輪(跟原本「現況 && 對照組」兩支接著跑一樣:現況紅就停,先修現況)
+  for (const [name, mutation] of baselineRed.length ? [] : Object.entries(MUTATIONS)) {
     const before = { ...redBy }
     if (mutation.mustRed.some((id) => id === 'P1' || id === 'H1' || id === 'D1' || id === 'A1')) await wide(mutation)
     if (mutation.mustRed.includes('P2')) await narrow(mutation)
@@ -359,7 +355,7 @@ if (!SELFTEST) {
   if (instrumentFails.length) for (const f of instrumentFails) console.log(`  · ${INSTRUMENT_FAIL_MARKER} 情境 ${f.scenario}:${f.detail}`)
   console.log(ok
     ? `✓ selftest:靜態三種壞法各紅在 S1 / S2 / S3;沒注入時全綠;注入後 ${caught.join('、')} 都紅 —— 量具有效`
-    : `✗ selftest:靜態 ${staticSelftestOk ? '有效' : '有壞法沒紅在該紅的那一條'};沒注入時紅 ${baselineRed.join('、') || '無'};沒抓到 ${missed.join('、') || '無'}`)
+    : `✗ selftest:靜態 ${staticSelftestOk ? '有效' : '有壞法沒紅在該紅的那一條'};沒注入時紅 ${baselineRed.join('、') || '無'};沒抓到 ${baselineRed.length ? '(現況先紅,注入的那幾輪沒跑)' : missed.join('、') || '無'}`)
   process.exit(ok ? 0 : instrumentFails.length ? 2 : 1)
 }
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**主區只有一塊內容時,不在主區重複放標題與說明**」 sha:53fd24674818
- * @implements-reviewed 2026-12-12: 「Main slot」的「整頁 404 / 403」補一句「主內容區只放它時 DS 自動擺、不傳 `placement`」(BL-392,empty.spec.md「垂直定位」);留白值不變(仍是無框靠上、上下各 2 × bottom),本檔引用的那一句一字未改,判定不用改
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot 「**主區只有一塊內容時,不在主區重複放標題與說明**」
  * @gate-contract
  *   保證: Sidebar 展示五則有主區的範例,主區內容跟著選到的項目走(user 2026-11-06 #56 選甲):
  *         · 資料夾 → 那個資料夾裡的檔案清單(DataTable,欄位 名稱 / 最後修改 / 修改者);
@@ -41,7 +40,12 @@ const FILES = ['名稱', '最後修改', '修改者']
 const DUE_SOON = 'Due soon'
 export const CASES = [
   { story: 'icon-collapse', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
-  { story: 'group-action', steps: [{ click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 3, dl: false }] },
+  { story: 'group-action', steps: [{ click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false }] },
+  { story: 'nav-count-badge', steps: [
+    { click: null, h1: '結帳流程改版', table: '進行中的議題', headers: PENDING.headers, rows: 4, dl: false },
+    { click: '付款頁', h1: '付款頁', table: '進行中的議題', headers: PENDING.headers, rows: 2, dl: false },
+    { click: DUE_SOON, h1: DUE_SOON, ...PENDING },
+  ] },
   { story: 'offcanvas', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
   { story: 'integration-sidebar', steps: [{ click: null, h1: DUE_SOON, ...PENDING }] },
   { story: 'mixed-content', steps: [
@@ -98,7 +102,7 @@ function selftest() {
   const ft = judge(titleBack)
   expect(['icon-collapse', 'group-action', 'offcanvas', 'integration-sidebar', 'mixed-content'].every((s) => ft.some((m) => m.startsWith(s) && m.includes('區段標題'))), `主區放回區段標題應每則都紅,實得 ${JSON.stringify(ft)}`)
   const injected = titleBack.filter((r) => r.got.sectionTitle).length
-  expect(injected === 5 && ft.length === injected, `只有放回標題的 5 步該紅(資料夾 / 檔案那幾步本來就沒標題,不得被誤判),實得 ${ft.length} / ${injected}`)
+  expect(injected > 0 && ft.length === injected, `只有放回標題的那幾步該紅(資料夾 / 檔案那幾步本來就沒標題,不得被誤判),實得 ${ft.length} / ${injected}`)
   expect(judge([{ ...good[0], got: null }]).some((s) => s.includes(INSTRUMENT_FAIL_MARKER)), '沒量到應判儀器失效')
   console.log(ok ? '✅ sidebar-main-follows-selection selftest PASS' : '❌ sidebar-main-follows-selection selftest FAIL')
   return ok

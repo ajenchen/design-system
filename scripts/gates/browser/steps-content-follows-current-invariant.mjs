@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Steps/steps.spec.md#內容跟著目前那一步 「**只有 `value` 指向的那一步渲染 `<StepContent>`;`value` 切換時內容跟著切。其他步即使寫了 `<StepContent>` 也不顯示。**」 sha:7feac9777381
- * @implements-reviewed 2026-12-10: 「內容跟著目前那一步」段只改了唯讀欄位那一句的括號,加上「在 Field 裡也有效」(BL-364 起控件的原生 readOnly 在 Field 裡生效);本檔量的「只有目前那一步渲染內容」沒變,判定不用改
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#內容跟著目前那一步 「**只有 `value` 指向的那一步渲染 `<StepContent>`;`value` 切換時內容跟著切。其他步即使寫了 `<StepContent>` 也不顯示。**」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#目前那一步可不可以點 「**這時不畫焦點框**:它不能操作,不能操作就不畫」
  * @gate-contract
  *   保證: 每一則 import Steps 的 story 裡,每一條步驟條都遵守 `steps.spec.md`「內容跟著目前那一步」——
  *         (1) 內容區只出現在 `aria-current="step"` 的那一步;若同一條裡有任何一步畫出內容,目前那一步也必須有
@@ -15,16 +15,18 @@
  *         (5) 內容區裡跟在內容後面的按鈕列,上方 = `--layout-space-loose` × 2(Steps 的內容區都是一步一張表單:表單欄位 → 表單按鈕列 =
  *             layoutSpace.spec.md 規則 3「組 ↔ 組」;user 2026-11-10 PR #172 留言,取代 ssot A-S4 的 loose);
  *         (6) 長成按鈕(`role="button"`)的 header 點了,目前那一步必須移過去(F7 甲:純追蹤的步驟條用 `readOnly`)。
+ *         (7) 用真的 Tab 走到可點的 header 有焦點框;在它上面按 Enter、它變成目前那一步之後,焦點還在它身上而且不畫框(不能操作就不畫)。
  *         (3)–(5) 量盒邊到盒邊(getBoundingClientRect)跟內容區上解析出來的 token 比,md 與 lg 各量一次(量法細節見檔內 measureInPage)。
  *         載入後先量一次;第一輪依序點每個當下可點的 header(`role="button"`,點之前現場再確認一次);按一次目前那一步內容區裡的
  *         第一顆按鈕(精靈的「下一步」);按過之後再跑第二輪 header(例:預設精靈剛完成的那一步此時才可點 —— 點回去,內容必須跟著回來)。
  *         每次互動等版面靜止後重量重判。
  *   紅: 任一步在不是目前那一步時仍畫出內容(content-not-current)/ 目前那一步沒畫內容而別步有(current-without-content)/
- *       header 帶 aria-expanded 或 aria-controls / (3) header-content-gap / (4) step-gap / (5) button-gap / (6) dead-header
+ *       header 帶 aria-expanded 或 aria-controls / (3) header-content-gap / (4) step-gap / (5) button-gap / (6) dead-header /
+ *       (7) clickable-no-ring、focus-lost、current-ring
  *       → 指名 story、步驟條、第幾步、哪一種並 exit 1。
  *       退役前的建置(多重展開模式 story 全部展開、預設精靈已完成那一步帶 aria-expanded="false")四種都紅 —— `--selftest --control-static=<舊建置>` 證明。
- *       零則 story / 零條步驟條 / 零次點擊 / 零次「目前那一步移動」/ 零處內容 / 零次「點 header 讓有內容區的步驟條換了目前那一步」
- *       = 儀器失效(INSTRUMENT-FAIL,exit 1),不當綠燈 —— 最後一項沒發生過,「點 header → 內容跟著走」這條就從沒被量到。
+ *       零則 story / 零條步驟條 / 零次點擊 / 零次「目前那一步移動」/ 零處內容 / 零次「點 header 讓有內容區的步驟條換了目前那一步」/
+ *       零次鍵盤跳步 = 儀器失效(INSTRUMENT-FAIL,exit 1),不當綠燈 —— 倒數第二項沒發生過,「點 header → 內容跟著走」這條就從沒被量到。
  *   綠: 退役後的建置全部 story 零違規;同一份 storybook-static 重複跑結果恆等(點擊順序固定、等靜止用影格不用固定睡眠)。
  *   量法: 讀 storybook-static/index.json,挑 importPath 檔案 import 了 Steps 的 story(純文字判定 `importsSteps`,selftest 兩面);
  *         `requireFreshStorybookBuild` 守建置不比原始碼舊;每則 story 用共用 openStory 開到真正渲染完成,
@@ -108,6 +110,31 @@ export function deadHeader(snapshot, li, ii, label = '') {
   return { kind: 'dead-header', where, text: `${where}:header 是按鈕(role="button"、手形游標、進 Tab 序),點了目前那一步卻沒移過去 —— 只顯示進度的步驟條用 readOnly(steps.spec.md「Linear vs Non-linear」;F7 甲)` }
 }
 
+// ── 純函式:鍵盤跳一步的前後兩次量測 → 違規清單 ──────────────────────────────
+// before = Tab 停在可點的 header 上;after = 在它上面按 Enter、版面靜止之後
+export function judgeKeyboardJump({ before, after }, label = '') {
+  const drawn = (at) => at.style !== 'none' && at.width > 0
+  const where = `${label}鍵盤跳步`
+  const violations = []
+  if (!drawn(before)) violations.push({ kind: 'clickable-no-ring', where, text: `${where}:Tab 停在可點的 header 上沒有焦點框(可以操作就要畫;focus-canonical.md「問題一」)` })
+  if (!after.onCurrentHeader) violations.push({ kind: 'focus-lost', where, text: `${where}:按 Enter 之後焦點不在目前那一步上(tabIndex=-1 握著焦點;steps.spec.md「目前那一步可不可以點」)` })
+  else if (drawn(after)) violations.push({ kind: 'current-ring', where, text: `${where}:變成目前那一步之後還畫著焦點框(它不能操作,不能操作就不畫;focus-canonical.md「問題一」)` })
+  return violations
+}
+
+// ── 頁面端:焦點在哪一顆 header 上、畫了什麼框(以原始碼序列化傳進頁面:不得引用外部變數)──
+const focusedHeaderInPage = () => {
+  const el = document.activeElement
+  const onHeader = !!el?.matches('ol[data-orientation][data-size] > li[data-state] > :first-child')
+  const cs = el ? getComputedStyle(el) : null
+  return {
+    onClickableHeader: onHeader && el.getAttribute('role') === 'button',
+    onCurrentHeader: onHeader && el.parentElement.getAttribute('aria-current') === 'step',
+    style: cs?.outlineStyle ?? 'none',
+    width: cs ? parseFloat(cs.outlineWidth) : 0,
+  }
+}
+
 // ── 頁面端量測(以原始碼序列化傳進頁面:不得引用外部變數)─────────────────────
 const measureInPage = () => {
   const lists = [...document.querySelectorAll('ol[data-orientation][data-size]')]
@@ -182,6 +209,15 @@ const injectStaleContentOnHeaderClick = () => {
   }, true)
 }
 
+// ── selftest 注入:兩條焦點框都弄反 —— 目前那一步畫回框(這條規則之前的樣子)、可點的 header 不畫 ───────────
+// 以原始碼序列化傳進頁面:不得引用外部變數。
+const injectSwappedRings = () => {
+  const style = document.createElement('style')
+  style.textContent = `ol[data-orientation][data-size] > li[data-state] > [role="button"]:focus-visible{outline:none !important}
+ol[data-orientation][data-size] > li[data-state][aria-current="step"] > :first-child:focus-visible{outline:2px solid !important}`
+  document.head.appendChild(style)
+}
+
 // ── 儀器失效訊息(四個丟出點共用;建構子要的是物件,不是字串 —— 傳字串會把原因整段吞掉)──
 export function noStepsStoriesError(reason) {
   return new StoryRenderInstrumentError({ storyId: '(index.json)', kind: 'no-preview', reason })
@@ -225,7 +261,7 @@ async function scanBuild(staticDir, { fresh = true, log = console.log, inject = 
   const server = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'iframe.html' })
   const browser = await launchBrowserOrSkip()
   if (!browser) { await server.stop(); return null }
-  const totals = { stories: 0, lists: 0, clicks: 0, moves: 0, contents: 0, headerContentMoves: 0 }
+  const totals = { stories: 0, lists: 0, clicks: 0, moves: 0, contents: 0, headerContentMoves: 0, keyboardJumps: 0 }
   const stillStories = []
   const violations = []
   try {
@@ -241,6 +277,7 @@ async function scanBuild(staticDir, { fresh = true, log = console.log, inject = 
       let snap = await page.evaluate(measureInPage)
       totals.stories += 1
       totals.lists += snap.lists.length
+      const clickableOnLoad = snap.lists.some((l) => l.items.some((it) => it.clickable))
       let clicks = 0, moves = 0, headerContentMoves = 0
       const record = (s) => { violations.push(...judge(s, `${story.id} `)); totals.contents += s.lists.reduce((n, l) => n + l.items.filter((it) => it.hasContent).length, 0) }
       // 一次互動之後:重量、計數、判定。回傳這次有沒有讓「有內容區的步驟條」換了目前那一步
@@ -303,6 +340,22 @@ async function scanBuild(staticDir, { fresh = true, log = console.log, inject = 
         await afterInteraction('按內容區裡的第一顆按鈕', false)
         await headerPass('第二輪')
       }
+      // (7) 鍵盤跳一步:重新打開這一則(前面幾輪點過,停點不在頭上),真的按 Tab 走到可點的 header,再按 Enter。
+      // 載入時沒有可點 header 的 story(預設精靈)不走這一段;整份建置一次都沒走到 = 儀器失效(instrumentProblems)
+      if (clickableOnLoad) {
+        await openStory(page, url, { settleFrames: 10, notFound: server.notFound })
+        if (inject) await page.evaluate(inject)
+        let before = null
+        for (let i = 0; i < 40 && !before?.onClickableHeader; i += 1) {
+          await page.keyboard.press('Tab')
+          before = await page.evaluate(focusedHeaderInPage)
+        }
+        if (!before.onClickableHeader) throw clickFailedError(story.id, '可點的 header 用 Tab ', new Error('按 40 下 Tab 都沒走到'))
+        await page.keyboard.press('Enter')
+        await settle('在可點的 header 上按 Enter')
+        violations.push(...judgeKeyboardJump({ before, after: await page.evaluate(focusedHeaderInPage) }, `${story.id} `))
+        totals.keyboardJumps += 1
+      }
       totals.clicks += clicks
       totals.moves += moves
       totals.headerContentMoves += headerContentMoves
@@ -324,6 +377,7 @@ export function instrumentProblems(totals) {
   if (totals.moves === 0) problems.push('目前那一步一次都沒移動(互動沒有生效)')
   if (totals.contents === 0) problems.push('沒有量到任何內容區(StepContent 從沒渲染)')
   if (!totals.headerContentMoves) problems.push('沒有任何一次點 header 讓有內容區的步驟條換了目前那一步(「點 header → 內容跟著走」從沒被量到)')
+  if (!totals.keyboardJumps) problems.push('沒有任何一次用鍵盤跳步(焦點框那幾條從沒被量到)')
   return problems
 }
 
@@ -354,6 +408,12 @@ async function selftest() {
   check(kinds(judge({ lists: [{ items: [item({ current: true, hasContent: true, buttonGap: 48, loose: 16 })] }] })) === 'button-gap', '判定表:md 按鈕列上方 48(PR 前一版 mt-bottom)≠ 32 → button-gap')
   check(deadHeader({ lists: [{ items: [item({ current: true }), item()] }] }, 0, 0) === null, 'dead-header:點了之後被點的那一步是目前那一步 → 綠')
   check(deadHeader({ lists: [{ items: [item({ current: true }), item()] }] }, 0, 1)?.kind === 'dead-header', 'dead-header:點了第 2 步,目前那一步還在第 1 步(只給 value、沒接 onValueChange)→ dead-header')
+  const ring = (o) => ({ onClickableHeader: false, onCurrentHeader: false, style: 'none', width: 0, ...o })
+  const jump = (before, after) => kinds(judgeKeyboardJump({ before: ring({ onClickableHeader: true, ...before }), after: ring(after) }))
+  check(jump({ style: 'solid', width: 2 }, { onCurrentHeader: true }) === '', '鍵盤跳步:可點時有框、變成目前那一步之後沒有框 → 綠')
+  check(jump({ style: 'solid', width: 2 }, { onCurrentHeader: true, style: 'solid', width: 2 }) === 'current-ring', '鍵盤跳步:變成目前那一步之後還畫著框 → current-ring')
+  check(jump({}, { onCurrentHeader: true }) === 'clickable-no-ring', '鍵盤跳步:可點的 header 沒有框 → clickable-no-ring')
+  check(jump({ style: 'solid', width: 2 }, {}) === 'focus-lost', '鍵盤跳步:按 Enter 之後焦點掉到別處 → focus-lost')
   // importsSteps 兩面
   check(importsSteps("import { Steps, StepItem } from './steps'\n"), 'importsSteps:元件自己的 story(./steps)→ 是')
   check(importsSteps("import { Steps } from '@/design-system/components/Steps/steps'\n"), 'importsSteps:完整路徑 → 是')
@@ -364,8 +424,8 @@ async function selftest() {
   check(noStepsStoriesError('沒有任何 import Steps 的 story').message.includes('沒有任何 import Steps 的 story'), '儀器失效訊息:選不到 story 時印得出原因')
   check(notSettledError('x', '點 header').message.includes('點 header之後版面在上限內沒有靜止'), '儀器失效訊息:版面不靜止時印得出原因')
   check(clickFailedError('x', 'header', new Error('intercepted')).message.includes('header點不下去:intercepted'), '儀器失效訊息:點不下去時印得出原因與根因')
-  check(instrumentProblems({ stories: 0, lists: 0, clicks: 0, moves: 0, contents: 0, headerContentMoves: 0 }).length === 6 && instrumentProblems({ stories: 1, lists: 1, clicks: 1, moves: 1, contents: 1, headerContentMoves: 1 }).length === 0, '儀器失效判定:六個零各自點名、全非零不報')
-  check(instrumentProblems({ stories: 17, lists: 22, clicks: 36, moves: 10, contents: 40, headerContentMoves: 0 }).length === 1, '儀器失效判定:其他都非零、只有「點 header 換步」為零(只按「下一步」、沒點回已完成那一步)→ 照樣儀器失效')
+  check(instrumentProblems({ stories: 0, lists: 0, clicks: 0, moves: 0, contents: 0, headerContentMoves: 0, keyboardJumps: 0 }).length === 7 && instrumentProblems({ stories: 1, lists: 1, clicks: 1, moves: 1, contents: 1, headerContentMoves: 1, keyboardJumps: 1 }).length === 0, '儀器失效判定:七個零各自點名、全非零不報')
+  check(instrumentProblems({ stories: 17, lists: 22, clicks: 36, moves: 10, contents: 40, headerContentMoves: 0, keyboardJumps: 5 }).length === 1, '儀器失效判定:其他都非零、只有「點 header 換步」為零(只按「下一步」、沒點回已完成那一步)→ 照樣儀器失效')
   // 端到端:一份沒有任何 Steps story 的假建置,真的跑一次本閘,它必須 exit 1 並印出原因(不開瀏覽器)
   const fake = mkdtempSync(path.join(tmpdir(), 'steps-gate-fake-'))
   try {
@@ -469,6 +529,13 @@ async function selftest() {
   if (stale !== null) {
     const hit = stale.violations.filter((v) => v.kind === 'content-not-current')
     check(stale.totals.headerContentMoves > 0 && hit.some((v) => /展示--default /.test(v.where)), `注入「點 header 後舊內容留在原步」:點 header 讓有內容區的步驟條換步 ${stale.totals.headerContentMoves} 次,抓到 ${hit.length} 筆 content-not-current(含預設精靈:${hit.some((v) => /展示--default /.test(v.where)) ? '是' : '否'})`)
+  }
+  // 注入 (7):可點的那一步拿掉焦點框、目前那一步補回焦點框(2026-12-24 前的樣子)—— 每一次鍵盤跳步都必須兩種都抓到
+  const swapped = await scanBuild(STATIC, { fresh: false, log: () => {}, inject: injectSwappedRings })
+  if (swapped !== null) {
+    const jumps = swapped.totals.keyboardJumps
+    const count = (kind) => swapped.violations.filter((v) => v.kind === kind).length
+    check(jumps > 0 && count('clickable-no-ring') === jumps && count('current-ring') === jumps, `注入「焦點框畫反」:鍵盤跳步 ${jumps} 次,可點的那一步沒有框抓到 ${count('clickable-no-ring')} 次、目前那一步有框抓到 ${count('current-ring')} 次`)
   }
   // 對照組:退役前的建置(有的話)必須兩種毛病都紅
   if (CONTROL_STATIC) {

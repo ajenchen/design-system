@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto'
 
 const SHA256 = /^[a-f0-9]{64}$/
-const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/
-const DISCOVERY_KEYS = Object.freeze([
+export const DISCOVERY_KEYS = Object.freeze([
   'providerRootNames', 'instructionNames', 'instructionOverrideNames', 'configPaths', 'pluginRootNames',
 ])
 const DISCOVERY_PATTERNS = Object.freeze({
@@ -12,7 +11,7 @@ const DISCOVERY_PATTERNS = Object.freeze({
   configPaths: /^\.(?:[A-Za-z0-9][A-Za-z0-9_.@-]*|[A-Za-z0-9][A-Za-z0-9_-]*\/[A-Za-z0-9_.@/-]+)$/,
   pluginRootNames: /^\.(?!git(?:hub)?$)[A-Za-z0-9][A-Za-z0-9_-]*$/,
 })
-const PROTECTED_PRODUCT_INSTRUCTIONS = new Set([
+export const PROTECTED_PRODUCT_INSTRUCTIONS = new Set([
   'CHANGELOG.md', 'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'LICENSE.md', 'README.md', 'SECURITY.md',
 ].map((path) => path.toLowerCase()))
 const IMMUTABLE_HEAD_KEYS = Object.freeze([
@@ -42,7 +41,7 @@ const exactKeys = (value, keys, label) => {
   }
   return value
 }
-const sortedUniqueStrings = (values, label) => {
+export const sortedUniqueStrings = (values, label) => {
   if (!Array.isArray(values) || values.some((value) => typeof value !== 'string')) throw new Error(`${label} must be a string array`)
   if (JSON.stringify(values) !== JSON.stringify([...new Set(values)].sort())) throw new Error(`${label} must be sorted and unique`)
   return values
@@ -59,52 +58,68 @@ export const repositoryPathsOverlap = (left, right) => {
   return leftKey === rightKey || leftKey.startsWith(`${rightKey}/`) || rightKey.startsWith(`${leftKey}/`)
 }
 
-function parseVersion(value) {
-  const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-  if (!match) return null
-  return { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null }
+/**
+ * 完整版號拆成 { core: [主, 次, 修], pre: 預發段陣列;正式版 = null, build: `+` 後面那段;沒有 = null }。
+ * 只收 SemVer 2.0.0 的寫法(式子照 https://semver.org/#is-there-a-suggested-regular-expression-regex-to-check-a-semver-string);
+ * 不是(含前導零 `1.0.0-01`、空段 `1.0.0-a..b`,npm 也不收)= null,不猜先後。
+ */
+export function parseVersion(value) {
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/.exec(String(value ?? ''))
+  return match && { core: match.slice(1, 4), pre: match[4]?.split('.') ?? null, build: match[5] ?? null }
+}
+
+/**
+ * 兩個拆好的版號的先後(-1 / 0 / 1),SemVer 2.0.0 §11(https://semver.org/#spec-item-11)。先後的規則只寫這一份;
+ * `+build` 不影響先後。要不要多收 `v` 開頭、收不收 `+build`、不是版號時丟錯還是排最後,各呼叫端自己決定。
+ * 只有單檔也要能跑的兩支各留自己的:scripts/governance-check.mjs、packages/design-system/tools/changes/ledger.mjs。
+ */
+export function compareVersionParts(left, right) {
+  const numeric = (a, b) => (BigInt(a) === BigInt(b) ? 0 : BigInt(a) < BigInt(b) ? -1 : 1)
+  for (let index = 0; index < 3; index += 1) {
+    const order = numeric(left.core[index], right.core[index])
+    if (order) return order
+  }
+  if (!left.pre || !right.pre) return left.pre ? -1 : right.pre ? 1 : 0
+  for (let index = 0; index < Math.max(left.pre.length, right.pre.length); index += 1) {
+    const [a, b] = [left.pre[index], right.pre[index]]
+    if (a === undefined || b === undefined) return a === undefined ? -1 : 1
+    const [aNumeric, bNumeric] = [a, b].map((part) => /^\d+$/.test(part))
+    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1
+    const order = aNumeric ? numeric(a, b) : compareUtf8Bytes(a, b)
+    if (order) return order
+  }
+  return 0
 }
 
 function compareVersion(leftValue, rightValue) {
   const left = parseVersion(leftValue)
   const right = parseVersion(rightValue)
   if (!left || !right) throw new Error(`provider lifecycle releases must be exact semver:${leftValue}:${rightValue}`)
-  for (let index = 0; index < 3; index += 1) if (left.core[index] !== right.core[index]) return left.core[index] - right.core[index]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
-  for (let index = 0; index < Math.max(left.pre.length, right.pre.length); index += 1) {
-    if (left.pre[index] === undefined || right.pre[index] === undefined) return left.pre[index] === undefined ? -1 : 1
-    if (left.pre[index] === right.pre[index]) continue
-    const leftNumeric = /^\d+$/.test(left.pre[index])
-    const rightNumeric = /^\d+$/.test(right.pre[index])
-    if (leftNumeric && rightNumeric) return Number(left.pre[index]) - Number(right.pre[index])
-    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-    return compareUtf8Bytes(left.pre[index], right.pre[index])
-  }
-  return 0
+  return compareVersionParts(left, right)
 }
 
-function validateDiscovery(discovery, label) {
-  exactKeys(discovery, DISCOVERY_KEYS, label)
-  for (const key of DISCOVERY_KEYS) {
-    const values = sortedUniqueStrings(discovery[key], `${label}.${key}`)
-    const portable = new Set()
-    for (const value of values) {
-      if (
-        !DISCOVERY_PATTERNS[key].test(value)
-        || value.includes('/./')
-        || value.includes('/../')
-        || value.endsWith('/.')
-        || value.endsWith('/..')
-      ) throw new Error(`${label}.${key} contains an invalid discovery path:${value}`)
-      const alias = portableRepositoryPathKey(value)
-      if (portable.has(alias)) throw new Error(`${label}.${key} contains a portable alias:${value}`)
-      portable.add(alias)
+/** 供應商檔案分類的一欄(`DISCOVERY_KEYS`)合不合格:排好、不重複、路徑乾淨(沒有空段 / `.` / `..`,不在 `.git` 裡)、不分大小寫也不撞名。 */
+export function validateDiscoveryEntries(values, key, label) {
+  const portable = new Set()
+  for (const value of sortedUniqueStrings(values, label)) {
+    const segments = value.split('/')
+    if (!DISCOVERY_PATTERNS[key].test(value) || segments[0] === '.git' || segments.some((segment) => ['', '.', '..'].includes(segment))) {
+      throw new Error(`${label} contains an invalid discovery path:${value}`)
     }
+    const alias = portableRepositoryPathKey(value)
+    if (portable.has(alias)) throw new Error(`${label} contains a portable alias:${value}`)
+    portable.add(alias)
   }
+  return values
+}
+
+export function validateDiscovery(discovery, label) {
+  exactKeys(discovery, DISCOVERY_KEYS, label)
+  for (const key of DISCOVERY_KEYS) validateDiscoveryEntries(discovery[key], key, `${label}.${key}`)
   return discovery
 }
 
-function discoveryReservesPath(discovery, path) {
+export function discoveryReservesPath(discovery, path) {
   const pathKey = portableRepositoryPathKey(path)
   const treeRoots = [...discovery.providerRootNames, ...discovery.pluginRootNames]
     .map(portableRepositoryPathKey)
@@ -157,7 +172,7 @@ function validateRetirement(retirement, label) {
   if (retirement.replacementProviderId === retirement.id) {
     throw new Error(`${label}.replacementProviderId must name a distinct active current provider`)
   }
-  if (!EXACT_SEMVER.test(retirement.retiredInVersion || '')) throw new Error(`${label}.retiredInVersion must be exact semver`)
+  if (!parseVersion(retirement.retiredInVersion || '')) throw new Error(`${label}.retiredInVersion must be exact semver`)
   if (!/^[A-Z][A-Z0-9_]*$/.test(retirement.reasonCode || '')) throw new Error(`${label}.reasonCode is invalid`)
   validateDiscovery(retirement.discovery, `${label}.discovery`)
   if (!Array.isArray(retirement.surfaces)) throw new Error(`${label}.surfaces must be an array`)
@@ -241,11 +256,6 @@ export function deriveProviderProductManagedInventory(registry) {
   return deriveProviderInventory(registry, 'product')
 }
 
-// Backward-compatible API name with one unambiguous meaning: consumer/product lifecycle only.
-// Registry v6 rejects the legacy `managedTrees` field, so future providers cannot silently choose
-// a scope through this alias.
-export const deriveProviderManagedInventory = deriveProviderProductManagedInventory
-
 function assertGlobalProviderSurfaceOwnership(providers, label) {
   const claims = providers.flatMap((provider) => provider.surfaces.map((surface) => ({
     ...surface,
@@ -296,7 +306,7 @@ function validateSnapshot(snapshot, indexOrLabel) {
     ? indexOrLabel
     : `provider lifecycle snapshots[${indexOrLabel}]`
   exactKeys(snapshot, ['previousSnapshotSha256', 'providers', 'releaseVersion', 'retiredProviders'], label)
-  if (!EXACT_SEMVER.test(snapshot.releaseVersion || '')) throw new Error(`${label}.releaseVersion must be exact semver`)
+  if (!parseVersion(snapshot.releaseVersion || '')) throw new Error(`${label}.releaseVersion must be exact semver`)
   if (snapshot.previousSnapshotSha256 !== null && !SHA256.test(snapshot.previousSnapshotSha256 || '')) {
     throw new Error(`${label}.previousSnapshotSha256 is invalid`)
   }
@@ -314,7 +324,7 @@ function validateSnapshot(snapshot, indexOrLabel) {
 function validateImmutableHead(immutableHead, label) {
   exactKeys(immutableHead, IMMUTABLE_HEAD_KEYS, label)
   if (
-    !EXACT_SEMVER.test(immutableHead.releaseVersion || '')
+    !parseVersion(immutableHead.releaseVersion || '')
     || !SHA256.test(immutableHead.snapshotSha256 || '')
     || !SHA256.test(immutableHead.providerInventorySha256 || '')
   ) throw new Error(`${label} is invalid`)
@@ -327,7 +337,7 @@ function authenticatedRetirementProjection(retirement, label) {
     'reasonCode', 'replacementProviderId', 'retiredInVersion', 'surfaces',
     ...(Object.hasOwn(retirement || {}, 'transfers') ? ['transfers'] : []),
   ], label)
-  if (!EXACT_SEMVER.test(retirement.priorReleaseVersion || '')) {
+  if (!parseVersion(retirement.priorReleaseVersion || '')) {
     throw new Error(`${label}.priorReleaseVersion must be exact semver`)
   }
   if (!SHA256.test(retirement.priorSnapshotSha256 || '')) throw new Error(`${label}.priorSnapshotSha256 is invalid`)
@@ -347,7 +357,7 @@ function validateAuthenticatedIdentity(lifecycle, keys, schemaVersion) {
   const label = 'authenticated provider lifecycle'
   exactKeys(lifecycle, keys, label)
   if (lifecycle.schemaVersion !== schemaVersion) throw new Error(`${label} schemaVersion must be ${schemaVersion}`)
-  if (!EXACT_SEMVER.test(lifecycle.releaseVersion || '')) throw new Error(`${label}.releaseVersion must be exact semver`)
+  if (!parseVersion(lifecycle.releaseVersion || '')) throw new Error(`${label}.releaseVersion must be exact semver`)
   validateImmutableHead(lifecycle.immutableHead, `${label}.immutableHead`)
   for (const [field, value] of [
     ['ledgerSha256', lifecycle.ledgerSha256],
@@ -579,7 +589,7 @@ export function validateProviderLifecycleLedger({ ledger, registry, releaseVersi
   if (ledger.$schema !== './schemas/provider-lifecycle.schema.json' || ledger.schemaVersion !== 1 || ledger.kind !== 'provider-lifecycle-ledger') {
     throw new Error('provider lifecycle ledger identity/schema is invalid')
   }
-  if (!EXACT_SEMVER.test(releaseVersion || '')) throw new Error(`provider lifecycle current release must be exact semver:${releaseVersion}`)
+  if (!parseVersion(releaseVersion || '')) throw new Error(`provider lifecycle current release must be exact semver:${releaseVersion}`)
   validateImmutableHead(ledger.immutableHead, 'provider lifecycle immutableHead')
   if (!Array.isArray(ledger.snapshots) || !ledger.snapshots.length) throw new Error('provider lifecycle ledger needs a genesis snapshot')
   ledger.snapshots.forEach(validateSnapshot)

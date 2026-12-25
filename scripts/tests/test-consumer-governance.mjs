@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」
 // Clean-room positive/negative fixtures for scripts/governance-check.mjs.
 
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -8,11 +8,14 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { runNodeWherePermissionBitsBind } from '../lib/permission-bits.mjs'
 import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { compareVersions } from '../../packages/design-system/tools/changes/ledger.mjs'
-import { installProductThemeToolchain, installShippedTokenFiles } from '../lib/shipped-token-files.mjs'
+import { installProductThemeToolchain, installShippedDsSources, installShippedTokenFiles, shippedDsSourceFilter } from '../lib/shipped-token-files.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+// 雲端容器設了 NODE_PATH 指向全域套件(裡面有 typescript),「專案裡沒裝 typescript」那一格就造不出來:夾具只准從自己的 node_modules 解析
+delete process.env.NODE_PATH
 const PROPOSED_REPLAY_SHELL_FIXTURE = join(
   root,
   'scripts/test-fixtures/transitive-execution/consumer-governance-proposed-replay.sh',
@@ -48,10 +51,12 @@ const runCheck = ({
   injectLiveSourceSwapAfterCapture = false,
   injectTransientReplayTimeoutAfterLaunch = false,
   injectPersistentReplayTimeoutAfterLaunch = false,
+  splitReplayOutput = false,
   allowExpectedFixtureMutation = false,
   replayConcurrency = null,
   countReplayConcurrency = false,
   replayReference = false,
+  previewChanges = false,
 } = {}) => {
   const before = snapshot(mirror)
   const useWrapper = (
@@ -61,6 +66,7 @@ const runCheck = ({
     || injectLiveSourceSwapAfterCapture
     || injectTransientReplayTimeoutAfterLaunch
     || injectPersistentReplayTimeoutAfterLaunch
+    || splitReplayOutput
   )
   const entrypoint = usePrivateChecker
     ? privateCheckScript
@@ -79,17 +85,20 @@ const runCheck = ({
     '--json',
     '--hooks-off',
     ...(injectTransientReplayTimeoutAfterLaunch ? ['--test-transient-replay-timeout'] : []),
+    ...(splitReplayOutput ? ['--test-split-replay-output'] : []),
     ...(injectPersistentReplayTimeoutAfterLaunch ? ['--test-persistent-replay-timeout'] : []),
     ...(injectLiveHookSwapAfterSnapshot ? ['--test-live-hook-swap-after-snapshot'] : []),
     ...(injectLiveSourceSwapAfterCapture ? ['--test-live-source-swap-after-capture'] : []),
     ...(countReplayConcurrency ? ['--test-count-replay-concurrency'] : []),
     ...(replayConcurrency === null ? [] : ['--replay-concurrency', String(replayConcurrency)]),
     ...(replayReference ? ['--replay-reference'] : []),
+    ...(previewChanges ? ['--preview-changes'] : []),
   ], {
     cwd: useWrapper ? mirror : root,
     encoding: 'utf8',
     env: {
       ...process.env,
+      ...(previewChanges ? { CI: '', GITHUB_ACTIONS: '', GITLAB_CI: '' } : {}),
       TEST_LIVE_SWAP_RECORD: liveSwapRecord,
       TEST_REPLAY_CONCURRENCY_RECORD: concurrencyRecord,
     },
@@ -156,7 +165,150 @@ const expectFailure = (ruleId) => {
   return result
 }
 
-try {
+// 對照組(0.1.0-beta.168 ci3 規格核對必修 1):夾具放哪些 DS 原始碼要跟著 package.json files 走,不得是平行抄本。
+// 用真的 files 與 src 底下真的檔判一次;files 多一條排除(!src/**/*.stories.tsx)→ 夾具跟著少、而且少的正好是範例檔;
+// files 寫法判讀不了 → 丟錯。三格都在建夾具之前、幾秒內判完,弄壞(例:filter 不看 files 的排除)只紅這裡。
+{
+  const dsRoot = join(root, 'packages/design-system')
+  const files = JSON.parse(readFileSync(join(dsRoot, 'package.json'), 'utf8')).files
+  const sources = []
+  const walk = (abs, rel) => {
+    for (const name of readdirSync(abs).sort()) {
+      const childRel = `${rel}/${name}`
+      if (statSync(join(abs, name)).isDirectory()) walk(join(abs, name), childRel)
+      else sources.push(childRel)
+    }
+  }
+  walk(join(dsRoot, 'src'), 'src')
+  const placed = sources.filter(shippedDsSourceFilter(files))
+  const stories = placed.filter((path) => path.endsWith('.stories.tsx'))
+  if (!placed.includes('src/components/Button/button.tsx') || stories.length === 0) {
+    throw new Error(`shipped DS source control: real files must place button.tsx and the stories(placed ${placed.length}, stories ${stories.length})`)
+  }
+  const narrowed = sources.filter(shippedDsSourceFilter([...files, '!src/**/*.stories.tsx']))
+  const dropped = placed.filter((path) => !narrowed.includes(path))
+  if (narrowed.length !== placed.length - stories.length || dropped.some((path) => !path.endsWith('.stories.tsx'))) {
+    throw new Error(`shipped DS source control: one more files exclusion must drop exactly the ${stories.length} stories(placed ${placed.length} → ${narrowed.length}, dropped non-story ${dropped.filter((path) => !path.endsWith('.stories.tsx')).join(', ') || 'none'})`)
+  }
+  let unreadable = null
+  try { shippedDsSourceFilter([...files, 'src/[ab].ts']) } catch (error) { unreadable = error }
+  if (!unreadable) throw new Error('shipped DS source control: unreadable files entry must throw instead of guessing')
+  console.log(`✅ control: fixture DS sources follow package.json files(${placed.length} 檔;多一條 !src/**/*.stories.tsx → ${narrowed.length},少 ${stories.length} 個範例檔;判讀不了的寫法丟錯)`)
+}
+
+// 升版逐條交代(dsUpgrade):沒寫完 / 沒做 → 擋(GOV-DS-UPGRADE-001 / 002)、形狀不對 → 擋(GOV-BACKLOG-001);寫完、沒升過版、退版 → 不擋。
+// 單獨跑:--upgrade-account。每一格都有對照:交代完 → 沒有提醒;升過版沒紀錄 → 提醒,從沒升過 → 沒有。
+const upgradeAccountCases = async (dsDest) => {
+  const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
+  const backlogPath = join(mirror, 'governance/backlog/items.json')
+  const manifestPath = join(mirror, 'package.json')
+  const seeded = readFileSync(backlogPath)
+  const manifestBytes = readFileSync(manifestPath)
+  const installed = JSON.parse(readFileSync(join(dsDest, 'package.json'), 'utf8')).version
+  const write = (dsUpgrade) => writeFileSync(backlogPath, JSON.stringify({ schemaVersion: 1, items: [{ id: 'ORD-1', title: '北區訂單清單的列距', status: 'open' }], dsUpgrade }, null, 2) + '\n')
+  const findings = (result) => result.report.diagnostics.filter((d) => d.ruleId.startsWith('GOV-DS-UPGRADE-'))
+  const auto = { clear: [], checked: [] }
+  const finished = [
+    { id: '0.1.0-beta.2/order-list.rows', outcome: 'changed', note: 'apps/template/src/OrderList.tsx' },
+    { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable', note: '這個產品沒有整頁面板' },
+    { id: '0.1.0-beta.2/map.zoom', outcome: 'backlog', item: 'ORD-1' },
+  ]
+  try {
+    write({ from: '0.1.0-beta.1', to: installed, entries: finished, auto })
+    const complete = runCheck()
+    if (complete.status !== 0 || findings(complete).length || complete.report.evidence?.dsUpgradeAccount?.entries !== 3) {
+      throw new Error(`a finished upgrade record must pass:${complete.status}\n${JSON.stringify(complete.report.diagnostics)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '0.1.0-beta.2', entries: [
+      { id: '0.1.0-beta.2/order-list.rows', outcome: 'pending' },
+      { id: '0.1.0-beta.2/panel.flush', outcome: 'not-applicable' },
+      { ...finished[2], item: 'ORD-9' },
+      { ...finished[0], id: '0.1.0-beta.2/notify.duration' },
+    ], auto })
+    const open = runCheck()
+    const openIds = open.report.evidence?.dsUpgradeAccount?.unanswered
+    const byRule = Object.fromEntries(findings(open).map((d) => [d.ruleId, d]))
+    if (open.status === 0 || JSON.stringify(openIds) !== JSON.stringify(['0.1.0-beta.2/order-list.rows', '0.1.0-beta.2/panel.flush', '0.1.0-beta.2/map.zoom'])
+      || byRule['GOV-DS-UPGRADE-001']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-001'].message.includes('3 of 4')
+      || !byRule['GOV-DS-UPGRADE-001'].message.includes('npm ci --legacy-peer-deps --ignore-scripts') || !byRule['GOV-DS-UPGRADE-002']?.message.includes('npm ci --legacy-peer-deps --ignore-scripts')
+      || byRule['GOV-DS-UPGRADE-002']?.severity !== 'BLOCKER' || !byRule['GOV-DS-UPGRADE-002'].message.includes(installed)) {
+      throw new Error(`unanswered entries and an outdated record must block:${open.status}\n${JSON.stringify(open.report.diagnostics)}\n${JSON.stringify(openIds)}`)
+    }
+    write({ from: '0.1.0-beta.1', to: '9.9.9', entries: [{ id: '9.9.9/order-list.rows', outcome: 'pending' }], auto })
+    const rolledBack = runCheck()
+    if (rolledBack.status !== 0 || findings(rolledBack).length) throw new Error(`a rollback below the recorded version has nothing to account for:${rolledBack.status}\n${JSON.stringify(rolledBack.report.diagnostics)}`)
+    write({ from: '0.1.0-beta.1', to: installed, entries: [{ id: '0.1.0-beta.2/order-list.rows', outcome: 'later' }], auto })
+    const shape = expectFailure('GOV-BACKLOG-001')
+    if (!JSON.stringify(shape.report.diagnostics).includes('dsUpgrade.entries[0].outcome')) throw new Error(`a malformed upgrade record must block by field:${JSON.stringify(shape.report.diagnostics)}`)
+    writeFileSync(backlogPath, seeded)
+
+    const git = (...argv) => {
+      const at = '2026-01-01T00:00:00Z'
+      const result = runClosedGit(argv, { cwd: mirror, gitIdentity: { authorName: 'Template', committerName: 'Template', authorEmail: 'fixture@example.invalid', committerEmail: 'fixture@example.invalid', authorDate: at, committerDate: at } })
+      if (result.status !== 0) throw new Error(`fixture git ${argv[0]} failed:${result.stderr}`)
+      return result.stdout.trim()
+    }
+    const commit = (...parent) => { git('add', '-A'); const id = git('commit-tree', git('write-tree'), ...parent.flatMap((p) => ['-p', p]), '-m', 'fixture'); git('update-ref', 'HEAD', id); return id }
+    git('init', '-q')
+    try {
+      const only = commit()
+      const fresh = runCheck()
+      if (findings(fresh).length || fresh.report.evidence.dsUpgradeUnseen) throw new Error(`a repository that never upgraded must not be blocked:${JSON.stringify(findings(fresh))}`)
+      writeFileSync(manifestPath, manifestBytes.toString('utf8').replace(`"@qijenchen/design-system": "${installed}"`, '"@qijenchen/design-system": "0.1.0-beta.1"'))
+      const old = commit(only)
+      writeFileSync(manifestPath, manifestBytes)
+      const bumped = commit(old)
+      const upgraded = runCheck()
+      const [finding] = findings(upgraded)
+      if (fresh.status !== 0 || upgraded.status === 0 || finding?.ruleId !== 'GOV-DS-UPGRADE-002' || finding.severity !== 'BLOCKER' || !finding.message.includes('--from 0.1.0-beta.1')) {
+        throw new Error(`an upgrade in Git history without a record must block and name its start version:${upgraded.status}\n${JSON.stringify(upgraded.report.diagnostics)}`)
+      }
+      // CI 的淺層簽出(.git/shallow 列出的 commit 看不到上層)
+      const shallowCheck = (...boundary) => {
+        writeFileSync(join(mirror, '.git/shallow'), `${boundary.join('\n')}\n`)
+        try { return runCheck() } finally { rmSync(join(mirror, '.git/shallow'), { force: true }) }
+      }
+      const unseen = (result) => result.report.evidence.dsUpgradeUnseen
+      const depthOne = shallowCheck(bumped)
+      if (depthOne.status !== 0 || findings(depthOne).length || !unseen(depthOne)) throw new Error(`a checkout that cannot show the earlier version must pass and say it did not check:${depthOne.status}\n${JSON.stringify(depthOne.report.evidence.dsUpgradeUnseen)}`)
+      writeFileSync(join(mirror, '.git/shallow'), `${bumped}\n`)
+      const text = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      rmSync(join(mirror, '.git/shallow'), { force: true })
+      if (text.status !== 0 || !text.stdout.includes('這次看不到舊版號,沒有查升版交代')) throw new Error(`the text report must say the upgrade record was not checked:${text.status}\n${text.stdout}`)
+      // 範本倉庫:程式檔全部跟已裝版本附的範本一字不差 → 沒有產品自己的程式要交代;多一個產品自己的檔、或清單是別的版本 → 照擋
+      const shippedManifest = join(dsDest, 'product-template/manifest.json')
+      const ownScreen = join(mirror, 'apps/template/src/OrderSummary.tsx')
+      const hadManifest = existsSync(shippedManifest) ? readFileSync(shippedManifest) : null
+      const shippedFiles = git('ls-files').split('\n').filter((path) => /\.(?:[cm]?[jt]sx?|css|html)$/.test(path) && !path.startsWith('node_modules/'))
+        .map((path) => ({ path, sha256: sha(readFileSync(join(mirror, path))), mode: '644' }))
+      const shipManifest = (designSystemVersion) => { mkdirSync(dirname(shippedManifest), { recursive: true }); writeFileSync(shippedManifest, JSON.stringify({ schemaVersion: 1, designSystemVersion, files: shippedFiles })) }
+      try {
+        shipManifest(installed)
+        const templateOnly = runCheck()
+        if (templateOnly.status !== 0 || findings(templateOnly).length || !templateOnly.report.evidence.dsUpgradeOnlyShippedTemplate) throw new Error(`the template repository itself has nothing to account for:${templateOnly.status}\n${JSON.stringify(templateOnly.report.diagnostics)}`)
+        writeFileSync(ownScreen, 'export const OrderSummary = () => <p>北區訂單</p>\n')
+        const ownCode = runCheck()
+        if (ownCode.status === 0 || findings(ownCode)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`one product-owned file must bring the upgrade record back:${ownCode.status}\n${JSON.stringify(ownCode.report.diagnostics)}`)
+        rmSync(ownScreen)
+        shipManifest('0.1.0-beta.1')
+        const otherVersion = runCheck()
+        if (otherVersion.status === 0 || findings(otherVersion)[0]?.ruleId !== 'GOV-DS-UPGRADE-002') throw new Error(`a template list of another version proves nothing:${otherVersion.status}`)
+      } finally {
+        rmSync(ownScreen, { force: true })
+        if (hadManifest) writeFileSync(shippedManifest, hadManifest)
+        else rmSync(dirname(shippedManifest), { recursive: true, force: true })
+      }
+    } finally {
+      rmSync(join(mirror, '.git'), { recursive: true, force: true })
+    }
+  } finally {
+    writeFileSync(backlogPath, seeded)
+    writeFileSync(manifestPath, manifestBytes)
+  }
+  console.log('✅ upgrade accounting: a finished record passes; unanswered / outdated / missing records block (GOV-DS-UPGRADE-001/002); a shallow checkout says it did not check; a repository that never upgraded, rolled back, or is still the shipped template passes; a malformed record blocks (GOV-BACKLOG-001)')
+}
+
+suite: try {
   const build = spawnSync(process.execPath, ['--', join(root, 'scripts/tools/build-published-template-mirror.mjs'), `--out=${mirror}`], { cwd: root, encoding: 'utf8' })
   if (build.status !== 0) throw new Error(`mirror build failed:${build.stdout}\n${build.stderr}`)
 
@@ -173,6 +325,8 @@ try {
   // 假 fork 夾具(test-fork-governance.mjs)取同一份(2026-11-20 A121-F7:A76 只補了 fork 夾具,這裡手抄的那份少了 layoutSpace.css →
   // GOV-CONTENT-002「layout-space token SSOT unavailable」,夜間 consumer-clean-room 因此紅;A123 r1 改成單一來源)。
   installShippedTokenFiles({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
+  // 範本裡的 `@story-baseline:` 標記要在已安裝套件裡找得到範例(BL-715;清單與理由同住 scripts/lib/shipped-token-files.mjs)
+  installShippedDsSources({ sourceDsRoot: join(root, 'packages/design-system'), installedDsRoot: dsDest })
   // 變更帳本(npm 包裡的 ds-changes.json):產品端「DS 待辦與暫時做法」檢查讀它的 backlog(2026-12-01,BL-066)。
   // 檢查器只算「≤ 已裝版本」的節;開版前(下一版的節比 package.json 新)把那一節併進已裝版本那一節 —— 出貨的套件兩者同版,
   // 這樣夾具帶到的是真實的補登資料,而不是被略過的一節。
@@ -228,6 +382,119 @@ try {
   installProductThemeToolchain({ sourceRepoRoot: root, productRoot: mirror, installedDsRoot: dsDest })
 
   // 2026-11-27(上游判定 B2(a) / B3):Verify consumer 的 timeout-minutes 要依一次 hooks-off 全量重播的實測秒數定,這裡印出來(template 規模)。
+  // Opt-in local replay regression. Uses the same isolated template, shipped checker,
+  // manifest and purity check as the full suite, without another release-gate run.
+  if (process.argv.includes('--upgrade-account')) {
+    await upgradeAccountCases(dsDest)
+    break suite
+  }
+  if (process.argv.includes('--preview-smoke')) {
+    const { default: assert } = await import('node:assert/strict')
+    const { runClosedGit } = await import('../lib/closed-tool-execution.mjs')
+    const { replayPathInScope } = await import('../lib/replay-path-scope.mjs')
+    const git = (...argv) => {
+      const result = runClosedGit(argv, {
+        cwd: mirror,
+        gitIdentity: {
+          authorName: 'Template', committerName: 'Template',
+          authorEmail: 'fixture@example.invalid', committerEmail: 'fixture@example.invalid',
+          authorDate: '2026-01-01T00:00:00Z', committerDate: '2026-01-01T00:00:00Z',
+        },
+      })
+      assert.equal(result.status, 0, result.stderr)
+      return result.stdout.trim()
+    }
+    assert(!existsSync(join(mirror, '.git')))
+    git('init', '-q')
+    git('add', '-A')
+    const head = git('commit-tree', git('write-tree'), '-m', 'disposable fixture')
+    git('update-ref', 'HEAD', head)
+    const app = 'apps/template/src/App.tsx'
+    const extra = 'apps/template/src/試驗 檔案.tsx'
+    const css = 'apps/template/src/樣式 案例.css'
+    const cssExpected = JSON.parse(readFileSync(join(dsDest, 'ds-canonical/fork/manifest.json'), 'utf8')).ciReplay
+      .filter(hook => replayPathInScope(css, hook.pathSuffixes)).map(hook => hook.event + ':' + (hook.sourceHook || hook.file)).sort()
+    assert(cssExpected.length > 0)
+    for (const [radius, status] of [['6px/4px', 1], ['var(--radius-md)', 3]]) {
+      writeFileSync(join(mirror, css), '.probe { border-radius: ' + radius + '; }\n')
+      if (status === 1) git('add', '--', css)
+      const probe = runCheck({ previewChanges: true })
+      assert.equal(probe.report.kind, 'governance-preview')
+      assert.equal(probe.report.attestationDigest, null)
+      assert.equal(probe.report.complete, false)
+      assert.equal(probe.report.ok, false)
+      assert.deepEqual(probe.report.files, [css])
+      assert.deepEqual(probe.report.timing.replay.hooks.map(h => h.hook).sort(), cssExpected)
+      assert.equal(probe.status, status, JSON.stringify(probe.report.diagnostics))
+      assert.equal(probe.report.previewClean, status === 3)
+      if (status === 1) assert(probe.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(css)))
+      console.log(JSON.stringify({ radius, status, report: probe.report }))
+    }
+    git('restore', '--staged', '--', css)
+    rmSync(join(mirror, css))
+    const entry = 'apps/template/src/globals.css'
+    const consumer = 'apps/template/src/InvoiceStatusRow.tsx'
+    const theme = readFileSync(join(mirror, entry), 'utf8')
+    const custom = theme + '\n@utility text-fg-placeholder { color: currentColor; }\n'
+    assert(!existsSync(join(mirror, consumer)))
+    writeFileSync(join(mirror, consumer), 'export const Status = () => <span className="text-fg-placeholder">Pending</span>\n')
+    writeFileSync(join(mirror, entry), custom)
+    git('add', '--', entry, consumer)
+    const themed = git('commit-tree', git('write-tree'), '-p', head, '-m', 'theme and consumer')
+    git('update-ref', 'HEAD', themed, head)
+    for (const missing of [true, false]) {
+      writeFileSync(join(mirror, entry), (missing ? theme : custom) + '\n/* test edit */\n')
+      const result = runCheck({ previewChanges: true })
+      console.log(JSON.stringify({ missing, status: result.status, report: result.report }))
+      assert.deepEqual(result.report.files, [entry])
+      assert.equal(result.report.kind, 'governance-preview')
+      assert.equal(result.report.previewClean, !missing)
+      assert.equal(result.report.attestationDigest, null)
+      assert.equal(result.report.complete, false)
+      assert.equal(result.report.ok, false)
+      assert.equal(result.report.diagnostics.some(d => d.ruleId === 'GOV-UNDEFINED-UTILITY-001' && d.message.includes(consumer)), missing)
+      assert.equal(result.status, missing ? 1 : 3, JSON.stringify(result.report.diagnostics))
+    }
+    git('update-ref', 'HEAD', head, themed)
+    git('restore', '--source=HEAD', '--staged', '--worktree', '--', entry, consumer)
+    writeFileSync(join(mirror, app), '\n// Local preview fixture.\n', { flag: 'a' })
+    const check = () => runCheck({ previewChanges: true })
+    const clean = check()
+    assert.equal(clean.status, 3)
+    assert.equal(clean.report.previewClean, true)
+    assert.equal(clean.report.complete, false)
+    assert.equal(clean.report.ok, false)
+    assert.equal(clean.report.attestationDigest, null)
+    assert.deepEqual(clean.report.files, [app])
+    const manifest = JSON.parse(readFileSync(join(dsDest, 'ds-canonical/fork/manifest.json'), 'utf8'))
+    const expected = manifest.ciReplay.filter(hook => replayPathInScope(app, hook.pathSuffixes))
+      .map(hook => `${hook.event}:${hook.sourceHook || hook.file}`).sort()
+    assert(expected.length > 0)
+    assert.equal(clean.report.hookExecutions, expected.length)
+    assert.deepEqual(clean.report.timing.replay.hooks.map(item => item.hook).sort(), expected)
+    git('add', '--', app)
+    writeFileSync(join(mirror, extra), 'export const bad: any = 42\n')
+    const bad = check()
+    assert.equal(bad.status, 1)
+    assert.equal(bad.report.attestationDigest, null)
+    assert.deepEqual(bad.report.files, [app, extra])
+    assert(bad.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(extra)))
+    // Unknown input invalidates the selection. The full report must match the
+    // standard invocation even when it fails, with no preview receipt.
+    writeFileSync(join(mirror, css), '.probe { border-radius: 6px/4px; }\n')
+    writeFileSync(join(mirror, 'preview-probe.txt'), 'unscoped change\n')
+    const fallback = check()
+    const standard = runCheck()
+    assert.equal(fallback.status, 1)
+    assert.equal(fallback.status, standard.status)
+    assert(standard.report.attestationDigest)
+    assert(standard.report.diagnostics.some(d => d.severity === 'BLOCKER' && d.message.includes(css)))
+    assert.equal(fallback.report.attestationDigest, standard.report.attestationDigest)
+    assert.deepEqual(fallback.report.diagnostics, standard.report.diagnostics)
+    assert.deepEqual(fallback.report.evidence.staticReplay, standard.report.evidence.staticReplay)
+    console.log(`✅ consumer preview: ${expected.length} hook runs, staged + untracked violation, full fallback parity`)
+    break suite
+  }
   const positiveStarted = Date.now()
   const positive = runCheck()
   const positiveSeconds = ((Date.now() - positiveStarted) / 1000).toFixed(1)
@@ -334,16 +601,19 @@ try {
   }
   console.log('✅ positive: inherited payload, trust, runtime-state, provider, and hostile child-startup variables are scrubbed')
 
-  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true, replayConcurrency: 2 })
+  const transientTimeout = runCheck({ injectTransientReplayTimeoutAfterLaunch: true, replayConcurrency: 2, countReplayConcurrency: true })
   if (
     transientTimeout.status !== 0
     || !transientTimeout.report.ok
+    || transientTimeout.concurrency?.peak !== 2
+    || transientTimeout.concurrency.children !== positive.report.evidence.staticReplay.hookExecutions + 1
     || transientTimeout.report.attestationDigest !== positive.report.attestationDigest
     || transientTimeout.stderr.trim() !== 'TEST_TRANSIENT_REPLAY_TIMEOUT_INJECTED'
   ) {
     throw new Error(
       `one bounded ETIMEDOUT retry was not deterministic:${JSON.stringify({
         status: transientTimeout.status,
+        concurrency: transientTimeout.concurrency,
         ok: transientTimeout.report.ok,
         expectedDigest: positive.report.attestationDigest,
         actualDigest: transientTimeout.report.attestationDigest,
@@ -379,6 +649,12 @@ try {
     )
   }
   console.log('✅ negative: persistent replay timeout fails closed after exactly one bounded retry with deterministic diagnostics')
+
+  const overflow = runCheck({ splitReplayOutput: true, replayConcurrency: 1 })
+  if (overflow.status !== 1 || overflow.report.ok || !overflow.report.diagnostics.some(item =>
+    item.ruleId === 'GOV-CONTENT-002' && item.evidence?.includes('attempt=1/2;timeoutMs=30000;error=ENOBUFS;')
+  )) throw new Error('A separate byte after a full replay buffer must fail without retry')
+  console.log('✅ negative: split output cannot silently exceed the replay limit')
 
   const authenticatedGovernanceData = [
     'governance/provider-cli-toolchain.json',
@@ -539,7 +815,10 @@ try {
   const claudeAdapter = join(mirror, 'CLAUDE.md')
   const originalClaudeAdapter = readFileSync(claudeAdapter)
   writeFileSync(claudeAdapter, Buffer.concat([originalClaudeAdapter, Buffer.from('\nprovider-specific override\n')]))
-  expectFailure('GOV-ADAPTER-002')
+  const editedAdapter = expectFailure('GOV-ADAPTER-002')
+  if (!editedAdapter.report.diagnostics.some((item) => item.ruleId === 'GOV-ADAPTER-002' && item.message.includes('CLAUDE.md') && item.message.includes('governance/overlay.md'))) {
+    throw new Error(`edited adapter message must name the file and governance/overlay.md:${JSON.stringify(editedAdapter.report.diagnostics)}`)
+  }
   writeFileSync(claudeAdapter, originalClaudeAdapter)
   console.log('✅ negative: Claude-only instruction override blocked; neutral overlay remains separate')
 
@@ -623,15 +902,16 @@ try {
   rmSync(join(mirror, '.claude/.cc-writes'), { recursive: true, force: true })
   console.log('✅ negative: runtime-state skip stays .claude-scoped, exact-name, directory-only, symlink-hostile')
 
-  if (typeof process.getuid !== 'function' || process.getuid() !== 0) {
+  {
     // Permission-denied traversal entries degrade to GOV-SANDBOX-001 WARNING, never a crash (WM F3).
+    // root 會略過權限位元,所以檢查程式一律在「權限位元擋得住」的行程裡跑(一般使用者原樣執行)
     const deniedDir = join(mirror, 'denied-fixture')
     mkdirSync(deniedDir, { recursive: true })
     writeFileSync(join(deniedDir, 'inner.txt'), 'x\n')
     chmodSync(deniedDir, 0o000)
     let denied
     try {
-      denied = spawnSync(process.execPath, ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], { cwd: root, encoding: 'utf8' })
+      denied = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', checkScript, '--repo', mirror, '--json', '--hooks-off'], cwd: root })
     } finally {
       chmodSync(deniedDir, 0o755)
     }
@@ -819,6 +1099,23 @@ try {
     && d.message.includes('apps/template/node_modules/@qijenchen/design-system'))) {
     throw new Error(`nested second design-system copy was not named:${JSON.stringify(nestedBlocked.report.diagnostics)}`)
   }
+  // BL-911:Radix 內部套件裝成兩份 → 紅,兩個位置與版號都點名;只有一份(不論裝在哪)不算
+  const focusScope = '@radix-ui/react-focus-scope'
+  const withFocusScope = (paths) => {
+    const lock = JSON.parse(originalWorkspaceLock.toString('utf8'))
+    for (const path of Object.keys(lock.packages)) if (`/${path}`.endsWith(`/node_modules/${focusScope}`)) delete lock.packages[path]
+    for (const [path, version] of Object.entries(paths)) lock.packages[path] = { version, resolved: `https://registry.npmjs.org/${focusScope}/-/react-focus-scope-${version}.tgz`, integrity: nestedLock.packages['apps/template/node_modules/@qijenchen/design-system'].integrity }
+    writeFileSync(workspaceLockPath, JSON.stringify(lock, null, 2) + '\n')
+  }
+  const rootCopy = `node_modules/${focusScope}`, nestedCopy = `node_modules/@radix-ui/react-dialog/node_modules/${focusScope}`
+  withFocusScope({ [rootCopy]: '1.3.4', [nestedCopy]: '1.3.5' })
+  const copiesBlocked = expectFailure('GOV-WORKSPACE-VERSION-002')
+  if (!copiesBlocked.report.diagnostics.some((d) => d.ruleId === 'GOV-WORKSPACE-VERSION-002'
+    && d.message.includes(`1.3.4 at ${rootCopy}`) && d.message.includes(`1.3.5 at ${nestedCopy}`) && d.message.includes(`pin ${focusScope} `) && d.message.includes('"overrides"'))) {
+    throw new Error(`two copies of a Radix internal were not named:${JSON.stringify(copiesBlocked.report.diagnostics)}`)
+  }
+  withFocusScope({ [nestedCopy]: '1.3.5' })
+  if (runCheck().report?.diagnostics?.some((d) => d.message.includes(focusScope))) throw new Error('a single nested Radix copy was reported as two')
   writeFileSync(workspaceLockPath, originalWorkspaceLock)
   if (runCheck().status !== 0) throw new Error('workspace version fixture did not restore a passing snapshot')
   console.log('✅ negative: an app pinned apart from the root, or a nested second design-system copy, blocks and names the app')
@@ -1056,17 +1353,40 @@ try {
     const violatingFiles = new Set(parallelRun.report.diagnostics
       .filter((d) => d.ruleId === 'GOV-CONTENT-001')
       .map((d) => d.message.split(' violates ')[0]))
+    // report.timing(BL-626)每次執行都不同、不進 attestationDigest;其餘整份逐位元比。timing 本身:每支 hook 的次數加總 = 實際啟動的子行程數。
+    const withoutTiming = (report) => JSON.stringify({ ...report, timing: null })
+    const timingProblems = (run) => {
+      const timing = run.report.timing
+      const hooks = timing?.replay?.hooks || []
+      const executions = hooks.reduce((total, item) => total + item.executions, 0)
+      return timing?.schemaVersion !== 1
+        || !(timing.totalMs >= 0) || !(timing.replay.wallMs >= 0) || timing.replay.wallMs > timing.totalMs
+        || executions !== run.report.evidence.staticReplay.hookExecutions
+        || hooks.some((item) => !run.report.evidence.staticReplay.hooks.includes(item.hook) || !(item.totalMs >= item.maxMs) || !(item.maxMs >= 0))
+    }
     if (
       serialRun.status === 0
       || violatingFiles.size < 2
       || serialRun.status !== parallelRun.status
-      || JSON.stringify(serialRun.report) !== JSON.stringify(parallelRun.report)
-      || JSON.stringify(withoutBaseline.report) !== JSON.stringify(parallelRun.report)
+      || withoutTiming(serialRun.report) !== withoutTiming(parallelRun.report)
+      || withoutTiming(withoutBaseline.report) !== withoutTiming(parallelRun.report)
+      || serialRun.report.timing?.replay?.concurrency !== 1
+      || parallelRun.report.timing?.replay?.concurrency !== 4
+      || timingProblems(serialRun)
+      || timingProblems(parallelRun)
+      // BL-711:evidence.contentDebt.blockedByCheck 裡重播 hook 擋到的格數加總 = 這次 GOV-CONTENT-001 / 003 的筆數(沒有基準 = 每格一筆診斷;
+      // governance:check 自己的未定義 utility 那一格另計)
+      || Object.entries(parallelRun.report.evidence.contentDebt.blockedByCheck || {})
+        .filter(([check]) => !check.startsWith('governance:check:'))
+        .reduce((total, [, row]) => total + row.cells, 0)
+        !== parallelRun.report.diagnostics.filter((d) => d.ruleId === 'GOV-CONTENT-001' || d.ruleId === 'GOV-CONTENT-003').length
+      || !Object.values(parallelRun.report.evidence.contentDebt.blockedByCheck || {}).every((row) => row.lines >= row.cells)
     ) {
       throw new Error(`bounded parallel replay changed the report:${JSON.stringify({
         violatingFiles: [...violatingFiles],
         serial: serialRun.report.diagnostics,
         parallel: parallelRun.report.diagnostics,
+        timing: [serialRun.report.timing, parallelRun.report.timing],
       })}`)
     }
     if (
@@ -1105,6 +1425,7 @@ try {
     const withoutReplayCounters = (report) => JSON.stringify({
       ...report,
       attestationDigest: null,
+      timing: null,
       evidence: {
         ...report.evidence,
         staticReplay: { ...report.evidence.staticReplay, hookExecutions: null, prefilteredPairs: null, pathPrefilter: null, scanMemo: null },
@@ -1144,10 +1465,13 @@ try {
       || optimizedRun.concurrency?.memoEntriesPeak !== 1
       || referenceRun.concurrency?.memoDirectories !== 0
       || referenceRun.concurrency?.memoEntriesPeak !== 0
+      // BL-626:C24 標頭名單(每個產品 .tsx 都讀)在預設那次寫進同一個暫存夾、參照那次沒有暫存夾;兩份報告上面已比過逐筆相同
+      || !optimizedRun.concurrency?.dsMemoModes?.includes('r3-header-names')
+      || referenceRun.concurrency?.dsMemoModes?.length !== 0
     ) {
       throw new Error(`replay scan memo was not engaged as designed:${JSON.stringify({ optimized: optimizedRun.concurrency, reference: referenceRun.concurrency })}`)
     }
-    console.log(`✅ positive: replay path prefilter + scan memo keep every diagnostic(hook 執行 ${optimized.hookExecutions} 次 + 預篩跳過 ${optimized.prefilteredPairs} 格 = 參照 ${reference.hookExecutions} 次;escape 計數紀錄 ${optimizedRun.concurrency.memoEntriesPeak} 筆)`)
+    console.log(`✅ positive: replay path prefilter + scan memo keep every diagnostic(hook 執行 ${optimized.hookExecutions} 次 + 預篩跳過 ${optimized.prefilteredPairs} 格 = 參照 ${reference.hookExecutions} 次;escape 計數紀錄 ${optimizedRun.concurrency.memoEntriesPeak} 筆;DS 推導值紀錄 ${optimizedRun.concurrency.dsMemoModes.join('、')})`)
   }
   const usage = runDebt('--record')
   if (usage.status !== 64 || existsSync(debtBaselinePath)) throw new Error(`--record without --by/--reason must be refused:${usage.stdout}${usage.stderr}`)
@@ -1318,7 +1642,25 @@ try {
     rmSync(workaroundFile)
     writeFileSync(backlogPath, seededBacklog)
     console.log('✅ negative: an invalid product backlog (GOV-BACKLOG-001) or an extra file in governance/backlog/ (GOV-EXTENSION-001) blocks')
+
+    // 結束前畫面稽核的收據與報告(BL-714 (a)):hook 指定寫在 governance/product-ui-audit/,治理檢查要收得下;多放別種檔 → 照擋
+    const auditDirectory = join(mirror, 'governance/product-ui-audit')
+    mkdirSync(auditDirectory, { recursive: true })
+    writeFileSync(join(auditDirectory, 'receipt.json'), JSON.stringify({ fingerprint: 'sample', report: 'governance/product-ui-audit/2026-12-22-orders.md' }))
+    writeFileSync(join(auditDirectory, '2026-12-22-orders.md'), '# Orders page audit\n')
+    const auditHome = runCheck()
+    if (auditHome.status !== 0) throw new Error(`the stop-time audit receipt and its report must pass:${auditHome.status}\n${JSON.stringify(auditHome.report.diagnostics)}`)
+    const strayAuditFile = join(auditDirectory, 'policy.mjs')
+    writeFileSync(strayAuditFile, 'export default {}\n')
+    const strayAudit = expectFailure('GOV-EXTENSION-001')
+    if (!strayAudit.report.diagnostics.some((d) => d.ruleId === 'GOV-EXTENSION-001' && d.message.includes('policy.mjs'))) {
+      throw new Error(`governance/product-ui-audit/ must hold only the receipt and .md reports:${JSON.stringify(strayAudit.report.diagnostics)}`)
+    }
+    rmSync(auditDirectory, { recursive: true })
+    console.log('✅ positive: governance/product-ui-audit/ holds the stop-time audit receipt and its reports;negative: any other file there (GOV-EXTENSION-001) blocks')
   }
+
+  await upgradeAccountCases(dsDest)
 
   const newPayout = join(mirror, 'apps/template/src/NewPayoutCard.tsx')
   writeFileSync(newPayout, `export const NewPayoutCard = () => <table style={{ padding: '13px', color: '#ff0000' }}><tbody><tr><td>PO-118</td></tr></tbody></table>\n`)
@@ -1366,28 +1708,217 @@ try {
   if (runCheck().status !== 0) throw new Error('BL-157 layout-space fixtures did not restore a passing snapshot')
   console.log('✅ negative: an unrecorded content finding is quoted as the hook printed it, with source line numbers (BL-157)')
 
-  // BL-431:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)與 hook 重播同一套內容欠債基準。LegacyRefundBanner 的 bg-popover /
-  // text-popover-foreground(shadcn 相容別名:hook 早就擋,DS 主題也產生不出樣式)在 --record 時一起登記成一格,登記後不擋;
-  // 同一檔新寫一個 text-fg-link → 照擋、只指名新的那一個(檔:行:欄)。下面 rmSync 之後 --prune 連這一格一起移除(基準只准縮小)。
-  // 對照組:這一格不收進基準時,上面「recorded content debt still blocks」那條會紅(2026-12-11 實測過)。
+  // BL-438:class 產生不出樣式(GOV-UNDEFINED-UTILITY-001)不能登記成內容欠債;唯一不重擋的 = 同一個檔的同一個 class 已由
+  // token registry 檢查登記過。LegacyRefundBanner 的 bg-popover / text-popover-foreground(shadcn 相容別名)是那一種:--record 後
+  // 只有 check_opacity_token_usage.sh 那一格,沒有這個規則的格,檢查照綠。
+  // 對照組三個:(a) 同檔新寫 text-fg-link → 照擋、只指名那一個;(b) --record 收不進去、記完還是擋;(c) 已登記的 class 寫到另一個檔 → 照擋。
+  // (d) 0.1.0-beta.162–167 登記過的舊條目讀得進來、算待移除,--prune 拿掉後檢查照綠(舊基準不會卡死)。
   {
-    const utilityCell = recordedBaseline.entries.find((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001' && entry.file === 'apps/template/src/LegacyRefundBanner.tsx')
+    const isUndefined = (d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001'
     if (
-      !utilityCell
-      || utilityCell.hook !== 'undefined-tailwind-utility'
-      || utilityCell.event !== 'governance:check'
-      || utilityCell.items.map((item) => item.text).sort().join(' | ') !== '"bg-popover" at #:# | "text-popover-foreground" at #:#'
-    ) throw new Error(`classes that produce no style must be recorded as one content-debt cell per file:${JSON.stringify(recordedBaseline.entries)}`)
+      recordedBaseline.entries.some((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+      || !recordedBaseline.entries.some((entry) => entry.file === 'apps/template/src/LegacyRefundBanner.tsx' && entry.hook === 'check_opacity_token_usage.sh'
+        && entry.items.some((item) => item.text.includes('bg-popover text-popover-foreground')))
+    ) throw new Error(`classes that produce no style must not become their own content-debt cell:${JSON.stringify(recordedBaseline.entries)}`)
+    const clean = runCheck()
+    if (clean.status !== 0 || clean.report.evidence.undefinedUtilities.alreadyRecorded !== 2) {
+      throw new Error(`a class the token registry check already recorded in the same file must not block twice:${JSON.stringify(clean.report.diagnostics)}\n${JSON.stringify(clean.report.evidence.undefinedUtilities)}`)
+    }
     writeFileSync(legacyRefund, `${legacyRefundContent}export const LegacyRefundTag = () => <span className="text-fg-link">RF-2041</span>\n`)
-    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter((d) => d.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+    const utilityGrown = expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter(isUndefined)
     if (
       utilityGrown.length !== 1
       || !utilityGrown[0].message.startsWith('apps/template/src/LegacyRefundBanner.tsx:3:')
       || !utilityGrown[0].message.includes('"text-fg-link"')
-    ) throw new Error(`a recorded no-style cell that grows must block on exactly the new class:${JSON.stringify(utilityGrown)}`)
+      || !String(utilityGrown[0].evidence).includes('cannot be recorded as content debt')
+    ) throw new Error(`a new class that produces no style must block on exactly that class:${JSON.stringify(utilityGrown)}`)
+    const beforeRecord = readFileSync(debtBaselinePath)
+    runDebt('--record', '--by', 'OG', '--reason', 'try to keep a class that produces no style')
+    if (
+      JSON.parse(readFileSync(debtBaselinePath, 'utf8')).entries.some((entry) => entry.ruleId === 'GOV-UNDEFINED-UTILITY-001')
+      || expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.filter(isUndefined).length !== 1
+    ) throw new Error('--record must not register a class that produces no style')
+    writeFileSync(debtBaselinePath, beforeRecord)
     writeFileSync(legacyRefund, legacyRefundContent)
-    if (runCheck().status !== 0) throw new Error('BL-431 content-debt fixture did not restore a passing snapshot')
-    console.log('✅ ratchet: classes that produce no style are recorded content debt like hook findings; a new one in the same file still blocks by file:line')
+    const otherFile = join(mirror, 'apps/template/src/RefundPopover.tsx')
+    writeFileSync(otherFile, `export const RefundPopover = () => <div className="bg-popover">RF-2041</div>\n`)
+    if (!expectFailure('GOV-UNDEFINED-UTILITY-001').report.diagnostics.some((d) => isUndefined(d) && d.message.startsWith('apps/template/src/RefundPopover.tsx:1:'))) {
+      throw new Error('a class recorded in one file must still block in another file')
+    }
+    rmSync(otherFile)
+    const legacyBaseline = JSON.parse(beforeRecord.toString('utf8'))
+    const legacyText = '"bg-popover" at #:#'
+    legacyBaseline.entries.push({
+      ...legacyBaseline.entries.find((entry) => entry.file === 'apps/template/src/LegacyRefundBanner.tsx'),
+      hook: 'undefined-tailwind-utility',
+      event: 'governance:check',
+      ruleId: 'GOV-UNDEFINED-UTILITY-001',
+      items: [{ fingerprint: createHash('sha256').update(legacyText).digest('hex').slice(0, 16), text: legacyText, registration: legacyBaseline.registrations[0].id }],
+    })
+    const entryKey = (entry) => [entry.file, entry.hook, entry.event, entry.ruleId].join('\u0000')
+    legacyBaseline.entries.sort((a, b) => Buffer.compare(Buffer.from(entryKey(a)), Buffer.from(entryKey(b))))
+    legacyBaseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: legacyBaseline.kind, registrations: legacyBaseline.registrations, entries: legacyBaseline.entries })).digest('hex')
+    writeFileSync(debtBaselinePath, JSON.stringify(legacyBaseline, null, 2) + '\n')
+    const legacyStale = expectFailure('GOV-CONTENT-DEBT-002')
+    if (legacyStale.report.diagnostics.some((d) => d.ruleId === 'GOV-CONTENT-DEBT-001')) throw new Error(`a baseline with entries of the retired rule must stay readable:${JSON.stringify(legacyStale.report.diagnostics)}`)
+    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(beforeRecord) || runCheck().status !== 0) {
+      throw new Error('--prune must remove the entries an older release recorded for this rule and restore a passing snapshot')
+    }
+    console.log('✅ positive/negative: a class that produces no style cannot be recorded; only the same class in the same file already recorded by the token registry check is not blocked twice; entries from older releases are pruned')
+  }
+  {
+    // 登記對的是「哪條規則 + 哪一行內容」,不是檢查印的字(BL-818、BL-837;錨例 = 規格路徑改了一次,產品 16 個登記過的檔升版會重新被擋)。
+    // 上一版登記的樣子 = 把現在這份基準的幾行換成舊字;比得上 → 不擋,下一次 --prune 寫成現在的字(整份跟原本逐位元相同)。
+    const current = readFileSync(debtBaselinePath)
+    const invoiceCell = { file: 'LegacyInvoiceTable.tsx', hook: 'check_consumer_app_invariants.sh' }
+    const refundCell = { file: 'LegacyRefundBanner.tsx', hook: 'check_layout_space_magic_numbers.sh' }
+    const recordedAs = (edits) => {
+      const baseline = JSON.parse(current.toString('utf8'))
+      for (const [{ file, hook }, from, to] of edits) {
+        const entry = baseline.entries.find((item) => item.file.endsWith(file) && item.hook === hook)
+        const index = from === null ? entry?.items.length : entry?.items.findIndex((item) => from.test(item.text)) ?? -1
+        if (!(index >= 0)) throw new Error(`the fixture needs a recorded ${hook} line matching ${from} in ${file}`)
+        const line = to === null ? [] : [{ fingerprint: createHash('sha256').update(to).digest('hex').slice(0, 16), text: to, registration: entry.items[0].registration }]
+        entry.items.splice(index, 1, ...line)
+        entry.items.sort((a, b) => Buffer.compare(Buffer.from(a.fingerprint), Buffer.from(b.fingerprint)))
+      }
+      baseline.entriesSha256 = createHash('sha256').update(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries })).digest('hex')
+      return JSON.stringify(baseline, null, 2) + '\n'
+    }
+    for (const [what, edits] of [
+      ['說明裡的規格路徑改了', [[refundCell, /^完整 # 條規則 → /, '完整 # 條規則 → packages/design-system/src/tokens/spacing.md']]],
+      ['說明整行拿掉了', [[invoiceCell, null, 'Per-bug fix paths → /tmp/codex-ssot-output.txt(M# codex synthesis #-#-#)']]],
+      ['說明多了一行', [[refundCell, /^修法 # 選 #:$/, null]]],
+      ['帶檔名的那一句改了', [[refundCell, /^Detected Tailwind spacing magic numbers in /, 'Found hard-coded spacing in apps/template/src/LegacyRefundBanner.tsx:']]],
+      ['規則句的修法改了', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表 → 改用 DataTable(data-table.spec.md:#)']]],
+      ['規則句換了說法', [[invoiceCell, /^- 手刻 raw <table>/, '- 自己手刻 <table><thead>/<tbody> 資料表 → 改用 DataTable']]],
+    ]) {
+      const previousRelease = recordedAs(edits)
+      writeFileSync(debtBaselinePath, previousRelease)
+      const upgraded = runCheck()
+      if (upgraded.status !== 0 || readFileSync(debtBaselinePath, 'utf8') !== previousRelease) {
+        throw new Error(`${what}:debt recorded with the previous wording of a check must not block the upgrade:${upgraded.stdout}\n${upgraded.stderr}`)
+      }
+      const rewritten = runDebt('--prune')
+      if (rewritten.status !== 0 || !readFileSync(debtBaselinePath).equals(current)) {
+        throw new Error(`${what}:--prune must rewrite the previous wording to the current one:${rewritten.stdout}\n${rewritten.stderr}`)
+      }
+    }
+    // 對照:發現不一樣就照擋 —— 登記的是另一行程式、是另一條規則、少登記一處、或規則一樣但位置不同
+    for (const [what, edits, rules] of [
+      ['登記的是另一行程式', [[refundCell, /^#: ?export const LegacyRefundNote/, '#:export const LegacyRefundTitle = () => <p className="px-#">Refund</p>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的是另一條規則', [[invoiceCell, /^- 手刻 raw <table>/, '- native <select> 手刻下拉 → 必用 <Select> / <DropdownMenu>(build-ui-canonicals.md:#)']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['這一處沒登記', [[invoiceCell, /^- 手刻 raw <table>/, null]], ['GOV-CONTENT-001']],
+      ['登記過的那一處修好了', [[refundCell, null, '#:<p className="mt-#">Refund closed</p>']], ['GOV-CONTENT-DEBT-002']],
+      ['同一支檢查、另一段的標題', [[refundCell, /^🚨 /, '🚨 COLOR-TOKEN BLOCKER(P#) — 這一格登記的是另一段']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['規則一樣、位置不同', [[invoiceCell, /^- 手刻 raw <table>/, '- 手刻 raw <table><thead>/<tbody> 資料表(第 # 行 <table>)→ 必用 <DataTable>']], ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+    ]) {
+      writeFileSync(debtBaselinePath, recordedAs(edits))
+      const blocked = runCheck()
+      const found = [...new Set(blocked.report.diagnostics.filter((d) => d.severity === 'BLOCKER').map((d) => d.ruleId))].sort()
+      if (blocked.status === 0 || JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')}, got ${found.join(' + ') || 'a pass'}`)
+    }
+    writeFileSync(debtBaselinePath, current)
+    console.log('✅ positive/negative: recorded debt is matched by rule and source line, so a check may reword its guidance; a different line, rule or place still blocks')
+  }
+  {
+    // 真的改檔案再重播(2026-12-22 核對找到的四種漏擋):抓到的內容印在「→」後面、括號裡,或那一筆發現沒有記號,都要跟登記的比。
+    // before = 登記時的檔;grown = 多一處或換一處;每個檔只准出現列出的那幾條規則。
+    const header = (...buttons) => `import { ChromeHeader } from '@qijenchen/design-system/patterns/header-canonical'
+import { Button } from '@qijenchen/design-system/components/Button'
+// @story-baseline-allow: 只驗登記比對,不是產品頁首
+export const OrderHeader = () => (
+  <ChromeHeader>
+    ${buttons.join('\n    ')}
+  </ChromeHeader>
+)
+`
+    const samples = [
+      ['印在「→」後面的按鈕多一顆', 'OrderHeader.tsx', header('<Button size="md">存檔</Button>'), header('<Button size="md">存檔</Button>', '<Button size="lg">送出</Button>'), ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記的那一行自己有「→」,後面多一行', 'orderFormat.ts', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\n', 'export const parsed = (raw: string) => JSON.parse(raw) as any // 舊格式 → 新格式\nexport const total = (row: object) => row as any\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['括號裡換成帶數字的另一段程式', 'orderQueue.ts', 'enqueue(order as any)\n', 'enqueue(orders[0] as any)\n', ['GOV-CONTENT-001', 'GOV-CONTENT-DEBT-002']],
+      ['登記兩筆、修好一筆', 'spacing-notes.md', '列距用 var(--layout-space-*),列高用 var(--field-height-*)\n', '列距用 var(--layout-space-*)\n', ['GOV-CONTENT-DEBT-002']],
+    ]
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    for (const [, file, before] of samples) writeFileSync(pathOf(file), before)
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '登記後再改檔案,驗證新的那一處照擋')
+    const unchanged = runCheck()
+    if (registered.status !== 0 || unchanged.status !== 0) throw new Error(`the recorded samples must pass while the files are unchanged:${registered.stdout}\n${registered.stderr}\n${JSON.stringify(unchanged.report.diagnostics)}`)
+    for (const [, file, , grown] of samples) writeFileSync(pathOf(file), grown)
+    const changed = runCheck().report.diagnostics.filter((d) => d.severity === 'BLOCKER')
+    for (const [what, file, , , rules] of samples) {
+      const found = [...new Set(changed.filter((d) => `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort()
+      if (JSON.stringify(found) !== JSON.stringify(rules)) throw new Error(`${what}:expected ${rules.join(' + ')} on ${file}, got ${found.join(' + ') || 'nothing'}:${JSON.stringify(changed, null, 2)}`)
+    }
+    for (const [, file] of samples) rmSync(pathOf(file))
+    writeFileSync(debtBaselinePath, current)
+    console.log('✅ positive/negative: what a check caught is compared wherever the check prints it (after an arrow, inside brackets), and a fixed finding asks for its record to be removed')
+  }
+
+  {
+    // 登記檔每行只存前 240 字(實例 = 分隔線那一條尾巴的範例名改了,產品登記過的一筆在升版時重新被擋)。
+    // 存下的那一段相同、後面只剩檢查寫死的字 → 同一筆;後面還有抓到的內容、多一處、換一個檔 → 照擋。
+    // 上限從登記檔的 schema 讀,不另寫一份
+    const RECORDED_TEXT_LIMIT = JSON.parse(readFileSync(fileURLToPath(new URL('../../infra/governance/schemas/content-debt-baseline.schema.json', import.meta.url)), 'utf8')).properties.entries.items.properties.items.items.properties.text.maxLength
+    const separatorFile = 'OrderActions.tsx'
+    const separator = `import { Button } from '@qijenchen/design-system/components/Button'
+import { Separator } from '@qijenchen/design-system/components/Separator'
+export const OrderActions = () => (
+  <div className="flex items-center">
+    <Button>核准</Button>
+    <Separator orientation="vertical" />
+    <Button>退回</Button>
+  </div>
+)
+`
+    const longFile = 'orderColumns.ts'
+    const longLine = (tail) => `export const orderColumns = (row: object) => [row as any, ${Array.from({ length: 24 }, () => "'purchase-order'").join(', ')}, '${tail}']\n`
+    const current = readFileSync(debtBaselinePath)
+    const pathOf = (file) => join(mirror, 'apps/template/src', file)
+    writeFileSync(pathOf(separatorFile), separator)
+    writeFileSync(pathOf(longFile), longLine('supplier'))
+    const registered = runDebt('--record', '--by', 'OG', '--reason', '超過 240 字的登記')
+    if (registered.status !== 0 || runCheck().status !== 0) throw new Error(`long findings must pass right after they are recorded:${registered.stdout}\n${registered.stderr}`)
+    const recorded = readFileSync(debtBaselinePath)
+    // 登記檔看不出舊的後半是什麼:指紋換成另一句的,前 240 字照留(change 可再改那一段)
+    const recordedWith = (change = (text) => text) => {
+      const baseline = JSON.parse(recorded.toString('utf8'))
+      const entry = baseline.entries.find((item) => item.file.endsWith(separatorFile) && item.hook === 'check_consumer_app_invariants.sh')
+      const item = entry?.items.find(({ text }) => text.includes('<Separator>'))
+      if (item?.text.length !== RECORDED_TEXT_LIMIT) throw new Error(`the fixture needs a recorded separator line cut at ${RECORDED_TEXT_LIMIT} characters:${JSON.stringify(entry)}`)
+      item.text = change(item.text)
+      item.fingerprint = sha(`${item.text}(Separator 範例「垂直」)`).slice(0, 16)
+      entry.items.sort((a, b) => compareUtf8Bytes(a.fingerprint, b.fingerprint))
+      baseline.entriesSha256 = sha(JSON.stringify({ schemaVersion: 1, kind: baseline.kind, registrations: baseline.registrations, entries: baseline.entries }))
+      return JSON.stringify(baseline, null, 2) + '\n'
+    }
+    writeFileSync(debtBaselinePath, recordedWith())
+    const upgraded = runCheck()
+    if (upgraded.status !== 0) throw new Error(`a finding longer than ${RECORDED_TEXT_LIMIT} characters whose guidance changed after the recorded part must stay recorded:${JSON.stringify(upgraded.report.diagnostics)}`)
+    if (runDebt('--prune').status !== 0 || !readFileSync(debtBaselinePath).equals(recorded)) throw new Error('--prune must rewrite a long recorded finding to the current wording')
+    const blockersIn = (file) => [...new Set(runCheck().report.diagnostics
+      .filter((d) => d.severity === 'BLOCKER' && `${d.message}\n${d.evidence ?? ''}`.includes(file)).map((d) => d.ruleId))].sort().join(' + ')
+    const expectRules = (what, file, rules) => {
+      const found = blockersIn(file)
+      if (found !== rules) throw new Error(`${what}:expected ${rules} on ${file}, got ${found || 'nothing'}`)
+    }
+    writeFileSync(debtBaselinePath, recordedWith((text) => text.replace('旁邊是按鈕', '旁邊是欄位')))
+    expectRules('存下的那一段不同', separatorFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(debtBaselinePath, recorded)
+    writeFileSync(pathOf(longFile), longLine('warehouse'))
+    expectRules('前 240 字相同、後面是另一段程式', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(pathOf(longFile), longLine('supplier') + longLine('supplier'))
+    // 這支檢查把同一檔的幾處併成一行印,多一處 = 舊的那一行也不見了
+    expectRules('同一檔多一處一樣的', longFile, 'GOV-CONTENT-001 + GOV-CONTENT-DEBT-002')
+    writeFileSync(pathOf(longFile), longLine('supplier'))
+    writeFileSync(debtBaselinePath, recordedWith())
+    writeFileSync(pathOf(`New${separatorFile}`), separator)
+    expectRules('同一句出現在另一個檔', `New${separatorFile}`, 'GOV-CONTENT-001')
+    for (const file of [separatorFile, longFile, `New${separatorFile}`]) rmSync(pathOf(file))
+    writeFileSync(debtBaselinePath, current)
+    if (runCheck().status !== 0) throw new Error('long-finding fixtures did not restore a passing snapshot')
+    console.log('✅ positive/negative: a recorded finding longer than 240 characters survives a wording change after the stored part; different code after it, one more occurrence, or another file still blocks')
   }
 
   rmSync(legacyRefund)
@@ -1463,7 +1994,7 @@ try {
     const extraCount = 1000
     const extra = Array.from({ length: extraCount }, (_, index) => ({
       fingerprint: sha(`historical-finding-${index}`).slice(0, 16),
-      text: `${target.file}: inline style padding 13px / color #ff0000 on a hand-built table cell (historical finding #, fixed in a later release; padding text so the report exceeds the pipe buffer)`,
+      text: '#: <td style={{ padding: "#px", color: "#ff#" }}>historical finding #, fixed in a later release; shaped like the source line a check quotes, and long enough that the whole report exceeds the pipe buffer</td>',
       registration,
     }))
     target.items = [...target.items, ...extra].sort((left, right) => compareUtf8Bytes(left.fingerprint, right.fingerprint)
@@ -1561,7 +2092,8 @@ try {
   console.log('✅ negative: story determinism blocks in strict replay as GOV-CONTENT-001 BLOCKER')
 
   const missingAnchorPath = join(mirror, 'apps/template/src/MissingAnchor.tsx')
-  writeFileSync(missingAnchorPath, `import { Button } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Button>Save</Button>\n`)
+  // 要標記的是高風險元件名單(hooks/lib/_story_baseline_target.sh);一般元件(Button)2026-12-22 起不用標
+  writeFileSync(missingAnchorPath, `import { Popover, PopoverTrigger } from '@qijenchen/design-system'\nexport const MissingAnchor = () => <Popover><PopoverTrigger>Save</PopoverTrigger></Popover>\n`)
   expectFailure('GOV-CONTENT-001')
   rmSync(missingAnchorPath)
   console.log('✅ negative: transcript-free CI requires durable @story-baseline evidence')
@@ -1735,6 +2267,8 @@ try {
   const proposedReplay = proposedReplayManifest.ciReplay.find((entry) => (
     entry.event === 'PreToolUse'
     && entry.matcher.split('|').includes('Write')
+    // 有 contentAny 的 hook 只在檔案含那幾個字時才重播;鏡像裡沒有那種檔就一次都不跑,下面的替身等於沒驗到
+    && !entry.contentAny
   ))
   if (!proposedReplay) throw new Error('proposed replay fixture has no PreToolUse write hook')
   const proposedNative = (proposedReplayManifest.hooks[proposedReplay.event] || []).find((entry) => (

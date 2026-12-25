@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」 sha:6210ab1990f1
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=fresh-install-and-setup 「Installed governance runs from an exact lockfile-bound npm runtime instead of an ambient package copy.」
 
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -41,6 +41,8 @@ import {
   isTransientRegistryDownloadFailure,
   NPM_RUNTIME_DOWNLOAD_BACKOFF_MS,
   NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT,
+  NPM_RUNTIME_OVERLAY_VERSION,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   materializeVerifiedExactNpmRuntime,
   prepareVerifiedExactNpmRuntime,
   resolveExactNpmArtifact,
@@ -175,7 +177,7 @@ function securityOverlayArchive() {
       path: 'package/package.json',
       body: `${JSON.stringify({
         name: 'brace-expansion',
-        version: '5.0.12',
+        version: NPM_RUNTIME_OVERLAY_VERSION,
         main: './dist/commonjs/index.js',
         exports: { '.': { require: './dist/commonjs/index.js' } },
       })}\n`,
@@ -187,7 +189,7 @@ function securityOverlayArchive() {
   ])
 }
 
-function secondarySecurityOverlayArchive(tarVersion = '7.5.24') {
+function secondarySecurityOverlayArchive(tarVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION) {
   return tarball([
     {
       path: 'package/package.json',
@@ -204,7 +206,7 @@ function artifact(bytes, artifactVersion = version) {
   })
 }
 
-function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = '5.0.12', secondaryOverlayVersion = '7.5.24', npmVersion = version } = {}) {
+function repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes, overlayVersion = NPM_RUNTIME_OVERLAY_VERSION, secondaryOverlayVersion = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmVersion = version } = {}) {
   const root = join(temporaryDirectory(), 'consumer')
   const npmArtifact = artifact(bytes, npmVersion)
   const overlayArtifact = overlayBytes
@@ -309,14 +311,14 @@ test('prepare downloads only the canonical lock URL and ignores perfect-looking 
       repository.secondaryOverlayArtifact.resolved,
     ])
     assert.equal(runtime.securityOverlay.status, 'applied')
-    assert.equal(runtime.securityOverlay.version, '5.0.12')
+    assert.equal(runtime.securityOverlay.version, NPM_RUNTIME_OVERLAY_VERSION)
     assert.equal(
       JSON.parse(readFileSync(join(runtime.packageRoot, 'node_modules/brace-expansion/package.json'), 'utf8')).version,
-      '5.0.12',
+      NPM_RUNTIME_OVERLAY_VERSION,
     )
     assert.equal(
       JSON.parse(readFileSync(join(runtime.packageRoot, 'node_modules/tar/package.json'), 'utf8')).version,
-      '7.5.24',
+      NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
     )
     assert.notEqual(runtime.cli, join(repository.root, 'node_modules/npm/bin/npm-cli.js'))
     assert.equal(existsSync(poisonMarker), false)
@@ -424,6 +426,13 @@ test('canonical downloader rejects noncanonical origins and URL decorations befo
   await assert.rejects(() => downloadCanonicalNpmTarball('https://attacker.invalid/npm.tgz'), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`https://registry.npmjs.org/npm/-/npm-${version}.tgz?redirect=1`), /outside the canonical registry contract/)
   await assert.rejects(() => downloadCanonicalNpmTarball(`http://registry.npmjs.org/npm/-/npm-${version}.tgz`), /outside the canonical registry contract/)
+  // 修補層的下載白名單只收認證過的版本(從版本常數推導,BL-646):下一個修正版、把點換成別的字元都不收
+  const nextPatch = (value) => value.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+  for (const [name, certified] of [['brace-expansion', NPM_RUNTIME_OVERLAY_VERSION], ['tar', NPM_RUNTIME_SECONDARY_OVERLAY_VERSION]]) {
+    for (const uncertified of [nextPatch(certified), certified.replace('.', 'x')]) {
+      await assert.rejects(() => downloadCanonicalNpmSecurityOverlayTarball(`https://registry.npmjs.org/${name}/-/${name}-${uncertified}.tgz`), /outside the canonical registry contract/)
+    }
+  }
 })
 
 test('test-only HTTPS transport serves a deterministic exact lock artifact without a production bypass', async () => {
@@ -509,7 +518,7 @@ test('historically certified overlay is accepted only when the caller opts in fo
   const uncertified = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.7'), secondaryOverlayBytes: Buffer.from('tar-7.5.24'), overlayVersion: '5.0.7' })
   assert.throws(() => resolveExactNpmRuntimeContract(uncertified.root, { historicalOverlay: true }), /must pin the exact dev-only npm security overlay aliases/, 'an overlay version that was never certified stays rejected')
   const current = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') })
-  assert.equal(resolveExactNpmRuntimeContract(current.root, { historicalOverlay: true }).securityOverlay.version, '5.0.12', 'opting in never replaces the current overlay')
+  assert.equal(resolveExactNpmRuntimeContract(current.root, { historicalOverlay: true }).securityOverlay.version, NPM_RUNTIME_OVERLAY_VERSION, 'opting in never replaces the current overlay')
 })
 
 // 2026-12-06(BL-194,0.1.0-beta.161):tar 修補層升 7.5.24;7.5.22 是歷史釘版(下游 160 → 161 由 160 的程式執行,釘版停在 7.5.22),
@@ -520,8 +529,10 @@ test('tar overlay: the historical pin 7.5.22 is accepted by the default contract
   const contract = resolveExactNpmRuntimeContract(historicalTar.root)
   assert.equal(contract.securityOverlay.secondaryVersion, '7.5.22')
   assert.equal(contract.securityOverlay.secondaryResolved, 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz')
-  assert.equal(resolveExactNpmRuntimeContract(repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') }).root).securityOverlay.secondaryVersion, '7.5.24')
-  for (const tarVersion of ['7.5.21', '7.5.23', '7.5.25']) {
+  assert.equal(resolveExactNpmRuntimeContract(repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from('tar-7.5.24') }).root).securityOverlay.secondaryVersion, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
+  // 最後一個 = 現行版本的下一個修正版(推導,不寫死:修補層升到寫死的那一版時這一格會自己變成「認證過的」,BL-646)
+  const nextPatch = NPM_RUNTIME_SECONDARY_OVERLAY_VERSION.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+  for (const tarVersion of ['7.5.21', '7.5.23', nextPatch]) {
     const uncertifiedTar = repositoryFixture(bytes, { overlayBytes: Buffer.from('overlay-5.0.12'), secondaryOverlayBytes: Buffer.from(`tar-${tarVersion}`), secondaryOverlayVersion: tarVersion })
     assert.throws(() => resolveExactNpmRuntimeContract(uncertifiedTar.root), /must pin the exact dev-only npm security overlay aliases/, `tar ${tarVersion} 從沒認證過,必擋`)
   }
@@ -542,7 +553,7 @@ test('tar overlay: the historical pin 7.5.22 is accepted by the default contract
     runtime.cleanup()
   }
   // 對照:契約是 7.5.22、但封存裡的 tar 自稱 7.5.24 → 套用前的身分比對就擋(上一段的 7.5.22 能過,證明探針比的是契約版本、不是寫死的值)
-  const mislabeledBytes = secondarySecurityOverlayArchive('7.5.24')
+  const mislabeledBytes = secondarySecurityOverlayArchive(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
   const mislabeled = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes: mislabeledBytes, secondaryOverlayVersion: '7.5.22' })
   await assert.rejects(() => prepareVerifiedExactNpmRuntime({
     repositoryRoot: mislabeled.root,
@@ -558,7 +569,7 @@ function installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes, seco
   for (const entry of npmEntriesWithSecurityOverlayPreimage({ npmVersion, ...preimage })) {
     write(join(repository.root, 'node_modules/npm', entry.path.replace(/^package\//, '')), entry.body, entry.mode ?? 0o644)
   }
-  write(join(repository.root, 'node_modules/npm-runtime-brace-expansion-patch/package.json'), `${JSON.stringify({ name: 'brace-expansion', version: '5.0.12' })}\n`)
+  write(join(repository.root, 'node_modules/npm-runtime-brace-expansion-patch/package.json'), `${JSON.stringify({ name: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION })}\n`)
   write(join(repository.root, 'node_modules/npm-runtime-tar-patch/package.json'), `${JSON.stringify({ name: 'tar', version: secondaryOverlayVersion })}\n`)
   return repository
 }
@@ -570,14 +581,14 @@ test('BL-194: after a pin migration the overlay is applied with a runtime verifi
   const bytes = tarball(npmEntriesWithSecurityOverlayPreimage())
   const overlayBytes = securityOverlayArchive()
   const tar22 = secondarySecurityOverlayArchive('7.5.22')
-  const tar24 = secondarySecurityOverlayArchive('7.5.24')
+  const tar24 = secondarySecurityOverlayArchive(NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
   const prepare = (repository, secondaryBytes) => prepareVerifiedExactNpmRuntime({
     repositoryRoot: repository.root,
     parentDirectory: temporaryDirectory(),
     download: async () => bytes,
     downloadSecurityOverlay: async (url) => (url === repository.overlayArtifact.resolved ? overlayBytes : secondaryBytes),
   })
-  const migratedTree = () => installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24' })
+  const migratedTree = () => installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION })
   const base = repositoryFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar22, secondaryOverlayVersion: '7.5.22' })
   const baseRuntime = await prepare(base, tar22)
   const created = []
@@ -596,8 +607,8 @@ test('BL-194: after a pin migration the overlay is applied with a runtime verifi
     assert.ok(choice.created && choice.runtime === choice.created && choice.runtime !== baseRuntime, '樹的修補層與手上的 runtime 不同 → 另建')
     const receipt = choice.runtime.applyInstalledSecurityOverlay(treeC.root)
     assert.equal(receipt.status, 'verified')
-    assert.equal(receipt.secondaryVersion, '7.5.24')
-    assert.ok(receipt.auditClosure.some((record) => record.path === 'node_modules/npm-runtime-tar-patch' && record.version === '7.5.24'))
+    assert.equal(receipt.secondaryVersion, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION)
+    assert.ok(receipt.auditClosure.some((record) => record.path === 'node_modules/npm-runtime-tar-patch' && record.version === NPM_RUNTIME_SECONDARY_OVERLAY_VERSION))
     // B 面(沒遷移):樹的契約 = 手上的 runtime → 沿用、不另建,照舊套得上 7.5.22
     const treeB = installedTreeFixture(bytes, { overlayBytes, secondaryOverlayBytes: tar22, secondaryOverlayVersion: '7.5.22' })
     const reuse = await verifiedRuntimeForInstalledTree({ treeRoot: treeB.root, runtime: baseRuntime, createRuntime: () => assert.fail('釘版沒變不得另建 runtime') })
@@ -613,7 +624,7 @@ test('BL-194: after a pin migration the overlay is applied with a runtime verifi
     // D 面:base 的 11.19.0 runtime 套到 11.21.3 的樹 → 套用前的身分比對擋(npm 本體不是它的契約);
     // E 面:依遷移後的樹另建 → 修補層原裝版本照 11.21.3 的那一份(brace-expansion 5.0.12、tar 7.5.22)比對、套得上,receipt 帶 npmVersion 11.21.3。
     const npm213Bytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.22' }))
-    const npm213Tree = () => installedTreeFixture(npm213Bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.21.3', preimage: { braceVersion: '5.0.12', tarVersion: '7.5.22' } })
+    const npm213Tree = () => installedTreeFixture(npm213Bytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmVersion: '11.21.3', preimage: { braceVersion: '5.0.12', tarVersion: '7.5.22' } })
     const prepare213 = (repository) => prepareVerifiedExactNpmRuntime({
       repositoryRoot: repository.root,
       parentDirectory: temporaryDirectory(),
@@ -638,11 +649,11 @@ test('BL-194: after a pin migration the overlay is applied with a runtime verifi
     // fail closed:另建的 runtime 拿 base 那份(11.19.0)冒充 → 能力不等於樹的契約,擋
     await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: npm213Tree().root, runtime: baseRuntime, createRuntime: async () => ({ ...impostor, cleanup() {} }) }), /GOV-NPM-RUNTIME-001:verified exact npm runtime capability differs from the committed artifact/)
     // fail closed:樹換成不認證的 npm(11.20.0)→ 讀樹的契約就擋,不另建
-    const uncertifiedNpm = repositoryFixture(tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.20.0' })), { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.20.0' })
+    const uncertifiedNpm = repositoryFixture(tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.20.0' })), { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmVersion: '11.20.0' })
     await assert.rejects(() => verifiedRuntimeForInstalledTree({ treeRoot: uncertifiedNpm.root, runtime: baseRuntime, createRuntime: () => assert.fail('不認證的 npm 不得另建') }), /not certified for this exact npm version/)
     // fail closed:11.21.3 的樹、磁碟上的內建 tar 卻是 11.19.0 那份(7.5.19)→ 原裝版本跟著 npm 本體走,套用前擋
     const wrongPreimageBytes = tarball(npmEntriesWithSecurityOverlayPreimage({ npmVersion: '11.21.3', braceVersion: '5.0.12', tarVersion: '7.5.19' }))
-    const wrongPreimage = repositoryFixture(wrongPreimageBytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: '7.5.24', npmVersion: '11.21.3' })
+    const wrongPreimage = repositoryFixture(wrongPreimageBytes, { overlayBytes, secondaryOverlayBytes: tar24, secondaryOverlayVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, npmVersion: '11.21.3' })
     await assert.rejects(() => prepareVerifiedExactNpmRuntime({
       repositoryRoot: wrongPreimage.root,
       parentDirectory: temporaryDirectory(),
@@ -762,7 +773,7 @@ test('canonical downloads hand the bundled+system anchors to Node HTTPS', async 
 test('every verified-npm spawn and the Playwright browser download in the setup, sync and candidate chain carry the shared trust flag', () => {
   // 同族全修(M10):鎖定 npm 的每個呼叫點。只剩 probeCli 的 `--version`(不連網)直接帶 cli。
   // 不在此列(交 release.yml 在 GitHub-hosted runner 跑、直接以 shebang 執行 npm):release-npm-publish(含它發布後
-  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback / release-npm-finalize-verify。
+  // 補 beta 標籤用的 dist-tag npm,release-npm-lib.mjs followReleaseChannelTags)/ release-npm-readback。
   const callers = [
     'scripts/lib/governance-dependency-bootstrap.mjs',
     'scripts/setup-provider-cli-toolchain.mjs',
@@ -784,7 +795,13 @@ test('every verified-npm spawn and the Playwright browser download in the setup,
   // 0.1.0-beta.164(BL-021)起安裝本體搬到 scripts/lib/playwright-runtime.mjs,旗標由呼叫端以 trustArgs 傳入:
   // 本體只認 trustArgs 起頭的 argv,每個呼叫端(DS 的 ensure-playwright-browsers.mjs、消費端的 setup-governance.mjs)都要傳共用入口。
   const playwrightRuntime = readFileSync('scripts/lib/playwright-runtime.mjs', 'utf8')
-  assert.match(playwrightRuntime, /runner\(process\.execPath, \[\.\.\.trustArgs, cli, 'install'/, 'Playwright browser install lost the shared system trust-store flag')
+  // 量的是性質本身(M37):每一處以 node 跑 Playwright CLI 的地方(直接或經 sudo -- env),argv 都以 ...trustArgs 起頭;
+  // 不認某一行的寫法 —— 0.1.0-beta.168(BL-589)把安裝參數收成 installArgs 後,舊的「cli, 'install'」字面比對誤紅。
+  const cliSpawns = [...playwrightRuntime.matchAll(/process\.execPath,\s*\[?\s*((?:\.\.\.\w+,\s*)*)cli\b/g)].map((match) => match[1].trim())
+  assert.ok(cliSpawns.length >= 3, `Playwright CLI spawn sites not found (${cliSpawns.length}):install-deps(root / sudo)與 install 都要在`)
+  assert.deepEqual(cliSpawns.filter((prefix) => prefix !== '...trustArgs,'), [], 'Playwright browser install lost the shared system trust-store flag')
+  assert.match(playwrightRuntime, /runner\(process\.execPath, \[\.\.\.trustArgs, cli, \.\.\.installArgs\]/, 'Playwright browser install lost the shared system trust-store flag')
+  assert.ok([...playwrightRuntime.matchAll(/installArgs = \[([^\]]*)\]/g)].every((match) => /^'install'/.test(match[1].trim())), 'installArgs must start with the Playwright install command')
   assert.doesNotMatch(playwrightRuntime, /runner\(process\.execPath, \[cli\b/)
   for (const path of ['scripts/gates/static/ensure-playwright-browsers.mjs', 'scripts/setup-governance.mjs']) {
     assert.match(readFileSync(path, 'utf8'), /trustArgs: verifiedNodeTrustArgs\(\)/, `${path} must pass the shared trust flag to the Playwright install`)
@@ -1294,7 +1311,11 @@ test('proxy forwarding decision table: only credential-free http(s) HTTPS_PROXY 
 
 test('NO_PROXY matching mirrors the exact @npmcli/agent bundled in npm 11.19.0, row by row', async () => {
   // 對照組直接載入 npm 11.19.0 內建的 @npmcli/agent lib/proxy.js(鎖定 npm 子行程用它判定),兩邊逐格必須相同。
-  const { default: agentProxy } = await import('../../../node_modules/npm/node_modules/@npmcli/agent/lib/proxy.js')
+  // proxy.js 載入時抄一份環境的 no_proxy,noProxy 空字串那一格會退回用它;這台機器自己設了代理(雲端容器的 NO_PROXY 就含 npmjs)
+  // 那一格就量到機器、不是量到 npm。載入前先拿掉代理家族的變數,載入後還原。
+  const machineProxy = Object.entries(process.env).filter(([name]) => isGovernanceProxyFamilyName(name))
+  for (const [name] of machineProxy) delete process.env[name]
+  const { default: agentProxy } = await import('../../../node_modules/npm/node_modules/@npmcli/agent/lib/proxy.js').finally(() => Object.assign(process.env, Object.fromEntries(machineProxy)))
   assert.equal(JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'node_modules/npm/node_modules/@npmcli/agent/package.json'), 'utf8')).version, '4.0.2', '@npmcli/agent moved — re-read proxy.js before trusting this mirror')
   const rows = [
     ['https://registry.npmjs.org/x', 'localhost,127.0.0.1,registry.npmjs.org', true],

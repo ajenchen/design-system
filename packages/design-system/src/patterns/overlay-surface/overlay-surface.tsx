@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
-import { HEADER_TABS_SLOT_WRAPPER_CLASS } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group' // 同一行(見檔尾註)
+import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component' // 同一行(見檔尾註)
 
 /**
  * @internal — DS-internal primitive(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
@@ -42,8 +42,8 @@ import { HEADER_TABS_SLOT_WRAPPER_CLASS } from '@/design-system/patterns/header-
  * 分隔線: `border-{b|t} border-divider`
  *
  * ── Body ──
- * Body padding-based(content area),`px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`。
- * Dialog / Sheet body 走 ScrollArea + chrome padding(`px-loose pt-tight pb-bottom`)。
+ * Body 左右 `px-[var(--layout-space-loose)]`;上下由容器自己給(`data-layout-body="hug"`,值住 layoutSpace.spec.md 規則 4)。
+ * Dialog / Sheet body 走 ScrollArea + 左右 chrome padding,上下同樣由容器自己給(`data-layout-body="fill"`)。
  * List-as-region 場景(menu / Cmd+K)由 consumer 用 className override 撤 chrome padding +
  * 自管 list outer wrapper(詳 overlay-surface.spec.md「List-as-region in overlay body」)。
  */
@@ -64,10 +64,10 @@ import { HEADER_TABS_SLOT_WRAPPER_CLASS } from '@/design-system/patterns/header-
 //   - Popover: max(21 title, 21 slot) + py-tight(12*2)= 45 ✓ 自然輕量
 // Q10 穩定性:title-only / title+button / refresh in/out 全 case header 高度 = title + py(slot=title,不超過)
 //
-// 負 my 公式:(slot - native) / 2,density-aware:
+// 負 my 公式:(slot - native) / 2,density-aware(寫法 = styles/base.css `line-bleed`,錨線 = --surface-chrome-slot-h,子層 = --field-height-sm):
 //   Dialog md: (24 - 28) / 2 = -2px;  lg: (24 - 32) / 2 = -4px
 //   Popover md: (21 - 28) / 2 = -3.5px(sub-pixel,可接受)
-const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
+const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
 
 /**
  * 輕量浮層 header 的 slot override —— **SSOT,禁各自 inline**(2026-06-16 收斂)。
@@ -99,12 +99,12 @@ export interface SurfaceHeaderProps
   tabsSlot?: React.ReactNode
 }
 
-export const SurfaceHeader = React.forwardRef<
+export const SurfaceHeader = /* @__PURE__ */ named('SurfaceHeader', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   SurfaceHeaderProps
 >(({ className, tabsSlot, children, actions, dismiss, back, ...props }, ref) => {
   // Column mode(tabsSlot 提供時)— 對應 header-canonical.spec.md W2 + W4
-  if (tabsSlot != null) {
+  if (hasSlotContent(tabsSlot)) {
     return (
       <div
         ref={ref}
@@ -136,11 +136,11 @@ export const SurfaceHeader = React.forwardRef<
             對齊既有 `tabs.spec.md`「Underline 與 TabsList border 的視覺關係」段「selected 底線從
             TabsList 的 gray border 位置長出來」(token = border-divider,tabs.tsx TABS_LIST_BASE)
             + 世界級三家共識(全派 TabsList 自畫 full-width underline)。
-            各家名稱與版本固定的原始碼連結只住 header-canonical.spec.md「W2 spec 註」,這裡不抄
+            各家名稱與版本固定的原始碼連結只住 header-canonical.spec.md「Rule W2」,這裡不抄
             (2026-11-21 前這裡抄了三個沒有 repo 名的檔名行號,
             與 spec 那份各自過期)。*/}
         <div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>
-          {tabsSlot}
+          <HeaderSizeRegion>{tabsSlot}</HeaderSizeRegion>
         </div>
       </div>
     )
@@ -167,10 +167,9 @@ export const SurfaceHeader = React.forwardRef<
       {surfaceHeaderRow(children, actions, dismiss, back)}
     </div>
   )
-})
-SurfaceHeader.displayName = 'SurfaceHeader'
+}))
 
-export const SurfaceBody = React.forwardRef<
+export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
@@ -180,23 +179,23 @@ export const SurfaceBody = React.forwardRef<
   //   非 flex-col parent 內 flex-1/min-h-0 不起作用(放在任何容器都安全)【AI 推導 2026-11-16:讀 CSS 行為推出來的說法,原註解只寫了相容】
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
-  //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / !pb-0 照樣蓋得過。
+  //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / 「!pb-0」 照樣蓋得過。
   <div
     ref={ref}
     data-slot="surface-body"
     data-layout-body="hug"
     className={cn(
-      'flex-1 min-h-0 overflow-y-auto',
+      'flex-1 min-h-0 overflow-y-auto', // @native-overflow-ok: 浮層主體自己就是捲動層(overlay-surface.spec.md「SurfaceBody」恆套 overflow-y-auto)
       'focus-visible:focus-ring-inset',
-      'px-[var(--layout-space-loose)]',
+      // 這一層已給兩側 loose → 裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630;PopoverBody 等包 SurfaceBody 的一併生效)
+      'px-[var(--layout-space-loose)] [--width-container-px:0px]',
       className,
     )}
     {...props}
   />
-))
-SurfaceBody.displayName = 'SurfaceBody'
+)))
 
-export const SurfaceFooter = React.forwardRef<
+export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
@@ -210,14 +209,13 @@ export const SurfaceFooter = React.forwardRef<
     )}
     {...props}
   />
-))
-SurfaceFooter.displayName = 'SurfaceFooter'
+)))
 
 // (本檔尾:別處以行號引用本檔前段,新增的常數放這裡不讓行號位移;module 層 const 在 render 時已初始化)
 // 關閉 × 對齊標題第一行(2026-10-27,OV-ga02):標題區有說明(DialogDescription,dialog.spec.md「Header 可成長」)時,`items-center` 把 ×
 // 放在「標題 + 說明」兩行塊的正中(實測比標題第一行低 11.5px)。× 經 CHROME_UNBOUNDED_SLOT 的縮位佔位 = 標題行高(slot),所以只要它靠上,
 // 就落在第一行;單行標題時兩者等高,位置不變。規則照列尾的同一條:row-suffix.spec.md「列後面的東西:三個位置」
-//(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute top-4 right-4`
+//(沒有大前綴的列,列尾對第一行)。世界級(2026-10-28 讀原始碼):shadcn(Radix)Dialog 關閉鈕 `absolute 「top-4」 「right-4」`
 //(https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx)、Carbon modal `.cds--modal-close-button`
 // `inset-block-start: 0`(https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/modal/_modal.scss)、
 // Primer Dialog `.HeaderInner { display: flex }` 不置中、關閉鈕是固定高度 → 靠上(https://github.com/primer/react/blob/main/packages/react/src/Dialog/Dialog.module.css)。
@@ -230,7 +228,7 @@ const DISMISS_FIRST_LINE = '[&>[data-dismiss]]:self-start'
  * 與標題的距離由小標自己帶(mb),同 DialogDescription 由說明自己帶 mt —— 標題元件不必知道上下有沒有東西。
  * × 不因小標而移動:× 的佔位是標題一行高、靠上(CHROME_UNBOUNDED_SLOT + DISMISS_FIRST_LINE),小標只把左欄撐高。
  */
-export const SurfaceEyebrow = React.forwardRef<
+export const SurfaceEyebrow = /* @__PURE__ */ named('SurfaceEyebrow', /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement>
 >(({ className, children, ...props }, ref) => (
@@ -242,8 +240,7 @@ export const SurfaceEyebrow = React.forwardRef<
   >
     <TruncatedText display="block">{children}</TruncatedText>
   </span>
-))
-SurfaceEyebrow.displayName = 'SurfaceEyebrow'
+)))
 
 
 /**
@@ -276,25 +273,26 @@ export interface SurfaceHeaderProps {
 // 區整體佔位縮回標題行高(公式同 CHROME_UNBOUNDED_SLOT,× 與操作的位置、標題列高度都不變)。理由:分隔線長 = 同列最高元件 − 8,
 // 基準要在「自動高度的操作區」裡才成立(action-bar.spec.md「分隔線幾何」前提);每顆鈕各自縮成 24 時,區高 24 → 線 16(Popover 21 → 13 → 地板 16),
 // 比常駐標題列(AI 面板 / FileViewer,同樣 sm 鈕)的 20 短。區裡有外框按鈕時不縮(有外框的不縮,標題列自然長高 —— overlay-chrome-sizing.spec.md「Bounded」列)。
-const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]'
+const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]'
 
 // 返回鈕(back)在左欄之前、同一列最前面;包一層 self-start 同 ×(DISMISS_FIRST_LINE):標題區有小標 / 說明時仍對齊標題第一行。
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
+// 整列包在標頭區域裡(chrome-header.tsx HeaderSizeRegion;BL-689):沒寫 size 的欄位控件與按鈕 = sm,明寫的優先 —— 分頁那一列(tabsSlot)上面另包一次
 function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, dismiss: React.ReactNode, back?: React.ReactNode) {
-  if (actions == null && dismiss == null && back == null) return children
+  if (!hasSlotContent(actions) && !hasSlotContent(dismiss) && !hasSlotContent(back)) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
   return (
-    <>
-      {back != null && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
+    <HeaderSizeRegion>
+      {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
       <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
-      {actions != null ? (
-        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md:294「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
+      {hasSlotContent(actions) ? (
+        // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md「分隔線幾何」的「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>
           {actions}
-          {dismiss != null && <ButtonDivider />}
+          {hasSlotContent(dismiss) && <ButtonDivider />}
           {dismiss}
         </div>
       ) : dismiss}
-    </>
+    </HeaderSizeRegion>
   )
 }
 

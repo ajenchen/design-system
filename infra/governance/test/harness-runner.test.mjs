@@ -18,6 +18,8 @@ import {
   validateAllHarnessReceipt,
   writeAllHarnessReceipt,
   HARNESS_REST_PART,
+  HARNESS_REST_SPLIT_PART,
+  HARNESS_REST_SPLIT_SUITES,
   harnessExecutionParts,
 } from '../lib/harness-runner.mjs'
 import {
@@ -26,7 +28,7 @@ import {
   HARNESS_AUTHORITY_CONTRACT_SCHEMA_PATH,
   readHarnessRegistry,
 } from '../lib/harness-registry.mjs'
-import { readHarnessSourceInventory } from '../lib/harness-source-inventory.mjs'
+import { harnessSuiteCommand, readHarnessSourceInventory } from '../lib/harness-source-inventory.mjs'
 import { playwrightBrowserCacheCandidate, resolveProvisionedPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { sha256, stableStringify } from '../lib/common.mjs'
 import {
@@ -48,6 +50,33 @@ const expectedLocalSources = new Set([
   HARNESS_AUTHORITY_CONTRACT_SCHEMA_PATH,
 ]).size
 
+// BL-393:直接起入口子行程(spawnSync)判結束碼的兩題,原本固定 5 秒逾時;機器忙時子行程還沒跑完就被殺,status = null,
+// 印成「actual null expected 2」—— 指控入口回了錯的結束碼,其實入口根本沒跑完(2026-12-09 本機負載 9.5 時 :424 紅、單獨重跑 0.32 秒 exit 2;
+// 2026-12-08 be31aeff 同檔這兩題一起紅)。M32 第四問「機器慢的時候還會綠嗎」:逾時放寬到正常耗時的百倍以上;真的逾時(或起不來)
+// 判成儀器失效、印 INSTRUMENT-FAIL(.github/workflows/ci-instrument-rerun.yml 認這個標記重跑),照樣紅、不指控入口,也不默默放行(M37 第八個形狀)。
+const CHILD_RUN_TIMEOUT_MS = 120_000
+/** 行程已經結束。容器的 1 號行程不一定馬上收屍,已死的殭屍(stat = Z)仍收得到 kill(pid, 0),所以看行程狀態 */
+function assertProcessEnded(pid) {
+  const stat = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8' })
+  assert.ok(!stat.error, `讀不到行程狀態:${stat.error?.message}`)
+  assert.match(stat.stdout.trim(), /^(?:Z.*)?$/, `行程 ${pid} 還活著(${stat.stdout.trim()})`)
+}
+function expectEntrypointExit(result, expected, claim) {
+  if (result.status === null) {
+    const why = result.error?.code === 'ETIMEDOUT' ? `逾時被殺(signal ${result.signal ?? '無'})` : result.error ? `起不來(${result.error.code ?? result.error.message})` : `被 signal ${result.signal} 結束`
+    assert.fail(`INSTRUMENT-FAIL 子行程沒有跑完、沒有結束碼:${why} —— 這是量具沒量到,不是入口的判定(要驗的是「${claim}」,這次沒驗到)`)
+  }
+  assert.equal(result.status, expected, claim)
+}
+// 同族(M10):executeHarnessCommand 跑「應該正常結束」的探針也用固定 2–5 秒,機器忙被逾時砍掉時印成「'timed-out' !== 'passed'」,
+// 指控的是被測的執行器(隔離 / 清 HOME);放寬到同一個上限,真的逾時判儀器失效。故意逾時的探針(expected = 'timed-out')不受影響。
+function expectProbeStatus(result, expected, claim) {
+  if (result.status === 'timed-out' && expected !== 'timed-out') {
+    assert.fail(`INSTRUMENT-FAIL 探針子行程逾時被砍(${result.durationMs}ms)—— 這是量具沒量到,不是執行器的判定(要驗的是「${claim}」,這次沒驗到)`)
+  }
+  assert.equal(result.status, expected, claim)
+}
+
 test('receipt source closure always includes the fixed authority contract and schema', () => {
   const paths = deriveAllHarnessLocalSourcePaths([
     { sourcePaths: ['scripts/test-fixture.mjs', HARNESS_AUTHORITY_CONTRACT_PATH] },
@@ -64,10 +93,41 @@ test('all-Harness entrypoint rejects recursive invocation before building a plan
     cwd: DEFAULT_REPO_ROOT,
     env: { ...process.env, GOVERNANCE_HARNESS_ACTIVE: '1' },
     encoding: 'utf8',
-    timeout: 5_000,
+    timeout: CHILD_RUN_TIMEOUT_MS,
   })
-  assert.equal(result.status, 1)
+  expectEntrypointExit(result, 1, 'nested all-Harness execution exits 1')
   assert.match(result.stderr, /nested all-Harness execution is forbidden/)
+})
+
+test('entrypoint child timeout is reported as an instrument failure, never as a wrong exit code (BL-393 two-sided control)', async () => {
+  const probeRoot = mkdtempSync(resolve(tmpdir(), 'governance-harness-slow-entrypoint-'))
+  try {
+    // 故意拖慢的入口:逾時 → 儀器失效,訊息不得說成入口回了錯的結束碼
+    const slow = join(probeRoot, 'slow-entrypoint.mjs')
+    writeFileSync(slow, 'setTimeout(() => process.exit(2), 30_000)\n')
+    const timedOut = spawnSync(process.execPath, ['--', slow], { encoding: 'utf8', timeout: 300 })
+    assert.equal(timedOut.status, null, '對照組前提:拖慢的入口真的被逾時殺掉')
+    assert.throws(() => expectEntrypointExit(timedOut, 2, 'slow probe exits 2'), (error) => /^INSTRUMENT-FAIL /.test(error.message) && /逾時被殺/.test(error.message) && !/expected|Expected/.test(error.message))
+    // 正常但結束碼錯的入口:照樣紅、指名結束碼,不得被當成儀器失效放過
+    const wrong = join(probeRoot, 'wrong-exit-entrypoint.mjs')
+    writeFileSync(wrong, 'process.exit(3)\n')
+    const wrongExit = spawnSync(process.execPath, ['--', wrong], { encoding: 'utf8', timeout: CHILD_RUN_TIMEOUT_MS })
+    assert.throws(() => expectEntrypointExit(wrongExit, 2, 'wrong probe exits 2'), (error) => !/INSTRUMENT-FAIL/.test(error.message) && error.actual === 3 && error.expected === 2)
+    // 正常入口:exit 2 → 過
+    const { GOVERNANCE_HARNESS_ACTIVE: _nested, ...cliEnv } = process.env
+    const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: CHILD_RUN_TIMEOUT_MS, env: cliEnv })
+    expectEntrypointExit(cli, 2, 'the entrypoint takes at most one --part=<id>')
+    // 同族的執行器探針:真執行器把拖慢的探針砍成 timed-out(值由被測的執行器自己算,M37)→ 期待 passed 時判儀器失效;
+    // 期待 timed-out 的(故意逾時那幾題)照樣過;結束碼錯的照樣紅、不當成儀器失效
+    const hung = await executeHarnessCommand(['node', slow], { repoRoot: DEFAULT_REPO_ROOT, timeoutMs: 1_000, environment: { PATH: process.env.PATH }, stdio: 'ignore' })
+    assert.equal(hung.status, 'timed-out', '對照組前提:執行器真的把拖慢的探針砍成 timed-out')
+    assert.throws(() => expectProbeStatus(hung, 'passed', 'slow probe passes'), (error) => /^INSTRUMENT-FAIL /.test(error.message) && !/expected|Expected/.test(error.message))
+    expectProbeStatus(hung, 'timed-out', 'deliberately hanging probe times out')
+    const failed = await executeHarnessCommand(['node', wrong], { repoRoot: DEFAULT_REPO_ROOT, timeoutMs: CHILD_RUN_TIMEOUT_MS, environment: { PATH: process.env.PATH }, stdio: 'ignore' })
+    assert.throws(() => expectProbeStatus(failed, 'passed', 'wrong probe passes'), (error) => !/INSTRUMENT-FAIL/.test(error.message) && error.actual === 'failed' && error.expected === 'passed')
+  } finally {
+    rmSync(probeRoot, { recursive: true, force: true })
+  }
 })
 
 test('all-Harness plan de-duplicates exact argv in first-registration order', () => {
@@ -387,7 +447,10 @@ test('a part run executes only that part, reports the part, and never mints the 
   const key = command => JSON.stringify(command)
   assert.equal(parts.at(-1).part, HARNESS_REST_PART)
   assert.deepEqual(parts.flatMap(item => item.commands).map(key).sort(), [...new Set(registry.entries.flatMap(entry => entry.commands).map(key))].sort())
-  for (const { part, commands } of [parts[0], parts.at(-1)]) {
+  // 從其餘那一段切出來的 suite:列名的每一支都在那一段、只在那一段;沒列名的全部留在 rest(改名或拿掉列名只會回到 rest,上一行的總數照樣驗)
+  const split = parts.find(item => item.part === HARNESS_REST_SPLIT_PART)
+  assert.deepEqual(split?.commands.map(key).sort(), HARNESS_REST_SPLIT_SUITES.map(id => key(harnessSuiteCommand(id))).sort(), 'every split-off suite must be registered and run in its own part')
+  for (const { part, commands } of [parts[0], split, parts.at(-1)]) {
     const observed = []
     const summary = await runHarnessRegistry({
       registry,
@@ -420,8 +483,8 @@ test('a part run executes only that part, reports the part, and never mints the 
   // 子行程不繼承 GOVERNANCE_HARNESS_ACTIVE:這支測試本身在 harness 裡跑(夜間)時該變數 = 1,入口會先以「巢狀執行」exit 1,
   // 根本走不到參數檢查 —— 2026-12-06 夜間第一次讀回就是這樣紅的(本機不在 harness 裡跑,所以本機綠)。BL-055。
   const { GOVERNANCE_HARNESS_ACTIVE: _nested, ...cliEnv } = process.env
-  const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: 5_000, env: cliEnv })
-  assert.equal(cli.status, 2, 'the entrypoint takes at most one --part=<id>')
+  const cli = spawnSync(process.execPath, ['infra/governance/bin/run-harnesses.mjs', '--part=core', 'extra'], { cwd: DEFAULT_REPO_ROOT, encoding: 'utf8', timeout: CHILD_RUN_TIMEOUT_MS, env: cliEnv })
+  expectEntrypointExit(cli, 2, 'the entrypoint takes at most one --part=<id>')
 })
 
 test('runner reports timeout/failure, continues the closed plan, and preserves not-certified outcomes', async () => {
@@ -526,7 +589,7 @@ test('real executor has a bounded timeout and strips external credentials/proces
     )
     const isolated = await executeHarnessCommand(['node', environmentProbe], {
       repoRoot: DEFAULT_REPO_ROOT,
-      timeoutMs: 5_000,
+      timeoutMs: CHILD_RUN_TIMEOUT_MS,
       environment: {
         PATH: process.env.PATH,
         HOME: childPoisonedHome,
@@ -547,7 +610,7 @@ test('real executor has a bounded timeout and strips external credentials/proces
       },
       stdio: 'ignore',
     })
-    assert.equal(isolated.status, 'passed')
+    expectProbeStatus(isolated, 'passed', 'isolated environment probe exits 0')
     assert.equal(isolated.isolatedHomeRemoved, true)
   } finally {
     rmSync(childPoisonedHome, { recursive: true, force: true })
@@ -579,9 +642,9 @@ test('isolated HOME cleanup repairs owner permissions a killed command left read
     const outsideTarget = join(probeRoot, 'outside-target.txt')
     writeFileSync(outsideTarget, 'outside\n')
     chmodSync(outsideTarget, 0o444)
-    for (const [label, tail, expectedStatus] of [
-      ['exits', '', 'passed'],
-      ['hangs', 'setInterval(() => {}, 1000)', 'timed-out'],
+    for (const [label, tail, expectedStatus, timeoutMs] of [
+      ['exits', '', 'passed', CHILD_RUN_TIMEOUT_MS],
+      ['hangs', 'setInterval(() => {}, 1000)', 'timed-out', 2_000],
     ]) {
       const probe = join(probeRoot, `readonly-residue-${label}.mjs`)
       writeFileSync(probe, [
@@ -597,11 +660,11 @@ test('isolated HOME cleanup repairs owner permissions a killed command left read
       ].join('\n'))
       const result = await executeHarnessCommand(['node', probe], {
         repoRoot: DEFAULT_REPO_ROOT,
-        timeoutMs: 2_000,
+        timeoutMs,
         environment: { PATH: process.env.PATH },
         stdio: 'ignore',
       })
-      assert.equal(result.status, expectedStatus, `${label}:${result.error}`)
+      expectProbeStatus(result, expectedStatus, `${label}:${result.error}`)
       assert.equal(result.isolatedHomeRemoved, true, `${label}:${result.error}`)
       assert.equal(result.error, null)
     }
@@ -624,7 +687,7 @@ test('real executor forwards only the validated exact-revision Playwright cache 
     ].join('\n'))
     const result = await executeHarnessCommand(['node', probe], {
       repoRoot: DEFAULT_REPO_ROOT,
-      timeoutMs: 5_000,
+      timeoutMs: CHILD_RUN_TIMEOUT_MS,
       environment: {
         ...process.env,
         ORIGINAL_HOME_SENTINEL: process.env.HOME,
@@ -632,7 +695,7 @@ test('real executor forwards only the validated exact-revision Playwright cache 
       },
       stdio: 'ignore',
     })
-    assert.equal(result.status, 'passed')
+    expectProbeStatus(result, 'passed', 'Playwright cache probe exits 0')
     assert.equal(result.isolatedHomeRemoved, true)
   } finally {
     rmSync(probeRoot, { recursive: true, force: true })
@@ -731,7 +794,7 @@ test('real executor reaps background descendants even when the top-level command
     ].join('\n'))
     const result = await executeHarnessCommand(['node', parentScript], {
       repoRoot: DEFAULT_REPO_ROOT,
-      timeoutMs: 5_000,
+      timeoutMs: CHILD_RUN_TIMEOUT_MS,
       environment: {
         PATH: process.env.PATH,
         HARNESS_DESCENDANT_PID: pidFile,
@@ -739,10 +802,10 @@ test('real executor reaps background descendants even when the top-level command
       },
       stdio: 'ignore',
     })
-    assert.equal(result.status, 'passed')
+    expectProbeStatus(result, 'passed', 'parent with a background descendant exits 0')
     descendantPid = Number.parseInt(readFileSync(pidFile, 'utf8'), 10)
     assert.ok(Number.isInteger(descendantPid) && descendantPid > 1)
-    assert.throws(() => process.kill(descendantPid, 0), { code: 'ESRCH' })
+    assertProcessEnded(descendantPid)
   } finally {
     if (descendantPid) {
       try { process.kill(descendantPid, 'SIGKILL') } catch {}
@@ -786,7 +849,7 @@ test('timeout cleanup sends process-group SIGTERM and then SIGKILL to resistant 
     assert.equal(result.status, 'timed-out')
     descendantPid = Number.parseInt(readFileSync(pidFile, 'utf8'), 10)
     assert.equal(readFileSync(termFile, 'utf8'), 'observed')
-    assert.throws(() => process.kill(descendantPid, 0), { code: 'ESRCH' })
+    assertProcessEnded(descendantPid)
   } finally {
     if (descendantPid) {
       try { process.kill(descendantPid, 'SIGKILL') } catch {}

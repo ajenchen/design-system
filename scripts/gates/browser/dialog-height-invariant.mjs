@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「上限   = maxHeight 有值 ? min(可用高, maxHeight) : 可用高」 sha:7c1d23313a83
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「**判準是時間維度,不是當下看起來有幾行**:從開啟到關閉,內容高度會不會因為使用者的操作與互動而改變?」 sha:7c1d23313a83
- * @implements-reviewed 2026-12-12: 「高度軸」那一段尾加「`DialogContent` 帶 `data-dialog-height`(值 = `height`)給 `layoutSpace.css` 認這兩種」與 hug / fill 主體只放一個 Empty 的擺法(BL-392);本檔量的上限與 fill / hug 的高度一字未改,判定不用改
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「上限   = maxHeight 有值 ? min(可用高, maxHeight) : 可用高」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#高度 「**判準是時間維度,不是當下看起來有幾行**:從開啟到關閉,內容高度會不會因為使用者的操作與互動而改變?」
  * Dialog 高度不變式(2026-09-11)
  *
  * user 逐字:「基本上都會有一個小於視窗高度的最大高度,可由消費者定義,預設最大高度會是視窗高度減去其上下 padding,
@@ -18,7 +17,7 @@
  *   H5 所在區塊變矮(240)時「內容溢出走 body 捲動」(`dialog.spec.md`「父層契約」逐字)——**每一支 dialog story** 都要
  *      (所在區塊 = 上限公式 min(100svh, 所在區塊高) − inset×2 的那個區塊:一般是視窗;放在 portalContainer 舞台裡的 dialog
  *       把視窗調高到舞台高 = 240 再量、印出舞台高 —— 2026-11-29 前一律量視窗 240,舞台裡的 dialog 被量成更矮的區塊,M37)
- *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx:174-176`
+ *      (a) 沒有任何後代畫到容器外(容器自己 `overflow: hidden`,對齊 `overlay-surface.tsx#SurfaceBody`
  *          明文要求的父層契約:「parent…是 flex flex-col + max-h + overflow-hidden」)
  *      (b) 內容搆得到:**每一個**捲動區 `scrollHeight > clientHeight` 時,各自捲到底之後,那個捲動區裡最後一個互動元素要完整可見
  *          (不超出捲動區與容器);捲動區外最後一個互動元素(頁腳按鈕)不超出容器。2026-11-26 前只捲第一個捲動區、量整個對話框最後一個
@@ -26,8 +25,16 @@
  *      H5 是 2026-09-12 user 截圖「dialog body 內容超出容器」的防線。當時 H1-H4 全綠 ——
  *      因為它們只測 dialog **自己**的高度,沒測「dialog 與 body 之間夾了別的 wrapper」的情形。
  *      根因:Tabs Root 是裸 `display:block` + `min-height:auto`,在受限的 flex column 裡收縮不了。
+ *   H6 開著時內容會變的對話框,**操作之後外框一像素都不動**(`dialog.spec.md`「高度軸」:內容高度會變 → `fill`)。user 2026-12-24 看「新增成員」:
+ *      「新增成員對話框是固定高度嗎？應該要是，對吧？因為field的高度不定，如果不固定高度就會跳動？」——H1–H5 只量開起來那一刻,量不到這件事。
+ *      兩個場景照使用者的順序真的操作:新增成員(專案設定 → 成員 → 新增成員,選 0 → 3 → 8 個人,標籤換行、欄位長高)、
+ *      指令面板(打字剩幾項 → 剩一項 → 沒有結果 → 清空;搜尋列的上緣也不能動)。
+ *      每個場景同一趟自帶對照:把外框改成隨內容(`height: auto` = `hug`)再走一遍,必須量得到外框變了;量不到 = 內容根本沒變高變矮,這一格沒有判別力,判紅。
+ *      只跑這一條:`--only=h6`(約 15 秒;本機改這兩個對話框時用,CI 一律整支跑)。
  *
- * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → H2/H4 必須紅。
+ * 對照組(`--selftest`):把送出的 bundle 裡的上限拿掉 → 量「上限在」的三條(CAP_ROWS)必須**每一條**都紅,只紅其中一兩條不算。
+ *   只開 H1–H4 用的兩支 story:拿掉上限後 dialog 高 99904px,H5 的溢出條件永遠觸發不了,掃它什麼都判不出來(H5 自己的對照組 = `--selftest-h5`)。
+ *   H4 不在必紅清單:它在頁面內自己寫死 `min(calc(100svh - 96px), …)`,拿掉 bundle 的上限動不到它。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  *   Storybook 回報渲染完成(含 play)+ render-health(+ 被點的觸發鈕本身 / H5 另等版面連續 5 影格靜止)才開始操作。
@@ -37,7 +44,7 @@
  *   dialog 沒開起來的前提失敗在對照組模式下也不算「紅得對」。H5 裡「前兩顆鈕都開不出 dialog」的 story 照舊不適用,
  *   但改成具名列出(沒量到要看得見)。
  *
- *   node scripts/gates/browser/dialog-height-invariant.mjs [--build=<dir>] [--selftest]
+ *   node scripts/gates/browser/dialog-height-invariant.mjs [--build=<dir>] [--selftest | --selftest-h5 | --only=h6]
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,17 +60,23 @@ const SELFTEST = process.argv.includes('--selftest')
 // --selftest-h5 保留上限,只還原本次的兩個修法(容器 overflow + Tabs Root 的 flex),
 // 讓 H5 面對的是 bug 當時的真實形狀。兩個對照組在 CI 都要跑。
 const SELFTEST_H5 = process.argv.includes('--selftest-h5')
+/** 本機快跑:只跑 H6(CI 不帶這個旗標) */
+const ONLY_H6 = arg('only', '') === 'h6'
 const VH = 800
 const INSET = 48
 /** --selftest 要從送出的 bundle 拿掉的那段高度上限字面(tokens/elevation/overlay-geometry.ts MODAL_BLOCK_HEIGHT,2026-11-24 前是 dialog.tsx DIALOG_BLOCK_HEIGHT;2026-11-15 前是 `calc(100svh - `) */
 const DIALOG_HEIGHT_CAP = 'min(100svh, 100%)'
 const AVAILABLE = VH - INSET * 2 // 704
+/** `--selftest` 拿掉上限之後必須紅的斷言(ck 名稱的開頭);少一條 = 那一條對「上限不見了」沒有判別力 */
+const CAP_ROWS = ['H2 上限', 'H3 fill', 'H2 兩種模式都沒有溢出視窗']
 
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記,gate-selftest-meta 認得)。原本直接 ENOENT 崩掉。
 requireStorybookBuild(join(BUILD, 'index.json'))
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 const browser = await launchBrowser()
 let fail = 0
+/** 紅了的斷言名稱(對照組照名字對 CAP_ROWS) */
+const red = []
 let patchedChunks = 0
 let routeRetries = 0   // --selftest 轉送 .js 時重送的次數(印在結尾,讓「靠重送才過」看得見)
 let h5CheckedTotal = 0
@@ -72,7 +85,7 @@ let h5BadTotal = 0
 const instrumentFails = []
 /** 「兩支 story 的 dialog 都開得起來」前提;對照組模式下前提沒成立 = 什麼都沒驗到,不得算成「紅得對」。 */
 let preconditionOk = true
-const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) fail++ }
+const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) { fail++; red.push(name) } }
 const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 const recordInstrument = (id, error) => {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -144,9 +157,64 @@ try {
   }
 
   const P = 'design-system-components-dialog-展示'
+  // ── H6:開著時內容會變的對話框,操作之後外框(指令面板再加搜尋列的上緣)一像素都不動 ──
+  // `--selftest` / `--selftest-h5` 不跑:那兩趟改的是別條的上限與溢出,H6 的對照自己帶在同一趟裡(檔頭 H6)。
+  const topDialog = () => page.locator('[role="dialog"]').last()
+  /** 等版面靜止後量外框(track = 另外要盯上緣的元素) */
+  const frameOf = async (id, track) => {
+    const settled = await settleAfterInteraction(page, { frames: 10 })
+    if (!settled.ok) throw new StoryRenderInstrumentError({ storyId: id, kind: 'dom-not-settled', reason: `H6 操作之後 ${settled.framesWaited} 格內版面沒有靜止`, failedRequests: [] })
+    return topDialog().evaluate((el, sel) => {
+      const r = el.getBoundingClientRect()
+      const px = (v) => Math.round(v * 10) / 10
+      const t = sel ? el.querySelector(sel) : null
+      return `${px(r.left)},${px(r.top)} ${px(r.width)}×${px(r.height)}${sel ? ` 搜尋列上緣 ${t ? px(t.getBoundingClientRect().top) : '找不到'}` : ''}`
+    }, track ?? null)
+  }
+  const pickPeople = (upTo) => async () => {
+    await topDialog().getByRole('combobox').first().focus()
+    await page.keyboard.press('Enter')
+    const options = page.getByRole('option')
+    await options.first().waitFor({ state: 'visible', timeout: 10_000 })
+    for (let i = 0; i < upTo; i++) if ((await options.nth(i).getAttribute('aria-selected')) !== 'true' && (await options.nth(i).getAttribute('aria-checked')) !== 'true') await options.nth(i).click()
+    await page.keyboard.press('Escape')
+    await options.first().waitFor({ state: 'hidden', timeout: 10_000 })
+  }
+  const typeCommand = (text) => async () => { await topDialog().locator('input').first().fill(text) }
+  const H6_SCENES = [
+    { name: '新增成員', id: `${P}--with-tabs-in-header`,
+      openIt: async () => { await page.locator('#storybook-root button:visible').first().click(); await page.getByRole('tab', { name: '成員' }).click(); await page.getByRole('button', { name: '新增成員' }).click(); await topDialog().getByRole('heading', { name: '新增成員' }).waitFor({ timeout: 10_000 }) },
+      steps: [['選 0 個人', async () => {}], ['選 3 個人', pickPeople(3)], ['選 8 個人', pickPeople(8)]] },
+    { name: '指令面板', id: 'design-system-internal-command-展示--command-palette', track: '[cmdk-input-wrapper]',
+      openIt: async () => { await page.locator('#storybook-root button:visible').first().click(); await topDialog().locator('input').first().waitFor({ timeout: 10_000 }) },
+      steps: [['剛開', async () => {}], ['打字剩幾項', typeCommand('iss')], ['剩一項', typeCommand('偏好')], ['沒有結果', typeCommand('會議室')], ['清空', typeCommand('')]] },
+  ]
+  const walkScene = async (scene, hug) => {
+    await openStory(page, storyUrl(scene.id), { waitFor: '#storybook-root button:visible', navigationTimeoutMs: 60_000, notFound: server.notFound })
+    if (hug) await page.addStyleTag({ content: '[role="dialog"]{height:auto !important}' })
+    await scene.openIt()
+    const seen = []
+    for (const [label, act] of scene.steps) { await act(); seen.push([label, await frameOf(scene.id, scene.track)]) }
+    return seen
+  }
+  if (!SELFTEST && !SELFTEST_H5) for (const scene of H6_SCENES) {
+    let fixed, hugged
+    try { fixed = await walkScene(scene, false); hugged = await walkScene(scene, true) } catch (error) {
+      if (error instanceof StoryRenderInstrumentError) { recordInstrument(scene.id, error); continue }
+      const detail = `H6 走不完「${scene.name}」:${String(error?.message ?? error).split('\n')[0]}`
+      console.log(`✗ INSTRUMENT-FAIL story「${scene.id}」沒有量到 —— ${detail}。這是儀器失效(沒量到),不是產品裁決`)
+      instrumentFails.push({ id: scene.id, detail })
+      continue
+    }
+    const kinds = (rows) => new Set(rows.map(([, frame]) => frame)).size
+    const show = (rows) => rows.map(([label, frame]) => `${label} ${frame}`).join(' / ')
+    ck(`H6 ${scene.name}:操作之後外框一像素都不動`, kinds(fixed) === 1 && !fixed[0][1].includes('找不到'), show(fixed))
+    ck(`H6 ${scene.name}的對照:外框改成隨內容,量得到跳動`, kinds(hugged) > 1, show(hugged))
+  }
+  if (ONLY_H6) { await browser.close(); await server.stop(); for (const f of instrumentFails) console.log(`✗ 儀器失效:${f.id}:${f.detail}`); console.log(fail || instrumentFails.length ? '\n✗ H6 未通過' : '\n✓ H6 通過(只跑這一條,不算整支通過)'); process.exit(fail || instrumentFails.length ? 1 : 0) }
   const tryOpen = async (id) => { try { return { r: await open(id) } } catch (error) { recordInstrument(id, error); return { instrument: true } } }
   const shortOpen = await tryOpen(`${P}--destructive`)     // 確認刪除:一句話 → hug
-  const longOpen = await tryOpen(`${P}--long-content`)     // 長內容:30 筆 → fill
+  const longOpen = await tryOpen(`${P}--settings-sub-page`)     // 個人設定:開著的時候會換分類 → fill;「通知」只有幾列設定,比上限矮
   const short = shortOpen.r ?? null, longC = longOpen.r ?? null
   const h1to4 = !shortOpen.instrument && !longOpen.instrument   // 儀器失效時 H1–H4 一條都不判(沒量到 ≠ 產品壞)
   if (h1to4) {
@@ -160,7 +228,7 @@ try {
     ck(`H2 上限 = 視窗高 − inset×2 = ${AVAILABLE}px,且 < 視窗高 ${VH}px`,
        Math.abs(capPx - AVAILABLE) <= 1 && capPx < VH && longC.maxHpx === capPx, `量到 ${capPx}px(hug)/ ${longC.maxHpx}px(fill);式子 ${short.maxH}`)
     ck('H3 hug 真的隨內容長高(確認框遠矮於上限)', short.h < AVAILABLE * 0.6, `確認框 ${short.h}px vs 上限 ${AVAILABLE}px`)
-    ck('H3 fill 不隨內容變(長內容 = 上限)', Math.abs(longC.h - AVAILABLE) <= 2, `長內容 ${longC.h}px`)
+    ck('H3 fill 不隨內容變(只有幾列設定 = 上限)', Math.abs(longC.h - AVAILABLE) <= 2, `個人設定 ${longC.h}px`)
     ck('H2 兩種模式都沒有溢出視窗', short.top >= 0 && short.bottom <= VH && longC.top >= 0 && longC.bottom <= VH,
        JSON.stringify({ hug: [short.top, short.bottom], fill: [longC.top, longC.bottom] }))
   }
@@ -185,8 +253,10 @@ try {
   // ── H5:視窗變矮 → body 內捲,不外溢、不失聯 ──
   // 掃全部 dialog / sheet story(不是只掃幾支範例):這個 bug 的形狀就是「某個 consumer 的組合
   // 在中間夾了一層不能收縮的 wrapper」,只有全掃才抓得到。
+  // `--selftest`(拿掉上限)不掃 H5:那一趟 H5 判不出東西(檔頭「對照組」)
+  const h5Skipped = SELFTEST && !SELFTEST_H5
   const index = JSON.parse(await (await fetch(`${server.origin}/index.json`)).text())
-  const overlayIds = Object.entries(index.entries)
+  const overlayIds = h5Skipped ? [] : Object.entries(index.entries)
     .filter(([id, e]) => e.type === 'story' && /(dialog|sheet)/i.test(id))
     .map(([id]) => id)
   let h5Checked = 0
@@ -314,9 +384,9 @@ try {
     }
   }
   await page.setViewportSize({ width: 1280, height: VH })
-  console.log(`   H5 沒開出 dialog 而不適用的 story(${h5NoDialog.length}):${h5NoDialog.map((x) => x.replace(/^design-system-[a-z]+-/, '')).join(', ') || '(無)'}`)
+  if (!h5Skipped) console.log(`   H5 沒開出 dialog 而不適用的 story(${h5NoDialog.length}):${h5NoDialog.map((x) => x.replace(/^design-system-[a-z]+-/, '')).join(', ') || '(無)'}`)
   h5CheckedTotal = h5Checked; h5BadTotal = h5Bad.length
-  ck(`H5 視窗變矮時內容不外溢且搆得到(掃 ${h5Checked} 個 dialog/sheet 場景)`, h5Checked > 0 && h5Bad.length === 0,
+  if (!h5Skipped) ck(`H5 視窗變矮時內容不外溢且搆得到(掃 ${h5Checked} 個 dialog/sheet 場景)`, h5Checked > 0 && h5Bad.length === 0,
      h5Checked === 0 ? '一個 dialog 都沒開起來 —— 這條什麼都沒驗到' : JSON.stringify(h5Bad.slice(0, 4)))
 } finally {
   await browser.close()
@@ -336,12 +406,13 @@ if (SELFTEST_H5) {
   process.exit(0)
 }
 if (SELFTEST) {
-  // 對照組要能宣稱「儀器有效」,必須同時成立:(a) 真的改寫到了 chunk (b) 改寫之後真的紅了。
-  // 少了 (a) 就只是「什麼都沒做所以沒紅」,那不是證據。
+  // 對照組要能宣稱「儀器有效」,必須同時成立:(a) 真的改寫到了 chunk (b) 改寫之後 CAP_ROWS 每一條都真的紅了。
+  // 少了 (a) 就只是「什麼都沒做所以沒紅」,那不是證據;(b) 只看「有紅」會讓別條的紅頂替(例:H5 自己壞了)。
   if (patchedChunks === 0) { console.log(`\n✗ 對照組沒有生效:沒有任何 chunk 含 \`${DIALOG_HEIGHT_CAP}\`(chunk 切法或 overlay-geometry.ts 的 modal 上限寫法變了?)——這次什麼都沒驗到`); process.exit(1) }
   if (!preconditionOk) { console.log(`\n✗ 對照組前提失敗:dialog 沒開起來 —— 紅的是前提不是 H2 / H4,什麼都沒驗到`); process.exit(1) }
-  if (fail === 0) { console.log(`\n✗ 對照組改寫了 ${patchedChunks} 個 chunk,但斷言全過 —— 儀器該紅卻沒紅`); process.exit(1) }
-  console.log(`\n✓ 對照組:改寫 ${patchedChunks} 個 chunk 拿掉上限後,${fail} 條斷言如預期紅(儀器有效)${routeRetries ? `;轉送 .js 重送 ${routeRetries} 次` : ''}`)
+  const stillGreen = CAP_ROWS.filter((row) => !red.some((name) => name.startsWith(row)))
+  if (stillGreen.length) { console.log(`\n✗ 對照組改寫了 ${patchedChunks} 個 chunk,這幾條該紅卻沒紅:${stillGreen.join(' / ')}`); process.exit(1) }
+  console.log(`\n✓ 對照組:改寫 ${patchedChunks} 個 chunk 拿掉上限後,該紅的 ${CAP_ROWS.length} 條都紅(儀器有效)${routeRetries ? `;轉送 .js 重送 ${routeRetries} 次` : ''}`)
   process.exit(0)
 }
 console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ Dialog 高度不變式:全通過`)

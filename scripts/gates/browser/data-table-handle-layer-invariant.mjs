@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主」 sha:6f909bfc3d2c
-// @implements-reviewed 2026-12-08: 規格只在第 2、3、4 列的成員加「components/AppShell/_mask-paint-probe.tsx」,第 2、3 列說明各補「遮罩挖洞探針裡的入口鈕複製品」「遮罩挖洞探針裡舞台那段遮罩的複製品」,第 4 列說明末補「逐字重現這一組的 DOM 與層級」與拿掉時機(test-only 探針,BL-215);值、順序、規則一字未改,本閘判定不用改;DataTable 把手那一句未動
-// @implements-reviewed 2026-12-09: 規格拿掉第 2、3、4 列的成員「components/AppShell/_mask-paint-probe.tsx」與 2026-12-08 為它補的三句說明(BL-215 定修法、探針拿掉),三列回到加探針之前的原文;值、順序、規則一字未改,本閘判定不用改
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「DataTable 列拖曳把手(`z-20`,`position: fixed`,portal 到表格旁的浮層宿主」
 // ═══════════════════════════════════════════════════════════════════════════
 // DataTable 列拖曳把手的層級:在表格內容之上、在並存遮罩之下(BL-099,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -25,7 +23,7 @@
 //   保證: DataTable 列拖曳把手畫在表格內容之上、在並存遮罩(z-30)之下,表格被 inert(並存浮層打開)時把手收起。問的是「誰畫在上面」:
 //         把手中心的 elementFromPoint,不讀 class 或 z-index 字串。
 //   紅: --selftest:把手行內改回 z-index 50(修前值),第 3 步(遮罩應在把手之上)必紅;對照組 = 0.1.0-beta.157 建置第 3、4 步紅
-//       (BL-099 commit 973bc218 訊息);meta-test scripts/tests/gates/browser/test-data-table-handle-layer-invariant.mjs 兩面都跑。
+//       (BL-099 commit 973bc218 訊息);現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;先等把手淡入完成(opacity 1)再量,注入的遮罩先讀回 computed z-index 30 / position fixed(讀不回 = 儀器失效);
 //       判的是穩態的命中測試,重跑結果相同。
 

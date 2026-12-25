@@ -55,12 +55,16 @@ PROJECT_HINT="${GOVERNANCE_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-$PWD}}"
 PROJECT_DIR="$(/usr/bin/git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || true)"
 HINT_ROOT="$(/usr/bin/git -C "$PROJECT_HINT" rev-parse --show-toplevel 2>/dev/null || true)"
 if [ -z "$PROJECT_DIR" ] || [ -z "$HINT_ROOT" ]; then
-  integrity_failure "PROJECT_ROOT_UNVERIFIED"
+  # 代碼後面接白話:只多說明,結束的條件與結束碼不變。
+  integrity_failure "PROJECT_ROOT_UNVERIFIED:這次沒檢查:讀不到專案的 git 資料夾(檢查程式在 ${SCRIPT_DIR},專案資料夾指到 ${PROJECT_HINT})。請回到 ${PROJECT_DIR:-${HINT_ROOT:-專案的 git 資料夾}} 再做,並告訴使用者這次沒檢查。"
 fi
 PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd -P)"
 HINT_ROOT="$(cd "$HINT_ROOT" && pwd -P)"
 if [ "$PROJECT_DIR" != "$HINT_ROOT" ]; then
-  integrity_failure "PROJECT_ROOT_MISMATCH"
+  # 有給專案根變數 → 回到它指的那一份;沒給(專案資料夾就是目前資料夾)→ 回到檢查程式所在的那一份。
+  RETURN_ROOT="$HINT_ROOT"
+  [ -n "${GOVERNANCE_PROJECT_DIR:-${CLAUDE_PROJECT_DIR:-}}" ] || RETURN_ROOT="$PROJECT_DIR"
+  integrity_failure "PROJECT_ROOT_MISMATCH:這次沒檢查:檢查程式在 ${PROJECT_DIR},專案資料夾卻是 ${HINT_ROOT},兩個是不同的 checkout。請回到 ${RETURN_ROOT} 再做,並告訴使用者這次沒檢查。"
 fi
 export GOVERNANCE_PROVIDER="$PROVIDER"
 export GOVERNANCE_PROJECT_DIR="$PROJECT_DIR"

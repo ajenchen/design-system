@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」 sha:40bb37b207a8
- * @implements-reviewed 2026-12-14: 這段「三區等高」加了字型載入一句「每次有字型載完就全量重量一次,卸載時移除,不輪詢」(BL-513)與閘 I15 的字型晚到情境,講的是列高;面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改
- * @implements-reviewed 2026-12-08: 這段在凍結欄 RWD 那句後面加了範例指引「範例自己的拉桿調表格寬,即時寫出可捲動區寬與門檻」(BL-363 新範例),面板寬 = 欄寬總和的規則沒變,本檔拖拉欄寬時面板寬跟著變的判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。」 sha:7513414b980f
- * @implements-reviewed 2026-12-13: 六之二段只把指向 AG Grid 升級文件的行號引用改成可點的 release-36.0.0 升級文件網址(owner-claims C6);規則句與寬度表沒動,判定不用改
- * @implements-reviewed 2026-12-13: 六之二這版(2dd56573,BL-011)只改段內「對照基準的版本政策」(新句「2026-12-13 起標竿改成 37.0.0」):v33.3.2 那幾條改成指向本檔「標竿:AG Grid Community 37.0.0」、刪去重複的升級文件引文;欄寬的判定句(一欄寬只算一次、header 與 body 同一個整數、誤差由下一欄吸收)一字未動,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**Left / Right 區**:寬度 = 該區欄寬總和,**算出來的不是量出來的**」
+ *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變;本檔在單盒建置上實跑 R1–R5 全綠、--selftest 對照組照預期紅,判定不用改
+ *   「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
+ *   已知限制改成「兩層以上的半透明底只補最近一層」;「Left / Right 區:寬度 = 該區欄寬總和,算出來的不是量出來的」沒變,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。」
  * DataTable 釘選欄拖拉欄寬:面板寬必須跟著欄寬即時變、放開後一致(2026-09-09;user:「釘選欄位的欄寬調整功能被你搞壞了…
  * 拖拉沒有在 ui 上及時反應回饋之外,有時甚至不會生效,實際拖拉的寬度跟視覺上顯示的完全對不起來」)。
  *
@@ -33,7 +32,7 @@
 import { statSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -56,6 +55,7 @@ let browser
 try {
   browser = await launchBrowser()
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage()
+  await installPendingTimerLedger(page, { currentDocument: true })
   await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: '[data-datatable-hscroll] [role="row"]', settleFrames: 10, notFound: server.notFound,
   })
@@ -81,19 +81,19 @@ try {
   const ok = (s) => Math.abs(s.hpW - s.sum) <= 1 && Math.abs(s.bpW - s.sum) <= 1 && Math.abs(s.centerHeaderLeft - s.hpRight) <= 1 && Math.abs(s.centerBodyLeft - s.hpRight) <= 1
   const s0 = await snap()
   check('R0 起始:面板寬 = 欄寬總和、中央區左緣 = 面板右緣', ok(s0), JSON.stringify({ hpW: s0.hpW, bpW: s0.bpW, sum: s0.sum }))
-  // R4 之一:懸停(不按)把手線 = border-hover(先等 350ms 過渡)
-  await page.mouse.move(s0.sx - 2, s0.sy); await page.waitForTimeout(350); const hovering = await lineColor()
+  // R4 之一:懸停(不按)把手線 = border-hover(先等過渡跑完)
+  await page.mouse.move(s0.sx - 2, s0.sy); await untilSettled(page); const hovering = await lineColor()
   await page.mouse.down()
   const steps = []
   for (let i = 1; i <= 4; i++) { await page.mouse.move(s0.sx - 2 + i * 20, s0.sy, { steps: 4 }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); const s = await snap(); steps.push({ dx: i * 20, lastW: Math.round(s.lastW), sum: Math.round(s.sum), hpW: Math.round(s.hpW), bpW: Math.round(s.bpW), centerLeft: Math.round(s.centerBodyLeft), ok: ok(s) }) }
   const liveOk = steps.every((x) => x.ok) && steps[3].lastW >= s0.lastW + 70
   check('R1 拖拉中每一步:面板寬與中央區左緣即時跟著欄寬變', SELFTEST ? !liveOk : liveOk, JSON.stringify(steps))
-  // R4:拖拉中把手線 = primary(`transition-colors` 會過渡,先等 350ms 再量 —— 量到過渡中間值會誤判,M32)
-  await page.waitForTimeout(350); const holding = await lineColor()
+  // R4:拖拉中把手線 = primary(`transition-colors` 會過渡,先等它跑完再量 —— 量到過渡中間值會誤判,M32)
+  await untilSettled(page); const holding = await lineColor()
   // 放開後等欄寬寫回狀態、面板寬重算那一輪重畫(把手早已在畫面上,等的是放開之後的狀態提交)
-  await page.mouse.up(); await page.waitForTimeout(400); const s1 = await snap()
+  await page.mouse.up(); await untilSettled(page); const s1 = await snap()
   // 放開後指標仍在把手上 = hover 色;移開再等過渡才是 idle(透明:idle 線由凍結邊界線畫)
-  await page.mouse.move(5, 5); await page.waitForTimeout(350); const released = await lineColor()
+  await page.mouse.move(5, 5); await untilSettled(page); const released = await lineColor()
   const r4ok = !!hovering.line && hovering.line === hovering.hover && !!holding.line && holding.line === holding.primary && holding.resizing === true && released.line === 'rgba(0, 0, 0, 0)' && released.resizing === false
   check('R4 釘選面板邊界欄的把手線:懸停 = border-hover、拖拉中 = primary、放開移開後回透明(idle 線由凍結邊界線畫)', SELFTEST ? !r4ok : r4ok, JSON.stringify({ hovering, holding, released }))
   // R3:中央區第一個「右邊還有欄」的可調欄,欄界兩側各 2px 都必須打到把手(或它的 1px 線)

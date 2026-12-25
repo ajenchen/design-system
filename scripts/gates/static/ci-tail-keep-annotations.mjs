@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「CI 步驟失敗時,註解要看得到失敗原因:既有的錯誤指名不得被截掉,一行都沒有時補上輸出的最後幾行。」
 /**
  * @gate-contract
  *   保證: (1) 濾器模式:Visual Regression 裡 visual-audit 的 `::error` / `::warning` / `::notice` 指名行一行都不被截掉
@@ -67,7 +68,9 @@
  *   - 步驟名:預設環境變數裡沒有步驟名或 job 顯示名(https://docs.github.com/en/actions/reference/workflows-and-actions/variables):
  *     GITHUB_JOB "The job_id of the current job."、GITHUB_ACTION "GitHub removes special characters, and uses the name `__run`
  *     when the current step runs a script without an `id`." —— 標題 = `<job_id>/<步驟 id>`;沒有 id 的步驟用
- *     `<job_id>/__run_N <腳本第一個非註解行>`。註解本身掛在該 job 的 check run 上(check run 名 = job 顯示名)。
+ *     `<job_id>/__run_N(步驟第一行:<腳本第一個非註解行>)`。註解本身掛在該 job 的 check run 上(check run 名 = job 顯示名)。
+ *     為什麼標明「步驟第一行」:它只用來認是哪一步,不是失敗的那一條指令 —— 沒標明時被讀成「Playwright 安裝失敗」查錯三輪(BL-324);
+ *     失敗在哪一條看訊息本身(輸出的最後幾行)。
  *
  * 已知邊界:(a) 步驟用 `::stop-commands::` 停了指令又沒恢復就結束,runner 不會處理本腳本那一行(等同現況:只有 exit code);
  * (b) 步驟在背景留下活過步驟的行程時,bash 結束後最多等 DRAIN_MS 讓管線讀完就收尾,不讓背景行程把步驟卡住
@@ -83,6 +86,8 @@ import { constants as osConstants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
+import { readPackageScripts, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
+import { hasParallelMarker } from '../../lib/ci-parallel-lines.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const WORKFLOW_COMMAND = /^::(error|warning|notice)( [^:]*)?::/
@@ -110,6 +115,8 @@ export const TAIL_LINE_LIMIT = 40
 export const LINE_CHAR_LIMIT = 400
 /** runner 會當成 error 指令的行(先 trimStart,同 TryParseV2) */
 export const RUNNER_ERROR_COMMAND = /^::error(?:[ \t][^\n]*)?::/
+/** 標了 `# ci-parallel: <N>` 的步驟交給它跑(規則在該檔檔頭) */
+const PARALLEL_RUNNER = fileURLToPath(new URL('../../lib/ci-parallel-lines.mjs', import.meta.url))
 const RING_LIMIT = 200
 const RAW_LINE_LIMIT = 4096
 const DRAIN_MS = 2000
@@ -133,10 +140,10 @@ export function cleanLine(raw) {
   return clip(shown.trimEnd(), LINE_CHAR_LIMIT)
 }
 
-/** 純函式:標題 `<job_id>/<步驟 id>`,沒有 id 時 `<job_id>/__run_N <腳本第一個非註解行>` */
+/** 純函式:標題 `<job_id>/<步驟 id>`,沒有 id 時 `<job_id>/__run_N(步驟第一行:<腳本第一個非註解行>)` */
 export function stepTitle({ job, action, script }) {
   const first = String(script ?? '').split('\n').map((line) => line.trim()).find((line) => line !== '' && !line.startsWith('#')) ?? ''
-  const step = action && !action.startsWith('__') ? action : [action || '__run', clip(first, 120)].filter(Boolean).join(' ')
+  const step = action && !action.startsWith('__') ? action : `${action || '__run'}${first ? `(步驟第一行:${clip(first, 120)})` : ''}`
   return clip(`${job || 'job'}/${step}`, ANNOTATION_TITLE_LIMIT)
 }
 
@@ -172,6 +179,12 @@ export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) 
   let script = ''
   try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
   const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
+  // 草稿依改動那一輪:這次的改動碰不到的對照組換掉再跑(ci-control-scope.mjs;沒有清單 = 照原文)
+  const controls = scopeFromEnv(env)
+  if (controls && script) {
+    const rewritten = rewriteControls(script, controls, readPackageScripts())
+    if (rewritten !== script) writeFileSync(scriptPath, script = rewritten)
+  }
   const ring = []
   let sawError = false
   let stdoutAtLineStart = true
@@ -199,7 +212,11 @@ export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) 
     }
   }
   return new Promise((resolve) => {
-    const child = spawn(bash, [...SHELL_ARGS, scriptPath], { stdio: ['inherit', 'pipe', 'pipe'], env })
+    // 標了 `# ci-parallel: <N>` 的步驟由 ci-parallel-lines 跑(標記後的每一行同時跑 N 支);輸出、結束碼與註解照這裡同一條路
+    const [command, commandArgs] = hasParallelMarker(script)
+      ? [process.execPath, [PARALLEL_RUNNER, scriptPath, ...SHELL_ARGS]]
+      : [bash, [...SHELL_ARGS, scriptPath]]
+    const child = spawn(command, commandArgs, { stdio: ['inherit', 'pipe', 'pipe'], env })
     const out = lineSplitter()
     const err = lineSplitter()
     child.stdout.on('data', (chunk) => {
@@ -320,7 +337,7 @@ function selftest() {
   check('內文跳脫來回一致、去色碼、\\r 只留最後一段、指令行不放', escapedNote && escapedNote.message.endsWith('\n100% done\nstep 2\n紅字') && !escapedNote.message.includes('s3cret') && !escapedNote.message.includes('::notice'), escapedNote?.message)
   check('沒有輸出也照實說', parse(failureAnnotation({ exitCode: 5, lines: ['', '::endgroup::'], title: 'j/s', sawError: false }))?.message === '結束碼 5;這一步沒有任何輸出')
   check('標題:有 id 用 id', stepTitle({ job: 'verify-browser-x', action: 'gate', script: 'echo a' }) === 'verify-browser-x/gate')
-  check('標題:沒有 id 用 __run_N + 第一個非註解行', stepTitle({ job: 'verify-browser-x', action: '__run_7', script: '\n  # 量測\n\nnode scripts/x.mjs --check\n' }) === 'verify-browser-x/__run_7 node scripts/x.mjs --check')
+  check('標題:沒有 id 用 __run_N,並寫明後面是步驟第一行(不是失敗的指令)', stepTitle({ job: 'verify-browser-x', action: '__run_7', script: '\n  # 量測\n\nnode scripts/x.mjs --check\n' }) === 'verify-browser-x/__run_7(步驟第一行:node scripts/x.mjs --check)')
 
   // ── shell 模式(CLI,與 workflow 同一條呼叫形狀:node <本檔> --shell <暫存腳本>)──
   const dir = mkdtempSync(join(tmpdir(), 'ci-tail-keep-annotations-'))
@@ -342,7 +359,7 @@ function selftest() {
     const expectedStdout = Array.from({ length: TAIL_LINE_LIMIT - 1 }, (_, i) => `line ${60 - TAIL_LINE_LIMIT + 2 + i}`)
     const noteLines = failNote ? failNote.message.split('\n').slice(1) : []
     check('失敗:註解內容 = 最後幾行(含 stderr)', noteLines.length === TAIL_LINE_LIMIT && noteLines.includes('boom on stderr') && JSON.stringify(noteLines.filter((line) => line.startsWith('line '))) === JSON.stringify(expectedStdout), failNote?.message.slice(0, 200))
-    check('失敗:標題 = job/__run_N + 第一行', failNote?.title === 'verify-browser-x/__run_7 for ((i=1; i<=60; i++)); do echo "line $i"; done', failNote?.title)
+    check('失敗:標題 = job/__run_N(步驟第一行:…)', failNote?.title === 'verify-browser-x/__run_7(步驟第一行:for ((i=1; i<=60; i++)); do echo "line $i"; done)', failNote?.title)
     const ok = run('ok', 'echo fine\n')
     check('成功:結束碼 0、沒有註解', ok.status === 0 && ok.notes.length === 0 && ok.stdout === 'fine\n', ok.stdout)
     const named = run('named', 'echo "::error title=gate::already named"\nexit 1\n')
@@ -364,6 +381,32 @@ function selftest() {
     const progressNote = parse(progress.notes[0])
     // stdout / stderr 兩條管線的到達順序不保證(同上)→ 比「錯誤行在註解裡」,不比它是不是最後一行
     check('CLI 進度列:註解 ≤ 4096 位元組、GitHub 存下來的 = 原文、stderr 的錯誤行在註解裡', progress.status === 1 && progress.stdout.includes(bar(10, '112 MiB')) && progressNote && messageBytes(progressNote.message) <= ANNOTATION_MESSAGE_LIMIT && githubStored(progressNote.message) === progressNote.message && progressNote.message.includes(`\n${lastLine}`), progressNote ? messageBytes(progressNote.message) : progress.stdout.slice(-300))
+    // ── `# ci-parallel: <N>`(ci-parallel-lines.mjs)──:三支互相等對方開始的指令 —— 依序跑永遠等不到,同時跑才會過(不看時鐘)
+    const meet = join(dir, 'meet.mjs')
+    writeFileSync(meet, `import { existsSync, writeFileSync } from 'node:fs'
+const [me, others, code] = process.argv.slice(2)
+writeFileSync(${JSON.stringify(dir)} + '/at-' + me, '')
+const until = Date.now() + 20000
+while (!others.split(',').every((o) => existsSync(${JSON.stringify(dir)} + '/at-' + o))) { if (Date.now() > until) { console.log(me + ' alone'); process.exit(9) } await new Promise((r) => setTimeout(r, 20)) }
+console.log('done ' + me)
+process.exit(Number(code ?? 0))
+`)
+    const line = (me, others, code = 0) => `node "${meet}" ${me} ${others} ${code}`
+    const together = run('together', `echo prelude\n# ci-parallel: 3\n# 說明\n${line('a', 'b,c')}\n${line('b', 'a,c')}\n${line('c', 'a,b')}\n`)
+    const order = ['prelude', 'done a', 'done b', 'done c'].map((text) => together.stdout.indexOf(text))
+    check('並行:三支真的同時在跑、輸出照行序、標記前的行先跑', together.status === 0 && together.notes.length === 0 && order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), together.stdout)
+    const oneRed = run('one-red', `# ci-parallel: 2\n${line('d', 'd')}\n${line('e', 'e', 5)}\n${line('f', 'f', 6)}\n${line('g', 'g')}\n`)
+    const redNote = parse(oneRed.notes[0])
+    check('並行:中間紅了,後面照跑;結束碼 = 第一支失敗的', oneRed.status === 5 && oneRed.stdout.includes('done g'), `${oneRed.status} ${oneRed.stdout}`)
+    check('並行:註解點名失敗的兩支,不是最後跑完的那一支', redNote?.message.includes(' e e 5') && redNote.message.includes(' f f 6') && redNote.message.trimEnd().endsWith('done e'), redNote?.message)
+    const preludeRed = run('prelude-red', `exit 7\n# ci-parallel: 2\n${line('h', 'h')}\n${line('i', 'i')}\n`)
+    check('並行:標記前的行失敗 → 後面不跑、結束碼原樣', preludeRed.status === 7 && !preludeRed.stdout.includes('done'), `${preludeRed.status} ${preludeRed.stdout}`)
+    for (const [why, body] of [['串接', 'node a.mjs && node b.mjs\nnode c.mjs\n'], ['管線', 'node a.mjs | tail -1\nnode c.mjs\n'], ['不是 node / npm run', 'cd apps\nnode c.mjs\n'], ['只有一支', 'node a.mjs\n']]) {
+      const bad = run('bad', `# ci-parallel: 2\n${body}`)
+      check(`並行:寫法不合規則(${why})→ 整步紅、什麼都不跑`, bad.status === 2 && bad.stdout.includes('✗ ci-parallel:') && !bad.stdout.includes('▶'), `${bad.status} ${bad.stdout}`)
+    }
+    const badCount = run('bad-count', '# ci-parallel: 兩支\nnode a.mjs\nnode b.mjs\n')
+    check('並行:N 不是整數 → 紅', badCount.status === 2, badCount.status)
     const usage = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell'], { encoding: 'utf8' })
     check('--shell 沒給檔案:exit 2', usage.status === 2, usage.status)
   } finally {

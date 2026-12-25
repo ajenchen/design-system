@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「選單裡不是選項的列一律走 MenuItem 的列幾何」 sha:13efe300b0ba
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**md 浮層高 = 8 + 32 + 8 = 48px,與 1 筆結果等高**」 value:GROUP_PAD sha:13efe300b0ba
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**沒有任何最小高度**」 sha:13efe300b0ba
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`」 sha:13efe300b0ba
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Loading 「**只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`」 sha:6b3fe6d6bf7e
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」 sha:8d888f3a77c9
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「選單裡不是選項的列一律走 MenuItem 的列幾何」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**md 浮層高 = 8 + 32 + 8 = 48px,與 1 筆結果等高**」 value:GROUP_PAD
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「**沒有任何最小高度**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Empty state 「非互動:`role="presentation"` + `pointer-events-none`;次要色 `text-fg-muted`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Loading 「**只在選單內**:清單裡沒有任何可顯示的選項時,Empty 槽渲 `<CommandLoading label={loadingText} />`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Suggestions 「**預設版型 = 一個群組 + 標題「建議」**(`suggestionsLabel`,可覆寫)」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#Message row 「md 一列訊息 = 8 + 32 + 8 = 48px,與 1 筆選項等高;沒有任何最小高度」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「| 非空 | true | **不顯示舊選項** | 「載入選項中」 |」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#遠端搜尋 「關鍵字空而且有給 `suggestions` → 照列;其餘不顯示 `options`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Loading state 「不轉、也不變紅,用 `optionsError`,只在選單內說」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「選項抓失敗時,清單寫**一列**「選項載入失敗，請重試」,「重試」是句中連結」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「位置、列高、字色跟「沒有選項」那一列相同(`./select-menu.spec.md`「Empty state」訊息列規格),沒有另外一列「重試」」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu-load-error.spec.md#載入失敗 「呼叫 `onRetry`。選單不關、搜尋字不清」
  * 選單訊息列閘(2026-09-08 user 拍板;2026-09-09 user 拍板改版:兩個字兩件事 / 遠端清舊清單 / 建議群組)
  *
  * 共識:選單(SelectMenu / Command / Select / Combobox / PeoplePicker)裡「不是選項的列」一律走 MenuItem 的列幾何 ——
@@ -34,10 +42,16 @@
  *   M10 建議群組標題:遠端搜尋關鍵字空時恰一個可見群組、標題「建議」、[cmdk-group-heading] 有 id、
  *      [cmdk-group-items][role=group] 的 aria-labelledby 指向它、標題列 role=presentation、字重 medium(≥ 500)
  *   M11 提示列:遠端搜尋、沒有建議、沒在載入 → 一列「輸入關鍵字搜尋」(role=presentation、同幾何),不是「沒有選項」
+ *   M12 載入失敗(BL-978;不可打字的單選 / 欄位內搜尋的單選與多選 / 浮層內搜尋的單選與多選 / 選人員各走一次):
+ *      恰一列「選項載入失敗，請重試」、清單裡沒有任何選項列(含建立列、「不限」),位置 / 高 / 字色 / 字級逐項等於「沒有選項」那一列;
+ *      「重試」有底線、滑鼠打得到;讀屏區恰好一處寫著整句;欄位不變紅、不轉圈。
+ *      鍵盤:Tab 到「重試」而且選單不關 → Shift+Tab 回原處 → 再 Tab → Enter / 空白鍵 → onRetry 恰一次、選單不關、搜尋字還在、
+ *      換成「載入選項中」、焦點回原處;在「重試」上再按 Tab 照原本的 Tab 規則離開。滑鼠按也恰一次、焦點回原處。
+ *      對照:已經有選項的清單帶著失敗 → 照列選項、沒有失敗列;遠端關鍵字空時的建議也照列,打了字才寫失敗;自訂的句子裡沒有「重試」→ 連結接在句尾
  *
  * 數字出處(本檔不新造任何數字):
  *   列高 sm 28 / md 32 / lg 36 = `--field-height-{sm,md,lg}`(packages/design-system/src/tokens/uiSize/uiSize.css 的 `:root` 段 `--field-height-*`);
- *     訊息列吃 ROW_PADDING_BY_SIZE 的 py = (field-height − 1lh) / 2(patterns/element-anatomy/item-anatomy.tsx:149-153),所以列高 = field-height
+ *     訊息列吃 ROW_PADDING_BY_SIZE 的 py = (field-height − 1lh) / 2(patterns/element-anatomy/item-anatomy.tsx 的 `ROW_PADDING_BY_SIZE`),所以列高 = field-height
  *   群組上下留白 8 = MenuGroup `py-2`(components/Menu/menu-item.tsx MenuGroup)
  *   轉圈 sm/md 16、lg 20 = ICON_SIZE(tokens/uiSize/icon-size.ts 宣告、item-anatomy.tsx re-export;components/Command/command.tsx CommandLoading 用 ICON_SIZE[size])
  *   群組標題字重 medium = MenuItem header `font-medium`(components/Menu/menu-item.tsx header 分支)
@@ -59,7 +73,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
@@ -72,10 +86,14 @@ const GROUP_PAD = 8
 const ICON = { sm: 16, md: 16, lg: 20 }
 const CENTER_TOL = 1
 // 共識文案(消費端可覆寫;這裡只驗 DS 預設值出現的 story)
-const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議' }
-const EXPECT = SELFTEST
-  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
-  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }
+const TEXT = { selectEmpty: '沒有選項', peopleEmpty: '沒有人員', loading: '載入選項中', hint: '輸入關鍵字搜尋', suggestions: '建議', loadError: '選項載入失敗，請重試', retry: '重試' }
+// 對照組要證明每一個期望值各自讓某一條變紅,不是「有紅就好」(BL-943):記下每一條判定讀了哪幾個期望值,紅的那條讀過的才算
+const readSince = new Set()
+const wentRed = new Set()
+const EXPECT = new Proxy(SELFTEST
+  ? { row: { sm: 0, md: 0, lg: 0 }, pad: 0, icon: { sm: 0, md: 0, lg: 0 }, tol: -1, hint: '不存在的提示', loadError: '不存在的失敗字', retries: '0', suggested: -1, suggestions: '不存在的標題', headingWeight: 9999, spinnerAbsent: false }
+  : { row: ROW_H, pad: GROUP_PAD, icon: ICON, tol: CENTER_TOL, hint: TEXT.hint, loadError: TEXT.loadError, retries: '1', suggested: 3, suggestions: TEXT.suggestions, headingWeight: 500, spinnerAbsent: true }, { get(values, key) { readSince.add(key); return values[key] } })
+const EXPECT_KEYS = Object.keys(EXPECT)
 const emptyH = (size) => EXPECT.pad * 2 + EXPECT.row[size]
 const listH = (size, n) => EXPECT.pad * 2 + EXPECT.row[size] * n
 
@@ -99,6 +117,7 @@ const ID = {
   commandInline: 'design-system-internal-command-展示--inline-command',
   commandAction: 'design-system-internal-command-展示--action-command',
   menuMessages: 'design-system-internal-menu-展示--messages',
+  loadError: 'design-system-components-selectmenu-展示--load-error',
 }
 const NONSENSE = '零零零不存在的關鍵字'
 
@@ -106,7 +125,7 @@ const near = (a, b, tol = 0.5) => typeof a === 'number' && typeof b === 'number'
 const fmt = (n) => (typeof n === 'number' ? +n.toFixed(2) : String(n))
 let failed = 0, broken = 0
 const measured = []
-const ck = (name, pass, detail = '') => { console.log(`${pass ? '✓' : '✗'} ${name}${detail ? ':' + detail : ''}`); if (!pass) failed++ }
+const ck = (name, pass, detail = '') => { console.log(`${pass ? '✓' : '✗'} ${name}${detail ? ':' + detail : ''}`); if (!pass) { failed++; for (const key of readSince) wentRed.add(key) } readSince.clear() }
 const bad = (name, detail = '') => { console.log(`✗ ${name}${detail ? ':' + detail : ''} —— 前提失敗(story 沒渲染出要量的東西),閘不能當「不適用」放行`); broken++ }
 
 // ── 靜態站(先於一切)──
@@ -123,6 +142,7 @@ if (broken) { console.log('✗ 靜態站缺 story,先 build storybook'); await s
 const story = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+await installPendingTimerLedger(page)
 
 // 頁內量尺(全部走 getBoundingClientRect / offsetWidth / elementFromPoint,不看 class)
 await page.addInitScript(() => {
@@ -206,6 +226,21 @@ async function section(fn) {
 
 // 假時鐘暫停後才為 true(見下方假時鐘段)
 let clockPaused = false
+/** 等畫面停下來(取代固定毫秒):平常 = untilSettled。假時鐘暫停時,頁面自己的 requestAnimationFrame 與計時器都停著,
+ *  untilSettled 等不到影格 → 改由 Playwright 的輪詢(不吃假時鐘)逐格看同一件事:連續 10 格沒有 DOM 變動、沒有進行中的有限動畫。
+ *  排隊中的計時器只由 clock.runFor 推進,撥之前不會自己到,不必等。 */
+async function settled() {
+  if (!clockPaused) return untilSettled(page)
+  const quiet = await page.waitForFunction((frames) => {
+    const w = (window.__mmQuiet ??= (() => { const q = { n: 0 }; new MutationObserver(() => { q.n = 0 }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true }); return q })())
+    const moving = document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+    if (moving) w.n = 0
+    if (++w.n <= frames) return false
+    w.n = 0
+    return true
+  }, 10, { polling: 'raf', timeout: 10_000 }).then(() => true, () => false)
+  if (!quiet) throw new StoryRenderInstrumentError({ storyId: '(假時鐘段)', url: page.url(), kind: 'dom-not-settled', reason: '10 秒內版面沒有停下來' })
+}
 /** openStory 的選項:平常 = 等 Storybook 回報渲染完成(finished)。假時鐘暫停時 afterEach 的 a11y 檢查(axe)靠計時器推進、
  *  永遠走不到 finished(實測停在 afterEach)→ 以 lib 的 finishedPhases 額外接受 'afterEach'(play 跑完之後才會走到的 phase:
  *  story 渲染與 play 都已完成,同一個性質)。判定仍是 openStory 第 3 步同一份實作 —— 錯誤頁 / 無預覽頁 / 別的 story 當場以儀器失效停;
@@ -232,7 +267,7 @@ async function open(id, waitSel = '[cmdk-list]') {
     ok = await page.waitForSelector(waitSel, { timeout: 15000, state: 'attached' }).then(() => true).catch(() => false)
   }
   // Popover / Dialog 開啟動畫(zoom-in-95)結束後才量:動畫中量到的 rect 是 0.95 倍(實測 45.6 而非 48)
-  await page.waitForTimeout(600)
+  await settled()
   return ok
 }
 const rows = (size = 'md') => page.evaluate((s) => window.__mm.rows().map((el) => window.__mm.info(el, s)), size)
@@ -265,12 +300,12 @@ function assertRow(label, r, { kind, size = 'md', text, role }) {
   ck(`${label} M7 hit-test 打不到訊息列`, !r.hitIsRow, `列中心點打到 ${r.hitTag}`)
 }
 
-/** M7 hover:滑鼠移到第 i 列訊息列上,等 transition-colors(150ms)過完再量底色 */
+/** M7 hover:滑鼠移到第 i 列訊息列上,等底色過渡過完再量 */
 async function hoverCheck(label, i = 0) {
-  await page.mouse.move(2, 2); await page.waitForTimeout(250)
+  await page.mouse.move(2, 2); await settled()
   const a = await page.evaluate((k) => { const r = window.__mm.rows()[k]; if (!r) return null; const b = r.getBoundingClientRect(); return { bg: getComputedStyle(r).backgroundColor, x: b.left + b.width / 2, y: b.top + b.height / 2 } }, i)
   if (!a) { bad(`${label} M7 hover 前提:找得到訊息列`); return }
-  await page.mouse.move(a.x, a.y); await page.waitForTimeout(300)
+  await page.mouse.move(a.x, a.y); await settled()
   const after = await page.evaluate((k) => getComputedStyle(window.__mm.rows()[k]).backgroundColor, i)
   ck(`${label} M7 滑鼠移上去沒有 hover 底色`, a.bg === after, `${a.bg} → ${after}`)
 }
@@ -297,11 +332,11 @@ async function assertInputNoSpinner(label, { type = true } = {}) {
   ck(`${label} M4 搜尋列沒有 aria-busy`, (w.busy !== 'true') === EXPECT.spinnerAbsent, String(w.busy))
   if (!type) return
   const inp = page.locator('[cmdk-input]')
-  // 150ms:等受控輸入的 state 提交(React commit)後再讀值 / 清空
-  await inp.fill('a'); await page.waitForTimeout(150)
+  // 等受控輸入的 state 提交(React commit)後再讀值 / 清空
+  await inp.fill('a'); await settled()
   const v = await inp.inputValue()
   ck(`${label} M4 載入中 input 仍可輸入`, v === 'a', `打「a」後 value=「${v}」`)
-  await inp.fill(''); await page.waitForTimeout(150)
+  await inp.fill(''); await settled()
 }
 
 /** M10:建議群組 —— 恰一個可見群組、標題「建議」、id ↔ aria-labelledby、標題列 role=presentation、字重 medium、標題列高 = 一列 */
@@ -323,8 +358,8 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
   assertSuggestionGroup(label, gs0, suggestionCount)
   const before = await list()
   const inp = page.locator(inputSel)
-  // 200 / 250ms:等打字觸發的 cmdk 過濾與受控 state 提交;runFor(900) 把 800ms 的假後端撥過去,後面的 250ms 等回應寫回清單的那次提交
-  await inp.fill(hit); await page.waitForTimeout(200)
+  // 每一步等 cmdk 過濾與受控 state 提交;runFor(900) 把 800ms 的假後端撥過去,再等回應寫回清單的那次提交
+  await inp.fill(hit); await settled()
   const during = await list(); const rs = await rows()
   ck(`${label} M8 打「${hit}」抓資料中 → 舊清單(建議 ${before?.items} 筆)不顯示`, !!during && during.items === 0 && during.empty, `${during?.items} 筆,empty=${during?.empty}`)
   ck(`${label} M8 抓資料中 listbox aria-busy`, during?.busy === 'true', String(during?.busy))
@@ -332,7 +367,7 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
   else assertRow(`${label} 抓資料中`, rs[0], { kind: 'loading', text: TEXT.loading })
   await assertTriggerNoSpinner(`${label} 抓資料中`)
   { const w = await inputSpin(); if (w.scope) ck(`${label} M4 抓資料中 → 搜尋列沒有轉圈`, (!w.spinner) === EXPECT.spinnerAbsent, w.spinner ? '搜尋列還有轉圈' : '沒有') }
-  await page.clock.runFor(900); await page.waitForTimeout(250)
+  await page.clock.runFor(900); await settled()
   const after = await list(); const gs1 = await groups()
   ck(`${label} M8 後端回來 → 1 筆「${hitLabel}」`, !!after && after.items === 1 && !after.empty, `${after?.items} 筆,empty=${after?.empty}`)
   ck(`${label} M8 結果不是部分清單 → 沒有「${TEXT.suggestions}」標題`, gs1.length === 1 && gs1[0].heading === '', `${gs1.map((g) => g.heading || '(無標題)').join(' / ')}`)
@@ -343,13 +378,13 @@ async function remoteFlow(label, { inputSel, hit, hitLabel, emptyText, suggestio
     ck(`${label} M1 1 筆結果 [cmdk-list] = ${EXPECT.pad} + 列高 + ${EXPECT.pad}`, near(after.height, EXPECT.pad * 2 + itemH), `${fmt(after.height)}(列高 ${fmt(itemH)})`)
     if (plainRow) ck(`${label} M1 純文字列 1 筆結果 [cmdk-list] = ${emptyH('md')}(= 沒有選項時的 [cmdk-list])`, near(after.height, emptyH('md')), `${fmt(after.height)}`)
   }
-  await inp.fill(NONSENSE); await page.waitForTimeout(200)
-  await page.clock.runFor(900); await page.waitForTimeout(250)
+  await inp.fill(NONSENSE); await settled()
+  await page.clock.runFor(900); await settled()
   const none = await list(); const rs2 = await rows()
   ck(`${label} M8 後端回空 → 0 筆、訊息列`, !!none && none.items === 0 && none.empty, `${none?.items} 筆,empty=${none?.empty}`)
   if (rs2.length !== 1) bad(`${label} M8 前提:後端回空恰好 1 列訊息列`, `${rs2.length} 列`)
   else assertRow(`${label} 後端回空`, rs2[0], { kind: 'empty', text: emptyText })
-  await inp.fill(''); await page.waitForTimeout(250)
+  await inp.fill(''); await settled()
   const back = await list(); const gs2 = await groups()
   ck(`${label} M8 清掉關鍵字 → 建議回來(${suggestionCount} 筆 + 標題)`, !!back && back.items === suggestionCount && !back.empty && gs2.length === 1 && gs2[0].heading === EXPECT.suggestions, `${back?.items} 筆,標題「${gs2[0]?.heading ?? ''}」`)
 }
@@ -448,7 +483,7 @@ await section(async () => {
     else { assertRow(L, rs[0], { kind: 'empty' }); await hoverCheck(L) }
     const l = await list(); measured.push(l.height)
     ck(`${L} 整個 [cmdk-list] = ${emptyH('md')}`, near(l.height, emptyH('md')), `${fmt(l.height)}`)
-    const inp = page.locator('[cmdk-input]'); await inp.fill(''); await page.waitForTimeout(250)
+    const inp = page.locator('[cmdk-input]'); await inp.fill(''); await settled()
     const back = await list()
     ck(`${L} 清掉關鍵字 → 結果回來、[cmdk-empty] 不顯示`, back.items > 0 && !back.empty, `${back.items} 筆,empty=${back.empty}`)
   }
@@ -470,14 +505,14 @@ for (const [key, L] of [['commandInline', 'Command 行內搜尋清單'], ['comma
   if (key === 'commandPalette') {
     await page.locator('#storybook-root button').first().click()
     const ok = await page.waitForSelector('[cmdk-list]', { timeout: 5000 }).then(() => true).catch(() => false)
-    // 600ms:等指令面板(Dialog)開啟動畫走完再量(同 open())
-    await page.waitForTimeout(600)
+    // 等指令面板(Dialog)開啟動畫走完再量(同 open())
+    await settled()
     if (!ok) { bad(`${L} 前提:點按鈕後指令面板有打開`); return }
   }
   const l0 = await list()
   ck(`${L} 有結果時 [cmdk-empty] 不顯示`, l0.items > 0 && !l0.empty, `${l0.items} 筆,empty=${l0.empty}`)
-  // 250ms:等 cmdk 依關鍵字重新過濾後的提交
-  const inp = page.locator('[cmdk-input]'); await inp.fill(NONSENSE); await page.waitForTimeout(250)
+  // 等 cmdk 依關鍵字重新過濾後的提交
+  const inp = page.locator('[cmdk-input]'); await inp.fill(NONSENSE); await settled()
   const zero = { list: await list(), rows: await rows() }
   if (!zero.list || zero.list.items !== 0 || zero.rows.length !== 1) { bad(`${L} 前提:打不存在的字 → 0 筆、1 列訊息列`, `${zero.list?.items} 筆 / ${zero.rows.length} 列`); return }
   assertRow(L, zero.rows[0], { kind: 'empty' }); await hoverCheck(L)
@@ -508,16 +543,131 @@ await section(async () => {
     ck(`${L} M9 兩個可見群組`, g0.length === 2, `${g0.length} 組(${g0.map((g) => g.heading).join(' / ')})`)
     ck(`${L} M9 第一個可見群組沒有上邊線、第二個有 1px`, g0.length === 2 && g0[0].bt === 0 && g0[1].bt === 1, g0.map((g) => g.bt).join(','))
     await page.keyboard.type('日圓')
-    // 200ms:等 cmdk 依關鍵字重新過濾、群組分隔線重算後的提交
-    await page.waitForTimeout(200)
+    // 等 cmdk 依關鍵字重新過濾、群組分隔線重算後的提交
+    await settled()
     const g1 = await groups()
     ck(`${L} M9 搜尋只剩「亞洲」一組 → 沒有線`, g1.length === 1 && g1[0].bt === 0, `${g1.length} 組,線 ${g1.map((g) => g.bt).join(',')}`)
     for (let i = 0; i < 2; i++) await page.keyboard.press('Backspace')
     await page.keyboard.type('元')
-    await page.waitForTimeout(200)
+    await settled()
     const g2 = await groups()
     ck(`${L} M9 「元」同時命中兩組 → 恰好一條線在第二組`, g2.length === 2 && g2[0].bt === 0 && g2[1].bt === 1, `${g2.length} 組,線 ${g2.map((g) => g.bt).join(',')}`)
   }
+})
+
+// ═══ M12 載入失敗(規則 select-menu-load-error.spec.md)═══
+const M12_CELLS = [
+  { key: 'plain', name: '不可打字的單選', home: 'list', leaves: true, press: 'Enter' },
+  { key: 'select', name: '欄位內搜尋的單選(遠端)', home: 'trigger', type: '不', leaves: true, press: 'Space' },
+  { key: 'combobox', name: '浮層內搜尋的多選', home: 'popup', type: '不', leaves: false, press: 'Enter' },
+  { key: 'inline', name: '欄位內搜尋的多選', home: 'trigger', type: '不', leaves: true, press: 'Enter' },
+  { key: 'button', name: '按鈕打開、浮層內搜尋的單選', home: 'popup', type: '不', leaves: true, press: 'Space' },
+  { key: 'people', name: '選人員', home: 'trigger', type: '王', leaves: true, press: 'Space' },
+]
+const HOME_NAME = { list: '清單', trigger: '欄位內搜尋框', popup: '浮層內搜尋框' }
+/** 這一刻的狀態:選單開著沒、焦點在哪、打了什麼字、重試幾次、失敗列與連結長相 */
+const M12_TRIGGER = '[role="combobox"], button[aria-haspopup]'
+const m12State = (key) => page.evaluate(([k, sel]) => {
+  const host = document.querySelector(`[data-probe="${k}"]`)
+  const field = host.querySelector(sel)
+  const a = document.activeElement
+  const link = document.querySelector('[data-options-retry]')
+  const empty = document.querySelector('[cmdk-empty]')
+  const row = window.__mm.rows()[0]
+  const pop = document.querySelector('[cmdk-root]')?.closest('[role="dialog"]')
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }
+  const at = !a || a === document.body ? 'body'
+    : a === link ? 'retry' : a.matches('[cmdk-input]') ? 'popup' : a.matches('[cmdk-list]') ? 'list'
+    : field.contains(a) ? (a.matches('input') ? 'trigger' : 'field')
+    : a.closest('[data-probe]') ? `next:${a.closest('[data-probe]').dataset.probe}` : a.tagName.toLowerCase()
+  const typed = [...host.querySelectorAll('input:not([aria-hidden="true"])'), ...document.querySelectorAll('[cmdk-input]')].map((i) => i.value).join('')
+  const rowCs = row && getComputedStyle(row), linkCs = link && getComputedStyle(link)
+  const lb = link && box(link)
+  return {
+    open: field.getAttribute('aria-expanded') === 'true' && !!document.querySelector('[cmdk-list]'),
+    at, typed, retried: host.dataset.retried, invalid: host.querySelectorAll('[aria-invalid="true"]').length, busy: host.querySelectorAll('[aria-busy="true"], [role="progressbar"], .animate-spin').length,
+    options: document.querySelectorAll('[cmdk-item]').length, rows: window.__mm.rows().length, text: row?.textContent ?? '',
+    row: row && pop ? { x: box(row).x - box(pop).x, y: box(row).y - box(pop).y, w: box(row).w, h: box(row).h, popH: box(pop).h, emptyH: box(empty).h, color: rowCs.color, fontSize: rowCs.fontSize, fontWeight: rowCs.fontWeight } : null,
+    link: link ? { tag: link.tagName, text: link.textContent, underline: linkCs.textDecorationLine, color: linkCs.color, hit: document.elementFromPoint(lb.x + lb.w / 2, lb.y + lb.h / 2) === link, inside: row.contains(link), describedBy: document.getElementById(link.getAttribute('aria-describedby') ?? '')?.textContent ?? '' } : null,
+    said: [...document.querySelectorAll('[role="status"], [aria-live]')].filter((e) => e.textContent.includes('失敗')).length,
+  }
+}, [key, M12_TRIGGER])
+async function m12Open(c, type = c.type) {
+  await openStory(page, story(ID.loadError), openOptions())
+  await page.locator(`[data-probe="${c.key}"]`).locator(M12_TRIGGER).first().click()
+  if (!(await page.waitForSelector('[cmdk-list]', { timeout: 15000, state: 'attached' }).then(() => true, () => false))) return false
+  await settled()
+  if (type) { await page.keyboard.type(type); await settled() }
+  return true
+}
+const press = async (key) => { await page.keyboard.press(key); await settled() }
+let emptyRow = null
+await section(async () => {
+  if (!(await m12Open({ key: 'empty' }))) { bad('M12 前提:「沒有選項」對照的選單有打開'); return }
+  const s = await m12State('empty')
+  if (s.text !== TEXT.selectEmpty || !s.row) bad('M12 前提:對照那一格寫「沒有選項」', s.text)
+  else emptyRow = s.row
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  if (!(await m12Open(c))) { bad(`${L} 前提:選單有打開`); return }
+  const rs = await rows()
+  if (rs.length !== 1) { bad(`${L} 前提:恰好 1 列訊息列`, `${rs.length} 列`); return }
+  assertRow(L, rs[0], { kind: 'empty', text: EXPECT.loadError })
+  const s0 = await m12State(c.key)
+  ck(`${L} M12 清單裡沒有任何選項列(沒有另外一列「重試」、建立列、「不限」)`, s0.options === 0, `${s0.options} 列`)
+  if (c.key === 'plain' && emptyRow) ck(`${L} M12 位置、列高、字色、字級逐項等於「沒有選項」那一列`, JSON.stringify(s0.row) === JSON.stringify(emptyRow), `${JSON.stringify(s0.row)} vs ${JSON.stringify(emptyRow)}`)
+  else if (emptyRow && s0.row) ck(`${L} M12 列高、字色、字級等於「沒有選項」那一列`, ['h', 'emptyH', 'color', 'fontSize', 'fontWeight'].every((k) => s0.row[k] === emptyRow[k]), ['h', 'emptyH', 'color', 'fontSize', 'fontWeight'].map((k) => `${k} ${s0.row[k]}`).join(' / '))
+  if (!s0.link) { ck(`${L} M12 句子裡有「${TEXT.retry}」連結`, false, '找不到'); return }
+  ck(`${L} M12 「${TEXT.retry}」是句中連結:按鈕、有底線、字色跟旁邊的字不同`, s0.link.tag === 'BUTTON' && s0.link.text === TEXT.retry && s0.link.inside && s0.link.underline === 'underline' && s0.link.color !== s0.row.color, `${s0.link.tag}「${s0.link.text}」${s0.link.underline} ${s0.link.color}(旁邊 ${s0.row.color})`)
+  ck(`${L} M12 滑鼠打得到「${TEXT.retry}」`, s0.link.hit)
+  ck(`${L} M12 讀屏區恰好一處寫著失敗、連結的說明是整句`, s0.said === 1 && s0.link.describedBy === EXPECT.loadError, `${s0.said} 處;說明「${s0.link.describedBy}」`)
+  ck(`${L} M12 欄位不變紅、不轉圈`, s0.invalid === 0 && s0.busy === 0, `紅 ${s0.invalid}、轉圈 ${s0.busy}`)
+  ck(`${L} M12 焦點起點在${HOME_NAME[c.home]}`, s0.at === c.home, s0.at)
+  await press('ArrowDown')
+  await press('Tab'); const s1 = await m12State(c.key)
+  ck(`${L} M12 Tab → 焦點到「${TEXT.retry}」、選單不關`, s1.open && s1.at === 'retry', `${s1.open ? '開著' : '關了'},焦點 ${s1.at}`)
+  await press('Shift+Tab'); const s2 = await m12State(c.key)
+  ck(`${L} M12 Shift+Tab → 回${HOME_NAME[c.home]}、選單不關`, s2.open && s2.at === c.home, `${s2.open ? '開著' : '關了'},焦點 ${s2.at}`)
+  await press('Tab'); await press(c.press); const s3 = await m12State(c.key)
+  ck(`${L} M12 ${c.press === 'Space' ? '空白鍵' : c.press} → onRetry 恰 ${EXPECT.retries} 次`, s3.retried === EXPECT.retries, `${s3.retried} 次`)
+  ck(`${L} M12 重試後選單不關、同一列換成「${TEXT.loading}」、連結不見`, s3.open && s3.rows === 1 && s3.text === TEXT.loading && !s3.link, `${s3.open ? '開著' : '關了'};「${s3.text}」`)
+  ck(`${L} M12 重試後焦點回${HOME_NAME[c.home]}、搜尋字還在`, s3.at === c.home && s3.typed === (c.type ?? ''), `焦點 ${s3.at};「${s3.typed}」`)
+  if (c.type) { await page.keyboard.type('好'); await settled(); const t = await m12State(c.key); ck(`${L} M12 重試後接著打字照樣進搜尋框`, t.typed === `${c.type}好`, `「${t.typed}」`) }
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  // 在「重試」上再按 Tab:單選、或搜尋框在欄位內 → 收起、到觸發欄位的下一格;浮層內搜尋的多選 → 在面板裡繞回搜尋框
+  if (!(await m12Open(c, ''))) { bad(`${L} 前提:選單有打開`); return }
+  await press('Tab'); await press('Tab'); const s = await m12State(c.key)
+  const next = `next:${[...M12_CELLS.map((x) => x.key), 'kept'][M12_CELLS.indexOf(c) + 1]}`
+  if (c.leaves) ck(`${L} M12 在「${TEXT.retry}」上按 Tab → 收起、到下一格`, !s.open && s.at === next, `${s.open ? '還開著' : '收起'},焦點 ${s.at}(要 ${next})`)
+  else ck(`${L} M12 在「${TEXT.retry}」上按 Tab → 在面板裡繞回${HOME_NAME[c.home]}`, s.open && s.at === c.home, `${s.open ? '開著' : '關了'},焦點 ${s.at}`)
+  ck(`${L} M12 只按 Tab 不會重試`, s.retried === '0', `${s.retried} 次`)
+})
+for (const c of M12_CELLS) await section(async () => {
+  const L = `${c.name} 載入失敗`
+  if (!(await m12Open(c))) { bad(`${L} 前提:選單有打開`); return }
+  await page.locator('[data-options-retry]').click({ timeout: 5000 }).catch(() => {}); await settled()
+  const s = await m12State(c.key)
+  ck(`${L} M12 滑鼠按「${TEXT.retry}」→ 恰 ${EXPECT.retries} 次、選單不關、焦點在${HOME_NAME[c.home]}、搜尋字還在`, s.retried === EXPECT.retries && s.open && s.at === c.home && s.typed === (c.type ?? '') && s.text === TEXT.loading, `${s.retried} 次;${s.open ? '開著' : '關了'};焦點 ${s.at};「${s.typed}」;「${s.text}」`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'kept' }))) { bad('已有選項又載入失敗 前提:選單有打開'); return }
+  const s = await m12State('kept')
+  ck('已有選項又載入失敗 M12 照列選項、沒有失敗列', s.options === 3 && s.rows === 0 && !s.link, `${s.options} 筆、訊息列 ${s.rows}`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'suggested' }))) { bad('遠端有建議又載入失敗 前提:選單有打開'); return }
+  const s = await m12State('suggested')
+  ck('遠端有建議又載入失敗 M12 關鍵字空 → 照列建議、沒有失敗列', s.options === EXPECT.suggested && !s.link, `${s.options} 筆、連結 ${s.link ? '有' : '沒有'}`)
+  await page.keyboard.type('不'); await settled(); const t = await m12State('suggested')
+  ck('遠端有建議又載入失敗 M12 打了字 → 不列建議、寫失敗', t.options === 0 && t.text === EXPECT.loadError, `${t.options} 筆;「${t.text}」`)
+})
+await section(async () => {
+  if (!(await m12Open({ key: 'message' }))) { bad('自訂失敗句 前提:選單有打開'); return }
+  const s = await m12State('message')
+  ck(`自訂失敗句 M12 句子裡沒有「${TEXT.retry}」→ 連結接在句尾、還是一列`, s.text === `沒有網路連線 ${TEXT.retry}` && s.link?.text === TEXT.retry && s.link.hit && s.row?.h === ROW_H.md, `「${s.text}」列高 ${s.row?.h}`)
 })
 
 // ═══ 假時鐘段(install 之後的導覽都吃假時鐘;非同步 story 全放這裡)═══
@@ -538,8 +688,8 @@ await section(async () => {
     const box = await page.evaluate(() => { const r = document.querySelector('#storybook-root [role="combobox"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
     await page.mouse.click(box.x, box.y)
     const opened = await page.waitForSelector('[cmdk-list]', { timeout: 5000, state: 'attached' }).then(() => true).catch(() => false)
-    // 600ms:等 Popover 開啟動畫(zoom-in-95)走完再量(同 open())
-    await page.waitForTimeout(600)
+    // 等 Popover 開啟動畫(zoom-in-95)走完再量(同 open())
+    await settled()
     if (!opened) bad(`${L} 前提:點觸發點後選單有打開`)
     else {
       const rs = await rows()
@@ -547,7 +697,7 @@ await section(async () => {
       else assertRow(`${L}(名錄未到)`, rs[0], { kind: 'loading', text: TEXT.loading })
       await assertInputNoSpinner(`${L}(名錄未到)`, { type: false })
       // 名錄抵達(story 的 1.5 秒 setTimeout 由假時鐘撥過去)
-      await page.clock.runFor(1600); await page.waitForTimeout(300)
+      await page.clock.runFor(1600); await settled()
       const after = await list()
       ck(`${L}(名錄到了)訊息列消失、人員列長出來`, !!after && !after.empty && after.items > 0, `${after?.items} 筆,empty=${after?.empty}`)
     }
@@ -581,14 +731,15 @@ if (instrumentFails.length) {
   if (SELFTEST) { console.log('✗ selftest:有 story 沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」'); process.exit(1) }
 }
 if (SELFTEST) {
-  const ok = failed > 0 && broken === 0 && alive
+  const silent = EXPECT_KEYS.filter((key) => !wentRed.has(key))
+  const ok = failed > 0 && broken === 0 && alive && silent.length === 0
   console.log(ok
     ? `✓ selftest:期望值改成不可能的值(列高 0 / 留白 0 / 轉圈 0 / 容差 −1 / 文案與標題改成不存在的字 / 「該沒有轉圈」翻成「該有」)後 ${failed} 條變紅,量測值都不是 0 —— 紅得對`
-    : `✗ selftest:${failed ? '' : '期望值不可能仍全綠;'}${broken ? `前提失敗 ${broken} 條(紅得不對);` : ''}${alive ? '' : '量測值有 0'}`)
+    : `✗ selftest:${failed ? '' : '期望值不可能仍全綠;'}${silent.length ? `改成不可能卻沒有任何一條紅的期望值:${silent.join('、')};` : ''}${broken ? `前提失敗 ${broken} 條(紅得不對);` : ''}${alive ? '' : '量測值有 0'}`)
   process.exit(ok ? 0 : 1)
 }
 if (!alive) { console.log('✗ 儀器對照失敗:M1 量測值有 0,綠燈不算數'); process.exit(1) }
 if (failed || broken) { console.log(`✗ ${failed} 條斷言失敗、${broken} 條前提失敗`); process.exit(1) }
 if (instrumentFails.length) process.exit(1)
-console.log('✓ 選單訊息列:列幾何 / 置中 / 載入指示只在選單內 / 值處理中轉圈 / 遠端清舊清單 / 建議群組標題 / 提示列 / 不可互動 全部符合 2026-09-09 共識')
+console.log('✓ 選單訊息列:列幾何 / 置中 / 載入指示只在選單內 / 值處理中轉圈 / 遠端清舊清單 / 建議群組標題 / 提示列 / 載入失敗與重試 / 不可互動 全部符合共識')
 process.exit(0)

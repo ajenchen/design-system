@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * previous-release-upgrade-compat.mjs —— 上一個已發布版本的升級程式,實跑這一版的套件(升級路徑相容)
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」 sha:9b2e8a1a6b26
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「想得出任何一種情境,就是代理,換成直接量那個性質。」
  *   (要保證的性質 =「裝著上一版的消費端升得上這一版」;DS 自己的升級演練拿「候選版自己的交易跑得過」當代理,兩者在舊程式讀不下新資料時分開 —— 本支直接量那個性質。)
  *
  * 為什麼要有這支:消費端升級時跑的是**它已安裝的那一版**的程式,不是目標版的。
@@ -31,7 +31,7 @@
  *      → collectProviderMutationPaths。第一個丟錯的步驟就是紅,指名步驟與原訊息。
  *   出處驗證裡讀治理資料形狀的那一步也跑(BL-582 規格核對必修 1,2026-12-16):舊程式的 verifyUpgradeProvenance 用**自己的**
  *   validateProductTemplateScaffoldLock 驗目標版 GitHub Release 上的 product-template-scaffold.lock.json(v0.1.0-beta.166:
- *   scripts/verify-upgrade-provenance.mjs:593,由 verify-upgrade-evidence.mjs:976 在 alignTemplateSecurityPins 之後、
+ *   d944c7adb3d5:scripts/verify-upgrade-provenance.mjs:593,一般網路路徑由 d944c7adb3d5:scripts/verify-upgrade-evidence.mjs:976 在 alignTemplateSecurityPins 之後、
  *   validateInstalledForkCorpus(incoming) 之前呼叫)。這份鎖檔發版時才由 release.yml 以**候選版自己的** buildProductTemplateScaffoldLock 產,
  *   本支照做一次(候選範本裡出貨的那支、root = 候選範本),交給舊程式驗。167 第一版把產生器字串寫成 DS 的治理版 npm,166 的這一步
  *   逐字比 `npm@11.19.0 …` → SCAFFOLD-LOCK-003;原本的 7 步不含這一步,所以量成綠。
@@ -49,6 +49,9 @@
  *       --selftest 的對照組(163 的程式 × 已發布 0.1.0-beta.164 的套件,兩個 tag 都不再變動)沒有在那一步、以那一句紅 → exit 1。
  *       --selftest 的第二個對照組(166 的程式 × 166 自己的範本產的鎖檔、產生器改寫成 `npm@11.21.3 …` = 167 第一版的形狀)沒有在
  *       validateProductTemplateScaffoldLock 那一步以 SCAFFOLD-LOCK-003 紅 → exit 1。
+ *       --selftest 的第三個對照組(167 的程式拿掉 isRuntimePinKey 的 npm 那一半 × 168 的套件(消費端契約換成 npm 11.21.3))沒有在
+ *       validateInstalledForkCorpus(incoming) 以「engines/npm lock differs」紅 → exit 1(BL-582 第 (2) 點:本格 167 × 168 綠,
+ *       是因為 167 的升級交易會把 devDependencies.npm 跟著範本換;拿掉那一半就該擋在下一步)。
  *   綠: 每一步都過 → exit 0。--selftest:對照組照預期紅、本格綠才 exit 0。
  *   儀器失效 exit 2:讀不到 tag / tarball、上一版套件在上一版程式下自己就驗不過(夾具不對)、參數錯。對照組量不到結果也是 2,不冒充綠。
  */
@@ -80,6 +83,20 @@ export const SCAFFOLD_CONTROL = Object.freeze({
   message: /SCAFFOLD-LOCK-003: generated path\/generator contract differs from the closed release contract/,
 })
 const SCAFFOLD_STEP = SCAFFOLD_CONTROL.step
+// 第三個對照組(BL-582 第 (2) 點,0.1.0-beta.168):168 把消費端契約換成 npm 11.21.3,下游 167 → 168 由 167 的程式執行;
+// 它的 alignTemplateSecurityPins 把 devDependencies.npm 跟著範本換(isRuntimePinKey 的 key === 'npm' 那一半),所以本格綠。
+// 對照:把 167 的程式那一半拿掉(只剩修補層別名),npm 留在 11.19.0,下一步 validateInstalledForkCorpus 逐字比契約必擋。
+// 候選取已發布的 v0.1.0-beta.168(不再變動);168 發布前 tag 不存在,只在工作樹就是 168 時用工作樹。
+export const RUNTIME_PIN_CONTROL = Object.freeze({
+  previous: '0.1.0-beta.167',
+  candidateRef: 'v0.1.0-beta.168',
+  candidateVersion: '0.1.0-beta.168',
+  programFile: 'scripts/verify-upgrade-evidence.mjs',
+  intact: "const isRuntimePinKey = (key) => key === 'npm' || NPM_RUNTIME_PIN.test(key)",
+  mutated: 'const isRuntimePinKey = (key) => NPM_RUNTIME_PIN.test(key)',
+  step: 'validateInstalledForkCorpus(incoming)',
+  message: /consumer package engines\/npm lock differs from the installed execution runtime contract/,
+})
 
 class InstrumentError extends Error {}
 
@@ -199,7 +216,7 @@ function setDesignSystemVersion(repo, version) {
  * 以 previousRoot 的程式升到 candidateRoot 的套件。回傳 { ok, step?, message?, previousVersion, candidateVersion, steps }。
  * 夾具與 import 失敗丟 InstrumentError;程式在某一步丟錯 = ok: false(紅)。
  */
-export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoot, rewriteScaffoldLock = null }) {
+export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoot, rewriteScaffoldLock = null, mutateProgram = null }) {
   const previousVersion = readJson(join(previousRoot, 'package.json')).version
   const candidateVersion = readJson(join(candidateRoot, 'package.json')).version
   const work = freshDir('consumer')
@@ -207,8 +224,12 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
   const repo = join(work, 'repo')
   const candidateTemplate = join(work, 'candidate-template')
   materializeTemplate(previousRoot, program)
+  // 對照組用:在 import 之前改上一版的程式(只改「上一版的程式」那一份,消費端 repo 那份不動)
+  if (mutateProgram) mutateProgram(program)
   materializeTemplate(previousRoot, repo)
   materializeTemplate(candidateRoot, candidateTemplate)
+  // payload 比 release.yml 用的鏡像多一個檔:範本相依樹的鎖(BL-592,build-product-template-payload.mjs 檔頭)。scaffold lock 記的是鏡像,這裡先拿掉。
+  rmSync(join(candidateTemplate, 'package-lock.json'), { force: true })
   const old = {
     ...(await import(pathToFileURL(join(program, 'scripts/refresh-fork-launchers.mjs')).href)),
     ...(await import(pathToFileURL(join(program, 'scripts/verify-upgrade-evidence.mjs')).href)),
@@ -273,7 +294,7 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
     writeConsumerLock(repo)
   })
   if (r.failed) return finish(r.failed)
-  // 舊程式的出處驗證讀 scaffold lock 的那一步(順序照 v0.1.0-beta.166:scripts/verify-upgrade-evidence.mjs:870 → :976 → :990)。
+  // 舊程式的出處驗證讀 scaffold lock 的那一步(順序照 v0.1.0-beta.166 的一般網路路徑 d944c7adb3d5:scripts/verify-upgrade-evidence.mjs:870 → :976 → :990)。
   r = await step(SCAFFOLD_STEP, () => old.validateProductTemplateScaffoldLock(JSON.parse(JSON.stringify(candidateScaffoldLock))))
   if (r.failed) return finish(r.failed)
   r = await step('validateInstalledForkCorpus(incoming)', () => {
@@ -318,6 +339,17 @@ export async function runPreviousProgramOnCandidate({ previousRoot, candidateRoo
   if (r.failed) return finish(r.failed)
   r = await step('collectProviderMutationPaths', () => old.collectProviderMutationPaths(incomingCorpus.manifest))
   return finish(r.failed)
+}
+
+/** 第三個對照組的候選:已發布的 v0.1.0-beta.168;tag 還不存在時(168 發布前)只收「工作樹就是 168」。 */
+function runtimePinControlCandidate() {
+  const tagged = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${RUNTIME_PIN_CONTROL.candidateRef}^{commit}`], { cwd: ROOT, encoding: 'utf8' })
+  if (tagged.status === 0) return packageRootFrom({ ref: RUNTIME_PIN_CONTROL.candidateRef }, 'runtime-pin-control-candidate')
+  const working = readJson(join(ROOT, DS_DIR, 'package.json')).version
+  if (working !== RUNTIME_PIN_CONTROL.candidateVersion) {
+    throw new InstrumentError(`讀不到 ${RUNTIME_PIN_CONTROL.candidateRef},工作樹又是 ${working} 不是 ${RUNTIME_PIN_CONTROL.candidateVersion}(CI 的 checkout 要 fetch-depth: 0 才有 tag)`)
+  }
+  return packageRootFrom({ workingTree: join(ROOT, DS_DIR) }, 'runtime-pin-control-candidate')
 }
 
 function parseArgs(argv) {
@@ -367,6 +399,23 @@ async function main(argv) {
       return 1
     }
     results.push({ control: true, ...scaffoldControl })
+    // 第三個對照組:167 的程式拿掉 isRuntimePinKey 的 npm 那一半 × 168 的套件 → 必須擋在 validateInstalledForkCorpus(incoming)。
+    const runtimePinControl = await runPreviousProgramOnCandidate({
+      previousRoot: packageRootFrom({ ref: `v${RUNTIME_PIN_CONTROL.previous}` }, 'runtime-pin-control-previous'),
+      candidateRoot: runtimePinControlCandidate(),
+      mutateProgram: (program) => {
+        const file = join(program, RUNTIME_PIN_CONTROL.programFile)
+        const source = readFileSync(file, 'utf8')
+        if (source.split(RUNTIME_PIN_CONTROL.intact).length !== 2) throw new InstrumentError(`${RUNTIME_PIN_CONTROL.previous} 的 ${RUNTIME_PIN_CONTROL.programFile} 找不到唯一一行「${RUNTIME_PIN_CONTROL.intact}」—— 對照組改不到它要改的地方`)
+        writeFileSync(file, source.replace(RUNTIME_PIN_CONTROL.intact, RUNTIME_PIN_CONTROL.mutated))
+      },
+    })
+    console.log(`對照組 ${describe(runtimePinControl)}`)
+    if (runtimePinControl.ok || runtimePinControl.step !== RUNTIME_PIN_CONTROL.step || !RUNTIME_PIN_CONTROL.message.test(runtimePinControl.message)) {
+      console.error(`❌ 第三個對照組沒有照預期紅(預期停在 ${RUNTIME_PIN_CONTROL.step}、訊息符合 ${RUNTIME_PIN_CONTROL.message})—— 這支閘量不到 devDependencies.npm 跟範本換的那一步`)
+      return 1
+    }
+    results.push({ control: true, ...runtimePinControl })
   }
   const previousVersion = opts.previous || boundPreviousRelease()
   const previousRoot = packageRootFrom(opts['previous-package'] ? { tarball: opts['previous-package'] } : { ref: `v${previousVersion}` }, 'previous')

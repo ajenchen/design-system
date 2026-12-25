@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改)」 sha:e9379175a524
- * @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);公開介面破壞性變更要登記帳本這句沒變,本閘比對的介面與登記規則不用改
- * @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」),是消費端升版指令讀的欄位、形狀由 ledger.mjs 驗;公開介面破壞性變更的登記判定不用改
+ * @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec,能機械改寫就附 `fix`;token 退場另在分類表 `retired` 登記 user 原話(`../../src/tokens/orphan-tokens.spec.md`「退場流程」)。節的鍵 = 含這些變更的版本號;已發布的節不改,寫錯在新節加 `errata`。」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改):`../../ds-changes.json`(repo 路徑 `packages/design-system/ds-changes.json`,隨 npm 出貨)「下一版」那一節,每條寫 surface / target / change / to / do / spec」
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**登記變更帳本**(取代相容墊片的機制,給升版的消費端 —— 通常是 AI —— 照表改)」
  * @gate-contract
  *   保證: 跟「上一個發布 tag」比,下面「量得到的範圍」裡每一個破壞性差異都寫在變更帳本 `packages/design-system/ds-changes.json`
  *         「下一版」那一節,而且帳本寫的每一條機器看得到的變更都真的發生了。消費端(通常是 AI)讀帳本時,「沒寫 = 沒有破壞性改動」
@@ -38,8 +38,8 @@
  *       上一個發布 tag 還沒有帳本(引入帳本的那一版)時,帳本裡 ≤ 那一版的每一節改成逐段對 tag 驗(那一版 vs 它前一個發布 tag)。
  *   綠: 上面全部 0 筆。不是抽籤:純靜態量測(git archive + TypeScript 5.9.3 checker + 讀檔),沒有時序、取樣或網路,
  *       同一棵樹、同一個 tag 重跑結果逐字相同;型別文字由本檔自己正規化(不用 TS 的顯示字串),TS 印法改變不會讓結果翻面。
- *       對照組(--selftest):合成新舊兩棵樹,二十一類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
- *       回傳型別、CSS 改值、預設搬進本體、搬到 base interface 同時收窄,與既有型別新增必填成員、只刪 dark 覆寫)—— 每一處都必紅且只指名那一處、
+ *       對照組(--selftest):合成新舊兩棵樹,二十二類各破一處(含審查列的七種縮窄:物件型別間收窄、回呼參數、必填位置參數、
+ *       回傳型別、CSS 改值、預設搬進本體、搬到 base interface 同時收窄,與既有型別新增必填成員(含巢狀物件)、只刪 dark 覆寫)—— 每一處都必紅且只指名那一處、
  *       選擇器清單拆開 + `:not()` 值不變必 0 差異(拆開後真的改值仍只指名那一個)、
  *       登記齊全必綠;帳本的十種紅各一面;發版端說明(新增 / 行為與畫面變更 / 破壞性變更三段)少一行只指名那一條;真實資料:146→147 的 CalendarOwnProps.onCreateEvent、
  *       147→148 的 AppShellProps.mainMinWidth 與 FileUpload.buttonLabel、148→149 的 InputProps.height 與
@@ -334,6 +334,8 @@ export interface ButtonLabels { close?: string }
 export type ButtonSel = { mode: 'include'; ids: string[] }
 export interface ButtonProps { size?: 'sm' | 'md' | 'lg'; tone?: string; label?: string; legacy?: boolean; labels?: ButtonLabels; selection?: string[] | ButtonSel; onPick?: (value: string) => void }
 export function Button({ size = 'md', tone }: ButtonProps) { return (tone ?? BUTTON_TONE_FALLBACK) + size }
+export interface ButtonCatalog { toolbar: { more: string } }
+export const buttonMeta = { sizes: { sm: 1 } }
 export function Extra() { return 1 }
 `
 const ST_TABLE = `import type { RowData } from '@tanstack/react-table'
@@ -346,7 +348,7 @@ const ST_FILES = {
   'package.json': JSON.stringify(ST_PKG),
   'src/index.ts': "export * from './components/Button'\nexport * from './components/Table'\nexport { useThing } from './hooks/use-thing'\nexport { useFlag, useMode } from './lib/flag'\n",
   'src/lib/flag.ts': 'export function useFlag(): boolean { return true }\nexport function useMode(): string { return \'a\' }\n',
-  'src/components/Button/index.ts': "export { Button, Extra, buttonVariants } from './button'\nexport type { ButtonProps, ButtonLabels, ButtonSel } from './button'\n",
+  'src/components/Button/index.ts': "export { Button, Extra, buttonMeta, buttonVariants } from './button'\nexport type { ButtonProps, ButtonLabels, ButtonSel, ButtonCatalog } from './button'\n",
   'src/components/Button/button.tsx': ST_BUTTON,
   'src/components/Button/button.spec.md': '# Button\n\n## 尺寸\n\nsm / md\n',
   'src/components/Table/index.ts': "export type { TableRow } from './table'\n",
@@ -378,6 +380,7 @@ const ST_BREAKS = [
   ['搬到 base interface 同時收窄', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace("export interface ButtonProps { size?: 'sm' | 'md' | 'lg'; tone?: string;", "interface ButtonSizeProps { size?: 'sm' | 'md' }\nexport interface ButtonProps extends ButtonSizeProps { tone?: string;") }, 'prop', 'ButtonProps.size', 'narrowed'],
   ['只刪掉某個情境的覆寫(dark 拿掉,:root 還在)', (f) => { f['src/styles/base.css'] = f['src/styles/base.css'].replace('[data-theme="dark"] {\n  --ds-fg: #eee;\n}\n', '') }, 'token', '--ds-fg', 'default'],
   ['既有型別新增必填成員', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace('legacy?: boolean;', 'legacy?: boolean; count: number;') }, 'prop', 'ButtonProps.count', 'required'],
+  ['既有物件裡的巢狀必填成員(字表多一個鍵)', (f) => { f['src/components/Button/button.tsx'] = f['src/components/Button/button.tsx'].replace('toolbar: { more: string }', 'toolbar: { more: string; less: string }') }, 'type', 'ButtonCatalog.toolbar.less', 'required'],
 ]
 
 function selftest() {
@@ -398,6 +401,13 @@ function selftest() {
     expect(before.members.has('ColumnMeta.stWidth') && before.members.has('ButtonLabels.close') && before.defaults.has('BUTTON_TONE_FALLBACK') && before.defaults.has('Button.size') && before.defaults.has('buttonVariants.size'),
       `量法:擴充介面 / 巢狀型別 / 具名常數預設 / 解構預設 / cva 預設都量得到,實得 members ${[...before.members.keys()].join(',')} defaults ${[...before.defaults.keys()].join(',')}`)
     expect(diffSurfaces(before, measureSurface(mkTree(ST_FILES), PS_ROOT)).length === 0, '對照:同一棵樹量兩次 → 0 個差異(量具不會自己冒出差異)')
+    {
+      // 出口常數的資料是 DS 給消費端讀的:巢狀多一個鍵不是破壞(跟上面 ButtonCatalog 那一類相反的一面)
+      const more = structuredClone(ST_FILES)
+      more['src/components/Button/button.tsx'] = more['src/components/Button/button.tsx'].replace('sizes: { sm: 1 }', 'sizes: { sm: 1, md: 2 }')
+      const d = diffSurfaces(before, measureSurface(mkTree(more), PS_ROOT)).filter((x) => x.change === 'required')
+      expect(d.length === 0, `對照:出口常數的巢狀資料多一個鍵不得報必填,實得 ${JSON.stringify(d.map((x) => x.target))}`)
+    }
     {
       // 前提「兩邊同一份依賴」(BL-534):舊樹旁放一份別的 @tanstack/react-table(沒有 SortDirection,像暫存目錄上層剛好有的舊版依賴)。
       // 裸模組從舊樹檔案往上找 → 讀到那一份,SortDirection 解不出來 → 假差異;從 repo 的套件入口解析 → 0 個差異。
@@ -507,6 +517,9 @@ function selftest() {
     expect(resolveCurrentVersion({ ledger: { releases: { '9.9.10': { changes: [] }, '9.9.11': { changes: [] } } }, baseVersion: '9.9.9', pkgVersion: '9.9.9' }).problems.length === 1, '紅:還沒 bump 時有兩個比上一版新的節')
     expect(resolveCurrentVersion({ ledger: { releases: { '9.9.11': { changes: [] } } }, baseVersion: '9.9.9', pkgVersion: '9.9.10' }).problems.length === 1, '紅:bump 後節的鍵不是 package.json 的版本')
     expect(resolveCurrentVersion({ ledger: { releases: {} }, baseVersion: '0.1.0-beta.148', pkgVersion: '0.1.0-beta.148' }).version === '0.1.0-beta.149', '下一版:沒有節也沒 bump → 預發布號加一')
+    let regressed = null
+    try { resolveCurrentVersion({ ledger: { releases: {} }, baseVersion: '0.1.0-beta.148', pkgVersion: '0.1.0-beta.147' }) } catch (e) { regressed = e }
+    expect(regressed instanceof LedgerError && regressed.message.includes('還舊'), `紅:package.json 的版號比上一個發布舊(版號倒退),實得 ${regressed?.message ?? '沒有擋'}`)
     const gone = { releases: { '9.9.9': { changes: [entry({ surface: 'export', target: 'Extra', change: 'removed' }, { id: '9.9.9/Extra' })] } } }
     const back = reintroducedProblems(gone, before)
     expect(back.length === 1 && back[0].includes('同名換義') && back[0].includes('Extra'), `紅:登記已移除的 Extra 又出現在公開介面、沒有 behavior 條目,實得 ${JSON.stringify(back)}`)
@@ -523,7 +536,7 @@ function selftest() {
   try {
     const ledgerText = readFileSync(join(PS_ROOT, LEDGER_REPO_PATH), 'utf8')
     const head = '0'.repeat(40)
-    const fakeGit = (args) => (args[0] === 'show' && args[1] === `${head}:${LEDGER_REPO_PATH}` ? { status: 0, stdout: ledgerText, stderr: '' } : { status: 128, stdout: '', stderr: 'fatal: bad object' })
+    const fakeGit = (args) => (args[0] === 'show' && args[1] === `${head}:${LEDGER_REPO_PATH}` ? { status: 0, stdout: ledgerText, stderr: '' } : { status: 128, stdout: '', stderr: args[1]?.startsWith(head) ? `fatal: path '${args[1].slice(41)}' does not exist in '${head}'` : 'fatal: bad object' })
     const notes = releaseLedgerNotes(head, 'v0.1.0-beta.148', fakeGit)
     expect(notes.entries.length > 0 && notes.section.includes('ds-changes.json') && releaseNotesMissing(notes, notes.section).length === 0,
       `發版端:v0.1.0-beta.148 那一節 ${notes.entries.length} 條全部寫進說明、三段都在`)

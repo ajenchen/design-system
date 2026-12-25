@@ -7,17 +7,17 @@
     "tally": {
       "SHIP_AS_IS": 11,
       "SHIP_REWRITTEN": 6,
-      "REPLACE": 1,
-      "DROP": 35
+      "REPLACE": 3,
+      "DROP": 33
     },
     "known_coverage_gaps": [],
     "buckets_def": {
       "SHIP_AS_IS": "已 fork-aware(scope apps/** 或 layout-agnostic,DS 內部路徑乾淨 exit 0)→ 原樣 ship 進 fork settings。註(2026-06-18):build emit() 對【所有】bucket(含 SHIP_AS_IS)套一個 universal display-path 改寫 `#*/my-project/`→`$CLAUDE_PROJECT_DIR`(純 soft-warn 訊息路徑顯示、不動 exit/BLOCKER 邏輯)→ SHIP_AS_IS 行為語意仍 verbatim,只 display path 適配 fork",
       "SHIP_REWRITTEN": "fork 有價值但含 DS-repo-only 或 legacy provider-local 路徑 → 機械改寫(packages/design-system/src→exact npm corpus；runtime evidence→Git-owned neutral evidence root)。禁止用 existence guard 保留 provider home 作 optional read authority",
-      "REPLACE": "意圖對 fork 重要但現形式有害(hard-block apps/** = 鎖死)→ 換 quality-positive soft inject(exit 0)",
+      "REPLACE": "意圖對 fork 重要,但現形式有害(hard-block apps/** = 鎖死)或只讀得了 DS 自己的檔 → 換產品端版本:寫入只 quality-positive soft inject(exit 0),結束前檢查最多擋一次,提問送出前只擋不該問的題",
       "DROP": "DS-author-only,fork 無意義(governance/audit/codex/solo-dev/component-SSOT 維護)→ 不註冊進 fork settings"
     },
-    "harness_must_verify": "每條 SHIP_AS_IS / SHIP_REWRITTEN 對合成 fork 跑:該擋的擋(exit 2)、該放的放(exit 0)、絕不靜默 no-op(false-green)。REPLACE 換後不得 exit 2 brick。DROP 不出現在 fork settings。"
+    "harness_must_verify": "每條 SHIP_AS_IS / SHIP_REWRITTEN 對合成 fork 跑:該擋的擋(exit 2)、該放的放(exit 0)、絕不靜默 no-op(false-green)。REPLACE 換後不得 exit 2 brick(寫入一律 exit 0;結束前檢查只擋一次;提問送出前擋下的,改好題目就能重送)。DROP 不出現在 fork settings。"
   },
   "SHIP_AS_IS": [
     {
@@ -93,11 +93,34 @@
     },
     {
       "hook": "check_story_invariants.sh",
+      "events": ["PreToolUse"],
       "transform": "override 檔 scripts/fork-hook-overrides/check_story_invariants.sh:只 ship R8(registry antiPatterns simplified-mock 攔截，registry 只讀 runner-authenticated corpus references，禁止 hook-relative/node_modules fallback)+ R9(手刻 overlay/chrome header 簽名 BLOCKER);scope 擴 apps/**/*.tsx + *.stories.tsx;其餘 8 條 DS-author 撰寫紀律 rule 不 ship。",
       "reason": "2026-07-08 WM 戰役 R4 驗證 product instruction 的 consume-before-inventing/nearest-canonical 原則必須有 R8/R9 機械防線；原判 DROP 會造成 instruction-vs-corpus drift。WM detail modal 手刻 header 實證 fork 需要此防線。"
     }
   ],
   "REPLACE": [
+    {
+      "hook": "stop_self_audit.sh",
+      "replaceWith": "check_fork_user_question.sh — 只接 Mechanism 13「該不該問」在產品端用得上的部分:結束前看這一則回覆裡在問 user 的題目,定過的又問、規則說 AI 自己比對就能換的又問 → 擋一次(stop_hook_active = true 放行);讀不到回覆就印「沒有檢查」,不當通過。放在 check_fork_product_quality.sh 前面:第一支擋下就結束這一批,排後面會因 stop_hook_active 變 true 而永遠輪不到。",
+      "replacementRuntimeContract": {
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      "reason": "其餘各項(claim-verify / cross-provider / solo-dev / completeness,讀 neutral evidence root)全 DS-author-only,不出貨。"
+    },
+    {
+      "hook": "check_user_question.sh",
+      "replaceWith": "check_fork_user_question.sh — 同一支檔、同一套判法,在提問工具送出前看它的題目:有不該問的題就不送出(user 還沒看到),改好重送會再看一次;讀不到題目就印「沒有檢查」。哪些算提問工具沿用這支 hook 在 hooks/registrations.json 的登記,這裡不另抄。",
+      "replacementRuntimeContract": {
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      "reason": "合法類別與出處那一半要讀 DS 的決策區塊、發版流程與規格樹,產品端沒有,不出貨。"
+    },
     {
       "hook": "check_substantive_edit_approval_preflight.sh",
       "replaceWith": "check_fork_product_quality.sh — apps/** 的 PreToolUse 改成 quality-positive soft inject(exit 0):提醒『改 X 元件前先讀 DS spec/story』+ 跑 primitive-misuse 提示;絕不 exit 2、絕不 approval gate。DS-internal packages/design-system/src branch 不進 fork(那是 DS-author 用)。",
@@ -107,6 +130,17 @@
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       },
+      "additionalRuntimeContracts": [
+        {
+          "event": "Stop",
+          "matcher": "",
+          "runtime": "bash",
+          "outputMode": "governance-decision",
+          "inputContract": "event-v1",
+          "transcriptRequirement": "none",
+          "why": "2026-12-19 BL-714 (a):這一輪改到產品畫面檔(apps/** 的 tsx / css)→ 結束前要有綁這次改動的 product-ui-audit 收據,沒有就擋一次(同一份改動只擋一次;寫入不擋、仍不 brick);判法在 scripts/fork-hook-overrides/check_fork_product_quality.sh 檔頭"
+        }
+      ],
       "reason": "PRIMARY BRICK:原 hook hard-block(exit 2)所有 apps/** edit(近 5 msg 無 approval keyword 時)→ fork 使用者連寫產品 code 都被擋死。"
     }
   ],
@@ -138,14 +172,6 @@
     {
       "hook": "check_canonical_propagation.sh",
       "reason": "DS-author canonical 傳播(scope packages/design-system/src)。"
-    },
-    {
-      "hook": "check_codex_brief_invariants.sh",
-      "reason": "DS-author codex collab brief 紀律。"
-    },
-    {
-      "hook": "check_codex_collab_5step.sh",
-      "reason": "DS-author codex 5-step collab 紀律。"
     },
     {
       "hook": "check_datatable_invariants.sh",
@@ -192,6 +218,10 @@
       "reason": "DS-author 給 user 的檢視頁(發版前)發布檢查;產品端沒有 DS 的變更帳本與待辦正本。"
     },
     {
+      "hook": "check_session_message_route.sh",
+      "reason": "DS-author 協調者對別的 session 傳訊的寫入前改道(BL-718:本機桌面 → ListAgents → SendMessage);判準讀 DS provider registry 對到的 CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,產品端沒有這條傳訊流程(consumer-feedback-triage Step 7 在 DS)。"
+    },
+    {
       "hook": "check_solo_workflow.sh",
       "reason": "DS-author one-branch/one-PR + protected-main + required checks/readback + release-attestation workflow；工程 merge 依 Standing Authorization 自主執行。"
     },
@@ -236,12 +266,8 @@
       "reason": "DS-author stop-hook passive logging + infra score。"
     },
     {
-      "hook": "stop_self_audit.sh",
-      "reason": "DS-author claim-verify/cross-provider/solo-dev/completeness gate(讀 neutral evidence root)= 全 DS-author-only。"
-    },
-    {
       "hook": "stop_repository_text_checks.sh",
-      "reason": "DS-author Stop context hook(2026-11-17 合併原 stop_audit_content_quality.sh + stop_extract_canonical_rules.sh);執行 repository-only scripts/gates/static/audit-content-quality.mjs 與 scripts/tools/extract-canonical-rules.mjs，consumer corpus 不擁有這兩支執行檔，ship 後只會 false-green 或鎖死；產品 repo 也不可擁有或重建 canonical authoring authority。Consumer 品質由 immutable governance-check 與自身 CI gate 覆蓋。"
+      "reason": "DS-author Stop context hook(2026-11-17 合併原 stop_audit_content_quality.sh + stop_extract_canonical_rules.sh);執行 repository-only scripts/gates/static/audit-content-quality.mjs，consumer corpus 不擁有這支執行檔，ship 後只會 false-green 或鎖死；產品 repo 也不可擁有或重建 canonical authoring authority。Consumer 品質由 immutable governance-check 與自身 CI gate 覆蓋。"
     },
     {
       "hook": "check_ssot_header_declaration.sh",

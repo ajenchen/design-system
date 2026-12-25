@@ -104,20 +104,20 @@
   },
   "providerLifecycle": {
     "schemaVersion": 4,
-    "releaseVersion": "0.1.0-beta.167",
+    "releaseVersion": "0.1.0-beta.168",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.166",
-      "snapshotSha256": "a2bbf42c5fb9f399a08fd90ef20b521490f3f1b4f4edfc6b22ff9ec70069f0c8"
+      "releaseVersion": "0.1.0-beta.167",
+      "snapshotSha256": "13b94774b97eae0071aa076ebaad2f1dde310f6bd00fc9a2effe0122ede1de3e"
     },
-    "ledgerSha256": "27b36383839db9cbbc415f152017fcc00e86877e3d9407249e1fe1670652e89c",
-    "previousSnapshotSha256": "a2bbf42c5fb9f399a08fd90ef20b521490f3f1b4f4edfc6b22ff9ec70069f0c8",
-    "currentSnapshotSha256": "13b94774b97eae0071aa076ebaad2f1dde310f6bd00fc9a2effe0122ede1de3e",
+    "ledgerSha256": "f837ed84a41b451e795b322957d3895cb6f08e359eabb23c4595902a3de74447",
+    "previousSnapshotSha256": "13b94774b97eae0071aa076ebaad2f1dde310f6bd00fc9a2effe0122ede1de3e",
+    "currentSnapshotSha256": "5b2441e04961ca8e66fd9c9e3d687faddc2b3502241e25382ae7892440a88c4a",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
-      "releaseVersion": "0.1.0-beta.167",
-      "previousSnapshotSha256": "a2bbf42c5fb9f399a08fd90ef20b521490f3f1b4f4edfc6b22ff9ec70069f0c8",
+      "releaseVersion": "0.1.0-beta.168",
+      "previousSnapshotSha256": "13b94774b97eae0071aa076ebaad2f1dde310f6bd00fc9a2effe0122ede1de3e",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.166",
-      "previousSnapshotSha256": "2d4cb2686f85a7458a39828088098e5bb4259d1e3c7e8294fa6fb568ca79d242",
+      "releaseVersion": "0.1.0-beta.167",
+      "previousSnapshotSha256": "a2bbf42c5fb9f399a08fd90ef20b521490f3f1b4f4edfc6b22ff9ec70069f0c8",
       "providers": [
         {
           "id": "claude",
@@ -285,6 +285,7 @@
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_BYPASS_SOLO_WORKFLOW": "CLAUDE_BYPASS_SOLO_WORKFLOW",
         "GOVERNANCE_BYPASS_DS_ANCHOR": "CLAUDE_BYPASS_DS_ANCHOR",
@@ -1216,16 +1217,6 @@
         "outputMode": "governance-context",
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
-      },
-      {
-        "file": "hooks/check_story_invariants.sh",
-        "sourceHook": "check_story_invariants.sh",
-        "bucket": "SHIP_REWRITTEN",
-        "matcher": "Write|Edit|MultiEdit",
-        "runtime": "bash",
-        "outputMode": "governance-context-or-block",
-        "inputContract": "event-v1",
-        "transcriptRequirement": "none"
       }
     ],
     "PreToolUse": [
@@ -1320,12 +1311,44 @@
         "transcriptRequirement": "none"
       },
       {
+        "file": "hooks/check_fork_user_question.sh",
+        "sourceHook": "check_user_question.sh",
+        "bucket": "REPLACE",
+        "matcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      {
         "file": "hooks/check_fork_product_quality.sh",
         "sourceHook": "check_substantive_edit_approval_preflight.sh",
         "bucket": "REPLACE",
         "matcher": "Edit|Write|MultiEdit|Bash",
         "runtime": "bash",
         "outputMode": "governance-context",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      }
+    ],
+    "Stop": [
+      {
+        "file": "hooks/check_fork_user_question.sh",
+        "sourceHook": "stop_self_audit.sh",
+        "bucket": "REPLACE",
+        "matcher": "",
+        "runtime": "bash",
+        "outputMode": "governance-context-or-block",
+        "inputContract": "event-v1",
+        "transcriptRequirement": "none"
+      },
+      {
+        "file": "hooks/check_fork_product_quality.sh",
+        "sourceHook": "check_substantive_edit_approval_preflight.sh",
+        "bucket": "REPLACE",
+        "matcher": "",
+        "runtime": "bash",
+        "outputMode": "governance-decision",
         "inputContract": "event-v1",
         "transcriptRequirement": "none"
       }
@@ -1344,8 +1367,10 @@
       "pathSuffixes": [
         ".ts",
         ".tsx",
-        ".stories.mdx"
-      ]
+        ".stories.mdx",
+        ".css"
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1359,6 +1384,9 @@
       "pathSuffixes": [
         ".ts",
         ".tsx"
+      ],
+      "contentAny": [
+        "explorations/"
       ]
     },
     {
@@ -1372,6 +1400,9 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "FileItem"
       ]
     },
     {
@@ -1385,7 +1416,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1399,6 +1431,24 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
+      ],
+      "contentAny": [
+        "naked",
+        "<FieldControlGroup",
+        "shadow-[inset",
+        ":outline-",
+        "border-primary",
+        "data-[state=open]",
+        "[data-state=",
+        "field-open",
+        "FIELD_OPEN_ATTR",
+        "dataset.fieldOpen",
+        "placeholder:text-fg-muted",
+        "\"text-fg-muted\"",
+        "GroupContext)",
+        "EMPTY_DISPLAY",
+        "—'",
+        "—\""
       ]
     },
     {
@@ -1412,6 +1462,10 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "<Avatar",
+        "<ItemAvatar"
       ]
     },
     {
@@ -1425,8 +1479,10 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx",
-        ".ts"
-      ]
+        ".ts",
+        ".css"
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1444,6 +1500,9 @@
         ".tsx",
         ".css",
         ".json"
+      ],
+      "contentAny": [
+        "var(--"
       ]
     },
     {
@@ -1457,6 +1516,12 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
+      ],
+      "contentAny": [
+        "DialogBody",
+        "SheetBody",
+        "SurfaceBody",
+        "PopoverBody"
       ]
     },
     {
@@ -1470,7 +1535,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".stories.tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1484,6 +1550,9 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
+      ],
+      "contentAny": [
+        "${"
       ]
     },
     {
@@ -1510,7 +1579,8 @@
         ".mtsx",
         ".css",
         ".md"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1524,7 +1594,8 @@
       "pathSuffixes": [
         ".tsx",
         ".css"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PostToolUse",
@@ -1538,6 +1609,15 @@
       "pathSuffixes": [
         ".tsx",
         ".ts"
+      ],
+      "contentAny": [
+        "-allow",
+        "-ok",
+        "-skip",
+        "-rationale",
+        "benchmark-unverified",
+        "template-customized",
+        "anatomy-exempt"
       ]
     },
     {
@@ -1551,7 +1631,8 @@
       "transcriptRequirement": "optional",
       "pathSuffixes": [
         ".tsx"
-      ]
+      ],
+      "contentAny": null
     },
     {
       "event": "PreToolUse",
@@ -1564,20 +1645,8 @@
       "transcriptRequirement": "none",
       "pathSuffixes": [
         ".tsx"
-      ]
-    },
-    {
-      "event": "PostToolUse",
-      "file": "hooks/check_story_invariants.sh",
-      "sourceHook": "check_story_invariants.sh",
-      "interpreter": "bash",
-      "matcher": "Write|Edit|MultiEdit",
-      "outputMode": "governance-context-or-block",
-      "inputContract": "event-v1",
-      "transcriptRequirement": "none",
-      "pathSuffixes": [
-        ".tsx"
-      ]
+      ],
+      "contentAny": null
     }
   ],
   "skills": [
@@ -1591,6 +1660,7 @@
     "propose-options",
     "prototype",
     "scan-similar-bugs",
+    "ui-flow",
     "ux-audit",
     "visual-audit"
   ],
@@ -1626,6 +1696,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "ui-flow",
         "ux-audit",
         "visual-audit"
       ],
@@ -1691,6 +1762,7 @@
         "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
         "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
         "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
+        "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
         "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
         "GOVERNANCE_BYPASS_SOLO_WORKFLOW": "CLAUDE_BYPASS_SOLO_WORKFLOW",
         "GOVERNANCE_BYPASS_DS_ANCHOR": "CLAUDE_BYPASS_DS_ANCHOR",
@@ -1730,6 +1802,7 @@
         "propose-options",
         "prototype",
         "scan-similar-bugs",
+        "ui-flow",
         "ux-audit",
         "visual-audit"
       ],
@@ -1844,6 +1917,7 @@
       "propose-options",
       "prototype",
       "scan-similar-bugs",
+      "ui-flow",
       "ux-audit",
       "visual-audit"
     ],
@@ -1885,7 +1959,7 @@
       "schemaVersion": 2,
       "engine": "node-posix-toolchain-v2",
       "minimumNodeVersion": "22.13.0",
-      "exactNpmVersion": "11.19.0",
+      "exactNpmVersion": "11.21.3",
       "supportedHostPlatforms": [
         "darwin",
         "linux"
@@ -1947,12 +2021,14 @@
       "scripts/lib/registry-egress-gateway.mjs": "consumer/managed-files/f7d579edf37a929348faaf58238bb40bab5000de642a130c2df970d4c874cd7a.blob",
       "scripts/lib/registry-install-runner.mjs": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
       "scripts/lib/registry-install-verification.mjs": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
+      "scripts/lib/source-comments.mjs": "consumer/managed-files/b3692ea35ffc47fd0e7f57d626b285292ea11697357c505f3fb1543f7731518d.blob",
       "scripts/lib/static-route-registry.mjs": "consumer/managed-files/ff57e192eb5ab4ae0a26ee9ba6ef322e815a19e5cfe9bf2370d8c2cb26c1f79b.blob",
       "scripts/lib/storybook-render-health.mjs": "consumer/managed-files/5a0d134a2645114c8caac20458070b00a7f0fd55b3e8805b7325cb4cf52fa15e.blob",
       "scripts/lib/storybook-static-snapshot.mjs": "consumer/managed-files/68bfcddff9c4a16388c248cd34fb66163e9e64b3d809a48ef3984f6ae4ff6d12.blob",
       "scripts/lib/tailwind-utility-worker.cjs": "consumer/managed-files/baeba9beebb63f0902c0655007734b403f91ed0f6d70c6f32f18288aadac0c28.blob",
       "scripts/lib/tailwind-utility.cjs": "consumer/managed-files/91e4dbb760fbe335e8e06fdeadda104511abc271e29d5fdbab44bf343bc632c8.blob",
       "scripts/lib/verified-exact-npm-runtime.mjs": "consumer/managed-files/7eb6cc60abfdabaf6617c336058fad1454ccde08889295767bfd9b7fd153cc6e.blob",
+      "scripts/lib/verify-consumer-gate.mjs": "consumer/managed-files/b85132f8d59b54b7e2fbfa298eddc7678595db5d6723721b2cdaa5659056af07.blob",
       "scripts/lib/workspace-post-create.mjs": "consumer/managed-files/c893e9b734b162f4c631fef871128c16a9ab565f796a0e76d7f320f821f220f5.blob",
       "scripts/lib/worktree-fingerprint.mjs": "consumer/managed-files/61c6aca6d7f04bedbf556eaa9d3043681fe48cbe0e93a8ccb1d69a7c5e23fdcf.blob",
       "scripts/lint-ds-internal-imports.mjs": "consumer/managed-files/7937321877e5c34c27dae36c0d507d21cd42fa3f46a8f11a284b8b4a52b6faa4.blob",
@@ -2034,12 +2110,14 @@
         "scripts/lib/registry-egress-gateway.mjs",
         "scripts/lib/registry-install-runner.mjs",
         "scripts/lib/registry-install-verification.mjs",
+        "scripts/lib/source-comments.mjs",
         "scripts/lib/static-route-registry.mjs",
         "scripts/lib/storybook-render-health.mjs",
         "scripts/lib/storybook-static-snapshot.mjs",
         "scripts/lib/tailwind-utility-worker.cjs",
         "scripts/lib/tailwind-utility.cjs",
         "scripts/lib/verified-exact-npm-runtime.mjs",
+        "scripts/lib/verify-consumer-gate.mjs",
         "scripts/lib/workspace-post-create.mjs",
         "scripts/lib/worktree-fingerprint.mjs",
         "scripts/lint-ds-internal-imports.mjs",
@@ -2071,6 +2149,7 @@
         ".agents/skills/propose-options/",
         ".agents/skills/prototype/",
         ".agents/skills/scan-similar-bugs/",
+        ".agents/skills/ui-flow/",
         ".agents/skills/ux-audit/",
         ".agents/skills/visual-audit/",
         ".claude/skills/bug-fix-rhythm/",
@@ -2083,6 +2162,7 @@
         ".claude/skills/propose-options/",
         ".claude/skills/prototype/",
         ".claude/skills/scan-similar-bugs/",
+        ".claude/skills/ui-flow/",
         ".claude/skills/ux-audit/",
         ".claude/skills/visual-audit/"
       ]

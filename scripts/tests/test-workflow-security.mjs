@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM, workflow identity and finalization receipts are closed and digest-bound.」 sha:a3af38958cea
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=release-supply-chain 「Release BOM and workflow identity are closed and digest-bound.」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -23,7 +24,7 @@ import {
   withGovernanceAnchorVersionProjection,
 } from '../../infra/governance/lib/governance-anchor-version-projection.mjs'
 import { auditRepository, auditWorkflowSources } from '../gates/static/audit-workflow-security.mjs'
-import { MODE_IDS, PREVIOUS_MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
+import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import {
   compareExactSemver,
   parseExactSemver,
@@ -32,11 +33,11 @@ import {
 const npmrc = 'ignore-scripts=true\nlegacy-peer-deps=true\n'
 const trustedPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
 const trustedGithubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
+const trustedOrchestrator = readFileSync('scripts/tools/release-orchestrator.mjs', 'utf8')
 const base = {
-  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n',
+  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n      - run: |\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --selftest\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs \\\n            --consumer-root=apps/template \\\n            --require-mappings\n',
   '.github/workflows/a11y-and-size.yml': 'on:\n  pull_request:\njobs: {}\n',
   '.github/workflows/visual-regression.yml': 'on:\n  pull_request:\njobs: {}\n',
-  '.github/workflows/composition-fidelity.yml': 'on:\n  pull_request:\njobs:\n  composition:\n    steps:\n      - run: node scripts/gates/browser/composition-fidelity-visual-diff.mjs --require-mappings\n',
   '.github/workflows/packaging-canary.yml': 'on:\n  pull_request:\njobs:\n  packaging:\n    steps:\n      - run: node scripts/tests/test-fork-governance.mjs\n',
   'template/ds-product-template/.github/workflows/audit.yml': 'on:\n  pull_request:\n    branches: [main]\njobs:\n  audit:\n    name: Verify consumer\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npm ci --ignore-scripts\n      - run: npm run typecheck\n      - run: npm run lint:imports\n      - run: npm run build\n',
 }
@@ -99,10 +100,11 @@ base['.github/workflows/release.yml'] = readFileSync('.github/workflows/release.
 base['.github/workflows/mirror-to-published-template.yml'] = readFileSync('.github/workflows/mirror-to-published-template.yml', 'utf8')
 base['.github/workflows/release-recover.yml'] = readFileSync('.github/workflows/release-recover.yml', 'utf8')
 
-const audit = (sources, publisher = trustedPublisher, githubPublisher = trustedGithubPublisher) => auditWorkflowSources(sources, {
+const audit = (sources, publisher = trustedPublisher, githubPublisher = trustedGithubPublisher, orchestrator = trustedOrchestrator) => auditWorkflowSources(sources, {
   rootNpmrc: npmrc,
   releaseNpmPublisher: publisher,
   releaseGithubPublisher: githubPublisher,
+  releaseOrchestrator: orchestrator,
 })
 
 const projectionPackages = [
@@ -380,6 +382,8 @@ ${install.map(line => `          ${line}`).join('\n')}
   )
   assert.deepEqual(rules(['npm ci --ignore-scripts', 'npm audit signatures']), [])
   assert.deepEqual(rules(['npm ci --ignore-scripts']), ['WF-SIGNATURE-AUDIT'])
+  // BL-108:簽章由 package.json 釘的那一版 npm 驗(npm ci 剛裝好的),不是 runner 內建的
+  assert.match(readFileSync(path, 'utf8'), /^ +npm ci --ignore-scripts\n +#[^\n]*\n +\.\/node_modules\/\.bin\/npm audit signatures$/m)
   // 真實出貨的 receiver 也要過(0.1.0-beta.152 起本體在 template;151 先發這條例外與上面的合成兩面測試,TRACKER R22)
   assert.equal(existsSync(path), true)
   assert.deepEqual(rules(readFileSync(path, 'utf8').split('\n').filter(line => /\bnpm\s+(?:ci|audit)\b/.test(line)).map(line => line.trim())), [])
@@ -754,6 +758,49 @@ test('published mirror has no dependency on unprovisioned App credentials', () =
   assert.match(source, /secrets\.CROSS_REPO_TOKEN/)
 })
 
+test('template mirror push and pull request survive transient failures but still fail closed (BL-211)', () => {
+  const source = base['.github/workflows/mirror-to-published-template.yml']
+  const step = source.slice(source.indexOf('- name: Push mirror branch and open or update pull request'))
+  const script = step.slice(step.indexOf('run: |\n') + 'run: |\n'.length).split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n')
+  const root = mkdtempSync(join(tmpdir(), 'template-mirror-'))
+  try {
+    // 假的 git / gh:remote 檔 = 遠端分支的 commit,pr 檔 = 遠端的 PR;fail-* 檔 = 前幾次要失敗的動作(applied = 遠端其實做成了才回錯誤)
+    const tool = (name, body) => writeFileSync(join(root, name), `#!/usr/bin/env bash\nset -u\ncd "${root}"\necho "${name} $*" >> log\nnext() { local mode; mode="$(head -n 1 "fail-$1" 2>/dev/null)"; sed -i 1d "fail-$1" 2>/dev/null; echo "$mode"; }\n${body}`, { mode: 0o755 })
+    tool('git', `case "$*" in
+  *rev-parse*) echo newhead ;;
+  *ls-remote*) [ ! -s remote ] || printf '%s\\trefs/heads/x\\n' "$(cat remote)" ;;
+  *" push "*) mode="$(next push)"; [ "$mode" = refused ] || echo newhead > remote; [ -z "$mode" ] || { echo 'HTTP 504' >&2; exit 1; } ;;
+esac`)
+    tool('gh', `case "$*" in
+  "pr list"*) cat pr 2>/dev/null || true ;;
+  "pr create"*) mode="$(next create)"; [ "$mode" = refused ] || echo 80 > pr; [ -z "$mode" ] || { echo 'GraphQL error' >&2; exit 1; } ;;
+esac`)
+    tool('sleep', '')
+    writeFileSync(join(root, 'step.sh'), script.replaceAll('/usr/bin/git', join(root, 'git')))
+    const run = ({ remote = '', push = [], create = [] } = {}) => {
+      for (const [file, text] of [['log', ''], ['remote', remote], ['fail-push', push.join('\n')], ['fail-create', create.join('\n')]]) writeFileSync(join(root, file), text && `${text}\n`)
+      rmSync(join(root, 'pr'), { force: true })
+      const result = spawnSync('bash', ['--', join(root, 'step.sh')], {
+        encoding: 'utf8', env: { PATH: `${root}:${process.env.PATH}`, TARGET: root, BRANCH: 'automation/release-v1', RELEASE_TAG: 'v1', SOURCE_SHA: 'a' },
+      })
+      const log = readFileSync(join(root, 'log'), 'utf8')
+      return { status: result.status, stdout: result.stdout, log, pushes: log.split(' push ').length - 1, creates: log.split('pr create').length - 1 }
+    }
+    const count = ({ status, pushes, creates }) => ({ status, pushes, creates })
+    assert.deepEqual(count(run()), { status: 0, pushes: 1, creates: 1 }, '一次就成')
+    assert.deepEqual(count(run({ push: ['refused'] })), { status: 0, pushes: 2, creates: 1 }, '推送 504 → 重試')
+    assert.deepEqual(count(run({ push: ['applied'] })), { status: 0, pushes: 1, creates: 1 }, '推送回錯誤但遠端已是這個 commit → 不再推')
+    assert.deepEqual(count(run({ create: ['applied'] })), { status: 0, pushes: 1, creates: 1 }, '建 PR 回錯誤但 PR 已存在 → 算成功')
+    assert.match(run({ remote: 'oldhead' }).log, /push --force-with-lease=refs\/heads\/automation\/release-v1:oldhead origin/, '遠端有舊的 → 以當下讀到的 commit 當租約')
+    const dead = run({ push: ['refused', 'refused', 'refused', 'refused'] })
+    assert.deepEqual(count(dead), { status: 1, pushes: 3, creates: 0 }, '三次都不成 → 紅,不往下建 PR')
+    assert.match(dead.stdout, /::error title=template-mirror::push_mirror 重試 3 次仍失敗/)
+    assert.deepEqual(count(run({ create: ['refused', 'refused', 'refused'] })), { status: 1, pushes: 1, creates: 3 }, '建 PR 三次都不成 → 紅')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('rejects reintroduction of the retired consumer governance anchor', () => {
   const path = 'template/ds-product-template/.github/workflows/governance-anchor.yml'
   const sources = {
@@ -761,6 +808,23 @@ test('rejects reintroduction of the retired consumer governance anchor', () => {
     [path]: 'on:\n  pull_request_target:\njobs: {}\n',
   }
   assert.ok(audit(sources).some((finding) => finding.file === path && finding.rule === 'WF-RETIRED-CONSUMER-ANCHOR'))
+})
+
+test('composition fidelity must run in CI and may not pass with zero mappings', () => {
+  const file = '.github/workflows/ci.yml'
+  const nonVacuous = (ci) => audit({ ...base, [file]: ci }).filter(({ rule }) => rule === 'WF-NONVACUOUS').map((finding) => finding.file)
+  const compare = /\n +node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs \\\n +--consumer-root=apps\/template \\\n +--require-mappings/
+  assert.deepEqual(nonVacuous(base[file]), [])
+  for (const [why, broken] of [
+    ['旗標拿掉', base[file].replace(/ \\\n +--require-mappings/, '')],
+    ['旗標只剩在註解', base[file].replace(/ \\\n +--require-mappings/, '\n          # --require-mappings')],
+    ['旗標關掉', base[file].replace('--require-mappings', '--require-mappings=false')],
+    ['比對整條拿掉,只剩對照組', base[file].replace(compare, '')],
+    ['多一次沒帶旗標的比對', base[file].replace(compare, (run) => `${run}\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --consumer-root=apps/template`)],
+  ]) {
+    assert.notEqual(broken, base[file], why)
+    assert.deepEqual(nonVacuous(broken), [file], why)
+  }
 })
 
 test('rejects path-filtered required pull request workflow', () => {
@@ -856,6 +920,41 @@ test('rejects GitHub release publication without digest readback', () => {
   assert.ok(audit(base, trustedPublisher, githubPublisher).some(finding => finding.rule === 'WF-RELEASE-EVIDENCE'))
 })
 
+// 發版流程與兩支發布器裡只看得到原文的條件:一次弄壞一處,就要由管它的那一條規則紅。
+test('release.yml and the publishers stay red for each missing release guarantee', () => {
+  const release = base['.github/workflows/release.yml']
+  const once = (source, from, to) => {
+    assert.equal(source.split(from).length, 2, `injection point must exist exactly once: ${from}`)
+    return source.replace(from, () => to)
+  }
+  const withRelease = source => [{ ...base, '.github/workflows/release.yml': source }]
+  const job = id => release.slice(release.indexOf(`\n  ${id}:\n`), [...release.matchAll(/^  [a-z][a-z0-9-]+:\n    name:/gm)].map(match => match.index - 1).find(at => at > release.indexOf(`\n  ${id}:\n`)))
+  const sbom = release.match(/^.*node scripts\/tools\/release-sbom\.mjs.*\n/m)[0]
+  const lockAndBom = release.replace(/product-template-scaffold-lock\.mjs([\s\S]*?)build-release-bom\.mjs/, 'build-release-bom.mjs$1product-template-scaffold-lock.mjs')
+  assert.notEqual(lockAndBom, release)
+  for (const [name, args, rule] of [
+    ['an extra manual trigger', withRelease(once(release, '  repository_dispatch:\n', '  workflow_dispatch:\n  repository_dispatch:\n')), 'WF-RELEASE-TRIGGER'],
+    ['a tag that is not current main', withRelease(once(release, 'test "$tag_commit" = "$main_commit"', 'true')), 'WF-RELEASE-IDENTITY'],
+    ['a sixth job', withRelease(`${release}\n  extra-job:\n    name: Extra\n    runs-on: ubuntu-24.04\n    steps: []\n`), 'WF-RELEASE-IDENTITY'],
+    ['publishing jobs out of order', withRelease(once(release, job('publish-npm') + release.slice(release.indexOf('\n  publish-github-release:\n')), release.slice(release.indexOf('\n  publish-github-release:\n')) + job('publish-npm'))), 'WF-RELEASE-IDENTITY'],
+    ['an unnamed job', withRelease(release.replace(/(\n  pack-release:\n) {4}name:.*\n/, '$1')), 'WF-RELEASE-IDENTITY'],
+    ['no software bill of materials', withRelease(once(release, sbom, '')), 'WF-RELEASE-EVIDENCE'],
+    ['the software bill of materials built twice', withRelease(once(release, sbom, sbom + sbom)), 'WF-RELEASE-EVIDENCE'],
+    ['the release bill of materials bound before the template lock', withRelease(lockAndBom), 'WF-RELEASE-EVIDENCE'],
+    ['the release set digest not exported', withRelease(once(release, 'release_set_sha256: ${{ steps.release_set.outputs.sha256 }}', "release_set_sha256: ''")), 'WF-RELEASE-EVIDENCE'],
+    ['a retired finalizer step', withRelease(`${release}      - run: node scripts/tools/release-npm-promote.mjs\n`), 'WF-RELEASE-LEGACY'],
+    ['the retired finalizer workflow', [{ ...base, '.github/workflows/release-finalize.yml': 'on:\n  workflow_dispatch:\njobs: {}\n' }], 'WF-RELEASE-LEGACY'],
+    ['a publisher that skips the token check', [base, once(trustedPublisher, '  assertTokenlessNpmEnvironment(process.env)\n', '')], 'WF-TRUSTED-PUBLISH'],
+    ['a publisher that compares with a moving main', [base, `${trustedPublisher}\nawait api('git/ref/heads/main')\n`], 'WF-TRUSTED-PUBLISH'],
+    ['a publisher that skips the tag readback', [base, trustedPublisher.replaceAll('readTagVersions(npmCli, context.ordered, context.targetTag)', 'new Map()')], 'WF-TRUSTED-PUBLISH'],
+    ['a GitHub Release that is still mutable', [base, trustedPublisher, once(trustedGithubPublisher, 'state.isImmutable !== true', 'false')], 'WF-RELEASE-EVIDENCE'],
+    ['a repository without immutable releases', [base, trustedPublisher, trustedGithubPublisher, once(trustedOrchestrator, 'repos/${repository}/immutable-releases', 'repos/${repository}')], 'WF-RELEASE-EVIDENCE'],
+  ]) {
+    const rules = audit(...args).filter(finding => /release(?:-finalize)?\.yml$/.test(finding.file)).map(finding => finding.rule)
+    assert.ok(rules.includes(rule), `${name}: expected ${rule}, got ${rules.join(', ') || 'nothing'}`)
+  }
+})
+
 // ── 0.1.0-beta.164 hotfix(BL-514 規格核對必修):release.yml 打包 → matrix 驗證(0.1.0-beta.166 起四格)→ 發布 ──────────────────────────
 // 兩面:現行 release.yml 綠;拿掉 publish-npm 對驗證 job 的 needs、發布 job 自己重新打包、matrix 少一格、驗證格拿到 id-token → 各自指名紅。
 // 「拿掉 needs」同時讓 GOV-NPM-PUBLISH-001(auditNpmPublishVerification,同一支判定)紅:見下方 DS release 那幾題。
@@ -899,7 +998,7 @@ test('release.yml split: the publish job re-packing or rebuilding on its own is 
 test('release.yml split: a matrix missing a mode or a round, or a verification cell holding id-token, is red', () => {
   const release = base['.github/workflows/release.yml']
   for (const [from, to] of [
-    ['        mode: [https-auth, http-closed, official-direct, official-proxy]\n', '        mode: [https-auth, http-closed, official-direct]\n'],
+    ['        mode: [https-open, http-closed]\n', '        mode: [https-open]\n'],
     ['        round: [fresh, upgrade]\n', '        round: [fresh]\n'],
   ]) {
     assert.equal(release.split(from).length, 2, from)
@@ -911,56 +1010,58 @@ test('release.yml split: a matrix missing a mode or a round, or a verification c
   assert.ok(releaseRules({ ...base, '.github/workflows/release.yml': oidcCell }).includes('WF-RELEASE-PRIVILEGE'))
 })
 
-// ── 模式退場兩階段(registry-install-verification.mjs PREVIOUS_MODE_IDS;0.1.0-beta.167):ci.yml verify-authority-candidate 用受保護 main 的
-// 這支檢查驗候選 release.yml。三格:main 當 trusted(只認得它自己的四種)驗這一版的候選 → 綠;這一版的檢查當 trusted、候選縮成兩種且
-// RETIRED_MODE_IDS 有列 → 綠;縮掉一種但沒列 → 紅。另守 --retired-mode-alias 只在 matrix 還寫退場代號時帶。
+// ── 模式退場兩階段做完(0.1.0-beta.167 第一階段 → 0.1.0-beta.168 BL-565 第二階段):ci.yml verify-authority-candidate 用受保護 main 的
+// 這支檢查驗候選 release.yml。現行形狀(兩種、不帶 --retired-mode-alias)在 main(0.1.0-beta.167,收兩種形狀)與這一版都綠;
+// 上一版四種的 matrix、還帶 --retired-mode-alias → 紅;兩階段的骨架(installModes.previous)留給下一次退場:縮掉一種沒列 RETIRED_MODE_IDS → 紅。
 const legacyMatrix = '        mode: [https-auth, http-closed, official-direct, official-proxy]\n'
 const currentMatrix = '        mode: [https-open, http-closed]\n'
 const aliasCommands = [
-  '--isolation-self-check --mode="$MODE" --retired-mode-alias\n',
-  '--candidate="$candidates" --mode="$MODE" --round="$ROUND" --retired-mode-alias\n',
+  '--isolation-self-check --mode="$MODE"\n',
+  '--candidate="$candidates" --mode="$MODE" --round="$ROUND"\n',
 ]
-const withoutAlias = (release, which = aliasCommands) => which.reduce((text, command) => {
+const withAlias = (release, which = aliasCommands) => which.reduce((text, command) => {
   assert.equal(text.split(command).length, 2, command)
-  return text.replace(command, command.replace(' --retired-mode-alias', ''))
+  return text.replace(command, command.replace('\n', ' --retired-mode-alias\n'))
 }, release)
-const shrunkRelease = (release) => {
-  assert.equal(release.split(legacyMatrix).length, 2, 'release.yml 第一階段的 matrix 是上一版的四種')
-  return withoutAlias(release).replace(legacyMatrix, currentMatrix)
+const legacyRelease = (release) => {
+  assert.equal(release.split(currentMatrix).length, 2, 'release.yml 第二階段的 matrix 是現行兩種')
+  return withAlias(release).replace(currentMatrix, legacyMatrix)
 }
-const modesAsMain = { current: [...PREVIOUS_MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: {} }
+// 受保護 main(0.1.0-beta.167)跑這支時的表:現行兩種、上一版四種、三種退場代號各有接手模式
+const LEGACY_MODE_IDS = ['https-auth', 'http-closed', 'official-direct', 'official-proxy']
+const modesAs167 = { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: { ...RETIRED_MODE_IDS } }
 const verifyFindings = (sources, installModes) => auditWorkflowSources(sources, {
-  rootNpmrc: npmrc, releaseNpmPublisher: trustedPublisher, releaseGithubPublisher: trustedGithubPublisher, ...(installModes ? { installModes } : {}),
+  rootNpmrc: npmrc, releaseNpmPublisher: trustedPublisher, releaseGithubPublisher: trustedGithubPublisher, releaseOrchestrator: trustedOrchestrator, ...(installModes ? { installModes } : {}),
 }).filter(finding => finding.rule === 'WF-RELEASE-VERIFY')
 
-test('mode retirement phase 1: protected main as trusted (it only knows its own four modes) accepts this candidate release.yml', () => {
-  assert.deepEqual(verifyFindings(base, modesAsMain), [])
-  // 對照組:main 的表遇到縮成兩種的候選 → 紅(這正是自鎖;第一階段就是不讓候選走到這一步)
-  assert.ok(verifyFindings({ ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }, modesAsMain)
-    .some(finding => /matrix\.mode must be exactly \[https-auth, http-closed, official-direct, official-proxy\]/.test(finding.message)))
-})
-
-test('mode retirement phase 2: this check as trusted accepts the candidate shrunk to the current modes when every dropped mode is retired', () => {
+test('mode retirement phase 2: the current release.yml (two modes, no alias) passes this check and protected main (0.1.0-beta.167) as trusted', () => {
   assert.deepEqual(MODE_IDS, ['https-open', 'http-closed'])
-  assert.deepEqual(verifyFindings({ ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }), [])
+  const release = base['.github/workflows/release.yml']
+  assert.equal(release.split(currentMatrix).length, 2, 'release.yml matrix.mode 是現行兩種')
+  assert.ok(!release.split('\n').some(line => !/^\s*#/.test(line) && line.includes('--retired-mode-alias')), 'release.yml 的指令不再帶 --retired-mode-alias(註解裡的沿革不算)')
   assert.deepEqual(verifyFindings(base), [])
+  assert.deepEqual(verifyFindings(base, modesAs167), [], 'main 那一版的表(收兩種形狀)也收這個候選 —— 第二階段不自鎖')
 })
 
-test('mode retirement: a mode dropped without a RETIRED_MODE_IDS entry is red, and the alias flag must match the matrix shape', () => {
-  const shrunk = { ...base, '.github/workflows/release.yml': shrunkRelease(base['.github/workflows/release.yml']) }
-  const { 'official-proxy': _dropped, ...partial } = RETIRED_MODE_IDS
-  const unlisted = verifyFindings(shrunk, { current: [...MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: partial })
-  assert.ok(unlisted.some(finding => /mode official-proxy was dropped .* without a RETIRED_MODE_IDS entry/.test(finding.message)), JSON.stringify(unlisted))
-  const wrongSuccessor = verifyFindings(shrunk, { current: [...MODE_IDS], previous: [...PREVIOUS_MODE_IDS], retired: { ...RETIRED_MODE_IDS, 'official-proxy': 'official-direct' } })
-  assert.ok(wrongSuccessor.some(finding => /mode official-proxy was dropped/.test(finding.message)), '接手模式要在現行表裡')
+test('mode retirement phase 2: the legacy four-mode matrix and --retired-mode-alias are red now', () => {
   const release = base['.github/workflows/release.yml']
-  const legacyNoAlias = verifyFindings({ ...base, '.github/workflows/release.yml': withoutAlias(release) })
-  assert.ok(legacyNoAlias.some(finding => /still lists retired modes \(https-auth, official-direct, official-proxy\).*--retired-mode-alias/.test(finding.message)), JSON.stringify(legacyNoAlias))
-  const legacyOneAlias = verifyFindings({ ...base, '.github/workflows/release.yml': withoutAlias(release, [aliasCommands[1]]) })
-  assert.ok(legacyOneAlias.some(finding => /still lists retired modes/.test(finding.message)), '兩個指令都要帶')
-  const currentWithAlias = verifyFindings({ ...base, '.github/workflows/release.yml': release.replace(legacyMatrix, currentMatrix) })
-  assert.ok(currentWithAlias.some(finding => /current shape: drop --retired-mode-alias/.test(finding.message)), JSON.stringify(currentWithAlias))
-  const neither = verifyFindings({ ...base, '.github/workflows/release.yml': release.replace(legacyMatrix, '        mode: [https-open, http-closed, official-direct]\n') })
+  const legacy = verifyFindings({ ...base, '.github/workflows/release.yml': legacyRelease(release) })
+  assert.ok(legacy.some(finding => /matrix\.mode must be exactly \[https-open, http-closed\](?! \(or)/.test(finding.message)), JSON.stringify(legacy))
+  for (const which of [[aliasCommands[0]], [aliasCommands[1]]]) {
+    const alias = verifyFindings({ ...base, '.github/workflows/release.yml': withAlias(release, which) })
+    assert.ok(alias.some(finding => /--retired-mode-alias was retired in 0\.1\.0-beta\.168/.test(finding.message)), `${which[0].trim()}:${JSON.stringify(alias)}`)
+  }
+  // 對照:main(0.1.0-beta.167)的表還收第一階段那份 —— 紅是這一版的檢查判的,不是兩邊都紅
+  assert.deepEqual(verifyFindings({ ...base, '.github/workflows/release.yml': legacyRelease(release) }, modesAs167).filter(finding => /matrix\.mode must be exactly/.test(finding.message)), [])
+})
+
+test('mode retirement skeleton (kept for the next retirement): a mode dropped without a RETIRED_MODE_IDS entry is red', () => {
+  const { 'official-proxy': _dropped, ...partial } = RETIRED_MODE_IDS
+  const unlisted = verifyFindings(base, { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: partial })
+  assert.ok(unlisted.some(finding => /mode official-proxy was dropped .* without a RETIRED_MODE_IDS entry/.test(finding.message)), JSON.stringify(unlisted))
+  const wrongSuccessor = verifyFindings(base, { current: [...MODE_IDS], previous: LEGACY_MODE_IDS, retired: { ...RETIRED_MODE_IDS, 'official-proxy': 'official-direct' } })
+  assert.ok(wrongSuccessor.some(finding => /mode official-proxy was dropped/.test(finding.message)), '接手模式要在現行表裡')
+  const neither = verifyFindings({ ...base, '.github/workflows/release.yml': base['.github/workflows/release.yml'].replace(currentMatrix, '        mode: [https-open, http-closed, official-direct]\n') }, modesAs167)
   assert.ok(neither.some(finding => /matrix\.mode must be exactly \[https-open, http-closed\] \(or, while protected main still expects it, the previous/.test(finding.message)), JSON.stringify(neither))
 })
 
@@ -1199,11 +1300,15 @@ test('GOV-NPM-PUBLISH-001 recognizes the common publish forms and expands npm sc
     'changesets/action publish': `- uses: changesets/action@${PIN}\n  with:\n    publish: npm run release`,
     'npm run release': '- run: npm run release',
     'node spawnSync': '- run: node scripts/release.mjs',
+    'node spawnSync after a string that contains /*': '- run: node scripts/release-glob.mjs',
     'shell file': '- run: bash scripts/release.sh',
   }
   const files = {
     'package.json': JSON.stringify({ scripts: { release: 'npm run build && npm publish dist/app.tgz', build: 'tsc -b', guarded: 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz && npm publish dist/app.tgz', 'pre-checked': 'npm publish dist/app.tgz', 'prepre-checked': 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz' } }),
     'scripts/release.mjs': "import { spawnSync } from 'node:child_process'\nconst result = spawnSync('npm', ['publish', process.argv[2]], { stdio: 'inherit' })\nprocess.exit(result.status ?? 1)\n",
+    // 註解記號在字串裡、發布在後面(BL-817 同族):以前從 'dist/*.tgz' 一路剝到下一個註解結尾,整段發布看不到、判成不發布
+    'scripts/release-glob.mjs': "import { spawnSync } from 'node:child_process'\nimport { globSync } from 'node:fs'\nfor (const file of globSync('dist/*.tgz')) {\n  const result = spawnSync('npm', ['publish', file], { stdio: 'inherit' })\n  if (result.status !== 0) process.exit(1)\n}\n/* 全部發完 */\n",
+    'scripts/comment-only.mjs': "// spawnSync('npm', ['publish', file])\n/* spawnSync('npm', ['publish', file]) */\nconsole.log('ok')\n",
     'scripts/release.sh': '#!/bin/sh\nset -e\nnpm publish dist/app.tgz\n',
     'scripts/notice.mjs': "console.log('next: run npm publish yourself')\nconst forbidden = ['publish', 'dist-tag']\nif (!['publish', 'owner'].includes(process.argv[2])) process.exit(0)\n",
   }
@@ -1214,6 +1319,7 @@ test('GOV-NPM-PUBLISH-001 recognizes the common publish forms and expands npm sc
   const notPublishing = {
     'changesets/action without publish': `- uses: changesets/action@${PIN}\n  with:\n    version: npm run version`,
     'message and deny-list only': '- run: node scripts/notice.mjs',
+    'comment only': '- run: node scripts/comment-only.mjs',
     'echo text': '- run: echo "run npm publish later"',
     'heredoc text': "- run: |\n    cat <<'EOF' > notes.md\n    npm publish dist/app.tgz\n    EOF",
     'semantic-release dry run': '- run: npx semantic-release --dry-run',
@@ -1299,10 +1405,18 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
     },
     {
       id: 'node-script-publish-removed',
-      from: 'events: javascriptPublishesToNpm(text) ?',
+      from: 'events: javascriptPublishesToNpm(text, path) ?',
       to: 'events: false ?',
       files: { '.github/workflows/release.yml': releaseWithoutVerifyNeed(readFileSync('.github/workflows/release.yml', 'utf8')), 'scripts/tools/release-npm-publish.mjs': readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8') },
       expect: (report) => expectUnverified(report, ['Publish through npm Trusted Publishing and verify registry provenance']),
+    },
+    // 剝註解改回一條正規式(BL-817 同族):'dist/*.tgz' 後面的發布整段看不到
+    {
+      id: 'comments-stripped-by-one-regex',
+      from: 'code = maskComments(code, { path })',
+      to: String.raw`code = code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"\`])\/\/[^\n]*/g, '$1')`,
+      files: { '.github/workflows/r.yml': oneJob(['- name: Publish\n  run: node scripts/release-glob.mjs']), 'scripts/release-glob.mjs': "import { spawnSync } from 'node:child_process'\nconst files = 'dist/*.tgz'\nspawnSync('npm', ['publish', files], { stdio: 'inherit' })\n/* 發完 */\n" },
+      expect: (report) => expectUnverified(report, ['Publish']),
     },
     {
       id: 'judgment-removed',

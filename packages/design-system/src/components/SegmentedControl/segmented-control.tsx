@@ -1,15 +1,19 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group'
 import { cva } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useResolvedFieldSize, useResolvedFieldDisabled } from '@/design-system/components/Field/field-context'
+import { useOwnFieldLabelId, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode } from '@/design-system/components/Field/field-context'
+import { ReportSelectedItemText, SelectedItemText, useShowsSelectedText } from '@/design-system/components/SelectionControl/selected-item-text'
+import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 /**
  * SegmentedControl — 互斥多選一的 value 選擇器
@@ -111,6 +115,9 @@ const SegmentedControl = React.forwardRef<
     // Field 內自動讀 size + disabled,跟 Button 同機制(SSOT resolver hook)
     const resolvedSize = useResolvedFieldSize<SegmentedControlSize>(sizeProp, 'md')  // SSOT:統一 size resolution(原散落 ?? fieldCtx?.size ?? 'md')
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
+    // radiogroup 不能用 <label for> 命名 → 接 Field 的標籤;使用端自己給了名稱就不接(field-context.ts `useOwnFieldLabelId`)
+    const fieldLabelId = useOwnFieldLabelId()
+    const labelledBy = props['aria-labelledby'] ?? (props['aria-label'] ? undefined : fieldLabelId)
 
     // 2026-07-04:恆 controlled mirror(見下方 onValueChange 註解)— uncontrolled consumer 的
     // defaultValue 收進 internal state,Radix 永遠拿 controlled value → deselect 空值可攔。
@@ -123,6 +130,24 @@ const SegmentedControl = React.forwardRef<
       () => ({ size: resolvedSize, width, iconOnly, disabled: resolvedDisabled }),
       [resolvedSize, width, iconOnly, resolvedDisabled],
     )
+    // 放在工具列裡(role="toolbar";Toolbar、Calendar 工具列):每一項改當工具列的控件 —— 停點與 ← → 歸工具列、↑ ↓ 在組裡繞,
+    // 自己的停點全部交出來:外框不停(`tabIndex: undefined` 蓋掉 Radix 給的 0)、每一項先 -1(下面 SegmentedControlButton)(W3C APG Toolbar 範例的 radio group,
+    // https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/;spec「Keyboard 行為」在工具列裡那條、keyboard-model-canonical.md「工具列」)。
+    // 不用 `rovingFocus={false}`:工具列會在「整條一站」與「每顆一站」之間換,Radix 開關 roving 畫的結構不同,一換整組重掛、焦點掉到頁面
+    const toolbarRole = React.useContext(ToolbarRadiosContext)
+
+    // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
+    const mode = useResolvedFieldMode({ mode: undefined, disabled })
+    if (mode === 'view' || mode === 'readonly') {
+      // 直接寫的選項從 children 就讀得到字;包在產品自己的元件裡的由選項自己交上來(SelectedItemText)
+      const own = flattenChildren(children).find((child): child is React.ReactElement<SegmentedControlItemProps> =>
+        React.isValidElement<SegmentedControlItemProps>(child) && child.type === SegmentedControlItem && child.props.value === resolvedValue)
+      const ownText = own ? segmentText(own.props) : null
+      return (
+        <FieldValueDisplay mode={mode} size={resolvedSize === 'xs' ? 'sm' : resolvedSize} aria-label={props['aria-label']} aria-labelledby={labelledBy} id={props.id}
+          text={resolvedValue ? ownText ?? <SelectedItemText selected={resolvedValue}>{children}</SelectedItemText> : null} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+      )
+    }
 
     return (
       <SegmentedControlContext.Provider value={ctxValue}>
@@ -141,8 +166,11 @@ const SegmentedControl = React.forwardRef<
             onValueChange?.(v)
           }}
           disabled={resolvedDisabled}
+          data-toolbar-radios={toolbarRole === 'toolbar' ? '' : toolbarRole ?? undefined}
+          {...(toolbarRole === 'toolbar' ? { tabIndex: undefined } : {})}
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
+          aria-labelledby={labelledBy}
         >
           {children}
         </ToggleGroupPrimitive.Root>
@@ -155,7 +183,7 @@ SegmentedControl.displayName = 'SegmentedControl'
 // ── Item ──
 
 /**
- * Icon-only base — Polaris/Atlassian idiom:`aspect-square + p-0 + flex-center`。
+ * Icon-only base:`aspect-square + p-0 + flex-center`。
  * 0 magic-number、0 公式、0 border-deduction;flex centering(已在 itemVariants base)
  * 自動將 SVG 視覺置中,任何 size / icon 都自然正方形。
  *
@@ -189,19 +217,26 @@ const itemVariants = cva(
     // selected: 文字 + 邊框都用 primary base,底色維持 bg-surface 不變 (跟 Chip 一致)
     //   ── 這是 pill 風格元件 (Chip / SegmentedControl) 的 canonical 選中規則(SSOT = semantic.css「選中狀態」段):
     //      primary base 同時染文字和線條;底色不改 (不用 primary-subtle)。
-    //      2026-07-06 user 拍板:持續選中 hover 階 → base(三家世界級「瞬時弱、持續強」實錘)。
+    //      2026-07-06 原記 user 拍板(查無原話 —— 2026-12-19 改標 AI 推導,BL-269):持續選中 hover 階 → base(三家世界級「瞬時弱、持續強」實錘)。
     //      Tabs 是 underline 風格,規則不同 (文字 foreground + 底線 primary)。
     //   z-10 讓 border 浮在相鄰 item 之上
     'data-[state=on]:text-primary data-[state=on]:border-primary data-[state=on]:z-10',
-    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 user 拍板;Button pressed hover 家族
-    // + Ant active hover 同派;跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
+    // 選中之上的 hover = 同色相升 hover 階(2026-07-06 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;Button pressed hover 家族;
+    // 跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
     'data-[state=on]:hover:text-primary-hover data-[state=on]:hover:border-primary-hover',
-    // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 disabled 全滅,同 Chip)
+    // disabled × selected 疊加(2026-07-07 統一,AI 推導:原記 user 拍板,查無原話;M24 disabled 全滅,同 Chip)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',
     'data-[state=on]:disabled:hover:border-border data-[state=on]:disabled:hover:text-fg-disabled',
+    // 有原因的停用項不是原生 disabled(見上方 aria-disabled 那兩行),同一組值再掛一次;少了這兩行,停用又選中的那一項仍是 primary、滑過還升一階
+    'data-[state=on]:aria-disabled:border-border data-[state=on]:aria-disabled:text-fg-disabled',
+    'data-[state=on]:aria-disabled:hover:border-border data-[state=on]:aria-disabled:hover:text-fg-disabled',
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',
+    // 共用的那條線只畫一次(segmented-control.spec.md「Item 連體」):線由選中 > 滑過 > 右邊那一項畫(聚焦的 z-20 只為了焦點框,框色沒變;深色不換人畫,淺色底不透明、由聚焦那項蓋住),
+    //   被蓋住的那一項把自己那 1px 整欄裁掉(框與底一起)。只有深色會裁,理由住 styles/base.css `seam-yield-*`
+    '[&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right',
+    '[button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left',
   ],
   {
     variants: {
@@ -262,11 +297,15 @@ export interface SegmentedControlItemProps
 // consumer 自己傳的 onClick / aria-describedby 照留(接在 DS 的前面 / 合併 id),不被蓋掉。
 const blockExplainedSelect = (event: React.MouseEvent) => { event.preventDefault() }
 
-const SegmentedControlItem = React.forwardRef<
+const SegmentedControlButton = React.forwardRef<
   React.ElementRef<typeof ToggleGroupPrimitive.Item>,
   SegmentedControlItemProps
 >(({ className, startIcon: StartIcon, badge, children, 'aria-label': ariaLabel, disabled, disabledReason, onClick, 'aria-describedby': describedByProp, ...restProps }, ref) => {
   const { size, width, iconOnly: groupIconOnly, disabled: groupDisabled } = React.useContext(SegmentedControlContext)
+  // 在工具列裡:停點由工具列給(先全部 -1,工具列的宿主挑一顆改 0);不在工具列裡由 Radix roving 管,連 tabIndex 這個鍵都不帶 ——
+  // 帶 `tabIndex: undefined` 會在 Radix Slot 合併時蓋掉 roving 給的 -1(子元件的 props 後蓋),每一項都變成 Tab 停點
+  const inToolbar = React.useContext(ToolbarRadiosContext) === 'toolbar'
+  const toolbarTabIndex = inToolbar ? { tabIndex: -1 } : {}
   const reasonId = React.useId()
   // 有原因的停用項:這一項停用、給了原因、整組沒停用(整組停用沒有原因可說,照舊全組跳過)
   const explained = Boolean(disabled && disabledReason && !groupDisabled)
@@ -275,7 +314,7 @@ const SegmentedControlItem = React.forwardRef<
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   // 2026-05-31 #14:ICON_SIZE 只有 sm/md/lg key,size='xs' 會落 undefined → 對齊上方註解「xs/sm/md 統一 16」讓 xs 取 sm(16px)。
   const iconSize = size === 'xs' ? ICON_SIZE.sm : ICON_SIZE[size as 'sm' | 'md' | 'lg']
-  const hasSuffix = badge != null
+  const hasSuffix = hasSlotContent(badge)
 
   // Dev-mode 語意契約檢查：group iconOnly = true 時，item 必須有 startIcon + aria-label
   if (process.env.NODE_ENV !== 'production' && groupIconOnly) {
@@ -306,6 +345,7 @@ const SegmentedControlItem = React.forwardRef<
         className,
       )}
       aria-label={ariaLabel}
+      {...toolbarTabIndex}
       {...restProps}
       disabled={explained ? false : disabled}
       aria-describedby={explained ? (describedByProp ? `${describedByProp} ${reasonId}` : reasonId) : describedByProp}
@@ -313,7 +353,7 @@ const SegmentedControlItem = React.forwardRef<
       {...(explained ? { 'aria-disabled': true, 'data-disabled': '' } : {})}
     >
       {StartIcon && <StartIcon size={iconSize} aria-hidden />}
-      {!effectiveIconOnly && children != null && <span className="px-1">{children}</span>}
+      {!effectiveIconOnly && hasSlotContent(children) && <span className="px-1">{children}</span>}
       {/* suffix wrapper：即使目前只有 badge，wrapper 從第一天就存在，
           未來若開放 endIcon，直接加入此 span 內 gap-1 自動生效 */}
       {hasSuffix && !effectiveIconOnly && (
@@ -354,6 +394,19 @@ const SegmentedControlItem = React.forwardRef<
   }
 
   return itemEl
+})
+SegmentedControlButton.displayName = 'SegmentedControlButton'
+
+/** 一項的字:有文字用文字,只有圖示用它的 aria-label */
+const segmentText = (props: SegmentedControlItemProps) => (hasSlotContent(props.children) ? props.children : props['aria-label'] ?? props.value)
+
+const SegmentedControlItem = React.forwardRef<
+  React.ElementRef<typeof ToggleGroupPrimitive.Item>,
+  SegmentedControlItemProps
+>((props, ref) => {
+  // 純顯示 / 唯讀:不畫按鈕,選中的把字交給外層
+  if (useShowsSelectedText()) return <ReportSelectedItemText value={props.value} text={segmentText(props)} />
+  return <SegmentedControlButton {...props} ref={ref} />
 })
 SegmentedControlItem.displayName = 'SegmentedControlItem'
 

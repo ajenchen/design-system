@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十之一、放進 Field 「在 Field 裡**寬 = 控件列寬**、與上下的輸入框同寬,欄寬再照「六之二」長滿;產品不用寫 `w-full`。consumer 的 `className` 照樣蓋得過(要窄就寫寬度)。不在 Field 裡不受影響。」 sha:92d5b9f92d3e
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十之一、放進 Field 「在 Field 裡**寬 = 控件列寬**、與上下的輸入框同寬,欄寬再照「六之二」長滿;產品不用寫 `w-full`。consumer 的 `className` 照樣蓋得過(要窄就寫寬度)。不在 Field 裡不受影響。」
  * @gate-contract
  *   保證: DataTable 放進 Field 當控件時是整塊控件,**表格最外層的寬 = Field 控件列的寬**(與上下的輸入框同寬),欄寬再長滿
  *         (data-table.spec.md「十之一、放進 Field」;field.spec.md「Control area:Inline vs Block」;BL-123)。
@@ -10,16 +10,16 @@
  *           outside-field —— 不在 Field、放在橫排 flex 裡不受影響,照舊依內容寬:比容器窄,而且表頭各欄合計 = 表格內寬(欄沒被拉長)。
  *             不寫死寬度:欄寬設 160 / 120 / 100,實測每欄 161 / 121 / 101、整張 385(2026-12-01 規格核對),依內容寬的寬由表格自己算,
  *             閘只問「有沒有被撐到容器寬」(第一版寫死 380 + 2 = 382,正常那一輪就紅)。
- *         另量真實範例 Dialog 展示「開著換寬度:新增事件或任務」:打開、切「任務」(lg)、等換寬過渡跑完,子任務表寬 = 控件列寬
- *         (de2949cd 建置實測:控件列 606 = 640 − 左右框線 1×2 − 左右 loose 16×2,表格 606;對照組 426;BL-123)。
+ *         另量真實範例 Dialog 展示「個人設定」:打開就是「通知」,「依專案設定」表寬 = 控件列寬
+ *         (2026-12-24 建置實測:控件列 686 = 960 − 左右框線 1×2 − 左欄 240 − 左右 loose 16×2,表格 686;對照組 402;BL-123)。
  *   紅: 任一格不符 → 指名格子、量到的寬與應為的寬,exit 1。
  *   綠: 全部成立,而且每次都跑的對照組也成立:第二輪在**頁面渲染之前**(addInitScript)注入
  *       `[data-field-slot="control"] > * { width: auto !important }`(= 修前:控件列裡的表格依內容寬),vertical / horizontal / paginated
  *       與 Dialog 範例都必須紅 —— 沒紅 = 這支閘量不到修前的樣子,判儀器失效(INSTRUMENT-FAIL,exit 1),不讀成通過。
  *       必須在渲染前:表格渲染完就把欄寬寫成固定 px(219 / 180 / 159),之後才把外層改回依內容寬,寬度仍是 560 —— 第一版在渲染後注入,
  *       三格紅不起來(2026-12-01 規格核對抓到;渲染前注入三格都變 385)。
- *   量法: 靜態站開 story(openStory:渲染完成、版面靜止);讀 getBoundingClientRect(M32 量像素不量 class);Dialog 範例點開、點「任務」
- *         之後等表格本身出現再 settleAfterInteraction(等寬度過渡與欄寬重算停下),不用固定睡眠。
+ *   量法: 靜態站開 story(openStory:渲染完成、版面靜止);讀 getBoundingClientRect(M32 量像素不量 class);Dialog 範例點開之後
+ *         等表格本身出現再 settleAfterInteraction(等欄寬重算停下),不用固定睡眠。
  *   --selftest: 判定表(純函式,不開瀏覽器):修後形狀必綠;修前形狀(表格 = 欄寬合計)、欄沒長滿、consumer 寬被蓋掉、Field 外被撐滿各自必紅;
  *         缺量測必判儀器失效;對照組判定(controlRedEnough)缺任何一格必判沒紅。
  * 用法:node scripts/gates/browser/data-table-in-field-width-invariant.mjs [--static=<storybook-static dir>] [--selftest]
@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX, GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -36,11 +37,11 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
-const EDGE_TOL_PX = 0.5
-const SUM_TOL_PX = 1
+const EDGE_TOL_PX = SUBPIXEL_TOLERANCE_PX
+const SUM_TOL_PX = GEOMETRY_TOLERANCE_PX
 
 export const FIXTURE_STORY = 'design-system-components-datatable-展示--in-field-width-contract'
-export const DIALOG_STORY = 'design-system-components-dialog-展示--resize-while-open'
+export const DIALOG_STORY = 'design-system-components-dialog-展示--settings-sub-page'
 // @value-role: fixture — 夾具 consumer-width 那格寫的 w-80 換成 px;值跟著夾具走,容差另有 EDGE_TOL_PX
 const CONSUMER_WIDTH_PX = 320 // 夾具 consumer-width 那格的 `w-80`
 /** 對照組注入的樣式(修前:控件列裡的表格依內容寬);以 data-gate-control 標記,量之前先確認它真的在頁面上 */
@@ -95,18 +96,18 @@ export function controlRedEnough(result) {
 function selftest() {
   let ok = true
   const expect = (cond, msg) => { if (!cond) { console.error(`✗ selftest:${msg}`); ok = false } }
-  // 數字取自 2026-12-01 規格核對在 de2949cd 建置上的實測(夾具容器 560、標籤在左那格控件列 452、Dialog lg 控件列 606)
+  // 數字取自 2026-12-01 規格核對在 de2949cd 建置上的實測(夾具容器 560、標籤在左那格控件列 452);Dialog 範例 = 2026-12-24 建置實測(「個人設定」右欄控件列 686)
   const filled = (slot) => ({ found: true, outer: slot, slot, inner: slot - 2, headers: slot - 2, container: slot })
   const good = () => ({
-    vertical: filled(560), horizontal: filled(452), paginated: filled(560), dialog: filled(606),
+    vertical: filled(560), horizontal: filled(452), paginated: filled(560), dialog: filled(686),
     'consumer-width': { found: true, outer: 320 }, 'outside-field': { found: true, outer: 385, inner: 383, headers: 383, container: 560 },
   })
   const g = judge(good())
   expect(g.failures.length === 0 && g.instrument.length === 0, `修後形狀應綠,實得 ${JSON.stringify(g)}`)
-  // 修前(對照組實測):控件列裡的表格依內容寬 —— 夾具三格 385、Dialog 範例 426(控件列 606)
+  // 修前(對照組實測):控件列裡的表格依內容寬 —— 夾具三格 385、Dialog 範例 402(控件列 686)
   const before = good()
   for (const id of ['vertical', 'horizontal', 'paginated']) Object.assign(before[id], { outer: 385, inner: 383, headers: 383 })
-  Object.assign(before.dialog, { outer: 426, inner: 424, headers: 424 })
+  Object.assign(before.dialog, { outer: 402, inner: 400, headers: 400 })
   const b = judge(before)
   expect(controlRedEnough(b).length === 0, `修前形狀應四格都紅,沒紅 ${controlRedEnough(b).join(', ')}`)
   const one = (mut) => { const m = good(); mut(m); return judge(m) }
@@ -194,13 +195,10 @@ async function measureDialog(page, origin, { control }) {
   if (control) await assertControlInjected(page, DIALOG_STORY)
   await page.mouse.move(0, 0)
   await page.locator('#storybook-root button[aria-haspopup="dialog"]').first().click()
-  await page.waitForSelector('body > [role="dialog"] [role="radio"]', { timeout: 10_000 })
-  // 類型的分段控制(Radix ToggleGroup 單選,每一顆 role=radio):點「任務」→ 對話框換到 lg、下面多一張子任務表
-  await page.locator('body > [role="dialog"] [role="radio"]').filter({ hasText: /^任務$/ }).first().click()
-  await page.waitForSelector('body > [role="dialog"] [aria-label="子任務"] [role="columnheader"]', { timeout: 10_000 })
+  await page.waitForSelector('body > [role="dialog"] [aria-label="依專案設定"] [role="columnheader"]', { timeout: 10_000 })
   const s = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-  if (!s.ok) throw new StoryRenderInstrumentError('切到「任務」之後換寬過渡 / 欄寬重算等不到靜止')
-  return page.evaluate(readTable, { scope: 'body > [role="dialog"]', label: '子任務' })
+  if (!s.ok) throw new StoryRenderInstrumentError('打開「個人設定」之後欄寬重算等不到靜止')
+  return page.evaluate(readTable, { scope: 'body > [role="dialog"]', label: '依專案設定' })
 }
 
 async function measure() {

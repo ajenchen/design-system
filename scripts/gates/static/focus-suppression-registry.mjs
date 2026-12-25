@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」 sha:98e2af5fb1e1
-// @implements-reviewed 2026-12-09: dptype 只把該段兩處引用行號改成「`combobox.tsx:691`、`time-picker.tsx:430`」(原 :684 / :425,dptype 改 combobox.tsx / time-picker.tsx 後檔內行號移動;同 BL-352 2026-12-08 那一次),規則意思沒變,本閘判定不用改
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題一之二 「**共同前提**:四類都要指得出**承擔者是誰**(file:line)。指不出來就是要畫,沒有第五類。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點抑制必須表態 —— 每一處 `outline-none` 都要說清楚「誰來畫」
 // ═══════════════════════════════════════════════════════════════════════════
@@ -37,25 +36,16 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
 const VALID = new Set(['A', 'B', 'C', 'E', 'N'])
 /** 往上找幾行標記(有些抑制點的註解會分行寫) */
 const LOOKBACK = 8
 
-/** 只算「真的會抑制焦點框」的寫法,不算註解裡提到這幾個字 */
+/** 只算「真的會抑制焦點框」的寫法,不算註解裡提到這幾個字(註解先遮掉,lib/source-comments.mjs;2026-09-07 實際誤判過 field.tsx「本區塊無 outline-none」這類說明) */
 const SUPPRESS = /\boutline-none\b|\boutline-0\b|\boutline-hidden\b/
 
-/**
- * 把註解從原始碼剝掉,再判斷有沒有抑制。
- *
- * 三種都要剝,少一種就會誤判(2026-09-07 實際踩到後兩種):
- *   `// …`            行尾註解
- *   `/* … *\/`        區塊註解(含寫在同一行尾巴的)
- *   `{/* … *\/}`      JSX 註解
- * 例如 `field.tsx` 有一句「本區塊無 outline-none」、`inline-edit.tsx` 有一句
- * 「只需 outline-none 消瀏覽器預設外框」—— 兩句都是在**說明**,不是在抑制。
- */
 /**
  * 承擔者指標:讓「承擔者」從一句話變成**可驗證的指標** —— 承擔者搬家或被刪,這裡就會紅。兩種寫法:
  *   `檔名.tsx#宣告名` / `檔名.tsx#宣告名.鍵` —— 指**宣告**(const / function / class;`.鍵` = 那個物件字面量裡的那一項)。
@@ -70,7 +60,7 @@ const SUPPRESS = /\boutline-none\b|\boutline-0\b|\boutline-hidden\b/
  *   (1) 跨檔指標必須指宣告名(不受別人在上方加行影響,宣告被刪 / 改名 / 不再掛 class 才紅);
  *   (2) 標記裡寫出來的**每一個**指標都驗,不只是被拿來當證據的那一個(`pointerProblems`)。
  * 同檔行號仍可用:會讓它過期的編輯就在同一個檔,紅燈指著的正是改的人手上那一檔。
- * 檢查一律剝掉註解:2026-11-11 前不剝,`field-wrapper.tsx:67` 前後 3 行裡只有一句**註解**提到 focus-within:!border-primary,照樣過。
+ * 檢查一律剝掉註解:2026-11-11 前不剝,`field-wrapper.tsx` 有一個指標前後 3 行裡只有一句**註解**提到 focus-within:!border-primary,照樣過。
  *
  * `text` 必須是**從標記本身起算**的文字(呼叫端傳 `window.slice(m.index)`):傳整個回看視窗會撿到標記上方無關註解裡的
  * 指標(例:「參考 x.tsx:8 的做法」),讓承擔者只寫一句話的標記憑別人的指標過關(2026-09-27,A 類原本就切、C 類沒切)。
@@ -87,7 +77,7 @@ function resolvePointer(p, files) {
   const pool = files.some((f) => isFile(f.path, p.file)) ? files : (realTree ??= load(ROOT))
   const target = pool.find((f) => isFile(f.path, p.file))
   if (!target) return null
-  const code = stripComments(target.src).split('\n')
+  const code = maskComments(target.src, { path: target.path }).split('\n')
   if (p.line) return code.slice(Math.max(0, p.line - 4), p.line + 3)
   const decl = code.findIndex((l) => new RegExp(`\\b(?:const|let|var|function|class)\\s+${p.name}\\b`).test(l))
   if (decl < 0) return null
@@ -135,19 +125,12 @@ function nearest(window, re) {
   return all.length ? all[all.length - 1] : null
 }
 
-function stripComments(text) {
-  return text
-    // 跨行註解要**保留換行數**,否則剝完之後行號會錯位,
-    // 報出來的位置就會指到別的地方(2026-09-07 第一版就是這樣,錯報 27 處)。
-    .replace(/\{?\/\*[\s\S]*?\*\/\}?/g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/\/\/.*$/gm, (m) => ' '.repeat(m.length))
-}
-
 export function scan(files) {
   const problems = []
   const shared = []
   for (const { path, src } of files) {
-    const stripped = stripComments(src).split('\n')
+    if (!SUPPRESS.test(src)) continue // 整檔(連註解)都沒寫抑制,不必判讀註解
+    const stripped = maskComments(src, { path }).split('\n')
     const lines = src.split('\n')
     lines.forEach((line, i) => {
       const code = stripped[i] ?? ''
@@ -162,7 +145,7 @@ export function scan(files) {
           why: m[1] === 'D' ? 'D 類(底色當游標)已於 2026-09-09 退役 —— 選單列的鍵盤游標一律畫框,把底色換成 focus-ring-inset' : `類別 ${m[1]} 不在 A / B / C / E / N` })
         return
       }
-      if (m[1] !== 'N' && !/承擔者[::]/.test(window.slice(m.index))) {
+      if (m[1] !== 'N' && !/承擔者[:\uFF1A]/.test(window.slice(m.index))) {
         problems.push({ path, line: i + 1, why: `類別 ${m[1]} 必須寫出承擔者是誰(寫不出來就代表它不屬於那一類)`, text: trimmed.slice(0, 80) })
         return
       }
@@ -204,14 +187,14 @@ export function scan(files) {
         return
       }
       // 證據過了,標記裡**寫出來的**每一個指標仍要成立 —— 同檔另有證據時指標只是旁白,2026-11-11 前從沒被驗過,
-      // 盤點時 8 個裡 3 個這種旁白指標已經過期(field-wrapper.tsx:67 ×2、inline-edit 的 :398)
+      // 盤點時 8 個裡 3 個這種旁白指標已經過期(field-wrapper.tsx 兩個、inline-edit 的 :398)
       const stale = pointerProblems(window.slice(m.index), path, files)
       if (stale.length) {
         for (const why of stale) problems.push({ path, line: i + 1, why, text: trimmed.slice(0, 80) })
         return
       }
       if (m[1] === 'C') {
-        const carrier = nearest(window, /承擔者[::]([^\n]*)/)
+        const carrier = nearest(window, /承擔者[:\uFF1A]([^\n]*)/)
         if (carrier) shared.push({ path, line: i + 1, key: path + '|' + carrier[1].trim(), trimmed, after: lines.slice(i, i + 8).join('\n') })
       }
     })
@@ -262,6 +245,7 @@ if (process.argv.includes('--selftest')) {
     { n: '有標記有承擔者', src: "<input\n// @focus-suppress B — 文字輸入;承擔者:caret\ncn('outline-none')", bad: false },
     { n: '沒有標記', src: "cn('outline-none')", bad: true },
     { n: '有標記但沒寫承擔者', src: "<input\n// @focus-suppress B — Field\ncn('outline-none')", bad: true },
+    { n: '字串裡有註解記號(accept="image/*"),沒標記的抑制寫在它後面 → 照抓', src: "const accept = 'image/*'\ncn('outline-none')\n/* 說明 */", bad: true },
     { n: 'N 類不需要承擔者', src: "// @focus-suppress N — 不可操作\ncn('outline-none')", bad: false },
     { n: 'A 類但同檔沒有游標來源', src: "// @focus-suppress A — x;承擔者:y\ncn('outline-none')", bad: true },
     { n: 'A 類且同檔有 aria-activedescendant + 自畫的框', src: "const a = 'aria-activedescendant'\nconst r = showRing && 'focus-ring-inset'\n// @focus-suppress A — x;承擔者:y\ncn('outline-none')", bad: false },
@@ -295,7 +279,7 @@ if (process.argv.includes('--selftest')) {
     { n: 'C 類 ::after 框圖層:那一行只有 after:outline-none(沒畫)→ 紅', src: "const r = 'focus-visible:after:outline-none'\n// @focus-suppress C — 整張卡的框畫在自己的 ::after;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: true },
     { n: 'C 類框圖層:同檔行號指的那一行只有**註解**提到畫框 → 紅(剝註解後檢查)', src: "// 'focus-visible:before:focus-ring-inset'\n// @focus-suppress C — 自己的 ::before;承擔者:t.tsx:1\ncn('focus-visible:outline-none')", bad: true },
     { n: 'C 類框圖層:跨檔寫行號 → 紅(即使那一行此刻真的有畫)', src: "// @focus-suppress C — 自己的 ::before;承擔者:before-ring.tsx:8\ncn('focus-visible:outline-none')", extra: [BEFORE_RING], bad: true },
-    // 旁白指標(2026-11-11):同檔另有證據(focus-within:)時,指標以前根本不驗 —— field-wrapper.tsx:67 就是這樣過期的
+    // 旁白指標(2026-11-11):同檔另有證據(focus-within:)時,指標以前根本不驗 —— field-wrapper.tsx 那兩個就是這樣過期的
     { n: 'C 類:同檔有 focus-within(證據過),但旁白指標跨檔寫行號 → 紅', src: "const w = 'focus-within:!border-primary'\n// @focus-suppress C — x;承擔者:自己(fw.tsx:2)\ncn('focus-visible:outline-none')", extra: [FW], bad: true },
     { n: 'C 類:同檔有 focus-within(證據過),旁白指標指的宣告沒有畫框 → 紅', src: "const w = 'focus-within:!border-primary'\n// @focus-suppress C — x;承擔者:自己(fw.tsx#fieldPlainChrome)\ncn('focus-visible:outline-none')", extra: [FW], bad: true },
     { n: 'C 類:同檔有 focus-within(證據過),旁白指標指的宣告真的畫框 → 綠', src: "const w = 'focus-within:!border-primary'\n// @focus-suppress C — x;承擔者:自己(fw.tsx#fieldChrome)\ncn('focus-visible:outline-none')", extra: [FW], bad: false },

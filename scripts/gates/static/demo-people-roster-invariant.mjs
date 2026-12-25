@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M17 「**SSOT 必可傳播**(非僅 markdown)。同值 / 同公式 hard-code 在 3+ consumer = 必抽成 token / primitive / utility class」 sha:679d34fde362
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M17 「**SSOT 必可傳播**(非僅 markdown)。同值 / 同公式 hard-code 在 3+ consumer = 必抽成 token / primitive / utility class」
  * @gate-contract
  *   保證: 全 DS 範例(story / stories-helpers / _demo 檔,含 Avatar 元件自己的頁)裡的人員照片只走照片名冊 stories-helpers/data/people.ts:網址形狀固定為 /<px≤1000>?img=<n>、名冊不引用不合格的臉、同一支檔裡不同人不共用臉、範例只用名冊裡有的名字;consumer 範本(apps/template/src 與其 canonical 副本 ds-canonical/templates)不帶第三方照片網址
  *   紅: 名冊把任一人改成 DEMO_FACE_UNUSABLE 裡的臉、任一 story 寫回 `https://i.pravatar.cc/48?u=…` 字串、同一支檔放兩個同臉的人、或 demoPersonPhoto 傳名冊沒有的名字 → 本閘指名檔案與人名並紅(selftest 逐條合成驗)
@@ -19,8 +19,9 @@
  *  = 採 AI 建議的甲(選項文字「Avatar 自己的頁面也改用名冊照片」)之後納入,沒有任何路徑豁免。Avatar 頁示範「圖片載入失敗」
  *   的網址(RFC 保留網域 / 同源 404)不是 i.pravatar.cc,本閘本來就不管。
  * - 檔案縮圖不是人員頭像(NON_PERSON_FILES):照樣檢查網址形狀與不合格的臉,但不要求對得到名冊。
- * - 「同一支檔」= 該檔自己用到的名字 + 它 import 的 _demo-* 畫面檔用到的名字(同一個畫面);名冊檔本身(person-card / people)不算畫面。
- *   已知看不到的(靜態判法的界線,照實寫):名字從別的資料模組或變數組出來的(非字串字面值、非 SAMPLE_PEOPLE、非 _demo-* 匯入)。
+ * - 「同一支檔」= 該檔自己用到的名字 + 它 import 的畫面檔與範例資料檔(_demo-*、stories-helpers/**)用到的名字(同一個畫面);
+ *   名冊檔本身(person-card / people)不算畫面。只看直接 import 的那一層。
+ *   已知看不到的(靜態判法的界線,照實寫):名字用變數組出來的(非字串字面值、非 SAMPLE_PEOPLE),或隔兩層以上才 import 進來的。
  *   這一半要在瀏覽器端量「同一則 story 畫面上不同 alt 的頭像不得同一個 src」才守得住 —— 2026-11-11 r3 審查列為待補,尚未建閘。
  * - scripts/ 不掃:那裡的 pravatar 網址是測試夾具(例 test-data-table-column-sorting 的排序資料),不是給人看的範例畫面。
  *
@@ -142,11 +143,11 @@ export function check({ rosterSource, cardSource, files, template = [] }) {
     }
     if (f.path !== CARD) ownNames.set(f.path, namesInFile(f.source, roster, samplePeople))
   }
-  // 同一支檔(+ 它 import 的 _demo-* 畫面檔)裡,不同人不得共用臉
+  // 同一支檔(+ 它 import 的畫面檔與範例資料檔)裡,不同人不得共用臉
   for (const [path, names] of ownNames) {
     const all = new Set(names)
     const source = byPath.get(path).source
-    for (const m of source.matchAll(/from\s+'([^']*\/_demo-[^']+)'/g)) {
+    for (const m of source.matchAll(/from\s+'([^']*\/(?:_demo-|stories-helpers\/)[^']+)'/g)) {
       const spec = m[1].startsWith('@/design-system/') ? `${SRC}/${m[1].slice('@/design-system/'.length)}` : join(dirname(path), m[1])
       for (const ext of ['.tsx', '.ts']) { const dep = ownNames.get(`${spec}${ext}`); if (dep) for (const n of dep) all.add(n) }
     }
@@ -204,6 +205,7 @@ function selftest() {
     ['手寫 ?u= 網址 → 紅', { rosterSource: rosterOk, cardSource: card, files: [story('a.stories.tsx', "src: 'https://i.pravatar.cc/48?u=bob'")] }, [A, '手寫照片網址 https://i.pravatar.cc/48?u=bob']],
     ['同一支檔兩人同臉 → 紅', { rosterSource: rosterOk, cardSource: card, files: [story('a.stories.tsx', "demoPersonPhoto('林雅婷', 48); demoPersonPhoto('Julia Shen', 48)")] }, [A, '「林雅婷」與「Julia Shen」同一張臉 img=44']],
     ['畫面檔(_demo-*)與 import 它的 story 同臉 → 紅', { rosterSource: rosterOk, cardSource: card, files: [story('_demo-helpers.tsx', "demoPersonData('林雅婷', 48)"), story('a.stories.tsx', "import { X } from './_demo-helpers'\ndemoPersonPhoto('Julia Shen', 48)")] }, [A, '「Julia Shen」與「林雅婷」同一張臉 img=44']],
+    ['範例資料檔(stories-helpers)與 import 它的 story 同臉 → 紅', { rosterSource: rosterOk, cardSource: card, files: [{ path: `${SRC}/stories-helpers/scene/members.tsx`, source: "{ name: '林雅婷' }" }, story('a.stories.tsx', "import { M } from '@/design-system/stories-helpers/scene/members'\ndemoPersonPhoto('Julia Shen', 48)")] }, [A, '「Julia Shen」與「林雅婷」同一張臉 img=44']],
     ['名冊沒有的名字 → 紅', { rosterSource: rosterOk, cardSource: card, files: [story('a.stories.tsx', "demoPersonPhoto('Nobody Here', 48)")] }, [A, '「Nobody Here」不在照片名冊']],
     ['尺寸超過 1000 → 紅', { rosterSource: rosterOk, cardSource: card, files: [story('a.stories.tsx', "demoPersonPhoto('Ada Chen', 1200)")] }, [A, '「Ada Chen」尺寸 1200 超出 1–1000']],
     // Avatar 元件自己的頁 2026-11-15 起不再豁免(A14;出處見檔頭「範圍」):寫死照片照樣紅;圖片失敗的示範網址不是 pravatar,照樣綠

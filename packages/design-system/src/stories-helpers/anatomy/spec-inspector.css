@@ -1,0 +1,15 @@
+/* 住在自己的檔:它排的是元件預覽的寬度,不是說明文字;document.css 只放說明文字的樣式(user-review-page.mjs 照這條判要不要給人看)。 */
+/* ── 設計規格頁的「元件檢閱器」:左邊預覽與藍圖、右邊量值面板 ──
+   並排要 600px 以上才放得下;窄於 768 改成上下排、各佔滿寬,不把整頁撐寬。768 以上的樣子由各頁自己的 class 決定,這裡不碰。
+   直屬子節點多寫一次選擇器,才蓋得過各頁左欄自己的 min-w-[…]。 */
+@utility spec-inspector {
+  @variant max-md {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    & > *:nth-child(n) {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
+}

@@ -18,7 +18,7 @@ TABLE="$SCRIPT_DIR/fixtures/deny-norm/cases.json"
 DENY_FILE="$SCRIPT_DIR/../../adapters/claude-settings-base.json"
 [ -x "$HOOK" ] || { echo "FATAL: hook not executable"; exit 1; }
 
-TMP_ROOT=$(mktemp -d)
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ] || { echo "❌ mktemp -d failed(TMP_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_ROOT"' EXIT
 

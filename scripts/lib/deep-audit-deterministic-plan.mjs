@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
+import { globToRegExp } from '../../infra/governance/lib/managed-repository-ownership.mjs'
 import {
   digestInventorySelection,
   sha256,
@@ -10,7 +11,6 @@ import {
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_REPO_ROOT = resolve(SCRIPT_ROOT, '..')
-export const DEFAULT_DETERMINISTIC_PLAN_PATH = resolve(SCRIPT_ROOT, 'data/deep-audit-deterministic-plan.json')
 const DEFAULT_SCHEMA_PATH = resolve(SCRIPT_ROOT, 'schemas/deep-audit-deterministic-plan.schema.json')
 export const DETERMINISTIC_CAPABILITY_ORDER = Object.freeze(['local', 'build', 'network', 'published-release'])
 export const NETLIFY_LIVE_UNOBSERVED_REASON = 'NETLIFY_LIVE_CREDENTIAL_REFERENCE_ABSENT'
@@ -49,26 +49,8 @@ function expandBraces(pattern) {
   return choices.flatMap((choice) => expandBraces(`${pattern.slice(0, match.index)}${choice}${pattern.slice(match.index + match[0].length)}`))
 }
 
-function globRegExp(pattern) {
-  let source = '^'
-  for (let index = 0; index < pattern.length; index += 1) {
-    const char = pattern[index]
-    if (char === '*') {
-      if (pattern[index + 1] === '*') {
-        index += 1
-        if (pattern[index + 1] === '/') {
-          index += 1
-          source += '(?:.*/)?'
-        } else source += '.*'
-      } else source += '[^/]*'
-    } else if (char === '?') source += '[^/]'
-    else source += char.replace(/[|\\{}()[\]^$+?.]/g, '\\$&')
-  }
-  return new RegExp(`${source}$`)
-}
-
 export function matchesDeterministicCoveragePattern(path, pattern) {
-  return expandBraces(pattern).some((expanded) => globRegExp(expanded).test(path))
+  return expandBraces(pattern).some((expanded) => globToRegExp(expanded).test(path))
 }
 
 function validateCommandArgv(command, repoRoot, packageScripts) {

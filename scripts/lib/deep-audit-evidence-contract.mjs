@@ -2104,34 +2104,6 @@ export function buildDeepAuditEvidenceEnvelope({
   return envelope
 }
 
-export function writeDeepAuditEvidenceEnvelope({
-  repoRoot = process.cwd(),
-  explicitRoot = null,
-  relativePath,
-  envelope,
-} = {}) {
-  if (process.env.GOVERNANCE_READ_ONLY === '1') fail('GOVERNANCE_READ_ONLY forbids evidence writes')
-  const active = loadActiveDeepAuditRun({ repoRoot, explicitRoot, requireCurrent: true })
-  if (['deep-audit-judgment', 'deep-audit-component-a1b'].includes(envelope?.evidenceKind)) {
-    fail('model evidence must be published atomically with its content-addressed transcript')
-  }
-  validateDeepAuditEvidenceEnvelope(envelope, {
-    manifest: active.manifest,
-    manifestSha256: active.manifestSha256,
-    relativePath,
-    requireCurrentEnvironment: true,
-    repoRoot: active.repository,
-  })
-  const safePath = safeRelativePath(relativePath, 'evidence relativePath')
-  const target = prepareRuntimeEvidenceFile({
-    repoRoot: active.repository,
-    explicitRoot,
-    relativePath: `deep-audit/runs/${active.manifest.runId}/${safePath}`,
-  })
-  writeExclusive(target, Buffer.from(`${stableStringify(envelope, 2)}\n`), 'deep-audit evidence')
-  return { path: target, envelope }
-}
-
 /**
  * Publish one producer's complete receipt set after validating and staging
  * every item. A new category uses one directory rename. Deterministic profiles

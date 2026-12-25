@@ -29,7 +29,7 @@
 // meta.json `layout`; list it with `filmcheck.py layout` (references/capture.md, "產品的錯"). CAPTURE_LAYOUT=0 skips
 // it (meta.layout.off; filmcheck layout then exits 2, not checked): only to prove the check does not change a frame
 // (capture the same take with and without it, compare the frames).
-// The pure helpers (animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
+// The pure helpers (animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls,
 // animatedImage) are exported for scripts/tests/test_capture_selfclock.cjs, judgeLayout for
 // scripts/tests/test_layout_check.cjs; requiring this file does not capture.
 const fs = require('fs');
@@ -53,7 +53,8 @@ const CARET_BLINK_MS = 500;
 // goes on from where it is, not from where it would be had it always run at that speed.
 function animClock() {
   const st = new WeakMap();
-  const timeAt = (s, t) => (s.held || !s.rate ? s.c0 : s.c0 + (t - s.t0) * s.rate);
+  // t < t0: a cutout taken between frames looks at an animation that starts with the next one
+  const timeAt = (s, t) => (s.held || !s.rate || t < s.t0 ? s.c0 : s.c0 + (t - s.t0) * s.rate);
   return {
     timeAt,
     get: (a) => st.get(a),
@@ -71,6 +72,26 @@ function animClock() {
       Object.assign(s, patch);
     },
     drop(a) { st.delete(a); },
+  };
+}
+
+// From which virtual time a change the product makes counts: the frame being prepared, not the moment of the call. What
+// the product does in a callback Chromium dispatches on real time (ResizeObserver, IntersectionObserver, scroll,
+// animationend, a queued task) lands before the next page.clock.runFor, somewhere inside it, or while the frame is
+// shot. At the moment of the call that was up to a frame of difference between two captures of the same take
+// (2026-12-22, a marker play()ed from a ResizeObserver, 8 captures: 2.6 px or 0 at frame 5, 2.6 px apart to the end).
+// It is also when Chromium starts it: play() is pending until the next frame (Web Animations "pending animation event").
+//   synced(t)  the page was put on frame time t: until next() a call counts from t
+//   next(ms)   that frame is on disk and the next one is ms away: a call counts from there, however late it lands
+//   caretAt()  the caret restarts on the action's own time, which is the time of the last frame; inside runFor on at()
+function frameClock(now) {
+  let last = null, frameAt = -Infinity;
+  const at = () => Math.max(frameAt, now());
+  return {
+    at,
+    caretAt: () => (now() === last ? last : at()),
+    synced(t) { last = frameAt = t; },
+    next(ms) { frameAt = now() + ms; },
   };
 }
 
@@ -207,7 +228,9 @@ function pageSide({ fix, blinkMs }, lib) {
   const now = () => performance.now(); // looked up on each call: page.clock may install after this script
   const animStart = new WeakMap(); // the SELF_CLOCK_FIX=0 rule
   const clock = lib.animClock();
-  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, now) : null;
+  const frameTime = lib.frameClock(now);
+  window.__nextFrame = frameTime.next;
+  const AO = fix && window.Animation ? lib.hookAnimations(Animation.prototype, clock, frameTime.at) : null;
   const cssHeld = (a) => {
     if (!window.CSSAnimation || !(a instanceof CSSAnimation) || !a.effect || !a.effect.target) return null;
     try {
@@ -306,6 +329,15 @@ function pageSide({ fix, blinkMs }, lib) {
     if (!a) return null;
     if (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && TEXT_TYPES.has((a.getAttribute('type') || '').toLowerCase()))) {
       if (a.readOnly || a.disabled) return null;
+      // email and number inputs read null for both (HTML: selectionStart does not apply): whether a range is selected
+      // there is read from the document selection, 'Range' while it is and 'Caret' once collapsed (HeadlessChrome,
+      // 2026-12-18, for select(), Shift+Arrow and select-all; isCollapsed reads true either way). null === null took
+      // every selection there for none and reported a blinking caret over the selected text
+      if (a.selectionStart === null) {
+        const root = a.getRootNode();
+        const sel = (root.getSelection && root.getSelection()) || document.getSelection();
+        return sel && sel.type === 'Range' ? null : a;
+      }
       return a.selectionStart === a.selectionEnd ? a : null;
     }
     if (a.isContentEditable) {
@@ -315,10 +347,23 @@ function pageSide({ fix, blinkMs }, lib) {
     }
     return null;
   };
-  let caretAnim = null, caretEl = null, caretT0 = 0;
+  // where the caret stands: its element and the collapsed selection in it (Chromium restarts the blink on every change).
+  // email and number inputs do not expose it (HTML: selectionStart does not apply to them and reads null): their value
+  // stands in (a value set from script moves the caret), and an action that can move the caret there restarts it
+  // (caretPoll(true): a press, a key that moves the caret)
+  const caretPlace = (el) => {
+    if (!el) return null;
+    if (!el.isContentEditable) return el.selectionStart === null ? [el, 'value', el.value] : [el, null, el.selectionStart];
+    const root = el.getRootNode();
+    const sel = (root.getSelection && root.getSelection()) || document.getSelection();
+    return sel && sel.rangeCount ? [el, sel.focusNode, sel.focusOffset] : [el, null, -1];
+  };
+  const samePlace = (a, b) => a === b || (!!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]);
+  let caretAnim = null, caretEl = null, caretT0 = 0, caretAt = null;
   const caretRestart = () => {
     if (!caretSheet) return;
     const el = caretHost();
+    caretAt = caretPlace(el);
     if (caretAnim) { try { caretAnim.cancel(); } catch (e) {} caretAnim = null; }
     caretEl = el;
     if (!el) return;
@@ -328,7 +373,7 @@ function pageSide({ fix, blinkMs }, lib) {
         [{ caretColor: on, offset: 0 }, { caretColor: on, offset: 0.5 }, { caretColor: 'transparent', offset: 0.5 }, { caretColor: 'transparent', offset: 1 }],
         { duration: 2 * blinkMs, iterations: Infinity },
       );
-      caretT0 = now();
+      caretT0 = frameTime.caretAt();
       clock.ensure(caretAnim, caretT0, { ct: 0, rate: 1, held: false }); // it starts at the event, not the next frame
     } catch (e) { caretAnim = null; }
   };
@@ -342,10 +387,32 @@ function pageSide({ fix, blinkMs }, lib) {
     }
     return visibleRect(el);
   };
+  // The moment the blink restarts is the virtual time of what moved the caret, never the moment Chromium happens to
+  // dispatch an event about it. focusin / focusout / input are dispatched inside the action itself (a key, a click, the
+  // product's focus()): restarted after the event, on its virtual time (a 0 ms page.clock timer runs before the next
+  // frame). selectionchange and select are not listened to: Chromium queues them as tasks of their own, run on real time
+  // either before the next page.clock.runFor or inside it, where the clock yields to the event loop after each timer and
+  // gives a 0 ms timer made there +1 ms. take_layout_readonly.cjs types its last key exactly 500 ms (30 frames) before
+  // frame 76, so that 1 ms decided, run by run, whether the caret was on there (CI run 50126798998: on in two captures,
+  // off in two; locally a few ms of real-time wait between the key and the next frame flips it the same way). A change
+  // no such event reports (an arrow key, a click inside the focused field, the product moving the selection) is found
+  // by caretPoll comparing where the caret stands: capture.cjs calls it right after each of its input actions, on that
+  // action's virtual time, and every frame runs it (the product's own moves restart at the next frame: on virtual time,
+  // at most one frame after Chromium). In an email or number input, where the caret position cannot be read, the
+  // capture's press (down) and keys that move the caret (arrows, Home, End, PageUp, PageDown) restart it on their
+  // virtual time (moved), and a value the product sets restarts it at the next frame; the product moving the caret
+  // there without changing the value is not seen. scripts/tests/self_clocked.sh holds it to that: the caret goes off
+  // exactly 30 frames after the action, also with a selectionchange sent 5 ms after the last key, and after ArrowLeft
+  // in a text and in an email input.
+  const caretPoll = (moved) => {
+    if (!caretSheet) return;
+    const place = caretPlace(caretHost());
+    if (!samePlace(place, caretAt) || (caretEl && !caretAnim) || (moved && place && place[1] === 'value')) caretRestart();
+  };
+  window.__caretPoll = caretPoll;
   if (caretSheet) {
-    // after the event, on the event's virtual time (a 0 ms page.clock timer runs before the next frame)
     const later = () => setTimeout(caretRestart, 0);
-    for (const type of ['focusin', 'focusout', 'input', 'select', 'selectionchange']) document.addEventListener(type, later, true);
+    for (const type of ['focusin', 'focusout', 'input']) document.addEventListener(type, later, true);
   }
 
   // ── smooth scrolling on virtual time: the scroll is done instantly to learn where it ends, put back, then
@@ -378,7 +445,7 @@ function pageSide({ fix, blinkMs }, lib) {
   let scrollDriven = false;
   const stepScrolls = (t) => {
     for (const [b, s] of scrolls) {
-      const p = s.dur > 0 ? Math.min(1, (t - s.t0) / s.dur) : 1;
+      const p = s.dur > 0 ? Math.min(1, Math.max(0, t - s.t0) / s.dur) : 1;
       const e = scrollEase(p);
       setXY(b, s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e);
       if (p >= 1) scrolls.delete(b);
@@ -389,7 +456,7 @@ function pageSide({ fix, blinkMs }, lib) {
     const before = boxes.map((b) => [b, getXY(b)]);
     for (const b of boxes) scrolls.delete(b); // a new scroll replaces one in flight, starting from where it is
     perform();
-    const t = now();
+    const t = frameTime.at();
     for (const [b, [x0, y0]] of before) {
       const [x1, y1] = getXY(b);
       if ((x1 === x0 && y1 === y0) || !isSmooth(b, behavior)) continue;
@@ -539,6 +606,7 @@ function pageSide({ fix, blinkMs }, lib) {
 
   window.__syncAnims = () => {
     const t = now();
+    frameTime.synced(t);
     const out = { t, live: [], notes: [] };
     if (fix && scans++ % 30 === 0) scanInlineImages([document, ...roots]);
     if (fix) {
@@ -547,7 +615,7 @@ function pageSide({ fix, blinkMs }, lib) {
       if (rafQ.size && t - rafLast >= P / 2) rafFlush(t);
       rafArm();
       if (scrolls.size) stepScrolls(t);
-      if (caretSheet && (caretHost() !== caretEl || (caretEl && !caretAnim))) caretRestart(); // a change the events missed
+      caretPoll(); // a change no event reported (above)
       roots = roots.filter((r) => r.host && r.host.isConnected);
     }
     const scopes = [document, ...roots];
@@ -668,6 +736,39 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
   // ascent + descent is ~1.45 em) leaves ~69 % of the glyph box inside and is not a cut
   const LINE_IN = 0.6;
   const what = (t, i) => `${els[i].n} "${t.s}"`;
+  // the ancestors whose overflow can hide a container's content, nearest first (steps 2 and 3 share it). An absolutely
+  // positioned box escapes the overflow of the static ancestors below its containing block; a fixed one escapes them
+  // all (unless an ancestor is transformed: then that ancestor is its containing block)
+  const clipAncestors = (c) => {
+    const out = [];
+    if (els[c].pos === 'fixed') return out;
+    let needCB = els[c].pos === 'absolute';
+    for (let a = els[c].p; a >= 0; a = els[a].p) {
+      const e = els[a];
+      const positioned = e.pos !== 'static' || e.tf;
+      if (needCB && !positioned) continue;
+      if (clips(e.ox) || clips(e.oy)) out.push(a);
+      if (e.pos === 'fixed' && !e.tf) break;
+      needCB = e.pos === 'absolute' ? true : positioned ? false : needCB;
+    }
+    return out;
+  };
+  // what of a text's lines the viewer can see: each line cut to its own box and to every ancestor that clips it
+  // (hidden, clip, or a scrolling one: rows scrolled out of a list are not on screen), per clipping axis
+  const seenLines = (t, c) => {
+    const boxes = [c, ...clipAncestors(c)].filter((i) => clips(els[i].ox) || clips(els[i].oy));
+    const out = [];
+    for (const l of t.lines) {
+      let x0 = l[0], y0 = l[1], x1 = right(l), y1 = bottom(l);
+      for (const i of boxes) {
+        const b = els[i].b;
+        if (clips(els[i].ox)) { x0 = Math.max(x0, b[0]); x1 = Math.min(x1, right(b)); }
+        if (clips(els[i].oy)) { y0 = Math.max(y0, b[1]); y1 = Math.min(y1, bottom(b)); }
+      }
+      if (x1 > x0 && y1 > y0) out.push([x0, y0, x1 - x0, y1 - y0]);
+    }
+    return out;
+  };
   const add = (level, kind, w, r, detail) => out.push({ level, kind, what: w, r, ...(detail ? { detail } : {}) });
 
   const shown = [];
@@ -696,43 +797,37 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
       break;
     }
     if (reported || own.some(([, o]) => scrolls(o))) continue;
-    // 2. the ancestors that clip it. An absolutely positioned box escapes the overflow of the static ancestors below
-    //    its containing block; a fixed one escapes them all (unless an ancestor is transformed); content of a
-    //    scrolling ancestor is meant to be scrolled to.
-    if (els[c].pos === 'fixed') continue;
-    let needCB = els[c].pos === 'absolute';
-    for (let a = els[c].p; a >= 0; a = els[a].p) {
+    // 2. the ancestors that clip it (clipAncestors); content of a scrolling ancestor is meant to be scrolled to.
+    for (const a of clipAncestors(c)) {
       const e = els[a];
-      const positioned = e.pos !== 'static' || e.tf;
-      if (needCB && !positioned) continue;
       if (scrolls(e.ox) || scrolls(e.oy)) break;
-      if (clips(e.ox) || clips(e.oy)) {
-        const vis = t.lines.reduce((s, l) => s + lineIn(l, e.b), 0);
-        const inX = insideX(t.b, e.b);
-        if (vis > 0 && inX > 0) { // partly inside: cut. Wholly outside: hidden on purpose (an off-screen slide)
-          const cutX = clips(e.ox) && pastX(t.b, e.b) > TOL;
-          const cutY = clips(e.oy) && t.lines.some((l) => lineIn(l, e.b) < LINE_IN);
-          if (cutX || cutY) {
-            add('error', 'clipped', what(t, c), t.b, `cut off by ${e.n}${cutX ? `: ${pastX(t.b, e.b).toFixed(1)} px past it` : ': a line outside it'}`);
-            break;
-          }
-        } else break;
+      const vis = t.lines.reduce((s, l) => s + lineIn(l, e.b), 0);
+      const inX = insideX(t.b, e.b);
+      if (!(vis > 0 && inX > 0)) break; // wholly outside: hidden on purpose (an off-screen slide)
+      const cutX = clips(e.ox) && pastX(t.b, e.b) > TOL; // partly inside: cut
+      const cutY = clips(e.oy) && t.lines.some((l) => lineIn(l, e.b) < LINE_IN);
+      if (cutX || cutY) {
+        add('error', 'clipped', what(t, c), t.b, `cut off by ${e.n}${cutX ? `: ${pastX(t.b, e.b).toFixed(1)} px past it` : ': a line outside it'}`);
+        break;
       }
-      if (e.pos === 'fixed' && !e.tf) break;
-      needCB = e.pos === 'absolute' ? true : positioned ? false : needCB;
     }
   }
 
   // 3. texts on top of each other, within the same layer (a popover, a menu, a sticky header or a badge is its own
-  //    layer: lying over the page is what it is for)
+  //    layer: lying over the page is what it is for), counting only what the viewer sees of each line (seenLines: an
+  //    ellipsis cut by its cell, or a row scrolled under a list's edge, is not on top of the text next to it)
   const layerOf = (i) => { for (let a = i; a >= 0; a = els[a].p) if (['absolute', 'fixed', 'sticky'].includes(els[a].pos)) return a; return -1; };
-  const items = shown.map(({ t, c }) => ({ t, c, layer: layerOf(c) })).sort((x, y) => x.t.b[1] - y.t.b[1]);
+  const items = shown.map(({ t, c }) => {
+    const lines = seenLines(t, c);
+    const top = lines.length ? Math.min(...lines.map((l) => l[1])) : 0, end = lines.length ? Math.max(...lines.map(bottom)) : 0;
+    return { t, c, lines, top, end, layer: layerOf(c) };
+  }).filter((x) => x.lines.length).sort((x, y) => x.top - y.top);
   for (let i = 0; i < items.length; i++) {
     const A = items[i];
-    for (let j = i + 1; j < items.length && items[j].t.b[1] < bottom(A.t.b); j++) {
+    for (let j = i + 1; j < items.length && items[j].top < A.end; j++) {
       const B = items[j];
       if (A.layer !== B.layer) continue;
-      const hit = A.t.lines.some((la) => B.t.lines.some((lb) => {
+      const hit = A.lines.some((la) => B.lines.some((lb) => {
         const ix = Math.min(right(la), right(lb)) - Math.max(la[0], lb[0]);
         const iy = Math.min(bottom(la), bottom(lb)) - Math.max(la[1], lb[1]);
         return ix > 4 && iy > 0.5 * Math.min(la[3], lb[3]) && ix * iy > 0.3 * Math.min(la[2] * la[3], lb[2] * lb[3]);
@@ -757,7 +852,7 @@ function judgeLayout(facts, { pageErrors = [], consoleErrors = [] } = {}) {
 }
 
 async function main() {
-  const { chromium } = require('playwright');
+  const { launchChromium } = require('./playwright_launch.cjs'); // the one place that picks the Playwright; init_project.sh copies it next to this file (BL-613)
   const [takeArg, outRoot] = process.argv.slice(2);
   const takePath = fs.existsSync(takeArg) ? path.resolve(takeArg) : path.resolve(__dirname, 'takes', takeArg + '.cjs');
   const name = path.basename(takePath, '.cjs');
@@ -773,7 +868,7 @@ async function main() {
   const dir = path.join(outRoot, name);
   fs.rmSync(dir, { recursive: true, force: true }); // never mix frames from an earlier run
   fs.mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 1, timezoneId: cfg.timezone, locale: cfg.locale });
   const t0 = new Date(take.time || cfg.time);
   // freeze: from the first document on, time only moves when we advance it (no wall-clock leakage). Paused before any
@@ -794,7 +889,7 @@ async function main() {
     await browser.close();
     process.exit(1);
   }
-  const lib = `{ ${[animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
+  const lib = `{ ${[animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage].map((f) => `${f.name}: ${f}`).join(', ')} }`;
   await page.addInitScript({ content: `(${pageSide})(${JSON.stringify({ fix: FIX, blinkMs: CARET_BLINK_MS })}, ${lib});` });
   const cdp = await context.newCDPSession(page);
 
@@ -864,12 +959,17 @@ async function main() {
     return out;
   }
 
-  let tBase = null;
+  // the frame just taken is done: what the product does from here on counts from the next one (frameClock)
+  const nextFrame = (ms) => (FIX ? Promise.all(page.frames().map((f) => f.evaluate((n) => window.__nextFrame && window.__nextFrame(n), ms).catch(() => {}))) : null);
+  const advance = async (ms) => { await nextFrame(ms); await page.clock.runFor(ms); return syncAll(); };
+  const frameMs = () => Math.floor(carry + 1000 / FPS);
+
+  let timeBase = null;
   const liveOpen = new Map();
   function trackLive(items) {
     const here = new Set();
     for (const it of items) {
-      const t0 = it.t0 === undefined ? undefined : Math.round((it.t0 - tBase) * 100) / 100;
+      const t0 = it.t0 === undefined ? undefined : Math.round((it.t0 - timeBase) * 100) / 100;
       const key = `${it.k}|${it.r.join(',')}|${t0 === undefined ? '' : t0}`;
       if (here.has(key)) continue;
       here.add(key);
@@ -887,15 +987,21 @@ async function main() {
     carry -= step;
     await page.clock.runFor(step);
     const s = await syncAll();
-    if (tBase === null) tBase = s.t ?? 0;
+    if (timeBase === null) timeBase = s.t ?? 0;
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DPR } });
     fs.writeFileSync(path.join(dir, `f${String(frame).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64'));
     meta.frames.push([Math.round(mouse.x * 10) / 10, Math.round(mouse.y * 10) / 10, mouse.down ? 1 : 0, mouse.visible ? 1 : 0]);
-    meta.t.push(s.t === null ? null : Math.round((s.t - tBase) * 100) / 100);
+    meta.t.push(s.t === null ? null : Math.round((s.t - timeBase) * 100) / 100);
     trackLive(s.live);
     frame++;
+    await nextFrame(frameMs());
   }
 
+  // right after each input action, on its virtual time: where the caret went (pageSide caretPoll; not from the
+  // selectionchange event, which Chromium dispatches on real time). moved: the action can move the caret (a press, a key
+  // in CARET_KEYS), which counts where its position cannot be read (email and number inputs)
+  const CARET_KEYS = /(^|\+)(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/;
+  const caretPoll = (moved = false) => (FIX ? Promise.all(page.frames().map((f) => f.evaluate((m) => window.__caretPoll && window.__caretPoll(m), moved).catch(() => {}))) : null);
   const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   const ctx = {
     page, VIEW,
@@ -903,15 +1009,16 @@ async function main() {
       await page.goto(cfg.base + hash, { waitUntil: 'domcontentloaded' });
       await page.waitForLoadState('networkidle');
       // let the app boot on virtual time (no frames recorded)
-      for (let i = 0; i < settleMs / 100; i++) { await page.clock.runFor(100); await syncAll(); }
+      for (let i = 0; i < settleMs / 100; i++) await advance(100);
+      await nextFrame(frameMs());
       await page.evaluate(() => document.fonts.ready);
     },
-    async settle(ms) { for (let i = 0; i < ms / 50; i++) { await page.clock.runFor(50); await syncAll(); } },
+    async settle(ms) { for (let i = 0; i < ms / 50; i++) await advance(50); await nextFrame(frameMs()); },
     // a mark also runs the layout check (await it to be sure it has finished; it is read only either way)
     mark(k) { meta.marks[k] = frame; return checkLayout(k); },
     async hold(n) { for (let i = 0; i < n; i++) await shoot(); },
     showCursor(v = true) { mouse.visible = v; },
-    async place(x, y) { mouse.x = x; mouse.y = y; await page.mouse.move(x, y); },
+    async place(x, y) { mouse.x = x; mouse.y = y; await page.mouse.move(x, y); await caretPoll(); },
     // The drawn cursor travels smoothly; the real pointer stays put and lands on the target only at the end, so
     // nothing it passes over gets hovered (no reaction toolbars, no row highlights). Use this by default.
     // At the start the real pointer is parked outside the page, so the element it rested on loses its hover as
@@ -922,7 +1029,7 @@ async function main() {
       for (let i = 1; i <= n; i++) {
         const u = e(i / n);
         mouse.x = x0 + (x - x0) * u; mouse.y = y0 + (y - y0) * u;
-        if (i === n) await page.mouse.move(x, y);
+        if (i === n) { await page.mouse.move(x, y); await caretPoll(); }
         await shoot();
       }
     },
@@ -934,16 +1041,17 @@ async function main() {
         const u = e(i / n);
         mouse.x = x0 + (x - x0) * u; mouse.y = y0 + (y - y0) * u;
         await page.mouse.move(mouse.x, mouse.y);
+        await caretPoll();
         await shoot();
       }
     },
-    async down() { mouse.down = true; await page.mouse.down(); },
-    async up() { mouse.down = false; await page.mouse.up(); },
+    async down() { mouse.down = true; await page.mouse.down(); await caretPoll(true); },
+    async up() { mouse.down = false; await page.mouse.up(); await caretPoll(); },
     async click(holdFrames = 6) { await ctx.down(); await ctx.hold(3); await ctx.up(); await ctx.hold(holdFrames); },
     async type(text, framesPerChar = 3) {
-      for (const ch of text) { await page.keyboard.type(ch); await ctx.hold(framesPerChar); }
+      for (const ch of text) { await page.keyboard.type(ch); await caretPoll(); await ctx.hold(framesPerChar); }
     },
-    async press(key) { await page.keyboard.press(key); },
+    async press(key) { await page.keyboard.press(key); await caretPoll(CARET_KEYS.test(key)); },
     // element cut-out at capture scale (PNG), for collage / graphic use in the edit
     async cutout(cname, box, radius = 0) {
       await syncAll();
@@ -951,6 +1059,7 @@ async function main() {
       fs.mkdirSync(cdir, { recursive: true });
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: box.x, y: box.y, width: box.width, height: box.height, scale: DPR } });
       fs.writeFileSync(path.join(cdir, cname + '.png'), Buffer.from(data, 'base64'));
+      await nextFrame(frameMs());
       const idx = path.join(cdir, 'index.json');
       const all = fs.existsSync(idx) ? JSON.parse(fs.readFileSync(idx, 'utf8')) : {};
       all[cname] = { w: box.width, h: box.height, radius };
@@ -991,5 +1100,5 @@ async function main() {
     seen.size ? `\n${name}: ${seen.size} SELF-CLOCKED item(s) not on virtual time (meta.json selfClocked) — run filmcheck.py cadence on this take` : '');
   await browser.close();
 }
-module.exports = { animClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage, layoutFacts, judgeLayout, LAYOUT_TOLERANCE_PX };
+module.exports = { animClock, frameClock, hookAnimations, syncAnimationTime, legacyAnimationTime, inlineImageUrls, animatedImage, layoutFacts, judgeLayout, LAYOUT_TOLERANCE_PX };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

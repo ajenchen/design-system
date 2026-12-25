@@ -96,11 +96,15 @@ function compareNameLists(a: string[], b: string[]): number {
   return a.length - b.length
 }
 
-/** 日期值 → 毫秒;空值 / 解析不了 = NaN */
+/**
+ * 日期值 → 毫秒;空值 / 解析不了 = NaN。日期欄的排序與篩選(`../filter-tree.ts`)都用這一支讀值。
+ * 只有日期的字串照當地那一天 00:00 讀,跟日期格顯示的同一天(DatePicker 的值是當地時間);直接 `new Date('2026-06-01')` 是 UTC 午夜,
+ * 美洲時區會變成前一天、台灣時區會排在同一天早上 8 點以前的值後面。
+ */
 export function dateSortKey(value: unknown): number {
   if (value instanceof Date) return value.getTime()
   if (typeof value === 'number') return value
-  if (typeof value === 'string' && value !== '') return new Date(value).getTime()
+  if (typeof value === 'string' && value !== '') return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value).getTime()
   return Number.NaN
 }
 

@@ -1,8 +1,6 @@
 #!/bin/bash
 # inject_deploy_url_after_push.sh — UserPromptSubmit + PostToolUse: 偵測 git push 後自動 inject deploy URL
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**回報 Netlify deploy preview 連結**(`deploy-preview-<PR>--<site>.netlify.app`)給 user 檢視」 sha:1ffdd375ce9c
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**回報 Netlify deploy preview 連結**(`deploy-preview-<PR>--<site>.netlify.app`)給 user 檢視」
 #
 # Per user verbatim 2026-05-26:「完成部署之後都應該自動回吐部署的連結,每次必定自動回,不論是現在這個 session 還是其他的」
 # Per user verbatim 2026-05-27:「不管在任何 repo,只要有部署東西到 netlify 上不管是否是 production 都應該要提供連結」
@@ -23,8 +21,6 @@
 #   - Netlify CLI-linked (.netlify/state.json + scripts/deploy-url.mjs) → 直接 script 抓 URL
 #   - Netlify dashboard-linked (netlify.toml + branch deploys) → 用 git remote 推導 site name
 #   - GitHub Pages (.github/workflows/*.yml 含 pages.yml OR ci.yml deploy-pages) → 推導 GH Pages URL
-#
-# 對齊:canonical codex-collab skill PostToolUse pattern
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: deploy URL hook directory is unavailable\n' >&2
@@ -38,7 +34,7 @@ source "$HOOK_DIR/_log-fire.sh" 2>/dev/null && log_hook_fire
 
 set -uo pipefail
 governance_hook_load_input
-governance_hook_require_commands grep git sed awk cut tail
+governance_hook_require_commands grep git sed awk tr tail
 EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""') \
   || governance_hook_integrity_fail 'deploy URL event could not be decoded'
 TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""') \
@@ -64,7 +60,7 @@ fi
 
 ACTIVE_PROVIDER="${GOVERNANCE_PROVIDER:-${GOVERNANCE_SELF_PROVIDER:-}}"
 provider_contract_available() {
-  printf '%s' "$ACTIVE_PROVIDER" | grep -qE '^[a-z][a-z0-9-]*$' || return 1
+  grep -qE '^[a-z][a-z0-9-]*$' <<<"$ACTIVE_PROVIDER" || return 1
 
   # A product hook may trust adapter bytes only when they are byte-for-byte the provider record in
   # the immutable manifest beside this shipped hook. An arbitrary direct-hook environment cannot
@@ -101,10 +97,26 @@ provider_contract_available || {
     "deploy URL provider contract is unavailable:${ACTIVE_PROVIDER:-<missing>}"
 }
 
-# Skip if push --delete (branch cleanup, not deploy)
-if grep -qE 'push\s+origin\s+--delete' <<<"$CMD"; then
-  exit 0
-fi
+# 刪遠端分支不是部署:`--delete` / `-d`(寫在 origin 前或後都算)、`origin :<branch>` 整段跳過。
+# 一條指令可以有好幾段 push(先刪舊的再推新的)→ 逐段判,取第一段「不是刪除」的當 PUSH_SEG;每一段都是刪除 → 不印。
+# 單獨一個 `:`(= 推所有同名分支)不是刪除。
+push_segment_deletes() { # push_segment_deletes <push 段>
+  local words refspecs
+  words=$(tr -d "\"'" <<<"$1" | tr -s '[:space:]' '\n')
+  grep -qE '^(--delete|-[fnquv]*d)$' <<<"$words" && return 0
+  refspecs=$(awk 'seen && !/^-/ && NF { print } $0 == "origin" { seen = 1 }' <<<"$words")
+  [ -n "$refspecs" ] || return 1
+  ! grep -qvE '^[+]?:.' <<<"$refspecs"
+}
+PUSH_SEGS=$(grep -oE "(^|[;&|(])[[:space:]]*${_ENVP}${_GITPRE}${_PUSHFLAGS}[[:space:]]+origin([[:space:]][^;&|]*)?" <<<"$CMD")
+PUSH_SEG=""
+while IFS= read -r _seg; do
+  [ -n "$_seg" ] || continue
+  if ! push_segment_deletes "$_seg"; then PUSH_SEG="$_seg"; break; fi
+done <<<"$PUSH_SEGS"
+[ -n "$PUSH_SEG" ] || exit 0
+# 同一段裡夾著要刪的(`origin :old main`)→ 拿掉,下面取分支名才不會取到被刪的那一支
+PUSH_SEG=$(sed -E "s/[[:space:]][\"']?[+]?:[^[:space:]]+//g" <<<"$PUSH_SEG")
 
 CWD=$(pwd)
 # 2026-06-07 fix:偵測「真實 working dir」作 deploy-target 偵測根,跨 repo push 不吐「錯 repo」URL
@@ -120,8 +132,7 @@ URLS_FOUND=""
 # 第一個 `origin X`。否則 `git fetch origin --quiet && git push origin main` 會誤抓 fetch 段的 `--quiet`
 # 當 branch → 推導 `--quiet--site` 404(此前 5 道 guard 都沒擋到,因 `--quiet` 全是合法 git ref 字元)。
 # 隔出 push 段(到下個 command 分隔 ; & | 為止)後,取 origin 後第一個 token。
-# PUSH_SEG 用同一 env/-C/flag-tolerant prefix 隔出 push 段(到下個分隔 ; & | 為止),再取 origin 後第一 token
-PUSH_SEG=$(grep -m 1 -oE "(^|[;&|(])[[:space:]]*${_ENVP}${_GITPRE}[^;&|]*" <<<"$CMD" | sed -n '1p')
+# PUSH_SEG 已在上面用同一 env/-C/flag-tolerant prefix 隔出(到下個分隔 ; & | 為止、跳過刪除分支的段),這裡取 origin 後第一 token
 BRANCH=$(grep -m 1 -oE 'origin[[:space:]]+[^[:space:]]+' <<<"$PUSH_SEG" | sed -n '1p' | awk '{print $2}')
 # origin 後第一個 token 是 flag(`git push origin --force` = 無顯式 branch)→ 清空走 current-branch fallback
 case "$BRANCH" in -*) BRANCH="" ;; esac
@@ -161,6 +172,39 @@ verify_url() {
   esac
 }
 
+# 網址後面那句狀態(空 = 沒命中)。範本的站預設要帳密(netlify/edge-functions/basic-auth.ts:帳密沒設或格式錯回 503、沒帶帳密回 401),
+# 所以「站存在」不能只認 200。401 / 503 只對使用者自己設定的網址算數:猜出來的候選回 401 可能是別人的站。
+site_state_note() { # site_state_note <verify_url 的結果>
+  case "$1" in
+    FAIL:401) printf '✅ 站在、要帳密(401)' ;;
+    FAIL:503) printf '⚠️ 站在、但回 503:多半是帳密沒設好 —— Netlify 環境變數 STORYBOOK_BASIC_AUTH(格式 user:password)沒設或格式錯;設好重新部署仍 503 就查 Netlify 狀態' ;;
+  esac
+}
+
+# origin 遠端 → REMOTE_HOST / REPO_KEY(<owner>/<repo>;GitLab 子群組是 <群組>/<子群組>/<repo>)。帳密與埠號拿掉,不帶進訊息。
+# 不是 github.com 的遠端推不出 Netlify / GitHub Pages 網址(OWNER 留空 = 不猜),只用使用者設定的那一個。
+read_origin_remote() {
+  local rest
+  GH_REMOTE=$(git -C "$CWD" remote get-url origin 2>/dev/null)
+  rest="${GH_REMOTE%/}"; rest="${rest%.git}"
+  local scheme=0
+  case "$rest" in *://*) scheme=1; rest="${rest#*://}" ;; esac
+  case "${rest%%/*}" in *@*) rest="${rest#*@}" ;; esac
+  REMOTE_HOST=$(printf '%s' "${rest%%[:/]*}" | tr '[:upper:]' '[:lower:]')
+  rest="${rest#"${rest%%[:/]*}"}"
+  [ "$scheme" = 1 ] && rest=$(sed -E 's|^:[0-9]+/|/|' <<<"$rest")
+  REPO_KEY="${rest#[:/]}"
+  OWNER=""; REPO=""
+  case "$REMOTE_HOST" in
+    github.com|www.github.com|ssh.github.com)
+      case "$REPO_KEY" in
+        */*/*) ;;
+        ?*/?*) OWNER="${REPO_KEY%%/*}"; REPO="${REPO_KEY#*/}" ;;
+      esac ;;
+  esac
+}
+read_origin_remote
+
 # v4 content sniff:check 200 URL 是 Storybook real deploy(not squat)
 # 用 Storybook hallmark patterns(sb-manager / sb-addons / @storybook/core title)
 is_storybook_deploy() {
@@ -190,11 +234,6 @@ fi
 # Detection 2:Netlify dashboard-linked(netlify.toml + no state.json)
 # v4:try multiple naming conventions + content sniff to filter squat URLs
 if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
-  GH_REMOTE=$(git -C "$CWD" remote get-url origin 2>/dev/null)
-  REPO_NAME=$(echo "$GH_REMOTE" | sed -E 's|.*/([^/.]+)(\.git)?$|\1|')
-  OWNER_REPO=$(echo "$GH_REMOTE" | sed -E 's|.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$|\1|')
-  OWNER=$(echo "$OWNER_REPO" | cut -d/ -f1)
-
   deploy_preferences_file() {
     local candidate="${GOVERNANCE_DEPLOY_TARGETS_FILE:-}" config_home="${XDG_CONFIG_HOME:-}"
     if [ -n "$candidate" ] && [ -f "$candidate" ] && [ ! -L "$candidate" ]; then
@@ -229,7 +268,8 @@ if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
   USER_OVERRIDE=""
   DEPLOY_PREFERENCES="$(deploy_preferences_file 2>/dev/null || true)"
   if [ -n "$DEPLOY_PREFERENCES" ]; then
-    USER_OVERRIDE=$(jq -r --arg key "$OWNER_REPO" '.[$key] // ""' "$DEPLOY_PREFERENCES" 2>/dev/null)
+    # 舊版在遠端不是 github.com 時把整串遠端網址當鍵,已經照那樣設定的照收
+    USER_OVERRIDE=$(jq -r --arg key "$REPO_KEY" --arg legacy "$GH_REMOTE" '.[$key] // .[$legacy] // ""' "$DEPLOY_PREFERENCES" 2>/dev/null)
   fi
   # Read package.json.name for setup-script convention
   PKG_NAME=""
@@ -239,15 +279,15 @@ if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
   CANDIDATES=""
   if [ -n "$USER_OVERRIDE" ]; then
     CANDIDATES="$USER_OVERRIDE"
-  else
+  elif [ -n "$OWNER" ]; then
     # Setup-script convention candidate(highest match rate for fork users following docs)
-    if [ -n "$OWNER" ] && [ -n "$PKG_NAME" ]; then CANDIDATES="$CANDIDATES https://${OWNER}-${PKG_NAME}.netlify.app"; fi
+    if [ -n "$PKG_NAME" ]; then CANDIDATES="$CANDIDATES https://${OWNER}-${PKG_NAME}.netlify.app"; fi
     # Netlify Import default(no setup script, manual dashboard import)
-    if [ -n "$OWNER" ] && [ -n "$REPO_NAME" ] && [ "$REPO_NAME" != "$PKG_NAME" ]; then
-      CANDIDATES="$CANDIDATES https://${OWNER}-${REPO_NAME}.netlify.app"
+    if [ "$REPO" != "$PKG_NAME" ]; then
+      CANDIDATES="$CANDIDATES https://${OWNER}-${REPO}.netlify.app"
     fi
     # Simple fallback
-    if [ -n "$REPO_NAME" ]; then CANDIDATES="$CANDIDATES https://${REPO_NAME}.netlify.app"; fi
+    CANDIDATES="$CANDIDATES https://${REPO}.netlify.app"
   fi
 
   REAL_URL=""; REAL_NOTE=""
@@ -255,14 +295,21 @@ if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
     # 2026-06-07 fix:優先「200 + Storybook content」;沒有則退「200(內容非 Storybook)」,
     # **不丟棄**已驗 200 的 candidate。anchor:apps/template 是真 product app(非 Storybook)→ 原
     # is_storybook_deploy 把活著的 200 deploy 誤當 squat 報「全 404」,違反 user「不管是否 production 都給連結」。
-    FALLBACK_URL=""
+    FALLBACK_URL=""; TRIED=""
     for candidate in $CANDIDATES; do
-      if [ "$(verify_url "$candidate")" = "OK" ]; then
+      STATE=$(verify_url "$candidate")
+      if [ "$STATE" = "OK" ]; then
         if is_storybook_deploy "$candidate"; then
           REAL_URL="$candidate"; REAL_NOTE="✅ verified 200 + Storybook content"; break
         elif [ -z "$FALLBACK_URL" ]; then
           FALLBACK_URL="$candidate"
         fi
+      elif [ -n "$USER_OVERRIDE" ] && [ -n "$(site_state_note "$STATE")" ]; then
+        REAL_URL="$candidate"; REAL_NOTE=$(site_state_note "$STATE"); break
+      else
+        TRIED="${TRIED}   ${candidate} 回 ${STATE#FAIL:}"
+        case "$STATE" in FAIL:401|FAIL:503) TRIED="${TRIED}(有站,但這個網址是猜的,未確認是不是這個 repo 的)" ;; FAIL:000) TRIED="${TRIED}(連不上)" ;; esac
+        TRIED="${TRIED}\n"
       fi
     done
     if [ -z "$REAL_URL" ] && [ -n "$FALLBACK_URL" ]; then
@@ -271,7 +318,16 @@ if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
     if [ -n "$REAL_URL" ]; then
       URLS_FOUND="${URLS_FOUND}🚀 Netlify PRODUCTION(${BRANCH}): ${REAL_URL}  ${REAL_NOTE}\n"
     else
-      URLS_FOUND="${URLS_FOUND}🚀 Netlify PRODUCTION URL 未驗 — tried: ${CANDIDATES// /, }\n   ⚠️ 全 404。需要 user 手動 share dashboard URL,OR 創 ${XDG_CONFIG_HOME:-$HOME/.config}/qijenchen-governance/deploy-targets.json(也可設 GOVERNANCE_DEPLOY_TARGETS_FILE):\n   {\"${OWNER_REPO}\": \"https://<actual-site>.netlify.app\"}\n"
+      if [ -n "$TRIED" ]; then
+        URLS_FOUND="${URLS_FOUND}🚀 Netlify PRODUCTION URL 未驗,逐一試過:\n${TRIED}"
+      else
+        URLS_FOUND="${URLS_FOUND}🚀 Netlify PRODUCTION URL 不知道:origin 遠端不是 github.com(或讀不到),不猜網址。\n"
+      fi
+      if [ -n "$USER_OVERRIDE" ]; then
+        URLS_FOUND="${URLS_FOUND}   網址來自 ${DEPLOY_PREFERENCES}:到 Netlify Dashboard 的 Deploys 核對站名與建置狀態。\n"
+      else
+        URLS_FOUND="${URLS_FOUND}   需要 user 手動 share dashboard URL,OR 創 ${XDG_CONFIG_HOME:-$HOME/.config}/qijenchen-governance/deploy-targets.json(也可設 GOVERNANCE_DEPLOY_TARGETS_FILE):\n   {\"${REPO_KEY}\": \"https://<actual-site>.netlify.app\"}\n"
+      fi
     fi
   else
     # Branch preview:always use `<branch>--<sitename>` pattern,but sitename unknown unless USER_OVERRIDE
@@ -288,12 +344,15 @@ if [ -z "$URLS_FOUND" ] && [ -f "$CWD/netlify.toml" ]; then
         TRUNCATED=1
       fi
       CANDIDATE="https://${BRANCH_SLUG}--${SITENAME}.netlify.app"
-      if [ "$(verify_url "$CANDIDATE")" = "OK" ]; then
+      STATE=$(verify_url "$CANDIDATE")
+      if [ "$STATE" = "OK" ]; then
         URLS_FOUND="${URLS_FOUND}🔍 Netlify PREVIEW(${BRANCH}): ${CANDIDATE}  ✅ verified 200\n"
+      elif [ -n "$(site_state_note "$STATE")" ]; then
+        URLS_FOUND="${URLS_FOUND}🔍 Netlify PREVIEW(${BRANCH}): ${CANDIDATE}  $(site_state_note "$STATE")\n"
       elif [ $TRUNCATED -eq 1 ]; then
         URLS_FOUND="${URLS_FOUND}⚠️ branch 名太長(『${BRANCH}』+ --${SITENAME} 超過 DNS 63 字元)→ Netlify 建不出預覽子網域;截斷版 ${CANDIDATE} 也未命中。可靠做法:縮短 branch 名(≤${BUDGET} 字元)重推,或合 main 後看正式站 https://${SITENAME}.netlify.app\n"
       else
-        URLS_FOUND="${URLS_FOUND}🔍 Netlify PREVIEW 推導: ${CANDIDATE}  ⚠️ 未命中(preview 未啟 / build pending / 此 branch 未啟 branch-deploy — 查 Netlify Dashboard Deploys)\n"
+        URLS_FOUND="${URLS_FOUND}🔍 Netlify PREVIEW 推導: ${CANDIDATE}  ⚠️ 未命中,回 ${STATE#FAIL:}(preview 未啟 / build pending / 此 branch 未啟 branch-deploy — 查 Netlify Dashboard Deploys)\n"
       fi
     else
       URLS_FOUND="${URLS_FOUND}🔍 Netlify PREVIEW(${BRANCH}) — sitename 未知;設 ${XDG_CONFIG_HOME:-$HOME/.config}/qijenchen-governance/deploy-targets.json(或 GOVERNANCE_DEPLOY_TARGETS_FILE)後 hook 可推 preview URL\n"
@@ -304,10 +363,6 @@ fi
 # Detection 3:GitHub Pages(.github/workflows/*.yml deploys to gh-pages OR uses actions/deploy-pages)
 if ls "$CWD/.github/workflows/"*.yml >/dev/null 2>&1; then
   if grep -l "actions/deploy-pages\|gh-pages\|github.io" "$CWD/.github/workflows/"*.yml >/dev/null 2>&1; then
-    GH_REMOTE=$(git -C "$CWD" remote get-url origin 2>/dev/null)
-    OWNER_REPO=$(echo "$GH_REMOTE" | sed -E 's|.*github\.com[:/]([^/]+/[^/.]+)(\.git)?$|\1|')
-    OWNER=$(echo "$OWNER_REPO" | cut -d/ -f1)
-    REPO=$(echo "$OWNER_REPO" | cut -d/ -f2)
     if [ -n "$OWNER" ] && [ -n "$REPO" ] && { [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; }; then
       CANDIDATE="https://${OWNER}.github.io/${REPO}/"
       VERIFY=$(verify_url "$CANDIDATE")
@@ -327,7 +382,14 @@ fi
 # 2026-05-29 ROOT-CAUSE FIX:PostToolUse hook 的純 stdout **不會**注入 AI context(只進 transcript)→
 # 原 `printf` 輸出讓 AI 看不到 URL → AI 每次 push 都沒 relay 給 user(user verbatim「部署完都沒給我 url」)。
 # 必須輸出 neutral governance context,再由 adapter 轉成 provider-native transport。
-MSG=$(printf '%b' "🚀 Deploy URLs auto-detected — RELAY 給 user(per user 2026-05-26「完成部署都自動回吐連結」+ 2026-05-27「不管 repo」):\n${URLS_FOUND}\n(AI:必須把上面 URL 貼給 user,不可省略)")
+# 推送當下推得出的網址 ≠ 線上已是這個 commit(Netlify 還在建置時 200 的是舊那份;2026-09-11 user 看的預覽落後兩個 commit 還回報「很卡」)。
+# repo 有 verify-preview-head.mjs(讀預覽站 build-info.json 比 HEAD)就要 AI 交連結前先跑;沒有這支工具的 repo 不印這句(BL-488 E-03,
+# 規則原本只住 governance/memory/reference_deploy_targets.md「交預覽連結給 user 之前必驗它是不是這個 commit」)。
+PREVIEW_HEAD_NOTE=""
+if [ -f "$CWD/scripts/tools/verify-preview-head.mjs" ]; then
+  PREVIEW_HEAD_NOTE="\n(叫 user 去看預覽之前先跑 \`node scripts/tools/verify-preview-head.mjs --wait=600\`:線上那份不是這個 commit 就照實說還在建置、附線上那份的 commit,不要說「你去看預覽」)"
+fi
+MSG=$(printf '%b' "🚀 Deploy URLs auto-detected — RELAY 給 user(per user 2026-05-26「完成部署都自動回吐連結」+ 2026-05-27「不管 repo」):\n${URLS_FOUND}\n(AI:必須把上面 URL 貼給 user,不可省略)${PREVIEW_HEAD_NOTE}")
 CONTEXT=$(jq -nc --arg ctx "$MSG" \
   '{governanceContext:{hookEventName:"PostToolUse",message:$ctx}}') \
   || governance_hook_integrity_fail 'deploy URL governance context could not be encoded'

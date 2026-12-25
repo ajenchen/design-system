@@ -1,18 +1,31 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「2. **Blur 時驗證**——使用者離開 field 後才顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「4. **Escape 取消**——回復原值，不觸發驗證。」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「5. **開始編輯時立即清除 error**——不論新輸入合法與否,只要欄位被編輯就移除 error 視覺」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「6. **Blur 時重新驗證**——離開欄位後重新判斷,如仍不合法則再次顯示 error」 sha:d20cd77adc76
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」 sha:6032ee7b175d
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」 sha:6032ee7b175d
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「1. **Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「2. **Blur 時驗證**——使用者離開 field 後才顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「4. **Escape 取消**——回復原值，不觸發驗證。」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「5. **開始編輯時立即清除 error**——不論新輸入合法與否,只要欄位被編輯就移除 error 視覺」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「6. **Blur 時重新驗證**——離開欄位後重新判斷,如仍不合法則再次顯示 error」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「7. **Submit 驗證全部**——點擊 submit 時對所有欄位執行驗證(不依賴個別 field 的 blur 狀態)。」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#可執行層 「**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「**停用、唯讀的欄位不驗**【AI 推導】:使用者改不了的欄位不能擋住送出。」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到別頁不問,改到一半的值要留著」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
+ * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26) 「說明包在自己的小元件或 `div` 裡,控件一樣接得到。」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
  *        (每一列見下方「判定表」):錯誤會顯示也會清掉、Escape 回原值、送出失敗時焦點只落在被送出那張表的第一個錯誤、
  *        打了不合法的值直接按下方的按鈕時,錯誤長出來不會把這一下 click 推離那顆按鈕;原生拖曳之後「按著」不會卡住。
- *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個 2026-10-01 修掉的根因(二十七個:hook 十二個 + 對話框 / 送出鈕焦點 / Toast 十五個,見下方
+ *   紅: 任一條不符 → 逐條點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個修掉的根因(hook、欄位自己的值與錯誤、一個 Field 放一組控件、對話框 / 送出鈕焦點 / Toast、設定表單,見下方
  *        「突變」與 MUTANTS),每個突變都必須**剛好**紅它負責的那幾條(多紅少紅都算量具不可信),契約列每一條都要被某個突變弄紅過。
  *   綠: 現行 hook 每條都量到且符合,且對照列(C2 剛掛載就空送出看得到錯誤、C3 第一張表的焦點搬家、
  *        C5 只清被編輯那欄、C6 改成仍不合法再離開錯誤回來、C9 reset 清空、C8b / C8c 那一下送出真的有跑驗證)
@@ -53,6 +66,25 @@
  *   R-return 受控、沒有 DialogTrigger 的 Dialog 用 Esc 關閉 → 焦點回到開啟它的按鈕(不是 body);
  *   R4-dialog 對話框裡改過的欄位按 Esc → 值回復、對話框**不關**;再按一下才關;
  *   R4-one-layer 可打字的 DatePicker 值改過、日曆開著按 Esc → 只關日曆、值不動、對話框不關;再按 → 值回復;再按 → 關;
+ *   R8-stale 送出收到業務錯誤(掛在沒有 validate 的「代號」)→ 只改名稱再送出成功,代號的錯誤不留著(規則 8「每次都先清掉上一次的錯誤」);
+ *   R7-locked 停用、唯讀的欄位不擋送出(畫面 field-family):停用、唯讀的框字數都超過上限、負責人鎖著沒有值 → 送得出去、沒有錯誤;
+ *     同一張表解鎖後再送 → 三欄都報錯、送不出去(對照:量具看得到這三種錯);
+ * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
+ *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
+ *   L-external LinkInput 打錯 → 紅框與說明出現(按別處離開的,這一下按完才出現),使用端換 value → 消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
+ *   L-late 空的 LinkInput 打了網址離開(點別處 / Tab / Enter),產品晚換值或不收 → 打的字留著、沒有紅框,換了值才變連結;
+ * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
+ *   G-one-id 輸入框跟每一種控件放同一格(下面 GROUP_SECONDS;編輯、唯讀、停用)→ 整頁沒有重複的 id、每個控件的讀屏名稱都對、點標籤焦點到第一個;
+ *   G-own-name 自帶 aria-label 的四種觸發欄位 / 輸入框 → 名稱是自己的,不被欄位標籤蓋掉;
+ *   G-own-label 自己帶 id 又有原生標籤、原生標籤包住第二個控件 → 念自己的標籤;只帶 id 沒有標籤 → 照接欄位標籤;
+ *   G-takeover 第一個控件卸載 → 第二個接手 Field 的 id,點標籤焦點到它;
+ *   G-description 說明直接放、包在自己的小元件或 div 裡、兩段、自己給 id、有字數計數 → 控件指到的 id 都在畫面上、各只有一個,念的順序 = 畫面上的順序;沒有說明 → 不指;
+ *     包起來的第一次畫出來就接好;後來才出現 / 收掉時跟著接上 / 拿掉,打到一半的字還在(field.spec.md「驗證與 aria 屬性」);
+ *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
+ *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id,格子後面的輸入框才是第一個(真表格的各種格子在 field-label-binding-invariant 保證(六));
+ *   G-popup 從 Field 裡打開的 Popover、HoverCard → 搜尋框念提示字、開關與分段不接欄位標籤、上傳念自己的字、沒命名的下拉念欄位標籤、點欄位標籤仍到 Field 自己的輸入框;
+ *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
+ *   G-label-own-click 產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交;
  *   R9-busy 忙碌鈕本身(不經 hook 的最小表單,只接 loading;hook 的重入防護與 submitDisabled 會掩蓋 Button 的 loading 路徑)用滑鼠按下 →
  *     忙碌期間焦點仍在它上面、aria-busy、原生 disabled=false;同一張表的欄位裡按 Enter(隱含送出)與再按一次都不送出(submit 事件 1 次、
  *     consumer onClick 1 次)。忙碌多久由量具放行(window.__releaseBusy),不用固定毫秒;
@@ -62,21 +94,38 @@
  * 送出成功的回饋(user 2026-10-01「送出成功跳提示」;harness 直接掛三則 story 原始碼):
  *   T-update / T-create / T-rating 送出成功後 Toaster 的 polite 朗讀區 = 該表的文案、有一則 [data-sonner-toast]、表單內沒有 role=status;
  *   T-update 另附對照:業務驗證擋下(名稱重複)時 polite 區不變、沒有 toast。
+ *   T-create / T-rating / T-invite 另看送出之後表單收好了沒(同一份內容不能原樣留著再送一次):建立表單、分享名單的邀請欄 → 欄位清空;
+ *   「邀請成員」對話框 → 關掉、焦點回開啟它的那一顆,再打開是空白的;評分 → 送出鈕收掉,焦點不掉到 <body>。
+ *   兩張邀請的地址尾巴都多打一個空格,照樣寄得出去;邀請對話框沒填時停用,打錯 → 字在欄位下方、焦點回那一欄、沒有 Toast。
+ *   評分用鍵盤送出(Tab 到送出鈕、按 Enter):焦點交給整張表單,表單不能操作,所以不畫焦點框(focus-canonical.md「問題一」;這一段掛上真的樣式量)。
  *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
+ *   T-email 步驟引導、Sheet「編輯成員詳情」、「表單驗證」的更新與建立表單:Email 沒填就送出 → 報必填;打錯 → 只有欄位下方那一則錯誤、瀏覽器自己的驗證沒有插手;地址尾巴多一個空格照樣送得出去;
  *   T-dialog / T-sheet(2026-10-07;放在浮層裡、送出成功就關的三則 story 原始碼:Dialog「表單」、Sheet「建立新專案」「編輯成員詳情」):
  *     空白送出 → 欄位報錯、浮層不關、沒有 Toast;填好送出 → 多一則該文案的 Toast、浮層關閉;再打開 → 建立表單是空白、更新表單是剛存的值
  *     (修前:沒有 Toast;建立表單再打開還留著上次打的字。Toast 以「該文案的 [data-sonner-toast] 多一則」判,不讀朗讀區 ——
  *     「專案已建立」T-create 也用,朗讀區留著上一則的字分不出來)。
+ *   T-required(專案設定「一般」、任務類型設定的並排面板):標了必填的欄位空白送不出去 —— 沒改之前送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast。
+ *     補好再送 → 跳 Toast(證明前面沒跳不是點空了)。兩張的按鈕放法不同(dialog.spec.md「Footer 按鈕」):一般的接在欄位下方;面板的在面板頁尾、
+ *     在 `<form>` 外面,靠 form 屬性送出 → 空白那一下用按的、補好那一下在欄位裡按 Enter,兩條路都量到。
+ *   T-tabs(專案設定:分頁的設定對話框,每一頁各自存):兩頁都沒有頁尾,「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;
+ *     還有沒存的修改按 × → 先問,取消 → 修改還在,不儲存 → 關掉、再打開是上次存的值;「成員」的表格裡換角色、按「新增成員」加一位(另一個對話框,沒選人時
+ *     「新增」停用)都是做了就生效,不算沒存的修改(按 × 直接關),再打開兩件都還在。表格上方的搜尋比姓名、Email、職稱,找不到時畫空狀態、讀屏念得出來;
+ *     在「找不到」的時候新增成員 → 搜尋詞清掉、新的那一列看得到。成員全部移除 → 寫「還沒有成員」,不寫找不到(沒有搜尋詞可以清)。
+ *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
+ *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
+ *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
+ *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
+ *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
- * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
+ * errors 以物件身分 memo(RHF 原地改 errors;2026-12-06 起在 rhfFloorEnv = RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡做,同環境不動 hook 的乾淨對照必全綠)→ R2 / R2d-drag / R2d-later / R2d-submit / R2d-tab / R2d-touch / R4b-error / R5 / R6 / R7 / R8-stale(+ T-update 的業務錯誤對照、T-dialog / T-sheet 的空白送出報錯);
  * Escape 改回 resetField(本 hook 不 register → 無作用)→ R4a / R4b-value;
  * 焦點改回整頁 getElementsByName 第一個 → R2d-footer / R2d-submit / R2d-touch / R8 / R8b / R8c;
- * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
+ * getInputProps 不掛歸屬標記(只剩 `<form>` 界定)→ R2d-footer / R7-locked / R8b;沒標記的元素不以 `<form>` 界定 → R8c;
  * 拿掉按壓中的延後(按著時也當場驗 = 2026-10-01 第一輪修好後的 hook)→ R2d-cancel / R2d-footer / R2d-submit / R2d-touch;
  * 按壓只認 pointer 事件、不認觸控補發的 mousedown / mouseup → R2d-touch;
- * 延後的驗證永遠不跑 → R2d-drag / R2d-later;延後的驗證不管焦點回來了沒 → R1-refocus;
+ * 延後的事永遠不做 → R2d-drag / R2d-later / L-external;延後的驗證不管焦點回來了沒 → R1-refocus;
  * 原生拖曳不算按壓結束(pointercancel 只放掉 pointer、不聽 dragend = 驗證抓到的那一版)→ R2d-drag;
  * 取消只結束被取消的那一個 pointer(筆的按壓留著,來源被移出頁面時 dragend 也救不回)→ R2d-drag;
  * (上面「觸控補發 / 延後永遠不跑 / 原生拖曳 / 取消只結束一個」四個突變的目標是 lib/press-settle.ts —— 整頁按壓追蹤 2026-11-04 自 hook 搬出、與決策卡共用)
@@ -84,7 +133,11 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
+ * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
+ * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
+ * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
  *
  * ── 為什麼測 hook 本身、不測 story ──
@@ -103,7 +156,9 @@
  *
  * 用法:
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs                 判定(現行原始碼)
- *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(二十七個單一根因突變,各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest      對照組(每個單一根因突變各自必須剛好紅該紅的)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --only=<突變 id>[,<id>…]   除錯用:只跑這幾個(不算 selftest 通過)
+ *   node scripts/gates/browser/form-validation-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片對照組(CI matrix 平行)
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --hook=<路徑>   只換 hook 原始碼(例:修正前的版本),判定表不變
  *   node scripts/gates/browser/form-validation-contract-invariant.mjs --root=<dir>    改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -123,6 +178,7 @@ import {
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
+  compileDsCss,
   dsSourceDir,
   mountHarness,
   replaceOnce,
@@ -138,12 +194,30 @@ const SELFTEST = process.argv.includes('--selftest')
 const HOOK_OVERRIDE = process.argv.find((a) => a.startsWith('--hook='))?.slice('--hook='.length)
 /**
  * selftest 同時跑幾個突變(每條 lane 一個瀏覽器、一個分頁,同 escape-and-focus-contract / story-demo-focus:焦點、鍵盤、觸控不跨 lane 共用)。
- * 單一變體要把 37 列整趟走完(約 55 秒,大多在等版面 / 焦點靜止),27 個變體循序要 25 分鐘;判定(非 selftest)只跑一趟,不受影響。
+ * 單一變體要把每一列整趟走完(約 90 秒,大多在等版面 / 焦點靜止);判定(非 selftest)只跑一趟,不受影響。
  * `--lanes=1` = 循序(除錯用)。
  */
+/** 除錯用(同 escape-and-focus-contract 的 `--only=`):只跑指名的突變,不檢查覆蓋率,結尾明說這一趟不算 selftest 通過 */
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
+/**
+ * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml 的 matrix;寫法同 escape-and-focus-contract)。
+ * 不分片時 66 個對照組在 CI 跑滿 25 分被切掉(run 51545745600)。
+ * 基準(一趟完整判定)只在第 0 片跑;每一片都驗「自己的突變剛好紅它的 expectRed」。覆蓋率改成靜態驗:每一條契約列都必須在某個突變的
+ * expectRed 裡,由第 0 片驗。片數與 matrix 對不對得上由 ci-workflow-scope.test.mjs 守。不給 = 一片跑全部。
+ */
+const SHARD = (() => {
+  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
+  if (raw == null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  const k = m ? Number(m[1]) : NaN
+  const n = m ? Number(m[2]) : NaN
+  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  if (!SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+  return { k, n }
+})()
 
-// ─── 二十七個單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
 
 /**
@@ -203,10 +277,10 @@ function rhfFloorEnv(src) {
 
 const MUTANTS = [
   {
-    id: 'errors-identity-memo',
+    id: 'errors-identity-memo', file: HOOK_FILE,
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
-    // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-sheet 的空白送出報錯同樣讀 errors,同一個根因連帶紅
-    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'T-dialog', 'T-sheet', 'T-update'],
+    // T-update 的業務錯誤對照(名稱重複 → FieldError)、T-dialog / T-email / T-sheet / T-required 的空白送出報錯同樣讀 errors,同一個根因連帶紅
+    expectRed: ['R2', 'R2d-drag', 'R2d-later', 'R2d-submit', 'R2d-tab', 'R2d-touch', 'R4b-error', 'R5', 'R6', 'R7', 'R8-stale', 'T-dialog', 'T-email', 'T-format', 'T-invite', 'T-required', 'T-sheet', 'T-update'],
     apply: (src) => replaceOnce(rhfFloorEnv(src),
       /  const errors: Partial<Record<keyof T, string>> = \{\}\n  for \(const key of Object\.keys\(rhfErrors\)\) \{\n([\s\S]*?)\n  \}\n/,
       '  const errors = React.useMemo(() => {\n    const out: Partial<Record<keyof T, string>> = {}\n'
@@ -215,14 +289,14 @@ const MUTANTS = [
       + '      if (msg) out[key as keyof T] = msg\n    }\n    return out\n  }, [rhfErrors])\n'),
   },
   {
-    id: 'errors-rhf-floor-clean',
+    id: 'errors-rhf-floor-clean', file: HOOK_FILE,
     what: '乾淨對照:RHF 範圍下緣 7.80 的 setError / clearErrors 環境、hook 不動 → 必須全綠(證明上一個突變紅是因為 memo,不是環境本身)',
     clean: true,
     expectRed: [],
     apply: rhfFloorEnv,
   },
   {
-    id: 'escape-reset-field',
+    id: 'escape-reset-field', file: HOOK_FILE,
     what: 'Escape 改回 form.resetField(修正前 :188)',
     // 對話框裡那三列走同一個回復(R4-dialog / R4-one-layer 的第二下 / 存檔後的 R4-saved),同一個根因一起紅
     expectRed: ['R4-dialog', 'R4-one-layer', 'R4-saved', 'R4a', 'R4b-value'],
@@ -231,7 +305,7 @@ const MUTANTS = [
       'form.resetField(path)'),
   },
   {
-    id: 'focus-document-wide',
+    id: 'focus-document-wide', file: HOOK_FILE,
     what: '規則 8 改回整頁 getElementsByName 第一個(修正前 :120)',
     expectRed: ['R2d-footer', 'R2d-submit', 'R2d-touch', 'R8', 'R8b', 'R8c'],
     apply: (src) => replaceOnce(src,
@@ -239,13 +313,14 @@ const MUTANTS = [
       '.map((name) => document.getElementsByName(name)[0] as HTMLElement | undefined)'),
   },
   {
-    id: 'no-owner-marker',
+    id: 'no-owner-marker', file: HOOK_FILE,
     what: 'getInputProps 不掛歸屬標記,只剩被送出的 <form> 界定(2026-10-01 第一版修法)',
-    expectRed: ['R2d-footer', 'R8b'],
+    // R7-locked:字數超過上限的框也靠這個標記認是哪張表單的;認不出來,解鎖後只剩負責人那一欄報錯
+    expectRed: ['R2d-footer', 'R7-locked', 'R8b'],
     apply: (src) => replaceOnce(src, /\n +\[OWNER_ATTR\]: owner,\n/, '\n'),
   },
   {
-    id: 'no-form-scope',
+    id: 'no-form-scope', file: HOOK_FILE,
     what: '沒標記的元素不以被送出的 <form> 界定(scope 恆為 null)',
     expectRed: ['R8c'],
     apply: (src) => replaceOnce(src,
@@ -253,9 +328,9 @@ const MUTANTS = [
       'const scope = null as HTMLFormElement | null'),
   },
   {
-    id: 'no-blur-deferral',
+    id: 'no-blur-deferral', file: HOOK_FILE,
     what: '拿掉按壓中的延後:指標按著時離開也當場驗(2026-10-01 第一輪修好後的 hook,待辦總帳 N67)',
-    expectRed: ['R2d-cancel', 'R2d-footer', 'R2d-submit', 'R2d-touch'],
+    expectRed: ['R2d-cancel', 'R2d-footer', 'R2d-submit', 'R2d-touch', 'T-email', 'T-format', 'T-invite', 'T-required'],
     apply: (src) => replaceOnce(src,
       /if \(isPointerPressed\(\)\) deferBlurValidation\(name, event\)/,
       'if (false) deferBlurValidation(name, event)'),
@@ -270,14 +345,14 @@ const MUTANTS = [
   {
     id: 'drop-deferred',
     file: 'lib/press-settle.ts',
-    what: '延後的驗證永遠不跑(按壓結束後沒有補驗)',
-    expectRed: ['R2d-drag', 'R2d-later'],
+    what: '延後的事永遠不做(按壓結束後沒有補驗;LinkInput 按別處離開,錯誤也等不到顯示)',
+    expectRed: ['L-external', 'R2d-drag', 'R2d-later'],
     apply: (src) => replaceOnce(src,
       /setTimeout\(\(\) => \{ for \(const run of due\) run\(\) \}, 0\)/,
       'void due'),
   },
   {
-    id: 'no-refocus-skip',
+    id: 'no-refocus-skip', file: HOOK_FILE,
     what: '延後的驗證不管焦點是否已回到那一格',
     expectRed: ['R1-refocus'],
     apply: (src) => replaceOnce(src,
@@ -304,7 +379,7 @@ const MUTANTS = [
   },
   // ── 2026-10-01 下午(對話框裡的表單 / 送出鈕焦點 / Toast)──
   {
-    id: 'escape-no-layer-marker',
+    id: 'escape-no-layer-marker', file: HOOK_FILE,
     what: 'getInputProps 在欄位改過時不掛 data-escape-layer(浮層守門看不到 → Esc 直接關對話框)',
     // R4-one-layer 的第二下(回復)、存檔後的 R4-saved 也是「對話框裡改過的欄位按 Esc」,一起紅
     expectRed: ['R4-dialog', 'R4-one-layer', 'R4-saved'],
@@ -325,7 +400,7 @@ const MUTANTS = [
     what: 'DialogContent 預設不還焦點給開啟者(Radix 只還給 DialogTrigger,受控開啟掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['R-return'],
-    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? opener, trigger \? \{\} : \{ noTrigger: true, modal \}\)/, 'void opener'),
+    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? openerNow\(openerRef\.current\), trigger && canTakeFocus\(trigger\) \? \{\} : \{ noTrigger: true, modal \}\)/, 'void openerRef'),
   },
   {
     id: 'button-loading-native-disabled',
@@ -349,17 +424,195 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onBlur: React\.useCallback\(\(\) => setHoldsFocus\(false\), \[\]\)/, 'onBlur: React.useCallback(() => {}, [])'),
   },
   {
-    id: 'sole-required-field-ignored',
+    id: 'sole-required-field-ignored', file: HOOK_FILE,
     what: 'hook 不看 soleRequiredField(需要填的欄位只有一個卻空白也可按 = 2026-11-17 前「新建一律可按」)',
-    expectRed: ['R-sole'],
+    // 「沒填時停用」三處都靠它:評分、邀請成員對話框、專案設定的「新增成員」(T-tabs「沒選人時停用」)
+    expectRed: ['R-sole', 'T-invite', 'T-tabs'],
     apply: (src) => replaceOnce(src, /\(intent === 'update' \? !isDirty : false\) \|\| soleEmpty \|\| isSubmitting/, "(intent === 'update' ? !isDirty : false) || isSubmitting"),
   },
   {
-    id: 'no-rebaseline',
+    id: 'submit-keeps-stale-errors', file: HOOK_FILE,
+    what: '送出時不先清掉上一次的錯誤(業務錯誤掛在沒有 validate 的欄位,改好另一欄再送出成功仍留著;2026-12-22 前)',
+    expectRed: ['R8-stale'],
+    apply: (src) => replaceOnce(src, /\n      if \(stale\.length > 0\) form\.clearErrors\(stale\)\n/, '\n'),
+  },
+  {
+    id: 'over-limit-counts-locked',
+    what: '字數超過上限時,停用 / 唯讀的框也算錯(使用者改不了,卻擋住送出)',
+    file: 'components/Field/field-count.tsx',
+    expectRed: ['R7-locked'],
+    apply: (src) => replaceOnce(src, /const over = editable \? overLimitBy\(count, max\) : 0/, 'const over = overLimitBy(count, max)'),
+  },
+  {
+    id: 'number-input-no-trim',
+    what: 'NumberInput 不去掉空白(Number(" ") = 0,全選按空白把值改成 0;2026-12-22 前)',
+    file: 'components/NumberInput/number-input.tsx',
+    expectRed: ['N-blank'],
+    apply: (src) => replaceOnce(src, /const raw = e\.target\.value\.trim\(\)/, 'const raw = e.target.value'),
+  },
+  {
+    id: 'number-input-nan-only',
+    what: 'NumberInput 只擋 NaN(Infinity / 1e999 交出無限大;2026-12-22 前)',
+    file: 'components/NumberInput/number-input.tsx',
+    expectRed: ['N-finite'],
+    apply: (src) => replaceOnce(src, /if \(Number\.isFinite\(parsed\)\)/, 'if (!Number.isNaN(parsed))'),
+  },
+  {
+    id: 'link-input-external-keeps-error',
+    what: 'LinkInput 收到新的 value 時只換字、不清錯誤,也不退出沒人在改的編輯(2026-12-22 前)',
+    file: 'components/LinkInput/use-link-draft-sync.ts',
+    expectRed: ['L-external'],
+    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+  },
+  {
+    id: 'link-input-leave-borrows-editing',
+    what: 'LinkInput 離開時借「正在編輯」等焦點落定:空欄關掉那一下把框換回目前的值,產品還沒換值時打的字不見',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['L-late'],
+    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n        setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
+  },
+  {
+    id: 'field-id-for-every-control',
+    what: 'Field 的 id 每個控件都給(2026-12-22 前:同一格第二個輸入框沒有名字、上傳按鈕念成前面輸入框的)',
+    file: 'components/Field/field.tsx',
+    // G-popup:浮層裡的控件跟外面的輸入框排同一個隊;每個都給,Field 的 id 就也掛到浮層裡那幾個上(名稱照舊都對,紅的是「id 留在自己的輸入框」那一半)
+    expectRed: ['G-one-id', 'G-first', 'G-popup'],
+    apply: (src) => replaceOnce(src, /setTaken\(controlIdQueue\.current\[0\] !== claim\)/, 'setTaken(false)'),
+  },
+  {
+    id: 'people-picker-idle-takes-field-id',
+    what: '唯讀 / 停用的人員選擇器直接寫 Field 的 id、不去領(同一格的輸入框跟它同 id、沒有名字)',
+    file: 'components/PeoplePicker/people-picker.tsx',
+    expectRed: ['G-one-id'],
+    // 第二個參數 = 這個控件要不要去領;給 false 就直接拿到 Field 的 id,名稱照舊接得到
+    apply: (src) => replaceOnce(src, /(useFieldControlIdentity\(\{ id: rest\.id, [^\n]*\}, )resolvedMode === 'readonly' \|\| resolvedMode === 'disabled'\)/, '$1false)'),
+  },
+  {
+    id: 'dropzone-named-by-field-id',
+    what: '拖放區的名稱指到 Field 的 id、不是自己的(同一格前面有輸入框時念不到拖放區裡的字)',
+    file: 'components/FileUpload/file-upload.tsx',
+    expectRed: ['G-one-id'],
+    apply: (src) => replaceOnce(src, /isButton \? ownTextId : triggerId\}/, 'isButton ? ownTextId : fieldCtx.id}'),
+  },
+  {
+    id: 'field-id-no-takeover',
+    what: '拿著 Field id 的控件卸載後不交給下一個(標籤指到不存在的元素)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-takeover'],
+    apply: (src) => replaceOnce(src, /controlIdQueue\.current\[0\]\?\.setTaken\(false\)/, ''),
+  },
+  {
+    id: 'field-id-by-mount-order',
+    what: '照掛載先後認第一個控件(2026-12-24 前:前面的控件後來才出現,點標籤跳到第二個)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /if \(!others\.length\) return/, 'if (others.length + 1) return'),
+  },
+  {
+    id: 'field-id-inner-swap',
+    what: '控件在自己的小元件裡換位置、Field 沒重繪時不重新比誰在前面(點標籤仍到第二個)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /settle\?\.\(\)\)/, 'settle?.(), [settle])'),
+  },
+  {
+    id: 'field-id-takeover-by-mount-order',
+    what: '第一個收掉後直接給掛載順序的下一個,不比誰在前面',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-first'],
+    apply: (src) => replaceOnce(src, /setTaken\(false\)\n        settleControlId\(\)/, 'setTaken(false)'),
+  },
+  {
+    id: 'field-description-only-direct',
+    what: '說明只認直接放在 Field 底下的(包在自己的小元件或 div 裡,控件就念不到)',
+    file: 'components/Field/field-context.ts',
+    // 兩段都沒登記就都掛預設 id:整頁也多出重複的 id
+    expectRed: ['G-description', 'G-one-id'],
+    apply: (src) => replaceOnce(src, /register\?\.\(\{ key, own, el: ref\.current \}\)/, 'undefined'),
+  },
+  {
+    id: 'field-description-not-released',
+    what: '包起來的說明收掉後 Field 還記著(控件指到不存在的 id)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-description'],
+    apply: (src) => replaceOnce(src, /list\.filter\(\(registered\) => registered !== description\)/, 'list'),
+  },
+  {
+    id: 'field-label-beats-native-label',
+    what: '欄位標籤蓋掉控件自己的原生標籤(「分機號碼」念成「聯絡方式」)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-label'],
+    apply: (src) => replaceOnce(src, /setOwnLabel\(!!labels/, 'setOwnLabel(false && !!labels'),
+  },
+  {
+    id: 'create-form-blank-email-says-format',
+    what: '建立表單的 Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-create', 'T-email'],
+    apply: (src) => replaceOnce(src, /(function CreateProjectForm[\s\S]*?)!String\(v\)\.trim\(\) \? 'Email 必填' : /, '$1'),
+  },
+  {
+    id: 'field-label-beats-own-name',
+    what: '欄位標籤蓋掉控件自帶的 aria-label(2026-12-22 前的 DatePicker / TimePicker)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-name'],
+    apply: (src) => replaceOnce(src, /own\.ariaLabelledBy \?\? \(own\.ariaLabel \? undefined : ctx\?\.labelId\)/, 'own.ariaLabelledBy ?? ctx?.labelId'),
+  },
+  {
+    id: 'field-owns-table-cells',
+    what: '表格放在 Field 裡時,格子裡的控件也當成這個 Field 的控件',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-cell'],
+    apply: (src) => replaceOnce(src, /layer\?\.table \? null : ctx/, 'ctx'),
+  },
+  {
+    id: 'field-owns-popup-controls',
+    what: '從 Field 裡打開的浮層,裡面的控件也當成這個 Field 的控件(搜尋框念成欄位標籤)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-popup'],
+    apply: (src) => replaceOnce(src, /React\.createElement\(FieldInnerLayerProvider, null, inside\)/, 'inside'),
+  },
+  {
+    id: 'field-owns-hover-card-controls',
+    what: '懸浮卡(不走浮層共用的那一層)少掛記號',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['G-popup'],
+    apply: (src) => replaceOnce(src, /<FieldInnerLayerProvider>(<FieldSurfaceSizeProvider[^\n]+<\/FieldSurfaceSizeProvider>)<\/FieldInnerLayerProvider>/, '$1'),
+  },
+  {
+    id: 'label-native-focus-only',
+    what: '點標籤只靠瀏覽器原生行為(2026-12-23 前:觸發欄位是 div,點了焦點留在 body)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-label-focus', 'G-label-own-click'],
+    apply: (src) => replaceOnce(src, /if \(!isViewMode && !disabled && !e\.defaultPrevented\) focusLabelledControl\(e\.currentTarget, e\.target\)/, 'void focusLabelledControl'),
+  },
+  {
+    id: 'label-click-activates',
+    what: '點標籤改成替控件點一下(選單跟著打開)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-label-focus', 'G-label-own-click'],
+    apply: (src) => replaceOnce(src, /(if \(!control \|\| control\.getAttribute\('aria-disabled'\) === 'true') \|\| focusFromPointer\(control\)\) return/, '$1) return\n  if (focusFromPointer(control)) return control.click()'),
+  },
+  {
+    id: 'tooltip-opens-on-pointer-focus',
+    what: '提示不認指標焦點記號(點有網址的 LinkInput 標籤,鉛筆的提示跟著跳出來)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['G-label-focus'],
+    apply: (src) => replaceOnce(src, /el\.matches\(':focus-visible:not\(\[data-pointer-focus\]\)'\)/, "el.matches(':focus-visible')"),
+  },
+  {
+    id: 'label-ignores-prevent-default',
+    what: '產品的 onClick 擋了預設,標籤照樣把焦點交出去',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-label-own-click'],
+    apply: (src) => replaceOnce(src, / && !e\.defaultPrevented\) focusLabelledControl/, ') focusLabelledControl'),
+  },
+  {
+    id: 'no-rebaseline', file: HOOK_FILE,
     what: '更新表單送出成功後不重設比對基準(存檔後仍 dirty、Esc 回到存檔前的舊值)',
     // 存檔後仍 dirty → 送出鈕一直可按:R9-saved(不是可聚焦的停用)、R9-leave(Tab 之後也不是原生停用)一起紅;
     // Sheet「編輯成員詳情」再打開時 reset() 回到存檔前的舊值(T-sheet)也是同一個根因
-    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet'],
+    expectRed: ['R4-saved', 'R9-leave', 'R9-saved', 'T-sheet', 'T-tabs'],
     apply: (src) => replaceOnce(src, /\n        if \(intent === 'update'\) rebaseline\(current\)\n/, '\n'),
   },
   {
@@ -375,14 +628,14 @@ const MUTANTS = [
     id: 'toast-update-removed',
     what: '更新表單送出成功不跳 Toast',
     file: 'components/Field/field.stories.tsx',
-    expectRed: ['T-update'],
+    expectRed: ['T-email', 'T-update'],
     apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '專案設定已儲存' \}\)/, 'void 0'),
   },
   {
     id: 'toast-create-removed',
     what: '建立表單送出成功不跳 Toast',
     file: 'components/Field/field.stories.tsx',
-    expectRed: ['T-create'],
+    expectRed: ['T-create', 'T-email'],
     apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '專案已建立' \}\)/, 'void 0'),
   },
   {
@@ -391,6 +644,241 @@ const MUTANTS = [
     file: 'components/Rating/rating.stories.tsx',
     expectRed: ['T-rating'],
     apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '評分已送出' \}\)/, 'void 0'),
+  },
+  // ── 送出成功後表單原樣留著、同一份還能再送(BL-976)──
+  {
+    id: 'create-kept-after-submit',
+    what: '建立表單送出成功後不清空',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-create'],
+    apply: (src) => replaceOnce(src, /\n {6}form\.reset\(\)[^\n]*/, ''),
+  },
+  {
+    id: 'rating-submit-kept',
+    what: '評分送出成功後送出鈕還在',
+    file: 'components/Rating/rating.stories.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, /\{!submitted && \(/, '{(true) && ('),
+  },
+  {
+    id: 'rating-focus-lost',
+    what: '評分送出成功後送出鈕收掉,焦點沒人接(掉到 body)',
+    file: 'components/Rating/rating.stories.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, /formRef\.current\?\.focus\(\)/, 'void 0'),
+  },
+  {
+    id: 'rating-landing-ring',
+    what: '評分用鍵盤送出後,整張表單外面多一圈焦點框',
+    file: 'components/Rating/rating.stories.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, / focus-visible:outline-none/, ''),
+  },
+  {
+    id: 'invite-row-kept-after-submit',
+    what: '分享名單的邀請欄寄出後不清空',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format', 'T-invite'],
+    apply: (src) => replaceOnce(src, /done\('已寄出邀請'\)\(\); form\.reset\(\)/, "done('已寄出邀請')()"),
+  },
+  {
+    id: 'invite-dialog-kept-after-submit',
+    what: '邀請成員對話框寄出後不關,剛寄出的內容還在',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /(title: '邀請已寄出'[^\n]*\n) {6}setOpen\(false\)\n/, '$1'),
+  },
+  {
+    id: 'invite-blank-enabled',
+    what: '邀請成員對話框還沒填 Email,「寄出邀請」就可按',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /soleRequiredField: 'email',\n/, ''),
+  },
+  {
+    id: 'invite-dialog-format-unchecked',
+    what: '邀請成員對話框沒接格式檢查,打錯的 Email 也寄得出去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /'Email 必填' : [^\n]*\n/, "'Email 必填' : undefined),\n"),
+  },
+  {
+    id: 'invite-dialog-space-rejected',
+    what: '邀請成員對話框改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-invite'],
+    apply: (src) => replaceOnce(src, /<Input type="email" placeholder="name@company\.com"/, '<Input inputMode="email" placeholder="name@company.com"'),
+  },
+  {
+    id: 'email-space-rejected-steps',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" autoComplete="email"/, '<Input inputMode="email" autoComplete="email"'),
+  },
+  {
+    id: 'email-space-rejected-sheet',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Sheet/sheet.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" /, '<Input '),
+  },
+  {
+    id: 'email-space-rejected-update-form',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" \{/, '<Input {'),
+  },
+  {
+    id: 'email-space-rejected-create-form',
+    what: 'Email 欄改用一般文字欄,貼上的地址尾巴多一個空格就報格式不正確',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<Input type="email" placeholder="pm@company\.com"/, '<Input placeholder="pm@company.com"'),
+  },
+  {
+    id: 'email-blank-says-format-steps',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? '電子郵件必填' : /, ''),
+  },
+  {
+    id: 'email-blank-says-format-sheet',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Sheet/sheet.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \? 'Email 必填' : /, ''),
+  },
+  {
+    id: 'email-blank-says-format-update-form',
+    what: 'Email 沒填就送出,報的是格式不正確而不是必填',
+    file: 'components/Field/field.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /(function UpdateProjectSettingsForm[\s\S]*?)!String\(v\)\.trim\(\) \? 'Email 必填' : /, '$1'),
+  },
+  {
+    id: 'email-native-bubble',
+    what: '有 type="email" 的表單沒寫 noValidate,打錯時瀏覽器先跳自己的提示',
+    file: 'components/Steps/steps.stories.tsx',
+    expectRed: ['T-email'],
+    apply: (src) => replaceOnce(src, /<form noValidate /, '<form '),
+  },
+  // ── 標了必填、空白照樣送得出去(BL-976)──
+  {
+    id: 'panel-required-unchecked',
+    what: '並排面板的必填欄位沒接驗證,清空也存得進去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-required'],
+    apply: (src) => replaceOnce(src, /\n {4}validate: \{ name: [^\n]*'狀態名稱必填'\) \},/, ''),
+  },
+  {
+    id: 'panel-submit-detached',
+    what: '面板頁尾的「儲存」沒有指到那張表單(表單在頁尾外面),按了沒反應',
+    file: 'stories-helpers/scene/save-buttons.tsx',
+    expectRed: ['T-required'],
+    apply: (src) => replaceOnce(src, /type="submit" form=\{formId\}/, 'type="submit"'),
+  },
+  {
+    id: 'panel-focus-hidden-copy',
+    what: '並排面板還焦點時拿第一顆筆(表頭量寬用的隱形那一份,接不到焦點),關掉面板或刪掉一列之後焦點掉到對話框或頁面上',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-panel-focus'],
+    apply: (src) => replaceOnce(src, /pencils\.find\(\(el\) => getComputedStyle\(el\)\.visibility === 'visible'\)/, 'pencils[0]'),
+  },
+  {
+    id: 'project-required-unchecked',
+    what: '專案設定的必填欄位沒接驗證,清空也存得進去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-required'],
+    apply: (src) => replaceOnce(src, /(initialValues: \{ name: savedName[^\n]*\n[^\n]*\n) {4}validate: [^\n]*\n/, '$1'),
+  },
+  // ── 分頁的設定對話框:每一頁各自存(dialog.spec.md「Footer 按鈕」)──
+  {
+    id: 'settings-closes-after-save',
+    what: '專案設定存完就把對話框關掉',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '專案設定已儲存' \}\)/, "toast({ variant: 'success', title: '專案設定已儲存' }); setOpen(false)"),
+  },
+  {
+    id: 'settings-footer-back',
+    what: '專案設定底下又長出頁尾的「取消 / 儲存」',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /<\/Tabs>\n {8}<DiscardChangesDialog open=\{discardOpen\} onOpenChange=\{setDiscardOpen\} onConfirm=\{\(\) => \{ form\.reset\(\)/, (m) => `<DialogFooter><Button variant="primary">儲存</Button></DialogFooter>${m}`),
+  },
+  {
+    id: 'settings-close-unasked',
+    what: '專案設定有沒存的修改,按 × 不問就關',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /\(!next && form\.isDirty \? setDiscardOpen\(true\) : setOpen\(next\)\)/, 'setOpen(next)'),
+  },
+  {
+    id: 'settings-role-not-kept',
+    what: '專案設定的名單沒有留在對話框外面,關掉再打開,換過的角色又回到原樣',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /setDiscardOpen\(true\) : setOpen\(next\)\)\}/, 'setDiscardOpen(true) : (setMembers(PROJECT_MEMBERS), setOpen(next)))}'),
+  },
+  {
+    id: 'settings-member-not-added',
+    what: '「新增成員」選了人、按了新增、也跳了 Toast,名單卻沒有多出那一列',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /onAdd=\{\(added\) => \{ onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\); setQuery\(''\) \}\}/, "onAdd={() => setQuery('')}"),
+  },
+  {
+    id: 'settings-member-query-kept',
+    what: '「成員」搜尋到一半按「新增成員」,加完沒有清掉搜尋詞:名單還停在「找不到」,看起來像沒加進去',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /(onMembersChange\(\(prev\) => \[\.\.\.prev, \.\.\.added\]\));? setQuery\(''\)/, '$1'),
+  },
+  {
+    id: 'settings-member-search-name-only',
+    what: '「成員」的搜尋只比姓名,打職稱或 Email 找不到人',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /\[m\.name, m\.email, m\.role\]/, '[m.name]'),
+  },
+  {
+    id: 'settings-member-none-as-no-match',
+    what: '「成員」全部移除之後寫「找不到符合「」的成員」,還叫人清除搜尋',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /const noMembers = members\.length === 0/, 'const noMembers = false'),
+  },
+  {
+    id: 'settings-tab-drops-edits',
+    what: '專案設定切到別頁就把改到一半的字丟掉',
+    file: 'components/Dialog/dialog.stories.tsx',
+    expectRed: ['T-tabs'],
+    apply: (src) => replaceOnce(src, /<Tabs value=\{page\} onValueChange=\{setPage\}>/, '<Tabs value={page} onValueChange={(next) => { form.reset(); setPage(next) }}>'),
+  },
+  // ── 邀請欄打錯 Email,字沒畫在欄位下方(BL-976)──
+  {
+    id: 'invite-row-native-bubble',
+    what: '分享名單的邀請欄打錯 Email,瀏覽器搶先跳它自己的提示(`<form>` 沒有 noValidate)',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /<form noValidate /, '<form '),
+  },
+  {
+    id: 'invite-row-format-unchecked',
+    what: '分享名單的邀請欄沒接格式檢查,打錯的 Email 也寄得出去',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /validate: \{ email: \(v\) => \(!String\(v\)\.trim\(\) \|\| [^\n]*\n/, ''),
+  },
+  {
+    id: 'invite-row-blank-complains',
+    what: '分享名單的邀請欄空白時離開也報錯(剛寄出一封就跳紅字)',
+    file: 'stories-helpers/scene/project-members.tsx',
+    expectRed: ['T-format'],
+    apply: (src) => replaceOnce(src, /!String\(v\)\.trim\(\) \|\| /, ''),
   },
   // ── 2026-10-07:放在浮層裡、送出成功就關的表單(獨立驗證抓到:送出成功沒跳提示、建立表單再打開還留著上次的字)──
   {
@@ -430,16 +918,37 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { FieldDescription } from '@/design-system/components/Field/field'
 import { toast as sonnerToast } from 'sonner'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Button } from '@/design-system/components/Button/button'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
+import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Toaster } from '@/design-system/components/Toast/toast'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
 import { InField } from '@/design-system/components/Rating/rating.stories'
-import { WithForm as DialogWithForm } from '@/design-system/components/Dialog/dialog.stories'
+import { Default as InviteDialog, SidePanelInDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
+import { Default as StepsForm } from '@/design-system/components/Steps/steps.stories'
+import { RowRemovalFocusOpen } from '@/design-system/patterns/element-anatomy/item-anatomy.stories'
 
 const validate = {
   name: (v) => (String(v).trim() ? undefined : '專案名稱必填'),
@@ -526,8 +1035,7 @@ function DetachOnDragLink() {
 // ── 對話框裡的更新表單(R-return / R4-dialog / R4-one-layer / R9-* / R4-saved)──
 // 受控 open、沒有 DialogTrigger(WM 13 支對話框表單的寫法);onSubmit 是 async(await 期間 = 忙碌)。送出鈕用 DS Button:
 // loading 接 isSubmitting、disabled 接 submitDisabled;consumer 的 onClick 計數「這一下有沒有真的落到按鈕上」。
-// 「控件自己的彈出層開著時 Esc 只關彈出層」那一列用可打字的 DatePicker(本 harness 的 context 開 hasTouch 給 R2d-touch 用,
-// pointer: coarse 成立 → Select 會走原生 <select> 路徑,沒有彈出層可量)。
+// 「控件自己的彈出層開著時 Esc 只關彈出層」那一列用可打字的 DatePicker。
 function DialogForm() {
   const [open, setOpen] = React.useState(false)
   const [submits, setSubmits] = React.useState(0)
@@ -576,13 +1084,207 @@ function BusyFixture() {
   )
 }
 
+// ── 欄位自己的值與錯誤(R8-stale / N-* / L-external)──
+// 「代號」沒有 validate:它的錯誤只來自 onSubmit(代號被別的專案用了,換名稱就好 —— 跨欄位的業務錯誤)
+function StaleErrorForm() {
+  const [submits, setSubmits] = React.useState(0)
+  const form = useFormValidation({
+    initialValues: { name: '官網改版', code: 'WEB' },
+    validate: { name: validate.name },
+    onSubmit: (v) => { setSubmits((n) => n + 1); return v.name === '官網改版' ? { code: '同名專案已使用這個代號' } : undefined },
+  })
+  return (
+    <form aria-label="專案代號" data-submits={submits} onSubmit={form.handleSubmit}>
+      <TextField form={form} name="name" label="專案名稱" />
+      <TextField form={form} name="code" label="代號" />
+      <button type="submit">送出</button>
+    </form>
+  )
+}
+// 停用、唯讀的欄位不驗(form-validation.spec.md「Submit 驗證」):validate 照規格寫法,鎖著回 undefined;window.__unlock() 解鎖當對照
+function LockedFieldsForm() {
+  const [locked, setLocked] = React.useState(true)
+  const [submits, setSubmits] = React.useState(0)
+  window.__unlock = () => setLocked(false)
+  const form = useFormValidation({
+    initialValues: { code: 'WEB-2026-0001', note: '匯入時帶進來的長說明', owner: '' },
+    validate: { owner: (v) => (locked || v ? undefined : '請選擇負責人') },
+    onSubmit: () => { setSubmits((n) => n + 1) },
+  })
+  return (
+    <form aria-label="匯入的專案" data-submits={submits} onSubmit={form.handleSubmit}>
+      <Input {...form.getInputProps('code')} aria-label="代號" maxLength={4} disabled={locked} />
+      <Textarea {...form.getInputProps('note')} aria-label="說明" maxLength={4} readOnly={locked} />
+      <Input {...form.getInputProps('owner')} aria-label="負責人" disabled={locked} />
+      <output>{Object.keys(form.errors).sort().join(',')}</output>
+      <button type="submit">送出</button>
+    </form>
+  )
+}
+function FieldFamily() {
+  const [price, setPrice] = React.useState(2490)
+  const [doc, setDoc] = React.useState('')
+  const [site, setSite] = React.useState('https://acme.com')
+  window.__setDoc = setDoc
+  window.__setSite = setSite
+  return (
+    <>
+      <StaleErrorForm />
+      <LockedFieldsForm />
+      <NumberInput aria-label="單價" value={price} onChange={(v) => { window.__prices.push(String(v)); setPrice(v) }} />
+      <section aria-label="文件"><LinkInput aria-label="文件連結" value={doc} onChange={setDoc} /></section>
+      <section aria-label="官網"><LinkInput aria-label="官網連結" value={site} onChange={setSite} /></section>
+      <LateLink />
+      <button type="button" data-elsewhere>別處</button>
+    </>
+  )
+}
+// 存完才換值的網址欄:送出的先記著,__saveLate() 才換
+function LateLink() {
+  const [late, setLate] = React.useState('')
+  window.__lateSent ??= []
+  window.__saveLate = (v) => { window.__lateSent = []; setLate(v) }
+  return <section aria-label="規格"><LinkInput aria-label="規格連結" value={late} onChange={(v) => window.__lateSent.push(v)} /></section>
+}
+window.__prices = []
+
+const CODES = [{ value: '+886', label: '+886' }, { value: '+81', label: '+81' }]
+// 輸入框後面各接一種控件:名字 = 欄位標籤(上傳按鈕再加自己的字);角色與期望值在量具的 GROUP_SECONDS
+const SECONDS = {
+  Input: <Input />, Textarea: <Textarea />, NumberInput: <NumberInput />, LinkInput: <LinkInput />, Select: <Select options={CODES} />,
+  Combobox: <Combobox options={CODES} />, DatePicker: <DatePicker />, TimePicker: <TimePicker />, PeoplePicker: <PeoplePicker people={[]} />,
+  Checkbox: <Checkbox />, Switch: <Switch />, FileUpload: <FileUpload variant="button" buttonLabel="附上照片" />, FileUploadDropzone: <FileUpload>把照片拖到這裡</FileUpload>,
+}
+// 原生控件:使用端可以用原生 <label> 命名(G-own-label)
+const OWN_LABEL = {
+  Input: (p) => <Input {...p} />, Textarea: (p) => <Textarea {...p} />, NumberInput: (p) => <NumberInput {...p} />,
+  LinkInput: (p) => <LinkInput {...p} />, Checkbox: (p) => <Checkbox {...p} />, Switch: (p) => <Switch {...p} />,
+}
+// 說明:包在自己的小元件裡;後來才出現又收掉的那一個,狀態在 Field 裡面、Field 不重繪(G-description)
+const Hint = ({ id, children }) => <div><FieldDescription id={id}>{children}</FieldDescription></div>
+function LateHint() {
+  const [shown, setShown] = React.useState(false)
+  window.__showHint = setShown
+  return shown ? <FieldDescription>甲</FieldDescription> : null
+}
+const DESCRIBED = {
+  none: <Input />,
+  direct: <><Input /><FieldDescription>甲</FieldDescription></>,
+  wrapped: <><Input /><Hint>甲</Hint></>,
+  beside: <div><Input /><FieldDescription>甲</FieldDescription></div>,
+  'own-id': <><Input /><Hint id="own-hint">甲</Hint></>,
+  'two-direct': <><Input /><FieldDescription>甲</FieldDescription><FieldDescription>乙</FieldDescription></>,
+  'two-wrapped': <><Input /><Hint>甲</Hint><Hint>乙</Hint></>,
+  mixed: <><Input /><Hint>甲</Hint><Hint id="own-second">乙</Hint><FieldDescription>丙</FieldDescription></>,
+  count: <><Input showCount maxLength={8} /><Hint>甲</Hint></>,
+  late: <><Input /><LateHint /></>,
+}
+// 第一次畫出來那一刻(還沒交給瀏覽器畫)就看:包起來的說明不能晚一拍才接上
+window.__firstDescribed = () => {
+  const host = document.body.appendChild(document.createElement('div')), one = createRoot(host)
+  flushSync(() => one.render(<Field><Input /><Hint>甲</Hint></Field>))
+  const text = document.getElementById(host.querySelector('input').getAttribute('aria-describedby'))?.textContent ?? null
+  one.unmount(); host.remove()
+  return text
+}
+// 第一個控件:觸發欄位都不是原生元素(日期區間的 id 在外框上);勾選框是原生按鈕,當對照
+const FIRSTS = {
+  Select: <Select options={CODES} />, Combobox: <Combobox options={CODES} />, PeoplePicker: <PeoplePicker people={[]} />,
+  DatePicker: <DatePicker />, DateRange: <DatePicker.Range />, TimePicker: <TimePicker />, NumberInput: <NumberInput defaultValue={3} />,
+  Checkbox: <Checkbox />, Switch: <Switch />, LinkValue: <LinkInput value="https://acme.com" onChange={() => {}} />,
+}
+function FieldLabelClicks() {
+  window.__labelClicks = window.__labelClicks ?? { own: 0, prevented: 0 }
+  return (
+    <>
+      {['edit', 'readonly', 'disabled'].map((mode) => Object.entries(FIRSTS).map(([kind, first]) => (
+        <div key={mode + kind} data-label={[mode, kind].join('-')}><Field mode={mode}><FieldLabel>證號 {kind}</FieldLabel>{first}</Field></div>
+      )))}
+      <div data-label="own"><Field><FieldLabel onClick={() => { window.__labelClicks.own += 1 }}>部門</FieldLabel><Select options={CODES} /></Field></div>
+      <div data-label="prevented"><Field><FieldLabel onClick={(e) => { window.__labelClicks.prevented += 1; e.preventDefault() }}>職稱</FieldLabel><Select options={CODES} /></Field></div>
+    </>
+  )
+}
+// 狀態在 Field 裡面的小元件:換位置 / 出現 / 收掉時 Field 不重繪(G-first)
+function InnerSwap() {
+  const [moved, setMoved] = React.useState(false)
+  window.__innerSwap = () => setMoved(true)
+  const pair = [<Input key="a" />, <Input key="b" />]
+  return moved ? [pair[1], pair[0]] : pair
+}
+function SelfShown({ from, on }) {
+  const [shown, setShown] = React.useState(!on)
+  window[from] = () => setShown(on)
+  return shown ? <Input /> : null
+}
+// 從 Field 裡打開的浮層:最後才打開(先開著會擋住前面每一格的點擊)
+const PICKER = <><Input placeholder="搜尋單位" /><Switch /><SegmentedControl type="single" defaultValue="all"><SegmentedControlItem value="all">全部單位</SegmentedControlItem></SegmentedControl>
+  <FileUpload variant="button" buttonLabel="附上照片" /><Select options={CODES} /></>
+function FieldPopups() {
+  const [open, setOpen] = React.useState(false)
+  window.__openPopups = () => setOpen(true)
+  return (
+    <div data-pair="popups"><Field><FieldLabel>負責單位</FieldLabel><div><Input />
+      <Popover open={open}><PopoverTrigger asChild><Button>選單位</Button></PopoverTrigger><PopoverContent data-pair="popover">{PICKER}</PopoverContent></Popover>
+      <HoverCard open={open}><HoverCardTrigger asChild><Button>看單位</Button></HoverCardTrigger><HoverCardContent data-pair="hover-card">{PICKER}</HoverCardContent></HoverCard>
+    </div></Field></div>
+  )
+}
+function FieldGroupPairs() {
+  const [withCode, setWithCode] = React.useState(true)
+  window.__dropFirst = () => setWithCode(false)
+  const [moved, setMoved] = React.useState(false)
+  window.__moveFirst = () => setMoved(true)
+  const swapped = [<Input key="a" data-a="" />, <Input key="b" data-b="" />]
+  return (
+    <>
+      {Object.entries(SECONDS).map(([kind, second]) => (
+        <div key={kind} data-pair={kind}><Field><FieldLabel>證號 {kind}</FieldLabel><div><Input />{second}</div></Field></div>
+      ))}
+      {['readonly', 'disabled'].map((mode) => Object.entries(SECONDS).map(([kind, second]) => ['after', 'before'].map((side) => (
+        <div key={mode + kind + side} data-pair={[mode, kind, side].join('-')} data-idle=""><Field mode={mode}><FieldLabel>證號 {kind}</FieldLabel>
+          <div>{side === 'before' && second}<Input defaultValue="A123456789" />{side === 'after' && second}</div></Field></div>
+      ))))}
+      <div data-pair="own-name"><Field><FieldLabel>聯絡方式</FieldLabel><div>
+        <Select aria-label="國碼" options={CODES} /><Input aria-label="電話號碼" />
+        <DatePicker aria-label="可聯絡日期" /><TimePicker aria-label="可聯絡時間" />
+      </div></Field></div>
+      {Object.entries(OWN_LABEL).map(([kind, make]) => (
+        <div key={kind} data-pair={'own-label-' + kind}><Field><FieldLabel>聯絡方式</FieldLabel><div>
+          <Input /><label htmlFor={'own-' + kind}>分機 {kind}</label>{make({ id: 'own-' + kind })}<label>備用 {kind}{make({})}</label>{make({ id: 'bare-' + kind })}
+        </div></Field></div>
+      ))}
+      <div data-pair="takeover"><Field><FieldLabel>手機</FieldLabel><div>{withCode && <Input />}<Input data-second="" /></div></Field></div>
+      <div data-pair="first-late"><Field><FieldLabel>手機</FieldLabel><div>{moved && <Input />}{moved && <Select options={CODES} />}<Input /><Input /></div></Field></div>
+      <div data-pair="first-remount"><Field><FieldLabel>手機</FieldLabel><div><Input key={String(moved)} /><Input /></div></Field></div>
+      <div data-pair="first-inner-swap"><Field><FieldLabel>手機</FieldLabel><div><InnerSwap /></div></Field></div>
+      <div data-pair="first-inner-gone"><Field><FieldLabel>手機</FieldLabel><div><SelfShown from="__hideFirst" on={false} /><SelfShown from="__showMiddle" on /><Input /></div></Field></div>
+      <div data-pair="first-swap"><Field><FieldLabel>手機</FieldLabel><div>{moved ? [swapped[1], swapped[0]] : swapped}</div></Field></div>
+      {Object.entries(DESCRIBED).map(([kind, content]) => <div key={kind} data-pair={'described-' + kind}><Field><FieldLabel>帳號</FieldLabel>{content}</Field></div>)}
+      <div data-pair="cell"><Field><FieldLabel>明細</FieldLabel><div>
+        <FieldInnerLayerProvider table><Input data-cell="" /></FieldInnerLayerProvider><Input data-after-table="" />
+      </div></Field></div>
+      <FieldPopups />
+    </>
+  )
+}
+
 function App({ mount, view }) {
+  if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
+  if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
+  if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
   if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
+  // 分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、「邀請成員」對話框、有並排面板的任務類型設定、分頁的專案設定對話框
+  if (view === 'story-invite-row') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RowRemovalFocusOpen.render /></main></TooltipProvider>
+  if (view === 'story-invite-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{InviteDialog.render()}</main></TooltipProvider>
+  if (view === 'story-side-panel') return <TooltipProvider><main data-mount={mount} data-view={view}>{SidePanelInDialog.render()}</main></TooltipProvider>
+  if (view === 'story-project-settings') return <TooltipProvider><main data-mount={mount} data-view={view}>{WithTabsInHeader.render()}</main></TooltipProvider>
   // 放在浮層裡、送出成功就關的三則(一次只掛一則:各自帶自己的 <Toaster />,兩則同時掛 = 兩個 Toaster、每則 Toast 畫兩次)
   if (view === 'story-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{DialogWithForm.render()}</main></TooltipProvider>
   if (view === 'story-sheet-create') return <TooltipProvider><main data-mount={mount} data-view={view}>{CreateProjectRight.render()}</main></TooltipProvider>
+  if (view === 'story-steps') return <TooltipProvider><main data-mount={mount} data-view={view}><StepsForm.render /></main></TooltipProvider>
   if (view === 'story-sheet-edit') return <TooltipProvider><main data-mount={mount} data-view={view}>{EditUserRight.render()}</main></TooltipProvider>
   return (
     <TooltipProvider>
@@ -611,6 +1313,8 @@ window.__view = (view) => { sonnerToast.dismiss(); mount += 1; root.render(<App 
 window.__remount = () => window.__view('forms')
 window.__remount()
 `
+/** 這棵樹的 DS 樣式(只給量長相的那一段掛;其餘各列量行為,不掛) */
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 
 /** `--hook=`:只換 hook 檔的內容(其餘照 SOURCE_ROOT);突變:只動它負責的那一個檔。 */
 function makeMutate(hookOverride, mutant) {
@@ -630,6 +1334,16 @@ async function bundle(mutate) {
 }
 
 // ─── 量具 ────────────────────────────────────────────────────────────────────
+// 「一個 Field 放一組控件」輸入框後面那一個:[種類, 角色, 名稱在欄位標籤之後還接什麼]
+const GROUP_SECONDS = [
+  ['Input', 'textbox'], ['Textarea', 'textbox'], ['NumberInput', 'textbox'], ['LinkInput', 'textbox'], ['Select', 'combobox'], ['Combobox', 'combobox'],
+  ['DatePicker', 'combobox'], ['TimePicker', 'combobox'], ['PeoplePicker', 'combobox'], ['Checkbox', 'checkbox'], ['Switch', 'switch'], ['FileUpload', 'button', ' 附上照片'],
+  ['FileUploadDropzone', 'button', ' 把照片拖到這裡'],
+]
+/** 點標籤那一列的第一個控件(同 harness 的 FIRSTS) */
+const LABEL_FIRSTS = ['Select', 'Combobox', 'PeoplePicker', 'DatePicker', 'DateRange', 'TimePicker', 'NumberInput', 'Checkbox', 'Switch', 'LinkValue']
+const GROUP_ROLES = new Set(['textbox', 'combobox', 'checkbox', 'switch', 'button', 'radiogroup'])
+const VIEWPORT = { width: 900, height: 700 }
 const UPDATE = '專案設定'
 const CREATE = '建立專案'
 const formSel = (label) => `form[aria-label="${label}"]`
@@ -989,6 +1703,225 @@ async function runChecks(page) {
   check('C9', 'control', 'reset():空白送出出錯後按重設 → 值與錯誤全部清空',
     c.name.value === '' && c.ownerEmail.value === '' && clean(c.name) && clean(c.ownerEmail), c)
 
+  // ═══ 欄位自己的值與錯誤(2026-12-22)═══
+  await view(page, 'field-family', 'form[aria-label="專案代號"]')
+  const STALE = 'form[aria-label="專案代號"]'
+  const staleSnap = () => page.evaluate((sel) => {
+    const f = document.querySelector(sel)
+    return { submits: Number(f.dataset.submits), code: f.querySelector('[data-error-for="code"]')?.textContent ?? null, invalid: f.querySelector('input[name="code"]').getAttribute('aria-invalid') === 'true' }
+  }, STALE)
+  await click(page, `${STALE} button[type="submit"]`)
+  const staleFirst = await staleSnap()
+  if (staleFirst.submits !== 1 || !staleFirst.code) throw new InstrumentError(`業務錯誤沒有出現,量不到它清不清得掉:${JSON.stringify(staleFirst)}`)
+  await click(page, `${STALE} input[name="name"]`); await type(page, ' v2')
+  await click(page, `${STALE} button[type="submit"]`)
+  const staleSecond = await staleSnap()
+  check('R8-stale', 'contract', '規則 8:業務錯誤掛在代號上 → 只改名稱再送出成功 → 代號的錯誤不留著',
+    staleSecond.submits === 2 && staleSecond.code === null && !staleSecond.invalid, { staleFirst, staleSecond })
+
+  const LOCKED = 'form[aria-label="匯入的專案"]'
+  const submitLocked = async () => {
+    await click(page, `${LOCKED} button[type="submit"]`)
+    return page.evaluate((sel) => { const f = document.querySelector(sel); return { submits: Number(f.dataset.submits), errors: f.querySelector('output').textContent } }, LOCKED)
+  }
+  const lockedSubmit = await submitLocked()
+  await page.evaluate(() => window.__unlock()); await settle(page)
+  const unlockedSubmit = await submitLocked()
+  check('R7-locked', 'contract', '規則 7:停用、唯讀的欄位不擋送出(字數超過上限、鎖著的必填沒有值)→ 送出一次、沒有錯誤;解鎖後同一張表三欄都報錯',
+    lockedSubmit.submits === 1 && lockedSubmit.errors === '' && unlockedSubmit.submits === 1 && unlockedSubmit.errors === 'code,note,owner', { lockedSubmit, unlockedSubmit })
+
+  // 每次都從「有值」起手:全選後整段換成 text(insertText = 一次 input 事件),回這一下送出的值
+  const typePrice = async (text) => {
+    await click(page, 'input[aria-label="單價"]')
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.evaluate(() => { window.__prices = [] })
+    await page.keyboard.insertText(text); await settle(page)
+    const typed = await page.evaluate(() => ({ sent: window.__prices, shown: document.querySelector('input[aria-label="單價"]').value }))
+    if (typed.shown !== text) throw new InstrumentError(`單價欄沒有收到「${text}」:${JSON.stringify(typed)}`)
+    return typed
+  }
+  const twelve = await typePrice('12')
+  check('CN', 'control', 'NumberInput 打 12 → onChange(12)', twelve.sent.join() === '12', twelve)
+  const infinite = [await typePrice('Infinity'), await typePrice('1e999')]
+  check('N-finite', 'contract', 'NumberInput 打 Infinity / 1e999 → 不是有限的數,不呼叫 onChange', infinite.every((r) => r.sent.length === 0), infinite)
+  const blank = await typePrice(' ')
+  check('N-blank', 'contract', 'NumberInput 全選按空白 → onChange(null),不是 0', blank.sent.join() === 'null', blank)
+
+  const linkSnap = (label) => page.evaluate((lbl) => {
+    const box = document.querySelector(`section[aria-label="${lbl}"]`)
+    const input = box.querySelector('input')
+    const ae = document.activeElement
+    return { input: input?.value ?? null, invalid: input?.getAttribute('aria-invalid') === 'true', alert: box.querySelector('[role="alert"]')?.textContent ?? null,
+      href: box.querySelector('a')?.getAttribute('href') ?? null, active: ae === document.body ? 'BODY' : (ae?.getAttribute('aria-label') ?? ae?.tagName) }
+  }, label)
+  // 打錯後先要看得到錯誤,才談得上清不清得掉;按別處離開時,錯誤是這一下按完才顯示(link-input.spec.md「驗證」、lib/press-settle.ts),沒出現 = 這一列紅
+  const wrong = (s) => s.invalid && !!s.alert
+  const settled = (s, url) => s.href === url && s.input === null && s.alert === null
+  await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
+  const emptyWrong = await linkSnap('文件')
+  await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page)
+  const fromEmpty = await linkSnap('文件')
+  await click(page, 'section[aria-label="官網"] button[aria-label="編輯連結"]'); await focusStable(page)
+  await clearFocused(page); await type(page, 'foo bar'); await click(page, '[data-elsewhere]')
+  const editingWrong = await linkSnap('官網')
+  await page.evaluate(() => window.__setSite('https://new.acme.com')); await settle(page)
+  const fromEditing = await linkSnap('官網')
+  await page.evaluate(() => window.__setDoc('')); await settle(page)
+  await click(page, 'input[aria-label="文件連結"]'); await type(page, 'foo bar'); await press(page, 'Enter')
+  const focusedWrong = await linkSnap('文件')
+  await page.evaluate(() => window.__setDoc('https://ok.com')); await settle(page); await focusStable(page)
+  const whileFocused = await linkSnap('文件')
+  check('L-external', 'contract', 'LinkInput 打錯(按別處離開 / 按 Enter)→ 紅框與說明出現;使用端換成合法網址 → 消失、回連結狀態(空欄位打錯 / 按鉛筆改錯);焦點還在輸入框時換 → 焦點在鉛筆,不掉到 body',
+    [emptyWrong, editingWrong, focusedWrong].every(wrong)
+      && settled(fromEmpty, 'https://ok.com') && settled(fromEditing, 'https://new.acme.com') && settled(whileFocused, 'https://ok.com') && whileFocused.active === '編輯連結',
+    { emptyWrong, fromEmpty, editingWrong, fromEditing, focusedWrong, whileFocused })
+
+  const late = {}
+  for (const [how, leave] of [['點別處', () => click(page, '[data-elsewhere]')], ['Tab', () => press(page, 'Tab')], ['Enter 再 Tab', async () => { await press(page, 'Enter'); await press(page, 'Tab') }]]) {
+    await page.evaluate(() => window.__saveLate('')); await settle(page)
+    await click(page, 'input[aria-label="規格連結"]'); await type(page, 'acme.com/spec'); await leave(); await settle(page)
+    const waiting = { ...(await linkSnap('規格')), sent: await page.evaluate(() => [...window.__lateSent]) }
+    await page.evaluate(() => window.__saveLate('https://acme.com/spec')); await settle(page)
+    late[how] = { waiting, saved: await linkSnap('規格') }
+  }
+  check('L-late', 'contract', 'LinkInput 空欄打了網址離開(點別處 / Tab / Enter),產品還沒換值 → 打的字留著、沒有紅框;換了值才變連結',
+    Object.values(late).every(({ waiting: w, saved }) => w.input === 'acme.com/spec' && !w.invalid && w.sent.length > 0 && w.sent.every((v) => v === 'https://acme.com/spec') && settled(saved, 'https://acme.com/spec')), late)
+
+  // ═══ 一個 Field 放一組控件(field.spec.md 同名段)═══
+  await view(page, 'field-group', '[data-pair="cell"]')
+  const pair = (id) => page.locator(`[data-pair="${id}"]`)
+  // harness 不載 DS 樣式:上傳用的檔案輸入框靠 class 藏起來,這裡補原生 hidden,跟真畫面一樣不進無障礙樹
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true })
+  // 名稱讀瀏覽器算好的無障礙樹(CDP),不自己重算
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Accessibility.enable')
+  const spokenNames = async (id) => {
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-pair="${id}"]` })
+    const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId })
+    return nodes.filter((n) => !n.ignored && GROUP_ROLES.has(n.role?.value)).map((n) => `${n.role.value}:${n.name?.value ?? ''}`)
+  }
+  const labelTarget = async (id) => {
+    await pair(id).locator('label').click(); await focusStable(page)
+    return pair(id).evaluate((box) => [...box.querySelectorAll('input, textarea, button, [role]')].indexOf(document.activeElement))
+  }
+  const duplicateIds = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[data-pair] [id]')].map((el) => el.id)
+    return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))]
+  })
+  const seconds = []
+  for (const [kind, role, own = ''] of GROUP_SECONDS) {
+    const names = await spokenNames(kind)
+    const want = [`textbox:證號 ${kind}`, `${role}:證號 ${kind}${own}`]
+    const focused = await labelTarget(kind)
+    if (names.join('|') !== want.join('|') || focused !== 0) seconds.push({ kind, names, want, focused })
+  }
+  // 唯讀 / 停用自己畫外框的控件(人員選擇器)另走一條路:排在輸入框前後各驗一次;標籤指得到東西、有角色的都有名字
+  for (const mode of ['readonly', 'disabled']) for (const [kind] of GROUP_SECONDS) for (const side of ['after', 'before']) {
+    const id = [mode, kind, side].join('-'), names = await spokenNames(id)
+    const labelled = await pair(id).evaluate((box) => !!document.getElementById(box.querySelector('label').htmlFor))
+    if (!labelled || !names.some((n) => n.startsWith('textbox:')) || !names.every((n) => n.includes(`:證號 ${kind}`))) seconds.push({ id, names, labelled })
+  }
+  check('G-one-id', 'contract', `輸入框跟 ${GROUP_SECONDS.length} 種控件放同一格(編輯、唯讀、停用):沒有重複的 id、名稱都對、點標籤到第一個`,
+    duplicateIds.length === 0 && seconds.length === 0, { duplicateIds, seconds })
+  const ownNames = await spokenNames('own-name')
+  check('G-own-name', 'contract', '自帶 aria-label 的控件用自己的名稱,不被欄位標籤蓋掉',
+    ownNames.join('|') === 'combobox:國碼|textbox:電話號碼|combobox:可聯絡日期|combobox:可聯絡時間', ownNames)
+  const ownLabels = []
+  for (const [kind, role] of GROUP_SECONDS.slice(0, 4).concat([['Checkbox', 'checkbox'], ['Switch', 'switch']])) {
+    const names = await spokenNames(`own-label-${kind}`)
+    const want = ['textbox:聯絡方式', `${role}:分機 ${kind}`, `${role}:備用 ${kind}`, `${role}:聯絡方式`]
+    if (names.join('|') !== want.join('|')) ownLabels.push({ kind, names, want })
+  }
+  check('G-own-label', 'contract', '原生控件有自己的原生標籤(指到它、包住它)→ 念自己的;沒有的照接欄位標籤', ownLabels.length === 0, ownLabels)
+  const cell = await page.evaluate(() => {
+    const id = (sel) => document.querySelector(`[data-pair="cell"] ${sel}`).id
+    return { label: document.querySelector('[data-pair="cell"] label').htmlFor, cell: id('[data-cell]'), after: id('[data-after-table]') }
+  })
+  const cellNames = await spokenNames('cell')
+  check('G-cell', 'contract', '表格格子裡的控件不拿 Field 的 id、輸入框不接欄位標籤;格子後面的輸入框才是第一個',
+    cell.cell === '' && cell.after === cell.label && cellNames.join('|') === 'textbox:|textbox:明細', { cell, cellNames })
+  await page.evaluate(() => window.__dropFirst()); await settle(page)
+  const takeover = await page.evaluate(() => ({ label: document.querySelector('[data-pair="takeover"] label').htmlFor, second: document.querySelector('[data-second]').id }))
+  check('G-takeover', 'contract', '第一個控件卸載 → 第二個接手 Field 的 id', takeover.second === takeover.label, takeover)
+  // 分開觸發:跟 __moveFirst 一起的話 Field 會跟著重繪,量不到
+  for (const step of ['__moveFirst', '__innerSwap', '__showMiddle', '__hideFirst']) { await page.evaluate((s) => window[s](), step); await settle(page) }
+  const firsts = []
+  for (const id of ['first-late', 'first-remount', 'first-swap', 'first-inner-swap', 'first-inner-gone']) {
+    const got = await pair(id).evaluate((box) => {
+      const ids = [...box.querySelectorAll('[id]')].map((el) => el.id), first = box.querySelector('input, [role="combobox"]').id
+      return { label: box.querySelector('label').htmlFor, first, ids, repeated: ids.some((one, i) => ids.indexOf(one) !== i) }
+    })
+    const focused = await labelTarget(id)
+    if (got.first !== got.label || got.repeated || focused !== 0) firsts.push({ id, ...got, focused })
+  }
+  check('G-first', 'contract', '前面的控件後來才出現 / 第一個重掛 / 兩個換位置 / 第一個自己收掉 → Field 的 id 在畫面上的第一個、沒有重複,點標籤焦點到它', firsts.length === 0, firsts)
+  await pair('popups').scrollIntoViewIfNeeded() // 觸發鈕捲在畫面外時,浮層會被藏起來(visibility),讀不到名稱
+  await page.evaluate(() => window.__openPopups()); await settle(page)
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true })
+  const popups = [], wantPopup = ['button:附上照片', 'combobox:負責單位', 'radiogroup:', 'switch:', 'textbox:搜尋單位']
+  for (const id of ['popover', 'hover-card']) {
+    const names = (await spokenNames(id)).sort()
+    const taken = await pair(id).evaluate((box, label) => !!box.querySelector('#' + CSS.escape(label)), await pair('popups').locator('label').getAttribute('for'))
+    if (names.join('|') !== wantPopup.join('|') || taken) popups.push({ id, names, taken })
+  }
+  check('G-popup', 'contract', '從 Field 裡打開的浮層:輸入框念提示字、開關與分段不接欄位標籤、上傳念自己的字、沒命名的下拉念欄位標籤;Field 的 id 留在自己的輸入框', popups.length === 0, popups)
+  await cdp.detach()
+  // 說明:控件指到的每個 id 都要在畫面上、只有一個;念的順序 = 畫面上的順序(計數那一格不比字)
+  const described = (kind) => pair(`described-${kind}`).evaluate((box) => (box.querySelector('input').getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map((id) => { const hit = document.querySelectorAll(`[id="${id}"]`); return hit.length !== 1 ? `${hit.length} 個 ${id}` : hit[0].matches('p') ? hit[0].textContent : '計數' }).join('|'))
+  const wants = { none: '', direct: '甲', wrapped: '甲', beside: '甲', 'own-id': '甲', 'two-direct': '甲|乙', 'two-wrapped': '甲|乙', mixed: '甲|乙|丙', count: '甲|計數', late: '' }
+  const hints = {}
+  for (const kind of Object.keys(wants)) hints[kind] = await described(kind)
+  await click(page, '[data-pair="described-late"] input'); await type(page, 'abc')
+  await page.evaluate(() => window.__showHint(true)); await settle(page)
+  const shown = await described('late')
+  await page.evaluate(() => window.__showHint(false)); await settle(page)
+  const lateHint = { shown, hidden: await described('late'), typed: await pair('described-late').locator('input').inputValue() }
+  const first = await page.evaluate(() => window.__firstDescribed())
+  check('G-description', 'contract', '說明直接放、包在小元件或 div 裡、兩段、自己給 id → 控件指到的都在畫面上、照先後;第一次畫出來就接好;後來出現 / 收掉跟著變,字還在',
+    Object.entries(wants).every(([kind, want]) => hints[kind] === want) && lateHint.shown === '甲' && lateHint.hidden === '' && lateHint.typed === 'abc' && first === '甲', { hints, lateHint, first })
+
+  // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
+  await view(page, 'field-label', '[data-label="prevented"]')
+  const clickLabel = async (id) => {
+    // 先按一下鍵盤:剛用過鍵盤時,瀏覽器把程式給的焦點也判成 :focus-visible —— 框與提示要靠指標焦點記號擋,沒有這一步量不到
+    await page.keyboard.press('Tab')
+    await page.evaluate(() => document.activeElement?.blur?.())
+    // 真滑鼠點座標:停用欄位的標籤帶 aria-disabled,locator.click() 會一直等它變可用
+    const text = page.locator(`[data-label="${id}"] label`)
+    await text.scrollIntoViewIfNeeded()
+    const at = await text.boundingBox()
+    if (!at) throw new InstrumentError(`點標籤:量不到 ${id} 的標籤`)
+    await page.mouse.click(at.x + 4, at.y + at.height / 2); await settle(page); await focusStable(page)
+    return page.evaluate((key) => {
+      const box = document.querySelector(`[data-label="${key}"]`), control = document.getElementById(box.querySelector('label').htmlFor), at = document.activeElement
+      return {
+        on: at === document.body ? 'body' : at === control ? 'control' : control?.contains(at) && at === control.querySelector('button, input') ? 'first-inside' : `別處 ${at.tagName}`,
+        open: document.querySelectorAll('[aria-expanded="true"], [role="tooltip"]').length, pointer: at.hasAttribute('data-pointer-focus'),
+        checked: control?.getAttribute('aria-checked') ?? null,
+      }
+    }, id)
+  }
+  // 停用的不收焦點;唯讀的人員選擇器與連結,`id` 掛的外框不收焦點、裡面也沒有按鈕或輸入框
+  const labelWant = (mode, kind) => {
+    if (mode === 'disabled' || (mode === 'readonly' && ['PeoplePicker', 'LinkValue'].includes(kind))) return 'body'
+    return ['DateRange', 'LinkValue'].includes(kind) && mode === 'edit' ? 'first-inside' : 'control'
+  }
+  const wrongLabels = []
+  for (const mode of ['edit', 'readonly', 'disabled']) for (const kind of LABEL_FIRSTS) {
+    const got = await clickLabel(`${mode}-${kind}`), want = labelWant(mode, kind)
+    const native = mode === 'edit' && ['Checkbox', 'Switch', 'NumberInput'].includes(kind)
+    const toggled = kind === 'Checkbox' || kind === 'Switch' ? String(mode === 'edit') : null
+    if (got.on !== want || got.open !== 0 || got.checked !== toggled || (want !== 'body' && !native && !got.pointer)) wrongLabels.push({ mode, kind, want, ...got })
+  }
+  check('G-label-focus', 'contract', `滑鼠點標籤 → 焦點在第一個控件(${LABEL_FIRSTS.length} 種 × 編輯、唯讀),選單與提示沒開、不畫鍵盤焦點框;停用的不動;勾選只切一次`, wrongLabels.length === 0, wrongLabels)
+  const own = await clickLabel('own'), prevented = await clickLabel('prevented')
+  const labelClicks = await page.evaluate(() => window.__labelClicks)
+  check('G-label-own-click', 'contract', '產品給標籤的 onClick 只跑一次、焦點照交;它擋了預設 → 不交',
+    own.on === 'control' && prevented.on === 'body' && labelClicks.own === 1 && labelClicks.prevented === 1, { own, prevented, labelClicks })
+  await remount(page)
+
   // ═══ 對話框裡的更新表單(2026-10-01 下午)═══
   const DLG = '#form-dialog[data-state="open"]'
   const DSUB = '[data-dialog-submit]'
@@ -1111,6 +2044,8 @@ async function runChecks(page) {
     alert: document.querySelector(`form[aria-label="${lbl}"] [role="alert"]`)?.textContent ?? null,
     readonly: !!document.querySelector(`form[aria-label="${lbl}"] [role="img"]`),
   }), formLabel)
+  /** 送出之後還留在這張表單裡的字(Select 給 `name` 定位用的隱藏 input 聚焦不到,不算) */
+  const filled = (scope) => page.$$eval(`${scope} input, ${scope} textarea`, (els) => els.filter((el) => el.tabIndex >= 0).map((el) => el.value).filter(Boolean))
   // 等「送出結果出現」(Toast / 錯誤 / 修改前建置的表單內「已儲存 ✓」朗讀區)—— 等不到也照樣讀快照、進判定(見 waitForOutcome):
   // 「送出成功卻什麼回饋都沒有」就是這幾列要抓的缺陷,不是儀器失效
   await view(page, 'story-field', formSel(UPDATE))
@@ -1125,13 +2060,15 @@ async function runChecks(page) {
   check('T-update', 'contract', '更新表單送出成功 → Toaster polite 朗讀區 =「專案設定已儲存」、一則 Toast、表單內沒有 role=status;業務驗證擋下(名稱重複)→ 沒有 Toast、FieldError「此專案名稱已存在」',
     tUpdate.polite === '專案設定已儲存' && tUpdate.toasts >= 1 && tUpdate.statusInForm === 0 && tUpdateBiz.toasts === 0 && tUpdateBiz.alert === '此專案名稱已存在' && tUpdateBiz.polite !== '專案設定已儲存', { tUpdate, tUpdateBiz })
   await view(page, 'story-field', formSel(CREATE))
+  await click(page, `${formSel(CREATE)} button[type="submit"]`); await focusStable(page)
+  const blankErrors = await page.$$eval(`${formSel(CREATE)} [role="alert"]`, (els) => els.map((el) => el.textContent.trim()).filter(Boolean))
   await click(page, inputSel(CREATE, 'name')); await type(page, 'Checkout revamp')
   await click(page, inputSel(CREATE, 'ownerEmail')); await type(page, 'pm@acme.com')
   await click(page, `${formSel(CREATE)} button[type="submit"]`)
   const seenCreate = await waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0 || document.querySelector('form[aria-label="建立專案"] [role="alert"]') || (document.querySelector('form[aria-label="建立專案"] [role="status"]')?.textContent ?? '').trim() !== '')
-  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate }
-  check('T-create', 'contract', '建立表單送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status',
-    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0, tCreate)
+  const tCreate = { ...(await tsnap(CREATE)), outcomeSeen: seenCreate, blankErrors, left: await filled(formSel(CREATE)) }
+  check('T-create', 'contract', '建立表單沒填就送出 → 兩欄都報必填;送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status、欄位清空',
+    tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0 && tCreate.left.length === 0 && blankErrors.join() === '專案名稱必填,Email 必填', tCreate)
   const RATING = '為這次服務評分'
   await view(page, 'story-rating', `form[aria-label="${RATING}"]`)
   // R-sole:需要填的只有評分 → 沒給分時送出鈕停用、給了分就可按(焦點不在鈕上 → 讀原生 disabled)
@@ -1142,11 +2079,49 @@ async function runChecks(page) {
   const soleRated = await ratingSubmitState()
   check('R-sole', 'contract', '需要填的欄位只有一個(Rating「包在 Field 內」,soleRequiredField):沒給分時「送出評分」停用,給 3 星後可按',
     soleBlank.disabled === true && soleRated.disabled === false && soleRated.ariaDisabled !== 'true', { soleBlank, soleRated })
-  await click(page, `form[aria-label="${RATING}"] button[type="submit"]`)
+  // 用鍵盤送出:瀏覽器這時會替程式落點畫焦點框,要掛上 DS 樣式才量得到有沒有
+  const style = await page.addStyleTag({ content: STYLE })
+  await press(page, 'Tab'); await press(page, 'Enter')
   const seenRating = await waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0 || document.querySelector('form[aria-label="為這次服務評分"] [role="alert"]') || (document.querySelector('form[aria-label="為這次服務評分"] [role="status"]')?.textContent ?? '').trim() !== '')
-  const tRating = { ...(await tsnap(RATING)), outcomeSeen: seenRating }
-  check('T-rating', 'contract', '評分送出成功 → polite 朗讀區 =「評分已送出」、一則 Toast、表單內沒有 role=status、評分欄切成唯讀(role=img)',
-    tRating.polite === '評分已送出' && tRating.toasts >= 1 && tRating.statusInForm === 0 && tRating.readonly, tRating)
+  const tRating = { ...(await tsnap(RATING)), outcomeSeen: seenRating, ...(await page.$eval(formSel(RATING), (f) => ({ submitLeft: !!f.querySelector('button[type="submit"]'), focusInForm: f.contains(document.activeElement), landing: { onForm: document.activeElement === f, focusVisible: f.matches(':focus-visible'), ring: getComputedStyle(f).outlineStyle } }))) }
+  await style.evaluate((el) => el.remove())
+  check('T-rating', 'contract', '評分送出成功 → polite 朗讀區 =「評分已送出」、一則 Toast、表單內沒有 role=status、評分欄切成唯讀(role=img)、送出鈕收掉、焦點還在表單上;用鍵盤送出時表單外面沒有焦點框',
+    tRating.polite === '評分已送出' && tRating.toasts >= 1 && tRating.statusInForm === 0 && tRating.readonly && !tRating.submitLeft && tRating.focusInForm && tRating.landing.ring === 'none', tRating)
+
+  // ═══ 邀請:寄出後,邀請欄清空、邀請對話框關掉 ═══
+  const toastSeen = () => waitForOutcome(page, () => document.querySelectorAll('[data-sonner-toast]').length > 0)
+  const off = (sel) => page.$eval(sel, (el) => el.disabled || el.getAttribute('aria-disabled') === 'true')
+  const after = (scope) => page.evaluate((s) => ({
+    errors: Array.from(document.querySelectorAll(`${s} [role="alert"]`)).map((el) => el.textContent.trim()).filter(Boolean),
+    focus: document.activeElement?.getAttribute('name') ?? document.activeElement?.tagName,
+    toasts: document.querySelectorAll('[data-sonner-toast]').length,
+  }), scope)
+  const blocked = (r, errors, focus) => r.toasts === 0 && r.errors.join() === errors.join() && r.focus === focus
+  const ROW = '[role="dialog"] form'
+  await view(page, 'story-invite-row', 'button')
+  // 地址尾巴多一個空格(貼上的常這樣)也寄得出去:`type="email"` 會去掉頭尾空白
+  await click(page, `${ROW} input[name="email"]`); await type(page, 'new.hire@acme.com ')
+  await click(page, `${ROW} button[type="submit"]`)
+  const tRow = { outcomeSeen: await toastSeen(), left: await filled(ROW) }
+  // 「邀請成員」對話框:做完就關 → 頁尾
+  const INVITE = '[role="dialog"][data-state="open"]'
+  const SEND = `${INVITE} button:has-text("寄出邀請")`
+  const openInvite = () => click(page, 'main button')
+  await view(page, 'story-invite-dialog', 'button')
+  await openInvite()
+  const tDlg = { blankOff: await off(SEND) }
+  await click(page, `${INVITE} input[name="email"]`); await type(page, 'new.hire')
+  await click(page, SEND)
+  tDlg.badFormat = await after(INVITE)
+  if (await page.$(INVITE)) { await click(page, `${INVITE} input[name="email"]`); await press(page, 'End'); await type(page, '@acme.com '); await click(page, SEND) }
+  tDlg.outcomeSeen = await toastSeen()
+  tDlg.sent = { stillOpen: !!(await page.$(INVITE)), focus: await page.evaluate(() => document.activeElement?.textContent) }
+  if (!tDlg.sent.stillOpen) await openInvite()
+  tDlg.reopened = await filled(INVITE)
+  check('T-invite', 'contract', '分享名單的邀請欄寄出後 → 跳 Toast、欄位清空;「邀請成員」對話框:沒填時停用、打錯報在欄位下方、寄出後跳 Toast 並關掉(焦點回開啟它的那一顆),再打開是空白的',
+    tRow.outcomeSeen && tRow.left.length === 0
+    && tDlg.blankOff && blocked(tDlg.badFormat, ['Email 格式不正確'], 'email') && tDlg.outcomeSeen
+    && !tDlg.sent.stillOpen && tDlg.sent.focus === '邀請成員加入專案' && tDlg.reopened.length === 0, { tRow, tDlg })
 
   // ═══ 浮層裡的表單:送出成功 → Toast、關閉;下次打開 reset()(2026-10-07)═══
   // 浮層是 Radix Dialog(Sheet 同),內容 role=dialog;Toast 以「這則文案的 [data-sonner-toast] 多一則」判(朗讀區可能還留著上一則同樣的字)
@@ -1199,6 +2174,179 @@ async function runChecks(page) {
     && !tSheetCreate.after.open && tSheetCreate.after.toasts === tSheetCreate.before.toasts + 1 && tSheetCreate.reopened.first === ''
     && !tSheetEdit.after.open && tSheetEdit.after.toasts === tSheetEdit.before.toasts + 1 && tSheetEdit.reopened.first === 'Ada Chen-Wu', { tSheetCreate, tSheetEdit })
 
+  // ═══ 標了必填的兩張設定表單:空白送不出去(BL-976)═══
+  const clear = async (sel) => { await click(page, sel); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Delete'); await settle(page) }
+  const has = async (sel) => !!(await page.$(sel))
+  const PANE = `${OPEN} aside`
+  const PANE_SAVE = `${PANE} [data-slot="surface-footer"] button:has-text("儲存")`
+  const PANE_NAME = `${PANE} input[name="name"]`
+  await view(page, 'story-side-panel', 'button')
+  await click(page, 'main button:has-text("任務類型設定")')
+  await page.waitForSelector(PANE_SAVE, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「任務類型設定」面板沒開,或面板的頁尾沒有「儲存」') })
+  const rPanel = { pristineOff: await off(PANE_SAVE) }
+  await clear(PANE_NAME)
+  await click(page, PANE_SAVE)
+  rPanel.blank = await after(PANE)
+  await click(page, PANE_NAME); await type(page, '待測試'); await press(page, 'Enter')
+  rPanel.saved = await toastSeen()
+  const PROJECT = '[role="dialog"][data-state="open"]:has([role="tablist"])'
+  const openProject = async () => {
+    await click(page, 'main button:has-text("專案設定")')
+    await page.waitForSelector(PROJECT, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「專案設定」對話框沒開') })
+  }
+  const SAVE = `${PROJECT} button:has-text("儲存")`
+  const NAME = `${PROJECT} input[name="name"]`
+  await view(page, 'story-project-settings', 'button')
+  await openProject()
+  const rProject = { pristineOff: await off(SAVE) }
+  await clear(NAME)
+  await click(page, SAVE)
+  rProject.blank = await after(PROJECT)
+  await click(page, NAME); await type(page, 'acme'); await click(page, SAVE)
+  rProject.saved = await toastSeen()
+  check('T-required', 'contract', '專案設定「一般」(按鈕接在欄位下方)與並排面板(按鈕在面板頁尾),標了必填的欄位空白送不出去:沒改時送出鈕停用;清空再送 → 欄位報錯、焦點在第一個錯、沒有 Toast;補好再送(面板那張在欄位裡按 Enter)→ 跳 Toast',
+    rPanel.pristineOff && blocked(rPanel.blank, ['狀態名稱必填'], 'name') && rPanel.saved
+    && rProject.pristineOff && blocked(rProject.blank, ['專案名稱必填'], 'name') && rProject.saved, { rPanel, rProject })
+
+  // ═══ 分頁的設定對話框:每一頁各自存,存完不關(dialog.spec.md「Footer 按鈕」)═══
+  const ASK = '[role="dialog"][data-state="open"]:not(:has([role="tablist"]))'
+  const CLOSE = `${PROJECT} button[data-dismiss]`
+  // 弄壞的版本可能多跳一個確認框或把按鈕停用 → 點不到就往下量,由量到的值判紅,不讓整支中斷
+  const tap = async (sel) => { await page.click(sel, { timeout: 2000 }).catch(() => {}); await settle(page) }
+  const tabTo = (name) => tap(`${PROJECT} [role="tab"]:has-text("${name}")`)
+  // 按 ×;有問就選「不儲存並關閉」,下一段從關著開始。回傳:有沒有問、關了沒
+  const closeProject = async () => {
+    await tap(CLOSE)
+    const asked = await has(ASK)
+    if (asked) await tap(`${ASK} button:has-text("不儲存並關閉")`)
+    return { asked, closed: !(await has(PROJECT)) }
+  }
+  const nameNow = async () => ((await has(NAME)) ? page.$eval(NAME, (el) => el.value) : null)
+  const buttons = () => page.evaluate((s) => { const d = document.querySelector(s); return [`${d?.querySelectorAll('[data-slot="surface-footer"]').length} 頁尾`, ...Array.from(d?.querySelectorAll('button') ?? []).map((el) => el.textContent.trim()).filter((t) => /儲存|還原|取消/.test(t))].join(' ') }, PROJECT)
+  // 表格的格子:<成員 id>:<欄 id>(data-table.tsx data-cell-id)
+  const memberCell = (id) => `${PROJECT} [data-cell-id="${id}"]`
+  const ROLE = memberCell('bob:access')
+  const ADDED = memberCell('ethan.park@acme.com:member')
+  await view(page, 'story-project-settings', 'button')
+  await openProject()
+  const tTabs = { general: await buttons() }
+  await tap(NAME); await press(page, 'End'); await type(page, ' v2')
+  await tabTo('成員'); tTabs.members = await buttons()
+  tTabs.askedOnSwitch = await has(ASK)
+  await tabTo('一般'); tTabs.keptOnSwitch = await nameNow()
+  await tap(CLOSE); tTabs.askedOnClose = await has(ASK)
+  if (tTabs.askedOnClose) await tap(`${ASK} button:has-text("取消")`)
+  tTabs.keptOnCancel = await nameNow()
+  await tap(SAVE)
+  tTabs.saved = { toast: await toastSeen(), stillOpen: await has(PROJECT) }
+  if (!tTabs.saved.stillOpen) await openProject()
+  await tabTo('成員'); await tap(ROLE); await tap('[role="option"]:has-text("檢視者")')
+  // 表格上方的搜尋:職稱、Email 都找得到人;找不到時表格是空狀態、讀屏念得出來。接著就在「找不到」的時候新增成員 → 加完搜尋詞清掉,新的那一列看得到
+  const SEARCH = `${PROJECT} input[aria-label="搜尋成員"]`
+  const membersNow = () => page.$$eval(`${PROJECT} [data-cell-id$=":member"]`, (els) => [...new Set(els.map((el) => el.getAttribute('data-cell-id').split(':')[0]))].join(' '))
+  tTabs.search = {}
+  for (const word of ['品牌顧問', 'dave.lin@', '會計']) { await clear(SEARCH); await type(page, word); await settle(page); tTabs.search[word] = await membersNow() }
+  // 空狀態:讀屏念的那一句,畫面上也要有同一句
+  const emptyNow = () => page.evaluate((s) => { const d = document.querySelector(s); const said = d?.querySelector('span[role="status"]')?.textContent ?? null; return { said, shown: Boolean(said) && [...(d?.querySelectorAll('[role="tabpanel"] *') ?? [])].some((el) => !el.children.length && !el.closest('[role="status"]') && el.textContent === said) } }, PROJECT)
+  tTabs.noMatch = await emptyNow()
+  await tap(`${PROJECT} button:has-text("新增成員")`)
+  tTabs.addBlankOff = await off(`${ASK} button[type="submit"]`)
+  await tap(`${ASK} [role="combobox"]`); await tap('[role="option"]:has-text("Ethan Park")'); await press(page, 'Escape')
+  await tap(`${ASK} button[type="submit"]`)
+  tTabs.addClosed = !(await has(ASK)) && (await has(PROJECT))
+  tTabs.addShown = { query: await page.$eval(SEARCH, (el) => el.value).catch(() => null), row: await has(ADDED) }
+  tTabs.afterChange = await closeProject()
+  if (tTabs.afterChange.closed) await openProject()
+  await tabTo('成員')
+  tTabs.kept = { role: await page.$eval(ROLE, (el) => el.textContent.trim()).catch(() => null), added: await has(ADDED) }
+  await tabTo('一般'); await tap(NAME); await press(page, 'End'); await type(page, ' v3')
+  tTabs.discarded = await closeProject()
+  if (tTabs.discarded.closed) await openProject()
+  tTabs.discarded.reopened = await nameNow()
+  // 一個一個移除到沒有人。表頭有一份量寬用的隱形移除鈕(排最前面)→ 按最後一顆
+  await tabTo('成員')
+  for (let i = 0; i < 12 && (await membersNow()); i++) { await page.locator(`${PROJECT} button[aria-label^="移除 "]`).last().click({ timeout: 2000 }).catch(() => {}); await settle(page); await tap(`${ASK} button:has-text("移除")`) }
+  tTabs.nobody = { left: await membersNow(), ...(await emptyNow()) }
+  check('T-tabs', 'contract', '專案設定(分頁的設定對話框):兩頁都沒有頁尾、「儲存」「還原」只在「一般」;存完跳 Toast、對話框不關;切頁不問、改到一半的字還在;沒存就按 × → 先問,取消留著修改,不儲存 → 關掉、再打開是上次存的值;「成員」在格子裡換角色、按「新增成員」加一位(沒選人時停用)都是做了就生效,按 × 直接關、再打開都還在;搜尋比得到職稱與 Email,找不到時有空狀態、念得出來,這時新增成員會清掉搜尋詞、新的那一列看得到;成員全部移除 → 寫「還沒有成員」,不寫找不到',
+    tTabs.general === '0 頁尾 儲存 還原' && tTabs.members === '0 頁尾'
+    && !tTabs.askedOnSwitch && tTabs.keptOnSwitch === '官網改版 v2' && tTabs.askedOnClose && tTabs.keptOnCancel === '官網改版 v2'
+    && tTabs.saved.toast && tTabs.saved.stillOpen && tTabs.addBlankOff && tTabs.addClosed
+    && tTabs.search['品牌顧問'] === 'carol' && tTabs.search['dave.lin@'] === 'dave' && tTabs.search['會計'] === ''
+    && tTabs.noMatch.said === '找不到符合「會計」的成員' && tTabs.noMatch.shown && tTabs.addShown.query === '' && tTabs.addShown.row
+    && !tTabs.afterChange.asked && tTabs.afterChange.closed && tTabs.kept.role === '檢視者' && tTabs.kept.added
+    && tTabs.discarded.closed && tTabs.discarded.reopened === '官網改版 v2'
+    && tTabs.nobody.left === '' && tTabs.nobody.said === '還沒有成員' && tTabs.nobody.shown, tTabs)
+
+  // ═══ Email 欄:打錯只有欄位下方那一則,尾巴多一個空格照樣送得出去 ═══
+  await page.evaluate(() => { window.__nativeInvalid = 0; document.addEventListener('invalid', () => { window.__nativeInvalid += 1 }, true) })
+  const emails = []
+  for (const [where, story, scope, name, message, required, submit, others, passed] of [
+    ['步驟引導', 'story-steps', 'form[aria-label="基本資料"]', 'email', '電子郵件格式不正確', '電子郵件必填', '下一步', { name: 'Ada Chen', phone: '0912345678' }, () => !!document.querySelector('form[aria-label="帳號設定"]')],
+    ['編輯成員詳情', 'story-sheet-edit', OPEN, 'email', 'Email 格式不正確', 'Email 必填', '儲存變更', {}, () => !document.querySelector('[role="dialog"][data-state="open"]')],
+    ['更新表單', 'story-field', formSel(UPDATE), 'ownerEmail', 'Email 格式不正確', 'Email 必填', '', {}, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+    ['建立表單', 'story-field', formSel(CREATE), 'ownerEmail', 'Email 格式不正確', 'Email 必填', '', { name: 'Checkout revamp' }, () => document.querySelectorAll('[data-sonner-toast]').length > 0],
+  ]) {
+    await view(page, story, story === 'story-sheet-edit' ? 'button' : scope)
+    if (story === 'story-sheet-edit') await openOverlay('編輯 Ada Chen')
+    const field = `${scope} input[name="${name}"]`, send = submit ? `${scope} button:has-text("${submit}")` : `${scope} button[type="submit"]`
+    for (const [key, text] of Object.entries(others)) { await click(page, `${scope} input[name="${key}"]`); await type(page, text) }
+    await page.evaluate(() => { window.__nativeInvalid = 0 })
+    await click(page, field); await clearFocused(page); await click(page, send); await focusStable(page)
+    const blank = await after(scope)
+    await click(page, field); await type(page, 'ada@')
+    await click(page, send); await focusStable(page)
+    const wrong = { ...(await after(scope)), native: await page.evaluate(() => window.__nativeInvalid) }
+    await click(page, field); await clearFocused(page); await type(page, 'ada@acme.com ')
+    await click(page, send)
+    const sent = await waitForOutcome(page, passed)
+    if (blank.errors.join() !== required || blank.focus !== name || wrong.errors.join() !== message || wrong.focus !== name || wrong.native !== 0 || !sent) emails.push({ where, blank, wrong, sent, errors: (await after('body')).errors })
+  }
+  check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):沒填就送出報必填;打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
+
+  // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
+  // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出
+  const paneStyle = await page.addStyleTag({ content: STYLE })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const openPane = async () => {
+    await view(page, 'story-side-panel', 'button')
+    await click(page, 'main button:has-text("任務類型設定")')
+    await page.waitForSelector(PANE_SAVE, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「任務類型設定」面板沒開') })
+  }
+  /** 焦點在哪一列列尾的筆(讀屏名);不在列尾 = 它是什麼元素 */
+  const pencilFocus = async () => {
+    await focusStable(page)
+    return page.evaluate(() => { const el = document.activeElement; return (el?.closest('[data-row-actions]') && el.getAttribute('aria-label')) || (el?.tagName.toLowerCase() ?? null) })
+  }
+  const PANE_X = `${PANE} button[data-dismiss]`
+  const rPencil = {}
+  await openPane(); await tap(PANE_X); rPencil.closed = await pencilFocus()
+  await openPane(); await tap(PANE_NAME); await type(page, '2'); await tap(PANE_X)
+  rPencil.asked = await has(`${OPEN} button:has-text("不儲存並關閉")`)
+  await tap(`${OPEN} button:has-text("不儲存並關閉")`); rPencil.discarded = await pencilFocus()
+  await openPane(); await tap(`${PANE} button[aria-label="刪除狀態"]`); await tap(`${OPEN} [data-slot="surface-footer"] button:has-text("刪除")`); rPencil.removed = await pencilFocus()
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await paneStyle.evaluate((el) => el.remove())
+  check('T-panel-focus', 'contract', '並排面板(任務類型設定,正在編輯「待驗收」):沒改過按面板的 × → 焦點回「待驗收」那一列的筆;改過按 × → 先問,「不儲存並關閉」→ 同一顆筆;刪掉這一列 → 下一列「已上線」的筆',
+    rPencil.closed === '編輯「待驗收」' && rPencil.asked && rPencil.discarded === '編輯「待驗收」' && rPencil.removed === '編輯「已上線」', rPencil)
+
+  // ═══ 邀請欄打錯 Email:字在欄位下方,不是瀏覽器自己的提示(BL-976)═══
+  await view(page, 'story-invite-row', 'button')
+  // invalid 不冒泡,捕獲階段收得到
+  await page.evaluate(() => { window.__nativeInvalid = 0; document.addEventListener('invalid', () => { window.__nativeInvalid += 1 }, true) })
+  await click(page, `${ROW} input[name="email"]`); await type(page, 'new.hire@')
+  await click(page, `${ROW} button[type="submit"]`)
+  const rFormat = { bad: await after(ROW), native: await page.evaluate(() => window.__nativeInvalid) }
+  await click(page, `${ROW} input[name="email"]`); await press(page, 'End'); await type(page, 'acme.com')
+  rFormat.editing = await after(ROW)
+  await press(page, 'Enter')
+  rFormat.sent = await toastSeen()
+  rFormat.left = await filled(ROW)
+  await press(page, 'Tab')
+  rFormat.leaveBlank = await after(ROW)
+  check('T-format', 'contract', '分享名單的邀請欄打錯 Email 按「邀請」→「Email 格式不正確」在欄位下方、焦點回那一欄、沒有 Toast、瀏覽器自己的驗證沒有插手;一改就消失;改對按 Enter → 跳 Toast、清空,離開空白的欄位不報錯',
+    blocked(rFormat.bad, ['Email 格式不正確'], 'email') && rFormat.native === 0 && rFormat.editing.errors.length === 0
+    && rFormat.sent && rFormat.left.length === 0 && rFormat.leaveBlank.errors.length === 0 && rFormat.leaveBlank.focus !== 'email', rFormat)
+
   return out
 }
 
@@ -1235,7 +2383,7 @@ const laneBrowsers = []
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   // hasTouch:R2d-touch 要點得了觸控(page.touchscreen);滑鼠與鍵盤照常
-  const CONTEXT = { viewport: { width: 900, height: 700 }, hasTouch: true }
+  const CONTEXT = { viewport: VIEWPORT, hasTouch: true }
   const page = await (await browser.newContext(CONTEXT)).newPage()
   const hookOverride = HOOK_OVERRIDE ? resolve(process.cwd(), HOOK_OVERRIDE) : null
   const rootLabel = SOURCE_ROOT === ROOT ? '本 repo' : SOURCE_ROOT
@@ -1250,19 +2398,19 @@ try {
       console.log(`\n✓ form-validation 契約:${result.checks.length} 條全綠(規則 1 / 2 / 4 / 5 / 6 / 7 / 8 + 對話框 / 送出鈕焦點 / Toast + 對照列)`)
     }
   } else {
-    const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, null))
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行 hook 本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
-    }
-    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+    // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null
+    let contractIds = null
     const covered = new Set()
-    // 突變彼此獨立:分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依 MUTANTS 的順序回報
-    const results = new Array(MUTANTS.length)
+    const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : MUTANTS)
+      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
+    if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(${process.argv.slice(2).join(' ')})—— 不得讀成通過`)
+    if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
+    // 每一趟彼此獨立:基準與突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依佇列的順序回報
+    const queue = [...(!SHARD || SHARD.k === 0 ? [null] : []), ...RUN]
+    const results = new Array(queue.length)
     const lanePages = [page]
-    for (let i = 1; i < Math.min(LANES, MUTANTS.length); i += 1) {
+    for (let i = 1; i < Math.min(LANES, queue.length); i += 1) {
       const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
       laneBrowsers.push(b)
       lanePages.push(await (await b.newContext(CONTEXT)).newPage())
@@ -1271,10 +2419,13 @@ try {
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < MUTANTS.length && !laneFailure; i = next++) {
-        const m = MUTANTS[i]
+      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
+        const m = queue[i]
+        const started = Date.now()
         try {
-          results[i] = await runVariant(lanePage, `突變 ${m.id}:${m.what}`, makeMutate(hookOverride, m))
+          results[i] = await runVariant(lanePage, m ? `突變 ${m.id}:${m.what}` : '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, m))
+          // 判定的明細最後才一起印;這一行當下就印,整趟被切掉時看得出跑到哪、哪一個特別久
+          console.log(`· ${results.filter(Boolean).length}/${queue.length} ${m?.id ?? '基準'} ${Math.round((Date.now() - started) / 1000)} 秒`)
         } catch (error) {
           laneFailure ??= error
           throw error
@@ -1283,10 +2434,18 @@ try {
     }))
     const rejected = settled.find((r) => r.status === 'rejected')
     if (rejected) throw rejected.reason
-    for (const [i, m] of MUTANTS.entries()) {
+    for (const [i, m] of queue.entries()) {
       const result = results[i]
       report(result)
       const red = redIds(result.checks)
+      if (!m) {
+        contractIds = result.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+        if (red.length) {
+          console.log(verdictRedLine(red))
+          problems.push(`現行 hook 本身就紅(${red.join(' / ')}),突變的紅燈無法歸因`)
+        }
+        continue
+      }
       const want = [...m.expectRed].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
@@ -1294,14 +2453,19 @@ try {
       else if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
       for (const id of red) covered.add(id)
     }
-    const uncovered = contractIds.filter((id) => !covered.has(id))
-    if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
+    // 分片時各片只看得到自己那幾個突變,改看宣告:每片都證明了自己的突變剛好紅 expectRed,合起來就是動態覆蓋
+    const reds = SHARD ? new Set(MUTANTS.flatMap((m) => m.expectRed)) : covered
+    const uncovered = (contractIds ?? []).filter((id) => !reds.has(id))
+    if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
+    else if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
       console.log('\n✗ selftest:量具不可信 ——')
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.filter((m) => !m.clean).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠;${MUTANTS.filter((m) => m.clean).length} 個乾淨對照全綠 —— 量具會紅`)
+      console.log(SHARD
+        ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個對照組(共 ${MUTANTS.length} 個)各自剛好紅了該紅的列,對照列全程綠;${contractIds ? `契約 ${contractIds.length} 條都有突變宣告會讓它紅` : '基準與契約覆蓋在第 0 片驗'}`
+        : `\n✓ selftest:${MUTANTS.filter((m) => !m.clean).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠;${MUTANTS.filter((m) => m.clean).length} 個乾淨對照全綠 —— 量具會紅`)
     }
   }
 } catch (error) {

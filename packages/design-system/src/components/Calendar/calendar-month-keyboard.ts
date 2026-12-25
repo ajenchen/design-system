@@ -133,9 +133,9 @@ export function useCalendarMonthKeyboard({
   // 兩種都掛 `data-calendar-day`;querySelector 不含自己,所以先看格子本身。
   const dayStopOf = (cell: HTMLElement) =>
     cell.matches('[data-calendar-day]') ? cell : cell.querySelector<HTMLElement>('[data-calendar-day]')
-  // 某一天的格內 widget(可點的事件列 / 長條),依車道由上而下。**依日子查,不只查格子自己的子孫**:跨日長條的 DOM 只放在它這一週
+  // 某一天的格內 widget(事件列 / 長條,唯讀的也在內),依車道由上而下。**依日子查,不只查格子自己的子孫**:跨日長條的 DOM 只放在它這一週
   // 第一個看得見的日子(calendar.spec.md「跨日長條」實作備註),從它涵蓋的其他日子進格也要走得到它(「A11y 預設」格內那段);
-  // 每一段帶 data-calendar-covers(涵蓋的日子)與 data-calendar-lane(車道)。唯讀的列沒有 data-calendar-tile,不在裡面。
+  // 每一段帶 data-calendar-covers(涵蓋的日子)與 data-calendar-lane(車道)。
   // 「+N」也是格內 widget、排在這一天的事件之後(calendar.spec.md「A11y 預設」格內那段「這一天的事件列 / 長條(依車道)→「+N」」;
   // 「+N」帶 data-calendar-more = 它那一天,不帶 data-calendar-covers —— 它不是一段事件,不算進格子的事件裡)。
   const widgetsOfDay = (iso: string | null) => {

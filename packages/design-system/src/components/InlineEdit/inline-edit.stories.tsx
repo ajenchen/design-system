@@ -20,7 +20,7 @@ const meta: Meta<typeof InlineEdit> = {
   component: InlineEdit,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '讓既有文字或選擇值在原位置切換為編輯控制項，保留檢視與編輯的版面連續性。適用低風險、可快速儲存的單欄位修改，不取代完整表單。' } },
+    docs: { description: { component: '任務標題或狀態平常以內容呈現，點一下就能修改。每次只改一欄，離開欄位就提交變更。要一起檢查多個欄位時，用整張表單。' } },
   },
 }
 export default meta
@@ -37,13 +37,13 @@ function StatefulInlineEdit({ value: initial, ...props }: StatefulProps) {
 export const TaskTitle: Story = {
   name: '任務標題就地編輯',
   parameters: {
-    docs: { description: { story: '標題平常是純文字,滑鼠移入顯示灰底提示可編輯;點擊(或鍵盤 Tab + Enter)切成輸入框,Enter 儲存、Esc 取消。' } },
+    docs: { description: { story: '點選標題，或按 Tab 移到標題後按 Enter。修改後按 Enter 儲存，按 Esc 放棄變更。' } },
   },
   render: () => {
-    const [title, setTitle] = React.useState('修正 Safari 上結帳 e2e 測試偶發失敗')
+    const [title, setTitle] = React.useState('修正 Safari 偶爾無法完成結帳的問題')
     return (
-      <div className="w-[560px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-        {/* 議題編號 → 標題 = tight:編號替標題提供所在脈絡(layoutSpace 規則 3,layoutSpace.spec.md:125 / :130 context dependency) */}
+      <div className="w-[560px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+        {/* 議題編號 → 標題 = tight:編號替標題提供所在脈絡(layoutSpace 規則 3,layoutSpace.spec.md「親疏 3 級」context dependency) */}
         <p className="mb-[var(--layout-space-tight)] text-caption text-fg-secondary">PROJ-482</p>
         <InlineEdit
           as="h1"
@@ -58,31 +58,76 @@ export const TaskTitle: Story = {
   },
 }
 
-/* ── 真實業務:詳情面板多個 metadata 欄位逐欄就地編輯 ── */
-function MetaRow({ label, value, placeholder }: { label: string; value: string; placeholder?: string }) {
+/* ── 真實業務:工作項目詳情欄位 ──
+   狀態一列示範型別化的檢視:view 態的 Tag **不是** InlineEdit 自刻,而是 `<Select mode="view" display="tag">`
+   —— 「select 值 → Tag」的格式化 SSOT 住在 Select 的 view mode(= DataTable 格子消費的同一份)。
+   view 與 edit 用同一個 Select、只切 mode,格式零分歧。 */
+const STATUS_OPTIONS: SelectOption[] = [
+  { value: 'todo', label: '待處理', tagVariant: 'neutral' },
+  { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
+  { value: 'in-review', label: '審查中', tagVariant: 'yellow' },
+  { value: 'done', label: '已完成', tagVariant: 'green' },
+]
+
+// 標籤換到上方時 Field 會改變子節點層級，已儲存的資料由表單持有。
+function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
+  const [status, setStatus] = React.useState('in-progress')
+  const [owner, setOwner] = React.useState('林怡文')
+  const [notes, setNotes] = React.useState('')
   return (
-    <Field orientation="horizontal">
-      <FieldLabel>{label}</FieldLabel>
-      <StatefulInlineEdit value={value} label={label} placeholder={placeholder} size="sm" />
-    </Field>
+    <div className="w-[440px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+      <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">結帳流程測試</h2>
+      <FieldGroup labelWidth={128}>
+        <Field orientation={orientation}>
+          <FieldLabel>狀態</FieldLabel>
+          <InlineEdit<string>
+            value={status}
+            onCommit={setStatus}
+            label="狀態"
+            size="sm"
+            renderRead={(v) => <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />}
+            // 進編輯就開好選單,選好即提交、回到檢視
+            renderEdit={(p) => (
+              <Select
+                display="tag"
+                size="sm"
+                value={p.value}
+                aria-label={p['aria-label']}
+                options={STATUS_OPTIONS}
+                defaultOpen
+                onChange={(next) => {
+                  p.onChange(next as string)
+                  p.commit()
+                }}
+              />
+            )}
+          />
+        </Field>
+        <Field orientation={orientation}>
+          <FieldLabel>負責人</FieldLabel>
+          <InlineEdit value={owner} onCommit={setOwner} label="負責人" />
+        </Field>
+        <Field orientation={orientation}>
+          <FieldLabel>測試備註</FieldLabel>
+          <InlineEdit multiline value={notes} onCommit={setNotes} label="測試備註" placeholder="新增測試備註…" />
+        </Field>
+      </FieldGroup>
+    </div>
   )
 }
 
-export const MetadataFields: Story = {
+export const MetadataFields: StoryObj<{ orientation: 'horizontal' | 'vertical' }> = {
   name: '詳情欄位就地編輯',
-  render: () => (
-    <div className="w-[440px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      {/* 標題 → 欄位 = loose(標題是整組欄位的標題,欄位之間 loose,它到欄位也是 loose:layoutSpace.spec.md 規則 3「標題區 → 內容」第 3 題:標題到第一個 = 欄位之間、至少 loose);
-          同一張表的水平欄位共用 FieldGroup 的 label 寬(field.spec.md「同一表單的多個 horizontal Field 必經 FieldGroup labelWidth」) */}
-      <h2 className="mb-[var(--layout-space-loose)] text-h6 font-medium text-foreground">詳細資訊</h2>
-      <FieldGroup labelWidth={128}>
-        <MetaRow label="摘要" value="Q3 上線檢查清單負責人交接" />
-        <MetaRow label="故事點數" value="5" />
-        <MetaRow label="外部連結" value="figma.com/file/checkout-flow" placeholder="加上連結…" />
-        <MetaRow label="審查備註" value="" placeholder="加上備註…" />
-      </FieldGroup>
-    </div>
-  ),
+  args: { orientation: 'horizontal' },
+  argTypes: {
+    orientation: {
+      name: '標籤位置',
+      options: ['horizontal', 'vertical'],
+      control: { type: 'radio', labels: { horizontal: '左側', vertical: '上方' } },
+    },
+  },
+  parameters: { docs: { description: { story: '狀態選好就儲存。修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。標籤改到上方時，內容與標籤左緣對齊。' } } },
+  render: ({ orientation }) => <TaskMetadata orientation={orientation} />,
 }
 
 /* ── 狀態 matrix:view / hover / edit（二態 canonical,hover 是 view 子態;play 驅動 hover + edit 態顯示）── */
@@ -137,65 +182,9 @@ export const States: Story = {
   },
 }
 
-/* ── 真實業務:工作項目 Status 就地編輯(型別化 view = Tag)──
-   SSOT 示範:view 態的 Tag **不是** InlineEdit 自刻,而是渲染 `<Select mode="view" display="tag">`
-   —— 「select 值 → Tag」的格式化 SSOT 住在 Select 的 view mode(= DataTable 格子消費的同一份)。
-   view 與 edit 用同一個 Select、只切 mode,格式零分歧。 */
-const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'todo', label: '待處理', tagVariant: 'neutral' },
-  { value: 'in-progress', label: '進行中', tagVariant: 'blue' },
-  { value: 'in-review', label: '審查中', tagVariant: 'yellow' },
-  { value: 'done', label: '已完成', tagVariant: 'green' },
-]
-
-// 架構理由(移出 story name,per story-rules.md name 必人話):view 態顯示為 Tag,SSOT = Select
-// 的 view mode —— InlineEdit 委派 Select 控件,view 態消費 Select 的 view 呈現(標籤/色點)。
-export const SelectTagField: Story = {
-  name: '狀態就地編輯(讀取時顯示為標籤)',
-  render: () => {
-    const [status, setStatus] = React.useState('in-progress')
-    return (
-      <Field
-        orientation="horizontal"
-        labelWidth="128px"
-        className="w-[440px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]"
-      >
-        <FieldLabel>狀態</FieldLabel>
-        <InlineEdit<string>
-          value={status}
-          onCommit={setStatus}
-          label="狀態"
-          size="sm"
-          // view:Select 的 view mode 輸出 Tag(格式化 SSOT 住在 Select,InlineEdit 不自刻)。
-          // Tag **盒子左緣**對齊同欄其他純文字值(horizontal Field:值落內容欄左緣 + field-px,
-          // 不用 -mx),tag 文字被 pill 內距自然縮排 —— 對齊 Meegle 實測
-          // (PIL 量測 2026-07-10:Meegle pill box=值左緣、text 縮排 ~8px@1x)。**不做 text outdent**。
-          renderRead={(v) => (
-            <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />
-          )}
-          // edit:同一個 Select 切 edit mode + 立即開選單;選完即 commit 回 view
-          renderEdit={(p) => (
-            <Select
-              autoFocus
-              display="tag"
-              size="sm"
-              value={p.value}
-              options={STATUS_OPTIONS}
-              defaultOpen
-              onChange={(next) => {
-                p.onChange(next as string)
-                p.commit()
-              }}
-            />
-          )}
-        />
-      </Field>
-    )
-  },
-}
-
 // 量測夾具(test-only;BL-105,scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs):傳了 renderRead 的欄位值是空的 —— view 態照
 // inline-edit.spec.md「空值」顯示 placeholder(text-fg-muted),不呼叫 renderRead。對照:同一欄有值時照常委派(畫 Tag)。
+// 鎖定(editable={false})的兩欄 —— 一欄純值、一欄委派 —— 空值是「-」、正常字色,不顯示叫人填的 placeholder。
 export const EmptyDelegatedReadContract: Story = {
   name: '空值:委派讀取的欄位照樣顯示佔位字',
   tags: ['test-only'],
@@ -213,86 +202,15 @@ export const EmptyDelegatedReadContract: Story = {
           <FieldLabel>狀態</FieldLabel>
           <InlineEdit<string> value={status} onCommit={setStatus} label="狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} />
         </Field>
+        <Field orientation="horizontal" labelWidth="128px" data-probe="locked-plain">
+          <FieldLabel>結案備註</FieldLabel>
+          <InlineEdit value="" onCommit={() => {}} label="結案備註" size="sm" placeholder="新增備註…" editable={false} />
+        </Field>
+        <Field orientation="horizontal" labelWidth="128px" data-probe="locked-delegated">
+          <FieldLabel>結案狀態</FieldLabel>
+          <InlineEdit<string> value="" onCommit={() => {}} label="結案狀態" size="sm" placeholder="設定狀態…" renderRead={renderStatusRead} editable={false} />
+        </Field>
       </FieldGroup>
-    )
-  },
-}
-
-/* ── 真實業務:工作項目 Description 多行就地編輯(任務管理工具的描述欄)──
-   multiline:view 態換行顯示、edit 態預設 Textarea(Enter=換行、Cmd/Ctrl+Enter 或 blur 提交)。 */
-export const MultilineDescription: Story = {
-  name: '多行描述就地編輯(Jira 描述欄類)',
-  render: () => {
-    const [desc, setDesc] = React.useState(
-      'Safari 上點擊結帳時,e2e 測試會間歇性失敗。\n\n重現:連跑測試 5 次,約 2 次失敗;疑似結帳 webhook 的時序問題。',
-    )
-    return (
-      <div className="w-[560px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-        <Field orientation="vertical">
-          <FieldLabel>描述</FieldLabel>
-          <InlineEdit
-            multiline
-            value={desc}
-            onCommit={setDesc}
-            label="描述"
-            placeholder="加上描述…"
-          />
-        </Field>
-      </div>
-    )
-  },
-}
-
-/* ── 真實業務:工作項目詳情面板 —— vertical Field(FieldLabel + control)+ InlineEdit ──
-   混合 plain / Tag / 多行欄位,驗證 Tag 值與 FieldLabel + 其他 plain 值的左緣視覺對齊。 */
-export const VerticalFieldForm: Story = {
-  name: '詳情面板:垂直欄位就地編輯',
-  render: () => {
-    // InlineEdit 是 <Field> 的直接子時，Field 同步讀取靜態 fieldPreferredSize='sm'；若經過
-    // wrapper / memo / HOC，InlineEdit 仍會在掛載時註冊偏好，讓 Field 控件槽跟上 sm。
-    // Field 或 InlineEdit 顯式 size 永遠優先(對照 anatomy CascadeDemo)。
-    const [assignee, setAssignee] = React.useState('Alex Rivera')
-    const [status, setStatus] = React.useState('in-progress')
-    const [desc, setDesc] = React.useState('Safari 上點擊結帳時,e2e 測試會間歇性失敗。')
-    return (
-      <div
-        data-testid="vfield-form"
-        className="flex w-[420px] flex-col gap-[var(--layout-space-loose)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]"
-      >
-        <Field orientation="vertical">
-          <FieldLabel>負責人</FieldLabel>
-          <InlineEdit value={assignee} onCommit={setAssignee} label="負責人" />
-        </Field>
-        <Field orientation="vertical">
-          <FieldLabel>狀態</FieldLabel>
-          <InlineEdit<string>
-            value={status}
-            onCommit={setStatus}
-            label="狀態"
-            renderRead={(v) => (
-              <Select mode="view" display="tag" size="sm" value={v} options={STATUS_OPTIONS} />
-            )}
-            renderEdit={(p) => (
-              <Select
-                autoFocus
-                display="tag"
-                size="sm"
-                value={p.value}
-                options={STATUS_OPTIONS}
-                defaultOpen
-                onChange={(next) => {
-                  p.onChange(next as string)
-                  p.commit()
-                }}
-              />
-            )}
-          />
-        </Field>
-        <Field orientation="vertical">
-          <FieldLabel>描述</FieldLabel>
-          <InlineEdit multiline value={desc} onCommit={setDesc} label="描述" />
-        </Field>
-      </div>
     )
   },
 }

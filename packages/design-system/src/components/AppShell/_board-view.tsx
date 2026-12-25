@@ -19,7 +19,7 @@
 //   - 欄頭 / 泳道的數字緊跟在名稱後、0 也顯示(DS item-anatomy.spec.md「Row header 計數 suffix」是數字靠右、0 不顯示)
 //   - 泳道收合鈕在最前面(DS item-anatomy.spec.md「可收合 section header」是標題後面)
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
+import { DndContext, MeasuringStrategy } from '@dnd-kit/core'
 import type { SortingState } from '@tanstack/react-table'
 import { ChevronRight, Plus, SearchX, type LucideProps } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
@@ -28,6 +28,7 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
 import { createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { cn } from '@/lib/utils'
 import { BOARD_ITEMS, BOARD_MEMBERS, BOARD_STATUSES, BOARD_TYPES, type StatusCategory, type WorkItem } from './_board-data'
 import { STATUS_CATEGORIES, statusCategoryVisual, toPersonValue, TypeIcon } from './_board-meta'
@@ -241,7 +242,9 @@ export function BoardView({
             variant="text"
             size="xs"
             startIcon={Plus}
-            className="w-full shrink-0"
+            // 撐滿欄寬用寬度參數(button.spec.md「橫排裡不被擠」:fill = `w-full`);shrink-0 = 欄內卡片多到要捲時這顆不被壓扁(fill 不帶 shrink-0,只有 hug 帶)
+            width="fill"
+            className="shrink-0"
             aria-label={`Create work item in ${label}${lane.taskGroup ? `, ${lane.taskGroup.title}` : ''}`}
             onClick={() => requestCreate(label, lane)}
           >
@@ -289,8 +292,9 @@ export function BoardView({
     <ScrollArea className={cn('min-h-0 flex-1', BOARD_SCROLL_BLEED.scroller)}>
       {/* 底部 loose(BOARD_SCROLL_BLEED.content)接在最後一個泳道後面、跟著一起捲 */}
       <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
-        {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的(同底色):捲動時格子不會貼著欄頭滑進去 */}
-        <div className={cn('sticky top-0 z-[1] grid bg-surface pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
+        {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的:捲動時格子不會貼著欄頭滑進去。
+            這一列畫的是頁面的底(bg-canvas),不是容器的底(bg-surface):它要擋住捲過去的卡片,但看起來就是空隙(color.spec.md「Surface 分層」) */}
+        <div className={cn('sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
           {columns.map(({ key, label }) => (
             <div key={key} className={BOARD_LAYOUT.cell}>
               {columnHeader(key, label)}
@@ -329,12 +333,12 @@ export function BoardView({
                     }
                   />
                   {lane.taskGroup ? (
-                    // Task group 的圖示 + 編號｜標題 = 那個 Task group 本身:點了打開它的詳情;滑過整塊變連結色,不加底線
+                    // Task group 的圖示 + 編號｜標題 = 那個 Task group 本身:點了打開它的詳情;滑過整塊變 hover 藍,不加底線
                     <h2 className="flex min-w-0">
                       <button type="button" className={cn('group/lane-title', BOARD_LAYOUT.laneTitle)} onClick={() => onOpenItem(lane.taskGroup!)}>
                         {laneType && <TypeIcon type={laneType} size="md" />}
-                        <span className="truncate text-body font-medium text-foreground group-hover/lane-title:text-primary">
-                          <span className="font-normal tabular-nums text-fg-secondary group-hover/lane-title:text-primary">{lane.taskGroup.index}｜</span>
+                        <span className="truncate text-body font-medium text-foreground group-hover/lane-title:text-primary-hover">
+                          <span className="font-normal tabular-nums text-fg-secondary group-hover/lane-title:text-primary-hover">{lane.taskGroup.index}｜</span>
                           {title}
                         </span>
                       </button>
@@ -478,8 +482,9 @@ export function BoardView({
               {board}
             </div>
             {dragA11y.liveRegion}
-            {/* 拖曳影像:黏在指標上的那張卡;就地渲染、zIndex 999(elevation.spec.md 疊放順序第 10 列) */}
-            <DragOverlay zIndex={999}>
+            {/* 拖曳影像:黏在指標上的那張卡;經 lib/drag-overlay-portal.tsx portal 到 body、帶看板所在那一區的主題與密度(BL-023),
+                層級 999 收在那一支(elevation.spec.md 疊放順序第 10 列);放下的飛回動畫照 dnd-kit 預設(修前就是預設) */}
+            <DragOverlayPortal>
               {drag.activeItem ? (
                 <BoardCard
                   overlay
@@ -490,7 +495,7 @@ export function BoardView({
                   style={drag.activeSize ? { width: drag.activeSize.width } : undefined}
                 />
               ) : null}
-            </DragOverlay>
+            </DragOverlayPortal>
           </DndContext>
         )}
       </div>

@@ -1,4 +1,4 @@
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」 sha:0bdeb2e485e5
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M13 「當 user 就同一視覺 / 行為主題第 2 次問 / 糾正,AI 必 invoke 截圖 verify」
 name: Story Screenshots
 
 # Dispatch-only 工具 lane:對指定 story id 產出 PNG artifact(M13 screenshot verify
@@ -18,7 +18,7 @@ on:
         default: '800x900'
         type: string
       touch:
-        description: 'Touch emulation(pointer: coarse — 驗 Select native 分支;Combobox 不分裝置)'
+        description: 'Touch emulation(pointer: coarse — 驗觸控上跟桌機同一套;Select 與 Combobox 都不分裝置)'
         required: false
         default: false
         type: boolean
@@ -55,6 +55,13 @@ jobs:
 
       - name: Install and audit with the lock-verified npm runtime
         run: npm run --silent setup:dependencies
+
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
 
       - name: Install Playwright chromium
         run: npm run --silent setup:playwright -- --with-deps

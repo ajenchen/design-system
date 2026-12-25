@@ -4,17 +4,20 @@
  *   保證: root barrel 產生器對 tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal —— 符號層 @internal 不進 root、
  *         檔頭模組層 @internal 的模組整個不進 root、貼著第一個 statement 的 JSDoc 只算那一個符號、`//` 行文與行中提到不算,
  *         components / patterns 具名區塊的既有排除不退步,lib 子目錄裡的模組(含 .tsx)跟 lib 頂層同一套規則進 root,
- *         產生後 `--check` 恆等、改壞即紅。
- *   紅: 十格判定表任一格不成立 → 指名那一格並 exit 1。對照組:`--generator <舊版產生器>` 跑 2026-10-07 之前的版本,
+ *         產生後 `--check` 恆等、改壞即紅;內部單元漏標 `@internal` → `--check` 紅並指名(C11),真的 repo 也跑一次 `--check`(C12)。
+ *   紅: 十二格判定表任一格不成立 → 指名那一格並 exit 1。對照組:`--generator <舊版產生器>` 跑 2026-10-07 之前的版本,
  *         符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅(舊版對 `export *` 來源一律整包輸出);跑 2026-10-27 之前的版本,
  *         C10 必紅(舊版只讀 lib/ 底下一層的 .ts,lib/i18n/i18n-context.tsx 的 I18nProvider / useI18n 因此從沒進 root)。
- *   綠: 現行產生器十格全過。純靜態合成夾具(暫存目錄),不讀真 repo 的元件,同一份產生器重複跑結果恆等。
+ *   綠: 現行產生器十二格全過。C1–C11 用合成夾具(暫存目錄),只有 C12 讀真的 repo(唯讀;跑對照組時略過,舊版的輸出本來就跟現在的 index.ts 不同);
+ *         同一份產生器、同一份來源重複跑結果恆等。
  *
  * ── 為什麼有這支 ──
  * 2026-07-18 決策3「標 @internal 的符號不進 root front-door」只在 components / patterns 的具名區塊執行;tokens / hooks / lib
  * 走 `export *`,標了 @internal 的照樣從 npm 套件 root 對外(2026-10-07 稽核抓到:tokens/motion/closed-end-state.ts 的
  * holdClosedEndState,與既有同病的 lib/focus-after-trigger.ts、lib/roving-list-keyboard.ts 整個模組)。
  * CI 的「產生器產物與來源同步」只驗 index.ts 等於產生器輸出 —— 產生器本身的規則錯了,那道閘照樣綠;本支驗的是規則。
+ * C12(2026-12-24):內部單元漏標 @internal 時 index.ts 不會變(它本來就不進根入口),上面那道閘看不到;只有 `--check` 會紅,
+ * 而它從來沒有對真的 repo 跑過。
  *
  * 用法: node scripts/tests/gates/static/test-gen-design-system-barrel.mjs [--generator <產生器路徑>]
  */
@@ -50,6 +53,17 @@ const FIXTURE = {
     'export type WidgetProps = { label: string }',
   ].join('\n'),
   'components/Widget/index.ts': "export * from './widget'\n",
+  // 內部單元:spec 的 traits 寫 isInternal,主要的 tsx 檔頭標一次 @internal(ui-development.md「放哪裡、怎麼標」)
+  'components/Inner/inner.tsx': [
+    '/**',
+    ' * Inner —— 測試用內部元件。',
+    ' * @internal',
+    ' */',
+    '',
+    'export const Inner = () => null',
+  ].join('\n'),
+  'components/Inner/index.ts': "export * from './inner'\n",
+  'components/Inner/inner.spec.md': ['---', 'component: Inner', 'traits:', '  - isInternal', '---', '# Inner'].join('\n'),
   'tokens/plain.ts': 'export const PLAIN_TOKEN = 1\n',
   'tokens/motion/mixed.ts': [
     '/** 開合動畫:公開的組合字串 */',
@@ -157,10 +171,22 @@ if (first.status !== 0) {
     has("export * from './lib/locale/locale-context'") && !fromSpec('./lib/locale/locale-internal') && !exported('localeInternal'),
     `locale-context 進 root=${has("export * from './lib/locale/locale-context'")} locale-internal 從 root 出去=${fromSpec('./lib/locale/locale-internal') || exported('localeInternal')}`)
   const check1 = gen('--check')
+  const inner = 'components/Inner/inner.tsx'
+  writeFileSync(join(SRC, inner), `${FIXTURE[inner].replace(' * @internal\n', '')}\n`)
+  const unmarked = gen('--check')
+  writeFileSync(join(SRC, inner), `${FIXTURE[inner]}\n`)
+  ck('C11 內部單元漏標 @internal → `--check` 紅並指名那一個;標了就綠',
+    check1.status === 0 && unmarked.status !== 0 && /components\/Inner(?![\w-])/.test(unmarked.stderr),
+    `標了=${check1.status} 漏標=${unmarked.status} ${unmarked.stderr.trim().slice(0, 200)}`)
   appendFileSync(join(SRC, 'index.ts'), "export * from './lib/internal-module'\n")
   const check2 = gen('--check')
   ck('C9 產生後 `--check` 恆等;手動把 @internal 模組加回 index.ts 後 `--check` 紅',
     check1.status === 0 && check2.status !== 0, `產生後=${check1.status} 改壞後=${check2.status}`)
+}
+if (!(genArg > 0)) {
+  const real = spawnSync(process.execPath, ['--', GENERATOR, '--check'], { cwd: ROOT, encoding: 'utf8' })
+  ck('C12 真的 repo 跑 `--check` 是綠的(根入口與來源同步,每個內部單元都標了 @internal)',
+    real.status === 0, `exit ${real.status} ${(real.stderr || real.stdout).trim().slice(0, 400)}`)
 }
 rmSync(dir, { recursive: true, force: true })
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // scripts/tests/test-close-browsers-at-exit.mjs — 瀏覽器閘收尾不等關不掉的瀏覽器(0.1.0-beta.167;CI「Verify static」)
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
 //
 // Playwright 的 browser.close() 跟 30 秒賽跑才強制關(playwright-core lib/server/browserType.js closeOrKill),那個計時器沒有 unref:
 // --single-process 的 Chromium 不理 Browser.close 時,每個瀏覽器讓行程多撐 30 秒。escape-and-focus 每格依序關 4 個,
 // 印完最後一行到行程結束固定多等 60 / 90 秒。lib/launch-browser.mjs closeBrowsersAtExit:同時關、最多等 capMs,等不到就結束行程
-//(Playwright 的 exit handler 會 SIGKILL 它起的瀏覽器並清暫存)。本機沙箱起不了 Chromium,所以用「close() 撐著一個沒 unref 的計時器」
+//(Playwright 的 exit handler 會 SIGKILL 它起的瀏覽器並清暫存)。同檔的 closeBrowserBetweenRounds 給依序開很多次的檢查:每一輪最多等 capMs 就跑下一輪。本機沙箱起不了 Chromium,所以用「close() 撐著一個沒 unref 的計時器」
 // 的假瀏覽器 —— 與 closeOrKill 讓行程撐著的方式相同 —— 在子行程裡量,時間從子行程自己量(開始關 → exit 事件),不受機器負載影響。
 // @gate-contract
 //   保證: closeBrowsersAtExit 在瀏覽器關不掉時於 capMs 附近結束行程,判定行與全部輸出都送達、exitCode 原樣;全部關得掉時不強制結束;
-//         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠)
+//         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠);
+//         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
 //   紅: 改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
 //       閘的最外層 catch 又寫回 `throw error` → 靜態掃描指名該檔
 //   綠: 現行實作在時限內結束、3000 行 + 判定行全到、exitCode 1 / 未設各自原樣;對照組(依序 close)≥ 3 × 卡住時間;
@@ -28,9 +29,10 @@ const HANG_MS = 1500
 const CAP_MS = 300
 const LINES = 3000
 const BURST = 20_000
+const ROUNDS_FAST_CAP_MS = 20_000
 
 const FIXTURE = `
-import { closeBrowsersAtExit } from ${JSON.stringify(LIB)}
+import { closeBrowserBetweenRounds, closeBrowsersAtExit } from ${JSON.stringify(LIB)}
 const [mode, code] = process.argv.slice(2)
 // 假瀏覽器:close() 撐著一個沒 unref 的計時器(同 Playwright closeOrKill 的 30 秒賽跑)
 const fake = (ms) => ({ close: () => new Promise((done) => setTimeout(done, ms)) })
@@ -53,6 +55,18 @@ else if (mode === 'catch-print') {
   try { throw new Error('boom-unexpected') } catch (error) { console.error(error); process.exitCode = 1 } finally { await closeBrowsersAtExit(hanging, { capMs: ${CAP_MS} }) }
 } else if (mode === 'catch-rethrow') {
   try { throw new Error('boom-unexpected') } catch (error) { throw error } finally { await closeBrowsersAtExit(hanging, { capMs: ${CAP_MS} }) }
+} else if (mode === 'rounds-hang') {
+  const seen = []
+  for (const b of hanging) seen.push(await closeBrowserBetweenRounds(b, { capMs: ${CAP_MS} }))
+  console.log('ROUNDS ' + seen.join(','))
+  process.exit(process.exitCode)
+} else if (mode === 'rounds-fast') {
+  // 時限給得比判定的等待長很多:計時器沒清掉的話,行程會被它撐著
+  const seen = []
+  for (const b of [fake(20), null, fake(20)]) seen.push(await closeBrowserBetweenRounds(b, { capMs: ${ROUNDS_FAST_CAP_MS} }))
+  console.log('ROUNDS ' + seen.join(','))
+} else if (mode === 'rounds-reject') {
+  await closeBrowserBetweenRounds({ close: () => Promise.reject(new Error('boom-close')) }, { capMs: ${CAP_MS} }).then(() => console.log('SWALLOWED'), (e) => console.log('REJECTED ' + e.message))
 } else throw new Error('unknown mode ' + mode)
 `
 
@@ -114,6 +128,23 @@ try {
   check('對照組(catch 往外丟 + 收尾結束行程):例外被吞、exit 0 —— 所以呼叫端不得往外丟', () => {
     assert.equal(rethrown.status, 0, `exit ${rethrown.status}:若這裡不是 0,代表 exit 沒有吞例外,閘的 catch 規矩可放寬 —— 先查清楚再改`)
   })
+
+  const rounds = run('rounds-hang', '1')
+  check(`每一輪的收尾:3 輪都關不掉,每輪只等時限就往下、跑得到最後(實得 ${rounds.elapsed}ms,卡住時間 ${HANG_MS}ms)`, () => {
+    assert.match(rounds.stdout, /ROUNDS cap,cap,cap/, `沒有跑完三輪(stderr:${rounds.stderr.slice(0, 300)})`)
+    assert.ok(rounds.elapsed < 3 * HANG_MS * 0.9, `三輪花了 ${rounds.elapsed}ms —— 還在等關不掉的瀏覽器`)
+    assert.equal((rounds.stdout.match(/收尾:這一輪的瀏覽器/g) ?? []).length, 3, '每一輪等不到都要印一行(CI 日誌看得到)')
+    assert.equal(rounds.status, 1, `exit ${rounds.status},應為 1`)
+  })
+  const roundsFast = run('rounds-fast', 'unset')
+  check(`每一輪的收尾:關得掉就馬上往下、不留計時器(實得 ${roundsFast.elapsed}ms,時限 ${ROUNDS_FAST_CAP_MS}ms)`, () => {
+    assert.match(roundsFast.stdout, /ROUNDS closed,closed,closed/)
+    assert.doesNotMatch(roundsFast.stdout, /收尾:/)
+    assert.ok(roundsFast.elapsed < ROUNDS_FAST_CAP_MS / 2, `行程撐了 ${roundsFast.elapsed}ms —— 時限的計時器沒有清掉`)
+    assert.equal(roundsFast.status, 0)
+  })
+  const roundsReject = run('rounds-reject', 'unset')
+  check('每一輪的收尾:close() 丟的錯照樣往外丟,不吞', () => assert.match(roundsReject.stdout, /REJECTED boom-close/))
 
   // 呼叫 closeBrowsersAtExit 的每支閘:最外層(行首)catch 到 finally 之間不得有 `throw error`
   const callers = []

@@ -10,11 +10,12 @@
 //   OverflowIndicator)各自的 OpenSnapshot 涵蓋。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { OverflowIndicator } from '@/design-system/components/OverflowIndicator/overflow-indicator'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { Tag } from '@/design-system/components/Tag/tag'
+import { DocTable, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal/HoverCard/設計規格',
@@ -26,66 +27,56 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy(純行為 primitive)</H3>
-        <Desc>HoverCard 基於 Radix HoverCard,不含視覺樣式——只提供觸發邏輯、定位、動畫。Bg / border / shadow / padding 由 consumer 決定,符合不同場景的視覺語言。</Desc>
-        {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;頭像因此可用 Tab 聚焦開卡),
-            內容是真的 ProfileCard(預設動作 + 查看更多,avatar.spec.md「onViewMore 為 hover context 必含」)—— 2026-10-20 前這裡是手刻的
-            ItemContent 卡、頭像不可聚焦(獨立驗證 OV-06 / OV-V02) */}
-        <div className="flex items-center gap-6">
-          {/* 名片走全 DS 同一支建構器與同一份人員名錄(stories-helpers/scene/person-card.tsx;2026-10-28 前自組一張、動作接空函式) */}
-          <Avatar
-            src={SAMPLE_PEOPLE.ada.avatarSrc}
-            alt={SAMPLE_PEOPLE.ada.name}
-            size={40}
-            hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
-          />
-          <span className="text-caption text-fg-muted">← hover Avatar 彈出 ProfileCard(可點按鈕)</span>
-        </div>
-      </div>
-
-      <div>
-        <H3>HoverCard 只提供</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection title="定位與動畫">
+        <DocTable>
             <thead><tr><Th>職責</Th><Th>實作</Th></tr></thead>
             <tbody>
-              <tr><Td>z-index(浮層層級)</Td><Td mono>z-50</Td></tr>
-              <tr><Td>進出場動畫</Td><Td>fade + zoom + slide(方向感知)</Td></tr>
-              <tr><Td>sideOffset(與 trigger 的間距)</Td><Td mono>預設 8px(跟 Tooltip / Popover 統一)</Td></tr>
+              <tr><Td>浮層層級</Td><Td mono>z-50</Td></tr>
+              <tr><Td>進出場動畫</Td><Td>淡入淡出、縮放，並依實際方向滑動</Td></tr>
+              <tr><Td>sideOffset（距觸發點）</Td><Td mono>8px</Td></tr>
             </tbody>
-          </table>
-        </div>
-        <p className="text-footnote text-fg-muted mt-3">
-          不提供 bg / border / shadow / padding / rounded——consumer 決定。
-        </p>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="Props 速查" description={<>滑過或聚焦觸發點時顯示卡片。HoverCard 只負責顯示與定位，內容由使用方提供，打開來的樣子見<StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">使用方的兩種常見視覺</StoryLink>。</>}>
+        <DocTable>
             <thead><tr><Th>元件</Th><Th>主要 Props</Th></tr></thead>
             <tbody>
-              <tr><Td mono>HoverCard</Td><Td mono>openDelay={`{number}`} closeDelay={`{number}`}</Td></tr>
-              <tr><Td mono>HoverCardTrigger</Td><Td mono>asChild={`{boolean}`}</Td></tr>
-              <tr><Td mono>HoverCardContent</Td><Td mono>align / sideOffset / className(consumer 自套樣式)</Td></tr>
+              <tr><Td mono>HoverCard</Td><Td mono>openDelay = 700ms，closeDelay = 200ms</Td></tr>
+              <tr><Td mono>HoverCardTrigger</Td><Td mono>asChild（沿用可聚焦的子元素）</Td></tr>
+              <tr><Td mono>HoverCardContent</Td><Td mono>side = bottom，align = center，collisionPadding = 8px</Td></tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="焦點留在觸發點" paragraph>
+      <TutorialList>
+        <li>按 Tab 聚焦時開卡，按 Esc 關卡。觸發點須可聚焦，焦點框為 2px 實線（<code>--ring</code>）。</li>
+        <li>Avatar 提供 <code>tabIndex=0</code>、<code>role="img"</code> 和 <code>aria-label</code>。沒有按鍵動作時，不宣告按鈕或 <code>aria-haspopup</code>。</li>
+        <li>Radix 不設定彈出角色或 ARIA 關聯。卡內連結與按鈕設為 <code>tabIndex=-1</code>，仍可能被讀屏讀到，但無法按 Tab 進入。必要操作須在卡外也能完成。</li>
+        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }
 
 export const VisualVariants: Story = {
   name: '使用方的兩種常見視覺',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3 paragraph>亮色 Card 樣式(ProfileCard pattern)</H3>
-        <Desc>人員資訊卡、內容預覽等可互動浮層。外殼 = HOVER_CARD_SURFACE_CLASS(bg-surface-raised + text-foreground + border + rounded-lg + elevation-200,不含內距 —— ProfileCard 自帶內距)。</Desc>
+    <ExampleStack>
+      <ExampleSection
+        title="跟隨主題的名片"
+        description={<><code>HOVER_CARD_SURFACE_CLASS</code> 提供 bg-surface-raised、text-foreground、border、rounded-lg 與 elevation-200。ProfileCard 自帶寬度和內距。觸發點是頭像時，把 ProfileCard 傳給 Avatar 的 <code>hoverCard</code>，不必自己組外框。</>}
+      >
         <div className="flex items-center gap-6">
           <p className="text-body">
             設計稿請找
@@ -109,17 +100,21 @@ export const VisualVariants: Story = {
             確認。
           </p>
         </div>
-      </div>
+      </ExampleSection>
 
-      <div>
-        <H3>深色 Tooltip 樣式(OverflowIndicator pattern)</H3>
-        <Desc>溢出清單。外殼 = HOVER_CARD_TOOLTIP_SURFACE_CLASS + data-theme=&quot;dark&quot;(bg-tooltip + text-foreground + rounded-lg;字色一定要在換主題的那一層重新解析,否則淺色頁上是黑字配深底)。下方是 OverflowIndicator 本身,不另仿一份。</Desc>
+      <ExampleSection
+        title="固定深色的溢出清單"
+        description={<>OverflowIndicator 在同一層套用 <code>HOVER_CARD_TOOLTIP_SURFACE_CLASS</code> 與 <code>data-theme="dark"</code>，讓 bg-tooltip 和 text-foreground 一起切換，維持對比。</>}
+      >
         {/* 消費元件本身(M23(d) 最相近的同目的 canonical):2026-10-20 前這裡手仿一張深色卡,連同 OverflowIndicator 一起漏了字色,
             淺色頁上清單 1.92:1(獨立驗證 OV-02) */}
-        <div className="flex items-center gap-6">
+        {/* 「+N」前面一定有東西(overflow-indicator.spec.md「邊界案例」):這裡是審核人員標籤放不下的那幾位 */}
+        {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md「圓角與間距」) */}
+        <div className="flex items-center gap-1">
+          <Tag>王怡君</Tag>
           <OverflowIndicator count={3} shape="tag" size="md">
-            {/* 清單內容照正規用法直排、每人一列(hover-card.stories.tsx「溢出清單」、overflow-indicator.stories.tsx 頭像堆疊同一個寫法) */}
-            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版展示頁「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d)) */}
+            {/* 清單內容照正規用法直排、每人一列(overflow-indicator.stories.tsx「人員頭像疊合與 +N」同一個寫法) */}
+            {/* @layout-space-magic-ok: +N 浮層內人員列之間 4px = 已發布版「溢出清單」同一份清單的值(F-S8),規格沒寫(放行章 (d);複查 2026-12-23) */}
             <div className="flex flex-col gap-1 min-w-[160px] text-caption">
               {['林思妤', '陳柏宇', 'Aisha Khan'].map((name) => (
                 <span key={name}>{name}</span>
@@ -127,33 +122,7 @@ export const VisualVariants: Story = {
             </div>
           </OverflowIndicator>
         </div>
-      </div>
-
-      <div>
-        <H3>選擇對照</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>Consumer</Th><Th>視覺風格</Th><Th>典型用途</Th></tr></thead>
-            <tbody>
-              <tr><Td>ProfileCard</Td><Td mono>HOVER_CARD_SURFACE_CLASS(亮色 Card)</Td><Td>人員 / 組織 / 文件預覽</Td></tr>
-              <tr><Td>OverflowIndicator</Td><Td mono>HOVER_CARD_TOOLTIP_SURFACE_CLASS + data-theme dark(深色 Tooltip)</Td><Td>+N 溢出清單</Td></tr>
-              <tr><Td>Custom</Td><Td>Consumer 自訂</Td><Td>任何需要可互動 hover 浮層的場景</Td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"ARIA 與互動模式:Radix HoverCard 不設 popup role、aria-* 或 trigger 關聯，也不提供鍵盤可操作的 popup 語意；它會把卡片內可 Tab 的節點移出循序 Tab order，但不代表內容已從 accessibility tree 隱藏。其餘只提供 hover / focus 開、Esc 關 + data-state。觸發元素的可聚焦性需 consumer 自補(例如 Avatar 的 hoverCard 在元件內加 tabIndex=0 + role=\"img\" + aria-label;不宣告 role=\"button\" / aria-haspopup —— 沒有 Enter / 空白鍵行為,就不對輔助技術承諾會彈出東西)。\n\n鍵盤操作:\n\n- Tab — 焦點移到觸發元素\n- Hover 或 focus — 開啟浮層卡片\n- Esc — 關閉卡片\n\n焦點行為:這是非阻斷(non-modal)的浮層,focus 會開啟卡片但不會把焦點鎖在裡面;焦點仍留在觸發元素,按 Esc 即可關閉。觸發元素 focus 時顯示可見的外框(2px 實線,使用 --ring 色),與整個設計系統的 focus-visible 樣式一致。\n\n鍵盤限制:Radix HoverCard 會把卡片內所有可 Tab 的節點強制設成 tabindex=\"-1\",因此卡片內部的按鈕 / 連結鍵盤 Tab 到不了 — 鍵盤使用者僅能 focus 觸發元素開卡 + Esc 關卡,無法進入卡片操作互動內容。關鍵互動勿放 HoverCard 內,需鍵盤可達的互動浮層請用 Popover(click 觸發)。\n\n驗證:Storybook 無障礙檢測面板應為 0 項嚴重違規;文字對比至少 4.5:1、UI 元素對比至少 3:1,符合 WCAG AA。"}</p>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }

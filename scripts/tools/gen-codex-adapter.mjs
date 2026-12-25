@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」
 // Legacy filename, provider-neutral implementation. Canonical content lives under
 // packages/design-system/ds-canonical; every provider surface is a deterministic adapter view.
 
@@ -49,12 +49,13 @@ import {
   buildProviderHookGroupLaunchArgv,
   providerHookGroupId,
   buildProviderHookLaunchArgv,
+  providerHookCommandLine,
   PROVIDER_HOOK_GROUP_ID_IN_VIEWS,
   projectProviderHookMatcher,
 } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
-export { buildProviderDiscoveryPolicy, buildProviderLifecycle, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
+export { buildProviderDiscoveryPolicy, projectProviderNativeEvent, resolveProviderMaterializer } from '../lib/provider-contract-validation.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const REGISTRY_PATH = join(ROOT, 'packages/governance/canonical/providers.json')
@@ -419,8 +420,8 @@ export function validateProviderSkillSemantics(registry) {
     if (!skill?.name || names.has(skill.name)) throw new Error(`provider skill missing or duplicated:${skill?.name || '<empty>'}`)
     names.add(skill.name)
     for (const identifier of skill.declaredIdentifiers) {
-      if (identifier !== skill.name && !(skill.name === 'governance-status' && identifier === 'scripts/tools/gen-codex-adapter.mjs')) {
-        throw new Error(`${skill.name}:declared identifier may only mask its stable skill id or the committed legacy generator path:${identifier}`)
+      if (identifier !== skill.name) {
+        throw new Error(`${skill.name}:declared identifier may only mask its stable skill id:${identifier}`)
       }
     }
     const expectedSource = `packages/design-system/ds-canonical/skills/${skill.name}/SKILL.md`
@@ -713,11 +714,6 @@ export function scanCanonicalSkillSemantics({
 }
 
 function modeInstructions(skill, binding) {
-  if (skill.mode === 'cross-provider-collaboration') return [
-    'Complete the current provider analysis before seeing peer conclusions.',
-    'Dispatch the same evidence-complete brief through the bound transport.',
-    'Verify peer claims against primary evidence, preserve disagreements, and synthesize only supported conclusions.',
-  ]
   if (skill.mode === 'cross-provider-deep-audit') return [
     `Require explicit author provider identity; this binding is valid only when the author provider is ${binding.self}.`,
     'Freeze the inventory and run the complete no-sample primary audit first.',
@@ -931,7 +927,6 @@ function canonicalHookRecords(registry, sourceRoot) {
     outputMode: descriptor.outputMode,
     inputContract: descriptor.inputContract || 'event-v1',
     transcriptRequirement: descriptor.transcript || 'none',
-    requirements: [...(descriptor.requires || [])].sort(),
     descriptor,
   }))))
 }
@@ -990,7 +985,6 @@ export function buildProviderHookCoverage({ registry = PROVIDER_REGISTRY, source
         outputMode: record.outputMode,
         inputContract: record.inputContract,
         transcriptRequirement: record.transcriptRequirement,
-        requirements: record.requirements,
       }
       if (exclusion) {
         excluded.push({
@@ -1102,14 +1096,14 @@ function viewGroupId(event, group) {
 function hookGroupArgv(provider, event, groupIndex, group) {
   try {
     const groupId = viewGroupId(event, group)
-    return buildProviderHookGroupLaunchArgv({ provider, event, groupIndex, ...(groupId === undefined ? {} : { groupId }) })
+    return buildProviderHookGroupLaunchArgv({ provider, event, groupIndex, form: 'argv', ...(groupId === undefined ? {} : { groupId }) })
   } catch (error) {
     throw new Error(`${provider.id}:${error.message} => ADAPTER-BLOCKED`)
   }
 }
 
 function hookGroupCommand(provider, event, groupIndex, group) {
-  return hookGroupArgv(provider, event, groupIndex, group).join(' ')
+  return providerHookCommandLine(hookGroupArgv(provider, event, groupIndex, group))
 }
 
 export function resolveProviderPeerContext(providerId, skillName, registry = PROVIDER_REGISTRY) {
@@ -1140,7 +1134,6 @@ export function hookEligibilityForProvider(providerId, descriptor, registry = PR
     providerId,
     descriptor,
     hasUsableVersionedTranscript,
-    allowDeferredSelection: true,
   })
 }
 
@@ -1226,7 +1219,7 @@ export function materializeProviderHookConfig({
       hooks: group.hooks.map((handler) => {
         if (handler.async !== undefined && handler.async !== true) throw new Error(`${provider.id}:hook handler async must be true or absent => ADAPTER-BLOCKED`)
         if (Array.isArray(handler.argv)) {
-          if (handler.command !== handler.argv.join(' ')) throw new Error(`${provider.id}:hook command and argv disagree => ADAPTER-BLOCKED`)
+          if (handler.command !== providerHookCommandLine(handler.argv)) throw new Error(`${provider.id}:hook command and argv disagree => ADAPTER-BLOCKED`)
           return withAsync({ type: 'command', command: handler.command }, handler)
         }
         const { async: _async, ...rest } = handler
@@ -1246,7 +1239,7 @@ export function materializeProviderHookConfig({
         [materializer.groupsField]: groups.map((group) => ({
           ...(group.matcher ? { [materializer.matcherField]: group.matcher } : {}),
           [materializer.handlersField]: group.hooks.map((handler) => {
-            if (handler?.type !== 'command' || !Array.isArray(handler.argv) || handler.command !== handler.argv.join(' ')) {
+            if (handler?.type !== 'command' || !Array.isArray(handler.argv) || handler.command !== providerHookCommandLine(handler.argv)) {
               throw new Error(`${provider.id}:event-list materializer requires canonical structured-argv handlers => ADAPTER-BLOCKED`)
             }
             return { [materializer.handlerArgvField]: [...handler.argv] }
@@ -1400,30 +1393,6 @@ export function writeClaudePluginHookView({ registry = PROVIDER_REGISTRY, source
 const legacyCodexProviderId = PROVIDER_REGISTRY.canonical.compatibilityProjections.legacyCodexCorpus.providerId
 const codexProjection = buildProviderHookView({ providerId: legacyCodexProviderId })
 export const PROJECTED = [...new Set(codexProjection.projected.map((item) => item.hook).filter((item) => !item.includes(' ')))].sort().map((hook) => ({ hook }))
-export const NOT_PROJECTED = codexProjection.excluded
-
-export function buildHooksJson({ entries = PROJECTED, commandFor, sourceNote = 'provider-neutral hook registry' } = {}) {
-  const allow = new Set(entries.map((item) => item.hook))
-  const registrations = hookRegistry()
-  const hooks = {}
-  for (const [event, groups] of Object.entries(registrations.hooks || {})) {
-    for (const group of groups) {
-      const selected = group.hooks.filter((item) => item.kind === 'hook' && allow.has(item.hook))
-      if (!selected.length) continue
-      hooks[event] ||= []
-      hooks[event].push({
-        ...(group.matcher ? { matcher: group.matcher } : {}),
-        hooks: selected.map((item) => ({ type: 'command', command: commandFor(item.hook) })),
-      })
-    }
-  }
-  return { description: `_generated from ${sourceNote}; native hooks are not a security boundary.`, hooks }
-}
-
-export function buildIndependentReviewSkill({ targetProvider, transform = (value) => value } = {}) {
-  if (!targetProvider) throw new Error('independent review projection requires an explicit targetProvider => ADAPTER-BLOCKED')
-  return transform(buildProviderSkillDriver({ skillName: 'independent-review', targetProvider }))
-}
 
 function treeTargets({ sourceRoot, outputRoot, canonicalDirectory, outputDirectory, excludes = [] }) {
   const sourceDirectory = resolveContained(sourceRoot, canonicalDirectory, 'canonical managed tree')

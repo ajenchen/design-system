@@ -7,19 +7,21 @@
 //   紅: 在隔離 git 夾具裡逐面注入:不認得的檔名 / after sha256 對不上 / 舊圖 sha256 對不上 / 審核包的圖被換過 / 審核後基準被改 /
 //       核准沒有變動的圖 / 原話是問句、否定、沒有「可以改」/ 時間沒時區、在未來 / suspicious 沒寫原因 / 量不到的歸因 /
 //       拍照後已提交或工作區改了預覽看得見的檔 / 拍照後改了截圖程式 import 鏈上的 scripts/lib 檔(直接與遞移)或 package-lock.json /
-//       重複條目 / 空清單 / 一批混一筆壞的 → 每一面都必須拋 ApprovalRefused、指名原因,而且 curated/ 的每一張位元組都與注入前相同;
+//       重複條目 / 空清單 / 一批混一筆壞的;說明字那一路:證不出來、沒有這一欄、證的不是這兩張、三種核准混寫
+//       → 每一面都必須拋 ApprovalRefused、指名原因,而且 curated/ 的每一張位元組都與注入前相同;
 //       任何一面沒照預期,本測試就紅並指名是哪一面
 //   綠: 合格核准(兩張 + 一張 suspicious 附原因)必須只換那三張、讀回 sha256 相等、其餘不動、收據含原話;--dry-run 零寫入;
 //       只改治理文件(非預覽可見)或不在截圖程式 import 鏈上的 scripts/lib 檔,後續 commit 不得被誤擋;第二次套用時先前已套用的圖
 //       列「已套用」、不列「未核准」;真 repo 的截圖程式範圍由原始碼算出且含 openStory 那一支;全程只寫拋棄式暫存目錄、重複跑結果相同
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { ApprovalRefused, affirmativeApproval, applyApprovedBaselines, captureProgramClosure, isQuestion, listsBacklogId, lockDependencyEntries, verbatimOnRecord } from '../../tools/apply-approved-baselines.mjs'
+import { ApprovalRefused, affirmativeApproval, applyApprovedBaselines, captureProgramClosure, listsBacklogId, lockDependencyEntries } from '../../tools/apply-approved-baselines.mjs'
+import { isQuestion, verbatimOnRecord } from '../../lib/user-verbatim.mjs'
 import { buildReviewPackage, compareToCommitted, sha256 } from '../../gates/static/visual-baseline-review-package.mjs'
 import { classifyDiff, exactChangedPixels, rgbaDigest } from '../../gates/static/visual-baseline-diff-report.mjs'
 
@@ -421,13 +423,16 @@ try {
     ]) assert.equal(verbatimOnRecord({ status: 'done', evidence: [text] }, quoted).ok, false, `evidence 不算原話:${text}`)
     assert.equal(verbatimOnRecord({ source: [{ quote: `${DECIDED},對吧？` }] }, DECIDED).ok, false, '所在那一句是問句')
     assert.equal(verbatimOnRecord({ source: [{ quote: `這是什麼？${DECIDED}。` }] }, DECIDED).ok, true, '別句的問號不連坐')
+    assert.equal(verbatimOnRecord({ source: [{ quote: `${DECIDED}？` }] }, DECIDED).ok, false, '只問過、沒講定')
+    assert.deepEqual(verbatimOnRecord({ source: [{ quote: `${DECIDED}？` }, { quote: DECIDED }] }, DECIDED), { ok: true, where: 'source[1].quote', index: 1 }, '先問後答:答的那一則算,出處指到答的那一則')
     // 感知差異% 是代理(M37):已提交基準在門檻下落後參考樹時,兩邊的感知差異% 相等 —— 舊判法會放行,所以改成直接比像素指紋
     const lagging = png(faint(ink(1)))
     assert.equal(compareToCommitted(dCommitted['x.png'], dFresh['x.png']).perceptualPct, compareToCommitted(lagging, dFresh['x.png']).perceptualPct, '對照組:門檻下的落後,感知差異% 相等')
     assert.notEqual(rgbaDigest(PNG.sync.read(dCommitted['x.png'])), rgbaDigest(PNG.sync.read(lagging)), '像素指紋分得出')
     assert.equal(listsBacklogId('合回 ui 包(BL-270 下拉箭頭、BL-272)', 'BL-270'), true)
     assert.equal(listsBacklogId('x\n\n規格核對 M1(BL-270)', 'BL-270'), true)
-    for (const no of ['BL-2701 別的', 'BL-27 別的', 'XBL-270', 'BL-NEW-270', '']) assert.equal(listsBacklogId(no, 'BL-270'), false, no)
+    // 多一碼的編號用接的:寫成完整編號會被待辦檢查當成引用不存在的項
+    for (const no of [`${'BL-270'}1 別的`, 'BL-27 別的', 'XBL-270', 'BL-NEW-270', '']) assert.equal(listsBacklogId(no, 'BL-270'), false, no)
     assert.equal(listsBacklogId('BL-270', 'BL-270.*'), false, '編號不合格式不比')
     assert.deepEqual(lockDependencyEntries(lockText({ workspace: '0.1.0' })), lockDependencyEntries(lockText({ workspace: '9.9.9' })), '只改 workspace 版號 = 第三方條目相同')
     assert.notDeepEqual(lockDependencyEntries(lockText()), lockDependencyEntries(lockText({ dep: '2.0.0' })), '第三方版本變了 = 不同')
@@ -435,6 +440,55 @@ try {
     for (const q of ['可以嗎?', '這樣對嗎', '同粗？', '你覺得呢']) assert.equal(isQuestion(q), true, q)
     assert.equal(isQuestion(DECIDED), false)
   }, 'table')
+
+  // ── 只有說明字變那一路(BL-1033):歸因逐像素證出元件沒變 → 不用 user 看;證不出來、證的不是這兩張 → 照舊 user 逐張說 ──────
+  // 沿用決定路的夾具(x.png 有參考重拍可比);證明怎麼算、怎麼會證不出來 = visual-baseline-diff-report.mjs --selftest「只有說明字變」
+  const PROOF = { proven: true, blocks: [{ old: { x: 0, y: 8, w: 16, h: 8 }, new: { x: 0, y: 6, w: 16, h: 8 }, movedY: -2, floating: false }], captions: { old: [{ x: 0, y: 0, w: 16, h: 4 }], new: [{ x: 0, y: 0, w: 12, h: 4 }] }, changedPixels: 12 }
+  const captionRow = (patch = {}) => ({ rowPatch: { 'x.png': { captionOnly: PROOF, ...patch } } })
+  const captionEntry = (manifest, file, patch = {}) => ({ file, reviewedAfterSha256: imageOf(manifest, file).afterSha256, reviewedBeforeSha256: imageOf(manifest, file).beforeSha256 ?? null, captionOnly: true, ...patch })
+  const cRefused = (name, { fixture: options = captionRow(), approvals: build, mutate }, pattern) => face(`拒絕(說明字那一路):${name}`, () => {
+    const ctx = decisionFixture(options)
+    mutate?.(ctx)
+    const before = dSnapshot(ctx.repo)
+    let error = null
+    try { applyApprovedBaselines({ repoRoot: ctx.repo, packageDir: ctx.packageDir, approvals: (build || ((m) => approvals(captionEntry(m, 'x.png'))))(ctx.manifest), now }) } catch (caught) { error = caught }
+    assert.ok(error instanceof ApprovalRefused, `應拋 ApprovalRefused,得到 ${error ? error.message : '放行'}`)
+    assert.match(error.message, pattern)
+    assert.deepEqual(dSnapshot(ctx.repo), before, 'curated/ 必須一個位元組都不動')
+  }, 'red')
+  face('合格(說明字那一路):歸因證出只有說明字變 → 套用;沒有 user 原話也不編一句;同一份清單的另外兩種照舊', () => {
+    const ctx = decisionFixture(captionRow())
+    const result = applyApprovedBaselines({ repoRoot: ctx.repo, packageDir: ctx.packageDir, approvals: approvals(captionEntry(ctx.manifest, 'x.png'), entry(ctx.manifest, 'v.png', { userVerbatim: '這張可以改', approvedAt: '2026-10-14T21:40:00+08:00' })), now })
+    const after = dSnapshot(ctx.repo)
+    assert.equal(after['x.png'], sha256(dFresh['x.png']))
+    assert.equal(after['v.png'], sha256(dFresh['v.png']))
+    assert.equal(after['a.png'], sha256(dCommitted['a.png']))
+    const [x, v] = JSON.parse(readFileSync(result.receiptPath, 'utf8')).applied
+    assert.deepEqual([x.approvedBy, x.userVerbatim, x.approvedAt, x.decision], ['caption-only', null, null, null])
+    assert.deepEqual(x.captionOnly, PROOF, '收據記每一塊元件移了多少、哪幾段說明字變了')
+    assert.deepEqual([v.approvedBy, v.captionOnly], ['user-verbatim', null])
+  })
+  cRefused('歸因說元件變了', { fixture: captionRow({ captionOnly: { proven: false, reason: '第 1 塊範例裡有 3 個像素不同' } }) }, /沒有證出「只有說明字變」:第 1 塊範例裡有 3 個像素不同 → 這張照舊要 user 逐張說「可以改」/)
+  cRefused('舊版歸因沒有這一欄', { fixture: captionRow({ captionOnly: undefined }) }, /沒有證出「只有說明字變」:沒有這一欄/)
+  cRefused('證明裡 0 塊元件(不是「元件沒變」)', { fixture: captionRow({ captionOnly: { ...PROOF, blocks: [] } }) }, /沒有列出任何一塊元件/)
+  cRefused('proven 寫成字串', { fixture: captionRow({ captionOnly: { ...PROOF, proven: 'true' } }) }, /沒有證出「只有說明字變」/)
+  cRefused('證明講的新圖不是審核包這張', { fixture: captionRow({ newRgbaSha256: rgbaDigest(PNG.sync.read(dFresh['v.png'])) }) }, /歸因比的新圖不是審核包這張新圖/)
+  cRefused('已提交基準落後參考樹(證的是參考重拍 → 新圖)→ 拒絕並說下一步:參考版指到那張舊圖當時的版本', { fixture: { ...captionRow(), referenceShot: { 'x.png': png(ink(9)) } } }, /已提交基準與參考重拍不是逐像素相同.*reference_ref 指到這張舊圖當時的版本/)
+  cRefused('歸因判 suspicious', { fixture: { ...captionRow(), verdicts: { 'x.png': 'suspicious' } } }, /歸因判 suspicious/)
+  cRefused('下載後把報告改成「證得出」,manifest 沒有', {
+    fixture: {},
+    mutate: (ctx) => {
+      const path = join(ctx.packageDir, 'attribution', 'report.json')
+      const report = JSON.parse(readFileSync(path, 'utf8'))
+      report.scenarios.find((row) => row.file === 'x.png').captionOnly = PROOF
+      writeFileSync(path, JSON.stringify(report))
+    },
+  }, /attribution\/report\.json 與 manifest 這一張的歸因對不上/)
+  cRefused('審核包沒有歸因報告', { mutate: (ctx) => renameSync(join(ctx.packageDir, 'attribution', 'report.json'), join(ctx.packageDir, 'attribution', 'moved-away.json')) }, /審核包沒有 attribution\/report\.json/)
+  cRefused('captionOnly 不是 true', { approvals: (m) => approvals(captionEntry(m, 'x.png', { captionOnly: 'yes' })) }, /captionOnly 只收 true/)
+  cRefused('一筆同時帶 captionOnly 與 userVerbatim', { approvals: (m) => approvals(captionEntry(m, 'x.png', { userVerbatim: '可以改' })) }, /不認得的欄位:userVerbatim/)
+  cRefused('一筆同時帶 captionOnly 與 decision', { approvals: (m) => approvals({ ...decisionEntry(m, 'x.png'), captionOnly: true }) }, /不認得的欄位:captionOnly/)
+  cRefused('一批裡混一張證不出來的 → 證得出的那張也不寫', { approvals: (m) => approvals(captionEntry(m, 'x.png'), captionEntry(m, 'v.png')) }, /v\.png.*沒有證出「只有說明字變」/)
 
   // ── CLI 真的會跑(被 import 時不跑的守衛若失效,CLI 會靜默 exit 0 —— 那是假綠)────────────────
   face('CLI:以路徑呼叫時真的執行,缺檔 → exit 1 並指名', () => {

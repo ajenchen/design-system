@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同」
 // scripts/generators/build-product-template-payload.mjs — 把「GitHub 範本 repo」的同一份內容打進 npm 套件(產品範本 payload)
 //
 // 產品 repo 有兩個入口,拿到的檔案必須逐位元相同(路徑、內容、執行權限):
@@ -13,6 +13,10 @@
 // 為什麼是 commit 進 repo 的生成物、而且不是直接放一棵樹:
 //   - release 用 `npm pack ... --ignore-scripts` 打包(release.yml「Pack the exact three-package release train」),prepack 不會跑;
 //   - npm pack 會丟掉 / 改名部分 dotfile(.gitignore、.npmrc),只有以雜湊命名的 blob 能原樣帶到消費端。
+// payload 比 mirror 多一個檔:package-lock.json(BL-592)—— 範本相依樹的鎖,只缺設計系統自己的兩筆(它的雜湊要含住這份鎖,循環不成立)。
+//   正本 = scripts/data/product-template-dependency-lock.json(scripts/tools/generate-product-template-package-lock.mjs --refresh-dependency-lock 重解);
+//   init 後 `npm install --package-lock-only` 只補那兩筆,其餘版本不變;GitHub 範本 repo 的鎖由同一份補,所以兩個入口、不同天拿到同一棵樹。
+//   相依宣告(範本、設計系統、storybook-config)改了而鎖沒重解 → PAYLOAD-LOCK-001 紅。
 // 版本號嵌在 payload 裡(mirror 的 package.json、governance lock),升版經 release-version 階段後由
 // `npm run governance:generate` 重生 —— 本檔是 governance build graph 的 product-template-payload 階段
 // (scripts/data/governance-build-graph.json;protected-root-classification.json 標 generated-output,不得手改)。
@@ -49,6 +53,15 @@ const BLOBS = 'blobs'
 const BLOB_NAME = /^[a-f0-9]{64}\.blob$/
 // mirror 會從這些來源整個資料夾複製(apps/template、範本資料夾)或逐檔複製(scripts)。
 const MIRROR_SOURCE_ROOTS = Object.freeze(['apps/template', 'scripts', 'template/ds-product-template'])
+export const PRODUCT_TEMPLATE_DEPENDENCY_LOCK = 'scripts/data/product-template-dependency-lock.json'
+const PACKAGE_LOCK = 'package-lock.json'
+const TEMPLATE_APP = 'apps/template'
+// 設計系統自己的套件:鎖裡不留它們與巢在它們底下的那幾筆,由 npm 在 init / 發版鏡像時補。
+export const PRODUCT_TEMPLATE_INTERNAL_PACKAGES = Object.freeze({
+  '@qijenchen/design-system': 'packages/design-system/package.json',
+  '@qijenchen/storybook-config': 'packages/storybook-config/package.json',
+})
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
 const FLATTEN_PREFIX = 'template/ds-product-template/'
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -82,6 +95,49 @@ export function inventoryPayloadTree(rootPath, { allowRootGitMetadata = false } 
   }
   visit(root)
   return entries.sort((left, right) => comparePathBytes(left.path, right.path))
+}
+
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
+const internalNames = Object.keys(PRODUCT_TEMPLATE_INTERNAL_PACKAGES)
+const isInternalLockPath = (path) => internalNames.some((name) => `${path}/`.includes(`node_modules/${name}/`))
+
+/** 每一份會影響解析結果的相依宣告(設計系統自己的版號不算:升版不必重解)。鍵 = 鎖裡的路徑或套件名。 */
+export function productTemplateDependencyInputs({ mirrorRoot, repoRoot = REPO_ROOT }) {
+  const declared = (manifest) => Object.fromEntries([...DEPENDENCY_FIELDS, 'overrides'].filter((field) => manifest[field]).map((field) => [
+    field, Object.fromEntries(Object.entries(manifest[field]).filter(([name]) => !internalNames.includes(name)).sort(([left], [right]) => comparePathBytes(left, right))),
+  ]))
+  return {
+    '': declared(readJson(join(mirrorRoot, 'package.json'))),
+    [TEMPLATE_APP]: declared(readJson(join(mirrorRoot, TEMPLATE_APP, 'package.json'))),
+    ...Object.fromEntries(Object.entries(PRODUCT_TEMPLATE_INTERNAL_PACKAGES).map(([name, path]) => {
+      // 設計系統自己的 devDependencies 不會裝進產品
+      const { devDependencies, overrides, ...installed } = declared(readJson(join(repoRoot, path)))
+      return [name, installed]
+    })),
+  }
+}
+
+/** 完整的鎖 → 出貨的那一份:拿掉設計系統自己的套件(含巢在底下的)。 */
+export function withoutInternalPackages(lock) {
+  return { ...lock, packages: Object.fromEntries(Object.entries(lock.packages).filter(([path]) => !isInternalLockPath(path))) }
+}
+
+/** 正本 → 這一版要出貨的 package-lock.json 內容:核對相依宣告沒變,把根與範本 app 兩筆的設計系統版號換成現在的。 */
+export function productTemplateDependencyLockText({ mirrorRoot, repoRoot = REPO_ROOT, source = readJson(join(repoRoot, PRODUCT_TEMPLATE_DEPENDENCY_LOCK)) }) {
+  const refresh = '跑 node scripts/tools/generate-product-template-package-lock.mjs --refresh-dependency-lock 重解'
+  const inputs = productTemplateDependencyInputs({ mirrorRoot, repoRoot })
+  for (const key of new Set([...Object.keys(inputs), ...Object.keys(source.inputs ?? {})])) {
+    if (JSON.stringify(source.inputs?.[key]) !== JSON.stringify(inputs[key])) throw new Error(`PAYLOAD-LOCK-001:${key || '範本 package.json'} 的相依宣告與 ${PRODUCT_TEMPLATE_DEPENDENCY_LOCK} 解析時不同;${refresh}`)
+  }
+  const lock = structuredClone(source.lock)
+  if (lock?.lockfileVersion !== 3 || !lock.packages || Object.keys(lock.packages).some(isInternalLockPath)) throw new Error(`PAYLOAD-LOCK-002:${PRODUCT_TEMPLATE_DEPENDENCY_LOCK} 不是拿掉設計系統兩筆的 lockfileVersion 3;${refresh}`)
+  for (const [key, path] of [['', ''], [TEMPLATE_APP, TEMPLATE_APP]]) {
+    const manifest = readJson(join(mirrorRoot, path, 'package.json'))
+    for (const field of DEPENDENCY_FIELDS) {
+      for (const name of internalNames) if (lock.packages[key]?.[field]?.[name] !== undefined) lock.packages[key][field][name] = manifest[field][name]
+    }
+  }
+  return `${JSON.stringify(lock, null, 2)}\n`
 }
 
 /** 被 git 忽略、卻被 mirror 複製進去的檔(例:apps/template/.env.local)= 本機私檔要被 commit 成 blob → 擋。 */
@@ -129,6 +185,7 @@ export function buildProductTemplatePayloadModel() {
     if (leaked.length) {
       throw new Error(`PAYLOAD-SOURCE-002:這些被 git 忽略的本機檔會被 mirror 打進 payload(commit 進 repo、隨 npm 出貨),先移走再產生:\n${leaked.map((path) => `  - ${path}`).join('\n')}`)
     }
+    writeFileSync(join(mirrorRoot, PACKAGE_LOCK), productTemplateDependencyLockText({ mirrorRoot }), { flag: 'wx', mode: 0o644 })
     const entries = inventoryPayloadTree(mirrorRoot)
     if (!entries.length) throw new Error('PAYLOAD-TREE-004:mirror 是空的')
     const designSystemVersion = JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/package.json'), 'utf8')).version

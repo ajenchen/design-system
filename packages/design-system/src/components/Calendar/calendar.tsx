@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import {
   startOfMonth,
@@ -47,6 +46,7 @@ import {
   CALENDAR_GEOMETRY_STYLE,
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
+  calendarFitsTime,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -78,38 +78,40 @@ import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
+import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 
 /**
  * Calendar — 月事件檢視 canvas
  *
- * 定位:看事件的 page-level canvas,對齊 Notion Calendar / Google Calendar。
+ * 定位:看事件的 page-level canvas。
  * 完整 spec 見 `calendar.spec.md`。
  *
  * ── Layout Family ──
  * 非 4-Family,屬 page-composite(多區塊 Toolbar + Grid + EventTile)。
  *
  * ── 消費的 SSOT ──
- * - components: [Button, SegmentedControl(檢視切換 sm,segmented-control.spec.md:47 / :57), ScrollArea(格陣捲動區), Tooltip, Tag(列高,經 calendar-geometry.ts), Skeleton(載入中每格一條,skeleton.spec.md:64、:86-87),
+ * - components: [Button, SegmentedControl(檢視切換 sm,segmented-control.spec.md:47 / :57), ScrollArea(格陣捲動區), Tooltip, Tag(列高,經 calendar-geometry.ts), Skeleton(載入中每格一條,skeleton.spec.md「禁止事項」「A11y 預設」),
  *   Popover(「+N」清單浮層,經 ./calendar-more-list.tsx;展開型 coverAnchor)]
- * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md:109 / :121), element-anatomy/truncated-text]
+ * - patterns: [action-bar(工具列排法:標題在左、按鈕靠右;action-bar.spec.md「對齊方向的決定」「全局排序」), element-anatomy/truncated-text]
  *   (工具列在格子區的框外、一列 sm 控件,同 DataTable 表格上方的工具列 —— layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」;
  *   2026-11-27 前是框裡的 ChromeHeader 固定高 48 / 56,calendar.spec.md「外殼」)
  * - tokens: [--layout-space-tight(工具列 → 格子區)/ --layout-space-loose(貼邊擺法時工具列左右內距), --tag-height-md(h-[var(--tag-height-md)] / min-w-[var(--tag-height-md)]), --divider, --info, --neutral-hover,
  *   --fg-secondary / --foreground(有時段事件的時間 / 標題【TIMECOLOR(定)】;星期列的字 = --fg-secondary、不畫底色【WEEKDAY-HEAD-PLAIN(定)】), --calendar-accent-w / --calendar-accent-inset(色條寬 2、離方塊左 / 上 / 下 2,calendar-geometry.ts【BAR-2PX(定)】), --radius-sm(色條圓頭,radius.css 短邊 ≤ 10px),
- *   categorical-color.ts(長條 CAT_EVENT / 唯讀 CAT_SUBTLE / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
+ *   categorical-color.ts(長條 CAT_EVENT / 色條 CAT_ACCENT;neutral CAT_EVENT_NEUTRAL)]
  * - 幾何常數: ./calendar-geometry.ts(格內所有空隙、文字內距、色條寬、格最小高、週數欄寬、窄寬度門檻、每格列數 k 的算式、跨日長條的寬;元件內變數 --calendar-*)
  * - 時間字: Intl.DateTimeFormat(locale, eventTimeFormat ?? DatePicker/range-format.ts DEFAULT_TIME_FORMAT_OPTIONS = { hour: 'numeric', minute: '2-digit' })
  *   (12 / 24 跟語系,DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示;zh-TW「上午10:00」)
  * - 事件版面: ./calendar-layout.ts(資料語意、長條判定、車道、切段、「+N」計數、格內排序、「+N」清單的一天 layoutDay、CalendarEventSegment 的唯一實作;本檔不另算)
  * - 「+N」與當天清單: ./calendar-more-list.tsx(@internal;按鈕、浮層外殼、半列上限);清單的列與格內同一個元件(MonthEventPiece,只換宿主)
- * - 事件詳情浮層: ./calendar-event-detail.tsx(@internal;Popover + PopoverTitle 標題列 + 垂直排 Field / InlineEdit / Switch / DatePicker(開始、結束各一)/ Select;產品可依事件挑內建欄位 eventDetail.fields);
+ * - 事件詳情浮層: ./calendar-event-detail.tsx(@internal;Popover + PopoverTitle 標題列 + 標籤在左的 Field / InlineEdit / Switch / DatePicker(開始、結束各一)/ Select;產品可依事件挑內建欄位 eventDetail.fields);
  *   本檔只管錨在哪(被點的那一段;從清單開時左右取清單外框)—— 開向由詳情浮層照 DS 子選單擺法定(先開右、放不下翻左,popover.spec.md「禁止事項」用法 (2));
  *   從當下 events 依 id 取最新那一筆、全天切換的記憶、焦點歸還(lib/overlay-focus-return.ts returnFocusToOpener);
  *   開始 / 結束兩欄平常與編輯中的寫法 = DatePicker 的預設日期段(DatePicker/range-format.ts DATE_RANGE_DEFAULT_DATE_OPTIONS,兩位數月日)+ 月格同一份 eventTimeFormat;
  *   日期段可由 eventDateFormat(型別 = DatePicker 的 DateFormatOptions:formatOptions + locale + 日期段寫法函式 format)整段換掉,議程滿 24 小時的有時段事件共用同一份;
  *   詳情開著時那一段維持滑過色 = categorical-color.ts CAT_EVENT_OPEN / CAT_EVENT_NEUTRAL.open / --neutral-hover
  * - spec refs: calendar.spec.md「工具列」「Cell 規則」(隱藏週末 / 週數欄)「間距」「焦點框」「狀態與邊界案例」(載入中)「窄寬度」「A11y 預設」;
- *   header-canonical.spec.md:26 / :68 / :73;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
+ *   header-canonical.spec.md「選哪個 header」「3. Vertical rhythm」「4. Dismiss icon button」;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
  *   lib/date-locale.ts(週起始日 resolveWeekStartsOn、週末 resolveWeekend、第一週天數 resolveFirstWeekMinDays);週數 = date-fns getWeek
  * - 讀屏字串: `labels`(CalendarLabels,./calendar-props.tsx「讀屏字串」段;寫法同 BulkActionBar / AgentDecisionCard 的 `labels`);
  *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天,」)
@@ -164,7 +166,7 @@ export {
 
 /**
  * 預設排法(不傳 `toolbar` 時畫的那一份)= 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕
- * (action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
+ * (action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右;「全局排序」primary 在業務層最右)。閘 scripts/gates/browser/calendar-toolbar-parts-invariant.mjs TP1 / TP2。
  * 「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f))。不匯出。
  * 末端「…」不在這裡:產品沒放 `CalendarOverflowMenu` 時,Calendar 在工具列容器裡、內容之後接上(預設排法同一顆,calendar-toolbar-overflow.tsx)。
  */
@@ -183,7 +185,7 @@ function CalendarDefaultToolbarContent() {
     </>
   )
 }
-// 來源的零件與型別(BL-112 / BL-127;calendar.spec.md「來源」)
+// 來源的零件與型別(BL-112 / BL-127;calendar-parts.spec.md「來源」)
 export type { CalendarEventSource, CalendarEventSourceItemProps, CalendarAddEventSourceButtonProps } from './calendar-event-source'
 export { CalendarEventSourceItem, CalendarAddEventSourceButton } from './calendar-event-source'
 // 側欄的導覽小月曆(BL-182;calendar-parts.spec.md「導覽小月曆」)
@@ -217,7 +219,6 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   events = [],
   eventSources,
   eventSourceVisibility,
-  readOnlyEvents,
   onEventClick,
   eventDetail,
   shouldOpenDetail,
@@ -292,15 +293,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // 議程天數:小於 1 或不是數字當 1(一次至少一天)
   const agendaDays = Number.isFinite(agendaDayCount) ? Math.max(1, Math.floor(agendaDayCount)) : 7
-  // 可點與否只看明示的 readOnlyDates / readOnlyEvents(M23(f);型別層保證沒宣告唯讀時回調一定在,
-  // 見 ./calendar-props.tsx CalendarDateCellProps / CalendarEventTileProps)。
+  // 日期格可不可點只看明示的 readOnlyDates(M23(f);型別層保證沒宣告唯讀時回調一定在,見 ./calendar-props.tsx CalendarDateCellProps)。
   const datesInteractive = !readOnlyDates
-  // 「這一筆唯讀」只用這一支判斷(M37:直接量性質 = 整個月曆的事件唯讀 readOnlyEvents,或這一筆唯讀 event.readOnly):
-  // 唯讀 = 不是按鈕、不亮、不進格內導覽、點了什麼都不發生(calendar.spec.md「日期格與事件方塊:可點或唯讀」)。
-  // 可點時:三擇一(CalendarEventTileProps),分支只看明示的欄位 —— 開不開內建詳情(openDetail,./calendar-detail-state.ts)只問
+  // 事件一律點得開(calendar.spec.md「日期格與事件方塊:可點或唯讀」):開內建詳情或交給產品二擇一(CalendarEventTileProps),
+  // 分支只看明示的欄位 —— 開不開內建詳情(openDetail,./calendar-detail-state.ts)只問
   // calendar-layout.ts calendarEventOpensDetail(有 eventDetail、而且 shouldOpenDetail 沒有把這一筆排除);其餘一律交 onEventClick ——
   // 型別層保證這時它一定在(只有 onEventClick,或帶 shouldOpenDetail 時必填;M23(f) 不看回調在不在)。
-  // 來源(calendar.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
+  // 來源(calendar-parts.spec.md「來源」,BL-112):事件以 eventSourceId 指向 eventSources 的一筆;唯讀與顏色只經 calendar-layout.ts 的純函式判
   // (calendarEventIsReadOnly / calendarEventColor / calendarEventBar;判定表 scripts/tests/test-calendar-layout.mjs S1–S4、S6)。
   const sourceById = React.useMemo(() => new Map((eventSources ?? []).map((source) => [source.id, source] as const)), [eventSources])
   const eventSourceOf = (event: CalendarEvent) => (event.eventSourceId === undefined ? undefined : sourceById.get(event.eventSourceId))
@@ -316,12 +315,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }
   // 開內建詳情的事件多掛「按下」:詳情開著時按下另一筆照升版前的時序先關、click 再開(./calendar-detail-state.ts pressDetailOpener)。
   // 跟著 click 的去向走(去向 = openDetail 才掛),開不開詳情仍只由下面那一處 calendarEventOpensDetail 決定
-  const withDetailPress = (mode: Extract<EventPieceMode, { readOnly: false }>): EventPieceMode =>
+  const withDetailPress = (mode: EventPieceMode): EventPieceMode =>
     mode.onEventClick === openDetail ? { ...mode, onEventPress: pressDetailOpener } : mode
   const eventModeOf = (event: CalendarEvent): EventPieceMode =>
-    calendarEventIsReadOnly(event, eventSourceOf(event), readOnlyEvents)
-      ? { readOnly: true }
-      : withDetailPress({ readOnly: false, onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) })
+    withDetailPress({ onEventClick: calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail) ? openDetail : (onEventClick as NonNullable<typeof onEventClick>) })
+  // 唯讀的那一筆(它自己或它的來源)照開內建詳情,每一欄只能看 = 同產品的 isEditable 回 false;產品自己的 isEditable 照問
+  const detailEditable = (event: CalendarEvent) =>
+    !calendarEventIsReadOnly(event, eventSourceOf(event)) && (eventDetail?.isEditable?.(event) ?? true)
   const resolvedToday = todayProp ?? new Date()
   // Controlled / uncontrolled refDate
   const [internalRef, setInternalRef] = React.useState<Date>(
@@ -413,7 +413,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
   const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
-  // 窄:星期縮一字、1 號只顯示「1」(有時段列拿掉時間在事件長相那一包接同一個旗標)。還沒量到(SSR / 第一次 render)= 寬版。
+  // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
   // 日期框裡的字:每月 1 號(含前後月溢出的那幾格)帶月份「7月1日」,其他日子只寫數字【Q15(定)】;窄的時候 1 號也只寫「1」【總帳更正 #8】。
@@ -422,17 +422,18 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // 一段事件畫在標題前的時間與讀屏名稱(calendar.spec.md「事件的兩種長相」內容列、「資料語意」時間顯示、「A11y 預設」事件列):
   //   時間 = 開始時間,畫在有時段事件(kind 'timed')的標題前;滿 24 小時的有時段長條只畫在含真起點的那一段(segment.isStart)【AI 推導】;
-  //   全天不畫;窄的時候都不畫(calendar.spec.md「窄寬度」(1);同一個 narrow 旗標)。
+  //   全天不畫;這一段的寬(欄寬 × 橫跨幾欄)放不下時間 + 兩個字的標題時不畫,窄的時候都不畫(calendar.spec.md「窄寬度」)。
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
-  //   「+N」清單裡(inList)不看窄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
-  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList = false) => {
+  //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
+  //   週 / 日的全天列傳自己量到的欄寬(width),同一支判斷。
+  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth) => {
     const startTime = eventFormatters.time.format(entry.start)
-    const showsTime = (inList || !narrow) && (entry.kind === 'timed' || (!entry.allDay && segment.isStart))
+    const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: showsTime ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && calendarFitsTime(width, columns) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
@@ -464,8 +465,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const [moreListDay, setMoreListDay] = React.useState<string | null>(null)
 
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
+  const entrySlotRef = React.useRef<string | null>(null)
   const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
-    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, dayStopByIso,
+    normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
 
   // 「今天」:跳到今天所在的月,鍵盤停靠點也搬到今天(calendar.spec.md「工具列」‹ › 與「今天」條)。
@@ -497,6 +499,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 「新事件」= 主按鈕:priority 預設 1、不給 iconOnlyFallback(保留字),收進末端「…」;產品包了 CalendarToolbarItem 的項目照它給的 priority 一起排
   //(2026-12-05 第 12 項;零件的 priority prop,數字越大越晚收)。今天 ‹ › 與沒包的產品按鈕不註冊(不收)。註冊與末端「…」的接線住 ./calendar-toolbar-context.ts。
   const toolbarCollapse = useCalendarToolbarCollapse()
+  // 工具列的鍵盤(2026-12-19 BL-633;keyboard-model-canonical.md「工具列:整條一站 + ← →」):整條一個 Tab 停點、← → / Home / End 換控件,
+  // 檢視切換的分段每一項也是控件(↑ ↓ 在組裡繞;W3C APG Toolbar 範例的 radio group,https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/)。判定與執行只有一份 = lib/roving-list-keyboard.ts,同 Toolbar。
+  const toolbarKeyboard = useToolbarKeyboard<HTMLDivElement>()
+  const toolbarKeyboardRef = toolbarKeyboard.ref
+  const toolbarContainerRef = toolbarCollapse.containerRef
+  const setToolbarRoot = React.useCallback((el: HTMLDivElement | null) => {
+    ;(toolbarContainerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
+    toolbarKeyboardRef(el)
+  }, [toolbarContainerRef, toolbarKeyboardRef])
   // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
   const toolbarContext: CalendarToolbarContextValue = {
     navName,
@@ -531,8 +542,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
-  React.useEffect(() => {
+  // 切進週 / 日先取一次:月 / 議程檢視不計時,clockMs 還停在上次的時刻;layout effect = 畫上去之前就換好,線不會先畫在舊位置
+  React.useLayoutEffect(() => {
     if (todayProp || !timeView) return
+    setClockMs(Date.now())
     const id = setInterval(() => setClockMs(Date.now()), 60 * 1000)
     return () => clearInterval(id)
   }, [todayProp, timeView])
@@ -541,7 +554,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const timeRangeText = (start: Date, end: Date) =>
     end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
-  // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」時間欄)
+  // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
   const agendaDateTime = React.useMemo(
     () => new Intl.DateTimeFormat(detailLocale, hasDetailDateFormat ? dateSegmentSlotOptions(detailReadFormat.timed) : detailReadFormat.timed),
@@ -579,7 +592,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           (layoutSpace.spec.md「標題塊」預設尺寸「表格上方的搜尋列 / 工具列 sm」);2026-11-27 前是框裡的 ChromeHeader(固定高 48 / 56 + 底線)。
           左右內距:預設 0 → 第一顆鈕左緣 = 格子區左緣、「新事件」右緣 = 格子區右緣(同表格工具列對齊表格兩緣);貼邊擺法(flush)時格子區貼齊容器邊、
           容器不給內距,工具列自己帶 loose,字對齊內容左右邊距(一段距離只有一個主人:容器 0、工具列 loose)。
-          排法:左 =〔今天〕〔‹〕〔›〕+ 標題,右 =〔+ 新事件〕(action-bar.spec.md:109 標題在左、按鈕靠右;:121 primary 在業務層最右)。
+          排法:左 =〔今天〕〔‹〕〔›〕+ 標題,右 =〔+ 新事件〕(action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右;「全局排序」primary 在業務層最右)。
           子項間距 gap-2(8)= 原本 ChromeHeader 子項的 gap-2(utility-registry canonical_micro_geometry;calendar-geometry-invariant 只在帶 data-calendar-toolbar
           的工具列與 <nav> 上放行,所以 className 寫成一個字串、貼邊的內距用 data-flush 開,不經 cn)。
           元素用 div、不用 <header>:它不是 chrome 標頭了(header-canonical.spec.md B 家族已拿掉 Calendar 工具列),與 DataTable 上方的工具列同一種;
@@ -587,29 +600,36 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       {/* 窄寬(2026-12-04):這個容器也是工具列收合 hook 的容器(寬由 Calendar 根節點給、不由內容決定);能收的都收了仍放不下 → data-overflowing
           (hook 的 overflowsAfterCollapse;再窄怎麼辦由產品定,action-bar.spec.md 七「空間連下限都放不下」C30)。末端「…」一律接在內容後面,只有收了東西才看得見。 */}
       <div
-        ref={toolbarCollapse.containerRef}
+        ref={setToolbarRoot}
+        role={toolbarKeyboard.role}
+        aria-label={labels.toolbar}
+        onKeyDownCapture={toolbarKeyboard.onKeyDownCapture}
+        onFocusCapture={toolbarKeyboard.onFocusCapture}
         data-calendar-toolbar=""
         data-flush={flush || undefined}
         data-overflowing={toolbarCollapse.overflowsAfterCollapse || undefined}
         className="flex items-center gap-2 shrink-0 min-w-0 data-[flush]:px-[var(--layout-space-loose)]"
       >
         {/* 工具列的內容(BL-137,2026-12-01;calendar.spec.md「工具列」):產品傳 `toolbar` 就用產品組的,不傳 = 預設排法
-            (./calendar-toolbar.tsx CalendarDefaultToolbarContent = 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕;
-            action-bar.spec.md:109 標題在左、按鈕靠右,:121 primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
+            (本檔 CalendarDefaultToolbarContent = 拆零件前的長相、同一份 DOM:左〔今天〕〔‹〕〔›〕+ 標題,右〔檢視切換〕〔+ 新事件〕;
+            action-bar.spec.md「對齊方向的決定」標題在左、按鈕靠右,「全局排序」primary 在業務層最右)。零件(nav landmark、‹ › 今天、標題、檢視切換、新事件)
             讀的期間、檢視與字串都由這裡算好放進 context,零件不另讀 I18nProvider。
             預設排法的「新事件」只在頁面明示 `hideCreate` 時不畫 —— 看明示的旗標,不看回呼有沒有傳(M23(f);2026-09-29 前寫成 `{onCreateEvent && …}`,
             唯讀月曆就沒這顆鈕 —— 已撤回,user 2026-09-29 原話見 CalendarCreateProps.onCreateEvent;hideCreate = user 2026-11-29 選「乙」,決策總帳 U1)。 */}
         <CalendarToolbarProvider value={toolbarContext}>
-          {toolbar ?? <CalendarDefaultToolbarContent />}
-          {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
-              (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
-          {!toolbarCollapse.productOverflow && <CalendarToolbarOverflowMenu owner="fallback" />}
+          {/* 檢視切換的分段改當工具列的控件(ToolbarRadiosContext;同 Toolbar) */}
+          <ToolbarRadiosContext.Provider value={toolbarKeyboard.role}>
+            {toolbar ?? <CalendarDefaultToolbarContent />}
+            {/* 末端「…」只有一顆(action-bar.spec.md 第六節「末端溢出」):產品放了 CalendarOverflowMenu 就用它,沒放才由這裡接上
+                (只有收了東西才出現;預設排法與沒放的產品工具列同一顆)。2026-12-05 前這裡一律接上,產品另有自己的「…」時窄寬會出現兩顆(BL-244) */}
+            {!toolbarCollapse.productOverflow && <CalendarToolbarOverflowMenu owner="fallback" />}
+          </ToolbarRadiosContext.Provider>
         </CalendarToolbarProvider>
       </div>
 
       {/* 格子區 = 月格陣(role="grid")= 星期列(第一個 row,不捲)+ 週列(在 ScrollArea 裡捲)。
-          外框只圍這一塊(calendar.spec.md「外殼」;同 DataTable dataTableVariants:bg-surface rounded-md overflow-hidden + 預設 border border-divider);
-          框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md:225「元件根部宣告自己的邊緣」——
+          外框只圍這一塊(calendar.spec.md「外殼」;看起來跟 DataTable 外框一樣);
+          框跟著貼邊走:不貼邊一定有框、貼邊(flush)框與圓角一起拿掉,格線保留。邊緣標記 data-layout-region="bounded" 跟著框走(layoutSpace.spec.md 規則 4「元件根部宣告自己的邊緣」——
           有完整外框的是這一塊;根節點沒有標記、容器自判穿得過去,layoutSpace.css 容器自判穿過沒有標記的包層,層數上限住產生器 scripts/gates/static/gen-layout-space-edge-selectors.mjs):放進 DialogBody / SheetBody 這類
           會自己給上下內距的容器且是最後一塊時,容器底自動 = loose。貼邊沒有外框 → 標 unbounded(沒有框的 region、格子自帶內距:容器底自動 = 0,
           = 貼邊「左右下都是邊距0」;layoutSpace.spec.md 總原則 ③ 第 6 條「自帶上下內距的清單」= unbounded,region 沒有視覺邊界【AI 推導 2026-11-29】)。
@@ -665,6 +685,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         />
       ) : view === 'agenda' ? (
         <AgendaView
+          gridRef={gridRef}
           days={periodDays}
           events={normalizedEvents}
           locale={locale}
@@ -684,6 +705,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       ) : (
         <TimeGridView
           gridRef={gridRef}
+          entrySlotRef={entrySlotRef}
           view={view}
           days={periodDays}
           todayMs={todayDayMs}
@@ -722,7 +744,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
         <CalendarEventDetailPopover
           entry={detailEntry}
           anchor={detailTarget?.anchor ?? null}
-          detail={eventDetail}
+          detail={{ ...eventDetail, isEditable: detailEditable }}
           labels={labels}
           locale={detailLocale}
           // 日期段換了語系時,編輯中日曆面的週起始日仍跟格陣同一個(eventDateFormat 只管寫法);沒換時照舊由 DatePicker 從語系推 —— 與 2026-11-29 前相同【AI 推導】
@@ -740,6 +762,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   )
 })
 Calendar.displayName = "Calendar"
+// 畫格線的兩支內部元件。沒有匯出,產品放不出來,所以 Dev Mode 看到它們就確定格線是行事曆自己畫的
+//(讀的人:packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`;畫面與行為不看它)。
+Object.assign(Calendar, { [Symbol.for('@qijenchen/design-system/parts')]: [CalendarMonthGrid, TimeGridView] })
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
@@ -753,7 +778,7 @@ export const calendarMeta = {
 
   },
   // 'active' 移除 — 日期格按壓視覺屬 DateGrid(其 meta 已 −active);nav 按壓屬內嵌 Button(2026-07-07 詞彙統一 DS-wide 按壓訊號盤點:檔內 0 active: utility / 0 *-active token)。
-  // 沒有 disabled:Calendar 沒有停用參數(calendar.spec.md「API(第一段)」沒有 disabled;唯讀用 readOnlyDates / readOnlyEvents)
+  // 沒有 disabled:Calendar 沒有停用參數(calendar.spec.md「API(第一段)」沒有 disabled;日期格唯讀用 readOnlyDates,事件唯讀用 readOnly)
   states: ['default', 'hover', 'focus-visible'],
   tokens: {
     // 2026-11-29 起星期列不畫底色【WEEKDAY-HEAD-PLAIN(定)】,bg-muted 不再是本元件的 token

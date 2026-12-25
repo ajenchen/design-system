@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」 sha:e032a93d2080
-// @implements-reviewed 2026-12-12: 「2. AgentPanelHeader」只更正其餘 ChromeHeader 消費者的列舉:舊版「(Dialog / AppShell)」改成「Dialog 的標頭是 SurfaceHeader,不在這一家」並列 Sidebar / AppShell / FileViewer(BL-382 稽核 L-34);固定 anatomy 那一句一字未改,判定不用改
-// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」 sha:ec29d120aecb
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」 sha:2392c7369504
-// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「機械=`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`(必填 + 無閘兩層)」 sha:c47a80dba104
-// @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#2. AgentPanelHeader 「**固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「`+`(`onAddAttachment` 必填)恆渲染」
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**禁以「callback 有無」當渲染閘**」
+// @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M23 「機械=`scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs`(必填 + 無閘兩層)」
 // agent-panel-fixed-anatomy-invariant — 防「固定 anatomy 因缺 callback 而消失」復發
 //
 // 不變式(2026-09-02;user 抓「有的面板沒有 +/×/chevron/加附件」根因=以 callback 有無決定渲染):

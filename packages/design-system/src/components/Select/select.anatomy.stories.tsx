@@ -1,8 +1,5 @@
-// @anatomy-rationale:
-//   StateBehavior covered by ColorMatrix「Mode x State 色彩對照」段(3 mode ×
-//     4 state + edit error 3 sub-states + text vs tag 模式色彩差異)。Select
-//     的狀態本身就是 mode × state 的色彩 token 組合,集中於 ColorMatrix 比拆
-//     5. 更直觀。
+// @anatomy-rationale: (2026-12-23 複查)
+//   StateBehavior N/A — 四種模式、滑過、聚焦與錯誤的外觀是輸入欄位共用的(正本 ../Field/field-controls.spec.md「Mode」),看 Field 展示「四種模式怎麼選」與 Field 設計規格「色彩對照表」;打開清單與鍵盤在本頁「無障礙與鍵盤」。
 import type { Meta } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
 import { useState, useEffect } from 'react'
@@ -10,8 +7,9 @@ import { Flag } from 'lucide-react'
 import { Select, type SelectOption } from './select'
 import { CATEGORICAL_HUES, CAT_SUBTLE_TOKENS, type CategoricalColor, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Select/設計規格',
@@ -26,7 +24,6 @@ export default meta
 type ModeKey = 'edit' | 'readonly' | 'disabled'
 type DisplayKey = 'plain' | 'tag'
 type SizeKey = 'sm' | 'md' | 'lg'
-type StateKey = 'default' | 'hover' | 'focus' | 'error' | 'disabled'
 
 const MODES: ModeKey[] = ['edit', 'readonly', 'disabled']
 const DISPLAYS: DisplayKey[] = ['plain', 'tag']
@@ -40,43 +37,16 @@ const statusOptions = [
 
 interface ColorSpec { bg: string; text: string; border: string; icon: string }
 
-// ── Token map: mode x state ────────────────────────────────────────────────
+// ── Token map(靜止狀態;滑過、聚焦與錯誤的外框色是欄位共用的,見 Field 設計規格「色彩對照表」)──
 // Traced from field-wrapper.tsx cva (fieldWrapperStyles) + select.tsx
-const TOKEN_MAP: Record<ModeKey, Record<StateKey, ColorSpec>> = {
-  edit: {
-    default:  { bg: '--surface',     text: '--foreground',  border: '--border',       icon: '--fg-muted' },
-    hover:    { bg: '--surface',     text: '--foreground',  border: '--border-hover', icon: '--fg-muted' },
-    focus:    { bg: '--surface',     text: '--foreground',  border: '--primary',      icon: '--fg-muted' },
-    error:    { bg: '--surface',     text: '--foreground',  border: '--error',        icon: '--fg-muted' },
-    disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent',    icon: '--fg-disabled' },
-  },
-  // readonly wrapper 為 bg-readonly、無 hover;focus 欄 = **鍵盤**聚焦 → 透明邊框轉主色(field-wrapper.tsx readonly compound;
-  // 滑鼠點不變,2026-11-11 field-controls.spec.md「Focus 行為」readonly 段;2026-09-10 起就該是主色,本表原寫透明已過時)。mode prop 勝 disabled
-  readonly: {
-    default:  { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    hover:    { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    focus:    { bg: '--bg-readonly', text: '--foreground',  border: '--primary',   icon: '—' },
-    error:    { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-    disabled: { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
-  },
-  disabled: {
-    default:  { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    hover:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    focus:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    error:    { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-    disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
-  },
-}
-
-// Error state tokens (edit only) — traced from select.tsx#NativeSelect(兩處)+ select.tsx#CustomSelect(trigger)
-// border-error hover:border-error-hover, focus-within:border-error
-const ERROR_TOKENS: Record<StateKey, ColorSpec> = {
-  default:  { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
-  hover:    { bg: '--surface', text: '--foreground', border: '--error-hover', icon: '--fg-muted' },
-  focus:    { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
-  error:    { bg: '--surface', text: '--foreground', border: '--error',       icon: '--fg-muted' },
+const TOKEN_MAP: Record<ModeKey, ColorSpec> = {
+  edit:     { bg: '--surface',     text: '--foreground',  border: '--border',   icon: '--fg-muted' },
+  readonly: { bg: '--bg-readonly', text: '--foreground',  border: 'transparent', icon: '—' },
   disabled: { bg: '--bg-disabled', text: '--fg-disabled', border: 'transparent', icon: '--fg-disabled' },
 }
+
+// 錯誤只在 edit 模式看得到 — traced from select.tsx#Select(trigger)
+const ERROR_TOKENS: ColorSpec = { bg: '--surface', text: '--foreground', border: '--error', icon: '--fg-muted' }
 
 interface SizeSpec {
   heightToken: string; height: string
@@ -120,35 +90,6 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['icon', 'icon']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-6 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
-      </span>
-    ))}
-  </div>
-)
-
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
@@ -158,13 +99,13 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  select:  { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  action:  { bg: 'rgba(245,180,180,0.6)', border: 'rgba(200,100,100,0.9)', text: '#a03030' },
-  tag:     { bg: 'rgba(180,220,230,0.6)', border: 'rgba(80,160,180,0.9)', text: '#2a7a8a' },
-  dim:     { text: '#d04040' },
+  pad: ZONE_COLORS.lime,
+  icon: ZONE_COLORS.blue,
+  gap: ZONE_COLORS.amber,
+  select: ZONE_COLORS.purple,
+  action: ZONE_COLORS.red,
+  tag: ZONE_COLORS.turquoise,
+  dim: ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -174,84 +115,20 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
-      {/* ── Anatomy: text mode ── */}
-      <ExampleSection title="結構（Anatomy）— plain 模式" description={<>display="plain"（預設）。觸發點顯示選中值的純文字 + ChevronDown。可搭配 startIcon 代表 value 的圖示。clearable 有值時出現 clear 按鈕。「plain」表樸素文字呈現,跟 Button variant="text" 區隔(2026-05-01 從 'text' 改名,避免 prop value 跨元件衝突)。</>}>
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">基本</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {/* 各格名稱還原 b4711ec5(04-26 加序號時把同列各格都覆寫成第一格的名字)之前的原值;magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(同本頁 tag 模式那列) */}
-              {[
-                { name: '選中值文字', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">startIcon + clearable</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {[
-                { name: 'startIcon', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: '選中值文字', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'clear', border: 'var(--warning)', bg: 'var(--warning-subtle)', text: 'var(--warning)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* ── Anatomy: tag mode ── */}
-      <ExampleSection title="結構（Anatomy）— tag 模式" description={<>display="tag"。用一顆 Tag 元件呈現選中值,Tag 設為 pointer-events-none 讓點擊穿透到觸發點容器去開選單。startIcon 不可用於 tag 模式。</>}>
-        <div className="flex gap-8">
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">edit</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              {/* turquoise/magenta 為 primitive(無 semantic token)→ 顯式 --color-{hue}-{6,1,7}(ProgressBar 同款修法) */}
-              {[
-                { name: 'Tag', border: 'var(--color-turquoise-6)', bg: 'var(--color-turquoise-1)', text: 'var(--color-turquoise-7)' },
-                { name: 'select (hidden)', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'spacer', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: 'chevron', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-              ].map((s, i) => (
-                <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
-              ))}
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">Tag: pointer-events-none · 點擊穿透到觸發點開選單</span>
-          </div>
-          <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">readonly / disabled</span>
-            <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
-              <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                style={{ borderColor: 'var(--color-turquoise-6)', backgroundColor: 'var(--color-turquoise-1)', color: 'var(--color-turquoise-6)' }}>Tag</span>
-            </div>
-            <span className="text-[10px] text-fg-muted font-mono">chevron:readonly 不顯示 / disabled 保留(類型身份 indicator)· 不可開選單 · tagPadding 置中</span>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* ── Display prop catalog ── */}
-      <ExampleSection title="display 模式一覽">
+    <ExampleStack>
+      <ExampleSection title="選取值的顯示方式" description="點欄位展開清單，手機與桌機相同。">
         <div className="flex flex-col gap-2">
           {([
-            { display: 'plain' as const, desc: '（預設）狀態、類別等純文字選項。桌面使用 custom trigger + SelectMenu；觸控裝置使用 NativeSelect + ChevronDown' },
-            { display: 'tag' as const, desc: '需要視覺標記的選項。桌面以 custom trigger 開 SelectMenu；觸控裝置才在 Tag 上疊 native select overlay' },
+            { display: 'plain' as const, desc: '預設顯示文字。startIcon 代表欄位，option.icon 代表所選的值。' },
+            { display: 'tag' as const, desc: '以 tagVariant 決定標籤顏色，不搭配 startIcon。' },
           ]).map(({ display, desc }) => (
             <div key={display} className="flex items-center gap-4">
               <div className="w-52 shrink-0">
-                <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} value="active" size="md" />
+                <Select aria-label={`狀態(display=${display})`} display={display} options={statusOptions} defaultValue="active" size="md" />
               </div>
-              <span className="text-caption text-fg-secondary">
-                <span className="font-mono font-medium">display="{display}"</span> — {desc}
-              </span>
+              <SpecLabel>
+                <SpecLabel strong mono>display="{display}"</SpecLabel> — {desc}
+              </SpecLabel>
             </div>
           ))}
         </div>
@@ -259,13 +136,12 @@ export const Overview = {
 
       {/* ── Props table ── */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", 'FieldMode 四模式——edit 可編輯 / view 純展示 / readonly 顯示值不可改 / disabled 灰化'],
-                ['variant', "'default'", "'default'", 'Field chrome variant(預設繼承 context.variant;naked = @internal cell-as-input,2026-07-14 型別收窄至 FieldVariantInternal)'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", 'edit 可編輯，view 只顯示值，readonly 可聚焦唯讀，disabled 停用'],
+                ['variant', "'default'", "'default'", '欄位外觀，預設繼承 Field 設定'],
                 ['display', "'plain'|'tag'", "'plain'", '顯示模式——plain 純文字，tag 用 Tag 元件呈現'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 同 size 並排高度一致'],
                 ['options', 'SelectOption[]', '—', '選項列表 { value, label }'],
@@ -275,30 +151,37 @@ export const Overview = {
                 ['onChange', '(value: string) => void', '—', '值變更回呼'],
                 ['placeholder', 'string', '—', '未選值時的提示文字'],
                 ['clearable', 'boolean', 'false', '有值時顯示 clear 按鈕（僅 edit 模式）'],
-                ['searchable', 'boolean', 'false', '啟用搜尋(desktop 時 field 變 input，打字即篩選)'],
-                ['loading', 'boolean', 'false', '這個值在讀取 / 驗證 / 儲存(Field 家族 SSOT,與 Input loading 同義):觸發點右側、箭頭左邊放列圖示尺寸的轉圈 + aria-busy;選單照常可開,與選項有沒有載入無關'],
-                ['optionsLoading', 'boolean', 'false', '選項清單載入中(2026-09-09 改名自 loading):指示只在選單內 —— 沒有任何可顯示選項時渲一列「載入選項中」訊息列(與一筆結果等高),觸發點不轉圈;本機過濾舊選項保留,遠端搜尋抓資料中舊選項不顯示'],
-                ['filterOption', 'boolean', 'true', '遠端搜尋傳 false:不在本機用搜尋字過濾、伺服器回什麼列什麼;關鍵字空時列建議群組、抓資料中清舊清單'],
-                ['onSearchChange', '(value: string) => void', '—', '搜尋字改變時回呼(含清空);遠端搜尋據此抓資料並切 optionsLoading'],
-                ['suggestions', 'SelectOption[]', '—', '遠端搜尋、關鍵字空時顯示的建議清單(部分選項);DS 自動包成有標題的群組,讓使用者知道選項不只這幾筆'],
+                ['width', "'fill' | 'hug' | number", "'fill'", '撐滿容器、貼合內容，或固定寬度（px）'],
+                ['minWidth', 'number', '—', '清單最小寬度，只能比預設的 240px 和欄位寬更寬'],
+                ['maxHeight', 'number | string', '—', '清單高度上限，預設讓最後一列露出一半'],
+                ['virtualScroll', 'boolean', 'false', '只畫看得到的選項，上千個時才開'],
+                ['creatable', 'boolean', 'false', '搜尋不到同名選項時，清單底部可直接建立。需搭配 searchable'],
+                ['onCreate', '(value: string) => void', '—', '建立新選項時呼叫，帶入打的字'],
+                ['createLabel', '(query: string) => string', "直接使用「{query}」", '建立那一列的文字'],
+                ['searchable', 'boolean', 'false', '在欄位裡打字篩選清單'],
+                ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值。在箭頭左側顯示進度並標記 aria-busy，仍可選取'],
+                ['optionsLoading', 'boolean', 'false', '讀取清單。無可顯示的選項時顯示載入列，本機保留舊選項，遠端清空舊結果'],
+                ['optionsError', '{ onRetry, message?, retryLabel? } | null', '—', '選項沒載入成功。清單寫一列「選項載入失敗，請重試」，按「重試」會呼叫 onRetry'],
+                ['filterOption', 'boolean | (option, search) => boolean', 'true', '遠端搜尋傳 false，直接列出回傳結果。傳函式可以自訂哪些選項留下'],
+                ['onSearchChange', '(value: string) => void', '—', '搜尋字變更或清空時呼叫'],
+                ['suggestions', 'SelectOption[]', '—', '遠端搜尋尚未輸入時的建議群組'],
                 ['suggestionsLabel', 'string', "'建議'", '建議群組標題'],
                 ['searchHintText', 'string', "'輸入關鍵字搜尋'", '遠端搜尋、關鍵字空、沒有建議也沒在載入時的提示列文案'],
-                ['emptyText', 'string', "'沒有選項'", '真的沒有任何可選時的訊息列文案(本機過濾無結果 / 打開就沒選項 / 遠端回傳空;一句到底、可覆寫)'],
-                ['startIcon', 'LucideIcon', '—', '左側 field-level 指示 icon（muted，僅 plain 模式；代表 value 的圖示走 option.icon）'],
+                ['emptyText', 'string', "'沒有選項'", '選項為空或搜尋無結果時顯示的文字'],
+                ['startIcon', 'LucideIcon', '—', '固定欄位圖示，限 plain。代表選項的圖示用 option.icon'],
                 ['error', 'boolean', 'false', '紅色邊框 + aria-invalid（僅 edit 模式有視覺效果）'],
-                ['defaultOpen', 'boolean', 'false', 'uncontrolled 初始開啟(DataTable cell click→1 step open)'],
+                ['defaultOpen', 'boolean', 'false', '初次呈現時展開清單'],
                 ['onOpenChange', '(open: boolean) => void', '—', 'open 狀態變更 callback'],
-                ['showDisplayEndIcon', 'boolean', 'false', 'view 模式渲 ChevronDown(opt-in 逃生門;2026-07-08 A 案後 DataTable 預設不傳 — view 態零恆顯 icon)'],
-                ['selectedItemRenderer', '(opt: SelectOption) => ReactNode', '—', '已選項目客製 render;4 mode 共享(edit/view/readonly/disabled,contract (a))— view 態渲值內容無 chrome(PeoplePicker / status 欄用)'],
-                ['disabled', 'boolean', '—', '原生屬性；未傳 mode 時 resolve 為 disabled 樣式（顯式 mode prop 恆優先，見 useResolvedFieldMode）'],
+                ['showDisplayEndIcon', 'boolean', 'false', 'view 模式顯示向下箭頭'],
+                ['selectedItemRenderer', '(opt: SelectOption) => ReactNode', '—', '自訂四種模式的已選內容，view 僅顯示值'],
+                ['disabled', 'boolean', '—', '未指定 mode 時套用停用樣式'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -312,6 +195,7 @@ const InspectorInner = () => {
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [hasStartIcon, setHasStartIcon] = useState(false)
   const [value, setValue] = useState<string>('active')
 
@@ -321,69 +205,81 @@ const InspectorInner = () => {
   useEffect(() => { if (mode !== 'edit') setError(false) }, [mode])
 
   const s = SIZE_SPECS[size]
-  const colors = error ? ERROR_TOKENS.default : TOKEN_MAP[mode].default
+  const colors = error ? ERROR_TOKENS : TOKEN_MAP[mode]
   const isTag = display === 'tag'
+  // 轉圈在清除鈕與箭頭之間(select.tsx `loading`):結構圖與右側規格跟著多一格
+  const showLoading = loading && mode === 'edit'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Mode</span>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
           <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
             {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Display</span>
+          <SpecLabel className="w-16 shrink-0">Display</SpecLabel>
           <SegmentedControl size="sm" aria-label="Display" value={display} onValueChange={(v) => setDisplay(v as DisplayKey)}>
             {DISPLAYS.map((d) => <SegmentedControlItem key={d} value={d}>{d}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Error</span>
+          <SpecLabel className="w-16 shrink-0">Error</SpecLabel>
           {/* 停用項用元件自身 disabled(segmented-control.spec.md「disabled」);停用項不得是當前值 → value 取實際生效值 */}
           <SegmentedControl size="sm" aria-label="Error" value={error && mode === 'edit' ? 'on' : 'off'} onValueChange={(v) => setError(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={mode !== 'edit'}>on</SegmentedControlItem>
           </SegmentedControl>
-          {mode !== 'edit' && <span className="text-[11px] text-fg-muted">僅 edit 模式有效</span>}
+          {mode !== 'edit' && <SpecLabel>僅 edit 模式有效</SpecLabel>}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Clearable</span>
+          <SpecLabel className="w-16 shrink-0">Clearable</SpecLabel>
           <SegmentedControl size="sm" aria-label="Clearable" value={clearable ? 'on' : 'off'} onValueChange={(v) => setClearable(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">startIcon</span>
+          <SpecLabel className="w-16 shrink-0">Loading</SpecLabel>
+          {/* 目前值正在儲存或讀取:轉圈排在箭頭左側,仍可改選;唯讀與停用不會有這個狀態 */}
+          <SegmentedControl size="sm" aria-label="Loading" value={loading && mode === 'edit' ? 'on' : 'off'} onValueChange={(v) => setLoading(v === 'on')}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="on" disabled={mode !== 'edit'}>on</SegmentedControlItem>
+          </SegmentedControl>
+          {mode !== 'edit' && <SpecLabel>僅 edit 模式有效</SpecLabel>}
+        </div>
+        <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">startIcon</SpecLabel>
           <SegmentedControl size="sm" aria-label="startIcon" value={hasStartIcon && !isTag ? 'on' : 'off'} onValueChange={(v) => setHasStartIcon(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on" disabled={isTag}>on</SegmentedControlItem>
           </SegmentedControl>
-          {display === 'tag' && <span className="text-[11px] text-fg-muted">tag 模式不支援 startIcon</span>}
+          {display === 'tag' && <SpecLabel>tag 模式不支援 startIcon</SpecLabel>}
         </div>
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
-          <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             <Select aria-label="狀態(元件檢閱器)"
               mode={mode}
               display={display}
               size={size}
               error={error}
               clearable={clearable}
+              loading={loading && mode === 'edit'}
               startIcon={hasStartIcon ? Flag : undefined}
               options={statusOptions}
               value={value}
@@ -398,21 +294,22 @@ const InspectorInner = () => {
             {!isTag ? (
               /* ── text mode blueprint ── */
               <>
-                <div className="flex items-center gap-4 text-[10px]">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[
                     { c: Z.pad, l: '左右內距' },
                     ...(hasStartIcon ? [{ c: Z.icon, l: 'startIcon' }] : []),
                     { c: Z.gap, l: '元素間距' },
                     { c: Z.select, l: 'Select 文字' },
                     ...(clearable && value ? [{ c: Z.action, l: 'Clear' }] : []),
+                    ...(showLoading ? [{ c: Z.icon, l: 'Loading' }] : []),
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
@@ -420,6 +317,7 @@ const InspectorInner = () => {
                     {hasStartIcon && <BpZone w={32} color={Z.gap} label={s.gapToken} sub={s.gap} />}
                     <BpZone w={80} color={Z.select} label="flex-1" sub="select 文字" />
                     {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
                     {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
                     <BpZone w={44} color={Z.pad} label={s.pxToken} sub={s.px} />
                   </div>
@@ -436,21 +334,22 @@ const InspectorInner = () => {
             ) : (
               /* ── tag mode blueprint ── */
               <>
-                <div className="flex items-center gap-4 text-[10px]">
+                <SpecLabel as="div" className="flex items-center gap-4">
                   {[
                     { c: Z.pad, l: 'tagPadding' },
                     { c: Z.tag, l: 'Tag' },
                     { c: Z.select, l: 'Select (hidden)' },
                     { c: Z.gap, l: 'Spacer' },
                     ...(clearable && value ? [{ c: Z.action, l: 'Clear' }] : []),
+                    ...(showLoading ? [{ c: Z.icon, l: 'Loading' }] : []),
                     ...(mode !== 'readonly' ? [{ c: Z.icon, l: 'Chevron' }] : []),
                   ].map(({ c, l }) => (
                     <span key={l} className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                      <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                      <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                      <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                     </span>
                   ))}
-                </div>
+                </SpecLabel>
                 <div className="flex items-center">
                   <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
                     <BpZone w={44} color={Z.pad} label="tagPad" sub="calc()" />
@@ -458,6 +357,7 @@ const InspectorInner = () => {
                     <BpZone w={40} color={Z.select} label="select" sub="hidden" />
                     <BpZone w={36} color={Z.gap} label="flex-1" sub="spacer" />
                     {clearable && value && <BpZone w={36} color={Z.action} label={`${s.icon}px`} sub="clear" />}
+                    {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
                     {mode !== 'readonly' && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="chevron" />}
                     <BpZone w={44} color={Z.pad} label="12px" sub="pR fixed" />
                   </div>
@@ -472,28 +372,29 @@ const InspectorInner = () => {
                 </div>
               </>
             )}
-            <p className="text-[10px] text-fg-muted">寬度為示意比例，實際由內容決定</p>
+            <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon"><TokenValue value={colors.icon} /></PropRow>}
+            {showLoading && <PropRow label="Loading"><TokenValue value="--info" /></PropRow>}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={s.height} /></PropRow>
             {isTag ? (
               <>
@@ -506,18 +407,19 @@ const InspectorInner = () => {
             )}
             <PropRow label="元素間距" dot={Z.gap.text}><TkVal token={s.gapToken} value={s.gap} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
+            {showLoading && <PropRow label="轉圈尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
           </div>
 
           {/* TYPOGRAPHY */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Font"><TkVal token={s.fontToken} value={s.font} /></PropRow>
             <PropRow label="Weight"><TkVal token="font-normal" value="400" /></PropRow>
           </div>
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="Focus"><TkVal token="border-primary" value="1px (no ring)" /></PropRow>
@@ -531,17 +433,15 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description={<>切換尺寸、顯示方式與圖示，對照實際的高度與內距。高度、外框色與四種模式是輸入欄位共用的，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。標籤的 12 種顏色見 <StoryLink kind="Design System/Components/Tag/設計規格" name="色彩對照表">Tag 設計規格</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   3. 色彩對照表 — Mode × State Token Matrix
+   3. 色彩對照表 — 停用時標籤的顏色(外框色各狀態共用,見 Field 設計規格「色彩對照表」)
    ═══════════════════════════════════════════════════════════════════════════ */
-
-const COLOR_STATES: StateKey[] = ['default', 'hover', 'focus', 'disabled']
 
 // ── tag 模式 × 全部類別色(2026-11-25)──────────────────────────────────────
 // 消費的 SSOT:tokens/categorical-color.ts `CATEGORICAL_HUES` / `CategoricalColor` / `CAT_SUBTLE_TOKENS`(Tag 淡底 = step-1、字 = step-7);
@@ -568,107 +468,51 @@ void ({ value: 'growth', label: '成長', tagVariant: 'pink' } satisfies SelectO
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
+    <ExampleSection title="停用時標籤的顏色" description="欄位停用時底色變灰，標籤和純文字都跟著變淡。只是不給改、但要認得出標籤顏色時用唯讀。">
+      <DocTable align="middle">
+        <thead><tr><Th>模式</Th><Th>標籤</Th><Th>純文字</Th></tr></thead>
+        <tbody>
+          {MODES.map((m) => (
+            <tr key={m}>
+              <Td mono>{m}</Td>
+              <Td><Select aria-label={`議題標籤(${m} · 標籤)`} mode={m} display="tag" options={issueLabelOptions} value="red" size="sm" /></Td>
+              <Td><Select aria-label={`議題標籤(${m} · 純文字)`} mode={m} options={issueLabelOptions} value="red" size="sm" /></Td>
+            </tr>
+          ))}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
+}
+
+// 回歸鎖(play 斷言),不是給讀者看的範例:選項的 tagVariant 有沒有照樣轉到欄位上的標籤(select.tsx optionTagColor)。
+// 12 種顏色本身的對照表在 Tag 設計規格「色彩對照表」。
+export const TagColorContract = {
+  name: '標籤顏色對照(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
     <ExampleStack>
-      <ExampleSection title="Mode x State 色彩對照" description="text 和 tag 模式共用同一組 wrapper 色彩 token（來自 fieldWrapperStyles）。差異在 tag 模式的 Tag 元件有自己的色彩（由 Tag variant 決定）。色塊即時渲染，切 dark mode 自動更新。" />
-
-      {/* ── Normal: mode x state ── */}
-      <div className="overflow-x-auto">
-        <table className="border-collapse">
-          <thead><tr><Th>Mode</Th>{COLOR_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-          <tbody>
-            {MODES.map((m) => (
-              <tr key={m}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{m}</td>
-                {COLOR_STATES.map((st) => {
-                  const stateKey = m === 'disabled' ? 'disabled' : st
-                  const resolvedMode = m === 'disabled' ? 'disabled' : m
-                  return (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
-                      <Select aria-label={`狀態(${resolvedMode} · ${st})`}
-                        mode={resolvedMode}
-                        options={statusOptions}
-                        value="active"
-                        size="sm"
-                        disabled={m === 'disabled'}
-                      />
-                      <TokenAnnotation colors={TOKEN_MAP[resolvedMode][stateKey]} />
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* ── Error state (edit only) ── */}
-      <ExampleSection title="error = true（僅 edit 模式有視覺效果）">
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
-            <thead><tr><Th>State</Th>{(['default', 'hover', 'focus'] as const).map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-            <tbody>
-              <tr>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">edit + error</td>
-                {(['default', 'hover', 'focus'] as const).map((st) => (
-                  <td key={st} className="p-3 border-b border-divider align-top min-w-[180px]">
-                    <Select aria-label={`狀態(edit + error · ${st})`} options={statusOptions} value="active" size="sm" error />
-                    <TokenAnnotation colors={ERROR_TOKENS[st]} />
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-
-      {/* ── Tag mode color comparison ── */}
-      <ExampleSection title="text vs tag 模式色彩差異" description={<>wrapper 色彩相同，tag 模式的 Tag 元件有自己的底色和文字色（neutral = bg-secondary + text-foreground，tagVariant 時用對應色相）。disabled 時 wrapper 變 bg-disabled，Tag 本身色彩不變（Tag 元件無 disabled 樣式）。</>}>
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
-            <thead><tr><Th>Mode</Th><Th>text 模式</Th><Th>tag 模式</Th><Th>差異說明</Th></tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  <Td>
-                    <Select aria-label={`狀態(${m} · text 模式)`} mode={m} display="plain" options={statusOptions} value="active" size="sm" disabled={m === 'disabled'} />
-                  </Td>
-                  <Td>
-                    <Select aria-label={`狀態(${m} · tag 模式)`} mode={m} display="tag" options={statusOptions} value="active" size="sm" disabled={m === 'disabled'} />
-                  </Td>
-                  <Td>
-                    {m === 'edit' && 'Wrapper 相同。Tag 用 Tag 元件色彩（neutral = bg-secondary + text-foreground）'}
-                    {m === 'readonly' && 'Wrapper 相同（bg-readonly）。Tag 用 tagPadding 置中'}
-                    {m === 'disabled' && 'Wrapper 變 bg-disabled。Tag 本身色彩不變（Tag 元件無 disabled 樣式）'}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-
       {/* ── tag 模式 × 全部類別色 ── */}
-      <ExampleSection title="tag 模式的選項顏色(全部類別色)" description={<>選項的 <code>tagVariant</code> = Tag 的 <code>color</code>:<code>neutral</code> 或 12 個類別色相(<code>CategoricalColor</code>,<code>tokens/categorical-color.ts</code>)。編輯、唯讀、檢視、手機原生與選單列都從同一個值取色;沒給或認不得的值,欄位上是 neutral Tag、選單列是純文字。底色 = 該色相的淡底(step-1),字 = step-7,neutral = <code>--secondary</code> 底 + <code>--foreground</code> 字。</>}>
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
-            <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>底色</Th><Th>字色</Th></tr></thead>
+      <ExampleSection title="標籤色票" description="tagVariant 接受 neutral 或 12 種類別色。未指定或無法辨識時，欄位顯示中性標籤，清單顯示純文字。">
+        <DocTable align="middle">
+            <thead><tr><Th>tagVariant</Th><Th>編輯</Th><Th>唯讀</Th><Th>停用</Th><Th>底色</Th><Th>字色</Th></tr></thead>
             <tbody>
               {TAG_COLOR_ORDER.map((color) => (
                 <tr key={color} data-tag-color-row={color}>
                   <Td mono>{color}</Td>
                   <Td><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 編輯)`} display="tag" options={issueLabelOptions} value={color} size="sm" /></Td>
                   <Td><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 唯讀)`} mode="readonly" display="tag" options={issueLabelOptions} value={color} size="sm" /></Td>
+                  <Td><span data-disabled-tag=""><Select aria-label={`議題標籤(${ISSUE_LABEL_NAMES[color]} · 停用)`} mode="disabled" display="tag" options={issueLabelOptions} value={color} size="sm" /></span></Td>
                   <Td mono><TokenValue value={TAG_COLOR_TOKENS[color].bg} /></Td>
                   <Td mono><TokenValue value={TAG_COLOR_TOKENS[color].text} /></Td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
+  // 停用那一顆不看選項顏色,一律是停用的底與字色(對照組:停用時照樣傳 color → 13 列都紅)。
   // 量每一列兩顆 Tag(編輯 / 唯讀)的實際底色與字色 = 該列 token 解出的顏色(同一個主題下,用探針元素解 var())。
   // 對照組:select.tsx optionTagColor 只認舊的五色 → purple 等列變 neutral 灰底 → 這裡丟錯,storybook 的 play 失敗
   // (story-demo-focus 全 story 掃描判 INSTRUMENT-FAIL、exit 1,ci.yml「Demo focus sweep」)。
@@ -689,7 +533,11 @@ export const ColorMatrix = {
       const want = { bg: resolveToken('backgroundColor', TAG_COLOR_TOKENS[color].bg), text: resolveToken('color', TAG_COLOR_TOKENS[color].text) }
       // 期望值解不出來(token 不存在 → 透明)時 Tag 也可能是透明 —— 兩邊相等不代表對,先擋掉這種假綠
       if (want.bg === 'rgba(0, 0, 0, 0)' || want.bg === 'transparent') problems.push(`${color}:${TAG_COLOR_TOKENS[color].bg} 解不出顏色`)
-      const tags = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-tag-color-row="${color}"] [data-tag-root]`))
+      const tags = Array.from(canvasElement.querySelectorAll<HTMLElement>(`[data-tag-color-row="${color}"] [data-tag-root]`)).filter((tag) => !tag.closest('[data-disabled-tag]'))
+      const off = canvasElement.querySelector<HTMLElement>(`[data-tag-color-row="${color}"] [data-disabled-tag] [data-tag-root]`)
+      const offWant = { bg: resolveToken('backgroundColor', '--bg-disabled'), text: resolveToken('color', '--fg-disabled') }
+      if (offWant.bg === 'rgba(0, 0, 0, 0)' || !off) problems.push(`${color}:停用那一顆沒量到(或停用底色解不出來)`)
+      else if (getComputedStyle(off).backgroundColor !== offWant.bg || getComputedStyle(off).color !== offWant.text) problems.push(`${color}:停用時底 ${getComputedStyle(off).backgroundColor}、字 ${getComputedStyle(off).color},應為 ${offWant.bg}、${offWant.text}`)
       if (tags.length !== 2) problems.push(`${color}:應有 2 顆 Tag(編輯、唯讀),量到 ${tags.length}`)
       for (const tag of tags) {
         const cs = getComputedStyle(tag)
@@ -705,165 +553,61 @@ export const ColorMatrix = {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. 尺寸對照表 — Size Token Comparison
+   4. 尺寸對照表 — 標籤離邊框多遠
    ═══════════════════════════════════════════════════════════════════════════ */
 
+// 高度、左右內距、間距、字級與圖示跟同尺寸的輸入欄位相同,不在這裡重列(Field 設計規格「尺寸對照表」);檢閱器切尺寸看得到實際值。
+// 三種尺寸的標籤置中與四邊等距由 tag-field-vertical-inset.mjs 開這一則量,拿掉前先換量測對象。
 export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
-    <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。Field 高度使用 --field-height-* semantic token（rem），與 Button 共用。density 切換由系統自動處理。" />
-
-      {/* ── text mode token table ── */}
-      <ExampleSection title="text 模式">
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-            </tr></thead>
-            <tbody>
-              {([
-                { label: '高度', get: (s: SizeSpec) => ({ token: s.heightToken, sub: s.height }) },
-                { label: '左右內距', get: (s: SizeSpec) => ({ token: s.pxToken, sub: s.px }) },
-                { label: '元素間距', get: (s: SizeSpec) => ({ token: s.gapToken, sub: s.gap }) },
-                { label: '字體', get: (s: SizeSpec) => ({ token: s.fontToken, sub: s.font }) },
-                { label: 'Icon 尺寸', get: (s: SizeSpec) => ({ token: undefined, sub: `${s.icon}px` }) },
-              ]).map((row) => (
-                <tr key={row.label}>
-                  <Td>{row.label}</Td>
-                  {SIZES.map((sz) => {
-                    const { token, sub } = row.get(SIZE_SPECS[sz])
-                    return (
-                      <Td key={sz} mono>
-                        {token && <div className="text-fg-secondary">{token}</div>}
-                        {sub && <div className="text-fg-muted text-[10px]">{sub}</div>}
-                      </Td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-
-      {/* ── tag mode additional tokens ── */}
-      <ExampleSection title="tag 模式額外 token" description={<>tag 模式的 padding 用 calc() 公式讓 Tag 四邊等距：px = (field-height − 2px 邊框 − tag-height) / 2（sm/md 3px、lg 5px）。右側 paddingRight 固定 12px（--field-px token）。</>}>
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
-            <thead><tr>
-              <Th>屬性</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
-              <tr>
-                <Td>Tag 尺寸</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">{sz === 'sm' ? 'tag-sm' : sz === 'md' ? 'tag-md' : 'tag-lg'}</div>
-                    <div className="text-fg-muted text-[10px]">{SIZE_SPECS[sz].tagHeight}</div>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>tagPadding (px)</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">calc()</div>
-                    <div className="text-fg-muted text-[10px]">{SIZE_SPECS[sz].tagPaddingFormula}</div>
-                  </Td>
-                ))}
-              </tr>
-              <tr>
-                <Td>paddingRight</Td>
-                {SIZES.map((sz) => (
-                  <Td key={sz} mono>
-                    <div className="text-fg-secondary">var(--field-px)</div>
-                    <div className="text-fg-muted text-[10px]">12px（固定）</div>
-                  </Td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-
-      {/* ── Visual preview: text mode ── */}
-      <ExampleSection title="預覽 — text 模式">
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
-            <thead><tr>
-              <Th>Mode</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  {SIZES.map((sz) => (
-                    <Td key={sz}>
-                      <Select aria-label={`狀態(${m} · ${sz} · text 模式)`} mode={m} display="plain" size={sz} options={statusOptions} value="active" disabled={m === 'disabled'} />
-                    </Td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-
-      {/* ── Visual preview: tag mode ── */}
-      <ExampleSection title="預覽 — tag 模式">
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
-            <thead><tr>
-              <Th>Mode</Th>
-              {SIZES.map((sz) => <Th key={sz}>{sz}</Th>)}
-            </tr></thead>
-            <tbody>
-              {MODES.map((m) => (
-                <tr key={m}>
-                  <Td mono>{m}</Td>
-                  {SIZES.map((sz) => (
-                    <Td key={sz}>
-                      <Select aria-label={`狀態(${m} · ${sz} · tag 模式)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" disabled={m === 'disabled'} />
-                    </Td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-    </ExampleStack>
+    <ExampleSection title="標籤離邊框多遠" description="標籤離上緣、下緣和左緣一樣遠，編輯、唯讀和停用都相同。檢視沒有外框，標籤貼齊左緣。右側固定留 12px 給箭頭。欄位高度、字級與圖示大小，在元件檢閱器切換尺寸就看得到。">
+      <DocTable align="middle">
+        <thead><tr><Th>尺寸</Th><Th>標籤高度</Th><Th>離邊框的距離</Th><Th>預覽</Th></tr></thead>
+        <tbody>
+          {SIZES.map((sz) => (
+            <tr key={sz}>
+              <Td mono>{sz}</Td>
+              <Td mono>{SIZE_SPECS[sz].tagHeight}</Td>
+              <Td mono>{SIZE_SPECS[sz].tagPaddingFormula}</Td>
+              <Td><Select aria-label={`狀態(${sz} · 標籤)`} display="tag" size={sz} options={statusOptions} value="active" /></Td>
+            </tr>
+          ))}
+        </tbody>
+      </DocTable>
+    </ExampleSection>
   ),
 }
 
 // ── Accessibility ─────────────────────────────────────────────────────────
 // 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 只供自動檢查(唯讀與停用時,三個尺寸的標籤離邊框多遠):讀者看上面的「尺寸對照表」
+export const TagInsetProbe = {
+  name: '標籤離邊框多遠:唯讀與停用(量測)',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack>
+      {SIZES.flatMap((sz) => (['readonly', 'disabled'] as const).map((m) => (
+        <Select key={`${sz}-${m}`} aria-label={`狀態(${m} · ${sz} · 標籤)`} mode={m} display="tag" size={sz} options={statusOptions} value="active" />
+      )))}
+    </ExampleStack>
+  ),
+}
+
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        <p>無障礙行為依裝置分兩條路徑:</p>
-        <p><b>ARIA / Pattern</b>:桌機(非觸控)觸發點是一個容器,標記  role="combobox"  +  aria-expanded  /  aria-haspopup="listbox" ,選項在浮層的 listbox 裡;searchable 模式時容器內另放一個可打字篩選的  &lt;input&gt; (開啟時焦點在它身上,帶  aria-activedescendant  指向反白的選項;滑鼠點選項與 Enter 相同,收起前焦點不離開它)。手機(觸控)改用瀏覽器原生的  &lt;select&gt;  element,直接取得作業系統內建的無障礙與 picker。Field wrapper 兩邊都補  aria-invalid  /  aria-required  /  aria-describedby  /  aria-errormessage ;手機原生  &lt;select&gt;  另由 FieldLabel 的  htmlFor  關聯取得 accessible name。</p>
-        <p><b>Keyboard 行為</b>:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>Tab — 聚焦到觸發點</li>
-          <li>Enter / Space — 展開選單(searchable 模式則直接進入打字篩選)</li>
-          <li>↑ / ↓ — 選單展開後在選項間移動</li>
-          <li>字母鍵 — searchable 模式為打字篩選(焦點在觸發點本身時打字 = 展開選單、字進搜尋框);手機原生 &lt;select&gt; 為平台內建 type-to-jump 逐字定位(桌機非 searchable combobox 無逐字定位)</li>
-          <li>Backspace(clearable、關鍵字空白;不可搜尋時選單關著)— 清掉值,同按右側 clear 按鈕,讀屏念「已移除『X』」</li>
-          <li>Enter — 選定目前 highlight 的選項並關閉</li>
-          <li>Tab / Shift+Tab(選單展開時)— 同樣選定目前 highlight 的選項並關閉,焦點走到觸發點的下一個 / 上一個可 Tab 元素(= 選單關著時按 Tab 會到的同一格)</li>
-          <li>Esc — 關閉選單、不選定(清除值走右側 clear 按鈕或 Backspace,非 Esc)</li>
-        </ul>
-        <p><b>Focus</b>:DS focus 藍框( focus-within:!border-primary )由 Field wrapper 提供;手機原生  &lt;select&gt;  另有系統 focus ring。</p>
-        <p><b>驗證</b>:Storybook a11y addon panel 應 0 critical violation;鍵盤完整可操作(無需滑鼠)。WCAG AA contrast ≥ 4.5:1(text)/ 3:1(UI)。</p>
-      </div>
-    </div>
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText><b>角色</b>　觸發欄位標記 role="combobox"、aria-expanded 與 aria-haspopup="listbox"。可搜尋時焦點留在輸入框，由 aria-activedescendant 指向反白選項。</DocText>
+      <DocText><b>欄位狀態</b>　由 Field 提供 aria-invalid、aria-required、aria-describedby 與 aria-errormessage。</DocText>
+      <DocText><b>鍵盤操作</b></DocText>
+      <TutorialList>
+        <li>Tab 聚焦欄位，Enter 或空白鍵展開清單，↑ / ↓ 移動反白。</li>
+        <li>可搜尋時直接打字就會展開並篩選。不可搜尋的清單不支援按字母跳到選項。</li>
+        <li>Enter 選取反白項目並關閉。Tab 或 Shift+Tab 也會選取，再移到下一個或上一個可聚焦元素。</li>
+        <li>Esc 關閉清單，保留原值。</li>
+        <li>啟用 clearable 且搜尋字為空時，Backspace 清除選取並朗讀移除訊息。不可搜尋時須先收起清單。</li>
+      </TutorialList>
+    </ExampleSection>
   ),
 }

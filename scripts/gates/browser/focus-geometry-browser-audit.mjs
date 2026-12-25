@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框幾何實測閘 —— 「這個框會不會被裁 / 會不會撞到鄰居」
 // ═══════════════════════════════════════════════════════════════════════════
@@ -70,7 +70,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const ARGV = process.argv.slice(2)
 const SELFTEST = ARGV.includes('--selftest')
@@ -196,7 +198,7 @@ function instrumentSelfCheck() {
 // 有限長度動畫 / CSS 過渡。無限動畫(微光、轉圈)不等;上限內等不到 → 這一站記成**儀器失效**,
 // 不拿未穩態的畫面當證據、也不默默放行。
 const TAB_SETTLE_QUIET_FRAMES = 2
-const SETTLE_CAP_MS = 3000
+const SETTLE_CAP_MS = WAIT_CAP_MS
 
 // ── 承擔者證明量哪些樣式(走訪中的「第一次抵達」與走訪後的退路共用這一份)────────────
 const CARRIER_PROPS = ['outlineStyle','outlineWidth','outlineColor','borderColor','borderWidth','backgroundColor','boxShadow','textDecorationLine','textDecorationColor']
@@ -258,7 +260,7 @@ const DETECT = `(() => {
   // 框實際佔到的外框(往外為正)
   const grow = off + w
   const box = { top: r.top - grow, right: r.right + grow, bottom: r.bottom + grow, left: r.left - grow }
-  const EPS = 0.5
+  const EPS = ${SUBPIXEL_TOLERANCE_PX}
   const problems = []
   // 三類不算「框的問題」:
   //  (a) grow <= 0 —— 框完全畫在元素內,任何超出都是**元素自己**早就超出去,與焦點框無關
@@ -334,6 +336,17 @@ const DETECT = `(() => {
     for (const n of o.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true
     return false
   }
+  //     被自己那一層蓋住的不算(2026-12-22):浮層面板疊在頁面上,頁面那塊底色的邊剛好落在面板裡某顆鈕的框外 4px 內,
+  //     可是面板有不透明的底,那條邊畫面上看不到。判法 = 重疊處由上往下疊的順序裡,包著這顆鈕、有不透明底的祖先排在鄰居前面;
+  //     讀不到順序(指標事件關掉的元素)就照算撞到。
+  const opaque = (c) => c && c !== 'transparent' && !/^rgba\\(.*,\\s*0?(?:\\.\\d+)?\\)$|\\//.test(c)
+  const coveredByOwnLayer = (b, o) => {
+    const x = (Math.max(b.left, box.left) + Math.min(b.right, box.right)) / 2, y = (Math.max(b.top, box.top) + Math.min(b.bottom, box.bottom)) / 2
+    const stack = document.elementsFromPoint(x, y)
+    const own = stack.findIndex((n) => n.contains(el) && n !== document.documentElement && !n.contains(o) && opaque(getComputedStyle(n).backgroundColor))
+    const other = stack.indexOf(o)
+    return own >= 0 && other > own
+  }
   for (const o of document.querySelectorAll('*')) {
     if (o === el || el.contains(o) || o.contains(el)) continue
     const ocs = getComputedStyle(o)
@@ -344,12 +357,33 @@ const DETECT = `(() => {
     // 疊層的不算鄰居(user 2026-09-07:疊起來的徽章不算)
     const already = b.left < r.right-EPS && b.right > r.left+EPS && b.top < r.bottom-EPS && b.bottom > r.top+EPS
     if (already) continue
-    const hit = b.left < box.right-EPS && b.right > box.left+EPS && b.top < box.bottom-EPS && b.bottom > box.top+EPS
+    const hit = b.left < box.right-EPS && b.right > box.left+EPS && b.top < box.bottom-EPS && b.bottom > box.top+EPS && !coveredByOwnLayer(b, o)
     if (hit) { problems.push({ kind: '撞鄰居', by: o.tagName.toLowerCase()+'.'+String(o.className).split(/\\s+/).filter(Boolean).slice(0,2).join('.'), detail: '' }); break }
   }
   return { desc, drawn, style: cs.outlineStyle+' '+cs.outlineWidth+' @'+cs.outlineOffset, color: cs.outlineColor,
     size: ${SIZE_EXPR}, problems, insetSite, boxShadow: cs.boxShadow==='none'?'':'有', carrier, flIdx }
 })()`
+
+// 撞鄰居的判定表(真瀏覽器、真的 DETECT):底下那塊的下緣離鈕的框 2px。面板不透明 → 邊被蓋住、不算;透明面板 → 看得到、要算;同一層的鄰居 → 要算
+async function neighbourSelfCheck(pg, selfCheck) {
+  // 鈕不能用絕對定位:DETECT 把脫離文件流的元素自己當浮層、不判碰撞
+  const base = '<div style="position:absolute;left:0;top:0;width:300px;height:48px;background:#ddd"></div>'
+  const panel = (background, inner = '') => base + '<div style="position:fixed;left:20px;top:30px;width:200px;height:100px;background:' + background + '">'
+    + inner + '<button style="margin:20px;outline:2px solid blue;outline-offset:2px">關閉</button></div>'
+  const cases = [
+    ['面板不透明、頁面那塊在底下', panel('#fff'), false], ['面板透明', panel('transparent'), true], ['面板半透明', panel('rgba(255, 255, 255, 0.5)'), true],
+    ['同一層的鄰居', panel('#fff', '<div style="position:absolute;left:20px;top:0;width:60px;height:18px;background:#ddd"></div>'), true],
+  ]
+  let ok = 0
+  for (const [label, html, want] of cases) {
+    await pg.setContent(`<body style="margin:0">${html}</body>`)
+    await pg.evaluate(() => document.querySelector('button').focus())
+    const got = (await pg.evaluate(DETECT)).problems.some((p) => p.kind === '撞鄰居')
+    if (got === want) ok++
+    else selfCheck.problems.push(`撞鄰居判定表「${label}」:得 ${got ? '撞' : '沒撞'}、要 ${want ? '撞' : '沒撞'}`)
+  }
+  selfCheck.lines.push(`${ok === cases.length ? '✓' : '✗'} 撞鄰居判定表 ${ok}/${cases.length}(被自己那一層不透明的底蓋住的不算,透明或同一層的照算)`)
+}
 
 const idx = JSON.parse(readFileSync(INDEX,'utf8'))
 // **元件清單從 storybook 索引自動推導,不寫死。**
@@ -358,9 +392,21 @@ const idx = JSON.parse(readFileSync(INDEX,'utf8'))
 // 寫死的清單還有個更糟的性質:**新元件不會自動進來**,漏了也不會有人發現。
 const compOf = (entry) => entry?.title?.replace(/\s/g, '').match(/Components\/([^/]+)/)?.[1]
 const COMPS = [...new Set(Object.values(idx.entries).map(compOf).filter(Boolean))]
+// 代表 story:四種模式都在的那則(--modes)優先,沒有才用第一則展示。範例的順序是給讀者看的(不公開的往後排,不然整頁文件會從
+// 側欄消失),只看排第幾,換順序就換掉量的東西:2026-12-23 範例收斂後 Input 改量到錯誤狀態 —— 紅框聚焦時不變是規格定的
+// (field-controls.spec.md「錯誤」列)—— 被讀成「承擔者沒在畫」。
+// 第一則代表不了元件的,在 PICK_INSTEAD 指名(id 不在索引裡 = 儀器失效,同 EXTRA_STORIES)。
+const PICK_INSTEAD = {
+  // 第一則是放進窄容器、要左右捲的表格:表頭捲到一半被裁不算貼邊(data-table.tsx 表頭焦點框那段註解)
+  BulkActionBar: 'design-system-components-bulkactionbar-展示--default',
+  // 第一則的內容自己可聚焦,捲動區就不是停留點;這則才量得到捲動區自己的框
+  ScrollArea: 'design-system-components-scrollarea-展示--vertical-issue-list',
+}
 const pickStory = (comp) => {
+  if (PICK_INSTEAD[comp]) return idx.entries[PICK_INSTEAD[comp]] ?? { id: PICK_INSTEAD[comp] }
   const cands = Object.values(idx.entries).filter(e=>e.title.replace(/\s/g,'').includes(`/${comp}/`) && !/--docs$/.test(e.id) && !/usage-guidance|inspector|-rule$/.test(e.id))
-  return cands.find(e=>/展示/.test(e.title)) || cands.find(e=>/state-behavior|overview|accessibility/.test(e.id)) || cands[0]
+  const shown = cands.filter(e=>/展示/.test(e.title))
+  return shown.find(e=>/--modes$/.test(e.id)) || shown[0] || cands.find(e=>/state-behavior|overview|accessibility/.test(e.id)) || cands[0]
 }
 // 代表 story 量不到、但規格允許的「貼著正當障礙」位置,另加量的那幾則(2026-12-11,BL-179):
 // FileItem 的代表 story 是豐富樣式、FileUpload 的是單檔上傳 —— 緊湊列帶進度條 + 列尾按鈕(鈕底離進度條 3.09px)都不在裡面,
@@ -384,7 +430,7 @@ const SWEEP = SELFTEST ? SCOPED.slice(0, 4) : SCOPED
 const TARGETS = ONLY_STORIES.length
   ? ONLY_STORIES.map((id) => ({ label: compOf(idx.entries[id]) ?? id, storyId: id, inIndex: Boolean(idx.entries[id]) }))
   : SWEEP.flatMap((comp) => [
-      { label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: true },
+      { label: comp, storyId: pickStory(comp)?.id ?? null, inIndex: !PICK_INSTEAD[comp] || Boolean(idx.entries[PICK_INSTEAD[comp]]) },
       ...(EXTRA_STORIES[comp] ?? []).map((id) => ({ label: comp, storyId: id, inIndex: Boolean(idx.entries[id]) })),
     ])
 { const seenLabels = new Set(); for (const t of TARGETS) { t.key = seenLabels.has(t.label) ? `${t.label}#${t.storyId}` : t.label; seenLabels.add(t.label) } }
@@ -400,7 +446,9 @@ const stations = { light: 0, dark: 0 }
 let selfCheck = { problems: [], lines: [] }
 try {
   const pg = await br.newPage({ viewport:{width:1440,height:900} })
+  await installPendingTimerLedger(pg, { currentDocument: true })
   selfCheck = instrumentSelfCheck()
+  await neighbourSelfCheck(pg, selfCheck)
   console.log('儀器自檢(判定表,每次執行都跑):')
   selfCheck.lines.forEach((l) => console.log('  ' + l))
   selfCheck.problems.forEach((p) => console.log('  ✗ ' + p))
@@ -442,9 +490,9 @@ try {
         if (SELFTEST_INSET) {
           await pg.addStyleTag({ content: `*:focus-visible{outline:2px solid var(--ring)!important;outline-offset:-2px!important}` })
         }
-        // 這 400ms **不再是**「已渲染」的代理(渲染完成已由 loadStory → 共用的 openStory 直接等到);留下的用途只剩
+        // 這一段等待**不再是**「已渲染」的代理(渲染完成已由 loadStory → 共用的 openStory 直接等到);留下的用途只剩
         // 切主題 / 注入樣式之後讓顏色過渡跑完(沿用原值)。
-        await pg.waitForTimeout(400)
+        await untilSettled(pg)
         // 承擔者證明的「聚焦前」= **走訪碰到任何東西之前**的樣式(2026-10-27):每個可聚焦元素的鄰域此刻先拍一份,
         // 第一次 Tab 抵達時再拍「聚焦後」。不能等走訪完再 blur → focus 重拍:走訪 / blur 會改變被量的東西本身 ——
         // Steps 註冊精靈(r1b OTH-04)的必填欄位被 Tab 離開就照 form-validation.spec.md 規則 2 驗證成錯誤態,
@@ -493,11 +541,11 @@ try {
           }
           unsettled.delete(k)
           seen.add(k); rows.push(m)
-          // 無框站的承擔者證明:第一次抵達就量(聚焦前 = 上面走訪前的快照)。等 700ms 讓邊框轉色的過渡跑完再取樣
+          // 無框站的承擔者證明:第一次抵達就量(聚焦前 = 上面走訪前的快照)。等邊框轉色的過渡跑完再取樣
           //(2026-09-08 坑:blur / focus 後立刻取樣量到過渡中間值,NumberInput 被誤判零差異)。
           // 抓不到聚焦前快照(元素是走訪途中才長出來的)或不是第一次被聚焦 → 留 'pending',走訪後用 blur → focus 退路量。
           if (m.carrier === 'pending') {
-            await pg.waitForTimeout(700)
+            await untilSettled(pg)
             const fa = await pg.evaluate((idx) => {
               const e = document.activeElement
               if (!e || e.getAttribute('data-fl-idx') !== String(idx)) return null
@@ -518,7 +566,7 @@ try {
         // 聚焦前後,自己或鄰域(往上 5 層 + 往下 30 個後代)的**可見**樣式差異必須非空。
         // 主路徑在走訪裡(第一次抵達,見上);這裡只補走訪中沒證明到的站(元素走訪途中才長出來、或第一次抵達沒量到),
         // 用 blur → focus 重拍。「可見」要濾掉兩種假差異:(a) outline-style 是 none 時的 color/width 變化畫不出來;
-        // (b) 過渡進行中的同色不同序列化(oklch ↔ oklab)。所以每次取樣前都等 700ms。
+        // (b) 過渡進行中的同色不同序列化(oklch ↔ oklab)。所以每次取樣前都等過渡跑完。
         const flCount = await pg.evaluate(() => window.__fl || 0)
         for (let n = 1; n <= flCount; n++) {
           if (rows.find((x) => x.flIdx === n)?.carrier !== 'pending') continue
@@ -531,9 +579,9 @@ try {
             window.__target = e
           }, sel)
           const snap = () => pg.evaluate(() => window.__chain.map(window.__snapOne))
-          await pg.evaluate(() => window.__target.blur()); await pg.waitForTimeout(700)
+          await pg.evaluate(() => window.__target.blur()); await untilSettled(pg)
           const before = await snap()
-          await pg.evaluate(() => window.__target.focus()); await pg.waitForTimeout(700)
+          await pg.evaluate(() => window.__target.focus()); await untilSettled(pg)
           const after = await snap()
           const names = await pg.evaluate(() => window.__chain.map((e) =>
             (e === window.__target ? '自己' : window.__target.contains(e) ? '後代' : '祖先') + ':' +
@@ -597,12 +645,15 @@ const JUSTIFIED_INSET = [
   { comp: 'Tabs', match: /^button\[tab\]/, why:
     'TabsList 的 overflow=scroll / menu 兩種模式下,tab 高 = 可捲視窗高 → 實測上 0 / 下 1 / 左 0(2026-09-10,' +
     'overflow-scroll 與 overflow-menu 兩個 story);預設模式下四周有餘(最小 13)但同一個元件只有一種畫法' },
+  { comp: 'FileUpload', match: /^div\[row\]/, why:
+    '緊湊清單裡傳送中 / 失敗的列,列底就是進度條(下 0;2026-12-22 同一則範例第二、三列:列底 239.4 = 條底 239.4);' +
+    '傳完的列沒有進度條、四周有餘,但同一份清單只有一種畫法(file-upload.spec.md「身分」那一段:同 FileItem 整列焦點框)' },
 ]
 console.log('\n══ 宣告內描邊、但往外也放得下 → 應改回外描邊(判準:淨空 ≥ 4px)══')
 const insetUnjustified = []
 for (const [c,v] of Object.entries(report)) {
   for (const r of (v.light||[])) if (r.insetSite && !r.problems.length) {
-    const waiver = JUSTIFIED_INSET.find((w) => w.comp === c && w.match.test(r.desc))
+    const waiver = JUSTIFIED_INSET.find((w) => w.comp === c.split('#')[0] && w.match.test(r.desc))
     if (waiver) { console.log(`  ${c.padEnd(18)} ${r.desc.slice(0,46)} ${r.size}  ← 已登記:${waiver.why.slice(0,60)}…`); continue }
     insetUnjustified.push(`${c} ${r.desc.slice(0,46)} ${r.size}`)
     console.log(`  ${c.padEnd(18)} ${r.desc.slice(0,46)} ${r.size}`)
@@ -630,8 +681,8 @@ if (instrumentProblems.length) {
   report404()
   process.exit(1)
 }
-// 基準線:1 站 —— Combobox story 裡那顆與欄位相鄰的 <Button>。它是共用 primitive,
-// 外描邊壓到鄰接控件外緣 2px 是各家(Material / Atlassian)都接受的,不是元件缺陷。
+// 基準線:1 站 —— AppShell 主側欄那則的表格,1440 寬時最後一欄表頭離可捲動區右緣只剩 2px,框的右邊被裁 2px
+// (2026-12-22 量:表頭 999–1061、可捲動區右緣 1063;字與鈕都完整看得到,瀏覽器因此不會自己捲過去)。
 if (SELFTEST) {
   console.log(noCarrier.length
     ? `\n✓ selftest:把焦點視覺全部釘死時,${noCarrier.length} 處承擔者證明確實變紅`

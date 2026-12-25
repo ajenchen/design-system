@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Completion gate for one immutable, Git-owned deep-audit run.  Flat legacy
 // JSON/logs are intentionally never upgraded or inferred as evidence.
-// @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
+// @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
 
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
@@ -27,6 +27,7 @@ import {
   loadDeterministicDeepAuditPlan,
 } from '../lib/deep-audit-deterministic-plan.mjs'
 import { loadHookEvidencePlan, selectFrozenHookInventory } from '../lib/hook-evidence-plan.mjs'
+import { DEEP_AUDIT_COMPLETE_RECORD, recordSkillRun } from '../lib/defense-health.mjs'
 import { loadCiAttestationContext, mapPlanCommandsToCiSteps, measureBaseAncestry } from '../lib/deep-audit-ci-attestation.mjs'
 import {
   loadAuditCoverageTiers,
@@ -506,16 +507,25 @@ export function resolveVerifierProviderAssertions(args = {}, environment = proce
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+/** 證據驗齊 → 記下這一次(防線健康「深度稽核多久前做過」只認這一筆);不齊不記。指定了證據資料夾的是測試或重看舊的,也不記。 */
+export async function recordCompletedAudit(result, { repoRoot, explicitRoot = null } = {}) {
+  if (result.coverageStatus !== 'complete' || explicitRoot) return null
+  return recordSkillRun({ repoRoot, skill: DEEP_AUDIT_COMPLETE_RECORD })
+}
+
+export async function main(argv = process.argv.slice(2)) {
   const args = parseVerifierArgs(argv)
   const providerAssertions = resolveVerifierProviderAssertions(args)
+  const repoRoot = args['repo-root'] ?? DEFAULT_ROOT
+  const explicitRoot = args['evidence-root'] ?? process.env.GOVERNANCE_EVIDENCE_ROOT ?? null
   const result = verifyDeepAuditCoverage({
-    repoRoot: args['repo-root'] ?? DEFAULT_ROOT,
-    explicitRoot: args['evidence-root'] ?? process.env.GOVERNANCE_EVIDENCE_ROOT ?? null,
+    repoRoot,
+    explicitRoot,
     ...providerAssertions,
   })
   if (args.json) process.stdout.write(`${stableStringify(result, 2)}\n`)
   else printHuman(result)
+  await recordCompletedAudit(result, { repoRoot, explicitRoot })
   return verifierExitCode(result, args.require)
 }
 
@@ -532,5 +542,5 @@ const IS_MAIN = (() => {
 })()
 
 if (IS_MAIN) {
-  try { process.exitCode = main() } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 2 }
+  try { process.exitCode = await main() } catch (error) { process.stderr.write(`${error.message}\n`); process.exitCode = 2 }
 }

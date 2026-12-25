@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { BpZone, DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Checkbox/設計規格',
@@ -56,67 +58,24 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { controlSize: 'h-5 w-5', controlPx: 20, iconPx: 16, label: 'lg（20px 控件）' },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
-const Swatch = ({ value, size = 'md' }: { value: string; size?: 'sm' | 'md' }) => {
-  const s = size === 'sm' ? 'w-3 h-3' : 'w-4 h-4'
-  if (value === 'transparent' || value === 'none') {
-    return <span className={`${s} rounded-md shrink-0 border border-border`}
-      style={{ backgroundImage: 'linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%)', backgroundSize: '6px 6px', backgroundPosition: '0 0,3px 3px' }} />
-  }
-  return <span className={`${s} rounded-md shrink-0 border border-black/10`} style={{ backgroundColor: value === 'white' ? '#fff' : `var(${value})` }} />
-}
-
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['bg', 'bg'], ['border', 'bdr'], ['indicator', 'icon']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-5 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['bg', 'bg'], ['border', 'bdr'], ['indicator', 'icon']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
-  <span className="inline-flex items-center gap-2"><Swatch value={value} /><span>{value}</span></span>
+  <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
 )
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Blueprint Components
+   Blueprint Zone Colors
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  control: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  icon:    { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  label:   { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  dim:     { text: '#d04040' },
+  control: ZONE_COLORS.blue,
+  icon:    ZONE_COLORS.purple,
+  gap:     ZONE_COLORS.amber,
+  label:   ZONE_COLORS.lime,
+  dim:     ZONE_COLORS.dim,
 }
-
-const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typeof Z.control; label: string; sub?: string }) => (
-  <div className="flex flex-col items-center justify-center shrink-0 gap-0.5"
-    style={{ width: w, height: h ?? '100%', background: color.bg, borderLeft: `1.5px dashed ${color.border}`, borderRight: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none text-fg-muted">{sub}</span>}
-  </div>
-)
 
 /* ═══════════════════════════════════════════════════════════════════════════
    1. 元件總覽
@@ -125,60 +84,46 @@ const BpZone = ({ w, h, color, label, sub }: { w: number; h?: number; color: typ
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
+    <ExampleStack>
       {/* Anatomy */}
-      <ExampleSection title="結構（Anatomy）" description={<>Checkbox 由兩層組成：indicator（方框 + check icon）和 label（<code>label</code> prop 提供，內部自動透過 SelectionItem 組合）。</>}>
-        <div className="flex gap-8">
+      <ExampleSection title="勾選框與標籤" description="傳入 label 後，點標籤也能切換勾選。">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* Standalone checkbox */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">單獨使用</span>
+            <SpecLabel strong>單獨使用</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               <div className="flex flex-col items-center gap-1">
-                <span className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info)' }}>indicator</span>
-                <span className="text-[9px] text-fg-muted font-mono">border + bg + check icon</span>
+                <span className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                  style={{ borderColor: 'var(--info)', backgroundColor: 'var(--info-subtle)', color: 'var(--info-text)' }}>indicator</span>
+                <SpecLabel mono>border + bg + check icon</SpecLabel>
               </div>
             </div>
           </div>
           {/* With label prop */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">傳 label prop</span>
+            <SpecLabel strong>傳 label prop</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md p-3 gap-2">
               {[{ name: 'control （Checkbox）', color: 'info' }, { name: 'label / content', color: 'success' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">內部 SelectionItem 處理 label 對齊與 padding</span>
+            <SpecLabel mono>內部 SelectionItem 處理 label 對齊與 padding</SpecLabel>
           </div>
-        </div>
-      </ExampleSection>
-
-      {/* Size catalog */}
-      <ExampleSection title="尺寸一覽" description="三種尺寸（sm/md = 16px，lg = 20px）。sm 和 md 視覺相同，純粹是命名 mapping 讓消費者直接傳同一個 size prop。">
-        <div className="flex flex-col gap-3">
-          {SIZES.map((sz) => (
-            <div key={sz} className="flex items-center gap-4">
-              <div className="w-12 shrink-0 flex justify-center">
-                <Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} />
-              </div>
-              <span className="text-caption text-fg-secondary">{SIZE_SPECS[sz].label}</span>
-            </div>
-          ))}
         </div>
       </ExampleSection>
 
       {/* Props table */}
       <ExampleSection title="Props">
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
-                ['size', "'sm'|'md'|'lg'", "'md'", '控件尺寸（sm = md = 16px，lg = 20px）'],
-                ['checked', "boolean | 'indeterminate'", '—', '受控模式的選取狀態(Radix CheckedState,含 indeterminate)'],
-                ['defaultChecked', 'boolean', 'false', '非受控模式的初始選取狀態'],
-                ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '選取狀態變更 callback'],
+                ['size', "'sm'|'md'|'lg'", "'md'", '方框大小與標籤列高'],
+                ['checked', "boolean | 'indeterminate'", '—', '受控值，部分勾選用 indeterminate'],
+                ['defaultChecked', "boolean | 'indeterminate'", 'false', '非受控模式的初始選取狀態'],
+                ['onCheckedChange', "(checked: boolean | 'indeterminate') => void", '—', '勾選變更時回傳新狀態'],
+                ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '與其他輸入欄位共用的四種模式'],
                 ['disabled', 'boolean', 'false', '禁止互動'],
                 ['required', 'boolean', 'false', '必填標記'],
                 ['name', 'string', '—', '表單欄位名稱'],
@@ -187,10 +132,9 @@ export const Overview = {
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -209,53 +153,55 @@ const InspectorInner = () => {
   const spec = SIZE_SPECS[size]
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Checked</span>
-          <SegmentedControl size="sm" aria-label="Checked" value={checkedState} onValueChange={(v) => setCheckedState(v as CheckedState)}>
-            {CHECKED_STATES.map((cs) => <SegmentedControlItem key={cs} value={cs}>{cs}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">State</span>
-          <SegmentedControl size="sm" aria-label="State" value={interaction} onValueChange={(v) => setInteraction(v as InteractionState)}>
-            {INTERACTION_STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
-          <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Label</span>
-          <SegmentedControl size="sm" aria-label="Label" value={withLabel ? 'on' : 'off'} onValueChange={(v) => setWithLabel(v === 'on')}>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-          </SegmentedControl>
-          <span className="text-[11px] text-fg-muted">label prop（內部 SelectionItem 組合）</span>
-        </div>
-        {withLabel && (
+      <WideFigure aria-label="檢閱器的切換">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-fg-muted w-16 shrink-0">Description</span>
-            <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
+            <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Checked" value={checkedState} onValueChange={(v) => setCheckedState(v as CheckedState)}>
+              {CHECKED_STATES.map((cs) => <SegmentedControlItem key={cs} value={cs}>{cs}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">State</SpecLabel>
+            <SegmentedControl size="sm" aria-label="State" value={interaction} onValueChange={(v) => setInteraction(v as InteractionState)}>
+              {INTERACTION_STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
+            </SegmentedControl>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-16 shrink-0">Label</SpecLabel>
+            <SegmentedControl size="sm" aria-label="Label" value={withLabel ? 'on' : 'off'} onValueChange={(v) => setWithLabel(v === 'on')}>
               <SegmentedControlItem value="off">off</SegmentedControlItem>
               <SegmentedControlItem value="on">on</SegmentedControlItem>
             </SegmentedControl>
-            <span className="text-[11px] text-fg-muted">label 下方的次要說明</span>
+            <SpecLabel>label prop（內部 SelectionItem 組合）</SpecLabel>
           </div>
-        )}
-      </div>
+          {withLabel && (
+            <div className="flex items-center gap-2">
+              <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
+              <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
+                <SegmentedControlItem value="off">off</SegmentedControlItem>
+                <SegmentedControlItem value="on">on</SegmentedControlItem>
+              </SegmentedControl>
+              <SpecLabel>label 下方的次要說明</SpecLabel>
+            </div>
+          )}
+        </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[340px]">
-          <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[340px]">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             {withLabel ? (
               /* 公開 API:`<Checkbox label>` 內部自動包 SelectionItem + wire id/htmlFor(selection-item.spec.md 禁裸用) */
               <Checkbox
@@ -277,16 +223,16 @@ const InspectorInner = () => {
 
           {/* Blueprint */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
+            <SpecLabel as="div" className="flex items-center gap-4">
               {[{ c: Z.control, l: '控件' }, { c: Z.icon, l: 'Check Icon' }, ...(withLabel ? [{ c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }] : [])].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                 <BpZone w={spec.controlPx * 2.5} color={Z.control} label={spec.controlSize.split(' ')[0]} sub={`${spec.controlPx}px`} />
                 <BpZone w={40} color={Z.icon} label={`${spec.iconPx}px`} sub="check icon" />
                 {withLabel && (
@@ -305,19 +251,19 @@ const InspectorInner = () => {
                 <div className="ml-1.5"><TkVal token={`${spec.controlPx}px`} value={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">控件為正方形，寬高相同</p>
+            <ExampleCaption>控件為正方形，寬高相同</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
+            <PropGroupTitle>Color</PropGroupTitle>
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
             <PropRow label="Indicator">{colors.indicator === 'none' ? <span className="text-fg-muted">none</span> : <TokenValue value={colors.indicator} />}</PropRow>
@@ -325,7 +271,7 @@ const InspectorInner = () => {
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={spec.controlSize} value={`${spec.controlPx}px`} /></PropRow>
             <PropRow label="Icon 尺寸" dot={Z.icon.text}>{spec.iconPx}px</PropRow>
             {withLabel && (
@@ -338,7 +284,7 @@ const InspectorInner = () => {
 
           {/* STYLE */}
           <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
+            <PropGroupTitle>Style</PropGroupTitle>
             <PropRow label="Radius"><TkVal token="rounded-md" value="4px" /></PropRow>
             <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
             <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
@@ -353,7 +299,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意組合，即時查看所有 token。開發只需確認 token 正確——theme / density 的值解析由系統處理。">
+    <ExampleSection title="元件檢閱器" description={<>切換勾選狀態，查看方框、邊框與圖示的顏色。編輯、純顯示、唯讀與停用（<code>mode</code>）的差別是所有欄位共用的，看 Field 展示的<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -366,30 +312,28 @@ export const Inspector = {
 export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
-    <ExampleSection title="Checked State x Interaction State 色彩對照" description="橫向看同一選取狀態的互動變化，縱向比較 unchecked / checked 的設計邏輯。色塊即時渲染，切 dark mode 自動更新。">
-      <div className="overflow-x-auto">
-        <table className="border-collapse">
+    <ExampleSection title="勾選與互動狀態" description="半選與全選共用底色，以橫槓和勾號區分。停用時方框改用停用底色，仍看得出原本有沒有勾選。">
+      <DocTable>
           <thead><tr><Th>State</Th>{INTERACTION_STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
           <tbody>
             {CHECKED_STATES.map((cs) => (
               <tr key={cs}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{cs}</td>
+                <Td mono>{cs}</Td>
                 {INTERACTION_STATES.map((st) => (
-                  <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
+                  <Td key={st} className="min-w-[160px]">
                     <Checkbox
                       size="md"
                       checked={cs === 'checked' ? true : cs === 'indeterminate' ? 'indeterminate' : false}
                       disabled={st === 'disabled'}
                       aria-label={`${cs} ${st} Checkbox`}
                     />
-                    <TokenAnnotation colors={TOKEN_MAP[cs][st]} />
-                  </td>
+                    <TokenAnnotation colors={TOKEN_MAP[cs][st]} rows={TOKEN_ROWS} />
+                  </Td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </DocTable>
     </ExampleSection>
   ),
 }
@@ -402,62 +346,41 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description="每個 size 對應的 token 一覽。sm 和 md 視覺完全相同（16px），純粹是命名 mapping。" />
-
-      {/* Token comparison table */}
-      <div className="overflow-x-auto">
-        <table className="border-collapse text-caption">
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {[
-              { label: '控件尺寸', key: 'controlSize' as const, sub: (s: SizeSpec) => `${s.controlPx}px` },
-              { label: 'Check Icon', key: undefined, sub: (s: SizeSpec) => `${s.iconPx}px` },
-            ].map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const s = SIZE_SPECS[sz]
-                  return (
-                    <Td key={sz} mono>
-                      {row.key && <div className="text-fg-secondary">{s[row.key]}</div>}
-                      <div className="text-fg-muted text-[10px]">{row.sub(s)}</div>
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Visual preview: unchecked + checked per size */}
-      <ExampleSection title="預覽">
-        <div className="overflow-x-auto">
-          <table className="border-collapse">
+      <ExampleSection title="方框與圖示">
+        {/* Token comparison table */}
+        <DocTable>
             <thead><tr>
-              <Th>Size</Th>
-              <Th>Unchecked</Th>
-              <Th>Checked</Th>
-              <Th>label prop</Th>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
             </tr></thead>
             <tbody>
-              {SIZES.map((sz) => (
-                <tr key={sz}>
-                  <Td mono>{sz}</Td>
-                  <Td><Checkbox size={sz} aria-label={`${sz} 尺寸未勾選 Checkbox`} /></Td>
-                  <Td><Checkbox size={sz} defaultChecked aria-label={`${sz} 尺寸已勾選 Checkbox`} /></Td>
-                  <Td>
-                    {/* 公開 API:`<Checkbox label>` 內部自動包 SelectionItem + wire id/htmlFor(selection-item.spec.md 禁裸用) */}
-                    <Checkbox size={sz} defaultChecked label="接收通知" />
-                  </Td>
+              {[
+                { label: '控件尺寸', key: 'controlSize' as const, sub: (s: SizeSpec) => `${s.controlPx}px` },
+                { label: 'Check Icon', key: undefined, sub: (s: SizeSpec) => `${s.iconPx}px` },
+              ].map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const s = SIZE_SPECS[sz]
+                    return (
+                      <Td key={sz} mono>
+                        {row.key && <div className="text-fg-secondary">{s[row.key]}</div>}
+                        <SpecLabel as="div">{row.sub(s)}</SpecLabel>
+                      </Td>
+                    )
+                  })}
                 </tr>
               ))}
+              <tr>
+                <Td>未勾選</Td>
+                {SIZES.map((sz) => <Td key={sz}><Checkbox size={sz} aria-label={`${sz} 尺寸未勾選 Checkbox`} /></Td>)}
+              </tr>
+              <tr>
+                <Td>已勾選，附標籤</Td>
+                {SIZES.map((sz) => <Td key={sz}><Checkbox size={sz} defaultChecked label="接收通知" /></Td>)}
+              </tr>
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -471,46 +394,12 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="狀態行為" description="Disabled、group 佈局、label 對齊的視覺變化與行為規則。" />
-
-      {/* Disabled */}
-      <ExampleSection title="Disabled — 互動色移除，統一 neutral">
-        <div className="flex flex-wrap gap-6">
-          {[
-            { label: 'unchecked', checked: false },
-            { label: 'checked', checked: true },
-          ].map(({ label, checked }) => (
-            <div key={label} className="flex flex-col items-center gap-2">
-              <div className="flex items-center gap-3">
-                <div className="flex flex-col items-center gap-1">
-                  <Checkbox
-                    disabled
-                    checked={checked}
-                    aria-label={`停用的${checked ? '已勾選' : '未勾選'} Checkbox`}
-                  />
-                  <span className="text-[10px] text-fg-muted">disabled</span>
-                </div>
-                <span className="text-fg-muted text-caption">vs</span>
-                <div className="flex flex-col items-center gap-1">
-                  <Checkbox
-                    checked={checked}
-                    aria-label={`可用的${checked ? '已勾選' : '未勾選'} Checkbox`}
-                  />
-                  <span className="text-[10px] text-fg-muted">enabled</span>
-                </div>
-              </div>
-              <span className="text-[11px] text-fg-muted">{label}</span>
-            </div>
-          ))}
-        </div>
-      </ExampleSection>
-
       {/* Vertical Group */}
-      <ExampleSection title="垂直排列 — Item 間距由 padding 處理，不加 gap" description={<>每個 item（內部 SelectionItem）的 py = (field-height − 一行文字高度) / 2，單行高度剛好等於同 size 的 Input，多行時 padding 不變自然撐高。</>}>
-        <div className="flex gap-8">
+      <ExampleSection title="直排列距" description="列距來自每列的上下內距，各為欄位高度減去一行文字高度後的一半。外層不用加間距。">
+        <div className="flex gap-8 max-md:flex-wrap">
           {(['md', 'lg'] as const).map((sz) => (
             <div key={sz} className="flex flex-col gap-1">
-              <span className="text-[11px] text-fg-muted font-medium">size="{sz}"</span>
+              <SpecLabel strong>size="{sz}"</SpecLabel>
               <CheckboxGroup className="border border-dashed border-divider rounded-md p-2">
                 <Checkbox size={sz} label="Email 通知" />
                 <Checkbox size={sz} label="SMS 通知" description="每則訊息可能有費用" />
@@ -522,7 +411,7 @@ export const StateBehavior = {
       </ExampleSection>
 
       {/* Horizontal Group */}
-      <ExampleSection title="水平排列 — Item 之間 gap-4（16px）">
+      <ExampleSection title="橫排間距為 gap-4（16px）">
         {/* 水平間距由 CheckboxGroup orientation="horizontal" 自帶(checkbox.spec.md「Orientation」),不手刻 flex gap-4 */}
         <CheckboxGroup orientation="horizontal" className="border border-dashed border-divider rounded-md p-2">
           <Checkbox label="Email" />
@@ -532,14 +421,11 @@ export const StateBehavior = {
       </ExampleSection>
 
       {/* Multiline alignment */}
-      <ExampleSection title="多行對齊 — 控件對齊第一行文字中心" description={<>控件包在一行文字高度的容器內，外層 flex items-start 確保多行時控件對齊第一行。字體改變時高度自動重算。</>}>
-        <CheckboxGroup className="max-w-sm border border-dashed border-divider rounded-md">
-          <Checkbox label="短標籤" />
-          <Checkbox label="這是一個比較長的標籤文字，會自動換行到第二行，控件始終對齊第一行的垂直中心" />
-          <Checkbox
-            label="附帶說明"
-            description="說明文字用 fg-secondary 色彩，排在 label 下方"
-          />
+      <ExampleSection title="換行後仍對齊首行中心">
+        <CheckboxGroup aria-label="活動通知" className="max-w-56">
+          <Checkbox label="活動前一天寄送提醒" />
+          <Checkbox label="活動地點或報到時間異動時，同時寄送電子郵件和簡訊" />
+          <Checkbox label="活動結束後寄送講義" description="僅提供講師授權分享的檔案" />
         </CheckboxGroup>
       </ExampleSection>
     </ExampleStack>
@@ -551,9 +437,10 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"角色與鍵盤:Checkbox 本身就是一個 checkbox 角色的可勾選控件,螢幕報讀器會唸出「核取方塊 / 已勾選 / 未勾選」。鍵盤上用 Tab 移動焦點、用空白鍵切換勾選狀態。\n\n焦點:用鍵盤移到 Checkbox 上時,會出現一圈藍色焦點外框(focus ring)讓使用者知道焦點在這裡。Checkbox 是單一控件,不像對話框那種會把焦點關在裡面;焦點外框只是視覺提示。\n\n驗證:Storybook 的 a11y 檢查面板應該沒有任何嚴重(critical)問題;不用滑鼠、只用鍵盤也能完整操作。文字對比度至少 4.5:1、控件對比度至少 3:1(WCAG AA)。"}</p>
-    </div>
+    <TutorialList>
+      <li>用標籤或 <code>aria-label</code> 說明勾選內容。半選時，<code>aria-checked</code> 為 <code>mixed</code>。</li>
+      <li>每個可操作的勾選框各佔一個 Tab 停留點。按空白鍵切換，鍵盤聚焦時顯示外框。</li>
+      <li>獨立的唯讀或停用項目會跳過。Field 內的唯讀灰框可聚焦，鍵盤聚焦時邊框轉為主色。</li>
+    </TutorialList>
   ),
 }

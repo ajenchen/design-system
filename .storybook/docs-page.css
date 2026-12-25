@@ -1,0 +1,84 @@
+/* 自動「文件」頁:只寫 Storybook 的哪個節點套文件樣式的哪個樣式名。
+   樣子與數值的唯一正本 = packages/design-system/src/stories-helpers/document.css,這裡不寫字級、顏色、距離。
+   除此之外只留三件 Storybook 專屬的事:頁面底色、把 Storybook 預設樣式歸零、Markdown 多包的那層 div。 */
+@reference "tailwindcss";
+@reference "../packages/design-system/src/tokens/typography/typography.css";
+@reference "../packages/design-system/src/tokens/color/semantic.css";
+@reference "../packages/design-system/src/tokens/radius/radius.css";
+@reference "../packages/design-system/src/stories-helpers/document.css";
+
+#storybook-docs .sbdocs-wrapper:has(> .sbdocs-content > [data-ds-docs]) {
+  background-color: var(--canvas);
+  @apply document-page-top;
+}
+
+#storybook-docs [data-ds-docs] {
+  /* 文件標題和正文。Markdown 有多個區塊時會多包一層 div。 */
+  &,
+  & > :is(header, .sb-anchor),
+  & > :is(header, .sb-anchor) > [data-ds-prose],
+  & > :is(header, .sb-anchor) > [data-ds-prose] > div {
+    & > :is(h1, h2, h3, h4, p, ul, ol, blockquote, pre, table, hr) {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    & > p { @apply document-text document-gap; }
+    & > :is(ul, ol) { @apply document-list document-gap; }
+    & > blockquote { @apply document-quote document-gap; }
+    & > pre { @apply document-pre document-gap; }
+    & > table { @apply document-table document-measure document-gap; }
+    & > hr { @apply document-rule; }
+    & > h1 { @apply document-h1; }
+    & > h2 { @apply document-h2 document-gap-h2; }
+    & > h3 { @apply document-h3 document-gap-h3; }
+    & > h4 { @apply document-h4 document-gap-h4; }
+  }
+
+  & > :is(header, .sb-anchor) > [data-ds-prose] {
+    display: contents;
+
+    /* 項目、引言、格子裡的段落:沿用外層的字,彼此照文件的塊距 */
+    & li,
+    & :is(li, blockquote, td, th) p {
+      font: inherit;
+      color: inherit;
+      margin: 0;
+    }
+    & :is(li, blockquote, td, th) > p:not(:first-child) { @apply document-gap; }
+    & li + li,
+    & li > :is(ul, ol) { @apply document-gap-tight; }
+    & li > :is(ul, ol) { @apply document-list; margin-block-end: 0; }
+    & tr { border: 0; background: none; }
+    & :is(td, th) a { @apply document-link; }
+
+    /* Storybook 給行內程式碼的外框、外距、上下內距,與寫死的淺色主題字色(深色主題下看不見)→ 字色跟著所在的句子 */
+    & :not(pre) > code { border: 0; margin: 0; padding-block: 0; color: inherit; }
+  }
+
+  /* 參數表(Storybook 的 <Controls />):外框、表頭、格子、說明字 = 文件樣式的表格;最後一欄的控制項是 Storybook 的,不改 */
+  & .docblock-argstable {
+    & > tbody { filter: none; }
+    & > :where(thead, tbody) > :where(tr) > :where(th, td) { background: none; border-radius: 0; }
+    @apply document-table;
+
+    & > tbody > tr > td:first-child { @apply document-table-cell-start; }
+    & > tbody > tr > td > span:first-child,
+    & > tbody > tr > td:nth-child(2) > div { font: inherit; color: inherit; }
+    /* 型別與預設值的小框:Storybook 用 span 畫,照表格裡的程式碼,跟文字排在同一行 */
+    & > tbody > tr :is(td:nth-child(2) > div > div, td:nth-child(3) > div) {
+      display: contents;
+
+      & > span {
+        @apply document-code-small;
+        border: 0;
+        margin-block: 0;
+        padding-block: 0;
+        color: inherit;
+      }
+    }
+  }
+}

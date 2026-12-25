@@ -44,16 +44,22 @@ const NPM_REGISTRY_ORIGIN = 'https://registry.npmjs.org'
 const EXACT_STABLE_VERSION = /^\d+\.\d+\.\d+$/
 const SHA512_INTEGRITY = /^sha512-([A-Za-z0-9+/]+={0,2})$/
 const TAR_BLOCK_SIZE = 512
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「壓縮檔實量最大 3.07 MB,上限 8 MiB」
 const MAX_COMPRESSED_BYTES = 8 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「解開後實量最大 14.0 MB,上限 32 MiB」
 const MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「單一檔案實量最大 0.15 MB,上限 2 MiB」
 const MAX_FILE_BYTES = 2 * 1024 * 1024
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「項數實量最多 1944,上限 5000 項」
 const MAX_ARCHIVE_ENTRIES = 5_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「路徑實量最長 107 位元組,上限 256 位元組」
 const MAX_ARCHIVE_PATH_BYTES = 256
 const textDecoder = new TextDecoder('utf-8', { fatal: true })
 const NPM_RUNTIME_OVERLAY_ALIAS = 'npm-runtime-brace-expansion-patch'
-const NPM_RUNTIME_OVERLAY_SPEC = 'npm:brace-expansion@5.0.12'
 const NPM_RUNTIME_OVERLAY_PACKAGE = 'brace-expansion'
-const NPM_RUNTIME_OVERLAY_VERSION = '5.0.12'
+// 兩個修補層的現行版本只寫在這裡(與下面的 NPM_RUNTIME_SECONDARY_OVERLAY_VERSION);測試與夾具一律 import,不抄字面(BL-646)。
+export const NPM_RUNTIME_OVERLAY_VERSION = '5.0.12'
+const NPM_RUNTIME_OVERLAY_SPEC = `npm:${NPM_RUNTIME_OVERLAY_PACKAGE}@${NPM_RUNTIME_OVERLAY_VERSION}`
 const NPM_RUNTIME_OVERLAY_TARGET = 'node_modules/brace-expansion'
 const NPM_RUNTIME_OVERLAY_CONSUMER = 'node_modules/minimatch'
 const NPM_RUNTIME_OVERLAY_CONSUMER_VERSION = '10.2.5'
@@ -66,12 +72,13 @@ const NPM_RUNTIME_SECONDARY_OVERLAY_TARGET = 'node_modules/tar'
 // 治理版 npm 換成 11.21.3(內建 semver 7.8.6,修 GHSA-rfgr-cjwv-66j6;registry 讀回 npm@11.21.3 dependencies.semver ^7.8.6、
 // engines.node「^20.17.0 || >=22.9.0」,容得下契約最低 Node 22.13.0 與 .node-version 24.14.0。12.2.3 的 engines.node 是
 // 「^22.22.2 || ^24.15.0 || >=26.0.0」,24.14.0 與 22.13.0 都不在內,所以不選)。
-// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定(本版仍是 11.19.0),
+// 11.19.0 是**歷史認證版**,每一種政策都接受:消費端的 npm 由 fork manifest 的 executionRuntime.exactNpmVersion 定,
 // 而消費端升級時跑的是**它已安裝那一版**的程式 —— 0.1.0-beta.166 以前的升級交易不對齊 devDependencies.npm,又用自己的
 // validateInstalledForkCorpus 逐字比「consumer package.json 的 npm = 目標版契約的 exactNpmVersion」(refresh-fork-launchers.mjs),
-// 所以本版若把消費端契約改成 11.21.3,下游 166 → 167 的升級交易必定擋在那一步。本版因此只換 DS 自己(authority)的 npm,
-// 消費端契約留在 11.19.0;本版的升級交易起對齊 devDependencies.npm(verify-upgrade-evidence.mjs alignTemplateSecurityPins),
-// 下一版才能把消費端契約換成 11.21.3、下游在 167 → 168 那一次升級換掉 npm。下游都換完之前,11.19.0 不得移出本表。
+// 所以 0.1.0-beta.167 只換 DS 自己(authority)的 npm、消費端契約留在 11.19.0;167 的升級交易起對齊 devDependencies.npm
+//(verify-upgrade-evidence.mjs alignTemplateSecurityPins),0.1.0-beta.168 才把消費端契約換成 11.21.3,下游在 167 → 168 那一次升級換掉 npm。
+// 168 仍要收 11.19.0:還沒升上 168 的下游在跑它,而 168 的共用安裝驗證升級回合也是先用 167 的範本建 base(鎖 11.19.0)再升上來。
+// 下游都升上 168 之前,11.19.0 不得移出本表(BL-582 第 (3) 點)。
 // 每一版 npm 內建的 brace-expansion / tar 原裝版本不同,修補層套用前逐字比對磁碟上的原裝版本(applyNpmRuntimeSecurityPatch),
 // 所以原裝版本跟著 npm 本體走,不是固定常數(M37:原本的單一常數只在「只認一個 npm」時剛好成立)。
 // 11.21.3 內建 brace-expansion 5.0.12(已是修補層版本,套用 = 換成同版的已驗位元組)、tar 7.5.22(修補層換成 7.5.24)、
@@ -90,13 +97,15 @@ export const NPM_RUNTIME_CERTIFIED_NPM_VERSIONS = Object.freeze([
 export function npmRuntimeBundledPreimage(npmVersion) {
   return NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.includes(npmVersion) ? NPM_RUNTIME_BUNDLED_PREIMAGES[npmVersion] : null
 }
-// 消費端契約的 npm(product-provider-wiring.json executionRuntime.exactNpmVersion;本版仍是 11.19.0,理由見上)。
+// 消費端契約的 npm(product-provider-wiring.json executionRuntime.exactNpmVersion)。0.1.0-beta.168 起 = DS 自己鎖的治理版 npm(BL-582)。
 // 範本的 package-lock.json 由這一版 npm 產:scaffold lock 寫的產生器字串(product-template-scaffold-lock.mjs)與實際跑的 npm
-//(generate-product-template-package-lock.mjs → run-verified-npm.mjs 的 npmVersion)都讀這一個值。0.1.0-beta.166 的驗證要求產生器字串
-// 逐字是 `npm@11.19.0 …`(v0.1.0-beta.166:scripts/product-template-scaffold-lock.mjs:169),所以本版不能寫 DS 自己的 11.21.3。
-// 跟 wiring 那一欄相等由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
-export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = '11.19.0'
-// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。現在只有消費端契約那一版。
+//(generate-product-template-package-lock.mjs → run-verified-npm.mjs 的 npmVersion)都讀這一個值。167 的驗證收認證清單內每一版的
+// 產生器字串(v0.1.0-beta.167:scripts/product-template-scaffold-lock.mjs),所以 168 換成 `npm@11.21.3 …` 時 167 的程式收得下
+//(167 本身仍是 11.19.0:166 的驗證逐字比 `npm@11.19.0 …`)。
+// 跟 wiring 那一欄相等、而且等於治理版 npm,由 scripts/tests/test-setup-governance.mjs「canonical execution runtime is the single machine SSOT」守。
+export const NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
+// DS 根鎖檔以外要實際跑的認證 npm:tarball SHA-512 寫死在這裡(根鎖檔只鎖得了一版 npm)。0.1.0-beta.167 用它替宣告 11.19.0 的範本產鎖檔;
+// 168 起消費端契約 = 根鎖檔那一版,正式路徑不再走這裡,這一列跟 11.19.0 的歷史認證一起留、一起拿掉(BL-582 第 (3) 點)。
 // 值 = 0.1.0-beta.166 以前根 package-lock.json node_modules/npm 的 integrity;2026-12-16 讀回 registry.npmjs.org/npm/11.19.0 dist.integrity 同值。
 const NPM_RUNTIME_OFF_LOCK_ARTIFACT_INTEGRITY = Object.freeze({
   '11.19.0': 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw==',
@@ -507,7 +516,9 @@ export function openGovernanceProxyTunnel({
 // 否則經不帶帳密的代理 CONNECT(openGovernanceProxyTunnel),隧道上的 TLS 用 verifiedRegistryTrustAnchors(內建 + 系統庫,
 // 與鎖定安裝鏈同一組),不新增信任錨。重導向(GitHub 的 release asset 會轉到下載主機)逐跳重新判定路由,換了 origin 就不帶
 // Authorization(與 fetch 規格同);`redirect: 'error'` 照樣拒絕。回傳的是標準 Response,呼叫端不分兩條路。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 5 次(位置是 AI 推導)」
 const GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS = 5
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 64 MiB(倍數是 AI 推導)」
 const GOVERNANCE_ROUTED_FETCH_MAX_BYTES = 64 * 1024 * 1024
 const GOVERNANCE_ROUTED_FETCH_REDIRECTS = new Set([301, 302, 303, 307, 308])
 
@@ -1005,7 +1016,9 @@ async function downloadCanonicalRegistryTarball(url, {
 // 判定抽成純函式 `isTransientRegistryDownloadFailure`,測試兩面對照(該重試的、不該重試的)。
 // 2026-12-14(BL-517):同一份重試也給 registry 的 JSON 讀取(verifiedRegistryRequest 的 GET / HEAD)與經代理的升級鏈讀取
 //(governanceRoutedFetch 的隧道段);上限與退避只住這兩個常數(governance-dependency-bootstrap.mjs 的 audit / npm ci 重試也引用它們)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「npm 自己的 `fetch-retries` 預設重試 2 次,連第一次一共 3 次,照它(查法:`npm help config`)」
 export const NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT = 3
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「向 npm 問一次實量 20 次,中位數 52 毫秒、最慢 132 毫秒;第一次重試前等 2000 毫秒,約 15 倍,不會撞在同一個瞬斷裡。npm 自己等 10 秒,這裡取短,兩次重試一共只多 6 秒(位置是 AI 推導)」
 export const NPM_RUNTIME_DOWNLOAD_BACKOFF_MS = 2_000
 // 暫時性**傳輸**失敗(BL-517):錯誤碼與訊息都看,任一命中即是。Node 的回應讀到一半連線斷了(伺服器或代理先收線)是
 // message 'aborted' + code 'ECONNRESET'(lib/_http_client.js socketCloseListener → connResetException('aborted'));
@@ -1063,10 +1076,17 @@ export async function downloadCanonicalNpmTarball(url, { timeoutMs = 30_000, ret
   }), { label: 'canonical npm', retryLimit, backoffMs, sleep, report })
 }
 
+// 下載白名單 = 本版認證的修補層版本(現行 + 歷史),從版本常數推導:修補層升版只改常數,這裡跟著變(BL-646「修補層版本 +1」的突變抓到這裡原本另寫一份)。
+const overlayTarballPaths = (name, versions) => versions.map((version) => `${name}/-/${name}-${version}`)
+const NPM_RUNTIME_OVERLAY_TARBALL_PATH_PATTERN = new RegExp(`^/(?:${[
+  ...overlayTarballPaths(NPM_RUNTIME_OVERLAY_PACKAGE, [NPM_RUNTIME_OVERLAY_VERSION, ...NPM_RUNTIME_OVERLAY_HISTORICAL_VERSIONS]),
+  ...overlayTarballPaths(NPM_RUNTIME_SECONDARY_OVERLAY_PACKAGE, NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS),
+].map((path) => path.replaceAll('.', '\\.')).join('|')})\\.tgz$`)
+
 export async function downloadCanonicalNpmSecurityOverlayTarball(url, { timeoutMs = 30_000, retryLimit, backoffMs, sleep, report, environment, openTunnel, registryPolicy, authorization } = {}) {
   return downloadWithTransientRetry(() => downloadCanonicalRegistryTarball(url, {
     label: 'canonical npm security overlay',
-    pathPattern: /^\/(?:brace-expansion\/-\/brace-expansion-5\.0\.(?:12|9)|tar\/-\/tar-7\.5\.(?:24|22))\.tgz$/,
+    pathPattern: NPM_RUNTIME_OVERLAY_TARBALL_PATH_PATTERN,
     timeoutMs,
     ...(environment === undefined ? {} : { environment }),
     ...(openTunnel === undefined ? {} : { openTunnel }),

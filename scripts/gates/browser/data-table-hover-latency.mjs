@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「指標底下那一列永遠有 hover 反應」 sha:be199dfb6b3d
- * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「指標底下那一列永遠有 hover 反應」
  * 列 hover 反應延遲(2026-09-11;user:「連 hover table row 的反應都是延遲很久」)
  *
  * **為什麼要新的儀器**:既有的閘量的全是捲動(空白帶、殼幀、內容延遲)。hover 的反應速度**一條都沒量**,
@@ -26,10 +25,10 @@
  *   (2) **k=9 離群值(約 160ms,只出現在左面板列)不是被蓋住造成的**。【實測】換成證明屬於列的新取樣點後仍會出現
  *       (本機 4 輪 8 段中 4 段各有一個 160–167ms,一律是左面板列,每次都是「命中 = hover 後第一張幀」,也就是串流的第一張幀晚到);
  *       【實測】只把把手的 150ms 透明度過渡關掉(`transition:none`),3 輪 6 段 60 個樣本 0 個離群(最大 54ms);
- *       把手整個隱藏時同樣消失(E/repair 6 輪)。【推論,未證】新出現的把手在跑 150ms 淡入時,截圖串流的第一張幀
+ *       把手整個隱藏時同樣消失(6 輪)。【推論,未證】新出現的把手在跑 150ms 淡入時,截圖串流的第一張幀
  *       晚到約「150ms + 一格」,量到的是串流空窗、不是列的反應;為何只在左面板列發生不明。
  *       處理:不改產品、不在閘裡關掉過渡(那會改掉被量的東西);判定本來就用中位數,單一 160ms 只進最大值(門檻 600ms)。
- *   證據:scratchpad `im/W2/misc-controls.md`(本次各輪紀錄)、`im/E/repair.md` §1(隱藏把手的消融表)。
+ *   經過見 commit 166e66146(各輪原始紀錄沒進 repo)。
  *
  * **兩段情境**(第二段才是 user 回報的):
  *   A 靜止 hover:頁面靜止數秒後逐列 hover。
@@ -158,7 +157,7 @@ async function measure(build, { afterScroll, sabotage }) {
     }
     // 刻意的靜置期(--warmup-ms,兩種模式同一個):渲染完成與版面靜止已由 openStory 證明,這段**不是**「已渲染」的代理,
     // 是實驗條件(分辨離群值是迭代造成還是載入後固定時間的事件)
-    await sleep(WARMUP_MS)
+    await sleep(WARMUP_MS) // 固定等待:實驗條件(--warmup-ms)
   } catch (error) {
     // 開不起來:收掉這一輪的瀏覽器與伺服器,把儀器失效交給呼叫端(不回傳任何樣本 —— 空樣本會被讀成「沒變色」)
     await browser.close(); await server.stop()
@@ -178,8 +177,8 @@ async function measure(build, { afterScroll, sabotage }) {
   if (afterScroll) {
     // 甩一下再放手:主執行緒此時仍在補畫(user 回報的情境)
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    for (let i = 0; i < 30; i++) { await page.mouse.wheel(0, 200); await sleep(8) }
-    await sleep(120)
+    for (let i = 0; i < 30; i++) { await page.mouse.wheel(0, 200); await sleep(8) } // 固定等待:滾輪的輸入節奏
+    await sleep(120) // 固定等待:實驗條件:放手 120ms 後才開始(主執行緒此時還在補畫)
   }
 
   const samples = []
@@ -222,7 +221,7 @@ async function measure(build, { afterScroll, sabotage }) {
       : null
     // 先把指標移開這一列(移到表格上緣外),等畫面靜止,再存基準
     await page.mouse.move(box.x + box.width / 2, box.y - 20)
-    await sleep(260)
+    await sleep(260) // 固定等待:量測窗:靜置期的送幀間隔就在這一段裡量
     // **只留最後一張當基準,其餘丟掉**(2026-09-13)。下面只用得到「移動前的最後一張」與
     // 「`sentAt` 之後的那些」,但原本 `frames` 把每一張 screencast 的 base64 PNG 全留著
     // (16 取樣 × 每個等 260ms、60fps → 數百張全頁 PNG),搭配下方 `pngCache` 原本上限 400 張
@@ -244,7 +243,7 @@ async function measure(build, { afterScroll, sabotage }) {
       samples.push(NaN); blindness.push(isBlindSample({ owned: true, baseline: false })); unresolved.push(false)
       noBaseline.push(`k=${k}:靜置 260ms 內串流沒送任何幀,沒有基準可比`)
       pngCache.clear()
-      await sleep(120)
+      await sleep(120) // 固定等待:兩次取樣的間隔
       continue
     }
     const t0 = performance.timeOrigin + performance.now()
@@ -260,7 +259,7 @@ async function measure(build, { afterScroll, sabotage }) {
         const px = pixelAt(f.data, target.x, target.y)
         if (px && basePx && (Math.abs(px[0] - basePx[0]) + Math.abs(px[1] - basePx[1]) + Math.abs(px[2] - basePx[2])) > 12) { hit = f; break }
       }
-      if (!hit) await sleep(16)
+      if (!hit) await sleep(16) // 固定等待:輪詢間隔,等的是變色的那一幀
     }
     void t0
     const took = hit ? hit.ts - sentAt : NaN
@@ -294,7 +293,7 @@ async function measure(build, { afterScroll, sabotage }) {
     // 那必然在某個累積量觸發一次大型垃圾回收(當時據此推測是那個固定位置的離群值,已被推翻,見上)。
     // 一個取樣用完就整個清掉:跨取樣沒有任何重用價值(每次都是新的一批幀)。
     pngCache.clear()
-    await sleep(120)
+    await sleep(120) // 固定等待:兩次取樣的間隔
   }
   await cdp.send('Page.stopScreencast').catch(() => {})
   await browser.close(); await server.stop()

@@ -1,6 +1,6 @@
 // @internal — boolean 值展示符號 SSOT(view / readonly 態);consumer 用 Checkbox / Switch 不直用。
 // ── 消費的 SSOT ──
-// - lucide-react Check / X(DS icon canonical:成功/勾 = Check、關閉/否 = X,見 ui-development.md「Icon canonical」)
+// - lucide-react Check / X / Minus(部分勾選,同 checkbox-box.tsx 可改時的橫槓;DS icon canonical:成功/勾 = Check、關閉/否 = X,見 ui-development.md「Icon canonical」)
 // - components/Field/field-context.ts(FieldSize 型別 → icon 尺寸對齊 value 文字)
 // - tokens/color:text-foreground(展示值中性色,同 readonly value / 空值 canonical)
 //
@@ -10,19 +10,23 @@
 //   React-admin BooleanField https://marmelab.com/react-admin/BooleanField.html = TrueIcon / FalseIcon(預設 勾 / 叉)
 // 為何中性色不用紅叉綠勾:false = 「否」值本身,非「錯誤 / 被拒」;error / warning 是另一條 error token 通道,
 // 不靠此 glyph 表達。true/false 同色是本 DS 的選擇(React-admin 預設兩者同色;MUI X 是兩階中性灰)。(來源:https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/material/index.tsx#L799-L800 https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707)
-import { Check, X } from 'lucide-react'
+import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
  * @internal 布林值(勾 / 叉)的讀屏字 —— Checkbox / Switch 的 view 態(含 DataTable 唯讀布林格)共用這一份(2026-11-29,工作區 H9:
- * 修前兩個元件各寫死中文「是 / 否」,英文產品的讀屏也念「否」)。換字經 I18nProvider `boolean-value.true` / `boolean-value.false`;
+ * 修前兩個元件各寫死中文「是 / 否」,英文產品的讀屏也念「否」)。換字經 I18nProvider `boolean-value.true` / `boolean-value.false` / `boolean-value.mixed`(部分勾選,只有 Checkbox 有);
  * 使用端給的 `aria-label` 仍最優先(lib/i18n/README.md「Fallback chain」)。
  */
-export function useBooleanValueLabel(): (checked: boolean) => string {
+export type BooleanValue = boolean | 'indeterminate'
+
+export function useBooleanValueLabel(): (checked: BooleanValue) => string {
   const { t } = useI18n()
-  return (checked) => (checked
+  return (checked) => (checked === 'indeterminate'
+    ? t('boolean-value', 'mixed', '部分勾選') // i18n-allow: DS 預設讀屏字
+    : checked
     ? t('boolean-value', 'true', '是') // i18n-allow: DS 預設讀屏字
     : t('boolean-value', 'false', '否')) // i18n-allow: DS 預設讀屏字
 }
@@ -35,7 +39,7 @@ const booleanIconSize: Record<FieldSize, string> = {
 }
 
 /**
- * BooleanValueIcon — boolean 值的展示符號(true = Check 勾 / false = X 叉),中性 `text-foreground` 色。
+ * BooleanValueIcon — boolean 值的展示符號(true = Check 勾 / false = X 叉 / 'indeterminate' = Minus 橫槓),中性 `text-foreground` 色。
  * Checkbox / Switch 的 view + readonly 態、DataTable boolean cell(經 Checkbox)全消費此 SSOT。
  */
 export function BooleanValueIcon({
@@ -43,10 +47,10 @@ export function BooleanValueIcon({
   size = 'md',
   className,
 }: {
-  checked: boolean
+  checked: BooleanValue
   size?: FieldSize
   className?: string
 }) {
-  const Icon = checked ? Check : X
+  const Icon = checked === 'indeterminate' ? Minus : checked ? Check : X
   return <Icon aria-hidden className={cn(booleanIconSize[size], 'text-foreground', className)} />
 }

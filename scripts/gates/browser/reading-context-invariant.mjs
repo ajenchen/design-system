@@ -1,10 +1,10 @@
 #!/usr/bin/env node
+// @font-independent: Range 與字寬只用來找一格內容的左緣(離格子左緣的距離)與右緣(靠右的欄離格子右緣的距離);靠左排的左緣、靠右排的右緣都不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」 sha:6b9176b292db
- * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」 sha:2dbbf47560dd
- * @implements-reviewed 2026-12-10: 「editable 閘」段只改了 readonly 那一句的括號(BL-364 起 Field 裡寫原生 readOnly 也會變唯讀);本檔量的 editable={false} 對齊與 readonly 列都用 mode="readonly",判定不用改
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」 sha:d18a94d04eca
- * @implements-reviewed 2026-12-14: 這段改了自訂格截不截斷的判斷依據「看的是回傳值,不是 TanStack `flexRender` 的結果」(BL-512:cell 函式回傳字串 / 數字照純文字單行截斷),本檔量的是格內名字與說明之間的 2px 列高,與截斷無關,判定不用改
+ * @implements packages/design-system/src/components/Field/field.spec.md#閱讀情境 「跟一般輸入框同位置、同寬,不外伸;離標籤欄 12 | 左右各外伸 `--field-bleed`;標籤下緣 ↔ 框上緣 4(`gap-1`)」
+ * @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「每一列的值從同一條線開始,才掃得過去」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#editable 閘 「範圍裡只要有一個 InlineEdit,不能改的值**一律** `editable={false}`」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一之一、Cell 垂直對齊 + icon canonical 「**列高**:名字與說明之間 = `--item-gap-label-desc-scanning`(2px)」
  * @gate-contract
  *   保證: 閱讀情境(field.spec.md「閱讀情境」)畫出來照規格 —— 量像素、讀瀏覽器算好的值,不看 class(M32)。期望值一律從同一份建置讀
  *         (表單欄距 = 頁面上 calc(var(--spacing) * 3)、框內字線 = 頁面上解出來的 --field-bleed、三種標籤色 = 頁面上解出來的語意色),不寫死。
@@ -20,7 +20,7 @@
  *         S4  --field-border-width = 1px、--field-bleed = calc(框寬 + --field-px)、InlineEdit 垂直外伸與可編輯標題列讓位都讀 --field-bleed
  *         S5  用到 DataTableCellContent 的每個 .tsx(含範例與夾具):元素裡不寫死 text-fg-muted、不用 ItemContent(閱讀模式 14px)——
  *             格裡的說明行 = caption 12 + fg-secondary(第二行用 description;會換行的提示照它手寫;2026-12-04)
- *         瀏覽器段(真實情境「閱讀情境:工作項目與行事曆事件詳情」+ 邊界「閱讀情境驗證」,淺 / 深 × 不指定 / sm / md):
+ *         瀏覽器段(真實情境「閱讀情境:標籤在左與標籤在上」+ 邊界「閱讀情境驗證」,淺 / 深 × 不指定 / sm / md):
  *         G1  值線:閱讀範圍每一列靜止時第一個看得見的東西(字用 DOM 文字範圍、不用字形墨跡;輸入框用內容盒)
  *             標籤在左 = 控件欄左緣 + --field-bleed(框內字線),標籤在上 = 標籤左緣,±0.5;文字列進編輯後字的位置不變 ±0.5(零跳)。
  *             InlineEdit 各範例裡的 Field 也量(取代手動探針 probe-inline-edit-align.mjs 第一組);
@@ -67,6 +67,9 @@
  *                 (RV / LKV)都量;readonly 列(kind=readonly)不量對齊、也不進 G1(代價照規格寫明:標籤在上時離標籤左緣 --field-bleed)
  *             (c) ⓘ 路(產品自己提醒):夾具裡標籤帶 info 的鎖定列 —— ⓘ 在、讀屏名稱非空、鎖定的值裡沒有可聚焦的東西;
  *                 焦點放在上一列能改的值、真按 Tab → 焦點落在這一列的 ⓘ(跳過鎖定的值),浮出的說明 = ⓘ 的讀屏名稱
+ *         G12 標籤欄寬(field-group.spec.md「標籤欄寬」):給了 labelWidth 的組 = 那個寬(RH / ONE / WRAP / LK / FH);
+ *             沒給的組(AU 閱讀情境、AF 一般表單)整組同寬,寬 = 最長的標籤,不截短也不蓋到值(共用的組沒有上限;上限由用的元件自己定,行事曆見 calendar-month 的 DT-lang-*)
+ *             (組、列、組裡其他東西自己寫了排法時照一般直欄:field-view-font-size-invariant.mjs 的原始碼段 field-columns)
  *   紅: --selftest 逐一注入(每個都必須讓預期的格紅;清單與預期紅的格 = 下方 STATIC_MUTANTS / MUTANTS,本段不寫個數):
  *       靜態段(裸 border、補位寫死、屬性名不同、判斷寫兩處、field.css 兩條判斷不一致、bleed 公式、標題讓位讀 --field-px、
  *       內縮那條也認純顯示、標籤那條漏了不在組裡的純顯示、純顯示的判斷多寫一份在 field.tsx、檢視態按鈕那條改認範圍、按鈕記號改名),
@@ -92,6 +95,7 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
   INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, parkPointer, requireFreshStorybookBuild, requireStorybookBuild, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
@@ -122,7 +126,7 @@ const COMPENSATION = [
 const STATIC_FILES = [...new Set([...FRAME_FILES, ...COMPENSATION.map((c) => c.file),
   `${DS}/components/Field/field.tsx`, `${DS}/components/Field/field-context.ts`, `${DS}/components/Field/field.css`, `${DS}/styles/tokens.css`,
   `${DS}/patterns/overlay-surface/overlay-surface.tsx`])]
-const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
+const codeOf = (files, file) => maskComments(files.get(file) ?? '', { path: file })
 /** 讀樹裡所有 .tsx / .ts / .css(S3 判斷只住一處用;stories / 測試不算) */
 function scanSources(dir = path.join(REPO, DS), out = new Map()) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -138,14 +142,14 @@ function staticChecks(files) {
   const put = (id, ok, detail) => out.push({ id, ok, detail })
   // B1 裸寬度的 border
   for (const file of FRAME_FILES) {
-    const code = stripComments(files.get(file) ?? '')
+    const code = codeOf(files, file)
     const hits = [...code.matchAll(/(?<=['"`\s:!])border(?:-[xytrbl])?(?:-(?:px|0|2|4|8))?(?=['"`\s,\]])/g)].map((m) => m[0])
     const arbitrary = [...code.matchAll(/(?<=['"`\s:!])border(?:-[xytrbl])?-\[(?!length:var\(--field-border-width\)\])[^\]]*\]/g)].map((m) => m[0])
     put(`B1:${path.basename(file)}`, hits.length + arbitrary.length === 0, hits.length + arbitrary.length ? `寫死寬度的 border:${[...hits, ...arbitrary].join(' / ')}(改讀 border-[length:var(--field-border-width)])` : '框寬都讀 --field-border-width')
   }
   // B2 框寬補位寫死
   for (const c of COMPENSATION) {
-    const n = [...stripComments(files.get(c.file) ?? '').matchAll(c.re)].length
+    const n = [...codeOf(files, c.file).matchAll(c.re)].length
     put(`B2:${path.basename(c.file)}`, n === 0, n ? `${c.what} ${n} 處(改讀 --field-border-width)` : '讀 --field-border-width')
   }
   // S2 屬性名兩邊同名
@@ -155,7 +159,7 @@ function staticChecks(files) {
     attr ? `field-context.ts 記號 ${attr};field.tsx 內縮規則${fieldTsx.includes(`[&_[${attr}]]`) ? '同名' : '不同名'}` : '找不到 FIELD_FRAMELESS_VALUE_ATTR')
   // 檢視態按鈕(2026-11-26 C9):Button 掛的記號(field-context.ts)= field.css 那條認的記號
   const actionAttr = (files.get(`${DS}/components/Field/field-context.ts`) ?? '').match(/FIELD_FRAMELESS_ACTION_ATTR = '([^']+)'/)?.[1]
-  const fieldCssSrc = stripComments(files.get(`${DS}/components/Field/field.css`) ?? '')
+  const fieldCssSrc = codeOf(files, `${DS}/components/Field/field.css`)
   put('S2:沒有框的按鈕記號同名', Boolean(actionAttr) && fieldCssSrc.includes(`[data-field-slot="control"] > [${actionAttr}]`),
     actionAttr ? `field-context.ts 記號 ${actionAttr};field.css 檢視態按鈕那條${fieldCssSrc.includes(`> [${actionAttr}]`) ? '同名' : '不同名'}` : '找不到 FIELD_FRAMELESS_ACTION_ATTR')
   // S3 判斷只住一處 + 進彙總檔。field.css 的效果分兩條規則寫在讀者身上(標籤 / 沒有框的值,理由在該檔檔頭),
@@ -166,7 +170,7 @@ function staticChecks(files) {
   const VIEW_JUDGES = ['[data-field-scope]:has([data-field-orientation][data-field-mode="view"])', '[data-field-scope][data-field-mode="view"]']
   const LABEL_JUDGES = [JUDGE, ...VIEW_JUDGES]
   const owner = `${DS}/components/Field/field.css`
-  const judged = [...stripComments(files.get(owner) ?? '').matchAll(/([^{}]+)\{[^{}]*\}/g)]
+  const judged = [...codeOf(files, owner).matchAll(/([^{}]+)\{[^{}]*\}/g)]
     .flatMap((m) => m[1].split(',').map((s) => s.trim())).filter((s) => /data-field-(?:reading|mode)/.test(s))
   const opens = (s, judges) => judges.some((j) => s.startsWith(`${j} `))
   const labelSel = judged.filter((s) => s.endsWith('[data-field-slot="label"]'))
@@ -187,7 +191,7 @@ function staticChecks(files) {
     ...(actionSel.includes(ACTION_JUDGE) ? [] : [`檢視態按鈕那條缺「${ACTION_JUDGE}」`]),
   ]
   const elsewhere = [...files].filter(([f, src]) => f !== owner && !f.startsWith(CELL_KEY)
-    && /(:has\(\[data-field-reading|has-\[\[data-field-reading|:has\(\[data-field-scope|:has\(\[data-field-orientation\]\[data-field-mode|has-\[\[data-field-orientation\]\[data-field-mode|\[data-field-scope\]\[data-field-mode)/.test(stripComments(src))).map(([f]) => f)
+    && /(:has\(\[data-field-reading|has-\[\[data-field-reading|:has\(\[data-field-scope|:has\(\[data-field-orientation\]\[data-field-mode|has-\[\[data-field-orientation\]\[data-field-mode|\[data-field-scope\]\[data-field-mode)/.test(maskComments(src, { path: f }))).map(([f]) => f)
   const aggregated = (files.get(`${DS}/styles/tokens.css`) ?? '').includes("@import './../components/Field/field.css';")
   put('S3:判斷只住 field.css', judged.length > 0 && drift.length === 0 && missing.length === 0 && elsewhere.length === 0 && aggregated,
     `field.css 用到判斷的選擇器 ${judged.length} 條${drift.length ? `,其中開頭不是允許的判斷:${drift.join(' / ')}` : '(標籤那條 = 就地編輯 + 純顯示、內縮那條 = 只有就地編輯、檢視態按鈕那條 = 這一個 Field 自己是純顯示)'}${missing.length ? `;${missing.join(';')}` : ''};別處 ${elsewhere.length ? elsewhere.join(', ') : '0'};彙總檔${aggregated ? '有' : '沒有'}匯入`)
@@ -204,7 +208,7 @@ function staticChecks(files) {
   put('S4:token 公式與讀者', s4.length === 0, s4.length ? s4.join(';') : '框寬 1px、bleed = 框寬 + 內距、外伸與標題讓位都讀 bleed')
   // S5 DataTableCellContent 裡的第二行說明 = caption 12px + fg-secondary(2026-12-04;字色出自 user「cell內的說明文字的顏色有符合 ssot 嗎？…應該都是 secondary」,
   // 字級出自 user 看過前後對照圖後的「只改顏色，字維持 12px」;data-table.spec.md「十一之一」):
-  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md:92-97 fg-muted 只給 placeholder / caption / 弱化圖示);
+  // (a) 不寫死 text-fg-muted(item-anatomy.spec.md「兩種閱讀模式」Description 顏色 = fg-secondary;color.spec.md「文字 / Icon 層級」fg-muted 只給 placeholder / caption / 弱化圖示);
   // (b) 不在格裡另放 item-anatomy 的 ItemContent —— 它預設閱讀模式,說明行 14px;格裡的兩行字由 DataTableCellContent 自己用 ItemContent 快速找畫
   //     (BL-409,2026-12-10;data-table.tsx 不在本段範圍,由瀏覽器段 G10 量)。
   // 兩行字用 `description`;會換行的產品提示(description 單行截斷)照 description 的字級字色與間距 token 手寫
@@ -218,7 +222,7 @@ function staticChecks(files) {
       const close = src.indexOf('</DataTableCellContent>', m.index)
       const next = src.indexOf('<DataTableCellContent', m.index + 1)
       const end = close >= 0 && (next < 0 || close < next) ? close : next < 0 ? m.index + 400 : next
-      const body = stripComments(src.slice(m.index, end))
+      const body = maskComments(src, { path: key }).slice(m.index, end)
       const why = [/\btext-fg-muted\b/.test(body) && '寫死 text-fg-muted', /<ItemContent\b/.test(body) && '用 ItemContent(閱讀模式 14px)'].filter(Boolean)
       if (why.length) cellHits.push(`${key.slice(CELL_KEY.length)}:${src.slice(0, m.index).split('\n').length} ${why.join('、')}`)
     }
@@ -247,12 +251,14 @@ function runStatic() {
   return { files, rows: staticChecks(files) }
 }
 const STATIC_MUTANTS = [
-  { name: '欄位框寫回裸 border', expect: 'B1:field-wrapper.tsx', file: `${DS}/components/Field/field-wrapper.tsx`, from: "'bg-surface border-[length:var(--field-border-width)] border-border'", to: "'bg-surface border border-border'" },
+  { name: '欄位框寫回裸 border', expect: 'B1:field-wrapper.tsx', file: `${DS}/components/Field/field-wrapper.tsx`, from: "'border-[length:var(--field-border-width)] border-border'", to: "'border border-border'" },
   { name: 'InlineEdit 命中區寫回 -inset-px', expect: 'B2:inline-edit.tsx', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: '-inset-[var(--field-border-width)]', to: '-inset-px' },
   { name: 'DataTable 第一行盒的框寬寫回 2px', expect: 'B2:data-table.css', file: `${DS}/components/DataTable/data-table.css`, from: '--table-first-line: calc(1lh + 2 * var(--field-border-width));', to: '--table-first-line: calc(1lh + 2px);' },
   { name: '--field-control-py-md 寫回 − 1px', expect: 'B2:uiSize.css', file: `${DS}/tokens/uiSize/uiSize.css`, from: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - var(--field-border-width));', to: '--field-control-py-md: calc((var(--field-height-md) - 1lh) / 2 - 1px);' },
   { name: '內縮規則的屬性名跟記號不同名', expect: 'S2:沒有框的值記號同名', file: `${DS}/components/Field/field.tsx`, from: '[&_[data-field-frameless-value]]', to: '[&_[data-field-frameless]]' },
   { name: '判斷多寫一份在 InlineEdit', expect: 'S3:判斷只住 field.css', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: "'relative flex min-w-0 rounded-md", to: "'[[data-field-scope]:has([data-field-reading])_&]:text-fg-secondary relative flex min-w-0 rounded-md" },
+  // 2026-12-22(BL-817 同族):註解記號在字串裡、違規在後面照抓(以前從 'image/*' 剝到下一個註解結尾,多寫的那一份看不到)
+  { name: '判斷多寫一份,前面有帶註解記號的字串', expect: 'S3:判斷只住 field.css', file: `${DS}/components/InlineEdit/inline-edit.tsx`, from: "'relative flex min-w-0 rounded-md", to: "'image/*', '[[data-field-scope]:has([data-field-reading])_&]:px-0', /* 說明 */ 'relative flex min-w-0 rounded-md" },
   { name: 'field.css 兩條規則的判斷不一致(只改了沒有框的值那一條)', expect: 'S3:判斷只住 field.css', file: `${DS}/components/Field/field.css`, from: '[data-field-scope]:has([data-field-reading]) [data-field-frameless-value]', to: '[data-field-scope]:has([data-field-reading][data-editing="false"]) [data-field-frameless-value]' },
   // 2026-11-26 純顯示進閱讀情境(只動標籤色):內縮那條不准認純顯示、標籤那條三句判斷缺一不可、純顯示的判斷也只住 field.css
   { name: '內縮那條也認純顯示(純顯示的開關 / 勾選框被推到框內字線)', expect: 'S3:判斷只住 field.css', file: `${DS}/components/Field/field.css`,
@@ -427,6 +433,15 @@ const PROBE = (titleSlotClass) => {
     const out = { fg: at('var(--foreground)'), fgSecondary: at('var(--fg-secondary)'), fgDisabled: at('var(--fg-disabled)') }
     s.remove(); return out
   }
+  // 標籤欄(G12):標籤不換行時要多寬(複製一份量,不動畫面)、字畫到哪、有沒有被切
+  const labelBox = (f, label) => {
+    const range = document.createRange(); range.selectNodeContents(label)
+    const lines = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1)
+    const copy = label.cloneNode(true); copy.removeAttribute('id'); copy.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;white-space:nowrap'
+    f.append(copy); const natural = copy.getBoundingClientRect().width; copy.remove()
+    const cut = [label, ...label.querySelectorAll('*')].some((el) => { const cs = getComputedStyle(el); return cs.textOverflow === 'ellipsis' || (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) })
+    return { natural, textRight: Math.max(...lines.map((r) => r.right)), cut }
+  }
   const rows = [...document.querySelectorAll('[data-reading-set] [data-probe][data-kind]')].map((f) => {
     const label = f.querySelector(':scope > [data-field-slot="label"]')
     const slot = f.querySelector('[data-field-slot="control"]')
@@ -443,6 +458,7 @@ const PROBE = (titleSlotClass) => {
       // readonly 列真的是唯讀(控件外框 data-field-mode="readonly"):夾具寫 mode="readonly";BL-364 前在 Field 裡只寫原生 readOnly 會輸給 Field 的預設 edit、畫成可編輯框
       readonlyResolved: f.dataset.kind === 'readonly' ? Boolean(slot?.querySelector('[data-field-mode="readonly"]')) : null,
       label: label ? { ...rect(label), color: getComputedStyle(label).color } : null,
+      labelBox: label && f.dataset.fieldOrientation === 'horizontal' ? labelBox(f, label) : null,
       expect: label ? themedColors(label) : null, nestedTheme,
       slot: slot ? rect(slot) : null,
       valueLeft: slot ? firstVisible(slot, f.dataset.kind) : null,
@@ -504,8 +520,11 @@ function diffBounds(a, b, clip, scale = 2) {
 }
 
 // LK / LKV(2026-12-08 BL-355,取代原本的停用列 DIS):不能改的值 —— editable={false} 的文字與開關、標籤旁 ⓘ、一列 readonly
-const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'LK', 'LKV']
-const FORM = ['FH', 'FV']
+const READING = ['RH', 'RV', 'ONE', 'WRAP', 'N2', 'S1', 'LK', 'LKV', 'AU']
+const FORM = ['FH', 'FV', 'AF']
+// G12 標籤欄:給了 labelWidth 的組(夾具與真實情境都寫 112;N2 的內層組自己沒給,不列)、沒給的組
+const FIXED_LABEL = { sets: ['RH', 'ONE', 'WRAP', 'LK', 'FH'], px: 112 }
+const AUTO_LABEL = ['AU', 'AF']
 // Field 層純顯示的組(閱讀情境只動標籤色;不進 READING —— 值線、同組同高是就地編輯的效果,純顯示不套)
 const VIEW_GROUP = ['VG']
 const RUNS = [
@@ -601,6 +620,23 @@ function judgeStatic(p, run, { only = null } = {}) {
     }
     if (REPORT) for (const r of reading.filter((x) => x.kind === 'readonly')) {
       report.push({ run: tag, set: r.set, row: r.probe.split(':')[1], kind: r.kind, state: '一般(readonly 代價,不判)', valueLine: r.valueLeft - line(r), height: r.slot.height })
+    }
+  }
+  // G12 標籤欄(field-group.spec.md「標籤欄寬」):給了 labelWidth 就是那個寬;沒給 = 整組同寬、寬 = 最長的標籤,不截短
+  if (want('G12')) {
+    const column = (r) => r.slot.left - r.label.left - r.columnGap
+    for (const set of FIXED_LABEL.sets) {
+      const mine = rows.filter((r) => r.set === set)
+      if (mine.length) check(`G12:給了寬:${set}`, mine.every((r) => near(column(r), FIXED_LABEL.px) && near(r.columnGap, refs.formGap)), `${tag} 標籤欄 ${[...new Set(mine.map((r) => f2(column(r))))].join(' / ')}(寫的是 ${FIXED_LABEL.px})`)
+    }
+    for (const set of AUTO_LABEL) {
+      const mine = rows.filter((r) => r.set === set)
+      if (!mine.length) continue
+      const widest = Math.max(...mine.map((r) => r.labelBox.natural))
+      check(`G12:等寬:${set}`, mine.every((r) => near(r.slot.left, mine[0].slot.left)), `${tag} 控件左緣 ${mine.map((r) => f2(r.slot.left)).join(' / ')}(規格:同一條線)`)
+      check(`G12:最長:${set}`, mine.every((r) => near(column(r), widest, 1)), `${tag} 標籤欄 ${[...new Set(mine.map((r) => f2(column(r))))].join(' / ')}(最長的標籤 ${f2(widest)})`)
+      const cut = mine.filter((r) => r.labelBox.cut || r.labelBox.textRight > r.slot.left - r.columnGap + 0.5)
+      check(`G12:不截短:${set}`, cut.length === 0, `${tag} 被切或超出標籤欄的:${cut.map((r) => r.probe).join('、') || '無'}`)
     }
   }
   if (want('G9')) {
@@ -1125,7 +1161,7 @@ async function tableEdit(column, tag) {
     await page.mouse.click(at.alignRight ? at.box.left + 4 : at.box.right - 4, midY)
   }
   let m = null
-  for (let i = 0; i < 30 && !m?.editing; i++) { if (i) await page.waitForTimeout(100); m = await page.evaluate(TABLE_PROBE, { column }) }
+  for (const end = Date.now() + 10_000; ;) { m = await page.evaluate(TABLE_PROBE, { column }); if (m?.editing || Date.now() > end) break; await page.waitForTimeout(50) } // 固定等待:輪詢間隔,等的是「進了編輯」
   if (!m?.editing) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 點了沒進編輯` }); await parkPointer(page); return null }
   await settle()
   m = await page.evaluate(TABLE_PROBE, { column })
@@ -1133,7 +1169,7 @@ async function tableEdit(column, tag) {
   let out = false
   for (let i = 0; i < 3 && !out; i++) {
     await page.keyboard.press('Escape')
-    for (let k = 0; k < 10 && !out; k++) { await page.waitForTimeout(50); out = !(await page.evaluate(TABLE_PROBE, { column }))?.editing }
+    for (const end = Date.now() + 3_000; !out && Date.now() < end;) { await page.waitForTimeout(50); out = !(await page.evaluate(TABLE_PROBE, { column }))?.editing } // 固定等待:輪詢間隔,等的是「離開編輯」
   }
   await parkPointer(page)
   if (!out) { instrumentFails.push({ cell: `G7 編輯:${column}`, detail: `${tag} 按 Esc 三下沒回到靜止` }); return null }
@@ -1219,6 +1255,14 @@ BLOCKS.cellText = async ({ css = null, themes = ['light', 'dark'] } = {}) => {
 // ── 對照組 ──────────────────────────────────────────────────────────────────
 const ONE_RUN = [{ theme: 'light', size: 'unset' }]
 const MUTANTS = [
+  { name: '標籤欄拿掉全組等寬(每列照自己的標籤)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:等寬:AU', 'G12:等寬:AF'], greenToo: ['G12:給了寬:RH', 'G12:給了寬:FH'],
+    css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; }' },
+  { name: '標籤欄比最長的標籤窄(字蓋到值上)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:最長:AU', 'G12:不截短:AF'], greenToo: ['G12:等寬:AU', 'G12:等寬:AF'],
+    css: ':is([data-reading-set="AU"], [data-reading-set="AF"]) [data-field-orientation="horizontal"] { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) !important; } [data-reading-set="AF"] [data-field-slot="label"] { white-space: nowrap; }' },
+  { name: '標籤改成放不下就截短', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:不截短:AU'], greenToo: ['G12:等寬:AU'],
+    css: '[data-reading-set] [data-field-slot="label"] { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }' },
+  { name: '給了 labelWidth 的組也改成自動寬', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:給了寬:RH', 'G12:給了寬:FH'], greenToo: ['G12:等寬:AF'],
+    css: ':is([data-reading-set="RH"], [data-reading-set="FH"]) [data-field-orientation="horizontal"] { grid-template-columns: 90px minmax(0, 1fr) !important; }' },
   { name: '某一列的字推 4px(只有那一列紅)', block: 'statics', only: ['G1'], runs: ONE_RUN, expect: ['G1:RH:摘要'], onlyRed: ['G1:RH:摘要'],
     css: '[data-probe="RH:摘要"] [data-editing="false"] > :not(button) { padding-left: calc(var(--field-px) + 4px) !important; }' },
   { name: '垂直外伸改回 12(只抵內距、漏了框)', block: 'statics', only: ['G1'], runs: ONE_RUN, expect: ['G1:RV:地點', 'G1:RV:類別', 'G1:S1:標題'],

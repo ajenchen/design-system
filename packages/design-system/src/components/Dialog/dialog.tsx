@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Slot } from "@radix-ui/react-slot"
@@ -12,12 +11,17 @@ import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
-import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /**
@@ -61,7 +65,7 @@ const Dialog = ({ persistentElements, modal, ...props }: DialogRootProps) => (
 )
 Dialog.displayName = 'Dialog'
 const DialogTrigger = DialogPrimitive.Trigger
-const DialogPortal = DialogPrimitive.Portal
+const DialogPortal = createOverlayPortal(DialogPrimitive.Portal)
 const DialogClose = DialogPrimitive.Close
 
 // Modal 與 viewport 四邊的最小間距(MODAL_VIEWPORT_INSET)與 modal 可用高(MODAL_AVAILABLE_HEIGHT)住 tokens/elevation/overlay-geometry.ts
@@ -79,7 +83,7 @@ type DialogWidthTier = keyof typeof DIALOG_WIDTH_TIERS
 const DIALOG_BLOCK_WIDTH = '100%'
 // 所在區塊的高(min(100svh, 100%))住 overlay-geometry.ts 的 MODAL_AVAILABLE_HEIGHT(2026-11-24 起;理由同上,也寫在那邊)。
 // 並存捲動鎖的「沒有 shards」:同一個參照,預設路徑的 effect 設回它時 React 會 bail out,不多一次 render。
-const NO_SCROLL_SHARDS: Array<{ current: Element }> = []
+const NO_SCROLL_SHARDS: Array<React.RefObject<Element>> = []
 
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
@@ -87,6 +91,9 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點:styles/base.css 認這個標記、不讓 body 變成點不到
+    //(lib/overlay-modal-mask.ts;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」,2026-12-16 BL-481)
+    {...modalMaskProps}
     className={cn(
       "fixed inset-0 z-50 bg-overlay",
       // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
@@ -124,7 +131,7 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
    *
    * **怎麼選(判準是時間維度,不是當下看起來幾行)**:
    * 從開啟到關閉這段期間,內容高度**會不會因為使用者的操作與互動而改變**?
-   * 會 → `'fill'`(異步載入、展開區塊、可增減的清單);不會 → `'hug'`(確認框、短表單、固定文案)。
+   * 會 → `'fill'`;不會 → `'hug'`(各有哪些情況:`dialog.spec.md`「高度軸」)。
    * 理由:隨內容長高的浮層一旦內容變高變矮,整個對話框會上下跳動,體驗很差 —— 先把可用高度穩定下來,
    * 讓 body 自己捲,外框就不動了。
    *
@@ -145,13 +152,13 @@ interface DialogContentProps extends Omit<React.ComponentPropsWithoutRef<typeof 
    * 其餘一切被抑制(原生 `inert`,不支援時退回 `aria-hidden`)。不傳 = 行為與過去完全相同。
    *
    * 為什麼是「節點清單」而不是 `modality: 'partial'`:`partial` 不說「對誰部分」就沒有意義
-   * (跨模型審查 2026-09-08 的指正)。世界級前例是 Chakra 的 `persistentElements`。
+   * (跨模型審查 2026-09-08 的指正)。
    *
    * **本元件不認識 agent**:誰要保留由呼叫端決定,DS 元件不被產品概念汙染。
    * 用途來自 agent 原則 v14 條 A/B(有 URL 的內容與 agent 並列可操作),
    * 但契約本身對任何「常駐區域」都成立。
    *
-   * ⚠️ 傳了它就必須同時把 `Dialog`(Root)設 `modal={false}` ——
+   * 一般寫法是傳在 `Dialog`(Root),Root 會自動走 `modal={false}`;只有直接傳在 DialogContent 時才要自己把 Root 設 `modal={false}` ——
    * Radix 的 modal 分支寫死 `hideOthers(content)` 只保留 content、且無法傳白名單,
    * 兩者並用會互相打架。
    */
@@ -208,13 +215,14 @@ const DialogContent = React.forwardRef<
   // 沒傳 persistentElements 時 shards 恆為同一個空陣列、不掛 RemoveScroll,預設路徑一個位元不變(Radix 自己已鎖)。
   // `removeScrollBar` 保留預設 true,與一般 modal 同款:body 有捲軸時拿掉並以 padding 補寬防跳版;並排佈局 body 沒捲軸 → gap 0,
   // 開關對話框常駐區 0px 位移(閘量)。
-  // **限制**:常駐區自己 portal 到 body 的非模態浮層不在 shards 裡,滾輪會被擋 —— 與已裝版本 Radix 在一般 modal 裡開 Popover 同款限制。
+  // 常駐區自己開出來的浮層(下拉清單)portal 到 body,由 keptOverlayShard 在每次滾輪 / 觸控當下認出來,同樣是 shard。
   // 閘:scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs(舞台空白處合成滾輪 scrollTop 不變 / 常駐區清單會動 / 一般 modal 照舊鎖;--selftest 在頁面上拆掉鎖必紅)。
-  const [scrollShards, setScrollShards] = React.useState<Array<{ current: Element }>>(NO_SCROLL_SHARDS)
+  const keptOverlayShard = useKeptOverlayShard(!!contentEl, persistentElements)
+  const [scrollShards, setScrollShards] = React.useState(NO_SCROLL_SHARDS)
   React.useEffect(() => {
     if (!persistentElements || !contentEl) { setScrollShards(NO_SCROLL_SHARDS); return }
-    setScrollShards(persistentElements().map((current) => ({ current })))
-  }, [persistentElements, contentEl])
+    setScrollShards([...persistentElements().map((current) => ({ current })), keptOverlayShard])
+  }, [persistentElements, contentEl, keptOverlayShard])
 
   // 非模態分支會在「互動或焦點跑到框外」時 dismiss(`DialogContentNonModal` 追蹤
   // `hasInteractedOutsideRef`)。並存的時候這正好會反咬:**把焦點移進常駐區域就等於框外互動**,
@@ -307,22 +315,20 @@ const DialogContent = React.forwardRef<
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus):直接呼叫 `exitFocus.ref(node)` 是物件方法呼叫,
   // react-hooks/exhaustive-deps 要整個 exitFocus 進相依(check:react-hooks 紅);取出來的函式就是同一個參照,行為不變
   const attachExitFocus = exitFocus.ref
-  const composedRef = React.useCallback((node: HTMLDivElement | null) => {
+  const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
     if (modal) attachExitFocus(node)
-    if (typeof ref === 'function') ref(node)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, modal, attachExitFocus])
+  }, [modal, attachExitFocus]), ref)
 
   const content = (
     <DialogPrimitive.Content
       ref={composedRef}
       // Density:**全繼承 page**(layout-space + ui-size 都不自鎖)。2026-06-16 定論(撤回本 session 一度加的
       // data-layout-space="lg"):density.spec 第 10 行親自定義 layout-space 管「dialog body padding」——
-      // Dialog 鎖死它 = override 自家 dial 對它點名要管的對象失效 = 自相矛盾。有同類 padding-density dial 的
-      // 世界級(SAP Fiori syncStyleClass / AWS Cloudscape「all view types」)都讓 modal 跟 page dial 走、不鎖固定 tier。
+      // Dialog 鎖死它 = override 自家 dial 對它點名要管的對象失效 = 自相矛盾。
+      // 所以 modal 跟 page dial 走、不鎖固定 tier。
       // 效果:md page → body px-loose 16 / header py-tight 12(header 48);lg page → 24 / 16(header 56),隨 page。
-      // 「modal 要寬鬆」需求在 lg 階自然滿足(Polaris modal 16 = 世界級下限,證明 md 16 合格);「button 不撐高
+      // 「modal 要寬鬆」需求在 lg 階自然滿足;「button 不撐高
       // header」由 ui-size 繼承 page 解決(button=page sm),與 layout-space 鎖不鎖無關 → 故不需鎖。
       // data-dialog-height:高度軸給樣式認(layoutSpace.css:hug 的主體只放一個 Empty → 上下各 bottom;fill 照舊置中 —— empty.spec.md「垂直定位」判準第 1 條)
       data-dialog-height={height}
@@ -335,7 +341,7 @@ const DialogContent = React.forwardRef<
         persistentElements ? "fixed left-1/2 top-1/2 z-40 w-full -translate-x-1/2 -translate-y-1/2"
                            : "fixed left-1/2 top-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2",
         // `overflow-hidden min-h-0` 是 overlay-surface primitive 明文要求的父層契約
-        // (`overlay-surface.tsx:174-176` 逐字:「parent(PopoverContent / HoverCardContent /
+        // (`overlay-surface.tsx#SurfaceBody` 逐字:「parent(PopoverContent / HoverCardContent /
         // Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」)。Popover/HoverCard 一直有,
         // Dialog 與 Sheet 漏了 → 視窗變矮時內容直接畫到圓角容器外面(2026-09-12 user 截圖)。
         // 少了 min-h-0,dialog 自己在 flex 容器裡也收縮不到 max-height 以下。包著主體的中間層(例:標頭內含分頁的 <Tabs>)也要撐滿:那一層撐滿,DialogBody 的 flex-1 才吃得到剩下的高 —— 修前 fill 高度的分頁對話框主體只有內容高、頁尾浮在中間、下面一截空白,只放一個 Empty 也置中不了(2026-12-01 BL-151;dialog.spec.md「父層契約」)
@@ -345,10 +351,11 @@ const DialogContent = React.forwardRef<
         "outline-none",
         // 進出場 = 從中心淡入 + 輕微縮放,**不位移**(dialog.spec.md「動畫」段;何時播 / 時長 / 曲線 / 收尾 / reduced-motion 由
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
-        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `slide-in-from-left-1/2 slide-in-from-top-[48%]`
+        // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `「slide-in-from-left-1/2」 「slide-in-from-top-[48%]」`
+        // (https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/dialog.tsx#L41)
         // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
-        // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。shadcn v4 版本已把這兩組 class 拿掉。
+        // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
         // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
         surfaceMotion, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
@@ -364,16 +371,21 @@ const DialogContent = React.forwardRef<
       }}
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
+      // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
+        : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? guardOutside.onInteractOutside) })}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
-      //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;其餘照舊關閉
-      onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentEl)}
+      //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
+      {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
     >
       {/* consumer 自己指定 aria-describedby(確認框把 body 裡的後果句綁成說明;dialog.spec.md「A11y 預設」)時,Radix 仍去找它自己的說明 id:
           @radix-ui/react-dialog 1.1.15 dist/index.mjs DescriptionWarning —— 內容上有 aria-describedby、而 context.descriptionId 的元素不在 → console.warn
           「Missing `Description`」(誤報;2026-11-27 overlay-story-contract R7 實量到)。放一個 hidden 的空 Description 佔住那個 id:不被任何 aria-describedby
           指到(consumer 的值蓋過 Radix 的預設)、hidden 不佔版面也不進無障礙樹;consumer 沒指定時不放(那時照 lib/overlay-description.ts 的判斷) */}
       {props['aria-describedby'] != null && <DialogPrimitive.Description hidden />}
-      <DescriptionPresenceContext.Provider value={descriptionPresence.register}>{children}</DescriptionPresenceContext.Provider>
+      {/* 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往對話框裡傳:對話框是 md(overlay-chrome-sizing.spec.md「Size canonical」;field-context.ts FieldSurfaceSizeBoundary) */}
+      <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
     </DialogPrimitive.Content>
   )
 
@@ -465,12 +477,11 @@ DialogHeader.displayName = "DialogHeader"
 // 不再提供 `flush` variant(2026-05-01 移除,先前曾叫 `variant="list"`)。
 // **canonical pattern** = `className="!px-0"` 撤掉左右 chrome padding + 清單(`Command` 根傳 `gutter="surface"`:列的左右內距在容器設一次,
 // 單列不寫 className 改內距;CommandList 自帶 unbounded 標記)。上下由容器自己判:清單在最前面 → 頂 0、在最後面 → 底 0
-// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 !pt-0 / !pb-0)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
+// (layoutSpace.css;2026-11-27 起頂部也自判,不再寫 「!pt-0」 / 「!pb-0」)。規則住 overlay-surface.spec.md「List-as-region in overlay body」,
 // 範例 = dialog.stories.tsx「選擇標籤」(2026-12-11 前這裡的範例把 px-loose rounded-md 寫在單列 MenuItem,BL-410 同族)。
 // **rationale**:flush 只為 list-only body 省一行 className,但 (a) 多一個 row(search / banner)
 // 就破功 → 保留 chrome padding 反而更穩,(b) 加新 variant 不解決底層脆弱(consumer 仍要管 list py
-// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。世界級主流(Material/Atlassian/Mantine/
-// shadcn)無 universal LayoutBody flush variant,Polaris flush API 只用於極窄 scope。
+// 與列的左右內距),反而把 1 個 surface decision 拆兩 API。
 // 詳 `tokens/layoutSpace/layoutSpace.spec.md`「List-as-region in overlay body」節
 // `className` forward 到 **inner content div**(非外層 ScrollArea wrapper)——
 // consumer `<DialogBody className="flex flex-col gap-X">` 期望作用於 children 排列;
@@ -481,7 +492,8 @@ const DialogBody = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   // fillY + 內層 min-h-full(2026-11-27 H10):內層至少撐滿主體可視高(仍是 block,內容從頂端排、捲動量不變);只放一個 Empty 時 layoutSpace.css 讓它在可視區正中
   <ScrollArea fillX fillY ref={ref} data-dialog-body className="flex-1 min-h-0" {...props}>
-    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)]", className)}>
+    {/* [--width-container-px:0px]:這一層已給兩側 loose,裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630) */}
+    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)] [--width-container-px:0px]", className)}>
       {children}
     </div>
   </ScrollArea>
@@ -497,12 +509,14 @@ DialogFooter.displayName = "DialogFooter"
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
+  // asChild Omit(BL-705):子固定是 DS 的 TruncatedText,傳了合併到的是內部那一層、不是使用端元素
+  Omit<React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>, 'asChild'>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
     className={cn(DIALOG_TITLE_CLASS, className)}
     {...props}
+    asChild={false}
   >
     {/* 2026-07-28:截斷必附 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)——
         title 單行 truncate 被裁掉後沒有 hover 補救路徑。display="block":h2 是 block container,
@@ -523,7 +537,7 @@ const DialogDescription = React.forwardRef<
       ref={ref}
       // title → description 間距 canonical:DialogTitle 是 body-lg(16)+ desc body(14)→ reading-lg token
       // (label tier 決定 token 選擇;item-anatomy Family 2 reading-family token 對照表)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary", className)}
+      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
       {...props}
     />
   )

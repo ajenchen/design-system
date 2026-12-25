@@ -1,4 +1,5 @@
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#規則 G-P:釘選欄步驟只比同一種捲動機制 「pinned 跑法(指標停在左釘選欄上捲)在兩種結構裡走的是兩種機制:兩容器結構是**元件轉發**(`makeBindPinnedPanel` 在主執行緒寫 scrollTop),單一捲動盒結構是**瀏覽器原生捲動**(2026-12-13 BL-011 第 2 步起分支就是這一種;main 90891756 仍是轉發)。」
  * 快速捲動閘的「效能門檻判定政策」(2026-09-11 從 data-table-fast-scroll.mjs 抽出成純函式,
  * 好讓 scripts/tests/lib/test-fast-scroll-gate-policy.mjs 拿真實 CI 數字當判定表驗它)。
  *
@@ -13,14 +14,14 @@ export const median = (arr) => {
 /**
  * 每個指標的「單趟天花板」倍數。
  *
- * 空白 / 補齊是從幾十幀算出來的量,單趟異常確實代表那一趟很糟 → ×2。
+ * 空白是從幾十幀算出來的量,單趟異常確實代表那一趟很糟 → ×2。
  * **長工最長、幀距最大這兩個本身就已經是 max**,再套一層 max 判定會對共享 runner 的雜訊過度敏感:
  * 2026-09-11 的 68f5c9af 在 CI 量到 111 / 115 / **664**ms(中位 115,跟已發布的 eb5b42fc 的 124/136 同一檔),
  * 同一份建置在本機 4× 節流跑 5 趟是 141 / 164ms、跟修前的 135 / 148 沒有差別 —— 那 664 是 runner 被搶走,不是回歸。
  * 真回歸會把**中位數**帶上去(把主執行緒最長任務從 66 推到 661ms 的那一版,中位就是 661),中位數判得到,
  * 所以這兩個指標的天花板放寬到 ×3,偵測力交給中位數。
  */
-export const CEILING_FACTOR = { blank: 2, fill: 2, longTask: 3, frameGap: 3 }
+export const CEILING_FACTOR = { blank: 2, longTask: 3, frameGap: 3 }
 
 /** 回傳 'pass' | 'median'(中位數超標)| 'ceiling'(中位數過但有一趟超過門檻×ceiling)。 */
 export const gateVerdict = (vals, limit, ceiling = 2) => {
@@ -42,7 +43,7 @@ export const gateVerdict = (vals, limit, ceiling = 2) => {
  * (追趕時會多畫),所以用元件自己量的「畫一個視窗要多久」(`viewportDrawMs`)× 2 當下限,
  * 與原本的絕對門檻取較大者。快機器 `viewportDrawMs` 小 → 仍然吃 300ms 的絕對門檻;
  * 慢 runner → 門檻跟著它的能力放大,但**不是無限放大**:它跟著的是「畫一個視窗要多久」,
- * 而那個值本身若因回歸而變大,空白與補齊兩條**絕對**斷言會先紅(那兩條是使用者真的看得到的東西)。
+ * 而那個值本身若因回歸而變大,空白那條**絕對**斷言會先紅(那是使用者真的看得到的東西)。
  *
  * 驗證用的歷史數字:661ms 的把手回歸發生在 `viewportDrawMs ≈ 174ms` 的 runner 上 → 門檻 348ms → 仍然紅。
  */
@@ -122,6 +123,40 @@ export const refRatioVerdict = (buildMedian, refMedian, limit = BLANK_RATIO_LIMI
 export const RATIO_HARD_CAP = 1.5
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:349 「單項 α = 0.05(3 對 3 完全分開恰好 p = 0.05)」
 export const RATIO_ALPHA = 0.05
+
+/**
+ * 結構換代時的上限(2026-12-18,BL-709 ①)【AI 推導 2026-12-18:1.6 這個數是 AI 從 user 看過的讀數取整,不是 user 給的數】。
+ *
+ * 只在一種情況換線:**參考建置是三容器舊結構、受測是單一捲動盒結構**(每一趟開 story 時量到的 `setup.pinnedInScroller`:
+ * 釘選面板在不在共用捲動盒裡;與規則 G-P 開跑前判兩份建置機制讀的是同一個值),而且只有**滑鼠滾輪快捲(mode = mouse)的
+ * 主執行緒長工合計與畫面推進幀距**這兩項。這時灰區線與硬上限都改成 1.6×:≤ 1.6× 過;超過照原本「超過硬上限」的規則判
+ * (秩檢定分得開、或對數 Welch t 分得開、或兩邊都只有 1 趟才紅;兩邊分布重疊 → 能加量就加、不能就不指控)。
+ *
+ * 為什麼:user 2026-12-18 在 BL-507 選了單一捲動盒結構(待辦 BL-507 來源第 3 筆「選b」,回答的題目寫明「出貨 B 版(接受上面的代價,
+ * 1.5 倍的線由您放寬)」)。題目列給 user 看的代價就是這兩項:2026-12-17 五輪 1.23–1.43 倍、2026-12-18 放上整合分支後 1.55 / 1.59 倍。
+ * 上限取 user 看過的最大讀數(1.59)進位到 1.6 —— user 接受的是看過的那個代價,不是「以後多慢都可以」。
+ *
+ * 不動的:`BLANK_RATIO_LIMIT`(1.25)與 `RATIO_HARD_CAP`(1.5)兩條線照舊;其他跑法、其他指標、兩邊同結構(單一捲動盒上 main 之後
+ * 分支對 main 都是單一捲動盒)、結構讀不到或同一份建置各趟不一致 → 全部照 1.25 / 1.5 判。A/A(同一份參考建置自己比)永遠是同結構,照 1.25。
+ * 規格:data-table-scroll-performance.spec.md「結構換代時的地板」。判定表與突變:scripts/tests/lib/test-fast-scroll-gate-policy.mjs「結構換代」。
+ */
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「滑鼠滾輪快捲的主執行緒長工合計與畫面推進幀距,這兩項的灰區線與硬上限都改成 1.6 倍」 value:STRUCTURE_CHANGE_RATIO_CAP
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「這兩項的灰區線與硬上限都改成 1.6 倍」
+export const STRUCTURE_CHANGE_RATIO_CAP = 1.6
+export const STRUCTURE_CHANGE_MODE = 'mouse'
+export const STRUCTURE_CHANGE_CHECKS = ['longSum', 'frameGap']
+/**
+ * 這一項、這種跑法、這兩份建置該用哪兩條線。`refStructure` / `mineStructure` = 各趟結構讀數的集合
+ * (true = 釘選面板在共用捲動盒裡 = 單一捲動盒;false = 釘選面板自己是盒子 = 三容器;null = 讀不到)。
+ * @returns {{ limit: number, cap: number, structureChange: boolean }}
+ */
+export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } = {}) {
+  const one = (xs) => (Array.isArray(xs) && xs.length === 1 && typeof xs[0] === 'boolean' ? xs[0] : null)
+  const structureChange = mode === STRUCTURE_CHANGE_MODE && STRUCTURE_CHANGE_CHECKS.includes(checkKey) && one(refStructure) === false && one(mineStructure) === true
+  return structureChange
+    ? { limit: STRUCTURE_CHANGE_RATIO_CAP, cap: STRUCTURE_CHANGE_RATIO_CAP, structureChange }
+    : { limit: BLANK_RATIO_LIMIT, cap: RATIO_HARD_CAP, structureChange }
+}
 /**
  * 灰區加量的上限(2026-10-14 覆核後改):每種跑法最多再交錯量 `MAX_EXTRA_ROUNDS` 輪(每輪每個 build 一趟);
  * 而且**整個 job** 的加量合計不超過 `EXTRA_ROUNDS_JOB_BUDGET_MS` —— 三種跑法是同一個 job 裡的三次呼叫,
@@ -149,6 +184,7 @@ export const RATIO_ALPHA = 0.05
  * **同日 A25 覆核二修補**:pinned 的追蹤改成計分(持續空白,`checkerboardDecision`),2 趟 → 9 趟(三份 × 3 輪,不記帳、不加量)。pinned job 重估:
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)」
 export const MAX_EXTRA_ROUNDS = 2
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:458 「兩個 job 各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
@@ -366,7 +402,7 @@ export function refRatioDecision(mineVals, refVals, { limit = BLANK_RATIO_LIMIT,
  * 待決(還分不開)那一項落在哪一段 —— 閘在加量迴圈裡印這句(2026-10-14 覆核:原本一律印「灰區 1.25–1.5×」,
  * 5.96× 的項目也被印成 1.25–1.5× 灰區)。只看 lib 的判定結果,不在閘裡另推一次。
  */
-export const ratioZoneText = (d) => (d.overCapButNoisy ? `超過 ${RATIO_HARD_CAP}× 但兩邊重疊` : `灰區 ${BLANK_RATIO_LIMIT}–${RATIO_HARD_CAP}×`)
+export const ratioZoneText = (d) => { const { limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = d.limits ?? {}; return d.overCapButNoisy ? `超過 ${cap}× 但兩邊重疊` : `灰區 ${limit}–${cap}×` }
 
 /**
  * **中央區最長連續空白:比值 + 白幀張數地板,參考是不是 0 都走同一條式子**
@@ -396,7 +432,7 @@ export const ratioZoneText = (d) => (d.overCapButNoisy ? `超過 ${RATIO_HARD_CA
  *   改成「停留時間 ÷ 同一趟正常畫面的間隔」也分不開(2026-11-16 試算,【AI 推導 2026-11-16】):一張白幀落在最長那一格,單位結構上 ≥ 1
  *   (CI 30 趟上界 1.77–3.79、本機同碼 mouse / pinned 1.21–2.78),而最終(Q2b)建置本機 pinned 分支 127 / 205 / 267ms 的單位中位只比兩份參考多 0.997
  *   (最長那格多半是開跑前的靜止段;正常畫面本來就會停 125–436ms)。
- *   **持續空白改由另一個與截圖節奏無關的量具判**:pinned 步驟(帶 `--trace`)的 CDP 追蹤 checkerboard 次數(`checkerboardDecision`,下方)。
+ *   **持續空白改由另一個與截圖節奏無關的量具判**:pinned 步驟(帶 `--trace`)的 CDP 追蹤「有缺圖的合成幀數」(`checkerboardDecision`,下方)。
  *   參考為 0 時另有絕對門檻(`--assert-max-blank-ms`)。
  * 比值判紅、但分支或參考沒有白幀序列 → 'no-scale'(判不了幾張;呼叫端以「儀器失效」紅,不當過)。
  *
@@ -438,7 +474,8 @@ export function blankDecision({ mine, ref, aa = null, aaBlockedWhy = null, canAd
 }
 
 /**
- * **持續空白:CDP 追蹤的 checkerboard 次數**(2026-11-16 A25 覆核二修補;量具選擇、門檻與式子【AI 推導 2026-11-16】)。
+ * **持續空白:CDP 追蹤裡有缺圖的合成幀數**(2026-12-17 起單位是張數,不是事件筆數:事件每張幀、每個缺圖的層各一筆,
+ * 每列都有黏住圖層的結構會被層數灌大;以下寫「次」的地方都是這個張數。2026-11-16 A25 覆核二修補;量具選擇、門檻與式子【AI 推導 2026-11-16】)。
  *
  * 為什麼要另一個量具:上面的白幀張數只數「連續幾張」,整片白而且不變時截圖串流不重送,持續的白只算 1 張(本項的已知盲點,見 `blankDecision`)。
  * checkerboard = 合成器畫到還沒光柵好的圖塊時,cc 記的 `TileBasedLayerImpl::AppendQuads checkerboard`(每張合成幀、每個缺圖塊的層記一次;
@@ -504,7 +541,6 @@ export const CHECKERBOARD_FLOOR = 15
  */
 export const AA_SUFFIX = '~aa'
 export const AA_NOISE_SHARE = 0.5
-export const AA_CLEAN_LOG = AA_NOISE_SHARE * Math.log(BLANK_RATIO_LIMIT)
 
 /**
  * A/A 這一對的偏差與乾淨判定。`refVals` / `aaVals` = 同一份建置兩個獨立伺服器的各趟值。
@@ -534,13 +570,13 @@ export function aaNoise(refVals, aaVals, { capNeedsNoiseSupport, limit = BLANK_R
  * 回傳 `d` 的拷貝,多帶 `aa` 與 `r1dVerdict`;A/A 不乾淨時另帶 `vsAA`(分支對 ref~aa 的判定)。改判時 verdict 變 'aa-noisy'(帶 `aaNoisy: true`);
  * 兩份都判紅時照原 verdict 並帶 `beyondAA: true`。**不回 'needs-more'**(加量只由 R1d 自己觸發,見上方 MF4)。
  */
-export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT } = {}) {
+export function combineWithAA(d, aa, { mineVals, capNeedsNoiseSupport, limit = BLANK_RATIO_LIMIT, cap = RATIO_HARD_CAP } = {}) {
   const out = { ...d, aa: aa ?? null, r1dVerdict: d.verdict }
   if (!d.verdict.startsWith('fail')) return out
   if (d.capBasis === 'no-noise-allowance') return out
   if (!aa || !aa.available || aa.clean) return out
   if (!Array.isArray(mineVals) || typeof capNeedsNoiseSupport !== 'boolean') throw new TypeError('combineWithAA:A/A 不乾淨時要拿分支各趟(mineVals)與同一個 capNeedsNoiseSupport 對 ref~aa 再判一次,兩者必須給')
-  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, canAddMore: false, capNeedsNoiseSupport })
+  const vsAA = refRatioDecision(mineVals, aa.aaVals, { limit, cap, canAddMore: false, capNeedsNoiseSupport })
   if (vsAA.verdict.startsWith('fail')) return { ...out, beyondAA: true, vsAA }
   return { ...out, verdict: 'aa-noisy', aaNoisy: true, vsAA }
 }
@@ -572,7 +608,7 @@ export function aaMechanismCheck(refSet, aaSet) {
  * `gpPointerLabels(plan, { ref, aa })`:G-P 要把指標移到中央欄的那幾份 —— 參考**與** A/A 那份一起移(覆核 SF2:只移參考時 A/A 比的是
  *   「原生 vs 轉發」,`aaMechanismCheck` 會判 A/A 量不到;這支把「一起移」變成判定表守得到的一行)。
  * `pinnedComparable(checkKey, refSet, mineSet)`:兩邊各趟實際機制的集合(true = 原生、false = 轉發、null = 讀不到)。
- *   兩邊都只有一個值而且相同 → 比(`why: 'same'`);否則長工合計照比,空白、幀距與 checkerboard 次數不比,`why` 說為什麼:
+ *   兩邊都只有一個值而且相同 → 比(`why: 'same'`);否則長工合計照比,空白、幀距與有缺圖的合成幀數不比,`why` 說為什麼:
  *     'ref-native-mine-forwarding' = 參考原生、受測轉發(例:退回 Q2b 的 PR)—— 這一側本來就沒有同機制路徑,印 `mechanism-differs`,不當通過也不當失敗;
  *     'gp-missed' = 參考轉發、受測原生 —— 這正是 G-P 該把參考指標移到中央欄的情況,卻還是量到轉發(開跑前判定讀不到 / 沒套上)。
  *       同機制那條路沒量到 → 呼叫端以「儀器失效」紅(覆核 SF1:原本默默印 ↷,空白與幀距兩項整個沒比,M37 第八種形狀);
@@ -650,6 +686,121 @@ export function advanceGapStats(shots, windowEndTs = null) {
 }
 
 /**
+ * 頁面在某一刻的可視內容(給 lib/cdp-trace-summary.mjs `castDrawTimes`):捲動位置 + 可視列全部掛上而且有字 → 一個鍵;還有列沒掛上、沒有字 → null(說不準)。
+ * `sinceUs` = 從哪一格取樣開始一直是這個樣子。讀的是頁內每一影格的取樣(`frames`),`toUs` 把頁面時鐘換成追蹤的時鐘。
+ */
+export function contentAtOf(frames, toUs) {
+  const spans = []
+  for (const f of frames) {
+    const key = f.visible > 0 && !f.missing && !f.empty ? `${f.st}|${f.lst}` : null
+    if (spans.at(-1)?.key !== key) spans.push({ key, sinceUs: toUs(f.t) })
+  }
+  return (us) => { const s = spans.filter((x) => x.sinceUs <= us).at(-1); return s?.key != null ? s : null }
+}
+
+/** 中央區的墨跡掉到開跑前那一張(整窗都是列)的幾成以下 = 這一張只剩骨架底。CI 2026-12-22 實測:只剩骨架底 0.18、列只補了一部分 0.41 以上 */
+export const SKELETON_ONLY_INK_SHARE = 0.3 // @value-role: fixture — 分辨「只剩骨架底」與「有列內容」的畫面,不是通過與否的門檻
+
+/**
+ * **捲動中最長多久沒有新畫面**,與**只剩骨架底多久**(2026-12-22,BL-709)。兩件事分開量,都是產品數字。
+ *
+ * 為什麼不直接用 `advanceGapMax`:它只看捲動欄像素有沒有變,而骨架底是重複的花樣(當時每一列都一樣,現在每 7 列一輪)—— 捲了一輪的整數倍,新的一張跟上一張逐像素相同,
+ * 於是「畫面一直在動、只是都是骨架」被記成「停住」。CI run 51036597044 釘選欄上捲的一趟,`advanceGapMax` 1155ms,那段時間其實送出 8 張新畫面
+ * (同一段 DOM 讀到的捲動位置從 9,300 走到 16,900px),張張只剩骨架底;照這裡的算法停住最長 285ms、只剩骨架底最長 1579ms(M37:「像素有變」不是「有新畫面」)。
+ *
+ * - `stillMaxMs`:相鄰兩張新畫面之間最長的時間。新畫面 = 捲動欄像素有變,或前後兩張都只剩骨架底(這時會送出新的一張,就是捲動位置變了)。
+ *   一張新畫面都沒有 → 整個觀測窗。
+ *   限制:只剩骨架底時若因別的原因多送一張(捲動位置沒變),也會被算成新畫面;那段時間由 `skeletonOnlyMaxMs` 照實記著,不會消失。
+ *   時刻用合成器畫出那一張的時刻(`drawnTs`,lib/cdp-trace-summary.mjs `castDrawTimes`),拿不到才用截圖時間戳 `ts`(整趟一起,不混用):截圖停一陣子之後會晚約 250ms 才補拍。
+ * - `skeletonOnlyFrames` / `skeletonOnlyMaxMs`:只剩骨架底的張數、最長連續多久(每一張停到下一張送出為止)。
+ *
+ * @returns {{ stillMaxMs: number, skeletonOnlyFrames: number, skeletonOnlyMaxMs: number }}(沒有 scrollSig / centerInk 時全 NaN)
+ */
+export function stillPictureStats(shots, windowEndTs = null) {
+  const full = shots?.[0]?.centerInk
+  if (!shots?.length || !(full > 0) || shots.some((s) => s.scrollSig == null || !Number.isFinite(s.centerInk))) return { stillMaxMs: NaN, skeletonOnlyFrames: NaN, skeletonOnlyMaxMs: NaN }
+  const bare = shots.map((s) => s.centerInk < SKELETON_ONLY_INK_SHARE * full)
+  const at = shots.map((s) => s.drawnTs ?? s.ts)
+  const endTs = windowEndTs ?? at.at(-1)
+  let last = at[0], moved = 0, still = 0, from = null, longest = 0
+  for (let i = 0; i < shots.length; i++) {
+    if (i > 0 && (shots[i].scrollSig !== shots[i - 1].scrollSig || (bare[i] && bare[i - 1]))) { still = Math.max(still, (at[i] - last) * 1000); last = at[i]; moved++ }
+    if (!bare[i]) { from = null; continue }
+    from ??= at[i]
+    longest = Math.max(longest, ((at[i + 1] ?? Math.max(endTs, at[i])) - from) * 1000)
+  }
+  return { stillMaxMs: moved ? still : windowEndTs != null ? Math.max(0, (windowEndTs - at[0]) * 1000) : NaN, skeletonOnlyFrames: bare.filter(Boolean).length, skeletonOnlyMaxMs: longest }
+}
+
+/** 一趟拿不到「合成器畫出的時刻」時,最多重量幾次 */
+export const STILL_RETRIES = 2 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「只重量那一趟的這一項(最多 2 次)」
+
+/**
+ * 「最長多久沒有新畫面」要拿來比的數:只認合成器畫出的時刻。這一趟拿不到(`stillBasis === 'cast'`)→ NaN = 沒量到,不拿截圖時間頂替。
+ * 為什麼:擷取端有張數上限,捲動時每一張都不同的建置會用完,停手後那一張等到放行才拍。2026-12-24 直接讀螢幕像素,兩台分開量:13 趟有 12 趟截圖比螢幕晚 152–283ms,
+ * 螢幕本身沒有晚(停在最終畫面,相對手勢結束:受測 -97 到 +11ms、參考 -131 到 0ms)。CI run 51565263133 一趟拿不到就把 9 趟全換成截圖時間:
+ * 受測 161 / 196ms 變成 438 / 461ms,參考(269–334ms)幾乎不變,比參考快的一版被判成慢 1.46 倍。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「還是拿不到就報儀器失效,不改用截圖時間比」
+ */
+export const stillOnDrawnClock = (g) => (g?.stillBasis === 'cast' ? NaN : g?.stillMaxMs ?? NaN)
+
+/**
+ * 重量的那一趟只補這一項,別項留著原本那一趟的:整趟換掉會把原本那趟看到的空白、長工一起丟掉。重量的也拿不到 → 不動,回 false。
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#dpr1 擷取缺口判定表 「別項照用原本那一趟」
+ */
+export function takeStillFrom(g, again) {
+  if (again?.stillBasis !== 'drawn') return false
+  for (const k of ['stillMaxMs', 'stillMaxCastMs', 'stillBasis', 'castClock', 'skeletonOnlyFrames', 'skeletonOnlyMaxMs']) g[k] = again[k]
+  return true
+}
+
+/** 連續至少幾個像素列號不同才算對不上(1–2px 是兩層各自取整的誤差) */
+export const PINNED_MISMATCH_PX = 3 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「連續 3 個像素以上的列號不同才算對不上」
+/** 一張畫面至少要有幾個像素兩邊都讀得到列號才算量到(= 2 列高) */
+export const PINNED_MIN_VALID_PX = 80 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「一張畫面讀得到列號的不到 80 個像素(兩列高)就不算量到」
+
+/**
+ * **同一個高度上,釘選欄畫的那一列是不是中央區的那一列**(2026-12-22,BL-709)。一張畫面一個答案,每個陣列一格 = 一個像素高:
+ * - `pinned`:釘選欄那一格讀到的列號(讀不到 = -1:骨架底、分隔線、還沒畫)
+ * - `scroll`:中央區捲動內容裡那把尺讀到的列號 —— 尺跟中央區一起捲,每一列都畫得到,所以中央區只剩骨架底時也知道這裡該是第幾列
+ * - `cell`:中央區那一格自己讀到的列號
+ *
+ * 為什麼要尺:原本只拿 `pinned` 比 `cell`,而且列號只看個位數。中央區只剩骨架底時 `cell` 全讀不到,整張畫面被當成「量不到」丟掉 ——
+ * 「釘選欄還停在捲動前的舊列、中央區已經捲走」正好只在那時候發生;剛好錯開 10 列的倍數也看不出來。
+ *
+ * 錯開 = 連續 ≥ `PINNED_MISMATCH_PX` 個像素的 `pinned` 與 `scroll` 不同,或 `pinned` 與 `cell` 不同的像素合計 ≥ 同一個數(兩格同一種畫法,差 1px 也看得到,照舊)。
+ * `ruler` = 尺與中央區自己的格對不上的最長一段(> 0 就是尺放錯,呼叫端以儀器失效紅,不指控釘選欄)。
+ * @returns {{ valid: number, usable: boolean, misaligned: boolean, mismatch: number, rowsOff: number, bare: boolean, ruler: number }}
+ *   `rowsOff` = 錯開的那些像素差幾列(中位,釘選 − 中央);`bare` = 錯開的那一段中央區沒有列、只剩骨架底
+ */
+export function pinnedRowStats({ pinned, scroll, cell }) {
+  let valid = 0, run = 0, mismatch = 0, cells = 0, rRun = 0, ruler = 0, bareN = 0
+  const off = []
+  for (let y = 0; y < pinned.length; y++) {
+    const p = pinned[y], k = scroll[y], c = cell[y]
+    if (c >= 0 && k >= 0 && c !== k) ruler = Math.max(ruler, ++rRun); else rRun = 0
+    if (p >= 0 && c >= 0 && p !== c) cells++
+    if (p < 0 || k < 0) { run = 0; continue }
+    valid++
+    if (p === k) { run = 0; continue }
+    mismatch = Math.max(mismatch, ++run); off.push(p - k); if (c < 0) bareN++
+  }
+  return {
+    valid, usable: valid >= PINNED_MIN_VALID_PX, misaligned: mismatch >= PINNED_MISMATCH_PX || cells >= PINNED_MISMATCH_PX,
+    mismatch: Math.max(mismatch, cells), rowsOff: off.length ? median(off) : 0, bare: bareN * 2 > off.length, ruler,
+  }
+}
+
+/**
+ * 跟參考建置比的幾項都只看中央區 —— 兩份建置量的那一塊要一樣大,比值才有意義。寬或高差超過 1px → 回那句原因(呼叫端以儀器失效紅)。
+ * 量不到大小(舊資料、滾輪模式沒有畫面)→ null,不判。
+ */
+export function centerBoxDiffers(mine, ref) {
+  if (![mine?.w, mine?.h, ref?.w, ref?.h].every(Number.isFinite)) return null
+  return Math.abs(mine.w - ref.w) > 1 || Math.abs(mine.h - ref.h) > 1 ? `受測 ${mine.w} × ${mine.h}px、參考 ${ref.w} × ${ref.h}px` : null
+}
+
+/**
  * 一趟量測「能不能當證據」。**量不到 ≠ 量到壞東西** —— 兩者的修法完全相反。
  *
  * 2026-09-21 CI 實證:共享 runner 的 CDP screencast 會間歇停擺,某一趟只送出 9 張呈現幀。
@@ -663,7 +814,12 @@ export function advanceGapStats(shots, windowEndTs = null) {
  *
  * @returns {{usable:boolean, why:string}}
  */
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿量測的有效樣本 「快速捲動檢查和效能報表共用預設距離 6000px，指定 `--gesture-px` 時採用該次記錄的距離。」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「快速捲動檢查和效能報表共用預設距離 6000px」
+export const DEFAULT_GESTURE_PX = 6000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常實量 18 趟,最少 17 張(滑鼠滾輪),拖曳 43 張以上;截圖串流停擺的那一趟只有 9 張(CI,2026-09-21);下限 10 張在兩者之間(位置是 AI 推導)」
 export const MIN_PRESENTED_FRAMES = 10
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常實量 18 趟全部捲滿 100%(6000 或 18000px 一格不少),沒捲到是 0;下限取 0.8,容許收尾少幾格(位置是 AI 推導)」
 export const MIN_SCROLL_COVERAGE = 0.8
 
 export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}) {
@@ -678,4 +834,69 @@ export function classifyRun({ g, frames = [], scrolled = 0, gesturePx = 0 } = {}
     return { usable: false, why: `只捲了 ${scrolled}px(手勢 ${gesturePx}px),覆蓋不足` }
   }
   return { usable: true, why: '' }
+}
+
+// ── 主執行緒送出的每一幀,可視範圍都有列(2026-12-22,BL-672 / BL-709)──
+/** 可視列帶上下缺多少 px 以內不算(次像素取整) */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「合計差 1px 以內是次像素取整、不算缺」
+export const COVER_SLACK_PX = 1
+/**
+ * 捲動中(捲動位置與前一筆不同)的每一筆 rAF 取樣,掛著的列有沒有蓋滿可視列帶。取樣在 rAF 裡:捲動事件已經派發完、這一次畫面還沒送出,
+ * 所以這裡缺的列就是這一次送出的畫面缺的列;合成器自己先捲過去的那一段不在這裡(那要看截圖)。
+ * 讀 `rTop` / `rBot`(第一列上緣、最後一列下緣,相對列帶上緣)與 `H`(列帶高);缺任何一個的那一筆不算量到。
+ * 分批補列的那幾幀(`batch`,BL-905)不要求蓋滿,要求**看得到至少一列**;一列都看不到照樣算缺。有 `iv`(每一段連續的列)時照段算,中間的缺口也算缺。
+ * @returns {{ measured:number, uncovered:number, minCover:number }} measured = 0 → 沒量到(呼叫端當儀器失效,不當 0)
+ */
+export function uncoveredMainFrames(frames) {
+  let measured = 0, uncovered = 0, minCover = 1
+  for (let i = 1; i < (frames ?? []).length; i++) {
+    const f = frames[i]
+    if (![f.rTop, f.rBot, f.H, f.st, frames[i - 1].st].every(Number.isFinite) || !(f.H > 0) || f.st === frames[i - 1].st) continue
+    measured++
+    const covered = seenPx(f.iv ?? [[f.rTop, f.rBot]], f.H)
+    if (f.batch) { if (covered <= 0) uncovered++; continue }
+    minCover = Math.min(minCover, covered / f.H)
+    if (f.H - covered > COVER_SLACK_PX) uncovered++
+  }
+  return { measured, uncovered, minCover }
+}
+
+/** 幾段 [上緣, 下緣](相對列帶上緣)落在列帶 0–H 裡的高度合計;`shift` = 視窗又往前捲了多少 */
+const seenPx = (iv, H, shift = 0) => iv.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b - shift, H) - Math.max(a - shift, 0)), 0)
+
+/**
+ * 落後時一次只換幾列(BL-905):一次重畫真的移動了一個視窗高以上(整窗都得換新)時,這一次新掛的列不得超過 LAG_FRESH_ROWS。
+ * 照舊整窗重畫會一次換近二十列,畫完時早已捲過去。逐次判,不看比例:同樣的落後一定同一個答案。
+ * 第一次開始捲的那一次不算(還沒有上一次重畫可比)。`lagged` = 0 → 這一趟沒有落後,沒得判,不當通過。
+ * 上限 8 = 元件一次補 4 列 × 一個畫面更新最多兩次重畫。視窗高多留 10%:表頭那一段也算在元件的視窗高裡。
+ */
+export const LAG_FRESH_ROWS = 8
+export function lagFreshDecision(frames) {
+  let lagged = 0, over = 0, worst = 0
+  for (let i = 2; i < (frames ?? []).length; i++) {
+    const f = frames[i], moved = Math.abs(f.st - frames[i - 1].st)
+    if (!Number.isFinite(f.fresh) || !(f.H > 0) || !(moved >= f.H * 1.1) || frames[i - 1].st === frames[i - 2].st) continue
+    lagged++; worst = Math.max(worst, f.fresh)
+    if (f.fresh > LAG_FRESH_ROWS) over++
+  }
+  return { lagged, over, worst, verdict: !lagged ? 'not-measured' : over ? 'fail' : 'pass' }
+}
+
+// ── 捲動時重算樣式的元素數(2026-12-22)──
+/**
+ * 同一段捲動,受測重算的元素數 ÷ 參考 > 這個倍數就紅。元素數由「換了哪幾列、樣式規則牽連多廣」決定,與機器快慢幾乎無關,
+ * 所以不像時間那樣要看分布。1.5 = 本閘其他比值的硬上限同一個數。
+ * 抓的是「一條規則讓每次換列都把整個容器重算一次」:相鄰兄弟規則的主體寫成 `*`(例:`.某類 + *`)時,容器裡每個元素都是候選,
+ * 插一列就全部重算,頁面上一個用到那個類的元素都沒有也一樣(同機:一段捲動 9,312 → 38,815 個)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「一次捲一列,不超過參考的 1.5 倍」
+export const RESTYLE_RATIO_LIMIT = 1.5
+const medianOf = (xs) => { const a = [...xs].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2 }
+/** @returns {{ verdict:'pass'|'fail'|'instrument-fail', mine:number, ref:number, ratio:number }} */
+export function restyleDecision({ mine, ref }) {
+  const ok = (xs) => (xs ?? []).filter((v) => Number.isFinite(v) && v > 0)
+  const m = ok(mine), r = ok(ref)
+  if (!m.length || !r.length) return { verdict: 'instrument-fail', mine: m.length ? medianOf(m) : NaN, ref: r.length ? medianOf(r) : NaN, ratio: NaN }
+  const ratio = medianOf(m) / medianOf(r)
+  return { verdict: ratio > RESTYLE_RATIO_LIMIT ? 'fail' : 'pass', mine: medianOf(m), ref: medianOf(r), ratio }
 }

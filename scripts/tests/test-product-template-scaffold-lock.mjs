@@ -31,6 +31,7 @@ import {
   validateProductTemplateScaffoldLock,
   verifyProductTemplateScaffold,
 } from '../product-template-scaffold-lock.mjs'
+import { buildMirrorQuietly, productTemplateDependencyLockText } from '../generators/build-product-template-payload.mjs'
 import { generateProductTemplatePackageLock, assertProductTemplateLockPinsVersion } from '../tools/generate-product-template-package-lock.mjs'
 import {
   assertRuntimeDependencyClosureDirectory,
@@ -41,7 +42,8 @@ import { publishedCompatibilitySourcePaths } from '../lib/published-template-pro
 import {
   NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,
   NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION,
-  NPM_RUNTIME_CURRENT_NPM_VERSION,
+  NPM_RUNTIME_OVERLAY_VERSION,
+  NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
 } from '../lib/verified-exact-npm-runtime.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -137,6 +139,7 @@ test('lock declaration and executable package-lock generator share one exact npm
   const observed = []
   const result = await generateProductTemplatePackageLock({
     prefix,
+    seedLock: false,
     npmRunner: async ({ args, npmVersion }) => {
       observed.push([...args])
       return { status: 'passed', npm: npmVersion }
@@ -152,38 +155,77 @@ test('lock declaration and executable package-lock generator share one exact npm
   assert.equal(result.generator, PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR)
   assert.equal(PRODUCT_TEMPLATE_GENERATED_ENTRIES[0].generator, PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR)
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'failed' }) }),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'failed' }) }),
     /did not report success/,
   )
 })
 
+// BL-592:GitHub 範本 repo 與 npm 入口從同一份相依鎖開始 —— npm 跑之前,鏡像裡的 package-lock.json 必須逐位元等於套件附的那一份。
+test('BL-592: the mirror lock starts from the dependency lock shipped to qijenchen-ds-init', async () => {
+  const work = mkdtempSync(join(tmpdir(), 'template-dependency-lock-'))
+  try {
+    const mirrorRoot = join(work, 'mirror')
+    buildMirrorQuietly(mirrorRoot)
+    let seeded = null
+    await generateProductTemplatePackageLock({
+      prefix: mirrorRoot,
+      npmRunner: async ({ npmVersion }) => { seeded = readFileSync(join(mirrorRoot, 'package-lock.json'), 'utf8'); return { status: 'passed', npm: npmVersion } },
+    })
+    const payload = JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/product-template/manifest.json'), 'utf8'))
+    const shipped = payload.files.find((file) => file.path === 'package-lock.json')
+    assert.equal(seeded, readFileSync(join(REPO_ROOT, 'packages/design-system/product-template/blobs', `${shipped.sha256}.blob`), 'utf8'))
+    const { packages } = JSON.parse(seeded)
+    assert.ok(Object.keys(packages).length > 300 && !Object.keys(packages).some((path) => path.includes('node_modules/@qijenchen/')), '完整相依樹,只缺設計系統自己的套件')
+
+    // 對照組:相依宣告變了鎖沒重解、或鎖裡混進設計系統自己的一筆 → 產生就紅並說怎麼重解
+    const source = JSON.parse(readFileSync(join(REPO_ROOT, 'scripts/data/product-template-dependency-lock.json'), 'utf8'))
+    assert.equal(productTemplateDependencyLockText({ mirrorRoot, source }), seeded)
+    const drifted = structuredClone(source)
+    drifted.inputs['@qijenchen/design-system'].dependencies.clsx = '^0.0.1'
+    assert.throws(() => productTemplateDependencyLockText({ mirrorRoot, source: drifted }), /PAYLOAD-LOCK-001:@qijenchen\/design-system .*--refresh-dependency-lock/)
+    const internal = structuredClone(source)
+    internal.lock.packages['node_modules/@qijenchen/design-system/node_modules/clsx'] = { version: '1.0.0' }
+    assert.throws(() => productTemplateDependencyLockText({ mirrorRoot, source: internal }), /PAYLOAD-LOCK-002/)
+    // 升版不必重解:根宣告跟著範本的版號走
+    const app = JSON.parse(readFileSync(join(mirrorRoot, 'package.json'), 'utf8'))
+    app.dependencies['@qijenchen/design-system'] = '9.9.9'
+    writeFileSync(join(mirrorRoot, 'package.json'), JSON.stringify(app))
+    assert.equal(JSON.parse(productTemplateDependencyLockText({ mirrorRoot, source })).packages[''].dependencies['@qijenchen/design-system'], '9.9.9')
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+})
+
 // BL-582 規格核對必修 1(0.1.0-beta.167):產生器字串寫的 npm 與實際產鎖檔的 npm 是同一個值(M37)。
-// 字串 = 消費端契約那一版(不是 DS 自己的治理版);產鎖檔時把這一版交給 runner,runner 實測回報的版本不同就紅。
-test('BL-582: the scaffold lock names the npm that actually produces package-lock.json — the consumer contract, not the governed npm', async () => {
+// 字串 = 消費端契約那一版(167 是 11.19.0、與 DS 自己的治理版不同;168 起兩者同為 11.21.3);產鎖檔時把這一版交給 runner,
+// runner 實測回報的版本不同就紅。
+test('BL-582: the scaffold lock names the npm that actually produces package-lock.json — the consumer contract', async () => {
   assert.equal(PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION, NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION)
   assert.equal(PRODUCT_TEMPLATE_PACKAGE_LOCK_GENERATOR, `npm@${NPM_RUNTIME_CONSUMER_CONTRACT_NPM_VERSION} ${PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_COMMAND.join(' ')}`)
   const prefix = '/tmp/reviewed-product-template'
   const asked = []
   const result = await generateProductTemplatePackageLock({
     prefix,
+    seedLock: false,
     npmRunner: async ({ npmVersion }) => { asked.push(npmVersion); return { status: 'passed', npm: npmVersion } },
   })
   assert.deepEqual(asked, [PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION], 'the runner is told to run the declared npm')
   assert.equal(result.result.npm, PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
-  // 對照組:runner 實際跑的是 DS 自己的治理版(第一版的做法)→ 字串與做法不一致,紅
-  if (NPM_RUNTIME_CURRENT_NPM_VERSION !== PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION) {
-    await assert.rejects(
-      generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'passed', npm: NPM_RUNTIME_CURRENT_NPM_VERSION }) }),
-      /was produced by npm 11\.21\.3, not the npm the scaffold lock declares/,
-    )
-  }
+  // 對照組:runner 實際跑的是另一版認證 npm(167 第一版的做法 = 治理版替宣告 11.19.0 的範本產;168 起契約 = 治理版,
+  // 改拿認證清單裡另一版)→ 字串與做法不一致,紅。清單只剩一版時這格量不到,寧可在這裡紅也不默默略過。
+  const otherCertifiedNpm = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.find((npmVersion) => npmVersion !== PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
+  assert.ok(otherCertifiedNpm, 'the control needs a second certified npm')
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, npmRunner: async () => ({ status: 'passed' }) }),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed', npm: otherCertifiedNpm }) }),
+    new RegExp(`was produced by npm ${otherCertifiedNpm.replaceAll('.', '\\.')}, not the npm the scaffold lock declares`),
+  )
+  await assert.rejects(
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed' }) }),
     /was produced by npm undefined/,
   )
 })
 
-// 驗證收整份認證清單(其餘欄位照舊逐字):本版出貨 11.19.0,168 換成 11.21.3 時,下游用 167 的這支驗才收得下。
+// 驗證收整份認證清單(其餘欄位照舊逐字):167 出貨 11.19.0,168 換成 11.21.3 時,下游用 167 的這支驗才收得下。
 test('BL-582: scaffold lock validation accepts the generator of every certified npm and nothing else', () => {
   const { root } = fixture()
   const lock = buildProductTemplateScaffoldLock({ root, releaseVersion: version })
@@ -430,8 +472,8 @@ test('actual clean-room mirror closes every generated provider/fork scaffold fil
     'npm-runtime-brace-expansion-patch': mirrorManifest.devDependencies['npm-runtime-brace-expansion-patch'],
     'npm-runtime-tar-patch': mirrorManifest.devDependencies['npm-runtime-tar-patch'],
   }, {
-    'npm-runtime-brace-expansion-patch': 'npm:brace-expansion@5.0.12',
-    'npm-runtime-tar-patch': 'npm:tar@7.5.24',
+    'npm-runtime-brace-expansion-patch': `npm:brace-expansion@${NPM_RUNTIME_OVERLAY_VERSION}`,
+    'npm-runtime-tar-patch': `npm:tar@${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`,
   })
   assert.deepEqual(mirrorManifest.overrides, {
     // 2026-11-25 Storybook 10.6.9:`@storybook/addon-actions` 併進 storybook 本體(9.0)、樹上不再有它 → 它的 uuid override 退場;

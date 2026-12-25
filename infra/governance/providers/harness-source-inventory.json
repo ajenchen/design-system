@@ -16,7 +16,7 @@
   },
   "gateMetaExclusions": {
     "path": "scripts/data/gate-meta-test-exclusions.json",
-    "sha256": "5113cb5f4a5fd7a60a58f9f0852466860a81861aef8304d778c84aee9527ad48"
+    "sha256": "e1414341ce01960ef2f6040495797743e18f065d484428acfd98609e13e263e7"
   },
   "generatedMirrors": [],
   "canonicalHookStaticHelpers": {
@@ -25,48 +25,45 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "a7a85f63d09a34c0363b249496dc39872117838d73ce76e3306c09c19dd12350",
+        "sha256": "eee61bee6a5ea077dd6fdc0dac6791ab98c1a5e204b46522adde3c9d0404a567",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
+          "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
+          "packages/design-system/ds-canonical/hooks/record_release_consent.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_propose_discipline.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
         ]
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "e08715c3a0a2a72ca4ce5056db7bb0ff8e877921ec8154e9e2462c9e2cafcd9b",
+        "sha256": "620ce4188ac6931fdd18ba0a942fc39c02c13706d3a48048241a910a6cde8821",
         "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
+          "packages/design-system/ds-canonical/hooks/tests/test_check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
         ]
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/audit-report-validator.mjs",
-        "sha256": "c014698c206510f4f322ab668e6694dae87148454ab62c1f7a70becf2709c78a",
+        "sha256": "10cc572c2cdb2975e2d04194b6bc138539c4e4effedcef98a9273c641d8e9a45",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_audit_post_report_validator.sh"
         ]
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs",
-        "sha256": "ba4af0bd4afa1544c8396b974a3ce9b1e78325ac3a958c6055ab5c3dc5a5002a",
+        "sha256": "00ed404e62b1d78d7a577bc131d38a4132578800e38dd6c661e69d7a5639c9da",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_benchmark_citation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_benchmark_citation.sh"
         ]
       },
       {
-        "path": "packages/design-system/ds-canonical/hooks/lib/provider-marker-regex.mjs",
-        "sha256": "7395275574a3d3c1b65b6e6fc58aedbbd95caf157e0cd5cf07d0107a4531bd65",
-        "consumers": [
-          "packages/design-system/ds-canonical/hooks/check_codex_brief_invariants.sh",
-          "packages/design-system/ds-canonical/hooks/stop_self_audit.sh"
-        ]
-      },
-      {
         "path": "packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs",
-        "sha256": "e8c38ff4ec72bb0085abdebf9d469d60274cbaabe10cd2bee74ce7b78190fcf0",
+        "sha256": "8f225fb4e99f04f83cf1b99625fb369fff796274683873416492cb76073018dc",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh"
@@ -74,7 +71,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "116d1fd37df2560eb47902ca346ddc7ddadcd659ad48bca88e770eff065f215b",
+        "sha256": "964747540f14b3f0aff43ea347dfad7b4f0aaa8efb813f3e7ca9274c567f25a8",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -82,7 +79,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/spec-default-alignment.mjs",
-        "sha256": "b638bbf74f273d0dfd71d15c27c87fd52659b770e2d2bd159d3ea387532c221e",
+        "sha256": "e2bdf2cab536821d807405111a141679b060203305168a1436da91f884343cac",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_canonical_propagation.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh"
@@ -90,8 +87,9 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs",
-        "sha256": "3a39a0dac168d766ee1a5c3c08785783247d10d8657f10620b5e258de0be0ec3",
+        "sha256": "f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320",
         "consumers": [
+          "packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh",
           "packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh",
           "packages/design-system/ds-canonical/hooks/check_item_list_gap.sh",
           "packages/design-system/ds-canonical/hooks/check_story_invariants.sh",
@@ -206,8 +204,6 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_canonical_propagation.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_chrome_header_handcraft.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_code_quality.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_check_codex_brief_invariants.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_check_codex_collab_5step.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_app_invariants.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_app_story_title.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_consumer_code_quality.sh",
@@ -237,6 +233,7 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_plain_chinese.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_propose_without_benchmark.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh",
+        "packages/design-system/ds-canonical/hooks/tests/test_check_session_message_route.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_sidebar_avatar_canonical.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_solo_workflow.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_spec_class_drift.sh",
@@ -255,6 +252,7 @@
         "packages/design-system/ds-canonical/hooks/tests/test_check_tabs_content_chrome_body_double_gap.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_tailwind_wildcard_in_docs.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_token_hygiene.sh",
+        "packages/design-system/ds-canonical/hooks/tests/test_check_user_question.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_check_wrapper_primitive_schema_drift.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_chrome_header_dispatcher.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_enforce_home_charter.sh",
@@ -266,18 +264,15 @@
         "packages/design-system/ds-canonical/hooks/tests/test_log_governance_fires.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_post_edit_contract_dispatcher.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_post_edit_dispatcher.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_provider_peer_symmetry.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_record_release_consent.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_registration_output_contracts.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_session_start_governance_check.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_capture_metrics.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_governance_drift_check.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_harvest_corrections.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_passive_logging.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_repository_text_checks.sh",
         "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit_push_gate.sh",
-        "packages/design-system/ds-canonical/hooks/tests/test_stop_tsc_sanity.sh"
+        "packages/design-system/ds-canonical/hooks/tests/test_stop_self_audit_push_gate.sh"
       ]
     },
     {
@@ -366,9 +361,12 @@
       },
       "members": [
         "scripts/tests/lib/test-browser-build-artifact.mjs",
+        "scripts/tests/lib/test-browser-lanes.mjs",
         "scripts/tests/lib/test-canonical-path-containment.mjs",
         "scripts/tests/lib/test-cdp-trace-summary.mjs",
+        "scripts/tests/lib/test-ci-control-scope.mjs",
         "scripts/tests/lib/test-claude-permission-policy.mjs",
+        "scripts/tests/lib/test-consumer-exemptions.mjs",
         "scripts/tests/lib/test-data-table-range-hover.mjs",
         "scripts/tests/lib/test-deep-audit-ci-attestation.mjs",
         "scripts/tests/lib/test-defense-health.mjs",
@@ -390,6 +388,8 @@
         "scripts/tests/lib/test-registry-install-verification.mjs",
         "scripts/tests/lib/test-replay-path-scope.mjs",
         "scripts/tests/lib/test-repo-scratch.mjs",
+        "scripts/tests/lib/test-scroll-benchmark-target.mjs",
+        "scripts/tests/lib/test-source-comments.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",
@@ -398,18 +398,16 @@
         "scripts/tests/test-action-divider-placement.mjs",
         "scripts/tests/test-agent-fab-drag-zones.mjs",
         "scripts/tests/test-app-shell-layout-model.mjs",
-        "scripts/tests/test-audit-coverage-tier-sync.mjs",
         "scripts/tests/test-authority-decision-evidence.mjs",
         "scripts/tests/test-authority-generation-reaper.mjs",
         "scripts/tests/test-build-fork-filesystem-safety.mjs",
         "scripts/tests/test-calendar-layout.mjs",
-        "scripts/tests/test-check-codex-freshness-authorization.mjs",
         "scripts/tests/test-close-browsers-at-exit.mjs",
         "scripts/tests/test-cloud-portability-invariants.mjs",
         "scripts/tests/test-consumer-materializer-projection.mjs",
-        "scripts/tests/test-consumer-pr-merge-evidence.mjs",
         "scripts/tests/test-data-table-column-sorting.mjs",
         "scripts/tests/test-data-table-editing-rows.mjs",
+        "scripts/tests/test-data-table-scroll-outrun.mjs",
         "scripts/tests/test-data-table-sort-cycle.mjs",
         "scripts/tests/test-date-range-format.mjs",
         "scripts/tests/test-deep-audit-evidence-schema-parity.mjs",
@@ -420,14 +418,15 @@
         "scripts/tests/test-distribute-column-widths.mjs",
         "scripts/tests/test-future-provider-fork-surface.mjs",
         "scripts/tests/test-gate-meta-test-exclusion-inventory.mjs",
-        "scripts/tests/test-governance-baseline-mirrors.mjs",
         "scripts/tests/test-governance-build-graph-transaction.mjs",
         "scripts/tests/test-hover-revealed-affordances.mjs",
         "scripts/tests/test-instruction-mirror-safety.mjs",
+        "scripts/tests/test-line-anchor-utilities.mjs",
         "scripts/tests/test-native-custom-renderer-parity.mjs",
         "scripts/tests/test-neutral-audit-evidence.mjs",
         "scripts/tests/test-open-story.mjs",
         "scripts/tests/test-overlay-mask-geometry.mjs",
+        "scripts/tests/test-presence-dot-shapes.mjs",
         "scripts/tests/test-privileged-change-authorization.mjs",
         "scripts/tests/test-product-template-init.mjs",
         "scripts/tests/test-provider-review-binding.mjs",
@@ -440,8 +439,8 @@
         "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
         "scripts/tests/test-server-close-drain.mjs",
         "scripts/tests/test-skipped-release-upgrade.mjs",
+        "scripts/tests/test-slot-content-false.mjs",
         "scripts/tests/test-standard-five-step-ci-evidence.mjs",
-        "scripts/tests/test-storybook-test-only-semantics.mjs",
         "scripts/tests/test-sync-all-transaction.mjs",
         "scripts/tests/test-sync-atomicity.mjs",
         "scripts/tests/test-sync-ds-canonical-recovery.mjs",
@@ -466,46 +465,136 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-calendar-toolbar-parts-invariant.mjs",
-            "timeoutMs": 900000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
-            "timeoutMs": 1800000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-form-gap-token-invariant.mjs",
+            "path": "scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs",
             "timeoutMs": 420000
+          },
+          {
+            "path": "scripts/gates/browser/form-gap-token-invariant.mjs",
+            "timeoutMs": 420000
+          },
+          {
+            "path": "scripts/gates/browser/overlay-placement-invariant.mjs",
+            "timeoutMs": 780000
           },
           {
             "path": "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
             "timeoutMs": 60000
           }
         ],
-        "totalTimeoutMs": 9300000,
+        "totalTimeoutMs": 6600000,
         "members": [
+          "scripts/gates/browser/agent-decision-card-clear-invariant.mjs",
+          "scripts/gates/browser/app-shell-layout-invariant.mjs",
+          "scripts/gates/browser/calendar-outside-dismiss-invariant.mjs",
+          "scripts/gates/browser/calendar-side-column-align-invariant.mjs",
+          "scripts/gates/browser/data-table-handle-clip-invariant.mjs",
+          "scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs",
+          "scripts/gates/browser/date-grid-header-invariant.mjs",
+          "scripts/gates/browser/form-gap-token-invariant.mjs",
+          "scripts/gates/browser/menu-message-row-invariant.mjs",
+          "scripts/gates/browser/overlay-height-cap-invariant.mjs",
+          "scripts/gates/browser/overlay-placement-invariant.mjs",
+          "scripts/gates/browser/pagination-narrow-ladder-invariant.mjs",
+          "scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs",
+          "scripts/gates/browser/switch-thumb-ring-invariant.mjs",
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
-          "scripts/tests/gates/browser/test-agent-decision-card-clear-invariant.mjs",
-          "scripts/tests/gates/browser/test-app-shell-layout-invariant.mjs",
-          "scripts/tests/gates/browser/test-calendar-detail-viewport-invariant.mjs",
-          "scripts/tests/gates/browser/test-calendar-outside-dismiss-invariant.mjs",
-          "scripts/tests/gates/browser/test-calendar-side-column-align-invariant.mjs",
-          "scripts/tests/gates/browser/test-calendar-toolbar-parts-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-handle-clip-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-overscan-adaptive-invariant.mjs",
-          "scripts/tests/gates/browser/test-date-grid-header-invariant.mjs",
-          "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
-          "scripts/tests/gates/browser/test-form-gap-token-invariant.mjs",
           "scripts/tests/gates/browser/test-global-body-font-invariant.mjs",
           "scripts/tests/gates/browser/test-header-tabs-slot-invariants.mjs",
-          "scripts/tests/gates/browser/test-menu-message-row-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-height-cap-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
-          "scripts/tests/gates/browser/test-pagination-narrow-ladder-invariant.mjs",
-          "scripts/tests/gates/browser/test-sidebar-handle-scrollbar-hit-invariant.mjs",
-          "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs",
-          "scripts/tests/gates/browser/test-switch-thumb-ring-invariant.mjs",
-          "scripts/tests/tools/test-data-table-baseline-invariant.mjs"
+          "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-10",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
+            "timeoutMs": 960000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-data-table-invariants.mjs",
+            "timeoutMs": 2340000
+          }
+        ],
+        "totalTimeoutMs": 4920000,
+        "members": [
+          "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
+          "scripts/tests/gates/browser/test-bulk-action-bar-overflow-invariant.mjs",
+          "scripts/tests/gates/browser/test-data-table-invariants.mjs"
+        ]
+      },
+      {
+        "id": "browser-11",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
+            "timeoutMs": 1920000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
+            "timeoutMs": 1380000
+          }
+        ],
+        "totalTimeoutMs": 4320000,
+        "members": [
+          "scripts/gates/browser/header-first-gap-invariant.mjs",
+          "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
+          "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-12",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs",
+            "timeoutMs": 2940000
+          }
+        ],
+        "totalTimeoutMs": 3660000,
+        "members": [
+          "scripts/tests/gates/browser/test-escape-and-focus-contract-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-13",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/calendar-toolbar-parts-invariant.mjs",
+            "timeoutMs": 1140000
+          },
+          {
+            "path": "scripts/gates/browser/data-table-header-scroll-sync.mjs",
+            "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-radius-usage-invariant.mjs",
+            "timeoutMs": 900000
+          }
+        ],
+        "totalTimeoutMs": 3660000,
+        "members": [
+          "scripts/gates/browser/calendar-toolbar-parts-invariant.mjs",
+          "scripts/gates/browser/data-table-header-scroll-sync.mjs",
+          "scripts/tests/gates/browser/test-radius-usage-invariant.mjs"
         ]
       },
       {
@@ -516,48 +605,42 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-agent-url-registry-demo-invariant.mjs",
+            "path": "scripts/gates/browser/agent-url-registry-demo-invariant.mjs",
             "timeoutMs": 480000
           },
           {
+            "path": "scripts/gates/browser/overlay-story-contract-invariant.mjs",
+            "timeoutMs": 720000
+          },
+          {
             "path": "scripts/tests/gates/browser/test-avatar-anchor-box-invariant.mjs",
-            "timeoutMs": 360000
+            "timeoutMs": 420000
           },
           {
-            "path": "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-overlay-list-as-region-invariant.mjs",
-            "timeoutMs": 1980000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-overlay-story-contract-invariant.mjs",
+            "path": "scripts/tools/open-close-motion-invariant.mjs",
             "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9360000,
+        "totalTimeoutMs": 7260000,
         "members": [
-          "scripts/tests/gates/browser/test-agent-fab-drag-click-invariant.mjs",
-          "scripts/tests/gates/browser/test-agent-url-registry-demo-invariant.mjs",
+          "scripts/gates/browser/agent-fab-drag-click-invariant.mjs",
+          "scripts/gates/browser/agent-url-registry-demo-invariant.mjs",
+          "scripts/gates/browser/data-table-column-sorting-invariant.mjs",
+          "scripts/gates/browser/data-table-handle-layer-invariant.mjs",
+          "scripts/gates/browser/focus-indicator-invariants.mjs",
+          "scripts/gates/browser/form-example-card-invariant.mjs",
+          "scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs",
+          "scripts/gates/browser/hover-reveal-open-menu-invariant.mjs",
+          "scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs",
+          "scripts/gates/browser/overlay-detached-anchor-invariant.mjs",
+          "scripts/gates/browser/overlay-story-contract-invariant.mjs",
+          "scripts/gates/browser/scroll-area-tab-stop-invariant.mjs",
+          "scripts/gates/browser/steps-connector-geometry-invariant.mjs",
+          "scripts/gates/browser/steps-content-follows-current-invariant.mjs",
           "scripts/tests/gates/browser/test-avatar-anchor-box-invariant.mjs",
-          "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-column-sorting-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-handle-layer-invariant.mjs",
-          "scripts/tests/gates/browser/test-focus-indicator-invariants.mjs",
-          "scripts/tests/gates/browser/test-form-example-card-invariant.mjs",
-          "scripts/tests/gates/browser/test-hover-reveal-no-reserve-invariant.mjs",
-          "scripts/tests/gates/browser/test-hover-reveal-open-menu-invariant.mjs",
-          "scripts/tests/gates/browser/test-inline-edit-empty-delegated-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-detached-anchor-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-list-as-region-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-story-contract-invariant.mjs",
           "scripts/tests/gates/browser/test-pointer-focus-ring-inventory.mjs",
-          "scripts/tests/gates/browser/test-scroll-area-tab-stop-invariant.mjs",
-          "scripts/tests/gates/browser/test-steps-connector-geometry-invariant.mjs",
-          "scripts/tests/gates/browser/test-steps-content-follows-current-invariant.mjs",
-          "scripts/tests/tools/test-ds-harness-theme-vars-invariant.mjs",
-          "scripts/tests/tools/test-open-close-motion-invariant.mjs"
+          "scripts/tools/ds-harness-theme-vars-invariant.mjs",
+          "scripts/tools/open-close-motion-invariant.mjs"
         ]
       },
       {
@@ -568,44 +651,35 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
+            "path": "scripts/gates/browser/agent-fab-hit-area-invariant.mjs",
             "timeoutMs": 360000
           },
           {
-            "path": "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
-            "timeoutMs": 1380000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-tag-overflow-room-invariant.mjs",
+            "path": "scripts/gates/browser/tag-overflow-room-invariant.mjs",
             "timeoutMs": 1620000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
+            "timeoutMs": 840000
           }
         ],
-        "totalTimeoutMs": 9480000,
+        "totalTimeoutMs": 7140000,
         "members": [
-          "scripts/tests/gates/browser/test-agent-fab-hit-area-invariant.mjs",
-          "scripts/tests/gates/browser/test-agent-message-overflow-invariant.mjs",
-          "scripts/tests/gates/browser/test-app-shell-aside-footer-invariant.mjs",
-          "scripts/tests/gates/browser/test-app-shell-first-mount-width-invariant.mjs",
-          "scripts/tests/gates/browser/test-board-scroll-edge-invariant.mjs",
-          "scripts/tests/gates/browser/test-combobox-single-path-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-header-scroll-sync.mjs",
-          "scripts/tests/gates/browser/test-field-view-typography-invariant.mjs",
-          "scripts/tests/gates/browser/test-link-input-clear-invariant.mjs",
-          "scripts/tests/gates/browser/test-link-input-error-text-invariant.mjs",
-          "scripts/tests/gates/browser/test-modifier-click-focus-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-header-actions-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-header-title-area-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-shortcut-scope-invariant.mjs",
+          "scripts/gates/browser/agent-fab-hit-area-invariant.mjs",
+          "scripts/gates/browser/agent-message-overflow-invariant.mjs",
+          "scripts/gates/browser/app-shell-aside-footer-invariant.mjs",
+          "scripts/gates/browser/board-scroll-edge-invariant.mjs",
+          "scripts/gates/browser/combobox-single-path-invariant.mjs",
+          "scripts/gates/browser/link-input-clear-invariant.mjs",
+          "scripts/gates/browser/link-input-error-text-invariant.mjs",
+          "scripts/gates/browser/modifier-click-focus-invariant.mjs",
+          "scripts/gates/browser/overlay-header-actions-invariant.mjs",
+          "scripts/gates/browser/storybook-docs-race-invariant.mjs",
+          "scripts/gates/browser/tag-overflow-room-invariant.mjs",
+          "scripts/gates/browser/tree-view-step-navigation-invariant.mjs",
+          "scripts/gates/static/app-shell-first-mount-width-invariant.mjs",
           "scripts/tests/gates/browser/test-reading-context-invariant.mjs",
-          "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs",
-          "scripts/tests/gates/browser/test-searchable-menu-focus-invariant.mjs",
-          "scripts/tests/gates/browser/test-storybook-docs-race-invariant.mjs",
-          "scripts/tests/gates/browser/test-tag-overflow-room-invariant.mjs",
-          "scripts/tests/gates/browser/test-tree-view-step-navigation-invariant.mjs"
+          "scripts/tests/gates/browser/test-row-suffix-first-line-invariant.mjs"
         ]
       },
       {
@@ -616,44 +690,37 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
-            "timeoutMs": 840000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-data-table-invariants.mjs",
-            "timeoutMs": 1560000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-select-all-footer-invariant.mjs",
+            "path": "scripts/gates/browser/select-all-footer-invariant.mjs",
             "timeoutMs": 1320000
           },
           {
-            "path": "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
+            "path": "scripts/gates/browser/virtual-cursor-modality-invariant.mjs",
             "timeoutMs": 720000
           },
           {
-            "path": "scripts/tests/gates/browser/test-virtual-cursor-modality-invariant.mjs",
-            "timeoutMs": 720000
+            "path": "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
+            "timeoutMs": 420000
+          },
+          {
+            "path": "scripts/tests/tools/test-i18n-labels-override-invariant.mjs",
+            "timeoutMs": 480000
           }
         ],
-        "totalTimeoutMs": 9480000,
+        "totalTimeoutMs": 6660000,
         "members": [
-          "scripts/tests/gates/browser/test-action-bar-toolbar-invariant.mjs",
+          "scripts/gates/browser/dialog-height-invariant.mjs",
+          "scripts/gates/browser/radio-group-tab-stop-invariant.mjs",
+          "scripts/gates/browser/select-all-footer-invariant.mjs",
+          "scripts/gates/browser/sidebar-label-matches-header-invariant.mjs",
+          "scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs",
+          "scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs",
+          "scripts/gates/browser/tabs-reorder-invariant.mjs",
+          "scripts/gates/browser/tree-view-keyboard-route-invariant.mjs",
+          "scripts/gates/browser/tree-view-move-menu-invariant.mjs",
+          "scripts/gates/browser/unrestricted-option-invariant.mjs",
+          "scripts/gates/browser/virtual-cursor-modality-invariant.mjs",
           "scripts/tests/gates/browser/test-button-variant-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-invariants.mjs",
           "scripts/tests/gates/browser/test-data-table-scroll-perception.mjs",
-          "scripts/tests/gates/browser/test-dialog-height-invariant.mjs",
-          "scripts/tests/gates/browser/test-radio-group-tab-stop-invariant.mjs",
-          "scripts/tests/gates/browser/test-select-all-footer-invariant.mjs",
-          "scripts/tests/gates/browser/test-sidebar-label-matches-header-invariant.mjs",
-          "scripts/tests/gates/browser/test-sidebar-main-follows-selection-invariant.mjs",
-          "scripts/tests/gates/browser/test-sidebar-menu-keyboard-invariant.mjs",
-          "scripts/tests/gates/browser/test-sidebar-standalone-collapse-invariant.mjs",
-          "scripts/tests/gates/browser/test-tabs-reorder-invariant.mjs",
-          "scripts/tests/gates/browser/test-tree-view-keyboard-route-invariant.mjs",
-          "scripts/tests/gates/browser/test-tree-view-move-menu-invariant.mjs",
-          "scripts/tests/gates/browser/test-unrestricted-option-invariant.mjs",
-          "scripts/tests/gates/browser/test-virtual-cursor-modality-invariant.mjs",
           "scripts/tests/tools/test-i18n-labels-override-invariant.mjs"
         ]
       },
@@ -665,55 +732,35 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-coachmark-corner-invariant.mjs",
-            "timeoutMs": 420000
+            "path": "scripts/gates/browser/data-table-link-cell-invariant.mjs",
+            "timeoutMs": 540000
           },
           {
-            "path": "scripts/tests/gates/browser/test-data-table-link-cell-invariant.mjs",
-            "timeoutMs": 360000
+            "path": "scripts/gates/browser/field-open-border-invariant.mjs",
+            "timeoutMs": 900000
           },
           {
-            "path": "scripts/tests/gates/browser/test-field-open-border-invariant.mjs",
-            "timeoutMs": 720000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
-            "timeoutMs": 1200000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-layer-order-invariant.mjs",
+            "path": "scripts/gates/browser/layer-order-invariant.mjs",
             "timeoutMs": 660000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-radius-usage-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-searchable-field-keys-invariant.mjs",
-            "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 9060000,
+        "totalTimeoutMs": 6420000,
         "members": [
-          "scripts/tests/gates/browser/test-agent-decision-card-option-press-invariant.mjs",
-          "scripts/tests/gates/browser/test-coachmark-corner-invariant.mjs",
-          "scripts/tests/gates/browser/test-color-scheme-invariant.mjs",
-          "scripts/tests/gates/browser/test-context-menu-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-in-field-width-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-link-cell-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-row-estimate-density-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-row-under-pointer-invariant.mjs",
+          "scripts/gates/browser/agent-decision-card-option-press-invariant.mjs",
+          "scripts/gates/browser/color-scheme-invariant.mjs",
+          "scripts/gates/browser/context-menu-invariant.mjs",
+          "scripts/gates/browser/data-table-in-field-width-invariant.mjs",
+          "scripts/gates/browser/data-table-link-cell-invariant.mjs",
+          "scripts/gates/browser/data-table-row-estimate-density-invariant.mjs",
+          "scripts/gates/browser/data-table-row-under-pointer-invariant.mjs",
+          "scripts/gates/browser/disabled-reason-invariant.mjs",
+          "scripts/gates/browser/field-open-border-invariant.mjs",
+          "scripts/gates/browser/hover-color-pair-invariant.mjs",
+          "scripts/gates/browser/layer-order-invariant.mjs",
+          "scripts/gates/browser/theme-switch-invariant.mjs",
+          "scripts/gates/browser/toast-viewport-placement-invariant.mjs",
           "scripts/tests/gates/browser/test-dialog-coexist-scroll-lock-invariant.mjs",
-          "scripts/tests/gates/browser/test-disabled-reason-invariant.mjs",
-          "scripts/tests/gates/browser/test-doc-heading-inventory-invariant.mjs",
-          "scripts/tests/gates/browser/test-field-open-border-invariant.mjs",
-          "scripts/tests/gates/browser/test-form-validation-contract-invariant.mjs",
-          "scripts/tests/gates/browser/test-hover-color-pair-invariant.mjs",
-          "scripts/tests/gates/browser/test-layer-order-invariant.mjs",
-          "scripts/tests/gates/browser/test-radius-usage-invariant.mjs",
-          "scripts/tests/gates/browser/test-searchable-field-keys-invariant.mjs",
-          "scripts/tests/gates/browser/test-theme-switch-invariant.mjs",
-          "scripts/tests/gates/browser/test-toast-viewport-placement-invariant.mjs"
+          "scripts/tests/gates/browser/test-doc-heading-inventory-invariant.mjs"
         ]
       },
       {
@@ -724,62 +771,142 @@
         "memberTimeoutMs": 300000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-data-table-hover-exclusivity-invariant.mjs",
+            "path": "scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs",
             "timeoutMs": 420000
           },
           {
-            "path": "scripts/tests/gates/browser/test-data-table-multi-sort-invariant.mjs",
+            "path": "scripts/gates/browser/data-table-multi-sort-invariant.mjs",
             "timeoutMs": 420000
           },
           {
-            "path": "scripts/tests/gates/browser/test-field-text-left-edge-invariant.mjs",
+            "path": "scripts/gates/browser/field-text-left-edge-invariant.mjs",
             "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/gates/browser/overflow-reveal-selected-invariant.mjs",
+            "timeoutMs": 420000
+          },
+          {
+            "path": "scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/gates/browser/section-gap-invariant.mjs",
+            "timeoutMs": 540000
+          }
+        ],
+        "totalTimeoutMs": 7620000,
+        "members": [
+          "scripts/gates/browser/agent-decision-card-validation-invariant.mjs",
+          "scripts/gates/browser/data-table-column-divider-invariant.mjs",
+          "scripts/gates/browser/data-table-filter-group-spacing-invariant.mjs",
+          "scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs",
+          "scripts/gates/browser/data-table-multi-sort-invariant.mjs",
+          "scripts/gates/browser/data-table-pinned-resize-invariant.mjs",
+          "scripts/gates/browser/dialog-coexistence-invariant.mjs",
+          "scripts/gates/browser/dialog-width-invariant.mjs",
+          "scripts/gates/browser/field-text-left-edge-invariant.mjs",
+          "scripts/gates/browser/header-content-sides-invariant.mjs",
+          "scripts/gates/browser/overflow-reveal-selected-invariant.mjs",
+          "scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs",
+          "scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs",
+          "scripts/gates/browser/readonly-focus-pointer-invariant.mjs",
+          "scripts/gates/browser/section-gap-invariant.mjs",
+          "scripts/gates/browser/select-tab-leave-invariant.mjs",
+          "scripts/gates/browser/textarea-fill-height-invariant.mjs",
+          "scripts/tests/gates/browser/test-agent-logo-continuity-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-7",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
+            "timeoutMs": 720000
+          },
+          {
+            "path": "scripts/tests/tools/test-data-table-baseline-invariant.mjs",
+            "timeoutMs": 3600000
+          }
+        ],
+        "totalTimeoutMs": 5040000,
+        "members": [
+          "scripts/gates/browser/overlay-shortcut-scope-invariant.mjs",
+          "scripts/tests/tools/test-data-table-baseline-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-8",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/overlay-scroll-handoff-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/gates/browser/story-demo-focus-invariant.mjs",
+            "timeoutMs": 720000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
+            "timeoutMs": 600000
           },
           {
             "path": "scripts/tests/gates/browser/test-layout-body-edges-invariant.mjs",
             "timeoutMs": 420000
+          }
+        ],
+        "totalTimeoutMs": 4260000,
+        "members": [
+          "scripts/gates/browser/calendar-detail-viewport-invariant.mjs",
+          "scripts/gates/browser/overlay-scroll-handoff-invariant.mjs",
+          "scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs",
+          "scripts/gates/browser/story-demo-focus-invariant.mjs",
+          "scripts/tests/gates/browser/test-calendar-month-invariant.mjs",
+          "scripts/tests/gates/browser/test-layout-body-edges-invariant.mjs"
+        ]
+      },
+      {
+        "id": "browser-9",
+        "storybook": "lane-build",
+        "storybookBuildTimeoutMs": 600000,
+        "membership": "declared",
+        "memberTimeoutMs": 300000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/coachmark-corner-invariant.mjs",
+            "timeoutMs": 420000
           },
           {
-            "path": "scripts/tests/gates/browser/test-overflow-reveal-selected-invariant.mjs",
-            "timeoutMs": 420000
+            "path": "scripts/gates/browser/overlay-header-title-area-invariant.mjs",
+            "timeoutMs": 900000
+          },
+          {
+            "path": "scripts/gates/browser/searchable-field-keys-invariant.mjs",
+            "timeoutMs": 1140000
           },
           {
             "path": "scripts/tests/gates/browser/test-overlay-footer-gutter-invariant.mjs",
             "timeoutMs": 900000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-section-gap-invariant.mjs",
-            "timeoutMs": 540000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-story-demo-focus-invariant.mjs",
-            "timeoutMs": 720000
           }
         ],
-        "totalTimeoutMs": 9660000,
+        "totalTimeoutMs": 4080000,
         "members": [
-          "scripts/tests/gates/browser/test-agent-decision-card-validation-invariant.mjs",
-          "scripts/tests/gates/browser/test-agent-logo-continuity-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-column-divider-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-filter-group-spacing-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-hover-exclusivity-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-multi-sort-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-pinned-resize-invariant.mjs",
-          "scripts/tests/gates/browser/test-dialog-coexistence-invariant.mjs",
-          "scripts/tests/gates/browser/test-dialog-width-invariant.mjs",
-          "scripts/tests/gates/browser/test-field-text-left-edge-invariant.mjs",
-          "scripts/tests/gates/browser/test-header-content-sides-invariant.mjs",
-          "scripts/tests/gates/browser/test-header-first-gap-invariant.mjs",
-          "scripts/tests/gates/browser/test-layout-body-edges-invariant.mjs",
-          "scripts/tests/gates/browser/test-overflow-reveal-selected-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-density-follows-trigger-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-footer-gutter-invariant.mjs",
-          "scripts/tests/gates/browser/test-people-picker-sole-person-parity-invariant.mjs",
-          "scripts/tests/gates/browser/test-readonly-focus-pointer-invariant.mjs",
-          "scripts/tests/gates/browser/test-section-gap-invariant.mjs",
-          "scripts/tests/gates/browser/test-select-tab-leave-invariant.mjs",
-          "scripts/tests/gates/browser/test-story-demo-focus-invariant.mjs",
-          "scripts/tests/gates/browser/test-textarea-fill-height-invariant.mjs"
+          "scripts/gates/browser/coachmark-corner-invariant.mjs",
+          "scripts/gates/browser/overlay-header-title-area-invariant.mjs",
+          "scripts/gates/browser/searchable-field-keys-invariant.mjs",
+          "scripts/tests/gates/browser/test-overlay-footer-gutter-invariant.mjs"
         ]
       },
       {
@@ -789,32 +916,12 @@
         "memberTimeoutMs": 180000,
         "memberTimeoutOverrides": [
           {
-            "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-datepicker-range-active-underline-invariant.mjs",
-            "timeoutMs": 1800000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-inner-click-outside-dismiss-invariant.mjs",
-            "timeoutMs": 600000
-          },
-          {
-            "path": "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
-            "timeoutMs": 1140000
-          },
-          {
             "path": "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
             "timeoutMs": 240000
           },
           {
             "path": "scripts/tests/gates/static/test-governance-build-graph.mjs",
             "timeoutMs": 900000
-          },
-          {
-            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
-            "timeoutMs": 240000
           },
           {
             "path": "scripts/tests/tools/test-import-waived-self-review.mjs",
@@ -825,46 +932,58 @@
             "timeoutMs": 420000
           }
         ],
-        "totalTimeoutMs": 5580000,
+        "totalTimeoutMs": 2400000,
         "members": [
+          "scripts/gates/browser/drag-announcement-invariant.mjs",
+          "scripts/gates/browser/field-view-font-size-invariant.mjs",
+          "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
+          "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
+          "scripts/gates/browser/overlay-density-lock-invariant.mjs",
+          "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
+          "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
+          "scripts/gates/browser/sortable-list-invariant.mjs",
+          "scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs",
+          "scripts/gates/static/anatomy-chip-palette-invariant.mjs",
+          "scripts/gates/static/calendar-render-contract-invariant.mjs",
+          "scripts/gates/static/code-pointer-liveness-invariant.mjs",
+          "scripts/gates/static/composite-role-keyboard-invariant.mjs",
+          "scripts/gates/static/data-table-row-cache-deps-invariant.mjs",
+          "scripts/gates/static/demo-people-roster-invariant.mjs",
+          "scripts/gates/static/field-label-binding-invariant.mjs",
+          "scripts/gates/static/focus-geometry-invariant.mjs",
+          "scripts/gates/static/gate-reachability-invariant.mjs",
+          "scripts/gates/static/hover-instant-invariant.mjs",
+          "scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs",
+          "scripts/gates/static/i18n-label-catalog.mjs",
+          "scripts/gates/static/inline-action-hand-craft-invariant.mjs",
+          "scripts/gates/static/interaction-ladder-invariant.mjs",
+          "scripts/gates/static/named-constant-drift-invariant.mjs",
+          "scripts/gates/static/nested-header-background-invariant.mjs",
+          "scripts/gates/static/provider-view-group-reachability-invariant.mjs",
+          "scripts/gates/static/rsync-checksum-invariant.mjs",
+          "scripts/gates/static/sizing-props-invariant.mjs",
+          "scripts/gates/static/token-creation-invariant.mjs",
+          "scripts/gates/static/work-process-ssot-invariant.mjs",
           "scripts/tests/gates/browser/test-audit-a11y.mjs",
-          "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
-          "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
-          "scripts/tests/gates/browser/test-datepicker-range-active-underline-invariant.mjs",
-          "scripts/tests/gates/browser/test-drag-announcement-invariant.mjs",
           "scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs",
-          "scripts/tests/gates/browser/test-field-view-font-size-invariant.mjs",
           "scripts/tests/gates/browser/test-hover-reveal-uniform-actions-invariant.mjs",
-          "scripts/tests/gates/browser/test-i18n-en-us-labels-invariant.mjs",
-          "scripts/tests/gates/browser/test-inner-click-outside-dismiss-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-cover-anchor-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-density-lock-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-height-ssot-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
-          "scripts/tests/gates/browser/test-overlay-placement-ssot-invariant.mjs",
-          "scripts/tests/gates/browser/test-sortable-list-invariant.mjs",
           "scripts/tests/gates/browser/test-visual-audit.mjs",
           "scripts/tests/gates/static/test-action-row-order-invariant.mjs",
           "scripts/tests/gates/static/test-agent-logo-brand-scale-invariant.mjs",
-          "scripts/tests/gates/static/test-agent-panel-dismissable-layer-invariant.mjs",
           "scripts/tests/gates/static/test-agent-panel-fixed-anatomy-invariant.mjs",
-          "scripts/tests/gates/static/test-anatomy-chip-palette-invariant.mjs",
           "scripts/tests/gates/static/test-audit-content-quality.mjs",
           "scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs",
           "scripts/tests/gates/static/test-audit-failure-class-coverage.mjs",
           "scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs",
-          "scripts/tests/gates/static/test-audit-hook-test-coverage.mjs",
           "scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs",
           "scripts/tests/gates/static/test-audit-linkto-integrity.mjs",
           "scripts/tests/gates/static/test-audit-motion-delay-invariants.mjs",
           "scripts/tests/gates/static/test-audit-orphan-tokens.mjs",
           "scripts/tests/gates/static/test-audit-spec-deadlinks.mjs",
-          "scripts/tests/gates/static/test-audit-story-quality.mjs",
           "scripts/tests/gates/static/test-audit-workflow-security.mjs",
           "scripts/tests/gates/static/test-benchmark-citation-invariant.mjs",
           "scripts/tests/gates/static/test-bulk-select-hint-invariant.mjs",
           "scripts/tests/gates/static/test-calendar-geometry-invariant.mjs",
-          "scripts/tests/gates/static/test-calendar-render-contract-invariant.mjs",
           "scripts/tests/gates/static/test-categorical-color-invariants.mjs",
           "scripts/tests/gates/static/test-category-classification-invariant.mjs",
           "scripts/tests/gates/static/test-check-agents-bootstrap.mjs",
@@ -875,63 +994,41 @@
           "scripts/tests/gates/static/test-check-lockfile-lag.mjs",
           "scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs",
           "scripts/tests/gates/static/test-check-skill-deadref.mjs",
-          "scripts/tests/gates/static/test-check-story-linkto-targets.mjs",
           "scripts/tests/gates/static/test-check-tar-upstream.mjs",
           "scripts/tests/gates/static/test-check-three-layer-stories.mjs",
           "scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs",
           "scripts/tests/gates/static/test-ci-steps-for-changes.mjs",
           "scripts/tests/gates/static/test-closed-git-foreign-owner-invariant.mjs",
-          "scripts/tests/gates/static/test-code-pointer-liveness-invariant.mjs",
           "scripts/tests/gates/static/test-compat-policy-invariant.mjs",
-          "scripts/tests/gates/static/test-composite-role-keyboard-invariant.mjs",
-          "scripts/tests/gates/static/test-data-table-row-cache-deps-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
-          "scripts/tests/gates/static/test-demo-people-roster-invariant.mjs",
           "scripts/tests/gates/static/test-ds-dev-warning-invariant.mjs",
-          "scripts/tests/gates/static/test-field-label-binding-invariant.mjs",
-          "scripts/tests/gates/static/test-focus-geometry-invariant.mjs",
+          "scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
           "scripts/tests/gates/static/test-gate-control-group-invariant.mjs",
-          "scripts/tests/gates/static/test-gate-reachability-invariant.mjs",
           "scripts/tests/gates/static/test-gen-design-system-barrel.mjs",
           "scripts/tests/gates/static/test-governance-build-graph.mjs",
           "scripts/tests/gates/static/test-hook-ci-replay-invariant.mjs",
-          "scripts/tests/gates/static/test-hook-citation-liveness-invariant.mjs",
           "scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs",
-          "scripts/tests/gates/static/test-hover-instant-invariant.mjs",
           "scripts/tests/gates/static/test-hover-own-pair-invariant.mjs",
-          "scripts/tests/gates/static/test-i18n-hardcoded-cjk-invariant.mjs",
-          "scripts/tests/gates/static/test-i18n-label-catalog.mjs",
-          "scripts/tests/gates/static/test-inline-action-hand-craft-invariant.mjs",
           "scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs",
           "scripts/tests/gates/static/test-install-candidate-dependencies.mjs",
-          "scripts/tests/gates/static/test-interaction-ladder-invariant.mjs",
           "scripts/tests/gates/static/test-item-content-leading-coherence.mjs",
-          "scripts/tests/gates/static/test-layout-space-utility-invariant.mjs",
-          "scripts/tests/gates/static/test-named-constant-drift-invariant.mjs",
           "scripts/tests/gates/static/test-naming-structure-invariant.mjs",
-          "scripts/tests/gates/static/test-nested-header-background-invariant.mjs",
           "scripts/tests/gates/static/test-node-version-ssot-invariant.mjs",
           "scripts/tests/gates/static/test-owner-claims-invariant.mjs",
           "scripts/tests/gates/static/test-propose-discipline-ci-invariant.mjs",
-          "scripts/tests/gates/static/test-provider-view-group-reachability-invariant.mjs",
           "scripts/tests/gates/static/test-public-surface-invariant.mjs",
           "scripts/tests/gates/static/test-release-notes-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-repository-hygiene-invariant.mjs",
-          "scripts/tests/gates/static/test-rsync-checksum-invariant.mjs",
           "scripts/tests/gates/static/test-script-placement-invariant.mjs",
-          "scripts/tests/gates/static/test-sizing-props-invariant.mjs",
           "scripts/tests/gates/static/test-status-color-invariant.mjs",
           "scripts/tests/gates/static/test-story-determinism-invariant.mjs",
           "scripts/tests/gates/static/test-story-helper-duplication-invariant.mjs",
           "scripts/tests/gates/static/test-story-layer-drift-invariant.mjs",
           "scripts/tests/gates/static/test-sync-template-canonical-app.mjs",
           "scripts/tests/gates/static/test-token-allowlist-invariant.mjs",
-          "scripts/tests/gates/static/test-token-creation-invariant.mjs",
           "scripts/tests/gates/static/test-tutorial-page-invariant.mjs",
           "scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs",
-          "scripts/tests/gates/static/test-work-process-ssot-invariant.mjs",
           "scripts/tests/generators/test-sync-plugin-aliases.mjs",
-          "scripts/tests/test-audit-consumer-a11y.mjs",
           "scripts/tests/test-check-plugin-installed.mjs",
           "scripts/tests/test-consumer-source-harness.mjs",
           "scripts/tests/test-product-template-scaffold-lock.mjs",
@@ -948,18 +1045,15 @@
           "scripts/tests/tools/test-calc-self-audit-baseline.mjs",
           "scripts/tests/tools/test-check-branch-protection.mjs",
           "scripts/tests/tools/test-check-codex-freshness.mjs",
-          "scripts/tests/tools/test-date-segment-format-invariant.mjs",
-          "scripts/tests/tools/test-exemption-expiry-invariant.mjs",
           "scripts/tests/tools/test-foreground-opaque-invariant.mjs",
           "scripts/tests/tools/test-import-waived-self-review.mjs",
           "scripts/tests/tools/test-layout-space-story-coherence.mjs",
           "scripts/tests/tools/test-link-input-url-display-invariant.mjs",
-          "scripts/tests/tools/test-mirror-run-artifact-identity.mjs",
           "scripts/tests/tools/test-motion-ssot-invariant.mjs",
           "scripts/tests/tools/test-produce-hook-enforced-evidence.mjs",
           "scripts/tests/tools/test-propose-provider-cli-package-content.mjs",
+          "scripts/tests/tools/test-public-push-check.mjs",
           "scripts/tests/tools/test-rating-field-size-invariant.mjs",
-          "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs",
           "scripts/tests/tools/test-release-github-release.mjs",
           "scripts/tests/tools/test-release-self-audit.mjs",
           "scripts/tests/tools/test-run-deterministic-deep-audit.mjs",
@@ -970,13 +1064,64 @@
           "scripts/tests/tools/test-token-twin-invariant.mjs",
           "scripts/tests/tools/test-verify-deep-audit-coverage.mjs",
           "scripts/tests/tools/test-verify-mirror-evidence.mjs",
-          "scripts/tests/tools/test-verify-mirror-release.mjs"
+          "scripts/tools/date-segment-format-invariant.mjs"
+        ]
+      },
+      {
+        "id": "core-2",
+        "storybook": "absent",
+        "membership": "declared",
+        "memberTimeoutMs": 180000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs",
+            "timeoutMs": 1620000
+          }
+        ],
+        "totalTimeoutMs": 2340000,
+        "members": [
+          "scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs",
+          "scripts/tests/gates/browser/test-overlay-nested-dismiss-invariant.mjs"
+        ]
+      },
+      {
+        "id": "core-3",
+        "storybook": "absent",
+        "membership": "declared",
+        "memberTimeoutMs": 180000,
+        "memberTimeoutOverrides": [
+          {
+            "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
+            "timeoutMs": 1800000
+          },
+          {
+            "path": "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
+            "timeoutMs": 600000
+          },
+          {
+            "path": "scripts/tests/test-audit-consumer-a11y.mjs",
+            "timeoutMs": 780000
+          }
+        ],
+        "totalTimeoutMs": 3900000,
+        "members": [
+          "scripts/gates/browser/data-table-click-outside-invariant.mjs",
+          "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
+          "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
+          "scripts/tests/test-audit-consumer-a11y.mjs"
         ]
       }
     ]
   },
   "direct": [
-    "scripts/tests/tools/test-check-src-republish.mjs",
     "scripts/tests/tools/test-codex-run-guarded.mjs"
   ],
   "externalExclusions": [],

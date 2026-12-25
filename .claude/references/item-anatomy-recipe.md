@@ -1,18 +1,16 @@
 # Item Anatomy Recipe — 建立新 row primitive 的完整 workflow
 
-Extracted from `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`(2026-04-24 prune)。Recipe 是創建 workflow(不是日常 canonical),留 spec 會讓 SSOT 過長;搬本檔,spec 只留 1-line pointer。
-
-建立新 row primitive 時讀本檔 + 讀 item-anatomy.spec.md 其他 section 的 canonical(結構 / padding / 24px 閾值等)。
+兩種時候才讀:建立新的列元件(照下面 7 步);改 SidebarMenuButton / MenuItem / TreeView 這幾個既有列的內距或滑過樣式(看 Step 2 與檔尾最後一段)。結構、內距、24px 門檻等規則住 `packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`:先照它的「列怎麼組、怎麼算(先看這兩張表)」由上往下答一遍,再照本檔的步驟寫程式。
 
 ---
 
 ## Recipe:7 步建立新的 row primitive
 
-要做一個跟 SidebarMenuButton / TreeItem / MenuItem / DropdownMenuItem 同套規格的全新 row primitive,**永遠按這 7 步**。整套花 30 分鐘以內,而且不會有任何漂移空間。
+要做一個跟 SidebarMenuButton / TreeItem / MenuItem / DropdownMenuItem 同套規格的全新 row primitive,照下面 7 步做(標「如需」的用不到就略過)。
 
 ### Step 1 — Container 提供 `RowSizeContext`
 
-在你的 row primitive 的「容器層」(Provider / Root / Menu 等),把整個子樹包進 `<RowSizeProvider>`:
+在你的 row primitive 的「容器層」(Provider / Root / Menu 等),把整個子樹包進 `<RowSizeProvider>`。它是 internal 零件:產品自己做一種新的列時,從 `@qijenchen/design-system/patterns/element-anatomy` 匯入,並在檔案前 5 行寫 `// @l3-import-allow: <理由>`(沒寫會被 `check_canonical_propagation.sh` E.2 擋);只是使用現成的列,不用碰它。
 
 ```tsx
 import { RowSizeProvider, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
@@ -30,7 +28,7 @@ function MyMenuProvider({ size = "md", children }: { size?: RowSize, children: R
 
 **為什麼**:讓子樹的所有 `<ItemIcon>` / `<ItemAvatar>` / `<ItemInlineAction>` 自動拿到對的 size。沒這層,asChild consumer 就要自己手算 size,必定漂移。
 
-### Step 2 — Item cva 用 item-layout 公式
+### Step 2 — Item cva 用 item-anatomy 公式
 
 不要自己發明 padding / typography 公式;size 直接消費 `ROW_PADDING_BY_SIZE`(MenuItem / SidebarMenuButton 的 cva 都這樣寫):
 
@@ -41,7 +39,9 @@ import { ROW_PADDING_BY_SIZE } from "@/design-system/patterns/element-anatomy/it
 const myItemVariants = cva(
   [
     "flex w-full items-start gap-2 text-left",
-    "px-[var(--layout-space-loose)]",  // ← sidebar 脈絡的值;水平內距依 consumer 脈絡決定(item-anatomy.spec.md「Row primitives 必須共用的規格」)
+    // 左右內距:這份範本做的是頁面側欄的列。清單、選單、浮層裡的列改寫 "px-[var(--item-px,var(--field-px))]",外面的清單容器才換得了
+    // (item-anatomy.spec.md「Row primitives 必須共用的結構規格（跨 Family 1 + 2 共用）」的「水平 padding」)
+    "px-[var(--layout-space-loose)]",
     "cursor-pointer select-none",
     // 不寫 transition-colors:hover 回饋一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」)
     // 鍵盤游標一律畫框、不上底色(focus-canonical.md「規則二:游標長什麼樣 —— 一律畫框,不上底色」)
@@ -57,7 +57,7 @@ const myItemVariants = cva(
 )
 ```
 
-**公式**:`py = (field-height - 1lh) / 2`,行高與 field-height 自動同步,density 切換無需手動調。式子只住 `components/Field/field-wrapper.tsx` 的 `fieldRowPaddingY`,`ROW_PADDING_BY_SIZE` 由它組成 —— 消費它,不要再寫一份。
+字級與上下留白由 `ROW_PADDING_BY_SIZE` 一起給,不要再寫一份公式;公式與三種情況(沒有分隔線、有分隔線、當標頭)住 item-anatomy.spec.md「列的上下留白」。
 
 不是 row primitive、以 slot 零件自組的列(成員名單、對話列表、設定列)用同一條公式:`ROW_TEXT_PADDING[scanning | reading][sm | md | lg]`(字級 + 上下留白一起給;有分隔線、當標頭的例外見 item-anatomy.spec.md「列的上下留白」)。
 
@@ -86,7 +86,7 @@ import { ItemIcon, ItemAvatar, ItemLabel } from "@/design-system/patterns/elemen
 ### Step 4 — Suffix inline actions(如需)
 
 ```tsx
-import { ItemInlineAction, type InlineActionConfig } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { ItemInlineAction, ItemSuffix, type InlineActionConfig } from "@/design-system/patterns/element-anatomy/item-anatomy"
 
 interface MyItemProps {
   // ... 其他 props
@@ -94,23 +94,21 @@ interface MyItemProps {
   actionsReveal?: false | "hover"
 }
 
-// 在 render 內:
+// 列的最外層 className 要有 `group/row`,ItemSuffix 才認得滑過的是哪一列。在 render 內:
 {inlineActions && inlineActions.length > 0 && (
-  <span className={cn(
-    "h-[1lh] shrink-0 ml-auto flex items-center gap-2",
-    actionsReveal === "hover" &&
-      "opacity-0 group-hover/my-item:opacity-100 group-has-[:focus-visible]/my-item:opacity-100"
-  )}>
+  <ItemSuffix
+    hoverReveal={actionsReveal === "hover"}
+    hoverGroup="row"
+    rowPaddingEnd="var(--layout-space-loose)"  // 跟這一列自己的右內距寫一樣(Step 2);清單、選單、浮層裡的列 = "var(--item-px,var(--field-px))"
+  >
     {inlineActions.map((action, i) => (
       <ItemInlineAction key={action.label + i} action={action} />
     ))}
-  </span>
+  </ItemSuffix>
 )}
 ```
 
-**用 `group-has-[:focus-visible]`,不要用 `group-focus-within`**——後者會被 mouse click 觸發。
-
-**瞬間出現,不寫 `transition-opacity`**——滑過才出現的按鈕屬 hover 回饋,一律瞬間(`tokens/motion/motion.spec.md`「hover 回饋不做過渡」,2026-09-26 由底色延伸到字色、外框與滑過淡入;`scripts/gates/static/hover-instant-invariant.mjs` 會擋)。group 名是 `menu-item` / `tree-item` / `row` 之一時,直接用 `<ItemSuffix hoverReveal hoverGroup=…>`,不要自己抄這串 class。
+**這一格不要自己刻**:一行高的格子、`gap-2`、滑過就瞬間出現、鍵盤走到也出現、滑鼠點過不會一直留著,都在 `<ItemSuffix>` 裡;自己寫 `line-slot shrink-0` 會被 `check_pattern_invariants.sh` C.4 擋。群組名用 `row` / `menu-item` / `tree-item`;要用新的名字,先在 `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BY_GROUP` 加一列。
 
 ### Step 5 — Single selection(如需)
 
@@ -155,7 +153,7 @@ function MyItem({ id, onClick, ...props }: { id?: string, onClick?: ... }) {
 }
 ```
 
-**Consumer 只需要傳 `id`**,無法寫出啞 item。
+**使用端只要傳 `id`**,點了就會選取、樣式也跟著變。沒傳 `id` 的列點了不會被選取。
 
 ### Step 6 — Meta variant(如需「Show more」類命令)
 
@@ -183,41 +181,17 @@ const isActive = variant === "meta" ? false : (... 同上)
 ### Step 7 — Spec + stories
 
 1. 寫 `{name}.spec.md`,**只**寫元件特有的設計決策(variant 何時用、語意)+ 反向引用 `item-anatomy.spec.md`(共用部分不重寫)
-2. 寫 `{name}.stories.tsx`,demo single-selection、inlineActions、variant=meta(如有)、uniformPrefix(如有)
+2. 寫 `{name}.stories.tsx`,demo single-selection、inlineActions、variant=meta(如有)、uniformPrefix(如有;把容器裡所有圖示與頭像的前置格對齊成同一寬,目前只有 `<SidebarProvider uniformPrefix>`,見 `sidebar.spec.md`「Sidebar 全域 prefix 對齊(`uniformPrefix`,預設關閉)」)
 3. 寫 `{name}.anatomy.stories.tsx` 設計規格,用 token-first 標註
 4. 寫 `{name}.principles.stories.tsx` do/don't 範例
 
 ---
 
-## 自我檢查:這個系統夠 reusable 嗎?
+## 自我檢查
 
-新人(或新 AI session)能不能在不問問題的情況下做完一個新的 row primitive?測試方式:
+- 前面的圖示 / 頭像用 `<ItemIcon>` / `<ItemAvatar>`(裡面已經是 `<ItemPrefix>`),勾選框、狀態點自己包 `<ItemPrefix>`,尾端按鈕包 `<ItemSuffix>`,沒有自己刻一格(`check_pattern_invariants.sh` C.4 寫入時擋)。
+- 內距用 `ROW_PADDING_BY_SIZE`,沒有自己寫 `py-*`。
+- 跟 `MenuItem` / `SidebarMenuButton` / `TreeItem` 放在一起看,同一個 size 的列高、圖示、字級一樣。
+- 結構規格整段逐條看過(Step 2 指的「水平 padding」也在裡面):`item-anatomy.spec.md`「Row primitives 必須共用的結構規格（跨 Family 1 + 2 共用）」。
 
-- 看 `patterns/element-anatomy/item-anatomy.tsx` 的 export → 找到 `ICON_SIZE` / `AVATAR_SIZE` / `ItemPrefix` / `ItemLabel` / `ItemIcon` / `ItemAvatar` / `ItemInlineAction` / `ItemInlineActionButton` / `ItemSuffix` / `RowSizeProvider` / `useRowSize` / `getUniformPrefixSlotStyle` / `INLINE_ACTION_HOVER_BG_SIZE` ✓
-- 看本 spec 的 Recipe → 7 步 copy-paste ✓
-- 看 `MenuItem` / `SidebarMenuButton` / `TreeItem` 三個現成 row primitive → canonical 實作參考 ✓
-- 跨檔案 grep 規則 → `patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的結構規格（跨 Family 1 + 2 共用）」節列出禁止事項 ✓
-
-如果以上四條任何一條斷掉,就是 spec / code drift,該補。
-
-### Audit 指令（grep guard）
-
-任何時候不確定 row primitive 內部是否漂移，跑這幾條 grep：
-
-```bash
-# 找出可疑的 raw ItemPrefix wrap 用法（應該幾乎沒有）
-rg '<ItemPrefix>\s*<[A-Z]' packages/design-system/src
-
-# 找出硬寫 size 的 Avatar / Icon（在 row primitive 內應該為零）
-rg '<Avatar[^>]*size=\{[0-9]+\}' packages/design-system/src/components/{Sidebar,TreeView,SelectMenu,DropdownMenu}
-rg 'size=\{16\}|size=\{20\}|size=\{24\}' packages/design-system/src/components/{Sidebar,TreeView}
-
-# 找出沒走 ItemInlineAction 的 inline action button
-rg "group/action.*relative grid place-content-center" packages/design-system/src
-```
-
-任何一條結果非空就是 drift，要修。
-
-### SidebarMenuButton 與 MenuItem 的同步
-
-兩者的 size 都消費 `ROW_PADDING_BY_SIZE`(`sidebar.tsx` `sidebarMenuButtonVariants`、`menu-item.tsx` `menuItemVariants`),padding / typography 改一處全同步;原「獨立實作需手動跟進」的風險已隨這份 SSOT 消除(`menu-item.tsx` 註解)。hover 色彩等其餘 class 仍各自寫,改動時兩邊一起看。
+**SidebarMenuButton 與 MenuItem**:size 都消費 `ROW_PADDING_BY_SIZE`,內距與字級改一處兩邊都變;滑過的顏色等其餘 class 各自寫,改動時兩邊一起看。

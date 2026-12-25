@@ -1,5 +1,5 @@
 // @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#Default
-// 打開方式 × 位置 × 收起住設計規格層 context-menu.anatomy.stories.tsx StateBehavior;項目的停用等狀態是 DropdownMenu 的(本檔「檢視分頁右鍵」示範停用原因)。
+// 打開方式 × 位置住設計規格層 context-menu.anatomy.stories.tsx StateBehavior,收起與焦點住同檔 Accessibility;項目的停用等狀態是 DropdownMenu 的(本檔「檢視分頁右鍵」示範停用原因)。
 // 三則都照 context-menu.spec.md「禁止事項」第一條:同一份項目另有看得到的入口(列尾 ⋯ / 表格 rowActions / 分頁 inlineAction),項目寫成一個元件、兩個選單共用。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef, useState } from 'react'
@@ -25,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          '在檔案列、表格列、分頁鈕這類本身另有用途的東西上按右鍵(觸控長按、鍵盤 Shift+F10 / 選單鍵)打開的動作選單,開在指標位置。選單裡的項目就是 DropdownMenu 的項目;同一組動作一定另有看得到的入口(列尾 ⋯),右鍵只是捷徑;觸發點是一顆專門開選單的鈕時改用 DropdownMenu。',
+          '在檔案、訂單列或分頁上按右鍵，試試與「更多」按鈕相同的操作。觸控可長按，鍵盤可按 Shift+F10 或選單鍵。點一下按鈕就要打開選單時，用 DropdownMenu。',
       },
     },
   },
@@ -119,23 +119,24 @@ function FileListDemo() {
 
 export const FileList: Story = {
   name: '檔案清單右鍵',
+  parameters: { docs: { description: { story: '點一下檔案會開啟。在檔案上按右鍵，選單開在指標旁，內容和列尾「更多」相同。' } } },
   render: () => <FileListDemo />,
 }
 
 // ── 表格列:整張表一個右鍵選單 + 每列的 ⋯(rowActions,同一份項目)──
 // 觸發區的 onContextMenu / onKeyDown 先跑:落在列上 → 記下那一列;落在表頭或空白處 → preventDefault = 這一次不開(context-menu.spec.md「結構」)。
 // 鍵盤:Tab 走到某一列的 ⋯ 按 Enter 開同一份選單;焦點在 ⋯ 上按 Shift+F10 也會開那一列的右鍵選單。選單標題寫出訂單編號,提醒動作作用在哪一列。
-type Order = { id: string; customer: string; total: string; status: string }
+type Order = { id: string; customer: string; total: number; status: string }
 const ORDERS: Order[] = [
-  { id: '#1042', customer: '王小明', total: 'NT$ 3,280', status: '待出貨' },
-  { id: '#1043', customer: '陳美玲', total: 'NT$ 1,150', status: '已出貨' },
-  { id: '#1044', customer: '林大偉', total: 'NT$ 8,900', status: '待付款' },
-  { id: '#1045', customer: '張雅婷', total: 'NT$ 640', status: '已出貨' },
+  { id: '#1042', customer: '王小明', total: 3280, status: '待出貨' },
+  { id: '#1043', customer: '陳美玲', total: 1150, status: '已出貨' },
+  { id: '#1044', customer: '林大偉', total: 8900, status: '待付款' },
+  { id: '#1045', customer: '張雅婷', total: 640, status: '已出貨' },
 ]
 const ORDER_COLUMNS: DataTableColumnDef<Order>[] = [
   { accessorKey: 'id', header: '訂單編號', meta: { type: 'string', width: 112 } },
   { accessorKey: 'customer', header: '客戶', meta: { type: 'string', width: 128 } },
-  { accessorKey: 'total', header: '金額', meta: { type: 'string', width: 120 } },
+  { accessorKey: 'total', header: '金額', meta: { type: 'currency', prefix: 'NT$', width: 120 } },
   { accessorKey: 'status', header: '狀態', meta: { type: 'string', width: 112 } },
 ]
 const isMenuKey = (e: React.KeyboardEvent) => e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)
@@ -200,6 +201,7 @@ function TableRowsDemo() {
 
 export const TableRows: Story = {
   name: '表格列右鍵',
+  parameters: { docs: { description: { story: '整張表共用一個右鍵選單，標題會寫出訂單編號。選單開著時，在另一列按右鍵會換成那一列。在表頭按右鍵不會打開。' } } },
   render: () => <TableRowsDemo />,
 }
 
@@ -218,6 +220,7 @@ function ViewMenuItems({ view, lastOne, onRemove }: { view: View; lastOne: boole
   return (
     <>
       <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: `重新命名「${view.name}」` })}>重新命名</DropdownMenuItem>
+      <DropdownMenuSeparator />
       <DropdownMenuItem
         startIcon={Trash2}
         className="text-error"
@@ -250,13 +253,13 @@ function ViewTabsDemo() {
         <TabsList ref={listRef} data-probe="view-tabs">
           {views.map((v) => (
             <ContextMenu key={v.id}>
-              <ContextMenuTrigger asChild>
+              <ContextMenuTrigger asChild anchor="trigger">
                 <TabsTrigger
                   value={v.id}
                   inlineAction={
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <ItemInlineActionButton icon={MoreVertical} aria-label={`檢視「${v.name}」的更多動作`} overlayTrigger />
+                        <ItemInlineActionButton icon={MoreVertical} aria-label={`檢視「${v.name}」的更多動作`} />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start">
                         <ViewMenuItems view={v} lastOne={views.length === 1} onRemove={remove} />
@@ -285,6 +288,7 @@ function ViewTabsDemo() {
 
 export const ViewTabs: Story = {
   name: '檢視分頁右鍵',
+  parameters: { docs: { description: { story: '在分頁的名稱上按右鍵，選單會對齊那個分頁。刪到只剩一個檢視時，「刪除檢視」會停用並說明原因。' } } },
   render: () => <ViewTabsDemo />,
 }
 

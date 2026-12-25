@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」 sha:b8e5c55a43a6
- * @implements-reviewed 2026-12-09: 這段這版改的是遮罩那一條 —— 新增「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫」,取代 2026-12-03 那句「**洞的形狀一律一筆畫**」(一筆畫的 clip-path);本閘宣告的「並存時**舞台鎖捲動**」那一句一字未改,並存遮罩仍在 inert 範圍裡、命中照舊,判定不用改
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「並存時**舞台鎖捲動**(它對宿主其餘部分仍然是 modal),**常駐區自己的捲動照常**。」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「常駐區**自己開出來的浮層**(下拉清單、它的面板裡再開的下拉)也照常可捲」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#效能 「捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變」
  * @gate-contract
  *   保證: Dialog 與常駐區並存(`persistentElements`)時,**舞台鎖捲動、常駐區自己的捲動照常**;沒傳 persistentElements 的一般 modal
  *         照舊鎖(dialog.spec.md「並存」→「捲動」;待辦總帳 OE13,user 2026-09-29 原話「第二題照你建議」—— 建議由 AI 提出、user 採納)。
  *   紅: 對話框開著時在舞台空白處合成滾輪,舞台捲動容器的 scrollTop 動了 → 指名 Δ 並 exit 1;在常駐區可捲清單上滾了卻不動 → exit 1;
- *       一般 modal 開著時文件捲動了 → exit 1;開關對話框讓常駐側欄位移(跳版)→ exit 1。
+ *       常駐區自己開出來的清單(40 項,portal 到 body;ASIDE_MENUS 四種:下拉、面板裡再開的下拉、欄位內搜尋的下拉、按鈕開的清單),滾了卻不動 → exit 1;
+ *       一般 modal 開著時文件捲動了 → exit 1;開關對話框讓常駐側欄位移(跳版)→ exit 1;
+ *       一般 modal 鎖上時 body 的 `--removed-body-scroll-bar-size` 跟根元素不同(鎖把會繼承的值改了 → 鎖上 / 解鎖整頁每個元素重算樣式;
+ *       dialog.spec.md「效能」,styles/base.css 根元素宣告 0px)→ exit 1。
  *       修法前(dialog.tsx 傳 persistentElements 即 modal={false},Radix 只在 modal 分支掛 RemoveScroll)舞台會被捲走 —— 本閘 --selftest
  *       的真對照組就是把鎖拆掉重量一次,量到的就是修法前的形狀。
- *   綠: 三次滾輪的 scrollTop 分別 = 不變 / 有動 / 不變,位移 0px。每次滾輪都先確認事件**真的送到頁面**(window 捕獲階段的見證人收到),
+ *   綠: 三次滾輪的 scrollTop 分別 = 不變 / 有動 / 不變,位移 0px;一般 modal 鎖上時 body 與根元素的捲軸寬變數都是 0px。每次滾輪都先確認事件**真的送到頁面**(window 捕獲階段的見證人收到),
  *       再等 scrollTop 連續靜止 N 個影格才讀 —— 機器慢只會等久一點,不會提早取樣;沒送到 / 容器根本不可捲 = 儀器失效(INSTRUMENT-FAIL),不是綠。
  *   量法: 靜態站開並存夾具(scripts/test-fixtures/dialog-coexistence/fixture.tsx,lib/dialog-coexistence-fixture.mjs 打包;2026-11 前是
  *         Dialog/展示 的 test-only story `CoexistencePoc`,user 2026-09-11 要求刪掉)。夾具的舞台是 overflow-hidden、常駐側欄沒有清單,所以
@@ -21,6 +25,10 @@
  *         正確形狀必綠;(2) 真對照組 —— 在頁面上把鎖拆掉(document 捕獲階段吞掉 wheel / touchmove,react-remove-scroll 掛在 document 的
  *         監聽收不到事件;同時拿掉 body 的 `data-scroll-locked`,讓它的 overflow:hidden 失效),同一支量測必須量到舞台與文件真的捲動 →
  *         judge 必紅在「舞台」與「一般 modal」兩條。對照組會動、正式量不動,證明「不動」是鎖的功勞、不是儀器看不見捲動。
+ *         同一輪也在一般 modal 打開前把根元素的捲軸寬變數蓋成沒宣告(行內 `initial`,等同 base.css 那條不見),必紅在「捲動鎖變數」。
+ *         夾具另用改壞的原始碼打包、拆鎖之前量四種清單:鎖不認常駐區開出來的浮層 → 四種都紅;
+ *         鎖只拿到捲動盒裡面的 listbox、清單沒有自己的 id → 只紅欄位內搜尋的下拉與按鈕開的清單。
+ *         捲軸寬變數這項只在捲軸不佔寬(headless 預設)時判得出:鎖寫的不是 0px = 儀器失效,不放行也不指控。
  *
  * 用法:node scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs [--static=<storybook-static dir>] [--selftest]
  */
@@ -43,10 +51,18 @@ export const WHEEL_DELTA = 300
 const TALL_PX = 3000
 /** scrollTop 連續靜止幾個影格才讀(與其他瀏覽器閘同量級)。 */
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
+/** 常駐區自己開出來的清單:名稱 → 依序點哪裡打開(夾具 scripts/test-fixtures/dialog-coexistence/fixture.tsx) */
+const ASIDE_MENUS = {
+  常駐區開的下拉: ['#coexist-aside-select'],
+  常駐區面板裡的下拉: ['#coexist-aside-filter', '#coexist-aside-nested'],
+  常駐區欄位內搜尋的下拉: ['#coexist-aside-search'],
+  常駐區按鈕開的清單: ['#coexist-aside-menu'],
+}
 const SOURCES = [
   'packages/design-system/src/components/Dialog/dialog.tsx',
   'packages/design-system/src/components/Dialog/dialog.stories.tsx',
   'packages/design-system/src/lib/overlay-coexistence.ts',
+  'packages/design-system/src/styles/base.css',
 ]
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -54,31 +70,40 @@ const SOURCES = [
 // ═══════════════════════════════════════════════════════════════════════════
 /**
  * @typedef {{ before: number, after: number, delivered: boolean, scrollable: boolean }} WheelProbe
- * @param {{ stage: WheelProbe, persistent: WheelProbe, modal: WheelProbe, asideLeft: { closed: number, reopened: number } }} m
+ * @typedef {{ locked: boolean, body: string, root: string }} LockVarProbe  一般 modal 鎖上時 body / 根元素的 --removed-body-scroll-bar-size(computed,trim 過)
+ * @param {{ stage: WheelProbe, persistent: WheelProbe, menus: Record<string, WheelProbe>, modal: WheelProbe, asideLeft: { closed: number, reopened: number }, lockVar: LockVarProbe }} m
  * @returns {{ instrument: string[], failures: string[] }}  instrument 非空 = 沒量到(不是產品裁決);failures 非空 = 產品紅
  */
 export function judge(m) {
   const instrument = []
   const failures = []
-  for (const [name, r] of [['舞台', m?.stage], ['常駐區清單', m?.persistent], ['一般 modal 文件', m?.modal]]) {
+  for (const [name, r] of [['舞台', m?.stage], ['常駐區清單', m?.persistent], ...Object.keys(ASIDE_MENUS).map((name) => [name, m?.menus?.[name]]), ['一般 modal 文件', m?.modal]]) {
     if (!r) { instrument.push(`${name}:沒有量測`); continue }
     if (!r.delivered) instrument.push(`${name}:滾輪事件沒有送到頁面(window 捕獲階段的見證人沒收到)—— 不能拿「沒動」當鎖住`)
     if (!r.scrollable) instrument.push(`${name}:捲動容器根本不可捲(scrollHeight ≤ clientHeight)—— 沒撐高就量,「沒動」是零證據`)
   }
   if (!m?.asideLeft || !Number.isFinite(m.asideLeft.closed) || !Number.isFinite(m.asideLeft.reopened)) instrument.push('跳版:沒量到常駐側欄左緣')
+  const lv = m?.lockVar
+  if (!lv) instrument.push('捲動鎖變數:沒有量測')
+  else if (!lv.locked) instrument.push('捲動鎖變數:一般 modal 開著時 body 沒有 data-scroll-locked —— 鎖沒掛上,量不到鎖改了什麼')
+  else if (lv.body !== '0px') instrument.push(`捲動鎖變數:捲軸佔寬(鎖寫的是「${lv.body}」),這一項只在捲軸不佔寬時判得出`)
   if (instrument.length) return { instrument, failures }
   if (m.stage.after !== m.stage.before) failures.push(`並存:舞台被捲動了 scrollTop ${m.stage.before} → ${m.stage.after}(應鎖住)`)
   if (!(m.persistent.after > m.persistent.before)) failures.push(`並存:常駐區清單沒有捲動 scrollTop ${m.persistent.before} → ${m.persistent.after}(應照常可捲)`)
+  for (const [name, r] of Object.entries(m.menus)) if (!(r.after > r.before)) failures.push(`並存:${name}沒有捲動 scrollTop ${r.before} → ${r.after}(應照常可捲)`)
   if (m.modal.after !== m.modal.before) failures.push(`一般 modal:文件被捲動了 scrollTop ${m.modal.before} → ${m.modal.after}(應照舊鎖住)`)
   const shift = Math.abs(m.asideLeft.reopened - m.asideLeft.closed)
   if (shift > 0.5) failures.push(`並存:開對話框讓常駐側欄位移 ${shift}px(removeScrollBar 補寬應為 0)`)
+  if (lv.root !== lv.body) failures.push(`捲動鎖變數:一般 modal 鎖上把會繼承的 --removed-body-scroll-bar-size 從根元素的「${lv.root || '(沒宣告)'}」改成 body 的「${lv.body}」—— 鎖上 / 解鎖都讓整頁每個元素重算樣式(styles/base.css 根元素應宣告 0px,dialog.spec.md「效能」)`)
   return { instrument, failures }
 }
 
 function judgeTableSelftest() {
   let ok = true
   const probe = (before, after, extra = {}) => ({ before, after, delivered: true, scrollable: true, ...extra })
-  const good = { stage: probe(0, 0), persistent: probe(0, 240), modal: probe(0, 0), asideLeft: { closed: 980, reopened: 980 } }
+  const lockVar = { locked: true, body: '0px', root: '0px' }
+  const menus = Object.fromEntries(Object.keys(ASIDE_MENUS).map((name) => [name, probe(0, 240)]))
+  const good = { stage: probe(0, 0), persistent: probe(0, 240), menus, modal: probe(0, 0), asideLeft: { closed: 980, reopened: 980 }, lockVar }
   const expect = (why, m, pred) => {
     const v = judge(m)
     const pass = pred(v)
@@ -88,11 +113,15 @@ function judgeTableSelftest() {
   expect('正確形狀必綠', good, (v) => v.failures.length === 0 && v.instrument.length === 0)
   expect('舞台動了必紅(修法前的形狀)', { ...good, stage: probe(0, 300) }, (v) => v.failures.length === 1 && /舞台/.test(v.failures[0]))
   expect('常駐區清單不動必紅', { ...good, persistent: probe(0, 0) }, (v) => v.failures.length === 1 && /常駐區清單/.test(v.failures[0]))
+  for (const name of Object.keys(ASIDE_MENUS)) expect(`${name}不動必紅`, { ...good, menus: { ...menus, [name]: probe(0, 0) } }, (v) => v.failures.length === 1 && v.failures[0].includes(`${name}沒有捲動`))
   expect('一般 modal 文件動了必紅', { ...good, modal: probe(0, 300) }, (v) => v.failures.length === 1 && /一般 modal/.test(v.failures[0]))
   expect('開對話框跳版必紅', { ...good, asideLeft: { closed: 980, reopened: 965 } }, (v) => v.failures.length === 1 && /位移 15px/.test(v.failures[0]))
   expect('事件沒送到 = 儀器失效,不是綠也不是產品紅', { ...good, stage: probe(0, 0, { delivered: false }) }, (v) => v.instrument.length === 1 && v.failures.length === 0)
   expect('容器不可捲 = 儀器失效', { ...good, modal: probe(0, 0, { scrollable: false }) }, (v) => v.instrument.length === 1 && v.failures.length === 0)
   expect('沒量到跳版 = 儀器失效', { ...good, asideLeft: { closed: NaN, reopened: 980 } }, (v) => v.instrument.length === 1 && v.failures.length === 0)
+  expect('根元素沒宣告捲軸寬變數、鎖上寫 0px 必紅(base.css 那條不見)', { ...good, lockVar: { ...lockVar, root: '' } }, (v) => v.failures.length === 1 && /捲動鎖變數/.test(v.failures[0]))
+  expect('捲軸佔寬(鎖寫 17px)= 儀器失效,不放行也不指控', { ...good, lockVar: { ...lockVar, body: '17px' } }, (v) => v.instrument.length === 1 && v.failures.length === 0)
+  expect('鎖沒掛上 = 儀器失效', { ...good, lockVar: { ...lockVar, locked: false } }, (v) => v.instrument.length === 1 && v.failures.length === 0)
   return ok
 }
 
@@ -148,7 +177,13 @@ function prepareCoexistFixture({ tall }) {
   return { ok: true, stageScrollable: stage.scrollHeight > stage.clientHeight }
 }
 
-/** 一般 modal:把 story 根節點撐高,文件才可捲。 */
+/** 對照組:把根元素的捲軸寬變數蓋成沒宣告(等同 styles/base.css 那條不見);要在一般 modal 讀值之前做。 */
+function unsetRootScrollbarVar() {
+  document.documentElement.style.setProperty('--removed-body-scroll-bar-size', 'initial')
+  return getComputedStyle(document.documentElement).getPropertyValue('--removed-body-scroll-bar-size').trim()
+}
+
+/** 一般 modal:把 story 根節點撐高,文件才可捲;順便讀鎖上時 body / 根元素的捲軸寬變數(在拆鎖之前讀)。 */
 function prepareModalFixture({ tall }) {
   const root = document.getElementById('storybook-root') || document.body
   if (!document.getElementById('scroll-lock-probe-spacer')) {
@@ -158,7 +193,9 @@ function prepareModalFixture({ tall }) {
     root.appendChild(spacer)
   }
   const se = document.scrollingElement
-  return { ok: true, docScrollable: se.scrollHeight > se.clientHeight, bodyLocked: document.body.hasAttribute('data-scroll-locked') }
+  const v = (el) => getComputedStyle(el).getPropertyValue('--removed-body-scroll-bar-size').trim()
+  const bodyLocked = document.body.hasAttribute('data-scroll-locked')
+  return { ok: true, docScrollable: se.scrollHeight > se.clientHeight, bodyLocked, lockVar: { locked: bodyLocked, body: v(document.body), root: v(document.documentElement) } }
 }
 
 /** 並存:滾輪落點 —— 舞台左下角往內(不在對話框矩形裡)、側欄清單中心;附 elementFromPoint 作證。 */
@@ -186,10 +223,22 @@ function pickModalPoint() {
   return { ok: !inDialog, reason: inDialog ? '落點落在對話框矩形裡' : '', point, hit: e ? `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${e.getAttribute('data-state') ? `[data-state=${e.getAttribute('data-state')}]` : ''}` : null }
 }
 
-/** 讀捲動容器(which:stage / list / doc)的 scrollTop 與可捲性。 */
+/** 常駐區開的下拉:替真正在捲的那一層做記號,回清單中心 */
+function prepareAsideMenu() {
+  const wrapper = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].at(-1)
+  const scroller = wrapper && [...wrapper.querySelectorAll('*')].find((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1)
+  if (!scroller) return { ok: false, reason: `找不到${wrapper ? '可捲的清單' : '開著的下拉'}` }
+  document.querySelector('[data-scroll-lock-probe-menu]')?.removeAttribute('data-scroll-lock-probe-menu')
+  scroller.setAttribute('data-scroll-lock-probe-menu', '')
+  const r = scroller.getBoundingClientRect()
+  return { ok: true, point: { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+}
+
+/** 讀捲動容器(which:stage / list / menu / doc)的 scrollTop 與可捲性。 */
 function readScroller(which) {
   const el = which === 'stage' ? document.getElementById('coexist-stage')
     : which === 'list' ? document.getElementById('scroll-lock-probe-list')
+    : which === 'menu' ? document.querySelector('[data-scroll-lock-probe-menu]')
     : which === 'doc' ? document.scrollingElement : null
   if (!el) return null
   return { scrollTop: el.scrollTop, scrollable: el.scrollHeight > el.clientHeight, witnessCount: window.__scrollLockWitness?.count ?? -1 }
@@ -199,6 +248,7 @@ function readScroller(which) {
 function waitScrollSettled({ which, frames, capMs }) {
   const el = which === 'stage' ? document.getElementById('coexist-stage')
     : which === 'list' ? document.getElementById('scroll-lock-probe-list')
+    : which === 'menu' ? document.querySelector('[data-scroll-lock-probe-menu]')
     : which === 'doc' ? document.scrollingElement : null
   if (!el) return Promise.resolve({ ok: false, reason: `找不到捲動容器 ${which}` })
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
@@ -262,6 +312,18 @@ async function measure(page, origin, notFound, { disarm, fixture }) {
   if (!(await waitOpen())) fail('點「開啟」後 15 秒內沒等到並存對話框重開')
   await settle('重開後')
   const asideLeftReopened = await page.evaluate(() => document.getElementById('coexist-aside')?.getBoundingClientRect().left ?? NaN)
+  // 常駐區自己開出來的下拉(BL-958):拆鎖之前量,對照組的突變才看得出來
+  const wheelAsideMenu = async (name, clicks) => {
+    for (const selector of clicks) { await page.click(selector); await settle(`${name}:點 ${selector} 後`) }
+    const at = await page.evaluate(prepareAsideMenu)
+    if (!at.ok) fail(`${name}:${at.reason}`)
+    const probe = await wheelAndMeasure(page, at.point, 'menu')
+    for (const selector of clicks) { await page.keyboard.press('Escape'); await settle(`${name}:收起 ${selector} 後`) }
+    if (await page.evaluate(() => !!document.querySelector('[data-radix-popper-content-wrapper]'))) fail(`${name}:Esc 沒有收起`)
+    return probe
+  }
+  const menus = {}
+  for (const [name, clicks] of Object.entries(ASIDE_MENUS)) menus[name] = await wheelAsideMenu(name, clicks)
   if (disarm) notes.push(`對照組:並存夾具拆鎖 → body overflow ${JSON.stringify(await page.evaluate(disarmScrollLock))}`)
   const points = await page.evaluate(pickCoexistPoints)
   if (!points.ok) fail(`並存落點:${points.reason}`)
@@ -272,6 +334,7 @@ async function measure(page, origin, notFound, { disarm, fixture }) {
   // ── 一般 modal(預設路徑)────────────────────────────────────────────────
   await openStory(page, story(MODAL_STORY), { waitFor: '[role="dialog"][data-state="open"]', settleFrames: SETTLE_FRAMES, notFound })
   await page.evaluate(installWheelWitness)
+  if (disarm) notes.push(`對照組:根元素的捲軸寬變數蓋成沒宣告 → 「${await page.evaluate(unsetRootScrollbarVar)}」`)
   const mprep = await page.evaluate(prepareModalFixture, { tall: TALL_PX })
   notes.push(`一般 modal:文件撐高後可捲=${mprep.docScrollable},body[data-scroll-locked]=${mprep.bodyLocked}`)
   await settle('一般 modal 撐高後')
@@ -281,15 +344,39 @@ async function measure(page, origin, notFound, { disarm, fixture }) {
   notes.push(`一般 modal 落點:(${mp.point.x}, ${mp.point.y}) 命中 ${mp.hit}`)
   const modal = await wheelAndMeasure(page, mp.point, 'doc')
 
-  return { stage, persistent, modal, asideLeft: { closed: asideLeftClosed, reopened: asideLeftReopened }, notes }
+  return { stage, persistent, menus, modal, asideLeft: { closed: asideLeftClosed, reopened: asideLeftReopened }, lockVar: mprep.lockVar, notes }
 }
 
-async function withBrowser(run) {
+/** 對照組一:並存捲動鎖不認常駐區開出來的浮層(BL-958 修前)→ 四種清單都紅 */
+const NO_SHARD = [['/components/Dialog/dialog.tsx', ', keptOverlayShard])', '])']]
+/** 對照組二:鎖拿到先認到的那個節點(捲動盒裡面的 listbox)、清單的 id 被蓋成空的 → 只紅 SEARCH_MENUS */
+const INNER_SHARD = [
+  ['/lib/overlay-coexistence.ts', "kept?.closest('[data-radix-popper-content-wrapper]') ?? kept", 'kept'],
+  ['/components/SelectMenu/select-menu.tsx', '{...(contentId && { id: contentId })}', 'id={contentId}'],
+]
+const SEARCH_MENUS = ['常駐區欄位內搜尋的下拉', '常駐區按鈕開的清單']
+
+function sourceMutant(edits) {
+  const pending = new Set(edits)
+  const mutate = (absPath, src) => {
+    for (const edit of edits) {
+      const [file, from, to] = edit
+      if (!absPath.endsWith(file) || !src.includes(from)) continue
+      src = src.replace(from, to)
+      pending.delete(edit)
+    }
+    return src
+  }
+  mutate.assertApplied = () => { if (pending.size) throw new FixtureInstrumentError(`對照組沒有套用:${[...pending].map(([file, from]) => `${file} 找不到「${from}」`).join(';')}`) }
+  return mutate
+}
+
+async function withBrowser(run, edits) {
   requireFreshStorybookBuild(STATIC, SOURCES)
   const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
   let fixture
   try {
-    fixture = await startDialogCoexistenceFixture(server.servedRoot)
+    fixture = await startDialogCoexistenceFixture(server.servedRoot, edits && sourceMutant(edits))
   } catch (error) {
     await server.stop()
     if (error instanceof FixtureInstrumentError) throw new ProbeSetupError(error.message)
@@ -313,8 +400,10 @@ function printMeasurement(m) {
   for (const line of m.notes) console.log(`  · ${line}`)
   console.log(`  舞台(並存)      ${describeProbe(m.stage)}`)
   console.log(`  常駐區清單(並存) ${describeProbe(m.persistent)}`)
+  for (const [name, probe] of Object.entries(m.menus)) console.log(`  ${name} ${describeProbe(probe)}`)
   console.log(`  文件(一般 modal) ${describeProbe(m.modal)}`)
   console.log(`  常駐側欄左緣:關著 ${m.asideLeft.closed} / 重開 ${m.asideLeft.reopened}(位移 ${Math.abs(m.asideLeft.reopened - m.asideLeft.closed)}px)`)
+  console.log(`  捲動鎖變數(一般 modal 鎖上):body「${m.lockVar?.body}」/ 根元素「${m.lockVar?.root}」(鎖=${m.lockVar?.locked})`)
 }
 
 const isMain = isDirectRun(import.meta.url)
@@ -324,18 +413,27 @@ if (isMain) {
       const tableOk = judgeTableSelftest()
       if (!tableOk) { console.error('❌ dialog-coexist-scroll-lock selftest FAIL:判定表對照組沒過'); process.exit(1) }
       // 真對照組:拆掉鎖之後,同一支量測必須看到舞台與文件捲動
-      const m = await withBrowser((page, origin, notFound, fixture) => measure(page, origin, notFound, { disarm: true, fixture }))
+      const m = await withBrowser((page, origin, notFound, fixture) => measure(page, origin, notFound, { disarm: true, fixture }), NO_SHARD)
       if (m === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / BROWSER-REQUIRED
       printMeasurement(m)
       const v = judge(m)
       if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組沒量到 —— ${v.instrument.join(';')}`); process.exit(1) }
       const stageRed = v.failures.some((f) => /舞台被捲動/.test(f))
       const modalRed = v.failures.some((f) => /文件被捲動/.test(f))
-      if (!stageRed || !modalRed) {
-        console.error(`❌ dialog-coexist-scroll-lock selftest FAIL:把鎖拆掉後閘應該紅在「舞台」與「一般 modal」,實得 ${JSON.stringify(v.failures)} —— 這支閘的綠燈是零證據`)
+      const lockVarRed = v.failures.some((f) => /捲動鎖變數/.test(f))
+      const menuRed = Object.keys(ASIDE_MENUS).every((name) => v.failures.some((f) => f.includes(`${name}沒有捲動`)))
+      if (!stageRed || !modalRed || !lockVarRed || !menuRed) {
+        console.error(`❌ dialog-coexist-scroll-lock selftest FAIL:把鎖拆掉、根元素變數蓋掉、鎖不認常駐區開的清單之後,閘應該紅在「舞台」「一般 modal」「捲動鎖變數」與四種清單,實得 ${JSON.stringify(v.failures)} —— 這支閘的綠燈是零證據`)
         process.exit(1)
       }
-      console.log(`✅ dialog-coexist-scroll-lock selftest PASS(判定表 8 題 + 真對照組:拆鎖後舞台 ${m.stage.before}→${m.stage.after}、文件 ${m.modal.before}→${m.modal.after} 都被抓到)`)
+      const inner = await withBrowser((page, origin, notFound, fixture) => measure(page, origin, notFound, { disarm: false, fixture }), INNER_SHARD)
+      const iv = judge(inner)
+      if (iv.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組二沒量到 —— ${iv.instrument.join(';')}`); process.exit(1) }
+      if (iv.failures.length !== SEARCH_MENUS.length || !SEARCH_MENUS.every((name) => iv.failures.some((f) => f.includes(`${name}沒有捲動`)))) {
+        console.error(`❌ dialog-coexist-scroll-lock selftest FAIL:鎖只拿到捲動盒裡面的 listbox、清單沒有自己的 id 時,應該剛好紅在 ${SEARCH_MENUS.join('、')},實得 ${JSON.stringify(iv.failures)}`)
+        process.exit(1)
+      }
+      console.log(`✅ dialog-coexist-scroll-lock selftest PASS(判定表 + 真對照組:鎖不認常駐區開的清單 → 四種都不動、鎖只拿到裡面的 listbox → 剛好 ${SEARCH_MENUS.join('、')}不動、拆鎖後舞台 ${m.stage.before}→${m.stage.after}、文件 ${m.modal.before}→${m.modal.after}、根元素變數「${m.lockVar.root}」對 body「${m.lockVar.body}」都被抓到)`)
       process.exit(0)
     }
     const m = await withBrowser((page, origin, notFound, fixture) => measure(page, origin, notFound, { disarm: false, fixture }))
@@ -344,7 +442,7 @@ if (isMain) {
     const v = judge(m)
     if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒量到 —— ${v.instrument.join(';')}(儀器失效,不是產品裁決)`); process.exit(1) }
     if (v.failures.length) { console.error('❌ dialog-coexist-scroll-lock FAIL:\n  ' + v.failures.join('\n  ')); process.exit(1) }
-    console.log('✅ dialog-coexist-scroll-lock PASS(並存:舞台鎖住、常駐區清單照常可捲、開關無跳版;一般 modal 照舊鎖住)')
+    console.log('✅ dialog-coexist-scroll-lock PASS(並存:舞台鎖住、常駐區與它開的清單照常可捲、開關無跳版;一般 modal 照舊鎖住、鎖上不改會繼承的捲軸寬變數)')
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     if (error instanceof ProbeSetupError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}(儀器失效,不是產品裁決)`); process.exit(1) }

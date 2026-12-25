@@ -1,4 +1,4 @@
-// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 WithLabel / HorizontalLayout 等真實 form 情境 story 覆蓋。
+// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix auto-compile owns size showcase(2026-05-15 F-migration);Default scenario 由 VerticalGroup / Horizontal 等真實情境 story 覆蓋。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
@@ -11,85 +11,49 @@ const meta: Meta<typeof RadioGroupItem> = {
   component: RadioGroupItem,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '讓使用者從一組互斥且同時可見的選項中選一個，支援方向鍵移動。選項不多且比較內容很重要時使用；空間受限或選項很多時改用 Select。' } },
+    docs: { description: { component: '用 RadioGroup 讓人比較 2 至 5 個選項並選出一項。只需找出熟悉的名稱或空間有限時，用 Select。' } },
   },
 }
 
 export default meta
 type Story = StoryObj<typeof RadioGroupItem>
 
-// 2026-07-14 dim-68 修:展示層原直用 internal <SelectionItem control={...} htmlFor>(selection-item.spec.md
-// 「何時用」明文禁止裸用)→ 收斂為公開 <RadioGroupItem value label description>(自動 wire SelectionItem
-// + id/htmlFor),與同元件 principles / anatomy 層一致 — 三層 story 一律示範公開 API。
-
-/* ── 四模式 ── */
-export const Modes: Story = {
-  name: '四模式',
-  render: () => (
-    <ExampleStack className="max-w-md">
-      <ExampleSection title="edit">
-        <RadioGroup defaultValue="yearly" aria-label="付款方案(edit mode demo)">
-          <RadioGroupItem value="monthly" label="月付方案" />
-          <RadioGroupItem value="yearly" label="年付方案" description="每年 $2,990，省下兩個月" />
-          <RadioGroupItem value="lifetime" label="終身方案" />
-        </RadioGroup>
-      </ExampleSection>
-      <ExampleSection title="view">
-        <RadioGroup mode="view" value="yearly" aria-label="付款方案(view 模式示範)">
-          <RadioGroupItem value="monthly" label="月付方案" />
-          <RadioGroupItem value="yearly" label="年付方案" description="每年 $2,990，省下兩個月" />
-          <RadioGroupItem value="lifetime" label="終身方案" />
-        </RadioGroup>
-      </ExampleSection>
-      <ExampleSection title="readonly">
-        <RadioGroup mode="readonly" value="yearly" aria-label="付款方案(readonly mode demo)">
-          <RadioGroupItem value="monthly" label="月付方案" />
-          <RadioGroupItem value="yearly" label="年付方案" />
-          <RadioGroupItem value="lifetime" label="終身方案" />
-        </RadioGroup>
-      </ExampleSection>
-      <ExampleSection title="disabled">
-        {/* mode="disabled" → Radix Root disabled 原生 propagate 全 item(radio 控件真停用);
-            RadioGroupDisabledContext 同步讓每個 item 的 label/description 降 text-fg-disabled */}
-        <RadioGroup mode="disabled" value="yearly" aria-label="付款方案(disabled mode demo)">
-          <RadioGroupItem value="monthly" label="月付方案" />
-          <RadioGroupItem value="yearly" label="年付方案" />
-          <RadioGroupItem value="lifetime" label="終身方案" />
-        </RadioGroup>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-// @story-history: States retired 2026-05-17 per audit Dim 24 —
-//   anatomy.stories.tsx SizeMatrix + StateBehavior own size/state trait grid。
-//   展示層保留 typical real-product Group 情境(Vertical/Horizontal/Modes)。
-
-/* ── 垂直 Group ── */
 export const VerticalGroup: Story = {
   name: '直式群組',
-  // 只留一組預設尺寸(D17 甲「d17照你建議」:尺寸只放設計規格「尺寸對照表」,展示頁不重複 sm / md / lg)
   render: () => (
-    <div className="max-w-md">
-      <RadioGroup defaultValue="monthly" aria-label="付款方案">
-        <RadioGroupItem value="monthly" label="月付方案" />
-        <RadioGroupItem value="yearly" label="年付方案" description="每年 $2,990，省下兩個月" />
-        <RadioGroupItem value="lifetime" label="終身方案" />
-      </RadioGroup>
-    </div>
+    <RadioGroup defaultValue="monthly" aria-label="付款方案" className="max-w-md">
+      <RadioGroupItem value="monthly" label="月付方案" description="每月 NT$299，可按月取消" />
+      <RadioGroupItem value="yearly" label="年付方案" description="一次支付 NT$2,990，比月付省兩個月" />
+    </RadioGroup>
   ),
 }
 
-/* ── 水平排列 ── */
 export const Horizontal: Story = {
   name: '水平排列',
   render: () => (
-    // 橫排與選項間距由 orientation="horizontal" 自帶(checkbox.spec.md「Orientation」,Radio 共用),不手寫 gap
-    <RadioGroup defaultValue="light" orientation="horizontal" className="max-w-md">
+    <RadioGroup defaultValue="system" orientation="horizontal" aria-label="外觀主題" className="max-w-md">
       <RadioGroupItem value="light" label="淺色" />
       <RadioGroupItem value="dark" label="深色" />
-      <RadioGroupItem value="system" label="系統" />
+      <RadioGroupItem value="system" label="跟隨系統" />
     </RadioGroup>
+  ),
+}
+
+// 量測用:field-view-font-size-invariant.mjs 比對純顯示與編輯的字級。讀者看 Field 展示 ValueInsteadOfControl。
+export const Modes: Story = {
+  name: '四模式',
+  tags: ['test-only'],
+  render: () => (
+    <ExampleStack className="max-w-md">
+      {(['edit', 'view', 'readonly', 'disabled'] as const).map((mode) => (
+        <ExampleSection key={mode} title={mode}>
+          <RadioGroup mode={mode} defaultValue="email" aria-label="發票寄送方式">
+            <RadioGroupItem value="email" label="電子郵件" />
+            <RadioGroupItem value="post" label="郵寄" />
+          </RadioGroup>
+        </ExampleSection>
+      ))}
+    </ExampleStack>
   ),
 }
 

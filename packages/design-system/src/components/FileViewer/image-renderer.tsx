@@ -1,5 +1,5 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
+import { cn } from '@/lib/utils'
 import {
   TransformWrapper,
   TransformComponent,
@@ -12,7 +12,7 @@ import type { FileRendererProps } from './file-viewer-types'
  * ImageRenderer — FileViewer 的圖片 renderer。
  *
  * ── 世界級 zoom semantic canonical(2026-04-21 重寫)──
- * Figma / Preview.app / Adobe Acrobat / Google Drive 共通:
+ * 三個定義:
  *   - `100%` = image natural pixel size(**非** CSS contain-scaled)
  *   - 開圖預設 fit-to-page(image 自動 fit,zoom input 顯示 fit % 如 40%)
  *   - `fit-to-width` = image width 填滿 container width(portrait 會 overflow 垂直)
@@ -20,27 +20,33 @@ import type { FileRendererProps } from './file-viewer-types'
  *   - `+/-` preset 改 zoom 對應 natural 倍率,精準
  *
  * ── 實作細節 ──
- * image 不走 CSS `object-contain`(那會 pre-scale,導致 transform.scale 解讀錯誤);
+ * image 不走 CSS 「object-contain」(那會 pre-scale,導致 transform.scale 解讀錯誤);
  * 改走 **natural size + transform scale 管實際顯示**。onLoad 時算 fit-page scale
  * 再 `onZoomChange(fitPct)` 將 UI zoom 同步到真實倍率。
  *
  * ── 為什麼消費 react-zoom-pan-pinch ──
  * Zoom + pan 是行為 primitive;自寫 pinch / wheel 踩大量 edge case
  * (trackpad vs mouse / momentum / bounds),library 是 canonical 解法
- * (世界級 Figma Community / Miro embed / PhotoSwipe 同類流派)。
  */
 
 const MIN_SCALE = 0.1 // 10%
 const MAX_SCALE = 4.0 // 400%
 
+// 每 1 捲動量放大多少(套件把 step 乘上這一下的捲動量)。滾輪一格 = 100;觸控板捏合一下只有個位數,張開兩倍合計約 70,
+// 兩者差一個數量級,同一個值顧不到兩邊:照滾輪的值捏合幾乎不動,照捏合的值滾一格跳 300%
+const WHEEL_STEP = 0.0003
+const PINCH_STEP = 0.03
+
 type FitMode = 'fit-width' | 'fit-page'
 
-export const ImageRenderer: React.FC<FileRendererProps> = ({
+/** `onLoadError` 只給 file-viewer.tsx 用(換成失敗的版面),不進公開契約 FileRendererProps */
+export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => void }> = ({
   file,
   zoom,
   onZoomChange,
   fitRequest,
   onCapabilitiesChange,
+  onLoadError,
 }) => {
   const apiRef = React.useRef<ReactZoomPanPinchContentRef | null>(null)
   const imgRef = React.useRef<HTMLImageElement | null>(null)
@@ -51,11 +57,47 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   const handleImageLoadRafIdRef = React.useRef<number>(0)
   React.useEffect(() => () => { if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current) }, [])
   // Q2 RWD:track「user 最後一次的 zoom 意圖」— fit-page / fit-width 自動 reflow,manual 不動。
-  // 對齊 Apple Photos / Drive canonical:resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
+  // resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
   const lastFitModeRef = React.useRef<FitMode | 'manual'>('fit-page')
   // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
   // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
   const programmaticZoomRef = React.useRef(false)
+  // 本元件自己回報的最後一個百分比;zoom 變成別的值 = 使用者在 shell 改的(± / 選單 / 打字 / 快捷鍵)→ 手動。
+  const emittedZoomRef = React.useRef<number | null>(null)
+  const seenZoomRef = React.useRef(zoom)
+  const emitZoom = React.useCallback((pct: number) => {
+    emittedZoomRef.current = pct
+    onZoomChange(pct)
+  }, [onZoomChange])
+  // 用 layout effect:連續 resize 時要在下一次回報之前比對完,否則會把符合頁面誤判成手動
+  React.useLayoutEffect(() => {
+    if (seenZoomRef.current === zoom) return
+    seenZoomRef.current = zoom
+    if (zoom !== emittedZoomRef.current) lastFitModeRef.current = 'manual'
+  }, [zoom])
+  // 置中動畫進行中 = 計時器的 id(0 = 沒有)。這時容器變大小不能照動畫半路的倍率搬位置,要對新容器重新置中到目標倍率
+  const centeringRef = React.useRef(0)
+  const centerOn = React.useCallback((scale: number) => {
+    window.clearTimeout(centeringRef.current)
+    // 滾輪停下 100ms 後,套件會自己對齊一次邊界;這時正在置中的話,它會蓋掉置中動畫,圖停在半路的倍率
+    const lib = apiRef.current?.instance
+    if (lib?.wheelAnimationTimer) {
+      clearTimeout(lib.wheelAnimationTimer)
+      lib.wheelAnimationTimer = null
+    }
+    // 標記 programmatic — onTransform 期間不要被誤標 manual mode
+    programmaticZoomRef.current = true
+    apiRef.current?.centerView(scale, 200)
+    // 動畫 ~200ms + buffer 後解 flag
+    centeringRef.current = window.setTimeout(() => { programmaticZoomRef.current = false; centeringRef.current = 0 }, 280)
+  }, [])
+  React.useEffect(() => () => window.clearTimeout(centeringRef.current), [])
+  // 處理過的 fit 指令:同一個指令只跑一次,換檔後不再套用上一個檔的「符合寬度」
+  const handledFitRef = React.useRef(fitRequest)
+  // 滾輪 / 捏合的回報,跟 onZoomChange 同一批更新:這次畫面更新帶著新的一筆 = zoom 是圖自己縮放出來的,不是使用者在 shell 改的
+  const [gesture, setGesture] = React.useState<{ zoom: number } | null>(null)
+  const reportedGestureRef = React.useRef(gesture)
+  const handledGestureRef = React.useRef(gesture)
 
   // 宣告 capability — shell 用此決定 toolbar 內容。
   React.useEffect(() => {
@@ -68,6 +110,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
   React.useEffect(() => {
     setLoaded(false)
     lastFitModeRef.current = 'fit-page'
+    handledFitRef.current = fitRequest
     // cache 命中(<img complete>)→ onLoad 可能不 fire,直接觸發 handleImageLoad 邏輯
     const img = imgRef.current
     if (img && img.complete && img.naturalWidth > 0) {
@@ -112,11 +155,11 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current)
     handleImageLoadRafIdRef.current = requestAnimationFrame(() => {
       handleImageLoadRafIdRef.current = 0
-      onZoomChange(pct)
+      emitZoom(pct)
     })
-  }, [computeFitScale, clampToPct, onZoomChange])
+  }, [computeFitScale, clampToPct, emitZoom])
 
-  // Q2 RWD:container resize 時若在 fit mode 重算 — 對齊 Apple Photos / Drive canonical
+  // Q2 RWD:container resize 時若在 fit mode 重算
   // rAF debounce:drag window edge 期間 ResizeObserver 連續 fire 數十次,
   // 合併到下一 frame 只觸發一次 → 避免 race / 過多 centerView animation 互相打斷。
   React.useEffect(() => {
@@ -137,11 +180,13 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         if (mode === 'manual') {
           // 2026-07-08 Q2 補洞(user:畫布在各種情況都能完美適應(轉述)):manual zoom 下容器 resize
           //(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
-          // = **scale 不變、視覺中心點保持**(Figma / Photoshop canonical;原本 early-return
+          // = **scale 不變、視覺中心點保持**(原本 early-return
           // 什麼都不做 → transform 座標絕對值,容器變窄內容偏移)。
           // 幾何:舊容器中心對到的內容點 (cx,cy),resize 後把同一內容點放到新容器中心。
           const api = apiRef.current
-          if (api && (newW !== prevW || newH !== prevH)) {
+          if (centeringRef.current) {
+            centerOn(seenZoomRef.current / 100)
+          } else if (api && (newW !== prevW || newH !== prevH)) {
             const { positionX, positionY, scale } = api.state
             const cx = (prevW / 2 - positionX) / scale
             const cy = (prevH / 2 - positionY) / scale
@@ -158,7 +203,7 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         prevH = newH
         const scale = computeFitScale(mode)
         if (scale == null) return
-        onZoomChange(clampToPct(scale))
+        emitZoom(clampToPct(scale))
       })
     })
     obs.observe(container)
@@ -166,9 +211,39 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
       obs.disconnect()
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, onZoomChange])
+  }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
 
-  // Q3 雙擊 toggle fit ↔ 100%(對齊 Apple Photos / Preview.app / Imgur / PhotoSwipe canonical)
+  // 觸控板捏合與滾輪各用各的 step。瀏覽器把捏合送成 ctrlKey 的 wheel;分法跟 Storybook 流程畫布同一套
+  //(storybook-config addons/ui-flow/gestures.ts keepPage):鍵盤沒有真的按著 Ctrl、一下的量不到 50(滑鼠一格是 100 以上)。
+  // capture:要在套件自己的 wheel 處理之前換好;每一下都設,套件重建 setup 後也不會留著舊值
+  React.useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    let ctrlHeld = false
+    const watch = (e: KeyboardEvent | PointerEvent) => { ctrlHeld = e.ctrlKey }
+    const pickStep = (e: WheelEvent) => {
+      const setup = apiRef.current?.instance.setup
+      if (!setup) return
+      // 按完 + 馬上滾:套件會停掉置中動畫,這裡一起解掉「置中中」,不然這幾下的百分比不會回報、工具列停在按 + 的數字。
+      // 橫滑(deltaY 0)套件不理、動畫照走:不能解,不然剩下的動畫會被當成使用者縮放,之後改大小就不再符合頁面
+      if (centeringRef.current && e.deltaY) {
+        window.clearTimeout(centeringRef.current)
+        centeringRef.current = 0
+        programmaticZoomRef.current = false
+      }
+      const pinch = e.ctrlKey && !ctrlHeld && Math.hypot(e.deltaX, e.deltaY) < 50
+      setup.wheel.step = pinch ? PINCH_STEP : WHEEL_STEP
+    }
+    const scope = new AbortController()
+    const opt = { capture: true, passive: true, signal: scope.signal }
+    window.addEventListener('keydown', watch, opt)
+    window.addEventListener('keyup', watch, opt)
+    window.addEventListener('pointermove', watch, opt)
+    container.addEventListener('wheel', pickStep, opt)
+    return () => scope.abort()
+  }, [])
+
+  // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
     if (!loaded) return
     const fitScale = computeFitScale('fit-page')
@@ -178,33 +253,35 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     const atFit = Math.abs(zoom - fitPct) < 5
     const targetPct = atFit ? 100 : fitPct
     lastFitModeRef.current = atFit ? 'manual' : 'fit-page'  // 跳 100% = manual,回 fit = fit mode
-    onZoomChange(targetPct)
-  }, [loaded, zoom, computeFitScale, clampToPct, onZoomChange])
+    emitZoom(targetPct)
+  }, [loaded, zoom, computeFitScale, clampToPct, emitZoom])
 
   // 外部 zoom 變動(preset / ± / 打字 / fit request)→ centerView 重定位
   // library canonical `centerView` 同時處理 scale + 置中 + animation + bounds。
   React.useEffect(() => {
     const api = apiRef.current
-    if (!api || !loaded) return
+    // 頁面忙時畫面慢半拍:這一筆回報畫出來,圖早就又縮放了好幾下。照它置中,圖會被拉回去,之後 280ms 的回報也全被略過(工具列停在舊數字)
+    const fromGesture = gesture !== handledGestureRef.current && gesture?.zoom === zoom
+    handledGestureRef.current = gesture
+    if (!api || !loaded || fromGesture) return
     const currentScale = api.state.scale
-    const targetScale = zoom / 100
-    if (Math.abs(currentScale - targetScale) < 0.005) return
-    // 標記 programmatic — onTransform 期間不要被誤標 manual mode
-    programmaticZoomRef.current = true
-    api.centerView(targetScale, 200)
-    // 動畫 ~200ms + buffer 後解 flag
-    const t = setTimeout(() => { programmaticZoomRef.current = false }, 280)
-    return () => clearTimeout(t)
-  }, [zoom, loaded])
+    // 滾輪 / 捏合停在 66.5% 時回報的是四捨五入後的 67:畫面已經是這個百分比,不能再置中到 67 ——
+    // 置中動畫會吃掉接著來的捲動,連續滾就卡住
+    if (Math.round(currentScale * 100) === zoom) return
+    centerOn(zoom / 100)
+  }, [zoom, loaded, centerOn, gesture])
 
   // Fit request(toolbar 菜單點 fit-width / fit-page)→ 算 scale emit 回 shell
   React.useEffect(() => {
-    if (!fitRequest || !loaded) return
+    if (!fitRequest || !loaded || handledFitRef.current === fitRequest) return
     const scale = computeFitScale(fitRequest.fit)
     if (scale == null) return
+    handledFitRef.current = fitRequest
+    // 載入中就選好的指令贏過「載入完預設符合頁面」
+    if (handleImageLoadRafIdRef.current) { cancelAnimationFrame(handleImageLoadRafIdRef.current); handleImageLoadRafIdRef.current = 0 }
     lastFitModeRef.current = fitRequest.fit  // 記 fit mode 給 ResizeObserver 用
-    onZoomChange(clampToPct(scale))
-  }, [fitRequest, loaded, computeFitScale, clampToPct, onZoomChange])
+    emitZoom(clampToPct(scale))
+  }, [fitRequest, loaded, computeFitScale, clampToPct, emitZoom])
 
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
   // programmatic centerView 期間 lib 也會 fire onTransform → 用 flag 跳過,避免誤標 manual。
@@ -212,12 +289,16 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
     (_ref: ReactZoomPanPinchRef, state: { scale: number }) => {
       if (programmaticZoomRef.current) return  // programmatic update,不標 manual
       const nextZoom = Math.round(state.scale * 100)
-      if (nextZoom !== zoom) {
+      // 上一筆回報還沒畫出來時 zoom 是舊的:捏出去又捏回來,只跟 zoom 比會漏報最後一下
+      const reported = reportedGestureRef.current
+      if (nextZoom !== (reported && reported !== handledGestureRef.current ? reported.zoom : zoom)) {
         lastFitModeRef.current = 'manual'
-        onZoomChange(nextZoom)
+        reportedGestureRef.current = { zoom: nextZoom }
+        setGesture(reportedGestureRef.current)
+        emitZoom(nextZoom)
       }
     },
-    [zoom, onZoomChange],
+    [zoom, emitZoom],
   )
 
   return (
@@ -230,21 +311,17 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
         maxScale={MAX_SCALE}
         centerOnInit
         centerZoomedOut
-        // Teams 對標(2026-04-23):image viewer 走 chat-app lightbox 慣例 —
-        // drag 時 image 保持在 canvas bounds 內(zoom-fit 時 drag 無意義,zoom-in 時 drag pan 有限制)。
-        // `limitToBounds=true` 跟 Microsoft Teams / Slack / iOS Photos 等 chat-lightbox 互動一致,
-        // 避免 Figma-canvas 式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
+        // image viewer 走 chat-app lightbox 慣例(2026-04-23)—
+        // drag 時 image 保持在 canvas bounds 內(zoom-fit 時 drag 無意義,「zoom-in」 時 drag pan 有限制)。
+        // `limitToBounds=true`:
+        // 避免畫布式「可 drag 到任意位置」的無界體驗混淆 viewer 語境。
         limitToBounds={true}
-        // Wheel zoom canonical:
-        // - `step: 0.03` = 每 tick ~3% scale,對齊 Figma / Preview.app 細緻度
-        //   (原 0.1 = 10% 太粗,接近 Google Slides 離散慣例)
-        // - wheel zoom = `scale + delta × step` 加法線性(handleCalculateWheelZoom,
-        //   dist/index.esm.js:1265;非 multiplicative/log —— 乘算 exp 只用於 setup smooth 的按鈕 zoom path)
-        // 註:lib 型別無 `smoothStep` / `smoothScroll` key(僅 setup `smooth?:boolean` 走按鈕 exp、
-        // 不影響 wheel);trackpad 平滑度目前無對應 wheel prop 可調
-        wheel={{ step: 0.03 }}
+        // Wheel zoom canonical:滑鼠滾一格(捲動量 100)≈ 3% scale;觸控板兩指捲動的小步照捲動量等比變小;捏合另用 PINCH_STEP(上方 pickStep)。
+        // 套件把 step 乘上這一下的捲動量(`smooth` 沒關時 `step * Math.abs(event.deltaY)`,react-zoom-pan-pinch 4.4.0
+        // handleCalculateWheelZoom);關掉 smooth 則觸控板每個小步都算一整格
+        wheel={{ step: WHEEL_STEP }}
         // Q3 雙擊改自定 handler:lib `mode: 'reset'` 永遠 reset 到 initialScale=1 → 100%,
-        // 失去 fit ↔ 100% toggle UX(Apple Photos / Drive canonical)。disabled lib 預設 + 自定 onDoubleClick。
+        // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}
         onTransform={handleTransformed}
       >
@@ -262,9 +339,14 @@ export const ImageRenderer: React.FC<FileRendererProps> = ({
             src={file.url}
             alt={file.name}
             onLoad={handleImageLoad}
+            onError={onLoadError}
             draggable={false}
+            // 內容範圍:點在圖片上不關檢視器、點圖片外的暗色處才關(file-viewer.spec.md「內容範圍」)
+            data-file-content=""
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
-            className="max-w-none max-h-none select-none"
+            // 圖後面墊白底:透明背景的圖,深色線條才看得到(file-viewer.spec.md「ImageRenderer 規則」)。載入後才墊,不先閃一塊白
+            data-theme={loaded ? 'light' : undefined}
+            className={cn('max-w-none max-h-none select-none', loaded && 'bg-surface text-foreground')}
             style={{ pointerEvents: 'none' }}
           />
         </TransformComponent>

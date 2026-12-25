@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點得到的替代路徑 「開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**」 sha:2426b9be37a2
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#點得到的替代路徑 「開了 `draggable` 且有 `onDragEnd` 時,列的 ⋯ 選單有四個搬移項,**與上表鍵盤重排四個鍵是同一支判斷**」
  * @gate-contract
  *   保證: TreeView 拖曳的點得到的替代路徑(tree-view.spec.md「點得到的替代路徑」;2026-12-04 user 定案乙,原話在該段)——
  *         列的 ⋯ 選單四個搬移項(上移 / 下移 / 移入上一個資料夾 / 移出到上一層)用**指標點選**做出來的結果,跟鍵盤按同一個鍵
  *         (Ctrl+Shift+↑ / ↓ / → / ←)的結果逐一相同(樹的結構 + 播報句),而且真的動了;移入 / 移出的播報句逐字等於換了上層的共用句
  *         「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」(lib/drag-announcements.ts movedToParent;2026-12-06 BL-250 乙);做不到的項停用、帶原因,原因 = 鍵盤按同一鍵念的那一句;
  *         沒有自己動作的列 DS 補一顆 ⋯,有自己 ⋯ 的列 DS 不再多補;從鍵盤操作選單搬完,焦點回到被移動那一列的 ⋯(同層搬 = 原本那顆;
- *         移出換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
+ *         移出、移入換了上層、列重掛 = 搬過去之後那一列的 ⋯);在選單項上按住拖動,不會拖起那一列(選單是 portal,按下照元件樹冒到列上)。
  *   紅: 任一項點了沒動 / 動得跟鍵盤不一樣 / 移入、移出念的不是換了上層的共用句 / 停用項沒有原因或原因跟鍵盤念的不同 / DS 該補的 ⋯ 沒補、不該補的多補 / 焦點掉到別處 /
  *       在選單項上按住拖動就拖起了列。
- *       `--selftest` 在頁面上逐一注入八種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、
+ *       `--selftest` 在頁面上逐一注入九種壞法(四項各自「點了沒反應」、停用項的原因被拿掉、DS 補的 ⋯ 被拿掉、有自己選單的列又多一顆 DS 補的 ⋯、
  *       選單關掉後焦點被列搶走(2026-12-04 修前的實況)、選單項上的按下轉給列(修前的實況)),
  *       每一種都必須讓指定那一條紅、其他指定的條維持綠(指名);少一條 → exit 1。
  *   綠: 沒弄壞時全綠。故事經 openStory 等「那個元素本身」出現(waitFor)+ 版面靜止才量;點擊前等 ⋯ / 選單項真的出現,
@@ -23,7 +23,7 @@
  */
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -60,17 +60,18 @@ const BLOCKED = [
   { action: 'out', row: 'pages', key: 'Control+Shift+ArrowLeft' },
 ]
 
-// ── 對照組:八種壞法(addInitScript,每次導覽重新套用)──
+// ── 對照組:九種壞法(addInitScript,每次導覽重新套用)──
 const BREAKS = {
   // 那一項「點了沒反應」:在 document 捕獲階段吞掉落在它上面的按下 / 放開 / 點擊 / Enter / 空白鍵(React 的監聽在根節點,收不到)
   ...Object.fromEntries(ITEMS.map((it) => [`block-${it.action}`, { expectRed: [it.id], expectGreen: ITEMS.filter((o) => o !== it).map((o) => o.id) }])),
   'strip-reason': { expectRed: ['D-reason'], expectGreen: ITEMS.map((o) => o.id) },
   // D-reason 的停用項量在 DS 補的 ⋯ 上:⋯ 被拿掉時它也要紅(量不到原因 ≠ 有原因,不得讀成通過)
   'no-auto-menu': { expectRed: ['A-auto', 'D-reason'], expectGreen: ['A-own'] },
+  'extra-auto-menu': { expectRed: ['A-own'], expectGreen: ['A-auto'] },
   'steal-focus-to-row': { expectRed: ['F-focus'], expectGreen: [] },
   'portal-press-to-row': { expectRed: ['P-drag'], expectGreen: [] },
 }
-const BREAK_SCRIPT = (which) => {
+const BREAK_SCRIPT = ({ which, ownTree }) => {
   // 打開選單的那一列(⋯ 觸發鈕此刻 aria-expanded="true")
   const openerRow = () => document.querySelector('[data-tree-row] [aria-haspopup="menu"][aria-expanded="true"]')?.closest('[data-tree-row]') ?? null
   if (which === 'steal-focus-to-row') {
@@ -110,13 +111,19 @@ const BREAK_SCRIPT = (which) => {
       for (const el of document.querySelectorAll('[data-tree-move-item][aria-describedby]')) el.removeAttribute('aria-describedby')
     }
     if (which === 'no-auto-menu') for (const el of document.querySelectorAll('[data-tree-move-menu]')) el.remove()
+    if (which === 'extra-auto-menu') for (const row of document.querySelectorAll(`${ownTree} [data-tree-row]`)) {
+      if (row.querySelector('[data-tree-move-menu]')) continue
+      const extra = document.createElement('button')
+      extra.setAttribute('data-tree-move-menu', ''); extra.setAttribute('aria-label', '更多操作'); extra.tabIndex = -1
+      row.append(extra)
+    }
   }
   new MutationObserver(apply).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] })
 }
 
 const server = await startA11yStaticServer({ rootDirectory: BUILD, defaultFile: 'iframe.html' })
 
-// 每一輪(基準 + 八種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
+// 每一輪(基準 + 九種壞法)各開一次瀏覽器、一個 page 走完:launchBrowser 是 --single-process,
 // 同一個瀏覽器開第二個 page / context 不穩(lib/launch-browser.mjs 檔頭);init script 也無法從 page 上拿掉。
 const runAll = async (breakName) => {
   const browser = await launchBrowser()
@@ -125,13 +132,13 @@ const runAll = async (breakName) => {
     const only = breakName ? new Set([...BREAKS[breakName].expectRed, ...BREAKS[breakName].expectGreen]) : null
     return await runOn(browser, breakName, only)
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
 }
 const runOn = async (browser, breakName, only) => {
   const want = (...ids) => !only || ids.some((id) => only.has(id))
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  if (breakName) await page.addInitScript(BREAK_SCRIPT, breakName)
+  if (breakName) await page.addInitScript(BREAK_SCRIPT, { which: breakName, ownTree: WIKI.tree })
   const results = []
   const ck = (id, 名, 通過, 細節 = '') => results.push({ id, 名, 通過, 細節 })
 
@@ -163,10 +170,10 @@ const runOn = async (browser, breakName, only) => {
     const visible = await trigger.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
     if (!visible) return false
     await trigger.click()
-    return page.locator('[role="menu"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
+    return page.locator('[role="menu"][data-state="open"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
   }
   const itemState = (action) => page.evaluate((action) => {
-    const el = document.querySelector(`[role="menu"] [data-tree-move-item="${action}"]`)
+    const el = document.querySelector(`[role="menu"][data-state="open"] [data-tree-move-item="${action}"]`)
     if (!el) return null
     const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)
     const reason = ids.map((id) => document.getElementById(id)?.textContent?.trim() || '').filter(Boolean).join(' ')
@@ -209,7 +216,7 @@ const runOn = async (browser, breakName, only) => {
     if (opened) {
       state = await itemState(it.action)
       if (state && !state.disabled) {
-        await page.locator(`[role="menu"] [data-tree-move-item="${it.action}"]`).click()
+        await page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${it.action}"]`).click()
         await waitChange(DRAG, initial)
         await settle()
       }
@@ -236,7 +243,7 @@ const runOn = async (browser, breakName, only) => {
       const opened = await openMenuByPointer(DRAG, b.row)
       const state = opened ? await itemState(b.action) : null
       if (state?.disabled) {
-        await page.locator(`[role="menu"] [data-tree-move-item="${b.action}"]`).click({ force: true })
+        await page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${b.action}"]`).click({ force: true })
         await settle()
       }
       const afterClick = await snapshot(DRAG)
@@ -251,7 +258,7 @@ const runOn = async (browser, breakName, only) => {
   }
   // 產品自己的 ⋯ 裡的 TreeItemMoveItems 同一套(選單打開快照:第一頁「上移」「移入」停用、「下移」「移出」可用)
   await open(WIKI_OPEN, 'first-week')
-  const opened = await page.locator('[role="menu"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
+  const opened = await page.locator('[role="menu"][data-state="open"] [data-tree-move-item]').first().waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
   const wikiStates = {}
   for (const a of ['up', 'down', 'inside', 'out']) wikiStates[a] = opened ? await itemState(a) : null
   const wikiOk = opened && wikiStates.up?.disabled && wikiStates.up.reason === '已在最上方' && wikiStates.inside?.disabled && wikiStates.inside.reason !== '' &&
@@ -262,18 +269,18 @@ const runOn = async (browser, breakName, only) => {
   }
 
   // F:從鍵盤操作選單搬完,焦點回到被移動那一列的 ⋯(tree-view.spec.md「點得到的替代路徑」第一點)——
-  // 同層搬(上移:原本那顆還在)與換上層(移出:列重掛、原本那顆不在了)兩種
+  // 同層搬(上移:原本那顆還在)與換上層(移出、移入:列重掛、原本那顆不在了)
   if (want('F-focus')) {
     const focusRows = []
     let focusOk = true
-    for (const c of [{ row: 'about', action: 'up' }, { row: 'home', action: 'out' }]) {
+    for (const c of [{ row: 'about', action: 'up' }, { row: 'home', action: 'out' }, { row: 'settings', action: 'inside' }]) {
       await open(DRAG, c.row)
       const before = await snapshot(DRAG)
       await page.locator(`${DRAG.tree} [data-tree-row="${c.row}"]`).focus()
       await page.keyboard.press('ArrowRight') // 進這一列的按鈕(⋯)
       const onTrigger = await page.evaluate(() => document.activeElement?.hasAttribute('data-tree-move-menu') ?? false)
       await page.keyboard.press('Enter')
-      const item = page.locator(`[role="menu"] [data-tree-move-item="${c.action}"]`)
+      const item = page.locator(`[role="menu"][data-state="open"] [data-tree-move-item="${c.action}"]`)
       const menuUp = await item.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
       let focusAfter = null
       if (menuUp) {
@@ -301,7 +308,7 @@ const runOn = async (browser, breakName, only) => {
       if (!ok) focusOk = false
       focusRows.push(`${c.action}@${c.row}:→ 進 ⋯=${onTrigger} 選單=${menuUp} 搬完焦點=${JSON.stringify(focusAfter)}`)
     }
-    ck('F-focus', 'F-focus 鍵盤打開 ⋯ 選搬移項後,焦點回到被移動那一列的 ⋯(上移:原本那顆;移出:列重掛後的那顆)', focusOk, '\n    ' + focusRows.join('\n    '))
+    ck('F-focus', 'F-focus 鍵盤打開 ⋯ 選搬移項後,焦點回到被移動那一列的 ⋯(上移:原本那顆;移出、移入:列重掛後的那顆)', focusOk, '\n    ' + focusRows.join('\n    '))
   }
 
   // P:在選單項上按住往下拖,不會拖起打開選單的那一列(選單畫在 body,按下照元件樹冒到列上;tree-view.tsx 拖曳 listener 只認 DOM 上落在列裡的按下)
@@ -312,7 +319,7 @@ const runOn = async (browser, breakName, only) => {
     let said = null
     let after = null
     if (opened) {
-      const item = page.locator('[role="menu"] [data-tree-move-item="down"]')
+      const item = page.locator('[role="menu"][data-state="open"] [data-tree-move-item="down"]')
       const b = await item.boundingBox()
       await page.mouse.move(b.x + 20, b.y + b.height / 2)
       await page.mouse.down()

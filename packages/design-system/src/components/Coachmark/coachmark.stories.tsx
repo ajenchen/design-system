@@ -1,9 +1,8 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Sparkles, Bot, Users, FolderPlus, Keyboard, MousePointer2, Command, Save } from 'lucide-react'
 import { Coachmark } from './coachmark'
-import { MediaGradient } from './coachmark-story-helpers'
+import { MediaGradient, WORKSPACE_MEDIA } from './coachmark-story-helpers'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
@@ -14,7 +13,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '錨定在介面元素旁的短篇引導浮層(不指定錨點時固定在畫面右下角)，可串成步驟介紹新功能或關鍵操作。只在使用者需要情境式教學時使用，不承載必須立即處理的警告。' } },
+    docs: { description: { component: '用 Coachmark 主動介紹新功能，讓人邊看邊試，隨時退出。必須回答才能繼續的問題用 Dialog。' } },
   },
 }
 export default meta
@@ -24,16 +23,16 @@ type Story = StoryObj
 
 export const FeatureDiscovery: Story = {
   name: '單步驟新功能介紹',
-  parameters: { docs: { description: { story: '單步驟只有一個完成鍵「知道了」,沒有略過鍵(單步驟的略過與關閉是同一件事)。按「AI 助理」可以再打開這張卡。' } } },
+  parameters: { docs: { description: { story: '按「知道了」結束介紹，按「AI 助理」可再開啟。' } } },
   render: () => {
     const [open, setOpen] = React.useState(true)
     return (
       <Coachmark
         open={open}
         onOpenChange={setOpen}
-        image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />}
+        image={<MediaGradient from="var(--color-indigo-6)" to="var(--color-purple-6)" icon={Bot} label="AI 助理" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
         title="試試新的 AI 助理"
-        description="在任何文件中按下 AI 按鈕,讓 Claude 幫你摘要、翻譯或改寫內容。"
+        description="選取一段文字，按「AI 助理」就能摘要、翻譯或改寫。"
         onNext={() => setOpen(false)}
         isLastStep  /* single-step → CTA = 「知道了」 */
         side="bottom"
@@ -45,31 +44,31 @@ export const FeatureDiscovery: Story = {
   },
 }
 
-// ── Multi-step Tour: Linear/Notion/Figma onboarding ─────────────────────────
+// ── Multi-step Tour ─────────────────────────
 
 const tourSteps = [
   {
-    anchor: '建立 Workspace',
+    anchor: '建立工作區',
     icon: FolderPlus,
     // 2026-07-14 audit Dim 55:原 `--color-cyan-6` 不存在(primitive 12 hue 無 cyan)→ 漸層
     // 靜默斷掉。改用既有 turquoise(oklch hue 196,最接近 cyan 的 primitive)。
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-turquoise-6)', label: 'Workspace' },
-    title: '建立你的第一個 Workspace',
-    description: 'Workspace 是團隊協作的主要空間,所有專案、文件、成員都在這裡集中管理。',
+    media: WORKSPACE_MEDIA,
+    title: '建立你的第一個工作區',
+    description: '為團隊建立工作區，集中管理專案和文件。',
   },
   {
     anchor: '邀請成員',
     icon: Users,
-    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' },
+    media: { from: 'var(--color-yellow-6)', to: 'var(--color-deep-orange-6)', label: '團隊' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '邀請成員加入',
-    description: '輸入 email 寄送邀請,新成員會自動加入這個 Workspace 並看到你目前的專案。',
+    description: '輸入同事的電子郵件地址，邀請他們加入工作區。',
   },
   {
     anchor: '建立第一個專案',
     icon: Sparkles,
-    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' },
+    media: { from: 'var(--color-green-6)', to: 'var(--color-green-7)', label: '專案' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '建立你的第一個專案',
-    description: '專案用來組織相關的任務、文件和討論。你隨時可以建立更多專案或邀請成員加入。',
+    description: '把同一個專案的任務、文件和討論放在一起。',
   },
 ]
 
@@ -80,9 +79,8 @@ const tourSteps = [
  * `open=false`)→ Radix 內部動畫未結束前無法相信新 Coachmark 的 open=true;step-1 Coachmark
  * Radix 狀態 race → 直接不開,使用者看到按了「下一步」卡片就不見。
  * 修法:**只 active step render Coachmark wrapper**,Radix 每 step 視為 fresh mount,無 race。
- * 對齊 Ant Tour / Shepherd.js / Joyride 世界級多步驟 tour pattern。
  * 錨點:目前那一步的錨點是卡片的觸發點(點它開關卡片);其他錨點點下去 = 在那一步打開卡片(2026-10-28,錨點不再是點了沒反應的按鈕;
- * 同設計原則頁「點錨點看卡片」)。導覽結束後不另做「重新開始」入口(user 08-07「讓使用者去找原本的觸發點不好嗎？」)。
+ * 同設計原則頁「每一步指向當下要用的功能」)。導覽結束後不另做「重新開始」入口(user 08-07「讓使用者去找原本的觸發點不好嗎？」)。
  */
 function StepTour({ steps, kind }: { steps: typeof tourSteps; kind: 'new-features' | 'tips' }) {
   const [step, setStep] = React.useState(0)
@@ -131,41 +129,45 @@ function StepTour({ steps, kind }: { steps: typeof tourSteps; kind: 'new-feature
 // 卡片本身的行為(放得下時高度貼內容、放不下時內容區捲動)見 coachmark.spec.md「高度與捲動」。
 const stepTourParameters = { layout: 'padded' as const }
 
-export const MultiStepTour: Story = {
+export const MultiStepTour: StoryObj<{ kind: 'new-features' | 'tips' }> = {
   name: '多步新手導覽',
-  parameters: { ...stepTourParameters, docs: { description: { story: '多步驟:`kind="new-features"` 在標題列提示脈絡;第 1 步有「略過」,按「下一步」進到第 2 步以後「略過」自動隱藏;最後一步推進鍵變「完成」。點任一個錨點會在那一步打開卡片。' } } },
-  render: () => <StepTour steps={tourSteps} kind="new-features" />,
+  args: { kind: 'new-features' },
+  argTypes: { kind: { name: '標題列', options: ['new-features', 'tips'], control: { type: 'radio', labels: { 'new-features': '新功能介紹', tips: '使用技巧' } } } },
+  parameters: { ...stepTourParameters, controls: { include: ['標題列'] }, docs: { description: { story: '按「下一步」，卡片會移到對應功能旁。也可以直接按任一按鈕查看該步驟。教熟悉的功能怎麼用得更快時，標題列改用「使用技巧」。' } } },
+  render: ({ kind }) => <StepTour steps={tourSteps} kind={kind} />,
 }
 
-// ── Multi-step Tips: 鍵盤快捷鍵教學(Linear / Figma 風格)───────────────────
+// ── Multi-step Tips: 鍵盤快捷鍵教學 ───────────────────
 
 const tipSteps = [
   {
     anchor: '鍵盤導覽',
     icon: Keyboard,
-    media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' },
+    media: { from: 'var(--color-purple-6)', to: 'var(--color-indigo-6)', label: 'Cmd + K' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '用 Cmd + K 叫出全站搜尋',
-    description: '快速搜尋任何檔案、指令、設定;支援模糊比對與歷史紀錄。多數操作都可以從這裡直接觸發。',
+    description: '輸入檔名、指令或設定名稱。想找「每月銷售報表」時，輸入「銷售」就能縮小範圍，再從搜尋結果開啟檔案。',
   },
   {
     anchor: '快速切換',
     icon: Command,
-    media: { from: 'var(--color-blue-6)', to: 'var(--color-purple-6)', label: 'Cmd + P' },
+    media: { from: 'var(--color-blue-6)', to: 'var(--color-purple-6)', label: 'Cmd + P' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: 'Cmd + P 在最近文件間切換',
-    description: '相當於 VS Code / Figma 的 Go to File;按住 Cmd 不放可多次跳轉,放開即停在當前。',
+    description: '按住 Cmd，再按 P 切換最近開啟的文件。放開 Cmd 就能打開選取的文件。',
   },
   {
     anchor: '右鍵動作',
     icon: MousePointer2,
-    media: { from: 'var(--color-green-6)', to: 'var(--color-blue-6)', label: 'Right-click' },
+    media: { from: 'var(--color-green-6)', to: 'var(--color-blue-6)', label: 'Right-click' }, // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
     title: '右鍵選單集中所有情境動作',
-    description: '在任一檔案或列表項上按右鍵,會列出所有可用動作:複製、分享、重新命名、刪除等。',
+    description: '在檔案上按右鍵，就可以分享或重新命名。',
   },
 ]
 
+// 只供量測(視覺標準圖、overlay-story-contract-invariant.mjs R19 量 3 行說明):讀者在「多步新手導覽」切換標題列,差別只有 kind 換了那一行字
 export const TipsMultiStep: Story = {
   name: '多步提示',
-  parameters: { ...stepTourParameters, docs: { description: { story: '`kind="tips"` 的標題列文字是「使用技巧」(`new-features` 是「新功能介紹」),兩者都由元件內建對照表帶出,不必自己寫。' } } },
+  tags: ['test-only'],
+  parameters: { ...stepTourParameters, docs: { description: { story: '這組「使用技巧」介紹熟悉功能的快捷操作，讀者可以直接挑想學的一項。' } } },
   render: () => <StepTour steps={tipSteps} kind="tips" />,
 }
 
@@ -213,7 +215,7 @@ function SwimlaneIllustration() {
 }
 
 /**
- * Jira 式 Sprint 看板頁 + 右下角的新功能介紹:不傳錨點(children),卡片進頁面就出現(這裡受控;非受控傳 defaultOpen)。
+ * Sprint 看板頁 + 右下角的新功能介紹:不傳錨點(children),卡片進頁面就出現(這裡受控;非受控傳 defaultOpen)。
  * 「儲存檢視」跳一則 Toast:Toast 暫時蓋在卡片上、消失後卡片完整露出(兩邊都不讓位,toast.spec.md「落點」〔UD-H31〕)。
  */
 function SprintBoardPage() {
@@ -254,14 +256,14 @@ export const CornerFeatureAnnouncement: Story = {
     layout: 'fullscreen',
     docs: {
       story: openOverlayDocsStory('560px'),
-      description: { story: '不傳錨點(`children`)時,卡片固定在畫面右下角,離右、下的距離與 Toast 相同(窄螢幕跟著 Toast 變小);卡片長相、按鈕、× 規則與錨定時完全一樣。開啟時不搶焦點:鍵盤按 ⌥T / Alt+T 跳進卡片,焦點在卡片裡時按 Esc 關閉;點頁面別處不會關。按「儲存檢視」看 Toast 暫時蓋在卡片上、消失後卡片完整露出。' } },
+      description: { story: '按「儲存檢視」後，Toast 會短暫蓋住卡片，卡片仍會留在原處。' } },
   },
   render: () => <SprintBoardPage />,
 }
 
 // ── test-only:捲動回歸量測夾具(閘 scripts/gates/browser/overlay-story-contract-invariant.mjs R20)──
 // 不是使用建議:說明故意寫到超過 1280×800 的可用高度,只為了讓量具量得到「內容區捲動、標題列與頁腳固定」;
-// 給讀者看的範例用日常長度的說明(story-rules.md「Technical probe visibility」「範例最高準則」、example-selection.md「極端不現實案例」)。
+// 給讀者看的範例用日常長度的說明(story-rules.md「Technical probe visibility」「範例最高準則」、example-selection.md「把理由寫給讀者」)。
 // 內容超過可用高度時卡片怎麼長、怎麼捲,行為說明住 coachmark.spec.md「高度與捲動」。
 // story id(…--long-content)由 R20、a11y 基線與 ds-story-manifest.json 引用,改 export 名要一起改。
 export const LongContent: Story = {
@@ -274,7 +276,7 @@ export const LongContent: Story = {
         open={open}
         onOpenChange={setOpen}
         kind="new-features"
-        image={<MediaGradient from="var(--color-blue-6)" to="var(--color-purple-6)" icon={Sparkles} label="版本更新" />}
+        image={<MediaGradient from="var(--color-blue-6)" to="var(--color-purple-6)" icon={Sparkles} label="版本更新" />} // @primitive-color-allow: 圖區示意圖的風格配色,可跳脫 DS 外觀(coachmark.spec.md「Media 區規則」示意圖)
         title="這次更新的重點"
         description="報表可以排程寄送:設定每天、每週或每月的時間,系統會把最新結果寄給你指定的成員。篩選條件與欄位順序會一起保存,下次打開就是上次的樣子。匯出新增 PDF 格式,頁首會自動帶上專案名稱與匯出時間。圖表支援拖曳調整大小,版面會記在每個人的帳號裡,不影響其他成員。權限設定移到專案設定的「成員」分頁,可以一次調整多位成員。行動版也能查看儀表板,手機上點圖表可以看到每個數字的明細。"
         onNext={() => setOpen(false)}

@@ -6,16 +6,16 @@
  *
  * ## Pattern
  *
- * - **Source element**(被拖中的 row/column):`opacity-disabled`(= var(--opacity-disabled) 0.45 半透,user 仍看得到原位;2026-05-06 v14.5.2 由 opacity-30 改)
+ * - **Source element**(被拖中的 row/column):`opacity-disabled`(= var(--opacity-disabled) 0.45 半透,user 仍看得到原位;2026-05-06 v14.5.2 由 「opacity-30」 改)
  *   — 不是 `opacity:0` 全隱形,因 user 拖太遠看不到「源頭」會迷失方向。對齊 TreeView 最早 v1 + Notion / Atlassian / Linear。
- * - **Ghost preview**(浮動 follow cursor):透過 dnd-kit `<DragOverlay>`(就地渲染在 DndContext 底下,不是 portal),clone source 的 outerHTML
+ * - **Ghost preview**(浮動 follow cursor):透過 dnd-kit `<DragOverlay>`(經 `./drag-overlay-portal.tsx` portal 到 body,BL-023),clone source 的 outerHTML
  *   strip transform/transition/opacity → render 在 `position: fixed` 的 overlay 層,visually 跟 cursor 走。
- *   疊放:拖曳元件的祖先形成疊放脈絡時被那一層封頂(層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。
+ *   疊放:經 portal 掛到 body,在 Tooltip 與 Toast 之上(層級表 tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。
  * - **Drop indicator**(目標位置藍細線):2px(`h-0.5` / `w-0.5`)`bg-primary` absolute line:
  *   - **Row context**(TreeView / table row drag):水平線 在 target row 的 top(before)/ bottom(after)
  *   - **Column context**(table column reorder):垂直線 在 target column 的 left(before)/ right(after)
  * - **Inside-drop highlight**(nested target,如拖到 TreeView 子層 / Table nested row 內):整 row `bg-drop-target`
- *   (2026-09-03:由 `bg-primary-subtle` 改為 DS「可放下的區域」配對 —— 它蓋在該列自己的內容之上,依 color.spec
+ *   (2026-09-03:由 「bg-primary-subtle」 改為 DS「可放下的區域」配對 —— 它蓋在該列自己的內容之上,依 color.spec
  *   「Drop target」段必須半透明;`--primary-subtle` 是元件自己的不透明淡底,語意不同)
  *
  * ## Why centralize
@@ -138,7 +138,7 @@ export const dropIndicatorInside = 'bg-drop-target hover:bg-drop-target' as cons
  * (`@dnd-kit/core` core.esm.js:3432 起的 memoizedAttributes)。它假設 activator 是一顆
  * `role="button"` 的切換鈕,但我們的 activator 有三種都不是:
  *   1. **拖曳把手**是 `<Button>`,而本 DS 的 Button 把 `aria-pressed` 解讀成「toggle 按下」
- *      (button.tsx `aria-pressed:bg-primary-subtle / text-primary / border-transparent`),
+ *      (button.tsx 「aria-pressed:bg-primary-subtle」 / `text-primary / border-transparent`),
  *      於是非 toggle 的把手在拖曳中被畫成藍底藍字無框 —— 沒有人決定過這個外觀。
  *   2. **欄位表頭**是 `role="columnheader"`;`aria-pressed` 依 ARIA 只用於 `button` 角色,
  *      放在 columnheader 上是**無效 ARIA**。
@@ -358,6 +358,12 @@ export const DRAG_ACTIVATION_DISTANCE_PX = 8
  * 做法:沿按鍵的軸,在所有**合法**落點裡找中心點落在前方最近的那一個,
  * 回傳讓被拖曳者中心對齊它所需的座標。找不到就回 undefined(dnd-kit 會維持原位),
  * 這樣「左邊只剩鎖定欄」之類的情況自然就是不動,不需要另外寫規則。
+ *
+ * 方向鍵的瀏覽器預設動作也在這裡擋:下一格要捲動才到得了時,KeyboardSensor 自己捲、不擋預設 → 瀏覽器再捲 40px 把它打斷,
+ * 就停在兩格中間(會橫捲的表格快按時換不到欄)。只在拖曳中才會叫到這裡,放下或取消之後方向鍵照常。
+ *
+ * 被拖那一項(`active`)原本的位置不算一格。要算的(可排序清單:按 ↓ 再按 ↑ 要回得到原位)把 `active` 換成對不到任何落點的 id 再傳進來
+ * (`./drag-sortable-list.ts`)。
  */
 export function createStepToNeighborCoordinateGetter(
   /** 判斷某個落點在這一趟拖曳裡合不合法(例如型別要相同、鎖定欄要排除)。 */
@@ -369,6 +375,7 @@ export function createStepToNeighborCoordinateGetter(
     }
     const axis = AXIS[event.code]
     if (!axis) return
+    event.preventDefault()
     const forward = event.code === 'ArrowRight' || event.code === 'ArrowDown'
     const { currentCoordinates, context, active } = args
     const rect = context.collisionRect
@@ -409,7 +416,3 @@ interface StepGetterArgs {
   currentCoordinates: { x: number; y: number }
   context: StepGetterContext
 }
-
-// ── Type exports for consumer ─────────────────────────────────────────────
-
-export type DropPosition = 'before' | 'after' | 'inside'

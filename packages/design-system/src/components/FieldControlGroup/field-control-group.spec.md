@@ -28,7 +28,6 @@ benchmark:
 - 兩個語意連動的 control 視覺一體(電話 = 國碼 + 號碼;金額 = 幣別 + 數字)
 - DataTable 進階篩選 row(field + operator + value)
 - Search input + Submit button
-- Range input(start + end)
 - Phone / address 多段輸入
 
 ## 何時**不用**
@@ -55,24 +54,18 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 }
 ```
 
-**改名紀錄**(2026-11-15;user 2026-11-11 回覆「尺寸:甲」,甲 = 決策頁選項原文,AI 擬、user 選:「寬度一律叫 width,可以填 "fill"(撐滿)、"hug"(跟內容)或數字;……舊名字保留一個版本,畫面不變。」):
-撐滿原本叫 `block`(借自 Ant Space.Compact `block`,[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L78);外部的名字蓋過了 DS 自己的 `fill` / `hug`,audit-r7 INV-06 / M23),改成全 DS 共用的 `width="fill"`,同一組 class。「舊名字保留一個版本」那一句已被 user 2026-11-15 原話「我認為還是 beta 的狀況下都不要再顧及所有向後相容的部分」取代(0.x 相容政策 = `ds-canonical/references/props-naming.md`「相容政策」):`block` 已移除、不留舊名。
-命名規則住 `ds-canonical/references/props-naming.md`「尺寸參數」。
+撐滿只叫 `width="fill"`(2026-11-15 前叫 `block`,已移除、不留舊名);命名規則住 `ds-canonical/references/props-naming.md`「尺寸參數」。
 
 **子元件支援 list**(對齊 Ant Space.Compact 限定 list 策略,verified)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L64-L74)):
-- ✅ Input / NumberInput / Select / Combobox / DatePicker / DatePickerRange / Button
+- ✅ Input / NumberInput / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker / Button
+- LinkInput 只在整組包在 `Field` 裡時可以放:單獨用時它在編輯中多包一層(放錯誤說明),接合認不到框【AI 推導】
 - ❌ Field(包 Field 進 group 語意亂)/ FieldGroup(垂直 vs 橫向衝突)/ 純 Layout primitive
 
 ## 行為機制(verified Ant compact-item.ts L21-92)([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L58))
 
-1. **子保留 border + radius**(不 strip)
-2. **鄰接子負 margin 重疊 border**:`> * + * { margin-left: -1px }`(border 寬度疊在一起 = 視覺 1 條線)
-3. **Z-index 提升** for active control(避免被鄰接 border 蓋)
-   - default `z-index: 2`
-   - hover `z-index: 3`(default 2 / hover 3 與 Ant 同值)([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L46))
-   - focus / focus-within `z-index: 4` —— 比滑過高一層(2026-11-13 起)。只把聚焦那一格抬到最高是 Bootstrap 的做法(聚焦 `z-index: 5`、滑過不抬)([來源](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53));誰在上、為什麼、來源見「States」的「聚焦 / 開著壓過滑過」
-   - 成員自己的浮層開著(成員外框帶 `data-field-open`)`z-index: 4`(與聚焦同一層)—— 本 DS 自己的一條(2026-11-12 加;AI 推導,依據是本 DS 的欄位規則,不是引自上面兩家):浮層開著時焦點常已搬進浮層、`focus-within` 不成立,但那一格仍維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」),不抬高就會被 `-ml-px` 疊上來的鄰居蓋掉一邊
-   - disabled `z-index: 0`(只限成員本身帶原生 `[disabled]` 的;停用的 Select / NumberInput 不降,見「States」下方「選擇器覆蓋範圍」)
+1. **成員保留自己的框**(不 strip);圓角只留整排的兩端(第 4 點)
+2. **鄰接子負 margin 重疊 border**:後一格往左疊一個欄位框寬(`-ml-[var(--field-border-width)]`,現值 1px),兩條框疊成視覺 1 條線
+3. **Z-index 提升** for active control(避免被鄰接 border 蓋):滑過、聚焦、自己的浮層開著時抬到鄰格上面,停用的墊到最底;各狀態幾層、為什麼 → 「States」
 4. **Border radius 規則**:
    - 第一個子:右側 radii = 0(`rounded-r-none`)
    - 中間子:全 radii = 0(`rounded-none`)
@@ -91,7 +84,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 
 ## Size
 
-**FCG 不暴露 `size` prop**:本元件只負責 border-collapse 接合(border / radius / z-index),不傳遞 size 給 children(無 Context Provider / 無 cloneElement)。未實作的 group-level size 不預佔 API。Children 的尺寸完全由 child 自己決定 — 以下三種來源:
+**FCG 不暴露 `size` prop**:本元件只負責 border-collapse 接合(border / radius / z-index),不傳遞 size 給 children(無 Context Provider / 無 cloneElement)。未實作的 group-level size 不預佔 API。Children 的尺寸完全由 child 自己決定 — 以下來源;都沒有時是所在區域的預設(`../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」):
 
 **繼承 Field 尺寸**(包進 Field 當 control slot):children 各自透過 `useFieldContext().size` 讀外層 `<Field>` 的 size(是 Field 的 context,不是 FCG 的)。
 ```tsx
@@ -112,12 +105,12 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 </FieldControlGroup>
 ```
 
-**進 Popover**:Popover 只把版面間距鎖 md,控制項大小跟觸發點那一區(`tokens/density/density.spec.md` 情境 1「浮層跟觸發點」)→ children 的高度跟觸發點同一檔,間距吃 md。
+**進 Popover**:Popover 只把版面間距鎖 md,控制項的**密度**跟觸發點那一區(`tokens/density/density.spec.md` 情境 1「浮層跟觸發點」);沒寫 `size` 的 children 是 sm(區域預設,同上),間距吃 md。
 
 ## A11y 預設
 
 - Container 不加 ARIA role(透明 wrapper,不是 semantic group)
-- Children 各自 a11y 標註(每個 Select/Input 自帶 aria-label)
+- Children 各自 a11y 標註(每個 Select/Input 自帶 aria-label);包在 Field 裡沒給的接欄位標籤,Field 的 `id` 只給第一個(`../Field/field.spec.md`「一個 Field 放一組控件」)
 - Tab 鍵在 children 之間正常移動(no focus trap)
 - Disabled 透過 children 各自 disabled prop(不從 Group 層級 cascade)
 
@@ -125,18 +118,11 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 
 - ❌ 包 Field 進 FieldControlGroup(雙層 wrapper 無意義 + label/error 處理混亂)
 - ❌ 不同 size 的 children 混用(視覺高度不一致)
-- ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)
+- ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)。唯一例外:只有一格的值由系統帶入、使用者不能改時,那一格可以唯讀,其他格照常編輯(範例 `field-control-group.anatomy.stories.tsx`「狀態行為」的「可編輯接唯讀」);兩格以上是系統帶入的不接成一框,改一般橫排【AI 推導】
 - ❌ 開 Cell wrapper(多一層會讓 wrapper 變成接合選擇器的直接子元素而破圓角;子 control 自己的 `width` 控寬即可)
 - ❌ Vertical 堆疊用 FieldControlGroup(用 FieldGroup;本元件僅 horizontal)
-- ❌ **包 `<div>` / `<span>` wrapper 在 FieldControlGroup direct children 外**(2026-05-04 #2 真實 bug):
-  CSS `[&>*]` 直接子選擇器命中 wrapper(無 border/radius)→ inner Field control 保留 left/right radii → **圓角破圖**。
-  修法:Field control 必為 direct child;若需 className 給 inner Field control,透過 component prop forward
-  (e.g. FilterValuePicker 的 `className` prop 直接 forward 給 inner Input/Select),不另開 wrapper div。
-- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬:`cn()` 經 twMerge 會讓寫在後面的寬度類別蓋過外框的 `w-full`
-  (2026-12-10 BL-381 M-25 更正:舊句寫「無法 override」不成立,PR #190 預覽實量 w-48 / w-56 / w-64 / w-72 都照 className 的寬),
-  但那是繞過寬度軸 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px;2026-11-15 起,`../Field/field-controls.spec.md`「寬度軸」:行內寬 + `max-w-full`,
-  窄容器裡不超出,所有控件同一條路)。2026-11-15 前的範例寫 `!w-[Xpx]`(Tailwind important)硬蓋 —— 新程式不再這樣寫;例外:DataTable 篩選列的欄位 / 條件下拉刻意用 rem(`!w-[10rem]` / `!w-[7.5rem]`,跟著使用者字級縮放,`../DataTable/data-table-filter-group.tsx` 註解),
-  `width` 數字只收 px,所以那兩格照舊。
+- ❌ **在成員外面包 `<div>` / `<span>`**:接合用的 `[&>*]` 只認直接子元素,命中的會是外包那一層(沒有邊框與圓角),裡面的控件留著自己的左右圓角 → **圓角破圖**。控件必須是直接子元素;要給它 `className` 就由元件轉給控件(例:FilterValuePicker 的 `className` 直接轉給裡面的 Input / Select)
+- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件下拉用 rem(`!w-[10rem]` / `!w-[7.5rem]`)—— 要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx` 註解)
 
 ## States
 
@@ -144,38 +130,32 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 |--|--|--|
 | default | 各 child 自身 border | 2 |
 | hover(子)| 該 child border-hover | 3 |
-| focus / focus-within(子)| 該 child focus ring | 4(同一格又被滑過仍是 4)|
-| 自己的浮層開著(子,`data-field-open`)| 該 child 維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」,這裡只管疊放)| 4(同一格又被滑過仍是 4)|
-| disabled(子)| 該 child disabled style + **FCG-local override `border-[var(--border-opaque)]`**(K12,2026-05-04) | 0(被滑過也是 0)—— 只限成員本身帶原生 `[disabled]` 的;停用的 Select / NumberInput 改渲展示殼、不降,見下方「選擇器覆蓋範圍」|
-| error(子)| 該 child border-error | 2(預設層;滑過升 3、聚焦 / 自己的浮層開著升 4,蓋過鄰接 border)|
+| focus / focus-within(子)| 欄位 = 邊框轉主色(`../Field/field.spec.md`「Field state machine SSOT」);Button = 全域焦點框 | 4(同一格又被滑過仍是 4)|
+| 自己的浮層開著(子,`data-field-open`)| 該 child 維持聚焦的框(規則住 `../Field/field.spec.md`「Field state machine SSOT」,這裡只管疊放);另立一列是因為這時焦點常已搬進浮層、`focus-within` 不成立【AI 推導】| 4(同一格又被滑過仍是 4)|
+| disabled(子)| 該 child 停用的樣子,多一圈框(下方「停用的那一格」)| 0(被滑過也是 0)|
+| error(子)| 該 child border-error;看不到游標的欄位,鍵盤停上來時焦點框畫在紅框裡面(規則住 `../Field/field.spec.md`「Error × focus 疊加 canonical」)| 2(預設層;滑過升 3、聚焦 / 自己的浮層開著升 4,蓋過鄰接 border)|
 
-**聚焦 / 開著壓過滑過(已定,2026-11-13)**:聚焦或自己的浮層開著的那一格 z-index 是 4,比滑過的 3 高一層 —— 那一格的框永遠四邊完整;滑鼠滑到它左邊或右邊的鄰居時,兩格共用的那條線仍是它的框色,不是鄰居滑過的灰。滑鼠點進去與鍵盤聚焦同一條規則。框是什麼顏色不歸本檔(一般欄位聚焦 / 開著 = `--primary`、驗證錯誤 = `--error`,住 `../Field/field.spec.md`「Field state machine SSOT」),本檔只管誰疊在上面。
-- **為什麼**:相鄰兩格共用一條 1px 的線,那條線只畫得出一格的顏色。聚焦 / 開著 = 正在操作的那一格,滑過只是指標路過,所以前者在上 —— 與 `../Field/field.spec.md`「Field state machine SSOT」框色優先序裡「自己的浮層開著 = 聚焦 > 滑過」這一段同方向。那個優先序最前面的「錯誤」在疊放上**不另外抬高**(上表:驗證錯誤的成員在預設層,滑過、聚焦、開著時才跟別的成員一樣升)—— 聚焦那格旁邊是錯誤格時,兩格共用那條線畫的是聚焦那格的框色,錯誤格少一邊紅(2026-11-13 審查實量)。
-- **來源**:AI 建議甲、user 2026-11-13 採納,原話「你問我的問題，照你建議」(當時成品頁唯一一題就是這題)。
-- **世界級對照**(三家不一致;連結沿用 `../Field/field.spec.md` 同一題):Bootstrap input-group 只把聚焦的那一格抬高、滑過不抬([_input-group.scss#L49-L53](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53));Polaris Connected 也只有聚焦那一格最高(`--pc-connected-focused: 30`,[Connected.module.css#L3-L5](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L3-L5)、[#L32-L35](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L32-L35);那一版成員之間用 `margin-left: var(--p-space-100)` 留間距、不共用一條線,[#L18-L20](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L18-L20),所以只取它的層級順序,共用線的直接對照是 Bootstrap)—— 本規則與這兩家同向。Ant Design 併排元件把滑過、聚焦、按下放在同一層(`hoverEffects` 全部 `zIndex: 3`,[compact-item.ts#L30-L47](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L47))—— 本 DS 2026-11-13 前同它。DS 內近親:SegmentedControl 也是鍵盤聚焦那一格最高(`../SegmentedControl/segmented-control.tsx`:滑過 `z-[5]` < 選中 `z-10` < `focus-visible:z-20`)。
-- **改前的現況(歷史,2026-11-13 前)**:滑過、聚焦、自己的浮層開著的 z-index 同是 3,同值時 DOM 順序較後的那一格在上 —— 某一格聚焦或開著時滑鼠滑到它**右邊**那一格,共用的那條線畫的是右邊那格滑過的灰(聚焦那格三邊藍、一邊灰);滑到左邊那一格不受影響。
-- **按鈕成員也認焦點(AI 2026-11-13 的工程判斷,不在 user 那句話涵蓋的範圍)**:「聚焦」認的是焦點在不在那一格裡(`:focus-within`),不分看不看得到聚焦外觀 —— 所以按鈕成員被滑鼠點過、焦點還留在上面時也算聚焦(層級 4)。後果(2026-11-13 審查實量;按鈕在左、欄位在右,DS 範例與產品都沒有這種排法):這時滑鼠再滑到它右邊的欄位,兩格共用那條線畫的是按鈕的邊,不是欄位滑過的灰 —— 預設款按鈕:欄位上 / 右 / 下 `rgb(191,191,191)`、左 `rgb(217,217,217)`;主要款按鈕:左 `rgb(0,101,234)`;同一頁換回改前的疊放,那條線是 `rgb(191,191,191)`(欄位四邊同色)。按鈕在右的排法(story「搜尋與提交」)改前改後畫出來的相同。對照:Bootstrap input-group 的按鈕同樣認 `:focus`、不分看不看得到(`> .input-group-btn { … &:focus { z-index: 5; } }`,[_input-group.scss#L58-L65](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L58-L65))。
-- **實作註記**:「同一格又聚焦(或開著)又被滑過」另有兩條規則把它留在 4 —— 滑過、聚焦、開著三條單一狀態的規則權重相同,樣式表裡滑過那條排在聚焦那條後面,「聚焦又被滑過」不補會被蓋回 3(`field-control-group.tsx` 註解);「開著又被滑過」在現行樣式表順序下不補也是 4,那一條是不靠排序的保險。瀏覽器閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段對兩組各量一遍(story「篩選列」期望色 `--primary`;夾具「欄位 / 欄位[驗證錯誤] / 欄位」期望色 `--error`),各列量的事:K1 / G2 量「四邊完整」(滑鼠在空白處,四邊中點的像素);K2–K5 / G3–G6 量「聚焦 / 開著壓過滑過」(中間那格鍵盤聚焦 / 滑鼠點開時滑鼠停在左、右鄰居上 → 共用那條線的像素 = 它的框色、中間那格 4 / 鄰居 3);K6 / G7 量「停在自己上面仍是 4」(K6 = 聚焦,靠第一條補的規則;G7 = 開著,守上表那一格)。停用的成員被滑過也留在 0:2026-11-18 前停用那條寫 `:has([disabled])`,與滑過那條權重相同、樣式表裡滑過排在後面,停用的 Input 被滑過是 3(拿 38649f5a 的建置實量:story「設計規格 › 狀態行為」停用那一組;那一組兩格都停用、框色同是 `--border-opaque`,兩格共用那條線改前改後同為 `rgb(217,217,217)`,畫面不變)。同日先補一條多帶 `:hover` 的,再把選擇器收窄成「成員本身停用」(下方「選擇器覆蓋範圍」)—— 收窄後的 `:has(:not(option)[disabled])` 權重比滑過那條高,靜止那條就留得住 0;多帶 `:hover` 那條改守「停用又聚焦又被滑過」(`field-control-group.tsx` 註解)。同一支閘的 S 段量 S1(滑過時 z-index 0)/ S2(滑過時它四邊中點的像素 = 靜止時);T 段量觸控上啟用的原生 Select 不被當成停用(T0 靜止 2、T1 聚焦 4、T2 聚焦又被滑過 4,T1 / T2 另量四邊中點的像素 = `--primary`)。哪些停用成員真的降到 0 見下方「選擇器覆蓋範圍」。
+**聚焦 / 開著壓過滑過(已定,2026-11-13)**:聚焦或自己的浮層開著的那一格 z-index 是 4,比滑過的 3 高一層 —— 那一格的框永遠四邊完整;滑鼠滑到它左邊或右邊的鄰居時,兩格共用的那條線仍是它的框色,不是鄰居滑過的灰。滑鼠點進去與鍵盤聚焦同一條規則。**來源**:AI 建議甲、user 2026-11-13 採納,原話「你問我的問題，照你建議」(當時成品頁唯一一題就是這題)。框是什麼顏色不歸本檔(一般欄位聚焦 / 開著 = `--primary`、驗證錯誤 = `--error`,住 `../Field/field.spec.md`「Field state machine SSOT」),本檔只管誰疊在上面。
+- **為什麼**:相鄰兩格共用一條 1px 的線,那條線只畫得出一格的顏色。聚焦 / 開著 = 正在操作的那一格,滑過只是指標路過,所以前者在上。
+- **驗證錯誤不另外抬高**(跟框色的優先序不同,那裡錯誤最前面):錯誤的成員在預設層,滑過、聚焦、開著時才跟別的成員一樣升 —— 聚焦那格旁邊是錯誤格時,共用那條線是聚焦那格的框色,錯誤格少一邊紅。
+- **世界級對照**(三家不一致):Bootstrap input-group 只把聚焦的那一格抬高、滑過不抬([_input-group.scss#L49-L53](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L49-L53)),與本規則同向;Polaris Connected 也只有聚焦那一格最高([Connected.module.css#L32-L35](https://github.com/Shopify/polaris-react-archive/blob/a8ceec19306b62a0c0a5033efc633232da59ff9e/polaris-react/src/components/Connected/Connected.module.css#L32-L35)),但它的成員之間留間距、不共用線,只能對照層級順序。Ant Design 的預設 2、滑過 3 與本表同值,但把滑過、聚焦、按下放在同一層([compact-item.ts#L30-L47](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L47)),我們不跟。DS 內近親 SegmentedControl 也是鍵盤聚焦那一格最高(`../SegmentedControl/segmented-control.tsx`)。
+- **按鈕成員也認焦點**(AI 2026-11-13 的工程判斷,不在 user 那句話涵蓋的範圍):「聚焦」認的是焦點在不在那一格裡(`:focus-within`),不分看不看得到聚焦外觀 —— 按鈕被滑鼠點過、焦點還留在上面時也算(層級 4)。後果:按鈕在左、欄位在右時,滑鼠再滑到那個欄位,共用那條線畫的是按鈕的邊;按鈕在右的排法不受影響(按鈕在左的排法,DS 範例與產品都沒有)。Bootstrap input-group 的按鈕同樣認 `:focus`([_input-group.scss#L58-L65](https://github.com/twbs/bootstrap/blob/9062790fdb2379593a2973416dc5a3bfb203e4e3/scss/forms/_input-group.scss#L58-L65))。
+- **實作註記**:同一格又被滑過時,層級照上表不變(聚焦 / 開著留在 4、停用留在 0)。單一狀態的選擇器權重相近、誰贏看樣式表順序,所以聚焦與開著各補一條多帶 `:hover` 的規則,停用那條多帶欄位組自己的屬性(`field-control-group.tsx` 註解)。閘 `scripts/gates/browser/field-open-border-invariant.mjs` 併排欄位組那一段:K / G 量聚焦與開著的四邊像素與層級(一般、驗證錯誤兩組)、S 量停用成員(下拉、輸入框、按鈕)的層級與框色,與旁邊錯誤那格的四邊、T 量啟用的原生 Select 不被當成停用。
 
-**Disabled border integrity canonical(K12,2026-05-04)**:全域 disabled = `border-transparent`(讓 standalone field 視覺輕量),但**FCG context 下,disabled child 強制 `border-[var(--border-opaque)]`** — 確保:(a) FCG 整體外圈 border 健在,(b) inner divider 健在(不會因兩相鄰 disabled cells 都 transparent 而消失)。bg-disabled 仍區分狀態,border 維護群組視覺整合性。對齊 [Bootstrap input-group](https://getbootstrap.com/docs/5.3/forms/input-group/) / [Ant Space.Compact](https://ant.design/components/space#spacecompact) disabled idiom。
+**共用的那條線只畫一次**,由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的在最底層,被滑過也不算抬高):
 
-實作(v7 — semantic token):
-```tsx
-[&>*[data-field-mode="disabled"]]:border-[var(--border-opaque)]
-```
-保留 global `bg-disabled`(neutral-2 灰底)— disabled state 視覺主要由 bg 承載。
+- 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫;驗證錯誤的那格跟右邊鄰居共用的那條線,畫的是鄰居的框色。右邊那格停用、左邊沒停用時相反:左邊那格畫。
+- 每一格的底色與框色跟單獨放時相同(停用的例外,見下段):欄位停用、唯讀的灰底都在。
+- 只有一邊有看得見的框時(旁邊是唯讀欄位、文字鈕,或沒停用的主要按鈕、按下的切換鈕),有框的那格畫滿四邊。
+- **怎麼做**:淺色的底不透明,上面那格本來就蓋住下面那條;深色的框與底都是半透明,兩條疊起來會比外框亮,所以深色把被蓋住那格的那 1px 整欄裁掉,寬度讀 `--seam-yield`(`../../tokens/color/semantic.css`,淺色沒有值、不裁)。不用 `--border-opaque` 的理由同 `../SegmentedControl/segmented-control.spec.md`「Item 連體手法」。
 
-**⚠️ 選擇器覆蓋範圍(2026-07-13 誠實標註 — code 現況,非 uniform)**:disabled state 的兩道視覺處理走**不同選擇器、覆蓋不同 child 類型**,並非對所有 disabled 子一致生效:
-- **z-index 降 0**:`[&>*[disabled]]:z-0` + `[&>*:has(:not(option)[disabled])]:z-0`(各配一條多帶 `:hover` 的)— 認**成員本身停用**:成員自己帶原生 `[disabled]`,或成員裡的控制項帶原生 `[disabled]`。實際降到 0 的停用成員:Button(原生 `<button disabled>`)、Input(wrapper 內含 `<input disabled>`)。
-  - **`<option disabled>` 不算**:觸控(`pointer: coarse`)上 Select 走原生 `<select>`,有 placeholder 就渲 `<option value="" disabled>`,停用的選項也渲 `<option disabled>`(`select.tsx` NativeSelect)—— 那是「這個選項不能選」,成員本身是啟用的。經過(2026-11-18 前選擇器寫 `:has([disabled])`,觸控上 21 個啟用的原生下拉被當成停用)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。瀏覽器閘 `scripts/gates/browser/field-open-border-invariant.mjs` 的 T 段守這件事。本 DS 沒有用到 `<optgroup>`。
-- **border-opaque override**:`[&>*[data-field-mode="disabled"]]` — 認 **Field 家族 wrapper 的 `data-field-mode="disabled"`**。覆蓋所有 Field controls(Select / Input / Combobox / DatePicker…)。
-- **覆蓋落差(已知)**:disabled **Select** 與 disabled **NumberInput** 停用時不渲原生控制項,改渲展示殼(Select 桌機與觸控都提早回傳 `ReadonlyDisplay`,`select.tsx` 兩處 `resolvedMode !== 'edit'`;NumberInput 改渲 `<span>`,`number-input.tsx`「view / readonly / disabled 都顯示格式化值」),裡面沒有原生 `[disabled]` → 得 border-opaque 但**不降 z-0**;disabled **Button**(無 `data-field-mode`)→ 降 z-0 但**不得 border-opaque**。要讓兩道處理對所有 disabled 子一致覆蓋需統一兩選擇器(視覺行為改動 → 走設計拍板,非本文件範圍)。
+**停用的那一格**(user 2026-12-24 看過修前修後的圖與說明後同意,原話「2,3沒有問題」「聽完你解釋後我覺得可以照你建議改，讓規格沒有漂移且ssot」):接成一排時每一格都有框,停用的也有 —— 框是整排的,少一格整排就斷開;「不能用」靠淡字表示,欄位、主要按鈕與按下的切換鈕另有灰底。單獨放時照舊:停用的欄位、主要按鈕沒有框,次要、三級有自己的框(`../Field/field-controls.spec.md`「Mode」、`../Button/button.spec.md`「disabled」)。這件事只寫在這一段,別處只指過來。同 [Bootstrap input-group](https://getbootstrap.com/docs/5.3/forms/input-group/)、[Ant Space.Compact](https://ant.design/components/space#spacecompact)。
 
-**為什麼用 `--border-opaque` 而非 `--border`**:`--border`(neutral-5 = 15% alpha)會跟 cell bg compositing — 灰底上 composite 略深(物理對比結果)。**`--border-opaque`** semantic token(其 primitive 後盾為 `--color-neutral-5-opaque`,solid #D9D9D9)不分 bg 永遠同色,divider 在 white edit cell 跟 grey disabled cell 上視覺完全一致。
-
-**Token 系統設計**:`--border-opaque` 在 `semantic.css` 新增(grep `--border-opaque:` 查定義行,不寫死行號避免漂移),語意「視覺等同 `--border` 但 alpha-immune」。對齊 [Ant Design `colorBorderSecondary`](https://ant.design/docs/react/customize-theme#seedtoken) solid idiom — Ant 用此 token 在 table 外框 + row divider(non-white bg 場景),跟 input alpha border 視覺層級分。
-
-**為什麼不 override bg**:user 明確要求 disabled cells 有底色(辨識 state)。bg 灰底是 disabled state 的主要視覺載體,FCG context 不應抹除。
+- **疊放**:停用的成員一律在最底層、被滑過也不抬,所以停用的那格不蓋掉旁邊的框,錯誤的那格因此四邊都紅。忙碌的按鈕還握著焦點時照聚焦那一層,焦點框才完整。
+- **框色**:停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是。讀 `--border-on-disabled`(`../../tokens/color/semantic.css`);兩個主題的值不同,是因為底不同:淺色的一般底是不透明的白、停用底是灰,半透明的 `--border` 疊上去會比較深,所以用不透明的 neutral-5;深色兩種底都是 8% 白,用 `--border` 同一顆就同色(`--border-opaque` 在深色是拿純黑混的,畫出來 RGB 64,旁邊那格是 85,會比較暗)。不透明框色的前例:Ant Design 的 [`colorBorderSecondary`](https://ant.design/docs/react/customize-theme#seedtoken) 用在表格外框與列分隔線。
+- **認誰**:只看成員自己停用了沒有 —— Field 控件(外框帶 `data-field-mode="disabled"`)、Button 停用或忙碌(兩種長相相同,`../Button/button.spec.md`「loading」)。平常就沒有框的文字鈕不補框。不算停用的有兩種:有原因的停用按鈕(`disabledReason`)保留原本的框、整顆變淡(`../Button/button.spec.md`「狀態疊加」);產品自己放進來的原生 `<select>` 帶 `<option disabled>`,說的是「這個選項不能選」,成員本身是啟用的(閘 `scripts/gates/browser/field-open-border-invariant.mjs` T 段;經過逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」)。
+- **次要、三級按鈕留著平常的底**:接成一排時跟旁邊同亮 —— 停用時底仍是 `--surface`,深色的框疊在上面才跟鄰格同色;淺色的底本來就是白的,看不出差別。單獨放時沒有鄰格可比,照按鈕自己的停用樣子(底是透明的)。
+- **欄位、主要按鈕與按下的切換鈕,灰底不拿掉**:多的只有那一圈框,底跟單獨放時一樣【AI 推導】(原記「user 明確要求」,查無原話,2026-12-22 更正,BL-269)。
 
 **整 row error**:目前 v1 不支援 row-level error(走 cell-level)。未來若需可走 outer border-error wrapper,但 v1 follow Ant 不做([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/space/index.en-US.md#L76-L82))。
 
@@ -184,14 +164,14 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - Loading:子 control 各自處理(Input loading state / Select loading)
 - Empty:N/A(layout primitive,無資料概念)
 - 驗證:子 control 自管(form library 透過 Field 處理)
-- 「子必 direct child」規則**無 runtime 偵測**——違反(多包 wrapper div)時的症狀是圓角破圖(CSS `[&>*]` 命中 wrapper),見禁止事項 2026-05-04 #2;靠 review + Storybook 目視抓
-- a11y 驗證:Storybook a11y addon panel 0 critical violation;Tab 順序 = children DOM 順序
+- 「子必 direct child」規則**無 runtime 偵測**——違反(多包 wrapper div)時的症狀是圓角破圖(CSS `[&>*]` 命中 wrapper),見「禁止事項」的「在成員外面包 `<div>` / `<span>`」;靠 review + Storybook 目視抓
+- Tab 順序 = children DOM 順序
 
 ## 邊界案例
 
 - **子高度不一**:容器 `items-stretch`,但 field controls 自帶固定 `h-field-*`,不會被拉齊——混 size 即視覺高低差(故禁止,見禁止事項)
-- **某子 disabled、某子 edit**:機制上可行(disabled 子降 z-0 + K12 border 維持 divider,實際覆蓋依 child 類型而異 — 見 K12「選擇器覆蓋範圍」note),但語意一體應一致(見禁止事項);**全組 disabled** 走 K12 canonical(見 States)
-- **極窄容器**:無特化處理——固定寬 children(`w-[Xpx]`)溢出容器、`flex-1` children 壓縮;子自管 width 的對價,consumer 自行配置
+- **某子 disabled、某子 edit**:機制上可行(怎麼畫見「States」的「停用的那一格」),但語意一體應一致(見禁止事項);**全組 disabled** 照同一段
+- **極窄容器**:無特化處理——`width={數字}` 的欄位單獨不超出容器,多個固定寬相加仍可能超出(至少留一格 `flex-1`);子自管 width 的對價,consumer 自行配置
 - **單一 child**:radius 選擇器 `:first-child:not(:last-child)` 不命中,圓角完整保留(等同未包 group,但此時應直接用 Field)
 
 ## 世界級對照
@@ -212,7 +192,4 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - `../Field/field-controls.spec.md` — children(Input / Select / DatePicker 等)共用 Field control 規則
 - `../Checkbox/checkbox.spec.md` / `../RadioGroup/radio-group.spec.md` — semantic group 近親(1 question 多 options,非本元件 scope)
 
-## 變更紀錄
-
-- 2026-05-04 v1:Initial。基於 Ant compact-item.ts source verify 訂機制。Filter / Sort 對齊 Ant W-A 子自管 width([來源](https://github.com/ant-design/ant-design/blob/5632e40fceabdbcdfef7e536158aaf404898c867/components/style/compact-item.ts#L30-L58))。
-- 2026-11-13:聚焦 / 自己的浮層開著的 z-index 由 3 改 4,滑過留在 3(AI 建議甲、user 同日採納;規則、原話與對照見「States」的「聚焦 / 開著壓過滑過」)。
+- 沿革(`block` 改名、聚焦與滑過同層時的樣子、各段實測)逐字住 `governance/archive/2026-12-23-spec-moved/field-control-group.md`

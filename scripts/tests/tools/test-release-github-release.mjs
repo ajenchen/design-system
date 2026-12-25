@@ -13,6 +13,8 @@
  *       讀回的說明拿掉那一段或其中一個檔名 → releaseNotesMissing 必須指名
  *   綠: 合成 git 讀回的各格照上面判;真 tag(v0.1.0-beta.157 / 158 / 159,永久不變)相對各自的前一版都沒改到受管 workflow 檔 → 不出段;
  *       純本機、只讀 git 物件,本機約 1 秒
+ *   另驗(0.1.0-beta.168 enobufs 包):預設的封閉 git 讀取(gitRead,緩衝上限 = 共用的 GIT_OUTPUT_MAX_BYTES)讀得完真 HEAD 的帳本
+ *       (2026-12-17 已 1,052,810 bytes,超過 Node 預設 1 MiB);超過 1 MiB 的兩面對照組在 scripts/tests/lib/test-git-path-at-rev.mjs
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -25,7 +27,9 @@ import {
   managedWorkflowChanges, releaseNotesMissing, renderManagedWorkflowNotes, withManagedWorkflowNotes,
   ARGV_SINGLE_ARG_LIMIT_BYTES, ghFailureMessage, releaseCreateArgs, releaseLedgerNotes, releaseNotesInputArgs,
 } from '../../tools/release-github-release.mjs'
+import { RELEASE_BODY_HARD_MAX } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 let passed = 0
@@ -124,7 +128,7 @@ check('main 把受管 workflow 檔段接進建 Release 與讀回驗收', () => {
 
 // (四) 真資料:已發布的 tag 上的 commit 永久不變。157 / 158 / 159 各自相對宣告的前一版都沒改到受管 workflow 檔(160 才改)
 const git = (args) => {
-  const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const result = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: GIT_OUTPUT_MAX_BYTES })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
 for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
@@ -142,7 +146,9 @@ for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
 const EXPECTED = { tag: 'v0.1.0-beta.999', repository: 'o/r', gitHead: HEAD }
 const longestArg = (args) => Math.max(...args.map((arg) => Buffer.byteLength(arg)))
 check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸入', () => {
-  const big = '## 破壞性變更\n' + '中'.repeat(ARGV_SINGLE_ARG_LIMIT_BYTES)
+  // 位元組數超過單一參數上限、字元數不超過 GitHub 的上限(一個中文字 3 位元組)
+  const big = '## 破壞性變更\n' + '中'.repeat(ARGV_SINGLE_ARG_LIMIT_BYTES / 2)
+  assert.ok(Buffer.byteLength(big) > ARGV_SINGLE_ARG_LIMIT_BYTES)
   const create = releaseCreateArgs(EXPECTED, big)
   assert.ok(longestArg(create.args) < 1024, `最長的參數 ${longestArg(create.args)} 位元組`)
   assert.deepEqual(create.args.slice(-2), ['--notes-file', '-'])
@@ -150,6 +156,22 @@ check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸�
   assert.equal(create.input, big)
   assert.throws(() => releaseCreateArgs(EXPECTED, '  '), /ledger sections are required/)
   assert.throws(() => releaseNotesInputArgs(''), /ledger sections are required/)
+})
+check('BL-837:說明超過 GitHub Release 的 125,000 字元 → 先講明原因、不送出去;剛好等於上限照送', () => {
+  assert.throws(() => releaseCreateArgs(EXPECTED, '中'.repeat(RELEASE_BODY_HARD_MAX + 1)), /125001 字元,超過 GitHub Release 的上限 125000/)
+  assert.equal(releaseCreateArgs(EXPECTED, '中'.repeat(RELEASE_BODY_HARD_MAX)).input.length, RELEASE_BODY_HARD_MAX)
+})
+check('BL-837:範例舊名對照寫進說明、讀回要在;那個 head 沒有這個檔 = 沒登記;其他讀不到一律丟錯', () => {
+  const ledger = JSON.stringify({ releases: { '9.9.9': { changes: [] } } })
+  const moves = JSON.stringify({ releases: { '9.9.9': { 'components/Foo/foo.stories.tsx#Old': 'components/Foo/foo.stories.tsx#New' } } })
+  const gitWith = (movesResult) => (args) => (args[1].endsWith('ds-changes.json') ? { status: 0, stdout: ledger, stderr: '' } : movesResult)
+  const notes = releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 0, stdout: moves, stderr: '' }))
+  assert.match(notes.section, /## 範例改名或併掉\(1 則\)[\s\S]*`components\/Foo\/foo\.stories\.tsx`:`Old` → `New`/)
+  assert.deepEqual(releaseNotesMissing(notes, notes.section), [])
+  assert.deepEqual(releaseNotesMissing(notes, notes.section.replace('## 範例改名或併掉(1 則)', '')), ['## 範例改名或併掉(1 則)'])
+  const none = releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 128, stdout: '', stderr: "fatal: path 'packages/design-system/ds-story-moves.json' does not exist in 'abc'" }))
+  assert.equal(none.section.includes('範例改名或併掉'), false)
+  assert.throws(() => releaseLedgerNotes(HEAD, 'v9.9.9', gitWith({ status: 128, stdout: '', stderr: 'fatal: bad object' })), /cannot read .*ds-story-moves\.json/)
 })
 check('接線:寫入器原始碼沒有任何 --notes argv,建立與補說明都把說明當標準輸入傳', () => {
   const source = readFileSync(join(ROOT, 'scripts/tools/release-github-release.mjs'), 'utf8')
@@ -204,7 +226,7 @@ check('判定:同路徑同內容在某條分支上才算;同路徑不同內容�
   assert.deepEqual(missingWorkflowFiles(tag, branches).map(item => item.path), ['.github/workflows/a.yml', '.github/workflows/c.yml'])
   assert.deepEqual(missingWorkflowFiles(tag, [...branches, { name: 'release-source/v1.2.3', files: new Map(tag) }]), [])
   assert.deepEqual(missingWorkflowFiles(new Map(), branches), [], 'tag 上沒有 workflow 檔 → 沒有缺')
-  const tree = parseWorkflowTree(`100644 blob ${BLOB('1')}\t.github/workflows/a.yml\n040000 tree ${BLOB('4')}\t.github/workflows/sub\n100644 blob ${BLOB('5')}\tREADME.md\n`)
+  const tree = parseWorkflowTree(`100644 blob ${BLOB('1')}\t.github/workflows/a.yml\x00040000 tree ${BLOB('4')}\t.github/workflows/sub\x00100644 blob ${BLOB('5')}\tREADME.md\x00`)
   assert.deepEqual([...tree], [['.github/workflows/a.yml', BLOB('1')]], '只收 .github/workflows/ 底下的 blob')
   const red = formatCoverageVerdict({ tag: 'v1.2.3', commit: BLOB('a'), tagFileCount: 3, branchCount: 2, missing: [{ path: '.github/workflows/a.yml', blob: BLOB('1') }] })
   assert.match(red, /不在任何分支/)
@@ -280,4 +302,18 @@ check('接線:Recover 的 bind job 在建 Release 的 job 之前跑這支;Releas
   assert.match(pin, /test "\$\(gh api "repos\/\$GITHUB_REPOSITORY\/git\/ref\/\$ref" --jq \.object\.sha\)" = "\$RELEASE_COMMIT"/, '建完讀回')
 })
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5;Recover 那格另驗刪掉之後不引用)`)
+// (七) 0.1.0-beta.168 enobufs 包:發版當天預設走封閉 git(gitRead)讀帳本 —— 緩衝上限是共用的 GIT_OUTPUT_MAX_BYTES,不是會被撐破的固定數字。
+// 讀不完(ENOBUFS)會丟「cannot read」、讀一半 JSON 會壞,所以讀得出這一節就是整份讀完了。
+check('預設的封閉 git(gitRead)讀得完真 HEAD 的帳本(已超過 Node 預設 1 MiB)', () => {
+  const head = git(['rev-parse', 'HEAD^{commit}'])
+  assert.equal(head.status, 0, `讀不到 HEAD:${head.stderr}`)
+  const shown = git(['show', 'HEAD:packages/design-system/ds-changes.json'])
+  assert.equal(shown.status, 0, `讀不到 HEAD 的帳本:${shown.stderr}`)
+  const newest = Object.keys(JSON.parse(shown.stdout).releases ?? {}).pop()
+  assert.ok(newest, 'HEAD 的帳本沒有任何一節')
+  const notes = releaseLedgerNotes(head.stdout.trim(), `v${newest}`)
+  assert.equal(notes.version, newest)
+  assert.equal(JSON.stringify(notes.ledger), JSON.stringify(JSON.parse(shown.stdout)), 'gitRead 讀到的帳本與整份帳本相同')
+})
+
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5、共用緩衝上限 1;Recover 那格另驗刪掉之後不引用)`)

@@ -1,5 +1,5 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, waitFor } from 'storybook/test'
 import {
   Area,
   AreaChart,
@@ -21,8 +21,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from './chart'
-import { Desc, H3 } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { AREA_FILL_OPACITY, AREA_STROKE_WIDTH, PIE_ANIMATION_BEGIN } from './_chart-style'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Chart/展示',
@@ -32,7 +32,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          '用於看出多個資料點之間的趨勢、比較、比例或分布。單一 KPI 改用文字或 Badge，需逐列掃視與排序篩選時改用 DataTable，單值進度則用 ProgressBar / CircularProgress。',
+          '看趨勢、比較差距或辨認組成比例時，用圖表。讀者只要一個數字時直接列出數值，逐筆核對時則用 DataTable。',
       },
     },
   },
@@ -42,7 +42,7 @@ type Story = StoryObj
 
 // ── Sample data ──────────────────────────────────────────────────────────────
 
-// 月營收(對標 Stripe dashboard)— Bar chart
+// 月營收— Bar chart
 const revenueData = [
   { month: '7 月', revenue: 128400 },
   { month: '8 月', revenue: 154200 },
@@ -72,7 +72,7 @@ const responseTimeConfig = {
   p95: { label: 'p95', color: 'var(--chart-5)' },
 } satisfies ChartConfig
 
-// 流量來源(對標 Google Analytics)— Donut chart
+// 流量來源— Donut chart
 const trafficSourceData = [
   { source: 'organic', visitors: 4820, fill: 'var(--color-organic)' },
   { source: 'direct', visitors: 2340, fill: 'var(--color-direct)' },
@@ -87,7 +87,7 @@ const trafficSourceConfig = {
   referral: { label: '外部引薦', color: 'var(--chart-4)' },
 } satisfies ChartConfig
 
-// 部門支出堆疊(對標 Notion workspace analytics)— Stacked area chart
+// 部門支出堆疊— Stacked area chart
 const departmentExpenseData = [
   { month: '1 月', engineering: 42, marketing: 18, operations: 12 },
   { month: '2 月', engineering: 45, marketing: 22, operations: 14 },
@@ -106,14 +106,9 @@ const departmentExpenseConfig = {
 // ── Stories ──────────────────────────────────────────────────────────────────
 
 export const BarChartRevenue: Story = {
-  name: '長條 Chart — 月營收',
+  name: '長條圖看月營收',
   render: () => (
-    <div>
-      <H3>六個月營收對比(Stripe dashboard 風格)</H3>
-      <Desc>
-        類別對比情境:每個月份是獨立的類別,以柱高呈現數值差異。單一數列不需要 legend,
-        tooltip 的 <code>indicator="dashed"</code> 搭配單色表示單一系列。
-      </Desc>
+    <ExampleSection title="下半年營收" description="9 月小幅回落，之後連續三個月成長。12 月營收達 248,900 元。">
       <div className="max-w-2xl">
         <ChartContainer config={revenueConfig}>
           <BarChart accessibilityLayer data={revenueData}>
@@ -133,19 +128,14 @@ export const BarChartRevenue: Story = {
           </BarChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const LineChartResponseTime: Story = {
-  name: '折線 Chart — 伺服器回應時間',
+  name: '折線圖看回應時間',
   render: () => (
-    <div>
-      <H3>7 天 p50 / p95 回應時間趨勢(Datadog 風格)</H3>
-      <Desc>
-        時間序列趨勢情境:關注變化方向而非個別數值。雙系列(中位數 + p95 長尾),
-        indicator="line" 讓 tooltip 指示器呼應 line 視覺。
-      </Desc>
+    <ExampleSection title="本週伺服器回應時間" description="週五有一半的請求在 178 毫秒內完成，95% 在 412 毫秒內完成。實線表示中位數，虛線表示第 95 百分位。">
       <div className="max-w-2xl">
         <ChartContainer config={responseTimeConfig}>
           <LineChart accessibilityLayer data={responseTimeData}>
@@ -171,6 +161,7 @@ export const LineChartResponseTime: Story = {
             />
             <Line
               dataKey="p95"
+              strokeDasharray="4 4"
               type="monotone"
               stroke="var(--color-p95)"
               strokeWidth={2}
@@ -179,19 +170,17 @@ export const LineChartResponseTime: Story = {
           </LineChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const DonutChartTrafficSource: Story = {
-  name: '環圈 Chart — 流量來源分布',
+  name: '環圈圖看流量來源',
   render: () => (
-    <div>
-      <H3>流量來源組成(Google Analytics 風格)</H3>
-      <Desc>
-        比例呈現情境:強調整體中各部分的佔比。Donut(innerRadius {'>'} 0)比純 Pie 更易讀,
-        中心空白可放合計數字。4 類別使用 --chart-1..4,未超過 5 類上限。
-      </Desc>
+    <ExampleSection
+      title="網站訪客來源"
+      description="自然搜尋帶來 4,820 人，超過總訪客的一半。直接輸入網址有 2,340 人，社群媒體 1,280 人，外部引薦 642 人。"
+    >
       <div className="max-w-sm">
         <ChartContainer config={trafficSourceConfig}>
           <PieChart>
@@ -208,19 +197,14 @@ export const DonutChartTrafficSource: Story = {
           </PieChart>
         </ChartContainer>
       </div>
-    </div>
+    </ExampleSection>
   ),
 }
 
 export const StackedAreaChartExpenses: Story = {
   name: '堆疊面積 — 部門支出',
   render: () => (
-    <div>
-      <H3>半年各部門支出堆疊(Notion workspace analytics 風格,單位:萬元)</H3>
-      <Desc>
-        累積 + 分組情境:stacked area 同時呈現「總額趨勢」與「各部門佔比」。
-        3 個系列使用 --chart-1..3,按視覺重量由深到淺排列。
-      </Desc>
+    <ExampleSection title="上半年部門支出（萬元）" description="月支出從 1 月的 72 萬元增加到 6 月的 109 萬元。最上方的線是總額，各色區塊的厚度代表部門支出。">
       <div className="max-w-2xl">
         <ChartContainer config={departmentExpenseConfig}>
           <AreaChart accessibilityLayer data={departmentExpenseData}>
@@ -263,6 +247,23 @@ export const StackedAreaChartExpenses: Story = {
           </AreaChart>
         </ChartContainer>
       </div>
+    </ExampleSection>
+  ),
+}
+
+// 一張圖只有一個 Tab 停點;圓餅那一層不可操作,不進 Tab 路(chart.spec.md「A11y 預設」)
+export const PieHasOneTabStop: Story = {
+  name: '圓餅圖只有一個停點(回歸鎖)',
+  tags: ['test-only'],
+  render: () => (
+    <div className="max-w-sm">
+      <ChartContainer config={trafficSourceConfig}>
+        <PieChart><Pie data={trafficSourceData} dataKey="visitors" nameKey="source" isAnimationActive={false} /></PieChart>
+      </ChartContainer>
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.recharts-pie')).not.toBeNull())
+    await waitFor(() => expect(Array.from(canvasElement.querySelectorAll('[tabindex="0"]')).map((el) => el.classList[0])).toEqual(['recharts-surface']))
+  },
 }

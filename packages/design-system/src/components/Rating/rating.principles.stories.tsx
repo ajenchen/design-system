@@ -1,11 +1,8 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Heart } from 'lucide-react'
 import { Rating } from './rating'
 import { Button } from '@/design-system/components/Button/button'
-import { Tag } from '@/design-system/components/Tag/tag'
-import { Slider } from '@/design-system/components/Slider/slider'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -17,17 +14,8 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 
-// 一個範例 = 一欄(固定寬、內容靠左,同一條 Rule 的範例並排比較)。範例直接放在 Rule 裡 —— 同 DS 其他設計原則頁的
-// Rule + ExampleCaption 寫法,不包卡片、不拿 caption 當標題(2026-09-30,AI 依 DS 其他設計原則頁收斂,全頁一致):
-//   · 範例要有名字時,名字由 FieldLabel 承擔:可以點的放 <Field>,唯讀的放 <Field mode="readonly">
-//     (rating.spec.md「放入 Field 的可組合性」「Interactive vs ReadOnly」);
-//   · 不需要名字的範例(standalone 唯讀、誤用示範)自帶 aria-label,說明寫在 ExampleCaption(範例說明的唯一住所 =
-//     stories-helpers/examples/example-captions.tsx;2026-10-20 前本頁自抄一份 Label,已拿掉)。
-// 範例 ↔ 它的說明 = tight,由共用的 ExampleGroup 擁有(category-templates.md「教學框的間距與標題」),ExampleCaption 自己不帶 margin。
-// 收藏鈕真的會切換(稽核 L123:pressed 加 state,按了會變)
 function LikeButton() {
   const [liked, setLiked] = React.useState(false)
   return <Button variant="text" iconOnly startIcon={Heart} aria-label="收藏" pressed={liked} onClick={() => setLiked((v) => !v)} />
@@ -37,286 +25,45 @@ const Example = ({ children }: { children: React.ReactNode }) => (
   <ExampleGroup align="start" className="w-80">{children}</ExampleGroup>
 )
 
-// ── Stories ───────────────────────────────────────────────────────────────────
-
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
-// 合併自舊 WhenToUse / WhenNotToUse / InteractiveVsReadOnly / RatingVsAlternatives(2026-04-26 v3 canonical)
-
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>離散的 1–5 分評價:使用者替商品 / 服務給分,或顯示別人給的分數與平均分。</p>
         <TutorialList>
-          <li>
-            <StoryLink kind="Design System/Components/Rating/展示" name="商品列表平均分">商品列表平均分</StoryLink>
-            <span className="text-fg-secondary"> — 商品列表每一列的唯讀精簡版「★ 4.7 (12,843)」:一顆實心星 + 平均分 + 評論數</span>
-          </li>
-          <li>
-            <StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">包在 Field 內</StoryLink>
-            <span className="text-fg-secondary"> — 訂單完成後幫這次服務評分:只有整顆,hover 預覽、click 給分;離開評分或按送出時驗證,送出後同一欄變唯讀精簡版(interactive → readOnly)</span>
-          </li>
+          <li>讓顧客<StoryLink kind="Design System/Components/Rating/展示" name="包在 Field 內">為一次服務給分</StoryLink>，送出前能改分。</li>
+          <li>一排星星只評一件事。若要分別評價餐點與服務，各用一個有明確標籤的評分欄。</li>
+          <li><StoryLink kind="Design System/Components/Rating/設計規格" name="色彩對照表">黃色星星</StoryLink>表示評分，灰色表示尚未點亮。滑過時只改變亮起的顆數。</li>
+          <li>商品平均分代表多人意見，固定為唯讀。</li>
         </TutorialList>
-      </UsageSection>
-
-      <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 換成 Heart / ThumbsUp 做愛心 / like"
-          note="愛心是 binary（喜歡 / 不喜歡），不是 graded 1–5。使用者對「五顆愛心」的期待是『有 5 顆愛心那麼喜歡』= 量化——但 like 本身就是二元，語意衝突。"
-        >
-          <Example>
-            <LikeButton />
-            <ExampleCaption>✅ binary like → Button + pressed(按一下切換收藏)</ExampleCaption>
-          </Example>
-          <Example>
-            <Rating defaultValue={3} max={5} icon={Heart} aria-label="誤用 Heart" />
-            <ExampleCaption warn>❌ Rating 換 Heart → 把 binary 變成 graded，語意衝突</ExampleCaption>
-          </Example>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 用 Rating 做 progress bar"
-          note="Rating 的語意是『給分』,用『填了 4 顆星』表達『完成 4/5 步』會讓使用者誤以為是評分而非進度。進度有具體 % 用 ProgressBar(linear)或 CircularProgress(circular,有 value),不定進度用 CircularProgress(無 value,indeterminate)。"
-        >
+        <TutorialRule title="平均分要保留小數" note="同樣是 4.7 星，整排星星會四捨五入到 5 星。唯讀版顯示一位小數，有評論數時交給 count 加上千分位。">
           <Example>
             <Field mode="readonly">
-              <FieldLabel>任務進度</FieldLabel>
-              <Rating value={4} />
+              <FieldLabel>商品平均分</FieldLabel>
+              <Rating value={4.7} count={12843} />
             </Field>
-            <ExampleCaption warn>❌ 想表達「完成 4/5 步」卻畫成星星，使用者會以為「這個任務被評 4 星」→ 改 ProgressBar</ExampleCaption>
+            <ExampleCaption>✅ 可以分辨 4.7 星和滿分</ExampleCaption>
           </Example>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ max 超過 7"
-          note="超過 7 顆使用者無法「一眼看出是幾星」——必須一顆顆數。這違背 Rating 快速掃視的本質。若需要更細分度（0–100），改用 Slider。（唯讀精簡版不畫整排星星，所以這條只管可以點的評分；下方示範可以點。）"
-        >
           <Example>
             <Field>
-              <FieldLabel>為這堂線上課程評分</FieldLabel>
-              <Rating defaultValue={7} max={10} />
+              <FieldLabel>商品平均分</FieldLabel>
+              <Rating defaultValue={4.7} />
             </Field>
-            <ExampleCaption warn>❌ 送出評分給 10 顆星，使用者要一顆顆數 → 超過 7 改用 Slider</ExampleCaption>
+            <ExampleCaption warn>❌ 看似滿分，還能點選改分</ExampleCaption>
           </Example>
         </TutorialRule>
       </UsageSection>
-
+      <UsageSection kind="whenNot">
+        <TutorialList>
+          <li>標記「熱門」或「新品」用 Tag。表示任務完成比例用 ProgressBar。</li>
+          <li>星星超過七顆就得逐顆數。需要從 0 到 100 細調時，改用 Slider。</li>
+        </TutorialList>
+      </UsageSection>
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="Rating — 離散 1–5 分評分"
-          note="星等是使用者對商品 / 服務的 graded 量化評價。5 顆是世界級共識（超過 7 使用者無法快速掃視）。"
-        >
-          <Example>
-            <Field>
-              <FieldLabel>為這次購物評分</FieldLabel>
-              <Rating defaultValue={4} />
-            </Field>
-            <ExampleCaption>離散 tier:只有整顆，1 / 2 / 3 / 4 / 5</ExampleCaption>
-          </Example>
+        <TutorialRule title="收藏只需要兩種狀態" note="用一顆可切換的愛心按鈕，讓人加入或取消收藏。">
+          <LikeButton />
         </TutorialRule>
-
-        <TutorialRule
-          title="Slider — 連續數值（非 1–5 評分）"
-          note="音量、亮度、價格區間、百分比調整。Slider 是連續值，Rating 是離散 tier——完全不同語意。"
-        >
-          <Example>
-            {/* Slider 的根撐滿容器(slider.spec.md),Field 要撐滿這一欄,軌道才有長度 */}
-            <Field className="self-stretch">
-              <FieldLabel>音量</FieldLabel>
-              <Slider defaultValue={[65]} max={100} />
-            </Field>
-            <ExampleCaption>音量是連續值，0–100 任何值都合理 → 用 Slider，不是 Rating</ExampleCaption>
-          </Example>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Tag — 靜態分類標記（非量化）"
-          note="「熱門」「Beta」「NEW」是 categorical label，不是 1–5 評分。分類標籤用 Tag——Badge 是通知計數 / 紅點指示器，不用來做分類標籤。Tag 傳達「屬於哪類」，Rating 傳達「值多少分」。"
-        >
-          <Example>
-            {/* @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own) */}
-            <div className="flex items-center gap-1">
-              <Tag color="blue">熱門</Tag>
-              <Tag color="neutral">Beta</Tag>
-            </div>
-            <ExampleCaption>商品標記是分類 / 狀態標記 → Tag（通知計數才用 Badge），不是 Rating</ExampleCaption>
-          </Example>
-        </TutorialRule>
-
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const InteractiveVsReadOnlyRule: Story = {
-  name: '可給分 vs 唯讀',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="送出前 → interactive，送出後 / 他人評分 → readOnly"
-        note="Rating 既可編輯也可展示，最常見的錯誤是「讓使用者以為可以改別人的分數」。一條清楚的分界：自己正在給分 = interactive；看別人給的分或平均分 = readOnly。"
-      >
-        <Example>
-          {/* 給分中的評分放進 Field:標籤由 FieldLabel 承擔(rating.spec.md「放入 Field 的可組合性」),尺寸跟 Field */}
-          <Field>
-            <FieldLabel>為這次用餐評分</FieldLabel>
-            <Rating defaultValue={0} />
-          </Field>
-          <ExampleCaption>✅ 自己正在給分 → interactive：hover 預覽、click 給分；送出由表單的送出鈕負責</ExampleCaption>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>王小明的評分</FieldLabel>
-            <Rating value={5} />
-          </Field>
-          <ExampleCaption>✅ 評論列表裡他人給的分 → readOnly，純顯示</ExampleCaption>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>商品平均分</FieldLabel>
-            <Rating value={4.7} count={12843} />
-          </Field>
-          <ExampleCaption>✅ 平均分 → readOnly，使用者無法改</ExampleCaption>
-        </Example>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 展示平均分時用 interactive"
-        note="使用者以為自己可以改變商品平均分；而且可以點的評分只有整顆，4.7 會被四捨五入畫成 5 顆，平均分失真。所有展示用途必須 readOnly。"
-      >
-        <Example>
-          <Field>
-            <FieldLabel>商品平均分</FieldLabel>
-            <Rating defaultValue={4.7} />
-          </Field>
-          <ExampleCaption warn>平均分 4.7 畫成 5 顆，使用者還會以為點下去能改平均分 → 改 readOnly</ExampleCaption>
-        </Example>
-      </TutorialRule>
-
-      <TutorialRule
-        title="standalone readOnly 要給可存取名稱"
-        note="唯讀精簡版畫面上的「4.5」對螢幕閱讀器是隱藏的,它只讀可存取名稱。standalone readOnly Rating 必須有可存取名稱——傳 aria-label 描述目前分數與滿分（如「平均評分 4.5 星，共 5 星」）；包在 Field 內時由 aria-labelledby 自動指向 FieldLabel，免傳 aria-label。評論數只在畫面確實顯示時才加進描述。"
-      >
-        <Example>
-          <Rating value={4.5} readOnly aria-label="平均評分 4.5 星，共 5 星" />
-          <ExampleCaption>✅ <code>aria-label=&quot;平均評分 4.5 星，共 5 星&quot;</code></ExampleCaption>
-        </Example>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const WholeStarsAndCompact: Story = {
-  name: '整顆星與精簡版',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="送出評分只給整顆"
-        note="可以點的 Rating 沒有半顆設定：滑鼠點哪一顆就是那一顆的整數，鍵盤方向鍵每按一下加減 1。使用者給分當下只在 5 個選項裡挑一個。"
-      >
-        <Example>
-          <Field>
-            <FieldLabel>為這次外送評分</FieldLabel>
-            <Rating defaultValue={0} />
-          </Field>
-          <ExampleCaption>可選值：1 / 2 / 3 / 4 / 5</ExampleCaption>
-        </Example>
-      </TutorialRule>
-
-      <TutorialRule
-        title="唯讀一律精簡版「★ 數值 (評論數)」"
-        note="展示平均分或別人給的分數時，只畫一顆實心星，數值寫在旁邊（取一位小數），知道評論數就用 count 接在括號裡。唯讀不畫整排星星，所以沒有半顆、也沒有照比例填色。"
-      >
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>AirPods Pro（第二代）平均分</FieldLabel>
-            <Rating value={4.7} count={12843} />
-          </Field>
-          <ExampleCaption>value=4.7、count=12843 → 評論數自動加千分位</ExampleCaption>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>王小明的評分</FieldLabel>
-            <Rating value={5} />
-          </Field>
-          <ExampleCaption>評論列表的單則評論沒有評論數 → 不傳 count，不顯示括號</ExampleCaption>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>民宿房源總分</FieldLabel>
-            <Rating value={4.92} count={318} />
-          </Field>
-          <ExampleCaption>4.92 → 顯示 4.9（取一位小數）</ExampleCaption>
-        </Example>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 在精簡版旁邊再手寫數值或評論數"
-        note="數值由元件顯示、評論數走 count。自己再拼一次 span 會讓數值出現兩次，字級與間距也不跟 size 走。"
-      >
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>Kindle Paperwhite 平均分</FieldLabel>
-            <Rating value={4.5} count={8921} />
-          </Field>
-          <ExampleCaption>✅ 評論數交給 count</ExampleCaption>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>Kindle Paperwhite 平均分</FieldLabel>
-            {/* @story-counter-example: 反例本身就是在精簡版旁手拼數值與評論數 span,連同這一列手寫的 8px 間距(不跟 size 走)一起示範錯在哪 */}
-            <div className="flex items-center gap-2">
-              <Rating value={4.5} />
-              <span className="text-caption text-fg-secondary">4.5</span>
-              <span className="text-caption text-fg-muted">(8,921)</span>
-            </div>
-          </Field>
-          <ExampleCaption warn>❌ 4.5 出現兩次 → 拿掉手寫的 span，改傳 count</ExampleCaption>
-        </Example>
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const YellowStarConvention: Story = {
-  name: '為什麼用黃色',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="黃星 = 世界級 convention，破壞 = 破壞使用者直覺"
-        note={<>黃 / 金色星是星級評分最通用的視覺慣例——Amazon 商品評分、Google 地點評分都用金黃星，使用者的視覺記憶早已把「黃星 = 評分」綁定。換成互動色 primary（藍 / 綠 / 紫）會讓使用者多花一瞬間「這是什麼？」，這一瞬間就是設計 bug —— 所以 Rating 的星色跟狀態色共用 <code>--warning</code> 色相、但語境不同,是規格明文的例外,元件也把星色綁死在 <code>--warning</code>,不會跟著外層文字色變。（少數平台改用自家色：Yelp 紅星、Tripadvisor 綠色圓點 bubble——但黃 / 金星仍是跨平台最通用的星級評分色。）</>}
-      >
-        {/* 兩個範例並排、共用一句說明(比的是同一件事:兩種呈現的星色)—— 直接放進 Rule:CaptionedExamples 把兩則範例併成一段
-            (範例之間 loose),說明貼在整段下方(tight) */}
-        <Example>
-          <Field>
-            <FieldLabel>為這家餐廳評分</FieldLabel>
-            <Rating defaultValue={4} />
-          </Field>
-        </Example>
-        <Example>
-          <Field mode="readonly">
-            <FieldLabel>餐廳平均分</FieldLabel>
-            <Rating value={4.5} count={2318} />
-          </Field>
-        </Example>
-        <ExampleCaption>✅ 兩種呈現（可以點的評分 / 唯讀精簡版）的星都是 <code>var(--warning)</code> = yellow-6 — 世界級 convention</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="填色 = 黃，空色 = 灰"
-        note={<>空星用灰（<code>--divider</code>，= <code>--color-neutral-4</code>）不用黃的淺色（yellow-2）——空星要表達「未選」不是「弱黃選」。灰色是跨系統的「empty / disabled」通用語。空星只出現在可以點的評分（唯讀精簡版只有一顆實心星），所以下方用可以點的評分示範。</>}
-      >
-        <Example>
-          <Field>
-            <FieldLabel>為這次客服評分</FieldLabel>
-            <Rating defaultValue={3} />
-          </Field>
-          <ExampleCaption>✅ filled = <code>--warning</code>，empty = <code>--divider</code>（= <code>--color-neutral-4</code>）</ExampleCaption>
-        </Example>
-      </TutorialRule>
-
     </TutorialPage>
   ),
 }

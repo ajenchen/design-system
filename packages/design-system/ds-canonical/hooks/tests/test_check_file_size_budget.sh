@@ -13,7 +13,7 @@ HOOK="$SCRIPT_DIR/../check_file_size_budget.sh"
 
 PASS=0; FAIL=0
 PROJECT_ROOT=$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)
-TMP_PROJECT=$(mktemp -d)
+TMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJECT:-}" ] && [ -d "$TMP_PROJECT" ] || { echo "❌ mktemp -d failed(TMP_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_PROJECT"' EXIT
 
@@ -441,6 +441,22 @@ echo "Test 46 (control for 44): shrunk back under the cap → exit 0, silent abo
 spec_lines 480 > "$TREE_REPO/specs/over.spec.md"
 run_tree
 if [ "$EXIT" = "0" ] && ! printf '%s' "$STDOUT" | grep -q 'over.spec.md'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
+# Tests 47–49:上限表的檔全是 .md,不是 .md 的寫入不查表(查表每次約 0.2 秒)。用讀不到的 registry 證明有沒有走到查表;前提由 Test 49 守。
+echo '{}' > "$TMP_PROJECT/empty-registry.json"
+echo "Test 47: a non-.md write never reaches the budget lookup"
+echo 'x' > "$TMP_PROJECT/plain.tsx"
+TEST_CORPUS="$TMP_PROJECT" TEST_REGISTRY=empty-registry.json run_hook_same "$TMP_PROJECT/plain.tsx"
+if [ "$EXIT" = "0" ] && [ -z "$STDOUT" ]; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
+echo "Test 48 (control for 47): a .md write with the same unreadable registry still fails closed"
+echo 'x' > "$TMP_PROJECT/plain.md"
+TEST_CORPUS="$TMP_PROJECT" TEST_REGISTRY=empty-registry.json run_hook_same "$TMP_PROJECT/plain.md"
+if [ "$EXIT" = "2" ] && printf '%s' "$STDOUT" | grep -q 'budget lookup'; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($EXIT, $STDOUT)"; FAIL=$((FAIL+1)); fi
+
+echo "Test 49: every instruction / skill entry in the provider registry is a .md file(Test 47 的前提)"
+ENTRIES=$(jq -r '.. | objects | (.instructionEntry?, .sharedInstructionEntry?, .entryFile?) | strings' "$PROJECT_ROOT/packages/governance/canonical/providers.json")
+if [ -n "$ENTRIES" ] && ! grep -qv '\.md$' <<<"$ENTRIES"; then echo "  PASS"; PASS=$((PASS+1)); else echo "  FAIL ($ENTRIES)"; FAIL=$((FAIL+1)); fi
 
 echo "Results: $PASS PASS, $FAIL FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

@@ -2,11 +2,11 @@
 # 多包 / 多步工作流程 v18 的證據(2026-12-15)
 
 > 用途:`packages/design-system/ds-canonical/rules/work-process.md` v18 兩處的出處 ——「本機檢查」先判有無 CI、有 CI 照實測分本機 / GitHub、量不到列沒量到、使用端 5 項;「合回點」加派工前查各包手寫檔交集與交件前先合整合分支最新 HEAD。只當出處,不是規則;流程只寫在 work-process.md。
-> 證據類別:實測(本機收據日誌的檔案時間、GitHub API 唯讀 GET:runs / jobs / annotations,不下載日誌)+ 同一份判定在過去收據與本批各包分支上回放。待辦:協調者草稿 BL-NEW-1(本機與 GitHub 怎麼分沒有量測依據;user 2026-12-15 兩則問句在該項 source)、BL-322。
+> 證據類別:實測(本機收據日誌的檔案時間、GitHub API 唯讀 GET:runs / jobs / annotations,不下載日誌)+ 同一份判定在過去收據與本批各包分支上回放。待辦:BL-575(原是協調者草稿的佔號)(本機與 GitHub 怎麼分沒有量測依據;user 2026-12-15 兩則問句在該項 source)、BL-322。
 
 ## 1. 問的是什麼
 
-user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、同時確保品質如期完整,以及怎樣才能永遠自動保持最有效率(原話逐字在協調者草稿 `cisplit-166-drafts.json` BL-NEW-1 的 source,合回時進正本)。判準(BL-NEW-1 建議第 2 點):同一個裁決在哪裡先拿到就放哪裡 —— 寫的當下能判的留 hook;只跟這一包有關、幾分鐘有結果的留本機;跨包、慢、要瀏覽器的交 GitHub;合併前 exact head 全套只在 GitHub 跑一次不變(機器擋:`scripts/lib/ci-full-suite.mjs` 的 classifyFullSuite,release:auto 的 pr-checks 完成條件 exact-head-full-ci-green)。限制:1 chat = 1 branch + 1 PR(AGENTS.md「# Git / release canonical」),各包分支不能各自上 GitHub,所以本機收據是唯一分得清「哪一包紅」的地方 —— 交給 CI 的類別必須在 CI 紅了之後仍對得回是哪一包。
+user 2026-12-15 問本機的檢查全部搬到 GitHub 會不會更有效率、同時確保品質如期完整,以及怎樣才能永遠自動保持最有效率(原話逐字在BL-575 的 source,原是協調者草稿 `cisplit-166-drafts.json` 的一項)。判準(BL-575 建議第 2 點):同一個裁決在哪裡先拿到就放哪裡 —— 寫的當下能判的留 hook;只跟這一包有關、幾分鐘有結果的留本機;跨包、慢、要瀏覽器的交 GitHub;合併前 exact head 全套只在 GitHub 跑一次不變(機器擋:`scripts/lib/ci-full-suite.mjs` 的 classifyFullSuite,release:auto 的 pr-checks 完成條件 exact-head-full-ci-green)。限制:1 chat = 1 branch + 1 PR(AGENTS.md「# Git / release canonical」),各包分支不能各自上 GitHub,所以本機收據是唯一分得清「哪一包紅」的地方 —— 交給 CI 的類別必須在 CI 紅了之後仍對得回是哪一包。
 
 ## 2. 改前讀數:同一類檢查本機 vs CI
 
@@ -150,4 +150,4 @@ pkg/b166 上 6 輪 CI 的 Focus 那一步:16d8ef7e 紅(C6)、b3667ecd 紅(C6)、
 
 - 所以條件 = 有 CI(本機檢查段的兩個條件)+ 合回點一次合一包、那一輪讀完才推下一包;兩者都成立就不另交收據。幾包同一輪 CI(一個合回點合好幾包)時,一輪紅分不出是哪一包,各包仍交 `--package` 收據。
 - 本機跑到哪裡為止:只跑本包改到的檔自己的測試與 `--selftest`、改到的 hook 測試、`governance:check` —— 實測各在 1 分內(本包:test-ci-steps-for-changes 47–55 秒、merge-point --selftest 16–26 秒、governance:check 25 秒、implements-trace --check-files 不到 1 秒;cisteps 包改一支 hook 只跑 1 / 83 支 19.6 秒),每包各自跑、不排隊,紅了在包裡修,不佔一輪要排隊的 CI(一輪紅 = 後面每一包多等一輪)。其餘(建 Storybook 407 秒、hook 全套、瀏覽器、安裝驗證)交 CI。
-- 協調者原本以 localChecksWaiver 讓 merge-point 收沒有收據的草稿;一次合一包時這是常態,不是例外。本版改了(placement 草稿 BL-NEW-3):`merge-point --check-draft` 遇到沒有 localChecks 的草稿不紅,印「本機收據不交,合回點由 PR CI 取代(manifest 的 localChecksWaiver 記 run id)」;合回點 `--apply` 照舊驗 manifest —— 沒有收據又沒寫 localChecksWaiver 仍紅(幾包同一輪 CI 時各包要交收據)。兩面在 `merge-point.mjs --selftest`:交件缺收據 → 0 並印那一句;交了收據就照驗(dirty 仍紅);把交件改回照舊判缺收據、或合回改成缺收據也放行,selftest 都紅。
+- 協調者原本以 localChecksWaiver 讓 merge-point 收沒有收據的草稿;一次合一包時這是常態,不是例外。本版改了(placement 草稿那一項 BL-568):`merge-point --check-draft` 遇到沒有 localChecks 的草稿不紅,印「本機收據不交,合回點由 PR CI 取代(manifest 的 localChecksWaiver 記 run id)」;合回點 `--apply` 照舊驗 manifest —— 沒有收據又沒寫 localChecksWaiver 仍紅(幾包同一輪 CI 時各包要交收據)。兩面在 `merge-point.mjs --selftest`:交件缺收據 → 0 並印那一句;交了收據就照驗(dirty 仍紅);把交件改回照舊判缺收據、或合回改成缺收據也放行,selftest 都紅。

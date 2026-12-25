@@ -3,7 +3,7 @@
 // DS repo dogfood:`.storybook/preview.tsx` 直接 import 此 default export
 
 import type { Preview } from '@storybook/react-vite'
-import React, { useEffect } from 'react'
+import React, { useEffect, useLayoutEffect } from 'react'
 // 2026-05-26 fix:改 import 已 published npm package(consumer node_modules layout works),
 // 不再 relative path `../design-system/src/...`(monorepo-only path,published 後 consumer 看不到)
 import { TooltipProvider, setDocumentTheme, type DocumentTheme } from '@qijenchen/design-system'
@@ -101,7 +101,7 @@ export const sharedParameters = {
 // 每支 story 渲染(含 play)完成後:焦點若被判成鍵盤焦點、而且真的畫出 outline,就放掉;只放掉「畫得出線」的 ——
 // 容器(outline none)與文字輸入框(插入點)不動,焦點行為照舊。要示範焦點的 story(滑鼠移過 / 鍵盤聚焦、焦點鎖、
 // 焦點接力)用 `parameters.demoFocus = 'keep'` 宣告;閘 `scripts/gates/browser/story-demo-focus-invariant.mjs` 讀 `<html data-demo-focus>`
-// 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範 = 滑鼠使用者」。
+// 逐支驗。規則 owner:ds-canonical/rules/story-rules.md「示範時的焦點」。
 export type DemoFocus = 'mouse' | 'keep'
 const demoFocusOf = (parameters: Record<string, unknown> | undefined): DemoFocus =>
   parameters?.demoFocus === 'keep' ? 'keep' : 'mouse'
@@ -174,7 +174,7 @@ export const sharedAfterEach: Preview['afterEach'] = [
 // ── 整頁主題:工具列「主題」經 DS 的 setDocumentTheme 寫(BL-358;規則 design-system tokens/color/color.spec.md「主題」)──
 // `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、下一幀恢復。
 // 範例自己管主題(例:產品的設定頁,範例內選 Light / Dark / 跟著系統)→ story 或 meta 寫 `parameters: { themes: { disable: true } }`,
-// 這裡就不寫主題:這個 effect 排在範例子樹的 effect 之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
+// 這裡就不寫主題:這裡的版面階段排在範例子樹的版面階段之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
 //(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`),
 // 兩半都照它:這裡不寫主題,管理介面的工具列「主題」在這則範例上不出現(addons/ds-devmode/ThemeTool.tsx)。
 // 閘:scripts/gates/browser/theme-switch-invariant.mjs。
@@ -188,11 +188,12 @@ export const sharedDecorators: Preview['decorators'] = [
     const density = (context.globals.density ?? 'md') as string
     const storyOwnsTheme = storyOwnsThemeOf(context.parameters as Record<string, unknown>)
 
-    useEffect(() => {
+    // 主題與密度在版面階段就寫(第一次畫到螢幕之前):範例的 play 可能比 useEffect 早跑,在深色下會先量到淺色的值(BL-911)
+    useLayoutEffect(() => {
       if (!storyOwnsTheme) setDocumentTheme(theme)
     }, [theme, storyOwnsTheme])
 
-    useEffect(() => {
+    useLayoutEffect(() => {
       document.documentElement.setAttribute('data-density', density)
     }, [density])
 

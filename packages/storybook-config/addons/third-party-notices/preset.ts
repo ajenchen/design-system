@@ -12,6 +12,9 @@
 // Storybook 10 起 preset 必須是合法 ESM(見 ../ds-devmode/preset.ts 檔頭):相對路徑 import 要寫 `.js`(tsc 編成同目錄的 plugin.js)。
 import { thirdPartyNoticesPlugin, type ExtraNotice } from './plugin.js'
 
+// 一般 Vite 網站可直接共用同一個外掛，無須載入 Storybook 管理介面。
+export { thirdPartyNoticesPlugin }
+
 interface PresetOptionsLike {
   presets?: { apply(name: string, config?: unknown, options?: unknown): Promise<unknown> }
   extraNotices?: unknown

@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { Paperclip, Download, RotateCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -6,13 +5,11 @@ import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { ProgressBar } from '@/design-system/components/ProgressBar/progress-bar'
 import { ItemContent, ItemPrefix, ItemSuffix, ROW_END_BLOCK_WHEN_DESCRIBED } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { RESULT_STATUS_ICON } from './file-item-status'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
-
-/** 整列 onClick 略過的點擊:列裡的按鈕 / 連結(hover-swap 鈕、鍵盤用的透明主動作鈕)與 `actions` 那一層(2026-12-04 BL-214,取代各自擋冒泡) */
-const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
+import { ROW_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { fileTypeIcon } from '@/design-system/lib/file-type-icon'
 
 /**
  * FileItem — 檔案顯示 / 上傳進度
@@ -27,21 +24,18 @@ const FILE_ITEM_OWN_CLICK = 'button, a[href], [data-file-item-actions]'
  *   description 只有 error 才顯示。
  *   bar 跟文字左邊對齊（在 icon 右邊的 column 內）。
  *
- * rich: Avatar 48px square 在左（顯示檔案內容縮圖）。右側 content + bar。
+ * rich: Avatar 48px square 在左（顯示檔案內容縮圖;沒有縮圖或載入失敗 → 那種檔案的圖示,不寫字）。右側 content + bar。
  *   多行 description（size / status message）。
- *   有 bar → justify-between（bar 底部對齊 avatar）
- *   無 bar → justify-center（文字垂直置中對齊 avatar）
+ *   有 bar → justify-between（bar 底部對齊 avatar;item-anatomy.spec.md「前綴比兩行字高」那一節的例外,file-item.spec.md「Rich Avatar 對齊的明文例外」）
+ *   無 bar → justify-center（文字垂直置中對齊 avatar;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:48 縮圖比兩行字高）
  *   列尾(百分比 / 狀態 / 動作鈕):有說明 → 對「檔名一行 + 間距 + 說明一行」的中間(2026-12-09 user 定);縮圖照舊靠上。
  *
  * status 可選。不傳 = 已上傳檔案（無 bar，可點擊下載）。
  * onClick → cursor-pointer + 滑過底色(只有點了會有反應的才加,依平常底色配對;詳 spec「滑過」段,待辦總帳 B12)。
  */
 
-// 結果圖示與顏色:與 TreeView 步驟結果共用同一份(./file-item-status.ts;owner = 本元件)
-const STATUS_ICON = RESULT_STATUS_ICON
-
-// ProgressBar status 映射:uploading=inProgress(藍) / completed=success(綠) / error=error(紅)
-// 與 ProgressBar 元件的 status prop 對齊,不需再維護 PROGRESS_COLOR 本地 map。
+// 上傳狀態 → ProgressBar 的 status:uploading=inProgress(藍) / completed=success(綠) / error=error(紅)。
+// 結束後的圖示也用這個名字讀 STATUS_ICON(TreeView 步驟結果讀同一份)。
 const PROGRESS_STATUS_MAP = {
   uploading: 'inProgress',
   completed: 'success',
@@ -61,8 +55,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   mode?: 'compact' | 'rich'
   /**
    * 清單所在的 surface context（2026-06-03 codify rich-borderless）：
-   * - `form`（預設）：rich = border card（自立輪廓，Slack/Notion/Linear attachment 慣例）
-   * - `upload-manager`：rich = **無邊框**（Google Drive/Dropbox 上傳管理面板 —— 面板自身已是容器，
+   * - `form`（預設）：rich = border card（自立輪廓）
+   * - `upload-manager`：rich = **無邊框**（面板自身已是容器，
    *   card border 多餘 = 雙層容器）；avatar 作每筆 item 視覺邊界。compact 的進度條/灰底不受 surface 影響
    *   （由 status 決定）。
    * surface-driven（非 status-driven）：避免 form 內 rich 上傳中變無邊框、存好變 card 的邊框閃爍。
@@ -86,8 +80,8 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
    * - `onRetry`:有值時,`status="error"` 的紅 ✗ icon 在 row hover 時換成 RotateCw ⟲
    *   button;click 觸發 onRetry。無值保持 passive 紅 ✗。
    *
-   * 世界級對照:Gmail / Slack / Dropbox 附件的 passive 狀態 → hover 變 action
-   * 的 UX,使用者知道檔案狀態且能立即行動。
+   * 靜止是 passive 狀態 → hover 變 action,
+   * 使用者知道檔案狀態且能立即行動。
    */
   onDownload?: () => void
   onRetry?: () => void
@@ -185,7 +179,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     const actionAriaLabel = actionAriaLabelProp ?? t('file-item', 'actionAriaLabel', (fileName: string) => `開啟 ${fileName}`)(name)
     const isRich = mode === 'rich'
     const hasStatus = !!status
-    const statusConfig = status && status !== 'uploading' ? STATUS_ICON[status] : null
+    const statusConfig = status && status !== 'uploading' ? STATUS_ICON[PROGRESS_STATUS_MAP[status]] : null
     const progressWidth = status === 'completed' ? 100 : progress
 
     // compact 只有 error 才顯示 description
@@ -197,9 +191,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
     // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
     //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
-    //   compact 小膠囊 bg-secondary → 換成自己的下一階 bg-secondary-hover
+    //   compact 小膠囊 bg-secondary → 換成自己的下一階 「bg-secondary-hover」
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
-    // 不加按住(active:)那一階:FileItem「列按下深一階」是待辦總帳 N4 / F 模型 D3(2),尚未提問(AI 推導:不先替 user 決定)。
+    // 不加按住(active:)那一階:列按下不深一階(user 2026-09-25「不用吧？通常只有按鈕才這樣做吧？」,待辦總帳 N4;規則在 file-item.spec.md「滑過」)。
     // 列內按鈕(刪除、✓→下載)滑過時換上自己的 neutral-hover(半透明),自然疊在列的滑過色上,不寫特例
     // (color.spec.md「巢狀滑過」段)。
     const isUploadManager = surface === 'upload-manager'
@@ -223,9 +217,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     //   rich 沒有說明 → 對檔名那一行。列尾放的東西都 ≤ 24px(百分比字、16 的狀態圖示、Button xs)。
 
     // Status slot 幾何(2026-04-23 user 統一):rich + compact 都用 `var(--field-height-xs)`(24)
-    // 容器,裡面 Button xs iconOnly variant="text"(auto data-unbounded)。
-    // Compact 不影響 row 高度 = suffix wrapper 的 data-unbounded CSS 讓 Button layout
-    // 收斂到 1lh(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
+    // 容器,裡面 Button xs iconOnly variant="text"。
+    // Compact 不影響 row 高度 = ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 的容器在格子裡
+    // 置中溢出、不撐高列(同 compact row 內容高),視覺與命中區仍 24(命中 ≡ 可視,見
     // ds-canonical/references/hit-area-canonical.md;2026-09-24 把原文的「touch target」正名為命中區)。
     const slotHw = 'var(--field-height-xs)'
 
@@ -243,7 +237,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     const statusSlot = statusConfig ? (
       <span
-        data-unbounded="true"
         className="relative inline-flex items-center justify-center shrink-0"
         style={{ width: slotHw, height: slotHw }}
       >
@@ -275,7 +268,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     ) : null
 
     // 2026-07-16 dim 39/DA3:消費 ItemSuffix primitive(照 Notice 2026-06-15 已遷模式)。
-    // ItemSuffix base geometry(h-[1lh] shrink-0 ml-auto flex items-center gap-2)= 原手刻
+    // ItemSuffix base geometry(一行高格子 line-slot + shrink-0 ml-auto gap-2)= 原手刻
     // div 的 flex items-center gap-2 shrink-0 h-[1lh];多出的 ml-auto 為 no-op(左鄰
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
@@ -289,15 +282,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // rich:縮圖在內容外一層(不是排在前面的 `<ItemPrefix align="block">`),ItemSuffix 自己看不到這是大前綴的列 → 由這裡告訴它。
           // 公式仍只住 item-anatomy.tsx(PREFIX_BLOCK_FORMULA);列高不變(說明存在時內容本來就 ≥ 這個高)
           isRich && ROW_END_BLOCK_WHEN_DESCRIBED,
-          // data-unbounded chrome-canonical trick:let Button xs (24) live inside h-[1lh]
-          // wrapper(compact ~18.2 / rich ~18.2 scanning)without pushing row height。
-          // 視覺/hit area 仍 24,layout footprint 收斂到 1lh。同 overlay-surface
-          // 的 SurfaceHeader dismiss canonical(2026-04-22 v5)。
-          // rich + 有說明時對齊盒已是兩行字的高(≥ 24),這段負 margin 不再有擠壓作用,鈕照樣置中在盒子中間 —— 留著是給其餘情形(compact、rich 沒有說明)。
-          // **child selector `[&>[data-unbounded]]`(非 descendant)**:只針對 suffix
-          // wrapper **直接子元素**(statusSlot span、actions Button)套 margin,
-          // 避免 status slot 內部 hover-swap Button(nested)也套造成 layout 跳動。
-          '[&>[data-unbounded]]:my-[calc((1lh-var(--field-height-xs))/2)]',
+          // 24 的鈕(Button xs)不另加負外距:ItemSuffix 已是一行高格子(styles/base.css `line-slot`),鈕置中溢出、不撐高列
+          //(element-anatomy.spec.md「第一行中線」;0.1.0-beta.168 前這裡多寫一份 「my-[calc((1lh-…)/2)]」,拿掉前後實量 0 差)。
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
@@ -310,18 +296,14 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         {/* **動作鈕不搶整列 click,由元件自己處理,不要求 consumer 每次記得**(2026-09-24 立;2026-12-04 BL-214 起改成整列略過、不擋冒泡)。
             同一列同時有整列 onClick 和 trailing action 時,「點刪除 → 整列 onClick 也跟著跑 → 檔案被開起來」是**必然**會犯的錯
             (2026-09-24 實測:`已上傳` 這則點刪除鈕,FileViewer 就開),所以邊界由元件劃:整列 onClick(handleRowClick)先過
-            pressLandedInDom(portal 冒上來的不算),再略過落在 FILE_ITEM_OWN_CLICK(列裡的按鈕 / 連結、帶 data-file-item-actions 的這一層)上的點擊。
+            pressLandedInDom(portal 冒上來的不算),再略過落在 ROW_OWN_CLICK(按鈕、連結、開關、欄位這些控件本身)上的點擊。
             2026-12-04 前是這一層與 hover-swap 鈕各自 stopPropagation —— 擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效
             (規則 `patterns/element-anatomy/item-anatomy.spec.md`「suffix 可以塞什麼」Inline Action 列)。
-            **只包 `actions`、不包整個 suffix**:suffix 裡的 `{progress}%` 與被動狀態圖示是唯讀
-            metadata,item-anatomy「suffix 可以塞什麼」表明寫唯讀 metadata「不搶 row click target」
-            = 點它仍該開整列,所以那兩個不進這層。
-            `data-unbounded` 掛在**這一層**:上面那條 `[&>[data-unbounded]]` 只認 ItemSuffix 的
-            **直接**子元素;包一層之後負 margin 的承接者換成本層,否則 24 高的鈕會把 compact 列撐高。
-            實測 compact / rich / upload-manager 三則的列高、suffix 高、鈕的座標與尺寸改前改後逐項相同。 */}
+            看的是「點到什麼」、不是「點在 `actions` 那一層」:`{progress}%`、被動狀態圖示、`actions` 裡的字都是唯讀 metadata,
+            item-anatomy「suffix 可以塞什麼」表明寫「不搶 row click target」= 點它仍該開整列。
+            ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列。 */}
         {actions && (
           <span
-            data-unbounded="true"
             data-file-item-actions=""
             className="inline-flex items-center gap-2"
           >
@@ -333,7 +315,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
 
     // content row — 消費 ItemContent primitive(封裝 label + desc + mt-gap token SSOT)。
     // 兩 mode 共用:primitive 改 → 兩 mode 同步,不需 grep。
-    // typography:scanning mode(2026-04-23 user 指示)—— label body(14/1.3) + desc caption(12/1.3);
+    // typography:scanning mode(file-item.spec.md「Typography」)—— label body(14/1.3) + desc caption(12/1.3);
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
       <div className="flex items-start gap-2">
@@ -351,9 +333,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // 本身不可設 role=button + tabIndex。Primary keyboard path 由下方 sibling native button
     // 承接；mouse 仍由 row onClick 承接，兩者皆呼叫同一 callback。
     const rowA11y = {}
-    // 整列的點擊:portal 冒上來的不算、落在列裡按鈕 / 連結 / actions 那一層上的不算(那些自己做事;BL-214 起它們不擋冒泡)
+    // 整列的點擊:portal 冒上來的不算、落在列裡的控件上的不算(那些自己做事;BL-214 起它們不擋冒泡)
     const handleRowClick = onClick
-      ? (e: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(e) && !pressLandedOnInner(e, FILE_ITEM_OWN_CLICK)) onClick() }
+      ? (e: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(e) && !pressLandedOnInner(e, ROW_OWN_CLICK)) onClick() }
       : undefined
 
     // Compact 靜態背景(AR20):無 status(= 無進度條)→ `bg-secondary`(= neutral-3)作「檔案已上傳 /
@@ -374,14 +356,14 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         // 它自己不畫框(opacity-0),指示器畫在列上 —— focus-canonical 認可的「指示器畫在別的元素上」。
         data-row-focus-target=""
         className="absolute inset-0 opacity-0 pointer-events-none"
-        // 冒到整列時整列認得它是按鈕、不再叫一次(FILE_ITEM_OWN_CLICK),不擋冒泡(BL-214)
+        // 冒到整列時整列認得它是按鈕、不再叫一次(ROW_OWN_CLICK),不擋冒泡(BL-214)
         onClick={() => onClick()}
       />
     ) : null
 
     // ── rich(含縮圖完整呈現)——AR17 canonical:surface=form 加邊框 card / surface=upload-manager 無邊框 ──
-    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card(Slack / Notion /
-    // Linear attachment 慣例);surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
+    // Rich surface=form 是「檔案 card」風格,外框讓每個 row 視覺上是獨立 card;
+    // surface=upload-manager 無邊框,avatar 作 item 邊界(面板自身是容器,
     // 見 file-item.spec.md「邊框 / 背景」表)
     if (isRich) {
       return (
@@ -394,8 +376,8 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             // 原本裸寫 `has-[:focus-visible]` 不分對象,trailing action 的 <Button> 被聚焦時整列也跟著畫 →
             // 一次互動兩個焦點框,違反 focus-canonical「一個項目只有一個指示器」。當時 <Button> 自帶
             // ring;2026-09-16 a7b2be94 起它不再自帶焦點 class、改吃全域外描邊,但限定的理由不變。
-            // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 ring-ring`
-            // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 `focus-visible:ring-2`、
+            // 幾何(2026-09-24 user 拍板「可以照你建議內描邊」):**內描邊**。原本寫的 `ring-2 「ring-ring」`
+            // 是 2026-09-07 就退役的第二套機制,只因閘的舊 regex 只認裸寫的 「focus-visible:ring-2」、
             // 不認這裡的 `has-[…:focus-visible]:` 括號變體才活到今天(該洞同日已補,見
             // scripts/gates/static/focus-geometry-invariant.mjs R2)。
             // **理由是結構性的**:拿到焦點的是下面那顆 `opacity-0` 的隱形整列鈕,它自己畫不出框,
@@ -419,7 +401,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
               // 不加圓角:列鋪滿面板寬,圓角碰到面板的直邊會缺角(同 MenuItem 滿版列;AI 推導)。
               // 左右內距不寫在 class:讀 fileItemRowPadX(下方 style),與列尾後綴的最小距離同一個來源
               ? 'py-[calc(var(--layout-space-tight)/2)]'
-              : 'py-3 border border-divider rounded-md bg-surface',
+              : 'py-3 border border-border rounded-md bg-surface',
             onClick && 'cursor-pointer',
             // 滑過(B12,見上方「滑過底色」段):上傳列平常透明 → 換成 neutral-hover;表單卡片平常是「底」bg-surface → 疊一層
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),
@@ -432,7 +414,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           {...props}
         >
           {keyboardPrimaryAction}
-          <Avatar src={thumbnailSrc} alt={name} size={AVATAR_SIZE} shape="square" className="shrink-0" />
+          <Avatar src={thumbnailSrc} icon={fileTypeIcon(name)} alt={name} size={AVATAR_SIZE} shape="square" className="shrink-0" />
           {/* Rich layout invariant(2026-04-23 user 校準):
               - content col minHeight = AVATAR_SIZE(48),確保 1-line desc 時內容 ≥ avatar 高
               - `justify-between`(有 bar)/`justify-center`(無 bar):

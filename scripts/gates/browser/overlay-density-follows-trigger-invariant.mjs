@@ -1,19 +1,27 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/density/density.spec.md#浮層跟觸發點 「**小浮層跟觸發它的那一區;蓋住整頁的浮層跟整頁。**」 sha:64a6080a8376
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」 sha:016c5756fbb0
- * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M3 「機械 = `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`」 sha:6c55b6325003
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
+ * @implements packages/design-system/src/tokens/density/density.spec.md#浮層跟觸發點 「**小浮層跟觸發它的那一區;蓋住整頁的浮層跟整頁。**」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M3 「**禁用 `data-density` master switch 鎖浮層**」
+ * @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M3 「機械 = `scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs`」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「下表每一種區域裡**沒寫 `size`** 的欄位(`<Field>`)、欄位控件與按鈕自動是該區域的預設尺寸」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「`PopoverBody` / `PopoverFooter` 裡沒寫 size 的會自動拿到那一檔、明寫的優先」
+ * @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button 「裡面**沒寫 `size`** 的欄位控件與按鈕自動是 sm,**明寫的 `size` 照樣優先**」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「**明寫的 `size`(寫在 Field 或控件上)永遠優先**」
  * @gate-contract
  *   保證: 從「密度和整頁不同的區塊」打開的小浮層,用觸發點那一區的密度。
- *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md:55;「哪幾種浮層、各自鎖不鎖」是同檔 :66-71 那張表。
+ *        (user 2026-11-11 決策頁「浮層密度」答「跟按鈕」—— 記在 tokens/density/density.spec.md「浮層跟觸發點」;「哪幾種浮層、各自鎖不鎖」是同一段那張表。
  *         user 定的只有「跟按鈕」;下面每一種浮層量哪個元素、對哪一顆 token,是 AI 依那張表逐列落成格子【AI 推導】,不是 user 的決定。)
- *        七種浮層 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 28 格,每一格的每一條檢查分開記(共 60 條);期望值當場在「那一區」的元素上量 token,不寫死 28 / 32 / 36:
+ *        十四種量測對象 × 整頁標準 / 寬鬆 × 標準 / 寬鬆密度區塊 = 56 格,每一格的每一條檢查分開記(共 88 條);期望值當場在「那一區」的元素上量 token,不寫死 28 / 32 / 36:
  *          [H] 控制項大小 = 那一區的 token —— Select(Popover 版的 sm 下拉)選項列高 = --field-height-sm;下拉選單、子選單的列高 = --field-height-md;
  *              HoverCard 裡人員卡動作鈕高 = --field-height-sm;日期區間(只有錨點)、日期單日的日期格高與寬 = --field-height-sm。
+ *              Popover 表單(2026-12-18 加;同一個 Popover 量四個):PopoverBody 裡**沒寫 size** 的欄位(量欄位的控件列)與 PopoverFooter 裡**沒寫 size** 的按鈕
+ *              = --field-height-sm(overlay-chrome-sizing.spec.md「Size canonical」Popover 列 body sm / footer sm,機制 = 同檔「沒寫 size 時由區域給」);
+ *              明寫 `size="md"` 的欄位與按鈕 = --field-height-md(明寫的 size 優先)。這兩組跟其他種類一樣乘上整頁 / 區塊密度(sm 在標準 28、寬鬆 32)。
+              同一個 Popover 標題列動作位裡**沒寫 size** 的按鈕 = --field-height-sm(2026-12-20 BL-689;header-canonical.spec.md「4. Dismiss icon button」)。
+              自組人員卡(2026-12-20 BL-688):HoverCard 內容裡**沒寫 size** 的按鈕 = --field-height-sm(表上 HoverCard 列),明寫 md 的 = --field-height-md。
  *          [A] 同一個元素的高 = 觸發點自己的高(Select、下拉選單)。
- *          [P] 子選單列高 = 主選單列高(子選單不經 Portal、跟主選單同檔;density.spec.md:69)。
- *          [T] Tooltip 內容裡 --field-height-sm 的計算值 = 那一區的值。Tooltip 現在沒有任何會跟密度變的像素(density.spec.md:71),
+ *          [P] 子選單列高 = 主選單列高(子選單不經 Portal、跟主選單同檔;density.spec.md「浮層跟觸發點」那張表的 DropdownMenu 列)。
+ *          [T] Tooltip 內容裡 --field-height-sm 的計算值 = 那一區的值。Tooltip 現在沒有任何會跟密度變的像素(density.spec.md「浮層跟觸發點」那張表的 Tooltip 列),
  *              所以這一條量的是 token 計算值,不是像素。
  *          [L] 版面間距 —— 鎖 md 的(Popover 家族:Select、日期區間)內容的 --layout-space-loose = 16;不鎖的(下拉選單、HoverCard、Tooltip)= 那一區的值
  *              (下拉選單、Tooltip 的元件本身不消費這顆 token;HoverCard 的內容由使用端放,DS 範例在 HoverCardContent 上用 p-[var(--layout-space-loose)],這一條保的是使用端照範例寫時看得到的內距;夾具裡的人員卡不消費 —— 三種量的都是 token 計算值)。
@@ -26,12 +34,18 @@
  *         attr-gone     data-layout-space 整個拿掉 → 鎖的:L 紅在整頁寬鬆密度的 2 格;不鎖的:L 紅在「區塊 ≠ 整頁」的 2 格。
  *         forced-md     (只對不鎖的)硬寫 data-layout-space="md" → L 紅在區塊寬鬆密度的 2 格。
  *         sub-reparent  把子選單的 popper 包層搬到 body(= 子選單被包了 Portal)→ 只有子選單「區塊 ≠ 整頁」那 2 格的 H、P 紅;主選單 4 格必綠。
+ *         region-size-gone(原始碼突變,夾具重新打包、夾具上每一種都重量)popover.tsx 的 PopoverBody / PopoverFooter 不再給預設尺寸
+ *                       → 只有「Popover 內文 / 底部(不寫 size)」4 格的 H 紅;明寫 md 那兩種與其他每一種必綠。
+ *         field-region-gone(原始碼突變,同上)field.tsx 沒寫 size 的欄位不收區域給的尺寸 → 只有「Popover 內文(不寫 size)」4 格的 H 紅
+ *                       (欄位外的「插入」照舊 sm;證明欄位那一段也是傳遞的一環,不是只有輸入框自己跟)。
+ *         hover-card-region-gone(原始碼突變,同上;2026-12-20)hover-card.tsx 內容根不再給預設尺寸 → 只有「HoverCard 自組動作(不寫 size)」4 格的 H 紅。
+ *         header-region-gone(原始碼突變,同上;2026-12-20)chrome-header.tsx HeaderSizeRegion 不再給預設尺寸 → 只有「Popover 標題列(不寫 size)」4 格的 H 紅。
  *         token-unreadable(內容的 --layout-space-loose 設成 initial → 讀到 0)與假建置(整支閘吃一份只有「無預覽」頁的建置)
  *                       → 必須被判成儀器失效(後者結束碼 2),不可以讀成紅或綠。
- *   綠: 28 格、60 條全部符合。「整頁標準 / 標準密度區塊」那一格對 L 沒有鑑別力(鎖著、跟區塊、跟整頁三種情況都是 16),照實寫在這裡 —— 它只當對照(任何破法下必綠)。
+ *   綠: 56 格、88 條全部符合。「整頁標準 / 標準密度區塊」那一格對 L 沒有鑑別力(鎖著、跟區塊、跟整頁三種情況都是 16),照實寫在這裡 —— 它只當對照(任何破法下必綠)。
  *       不靠固定睡眠:每一步等浮層內容的元素本身出現、再等版面連續靜止才量;等不到 = 儀器失效,機器慢只會等久一點,不會改變判定。
  *   註: 量的是性質本身(像素或 token 計算值,對那一區量到的 token),不是「浮層上有沒有某個屬性」(M37)。
- *       下拉選單 / 子選單 / HoverCard / Tooltip / 日期兩種在閘自己的夾具頁量(scripts/test-fixtures/overlay-density-regions/fixture.tsx):
+ *       下拉選單 / 子選單 / HoverCard / Tooltip / 日期兩種 / Popover 表單在閘自己的夾具頁量(scripts/test-fixtures/overlay-density-regions/fixture.tsx):
  *       DS 沒有「密度和整頁不同的區塊裡放這幾種浮層」的 story(為什麼不加 story 見夾具檔頭)。Select 仍在 uiSize「產品對齊用的共用尺寸」story 上量。
  *       不量的同族【AI 判斷】:浮層開著時區塊密度被改(試過的對照組不會紅 —— Radix 每次重畫都重掛 ref、產品會重讀,做不出對照組的格不加);
  *       virtualRef 錨點(使用處最少)。
@@ -44,20 +58,23 @@
  *
  * 跑法:
  *   node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs [--static=<dir>]   現況(要綠)
- *   node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs --selftest         判定表(不開瀏覽器)+ 現況必綠 + 上面七種對照
+ *   node scripts/gates/browser/overlay-density-follows-trigger-invariant.mjs --selftest         判定表(不開瀏覽器)+ 現況必綠 + 上面十一種對照
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
   StoryRenderInstrumentError, launchBrowserOrSkip, openStory, parkPointer, requireFreshStorybookBuild, settleAfterInteraction,
+  STORY_WAIT_CAP_MS,
 } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 import { StorybookBuildNotStableError } from '../../lib/storybook-static-snapshot.mjs'
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 
 const ROOT = process.cwd()
 const staticArg = process.argv.find((a) => a.startsWith('--static='))?.slice('--static='.length)
@@ -69,15 +86,15 @@ const STORY = 'design-system-tokens-uisize--product-alignment'
 const FIXTURE_SOURCE = 'scripts/test-fixtures/overlay-density-regions/fixture.tsx'
 const TIERS = ['md', 'lg']
 const TIER_NAME = { md: '標準', lg: '寬鬆' }
-const OVERLAY_DENSITY_TOLERANCE_PX = 0.5
+const OVERLAY_DENSITY_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 // density.spec.md 情境 1 表 Popover 列(:68):鎖 data-layout-space="md";md 的 --layout-space-loose = 16(tokens/layoutSpace/layoutSpace.css)。
 // 這個數字過時(md 的 loose 改了)由 assertPassFloors 以「儀器失效」指出,不會被說成產品紅。
 // @value-source: packages/design-system/src/tokens/layoutSpace/layoutSpace.css:48 「[data-density="md"]:not([data-layout-space]) { --layout-space-loose:  16px;」 —— 鎖 data-layout-space="md" 時吃到的那一塊
 const POPOVER_LOCKED_LOOSE_PX = 16
 // 以下三個只是「等不到」的天花板,不是判準:成功一律由元素本身出現 / 版面靜止決定
-const OVERLAY_STEP_TIMEOUT_MS = 15000
+const OVERLAY_STEP_TIMEOUT_MS = STORY_WAIT_CAP_MS
 const OVERLAY_SETTLE_FRAMES = 6
-const OVERLAY_SETTLE_CAP_MS = 6000
+const OVERLAY_SETTLE_CAP_MS = WAIT_CAP_MS
 
 const SELECT_LABEL = { md: '角色條件(標準密度)', lg: '角色條件(寬鬆密度)' }
 const inRegion = (tier, kind, rest) => `[data-odt-region="${tier}"] [data-odt-kind="${kind}"] ${rest}`
@@ -85,8 +102,12 @@ const regionOf = (tier) => `[data-odt-region="${tier}"]`
 // 日期面板不綁文案(對話框的名稱是元件的預設字串):Popover 內容根元素 = popper 包層的直接子元素、role="dialog"
 const DATE_DIALOG = '[data-radix-popper-content-wrapper] > [role="dialog"]'
 const DAY_CELL = `${DATE_DIALOG} table tbody td:has(button)`
-// 夾具頁「畫好了」的訊號:最後一個區塊的最後一種元件(日期單日的觸發欄位)已經在文件裡
-const FIXTURE_READY = inRegion('lg', 'date-single', '[role="combobox"]')
+// 夾具頁「畫好了」的訊號:最後一個區塊的最後一種元件(Popover 表單的觸發鈕)已經在文件裡
+const FIXTURE_READY = inRegion('lg', 'popover-form', 'button')
+// Popover 表單裡要量的那一個(夾具的 data-odt-part;rest = 往下再找哪個元素)
+const POPOVER_PART = (part, rest = '') => `[data-odt-content="popover-form"] [data-odt-part="${part}"]${rest ? ` ${rest}` : ''}`
+// 自組人員卡裡要量的那一個(2026-12-20 BL-688)
+const HOVER_CARD_PART = (part) => `[data-odt-content="hovercard-custom"] [data-odt-part="${part}"]`
 
 /**
  * 種類表(單一住所:哪幾種浮層、在哪裡量、怎麼開怎麼收、量哪幾條;兩個跑法 runStoryCells / runFixtureCells 都照這張表走,加一種 = 加一列)。
@@ -96,6 +117,9 @@ const FIXTURE_READY = inRegion('lg', 'date-single', '[role="combobox"]')
  *   checks     量哪幾條(H / A / P / T / L 的定義在 judgeCell)
  *   lock       L 的期望:true = 鎖 md(16);false = 跟那一區;沒有 L 的不寫
  *   square     H 要不要連寬一起比(日期格)
+ *   unsized    量的控件沒寫 size、尺寸由所在區域給('field' = 在沒寫 size 的欄位裡;'control' = 不在欄位裡);沒寫 = 明寫了 size 或不適用
+ *   unsizedIn  給尺寸的是哪一種區域(overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」):'popover' = PopoverBody / PopoverFooter;
+ *              'hover-card' = HoverCard 內容;'header' = 標頭(SurfaceHeader / ChromeHeader);沒寫 unsized 的不寫
  *   poppers    量的當下畫面上該開著幾個 popper 包層(子選單開著時主選單也開著 = 2)
  *   how        'click' 點 / 'focus' 聚焦(HoverCard、Tooltip:聚焦與滑過走產品同一個開啟函式,聚焦不受指標位置影響)
  *   opener     觸發點的選擇器;ready 浮層內容出現的訊號;measure 要量高(寬)的那個元素;main 子選單要比的主選單列
@@ -138,6 +162,47 @@ const KINDS = Object.freeze({
     how: 'click', opener: (tier) => inRegion(tier, 'date-single', '[role="combobox"]'), ready: `${DAY_CELL} button`, measure: DAY_CELL, main: null,
     close: 'escape', gone: DATE_DIALOG, region: regionOf,
   },
+  // Popover 表單(2026-12-18):同一個 Popover 量四個東西 —— 沒寫 size 的(= 規格的 sm,overlay-chrome-sizing.spec.md「Size canonical」Popover 列)
+  // 與明寫 md 的(= escape hatch)各在內文與底部一個。輸入框量欄位的控件列([data-field-control-layout]:高 = max(欄位尺寸的最小高, 輸入框外框)),
+  // 所以「輸入框沒跟」與「欄位沒跟」兩種壞法都會讓它變高。unsized:'field' = 沒寫 size 的欄位裡沒寫 size 的控件;'control' = 不在欄位裡、沒寫 size 的控件
+  'popover-body': {
+    name: 'Popover 內文(不寫 size)', what: '網址欄位的控件列', target: 'fixture', sizeToken: 'sm', checks: ['H'], square: false, poppers: 1, unsized: 'field', unsizedIn: 'popover',
+    how: 'click', opener: (tier) => inRegion(tier, 'popover-form', 'button'), ready: POPOVER_PART('body-auto', '[data-field-mode]'), measure: POPOVER_PART('body-auto', '[data-field-control-layout]'), main: null,
+    close: 'escape', gone: '[data-odt-content="popover-form"]', region: regionOf,
+  },
+  'popover-footer': {
+    name: 'Popover 底部(不寫 size)', what: '「插入」按鈕', target: 'fixture', sizeToken: 'sm', checks: ['H'], square: false, poppers: 1, unsized: 'control', unsizedIn: 'popover',
+    how: 'click', opener: (tier) => inRegion(tier, 'popover-form', 'button'), ready: POPOVER_PART('footer-auto'), measure: POPOVER_PART('footer-auto'), main: null,
+    close: 'escape', gone: '[data-odt-content="popover-form"]', region: regionOf,
+  },
+  'popover-body-md': {
+    name: 'Popover 內文(明寫 md)', what: '顯示文字欄位的控件列', target: 'fixture', sizeToken: 'md', checks: ['H'], square: false, poppers: 1,
+    how: 'click', opener: (tier) => inRegion(tier, 'popover-form', 'button'), ready: POPOVER_PART('body-md', '[data-field-mode]'), measure: POPOVER_PART('body-md', '[data-field-control-layout]'), main: null,
+    close: 'escape', gone: '[data-odt-content="popover-form"]', region: regionOf,
+  },
+  'popover-footer-md': {
+    name: 'Popover 底部(明寫 md)', what: '「取消」按鈕', target: 'fixture', sizeToken: 'md', checks: ['H'], square: false, poppers: 1,
+    how: 'click', opener: (tier) => inRegion(tier, 'popover-form', 'button'), ready: POPOVER_PART('footer-md'), measure: POPOVER_PART('footer-md'), main: null,
+    close: 'escape', gone: '[data-odt-content="popover-form"]', region: regionOf,
+  },
+  // 標題列(2026-12-20 BL-689):同一個 Popover 標題列動作位裡沒寫 size 的「貼上」= sm(header-canonical.spec.md「4. Dismiss icon button」,
+  // 機制 = chrome-header.tsx HeaderSizeRegion,SurfaceHeader / ChromeHeader 共用;不在 PopoverBody / PopoverFooter 裡,region-size-gone 不影響它)
+  'popover-header': {
+    name: 'Popover 標題列(不寫 size)', what: '「貼上」按鈕', target: 'fixture', sizeToken: 'sm', checks: ['H'], square: false, poppers: 1, unsized: 'control', unsizedIn: 'header',
+    how: 'click', opener: (tier) => inRegion(tier, 'popover-form', 'button'), ready: POPOVER_PART('header-auto'), measure: POPOVER_PART('header-auto'), main: null,
+    close: 'escape', gone: '[data-odt-content="popover-form"]', region: regionOf,
+  },
+  // 自組人員卡(2026-12-20 BL-688):HoverCard 內容沒寫 size 的「傳訊息」= 表上 HoverCard 列的 sm、明寫 md 的「追蹤」= md(機制 = hover-card.tsx 內容根的區域)
+  'hovercard-auto': {
+    name: 'HoverCard 自組動作(不寫 size)', what: '「傳訊息」按鈕', target: 'fixture', sizeToken: 'sm', checks: ['H'], square: false, poppers: 1, unsized: 'control', unsizedIn: 'hover-card',
+    how: 'focus', opener: (tier) => inRegion(tier, 'hovercard-custom', '[tabindex="0"]'), ready: HOVER_CARD_PART('hc-auto'), measure: HOVER_CARD_PART('hc-auto'), main: null,
+    close: 'blur', gone: '[data-odt-content="hovercard-custom"]', region: regionOf,
+  },
+  'hovercard-md': {
+    name: 'HoverCard 自組動作(明寫 md)', what: '「追蹤」按鈕', target: 'fixture', sizeToken: 'md', checks: ['H'], square: false, poppers: 1,
+    how: 'focus', opener: (tier) => inRegion(tier, 'hovercard-custom', '[tabindex="0"]'), ready: HOVER_CARD_PART('hc-md'), measure: HOVER_CARD_PART('hc-md'), main: null,
+    close: 'blur', gone: '[data-odt-content="hovercard-custom"]', region: regionOf,
+  },
 })
 const KIND_IDS = Object.keys(KINDS)
 const STORY_KIND_IDS = KIND_IDS.filter((id) => KINDS[id].target === 'story')
@@ -154,7 +219,8 @@ const SABOTAGE = `(() => {
 
 /**
  * 破法表(單一住所):每一種「弄壞什麼 → 哪一種浮層的哪一格哪一條該紅」;沒列到的一律必須綠。
- *   mode     'pre-open' 打開前裝好、整趟重開;'in-place' 浮層開著時同一次頁面函式裡「改 → 量 → 還原」;'reparent' 只跑下拉 + 子選單、每格重新載入
+ *   mode     'pre-open' 打開前裝好、整趟重開;'in-place' 浮層開著時同一次頁面函式裡「改 → 量 → 還原」;'reparent' 只跑下拉 + 子選單、每格重新載入;
+ *            'source' 原始碼突變:夾具用突變過的 DS 原始碼重新打包、夾具那一段整趟重跑(mutant = 哪一個檔、把哪一段換成什麼、應該正好幾處)
  *   applies  這一種破法對哪幾種浮層有意義
  *   red      (kind, kindId, cell) → 該紅的檢查代號
  */
@@ -186,6 +252,32 @@ const BREAKS = Object.freeze({
     label: '子選單的 popper 包層搬到 body(= 子選單被包了 Portal)', mode: 'reparent',
     applies: (_kind, kindId) => kindId === 'dropdown' || kindId === 'submenu',
     red: (_kind, kindId, cell) => (kindId === 'submenu' && cell.pageTier !== cell.regionTier ? ['H', 'P'] : []),
+  },
+  // 下面兩種把 2026-12-18「Popover 內文 / 底部沒寫 size = sm」的傳遞各拿掉一段(夾具上的每一種都重量:只有該紅的那幾列紅、其餘必綠)
+  'region-size-gone': {
+    label: 'PopoverBody / PopoverFooter 不再給預設尺寸(popover.tsx 的 FieldSurfaceSizeProvider kind="region" 拿掉)', mode: 'source',
+    mutant: { file: 'components/Popover/popover.tsx', find: '<FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '{children}', count: 2 },
+    applies: (kind) => kind.target === 'fixture',
+    red: (kind) => (kind.unsizedIn === 'popover' ? ['H'] : []),
+  },
+  'field-region-gone': {
+    label: '沒寫 size 的欄位不收區域給的尺寸(field.tsx 解析順序裡的 regionSize 拿掉;欄位外的控件照舊收)', mode: 'source',
+    mutant: { file: 'components/Field/field.tsx', find: 'sizeProp ?? scope?.preferredSize ?? controlPreferredSize ?? regionSize', replace: 'sizeProp ?? scope?.preferredSize ?? controlPreferredSize', count: 1 },
+    applies: (kind) => kind.target === 'fixture',
+    red: (kind) => (kind.unsized === 'field' ? ['H'] : []),
+  },
+  // 下面兩種把 2026-12-20 另兩種區域各拿掉(BL-688 HoverCard 內容、BL-689 標頭):只紅那一種區域裡沒寫 size 的,其餘必綠
+  'hover-card-region-gone': {
+    label: 'HoverCard 內容不再給預設尺寸(hover-card.tsx 內容根的 FieldSurfaceSizeProvider kind="region" 拿掉)', mode: 'source',
+    mutant: { file: 'components/HoverCard/hover-card.tsx', find: '<FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '{children}', count: 1 },
+    applies: (kind) => kind.target === 'fixture',
+    red: (kind) => (kind.unsizedIn === 'hover-card' ? ['H'] : []),
+  },
+  'header-region-gone': {
+    label: '標頭不再給預設尺寸(chrome-header.tsx HeaderSizeRegion 只回 children;SurfaceHeader / ChromeHeader 共用它)', mode: 'source',
+    mutant: { file: 'patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', count: 1 },
+    applies: (kind) => kind.target === 'fixture',
+    red: (kind) => (kind.unsizedIn === 'header' ? ['H'] : []),
   },
 })
 const BREAK_IDS = Object.keys(BREAKS)
@@ -577,6 +669,40 @@ async function runSubReparent(page, fixture) {
   return runs
 }
 
+/**
+ * 原始碼突變的 mutate(給 lib/storybook-css-fixture.mjs):只改 mutant.file 那一個檔,把 find 換成 replace;
+ * 命中處數 ≠ count(原始碼改了、突變沒跟上)或打包完一次都沒套上 → 儀器失效(對照組沒做,不是綠)。
+ */
+function sourceMutant(breakId) {
+  const { file, find, replace, count } = BREAKS[breakId].mutant
+  const suffix = `${sep}${file.split('/').join(sep)}`
+  let applied = 0
+  const mutate = (absPath, src) => {
+    if (!absPath.endsWith(suffix)) return src
+    const hits = src.split(find).length - 1
+    if (hits !== count) throw new InstrumentFailure(`對照組「${breakId}」:${file} 裡要換掉的那一段應正好 ${count} 處,實得 ${hits} 處 —— 原始碼改了,突變要跟著改`)
+    applied += 1
+    return src.split(find).join(replace)
+  }
+  mutate.assertApplied = () => { if (applied !== 1) throw new InstrumentFailure(`對照組「${breakId}」:${file} 應被打包正好 1 次,實際 ${applied} 次 —— 突變沒套上`) }
+  return mutate
+}
+
+/** mode 'source' 的破法:夾具用突變過的原始碼重新打包,夾具那一段整趟重跑(不印逐格),回傳每格實際紅了哪幾條 */
+async function runSourceBreak(page, sv, breakId) {
+  const mutated = await startStorybookCssFixture(sv.servedRoot, {
+    source: FIXTURE_SOURCE, label: `浮層密度夾具(對照組「${breakId}」)`, title: `浮層密度夾具(對照組「${breakId}」)`, mutate: sourceMutant(breakId),
+  })
+  try {
+    const ctx = { cells: [], print: false, inPlace: false, preOpen: null, tokenUnreadable: [], breakRuns: null }
+    await runFixtureCells(page, mutated, ctx)
+    assertPassFloors(ctx.cells, KIND_IDS.filter((id) => BREAKS[breakId].applies(KINDS[id], id)), `對照組「${breakId}」`)
+    return ctx.cells.map((c) => redReport(c.kind, c, c.verdict))
+  } finally {
+    await mutated.stop().catch(() => null)
+  }
+}
+
 // ── --selftest:判定表(不開瀏覽器;全部用合成數字)────────────────────────────────────────────────────────────
 
 function runJudgeTable() {
@@ -643,6 +769,19 @@ function runJudgeTable() {
   row('日期區間 日期格高對、寬不對 → 紅 H', 'date-range', 'md/lg', { targetW: 28 }, 'H')
   row('日期區間 日期格高不對 → 紅 H', 'date-range', 'lg/md', { targetH: 32 }, 'H')
   row('日期單日 日期格 28、那一區 32 → 紅 H', 'date-single', 'md/lg', { targetH: 28, targetW: 28 }, 'H')
+  // (6b) Popover 表單(2026-12-18 workspace 回報的修前形狀:PopoverBody 裡沒寫 size 的欄位 32 = md)
+  row('Popover 內文不寫 size 修前實測:欄位控件列 32、那一區 sm 28 → 紅 H', 'popover-body', 'md/md', { targetH: 32 }, 'H')
+  row('Popover 底部不寫 size 修前:「插入」32、那一區 sm 28 → 紅 H', 'popover-footer', 'md/md', { targetH: 32 }, 'H')
+  row('Popover 內文明寫 md 卻被蓋成 sm:控件列 28、那一區 md 32 → 紅 H', 'popover-body-md', 'md/md', { targetH: 28 }, 'H')
+  row('Popover 底部明寫 md 卻被蓋成 sm(寬鬆密度區塊):「取消」32、那一區 md 36 → 紅 H', 'popover-footer-md', 'lg/lg', { targetH: 32 }, 'H')
+  // (6c) 2026-12-20 另兩種區域的修前形狀(BL-688 本機夾具實量 HoverCard 內容沒寫 size 的按鈕 32 / 36;BL-689 標頭)
+  row('HoverCard 自組動作不寫 size 修前:「傳訊息」32、那一區 sm 28 → 紅 H', 'hovercard-auto', 'md/md', { targetH: 32 }, 'H')
+  row('HoverCard 自組動作明寫 md 卻被蓋成 sm:「追蹤」28、那一區 md 32 → 紅 H', 'hovercard-md', 'md/md', { targetH: 28 }, 'H')
+  row('Popover 標題列不寫 size 修前(寬鬆密度區塊):「貼上」36、那一區 sm 32 → 紅 H', 'popover-header', 'lg/lg', { targetH: 36 }, 'H')
+  check(KIND_IDS.filter((id) => KINDS[id].unsized).every((id) => KINDS[id].sizeToken === 'sm'),
+    '種類表:沒寫 size 的那幾種(unsized)期望值都綁 --field-height-sm(overlay-chrome-sizing.spec.md「Size canonical」Popover / HoverCard 列 body sm / footer sm;header-canonical.spec.md「4. Dismiss icon button」標頭一律 sm)')
+  check(KIND_IDS.every((id) => Boolean(KINDS[id].unsized) === ['popover', 'hover-card', 'header'].includes(KINDS[id].unsizedIn)),
+    '種類表:沒寫 size 的那幾種都要寫 unsizedIn(哪一種區域給的),其他種類不寫')
   // (7) 容許值 0.5:差 0.4 綠、差 0.6 紅
   row('HoverCard 動作鈕差 0.4 → 綠', 'hovercard', 'md/md', { targetH: 28.4 }, '綠')
   row('HoverCard 動作鈕差 0.6 → 紅 H', 'hovercard', 'md/md', { targetH: 28.6 }, 'H')
@@ -687,7 +826,7 @@ function runJudgeTable() {
       return 'instrument'
     }
   }
-  check(floors(fullPass()) === '成立', '地板:28 格正常形狀 → 成立')
+  check(floors(fullPass()) === '成立', `地板:${KIND_IDS.length * 4} 格正常形狀 → 成立`)
   check(floors(fullPass().slice(1)) === 'instrument', '地板:少一格 → 儀器失效')
   check(floors(fullPass().filter((c) => c.kind !== 'tooltip')) === 'instrument', '地板:少一整種 → 儀器失效')
   check(floors(fullPass().filter((c) => c.kind === 'dropdown' || c.kind === 'submenu'), ['dropdown', 'submenu']) === '成立', '地板:只量下拉 + 子選單那一趟(8 格)→ 成立')
@@ -701,12 +840,24 @@ function runJudgeTable() {
   const DIFFERS = (codes) => ({ 'md/lg': codes, 'lg/md': codes })
   const REGION_LG = (codes) => ({ 'md/lg': codes, 'lg/lg': codes })
   const PAGE_LG = (codes) => ({ 'lg/md': codes, 'lg/lg': codes })
+  const ALL = (codes) => ({ 'md/md': codes, 'md/lg': codes, 'lg/md': codes, 'lg/lg': codes })
+  const POPOVER_FORM_GREEN = { 'popover-body': {}, 'popover-footer': {}, 'popover-body-md': {}, 'popover-footer-md': {}, 'popover-header': {} }
+  const HOVER_CARD_CUSTOM_GREEN = { 'hovercard-auto': {}, 'hovercard-md': {} }
+  const OTHER_FIXTURE_GREEN = { dropdown: {}, submenu: {}, hovercard: {}, tooltip: {}, 'date-range': {}, 'date-single': {} }
   const EXPECT = {
-    'ui-size-gone': { select: DIFFERS('A H'), dropdown: DIFFERS('A H'), submenu: DIFFERS('H'), hovercard: DIFFERS('H'), tooltip: DIFFERS('T'), 'date-range': DIFFERS('H'), 'date-single': DIFFERS('H') },
+    'ui-size-gone': {
+      select: DIFFERS('A H'), dropdown: DIFFERS('A H'), submenu: DIFFERS('H'), hovercard: DIFFERS('H'), tooltip: DIFFERS('T'), 'date-range': DIFFERS('H'), 'date-single': DIFFERS('H'),
+      'popover-body': DIFFERS('H'), 'popover-footer': DIFFERS('H'), 'popover-body-md': DIFFERS('H'), 'popover-footer-md': DIFFERS('H'),
+      'popover-header': DIFFERS('H'), 'hovercard-auto': DIFFERS('H'), 'hovercard-md': DIFFERS('H'),
+    },
     'lock-gone': { select: REGION_LG('L'), 'date-range': REGION_LG('L') },
     'attr-gone': { select: PAGE_LG('L'), 'date-range': PAGE_LG('L'), dropdown: DIFFERS('L'), hovercard: DIFFERS('L'), tooltip: DIFFERS('L') },
     'forced-md': { dropdown: REGION_LG('L'), hovercard: REGION_LG('L'), tooltip: REGION_LG('L') },
     'sub-reparent': { dropdown: {}, submenu: DIFFERS('H P') },
+    'region-size-gone': { ...OTHER_FIXTURE_GREEN, ...POPOVER_FORM_GREEN, ...HOVER_CARD_CUSTOM_GREEN, 'popover-body': ALL('H'), 'popover-footer': ALL('H') },
+    'field-region-gone': { ...OTHER_FIXTURE_GREEN, ...POPOVER_FORM_GREEN, ...HOVER_CARD_CUSTOM_GREEN, 'popover-body': ALL('H') },
+    'hover-card-region-gone': { ...OTHER_FIXTURE_GREEN, ...POPOVER_FORM_GREEN, ...HOVER_CARD_CUSTOM_GREEN, 'hovercard-auto': ALL('H') },
+    'header-region-gone': { ...OTHER_FIXTURE_GREEN, ...POPOVER_FORM_GREEN, ...HOVER_CARD_CUSTOM_GREEN, 'popover-header': ALL('H') },
   }
   check(Object.keys(EXPECT).sort().join() === [...BREAK_IDS].sort().join(), `破法表:破法清單應是 ${Object.keys(EXPECT).join(' / ')},實得 ${BREAK_IDS.join(' / ')}`)
   for (const breakId of BREAK_IDS) {
@@ -822,6 +973,8 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/Avatar',
   'packages/design-system/src/components/Button/button.tsx',
   'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
+  'packages/design-system/src/components/Field',
+  'packages/design-system/src/components/Input',
 ])
 
 let sv = null
@@ -834,7 +987,7 @@ try {
   sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
   br = await launchBrowserOrSkip({}, { cleanup: () => sv.stop() })
   const page = await step('開分頁', () => br.newPage({ viewport: { width: 1280, height: 900 } }))
-  // 現況:Select 4 格(story)→ 夾具 24 格。夾具在 story 那一段之後才打包(story 開不起來時不必先打包)
+  // 現況:Select 4 格(story)→ 夾具 40 格。夾具在 story 那一段之後才打包(story 開不起來時不必先打包)
   await runStoryCells(page, sv, base)
   fixture = await startStorybookCssFixture(sv.servedRoot, { source: FIXTURE_SOURCE, label: '浮層密度夾具', title: '浮層密度夾具' })
   await runFixtureCells(page, fixture, base)
@@ -847,6 +1000,7 @@ try {
     assertPassFloors(stripped.cells, KIND_IDS, '對照組「ui-size-gone」')
     base.breakRuns['ui-size-gone'] = stripped.cells.map((c) => redReport(c.kind, c, c.verdict))
     base.breakRuns['sub-reparent'] = await runSubReparent(page, fixture)
+    for (const breakId of BREAK_IDS) if (BREAKS[breakId].mode === 'source') base.breakRuns[breakId] = await runSourceBreak(page, sv, breakId)
   }
 } catch (error) {
   // 閘自己的程式錯照舊往外丟(下面的 finally 先收尾);只有「沒量到」走儀器失效的出口
@@ -909,5 +1063,5 @@ else if (fake.noBrowser) {
 else problems.push(`對照組(假建置):整支閘吃一份只有「無預覽」頁的建置,應該以儀器失效的標記與結束碼 2 結束;實得結束碼 ${String(fake.status)}、輸出${fake.marked ? '有' : '沒有'}標記。子行程輸出:\n${fake.text}`)
 
 if (problems.length) { console.log(`\n✗ ${GATE_NAME}(selftest):\n  ${problems.join('\n  ')}\n  —— 量具沒有在該紅的地方紅(或紅到不該紅的地方),綠燈不能當證據`); process.exit(1) }
-out('\n✓ selftest 通過:判定表、現況、五種破法的紅集合、兩種「必須判成沒量到」的對照全部成立')
+out(`\n✓ selftest 通過:判定表、現況、${BREAK_IDS.length} 種破法的紅集合、兩種「必須判成沒量到」的對照全部成立`)
 process.exit(0)

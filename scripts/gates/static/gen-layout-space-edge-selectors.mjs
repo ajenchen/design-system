@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2 「**最多穿過四層**沒有標記、也不是巢狀容器的包層」 sha:903a86c53bf7
- * @implements-reviewed 2026-12-09: 「規則 2」只在「適用範圍與量法三點」(3) 補一句「它是主體最後一塊時,下面那一段只由 Empty 給、主體的底內距歸 0」(上方還有別的內容的空狀態靠上;layoutSpace.css 另一條手寫規則,不在本產生器的七組裡);「最多穿過四層」一字未改,產生器不用改
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 2 「**最多穿過四層**沒有標記、也不是巢狀容器的包層」
  * @gate-contract
- *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的七組 :has() 選擇器
+ *   保證: packages/design-system/src/tokens/layoutSpace/layoutSpace.css 裡「容器自己判上下內距」的八組 :has() 選擇器
  *         (底 bounded → loose、底 unbounded → 0、底 control-row → tight(BL-081 後面接 footer;BL-082 起不論接不接 footer)、頂 unbounded → 0、
  *         頂 bounded → loose(BL-082 C1,2026-12-04)、貼內容的容器沒有 footer 時最後是看得見框的控件 → 底 loose、沒有標頭時第一個是這種控件 → 頂 loose
- *         (BL-082 C2 / C3,2026-12-06;控件的標記 class framed-control 由外框的 cva 自己帶))逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
+ *         (BL-082 C2 / C3,2026-12-06;控件的標記 class framed-control 由外框的 cva 自己帶)、最後是撐滿剩下高度的欄位 → 底 loose、只管底
+ *         (BL-775,2026-12-20;記號 data-field-fill 由 Field 根在控件登記撐滿時自己帶))逐字等於本產生器用 WRAPPER_DEPTH 算出來的內容;
  *         layoutSpace.spec.md 與 layoutSpace.css 註解裡每一句「最多穿過 N 層」的 N 都等於 WRAPPER_DEPTH(層數只住這裡一份,M17)。
  *   紅: 手改 / 手刪產生區段裡任一行、少了開頭或結尾標記、規格或 css 註解的層數跟產生器不同 → --check 印 DRIFT 並 exit 1;
- *       --selftest 在記憶體裡造七種漂移(拿掉最深那一層、層數改回兩層、規格句子寫兩層、少了結尾標記、少了頂 bounded / 底控件 / 頂控件整組)各自必紅,
+ *       --selftest 在記憶體裡造八種漂移(拿掉最深那一層、層數改回兩層、規格句子寫兩層、少了結尾標記、少了頂 bounded / 底控件 / 頂控件 / 底撐滿欄位整組)各自必紅,
  *       一致的現況必綠;另以判定表驗控件兩組的容器限定(只認貼內容的容器、底排除後面接 footer、頂排除前面有標頭)與「加一筆」那一排不穿過,
  *       拿掉限定的對照組必被判定表認出。
  *   綠: 檔案與產生器一致時必綠;純讀檔比字串,不開瀏覽器、不量時間,重跑結果不變。
@@ -58,6 +58,9 @@ const HEAD = ':is(header, [data-slot="surface-header"])'
 const FIRST_KID = `:nth-child(1 of :not(${SKIP}))`
 const HUG_NO_FOOTER = '[data-layout-body="hug"]:not(:has(~ [data-slot="surface-footer"]))'
 const HUG_NO_HEADER = `[data-layout-body="hug"]:not(${HEAD} ~ *, ${HEAD} ~ * > ${FIRST_KID}, ${HEAD} ~ * > ${FIRST_KID} > ${FIRST_KID})`
+// 撐滿剩下高度的欄位(BL-775):Field 根在控件登記撐滿時帶 data-field-fill(field.tsx;登記入口 useFieldFillHeight,field-context.ts)
+export const FILL_FIELD_ATTR = 'data-field-fill'
+const FILL_FIELD = `[${FILL_FIELD_ATTR}]`
 // 「一串」的「加一筆」那一排(data-panel-add-row)裡的有框按鈕不算(③ 第 3 條:那一排算一筆,底照一串;閘 pageKit framedControl 同一條):不穿過它
 const PASS_THROUGH_CONTROL = ':not([data-layout-body], [data-layout-region], [data-panel-add-row])'
 
@@ -77,6 +80,10 @@ export const GROUPS = {
   // user 2026-11-27 T4 甲,出處住 layoutSpace.spec.md 規則 4「2026-11-27 改版」(2))。BL-082 C2 / C3,2026-12-06:修前容器照舊給 tight、由 consumer 覆寫
   'bottom-framed-control': { pos: LAST, target: FRAMED, subject: HUG_NO_FOOTER, passThrough: PASS_THROUGH_CONTROL, decl: '--layout-body-end: var(--layout-space-loose);' },
   'top-framed-control': { pos: FIRST, target: FRAMED, subject: HUG_NO_HEADER, passThrough: PASS_THROUGH_CONTROL, decl: '--layout-body-start: var(--layout-space-loose);' },
+  // 撐滿剩下高度的欄位是最後一個 → 底 loose、不收尾(總原則 ④ 不收尾清單「撐滿到底的欄位」;BL-775,2026-12-20【AI 推導,依規則 ④ 理由】):
+  // 欄位是控件、不是 region(③ 第 2 條),所以記號不寫在 data-layout-region —— 同上面控件兩組的理由;只管底,沒有頂的那一組(撐滿欄位在最前面時頂照舊)。
+  // 記號 = Field 根的 data-field-fill,控件經 useFieldFillHeight 登記撐滿時 Field 自己帶(Textarea height="fill" 與產品自訂控件同一份)
+  'bottom-fill-field': { pos: LAST, target: FILL_FIELD, decl: '--layout-body-end: var(--layout-space-loose);' },
 }
 
 /** 一組的 :has() 規則全文(兩格縮排,放在 @layer base 裡);depth = 最多穿過幾層包層 */
@@ -146,7 +153,7 @@ function selftest(css, spec) {
   expectRed('少了結尾標記', css.replace(end('top-unbounded'), ''), spec, '標記')
   // 整組(開頭標記 → 結尾標記)從 css 拿掉 = 修前 → 紅:BL-082 C1 頂 bounded(容器又回到第一個有框也給 tight);
   // C2 / C3 底 / 頂控件(容器又回到看得見框的控件也給 tight、要 consumer 覆寫)
-  for (const name of ['top-bounded', 'bottom-framed-control', 'top-framed-control']) {
+  for (const name of ['top-bounded', 'bottom-framed-control', 'top-framed-control', 'bottom-fill-field']) {
     const b0 = css.indexOf(begin(name)), b1 = css.indexOf(end(name))
     if (b0 < 0 || b1 < b0) problems.push(`現況 css 找不到 ${name} 那一組的產生區段標記 —— 對照組做不出來`)
     else expectRed(`少了 ${name} 整組(修前)`, css.slice(0, b0) + css.slice(b1 + end(name).length + 1), spec, `edge-selectors:${name}`)
@@ -162,6 +169,8 @@ function selftest(css, spec) {
   has('控件兩組不穿過「加一筆」那一排', edgeRule('bottom-framed-control'), `${LAST}${PASS_THROUGH_CONTROL}`, true)
   has('控件兩組找的是 .framed-control、不是 data-layout-region', edgeRule('top-framed-control'), `> ${FRAMED}${FIRST}`, true)
   has('region 各組照舊穿過 PASS_THROUGH(不受控件那一組影響)', edgeRule('bottom-bounded'), PASS_THROUGH_CONTROL, false)
+  has('撐滿欄位那一組找的是 data-field-fill、看最後一個', edgeRule('bottom-fill-field'), `> ${FILL_FIELD}${LAST}`, true)
+  has('撐滿欄位只管底:頂的各組都不認 data-field-fill', Object.keys(GROUPS).filter((n) => GROUPS[n].pos === FIRST).map((n) => edgeRule(n)).join('\n'), FILL_FIELD_ATTR, false)
   // 對照組:把底控件那一組的容器限定拿掉(subject 退回所有容器)→ 判定表必認得出「限定不在了」(證明上面那一格量得到它要量的東西)
   const saved = GROUPS['bottom-framed-control']
   GROUPS['bottom-framed-control'] = { ...saved, subject: undefined }

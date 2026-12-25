@@ -4,8 +4,9 @@
 #
 # Hook 規則:Stop hook,tail transcript 取最後 assistant text。
 # 若 reply 含「決策 prompt」pattern(回 A / → 選 A / 等你拍板 / 一字回 / etc)
-# **且** Python jargon count ≥ 10 → provider-native stdout JSON 警告
-# 「🟡 check_propose_plain_chinese WARN」(non-blocking,exit 0)。
+# **且** Python jargon count ≥ 10 → 原本 provider-native stdout JSON 警告「🟡 check_propose_plain_chinese WARN」(non-blocking,exit 0);
+# 2026-12-20 BL-760 rule2 依 hooks/README.md 第 5 條退場(只出聲的偵測;重播 333 則要拍板的回覆提醒 108 則,抽讀 8 則都是中文白話),
+# 第 1 格改驗不出聲;讀不懂的回覆由 N15 兩道擋(第 7 格起)。
 #
 # Decision pattern + low jargon → silent。
 # No decision pattern → silent。
@@ -25,7 +26,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -45,7 +46,7 @@ run_hook() {
   local transcript_path="$1"
   local payload
   payload=$(jq -n --arg tp "$transcript_path" '{transcript_path: $tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -81,11 +82,11 @@ expect_warn() {
 
 echo "=== check_propose_plain_chinese tests ==="
 
-# 1. Decision prompt + high jargon count → warn
+# 1. Decision prompt + high jargon count → 原本只出聲提醒,2026-12-20 退場 → 不出聲(未達 N15 的英文為主門檻)
 TS1="$TMP_DIR/ts1.jsonl"
 build_transcript "$TS1" "我推 A 方案:hookSpecificOutput frontmatter stub canonical wrapper-vs-primitive compound-component Earn-existence Anchor preflight check_xxx feedback_audit_preflight nearest same-purpose canonical baseline registry。等你拍板回 A 或 B。"
 run_hook "$TS1"
-expect_warn "1. decision + jargon ≥ 10 → warn" "check_propose_plain_chinese WARN"
+expect_pass_silent "1. decision + jargon ≥ 10 → 術語密度提醒已退場,不出聲(BL-760)"
 
 # 2. Decision prompt but low jargon (plain chinese) → silent
 TS2="$TMP_DIR/ts2.jsonl"
@@ -100,7 +101,7 @@ run_hook "$TS3"
 expect_pass_silent "3. no decision pattern → silent (even high jargon)"
 
 # 4. No transcript path → silent skip
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '{}' | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -126,7 +127,7 @@ run_hook_native() {
   local text="$1"
   local payload
   payload=$(jq -n --arg t "$text" '{hook_event_name:"Stop",last_assistant_message:$t}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -225,7 +226,7 @@ run_hook_mid() {
   local transcript_path="$1" final="$2"
   local payload
   payload=$(jq -n --arg tp "$transcript_path" --arg t "$final" '{hook_event_name:"Stop",transcript_path:$tp,last_assistant_message:$t}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

@@ -19,7 +19,7 @@ Tailwind v4 + React 18+ project required. License: MIT (see `LICENSE`).
 | GitHub 範本 repo | 在 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) 按 **Use this template**,再 clone |
 | npm | `npx --package @qijenchen/design-system@<確切版本> qijenchen-ds-init my-product`(已裝好本套件時:`npx qijenchen-ds-init my-product`) |
 
-**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/tools/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:範本 repo 的由發版流程產生,npm 入口由你第一次 `npm install --package-lock-only` 產生。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/tests/test-product-template-init.mjs`)。
+**等價保證**:兩個入口出自同一個產生器(DS repo 的 `scripts/tools/build-published-template-mirror.mjs`),npm 入口寫出的檔與同版本的範本 repo 路徑、內容、執行權限逐位元相同。唯一例外是 `package-lock.json`:兩邊從同一份相依鎖開始,npm 入口附的那一份只缺設計系統自己的兩筆,由 `npm install --package-lock-only` 補上、其餘版本不變,所以同一版不論哪一天、從哪個入口建,相依版本都相同;封閉網路也能照它先備好確切版本。DS repo 的 CI 每個 PR 都用發版的同一個打包方式打出套件、實跑 `qijenchen-ds-init`,與產生器的輸出逐檔比對(`scripts/tests/test-product-template-init.mjs`)。
 
 `qijenchen-ds-init` 只寫進還不存在或空的資料夾(只有 `.git` 也可以),寫之前先驗套件內每個檔的 sha256,失敗不留半套。建好之後照它印的下一步做:`git init`(需要時)→ `npm install --package-lock-only` → `npm run setup:all`。加 `--setup` 就由它在寫完檔後依序跑完這三步(已有 `.git` 就跳過 `git init`);簽章驗證與治理檢查照常跑、不跳過,任一步失敗就停在那一步、以非 0 結束,並印出從哪一步接著跑(寫好的檔不刪):
 
@@ -43,6 +43,8 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 
 ## Quick start(consumer side)
 
+> **只用元件的既有專案拿到什麼、拿不到什麼**(BL-576):照下面 4 步裝好就能用元件;開發模式建置(`NODE_ENV` 不是 `production`)時,DS 偵測到寫錯或有代價的寫法會在瀏覽器 console 印開發提醒(代號 + 一句說明;正式建置整段刪掉,畫面與 bundle 不變)。**拿不到**:寫的當下就擋的 hooks、`npm run governance:check`、與 CI 同一串的 `npm run verify:consumer`(typecheck / 內部路徑 import / 建置 / a11y)。要這些,用 `qijenchen-ds-init` 建新專案再把產品搬進去(上面「從零開一個產品」)。打字當下就紅的 ESLint 規則**隨本套件出貨、既有專案也能用**:`eslint.config.js` 裡 `import ds from '@qijenchen/design-system/tools/eslint-plugin'`,用法見 `tools/eslint-plugin/README.md`。
+
 ### CSS entry — 3 line setup(Tailwind v4 canonical)
 
 ```css
@@ -55,7 +57,7 @@ node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json
 3 行皆必要:
 1. `@import 'tailwindcss'` — Tailwind v4 entry
 2. `@import '@qijenchen/design-system/styles/tokens'` — DS token system(`@theme inline` + color / spacing / typography / radius)
-3. `@source '../node_modules/...'` — **不能省**。Tailwind v4 預設只掃 `src/**` 不掃 `node_modules`,沒這行 DS 元件內用的 `h-field-md` / `bg-primary-hover` 等 class 不會被產出 → 元件純文字無樣式。
+3. `@source '../node_modules/...'` — **不能省**。Tailwind v4 預設只掃 `src/**` 不掃 `node_modules`,沒這行 DS 元件內用的 `h-field-md` / `bg-primary-hover` 等 class 不會被產出 → 元件純文字無樣式。路徑從這個 CSS 檔的位置算到裝套件的 `node_modules`:上面是 CSS 在 `src/` 的單一 app;monorepo 的 `apps/<app>/src/globals.css` 要寫 `'../../../node_modules/…'`。
 
 > 為何不能合 1 行 preset?Tailwind v4 `@source` directive 在從 `node_modules` 來的 imported CSS 內不被正確 resolve(本 DS 試過 preset.css 失敗),consumer 必須 inline 寫 `@source` 在自己的 entry CSS。對齊 Material UI / Polaris / shadcn 慣例(各自 README 都要 consumer 寫 Tailwind config)。
 
@@ -72,7 +74,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-> ⚠️ iconOnly Button 內建自動 tooltip,缺 `<TooltipProvider>` 會 warn + 部分元件 crash。
+> 圖示鈕、放不下的文字、唯讀欄位都內建滑過看得到的提示。漏包 `<TooltipProvider>` 時畫面照常,但每個提示各算各的時間:滑過一排圖示鈕,每一顆都要重新等 0.5 秒。0.1.0-beta.167 以前的版本漏包會整頁壞掉。
 
 ### 3. Sidebar context(僅用 Sidebar 時)
 
@@ -176,9 +178,9 @@ Token `--font-sans` stack = `Roboto, -apple-system, BlinkMacSystemFont, "Segoe U
 
 | 症狀 | 原因 / 修法 |
 |---|---|
-| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條) |
+| 元件 render 但**完全沒樣式** | 漏 `@source` directive(Tailwind v4 不掃 node_modules),補 globals.css `@source '../node_modules/@qijenchen/design-system/src/**/*.{js,ts,jsx,tsx}'`(與上方「Quick start」CSS entry 第 3 行同一條;路徑依 CSS 檔位置調整) |
 | `Failed to resolve "./dist/globals.css"` | beta.6 以前 exports map bug(beta.7 起已修);改裝 beta.7 以後的確切版本(`npm install -E @qijenchen/design-system@<確切版本>`),不要用 `@beta` / `latest` 這類會移動的標籤 |
-| iconOnly Button 卡死 / warn | App root 缺 `<TooltipProvider>` |
+| 滑過一排圖示鈕,每一顆的提示都要重新等 | App root 缺 `<TooltipProvider>`(0.1.0-beta.167 以前的版本會直接丟錯、整頁空白) |
 | Sidebar selection 行為怪 | 不用 `isActive={true}`,改用 `<SidebarProvider activeId={...}>` |
 | Dark mode 不切換 | 確認 `<html data-theme="dark">`(attribute,非 class)|
 | TypeScript `FieldMode` type 找不到 | beta.6 以前 .d.ts 有 `@/` alias leak,升 beta.7+(建置時把 `@/` 別名改寫成相對路徑,改寫不了就直接建置失敗)|

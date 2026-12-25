@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // @gate-contract(2026-12-07 BL-279 trig2b:從夜間 harness 接進 PR CI governance-control-plane;讀寫本機 ~/.codex 的真查仍不在 PR)
-//   保證: check-codex-freshness 在封閉的 CLI / 設定 / 證據傳輸下抓得到 Codex 本機轉接設定的漂移,而且還原乾淨
-//   紅: 在暫存 HOME 的 .codex/config.toml 與證據檔注入漂移(配對突變)卻沒被抓到、或還原後不一致 → assert 丟錯、exit 1
+//   保證: check-codex-freshness 在封閉的 CLI / 設定 / 證據傳輸下抓得到 Codex 本機轉接設定的漂移,而且還原乾淨;
+//         --probe 沒帶 --allow-model 不呼叫模型;registry 有更新的版本時只提示,照鎖定的版本判
+//   紅: 在暫存 HOME 的 .codex/config.toml 與證據檔注入漂移(配對突變)卻沒被抓到、或還原後不一致;不帶 --allow-model 跑 --probe
+//       不是 exit 2、stdout 不是空的、stderr 沒指名 --allow-model;registry 有新版時改判壞或不提示 → assert 丟錯、exit 1
 //   綠: 未注入時判一致、exit 0;全部在 mkdtemp 夾具裡跑(HOME 指向夾具),不碰使用者的 ~/.codex、不連網,重跑結果相同
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -21,7 +23,8 @@ import { dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const CHECKER = resolve(import.meta.dirname, '../../tools/check-codex-freshness.mjs')
-const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'codex-freshness-meta-')))
+// 夾具路徑帶空白:CLI 若改成經 shell 叫(shell: true),路徑會被拆開,下面第一格就紅
+const fixture = realpathSync(mkdtempSync(join(tmpdir(), 'codex freshness meta-')))
 const home = join(fixture, 'home')
 const config = join(home, '.codex/config.toml')
 const shim = join(fixture, 'node_modules/.bin/codex')
@@ -145,6 +148,11 @@ try {
   assert.equal(baseline.status, 0, `fixture baseline must pass:\n${baseline.stderr}`)
   assert.match(baseline.stdout, /canonical provider toolchain lock/)
 
+  // registry 那一段要連網,這裡看原始碼:新版只印提示,不進 errors;也不經 shell 叫指令
+  const checkerSource = readFileSync(CHECKER, 'utf8')
+  assert.match(checkerSource, /if \(locked !== latest\) console\.log\([^\n]*canonical lock 仍為/, 'a newer registry version is advisory, the lock decides')
+  assert.doesNotMatch(checkerSource, /execSync|npm view @openai\/codex/, 'the checker must not run commands through a shell')
+
   const originalConfig = readFileSync(config)
   try {
     writeFileSync(config, `model = "stale-model"\n${originalConfig}`)
@@ -229,6 +237,8 @@ try {
   rmSync(callLog, { force: true })
   const missingIntentProbe = run('--probe')
   assert.equal(missingIntentProbe.status, 2, 'probe without explicit bounded execution intent must stop before transport')
+  assert.equal(missingIntentProbe.stdout, '', 'probe without execution intent must not report progress')
+  assert.match(missingIntentProbe.stderr, /--allow-model/, 'the refusal must name the missing flag')
   assert.equal(existsSync(callLog), false, 'probe without execution intent reached the fake Codex transport')
 
   rmSync(config, { force: true })

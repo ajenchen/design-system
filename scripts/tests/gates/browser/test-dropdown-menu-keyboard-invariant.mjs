@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @gate-contract
- *   保證: dropdown-menu-keyboard-invariant 的五支純判定(judgeEscStep / judgeTabOut / judgeFabReturn / judgeSwitchRow / judgeRowToggle)分得出 pass / fail / instrument 三種結論,
+ *   保證: dropdown-menu-keyboard-invariant 的純判定(judgeEscStep / judgeTabOut / judgeFabReturn / judgeSwitchRow / judgeRowToggle / judgeOwnElementRow / judgeOwnElementPress / judgeFunctionStyled / judgeDisabledOwnElement)分得出 pass / fail / instrument 三種結論,
  *         量不到(null / undefined / NaN / 焦點身分不明)一律回 instrument,不會被讀成通過或失敗
  *   紅: 舊行為的每一格(Esc 一次全關、Tab 被擋選單不動、點外面後焦點被搶回浮鈕、焦點掉到 body)都必須判 fail,
  *       量不到的每一格都必須判 instrument;任一格不符 → exit 1;寫錯情境(未知的關法)必須丟錯
@@ -12,12 +12,37 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipSingleMenu, judgeChipSinglePick, judgeEscStep, judgeFabReturn, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
 
+/** 選單裡一列一般項目量到的樣子(其餘格各改一個欄位) */
+const ROW_OK = { role: 'menuitem', text: '設定', left: 9, width: 206, height: 32, textLeft: 12, textTop: 6.9, hover: '反白 底 灰 框 無' }
+
 const cases = [
+  // ── 選單項是使用端的元素(asChild)──
+  ['asChild 按下去:動作一次、onSelect 一次、選單關', judgeOwnElementPress({ ran: 1, selected: 1, openAfter: 0 }), 'pass'],
+  ['asChild 按下去:方向鍵走不到,什麼都沒跑', judgeOwnElementPress({ ran: 0, selected: 0, openAfter: 1 }), 'fail'],
+  ['asChild 按下去:只關選單,沒替它按', judgeOwnElementPress({ ran: 0, selected: 1, openAfter: 0 }), 'fail'],
+  ['asChild 按下去:onSelect 跑兩次', judgeOwnElementPress({ ran: 1, selected: 2, openAfter: 0 }), 'fail'],
+  ['asChild 按下去:選單沒關', judgeOwnElementPress({ ran: 1, selected: 1, openAfter: 1 }), 'fail'],
+  ['asChild 按下去:沒量到', judgeOwnElementPress({ ran: 1, selected: undefined, openAfter: 0 }), 'instrument'],
+  ['asChild 樣式是函式:兩個都套用', judgeFunctionStyled({ weight: '700', spacing: '2px' }), 'pass'],
+  ['asChild 樣式是函式:className 沒套用', judgeFunctionStyled({ weight: '400', spacing: '2px' }), 'fail'],
+  ['asChild 樣式是函式:style 沒套用', judgeFunctionStyled({ weight: '700', spacing: 'normal' }), 'fail'],
+  ['asChild 樣式是函式:那一列不在', judgeFunctionStyled({}), 'instrument'],
+  ['asChild 列:跟一般項目一樣', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, width: 206.3 } }), 'pass'],
+  ['asChild 列:<button> 縮成字的寬', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, width: 52 } }), 'fail'],
+  ['asChild 列:字貼著左邊、列變矮', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, height: 21, textLeft: 0 } }), 'fail'],
+  ['asChild 列:字不見了', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, text: '', textLeft: null, textTop: null } }), 'fail'],
+  ['asChild 列:滑鼠滑過時多一圈鍵盤框', judgeOwnElementRow({ plain: ROW_OK, row: { ...ROW_OK, hover: '反白 底 灰 框 2px solid' } }), 'fail'],
+  ['asChild 列:選單裡沒有這一列', judgeOwnElementRow({ plain: ROW_OK, row: null }), 'fail'],
+  ['asChild 列:一般項目自己量不到', judgeOwnElementRow({ plain: { ...ROW_OK, textLeft: null }, row: ROW_OK }), 'instrument'],
+  ['asChild 停用:都沒跑、選單開著', judgeDisabledOwnElement({ ranDisabled: 0, openAfter: 1, ranEnabled: 1 }), 'pass'],
+  ['asChild 停用:Enter 跑了元素自己的 onClick', judgeDisabledOwnElement({ ranDisabled: 1, openAfter: 1, ranEnabled: 1 }), 'fail'],
+  ['asChild 停用:選單被關掉', judgeDisabledOwnElement({ ranDisabled: 0, openAfter: 0, ranEnabled: 1 }), 'fail'],
+  ['asChild 停用:沒停用的那一顆也沒跑(沒有眼睛)', judgeDisabledOwnElement({ ranDisabled: 0, openAfter: 1, ranEnabled: 0 }), 'instrument'],
   // ── Esc 一步:少一層 + 焦點在上一層那一項 ──
   ['Esc:3 → 2 層、焦點在上一層那一項', judgeEscStep({ openBefore: 3, openAfter: 2, activeText: '行動 App 改版', expectedText: '行動 App 改版' }), 'pass'],
   ['Esc:舊行為一次全關(3 → 0)', judgeEscStep({ openBefore: 3, openAfter: 0, activeText: '更多動作', expectedText: '行動 App 改版' }), 'fail'],
@@ -74,6 +99,12 @@ const cases = [
   ['Chip 單選選單:選中底色在別的項', judgeChipSingleMenu({ items: 8, checkboxItems: 0, checkboxes: 0, selectedTexts: ['全部'], chipOnText: '設計規範' }), 'fail'],
   ['Chip 單選選單:選單是空的(量不到項目)', judgeChipSingleMenu({ items: 0, checkboxItems: 0, checkboxes: 0, selectedTexts: [], chipOnText: '設計規範' }), 'instrument'],
   ['Chip 單選選單:目前選中的 chip 量不到', judgeChipSingleMenu({ items: 8, checkboxItems: 0, checkboxes: 0, selectedTexts: ['設計規範'], chipOnText: null }), 'instrument'],
+  ['Chip 整排停用的選單:每一項停用、選取不變', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: '全部', after: '全部' }), 'pass'],
+  ['Chip 整排停用的選單:修前 —— 沒有一項停用、點了照樣改', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 0, before: '全部', after: '工程筆記' }), 'fail'],
+  ['Chip 整排停用的選單:只停用一部分', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 7, before: '全部', after: '全部' }), 'fail'],
+  ['Chip 整排停用的選單:看起來停用、點了卻會改', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: '全部', after: '工程筆記' }), 'fail'],
+  ['Chip 整排停用的選單:選單是空的(量不到項目)', judgeChipGroupDisabledMenu({ items: 0, disabledItems: 0, before: '全部', after: '全部' }), 'instrument'],
+  ['Chip 整排停用的選單:選中的 chip 量不到', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: null, after: null }), 'instrument'],
   ['Chip 單選選了一項:選單關、chip 選中', judgeChipSinglePick({ openAfter: 0, chipOnText: '工程筆記', picked: '工程筆記' }), 'pass'],
   ['Chip 單選選了一項:選單沒關', judgeChipSinglePick({ openAfter: 1, chipOnText: '工程筆記', picked: '工程筆記' }), 'fail'],
   ['Chip 單選選了一項:chip 沒變', judgeChipSinglePick({ openAfter: 0, chipOnText: '設計規範', picked: '工程筆記' }), 'fail'],

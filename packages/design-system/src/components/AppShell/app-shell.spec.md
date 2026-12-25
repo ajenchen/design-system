@@ -36,7 +36,8 @@ benchmark:
 
 - 多頁 web service 主結構(議題追蹤、文件協作、團隊訊息、程式碼託管這類工作型產品)
 - 需要 sidebar + main 持續共存,跨頁切換時 sidebar 不重渲染
-- 需要 right panel(info / inspector / detail pane)跟 main 並存
+- 需要 right panel(info / inspector / detail pane)跟 main 並存 —— 開著時還要操作主區(連續看多筆)用它;看完或改完就關、期間不碰主區用 `Sheet`
+- 只有主區必有,`sidebar` / `header` / `aside` / `agent` 都選填:符合上面任一條就用,用不到的不傳(例:全螢幕畫布編輯器沒有側欄、右邊要屬性面板 → 用,不傳 `sidebar`)【AI 推導】
 
 ## 何時不用
 
@@ -52,7 +53,7 @@ benchmark:
 ## API skeleton(對齊 Mantine compound API)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L64-L70))
 
 ```tsx
-<SidebarProvider>   {/* 包在 <AppShell> 外面(「版面規則」§6;這個要求是 2026-11-13 AI 由程式推導補寫的):sidebar 開合 state 與側欄 size 都住 Sidebar SSOT 既有的這一層(消費既有 ⌘B / Ctrl+B,本 AppShell 不重發明) */}
+<SidebarProvider>   {/* 包在 <AppShell> 外面(「版面規則」§6):側欄的開合、size、⌘B / Ctrl+B 都住這一層 */}
   <AppShell
     layout="primary-sidebar" | "primary-header"   // 預設 primary-sidebar
     mainMinWidth={600}    // 必填:Main 只有最小寬(「版面規則」§1)
@@ -61,29 +62,46 @@ benchmark:
     header={<ChromeHeader>...</ChromeHeader>}     // SSOT in patterns/header-canonical/header-canonical.spec.md
     aside={<AppShellAside title="Detail" contentType="issue-detail" widthRange={{ min: 250, initial: 320, max: 500 }}>...</AppShellAside>}   // Right panel
     agent={<AgentPanelDock>{({ close }) => <AgentPanel onClose={close}>...</AgentPanel>}</AgentPanelDock>}   // AI agent;SSOT in components/AgentPanel/agent-panel.spec.md
-    portalContainer={canvas}   // 選填:AppShell 不撐滿視窗(放在帶 transform 的畫布裡)時,Menu 浮層傳送到這裡;省略 = document.body
-    coexistence={{ maskContainer: pageRoot }}   // 選填:並存的宿主(並存遮罩與 AI agent 浮層遮罩要蓋的範圍;BL-100)比 portalContainer 大時(平台 App Bar 在 AppShell 左側)傳整頁的根;省略 = portalContainer
-    skipToMain={false}   // 選填,預設 true:AppShell 外有可聚焦的東西排在它前面(平台 App Bar 在左側 / 上方)時關掉內建的「跳到主要內容」,改把根出口的 <SkipToMain /> 放在那些東西之前(BL-140)
+    portalContainer={canvas}                    // 選填,見下表
+    coexistence={{ maskContainer: pageRoot }}   // 選填,見下表
+    skipToMain={false}   // 選填,預設 true;AppShell 外有可聚焦的東西排在它前面時關掉(「Keyboard shortcuts」)
   >
     {children}    {/* <main> landmark, padding=0,內容遵循 layoutSpace 6 條規則 */}
   </AppShell>
 </SidebarProvider>
 ```
 
-Sub-component:`<AppShellAside title={...} contentType={...} widthRange={{ min, initial, max }} defaultWidth? onWidthCommit? tabsSlot? actions? footer?>` —— 寬度 = 這種內容類型的最小 / 初始 / 最大(「版面規則」§1;同一 `contentType` 的不同資料共用設定與寬度紀錄)。**title prop required**(= `<aside aria-label>`)。Menu(`<Sidebar widthRange contentType>`)與 AI agent(`<AgentPanel widthRange contentType>`)的寬度設定同一形狀、同一個名字 `widthRange`(不叫 `width`:AgentPanel 的 `width` 早已是「受控寬度紀錄」);`defaultWidth` / `onWidthCommit` = 產品自存紀錄的還原與接收(§7)。`mainMinWidth`、`contentType`、`widthRange`、`agent` slot、`requestAside`、`navigateFromAgent` 是 2026-10-14 為落地「版面規則」新增的 API(AI 建議的形狀,工程決定)。`portalContainer`(2026-10-15,工程決定;r1b 複驗 F10):AppShell 的正常用法是撐滿視窗,這時省略、Menu 浮層照 Sheet 預設傳送到 body;AppShell 放在比視窗小、帶 transform 的容器裡(story 的模擬瀏覽器畫布、嵌入式預覽)時傳那個容器,Menu 浮層與遮罩以它為準、不跑出容器 —— AI agent 浮層本來就以 AppShell 根節點定位(§9)。與 `DialogContent` / `SheetContent` 的 `portalContainer` 同名同義(`../Dialog/dialog.spec.md`)。`coexistence`(2026-11-29,工程決定;下游 workspace 回報):**並存的宿主**(並存 modal 的遮罩要蓋的範圍,下方「Dialog / Sheet / Popover 互動」並存 modal)與 **Menu 浮層容器**(`portalContainer`)分開指定 —— 預設兩者同一個;平台 App Bar 在 AppShell **左側**時 Menu 浮層要從 AppShell 的左緣開始(§9),`portalContainer` 只能傳 App Bar 右邊那一塊,宿主卻是含 App Bar 的整頁,就傳 `coexistence={{ maskContainer: 整頁的根 }}`(`null` = document.body),`useAppShell().coexistence.maskContainer` 回的就是它;不傳 = 0.1.0-beta.154 起的行為不變(宿主 = `portalContainer`,沒傳 = document.body)。命名三重 test(`../../../ds-canonical/references/naming-conventions.md`):(1) 對齊既有詞 —— 外層 `coexistence` = `useAppShell().coexistence` 與 `lib/overlay-coexistence.ts` 的詞,鍵 `maskContainer` = `DialogContent` / `FileViewer` / `useAppShell().coexistence` 的同名參數、同一個意思(並存遮罩要蓋的宿主),傳進來什麼、hook 就回什麼;(2) 世界級 —— DOM 節點參數叫 container:MUI Modal `container`「An HTML element or function that returns one. The `container` will have the portal children appended to it.」(<https://mui.com/material-ui/api/modal/>)、Radix `Dialog.Portal` `container`(型別 `HTMLElement`、預設 `document.body`,<https://www.radix-ui.com/primitives/docs/components/dialog>);AppShell 的區塊設定用物件傳:Mantine「The `AppShell` component accepts `header`, `footer`, `navbar`, and `aside` props to configure the corresponding sections.」「`navbar` and `aside` configuration objects type:」(<https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L74>、[#L96](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L96));(3) 同字不同義 —— 攤平成 `maskContainer` 會被讀成 Menu 浮層(Sheet)遮罩的容器、`portalContainer` 已是 Menu 浮層的目的地,所以包在 `coexistence` 下、只收 `maskContainer` 一個鍵(定位框由 AppShell 自己算,不收)。**Aside 標頭(`tabsSlot` / `actions`,選填;2026-12-11,BL-427)**:右側面板的標頭和 Sheet / 對話框能力等價(能力表與不等價的理由 → `../../patterns/header-canonical/header-canonical.spec.md`「可裝任意內容的容器:標頭與底部能力等價」;依據 user 2026-12-11 原話,同處逐字)。`tabsSlot` 轉給標頭的 ChromeHeader:標題那一列下面多一列分頁,分隔線改由分頁列畫、跨滿面板寬(同檔「tabsSlot 連動」W1–W4);寫法 `<Tabs className="contents"><AppShellAside tabsSlot={<TabsList size="sm">…</TabsList>}>…<TabsContent className="mt-0">…</TabsContent></AppShellAside></Tabs>` —— 標頭在 AppShellAside 自己裡面,所以 `<Tabs>` 包住整個面板,`contents` 讓面板仍是版面列的直接子節點;`TabsContent` 用 `mt-0`,上緣留白照下方「Aside body padding」由內容給(同沒有分頁的面板)。`actions` = 標題列右側操作(複製連結、在新分頁開啟、更多 ⋮ …),排在 × 左邊,兩者之間 AppShellAside 自動放分隔線(`../../patterns/action-bar/action-bar.spec.md`「五、分隔線規則」第 3 條,同 SheetHeader / DialogHeader 的 `actions`);只傳按鈕,`size="sm"`、預設 `variant="text"`。標題截斷時滑過出全文(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」,同 SheetTitle / DialogTitle)。標頭仍是一列高(B. Fixed-height 家族),不收說明 / 小標 —— 說明放內容第一段。不傳 = 畫面不變。範例「右側面板標頭分頁:議題詳情 / 活動 / 附件」;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`(W1 / W2 量這則範例的面板標頭、「能力等價」段讀能力表)。
+**`<AppShell>` 的兩個容器參數**(AppShell 撐滿視窗時都不用傳):
 
-**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部);不傳 = 沒有這一區(畫面不變)。**長相照既有判準** `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」(該檔 scope 含常駐面板):內容不鋪滿兩側(輸入框 + 按鈕、按鈕列)→ 用 `SurfaceFooter`(上緣 `border-t border-divider`、內距 loose / tight,同檔「SurfaceFooter」;產品經 `patterns/overlay-surface` subpath 取用);一整列鋪滿(帳號入口那類)→ 列式 footer。同檔「兩欄 dialog 組合 canonical」第 3 條「欄底 footer(如 comment composer)釘在所屬欄內」與 Dialog 兩欄留言框(`DialogFooter` = SurfaceFooter)是同一件事。AppShellAside 只給結構(`shrink-0`、在捲動區之外),chrome 由放進來的 SurfaceFooter 帶,不另畫一份(M17)。捲動陰影全 DS 沒有先例,不做。與下方「**Footer**:不 expose slot」不衝突:那一條講整頁的 footer,這一區是右側面板自己的底部(M8 子規則:不跨類別外推)。實作 `app-shell.tsx` AppShellAside(`data-app-shell-aside-footer`);閘 `scripts/gates/browser/app-shell-aside-footer-invariant.mjs`。
+| 參數 | 指定什麼 | 不傳 | 什麼時候傳 |
+|---|---|---|---|
+| `portalContainer` | Menu 浮層與它的遮罩畫在哪個容器裡(與 `DialogContent` / `SheetContent` 同名同義,`../Dialog/dialog.spec.md`) | document.body | AppShell 放在比視窗小、帶 transform 的容器裡(story 的模擬瀏覽器畫布、嵌入式預覽)→ 傳那個容器。AI agent 浮層本來就以 AppShell 根節點定位(§9) |
+| `coexistence={{ maskContainer }}` | **並存的宿主**:並存 modal 與 AI agent 浮層的遮罩要蓋的範圍(「Dialog / Sheet / Popover 互動」並存 modal) | = `portalContainer`(也沒傳 = document.body) | 宿主比 Menu 浮層的容器大 → 傳整頁的根(`null` = document.body)。例:平台 App Bar 在 AppShell **左側** —— Menu 浮層要從 AppShell 左緣開始(§9),`portalContainer` 只能是 App Bar 右邊那一塊,宿主卻是含 App Bar 的整頁 |
 
-**Aside body padding(內容自帶,刻意 Pattern B)**:`<AppShellAside>` 的 body(ScrollArea 內)**不自帶 px/py**,由 consumer 塞入的 children 自行負責留白(對齊 `layoutSpace.spec.md` 規則 1B「父層/內容管 padding」的裸結構路線,同 Table / DataTable)。**理由**:aside 內容異質(清單需 hover 貼邊滿版、表格需 flush、表單才需 padding),框架統一加 padding 反而破壞清單/表格。與 Dialog / Sheet body 自帶內距(`../Dialog/dialog.tsx` DialogBody、`../Sheet/sheet.tsx` SheetBody)的差異是**刻意**的(那兩者內容較單一)。consumer 放需留白的內容時,包一層 `<div data-layout-body="fill" className="px-[var(--layout-space-loose)]">`(右欄高度撐滿版面欄 = 規則 4 第 1 列那種容器;範例 `_demo-helpers.tsx` IssueDetail 即如此):上 `tight`,底由容器依最後一個東西自己給 —— 一般元素 `bottom` 48、有框的表格 `loose`、自帶內距的清單 0(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」)。**主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、Empty 直接放(左右 `className` 寫 `loose`),DS 擺:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線),不傳 `placement`(2026-12-12 BL-392,同日改;`../Empty/empty.spec.md`「垂直定位」;範例「右側面板還沒選議題」、「右側面板主體只有空狀態(有底部區)」)。
+`maskContainer` 包在 `coexistence` 下:攤平會被讀成 Menu 浮層遮罩的容器。
 
-**Aside 開關控制(刻意單向,2026-07-17 user 拍板)**:`asideOpen` / `onAsideOpenChange` 提供完整 **controlled** 路徑;uncontrolled fallback 初值**刻意固定關閉**(`useState(false)`),**不提供 `defaultAsideOpen`**。理由:側邊詳情面板實務上幾乎一定由 app 的 route / 選取狀態驅動,初值固定關閉是合理預設,額外加 `defaultAsideOpen` 偏 YAGNI。對齊 Dim 26 dual-mode canonical 的「刻意單一模式 → 補 rationale」例外機制。未來真有 uncontrolled 初值需求再加(additive,不破壞)。
+**`<AppShellAside>`(Right panel)的寬度與標題**:`title`(必填)= 標題列的字,也是 `<aside aria-label>`。`contentType` + `widthRange={{ min, initial, max }}` = 這種內容類型的最小 / 初始 / 最大寬(「版面規則」§1);Menu(`<Sidebar>`)與 AI agent(`<AgentPanel>`)同一形狀、同一個名字(不叫 `width`:AgentPanel 的 `width` 是「受控寬度紀錄」)。`defaultWidth` / `onWidthCommit` = 產品自存紀錄的還原與接收(§7)。
+
+**Aside 標頭(`tabsSlot` / `actions`,選填;2026-12-11,BL-427)**:能力與 Sheet / 對話框等價(能力表、不等價的理由、user 原話 → `../../patterns/header-canonical/header-canonical.spec.md`「可裝任意內容的容器:標頭與底部能力等價」)。標頭仍是一列高,不收說明 / 小標 —— 說明放內容第一段。標題截斷時滑過出全文(`../Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容」)。
+- **分頁(`tabsSlot`)**:標題列下多一列分頁,分隔線改由分頁列畫、跨滿面板寬(同檔「tabsSlot 連動」W1–W4)。寫法 `<Tabs className="contents"><AppShellAside tabsSlot={<TabsList size="sm">…</TabsList>}>…<TabsContent className="mt-0">…</TabsContent></AppShellAside></Tabs>`:`<Tabs>` 要包住整個面板,`contents` 讓面板仍是版面列的直接子節點;`mt-0`,上緣留白照「Aside body padding」由內容給。
+- **右側操作(`actions`)**:只傳按鈕,`size="sm"`、預設 `variant="text"`(例:複製連結、在新分頁開啟、更多 ⋮);排在 × 左邊,中間自動放分隔線(`../../patterns/action-bar/action-bar.spec.md`「五、分隔線規則」第 3 條)。**不會自己收合**(標頭容器只排版;放 `Toolbar` 進來也量不到變窄,BL-235、BL-633)→ 放不下時產品把低頻的收進自己的「更多 ⋮」。
+- **標題下限(`titleMinWidth`,選填;BL-710)**:放不下時標題先縮到下限(action-bar.spec.md「搜尋框 / 標題」)。預設【AI 推導】`min(160, widthRange.min − 2 × loose(標頭左右內距)− loose(標題到操作)− 右側整組的寬(操作 + 分隔線 + ×,執行時量))`,負值當 0。右側整組 + 3 × loose ≤ widthRange.min 時,面板在 widthRange 裡任一寬,右側整組都不被擠出面板、× 右邊留標頭內距 loose;超過時標題看不到,多出的先擠進右內距(不到 loose 時)、再多 × 就被擠出面板點不到 —— 交產品(少放操作、收進「更多 ⋮」、或加大最窄寬)。例(最窄 240):標準密度三顆圖示操作(右側整組 153)→ 39、只有 ×(28)→ 160;寬鬆密度三顆(169)→ 0,× 擠進右內距 1px、兩顆(129)→ 39、只有 ×(32)→ 136。產品自訂時自己保證「下限 + loose + 右側整組 + 2 × loose ≤ 面板最窄寬」。
+- 範例「主側欄佈局」,打開「右側面板放分頁和留言」;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs`。
+
+**Aside 底部區(`footer`,選填;2026-12-01,BL-147)**:放在捲動區**之外**、不跟著捲的一區(例:討論串的留言輸入盒,永遠在面板底部;整塊面板就是一張表單時的「還原 / 儲存」,`../Dialog/dialog.spec.md`「Footer 按鈕」);不傳 = 沒有這一區。AppShellAside 只給位置,長相由放進來的東西帶,照 `../../patterns/overlay-surface/overlay-surface.spec.md`「底部區域:按鈕列 vs 列式」選:不鋪滿兩側(輸入框 + 按鈕、按鈕列)→ `SurfaceFooter`(產品經 `patterns/overlay-surface` subpath 取用);一整列鋪滿(帳號入口那類)→ 列式 footer。不做捲動陰影(全 DS 沒有先例)。閘 `scripts/gates/browser/app-shell-aside-footer-invariant.mjs`。
+
+**Aside body padding(內容自帶,刻意 Pattern B)**:面板 body **不給任何內距**,由放進去的內容自己帶(`layoutSpace.spec.md` 規則 1B)。理由:內容種類不一 —— 清單要滑過貼邊滿版、表格要貼齊,只有表單與文字要留白,框架統一加會弄壞前兩種(Dialog / Sheet body 內容較單一,才自帶內距,是刻意不同)。
+- **要留白的內容**(表單、文字)→ 包一層 `<div data-layout-body="fill" className="px-[var(--layout-space-loose)]">`:上 `tight`,底由容器依最後一個東西自己給 —— 一般元素 `bottom` 48、有框的表格 `loose`、自帶內距的清單 0(`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」)。這一層放在捲動內容**裡面**(`../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」,BL-632)。例:`_demo-helpers.tsx` IssueDetail。
+- **主體只放一個 Empty**(例:還沒選資料)→ 不包這一層、不傳 `placement`,左右 `className` 寫 `loose`:沒有底部區時靠上、上下各 2 × `bottom`(面板下緣是視窗底、不算邊);有底部區(`footer`)時在標頭與底部區之間置中(底部區上緣是框線)(BL-392;`../Empty/empty.spec.md`「垂直定位」;範例 `app-shell.stories.tsx` 的 `PrimarySidebar`(說明寫了還沒選議題時的樣子);量測用「右側面板還沒選議題」、test-only「右側面板主體只有空狀態(有底部區)」)。
+
+**Aside 開關控制(刻意單向;AI 推導,BL-269)**:`asideOpen` / `onAsideOpenChange` = 受控;不傳時一開始**固定關閉**,**不提供 `defaultAsideOpen`** —— 詳情面板幾乎都由網址或選取狀態決定開不開。真有「不受控但一開始就開」的需求再加(純新增,不破壞)。
 
 ### Hook export:`useAppShell()`(2026-05-21 D2 codify per Phase B codex catch)
 
-Public compound API hook,讓 consumer 自拼 custom aside / 自管 modal layout(對齊 MUI `useFormControl` / Mantine `useAppShellContext` 慣例)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/AppShell/index.ts#L36)、[來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/text-fields/text-fields.md#L192-L200))。
+公開 hook:產品自己拼右側面板、或自己放對話框時用;一般情況仍走 `<AppShellAside>` slot。做法同 MUI `useFormControl` / Mantine `useAppShellContext`([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/packages/@mantine/core/src/components/AppShell/index.ts#L36)、[來源](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/docs/data/material/components/text-fields/text-fields.md#L192-L200))。
 
 ```tsx
-import { useAppShell } from '@/design-system/components/AppShell/app-shell'
+import { useAppShell } from '@qijenchen/design-system'
 
 function CustomAside() {
   const { asideOpen, setAsideOpen, requestAside, display } = useAppShell()
@@ -95,52 +113,57 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   if (!coexistence.portalContainer) return null // 定位框第一次 commit 前是 null
   return (
     <Dialog open={open} onOpenChange={onOpenChange} persistentElements={coexistence.persistentElements}>
-      <DialogContent portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer}>…</DialogContent>
+      <DialogContent portalContainer={coexistence.portalContainer} maskContainer={coexistence.maskContainer}>
+        <DialogHeader><DialogTitle>任務詳情</DialogTitle></DialogHeader>
+        <DialogBody>…</DialogBody>
+      </DialogContent>
     </Dialog>
   )
 }
 ```
 
-**Contract**:
-- 必在 `<AppShell>` 子樹內 call,否則 throw(consumer 拼 layout 必 wrap AppShell context)
-- 回傳:`{ layout: 'primary-sidebar' | 'primary-header', asideOpen: boolean, setAsideOpen: (open: boolean) => void, requestAside: (contentType?: string) => void, navigateFromAgent: () => void, display: Record<'menu' | 'right' | 'agent', PanelDisplay>, coexistence: { portalContainer: HTMLElement | null; maskContainer: HTMLElement | null; persistentElements: () => Element[] } }`(hook 回傳整個 context,consumer 拼 custom layout 可讀當前 `layout` mode 與各區顯示方式;`PanelDisplay` = 並排 / 浮層 / 暫藏 / 關閉,`layout-model.ts`)。`requestAside` = 使用者主動要求 Right 顯示內容(§4)。`navigateFromAgent` = 使用者在 AI agent 裡點了導向 Main 的東西(§4 末條):和產品自己的導航放在同一個事件裡呼叫。
-- `coexistence`(2026-11-28,工程決定;下游回報 Tasks 任務詳情對話框要同時用 AI agent,AppShell 接 AI agent 時沒接並存):有網址、要與 AI agent 並存的 `Dialog` / `FileViewer` 直接把這三個值傳給同名參數 —— `persistentElements` = AppShell 包住整個 `agent` 槽位的 `display:contents` 殼(AgentPanelDock 的浮層遮罩與入口鈕都在面板根節點外,只傳面板會漏);`portalContainer` = 並存定位框(本體在這裡置中);`maskContainer` = 並存的宿主(AppShell 的 `coexistence.maskContainer` prop;沒傳 = AppShell 的 `portalContainer` prop,再沒傳 = `document.body`;遮罩蓋整個宿主)—— 兩者範圍見下方「Dialog / Sheet / Popover 互動」。都是穩定參照;定位框第一次 commit 前是 `null`,一進頁就開著的對話框等它有值再渲染。命名:攤平會與 AppShell 自己的 `portalContainer` prop(Menu 浮層的目的地)同字不同義,所以包在 `coexistence` 下(`lib/overlay-coexistence.ts`、`CoexistenceMask` 既有用詞;外部 DS 沒有這個概念);要再保留別的節點(例:模擬瀏覽器工具列)就自己接在 `persistentElements()` 後面
-- 設計目的:給跳出 `<AppShellAside>` 預設 sub-component 框架的 consumer 用(rare),DS 預設仍建議走 `<AppShellAside>` slot
+**Contract**:必在 `<AppShell>` 子樹內 call,否則 throw。回傳:
+- `layout: 'primary-sidebar' | 'primary-header'`;`asideOpen: boolean`、`setAsideOpen: (open: boolean) => void`
+- `requestAside: (contentType?: string) => void` = 使用者主動要求 Right 顯示內容(§4)
+- `navigateFromAgent: () => void` = 使用者在 AI agent 裡點了導向 Main 的東西(§4 末條):和產品自己的導航放在同一個事件裡呼叫
+- `display: Record<'menu' | 'right' | 'agent', PanelDisplay>` = 各區此刻並排 / 浮層 / 暫藏 / 關閉(`layout-model.ts`)
+- `coexistence`(2026-11-28)= 有網址、要與 AI agent 並存的 `Dialog` / `FileViewer` 直接傳給同名參數的三個值(範圍見「Dialog / Sheet / Popover 互動」),都是穩定參照:
+  - `portalContainer: HTMLElement | null`(本體放的定位框;第一次 commit 前是 `null`,一進頁就開著的對話框等它有值再渲染)、`maskContainer: HTMLElement | null`(遮罩蓋的宿主)
+  - `persistentElements: () => Element[]` = AppShell 包住整個 `agent` 槽位的殼(浮層遮罩與入口鈕都在面板根節點外,只傳面板會漏);要再保留別的節點(例:模擬瀏覽器工具列)就接在它後面
 
 ---
 
 ## Layout mode(對齊 Mantine `layout` prop)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L115-L121))
 
-| Mode | Sidebar 位置 | Header 結構 | 適用情境 |
-|---|---|---|---|
-| **`primary-sidebar`**(預設)| 頂天立地 full-height(viewport 左側) | 1 層 = `header`(local toolbar 在 main col 頂)| header 只放當前頁的工具列(沒有跨頁 chrome)|
-| **`primary-header`** | globalHeader 下方 full-height(扣 globalHeader 高)| **2 層** = `globalHeader`(頂橫跨 viewport)+ `header`(local 在 main col 頂)| 需要跨頁 chrome(品牌 / 搜尋 / 帳號)橫跨頂部 |
+**怎麼選:看頁首屬於誰**。只放當前頁的東西(標題、麵包屑、這一頁的動作與篩選)→ `primary-sidebar`;另外要一條整個產品共用的(帳號、工作區切換、通知、跨頁搜尋、跨頁導覽)→ `primary-header`。跟工作區是一個還是多個無關:兩種版面都有放工作區切換的位置。
+
+| Mode | Sidebar 位置 | Header 結構 |
+|---|---|---|
+| **`primary-sidebar`**(預設)| 頂天立地 full-height(viewport 左側) | 1 層 = `header`(local toolbar 在 main col 頂)|
+| **`primary-header`** | globalHeader 下方 full-height(扣 globalHeader 高)| **2 層** = `globalHeader`(頂橫跨 viewport)+ `header`(local 在 main col 頂)|
 
 **Header 永遠是 horizontal strip,不延伸 vertical**(per 2026-05-19 user clarification)。
 
+**各樣東西的家**:品牌與工作區切換 →「WorkspaceBrand 放置 SSOT」;帳號 →「帳號入口(Account entry)放置 SSOT」;側欄開關 = 最上層那一列標頭的最左(`primary-sidebar` = `header`、`primary-header` = `globalHeader`,`sidebar.spec.md`「SidebarTrigger 位置(兩種 canonical pattern)」);麵包屑 = 兩種版面都在 `header`,不放跨頁共用的 `globalHeader`(長相見 `breadcrumb.spec.md`)。
+
 ### primary-header = primary-sidebar + 一條 global header
 
-`primary-header` mode = `primary-sidebar` mode 的所有東西 + **額外一條 global header 在頂**。`header` slot(local toolbar)**仍然存在**,只是上面多了 `globalHeader` slot(跨頁 chrome)—— 兩層 header:上層整個 app 共用(品牌 / 搜尋 / 帳號),下層屬於當前頁(標題 / breadcrumb / 頁面動作)。
-
-**常見誤解:「primary-header = header 取代 local toolbar」** — 錯;global header 是**加在 local toolbar 之上**,不是取代(上列三家全部同時保有兩層)。
-
-**API**:
-- `header` prop:**永遠** local page header(per page actions / breadcrumb / filter),兩 mode 都 render
-- `globalHeader` prop:**僅** `primary-header` mode render(account / workspace switcher / search / notifications)
-- `primary-sidebar` mode 傳 `globalHeader` 會被**忽略**(explicit ignore,not error)
+`primary-header` mode = `primary-sidebar` mode 的所有東西 + **額外一條 global header 在頂**。global header 是**加在 `header` 之上,不是取代它**:
+- `header` prop(當前頁):兩種版面都畫
+- `globalHeader` prop(跨頁共用):只有 `primary-header` 畫;`primary-sidebar` 傳了會被**忽略**(不報錯)
 
 ### WorkspaceBrand 放置 SSOT(2026-05-21 codify per user directive「globalHeader 存在時 sidebar 內 header 該拿掉」)
 
-| Mode | WorkspaceBrand 放置 | Sidebar 內 SidebarHeader | 為什麼 |
+| Mode | WorkspaceBrand 放置(工作區切換同處) | Sidebar 內 SidebarHeader | 為什麼 |
 |---|---|---|---|
 | `primary-sidebar` | **Sidebar 頂部**(`<SidebarHeader>` 內)| 有 — 放 WorkspaceBrand | 沒有 global header,workspace 自然在 sidebar 頂 |
-| `primary-header` | **globalHeader 左側**(`<GlobalHeader>` 左 slot,搭配 SidebarTrigger)| **無 / 空 SidebarHeader** | 品牌已在 globalHeader,sidebar 再放一次就重複(user 2026-05-21「globalHeader 存在時 sidebar 內 header 該拿掉」)|
+| `primary-header` | **globalHeader 左側**(搭配 SidebarTrigger)| **無 / 空 SidebarHeader** | 品牌已在 globalHeader,sidebar 再放一次就重複(user 2026-05-21「globalHeader 存在時 sidebar 內 header 該拿掉」)|
 
-**Rule:WorkspaceBrand 只能出現一次**(視覺 SSOT)。`primary-header` mode 重複放(同時在 globalHeader + SidebarHeader)= 視覺冗餘 + 跨產品識別混淆 → **禁止**。
+**Rule:WorkspaceBrand 只能出現一次**(視覺 SSOT)。`primary-header` mode 同時在 globalHeader + SidebarHeader 放 = 視覺冗餘 + 跨產品識別混淆 → **禁止**。
 
-**浮層精修(2026-06-18 立,2026-10-14 改條件)**:「只能出現一次」= **同一時間一次**。`primary-header` 的 Menu 浮層(Sheet,z-50)從視窗頂端起、**蓋住 globalHeader**(「版面規則」§9)→ 品牌看不到、浮層變孤兒 → 此時在浮層內補 `<SidebarHeader><WorkspaceBrand/>`(globalHeader 既被蓋住,仍「同一時間一次」,非重複),用**同一組 primitive**(style SSOT,與 primary-sidebar 外觀一致,非手刻對齊)。觸發條件 = **這一份 Menu 內容畫在浮層裡**(consumer 在 Sidebar 的 children 裡讀 `useSidebarSurface() === 'overlay'`,`../Sidebar/sidebar.spec.md`「同一份內容、畫兩份」):浮層開著時 children 畫兩份,被浮層蓋住的細列那一份**不補**(細列保留、版面不跳)。觸發條件的核准出處見「版面規則」§9 位置那一條(D:30 清單 #23)。Reference:`_demo-helpers.tsx` `AcmeSidebarHeader`。**禁止**:primary-header 同時 globalHeader + SidebarHeader 放 brand(那才是真重複)。
-
-**規則**:globalHeader 存在 → sidebar 內無 header(依本節標題 user 2026-05-21 指示)。
+**浮層精修(2026-06-18 立,2026-10-14 改條件)**:「只能出現一次」= **同一時間一次**。`primary-header` 的 Menu 浮層從視窗頂端起、**蓋住 globalHeader**(「版面規則」§9 位置那一條,核准出處同處),品牌與帳號都看不到 → **畫在浮層裡的那一份** Menu 內容補上浮層頂排:`<SidebarHeader>` 裡照桌面的左右位置放 `<WorkspaceBrand/>`(左)+ `flex-1` + `<AccountMenu/>`(右),用**同一組 primitive**、不手刻對齊。
+- 判斷 = 在 Sidebar 的 children 裡讀 `useSidebarSurface() === 'overlay'`(`../Sidebar/sidebar.spec.md`「同一份內容、畫兩份」);被浮層蓋住的細列那一份**不補**(版面不跳)。
+- 參考 `_demo-helpers.tsx` `AcmeSidebarHeader`。
 
 **Consumer 實作 pattern**:
 ```tsx
@@ -158,56 +181,26 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 ### 帳號入口(Account entry)放置 SSOT(2026-06-17 codify per user directive「primary-header 不該把個人設定放 sidebar footer,該放主標頭右側 avatar」)
 
-「帳號 / 個人設定入口」(目前使用者的 avatar,點開 = 帳號選單)放置同樣 **mode-dependent**,鏡像上方 WorkspaceBrand 規則:
+「帳號 / 個人設定入口」(目前使用者的 avatar,點開 = 帳號選單)放置同樣 **mode-dependent**:
 
 | Mode | 帳號入口放置 | Sidebar footer | 為什麼 |
 |---|---|---|---|
 | `primary-sidebar` | **Sidebar 底部**(`<SidebarFooter>` 內,當前使用者)| 有 — 放使用者 | 沒有 global header,帳號自然在 sidebar 底 |
-| `primary-header` | **globalHeader 右側**(trailing slot,品牌在左、帳號在右)| **無 / 空** | 帳號是整個 app 共用的入口,屬於跨頁 chrome(見下段)|
+| `primary-header` | **globalHeader 右側**(trailing slot,品牌在左、帳號在右)| **無 / 空** | 見下一行 |
 
-**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)。`primary-header` mode 同時放(globalHeader 右 + sidebar footer)= 視覺冗餘 + 入口混淆 → **禁止**;`primary-header` 的 sidebar **不放** user footer(與上方「globalHeader 存在 → sidebar 不重複 chrome 角色」同源邏輯)。
+**為什麼 primary-header 帳號入口在「右上」**:自己的帳號跟任何一頁的導覽無關,是整個 app 共用的入口,屬於跨頁 chrome;品牌在左、帳號在右。
 
-**機械強制(2026-07-30 codify per WM F9 layer 3「無機械攔」)**:consumer 層 `packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh`(GOV-CONSUMER-QUALITY-001,fork corpus 隨附)兩段互補 — (a) 既有 primary-header 段:檔內宣告 `layout="primary-header"` + `<SidebarFooter>` → BLOCK;(b) 帳號入口 duplicate 段:mode 字面不在檔內時,SidebarHeader block 帳號選單簽名(AccountMenu / DropdownMenuTrigger+Avatar+account 語彙)與 SidebarFooter user 區同檔並存 → BLOCK(escape `@account-entry-allow: <rationale>`)。story 層 early-warn = `story-baseline-registry.json#sidebar-handbuilt-account-trigger`。跨檔組合(layout 宣告與 sidebar 分檔)機械不可及 → 歸 `/product-ui-audit` judgment。
+**Rule:帳號入口只能出現一次**(視覺 SSOT,同 WorkspaceBrand)。`primary-header` mode 同時放(globalHeader 右 + sidebar footer)= 視覺冗餘 + 入口混淆 → **禁止**。
 
-**浮層精修(帳號入口,同上條件)**:Menu 浮層若蓋住 globalHeader(桌面帳號入口也在 globalHeader 右)→ **帳號入口鏡像桌面位置搬進浮層頂排右**:`<SidebarHeader>` 內放 `<WorkspaceBrand/>`(左)+ `flex-1` + `<AccountMenu/>`(右)= 把整條 globalHeader 原封搬進浮層頂排(SidebarHeader 即 ChromeHeader 基底,與 GlobalHeader 同 primitive → 帳號 avatar 24px + 右緣距 `--layout-space-loose` 由 construction 保證,**非手刻對齊**);**不在浮層底放 `<SidebarFooter>`**(primary-header 帳號家在 header 區,footer 是 primary-sidebar 慣例)。對齊 Material modal navigation drawer「account switcher 放 drawer header 區,footer 區放 settings/support 次要項」(<https://m3.material.io/components/navigation-drawer>)。觸發條件同上(這一份畫在浮層裡,`useSidebarSurface() === 'overlay'`)。Reference:`_demo-helpers.tsx` `AcmeSidebarHeader`。
+**浮層精修(帳號入口)**:條件與寫法同上方 WorkspaceBrand 那一條 —— 帳號放浮層頂排右,**不在浮層底放 `<SidebarFooter>`**(那是 primary-sidebar 的位置)。Material modal navigation drawer 也把帳號切換放抽屜頂、底部只放設定與支援這類次要項(<https://m3.material.io/components/navigation-drawer>)。
 
-**為什麼 primary-header 帳號入口在「右上」**:global header 是跨頁 chrome,品牌在左、帳號在右(左右對稱);「自己的帳號」跟任何一頁的 navigation 無關,所以放在 global chrome,不是 sidebar footer。
+**入口開什麼 = 帳號選單(`<DropdownMenu>`),不用 `ProfileCard`**:選單放「個人資料 / 設定 / 登出」,`DropdownMenuTrigger asChild` 包 avatar 作可聚焦的觸發點。ProfileCard 是看**別人**的人員卡(預設動作 Chat / 通話 = 聯絡某人),用在**自己**身上不對。
 
-**入口開什麼 = 帳號選單(`<DropdownMenu>`),不是 ProfileCard**:
-- 開「個人資料 / 設定 / 登出」navigation 選單。
-- **不用 `ProfileCard`**:ProfileCard 的預設動作(Chat / 通話)語義是「聯絡某人」,用在**自己**身上不對 — ProfileCard 是看**別人**的人員卡。自己的帳號入口 = 選單。
-- 消費既有 `components/DropdownMenu`(`DropdownMenuTrigger asChild` 包 avatar 作 focusable 觸發點)。
+**Avatar 尺寸 + 邊距**:`<Avatar size={24}>`,與左側品牌 avatar 同尺寸、不隨密度變(`../../patterns/header-canonical/header-canonical.spec.md` 4.5)。右側邊距由 ChromeHeader 的 `--layout-space-loose` 自然給(16px@md / 24px@lg),跟左側品牌對稱,**禁 hardcode margin**。
 
-**Avatar 尺寸 + 邊距**:帳號 avatar = `<Avatar size={24}>`(density-fixed,跟左側品牌 avatar 同尺寸),走 `../../patterns/header-canonical/header-canonical.spec.md` 4.5 chrome header avatar SSOT(brand + account 皆 24px raw Avatar、非 ItemAvatar)。右側邊距 = 作為 ChromeHeader 主內容區最後一個 child 自然繼承 `--layout-space-loose`(16px@md / 24px@lg),**與左側品牌 avatar 距 leadingRail 分割線的距離對稱**(ChromeHeader px-loose canonical 結構性保證,**禁 hardcode margin**)。
+**Reference implementation**:`../AccountMenu/account-menu.tsx`(公開元件)+ `_demo-helpers.tsx` `GlobalHeader`(右 slot 預設放 `<AccountMenu />`)。
 
-**Reference implementation**:`../AccountMenu/account-menu.tsx`(公開元件;2026-07-30 F9 自 `_demo-helpers.tsx` 升 public,demo `AccountMenu` 為綁示範資料的薄 wrapper 消費之)+ `_demo-helpers.tsx` `GlobalHeader`(右 slot 預設放 `<AccountMenu />`)。
-
-**真正的 distinguishing factor = Header scope(local toolbar vs global bar)**:
-- **Local toolbar 派**(當前頁 anchor / breadcrumb / page-level actions / filter / 該頁 specific 操作)→ `primary-sidebar`
-- **Global bar 派**(account avatar / workspace switcher / notifications / 跨頁 search / 跨頁導覽)→ `primary-header`
-
-**常見誤解:「multi-workspace 就必須 primary-header 派」** — workspace 多寡跟 layout 派別無相關性:workspace 切換放 sidebar 頂或 globalHeader 左都有位置(見「WorkspaceBrand 放置 SSOT」)。選 mode = 表態「Header 是 local 還是 global」,**不是**「workspace 是 single 還是 multi」。
-
-**Sidebar toggle 按鈕位置**(消費既有 `sidebar.spec.md`「SidebarTrigger 位置(兩種 canonical pattern)」段,**不發明新 toggle**):
-
-| Mode | 對應 Sidebar pattern | Toggle 位置 |
-|---|---|---|
-| `primary-sidebar` | `sidebar.spec.md` Pattern A(無 global top bar) | 主內容 header 最左 |
-| `primary-header` | `sidebar.spec.md` Pattern B(有 global top bar) | global top bar 最左 |
-
-**唯一 invariant**(`sidebar.spec.md`「SidebarTrigger 位置」段既有):trigger 必在 sidebar 任何 state(offcanvas / icon / expanded)下都可見 — 收合後 sidebar 不見了,toggle 不可能留在 sidebar 內(會跟著消失)。兩 mode 結論都落在 **Header 最左**,只是該 Header 是 local toolbar(Pattern A)還是 global bar(Pattern B)。Consumer 直接 `<SidebarTrigger />` 塞 Header 最左,AppShell 不 wrap / 不發明。
-
-**層級語意差異**:`primary-sidebar` 的 Header scope = local(當前頁);`primary-header` 的 Header scope = global(整 app)。兩者是不同 product 角色,**不互通**。Consumer 選 mode = 表態 product 是哪派。
-
-**Workspace switcher 預設位置**:
-- `primary-sidebar`:sidebar 頂部(與 WorkspaceBrand 同處)
-- `primary-header`:header 左側(與 WorkspaceBrand 同處,見「WorkspaceBrand 放置 SSOT」)
-
-**Breadcrumb 預設位置**:
-- `primary-sidebar`:Header 內(當前頁 anchor;這裡的 header 本身就是 local)
-- `primary-header`:Main 頂(globalHeader 是跨頁 chrome,不放單頁路徑)
-
-兩者都消費既有 `breadcrumb.spec.md` 視覺 canonical,只是 placement 不同。
+**機械強制**:同一個檔裡重複由 `packages/design-system/ds-canonical/hooks/check_consumer_code_quality.sh` 擋(宣告 `layout="primary-header"` 又有 `<SidebarFooter>`;或 SidebarHeader 與 SidebarFooter 都有帳號入口;例外標 `@account-entry-allow: <rationale>`),範例另有 `story-baseline-registry.json#sidebar-handbuilt-account-trigger`。版面宣告與側欄分在兩個檔時機械看不到 → 由 `/product-ui-audit` 人判。
 
 ---
 
@@ -230,7 +223,8 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 - 三值皆正數、最小 ≤ 初始 ≤ 最大;同一內容類型的不同資料共用設定(U:6);不合法時開發階段報錯(AI 推導)。DS 不再硬夾任何寬度,產品設的值為準。
 - Main 最小寬由產品給(U:5 只寫「始終保留最小寬度」,沒寫值誰給 → AI 建議:必填、DS 不替產品挑預設;user 兩個例子都用 600,U:13、U:35)。
 - 「視窗寬度」= 視窗內可供 App 排版的寬度(U:7)= AppShell 根節點**看得到**的寬(ResizeObserver 量,不量 `window`;不含水平捲出去的部分,U:27)—— 量法是 AI 推導。
-- 產品沒設時的 DS 預設(沿用既有值,AI 建議):AI agent 360 / 400 / 640(`AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX`)、Right panel 240 / 320 / 640(最小 = `app-shell.tsx` 的常數 `PANEL_WIDTH_MIN_DEFAULT`,與 Menu 同一個;初始 / 最大 = `app-shell.tsx` `ASIDE_WIDTH_DEFAULT / MAX`)、Menu 最小 240 / 初始 240(`PANEL_WIDTH_MIN_DEFAULT` / `--sidebar-width`,出處見 `../Sidebar/sidebar.spec.md`「尺寸規範」);Menu 最大 DS 沒有既有值 → 產品必給。最小寬是常數、不開 token:只有 AppShell 在讀、不隨密度變,不符合開 token 的條件(`../../tokens/token-system.spec.md` 第 0 題;AI 依第 0 題做的工程收斂)。
+- 產品沒設時的 DS 預設(最小 / 初始 / 最大;沿用既有值,AI 建議):AI agent 360 / 400 / 640(`AGENT_PANEL_WIDTH_MIN / DEFAULT / MAX`);Right panel 240 / 320 / 640(`app-shell.tsx` 的 `PANEL_WIDTH_MIN_DEFAULT`、`ASIDE_WIDTH_DEFAULT / MAX`);Menu 240 / 240 / **產品必給**(`PANEL_WIDTH_MIN_DEFAULT` / `--sidebar-width`;DS 沒有既有的最大值;`../Sidebar/sidebar.spec.md`「尺寸規範」)。
+- **240 只住 `../../lib/content-block-width.ts` 一處**(BL-724):它是 Menu、Right panel 的預設最小寬,也是 `../Columns/columns.spec.md` 每塊的下限,三處要一起變,所以要一個全系統看得到的名字(`../../tokens/token-system.spec.md` 第 0 題 (a));讀它的都是 JS、沒有 CSS,所以是 TS 常數、不另開 CSS 變數(開了 = 兩個住所)。不隨密度變、產品不讀不寫【AI 推導 2026-12-19】。
 
 ### 2. 開關紀錄、顯示方式、寬度紀錄分開管
 
@@ -252,7 +246,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 - Menu 暫藏時按開關(或 ⌘B)→ 左側浮層;已開啟的面板重新放得下 → 恢復並排(U:26)。Menu 並排時按開關 → 關閉(U:9)。
 - Menu 原本**關閉**、放不下時按一下開關 → **直接出左側浮層**(開關紀錄 = 開),不先變成看不到的暫藏、要再按第二次(AI 建議,D:25 核准)。
-- Menu 浮層開著時再按開關、按 Esc 或點浮層外 → **收回暫藏**,開關紀錄仍是開;之後放得下自己回來並排(AI 建議,D:26 核准;與 2026-10-14 前的 Sidebar 窄版抽屜(已隨 768 斷點退場)「開收另外存、不動開關紀錄」同一個做法)。
+- Menu 浮層開著時再按開關、按 Esc 或點浮層外 → **收回暫藏**,開關紀錄仍是開;之後放得下自己回來並排(AI 建議,D:26 核准)。
 - AI agent 何時變浮層是當下算出來的,不是門檻:Main 600 + AI agent 最小 360 → 960;多開最小 250 的 Right → 1210;AI agent 最小改 350 → 950。768 / 960 / 1280 固定門檻全部退場(U:21 只看最小寬,本來就沒有門檻;user U:84 問句「這個門檻難道不用拿掉嗎？」;清單 D:30)。
 - **知情**(AI 推導,判定表 A7):沒細列時視窗 1050–1199、三個都開 → AI agent 先變浮層讓出空間,Menu 反而回來並排(U:26);這時 AI agent 浮層讓底下不能操作(第 9 點),Menu 看得到、要等 AI agent 關掉才能點。
 
@@ -261,7 +255,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 使用者**主動要求** Right panel 顯示內容(打開它,或切換它目前顯示的內容)時,Main 最小寬 + Right panel「新內容」最小寬 + 已開啟 AI agent 的最小寬(+ 細列,第 6 點;不含 Menu 的最小寬,U:12 只列這三區)合計超過視窗寬 → 關閉 AI agent(U:12、U:15;判定表 U1、U23)。例:視窗 1100,最小 600 / 300 / 300,合計 1200 → 關閉(U:13)。
 - 主動要求 = 開關鈕、⌘.、使用者切換 Right 的內容;內容自己更新不算(U:11;判定表 U24)。AI agent 並排或浮層,開著就算(U:16 浮層「不關閉」= 仍開著)。接法(工程決定):Right 從關變開一律算要求(已關閉的面板不會自動重開,U:11);開著時使用者要看別的內容 → 同一個事件裡呼叫 `useAppShell().requestAside(內容類型)`(同類型換一筆資料也算,省略參數);`<AppShellAside contentType>` 換了卻沒有對應的 `requestAside` = 內容自己變,不連帶關閉。
 - 只開 AI agent、或只是視窗變窄 → 什麼都不關;兩者原本並排、只因視窗縮小 → AI agent 改右側浮層(U:16)。
-- 「唯一會連帶關閉其他面板」指**面板之間**;AI agent 浮層時從 agent 導向 Main 而自己收起,不在此列(AI 建議,D:23 核准;規則住 `../AgentPanel/agent-panel.spec.md`「浮層時從代理導向 Main」)。接法(工程決定):AI agent 裡導向 Main 的連結 / 按鈕在同一個事件裡呼叫 `useAppShell().navigateFromAgent()` —— 浮層時收起 AI agent、焦點在它裡面時回 `#app-shell-main`(目標是 modal 時 Dialog 自己聚焦,AppShell 不搶);並排時不動。示範:展示「四區版面」「任務助理放不下時 — 右側浮層」裡 AI agent 回覆中的「Active sprint」連結;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S21(浮層收起)、S22(並排不動)。
+- 「唯一會連帶關閉其他面板」指**面板之間**;AI agent 浮層時從 agent 導向 Main 而自己收起,不在此列(AI 建議,D:23 核准;規則住 `../AgentPanel/agent-panel.spec.md`「浮層時從代理導向 Main」)。接法(工程決定):AI agent 裡導向 Main 的連結 / 按鈕在同一個事件裡呼叫 `useAppShell().navigateFromAgent()` —— 浮層時收起 AI agent、焦點在它裡面時回 `#app-shell-main`(目標是 modal 時 Dialog 自己聚焦,AppShell 不搶);並排時不動。示範:展示「四區版面 — 議題追蹤 + 詳情 + 任務助理」裡 AI agent 回覆中的「Active sprint」連結(縮窄視窗,AI agent 就變成浮層);機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S21(浮層收起)、S22(並排不動)。
 - 結果(AI 推導,判定表 P2 窮舉):要求 Right 之後 AI agent 只會並排或被關,**不會變成蓋住 Right 的浮層**。
 
 ### 5. 可拉上限(並排面板)
@@ -274,9 +268,10 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 有細列 = 消費者選 `collapsible="icon"`(`../Sidebar/sidebar.spec.md`「Collapsible」);沒選 = 細列寬 0,以下全部退回 U 原文。以下是 AI 建議、D:24 核准(依 user U:82 的問句方向):
 - 有細列時,Menu 最少看得到的就是細列,再窄也不消失(U:27 只寫水平捲動,沒有「窄就拿掉」)。
-- 可拉上限與水平捲動判斷:Menu **並排**時展開的 Menu 取代細列的位置,細列不另扣(扣的是 Menu 最小寬)→ U:35-50 的數字一個都不變;Menu **關閉 / 暫藏 / 浮層**時,細列像 Main 最小寬一樣先扣。例:1600、Menu 關閉、細列 48 → Right 上限 426、AI agent 526(48 + 426 + 526 + 600 = 1600);細列 68(寬鬆密度 × 側欄 size lg)→ 416 / 516;細列 64(寬鬆密度 × 側欄 size sm / md)→ 418 / 518(數字由版面模型實跑)。
-- 排 Right 與 AI agent、第 4 點的合計:**不論 Menu 此刻是否並排,細列一律先扣**(D:24「「要求 Right panel 時關閉 AI agent」的合計都要扣細列」;Menu 排在最後、之後可能被暫藏而只剩細列,所以排前兩者時 Menu 最少就佔細列 —— 這不是「另扣」,Menu 並排時是展開的 Menu 取代細列)。只在 Menu 沒並排時才扣的話,要求 Right 之後 AI agent 會變成蓋住 Right 的浮層(AI 推導,判定表 D17、P2)。
-- 細列寬來自 token 公式 `--sidebar-width-icon`(標準密度 48 / 寬鬆密度 64;側欄 `size="lg"` 時各多 4 = 52 / 68,`../Sidebar/sidebar.spec.md`「尺寸規範」),不能拖、不是面板;程式量實際寬,不寫死 48。側欄的 size 是在 `SidebarProvider` 那一層算進細列寬的,所以 **`SidebarProvider` 要包在 `<AppShell>` 外面**(本元件每一則範例都是這樣包;`<Sidebar>` 與標頭的開關鈕都要讀它的 context,實務上也只能這樣包)—— 包在裡面的話 AppShell 量不到 size 那一份,`size="lg"` 時版面會少算 4px(AI 由程式推導,2026-11-13;同日實量:`size="lg"` 時 `SidebarProvider` 外面讀到的細列寬是 48 / 64、裡面是 52 / 68)。「AppShell 自己量到的細列寬 = 側欄收合後的實際寬」由 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 的 R8c 在「狀態行為」那一則上量(兩種密度 × size md / lg)。有細列時暫藏與關閉長得一樣(都只剩細列),差別只在放得下時暫藏的會自己回來(U:26)、關閉的不會(U:11)。
+- 可拉上限與水平捲動判斷:Menu **並排**時展開的 Menu 取代細列的位置,細列不另扣(扣的是 Menu 最小寬)→ U:35-50 的數字一個都不變;Menu **關閉 / 暫藏 / 浮層**時,細列像 Main 最小寬一樣先扣(例:1600、Menu 關閉、細列 48 → 48 + 426 + 526 + 600 = 1600,§11)。
+- 排 Right 與 AI agent、第 4 點的合計:**不論 Menu 此刻是否並排,細列一律先扣**(D:24「「要求 Right panel 時關閉 AI agent」的合計都要扣細列」)—— Menu 排在最後、之後可能被暫藏而只剩細列;只在 Menu 沒並排時才扣的話,要求 Right 之後 AI agent 會變成蓋住 Right 的浮層(AI 推導,判定表 D17、P2)。
+- 細列寬 = `--sidebar-width-icon`(標準密度 48 / 寬鬆密度 64;側欄 `size="lg"` 時各多 4 = 52 / 68,`../Sidebar/sidebar.spec.md`「尺寸規範」),不能拖、不是面板;程式量實際寬,不寫死 48。側欄的 size 在 `SidebarProvider` 那一層算進去,所以 **`SidebarProvider` 要包在 `<AppShell>` 外面** —— 包在裡面的話 AppShell 量不到 size 那一份,`size="lg"` 時版面會少算 4px(AI 由程式推導,2026-11-13)。執行期沒有警告,只有閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R8c 在 DS 自己的範例上量「AppShell 自己量到的細列寬 = 側欄收合後的實際寬」。
+- 有細列時暫藏與關閉長得一樣(都只剩細列),差別只在放得下時暫藏的會自己回來(U:26)、關閉的不會(U:11)。
 - 世界級同一個算法(細列是收起來的 Menu、展開時不是「細列 + 展開寬」):Carbon UI Shell 收起讓出 48px、展開改讓 256px(<https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/ui-shell/content/_content.scss>);Material `ModalWideNavigationRail` 展開成浮層時「Keep this rail even when expanded so that screen layout doesn't change」(<https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt>)([來源](https://github.com/androidx/androidx/blob/7c22902f7b511e1f475ee4389824090fe417cd75/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/WideNavigationRail.kt#L767)、[來源](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/ui-shell/content/_content.scss#L28-L32))。
 
 ### 7. 寬度紀錄與實際顯示
@@ -290,7 +285,7 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 ### 8. 水平捲動
 
-Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。
+Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各自維持最小寬,**整個殼水平捲動**;捲動延伸出的空間**不**增加判斷並排時的可用寬(U:27)。Main 永遠不被壓到最小寬以下(U:5)。殼**裡面**並排的幾塊放不下時換到下一列,另住 `../Columns/columns.spec.md`(BL-724;看那一區自己的寬,本節只管四區)。
 - 捲動住在 AppShell 根節點裡唯一一層捲動容器(水平可捲、垂直不捲;根節點本身不捲,是浮層與遮罩的定位基準);body 不捲;垂直捲動照舊在各區自己裡面 —— 不會出現兩條垂直捲軸(AI 推導,見下方「Main slot」捲動歸屬)。浮層與遮罩釘在看得到的視窗範圍,不跟著捲走(AI 推導:浮層上限以視窗寬計,U:59)。
 - **使用者要求的 Right 一定端到眼前**(AI 推導,依原則 D:31;user 規格沒寫):Right 放不下仍並排,殼水平捲時新開的 Right 可能落在看得到的範圍右邊、只露出一截(連 × 都看不到)。所以使用者**主動要求** Right 顯示內容(打開它、`requestAside`;第 4 點)之後,若它沒有整個在看得到的範圍裡,AppShell 把自己的捲動容器捲到 Right 整個看得到(右緣對齊看得到的右緣;只捲 AppShell 的捲動容器,不連帶捲頁面)。視窗變化、內容自己變不算要求,不捲。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S19(800、只開 Menu,按「顯示詳情」→ Right 右緣 ≤ 視窗右緣)。
 - **消費者指引**(user D:8 原話「消費者在設定各個元素的最小寬度時,其實應該盡量設定得讓水平捲軸在 desktop web 幾乎不會出現」):照本節規則,只有「Right 放不下仍並排」與「視窗比 Main 最小寬(+ 細列)還窄」兩種情況會捲(AI agent、Menu 放不下時變浮層或暫藏,不會撐出捲動),所以只要 **Main 最小寬 + 細列寬 + 每一種 Right 內容的最小寬 ≤ 產品要支援的最窄 desktop 版面寬**,就不會捲(AI 由規則推導)。例:user 例子 Main 600 + Right 250 → 版面寬 < 850 才會捲。
@@ -299,11 +294,13 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 
 - 浮層獨立計算寬度、**不佔並排空間**(U:53);可拖曳調寬,另一側至少保留 48px(U:55)= `--layout-space-viewport-inset`(`../../tokens/layoutSpace/layoutSpace.spec.md`,與 Dialog 同一顆,不新造)。
 - 可拖範圍:最小寬 ~ min(設定最大寬, 視窗寬 − 48)(U:56-59)。視窗 − 48 連最小寬都放不下 → 優先保留留白,暫時顯示「視窗 − 48」、不改紀錄;例:視窗 320、最小 300 → 272(U:61-62)。此時把手照常顯示、拖不動(AI 推導:U:55 浮層可拖 → 把手照常;U:56-61 的範圍只剩一個值 → 拖不動)。
-- 位置(規格沒寫,沿用 DS 既有):AI agent 浮層貼右、上下貼齊 AppShell 根節點(沿用 2026-10-14 前「上下右貼齊容器」,容器 = 根節點;`primary-header` 時也蓋住 globalHeader),入口鈕的家在根節點右下(AI 推導)。Menu 浮層從版面左緣開始、蓋住細列(DS 的細列就是收起來的 Menu,圖示中心不跳;浮層與被蓋住的細列畫的是同一份 Menu 內容,兩份共用選取與群組展開狀態 —— `../Sidebar/sidebar.spec.md`「同一份內容、畫兩份」,機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S20);垂直方向沿用 Sidebar 現行的 Sheet 抽屜 —— 從視窗頂端起,`primary-header` 時**蓋住 globalHeader**,品牌與帳號照上方兩條「浮層精修」鏡像進浮層頂排(user 以 D:10 核准的 D:30 舊設計清單 #23 / #111:觸發條件改成「Menu 是浮層」,規則內容不變)。開關(Pattern A 在 Main 頁首最左、Pattern B 在 globalHeader 最左)會被 Menu 浮層蓋住 —— 收回用 Esc、點浮層外或 ⌘B。
+- 位置(規格沒寫,沿用 DS 既有):
+  - AI agent 浮層貼右、上下貼齊 AppShell 根節點(`primary-header` 時也蓋住 globalHeader),入口鈕的家在根節點右下(AI 推導)。
+  - Menu 浮層從版面左緣開始、蓋住細列(圖示中心不跳;浮層與被蓋住的細列畫的是同一份 Menu 內容 —— `../Sidebar/sidebar.spec.md`「同一份內容、畫兩份」,機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S20);垂直方向從視窗頂端起,`primary-header` 時**蓋住 globalHeader**,品牌與帳號照上方兩條「浮層精修」補進浮層頂排(user 以 D:10 核准的 D:30 舊設計清單 #23 / #111)。開關會被它蓋住 —— 收回用 Esc、點浮層外或 ⌘B。
 - 遮罩與關閉(規格沒寫,沿用 DS 既有):AI agent 浮層底下鋪遮罩(與並存遮罩同一支元件,層級自成一列 `z-[42]`)、**蓋住面板以外的一切 —— 含並存 modal 與 AppShell 外的 App Bar**(user 2026-09-16「且此時該agent panel底下會有滿版的遮罩」;2026-12-03 對「要不要連並存 modal 也一起蓋住」答「照你建議，目前應該只有螢幕太小的情況會收到影響，對嗎？」,BL-218)、點遮罩關閉 AI agent(並存 modal 留著)、底下其餘區域不可操作(`../AgentPanel/agent-panel.spec.md`「遮罩」);Menu 浮層沿用 Sidebar 現行的 Sheet 承載,點外面或 Esc 收回暫藏(第 3 點)。
 - 底色(沿用 DS 既有):兩種浮層都是遮蓋型浮層,底色 = `--surface-raised`(`../../tokens/color/semantic.css`:`--surface` 是非遮蓋型容器色,深色模式半透明;Sheet 預設、AI agent 浮層同一組)。機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs`(深色模式量浮層底色 alpha = 1)。
 - **疊在 AI agent 浮層上面的層照樣能操作**(AI 推導,依 D:27 與層級表):AI agent 浮層讓底下的宿主不能操作(遮罩 + inert),但「底下」只指層級表上比它低的 —— 視窗變窄、AI agent 變浮層的那一刻已經開著的 Menu 浮層、確認框(第 7 列 `z-50`)畫在它上面,不是被蓋住的宿主,照樣可點、可聚焦。並存 modal(第 4 列 `z-40`)照舊在它與它的遮罩(第 5 列 `z-[42]`)底下、暫時不能操作。判定住 `../AgentPanel/agent-panel.tsx` `openLayersAbove`;機械閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` S17、S18。
-- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊,`../Dialog/dialog.spec.md` 確認框可疊在 Dialog 上)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列;同一列時後掛上的在上。D:27 括號「後開的在上」是 AI 整理時對層級表的簡述(AI 原提案是「照 DS 現有層級」,D:30 清單保留項 K3 寫明 Menu 浮層 z-50 蓋在 AI agent 浮層上):AppShell 裡兩者並存時,AI agent 一定先開著(並排或浮層),Menu 浮層後叫出(AI agent 浮層讓底下不能點、只剩 ⌘B;Menu 浮層是 modal Sheet,開著時點不到 AI agent 入口鈕,AI agent 也沒有快捷鍵),所以後開的 Menu 浮層在上,兩種說法結果相同;若產品在 Menu 浮層開著時用程式打開 AI agent,照層級表 Menu 浮層仍在上(AI 推導)。
+- **浮層可以同時存在多個**,沒有「同時只能一個」(user U:81 問句;AI 建議,D:27 核准;DS 本來就允許疊、不限層數,`../Dialog/dialog.spec.md`「疊層」)。誰在上面照 `../../tokens/elevation/elevation.spec.md`「疊放順序」:AI agent 浮層第 6 列、Menu 浮層(Sheet)第 7 列 → 不論誰先開,Menu 浮層都在上(D:30 清單 K3;AI 推導);同一列時後掛上的在上。
 
 ### 10. 鍵盤、焦點、展開狀態
 
@@ -342,41 +339,36 @@ Main 與已決定並排面板的最小寬(+ 細列)合計超過視窗寬 → 各
 
 ### 12. 不能用在 AppShell 的
 
-- ❌ Menu 用 `collapsible="none"`(U:4「皆為可開關」;AI 建議,D:28 核准:AppShell 裡開發時警告;Sidebar 元件本身的 `none` 這次不刪)。
+- ❌ Menu 用 `collapsible="none"`(U:4「皆為可開關」;AI 建議,D:28 核准:AppShell 裡開發時警告;單獨使用的 Sidebar 仍可用)。
 - ❌ 依固定視窗寬切換形態(768 / 960 / 1280)、Right panel 窄版 Sheet、AI agent「容器 − 48、不能拖」的蓋板、「面板 ≤ 視窗 50% / 舞台 3/5 / 容器 3/8」比例上限(D:30;全部被本節取代)。
 
 ### Right panel(`<AppShellAside>`)
 
 - 只有並排一種形態(第 3 點)。`primary-sidebar`:右側頂天立地(同 Sidebar 對稱);`primary-header`:在 Header 下方(不 underlap header,跟 sidebar 同高)。
-- 寬度 = 內容類型的最小 / 初始 / 最大(第 1 點),可拖寬(左緣 `ResizeHandle`)。`title` 必填 → `<aside aria-label>`。
-- 標頭:標題 + 右側操作(`actions`)+ ×,可多一列分頁(`tabsSlot`);能力與 Sheet / 對話框等價(上方「Aside 標頭」)。
-- **Scroll ownership**:Aside 自帶 scroll(body 包 `<ScrollArea>` primitive + `min-h-0`,per Atlassian Layout 慣例 <https://atlassian.design/components/navigation-system>),body 不捲。
-- 開啟者不在了(焦點還原時)→ 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。
+- 參數(標題、寬度、分頁、右側操作、底部區、body 內距)見「API skeleton」;可拖寬(左緣 `ResizeHandle`)。
+- **Scroll ownership**:body 包 `<ScrollArea>` + `min-h-0`,自己捲;整頁不捲(「Main slot」同名條)。
+- 收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。
 
 ---
 
 ## Main slot
 
-**`<main>` landmark + padding=0**。AppShell.Main 是空殼 layout primitive,**不發明任何內距規則**。
+**`<main>` landmark + padding=0**。AppShell.Main 是空殼 layout primitive,**不發明任何內距規則**;強制加會跟 DataTable、自帶內距的清單衝突。
 
-Main 內塞什麼(table / field / card / page header / list)由產品決定 —— DS 不定義 dashboard 的卡片 / 內容框架,也不規定一定用 `DescriptionList`(user 2026-11-06 原話:「dashboard總覽沒用card只是因為card的內容很彈性，我們不想定義來框架住消費者，也沒有要強迫消費者一定要使用description list,甚至其實dashboard 沒有消費者的客製化反而無法有效利用版面」);DS 只管它們的 layout + spacing → **完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**:
-- 規則 1:水平 padding(3 patterns 並存 — bounded surface 自帶 / 純 layout 父層管 / list item 自帶)
-- 規則 2:頂部(Header → 第一個元素的 gap)
-- 規則 3:元素間 gap(只看親疏)
-- 規則 4:底部(Main 高度撐滿 → 最後是一般元素時底部 `bottom` 48;有框區塊 `loose`、無框清單 0)
-- 規則 6:Chrome 表面水平 padding 統一 `loose`
+Main 內塞什麼(table / field / card / page header / list)由產品決定 —— DS 不定義 dashboard 的卡片 / 內容框架,也不規定一定用 `DescriptionList`(user 2026-11-06 原話:「dashboard總覽沒用card只是因為card的內容很彈性，我們不想定義來框架住消費者，也沒有要強迫消費者一定要使用description list,甚至其實dashboard 沒有消費者的客製化反而無法有效利用版面」);DS 只管它們的 layout + spacing → **完全遵循 `layoutSpace.spec.md` 既有 6 條規則 + 親疏 3 級**。左右內距誰給(規則 1):
+- 自帶 `px-loose` 的頁首 → 直接放
+- 自己不留左右的內容(Card / Panel、DataTable)→ 外面包一層 `<div className="px-[var(--layout-space-loose)]">`
+- 不包容器的清單(`.map()` 直接排)→ 每一項自帶 `px-loose`
 
-**主區只有一塊內容時,不在主區重複放標題與說明**:頁面標頭(`PageHeader` / ChromeHeader 的標題)已經說明這頁是什麼時,主區不再放區段標題 + 說明,內容直接接在標頭下 —— 例:整頁一張 DataTable → 標頭 → 表格 `loose`(規則 2 bounded region)、左右 `loose`(規則 1)、表格 → 主區底 `loose`(規則 4 第 2 列),表格用 `aria-label` 命名。出處:user 2026-11-11 在 Insights 頁(當時表格上方有區段標題 + 一句說明)留言(逐字):「標題距離上方標頭和描述距離下方表格的距離都是一樣的？按照layout space設計原則都是tight? 此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」。主區有兩塊以上並列內容時,各塊才有自己的標題(用來分出哪塊是哪塊;塊與塊之間照 `layoutSpace.spec.md` 規則 3「組 ↔ 組」;各塊的標題 → 自己的內容照同檔規則 3「標題區 → 內容」的三題)【AI 推導】。標頭的字要說得出那塊內容,側欄選中項的字 = 標頭的字(規則住 `../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」,本段不重述)。範例:AppShell `_demo-helpers.tsx` ActiveSprintView、Sidebar 展示的主區、範本 `apps/template/src/App.tsx` DashboardPage(= `ds-canonical/templates/dashboard-app.tsx`);閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(這幾處登記的第一個內容 = bounded,主區若又放回標題,角色變 element → 紅)+ `scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs`(Sidebar 展示每一步主區都不得有區段標題)。
+**主區只有一塊內容時,不在主區重複放標題與說明**:頁首的標題已經說明這頁是什麼,內容直接接在標頭下。
+- 例:整頁一張 DataTable → 標頭 → 表格 `loose`(規則 2 bounded region)、左右 `loose`(規則 1)、表格 → 主區底 `loose`(規則 4 第 2 列),表格用 `aria-label` 命名。
+- 說明裡有頁首講不到的資訊(統計口徑、資料更新時間)→ 只留那一句,放在那塊內容上方、不重複標題【AI 推導】。
+- 兩塊以上並列時各塊才有自己的標題(用來分出哪塊是哪塊),距離照 `layoutSpace.spec.md` 規則 3:一個標題配一個有框的東西(圖卡、表格)= 「標題塊」,標題在框外正上方、塊與塊之間 `loose`(標題已經畫在卡片裡的,框外不再放);一塊裡有好幾個東西 → 「標題區 → 內容」與「組 ↔ 組」【AI 推導】。
+- 標頭的字要說得出那塊內容,側欄選中項的字 = 標頭的字(規則住 `../Sidebar/sidebar.spec.md`「選中項的字 = 那一頁標頭的字」)。
+- 出處:user 2026-11-11 在 Insights 頁(當時表格上方有區段標題 + 一句說明)留言(逐字):「標題距離上方標頭和描述距離下方表格的距離都是一樣的？按照layout space設計原則都是tight? 此外我覺得其實大部分的情境根本不用在主內容區又放上標題和描述，因為通常的情境是標頭的標題就可以完整表示這個頁面要幹嘛了吧」。
+- 範例:AppShell `_demo-helpers.tsx` ActiveSprintView、Sidebar 展示的主區、範本 `apps/template/src/App.tsx` DashboardPage(= `ds-canonical/templates/dashboard-app.tsx`);閘 `scripts/gates/browser/header-first-gap-invariant.mjs`(第一個內容要是有框的那一塊)+ `scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs`(Sidebar 展示每一步主區都不得有區段標題)。
 
-**整頁 404 / 403**:打開的那一頁不存在或沒有權限看時,主內容區只放一個 Empty、貼上方(照 `../Empty/empty.spec.md`「垂直定位」無框那一列;主內容區只放它時 DS 自動擺、不傳 `placement`,2026-12-12 BL-392),導覽照常(不建元件 = user 2026-11-26 第六輪決策卡 C22 選 A,選項原文(逐字)「A:不建元件;Empty 可用在整頁 + AppShell 範例,狀態置中」;其中 AI 寫的「狀態置中」由 user 2026-11-28 選研究頁的甲取代)。組法(h1、動作、位置、本頁標頭)只住 `../Empty/empty.spec.md`「整頁狀態」,本段不重述;範例:展示「整頁 404 — 打開已刪除的專案連結」「整頁 403 — 沒有權限的私人專案」。
-
-**禁止**:AppShell.Main 強制 padding(會跟內部 DataTable / naked list 衝突 + 違反規則 1B「純 layout primitive 無邊界 → 父層管」)。
-
-**Consumer examples**(per codex Layer B 建議補):
-- Page header(`<DashboardHeader>` 類自帶 `px-loose` chrome)→ 直接 mount(規則 1A)
-- Card / Panel(自帶 border + bg)→ wrap consumer 自加 `px-loose` 父層(規則 1B)
-- DataTable(naked structure)→ consumer wrap `<div className="px-[var(--layout-space-loose)]">` 父層管(規則 1B)
-- naked list(`.map()` 不包 wrapper)→ 每 item 自帶 `px-loose`(規則 1C)
+**整頁 404 / 403 / 載入失敗**:打開的那一頁不存在、沒有權限看、或整頁都載入不出來時,主內容區只放一個 Empty、貼上方(不傳 `placement`),導覽照常。組法(h1、動作、圖示、位置、本頁標頭)與出處只住 `../Empty/empty.spec.md`「整頁狀態」;範例:展示「整頁打不開 — 已刪除、沒有權限或載入失敗」(三種原因用控制項切換)。
 
 **Scroll ownership**(per Atlassian Layout 慣例 <https://atlassian.design/components/navigation-system>):
 - 垂直:Main 自帶 scroll(`overflow-y: auto` + `min-h-0`),Right panel / Menu / AI agent 各自帶 scroll;AppShell 根節點垂直不捲
@@ -387,10 +379,13 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 ## Dialog / Sheet / Popover 互動(per user Q7 — 不是 AppShell scope)
 
-- 所有 modal overlay(Dialog / Sheet / Popover / HoverCard)消費既有 `overlay-surface.spec.md` SSOT
-- Mask 蓋整個 AppShell(包含 sidebar + header + aside + main)
-- **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,兩個範圍出處不同:(1) **遮罩範圍 = 整個宿主**(既有規格推得:`../Dialog/dialog.spec.md`「並存」段「由來」「它對宿主其餘部分仍然是 modal」、同段「遮罩」那條:`fixed inset-0` 的遮罩,在每個常駐節點的位置挖洞;…洞外點下去是「外部點擊」→ 關閉(modal 語意)。「宿主要被遮,只有保留節點挖洞」只在 `../Dialog/dialog.tsx` DialogContent 裡 `DialogPortal` 開頭的程式註解,不是規格原文;宿主 = 整頁,含 AppShell 外的平台 App Bar —— 下游擁有者原話「要蓋過 app bar」是消費者需求證據):遮罩蓋 `coexistence.maskContainer`(並存的宿主;App Bar 在 AppShell 左側時用上方 `coexistence` prop 指定)、只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。遮罩分兩段畫(2026-11-29 起;`../Dialog/dialog.spec.md`「並存」`maskContainer`):定位框裡那段跟本體同一個疊放脈絡、在本體之下;定位框以外的宿主由宿主那一層的另一段蓋 —— 所以 Menu 浮層容器帶 transform(自成疊放脈絡)時本體仍在遮罩之上,AI agent 浮層、Menu 浮層、Toast、Tooltip 與本體的上下照舊【AI 推導,閘 AS 段「左側 App Bar」量】。(2) **置中範圍 = 並存定位框**【AI 推導:由 v14 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」(`governance/planning/2026-09-06-agent-principles-v14.md`)與 AgentPanel 示範的「舞台 = 宿主區(容器 − 面板)」推出;上線前先給 user 看預覽】:本體傳到 `coexistence.portalContainer` = AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(浮層 / 暫藏 / 關閉 = 全寬);定位框住在水平捲動容器外、釘在看得到的範圍(殼水平捲時不跑)、帶 transform(`fixed` 本體以它為準:在框裡置中、寬高上限以框計)、框本身不接指標;`z-40` = 層級表第 4 列並存 modal(框自成疊放脈絡,本體在並存遮罩 `z-30` 之上、AI agent 浮層的遮罩 `z-[42]` 與面板 `z-[45]` 之下,與傳送到 body 時的先後相同;BL-218,原話見「版面規則」§9「遮罩與關閉」那一條)。示範:展示「並存對話框」兩則;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS 段
-- Z-index:AppShell shell root **不設 z-index**(`app-shell.tsx` root `<div>` 走正常 flow / stacking context,z-* 只有 SkipToMain `focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層(Menu 浮層、AI agent 浮層)上下照「版面規則」§9;其餘 overlay 走既有 **`z-50` Tailwind utility**(`sheet.tsx` SheetOverlay / SheetContent `z-50` SSOT canonical,**不發明 `--z-overlay` token** — repo 內無此 token,Sheet 直接 `z-50`)
+- 長相都照 `overlay-surface.spec.md`。Dialog / Sheet 是 modal,遮罩蓋整個 AppShell(包含 sidebar + header + aside + main),Dialog 以整個視窗置中、不避開 AI agent(`../Dialog/dialog.spec.md`「Viewport Inset」);Popover / HoverCard 不擋背景、沒有遮罩
+- **並存 modal**(有網址、與 AI agent 並存;`../Dialog/dialog.spec.md`「並存」;2026-11-28)—— 遮罩與本體**分開定位**,把 `useAppShell().coexistence` 的三個值傳給同名參數就成立:
+  - **遮罩範圍 = 整個宿主**(`coexistence.maskContainer`,含 AppShell 外的平台 App Bar;下游擁有者原話「要蓋過 app bar」):它對宿主其餘部分仍然是 modal,只替常駐節點(AI agent 面板 / 浮層遮罩 / 入口鈕)挖洞,點遮罩(含 App Bar)= 外部點擊 → 關。App Bar 在 AppShell 左側時用「API skeleton」的 `coexistence` 參數指定宿主。
+  - **置中範圍 = 並存定位框**(`coexistence.portalContainer`)= AppShell 根節點看得到的範圍扣掉**並排中**的 AI agent 欄寬(沒有並排 = 全寬):本體在框裡置中、寬高上限以框計;殼水平捲時框不跟著跑,框本身不接指標。【AI 推導,不是 user 選定:由兩處推得 —— `governance/planning/2026-09-06-agent-principles-v14.md` 條 B「寬螢幕讓具資格的內容與 agent 並列可操作」,與 user 2026-08-08 的問句「把原本的畫面挪出了一個空間放 ai agent,而其他的元件都應該按照原本的規則在舞台運作得好好的才對吧?」(`governance/planning/2026-08-11-agent-ui-panel-spec.md`「一條通則取代逐元件清單」)】
+  - **上下**:框 = `z-40`(層級表第 4 列)—— 在並存遮罩 `z-30` 之上、AI agent 浮層的遮罩 `z-[42]` 與面板 `z-[45]` 之下(「版面規則」§9「遮罩與關閉」,BL-218)。宿主比定位框大時遮罩分兩段畫,本體仍在遮罩之上;做法與理由住 `../Dialog/dialog.spec.md`「並存」`maskContainer`。
+  - 示範:展示「並存對話框」兩則;閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS 段
+- Z-index:AppShell 根節點**不設 z-index**(只有「跳到主要內容」`focus:z-50` 與上一條的並存定位框 `z-40`);AppShell 自己的浮層上下照「版面規則」§9,其餘照 `../../tokens/elevation/elevation.spec.md`「疊放順序(z-index 層級表)」,用 Tailwind `z-*`、**不發明 `--z-overlay` token**
 - AppShell **不** export `modalOpen` prop,overlay 自管 open / close state
 
 ---
@@ -401,36 +396,34 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 |---|---|---|
 | **`⌘B`(macOS)/ `Ctrl+B`(Windows)** | Toggle sidebar | `sidebar.spec.md`「持久化與快捷鍵」SSOT(⌘B / Ctrl+B industry-standard,已內建,不該改);`sidebar.tsx` code key `"b"` |
 | **`⌘.`(macOS)/ `Ctrl+.`(Windows)** | Toggle aside | DS 自訂(新加)([來源](https://atlassian.design/components/page-layout/examples)) |
-| **Skip-to-main link** | `Tab` 第一站 focus 「Skip to content」link → `main`。**整頁的**第一站:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
+| **Skip-to-main link** | `Tab` 第一站 focus 「跳到主要內容」連結 → `main`(見下) | A11y WCAG 2.4.1 bypass blocks;對齊 Atlassian Layout skip-link([來源](https://atlassian.design/components/page-layout/examples)) |
 
-**`⌘B`** 消費既有 Sidebar SSOT 機制(Sidebar 內建 `useEffect` + `window.addEventListener('keydown')`,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以 ⌘B 照「版面規則」§3 走)。**`⌘.`** 為 AppShell **自有** `window` keydown listener(`app-shell.tsx` AppShell 本體的 keydown effect,沿用相同 pattern 形態,但屬**新註冊**、非消費 Sidebar — 對齊上表「新加」標記)。此 AppShell 自有 listener 目前**未含** Sidebar handler 的 IME composition / input-textarea guard(打字時 `⌘.` 仍會觸發 — 已知 gap)。
+- **`⌘B`** 由 Sidebar 自己接,AppShell **不重複 register**;住在 AppShell 裡的 `<Sidebar>` 把版面的開關處理登記回 `SidebarProvider`,所以照「版面規則」§3 走。
+- **`⌘.`** 由 AppShell 自己接。輸入法組字中、modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開(`../Sidebar/sidebar.spec.md`「持久化與快捷鍵」;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` K-cmddot-modal、K-cmddot-menu);焦點在輸入框裡仍會觸發(跟 ⌘B 不同)。
+- **「跳到主要內容」要是整頁的第一站**:AppShell 外還有可聚焦的東西排在前面(平台 App Bar 在左側 / 上方)時,產品傳 `skipToMain={false}`、把根出口的 `<SkipToMain />` 放在那些東西之前(2026-12-01,BL-140;GOV.UK Design System Skip link「Usually, you should place the skip link immediately after the opening `<body>` tag.」[來源](https://design-system.service.gov.uk/components/skip-link/);閘 `scripts/gates/browser/dialog-coexistence-invariant.mjs` AS7)。
 
 ---
 
 ## A11y landmark(依 W3C ARIA in HTML / HTML-AAM)([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L668-L683))
 
-| Slot | HTML landmark | Auto ARIA |
+| Slot | HTML landmark | 說明 |
 |---|---|---|
-| `globalHeader` / `header`(`primary-header` mode) | globalHeader 的 `<header>` 只被 `<div>` 包覆(body-scoped)→ **`role="banner"`** implicit(整頁唯一的 banner);頁標頭欄(`header`)裡的 ChromeHeader 由 AppShell 給預設 **`role="none"`**,不當地標(2026-12-12 BL-382 M-01;修前兩條各算一個 banner)| site-wide;consumer 在頁標頭的 ChromeHeader 明寫 `role` 時以它為準 |
-| `header`(`primary-sidebar` mode) | `<header>` 只被 `<div>` 包覆、與 `<main>` 是 sibling(非 main descendant)→ 同樣 body-scoped → **`role="banner"`** implicit(這個版面沒有 globalHeader,它就是頁頂那一條、整頁唯一的 banner)| per W3C HTML-AAM:只有 `main/article/aside/nav/section` descendant 的 `<header>` 才 scope out banner;`<div>` ancestor 不會 |
-| `sidebar` | **無自帶 navigation landmark** — `<Sidebar>` 渲染 `<div>`(三 collapsible 分支皆然,per `sidebar.spec.md`「A11y 預設」);`SidebarHeader` 一律 `role="none"`,不當 banner(2026-12-12 BL-382 M-01;修前它是每頁第二個 banner)| consumer 自行包 `<nav aria-label>` 才有導覽地標;AppShell / Sidebar 皆**不**自帶 `<nav>` / `role="navigation"`。**包在 `<SidebarContent>` 裡、導覽群組外**(範例 `_demo-helpers.tsx` AcmeSidebar,`aria-label="主要導覽"`)【AI 推導 2026-12-12】:Menu 浮層那一份由 Sidebar 自己 portal 出去、children 兩份共用(`sidebar.spec.md`「同一份內容、畫兩份」),包在 SidebarContent 裡兩份都在導覽地標內;包在 `<Sidebar>` 外,浮層那一份落在 `<nav>` 外,版面列的子項也從 Sidebar 換成 `<nav>` |
+| `globalHeader`(`primary-header` mode) | `<header>` → **`role="banner"`** implicit | 整頁唯一的 banner |
+| `header`(`primary-header` mode) | ChromeHeader 由 AppShell 給預設 **`role="none"`**,不當地標(2026-12-12 BL-382 M-01) | 頁頂那一條是 globalHeader;consumer 明寫 `role` 時以它為準 |
+| `header`(`primary-sidebar` mode) | `<header>` → **`role="banner"`** implicit | 沒有 globalHeader,它就是頁頂那一條、整頁唯一的 banner |
+| `sidebar` | **無自帶 navigation landmark**(`sidebar.spec.md`「A11y 預設」);`SidebarHeader` 一律 `role="none"` | consumer 自行包 `<nav aria-label>`,**包在 `<SidebarContent>` 裡、導覽群組外**(理由見表下;範例 `_demo-helpers.tsx` AcmeSidebar,`aria-label="主要導覽"`)|
 | `aside` | `<aside aria-label={title}>` | title required |
-| `children`(main) | `<main>` | `role="main"`(implicit)+ skip-to-main 跳轉 anchor |
-| skip link | `<nav aria-label="跳過連結">` 包 skip-to-main `<a>`(連結字「跳到主要內容」;兩者可經 I18nProvider `app-shell.skipLinks` / `app-shell.skipToMain` 換字)(2026-07-30 WM patch 收編:裸 `<a>` 落在所有 landmark 之外 → axe region violation)。**App Bar 在 AppShell 外時**(`skipToMain={false}`,2026-12-01 BL-140):這個 `<nav>` 與裡面的連結 = 根出口 `<SkipToMain />`,由產品放在 AppShell 外、整頁 Tab 順序第一個(App Bar 之前),AppShell 自己不再畫一份| `role="navigation"`(implicit;WebAIM skip-navigation idiom)|
+| `children`(main) | `<main>` | 「跳到主要內容」的目的地 |
+| skip link | `<nav aria-label="跳過連結">` 包 skip-to-main `<a>`(連結字「跳到主要內容」;兩者可經 I18nProvider `app-shell.skipLinks` / `app-shell.skipToMain` 換字)| 裸 `<a>` 會落在所有 landmark 之外(axe region)。**App Bar 在 AppShell 外時**(`skipToMain={false}`)= 根出口 `<SkipToMain />`,由產品放在整頁 Tab 順序第一個,AppShell 自己不再畫一份 |
 
-**W3C ARIA in HTML banner rule(精準 quote)**:`<header>` element 在 `<body>` direct context = `role="banner"` implicit;若 `<header>` 是 `<main>` / `<nav>` / `<article>` / `<section>` / `<aside>` descendant,則 **NOT** banner role(W3C HTML AAM spec)。
-
-**本 AppShell 對應落實**(ChromeHeader 三個分支皆 render `<header>`,per `chrome-header.tsx` 2026-05-20「`<div>` → `<header>`」註解):
-- `primary-header` mode:globalHeader 的 `<header>` 被 `flex-shrink-0 <div>` 包覆(AppShell root flex-col 第一個 child,body-scoped)→ implicit banner role ✓;頁標頭欄裡的 ChromeHeader 預設 `role="none"`(`app-shell.tsx` 頁標頭那一格,機制 = `chrome-header.tsx` 的 DS 內部 `ChromeHeaderDefaultRoleContext`)
-- `primary-sidebar` mode:`<header>` 被 `flex-shrink-0 <div>` 包覆、與 `<main>` 是 sibling(非 main descendant,body-scoped)→ **同樣得到 implicit banner role**。`<div>` wrapper 依 W3C HTML-AAM **不** scope out banner(只有 `main/article/aside/nav/section` 能)—— 所以同在 body 層的 `SidebarHeader` 自己帶 `role="none"`(`../../patterns/header-canonical/header-canonical.spec.md`「7. Element contract」),兩種版面都是每頁一個 banner。
-
-不發明新 ARIA,消費 HTML5 semantic + WAI-ARIA Landmark 標準 + W3C ARIA in HTML banner rule。
+- **每頁只有一個 banner**:依 W3C ARIA in HTML,`<header>` 只有在 `<main>` / `<nav>` / `<article>` / `<section>` / `<aside>` 裡才不是 banner,外面包 `<div>` 不影響 —— 所以頁頂那一條以外、直接在頁面層的 `<header>` 都要 `role="none"`(正本 `../../patterns/header-canonical/header-canonical.spec.md`「7. Element contract」)。
+- **側欄的 `<nav>` 為什麼包在裡面**【AI 推導 2026-12-12】:Menu 浮層那一份由 Sidebar 自己 portal 出去、children 兩份共用(`sidebar.spec.md`「同一份內容、畫兩份」),包在 SidebarContent 裡兩份都在導覽地標內;包在 `<Sidebar>` 外,浮層那一份落在 `<nav>` 外,版面列的子項也從 Sidebar 換成 `<nav>`。
 
 ---
 
 ## Future extension(目前不定義)
 
-**Multi-sidebar**(雙側欄):**尚未實作**。目前 `sidebar` prop 僅 `React.ReactNode`(單一 slot,無 array signature、無取首位邏輯、無 dev warning)。未來若支援會擴充為 array,SSOT 放 `sidebar.spec.md`,不在本 composite(user 2026-05-19 指示 AppShell 不客製 Sidebar)。
+**主側欄旁邊再放一個側欄**:DS 不定義,規則住 `../Sidebar/sidebar.spec.md`「路徑 A」。`sidebar` prop 只收一份內容,AppShell 也不客製 Sidebar(user 2026-05-19 指示)。
 
 **Footer**:不 expose slot(user 2026-05-19 指示不用 footer)。Web service 通常不用 footer,consumer 若需要自貼 Main 底。
 
@@ -451,7 +444,7 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 | 浮層另一側留白 | `--layout-space-viewport-inset`(`tokens/layoutSpace/layoutSpace.spec.md`)|
 | Header height | `--chrome-header-height`(`tokens/uiSize/uiSize.spec.md`)|
 | Layout spacing | `layoutSpace` 全 family(`--layout-space-{tight,loose,bottom}`)|
-| Z-index | shell root 不設 z-index;overlay 走 Sheet `z-50` Tailwind utility(`sheet.tsx` SheetOverlay / SheetContent,無 `--z-overlay` token)|
+| Z-index | 見「Dialog / Sheet / Popover 互動」Z-index 那條與 `../../tokens/elevation/elevation.spec.md`「疊放順序(z-index 層級表)」 |
 | Menu 浮層承載 | `sheet.spec.md` SSOT |
 | Overlay | `overlay-surface.spec.md` SSOT |
 
@@ -462,13 +455,12 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 ## Consumer 紀律
 
 - ❌ 禁:`<AppShell>` 內 wrap 第二個 `<AppShell>`(nested shell 違反「整頁框架」單例性)
-- ❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT。raw-element slot 簽名(`sidebar={<div>}` / `header={<header>}` 等)由 `check_consumer_app_invariants.sh` Pattern 9 機械攔(P0,2026-06-12 加);TS 型別層仍收 ReactNode 不強制 — React 型別強制易被 wrapper 包一層繞過,世界級 shell 元件皆收 ReactNode;wrapper 包一層繞過的殘餘 case 靠 story 示範 + audit 把關。2026-06-10 措辭「必」→「應」對齊 code 真實;原記為 user 拍板 2a,原話已查不到 —— 來源不明)
-- ❌ 禁:`header={<header>...</header>}`(應傳 `<ChromeHeader>` 或消費 `header-canonical` 派生 header;同上 — Pattern 9 同攔 header raw-element,TS 型別層不強制)
+- ❌ 禁:`sidebar={<div>...</div>}`(應傳 `<Sidebar>` primitive,確保視覺 SSOT)、`header={<header>...</header>}`(應傳 `<ChromeHeader>` 或 `header-canonical` 派生的 header)。直接寫原生元素由 `check_consumer_app_invariants.sh` Pattern 9 機械攔(P0);型別只收 ReactNode、不強制(包一層就繞過),包一層的漏網靠範例與稽核
 - ❌ 禁:AppShell.Main 自加 padding(違反 layoutSpace 規則 1B)
 - ❌ 禁:AppShell 的 Menu 用 `collapsible="none"`(「版面規則」§12)
-- ✅ 必:`<SidebarProvider>` 包在 `<AppShell>` 外面(側欄 size 那一份細列寬在這一層算;包在裡面時 `size="lg"` 的版面少算 4px —— 「版面規則」§6「細列寬來自 token 公式」那一條。2026-11-13 AI 由程式推導新加的要求;執行期沒有警告,只有閘的 R8c 在 DS 自己的範例上守)
-- ✅ 應:各區最小寬照「版面規則」§8 消費者指引設定(Main 最小寬 + 細列 + 每種 Right 內容最小寬 ≤ 產品要支援的最窄 desktop 版面寬),讓水平捲軸在 desktop 幾乎不出現
-- ❌ 禁:AppShellAside 標頭自己加第二行說明 / 小標、或把分頁 / 按鈕塞進 `title`(`title: string` 結構鎖;說明文字歸 aside body)。分頁走 `tabsSlot`、右側操作走 `actions`(2026-12-11 BL-427 起;原本「不准第二行 / actions」是 2026-06-12 AI 立的 fork-drift 防線,user 2026-12-11 定了容器能力等價,見上方「Aside 標頭」)
+- ✅ 必:`<SidebarProvider>` 包在 `<AppShell>` 外面(「版面規則」§6)
+- ✅ 應:各區最小寬照「版面規則」§8 消費者指引設定
+- ❌ 禁:AppShellAside 標頭自己加第二行說明 / 小標、或把分頁 / 按鈕塞進 `title`(說明歸 aside body;分頁走 `tabsSlot`、右側操作走 `actions`,見「Aside 標頭」)
 - ✅ 必:`layout` mode 在 product 啟動時固定,**不在 runtime 切換**(切換 = product 角色變動 = 應該重 mount app)
 
 ---
@@ -477,10 +469,10 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 
 | DS | Slot 結構 | Layout mode | Aside 派 | 放不下時 |
 |---|---|---|---|---|
-| **Mantine AppShell** | Header / Navbar / Aside / Footer / Main | `default`(header 頂)/ `alt`(navbar 頂)| collapsable | breakpoint per slot([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L64-L70)、[來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L115-L121)、[來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/layout/index.en-US.md#L50-L54)、[來源](https://atlassian.design/components/navigation-system/examples)) |
-| **Ant Layout** | Header / Sider / Content / Footer | 拼 building blocks 兩派並存 | 無 explicit Aside slot | Sider breakpoint |
+| **Mantine AppShell** | Header / Navbar / Aside / Footer / Main | `default`(header 頂)/ `alt`(navbar 頂)| collapsable | breakpoint per slot([來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L64-L70)、[來源](https://github.com/mantinedev/mantine/blob/82fb128c43f9927c1370a2732cd5aa9e6663ca11/apps/mantine.dev/src/pages/core/app-shell.mdx#L115-L121)) |
+| **Ant Layout** | Header / Sider / Content / Footer | 拼 building blocks 兩派並存 | 無 explicit Aside slot | Sider breakpoint([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/layout/index.en-US.md#L50-L54)) |
 | **Material 3** | (無 AppShell primitive)| — | Standard inline / Modal overlay drawer | standard ↔ modal 依視窗(<https://github.com/material-components/material-components-android/blob/master/docs/components/NavigationDrawer.md>) |
-| **Atlassian Navigation System** | TopNav + SideNav + Layout(Beta) | TopNav-above-SideNav | — | — |
+| **Atlassian Navigation System** | TopNav + SideNav + Layout(Beta) | TopNav-above-SideNav([來源](https://atlassian.design/components/navigation-system/examples)) | — | — |
 | **本 DS AppShell** | Menu + header + Main + Right panel + AI agent(無 footer 預設)| `primary-sidebar` / `primary-header` 對齊 Mantine 2 mode | Right panel 永遠並排 | 不用固定斷點:每次用各區最小寬現算 —— AI agent 變右側浮層、Menu 暫藏 / 左側浮層、仍放不下則殼水平捲(「版面規則」;user 2026-10-14 自訂) |
 
 ---
@@ -494,18 +486,21 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `patterns/overlay-surface/overlay-surface.spec.md` — overlay 上層 SSOT
 - `components/Sheet/sheet.spec.md` — Menu 浮層承載(`z-50`)
 - `tokens/elevation/elevation.spec.md` — 疊放順序(浮層上下)
-- `tokens/layoutSpace/layoutSpace.spec.md` — Main 內 layout 6 條規則 SSOT
+- `tokens/layoutSpace/layoutSpace.spec.md` — Main 內 layout 6 條規則 SSOT;其中內容要最大寬(表單、設定頁)時由內容那一層包 WidthContainer,寬度、置中與兩側內距住 `components/WidthContainer/width-container.spec.md`(主區與 Right panel body 不帶左右內距,這件事不歸 AppShell;BL-586)
 - `tokens/uiSize/uiSize.spec.md` — `--chrome-header-height` 等 size token
 - 本檔修訂沿革(2026-10-14 隨「版面規則」退場的舊 API 與舊判斷、2026-10-15 r1b 複驗抓到的幾處、2026-11-13 / 11-15 / 11-17 / 12-03 的改寫)逐字住 `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/app-shell.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
 - `account-menu.spec.md`
-- `agent-panel-fab.spec.md`
 - `agent-panel.spec.md`
+- `avatar.spec.md`
+- `breadcrumb.spec.md`
 - `calendar.spec.md`
+- `columns.spec.md`
 - `dialog.spec.md`
 - `empty.spec.md`
 - `header-canonical.spec.md`
@@ -513,3 +508,4 @@ Main 內塞什麼(table / field / card / page header / list)由產品決定 —�
 - `resize-handle.spec.md`
 - `sheet.spec.md`
 - `sidebar.spec.md`
+- `width-container.spec.md`

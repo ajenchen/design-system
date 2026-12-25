@@ -8,12 +8,15 @@
 //   ?count=1        名單框開字數計數(maxLength 2000)→ 計數那一行在框下面,框撐到它上緣
 //   ?group=1        兩個欄位包在 FieldGroup 裡(FieldGroup 跟著長高)
 //   ?layout=horizontal  兩個欄位水平排(標籤在左)
+//   ?fill=0         名單框不撐滿(對照組:撐滿欄位的底 loose 只給登記撐滿的欄位,沒登記的照一般欄位 48;BL-775)
+//   ?auto=rows|plain|min  名單框改成跟著內容長高、空的(rows={2} + maxRows 8 / 沒寫 rows / rows={2} 再加產品自己的 min-h)→ 最少行數
+//   ?custom=1       名單框換成產品自己做的控件(標籤框),經公開的 useFieldFillHeight 撐滿(BL-775)
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DialogBody 的 class 只用 DS 原始碼裡已有的
 // (flex / flex-col / gap-[var(--layout-space-loose)],dialog.stories.tsx 同款)。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
-import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldGroup, FieldLabel, useFieldFillHeight, useFieldState } from '@/design-system/components/Field/field'
 import { Select } from '@/design-system/components/Select/select'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Button } from '@/design-system/components/Button/button'
@@ -23,10 +26,31 @@ const params = new URLSearchParams(window.location.search)
 const withCount = params.get('count') === '1'
 const inGroup = params.get('group') === '1'
 const orientation = params.get('layout') === 'horizontal' ? 'horizontal' : 'vertical'
+const noFill = params.get('fill') === '0'
+const custom = params.get('custom') === '1'
+const auto = params.get('auto')
 const ROLE_OPTIONS = [
   { value: 'member', label: '成員' },
   { value: 'viewer', label: '檢視者' },
 ]
+
+// 產品自己做的控件(workspace 名單匯入的標籤框那一型):呼叫公開的 useFieldFillHeight,不自己量高度、不在 Field 上寫 grow;
+// 自己的根在直欄裡 flex-grow 接住高度、給最矮高度。aria 照 field.spec.md「產品自己寫的控件怎麼接 aria-*」
+function TagImportBox() {
+  useFieldFillHeight()
+  const field = useFieldState()
+  return (
+    <div
+      role="textbox"
+      aria-multiline="true"
+      aria-labelledby={field?.labelId}
+      tabIndex={0}
+      data-tf="control"
+      className="rounded-md"
+      style={{ flexGrow: 1, minHeight: 96, boxSizing: 'border-box', border: 'var(--field-border-width) solid var(--border)' }}
+    />
+  )
+}
 
 function Fields() {
   const [role, setRole] = React.useState('member')
@@ -39,14 +63,16 @@ function Fields() {
       </Field>
       <Field orientation={orientation} labelWidth={orientation === 'horizontal' ? 96 : undefined} data-tf="field">
         <FieldLabel>Email(一行一個)</FieldLabel>
-        <Textarea
-          height="fill"
-          rows={4}
-          value={emails}
+        {custom ? <TagImportBox /> : <Textarea
+          height={noFill || auto ? undefined : 'fill'}
+          rows={!auto ? 4 : auto === 'plain' ? undefined : 2}
+          {...(auto ? { autoSize: { maxRows: 8 } } : {})}
+          {...(auto === 'min' ? { className: 'min-h-32' } : {})}
+          value={auto ? '' : emails}
           onChange={(e) => setEmails(e.target.value)}
           data-tf="control"
           {...(withCount ? { maxLength: 2000, showCount: true } : {})}
-        />
+        />}
       </Field>
     </>
   )

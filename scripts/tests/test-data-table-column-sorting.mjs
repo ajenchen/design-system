@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」 sha:fd679d6da342
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」 sha:fd679d6da342
- * @implements-reviewed 2026-12-13: 七段在 v8 自動判斷的說明後補「升到 TanStack v9.3.1 後自動判斷改取」前 10 列那一句(沒寫 meta.type 的字串欄不再隨列數變);排序表與規則句沒動,判定不用改 —— 判定表對照組在 9 版 'auto' 下仍 17 格不符(需 ≥ 6)
- * @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」
  * @gate-contract
  *   保證: DataTable 每個欄型都有自己的排序比法(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表),
  *        而且**不靠 TanStack 的自動判斷**:
@@ -58,6 +56,7 @@ const CASES = [
   ['url', '不分大小寫', ['https://figma.com/b', 'https://Atlassian.com/a'], [1, 0]],
   ['time', '9:30 < 10:00(數字段照數值)', ['10:00', '9:30', '09:15'], [2, 1, 0]],
   ['date', '照時間;Date 與 ISO 字串混用;null 最小', ['2026-03-10', new Date('2026-01-05T00:00:00'), null, '2026-02-01'], [2, 1, 3, 0]],
+  ['date', '只有日期的值 = 當地那一天 00:00,排在同一天任何時間之前(當成 UTC 午夜讀,台灣時區會排到早上 7 點後面)', ['2026-06-01T07:00:00', '2026-06-01', '2026-05-31T23:00:00'], [2, 1, 0]],
   ['number', '照數值(同修前)', [10, 2, -1, 0.5], [2, 3, 1, 0]],
   ['currency', '照數值(同修前)', [1200, 99.9, 15000], [1, 0, 2]],
   ['boolean', 'false 在前(同修前)', [true, false], [1, 0]],

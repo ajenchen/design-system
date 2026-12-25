@@ -20,7 +20,7 @@
  * 1 Focus 中不顯示錯誤     → 驗證只在 blur / submit 跑(無 onChange 驗證路徑)
  * 2 Blur 時驗證            → getInputProps().onBlur 跑 validate[name];指標按著時的離開延到這一下按壓完成
  *                            (click 已送出)才驗 —— 見 lib/press-settle.ts(2026-10-01,待辦總帳 N67)
- * 3 Enter 等同 blur        → form 內 Enter 觸發 submit(全驗,超集);單行控件原生行為
+ * 3 單行欄位在 form 裡按 Enter → 送出表單(驗證全部欄位);多行是換行
  * 4 Escape 取消回復原值    → getInputProps().onKeyDown Escape → 寫回 dirty 比對基準 + 清 error。欄位改過時 getInputProps 另掛
  *                            `data-escape-layer`:放在 Dialog / Sheet / Popover 裡,第一下 Esc 回復、浮層不關,第二下才關
  *                            (lib/overlay-escape.ts,2026-10-01,待辦總帳 N68);控件自己的彈出層剛被同一下 Esc 關掉時不回復(一下只少一層)
@@ -46,7 +46,7 @@
  *   (lib/overlay-escape.ts「宣告 ≠ 處理」;不會困住,但規則 4 沒了)。規格 form-validation.spec.md v1 邊界 (a)。LinkInput **不在清單**:它的連結狀態不渲 input,
  *   getInputProps 帶的 name / 標記 / handler 到不了(待辦總帳 N85)。
  * - focus-first-error 以 DOM `name` 屬性定位(帶 name 的可聚焦元素生效:native input、Rating 根節點、
- *   桌機 Select 的 mirror;控件沒有這種元素則略過,errors 視覺仍由 Field 紅框 + FieldError 呈現)。
+ *   Select 的隱藏 input;控件沒有這種元素則略過,errors 視覺仍由 Field 紅框 + FieldError 呈現)。
  *   歸屬 = getInputProps 掛在控件上的 `data-form-validation`(值 = 本 hook 實例 id):只認自己標記的元素,
  *   不靠 `<form>`、也不靠 submit event —— footer 按鈕 `onClick={() => form.handleSubmit()}`、沒有 `<form>` 的
  *   對話框同樣對。沒走 getInputProps 的控件(Checkbox / Switch 用 setFieldValue 自接、自己寫 name)沒有標記:
@@ -120,7 +120,7 @@ export interface UseFormValidationReturn<T extends FieldValues> {
   isSubmitting: boolean
   /** Spread 到 value/onChange 型控件:`<Input {...form.getInputProps('name')} />` */
   getInputProps: <K extends keyof T & string>(name: K) => FormFieldInputProps<T[K]>
-  /** 接 `<form onSubmit={form.handleSubmit}>`(規則 7/8/9) */
+  /** 接 `<form onSubmit={form.handleSubmit}>`(規則 7/8/9)。欄位有 `type="email"` 這類瀏覽器自己會驗的,`<form>` 加 `noValidate`:不加的話瀏覽器先擋下,這支不會跑 */
   handleSubmit: (e?: React.FormEvent) => Promise<void>
   /** 整表重置回比對基準(清 errors + dirty)。基準 = 掛載時的 initialValues;更新表單送出成功後 = 剛送出的值 */
   reset: () => void
@@ -166,8 +166,8 @@ function hasNoValue(value: unknown): boolean {
 }
 
 /** 規則 8 的歸屬標記。getInputProps 把它掛到控件上,控件的 `{...props}` 把 data-* 轉到帶 name 的元素本身
- *  (Input / Textarea / NumberInput 的 `<input>`、Rating 根節點、行動版 Select 的 `<select>`)或它的外層(桌機 Select
- *  的 trigger,name 在裡面的 mirror 上)—— 所以用 closest 找最近的標記。 */
+ *  (Input / Textarea / NumberInput 的 `<input>`、Rating 根節點)或它的外層(Select 的 trigger,
+ *  name 在裡面的隱藏 input 上)—— 所以用 closest 找最近的標記。 */
 const OWNER_ATTR = 'data-form-validation'
 const ownerOf = (el: Element) => el.closest(`[${OWNER_ATTR}]`)?.getAttribute(OWNER_ATTR) ?? null
 /** 控件自己驗出的「超過字數上限」(Input / Textarea 掛在輸入元素上,值 = 錯誤說明那一句;Field/field-count.tsx useControlOverLimit) */
@@ -369,7 +369,11 @@ export function useFormValidation<T extends FieldValues>(
       const target = e?.target as Element | null | undefined
       const scope = typeof target?.closest === 'function' ? target.closest('form') : null
       const current = form.getValues()
-      // 規則 7:對所有 validate keys 全跑(不依賴個別 blur 狀態);每次 submit 重算(規則 8)
+      // 每次送出都從零重算(規則 8):上一次的業務錯誤、超過字數的欄位不一定在 validate 裡,逐欄清會漏。
+      // 給名字清、不用 clearErrors():不帶名字時 RHF 各版對內部 errors 的處理不同
+      const stale = Object.keys(form.formState.errors) as Path<T>[]
+      if (stale.length > 0) form.clearErrors(stale)
+      // 規則 7:對所有 validate keys 全跑(不依賴個別 blur 狀態)
       const formatErrors: string[] = []
       if (validate) {
         for (const name of Object.keys(validate)) {
@@ -379,8 +383,6 @@ export function useFormValidation<T extends FieldValues>(
           if (message) {
             form.setError(name as Path<T>, { type: 'format', message })
             formatErrors.push(name)
-          } else {
-            form.clearErrors(name as Path<T>)
           }
         }
       }

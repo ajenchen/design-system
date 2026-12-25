@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { diffAuditFindings, installCandidateDependencies, parseAuditFindings } from '../../../gates/static/install-candidate-dependencies.mjs'
-import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../../../lib/verified-exact-npm-runtime.mjs'
+import { NPM_RUNTIME_OVERLAY_VERSION, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../../../lib/verified-exact-npm-runtime.mjs'
 
 // 2026-11-26:鎖定 npm 一律以 `--use-system-ca`(本 Node 支援時)啟動;fake runner 先驗前綴再取出 npm 自己的參數。
 const TRUST_ARGS = verifiedNodeTrustArgs()
@@ -22,18 +22,18 @@ const exactNpm = {
 }
 const exactOverlay = {
   alias: 'npm-runtime-brace-expansion-patch',
-  spec: 'npm:brace-expansion@5.0.12',
+  spec: `npm:brace-expansion@${NPM_RUNTIME_OVERLAY_VERSION}`,
   package: 'brace-expansion',
-  version: '5.0.12',
-  resolved: 'https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz',
+  version: NPM_RUNTIME_OVERLAY_VERSION,
+  resolved: `https://registry.npmjs.org/brace-expansion/-/brace-expansion-${NPM_RUNTIME_OVERLAY_VERSION}.tgz`,
   integrity: 'sha512-ScQ4IuvIEF1TMlP7Zt+vjJ//9zlPb2SDcxWxM3bk8s6t6GGdJ7KO1dCcTidOPJKePW30LE/2cT7wCyPho9/Wxg==',
 }
 const exactSecondaryOverlay = {
   alias: 'npm-runtime-tar-patch',
-  spec: 'npm:tar@7.5.24',
+  spec: `npm:tar@${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}`,
   package: 'tar',
-  version: '7.5.24',
-  resolved: 'https://registry.npmjs.org/tar/-/tar-7.5.24.tgz',
+  version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
+  resolved: `https://registry.npmjs.org/tar/-/tar-${NPM_RUNTIME_SECONDARY_OVERLAY_VERSION}.tgz`,
   integrity: 'sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==',
 }
 
@@ -170,11 +170,11 @@ test('candidate dependency install applies and verifies the exact runtime overla
     treeDigest: runtimeOverlay.treeDigest,
     auditClosureDigest: 'b'.repeat(64),
     auditClosure: Object.freeze([
-      Object.freeze({ path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: '5.0.12', dependency: null }),
+      Object.freeze({ path: 'node_modules/npm/node_modules/brace-expansion', name: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION, dependency: null }),
       Object.freeze({ path: 'node_modules/npm/node_modules/minimatch', name: 'minimatch', version: '10.2.5', dependency: Object.freeze({ name: 'brace-expansion', range: '^5.0.5' }) }),
-      Object.freeze({ path: 'node_modules/npm/node_modules/tar', name: 'tar', version: '7.5.24', dependency: null }),
-      Object.freeze({ path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: '5.0.12', dependency: null }),
-      Object.freeze({ path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: '7.5.24', dependency: null }),
+      Object.freeze({ path: 'node_modules/npm/node_modules/tar', name: 'tar', version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, dependency: null }),
+      Object.freeze({ path: 'node_modules/npm-runtime-brace-expansion-patch', name: 'brace-expansion', version: NPM_RUNTIME_OVERLAY_VERSION, dependency: null }),
+      Object.freeze({ path: 'node_modules/npm-runtime-tar-patch', name: 'tar', version: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION, dependency: null }),
     ]),
   })
   const auditReport = JSON.stringify({
@@ -599,7 +599,8 @@ test('verified npm package-lock-only install requires the exact runtime overlay 
   assert.equal(npmCalls, 1)
 })
 
-// BL-582 規格核對必修 1(0.1.0-beta.167):DS 鎖治理版 npm 11.21.3,範本宣告消費端契約 11.19.0。
+// BL-582 規格核對必修 1(0.1.0-beta.167 的情境:DS 鎖治理版 npm 11.21.3,範本宣告消費端契約 11.19.0;168 起兩者同版,
+// 「替宣告另一版認證 npm 的樹產鎖檔」這條路照留,跟 11.19.0 的歷史認證一起拿掉)。
 // 對照組(第一版的做法):用 DS 根鎖那一版替範本產鎖檔 → 產出的鎖檔記 11.19.0、runtime 是 11.21.3,跑完的比對紅(發版後 mirror 那一步會停)。
 // 修好:指定 11.19.0 → runtime 照提交的 SHA-512 建那一版、實測回報 11.19.0、比對綠。另三面:目標樹宣告的 npm 跟指定的不同、
 // 非 package-lock-only 指令、不認證的版本,都紅,而且後兩種在取 runtime 之前就擋。

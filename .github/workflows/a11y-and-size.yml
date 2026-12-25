@@ -1,9 +1,5 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」 sha:61b53138e52e
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「兩種上限同住 budget SSOT `packages/design-system/bundle-budget.json`」
 name: Bundle Size
 
 on:
@@ -12,6 +8,15 @@ on:
     # Drift monitor; merge safety is owned by the single CI gate. One red run does not block release; 2 consecutive
     # non-green runs with no open backlog item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
     - cron: '0 2 * * *'
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"a11y-and-size-run"}(只要 contents 寫入權)。
+  # 分支上 push 的 run 不算進 release:status 的「連續幾次排程沒綠」;合併後 repository_dispatch 在 main 上跑的照算(BL-746)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-a11y-and-size.json]
+  repository_dispatch:
+    types: [a11y-and-size-run]
 
 permissions:
   contents: read
@@ -26,11 +31,44 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-a11y-and-size.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow a11y-and-size.yml --github-output "$GITHUB_OUTPUT"
+
   # a11y-axe(axe-core WCAG 2A+AA 基線回歸閘)2026-11-26 搬進 ci.yml 的 verify-browser-a11y(地基修正 F4):
   # 指令逐字相同(npm run a11y:check -- --gate),PR 與 push main 都跑、紅了擋合併。同一棵樹在這裡每晚再掃一次是同一支閘跑兩次 ——
   # 依賴(含 Chromium)由 lockfile 釘死,夜間這趟量不到 PR 量不到的東西 —— 所以退役,不是放寬。
   size-limit:
     name: Monitor bundle size drift
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

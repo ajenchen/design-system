@@ -1,13 +1,7 @@
 /**
- * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」 sha:ca325e8b8d74
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」 sha:1d2e871d959a
- * @implements-reviewed 2026-12-15: 「合回點」v17 把合併前全套的判法從規則句拿掉、改成只引本檔(全盤稽核 167 P7 / C3);本檔本來就是判定,判法不用改。
- * @implements-reviewed 2026-12-16: 合回 placement(v18)後「合回點」共用檔那一句加「交件前先合整合分支最新 HEAD」與「派工前查各包手寫檔交集(有就串行派或併包)」(BL-322,判定在 merge-point.mjs --overlap);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」一字未改,判定不用改
- * @implements-reviewed 2026-12-15: 「合回點」v19 加了「每個合回點把各包草稿的 `goalAlignment` 彙成一張包 × 目標表」與搬段落的落地處例外(0.1.0-beta.167 quotes 包);本檔引的「怎樣算過只住」那句沒變,判法不用改。
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」 sha:1d2e871d959a
- * @implements-reviewed 2026-12-16: 合回 2ae980dd(著落逐句交代)進已含 quotes v19 的整合分支:「合回點」段因 quotes 加包 × 目標表與搬段落例外而換雜湊,本檔引的「合併前 exact head 要過「合併前全套」」逐字仍在(work-process.md:44),判定不用改
- * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「合回點」第一句的「合併前 exact head 要過」合併前全套,就是本檔 classifyFullSuite(release:auto pr-checks 完成條件)與 fullSuiteVerdict(必過的 Full suite)判的那件事,補宣告;判定沒改
- * @implements-reviewed 2026-12-16: 「合回點」v20 把包 × 目標表那句的「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」(判定在 merge-point.mjs:alignmentConflicts 只標 ⚠ 不擋、alignmentOpenItemProblems 擋指到已結項);本檔引的「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」與「合併前 exact head 要過「合併前全套」」兩句沒變,判法不用改
+ * @implements infra/governance/release-workflow.json#steps.id=pr-checks.completion 「exact-head-full-ci-green」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「合併前 exact head 要過「合併前全套」」
  * 合併前 exact head 一定要有一次「全套」CI 綠(BL-340,2026-12-09;0.1.0-beta.167 起「全套」= 全部跑過,或合併前那一輪略過的 job
  *   在比較基準 main 那一輪 push CI 都 success 的等價證據,見下「合併前那一輪」)—— release:auto 的 pr-checks 完成條件 exact-head-full-ci-green
  *(infra/governance/release-workflow.json)。
@@ -30,7 +24,7 @@
  *   有一個就 green;沒有而有 run 還在跑 = running;最新那一個完成、沒被取消的 run 裡必過那一組有紅 = red;
  *   其餘(沒有 run、只有依改動略過的綠、被取消、只有提示性 job 紅)= missing → release:auto 觸發全套(草稿轉正式)並等;讀不到 / 展不開 = unreadable。
  *
- * 合併前那一輪(BL-NEW-4 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
+ * 合併前那一輪(BL-578 附加,0.1.0-beta.167;user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):
  *   正式 PR 的 ci-scope 以「這個 PR 在 main 上的全部改動」選 job(mode pre-merge;CI 設定改了 / 分類不到 / 讀不出 → 全套)。
  *   上面「一個 skipped 都不准」因此多一個例外,只准 skippable(skippableJobs)點名的 job 略過 —— 點名的來源是呼叫端**自己重算**的選法
  *  (release-orchestrator readFullSuiteState → ci-steps-for-changes --scope --pre-merge,不信那一輪自己報的;M37:直接比「改到的檔 →
@@ -78,13 +72,13 @@ export const fullSuiteNameExpression = (scopeJob = SCOPE_JOB) =>
  *   沒 matrix:name(沒寫用 key);有 matrix:name 裡有 `${{ matrix.x }}` 就代換,沒有就在後面加 ` (值, 值)`;
  *   matrix 的組合照軸的宣告順序展開(第一軸在外層)。名字逐字等於 fullSuiteNameExpression() 的 job → 全套那一輪的名字 FULL_SUITE_CHECK_NAME。
  * gating = 必過檢查的 job(verify、full-suite)與它們 needs 的閉包;ci.yml 裡兩個都沒有(只有測試的小 fixture)→ 全部都算 gating(最嚴)。
- * 展不開就回 { names: null, gating: null, why }(include / exclude、軸不是純量陣列、名字裡有 matrix 以外的運算式、
+ * 展不開就回 { names: null, gating: null, why, reason }(reason 只有「名字超過 GitHub 能完整保留的長度」填 'job-name-too-long',其餘 null;why 是給人看的字,不要比對它。include / exclude、軸不是純量陣列、名字裡有 matrix 以外的運算式、
  * job 的 if 不是「一定跑」或「依改動選」那兩種)—— 讀不懂 ≠ 沒有要求,呼叫端當 unreadable。
  */
 export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = {}) {
   const names = []
   const namesOf = {}
-  const unreadable = (why) => ({ names: null, gating: null, why })
+  const unreadable = (why, reason = null) => ({ names: null, gating: null, why, reason })
   const PR_ONLY = "github.event_name == 'pull_request'"
   const jobs = doc?.jobs ?? {}
   for (const [key, job] of Object.entries(jobs)) {
@@ -125,7 +119,7 @@ export function expectedCiJobNames(doc, { scopeCondition = ciScopeCondition } = 
   }
   // 展開後超過 GitHub 能完整保留的長度 → 展不開(呼叫端當 unreadable、指名是哪一個),不默默判成「這一輪少了 job」
   const tooLong = names.find((name) => Buffer.byteLength(name, 'utf8') > GITHUB_JOB_NAME_MAX_BYTES)
-  if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`)
+  if (tooLong) return unreadable(`job 名「${tooLong}」${Buffer.byteLength(tooLong, 'utf8')} bytes,超過 GitHub 能完整保留的 ${GITHUB_JOB_NAME_MAX_BYTES} bytes(GitHub 會截短成尾巴「...」,跟這裡展開的對不上):把 job 名縮短`, 'job-name-too-long')
   const roots = Object.keys(jobs).filter((key) => key === FAN_IN_JOB || key === FULL_SUITE_JOB || String(jobs[key]?.name ?? '') === fullSuiteNameExpression())
   // jobs:每個 job 鍵 → 展開後的名字、與 job 整個被 if 略過時 GitHub 給的那一個名字(skippedName = name 原字,沒有 matrix 後綴;
   // 0.1.0-beta.166 run 49488141664 讀回 27 個 skipped job 全是這個形狀)。名字裡有運算式的 job 被略過時叫什麼沒量過 → null(不准略過)
@@ -150,7 +144,7 @@ const isCiRun = (run, ciWorkflowFile) => {
 }
 
 /**
- * BL-NEW-4 附加(0.1.0-beta.167,user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):合併前 exact head 那一輪
+ * BL-578 附加(0.1.0-beta.167,user 2026-12-15「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」):合併前 exact head 那一輪
  * 不再無條件要全套,改成照「這一版相對 main 改了什麼」選 job(ci-steps-for-changes.mjs --scope --pre-merge;選法只有那一份)。
  * 這裡把「可以不跑的 job 鍵」換成 GitHub 上的名字:skipKeys = 選法回的 skip 的鍵;expected = expectedCiJobNames 的回傳。
  * 回 { byKey: { 鍵: { names, skippedName } } };有一個鍵不在這個 head 的 ci.yml、或被略過時叫什麼量不到(skippedName = null)→ null(呼叫端當讀不到)。
@@ -205,7 +199,7 @@ export function runIsFullSuiteGreen({ run, jobs, headSha, expectedNames, gatingN
 }
 
 /**
- * 依改動略過的 job 有沒有等價證據(BL-NEW-4 附加;純函式):那幾個 job 在**比較基準那個 main commit**(baseSha)上那一輪 CI 都 success。
+ * 依改動略過的 job 有沒有等價證據(BL-578 附加;純函式):那幾個 job 在**比較基準那個 main commit**(baseSha)上那一輪 CI 都 success。
  * 「main 已在同一份產品與閘上綠」不准用假設的,要量(M37):選法說它們讀的檔在這一版沒改,所以它們在 base 上的結果就是在這個 head 上的結果 ——
  * 前提是 base 上那一輪真的跑了、而且綠。base = { status: 'read' | 'running' | 'unreadable', sha, runId, jobs, detail }(readBaseCiEvidence 讀)。
  * 回 null(都有證據)或 { status: 'running' | 'unreadable' | 'red', detail }。
@@ -222,6 +216,35 @@ export function baseEvidenceVerdict({ skippable, skippedKeys = [], base }) {
         return { status: 'red', detail: `依改動略過的「${name}」在比較基準 main ${String(base.sha).slice(0, 12)} 那一輪(run ${base.runId})是 ${job ? `${job.status}/${job.conclusion}` : '缺席'} —— 沒有等價證據,不放行:讓 main 那一輪重新取得裁決(或修好 main)後再判(release:auto 重跑;CI 的 full-suite job 重跑那一個 job)` }
       }
     }
+  }
+  return null
+}
+
+/**
+ * 讀 `…/jobs` 一頁幾筆:release:auto 與 CI 只用這一個數(ci-instrument-rerun.yml 那一行由 ci-workflow-scope.test.mjs 對它)。
+ * GitHub 組一頁 job(帶 steps)超過 10 秒就回 HTTP 502,同一個網址再讀也一樣。實測 2026-12-24 run 51165835121(111 個 job),每頁
+ * 100 筆:5 次都 502;50 筆:6.6–7.5 秒;30 筆:7 次 2.9–4.7 秒、1 次 502;20 筆:5 次都讀到,2.7–3.7 秒。
+ */
+export const JOBS_PER_PAGE = 20
+
+/**
+ * 一輪 workflow run 的 job 清單讀全(BL-499 之後 CI 一輪一百多個 job,只讀第一頁會漏掉後面的)。
+ * request(path) → { ok, text };jobsPath = …/jobs 或 …/jobs?filter=latest(不帶 per_page / page,由這裡接)。逐頁讀到 total_count
+ *(沒有 total_count 就讀到不滿一頁的那一頁);任一頁讀不到 / 不是 JSON / 讀完仍少於 total_count / 超過 maxPages(30 頁 = 600 個 job)→
+ * null(讀不到 ≠ 沒有,交給呼叫端 fail closed)。一次並行補讀一批的版本在 lib/defense-health.mjs 的 readJobPages(趨勢那幾輪用它)。
+ */
+export function readRunJobs(request, jobsPath, { maxPages = 30 } = {}) {
+  if (/[?&](?:per_)?page=/.test(jobsPath)) throw new Error(`readRunJobs 自己決定一頁幾筆,網址不要帶 per_page / page:${jobsPath}`)
+  const jobs = []
+  for (let page = 1; page <= maxPages; page += 1) {
+    const response = request(`${jobsPath}${jobsPath.includes('?') ? '&' : '?'}per_page=${JOBS_PER_PAGE}&page=${page}`)
+    let body = null
+    try { body = response?.ok ? JSON.parse(response.text) : null } catch { body = null }
+    if (!body || !Array.isArray(body.jobs)) return null
+    jobs.push(...body.jobs)
+    const total = Number.isInteger(body.total_count) ? body.total_count : null
+    if (total !== null ? jobs.length >= total : body.jobs.length < JOBS_PER_PAGE) return jobs
+    if (!body.jobs.length) return null
   }
   return null
 }
@@ -248,15 +271,8 @@ export function readBaseCiEvidence(repository, sha, ciWorkflowFile, { transport 
     .sort((a, b) => `${b.created_at}`.localeCompare(`${a.created_at}`) || (b.id ?? 0) - (a.id ?? 0))[0]
   if (!latest) return none(`main ${sha.slice(0, 12)} 沒有 push 的 ${ciWorkflowFile} run`)
   if (latest.status !== 'completed') return { status: 'running', sha, runId: latest.id, jobs: null, detail: null }
-  const jobs = []
-  for (let page = 1; page <= 5; page += 1) {
-    const res = transport('GET', `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=100&page=${page}`)
-    let body = null
-    try { body = res.ok ? JSON.parse(res.text) : null } catch { body = null }
-    if (!body || !Array.isArray(body.jobs)) return none(`讀不到 run ${latest.id} 的 jobs`)
-    jobs.push(...body.jobs)
-    if (jobs.length >= (body.total_count ?? 0) || !body.jobs.length) break
-  }
+  const jobs = readRunJobs((path) => transport('GET', path), `repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest`)
+  if (!jobs) return none(`讀不到 run ${latest.id} 的 jobs`)
   return { status: 'read', sha, runId: latest.id, jobs, detail: null }
 }
 

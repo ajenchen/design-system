@@ -1,42 +1,33 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「發布的套件不得要求安裝端跑 `preinstall`、`install` 或 `postinstall`。」
 /**
- * check-clean-install-safety.mjs — PNG §14-17/§31:published packages 必須 clean-install 安全。
- *
- * 為何存在(codex 規格 §14-17 clean install 家族 + §31 offline-after-install):
- *   consumer 用 `npm install --ignore-scripts`(供應鏈防護常見設定)或離線(`--offline` / 快取)安裝時,
- *   任何 **consumer-install lifecycle script**(preinstall / install / postinstall)都會被跳過或無法連網 →
- *   若套件依賴這些 script 產生檔案 / 下載 binary,consumer 端就會拿到半殘安裝(silent breakage)。
- *   本 gate 機械保證:每個 published package 的 package.json **沒有** consumer-install lifecycle script,
- *   從而 `--ignore-scripts` 與離線安裝**恆等於**普通安裝(無 script 步驟可跳過)。這比跑一次性的慢速
- *   install 探針更強:它把「clean-install 安全」變成每次 release 都驗的不變式,而非某次抽測。
- *
- * 註:`prepare` / `prepublishOnly` 是 **publish/pack 時**跑(在 DS repo,非 consumer 端),不在本檢查範圍。
- *   pnpm 不在本 gate 斷言範圍。(原句稱 certified-surfaces.md 標 pnpm Unsupported;`git log -S pnpm` 證實該檔從未有此內容,2026-11-17 刪除錯誤出處)
+ * check-clean-install-safety.mjs — PNG §14-17/§31。npm 安裝成品時可能停用 scripts 或沒有外網。
+ * build-release-bom.mjs 逐包比對原始與封裝後的 package.json；此處只檢查直接出貨套件的安裝腳本。
+ * prepare / prepublishOnly 在打包或發布端執行。相依套件、網路可用性與實際安裝另由消費端驗證。
  *
  * 用法:node scripts/gates/static/check-clean-install-safety.mjs [--check]
- *   (--check 與 bare 行為相同;統一 preflight 慣例保留旗標)
  *
  * @gate-contract
- *   保證: 隨 npm 出貨的 packages/design-system 與 packages/storybook-config(package.json 標 private 的跳過)的 scripts
- *         沒有 preinstall / install / postinstall —— consumer 用 --ignore-scripts 或離線安裝時沒有任何步驟會被跳過
- *   紅: 任一個套件有其中之一 → 印出套件名與那一條 script 並 exit 1;配對測試在 design-system 的 package.json 注入 postinstall,本閘必須紅
- *   綠: 兩個套件都沒有時 exit 0;只讀兩個 package.json,不讀時間、不連網,重複跑結果相同
+ *   保證: release BOM 所列套件的 package.json 不要求消費者跑 preinstall / install / postinstall
+ *   紅: 名稱不符、列入發布卻標記 private、含安裝腳本或清單讀取失敗，指名來源並 exit 1
+ *   綠: 全部核對通過時 exit 0，只讀檔、不連網
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { RELEASE_PACKAGE_NAMES } from '../../release-bom-contract.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
-
-// published packages(private:false / 有 publishConfig)。以 workspace 的兩個 npm-shipped 套件為準。
-const PUBLISHED = ['packages/design-system', 'packages/storybook-config']
 const CONSUMER_INSTALL_HOOKS = ['preinstall', 'install', 'postinstall']
 
-const violations = []
-for (const pkgDir of PUBLISHED) {
+const violations = RELEASE_PACKAGE_NAMES.length ? [] : ['release BOM 沒有列出任何套件']
+for (const name of RELEASE_PACKAGE_NAMES) {
+  const pkgDir = `packages/${name.split('/').at(-1)}`
   const pkgPath = join(ROOT, pkgDir, 'package.json')
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
-  if (pkg.private) continue // 非發佈套件跳過
+  if (pkg.name !== name || pkg.private === true) {
+    violations.push(`  - ${pkgDir}/package.json 與 release BOM 不符：預期 ${name} 可發佈，實際 ${pkg.name} private=${pkg.private}`)
+  }
   const scripts = pkg.scripts || {}
   const offending = CONSUMER_INSTALL_HOOKS.filter((h) => scripts[h])
   if (offending.length) {
@@ -45,11 +36,9 @@ for (const pkgDir of PUBLISHED) {
 }
 
 if (violations.length) {
-  console.error('❌ clean-install 不安全:published package 含 consumer-install lifecycle script')
+  console.error('❌ clean-install 不安全，請核對發佈清單並移除安裝腳本。需要額外設定時提供顯式 setup 步驟。')
   console.error(violations.join('\n'))
-  console.error('   修:移除 preinstall/install/postinstall(這些在 --ignore-scripts / 離線安裝會被跳過 → consumer 拿到半殘安裝)。')
-  console.error('   若確有必要 → 改成 consumer 自行執行的顯式 setup step,並在 consumer setup 說明記錄 clean-install 降級。')
   process.exit(1)
 }
 
-console.log(`✓ clean-install-safety:${PUBLISHED.length} published package 皆無 consumer-install lifecycle script(--ignore-scripts / 離線安裝 == 普通安裝,§14-17/§31)`)
+console.log(`✓ clean-install-safety:${RELEASE_PACKAGE_NAMES.length} published package 皆無 consumer-install lifecycle script`)

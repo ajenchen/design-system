@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {
+  chmodSync,
   linkSync,
   mkdirSync,
   mkdtempSync,
@@ -27,6 +28,8 @@ import {
 import { readHarnessRegistry } from '../lib/harness-registry.mjs'
 import { compareUtf8Bytes } from '../lib/common.mjs'
 import { runHarnessSuite } from '../bin/run-harness-suite.mjs'
+import { isGateMember } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
+import { runNodeWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../../..')
 const ROOTS = [
@@ -311,7 +314,8 @@ test('actual inventory schemas compile and the canonical registry is dynamically
   assert.equal(validateHarnessSourceInventory(inventory, { repoRoot: ROOT, registry }), true)
   const classified = [...new Set([
     ...inventory.suites.flatMap(suite => suite.members),
-    ...inventory.pairedMeta.lanes.flatMap(lane => lane.members),
+    // 沒有測試檔的閘自己當成員,不是測試來源;它們有沒有漏列由 validateGateMetaLanes 對全部配對比
+    ...inventory.pairedMeta.lanes.flatMap(lane => lane.members).filter(member => !isGateMember(member)),
     ...inventory.direct,
     ...inventory.externalExclusions,
     ...inventory.reviewedDisabled.map(entry => entry.path),
@@ -424,12 +428,23 @@ test('disabled .broken hook tests are discovered, digest-bound, owner-assigned a
 
 test('every canonical active hook requires a behavioral test', () => {
   const { root, inventory, registry } = fixture()
+  const hooks = 'packages/design-system/ds-canonical/hooks'
+  const check = () => validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
   try {
-    write(root, 'packages/design-system/ds-canonical/hooks/untested_active.sh', '#!/usr/bin/env bash\ntrue\n')
-    assert.throws(
-      () => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }),
-      /canonical active hooks lack behavioral tests:untested_active/,
-    )
+    // 只有 _log-fire.sh(別支 source 進去用的共用檔)不必有測試;名字是 log_ 開頭不算理由,它一樣可能 exit 2 擋人
+    write(root, `${hooks}/_log-fire.sh`, '#!/usr/bin/env bash\ntrue\n')
+    assert.equal(check(), true)
+    for (const [file, source] of [
+      ['untested_active.sh', '#!/usr/bin/env bash\ntrue\n'],
+      ['untested_blocker.sh', '#!/usr/bin/env bash\nexit 2\n'],
+      ['log_untested_blocker.sh', '#!/usr/bin/env bash\nexit 2\n'],
+      ['untested_python.py', 'raise SystemExit(2)\n'],
+    ]) {
+      write(root, `${hooks}/${file}`, source)
+      assert.throws(check, new RegExp(`canonical active hooks lack behavioral tests:${file.replace(/\.(?:sh|py)$/, '')}[(]`))
+      rmSync(resolve(root, hooks, file))
+    }
+    assert.equal(check(), true)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -597,6 +612,22 @@ test('paired meta members receive the same reviewed-entrypoint AST safety as sui
       /Node dynamic-code flags/,
       'paired meta ownership must not bypass reviewed-entrypoint safety',
     )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a checker gate without a test file is its own lane member: no harness source role, but it may not be left out', () => {
+  const { root, inventory, registry } = fixture()
+  const gate = 'scripts/gates/static/own-selftest-invariant.mjs'
+  try {
+    write(root, gate, "if (process.argv.includes('--selftest')) console.log('✓ 合成違規被抓到')\n")
+    assert.throws(() => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), /own-selftest-invariant/, '新開的閘沒列進任何分道要紅,而且指名')
+    inventory.pairedMeta.lanes[0].members = [gate, ...inventory.pairedMeta.lanes[0].members].sort(compareUtf8Bytes)
+    assert.equal(validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), true)
+    assert.equal(discoverHarnessSources(root).includes(gate), false)
+    write(root, gate, 'export const noControlGroup = true\n')
+    assert.throws(() => validateHarnessSourceInventory(inventory, { repoRoot: root, registry }), /own-selftest-invariant/, '拿掉 --selftest 之後還列在分道裡要紅')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -891,6 +922,38 @@ test('suite runner detects pathname-visible source mutation during a member run'
     })
     assert.equal(summary.status, 'failed')
     assert.equal(summary.results[0].sourceStable, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// 測試檔啟動什麼程式由上面逐檔審,但匯入的執行器不在審查範圍(HARNESS_EXECUTION_BOUNDARY);
+// permission-bits 內部會套 setpriv,所以「只跑 Node、腳本寫明」由它自己擋,兩面都驗。
+test('the permission-bits executor refuses everything except Node with a named script, and that script is bound by permission bits', () => {
+  const root = mkdtempSync(join(tmpdir(), 'permission-bits-executor-'))
+  try {
+    const locked = write(root, 'locked', 'x')
+    chmodSync(locked, 0o444)
+    const script = write(root, 'probe.mjs', "import { appendFileSync } from 'node:fs'\ntry { appendFileSync(process.argv[2], 'y'); console.log('wrote') } catch (error) { console.log(error.code) }\n")
+    const refused = [
+      ['/bin/bash', ['-c', 'printf unsafe']],
+      ['/usr/bin/env', ['--', script]],
+      ['setpriv', ['--', script]],
+      ['node', ['--', script]],
+      [process.execPath, ['-e', '2 + 2', '--', script]],
+      [process.execPath, ['--import=./preload.mjs', '--', script]],
+      [process.execPath, [script]],
+      [process.execPath, ['--', 'probe.mjs']],
+      [process.execPath, ['--']],
+      [process.execPath, ['--', script], { shell: true }],
+    ]
+    for (const [command, args, options] of refused) {
+      assert.throws(() => runNodeWherePermissionBitsBind({ command, args, ...options }), /permission-bits 只跑 Node/, `accepted:${JSON.stringify([command, args, options])}`)
+    }
+    const bound = runNodeWherePermissionBitsBind({ command: process.execPath, args: ['--', script, locked] })
+    assert.equal(bound.status, 0, bound.stderr)
+    assert.equal(bound.stdout.trim(), 'EACCES')
+    assert.equal(readFileSync(locked, 'utf8'), 'x')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

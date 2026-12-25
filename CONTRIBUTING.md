@@ -11,13 +11,13 @@
 
 ## Release(canonical five-step machine workflow)
 
-Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks → merge → publish → readback → consumer` 五步全 AUTO;公開入口只有 `npm run release:auto`(安全續跑)與 `npm run release:status`(唯讀)。changelog 由 GitHub Releases auto-notes 自動生成(`release.yml` 配 `generate_release_notes: true`)。無 changeset 流程(stale changesets 已於 2026-05-29 清除,per commit `0146e02f`)。
+Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks → merge → publish → readback → consumer` 五步全 AUTO;公開入口只有 `npm run release:auto`(安全續跑)與 `npm run release:status`(唯讀)。發版說明的「新增 / 行為與畫面變更 / 破壞性變更」三段由 `scripts/tools/release-github-release.mjs` 從變更帳本 `packages/design-system/ds-changes.json` 產生,GitHub 自動產生的 PR 清單接在後面;帳本怎麼寫 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。無 changeset 流程(stale changesets 已於 2026-05-29 清除,per commit `0146e02f`)。
 
 ### Release flow
 
 1. 內容 PR 走上方 workflow 合入 protected `main`
 2. **Version bump PR**:`packages/design-system` 抬 `0.1.0-beta.<N>` 後跑 `npm run governance:generate`(release-version stage 同步全部 manifest/lock),PR + required CI + merge
-3. `npm run release:auto` 接手其餘步驟:tag + protected release dispatch → `.github/workflows/release.yml` 跑 audit gates → build → publish npm(immutable exact version;dist-tag 規則只住 `scripts/tools/release-npm-lib.mjs`:`releaseNpmDistTag` 定發布時掛的標籤 —— 還沒有正式版之前每版試用版都掛 `latest`,有正式版之後試用版只掛 `beta`;`followReleaseChannelTags` 在版號與 `latest` 讀回之後另把試用版的 `beta` 移到同一版,沒跟上只報不擋)→ GitHub Release(auto-notes)→ **readback**(GitHub Release + npm 三包 exact version 讀回 + npm 上這一版從空資料夾建全新專案通過,`.github/workflows/verify-published-consumer.yml`)→ **consumer**(template exact-version PR 自動建立、CI、合併、讀回;**產品 canary workspace 只自動開升級 PR、合併由它決定**,見下方 Consumer install)
+3. `npm run release:auto` 接手其餘步驟:tag + protected release dispatch → `.github/workflows/release.yml` 跑 audit gates → build → publish npm(immutable exact version;dist-tag 規則只住 `scripts/tools/release-npm-lib.mjs`:`releaseNpmDistTag` 定發布時掛的標籤 —— 還沒有正式版之前每版試用版都掛 `latest`,有正式版之後試用版只掛 `beta`;`followReleaseChannelTags` 在版號與 `latest` 讀回之後另把試用版的 `beta` 移到同一版,沒跟上只報不擋)→ GitHub Release(說明見上)→ **readback**(GitHub Release + npm 三包 exact version 讀回 + npm 上這一版從空資料夾建全新專案通過,`.github/workflows/verify-published-consumer.yml`)→ **consumer**(template exact-version PR 自動建立、CI、合併、讀回;**產品 canary workspace 只自動開升級 PR、合併由它決定**,見下方 Consumer install)
 
 ### Consumer install
 
@@ -41,33 +41,13 @@ Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks
 | Storybook build | `npm run build-storybook` |
 | Pack content | `npm pack --dry-run` per package |
 
-## Codemod for breaking change
+## 改名 / 移除(破壞性變更)
 
-Major version bump 必伴隨 codemod:
-
-```
-packages/design-system/codemods/
-  v0-to-v1/
-    transform.ts         # jscodeshift-based
-    README.md            # migration doc
-    test/
-```
-
-Consumer migrate:
-
-```bash
-npx @qijenchen/design-system codemod v0-to-v1 ./src
-```
-
-對齊 Material UI / Next.js / Storybook canonical(jscodeshift idiom)。
-
-## Console deprecation warning(transition period)
-
-Breaking API change 前 N 個 minor 版本:console.warn 提示 + docs migration ref。React `componentWillMount` deprecation idiom。
+0.x / 預發布版不留舊名、不做過渡警告:同一個 commit 把變更寫進 `packages/design-system/ds-changes.json`,消費端用 `npx qijenchen-ds-codemod upgrade` 升版。完整規則與 1.0 以後的做法 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。
 
 ## World-class refs
 
-- GitHub Releases auto-generated release notes(`softprops/action-gh-release`)
+- GitHub Releases auto-generated release notes
 - Vercel pkg.pr.new pre-release
 - Material UI semver discipline
 - Storybook 8.0 codemod

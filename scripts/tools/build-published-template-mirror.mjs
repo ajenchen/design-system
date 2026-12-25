@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「by 自動 mirror workflow auto-generate from DS repo」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「by 自動 mirror workflow auto-generate from DS repo」
 // scripts/tools/build-published-template-mirror.mjs — Build published `ds-product-template` repo content from DS repo
 //
 // Per 2026-05-29 monorepo 2-scenario architecture(codex r5 synthesize verdict):
@@ -109,7 +109,10 @@ const ALLOWLIST = [
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs', // BL-217:bootstrap / npm runtime / governance-check 的下載來源解析
+  'scripts/lib/source-comments.mjs', // BL-817 同族:governance-check 判 npm 發布前拿掉註解
   'scripts/lib/product-workspaces.mjs', // BL-153:governance-check / consumer-source-harness 的 workspace 版圖與匯入邊界
+  'scripts/lib/verify-consumer-gate.mjs', // BL-576:setup-governance 寫的 pre-push 與 governance-check 的 GOV-PRE-PUSH-001
+  'template/ds-product-template/.gitlab-ci.yml', // BL-576:地端 GitLab 的 CI(只呼叫 npm run verify:consumer;範本專屬,升級不覆寫)
   'scripts/lib/tailwind-utility.cjs', // BL-431:governance-check 的「class 產生不出樣式」判定(ESLint 規則同一份)
   'scripts/lib/tailwind-utility-worker.cjs', // BL-431:上一支在 worker 執行緒載入的 Tailwind 編譯器端
   'scripts/lib/worktree-fingerprint.mjs',

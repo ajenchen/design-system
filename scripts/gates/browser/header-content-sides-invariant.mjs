@@ -1,14 +1,31 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「任何內容左右 padding 最終 = `loose`(對齊 inline 元件邊緣);**寫哪看元件本質**,不是 either-or。」 sha:0ca6ff0e48ac
- * @implements-reviewed 2026-12-10: 規則 1 段 Pattern C 那一列的例子改成現況(Command gutter="surface" / SortableList / Calendar 日期導覽 / Sidebar,列吃 `--item-px`、值只住 item-anatomy「Token: `--item-px`」;BL-383 M-08),規則本身與本檔引用那一句一字未改,判定不用改
- * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」 sha:1b4d56c181d3
- * @implements-reviewed 2026-12-12: 同段引用的範例行號因 BL-392 在 app-shell.stories.tsx 新增範例「右側面板還沒選議題」,附件清單那一行原封不動移到 368,「app-shell.stories.tsx:355」改成「app-shell.stories.tsx:368」,指的仍是同一個範例(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 規則 4 段落裡引用的範例行號 2026-12-08 曾因 BL-215 探針多一行 import 從 183 改成 184(7b0ba8c0),探針拿掉後改回「app-shell.stories.tsx:185」,段落回到 0.1.0-beta.161 原文;規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-09: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1095)」因漂移包 6(BL-382,稽核 L-39)在 agent-panel.tsx 加一行 import 與兩行註解,那一行原封不動移到 1097,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 規則 4「容器自己判」那段的邊緣標記列舉補 `"control-row"`(控件列 = 總原則 ③ 第 1 條,最後一塊 → `tight`;DataTable 分頁列早在 data-table.tsx 宣告)與這個名字的 DS 內部依據(BL-090);本檔引用的「同一段距離只由一層給」一字未改、本檔也不判邊緣標記,判定不用改
- * @implements-reviewed 2026-12-11: 同一段的「AgentPanel 規格例外(agent-panel.tsx:1098)」因 BL-429 在 agent-panel.tsx 加一行 import(開發提醒改經 dsDevWarn),那一行原封不動移到 1098,引用跟著改(owner-claims C6);規則意思沒變,判定不用改
- * @implements-reviewed 2026-12-11: 同段引用的範例行號因 BL-427 在 app-shell.stories.tsx 的 import 多兩行,從「app-shell.stories.tsx:183」改成「app-shell.stories.tsx:185」,指的仍是同一個範例;規則意思沒變,判定不用改
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**左右內距由哪一層給，取決於哪一層要貼邊。** 讓內容對齊 `loose`，同一側只給一次。先看上表選擇元件、父層或每列。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 4:底部 「同一段距離只由一層給:容器給內距,元件不再加外距去推容器。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「**內容要最大寬時**(表單、設定頁放在主區或右側面板等情境)，用 `WidthContainer` 置中，寬度公式和窄區塊的行為見 `../../components/WidthContainer/width-container.spec.md`「版面規則」。主區或右側面板原本由父層給左右內距時，改由 `WidthContainer` 給（BL-586，user 2026-12-16 採納甲 / A / 一，原話「表單內容確保符合我們一致的設計語言且不違背世界級的設計就照你建議」）。」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 1:水平 padding 「浮層中較窄的一頁若需限寬，`DialogBody`、`SheetBody` 或 `SurfaceBody` 已給左右內距，裡面的 `WidthContainer` 不再加一層（BL-630）。」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「**內容寬 = min(maxWidth, W − 2 × loose)**。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「W ≥ 門檻:內容停在 maxWidth、在區塊裡水平置中(左右留白相等,各 (W − maxWidth) / 2,一定 ≥ loose);W < 門檻:內容跟著縮,兩側固定 loose。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「WidthContainer 自己給兩側 `loose`,放進去的那一層(主區、側欄 body)**不再**寫 `px-[var(--layout-space-loose)]` —— 同一段距離只由一層給(規則 4 開頭那句的水平版)。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#版面規則 「公式不變:W = body 寬,內容寬 = min(maxWidth, W − 2 × loose)、門檻 = maxWidth + 2 × loose;窄於門檻兩側 = body 給的那一個 loose,寬於門檻在 body 裡置中。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 有 | 窄於門檻 | 內容 = W − 2 × loose,兩側固定 loose | 同左(面板常見寬度 320–560 多半落在這一格) | 同左;兩側只有 body 給的那一個 loose,WidthContainer 不再多加(視窗把對話框夾窄時落在這一格) |」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#狀態疊加 「| 沒有(不包) | 不分寬窄 | 現況:填滿,左右由使用端那一層給 loose(規則 1) | 現況:填滿,左右由使用端那一層給 loose(`../AppShell/app-shell.spec.md`「Aside body padding」) | 現況(預設):填滿,左右由 body 給 loose |」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#禁止事項 「❌ **放進自己寫了 `px-[var(--layout-space-loose)]` 的那一層** —— 窄的時候兩側變 2 × loose;WidthContainer 就是左右內距那一層。」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「所在區塊 = 父層;放在浮層 body 裡(祖先宣告了 `--width-container-px`)= 往上第一個有左右內距的祖先,也就是 body 本身」
+ * @implements packages/design-system/src/components/WidthContainer/width-container.spec.md#機械強制 「每次都跑對照組(把置中拿掉、把兩側內距拿掉(連所在區塊的一起)、所在區塊在現有內距上多一層 loose),沒紅 = 儀器失效」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**放得下幾欄就排幾欄**:n 欄並排要 W ≥ n × 240 + (n − 1) × 左右間距。塊數比放得下的欄數少,就只排那幾欄、撐滿。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**放不下的換到下一列**:從左邊第一欄接著排,跟上一列一樣寬、對齊同一欄;落單的那塊不拉成整條寬(三塊:3 → 2 + 1 → 1)。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**門檻 = 2 × 240 + loose**(標準密度 496、寬鬆 504)。門檻由 token 算出來,不寫死 496。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W ≥ 門檻:並排**,兩塊等寬 = (W − loose) / 2(一定 ≥ 240),中間左右空 loose。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**W < 門檻:上下排**,每塊 = W,中間上下空 loose —— 與並排時同一個值(決策頁留言「gap會維持對嗎？」的答案)。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**再窄也不水平溢出**:W 比 240 還窄時每塊 = W,不撐出捲動。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#版面規則 「**左右間距換了,門檻跟著變**:同一條式子,不用另外設(左右 32 時兩欄門檻 = 512)。上下間距不影響門檻。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#間距 「兩個方向各設各的,各自預設 `loose`:沒設的那個方向不受另一個影響。」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#間距 「| `loose-2x` | 32 / 48 | 會。由 `loose` 推出,不是另一個公開 token |」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#七個情境 「| — | 490 | 上下排,每塊 490(並排每塊只有 237) |」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#狀態疊加 「| 任一 | W < 240 | 上下排,每塊 = W,不溢出 | 同左 |」
+ * @implements packages/design-system/src/components/Columns/columns.spec.md#機械強制 「每次都跑對照組(寫死兩欄、下限改小、間距拿掉、落單那塊拉滿、設的間距沒作用),沒紅 = 儀器失效」
  * @gate-contract
  *   保證: chrome 標頭底下那塊內容的左 / 右 / 底三邊照 layoutSpace.spec.md(頂邊 = 規則 2,由 header-first-gap-invariant.mjs 管;兩支合起來 = 四邊):
  *         左右(規則 1、6):容器內緣 → 內容外框 = loose(規則 1「任何內容左右 padding 最終 = loose」)。誰給這段內距從 DOM 判 pattern ——
@@ -41,7 +58,7 @@
  *            按鈕 / 連結裡的圖示或字量按鈕外框(元件邊緣是對齊線,透明按鈕的內距是元件自己的;頂邊沿用原閘的「看得見的圖示 / 字」)。
  *     底 = 收尾內距:最後一個東西(內容底最低的,按鈕同上量外框)往上加總每層 padding-bottom + border-bottom + margin-bottom(照 CSS 外距合併),
  *            同層後面看不見的佔位元素也算;撐滿高度的包層多出來的空白不算(那是容器比內容高,不是收尾內距)。
- *     容器種類(classifyBox):標頭所在的 role=dialog 是 modal(aria-modal 或 body 被鎖 pointer-events)= fill。其餘先直接量「高度是不是由內容決定」——
+ *     容器種類(classifyBox):標頭所在的 role=dialog 是 modal(aria-modal、body 被鎖 pointer-events,或吃得到指標的一般 modal 遮罩蓋住對話框)= fill。其餘先直接量「高度是不是由內容決定」——
  *            內容那塊最後一個在流裡的子元素,下外距暫時 +20px,容器跟著長足 20 = hug(量完立即還原;同步排版、不等時間,
  *            挪的是外距不是字,與機器速度 / 字型無關)。沒跟著(版面給的高 / 寫死 / 被撐住 / 被上限卡住)才往下判:容器內緣底比收尾終點低
  *            (有多出來的空白)或內容在捲而高度不是被 max-height 卡住的 = fill;capped = 在捲且捲動容器到外殼之間有一層高度 = 它的 max-height;其餘 = hug。
@@ -59,11 +76,48 @@
  *   --selftest:(a)判定表 —— 左 / 右 / 底各有該紅、該綠、儀器失效;沒捲在最上面 / 沒讀到捲動位置判儀器失效;容器種類(classifyBox)各形狀一列 + 對照組;
  *            置中的格不比底(底 0 / 48 都不在本閘紅、左右照舊紅;對照組拿掉 centered = A5 的判法,修後的底 0 必紅「應 48」);(b)SIDES 與 CASES 一一對應。
  *            真的造出溢出、在瀏覽器裡驗「不先捲 → 儀器失效 / 先捲到頂 → 綠」的對照住原閘的 --selftest (c)(同一組 pageKit 函式)。
+ *   版心段(2026-12-16,BL-586;width-container.spec.md「版面規則」「狀態疊加」「機械強制」):
+ *     保證: 有最大寬的內容(WidthContainer)內容寬 = min(maxWidth, 區塊寬 − 2 × loose);寬於門檻(maxWidth + 2 × loose)時在所在區塊水平置中;
+ *           兩側一律 ≥ loose;窄於門檻兩側 = loose;拿掉上限 = 現況的填滿 body(兩側 = loose)。md / lg。
+ *     盤點: 原始碼用到 `<WidthContainer` 的範例檔從 repo 掃(widthContainerStoryFiles,不手列)× 建置 index.json 裡它的每一則 story;
+ *           每一則先開 md,畫出實例的再開 lg。檔在建置裡找不到、或一個實例都沒畫出來 → 儀器失效(不讀成通過)。
+ *     量法: 每個實例四次 —— 現況 / 所在區塊壓到門檻 − 80 / 撐到門檻 + 160 / 拿掉上限;改 inline style 後同步排版再讀,量完逐一還原(不等時間,
+ *           與機器速度無關)。區塊寬 = 所在區塊框線內緣、扣捲軸;左右 = 區塊內緣 → 內容框。所在區塊 = 父層;放在自帶 loose 的浮層 body 裡
+           (祖先宣告了 --width-container-px,BL-630)= 往上第一個有左右內距的祖先(body 本身),中間沒有內距的包層跳過。
+ *     紅: 任一格內容寬差 > 0.5 / 左右差 > 1 / 一側 < loose / 窄於門檻或拿掉上限時一側 ≠ loose → 指名 story、第幾個、密度、量法與數字。
+ *     對照組(每次都跑,judgeWidthControls):撐寬時把置中拿掉、壓窄時把兩側內距拿掉(WidthContainer 與所在區塊都歸 0:浮層 body 裡 loose 是 body 給的)、
+           壓窄時所在區塊在現有內距上多一層 loose —— 必須紅,沒紅 = 儀器失效。
+     浮層 body(2026-12-19,BL-630;width-container.spec.md「狀態疊加」浮層 body 那一欄):WidthContainer 放進 DialogBody / SheetBody / SurfaceBody
+           (彈出面板)時同一條判定(窄於門檻兩側 = loose = body 給的那一個)。浮層預設填滿、不包(理由見 spec「何時不用」第一列),
+           沒有範例可靠,所以宣告 --width-container-px 的每一種 body 各開一則已經打開的範例(BODY_STORIES),把前面量過的 WidthContainer
+           根節點放進 body 再量(plantWidthContainer)。對照組:body 拿掉宣告(= 兩側 2 × loose)必須紅,沒紅 = 儀器失效;
+           原始碼宣告了、BODY_STORIES 沒寫由哪一則量,或寫了、原始碼卻沒宣告 → 紅。
+ *     --selftest (c):判定表該綠 / 該紅 / 儀器失效各數列,對照組沒紅判儀器失效;突變(拿掉置中、內容寬、兩側 = loose 任一判定)selftest 必紅。
+ *     花費(M32 第五題):多開「範例檔 story 數 × (1 + 有實例的那幾則)」次頁面,2026-12-16 為 7 個範例檔、41 則 story(md 41 次 + 有實例的 13 則再開 lg,約 54 次頁面載入);
+ *           同一支已在 verify-browser-layout 跑,不另開 job。
+ *   並排段(2026-12-19,BL-724;三塊以上與兩個方向的間距 2026-12-24;columns.spec.md「版面規則」「間距」「狀態疊加」「機械強制」):
+ *     保證: 並排的幾塊(Columns)看那一區自己的寬(= Columns 這一層的內容框 W):放得下幾欄就排幾欄(n 欄 = n × 每塊下限 + (n − 1) × 左右間距,
+ *           不超過塊數)、每欄等寬且 ≥ 下限(只剩一欄時 = W);放不下的換到下一列、對齊上一列同一欄;左右 / 上下間距 = 那個實例設的值,沒設 = loose;
+ *           再窄也不水平溢出。md / lg。每塊下限從 packages/design-system/src/lib/content-block-width.ts 的 CONTENT_BLOCK_WIDTH_MIN 讀(讀不到 = 儀器失效),不在本檔寫 240。
+ *     盤點: 原始碼用到 `<Columns` 的範例檔從 repo 掃(columnsStoryFiles,不手列)× 建置 index.json 裡它的每一則 story,同版心段的走法(forEachStoryUsing):
+ *           每一則先開 md,畫出實例的再開 lg;檔在建置裡找不到、或一個實例都沒畫出來 → 儀器失效。
+ *     量法: 每個實例 —— 現況 / 兩欄門檻的 + 4(標準密度 = 500)、剛好(每塊 = 下限)、− 1、− 6(標準密度 = 490)/ 三塊以上再加三欄門檻的 + 4、剛好、− 1(2 + 1)/ 200 寬;
+ *           門檻用那個實例設的左右間距算。直接改 Columns 自己的 inline width 後同步排版再讀,量完逐一還原(不等時間,與機器速度無關)。
+ *           上緣差 ≤ 0.5 = 同一列;左右間距 = 同一列後一塊左 − 前一塊右,上下間距 = 下一列最高的上緣 − 上一列最低的下緣;溢出 = 子元素框超出 Columns 內容框多少。
+ *           設的值讀元件掛的 data-column-gap / data-row-gap:三個有名字的照那裡的 token 換成 px,數字 = px,CSS 長度放一把量尺讓瀏覽器換算;換不出來 = 儀器失效。
+ *     紅: 排的欄數不對 / 並排的幾塊差 > 1 或一塊 < 下限 / 換列的沒對齊 / 左右或上下間距 ≠ 設的值 / 一欄時一塊 ≠ W / 溢出 > 0.5
+ *         → 指名 story、第幾個、密度、量法與數字。現況那一格 W 離門檻 0.5 以內不判欄數(次像素,兩種都對),其餘照判。
+ *     對照組(每次都跑,judgeColumnsControls):寫死兩欄(1fr 1fr)、下限改 200、左右間距拿掉、上下間距拿掉、落單那塊拉成整條寬、設的間距沒作用 —— 各綁在會現形的那一格,必須紅,沒紅 = 儀器失效。
+ *     --selftest (d):判定表該綠 / 該紅 / 儀器失效各數列;對照組沒紅判儀器失效;每種弄壞法綁在會現形的那一格。
+ *     為何擴這支、不另開閘(M32 第五題):走法(掃範例檔 × index.json × md / lg × openStory)與版心段同一份,
+ *           兩段共用一次瀏覽器啟動與同一套開頁;另開一支要多一次建置新鮮度守衛、多一份 meta-test 與執行面登記,判法卻沒有任何不同。
+ *     花費: 2026-12-19 為 3 個範例檔、9 則 story(md 9 次 + 有實例的 6 則再開 lg,約 15 次頁面載入);同一個 job,不另開。
  *   --static=<dir> 指定建置(對照組用);指定時不跑新鮮度守衛。
  */
 import path from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { CASES, DEFAULT_VIEWPORT, NOT_COVERED, classifyFirst, expectedGap, installPageKit, openCase, srcFile } from './header-first-gap-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -94,6 +148,8 @@ export const SIDES = {
   'appshell-inbox-tabs-toolbar': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'appshell-issue-detail': { last: 'element', box: 'fill', pattern: 'AB' },
   'template-dashboard': { last: 'bounded', box: 'fill', pattern: 'AB' },
+  // 範本第二種版面(2026-12-16 BL-584,PrimaryHeaderApp.tsx#DashboardPage):與 template-dashboard 同一份主區結構(data-layout-body="fill"、px / pt = loose、只有一張有框的 DataTable)
+  'template-primary-header-dashboard': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'agentpanel-task-list': { last: 'bounded', box: 'fill', pattern: 'AB' },
   'header-single-row': { last: 'element', box: 'hug', pattern: 'AB' },
   'header-with-tabs': { last: 'element', box: 'hug', pattern: 'AB' },
@@ -108,7 +164,7 @@ export const SIDES = {
   'dialog-column-empty-centered': { last: 'element', box: 'fill', pattern: 'AB' },
   'sheet-body': { last: 'element', box: 'fill', pattern: 'AB' },
   'surface-body': { last: 'element', box: 'hug', pattern: 'AB' },
-  'header-anatomy-surface': { last: 'element', box: 'hug', pattern: 'AB' },
+  'header-anatomy-surface': { last: 'element', box: 'fill', pattern: 'AB' }, // 真的 Dialog,擋住頁面 → 收尾 48(同 dialog-body;最後是欄位、後面接頁尾)
   'popover-inspector': { last: 'unbounded', box: 'hug', pattern: 'C' }, // 2026-11-28 改 Command 勾選清單(同 popover-list-region)
   'datatable-filter-panel': { last: 'element', box: 'hug', pattern: 'AB' },
   'fileitem-upload-manager': { last: 'element', box: 'hug', pattern: 'C' },
@@ -119,10 +175,11 @@ export const SIDES = {
   'agentpanel-chat-user-first': { last: 'element', box: 'fill', pattern: 'AB' },
   'agentpanel-chat-agent-first': { last: 'element', box: 'fill', pattern: 'AB' },
   'agentpanel-new-conversation': { last: 'element', box: 'fill', pattern: 'AB' },
-  // 整頁 404 / 403(2026-11-26 建;2026-11-28 改貼上方,empty.spec.md「整頁狀態」第 4 點):主內容區撐滿、沒有外框 → 底 = 2 × bottom(原閘 unframed;
+  // 整頁 404 / 403 / 載入失敗(2026-11-26 建、2026-12-24 加載入失敗;2026-11-28 改貼上方,empty.spec.md「整頁狀態」第 4 點):主內容區撐滿、沒有外框 → 底 = 2 × bottom(原閘 unframed;
   // empty.spec.md「垂直定位」無框那一列),左右由包層給 loose(規則 1);最後一個東西是動作鈕(控件 = element)。原閘用 CASES body 指名主內容區(全域標頭的下一塊是整列),本檔量同一塊。
   'appshell-full-page-404': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-full-page-403': { last: 'element', box: 'fill', pattern: 'AB' },
+  'appshell-full-page-500': { last: 'element', box: 'fill', pattern: 'AB' },
   // DS 自動擺(2026-12-12 BL-392):看板分頁內容、右側面板還沒選只有空狀態 = 無框 → 底 2 × bottom(原閘 unframed;右側面板 BL-392 第一版登記置中,同日改靠上)
   'appshell-board-tab-empty': { last: 'element', box: 'fill', pattern: 'AB' },
   'appshell-aside-empty-top': { last: 'element', box: 'fill', pattern: 'AB' },
@@ -154,6 +211,9 @@ export function bottomWant({ last, box, top, centered, unframed = false, footer 
   // 有框區塊自己的控件列(DataTable 分頁列,邊緣標記 control-row)是最後一塊 → tight(與上方工具列對稱;layoutSpace.spec.md 規則 4 表第 1 列):
   // 2026-11-29 BL-081(user 定甲)先做後面接 footer;2026-12-03 BL-082 起整頁尺度沒有 footer 也一樣(user 2026-11-29 晚選不開例外),撐滿或貼內容都一樣
   if (last === 'control-row') return { want: t.tight, rule: `規則 4:有框區塊自己的控件列(control-row)→ 容器底 = tight(${footer ? '後面接 footer:user 2026-11-29 定甲' : '沒有 footer:BL-082,user 2026-11-29 晚不開例外'})` }
+  // 撐滿剩下高度的欄位(Field 根 data-field-fill,只由 layout-body-edges 認)是最後一個 → loose、不收尾,撐滿、貼內容、接不接 footer 都一樣
+  // (layoutSpace.spec.md 總原則 ④ 不收尾清單 + ③ 第 2 條;0.1.0-beta.168 BL-775【AI 推導,依規則 ④ 理由】,修前 48)
+  if (last === 'fill-field') return { want: t.loose, rule: '總原則 ④ 不收尾:撐滿剩下高度的欄位(data-field-fill)→ 容器底 = loose(BL-775)' }
   if (box === 'fill') return { want: t.bottom, rule: '規則 4:element → 容器底,容器擋住頁面或撐滿 = bottom' }
   // 2026-11-27 user 定 T6 乙 / T4(layoutSpace.spec.md 規則 4 表):後面接 footer 的一般元素 = bottom;沒有 footer、直接碰到貼內容小容器自己的框時,
   // 看得見框的欄位 / 按鈕 = loose,文字 / 勾選列維持與頂部同值(下面幾列)
@@ -278,7 +338,7 @@ function selftest() {
   // 整頁 404 / 403(2026-11-28 起原閘登記 unframed;empty.spec.md「垂直定位」無框 → 上下 2 × bottom):底 = 96 綠;改回置中的底 0、規則 4 第 1 列的 48 都紅「無框」;
   // 左改 tight 紅;對照組:拿掉 unframed(= 當一般撐滿容器)→ 修後的底 96 紅「應 48」,證明這一支真的在起作用
   const UNFRAMED = CASES.filter((c) => c.unframed).map((c) => c.id)
-  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-aside-empty-top', 'appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404', 'sheet-empty-no-footer']), `無框的格應是整頁 404 / 403、看板分頁、右側面板、沒有底部列的側滑面板只有空狀態(BL-392 / 2026-12-12;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
+  expect(JSON.stringify([...UNFRAMED].sort()) === JSON.stringify(['appshell-aside-empty-top', 'appshell-board-tab-empty', 'appshell-full-page-403', 'appshell-full-page-404', 'appshell-full-page-500', 'sheet-empty-no-footer']), `無框的格應是整頁 404 / 403 / 載入失敗、看板分頁、右側面板、沒有底部列的側滑面板只有空狀態(BL-392 / 2026-12-12;與原閘同一份登記),實得 ${UNFRAMED.join(', ')}`)
   for (const id of UNFRAMED) {
     expect(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))).length === 0, `${id} 無框的格底 96 應綠,實得 ${JSON.stringify(judge(DENSITIES.map((d) => row(id, d, { bottom: 96 }))))}`)
     for (const b of [0, 48]) expect(judge(DENSITIES.map((d) => row(id, d, { bottom: b }))).filter((s) => s.includes(`底 = ${b}px,應 96`) && s.includes('無框')).length === DENSITIES.length, `${id} 無框的格底 ${b} 應兩密度都紅「應 96 … 無框」`)
@@ -354,6 +414,139 @@ function selftest() {
   const legacy = judge([panel({ ...ci, grow: 20 }, { byFollow: false })])
   expect(legacy.some((s) => s.includes('容器種類 = fill') && s.includes('多出來的空白 1px') && s.includes('登記的是 hug')) && legacy.some((s) => s.includes('底 = 12px,應 48')),
     `對照組(舊判法)應重現 CI 假紅「容器種類 = fill … 登記的是 hug」+「底 = 12px,應 48」,實得 ${JSON.stringify(legacy)}`)
+  // (c) 版心段(2026-12-16,BL-586):judgeWidthContainer 判定表 —— maxWidth 640;md loose 16 → 門檻 672、lg loose 24 → 門檻 688
+  const W = (over) => ({ story: 'wc', index: 0, density: 'md', pass: 'as-is', maxWidth: 640, loose: 16, region: 832, content: 640, left: 96, right: 96, ...over })
+  const wcGreen = [
+    ['寬於門檻:停在 640、置中', W({ pass: 'wide' })],
+    ['剛好等於門檻:兩側 = loose', W({ region: 672, content: 640, left: 16, right: 16 })],
+    ['窄於門檻(面板 360):兩側 = loose、內容跟著縮', W({ region: 360, content: 328, left: 16, right: 16 })],
+    ['窄於門檻 @lg:兩側 = 24', W({ density: 'lg', loose: 24, pass: 'narrow', region: 360, content: 312, left: 24, right: 24 })],
+    ['拿掉上限 = 填滿、兩側 = loose', W({ pass: 'uncapped', region: 832, content: 800, left: 16, right: 16 })],
+    ['左右差 1px 以內(奇數像素)算置中', W({ region: 833, content: 640, left: 96, right: 97 })],
+  ]
+  for (const [what, r] of wcGreen) { const f = judgeWidthContainer([r]); expect(f.length === 0, `版心「${what}」應綠,實得 ${JSON.stringify(f)}`) }
+  const wcRed = [
+    ['置中拿掉(靠左)', W({ pass: 'wide', left: 16, right: 176 }), '差'],
+    ['兩側內距拿掉(窄)', W({ pass: 'narrow', region: 592, content: 592, left: 0, right: 0 }), '內容寬'],
+    ['外層多一層 loose(窄,兩側 2 × loose)', W({ pass: 'narrow', region: 592, content: 528, left: 32, right: 32 }), '兩側應 = loose'],
+    ['拿掉上限卻還停在 640', W({ pass: 'uncapped', region: 832, content: 640, left: 96, right: 96 }), '拿掉上限'],
+    ['寬螢幕內容超過上限', W({ region: 832, content: 700, left: 66, right: 66 }), '內容寬'],
+  ]
+  for (const [what, r, needle] of wcRed) {
+    const f = judgeWidthContainer([r])
+    expect(f.some((s) => s.includes(needle) && !s.includes(INSTRUMENT_FAIL_MARKER)), `版心「${what}」應紅(含「${needle}」),實得 ${JSON.stringify(f)}`)
+  }
+  const wcBlind = [
+    ['讀不到 loose', W({ loose: NaN })],
+    ['讀不到內容框', W({ content: NaN })],
+    ['壓窄那一格沒壓到門檻以下', W({ pass: 'narrow', region: 700, content: 640, left: 30, right: 30 })],
+    ['撐寬那一格沒撐到門檻以上', W({ pass: 'wide', region: 672, content: 640, left: 16, right: 16 })],
+    ['頁面端回報錯誤', W({ err: 'x' })],
+  ]
+  for (const [what, r] of wcBlind) { const f = judgeWidthContainer([r]); expect(f.length > 0 && f.every((s) => s.includes(INSTRUMENT_FAIL_MARKER)), `版心「${what}」應判儀器失效,實得 ${JSON.stringify(f)}`) }
+  // 對照組判定:弄壞後紅了 = 綠;弄壞後沒紅(例:量具把置中的外距也當內距加總,左右永遠相等)= 儀器失效
+  const ctlRed = judgeWidthControls([{ ...W({ pass: 'wide', left: 16, right: 176 }), control: 'off-center' }])
+  expect(ctlRed.length === 0, `對照組弄壞後紅了應綠,實得 ${JSON.stringify(ctlRed)}`)
+  const ctlBlind = judgeWidthControls([{ ...W({ pass: 'wide' }), control: 'off-center' }])
+  expect(ctlBlind.length === 1 && ctlBlind[0].includes(INSTRUMENT_FAIL_MARKER) && ctlBlind[0].includes('沒有紅'), `對照組沒紅應判儀器失效,實得 ${JSON.stringify(ctlBlind)}`)
+  // 每一種弄壞法都綁在會現形的那一格(置中只在撐寬時看得到;內距與雙層只在壓窄時看得到)
+  expect(WIDTH_CONTROLS['off-center'] === 'wide' && WIDTH_CONTROLS['no-padding'] === 'narrow' && WIDTH_CONTROLS['double-loose'] === 'narrow', '對照組綁的量法不對')
+  // (d) 並排段(2026-12-19,BL-724;三塊與兩個方向的間距 2026-12-24):judgeColumns 判定表 —— 下限 240;md loose 16 → 兩欄 496、三欄 752,lg loose 24 → 504、768
+  expect(readBlockMin() === 240, `每塊下限應從 ${BLOCK_MIN_SOURCE} 讀到 240,實得 ${readBlockMin()}`)
+  expect(readBlockMin('/nonexistent-root') !== readBlockMin('/nonexistent-root'), '讀不到下限的住處應回 NaN(不得退回寫死的值)')
+  // 一格量測:n 塊、那一區 W、一列 per 塊(預設照規則算),幾何照 per 與間距推;over 蓋掉要測的欄位
+  const C = (W, { n = 2, loose = 16, x = loose, y = loose, gotX = x, gotY = y, per = columnsFit(W, n, 240, x), ...over } = {}) => {
+    const w = (W - (per - 1) * gotX) / per
+    const rows = Array.from({ length: Math.ceil(n / per) }, (_, i) => Math.min(per, n - i * per))
+    return {
+      story: 'col', index: 0, density: 'md', pass: 'as-is', blockMin: 240, loose, wantX: x, wantY: y, declared: x === loose && y === loose ? '' : `columnGap=${x} rowGap=${y}`,
+      region: W, count: n, rows, widths: Array(n).fill(w), lefts: Array.from({ length: n }, (_, i) => (i % per) * (w + gotX)),
+      gapsX: rows.flatMap((k) => Array(k - 1).fill(gotX)), gapsY: Array(rows.length - 1).fill(gotY), overflow: 0, ...over,
+    }
+  }
+  expect([[1200, 2, 16], [496, 2, 16], [495, 2, 16], [752, 3, 16], [751, 3, 16], [495, 3, 16], [520, 2, 40], [519, 2, 40], [200, 3, 16]].map(([W, n, x]) => columnsFit(W, n, 240, x)).join() === '2,2,1,3,2,1,2,1,1', '排得下幾欄算錯(n × 240 + (n − 1) × 左右間距)')
+  const colGreen = [
+    ['決策頁 1200:並排每塊 592', C(1200)],
+    ['門檻 + 4(500):並排每塊 242', C(500, { pass: 'above' })],
+    ['剛好門檻(496):並排每塊 240', C(496, { pass: 'at' })],
+    ['門檻 − 1(495):上下排每塊 495、上下 16', C(495, { pass: 'below' })],
+    ['決策頁 490:上下排、不溢出', C(490, { pass: 'narrow' })],
+    ['手機 343:上下排', C(343)],
+    ['200(比下限還窄):上下排每塊 200、不溢出', C(200, { pass: 'tiny' })],
+    ['@lg 門檻 504 剛好並排每塊 240', C(504, { loose: 24, density: 'lg', pass: 'at' })],
+    ['@lg 503:上下排、上下 24', C(503, { loose: 24, density: 'lg', pass: 'below' })],
+    ['只放一塊:撐滿', C(400, { n: 1 })],
+    ['現況離門檻 0.3(次像素):上下排也對', C(495.7)],
+    ['現況離門檻 0.3(次像素):並排也對', C(495.7, { per: 2 })],
+    ['並排兩塊差 1px 以內(奇數像素)', C(501, { widths: [242, 243] })],
+    ['三塊:756 三欄', C(756, { n: 3, pass: 'above-3' })],
+    ['三塊:剛好 752 三欄每塊 240', C(752, { n: 3, pass: 'at-3' })],
+    ['三塊:751 換成 2 + 1、每塊 367.5', C(751, { n: 3, pass: 'below-3' })],
+    ['三塊:495 一列一塊', C(495, { n: 3, pass: 'below' })],
+    ['三塊 @lg:剛好 768 三欄', C(768, { n: 3, loose: 24, density: 'lg', pass: 'at-3' })],
+    ['四塊:900 → 3 + 1', C(900, { n: 4 })],
+    ['上下設 32:2 + 1,左右仍 16', C(751, { n: 3, y: 32, pass: 'below-3' })],
+    ['左右設 40:門檻變 520,519 上下排', C(519, { x: 40, pass: 'below' })],
+    ['左右設 40:剛好 520 並排每塊 240', C(520, { x: 40, pass: 'at' })],
+  ]
+  for (const [what, r] of colGreen) { const f = judgeColumns([r]); expect(f.length === 0, `並排「${what}」應綠,實得 ${JSON.stringify(f)}`) }
+  const colRed = [
+    ['寫死兩欄:門檻 − 1 仍並排(每塊 239.5)', C(495, { per: 2, pass: 'below' }), '應上下排'],
+    ['寫死各占一半:決策頁改前圖 308 每塊 146', C(308, { per: 2 }), '應上下排'],
+    ['門檻以上卻上下排', C(500, { per: 1, pass: 'above' }), '應並排'],
+    ['並排間距拿掉', C(500, { gotX: 0, pass: 'above' }), '左右間距'],
+    ['上下排間距變小(gap 只給左右)', C(490, { gotY: 0, pass: 'narrow' }), '上下兩列間距'],
+    ['並排兩塊不等寬', C(800, { widths: [500, 284] }), '差 > 1'],
+    ['上下排一塊沒撐滿', C(490, { widths: [490, 240], pass: 'narrow' }), '應 = 那一區'],
+    ['200 寬溢出(下限沒有 min(…, 100%))', C(200, { widths: [240, 240], overflow: 40, pass: 'tiny' }), '超出'],
+    ['只放一塊卻沒撐滿', C(400, { n: 1, widths: [240] }), '撐滿'],
+    ['三塊:751 硬擠三欄', C(751, { n: 3, per: 3, pass: 'below-3' }), '應一列 2 塊、換列(2 + 1)'],
+    ['三塊:751 直接疊成一欄', C(751, { n: 3, per: 1, pass: 'below-3' }), '應一列 2 塊、換列(2 + 1)'],
+    ['三塊:756 只排兩欄', C(756, { n: 3, per: 2, pass: 'above-3' }), '應並排(一列 3 塊)'],
+    ['三塊:落單那塊拉成整條寬', C(751, { n: 3, widths: [367.5, 367.5, 751], pass: 'below-3' }), '差 > 1'],
+    ['三塊:落單那塊沒從第一欄接著排', C(751, { n: 3, lefts: [0, 383.5, 191.8], pass: 'below-3' }), '應對齊上一列同一欄'],
+    ['上下設 32 沒作用', C(751, { n: 3, y: 32, gotY: 16, pass: 'below-3' }), '上下兩列間距 16,應 = 32'],
+    ['只設上下,左右也跟著變', C(751, { n: 3, y: 32, gotX: 32, pass: 'below-3' }), '左右間距 32,應 = 16'],
+    ['左右設 40 沒作用', C(524, { x: 40, gotX: 16, pass: 'above' }), '左右間距 16,應 = 40'],
+    ['左右設 40,門檻沒跟著變', C(519, { x: 40, per: 2, pass: 'below' }), '應上下排'],
+  ]
+  for (const [what, r, needle] of colRed) {
+    const f = judgeColumns([r])
+    expect(f.some((s) => s.includes(needle) && !s.includes(INSTRUMENT_FAIL_MARKER)), `並排「${what}」應紅(含「${needle}」),實得 ${JSON.stringify(f)}`)
+  }
+  const colBlind = [
+    ['讀不到下限', C(800, { blockMin: NaN })],
+    ['讀不到 loose', C(800, { loose: 0, x: 16, y: 16 })],
+    ['讀不到那一區寬', C(800, { region: NaN })],
+    ['沒有子元素', C(800, { count: 0 })],
+    ['讀不到第二塊的框', C(800, { widths: [392, NaN] })],
+    ['設的間距換不成 px', C(800, { wantX: NaN })],
+    ['門檻 + 4 那一格沒設到 500', C(520, { pass: 'above' })],
+    ['剛好門檻那一格差 1', C(497, { pass: 'at' })],
+    ['三欄門檻那一格沒設到 752', C(760, { n: 3, pass: 'at-3' })],
+    ['200 那一格沒壓到下限以下', C(260, { pass: 'tiny' })],
+    ['頁面端回報錯誤', C(800, { err: 'x' })],
+  ]
+  for (const [what, r] of colBlind) { const f = judgeColumns([r]); expect(f.length > 0 && f.every((s) => s.includes(INSTRUMENT_FAIL_MARKER)), `並排「${what}」應判儀器失效,實得 ${JSON.stringify(f)}`) }
+  const colCtlRed = judgeColumnsControls([{ ...C(495, { per: 2, pass: 'below' }), control: 'fixed-two' }])
+  expect(colCtlRed.length === 0, `並排對照組弄壞後紅了應綠,實得 ${JSON.stringify(colCtlRed)}`)
+  const colCtlBlind = judgeColumnsControls([{ ...C(495, { pass: 'below' }), control: 'fixed-two' }])
+  expect(colCtlBlind.length === 1 && colCtlBlind[0].includes(INSTRUMENT_FAIL_MARKER) && colCtlBlind[0].includes('沒有紅'), `並排對照組沒紅應判儀器失效,實得 ${JSON.stringify(colCtlBlind)}`)
+  expect(JSON.stringify(COLUMNS_CONTROLS) === JSON.stringify({ 'fixed-two': 'below', 'min-200': 'below', 'no-column-gap': 'above', 'no-row-gap': 'narrow', 'stretch-last': 'below-3', 'gap-ignored': 'below-3' }), '並排對照組綁的量法不對(寫死兩欄 / 下限改小只在門檻以下現形,左右間距在並排時、上下間距在上下排時現形,落單那塊與設的間距在 2 + 1 時現形)')
+  expect(['above', 'narrow'].map((n) => COLUMNS_PASSES.find((p) => p.pass === n).offset).join() === '4,-6', '並排量法要含決策頁的 500 / 490(標準密度門檻 496 的 +4 / −6)')
+  // 掃描:`<Columns` 後面要接空白 / `>` / `/`,不吃同字首的別的元件名
+  expect(/<Columns[\s>/]/.test('<Columns>') && /<Columns[\s>/]/.test('<Columns className="x">') && !/<Columns[\s>/]/.test('<ColumnsMenu />'), '並排掃描的元件名判法不對')
+  // 掃描:實例畫在同資料夾的小工具檔(`_region.tsx`)裡也算那支範例檔用到 —— 兩個元件自己的三份範例都要在
+  for (const [what, files, dir, stem] of [['並排', columnsStoryFiles(), 'Columns', 'columns'], ['版心', widthContainerStoryFiles(), 'WidthContainer', 'width-container']]) {
+    const own = files.filter((f) => f.includes(`/components/${dir}/`)).map((f) => path.basename(f))
+    const want = [`${stem}.anatomy.stories.tsx`, `${stem}.principles.stories.tsx`, `${stem}.stories.tsx`]
+    expect(want.every((f) => own.includes(f)), `${what}掃描要收到 ${dir} 自己的三份範例(實例在 _region.tsx 裡也算),實得 ${JSON.stringify(own)}`)
+  }
+  // 浮層 body:宣告 --width-container-px 的檔跟 BODY_STORIES 一對一;少一種、多一種都要紅
+  const declared = bodyDeclaringFiles()
+  expect(declared.length > 0 && bodyCoverageNotes(declared).length === 0, `浮層 body 的宣告與 BODY_STORIES 要一對一,實得 ${JSON.stringify(bodyCoverageNotes(declared))}`)
+  expect(bodyCoverageNotes([...declared, 'x/new-body.tsx']).length === 1, '多一種 body 宣告、沒寫由哪一則量 → 要紅')
+  expect(bodyCoverageNotes(declared.slice(1)).length === 1, '有一種 body 不再宣告 → 要紅')
   console.log(ok ? '✅ header-content-sides selftest PASS' : '❌ header-content-sides selftest FAIL')
   return ok
 }
@@ -476,7 +669,14 @@ export const probeSides = ({ header, headerText = null, nth = 0, followStep, scr
     }
   }
   const dlg = body.closest('[role=dialog], [role=alertdialog]')
-  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none')
+  // 2026-12-16(BL-481;同族同修 layout-body-edges-invariant.mjs 那一支):一般 modal 擋外部指標的改成遮罩本身(data-modal-mask,lib/overlay-modal-mask.ts),
+  // body 計算值保持可點、Radix Dialog 本來就不寫 aria-modal ——「body 不收指標」只剩遮罩不是 body 直屬時成立。另認蓋住對話框整個盒子、吃得到指標的一般 modal 遮罩。
+  const dlgRect = dlg?.getBoundingClientRect()
+  const modalMasked = !!dlg && !dlg.closest('[data-radix-popper-content-wrapper]') && [...document.querySelectorAll('[data-modal-mask]')].some((m) => {
+    const r = m.getBoundingClientRect()
+    return getComputedStyle(m).pointerEvents !== 'none' && r.width > 0 && r.height > 0 && r.left <= dlgRect.left + 1 && r.top <= dlgRect.top + 1 && r.right >= dlgRect.right - 1 && r.bottom >= dlgRect.bottom - 1
+  })
+  const modal = !!dlg && (dlg.getAttribute('aria-modal') === 'true' || getComputedStyle(document.body).pointerEvents === 'none' || modalMasked)
   const free = body.getBoundingClientRect().bottom - num(body, 'borderBottomWidth') - e
   // 捲動中的容器:高度被 max-height 卡住(捲動容器到標頭所在外殼之間任一層的高度 = 自己的 max-height)→ capped;否則高度由版面給 → 撐滿
   let capped = false
@@ -558,8 +758,460 @@ export async function measureCase(page, origin, c, density, { scroll = 'top' } =
   }
 }
 
+// ── 版心段(2026-12-16,BL-586;width-container.spec.md「版面規則」「狀態疊加」「機械強制」)────────────────────────
+// 盤點 = 原始碼用到 `<WidthContainer` 的範例檔(從 repo 掃,不手列)× 建置 index.json 裡它的每一則 story;每一則先開 md,畫出實例的再開 lg。
+// 每一個實例在頁面上量四次(同一個 task、改 inline style 後同步排版再讀,量完逐一還原,不等時間):
+//   as-is = 現況;narrow = 所在區塊(父層,或浮層 body 本身 —— 見下)壓到門檻 − 80;wide = 撐到門檻 + 160;uncapped = 拿掉上限(max-width: none,區塊照現況)。
+// 區塊寬 = 所在區塊的 padding box(框線內緣,扣掉捲軸);左右 = 區塊內緣 → WidthContainer 內容框(扣它自己的框線與內距)。
+// 所在區塊 = 父層;祖先宣告了 --width-container-px(自帶 loose 的浮層 body,BL-630)時 = 往上第一個有左右內距的祖先。
+// 對照組每次都跑(WIDTH_CONTROLS):把置中拿掉(撐寬時)、把兩側內距拿掉(壓窄時;連所在區塊的一起)、區塊在現有內距上多一層 loose(壓窄時)—— 判定必須紅,沒紅 = 儀器失效。
+export const WIDTH_PASSES = ['as-is', 'narrow', 'wide', 'uncapped']
+export const WIDTH_CONTROLS = { 'off-center': 'wide', 'no-padding': 'narrow', 'double-loose': 'narrow' }
+const WIDTH_CONTROL_DESC = { 'off-center': '置中拿掉(左外距 0)', 'no-padding': '兩側內距拿掉', 'double-loose': '所在區塊多一層 loose 內距' }
+export const WIDTH_NARROW_BELOW = 80
+export const WIDTH_WIDE_ABOVE = 160
+const roundPx = (v) => Math.round(v * 100) / 100
+
+/**
+ * 純函式:[{ story, index, density, pass, control?, maxWidth, loose, region, content, left, right, err? }] → 不符合的訊息清單。
+ * 規則(width-container.spec.md「版面規則」):內容寬 = min(maxWidth, 區塊寬 − 2 × loose);門檻 = maxWidth + 2 × loose;
+ * 寬於門檻置中(左右差 ≤ 1px)、兩側一律 ≥ loose;窄於門檻兩側 = loose;拿掉上限(uncapped)= 填滿,兩側 = loose。
+ */
+export function judgeWidthContainer(rows) {
+  const failures = []
+  for (const r of rows) {
+    const where = `版心 ${r.story} 第 ${r.index + 1} 個 @${r.density} ${r.pass}${r.control ? `(對照組:${WIDTH_CONTROL_DESC[r.control] ?? r.control})` : ''}`
+    if (r.err) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); continue }
+    if (!(r.loose > 0) || !(r.maxWidth > 0) || ![r.region, r.content, r.left, r.right].every(Number.isFinite)) {
+      failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到 loose / maxWidth / 區塊寬 / 內容框(loose ${r.loose}、maxWidth ${r.maxWidth}、區塊 ${r.region}、內容 ${r.content}、左 ${r.left}、右 ${r.right})`)
+      continue
+    }
+    const threshold = r.maxWidth + 2 * r.loose
+    if (r.pass === 'narrow' && !(r.region < threshold - TOL)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 區塊壓不到門檻 ${threshold} 以下(量到 ${r.region})—— 這一格驗不到「窄了兩側 = loose」`); continue }
+    if (r.pass === 'wide' && !(r.region > threshold + TOL)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 區塊撐不到門檻 ${threshold} 以上(量到 ${r.region})—— 這一格驗不到置中`); continue }
+    const capped = r.pass !== 'uncapped'
+    const want = roundPx(capped ? Math.min(r.maxWidth, r.region - 2 * r.loose) : r.region - 2 * r.loose)
+    if (Math.abs(r.content - want) > TOL) failures.push(`${where} 內容寬 = ${r.content}px,應 ${want}(${capped ? `min(maxWidth ${r.maxWidth}, 區塊 ${r.region} − 2 × loose ${r.loose})` : `拿掉上限 = 區塊 ${r.region} − 2 × loose ${r.loose}`})`)
+    if (Math.abs(r.left - r.right) > 1) failures.push(`${where} 左 ${r.left} / 右 ${r.right}px,差 ${roundPx(Math.abs(r.left - r.right))} > 1(有最大寬時在所在區塊水平置中)`)
+    if (Math.min(r.left, r.right) < r.loose - TOL) failures.push(`${where} 左 ${r.left} / 右 ${r.right}px,兩側應 ≥ loose ${r.loose}`)
+    if (!capped || r.region < threshold - TOL) {
+      if (Math.abs(r.left - r.loose) > TOL || Math.abs(r.right - r.loose) > TOL) failures.push(`${where} 區塊 ${r.region} ${capped ? `窄於門檻 ${threshold}` : '拿掉上限'}:兩側應 = loose ${r.loose},量到 左 ${r.left} / 右 ${r.right}(同一段距離只由一層給)`)
+    }
+  }
+  return failures
+}
+
+/** 對照組:每一列是「故意弄壞之後」的量測,judgeWidthContainer 必須判出非儀器失效的紅;沒紅 → 儀器失效。 */
+export function judgeWidthControls(rows) {
+  const failures = []
+  for (const r of rows) {
+    const where = `版心 ${r.story} 第 ${r.index + 1} 個 @${r.density} 對照組 ${WIDTH_CONTROL_DESC[r.control] ?? r.control}`
+    if (r.err) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); continue }
+    const red = judgeWidthContainer([{ ...r, control: undefined }])
+    if (red.some((s) => s.includes(INSTRUMENT_FAIL_MARKER))) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 弄壞之後量不到(${red.join(' / ')})`)
+    else if (red.length === 0) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 沒有紅 —— 量具看不到它要防的那種壞法(左 ${r.left} / 右 ${r.right} / 內容 ${r.content} / 區塊 ${r.region})`)
+  }
+  return failures
+}
+
+/** 頁面函式:量頁面上每一個 [data-width-container](四種量法 + 對照組)。自足(以原始碼序列化傳入,不引用外部變數)。 */
+export const probeWidthContainers = ({ passes, controls, narrowBelow, wideAbove }) => {
+  const px = (v) => parseFloat(v) || 0
+  const round = (v) => Math.round(v * 100) / 100
+  const rootLoose = px(getComputedStyle(document.querySelector('#storybook-root') ?? document.documentElement).getPropertyValue('--layout-space-loose'))
+  const out = []
+  ;[...document.querySelectorAll('[data-width-container]')].forEach((wc, index) => {
+    if (!wc.getClientRects().length) { out.push({ index, hidden: true }); return }
+    // 所在區塊 = 給兩側 loose 的那一層。沒有祖先宣告 --width-container-px(主區、面板)→ 父層(同 2026-12-16 原量法);
+    // 有(自帶 loose 的浮層 body 把它設成 0,BL-630)→ 往上第一個有左右內距的祖先 = body 本身,中間沒有內距的包層(TabsContent、form)跳過。
+    // 用宣告而不是「自己內距是 0」當條件:主區裡內距被弄掉的 WidthContainer 仍量父層、照紅,不會往上找到 Storybook 畫布的內距而誤綠
+    const padX = (el) => px(getComputedStyle(el).paddingLeft) + px(getComputedStyle(el).paddingRight)
+    const inBody = getComputedStyle(wc).getPropertyValue('--width-container-px').trim() !== ''
+    let region = wc.parentElement
+    if (inBody) { let p = wc.parentElement; while (p && p !== document.body && padX(p) === 0) p = p.parentElement; if (p && p !== document.body) region = p }
+    const maxWidth = Number(wc.getAttribute('data-max-width'))
+    const loose = px(getComputedStyle(wc).getPropertyValue('--layout-space-loose'))
+    const saved = [region, wc].map((el) => [el, el.getAttribute('style')])
+    const restore = () => { for (const [el, style] of saved) { if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style) } }
+    const read = () => {
+      const rs = getComputedStyle(region), rr = region.getBoundingClientRect()
+      const bl = px(rs.borderLeftWidth), br = px(rs.borderRightWidth)
+      const scrollbar = Math.max(0, region.offsetWidth - Math.round(bl + br) - region.clientWidth)
+      const innerL = rr.left + bl, innerR = rr.right - br - scrollbar
+      const ws = getComputedStyle(wc), wr = wc.getBoundingClientRect()
+      const cL = wr.left + px(ws.borderLeftWidth) + px(ws.paddingLeft), cR = wr.right - px(ws.borderRightWidth) - px(ws.paddingRight)
+      return { region: round(innerR - innerL), content: round(cR - cL), left: round(cL - innerL), right: round(innerR - cR) }
+    }
+    const threshold = maxWidth + 2 * loose
+    const setWidth = (w) => { for (const [k, v] of [['width', `${w}px`], ['min-width', '0px'], ['max-width', `${w}px`], ['flex', 'none']]) region.style.setProperty(k, v, 'important') }
+    const shape = {
+      'as-is': () => {},
+      narrow: () => setWidth(Math.max(threshold - narrowBelow, 2 * loose + 40)),
+      wide: () => setWidth(threshold + wideAbove),
+      uncapped: () => wc.style.setProperty('max-width', 'none', 'important'),
+    }
+    // 弄壞法以「給兩側 loose 的那一層」為準:兩側內距拿掉 = WidthContainer 與所在區塊的左右內距都歸 0(浮層 body 裡 loose 是 body 給的);
+    // 多一層 loose = 所在區塊在現有內距上再加一個 loose(主區原本 0 → loose;浮層 body 原本 loose → 2 × loose)
+    const regionPad = [px(getComputedStyle(region).paddingLeft), px(getComputedStyle(region).paddingRight)]
+    const breakIt = {
+      'off-center': () => { wc.style.setProperty('margin-left', '0px', 'important'); wc.style.setProperty('margin-right', 'auto', 'important') },
+      'no-padding': () => { for (const el of [wc, region]) { el.style.setProperty('padding-left', '0px', 'important'); el.style.setProperty('padding-right', '0px', 'important') } },
+      'double-loose': () => { region.style.setProperty('padding-left', `${regionPad[0] + loose}px`, 'important'); region.style.setProperty('padding-right', `${regionPad[1] + loose}px`, 'important') },
+    }
+    const rows = {}, controlRows = {}
+    try {
+      for (const pass of passes) { shape[pass](); rows[pass] = read(); restore() }
+      for (const [control, pass] of Object.entries(controls)) { shape[pass](); breakIt[control](); controlRows[control] = { pass, ...read() }; restore() }
+    } finally { restore() }
+    out.push({ index, maxWidth, loose, rows, controlRows, shell: wc.cloneNode(false).outerHTML })
+  })
+  return { rootLoose, instances: out }
+}
+
+/**
+ * 自帶兩側 loose 的浮層 body(原始碼宣告 --width-container-px 的檔)→ 由哪一則已經打開、body 有左右內距的範例量。
+ * 小容器不設上限、沒有範例可量,所以把 WidthContainer 的根節點放進去量,不為了量測另做範例。
+ */
+export const BODY_STORIES = {
+  'packages/design-system/src/components/Dialog/dialog.tsx': 'design-system-components-dialog-展示--open-snapshot',
+  'packages/design-system/src/components/Sheet/sheet.tsx': 'design-system-components-sheet-展示--open-snapshot',
+  'packages/design-system/src/patterns/overlay-surface/overlay-surface.tsx': 'design-system-components-popover-設計規格--editable-title-header-probe',
+}
+
+/** 原始碼把 --width-container-px 設成 0 的元件檔(從 repo 掃,不手列)。 */
+export function bodyDeclaringFiles(root = REPO) {
+  const base = 'packages/design-system/src'
+  return readdirSync(path.join(root, base), { recursive: true }).map(String)
+    .filter((f) => f.endsWith('.tsx') && !f.endsWith('.stories.tsx') && !f.includes('node_modules'))
+    .map((f) => `${base}/${f.split(path.sep).join('/')}`)
+    .filter((f) => /['"][^'"\n]*\[--width-container-px:0px\]/.test(readFileSync(path.join(root, f), 'utf8'))) // 只認寫在 class 字串裡的,註解提到的不算
+    .sort()
+}
+
+/** 純函式:宣告的檔與 BODY_STORIES 兩邊對不上 → 訊息(少一種 = 那一種 body 沒人量;多一種 = body 不再宣告,或清單過期)。 */
+export function bodyCoverageNotes(declared, stories = BODY_STORIES) {
+  return [
+    ...declared.filter((f) => !stories[f]).map((f) => `版心:${f} 宣告了 --width-container-px,BODY_STORIES 沒寫由哪一則打開的範例量`),
+    ...Object.keys(stories).filter((f) => !declared.includes(f)).map((f) => `版心:${f} 不再宣告 --width-container-px —— body 裡的 WidthContainer 兩側會變 2 × loose;真的不需要就從 BODY_STORIES 拿掉`),
+  ]
+}
+
+/** 頁面函式:把 WidthContainer 根節點放進每一個打開的浮層 body(有左右內距的 data-layout-body)當第一個子元素;undeclared = 同時拿掉 body 的宣告(對照組)。回放了幾個。 */
+export const plantWidthContainer = ({ shell, undeclared }) => {
+  document.querySelectorAll('[data-width-container]').forEach((el) => el.remove())
+  const bodies = [...document.querySelectorAll('[role="dialog"] [data-layout-body]')].filter((el) => el.getClientRects().length && parseFloat(getComputedStyle(el).paddingLeft) > 0)
+  for (const el of bodies) {
+    if (undeclared) el.style.setProperty('--width-container-px', 'initial', 'important')
+    el.insertAdjacentHTML('afterbegin', shell)
+  }
+  return bodies.length
+}
+
+/** 原始碼用到某個元件的範例檔(repo 相對路徑;從 packages/design-system/src 掃,不手列)。uses = 判斷一份原始碼有沒有用到它。 */
+export function storyFilesUsing(uses, root = REPO) {
+  const base = 'packages/design-system/src'
+  return readdirSync(path.join(root, base), { recursive: true }).map(String)
+    .filter((f) => f.endsWith('.stories.tsx') && !f.includes('node_modules'))
+    .map((f) => `${base}/${f.split(path.sep).join('/')}`)
+    .filter((f) => uses(storySourceWithLocalHelpers(f, root)))
+    .sort()
+}
+
+/**
+ * 範例檔的原始碼 + 它 import 的同資料夾小工具檔(`./_region` 這種底線開頭的):實例畫在小工具檔裡、展示與設計規格共用一份時,
+ * 範例檔自己沒有元件標籤。2026-12-24 前只讀範例檔,WidthContainer 的設計規格頁從小工具檔抽出來那天起就沒再量到。
+ */
+export function storySourceWithLocalHelpers(file, root = REPO) {
+  const src = readFileSync(path.join(root, file), 'utf8')
+  const helpers = [...src.matchAll(/from\s+['"]\.\/(_[\w-]+)['"]/g)].map((m) => path.join(root, path.dirname(file), `${m[1]}.tsx`)).filter((p) => existsSync(p))
+  return [src, ...helpers.map((p) => readFileSync(p, 'utf8'))].join('\n')
+}
+
+/** 原始碼(含同資料夾小工具檔)用到 `<WidthContainer` 的範例檔。 */
+export function widthContainerStoryFiles(root = REPO) {
+  return storyFilesUsing((src) => src.includes('<WidthContainer'), root)
+}
+
+/** 原始碼(含同資料夾小工具檔)用到 `<Columns` 的範例檔(`<Columns` 後面接空白、`>` 或 `/`,不吃同字首的別的元件名)。 */
+export function columnsStoryFiles(root = REPO) {
+  return storyFilesUsing((src) => /<Columns[\s>/]/.test(src), root)
+}
+
+/**
+ * 兩段共用的走法:每個範例檔 × 建置 index.json 裡它的每一則 story,先 md、畫出實例的再 lg;每開一次呼叫 probe(page 端,回 { rootLoose, instances })。
+ * onShown(story, density, shownInstances) 收畫出來的實例;回 notes(儀器失效的檔層級訊息:檔不在建置、一個實例都沒畫出來、密度沒套上)。
+ */
+async function forEachStoryUsing(page, origin, indexDir, { files, label, component, probe, arg, onShown }) {
+  const index = JSON.parse(readFileSync(path.join(indexDir, 'index.json'), 'utf8'))
+  const entries = Object.values(index.entries ?? {}).filter((e) => e.type === 'story')
+  const notes = [], perStory = []
+  if (!files.length) notes.push(`${INSTRUMENT_FAIL_MARKER}:${label} 原始碼找不到任何用到 <${component} 的範例檔(至少有 ${component} 自己的三份)—— 掃描壞了`)
+  for (const file of files) {
+    const stories = entries.filter((e) => String(e.importPath ?? '').replace(/^\.\//, '') === file)
+    if (!stories.length) { notes.push(`${INSTRUMENT_FAIL_MARKER}:${label} ${file} 原始碼用到 ${component},建置的 index.json 卻沒有它的 story(建置過期或沒被收進 Storybook)`); continue }
+    let seen = 0
+    for (const s of stories) {
+      for (const density of DENSITIES) {
+        const url = `${origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`
+        await openStory(page, url, { label: s.id })
+        const result = await page.evaluate(probe, arg)
+        const shown = result.instances.filter((i) => !i.hidden)
+        if (!shown.length) break // 這則 story 沒畫出實例:不開 lg
+        seen += shown.length
+        perStory.push({ story: s.id, density, rootLoose: result.rootLoose })
+        onShown(s.id, density, shown)
+      }
+    }
+    if (!seen) notes.push(`${INSTRUMENT_FAIL_MARKER}:${label} ${file} 原始碼用到 ${component},它的 ${stories.length} 則 story 卻一個實例都沒畫出來`)
+  }
+  // 密度有沒有套上(同 judge 的頁面根判法):同一則 story 兩種密度讀到同一個 loose = 沒套上
+  for (const story of new Set(perStory.map((p) => p.story))) {
+    const looses = perStory.filter((p) => p.story === story).map((p) => p.rootLoose)
+    if (looses.length === DENSITIES.length && new Set(looses).size === 1) notes.push(`${INSTRUMENT_FAIL_MARKER}:${label} ${story} 兩種密度在頁面根讀到同一個 loose(${looses[0]})—— 密度沒套上`)
+  }
+  return notes
+}
+
+/** 版心段:每個範例檔 × 每一則 story,先 md、畫出實例的再 lg;回 { files, rows, controls, notes }。 */
+async function measureWidthContainers(page, origin, indexDir) {
+  const files = widthContainerStoryFiles()
+  const rows = [], controls = []
+  let shell = null // 第一個真的實例的根節點:下面放進浮層 body 量
+  const notes = await forEachStoryUsing(page, origin, indexDir, {
+    files, label: '版心', component: 'WidthContainer', probe: probeWidthContainers,
+    arg: { passes: WIDTH_PASSES, controls: WIDTH_CONTROLS, narrowBelow: WIDTH_NARROW_BELOW, wideAbove: WIDTH_WIDE_ABOVE },
+    onShown: (story, density, shown) => {
+      for (const inst of shown) {
+        const base = { story, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose }
+        for (const pass of WIDTH_PASSES) rows.push({ ...base, pass, ...inst.rows[pass] })
+        for (const [control, r] of Object.entries(inst.controlRows)) controls.push({ ...base, control, ...r })
+        shell ??= inst.shell
+      }
+    },
+  })
+  notes.push(...bodyCoverageNotes(bodyDeclaringFiles()))
+  if (shell) await measureOverlayBodies(page, origin, { shell, rows, controls, notes })
+  return { files, rows, controls, notes }
+}
+
+/** 三種浮層 body 各自:放進一個 WidthContainer 照同一套量法量;再拿掉 body 的宣告量一次,沒紅 = 儀器失效。 */
+async function measureOverlayBodies(page, origin, { shell, rows, controls, notes }) {
+  const arg = { passes: WIDTH_PASSES, controls: WIDTH_CONTROLS, narrowBelow: WIDTH_NARROW_BELOW, wideAbove: WIDTH_WIDE_ABOVE }
+  for (const [file, story] of Object.entries(BODY_STORIES)) {
+    for (const density of DENSITIES) {
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${encodeURIComponent(`theme:light;density:${density}`)}`, { label: story })
+      const take = async (undeclared) => {
+        const planted = await page.evaluate(plantWidthContainer, { shell, undeclared })
+        return planted ? (await page.evaluate(probeWidthContainers, arg)).instances.filter((i) => !i.hidden) : []
+      }
+      const asRows = (list) => list.flatMap((inst) => WIDTH_PASSES.map((pass) => ({ story: `${story}(body)`, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose, pass, ...inst.rows[pass] })))
+      const real = await take(false)
+      if (!real.length) { notes.push(`${INSTRUMENT_FAIL_MARKER}:版心 ${story} 找不到打開的浮層 body(${path.basename(file)};要有左右內距的 data-layout-body)`); continue }
+      rows.push(...asRows(real))
+      for (const inst of real) for (const [control, r] of Object.entries(inst.controlRows)) controls.push({ story: `${story}(body)`, index: inst.index, density, maxWidth: inst.maxWidth, loose: inst.loose, control, ...r })
+      if (!judgeWidthContainer(asRows(await take(true))).some((m) => !m.includes(INSTRUMENT_FAIL_MARKER))) notes.push(`${INSTRUMENT_FAIL_MARKER}:版心 ${story} ${density} body 拿掉宣告(兩側應變 2 × loose)卻沒紅 —— 量不到這種壞法`)
+    }
+  }
+}
+
+// ── 並排段(2026-12-19,BL-724;columns.spec.md「版面規則」)────────────────────────────────────────
+// 每塊下限的唯一住處是 lib/content-block-width.ts(元件與 AppShell 都 import 它);閘從那份原始碼讀,不寫第二個 240。
+export const BLOCK_MIN_SOURCE = 'packages/design-system/src/lib/content-block-width.ts'
+export function readBlockMin(root = REPO) {
+  try {
+    const m = readFileSync(path.join(root, BLOCK_MIN_SOURCE), 'utf8').match(/export const CONTENT_BLOCK_WIDTH_MIN = (\d+)\b/)
+    return m ? Number(m[1]) : NaN
+  } catch { return NaN }
+}
+// 量法:as-is = 現況;其餘把 Columns 自己的寬設成「排得下 cols 欄的門檻 + offset」(cols 比塊數多的那幾格不量;門檻用這個實例設的左右間距算);
+// tiny = 固定 200,比每欄下限還窄。
+export const COLUMNS_PASSES = [
+  { pass: 'as-is' },
+  { pass: 'above', cols: 2, offset: 4 }, { pass: 'at', cols: 2, offset: 0 }, { pass: 'below', cols: 2, offset: -1 }, { pass: 'narrow', cols: 2, offset: -6 },
+  { pass: 'above-3', cols: 3, offset: 4 }, { pass: 'at-3', cols: 3, offset: 0 }, { pass: 'below-3', cols: 3, offset: -1 },
+  { pass: 'tiny', width: 200 },
+]
+// 對照組綁在會現形的那一格:寫死兩欄 / 下限改小只在門檻以下現形(該上下排卻並排);左右間距拿掉在並排時、上下間距拿掉在上下排時現形;
+// 三塊以上:落單那塊拉成整條寬、設的間距沒作用(行內樣式拿掉)都在「2 + 1」那一格現形(那一格兩個方向都量得到)
+export const COLUMNS_CONTROLS = { 'fixed-two': 'below', 'min-200': 'below', 'no-column-gap': 'above', 'no-row-gap': 'narrow', 'stretch-last': 'below-3', 'gap-ignored': 'below-3' }
+const COLUMNS_CONTROL_DESC = { 'fixed-two': '寫死兩欄(1fr 1fr)', 'min-200': '每欄下限改 200', 'no-column-gap': '左右間距拿掉', 'no-row-gap': '上下間距拿掉', 'stretch-last': '落單那塊拉成整條寬', 'gap-ignored': '設的間距沒作用' }
+
+const sum = (a) => a.reduce((x, y) => x + y, 0)
+/** 排得下 n 欄的寬 = n × 下限 + (n − 1) × 左右間距(columns.spec.md「版面規則」)。 */
+export const columnsThreshold = (n, blockMin, wantX) => n * blockMin + (n - 1) * wantX
+/** 寬 W 排得下幾欄(不超過塊數,至少 1);−0.01 = 次像素。 */
+export const columnsFit = (W, count, blockMin, wantX) => {
+  let n = 1
+  while (n < count && W >= columnsThreshold(n + 1, blockMin, wantX) - 0.01) n++
+  return n
+}
+
+/**
+ * 純函式:[{ story, index, density, pass, control?, blockMin, loose, wantX, wantY, declared, region, count, rows, widths, lefts, gapsX, gapsY, overflow, err? }] → 不符合的訊息清單。
+ * rows = 每一列有幾塊;widths / lefts = 每一塊的寬與左緣(從那一區的左邊算);gapsX = 同一列相鄰兩塊的左右間距;gapsY = 相鄰兩列的上下間距;
+ * wantX / wantY = 這個實例設的間距換成 px(沒設 = loose)。
+ * 規則(columns.spec.md「版面規則」「間距」):放得下幾欄就排幾欄(不超過塊數)、每欄等寬且 ≥ blockMin(只剩一欄時 = W);
+ * 放不下的從左邊第一欄接著排、寬跟上一列一樣;左右 = wantX、上下 = wantY;任何寬度溢出 ≤ 0.5。
+ */
+export function judgeColumns(rows) {
+  const failures = []
+  for (const r of rows) {
+    const where = `並排 ${r.story} 第 ${r.index + 1} 個 @${r.density} ${r.pass}${r.control ? `(對照組:${COLUMNS_CONTROL_DESC[r.control] ?? r.control})` : ''}`
+    if (r.err) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); continue }
+    if (!(r.blockMin > 0) || !(r.loose > 0) || !Number.isFinite(r.region) || !Number.isInteger(r.count) || !Number.isFinite(r.overflow)) {
+      failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到每欄下限 / loose / 那一區寬 / 子元素(下限 ${r.blockMin}、loose ${r.loose}、那一區 ${r.region}、子元素 ${r.count})`)
+      continue
+    }
+    if (!(r.wantX >= 0) || !(r.wantY >= 0)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 設的間距換不成 px(${r.declared ?? '?'} → 左右 ${r.wantX} / 上下 ${r.wantY})`); continue }
+    const spec = COLUMNS_PASSES.find((p) => p.pass === r.pass)
+    if (spec?.cols) {
+      const at = columnsThreshold(spec.cols, r.blockMin, r.wantX)
+      if (Math.abs(r.region - (at + spec.offset)) > TOL) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 那一區設不到 ${spec.cols} 欄的門檻 ${at} ${spec.offset >= 0 ? '+' : '−'} ${Math.abs(spec.offset)}(量到 ${r.region})—— 這一格驗不到門檻兩側`); continue }
+    }
+    if (r.pass === 'tiny' && !(r.region < r.blockMin - TOL)) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 那一區壓不到每欄下限 ${r.blockMin} 以下(量到 ${r.region})—— 這一格驗不到「再窄也不溢出」`); continue }
+    if (r.count === 0) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} Columns 裡沒有任何看得見的子元素,量不到`); continue }
+    const lists = [r.rows, r.widths, r.lefts, r.gapsX, r.gapsY]
+    if (!lists.every((a) => Array.isArray(a) && a.every(Number.isFinite)) || sum(r.rows) !== r.count || r.widths.length !== r.count || r.lefts.length !== r.count) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 讀不到每一塊的框(列 ${r.rows} / 寬 ${r.widths} / 左緣 ${r.lefts} / 左右 ${r.gapsX} / 上下 ${r.gapsY})`); continue }
+    if (r.overflow > TOL) failures.push(`${where} 那一區 ${r.region}:子元素超出 ${r.overflow}px(再窄也不水平溢出)`)
+    if (r.count === 1) {
+      if (Math.abs(r.widths[0] - r.region) > TOL) failures.push(`${where} 只放一塊:寬 ${r.widths[0]},應撐滿那一區 ${r.region}`)
+      continue
+    }
+    // 現況那一格離門檻 0.5 以內:次像素,多一欄與少一欄都對,只比該排法自己的幾何
+    const fits = r.pass === 'as-is' ? [-TOL, 0, TOL].map((d) => columnsFit(r.region + d, r.count, r.blockMin, r.wantX)) : [columnsFit(r.region, r.count, r.blockMin, r.wantX)]
+    const per = fits.includes(r.rows[0]) ? r.rows[0] : fits.at(-1)
+    const wantRows = Array.from({ length: Math.ceil(r.count / per) }, (_, i) => Math.min(per, r.count - i * per))
+    if (r.rows.join() !== wantRows.join()) {
+      const shape = (a) => (a[0] === 1 ? '上下排(一列一塊)' : a.length === 1 ? `並排(一列 ${a[0]} 塊)` : `一列 ${a[0]} 塊、換列(${a.join(' + ')})`)
+      failures.push(`${where} 那一區 ${r.region}(${r.count} 塊;2 欄門檻 ${columnsThreshold(2, r.blockMin, r.wantX)}${r.count > 2 ? `、3 欄 ${columnsThreshold(3, r.blockMin, r.wantX)}` : ''})應${shape(wantRows)},量到${shape(r.rows)}(每塊 ${r.widths.join(' / ')})`)
+      continue
+    }
+    const each = (r.region - (per - 1) * r.wantX) / per
+    if (per === 1) {
+      if (r.widths.some((w) => Math.abs(w - r.region) > TOL)) failures.push(`${where} 上下排每塊 ${r.widths.join(' / ')},應 = 那一區 ${r.region}`)
+    } else {
+      if (Math.max(...r.widths) - Math.min(...r.widths) > 1) failures.push(`${where} 並排的幾塊 ${r.widths.join(' / ')},差 > 1(應等寬 ${Math.round(each * 100) / 100},換到下一列的也一樣寬)`)
+      if (Math.min(...r.widths) < r.blockMin - TOL) failures.push(`${where} 並排一塊只有 ${Math.min(...r.widths)},應 ≥ 每欄下限 ${r.blockMin}`)
+      const off = r.lefts.findIndex((x, i) => Math.abs(x - r.lefts[i % per]) > 1)
+      if (off >= 0) failures.push(`${where} 換到下一列的第 ${off + 1} 塊左緣 ${r.lefts[off]},應對齊上一列同一欄 ${r.lefts[off % per]}(從左邊第一欄接著排)`)
+      const badX = r.gapsX.find((g) => Math.abs(g - r.wantX) > TOL)
+      if (badX !== undefined) failures.push(`${where} 並排左右間距 ${badX},應 = ${r.declared ? `${r.wantX}(${r.declared})` : `loose ${r.wantX}`}`)
+    }
+    const badY = r.gapsY.find((g) => Math.abs(g - r.wantY) > TOL)
+    if (badY !== undefined) failures.push(`${where} 上下兩列間距 ${badY},應 = ${r.declared ? `${r.wantY}(${r.declared})` : `loose ${r.wantY}(與並排時同一個值)`}`)
+  }
+  return failures
+}
+
+/** 對照組:每一列是「故意弄壞之後」的量測,judgeColumns 必須判出非儀器失效的紅;沒紅 → 儀器失效。 */
+export function judgeColumnsControls(rows) {
+  const failures = []
+  for (const r of rows) {
+    const where = `並排 ${r.story} 第 ${r.index + 1} 個 @${r.density} 對照組 ${COLUMNS_CONTROL_DESC[r.control] ?? r.control}`
+    if (r.err) { failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} ${r.err}`); continue }
+    const red = judgeColumns([{ ...r, control: undefined }])
+    if (red.some((s) => s.includes(INSTRUMENT_FAIL_MARKER))) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 弄壞之後量不到(${red.join(' / ')})`)
+    else if (red.length === 0) failures.push(`${INSTRUMENT_FAIL_MARKER}:${where} 沒有紅 —— 量具看不到它要防的那種壞法(那一區 ${r.region} / 列 ${r.rows?.join(' + ')} / 每塊 ${r.widths?.join('、')} / 左右 ${r.gapsX?.join('、')} / 上下 ${r.gapsY?.join('、')})`)
+  }
+  return failures
+}
+
+/** 頁面函式:量頁面上每一個 [data-columns](每種量法 + 對照組)。自足(以原始碼序列化傳入,不引用外部變數)。 */
+export const probeColumns = ({ passes, controls, blockMin }) => {
+  const px = (v) => parseFloat(v) || 0
+  const round = (v) => Math.round(v * 100) / 100
+  const rootLoose = px(getComputedStyle(document.querySelector('#storybook-root') ?? document.documentElement).getPropertyValue('--layout-space-loose'))
+  const out = []
+  ;[...document.querySelectorAll('[data-columns]')].forEach((col, index) => {
+    if (!col.getClientRects().length) { out.push({ index, hidden: true }); return }
+    const token = (name) => px(getComputedStyle(col).getPropertyValue(`--layout-space-${name}`))
+    const loose = token('loose'), named = { tight: token('tight'), loose, 'loose-2x': 2 * loose }
+    // 設的間距換成 px:三個有名字的照 token 算、數字 = px、其他 = CSS 長度(放一把同樣寬的量尺讓瀏覽器自己換算;百分比要看格子自己的寬,這把量尺量不準 → 當成換不出來)
+    const toPx = (gap) => {
+      if (gap === undefined) return loose
+      if (Object.hasOwn(named, gap)) return named[gap] > 0 ? named[gap] : NaN
+      if (gap !== '' && Number.isFinite(Number(gap))) return Number(gap)
+      if (gap.includes('%')) return NaN
+      const ruler = document.createElement('div')
+      ruler.style.cssText = `position:absolute;visibility:hidden;width:${gap}`
+      if (!ruler.style.width) return NaN
+      col.parentElement.append(ruler)
+      const w = ruler.getBoundingClientRect().width
+      ruler.remove()
+      return round(w)
+    }
+    const { columnGap, rowGap } = col.dataset
+    const wantX = toPx(columnGap), wantY = toPx(rowGap)
+    const declared = [columnGap !== undefined && `columnGap=${columnGap}`, rowGap !== undefined && `rowGap=${rowGap}`].filter(Boolean).join(' ')
+    const count = [...col.children].filter((el) => el.getClientRects().length).length
+    const saved = col.getAttribute('style')
+    const last = col.lastElementChild, savedLast = last?.getAttribute('style') ?? null
+    const put = (el, v) => { if (v === null) el?.removeAttribute('style'); else el.setAttribute('style', v) }
+    const restore = () => { put(col, saved); put(last, savedLast) }
+    const read = () => {
+      const cs = getComputedStyle(col), cr = col.getBoundingClientRect()
+      const left = cr.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), right = cr.right - px(cs.borderRightWidth) - px(cs.paddingRight)
+      const kids = [...col.children].filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect())
+      const lines = []
+      for (const k of kids) { const line = lines.at(-1); if (line && Math.abs(line[0].top - k.top) <= 0.5) line.push(k); else lines.push([k]) }
+      return {
+        region: round(right - left), count: kids.length,
+        overflow: round(kids.length ? Math.max(0, ...kids.map((k) => k.right - right), ...kids.map((k) => left - k.left)) : 0),
+        rows: lines.map((l) => l.length), widths: kids.map((k) => round(k.width)), lefts: kids.map((k) => round(k.left - left)),
+        gapsX: lines.flatMap((l) => l.slice(1).map((k, i) => round(k.left - l[i].right))),
+        gapsY: lines.slice(1).map((l, i) => round(Math.min(...l.map((k) => k.top)) - Math.max(...lines[i].map((k) => k.bottom)))),
+      }
+    }
+    const setWidth = (w) => { for (const [k, v] of [['width', `${w}px`], ['min-width', '0px'], ['max-width', `${w}px`], ['flex', 'none']]) col.style.setProperty(k, v, 'important') }
+    const shape = ({ width, cols, offset }) => { if (width) setWidth(width); else if (cols) setWidth(cols * blockMin + (cols - 1) * wantX + offset) }
+    // 欄數比塊數多的那幾格不量(只放一塊照舊用兩欄的那幾格,驗它撐滿)
+    const applies = ({ cols }) => !cols || cols <= Math.max(count, 2)
+    const breakIt = {
+      'fixed-two': () => col.style.setProperty('grid-template-columns', '1fr 1fr', 'important'),
+      'min-200': () => col.style.setProperty('grid-template-columns', 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', 'important'),
+      'no-column-gap': () => col.style.setProperty('column-gap', '0px', 'important'),
+      'no-row-gap': () => col.style.setProperty('row-gap', '0px', 'important'),
+      'stretch-last': () => last.style.setProperty('grid-column', '1 / -1', 'important'),
+      'gap-ignored': () => { col.style.removeProperty('column-gap'); col.style.removeProperty('row-gap') },
+    }
+    const rows = {}, controlRows = {}
+    try {
+      for (const p of passes) if (applies(p)) { shape(p); rows[p.pass] = read(); restore() }
+      for (const [control, name] of Object.entries(controls)) {
+        const p = passes.find((x) => x.pass === name)
+        if (count < 2 || !applies(p) || (control === 'gap-ignored' && wantX === loose && wantY === loose)) continue
+        shape(p); breakIt[control](); controlRows[control] = { pass: name, ...read() }; restore()
+      }
+    } finally { restore() }
+    out.push({ index, loose, wantX, wantY, declared, rows, controlRows })
+  })
+  return { rootLoose, instances: out }
+}
+
+/** 並排段:每個範例檔 × 每一則 story,先 md、畫出實例的再 lg;回 { files, rows, controls, notes }。 */
+async function measureColumns(page, origin, indexDir) {
+  const files = columnsStoryFiles()
+  const blockMin = readBlockMin()
+  const rows = [], controls = []
+  const notes = Number.isFinite(blockMin) ? [] : [`${INSTRUMENT_FAIL_MARKER}:並排 讀不到 ${BLOCK_MIN_SOURCE} 的 CONTENT_BLOCK_WIDTH_MIN —— 每塊下限沒有住處可讀`]
+  if (!notes.length) {
+    notes.push(...await forEachStoryUsing(page, origin, indexDir, {
+      files, label: '並排', component: 'Columns', probe: probeColumns,
+      arg: { passes: COLUMNS_PASSES, controls: COLUMNS_CONTROLS, blockMin },
+      onShown: (story, density, shown) => {
+        for (const inst of shown) {
+          const base = { story, index: inst.index, density, blockMin, loose: inst.loose, wantX: inst.wantX, wantY: inst.wantY, declared: inst.declared }
+          for (const [pass, r] of Object.entries(inst.rows)) rows.push({ ...base, pass, ...r })
+          for (const [control, r] of Object.entries(inst.controlRows)) controls.push({ ...base, control, ...r })
+        }
+      },
+    }))
+  }
+  return { files, rows, controls, notes }
+}
+
 async function measure() {
-  if (!staticArg) requireFreshStorybookBuild(STATIC, [...new Set(CASES.map(srcFile))].concat(['packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx']))
+  if (!staticArg) requireFreshStorybookBuild(STATIC, [...new Set(CASES.map(srcFile))].concat(['packages/design-system/src/tokens/layoutSpace/layoutSpace.css', 'packages/design-system/src/components/DataTable/data-table.tsx', 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', 'packages/design-system/src/components/WidthContainer/width-container.tsx', 'packages/design-system/src/components/Columns/columns.tsx', BLOCK_MIN_SOURCE], widthContainerStoryFiles(), columnsStoryFiles()))
   const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
   const browser = await launchBrowserOrSkip()
   if (!browser) { await server.stop(); return null }
@@ -567,7 +1219,10 @@ async function measure() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     const rows = []
     for (const c of CASES) for (const density of DENSITIES) rows.push({ id: c.id, density, declared: SIDES[c.id], ...(await measureCase(page, server.origin, c, density)) })
-    return rows
+    await page.setViewportSize(DEFAULT_VIEWPORT)
+    const wc = await measureWidthContainers(page, server.origin, server.snapshot?.dir ?? STATIC)
+    const cols = await measureColumns(page, server.origin, server.snapshot?.dir ?? STATIC)
+    return { rows, wc, cols }
   } finally { await browser.close(); await server.stop() }
 }
 
@@ -575,12 +1230,15 @@ const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
   try {
-    const rows = await measure()
-    if (rows === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
+    const measured = await measure()
+    if (measured === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
+    const { rows, wc, cols } = measured
     for (const r of rows) console.log(`  ${r.id.padEnd(28)} ${r.density}  左 ${String(r.left ?? '-').padEnd(4)} 右 ${String(r.right ?? '-').padEnd(4)} 底 ${String(r.bottom ?? '-').padEnd(4)} 最後 ${(r.last ?? '-').padEnd(9)} ${(r.box ?? '-').padEnd(4)} 長 ${String(r.grow ?? '-').padEnd(3)} ${(r.pattern ?? '-').padEnd(2)} (loose ${r.loose ?? '-'} / tight ${r.tight ?? '-'} / bottom ${r.bottomToken ?? '-'})  ${r.lastDesc ?? r.err ?? ''}${r.centered ? '  〔置中的格:底不比(上下由 header-first-gap 驗在可用範圍正中)〕' : ''}`)
-    const failures = judge(rows)
+    for (const r of wc.rows) console.log(`  版心 ${r.story.padEnd(60)} #${r.index + 1} ${r.density} ${r.pass.padEnd(8)} 區塊 ${String(r.region).padEnd(7)} 內容 ${String(r.content).padEnd(7)} 左 ${String(r.left).padEnd(6)} 右 ${String(r.right).padEnd(6)} maxWidth ${r.maxWidth} loose ${r.loose}`)
+    for (const r of cols.rows) console.log(`  並排 ${r.story.padEnd(60)} #${r.index + 1} ${r.density} ${r.pass.padEnd(7)} 那一區 ${String(r.region).padEnd(7)} 列 ${r.rows.join(' + ').padEnd(9)} 每塊 ${r.widths.join(' / ').padEnd(24)} 左右 ${r.gapsX.join('、') || '-'} 上下 ${r.gapsY.join('、') || '-'} 溢出 ${r.overflow} 應左右 ${r.wantX} 上下 ${r.wantY}${r.declared ? `(${r.declared})` : ''}`)
+    const failures = [...judge(rows), ...wc.notes, ...judgeWidthContainer(wc.rows), ...judgeWidthControls(wc.controls), ...cols.notes, ...judgeColumns(cols.rows), ...judgeColumnsControls(cols.controls)]
     if (failures.length) { console.error('❌ header-content-sides FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-    console.log(`✅ header-content-sides PASS(${CASES.length} 處 × md / lg:左右 = loose(規則 1 / 6)、底依最後一個東西與容器(規則 4);頂見 header-first-gap;不在盤點的 ${NOT_COVERED.length} 類理由見原閘 NOT_COVERED)`)
+    console.log(`✅ header-content-sides PASS(${CASES.length} 處 × md / lg:左右 = loose(規則 1 / 6)、底依最後一個東西與容器(規則 4);頂見 header-first-gap;不在盤點的 ${NOT_COVERED.length} 類理由見原閘 NOT_COVERED;版心 ${wc.files.length} 個範例檔、${new Set(wc.rows.map((r) => `${r.story}#${r.index}`)).size} 個實例 × 量到的密度 × 4 種量法 + ${wc.controls.length} 格對照組全紅;並排 ${cols.files.length} 個範例檔、${new Set(cols.rows.map((r) => `${r.story}#${r.index}`)).size} 個實例 × 量到的密度,共 ${cols.rows.length} 格 + ${cols.controls.length} 格對照組全紅)`)
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     throw error

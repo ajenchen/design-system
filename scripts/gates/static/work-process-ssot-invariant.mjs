@@ -1,20 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」 sha:f363fb557b96
- * @implements-reviewed 2026-12-08: 住處 v13 在第 7 點例外加「`scripts/gates/static/merge-point.mjs` 除外」、「合回點」加一段「各包對共用檔(待辦正本、變更帳本、目標缺口表)只交草稿」(BL-321);仍是多包 / 多步工作流程的唯一住處,新引用路徑照 W 系列查存在,本檔 W1–W6 的判定不用改
- * @implements-reviewed 2026-12-09: 住處 v14 只改「合回點」一句(「草稿 PR 依改動選 job,合併前 exact head 要有一次全套綠(release:auto 把關)」,BL-340)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
- * @implements-reviewed 2026-12-11: 住處 v15 只在「合回點」的目標覆蓋核對加一句(逐塊比組成欄與規劃原句,BL-421)與版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,判定不改。
- * @implements-reviewed 2026-12-15: 住處 v16「適用」加「版本計畫只住待辦項 `orderReason` 的「排 <版號>」」、「每一包」第 6 點改成非必修發現「以合回草稿交件」與「報告標「記追蹤」的每條寫草稿裡的編號」(BL-537),這兩句都標「DS repo 專用」並寫使用端做法(167 全盤稽核 P1 / §3),版本紀錄一列;仍是多包 / 多步工作流程的唯一住處,W1–W6 的判定不用改
- * @implements-reviewed 2026-12-15: 住處 v17 改「本機檢查」整段(「先判環境」、有 CI / 無 CI 分工、量不到列「沒量到」、使用端 5 項、DS repo 專用標記)、「合回點」共用檔那一句加派工前查交集與交件前先合最新 HEAD、版本紀錄一列;仍是唯一住處,新引用路徑(scripts/lib/check-placement.mjs)照 W5 查存在,本檔 W1–W6 判定不用改
- * @implements-reviewed 2026-12-16: 合回 govdocs(v16)進 placement(v17):兩版的句子並存、版本紀錄 v16 / v17 兩列都留,沒有新句子;仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不改
- * @implements-reviewed 2026-12-16: 「本機檢查」分工清單補「動到 ts 時 `npm run build:lib`」等兩項、「合回點」共用檔那一句與「依據」v17 那一行各加「DS repo 專用」與使用端怎麼做(placement 規格核對必修 2 / 3);仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不改
- * @implements-reviewed 2026-12-15: 住處 v17 只改「合回點」一句(改成「合併前 exact head 依它相對 main 的全部改動選 job、選到的都要綠、略過的在比較基準 main 那一輪要綠」,0.1.0-beta.167 包 relflow;規格核對必修 1 / 2 再補「略過的在比較基準 main 那一輪要綠」與「必過的 Full suite 與 release:auto 各把關一次」)、「依據」加 v17 一行(含只升版號的實測;BL-NEW-3 後那一行的真實發版 PR 讀數改成「run 49481062699 那一版(重生了產品範本快照,只重生不算)要 10 個、略過 24 個,略過的 589 機器分」;BL-NEW-1 縮瀏覽器閘的輸入後再改成「(重生了產品範本快照,只重生不算;瀏覽器閘的輸入縮到它真的讀的)要 3 個、略過 31 個,略過的 752 機器分」,數字照 W 系列在證據檔逐字出現)與版本紀錄一列;全盤稽核 167 P7 再把「合回點」那句改成只引判定的住處「合併前 exact head 要過「合併前全套」(怎樣算過只住 `scripts/lib/ci-full-suite.mjs`,必過的 Full suite 與 release:auto 都照它判)」、同段標「本段 DS repo 專用」並給使用端替代做法,「依據」v17 那一行刪掉(數字只住證據檔,版本紀錄那一列已指向它);仍是多包 / 多步工作流程的唯一住處,本檔 W1–W6 的判定不用改
- * @implements-reviewed 2026-12-16: 合回點把版本紀錄 v17 那列的 ci-full-suite.mjs 改寫成完整路徑 scripts/lib/ci-full-suite.mjs(check-dangling-infra-ref --check 指名),只換路徑寫法、規則沒變,判定不用改
- * @implements-reviewed 2026-12-16: 合回 relflow(v17)進 placement:relflow 佔 v17,placement 改號 v18 —— 檔頭「v18(2026-12-15)」、版本紀錄 relflow 那列「合回點:合併前全套的判定只引 scripts/lib/ci-full-suite.mjs(相對 main 依改動選 job)」留著、placement 那列「本機檢查先判有無 CI、照實測分工、量不到列沒量到、使用端 5 項;派工前查手寫檔交集」改 v18 排在後面、「依據」那一行改「v18:本機一包完整收據 4525.1 秒,依改動選 job 的 CI 一輪 19.2 分」並指 governance/planning/2026-12-15-work-process-evidence-v18.md;兩包的句子並存、沒有新句子,仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不改
- * @implements-reviewed 2026-12-15: 住處 「v19(2026-12-15)」在「每一包」第 1、2、6 點與「合回點」加草稿三欄、同族、包 × 目標表與搬段落例外;仍是多包 / 多步工作流程的唯一住處,新引用的路徑都存在,判定不用改
- * @implements-reviewed 2026-12-16: 合回 quotes(v19)進已含 relflow(v17)、placement(v18)的整合分支:檔頭「v19(2026-12-15)」、版本紀錄 v19 列排在 v18 之後、「合回點」共用檔那一句兩包的話並存(placement 的交件前先合最新 HEAD 與派工前查交集、quotes 的搬段落例外接在「形狀與用法見檔頭」之後、「DS repo 專用」與使用端做法留在句尾);沒有新句子,仍是多包 / 多步工作流程的唯一住處,W1–W6 判定不改
- * @implements-reviewed 2026-12-16: 住處 「v20(2026-12-16)」只改「合回點」包 × 目標表那一句(「同一個目標兩包以上指到不同項的,先收成一份再合回」改成「同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」,判定在 merge-point.mjs)與版本紀錄一列(證據 governance/planning/2026-12-16-work-process-evidence-v20.md);仍是多包 / 多步工作流程的唯一住處,沒有新的引用路徑,W1–W6 判定不改
- * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」 sha:75b37d83d257
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#多包 / 多步工作流程 「本檔是多包 / 多步工作流程的唯一住處」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#迭代 「本檔每次載入、啟動面都指向、別處不重述、已退場說法不回流、引用路徑存在、「依據」段的數字在證據檔逐字出現。」
  * @gate-contract
  *   保證: 多包 / 多步工作流程只有一個住處 packages/design-system/ds-canonical/rules/work-process.md,而且它每次對話都載入
  *         (沒有 paths 前置設定);每個 session 的啟動面(AGENTS.md、Claude adapter 來源、rules/README.md)都指向它;

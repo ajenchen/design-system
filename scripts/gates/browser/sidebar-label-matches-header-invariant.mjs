@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#選中項的字 = 那一頁標頭的字 「側欄選中項的字 = 那一頁頁面標頭(`PageHeader` / ChromeHeader 的標題)的字,**同字**」 sha:b1aef6cd8f28
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#選中項的字 = 那一頁標頭的字 「側欄選中項的字 = 那一頁頁面標頭(`PageHeader` / ChromeHeader 的標題)的字,**同字**」
  * @gate-contract
  *   保證: DS 範例裡每一個「側欄有選中項 + 頁面標頭」的畫面,側欄選中項的字 = 頁面標頭標題的字(同字;
  *         packages/design-system/src/components/Sidebar/sidebar.spec.md「選中項的字 = 那一頁標頭的字」)。
@@ -9,6 +9,7 @@
  *         (側欄亮上一層、標頭是那筆資料的名字,由麵包屑帶回去);沒有這樣的麵包屑 = 同一層,照字比。
  *         畫面 = 每一則有側欄的 story 進頁時,加上點過側欄每一個「看得到、點得到」的項目(選單鈕 / 可選的樹列)之後 ——
  *         只有進頁時就有選中項與標頭的那一份 SidebarProvider 才逐一點(沒有選中項的示範框,側欄只是裝飾,不在規則裡)。
+ *         另驗出貨範本:切離首頁後點帳號,選單有名稱、開關不換頁、Escape 關閉並還焦到原按鈕。
  *   紅: 任一畫面兩邊字不同 → 指名 story / 第幾步(進頁 / 點「X」後)/ 第幾個 SidebarProvider / 側欄字 / 標頭字,exit 1。
  *       歷史紅燈(修前 06aaca03 的建置,2026-11-15 A15 對照組實測 11 格紅):AppShell 設計規格「元件總覽」點側欄 Inbox / Team / Insights /
  *       Calendar / Settings 後標頭仍寫死「Dashboard」(5 格)、Sidebar 設計規格「狀態行為」收合示範的展開與細列兩格點了 Inbox / Team / Settings
@@ -27,6 +28,7 @@
  *         只 import 元件庫的不收、範本 story 經 ./App 收進來;(c) 夾具頁(真瀏覽器、不用建置)跑同一支讀法 —— 八種畫面各自判對,
  *         含「點了別項,選中項換了、標頭沒換」必紅;(d) 真建置對照(要建置):Sidebar「完整佈局」把標頭改成「Dashboard」→ 紅並指名;
  *         同一頁塞進「Due soon / ENG-1042」麵包屑、標頭改 ENG-1042 → 判詳細頁;麵包屑前一層改成 Inbox → 紅。
+ *         帳號夾具另驗選中項和標頭一起重設、選單失名、焦點錯置三種反例。
  *         `--static=<dir>` 指定建置(例:拿修前建置證明會紅);指定時不跑新鮮度守衛。
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -42,6 +44,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const staticArg = process.argv.find((a) => a.startsWith('--static='))
 const STATIC = path.resolve(staticArg ? staticArg.slice('--static='.length) : path.join(REPO, 'storybook-static'))
 const RULE = 'sidebar.spec.md「選中項的字 = 那一頁標頭的字」'
+const STARTER = 'apps-template-appshell-dashboard--default'
 
 /** 盤點下限:這幾支一定有「側欄 + 標頭」的範例,推出來的清單少了任一支 = 盤點壞了(儀器失效),不是「沒有範例要比」 */
 export const REQUIRED_FILES = [
@@ -56,11 +59,12 @@ export const REQUIRED_COMPARED = [
   'design-system-components-sidebar-展示--icon-collapse',
   'design-system-components-sidebar-展示--mixed-content',
   'design-system-components-sidebar-設計規格--state-behavior',
-  'design-system-components-appshell-設計規格--overview',
+  'design-system-components-appshell-設計規格--shell-snapshot',
   'design-system-components-appshell-展示--primary-sidebar',
-  'apps-template-appshell-dashboard--default',
+  STARTER,
 ]
 /** 點過側欄之後比到的畫面,全 DS 至少要有這麼多(點擊那一半真的有在跑) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「點過側欄之後實量比到 209 個畫面,下限 20 個」
 export const MIN_CLICKED = 20
 
 // ── 盤點 ─────────────────────────────────────────────────────────────────────
@@ -357,6 +361,46 @@ async function fixtureCheck(expect) {
       expect(got.verdict === want.click, `夾具「${c}」點「${second.text}」後應判 ${want.click},實得 ${got.verdict}(讀到 ${JSON.stringify(row)})`)
       if (want.click === 'mismatch') expect(got.message?.includes(`點「${second.text}」後`) && got.message.includes(`「${second.text}」`), `點了之後的紅燈要指名是哪一步、哪個字,實得 ${got.message}`)
     }
+    // 一次只破壞一項。兩邊一起回首頁仍然同字,必須和開選單前比。
+    for (const fault of ['', '換頁', '失名', '還焦']) {
+      await page.setContent(`
+        <div data-sidebar="wrapper"><div data-sidebar="sidebar">
+          <button id="current" data-sidebar="menu-button" aria-current="page"><span data-sidebar="menu-label">報表</span></button>
+          <button id="account" aria-haspopup="menu">林雅婷,帳號與設定</button>
+        </div><header><h1>報表</h1></header></div>
+        <div role="menu" data-state="closed" tabindex="-1" hidden aria-labelledby="account"><div role="menuitem">設定</div></div>`)
+      await page.evaluate((broken) => {
+        const account = document.getElementById('account')
+        const menu = document.querySelector('[role="menu"]')
+        if (broken === '失名') menu.removeAttribute('aria-labelledby')
+        account.onclick = () => {
+          if (broken === '換頁') {
+            document.querySelector('[data-sidebar="menu-label"]').textContent = '首頁'
+            document.querySelector('h1').textContent = '首頁'
+          }
+          menu.hidden = false
+          menu.dataset.state = 'open'
+          menu.focus()
+        }
+        menu.onkeydown = (e) => {
+          if (e.key !== 'Escape') return
+          menu.hidden = true
+          menu.dataset.state = 'closed'
+          document.getElementById(broken === '還焦' ? 'current' : 'account').focus()
+        }
+      }, fault)
+      const issues = await accountIssues(page, '報表')
+      expect(fault ? issues.length === 1 && issues[0].includes(fault) : !issues.length, `帳號選單夾具「${fault || '正常'}」實得 ${JSON.stringify(issues)}`)
+    }
+    // 點了沒打開、畫面上只剩收起中的那一份:不得當成打開(BL-443)
+    await page.evaluate(() => {
+      document.getElementById('account').onclick = null
+      const menu = document.querySelector('[role="menu"]')
+      menu.hidden = false
+      document.addEventListener('keydown', () => { menu.hidden = true }) // 收起動畫照樣會跑完 → 等不到的只會是「打開」那一步
+    })
+    const stale = await accountIssues(page, '報表').then((issues) => `讀成打開 ${JSON.stringify(issues)}`, (error) => error.name)
+    expect(stale === 'TimeoutError', `只有收起中的選單時應等不到打開,實得 ${stale}`)
   } finally { await browser.close() }
   return true
 }
@@ -426,6 +470,33 @@ async function readStable(page) {
   return { ok: false, rows: prev }
 }
 
+function onStarterPage({ ok, rows }, expected) {
+  return ok && rows.length === 1 && rows[0].selected.length === 1 && rows[0].selected[0] === expected && rows[0].title === expected
+}
+
+// 只在出貨範本切離首頁後實按一次。先找選單再驗名稱,才能同時回報失名和換頁。
+async function accountIssues(page, expected) {
+  const name = '林雅婷,帳號與設定' // 看得到的人名在前;範本漏掉人名,這裡就找不到按鈕
+  const trigger = page.getByRole('button', { name, exact: true })
+  const original = await trigger.elementHandle({ timeout: 3000 })
+  const menu = page.getByRole('menu')
+  await trigger.click({ timeout: 3000 })
+  await menu.and(page.locator('[data-state="open"]')).waitFor({ state: 'visible', timeout: 3000 })
+  const opened = await readStable(page)
+  const named = await page.getByRole('menu', { name, exact: true }).count() === 1
+  await page.keyboard.press('Escape')
+  await menu.waitFor({ state: 'hidden', timeout: 3000 })
+  const closed = await readStable(page)
+  if (!opened.ok || !closed.ok) throw new Error(`${INSTRUMENT_FAIL_MARKER}:${STARTER} 帳號選單開關期間讀不到穩定畫面`)
+  const issues = []
+  if (!onStarterPage(opened, expected) || !onStarterPage(closed, expected)) {
+    issues.push(`帳號選單誤換頁,應保留「${expected}」,開啟及關閉實得 ${JSON.stringify([opened, closed])}`)
+  }
+  if (!named) issues.push(`選單失名,應為「${name}」`)
+  if (!await original.evaluate((el) => document.activeElement === el)) issues.push('Escape 未還焦到原帳號按鈕')
+  return issues
+}
+
 async function measure() {
   requireStorybookBuild(path.join(STATIC, 'index.json'))
   const index = JSON.parse(readFileSync(path.join(STATIC, 'index.json'), 'utf8'))
@@ -458,6 +529,7 @@ async function measure() {
       await openStory(page, url, { settleFrames: 3, label: id })
       const entry = await readStable(page)
       record(id, '進頁', entry.rows, entry.ok)
+      let checkedAccount = false
       // 進頁就有選中項 + 標頭的那幾份,逐一點側欄上看得到的項目
       for (const row of entry.rows) {
         const v = judgeScreen({ story: id, step: '進頁', scopeCount: entry.rows.length, ...row }).verdict
@@ -472,8 +544,14 @@ async function measure() {
           const mine = after.rows.filter((r) => r.scope === row.scope)
           record(id, `點「${t.text}」後`, mine, after.ok, after.rows.length)
           clicked += mine.filter((r) => ['ok', 'mismatch', 'detail'].includes(judgeScreen({ story: id, step: '', scopeCount: 1, ...r }).verdict)).length
+          if (id === STARTER && !checkedAccount && t.text && t.text !== row.title && onStarterPage(after, t.text)) {
+            const issues = await accountIssues(page, t.text)
+            if (issues.length) throw new Error(`${id}: ${issues.join('、')}`)
+            checkedAccount = true
+          }
         }
       }
+      if (id === STARTER && !checkedAccount) throw new Error(`${INSTRUMENT_FAIL_MARKER}:${id} 未切離首頁,未驗帳號選單`)
     }
   } finally { await browser.close(); await server.stop() }
   return { results, coverage: { files, compared, clicked }, inventory, notClicked }

@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
+# @implements AGENTS.md#本專案 AI 治理核心 「不得手改 build graph 宣告的 generated outputs」
 # One validated build graph owns source closure, generator order, managed outputs and staging for
 # release-version surfaces, provider adapters, fork/template views, and governance/generated +
 # control-plane.lock. Its unstaged-source guard runs before every generator, so a partially staged
@@ -9,19 +9,13 @@
 # `governance:generate` and CI's `governance:check` (stageRunReason in governance-build-graph.mjs).
 node scripts/gates/static/governance-build-graph.mjs --precommit || exit 1
 
-# 2026-05-06 v14.3 L3 防線:DataTable invariants 必過(width/edit-stability/Field-fills-cell)
-# 只在 data-table.tsx / cell-registry.tsx / column-types.ts 改動時跑(避免每 commit 都跑慢)
+# DataTable invariants(data-table.spec.md L4 不變條件:width / edit-stability / Field-fills-cell)只提醒、不在本機跑(BL-742,0.1.0-beta.168):
+# 它要瀏覽器與跟上 HEAD 的 storybook 建置,提交前改過的檔一定比建置新,等於每筆提交重建一次。照 rules/work-process.md「本機檢查」
+# 要瀏覽器的交 PR CI —— verify-browser-datatable 跑要瀏覽器的三條、verify-static 跑另外兩條;改到下面三支檔時依改動選 job 一定選前者(後者每個 PR 都跑),
+# scripts/tests/gates/static/test-ci-steps-for-changes.mjs(九)逐條驗(precommitHandoffProblems)。沒有 CI 時照提醒在本機跑。
 CHANGED_DATATABLE=$(git diff --cached --name-only | grep -E "DataTable/(data-table\.tsx|cell-registry\.tsx|column-types\.ts)$" || true)
 if [ -n "$CHANGED_DATATABLE" ]; then
-  echo "→ DataTable core 檔案有改 → 跑 invariant test 守 spec.md L4 不變條件"
-  if [ ! -d storybook-static ]; then
-    echo "  ⚠️  storybook-static 不存在,跳過 invariant test(commit 前自行跑 npm run build-storybook + npm run test:datatable-invariants 驗)"
-  else
-    if ! npm run test:datatable-invariants --silent; then
-      echo ""
-      echo "✗ DataTable invariants 失敗,改動破壞 spec.md L4 不變條件 — 阻 commit。"
-      echo "  詳見 data-table.spec.md「六之二、Column 寬度 API」+ scripts/gates/browser/data-table-invariants.mjs"
-      exit 1
-    fi
-  fi
+  echo "→ DataTable 核心檔有改:$(echo "$CHANGED_DATATABLE" | tr '\n' ' ')"
+  echo "  DataTable invariants(npm run test:datatable-invariants)交 PR CI 的 verify-browser-datatable 與 verify-static 跑,本機不跑。"
+  echo "  沒有 CI 時本機先跑:npm run build-storybook && npm run test:datatable-invariants"
 fi

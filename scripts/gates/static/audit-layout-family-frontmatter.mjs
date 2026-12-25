@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#4-Family Layout Model 「**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4 或「self-contained」)」 sha:71c327058bb5
+// @implements AGENTS.md#4-Family Layout Model 「**每元件 spec 第一段必聲明 Layout Family**(1/2/3/4、`self-contained` 或 `composite`)」
 /**
  * audit-layout-family-frontmatter.mjs — Dim 16 deterministic backstop(2026-05-30)
  *
- * CLAUDE.md「每元件 spec 第一段必聲明 Layout Family」+ 4-Family Layout Model。Dim 16 原被誤分
+ * AGENTS.md「4-Family Layout Model」:「每元件 spec 第一段必聲明 Layout Family」。Dim 16 原被誤分
  * PURE-JUDGMENT(可被 orchestrator 跳過),但「primary spec 有沒有 family: frontmatter」是純 grep。
  * 本 script 把它變 DETERMINISTIC backstop:primary component/pattern spec 缺 family → exit 1。
  *

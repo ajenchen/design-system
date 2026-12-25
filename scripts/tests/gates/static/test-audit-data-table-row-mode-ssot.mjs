@@ -14,6 +14,7 @@
 //   (j) 格子情境那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊)多帶一個整張表的值給格子排版(`, rowMiddle: middleAligned`)→ 必紅
 //       (整張表的對齊只准以那一行原樣交給 DataTableCellContent 選頭像大小;格子的排版讀這一列的值)
 //       基準(現況必綠)= 那一行原樣放行
+//   (s) 列快取依賴那一行(rowEl 的每列依賴,2026-12-19 起比每一列的答案)多讀一次產品訊號 → 必紅(那一行只准「這一列的答案」那一項)
 //   第三段(2026-12-12,BL-447:列的上下內距與分隔線只有一份)八個突變,各自必紅、而且輸出要有對應條號(紅的理由對):
 //   (k) 第二份內距公式(data-table.css 另一個選擇器宣告 --table-cell-py: 4px)→ ①
 //   (l) 退場名回流(field-wrapper.tsx 讀回 --table-cell-pb)→ ②
@@ -37,16 +38,19 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../../packages/design-system/src/components/DataTable')
+const GATE_ARGS = ['scripts/gates/static/audit-data-table-row-mode-ssot.mjs']
 const GATE = join(__dirname, '../../../gates/static/audit-data-table-row-mode-ssot.mjs')
 const runFull = () => { const r = spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe', encoding: 'utf8' }); return { status: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` } }
 const run = () => runFull().status
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(exit 0)')
 
 const CASES = [
@@ -55,6 +59,13 @@ const CASES = [
     file: 'data-table.tsx',
     needle: /^(\s*)standardRowHeight\?:/m,
     inject: (src, m) => src.replace(m[0], `${m[1]}rowHeight?: 'hug'\n${m[0]}`),
+    expectRed: true,
+  },
+  {
+    name: '(a2) 註解記號在字串裡、違規在後面(BL-817 同族)',
+    file: 'cell-registry.tsx',
+    needle: /const wrap = meta\?\.wrap === true/,
+    inject: (src, m) => src.replace(m[0], "const accept = 'image/*'; const wrap = autoRowHeight && meta?.wrap === true /* 說明 */"),
     expectRed: true,
   },
   {
@@ -184,6 +195,13 @@ const CASES = [
     inject: (src, m) => src.replace(m[0], `${m[0]}\n  --table-row-divider: 1px;`),
     expectRed: true,
     expectWhy: '⑧ --table-row-divider 只准',
+  },
+  {
+    name: '(s) 列快取依賴那一行拿產品訊號做答案以外的事',
+    file: 'data-table.tsx',
+    needle: /, getRowHasExtraContent\?\.\(row\.original\) === true, enableRowDrag && /,
+    inject: (src, m) => src.replace(m[0], ', getRowHasExtraContent?.(row.original) === true, getRowHasExtraContent != null, enableRowDrag && '),
+    expectRed: true,
   },
 ]
 

@@ -3,7 +3,11 @@ import * as SliderPrimitive from '@radix-ui/react-slider'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Slider — 數值範圍選取器
@@ -60,20 +64,22 @@ export interface SliderProps
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
   SliderProps
->(({ className, size, value, defaultValue, 'aria-label': ariaLabel, ...props }, ref) => {
+>(({ className, size, value, defaultValue, onValueChange, 'aria-label': ariaLabel, ...props }, ref) => {
   // Field 家族整合:被 <Field mode="disabled"> 包裹時自動 disabled(per slider.spec.md「Slider 作為 Field
   // 家族整合時繼承其 canonical」)。Slider 已有完整 data-[disabled] 視覺,故只需把 fieldCtx disabled 接上。
   // 2026-06-08 SSOT:讀 useResolvedFieldDisabled()(fieldCtx.disabled)→ <Field disabled> 與 <Field mode="disabled"> 都生效
-  // 2026-06-12 補:<Field mode="readonly"> → 鎖互動保留視覺(readonly ≠ disabled,不降色)
   const fieldDisabled = useResolvedFieldDisabled()
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
-  const fieldReadonly = fieldMode === 'readonly'
   // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
-  // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > md,不接表格尺寸(Slider 不放進表格格子)
+  // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> md,
+  // 不接表格尺寸(Slider 不放進表格格子;順序住 field-controls.spec.md「Field context cascade」表 size 列)
   const resolvedSize = useResolvedFieldSize(size ?? undefined, 'md')
   // 2026-06-10 a11y:Field 內 Slider thumb(role=slider)無 accessible name(deep-audit axe 抓 aria-input-field-name)
   // → 預設接 FieldLabel(aria-labelledby),consumer ariaLabel 優先。對齊 rating/time-picker labelId 接線。
-  const fieldLabelId = useFieldContext()?.labelId
+  const fieldCtx = useFieldContext()
+  const fieldLabelId = fieldCtx?.labelId
+  const thumbIdBase = React.useId()
+  const { t } = useI18n()
   // Degenerate-input 硬化(2026-07 deep-audit d7i20 / d8i7):value / defaultValue 傳空陣列
   // 時,Radix 無對應值 → thumb display:none,留下沒有可操作 thumb 的空軌道。正規化為 `[min]`
   // (min 未傳時 Radix 預設 0),保證至少一個坐落在 min 的可操作 thumb —— 對齊 spec API
@@ -83,6 +89,8 @@ const Slider = React.forwardRef<
     Array.isArray(value) && value.length === 0 ? [minValue] : value
   const safeDefaultValue =
     Array.isArray(defaultValue) && defaultValue.length === 0 ? [minValue] : defaultValue
+  // 值由這一層持有(同 RadioGroup):純顯示 / 唯讀不畫軌道,只傳 defaultValue 時也要讀得到目前的值
+  const [currentValue, setCurrentValue] = useControllable<number[]>({ value: safeValue, defaultValue: safeDefaultValue ?? [minValue], onChange: onValueChange })
   // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
   // 都沒有時 fallback 單 thumb(Radix 預設行為)
   const thumbCount =
@@ -90,17 +98,44 @@ const Slider = React.forwardRef<
     (Array.isArray(safeDefaultValue) && safeDefaultValue.length) ||
     1
 
+  // 每顆把手各有自己的名稱(WAI-ARIA APG multi-thumb slider,
+  // https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/slider-multithumb/examples/slider-multithumb.html#L70-L75)。
+  // 沒有名稱可給時不帶 aria-label 這個 key:明寫的 undefined 也會蓋掉 Radix 自己放的
+  const thumbNameProps = (index: number): React.AriaAttributes & { id?: string } => {
+    if (ariaLabel) return { 'aria-label': thumbCount > 1 ? `${ariaLabel} (${index + 1})` : ariaLabel }
+    if (thumbCount === 1) return fieldLabelId ? { 'aria-labelledby': fieldLabelId } : {}
+    const ownName =
+      thumbCount > 2
+        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值,共 ${formatCount(total)} 個`)
+          (index + 1, thumbCount)
+        : index === 0
+          ? t('slider', 'minimum', '最小')
+          : t('slider', 'maximum', '最大')
+    if (!fieldLabelId) return { 'aria-label': ownName }
+    // aria-labelledby 指回自己 = 把自己的 aria-label 接在欄位標籤後面(accname 演算法)→「價格區間 最小」
+    const id = `${thumbIdBase}-thumb-${index}`
+    return { id, 'aria-label': ownName, 'aria-labelledby': `${fieldLabelId} ${id}` }
+  }
+
+  // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
+  if (fieldMode === 'view' || fieldMode === 'readonly') {
+    // 給了 name 就照舊隨原生表單送出:軌道不畫,Radix 放在把手裡的隱形 input 也跟著沒了,這裡補上;
+    // 名稱照 Radix 的寫法 —— 一個值 = name,區間 = name[](@radix-ui/react-slider SliderThumb)。`disabled` 的照原生規則不送
+    const { name, form, disabled } = props
+    const formInputs = name && currentValue.map((v, index) => (
+      <input key={index} type="hidden" name={currentValue.length > 1 ? `${name}[]` : name} value={v} form={form} disabled={disabled} />
+    ))
+    return <FieldValueDisplay mode={fieldMode} size={resolvedSize} text={<>{currentValue.join(' – ')}{formInputs}</>} aria-label={ariaLabel} id={props.id} className={className} ref={ref as React.Ref<HTMLDivElement>} />
+  }
+
   return (
     <SliderPrimitive.Root
       ref={ref}
-      value={safeValue}
-      defaultValue={safeDefaultValue}
-      className={cn(sliderRootVariants({ size: resolvedSize }), fieldReadonly && 'pointer-events-none', className)}
+      value={currentValue}
+      onValueChange={setCurrentValue}
+      className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
       disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
-      // <Field mode="readonly"> cascade(2026-06-12 補):鎖互動、保留正常視覺(readonly
-      // 不降色;值仍可讀)。pointer-events-none 擋滑鼠,thumb tabIndex=-1 擋鍵盤。
-      data-readonly={fieldReadonly || undefined}
     >
       {/*
         Track — rest 用 bg-secondary(n-3,「微淡可辨」),disabled 用 bg-disabled(n-2,元件停用狀態色)。
@@ -157,15 +192,6 @@ const Slider = React.forwardRef<
       {Array.from({ length: thumbCount }).map((_, i) => (
         <SliderPrimitive.Thumb
           key={i}
-          // 2026-09-07 **WCAG 2.1.1(Level A)修**:原本非唯讀時傳 `undefined`,本意是
-          // 「不管、讓 Radix 用它的預設 0」——但 Radix 是 `tabIndex: disabled ? void 0 : 0`
-          // **之後**才 spread 我們的 props(`react-slider/dist/index.mjs:440-441` 實查),
-          // 所以 `undefined` 是把它**覆蓋掉**,React 於是不輸出 tabindex 屬性。
-          // 實測:全 DS 每一個 slider thumb 的 `tabIndex` 都是 -1,連按 15 次 Tab 焦點
-          // 始終停在 body —— **滑桿完全不能用鍵盤操作**。
-          // 教訓同 M2:消費第三方元件要驗真實 DOM,不能假設「傳 undefined = 不干預」。
-          tabIndex={fieldReadonly ? -1 : 0}
-          aria-readonly={fieldReadonly || undefined}
           className={cn(
             'block h-4 w-4 shrink-0 rounded-full cursor-grab',
             'bg-on-emphasis border-2 border-primary',
@@ -188,7 +214,7 @@ const Slider = React.forwardRef<
             // 問題一「可操作 → 必須畫」,而且它不屬「明確不用畫框」四類的任何一類。
             // 改法是**拿掉 outline-none**,讓全域外描邊畫上去(元件不需要自己寫任何東西)。
             //
-            // 2026-09-07 再修:連 `focus-visible:border-primary-hover` 一起刪。
+            // 2026-09-07 再修:連 「focus-visible:border-primary-hover」 一起刪。
             // 留著的話同一顆把手上會有**兩個**焦點指示(外描邊 + 邊框變色),
             // 違反 focus-canonical「一個項目只有一個指示器」;而且那個變色與 hover 同色,
             // 反而讓「鍵盤在這裡」與「滑鼠經過」看起來一樣。
@@ -197,21 +223,12 @@ const Slider = React.forwardRef<
             'data-[disabled]:cursor-not-allowed data-[disabled]:border-border data-[disabled]:bg-canvas',
             'data-[disabled]:hover:[box-shadow:none]',
           )}
-          // aria-label 策略(對齊 WAI-ARIA APG multi-thumb slider:每顆 thumb 各有自己的名稱,
-          //   https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/slider-multithumb/examples/slider-multithumb.html#L70-L75
-          //   + Radix 原生語意標籤):
-          //   - consumer 傳 ariaLabel:單 thumb → 原樣;多 thumb → `{label} (N)` 區分
-          //   - 沒傳 ariaLabel:回傳 undefined,讓 Radix getLabel 提供語意標籤
-          //     (2 thumb → Minimum/Maximum;>2 thumb → Value N of M;單 thumb → 無)
-          //     比硬寫 `Thumb N` 更語意化,且讓「繼承 Radix a11y 預設」名實相符
-          aria-label={
-            ariaLabel
-              ? thumbCount > 1
-                ? `${ariaLabel} (${i + 1})`
-                : ariaLabel
-              : undefined
-          }
-          aria-labelledby={!ariaLabel && fieldLabelId ? fieldLabelId : undefined}
+          // 名稱:consumer 的 aria-label > Field 標籤 > 各把手自己的「最小 / 最大」(slider.spec.md「A11y 預設」)
+          {...thumbNameProps(i)}
+          // 說明與錯誤接在 role=slider 上;WAI-ARIA 1.2 的 slider 不支援 aria-required,不帶
+          aria-describedby={fieldCtx?.descriptionId}
+          aria-invalid={fieldCtx?.invalid || undefined}
+          aria-errormessage={fieldCtx?.invalid ? fieldCtx.errorId : undefined}
           // 指標按軌道 / 把手時 Radix 1.3 自己 focus() 把手(程式聚焦)→ Chromium 判 :focus-visible、滑鼠一按就畫框(BL-106 全 DS 實測抓到);
           // 掛 pointerFocusGuard:按著指標時落下的焦點不畫框(全域外描邊寫 `:focus-visible:not([data-pointer-focus])`),鍵盤 Tab / 方向鍵照畫。
           // Radix 1.6 自己改成 `focus({ focusVisible: false })`,同一個意思(lib/pointer-focus-guard.ts 第三個差異)
@@ -238,7 +255,7 @@ export const sliderMeta = {
   sizes: {
     sm: { fieldHeight: 28, when: 'Toolbar / inline 編輯' },
     md: { fieldHeight: 32, when: '預設 — Form / cell inline edit' },
-    lg: { fieldHeight: 36, when: 'Marketing / 高 touch 區' },
+    lg: { fieldHeight: 36, when: 'Marketing hero 互動' },
   },
   states: ['default', 'hover', 'active', 'focus-visible', 'disabled'],
   tokens: {

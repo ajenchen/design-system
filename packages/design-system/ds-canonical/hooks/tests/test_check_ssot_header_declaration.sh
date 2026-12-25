@@ -49,6 +49,11 @@ run_hook "/repo/packages/design-system/src/components/NewThing/util.tsx" '// @ss
 export type X = string'
 expect_silent "3. @ssot-header-exempt escape → pass"
 
+# 3b. 標記寫在字串裡(BL-289)→ 不算,照擋
+run_hook "/repo/packages/design-system/src/components/NewThing/util.tsx" 'const HOWTO = "寫 @ssot-header-exempt: 理由 就放行"
+export type X = string'
+expect_block "3b. 字串裡提到 @ssot-header-exempt → 照擋"
+
 # 4. stories 檔 → 豁免
 run_hook "/repo/packages/design-system/src/components/NewThing/new-thing.stories.tsx" 'export default {}'
 expect_silent "4. stories.tsx 豁免"

@@ -13,25 +13,17 @@ import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Dialog, DialogHeader, DialogTitle, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Internal Patterns/Overlay Surface',
   parameters: {
     layout: 'padded',
-    docs: {
-      description: {
-        component: `
-**@internal** — Dialog / Sheet / Popover / Coachmark 共用的浮層結構 primitive(SurfaceHeader / SurfaceBody / SurfaceFooter),統一 padding(左右 \`px-loose\`;header / footer 上下 \`py-tight\`,body 上下由容器自己給 —— \`data-layout-body\`,layoutSpace.spec.md 規則 4)+ 分隔線(\`border-divider\`)語言,消除各 overlay 自寫 chrome 的漂移空間。
-
-end-user 不直接 import——用 DialogHeader / SheetHeader / PopoverHeader 等 consumer wrapper;本頁是 DS contributor 的結構參照。
-
-完整規則見 Overlay Surface 規格(標題列的內距、關閉鈕的佔位、內文捲動、關閉鈕尺寸)。
-        `,
-      },
-    },
   },
 }
 
@@ -60,11 +52,14 @@ function Shell({ children, className, inert }: { children: ReactNode; className?
 // 三段式結構:Header(border-b)/ Body / Footer(border-t)各自的 padding 契約。
 // 對標 Dialog「邀請成員」場景;header title = modal-tier typography(text-body-lg font-medium)。
 // 這一則只示範版面:整個外殼 inert(不可互動的示意,按鈕不會假裝能按);可操作的版本見 Dialog 展示。
+// 測試專用:讀者看「內文捲動」就有同樣三段;內容短、不捲的這個狀態留給 header-first-gap、layout-body-edges 與
+// overlay-footer-gutter 三支閘量。
 export const ThreePartStructure: Story = {
   name: '三段式結構',
+  tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <Shell className="w-[420px]" inert>
+    <ExampleSection description="這是靜態示意。標題與操作列各自帶分隔線，內容區不必再加線。">
+      <Shell className="w-[420px] max-w-full" inert>
         <SurfaceHeader>
           {/* 標題單行截斷 → 截斷時掛全文 tooltip(同 DialogTitle:TruncatedText display="block") */}
           <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">邀請成員加入專案</TruncatedText></h2>
@@ -72,11 +67,11 @@ export const ThreePartStructure: Story = {
         </SurfaceHeader>
         <SurfaceBody>
           <p className="text-body text-foreground">
-            輸入 Email 即可邀請成員加入「Acme 品牌改版」專案。
+            邀請林雅婷加入「Acme 品牌改版」專案？
           </p>
           {/* @layout-space-magic-ok: SurfaceBody 內第二段落的段距 8px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
           <p className="mt-2 text-caption text-fg-secondary">
-            被邀請者會收到通知信,接受後自動取得專案的檢視與留言權限。
+            她接受邀請後，就能檢視專案並留言。
           </p>
         </SurfaceBody>
         <SurfaceFooter>
@@ -84,68 +79,107 @@ export const ThreePartStructure: Story = {
           <Button variant="primary">寄出邀請</Button>
         </SurfaceFooter>
       </Shell>
-      <p className="max-w-[420px] text-caption text-fg-muted">
-        三段共用 px-loose / py-tight;Header 自畫 border-b、Footer 自畫 border-t。Header 是
-        padding-based(可附小標 / 說明、chrome 隨內容長高;標題本身單行截斷),dismiss 按鈕 native size 保 sm、
-        layout 佔位由 unbounded slot trick 縮回 title 行高 → header 自然閉合 48px。
-      </p>
-    </div>
+    </ExampleSection>
   ),
 }
 
-// 內文捲動:定高浮層下 header / footer 固定、body 內捲。
-// Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲)。
-// 只示範版面:標題列與頁尾 inert(不可互動的示意);內文區照實可捲、可用 Tab 聚焦(可捲區域要鍵盤到得了)。
-// 鍵盤焦點的驗證搬到下面 test-only 的「內文捲動(鍵盤)」,展示這則不再留著程式造出的焦點。
-function BodyScrollDemo() {
+// 條款內文:讀者看的 Dialog 與測試專用的骨架共用一份。長度照真的條款更新寫,一般視窗高度放不下才看得到內文捲動
+const TERMS_UPDATES = [
+  { title: '1. 資料保存期限', body: '工作區內容的保存期限由 30 天調整為 90 天。刪除的專案、留言與附件在這段期間內可以由管理員復原，到期後我們會將資料匿名化，之後就無法還原。' },
+  { title: '2. 資料存放區域', body: '新增亞太區域的資料中心。新建立的工作區可以在建立時選擇區域；既有工作區由管理員到「設定 › 資料區域」提出遷移，過程中可以照常使用，完成後會寄信通知。' },
+  { title: '3. API 使用額度', body: '免費方案的 API 呼叫額度調整為每月 10,000 次，超過的部分依實際用量計費。用量達到 80% 與 100% 時，我們會通知工作區的帳務聯絡人。' },
+  { title: '4. 協助處理資料的廠商', body: '清單新增兩家內容傳遞服務廠商，負責加快圖片與附件的載入速度。它們只會處理檔案內容，不會取得成員的帳號資料。完整清單請見信任中心。' },
+  { title: '5. 帳單爭議', body: '對帳單有疑問時，可以提出申訴的期限由收到帳單後 14 天延長為 30 天。申訴期間該筆費用暫緩收取，工作區的功能不受影響。' },
+  { title: '6. 帳號安全', body: '管理員可以要求所有成員開啟兩步驟驗證。未在期限內完成設定的成員，下次登入時需要先完成設定才能繼續使用。' },
+  { title: '7. AI 功能', body: '工作區內容不會用來訓練模型。使用 AI 摘要與改寫時，內容只用來產生當次的結果，管理員可以在設定頁關閉整個工作區的 AI 功能。' },
+  { title: '8. 服務中斷的補償', body: '付費方案每月可用率低於 99.9% 時，可以在次月底前申請費用折抵。預先公告的維護時間不列入計算。' },
+  { title: '9. 終止服務', body: '取消訂閱後，工作區會保留到當期結束。結束前可以匯出全部內容；結束後 90 天內重新訂閱，仍可以恢復原本的資料。' },
+  { title: '10. 生效日期', body: '這次更新於 2027 年 2 月 1 日生效。生效後繼續使用服務，表示你同意更新後的條款；不同意的話，可以在生效前取消訂閱並匯出資料。' },
+]
+
+// 內文捲動:標題列與操作列固定、內文自己捲。讀者看的用真的 Dialog,按了才開(story-rules「預設開啟的模態浮層 story」);
+// 條款是固定文案 → height="hug"(dialog.spec.md「高度軸」),長到視窗上限才由內文捲,不另外壓低高度。
+function BodyScrollDialog() {
   return (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]">
-      <Shell className="flex h-[280px] w-[420px] flex-col">
-        <SurfaceHeader {...INERT_SPREAD}>
-          <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
-          <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
-        </SurfaceHeader>
-        <SurfaceBody
-          tabIndex={0}
-          role="region"
-          aria-label="服務條款更新內容"
-        >
-          {/* @layout-space-magic-ok: 條款逐條之間 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-          <div className="flex flex-col gap-3 text-body text-foreground">
-            <p>1. 資料保存期限由 30 天調整為 90 天,到期後自動匿名化。</p>
-            <p>2. 新增歐盟區域資料中心選項,既有工作區可在設定頁遷移。</p>
-            <p>3. API 免費額度調整為每月 10,000 次呼叫,超額部分依用量計費。</p>
-            <p>4. 子處理商清單新增兩家 CDN 供應商,完整清單見信任中心。</p>
-            <p>5. 帳單爭議申訴窗口由 14 天延長為 30 天。</p>
-            <p>6. 本次更新於 2026 年 8 月 1 日生效,繼續使用即視為同意。</p>
-          </div>
-        </SurfaceBody>
-        <SurfaceFooter {...INERT_SPREAD}>
-          <Button variant="tertiary">稍後再讀</Button>
-          <Button variant="primary">我已閱讀並同意</Button>
-        </SurfaceFooter>
-      </Shell>
-      <p className="max-w-[420px] text-caption text-fg-muted">
-        SurfaceBody 恆套 flex-1 min-h-0 overflow-y-auto:定高(或 viewport 太小)時 header / footer
-        永遠可見、body 內捲。注意:Dialog / Sheet 正式 consumer 的 body 走 ScrollArea canonical
-        (跨 OS 捲軸一致),此處為 primitive 裸展示。
-      </p>
-    </div>
+    <>
+      <Toaster />
+      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後用 Tab 移到條款，按方向鍵捲動。">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="tertiary">查看服務條款更新</Button>
+          </DialogTrigger>
+          <DialogContent height="hug">
+            <DialogHeader>
+              <DialogTitle>服務條款更新</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
+                {TERMS_UPDATES.map(({ title, body }) => (
+                  <div key={title}>
+                    <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
+                    <p>{body}</p>
+                  </div>
+                ))}
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="tertiary">稍後再讀</Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button variant="primary" onClick={() => toast({ variant: 'success', title: '已同意服務條款' })}>我已閱讀並同意</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </ExampleSection>
+    </>
+  )
+}
+
+// 測試專用的骨架:直接用 SurfaceBody,驗它自己接得到 tabIndex 與具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
+// Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲);標題列與頁尾 inert。
+function BodyScrollFixture() {
+  return (
+    <Shell className="flex h-[280px] w-[420px] max-w-full flex-col">
+      <SurfaceHeader {...INERT_SPREAD}>
+        <h2 className="flex-1 min-w-0 text-body-lg font-medium text-foreground"><TruncatedText display="block">服務條款更新</TruncatedText></h2>
+        <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
+      </SurfaceHeader>
+      <SurfaceBody
+        tabIndex={0}
+        role="region"
+        aria-label="服務條款更新內容"
+      >
+        <div className="flex flex-col gap-[var(--layout-space-loose)] text-body text-foreground">
+          {TERMS_UPDATES.map(({ title, body }) => (
+            <div key={title}>
+              <h3 className="text-h6 font-medium mb-[var(--layout-space-tight)]">{title}</h3>
+              <p>{body}</p>
+            </div>
+          ))}
+        </div>
+      </SurfaceBody>
+      <SurfaceFooter {...INERT_SPREAD}>
+        <Button variant="tertiary">稍後再讀</Button>
+        <Button variant="primary">我已閱讀並同意</Button>
+      </SurfaceFooter>
+    </Shell>
   )
 }
 
 export const BodyScroll: Story = {
   name: '內文捲動',
-  render: () => <BodyScrollDemo />,
+  render: () => <BodyScrollDialog />,
 }
 
 // test-only:內文區可捲、可用鍵盤聚焦(原本寫在展示那則的 play 裡,並用 demoFocus keep 留住焦點)
 export const BodyScrollKeyboard: Story = {
   name: '內文捲動(鍵盤)',
   tags: ['test-only'],
-  // @example-basis: overlay-surface.spec.md:55「機械驗證該具名節點確實 overflow 且可聚焦」
+  // @example-basis: overlay-surface.spec.md「機械驗證該具名節點確實 overflow 且可聚焦」
   parameters: { demoFocus: 'keep' },
-  render: () => <BodyScrollDemo />,
+  render: () => <BodyScrollFixture />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const scrollRegion = canvas.getByRole('region', {
@@ -166,7 +200,7 @@ export const BodyScrollKeyboard: Story = {
 function TitleAreaCase({ tier, name, eyebrow, title, description }: { tier: 'modal' | 'popover'; name: string; eyebrow?: string; title: string; description?: string }) {
   const modal = tier === 'modal'
   return (
-    <Shell className="w-[420px]" inert>
+    <Shell className="w-[420px] max-w-full" inert>
       <div data-tier={tier} data-case={name}>
         <SurfaceHeader className={modal ? undefined : COMPACT_HEADER_SLOT}>
           <div className="flex-1 min-w-0">
@@ -271,6 +305,8 @@ export const HeaderActions: Story = {
 // ── 標題截斷 tooltip(測試;閘 scripts/gates/browser/overlay-header-title-area-invariant.mjs 第 (3) 層)──
 // 規則住 overlay-surface.spec.md「SurfaceHeader」標題:單行截斷 + 截斷才顯的 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」)。
 // Dialog / Sheet / Popover 的真標題元件各一格(不 inert:閘要真的滑過)+ 一格沒截斷的對照(不該出 tooltip)。
+// 同一條規則的欄位值(純顯示 / 唯讀 / 停用)與 TruncatedText 直接用,一起量(BL-816;格子住 Field 的 probe 檔)。
+// 那一組放在標頭各格的**前面**:標頭後面緊接的那一塊會被當成它的內容區(layout-body-edges 的容器判法),這組不是內容區,底下沒有收尾內距。
 const LONG_TITLE = 'WM-142 結帳流程改版:信用卡分期、行動支付與發票載具整合(第二階段)'
 function TooltipCase({ name, expect, children }: { name: string; expect: 'tooltip' | 'none'; children: ReactNode }) {
   return (
@@ -280,10 +316,11 @@ function TooltipCase({ name, expect, children }: { name: string; expect: 'toolti
   )
 }
 export const HeaderTitleTooltip: Story = {
-  name: '標題截斷時滑過看全文',
+  name: '標題與欄位的值截斷時滑過看全文',
   tags: ['test-only'],
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <ValueTruncationTooltipProbe />
       <TooltipCase name="dialog" expect="tooltip"><Dialog><DialogHeader><DialogTitle>{LONG_TITLE}</DialogTitle></DialogHeader></Dialog></TooltipCase>
       <TooltipCase name="sheet" expect="tooltip"><Sheet><SheetHeader><SheetTitle>{LONG_TITLE}</SheetTitle></SheetHeader></Sheet></TooltipCase>
       <TooltipCase name="popover" expect="tooltip"><Popover><PopoverHeader><PopoverTitle>{LONG_TITLE}</PopoverTitle></PopoverHeader></Popover></TooltipCase>

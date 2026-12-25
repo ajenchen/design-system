@@ -1,21 +1,24 @@
 #!/bin/bash
 # check_storybook_addon_packaging.sh — P0 BLOCKER ×2 — storybook-config addon 打包事故家族(beta.27-.31 5 連敗錨)
 #
-# 2026-06-11 prune merge(user 拍板「照你建議做」;59→51 headroom):
-# #   r1_addon_subdir_ship = 原 check_addon_subdir_ship.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   r2_preset_cjs = 原 check_storybook_addon_preset_cjs.sh(規則逐字搬入,BLOCKER 級別與 escape 標記不變)
-#   2026-11-25 Storybook 10.6.9 升級:r2 判準翻轉 —— 8.x 擋 ESM 動態解析、要求 .cjs;10.x 官方只支援 ESM preset,
-#   改擋 .cjs preset 與 ESM 裡未定義的 CJS 全域(函式名 / 訊息標題 / escape 標記沿用,證據見 feedback_storybook_addon_preset_esm.md)
-# 原檔 → packages/design-system/ds-canonical/hooks/retired/2026-06-11-prune-merge/
+# 2026-06-11 兩支併成一支(user 拍板「照你建議做」):r1_addon_subdir_ship、r2_preset_cjs。
+#   r2 擋 .cjs preset 與 ESM 裡未定義的 CJS 全域:Storybook 10.x 官方只支援 ESM preset(證據見 feedback_storybook_addon_preset_esm.md)。
+#   函式名、訊息標題、escape 標記沿用 8.x 時期的名字。
 # 各規則跑在 pipeline 子 shell:規則內 exit 不中斷其他規則;任一 exit 2 → 整體 exit 2。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」 sha:61b53138e52e
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」 sha:61b53138e52e
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「addon 主檔(`.storybook/addons/*/` + `packages/storybook-config/addons/*/`)import `./utils/*` 等 relative subdir 但對應 dir 沒一起 ship」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Storybook addon preset 必為合法 ESM**」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: %s\n' "$(basename "$0") shared hook library unavailable"
+  exit 70
+}
+source "$(dirname "$0")/lib/_comment_mask.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: storybook addon packaging comment mask unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 INPUT=$(cat 2>/dev/null) || {
@@ -48,14 +51,15 @@ FILE=$(jq -r '.tool_input.file_path // ""' <<<"$INPUT" 2>/dev/null)
 # Only check addon main files
 if ! grep -qE '/(\.storybook|storybook-config)/addons/[^/]+/[a-zA-Z]+\.(ts|tsx)$' <<<"$FILE"; then exit 0; fi
 
-CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
+CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@addon-subdir-skip:' <<<"$CONTENT"; then exit 0; fi
 
-# Find relative subdir imports `./<dir>/*`
-RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "from[[:space:]]+['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^from[[:space:]]+['\"]\./([^/]+)/.*['\"]\$|\\1|" | sort -u)
+# Find relative subdir imports `./<dir>/*`:`… from './x/y'`、只求副作用的 `import './x/y'`、動態 `import('./x/y')` 三種寫法
+RELATIVE_IMPORTS=$(echo "$CONTENT" | grep -oE "(from[[:space:]]*|import[[:space:]]*\(?[[:space:]]*)['\"]\\./[a-zA-Z][a-zA-Z0-9_-]+/[a-zA-Z][a-zA-Z0-9_./-]*['\"]" | sed -E "s|^[^'\"]*['\"]\./([^/]+)/.*\$|\\1|" | sort -u)
 
 [ -z "$RELATIVE_IMPORTS" ] && exit 0
 
@@ -81,7 +85,7 @@ $(printf '%b' "$MISSING")
     才抓到 ds-devmode 搬家漏帶 utils/ 6 files(燒 6 prior iterations debug)。
 
   修方向:
-    1. Copy 缺漏 dir 過來:`cp -r <source>/<dir> $ADDON_DIR/<dir>`
+    1. Copy 缺漏 dir 過來:\`cp -r <source>/<dir> $ADDON_DIR/<dir>\`
     2. 跑 npm run build-storybook local 過再 commit
     3. 或:改 import 路徑 to existing location
 
@@ -110,18 +114,18 @@ FILE=$(jq -r '.tool_input.file_path // ""' <<<"$INPUT" 2>/dev/null)
 # valid ESM」),8.x 的「必用 .cjs」翻轉成「不准 .cjs、ESM 裡不准用沒定義的 CJS 全域」。SSOT 見訊息內的 memory 路徑。
 if ! grep -qE '/addons/[^/]+/preset\.(ts|js|mjs|cjs)$' <<<"$FILE"; then exit 0; fi
 
-CONTENT=$(jq -r '.tool_input.new_string // .tool_input.content // ""' <<<"$INPUT" 2>/dev/null)
+CONTENT=$(jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" <<<"$INPUT" 2>/dev/null)
 [ -z "$CONTENT" ] && exit 0
+CONTENT=$(governance_real_markers "$CONTENT")
 
 # Escape clause
 if grep -qE '@preset-cjs-skip:' <<<"$CONTENT"; then exit 0; fi
 
 # 2026-05-30(dim 81 M7/M34 broad-vs-narrow fix + codex Phase B P3 inline-block edge):strip line-level 註解
 # BEFORE keyword grep — 正確的 preset 會在 comment 內「文件化」這些 anti-pattern(教學),raw-content
-# grep 會假 BLOCK 合法 edit(ship 給 fork)。Strip 範圍:(1) 整行 //|/*|*/|* 開頭 (2) 同行 inline /* … */ block
-# (3) 行尾 // 註解。多行 block 的中間行以 * 開頭已被 (1) 覆蓋。極罕見「同行開 /* + keyword 未閉合」→ @preset-cjs-skip: escape。
-# 注意 (3) 只剝「空白後的 //」,不碰字串裡的 `://`(例:'node:url')。
-CONTENT_CODE=$(echo "$CONTENT" | grep -vE '^[[:space:]]*(//|\*|/\*|\*/)' | sed -E 's@/\*.*\*/@@g; s@(^|[[:space:]])//.*@\1@')
+# grep 會假 BLOCK 合法 edit(ship 給 fork)。哪裡是註解由 lib/_comment_mask.sh 認(先跳過字串):以前同一行兩個區塊註解之間、
+# 字串裡 `/*` 之後的程式會一起被剝掉(BL-817 同族)。改動片段從區塊註解中段開始時(整行以 * 開頭)沒有開頭記號可認,照舊跳過。
+CONTENT_CODE=$(printf '%s\n' "$CONTENT" | governance_mask_comments | grep -vE '^[[:space:]]*\*([[:space:]/]|$)')
 ANTIPATTERN=""
 case "$FILE" in
   *.cjs) ANTIPATTERN="${ANTIPATTERN}  - preset.cjs(CommonJS preset;Storybook 10 只以 ESM 載入 preset,官方不再支援 CJS preset)\n" ;;
@@ -161,7 +165,7 @@ $(printf '%b' "$ANTIPATTERN")
 
   + package.json exports["./addons/<name>/preset"] 指向編譯後的 dist/addons/<name>/preset.js
 
-  SSOT:governance/memory/feedback_storybook_addon_preset_esm.md(含 2026-11-25 .cjs / ESM 兩面實測;8.x 的 .cjs 五連敗是歷史)
+  依據與實測:governance/memory/feedback_storybook_addon_preset_esm.md(含 2026-11-25 .cjs / ESM 兩面實測;8.x 的 .cjs 五連敗是歷史)
 
   Escape(極罕見):add \`// @preset-cjs-skip: <rationale>\` to content
 EOF2

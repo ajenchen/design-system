@@ -7,7 +7,7 @@
 每個 hook 是一個 shell / python script，必要的複雜機械判斷放在同一 canonical tree 的 static Node helper，由 provider adapter 在支援的 tool event 上觸發:
 - **PreToolUse**:tool 執行前(可 block 或 inject context)
 - **PostToolUse**:tool 執行後(通常 inject 提醒 / warning)
-- **Stop**:turn 結束(sanity / harvest / metric capture)
+- **Stop**:turn 結束(sanity / harvest / metric capture)。子代理結束(SubagentStop)刻意不登記(BL-226):Stop 會擋的檢查判的是給 user 的那則回覆(推播、拍板題、發版同意、中文人話),子代理的回報收件人是協調者,由 `rules/work-process.md`「每一包」第 2 點的審查核對;平台給 SubagentStop 的 `transcript_path` 又是主對話的紀錄(子代理自己的在 `agent_transcript_path`,<https://code.claude.com/docs/en/hooks#subagentstop-input>),照現在的讀法會拿主對話去判子代理。子代理寫的檔照樣過寫入前後的檢查與 CI。
 - **SessionStart**:session 開始(governance check)
 
 **核心特徵**:**不依賴 AI 自律**,tool 層強制執行;規則可用 `grep` / 條件判斷自動驗證。
@@ -29,12 +29,11 @@ Claude 每個 prompt（包含 `Hi`）都在送出前顯示 `TRANSCRIPT_SIZE_OR_T
 | File | 用途 |
 |------|------|
 | `_log-fire.sh` | 各 hook source 的 fire-logging helper |
-| `lib/provider-marker-regex.mjs` | 驗證 provider registry marker array 並輸出 escaped ERE |
 | `lib/audit-report-validator.mjs` | audit report matrix / prompt / 決策證據的固定資料運算 |
 | `lib/tsx-governance-analysis.mjs` | 從 consumer project 解析 pinned TypeScript，執行三個 TSX AST governance analyzer |
 | `lib/benchmark-citation.mjs` | M22 世界級對照來源判定的唯一實作(關鍵字 / 網域 / 逐家比對 / 段落切法 / tsx 只看註解與 note= / md 跳過程式碼框);`check_benchmark_citation.sh` 與 `scripts/gates/static/benchmark-citation-invariant.mjs` 共用 |
 | `lib/benchmark-citation-sources.json` | 上一列讀的名稱 / 網域資料表(2026-11-05 K8 盤點的名稱對網域表) |
-| `lib/ask-route.mjs` | `stop_self_audit.sh` Mechanism 13「該不該問」的判定;合法集合每次從 AGENTS.md 決策區塊、`lib/approval-evidence.mjs` 的 `humanOnlyAuthorityScopes()`、`infra/governance/release-workflow.json` 讀,本檔與 hook 都不帶清單 |
+| `lib/ask-route.mjs` | `stop_self_audit.sh` Mechanism 13「該不該問」的判定;合法集合與每一類要指名的東西每次從 AGENTS.md 決策區塊、`lib/approval-evidence.mjs` 的 `humanOnlyAuthorityScopes()` / `humanOnlyScopeContents()`、`infra/governance/release-workflow.json` 讀,本檔與 hook 都不帶清單;`--items` 只看題目本身(定過的又問 / 規則說 AI 自己比對就能換的又問,清單讀 propose-options 技能那一句),產品 repo 也能跑,隨包給 `check_fork_user_question.sh` 用(結束前看回覆;提問工具送出前看題目,加 `--questions`) |
 | `lib/request-exclusion.mjs` | 「排除詞要緊貼請求才放行」的唯一判法(fail-closed;`headExcludes` / `narrowHeadExcludes`);`lib/ask-route.mjs`(Mechanism 13)與 `scripts/tools/release-self-audit.mjs`(Mechanism 12)共用 |
 | `tests/registration-output-contracts.mjs` | registration output contract 的固定測試程式 |
 | `lib/spec-default-alignment.mjs` | `check_canonical_propagation.sh` E.3 的判定:spec 這次寫進的「`prop` 預設 `值`」與同資料夾 tsx 的 cva `defaultVariants` / 解構預設值 / `?? 字面值` 不一致才列出;TypeScript 從專案解析(同 `lib/tsx-governance-analysis.mjs`) |
@@ -67,6 +66,7 @@ Runtime telemetry 必須由 trusted adapter 明示設定 `GOVERNANCE_TELEMETRY_O
 2. **觸發 event 清楚**(PreToolUse / PostToolUse / Stop / SessionStart + matcher)
 3. **已有明確 tech debt 或 bug class**(不做預防性空守衛)
 4. **失敗模式安全**(hook 掛掉不會 block 合法操作 / 誤殺)
+5. **判到違規就擋,不是只出聲**:SSOT 寫明的規則,hook 偵測到就照下方「退出碼約定」`exit 2`,另給逐行豁免註記(`// @<rule>-skip: <理由>`);偵測到卻 `exit 0` 只出聲 = 假裝有擋。偵測不準 → 改準(精確字樣 / AST / 產生器輸出比對),改不準就不寫 hook,寫進 spec / rule / skill 的審查指引,不降級成提醒。工具語意擋不了的才例外:UserPromptSubmit 的 `exit 2` 擋的是 user 的輸入本身,要擋就放 Stop 端(理由見 `check_propose_without_benchmark.sh` 檔頭);PostToolUse 照擋(收不回這次寫入,但模型會讀到理由接著改);反膨脹預算 `check_file_size_budget.sh` 硬上限以下只提醒、超過而且變長才擋(理由在該檔)。已上線的 hook 要放寬成只提醒,只走 `../skills/design-system-audit/references/rule-placement.md`「檢查的帳」被點名後的三選一(要有誤擋讀數)。本條不只管新 hook:已上線的 hook 判到 SSOT 違規卻只出聲(`exit 0`)的,一樣照本條升成擋 + 逐行豁免;真不該機械判的,改寫成 spec / rule / skill 的審查指引並拿掉那段偵測,不得以「已上線」豁免。user 原話(2026-05-27):「那為何不全部 ssot 都要強制吻合?」;經過與錨例 → `governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md`。
 
 ## 接線到 provider registry
 
@@ -99,32 +99,10 @@ Runtime telemetry 必須由 trusted adapter 明示設定 `GOVERNANCE_TELEMETRY_O
 - `exit 2` + stderr — **blocking**,AI 看到 stderr 訊息後必須處理
 - `stdout` with `{"governanceContext":{"hookEventName":"...","message":"..."}}` — provider-neutral non-blocking context;adapter 轉成各 provider 的 native transport
 
-## 已修(2026-04-28):Stop hook → UserPromptSubmit inject 鏈路
-
-**症狀**:Stop hooks(`stop_self_audit` / 當時的 `stop_meta_self_audit`,現為 `stop_passive_logging` R5)silent-log 但不 inject,M14 / M20 的「auto-inject corrective prompt」 不生效 → AI reactive 模式持續。
-
-**修法**:加 `inject_pending_self_audit.sh` 註冊在 UserPromptSubmit hook(該 event 確認支援 `hookSpecificOutput.additionalContext`)。鏈路:
-
-```
-turn 結束 Stop event → stop_self_audit / stop_passive_logging R5 silent log to $GOVERNANCE_STATE_DIR/
-                                              ↓
-user 下一個 prompt → UserPromptSubmit fires → inject_pending_self_audit.sh
-                                              ↓
-                                        讀 log (since last-inject-ts)
-                                        dedup + 24h filter + 3KB cap
-                                              ↓
-                                        inject 給 AI next-turn context
-```
-
-**Self-test**:`bash packages/design-system/ds-canonical/hooks/tests/test_inject_pending_self_audit.sh`。
-
 ## Retired
 
 `retired/` 目錄存舊 hook(不再註冊),保留 reference 不刪除。當前已 retire 的 hook 不在本 inventory 列出 — 以 canonical `registrations.json` 為 SSOT。
 
-最近 retire(2026-04-28):
-- `check_button_icon_literal.sh` — 違反 Rule-of-3(DS-wide 0 hits,只我 1 次失誤建)
-
 ## 建立前必 Read
 
-本 README + 最接近的既有 canonical hook 當範本 + shared `AGENTS.md` 的 Hook 治理章節。
+本 README + 最接近的既有 canonical hook 當範本。

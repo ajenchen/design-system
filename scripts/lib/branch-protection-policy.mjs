@@ -1,5 +1,8 @@
 import { compareUtf8Bytes } from '../../infra/governance/lib/common.mjs'
 
+/** 讀寫 GitHub 設定時用的 REST API 版本(審過的那一版;reconcile-github.mjs、check-branch-protection.mjs 用) */
+export const GITHUB_API_VERSION = '2022-11-28'
+
 const MANAGED_PREFIX = 'fleet/'
 
 function fail(message) {
@@ -22,6 +25,24 @@ function stableString(value) {
 
 function nonEmpty(value, label) {
   if (typeof value !== 'string' || !value.trim()) fail(`${label} must be a non-empty string`)
+}
+
+/**
+ * GitHub 讀回時替宣告沒寫的欄位補的值(2026-12-22 讀回兩個 repo 的 ruleset 實得)。只認「沒有放寬保護」的那個值,拿掉再比;別的值留著,與宣告不同就紅。
+ * require_extra_approval_for_unattributed_changes 只會多要一次核准,開或關都沒有比宣告鬆。check-branch-protection 與 reconcile-github 共用。
+ */
+const SERVER_DEFAULTS = {
+  pull_request: {
+    required_reviewers: value => Array.isArray(value) && value.length === 0,
+    allowed_merge_methods: value => Array.isArray(value) && [...value].sort(compareUtf8Bytes).join() === 'merge,rebase,squash',
+    require_extra_approval_for_unattributed_changes: value => typeof value === 'boolean',
+  },
+  required_status_checks: { do_not_enforce_on_create: value => value === false },
+}
+export function withoutServerDefaults(rule) {
+  const defaults = SERVER_DEFAULTS[rule?.type]
+  if (!defaults || !rule.parameters || typeof rule.parameters !== 'object') return rule
+  return { ...rule, parameters: Object.fromEntries(Object.entries(rule.parameters).filter(([key, value]) => !defaults[key]?.(value))) }
 }
 
 function normalizedRule(rule, label) {
@@ -153,7 +174,7 @@ export function evaluateBranchProtectionPolicy({
       continue
     }
     try {
-      const actual = normalizedRuleset(source, `observed ruleset ${wanted.name}`)
+      const actual = normalizedRuleset({ ...source, rules: Array.isArray(source.rules) ? source.rules.map(withoutServerDefaults) : source.rules }, `observed ruleset ${wanted.name}`)
       if (stableString(actual) !== stableString(wanted)) failures.push(`ruleset differs from exact desired policy:${wanted.name}`)
     } catch (error) {
       failures.push(error.message)

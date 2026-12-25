@@ -168,7 +168,7 @@ export const CAT_SOLID_TOKENS: Record<CategoricalHue, { bg: string; text: string
 
 /**
  * Calendar 全天 / 跨日長條(可點):淡底 step-1 + 字 step-7 + 滑過 step-2(1:1;calendar.spec.md「事件的兩種長相」左欄)。
- * 唯讀的長條用 `CAT_SUBTLE`(同底同字、不帶滑過);有時段事件是透明列 + 左側色條(`CAT_ACCENT`),不用這張表。
+ * 有時段事件是透明列 + 左側色條(`CAT_ACCENT`),不用這張表。
  * 淡底的滑過 = 同色離底更遠一格:淺色變深、深色變亮(色階號碼 = 離所在底色多遠;primitives.css 檔頭、
  * color.spec.md「Dark mode subtle」)。與上方實心色互動 state 不同 —— 那是 semantic `--{hue}-hover`(深色要反轉),
  * 這裡是淡底區 step-1 → step-2,兩主題同向,直接用 primitive(2026-09-26 深色 step-2..4 改半透明淡底後成立)。
@@ -212,7 +212,7 @@ export const CAT_EVENT_OPEN: Record<CategoricalHue, string> = {
 /**
  * Calendar 有時段事件的色條:類別 step-6 實心(1:1;calendar.spec.md「事件的兩種長相」右欄)。**只給顏色** —— 色條是一個元素,
  * 寬、高、圓角由 Calendar 自己給(寬與離邊 = calendar-geometry.ts 的常數、高 = 方塊高 − 4、圓頭;2026-12-02 BAR-2PX(定) 前是高 = 字高),不寫在色表裡。
- * 2026-11-25 前是全天事件的左側 3px 邊框(`border-l-[3px]` + 邊框色);全天改成淡底長條、不帶色條,色條改給有時段事件。
+ * 2026-11-25 前是全天事件的左側 3px 邊框(「border-l-[3px]」 + 邊框色);全天改成淡底長條、不帶色條,色條改給有時段事件。
  */
 export const CAT_ACCENT: Record<CategoricalHue, string> = {
   blue: 'bg-[var(--color-blue-6)]',
@@ -231,10 +231,10 @@ export const CAT_ACCENT: Record<CategoricalHue, string> = {
 
 /**
  * Calendar 事件的 neutral(`CalendarEvent.color = 'neutral'`;不是色相,所以不進上面 12 色相的 map)。三個鍵對上面三張表:
- * - `event` ↔ `CAT_EVENT`:可點的全天 / 跨日長條 = `--secondary` 底 + `--foreground` 字,滑過換它自己的配對 `--secondary-hover`
+ * - `event` ↔ `CAT_EVENT`:全天 / 跨日長條 = `--secondary` 底 + `--foreground` 字,滑過換它自己的配對 `--secondary-hover`
  *  (color.spec.md「Static Subtle Background」bg-secondary 列「站在這個底上而且可點的…滑過時換自己的配對」、「Hover 換色配對總則」;
  *   同 Tag neutral 的底與字 `components/Tag/tag.tsx#tagVariants`,可點時的滑過同 FileItem 靜態小膠囊 `components/FileItem/file-item.tsx#FileItem`);
- * - `subtle` ↔ `CAT_SUBTLE`:唯讀的長條,同底同字、不帶滑過;
+ * - `subtle` ↔ `CAT_SUBTLE`:同底同字、不帶滑過(靜止的標示用;行事曆的事件都點得開,不用這一個);
  * - `accent` ↔ `CAT_ACCENT`:有時段事件的色條 = `--color-neutral-9`(同 Tag / Avatar neutral solid 的 neutral-9);
  * - `open` ↔ `CAT_EVENT_OPEN`:詳情開著時維持滑過色 `--secondary-hover`。
  * 【AI 推導,calendar.spec.md「事件的兩種長相」neutral 那條;放在本檔 = 決策總帳 2026-11-25 AI 判定】

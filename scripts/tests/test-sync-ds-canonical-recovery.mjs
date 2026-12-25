@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」
 // Destructive recovery/idempotence meta-test, isolated in a disposable repository fixture.
 // packages/design-system/ds-canonical is authoritative; only generated provider views are
 // corrupted. The real repository and its dirty worktree are fingerprinted, never rewritten.
@@ -7,6 +7,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -350,6 +351,43 @@ try {
   assert(result.code !== 0 && /symlink/i.test(result.out), 'symlinked recovery journal is rejected')
   assert(readFileSync(externalJournal).equals(externalBefore), 'symlinked journal target remains byte-for-byte untouched')
   rmSync(join(FIXTURE_ROOT, '.governance-sync-journal.json'), { force: true })
+
+  console.log('11. Instruction mirrors: a symlinked source, target or parent stops the sync before anything is published')
+  const external = mkdtempSync(join(tmpdir(), 'ds-canonical-mirror-external-'))
+  try {
+    const sentinel = join(external, 'sentinel.md')
+    writeFileSync(sentinel, 'do-not-mutate\n')
+    for (const [name, relativePath, refusal] of [
+      ['source', 'scripts/package-role-sources/AGENTS.package.md', /instruction source scripts\/package-role-sources\/AGENTS\.package\.md contains symlink component/],
+      ['target', 'packages/design-system/AGENTS.md', /canonical sync source packages\/design-system\/AGENTS\.md contains symlink component/],
+    ]) {
+      const path = join(FIXTURE_ROOT, relativePath)
+      const kept = { bytes: readFileSync(path), mode: lstatSync(path).mode & 0o777 }
+      unlinkSync(path)
+      symlinkSync(sentinel, path)
+      const before = generatedFingerprint()
+      result = run()
+      assert(result.code !== 0 && refusal.test(result.out), `symlinked mirror ${name} is refused by name (got ${result.code})`)
+      assert(readFileSync(sentinel, 'utf8') === 'do-not-mutate\n', `symlinked mirror ${name}: the file behind the link is untouched`)
+      assert(generatedFingerprint() === before && !existsSync(journalPath), `symlinked mirror ${name}: no view was published and no journal is left`)
+      unlinkSync(path)
+      writeFileSync(path, kept.bytes)
+      chmodSync(path, kept.mode)
+    }
+    assert(run().code === 0 && run(['--check']).code === 0, 'the same mirrors as regular files still sync')
+    const packageRoot = join(FIXTURE_ROOT, 'packages/design-system')
+    const moved = join(external, 'design-system')
+    cpSync(packageRoot, moved, { recursive: true })
+    writeFileSync(join(moved, 'AGENTS.md'), 'do-not-mutate\n')
+    const movedBefore = treeFingerprint(moved)
+    rmSync(packageRoot, { recursive: true, force: true })
+    symlinkSync(moved, packageRoot, 'dir')
+    result = run()
+    assert(result.code !== 0 && /symlink/i.test(result.out), `symlinked mirror parent is refused (got ${result.code})`)
+    assert(treeFingerprint(moved) === movedBefore, 'symlinked mirror parent: nothing behind the link is written')
+  } finally {
+    rmSync(external, { recursive: true, force: true })
+  }
 } finally {
   rmSync(FIXTURE_ROOT, { recursive: true, force: true })
 }

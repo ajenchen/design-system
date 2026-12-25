@@ -1,0 +1,30 @@
+# GitLab CI for this product (self-managed GitLab included). Same checks as .github/workflows/audit.yml:
+# the list lives in package.json "verify:consumer" (one place); this file, audit.yml, and the pre-push hook only call it.
+# Read docs/01-first-time-setup.md "Without GitHub" first. In short:
+# - Node: set the CI/CD variable NODE_VERSION to the version in scripts/.node-version (do not write the number here:
+#   upgrades update scripts/.node-version, not this file). Behind a closed network, point the image at your internal
+#   registry's copy of the same Node image (for example registry.example.internal/library/node:${NODE_VERSION}).
+# - Image tools: setup:all needs bash, git, jq and python3 in the image. The official node image has no jq, so with it
+#   the job stops at setup:all ("missing required setup executables: jq") before any check runs. Use an image built
+#   from the official one with those tools added and keep the node:${NODE_VERSION} tag, for example
+#   registry.example.internal/tools/node:${NODE_VERSION} built from `FROM node:<version>` plus
+#   `RUN apt-get update && apt-get install -y --no-install-recommends jq python3`. Behind a closed network the image
+#   must come from your internal registry with the tools already in it (apt cannot reach the internet there).
+# - npm mirror and its token: governance/npm-registry.json; for "auth": { "kind": "environment-variable", "name": X }
+#   add a masked CI/CD variable X. setup:all installs through that mirror (plain `npm ci` would not read the file).
+# - A declared closed network ("closedNetwork": true in the same file) without an internal Playwright browser mirror
+#   ("playwrightBrowserMirror") cannot run the browser part of audit:a11y: the job prints one "沒量到:" line naming the
+#   declaration, checks the four rules that need no browser, and does not fail for the missing browser
+#   (governance:check lists GOV-A11Y-COVERAGE-001). Every other check still fails the job on errors.
+# - Upgrades: GitLab has no automatic upgrade merge request; run `npm run sync-all` on a branch (docs/04-ds-upgrade.md).
+verify-consumer:
+  image: node:${NODE_VERSION}
+  # Time limit: this job sets no timeout of its own, so GitLab uses the project's job timeout (60 minutes unless the
+  # project changed it; a runner's lower maximum takes precedence). A slow but healthy run is about 25 minutes: the 18
+  # minutes worked out next to audit.yml's timeout-minutes (same checks), plus up to 7 more because setup:all runs the
+  # same governance check once more. If the project or runner limit is below about 32 minutes (25 / 0.8), raise it.
+  # There is no timeout: key here because the shared install verification re-runs this job's steps and reads only
+  # image and script.
+  script:
+    - npm run setup:all
+    - npm run verify:consumer

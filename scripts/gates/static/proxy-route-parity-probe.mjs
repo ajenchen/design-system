@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「只能經代理上網的機器,安裝鏈只轉送不帶帳密的代理設定,而且簽章驗證要真的經代理連到 sigstore。」
 
 // @gate-contract
 //   保證: 雲端 session 內重跑 setup:all 的那一關 —— 在「sigstore 只能經代理、registry 可直連」的條件下,鎖定安裝鏈只以環境變數
@@ -66,6 +67,7 @@ export const SIGSTORE_TUF_HOST = 'tuf-repo-cdn.sigstore.dev'
 export const REGISTRY_HOST = 'registry.npmjs.org'
 // 與雲端實測同形:NO_PROXY 有設且含 registry。
 export const PARITY_NO_PROXY = `localhost,127.0.0.1,${REGISTRY_HOST}`
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 10 分鐘,只防卡死(倍數是 AI 推導)」
 const AUDIT_TIMEOUT_MS = 10 * 60 * 1_000
 
 function fail(message, code = 1) {

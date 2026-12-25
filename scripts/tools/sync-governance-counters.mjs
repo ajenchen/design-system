@@ -1,18 +1,11 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」 sha:55c6ac488a1e
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#2026-05-10 cluster cross-link 「31 M-rules(M1-M32 + M36 + M37,M16/M21/M27/M33/M34/M35 retired)分 6 cluster」 sha:d8f7d9d96400
- * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 BL-494 甲把 12 句寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md、原處換成「機械面 → meta-patterns-enforcement.md」指向而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-14: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」加「rg 必加 `--no-ignore`(根 `.ignore` 略過的生成輸出也是讀者」而變(BL-495);M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-15: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M10「掃描不得截斷」那一句把「rg 必加 `--no-ignore`」改成「rg 必加 `-uu`」(rg 預設也不讀 .claude / .agents / .codex 等隱藏目錄,盤讀者會漏;BL-535),只換旗標、要求沒變而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-08: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)這版因 M7 加「接手不取代」子規則、M10 / M32 / M37 各加一句而變;M-rule 條數與 retired 清單沒變,計數判定不用改
- * @implements-reviewed 2026-12-07: 兩段(Meta-Pattern 預警 / 2026-05-10 cluster cross-link)都因 M18 列的後綴清單補「Rich / Variant)」而變;M-rule 條數與 retired 清單沒變,計數不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#Meta-Pattern 預警 「Meta-Pattern 預警(31 active M-rules)」
  * sync-governance-counters.mjs — Dynamic counter source for governance metrics
  *
  * 2026-05-18 D6 codify(per autonomous batch sub-agent 3 finding + codex P0-3):
  * Hardcoded counters across CLAUDE.md / SKILL.md / hook caps / audit prompts drift.
- * This script counts actual artifacts + outputs a JSON source-of-truth for both
- * audits & docs to reference instead of hardcoded N values.
+ * This script counts the actual artifacts and compares every number a governance doc hardcodes with that count.
  *
  * Counts:
  *   - hooks:     canonical `ds-canonical/hooks/{*.sh,*.py}` excluding retired/tests/_internal
@@ -20,14 +13,14 @@
  *   - auditDims: canonical `ds-canonical/skills/design-system-audit/SKILL.md` numbered table rows
  *   - traits:    `*.spec.md` frontmatter `traits:` enumeration
  *
- * Output: `generated/governance/governance-counters.json`
+ * Output: 只印在畫面上,不寫檔。要看現在的數字就跑一次,不另存一份會過期的。
  *
  * Hardcoded-count drift(--check 紅):治理文件寫死的 audit dims / hooks / skills / M-rules 總數必須等於上面的實數。
  *   掃哪些檔、怎麼比 → scripts/lib/governance-count-drift.mjs;兩面對照 → scripts/tests/tools/test-sync-governance-counters.mjs。
  *   CI:ci.yml → governance-build-graph.mjs --check → generate-governance-metadata.mjs --check → 本檔 --check。
  *
  * Usage:
- *   node scripts/tools/sync-governance-counters.mjs            # write log + console
+ *   node scripts/tools/sync-governance-counters.mjs            # 印出現在的數字;有不符也只列出來,exit 0
  *   node scripts/tools/sync-governance-counters.mjs --check    # exit 1 if hardcoded drift detected
  *   node scripts/tools/sync-governance-counters.mjs --quiet    # silent unless drift
  */
@@ -146,7 +139,6 @@ const mRuleTextFiles = [
   'CLAUDE.md',
   `${CANONICAL}/rules/README.md`,
   `${CANONICAL}/rules/meta-patterns.md`,
-  `${CANONICAL}/skills/codex-collab/references/brief-template.md`,
   `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-a-workflow.md`,
   `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-b-codex-brief.md`,
   '.claude-plugin/plugin.json',
@@ -277,47 +269,10 @@ if (fs.existsSync(mirrorSrcPath) && fs.existsSync(mirrorWfPath)) {
 
 // ── Output ───────────────────────────────────────────────────────────
 
-const report = {
-  schemaVersion: 1,
-  counts: {
-    hooks: hookCount,
-    mRules: mRuleCount,
-    auditDims: dimCount,
-    auditDimMin: dimMin,
-    auditDimMax: dimMax,
-    skills: skillCount,
-    specTraits: traitCount,
-  },
-  mRulesList: mRules.map(n => `M${n}`),
-  hookFiles: hookFiles.sort(),
-  drifts,
-}
-
-const outputDir = path.join(ROOT, 'generated/governance')
-const outPath = path.join(outputDir, 'governance-counters.json')
-const serialize = (r) => `${JSON.stringify(r, null, 2)}\n`
-let existing = null
-if (fs.existsSync(outPath)) {
-  try {
-    existing = JSON.parse(fs.readFileSync(outPath, 'utf8'))
-  } catch {
-    if (CHECK) drifts.push('governance-counters.json 非法 JSON；--check 不會自動重寫')
-  }
-} else if (CHECK) {
-  drifts.push('governance-counters.json 缺失；請明示執行 npm run sync-counters 後提交')
-}
-if (CHECK && existing && serialize(existing) !== serialize(report)) {
-  drifts.push('governance-counters.json 與即時計數不一致；--check 僅比較、不修改，請明示執行 npm run sync-counters')
-}
-if (!CHECK) {
-  if (!fs.existsSync(outputDir)) fs.mkdirSync(outputDir, { recursive: true })
-  fs.writeFileSync(outPath, serialize(report))
-}
-
 if (!QUIET || drifts.length) {
   console.log('=== Governance Counters ===')
   console.log(`Hooks:       ${hookCount}`)
-  console.log(`M-rules:     ${mRuleCount}(${report.mRulesList.join(', ')})`)
+  console.log(`M-rules:     ${mRuleCount}(${mRules.map(n => `M${n}`).join(', ')})`)
   console.log(`Audit dims:  ${dimCount}(range ${dimMin}-${dimMax})`)
   console.log(`Spec traits: ${traitCount}`)
   console.log('')
@@ -327,8 +282,6 @@ if (!QUIET || drifts.length) {
   } else {
     console.log('OK no hardcoded drift detected.')
   }
-  console.log('')
-  console.log(`Log: ${outPath}`)
 }
 
 if (CHECK && drifts.length) process.exit(1)

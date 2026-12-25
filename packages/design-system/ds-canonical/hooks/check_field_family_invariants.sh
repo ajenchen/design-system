@@ -14,14 +14,10 @@
 #   分散在 4 個 hook 是「散裝 SSOT」(M17 違反)。
 #
 # Output precedence:BLOCK(2,stderr)> silent(0)。
-#   2026-11-21 A.2 / A.4 由「只提醒」升為擋(knowledge-prune D4-02 / WP-15b:SSOT invariant 不得只提醒,
-#   governance/memory/feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md),本檔已沒有只提醒的規則;
-#   exit 0 帶輸出的路徑只剩收容非預期輸出(仍包成 governanceContext,不靜默丟掉),所以 outputMode 維持 governance-context-or-block。
+#   每一條都會擋;exit 0 帶輸出的路徑只剩收容非預期輸出(仍包成 governanceContext,不靜默丟掉),所以 outputMode 維持 governance-context-or-block。
 #   A.2 / A.4 的觸發只看這次寫入的內容(NEW_CONTENT),檔內別處既有的寫法不會卡住沒碰到它的編輯
 #   (不用 lib/_added_lines.sh 的「新增行」:那支要讀寫完的檔,只能在 PostToolUse 用;本 hook 是 PreToolUse)。
-#   A.4 的反證(disabled 覆寫 / 豁免標記)另看寫完的整份檔:Edit 片段常帶到檔內既有的 muted 那一行,
-#   覆寫卻寫在片段外 —— 只看片段會擋錯合規的檔(WP-15b 審查必修 2;做法見 A.4 段)。
-#   升擋前全樹重放(a05da20a,499 個 .ts / .tsx 逐檔整檔寫入):A.2 0 筆、A.4 1 筆(AgentPanel 訊息輸入盒,見 A.4 段)。
+#   A.4 的反證(disabled 覆寫 / 豁免標記)另看寫完的整份檔:Edit 片段常帶到檔內既有的 muted 那一行,覆寫卻寫在片段外(做法見 A.4 段)。
 #
 # Per-rule allowlist(各自獨立):
 #   A.1: `// @naked-row-mode-allow: <reason>`
@@ -32,21 +28,30 @@
 #   A.4: `// @disabled-color-allow: <reason>`(寫完的整份檔任一行;Edit / MultiEdit 看原檔套上改動後的樣子)
 #   A.5: `// @group-fieldctx-allow: <reason>`
 #   A.6: `// @empty-display-allow: <reason>`
-#   (2026-11-27 r72:A.1 / A.3 / A.4 / A.5 / A.6 的豁免一律要「冒號 + 理由」才算 —— 以前檔內只要出現標記字串就放行,
-#    空理由、只在說明文字裡提到標記名也過;A.2 本來就要理由。理由必填、空理由照擋)
+#   (豁免一律要「冒號 + 理由」才算,空理由照擋)
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」 sha:28608ced332a
-# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」 sha:867dbd8ca617
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔是被點名的那支,另宣告新住處同一列,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」 sha:7bf6f4ac31d9
-# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」 sha:d2a15e698432
-# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」 sha:061d1cd3e147
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#禁止事項 「不可編輯 view / readonly 空值用全形 em dash `—`」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M24 「元件在 disabled state 時,內部所有文字載體(label / value / placeholder / icon)統一切 disabled token(`text-fg-disabled` neutral-6)」
+# @implements packages/design-system/ds-canonical/references/meta-patterns-enforcement.md#M24 「Hook `check_field_family_invariants.sh` A.4」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M4 「Group 必建自己的 Context 告訴 items「你在 group 裡」」
+# @implements packages/design-system/src/components/Field/field.spec.md#Field state machine 「**自己的浮層開著(無 error)**:焦點留在欄位裡或已搬進浮層都算;滑過也不變 | `--primary`(= 聚焦的框)」
+# @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「空值符號 = **半形 hyphen `-`(U+002D)**,**非**全形 em dash `—`(U+2014)」
+# @implements packages/design-system/src/components/Field/field.spec.md#Layer 分配 「host cell `data-row-mode` propagate」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 
 set -uo pipefail
 
+# 收尾函式在這支共用檔裡,先載入再把輸出導到暫存檔;載入失敗的原因才印得出來
+source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
+  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
+  exit 70
+}
 _HOOK_CONTEXT_EVENT="PreToolUse"
 _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-field-family-invariants.XXXXXX") || {
   printf 'GOVERNANCE_INTEGRITY: field family invariants output capture unavailable\n' >&2
@@ -55,62 +60,11 @@ _HOOK_OUTPUT_CAPTURE=$(mktemp "${TMPDIR:-/tmp}/check-field-family-invariants.XXX
 exec 3>&1 4>&2
 exec >"$_HOOK_OUTPUT_CAPTURE" 2>&1
 
-_finalize_hook_output() {
-  _hook_rc=$?
-  trap - EXIT
-  exec 1>&3 2>&4
-  _hook_output=$(cat "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true)
-  rm -f "$_HOOK_OUTPUT_CAPTURE" 2>/dev/null || true
+trap "governance_hook_finalize_context 'field family invariants'" EXIT
 
-  case "$_hook_rc" in
-    0)
-      [ -z "$_hook_output" ] && exit 0
-      if ! jq -cn \
-        --arg event "$_HOOK_CONTEXT_EVENT" \
-        --arg message "$_hook_output" \
-        '{governanceContext:{hookEventName:$event,message:$message}}'; then
-        printf 'GOVERNANCE_INTEGRITY: field family invariants warning envelope encoding failed\n' >&2
-        exit 70
-      fi
-      exit 0
-      ;;
-    2)
-      if grep -q 'GOVERNANCE_INTEGRITY:' <<<"$_hook_output"; then
-        printf '%s\n' "$_hook_output" >&2
-        exit 70
-      elif [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'field family invariants hook blocked without diagnostic\n' >&2
-      fi
-      exit 2
-      ;;
-    70)
-      if [ -n "$_hook_output" ]; then
-        printf '%s\n' "$_hook_output" >&2
-      else
-        printf 'GOVERNANCE_INTEGRITY: field family invariants failed without diagnostic\n' >&2
-      fi
-      exit 70
-      ;;
-    *)
-      printf 'GOVERNANCE_INTEGRITY: field family invariants undefined exit code %s\n' "$_hook_rc" >&2
-      [ -n "$_hook_output" ] && printf '%s\n' "$_hook_output" >&2
-      exit 70
-      ;;
-  esac
-}
-trap _finalize_hook_output EXIT
-
-source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
-  printf 'GOVERNANCE_INTEGRITY: hook integrity helper unavailable\n' >&2
-  exit 70
-}
-governance_hook_load_input
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'field family tool extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'field family path extraction failed'
+governance_hook_load_input metadata
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
 
 # Tool filter — 只 Edit/Write/MultiEdit 跑
 case "$TOOL" in
@@ -138,12 +92,20 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ' 2>/dev/null) || governance_hook_integrity_fail 'field family edit payload extraction failed'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
+FILE_CONTENT=$(governance_real_markers "$FILE_CONTENT")
 
 # A.2 / A.4 的觸發只看 NEW_CONTENT(diff-level signal;A.4 的反證另看寫完的整份檔),A.1 / A.3 看 MERGED
 MERGED_CONTENT="${FILE_CONTENT}
 ${NEW_CONTENT}"
 
 grep -q '[^[:space:]]' <<<"$MERGED_CONTENT" || exit 0
+
+# 六組規則(A.1–A.6)的觸發條件都含下列其中一個字(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs):A.1 naked;A.2 <FieldControlGroup;
+# A.3.1 shadow-[inset;A.3.2 :outline-;A.3.3 border-primary / data-[state=open] / [data-state= / field-open;A.3.4 field-open / FIELD_OPEN_ATTR /
+# dataset.fieldOpen;A.4 placeholder:text-fg-muted / "text-fg-muted";A.5 GroupContext);A.6 EMPTY_DISPLAY / 引號裡的全形破折號。加規則或放寬條件時一起加字。
+# @replay-content-any: naked <FieldControlGroup shadow-[inset :outline- border-primary data-[state=open] [data-state= field-open FIELD_OPEN_ATTR dataset.fieldOpen placeholder:text-fg-muted "text-fg-muted" GroupContext) EMPTY_DISPLAY —' —"
+case "$MERGED_CONTENT" in *'naked'*|*'<FieldControlGroup'*|*'shadow-[inset'*|*':outline-'*|*'border-primary'*|*'data-[state=open]'*|*'[data-state='*|*'field-open'*|*'FIELD_OPEN_ATTR'*|*'dataset.fieldOpen'*|*'placeholder:text-fg-muted'*|*'"text-fg-muted"'*|*'GroupContext)'*|*'EMPTY_DISPLAY'*|*'—'\'''*|*'—"'*) ;; *) exit 0 ;; esac
 
 WORST=0
 record_worst() { local lvl=$1; [ "$lvl" -gt "$WORST" ] && WORST=$lvl; }
@@ -166,7 +128,7 @@ case "$FILE_PATH" in
 偵測到此檔消費 \`variant="naked"\` + 內部 wrapper hardcode \`items-center\`,
 但**未** import / apply \`nakedCellRowModeAlign\` SSOT。
 
-⚠️  M19 canonical:naked variant 元件所有內部 wrapper 必 propagate host cell
+⚠️  規則(field.spec.md 的 L2 Align 列):naked variant 元件所有內部 wrapper 必 propagate host cell
     \`data-row-mode\`(autoRow→items-start / fixed→items-center)。
 
 修法:
@@ -205,8 +167,17 @@ case "$FILE_PATH" in
     if printf '%s\n' "$A2_HEADER_SOURCE" | awk -v re="$A2_MARK_AWK" 'NR <= 5 && $0 ~ re && $0 ~ /^[[:space:]]*(\/\/|\/\*|\*)/ { found = 1 } END { exit(found ? 0 : 1) }'; then
       A2_HEADER_ALLOW=1
     fi
-    if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$NEW_CONTENT"; then
-      SUSPECT=$(printf '%s' "$NEW_CONTENT" | awk -v re="$A2_MARK_AWK" '
+    # 行號要對得上檔案(0.1.0-beta.168 eng32h 修正輪,與 check_pattern_invariants.sh C.6、check_story_determinism.sh 同族):
+    # NEW_CONTENT 把 content、new_string、edits 接在一起,消費端 CI 重播的 payload 三欄是同一份整檔(fork/consumer/governance-check.mjs),
+    # 照接起來的位置算會報 3 個行號、2 個在檔尾之後。A.2 只取一份:有 content 用 content,否則 new_string,否則 edits 的 new_string。
+    A2_SRC=$(printf '%s' "$INPUT" | jq -r '
+      if ((.tool_input.content // "") | length) > 0 then .tool_input.content
+      elif ((.tool_input.new_string // "") | length) > 0 then .tool_input.new_string
+      else ([.tool_input.edits[]? | .new_string // ""] | join("\n")) end
+    ' 2>/dev/null) || governance_hook_integrity_fail 'field family A.2 content extraction failed'
+    A2_SRC=$(governance_real_markers "$A2_SRC")
+    if [ "$A2_HEADER_ALLOW" = 0 ] && grep -q '<FieldControlGroup' <<<"$A2_SRC"; then
+      SUSPECT=$(printf '%s' "$A2_SRC" | awk -v re="$A2_MARK_AWK" '
         /<FieldControlGroup/ { inFCG=1; prev=$0; next }
         /<\/FieldControlGroup>/ { inFCG=0; prev=$0; next }
         inFCG && /^[[:space:]]*<(div|span)[[:space:]>]/ {
@@ -281,14 +252,12 @@ esac
 #   浮層開著時外框維持「聚焦」的框(一般 border-primary;錯誤欄位維持 border-error);只認欄位自己的浮層;
 #   按鈕類觸發照舊「開著 = 自己的 hover」。
 #   user 採納的是上面這條規則;「用欄位自己寫的記號 data-field-open 來認」是 2026-11-13 的 AI 工程判斷(實作手段),不是 user 的決定。
-# 住所(2026-11-13 工作副本當時位置):
-#   樣式 = components/Field/field-wrapper.tsx 三條 compound(:79 一般、:102 錯誤、:238 無框款),只認 `data-[field-open]`;
-#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(:47-48「唯一寫入者 = 本模組的 fieldOpenProps」)/ `fieldOpenProps`(:50-53;各欄位外框自己展開,寫在 consumer 的 props 之後);
-#   外框為什麼不認 Radix 通用的 data-state="open" = 同檔檔頭最後一段(:36-45);
+# 住所:
+#   樣式 = components/Field/field-wrapper.tsx 帶 `data-[field-open]` 的三條 compound(一般、錯誤、無框款),只認這個記號;
+#   記號 = lib/composite-field-focus.ts `FIELD_OPEN_ATTR`(唯一寫入者 = 同檔的 `fieldOpenProps`;各欄位外框自己展開,寫在 consumer 的 props 之後);
+#   外框為什麼不認 Radix 通用的 data-state="open" = lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起;
 #   規格 = components/Field/field.spec.md「Field state machine」;按鈕類 = patterns/element-anatomy/inline-action.spec.md「互動狀態」表。
-# 改寫前(2026-06-11 版)本段只擋「開著 = 藍」(`open && 'border-primary'`、結尾是 `data-[state=open]:border-primary`),
-#   而且 field-wrapper.tsx 整檔不檢查 —— 當時的規定是 `data-[state=open]:border-border-hover`(開著 = hover 框)。
-#   照新規則,那個寫法正是要擋的「改回舊寫法」,舊版對它零訊號。
+# 「開著 = hover 框」(`data-[state=open]:border-border-hover`)是 2026-11-13 以前的規定,現在正是要擋的「改回舊寫法」。
 # M7 broad-vs-narrow 3-column:
 #   規則用語                               | 本段 regex                                                        | Gap
 #   開著的框只住 field-wrapper.tsx          | A.3.3a 各元件 `open && 'border-primary'`(含 `!`)                  | 只認 border-primary 一色(原本就有的擋法,不擴)
@@ -303,15 +272,7 @@ esac
 #   (所以不能對全部元件擋 `data-[state=open]:border-`,也不能用 token 名字分 —— 兩邊都會用到 `-hover` 結尾的框色)。
 # A.3.3a 與「結尾是 data-[state=open]:border-primary」維持原範圍(components/ 實作檔、SSOT 宿主除外);
 #   A.3.3b / A.3.3c / A.3.4 不限 components/(patterns/、lib/、產品程式都可能手刻欄位),story / test skip。
-# 沿革 2026-06-11 deep-audit R2(n=38):當時的 regex 是 substring、無 boundary、不分註解行 → 誤命中
-#   (a) `data-[state=open]:border-primary-hover`(button.tsx,按鈕類觸發;-hover / -active 是合法 token 後綴)、
-#   (b) retire 註解裡引用的舊 pattern 文字(`9935caf9:packages/design-system/src/components/Combobox/combobox.tsx:725` /
-#       `9935caf9:packages/design-system/src/components/Select/select.tsx:594`,當時位置)。
-#   修:純註解行剝離 + border-primary 加字尾 boundary `([^-a-zA-Z]|$)`;兩者 2026-11-13 改寫時都保留。
-# 全庫反例掃描 2026-11-13:工作副本 492 個 .ts / .tsx 逐檔以整檔寫入重放 → 全部 exit 0、A.3 命中 0 筆
-#   (改寫前的版本對同一批檔逐檔結果相同)。真實檔兩面對照 10 筆:field-wrapper.tsx 在 git HEAD 的內容、
-#   date-picker.tsx 把 fieldOpenProps 換回手寫、select.tsx 加回 data-[state=open]:border-border-hover → 該擋 3 筆都擋;
-#   五個檔現在的內容 + button.tsx / item-anatomy.tsx → 該放 7 筆都放。同一份對照餵給改寫前的版本 → 該擋的 3 筆全放行。
+# 比對前先拿掉純註解行,border-primary 後面要有字尾邊界 `([^-a-zA-Z]|$)`:`border-primary-hover` / `-active` 是合法 token,註解裡引用的舊寫法也不算。
 case "$FILE_PATH" in
   *.stories.tsx|*.test.*|*.spec.tsx) ;; # story / test skip(同 A.3.1 / A.3.2)
   *)
@@ -378,7 +339,7 @@ case "$FILE_PATH" in
      產品自己做的欄位控件(第三方編輯器等)用根出口的 fieldChromeVariants({ mode, error }) 當外框 class,
      宿主上展開 {...fieldOpenProps(open)} —— 靜止 / 滑過 / 聚焦 / 開著 / 錯誤 / 停用與 DS 欄位同一份(BL-149)。
   2. 欄位外框不認 Radix 通用的 \`data-[state=open]\`:那個屬性任何一層 Trigger 都會寫,外面的浮層把欄位當觸發點時
-     會蓋到欄位外框上(lib/composite-field-focus.ts 檔頭最後一段)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
+     會蓋到欄位外框上(理由見 lib/composite-field-focus.ts「外框不認 Radix 通用的」那一句起)。要改開著的框 → 改 field-wrapper.tsx 的 \`data-[field-open]\` 那幾條。
   3. 按鈕類觸發(Button / inline action)不適用本條,照舊「開著 = 自己的 hover」(inline-action.spec.md「互動狀態」表)。
 規則:components/Field/field.spec.md「Field state machine」;記號:lib/composite-field-focus.ts(FIELD_OPEN_ATTR / fieldOpenProps)。
 例外:行尾 \`// @field-state-ring-allow: <reason>\`
@@ -492,13 +453,13 @@ if [ "$A4_MUTED_HIT" = 1 ] || [ "$A4_SPAN_HIT" = 1 ]; then
   A4_AFTER="$NEW_CONTENT"
   if [ "$TOOL" != "Write" ]; then
     if command -v python3 >/dev/null 2>&1 \
-       && A4_AFTER=$(printf '%s' "$INPUT" | python3 -I -c "$_A4_AFTER_IMAGE_PY" "$FILE_PATH" 2>/dev/null); then
+       && A4_AFTER=$(printf '%s' "$INPUT" | python3 -I -S -c "$_A4_AFTER_IMAGE_PY" "$FILE_PATH" 2>/dev/null); then
       :
     else
       A4_AFTER="$MERGED_CONTENT"
     fi
   fi
-  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$A4_AFTER"; then
+  if ! grep -q '@disabled-color-allow:[[:space:]]*[^[:space:]*]' <<<"$(governance_real_markers "$A4_AFTER")"; then
     SUSPECT_DP=""
     if [ "$A4_MUTED_HIT" = 1 ] \
        && ! echo "$A4_AFTER" | grep -E "(disabled:placeholder:text-fg-disabled|group-data-\[field-mode=disabled\].*placeholder:text-fg-disabled|resolvedMode\s*===\s*'disabled'.*text-fg-disabled)" >/dev/null; then

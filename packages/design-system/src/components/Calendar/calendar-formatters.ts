@@ -1,9 +1,9 @@
 // @internal — Calendar 的日期 / 時間格式化器(Intl.DateTimeFormat 依 locale 各 memo 一次)與區間字;BL-018 由 calendar.tsx 拆出,內容逐字搬移;不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 Calendar 資料夾裡的檔用。
 // 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
-// 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」時間欄)
+// 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」開始 / 結束兩欄)
 import * as React from 'react'
-import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment } from '@/design-system/components/DatePicker/range-format'
+import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment, matchRangeDayPeriods, type DateRangePart } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 
 /**
@@ -27,14 +27,15 @@ function pickDateSegment(options: Intl.DateTimeFormatOptions): Intl.DateTimeForm
 
 /**
  * 區間字(週 / 議程標題、時間格方塊與議程的時間區間;calendar-views.spec.md「工具列」標題、「事件方塊」內容、「議程」事件列):
- * `Intl.DateTimeFormat#formatRange` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
- * 的 RangeCapableFormatter 寫法);沒有時寫兩端。
+ * `Intl.DateTimeFormat#formatRangeToParts` 是 ES2021,本套件 tsconfig 的 lib 是 ES2020 —— 型別上沒有它、執行環境也另外判斷(同 DatePicker/range-format.ts
+ * 的 RangeCapableFormatter 寫法);沒有時寫兩端。上下午的字跟單一時刻同一個(短事件「下午11:00」、一小時的「下午9:00至10:00」;`matchRangeDayPeriods`)。
  */
 export function formatRangeText(formatter: Intl.DateTimeFormat, start: Date, end: Date, dateFormat?: (date: Date) => string): string {
   // 給了日期段寫法(`eventDateFormat.format`,BL-095):日期段換成它寫的字,其餘照 Intl(formatter 的選項已先經 dateSegmentSlotOptions);退路同下方兩端各寫一次
   if (dateFormat) return formatRangeWithDateSegment(formatter, start, end, dateFormat) ?? `${formatWithDateSegment(formatter, start, dateFormat)} – ${formatWithDateSegment(formatter, end, dateFormat)}`
-  const capable = formatter as Intl.DateTimeFormat & { formatRange?: (startDate: Date, endDate: Date) => string }
-  return typeof capable.formatRange === 'function' ? capable.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`
+  const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }
+  if (typeof capable.formatRangeToParts !== 'function') return `${formatter.format(start)} – ${formatter.format(end)}`
+  return matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end).map((part) => part.value).join('')
 }
 
 /**
@@ -89,7 +90,7 @@ export function useCalendarFormatters({
   //   DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系(eventTimeFormat 是本元件的覆寫參數)。
   //   eventTimeFormat 用 timeStyle 時不能和年月日欄位混寫(Intl 規定)→ 日期段改 dateStyle short(語系自己的數字日期,不保證補零),
   //   同一套「consumer 寫了就照它」。
-  //   日期段可由 eventDateFormat 換(2026-11-29 BL-069,產品回報:英文介面要 2026/11/30;calendar.spec.md「事件詳情浮層」時間欄):
+  //   日期段可由 eventDateFormat 換(2026-11-29 BL-069,產品回報:英文介面要 2026/11/30;calendar.spec.md「事件詳情浮層」開始 / 結束兩欄):
   //   formatOptions 只取日期欄位(pickDateSegment)、取代 DatePicker 預設;locale 管整串字(一個 Intl 格式化器排日期與時間,formatRange 才能合併同一天)。
   //   反過來的衝突同一條處理【AI 推導】:日期段寫 dateStyle、時間段寫欄位 → 時間段改 timeStyle short(保留 hour12 / hourCycle,Intl 准兩者並用)。
   //   沒傳 eventDateFormat 時三條路徑與 2026-11-29 前逐字相同(dateOptions = DATE_RANGE_DEFAULT_DATE_OPTIONS、語系 = locale)。

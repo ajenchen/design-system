@@ -32,13 +32,13 @@ gh repo create ajenchen/ds-product-template --private --confirm
 git clone github.com/ajenchen/ds-product-template
 cd ds-product-template
 cp -r /path/to/this-ds-repo/template/ds-product-template/. .
-sed -i '' 's/qijenchen/<YOUR_ORG>/g' package.json .github/CODEOWNERS README.md
+for f in package.json .github/CODEOWNERS README.md; do sed 's/qijenchen/<YOUR_ORG>/g' "$f" > "$f.new" && mv "$f.new" "$f"; done
 npm install
 git add . && git commit -m "chore: initial scaffold from DS template"
 git push origin main
 ```
 
-完成,team 之後從 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) repo 「Use this template」開工(per [docs/01-first-time-setup.md](product-workspace/docs/01-first-time-setup.md))。
+完成,team 之後從 [`ajenchen/ds-product-template`](https://github.com/ajenchen/ds-product-template) repo 「Use this template」開工(per [docs/01-first-time-setup.md](ds-product-template/docs/01-first-time-setup.md))。
 
 ## Files included
 
@@ -56,7 +56,7 @@ template/ds-product-template/
 ├── .npmrc
 ├── .env.example
 ├── .claude/
-│   └── settings.json                     ← enable design-system@qijenchen plugin
+│   └── settings.json                     ← 登記治理 hooks 的薄轉接(governance/bin/;不需要 plugin)
 ├── .devcontainer/
 │   ├── devcontainer.json                 ← Codespaces cloud-dev path
 │   └── onboard-banner.sh

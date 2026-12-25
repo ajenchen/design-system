@@ -2,6 +2,11 @@
 /**
  * 把「這份 storybook 是從哪個 commit build 出來的」寫進產物(2026-09-11)。
  *
+ * @gate-contract
+ *   保證: 產物裡的 build-info.json 寫的是被建置那棵樹自己的 commit、當時沒提交的檔、每個檔的大小與整份清單的 sha256
+ *   紅: 建置目錄不在或寫不進去 → 非零結束,建置停在這一步;之後少一個檔或大小不同,由讀它的 storybook-static-snapshot.mjs 判儀器失效
+ *   綠: 建完的目錄必綠;test-storybook-static-snapshot.mjs 用本檔產生夾具,完整的放行、弄壞的拒絕
+ *
  * 為什麼:2026-09-11 user 回報「預覽還是很卡」,查出來那份 Netlify 預覽**落後兩個 commit**
  * (`tag` chunk 裡量測快取的 `loadingdone` 出現 0 次)—— 他看的根本不是我修過的東西,而我當時
  * 沒有任何機械方法可以確認。chunk 檔名的 hash 不能當身分:同一份原始碼在不同環境 build 出來的

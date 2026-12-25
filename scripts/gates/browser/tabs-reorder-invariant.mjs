@@ -17,12 +17,20 @@
 //   D 停用(disabled):拖停用的「行事曆」→ 順序不變、它沒有拖曳操作說明。
 //   M 手動啟用(manual,activationMode="manual"):方向鍵把焦點移到沒選中的「行事曆」→ Enter 啟用它;→ 到「看板」按空白鍵啟用它;
 //     Ctrl+Shift+Page Down → 看板排到第 4、選中與焦點仍是看板(2026-12-01 規格核對:修前 Enter / 空白鍵被 dnd-kit 鍵盤感測器吃掉,手動模式無法啟用分頁)。
+//   F 目前的分頁被停用(tabs.spec.md「目前的分頁被停用時」;範例「目前的分頁被停用(量測用)」十三格,第一個分頁「一般」固定停用、選的是「帳單」):
+//     一開始就停用 → 選「成員」、通知一次、帳單內容沒掛載過;分頁包在產品元件裡 → 照樣選「成員」;之後才停用 → 換到「成員」、通知一次,
+//     從停用到換好之間沒有任何一個畫面停在帳單;焦點在分頁上 / 在內容裡 → 焦點到「成員」,焦點在別處 → 不搶;
+//     焦點在內容打開的對話框裡、對話框跟著收掉 → 到「成員」;分頁放在對話框、側板裡,焦點在內容、停用晚一點才到(伺服器通知)→ 到「成員」,不停在浮層本身;「成員」同時停用 → 直接換到「整合」,只通知一次;React 嚴格模式也只通知一次;
+//     整排停用 → 留在帳單、不通知、底線是灰的(= 停用前後不同色,而且等於 --border),恢復後照舊;受控 → 不換、不通知;產品接著自己換頁,焦點原本在停用的分頁 → 跟過去。
 // 判定是純函式 judge;`--selftest` 跑判定表(每一條各一個錯形狀必紅、正確形狀必綠)。
 //
 // Run: `node scripts/gates/browser/tabs-reorder-invariant.mjs [--selftest]`(要 storybook-static)
 //
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**順序由產品持有**:放下且順序真的變了才呼叫 `onReorder(values)`」 sha:592df34e8cfa
-// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**選填開關、預設不開**:不傳 `enableReorder` = 不能拖」 sha:592df34e8cfa
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**順序由產品持有**:放下且順序真的變了才呼叫 `onReorder(values)`」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#拖曳排序 「**選填開關、預設不開**:不傳 `enableReorder` = 不能拖」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#目前的分頁被停用時 「自動換到畫面上第一個可用的分頁」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#目前的分頁被停用時 「產品自己控制(傳 `value`)時不替產品換」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#目前的分頁被停用時 「整排都停用時留在原本那一頁,字與底線都變灰」
 // @gate-contract
 //   保證: TabsList 開了 enableReorder 的分頁列,指標拖曳與鍵盤(Ctrl+Shift+Page Up / Page Down 每按一下移一格)都能把分頁搬到別的位置
 //         (onReorder 收到新順序)、點一下不移動只切分頁、Enter / 空白鍵照舊是分頁的啟用鍵(兩種 activationMode 同一組鍵,不被拖曳吃掉)、
@@ -30,7 +38,7 @@
 //         不傳開關的分頁列拖了、按了移動鍵都不會變、沒有任何拖曳接線。量的是畫面上的順序(產品收到的 onReorder)與真實的鍵盤 / 指標事件。
 //   紅: --selftest 判定表:指標沒排到第 3 / 點一下改了順序 / Esc 改了順序或沒念已取消 / 鍵盤沒排到或沒念位置 / 焦點或選中跑掉 / 反向鍵不回 /
 //       到頭還動 / Enter 或空白鍵被吃掉 / 手動模式 Enter 或空白鍵啟用不了 / 播報念 id / 操作說明沒念新鍵位 /
-//       沒開開關卻變了順序或帶了接線 / 捲動模式沒捲 / 停用的被拖動 各自必紅;meta-test scripts/tests/gates/browser/test-tabs-reorder-invariant.mjs 兩面都跑。
+//       沒開開關卻變了順序或帶了接線 / 捲動模式沒捲 / 停用的被拖動 各自必紅;現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //       每次實跑另有一組真瀏覽器對照:同一套指標拖曳與移動鍵套在不傳開關的那一格(O),順序必須不變 —— 程序本身沒作用時 P / K 會紅、O 照綠,
 //       兩格結果不同才代表程序真的有拖動到東西;把預設翻成開時 O 紅。
 //   綠: 現行建置必綠;量不到分頁 / 播報區 / 捲動區(範例改了)= INSTRUMENT,不讀成通過;順序是放開 / 按鍵後等畫面穩定再讀,重跑結果相同。
@@ -45,8 +53,26 @@ const MANUAL_MOVED = 'view-list,view-calendar,view-due,view-board'
 /** @returns {string[]} 違反的條(空 = 綠) */
 export function judge(m) {
   const bad = []
-  if (!m?.pointer || !m?.keyboard || !m?.off || !m?.scroll || !m?.disabled || !m?.manual) return ['INSTRUMENT:量不到某一格(範例改了?)']
+  if (!m?.pointer || !m?.keyboard || !m?.off || !m?.scroll || !m?.disabled || !m?.manual || !m?.fallback) return ['INSTRUMENT:量不到某一格(範例改了?)']
   const { pointer: p, keyboard: k, off: o, scroll: s, disabled: d, manual: n } = m
+  // F
+  const f = m.fallback
+  for (const [key, what] of [['initial', '一開始就停用'], ['wrapped', '分頁包在產品元件裡'], ['later', '之後才停用'], ['focusTab', '焦點在分頁上'], ['focusPanel', '焦點在內容裡'], ['focusOverlay', '焦點在內容打開的對話框裡'], ['strict', 'React 嚴格模式']]) {
+    if (f[key].selected !== 'members') bad.push(`F ${what}:沒有換到第一個可用的「成員」(選中 = ${f[key].selected})`)
+    if (f[key].changes !== 'members') bad.push(`F ${what}:沒有剛好通知一次換到「成員」(${f[key].changes || '沒通知'})`)
+  }
+  if (f.initial.mounted !== '0') bad.push(`F 一開始就停用:停用那一頁的內容掛載了 ${f.initial.mounted} 次`)
+  if (f.later.badFrames !== 0) bad.push(`F 之後才停用:有 ${f.later.badFrames} 個畫面還停在停用的「帳單」`)
+  if (!(f.later.frames > 0)) bad.push('INSTRUMENT:停用之後一個畫面都沒看到')
+  if (f.later.focused === 'members') bad.push('F 焦點在別處,卻被搶到分頁上')
+  if (f.both.selected !== 'integrations' || f.both.changes !== 'integrations') bad.push(`F 兩個同時停用:沒有一次換到「整合」(選中 ${f.both.selected}、通知 ${f.both.changes || '無'})`)
+  if (f.follow.selected !== 'members' || f.follow.changes !== '' || f.follow.focused !== 'members') bad.push(`F 受控、產品自己換頁:焦點沒有跟到「成員」(選中 ${f.follow.selected}、通知 ${f.follow.changes || '無'}、焦點 ${f.follow.focused})`)
+  for (const [key, what] of [['inDialog', '對話框'], ['inSheet', '側板']]) if (f[key].selected !== 'members') bad.push(`F 分頁在${what}裡:沒有換到「成員」(選中 = ${f[key].selected})`)
+  for (const key of ['focusTab', 'focusPanel', 'focusOverlay', 'inDialog', 'inSheet']) if (f[key].focused !== 'members') bad.push(`F 焦點原本在停用的那一頁(${key}),沒有交給換到的分頁(焦點 = ${f[key].focused})`)
+  if (f.all.selected !== 'billing' || f.all.changes !== '') bad.push(`F 整排停用:沒有留在原本那一頁(選中 ${f.all.selected}、通知 ${f.all.changes || '無'})`)
+  if (f.all.line !== f.all.border || f.all.line === f.all.lineEnabled) bad.push(`F 整排停用:底線不是灰的(${f.all.line};--border ${f.all.border};可用時 ${f.all.lineEnabled})`)
+  if (f.all.text !== f.all.textOther) bad.push(`F 整排停用:選中那顆的字沒有跟其他停用的一樣灰(${f.all.text};其他 ${f.all.textOther})`)
+  if (f.controlled.selected !== 'billing' || f.controlled.changes !== '') bad.push(`F 受控:替產品換了頁(選中 ${f.controlled.selected}、通知 ${f.controlled.changes || '無'})`)
   // P
   if (p.clickOrder !== ORIGINAL) bad.push(`P 點一下(沒移動)就改了順序:${p.clickOrder}`)
   if (p.clickSelected !== 'view-board') bad.push(`P 點一下沒有切到被點的分頁(選中 = ${p.clickSelected})`)
@@ -101,6 +127,21 @@ const GOOD = {
     focusedBeforeEnter: 'view-calendar', selectedBeforeEnter: 'view-list', selectedAfterEnter: 'view-calendar', selectedAfterSpace: 'view-board',
     after: MANUAL_MOVED, selectedAfterMove: 'view-board', focusedAfterMove: 'view-board',
   },
+  fallback: {
+    initial: { selected: 'members', changes: 'members', mounted: '0', focused: null },
+    wrapped: { selected: 'members', changes: 'members', focused: null },
+    later: { selected: 'members', changes: 'members', focused: null, badFrames: 0, frames: 12 },
+    focusTab: { selected: 'members', changes: 'members', focused: 'members' },
+    focusPanel: { selected: 'members', changes: 'members', focused: 'members' },
+    focusOverlay: { selected: 'members', changes: 'members', focused: 'members' },
+    strict: { selected: 'members', changes: 'members' },
+    inDialog: { selected: 'members', focused: 'members' },
+    inSheet: { selected: 'members', focused: 'members' },
+    both: { selected: 'integrations', changes: 'integrations' },
+    follow: { selected: 'members', changes: '', focused: 'members' },
+    all: { selected: 'billing', changes: '', line: 'gray', border: 'gray', lineEnabled: 'blue', text: 'fg-disabled', textOther: 'fg-disabled' },
+    controlled: { selected: 'billing', changes: '' },
+  },
 }
 const w = (part, patch) => ({ ...GOOD, [part]: { ...GOOD[part], ...patch } })
 const TABLE = [
@@ -128,6 +169,26 @@ const TABLE = [
   ['沒開開關卻有播報區', w('off', { liveRegion: true }), false],
   ['捲動模式沒捲', w('scroll', { scrollAfter: 0 }), false],
   ['捲不動 = 量不到', w('scroll', { canScroll: false }), false],
+  ['一開始停用沒換頁', w('fallback', { initial: { ...GOOD.fallback.initial, selected: 'billing' } }), false],
+  ['一開始停用沒通知', w('fallback', { initial: { ...GOOD.fallback.initial, changes: '' } }), false],
+  ['一開始停用卻掛載了停用的內容', w('fallback', { initial: { ...GOOD.fallback.initial, mounted: '1' } }), false],
+  ['包在產品元件裡沒換頁', w('fallback', { wrapped: { ...GOOD.fallback.wrapped, selected: 'billing' } }), false],
+  ['之後停用通知兩次', w('fallback', { later: { ...GOOD.fallback.later, changes: 'members,members' } }), false],
+  ['之後停用閃一下', w('fallback', { later: { ...GOOD.fallback.later, badFrames: 1 } }), false],
+  ['換頁搶了別處的焦點', w('fallback', { later: { ...GOOD.fallback.later, focused: 'members' } }), false],
+  ['分頁上的焦點掉了', w('fallback', { focusTab: { ...GOOD.fallback.focusTab, focused: null } }), false],
+  ['內容裡的焦點掉了', w('fallback', { focusPanel: { ...GOOD.fallback.focusPanel, focused: null } }), false],
+  ['對話框裡的焦點掉了', w('fallback', { focusOverlay: { ...GOOD.fallback.focusOverlay, focused: null } }), false],
+  ['分頁在對話框裡,焦點停在對話框本身', w('fallback', { inDialog: { ...GOOD.fallback.inDialog, focused: null } }), false],
+  ['分頁在側板裡,焦點停在側板本身', w('fallback', { inSheet: { ...GOOD.fallback.inSheet, focused: null } }), false],
+  ['嚴格模式通知兩次', w('fallback', { strict: { selected: 'members', changes: 'members,members' } }), false],
+  ['兩個同時停用連跳', w('fallback', { both: { selected: 'integrations', changes: 'members,integrations' } }), false],
+  ['受控時產品換頁焦點沒跟', w('fallback', { follow: { ...GOOD.fallback.follow, focused: null } }), false],
+  ['整排停用底線還是主色', w('fallback', { all: { ...GOOD.fallback.all, line: 'blue' } }), false],
+  ['整排停用底線不見', w('fallback', { all: { ...GOOD.fallback.all, line: 'none' } }), false],
+  ['整排停用字沒變灰', w('fallback', { all: { ...GOOD.fallback.all, text: 'black' } }), false],
+  ['整排停用卻換了頁', w('fallback', { all: { ...GOOD.fallback.all, selected: 'members' } }), false],
+  ['受控卻替產品換頁', w('fallback', { controlled: { selected: 'members', changes: 'members' } }), false],
   ['停用的被拖動', w('disabled', { after: 'view-calendar,view-list,view-board,view-due' }), false],
   ['停用的帶操作說明', w('disabled', { instructions: true }), false],
   ['手動模式 Enter 啟用不了', w('manual', { selectedAfterEnter: 'view-list' }), false],
@@ -178,7 +239,7 @@ async function pointerDrag(from, to, { hold = 0 } = {}) {
   await pg.mouse.down()
   await pg.mouse.move(from.x + 12, from.y, { steps: 4 })
   await pg.mouse.move(to.x, to.y, { steps: 16 })
-  if (hold) await pg.waitForTimeout(hold)
+  if (hold) await pg.waitForTimeout(hold) // 固定等待:停在邊緣多久就是被驗的條件(自動捲動)
   await settle()
 }
 // keydown 冒泡到 window 時有沒有被 preventDefault(React 與 dnd-kit 的處理都在這之前跑完)
@@ -266,6 +327,68 @@ try {
     focusedBeforeEnter, selectedBeforeEnter, selectedAfterEnter, selectedAfterSpace,
     after: await order('manual'), selectedAfterMove: await selected('manual'), focusedAfterMove: await focused(),
   }
+
+  // F:目前的分頁被停用(另一則範例)
+  await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent('design-system-components-tabs-展示--disabled-contract')}&viewMode=story`, { waitFor: '[data-disabled-case="controlled"] [role="tab"]', settleFrames: 10, notFound: sv.notFound })
+  const box = (c) => `[data-disabled-case="${c}"]`
+  const inCase = (c) => pg.locator(box(c))
+  const readCase = async (c) => ({ ...await inCase(c).evaluate((el) => ({
+    selected: el.querySelector('[role="tab"][aria-selected="true"]')?.id.replace(/^.*-trigger-/u, '') ?? null, changes: el.dataset.changes ?? '', mounted: el.dataset.billingMounted,
+  })), focused: await focused() })
+  const line = (c) => inCase(c).evaluate((el) => {
+    const on = el.querySelector('[role="tab"][aria-selected="true"]'), other = el.querySelector('[role="tab"][aria-selected="false"]')
+    const probe = el.appendChild(document.createElement('i')); probe.style.backgroundColor = 'var(--border)'
+    const border = getComputedStyle(probe).backgroundColor; probe.remove()
+    return { line: getComputedStyle(on, '::after').backgroundColor, border, text: getComputedStyle(on).color, textOther: getComputedStyle(other).color }
+  })
+  const fallback = { initial: await readCase('initial'), wrapped: await readCase('wrapped'), strict: await readCase('strict'), controlled: await readCase('controlled') }
+  // 之後才停用:按外面的鈕;從停用起逐個畫面看選中的是不是還停在帳單
+  await inCase('later').evaluate((el) => {
+    window.__frames = { bad: 0, all: 0 }
+    const look = () => {
+      const billing = el.querySelector('[role="tab"][id$="-trigger-billing"]')
+      if (billing.disabled) { window.__frames.all++; if (billing.getAttribute('aria-selected') === 'true') window.__frames.bad++ }
+      if (window.__frames.all < 12) requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  await inCase('later').getByRole('button', { name: '切換停用' }).click()
+  await pg.waitForFunction(() => window.__frames.all >= 12)
+  const frames = await pg.evaluate(() => window.__frames)
+  fallback.later = { ...await readCase('later'), badFrames: frames.bad, frames: frames.all }
+  // 焦點在分頁上:用程式按外面的鈕,焦點不離開分頁
+  await inCase('focus-tab').locator('[role="tab"][id$="-trigger-billing"]').focus()
+  await inCase('focus-tab').getByRole('button', { name: '切換停用' }).evaluate((el) => el.click()); await settle()
+  fallback.focusTab = await readCase('focus-tab')
+  await inCase('focus-panel').getByRole('button', { name: '放棄帳單權限' }).focus()
+  await pg.keyboard.press('Enter'); await settle()
+  fallback.focusPanel = await readCase('focus-panel')
+  await inCase('focus-overlay').getByRole('button', { name: '轉移帳單' }).click()
+  await pg.getByRole('dialog').getByRole('button', { name: '轉移', exact: true }).focus()
+  await pg.keyboard.press('Enter')
+  await settle()
+  fallback.focusOverlay = await readCase('focus-overlay')
+  // 沒換頁時對話框不會跟著收:關掉它,後面幾格才量得下去
+  if (await pg.getByRole('dialog').count()) { await pg.keyboard.press('Escape'); await pg.getByRole('dialog').waitFor({ state: 'detached' }) }
+  for (const [key, id, open] of [['inDialog', 'in-dialog', '在對話框開啟設定'], ['inSheet', 'in-sheet', '在側板開啟設定']]) {
+    await pg.getByRole('button', { name: open }).click()
+    // 等浮層開好:它的焦點圈還沒作用時,內容卸載後焦點不會被它接走,量不到這一格要防的事
+    await inCase(id).waitFor(); await settle(); await pg.waitForTimeout(400) // 固定等待:開啟動畫
+    await inCase(id).getByLabel('帳單備註').focus()
+    await inCase(id).getByRole('button', { name: '切換停用' }).evaluate((el) => el.click()); await inCase(id).locator('[role="tab"][id$="-trigger-billing"][disabled]').waitFor(); await settle()
+    fallback[key] = await readCase(id)
+    await pg.keyboard.press('Escape'); await inCase(id).waitFor({ state: 'detached' })
+  }
+  await inCase('both').getByRole('button', { name: '切換停用' }).click(); await settle()
+  fallback.both = await readCase('both')
+  await inCase('controlled-follow').locator('[role="tab"][id$="-trigger-billing"]').focus()
+  await inCase('controlled-follow').getByRole('button', { name: '切換停用' }).evaluate((el) => el.click()); await settle()
+  await inCase('controlled-follow').getByRole('button', { name: '產品換到成員' }).evaluate((el) => el.click()); await settle()
+  fallback.follow = await readCase('controlled-follow')
+  fallback.all = { ...await readCase('all'), ...await line('all') }
+  await inCase('all').getByRole('button', { name: '切換停用' }).click(); await settle()
+  fallback.all.lineEnabled = (await line('all')).line
+  m.fallback = fallback
 } catch (e) {
   console.error(`✗ INSTRUMENT-FAIL 量測中斷:${String(e?.message ?? e).split('\n')[0]}`)
   await done(1)
@@ -278,5 +401,5 @@ if (bad.length) {
   for (const b of bad) console.error(`   - ${b}`)
   await done(1)
 }
-console.log('✓ tabs-reorder-invariant:指標 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照 全符合')
+console.log('✓ tabs-reorder-invariant:指標 / Esc / 鍵盤移動鍵 / Enter 與空白鍵照舊啟用 / 播報 / 邊緣捲動 / 停用 / 手動啟用 / 不傳開關的對照 / 目前的分頁被停用 全符合')
 await done(0)

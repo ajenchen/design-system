@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { named } from '@/design-system/lib/named-component'
 import { ButtonGroupContext } from './button'
 
 /**
@@ -40,7 +41,7 @@ interface ButtonGroupProps extends React.HTMLAttributes<HTMLDivElement> {
 const BUTTON_GROUP_CTX_VERTICAL = { width: 'fill' } as const
 const BUTTON_GROUP_CTX_HORIZONTAL = { width: 'hug' } as const
 
-const ButtonGroup = React.forwardRef<HTMLDivElement, ButtonGroupProps>(
+const ButtonGroup = /* @__PURE__ */ named('ButtonGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, ButtonGroupProps>(
   ({ orientation = 'horizontal', align = 'start', className, children, ...props }, ref) => {
     const isVertical = orientation === 'vertical'
 
@@ -62,8 +63,7 @@ const ButtonGroup = React.forwardRef<HTMLDivElement, ButtonGroupProps>(
       </ButtonGroupContext.Provider>
     )
   }
-)
-ButtonGroup.displayName = 'ButtonGroup'
+))
 
 export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -73,7 +73,7 @@ export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement>
   orientation?: 'horizontal' | 'vertical'
   /**
    * 是否對輔助科技宣告語意。預設 `true`（純視覺）→ `role="none"`，與 Separator primitive
-   * 預設一致（separator.spec.md:102「純視覺分隔，SR 不朗讀」）。動作群組的分組語意已由排列
+   * 預設一致（separator.spec.md「A11y 預設」:旁邊的內容自己就分得開,讀屏不念）。動作群組的分組語意已由排列
    * 順序與間距表達，線本身不切分內容，故不朗讀。
    */
   decorative?: boolean
@@ -108,7 +108,7 @@ export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement>
  *   <Button variant="primary" danger size="sm" iconOnly startIcon={Trash2} aria-label="刪除" />
  * </ButtonGroup>
  */
-const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
+const ButtonDivider = /* @__PURE__ */ named('ButtonDivider', /* @__PURE__ */ React.forwardRef<HTMLDivElement, ButtonDividerProps>(
   ({ className, orientation = 'vertical', decorative = true, ...props }, ref) => {
     const isVertical = orientation === 'vertical'
     return (
@@ -117,7 +117,7 @@ const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
         role={decorative ? 'none' : 'separator'}
         aria-orientation={decorative ? undefined : orientation}
         data-orientation={orientation}
-        // 穩定標記:讓像素量測(scripts/gates/browser/measure-action-dividers.mjs)只鎖 action region 群組線,
+        // 穩定標記:讓像素量測(scripts/gates/browser/overlay-header-actions-invariant.mjs)只鎖 action region 群組線,
         // 不會誤抓版面切分家族(DataTable 欄界 / 欄寬把手 / Steps connector — 那些不適用本幾何)。
         data-action-divider=""
         className={cn(
@@ -138,7 +138,6 @@ const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
       </div>
     )
   },
-)
-ButtonDivider.displayName = 'ButtonDivider'
+))
 
 export { ButtonGroup, ButtonDivider }

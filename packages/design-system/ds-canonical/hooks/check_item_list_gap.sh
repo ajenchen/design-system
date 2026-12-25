@@ -36,7 +36,7 @@
 #       偵測不準就換確定性的量法)—— D4-02。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/src/components/FileItem/file-item.spec.md#List wrapper canonical 「**規則:gap 由「item 視覺密度」決定** —— rich form(有邊框 card)`gap-2`(8px,邊框不相黏);compact form `gap-1`(4px);`surface=upload-manager`(兩 mode)`gap-0`」 sha:ceff49600221
+# @implements packages/design-system/src/components/FileItem/file-item.spec.md#List wrapper canonical 「**規則:gap 由「item 視覺密度」決定** —— rich form(有邊框 card)`gap-2`(8px,邊框不相黏);compact form `gap-1`(4px);`surface=upload-manager`(兩 mode)`gap-0`」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -50,15 +50,12 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input metadata
 governance_hook_require_commands jq python3 node
 
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""') \
-  || governance_hook_integrity_fail 'item-list-gap tool extraction failed'
-EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""') \
-  || governance_hook_integrity_fail 'item-list-gap event extraction failed'
-FILE_PATH=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""') \
-  || governance_hook_integrity_fail 'item-list-gap file path extraction failed'
+TOOL=$HOOK_KEY
+EVENT=$HOOK_EVENT
+FILE_PATH=$HOOK_FILE
 
 [ -n "$EVENT" ] && [ "$EVENT" != "PreToolUse" ] && exit 0
 case "$TOOL" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
@@ -142,7 +139,7 @@ emit(text)
 '
 
 AFTER_KIND=$(printf '%s' "$INPUT" \
-  | python3 -I -c "$_ITEM_LIST_GAP_AFTER_IMAGE_PY" "$FILE_PATH" "$AFTER_FILE" "${GOVERNANCE_WRITE_STATE_TRUST:-}")
+  | python3 -I -S -c "$_ITEM_LIST_GAP_AFTER_IMAGE_PY" "$FILE_PATH" "$AFTER_FILE" "${GOVERNANCE_WRITE_STATE_TRUST:-}")
 RC=$?
 case "$RC" in
   0) ;;
@@ -155,8 +152,10 @@ case "$AFTER_KIND" in
   *) governance_hook_integrity_fail 'item-list-gap: after-image reader output malformed' ;;
 esac
 
-# 寫完的檔沒有 FileItem → 沒有可判的清單(也不需要 parser)
-grep -q 'FileItem' "$AFTER_FILE" || exit 0
+# 寫完的檔沒有 FileItem → 沒有可判的清單(也不需要 parser)。也是重播的內容預篩宣告(BL-626,scripts/lib/replay-path-scope.mjs)
+AFTER_TEXT=$(tr -d '\000' < "$AFTER_FILE") || governance_hook_integrity_fail 'item-list-gap: after-image unreadable'
+# @replay-content-any: FileItem
+case "$AFTER_TEXT" in *'FileItem'*) ;; *) exit 0 ;; esac
 
 NODE_PROJECT_ROOT=$(governance_project_root) \
   || governance_hook_integrity_fail 'item-list-gap: 無法定位 TypeScript parser 的 project root'
@@ -167,7 +166,8 @@ ANALYZER="$HOOK_DIR/lib/tsx-governance-analysis.mjs"
 
 # TypeScript 從被管的專案解析(consumer 用自己鎖的版本);輸入檔在 cd 之前就接上 stdin,相對路徑照樣讀得到。
 analyze() {
-  (cd "$NODE_PROJECT_ROOT" && node -- "$ANALYZER" item-list-gap 2>/dev/null) < "$1"
+  # 標記只認註解記號後面緊接的(BL-289):先把字串、說明文字裡的換掉,行號與欄位不變
+  governance_real_markers "$(tr -d '\000' < "$1")" | (cd "$NODE_PROJECT_ROOT" && node -- "$ANALYZER" item-list-gap 2>/dev/null)
 }
 
 AFTER_OUT=$(analyze "$AFTER_FILE") \
@@ -186,7 +186,7 @@ fi
 printf '%s\n' "$AFTER_V" > "$WORK_DIR/after.v"
 printf '%s\n' "$BEFORE_V" > "$WORK_DIR/before.v"
 
-NEW_V=$(python3 -I -c '
+NEW_V=$(python3 -I -S -c '
 import sys
 from collections import Counter
 def keyed(path):
@@ -209,9 +209,9 @@ for row in after:
   printf '   File: %s\n' "$FILE_PATH"
   printf '%s\n' "$NEW_V" | while IFS='	' read -r _ line tag kind detail _key; do
     case "$kind" in
-      frame) printf '   第 %s 行 <%s>:外層加了外框 %s —— 外層只負責排列 + gap,不加 border / rounded / overflow-hidden(rich 自帶卡片,再加一層 = 雙重卡片、邊框相黏)\n' "$line" "$tag" "$detail" ;;
-      gap) printf '   第 %s 行 <%s>:列間距 %s\n' "$line" "$tag" "$detail" ;;
-      *) printf '   第 %s 行 <%s>:%s %s\n' "$line" "$tag" "$kind" "$detail" ;;
+      frame) printf '   • 第 %s 行 <%s>:外層加了外框 %s —— 外層只負責排列 + gap,不加 border / rounded / overflow-hidden(rich 自帶卡片,再加一層 = 雙重卡片、邊框相黏)\n' "$line" "$tag" "$detail" ;;
+      gap) printf '   • 第 %s 行 <%s>:列間距 %s\n' "$line" "$tag" "$detail" ;;
+      *) printf '   • 第 %s 行 <%s>:%s %s\n' "$line" "$tag" "$kind" "$detail" ;;
     esac
   done
   printf '\n  規定(SSOT 只住 file-item.spec.md「List wrapper canonical」):rich + surface=form → gap-2;compact + surface=form → gap-1;surface=upload-manager → gap-0。\n'

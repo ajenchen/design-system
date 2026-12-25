@@ -1,6 +1,6 @@
 // scripts/lib/git-path-at-rev.mjs 的兩面測試(M32 對照組:該讀到舊內容的要讀到、該是 null 的要是 null、量不到的要丟錯)。
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
-// 全部在 mkdtemp 的暫存 git repo 跑,不連網、不碰本 repo;重跑結果相同。CI:ci.yml governance-control-plane
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」
+// 全部在 mkdtemp 的暫存 git repo 跑,不連網、不寫本 repo(最後一題只唯讀量本 repo HEAD 的檔案大小);重跑結果相同。CI:ci.yml governance-control-plane
 // 「Deterministic checks that used to run only in skills / weekly / hooks(BL-279)」那一步。
 //
 // @gate-contract
@@ -8,15 +8,24 @@
 //         另重現 0.1.0-beta.162 DataTable 逐像素閘的症狀:宣告清單搬過檔,基準用新路徑讀不到 → 兩筆舊宣告同時生效、丟例外;
 //         跟著改名讀 → 只有這一次新加的那一筆生效;搬檔那一步沒改、之後才大改(兩端相似度 < 50%)→ 逐個 commit 追得到舊路徑
 //         (只比兩端的對照組認不出);淺 clone / 逐個追失敗 → 丟錯
-//   紅: 任一面錯(搬過的讀成 null、新加的讀到東西、讀不到被當成 null、對照組的天真讀法沒有失敗)→ 斷言失敗、exit 1
+//         共用緩衝上限 GIT_OUTPUT_MAX_BYTES(0.1.0-beta.168;住 scripts/lib/git-output-cap.mjs):超過 1 MiB 的 git show,修前寫法(不帶 maxBuffer)ENOBUFS、
+//         帶共用上限(execFileSync / spawnGitRunner / readFileAtRev / 封閉 git)讀得完整;真 repo 最大的追蹤檔到上限的 1/4 就紅
+//         列檔名怎麼切(BL-832;住 scripts/lib/git-nul-paths.mjs):真 repo、檔名有中文與空白,不帶 -z 用換行切讀錯(對照組),
+//         帶 -z 交給 splitNulPaths / parseStatusPathsZ / parseNameStatusZ 讀對,改名取新路徑
+//   紅: 任一面錯(搬過的讀成 null、新加的讀到東西、讀不到被當成 null、對照組的天真讀法沒有失敗、
+//       修前寫法讀超過 1 MiB 的檔沒有 ENOBUFS、共用上限讀不完整、最大的追蹤檔到上限的 1/4)→ 斷言失敗、exit 1
 //   綠: 全部符合 → exit 0
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
-import { GitPathAtRevError, createGitPathReader, parseRenameLog, parseRenameStatus, pathAtRev, readFileAtRev } from '../../lib/git-path-at-rev.mjs'
+import { fileURLToPath } from 'node:url'
+import { GitPathAtRevError, createGitPathReader, parseRenameLog, parseRenameStatus, pathAtRev, readFileAtRev, spawnGitRunner } from '../../lib/git-path-at-rev.mjs'
+import { parseNameStatusZ, parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
+import { runClosedGit } from '../../lib/closed-tool-execution.mjs'
 import { activeDeclarations, parseDeclarations } from '../../lib/data-table-baseline-judge.mjs'
 
 const MOVED_FROM = 'scripts/declared.json'
@@ -215,4 +224,97 @@ test('DataTable 逐像素閘的症狀重現:清單搬過檔,基準讀成 null �
     const base = parseDeclarations(JSON.parse(shown.text), `${repo.base}:${shown.path}`)
     assert.deepEqual([...activeDeclarations(candidate, base).keys()], ['stories|datatable--subtask'])
   } finally { repo.cleanup() }
+})
+
+// ── 共用緩衝上限 GIT_OUTPUT_MAX_BYTES(0.1.0-beta.168 enobufs 包)──────────────────────────────────────────────────────
+// 錨:帳本 packages/design-system/ds-changes.json 長到 1,052,810 bytes,test-release-consent 的 `execFileSync('git', ['show', 'HEAD:<帳本>'])`
+// 沒帶 maxBuffer(Node 預設 1 MiB)→ spawnSync git ENOBUFS、Verify static 紅。夾具自己造一個超過 1 MiB 的檔,不靠真帳本的大小。
+const ONE_MIB = 1024 * 1024
+
+test('超過 1 MiB 的 git show:修前寫法(不帶 maxBuffer)ENOBUFS;帶共用上限讀得完整(execFileSync / spawnGitRunner / readFileAtRev / 封閉 git)', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'git-output-cap-')))
+  if (!dir || !existsSync(dir)) throw new Error('mktemp 失敗')
+  try {
+    const git = (...args) => {
+      const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' })
+      if (r.status !== 0) throw new Error(`夾具 git ${args.join(' ')} 失敗:${r.stderr}`)
+    }
+    git('init', '-q', '-b', 'main')
+    git('config', 'user.email', 'fixture@example.invalid')
+    git('config', 'user.name', 'fixture')
+    git('config', 'commit.gpgsign', 'false')
+    // 跟帳本同型:一行一筆、中文為主(UTF-8 一字 3 bytes),總長 1.5 MiB 以上
+    const line = '        {"id":"0.1.0-beta.999/--color-fixture","surface":"token","do":"暗色主題下這個色階的值改了,亮色不變;寫法不用改。"},\n'
+    const text = `{"releases":[\n${line.repeat(Math.ceil((1.5 * ONE_MIB) / Buffer.byteLength(line)))}]}\n`
+    const bytes = Buffer.byteLength(text)
+    assert.ok(bytes > 1.5 * ONE_MIB, `前提:夾具檔超過 1.5 MiB(實得 ${bytes})`)
+    writeFileSync(join(dir, 'ds-changes.json'), text)
+    git('add', '-A')
+    git('commit', '-q', '-m', 'big ledger')
+    const show = ['show', 'HEAD:ds-changes.json']
+
+    // 修前(對照組):test-release-consent 原本那一行的寫法 —— 必須 ENOBUFS,否則這組證明不了上限有作用
+    assert.throws(() => execFileSync('git', show, { cwd: dir, encoding: 'utf8', input: undefined }), (error) => error?.code === 'ENOBUFS',
+      '修前寫法:execFileSync 不帶 maxBuffer 讀超過 1 MiB → ENOBUFS')
+    assert.equal(spawnSync('git', show, { cwd: dir, encoding: 'utf8' }).error?.code, 'ENOBUFS', '修前寫法:spawnSync 不帶 maxBuffer 同樣 ENOBUFS')
+
+    // 修後:同一個讀取帶共用上限 → 一個位元組不少
+    assert.equal(Buffer.byteLength(execFileSync('git', show, { cwd: dir, encoding: 'utf8', input: undefined, maxBuffer: GIT_OUTPUT_MAX_BYTES })), bytes, 'execFileSync + GIT_OUTPUT_MAX_BYTES 讀得完整')
+    const runner = spawnGitRunner(dir)(show)
+    assert.equal(runner.ok, true, `spawnGitRunner 讀得到:${runner.stderr}`)
+    assert.equal(Buffer.byteLength(runner.stdout), bytes, 'spawnGitRunner(預設執行器)讀得完整')
+    assert.equal(Buffer.byteLength(readFileAtRev('HEAD', 'ds-changes.json', { root: dir }).text), bytes, 'readFileAtRev 讀得完整')
+    // 封閉 git(發版工具 release-github-release.mjs 走這條):共用上限不超過封閉 git 容許的最大值,而且讀得完整
+    const closed = runClosedGit(show, { cwd: dir, maxOutputBytes: GIT_OUTPUT_MAX_BYTES, timeoutMs: 15_000 })
+    assert.equal(closed.error?.code, undefined, `封閉 git 帶共用上限不丟錯:${closed.error?.message}`)
+    assert.equal(closed.status, 0, `封閉 git 讀得到:${closed.stderr}`)
+    assert.equal(Buffer.byteLength(closed.stdout), bytes, '封閉 git + GIT_OUTPUT_MAX_BYTES 讀得完整')
+    assert.equal(runClosedGit(show, { cwd: dir, maxOutputBytes: ONE_MIB, timeoutMs: 15_000 }).error?.code, 'ENOBUFS', '對照組:封閉 git 上限 1 MiB → ENOBUFS')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('共用上限的餘裕:真 repo HEAD 最大的追蹤檔不到 GIT_OUTPUT_MAX_BYTES 的 1/4(到了就紅,在任何 git 讀取 ENOBUFS 之前先點名)', () => {
+  // 1/4:待辦正本 2026-12-02 → 12-17 平均一天長約 0.18 MiB,到 1/4(64 MiB)時離上限還有 192 MiB,照那個速度約 1000 天 —— 夠拆檔或改值
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+  const listed = spawnGitRunner(root)(['ls-tree', '-r', '-l', '-z', 'HEAD'])
+  assert.equal(listed.ok, true, `讀不到本 repo HEAD 的 ls-tree:${listed.stderr}`)
+  const blobs = listed.stdout.split('\0').filter(Boolean).map((record) => {
+    const match = /^\d{6} blob [0-9a-f]{40,64} +(\d+)\t(.+)$/s.exec(record)
+    return match ? { size: Number(match[1]), path: match[2] } : null
+  }).filter(Boolean)
+  assert.ok(blobs.length > 1000, `量具拿得到資料:本 repo 追蹤檔至少上千個,實得 ${blobs.length}`)
+  const largest = blobs.reduce((top, blob) => (blob.size > top.size ? blob : top))
+  assert.ok(largest.size * 4 <= GIT_OUTPUT_MAX_BYTES,
+    `${largest.path} 有 ${largest.size} bytes,已到 git 共用緩衝上限 GIT_OUTPUT_MAX_BYTES(${GIT_OUTPUT_MAX_BYTES})的 1/4 —— `
+    + '拆檔(待辦正本 / 帳本),或改 scripts/lib/git-output-cap.mjs 那一個值(封閉 git 的上限要一起看),別等到某個 git show 丟 ENOBUFS')
+})
+
+test('列檔名(BL-832):檔名有中文與空白 —— 不帶 -z 用換行切讀錯,帶 -z 讀對;改名取新路徑;讀不懂就丟錯', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'git-nul-paths-')))
+  try {
+    const git = (...args) => execFileSync('git', ['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })
+    const MIXED = 'src/訂單 列表.stories.tsx'
+    git('init', '-q', '-b', 'main')
+    mkdirSync(join(dir, 'src'))
+    for (const [path, text] of [[MIXED, 'export const A = 1\n'], ['src/plain.stories.tsx', 'export const B = 2\n'], ['src/舊 名.ts', '改名用的內容,夠長才認得出是同一個檔\n']]) writeFileSync(join(dir, path), text)
+    git('add', '-A'); git('commit', '-qm', 'base')
+    // 對照組(修前的寫法):換行切 + 看副檔名 → 有中文的那支不見了,而且沒有任何錯誤
+    const naive = git('ls-files').split('\n').filter((path) => /\.stories\.tsx$/.test(path))
+    assert.deepEqual(naive, ['src/plain.stories.tsx'], '不帶 -z 居然讀對 —— 這個對照組已經證明不了 -z 有用')
+    const isStory = (path) => /\.stories\.tsx$/.test(path)
+    for (const args of [['ls-files', '-z'], ['ls-tree', '-r', '-z', '--name-only', 'HEAD'], ['grep', '-l', '-z', 'export const', 'HEAD', '--']]) {
+      assert.deepEqual(splitNulPaths(git(...args)).map((path) => path.replace(/^HEAD:/, '')).filter(isStory).sort(), ['src/plain.stories.tsx', MIXED].sort(), args.join(' '))
+    }
+    for (const path of splitNulPaths(git('ls-files', '-z'))) assert.ok(existsSync(join(dir, path)), `${path} 打得開`)
+    git('mv', 'src/舊 名.ts', 'src/新 名.ts')
+    writeFileSync(join(dir, MIXED), 'export const A = 3\n')
+    writeFileSync(join(dir, '沒 追蹤.md'), 'x\n')
+    assert.deepEqual(parseStatusPathsZ(git('status', '--porcelain', '-z', '--untracked-files=all')).sort(), [MIXED, 'src/新 名.ts', '沒 追蹤.md'].sort(), 'status:改名只取新路徑')
+    git('add', '-A')
+    assert.deepEqual(parseNameStatusZ(git('diff', '--cached', '-M', '--name-status', '-z')).map((row) => `${row.status} ${row.path}`).sort(), [`M ${MIXED}`, 'R src/新 名.ts', 'A 沒 追蹤.md'].sort())
+    assert.throws(() => parseNameStatusZ(git('diff', '--cached', '-M', '--name-status')), /讀不懂/, '不帶 -z 的輸出 → 丟錯,不是 0 個檔')
+    assert.deepEqual([splitNulPaths(''), splitNulPaths(null), parseStatusPathsZ('')], [[], [], []])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

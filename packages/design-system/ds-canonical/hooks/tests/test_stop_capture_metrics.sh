@@ -24,7 +24,7 @@ PASS=0; FAIL=0; FAILED=""
 
 # Use isolated temp project dir per test to avoid touching real metric file
 setup_temp_proj() {
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   git -C "$TMP_PROJ" init -q
   RUNTIME_ROOT="$TMP_PROJ/.git/governance-runtime"
@@ -106,7 +106,7 @@ LINES=$(wc -l < "$STATE_DIR/metric-snapshots.jsonl" | tr -d ' ')
 if [ "$EXIT" = "0" ] && [ "$LINES" = "2" ]; then
   # Verify new entry has expected fields
   LATEST=$(tail -1 "$STATE_DIR/metric-snapshots.jsonl")
-  if echo "$LATEST" | jq -e '.untested_hooks != null and .corrections_pending != null and .instruction_lines == 3' > /dev/null 2>&1; then
+  if echo "$LATEST" | jq -e '(has("untested_hooks") | not) and .schema_version == "v4" and .corrections_pending != null and .instruction_lines == 3' > /dev/null 2>&1; then
     echo "  PASS  Test 3 old snapshot triggers new(schema correct)"
     PASS=$((PASS+1))
   else

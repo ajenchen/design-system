@@ -1,12 +1,10 @@
 // @anatomy-rationale:
-//   ColorMatrix / SizeMatrix / Inspector N/A —— 選單的外觀、尺寸、項目狀態全是 DropdownMenu 的(context-menu.spec.md「定位」),
-//   看 DropdownMenu「設計規格」那幾則;本元件沒有自己的 variant / size / color。
-//   本檔保留 Overview + StateBehavior(怎麼打開、開在哪裡、怎麼收起)+ Accessibility 三則。
+//   ColorMatrix / SizeMatrix / Inspector N/A — 選單的外觀、尺寸、項目狀態全是 DropdownMenu 的(context-menu.spec.md「定位」),本元件沒有自己的 variant / size / color:
+//   一般列看 Menu「設計規格」的尺寸與色彩對照表;危險項目、列尾、群組標題與浮層看 DropdownMenu「設計規格」。
+//   本檔保留 Overview + StateBehavior(怎麼打開、開在哪裡)+ Accessibility(怎麼收起、焦點去哪)三則。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Archive, FolderInput, Link } from 'lucide-react'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './context-menu'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { H3, Desc, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocPre, DocTable, DocText, Td, Th } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/ContextMenu/設計規格',
@@ -18,105 +16,72 @@ type Story = StoryObj
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          三個零件:<code>ContextMenu</code>(開關與這一次的錨點)、<code>ContextMenuTrigger</code>(收右鍵 / 長按 / Shift+F10 / 選單鍵的那一塊,通常 asChild 合到列或分頁鈕上)、
-          <code>ContextMenuContent</code>(= DropdownMenuContent)。選單裡的項目一律用 DropdownMenu 的零件。
-        </Desc>
-        <pre className="text-caption text-fg-secondary">{`ContextMenu
+    <ExampleStack>
+      <ExampleSection
+        title="觸發區與選單"
+        description={<><code>ContextMenu</code> 管理開關與位置。用 <code>ContextMenuTrigger</code> 指定觸發區，將選項放入 <code>ContextMenuContent</code>。選單列和浮層的樣子與 DropdownMenu 相同，見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。兩層觸發區疊在一起時，只會打開最裡面那一個。</>}
+      >
+        <DocPre>{`ContextMenu
   ContextMenuTrigger asChild → <列 / 分頁鈕 / 卡片>
   ContextMenuContent
-    DropdownMenuItem / CheckboxItem / RadioGroup / Sub / Label / Separator / Group`}</pre>
-      </div>
+    DropdownMenuItem / CheckboxItem / RadioGroup / Sub / Label / Separator / Group`}</DocPre>
+      </ExampleSection>
 
-      <div>
-        <H3>Props 速查</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="Props 速查">
+        <DocTable>
             <thead><tr><Th>零件</Th><Th>Prop</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
-              <tr><Td mono>ContextMenu</Td><Td mono>onOpenChange</Td><Td mono>—</Td><Td>開關變化;沒有 open / defaultOpen(右鍵選單一定是使用者在某個位置打開的)</Td></tr>
-              <tr><Td mono>ContextMenu</Td><Td mono>modal</Td><Td mono>false</Td><Td>同 DropdownMenu:外面第一下點擊同時收起選單並命中目標</Td></tr>
-              <tr><Td mono>ContextMenuTrigger</Td><Td mono>asChild</Td><Td mono>false</Td><Td>合到唯一的子元素上;不傳 = 包一個 span</Td></tr>
-              <tr><Td mono>ContextMenuTrigger</Td><Td mono>disabled</Td><Td mono>false</Td><Td>右鍵 / 長按 / 選單鍵都不開,瀏覽器自己的右鍵選單照常</Td></tr>
-              <tr><Td mono>ContextMenuContent</Td><Td mono>size / minWidth / maxHeight</Td><Td mono>同 DropdownMenuContent</Td><Td>不收 side / align / sideOffset:開在哪裡由元件決定(下一則)</Td></tr>
+              <tr><Td mono>ContextMenu</Td><Td mono>onOpenChange</Td><Td mono>—</Td><Td>開關變化時通知。開啟位置由操作決定，不提供 open 或 defaultOpen。</Td></tr>
+              <tr><Td mono>ContextMenu</Td><Td mono>modal</Td><Td mono>false</Td><Td>點選單外的按鈕會同時收起選單並觸發該按鈕。</Td></tr>
+              <tr><Td mono>ContextMenuTrigger</Td><Td mono>asChild</Td><Td mono>false</Td><Td>將觸發行為加到唯一的子元素上，預設包一層 span。</Td></tr>
+              <tr><Td mono>ContextMenuTrigger</Td><Td mono>anchor</Td><Td mono>pointer</Td><Td>選單對齊什麼。列、卡片用 pointer，開在指標旁；按鈕、分頁用 trigger，位置和左鍵選單一樣。</Td></tr>
+              <tr><Td mono>ContextMenuTrigger</Td><Td mono>disabled</Td><Td mono>false</Td><Td>停用自訂選單，保留瀏覽器原有的右鍵選單。</Td></tr>
+              <tr><Td mono>ContextMenuContent</Td><Td mono>size / minWidth / maxHeight</Td><Td mono>同 DropdownMenuContent</Td><Td>位置由元件決定，無法指定 side、align 或 sideOffset。</Td></tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-// 打開方式 × 位置 × 收起:本元件唯一跟 DropdownMenu 不同的地方。示範區是一張看板卡片,在上面按右鍵 / 聚焦後按 Shift+F10。
+// 打開方式 × 位置:本元件跟 DropdownMenu 不同的地方;可操作的範例在展示「檔案清單右鍵」。
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>打開方式與位置</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection title="打開方式與位置">
+        <DocTable>
             <thead><tr><Th>打開方式</Th><Th>錨點</Th><Th>選單位置</Th><Th>焦點</Th></tr></thead>
             <tbody>
-              <tr><Td>右鍵</Td><Td>指標那一個點</Td><Td mono>side=right · sideOffset=2 · align=start</Td><Td>進選單本身,不反白任何一項</Td></tr>
-              <tr><Td>觸控 / 筆長按 700ms</Td><Td>手指那一個點</Td><Td>同右鍵</Td><Td>同右鍵;放開手指那一下 click 不算點擊</Td></tr>
+              <tr><Td>右鍵</Td><Td>指標位置</Td><Td mono>side=right · sideOffset=2 · align=start</Td><Td>選單本身，未選取任何項目</Td></tr>
+              <tr><Td>觸控 / 筆長按 700ms</Td><Td>按下位置</Td><Td>同右鍵</Td><Td>同右鍵。放開時不觸發點擊。</Td></tr>
               <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素的起始邊</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>收起</H3>
-        <Desc>同 DropdownMenu(Esc 一次一層、Tab 收起並往下走、選了項目、點外面),多一條:在選單外面捲動(滾輪、手指拖)收起 —— 錨點是固定在視窗上的一點,內容捲走後選單會指著別的東西。</Desc>
-      </div>
-
-      <div>
-        <H3>試試看</H3>
-        <ContextMenu>
-          <ContextMenuTrigger asChild>
-            <div
-              tabIndex={0}
-              role="group"
-              aria-label="任務卡片:結帳頁加入 Apple Pay"
-              data-probe="task-card"
-              className="flex w-72 flex-col gap-1 rounded-md border border-border bg-surface-raised p-[var(--layout-space-loose)]"
-            >
-              <span className="text-body font-medium text-foreground">結帳頁加入 Apple Pay</span>
-              <span className="text-caption text-fg-secondary">Alan Chen · 截止 2026-07-18</span>
-            </div>
-          </ContextMenuTrigger>
-          <ContextMenuContent>
-            <DropdownMenuItem startIcon={FolderInput}>移到…</DropdownMenuItem>
-            <DropdownMenuItem startIcon={Link}>複製連結</DropdownMenuItem>
-            <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
-          </ContextMenuContent>
-        </ContextMenu>
-      </div>
-    </div>
+          </DocTable>
+          <DocText>上表是 <code>anchor="pointer"</code>。按鈕、分頁用 <code>anchor="trigger"</code>，不論怎麼打開，選單都對齊它自己。</DocText>
+          <DocText>長按時手指移動一小段就算拖曳。還沒打開的選單不會開，已經打開的會收起。</DocText>
+          <DocText>在<StoryLink kind="Design System/Components/ContextMenu/展示" name="檔案清單右鍵">檔案</StoryLink>上按右鍵，或聚焦檔案後按 Shift+F10，可以對照兩種位置。</DocText>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
 export const Accessibility: Story = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="overflow-x-auto">
-      <table className="text-caption border-collapse">
-        <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
-        <tbody>
-          <tr><Td>選單</Td><Td>DropdownMenu 的 role=menu + menuitem*;鍵盤(方向鍵、首字、Enter / Space、→ ←)同 DropdownMenu</Td></tr>
-          <tr><Td>觸發區</Td><Td>本身不加 ARIA(同 Radix ContextMenuTrigger);透明錨點 aria-hidden、指標穿透、不在 Tab 路上</Td></tr>
-          <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點在觸發區裡時打開,第一項取得焦點</Td></tr>
-          <tr><Td>Esc</Td><Td>只關最內層;關掉主選單時焦點回開啟者(右鍵 / 選單鍵當下的那個可聚焦元素)</Td></tr>
-          <tr><Td>Tab / Shift+Tab</Td><Td>收起全部層,焦點從開啟者往下 / 往上走一站;右鍵點在不能聚焦的地方 → 從被點的元素在文件裡的位置算</Td></tr>
-          <tr><Td>點外面</Td><Td>收起,焦點留在點的地方</Td></tr>
-          <tr><Td>在外面捲動</Td><Td>收起,焦點回開啟者但不把頁面捲回去</Td></tr>
-          <tr><Td>可見入口</Td><Td>右鍵選單平常看不到:同一組動作另放一個看得到的入口(列上 ⋯、工具列按鈕)</Td></tr>
-        </tbody>
-      </table>
-    </div>
+    <ExampleSection
+      title="和下拉選單不同的地方"
+      description={<>選單裡的按鍵和讀屏與<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">下拉選單</StoryLink>相同。用 Shift+F10 或選單鍵打開的位置見<StoryLink kind="Design System/Components/ContextMenu/設計規格" name="狀態行為">狀態行為</StoryLink>。</>}
+    >
+      <DocTable>
+          <thead><tr><Th>項目</Th><Th>行為</Th></tr></thead>
+          <tbody>
+            <tr><Td>觸發區</Td><Td>保留觸發元素原有語意。定位用的透明元素設為 aria-hidden，不攔截點擊或取得焦點。</Td></tr>
+            <tr><Td>Tab / Shift+Tab</Td><Td>收起所有層。焦點移到開啟者的下一站或上一站。開啟處無法聚焦時，從該元素在文件裡的位置算起。</Td></tr>
+            <tr><Td>在外面捲動</Td><Td>收起選單，免得它停在原處卻指向另一筆資料。焦點回到開啟者，頁面維持捲動後的位置。</Td></tr>
+            <tr><Td>選了項目之後</Td><Td>焦點回到開啟者。開啟的那一列被刪掉時，移到下一列，沒有下一列就移到上一列。選了會開對話框的項目時，對話框關閉後才回到開啟者。</Td></tr>
+          </tbody>
+        </DocTable>
+    </ExampleSection>
   ),
 }

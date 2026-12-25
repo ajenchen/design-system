@@ -1,0 +1,1043 @@
+/* Keep the real focus target and field/error borders. Suppress only keyboard
+   outlines in pointer previews, including DS virtual cursors and row proxies. */
+html[data-uf-pointer]:not([data-uf-keyboard-demo])
+  :is(:focus-visible, [class*='focus-ring-inset']):not([data-ds-devmode-force='focus']) {
+  &,
+  &::before,
+  &::after {
+    outline-style: none;
+  }
+}
+
+/* A tab of its own is still on its way to the screen it was asked for. */
+html[data-uf-walking],
+html[data-uf-walking] * {
+  cursor: progress !important;
+}
+
+.uf-app {
+  --uf-bg: color-mix(in srgb, var(--canvas), var(--foreground) 4%);
+  --uf-blue: var(--primary);
+  --uf-go: var(--uf-blue);
+  --uf-branch: color-mix(in srgb, var(--chart-5), var(--foreground) 26%);
+  --uf-return: var(--chart-2);
+  --uf-resume: color-mix(in srgb, var(--success-text), var(--foreground) 20%);
+  --uf-rule: var(--border-opaque);
+  --uf-ink: var(--foreground);
+  --uf-dim: var(--fg-secondary);
+  /* 選中的文字與標籤。深色底上的主色讀起來太暗，另外調亮，線條仍用原色。 */
+  --uf-picked: var(--uf-blue);
+  --uf-return-picked: var(--uf-return);
+  --uf-lift: 0%;
+
+  /* 用頁面間距排列各組。按鈕裡的圖示、文字與內距跟著欄位尺寸。 */
+  --uf-gutter: calc(2 * var(--layout-space-tight));
+  --uf-icon-gap: calc(var(--field-px) / 3);
+  --uf-compact: calc(var(--field-px) / 2);
+  --uf-inset: calc(var(--field-px) - var(--uf-icon-gap));
+  --uf-overlay-radius: var(--radius-lg, calc(2 * var(--radius-md)));
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--surface);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  color: var(--uf-ink);
+  font-size: var(--font-body-size);
+  line-height: 1.5;
+  container: uf / inline-size;
+  position: relative;
+  isolation: isolate;
+}
+.uf-app h1,
+.uf-app h2,
+.uf-app h3,
+.uf-app p {
+  margin: 0;
+  line-height: 1.5;
+}
+.uf-app button,
+.uf-app a.uf-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--uf-icon-gap);
+  background: none;
+  border: none;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.uf-app button:disabled {
+  opacity: var(--opacity-disabled);
+}
+/* A real key may have been pressed inside the prototype iframe, so
+   :focus-visible in the outer document alone cannot identify a return. */
+html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
+  outline: 3px solid var(--uf-blue);
+  outline-offset: 2px;
+}
+.uf-brand,
+.uf-toolbar nav,
+.uf-bar,
+.uf-summary,
+.uf-frame h3,
+.uf-summary h2 {
+  display: flex;
+  align-items: center;
+}
+.uf-toolbar {
+  background: var(--surface);
+  z-index: 5;
+  /* The tools own their width. Only the task tabs move to a second row. */
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--uf-inset) var(--uf-gutter);
+  min-height: 54px;
+  border-bottom: 1px solid var(--uf-rule);
+  padding: 0 var(--uf-gutter);
+}
+.uf-brand {
+  min-width: 0;
+  gap: var(--uf-inset);
+}
+.uf-brand svg {
+  flex: none;
+  color: var(--uf-blue);
+  stroke-width: 2.3;
+}
+.uf-brand h1 {
+  min-width: 0;
+  font-size: var(--font-h4-size);
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+.uf-badge {
+  display: inline-block;
+  margin-inline-start: var(--uf-inset);
+  vertical-align: middle;
+  font-weight: 400;
+  letter-spacing: normal;
+  padding: var(--stack-gap) var(--uf-inset);
+  font-size: var(--font-caption-size);
+  border-radius: var(--radius-md);
+  color: var(--uf-dim);
+  background: var(--uf-bg);
+}
+.uf-toolbar nav {
+  gap: var(--uf-icon-gap);
+  align-self: stretch;
+}
+[data-theme='dark'] .uf-app {
+  --uf-picked: color-mix(in srgb, var(--uf-blue), var(--foreground) 40%);
+  --uf-return-picked: color-mix(in srgb, var(--uf-return), var(--foreground) 50%);
+  --uf-lift: 15%;
+}
+/* 紫色在深色底上比別種線暗，標籤要再亮一點才讀得清楚。 */
+[data-theme='dark'] .uf-transition[data-kind='return'] {
+  --uf-lift: 20%;
+}
+/* 白邊讓線在畫面上分得開。深色底不需要那麼亮，否則線看起來比淺色粗一倍。 */
+[data-theme='dark'] .uf-wires [data-halo] {
+  stroke-opacity: 0.3;
+}
+.uf-toolbar nav button {
+  position: relative;
+  align-self: stretch;
+  font-size: var(--font-body-size);
+  font-weight: 500;
+  color: var(--uf-dim);
+  white-space: nowrap;
+  padding: var(--uf-inset) var(--field-px);
+}
+.uf-toolbar nav button:hover,
+.uf-toolbar nav button[aria-pressed='true'] {
+  color: var(--uf-picked);
+}
+.uf-toolbar nav button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline: 10px;
+  background: currentColor;
+  height: 3px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.uf-bar {
+  color: var(--uf-dim);
+  gap: var(--uf-inset);
+}
+.uf-bar button {
+  padding: var(--uf-icon-gap) var(--uf-inset);
+  border-radius: var(--radius-md);
+  min-height: var(--field-height-md);
+  font-size: var(--font-body-size);
+  font-weight: 500;
+}
+.uf-bar button:hover {
+  background: var(--neutral-hover);
+}
+.uf-bar button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--uf-return) 9%, var(--surface));
+  color: var(--uf-return-picked);
+}
+/* Reserve the widest percentage in the active font. Zooming across
+   100% must not wrap the toolbar and resize the canvas. */
+.uf-bar .uf-pct {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+.uf-pct::before,
+.uf-pct span {
+  grid-area: 1 / 1;
+}
+.uf-pct::before {
+  content: '400%';
+  visibility: hidden;
+}
+.uf-scroll {
+  z-index: 1;
+  flex: 1;
+  position: relative;
+  /* Only the camera moves the plane. A browser can handle the wheel on its own
+     before the page may cancel it. Left scrollable, the canvas would then slide
+     by the full turn of the wheel while it zooms on the pointer. Focus and
+     scripts can still reveal what lies outside. */
+  overflow: hidden;
+  overscroll-behavior: none;
+  overflow-anchor: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  background: var(--uf-bg);
+  cursor: grab;
+  outline-offset: -3px;
+  user-select: none;
+}
+.uf-scroll[data-hand='true'] *,
+.uf-scroll[data-hand='true'] {
+  cursor: grab !important;
+}
+.uf-scroll[data-moving='true'] *,
+.uf-scroll[data-moving='true'] {
+  cursor: grabbing !important;
+}
+.uf-scroll:where([data-moving], [data-hand]) .uf-frame {
+  outline-color: var(--uf-rule);
+}
+.uf-extent {
+  position: relative;
+  overflow: clip;
+}
+.uf-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+}
+.uf-world[data-overview='true'] .uf-summary p {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Keep the transition keyboard-reachable even when the map hides dense labels. */
+.uf-world[data-overview='true'] .uf-action:not(:focus),
+html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
+  opacity: 0;
+  pointer-events: none;
+}
+.uf-zoom {
+  display: flex;
+  align-items: center;
+  background: var(--uf-bg);
+  border-radius: var(--radius-md);
+}
+.uf-journey {
+  position: relative;
+  border-bottom: 1px solid var(--uf-rule);
+  /* Overview titles counter-scale upward. Keep enough space on both
+     sides of the rule without changing the plane during a zoom. */
+  padding: calc(var(--uf-gutter) + var(--layout-space-loose)) 0 var(--layout-space-loose);
+  isolation: isolate;
+}
+.uf-summary {
+  /* The number of a task and its first screen start on one line, at any zoom. */
+  transform-origin: var(--uf-start) 19px;
+  padding: 0 calc(var(--layout-space-loose) + var(--uf-gutter)) calc(2 * var(--layout-space-loose)) var(--uf-start);
+  gap: var(--layout-space-loose);
+  flex-wrap: wrap;
+}
+.uf-summary h2 {
+  gap: var(--uf-inset);
+  font-size: var(--font-h4-size);
+  letter-spacing: -0.2px;
+  font-weight: 650;
+}
+.uf-summary h2 span {
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+  background: var(--foreground);
+  color: var(--canvas);
+  font-size: var(--font-caption-size);
+  line-height: 24px;
+  width: 28px;
+  border-radius: var(--radius-md);
+  display: inline-block;
+  text-align: center;
+}
+.uf-summary p {
+  color: var(--uf-dim);
+  font-size: var(--font-body-size);
+}
+.uf-plane {
+  position: relative;
+}
+.uf-frame {
+  position: absolute;
+  outline: 1px solid #20242e35;
+  background: var(--surface);
+  box-shadow:
+    0 2px 5px #1728430e,
+    0 6px 16px #1728430c;
+}
+.uf-app .uf-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: crosshair;
+}
+.uf-app .uf-title {
+  gap: var(--uf-compact);
+  color: var(--uf-dim);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.uf-title b {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: inherit;
+}
+.uf-title:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.uf-app a.uf-play {
+  height: 100%;
+  padding: 0;
+  color: var(--uf-dim);
+  -webkit-user-drag: none;
+}
+.uf-app .uf-frame a.uf-play:hover {
+  color: var(--uf-blue);
+}
+/* The row is as wide as its frame on screen. The title starts at the left edge and
+   the icons end at the right edge. A title that does not fit is cut short, and
+   pointing at it shows all of it. Zooming sets the width. */
+.uf-frame h3 {
+  width: 100%;
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  gap: var(--uf-inset);
+  transform-origin: bottom left;
+  white-space: nowrap;
+  height: 35px;
+  letter-spacing: 0.1px;
+  font-size: var(--font-body-size);
+  font-weight: 550;
+}
+.uf-frame h3 > .uf-title {
+  margin-inline-end: auto;
+}
+/* 24 pixels to press around a 14 pixel icon. The last one reaches past the edge by
+   the empty part, so what lines up with the frame is the icon you see. */
+.uf-frame h3 {
+  --uf-press: 24px;
+  --uf-glyph: 14px;
+}
+.uf-frame h3 > :not(.uf-title) {
+  flex: none;
+  width: var(--uf-press);
+}
+.uf-frame h3 > :last-child {
+  margin-inline-end: calc((var(--uf-glyph) - var(--uf-press)) / 2);
+}
+/* From far away the line is 21 pixels high, at the bottom. The three above it are
+   empty and belong to the button too, which needs 24 to press. */
+.uf-world[data-overview='true'] .uf-frame h3 {
+  height: 24px;
+  align-items: flex-end;
+  font-size: var(--font-caption-size);
+}
+.uf-world[data-overview='true'] .uf-frame h3 > * {
+  height: 21px;
+}
+.uf-world[data-overview='true'] .uf-frame a.uf-play {
+  position: relative;
+}
+.uf-world[data-overview='true'] .uf-frame a.uf-play::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0 0;
+}
+/* From farther away the title shrinks, but a finger does not. The button reaches
+   up until it is 24 pixels tall on screen, or two short of the frame above. All
+   of it counts in the pixels of a full-size title. The first row has a caption or
+   the edge above. */
+.uf-world[data-far='1'] {
+  --uf-reach: 34px;
+}
+.uf-world[data-far='2'] {
+  --uf-reach: 48px;
+}
+.uf-world[data-far='3'] {
+  --uf-reach: 64px;
+}
+.uf-world[data-far='4'] {
+  --uf-reach: 96px;
+}
+.uf-world[data-far='5'] {
+  --uf-reach: 168px;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 {
+  --uf-tall: min(var(--uf-reach), var(--uf-room));
+  height: var(--uf-tall);
+  pointer-events: none;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] h3 > * {
+  pointer-events: auto;
+}
+.uf-world:not([data-far='']) .uf-frame[data-roomy] a.uf-play::after {
+  top: calc(21px - var(--uf-tall));
+}
+.uf-world[data-overview='true'] .uf-frame h3 span {
+  max-width: 0;
+  /* Take back the gap too. */
+  margin-inline-end: calc(-1 * var(--uf-compact));
+}
+.uf-frame h3 span {
+  flex: none;
+  overflow: hidden;
+  max-width: 4ch;
+  font-size: var(--font-caption-size);
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+  color: var(--uf-dim);
+}
+.uf-frame h3 svg {
+  color: currentColor;
+  flex-shrink: 0;
+}
+.uf-frame img {
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+  object-fit: fill;
+  display: block;
+}
+html:not([data-uf-pointer]) .uf-frame:has(:focus),
+.uf-scroll:not([data-quiet]) .uf-frame:hover,
+.uf-frame[data-picked='true'] {
+  outline: 2px solid var(--uf-blue);
+}
+html:not([data-uf-pointer]) .uf-title:focus,
+.uf-scroll:not([data-quiet]) .uf-frame:hover .uf-title,
+.uf-frame[data-picked='true'] .uf-title {
+  color: var(--uf-blue);
+}
+.uf-wires {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.uf-dot,
+.uf-action {
+  position: absolute;
+  /* Shrink-to-fit measures the space left of the plane's edge and would wrap
+     a label that is centered near it. Only max-width decides where to wrap. */
+  width: max-content;
+  left: 0;
+  top: 0;
+  translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
+  z-index: 3;
+}
+/* Pinned 11px in from its right edge, so whatever the zoom the arrow stays in view. */
+.uf-action[data-hang] {
+  translate: calc(var(--x) - 100% + 11px) calc(var(--y) - 50%);
+  transform-origin: calc(100% - 11px) 50%;
+}
+.uf-dot {
+  /* The trigger often sits directly over a small button in the product.
+     Its marker must never steal the first inspection click. */
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  -webkit-user-drag: none;
+  height: 18px;
+  width: 18px;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+.uf-dot:not(.uf-key):before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--uf-color);
+  border-radius: var(--radius-full);
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 3px var(--uf-color),
+    0 2px 5px #15234233;
+}
+html:not([data-uf-pointer]) .uf-transition:has(:focus) .uf-dot:before {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 3px var(--uf-color),
+    0 0 0 6px white;
+}
+.uf-transition .uf-action,
+.uf-transition .uf-key {
+  color: color-mix(in srgb, var(--uf-color), var(--foreground) var(--uf-lift));
+  background: var(--surface-raised);
+  border: 1px solid color-mix(in srgb, currentColor 40%, #fff);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px #2d406617;
+  font-weight: 550;
+  padding: var(--uf-icon-gap) var(--uf-inset);
+  font-size: var(--font-caption-size);
+  max-width: 92px;
+  min-height: var(--field-height-sm);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.uf-transition .uf-key {
+  border-radius: var(--radius-md);
+  width: 40px;
+  height: 22px;
+  min-height: 22px;
+}
+.uf-scroll:not([data-quiet]) .uf-transition:hover .uf-action,
+html:not([data-uf-pointer]) .uf-action:focus {
+  background: var(--uf-color);
+  color: var(--on-emphasis);
+}
+.uf-transition .uf-action svg {
+  flex: none;
+}
+.uf-alert button {
+  text-decoration: underline;
+  margin-inline-start: var(--layout-space-tight);
+}
+.uf-alert {
+  font-size: var(--font-body-lg-size);
+  padding: var(--layout-space-tight);
+  color: var(--error-text);
+  background: var(--error-subtle);
+}
+/* Notes are black and white: square numbers and hairlines never read as the
+   round dots and coloured wires of a route. Screens stay light in both themes. */
+.uf-app[data-notes='false'] .uf-notes-of {
+  visibility: hidden;
+}
+.uf-note > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.uf-note > svg path {
+  stroke: var(--uf-dim);
+  stroke-width: calc(1px * var(--uf-pen, 1));
+}
+.uf-note > svg path[data-inside] {
+  stroke: #20242e;
+}
+.uf-note > svg path[data-halo] {
+  stroke-width: calc(3px * var(--uf-pen, 1));
+  stroke: #ffffffb3;
+}
+.uf-number {
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--uf-icon-gap);
+  border-radius: var(--radius-md);
+  background: #20242e;
+  color: white;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.uf-app .uf-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  --at-x: var(--badge-x);
+  --at-y: var(--badge-y);
+  --skip: var(--badge-skip);
+  z-index: 3;
+  padding: calc(var(--uf-compact) / 2);
+}
+.uf-pin > .uf-number {
+  box-shadow: 0 0 0 1px white;
+}
+/* The unfolded text carries the number, so a point is enough at the element.
+   A point alone says nothing. The number stays while the text is out of view. */
+.uf-world[data-notes='text'] .uf-pin {
+  --at-x: var(--beside-x);
+  --at-y: var(--beside-y);
+  --skip: var(--beside-skip);
+}
+.uf-world .uf-note[data-open] > .uf-pin {
+  --at-x: var(--x);
+  --at-y: var(--y);
+  --skip: 0;
+}
+/* A number that had to move draws its own leader. */
+.uf-note[data-open] > svg > [data-moved],
+.uf-note[data-moved]:not([data-open]) > svg > :not([data-moved]) {
+  display: none;
+}
+.uf-note[data-open] > .uf-pin > .uf-number {
+  min-width: 0;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  font-size: 0;
+}
+/* Fingers need more room, except from afar where the screens are small too. */
+@media (pointer: coarse) {
+  .uf-world:not([data-overview='true']) .uf-pin::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+/* It leaves the element's edge and never covers the element. It may step back
+   from a route or from another number. */
+.uf-world:not([data-notes='text']) [data-badge='right'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='right']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='right'] > .uf-pin {
+  translate: var(--at-x) calc(var(--at-y) - 50%);
+  transform-origin: 0 50%;
+  transform: translateX(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='left'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='left']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='left'] > .uf-pin {
+  translate: calc(var(--at-x) - 100%) calc(var(--at-y) - 50%);
+  transform-origin: 100% 50%;
+  transform: translateX(calc(-1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='below'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='below']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='below'] > .uf-pin {
+  translate: calc(var(--at-x) - 50%) var(--at-y);
+  transform-origin: 50% 0;
+  transform: translateY(calc(1px * var(--skip)));
+}
+.uf-world:not([data-notes='text']) [data-badge='above'] > .uf-pin,
+.uf-world[data-notes='text'] [data-beside='above']:not([data-open]) > .uf-pin,
+.uf-world [data-open][data-at='above'] > .uf-pin {
+  translate: calc(var(--at-x) - 50%) calc(var(--at-y) - 100%);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(-1px * var(--skip)));
+}
+.uf-app .uf-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--uf-compact);
+  cursor: pointer;
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: var(--x) var(--y);
+  z-index: 3;
+  padding: var(--uf-inset);
+  text-align: start;
+  color: var(--uf-ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--uf-rule);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px #2d406617;
+  font-size: var(--font-body-size);
+  line-height: 21px;
+  text-wrap: pretty;
+}
+.uf-app .uf-card p {
+  line-height: inherit;
+}
+.uf-card :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: calc(2 * var(--uf-inset));
+}
+.uf-card ul {
+  list-style: disc;
+}
+.uf-card ol {
+  list-style: decimal;
+}
+.uf-app .uf-card > div > * + * {
+  margin-top: var(--uf-icon-gap);
+}
+.uf-card > .uf-number {
+  flex: none;
+  margin-top: 2px; /* @layout-space-magic-ok: centres the 16px number on the 21px first line */
+  background: var(--uf-ink);
+  color: var(--canvas);
+}
+.uf-card > div {
+  min-width: 0;
+}
+.uf-card a {
+  color: var(--uf-picked);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.uf-note-tip {
+  white-space: pre-line;
+}
+.uf-world:not([data-notes='text']) .uf-note > :is(svg, .uf-card) {
+  opacity: 0;
+  visibility: hidden;
+}
+.uf-note:is(:hover, :focus-within) > svg > path:not([data-halo]),
+.uf-note:is(:hover, :focus-within) > .uf-card {
+  stroke: var(--uf-blue);
+  border-color: var(--uf-blue);
+}
+.uf-note:is(:hover, :focus-within) .uf-number {
+  background: var(--uf-blue);
+  color: white;
+}
+.uf-note:is(:hover, :focus-within) {
+  z-index: 4;
+}
+.uf-app .uf-info {
+  max-width: 24px;
+  padding: calc(var(--uf-compact) - 1px) 0;
+  color: var(--uf-dim);
+}
+.uf-app .uf-info:hover {
+  color: var(--uf-blue);
+}
+.uf-world[data-overview='true'] .uf-info {
+  max-width: 0;
+  margin-inline-start: calc(-1 * var(--uf-inset));
+  overflow: hidden;
+  visibility: hidden;
+}
+/* Zooming past a level of detail would otherwise shove every title sideways
+   and pop all the labels in one paint. Only once the view has moved, so a
+   canvas never opens with its labels fading. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Widths and opacity only. A changing type size draws new glyphs per paint. */
+  .uf-world[data-moved] :is(.uf-frame h3 span, .uf-info) {
+    transition: 0.16s ease-out;
+    transition-property: max-width, margin;
+  }
+  .uf-world[data-moved] :is(.uf-action, .uf-card, .uf-note > svg, .uf-summary p) {
+    transition: 0.16s ease-out;
+    transition-property: opacity, visibility;
+  }
+}
+
+@container uf (max-width:1090px) {
+  .uf-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--uf-inset) var(--layout-space-loose) 0;
+  }
+  .uf-toolbar nav {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-evenly;
+  }
+  .uf-toolbar nav button {
+    flex: 1;
+    padding: var(--uf-inset) var(--uf-icon-gap);
+  }
+}
+@container uf (max-width:620px) {
+  .uf-toolbar {
+    gap: var(--uf-icon-gap) var(--layout-space-tight);
+    padding: var(--uf-inset) var(--layout-space-tight) 0;
+  }
+  .uf-brand {
+    gap: var(--uf-compact);
+  }
+  .uf-brand h1 {
+    font-size: var(--font-body-lg-size);
+  }
+  .uf-toolbar nav {
+    justify-content: flex-start;
+    gap: var(--stack-gap);
+  }
+  .uf-toolbar nav button {
+    font-size: var(--font-caption-size);
+    padding: var(--uf-inset) var(--uf-compact);
+  }
+  .uf-toolbar nav button[aria-pressed='true']:after {
+    inset-inline: 4px;
+  }
+}
+@container uf (max-width:530px) {
+  .uf-return-label {
+    display: none;
+  }
+}
+@container uf (max-width:430px) {
+  .uf-bar .uf-pct {
+    padding-inline: var(--uf-icon-gap);
+  }
+  .uf-brand svg {
+    display: none;
+  }
+  .uf-toolbar {
+    padding-inline: var(--uf-inset);
+  }
+}
+
+.uf-app,
+.uf-app * {
+  box-sizing: border-box;
+}
+.uf-scroll {
+  min-height: 0;
+}
+.uf-journey:last-child {
+  padding-bottom: var(--layout-space-bottom);
+}
+.uf-app .uf-key {
+  width: auto;
+  height: 25px;
+  padding: var(--stack-gap) var(--uf-inset);
+}
+.uf-toolbar nav {
+  overflow-x: auto;
+}
+.uf-toolbar nav button,
+.uf-bar button {
+  white-space: nowrap;
+}
+
+.uf-transition[data-kind='resume'] .uf-action {
+  max-width: 136px;
+}
+.uf-transition[data-kind='go'] .uf-action {
+  max-width: 86px;
+  padding-inline: var(--uf-icon-gap);
+}
+/* The arrow takes 16px beside the words. Six characters still fit on one
+   line, as they do on the labels without an arrow. */
+.uf-transition[data-kind='branch'] .uf-action {
+  max-width: 108px;
+}
+.uf-map {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.uf-app[data-inspect='true'] .uf-open img {
+  cursor: crosshair;
+}
+.uf-wires > g > path {
+  stroke-width: calc(2.2px * var(--uf-pen, 1));
+}
+.uf-wires > g > path[data-halo] {
+  stroke-width: calc(5px * var(--uf-pen, 1));
+}
+.uf-wires > [data-kind='return'] > path:not([data-halo]) {
+  stroke-dasharray: calc(5px * var(--uf-pen, 1)) calc(4px * var(--uf-pen, 1));
+}
+.uf-app[data-inspect='true'] .uf-dot {
+  display: none;
+}
+.uf-app[data-inspect='true'] .uf-wires path {
+  pointer-events: none !important;
+  opacity: 0.25;
+}
+.uf-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: clip;
+}
+[data-uf-measures] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: clip;
+  font:
+    11px system-ui,
+    sans-serif;
+}
+.uf-slot {
+  position: absolute;
+  overflow: clip;
+  pointer-events: none;
+  background: var(--surface);
+}
+.uf-frame-border {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  outline: 2px solid var(--uf-blue);
+}
+.uf-stage[data-ready='false'] .uf-frame-border {
+  visibility: hidden;
+}
+.uf-slot iframe {
+  border: 0;
+  display: block;
+  transform-origin: top left;
+  max-width: none;
+  max-height: none;
+}
+.uf-stage[data-expanded='false'] .uf-slot {
+  pointer-events: none;
+}
+.uf-stage[data-ready='false'][data-expanded='false'] .uf-slot {
+  visibility: hidden;
+}
+.uf-stage[data-ready='false'] iframe {
+  opacity: 0;
+  pointer-events: none;
+}
+.uf-slot [data-uf-recorded] {
+  position: absolute;
+  visibility: visible;
+  pointer-events: none;
+  outline: 2px solid var(--uf-blue);
+  outline-offset: -1px;
+}
+/* The outer, unscaled surface paints the pin when it owns the guides.
+   Retain the inner rectangles for hit testing and measuring distances. */
+html[data-uf-projected] #__ds_devmode_overlay__ [data-ds-selection],
+.uf-stage:has([data-uf-measures] [data-mark='selection']) [data-uf-recorded] {
+  outline-style: none !important;
+  box-shadow: none !important;
+}
+.uf-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--layout-space-tight);
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42px;
+  padding: 0 var(--layout-space-tight);
+  background: var(--surface);
+  border-top: 1px solid var(--uf-rule);
+  white-space: nowrap;
+}
+.uf-progress button {
+  padding: var(--uf-compact) var(--uf-inset);
+  font-size: var(--font-body-size);
+  min-height: var(--field-height-md);
+  color: var(--uf-blue);
+  font-weight: 550;
+  border-radius: var(--radius-md);
+}
+.uf-progress button:hover {
+  background: var(--primary-subtle);
+}
+.uf-progress {
+  box-shadow: 0 4px 18px #1224441c;
+  bottom: var(--uf-gutter);
+  border-radius: var(--uf-overlay-radius);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  max-width: 96%;
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  border: 1px solid var(--uf-rule);
+  font-size: var(--font-body-size);
+}
+/* Blank screens breathe while their images are still on the way.
+   The state sits on the plane itself: a :has() on the canvas container makes
+   every layout during a zoom about three times slower. */
+.uf-world[data-uf-waiting] .uf-open {
+  animation: uf-waiting 1.6s ease-in-out infinite alternate;
+}
+@keyframes uf-waiting {
+  to {
+    background-color: var(--uf-bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-world[data-uf-waiting] .uf-open {
+    animation: none;
+    background-color: var(--uf-bg);
+  }
+}
+.uf-app[data-inspect='true'] .uf-toolbar {
+  position: relative;
+  z-index: 4;
+}
+@container uf (max-width:640px) {
+  .uf-progress {
+    width: max-content;
+    gap: var(--uf-icon-gap);
+  }
+}
+
+/* Keep the glass and reticle in screen pixels, outside the zoomed plane. */
+.uf-bar :is(.uf-notes, .uf-magnify)[aria-pressed='true'] {
+  color: var(--uf-picked);
+  background: color-mix(in srgb, var(--uf-blue) 8%, transparent);
+}
+.uf-lens {
+  position: absolute;
+  z-index: 3;
+  right: clamp(8px, 1.5%, 18px);
+  bottom: clamp(8px, 2%, 18px);
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
+  contain: layout paint;
+  border-radius: var(--uf-overlay-radius);
+  border: 2px solid var(--surface);
+  background: var(--uf-bg);
+  box-shadow:
+    0 0 0 1px var(--uf-rule),
+    0 4px 16px rgb(0 0 0 / 15%);
+}
+.uf-lens[data-visible='true'] {
+  visibility: visible;
+}
+.uf-lens canvas {
+  display: block;
+  pointer-events: none;
+}
+/* A hollow target leaves the sampled pixel untouched. White edges
+   separate the primary stroke from dark and primary-coloured surfaces. */
+.uf-lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--uf-blue);
+  border-radius: var(--radius-full, 50%);
+  box-shadow:
+    0 0 0 1px white,
+    inset 0 0 0 1px white;
+}

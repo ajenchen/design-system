@@ -1,8 +1,8 @@
 # Scenario Definition — Monorepo 2-Scenario Architecture(SSOT)
 
-> **2026-05-29 ship**:本 file 為 Scenario A / Scenario B 定義 + 互動方式 + verify checkpoints 的**唯一 SSOT**。所有 skill / hook / spec / AGENTS.md 文字 reference 此 file,**不重述定義**(per user「無多餘重複 SSOT」directive)。
+> 兩種使用方式(直接 fork DS / 用範本開產品)的定義、流程與驗證清單只住本檔;技能、hook、spec、AGENTS.md 只指過來,**不重述定義**(per user「無多餘重複 SSOT」directive)。
 
-> **設計起源**:user 2026-05-29 verbatim「實際上會有兩種場景,一種是直接 fork ds repo 用的一種是 fork template repo 用的使用者,兩種情境都要確保完整沒有斷點又能確保 SSOT」+ codex r5 synthesize verdict(8 gap fix)。
+> **設計起源**:user 2026-05-29 verbatim「實際上會有兩種場景,一種是直接 fork ds repo 用的一種是 fork template repo 用的使用者,兩種情境都要確保完整沒有斷點又能確保 SSOT」。
 
 ## 1. 兩 Scenario 定義
 
@@ -59,16 +59,18 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 
 **Trigger**(唯一觸發):`repository_dispatch` `mirror-published-release`,由 `.github/workflows/release.yml` 在發布並讀回 exact GitHub Release 之後發出(GitHub 會壓掉 `GITHUB_TOKEN` 觸發的一般 workflow event,所以用 repository_dispatch)。workflow 已沒有 `workflow_run` / `paths:` / `workflow_dispatch`;以 `.github/workflows/mirror-to-published-template.yml` 的 `on:` 為準,測試 = `scripts/tests/test-2-scenario-architecture.mjs` M1「Post-publish dispatch-only trigger」。
 
-**Build**:`scripts/tools/build-published-template-mirror.mjs` 用 ALLOWLIST(non denylist,per codex r5)+ transform:
+**Build**:`scripts/tools/build-published-template-mirror.mjs` 用 ALLOWLIST(不用 denylist:列「不要的」一定會漏)+ transform:
 - Flatten `template/ds-product-template/*` → mirror root
 - Transform `package.json`:`workspaces=["apps/*"]` + DS/Storybook deps exact `X.Y.Z`
 - Transform `apps/template/package.json`:`@qijenchen/design-system: "*"` → exact `X.Y.Z`
 - Integrity scans(Scan 0–4):archive input 只含一般檔案 / 目錄、DS source residue / secret leak / Storybook glob / package dep
 - `product-template-scaffold.lock.json` 在 provider/fork 生成完成後對 mirror 的每個靜態發布檔案鎖定 path/mode/size/SHA-256，並將唯一發布後生成路徑 `package-lock.json` 連同 pinned npm generator contract 關閉。該 lock 本身是 BOM-bound immutable Release asset；最終 lockfile bytes 再由 mirror receipt 的 full-tree digest 綁定。
 
+**Verify**(`scripts/tools/verify-mirror-evidence.mjs`):鏡像的每個檔都要在受保護分支的允許名單內,名單上必有的檔一個都不能少,不得有符號連結。
+
 **Promotion**:credential-free job 先重驗 immutable BOM → scaffold-lock exact bytes → 最終 full-tree receipt，fresh writer 再對解壓樹與 rsync 後 checkout 重驗。workflow 以短效 GitHub App token clone + checksum overlay **完整 allowlisted tree(含 workflows)**，重生 lockfile後推 dedicated branch、開 PR。published `main` 禁直推；required checks + review 通過才 merge。缺 App credentials 時 fail-closed，禁止退回 long-lived PAT 或靜默保留 stale workflow。
 
-## 4. Test Cases(Claude 19 + codex 18 union → 20 canonical)
+## 4. Test Cases
 
 > 下列編號是本檔自己的;正式測試 `scripts/tests/test-2-scenario-architecture.mjs` 另有編號,兩邊不一一對應,執行與判定以測試為準。
 
@@ -107,9 +109,7 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 | M6 | `apps/template/package.json` DS dep `*` → exact `X.Y.Z` | build script auto transform |
 | M7 | Clone-and-overlay output reproducible；live path 只開 App-authored PR、不直推 main | local double-build diff + workflow run/PR evidence |
 
-## 5. Verify Checkpoints — 後續增刪改 reference 此 SSOT
-
-任何 future edit:
+## 5. Verify Checkpoints — 改到哪裡、要重驗哪幾列
 - 動 `apps/template/` → 影響兩 scenario 的 seed,測 A4 + B7
 - 動 `scripts/{create-app,setup-netlify-access,check-plugin-installed,...}.mjs` → 測 A4 + B5 + mirror integrity scan
 - 動 `.storybook/main.ts`(DS root)→ 測 A5
@@ -117,30 +117,21 @@ ajenchen/ds-product-template (published repo) ← Mirror artifact ────�
 - 動 mirror script `build-published-template-mirror.mjs` → 重跑全部 integrity scans(Scan 0–4)+ M2-M5
 - 動 mirror workflow `.yml` → 跑 `node scripts/tests/test-2-scenario-architecture.mjs`(M1 驗 dispatch-only trigger);workflow 沒有 `workflow_dispatch`,live 驗證看下一次 Release 的 dispatch
 
-## 6. Cross-references(其他 file 只 pointer 到本 SSOT,不重述定義)
+## 6. 別的檔怎麼引用
 
-現況(2026-12-06 查證):
-
-| File | 狀態 |
-|---|---|
-| DS root `AGENTS.md`「任務導航表」建產品／開新 product app 列 | ✅ 已指向本檔 |
-| 跨 provider deep audit 的 `references/phase-a-workflow.md`「1. Detect repository mode」 | 依證據分 source / consumer repository,未指向本檔;沒有依 cwd 自動切換的機制(`design-system-audit/SKILL.md` dim 83 同此說明) |
-| `design-system-audit/SKILL.md` dim 83、`template/README.md`「命名 SSOT」段 | 未指向本檔 |
+要講這兩種使用方式時,只放一行指到本檔。稽核技能判斷自己在 DS repo 還是使用端,看的是證據(`packages/design-system/ds-canonical/skills/deep-audit-cross-codex/references/phase-a-workflow.md`「1. Detect repository mode」),不是目前在哪個資料夾。
 
 ## 7. Anti-pattern(永久 ban)
 
 - ❌ Scenario A 文件叫 user `/plugin install`(repo 已含 canonical corpus + generated native adapters)
 - ❌ Scenario B 文件假設 user 看得到 `packages/design-system/src/`
-- ❌ Mirror 用 denylist `rm -rf packages/design-system/src`(per codex「太 narrow 會漏 governance/log/planning leak」)
+- ❌ Mirror 用 denylist `rm -rf packages/design-system/src`(會漏掉治理檔、紀錄、規劃文件)
 - ❌ Mirror 使用 long-lived PAT、直推 main、或排除 `.github/workflows` 造成 receiver drift
 - ❌ GitHub App credentials 缺失時 silent succeed / fallback PAT(必 fail-closed)
-- ❌ `apps/template/package.json` DS dep `"beta"` 字串(Gap 3,scenario A workspace resolution vs scenario B npm version 行為不同)
+- ❌ `apps/template/package.json` DS dep `"beta"` 字串(A 走 workspace、B 走 npm 版本,同一個字兩邊意思不同)
 - ❌ DS root `.storybook/main.ts` 漏 `apps/**` glob(Scenario A 看不到自己 product apps)
-- ❌ Mirror `.storybook/main.ts` 含 `../packages/**` glob(Gap 4,published mirror 不該 leak DS trait grid)
+- ❌ Mirror `.storybook/main.ts` 含 `../packages/**` glob(公開範本不該帶 DS 自己的範例)
 
-## 8. 對齊上游 canonical
+## 8. 命名
 
-- AGENTS.md mindset 全 + canonical `packages/design-system/ds-canonical/rules/meta-patterns.md` 動態 active M-rule inventory + rule-placement Level 1–9 taxonomy + 自主執行 canonical + 命名 SSOT 3-test
-- M17 SSOT 鐵律(本 file 就是 example:single canonical home,其他 file pointer)
-- M19 trigger phrase auto-pipeline + M28 solo-work canonical
-- 命名 SSOT 3 層(per `template/README.md`「命名 SSOT」段)
+範本資料夾、公開範本 repo、使用者自己的 repo 各叫什麼 → `template/README.md`「命名 SSOT」段。

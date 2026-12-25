@@ -5,12 +5,39 @@
 // **宣告清單為什麼要對基準那一份取差**(2026-12-04,BL-168 第 0 項):清單檔進 repo、跟著改畫面的 commit 一起改;合併之後,
 // 下一支 PR 的基準(main)已經含那次改動,清單裡那幾筆在下一支 PR 一定「宣告了卻沒變」。若要求每次發版後有人去清空清單,
 // 就是靠人記得(M37:拿「清單裡有這一筆」代替「這一次的改動宣告過」)。所以生效的只有**候選這邊有、基準那一份沒有**的筆數 ——
-// 合併後自動失效,清單本身留作帳本。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
+// 合併後自動失效;已在上一個發布點的筆數可整批移出(帳本 = 那個發布點的同一個檔)。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
 
-/** @typedef {{ key: string, change: string, reason: string }} Declaration */
+/** @typedef {{ key: string, change: string, reason: string, evidence?: {base: string, candidate: string} }} Declaration */
 /** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, change: string, reason: string }} Rewrite */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
+
+// The legacy contract compares sets. A reviewed pair additionally binds what the user saw.
+// Never infer an expected image from the free-text reason, or from the current run.
+function checkEvidence(pair, label) {
+  if (!pair || typeof pair !== 'object' || Array.isArray(pair) ||
+      Object.keys(pair).sort().join(',') !== 'base,candidate' ||
+      ![pair.base, pair.candidate].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))) {
+    throw new Error(`${label} 需要 base 及 candidate 的兩份 SHA-256`)
+  }
+}
+
+export function readExpectedChanges(doc) {
+  const keys = doc?.changed
+  if (!Array.isArray(keys) || keys.some(k => typeof k !== 'string' || !k.trim()) || new Set(keys).size !== keys.length) {
+    throw new Error('changed 必須是沒有重複的鍵陣列')
+  }
+  if (!Object.hasOwn(doc, 'evidence')) return new Set(keys)
+  const pairs = doc.evidence
+  if (!pairs || typeof pairs !== 'object' || Array.isArray(pairs) || Object.keys(pairs).length !== keys.length) {
+    throw new Error('evidence 與 changed 必須逐鍵相符')
+  }
+  return new Map(keys.map(key => {
+    if (!Object.hasOwn(pairs, key)) throw new Error(`evidence 缺少 ${key}`)
+    checkEvidence(pairs[key], key)
+    return [key, { evidence: pairs[key] }]
+  }))
+}
 
 /**
  * 讀清單檔的內容(已 JSON.parse);形狀不對丟例外(閘把它當儀器失效)。
@@ -24,10 +51,11 @@ export function parseDeclarations(doc, label) {
   if (!Array.isArray(doc.entries)) throw new Error(`${label}:entries 要是陣列`)
   return doc.entries.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:entries[${i}] 要是物件`)
-    const keys = Object.keys(entry).sort()
+    if (Object.hasOwn(entry, 'evidence')) checkEvidence(entry.evidence, `${label}:entries[${i}]`)
+    const keys = Object.keys(entry).filter(k => k !== 'evidence').sort()
     if (JSON.stringify(keys) !== JSON.stringify(ENTRY_KEYS)) throw new Error(`${label}:entries[${i}] 的欄位要正好是 ${ENTRY_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
     for (const k of ENTRY_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:entries[${i}].${k} 要是非空字串`)
-    return { key: entry.key, change: entry.change, reason: entry.reason }
+    return { ...entry }
   })
 }
 
@@ -96,48 +124,66 @@ export function activeDeclarations(candidate, base) {
  *   planned: string[],                 這一次(這一片)要比的鍵
  *   universe?: string[],               全部分片合起來的鍵(分片跑時給;不給 = planned)—— 「宣告的鍵不在比對範圍」對它判,
  *                                      「宣告會變卻沒變」只對這一片判(別片的宣告由別片判)
- *   results: { key: string, status: 'same' | 'changed' | 'no-table' | 'error' }[],
+ *   results: { key: string, status: 'same' | 'changed' | 'no-table' | 'error', evidence?: {base: string, candidate: string} }[],
+ *   requireEvidence?: boolean,
  *   declared: Map<string, Declaration> | Set<string>,   生效的宣告
  *   fullScope: boolean,                沒有用 --only / --limit / --set 縮小範圍(縮小時,不在範圍內的宣告不判)
  *   rewrites?: { id: string, hits: number }[],  生效的寫法替換各套到幾次(屬性字串真的被換掉的次數)
  *   sharded?: boolean,                 分片跑(一個替換可能只在別片套得到,這一片不判它沒套到)
  * }} input
- * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], compared: number, errors: number, reason: string }}
+ * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], unverified: string[], drift: string[], incomparable: string[], compared: number, errors: number, reason: string }}
  */
-export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], sharded = false }) {
+export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], sharded = false, requireEvidence = false }) {
   const keys = declared instanceof Map ? [...declared.keys()] : [...declared]
   const declaredSet = new Set(keys)
   const plannedSet = new Set(planned)
   const changed = results.filter((r) => r.status === 'changed').map((r) => r.key)
   const errors = results.filter((r) => r.status === 'error').length
   const compared = results.filter((r) => r.status === 'same' || r.status === 'changed').length
-  const missing = planned.filter((k) => !results.some((r) => r.key === k))
+  const byKey = new Map(results.map(r => [r.key, r]))
+  const missing = planned.filter(k => !byKey.has(k))
   const unexpected = changed.filter((k) => !declaredSet.has(k))
-  const stale = keys.filter((k) => plannedSet.has(k) && !changed.includes(k))
+  const stale = keys.filter(k => plannedSet.has(k) && byKey.get(k)?.status !== 'changed')
   const universeSet = new Set(universe)
   const outOfScope = fullScope ? keys.filter((k) => !universeSet.has(k)) : []
   const staleRewrites = fullScope && !sharded ? rewrites.filter((r) => r.hits === 0).map((r) => r.id) : []
-  const base = { unexpected, stale, outOfScope, staleRewrites, compared, errors }
+  const unverified = [], drift = [], incomparable = []
+  for (const key of changed) {
+    if (!declaredSet.has(key)) continue
+    const expected = declared instanceof Map && declared.get(key)?.evidence
+    const actual = byKey.get(key).evidence
+    if (!expected) unverified.push(key)
+    else if (!actual || expected.base !== actual.base) incomparable.push(key)
+    else if (expected.candidate !== actual.candidate) drift.push(key)
+  }
+  const base = { unexpected, stale, outOfScope, staleRewrites, compared, errors, unverified, drift, incomparable }
+  if (byKey.size !== results.length || results.some(r => !plannedSet.has(r.key))) {
+    return { ...base, code: 2, reason: '量測結果有重複或計畫外的鍵' }
+  }
   // 儀器失效先於任何裁決:量不到 / 沒比到 / 有計畫內的項目沒有結果 —— 沒量到不是通過,也不是「有變」
   if (errors > 0) return { ...base, code: 2, reason: `${errors} 則量不到` }
   if (missing.length > 0) return { ...base, code: 2, reason: `${missing.length} 則計畫內的項目沒有結果(第一則 ${missing[0]})` }
   if (compared === 0) return { ...base, code: 2, reason: '一則都沒比到(全部沒有表格,或範圍被篩空)' }
-  if (unexpected.length || stale.length || outOfScope.length || staleRewrites.length) {
+  if (incomparable.length) return { ...base, code: 2, reason: `缺量測或參考畫面不一致，無法比對 ${incomparable.length} 則（${incomparable[0]}）` }
+  if (unexpected.length || stale.length || outOfScope.length || staleRewrites.length || drift.length) {
     const parts = []
+    if (drift.length) parts.push(`已宣告的畫面再次變動 ${drift.length} 則`)
     if (unexpected.length) parts.push(`沒宣告卻有變 ${unexpected.length} 則`)
     if (stale.length) parts.push(`宣告會變卻沒變 ${stale.length} 則`)
     if (outOfScope.length) parts.push(`宣告的鍵不在比對範圍 ${outOfScope.length} 則(打錯字、範例已刪或改名)`)
     if (staleRewrites.length) parts.push(`宣告的寫法替換一次都沒套到 ${staleRewrites.length} 條(清單過期或正規式寫錯)`)
     return { ...base, code: 1, reason: parts.join(';') }
   }
-  return { ...base, code: 0, reason: `有變的 ${changed.length} 則與宣告相符` }
+  if (requireEvidence && unverified.length) return { ...base, code: 2, reason: `缺少已核對的圖像與幾何證據 ${unverified.length} 則（${unverified[0]}）` }
+  return { ...base, code: 0, reason: `變更清單相符，已比對畫面證據 ${changed.length - unverified.length} 則，僅核對鍵名 ${unverified.length} 則` }
 }
 
 /**
  * 基準建置從哪來(2026-12-04,datatable3 規格核對必修 M1)—— 純函式。
  * 性質(逐字,同閘檔頭):基準 = **合併基底的那一份建置**。預設路徑 tmp/ref-storybook 由 CI 的參考建置那一步建;
- * 夜間 gate-meta 的 lane(scripts/tools/run-gate-meta-tests.mjs,storybook: "lane-build")只建候選一份,沒有參考建置。
- * 那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
+ * 夜間 gate-meta 的 lane(scripts/tools/run-gate-meta-tests.mjs,storybook: "lane-build")在 main 排程只建候選一份,沒有參考建置;
+ * 分支請求(governance-harnesses.yml 的 push 觸發,HEAD 有合併基底之後的提交)由 workflow 先在合併基底建 tmp/ref-storybook、
+ * runner 帶進快照(bringReferenceBuild,0.1.0-beta.168 sched 包修正輪),走 'ref'。main 排程那裡候選本身就是合併基底建的(在 main 上跑:HEAD = origin/main = 合併基底):候選的 build-info.json commit = 合併基底,
  * 而且建置輸入沒有未提交的改動 —— 兩件**直接量**「這份建置的內容 = 合併基底的內容」,不拿「在哪個 lane / 叫什麼名字」代替(M37)。
  * 這時基準與候選是同一份位元組:「畫面有變的集合」依定義是空的,唯一要判的是「這一次生效的宣告也是空的」;
  * 儀器還量不量得到差別由 --selftest 的對照組判(自己比自己 0、每列 +1px / 內容下移 0.5px 必判出),不必把同一份建置自己比 770 則。

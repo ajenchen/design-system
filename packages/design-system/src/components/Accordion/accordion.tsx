@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -131,14 +132,11 @@ const AccordionContent = React.forwardRef<
   Omit<React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Content>, 'asChild'>
 >(({ className, children, ...props }, forwardedRef) => {
   const innerRef = React.useRef<HTMLDivElement | null>(null)
+  const composedRef = useComposedRefs<HTMLDivElement>(innerRef, forwardedRef)
   const settled = useOpenAndSettled(innerRef)
   return (
     <AccordionPrimitive.Content
-      ref={(el) => {
-        innerRef.current = el
-        if (typeof forwardedRef === 'function') forwardedRef(el)
-        else if (forwardedRef) forwardedRef.current = el
-      }}
+      ref={composedRef}
       data-disclosure-settled={settled ? '' : undefined}
       // 高度動畫 / 收尾 / 減少動態 = disclosureMotion(tokens/motion/disclosure-motion.ts;與 TreeView、AgentPanel 思考塊同一份 ——
       // Accordion.Content 內部就是 Collapsible.Content,同一節點也有 --radix-collapsible-content-height,共用 collapsible keyframe)。

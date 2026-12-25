@@ -1,5 +1,5 @@
 /**
- * Calendar 的「來源」零件(BL-112 / BL-127,0.1.0-beta.158;規則 calendar.spec.md「來源」)
+ * Calendar 的「來源」零件(BL-112 / BL-127,0.1.0-beta.158;規則 calendar-parts.spec.md「來源」)
  *
  * 來源 = 事件從哪裡來(某一本行事曆、任務、公司活動…)。DS 只做零件 —— 資料模型(`CalendarEventSource` + 事件的 `eventSourceId`)、
  * 來源清單的一列(`CalendarEventSourceItem`)、新增來源的入口(`CalendarAddEventSourceButton`)、顯示 / 隱藏參數(Calendar 的
@@ -34,12 +34,13 @@ import { selectionItemStyles } from '@/design-system/components/SelectionControl
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { cn } from '@/lib/utils'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 /**
  * 一個來源(某一本行事曆、任務、公司活動…)。事件以 `eventSourceId` 指向它的 `id`。
  * - `color`:這個來源的事件沒指定 `color` 時用它(事件自己的 > 來源的 > blue);也是清單裡勾選框的顏色。12 色相之一 ——
  *   沒有 `neutral`:neutral 的意思是「不屬於任何類別」(calendar.spec.md「事件的兩種長相」),來源本身就是一種分類【AI 推導】。
- * - `readOnly`:整個來源唯讀(訂閱來的、沒有編輯權限的):它的事件同單筆 `readOnly` —— 不是按鈕、點了什麼都不發生。
+ * - `readOnly`:整個來源唯讀(訂閱來的、沒有編輯權限的):它的事件同單筆 `readOnly` —— 照樣點得開,詳情每一欄只能看。
  * 顏色、顯示與否是每個人自己的偏好,由產品存(Calendar 的 `eventSourceVisibility` 受控),不寫在來源上。
  */
 export interface CalendarEventSource {
@@ -101,7 +102,7 @@ export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, Calendar
         >
           <ItemLabel>{source.name}</ItemLabel>
         </label>
-        {actions != null && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">{actions}</ItemSuffix>}
+        {hasSlotContent(actions) && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)">{actions}</ItemSuffix>}
       </div>
     )
   },
@@ -109,7 +110,7 @@ export const CalendarEventSourceItem = React.forwardRef<HTMLDivElement, Calendar
 CalendarEventSourceItem.displayName = 'CalendarEventSourceItem'
 
 export interface CalendarAddEventSourceButtonProps {
-  /** 按了開產品的「新增來源」流程(選種類 → 選專案 / 填網址 / 選篩選…;內容由產品定)。必填:元件沒有內建的新增流程(M23(f)) */
+  /** 按了開產品的「新增來源」流程(基本 = 一個對話框填名稱、選顏色;要接網址、專案的產品自己加欄位)。必填:元件沒有內建的新增流程(M23(f)) */
   onClick: () => void
   /** 字;不傳 = I18nProvider `calendar.addEventSource` → 預設「新增來源」 */
   label?: string
@@ -117,7 +118,7 @@ export interface CalendarAddEventSourceButtonProps {
 
 /**
  * 新增來源的入口:`Button tertiary sm` + Plus —— 面板裡「加一筆」的既有寫法(DataTableSortManager「加排序」、DataTableFilterPanel「加篩選」同一顆)。
- * 放在來源清單的最後(或分組標題旁),位置由產品定。
+ * 放在浮層來源清單的底部。常駐側欄不用這顆:群組標題列尾放 `SidebarGroupAction`(Plus,讀屏名稱同字),按下去先出選單挑現成的,這一顆放那張選單的底部(calendar-parts.spec.md「來源」側欄＋的選單)。
  */
 export const CalendarAddEventSourceButton = React.forwardRef<HTMLButtonElement, CalendarAddEventSourceButtonProps>(
   ({ onClick, label }, ref) => {

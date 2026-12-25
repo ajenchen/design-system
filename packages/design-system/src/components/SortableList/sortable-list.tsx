@@ -36,19 +36,15 @@ import { GripVertical, Lock, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { ItemInlineActionButton, ItemLabel } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type DragItemKind, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { dragHandleCursorClass } from '@/design-system/lib/drag-visual'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
-import { pressLandedOnInner } from '@/design-system/lib/pointer-press'
-
-/**
- * 可點的列裡另有自己動作的零件:看不見的鍵盤按鈕(自己呼叫 `onSelect`)與把手。列的 click 落在它們上面時略過,
- * 不在零件上 `stopPropagation`(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列;2026-12-04 BL-214:擋了冒泡,
- * 頁面上別的非 modal 浮層「點外面關閉」會失效)。
- */
-const SORTABLE_LIST_ITEM_OWN_CLICK = '[data-row-focus-target], [data-sortable-list-handle]'
+import { ROW_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /** 一次拖曳搬了什麼(`onReorder` 第二個參數)。位置都是 `items` 裡的位置(0 起算)。 */
 export interface SortableListMove {
@@ -173,7 +169,8 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
           <SortableContext items={items as string[]} strategy={verticalListSortingStrategy}>
-            {children}
+            {/* 清單放在 Field 裡時,每一列的控件是那一列的、不是這個 Field 的(field.spec.md「一個 Field 放一組控件」) */}
+            <FieldInnerLayerProvider>{children}</FieldInnerLayerProvider>
           </SortableContext>
         </DndContext>
       </div>
@@ -211,7 +208,7 @@ export type SortableListItemProps = {
   startIcon?: LucideIcon
   /** 列的右端後綴(例:欄位顯示面板的眼睛鈕)。不傳 = 沒有後綴 */
   endContent?: React.ReactNode
-  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示、名稱改停用色(例:DataTable 永遠在第一欄的欄位) */
+  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示;不能點的列名稱改停用色,可點的列維持正文色(例:DataTable 永遠在第一欄的欄位) */
   locked?: boolean
   /** 把手的讀屏名稱(例:`拖曳重排`;一排同名分不出哪一列時帶名稱:`拖曳重排「清單」`) */
   dragHandleLabel: string
@@ -227,12 +224,12 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
     const sortable = useSortableListItem(id, { disabled: locked })
     // ref callback 只依賴 setNodeRef(dnd-kit 給的穩定函式)與 forwardedRef —— 先解構,依賴才寫得出來(react-hooks/exhaustive-deps)
     const { setNodeRef } = sortable
-    const ref = React.useCallback((el: HTMLDivElement | null) => {
+    const ref = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
       setNodeRef(el)
-      if (typeof forwardedRef === 'function') forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [setNodeRef, forwardedRef])
+    }, [setNodeRef]), forwardedRef)
     const selectable = onSelect !== undefined
+    const { t } = useI18n()
+    const lockId = React.useId()
     return (
       <MenuItem
         ref={ref}
@@ -240,8 +237,9 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 外層不是 listbox:列不宣告 option(MenuItem「ARIA 單一 owner gate」);可點的列由下面那顆按鈕承接鍵盤
         role="presentation"
         selected={selectable ? selected : undefined}
-        // 點鍵盤按鈕(它自己呼叫 onSelect)與把手的那一下冒到列上時略過(SORTABLE_LIST_ITEM_OWN_CLICK;BL-214 起零件不擋冒泡)
-        onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (!pressLandedOnInner(event, SORTABLE_LIST_ITEM_OWN_CLICK)) onSelect() } : undefined}
+        // 點鍵盤按鈕(它自己呼叫 onSelect)、把手、後綴控件的那一下冒到列上時略過(ROW_OWN_CLICK;BL-214 起零件不擋冒泡);
+        // 後綴 ⋯ 選單畫在 body、照元件樹冒上來的點擊也不算點這一列(pressLandedInDom)
+        onClick={selectable ? (event: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(event) && !pressLandedOnInner(event, ROW_OWN_CLICK)) onSelect() } : undefined}
         // relative:裝住看不見的鍵盤按鈕;焦點在它身上時框畫在列上(內描邊,同 file-item.tsx)
         // group/menu-item:列自帶 hover 群組(同 Sidebar 列 / AgentPanel 列的做法),endContent 裡的列尾 ItemSuffix hoverReveal(預設群組 'menu-item')才找得到宿主、滑過 / 鍵盤聚焦才出現(BL-256)
         className={cn('group/menu-item', selectable && 'relative has-[[data-row-focus-target]:focus-visible]:focus-ring-inset')}
@@ -255,12 +253,14 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
                 data-row-focus-target=""
                 aria-label={selectLabel}
                 aria-current={selected ? 'true' : undefined}
-                // 冒到列上時列認得它(SORTABLE_LIST_ITEM_OWN_CLICK)、不再叫一次,不擋冒泡(BL-214)
+                aria-describedby={locked ? lockId : undefined}
+                // 冒到列上時列認得它(ROW_OWN_CLICK)、不再叫一次,不擋冒泡(BL-214)
                 onClick={() => onSelect()}
               />
             )}
             {locked ? (
-              <Lock size={16} className="text-fg-muted" aria-hidden />
+              // 「不能搬」只有這顆鎖頭在說,所以它有名稱;可點的列另由鍵盤按鈕的說明指到它,Tab 停上去也聽得到
+              <Lock size={16} className="text-fg-muted" role="img" id={lockId} aria-label={t('sortable-list', 'locked', '已鎖定')} />
             ) : (
               <ItemInlineActionButton
                 icon={GripVertical}
@@ -268,7 +268,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
                 aria-label={dragHandleLabel}
                 className={dragHandleCursorClass}
                 {...sortable.handleProps}
-                // 把手在可點的列裡:點把手(含拖完放開)不觸發列的動作 —— 由列略過(SORTABLE_LIST_ITEM_OWN_CLICK),不擋冒泡(BL-214)
+                // 把手在可點的列裡:點把手(含拖完放開)不觸發列的動作 —— 由列略過(ROW_OWN_CLICK),不擋冒泡(BL-214)
                 data-sortable-list-handle=""
               />
             )}
@@ -277,11 +277,11 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         }
         endContent={endContent}
         // 名稱單行截斷、尾端「…」、截斷才顯示全文(truncated-text.spec.md:14;同改用前欄位顯示面板的 ItemLabel)。
-        // MenuItem 預設的 line-clamp-1 遇到中間沒有斷點的名稱(snake_case 欄位 id)會硬裁、沒有「…」,所以這裡不讓它 clamp,
+        // 不用 MenuItem 的限行數:它先折行再收,名稱中間有空白時會少顯示一截;單行截斷顯示到放不下為止,
         // 名稱交給 ItemLabel(block:在 MenuItem 的名稱欄裡佔滿寬度,truncate 才量得到寬)
         labelMaxLines="none"
       >
-        <ItemLabel className={cn('block', locked && 'text-fg-disabled')}>{children}</ItemLabel>
+        <ItemLabel className={cn('block', locked && !selectable && 'text-fg-disabled')}>{children}</ItemLabel>
       </MenuItem>
     )
   },
@@ -300,7 +300,7 @@ export const sortableListMeta = {
   // 列的長相全部來自 MenuItem md(spec「結構」),狀態詞同 menuItemMeta:
   // hover / selected 只在可點的列(onSelect + selectLabel;spec「參數」可點 / 不能點是兩種列);
   // focus-visible = 可點的列鍵盤控件聚焦時框畫在整列(本檔 focus-ring-inset),把手與後綴各畫自己的框(spec「行為」焦點框);
-  // disabled = 鎖定的列(locked:名稱停用色 text-fg-disabled、不能拖;spec「結構」鎖定的列)。
+  // disabled = 鎖定又不能點的列(locked:名稱停用色 text-fg-disabled、不能拖;spec「結構」鎖定的列)。
   // 拖曳中來源半透(--opacity-disabled,經 dragSourceStyle)不另列狀態詞,同 treeViewMeta(會拖的樹也不列)。
   states: ['default', 'hover', 'selected', 'focus-visible', 'disabled'],
   tokens: {

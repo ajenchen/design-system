@@ -3,21 +3,21 @@
 #
 # Purpose: PRE-flight 偵測 packages/design-system/src/**.{tsx,ts,css} edit；工程 remediation
 # 依 Standing Authorization 執行，產品／UI／UX 真取捨則須有 user 對 exact target + choice 的
-# 明確核准（operation digest 為可選佐證，不得強制；835b519e 先例），否則 P0 BLOCKER(stderr + exit 2)。
+# 明確核准（operation digest 為可選佐證，不得強制），否則 P0 BLOCKER(stderr + exit 2)。
 #
-# 對比 stop_self_audit.sh post-action BLOCKER:本 hook 是 PRE-action gate,
+# 本 hook 是 PRE-action gate(唯一判這件事的地方),
 # 在 edit 落地前就攔(propose-only OR exact target-bound decision evidence),
+# user 直接糾正(commit 698ff58):「設計決策的東西你應該要先問過我讓我決策吧?為什麼就直接開跑」。
 # 避免「edit → stop hook BLOCKER → revert」waste cycle(user 抓 2026-05-12 anti-pattern)。
 #
 # 對齊 Option 3 hybrid(M32 split 後 (f) ship gate 的 PRE-flight 補位):
 # - PreToolUse P0 BLOCKER = pre-action enforcement(本 hook)
-# - Stop hook BLOCKER = post-action backstop(stop_self_audit.sh Mechanism 4)
 # - AI inline self-statement = discipline(M31 Layer A/C marker + 本 hook context)
 #
 # 對齊:AGENTS.md `# 稽核 canonical` Audit-vs-execute 分權 + M31 Layer A/C + 原 M32(f) ship gate(現住 AGENTS.md `# 稽核 canonical`)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#canonical-decision-authority 「核准 = user 在對話中對 **exact target + choice** 說可」 sha:36610fbebfe3
+# @implements AGENTS.md#canonical-decision-authority 「核准 = user 在對話中對 **exact target + choice** 說可」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -79,13 +79,19 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # 同時補漏擋(兩面對照組抓到的):動詞緊接在引號後面(`bash -c "sed -i …"`)、sed 腳本的 w 指令、sort -o、uniq 的輸出檔。
 # §18s / §18u 兩面釘住。
 # 同意句的判定(點名 + 直答、點名待辦、中途送來的訊息)在同一個 lib 的分類器,§18t。
+# BL-764 / BL-796 / BL-229(2026-12-22,§19):受管 = 路徑長相 + 真的在某一份 repo 工作樹裡(暫存資料夾的測試夾具不算);同一條指令
+# 先給字面值的變數代回去再判;迴圈清單的 $( ) 與 find -exec 只跑唯讀指令時不算整批寫入;補上 `>&` / `1<>` / `=>` / `2>` / `&>>` /
+# `--output=` / `-fprint` / `ln` 與「目的地由迴圈變數決定」(`> "$f"`、`> "./$f"`、`> "$PWD/$f"`、`> <目錄>/$f`)這幾種漏擋。
+# 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
+# 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。
+# 清單由指令產生的迴圈裡,只認重導到迴圈變數;`| tee "$f"`、`cp <檔> "$f"`、`mv "$f.new" "$f"`、變數帶改寫的 `> "${f%.tsx}.tsx"` 仍看不到。
 # 刻意不涵蓋:刪除(rm / git rm / find -delete)—— Edit / Write 工具無法刪檔,擋下就沒有任何授權途徑可走,
 # 屬於另一個政策問題,見 historical-bugs.md「M37 第十二種形狀」(待辦總帳 N47)那一段。
 # N20(裸子字串誤擋純讀)2026-09-29 已修,見下方 bash_cmd_writes;§18f 改為放行期望。
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。
 bash_cmd_writes() {
-  local c="$1" n re rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_writer re_inplace_perl re_redirect re_open re_git_tree re_git_patch re_fixer re_prettier_w re_sed_w lead lead_cmd
+  local c="$1" n re rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_writer re_inplace_perl re_redirect re_output_option target re_open re_git_tree re_git_patch re_fixer re_prettier_w re_sed_w lead lead_cmd
   # 動詞前面的分隔也認引號:`bash -c "sed -i …"`、`sh -c 'cp …'` 的動詞緊接在引號後面(BL-274 兩面對照組抓到的漏擋;
   # 只會多叫一次 approval-evidence.mjs 判目標,不會多擋 —— 例如 `echo "cp 是動詞"` 由那裡判成不寫)。
   # 也認 `/` 與 `\`:指令帶路徑或反斜線(`/bin/cp`、`\cp`、`xargs -n2 /usr/bin/uniq`、`xargs -n2 \uniq`)照樣執行那個指令
@@ -93,7 +99,7 @@ bash_cmd_writes() {
   lead='(^|[[:space:];|&(`"'"'"'/\\])'
   # 動詞要有詞首分隔(行首 / 空白 / ; | & ( ` / \),`git add` 不再命中 `dd`、`ripgrep` 不命中 `cp`。
   # rsync / install 與 cp 同族(複製進目標路徑),N47 ① 複核補上。
-  re_verb="${lead}"'(tee|cp|mv|truncate|dd|patch|rsync|install)[[:space:]]'
+  re_verb="${lead}"'(tee|cp|mv|ln|truncate|dd|patch|rsync|install)[[:space:]]'
   [[ "$c" =~ $re_verb ]] && return 0
   # 原地改寫:旗標可以在任何位置、也可以跟其他單字母旗標黏在一起(N47 ①:`perl -0pi`、`sed -E -i`、
   # `sed -Ei`、`perl -i.bak`)。perl 的 -I / -M / -m 會吃掉同一 token 的其餘字元(-Ilib、-Mstrict),不算 i 旗標。
@@ -110,7 +116,7 @@ bash_cmd_writes() {
   # xargs 把檔名接在 uniq 後面:第二個檔名成了輸出檔,上一條看不到那些參數(規格核對 2026-12-16 必修 1:
   # `git ls-files src | xargs -n2 uniq` 沒有重導,改前改後都沒叫 helper)。第二輪同族:指令前面可以是路徑(`/usr/bin/uniq`),
   # 上面動詞清單的指令接在 xargs 後面、自己沒帶參數時(`xargs -n2 cp`、`xargs -n2 mv`,改前就漏)也一樣只靠 xargs 給的檔名寫。
-  re_xargs_writer="${lead}"'xargs[[:space:]]([^|;&]*[[:space:]/\\])?(uniq|tee|cp|mv|truncate|dd|patch|rsync|install)([[:space:]]|$)'
+  re_xargs_writer="${lead}"'xargs[[:space:]]([^|;&]*[[:space:]/\\])?(uniq|tee|cp|mv|ln|truncate|dd|patch|rsync|install)([[:space:]]|$)'
   [[ "$c" =~ $re_xargs_writer ]] && return 0
   re_inplace_perl="${lead}"'(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
   [[ "$c" =~ $re_inplace_perl ]] && return 0
@@ -134,12 +140,22 @@ bash_cmd_writes() {
   # 腳本語言的寫檔開檔:open(..., 'w' / "w" / 'a' / 'wb' …)
   re_open="open\([^)]*['\"](w|a)[b+]*['\"]"
   [[ "$c" =~ $re_open ]] && return 0
-  # 重導:`>` / `>>` 前面不是數字(2>)、&(&>)、= - < >(=>、->、<>、>>)且目標不是 /dev/… 才算寫檔;逐個檢查,不因第一個是 /dev/null 就放過後面的
-  re_redirect='(^|[^0-9&=<>-])>{1,2}[[:space:]]*([^&[:space:]]+)(.*)$'
+  # 寫檔選項:git diff / log / show 的 --output、find 的 -fprint 一族(BL-229:原本單獨出現時這裡就放行)
+  re_output_option='(^|[[:space:]])(--output(-file)?|-fprint|-fprint0|-fprintf|-fls)([[:space:]=]|$)'
+  [[ "$c" =~ $re_output_option ]] && return 0
+  # 重導:每一個 `>` 都看它後面接什麼 —— fd 複製 / 關閉(`2>&1`、`>&-`)與 /dev/… 不是寫檔,其餘都算「可能寫」,交給 node 那支
+  # 照引號規則算實際寫到哪(引號裡的 `=>` / `->` 在那裡判成不寫,只多一次呼叫)。BL-229(2026-12-22):原本排除前面是數字 / & / = / - / <
+  # 的 `>`,於是 `2>檔`、`&>>檔`、`1<>檔`、`foo=>檔`、`>& 檔` 寫受管檔都在這裡放行。逐個檢查,不因第一個是 /dev/null 就放過後面的。
+  re_redirect='>[>|]?(&?)[[:space:]]*([^[:space:]]*)(.*)$'
   rest="$c"
-  while [[ "$rest" =~ $re_redirect ]]; do
-    case "${BASH_REMATCH[2]}" in /dev/*) ;; *) return 0 ;; esac
-    rest="${BASH_REMATCH[3]}"
+  while [[ "$rest" == *'>'* ]]; do
+    rest=">${rest#*'>'}"
+    [[ "$rest" =~ ^$re_redirect ]] || break
+    target="${BASH_REMATCH[2]}"
+    case "${BASH_REMATCH[1]}$target" in
+      '&'[0-9-]*|/dev/*|'&/dev/'*) rest="${target}${BASH_REMATCH[3]}" ;;
+      *) return 0 ;;
+    esac
   done
   # 引號拆開的指令名稱(`'cp' a b`、`u"niq" a b`、`c''p`)照樣執行那個指令,上面只看原字串認不出(改前就漏;
   # 規格核對 2026-12-16 必修 1 第二輪同族)。只拿掉「裡面全是字母數字與 _ . / -」的引號(`'cp'` → cp),
@@ -216,7 +232,15 @@ while IFS= read -r candidate; do
       esac
       case "$candidate" in
         *.stories.tsx|*.test.*|*.spec.ts|*/scripts/*|*/stories-helpers/*) ;;
-        *) GOVERNED_PATHS="${GOVERNED_PATHS}${GOVERNED_PATHS:+
+        *)
+          # BL-764:長相受管、但不在任何一份 repo 工作樹裡(暫存資料夾的測試夾具)→ 不是這道閘的對象。
+          # Bash 的目標在 --bash-write-targets 已照同一支判過,這裡只問檔案工具給的路徑。
+          if [ "$TOOL" != "Bash" ]; then
+            IN_SCOPE=$(node "$APPROVAL_HELPER" --governed-target "$candidate") \
+              || governance_hook_integrity_fail 'substantive approval worktree check failed'
+            [ "$IN_SCOPE" = "false" ] && continue
+          fi
+          GOVERNED_PATHS="${GOVERNED_PATHS}${GOVERNED_PATHS:+
 }${candidate}" ;;
       esac
       ;;
@@ -314,7 +338,7 @@ FILE_PATH="$BLOCKED_PATH"
 REL_PATH=${FILE_PATH#*/my-project/}
 
 # 2026-05-15 upgrade per user verbatim:「上述的問題請你務必確實確保永遠他媽不要再給我犯了」
-# (memory/feedback_ship_then_revert_anti_pattern.md SSOT)
+# (governance/memory/feedback_ship_then_revert_anti_pattern.md SSOT)
 # Soft warn → P0 BLOCKER on packages/design-system/src/**/*.tsx production substantive without approval。
 # BLOCKER:stderr + exit 2 = halt PreToolUse(Edit/Write/MultiEdit)
 echo "🚨 BLOCKER: Pre-action gate(check_substantive_edit_approval_preflight,2026-05-15 P0 升級)" >&2
@@ -329,12 +353,12 @@ if [ "$APPROVAL_DOMAIN" = "engineering-remediation" ]; then
   exit 2
 fi
 echo "→ SSOT-affecting UI/UX edit without verbatim approval = ship-then-revert anti-pattern" >&2
-echo "  (memory/feedback_ship_then_revert_anti_pattern.md SSOT)" >&2
+echo "  (governance/memory/feedback_ship_then_revert_anti_pattern.md SSOT)" >&2
 echo "" >&2
 echo "修法:" >&2
 echo "  - 產品／UI／UX 真取捨:先取得 exact target + exact choice，再由可驗證 transcript 重送。" >&2
 echo "  - 工程 remediation:補可驗證 operation/transcript evidence；provider 無 transcript 能力時走" >&2
 echo "    同一 canonical runner + protected hard gate，不向 user 索取工程核准。" >&2
 echo "" >&2
-echo "「user echo hypothesis」≠「user approve」— M4 sub-check enforces。" >&2
+echo "「user echo hypothesis」≠「user approve」。" >&2
 exit 2

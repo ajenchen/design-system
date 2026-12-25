@@ -1,16 +1,7 @@
-// @principles-rationale: UsageGuidance merges WhenToUse + WhenNotToUse into single 使用指引 story per refactor task (2026-04-26)
-// @overlay-open-skip: 2026-12-11 BL-026 —— 唯一的浮層是「disabled」那則停用欄位外層的 Tooltip(一句純文字說明停用原因),規則看的是欄位的停用樣子;
-// 提示打開的樣子 = Tooltip 本身,由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍。預設打開會蓋住上一則「readonly」的欄位。
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  Search, Mail, Lock, Globe, X, Eye, EyeOff, AlertCircle, CheckCircle2,
-} from 'lucide-react'
+import { Mail, AlertCircle } from 'lucide-react'
 import { Input } from './input'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Field, FieldError } from '@/design-system/components/Field/field'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/Input/設計原則',
@@ -18,7 +9,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
 
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
@@ -29,191 +19,41 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>適合 Input 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-          <TutorialList>
-            <li><StoryLink kind="Design System/Components/Input/展示" name="四模式">商品名稱欄位的編輯 / 純展示 / 唯讀 / 停用四模式</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/Input/展示" name="三種尺寸">商品名稱欄位的三種尺寸</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/Input/展示" name="尾端操作">密碼顯示切換 / 搜尋清除等尾端操作</StoryLink></li>
-            <li><StoryLink kind="Design System/Components/Input/展示" name="錯誤狀態">Email 格式錯誤的驗證回饋</StoryLink></li>
-          </TutorialList>
-        </div>
+        <TutorialList>
+          <li>姓名、搜尋詞和訂單編號都能在一行內填完。即使編號全是數字，也要保留開頭的零。</li>
+          <li>表單欄位保持等寬。只有像<StoryLink kind="Design System/Components/Input/展示" name="檔名隨內容調整寬度">重新命名檔案</StoryLink>這類行內編輯才讓欄寬跟著文字改變。</li>
+          <li><StoryLink kind="Design System/Components/Input/設計規格" name="元件總覽">清除搜尋</StoryLink>只在有內容時出現，空白時把空間留給輸入區。</li>
+        </TutorialList>
       </UsageSection>
-
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 不用 Input startIcon 表達狀態(有效 / 無效)"
-          note="startIcon 是「欄位用途」識別符(郵件、搜尋、網址)。狀態用邊框 + help text —— 例如信用卡號輸入有誤時,邊框轉紅、下方 help text 說明原因"
-        >
-          <ExampleCaption warn>startIcon = 欄位身份,狀態由邊框 + help text 傳達</ExampleCaption>
-        </TutorialRule>
+        <TutorialList>
+          <li>需要換行的備註用 Textarea。需要選日期時用 DatePicker。</li>
+          <li>金額、數量和百分比需要計算或格式化，用 NumberInput。</li>
+        </TutorialList>
       </UsageSection>
-
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="❌ 不用 Input 顯示需要格式化的資料 → NumberInput / DatePicker"
-          note="數字、日期、金額都需要格式化(千分位、時區、幣別符號)。每種資料類型有專屬元件,擁有該類型的格式化邏輯(唯一真實來源),同時服務 Form 和 DataTable"
-        >
-          <Input defaultValue="1234567" placeholder="金額" aria-label="金額（不建議用 Input）" />
-          <ExampleCaption warn>↑ 金額 → 用 NumberInput + currency mode(自動 $1,234,567)</ExampleCaption>
-          <Input defaultValue="2026-04-18" placeholder="日期" aria-label="日期（不建議用 Input）" />
-          <ExampleCaption warn>↑ 日期 → 用 DatePicker(in-locale 顯示、避免時區誤判)</ExampleCaption>
-          <Input defaultValue="1234567" placeholder="數量" aria-label="數量（不建議用 Input）" />
-          <ExampleCaption warn>↑ 數字 → 用 NumberInput(千分位、min/max、step)</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="✅ Input 只用於純文字——沒有格式化需求的 value"
-          note="姓名、URL、搜尋字串、email。格式化邏輯是 identity(value → value)"
-        >
-          <Input placeholder="姓名" defaultValue="Ada Chen" aria-label="姓名" />
-          <Input startIcon={Globe} defaultValue="https://example.com" aria-label="網址" />
-          <Input startIcon={Search} placeholder="搜尋..." aria-label="搜尋" />
-        </TutorialRule>
+        <TutorialList>
+          <li>網址只貼一次、之後不用點開時用 Input。要儲存、之後會點開時用 LinkInput。</li>
+          <li><StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">只顯示結果用檢視模式</StoryLink>。仍需選取和複製時用唯讀，暫時停用則說明原因。</li>
+        </TutorialList>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const ModeRule: Story = {
-  name: '模式選擇',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="edit — 表單中可編輯的欄位(預設)"
-        note="Focus 時邊框變 primary,使用者正在輸入或修改"
-      >
-        <Input defaultValue="Wireless Bluetooth Headphones" aria-label="商品名稱" />
-      </TutorialRule>
-
-      <TutorialRule
-        title="readonly — 表單中顯示但當下不可編輯"
-        note="同 edit 高度(neutral-2 底色、無邊框),確保與其他欄位並排對齊。常見場景:viewing mode、送出後鎖定但仍在表單脈絡"
-      >
-        <Input mode="readonly" value="alice@example.com" aria-label="Email（唯讀）" />
-      </TutorialRule>
-
-      <TutorialRule
-        title="disabled — 外部條件造成無法編輯"
-        note="停用原因不在 input 內放 info icon——由外部 Tooltip 或 Form help text 承擔。視覺:灰化文字 + cursor-not-allowed"
-      >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div>
-              <Input mode="disabled" defaultValue="acme.com" aria-label="自訂網域（停用）" />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent>自訂網域需升級付費方案才能修改</TooltipContent>
-        </Tooltip>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 不用 readonly 作為 DataTable cell"
-        note={<>readonly 有底色 chrome(bg-readonly),密集列表會顯得鬆散。Table cell 用 <code>&lt;Input mode='view'&gt;</code>(edit 幾何減 chrome 與左內距 —— 保留高度與右側、值齊標籤;cell 內經 naked variant 由 host cell 供 padding)</>}
-      >
-        <Input mode="readonly" value="alice@example.com" aria-label="Email（資料表誤用示範）" />
-        <ExampleCaption warn>↑ 在 table cell 中有多餘底色 chrome → 用 &lt;Input mode=&quot;view&quot; /&gt;</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }
 
 export const StartIconRule: Story = {
-  name: 'startIcon 語意',
+  name: '前置圖示與錯誤說明',
   render: () => (
     <TutorialPage>
-      <TutorialRule
-        title="startIcon 描述 input 的「用途」,不是 value 的類型"
-        note="icon 幫助使用者一眼辨識這個欄位要填什麼——搜尋、Email、密碼、網址等。與 Button 的 startIcon 同理(描述動作),這裡描述欄位身份"
-      >
-        <Input startIcon={Search} placeholder="搜尋商品..." aria-label="搜尋商品" />
-        <Input startIcon={Mail} defaultValue="alice@example.com" aria-label="Email" />
-        <Input startIcon={Lock} type="password" defaultValue="secret-123" aria-label="密碼" />
-        <Input startIcon={Globe} placeholder="https://example.com" aria-label="網址" />
+      <TutorialRule title="✅ 用圖示辨認欄位" note="信箱即使填錯，信封仍能幫人辨認欄位。">
+        <Input startIcon={Mail} type="email" defaultValue="alice@" error aria-label="電子郵件" />
       </TutorialRule>
-
-      <TutorialRule
-        title="❌ startIcon 不可隨 value 變化"
-        note="icon 是「身份」不是「狀態」——value 變了但欄位用途沒變,icon 不該跟著跳動。狀態回饋用 error border 或 Form help text"
-      >
-        <Input startIcon={AlertCircle} defaultValue="invalid-email" aria-label="Email（錯誤圖示誤用）" />
-        <Input startIcon={CheckCircle2} defaultValue="alice@example.com" aria-label="Email（成功圖示誤用）" />
-        <ExampleCaption warn>↑ 用 icon 切換暗示「有效/無效」——status 應該走邊框和 help text,不佔 startIcon 語意槽</ExampleCaption>
+      <TutorialRule title="❌ 別用警告圖示取代信封" note="警告圖示無法指出少了什麼。請在欄位下方說明修正方法。">
+        <Input startIcon={AlertCircle} type="email" defaultValue="alice@" error aria-label="電子郵件（誤用警告圖示）" />
       </TutorialRule>
-    </TutorialPage>
-  ),
-}
-
-export const EndActionRule: Story = {
-  name: 'endAction 適用場景',
-  render: () => {
-    const [showPwd, setShowPwd] = React.useState(false)
-    const [query, setQuery] = React.useState('Bluetooth')
-    const [orderQuery, setOrderQuery] = React.useState('')
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="endAction 是「可點擊的動作」——不是狀態指示"
-          note="典型場景:顯示/隱藏密碼、清除內容。都是「使用者可以按下」的操作。狀態指示(error、loading、valid)不屬於這個槽位"
-        >
-          <Input
-            type={showPwd ? 'text' : 'password'}
-            defaultValue="my-secret-123"
-            aria-label="密碼"
-            endAction={{
-              icon: showPwd ? EyeOff : Eye,
-              label: showPwd ? '隱藏密碼' : '顯示密碼',
-              onClick: () => setShowPwd(!showPwd),
-            }}
-          />
-          <Input
-            startIcon={Search}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="搜尋商品"
-            endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
-          />
-        </TutorialRule>
-
-        <TutorialRule
-          title="清除按鈕只在有值時出現,消失後不佔位"
-          note="條件渲染 endAction,input 寬度自然擴展。避免永遠保留一個看起來可按但沒作用的 icon"
-        >
-          {/* 一個真的能打字的搜尋框(稽核 M060):打字後出現 ×,按 × 清空、× 跟著消失,輸入框寬度自然補回 */}
-          <Input
-            startIcon={Search}
-            value={orderQuery}
-            onChange={(e) => setOrderQuery(e.target.value)}
-            placeholder="輸入訂單編號,出現清除按鈕"
-            aria-label="搜尋訂單"
-            endAction={orderQuery ? { icon: X, label: '清除搜尋', onClick: () => setOrderQuery('') } : undefined}
-          />
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-export const ErrorRule: Story = {
-  name: '錯誤呈現',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="Error 只用邊框 + 外部 help text"
-        note="紅色邊框已足夠傳達「這個欄位有問題」,具體訊息由 Form 層的 help text 補充。Input 尾部不放 ⚠️ 狀態 icon"
-      >
-        <Field invalid>
-          <Input defaultValue="invalid-email@" aria-label="Email（錯誤狀態）" />
-          <FieldError>請輸入有效的 email 地址</FieldError>
-        </Field>
-      </TutorialRule>
-
-      <TutorialRule
-        title="❌ 不在 input 尾部放 ⚠️ / ✅ 狀態 icon"
-        note="這個位置是 endAction(可點擊動作),放 icon 既無法點擊又稀釋了 action 槽的語意"
-      >
-        <ExampleCaption warn>❌ 邊框已紅,再在尾部放 ⚠️ = 雙重傳達 + 佔用 action 槽;那個位置放的東西看起來可以按,按了卻沒有任何事可做</ExampleCaption>
-      </TutorialRule>
+      <TutorialList>
+        <li><StoryLink kind="Design System/Components/Input/展示" name="電子郵件格式錯誤">信箱少了網域</StoryLink>時，附上完整地址範例。若格式正確卻不能送出，寫出原因與下一步，例如「這個代號已有人使用，請換一個」。</li>
+      </TutorialList>
     </TutorialPage>
   ),
 }

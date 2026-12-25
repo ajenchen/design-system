@@ -1,4 +1,4 @@
-<!-- @benchmark-cited: 2026-11-15 重寫;2026-11-18 複查 —— 外部對照在「禁止事項」第一段、「設計理由」(1)(2) 與「歷史」第二條,每段都附了原始來源網址(數值的網址都釘了版本),逐條開檔核對過,內容支持原句。2026-11-21 補上最後一段:「禁止事項」裡「特別注意 `rounded-sm`」那段(Tailwind 預設的 `rounded-sm` 是 4px)同段附了 theme.css 網址,開檔核對過。 -->
+<!-- @benchmark-cited: 2026-11-15 重寫;2026-11-18 複查 —— 外部對照在「禁止事項」第一段、「設計理由」(1)(2),每段都附了原始來源網址(數值的網址都釘了版本),逐條開檔核對過,內容支持原句。2026-11-21 補上最後一段:「禁止事項」裡「特別注意 `rounded-sm`」那段(Tailwind 預設的 `rounded-sm` 是 4px)同段附了 theme.css 網址,開檔核對過。 -->
 
 # Radius 設計原則
 
@@ -53,36 +53,25 @@
 
 ### `rounded-md`(4px)— 一般元件
 
-大多數互動元件,視覺上「有圓角但不搶眼」:
-
-- Button、Input、Select、Checkbox、Tag
+- 大多數互動元件:Button、Input、Select、Checkbox、Tag
 - 不浮起來的容器(頁面上的卡片、內嵌通知;DS 不提供 Card 元件,有框區塊由消費者自組,見 `../../patterns/header-canonical/header-canonical.spec.md`「何時不用」)
-- 表格格子
+- 表格的外框、可排序表頭的點擊區(格子本身是直角)
 - Tooltip(雖然帶浮層陰影,圓角跟一般元件同一檔;`../elevation/elevation.spec.md`「浮層共用樣式」寫明這個例外)
-- 浮起來的單一元素:拖影(TreeView / DataTable / 看板範例共用 `../../lib/drag-visual.ts` `dragGhostClass`)、圖表提示(`../../components/Chart/chart.tsx`)、跳過連結(`../../components/AppShell/app-shell-skip-link.tsx`)。它們帶浮層陰影、底色照浮層配對用 `bg-surface-raised`,但不是裝別的元件的外殼,圓角跟一般元件同一檔(2026-12-11 前 TreeView 拖影寫 8px,BL-380 L-03)
+- 浮起來的單一元素:拖影(`../../lib/drag-visual.ts` `dragGhostClass`)、圖表提示(`../../components/Chart/chart.tsx`)、跳過連結(`../../components/AppShell/app-shell-skip-link.tsx`)。它們帶浮層陰影、底色用 `bg-surface-raised`,但不是裝別的元件的外殼
 
 清單列**不圓**(選單、側欄、樹的列;hover / 選中的底色也不圓):列撐滿容器、底色貼邊(`../../patterns/element-anatomy/item-anatomy.spec.md`「Row primitives 必須共用的規格」無 rounded)。
 
 ### `rounded-lg`(8px)— 浮層外殼
 
-浮在頁面上層的外殼:
+浮在頁面上層、裝著別的元件的外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast。
 
-- Dialog
-- Popover、DropdownMenu、HoverCard、Command
-- Toast
-
-**貼齊視窗邊的外殼不圓角**:Sheet(從視窗一邊滑出、貼齊三邊)、全螢幕檢視器。【AI 推導 2026-12-11,照程式現況寫成規則:`sheet.tsx` 自搬進 workspace(b7b34721)起沒有任何 rounded class】貼邊外殼的角就是視窗的角,沒有要跟頁面分開的角。量測閘對量到 0px 的外殼不判(2026-12-11 前這條只寫在閘的程式裡、本表還把 Sheet 列在 8px,BL-380 M-15)。
+**貼齊視窗邊的外殼不圓角**:Sheet(從視窗一邊滑出、貼齊三邊)、全螢幕檢視器。貼邊外殼的角就是視窗的角,沒有要跟頁面分開的角【AI 推導 2026-12-11,照程式現況寫成規則】;量測閘對量到 0px 的外殼不判。
 
 浮層裡面的東西(列、按鈕、內嵌卡片)照它自己是什麼選檔,不跟著外殼用 8px —— 只有與外殼四角重合的裁切層例外。
 
 ### `rounded-full`(9999px)— 膠囊 / 圓形
 
-需要完全膠囊或圓形的元件:
-
-- Avatar(圓形)
-- Switch 外框
-- ProgressBar
-- Badge 計數
+要完全膠囊或圓形的元件:Avatar、Switch 外框、ProgressBar、Badge 計數。
 
 ## 禁止事項
 
@@ -114,7 +103,7 @@
 <span className="rounded-full" />
 ```
 
-**特別注意 `rounded-sm`**:在 Tailwind 預設裡 `rounded-sm` 是 4px(4.2.2 `--radius-sm: 0.25rem;`,[theme.css L398](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.2.2/packages/tailwindcss/theme.css)),在這套刻度裡是 2px。照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅)。
+**特別注意 `rounded-sm`**:在 Tailwind 預設裡 `rounded-sm` 是 4px(4.2.2 `--radius-sm: 0.25rem;`,[theme.css L398](https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.2.2/packages/tailwindcss/theme.css)),在這套刻度裡是 2px。照 Tailwind 習慣寫 `rounded-sm` 想拿 4px,會靜默拿到 2px —— 所以不要靠名字猜,照上表的用途選;寫錯了會被 `scripts/gates/browser/radius-usage-invariant.mjs` 量出來(短邊 > 10px 的元素用 2px = 紅;短邊 ≤ 10px 的元素用 4px 也是紅)。
 
 ### 不寫圓角的行為
 
@@ -124,7 +113,7 @@
 
 **(1) 四檔、每一檔是上一檔的兩倍(2 → 4 → 8 → full)**
 
-每跳一檔數值翻倍,目視一眼就分得出不同層級。中間不插檔:要在 2 與 4 之間插一檔,整數只能插 3 —— 3 對 4 差 25%、2 對 3 差 33%,兩段都分不太出來;要兩段差異都 ≥ 50% 沒有解。
+每跳一檔數值翻倍,一眼就分得出層級。中間不插檔:2 與 4 之間的整數只有 3,跟兩邊都分不太出來(差 33% 與 25%)。
 
 對照(數值都讀自原始碼):
 
@@ -142,13 +131,12 @@ CSS `border-radius` 只畫得出單一半徑,連續曲率得靠 SVG path,多出�
 
 ## 歷史(照實記)
 
-- **第一天就是同值別名**:2026-03-25 第一個 commit `da71b526` 的 `globals.css` 寫 `--radius-sm: 4px; --radius-md: 4px;`,同一個 commit 裡 `src/design-system/` 目錄那份給 AI 讀的使用規則檔,圓角表同時列 `rounded-sm` 與 `rounded-md` 都是 4px,沒寫任何理由。同日 3 小時後的 `49075c74`(共同作者是 AI 模型,見該 commit 的 Co-Authored-By)把 `rounded-sm` 改標成禁用,但 `--radius-sm` 的宣告沒有拿掉。
-- **「保留給未來」是 AI 後來加的,而且不成立**:`8a6fdd03`(2026-04-18,共同作者同樣是 AI 模型)把 71 處 `rounded-sm` 換成 `rounded-md`,第一次寫「保留 sm 給未來 2px」;兩天後 `f1f94465` 真的需要 2px(圖表圖例色塊),卻新開了 `--radius-xs`,sm 的理由改寫成「介於 md 和 xs 之間」—— 照 (1) 的算法這一階沒有任何值成立。`d4a8cc9c`(2026-05-01,作者就是 AI 模型)再加上「對齊 Material『reserve for future dense pattern』、先把名字佔著」:Material 的原始碼([_md-sys-shape.scss](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-shape.scss#L17-L31))與主題頁(https://material-web.dev/theming/shape/)都查無此句;密度也只有 md / lg 兩種(`../density/density.spec.md`),沒有「未來的 compact」可以接。
-- **同值別名的代價**:2026-04-18 改掉 71 處之後,`rounded-sm` 又被 9 個 commit 寫回(`d45f39dd`、`ddd79a8f`、`07110dc9`、`f8cec708`、`d0534253`、`b2444ea8`、`e12e0fed`、`e524dc99`、`a7b2be94`),因為 `utility-registry.json` 的允許清單一直放行它。
-- **2026-11-15 收成四檔**:`--radius-sm`(4px,與 md 同值)退場,`--radius-xs`(2px)改名 `--radius-sm`,`rounded-xs` 的用法改成 `rounded-sm`,畫面零差異(2px 的地方仍是 2px)。依據是 user 2026-11-15 同一則訊息(逐字):「難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？所以就是把sm退場然後把xs改名sm？」與「目前整個ds都沒有實際消費者，所以不用顧及改名會造成breaking change」。原題:AI 先提出改名的代價(照 Tailwind 習慣寫 `rounded-sm` 會靜默拿到 2px),user 回「可是現在完全沒有人用sm」後才有這一則;AI 同日兩次回「照你說的做」,user 沒有反對【AI 判讀 2026-11-16:反問句 + 「不用顧及改名」= 要做】。那個代價改由 `scripts/gates/browser/radius-usage-invariant.mjs` 的實量檢查擋(DS 自己的範例裡,2px 用在短邊超過 10px 的元素就紅)。改名登記在 `../token-registry.json` 的 `retired` 與變更帳本 `../../../ds-changes.json`(`0.1.0-beta.149` 節,帶 rename-token fix);0.x 不留舊名(相容政策:`../../../ds-canonical/references/props-naming.md`「相容政策」)。
+2026-11-15 前多一檔同值的:`rounded-sm` 是 4px、跟 `rounded-md` 一樣,2px 叫 `rounded-xs`。收成四檔的依據是 user 2026-11-15 同一則訊息(逐字):「難道不是我們的 token 變成只有sm(2px),md(4px),lg(8px)和full,然後其他不准用？所以就是把sm退場然後把xs改名sm？」與「目前整個ds都沒有實際消費者，所以不用顧及改名會造成breaking change」【AI 判讀 2026-11-16:反問句 + 「不用顧及改名」= 要做】。
+
+不為了「留給以後」多開一檔:同值的別名只要還在允許清單上,改掉的寫法就會一再被寫回來(這一檔被寫回過 9 次)。經過 → `governance/archive/2026-12-23-spec-moved/radius.md`。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
-- `tree-view.spec.md`
+- `elevation.spec.md`

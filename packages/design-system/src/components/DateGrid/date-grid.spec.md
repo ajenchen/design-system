@@ -19,9 +19,9 @@ benchmark:
 
 ## 定位
 
-DateGrid 是 **DatePicker 內部的 date-grid primitive**(月份格網 + 前後導航 + 日 cell),**不直接面向 consumer**。2026-04-21 從原本的 `Calendar/` 改名為 `DateGrid/`,因為「Calendar」此命名在世界級 DS 慣例專指**事件檢視 canvas**(見 `../Calendar/calendar.spec.md`),而本元件只是「選日期用的格網」,不做事件呈現。保留 Calendar 名字給 event view 元件是世界級對齊。
+DateGrid 是 **DatePicker 內部的 date-grid primitive**(月份格網 + 前後導航 + 日 cell),**不直接面向 consumer**。名字不叫 `Calendar` 是本 DS 自己的分法:`Calendar` 給事件檢視 canvas(見 `../Calendar/calendar.spec.md`),本元件只是「選日期用的格網」、不做事件呈現。各家叫法不一,見下方命名對照。
 
-**實作基礎**:`react-day-picker@9` 包裝 + 本 DS token 覆寫預設視覺。**載入 RDP `style.css` 為結構基底**(tsx `import 'react-day-picker/style.css'`),再以 `classNames` prop 逐 key 用 DS token 覆寫視覺層(caption / weekday / day / range 等);**未列出的結構 key 沿用 RDP 原生 `.rdp-*` 預設**。故非「零 rdp-*」,而是「DS token 管視覺層、rdp-* 提供結構層」。
+**實作基礎**:`react-day-picker`(版本 = `packages/design-system/package.json`)包裝 + 本 DS token 覆寫預設視覺。**載入 RDP `style.css` 為結構基底**(tsx `import 'react-day-picker/style.css'`),再以 `classNames` prop 逐 key 用 DS token 覆寫視覺層(caption / weekday / day / range 等);**未列出的結構 key 沿用 RDP 原生 `.rdp-*` 預設**。故非「零 rdp-*」,而是「DS token 管視覺層、rdp-* 提供結構層」。
 
 **Layout Family**:非上述 family — composite / multi-section(月份 caption + 星期標頭 + 日期網格 + nav 按鈕,多區塊組合)。
 
@@ -43,7 +43,7 @@ DateGrid 是 **DatePicker 內部的 date-grid primitive**(月份格網 + 前後�
 
 DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker` 取得;以下為 DS 內部組合或進階 inline 場景:
 
-- **Inline 月曆顯示**:dashboard / 行事曆小卡 / 日期 filter bar;行事曆頁側欄的導覽小月曆 = `CalendarDateNavigator`(內部就是本元件,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)
+- **常駐月曆**(產品不直接用本元件):行事曆頁側欄的導覽小月曆 = `CalendarDateNavigator`(內部就是本元件,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)
 - **DatePicker 浮層內嵌**:DatePicker 消費本元件作為選日 popup(見 `../DatePicker/date-picker.spec.md`)
 - **範圍選擇**:`mode="range"` 適用「from → to」場景(訂單日期範圍、查詢時段)
 - **多日選擇**:`mode="multiple"` 適用「勾選多個不連續日期」(event sign-up)
@@ -81,35 +81,36 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 **正解**:把 state 樣式放進 `classNames[state]` 物件,react-day-picker 的 `getClassNamesForModifiers` 會在對應 modifier 為 true 時把該 key 的 class 附加到 Day CELL。範例:`classNames.range_middle: "before:content-[''] before:absolute before:inset-y-0 before:-inset-x-[2px] before:bg-neutral-selected [&>button]:!bg-transparent"`(用 `before:` pseudo + semantic `--neutral-selected` token,對齊下方 Range track canonical 與 tsx)。
 
-`[&>button]:xxx` 從 cell 向內選子 button 用於 button-level 樣式(selected / disabled 的藍底白圓等)。
+`[&>button]:xxx` 從 cell 向內選子 button 用於 button-level 樣式(選中的藍底、停用的灰底等)。
 
 ---
 
 ## 五種 cell state canonical(2026-04-21,AR43 定案)
 
-本 DS picker grid 的視覺狀態 contract：
-- today 不做 ring circle(跟 hover ring 混淆),改用 underline 或 dot
-- selected 用藍底白字圓,range 端點共用同樣視覺
-- range 中段用灰底 rectangle track,跟端點的圓相切成連續 pill
-- hover 非 filled(與 selected 區隔)
-- disabled 顯示灰底圓圈(明確「此格不可選」),非 opacity-50
+本 DS picker grid 的視覺狀態 contract:每種狀態各用一種形狀,才不會互相混淆 —— 短線 = 今天、圈 = 滑過、實心藍圓 = 選中與區間端點、灰底矩形 = 區間中段、灰底圓 = 不可選。疊在一起時誰贏見下方「組合狀態」。
 
 | State | 視覺 | Token 角色(class 細節見 tsx)| 備註 |
 |-------|------|------------------------------|------|
-| **today**(未選) | today indicator | 消費 `primary` semantic role；確切結構與尺寸由 `date-grid.tsx` 擁有 | 與 selected background 保持不同狀態語言，兩者疊加時仍可辨識 |
+| **today**(未選) | 數字下方短線(不畫圈,圈留給 hover) | 消費 `primary` semantic role；確切結構與尺寸由 `date-grid.tsx` 擁有 | 與 selected background 保持不同狀態語言，兩者疊加時仍可辨識 |
 | **today + selected** | 數字下方短圓桿(白) | bar 色切 `on-emphasis` | 選中藍底上藍 bar 隱形,必切白;以 state 疊加 selector 覆寫 |
-| **disabled** | 灰底 + 淡字 | `bg-disabled` + `fg-disabled` + `cursor-not-allowed` | 跟 Button disabled token 一致,不自創 palette |
-| **outside(非本月)**| 單月:淡字(只文字);**兩月以上:不渲染**(格留空) | `fg-muted` —— **僅在該日仍可點、且未被選中時**;`numberOfMonths > 1` 時 `showOutsideDays` 強制 false(consumer 傳 true 也不放行) | 比 disabled 弱:outside 的前提就是「仍可 hover / 可點」,純是「非焦點月份」的標示。**該日若同時被 disable,一律讓位給 `fg-disabled`**(M24「disabled > muted」)—— 兩者都套會讓「非本月又不可選」比「本月不可選」更深,恰好相反。實作以 `[&:not([data-selected])>button:not(:disabled):not([aria-disabled="true"])]` 表達此前提,不用 `!important` 硬壓(2026-09-07 user 抓圖修正;2026-09-23 加 `:not([data-selected])`,選中是 state、淡字是裝飾)。**兩月並排時同一天會在相鄰兩張月曆各出現一次,區間 track / 端點藍圓 / 預覽框就被畫兩次**(user 2026-09-23 圖一:4/26 在四月與五月面板各一顆藍圓)—— [MUI X `DateRangeCalendar.tsx`](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx)(`calendars > 1` 時補位格 `opacity: 0`、不吃任何選取樣式,原註解「otherwise the same day would be rendered in two calendars」)/ [Polaris `Day.tsx`](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/DatePicker/components/Day/Day.tsx)(`Month.tsx` 把非當月位置當 `null` 交給 `Day`,`Day.tsx` 渲染空的 `EmptyDayCell`)/ [flatpickr `index.ts`](https://github.com/flatpickr/flatpickr/blob/master/src/index.ts)(`showMonths > 1` 時 `prevMonthDay hidden`)/ [react-day-picker 文件](https://daypicker.dev/docs/grid-and-months)(「By default, DayPicker hides the days falling into other months」)都不顯示,只有 [Ant `panel.ts`](https://github.com/ant-design/ant-design/blob/master/components/date-picker/style/panel.ts) 顯示淡字但所有 in-range / range-start / range-end 樣式鎖在 `&-in-view`;user 2026-09-23 拍板「兩月時不顯示鄰月日子」 |
+| **disabled** | 灰底圓圈 + 淡字(明確「此格不可選」,不用 opacity-50) | `bg-disabled` + `fg-disabled` + `cursor-not-allowed` | 跟 Button disabled token 一致,不自創 palette |
+| **outside(非本月)**| 單月:淡字(只文字);**兩月以上:不渲染**(格留空)—— 原則、理由與各家出處見下方「鄰月日子:一條原則」 | `fg-muted` —— **僅在該日仍可點、且未被選中時** | 只標示「非焦點月份」,仍可 hover / 可點,所以比 disabled 弱。兩種情況讓位:**該日同時被 disable → 一律用 `fg-disabled`**(M24「disabled > muted」;兩者都套會讓「非本月又不可選」比「本月不可選」更深,恰好相反);**該日被選中 → 照選中的樣子**(選中是 state、淡字是裝飾)。以選擇器 `[&:not([data-selected])>button:not(:disabled):not([aria-disabled="true"])]` 表達此前提,不用 `!important` 硬壓 |
 | **selected / range 端點** | 藍底白字圓 | button `primary` 底 + `on-emphasis` 字 | range_start / range_end 共用此視覺 |
-| **range 端點 cell bg** | 灰底半圓 track,**高度 = button**,向 middle 外擴 2px bridge gap | `neutral-selected`;class 細節見「Range track canonical」+ tsx | 圓弧半徑 = button 半徑無錯位;舊版 cell-level bg 圓弧半徑 16px 比 button 14px 大 = 視覺 misalign |
-| **range track(中間)** | 灰底矩形,**高度 = button**(28×28 @ md),左右各外擴 2px 接合相鄰 cell | `neutral-selected`;button 透明顯露 track(class 細節見 tsx)| track 高度跟 selected 圓一致,不留 2px「fat」邊;相鄰 pseudo 接合連貫橫向 track |
-| **hover(未選中)** | 藍圈 outline(無 fill) | button hover ring 色 `primary-hover`(2026-07-07 user 拍板統一〔UD-J26〕:瞬時 hover 進 primary 家族 = hover 階,FileUpload / Slider thumb hover 同族;base 專屬持續選中與 focus),無 bg(ring 寬度等 class 細節見 tsx)| outline 保留 cell 底色，與 selected fill 明確區分 |
-| **range 預覽框(停留 / 焦點)** | 同色同粗的藍色細框把「點下去會變成」的區間框起來,兩端半圓、與 track 同高;停留日就是框的那一端 | td `::after`(track 用 `::before`),1.5px `primary-hover`;class 住在 tsx `RANGE_PREVIEW_CLASSNAMES` | 只有 `DatePicker.Range` 會算出這組 modifier(它才知道正在選哪一端);DateGrid 只擁有畫法。規則見下方「區間預覽框」。**跨格不閃**:停留日掛在 button 的 mouseenter / mouseleave,格間 4px 縫隙屬於 table、圓外的四個角屬於 td,指標經過這些地方會先 leave 再 enter、整條框卸掉一幀(user 2026-09-23 抓到水平移動到隔日時框會閃一下)—— 現行解法是 DateGrid **只在指標真的離開整張格陣時才轉發 leave**,停在縫裡或可點日子圓外的角裡都算「還在上一天」(不論移得多快多慢、走不走中線;慢慢從縫裡走出去的那條路 2026-09-26 補上 = D1,圓外的角 2026-09-26 補上 = D2),見下方「日期格的命中區 = 可視形狀」的「現行機制」;框亮著時在縫或角裡點下去 = 點停留日,見同節「縫與角裡的點擊」 |
-| **focus-visible(鍵盤焦點)** | 非填色格:往內 2px 藍線;填色格(selected / range 端點):1px 白線退 3px,外圈留藍 | day button `focus-visible:focus-ring-inset`;填色 modifier 另掛 `EMPHASIS_FOCUS_RING_CLASSNAME`(= `focus-ring-inset-emphasis`,幾何 owner `styles/base.css` + `focus-canonical.md`「填色元素上的內描邊」)| 格與格只隔 4px,track / 預覽框就跑在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D,原話在 focus-canonical 來源總帳) |
+| **range 端點 cell bg** | 灰底半圓 track,**高度 = button** | `neutral-selected` | 畫法與理由見「Range track canonical」 |
+| **range track(中間)** | 灰底矩形,**高度 = button**(28×28 @ md),左右各外擴 2px 接合相鄰 cell | `neutral-selected`;button 透明顯露 track(class 細節見 tsx)| 同上 |
+| **hover(未選中)** | 藍圈 outline(無 fill) | button hover ring 色 `primary-hover`【AI 推導:瞬時 hover 進 primary 家族 = hover 階,FileUpload / Slider thumb hover 同族;base 專屬持續選中與 focus】,無 bg(ring 寬度等 class 細節見 tsx)| outline 保留 cell 底色，與 selected fill 明確區分 |
+| **range 預覽框(停留 / 焦點)** | 同色同粗的藍色細框把「點下去會變成」的區間框起來,兩端半圓、與 track 同高;停留日就是框的那一端 | td `::after`(track 用 `::before`),1.5px `primary-hover`;class 住在 tsx `RANGE_PREVIEW_CLASSNAMES` | 只有 `DatePicker.Range` 會算出這組 modifier(它才知道正在選哪一端);DateGrid 只擁有畫法:見下方「區間預覽框」。指標跨格時框不閃(不論移得多快、走不走格子中線),見「現行機制」;框亮著時在縫或角裡點下去 = 點停留日,見「縫與角裡的點擊」 |
+| **focus-visible(鍵盤焦點)** | 非填色格:往內 2px 藍線;填色格(selected / range 端點):1px 白線退 3px,外圈留藍 | day button `focus-visible:focus-ring-inset`;填色 modifier 另掛 `EMPHASIS_FOCUS_RING_CLASSNAME`(= `[&>button]:focus-visible:focus-ring-inset-emphasis`,掛在格子上、作用在裡面的 day button;幾何 owner `styles/base.css` + `focus-canonical.md`「填色元素上的內描邊」)| 格與格只隔 4px,track / 預覽框就跑在縫裡,往外畫會壓到框線;藍底上藍線看不見、白線貼邊只是削小藍圓(2026-09-23 user 拍板 D「我會想要選D,因為 c的白線幾乎要切到文字了」,全文在 focus-canonical「填色元素上的內描邊」) |
 
-### 鄰月日子:一條原則(2026-09-24 user 拍板)
+### 鄰月日子:一條原則(2026-09-24 user 拍板;追問原話與結構化選擇逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)
 
-**鄰月日子只在「同一天不會在畫面上出現兩次」時顯示**:一張月曆 → 淡字顯示(月界脈絡,前後幾天可直接點);兩張以上並排 → 不渲染(同一天會在相鄰兩張各出現一次,區間 track / 端點藍圓 / 預覽框就被畫兩次)。這是一條原則,不是兩條特例:`DatePicker` 單月與 `DatePicker.Range showTime`(一張月曆)淡字、`DatePicker.Range` 日期(兩張)不渲染,差別只在月數,和 [MUI X `DateRangeCalendar`](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx) 開一張或兩張月曆一樣。實作:`date-grid.tsx` 對 `numberOfMonths > 1` 強制 `showOutsideDays=false`(consumer 傳 true 也不放行)。
+**鄰月日子只在「同一天不會在畫面上出現兩次」時顯示**:一張月曆 → 淡字顯示(月界脈絡,前後幾天可直接點);兩張以上並排 → 不渲染(同一天會在相鄰兩張各出現一次,區間 track / 端點藍圓 / 預覽框就被畫兩次;user 2026-09-23 圖一:4/26 在四月與五月面板各一顆藍圓,拍板「兩月時不顯示鄰月日子」)。
+
+這是一條原則,不是兩條特例,差別只在月數:
+
+- 一張月曆、淡字:`DatePicker` 單月、`DatePicker.Range showTime`。
+- 兩張、不渲染:`DatePicker.Range` 日期。
+- 實作:`date-grid.tsx` 對 `numberOfMonths > 1` 強制 `showOutsideDays=false`(consumer 傳 true 也不放行)。
 
 世界級不是「兩種視圖像素一致」,而是兩題各自有答案,一致的是原則(2026-09-24 逐家讀原始碼 / 文件):
 
@@ -119,7 +120,7 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 | [Carbon `_flatpickr.scss`](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/date-picker/_flatpickr.scss)(底層 flatpickr) | 淡字(`.prevMonthDay { color: $text-helper }`) | 範圍模式仍一張月曆(rangePlugin,無 showMonths) |
 | [MUI X `DateCalendar.tsx`](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers/src/DateCalendar/DateCalendar.tsx) / [`DateRangeCalendar.tsx`](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx) | 預設不渲染(`showDaysOutsideCurrentMonth` @default false,可開成淡字) | 強制不渲染:`calendars === 1 && showDaysOutsideCurrentMonth`,註解「otherwise the same day would be rendered in two calendars」 |
 | [Polaris `Month.tsx`](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/DatePicker/components/Month/Month.tsx) | 空格 | 空格 |
-| [react-day-picker 文件](https://daypicker.dev/docs/grid-and-months) | 預設不渲染(`showOutsideDays` 可開) | 同一個開關,與月數無關 |
+| [react-day-picker 文件](https://daypicker.dev/docs/grid-and-months) | 預設不渲染(「By default, DayPicker hides the days falling into other months」;`showOutsideDays` 可開) | 同一個開關,與月數無關 |
 | [shadcn `calendar.tsx`](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/calendar.tsx) | 淡字(`showOutsideDays = true`) | 淡字,選中時仍淡字(`aria-selected:text-muted-foreground`) |
 | [Ant `panel.ts`](https://github.com/ant-design/ant-design/blob/master/components/date-picker/style/panel.ts) | 淡字 | 兩面板都淡字,in-range / range-start / range-end 鎖 `&-in-view` |
 | [Atlassian Calendar](https://atlassian.design/components/calendar/examples) | 淡字(範例可見 29、30 與 1–9) | 無兩月 |
@@ -131,14 +132,14 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 - today + selected → selected 勝出的**底色**(藍底白字圓);bar 跟著切 on-emphasis(白)保持可見
 - range-start / range-end → selected 規則(cell 半圓 track + button 圓)
 - range-middle → track 規則(cell 灰底矩形 + button 透明)
-- today + range-middle → track(灰底)+ today bar **維持藍色**(2026-07-07 記為 user 拍板,來源不明:登記簿查無原話 —— 切白只屬藍底白字圓的選中日/端點;range 中段是淺灰底,白 bar 近乎隱形 = today 標記消失。range_middle 以 `!bg-primary` 覆寫 today 的 `data-selected` 切白——RDP v9 range 中段日同樣掛 selected modifier 故會誤觸發。對照 Ant panel.ts:cell-today 指示 = colorPrimary,in-range 只換底色、無規則隱藏/改色 today 指示)([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L62-L71))
-- hover 在 selected / disabled 上被 ring-0 壓制(避免二次 hover 出現方框 bug);RDP `mode="range"` 的 range-middle 因同樣掛 selected modifier,button hover ring 一併被壓制(2026-07-05 對照 RDP source 修正舊句「hover ring 仍顯示」)。**`DatePicker.Range` 的中段不掛 selected,停留時由「區間預覽框」接手:停留日不畫單格圈,改畫框的半圓端點**(2026-09-23 user 拍板;此前這一句被當成「中段 hover 不該有圈」的規則,其實它只是描述套件行為,從未有人拍板 —— 來源總帳見 `../DatePicker/date-picker.spec.md`「區間預覽」)
-- **選中日 hover 底色升階**:ring 壓制之外,選中日 hover 時 `bg-primary → bg-primary-hover`(2026-07-06 補明文——「選中之上 hover = 同色相升 hover 階」家族,Checkbox / Switch checked hover 同款;code 已有此行為,本句消 spec-code 落差)
+- today + range-middle → track(灰底)+ today bar **維持藍色**【AI 推導,BL-269】:切白只屬藍底白字圓的選中日 / 端點;中段是淺灰底,白 bar 近乎隱形 = today 標記消失。實作:range_middle 以 `!bg-primary` 覆寫 today 的 `data-selected` 切白(RDP 的 range 中段日同樣掛 selected modifier,不覆寫會誤觸發)。對照 Ant panel.ts:cell-today 指示 = colorPrimary,in-range 只換底色、無規則隱藏 / 改色 today 指示([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L62-L71))
+- hover 在 selected / disabled 上被 ring-0 壓制(避免二次 hover 出現方框);RDP `mode="range"` 的 range-middle 因同樣掛 selected modifier,button hover ring 一併被壓制(這是套件行為,不是規則)。**`DatePicker.Range` 的中段不掛 selected,停留時由「區間預覽框」接手:停留日不畫單格圈,改畫框的半圓端點**(2026-09-23 user 拍板,來源總帳見 `../DatePicker/date-picker.spec.md`「區間預覽」)
+- **選中日 hover 底色升階**:選中日 hover 時 `bg-primary → bg-primary-hover`(「選中之上 hover = 同色相升 hover 階」家族,Checkbox / Switch checked hover 同款)
 - focus-visible + range-middle(RDP `mode="range"`)→ 中段同掛 selected 會吃到填色格的白線,但中段底是淺灰、白線看不見,以 `[&>button]:focus-visible:!focus-ring-inset` 壓回一般往內 2px 藍線(同權重靠順序不可靠);`DatePicker.Range` 的中段不掛 selected,直接走 day button 的內描邊
 - outside + selected(單月,選中日落在鄰月位置)→ 藍底白字圓照畫、不淡化(state 勝裝飾,M24);淡字選擇器以 `:not([data-selected])` 讓位。RDP `mode="range"` 單月的鄰月中段日同掛 selected,字色跟當月中段一樣深(不淡化;只在單月 range 出現)
-- outside + range / 預覽框(兩月)→ **不存在**:兩月以上鄰月日子不渲染(見 outside 列)。
+- outside + range / 預覽框(兩月)→ **不存在**:兩月以上鄰月日子不渲染(見「鄰月日子:一條原則」)。
 
-## 區間預覽框(2026-09-23 user 拍板)
+## 區間預覽框(2026-09-23 user 拍板;原話逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)
 
 **是什麼**:`DatePicker.Range` 停留(滑鼠 / 看得見的鍵盤焦點)在某一天時,用**單日 hover 圈同一條藍色細框**(1.5px `primary-hover`)把「現在點下去,區間會變成從哪到哪」框起來。已選區間的灰色 track 照舊顯示,框疊在上面:縮小時框在 track 裡面、放大時框超出 track。**哪幾天要框由 DatePicker.Range 決定**(它才知道正在選哪一端,規則表在 `../DatePicker/date-picker.spec.md`「區間預覽」);本節只擁有**畫法**。
 
@@ -154,7 +155,13 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 **層次**:track = td `::before`、預覽框 = td `::after`、today bar = button 的 `::after`,三者互不衝突;button 在最上層。
 
-**世界級對照**(讀原始碼,2026-09-23):五家有區間選擇的元件庫都在停留時預覽區間,差別只在畫法 —— Ant Design v4 用虛線上下邊 + 兩端側邊([panel.less](https://github.com/ant-design/ant-design/blob/4.x-stable/components/date-picker/style/panel.less) `-range-hover*`,`border-top/bottom: dashed @picker-date-hover-range-border-color`)、MUI X 用 1.2px 虛線([DateRangePickerDay.tsx](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangePickerDay/DateRangePickerDay.tsx) `previewStyles`)、Ant v5 現行與 Polaris 用與已選區間同色的淺色填([rc-picker PanelBody.tsx](https://github.com/react-component/picker/blob/master/src/PickerPanel/PanelBody.tsx) 把 `hoverRangeValue` 算成 `-in-range`;[Polaris Day.tsx](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/DatePicker/components/Day/Day.tsx) `(inRange || inHoveringRange) && styles['Day-inRange']`)、Carbon(flatpickr)用填色([index.ts](https://github.com/flatpickr/flatpickr/blob/master/src/index.ts) `onMouseOver` → `startRange / inRange / endRange`)。**本 DS 選實線**:沿用單日 hover 圈的顏色與粗細,不新增第二種「暫定」表達(M23 DS 既有語言優先;user 2026-09-23 Q2 拍板〔UD-H22〕)。我們包的 react-day-picker 本身沒有預覽([range-mode 文件](https://daypicker.dev/selections/range-mode)只有 `range_start / range_middle / range_end`),所以由 DatePicker.Range 自算([來源](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/DatePicker/DatePicker.tsx#L20))。
+**世界級對照**(讀原始碼,2026-09-23):五家有區間選擇的元件庫都在停留時預覽區間,差別只在畫法:
+
+- **虛線框**:Ant Design v4,上下邊 + 兩端側邊([panel.less](https://github.com/ant-design/ant-design/blob/4.x-stable/components/date-picker/style/panel.less) `-range-hover*`,`border-top/bottom: dashed @picker-date-hover-range-border-color`);MUI X,1.2px([DateRangePickerDay.tsx](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangePickerDay/DateRangePickerDay.tsx) `previewStyles`)。
+- **與已選區間同色的淺色填**:Ant v5 現行([rc-picker PanelBody.tsx](https://github.com/react-component/picker/blob/master/src/PickerPanel/PanelBody.tsx) 把 `hoverRangeValue` 算成 `-in-range`);Polaris([Polaris Day.tsx](https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/DatePicker/components/Day/Day.tsx) `(inRange || inHoveringRange) && styles['Day-inRange']`)。
+- **填色**:Carbon(底層是 flatpickr,[來源](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/DatePicker/DatePicker.tsx#L20);[index.ts](https://github.com/flatpickr/flatpickr/blob/master/src/index.ts) `onMouseOver` → `startRange / inRange / endRange`)。
+
+**本 DS 選實線**:沿用單日 hover 圈的顏色與粗細,不新增第二種「暫定」表達(M23 DS 既有語言優先;user 2026-09-23 Q2 拍板〔UD-H22〕;Q2 回的是「照你建議」,原話逐字見 `../DatePicker/date-picker.spec.md`「區間預覽」來源總帳)。react-day-picker 本身沒有預覽([range-mode 文件](https://daypicker.dev/selections/range-mode)只有 `range_start / range_middle / range_end`),所以由 DatePicker.Range 自算。
 
 ## 日期格的命中區 = 可視形狀(2026-09-24 逐案裁定)
 
@@ -168,15 +175,14 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 ### 那條帶原本在解什麼 —— 以及為什麼那是表層解
 
-它解的是 user 2026-09-23 抓到的問題(從某日水平移動到隔日,藍色區間框線會閃動一下):
 停留日掛在 button 的 `mouseenter` / `mouseleave`(react-day-picker 只給這一層),
 而格與格之間的 4px(`border-spacing-1`)屬於 `<table>`、不屬於任何一天 ——
-指標經過縫時先 leave(整條框卸掉)再 enter(補回)。
+指標經過縫時先 leave(整條框卸掉)再 enter(補回),框就閃一下(user 2026-09-23 抓到)。
 
-**閃動的根因是「停留日在縫裡被清掉」,不是「縫裡沒有人收 enter」。** 幾何外擴改的是後者,是表層。
-根因層的解法就在當時那條註解自己引到的 MUI:**只在指標真的離開整張格陣時才清停留日**
-([DateRangeCalendar.tsx:479-486](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx) ——
-`rangePreviewDay` 的清除逐字掛在 `CalendarTransitionProps` 的 `onMouseLeave`,也就是**整個日曆容器**,不是每一天)。
+**閃動的根因是「停留日在縫裡被清掉」,不是「縫裡沒有人收 enter」。** 把命中區外擴改的是後者,是表層;
+根因層的解法是**只在指標真的離開整張格陣時才清停留日** —— MUI 同款:
+[DateRangeCalendar.tsx:479-486](https://github.com/mui/mui-x/blob/master/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx) 的
+`rangePreviewDay` 清除掛在 `CalendarTransitionProps` 的 `onMouseLeave`,也就是**整個日曆容器**,不是每一天。
 
 ### 現行機制(`date-grid.tsx`)
 
@@ -184,25 +190,21 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 2. `handleDayMouseLeave`:leave 事件的 `relatedTarget` 若落在同一張格陣的**縫或角**裡(`isGapOrCorner`),就**不轉發**給消費端;
    其餘一律照常轉發。
    - **縫**:在格陣裡、但既不在 `<td>` 也不在 `<th>` 上 —— border-spacing 的 4px 空白、表格最外圈,都屬於 `<table>` 自己。
-   - **角**(2026-09-26 補,D2):在某個**可點日子**的 `<td>` 裡、但不在它那顆圓(button)上。日期是 28px 的圓、放在 28×28 的方格裡,
-     圓外的四個角屬於 td、不屬於圓。先前只算縫、把角當成「已經離開」,指標只要沒走在格子正中線上就先清框再補回 ——
-     2026-09-26 實測(每步 1px,淺深色相同):偏上 1/4 格 6 步、貼上緣 2px 14 步、貼左緣 2px 14 步、斜穿四格交會處 12 步,
-     整條框(17 格)消失;走中線 0 步。09-24 的實測與閘都只走中線,所以沒抓到。
+   - **角**:在某個**可點日子**的 `<td>` 裡、但不在它那顆圓(button)上。日期是 28px 的圓、放在 28×28 的方格裡,
+     圓外的四個角屬於 td、不屬於圓;不算進來的話,指標只要沒走在格子正中線上,整條框就會先清掉再補回。
    - 不可點的日子(含它的角)、空白補位格、星期列、格陣之外:都不算,照常清掉。
    - 若整張 DateGrid 被放進別的表格的格子裡,`closest('td,th')` 會找到外面那一格;判斷一律以「那一格在不在本格陣裡」為準,不會把縫誤判成離開。
 3. `handleGridMouseOver`:補掉「穿過縫或角之後停在**不可點**的日子、空白補位格或星期列」那條路徑 ——
    disabled 的 button 收不到滑鼠事件、不會再有任何 day enter/leave,沒有這一段的話上一天的預覽框會留著
-   (`datepicker-range-preview.mjs`「順序不合(5/3 在開始日之前)不預覽」與「順序不合(5/13 在結束日之後)不預覽」那兩條斷言就是這樣紅的,2026-09-24 實測)。停在縫或角裡不動作(與第 2 條同一支判斷)。
-4. `handleGridMouseLeave`(2026-09-26 補,D1,待辦總帳 N54):補掉「**從縫或角直接離開格陣**」那條路徑 ——
+   (閘 `datepicker-range-preview.mjs`「順序不合(5/3 在開始日之前)不預覽」與「順序不合(5/13 在結束日之後)不預覽」)。停在縫或角裡不動作(與第 2 條同一支判斷)。
+4. `handleGridMouseLeave`:補掉「**從縫或角直接離開格陣**」那條路徑 ——
    指標離開最外圈那一天時落在縫或角裡,那次 leave 依第 2 條被吞(欠著);接著指標走出 `<table>`,已經沒有任何一天會再收到 leave、
-   也沒有 `td` / `th` 會收到 mouseover,預覽框就卡在上一天。實測(2026-09-26 前):從 6/13 每步 1px 往右,經過縫、月曆內距、浮層邊,
-   走到浮層外 20px,停 2 秒仍是 5/4→6/13;每步 1–4、8px 都卡住,6、12、20px 或一次跳出去才會清 —— 快慢決定了指標有沒有「停」在縫裡。
-   修法:格陣 `<table>` 掛 `onMouseLeave`,**只在有欠著的 leave 時**補送一次(一次跳出去那條路 day button 的 leave 已照常轉發,不重送)。
-   這是上面那句判準「只在指標真的離開整張格陣時才清」本來就要的,缺的只是實作:MUI X 同時掛了「容器 `onMouseLeave` 清除」
+   也沒有 `td` / `th` 會收到 mouseover,預覽框就卡在上一天。
+   做法:格陣 `<table>` 掛 `onMouseLeave`,**只在有欠著的 leave 時**補送一次(一次跳出去那條路 day button 的 leave 已照常轉發,不重送)。
+   MUI X 同樣掛了「容器 `onMouseLeave` 清除」
    ([DateRangeCalendar.tsx#L481-L486](https://github.com/mui/mui-x/blob/v9.14.0/packages/x-date-pickers-pro/src/DateRangeCalendar/DateRangeCalendar.tsx#L481-L486)
-   `onMouseLeave: () => setRangePreviewDay(null)`),2026-09-24 照 MUI 做「縫裡不清」時沒一起做這一半。
-   兩張月曆並排時每張各是一張格陣:兩張之間的空白算離開(`../DatePicker/date-picker.spec.md`「滑鼠離開**日期格區**」)。
-   縫與角裡照亮(維持上一天)不變;「偏離中線橫越時仍會閃」(D2)由第 2 條的「角」解決。
+   `onMouseLeave: () => setRangePreviewDay(null)`)。
+   兩張月曆並排時每張各是一張格陣:兩張之間的空白算離開(`../DatePicker/date-picker.spec.md`「區間預覽」)。
    閘:`scripts/gates/browser/datepicker-range-preview.mjs`「慢慢移出」段(`exit` 家族,含對照組;(c) 路線貼上緣 2px,先穿過角再出去)。
 5. `handleGridClick` / `handleGridPointerDown` / `handleGridMouseMove` / `handleDayFocus`(2026-09-26):框亮著時在縫或角裡點下去 = 點停留日,
    游標同為手形;`handleDayFocus` 只記「滑鼠停留之後,鍵盤又移了看得見的焦點」(最後一個輸入是鍵盤 → 縫與角不接點擊),不改任何焦點行為 ——
@@ -211,9 +213,8 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 錨點刻意用顯式屬性而不是 `closest('table')`:標籤名是「剛好成立的觀察量」,不是要保證的性質(M37);
 而且顯式屬性讓閘的對照組可以只用一行 `removeAttribute` 精準弄壞這個機制。
 
-⚠️ `AnchoredMonthGrid` **必須定義在 module 層**。第一版寫成 render 內的 inline 箭頭函式,
-每次 render 都是新的 component type → React 把整個格陣 unmount 再 mount → RDP 內部 effect 重設 state →
-`Maximum update depth exceeded`(React #185),storybook 整個 DatePicker range 故事白畫面。
+⚠️ `AnchoredMonthGrid` **必須定義在 module 層**:寫成 render 內的 inline 箭頭函式,每次 render 都是新的 component type →
+React 把整個格陣 unmount 再 mount → RDP 內部 effect 重設 state → `Maximum update depth exceeded`(React #185),整個畫面空白。
 
 ### 縫與角裡的點擊(2026-09-26)
 
@@ -231,12 +232,8 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 | 不可點的日子、空白補位格、星期列 | 清掉(見「現行機制」第 3 條) | 沒反應 | —— |
 
 **來源**:
-- 決定:待辦總帳(`governance/planning/2026-09-25-interaction-and-hover-remediation.md`)N54 建議 ①
-  「預覽亮著的任何位置、包括縫,點下去就得到正在預覽的值」(`:229`,AI 措辭);2026-09-26 同意批次 `:105` ——
-  「日期縫與角」列在 user 沒點名、依「其餘都照建議做嗎」的問法理解為照建議做的四項裡(總帳原文標為 AI 判讀、回報時明講);
-  實作的兩句「在縫或角裡點下去 = 確認正在預覽的那一天」「日期圓圈外的角滑過去不再閃」是 **AI 的措辭**,不是 user 原話。
-- 原則:user 2026-09-26(總帳 `:225`,逐字)「我滑到某個區塊但不是滑到文字上但文字卻變色了，此時表示產生了樣式變化，儘管沒滑到文字上，此時點擊也應該要有反應，我的意思是這樣」;
-  同意改寫原則見 `:65`(「1. 我同意」)。框亮著時,縫與角正是「滑過有變化」的位置。
+- 原則:user 2026-09-26(逐字)「我滑到某個區塊但不是滑到文字上但文字卻變色了，此時表示產生了樣式變化，儘管沒滑到文字上，此時點擊也應該要有反應，我的意思是這樣」。框亮著時,縫與角正是「滑過有變化」的位置。
+- 「在縫或角裡點下去 = 確認正在預覽的那一天」是 **AI 的措辭**,不是 user 原話:2026-09-26 的同意批次裡 user 沒點名這一項,依「其餘都照建議做嗎」的問法理解為照建議做(AI 判讀;待辦總帳 `governance/planning/2026-09-25-interaction-and-hover-remediation.md` N54)。
 
 **點到哪一天 = 框停在哪一天**:同一個角點下去得到哪一天,取決於指標是從哪一天移進來的(例:從 5/20 移進 5/21 的左上角 → 得到 5/20;
 React Aria 實測相同,R20 已指出 —— 它在「月曆裡、但不在按鈕上」放開一律確認正在預覽的區間,[`useRangeCalendar.ts#L80-L86`](https://github.com/adobe/react-spectrum/blob/4dd44e0f400636a87a9ad4390903e78c5ae6113c/packages/react-aria/src/calendar/useRangeCalendar.ts#L80-L86))。滑鼠甩得很快、中間幾天沒被取樣到時也一樣 —— 框停在哪一天,點下去就是哪一天,永遠是畫面上框著的那一個。
@@ -284,6 +281,7 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
   為什麼是 `--item-px`:這個浮層掛在欄位上,內容要跟 trigger 的文字落在同一條線 ——
   那正是 `--item-px` 預設取自 `--field-px` 的理由(`../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」)。
   `DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**,所以整個面板的邊是同一個來源。
+- **視窗窄於 640px(`sm`)時兩張月曆改上下排**【AI 推導】:‹ 仍在第一張、› 仍在最後一張,日期格大小不變(`date-grid.tsx#DATE_GRID_CLASSNAMES`)。三張以上同理,年月標題照舊置中。
 - **兩張月曆之間不設 gap**,距離由「各自的內距相加」自然形成(md 12 + 12 = **24**)。
   - **所以沒有、也不需要月間距 token** —— 少一個可以漂的東西。
   - **對稱是結構保證的**:單張與並排長得完全一樣,不靠任何人記得維護某個值。
@@ -295,9 +293,9 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
 - **最外圈的 border-spacing 必須抵銷**(`month_grid` 帶 `-m-1`)。
   `border-spacing` 的語意是「格與格之間 4px」,但 CSS **連最外圈也各給 4px** ——
   不抵銷的話日期格會落在 12 + 4 = 16,而 chevron 貼著 12,四邊對稱就破了。
-  這 4px **從來沒有人決定過**(2026-09-18 查 git 全史:原規格只說「四邊對稱 12px」),是 `border-separate` 的副作用。
+  這 4px 是 `border-separate` 的副作用,不是誰決定的間距。
   - **同 repo 早有正確先例**:`Carousel` 用每張投影片的 `pl-4` 當間距,容器就用 `-ml-4` 抵掉(`../Carousel/carousel.tsx` `CarouselContent`)。
-  - **上游也不外溢**:`react-day-picker` 自己是 `border-collapse: collapse`,其 457 行 `style.css` 裡 `border-spacing` 出現 **0 次**。
+  - **上游也不外溢**:`react-day-picker` 自己的 `style.css` 是 `border-collapse: collapse`,沒有 `border-spacing`。
   - **範圍軌道在列的頭尾要夾住**:range 的 `-2px` bridge 是用來跨過格間 4px 縫接鄰格,
     但列的第一格左邊、最後一格右邊沒有鄰格,不夾就會溢出內距(實測 2px)。
     夾在 `month_grid`(`[&_tr>td:first-child]:before:!left-0` / `last-child`)—— 實測 react-day-picker
@@ -309,7 +307,7 @@ Ant 整格是手形(上表 `#L364-L367`),與本節「點得到的縫與角是手
 - day cell 固定 `h-field-sm w-[var(--field-height-sm)]`(28px @ md / 32px @ lg)
 - week header 同寬,`h-field-sm`
 - **Cell 之間 gap = 4px(H + V)**:走 table-native `border-separate border-spacing-1`,不用 grid layout(grid 會 break border-spacing)
-- **Caption row alignment canonical**:上內距 `var(--field-px)` + `h-field-xs` + `mb-3`(md = 12 + 24 + 12 = 48px)—— 上內距是運算式不是 `pt-3`(2026-12-11 前這行寫 `pt-3`,實作 2026-09-18 起讀 `var(--field-px)`)
+- **Caption row alignment canonical**:上內距 `var(--field-px)` + `h-field-xs` + `mb-3`(md = 12 + 24 + 12 = 48px)—— 上內距是運算式,不是 `pt-3`
   - DateGrid month_caption + TimePickerSidePanel header **必走同樣 48px caption row 結構**
   - title text vertical center Y 一致 = 12 + 12 = 24px(from container top)
   - 兩邊的上內距讀同一個運算式 `var(--field-px)`(本節第一條「`DatePicker` 的 footer 與右側時間欄的上內距讀**同一個運算式**」;`TimePickerSidePanel` root 刻意 bottom = 0,見 date-picker.tsx docblock),不是兩個要手動同步的字面值
@@ -322,19 +320,31 @@ Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 
 
 **標頭排法(2026-12-04 D16;user「d16 照你建議ssot」)**:
 
-| 情況 | 排法 | 依據 |
+| 情況 | 排法 | 為什麼 |
 |---|---|---|
-| **單月**(DatePicker 單日 / 單月區間 / 有時間的區間、Calendar 的導覽小月曆) | 年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。`navLayout="after"`;兩顆包在 RDP 的 `Nav` 容器裡,容器 `role="none"`、不帶名稱(不新增地標;2026-12-04 前沒有地標) | MUI X 標題容器 `marginRight: 'auto'`、後接 `PickersArrowSwitcher`(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L57-L70>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L245-L255>);Fluent v9 年月鈕 `flexGrow: 1`、`textAlign: 'left'`,後接 `CalendarDayNavigationButtons`(<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/useCalendarDayStyles.styles.ts#L47-L63>、<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/CalendarDay.tsx#L63-L77>);react-day-picker v9.14.0「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」(<https://github.com/gpbl/react-day-picker/blob/v9.14.0/src/types/props.ts#L228-L241>)。兩顆之間 8 是 DS 自己的按鈕群微距(Calendar 工具列 `<nav>` 同值)【AI 推導】 |
-| **多月並排**(DatePicker 區間的兩張月曆) | **兩端各一顆(2026-12-04 定案;user「如果確認mui也是照妳建議的那樣，那就照你建議」,協調者查證條件成立:MUI X 區間標頭 `isPreviousHidden={monthIndex !== 0}`、`isNextHidden={monthIndex !== calendars - 1}`,<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>)**:‹ 在第一張左上、› 在最後一張右上、每張年月置中(`navLayout="around"`)。單月的排法不外推到多月(M8:跨類別外推是新主張),查證結果多月三家都是「兩端各一顆、年月置中」,沒有一家把兩顆收在最後一張右邊 | MUI X 多月標頭 `justifyContent: 'space-between'`、第一張只留 ‹、最後一張只留 ›(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L18-L25>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>);Polaris 標頭 `justify-content: space-between`、年月 `alignment="center"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/DatePicker.module.css#L140-L146>、<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/components/Month/Month.tsx#L161-L167>);rc-picker(Ant Design 的底層)第一張 `hideNext`、第二張 `hidePrev`(<https://github.com/react-component/picker/blob/b92dd5b71bfd2735d22950933b37ffce76bc8478/src/PickerInput/Popup/PopupPanel.tsx#L80-L101>),Ant Design 面板 `textAlign: 'center'`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L195-L201>) |
+| **單月**(DatePicker 單日 / 單月區間 / 有時間的區間、Calendar 的導覽小月曆) | 年月標題**靠左**(左緣 = 第一欄日期格左緣);‹ › **兩顆相鄰一起靠右**(右緣 = 最後一欄日期格右緣),兩顆之間 `gap-2`(8)。Tab 順序 = 看到的順序(標題 → ‹ → ›)。`navLayout="after"`;兩顆包在 RDP 的 `Nav` 容器裡,容器 `role="none"`、不帶名稱(不新增地標) | 三家同款(出處見下);兩顆之間 8 是 DS 自己的按鈕群微距(Calendar 工具列 `<nav>` 同值)【AI 推導】 |
+| **多月並排**(DatePicker 區間的兩張月曆) | **兩端各一顆**:‹ 在第一張左上、› 在最後一張右上、每張年月置中(`navLayout="around"`) | 多月三家都是「兩端各一顆、年月置中」,沒有一家把兩顆收在最後一張右邊,所以單月的排法不外推到多月(M8:跨類別外推是新主張)。user 2026-12-04「如果確認mui也是照妳建議的那樣，那就照你建議」,協調者查證條件成立([MUI X 區間標頭](https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84)) |
+
+單月的出處:
+
+- MUI X 標題容器 `marginRight: 'auto'`、後接 `PickersArrowSwitcher`(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L57-L70>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers/src/PickersCalendarHeader/PickersCalendarHeader.tsx#L245-L255>)
+- Fluent v9 年月鈕 `flexGrow: 1`、`textAlign: 'left'`,後接 `CalendarDayNavigationButtons`(<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/useCalendarDayStyles.styles.ts#L47-L63>、<https://github.com/microsoft/fluentui/blob/f46aa451a1c809eb3fd22a23437500d23c96abd7/packages/react-components/react-calendar-compat/library/src/components/CalendarDay/CalendarDay.tsx#L63-L77>)
+- react-day-picker v9.14.0「`after`: Displays the buttons after the caption. This ensures the tab order matches the visual order.」(<https://github.com/gpbl/react-day-picker/blob/v9.14.0/src/types/props.ts#L228-L241>)
+
+多月的出處:
+
+- MUI X 區間標頭 `isPreviousHidden={monthIndex !== 0}`、`isNextHidden={monthIndex !== calendars - 1}`(第一張只留 ‹、最後一張只留 ›),`justifyContent: 'space-between'`(<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L72-L84>、<https://github.com/mui/mui-x/blob/b0f636ad9f90d8ba4f4e9f3f1d15478db538e1f9/packages/x-date-pickers-pro/src/PickersRangeCalendarHeader/PickersRangeCalendarHeader.tsx#L18-L25>)
+- Polaris 標頭 `justify-content: space-between`、年月 `alignment="center"`(<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/DatePicker.module.css#L140-L146>、<https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DatePicker/components/Month/Month.tsx#L161-L167>)
+- rc-picker(Ant Design 的底層)第一張 `hideNext`、第二張 `hidePrev`(<https://github.com/react-component/picker/blob/b92dd5b71bfd2735d22950933b37ffce76bc8478/src/PickerInput/Popup/PopupPanel.tsx#L80-L101>),Ant Design 面板 `textAlign: 'center'`(<https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/style/panel.ts#L195-L201>)
 
 閘:`scripts/gates/browser/date-grid-header-invariant.mjs`(兩種密度量單月標題左緣 = 第一欄格左緣、‹ › 相鄰且右緣 = 最後一欄格右緣、Tab 順序 = 看到的順序;多月 ‹ 在第一張、› 在最後一張)。
 
-**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色;2026-12-01 起不透明,BL-141,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
+**Icon 顏色 = Button 預設 `text-foreground`(neutral-9 實色,`../../tokens/color/color.spec.md`「文字 / Icon 層級」)**,**對齊 DS 一致設計語言**(M23):
 - Icon-only Button 預設 = neutral-9(本 DS 既有 canonical)
 - `fg-muted`(45%)專屬 dismiss / inline action / placeholder(spec.md 既有定義)
 - chevron nav 是 functional navigation,不是 dismiss → 不該套 fg-muted 自開新 tier
 
-⚠️ RDP `PreviousMonthButton` override 必丟 `children`(RDP 把 `<Chevron>` 當 children 傳)否則 double svg(2026-05-03 v8 抓到 bug)。
+⚠️ RDP `PreviousMonthButton` override 必丟 `children`(RDP 把 `<Chevron>` 當 children 傳),否則 double svg。
 
 ## Weekday header canonical(2026-05-03 v9)
 
@@ -342,21 +352,21 @@ Prev/Next chevron 用 `<Button variant="text" size="xs" iconOnly>`(DS primitive 
 
 ## Range track canonical(2026-05-03 v8)
 
-Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸與結束：
-- `range_start` / `range_end` cell pseudo:左 / 右半圓 stadium,向 middle 側外擴 2px bridge gap(class 細節見 tsx `range_start` / `range_end`)
-- `range_middle` cell pseudo:滿 cell 高矩形、左右各外擴 2px,無 rounding(class 細節見 tsx)
+Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸與結束(class 細節見 tsx `range_start` / `range_middle` / `range_end`):
+- **高度 = button = 整格高**,跟 selected 圓一致,不留 2px「fat」邊;底色 `bg-neutral-selected`(semantic = neutral-2),對齊 TimePicker 選中項目樣式
+- `range_start` / `range_end` cell pseudo:左 / 右半圓 stadium,圓弧半徑 = button 半徑(兩者不同就會錯位),向 middle 側外擴 2px 跨過格間的縫
+- `range_middle` cell pseudo:矩形、左右各外擴 2px,無 rounding;button 透明,露出 track
 - pseudo 蓋全 cell + bridge 4px gap → button 圓的 corner triangle 看到 pseudo bg(對齊 button 圓的左/右半弧,無「凸出」)
-- `bg-neutral-selected`(semantic = neutral-2)— 對齊 TimePicker 選中項目樣式
 
 ---
 
 ## 週起始日(2026-11-24)
 
-**規則**:有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR —— 先 `Intl.Locale` 的 `getWeekInfo()`(舊版瀏覽器是 `weekInfo` 屬性),執行環境沒有週資料就查 DS 內建的同一份 CLDR 表;語系代碼帶 `-u-fw-mon` 這類擴充也認。沒傳 `locale` 時用 DS 日期元件共用的預設語系 zh-TW(`DEFAULT_DATE_LOCALE`,CLDR 週日;見下方「語系」。2026-12-04 前跟 react-day-picker 的預設 en-US,同為週日)。唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`;DatePicker(`../DatePicker/date-picker.spec.md`「週起始日」)與 DataTable「本週 / 上週 / 下週」篩選(`../DataTable/filter-operators.spec.md`「8. 邊界案例」)讀同一支,本段是這條規則的規格住處。
+**規則**:有傳 `weekStartsOn`(0 = 週日 … 6 = 週六)就用;沒傳時拿 `locale` 的語系代碼(語系字串本身,或 date-fns 語系物件的 `code`)問 CLDR —— 先 `Intl.Locale` 的 `getWeekInfo()`(舊版瀏覽器是 `weekInfo` 屬性),執行環境沒有週資料就查 DS 內建的同一份 CLDR 表;語系代碼帶 `-u-fw-mon` 這類擴充也認。沒傳 `locale` 時用 DS 日期元件共用的預設語系 zh-TW(`DEFAULT_DATE_LOCALE`,CLDR 週日;見下方「語系」)。唯一實作 `../../lib/date-locale.ts` `resolveWeekStartsOn`;DatePicker(`../DatePicker/date-picker.spec.md`「週起始日」)與 DataTable「本週 / 上週 / 下週」篩選(`../DataTable/filter-operators.spec.md`「8. 邊界案例」)讀同一支,本段是這條規則的規格住處。
 
-**不讀 date-fns 語系物件裡的 `weekStartsOn`**:date-fns 4.1.0 的 zh-TW 語系物件寫的是週一(`weekStartsOn: 1`,https://unpkg.com/date-fns@4.1.0/locale/zh-TW.js),CLDR 的台灣是週日(Node 24.14.0 / ICU 78.2 / CLDR 48.0 實測 `new Intl.Locale('zh-TW').getWeekInfo().firstDay` = 7)。同一個語系有兩個來源、答案相反,全 DS 以 CLDR 為準。2026-11-24 前 DateGrid 照 react-day-picker 預設讀物件裡的值,傳 `locale={zhTW}` 沒傳週起始日的月曆是週一起,之後是週日起。
+**不讀 date-fns 語系物件裡的 `weekStartsOn`**:date-fns 4.1.0 的 zh-TW 語系物件寫的是週一(`weekStartsOn: 1`,https://unpkg.com/date-fns@4.1.0/locale/zh-TW.js),CLDR 的台灣是週日(Node 24.14.0 / ICU 78.2 / CLDR 48.0 實測 `new Intl.Locale('zh-TW').getWeekInfo().firstDay` = 7)。同一個語系有兩個來源、答案相反,全 DS 以 CLDR 為準。
 
-**依據**:user 2026-11-24 先問「你確定中文語系的起始通常預設都是週日？世界級的設計是這樣？」,看過 CLDR 實測後選「跟語系的 CLDR (Recommended)」(選項為 AI 擬);決策總帳更正 #2「全 DS 以 Intl(CLDR)為準」(AI 判定,後由 WS(定) user 選「跟語系的 CLDR (Recommended)」確認)。
+**依據**:user 2026-11-24 看過 CLDR 實測後選「跟語系的 CLDR (Recommended)」(選項為 AI 擬;先前的問句在 Calendar 決策總帳 WS(定) 那一列)。
 
 **世界級同一套(元件參數優先,沒給才由語系經 CLDR 推)**:React Aria 先 `getWeekInfo()`、再看 `-fw-` 擴充、最後查 CLDR 表(https://github.com/adobe/react-spectrum/blob/main/packages/@internationalized/date/src/queries.ts),Calendar 的 `firstDayOfWeek` 覆寫語系推出的預設(https://react-aria.adobe.com/Calendar)。Atlassian 的 `weekStartDay` 沒給才從 locale 推(https://atlassian.design/components/calendar/code),不支援 `getWeekInfo` 時用內建 CLDR 48 例外表(https://unpkg.com/@atlaskit/locale@5.5.0/dist/es2019/internal/localization-provider/get-week-info.js)。MUI X Scheduler 先 `getWeekInfo()`、瀏覽器不支援時改用地區週資料、支援 `-u-fw-mon`(https://mui.com/x/react-scheduler/event-calendar/localization/)。
 
@@ -372,9 +382,9 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 |---|---|
 | date-fns 語系物件 | 交給 react-day-picker 照物件排(現況不變) |
 | 語系字串(或沒傳),語言不是英文 | `Intl.DateTimeFormat` 照語系寫:標題 `{ month: 'long', year: 'numeric' }`(react-day-picker 自己對年在前語系用的同一組選項,`node_modules/react-day-picker/dist/esm/classes/DateLib.js` `formatMonthYear`)、星期 `{ weekday: 'narrow' }`、月份下拉 `{ month: 'long' }`。zh-TW =「2026年8月」「日 一 二 三 四 五 六」(與傳 date-fns zhTW 物件畫出來的星期列同一組字) |
-| 語系字串,語言是英文(en-US / en-GB …) | 照 react-day-picker 內建英文(「August 2026」「Su Mo …」),與 2026-12-04 前相同 |
+| 語系字串,語言是英文(en-US / en-GB …) | 照 react-day-picker 內建英文(「August 2026」「Su Mo …」) |
 
-年份下拉照舊只寫數字。consumer 傳的 `formatters` 逐鍵勝過上表。**為什麼改**:DatePicker 的 `locale` 是語系字串,2026-12-04 前沒交給 DateGrid,選單裡的日曆不論語系一律英文,與預設 zh-TW 不符(BL-182 前置)。唯一實作 `date-grid.tsx` `gridTextFormattersFor`;閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-TEXT-*(畫出來的字)+ `scripts/tests/test-week-start.mjs`(DatePicker 每個 `<DateGrid` 都帶 `locale`)。
+年份下拉照舊只寫數字。consumer 傳的 `formatters` 逐鍵勝過上表。**為什麼字串要由 DS 自己排**:react-day-picker 只認 date-fns 語系物件,字串不處理的話,選單裡的日曆不論語系一律英文,與預設 zh-TW 不符。唯一實作 `date-grid.tsx` `gridTextFormattersFor`;閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-TEXT-*(畫出來的字)+ `scripts/tests/test-week-start.mjs`(DatePicker 每個 `<DateGrid` 都帶 `locale`)。
 
 ---
 
@@ -383,7 +393,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 - ❌ **不改視覺 token 為硬色值**(`bg-primary` 必須來自 semantic,不可 `bg-blue-500`)
 - ❌ **不用 `.rdp-*` 原生 class 直接樣式化**(繞過本元件 classNames prop 會跨版本斷掉)
 - ❌ **不自包 Popover**(DateGrid 是 inline primitive;需要浮層由 consumer 包 Popover,見 DatePicker)
-- ❌ **不混用其他 calendar library**(若 DateRange / DateTime 需求出現,擴充本元件 `mode="range"` 或新 prop,不引第二套)
+- ❌ **不混用其他 calendar library**(區間與日期加時間都用 DatePicker,不引第二套)
 - ❌ **Consumer 不可外加 padding wrapper**(canonical 2026-05-02)— DateGrid 的內距自帶在**每一張月曆**上(2026-09-18 從根搬過去,見上方 Spacing canonical);`<div className="p-2"><DateGrid /></div>` 會造成 popover edge → 第一個 day cell 雙重 padding(8 + 12 = 20px),違反 mindset #2「優先消費既有 SSOT」。直接放 `<DateGrid />` 在 Popover/parent 內即可。Hook `check_pattern_invariants.sh` C.3(P0 BLOCK,PRIMITIVES_REGEX 含 DateGrid)機械攔截
 
 ---
@@ -393,11 +403,16 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 react-day-picker 自動處理(版本 = `packages/design-system/package.json` 的 `react-day-picker`):
 - **鍵盤**：ArrowLeft/Right 切日,ArrowUp/Down 切週,Shift+ArrowLeft/Right 切月、Shift+ArrowUp/Down 切年,PageUp/Down 切月、Shift+PageUp/Down 切年,Home/End 切週首尾
 - **ARIA**：`role="grid"` + 日格 `role="gridcell" aria-selected`
-- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 什麼時候傳它(不能打字一律傳;可打字只在鍵盤 `↓` 打開時傳)由全欄位家族的規則決定(2026-12-09),住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
-- **顯示的月份被換掉時,焦點不掉出月曆**(0.1.0-beta.163 起,react-day-picker 10 `useFocus` 的 effect:`node_modules/react-day-picker/dist/esm/useFocus.js`):某一天有焦點時,顯示的月份被外部換掉(例:Calendar 導覽小月曆點了鄰月的日子,`month` 跟著換),焦點移到新月份的焦點目標日 —— 上次有焦點的那天 → 選中的那天 → 今天 → 第一個可點的日子(只算本月、可點的格;`dist/esm/helpers/calculateFocusTarget.js`)。163 之前焦點落到 `<body>`,鍵盤使用者下一次 Tab 從頁首重來。滑鼠點的不畫焦點框、鍵盤按的畫(瀏覽器 `:focus-visible` 判定,DS 焦點框照下方「DS 自訂部分」)
-- **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)
+- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 的面板不傳它,由面板打開的事件把焦點放到同一天(放在 Dialog / Sheet 裡才不會被外層拉走,2026-12-25);什麼時候進日期格由全欄位家族的規則決定(2026-12-09),住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
+- **按 ‹ › 換月,焦點留在按的那一顆**(可以連續按):`components` 收到的元件一律定義在模組層,寫在 render 裡每次重畫都會被卸載重建、焦點掉到 `<body>`
+- **顯示的月份被換掉時,焦點不掉出月曆**(react-day-picker 10 `useFocus` 的 effect:`node_modules/react-day-picker/dist/esm/useFocus.js`):某一天有焦點時,顯示的月份被外部換掉(例:Calendar 導覽小月曆點了鄰月的日子,`month` 跟著換),焦點移到新月份的焦點目標日 —— 上次有焦點的那天 → 選中的那天 → 今天 → 第一個可點的日子(只算本月、可點的格;`dist/esm/helpers/calculateFocusTarget.js`)。滑鼠點的不畫焦點框、鍵盤按的畫(瀏覽器 `:focus-visible` 判定,DS 焦點框照下方「DS 自訂部分」)
+- **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)。根節點的 `lang` = 同一個語系代碼(沒傳 = zh-TW;consumer 傳 `lang` 勝過)
 
-**DS 自訂部分**:day button 的焦點框由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式);SR 文案經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中,對齊 2026-07-04 全庫 SR label 中文 canonical),consumer 傳 `labels` 可逐鍵覆寫(i18n),不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道);DS 自己的字(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`,0.1.0-beta.158 起;預設字與先前寫死的相同),`labels` 的整支函式照舊勝過它。讀屏名稱裡的**日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」,與 2026-12-01 前寫死的相同);2026-12-01 前固定 zh-TW,傳英文語系時畫面英文、讀屏仍念中文日期(閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)。其餘 consumer 無需額外處理,保留 react-day-picker API 即可。
+**DS 自訂部分**(其餘 consumer 無需額外處理,保留 react-day-picker API 即可):
+- **焦點框**:day button 由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式)
+- **讀屏文案**:經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中),consumer 傳 `labels` 可逐鍵覆寫(i18n);不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道)
+- **DS 自己的字**(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`);`labels` 的整支函式照舊勝過它
+- **讀屏名稱裡的日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」)(閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)
 
 ---
 
@@ -419,7 +434,7 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 
 - **Disabled day**:`disabled` prop 走 react-day-picker matcher;disabled cell 視覺 `text-fg-disabled`(M24)、`cursor-not-allowed`、click 不觸發 onSelect、鍵盤導覽自動 skip。
 - **Loading(server-rendered grid)**:DateGrid 為 sync render(date math 在 client),非 async surface。consumer 若需 async disabled-dates fetch(如後端 holiday list),應先 disable trigger 直到 fetch 完成,DateGrid 開啟後立即 ready。
-- **Empty(全 disabled days)**:極端場景(所有日期都被 disabled matcher 命中),DateGrid 渲完整 grid 但全部 cell 為 disabled state,鍵盤焦點停留無導覽目標(react-day-picker v9 內建)。Enter / Space 在 disabled cell 上無動作不報錯(RDP DayButton 對 disabled day 渲染 native `disabled`,focus target 時改掛 `aria-disabled`),Tab 走 roving tabIndex 整個 grid 只停一格。
+- **Empty(全 disabled days)**:極端場景(所有日期都被 disabled matcher 命中),DateGrid 渲完整 grid 但全部 cell 為 disabled state,鍵盤焦點停留無導覽目標(react-day-picker 內建)。Enter / Space 在 disabled cell 上無動作不報錯(RDP DayButton 對 disabled day 渲染 native `disabled`,focus target 時改掛 `aria-disabled`),Tab 走 roving tabIndex 整個 grid 只停一格。
 - **Dark mode**:走 semantic token(primary / neutral / fg-muted)自動 adapt。
 - **Density**:DateGrid day cell 走 `h-field-sm w-[var(--field-height-sm)]`,**隨 density 縮放**(md = 28×28 / lg = 32×32,token `--field-height-sm` 在 `[data-density="lg"]` override 為 `2rem`),跟 popup 內 Input / Button 等 field 家族一起放大保持比例(見上方「Spacing canonical」day cell 那條與「為什麼用 `h-field-sm`」)。grid 寬度為 intrinsic(7 × cell + 4px gap + 每張月曆的左右內距),lg 下整體變寬;DateGrid 無內部 overflow / responsive 縮排機制,容器(Popover / parent)以內容寬呈現。
 
@@ -430,6 +445,7 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 - `../DatePicker/date-picker.spec.md` — **本元件 consumer**:DatePicker 消費 DateGrid 作為選日 popup
 - `../../tokens/color/color.spec.md` — semantic token 來源（primary / neutral / fg-muted 等）
 - react-day-picker 官方文件 — `https://react-day-picker.js.org`
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/date-grid.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
@@ -437,7 +453,5 @@ DateGrid 本元件是**對 `react-day-picker` 的 `<DayPicker>` 元件薄包裝*
 
 - `calendar-parts.spec.md`
 - `calendar.spec.md`
-- `data-table.spec.md`
 - `date-picker.spec.md`
-- `filter-operators.spec.md`
-- `sidebar.spec.md`
+- `overlay-surface.spec.md`

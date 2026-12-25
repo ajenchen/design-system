@@ -14,6 +14,10 @@ Node.js version source: CI `setup-node`, the dev container image, and `scripts/c
 Netlify is pinned in its UI as the template README says). Session-start hooks never install or repair
 dependencies.
 
+If `npm run setup:all` stops on an advisory published after your release, follow the template
+`docs/04-ds-upgrade.md`, "Releases that setup no longer accepts" (the only description, including which
+advisories from 0.1.0-beta.168 on print `GOV-CONSUMER-RELEASE-ADVISORY` and let setup complete).
+
 On Claude Code on the web and Codex Cloud, use the Setup script in the template README ("Local,
 cloud, and container setup"; Codex Cloud also as its maintenance script). That section is the only
 description of it (it runs the managed `scripts/cloud-setup.sh`: exact `scripts/.node-version` Node.js,
@@ -46,9 +50,7 @@ compared; README "Company npm registry mirror"). From 0.1.0-beta.164 the same ke
 `sync-all` then reads neither GitHub nor Sigstore and accepts the two design-system packages by npm's
 registry signature against npm public keys shipped in the design-system scripts (receipt lane
 `npm-registry-signature`); a network that reaches only `https://registry.npmjs.org/` declares it by
-naming that registry with `"closedNetwork": true`. A repository on 0.1.0-beta.163 or earlier makes its
-next upgrade (to 0.1.0-beta.165 from 0.1.0-beta.163; 0.1.0-beta.164 is withdrawn) where GitHub and Sigstore
-are reachable (docs/04-ds-upgrade.md).
+naming that registry with `"closedNetwork": true`.
 Without the file the official registry is used and nothing changes.
 
 On Claude Code on the web the registry signature audit (`audit signatures`) also reaches the
@@ -65,14 +67,16 @@ protection, apps, secrets, and required checks are activated.
 The locked execution contract requires Node.js 22.13.0 or newer, Bash, Git, `jq`, and Python 3.
 Native Windows is unsupported; use the committed Linux devcontainer or WSL2. The host npm only
 launches the setup script and may be npm 10 or newer. All authoritative npm operations use the
-independently downloaded and lock-verified exact npm 11.19.0 runtime. Unsupported or incomplete
+independently downloaded and lock-verified exact npm 11.21.3 runtime. Unsupported or incomplete
 hosts fail before dependency installation or repository mutation.
 
 ## Provider-neutral behavior
 
 `AGENTS.md` is the shared instruction authority. Claude, Codex, and future registered providers
 receive generated projections of the same instructions, hooks, skills, and independent-review
-contract. Provider-native hooks accelerate feedback but do not grant authority. A missing provider
+contract. Provider-native hooks accelerate feedback but do not grant authority. Hooks also start when the
+agent works in a subfolder of the project, and relative file names are judged from that folder; when no
+checker is found, the hook says so in plain words instead of staying silent. A missing provider
 event falls back to the exact hooks-off checker and protected CI; an unregistered provider remains
 fail-closed instead of inventing a local policy surface.
 
@@ -135,10 +139,11 @@ builds with, whether each class in the product code produces a style (`GOV-UNDEF
 - Fix: use a token the design system defines (colors:
   `node_modules/@qijenchen/design-system/src/tokens/color/color.spec.md`, the "Tailwind utility 一覽"
   list of `semantic.css`; type sizes: `src/tokens/typography/typography.spec.md`), or define the class
-  in the app's CSS entry. There is no exemption marker. A finding that already existed when you
-  upgraded can be recorded as content debt like any other content finding (see "Recorded content
-  debt"; it shows up as hook `undefined-tailwind-utility`, event `governance:check`): it stays
-  reported, a new one still blocks, and a fixed one must be pruned.
+  in the app's CSS entry. There is no exemption marker, and the finding cannot be recorded as content
+  debt: a class without a style never does anything. The one case that does not block again is a class
+  already recorded in the same file by the token registry check (for example the shadcn alias
+  `bg-popover`): it is the same debt, reported once. Entries of this check recorded by
+  0.1.0-beta.162 to 0.1.0-beta.167 count as fixed; `npm run governance:debt -- --prune` removes them.
 - The check loads `typescript` (a dependency of `@qijenchen/design-system`) and the product's own
   Tailwind v4 compiler (`tailwindcss` with `@tailwindcss/vite` or `@tailwindcss/postcss`) from the
   repository, after the locked install. If either cannot load, or an entry does not build, it blocks
@@ -215,8 +220,8 @@ they are not hidden prerequisites for the standard release path.
 `governance/content-debt-baseline.json` is product-owned; its schema is the upstream-managed
 `governance/schemas/content-debt-baseline.schema.json`. The installed checker reads it in
 `setup:all`, `governance:check`, and `Verify consumer`: recorded findings do not block, findings the
-hooks (and the check for classes that produce no style) did not report when the baseline was recorded
-block (by file, rule, hook, and reported finding line), recorded findings that no longer occur block until
+hooks did not report when the baseline was recorded
+block, recorded findings that no longer occur block until
 `npm run governance:debt -- --prune` removes them (the baseline only shrinks), and a hand edit fails
 `entriesSha256` (`GOV-CONTENT-DEBT-001`; restore it from Git, or rebuild it from scratch with
 `--record`, which does not keep the old registrations). It grows only through
@@ -232,11 +237,30 @@ is exactly what `--record` registers. Without the file every content finding blo
 debt; it is not a content-compliance claim. Creating and shrinking it: `docs/01-first-time-setup.md`
 and `docs/04-ds-upgrade.md`.
 
+A finding is matched by file, hook, the rule the hook states, and the source line or place it quotes;
+line numbers do not count. The fixed guidance the hook prints around it (how to fix it, where the spec
+is) is not part of the match, so an upgrade that rewords a hook leaves recorded files alone; the next
+`npm run governance:debt -- --prune` rewrites the recorded text and keeps each registration. A rule
+that is replaced by a different one, or a hook that starts to report more places, blocks as new.
+
 ## Recorded a11y debt
 
 `governance/a11y-debt-baseline.json` is product-owned (the template ships it empty; a missing file is the
 same as an empty one). `npm run audit:a11y` (in `Verify consumer`) reads it: each entry is one web app
-× one axe rule × the number of violating nodes. A recorded count does not block; a rule that is not
+× one axe rule (or one DS UI-geometry rule, `ui-geometry-<rule>`, measured at 1440 and 1024 px wide; `ui-geometry-text-cut` = one-line text that is cut off and shows
+no full text on hover, `ui-geometry-text-spill` = text drawn outside its own box or past the page edge; or `third-party-notices`: a Vite app that bundles the DS without a valid
+`dist/THIRD_PARTY_NOTICES.txt`) × the
+number of violating nodes. The two `ui-geometry-text-*` rules record places, not counts, because
+how many rows are cut depends on the fonts of the machine that measures: the rule name ends in a code
+for the place (`ui-geometry-text-cut--3030a1d3`). Rows built from the same markup are one place: every row
+of a list, and another list on the page built the same way. A list with other markup, another kind of line
+in the row or another table column is another place, and recording one never covers another.
+Once text at a recorded place is no longer cut, the audit blocks until `--prune` removes that entry; a
+place that merely fits with this machine's fonts stays recorded. `--record` writes only the places cut on
+this machine: when CI's wider fonts cut one more, fix it, or record it where those fonts are installed. New
+markup around a place gives it a new code: prune the old entry and record the new one with the same reason.
+For every other rule: a recorded
+count does not block; a rule that is not
 recorded, or more nodes than recorded, blocks; fewer nodes than recorded passes and prints the entries to
 shrink with `npm run audit:a11y -- --prune` (the list only shrinks). An app that could not be measured
 (`INSTRUMENT-FAIL`) blocks whatever the list says, and `--record` / `--prune` refuse to write after an
@@ -254,8 +278,8 @@ reason, blocks; restore the file from Git and use the commands. A green run with
 `npm run audit:a11y` also collects the design system's dev warnings. The DS runs its dev checks only in
 non-production builds (a production build carries none of the checks, messages or code registry), so for
 each web app the audit makes one more build in development mode (`NODE_ENV=development vite build`, with the
-app's own Vite and config, into a temporary folder) and opens that build's entry page with its collector on
-the page; axe still measures `apps/*/dist`, the production build users get. Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
+app's own Vite and config, into a temporary folder) and opens that build's entry page, plus each page in
+`apps/<app>/audit-pages.json`, with its collector on the page; axe still measures `apps/*/dist`, the production build users get. Every warning carries a code registered in the DS (`@qijenchen/design-system/dist/lib/dev-warnings.js`;
 rules in the DS `src/lib/README.md` "dev-warnings.ts"). A **misuse** warning blocks and cannot be claimed:
 change the code that triggers it. A **tradeoff** warning (a legal choice with a consequence, for example
 `datatable/middle-row-height-varies`: an explicit `verticalAlign="middle"` table whose rows differ in height)
@@ -284,19 +308,66 @@ place itself without waiting for DS approval:
   comment on that line (or the line directly above), e.g. `// @<rule>-ok: <reason>` or
   `{/* @<rule>-allow: <reason> */}`. An environment-variable bypass only works at write time; CI never
   sees it, so the committed marker is the only exemption CI accepts.
+- A marker exempts one place: its own line, or, when nothing else is on its line, the next line of code (a tag or
+  template string that starts there counts to its end). It never exempts the file: a marker at the top of a file
+  covers only the line under it, and each further place needs its own. Three rules judge a whole block
+  (`@section-header-ok`, `@handcraft-table-ok`, `@two-pane-dialog-ok`): their marker covers the element it sits on, up to
+  its closing tag. `@form-validation-ok` for a hand-written error state goes on the line that declares the state.
 - An empty reason (only the colon, or only a comment closer after it) still blocks.
+- The marker counts only right after the comment opener (`//`, `/*`, `{/*`, `<!--`, `#`), at the start of a
+  line inside a block comment, or right after another marker there. A marker name mentioned in comment
+  prose or inside a string neither exempts the line nor uses up the quota.
 - Within the quota (fewer than 3 marker kinds and fewer than 5 markers per file, at most 10 per
   `apps/<name>` or registered `packages/<name>`) any reasoned marker passes. Past the quota each marker needs a reason specific to its
   line: at least 10 characters and not repeated within the same content.
 - Every `governance:check` run lists the exemptions: the text report prints how many times each marker
   occurs, and `--json` carries every entry (file, line, marker, reason) in `evidence.exemptions`. The DS
-  reviews these lists periodically and turns recurring reasons into spec cases.
+  reads the receipts products send back (`docs/04-ds-upgrade.md`, Report the checks back to the design
+  system) and turns recurring reasons into spec cases.
+
+## Accounting for an upgrade
+
+Every required change in the design-system change ledger (`changes` in `ds-changes.json`) needs an outcome in the
+product: changed, not applicable with the reason, or a backlog row. An upgrade is finished when each one has it.
+After `npm run ds:migrate -- upgrade`, `typecheck`, `lint:imports`, and `build`, run:
+
+```text
+npm run ds:migrate -- account --root . [--from <old-version>] [--report account.md]
+```
+
+- It looks at the whole product. Only a look at everything can say that something is not used, so with `--source` (a
+  preview of some paths) the report names the paths it looked at and the rest, lists what it did not find as not finished
+  instead of not applicable, leaves the record alone, and exits 1.
+- It covers every version crossed, in one list. `--from` is needed the first time when the version bump is already
+  committed; later runs continue from the previous record, and entries left unanswered by an earlier upgrade stay on the list.
+- It answers what a machine can: `clear` = the product does not use it (no use found, or nothing it names is imported)
+  or the entry says nothing needs to change; `checked` = `typecheck`, `governance:check`, `lint:imports`, or
+  `audit:a11y` fails while the old form remains, so a green run is the proof. The report prints the reason for each.
+  Anything it cannot tell is asked, never assumed.
+- The rest it writes to `dsUpgrade.entries` in `governance/backlog/items.json` as `pending`, with the files to look at in
+  the report. Answer each one there, then run the command again:
+  `{ "id": "…", "outcome": "changed", "note": "<commit, PR, or file>" }`,
+  `{ "id": "…", "outcome": "not-applicable", "note": "<why>" }`, or
+  `{ "id": "…", "outcome": "backlog", "item": "TASK-12" }` (a row in `items`).
+- Exit code 1 means entries are still unanswered: the upgrade is not finished. Exit code 0 means it is. Commit the record in the upgrade PR.
+- `dsUpgrade` is `{ from, to, entries, auto: { clear, checked } }` and holds the latest upgrade only; Git keeps earlier ones.
+- `governance:check` reads the record and blocks: `GOV-DS-UPGRADE-001` when an entry has no valid answer,
+  `GOV-DS-UPGRADE-002` when the installed version is newer than the record, or an upgrade in Git history has no record. A
+  repository that never upgraded, a rollback to an older version, and a repository whose code is still exactly the product
+  template the installed version ships (the template repository itself) have nothing to account for. Before
+  there is a record, the check reads the version before the upgrade from Git. A checkout that cannot show it (the shallow
+  checkout in CI) passes, and the output says that the upgrade record was not checked, so run the check locally for the
+  first upgrade; once there is a record, CI blocks too. A record with the wrong shape blocks as `GOV-BACKLOG-001`.
+- `npm run setup:all` runs the same check, and removes the `node_modules` it installed when the check blocks. The `account`
+  command lives in there, so on a new machine or a branch pushed by the upgrade workflow, run
+  `npm ci --legacy-peer-deps --ignore-scripts` first, then `account`, then `npm run setup:all`.
 
 ## Backlog and handoff
 
 `governance/backlog/items.json` is product-owned and is the one home for this repository's open work:
 requests, decisions, bugs, and everything waiting on the design system. The template ships it empty; a
-missing file is the same as an empty one, and `governance/backlog/` holds only this file. Handoff
+missing file is the same as an empty one, and `governance/backlog/` holds only this file. Its optional top-level
+`dsUpgrade` is the record described in "Accounting for an upgrade" above. Handoff
 folders, planning documents, specs, and code comments never keep a second list; they cite the row id
 (for example `TASK-12`). Update the row in the same PR as the work: finished → `done` with `doneRef`
 (the commit or PR), not doing it → `dropped` with `droppedReason`, partly done → rewrite the title and
@@ -338,19 +409,30 @@ What counts as a publish and as "before", what the verification covers, and wher
 
 ## Verification boundary
 
-Use `npm run governance:check -- --hooks-off` before a PR. A local or cloud run proves deterministic
+Use `npm run verify:consumer` before a PR: it runs `governance:check` and the rest of the `Verify consumer`
+checks (typecheck, lint:imports, build, audit:a11y), listed only in that `package.json` script, which
+`audit.yml`, `.gitlab-ci.yml`, and the pre-push hook written by `setup:all` call. Without GitHub, the
+pre-push hook is the gate before a push (`git push --no-verify` skips it once and `governance:check` lists
+the pushed commit as `GOV-PRE-PUSH-001`), and a closed network without a declared Playwright browser
+mirror is listed as `GOV-A11Y-COVERAGE-001` (the browser accessibility measurement runs nowhere); both are
+warnings, not failures (docs/01-first-time-setup.md "Without GitHub"). In that declared closed network,
+`audit:a11y` without a browser prints one `沒量到:` line naming the declaration, checks only the four rules
+that need no browser, and does not fail the chain for the missing browser; every other check still fails on
+errors, and without the declaration a missing browser fails (`INSTRUMENT-FAIL`). A local or cloud run proves deterministic
 repository conformance on that host; it does not by itself prove external GitHub protection or
 provider-runtime certification. Those claims require current target-bound evidence and independent
 external readback.
 
 The check replays every shipped hook over every product source file. Replays run in parallel
-(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count minus one) and results are
+(`--replay-concurrency <1–64>`, default the smaller of 8 and the CPU count, at least 2) and results are
 read in file-then-hook order, so the report is byte-identical for every value. Each replayed hook
 declares the file extensions it reads (`# @replay-path-suffixes:`, followed on the next line by the
 hook's own early exit for every other extension), and the check starts a hook only for files with a
-declared extension; `evidence.staticReplay.prefilteredPairs` counts the skipped pairs. Within one run
+declared extension. A hook whose rule can only fire on certain words also declares them
+(`# @replay-content-any:`, same next-line rule), and files without any of them are skipped too;
+`evidence.staticReplay.prefilteredPairs` counts all skipped pairs. Within one run
 the per-app escape-marker count is computed once and shared by the replays (a private directory that
-the check creates and removes). `--replay-reference` turns both off and replays every file with every
+the check creates and removes). `--replay-reference` turns all of this off and replays every file with every
 hook, as before 2026-12-04; the diagnostics are the same either way. A build output nested
 below a protected root (for example `apps/<name>/<sub-project>/dist`, under one of the output names the
 checker lists) is not product source only when Git lists that whole directory as untracked and

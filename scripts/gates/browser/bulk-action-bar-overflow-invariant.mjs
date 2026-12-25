@@ -1,0 +1,634 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
+ * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
+ * @gate-contract
+ *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
+ *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
+ *        fit-<寬>-<顆數>   看得見的控件右緣都在列的內容區裡、中心點按得到、「已選 N 項」一行、整頁沒有橫向捲動;
+ *        steps-<寬>-<顆數> 收起的 = 從最後一顆起的 k 顆,k = 本檔用 1280 量到的各顆寬算出「放得下的最少收法」(不多收、不少收);k = 0 時沒有「⋯」;
+ *        menu        390 開「⋯」:選單項 = 收起的動作(同先後),停用的那一項停用;
+ *        press       按選單項 = 產品那顆按鈕的 onClick 收到剛好一次、currentTarget 是那顆按鈕;
+ *        size        「⋯」與清除鈕同高(同列同尺寸);
+ *        one-stop    整條只有一個 Tab 停點,→ / End 走得到「⋯」、不繞回;
+ *        group       只有清除 + 一個動作(2 顆)= role="group";
+ *        order-later 動作隨選取增減、後來才插到最前面的那一顆不會先被收;
+ *        priority    產品用 ToolbarItem 宣告 priority 的,比沒宣告的晚收;
+ *        count-grows 剛好放得下時計數從 3 變 5370(同一次掛載)→ 放得下且收一顆進「⋯」,變回 3 → 全部回來;
+ *        action-added 剛好放得下時多一顆包了一層的自訂動作(同一次掛載)→ 同上;
+ *        own-hidden  產品寫了 hidden 的「刪除」:1280 不出現在列上;390 先看得見、收進「⋯」之後才藏 → 選單裡也沒有它;
+ *        item-hidden 用 ToolbarItem 宣告、hidden 寫在產品元件裡面的那一顆:1280 不出現、390 選單裡沒有;打開之後 1280 看得見;看得見之後再藏,別的動作放得回來;
+ *        late-hidden 先收進「⋯」、產品才藏:選單裡沒有、拉寬不出現、再打開才回來;
+ *        screen-hidden 用 class 只在 2xl 出現的「刪除」:390 選單裡沒有、1280 沒有,1600 看得見;
+ *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
+ *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
+ *        slider      工具列裡有滑桿:同上,走得到滑桿後面的按鈕;
+ *        own-arrows  工具列裡有單選群組、頁籤、膠囊(單選與多選)、原生單選鈕:role=group,用過之後 Tab 走得到後面的按鈕、Shift+Tab 走得回前面;收掉 → 整條一站;
+ *        segment     工具列裡有單選分段,選了之後別的按鈕停用、或多出輸入框(身分從 toolbar 變 group):焦點留在同一顆(同一個節點),分段仍是一站、← → 在組裡繞;
+ *                    選回來 → 整條一站,停點 = 焦點那一顆,Tab 一下離開;
+ *        segment-overlay 從工具列打開的浮窗與對話框裡的單選分段:Tab 走得到、← → 在組裡、再 Tab 到下一顆;
+ *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
+ *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
+ *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
+ *        focus-kept  焦點停在「下載」、視窗變窄把它收進「⋯」→ 焦點交給「⋯」;停在沒被收的那一顆 → 不動;
+ *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
+ *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
+ *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
+ *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
+ *        (redWhen 由規則推出),而且每一格都被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(放不下的格紅)。
+ *   綠: 現行原始碼每一格符合。harness 載不起來 / 找不到列 / 1280 放不下 6 顆(基準寬量不到)= 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
+ *   不涵蓋: 收合的量法本身逐 1px 的行為(scripts/gates/browser/action-bar-toolbar-invariant.mjs);選單的長相(DropdownMenu 自己的範例)。
+ *
+ * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest] [--root=<dir>] [--lanes=<n>]
+ */
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+const SOURCE_ROOT = resolveSourceRoot()
+const WIDTHS = [390, 768, 1280]
+const COUNTS = [4, 6]
+const NAMES = ['指派負責人', '加標籤', '移到專案', '下載', '封存', '刪除']
+const CLEAR = '清除選取'
+const TOL = 0.5
+const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
+const CHECK_IDS = [
+  ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+].sort()
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Archive, Download, FolderInput, GitMerge, Tag, Trash2, UserPlus } from 'lucide-react'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
+import { Button } from '@/design-system/components/Button/button'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Calendar, CalendarNavigation, CalendarNextButton, CalendarPrevButton, CalendarTitle } from '@/design-system/components/Calendar/calendar'
+import { Input } from '@/design-system/components/Input/input'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { Select } from '@/design-system/components/Select/select'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/design-system/components/Dialog/dialog'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import * as flatten from 'ds-gate-flatten'
+
+const ICONS = [UserPlus, Tag, FolderInput, Download, Archive, Trash2]
+const NAMES = ${JSON.stringify(NAMES)}
+window.__hits = []
+const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.textContent })
+const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
+// 自己寫 hidden 的按鈕包在產品元件裡:從外面看不到,只能靠量寬那一步認
+const DeleteAction = React.forwardRef(({ off, ...rest }, ref) => <Button ref={ref} variant="tertiary" size="md" startIcon={ICONS[5]} hidden={off} {...rest}>刪除</Button>)
+function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
+
+function App({ scene, n, merge, total, extra, off, last }) {
+  const [selected, setSelected] = React.useState(true)
+  const clear = () => setSelected(false)
+  let actions
+  if (scene === 'list') actions = <>{NAMES.slice(0, n).map((_, i) => plain(i, i === 5 ? { disabled: true, disabledReason: '只有專案管理員可以刪除' } : i === 4 ? { onClick: (e) => { press(NAMES[4])(e); clear() } } : undefined))}</>
+  if (scene === 'merge') actions = <>{merge && <Button variant="tertiary" size="md" startIcon={GitMerge}>合併議題</Button>}{plain(1)}{plain(2)}{plain(3)}</>
+  if (scene === 'priority') actions = <>{plain(1)}{plain(2)}{plain(3)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>指派負責人</DropdownMenuItem>}>{plain(0)}</ToolbarItem></>
+  if (scene === 'grow') actions = <>{plain(0)}{plain(1)}{plain(2)}{extra && <ExportAction />}</>
+  if (scene === 'own') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { hidden: off })}</>
+  if (scene === 'item') actions = <>{plain(0)}<ToolbarItem priority={last ? 1 : -1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}><DeleteAction off={off} /></ToolbarItem>{plain(1)}{plain(2)}</>
+  if (scene === 'late') actions = <>{plain(0)}<ToolbarItem priority={-1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}>{plain(5, { hidden: off })}</ToolbarItem>{plain(1)}{plain(2)}</>
+  if (scene === 'screen') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { className: 'hidden 2xl:inline-flex' })}</>
+  if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
+  return (
+    <TooltipProvider>
+      <div className="p-4"><div className="flex flex-col" style={scene === 'list' ? undefined : { height: 400 }}>
+        <Checkbox checked={selected} onCheckedChange={(v) => setSelected(v === true)} label="選取這頁的議題" />
+        <BulkActionBar data-bar selection={selected ? ['a', 'b', 'c'] : []} totalSelected={total} onClearSelection={clear} actions={actions} />
+      </div></div>
+    </TooltipProvider>
+  )
+}
+const STATUS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待確認' }, { value: 'c', label: '完成' }]
+// 點開來選的控件:外框是一顆,有值時裡面的「移除」「清除」又各是一顆
+const PICKERS = {
+  one: <Combobox aria-label="狀態" options={STATUS} onChange={() => {}} value={['a']} className="w-60" />,
+  many: <Combobox aria-label="狀態" options={STATUS} onChange={() => {}} value={['a', 'b', 'c']} className="w-48" />,
+  select: <Select aria-label="狀態" options={STATUS} onChange={() => {}} value="a" clearable className="w-40" />,
+  date: <DatePicker aria-label="到期日" onChange={() => {}} value="2026-07-08" clearable className="w-44" />,
+  time: <TimePicker aria-label="時間" onChange={() => {}} value="09:00" clearable className="w-40" />,
+}
+// 自己要用 ← → 的一組:兩個選項「待處理」「已完成」
+const OWN_ARROWS = {
+  radio: <RadioGroup aria-label="範圍" defaultValue="a" className="flex flex-row"><RadioGroupItem value="a" label="待處理" /><RadioGroupItem value="b" label="已完成" /></RadioGroup>,
+  tabs: <Tabs defaultValue="a"><TabsList aria-label="範圍"><TabsTrigger value="a">待處理</TabsTrigger><TabsTrigger value="b">已完成</TabsTrigger></TabsList></Tabs>,
+  chipOne: <ChipGroup type="single" aria-label="範圍" defaultValue="a"><Chip value="a">待處理</Chip><Chip value="b">已完成</Chip></ChipGroup>,
+  chipMany: <ChipGroup type="multiple" aria-label="範圍" defaultValue={['a']}><Chip value="a">待處理</Chip><Chip value="b">已完成</Chip></ChipGroup>,
+  native: <fieldset className="flex"><label><input type="radio" name="scope" defaultChecked />待處理</label><label><input type="radio" name="scope" />已完成</label></fieldset>,
+}
+// 單選分段:選「自訂」之後多出一個輸入框(custom),或「套用」停用、整條剩 2 顆(fewer)
+function Range({ host, effect }) {
+  const [range, setRange] = React.useState('week')
+  const custom = range === 'custom'
+  const seg = <SegmentedControl aria-label="期間" value={range} onValueChange={setRange}><SegmentedControlItem value="week">本週</SegmentedControlItem><SegmentedControlItem value="custom">自訂</SegmentedControlItem></SegmentedControl>
+  const rest = <>{seg}{effect === 'custom' && custom && <Input aria-label="天數" defaultValue="30" className="w-24" />}<Button variant="tertiary" disabled={effect === 'fewer' && custom}>套用</Button></>
+  return (
+    <TooltipProvider>
+      <button id="before">前</button>
+      {host === 'toolbar' && <div data-bar><Toolbar aria-label="訂單工具列" data-host>{rest}</Toolbar></div>}
+      {host === 'calendar' && <div data-bar data-host style={{ height: 500 }}><Calendar defaultReferenceDate={new Date(2026, 6, 8)} today={new Date(2026, 6, 8)} events={[]} readOnlyDates hideCreate eventDetail={{ onEventChange: () => {} }} toolbar={<><CalendarTitle />{rest}</>} /></div>}
+      <button id="after">後</button>
+    </TooltipProvider>
+  )
+}
+// 從工具列打開的浮層裡有單選分段
+function Opened({ overlay }) {
+  const inside = <><Button>第一欄</Button><SegmentedControl aria-label="密度" defaultValue="normal"><SegmentedControlItem value="normal">標準</SegmentedControlItem><SegmentedControlItem value="loose">寬鬆</SegmentedControlItem></SegmentedControl><Button>儲存</Button></>
+  const trigger = <Button variant="tertiary">顯示設定</Button>
+  return (
+    <TooltipProvider>
+      <div data-bar><Toolbar aria-label="訂單工具列" data-host><Button variant="tertiary">匯出</Button>
+        {overlay === 'popover' && <Popover><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="顯示設定"><PopoverBody>{inside}</PopoverBody></PopoverContent></Popover>}
+        {overlay === 'dialog' && <Dialog><DialogTrigger asChild>{trigger}</DialogTrigger><DialogContent><DialogHeader><DialogTitle>顯示設定</DialogTitle></DialogHeader><DialogBody>{inside}</DialogBody></DialogContent></Dialog>}
+        <Button variant="tertiary">套用</Button></Toolbar></div>
+    </TooltipProvider>
+  )
+}
+// 工具列裡有輸入框 / 滑桿:三個宿主(BulkActionBar、Toolbar、Calendar 工具列)同一組
+function Inputs({ host, field }) {
+  const input = PICKERS[field] ?? OWN_ARROWS[field] ?? (field === 'slider' ? <Slider aria-label="門檻" defaultValue={[50]} className="w-24" /> : field ? <Input aria-label="搜尋" defaultValue="急件" className="w-24" /> : null)
+  const apply = <Button key="apply" variant="tertiary" onClick={press('套用')}>套用</Button>
+  const cancel = <Button key="cancel" variant="tertiary">取消</Button>
+  return (
+    <TooltipProvider>
+      <button id="before">前</button>
+      {host === 'bulk' && <BulkActionBar data-bar data-host selection={['a']} onClearSelection={() => {}} actions={<>{input}{apply}{cancel}</>} />}
+      {host === 'toolbar' && <div data-bar><Toolbar aria-label="訂單工具列" data-host><Button>第一</Button>{input}{apply}{cancel}</Toolbar></div>}
+      {host === 'calendar' && <div data-bar data-host style={{ height: 500 }}><Calendar defaultReferenceDate={new Date(2026, 6, 8)} today={new Date(2026, 6, 8)} events={[]} readOnlyDates hideCreate eventDetail={{ onEventChange: () => {} }}
+        toolbar={<><CalendarNavigation><CalendarPrevButton /><CalendarNextButton /></CalendarNavigation><CalendarTitle />{input}{apply}{cancel}</>} /></div>}
+      <button id="after">後</button>
+    </TooltipProvider>
+  )
+}
+const root = createRoot(document.getElementById('root'))
+let key = 0
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__keys = flatten.flattenChildren
+  ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
+  : null
+window.__show({ scene: 'list', n: 6 })
+`
+
+/** 頁面端:列上看得見的控件(名稱、盒子、按不按得到)、內容右緣、計數行數 */
+const READ = (known) => {
+  const bar = document.querySelector('[data-bar]')
+  if (!bar) return null
+  const cs = getComputedStyle(bar)
+  const box = bar.getBoundingClientRect()
+  // 停用鈕的 textContent 後面接著給讀屏的停用原因(sr-only),名稱只取按鈕自己的字
+  const nameOf = (b) => b.getAttribute('aria-label') ?? known.find((x) => b.textContent.startsWith(x)) ?? b.textContent
+  const controls = [...bar.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => {
+    const r = b.getBoundingClientRect()
+    const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return { name: nameOf(b), left: r.left, right: r.right, width: r.width, height: r.height, hit: Boolean(at && b.contains(at)), tab: b.tabIndex, trigger: b.hasAttribute('data-toolbar-trigger') }
+  })
+  const count = bar.querySelector('[aria-live]')
+  return {
+    controls, role: bar.getAttribute('role'), height: box.height, gap: parseFloat(cs.columnGap),
+    contentLeft: box.left + parseFloat(cs.paddingLeft), contentRight: box.right - parseFloat(cs.paddingRight),
+    countLines: Math.round(count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight)),
+    pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+  }
+}
+
+const isAction = (c) => !c.trigger && c.name !== CLEAR
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+async function runVariant(page, label, mutate) {
+  // 修改前的樹沒有 lib/flatten-children.ts:harness 以有沒有這支檔決定 import(沒有 = keys 那一格紅)
+  const { existsSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const hasFlatten = existsSync(join(SOURCE_ROOT, 'packages/design-system/src/lib/flatten-children.ts'))
+  const harness = hasFlatten ? HARNESS.replace("'ds-gate-flatten'", "'@/design-system/lib/flatten-children'") : HARNESS.replace("import * as flatten from 'ds-gate-flatten'", 'const flatten = {}')
+  const code = await bundleDsHarness({ root: SOURCE_ROOT, harness, harnessName: 'bulk-action-bar-overflow-harness.tsx', mutate })
+  mutate?.assertApplied?.()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-bar]')
+  const checks = []
+  const add = (id, pass, detail) => checks.push({ id, pass: Boolean(pass), detail })
+  try {
+    await page.addStyleTag({ content: STYLE })
+    await page.evaluate(() => document.fonts.ready)
+    const d = makeDriver(page)
+    const show = async (w, props, keep = false) => {
+      await page.setViewportSize({ width: w, height: 720 })
+      await page.evaluate(([p, k]) => window.__show(p, k), [props, keep])
+      await d.settle()
+      const r = await page.evaluate(READ, NAMES)
+      if (!r) throw new InstrumentError(`${JSON.stringify(props)}:找不到批次操作列`)
+      return r
+    }
+    const names = (r) => r.controls.filter(isAction).map((c) => c.name)
+
+    // 基準寬:1280 放得下 6 顆時量。要是放不下 = 這一趟沒有基準
+    const wide = await show(1280, { scene: 'list', n: 6 })
+    const first = wide.controls.find(isAction)
+    if (!first || wide.controls.at(-1).right > wide.contentRight + TOL) throw new InstrumentError('1280 放不下 6 顆動作,量不到各顆的自然寬')
+    const lead = first.left - wide.contentLeft
+    // 突變「永遠有⋯」下 1280 也收得到齊,動作少於 6 顆才是沒有基準
+    const widthOf = Object.fromEntries(wide.controls.filter(isAction).map((c) => [c.name, c.width]))
+    if (Object.keys(widthOf).length !== NAMES.length) throw new InstrumentError(`1280 只看得到 ${Object.keys(widthOf).length} 顆動作,量不到各顆的自然寬`)
+    const triggerWidth = wide.controls.find((c) => c.name === CLEAR).height
+    /** 放得下的最少收法:從最後一顆起收 k 顆(收了才替「⋯」留寬) */
+    const fewest = (content, n) => {
+      for (let k = 0; k <= n; k++) {
+        const kept = NAMES.slice(0, n - k)
+        const need = lead + kept.reduce((s, x) => s + widthOf[x], 0) + wide.gap * Math.max(0, kept.length - 1) + (k ? (kept.length ? wide.gap : 0) + triggerWidth : 0)
+        if (need <= content + TOL) return k
+      }
+      return n
+    }
+
+    for (const c of CELLS) {
+      const r = await show(c.w, { scene: 'list', n: c.n })
+      const outside = r.controls.filter((x) => x.right > r.contentRight + TOL || !x.hit).map((x) => x.name)
+      add(`fit-${c.id}`, !outside.length && r.countLines === 1 && r.pageOverflow <= 0, `超出或按不到:${outside.join('、') || '無'};計數 ${r.countLines} 行;整頁橫向多 ${r.pageOverflow}px`)
+      const k = fewest(r.contentRight - r.contentLeft, c.n)
+      const want = NAMES.slice(0, c.n - k)
+      const trigger = r.controls.some((x) => x.trigger)
+      add(`steps-${c.id}`, same(names(r), want) && trigger === k > 0, `看得見 ${names(r).join('、') || '無'};⋯ ${trigger ? '有' : '沒有'}(應收 ${k} 顆)`)
+    }
+
+    // 選單:390 × 6
+    const narrow = await show(390, { scene: 'list', n: 6 })
+    const trigger = narrow.controls.find((c) => c.trigger)
+    const clearBox = narrow.controls.find((c) => c.name === CLEAR)
+    const hiddenNames = NAMES.filter((x) => !names(narrow).includes(x))
+    const TRIGGER = '[data-bar] [data-toolbar-trigger]'
+    const noTrigger = '沒有「⋯」'
+    add('size', trigger && Math.abs(trigger.height - clearBox.height) <= TOL, trigger ? `⋯ 高 ${trigger.height}、清除鈕高 ${clearBox.height}` : noTrigger)
+    if (trigger) {
+      await d.click(TRIGGER)
+      const items = await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].map((i) => ({ name: i.textContent, disabled: i.getAttribute('aria-disabled') === 'true' })))
+      add('menu', same(items, hiddenNames.map((name) => ({ name, disabled: name === '刪除' }))), `選單:${items.map((i) => i.name + (i.disabled ? '(停用)' : '')).join('、')}`)
+      if (await page.locator('[role=menuitem]', { hasText: '下載' }).count()) await d.click('[role=menuitem]:has-text("下載")')
+      const hits = await page.evaluate(() => window.__hits)
+      add('press', same(hits, [{ name: '下載', on: '下載' }]), `onClick:${JSON.stringify(hits)}`)
+    } else { add('menu', false, noTrigger); add('press', false, noTrigger) }
+
+    // 鍵盤:一個停點、→ 走到「⋯」、不繞回
+    await show(390, { scene: 'list', n: 6 })
+    const stops = (await page.evaluate(READ, NAMES)).controls.filter((c) => c.tab === 0).length
+    const active = () => page.evaluate(() => { const a = document.activeElement; return a?.hasAttribute('data-toolbar-trigger') ? '⋯' : a?.getAttribute('aria-label') ?? a?.textContent })
+    await d.focus('[role=checkbox]')
+    await d.press('Tab')
+    const walked = [await active()]
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'Home', 'End']) { await d.press(key); walked.push(await active()) }
+    add('one-stop', stops === 1 && same(walked, [CLEAR, NAMES[0], '⋯', '⋯', CLEAR, '⋯']), `停點 ${stops} 個;走過 ${walked.join(' → ')}`)
+
+    // 焦點所在的那一顆在變窄時被收走
+    const landed = []
+    for (const name of ['下載', NAMES[0]]) {
+      await show(1280, { scene: 'list', n: 6 })
+      await page.evaluate((text) => [...document.querySelectorAll('[data-bar] button')].find((b) => b.textContent === text).focus(), name)
+      await show(390, { scene: 'list', n: 6 }, true)
+      landed.push(await page.evaluate(() => document.activeElement === document.body) ? 'body' : await active())
+    }
+    add('focus-kept', same(landed, ['⋯', NAMES[0]]), `「下載」被收 → ${landed[0]};「${NAMES[0]}」沒被收 → ${landed[1]}`)
+
+    const pair = await show(390, { scene: 'list', n: 1 })
+    add('group', pair.role === 'group' && pair.controls.length === 2 && pair.controls.every((c) => c.tab === 0), `${pair.controls.length} 顆,role=${pair.role}`)
+
+    // 動作增減:先沒有「合併議題」,再插到最前面(同一次掛載)
+    await show(390, { scene: 'merge', merge: false })
+    const merged = await show(390, { scene: 'merge', merge: true }, true)
+    add('order-later', names(merged)[0] === '合併議題' && merged.controls.some((c) => c.trigger), `看得見 ${names(merged).join('、') || '無'}`)
+    add('no-grow', Math.abs(merged.height - narrow.height) <= TOL, `直排容器有剩餘高度:列高 ${merged.height}(一般 ${narrow.height})`)
+
+    const prio = await show(390, { scene: 'priority' })
+    add('priority', same(names(prio), ['指派負責人']) && prio.controls.some((c) => c.trigger), `看得見 ${names(prio).join('、') || '無'}`)
+
+    // 同一次掛載裡內容變寬:視窗定在「剛好放得下」(多 4px),只改計數 / 只多一顆自訂動作,視窗與按鈕都不動
+    const roomy = await show(1280, { scene: 'grow' })
+    const snug = Math.ceil(1280 - (roomy.contentRight - roomy.controls.at(-1).right)) + 4
+    const fitsNow = (r) => r.controls.every((x) => x.right <= r.contentRight + TOL && x.hit)
+    for (const [id, props] of [['count-grows', { total: 5370 }], ['action-added', { extra: true }]]) {
+      const before = await show(snug, { scene: 'grow' })
+      const grown = await show(snug, { scene: 'grow', ...props }, true)
+      const after = await show(snug, { scene: 'grow' }, true)
+      const collapsed = (r) => r.controls.some((x) => x.trigger)
+      add(id, fitsNow(before) && !collapsed(before) && fitsNow(grown) && collapsed(grown) && (!props.extra || names(grown).includes('匯出整份報表')) && !collapsed(after) && same(names(after), names(before)),
+        `視窗 ${snug}:先 ${names(before).join('、')}${collapsed(before) ? ' + ⋯' : ''} → ${names(grown).join('、')}${collapsed(grown) ? ' + ⋯' : ''}(最右 ${Math.round(grown.controls.at(-1).right - grown.contentRight)}px)→ ${names(after).join('、')}${collapsed(after) ? ' + ⋯' : ''}`)
+    }
+
+    // 產品自己藏起來的:列上、選單裡都不能出現
+    const menuNow = async () => {
+      if (!await page.locator(TRIGGER).count() || !await page.locator(TRIGGER).isVisible()) return null
+      await d.click(TRIGGER)
+      const items = await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].map((i) => i.textContent))
+      await d.press('Escape')
+      return items
+    }
+    const ownWide = names(await show(1280, { scene: 'own', off: true }))
+    const ownShown = await show(390, { scene: 'own', off: false })
+    await show(390, { scene: 'own', off: true }, true)
+    const ownMenu = await menuNow()
+    add('own-hidden', same(ownWide, NAMES.slice(0, 3)) && !names(ownShown).includes('刪除') && ownMenu?.length && !ownMenu.includes('刪除'), `1280 看得見 ${ownWide.join('、')};390 收起後才藏,選單 ${ownMenu?.join('、') ?? noTrigger}`)
+    const itemWide = names(await show(1280, { scene: 'item', off: true }))
+    const itemBack = names(await show(1280, { scene: 'item', off: false }, true))
+    await show(390, { scene: 'item', off: true })
+    const itemMenu = await menuNow()
+    // 視窗定在「四顆剛好少一點、三顆放得下」:藏掉一顆,別的要放得回來
+    const four = await show(1280, { scene: 'item', off: false })
+    const tightWidth = Math.floor(1280 - (four.contentRight - four.controls.at(-1).right)) - 4
+    const squeezed = await show(tightWidth, { scene: 'item', last: true, off: false })
+    const freed = await show(tightWidth, { scene: 'item', last: true, off: true }, true)
+    add('item-hidden', same(itemWide, NAMES.slice(0, 3)) && itemBack.includes('刪除') && itemMenu?.length && !itemMenu.includes('刪除') && names(squeezed).includes('刪除') && squeezed.controls.some((x) => x.trigger) && same(names(freed), NAMES.slice(0, 3)) && !freed.controls.some((x) => x.trigger),
+      `1280 藏著 ${itemWide.join('、')};打開 ${itemBack.join('、')};390 選單 ${itemMenu?.join('、') ?? noTrigger};${tightWidth} 先 ${names(squeezed).join('、')} + ⋯,藏掉後 ${names(freed).join('、')}`)
+    // 先收進選單、產品才藏:選單裡沒有、拉寬也不出現;再打開才回來
+    await show(390, { scene: 'late', off: false })
+    const lateFirst = await menuNow()
+    await show(390, { scene: 'late', off: true }, true)
+    const lateMenu = await menuNow()
+    const lateWide = names(await show(1280, { scene: 'late', off: true }, true))
+    const lateBack = names(await show(1280, { scene: 'late', off: false }, true))
+    add('late-hidden', lateFirst?.includes('刪除') && lateMenu?.length && !lateMenu.includes('刪除') && same(lateWide, NAMES.slice(0, 3)) && lateBack.includes('刪除'),
+      `390 選單先 ${lateFirst?.join('、') ?? noTrigger},藏掉後 ${lateMenu?.join('、') ?? noTrigger};拉到 1280 ${lateWide.join('、')};打開 ${lateBack.join('、')}`)
+    await show(390, { scene: 'screen' })
+    const screenMenu = await menuNow()
+    const screenMid = names(await show(1280, { scene: 'screen' }))
+    const screenWide = names(await show(1600, { scene: 'screen' }, true))
+    add('screen-hidden', screenMenu?.length && !screenMenu.includes('刪除') && same(screenMid, NAMES.slice(0, 3)) && screenWide.includes('刪除'), `390 選單 ${screenMenu?.join('、') ?? noTrigger};1280 ${screenMid.join('、')};1600 ${screenWide.join('、')}`)
+
+    const custom = await show(390, { scene: 'custom' })
+    add('custom', names(custom).includes('匯出整份報表'), `看得見 ${names(custom).join('、') || '無'}`)
+
+    // 焦點歸還:勾選框 → 列 → ⋯ → 封存(清掉選取)
+    await show(390, { scene: 'list', n: 6 })
+    await d.focus('[role=checkbox]')
+    await d.press('Tab')
+    await d.press('End')
+    if (await active() === '⋯') {
+      await d.press('Enter')
+      const at = hiddenNames.indexOf('封存')
+      for (let i = 0; i < at; i++) await d.press('ArrowDown')
+      await d.press('Enter')
+      const end = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), gone: !document.querySelector('[data-bar]') }))
+      add('focus-back', end.gone && end.role === 'checkbox', `列${end.gone ? '已消失' : '還在'},焦點在 ${end.role ?? 'body'}`)
+    } else add('focus-back', false, noTrigger)
+
+    // 工具列裡有輸入框 / 滑桿:每顆一站、不接方向鍵;沒有的照舊整條一站
+    const mount = async (props, keep = false) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.evaluate(([p, k]) => window.__show(p, k), [props, keep])
+      await d.settle()
+    }
+    const barState = () => page.evaluate(() => {
+      const host = document.querySelector('[data-host]')
+      const bar = host.matches('[data-toolbar]') ? host : host.querySelector('[data-toolbar], [role=toolbar], [role=group]')
+      const stops = [...bar.querySelectorAll('button, input, [role=slider], [role=radio]')].filter((e) => e.getClientRects().length && e.tabIndex >= 0 && !e.disabled)
+      return { role: bar.getAttribute('role'), stops: stops.length }
+    })
+    const at = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.id || a.getAttribute('aria-label') || a.textContent })
+    const walk = async (key, n) => { const out = []; for (let i = 0; i < n; i++) { await d.press(key); out.push(await at()) } return out }
+    const FIRST = { bulk: [CLEAR], toolbar: ['第一'], calendar: ['上個月', '下個月'] }
+    for (const host of ['bulk', 'toolbar', 'calendar']) {
+      await mount({ host, field: 'text' })
+      const ready = await page.evaluate(() => ['[aria-label="搜尋"]', 'button'].every((q) => [...document.querySelectorAll(`[data-host] ${q}`)].some((e) => e.getClientRects().length && (q !== 'button' || e.textContent === '取消'))))
+      if (!ready) { add(`input-${host}`, false, '看不到搜尋框或「取消」'); continue }
+      const shape = await barState()
+      await d.focus('#before')
+      const want = [...FIRST[host], '搜尋', '套用', '取消']
+      const forth = await walk('Tab', want.length)
+      const back = await walk('Shift+Tab', want.length - 1)
+      // 打完字往後走:套用按得到
+      await d.focus('[aria-label="搜尋"]')
+      await d.press('End')
+      await d.press('Tab')
+      await d.press('Enter')
+      const hits = (await page.evaluate(() => window.__hits)).map((h) => h.name)
+      // 輸入框收掉 → 整條一站;再出現 → 每顆一站,焦點都留在原來那一顆
+      await d.focus('[data-host] button:has-text("取消")')
+      await mount({ host }, true)
+      const gone = { ...await barState(), focus: await at() }
+      await mount({ host, field: 'text' }, true)
+      const again = { ...await barState(), focus: await at() }
+      add(`input-${host}`, shape.role === 'group' && same(forth, want) && same(back, want.slice(0, -1).reverse()) && same(hits, ['套用'])
+        && same(gone, { role: 'toolbar', stops: 1, focus: '取消' }) && same(again, { role: 'group', stops: want.length, focus: '取消' }),
+      `role=${shape.role};Tab ${forth.join(' → ')};Shift+Tab ${back.join(' → ')};打字後按到 ${hits.join('、') || '無'};收掉 ${JSON.stringify(gone)};再出現 ${JSON.stringify(again)}`)
+    }
+    await mount({ host: 'toolbar', field: 'slider' })
+    await d.focus('#before')
+    const slid = [(await barState()).role, ...await walk('Tab', 4)]
+    add('slider', slid[0] === 'group' && slid.at(-1) === '取消' && slid.includes('套用'), slid.join(' → '))
+    // 自己要用 ← → 的一組:用過之後照樣走得到前後的按鈕
+    const own = {}
+    for (const [host, field] of [...Object.keys(FIRST).map((h) => [h, 'tabs']), ...['radio', 'chipOne', 'chipMany', 'native'].map((f) => ['toolbar', f])]) {
+      await mount({ host, field })
+      const shape = await barState()
+      const used = page.locator('[data-host]').getByText('已完成', { exact: true }).first()
+      if (!await used.count()) { own[`${host}/${field}`] = { ok: false, text: '看不到「已完成」' }; continue }
+      await used.click()
+      const forth = await walk('Tab', 2)
+      const back = await walk('Shift+Tab', 3)
+      await mount({ host }, true)
+      const gone = await barState()
+      own[`${host}/${field}`] = { ok: shape.role === 'group' && same(forth, ['套用', '取消']) && back[0] === '套用' && back[2] === FIRST[host].at(-1) && same(gone, { role: 'toolbar', stops: 1 }), text: `role=${shape.role};Tab ${forth.join(' → ')};Shift+Tab ${back.join(' → ')};收掉 ${JSON.stringify(gone)}` }
+    }
+    add('own-arrows', Object.values(own).every((o) => o.ok), Object.entries(own).filter(([, o]) => !o.ok).map(([k, o]) => `${k}:${o.text}`).join(';') || `${Object.keys(own).length} 種都走得到`)
+    // 單選分段選了之後整條換身分:焦點留在同一個節點
+    const seg = {}
+    const pick = async (name) => {
+      const el = await page.locator('[data-host]').getByRole('radio', { name, exact: true }).elementHandle()
+      await el.click()
+      await d.settle()
+      return { ...await barState(), kept: await el.evaluate((n) => document.activeElement === n) }
+    }
+    for (const [host, effect] of [['toolbar', 'fewer'], ['toolbar', 'custom'], ['calendar', 'custom']]) {
+      await mount({ host, effect })
+      const start = await barState()
+      const on = await pick('自訂')
+      const inGroup = await walk('ArrowRight', 2)
+      const next = await walk('Tab', 1)
+      const off = await pick('本週')
+      const leave = await walk('Tab', 1)
+      // 再來回一次:第一次還原時記錯的 tabindex 到這裡才看得到
+      const again = await pick('自訂')
+      // 分段一站,加上輸入框與「套用」;「套用」停用那種只剩分段
+      const stops = effect === 'fewer' ? 1 : 3
+      seg[`${host}/${effect}`] = { ok: same(start, { role: 'toolbar', stops: 1 }) && same(on, { role: 'group', stops, kept: true }) && same(again, on) && same(inGroup, ['本週', '自訂']) && next[0] === (effect === 'fewer' ? 'after' : '天數')
+        && same(off, { role: 'toolbar', stops: 1, kept: true }) && !['本週', '自訂', '套用', 'body'].includes(leave[0]), text: `起初 ${JSON.stringify(start)};選自訂 ${JSON.stringify(on)};→ ${inGroup.join(' → ')};Tab ${next[0]};選回 ${JSON.stringify(off)};Tab ${leave[0]};再選自訂 ${JSON.stringify(again)}` }
+    }
+    add('segment', Object.values(seg).every((o) => o.ok), Object.entries(seg).map(([k, o]) => `${k}${o.ok ? '' : ' ✗'}:${o.text}`).join(' | '))
+    // React 的 context 會穿過傳送門:浮層裡的分段不能以為自己還在工具列裡
+    const opened = {}
+    for (const overlay of ['popover', 'dialog']) {
+      await mount({ overlay })
+      await page.locator('[data-host]').getByText('顯示設定', { exact: true }).click()
+      await d.settle()
+      await page.getByRole('button', { name: '第一欄' }).focus()
+      const path = [...await walk('Tab', 1), ...await walk('ArrowRight', 1), ...await walk('Tab', 1)]
+      opened[overlay] = { ok: same(path, ['標準', '寬鬆', '儲存']), path }
+      await d.press('Escape')
+      await d.settle()
+    }
+    add('segment-overlay', Object.values(opened).every((o) => o.ok), Object.entries(opened).map(([k, o]) => `${k}:${o.path.join(' → ')}`).join(';'))
+    // 「已選 N 項」變寬、要收起一顆:頁面不多丟 ResizeObserver loop 錯誤(收得對不對由 count-grows 量)
+    await show(1280, { scene: 'list', n: 4, total: 9 })
+    const grown = await page.evaluate(async () => {
+      let errors = 0
+      const count = (e) => { if (/ResizeObserver loop/.test(e.message)) errors++ }
+      window.addEventListener('error', count)
+      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const bar = document.querySelector('[data-bar]')
+      const seen = () => [...bar.querySelectorAll('button')].filter((b) => b.getClientRects().length).length
+      let collapsed = 0
+      const loops = []
+      for (let w = 300; w <= 620; w += 16) {
+        bar.parentElement.style.width = w + 'px'
+        window.__show({ scene: 'list', n: 4, total: 9 }, true)
+        await frame(); await frame()
+        const before = seen()
+        errors = 0
+        window.__show({ scene: 'list', n: 4, total: 5370 }, true)
+        await frame(); await frame()
+        if (seen() !== before) collapsed++
+        if (errors) loops.push(w)
+      }
+      window.removeEventListener('error', count)
+      return { collapsed, loops }
+    })
+    if (!grown.collapsed && !mutate) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
+    add('no-loop-error', !grown.loops.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'}`)
+    // 點開來選的:整條照舊一站;→ 逐顆走過裡面的移除 / 清除鈕,到得了後面的按鈕,← 原路回來
+    const pickers = {}
+    for (const field of ['one', 'many', 'select', 'date', 'time']) {
+      await mount({ host: 'toolbar', field })
+      const shape = await barState()
+      await d.focus('[data-host] button:has-text("第一")')
+      const total = await page.evaluate(() => [...document.querySelectorAll('[data-host] button, [data-host] [tabindex]')].filter((e) => e.getClientRects().length && !e.disabled && !e.closest('[inert], [aria-hidden="true"]')).length)
+      const forth = await walk('ArrowRight', total - 1)
+      const back = await walk('ArrowLeft', total - 1)
+      pickers[field] = { ok: shape.role === 'toolbar' && shape.stops === 1 && total >= 5 && new Set(forth).size === forth.length && same(forth.slice(-2), ['套用', '取消']) && same(back, ['第一', ...forth.slice(0, -1)].reverse()), forth, back }
+    }
+    add('pickers', Object.values(pickers).every((p) => p.ok), Object.entries(pickers).map(([k, p]) => `${k}:→ ${p.forth.join(' → ')}${p.ok ? '' : ` ✗(← ${p.back.join(' → ')})`}`).join(';'))
+    const keys = await page.evaluate(() => window.__keys)
+    add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
+    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    return { label, checks }
+  } finally { dispose() }
+}
+
+// ── 對照組:單一根因突變;redWhen = 這個突變下該紅的格(由規則推出)──
+const BAB = 'components/BulkActionBar/bulk-action-bar.tsx'
+const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
+const HOOK = 'hooks/use-overflow-items.ts'
+const GROWS = ['count-grows', 'action-added']
+/** 產品自己藏起來的三格(都要先收得起來、放得下,才判得出來) */
+const HIDDEN = ['own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden']
+/** 三個宿主裡有輸入框 */
+const INPUTS = ['input-bulk', 'input-toolbar', 'input-calendar']
+/** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
+const TIGHT = ['390-4', '390-6', '768-6']
+const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`)
+const MUTANTS = [
+  { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
+    apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+  { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+  { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
+    apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment'].includes(id) || GROWS.includes(id) },
+  { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
+  { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
+  { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
+  { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
+  { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'late-hidden', 'input-bulk', 'own-arrows'].includes(id) },
+  { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!asChild && !hidden &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
+  { id: 'late-listed', what: 'ToolbarItem 不認產品藏的,照樣登記', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\) register\(el\)/, 'register(el)'), redWhen: (id) => id === 'late-hidden' },
+  { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
+  { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
+  { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },
+  { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
+  { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
+  { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
+  { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
+  { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(\(el\) => usesOwnArrows\(root, el\)\) /, ''), redWhen: (id) => ['slider', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
+  { id: 'collapse-while-observing', what: '裡面的東西變寬時,一邊看一邊收同一層的按鈕(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(!entries\.some\(\(entry\) => entry\.target === container\)\) \{/, 'if (!entries.length) {'), redWhen: (id) => id === 'no-loop-error' },
+  { id: 'picker-frame-first', what: '焦點在裡面的移除 / 清除鈕時,認成外框(0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /controls\.filter\(\(el\) => el\.contains\(target\)\)\.pop\(\)/, 'controls.find((el) => el.contains(target))'), redWhen: (id) => id === 'pickers' },
+  { id: 'slider-in-toolbar', what: '不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /, \[role="slider"\], /, ', '), redWhen: (id) => id === 'slider' },
+  { id: 'group-in-toolbar', what: '單選群組、頁籤、膠囊也當工具列的一顆(0.1.0-beta.168 修前)', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return nested !== null && !nested\.matches\(HOSTED_RADIOS_SELECTOR\)/, 'return Boolean(nested?.matches(\'[role="slider"]\'))'), redWhen: (id) => id === 'own-arrows' },
+  { id: 'native-radio-in-toolbar', what: '不認原生單選鈕', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /, input\[type="radio"\]/, ''), redWhen: (id) => id === 'own-arrows' },
+  { id: 'segment-remount', what: '身分一變,分段開關 Radix 的 roving、整組重掛(0.1.0-beta.168 修前)', file: 'components/SegmentedControl/segmented-control.tsx', apply: (s) => replaceOnce(s, /\n {10}data-toolbar-radios=/, "\n          rovingFocus={toolbarRole !== 'toolbar'}\n          data-toolbar-radios="), redWhen: (id) => id === 'segment' },
+  { id: 'context-through-portal', what: '浮層裡照樣拿到工具列的身分(0.1.0-beta.168 修前)', file: 'lib/overlay-portal.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=\{null\}>\{portal\}<\/ToolbarRadiosContext\.Provider>/, 'portal'), redWhen: (id) => id === 'segment-overlay' },
+  { id: 'segment-unmarked', what: '每顆一站時分段不標記,變不回整條一站', file: 'components/SegmentedControl/segmented-control.tsx', apply: (s) => replaceOnce(s, /toolbarRole \?\? undefined\}/, 'undefined}'), redWhen: (id) => id === 'segment' },
+  { id: 'segment-old-tabindex', what: '還原成 Radix 換掉前的 tabindex', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /if \(el\.closest\(HOSTED_RADIOS_SELECTOR\)\) original\.current\.set\(el, '-1'\)\n\s*else if/, 'if'), redWhen: (id) => id === 'segment' },
+  { id: 'stop-not-regiven', what: '身分換了不重給停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(sync, \[role, sync\]\)/, ''), redWhen: (id) => id === 'segment' },
+  { id: 'group-not-remembered', what: '每顆一站時不記焦點在哪一顆', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /remembered\.current = control\n/, "if (roleRef.current === 'toolbar') remembered.current = control\n"), redWhen: (id) => id === 'segment' },
+  { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => ['input-calendar', 'segment'].includes(id) },
+  { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => ['group', 'segment'].includes(id) },
+  { id: 'focus-dropped', what: '收起握著焦點的那一顆時不交給「⋯」', file: HOOK, apply: (s) => replaceOnce(s, /triggers\.current\.get\(decisionRef\.current\.groupOf\.get\(held\)[^\n]*/, 'void 0'), redWhen: (id) => id === 'focus-kept' },
+  { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
+  { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
+]
+
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+const report = ({ label, checks }) => { console.log(`\n── ${label} ──`); for (const c of checks) console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(14)} ${c.detail}`) }
+const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
+const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`
+
+// 一趟完整量測約 70 秒,幾乎都在等版面靜止(一個瀏覽器用不到一成 CPU),所以基準與突變排同一個佇列、預設開共用值的兩倍(`--lanes=<n>`);
+// 每一件自己重新打包、自己的瀏覽器,互不共用焦點與視窗。2026-12-25 前固定 4 個、基準單獨先跑,整支 13 分以上。
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
+const lanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage: async (browser) => (await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' })).newPage(),
+})
+try {
+  const problems = []
+  const covered = new Set()
+  const onBase = (base) => {
+    report(base)
+    const baseRed = redIds(base.checks)
+    if (baseRed.length) { console.log(verdict(baseRed)); process.exitCode = 1; problems.push('現行原始碼本身就紅,突變的紅燈無法歸因') }
+    if (!same(base.checks.map((c) => c.id).sort(), CHECK_IDS)) throw new InstrumentError('量到的格與 CHECK_IDS 不一致')
+    if (!SELFTEST && !baseRed.length) console.log(`\n✓ 批次操作列收合:${base.checks.length} 格全部符合`)
+  }
+  const onMutant = (result, m) => {
+    const red = redIds(result.checks)
+    const want = CHECK_IDS.filter(m.redWhen)
+    for (const id of red) covered.add(id)
+    if (same(red, want)) console.log(`  → 突變 ${m.id}(${m.what})剛好紅了該紅的 ${want.length} 格:${want.join(' / ')}`)
+    else { report(result); problems.push(`${m.id}:多紅 ${red.filter((x) => !want.includes(x)).join(', ') || '無'};該紅沒紅 ${want.filter((x) => !red.includes(x)).join(', ') || '無'}`) }
+  }
+  await runLanes({
+    items: SELFTEST ? [null, ...MUTANTS] : [null], // null = 現行原始碼(基準)
+    lanes: LANES,
+    ...lanes,
+    run: async (m, { page }) => {
+      if (!m) return runVariant(page, SELFTEST ? '現行原始碼(selftest 基準,必須全綠)' : `原始碼 = ${SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT}`, null)
+      try { return await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)) }
+      catch (error) { if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`; throw error }
+    },
+    onResult: (result, m) => (m ? onMutant(result, m) : onBase(result)),
+  })
+  if (SELFTEST) {
+    const uncovered = CHECK_IDS.filter((id) => !covered.has(id))
+    if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
+    if (problems.length) { console.log('\n✗ selftest:量具不可信 ——'); for (const p of problems) console.log(`  - ${p}`); process.exitCode = 1 }
+    else console.log(`\n✓ selftest:${MUTANTS.length} 個突變各自剛好紅了該紅的格(${CHECK_IDS.length} 格全被覆蓋)—— 量具會紅`)
+  }
+} catch (error) {
+  if (!(error instanceof InstrumentError)) throw error
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
+  process.exitCode = 1
+}

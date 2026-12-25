@@ -107,7 +107,8 @@ export function findPackageDir(name: string, fromDir: string): string | null {
  * @plugin 載入的 JS 外掛在編譯時產生 CSS:裸名稱 = 第三方套件;相對路徑是專案自己的外掛,不是 CSS,不跟進去。
  */
 export const cssImportsOf = (css: string) => {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  // 字串先留著再去註解:@source "../src/*.tsx" 裡的 /* 不是註解,不留的話後面的 @plugin 會一起不見
+  const text = css.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\*[\s\S]*?\*\//g, '$1')
   return [
     ...[...text.matchAll(/@import\s+(?:url\(\s*)?(["'])([^"']+)\1/g)].map((m) => m[2]),
     ...[...text.matchAll(/@plugin\s+(["'])([^"']+)\1/g)].map((m) => m[2]).filter((spec) => !spec.startsWith('.') && !spec.startsWith('/')),
@@ -191,10 +192,17 @@ export function cssImportPackages(file: string, resolvePackage: (name: string, f
 // ── 授權全文的備援(licenses/index.json;DS 的閘讀同一份)──
 
 interface LicenseDataIndex {
+  prebundled: { name: string; version: string; module: string; sha256: string; file: string; noticeSha256: string }
+  manager: { version: string; sha256: string; file: string; noticeSha256: string }
+  noticeLicenses: string[]
   upstream: { packages: string[]; version: string; file: string; source: string; retrieved: string }[]
   spdx: Record<string, { file: string; source: string; retrieved: string }>
 }
 export interface LicenseData {
+  prebundled?: LicenseDataIndex['prebundled'] & { text: string }
+  manager?: LicenseDataIndex['manager'] & { text: string }
+  /** 既有聲明程序有處理的套件授權表示式。特殊義務另驗(如 axe-core)。 */
+  noticeLicenses: ReadonlySet<string>
   /** `name@version` → 上游同版 git tag 的授權檔 */
   upstream: Map<string, { text: string; source: string; retrieved: string }>
   /** SPDX id → 標準全文 */
@@ -219,7 +227,9 @@ export function loadLicenseData(dir = licenseDataDir()): LicenseData {
     for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text, source: entry.source, retrieved: entry.retrieved })
   }
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source, retrieved: entry.retrieved }]))
-  return { upstream, spdx }
+  const manager = { ...index.manager, text: read(index.manager.file) }
+  const prebundled = { ...index.prebundled, text: read(index.prebundled.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager, prebundled }
 }
 
 export interface LicenseFile { file: string; text: string }
@@ -238,7 +248,7 @@ export interface PackageNotice {
 }
 
 const LICENSE_NAME = /^(?:licen[cs]e|copying)(?:[.\-_].*)?$/i
-const NOTICE_NAME = /^notice(?:[.\-_].*)?$/i
+const NOTICE_NAME = /^(?:notice|third[._ -]?party[._ -]?notices?)(?:[.\-_].*)?$/i
 /** 授權範本裡的空白欄位(Apache-2.0 附錄的「Copyright [yyyy] [name of copyright owner]」、SPDX 的 <year>)不是真的版權行。 */
 const TEMPLATE_COPYRIGHT = /\[yyyy\]|\{yyyy\}|<year>|\[year\]|<dates>/i
 /** 版權行:「Copyright」後面接 (c) / © / 年份 / 大寫開頭的名字;授權條文裡的「copyright notice …」「copyright license …」不算。 */
@@ -284,6 +294,10 @@ export function readPackageNotice(dir: string, licenseData: LicenseData): Packag
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as { name?: string; version?: string; license?: unknown; licenses?: unknown; repository?: unknown; author?: unknown }
   if (!pkg.name || !pkg.version) throw new Error(`${pkgPath} 沒有 name / version`)
   const license = licenseOf(pkg)
+  // 只判實際進入產物的套件。個別授權的特別處理不能外推給別的套件或任意複合表示式。
+  if (!licenseData.noticeLicenses.has(license) && !(pkg.name === 'axe-core' && license === EXPECTED_AXE_LICENSE)) {
+    throw new Error(`${pkg.name}@${pkg.version} (${license}) 的散布義務超出目前可自動核對的範圍，請先確認權利及義務或替換相依`)
+  }
   const licenseFiles = rootFiles(dir, LICENSE_NAME)
   const noticeFiles = rootFiles(dir, NOTICE_NAME)
   let substitute: SubstituteLicense | null = null
@@ -299,6 +313,12 @@ export function readPackageNotice(dir: string, licenseData: LicenseData): Packag
       const author = authorNameOf(pkg.author)
       if (author) copyrights = [...new Set([`Copyright (c) ${author} (from package.json author)`, ...copyrights])]
     }
+  }
+  if (licenseFiles.some((f) => !f.text.trim()) || (!licenseFiles.length && !substitute?.text.trim())) {
+    throw new Error(`${pkg.name}@${pkg.version} 缺少授權全文，請提供同版上游授權檔`)
+  }
+  if (substitute?.kind === 'spdx' && !authorNameOf(pkg.author)) {
+    throw new Error(`${pkg.name}@${pkg.version} 用 SPDX 全文但缺少 author 版權行，請提供同版上游授權檔`)
   }
   const repo = repositoryUrl(pkg.repository)
   return {
@@ -482,14 +502,23 @@ const substituteLine = (substitute: SubstituteLicense | null, what: string) => {
 
 /** 聲明檔全文。files = 該套件所在的建置檔(相對建置輸出根目錄)或 MANAGER_FILES。 */
 export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], extras: ExtraNoticeEntry[] = []): string {
+  // 只對本套件圖示聲明去重。已收錄同一版、同一份授權時保留出處，其他網站仍附全文。
+  const siteText = (text: string) => {
+    if (!text.startsWith('# Third-party material in @qijenchen/storybook-config\n')) return text
+    const icons = entries.find(({ notice }) => notice.name === '@storybook/icons' &&
+      text.includes(`\n## @storybook/icons ${notice.version} (${notice.license})\n`))?.notice
+    const full = icons?.licenseFiles.find(({ file }) => file === 'LICENSE.md')?.text
+    if (!icons || !full?.trim() || !text.endsWith(full)) return text
+    return text.slice(0, -full.length) + `See the @storybook/icons ${icons.version} LICENSE.md section in this file.\n`
+  }
   const parts = [
     'THIRD-PARTY SOFTWARE NOTICES',
     '',
-    'This Storybook build contains third-party software in Executable Form (bundled and minified',
+    'This build contains third-party software in Executable Form (bundled and minified',
     'JavaScript and CSS) and third-party fonts. This file was generated at build time by',
     '@qijenchen/storybook-config (addons/third-party-notices) as follows: every JavaScript module,',
     'stylesheet and asset that the build emitted is traced to the installed package it came from',
-    '(stylesheets also through their @import statements); the Storybook manager UI is attributed to',
+    '(stylesheets also through their @import statements); the Storybook manager UI, when present, is attributed to',
     'the storybook package and to each addon that provides a manager entry; fonts are identified from',
     'their own name tables; notices that the project passes to the plugin are included as given.',
     'Each entry gives the version, license, copyright notices, the build files that contain it, where',
@@ -521,7 +550,7 @@ export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], 
       '',
     )
     for (const { file, text } of [...notice.licenseFiles, ...notice.noticeFiles]) {
-      parts.push(`----- ${notice.name} ${notice.version}: ${file} -----`, withNewline(text))
+      parts.push(`----- ${notice.name} ${notice.version}: ${file} -----`, withNewline(notice.name === '@qijenchen/storybook-config' ? siteText(text) : text))
     }
     if (notice.licenseFiles.length === 0 && notice.substitute) {
       parts.push(`----- ${notice.name} ${notice.version}: ${notice.substitute.label} -----`, withNewline(notice.substitute.text))
@@ -551,7 +580,7 @@ export function renderNotices(entries: NoticeEntry[], fonts: FontNotice[] = [], 
       'Third-party material adapted into the project\'s own source code, as stated by the project.',
       '',
       `----- ${extra.title}: ${basename(extra.path)} -----`,
-      withNewline(extra.text),
+      withNewline(siteText(extra.text)),
     )
   }
   return parts.join('\n')
@@ -575,6 +604,7 @@ interface AssetLike {
   originalFileNames?: readonly string[]
 }
 interface PluginContextLike {
+  warn(message: string): void
   emitFile(file: { type: 'asset'; fileName: string; source: string }): string
   error(message: string): never
 }
@@ -590,6 +620,7 @@ export interface ThirdPartyNoticesPlugin {
   configResolved(config: ResolvedConfigLike): void
   augmentChunkHash(this: PluginContextLike, chunk: RenderedChunkLike): string | undefined
   generateBundle(this: PluginContextLike, options: unknown, bundle: Record<string, ChunkLike | AssetLike>): void
+  writeBundle(this: PluginContextLike, options: { dir?: string }): void
 }
 
 export interface ThirdPartyNoticesOptions {
@@ -622,6 +653,7 @@ function fontFilesUnder(dir: string): string[] {
 export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}): ThirdPartyNoticesPlugin {
   let root = process.cwd()
   let outDir = resolve(root, 'storybook-static')
+  let expectedNotices: string | undefined
   let licenseData: LicenseData | null = null
   const notices = new Map<string, PackageNotice>()
   const axeNotices = new Map<string, AxeNotice>()
@@ -663,6 +695,8 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
       return dirs.map((dir) => sourceLocationLine(axeFor(this, dir))).join('\n')
     },
     generateBundle(_options, bundle) {
+      const embedded = licenses(this).prebundled
+      const embeddedDirs = new Set<string>()
       const found = new Map<string, { files: Set<string> }>()
       const add = (dir: string, file: string) => {
         const entry = found.get(dir) ?? { files: new Set<string>() }
@@ -683,7 +717,10 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
           inventory.chunks[output.fileName] = ids.map(relativeId).sort()
           for (const id of ids) {
             const dir = guard(this, () => packageDirOf(id, resolvePackage))
-            if (dir) add(dir, output.fileName)
+            if (dir) {
+              add(dir, output.fileName)
+              if (embedded && resolve(cleanModuleId(id)) === resolve(dir, embedded.module)) embeddedDirs.add(dir)
+            }
           }
         }
         if (cssIds.length) {
@@ -744,7 +781,7 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
       // 管理介面:storybook 本體出 sb-manager/,每個 manager 入口所屬的套件出 sb-addons/(第一方的入口不在 node_modules,不列)
       const managerPaths = (options.managerEntries ?? []).map(toPath)
       inventory.managerEntries = managerPaths.map((path) => (isAbsolute(path) ? posixRelative(root, path) : path)).sort()
-      const core = resolvePackage('storybook')
+      const core = options.managerEntries === undefined ? null : resolvePackage('storybook')
       if (core) {
         add(core, MANAGER_FILES)
         // storybook 套件 assets/ 底下的字型:Storybook 自己複製進建置(根目錄與 sb-common-assets/),不經 Vite
@@ -762,15 +799,56 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         const notice = noticeFor(this, dir)
         const key = `${notice.name}@${notice.version}`
         const entry = byKey.get(key) ?? { notice, files: [] }
+        if (entry.notice !== notice && (entry.notice.license !== notice.license ||
+          JSON.stringify([entry.notice.licenseFiles, entry.notice.noticeFiles]) !== JSON.stringify([notice.licenseFiles, notice.noticeFiles]))) {
+          this.error(`${key} 在不同安裝位置的授權或聲明不一致，請先核對來源`)
+        }
         entry.files = [...new Set([...entry.files, ...files])]
         if (notice.name === 'axe-core') entry.axe = axeFor(this, dir)
         byKey.set(key, entry)
       }
+      // 只補入本次實際保留、來源檔案與版本均吻合的預先打包模組。
+      if (embedded) for (const dir of embeddedDirs) {
+        const owner = noticeFor(this, dir)
+        if (owner.name !== embedded.name || owner.version !== embedded.version) continue
+        if (createHash('sha256').update(readFileSync(join(dir, embedded.module))).digest('hex') !== embedded.sha256 ||
+            createHash('sha256').update(embedded.text).digest('hex') !== embedded.noticeSha256) {
+          this.error(`${owner.name} 的預先打包程式或內含模組聲明與已核對版本不符`)
+        }
+        const entry = byKey.get(`${owner.name}@${owner.version}`)
+        if (!entry) this.error(`缺少 ${owner.name} 的套件聲明`)
+        const file = basename(embedded.file)
+        if (!entry.notice.noticeFiles.some((f) => f.file === file && f.text === embedded.text)) {
+          entry.notice = { ...entry.notice, noticeFiles: [...entry.notice.noticeFiles, { file, text: embedded.text }] }
+        }
+      }
       const entries = [...byKey.values()].sort((a, b) => a.notice.name.localeCompare(b.notice.name) || a.notice.version.localeCompare(b.notice.version))
+      // Manager 隨 Storybook 預先打包。只在確實引用 manager 時附上已核對的內含模組聲明。
+      if (core) {
+        const source = noticeFor(this, core)
+        const manager = licenses(this).manager
+        if (!manager) this.error('缺少 Storybook manager 的授權索引')
+        if (manager.version !== source.version) {
+          // 消費端可安裝其他相容版本，不將這個版本的聲明套用到其他發行檔。DS 出貨檢查另核實成品。
+          this.warn(`Storybook ${source.version} 的 manager 尚未核對內含套件發行檔，請在散布前確認授權聲明`)
+        } else {
+          const runtime = readFileSync(join(core, 'dist/manager/globals-runtime.js'))
+          if (createHash('sha256').update(runtime).digest('hex') !== manager.sha256 ||
+              createHash('sha256').update(manager.text).digest('hex') !== manager.noticeSha256) {
+            this.error('Storybook manager 程式或內含模組聲明與已核對版本不符')
+          }
+          const entry = byKey.get(`${source.name}@${source.version}`)
+          if (!entry) this.error('缺少 Storybook manager 的套件聲明')
+          entry.notice = { ...entry.notice, noticeFiles: [...entry.notice.noticeFiles, { file: basename(manager.file), text: manager.text }] }
+        }
+      }
       for (const entry of entries) entry.files.sort((a, b) => (a === MANAGER_FILES ? 1 : b === MANAGER_FILES ? -1 : a.localeCompare(b)))
       const fonts: FontNotice[] = [...fontGroups.values()].map(({ names, files, origins }) => {
         const license = fontLicenseOf(names)
         const spdx = license ? licenses(this).spdx.get(license) : undefined
+        if (!license || !spdx?.text.trim() || !names.copyright.trim()) {
+          this.error(`字型 ${names.family} ${names.version} 的授權全文或版權行未能核對`)
+        }
         return {
           family: names.family,
           version: names.version,
@@ -790,12 +868,20 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
         })
         return { title, path: posixRelative(root, abs), text }
       })
-      this.emitFile({ type: 'asset', fileName: THIRD_PARTY_NOTICES_FILE, source: renderNotices(entries, fonts, extras) })
+      expectedNotices = renderNotices(entries, fonts, extras)
+      this.emitFile({ type: 'asset', fileName: THIRD_PARTY_NOTICES_FILE, source: expectedNotices })
       guard(this, () => {
         const dir = join(root, INVENTORY_DIR)
         mkdirSync(dir, { recursive: true })
         writeFileSync(join(dir, `${createHash('sha256').update(outDir).digest('hex').slice(0, 16)}.json`), `${JSON.stringify(inventory)}\n`)
       })
+    },
+    // 下游不需 DS repo 或第二次建置。從輸出目錄讀回，防止後續外掛漏帶、截短或換掉聲明。
+    writeBundle(output) {
+      const file = join(output.dir ?? outDir, THIRD_PARTY_NOTICES_FILE)
+      if (!expectedNotices || !isFile(file) || readFileSync(file, 'utf8') !== expectedNotices) {
+        this.error(`[third-party-notices] ${file} 缺漏或與本次建置產生的授權聲明不符`)
+      }
     },
   }
 }

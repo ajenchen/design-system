@@ -1,4 +1,4 @@
 # Claude Code CHANGELOG 已讀游標(BL-500):第一個不是註解的行 = 上次讀過的最新版本號(CHANGELOG 的版本標題沒有日期,只能用版本號當游標)。
 # 寫入者只有 `bash governance/benchmarks/fetch.sh --mark-read`(/governance-health Phase 5 讀完 changelog-since-cursor.md 之後跑),隨那次變更 commit。
 # 起點 2.1.346 = BL-488 研究報告第二版(governance/planning/2026-12-13-bl488-repo-and-harness-slimming-research.md 第 3 節)讀到的最新版。
-2.1.347
+2.1.358

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」 sha:34c15a02ab4f
-// @implements-reviewed 2026-12-12: 「Combobox **只有一條實作**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
-// @implements-reviewed 2026-12-09: combobox.spec.md「單一路徑」這版只在開啟焦點那句前加一句指標「下列是本元件的落地」(全家族規則住 field-controls.spec.md;dptype);「只有一條實作」沒變,判定不用改
+// @implements packages/design-system/src/components/Combobox/combobox.spec.md#單一路徑（不分裝置） 「Combobox **只有一條實作**」
+// @implements packages/design-system/src/components/Select/select.spec.md#單一路徑（不分裝置） 「Select **只有一條實作**」
 /**
  * 不變式:**Combobox 只有一條路徑 —— 觸控裝置看到的跟桌機完全一樣。**
  *
@@ -22,9 +21,10 @@
  *   3. 點下去會開自訂浮層(cmdk root 存在)
  *   4. 桌機才有的東西在觸控上都在:搜尋框 / 全選 footer /「不限」列 / 分組分隔線
  *   5. 浮層不溢出視窗(390×844)
+ *   6. Select(2026-12-22 起同一條):欄位裡沒有原生 `<select>`、點下去開 cmdk 浮層、搜尋框在
  *
- * 對照組 `--selftest`:把 cmdk 浮層整個移除並塞一顆原生 `<select>` 進欄位(等同舊的原生路徑),
- * 上面 2/3/4 必須紅。抓到 = exit 0,沒抓到 = exit 1。
+ * 對照組 `--selftest`:把 cmdk 浮層整個移除、欄位裡的文字輸入框拿掉並塞一顆原生 `<select>`(等同舊的原生路徑)。
+ * 除了 1(防空綠的地板,必須仍然綠),每一條都必須紅;沒紅的逐條點名。全紅 = exit 0,有一條沒紅 = exit 1。
  *
  * 載入(2026-09-25):每則 story 由共用的 openStory(lib/launch-browser.mjs)開 —— 等 Storybook 回報渲染完成
  * (含 play)、畫面健康、欄位本身出現才量;取代舊的 domcontentloaded + 「根節點有子元素」(逾時還被吞掉)+ 固定睡 500ms。
@@ -34,7 +34,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -44,13 +44,15 @@ const SELFTEST = process.argv.includes('--selftest')
 
 const STORY_UNRESTRICTED = 'design-system-components-combobox-展示--unrestricted-option'
 const STORY_SEARCH = 'design-system-components-combobox-展示--unrestricted-search'
+const STORY_SELECT = 'design-system-components-select-展示--searchable'
 const STORY_MODES = 'design-system-components-combobox-展示--modes'
 
 requireStorybookBuild(join(BUILD, 'index.json'))
 
-// 對照組:還原成舊的原生路徑長相 —— 拔掉浮層、在欄位裡塞一顆原生 <select>
+// 對照組:還原成舊的原生路徑長相 —— 拔掉浮層、欄位裡沒有文字輸入框、只有一顆原生 <select>
 const BREAK_BACK_TO_NATIVE = () => {
   for (const w of document.querySelectorAll('[data-radix-popper-content-wrapper]')) w.remove()
+  for (const input of document.querySelectorAll('[data-field-mode="edit"] input')) input.remove()
   const field = document.querySelector('[data-field-mode="edit"]:not([data-field-orientation])')
   if (!field) return false
   if (!field.querySelector('select')) {
@@ -66,6 +68,7 @@ const browser = await launchBrowser()
 // 觸控 context:Chromium 在 hasTouch + isMobile 下 `(pointer: coarse)` 為真
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
 const page = await context.newPage()
+await installPendingTimerLedger(page, { currentDocument: true })
 
 let instrumentFailure = null
 const results = []
@@ -121,6 +124,7 @@ const 浮層狀態 = () => page.evaluate(() => {
 try {
   // 1. 觸控模擬真的生效(防空綠)
   await goto(STORY_MODES)
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const m = await 欄位狀態()
   ck('觸控模擬真的生效(pointer: coarse)', m.coarse === true, `coarse=${m.coarse}`)
   ck('欄位裡沒有原生 <select>(舊路徑的身分證)', m.欄位數 > 0 && !m.有原生select, `欄位 ${m.欄位數} 個 / 有原生select=${m.有原生select}`)
@@ -130,7 +134,7 @@ try {
   await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
   await 等浮層開好(STORY_UNRESTRICTED)
   // 對照組注入後讓一個短 task 過去(React 若對被拔掉的節點有反應,量到的是反應之後的樣子)
-  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const u = await 浮層狀態()
   // 這一條要在**破壞之後**再量一次,否則它在 selftest 裡永遠綠 = 沒有對照組
   //(2026-09-18:第一版只在破壞前量,那條斷言等於沒被驗過)
@@ -143,16 +147,30 @@ try {
   ck('浮層不溢出視窗', u.有浮層 && !u.溢出左 && !u.溢出右 && !u.溢出下, `寬 ${u.寬} / 視窗 ${u.視窗寬}`)
   await page.keyboard.press('Escape').catch(() => null)
   // 等浮層的關閉動畫(下一步就換頁,只為不在動畫中途導覽)
-  await page.waitForTimeout(250)
+  await untilSettled(page)
 
   // 搜尋(桌機才有的能力)在觸控上也要在
   await goto(STORY_SEARCH)
   await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
   await 等浮層開好(STORY_SEARCH)
   // 同上:對照組注入後讓一個短 task 過去
-  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await page.waitForTimeout(60) }
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
   const s = await 浮層狀態()
   ck('搜尋框在觸控上也在', s.有搜尋框 === true)
+  await page.keyboard.press('Escape').catch(() => null)
+  await untilSettled(page)
+
+  // 單選(Select):同一條規則
+  await goto(STORY_SELECT)
+  await page.locator('[data-field-mode="edit"]').first().click({ timeout: 5_000 }).catch(() => null)
+  await 等浮層開好(STORY_SELECT)
+  if (SELFTEST) { await page.evaluate(BREAK_BACK_TO_NATIVE); await untilSettled(page) }
+  const d = await 浮層狀態()
+  const f3 = await 欄位狀態()
+  const 欄位內可打字 = await page.evaluate(() => !!document.querySelector('[data-field-mode="edit"] input[role="combobox"], [data-field-mode="edit"] input:not([aria-hidden="true"])'))
+  ck('Select:欄位裡沒有原生 <select>', f3.欄位數 > 0 && !f3.有原生select, `欄位 ${f3.欄位數} 個 / 有原生select=${f3.有原生select}`)
+  ck('Select:點下去開的是自訂浮層(cmdk)', d.有浮層 && d.有cmdk === true, JSON.stringify(d.列 || []))
+  ck('Select:欄位裡能打字搜尋(同桌機)', 欄位內可打字, String(欄位內可打字))
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   // 沒量到 ≠ 沒問題,也 ≠ 對照組抓到了:儀器失效一律 exit 2(一般與 selftest 皆同)
@@ -173,13 +191,14 @@ if (instrumentFailure) {
 const 失敗 = results.filter((r) => !r.通過)
 
 if (SELFTEST) {
-  // 對照組只該讓「浮層/內容」那幾條紅;`pointer: coarse` 那條是防空綠的地板,必須仍然綠
+  // `pointer: coarse` 那條是防空綠的地板,必須仍然綠;其餘每一條都必須被對照組弄紅
   const 地板 = results.find((r) => r.名.startsWith('觸控模擬真的生效'))
   if (!地板?.通過) { console.log('\n✗ selftest:觸控模擬本身失效 —— 這支等於沒跑'); process.exit(1) }
-  if (失敗.length >= 3) { console.log(`\n✓ selftest:對照組(還原成原生路徑)讓 ${失敗.length} 條紅了,量具會紅`); process.exit(0) }
-  console.log(`\n✗ selftest:對照組只讓 ${失敗.length} 條紅(期望 ≥ 3)—— 假綠,不能當證據`)
+  const 沒紅 = results.filter((r) => r !== 地板 && r.通過)
+  if (沒紅.length === 0 && 失敗.length > 0) { console.log(`\n✓ selftest:對照組(還原成原生路徑)讓 ${失敗.length} 條全部紅了,量具會紅`); process.exit(0) }
+  console.log(`\n✗ selftest:對照組沒讓這 ${沒紅.length} 條紅(${沒紅.map((r) => r.名).join(' / ')})—— 它們的綠燈沒有證據`)
   process.exit(1)
 }
 if (失敗.length > 0) { console.log(`\n✗ ${失敗.length} 條不符`); process.exit(1) }
-console.log('\n✓ Combobox 單一路徑:觸控裝置看到的跟桌機完全一樣(浮層 / 搜尋 / 全選 / 不限 / 分組皆在,且不溢出)')
+console.log('\n✓ Combobox / Select 單一路徑:觸控裝置看到的跟桌機完全一樣(浮層 / 搜尋 / 全選 / 不限 / 分組皆在,且不溢出)')
 process.exit(0)

@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { compareUtf8Bytes } from '../../infra/governance/lib/common.mjs'
+import { validateHarnessRegistry } from '../../infra/governance/lib/harness-registry.mjs'
 import {
+  deriveCanonicalHookStaticHelperConsumers,
   deriveHarnessGeneratedMirrorBinding,
   projectHarnessTimeoutOverrides,
   readHarnessSourceInventory,
@@ -36,10 +39,6 @@ function canonicalJsonBytes(value) {
   return Buffer.from(`${JSON.stringify(value, null, 2)}\n`)
 }
 
-function compareUtf8Bytes(left, right) {
-  return Buffer.compare(Buffer.from(left), Buffer.from(right))
-}
-
 function synchronizeHarnessAuthorityBindings() {
   const inventory = readHarnessSourceInventory(HARNESS_INVENTORY_PATH)
   const gateMeta = createGateMetaTestInventory({ root: ROOT })
@@ -65,6 +64,7 @@ function synchronizeHarnessAuthorityBindings() {
     return {
       ...entry,
       sha256: sha256(readFileSync(resolve(ROOT, entry.path))),
+      consumers: deriveCanonicalHookStaticHelperConsumers(entry.path, { repoRoot: ROOT }),
     }
   })
   const canonicalHookSuite = nextInventory.suites.find(item => item.id === 'canonical-hook-behavioral')
@@ -85,6 +85,9 @@ function synchronizeHarnessAuthorityBindings() {
   )
   const nextRegistry = structuredClone(registry)
   nextRegistry.sourceInventory.sha256 = sha256(inventoryBytes)
+  // claim 契約與它的 schema 的指紋一樣由位元組推導,不手抄(validateHarnessRegistry 照驗)
+  nextRegistry.authorityContract.sha256 = sha256(readFileSync(resolve(ROOT, registry.authorityContract.path)))
+  nextRegistry.authorityContract.schemaSha256 = sha256(readFileSync(resolve(ROOT, registry.authorityContract.schemaPath)))
   // suite / lane 指令的外層上限不手抄:由 inventory 的預算推導(deriveHarnessOuterDeadlines;validateHarnessRegistry 用同一支驗)。
   // 改 lane / suite 預算只改 harness-source-inventory.json,governance:generate 帶過來 —— 合回時不會再有一份被蓋回舊值(2026-12-08)
   invariant(Array.isArray(registry.runner?.timeoutOverrides), 'Harness registry runner.timeoutOverrides is missing')
@@ -112,6 +115,9 @@ function synchronizeHarnessAuthorityBindings() {
     for (const [path, expected] of outputs) {
       invariant(readFileSync(path).equals(expected), `derived Harness authority binding is stale:${path}`)
     }
+    // 上面只比推導得出的欄位;registry 其餘是人寫的(entries / runner / metaTestCoverage…),合回時整份取一邊會默默丟掉手改,
+    // 以前要到 test:governance-evidence-control-plane 才紅。這裡跑同一支驗證,governance:check 當場點名(BL-231)。
+    validateHarnessRegistry(registry, { repoRoot: ROOT, sourceScan: false })
   } else {
     for (const [path, bytes] of outputs) writeFileSync(path, bytes)
   }

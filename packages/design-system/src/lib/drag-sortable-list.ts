@@ -37,10 +37,10 @@
 // ```
 
 import type * as React from 'react'
-import { KeyboardSensor, PointerSensor, useSensor, useSensors, type SensorDescriptor, type SensorOptions } from '@dnd-kit/core'
+import { KeyboardSensor, PointerSensor, useSensor, useSensors, type KeyboardSensorOptions, type SensorDescriptor, type SensorOptions } from '@dnd-kit/core'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { DRAG_ACTIVATION_DISTANCE_PX, dragSourceStyle, forwardDragActivatorAttributes } from '@/design-system/lib/drag-visual'
+import { DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dragSourceStyle, forwardDragActivatorAttributes } from '@/design-system/lib/drag-visual'
 
 /** `useSortableListSensors` 的選項 */
 export interface UseSortableListSensorsOptions {
@@ -53,12 +53,29 @@ export interface UseSortableListSensorsOptions {
 }
 
 /**
+ * 鍵盤按一下 = 移一格(計算與 DataTable 同一份,`./drag-visual.ts`);dnd-kit 預設一下 25px、列高約 32px,按三下只移兩格。
+ * 只停在 `items` 裡的列:鎖定的列也登記成落點,但在 `SortableContext` 裡的位置是 -1、排不到它的位置上。
+ * 放在模組層:選項每次換新會讓 dnd-kit 整份感測器重建。
+ */
+const stepToSortableNeighbor = createStepToNeighborCoordinateGetter((targetId, _activeId, context) => {
+  const sortable = context.droppableContainers.get(targetId)?.data?.current?.sortable as { index?: number } | undefined
+  return (sortable?.index ?? -1) >= 0
+})
+
+/** 對不到任何落點的 id:被拖那一項原本的位置也算一格 —— 不算的話,按 ↓ 再按 ↑ 會越過原位、跳到上一項去。 */
+const COUNT_ORIGIN_AS_STEP = ''
+
+const SORTABLE_KEYBOARD_OPTIONS: KeyboardSensorOptions = {
+  coordinateGetter: (event, args) => stepToSortableNeighbor(event, { ...args, active: COUNT_ORIGIN_AS_STEP }),
+}
+
+/**
  * 小型可排序清單的感測器:指標移動 `DRAG_ACTIVATION_DISTANCE_PX`(8px)才算開始拖曳(只是點一下不會變成拖曳 ——
- * 2026-09-07 C4:沒設時零位移就啟動,點一下核取方塊卻收到兩則播報)+ 鍵盤(空白鍵提起、方向鍵移、空白鍵放下、`Esc` 取消;`keyboard: false` 不掛)。
+ * 2026-09-07 C4:沒設時零位移就啟動,點一下核取方塊卻收到兩則播報)+ 鍵盤(空白鍵提起、方向鍵一下移一格、空白鍵放下、`Esc` 取消;`keyboard: false` 不掛)。
  */
 export function useSortableListSensors(options: UseSortableListSensorsOptions = {}): SensorDescriptor<SensorOptions>[] {
   const pointer = useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } })
-  const keyboard = useSensor(KeyboardSensor)
+  const keyboard = useSensor(KeyboardSensor, SORTABLE_KEYBOARD_OPTIONS)
   // useSensors 會濾掉 null(@dnd-kit/core useSensors);兩支 useSensor 一律呼叫,不條件呼叫 hook
   return useSensors(pointer, options.keyboard === false ? null : keyboard)
 }

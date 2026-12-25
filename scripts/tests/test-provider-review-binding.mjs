@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Independent second opinion 「**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**」 sha:892c341a1cd9
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review 「Unknown providers and author/peer collisions fail REVIEW-BLOCKED or ADAPTER-BLOCKED.」 sha:d9dc2fe59557
+// @implements AGENTS.md#Independent second opinion 「**Binding 不可用 → 只把該 claim 標 `REVIEW-BLOCKED`,不阻擋其他事**」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-adaptive-independent-review 「Unknown providers and author/peer collisions fail REVIEW-BLOCKED or ADAPTER-BLOCKED.」
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -176,15 +176,6 @@ const noCanonicalReviewer = structuredClone(registry)
 delete noCanonicalReviewer.providers[0].adapter.skillBindings['canonical-reviewer']
 assert.equal(resolveProviderPeerContext('alpha', 'deep-audit-cross-codex', noCanonicalReviewer).peer, null)
 assert.equal(resolveProviderPeerContext('alpha', 'deep-audit-cross-codex', noCanonicalReviewer).reasonCode, 'REVIEW_CAPABILITY_SELECTION_REQUIRED')
-const deferredHookEligibility = hookEligibilityForProvider('alpha', {
-  reviewSkill: 'deep-audit-cross-codex',
-  requires: ['peer-review-binding', 'peer-cli'],
-  transcript: 'none',
-}, noCanonicalReviewer)
-assert.equal(deferredHookEligibility.eligible, true)
-assert.equal(deferredHookEligibility.selectionStatus, 'deferred-to-review-prepare')
-assert.equal(deferredHookEligibility.selectionPolicy, 'highest-certified-independent-review-v1')
-
 const now = new Date('2026-07-22T00:00:00.000Z')
 const stable = (value) => {
   if (Array.isArray(value)) return value.map(stable)

@@ -914,8 +914,8 @@ function executionTopology(inventory) {
 }
 
 function validateRequiredConsumers(runner, repoRoot, packageJson) {
-  // scripts/release-preflight.mjs was removed 2026-08-04: canonical had retired it
-  // (ds-canonical/rules/self-verify.md「retired release:preflight 不得回流」) and its only
+  // scripts/release-preflight.mjs was removed 2026-08-04: the release flow has exactly one graph
+  // (infra/governance/release-workflow.json) and no preflight step in it, and its only
   // consumer was this contract requiring its own wrapper to exist — a zombie kept alive by
   // its keeper. The harness suite itself stays owned by test:governance-harnesses directly.
   const expected = [
@@ -1025,7 +1025,11 @@ export function deriveHarnessCheckerMutationCoverage({
   }
 }
 
-export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT } = {}) {
+/**
+ * sourceScan: false = 只驗 registry 自己的欄位、執行拓撲與推導值,不逐支解析測試原始碼(那一段吃 10 秒以上的 CPU,
+ * 由 test:governance-evidence-control-plane 在每個 PR 跑)。只給 governance:check 的產生器 --check 用。
+ */
+export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT, sourceScan = true } = {}) {
   const root = canonicalRepoRoot(repoRoot)
   exactKeys(registry, ['$schema', 'schemaVersion', 'kind', 'requiredDomains', 'domainTaxonomy', 'authorityContract', 'sharedAuthorityPolicy', 'sourceInventory', 'runner', 'entries', 'metaTestCoverage'], 'Harness registry')
   invariant(registry.$schema === '../schemas/harness-registry.schema.json', 'Harness registry schema binding is invalid')
@@ -1117,7 +1121,7 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
     'Harness registry entries do not preserve the mandatory core taxonomy in canonical order',
   )
 
-  validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
+  if (sourceScan) validateHarnessSourceInventory(inventory, { repoRoot: root, registry })
   const { ownerCommandByPath, allowedCommands } = executionTopology(inventory)
   validateHarnessAuthorityContracts(registry, {
     repoRoot: root,
@@ -1219,13 +1223,11 @@ export function validateHarnessRegistry(registry, { repoRoot = DEFAULT_REPO_ROOT
   invariant(meta.requiredOutcome === 'all-discovered-checker-gates-covered-zero-debt', 'Harness meta-test required outcome is invalid')
   invariant(commandKey(meta.inventoryCommand) === commandKey(COVERAGE_CHECK) && commandKey(meta.isolatedRunnerCommand) === commandKey(META_RUNNER), 'Harness meta-test commands are not canonical')
   resolveRepoPath(root, meta.isolationTestPath, 'Harness isolation test', { fileOnly: true })
-  const baseline = JSON.parse(readFileSync(resolveRepoPath(root, meta.baselinePath, 'Harness known-debt baseline', { fileOnly: true }), 'utf8'))
+  resolveRepoPath(root, meta.baselinePath, 'Harness meta-test baseline', { fileOnly: true })
   const derivedMeta = deriveHarnessCheckerMutationCoverage({ repoRoot: root, sourceInventory: inventory })
   invariant(derivedMeta.checkerGateCount > 0, 'Harness meta-test discovery unexpectedly found zero checker gates')
   invariant(derivedMeta.declaredGapCount === 0 && derivedMeta.fullMutationCoverageClaim === true, `Harness meta-test coverage must remain zero-gap:${derivedMeta.gaps.map(item => item.stem).join(',')}`)
   invariant(derivedMeta.checkerGateCount === derivedMeta.pairedMetaTestCount, 'Harness meta-test discovery and paired execution-owner counts diverged')
   invariant(meta.statement === 'Every discovered checker gate has one canonical paired mutation execution owner; live browser, registry, model, CI and managed-host owners remain required for external certification.', 'Harness meta-test coverage statement is stale or misleading')
-  invariant(Array.isArray(baseline.knownDebt) && baseline.knownDebt.length === 0, 'Harness checker mutation baseline must remain zero-debt')
-  invariant(baseline.debtReasons && Object.keys(baseline.debtReasons).length === 0, 'Harness checker mutation baseline may not retain debt reasons')
   return true
 }

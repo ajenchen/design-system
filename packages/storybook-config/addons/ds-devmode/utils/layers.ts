@@ -1,0 +1,208 @@
+import { LAYER_PAGE_SIZE as pageSize, type Layer, type LayerContext, type PickMode } from '../constants'
+import { componentOf } from './component'
+
+// Stop at the story or portal boundary. Never walk into manager or overlay nodes.
+export function isLayer(t: EventTarget | null): t is Element {
+  return (
+    t instanceof Element &&
+    t !== document.body &&
+    t !== document.documentElement &&
+    t.id !== 'storybook-root' &&
+    !t.closest('#__ds_devmode_overlay__')
+  )
+}
+
+export function hasLayer(el: Element) {
+  return (
+    el.isConnected &&
+    isLayer(el) &&
+    (el.getClientRects().length > 0 || getComputedStyle(el).display === 'contents')
+  )
+}
+
+export function elementPath(el: Element) {
+  const path: Element[] = []
+  for (let cur: Element | null = el; isLayer(cur); cur = cur.parentElement) path.unshift(cur)
+  return path
+}
+
+const roles: Record<string, string> = {
+  cell: '儲存格',
+  gridcell: '儲存格',
+  columnheader: '欄名',
+  rowheader: '列名',
+  button: '按鈕',
+  link: '連結',
+  tab: '分頁',
+  switch: '開關',
+  checkbox: '核取方塊',
+  radio: '單選鈕',
+  combobox: '組合方塊',
+  option: '選項',
+  menuitem: '選單項目',
+  menuitemcheckbox: '選單項目',
+  menuitemradio: '選單項目',
+  slider: '滑桿',
+  treeitem: '樹狀項目',
+}
+const control = [
+  'button',
+  'td',
+  'th',
+  'a[href]',
+  'input',
+  'select',
+  'textarea',
+  'summary',
+  '[data-tag-root]',
+  '[data-field-mode]',
+  '[data-avatar-size]',
+  ...Object.keys(roles).map(role => '[role="' + role + '"]'),
+].join(',')
+
+// Use only the nearest explicit control. A label, a table row or a card can
+// contain several independent actions. A DS text input shares its field chrome.
+export function pick(el: Element, mode: PickMode, e?: MouseEvent) {
+  if (mode === 'dom' || e?.ctrlKey || e?.metaKey) return el
+  const leaf = el.closest('svg') ?? el
+  if (e && e.detail >= 2) return leaf
+  const host = el.closest(control)
+  // A view-only field inside a data cell renders the cell's text. Keep actionable
+  // descendants (links, buttons, editors) independently selectable.
+  if (host?.matches('[data-field-mode="view"]')) {
+    return host.closest('td,th,[role="cell"],[role="gridcell"]') ?? host
+  }
+  if (host?.matches('input, textarea') && host.parentElement?.matches('[data-field-mode]')) {
+    return host.parentElement
+  }
+  return host ?? leaf
+}
+
+const names: Record<string, string> = {
+  button: '按鈕',
+  a: '連結',
+  input: '輸入框',
+  textarea: '文字區',
+  select: '下拉選單',
+  svg: '圖示',
+  path: '向量路徑',
+  img: '圖片',
+  table: '表格',
+  tr: '列',
+  th: '欄名',
+  td: '儲存格',
+  label: '標籤',
+  ul: '清單',
+  ol: '清單',
+  li: '項目',
+  p: '段落',
+  div: '容器',
+  span: '區塊',
+}
+
+export function label(el: Element, tag: string, recorded = false) {
+  const role = el.getAttribute('role') ?? ''
+  const direct = el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild.nodeValue?.trim()
+  const kind = el.hasAttribute('data-tag-root')
+    ? '標籤'
+    : el.hasAttribute('data-avatar-size')
+      ? '頭像'
+      : el.hasAttribute('data-field-mode')
+        ? '欄位'
+        : Object.hasOwn(roles, role)
+          ? roles[role]
+          : direct && (tag === 'span' || tag === 'div')
+            ? '文字'
+            : Object.hasOwn(names, tag)
+              ? names[tag]
+              : tag
+  // A published frame may identify a visible action. Do not serialize
+  // field values, arbitrary text, hidden labels or accessibility metadata.
+  const action = (recorded && el.querySelector(':scope > [data-button-label]')) || el
+  const text = recorded
+    ? el.matches('button,[role=button],a[href]') &&
+      action.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+      action.getBoundingClientRect().width > 1
+      ? Array.from(action.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
+          .map(node => node.nodeValue).join(' ')
+      : ''
+    : el.getAttribute('aria-label') ||
+      el.getAttribute('alt') ||
+      direct ||
+      el.querySelector(':scope > [data-button-label], :scope > [data-tag-text]')?.textContent ||
+      el.getAttribute('data-slot') ||
+      el.getAttribute('placeholder')
+  const name = text?.trim().replace(/\s+/g, ' ')
+  if (!name && kind === '容器') {
+    const style = getComputedStyle(el)
+    if (style.display.includes('grid')) return '網格'
+    if (style.display.includes('flex')) return style.flexDirection.startsWith('column') ? '垂直排列' : '水平排列'
+  }
+  return kind + (name ? ' · ' + (name.length > 24 ? name.slice(0, 24) + '…' : name) : '')
+}
+
+const keys = new WeakMap<Element, number>()
+let serial = 0
+export function layerKey(el: Element) {
+  if (!keys.has(el)) keys.set(el, ++serial)
+  return keys.get(el)!
+}
+
+function describe(el: Element): Layer {
+  const tag = el.tagName.toLowerCase()
+  const rect = el.getClientRects().length ? el.getBoundingClientRect() : null
+  return {
+    key: layerKey(el),
+    tag,
+    name: label(el, tag),
+    ...componentOf(el, pick(el, 'component')),
+    box: rect && { width: rect.width, height: rect.height },
+  }
+}
+
+// Only describe the visible page of direct children. Never serialize an entire
+// table, and never resolve a late manager event by the index of a recycled row.
+export function layerContext(
+  el: Element,
+  page: number,
+  path: Element[],
+  targets: Map<number, Element>,
+): LayerContext {
+  targets.clear()
+  const remember = (node: Element) => {
+    targets.set(layerKey(node), node)
+    return describe(node)
+  }
+  const nodes: Element[] = []
+  for (let child = el.firstElementChild; child; child = child.nextElementSibling) {
+    if (!hasLayer(child)) continue
+    nodes.push(child)
+    if (nodes.length > (page + 1) * pageSize) break
+  }
+  page = Math.min(page, Math.max(0, Math.ceil(nodes.length / pageSize) - 1))
+  const end = (page + 1) * pageSize
+  const peers: Layer[] = []
+  // Story roots aren't inspectable, but their direct children can be peers.
+  // Keep independent portals mounted on document.body out of the list.
+  if (!nodes.length && (path.length > 1 || el.parentElement?.id === 'storybook-root')) {
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      const node = adjacent(el, key)
+      if (node) peers.push(remember(node))
+    }
+  }
+  return {
+    peers,
+    path: path.map(remember),
+    children: nodes.slice(page * pageSize, end).map(remember),
+    page,
+    more: nodes.length > end,
+  }
+}
+
+export function adjacent(el: Element, key: string): Element | null {
+  if (key === 'ArrowUp') return el.parentElement
+  const back = key === 'ArrowLeft'
+  let next = key === 'ArrowDown' ? el.firstElementChild : back ? el.previousElementSibling : el.nextElementSibling
+  while (next && !hasLayer(next)) next = back ? next.previousElementSibling : next.nextElementSibling
+  return next
+}

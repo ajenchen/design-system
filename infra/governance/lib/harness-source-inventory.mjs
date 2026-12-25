@@ -19,10 +19,11 @@ import {
   GATE_META_LANE_OUTER_RESERVE_MS,
   gateMetaLaneCommand,
   gateMetaStorybookRequiredPaths,
+  isGateMember,
   isGateMetaLaneCommand,
   validateGateMetaLanes,
 } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
-import { compareUtf8Bytes } from './common.mjs'
+import { compareUtf8Bytes, invariant } from './common.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const DEFAULT_HARNESS_SOURCE_REPO_ROOT = resolve(GOVERNANCE_ROOT, '../..')
@@ -75,10 +76,6 @@ const REVIEWED_ENTRYPOINT_COMPILER_OPTIONS = Object.freeze({
 })
 const reviewedEntrypointSafetyCache = new Map()
 const fatalUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
-
-function invariant(condition, message) {
-  if (!condition) throw new Error(message)
-}
 
 function exactKeys(value, expected, label) {
   invariant(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`)
@@ -402,6 +399,8 @@ function isActiveHookTestPath(path) {
   return basename(path).startsWith('test_') && path.endsWith('.sh')
 }
 
+// 每一支 hook 都要有自己的行為測試(2026-05-30 audit-hook-test-coverage.mjs 開始守,2026-12-23 併到這裡,那支退場)。原文:
+// 無 test 就沒人攔得到 → 靜默 regression。正是 user「全盤給我抓出來改正避免」要堵的偷懶逃生門。
 function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
   const root = canonicalRepoRoot(repoRoot)
   const absoluteRoot = resolveRegularRepoDirectory(root, CANONICAL_HOOK_ROOT, 'Harness canonical hook root')
@@ -412,7 +411,7 @@ function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
   for (const entry of readdirSync(absoluteRoot, { withFileTypes: true }).sort((left, right) => compareUtf8Bytes(left.name, right.name))) {
     const repoPath = `${CANONICAL_HOOK_ROOT}/${entry.name}`
     invariant(!entry.isSymbolicLink(), `Harness canonical hook root contains a symbolic link:${repoPath}`)
-    if (!entry.isFile() || !/\.(?:sh|py)$/.test(entry.name) || /^(?:_log-fire|log_.+)\.sh$/.test(entry.name)) continue
+    if (!entry.isFile() || !/\.(?:sh|py)$/.test(entry.name) || entry.name === '_log-fire.sh') continue
     if (transitionInactive.has(entry.name)) continue
     resolveRegularRepoFile(root, repoPath, 'Harness canonical active hook')
     active.push(entry.name.replace(/\.(?:sh|py)$/, ''))
@@ -421,7 +420,7 @@ function validateCanonicalActiveHookCoverage(repoRoot, canonicalHookTree) {
     .filter(record => record.path.startsWith('test_') && record.path.endsWith('.sh'))
     .map(record => record.path.replace(/^test_/, '').replace(/\.sh$/, '')))
   const untested = active.filter(name => !tested.has(name))
-  invariant(untested.length === 0, `Harness canonical active hooks lack behavioral tests:${untested.join(',')}`)
+  invariant(untested.length === 0, `Harness canonical active hooks lack behavioral tests:${untested.join(',')}(補 ${CANONICAL_HOOK_ROOT}/tests/test_<name>.sh,該擋與不該擋各一例)`)
 }
 
 function commandKey(command) {
@@ -2213,9 +2212,7 @@ export function validateHarnessSourceInventory(inventory, {
     const absolute = resolveRegularRepoFile(repoRoot, item.path, 'Harness canonical hook static helper')
     invariant(sha256(readFileSync(absolute)) === item.sha256, `Harness canonical hook static-helper digest drifted:${item.path}`)
     const helperName = basename(item.path)
-    const discoveredConsumers = canonicalHookShellPaths
-      .filter(path => canonicalHookShellSources.get(path).includes(helperName))
-      .sort(compareUtf8Bytes)
+    const discoveredConsumers = deriveCanonicalHookStaticHelperConsumers(item.path, { repoRoot })
     for (const consumer of item.consumers) {
       invariant(
         canonicalHookShellSources.has(consumer),
@@ -2335,6 +2332,8 @@ export function validateHarnessSourceInventory(inventory, {
   for (const lane of inventory.pairedMeta.lanes) {
     for (const member of lane.members) {
       const absolute = resolveRegularRepoFile(repoRoot, member, 'Harness paired-meta member')
+      // 成員是閘自己(經共用跑法 scripts/lib/gate-selftest-meta.mjs 跑)= 沒有測試檔:不進下面「每支測試檔恰好一個歸屬」的封閉比對,也沒有測試原始碼可審讀
+      if (isGateMember(member)) continue
       addRole(member, 'paired-meta')
       assertReviewedEntrypointSafety(repoRoot, member, absolute)
     }
@@ -2410,6 +2409,14 @@ export function validateHarnessSourceInventory(inventory, {
     invariant(commandKey(command) === commandKey(memberCommand(path)), `Harness direct source uses a non-canonical argv:${path}`)
   }
   return true
+}
+
+/** 哪些現行 hook 腳本(.sh)引用這支 helper。由檔案推導:產生器寫進 inventory、validateHarnessSourceInventory 用同一支驗。 */
+export function deriveCanonicalHookStaticHelperConsumers(helperPath, { repoRoot = DEFAULT_HARNESS_SOURCE_REPO_ROOT } = {}) {
+  const helperName = basename(helperPath)
+  return canonicalActiveHookFiles(repoRoot, name => name.endsWith('.sh'), 'Harness canonical active shell')
+    .filter(path => readFileSync(resolve(repoRoot, path), 'utf8').includes(helperName))
+    .sort(compareUtf8Bytes)
 }
 
 export function harnessSuiteCommand(suiteId) {

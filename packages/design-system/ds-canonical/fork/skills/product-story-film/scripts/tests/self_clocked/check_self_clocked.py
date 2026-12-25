@@ -20,7 +20,12 @@
 
 Direct measurements (CSS px, frames):
   caret     dark pixels in the field flip on/off: every phase 30 +/- 1 frames (Chromium 500 ms), after the click and
-            after typing
+            after typing; and (fixed) off first exactly 30 frames after the click's press / the last key, with a
+            selectionchange the take sends 5 ms after that key, and after ArrowLeft in the field and in an email
+            input (its caret position cannot be read) (the restart is on the action's virtual time, not on
+            when Chromium dispatches an event: CI run 50126798998 frame 76)
+            (fixed) with a range selected in the email input capture reports no caret there (meta live), and
+            after ArrowRight collapses it the caret is reported from that frame and goes off 30 frames after the key
   video     the video's brightness flips every 30 +/- 1 frames (the file flips every 0.5 s)
   rAF       the marker moves 0.6 px per ms of rAF timestamp: 10 +/- 1.5 px per frame (page.clock alone gives 9.6 and a
             19.2 every 24 frames)
@@ -30,7 +35,9 @@ Direct measurements (CSS px, frames):
   product-steered   a WAAPI marker the page reverses, then sets to 2x: -2.48 then +4.97 px a frame, no jump at either
             change; a CSS marker the page pauses (animation-play-state) and releases: 0, then 2.48 px a frame
 Then filmcheck cadence: nothing over any of those elements in the fixed take; the caret, the video and the iframe's
-spinner reported in the control take.
+spinner reported in the control take. The fixed take's judgement (judge) also runs without a browser:
+scripts/tests/test_self_clocked_judge.py imports this file and feeds judge synthetic per-frame numbers (load and cadence
+replaced), good and bad, at 1x and 3x.
 
 usage: python3 -I check_self_clocked.py <out dir of self_clocked.sh>     exit 0 all ok, 1 a check failed, 3 something NOT RUN
        python3 -I check_self_clocked.py --mutant <take dir>               only the mutant judgement (exit 0 = caught, 1 = not);
@@ -52,7 +59,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FC = os.path.join(HERE, '..', '..', 'filmcheck.py')
-NAMES = ['FIELD', 'CSS_SPIN', 'SMIL_SPIN', 'RAF_TRACK', 'LIST', 'VIDEO', 'IFRAME', 'SHADOW']
+NAMES = ['FIELD', 'EMAIL', 'CSS_SPIN', 'SMIL_SPIN', 'RAF_TRACK', 'LIST', 'VIDEO', 'IFRAME', 'SHADOW']
 
 results = []
 
@@ -67,7 +74,7 @@ def report(status, msg):
 #   mean  mean grey (the video's brightness)
 #   dark  pixels darker than 100 grey, 6 px in from every side (the caret)
 #   step  mean |grey change| from this frame to the next (one fewer than the frames)
-READS = {'FIELD': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
+READS = {'FIELD': 'dark', 'EMAIL': 'dark', 'VIDEO': 'mean', 'LIST': 'step', 'CSS_SPIN': 'step', 'SMIL_SPIN': 'step',
          'RAF_TRACK': 'x', 'IFRAME': 'x', 'SHADOW': 'x', 'WAAPI_TRACK': 'x', 'CSS_TRACK': 'x'}
 TOP_ROWS = {'IFRAME': 50, 'SHADOW': 60}
 
@@ -167,19 +174,67 @@ def over(findings, rect):
     return [f for f in findings if min(f['box'][0] + f['box'][2], x + w) > max(f['box'][0], x) and min(f['box'][1] + f['box'][3], y + h) > max(f['box'][1], y)]
 
 
+def caret_range_email(meta):
+    """With a range selected in the email input Chromium draws no caret, and the capture must report none there (meta
+    live: camlint judges the edit by it) until ArrowRight collapses it; from that frame the caret is reported again.
+    selectionStart / selectionEnd are null in an email input, so capture.cjs caretHost reads the document selection
+    (type 'Range'); taking null === null for "nothing selected" reported a blinking caret over the selected address
+    the whole time (before 2026-12-18). Reads meta only."""
+    m, rects = meta['marks'], meta['rects']
+    if 'selEmail' not in m or 'collapseEmail' not in m or 'EMAIL' not in rects:
+        report('FAIL', 'caret with a range selected in the email input: the take has no mark selEmail / collapseEmail or rect EMAIL')
+        return
+    e = rects['EMAIL']
+    spans = [s for s in meta.get('live', []) if s['k'] == 'caret' and s['r'][0] < e['x'] + e['w'] and e['x'] < s['r'][0] + s['r'][2]
+             and s['r'][1] < e['y'] + e['h'] and e['y'] < s['r'][1] + s['r'][3]]
+    a, b = m['selEmail'], m['collapseEmail'] - 1
+    during = [f"{s['a']}-{s['b']}" for s in spans if s['a'] <= b and s['b'] >= a]
+    report('ok' if not during else 'FAIL',
+           f'caret while a range is selected in the email input (frames {a}-{b}): capture reports {", ".join(during) or "none"}, want none')
+    after = sorted(s['a'] for s in spans if s['a'] > b)
+    report('ok' if after[:1] == [m['collapseEmail']] else 'FAIL',
+           f'caret after ArrowRight collapses the selection in the email input: reported from frame {after[0] if after else None}, want {m["collapseEmail"]}')
+
+
 def judge(label, take, fixed):
     meta, ft = load(take)
-    k, m = meta['dpr'], meta['marks']
-    strict = fixed or k >= 3
+    # dpr, not k: the tolerances below divide by it (1.01 / dpr), and a loop here once took k for its mark names, so the
+    # iframe check divided by 'collapseEmail' (TypeError: float / str; test_self_clocked_judge.py judge cases)
+    dpr, m = meta['dpr'], meta['marks']
+    strict = fixed or dpr >= 3
     must = (lambda cond, msg: report('ok' if cond else 'FAIL', msg)) if strict else (lambda cond, msg: report('info', msg + (' (yes)' if cond else ' (no)')))
-    print(f'{label}: {len(ft["FIELD"])} frames at {k}x')
+    print(f'{label}: {len(ft["FIELD"])} frames at {dpr}x')
 
     dark = ft['FIELD']
-    for name, a, b in (('after the click', m['focus'] + 1, m['blinkA_end']), ('after typing', m['typed'], m['blinkB_end'])):
-        _, iv = flips(dark, a, b)
+    # act: the frame right after which the action that restarts the blink happens (the click's press right after mark
+    # focus, the last key right after mark lastKey, both on the virtual time of frame mark - 1)
+    for name, a, b, act in (('after the click', m['focus'] + 1, m['blinkA_end'], m['focus'] - 1),
+                            ('after typing', m['typed'], m['blinkB_end'], m['lastKey'] - 1 if 'lastKey' in m else None)):
+        at, iv = flips(dark, a, b)
         good = phases_ok(iv)
         (report('ok' if good else 'FAIL', f'caret {name}: phases {iv} frames (30 +/- 1)') if fixed
          else must(not good, f'caret {name} is off its 500 ms clock in the control: phases {iv}'))
+        if fixed:
+            # on for exactly 500 ms = 30 frames from the action, by virtual time alone: a restart taken from an event
+            # Chromium dispatches on real time (selectionchange; the take sends one 5 ms after the last key) is later
+            # on a fast machine and not on a slow one (CI run 50126798998, take_layout_readonly frame 76; capture.cjs)
+            off = at[0] if at else None
+            report('ok' if act is not None and off == act + 30 else 'FAIL',
+                   f'caret {name}: off first at frame {off}, want {None if act is None else act + 30} (30 frames after the action at frame {act})')
+    if fixed:
+        # ArrowLeft right after the mark (on the virtual time of frame mark - 1) moves the caret without a focus or input
+        # event: the restart comes from capture.cjs looking right after the key. In the text field it reads where the
+        # caret stands; in the email input it cannot (selectionStart is null) and restarts on the key itself
+        for name, rect, key in (('after ArrowLeft in the text field', 'FIELD', 'arrowText'), ('after ArrowLeft in the email input', 'EMAIL', 'arrowEmail'),
+                                ('after ArrowRight collapses the selection in the email input', 'EMAIL', 'collapseEmail')):
+            if key not in m or rect not in ft:
+                report('FAIL', f'caret {name}: the take has no mark {key} or rect {rect}')
+                continue
+            at, _ = flips(ft[rect], m[key], m[key + '_end'])
+            off = at[0] if at else None
+            report('ok' if off == m[key] - 1 + 30 else 'FAIL',
+                   f'caret {name}: off first at frame {off}, want {m[key] - 1 + 30} (30 frames after the key at frame {m[key] - 1})')
+        caret_range_email(meta)
 
     vid = ft['VIDEO']
     if max(vid) - min(vid) < 40:
@@ -205,7 +260,7 @@ def judge(label, take, fixed):
 
     for name in ('IFRAME', 'SHADOW'):
         st = steps_of(ft[name], 296)  # the marker in its TOP_ROWS (load)
-        even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / k))  # 1 device px rounding
+        even = len(st) > 10 and np.all(np.abs(st - np.median(st)) <= max(0.15 * np.median(st), 1.01 / dpr))  # 1 device px rounding
         if fixed:
             report('ok' if even else 'FAIL', f'{name.lower()} marker: steps {np.round(st[:8], 2).tolist()}... even within 15 %')
         else:
@@ -215,12 +270,15 @@ def judge(label, take, fixed):
     # animation-play-state pause and release. Each stretch must move at its own speed, without a jump at the change.
     wa = ft['WAAPI_TRACK']
     cs = ft['CSS_TRACK']
-    tol = lambda want: max(0.15 * abs(want), 1.01 / k)  # noqa: E731
-    # (name, positions, first frame, end frame, step wanted, the product changed something here). The step into the
-    # first frame after a JS call is included (it must not jump); a CSS play-state change shows one frame later.
-    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'], 2.48, False),
-                 ('WAAPI marker from reverse()', wa, m['wa_reverse'], m['wa_speed'], -2.48, True),
-                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'], m['end'], 4.97, True),
+    tol = lambda want: max(0.15 * abs(want), 1.01 / dpr)  # noqa: E731
+    # (name, positions, first frame, end frame, step wanted, the product changed something here). Every step from
+    # wa_start to end is in one of them (nothing may jump). A change shows one frame later, a JS call as a CSS play-state
+    # one: reverse() and updatePlaybackRate() are pending until the next frame, up to which the old speed goes on (Web
+    # Animations, "ready"; capture.cjs frameClock). The control keeps its own frames: the old rule changes at once.
+    late = 1 if fixed else 0
+    stretches = (('WAAPI marker before reverse()', wa, m['wa_start'], m['wa_reverse'] + late, 2.48, False),
+                 ('WAAPI marker from reverse()', wa, m['wa_reverse'] + late, m['wa_speed'] + late, -2.48, True),
+                 ('WAAPI marker from updatePlaybackRate(2)', wa, m['wa_speed'] + late, m['end'], 4.97, True),
                  ('CSS marker while animation-play-state: paused', cs, m['wa_reverse'] + 1, m['wa_speed'], 0.0, True),
                  ('CSS marker after it is released', cs, m['wa_speed'] + 1, m['end'], 2.48, False))
     for name, xs, a, b, want, changed in stretches:
@@ -291,8 +349,10 @@ def mutant(take):
 
 
 LAYOUT_DEFECTS = [('spill', ['#spill']), ('cut', ['#cut']), ('clipped', ['#clipped']), ('overlap', ['#ov-a', '#ov-b']),
+                  ('overlap', ['#ovc-a', '#ovc-b']),
                   ('image', ['#broken-img']), ('exception', ['layout fixture: an uncaught error'])]
-LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body']
+LAYOUT_DESIGNED = ['#sr', '#ell', '#list', 'Slide two', '#badge', '#ghost', '#menu', '#tight', '#toast', 'Card body',
+                   '#cellell', 'Owner Mira Chen', 'Invoice INV-20', 'Page 1 of 5']
 
 
 def layout(out):
@@ -381,10 +441,14 @@ def differing(a, b, boxes=None):
     return [i for i in diff if i not in off], off, len(fa), len(fb)
 
 
-# The capture does not always repeat a frame by itself: CI saw one frame of take_layout_readonly.cjs ([76], in its smooth
-# scroll) differ between two captures in 2 of 15 runs, with the layout check on and off alike (run 47570298403: on / on2
-# and on / off; run 47679942201: on / off while on = on2). More such frames than this in one run is a capture that does
-# not repeat itself: red as a broken instrument (fail closed past what CI has shown)
+# The capture did not always repeat a frame by itself: CI saw one frame of take_layout_readonly.cjs, [76], differ between
+# two captures in 2 of 15 runs, with the layout check on and off alike (run 47570298403: on / on2 and on / off; run
+# 47679942201: on / off while on = on2), then on / on2 against off / off2 (run 50126798998, red below). It was the caret,
+# not the smooth scroll it runs alongside: its blink restarted on when Chromium dispatched selectionchange (real time),
+# 1 ms after the take's last key or not, and frame 76 is exactly 500 ms after that key; fixed in capture.cjs (caretPoll),
+# held by judge()'s "off first exactly 30 frames after the action". The allowance below predates that fix and is not
+# lowered here (BL-216). More such frames than this in one run is a capture that does not repeat itself: red as a broken
+# instrument (fail closed past what CI has shown)
 NOT_REPEATED_MAX = 1
 RO_ON, RO_OFF = ('on', 'on2'), ('off', 'off2')
 

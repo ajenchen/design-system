@@ -6,7 +6,7 @@
 //     1. `@import 'tailwindcss'`            — Tailwind v4 引擎(缺 → 完全沒 utility class)
 //     2. `@import '@qijenchen/design-system/styles/tokens'` — tokens + base 層(缺 → 字體/底色/間距退預設,即字體 drift bug)
 //        (base 層 2026-05-29 已併入 tokens aggregator,故單一 import 即拿 tokens+base)
-//     3. `@source '...design-system...src...'` — Tailwind scan DS 元件原始碼產對應 utility(缺 → DS 元件 unstyled「沒吃到元件」bug)
+//     3. `@source '...design-system/src'`(或 dist)— Tailwind scan DS 元件原始碼產對應 utility(缺 → DS 元件 unstyled「沒吃到元件」bug)
 //   過去這 3 個都各 drift 過(font / 沒吃到元件)。本 script = 那層缺失的機械保證。
 //
 // Scan:遞迴掃 apps/ + .storybook/ + template/ + src/ 全部 .css,抓所有 Tailwind 入口(`@import 'tailwindcss'`),
@@ -14,17 +14,21 @@
 //   2026-05-29 加固:從固定候選路徑改遞迴掃描 → 非標準路徑/檔名的 consumer 入口也抓得到(codex Q4 boundary #1 閉合)。
 //   只用 tokens 的入口(2026-12-11,BL-377):不渲染 DS 元件的 Tailwind 入口(例:產品宣傳影片技能的影片引擎)不需要第 3 片段,
 //   登記在 TOKENS_ONLY_ENTRIES(每筆寫理由)。登記不是放行:閘照樣要求第 1、2 片段,並且直接量「不渲染 DS 元件」這件事 ——
+//   apps/<app> 的入口不用登記(2026-12-22):直接量整個 app 與它用到的 packages/* 有沒有匯入 DS 元件,沒有就免第 3 片段。
 //   入口所在資料夾底下任何程式 import 了 `@qijenchen/design-system` 的 JS(`/styles/` 以外)就紅;登記的入口找不到檔也紅(例外不得腐爛)。
-// 用法:node scripts/verify-consumer-css-entry.mjs(CI:ci.yml verify-static;手動)。fork repo 同 script 自驗。
+// 用法:node scripts/verify-consumer-css-entry.mjs [--repo <路徑>](CI:ci.yml verify-static;手動)。
+//   產品端由 `npm run lint:imports` 呼叫(verify:consumer 的一步);2026-12-22 前出貨了但沒有任何步驟跑它,漏 @source 整批全綠。
 //
-// @implements packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段 「每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`;只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。」 sha:c2ce949fd53f(DS repo 專用;使用端同一條規則在 node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md)
+// @implements packages/design-system/ds-canonical/rules/ui-development.md#消費端 CSS 入口三片段 「每個 Tailwind 入口 CSS(有 `@import 'tailwindcss'` 的檔)都要同時有三片段:`@import 'tailwindcss'`、`@import '@qijenchen/design-system/styles/tokens'`、指向 DS 元件原始碼的 `@source`(`src`,或套件附的 `dist`);只用 token、不渲染 DS 元件的入口可免第三片段,但它的資料夾不得 import DS 的 JS(`/styles/` 以外)。」(DS repo 專用;使用端同一條規則在 node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md)
 // @gate-contract
 //   保證: apps/ .storybook/ template/ src/ 底下每個 Tailwind 入口(DS-internal 開發入口除外)都有三片段 —— tailwind、tokens、
 //        掃 DS 原始碼的 @source;登記在 TOKENS_ONLY_ENTRIES 的入口免第三片段,但前兩片段照樣要、它的資料夾不得 import DS 的 JS
-//        (/styles/ 以外),登記的檔也必須存在
+//        (/styles/ 以外),登記的檔也必須存在;apps/<app> 沒有匯入 DS 元件(含經 packages/* 間接用到)時也免第三片段
 //   紅: 2026-12-11 逐項弄壞再還原過(BL-377):拿掉 apps/template/src/globals.css 的 @source → 指名該檔缺 @source 並 exit 1;
 //       在影片引擎 src/main.tsx 加 import DS 元件 → 指名「登記成只用 tokens 的入口,但它的資料夾 import 了 DS 元件」與 main.tsx:行號並 exit 1;
 //       拿掉引擎 styles.css 的 tokens import → 指名缺 tokens 片段並 exit 1;登記一個不存在的路徑 → 指名「找不到檔」並 exit 1
+//       2026-12-22:app 直接、在子資料夾、經產品自己的套件匯入 DS 元件而缺 @source → 三種都紅;只用 token 但缺 tokens 片段 → 紅
+//       (scripts/tests/test-setup-governance.mjs「lint:imports runs the CSS entry check」)
 //   綠: 同一天還原後 exit 0,現行四個入口(apps/template globals.css、範本 .storybook/storybook.css、影片引擎 .claude / .agents 兩份)
 //       各印一行 ✓;fork / 產品 repo 沒有 template/ds-product-template 時登記整筆跳過、不會誤紅。本檔沒有 --selftest,
 //       上面「紅」那四種弄壞與還原的實跑結果記在 DS 待辦 BL-377 的證據
@@ -33,7 +37,10 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+// --repo:產品的 lint:imports 從已驗過的副本檢查另一份 checkout 時指名要看哪一份;沒給 = 本檔所在的 repo
+const repoArg = process.argv.indexOf('--repo')
+if (repoArg > 0 && !process.argv[repoArg + 1]) throw new Error('usage: verify-consumer-css-entry.mjs [--repo <path>]')
+const ROOT = repoArg > 0 ? process.argv[repoArg + 1] : join(dirname(fileURLToPath(import.meta.url)), '..')
 
 const TAILWIND_ENTRY = /@import\s+['"]tailwindcss['"]/
 // DS-internal dev 入口(repo-root src/globals.css)用相對 workspace path import DS,合法用個別 token import + 相對 base.css,
@@ -68,7 +75,7 @@ const candidates = allCss.filter((p) => {
 const REQUIRED = [
   { name: "@import 'tailwindcss'", re: /@import\s+['"]tailwindcss['"]/ },
   { name: "@import '@qijenchen/design-system/styles/tokens'", re: /@import\s+['"]@qijenchen\/design-system\/styles\/tokens['"]/ },
-  { name: "@source '...design-system...src...'", re: /@source\s+['"][^'"]*@qijenchen\/design-system\/src/ },
+  { name: "@source '...design-system/src'(或套件附的 dist)", re: /@source\s+['"][^'"]*@qijenchen\/design-system\/(?:src|dist)/ },
 ]
 
 // 只用 tokens 的入口:不渲染 DS 元件 → 不需要第 3 片段(@source 掃 DS 原始碼)。每筆寫理由;root 不存在的 repo(fork / 產品 repo)整筆跳過。
@@ -80,7 +87,7 @@ const TOKENS_ONLY_ENTRIES = [
       '.claude/skills/product-story-film/assets/engine/src/styles.css',
       '.agents/skills/product-story-film/assets/engine/src/styles.css',
     ],
-    why: '產品宣傳影片技能的影片引擎只用 tokens 的 CSS(該技能 references/edit.md「引擎依賴 `@qijenchen/design-system` 只是為了 tokens 的 CSS」),程式不 import DS 元件,不需要掃 DS 原始碼',
+    why: '產品宣傳影片技能的影片引擎只用 tokens 的 CSS(該技能 references/edit.md「引擎用 `@qijenchen/design-system` 只是為了 tokens 的 CSS」),程式不 import DS 元件,不需要掃 DS 原始碼',
   },
 ]
 const tokensOnly = new Map()
@@ -114,13 +121,49 @@ function dsComponentImports(relDir) {
   return hits
 }
 
+// 產品 app 沒有登記表:直接量整個 app(不只入口那一層,CSS 常放在 styles/)有沒有渲染 DS 元件。
+// 經由產品自己的共用套件(packages/*)間接用到也算;.storybook 與其他位置看不出渲染了什麼,照樣要三片段。
+function workspacePackages() {
+  const found = new Map()
+  const dir = join(ROOT, 'packages')
+  for (const e of existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []) {
+    const manifest = join(dir, e.name, 'package.json')
+    if (e.isDirectory() && existsSync(manifest)) found.set(JSON.parse(readFileSync(manifest, 'utf8')).name, `packages/${e.name}`)
+  }
+  return found
+}
+const shared = workspacePackages()
+const rendersMemo = new Map()
+function rendersDsComponents(relDir) {
+  if (rendersMemo.has(relDir)) return rendersMemo.get(relDir)
+  rendersMemo.set(relDir, false) // 互相依賴的套件不繞圈
+  const uses = dsComponentImports(relDir).length > 0 ||
+    [...shared].some(([name, dir]) => name && dir !== relDir && mentionsPackage(relDir, name) && rendersDsComponents(dir))
+  rendersMemo.set(relDir, uses)
+  return uses
+}
+function mentionsPackage(relDir, name) {
+  return readdirSync(join(ROOT, relDir), { withFileTypes: true }).some((e) => {
+    if (SKIP_DIR.has(e.name)) return false
+    if (e.isDirectory()) return mentionsPackage(`${relDir}/${e.name}`, name)
+    if (!CODE_FILE.test(e.name)) return false
+    const code = readFileSync(join(ROOT, relDir, e.name), 'utf8')
+    return ["'", '"'].some((quote) => code.includes(`${quote}${name}${quote}`) || code.includes(`${quote}${name}/`))
+  })
+}
+const appWithoutDsComponents = (rel) => {
+  const app = /^apps\/[^/]+(?=\/)/.exec(rel)?.[0]
+  return app && !rendersDsComponents(app) ? '這個 app 沒有匯入 DS 元件' : undefined
+}
+
 let failed = false
 for (const rel of candidates) {
   const css = readFileSync(join(ROOT, rel), 'utf8')
-  const why = tokensOnly.get(rel)
+  const registered = tokensOnly.has(rel)
+  const why = tokensOnly.get(rel) ?? appWithoutDsComponents(rel)
   const required = why ? REQUIRED.slice(0, 2) : REQUIRED
   const missing = required.filter((r) => !r.re.test(css))
-  const dsImports = why ? dsComponentImports(dirname(rel)) : []
+  const dsImports = registered ? dsComponentImports(dirname(rel)) : []
   if (missing.length || dsImports.length) {
     failed = true
     if (missing.length) {

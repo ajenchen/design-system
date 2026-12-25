@@ -5,18 +5,29 @@ paths:
 
 # Self-verify canonical(path-scoped)
 
-僅在編輯任何 file(`src/**` / canonical governance paths / `*.spec.md` / `*.tsx` / `*.css`)時 load。
+改檔前、中、後該驗什麼的唯一住處(M10 / M11 / M20 / M32 的落地)。
 
-**Why**:M10/M11/M20/M32 散在 meta-patterns,缺單一「改檔前中後該驗什麼」canonical。本 rule SSOT。
+## 修元件的 bug:先看同類,再提交
+
+只有一個錯也一樣。改到元件程式或共用樣式的修正(主旨 `fix` 或「修正:」),commit 訊息要有這一段,沒有就提交不了(CI 會再判一次):
+
+```
+同類元件:
+- <元件> — <這次修的是哪一種情況,例:載入中> — 有 / 沒有同樣的錯 — <檔>:<行>「<那一行的原文>」
+```
+
+- 同類 = 長得像,或用到同一支共用程式。用出錯的那段寫法搜全庫,一個一個打開,找它處理**同一種情況**的那一行抄上來;抄不出來就是它也有同樣的錯,這次一起修。提交時檢查點名的檔也各要一列。
+- 真的沒有同類,寫一列「沒有同類 — <怎麼找的、搜尋字>」。
+- 再補一個弄壞會紅的檢查,做不到寫原因。
 
 ## 4 階段強制(每階段 fail 任一 → STOP)
 
 | 階段 | 動作 | 工具 / cmd |
 |---|---|---|
-| **Pre-edit** | (1) M29 3-column owner table(grep `*.spec.md` 找 anchor)(2) M23 既有 canonical 優先(`# SSOT 消費 canonical` 清單)(3) Touched file inventory + Read 真讀(非憑記憶)(4) 以 target-bound authority classifier 區分：純工程 AUTO；只有產品／UI／UX SSOT 真取捨才 STOP、用中文提出 exact decision | grep / Read / propose-options skill |
+| **Pre-edit** | (1) M29 3-column owner table(grep `*.spec.md` 找 anchor)(2) M23 既有 canonical 優先(`# SSOT 消費 canonical` 清單)(3) Touched file inventory + Read 真讀(非憑記憶)(4) 照 AGENTS.md「canonical-decision-authority」分:純工程自動做;只有產品／UI／UX SSOT 真取捨才停下,用中文寫出要決定的是哪一件 | grep / Read / propose-options skill |
 | **Mid-edit** | (1) 每 5-8 個檔案或跨新 domain 跑 scoped invariant grep(2) 發現 spec/code 衝突先以 owner/evidence/tests 收斂；task／deliverable 明確要求時才加 independent review。唯一工程解 AUTO，產品／UI／UX真取捨才 STOP，unknown fail closed(3) Hook 自動 intercept(check_substantive_edit_approval_preflight / check_solo_workflow / check_story_invariants 等)| auto-fire hooks |
-| **Post-edit** | (1) **任何 tsx/ts 改動的型別證明一律 = `npm run build:lib` exit 0**(AGENTS.md 失敗記憶索引:`tsc -b` 在本 repo 的 composite 設定下**根本不檢查 DS 原始碼**,「tsc -b 通過」不構成型別正確的證據;2026-09-27 依此改寫,舊句拿 `npx tsc -b` 當第一步已撤)。`npx tsc -b` 只剩「跑得快的煙霧測試」角色,綠了不算證明;根目錄 `npx tsc --noEmit` 連煙霧測試都不是 —— 根目錄 tsconfig 是 `files: []`,實測 `--listFilesOnly` 列出 0 個檔,永遠綠(2026-10-07 複核:4 份 skill 仍拿它當型別證明,已全改);動 export/型別 surface(interface/type/cva variant union/discriminated union/新 export)更是如此 —— `tsc -b`(composite/build mode)**不做 declaration emit**,漏 TS4023「cannot be named」等 declaration-emit 錯;Netlify build.command = `build:lib && build-storybook`(`build:lib` 含 `build:dts` = `tsc -p` emit .d.ts)才會炸。**tsc -b PASS ≠ deploy-safe**(2026-06-05 anchor:Badge discriminated union BadgeDotProps 沒 export → Sidebar SidebarMenuBadge .d.ts TS4023 → Netlify build 連掛 3 commit,tsc -b 全綠騙過)。type-surface deploy-safety 證明 = `build:lib` exit 0,非 tsc -b。(2) 相關 invariant script(`node scripts/gates/browser/data-table-invariants.mjs` 若動 DataTable / `node scripts/gates/static/audit-content-quality.mjs --check` 若動 spec)(3) M10 proactive scan:batch-end 跑一次(meta-patterns M10;`/scan-similar-bugs` 或 manual grep 同 pattern DS-wide)(4) UI 改動加 visual probe(`/visual-audit --scope=changed` 或 Playwright screenshot)(5) M14 5-layer pipeline(spec / hook / SKILL / AGENTS.md / memory 該動的同步)| `npm run build:lib` / `*.mjs` 腳本 / visual-audit |
-| **Pre-commit / Pre-final** | (0) **M10 自檢三維度缺一不可**(逐句證據 / 結論兩兩相容並登記總帳 / 目標覆蓋;內容只住 meta-patterns M10「自檢不得只做單句層級」)(1) Claim-verify table:每「已修」「已驗」對應具體 command + artifact + file:line(2) 過 `scripts/gates/static/audit-content-quality.mjs --check`(3) Stop hook BLOCKER 紅燈通過(claim-verify-gap / codex-verify / codex-transport)(4) **只在 M31 已啟動(task 明確要求 independent review)的 peer 協作 commit**:commit message 含 cite + verdict keyword 滿足 `check_codex_collab_5step.sh`;一般 commit 不寫 approve / synthesize 這類字,免得在 git log 造出假的審查證據 | claim-verify table + content-quality + stop hook |
+| **Post-edit** | (1) **任何 tsx/ts 改動的型別證明一律 = `npm run build:lib` exit 0**,動 export／型別 surface 更是如此;它不檢查範例(`*.stories.tsx`、`stories-helpers/`)與 `apps/`:改範例加跑 `npm run typecheck:stories`,改 `apps/{app}` 到該資料夾加跑 `npm run build`(DS repo 專用);`npx tsc -b` 只是跑得快的煙霧測試,綠了不算證明;根目錄 `npx tsc --noEmit` 檢查 0 個檔,永遠綠。原因與錨例 → historical-bugs.md「`tsc -b` 在本 repo 的 composite 設定下根本不檢查 DS 原始碼」(2) 相關 invariant script(要瀏覽器的,例:動 DataTable 的 `node scripts/gates/browser/data-table-invariants.mjs`,在本機跑還是交 CI 照 work-process.md「本機檢查」/ `node scripts/gates/static/audit-content-quality.mjs --check` 若動 spec / `npm run hooks:test -- <改到的 test_*.sh>` 若動 hook)(3) M10 proactive scan:batch-end 跑一次(meta-patterns M10;`/scan-similar-bugs` 或 manual grep 同 pattern DS-wide);修元件的 bug 照本檔最前面那一段(4) UI 改動加 visual probe:有 CI 時讀同一個 commit 的 CI 結果;要看圖或對比數字才在本機拍(`/visual-audit --scope=changed` 或 Playwright screenshot;M13 第 2 次提問照樣截圖)(5) M14 五層裡該動的同步| `npm run build:lib` / `*.mjs` 腳本 / visual-audit |
+| **Pre-commit / Pre-final** | (0) **M10 自檢**(每次:逐句證據 / 結論兩兩相容並登記總帳;目標覆蓋每版做一次;內容只住 meta-patterns M10「自檢不得只做單句層級」)(1) Claim-verify table:每「已修」「已驗」對應具體 command + artifact + file:line(2) 過 `scripts/gates/static/audit-content-quality.mjs --check`(3) 結束前檢查沒有擋(擋了就先清掉,再說完成)(4) **只在 M31 已啟動(task 明確要求 independent review)的 peer 協作 commit**:commit message 指到審查收據(`provider-review-binding` 只驗選了哪一家審,不驗審查有沒有做;有沒有做由提交的人對著收據自查);一般 commit 不寫 approve / synthesize 這類字,免得在 git log 造出假的審查證據 | claim-verify table + content-quality + stop hook |
 
 ## 強制 trigger condition(滿足任一 → 整 4 階段必跑)
 
@@ -31,28 +42,19 @@ paths:
 
 - Typo fix(無語意改變)→ Pre-edit + `npm run build:lib`(有動 ts/tsx 才需要)即可
 - 純 markdown layout / 標點 → content-quality 即可(沒動 ts/tsx 就不需要 `build:lib`)
-- Hook script 內部 logic refactor(無 BLOCKER 邏輯變)→ Pre-edit + smoke test(`bash -n` + `echo {} | bash hook.sh`)
+- Hook 內部整理(擋不擋的判定沒變)→ Pre-edit + smoke test(`bash -n` + `echo {} | bash hook.sh`);交件前要跑的檢查另照 work-process.md「本機檢查」
 - Audit / explore agent dispatch(不動 file)→ Pre-edit 即可
 
 ## Mechanical enforcement
 
-- **Pre-edit**:`check_substantive_edit_approval_preflight.sh`(production code)+ `stop_self_audit.sh`(spec/canonical 補位 — 僅覆蓋 codex-collab turn(Mechanism 4 嵌在 codex-reply 閘內);非 codex turn 的 spec.md edit 靠 discipline)+ `check_ds_anchor_preflight.sh`(M29 anchor)
+- **Pre-edit**:`check_substantive_edit_approval_preflight.sh`(production code)(spec.md / canonical 的改動沒有寫入前的機器檢查,自己先核對授權)+ `check_ds_anchor_preflight.sh`(M29 anchor)
 - **Post-edit**:`stop_self_audit.sh` Mechanism 1(claim-verify-gap)BLOCKER
 - **Pre-final(宣告完成前)**:`stop_self_audit.sh` Mechanism 7(完整性宣告閘)BLOCKER — 宣告「全做完 / 全部完成」+ 本 turn 實質改動但**無全庫 stale-ref 掃描證據** → block。**觸發器 = 「宣告完成」本身,非等 user 問第二次**(2026-06-03 user-authorized,根治重複 failure)
-- **Optional adversarial review**:何時啟動、waiver、缺 peer 怎麼標 → AGENTS.md「Independent second opinion」(本檔不重述)。一般工程以 M7 自掃、targeted tests、required CI 與 live readback收斂。多包 / 多步工作的規格核對審查是必經步驟,照 `rules/work-process.md`;本條只管額外的對抗審查。
-- **Pre-commit / release gate**:`scripts/gates/static/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。Standard release唯一圖 = `infra/governance/release-workflow.json`，retired `release:preflight` 不得回流。
+- **Pre-commit / release gate**:`scripts/gates/static/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。
 
 ## Anti-pattern(永久 ban)
 
-- ❌「我感覺修好了」沒跑 `npm run build:lib` / invariant 就 claim done(`tsc -b` 綠不算跑過)
-- ❌ 動 export/型別 surface 只跑 `tsc -b` 就宣告 deploy-safe(必 `npm run build:lib`,詳上方 Post-edit row — 單一住所)
-- ❌ 動 spec / src 沒先 grep owner anchor(M29 違反)
-- ❌ 改 hook 沒跑 syntax check + smoke test
-- ❌「下個 session 補」defer 可做的 verify(M33 違反)
-- ❌ pass-through Explore / codex propose 沒 own-version 比稿
-- ❌ 宣告「全做完 / 全部完成」前沒自己跑 M10「改一處看三處」全庫 stale-ref 掃描 → 等 user 問「真的做完?」才補掃出 loose end(M7 BLOCKER;anchor:CF model 改完漏 3 ref / iceberg)
-- ❌ **宣告「已全盤稽核 / 邏輯都對過」但只驗了單句層級** → 假檢查(三維度見 meta-patterns M10;錨例 historical-bugs.md「M10」)
-- (溝通紀律——**問句必正面回答**、**禁自己虛構矛盾再自己否掉**——owner 在 `packages/design-system/ds-canonical/skills/propose-options/SKILL.md`「問句必正面回答,禁虛構矛盾(原 Sub-rule 3)」(原話與錨例在 `governance/memory/feedback_propose_discipline.md` Sub-rule 3),本檔不複述)
+- ❌ 四階段表裡該跑的沒跑就說做完(「我感覺修好了」、只跑 `tsc -b`、「下個 session 補」)
+- ❌ 把子代理或別家的提案原樣轉交,自己沒先做一版來比
+- ❌ 宣告「全做完 / 全部完成」前沒自己掃全庫有沒有指到舊名、舊檔的地方(AGENTS.md mindset 第 3 條),等 user 問「真的做完?」才補(`stop_self_audit.sh` Mechanism 7 會擋)
 - ❌ **重大 / SSOT / 模型改動只靠自 grep 就宣告完成** → 漏 fragility / 沒貫徹到 consumer。必跑 target-specific deterministic tests、required CI 與 applicable live readback(independent review 何時 required → AGENTS.md「Independent second opinion」)
-
-對應 AGENTS.md `# 自主執行 canonical` + meta-patterns M10/M11/M20/M32。

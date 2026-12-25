@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「**何時出現**:LinkInput 自己驗出不合法時(上方第 1、3 點:離開欄位 / Enter 結算出來的),框下一行」 sha:94cd15577376
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**位置**:畫在 Field **說明那一行的右端** —— 說明在左、計數靠右;說明換行時計數停在第一行的右端。**沒有說明時那一行只有計數**(一樣靠右)。」 sha:8592dfd52b67
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**上限** = 控件的原生 `maxLength`(不另開數字參數,命名照 HTML)。」 sha:8592dfd52b67
- * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「**Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」 sha:d20cd77adc76
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「**何時出現**:LinkInput 自己驗出不合法時(上方第 1、3 點:離開欄位 / Enter 結算出來的),框下一行」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**位置**:畫在 Field **說明那一行的右端** —— 說明在左、計數靠右;說明換行時計數停在第一行的右端。**沒有說明時那一行只有計數**(一樣靠右)。」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#字數計數 「**上限** = 控件的原生 `maxLength`(不另開數字參數,命名照 HTML)。」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#驗證時機 「**Focus 中不顯示錯誤**——即使輸入內容不合法,focus 狀態不驗證、不顯示 error」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「**紅框與說明等這一下按完才出現**」
  * @gate-contract
  *   保證: LinkInput 網址不合法時自帶一行錯誤說明(link-input.spec.md「驗證」段「錯誤說明」,2026-11-22,user 11-22 確認頁拍板丙)在真瀏覽器裡 ——
  *     E1 單獨用:打不是網址的字、Tab 離開 → 框下一行預設說明(FieldError:role="alert")、離框下緣 4px(欄位放在 gap 16 的 flex 直欄裡也是 4px,
@@ -17,6 +18,10 @@
  *     E5 包在 Field 裡(使用端的 FieldError 沒字)、離開之後 → 說明畫在 Field 的錯誤區:欄裡只有一行、在說明文字下面、間距 = Field 欄內 gap、
  *        id = 輸入框 aria-errormessage 且在 aria-describedby 裡
  *     E6 包在 Field 裡、使用端自己的 FieldError 有字、離開之後(LinkInput 自己也驗出不合法)→ 只有使用端那一行(不出兩行)
+ *     E8 打不合法的字、直接用滑鼠按緊接在下方的按鈕(BL-1026;form-validation.spec.md 規則 2):按著時沒有紅框與說明、按鈕沒被推走,
+ *        onInvalidChange 已經收到 true;放開 → 這一下落在按鈕上(次數 1),紅框與說明才出現;錯誤已經在畫面上再按一次 → 那一行不先消失,也按得到
+ *     E9 按的是送出鈕,它看到這格不合法就擋下、把焦點放回欄位 → 紅框與說明照樣出現、回報還是 true(不能只看到「按了沒反應」)
+ *     E10 按的是外部換值的按鈕(從鉛筆進來改到一半)→ 新的網址照收、切回連結,延後的錯誤不補報
  *   保證(2026-11-26 加,同一個機制「控件交給 Field 畫在欄裡的一行」的第二個用法):Input / Textarea 的字數計數
  *   (field-controls.spec.md「字數計數」;第五輪決策卡 C7 user 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」)——
  *     C1 有說明:計數跟說明同一行、在說明右邊、右緣 = 框右緣、那一行離框下緣 4px;字級 / 顏色 = 說明文字;看得見「字數 / 上限」
@@ -36,16 +41,17 @@
  *     C9 單獨用:離開後計數那一行下面 4px 一行(role="alert"、describedby / errormessage 指到它);
  *        useFormValidation 表單:一開始就超過、沒離開過的欄位按送出也算錯(欄位下方一行、紅框、焦點移到它、onSubmit 沒被呼叫)
  *     C10 唯讀 / 停用的框外部值超過上限:超過上限只在可編輯的框 —— 計數不是錯誤色(唯讀 = 說明色)、讀屏照念「上限 N 字」(讀屏跟錯誤色同一個判斷)
- *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照):
+ *   紅: --selftest 在送到瀏覽器的夾具程式裡造回錯的寫法,各組必紅(兩面對照);每一種只跑它點名的那幾段,全部都跑的是不帶參數的那一趟:
  *     M1 不畫說明(errorLineText 換成 null)→ E1 / E4 / E5 紅;M2 aria-describedby 不接說明 → E1 紅;
  *     M3 Field 不讓使用端的字優先 → E6 紅;M4 打字不清錯誤 → E2 紅;
- *     M5 外部存進來的值一掛上就驗(localError 初值 = 值非空白;夾具裡外部給的值都不是網址,等同 2026-11-22 第 1 次修正撤掉的那版)→ E7 紅。
+ *     M5 外部存進來的值一掛上就驗(草稿跟外部值同步時,值非空白就當成錯;夾具裡外部給的值都不是網址,等同 2026-11-22 第 1 次修正撤掉的那版)→ E7 紅。
  *     M6 Field 不畫計數 → C1 / C2 / C4 紅;M7 計數掉到說明下面一行 → C1 紅;M8 計數不靠右 → C2 / C5 紅;M9 打字不更新 → C3 紅;
  *     M10 aria-describedby 不接計數 → C4 / C5 紅;M11 播報區不念 → C4 / C5 紅;M12 原生 maxLength 沒傳到輸入元素 → C3 紅;
  *     M13 單獨用又沒給 id 時不自動給輸入元素 id(修前的寫法:計數找不到輸入元素、永遠不念)→ C5 紅。
  *     M14 allowOverLimit 仍交給原生 maxLength → C6 紅;M15 計數不變色 → C6 紅;M16 打字當下就報錯 → C6 紅;
  *     M17 離開欄位不報錯 → C7 / C9 紅;M18 開始編輯不收掉 → C8 紅;M19 送出不算超過上限 → C9 紅;M20 讀屏句不念超過 → C6 紅;
  *     M21 讀屏句只看字數與上限、不跟錯誤色同一個判斷(43722393 的寫法)→ C10 紅。
+ *     M22 按著指標時就畫錯誤(0.1.0-beta.167 的寫法)→ E8 紅;M25 已經在畫面上的錯誤也先收起來 → E8 紅;M23 焦點回到欄位就不畫、M26 焦點回到欄位就收回判定 → E9 紅;M24 打錯後外部換值不收 → E10 紅。
  *     改寫 0 處 = 儀器失效(不准當成「改了也沒紅」)
  *   綠: 現行原始碼全綠;夾具掛不起來 / 找不到要量的欄位 / 互動後版面不靜止 = 儀器失效(exit 2),不當通過
  * ─────
@@ -270,8 +276,8 @@ const ck = (group, name, ok, detail) => results.push({ group, name, ok: !!ok, de
 const J = (v) => JSON.stringify(v)
 const near = (a, b) => a != null && b != null && Math.abs(a - b) < 0.5
 
-async function runChecks() {
-  await openFixture()
+// ── E1–E7:自己驗出不合法的那一行說明 ──
+async function runDraftChecks() {
   // ── E7:外部存進來、本身不是網址的值 —— 一掛上不驗(blur 驗證,form-validation.spec.md 規則 1–2)──
   for (const key of ['custom', 'field']) {
     const s = await field(key, `E7 掛上 ${key}`)
@@ -327,7 +333,78 @@ async function runChecks() {
   await press('Enter', 'Enter')
   const c = await field('typed', 'E3')
   ck('E3', 'Enter 結算不合法:說明出現、焦點留在輸入框', c.error && c.lines.length === 1 && c.lines[0] === DEFAULT_TEXT && c.focus, J(c))
-  await runCountChecks()
+}
+
+// ── E8–E10:滑鼠按著別的東西而離開(form-validation.spec.md 規則 1 / 2;link-input.spec.md「驗證」1)──
+/** press 那一組按鈕上緣往下 3px 的點(錯誤那一行約 25px 高:當場長出來的話,按鈕會整個被推到這一點下面) */
+const pressSpot = async (which, what) => {
+  const b = await page.evaluate((which) => {
+    const el = document.querySelector(`[data-eti="press"] [data-eti-press="${which}"]`)
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 6 ? { x: r.x + r.width / 2, y: r.y + 3, top: r.y } : null
+  }, which)
+  if (!b) throw new Instrument(`${what}:找不到按鈕 ${which}`)
+  return b
+}
+const pressState = () => page.evaluate(() => {
+  const host = document.querySelector('[data-eti="press"]')
+  const link = host?.querySelector('a[href]')
+  return {
+    pressed: host?.getAttribute('data-eti-pressed') ?? null,
+    log: (host?.getAttribute('data-eti-press-log') ?? '').split('|').filter(Boolean),
+    link: link?.getAttribute('href') ?? null,
+    errors: host?.querySelectorAll('[data-field-slot="error"], [data-error]').length ?? null,
+  }
+})
+async function pressOn(which, what) {
+  const at = await pressSpot(which, what)
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await settle(`${what} 按下`)
+  const held = { ...(await pressState()), top: (await pressSpot(which, what)).top }
+  await page.mouse.up(); await settle(`${what} 放開`)
+  return { at, held }
+}
+async function runPressChecks() {
+  await clickInput('press', 'E8 點進欄位')
+  await page.keyboard.type(TYPED_DRAFT); await settle('E8 打字')
+  const next = await pressOn('next', 'E8')
+  ck('E8', '按著時:沒有紅框與說明、按鈕沒被推走', next.held.errors === 0 && near(next.held.top, next.at.top), J(next))
+  ck('E8', '按著時:onInvalidChange 已經收到 true', next.held.log.at(-1) === 'true', J(next.held))
+  const after = await field('press', 'E8 放開')
+  const afterState = await pressState()
+  ck('E8', '這一下落在按鈕上(次數 1)', afterState.pressed === '1', J(afterState))
+  ck('E8', '放開後紅框與說明出現', after.error && after.lines.length === 1 && after.lines[0] === DEFAULT_TEXT, J(after))
+  // 錯誤已經在畫面上:點回欄位、不改字,再按同一顆 —— 那一行不能先收起來(按鈕會往上跳,一樣點空)
+  await clickInput('press', 'E8 點回欄位')
+  const again = await pressOn('next', 'E8 第二次')
+  const againState = await pressState()
+  ck('E8', '錯誤已經在畫面上再按:那一行不先消失、按鈕沒動、這一下也落在按鈕上(次數 2)',
+    again.held.errors > 0 && near(again.held.top, again.at.top) && againState.pressed === '2', J({ again, againState }))
+  // E9:再打字(錯誤收掉)、按「送出」→ 擋下、焦點放回欄位;錯誤要畫出來,再按一次也一樣
+  await clickInput('press', 'E9 點回欄位')
+  await page.keyboard.press('End'); await page.keyboard.type('x'); await settle('E9 打字')
+  const send = await pressOn('send', 'E9')
+  const back = await field('press', 'E9')
+  const backState = await pressState()
+  ck('E9', '送出擋下、把焦點放回欄位 → 按著時還沒畫,放開後紅框與說明出現、回報還是 true、沒有送出去',
+    send.held.errors === 0 && back.focus && back.error && back.lines.length === 1 && backState.log.at(-1) === 'true' && backState.pressed === '2', J({ send, back, backState }))
+  // E10:外部換值 —— 先換成網址(切回連結),再從鉛筆進來打錯、換成另一個網址
+  await pressOn('company', 'E10 第一次換值')
+  const first = await pressState()
+  ck('E10', '按著時外部換值(空欄打錯後):新的網址照收、切回連結、沒有補報的錯', first.link === 'https://www.acme.com' && first.errors === 0, J(first))
+  if (first.link == null) return // 沒有連結就沒有鉛筆,第二段走不到(上一條已經紅)
+  const pencil = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-eti="press"] button')].find((b) => !b.hasAttribute('data-eti-press'))
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+  if (!pencil) throw new Instrument('E10:找不到編輯連結的鉛筆')
+  await page.mouse.click(pencil.x, pencil.y); await settle('E10 按鉛筆')
+  await page.keyboard.press('Control+A'); await page.keyboard.type(TYPED_DRAFT); await settle('E10 打字')
+  await pressOn('company', 'E10 第二次換值')
+  const swapped = await pressState()
+  ck('E10', '按著時外部換值(從鉛筆進來改錯後):新的網址照收、切回連結、沒有補報的錯', swapped.link === 'https://www.acme.com/work' && swapped.errors === 0, J(swapped))
 }
 
 // ── C 組:字數計數(field-controls.spec.md「字數計數」;2026-11-26 C7 user 點選「A:放在說明那一行的右端(「12 / 100」);沒有說明時那一行只有計數」)──
@@ -375,7 +452,6 @@ async function runCountChecks() {
   const at2 = await countField('count-alone', 'C5 播報後')
   ck('C5', '單獨用:停下來之後以禮貌模式念一次目前的整句(= 計數那一格念的字)',
     saidAlone != null && saidAlone === at2.spoken && at2.spoken.includes(String(at2.valueLength)) && at2.valueLength === a.valueLength + 2, J({ said: saidAlone, spoken: at2.spoken, before: a.valueLength }))
-  await runOverLimitChecks(d.countStyle?.color ?? null)
 }
 
 // ── C6–C9:超過上限(field-controls.spec.md「字數計數」超過上限;2026-12-01 BL-139 乙:預設擋住,產品可開 allowOverLimit 可以超打)──
@@ -384,7 +460,8 @@ async function runCountChecks() {
 const OVER_DRAFT = '客戶表示收到的商品外盒破損,而且少了一條充電線與說明書' // 27 字:超過 count-over 的上限 20
 const OVER_TAGLINE = 'Spring Sale 2026' // 16 字:超過 count-over-alone 的上限 10
 const overText = (n) => `超過上限 ${n} 字`
-async function runOverLimitChecks(normalColor) {
+async function runOverLimitChecks() {
+  const normalColor = (await countField('count-desc', 'C6 說明色')).countStyle?.color ?? null
   const errColor = await page.evaluate(() => { const el = document.querySelector('[data-eti="consumer"] [data-field-slot="error"]'); return el ? getComputedStyle(el).color : null })
   if (!errColor) throw new Instrument('C6:取不到錯誤色(consumer 的 FieldError)')
   // 說明色取自 count-desc 的計數:Field 沒畫計數時(C1 已紅,M6 就是這樣)量不了「變色」,記成紅、不往下量
@@ -455,6 +532,19 @@ async function runOverLimitChecks(normalColor) {
     sub.errorLines.length === 1 && sub.errorLines[0] === overText(sub.valueLength - 10) && sub.frameError && sub.focus && submitted === '0', J({ sub, submitted }))
 }
 
+// 四段各只碰自己的欄位,彼此沒有先後相依:現況那一趟照這個順序全跑;對照組每一種重開一次頁面,只跑 mustRed 點名的那幾段
+//(每一種都全跑的話,26 種約五分鐘,超過夜間的單支上限)。段或組漏寫不會變成假綠:沒跑到的組不會紅,missing 會點名它。
+const SEGMENTS = [
+  { groups: ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7'], run: runDraftChecks },
+  { groups: ['C1', 'C2', 'C3', 'C4', 'C5'], run: runCountChecks },
+  { groups: ['C6', 'C7', 'C8', 'C9', 'C10'], run: runOverLimitChecks },
+  { groups: ['E8', 'E9', 'E10'], run: runPressChecks },
+]
+async function runChecks(only = null) {
+  await openFixture()
+  for (const segment of SEGMENTS) if (!only || segment.groups.some((g) => only.includes(g))) await segment.run()
+}
+
 // 對照組:每組破法 → 指定的組必須至少一條紅
 const MUTANTS = [
   { name: 'M1 不畫說明', patches: [[/const errorLineText(\d*) = /g, (_, n) => `const errorLineText${n} = null && `]], mustRed: ['E1', 'E4', 'E5'] },
@@ -464,8 +554,9 @@ const MUTANTS = [
   // 紅框的初值改成「值非空白就紅」:值的識別字取自緊鄰的上一行 useState(<值> ?? "")(esbuild 撞名會加數字尾碼,不寫死)
   {
     name: 'M5 外部存進來的值一掛上就驗',
-    patches: [[/(useState\((\w+) \?\? ""\);\s*const \[localError\d*, setLocalError\d*\] = \w+\.useState\()false\)/g,
-      (_, head, v) => `${head}() => !!${v} && ${v}.trim() !== "")`]],
+    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉)
+    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*\}, \[)/g,
+      (_, head, v, tail) => `${head}!!${v} && ${v}.trim() !== ""${tail}`]],
     mustRed: ['E7'],
   },
   // ── 字數計數(C 組)的對照組:改的是送到瀏覽器的 field-count.tsx / field.tsx / input.tsx / textarea.tsx 打包結果 ──
@@ -503,6 +594,16 @@ const MUTANTS = [
   // 比對「over > 0 ? <字表>.characterCountOverLimit(…) : 」的形狀(字表的變數名不寫死;esbuild 會把非 ASCII 字轉成 \u 跳脫,不比對字)
   { name: 'M20 讀屏句不念超過', patches: [[/over\d* > 0 \? \w+\.characterCountOverLimit\(\w+, \w+\) : /g, '']], mustRed: ['C6'] },
   // M21 讀屏句只看字數與上限、不看「可編輯而且沒停用」(2026-12-01 規格核對抓到的 43722393 寫法)→ 唯讀 / 停用的框也念超過
+  // ── 按著指標離開(E8–E10;2026-12-24 BL-1026)的對照組 ──
+  // M22 按著就畫錯誤:說明在按下與放開之間長出來、把按鈕推走
+  { name: 'M22 按著指標時就畫錯誤', patches: [[/const errorShown(\d*) = localError(\d*) && !errorHeld\d*/g, (_, n, m) => `const errorShown${n} = localError${m}`]], mustRed: ['E8'] },
+  // M25 已經在畫面上的那一行按著時先收起來:按鈕往上跳
+  { name: 'M25 畫面上的錯誤先收起來', patches: [[/if \(localError\d* \|\| !isPointerPressed\(\)\) return;/g, 'if (!isPointerPressed()) return;']], mustRed: ['E8'] },
+  // M23 焦點回到欄位就一直不畫 / M26 焦點回到欄位就把判定收回:送出擋下、把焦點放回來的那一種,使用者只看到「按了沒反應」
+  { name: 'M23 焦點回到欄位就不畫', patches: [[/releaseErrorRef(\d*)\.current = null;\s*setErrorHeld(\d*)\(false\);/g, (_, a, b) => `releaseErrorRef${a}.current = null; if (document.activeElement?.tagName !== "INPUT") setErrorHeld${b}(false);`]], mustRed: ['E9'] },
+  { name: 'M26 焦點回到欄位就收回判定', patches: [[/releaseErrorRef(\d*)\.current = null;\s*setErrorHeld(\d*)\(false\);/g, (_, a, b) => `releaseErrorRef${a}.current = null; if (document.activeElement?.tagName === "INPUT") setLocalError(false); setErrorHeld${b}(false);`]], mustRed: ['E9'] },
+  // M24 打錯後離開、外部換值不收(= 把「已經打錯」也延後,同步那一支就以為還在編輯)
+  { name: 'M24 打錯後外部換值不收', patches: [[/!\(changed\d* && localError\d* && !focused\d*\)/g, 'true']], mustRed: ['E10'] },
   { name: 'M21 讀屏句不跟錯誤色同一個判斷', patches: [[/(const over\d* = )countShowsOver\d*\(\w+\) \? (overLimitBy\d*\(\w+, \w+\)) : 0/g, (_, head, by) => `${head}${by}`]], mustRed: ['C10'] },
 ]
 
@@ -521,7 +622,7 @@ try {
     results.length = 0
     // 每組的改寫要對 replace 用的 RegExp 重設 lastIndex(g 旗標):每次 route 都用新的副本
     await setMode(m.patches.map(([re, to]) => [new RegExp(re.source, re.flags), to]))
-    await runChecks()
+    await runChecks(m.mustRed)
     if (patched === 0) await bail(`${m.name}:送到瀏覽器的夾具程式裡改寫 0 處(破法沒套上)`)
     const reds = new Set(results.filter((r) => !r.ok).map((r) => r.group))
     const missing = m.mustRed.filter((g) => !reds.has(g))

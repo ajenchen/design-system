@@ -1,18 +1,20 @@
-// @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」 sha:ea98e2bbf145
-// @implements-reviewed 2026-12-16: 「當前覆蓋 vs Gap」Hover 列在 visual-audit-interaction.mjs 那句後面加了「這支互動程式是 DS repo 專用,使用端用自己的瀏覽器截圖流程」(0.1.0-beta.167 BL-NEW-5:出貨技能本身照做會壞的行標 DS repo 專用);hover 互動的規則與唯一支援的 action 沒改,本檔判定不用改
+// @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import test from 'node:test'
+import { PNG } from 'pngjs'
 // 啟動一律走 lib/launch-browser.mjs 的 launchBrowser(2026-09-25):原本三處各自 `chromium.launch()`,少了本 repo 沙箱必要的
 // `--single-process --no-sandbox`,在沙箱裡三個瀏覽器測試全部在啟動就 FATAL(mach_port_rendezvous Permission denied),
 // 一條斷言都沒跑到(M17:同一個啟動參數散在各處,漏寫的那支就靜靜地什麼都沒驗)。
 // 起不來照樣讓測試紅(不走 launchBrowserOrSkip):這是 harness 成員測試,沒有「這個環境略過」的語意。
-import { launchBrowser } from '../../lib/launch-browser.mjs'
+import { launchBrowser, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   executeVisualInteraction,
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
+import { proveCaptionOnly } from '../../lib/caption-only-change.mjs'
+import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
   createStorybookRenderHealthMonitor,
@@ -205,6 +207,125 @@ test('review targets: one per kind, popup triggers first, disabled / off-screen 
   assert.deepEqual([plain.targets, await page.locator('[data-review-click], [data-review-root]').count()], [undefined, 0])
 })
 
+test('review example outline:示範文字、說明字、位移不改骨架;元件的顏色、內距、圖示、少一塊會改(BL-540)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } })
+  // React 會在元素上掛 __reactFiber$;這裡手掛,說明字與範例各有自己的元件
+  const measure = async ({ intro = '說明', introSize = 12, name = '無線耳機', color = 'rgb(0, 0, 255)', pad = 8, icon = 'M0 0h8', extra = '', track = 200, shell = '', width = 'auto', row = 'row', align = '' }) => {
+    await page.setContent(`<div id="storybook-root"><div data-story>
+      <p class="document-text" style="font-size:${introSize}px;line-height:1.37">${intro}</p>
+      <div data-story style="${shell}"><button style="display:inline-flex;width:${width};flex-direction:${row};background:${color};color:#fff;padding:${pad}px;border:0;border-radius:4px"><svg width="16" height="16" viewBox="0 0 16 16"><path d="${icon}"/></svg><span style="${align}">${name}</span></button></div>
+      <div data-own style="width:${track}px;height:4px;background:#ddd"></div>${extra}</div></div>`)
+    await page.evaluate(() => {
+      const story = { tag: 0, type: () => null, return: null }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('button, [data-own]') && !el.matches('[data-story]') ? own : story }
+    })
+    return page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] })
+  }
+  const base = await measure({})
+  assert.ok(base.docText > 0 && base.roots.length >= 2, '說明字與範例分得開')
+  const kept = async (over) => examplesKept(base, await measure(over)).kept
+  assert.equal(await kept({ intro: '改寫過而且長很多的說明'.repeat(6), introSize: 17 }), true, '說明字變大變長、範例往下推')
+  assert.equal(await kept({ name: '降噪耳機 Pro' }), true, '只換示範文字')
+  assert.equal(await kept({ shell: 'margin-top:12px;display:flex' }), true, '只換範例檔自己的排列')
+  assert.equal(await kept({ color: 'rgb(0, 0, 200)' }), false, '元件換色')
+  assert.equal(await kept({ pad: 10 }), false, '元件換內距')
+  assert.equal(await kept({ icon: 'M0 0h12' }), false, '換圖示')
+  assert.equal(await kept({ track: 160 }), false, '沒有字的元件變窄')
+  assert.equal(await kept({ width: '240px' }), false, '元件寫死的寬度變了')
+  assert.equal(await kept({ row: 'row-reverse' }), false, '圖示與字左右對調')
+  assert.equal(await kept({ extra: '<button data-own style="background:red">多一顆</button>' }), false, '多一個元件')
+  assert.equal(examplesKept(await measure({ width: '240px' }), await measure({ width: '240px', name: '降噪耳機', align: 'margin-left:auto' })).kept, false, '按鈕旁的字靠到另一邊(外距變了)')
+  for (const [name, a, b] of [['靠左改靠右', 'align-self:flex-start', 'align-self:flex-end'], ['位移', 'translate:0px', 'translate:100px']]) assert.equal(examplesKept(await measure({ width: '240px', row: 'column', align: a }), await measure({ width: '240px', row: 'column', align: b })).kept, false, `按鈕旁的字${name}`)
+  const twin = '<div data-story><button style="display:inline-flex;background:rgb(0, 0, 255);color:#fff;padding:8px;border:0">送出</button></div>'
+  assert.equal(examplesKept(await measure({ extra: twin }), await measure({ extra: twin + twin })).kept, false, '多一顆長得一樣的按鈕')
+  const more = await measure({ extra: '<button data-own style="background:red">多一顆</button>' })
+  assert.equal(examplesKept(more, base).kept, false, '舊版有的範例被拿掉')
+  assert.equal(examplesKept({ ...base, outline: null }, base).kept, null, '沒量到不當成沒變')
+
+  // 說明表格:外面包著 Storybook 的框,格子裡的字由這一頁寫 → 不是範例;格子裡的元件照比
+  const DOC_CHUNK = 'data:text/javascript,export function DocTable(){}'
+  const table = async ({ size = 12, color = 'rgb(0, 0, 255)', cell = '' }) => {
+    await page.setContent(`<div id="storybook-root"><div data-frame><p class="document-text">尺寸</p><table class="document-table"><tbody>
+      <tr><td><div style="font-size:${size}px;line-height:1.5">24px</div>${cell}</td><td><button style="background:${color};border:0;padding:8px">新增任務</button></td></tr></tbody></table></div></div>`)
+    await page.evaluate(async () => {
+      // 字面字串 = 上面的 DOC_CHUNK(治理 harness 只准字面字串的 import())
+      const { DocTable } = await import('data:text/javascript,export function DocTable(){}')
+      const frame = { tag: 0, type: () => null, return: null }
+      const story = { tag: 0, type: () => null, return: frame }
+      const cells = [...document.querySelectorAll('.document-table *')].map((el) => ({ el, props: {} }))
+      const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: cells.map(({ props }) => ({ props })) } }
+      const button = { tag: 0, type: () => null, return: layout }
+      document.querySelector('[data-frame]').__reactFiber$x = { tag: 5, return: frame }
+      document.querySelector('.document-text').__reactFiber$x = { tag: 5, return: story, memoizedProps: {} }
+      document.querySelector('.document-table').__reactFiber$x = { tag: 5, return: layout, memoizedProps: {} }
+      for (const { el, props } of cells) el.__reactFiber$x = { tag: 5, return: el.matches('button') ? button : layout, memoizedProps: el.matches('button') ? {} : props }
+    })
+    return page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: [DOC_CHUNK] })
+  }
+  const spec = await table({})
+  assert.equal(spec.roots.length, 1, '說明表格裡只有按鈕是範例')
+  const swatch = async (bg, paint = 'background') => table({ cell: `<div style="width:40px;height:16px;${paint}:${bg}"></div>` })
+  assert.equal(examplesKept(await swatch('rgb(0, 160, 0)'), await swatch('rgb(0, 120, 0)')).kept, false, '說明表格裡範例檔自己畫的色塊換色')
+  for (const [paint, a, b] of [['box-shadow', '0 1px 2px #000', '0 4px 8px #000'], ['background-image', 'linear-gradient(red,blue)', 'linear-gradient(red,green)'], ['outline', '2px solid red', '2px solid blue']]) assert.equal(examplesKept(await swatch(a, paint), await swatch(b, paint)).kept, false, `說明表格裡範例檔自己畫的樣本換了 ${paint}`)
+  assert.equal(examplesKept(spec, await table({ size: 14 })).kept, true, '說明表格的字變大')
+  assert.equal(examplesKept(spec, await table({ color: 'rgb(0, 0, 200)' })).kept, false, '說明表格裡的按鈕換色')
+})
+
+test('review example pixels:只有說明字變才證得出,元件動一點、少一塊、兩塊對調、距離變都證不出來(BL-1033)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
+  // doc = 說明字用文件樣式;不用 = 上一版手寫的說明字(認不出哪一段是說明)。list = 說明寫成清單(前面有圓點);wrap = 元件外面多包一層看不見的框
+  const shoot = async ({ doc = true, intro = '在選單搜尋，勾選後保留關鍵字', list = null, size = 12, name = '前端工程', color = 'rgb(0, 0, 255)', pad = 8, gap = 8, swatch = 'rgb(200, 200, 200)', spacing = 16, extra = '', wrap = false } = {}) => {
+    const button = `<button>${name}</button>${extra}`
+    await page.setContent(`<style>body { margin: 16px; background: #fff; font-family: sans-serif } .caption, ul { margin: 0 0 ${gap}px; font-size: ${size}px; line-height: 1.5; color: #555 } ul { padding-left: 20px }
+      button { display: inline-flex; border: 0; border-radius: 4px; padding: ${pad}px; background: ${color}; color: #fff; font-size: 14px } .swatch { width: 40px; height: 12px; margin-top: ${spacing}px; background: ${swatch} }</style>
+      <div id="storybook-root"><div data-story>${list ? `<ul class="document-list">${list.map((line) => `<li>${line}</li>`).join('')}</ul>` : `<p class="caption${doc ? ' document-caption' : ''}">${intro}</p>`}${wrap ? `<div>${button}</div>` : button}<div class="swatch"></div></div></div>`)
+    await page.evaluate(() => {
+      const story = { tag: 0, type: () => null, return: null }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('button') ? own : story }
+    })
+    await untilSettled(page, '換測試頁', { frames: 3, pendingTimers: false }) // 剛開的瀏覽器還沒畫出第一格就截圖會截不到(2026-12-24 量:不等 488 次有 21 次,等過 254 次 0 次)
+    return { png: PNG.sync.read(await page.screenshot()), measure: await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] }) }
+  }
+  const proof = async (before, after) => proveCaptionOnly(await shoot(before), await shoot(after))
+  const shorter = { intro: '搜尋後保留關鍵字', size: 10 }
+  const list = ['第一點', '第二點']
+  const below = (name) => `<p class="caption document-caption">第二組</p><button>${name}</button>` // 下面再接一組:說明字 + 一顆元件
+  for (const [what, before, after, movedY] of [
+    ['說明字改短變小、元件往上移', {}, shorter, -3],
+    ['上一版的說明字是手寫的', { doc: false }, shorter, -3],
+    ['說明字一個字沒改,只是離元件遠了', {}, { gap: 12 }, 4],
+    ['說明是清單,圓點跟著字變小、往上移', { list }, { list, size: 10 }, -6],
+    ['上下兩組,說明字都變小', { extra: below('後端工程') }, { ...shorter, extra: below('後端工程') }, -3],
+  ]) {
+    const result = await proof(before, after)
+    assert.equal(result.proven, true, `${what}:${result.reason}`)
+    assert.equal(result.blocks[0].movedY, movedY, `${what}:收據看得出元件移了多少`)
+  }
+  const GONE = /找不到逐像素相同的一塊/
+  for (const [what, before, after, reason] of [
+    ['元件外面多包一層看不見的框(上一版沒有這麼大的框,寧可多問)', {}, { ...shorter, wrap: true }, GONE],
+    ['元件顏色差 1', {}, { ...shorter, color: 'rgb(0, 0, 254)' }, GONE],
+    ['元件內距差 1', {}, { ...shorter, pad: 9 }, GONE],
+    ['示範文字換了', {}, { ...shorter, name: '後端工程' }, GONE],
+    ['多一顆元件', {}, { ...shorter, extra: '<button>多一顆</button>' }, GONE],
+    ['上下兩組的元件對調,說明字沒動', { extra: below('後端工程') }, { name: '後端工程', extra: below('前端工程') }, /範例的排法變了/],
+    ['元件被拿掉一顆', { extra: '<button>多一顆</button>' }, shorter, /說明字與範例以外的地方也變了/],
+    ['這一頁自己畫的色樣換色', {}, { ...shorter, swatch: 'rgb(190, 190, 190)' }, GONE],
+    ['兩塊元件的距離變了(中間沒有說明字)', {}, { ...shorter, spacing: 17 }, /跟上面那一塊之間沒有說明字/],
+    ['手寫說明那一頁少了一段範例自己的字', { doc: false, extra: '<p class="caption">共 3 筆</p>' }, shorter, /分不出是說明字改了還是範例自己的字被拿掉/],
+  ]) {
+    const result = await proof(before, after)
+    assert.equal(result.proven, false, `${what}:不該證得出`)
+    assert.match(result.reason, reason, what)
+  }
+})
+
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {
   const browser = await launchBrowser()
   t.after(() => browser.close())
@@ -278,8 +399,9 @@ test('document render health accepts product roots, rejects infrastructure-only 
 
   await page.setContent('<div id="root"><button>Interactive product</button></div>')
   await monitor.assertHealthy({ label: 'pre-interaction' })
+  const crashed = page.waitForEvent('pageerror')
   await page.evaluate(() => setTimeout(() => { throw new Error('post-interaction crash') }, 0))
-  await page.waitForTimeout(20)
+  await crashed
   await assert.rejects(
     monitor.assertHealthy({ label: 'post-interaction' }),
     /post-interaction:page exceptions=post-interaction crash/,

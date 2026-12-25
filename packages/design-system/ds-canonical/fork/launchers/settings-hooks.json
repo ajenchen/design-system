@@ -2,7 +2,7 @@
   "_generated": "build-fork-governance.mjs",
   "kind": "provider-hook-merge-policies",
   "schemaVersion": 1,
-  "sourceDigest": "662b350ae339afa6bf344138a7b1dd111c499645c20d3c9b376e18bfcec7ca42",
+  "sourceDigest": "f53d4b60459a84cdc0edc5b6099bf431b8eec6f0115883ddcde22dbc00260be3",
   "surfaces": {
     "claude": {
       "schemaVersion": 1,
@@ -13,7 +13,7 @@
       "baseTemplateContract": "claude-permission-policy-v1",
       "permissionPolicy": {
         "source": "packages/design-system/ds-canonical/adapters/claude-settings-base.json",
-        "sha256": "2c883ab3613a3c3e95cec9d551e067b4a4e35a97715ddf17406ead764ecb46f2",
+        "sha256": "0b755cb5d0cbeb3fadc87c67d647afc7b0f02e28d8c6bdc2f34b808ba08b388e",
         "retiredPermissionAllow": [
           "Bash(npm install)",
           "Bash(npm ci)",

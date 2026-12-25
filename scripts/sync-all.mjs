@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」 sha:c6efba460717
+// @implements infra/governance/consumer-upgrade-protocol.json#ordinaryUpgrade 「npm run sync-all -- --apply --to <exact-version>」
 // Explicit, exact consumer upgrade entrypoint.
 //
 // Default behaviour is read-only planning. Workspace mutation requires BOTH an exact
@@ -13,6 +13,7 @@ import {
   cpSync,
   existsSync,
   fstatSync,
+  fchmodSync,
   fsyncSync,
   linkSync,
   lstatSync,
@@ -56,7 +57,7 @@ import {
   assertClosedGitLocalConfiguration,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
-import { compareUtf8Bytes } from './lib/provider-lifecycle.mjs'
+import { compareUtf8Bytes, compareVersionParts, parseVersion } from './lib/provider-lifecycle.mjs'
 import { discoverWorkspaceManifestPaths } from './lib/exact-workspace-dependencies.mjs'
 
 const repoRoot = canonicalRepositoryRoot(process.cwd())
@@ -423,6 +424,29 @@ const releaseJournalPointer = ({ expectedIdentity, transactionRoot, label }) => 
     throw new Error(`${label} changed before release; substituted bytes were preserved`)
   }
   return capturedPath
+}
+// cpSync creates directories under the current umask. Before-images and recovery copies
+// need the original modes. Replacing a managed tree must also keep existing private directories
+// private, even when the disposable sandbox was materialized with a different umask.
+const copyManagedImage = (source, destination, live = null) => {
+  const info = lstatSync(source)
+  if (info.isFile() && info.nlink === 1) {
+    cpSync(source, destination, { force: false, errorOnExist: true, verbatimSymlinks: true })
+    return
+  }
+  if (!info.isDirectory()) throw new Error(`unsupported managed copy source:${source}`)
+  const previous = live && lstatSync(live, { throwIfNoEntry: false })
+  if (previous?.isSymbolicLink()) throw new Error(`symlink in managed destination:${live}`)
+  mkdirSync(destination, { mode: 0o700 })
+  const dir = openSync(destination, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW)
+  try {
+    for (const name of readdirSync(source)) {
+      copyManagedImage(join(source, name), join(destination, name), previous?.isDirectory() ? join(live, name) : null)
+    }
+    fchmodSync(dir, (previous?.isDirectory() ? previous.mode : info.mode) & 0o777)
+  } finally {
+    closeSync(dir)
+  }
 }
 const pathFingerprint = (path, label, { allowHardlinks = false } = {}) => {
   if (!pathEntryExists(path)) return null
@@ -913,7 +937,7 @@ const restoreEntryAtomically = ({ entry, transactionRoot, category, index, label
   if (entry.present) {
     if (pathEntryExists(restoreTemporary)) rmSync(restoreTemporary, { recursive: true, force: true })
     if (!pathEntryExists(restorePath)) {
-      cpSync(entry.backup, restoreTemporary, { recursive: true, verbatimSymlinks: true })
+      copyManagedImage(entry.backup, restoreTemporary)
       if (pathFingerprint(restoreTemporary, `${label} complete temporary recovery copy`) !== entry.beforeFingerprint) {
         throw new Error(`recovery copy differs from before-image:${entry.path}`)
       }
@@ -1623,28 +1647,10 @@ const DRY_RUN = !APPLY
 const sharedTarget = parsedOptions.get('--to')
 const dsTarget = parsedOptions.get('--design-system') || sharedTarget
 const storybookTarget = parsedOptions.get('--storybook') || sharedTarget
-const exactVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?$/
-const parseVersion = (value) => {
-  const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/)
-  if (!match) return null
-  return { core: match.slice(1, 4).map(Number), pre: match[4]?.split('.') ?? null }
-}
+/** 不是完整版號 = null。 */
 const compareVersion = (a, b) => {
-  const left = parseVersion(a); const right = parseVersion(b)
-  if (!left || !right) return null
-  for (let i = 0; i < 3; i += 1) if (left.core[i] !== right.core[i]) return left.core[i] - right.core[i]
-  if (left.pre === null || right.pre === null) return left.pre === right.pre ? 0 : left.pre === null ? 1 : -1
-  for (let i = 0; i < Math.max(left.pre.length, right.pre.length); i += 1) {
-    if (left.pre[i] === undefined || right.pre[i] === undefined) return left.pre[i] === undefined ? -1 : 1
-    if (left.pre[i] === right.pre[i]) continue
-    const ln = /^\d+$/.test(left.pre[i]); const rn = /^\d+$/.test(right.pre[i])
-    if (ln && rn) return Number(left.pre[i]) - Number(right.pre[i])
-    if (ln !== rn) return ln ? -1 : 1
-    // SemVer prerelease identifiers are ASCII-only. UTF-8 byte order is therefore the exact
-    // locale-independent ASCII lexical order required for non-numeric identifiers.
-    return compareUtf8Bytes(left.pre[i], right.pre[i])
-  }
-  return 0
+  const [left, right] = [parseVersion(a), parseVersion(b)]
+  return left && right ? compareVersionParts(left, right) : null
 }
 
 const project = JSON.parse(readFileSync('package.json', 'utf8'))
@@ -1790,7 +1796,7 @@ const transactionFailureMessage = (error) => {
 }
 
 for (const [name, version] of [['design-system', dsTarget], ['storybook', storybookTarget]]) {
-  if (version && !exactVersion.test(version)) {
+  if (version && !parseVersion(version)) {
     report.ok = false
     report.syntaxValid = false
     report.diagnostics.push({
@@ -1988,7 +1994,7 @@ try {
     const backup = join(transactionRoot, String(index))
     const present = pathEntryExists(source)
     assertNoSymlinkPath(transactionRoot, backup, `transaction backup:${path}`)
-    if (present) cpSync(source, backup, { recursive: true })
+    if (present) copyManagedImage(source, backup)
     return attachBeforeState({ path, source, backup, present }, `fixed transaction target:${path}`)
   })
   // Repeat after every before-image is complete. An ignored file created during a recursive copy
@@ -2274,7 +2280,8 @@ const copyClosedCandidatePath = (sandbox, relativePath) => {
   if (!pathEntryExists(source)) return
   assertSafeTree(sandbox, source, `candidate materialization source:${normalized}`)
   mkdirSync(dirname(destination), { recursive: true })
-  cpSync(source, destination, { recursive: true })
+  const live = assertNoSymlinkPath(repoRoot, join(repoRoot, normalized), `candidate live destination:${normalized}`)
+  copyManagedImage(source, destination, live)
 }
 
 const captureDisposableCandidate = async ({ sandbox, incomingCorpus, providerTransition, provenance, toolchain, authority, operations }) => {
@@ -2562,7 +2569,7 @@ try {
         throw new Error(`provider transaction source kind mismatch:${record.path}:${record.kind}`)
       }
       assertSafeTree(repoRoot, source, `provider transaction source:${record.path}`)
-      cpSync(source, backup, { recursive: true })
+      copyManagedImage(source, backup)
     }
     return captureCandidateState(
       attachBeforeState({ path: record.path, source, backup, present }, `provider transaction target:${record.path}`),
@@ -2746,6 +2753,11 @@ try {
     ruleId: 'GOV-UPGRADE-005',
     severity: 'INFO',
     message: 'exact release 已由 protected-base 在 disposable checkout 重建、驗證並以已綁定 after-image 套用；請檢視 diff 後透過受保護 PR 合併。',
+  })
+  report.diagnostics.push({
+    ruleId: 'GOV-UPGRADE-005',
+    severity: 'INFO',
+    message: `升級還沒完成:接著跑 npm run ds:migrate -- upgrade --root . --source <產品程式路徑> --from ${current.designSystem}，再跑 npm run ds:migrate -- account --root . --from ${current.designSystem}（不帶 --source = 看整個產品）；account 結束碼 0 才算完成，在那之前 governance:check 會擋（governance/consumer-governance.md「Accounting for an upgrade」）。`,
   })
   cleanupTransaction({ commit: true })
   report.ready = true

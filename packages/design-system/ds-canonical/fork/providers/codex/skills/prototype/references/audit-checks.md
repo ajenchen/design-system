@@ -1,39 +1,28 @@
-> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 # Phase 3.5 Self-audit checklist(/prototype 用)
 
-對齊 shared governance `# 稽核 canonical` M6(stakeholder-visible 產出 → 強制進階模式)。比稿本質是「給 stakeholder 選視覺方向」,6 維任一沒 audit 好就 present = 比稿品質失準。
+比稿是請使用者選方向。畫面有錯，選出來的就不準，所以每個候選都要做完六個面向。
 
-## 6 維對應 skill
+## 先確認看得到每個狀態
 
-| 維度 | Skill | Audit scope |
-|------|-------|-------------|
-| **D1 設計語言一致** | `/product-ui-audit` | 6 dim(token 紀律 / layout primitive / 元件使用 / mindset / 幾何 / a11y) |
-| **D2 程式語言一致** | `run the product-specific typecheck:stories check only when package.json defines it`(比稿是 story 檔)+ `npm run build` + lint(根目錄 `tsc --noEmit` 一個檔都不檢查,不算) | exploration 目錄 |
-| **D3 元件效能** | `/performance-audit` | render / memo / bundle(per candidate) |
-| **D4 UX 行為** | `/ux-audit` | keyboard / focus / ARIA / animation |
-| **D5 視覺品質** | `/visual-audit` | Layer A mechanical + Layer B AI judgement |
-| **D6 設計原則自檢(5 子維)** | chain `principle-audit-protocol.md` | 合理 / 一致 / 無矛盾 / 完整 / predicate 自測 |
+流程的每個狀態都要有能直接開啟的 story（寫法見 [proposal-template](proposal-template.md)「Candidate story 寫法」）。少一個就先補，否則後面的檢查和截圖都看不到它。
 
-## 執行順序
+## 六個面向
 
-0. **Flow snapshot coverage 前置檢查**(M15,Phase 3.5 gate 前必過):exploration 必含 OpenSnapshot 類 stories,涵蓋所有 UI flow state(initial / open / confirm / success / error / empty)。Pattern:`defaultOpen` / `useState(true)` / play() interaction 讓 Playwright 能截圖(Dialog / Sheet 類模態浮層的開啟快照標 `test-only`、讀者看的範例按了才開,見 `node_modules/@qijenchen/design-system/ds-canonical/rules/story-rules.md`「預設開啟的模態浮層 story」)。未提供 = block audit。
-1. `use the active browser/Storybook screenshot workflow and preserve visual evidence`(D5 Layer A,產 snapshots)
-2. Chain `/product-ui-audit`(D1)scope 到 `src/explorations/{topic-slug}/`
-3. Chain `/performance-audit`(D3)scope 到 exploration
-4. Chain `/ux-audit`(D4)scope 到 exploration
-5. Chain `/visual-audit`(D5 Layer B AI judgement)讀 `snapshots/*.png`
-6. **D6 真 scan**:chain `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 對 exploration code 跑 4 子維;依判斷公式 auto / STOP
-7. **Self-improvement capture**(強制 step,見 meta-patterns M7「audit skill 必加 Self-improvement capture」)
+範圍都是這個題目的資料夾 `apps/{app}/src/explorations/{topic-slug}/`。
 
-## Gate 規則(嚴格)
+| 面向 | 怎麼檢查 | 一定要修 |
+|---|---|---|
+| D1 設計語言 | `/product-ui-audit` | P0 |
+| D2 程式 | 型別、匯入與建置檢查：產品跑 `npm run typecheck`、`npm run lint:imports`、`npm run build`。設計系統 repo 先用 `build:lib` 建好 `dist`，再到 `apps/{app}` 跑 `npm run build`，型別也會一起查（DS repo 專用） | 任何錯誤 |
+| D3 效能 | `/performance-audit` | 影響大的，例如輸入時整頁重畫 |
+| D4 操作 | `/ux-audit`：鍵盤、焦點、螢幕閱讀器、動態 | 影響大的，例如鍵盤走不完 |
+| D5 畫面 | 每個狀態截圖後跑 `/visual-audit` | 對比不足和幾何錯誤一定要修；其他明顯問題要修，或在 `notes.md` 寫理由 |
+| D6 設計原則 | 照 `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/principle-audit-protocol.md` 的每一個子維，檢查畫面和 `notes.md` 寫的理由 | 有依據能判定的直接修；真的是產品取捨的，列出選項問使用者 |
 
-| Finding | 處理 |
-|---------|------|
-| D1 / D2 P0(token alias / 硬色 / 幾何違反 / tsc error) | 必修 |
-| D5 Layer A violation(contrast AA 不過 / geometry assertion fail) | 必修(視同 P0) |
-| D3 / D4 高 impact finding(render 爆 / keyboard 不通 / ARIA 缺) | 必修 |
-| D5 Layer B 明顯設計問題 | 必修 OR notes.md 明文 rationale |
-| D6 engineering/governance canonical 疑點 | P2E，依 evidence + hard gates 自主修 |
-| D6 產品／UI／UX SSOT 真取捨 | P2H，列 exact target-bound STOP |
-| Code P1 > 3 筆 | 工程 blast radius，批次自主修並驗證 |
-| 無 P0 + Layer A 乾淨 + D3/D4 無高 impact | 可進 Phase 4 |
+P1 不擋：能修就修。超過三筆時一次修完再重跑。
+
+六個面向做完，把這次才發現、規則還沒寫的問題寫回該寫的地方（設計系統 repo 改規則；產品 repo 回報設計系統）。
+
+## 可以進 Phase 4 的條件
+
+上表「一定要修」都清空；D5 沒修的明顯問題在 `notes.md` 有理由。

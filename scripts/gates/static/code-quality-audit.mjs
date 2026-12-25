@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行)」 sha:bfdef1483333
-// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 2 | File size(.tsx)| P0 > 800 / P1 > 500 |」 sha:bfdef1483333
+// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 1 | `any` 使用 | P0 | grep `: any` / `as any` / `<any>` / `any[]` / `Record<X, any>`;支援 `// any-allow: {rationale}` 逃生口(同行或上一行)」
+// @implements packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md#6 個 check 「| 2 | File size(.tsx)| P0 > 800 / P1 > 500 |」
 /**
  * Code quality audit — scans packages/design-system/src/ (and optionally src/) for code
  * hygiene violations that are orthogonal to design canonical audits.
@@ -11,17 +11,18 @@
  *   3. `.tsx` file size budget (≤ 500 lines default, 800 transition cap)
  *   4. Long functions (naive: any function body > 80 lines flagged)
  *   5. Circular-dep hints (import cycles detected via static scan)
- *   6. Magic numbers in .tsx (pixel literals / hex not in var() — delegated to existing hook, we re-verify here as audit layer)
+ *   6. Magic numbers in .tsx — not checked here (code-quality-audit SKILL「6 個 check」says who does)
  *
  * Usage:
  *   node scripts/gates/static/code-quality-audit.mjs             # report all
  *   node scripts/gates/static/code-quality-audit.mjs --check     # exit 1 if P0 violations (CI gate)
  *   node scripts/gates/static/code-quality-audit.mjs --scope=component:Button
- *   node scripts/gates/static/code-quality-audit.mjs --scope=changed  # git diff only
+ *   node scripts/gates/static/code-quality-audit.mjs --scope=changed  # 跟 origin/main 的共同起點之後改到的檔(已提交、工作樹、暫存、還沒 git add 的新檔)
+ *   node scripts/gates/static/code-quality-audit.mjs --selftest  # 對照組:同一棵樹有沒有建置產物,dead-export 筆數都一樣(BL-799);scope=changed 看得到哪些檔、範例檔不算
  *
  * Exit codes:
  *   0 = no P0 violations
- *   1 = P0 violations present
+ *   1 = P0 violations present(要 --check),或 scope=changed 找不到比對的基準(INSTRUMENT-FAIL)
  *
  * @gate-contract
  *   保證: (PR CI 跑 --scope=all --check,BL-279)設計系統原始碼沒有新的 P0:未豁免的 any、超過 800 行過渡上限的 tsx
@@ -34,16 +35,69 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'node:fs'
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
+import os from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
+import { changedFiles } from '../../lib/git-changed-files.mjs'
 
 const args = process.argv.slice(2)
+if (args.includes('--selftest')) {
+  // 從 git hook 裡跑時帶著的 GIT_DIR 會讓下面的提交落到真的 repo
+  for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-quality-'))
+  const write = (file, text) => { fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true }); fs.writeFileSync(path.join(dir, file), text) }
+  const count = () => Number(/\[dead-export\] (\d+)/.exec(execFileSync(process.execPath, [fileURLToPath(import.meta.url), '--scope=component:Card'], { cwd: dir, encoding: 'utf-8' }))?.[1] ?? 0)
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir })
+    write('.gitignore', 'dist/\n')
+    write('packages/design-system/src/components/Card/card.ts', 'export const lonelyHelper = 1\nexport const usedHelper = 2\n')
+    write('packages/design-system/src/components/Card/use.ts', "import { usedHelper } from './card'\nconsole.log(usedHelper)\n")
+    const clean = count()
+    write('packages/design-system/dist/card.js', 'export const lonelyHelper = 1, usedHelper = 2\n')
+    const built = count()
+    write('packages/design-system/src/components/Card/other.ts', "import { lonelyHelper } from './card'\nconsole.log(lonelyHelper)\n")
+    const used = count()
+    if (clean !== 1 || built !== clean || used !== 0) { console.error(`❌ selftest:沒建 ${clean}、建過 ${built}、真的有人用 ${used}(要 1、1、0)`); process.exit(1) }
+    // scope=changed:看得到哪些檔。每一格一支放了 any 的新檔,P0 有指名它才算看到
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a], { cwd: dir, stdio: 'pipe' })
+    const audit = (scopeValue) => { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), `--scope=${scopeValue}`, '--check'], { cwd: dir, encoding: 'utf-8' }); return { code: r.status, out: r.stdout + r.stderr } }
+    const card = 'packages/design-system/src/components/Card'
+    const long = Array.from({ length: 900 }, (_, i) => `// ${i}`).join('\n')
+    const wrong = []
+    const want = (what, ok, r) => { if (!ok) wrong.push(`${what}:結束碼 ${r.code}\n${r.out.trim()}`) }
+    git('checkout', '-q', '-b', 'work'); git('add', '-A'); git('commit', '-qm', 'base')
+    let r = audit('changed')
+    want('找不到共同起點要 INSTRUMENT-FAIL、不准印 0 findings', r.code !== 0 && r.out.includes('INSTRUMENT-FAIL') && !r.out.includes('0 findings'), r)
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    r = audit('changed')
+    want('沒有改動是 0 findings', r.code === 0 && r.out.includes('0 findings'), r)
+    write(`${card}/pushed-later.ts`, 'const a: any = 1\nconsole.log(a)\n'); git('add', '-A'); git('commit', '-qm', 'not pushed')
+    r = audit('changed')
+    want('已提交還沒推的要看到', r.code === 1 && r.out.includes('pushed-later.ts'), r)
+    write(`${card}/brand-new.ts`, 'const b: any = 1\nconsole.log(b)\n')
+    r = audit('changed')
+    want('還沒 git add 的新檔要看到', r.code === 1 && r.out.includes('brand-new.ts'), r)
+    write(`${card}/card.stories.tsx`, long); write(`${card}/card-long.tsx`, long)
+    for (const scopeValue of ['changed', 'component:Card']) {
+      r = audit(scopeValue)
+      want(`${scopeValue}:超長的範例檔不報、超長的元件檔照報`, r.code === 1 && !r.out.includes('card.stories.tsx') && r.out.includes('card-long.tsx'), r)
+    }
+    if (wrong.length) { console.error(`❌ selftest:${wrong.length} 格不對\n${wrong.join('\n')}`); process.exit(1) }
+    console.log('✅ selftest:沒建 1、建過 1(產物不算有人用)、真的有人用 0;scope=changed 看得到已提交與新檔、找不到起點會紅、範例檔不算')
+    process.exit(0)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}
 const CHECK = args.includes('--check')
 const scopeArg = args.find((a) => a.startsWith('--scope='))
 const scope = scopeArg?.split('=')[1] ?? 'all'
 
 const DS_ROOT = 'packages/design-system/src'
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「File size(.tsx)| P0 > 800 / P1 > 500」
 const FILE_SIZE_BUDGET_TSX = 500
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「File size(.tsx)| P0 > 800 / P1 > 500」
 const FILE_SIZE_TRANSITION_CAP = 800
+// @value-source: packages/design-system/ds-canonical/skills/code-quality-audit/SKILL.md 「Long function | P1 > 80 行」
 const FUNCTION_LENGTH_BUDGET = 80
 // 既有超過 transition cap 的 tsx = 凍結名單(鍵 = components/ 底下的相對路徑;2026-12-06 實測,`wc -l` 口徑;
 // BL-279 把 scope=all 搬進 PR CI 時記下):不得變長;縮了就把數字改成新行數,降到 cap 以下就移除 —— 名單只准縮,
@@ -51,8 +105,8 @@ const FUNCTION_LENGTH_BUDGET = 80
 // 同一條政策,這裡是 CI 那一份。
 // 2026-12-08 select-menu.tsx 拆出 select-menu-unrestricted.ts 後 787 行,降到 cap 以下移除(名單只准縮)。
 const FILE_SIZE_FROZEN = {
-  'AppShell/app-shell.tsx': 844, // 2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
-  'AgentPanel/agent-panel-fab.tsx': 959,
+  'AppShell/app-shell.tsx': 832, // 2026-12-22 838 → 832(⌘. 的登記拆成 app-shell-aside-shortcut.ts);2026-12-22 844 → 838(版面改兩列格線與共用 ref 合成後變短);2026-12-12 846 → 844(BL-382 M-01:標頭外層那段 4 行註解縮成 2 行,改寫成整頁只有一個 banner);2026-12-11 847 → 846(BL-429:多一行 import;一處開發提醒的 if 外層併成同一行 if (process.env.NODE_ENV !== 'production') dsDevWarn(…))
+  'AgentPanel/agent-panel-fab.tsx': 951,
 }
 const frozenKey = (f) => path.relative(`${DS_ROOT}/components`, f).split(path.sep).join('/')
 const seenFrozen = new Set()
@@ -60,29 +114,28 @@ const seenFrozen = new Set()
 // ── Resolve target files ────────────────────────────────────────────────────
 
 function resolveTargets() {
+  // 範例檔不判:三種範圍同一條,本機才不會報出 CI 沒有的 P0
+  const isSource = (f) => !['.stories.', '.anatomy.', '.principles.'].some((part) => f.includes(part))
   if (scope === 'changed') {
     try {
-      const diff = execSync('git diff --name-only HEAD', { encoding: 'utf-8' })
-      return diff
-        .split('\n')
+      return changedFiles({ cwd: process.cwd(), untracked: true }).files
         .filter((l) => l.endsWith('.tsx') || l.endsWith('.ts'))
         .filter((l) => l.startsWith('src/') || l.startsWith('packages/'))
         .filter((l) => fs.existsSync(l))
-    } catch {
-      return []
+        .filter(isSource)
+    } catch (e) {
+      console.error(`[code-quality-audit] INSTRUMENT-FAIL:${e.message}`)
+      process.exit(1)
     }
   }
   if (scope.startsWith('component:')) {
     const name = scope.slice('component:'.length)
     return globSync(`${DS_ROOT}/components/${name}/*.tsx`).concat(
       globSync(`${DS_ROOT}/components/${name}/*.ts`),
-    )
+    ).filter(isSource)
   }
   // all
-  return globSync(`${DS_ROOT}/**/*.{tsx,ts}`)
-    .filter((f) => !f.includes('.stories.'))
-    .filter((f) => !f.includes('.anatomy.'))
-    .filter((f) => !f.includes('.principles.'))
+  return globSync(`${DS_ROOT}/**/*.{tsx,ts}`).filter(isSource)
 }
 
 const TARGETS = resolveTargets()
@@ -99,9 +152,9 @@ function checkAny(f) {
     const line = lines[i]
     // Skip comments at line start / line-allow marker present
     if (/^\s*\/\//.test(line) || /^\s*\*/.test(line)) continue
-    if (/any-allow/.test(line)) continue
+    if (/any-allow/.test(realMarkers(line))) continue
     // Look 1 line above for any-allow marker
-    if (i > 0 && /any-allow/.test(lines[i - 1])) continue
+    if (i > 0 && /any-allow/.test(realMarkers(lines[i - 1]))) continue
 
     // Patterns: `: any` or `as any` or `<any>` or `any[]` or `Record<string, any>`
     const matches = [
@@ -133,7 +186,7 @@ function checkFileSize(f) {
   const content = fs.readFileSync(f, 'utf-8')
   // Exemption marker:前 20 行有 `// code-quality-allow: file-size {rationale}` → skip
   const head = content.split('\n').slice(0, 20).join('\n')
-  if (/code-quality-allow:\s*file-size/i.test(head)) return
+  if (/code-quality-allow:\s*file-size/i.test(realMarkers(head))) return
   // `wc -l` 口徑(SKILL 表列 2):以換行結尾的檔,split 會多出最後一個空字串 —— 舊寫法把剛好 800 行的檔算成 801(量具差一)
   const lineCount = content.split('\n').length - (content.endsWith('\n') ? 1 : 0)
   const key = frozenKey(f)
@@ -173,7 +226,7 @@ function checkLongFunctions(f) {
     // (2026-05-18 widened from 3 → 20 per codex Phase B F6: Tabs marker:242 命中:247 distance 5+ /
     //  Chip marker:220 命中:225 distance 5+ — 原 3-line window 漏抓)
     const exemptWindow = lines.slice(Math.max(0, i - 20), i).join('\n')
-    if (/code-quality-allow:\s*long-function/i.test(exemptWindow)) continue
+    if (/code-quality-allow:\s*long-function/i.test(realMarkers(exemptWindow))) continue
     // Look for opening { on this line or within next 5 lines
     let openLine = -1
     for (let j = i; j < Math.min(lines.length, i + 5); j++) {
@@ -221,8 +274,10 @@ function checkDeadExports() {
     exportMap.set(f, names)
   }
 
-  // Build import search corpus (all src/ + packages/ files; 2026-05-22 Phase 1 path migration)
-  const allSrc = [...globSync('src/**/*.{ts,tsx,mjs,js}'), ...globSync('packages/**/*.{ts,tsx,mjs,js}')]
+  // Build import search corpus(src/ + packages/ 的原始碼)。BL-799:用 git 認得的檔(追蹤 + 未忽略的新檔),不用整棵樹 glob ——
+  // glob 會讀到建過的 dist/,自己的產物裡有每一個匯出名,本機建過就少報(同一個 commit:沒建 145 筆、建過 76 筆)。
+  const allSrc = execSync('git ls-files -z --cached --others --exclude-standard -- src packages', { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024 })
+    .split('\0').filter((f) => /\.(?:tsx?|mjs|js)$/.test(f) && fs.existsSync(f))
   const corpus = allSrc.map((f) => ({ f, content: fs.readFileSync(f, 'utf-8') }))
 
   for (const [f, names] of exportMap.entries()) {
@@ -239,7 +294,7 @@ function checkDeadExports() {
       const lines = content.split('\n')
       let exempted = false
       for (let i = 0; i < lines.length; i++) {
-        if (/code-quality-allow:\s*dead-export/i.test(lines[i])) {
+        if (/code-quality-allow:\s*dead-export/i.test(realMarkers(lines[i]))) {
           for (let j = i; j < Math.min(lines.length, i + 4); j++) {
             if (new RegExp(`export[^\\n]*\\b${name}\\b`).test(lines[j])) {
               exempted = true

@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅** —— 把被驗的東西弄壞一次,看它是否指名該處,再還原。」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅** —— 把被驗的東西弄壞一次,看它是否指名該處,再還原。」
  * @gate-contract
  *   保證: 進 required CI 的每一支閘,都明確宣告了它保證什麼、以及紅綠兩側的對照組怎麼做
- *   紅: 把任一支閘的 @gate-contract 宣告刪掉(或只留紅那一側)→ 本閘必須指名該檔並紅
+ *   紅: 把任一支閘的 @gate-contract 宣告刪掉(或只留紅那一側)→ 本閘必須指名該檔並紅;閘藏在幾層 npm script 底下都算
  *   綠: 宣告齊全時必須綠;selftest 以合成腳本雙向驗(齊全→放行、缺任一鍵→抓出來),不靠關鍵字猜
+ *
+ * 另保證一件(BL-821):瀏覽器檢查等畫面時不睡固定毫秒。固定毫秒是「畫面已經停下來」的代理,機器忙時會提早量,
+ *   沒壞也紅(或沒開到就當成沒有)。要等畫面用 scripts/lib/launch-browser.mjs 的 openStory / untilSettled,或等元素本身。
+ *   紅: 在任一支瀏覽器檢查加一行沒寫理由的 `await page.waitForTimeout(300)` → 指名該檔該行並紅。
+ *   綠: 真的需要固定時間的(輸入節奏、被驗的時間窗、輪詢間隔、重現舊寫法的對照組)在同一行或上一行寫「固定等待:<理由>」就放行。
  *
  * ── 為什麼有這支 ──
  *
@@ -36,8 +39,12 @@
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { gateMetaCommandTargets, scriptPathsByName } from '../../lib/script-placement.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
+import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const BASELINE = join(ROOT, 'scripts/data/gate-control-group-baseline.json')
@@ -45,6 +52,7 @@ const SELF = 'scripts/gates/static/gate-control-group-invariant.mjs'
 
 /** 宣告格式:三個鍵都必須有、且不是敷衍的空話。 */
 const REQUIRED_KEYS = Object.freeze(['保證', '紅', '綠'])
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「宣告裡最短的一條 14 字,門檻 12 字」
 const MIN_LEN = 12
 
 /**
@@ -88,11 +96,17 @@ export function readGateContract(source) {
   return { ok: true }
 }
 
+/** ci.yml 經任意層 npm script 跑到的 scripts/gates/** 檔。只展開一層時漏看 15 支閘,其中 9 支沒宣告(2026-12-23)。測試檔不在這一條,仍只看下面 (a)(b) 直接點名的。 */
+export function gatesBehindNpmScripts({ ci, packageScripts, workspaceScripts = {}, pathsByName }) {
+  const surface = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [workflowRunText(ci)] })
+  return [...surface.scripts].map((file) => pathsByName.get(file)).filter((path) => path?.startsWith('scripts/gates/')).sort()
+}
+
 /** required CI 實際呼叫到的閘 → 腳本路徑。沿用「誰呼叫它」而不是「檔名像閘」。 */
 function gatesInRequiredCi() {
   const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts || {}
-  const out = new Map()
+  const out = new Map(gatesBehindNpmScripts({ ci, packageScripts: pkg, workspaceScripts: readWorkspaceScripts(ROOT), pathsByName: scriptPathsByName(ROOT) }).map((path) => [path, 'ci.yml 經 npm script']))
   // (a) 經 npm script 呼叫
   for (const name of new Set([...ci.matchAll(/npm run (test:[a-z0-9-]+)/g)].map((m) => m[1]))) {
     for (const m of `${pkg[name] || ''}`.matchAll(/scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs/g)) {
@@ -105,7 +119,65 @@ function gatesInRequiredCi() {
   for (const m of ci.matchAll(/node (scripts\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mjs)/g)) {
     if (existsSync(join(ROOT, m[1]))) out.set(m[1], 'ci.yml 直接呼叫')
   }
+  // (c) 經共用跑法點名的(`node scripts/lib/gate-selftest-meta.mjs <閘>`):上一條只看得到共用跑法那一支,被點名的閘也要有自己的宣告
+  for (const gate of gateMetaCommandTargets(ci)) if (existsSync(join(ROOT, gate))) out.set(gate, 'ci.yml 經共用跑法呼叫')
   return out
+}
+
+/** 掃哪些檔:會開瀏覽器的檢查、量測工具、共用函式庫與它們的測試(讀 git 追蹤的清單,不含衍生的複本)。產品影片技能的算圖腳本不是檢查,不掃。 */
+const WAIT_SCOPE = Object.freeze(['scripts/gates/browser', 'scripts/tools', 'scripts/lib', 'scripts/tests', 'packages/storybook-config/ui-flow-tools'])
+/** 測試與共用函式庫裡的 `sleep` / `setTimeout` 多半是假伺服器延遲、重試間隔,不是等畫面 → 這兩區只認 `waitForTimeout(…)`。 */
+const PAGE_WAIT_ONLY = /^scripts\/(?:lib|tests)\//
+const WAIT_REASON = /固定等待[:\uFF1A]\s*\S{2,}/
+/**
+ * 一份原始碼裡沒寫理由的固定毫秒等待,回傳行號(1 起算)。認三種寫法:`waitForTimeout(…)`、`await sleep(…)`、
+ * `new Promise((r) => setTimeout(r, N))`。不算的:N = 0(讓出一個工作)、`Promise.race([…])` 裡的上限、整行註解。
+ */
+export function unexplainedWaits(source, { pageWaitOnly = false } = {}) {
+  const lines = source.split('\n')
+  const masked = maskComments(source).split('\n')
+  const out = []
+  lines.forEach((line, i) => {
+    if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return
+    const code = masked[i]
+    const promised = /new Promise\(\(?(\w+)\)?\s*=>.*\bsetTimeout\(\1,\s*([^)]+)\)/.exec(code)
+    const sleeps = /\.waitForTimeout\(/.test(code) || (!pageWaitOnly && /await sleep\(/.test(code))
+      || (!pageWaitOnly && promised && !/const sleep = /.test(code) && promised[2].trim() !== '0' && !/Promise\.race\(/.test(`${lines[i - 1] ?? ''}${lines[i - 2] ?? ''}${code}`))
+    if (sleeps && !WAIT_REASON.test(line) && !(/^\s*\/\//.test(lines[i - 1] ?? '') && WAIT_REASON.test(lines[i - 1]))) out.push(i + 1)
+  })
+  return out
+}
+
+function browserFilesWithWaits() {
+  const files = execFileSync('git', ['ls-files', '--', ...WAIT_SCOPE], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)))
+  return files.map((path) => ({ path, source: readFileSync(join(ROOT, path), 'utf8') })).filter(({ source }) => /launch-browser|playwright|newPage\(|\.waitForTimeout\(/.test(source))
+}
+
+function selftestWaits() {
+  const cases = [
+    ['沒寫理由的 waitForTimeout → 抓出來', 'await page.click(x)\nawait page.waitForTimeout(300)\n', [2]],
+    ['只寫一般註解、沒寫「固定等待:」→ 抓出來', 'await page.waitForTimeout(300) // 等動畫\n', [1]],
+    ['`await sleep(200)` → 抓出來', '  await sleep(200)\n', [1]],
+    ['頁內 `new Promise((r) => setTimeout(r, 150))` → 抓出來', 'await page.evaluate(() => new Promise((r) => setTimeout(r, 150)))\n', [1]],
+    ['一行兩個等待、沒寫理由 → 抓出來', 'await a.waitForTimeout(80); await b.click(); await a.waitForTimeout(400)\n', [1]],
+    ['換個名字包起來的固定等待(只有 `sleep` 這個名字不用寫)→ 抓出來', 'const settle = (ms = 200) => new Promise((r) => setTimeout(r, ms))\n', [1]],
+    ['兩格之後再睡 N 毫秒 → 抓出來', 'const frames = (ms) => new Promise((r) => requestAnimationFrame(() => setTimeout(r, ms)))\n', [1]],
+    ['同一行寫了理由 → 放行', 'await page.waitForTimeout(16) // 固定等待:滾輪的輸入節奏\n', []],
+    ['全形冒號的理由 → 放行', 'await page.waitForTimeout(16) // 固定等待\uFF1A滾輪的輸入節奏\n', []],
+    ['上一行註解寫了理由 → 放行', '// 固定等待:被驗的時間窗\nawait page.waitForTimeout(600)\n', []],
+    ['「固定等待:」後面沒有理由 → 抓出來', 'await page.waitForTimeout(16) // 固定等待:\n', [1]],
+    ['讓出一個工作(0)、關機上限(Promise.race)、整行註解 → 放行', 'await page.evaluate(() => new Promise((r) => setTimeout(r, 0)))\nawait Promise.race([server.stop(), new Promise((r) => setTimeout(r, 3000))])\n// 舊寫法 page.waitForTimeout(300)\n', []],
+    ['`const sleep = …` 這個小工具本身 → 放行(呼叫它的那一行才要寫理由)', 'const sleep = (ms) => new Promise((r) => setTimeout(r, ms))\nawait sleep(9)\n', [2]],
+    ['等畫面本身 → 放行', "await untilSettled(page)\nawait page.waitForSelector('[role=menu]')\n", []],
+  ]
+  let ok = true
+  for (const [why, source, expected] of cases) {
+    const got = unexplainedWaits(source)
+    const pass = JSON.stringify(got) === JSON.stringify(expected)
+    if (!pass) ok = false
+    console.log(`${pass ? '✓' : '✗'} 對照組(固定等待):${why}(實得行 ${JSON.stringify(got)})`)
+  }
+  return ok
 }
 
 function selftest() {
@@ -135,7 +207,14 @@ function selftest() {
     if (!pass) ok = false
     console.log(`${pass ? '✓' : '✗'} 對照組:${why}(預期${expectPass ? '放行' : '抓出來'},實得${got ? '放行' : '抓出來'})`)
   }
-  return ok
+  const found = gatesBehindNpmScripts({
+    ci: 'on: pull_request\njobs:\n  a:\n    steps:\n      # npm run check:noted\n      - run: npm run check:outer\n',
+    packageScripts: { 'check:outer': 'npm run check:inner && node scripts/tests/test-near.mjs', 'check:inner': 'node scripts/gates/static/deep.mjs', 'check:noted': 'node scripts/gates/static/noted.mjs' },
+    pathsByName: new Map([['deep.mjs', 'scripts/gates/static/deep.mjs'], ['noted.mjs', 'scripts/gates/static/noted.mjs'], ['test-near.mjs', 'scripts/tests/test-near.mjs']]),
+  })
+  const nested = JSON.stringify(found) === JSON.stringify(['scripts/gates/static/deep.mjs'])
+  console.log(`${nested ? '✓' : '✗'} 對照組:藏在兩層 check: 指令底下的閘 → 算進來;只在 workflow 註解裡的閘、測試檔 → 不算(實得 ${JSON.stringify(found)})`)
+  return ok && nested
 }
 
 function main() {
@@ -151,14 +230,13 @@ function main() {
     writeFileSync(BASELINE, `${JSON.stringify({
       note: '進 required CI 但尚未宣告 @gate-contract 的閘。棘輪:新增的立刻紅,既有的逐步補,數字只准往下。',
       generatedBy: SELF,
-      count: missing.length,
       gates: missing.map((m) => m.path).sort(),
     }, null, 2)}\n`)
     console.log(`已記錄 baseline:${missing.length} 支尚未宣告`)
     return
   }
 
-  if (process.argv.includes('--selftest')) { process.exitCode = selftest() ? 0 : 1; return }
+  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); process.exitCode = contracts && waits ? 0 : 1; return }
 
   const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).gates || [] : []
   const known = new Set(baseline)
@@ -179,7 +257,17 @@ function main() {
     process.exitCode = 1; return
   }
 
-  if (!selftest()) {
+  const scanned = browserFilesWithWaits()
+  const waits = scanned.flatMap(({ path, source }) => unexplainedWaits(source, { pageWaitOnly: PAGE_WAIT_ONLY.test(path) }).map((line) => `${path}:${line}  ${source.split('\n')[line - 1].trim().slice(0, 150)}`))
+  console.log(`會開瀏覽器的檔 ${scanned.length} 支;沒寫理由的固定毫秒等待 ${waits.length} 處`)
+  if (scanned.length < 50) { console.error('✗ INSTRUMENT-FAIL:掃到的瀏覽器檔少得不合理,檔案清單沒讀到'); process.exitCode = 1; return }
+  if (waits.length) {
+    console.error(`\n✗ ${waits.length} 處固定毫秒等待沒寫理由:\n${waits.map((w) => `  ${w}`).join('\n')}`)
+    console.error('\n改法:等畫面用 launch-browser.mjs 的 untilSettled(page)(或 openStory / 等元素);真的需要固定時間的,同一行寫「固定等待:<理由>」。')
+    process.exitCode = 1; return
+  }
+
+  if (!selftest() || !selftestWaits()) {
     console.error('\n✗ 對照組沒過 —— 這支量具現在的綠燈不算證據')
     process.exitCode = 1; return
   }

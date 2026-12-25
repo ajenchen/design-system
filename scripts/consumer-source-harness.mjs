@@ -51,13 +51,16 @@ export const TRUSTED_PRODUCT_CHECK_FILES = Object.freeze([
   'scripts/lib/canonical-path-containment.mjs',
   'scripts/lib/consumer-output-roots.mjs',
   'scripts/lib/launch-browser.mjs',
+  'scripts/lib/npm-registry-mirror.mjs',
   'scripts/lib/playwright-runtime.mjs',
   'scripts/lib/product-workspaces.mjs',
   'scripts/lib/provider-lifecycle.mjs',
   'scripts/lib/static-route-registry.mjs',
+  'scripts/lib/source-comments.mjs',
   'scripts/lib/storybook-render-health.mjs',
   'scripts/lib/storybook-static-snapshot.mjs',
   'scripts/lint-ds-internal-imports.mjs',
+  'scripts/verify-consumer-css-entry.mjs',
 ])
 export const TRUSTED_PRODUCT_RUNTIME_FILES = Object.freeze([
   'node_modules/axe-core/axe.min.js',

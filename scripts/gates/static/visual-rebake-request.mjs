@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「用推送請求檔重拍視覺基準時,只認寫給這條分支、欄位齊全的請求;請求已刪或寫給別條分支就略過,格式不對就紅,main 上不得用。」
 /**
  * @gate-contract
  *   保證: Visual Regression 的 push 觸發只在「請求檔還在、形狀合格、而且 branch 欄就是這次被推上去的分支」時重拍;
@@ -51,6 +52,7 @@ export const REBAKE_REQUEST_KEYS = Object.freeze(['branch', 'reason', 'reference
 const FULL_SHA = /^[0-9a-f]{40}$/
 const RELEASE_TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$/
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/
+// @value-role: output-cap — reason 是給人看的一行說明,上限只防整段貼進來
 const REASON_MAX = 300
 const BRANCH_MAX = 200
 
@@ -68,42 +70,58 @@ export function validBranchName(value) {
 }
 
 /**
- * 純函式:請求檔文字 → { ok, request, env } 或 { ok:false, errors }。
- * env 只有 UPDATE_BASELINE('true' | 'false')與 REFERENCE_REF(原樣;'' = 預設路徑),值域在這裡封閉 ——
- * 不含換行、不含控制字元,寫進 GITHUB_ENV 不可能多長出別的變數。
+ * 推送觸發的請求檔共用的形狀(純函式;scheduled-run-request.mjs 也用):欄位封閉、branch、reason、requestedAt。
+ * 各自多的欄位由 extra(value, errors) 判。回傳 { errors, value } —— errors 空 = 形狀合格。
  */
-export function parseRebakeRequest(text) {
+export function readPushRequestShape(text, { keys: allowed, branchHint, requestedAtExample, extra = () => {} }) {
   let value
-  try { value = JSON.parse(text) } catch (error) { return { ok: false, errors: [`不是合法 JSON:${error.message}`] } }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, errors: ['最外層必須是物件'] }
+  try { value = JSON.parse(text) } catch (error) { return { errors: [`不是合法 JSON:${error.message}`] } }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { errors: ['最外層必須是物件'] }
   const errors = []
   const keys = Object.keys(value).sort()
-  const extra = keys.filter((key) => !REBAKE_REQUEST_KEYS.includes(key))
-  const missing = REBAKE_REQUEST_KEYS.filter((key) => !keys.includes(key))
-  if (extra.length) errors.push(`不認得的欄位:${extra.join(', ')}(欄位封閉:${REBAKE_REQUEST_KEYS.join(', ')})`)
+  const unknown = keys.filter((key) => !allowed.includes(key))
+  const missing = allowed.filter((key) => !keys.includes(key))
+  if (unknown.length) errors.push(`不認得的欄位:${unknown.join(', ')}(欄位封閉:${allowed.join(', ')})`)
   if (missing.length) errors.push(`缺欄位:${missing.join(', ')}`)
   if (value.schemaVersion !== 1) errors.push('schemaVersion 必須是 1')
   if ('branch' in value && !validBranchName(value.branch)) {
-    errors.push('branch 必須是要重拍的分支短名(= 推送時的 GITHUB_REF_NAME,例 fix/x);不收 main、refs/ 開頭、空白、.. 或其他 git 不收的形狀')
+    errors.push(`branch 必須是${branchHint};不收 main、refs/ 開頭、空白、.. 或其他 git 不收的形狀`)
   }
-  if (typeof value.update_baseline !== 'boolean') errors.push('update_baseline 必須是 JSON 布林(true / false),字串不收')
-  const ref = value.reference_ref
-  if (typeof ref !== 'string' || (ref !== '' && !FULL_SHA.test(ref) && !RELEASE_TAG.test(ref))) {
-    errors.push('reference_ref 只收:空字串(= 最近一次已發布的 release)/ 完整 40 碼小寫 SHA / release tag(例 v0.1.0-beta.147);短 SHA 與分支名不收')
-  }
+  extra(value, errors)
   const reason = value.reason
   if (typeof reason !== 'string' || reason.trim().length < 4 || reason.length > REASON_MAX || /\p{Cc}/u.test(reason)) {
     errors.push(`reason 必須是一行人話(4–${REASON_MAX} 字、不含換行或控制字元)`)
   }
   const at = value.requestedAt
   if (typeof at !== 'string' || !ISO_WITH_ZONE.test(at) || !Number.isFinite(Date.parse(at))) {
-    errors.push('requestedAt 必須是帶時區的 ISO 時間(例 2026-10-14T21:30:00+08:00)')
+    errors.push(`requestedAt 必須是帶時區的 ISO 時間(例 ${requestedAtExample})`)
   }
+  return { errors, value }
+}
+
+/**
+ * 純函式:請求檔文字 → { ok, request, env } 或 { ok:false, errors }。
+ * env 只有 UPDATE_BASELINE('true' | 'false')與 REFERENCE_REF(原樣;'' = 預設路徑),值域在這裡封閉 ——
+ * 不含換行、不含控制字元,寫進 GITHUB_ENV 不可能多長出別的變數。
+ */
+export function parseRebakeRequest(text) {
+  const { errors, value } = readPushRequestShape(text, {
+    keys: REBAKE_REQUEST_KEYS,
+    branchHint: '要重拍的分支短名(= 推送時的 GITHUB_REF_NAME,例 fix/x)',
+    requestedAtExample: '2026-10-14T21:30:00+08:00',
+    extra: ({ update_baseline: update, reference_ref: ref }, problems) => {
+      if (typeof update !== 'boolean') problems.push('update_baseline 必須是 JSON 布林(true / false),字串不收')
+      if (typeof ref !== 'string' || (ref !== '' && !FULL_SHA.test(ref) && !RELEASE_TAG.test(ref))) {
+        problems.push('reference_ref 只收:空字串(= 最近一次已發布的 release)/ 完整 40 碼小寫 SHA / release tag(例 v0.1.0-beta.147);短 SHA 與分支名不收')
+      }
+    },
+  })
   if (errors.length) return { ok: false, errors }
+  const { branch, update_baseline, reference_ref, reason, requestedAt } = value
   return {
     ok: true,
-    request: { schemaVersion: 1, branch: value.branch, update_baseline: value.update_baseline, reference_ref: ref, reason, requestedAt: at },
-    env: { UPDATE_BASELINE: value.update_baseline ? 'true' : 'false', REFERENCE_REF: ref },
+    request: { schemaVersion: 1, branch, update_baseline, reference_ref, reason, requestedAt },
+    env: { UPDATE_BASELINE: update_baseline ? 'true' : 'false', REFERENCE_REF: reference_ref },
   }
 }
 
@@ -143,22 +161,28 @@ export function pushedBranch({ ref, refName }) {
 }
 
 /**
- * 閘(rebake-gate job)的判定,純函式:
- *   請求檔不在(已刪)→ 略過(rebake=false、不紅):刪除不是請求,而合併前刪掉它正是交接的最後一步
- *   形狀不合格 → 紅(不猜、不略過:壞的請求要被看見)
+ * 閘的四格判定(純函式;scheduled-run-request.mjs 也用):
+ *   請求檔不在(已刪)→ 略過、不紅:刪除不是請求,而合併前刪掉它正是交接的最後一步
+ *   形狀不合格 → 紅(先於分支比對:不猜、不略過,壞的請求要被看見)
  *   branch ≠ 這次推送的分支 → 略過:別條分支留下的請求(合併 / rebase main 帶進來的)不是給這條分支的
- *   branch = 這次推送的分支 → 重拍
- * 回傳 { ok:true, rebake, reason, request? } 或 { ok:false, errors }。
+ *   branch = 這次推送的分支 → 執行
+ * 回傳 { ok:true, run, reason, request? } 或 { ok:false, errors }。
  */
-export function decideRebakeGate({ result, ref, refName }) {
+export function decidePushRequest({ result, ref, refName, requestName = '請求' }) {
   const pushed = pushedBranch({ ref, refName })
   if (!pushed.ok) return { ok: false, errors: [pushed.error] }
-  if (result.missing) return { ok: true, rebake: false, reason: `請求檔不在(已刪除)—— 刪除不是重拍請求,略過` }
+  if (result.missing) return { ok: true, run: false, reason: `請求檔不在(已刪除)—— 刪除不是${requestName},略過` }
   if (!result.ok) return { ok: false, errors: result.errors }
   if (result.request.branch !== pushed.refName) {
-    return { ok: true, rebake: false, reason: `請求寫的是 ${result.request.branch},這次推送的是 ${pushed.refName} —— 不是給這條分支的請求,略過`, request: result.request }
+    return { ok: true, run: false, reason: `請求寫的是 ${result.request.branch},這次推送的是 ${pushed.refName} —— 不是給這條分支的請求,略過`, request: result.request }
   }
-  return { ok: true, rebake: true, reason: `請求寫的分支 = 這次推送的分支(${pushed.refName})`, request: result.request }
+  return { ok: true, run: true, reason: `請求寫的分支 = 這次推送的分支(${pushed.refName})`, request: result.request }
+}
+
+/** 閘(rebake-gate job)的判定 = decidePushRequest,欄位叫 rebake。 */
+export function decideRebakeGate({ result, ref, refName }) {
+  const { run, ...decision } = decidePushRequest({ result, ref, refName, requestName: '重拍請求' })
+  return decision.ok ? { ...decision, rebake: run } : decision
 }
 
 function selftest() {

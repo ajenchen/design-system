@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」 sha:8fa84ed875e0
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」 sha:8fa84ed875e0
- * @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案,提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」;本檔 W2 同一個 PR 改成「dsDevWarn 呼叫必須在開發判斷底下、import.meta.env 一律紅」配對這句(--selftest 四紅三綠 + 真實 rating.tsx 兩面),登記表與出口兩句引文沒變
- * @implements-reviewed 2026-12-12: 「四、行高模式」模型段改成「第一行在看得到的區域(列高扣掉分隔線)置中、上下內距相等」(BL-447,0.1.0-beta.162),公式段改寫成 --table-cell-py =(H − 第一行盒 − 分隔線)÷ 2、--table-cell-pb 退場,機械閘段跟著改容差;開發提醒的出口與登記表兩句沒變,本檔判定不用改
- * @implements-reviewed 2026-12-13: 「四、行高模式」「想矮一點」段裡範例「影片素材庫」的數字改成傳 48(每一列多 8px、列高 71 → 79、縮圖上下各 12,附 user 原話;BL-461,0.1.0-beta.162);本檔判的是開發提醒的登記表與出口,範例數字跟它無關,判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「代號 → 類別的登記表只住出口 `../../lib/dev-warnings.ts` 的 `DS_DEV_WARNINGS`」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「經 `../../lib/dev-warnings.ts` 的出口 `dsDevWarn` 印」
  * @gate-contract
  *   保證: DS 開發提醒只有一個出口(`packages/design-system/src/lib/dev-warnings.ts` 的 `dsDevWarn`),每一則帶一個登記過的代號,
  *         代號登記表(代號 → 類別 寫錯 misuse / 代價 tradeoff → 說明)只住出口那一份(2026-12-11 BL-429;認領規則 → 該資料夾 README.md
@@ -24,18 +21,24 @@
  *     W6 出口 `dsDevWarn` 本體不是「整段包在 `if (process.env.NODE_ENV !== 'production') { … }` 裡、沒有 else」(含找不到這支函式):
  *        開頭 return 的寫法下,esbuild(size-limit 量體積用的打包器)只要呼叫端也是開頭 return,就把整份登記表留在正式建置
  *        (2026-12-11 實測:DataTable / TreeView / Sidebar 的量測 bundle 都帶著登記表;Vite 的 Rollup 會刪,esbuild 不會)。
- *   綠: W1–W6 都 0 筆。純靜態讀檔(TypeScript 只做語法樹,不開型別檢查),同一棵樹重跑結果相同,不量時間。
- *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 掃到 0 個出貨檔、或出口檔不存在 —— 不讀成通過。
+ *     W7 直接量正式建置(BL-437):整份 DS(`src/index.ts`,外部套件留在外面)用 esbuild 照 size-limit 的方式(minify、NODE_ENV = production)
+ *        打包,產物裡出現任何一個登記過的代號字面值 = 紅,指名代號與用到它的檔。W2 / W6 判的是寫法,經包裝函式呼叫的漏網它們看不到
+ *        (2026-12-11 tree-view.tsx 的 warnStepOnce:W2 / W6 都綠,正式建置照樣帶著代號與字句)。
+ *        對照組每次都跑:同一份打包換成 development,每一個代號都要在 —— 少任何一個 = 這份打包量不到它,儀器失效。
+ *   綠: W1–W7 都 0 筆。W1–W6 純靜態讀檔(TypeScript 只做語法樹,不開型別檢查),W7 打包兩份(約 1 秒);同一棵樹重跑結果相同,不量時間。
+ *   儀器失效(exit 2,印 INSTRUMENT-FAIL): 掃到 0 個出貨檔、出口檔不存在、W7 打包不起來或開發版少了代號 —— 不讀成通過。
  *   `--selftest`: 合成樹逐條一紅一綠(W1 三種寫法、W2 四種紅三種綠、W3 五種、W4 四種、W5 一種、W6 兩種,範例檔不算);
  *       外加真實資料兩面:把真的 button.tsx 第一個 dsDevWarn 換回 console.warn → 必紅且只指名 button.tsx;
  *       拿掉真的 rating.tsx 那一處開發判斷 → 必紅且只指名 rating.tsx 的 W2;
- *       在真的登記表加一個沒人用的代號 → 必紅且只指名那個代號;把真的出口本體改回開頭 return → 必紅且只指名出口的 W6;還原 → 綠。
+ *       在真的登記表加一個沒人用的代號 → 必紅且只指名那個代號;把真的出口本體改回開頭 return → 必紅且只指名出口的 W6;還原 → 綠;
+ *       拿掉 tree-view.tsx 經 warnStepOnce 包裝的那一段開發判斷(W1–W6 都看不到的那種漏網)→ W7 必紅且指名那個代號。
  *
  * 用法:node scripts/gates/static/ds-dev-warning-invariant.mjs [--selftest]
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -240,6 +243,49 @@ export function scanDevWarnings(files) {
   return { problems, scanned: files.size, registry }
 }
 
+/** 整份 DS 打包一次(照 size-limit:minify、外部套件不算),`files` 蓋掉磁碟上的同名原始碼(對照組用) */
+async function bundleDs(mode, files) {
+  const root = join(ROOT, SRC)
+  const result = await build({
+    entryPoints: [join(root, 'index.ts')], bundle: true, write: false, minify: true, format: 'esm', platform: 'browser', jsx: 'automatic', charset: 'utf8',
+    packages: 'external', logLevel: 'silent', tsconfig: join(ROOT, 'packages/design-system/tsconfig.json'),
+    define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+    loader: { '.css': 'empty' },
+    plugins: [{
+      name: 'tree-under-test',
+      setup(b) {
+        b.onLoad({ filter: /\.(ts|tsx)$/ }, ({ path }) => {
+          const contents = files.get(relative(ROOT, path).split(sep).join('/'))
+          return contents == null ? null : { contents, loader: path.endsWith('.tsx') ? 'tsx' : 'ts', resolveDir: dirname(path) }
+        })
+      },
+    }],
+  })
+  return result.outputFiles[0].text
+}
+
+/** W7:正式建置的產物裡不得有任何代號;開發版要每一個都在(對照組)。回 { problems, instrument } */
+export async function scanProductionBundle(files, codes) {
+  let production, development
+  try { [production, development] = await Promise.all([bundleDs('production', files), bundleDs('development', files)]) } catch (error) {
+    return { problems: [], instrument: `W7 打包不起來:${error?.errors?.[0]?.text ?? String(error?.message ?? error).split('\n')[0]}` }
+  }
+  const missing = codes.filter((code) => !development.includes(code))
+  if (missing.length) return { problems: [], instrument: `W7 開發版打包裡沒有這些代號:${missing.join('、')} —— 用到它的檔沒打進來,正式版的 0 筆證明不了什麼` }
+  const problems = codes.filter((code) => production.includes(code)).map((code) => {
+    const file = [...files].find(([rel, text]) => rel !== EXIT_FILE && text.includes(`'${code}'`))?.[0] ?? EXIT_FILE
+    return { rule: 'W7', file, line: (files.get(file) ?? '').split('\n').findIndex((line) => line.includes(`'${code}'`)) + 1, why: `正式建置的產物裡還有代號「${code}」(字句也一起留著)—— 這一處呼叫不在 process.env.NODE_ENV 判斷底下(經包裝函式呼叫時,呼叫端自己也要包)` }
+  })
+  return { problems, instrument: null }
+}
+
+async function judge(files) {
+  const scan = scanDevWarnings(files)
+  if (scan.instrument) return scan
+  const w7 = await scanProductionBundle(files, [...scan.registry.codes.keys()])
+  return { ...scan, problems: [...scan.problems, ...w7.problems], instrument: w7.instrument }
+}
+
 function report({ problems, scanned, registry, instrument }) {
   if (instrument) {
     console.error(`INSTRUMENT-FAIL: ${instrument} —— 沒量到不是通過`)
@@ -251,12 +297,12 @@ function report({ problems, scanned, registry, instrument }) {
     return 1
   }
   const kinds = [...registry.codes.values()].reduce((m, { kind }) => ({ ...m, [kind]: (m[kind] ?? 0) + 1 }), {})
-  console.log(`✓ ds-dev-warning:${scanned} 個出貨檔,開發提醒全經 dsDevWarn;登記 ${registry.codes.size} 個代號(寫錯 ${kinds.misuse ?? 0} / 代價 ${kinds.tradeoff ?? 0}),每個都有人用`)
+  console.log(`✓ ds-dev-warning:${scanned} 個出貨檔,開發提醒全經 dsDevWarn;登記 ${registry.codes.size} 個代號(寫錯 ${kinds.misuse ?? 0} / 代價 ${kinds.tradeoff ?? 0}),每個都有人用;正式建置的產物裡一個都沒有`)
   return 0
 }
 
 // ── 對照組 ──────────────────────────────────────────────────────────────────────────────────────────
-function selftest() {
+async function selftest() {
   const EXIT = `// @internal
 export type DsDevWarningCode = keyof typeof DS_DEV_WARNINGS
 export const DS_DEV_WARNINGS = {
@@ -347,6 +393,17 @@ export function B(n: number) { if (process.env.NODE_ENV !== 'production' && n > 
   const b3Ok = !!b3 && b3.length === 1 && b3[0].rule === 'W6' && b3[0].file === EXIT_FILE
   ok &&= b3Ok
   console.log(`${b3Ok ? '✓' : '✗'} 真實出口改回開頭 return → 紅、只指名出口的 W6(${b3 ? b3.map((p) => `${p.rule} ${p.file}:${p.line}`).join(';') || '沒紅' : '儀器失效:找不到出口本體那一段,改壞的替換沒生效'})`)
+  // W7:包裝函式的呼叫端少包開發判斷 —— W1–W6 看不到,只有量產物抓得到
+  const TREE = `${SRC}/components/TreeView/tree-view.tsx`
+  const CODE = 'tree-view/unselectable-leaf-step'
+  const leaked = new Map(real)
+  leaked.set(TREE, real.get(TREE).replace(/if \(process\.env\.NODE_ENV !== 'production'\) \{(\s*if \(!selectable && !hasChildren\) warnStepOnce)/, '{$1'))
+  const codes = [...base.registry.codes.keys()]
+  const [w7Now, w7Leaked] = leaked.get(TREE) === real.get(TREE) ? [null, null] : await Promise.all([scanProductionBundle(real, codes), scanProductionBundle(leaked, codes)])
+  const w7Ok = !!w7Now && !w7Now.instrument && w7Now.problems.length === 0 && scanDevWarnings(leaked).problems.length === 0
+    && w7Leaked.problems.length > 0 && w7Leaked.problems.every((p) => p.rule === 'W7' && p.file === TREE) && w7Leaked.problems.some((p) => p.why.includes(CODE))
+  ok &&= w7Ok
+  console.log(`${w7Ok ? '✓' : '✗'} W7 真實 tree-view.tsx 包裝函式的呼叫端拿掉開發判斷 → W1–W6 綠、量產物紅且指名 ${CODE}(${w7Leaked ? w7Leaked.instrument ?? (w7Leaked.problems.map((p) => `${p.file}:${p.line}`).join(';') || '沒紅') : '儀器失效:找不到那一段,改壞的替換沒套上'})`)
   const restored = scanDevWarnings(real).problems.length === 0
   ok &&= restored
   console.log(`${restored ? '✓' : '✗'} 還原 → 綠`)
@@ -355,5 +412,5 @@ export function B(n: number) { if (process.env.NODE_ENV !== 'production' && n > 
 }
 
 if (isDirectRun(import.meta.url)) {
-  process.exitCode = process.argv.includes('--selftest') ? selftest() : report(scanDevWarnings(readTree()))
+  process.exitCode = process.argv.includes('--selftest') ? await selftest() : report(await judge(readTree()))
 }

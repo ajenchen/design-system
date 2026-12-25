@@ -19,8 +19,8 @@
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 import { ciShardCount } from '../../../lib/ci-shard-count.mjs'
 
-// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 0/6 片(含基準與契約覆蓋)(2026-12-06,BL-055 夜間第一次讀回 —— 不分片的完整 --selftest 跑滿 33 分被終止;
-// 分片數跟 ci.yml 同一支 job 的 matrix(BL-046 161 拆成六格);第 0/6 格那一步實測 963 秒(run 47655181678 job 146099881558))。
-// 其餘五片在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-escape-focus-control 每一格 --shard)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
+// 夜間 meta-test 只需證明「量具會紅」:對照組只跑第 0 片(含基準與契約覆蓋)(2026-12-06,BL-055 夜間第一次讀回 —— 不分片的完整 --selftest 跑滿 33 分被終止;
+// 分片數跟 ci.yml 同一支 job 的 matrix)。
+// 其餘各片在每次 PR 的 CI(.github/workflows/ci.yml verify-browser-escape-focus-control 每一格 --shard)都會跑完;實測與預算依據見 harness-source-inventory.json 該 lane 的 memberTimeoutOverrides 與 nightly-impl 報告。
 // 分母由 ci.yml matrix 推導(BL-291;原寫死 0/6)
 runGateSelftestMeta('scripts/gates/browser/escape-and-focus-contract-invariant.mjs', { selftestArgs: ['--selftest', `--shard=0/${ciShardCount('scripts/gates/browser/escape-and-focus-contract-invariant.mjs')}`] })

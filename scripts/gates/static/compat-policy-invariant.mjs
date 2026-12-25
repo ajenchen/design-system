@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」 sha:e9379175a524
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」 sha:e9379175a524
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「這一行逐項相同,閘 NC3 比對」 sha:e9379175a524
-// @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);相容政策由版號決定那兩句沒變,判定不用改
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**規則**(哪一種政策由 `packages/design-system/package.json` 的 `version` 決定;機器判斷只住 `scripts/lib/compat-policy.mjs`,閘都讀它)」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「1. **0.x 或帶預發布標籤**(例:`0.1.0-beta.148`)= **不做向後相容**」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「這一行逐項相同,閘 NC3 比對」
 /**
  * @gate-contract
  *   保證: 相容政策(`packages/design-system/ds-canonical/references/props-naming.md`「相容政策」;版本判斷的唯一實作
@@ -41,6 +40,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { COMPAT_POLICY_TABLE, CompatPolicyError, compatPolicyFor, POLICY_DOC, readCompatPolicy } from '../../lib/compat-policy.mjs'
 import { LEDGER_FIX_OPS, LEDGER_REPO_PATH } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
@@ -157,7 +157,7 @@ export function checkNc2(files, policy) {
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 512 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], ...opts })
 /** tag 上某幾個資料夾的檔(cat-file --batch 一次讀完) */
 function filesAt(ref, dirs, accept) {
-  const list = git(['ls-tree', '-r', '--name-only', ref, '--', ...dirs], { encoding: 'utf8' }).split('\n').filter((p) => p && accept(p))
+  const list = splitNulPaths(git(['ls-tree', '-r', '-z', '--name-only', ref, '--', ...dirs], { encoding: 'utf8' })).filter((p) => accept(p))
   const out = new Map()
   if (!list.length) return out
   const buf = git(['cat-file', '--batch'], { input: list.map((p) => `${ref}:${p}`).join('\n') + '\n' })

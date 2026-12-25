@@ -28,7 +28,7 @@ export interface SelectMenuOption {
    * (例:行事曆「來源」每一列染成來源色)。單選沒有勾選框,不作用。M30(b):SelectMenu 是 MenuItem 的包裝,MenuItem 的列欄位逐一轉傳。
    */
   checkboxColor?: CategoricalHue
-  disabled?: boolean
+  /** 停用:選不到;多選已選的也拿不掉(combobox.spec.md「停用而已選的那一項」) */ disabled?: boolean
   /** 停用時說明為什麼不能選(配 `disabled`;方向鍵停得到、滑過 / 停到出側邊 Tooltip、讀屏固定念;原因不寫進 `description`)—— select-menu.spec.md「邊界案例」 */ disabledReason?: string
   group?: string
 }
@@ -58,6 +58,12 @@ export function toSelectMenuOption(opt: SelectMenuOption, opts: { suppressPrefix
   }
   return out as SelectMenuOption
 }
+
+/**
+ * `filterOption`(select-menu.spec.md「遠端搜尋」的表):`true` 用 DS 的比對、`false` 遠端搜尋、函式 = 產品決定這一項留不留。
+ * 函式收(選項, 打的字):打的字去掉頭尾空白、大小寫照打的;還沒打字不呼叫。Select / Combobox 用同一個型別,PeoplePicker 的選項換成人員。
+ */
+export type SelectMenuFilterOption<TOption = SelectMenuOption> = boolean | ((option: TOption, search: string) => boolean)
 
 export interface SelectMenuGroupConfig {
   key: string

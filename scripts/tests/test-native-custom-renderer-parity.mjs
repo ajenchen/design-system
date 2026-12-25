@@ -1,57 +1,45 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Select/select.spec.md#顯示模式 「**Root invariant:display-layer renderer props 必雙分支(Custom/Native)同消費;新增 renderer-affecting prop 必同步 NativeSelect。**」 sha:8f37627c8289
- * @implements-reviewed 2026-12-09: select.spec.md「顯示模式」這版只在 edit 模式加「可搜尋時打開換成搜尋圖示」(dptype);原生 select 不可搜尋,「renderer props 雙分支同消費」沒變,判定不用改
- * test-native-custom-renderer-parity.mjs — 觸控(native)分支與桌機(custom)分支的
- * display-layer prop 同步契約的機械強制。
+ * @implements packages/design-system/src/components/Select/select.spec.md#單一路徑（不分裝置） 「Select **只有一條實作**」
+ * test-native-custom-renderer-parity.mjs — 欄位元件不分裝置:原始碼裡不得再長出觸控專用的第二條路。
+ * @gate-contract
+ *   保證: Select / Combobox / PeoplePicker 的原始碼沒有依觸控裝置分流,也沒有原生 <select>(註解裡提到不算)。
+ *   紅: 在 select.tsx 加一行 `useIsTouchDevice()` → 指名 Select/select.tsx 並紅;判定式壞了由對照組先紅(exit 2)。
+ *   綠: 三支檔都沒有第二條路時必綠;只讀原始碼,同一份輸入永遠同一個結果,沒有抽籤成分。
  *
- * Anchor(2026-08-05):PeoplePicker 在手機上掉回文字 pill / 單人無 avatar,root cause 是
- * `NativeCombobox` 沒有消費 `tagRenderer` 等 renderer/overflow props、`NativeSelect` 沒有
- * 消費 `selectedItemRenderer`。combobox.spec.md /(select.spec.md)已把「新增 renderer-affecting
- * prop 必同步 native 分支」寫成 root invariant,但當時**沒有任何 deterministic script**
- * 看守 —— M23「mindset 沒有 hook 兜底 = 紙老虎」的實例。本檔補上該防線。
- *
- * 契約:
- *  (a) Select — `selectedItemRenderer` 必須在 NativeSelect 內有 render 分支(不只是 destructure)。
- *  (b) NativeSelect 的 renderer 輸出必須套疊層三件套(z 抬升 + pointer 穿透 + 按鈕回收),
- *      否則 touch 上 renderer 內容會被透明 native overlay 蓋住而不可點。
- *
- * **2026-09-18 起不再涵蓋 Combobox**:user 拍板「手機與桌機同一套」,Combobox 的觸控分支
- * (`NativeCombobox`)整個移除,因此不存在「兩條分支要同步」的問題 —— 只有一條。
- * 改由 `scripts/gates/browser/combobox-single-path-invariant.mjs` 在**觸控模擬**下確認它渲染的是自訂浮層、
- * 不是原生 `<select>`(那支才是這件事現在的防線;本檔的靜態字串比對做不到那件事)。
- * Select 仍是雙分支(單選退原生 picker,那條沒有被推翻),所以本檔保留 Select 那半。
+ * Anchor(2026-08-05):手機那條原生分支漏接 renderer,PeoplePicker 在手機上掉回純文字。當時的防線是「兩條分支同步」;
+ * Combobox(2026-09-18)與 Select(2026-12-22)先後移除原生分支,防線改成「沒有第二條」。
+ * 這支是便宜的原始碼檢查(每個 PR 都跑);觸控模擬下真的長什麼樣由 scripts/gates/browser/combobox-single-path-invariant.mjs 量。
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
-const read = rel => readFileSync(join(ROOT, rel), 'utf8')
+const FILES = ['Select/select.tsx', 'Combobox/combobox.tsx', 'PeoplePicker/people-picker.tsx']
+const problemsOf = (source) => {
+  const code = maskComments(source, { kind: 'tsx' })
+  return [
+    /useIsTouchDevice|pointer:\s*coarse/.test(code) && '依觸控裝置分流',
+    /<select[\s>]/.test(code) && '渲染原生 <select>',
+  ].filter(Boolean)
+}
 
-const SELECT = 'packages/design-system/src/components/Select/select.tsx'
-
-
+// 對照組:兩種舊寫法都要抓得到,註解裡提到不算
+const controls = [
+  ['const isTouch = useIsTouchDevice()', 1],
+  ['return <select value={v}>', 1],
+  ["const accept = 'image/*'\nconst isTouch = useIsTouchDevice()\n/* 說明 */", 1], // 註解記號在字串裡、違規在後面(BL-817 同族)
+  ['// 以前走原生 <select>\n/* useIsTouchDevice */ return <div />', 0],
+]
+const broken = controls.filter(([source, n]) => problemsOf(source).length !== n)
+if (broken.length) { console.error(`✗ 對照組失效:${broken.map(([s]) => s).join(' | ')}`); process.exit(2) }
 
 let failures = 0
-const fail = message => { console.error(`✗ ${message}`); failures += 1 }
-
-// ── (a) Select native selectedItemRenderer 分支 ──────────────────────────────
-const selectSource = read(SELECT)
-// 用 displayName 當結束界標(比「下一個 top-level 宣告」穩:ReadonlyDisplay 等共用 renderer
-// 也含同名呼叫,切太寬會讓 gate 空轉,2026-08-05 負例實測補強)
-const nsStart = selectSource.indexOf('const NativeSelect = React.forwardRef')
-const nsEnd = selectSource.indexOf("NativeSelect.displayName")
-const nativeSelect = nsStart >= 0 && nsEnd > nsStart ? selectSource.slice(nsStart, nsEnd) : null
-if (!nativeSelect) fail(`${SELECT}: NativeSelect 找不到(檔案結構已改?)`)
-// 必須是實際呼叫(render 出來),不是只在布林條件裡被提及 —— 後者在 overlay-class
-// 條件式也會出現,會讓 gate 空轉(2026-08-05 負例實測補強)。
-else if (!/selectedItemRenderer\(/.test(nativeSelect)) {
-  fail(`${SELECT}: NativeSelect 沒有 selectedItemRenderer render 分支 —— 觸控單選只會顯示 option 純文字(select.spec.md「雙分支同 SSOT」)`)
+for (const file of FILES) {
+  const source = readFileSync(join(ROOT, 'packages/design-system/src/components', file), 'utf8')
+  for (const problem of problemsOf(source)) { console.error(`✗ ${file}: ${problem}`); failures += 1 }
 }
-
-if (failures) {
-  console.error(`\n❌ native/custom display-layer parity 契約失敗 ${failures} 項`)
-  process.exit(1)
-}
-console.log('Native/custom renderer parity PASS (Select renderer 分支;Combobox 自 2026-09-18 起單一路徑,改由 combobox-single-path-invariant.mjs 看守)')
+if (failures) process.exit(1)
+console.log(`欄位元件單一路徑 PASS(${FILES.length} 支:沒有觸控分流、沒有原生 <select>)`)

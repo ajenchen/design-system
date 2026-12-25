@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」 sha:9b2e8a1a6b26
-// @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「unsigned approval, cross-repository replay, arbitrary callbacks, policy/issuer/image substitution, links, contention and partial publication fail closed」 sha:0221508a8027
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「this tool version rejects every managed-broker activation attempt until canonical signed broker/model-authority receipt validators are reused」 sha:0221508a8027
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「量測拿到 `NaN`／空集合／零筆,代表的是「這次沒看到」,不是「那件事沒發生」」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「unsigned approval, cross-repository replay, arbitrary callbacks, policy/issuer/image substitution, links, contention and partial publication fail closed」
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=evidence-provenance-and-parity 「this tool version rejects every managed-broker activation attempt until canonical signed broker/model-authority receipt validators are reused」
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { generateKeyPairSync, sign } from 'node:crypto'
@@ -25,8 +24,8 @@ import {
   sha256,
   stableStringify,
 } from '../../packages/design-system/tools/shared/safe-filesystem.mjs'
-import { emptyScopeVerdict, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
-import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from '../lib/visual-audit-annotations.mjs'
+import { emptyScopeVerdict, VISUAL_AUDIT_JUDGEMENTS, visualAuditExitCode } from '../lib/visual-audit-exit-policy.mjs'
+import { ANNOTATION_LIMIT, escapeWorkflowCommandData, formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../lib/visual-audit-annotations.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -411,6 +410,28 @@ test('visual-audit exit policy:一般模式五計數任一即紅,重拍模式只
   assert.throws(() => visualAuditExitCode({ ...zero, geometryViolations: null }), /must be a non-negative integer/, 'null 不走預設值,必須拒絕')
 })
 
+// BL-308:重拍 job 把「儀器穩不穩」與「內容對不對」分成兩步判。兩半合起來要剛好等於原本的五個計數 —— 少一個 = 放寬,重疊 = 又連坐。
+test('visual-audit 兩個判定:穩定性與內容各看一半,合起來等於一般模式', () => {
+  const zero = { contrastViolations: 0, geometryViolations: 0, diffBudgetBreached: 0, renderErrors: 0, diffErrors: 0 }
+  const { all, stability, content } = VISUAL_AUDIT_JUDGEMENTS
+  assert.deepEqual([...stability, ...content].sort(), [...all].sort())
+  assert.deepEqual([...all].sort(), Object.keys(zero).sort())
+  for (const key of all) {
+    const verdicts = ['stability', 'content'].map((judge) => visualAuditExitCode({ ...zero, [key]: 1, judge }))
+    assert.deepEqual(verdicts, content.includes(key) ? [0, 1] : [1, 0], `${key}=1 只有一半紅`)
+  }
+  assert.throws(() => visualAuditExitCode({ ...zero, judge: 'pixels' }), /judge must be one of/)
+  const results = [
+    { id: 'a', geometryViolations: [{ assertion: 'x', type: 'gap', index: 0, actual: 4, expected: 8 }], contrast: { violations: [{ ratio: 3, threshold: 4.5 }] } },
+    { id: 'b', error: 'story 404', diff: { error: 'baseline missing' } },
+    { id: 'c', diff: { pct: 1, diffPixels: 9, exceedBudget: true } },
+  ]
+  const kinds = (judge) => visualAuditFailureItems(results, { judge, budgetPct: 0.5 }).map((item) => item.kind).sort()
+  assert.deepEqual(kinds('stability'), ['diff-error', 'pixel-diff', 'render-error'], '指名行跟著那一半走')
+  assert.deepEqual(kinds('content'), ['contrast', 'geometry:gap'])
+  assert.deepEqual(kinds('all'), [...kinds('stability'), ...kinds('content')].sort())
+})
+
 // 2026-09-25(待辦總帳 C5):0 個 scenario 原本一律 exit 0 ——`--scope=all` 在斷言檔讀成空時一張圖都沒截就綠了。
 // 只有 scope=changed 可以合法地不適用;all / component:X / 未知 scope / --urls 的 0 都是儀器失效。
 test('visual-audit 0 個 scenario:只有 scope=changed 放行,其餘儀器失效', () => {
@@ -455,12 +476,18 @@ test('visual-audit 指名行:項數 = 結束碼看的計數;重拍模式只指�
   assert.equal(visualAuditFailureItems([results[5]], { budgetPct: 0.5 }).length, 0)
   assert.equal(visualAuditExitCode({ contrastViolations: 0, geometryViolations: 0, diffBudgetBreached: 0, renderErrors: 0, diffErrors: 0 }), 0)
   assert.equal(visualAuditFailureItems(results.slice(0, 4), { updateBaseline: true, budgetPct: 0.5 }).length, 0, '重拍模式沒有 render error → 0 項(結束碼 0)')
-  // 上限:25 項 → 20 行指名 + 1 行彙總
+  // 上限(GitHub 每步每種只存前 10 則):25 項 → 9 行指名 + 1 行彙總,彙總那一行一定存得進去
   const many = Array.from({ length: 25 }, (_, i) => ({ name: `s${i}`, kind: 'pixel-diff', value: '1% > 0.5%' }))
   const capped = formatVisualAuditAnnotations(many)
-  assert.equal(capped.length, ANNOTATION_LIMIT + 1)
-  assert.match(capped.at(-1), /另有 5 項未逐行列出\(共 25 項/)
-  assert.equal(formatVisualAuditAnnotations(many.slice(0, 20)).length, 20, '剛好 20 項不加彙總行')
+  assert.equal(ANNOTATION_LIMIT, 10)
+  assert.equal(capped.length, ANNOTATION_LIMIT)
+  assert.match(capped.at(-1), /另有 16 項未逐行列出\(共 25 項/)
+  assert.equal(formatVisualAuditAnnotations(many.slice(0, 10)).length, 10)
+  assert.ok(formatVisualAuditAnnotations(many.slice(0, 10)).every((l) => !l.includes('另有')), '剛好 10 項不加彙總行')
+  // BL-320:同一個 job 先跑像素比對、再跑矩陣 —— 兩趟的報告檔名必須不同,否則失敗上傳的 artifact 看不到像素差
+  assert.equal(visualAuditReportFile(), 'report.json')
+  assert.notEqual(visualAuditReportFile('theme-density'), visualAuditReportFile(), '矩陣那一趟不得蓋掉像素比對的報告')
+  assert.match(formatVisualAuditAnnotations(many, { reportFile: visualAuditReportFile('theme-density') }).at(-1), /全部在 report-matrix\.json/)
   // 換行與 % 跳脫(一行不得被拆成兩行指名)
   assert.equal(escapeWorkflowCommandData('a%b\r\nc'), 'a%25b%0D%0Ac')
   assert.match(formatInstrumentFailureAnnotation('first line\nsecond'), /^::error title=visual-audit::instrument-fail first line$/)

@@ -57,31 +57,10 @@
           "additionalProperties": false,
           "required": [
             "_added",
-            "anatomy_stories_inspector",
-            "token_stories_section_label",
-            "principles_stories_codepre",
             "icon_as_text_and_numeric_in_circle"
           ],
           "properties": {
             "_added": { "$ref": "#/$defs/nonEmptyString" },
-            "anatomy_stories_inspector": {
-              "allOf": [
-                { "$ref": "#/$defs/exceptionBase" },
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["scope", "allowed_utilities", "rationale", "audit_dim_53_fix"],
-                  "properties": {
-                    "scope": { "$ref": "#/$defs/nonEmptyString" },
-                    "allowed_utilities": { "$ref": "#/$defs/tokenArray" },
-                    "rationale": { "$ref": "#/$defs/nonEmptyString" },
-                    "audit_dim_53_fix": { "$ref": "#/$defs/nonEmptyString" }
-                  }
-                }
-              ]
-            },
-            "token_stories_section_label": { "$ref": "#/$defs/standardException" },
-            "principles_stories_codepre": { "$ref": "#/$defs/standardException" },
             "icon_as_text_and_numeric_in_circle": {
               "type": "object",
               "additionalProperties": false,
@@ -120,8 +99,8 @@
         "engine": { "const": "utility-registry-rules-v1" },
         "block": {
           "type": "array",
-          "minItems": 19,
-          "maxItems": 19,
+          "minItems": 20,
+          "maxItems": 24,
           "items": { "$ref": "#/$defs/enforcementRule" }
         },
         "warn": {
@@ -248,6 +227,9 @@
             "field_group_roles",
             "field_control_elements",
             "assist_chip_row",
+            "tag_row",
+            "list_cell",
+            "inline_label",
             "chain",
             "title_block",
             "rationale",
@@ -276,9 +258,17 @@
                   "item_components": { "$ref": "#/$defs/tokenArray" },
                   "item_min": { "type": "integer", "minimum": 1, "maximum": 8 },
                   "item_companions": { "$ref": "#/$defs/tokenArray" },
+                  "padded_by": { "$ref": "#/$defs/tokenArray" },
+                  "prefix_above": {
+                    "type": "object", "minProperties": 5,
+                    "propertyNames": { "enum": ["scanning", "scanning-lg", "reading", "reading-lg", "body-caption"] },
+                    "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+                  },
                   "ancestor_any": { "$ref": "#/$defs/tokenArray" },
+                  "rows_only": { "const": true },
                   "direct_children_all": { "$ref": "#/$defs/tokenArray" },
                   "direct_children_min": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "dialog_opener": { "$ref": "#/$defs/tokenArray" },
                   "field_children_min": { "type": "integer", "minimum": 2, "maximum": 8 },
                   "source": { "$ref": "#/$defs/nonEmptyString" }
                 }
@@ -311,6 +301,78 @@
                 "wrap_utilities": { "$ref": "#/$defs/tokenArray" },
                 "item_component": { "$ref": "#/$defs/nonEmptyString" },
                 "item_variant": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "tag_row": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gap_utilities",
+                "item_component",
+                "item_wrappers",
+                "overlay_components",
+                "typing_cells",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "gap_utilities": { "$ref": "#/$defs/tokenArray" },
+                "item_component": { "$ref": "#/$defs/nonEmptyString" },
+                "item_wrappers": { "$ref": "#/$defs/tokenArray" },
+                "overlay_components": { "$ref": "#/$defs/tokenArray" },
+                "typing_cells": { "$ref": "#/$defs/tokenArray" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "list_cell": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "menu_items",
+                "menu_companions",
+                "list_components",
+                "row_parts",
+                "row_elements",
+                "wrappers",
+                "floating_components",
+                "unpainted_members",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "menu_items": { "$ref": "#/$defs/tokenArray" },
+                "menu_companions": { "$ref": "#/$defs/tokenArray" },
+                "list_components": { "$ref": "#/$defs/tokenArray" },
+                "row_parts": { "$ref": "#/$defs/tokenArray" },
+                "row_elements": { "$ref": "#/$defs/tokenArray" },
+                "wrappers": { "$ref": "#/$defs/tokenArray" },
+                "floating_components": { "$ref": "#/$defs/tokenArray" },
+                "unpainted_members": { "$ref": "#/$defs/tokenArray" },
+                "rationale": { "$ref": "#/$defs/nonEmptyString" },
+                "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
+              }
+            },
+            "inline_label": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gap_utilities",
+                "icon_modules",
+                "glyph_components",
+                "dot_size_utilities",
+                "text_elements",
+                "rationale",
+                "rationale_path"
+              ],
+              "properties": {
+                "gap_utilities": { "$ref": "#/$defs/tokenArray" },
+                "icon_modules": { "$ref": "#/$defs/tokenArray" },
+                "glyph_components": { "$ref": "#/$defs/tokenArray" },
+                "dot_size_utilities": { "$ref": "#/$defs/tokenArray" },
+                "text_elements": { "$ref": "#/$defs/tokenArray" },
                 "rationale": { "$ref": "#/$defs/nonEmptyString" },
                 "rationale_path": { "$ref": "#/$defs/nonEmptyString" }
               }
@@ -505,19 +567,6 @@
         "type": "string",
         "minLength": 1,
         "pattern": "^[^\\s\\u0000-\\u001F\\u007F]+$"
-      }
-    },
-    "exceptionBase": {
-      "type": "object"
-    },
-    "standardException": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["scope", "allowed_utilities", "rationale"],
-      "properties": {
-        "scope": { "$ref": "#/$defs/nonEmptyString" },
-        "allowed_utilities": { "$ref": "#/$defs/tokenArray" },
-        "rationale": { "$ref": "#/$defs/nonEmptyString" }
       }
     },
     "enforcementRule": {

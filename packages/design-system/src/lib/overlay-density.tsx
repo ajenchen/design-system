@@ -27,6 +27,7 @@
  */
 
 import * as React from "react"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 
 export type DensityTier = "md" | "lg"
 
@@ -115,11 +116,9 @@ export function useRegisterOverlayNode<T extends HTMLElement>(
   forwardedRef: React.ForwardedRef<T>,
 ) {
   const registry = React.useContext(OverlayAnchorContexts[family])
-  return React.useCallback((node: T | null) => {
+  return useComposedRefs<T>(React.useCallback((node: T | null) => {
     if (registry) registry[kind].current = node
-    if (typeof forwardedRef === "function") forwardedRef(node)
-    else if (forwardedRef) forwardedRef.current = node
-  }, [registry, kind, forwardedRef])
+  }, [registry, kind]), forwardedRef)
 }
 
 /** `<PopoverAnchor virtualRef>` 用:Radix 走 virtualRef 時不畫元素,callback ref 永遠拿不到節點 → 改登記 ref 本身。 */
@@ -178,12 +177,10 @@ export function useTriggerRegionDensity<T extends Element>(
     const next = readRegionDensity(regionSourceNode(registry))
     setAttrs((prev) => (sameAttrs(prev, next) ? prev : next))
   }, [registry])
-  const ref = React.useCallback((node: T | null) => {
+  const ref = useComposedRefs<T>(React.useCallback((node: T | null) => {
     if (node) read()
     setMounted(node)
-    if (typeof forwardedRef === "function") forwardedRef(node)
-    else if (forwardedRef) (forwardedRef as React.MutableRefObject<T | null>).current = node
-  }, [read, forwardedRef])
+  }, [read]), forwardedRef)
   React.useEffect(() => {
     if (!mounted || typeof MutationObserver === "undefined") return
     const observer = new MutationObserver(read)

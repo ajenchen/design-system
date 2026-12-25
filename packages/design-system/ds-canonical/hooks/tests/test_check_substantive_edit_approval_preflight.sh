@@ -24,9 +24,12 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
+# 假專案要真的是一份工作樹(有 .git):受管判斷會問「這個路徑在不在 repo 裡」(BL-764),不存在的 /foo/… 判不出來
+FX_PROJECT="$TMP_DIR/fx/my-project"
+mkdir -p "$FX_PROJECT/.git" "$FX_PROJECT/apps/demo/src" "$FX_PROJECT/packages/design-system/src/components/Button"
 
 # Build a transcript JSONL with N user messages (assistant lines in between).
 # Schema: 每 line 一 JSON record。Hook 用 jq `.message.role=="user"` filter + text extract。
@@ -65,7 +68,7 @@ run_hook() {
        tool_input: {file_path: $fp, content: $content},
        transcript_path: $tp
      }')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -86,7 +89,7 @@ run_hook_event() {
        tool_input: {file_path: $fp, content: "// fake edit"},
        transcript_path: $tp
      }')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -169,7 +172,7 @@ build_transcript "$TX_NEUTRAL" \
   "幫我跑 audit" \
   "謝謝"
 
-PROD_TSX="/foo/my-project/packages/design-system/src/components/Button/button.tsx"
+PROD_TSX="$FX_PROJECT/packages/design-system/src/components/Button/button.tsx"
 APPROVED_UI_OPERATION='return <button className="bg-blue-500 hover:bg-blue-600" />'
 APPROVED_UI_OPERATION_SHA=$(operation_digest_content "$PROD_TSX" "$APPROVED_UI_OPERATION")
 TX_APPROVAL="$TMP_DIR/tx_approval.jsonl"
@@ -185,15 +188,15 @@ run_hook "Read" "$PROD_TSX" "$TX_NEUTRAL"
 expect_pass_silent "2. tool=Read → skip"
 
 # 3. Non-DS production path → silent
-run_hook "Edit" "/foo/my-project/src/app.tsx" "$TX_NEUTRAL"
+run_hook "Edit" "$FX_PROJECT/src/app.tsx" "$TX_NEUTRAL"
 expect_pass_silent "3. non-DS production path → skip"
 
 # 4. Stories file in DS → silent (allowlist)
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/Button/button.stories.tsx" "$TX_NEUTRAL"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/Button/button.stories.tsx" "$TX_NEUTRAL"
 expect_pass_silent "4. .stories.tsx in DS → skip (allowlist)"
 
 # 4b. stories-helpers/ 示範零件(只被 stories import)與 stories 同類 → silent(2026-09-16 data-toolbar 錨)
-run_hook "Edit" "/foo/my-project/packages/design-system/src/stories-helpers/scene/data-toolbar.tsx" "$TX_NEUTRAL" "className='gap-[var(--layout-space-loose)]'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/stories-helpers/scene/data-toolbar.tsx" "$TX_NEUTRAL" "className='gap-[var(--layout-space-loose)]'"
 expect_pass_silent "4b. stories-helpers/*.tsx in DS → skip (allowlist,story 專用零件)"
 
 # 5. A supplied transcript path that cannot be read is an infrastructure failure, not a denial.
@@ -227,7 +230,7 @@ expect_pass_silent "7. exact Button UI choice + matching operation digest → pa
 
 # 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: a target-bound directive
 # approves WITHOUT quoting an operation digest — the digest requirement was the removed per-PR
-# signature family (835b519e). A quoted-but-WRONG digest still fails closed (next case).
+# signature family. A quoted-but-WRONG digest still fails closed (next case).
 TX_APPROVAL_MISSING_OPERATION="$TMP_DIR/tx_approval_missing_operation.jsonl"
 build_transcript "$TX_APPROVAL_MISSING_OPERATION" \
   "Button hover 顏色採用藍色並請修改 Button"
@@ -423,7 +426,7 @@ run_hook "Edit" "$PROD_TSX" "$TX_UNSAFE_POSITIVE" "$CHOICE_REMEDIATION_OPERATION
 expect_block "7a17. unsafe Unicode cannot create a positive target binding" \
   "UNSAFE_UNICODE_AUTHORITY_TEXT"
 
-UNSAFE_TARGET="/foo/my-project/packages/design-system/src/components/${ZERO_WIDTH_BUTTON}/button.tsx"
+UNSAFE_TARGET="$FX_PROJECT/packages/design-system/src/components/${ZERO_WIDTH_BUTTON}/button.tsx"
 UNSAFE_TARGET_SHA=$(operation_digest_content "$UNSAFE_TARGET" "$CHOICE_REMEDIATION_OPERATION")
 TX_UNSAFE_TARGET="$TMP_DIR/tx_unsafe_target.jsonl"
 build_transcript "$TX_UNSAFE_TARGET" \
@@ -636,7 +639,7 @@ run_hook "Edit" "packages/design-system/src/components/Button/button.tsx" "$TX_N
 expect_block "7i. repo-relative substantive path → BLOCK" "UNKNOWN_POTENTIAL_UI_UX_DECISION"
 
 # 7j. MultiEdit cannot hide a production target behind a benign first path.
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 jq -n --arg tp "$TX_NEUTRAL" '{hook_event_name:"PreToolUse",tool_name:"MultiEdit",transcript_path:$tp,tool_input:{file_path:"README.md",edits:[{file_path:"README.md"},{file_path:"packages/design-system/src/components/Button/button.tsx",new_string:"className=\"bg-blue-500\""}]}}' \
   | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -656,7 +659,7 @@ MULTI_INPUT_SHA=$(operation_digest_new_string "$MULTI_INPUT_PATH" "$MULTI_INPUT_
 TX_MULTI_BUTTON_ONLY="$TMP_DIR/tx_multi_button_only.jsonl"
 build_transcript "$TX_MULTI_BUTTON_ONLY" \
   "Button hover 顏色採用藍色 operation sha256:$MULTI_BUTTON_SHA"
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 jq -n \
   --arg tp "$TX_MULTI_BUTTON_ONLY" \
@@ -676,7 +679,7 @@ expect_block "7k. Button decision cannot authorize Input in same MultiEdit" "Inp
 TX_MULTI_ALL_TARGETS="$TMP_DIR/tx_multi_all_targets.jsonl"
 build_transcript "$TX_MULTI_ALL_TARGETS" \
   "Button hover 顏色採用藍色 operation sha256:${MULTI_BUTTON_SHA}；Input 邊框顏色採用藍色 operation sha256:${MULTI_INPUT_SHA}"
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 jq -n \
   --arg tp "$TX_MULTI_ALL_TARGETS" \
@@ -766,25 +769,25 @@ build_ask_selection_transcript "$TX_ASK_NOTIFY" \
 run_hook "Edit" "packages/design-system/src/components/DataTable/data-table.tsx" "$TX_ASK_NOTIFY"
 expect_pass_silent "8e. selection 之後只有背景通知 → 不蓋過,仍 approved"
 
-# 9. Blanket approved-spec implementation(AGENTS.md「已核准 UI/UX 實作=Standing Authorization AUTO」
+# 9. Blanket approved-spec implementation(AGENTS.md「Decision／Engineering Authority」:已核准的 UI／UX 實作 = AUTO
 #    +「最新 blanket 授權即核准當下 pending 的 exact 提案」;2026-09-02 分類器詞彙補全)
 TX_SPEC_IMPL="$TMP_DIR/tx_spec_impl.jsonl"
 build_transcript "$TX_SPEC_IMPL" \
   "規格書 v4 已定稿,實作位置 components/AgentPanel/,含 4 個新 token。" \
   "把所有規格書的東西開始馬不停蹄的實作出來且要確保所做出來的東西都有合規符合我們整個ds的設計規範與設計原則與ssot,不得有任何偏移,該用元件的地方都要用元件,確保ssot"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL"
 expect_pass_silent "9a. blanket 實作所有規格書 → engineering remediation approved"
 
 TX_SPEC_IMPL_Q="$TMP_DIR/tx_spec_impl_q.jsonl"
 build_transcript "$TX_SPEC_IMPL_Q" \
   "要不要實作所有規格書的東西?"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL_Q"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL_Q"
 expect_block "9b. 問句版實作所有規格書 → 問句 ≠ 同意 fail closed" "BLOCKER"
 
 TX_SPEC_IMPL_QUOTE="$TMP_DIR/tx_spec_impl_quote.jsonl"
 build_transcript "$TX_SPEC_IMPL_QUOTE" \
   "以下是別人的建議:把所有規格書的東西實作出來,符合 ssot。這不代表我的決定。"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL_QUOTE"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/tokens/motion/motion.css" "$TX_SPEC_IMPL_QUOTE"
 expect_block "9c. 轉述他人建議 + 明示非決定 → fail closed" "BLOCKER"
 
 # 10. 口語 target 別名 + 委託研究(2026-09-02 user 原話:「agent logo 感覺可以改成藍紫色的配色…
@@ -802,25 +805,25 @@ USER_LOGO_MSG="要把拍板的東西到底在哪裡?請你開啟新的artifacts�
 反正你仔細研究確保所有動畫都完美"
 TX_LOGO="$TMP_DIR/tx_logo.jsonl"
 build_transcript "$TX_LOGO" "$USER_LOGO_MSG"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO"
 expect_pass_silent "10a. 口語「agent logo」= agent-panel-logo.tsx exact target;問句已委託研究 → approved"
 
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_LOGO"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_LOGO"
 expect_pass_silent "10b. 家族檔口語「fab」= agent-panel-fab.tsx exact target;「調整」directive → approved"
 
 TX_LOGO_Q="$TMP_DIR/tx_logo_q.jsonl"
 build_transcript "$TX_LOGO_Q" "agent logo 的顏色是否要改成紫色?"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_Q"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_Q"
 expect_block "10c. 單獨問句(無委託)→ 問句 ≠ 同意 fail closed" "BLOCKER"
 
 TX_LOGO_Q2="$TMP_DIR/tx_logo_q2.jsonl"
 build_transcript "$TX_LOGO_Q2" "另外我覺得 logo 的呼吸狀態是否也可以搭配透明度的改變?"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_Q2"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_Q2"
 expect_block "10d. 家族 token「logo」綁定 + 單獨問句 → fail closed" "BLOCKER"
 
 TX_BTN_LOGO="$TMP_DIR/tx_btn_logo.jsonl"
 build_transcript "$TX_BTN_LOGO" "$USER_LOGO_MSG"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/Button/button.tsx" "$TX_BTN_LOGO"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/Button/button.tsx" "$TX_BTN_LOGO"
 expect_block "10e. 同訊息對 Button 無 exact target 綁定 → 不外溢" "BLOCKER"
 
 # 10f. 技能載入的 meta 紀錄(isMeta + sourceToolUseID)不是 user 說話,不得蓋過真正的最新指令
@@ -830,7 +833,7 @@ jq -n --arg t "# Workflow authoring reference
 
 A workflow structures work across many agents" \
   '{isMeta: true, sourceToolUseID: "toolu_01skill", message: {role: "user", content: [{type: "text", text: $t}]}}' >> "$TX_LOGO_META"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_META"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_LOGO_META"
 expect_pass_silent "10f. 技能 meta 紀錄跟在指令後 → 不算最新 user 訊息,仍 approved"
 
 # 11. 中英夾雜的詞界(2026-09-12)。中文不會在英文詞後面加空格 ——「data table的排序箭頭…」裡
@@ -851,12 +854,12 @@ expect_block "11b. 對照組:metadata table(同字集相鄰)不得綁到 data-ta
 #   「fab」「logo」不在目錄名裡,才是 user 真的在指那一個檔(本規則原意)。
 TX_GENERIC_PANEL="$TMP_DIR/tx_generic_panel.jsonl"
 build_transcript "$TX_GENERIC_PANEL" "把 panel 的呼吸動畫改成搭配透明度"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_GENERIC_PANEL"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-logo.tsx" "$TX_GENERIC_PANEL"
 expect_block "11c. 泛用 token「panel」(已含於 AgentPanel)不得單獨綁定家族檔" "BLOCKER"
 
 TX_SPECIFIC_FAB="$TMP_DIR/tx_specific_fab.jsonl"
 build_transcript "$TX_SPECIFIC_FAB" "把 fab 的呼吸動畫改成搭配透明度"
-run_hook "Write" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_SPECIFIC_FAB"
+run_hook "Write" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_SPECIFIC_FAB"
 expect_pass_silent "11d. 對照組:「fab」不在 AgentPanel 裡 → 仍是有效的家族檔別名,approved"
 
 # 12. 上下文壓縮摘要 = assistant 寫的,卻以 user role 記進 transcript。
@@ -945,7 +948,7 @@ run_hook_edit() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg tp "$transcript" --arg o "$old_string" --arg n "$new_string" \
     '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:$o,new_string:$n},transcript_path:$tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -957,7 +960,7 @@ TX_CLOSURE="$TMP_DIR/tx_closure.jsonl"
 build_transcript "$TX_CLOSURE" \
   "確保該做的事情全部做到完整完美,確保所有內容都有 ssot 沒有漂移,確保所有內容都符合我們一致的設計語言,確保都有透過視覺稽查驗證"
 COMMENT_DIR="$TMP_DIR/my-project/packages/design-system/src/components/Button"
-mkdir -p "$COMMENT_DIR"
+mkdir -p "$COMMENT_DIR" "$TMP_DIR/my-project/.git"
 COMMENT_TSX="$COMMENT_DIR/button.tsx"
 cat > "$COMMENT_TSX" <<'TSX'
 import * as React from 'react'
@@ -1003,7 +1006,7 @@ run_hook_adapter_edit() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg tp "$transcript" --arg o "$old_string" --arg c "$content" \
     '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,path:$fp,old_string:$o,content:$c},transcript_path:$tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -1076,19 +1079,19 @@ build_transcript "$TX_ACCEPT_START" \
   "照你建議開工，
 
 確保上述所有更動都有追根究柢的修，該SSOT的部分都要確保SSOT,整個ds不要有漂移,然後確保不要改壞任何原本好的地方，並透過可驗證的方式自行驗證到完整完美，包括視覺稽查"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_START" "isOverlay && 'absolute inset-y-0 right-0 left-[var(--layout-space-viewport-inset)] z-[45]'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_START" "isOverlay && 'absolute inset-y-0 right-0 left-[var(--layout-space-viewport-inset)] z-[45]'"
 expect_pass_silent "15k. 「照你建議開工」+ 完成 / 驗證要求 → 直答 pending 提案,approved"
 
 # 15l. 同一句尾巴是問號 → 仍是討論,不是同意(問句 ≠ 同意)
 TX_ACCEPT_Q="$TMP_DIR/tx_accept_q.jsonl"
 build_transcript "$TX_ACCEPT_Q" "照你建議開工?"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_Q" "isOverlay && 'absolute inset-y-0 right-0 z-[45]'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_Q" "isOverlay && 'absolute inset-y-0 right-0 z-[45]'"
 expect_block "15l. 「照你建議開工?」問句 ≠ 同意 → fail closed" "BLOCKER"
 
 # 15m. 接受建議但同句仍在猶豫(要不要 / 還在考慮)→ fail closed
 TX_ACCEPT_TENTATIVE="$TMP_DIR/tx_accept_tentative.jsonl"
 build_transcript "$TX_ACCEPT_TENTATIVE" "照你建議開工,但遮罩要不要關我還在考慮"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_TENTATIVE" "isOverlay && 'absolute inset-y-0 right-0 z-[45]'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_ACCEPT_TENTATIVE" "isOverlay && 'absolute inset-y-0 right-0 z-[45]'"
 expect_block "15m. 「照你建議開工,但…要不要…還在考慮」→ 猶豫語 fail closed" "BLOCKER"
 
 # 15n. bug 回報(2026-09-16 user 原話;target「fab」與「改壞 / root cuase」分在不同句,root cause 還拼錯)→ 該 target 的修復 = 工程 remediation,approved
@@ -1101,19 +1104,19 @@ github 歷史上一定有正確的版本
 所以感覺就是你改壞了他啊
 請你仔細查證看看到底root cuase 是甚麼,
 為何它本來好好的結果壞掉了"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_REPORT" "suppressClickRef.current = false"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_REPORT" "suppressClickRef.current = false"
 expect_pass_silent "15n. bug 回報(壞掉 / 改壞 / root cuase 誤拼)+ target 在別句 → engineering remediation approved"
 
 # 15o. 同樣提到 fab,但在問 UI 取捨(門檻要不要改)→ 問句 / 討論 fail closed
 TX_BUG_Q="$TMP_DIR/tx_bug_q.jsonl"
 build_transcript "$TX_BUG_Q" "fab 拖曳好像壞掉了,門檻要不要改成 12px?"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_Q" "const DRAG_THRESHOLD = 12"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_Q" "const DRAG_THRESHOLD = 12"
 expect_block "15o. bug 回報夾帶「要不要」UI 取捨問句 → fail closed" "BLOCKER"
 
 # 15p. bug 回報但夾帶 UI 決策字眼(顏色)→ 不走 bug 回報捷徑,照舊 fail closed
 TX_BUG_UI="$TMP_DIR/tx_bug_ui.jsonl"
 build_transcript "$TX_BUG_UI" "fab 壞掉了,順便把它的顏色改成紅色"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_UI" "className='bg-red-500'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_UI" "className='bg-red-500'"
 expect_block "15p. bug 回報 + UI 取捨字眼(顏色)→ 不走捷徑,BLOCK" "BLOCKER"
 
 # 15q. 問句形 bug 回報(「為何…??」「root cause 是甚麼??」= 問原因不是問許可)→ 綁到點名的元件,approved(2026-09-16 遮罩穿透錨)
@@ -1123,7 +1126,7 @@ build_transcript "$TX_BUG_WHY" "agent panel 變為近乎滿版時
 為何點擊露出的遮罩會關閉agent panel底下的modal??
 照理說點擊該遮罩不應該發生任何事情吧??
 root cause 是甚麼??"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_BUG_WHY" "const scrimRef = React.useRef(null)"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_BUG_WHY" "const scrimRef = React.useRef(null)"
 expect_pass_silent "15q. 問句形 bug 回報 → 綁 agent panel,engineering remediation approved"
 
 # 15r. 同一則回報:修 agent panel 的 bug 可以動它直接 import 的共用模組(lib/overlay-coexistence.ts);用真實 repo 路徑讓 import 掃描找得到
@@ -1132,19 +1135,19 @@ run_hook "Edit" "$REPO_ROOT/packages/design-system/src/lib/overlay-coexistence.t
 expect_pass_silent "15r. 同一則 bug 回報 → 被點名元件直接依賴的 lib 也在 remediation 範圍"
 
 # 15s. 同一則回報 → 動沒被點名、也沒被依賴的元件(Button)仍擋(內容中性,擋的是綁定不是 UI 字眼)
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/Button/button.tsx" "$TX_BUG_WHY" "const noop = 1"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/Button/button.tsx" "$TX_BUG_WHY" "const noop = 1"
 expect_block "15s. bug 回報只授權被點名的元件與其依賴,不相關元件仍 BLOCK" "BLOCKER"
 
 # 15t. 「不要改壞」是叮嚀不是回報;「做大一點」是改設計 → 不走 bug 回報捷徑,BLOCK
 TX_NOT_BUG="$TMP_DIR/tx_not_bug.jsonl"
 build_transcript "$TX_NOT_BUG" "把 fab 做大一點,不要改壞它"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_NOT_BUG" "const FAB_PX = 56"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_NOT_BUG" "const FAB_PX = 56"
 expect_block "15t. 「做大一點,不要改壞它」→ 改設計要求 + 否定叮嚀,不是 bug 回報 → BLOCK" "BLOCKER"
 
 # 15u. 「壞掉了嗎?」是問存在與否 → 不是回報,BLOCK
 TX_BUG_EXISTS_Q="$TMP_DIR/tx_bug_exists_q.jsonl"
 build_transcript "$TX_BUG_EXISTS_Q" "fab 壞掉了嗎?"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_EXISTS_Q" "const noop = 1"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx" "$TX_BUG_EXISTS_Q" "const noop = 1"
 expect_block "15u. 「fab 壞掉了嗎?」存在性問句 → BLOCK" "BLOCKER"
 
 # 15v. 依賴掃描認雙引號 import:dialog.tsx 用 \"@/design-system/lib/overlay-coexistence\" → 「dialog 壞掉了」可動該 lib
@@ -1158,7 +1161,7 @@ TX_GLOBAL_FIX="$TMP_DIR/tx_global_fix.jsonl"
 build_transcript "$TX_GLOBAL_FIX" "「確保所有更動都有追根究柢的修，該SSOT的部分都有確保SSOT,所有內容都有符合我們一致的設計語言且不違背世界級的設計，整個ds沒有漂移,確保所有相關問題都有一併被修正，然後確保沒有改壞任何原本好的地方，都有透過可驗證的方式自行驗證到完整完美，包括視覺稽查，確保所有都合乎我的要求」
 
 我猜上述可能你都已經確認好了，總之確保確認好之後就發版"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_GLOBAL_FIX" "isOverlay && 'absolute inset-y-0 right-0 z-[45] bg-surface-raised shadow-[var(--elevation-200)]'"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/AgentPanel/agent-panel.tsx" "$TX_GLOBAL_FIX" "isOverlay && 'absolute inset-y-0 right-0 z-[45] bg-surface-raised shadow-[var(--elevation-200)]'"
 expect_pass_silent "15w. 「確保所有相關問題都有一併被修正 / 該 SSOT 的部分都有確保 SSOT」→ 全域工程 remediation approved"
 
 # 15x-15z. 全域工程指示的**對稱性**:純工程版不得比混了 UI 字眼的版本更嚴(2026-09-16 量到的反向缺口)。
@@ -1166,18 +1169,18 @@ expect_pass_silent "15w. 「確保所有相關問題都有一併被修正 / 該 
 #   AGENTS.md「# 自主執行 canonical」明列 perf → AUTO,純工程版風險更低,擋它等於方向相反。
 TX_PERF_PURE="$TMP_DIR/tx_perf_pure.jsonl"
 build_transcript "$TX_PERF_PURE" "1. 要確保效能有最佳化過吧？但不要改壞原本好的東西"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_PURE" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_PURE" "const markedRef = React.useRef([])"
 expect_pass_silent "15x. 純工程的全域指示(效能最佳化,無 UI 字眼)→ 全域工程 remediation approved"
 
 TX_PERF_UI="$TMP_DIR/tx_perf_ui.jsonl"
 build_transcript "$TX_PERF_UI" "要確保效能有最佳化過，但不要改壞原本好的東西。hover 底色維持原樣"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_UI" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_UI" "const markedRef = React.useRef([])"
 expect_pass_silent "15y. 對照組:同一句混入 UI 字眼 → 仍 approved(對稱,非放寬)"
 
 # 反向對照組:同樣點名 target 但把話講成問句 → 仍必須 fail closed(證明這條不是萬用放行)
 TX_PERF_ASK="$TMP_DIR/tx_perf_ask.jsonl"
 build_transcript "$TX_PERF_ASK" "data table 的 hover 底色要不要改成更深的灰?你覺得哪個比較好?"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_ASK" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_PERF_ASK" "const markedRef = React.useRef([])"
 expect_block "15z. 反向對照組:點名 target 的 UI 取捨問句 → 仍 BLOCK" "TARGET_BOUND_DISCUSSION_OR_QUESTION"
 
 # 16a-16b. 單向棘輪(2026-09-16):本回合對同一檔案的操作會串接成 operation evidence。
@@ -1187,13 +1190,13 @@ expect_block "15z. 反向對照組:點名 target 的 UI 取捨問句 → 仍 BLO
 TX_RATCHET="$TMP_DIR/tx_ratchet.jsonl"
 build_transcript "$TX_RATCHET" "要確保效能有最佳化過，但不要改壞原本好的東西"
 # 先寫入一筆「同檔案、帶 UI 字眼」的歷史操作(模擬先前被拒絕的嘗試)
-jq -n --arg fp "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" \
+jq -n --arg fp "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" \
   '{message:{role:"assistant",content:[{type:"tool_use",name:"Edit",input:{file_path:$fp,new_string:"className=\"bg-neutral-hover\" // hover 底色"}}]}}' >> "$TX_RATCHET"
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_RATCHET" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_RATCHET" "const markedRef = React.useRef([])"
 expect_pass_silent "16a. 同檔案先前帶 UI 字眼的操作不得染色後續乾淨工程改動(解單向棘輪)"
 
 # 反向對照組:待授權的**這一筆**自己帶 UI 字眼 → 仍必須 BLOCK(證明沒把 UI 判定整個拆掉)
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_RATCHET" "className=\"bg-neutral-hover\" style={{ padding: 8 }}"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_RATCHET" "className=\"bg-neutral-hover\" style={{ padding: 8 }}"
 expect_block "16b. 反向對照組:這一筆操作自己是 UI 改動 → 仍 BLOCK" "TARGET_BOUND_UI_UX_CHOICE_MISSING"
 
 # 17a-17b. 解析視窗(2026-09-16 根因):transcript 只解析尾端 4MiB。長 session 的紀錄會長到數百 MB,
@@ -1210,7 +1213,7 @@ with open(sys.argv[1], "a", encoding="utf-8") as f:
     for _ in range(25):
         f.write(json.dumps({"message": {"role": "assistant", "content": [{"type": "text", "text": pad}]}}) + "\n")
 PY
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_WINDOW" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_WINDOW" "const markedRef = React.useRef([])"
 expect_pass_silent "17a. 真人訊息被推出 4MiB 尾端視窗時仍讀得到(解 fail-closed-forever)"
 
 # 反向對照組:同樣超出視窗,但那則真人訊息是 UI 取捨問句 → 仍必須 BLOCK(證明放大視窗不等於放行)
@@ -1223,7 +1226,7 @@ with open(sys.argv[1], "a", encoding="utf-8") as f:
     for _ in range(25):
         f.write(json.dumps({"message": {"role": "assistant", "content": [{"type": "text", "text": pad}]}}) + "\n")
 PY
-run_hook "Edit" "/foo/my-project/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_WINDOW_UI" "const markedRef = React.useRef([])"
+run_hook "Edit" "$FX_PROJECT/packages/design-system/src/components/DataTable/data-table.tsx" "$TX_WINDOW_UI" "const markedRef = React.useRef([])"
 expect_block "17b. 反向對照組:視窗外的訊息是 UI 取捨問句 → 仍 BLOCK" "TARGET_BOUND_DISCUSSION_OR_QUESTION"
 
 # ── 18. Bash 分支(2026-09-24 加,blocking;在此之前本檔 0 個 Bash 案例)──
@@ -1235,7 +1238,7 @@ run_hook_bash() {
   local payload
   payload=$(jq -n --arg c "$command" --arg tp "$transcript" \
     '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},transcript_path:$tp}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -1309,7 +1312,7 @@ run_hook_bash_cwd() {
   local payload
   payload=$(jq -n --arg c "$command" --arg tp "$transcript" --arg cwd "$cwd" \
     '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:$c},transcript_path:$tp,cwd:$cwd}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -1317,11 +1320,11 @@ run_hook_bash_cwd() {
   STDERR_TEXT=$(cat "$STDERR")
   rm -f "$STDOUT" "$STDERR"
 }
-run_hook_bash_cwd "sed -i '' 's/a/b/' button.tsx" "$TX_NEUTRAL" "/foo/my-project/packages/design-system/src/components/Button"
+run_hook_bash_cwd "sed -i '' 's/a/b/' button.tsx" "$TX_NEUTRAL" "$FX_PROJECT/packages/design-system/src/components/Button"
 expect_block "18g4. N47 ① cwd 在 src 底下 + 裸檔名寫入 → BLOCK" "BLOCKER"
-run_hook_bash_cwd "grep -n className button.tsx 2>/dev/null" "$TX_NEUTRAL" "/foo/my-project/packages/design-system/src/components/Button"
+run_hook_bash_cwd "grep -n className button.tsx 2>/dev/null" "$TX_NEUTRAL" "$FX_PROJECT/packages/design-system/src/components/Button"
 expect_pass_silent "18g5. N47 ① cwd 在 src 底下 + 純讀取 → 放行"
-run_hook_bash_cwd "sed -i '' 's/a/b/' notes.ts" "$TX_NEUTRAL" "/foo/my-project/scripts"
+run_hook_bash_cwd "sed -i '' 's/a/b/' notes.ts" "$TX_NEUTRAL" "$FX_PROJECT/scripts"
 expect_pass_silent "18g6. N47 ① cwd 在受管目錄外 + 寫入非受管檔 → 放行"
 # 旗標組合:perl -0pi / perl -i.bak / sed -E -i / sed -e … -i 都是原地改寫;perl -Ilib 不是
 for write_cmd in \
@@ -1336,8 +1339,8 @@ run_hook_bash "perl -Ilib scripts/check.pl $BASH_DS_TSX" "$TX_NEUTRAL"
 expect_pass_silent "18g8. N47 ① perl -Ilib(-I 吃掉同 token 其餘字元)不是原地改寫 → 放行"
 # ④ 唯讀指令帶絕對路徑(09-27 曾被擋 3 次,N20 修好後不再擋):釘住放行
 for read_cmd in \
-  "grep -n 'className' /foo/my-project/$BASH_DS_TSX" \
-  "sed -n '1,40p' /foo/my-project/$BASH_DS_TSX 2>/dev/null"; do
+  "grep -n 'className' $FX_PROJECT/$BASH_DS_TSX" \
+  "sed -n '1,40p' $FX_PROJECT/$BASH_DS_TSX 2>/dev/null"; do
   run_hook_bash "$read_cmd" "$TX_NEUTRAL"
   expect_pass_silent "18g9. N47 ④ 唯讀 + 絕對路徑 → 放行: $read_cmd"
 done
@@ -1360,7 +1363,7 @@ expect_block "18j. Bash 寫受管 tsx + 無 transcript → BLOCK" "NO_OPERATION_
 
 # 18m. N47 ① 複核(2026-10-07):同族寫法逐一釘住。改前全部放行(scratchpad family-probe 紅面紀錄);
 #   路徑解析在 lib/approval-evidence.mjs#bashCommandWriteTargets(cwd / cd / bash -c / 目錄參數)。
-M_ROOT="/foo/my-project"
+M_ROOT="$FX_PROJECT"
 M_DS="$M_ROOT/packages/design-system"
 for case_line in \
   "18m1. bash -c 內層 cd + sed -i|$M_ROOT|bash -c \"cd packages/design-system && sed -i '' 's/a/b/' src/components/Button/button.tsx\"" \
@@ -1385,7 +1388,7 @@ for case_line in \
 done
 # 祖先目錄:從專案根目錄 find .(要真的有受管目錄才算,所以用實際存在的暫存專案)
 M_REAL="$TMP_DIR/m-project"
-mkdir -p "$M_REAL/packages/design-system/src/components/Button" "$M_REAL/docs"
+mkdir -p "$M_REAL/.git" "$M_REAL/packages/design-system/src/components/Button" "$M_REAL/docs"
 run_hook_bash_cwd "find . -name '*.tsx' -exec sed -i '' 's/a/b/' {} +" "$TX_NEUTRAL" "$M_REAL"
 expect_block "18m16. 從專案根目錄 find . -exec sed -i(受管目錄的祖先)→ BLOCK" "BLOCKER"
 # 對照組:寫入對象碰不到受管檔 → 放行(不因補洞而誤擋一般工程指令)
@@ -1408,7 +1411,7 @@ done
 P_ROOT="$TMP_DIR/p-project"
 P_SRC="$TMP_DIR/p-int"
 P_LINKED="$TMP_DIR/p-linked"
-mkdir -p "$P_ROOT/apps/demo" "$P_ROOT/packages/design-system/src/components/Button" "$P_ROOT/docs" \
+mkdir -p "$P_ROOT/.git" "$P_LINKED/.git" "$P_ROOT/apps/demo" "$P_ROOT/packages/design-system/src/components/Button" "$P_ROOT/docs" \
   "$P_SRC/node_modules/@qijenchen/design-system" "$P_SRC/apps/demo" "$P_SRC/docs" "$P_SRC/fresh" \
   "$P_LINKED/apps" "$P_LINKED/node_modules/@qijenchen/design-system"
 for case_line in \
@@ -1443,7 +1446,7 @@ Q_ROOT="$TMP_DIR/q-project"
 Q_INT="$TMP_DIR/q-int"
 Q_F="packages/design-system/src/components/Button/button.tsx"
 Q_BUTTON_DIR="$Q_ROOT/packages/design-system/src/components/Button"
-mkdir -p "$Q_BUTTON_DIR" "$Q_ROOT/apps/template" "$Q_ROOT/node_modules/@qijenchen" \
+mkdir -p "$Q_ROOT/.git" "$Q_BUTTON_DIR" "$Q_ROOT/apps/template" "$Q_ROOT/node_modules/@qijenchen" \
   "$Q_INT/packages/design-system/src/components/Button" "$Q_INT/node_modules/@qijenchen" "$Q_INT/node_modules/react" \
   "$Q_INT/apps/template/node_modules/@types/react"
 # 與 DS repo 本身相同:node_modules/@qijenchen/design-system 是 workspace 連結(目的地已有 = 之前 npm ci / 複製過)
@@ -1588,7 +1591,7 @@ if [ -n "$R_REPO" ] && [ -n "$R_GROUP" ] && R_REPO="$(cd "$R_REPO" && pwd -P)" \
       payload=$(jq -cn --arg fp "$2" --arg tx "$R_TX" \
         '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,old_string:"a",new_string:"b"},transcript_path:$tx,session_id:"r-bl222"}')
     fi
-    STDOUT=$(mktemp); STDERR=$(mktemp)
+    STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
     set +e
     (cd "$R_REPO" && printf '%s' "$payload" | env -i HOME="${R_HOME_OVERRIDE:-$HOME}" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 \
       node scripts/run-provider-hook.mjs --provider claude --event PreToolUse --group "$R_GROUP") >"$STDOUT" 2>"$STDERR"
@@ -1818,7 +1821,7 @@ expect_evidence_decision() { # <name> <exit> <decision> [reasonCode]
   fi
 }
 T_ROOT="$TMP_DIR/t-project"
-mkdir -p "$T_ROOT/governance/backlog" "$T_ROOT/packages/design-system/src/lib/i18n" "$T_ROOT/packages/design-system/src/components/Button"
+mkdir -p "$T_ROOT/.git" "$T_ROOT/governance/backlog" "$T_ROOT/packages/design-system/src/lib/i18n" "$T_ROOT/packages/design-system/src/components/Button"
 # 待辦編號用拆開的字串組:repo 的待辦掃描(scripts/generators/backlog.mjs)把原始碼裡每個 BL-三位數 都當成指向正本的編號,fixture 編號不在正本
 T_B1="BL-""901"; T_B2="BL-""902"; T_B3="BL-""903"
 cat > "$T_ROOT/governance/backlog/items.json" <<JSON
@@ -1927,25 +1930,25 @@ t_midturn "18t38. 對照:中途送來的是背景通知(task-notification)→ �
 #   判「這次寫入在不在本閘範圍」。那是本閘 GOVERNED_PATHS case 的第二份寫法(為了不讓每次 Edit 多一個 node 行程),
 #   兩者必須逐條一致:同一批路徑,hook 實際擋不擋 == 函式回不回 true。任何一邊改了而另一邊沒跟上就紅。
 for parity_path in \
-  "/foo/my-project/packages/design-system/src/components/Button/button.tsx" \
+  "$FX_PROJECT/packages/design-system/src/components/Button/button.tsx" \
   "packages/design-system/src/lib/utils.ts" \
-  "/foo/my-project/packages/design-system/src/tokens/base.css" \
-  "/foo/my-project/packages/design-system/src/components/Button/button.stories.tsx" \
-  "/foo/my-project/packages/design-system/src/stories-helpers/scene/data-toolbar.tsx" \
-  "/foo/my-project/packages/design-system/src/components/Button/button.test.tsx" \
-  "/foo/my-project/packages/design-system/src/lib/x.spec.ts" \
-  "/foo/my-project/packages/design-system/src/components/Button/button.spec.md" \
-  "/foo/my-project/apps/demo/src/App.tsx" \
+  "$FX_PROJECT/packages/design-system/src/tokens/base.css" \
+  "$FX_PROJECT/packages/design-system/src/components/Button/button.stories.tsx" \
+  "$FX_PROJECT/packages/design-system/src/stories-helpers/scene/data-toolbar.tsx" \
+  "$FX_PROJECT/packages/design-system/src/components/Button/button.test.tsx" \
+  "$FX_PROJECT/packages/design-system/src/lib/x.spec.ts" \
+  "$FX_PROJECT/packages/design-system/src/components/Button/button.spec.md" \
+  "$FX_PROJECT/apps/demo/src/App.tsx" \
   "apps/demo/src/App.tsx" \
-  "/foo/my-project/apps/demo/scripts/build.ts" \
-  "/foo/my-project/node_modules/@qijenchen/design-system/dist/index.js" \
-  "/foo/my-project/apps/demo/node_modules/@types/react/index.d.ts" \
-  "/foo/my-project/apps/demo/node_modules/@qijenchen/design-system/src/x.tsx" \
-  "/foo/my-project/node_modules/some-lib/apps/x.ts" \
-  "/foo/my-project/scripts/foo.mjs" \
-  "/foo/my-project/packages/governance/src/x.ts" \
-  "/foo/my-project/docs/apps/x.md" \
-  "/foo/my-project/packages/design-system/ds-canonical/hooks/lib/x.mjs"; do
+  "$FX_PROJECT/apps/demo/scripts/build.ts" \
+  "$FX_PROJECT/node_modules/@qijenchen/design-system/dist/index.js" \
+  "$FX_PROJECT/apps/demo/node_modules/@types/react/index.d.ts" \
+  "$FX_PROJECT/apps/demo/node_modules/@qijenchen/design-system/src/x.tsx" \
+  "$FX_PROJECT/node_modules/some-lib/apps/x.ts" \
+  "$FX_PROJECT/scripts/foo.mjs" \
+  "$FX_PROJECT/packages/governance/src/x.ts" \
+  "$FX_PROJECT/docs/apps/x.md" \
+  "$FX_PROJECT/packages/design-system/ds-canonical/hooks/lib/x.mjs"; do
   run_hook "Edit" "$parity_path" "$TX_NEUTRAL" 'const a = 1'
   HOOK_GOVERNED=false
   [ "$EXIT" = "2" ] && HOOK_GOVERNED=true
@@ -2223,6 +2226,179 @@ for case_line in \
     FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - $case_name 實跑"
   fi
 done
+
+# 18z. 2026-12-18(包 consentappr;cronconsent / consentlist 補掃):列舉 / 待決清單 / 發問被當成核准。
+#   改前紅面:把 lib 換回改前版本重跑本節,「→ 擋」各格全紅;對照組(真的直答、真的多目標指示)改前改後都放行。
+Z_OP='className="bg-red-500"'
+z_case() { # <name> <exit> <decision> <reasonCode|''> <user message>...
+  local name="$1" ex="$2" decision="$3" reason="$4"; shift 4
+  local tx="$TMP_DIR/z-$PASS-$FAIL.jsonl"
+  build_transcript "$tx" "$@"
+  run_evidence "Edit" "$T_BTN" "$tx" "$Z_OP"
+  expect_evidence_decision "$name" "$ex" "$decision" "$reason"
+}
+# ② 頓號「、」是並列、不是說完一句:開頭的「好的、」「沒問題、」不是整包授權;直答字後面接「、」也只是被列舉的一項。
+z_case "18z1. 「好的、壞的範例各一個」→ 不是整包授權 → 擋" 2 blocked "" "好的、壞的範例各一個"
+z_case "18z2. 「沒問題、有問題兩種回饋訊息的文案先列出來」→ 不是整包授權 → 擋" 2 blocked "" "沒問題、有問題兩種回饋訊息的文案先列出來"
+z_case "18z3. 點名 + 「好、壞的範例」(直答字後接頓號)→ 擋" 2 blocked "" "Button 好、壞的範例各一個"
+z_case "18z4. 點名 + 「沒問題、有問題兩種」→ 擋" 2 blocked "" "Button 沒問題、有問題兩種回饋文案"
+z_case "18z5. 點名 + 「行、列兩種排法」→ 擋" 2 blocked "" "button 行、列兩種排法"
+z_case "18z6. 對照:「可以」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以"
+z_case "18z7. 對照:「好的」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的"
+z_case "18z8. 對照:「可以，照你建議開工」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "可以，照你建議開工"
+z_case "18z9. 對照:「好的，照做」→ 整包授權照舊" 0 approved USER_BLANKET_DELEGATION "好的，照做"
+z_case "18z10. 對照:點名 + 句尾「可以」→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 照乙,可以"
+z_case "18z11. 對照:列舉的最後一項才是直答(「和 Tabs、Card 都照乙」)→ 直答照舊" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 和 Tabs、Card 都照乙"
+# ① 整則訊息在列待決清單(待決 / 需要我拍板 / 待我拍板 / 還在想 / 把…記進 backlog / 列成清單),或同一句是「A、不 A」並列的比較問
+#   → 點到的改動是等決定的項目、或是在問,不是核准。真的多目標指示(「Button 改成紅色、Tabs 改成藍色」)與做完再記照舊放行。
+z_case "18z20. 「需要我拍板的:Button 改成紅色,…」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖"
+z_case "18z21. 「待我拍板的項目:」條列 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "待我拍板的項目:
+1. Button 改成紅色
+2. Tabs 間距"
+z_case "18z22. 「目前清單上有 Button 改成紅色…三件，還在想」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "目前清單上有 Button 改成紅色、Tabs 間距、視覺基準圖三件，還在想"
+z_case "18z23. 「先把待決的 Button 改成紅色…記進 backlog 就好」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好"
+z_case "18z24. 「Button 改成紅色的話，可以、不可以各有什麼影響」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色的話，可以、不可以各有什麼影響"
+z_case "18z25. 「把 Button 改成紅色記進 backlog 就好」(沒有待決二字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "把 Button 改成紅色記進 backlog 就好"
+z_case "18z26. 「Button 改成紅色、Tabs 改成藍色，先列成清單」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色、Tabs 改成藍色，先列成清單"
+z_case "18z27. 開頭「好的，」但整則在要待決清單 → 不是整包授權 → 擋" 2 blocked "" "好的，需要我拍板的先列出來"
+z_case "18z28. 開頭「可以,」但整則是「可以,不可以各有什麼影響」→ 不是整包授權 → 擋" 2 blocked "" "可以,不可以各有什麼影響"
+z_case "18z29. 對照:「Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色"
+z_case "18z30. 對照:真的多目標指示「Button 改成紅色、Tabs 改成藍色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色、Tabs 改成藍色"
+z_case "18z31. 對照:「可以，Button 改成紅色」→ 照舊放行" 0 approved "" "可以，Button 改成紅色"
+z_case "18z32. 對照:做完再記「先把 Button 改成紅色，再記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "先把 Button 改成紅色，再記進 backlog"
+z_case "18z33. 對照:「這個不需要我拍板，Button 改成紅色」(否定的框語 = 交給 AI)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "這個不需要我拍板，Button 改成紅色"
+z_case "18z34. 對照:已擋的「待決清單:Button 照乙、Tabs 照甲」→ 照舊擋" 2 blocked "" "待決清單:Button 照乙、Tabs 照甲"
+# 同族補修(M10 同族全修):連寫的「A 不 A」在句尾是問句;比較問那一句沒點名對象 = 在問前面那件事;沒有「把」的「<改動>記進清單」也是框語。
+z_case "18z40. 「Button 改成紅色好不好」(句尾連寫 A 不 A)→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色好不好"
+z_case "18z41. 「Button 改成紅色對不對啊」(後面接語氣詞)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色對不對啊"
+z_case "18z42. 「Button 改成紅色，是不是」(子句尾)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，是不是"
+z_case "18z43. 對照:句中的「好不好看」不是句尾問 → 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色好不好看"
+z_case "18z44. 對照:已擋的「Button 照乙。測試先跑好不好」→ 照舊擋(句尾問不得拿掉句中唯一的「不」)" 2 blocked "" "Button 照乙。測試先跑好不好"
+z_case "18z45. 「Button 改成紅色⏎可以、不可以各有什麼影響」(比較問沒點名 = 在問前面那件事)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色
+可以、不可以各有什麼影響"
+z_case "18z46. 「Button 改成紅色。可以、不可以各有什麼影響」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以、不可以各有什麼影響"
+z_case "18z47. 「Button 改成紅色記進清單」(沒有「把」)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進清單"
+z_case "18z48. 「Button 改成紅色記進 backlog 即可」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色記進 backlog 即可"
+z_case "18z49. 對照:做完再記「Button 改成紅色，然後記進 backlog」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，然後記進 backlog"
+z_case "18z50. 對照:「Button 改成紅色並記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色並記進清單"
+z_case "18z51. 對照:「Button 改成紅色，改完記進清單」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，改完記進清單"
+# 第三輪:點名子句那一路跟 isQuestionSentence 同一套問句記號(句尾嗎 / 疑問詞 / 句中 V 不 V);只剩追問字的子句問的是前面那件事;
+#   被「問我 / 不管 / 無論」帶著的 V 不 V 與「哪裡 … 都」全稱不算問句。
+z_case "18z60. 「Button 改成紅色可以嗎」→ 是發問 → 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色可以嗎"
+z_case "18z61. 「Button 改成紅色如何」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色如何"
+z_case "18z62. 「Button 改成紅色有沒有問題」→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色有沒有問題"
+z_case "18z63. 「Button 是不是改成紅色比較好」(句中 V 不 V)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 是不是改成紅色比較好"
+z_case "18z64. 「Button 改成紅色，可以嗎」(逗號後只剩追問字)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色，可以嗎"
+z_case "18z65. 「Button 改成紅色。可以嗎？」(另起一句的追問)→ 擋" 2 blocked TARGET_BOUND_DISCUSSION_OR_QUESTION "Button 改成紅色。可以嗎？"
+z_case "18z66. 對照:「Button 改成紅色吧」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色吧"
+z_case "18z67. 對照:「不管是不是預設，Button 改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "不管是不是預設，Button 改成紅色"
+z_case "18z68. 對照:「Button 改成紅色，不要問我要不要」→ 放行(上一輪誤擋，修回基底)" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 改成紅色，不要問我要不要"
+z_case "18z69. 對照:「Button 哪裡用到都改成紅色」(全稱)→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "Button 哪裡用到都改成紅色"
+z_case "18z70. 對照:「無論 Button 是不是預設都改成紅色」→ 照舊放行" 0 approved TARGET_BOUND_UI_UX_DECISION_APPROVED "無論 Button 是不是預設都改成紅色"
+
+# 19. BL-764 / BL-796 / BL-229(2026-12-22)。
+# 19a–19h(BL-764):受管 = 長相 + 在某一份 repo 工作樹裡。暫存資料夾裡的夾具放行;同一個路徑放進任何一份工作樹(含 .git 是檔案的
+#   git worktree)照擋;指令自己先造出工作樹再寫進去、寫到指向不明的符號連結 → 照擋。
+W_OUT="$TMP_DIR/w-out"; W_TREE="$TMP_DIR/w-tree"
+W_APP="apps/demo/src/App.tsx"
+mkdir -p "$W_OUT/apps/demo/src" "$W_TREE/apps/demo/src"
+printf 'gitdir: /somewhere\n' > "$W_TREE/.git"
+mkdir -p "$W_OUT/linked"; ln -s "$W_TREE/apps" "$W_OUT/linked/apps"
+run_hook "Write" "$W_OUT/$W_APP" "$TX_NEUTRAL" 'const a = 1'
+expect_pass_silent "19a. Write 寫暫存資料夾裡的夾具(不在任何 repo)→ 放行"
+run_hook "Write" "$W_TREE/$W_APP" "$TX_NEUTRAL" 'const a = 1'
+expect_block "19b. 同一個路徑在 git worktree 裡 → BLOCK" "BLOCKER"
+run_hook "Write" "$W_OUT/linked/$W_APP" "$TX_NEUTRAL" 'const a = 1'
+expect_block "19c. 暫存資料夾裡的符號連結指進工作樹 → BLOCK" "BLOCKER"
+for case_line in \
+  "19d. 建夾具:mkdir + heredoc 寫暫存資料夾|$FX_PROJECT|mkdir -p $W_OUT/apps/demo/src && cat > $W_OUT/$W_APP <<'EOF'" \
+  "19e. 變數存暫存資料夾、cd 進去再寫相對路徑|$FX_PROJECT|SC=$W_OUT; cd \"\$SC\" && printf x > $W_APP" \
+  "19f. 把元件檔複製到暫存資料夾(只讀來源)|$FX_PROJECT|cp $BASH_DS_TSX $W_OUT/button.tsx" \
+  "19g. 補丁檔路徑放在變數裡、只改治理檔|$FX_PROJECT|D=$W_OUT/gov.diff; git apply --3way \"\$D\""; do
+  [ -f "$W_OUT/gov.diff" ] || printf 'diff --git a/governance/a.md b/governance/a.md\n--- a/governance/a.md\n+++ b/governance/a.md\n@@ -1 +1 @@\n-a\n+b\n' > "$W_OUT/gov.diff"
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_pass_silent "$case_name → 放行"
+done
+printf 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n@@ -1 +1 @@\n-a\n+b\n' "$W_APP" "$W_APP" "$W_APP" "$W_APP" > "$W_OUT/app.diff"
+for case_line in \
+  "19h. 變數存專案路徑、cd 進去再寫|$TMP_DIR|SC=$FX_PROJECT; cd \"\$SC\" && printf x > $W_APP" \
+  "19i. 變數重新指派過(判不準)→ 照沒展開的字擋|$FX_PROJECT|SC=$W_OUT; SC=\$(pwd); printf x > \"\$SC/$W_APP\"" \
+  "19j. 指令先 clone 出工作樹再寫進去|$FX_PROJECT|git clone -q . $W_OUT/c && printf x > $W_OUT/c/$W_APP" \
+  "19k. 先整包複製出一份再寫進去|$FX_PROJECT|cp -R . $W_OUT/c && printf x > $W_OUT/c/$W_APP" \
+  "19l. 補丁檔路徑放在變數裡、改到 app 原始碼|$FX_PROJECT|D=$W_OUT/app.diff; git apply --3way \"\$D\"" \
+  "19m. 補丁檔讀不到|$FX_PROJECT|git apply --3way $W_OUT/no-such.diff"; do
+  IFS='|' read -r case_name case_cwd case_cmd <<< "$case_line"
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$case_cwd"
+  expect_block "$case_name → BLOCK" "BLOCKER"
+done
+# 19n–19t(BL-796):一條指令裡放好幾個唯讀檢查,尾端用迴圈印結果 —— 原本迴圈的清單帶 $( ) 就讓每一段的 `.` 都算整批寫入。
+W_CHECKS="OUT=$W_OUT/chk; mkdir -p \"\$OUT\"
+run() { local n=\"\$1\"; shift; \"\$@\" > \"\$OUT/\$n.log\" 2>&1; echo \"\$n \$?\"; }
+run gov npm run -s governance:check
+run marks git grep -nE '^(<<<<<<<|>>>>>>>)' -- ."
+run_hook_bash_cwd "$W_CHECKS
+for f in \$(ls \"\$OUT\"); do tail -1 \"\$OUT/\$f\"; done" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_pass_silent "19n. 函式包唯讀檢查 + 尾端 for f in \$(ls …) 印結果 → 放行"
+run_hook_bash_cwd "find . -name '*.tsx' -exec grep -l foo {} +" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_pass_silent "19o. find -exec 跑唯讀指令 → 放行"
+run_hook_bash_cwd "$W_CHECKS
+for f in \$(ls \"\$OUT\"); do sed -i s/a/b/ \"\$f\"; done" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "19p. 同一組檢查、迴圈本體會寫 → BLOCK" "BLOCKER"
+run_hook_bash_cwd "find . -name '*.tsx' -exec sed -i s/a/b/ {} +" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "19q. find -exec 跑會寫的指令 → BLOCK" "BLOCKER"
+run_hook_bash_cwd "for f in \$(npx prettier --write .); do echo \"\$f\"; done" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "19r. 清單的指令替換自己會寫 → BLOCK" "BLOCKER"
+run_hook_bash_cwd "run() { \"\$@\"; }; run sed -i s/a/b/ $BASH_DS_TSX" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "19s. 函式包的是會寫的指令 → BLOCK" "BLOCKER"
+# 19u(BL-229):前置篩或分析修前認不出來的寫入句型,每種一格;對照 = 同一種句型寫到非受管檔或只是 fd 複製。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "19u$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+echo x >& $BASH_DS_TSX
+echo x 1<> $BASH_DS_TSX
+echo foo=>$BASH_DS_TSX
+ls nope 2>$BASH_DS_TSX
+ls nope &>>$BASH_DS_TSX
+git diff --output=$BASH_DS_TSX
+echo x > "packages/design-system/src/a b.tsx"
+find . -name '*.md' -fprint $BASH_DS_TSX
+find packages/design-system/src -name '*.tsx' -ok sed -i s/a/b/ {} \;
+ln -sf /tmp/a.tsx $BASH_DS_TSX
+git ls-files packages/design-system/src | xargs -n2 ln -sf
+for f in \$(git diff --name-only --diff-filter=U); do git show ":2:\$f" > "\$f"; done
+git diff --name-only | while read -r f; do git show HEAD~1:\$f > "\$f"; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "./\$f"; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "\$PWD/\$f"; done
+for f in \$(ls packages/design-system/src/components/Button); do cat /dev/null > packages/design-system/src/components/Button/\$f; done
+for f in \$(git diff --name-only); do git show "HEAD~1:\$f" > "$FX_PROJECT/\$f"; done
+for f in button.tsx; do cat /dev/null > packages/design-system/src/components/Button/\$f; done
+for n in button; do cat /dev/null > "packages/design-system/src/components/Button/\$n.tsx"; done
+git diff --name-only | while IFS= read -r f; do git show HEAD~1:\$f > "./\$f"; done
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "19v$W_N. 對照:$case_cmd → 放行"
+done <<EOF
+grep -n x $BASH_DS_TSX 2>&1 >&-
+grep -n 'a => b' $BASH_DS_TSX
+git diff --output=$W_OUT/d.txt -- $BASH_DS_TSX
+ln -sf \$PWD/$BASH_DS_TSX $W_OUT/button.tsx
+for f in \$(git diff --name-only); do git show "HEAD:\$f" > "$W_OUT/\$f.txt"; done
+for f in \$(git diff --name-only); do git show "HEAD:\$f" > "$W_OUT/\$f"; done
+for f in \$(ls governance/backlog); do cat /dev/null > ./governance/backlog/\$f; done
+for f in button.tsx; do git show "HEAD:packages/design-system/src/components/Button/\$f" > "$W_OUT/\$f"; done
+for n in button; do cat /dev/null > "packages/design-system/src/components/Button/\$n.log"; done
+for f in \$(git diff --name-only); do wc -l "\$f" > "\$PWD/notes/\$f.txt"; done
+find packages/design-system/src -name '*.tsx' -print
+EOF
 
 echo ""
 echo "=== Summary ==="

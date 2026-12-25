@@ -1,4 +1,4 @@
-// @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, linkSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -330,14 +330,14 @@ test('symlink can only be an exact generated-output leaf', t => {
   data.stages[0].sources.push('policy/source-link')
   assert.throws(
     () => validateProtectedRootClassification({ ...data, schema }),
-    /only exact generated files or reviewed Genesis baseline aliases may be symlinks/,
+    /only exact generated files may be symlinks/,
   )
 
   rmSync(join(data.root, 'policy', 'source-link'))
   symlinkSync('missing-target', join(data.root, 'generated', 'dangling-link'))
   assert.throws(
     () => validateProtectedRootClassification({ ...data, schema }),
-    /only exact generated files or reviewed Genesis baseline aliases may be symlinks/,
+    /only exact generated files may be symlinks/,
   )
   data.stages[0].outputs.push('generated/dangling-link')
   assert.doesNotThrow(() => validateProtectedRootClassification({ ...data, schema }))
@@ -360,7 +360,7 @@ test('an existing non-authority symlink is still rejected', t => {
   data.trackedPaths.push({ path: 'policy/local-link', mode: '120000' })
   assert.throws(
     () => validateProtectedRootClassification({ ...data, schema }),
-    /only exact generated files or reviewed Genesis baseline aliases may be symlinks.*policy\/local-link/,
+    /only exact generated files may be symlinks.*policy\/local-link/,
   )
 })
 
@@ -448,11 +448,11 @@ test('an exact generated symlink may replace an unstaged tracked tree without cl
   data.stages[0].outputs = ['generated/recreated-view.json']
   assert.throws(
     () => validateProtectedRootClassification({ ...data, schema }),
-    /only exact generated files or reviewed Genesis baseline aliases may be symlinks|output declaration/,
+    /only exact generated files may be symlinks|output declaration/,
   )
 })
 
-test('only reviewed Genesis baseline tree roots may become exact output symlinks', t => {
+test('a tree output root may not become a symlink', t => {
   const data = fixture()
   t.after(() => rmSync(data.root, { recursive: true, force: true }))
   rmSync(join(data.root, 'generated'), { recursive: true })
@@ -460,54 +460,8 @@ test('only reviewed Genesis baseline tree roots may become exact output symlinks
   data.stages[0].outputs = ['generated/']
   assert.throws(
     () => validateProtectedRootClassification({ ...data, schema }),
-    /only exact generated files or reviewed Genesis baseline aliases may be symlinks/,
+    /only exact generated files may be symlinks/,
   )
-
-  const root = mkdtempSync(join(tmpdir(), 'protected-genesis-baseline-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  mkdirSync(join(root, '.claude'), { recursive: true })
-  mkdirSync(join(root, 'authority'), { recursive: true })
-  writeFileSync(join(root, 'authority', 'view.json'), '{}\n')
-  symlinkSync('../authority', join(root, '.claude', 'snapshots-baseline'))
-  const document = {
-    $schema: 'schemas/protected-root-classification.schema.json',
-    schemaVersion: 1,
-    protectedRoots: ['.claude/snapshots-baseline', 'authority'],
-    entries: [{
-      id: 'genesis-baseline',
-      path: '.claude/snapshots-baseline',
-      match: 'tree',
-      classification: 'generated-output',
-      excludes: [],
-      allowAbsent: false,
-      reason: 'reviewed Genesis baseline alias',
-    }, {
-      id: 'baseline-authority',
-      path: 'authority',
-      match: 'tree',
-      classification: 'canonical-source',
-      excludes: [],
-      allowAbsent: false,
-      reason: 'fixture baseline authority',
-    }],
-  }
-  const stages = [{
-    id: 'baseline-mirrors',
-    sources: ['authority/'],
-    sourceExcludes: [],
-    outputs: ['.claude/snapshots-baseline/'],
-  }]
-  assert.doesNotThrow(() => validateProtectedRootClassification({
-    root,
-    document,
-    schema,
-    stages,
-    trackedPaths: [
-      { path: '.claude/snapshots-baseline/legacy.json', mode: '100644' },
-      { path: 'authority/view.json', mode: '100644' },
-    ],
-    ignoredPaths: [],
-  }))
 })
 
 test('ignored leaves require an explicit non-authority owner', t => {

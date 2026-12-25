@@ -30,7 +30,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -46,7 +46,7 @@ run_hook() {
   payload=$(jq -n \
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, new_string:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -62,7 +62,7 @@ run_hook_content_field() {
   payload=$(jq -n \
     --arg t "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name:$t, tool_input:{file_path:$fp, content:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -190,7 +190,7 @@ expect_pass_silent "16. near-miss Object.keys(cfg).map (not DS) → silent"
 
 # Legit composition demo: realistic AppShell scenario, < 5 DS tags, normal title → silent
 run_hook "Write" "/repo/apps/template/src/Dashboard.stories.tsx" \
-  "// @story-baseline: @qijenchen/design-system/components/AppShell/app-shell.stories.tsx#Default
+  "// @story-baseline: @qijenchen/design-system/components/AppShell/app-shell.stories.tsx#PrimaryHeader
 const meta = { title: 'Apps/template/Billing Dashboard' };
 export const Default = () => (<DS.AppShell><DS.DataTable rows={invoices} /></DS.AppShell>);"
 expect_pass_silent "17. legit business composition demo → silent"

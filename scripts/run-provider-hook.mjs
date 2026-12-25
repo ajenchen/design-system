@@ -69,6 +69,13 @@ const sealedHookGuardsEnabled = process.env.GOVERNANCE_HOOK_SEALED_CORPUS === '1
 const transcriptSnapshotRoots = new Set()
 const hookCorpusSnapshotRoots = new Set()
 const activeHookChildren = new Set()
+// fail() 讀這三個值,宣告一律放在任何可能呼叫 fail / failIntegrity 的程式之前(含下方模組頂層載入契約的 try):
+// 宣告在後面 = TDZ,一般模式本該「警告 + 放行 exit 0」卻拋 ReferenceError、exit 1(BL-768;同族 F3:payloadStopHookActive)。
+// failureNoticeEvent:一般模式失敗通知走哪個 event 的 context(知道 event 後才設);providerStdoutCommitted:stdout 是否已開始輸出(再寫一筆 JSON 會壞)。
+let failureNoticeEvent = null
+let providerStdoutCommitted = false
+// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
+let payloadStopHookActive
 const TRANSCRIPT_SNAPSHOT_ATTEMPTS = 3
 const TRANSCRIPT_RETRY_BACKOFF_MS = 4
 const TRANSCRIPT_TEST_TRANSITION_TIMEOUT_MS = 2000
@@ -448,7 +455,6 @@ let buildProviderHookStdinInvocation
 let sanitizeProviderHookEnvironment
 let providerHookExecutablePath
 let materializeProviderWriteStates
-let resolveProviderReviewBinding
 let resolveProviderHookEligibility
 let validateHookRegistrations
 let validateProviderRegistryDocument
@@ -501,10 +507,8 @@ try {
   }
   const reviewBindingPath = containedCanonicalPath('packages/governance/src/provider-review-binding.mjs', 'provider review binding resolver')
   const reviewBinding = await import(pathToFileURL(reviewBindingPath).href)
-  resolveProviderReviewBinding = reviewBinding.resolveProviderReviewBinding
   resolveProviderHookEligibility = reviewBinding.resolveProviderHookEligibility
-  if (typeof resolveProviderReviewBinding !== 'function'
-    || typeof resolveProviderHookEligibility !== 'function') {
+  if (typeof resolveProviderHookEligibility !== 'function') {
     throw new TypeError('provider review binding resolver exports are invalid')
   }
   const normalizerPath = containedCanonicalPath('packages/governance/src/provider-hook-normalization.mjs', 'provider hook normalizer')
@@ -549,13 +553,8 @@ function warnDegraded(message) {
   writeStderrRecord(`GOVERNANCE_WARNING: ${String(message).slice(0, 900)}`)
 }
 
-// Event whose context channel carries the ordinary-lane failure notice (set once the event is known),
-// and whether batch output has begun on stdout (a second JSON record would corrupt it).
-let failureNoticeEvent = null
-let providerStdoutCommitted = false
-// Stop payload 的 stop_hook_active(布林才算數;讀到 payload 之前一律 undefined → Stop 的通知只給 user 看,見 transport 註解)。
-// 宣告放在 fail() 旁:not-registered 的通知在讀 payload 之前就可能送出,宣告在後面會撞 TDZ、通知被 try 吞掉(F3 實測)。
-let payloadStopHookActive
+// fail() 讀的三個 let(failureNoticeEvent / providerStdoutCommitted / payloadStopHookActive)宣告在檔頭(activeHookChildren 旁),
+// 不在這裡:模組頂層 try(載入 canonical 契約)失敗就呼叫 failIntegrity → fail,宣告在 try 之後會撞 TDZ(BL-768)。
 
 function fail(message) {
   const rawDetail = String(message).startsWith('GOVERNANCE_INTEGRITY:')
@@ -577,7 +576,7 @@ function fail(message) {
     if (failureNoticeEvent && !providerStdoutCommitted) {
       emitGovernanceNotice(
         failureNoticeEvent,
-        `⚠️ 治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):${reason.slice(0, 600)}。`
+        `⚠️ 治理檢查這次整批沒有執行(執行入口出錯,依一般模式放行):${reason.slice(0, 600).replace(/。$/, '')}。`
           + '這一批 hook 的檢查等於沒做,不能當成「檢查通過」。',
         { stderr: false },
       )
@@ -768,6 +767,10 @@ function hookCorpusAuthorityPaths(canonicalRegistry) {
     // check_propose_without_benchmark.sh 的問句提醒「一題只答一次」用這支問句判準(它讀上面的 release-workflow.json);
     // 密封模式少了它,每則 prompt 都會報「問句判斷沒有跑成」(2026-11-21 PROC-H)。
     'scripts/lib/release-consent-language.mjs',
+    // BL-733: the native consumer-quality hook imports the batch rule from this snapshot.
+    'scripts/lint-ds-internal-imports.mjs',
+    'scripts/lib/consumer-output-roots.mjs',
+    'scripts/lib/source-comments.mjs',
     // 上一支判「是不是被直接執行」改用 direct-run.mjs 的 isDirectRun(BL-325),direct-run.mjs 再 import 瀏覽器閘標記檔;
     // 兩支不在密封語料裡,上一支在密封模式一載入就失敗、輸出空白,一樣每則 prompt 都報「問句判斷沒有跑成」(0.1.0-beta.162 CI)。
     // 本清單裡的 .mjs 用相對路徑 import 的檔都要在清單裡;這一條由 provider-adapter-generator.test.mjs「bounded tail from large transcripts」
@@ -1683,20 +1686,36 @@ const explicitProjectHints = [
 // batch — the current working directory remains the authoritative fallback. The
 // strict integrity lane keeps the historical hard failure.
 const projectRoots = []
+// 代碼後面接白話:只多說明,結束的條件與結束碼不變。代碼留在最前面、用冒號隔開(recordAdapterFailure 的 cause 取冒號前那一段)。
+// 一般模式照舊放行,但要讓 AI 讀得到(BL-883):event 只在這裡先交給 fail(),不提早全設 —— 後段「沒登記」靠它還沒設來只通知一次。
+const failProjectRoot = (code, why, returnTo) => {
+  failureNoticeEvent = requestedEvent
+  fail(`provider hook adapter blocked:${code}:這次沒檢查:${why}。請回到 ${returnTo || '專案的 git 資料夾'} 再做,並告訴使用者這次沒檢查。`)
+}
 for (const hint of explicitProjectHints) {
   const verifiedHint = verifiedProjectRoot(hint)
   if (verifiedHint) projectRoots.push(verifiedHint)
-  else if (hookStrictIntegrity) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
+  else if (hookStrictIntegrity) failProjectRoot('PROJECT_ROOT_UNVERIFIED', `專案根變數指到 ${hint},那裡讀不到 git 專案`, verifiedProjectRoot(process.cwd()))
   else warnDegraded(`ignoring unverifiable project root hint:${hint}`)
 }
-if (new Set(projectRoots).size > 1) fail('provider hook adapter blocked:PROJECT_ROOT_MISMATCH')
+if (new Set(projectRoots).size > 1) {
+  // 兩個都驗過才會超過一個:第一個是 GOVERNANCE_PROJECT_DIR,第二個是 provider 自己給的(開工作階段的資料夾)。
+  failProjectRoot(
+    'PROJECT_ROOT_MISMATCH',
+    `GOVERNANCE_PROJECT_DIR 指到 ${projectRoots[0]},${legacyProjectVariable} 卻指到 ${projectRoots[1]},兩個是不同的 checkout`,
+    projectRoots[1],
+  )
+}
 // let:一般模式下改到「同一個專案的另一份 git 副本」時,後段 siblingCheckoutRoot 會把它換成副本的根目錄。
 let PROJECT_ROOT = projectRoots[0] || verifiedProjectRoot(process.cwd())
-if (!PROJECT_ROOT) fail('provider hook adapter blocked:PROJECT_ROOT_UNVERIFIED')
+if (!PROJECT_ROOT) {
+  // 經外掛派工時入口在外掛快取,不是要回去的專案,不報它的位置。
+  failProjectRoot('PROJECT_ROOT_UNVERIFIED', `目前資料夾 ${process.cwd()} 不在 git 專案裡`, targetRole ? '' : verifiedProjectRoot(CORPUS_ROOT))
+}
 
 // ── BL-457(2026-12-12):提示指向的副本 ≠ 正在執行的這份入口所在的副本 ────────────────────────────────────────
 // session 用 change_directory 換到同一專案的另一份 checkout 之後,CLAUDE_PROJECT_DIR 仍是開 session 時的資料夾,
-// 而設定檔的指令是相對路徑(node scripts/run-provider-hook.mjs)→ 執行的入口與 hook 是新 cwd 那一份、專案根卻是舊的那一份:
+// 而設定檔的指令先從目前資料夾往上找專案根(transport buildRepositoryHookLaunchArgv)→ 執行的入口與 hook 是新 cwd 那一份、專案根卻是舊的那一份:
 // stop_repository_text_checks.sh 等 6 支用 $PROJECT_DIR/scripts/… 的 hook 去舊資料夾找程式(舊資料夾沒有就 Cannot find module、
 // 整支沒跑),record_release_consent.sh 讀舊資料夾的分支、收據卻寫進新資料夾(BL-455 第二例 recordedOnBranch 記成 main)。
 // 提示是「專案在哪」的代理值,要保證的是「專案根 = 跑這批 hook 的那份程式所在的 checkout」(M37)。
@@ -1805,6 +1824,18 @@ function siblingCheckoutRoot(payload) {
   return sibling ? { root: sibling.root, realTarget: sibling.realTargets[sibling.realTargets.length - 1] } : null
 }
 
+// 寫這個檔的人自己的對話紀錄:子代理(payload 帶 agent_id)的紀錄在 <主 session 紀錄去掉 .jsonl>/subagents/agent-<agent_id>.jsonl
+//(Claude Code 的存放位置;payload 的 transcript_path 是主 session 那一份,看不到子代理讀過什麼);不是子代理 = transcript_path 本身。
+// 找不到 → 空字串(那幾支照舊延後並通知,不猜)。
+function siblingWriterTranscript(payload) {
+  const own = typeof payload.transcript_path === 'string' ? payload.transcript_path.trim() : ''
+  if (!own) return ''
+  if (payload.agent_id === undefined || payload.agent_id === null) return own
+  if (typeof payload.agent_id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(payload.agent_id) || !own.endsWith('.jsonl')) return ''
+  const candidate = join(own.slice(0, -'.jsonl'.length), 'subagents', `agent-${payload.agent_id}.jsonl`)
+  return existsSync(candidate) ? candidate : ''
+}
+
 // 每一個寫入目標都落在同一份副本(同一組根 commit、不是 session 專案、不在 session 專案底下)才回副本根目錄;
 // 有任何一個落在 session 專案或別處 → null(照 session 專案的規則跑)。Edit / Write 一個目標,Bash 可能多個(BL-222)。
 function siblingRootForTargets(targets) {
@@ -1852,11 +1883,11 @@ async function bashSiblingCheckoutRoot(payload) {
     const helperPath = resolve(helperRoot, 'lib/approval-evidence.mjs')
     if (!isContainedPath(helperRoot, helperPath)) return null
     const helper = await import(pathToFileURL(helperPath).href)
-    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteAnalysis !== 'function') return null
+    if (typeof helper.governedWriteTargets !== 'function' || typeof helper.bashCommandWriteAnalysis !== 'function') return null
     // 判不出實際寫到哪(沒展開的 $X / ~- 落在受管範圍的樣子、cd - / popd 回到原目錄)→ 不延後,照修前擋(BL-222 必修 1(c))
     const analysis = helper.bashCommandWriteAnalysis(command, cwd)
     if (!analysis || analysis.uncertain !== false || !Array.isArray(analysis.targets)) return null
-    const targets = analysis.targets.filter((path) => helper.isGovernedApprovalTarget(path))
+    const targets = helper.governedWriteTargets(analysis.targets, { command })
     return siblingRootForTargets(targets)
   } catch {
     return null
@@ -2047,12 +2078,11 @@ if (singleHookMode
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
 const {
   providerHookGroupId,
+  providerPatchWrites,
   resolveLegacyProviderHookGroup,
   resolveLegacyProviderHookDispatch,
   legacyUnreachableProviderHookGroups,
-} = batchMode
-  ? await import('./lib/provider-hook-output-transport.mjs')
-  : {}
+} = await import('./lib/provider-hook-output-transport.mjs')
 function readLegacyViewHooks() {
   try {
     if (typeof provider?.hookConfig !== 'string' || !provider.hookConfig || isAbsolute(provider.hookConfig)) return null
@@ -2301,17 +2331,24 @@ if (!hookStrictIntegrity && batchMode) {
 // 一般模式整批放行、閘根本沒跑。哪些工具算發布、閘讀哪些欄位,只住閘自己的 lib(review-page-guard.mjs 的 PUBLISH_TOOLS /
 // DOCS_TOOLS 與 publishedTexts / allStrings),這裡讀同一份清單,不另抄工具名:
 //   - 正規化時把這些工具的 tool_input 換成空物件(它們不寫 repo 檔,不得產生「改到的檔」);
-//   - 轉交:artifact 三支照閘讀的 title / content / files / edits;Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
+//   - 轉交:artifact 發布工具照閘自己列的欄位(PUBLISH_TOOL_FIELDS);Claude Docs 三支的參數形狀不固定、閘讀全部字串(allStrings),整份轉交。
 // 載不到閘的 lib → 照改前(publish_version 會被閘以「判不到內容」擋、不會變鬆)。
 let publishToolKind = null
-if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
+let publishToolFields = []
+// SendUserFile(BL-725):傳檔也是發布,files 是要送的檔不是「改到的檔」—— 同一個理由原樣轉交(files / caption),由閘判是不是檢視頁。
+// Artifact(BL-725):Claude Code 內建的發布工具,file_path 是要發的頁,同一個理由。
+// 這一行只是省下別的工具載入閘的 lib;漏了哪一支,test_check_review_page_publish.sh「每一種發布工具都跑三面」會紅。
+if (typeof input.tool_name === 'string' && /^(?:mcp__|SendUserFile$|Artifact$)/.test(input.tool_name)) {
   try {
     const guardRoot = resolve(hookCorpusSnapshot.root, registry.canonical.roots.hooks)
     const guardPath = resolve(guardRoot, 'lib/review-page-guard.mjs')
     if (isContainedPath(guardRoot, guardPath) && existsSync(guardPath)) {
       const guard = await import(pathToFileURL(guardPath).href)
-      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) publishToolKind = 'artifact'
-      else if (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name)) publishToolKind = 'docs'
+      if (Array.isArray(guard.PUBLISH_TOOLS) && guard.PUBLISH_TOOLS.includes(input.tool_name)) {
+        publishToolKind = 'artifact'
+        publishToolFields = guard.PUBLISH_TOOL_FIELDS?.[input.tool_name] ?? []
+      } else if (typeof guard.SEND_FILE_TOOL === 'string' && guard.SEND_FILE_TOOL === input.tool_name) publishToolKind = 'send-file'
+      else if (typeof guard.isDocsTool === 'function' ? guard.isDocsTool(input.tool_name) : (Array.isArray(guard.DOCS_TOOLS) && guard.DOCS_TOOLS.includes(input.tool_name))) publishToolKind = 'docs'
     }
   } catch {
     publishToolKind = null
@@ -2331,7 +2368,21 @@ if (hookInput.records.length > MAX_PROVIDER_HOOK_CHANGED_FILE_COUNT) {
 }
 const { event, tool, operation } = hookInput.normalized
 failureNoticeEvent = event || failureNoticeEvent
+// BL-467:provider 別名裡寫成 `^…$` 的值是「工具名形狀」(例 claude 的 Claude Docs:connector 名每個環境不同,
+// 別名 ^mcp__.+__update$)。provider 設定檔照它派工(Claude Code:matcher 含這類字元就當正規式比),入口這裡用同一份別名判,
+// 不另抄形狀;登記表本身仍只寫全名(registrations.schema.json 的 matcher pattern)。
+const isShapeAlias = (token) => typeof token === 'string' && token.length > 2 && token.startsWith('^') && token.endsWith('$')
+const shapeAliasesFor = (token) => (provider?.adapter?.hookView?.matcherAliases?.[token] || []).filter(isShapeAlias)
+const matchesShape = (token) => shapeAliasesFor(token).some((pattern) => {
+  try { return new RegExp(pattern).test(tool) } catch { return false }
+})
+const patchWrites = providerPatchWrites({
+  event, tool, mutation: hookInput.mutation, matcherAliases: provider?.adapter?.hookView?.matcherAliases,
+})
+const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
+const matchesWrite = (matcher) => Boolean(matcher?.split('|').includes('Write'))
 const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool)
+  || (patchWrites !== null && matchesWrite(matcher)) || matcher.split('|').some(matchesShape)
 let selectedRegistrations
 if (singleHookMode) {
   selectedRegistrations = registeredDescriptors.filter((item) => (
@@ -2349,6 +2400,7 @@ if (singleHookMode) {
       event: requestedEvent,
       groupIndex: Number(requestedGroupText),
       tool,
+      patchWrite: patchWrites !== null,
       viewGroups: legacyViewHooks?.[requestedEvent] || [],
       registrationGroups: registrations.hooks?.[requestedEvent] || [],
       matcherAliases: provider?.adapter?.hookView?.matcherAliases || {},
@@ -2377,17 +2429,21 @@ if (singleHookMode) {
       }),
     }))
     .filter((item) => item.eligibility.eligible)
-  // 副本裡要讀對話紀錄判定的 hook(registrations.json 有宣告 transcript 的:核准閘、ds-anchor)照舊不派工。
+  // 副本裡要讀 **user 授權** 的 hook(registrations.json 宣告 transcript: stable-required 的檔案寫入閘 = 核准閘)不派工。
   // 依據:F3 落地前的小樣本離線重放(gate-census C 組風險 ①)—— 今天工作流程子代理在副本改 DS 原始碼的真實 Edit / Write
   // 抽 20 筆,不論拿子代理自己的對話紀錄、還是官方文件寫的主 session 對話紀錄餵核准閘,20 筆全擋
   //(EXACT_UI_UX_TARGET_BINDING_MISSING 等):子代理的授權證據還沒有傳進來的方式。直接打開 = 所有工作流程的
-  // DS 改動卡死;所以這兩道閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
+  // DS 改動卡死;所以核准閘在副本的覆蓋維持改前(沒有),判準一個字都沒動,session 專案裡照常擋。
   // 不是靜默:同一 session、同一群告訴模型一次(firstAdapterNotice)。授權證據帶得進來之後拿掉這段即可。
+  // transcript: optional 的寫入閘(check_ds_anchor_preflight.sh)看的不是授權,是「寫的人自己先讀過 DS 規格沒有」——
+  // 證據就在寫的人自己的對話紀錄裡(siblingWriterTranscript),照跑(BL-798,2026-12-22;先前一起被拿掉,副本裡等於沒這道檢查)。
   let siblingDeferredHooks = []
-  const readsConversation = (item) => typeof item.descriptor.transcript === 'string' && item.descriptor.transcript !== 'none'
   if (siblingCheckoutActive) {
-    siblingDeferredHooks = selectedRegistrations.filter(readsConversation).map((item) => item.descriptor.hook)
-    selectedRegistrations = selectedRegistrations.filter((item) => !readsConversation(item))
+    const writerTranscript = siblingWriterTranscript(input)
+    const deferred = (item) => readsConversation(item) && (item.descriptor.transcript !== 'optional' || !writerTranscript)
+    if (writerTranscript) input.transcript_path = writerTranscript
+    siblingDeferredHooks = selectedRegistrations.filter(deferred).map((item) => item.descriptor.hook)
+    selectedRegistrations = selectedRegistrations.filter((item) => !deferred(item))
   } else if (tool === 'Bash' && !hookStrictIntegrity) {
     // BL-222(2026-12-03):同一道閘對 Bash 的判定也照上面延後 —— 只限「Edit / Write 在副本裡會被延後的那幾支」
     //(讀對話紀錄、且也登記在檔案寫入工具上:核准閘),而且這個 Bash 指令的受管寫入全在同一份副本裡。
@@ -2404,7 +2460,7 @@ if (singleHookMode) {
   }
   if (siblingDeferredHooks.length
     && firstAdapterNotice(`sibling-deferred\0${requestedEvent}\0${requestedGroupText}`)) {
-    const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄判定授權,子代理的授權證據還帶不進副本,`
+    const notice = `副本寫檔:${siblingDeferredHooks.join('、')} 要讀對話紀錄,子代理的證據帶不進副本(核准閘讀 user 授權;其他幾支找不到寫的人自己的對話紀錄才會列在這裡),`
       + '這幾支在副本裡不執行(Bash 寫入照同一支 helper 算出寫到哪,全部落在同一份副本才延後,任何一個在 session 專案或算不出來就照擋;'
       + '判準未動;授權由合回時的規格核對判)。'
       + '同組其他 hook 照常執行。同一 session 只通知一次。'
@@ -2441,15 +2497,26 @@ const rawToolInput = input.tool_input && typeof input.tool_input === 'object' &&
   : {}
 const compactToolInput = {}
 if (operation !== 'write') {
-  for (const field of ['command', 'prompt', 'script', 'skill', 'args']) {
+  // effort(BL-750,2026-12-20):派工的算力檔。check_audit_sample_escape.sh(BL-571)比對 prompt 裡「<檔名>算力」與 tool_input.effort,
+  // 改前這裡沒轉 effort → 子 hook 一律讀成「沒寫」,派工寫了 effort 仍被誤擋(錨:0.1.0-beta.168 協調者 2026-12-19T14:25:57Z 派工 effort xhigh,
+  // hook 回「這次派工 effort = 沒寫」)。
+  for (const field of ['command', 'prompt', 'script', 'skill', 'args', 'effort']) {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
+}
+// Keep question details only for the dedicated PreToolUse registration.
+if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => descriptor.hook === 'check_user_question.sh')) {
+  compactToolInput.questions = rawToolInput.questions
 }
 // BL-450:發布工具的參數(見上方 publishToolKind 的說明;形狀由閘自己判,形狀不認得閘會擋並指名)
 if (publishToolKind === 'docs') {
   Object.assign(compactToolInput, rawToolInput)
 } else if (publishToolKind === 'artifact') {
-  for (const field of ['title', 'content', 'files', 'edits']) {
+  for (const field of publishToolFields) {
+    if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
+  }
+} else if (publishToolKind === 'send-file') {
+  for (const field of ['files', 'caption']) {
     if (rawToolInput[field] !== undefined) compactToolInput[field] = rawToolInput[field]
   }
 }
@@ -2463,6 +2530,8 @@ const changedFiles = hookInput.records.map((record) => {
       ? { content: record.content }
       : {}),
     ...(typeof source.old_string === 'string' ? { old_string: source.old_string } : {}),
+    // 一次全部取代也要轉:少了它,自己算「寫完的樣子」的 hook 只會換掉第一處
+    ...(source.replace_all === true ? { replace_all: true } : {}),
   }
 })
 
@@ -2496,12 +2565,19 @@ if (event === 'Stop') copyOptionalString(normalizedBase, 'last_assistant_message
 // source = SessionStart 的 startup / resume / clear / compact / fork。兩個都只是「少說話」的提示:形狀不對就不轉交
 // (hook 視為協調者、開場,與改前相同),不擋整批。
 if (typeof input.agent_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(input.agent_id)) normalizedBase.agent_id = input.agent_id
+// prompt_id(2026-12-18,排程提示含「發版」被記成發版同意):UserPromptSubmit 也在排程、背景代理回報、別的 session 傳訊時觸發,
+// stdin 沒有來源欄位;來源只寫在對話紀錄裡 promptId 等於它的那一筆(hook 當下還沒寫進檔)。record_release_consent.sh 記下它,
+// 讀同意時再對那一筆(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。共用欄位(hooks.md「Common input fields」);
+// 形狀不對就不轉交 —— 收據沒有它就不算數(fail closed),不會更鬆。
+if (event === 'UserPromptSubmit' && typeof input.prompt_id === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(input.prompt_id)) normalizedBase.prompt_id = input.prompt_id
 if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32}$/.test(input.source)) normalizedBase.source = input.source
 // N47 ①(2026-10-07 複核):Bash 指令在 provider 延續的工作目錄裡執行,相對路徑要依它解析。原本這裡沒有轉交
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、
 // 直接呼叫 hook 才擋(測試繞過入口 = 假綠)。只轉交「絕對路徑、無 NUL、有長度上限」的字串;其餘一律不轉交
 //(hook 視為沒有 cwd,退回專案根目錄 —— 與改前相同,不會更鬆)。
-if (tool === 'Bash' && input.cwd !== undefined && input.cwd !== null) {
+// 派工(Agent / Task / Workflow)同樣要轉交(2026-12-22):check_audit_sample_escape.sh 依 cwd 讀派工單指到的交接檔;沒轉交時
+// 工作目錄不在專案根的派工,相對路徑的交接檔一律讀不到、不判。形狀、長度檢查相同。
+if (['Bash', 'Agent', 'Task', 'Workflow'].includes(tool) && input.cwd !== undefined && input.cwd !== null) {
   if (typeof input.cwd !== 'string') fail('provider hook adapter blocked:cwd must be a string')
   if (Buffer.byteLength(input.cwd, 'utf8') > MAX_PROVIDER_HOOK_CWD_BYTES) {
     fail(`provider hook adapter blocked:cwd exceeds ${MAX_PROVIDER_HOOK_CWD_BYTES} bytes`)
@@ -2546,39 +2622,6 @@ const preparedDescriptors = selectedRegistrations.map((registered) => {
     && (registered.event !== 'PreToolUse' || operation !== 'write')) {
     fail(`provider hook adapter blocked:${selectedHookName}:proposed-text input contract requires a PreToolUse write`)
   }
-  let peer = registered.eligibility?.peer ?? null
-  if (descriptor.reviewSkill && !peer) {
-    try {
-      const resolved = resolveProviderReviewBinding({
-        registry,
-        skill: descriptor.reviewSkill,
-        selfProviderId: provider.id,
-        requireCertificationContract: ['deep-audit-cross-codex', 'independent-review'].includes(descriptor.reviewSkill),
-      })
-      peer = resolved.peer
-      if (!peer && resolved.selectionReasonCode) {
-        fail(`provider hook adapter blocked:${selectedHookName}:${resolved.selectionReasonCode}`)
-      }
-    } catch (error) {
-      fail(`provider hook adapter blocked:${selectedHookName}:${error.code || 'PEER_REVIEW_BINDING_UNAVAILABLE'}`)
-    }
-  }
-  for (const requirement of descriptor.requires || []) {
-    if (requirement === 'peer-review-binding' && !peer) {
-      fail(`provider hook adapter blocked:${selectedHookName}:PEER_REVIEW_BINDING_UNAVAILABLE`)
-    }
-    if (requirement === 'peer-cli') {
-      const cli = peer?.runtime?.cli
-      if (!peer
-        || !cli?.executable
-        || !cli?.localExecutable
-        || !cli?.replyArtifactPrefix
-        || !cli?.briefInvocationMarkers?.length
-        || !cli?.discoveryMarkers?.length) {
-        fail(`provider hook adapter blocked:${selectedHookName}:PEER_CLI_METADATA_UNAVAILABLE`)
-      }
-    }
-  }
   const hookPath = resolve(hookRoot, selectedHookName)
   if (!isContainedPath(hookRoot, hookPath)) {
     fail('provider hook adapter blocked:hook path escaped canonical root')
@@ -2610,7 +2653,6 @@ const preparedDescriptors = selectedRegistrations.map((registered) => {
     missingRuntime,
     outputMode,
     inputContract,
-    peer,
   }
 })
 
@@ -2736,20 +2778,26 @@ const invocationCount = preparedDescriptors.length * invocationFiles.length
 if (!Number.isSafeInteger(invocationCount) || invocationCount > MAX_PROVIDER_HOOK_INVOCATION_COUNT) {
   fail(`provider hook adapter blocked:invocation count exceeds ${MAX_PROVIDER_HOOK_INVOCATION_COUNT}`)
 }
-const needsProposedState = preparedDescriptors.some((item) =>
-  item.inputContract === 'proposed-text-v1')
+// Write-only 入口也可能收到混合補丁。只還原新增檔涉及的操作，無關的修改
+// 不得讓路徑檢查失效。原本就要驗整批 after-image 的組仍只還原一次。
+const proposedDescriptor = preparedDescriptors.find((item) => item.inputContract === 'proposed-text-v1')
+const patchDescriptor = patchWrites?.size && preparedDescriptors.find((item) =>
+  (item.registered.matcher === 'Write' || (singleHookMode && matchesWrite(item.registered.matcher)))
+  && item.inputContract === 'event-v1' && !readsConversation(item))
 let proposedStates = new Map()
-if (needsProposedState) {
-  const proposedDescriptor = preparedDescriptors.find((item) =>
-    item.inputContract === 'proposed-text-v1')
+if (proposedDescriptor || patchDescriptor) {
+  const owner = proposedDescriptor ?? patchDescriptor
   if (!hookInput.mutation || invocationFiles.some((changedFile) => !changedFile)) {
-    fail(`provider hook adapter blocked:${proposedDescriptor.hookName}:PROPOSED_TEXT_MUTATION_UNAVAILABLE`)
+    fail(`provider hook adapter blocked:${owner.hookName}:PROPOSED_TEXT_MUTATION_UNAVAILABLE`)
   }
   try {
     const materialized = materializeProviderWriteStates({
       repoRoot: PROJECT_ROOT,
-      mutation: hookInput.mutation,
-      paths: invocationFiles.map((changedFile) => changedFile.path),
+      mutation: proposedDescriptor ? hookInput.mutation : {
+        ...hookInput.mutation,
+        operations: hookInput.mutation.operations.filter(({ path }) => patchWrites.has(path)),
+      },
+      paths: proposedDescriptor ? invocationFiles.map((changedFile) => changedFile.path) : [...patchWrites],
       limits: providerHookNormalizationLimits,
       checkpoint: (label) => remainingProviderHookBatchMs(`materialize:${label}`),
     })
@@ -2769,7 +2817,7 @@ if (needsProposedState) {
     if (error?.code === 'AGGREGATE_TEXT_TOO_LARGE') {
       fail(`provider hook adapter blocked:proposed after-image bytes exceed ${MAX_PROVIDER_HOOK_PROPOSED_AFTER_IMAGE_BYTES}`)
     }
-    fail(`provider hook adapter blocked:${proposedDescriptor.hookName}:PROPOSED_TEXT_MATERIALIZATION_FAILED:${error?.code || 'UNKNOWN'}`)
+    fail(`provider hook adapter blocked:${owner.hookName}:PROPOSED_TEXT_MATERIALIZATION_FAILED:${error?.code || 'UNKNOWN'}`)
   }
 }
 
@@ -2778,7 +2826,6 @@ function descriptorEnvironment(prepared) {
     && prepared.descriptor.transcript !== 'none'
     ? verifiedTranscriptPath
     : ''
-  const peer = prepared.peer
   return {
     ...environment,
     GOVERNANCE_TRANSCRIPT_PATH: transcriptPath,
@@ -2790,17 +2837,6 @@ function descriptorEnvironment(prepared) {
     GOVERNANCE_WRITE_STATE_TRUST: prepared.inputContract === 'proposed-text-v1'
       ? 'runner-v1'
       : 'unavailable',
-    GOVERNANCE_PEER_PROVIDER: peer?.id || '',
-    GOVERNANCE_PEER_DISPLAY_NAME: peer?.displayName || '',
-    GOVERNANCE_PEER_CLI: peer?.runtime?.cli?.executable || '',
-    GOVERNANCE_PEER_LOCAL_EXECUTABLE: peer?.runtime?.cli?.localExecutable || '',
-    GOVERNANCE_PEER_BRIEF_MARKERS_JSON: JSON.stringify(
-      peer?.runtime?.cli?.briefInvocationMarkers || [],
-    ),
-    GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON: JSON.stringify(
-      peer?.runtime?.cli?.discoveryMarkers || [],
-    ),
-    GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX: peer?.runtime?.cli?.replyArtifactPrefix || '',
   }
 }
 
@@ -2995,14 +3031,14 @@ async function blindGateContext() {
     const helperPath = resolve(hookRoot, 'lib/approval-evidence.mjs')
     if (!isContainedPath(hookRoot, helperPath)) throw new Error('approval evidence helper escaped the hook root')
     const helper = await import(pathToFileURL(helperPath).href)
-    if (typeof helper.isGovernedApprovalTarget !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') {
+    if (typeof helper.governedWriteTargets !== 'function' || typeof helper.bashCommandWriteTargets !== 'function') {
       throw new TypeError('approval evidence scope exports are missing')
     }
     const candidates = [
       ...changedFiles.map((file) => resolve(PROJECT_ROOT, file.path)),
       ...(command ? helper.bashCommandWriteTargets(command, normalizedBase.cwd || PROJECT_ROOT) : []),
     ]
-    governedTargets = candidates.filter((path) => helper.isGovernedApprovalTarget(path))
+    governedTargets = helper.governedWriteTargets(candidates, { command })
   } catch (error) {
     warnDegraded(`missing-tool scope helper unavailable (gate treated as in scope): ${String(error?.message || error).slice(0, 200)}`)
     governedTargets = null
@@ -3048,7 +3084,6 @@ async function handleMissingHookTools(prepared, labels) {
     missingTools: hookToolProfile.missingTools || [],
     scope: {
       governedTargets: context.governedTargets,
-      peerCli: prepared.peer?.runtime?.cli?.executable || '',
     },
   })
   if (!verdict.block) {
@@ -3108,13 +3143,20 @@ for (const prepared of preparedDescriptors) {
     if (prepared.inputContract === 'proposed-text-v1' && !governanceWriteState) {
       fail(`provider hook adapter blocked:${prepared.hookName}:PROPOSED_TEXT_STATE_MISSING`)
     }
+    // 同一批內的修改、刪除及僅有 changed_paths 的檔案都不是 Write。新增又刪除也不算。
+    const patchAddition = patchWrites?.has(changedFile?.path) && governanceWriteState?.kind === 'text'
+    if (patchWrites && prepared.registered.matcher === 'Write' && !patchAddition) continue
+    const pathWrite = patchAddition && prepared.inputContract === 'event-v1'
+      && matchesWrite(prepared.registered.matcher) && !descriptorHasTranscript
     const normalized = changedFile
       ? {
           ...descriptorBase,
+          ...(pathWrite ? { tool: 'Write', tool_name: 'Write' } : {}),
           tool_input: {
             ...invocationToolInput,
             ...materializedFile,
-            ...(governanceWriteState ? { governance_write_state: governanceWriteState } : {}),
+            ...(pathWrite ? { content: governanceWriteState.content } : {}),
+            ...(proposedDescriptor && !pathWrite && governanceWriteState ? { governance_write_state: governanceWriteState } : {}),
           },
           changed_paths: [absolutePath],
         }

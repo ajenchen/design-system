@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」 sha:29945ec3f06a
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」
 // 深度稽核讀同一個 commit 的 PR CI 結果(BL-279 第 4 點)的判定表與兩面對照:scripts/lib/deep-audit-ci-attestation.mjs 的
 // 對應 / 接受規則、scripts/tools/run-deterministic-deep-audit.mjs --from-ci 的收據、scripts/tools/verify-deep-audit-coverage.mjs 的驗收、
 // scripts/schemas/deep-audit-evidence-contract.schema.json 的收據形狀。每一格都是兩面:該接受的接受、該擋的擋並指名原因 ——
@@ -15,7 +15,7 @@ import test from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import {
-  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readBaseBranchTips, readCiRunForHead, treeBindingOf,
+  EXIT_IMPLIES_COMPLETION, SHARD_PARTITIONS, ciAttestableDimension, exitCodeImpliesCompletion, jobCheckoutKind, judgeCiAttestation, loadCiAttestationContext, mapPlanCommandsToCiSteps, readBaseBranchTips, readCiRunForHead, treeBindingOf, withPairedBaselines,
 } from '../../lib/deep-audit-ci-attestation.mjs'
 import { captureDeepAuditSnapshot, ciTreeBindingMatchesEvent } from '../../lib/deep-audit-evidence-contract.mjs'
 import { canonicalDeterministicCiRunnerArgv, expandDeterministicCoverage, loadDeterministicDeepAuditPlan } from '../../lib/deep-audit-deterministic-plan.mjs'
@@ -352,6 +352,17 @@ test('真 ci.yml:準備步驟(build:lib / build-storybook)、續行(composition-
   assert.ok(!real.get('spec-deadlinks').some((place) => place.job === 'verify-authority-candidate'), '簽出 base / 候選的 job 不得替指令作證')
 })
 
+test('接受規則 4c:CI 只列配對測試時,測試用 runGateBaseline 跑的那條指令也算(兩面)', () => {
+  const read = (source) => () => source
+  const line = 'node scripts/tests/gates/static/test-x.mjs'
+  const good = "const GATE_ARGS = ['scripts/gates/static/x.mjs', '--check']\nrunGateBaseline(GATE_ARGS.slice())\n"
+  assert.deepEqual(withPairedBaselines([line], read(good)), [line, 'node scripts/gates/static/x.mjs --check'])
+  assert.deepEqual(withPairedBaselines([line], read(good.replace('runGateBaseline(', '// runGateBaseline('))), [line], '呼叫被註解掉 = 沒跑')
+  assert.deepEqual(withPairedBaselines([line], read(good.replace(", '--check'", ', ...rest'))), [line], '參數讀不出來 = 不算')
+  assert.deepEqual(withPairedBaselines([line], read('')), [line], '測試檔讀不到 = 不算')
+  assert.deepEqual(withPairedBaselines(['node scripts/gates/static/y.mjs'], read(good)), ['node scripts/gates/static/y.mjs'], '不是配對測試的行不展開')
+})
+
 test('接受規則 7:CI 讀回只有結束碼 —— 計畫完成條件看輸出的指令,沒有「結束碼 0 ⇒ 成立」的出處就不得由 CI 作證(兩面)', () => {
   const step = [{ job: 'j', jobName: 'J', matrix: null, step: 'S', checkout: 'default', commands: ['node scripts/x.mjs --check'] }]
   const command = (id, completion) => ({ id, argv: ['node', 'scripts/x.mjs', '--check'], completion })
@@ -401,21 +412,44 @@ test('compile-stories 棘輪:計畫指令(= PR CI 那一行)結束碼 0 ⇒ 計�
     const kebab = name.toLowerCase()
     mkdirSync(folder, { recursive: true })
     writeFileSync(resolve(folder, `${kebab}.spec.md`), `---\ncomponent: ${name}\nfamily: self-contained\nvariants: {}\nsizes: {}\n---\n\n# ${name}\n`)
+    // sizes 照 Tag 的寫法帶裡層的 `as const`:component-meta.mjs 漏拿掉它,這支就變成「讀不懂 = 略過」,下面 clean 那一趟會紅(2026-12-24)
     writeFileSync(resolve(folder, `${kebab}.tsx`), withMeta
-      ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: {},\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
+      ? `export const ${kebab}Meta = {\n  component: '${name}',\n  family: 'self-contained',\n  variants: {},\n  sizes: (() => ({} as const))(),\n  states: ['default'],\n  tokens: { bg: [] },\n} as const\n`
       : `export function ${name}() { return null }\n`)
+  }
+  // 根出口與視覺場景(BL-757:公開元件至少一個場景):names = 根出口的公開元件,scenarioIds = 場景清單
+  const publish = (names, scenarioIds) => {
+    mkdirSync(resolve(root, 'packages/design-system/src'), { recursive: true })
+    mkdirSync(resolve(root, 'scripts/data'), { recursive: true })
+    writeFileSync(resolve(root, 'packages/design-system/src/index.ts'), names.map((name) => `export {\n  ${name},\n} from './components/${name}/index'\n`).join(''))
+    writeFileSync(resolve(root, 'scripts/data/visual-assertions.json'), JSON.stringify({ scenarios: scenarioIds.map((id) => ({ id, file: `${id}.png` })) }))
   }
   // 子行程 argv 寫成字面陣列(harness-source-inventory 只收看得出來的 argv);下一行斷言它就是計畫那一條,兩邊不得各寫各的
   const compileStories = resolve(ROOT, 'scripts/gates/static/compile-stories.mjs')
   const settle = (result) => ({ exitCode: result.status, signal: result.signal, error: result.error ?? null, stdout: result.stdout, stderr: result.stderr })
   const runPlanned = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check', '--migration-debt-ratchet'], { cwd: root, encoding: 'utf8' }))
+  const runOne = () => settle(spawnSync(process.execPath, ['--', compileStories, 'Alpha', '--check'], { cwd: root, encoding: 'utf8' }))
   const runWithoutRatchet = () => settle(spawnSync(process.execPath, ['--', compileStories, '--all', '--check'], { cwd: root, encoding: 'utf8' }))
   try {
     assert.deepEqual(plan.argv, ['node', 'scripts/gates/static/compile-stories.mjs', '--all', '--check', '--migration-debt-ratchet'], '計畫指令變了:這題實跑的字面 argv 要跟著改')
     component('Alpha', true)
+    publish(['Alpha'], ['design-system-components-alpha-展示--default'])
     const clean = runPlanned()
     assert.equal(clean.exitCode, 0, `全部已遷移卻非零結束:${clean.stderr}`)
     assert.equal(validateDeterministicCommandCompletion(plan, clean), true, '結束碼 0 但計畫完成條件不成立 = 出處表那一列是錯的')
+    assert.equal(runOne().exitCode, 0, '單一元件 --check:有場景卻非零結束')
+    // 公開元件沒有場景 → 紅並指名;別的元件的範例名裡剛好有這個字不算;編輯時的 hook(--all --check)不判;兩邊讀不到內容 = 儀器失效
+    publish(['Alpha'], ['design-system-components-gamma-展示--with-alpha-column'])
+    for (const [label, result] of [['計畫那一行', runPlanned()], ['單一元件', runOne()]]) {
+      assert.notEqual(result.exitCode, 0, `${label}:公開元件沒有場景卻結束碼 0`)
+      assert.match(result.stderr, /Alpha:沒有視覺場景/, `${label}:沒有指名缺場景的元件`)
+    }
+    assert.equal(runWithoutRatchet().exitCode, 0, '編輯時的 hook 不判場景')
+    publish([], ['design-system-components-alpha-展示--default'])
+    assert.match(runPlanned().stderr, /INSTRUMENT-FAIL.*0 個公開元件/, '根出口讀出 0 個 = 儀器失效')
+    publish(['Alpha'], [])
+    assert.match(runPlanned().stderr, /INSTRUMENT-FAIL.*0 個場景/, '場景清單讀出 0 個 = 儀器失效')
+    publish(['Alpha'], ['design-system-components-alpha-展示--default'])
     component('Beta', false)
     const debt = runPlanned()
     assert.notEqual(debt.exitCode, 0, '有一支沒遷移、棘輪卻結束碼 0 —— 結束碼 0 不再蘊含 0 略過')

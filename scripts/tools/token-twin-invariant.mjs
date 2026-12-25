@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**同一個值只有一個住處。**」 sha:599719e64484
- * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種」 sha:599719e64484
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「**同一個值只有一個住處。**」
+ * @implements packages/design-system/src/tokens/token-system.spec.md#三條規則 「程式需要數字版本時可以多一份對照常數;同一個檔裡結構上拆不掉的兩份 CSS 宣告也算一種」
+ * @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#規則 5:橫排 Input Gap(固定不隨 density) 「裡面直接放輸入元件或 `Field` 都可以」
  * @gate-contract
  *   保證: 有 JS 雙生的 CSS token,兩邊的值逐對相等 —— `--stack-gap` ↔ `STACK_GAP_PX`(tokens/uiSize/stack-gap.ts)、
  *         `--avatar-stack-overlap` ↔ `AVATAR_STACK_OVERLAP_PX`(components/Avatar/avatar.tsx)、
@@ -14,6 +15,8 @@
  *         與「由 token 推出來的程式表」一組(2026-12-10 清單列一包):大頭像六格表 `AVATAR_SIZE.block` / `.blockReading`
  *        (patterns/element-anatomy/item-anatomy.tsx)= 從字級、行高、名字↔說明間距與標準密度欄位高 token 重算的結果
  *        (item-anatomy.spec.md「Avatar 尺寸選擇」:① 不超過兩行字行高總和 ② 上下兩列頭像距離 > 12,兩條都符合的最大 4 的倍數)。
+ *         與「從規格句子讀出來的名單」一組(2026-12-22):出貨檢查認得的 DS 輸入元件(utility-registry.json 的
+ *         field_control_elements 裡大寫開頭、`Field` 以外的名字)= field-controls.spec.md 開頭「Family 4」那一句列的元件,一個不多一個不少。
  *   紅: 任一對值不相等 → 印出那一對、兩邊的值與檔案,exit 1;CSS 端**每一個**宣告(預設值與密度段的重設)都要等於程式常數,
  *       任一處不等就紅;任一邊讀不到(檔案不在、宣告被改名、分類表查不到住處)也是紅(儀器失效不當通過)。
  *   綠: 每一對兩邊都讀得到且相等。純靜態讀檔,結果不隨時間 / 機器變。
@@ -43,6 +46,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lookup, DS_ROOT, REGISTRY_PATH } from '../lib/token-registry-lookup.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { maskComments } from '../lib/source-comments.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:repo 路徑含中文,pathname 是百分號編碼,直接拿去 resolve 會指到不存在的目錄
 //(第一版就這樣寫,閘以「讀不到 = 儀器失效」紅掉,沒有被讀成通過 —— M37 第八個形狀的反面證據)。
@@ -86,7 +90,7 @@ export const RULE_TWINS = [
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** 讀 CSS 裡每一個 `<selector> { … <prop>: <數字>; … }` 區塊的數字(去掉註解),照出現順序。 */
 export function readCssRuleNumbers(text, selector, prop) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const src = maskComments(text, { kind: 'css' })
   const out = []
   for (const m of src.matchAll(new RegExp(`(?:^|[}\\s,;])${escapeRe(selector)}\\s*\\{([^}]*)\\}`, 'g'))) {
     const d = m[1].match(new RegExp(`(?<![\\w-])${escapeRe(prop)}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)\\s*(?:;|$)`))
@@ -117,7 +121,7 @@ export function judgeRuleTwins(twins, readText) {
 
 /** 讀 CSS 裡某名字每一個宣告的值字串(去掉註解、壓空白),照出現順序。 */
 export function readCssValuesAll(text, cssVar) {
-  const src = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+  const src = maskComments(text, { kind: 'css' })
   const re = new RegExp(`(?<![\\w-])${cssVar.replace(/[-]/g, '\\-')}\\s*:\\s*([^;{}]+);`, 'g')
   return [...src.matchAll(re)].map((m) => m[1].trim().replace(/\s+/g, ' '))
 }
@@ -224,6 +228,7 @@ export function judge(pairs, readText) {
 // @value-source: packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md:619 「② 標準密度下,上下兩列的頭像相隔 > 12」
 const AVATAR_TEXT_GAP_PX = 12
 export const AVATAR_TABLE_SOURCES = {
+  registry: 'packages/design-system/src/tokens/utility-registry.json',
   table: 'packages/design-system/src/patterns/element-anatomy/item-anatomy.tsx',
   typography: 'packages/design-system/src/tokens/typography/typography.css',
   layoutSpace: 'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
@@ -231,7 +236,7 @@ export const AVATAR_TABLE_SOURCES = {
 }
 /** 讀 `@utility <name> { … line-height: <數字>; }` 的行高;讀不到回 null */
 function readUtilityLineHeight(text, name) {
-  const m = text.replace(/\/\*[\s\S]*?\*\//g, ' ').match(new RegExp(`@utility\\s+${escapeRe(name)}\\s*\\{[^}]*line-height\\s*:\\s*(\\d+(?:\\.\\d+)?)`))
+  const m = maskComments(text, { kind: 'css' }).match(new RegExp(`@utility\\s+${escapeRe(name)}\\s*\\{[^}]*line-height\\s*:\\s*(\\d+(?:\\.\\d+)?)`))
   return m ? Number(m[1]) : null
 }
 /** 讀 TS 裡 AVATAR_SIZE 的某一組 `<key>: { sm: n, md: n, lg: n }`;讀不到回 null */
@@ -240,7 +245,8 @@ function readAvatarRow(text, key) {
   return m ? { sm: +m[1], md: +m[2], lg: +m[3] } : null
 }
 /** 純函式:從 token 數字推六格表 → { scanning: {sm,md,lg}, reading: {sm,md,lg} } */
-export function deriveBlockAvatarTable(t) {
+function deriveRowGeometry(t) {
+  const heights = {}
   const out = { scanning: {}, reading: {} }
   for (const kind of ['scanning', 'reading']) {
     const lh = kind === 'scanning' ? t.compact : t.body
@@ -250,13 +256,15 @@ export function deriveBlockAvatarTable(t) {
       const desc = kind === 'scanning' ? (lg ? t.bodySize : t.captionSize) * t.compact : t.bodySize * t.body
       const gap = t.gap[`${kind}${lg ? '-lg' : ''}`]
       const block = label + gap + desc
+      heights[kind + (lg ? '-lg' : '')] = block
       const row = t.field[size] + gap + desc
       let a = Math.floor((block + 1e-9) / 4) * 4
       while (a > 0 && !(row - a > AVATAR_TEXT_GAP_PX + 1e-9)) a -= 4
       out[kind][size] = a
     }
   }
-  return out
+  heights['body-caption'] = t.bodySize * t.body + t.gap.reading + t.captionSize * t.compact
+  return { avatars: out, heights }
 }
 /** 判定(純函式):讀 token 與程式表,重算後逐格比;讀不到 = 儀器失效 */
 export function judgeAvatarTable(readText) {
@@ -279,11 +287,42 @@ export function judgeAvatarTable(readText) {
   if (!have.scanning) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.block`)
   if (!have.reading) problems.push(`INSTRUMENT-FAIL 讀不到 ${src.table} 的 AVATAR_SIZE.blockReading`)
   if (problems.length) return { ok: false, problems }
-  const want = deriveBlockAvatarTable(t)
+  const { avatars: want, heights } = deriveRowGeometry(t)
+  // The consumer hook cannot import DS sources. Check its table in the existing token pass.
+  const registry = readText(src.registry)
+  let rules
+  try { rules = JSON.parse(registry)?.spacing?.canonical_micro_geometry?.spec_registered_patterns } catch {}
+  const pairs = Array.isArray(rules) ? rules.filter(p => p?.id === 'large-prefix-row') : []
+  const thresholds = pairs.length === 1 && pairs[0].prefix_above
+  for (const [kind, px] of Object.entries(heights)) {
+    if (!Number.isFinite(thresholds?.[kind]) || Math.abs(px - thresholds[kind]) > 1e-9) {
+      problems.push(`large-prefix-row ${kind} 兩行字高應為 ${px}px，請核對 ${src.registry} 的 prefix_above`)
+    }
+  }
   const label = { scanning: '快速找(AVATAR_SIZE.block)', reading: '閱讀(AVATAR_SIZE.blockReading)' }
   for (const kind of ['scanning', 'reading']) for (const s of ['sm', 'md', 'lg']) {
     if (have[kind][s] !== want[kind][s]) problems.push(`大頭像表 ${label[kind]} ${s} = ${have[kind][s]},從 token 重算 = ${want[kind][s]}(item-anatomy.spec.md「Avatar 尺寸選擇」)—— 表或 token 要一起改`)
   }
+  return { ok: problems.length === 0, problems, want }
+}
+
+/** DS 輸入元件名單:正本是規格開頭那一句,出貨的檢查讀不到規格,只能帶一份名單 —— 兩邊逐個比。 */
+const FIELD_CONTROL_SOURCES = {
+  spec: 'packages/design-system/src/components/Field/field-controls.spec.md',
+  registry: 'packages/design-system/src/tokens/utility-registry.json',
+}
+export function judgeFieldControls(readText) {
+  const { spec, registry } = FIELD_CONTROL_SOURCES
+  const line = (readText(spec) ?? '').match(/^> Family 4 .*?owner。([A-Za-z /]+?) 等皆消費 `fieldWrapperStyles`/m)
+  let have
+  try { have = JSON.parse(readText(registry))?.spacing?.canonical_micro_geometry?.field_control_elements } catch {}
+  if (!line || !Array.isArray(have)) return { ok: false, problems: [`INSTRUMENT-FAIL 讀不到 ${line ? `${registry} 的 field_control_elements` : `${spec} 開頭列輸入元件的那一句`}`] }
+  const want = line[1].split('/').map((n) => n.trim())
+  const got = have.filter((n) => /^[A-Z]/.test(n) && n !== 'Field')
+  const problems = [
+    ...want.filter((n) => !got.includes(n)).map((n) => `輸入元件 ${n} 在 ${spec} 有、${registry} 的 field_control_elements 沒有 —— 產品照規則 5 並排它會被擋,補上`),
+    ...got.filter((n) => !want.includes(n)).map((n) => `輸入元件 ${n} 在 ${registry} 有、${spec} 開頭那一句沒有 —— 正本是規格,先改規格或拿掉`),
+  ]
   return { ok: problems.length === 0, problems, want }
 }
 
@@ -354,8 +393,13 @@ function selftest() {
   const avLs = ':root { --item-gap-label-desc-reading: 2px; --item-gap-label-desc-reading-lg: 2px; --item-gap-label-desc-scanning: 2px; --item-gap-label-desc-scanning-lg: 2px; }\n'
   const avUi = ':root { --field-height-sm: 1.75rem; --field-height-md: 2rem; --field-height-lg: 2.25rem; }\n[data-density="lg"] { --field-height-sm: 2rem; }\n'
   const avTb = 'export const AVATAR_SIZE = {\n  inline: { sm: 20, md: 24, lg: 24 },\n  block:  { sm: 32, md: 32, lg: 40 },\n  blockReading: { sm: 36, md: 40, lg: 44 },\n} as const\n'
-  const avFiles = (o = {}) => { const f = { [AVATAR_TABLE_SOURCES.typography]: avTy, [AVATAR_TABLE_SOURCES.layoutSpace]: avLs, [AVATAR_TABLE_SOURCES.uiSize]: avUi, [AVATAR_TABLE_SOURCES.table]: avTb, ...o }; return (k) => f[k] ?? null }
+  const prefixRule = (reading = 44) => JSON.stringify({ spacing: { canonical_micro_geometry: { spec_registered_patterns: [
+    { id: 'large-prefix-row', prefix_above: { scanning: 35.8, 'scanning-lg': 41, reading, 'reading-lg': 47, 'body-caption': 38.6 } },
+  ] } } })
+  const avFiles = (o = {}) => { const f = { [AVATAR_TABLE_SOURCES.registry]: prefixRule(), [AVATAR_TABLE_SOURCES.typography]: avTy, [AVATAR_TABLE_SOURCES.layoutSpace]: avLs, [AVATAR_TABLE_SOURCES.uiSize]: avUi, [AVATAR_TABLE_SOURCES.table]: avTb, ...o }; return (k) => f[k] ?? null }
   const avCases = [
+    ['注入:出貨 hook 的閱讀兩行字高少 1px → 紅', avFiles({ [AVATAR_TABLE_SOURCES.registry]: prefixRule(43) }), false],
+    ['注入:出貨 hook 沒有前綴登記 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.registry]: '{}' }), false],
     ['大頭像表:現行六格 = token 重算(32/32/40、36/40/44)→ 綠', avFiles(), true],
     ['注入:閱讀 md 改成 44(上下兩列頭像只隔 11)→ 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 40, lg: 44', 'md: 44, lg: 44') }), false],
     ['注入:快速找 lg 改成 36 → 紅', avFiles({ [AVATAR_TABLE_SOURCES.table]: avTb.replace('md: 32, lg: 40', 'md: 32, lg: 36') }), false],
@@ -366,6 +410,20 @@ function selftest() {
   ]
   for (const [name, read, expectGreen] of avCases) {
     const r = judgeAvatarTable(read)
+    const pass = r.ok === expectGreen
+    console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
+    if (!pass) ok = false
+  }
+  const fcSpec = (names = 'Input / Select') => `> Family 4 (Field Control Layout) SSOT owner。${names} 等皆消費 \`fieldWrapperStyles\` / 其他`
+  const fcReg = (...names) => JSON.stringify({ spacing: { canonical_micro_geometry: { field_control_elements: ['Field', ...names, 'input'] } } })
+  const fcRead = (spec, registry) => (k) => ({ [FIELD_CONTROL_SOURCES.spec]: spec, [FIELD_CONTROL_SOURCES.registry]: registry })[k] ?? null
+  for (const [name, read, expectGreen] of [
+    ['輸入元件名單:兩邊一樣 → 綠', fcRead(fcSpec(), fcReg('Select', 'Input')), true],
+    ['注入:規格多一個、名單沒跟 → 紅', fcRead(fcSpec('Input / Select / TimePicker'), fcReg('Input', 'Select')), false],
+    ['注入:名單多一個規格沒有的 → 紅', fcRead(fcSpec(), fcReg('Input', 'Select', 'Slider')), false],
+    ['注入:規格那一句改寫(讀不到)→ 紅(儀器失效)', fcRead('> 其他寫法', fcReg('Input', 'Select')), false],
+  ]) {
+    const r = judgeFieldControls(read)
     const pass = r.ok === expectGreen
     console.log(`${pass ? '✓' : '✗'} selftest ${name}${pass ? '' : ` —— 實得 ${r.ok ? '綠' : '紅'}:${r.problems.join(' / ')}`}`)
     if (!pass) ok = false
@@ -414,7 +472,9 @@ if (isDirectRun(import.meta.url)) {
   for (const t of CSS_TWINS) console.log(`  ${t.cssVar}(${t.css})每一份宣告 ↔ 彼此`)
   for (const t of RULE_TWINS) console.log(`  ${t.selector} { ${t.prop} }(${t.css})↔ ${t.tsConst}(${t.ts})`)
   if (ra.want) console.log(`  大頭像表(${AVATAR_TABLE_SOURCES.table} AVATAR_SIZE.block / .blockReading)↔ token 重算 快速找 ${Object.values(ra.want.scanning).join('/')}、閱讀 ${Object.values(ra.want.reading).join('/')}`)
-  const problems = [...r.problems, ...rc.problems, ...rr.problems, ...ra.problems]
+  const rf = judgeFieldControls(read)
+  if (rf.want) console.log(`  DS 輸入元件名單(${FIELD_CONTROL_SOURCES.registry} field_control_elements)↔ ${FIELD_CONTROL_SOURCES.spec} 開頭 ${rf.want.length} 個`)
+  const problems = [...r.problems, ...rc.problems, ...rr.problems, ...ra.problems, ...rf.problems]
   if (problems.length) { for (const m of problems) console.error(`✗ token-twin | ${m}`); process.exit(1) }
-  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等;大頭像表 = token 重算)`)
+  console.log(`✅ token-twin PASS(${TWIN_PAIRS.length} 對 CSS / JS 雙生 token 相等;${CSS_TWINS.length} 組同檔 CSS 雙份一字不差;${RULE_TWINS.length} 組選擇器宣告 ↔ 程式常數相等;大頭像表 = token 重算;DS 輸入元件名單 = 規格)`)
 }

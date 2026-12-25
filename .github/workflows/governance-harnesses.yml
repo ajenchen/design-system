@@ -1,8 +1,5 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」
 name: Governance harnesses(nightly)
 
 # The full 13-domain governance harness suite is deliberately kept out of the
@@ -15,7 +12,7 @@ name: Governance harnesses(nightly)
 #
 # One job per part (2026-12-03, BL-055): each pairedMeta lane
 # (infra/governance/providers/harness-source-inventory.json pairedMeta.lanes) is its own job, and every
-# other registered harness command runs in one more job (part "non-meta"). The parts are defined only by
+# other registered harness command runs in two more jobs (parts "non-meta" and "non-meta-2"). The parts are defined only by
 # harnessExecutionParts() in infra/governance/lib/harness-runner.mjs; the matrix below must list exactly
 # those parts, and each job deadline must cover the part's outer deadlines (sum of its commands'
 # registry timeouts) plus a 15-minute setup reserve and stay <= 360.
@@ -27,12 +24,23 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"governance-harnesses-run"}(只要 contents 寫入權)。
+  # 分支上 push 的 run 不算進 release:status 的「連續幾次排程沒綠」;合併後 repository_dispatch 在 main 上跑的照算(BL-746)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-governance-harnesses.json]
+  repository_dispatch:
+    types: [governance-harnesses-run]
 
 permissions:
   contents: read
 
+# 排程與 dispatch 共用一組(一次只跑一輪);分支 push 每條分支自成一組 —— 不跟 main 的排程搶同一組(否則分支的請求要排在
+# main 那一輪後面、一等數小時),同一條分支連推兩次時後一次排在前一次後面、不取消執行中的那一輪(cancel-in-progress: false)。
 concurrency:
-  group: ${{ github.repository }}-governance-harnesses
+  group: ${{ github.event_name == 'push' && format('governance-harnesses-push-{0}', github.ref) || format('{0}-governance-harnesses', github.repository) }}
   cancel-in-progress: false
 
 # 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot;同 ci.yml 檔頭 defaults,
@@ -44,8 +52,41 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-governance-harnesses.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow governance-harnesses.yml --github-output "$GITHUB_OUTPUT"
+
   all-harness:
     name: All-Harness(${{ matrix.part }})
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
@@ -54,16 +95,46 @@ jobs:
         include:
           # 每段 = lane 預算(harness-source-inventory.json totalTimeoutMs)+ 1 分外層 + 15 分 setup;judgeNightlyHarnessMatrix 驗。
           # 2026-12-06(BL-055 夜間第一次讀回):browser-4 原 140 < 145(lane 129 + 1 + 15);lane 預算改照實測單支預算的和重算。
-          - { part: browser-1, timeout: 171 }
-          - { part: browser-2, timeout: 172 }
-          - { part: browser-3, timeout: 174 }
-          - { part: browser-4, timeout: 174 }
-          - { part: browser-5, timeout: 167 }
-          - { part: browser-6, timeout: 177 }
-          - { part: core, timeout: 109 }
-          - { part: non-meta, timeout: 226 }
+          # 2026-12-19(0.1.0-beta.168 sched 包修正輪必修 2):⏱ 的幾支與用到單支預算八成以上的幾支,單支預算照分支請求 run 50465234538 實測 × 1.5 重訂
+          #(harness-source-inventory.json;browser-1 的表格基準閘在分支請求要比完整一份參考建置,先給 60 分量),lane 與這裡跟著改。
+          # 2026-12-22:四支單獨重跑全綠但超過或貼著單支預算,照「實測與逾時當時的預算取大 × 1.5」重訂:焦點契約 32m12s → 49 分、浮層擺放 8m29s → 13、
+          # 浮層標題區 7m21s → 12、列尾第一行 8m32s(先前逾時 9 分)→ 14;browser-1、browser-3 的 lane 與這裡跟著改。
+          # 2026-12-23:照成員預算的和補齊:browser-1 lane 246 分(257 → 262)、browser-6 多一支浮層捲動的對照組(BL-895)lane 166 分(177 → 182)。
+          # 2026-12-23:夜間 run 51288848499 讀回,用到單支預算八成以上的四支照實測 × 1.5 重訂:在浮層上捲動 385 秒(先前 5 分逾時)→ 10 分、
+          # 表格多畫列 275 秒 → 7、浮層標題區 593 秒 → 15、表格點外面 157 秒 → 4;browser-1、browser-3 的 lane 與這裡跟著改。
+          # 2026-12-24:core 循序 54–69 分、其餘那一段 38–55 分(run 51338803769、51499207979),各拆成平行的幾段,一支都不少:core 拆出最慢的六支
+          # (core-2 兩支、core-3 四支),照那兩輪的用時每段約 15–22 分;其餘拆出 hook 整包與產品 repo 建置兩個 suite(non-meta-2),每段約 17–26 分。
+          # 同一次讀回,用到單支預算九成以上的三支照實測 × 1.5 重訂,原因各不同:巢狀收合 706 → 1041 秒(對照組多了八個)→ 27 分;產品 repo 無障礙 429 → 503 秒
+          #(檔案沒改,那一輪的機器整體慢 1.26 倍)→ 13 分;表格標題列同步捲動 598 秒(第一次進夜間,先前沒量過,用的是預設 10 分)→ 15 分。
+          # core-2、core-3、browser-3 的 lane 與這裡跟著改。
+          # 2026-12-24(同日):瀏覽器六段各 33–87 分(run 51499207979),是推出最後版本後最久的等待。照那一輪每支的用時搬出最重的 21 支,拆成 13 段:
+          # 測試本身每段約 28–35 分,加準備 5 分,跟 PR 檢查一輪(約 40 分)差不多。119 支還是 119 支,單支上限沒有動;每段時限 = 新成員的單支預算加起來。
+          # 2026-12-24(夜間 run 51604487385 與前三輪讀回):用到單支上限八成以上、之後也沒有改快的三支,照實測 × 1.5 重訂。表單驗證契約的第 0 片逾時
+          # 20 分:同一個 commit 在分支請求上這一片 1,164 秒,夜間前面還先跑一趟判定(約 105 秒),合計 1,269 秒 → 32 分;出錯欄位的外框 596 秒 → 15 分;
+          # 表格點外面 199 秒 → 5 分。browser-11、browser-5、core-3 的 lane 與這裡跟著改。
+          # 2026-12-25(夜間 run 51782991888):browser-10 的工具列與批次操作列兩支檢查共用 16 分預算,後面那支跑不完被停。批次操作列拆成自己一支(15 分);
+          # 它一趟約 70 秒、共 36 趟,改成八個瀏覽器同時跑後本機 738 → 362 秒(對照組那一趟),夜間另跑一趟判定約 72 秒。browser-10 的 lane 與這裡跟著改。
+          # 2026-12-25:表格點外面列與突變加到二十幾趟,跑滿 5 分被停;改成同時開幾個瀏覽器後本機 259 秒(對照組那一趟)→ 10 分。core-3 的 lane 與這裡跟著改。
+          - { part: browser-1, timeout: 126 }
+          - { part: browser-2, timeout: 137 }
+          - { part: browser-3, timeout: 135 }
+          - { part: browser-4, timeout: 127 }
+          - { part: browser-5, timeout: 123 }
+          - { part: browser-6, timeout: 143 }
+          - { part: browser-7, timeout: 100 }
+          - { part: browser-8, timeout: 87 }
+          - { part: browser-9, timeout: 84 }
+          - { part: browser-10, timeout: 98 }
+          - { part: browser-11, timeout: 88 }
+          - { part: browser-12, timeout: 77 }
+          - { part: browser-13, timeout: 77 }
+          - { part: core, timeout: 56 }
+          - { part: core-2, timeout: 55 }
+          - { part: core-3, timeout: 81 }
+          - { part: non-meta, timeout: 159 }
+          - { part: non-meta-2, timeout: 77 }
     steps:
-      - name: Checkout protected main
+      - name: Checkout the triggering commit(排程 / 手動 / repository_dispatch = main;分支請求 = 推上去的那個 commit)
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -75,11 +146,27 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
+      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;分支 push 只有那條分支是本機分支,
+      # main 只在 origin/main。gate meta-test 的快照用 git clone --local(scripts/lib/disposable-repository-snapshot.mjs),只帶得走本機分支 ——
+      # 快照裡沒有 main / origin/main,要跟 main 比的閘(token-creation「新增」、visual-audit 預設 base 鏈、build-graph)在分支上一律儀器失效紅
+      #(第二輪 run 50446253409 core:test-token-creation-invariant「拿不到 origin/main 或 main」)。建一個指向 origin/main 的本機 main,快照裡就有
+      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準;排程 / 手動 / dispatch 不走這一步(本機 main 已經是被測的那個 commit)。
+      - name: Local main for branch requests(快照要帶得走 main 當比較基準)
+        if: ${{ github.event_name == 'push' }}
+        run: git branch --no-track main refs/remotes/origin/main
+
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
 
       - name: Build publishable libraries and declarations
         run: npm run build:lib
+
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
 
       - name: Provision lock-matched Playwright browsers
         run: npm run setup:playwright -- --with-deps
@@ -90,6 +177,30 @@ jobs:
       # of on an assertion. Must run after setup:dependencies (needs the lock-bound npm).
       - name: Provision the locked provider CLI toolchain
         run: npm run setup:provider-cli
+
+      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055):要跟「合併基底那一份建置」比的閘
+      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;分支請求有合併基底之後的提交,
+      # 沒有參考建置就 MISSING-BUILD(第三輪 run 50453773693 browser-1)—— 那支閘寫明不准略過,所以補前置:照 ci.yml
+      #「Build the reference (main) Storybook」同一套在合併基底建一份,run-gate-meta-tests.mjs bringReferenceBuild 在 lane 建完候選後帶進快照。
+      # 只在 lane-build 的 browser 段建(其他段沒有 storybook);排程 / 手動 / dispatch 不走這一步。
+      - name: Reference Storybook at the merge base(分支請求才建)
+        if: ${{ github.event_name == 'push' && startsWith(matrix.part, 'browser-') }}
+        run: |
+          set -euo pipefail
+          REF_SHA="$(git merge-base HEAD origin/main)"
+          echo "reference = merge base $REF_SHA"
+          git worktree add tmp/ref-src "$REF_SHA"
+          if cmp -s package-lock.json tmp/ref-src/package-lock.json; then
+            echo "reference lock == candidate lock → 共用已驗證的 node_modules"
+            ln -s "$PWD/node_modules" tmp/ref-src/node_modules
+          else
+            echo "reference lock != candidate lock → 用候選的治理程式對參考樹安裝(弱點只報告)"
+            node "$GITHUB_WORKSPACE/scripts/gates/static/setup-authority-governance.mjs" --dependencies-only --root=tmp/ref-src --vulnerability-policy=report-render-only-reference
+          fi
+          (cd tmp/ref-src && npm run build:lib && GITHUB_SHA="$REF_SHA" npm run build-storybook)
+          mv tmp/ref-src/storybook-static tmp/ref-storybook
+          [ -L tmp/ref-src/node_modules ] && rm tmp/ref-src/node_modules
+          git worktree remove --force tmp/ref-src
 
       - name: Run one part of the governance harness suite
         env:

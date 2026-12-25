@@ -1,10 +1,9 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @overlay-open-skip: 本檔為 usage-guidance(設計原則)story——每個 Rule 卡片以「關閉的 trigger 按鈕」並排比較 Popover / Dialog / DropdownMenu / Tooltip 何時用;全部 defaultOpen 會讓多個 portal 疊在一起、視覺全毀。overlay 開啟狀態的視覺覆蓋由 popover.stories.tsx(展示)+ popover.anatomy.stories.tsx(Inspector defaultOpen)負責。
-// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates —「進階篩選」直接消費 DataTableFilterPanel(放在 PopoverContent width="hug" p-0,同 DataTable 展示工具列的篩選鈕);components/Popover/popover.stories.tsx#OpenSnapshot —「依狀態篩選」就是展示那一份(stories-helpers/scene/status-filter-popover.tsx),「欄位顯示」的選項用同一種 Command 勾選清單(gutter="surface"、主體只撤左右內距)
+// @overlay-open-skip: 進階篩選與欄位顯示按下才開，展示層 popover.stories.tsx 的 OpenSnapshot 保留開啟狀態。
+// @story-baseline: components/DataTable/data-table.stories.tsx#FilterPanelStates — 進階篩選使用 DataTableFilterPanel。欄位顯示沿用 components/Popover/popover.stories.tsx#OpenSnapshot 的勾選列。
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { createDataTableColumnHelper } from '@/design-system/components/DataTable/data-table'
-import { Copy, Edit, Trash2, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import {
   Popover,
   PopoverTrigger,
@@ -14,37 +13,15 @@ import {
   PopoverFooter,
   PopoverTitle,
 } from './popover'
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogBody,
-  DialogFooter,
-  DialogClose,
-} from '@/design-system/components/Dialog/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { FieldLabel } from '@/design-system/components/Field/field'
 import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { DataTableFilterPanel, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import '@/design-system/components/DataTable/column-types' // ColumnMeta declaration merging(type / options / filterable)
 import { Button } from '@/design-system/components/Button/button'
-import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { StatusFilterPopover } from '@/design-system/stories-helpers/scene/status-filter-popover'
+import { DocText, TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/Popover/設計原則',
   parameters: { layout: 'padded' },
-  // 範例按鈕都要能動(登記簿 A16);確認框的「永久刪除」做完跳 Toast。Toaster 放 story 外層(同 toast.principles.stories.tsx)
-  decorators: [(Story) => (<><Story /><Toaster /></>)],
 }
 export default meta
 type Story = StoryObj
@@ -55,7 +32,7 @@ const TutorialRule = createTutorialRule({ examples: true, layout: 'wrap' })
 /**
  * 進階篩選 = DS 的進階篩選面板(DataTableFilterPanel;data-table.spec.md「L4:Advanced Filter」):條件列是「一串同樣的條目」、
  * 「加篩選」那一排算最後一筆,頂 = 筆與筆之間 = 底(layoutSpace.spec.md 規則 2「一串同樣的條目」,user 2026-11-14 原話在該段)。
- * 2026-11-28 前這裡手寫勾選群組 + 清除 / 套用 footer,沒消費 DS 元件(story-rules.md「Production-grade composition fidelity」),
+ * 2026-11-28 前這裡手寫勾選群組 + 清除 / 套用 footer,沒消費 DS 元件(story-rules.md「整頁情境」),
  * 2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(user 2026-11-28:「進階篩選,欄位顯示早就定好了…」)。
  */
 type TaskRow = { status: string; assignee: string; dueDate: string }
@@ -95,7 +72,7 @@ const COLUMN_OPTIONS = ['狀態', '負責人', '到期日'] as const
 const COLUMN_DEFAULTS: string[] = ['狀態', '負責人']
 
 /**
- * 「欄位顯示」浮層:重設 = 回到預設欄位、套用 = 收起(2026-10-28 前兩顆都沒有作用)。
+ * 「欄位顯示」只在按下「套用」時保留這次的勾選。
  * 選項 = DS 自帶上下內距的清單(Command 勾選列,同 Popover 展示「篩選面板」):清單外框自己帶 data-layout-region="unbounded",
  * 主體頂 / 底由容器自判 = 0(layoutSpace.spec.md 規則 2 開頭、規則 4 表「unbounded region → 0」);主體只撤左右內距(列的左右由 gutter="surface" 給 loose)。
  * 2026-11-28 前手寫勾選群組,2026-11-27 留白改版時被當成一般元素 + footer、底被改成 48(同上方進階篩選)。
@@ -105,9 +82,13 @@ const COLUMN_DEFAULTS: string[] = ['狀態', '負責人']
  */
 function ColumnVisibilityPopover() {
   const [open, setOpen] = useState(false)
-  const [columns, setColumns] = useState<string[]>(COLUMN_DEFAULTS)
+  const [applied, setApplied] = useState<string[]>(COLUMN_DEFAULTS)
+  const [columns, setColumns] = useState<string[]>(applied)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => {
+      if (next) setColumns(applied)
+      setOpen(next)
+    }}>
       <PopoverTrigger asChild>
         <Button variant="tertiary">欄位顯示</Button>
       </PopoverTrigger>
@@ -129,7 +110,7 @@ function ColumnVisibilityPopover() {
         {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
         <PopoverFooter className="justify-between">
           <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
-          <Button variant="primary" size="sm" onClick={() => setOpen(false)}>套用</Button>
+          <Button variant="primary" size="sm" onClick={() => { setApplied(columns); setOpen(false) }}>套用</Button>
         </PopoverFooter>
       </PopoverContent>
     </Popover>
@@ -140,7 +121,7 @@ function ColumnVisibilityPopover() {
 
 // ── WhenToUse — 何時使用 Popover ──────────────────────
 
-// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親(Polaris/Material/Ant 共識)
+// ── UsageGuidance — 整合何時用 / 何時不用 / vs 近親
 // 合併自舊 WhenToUse / VsDialogRule / VsDropdownMenuRule / VsTooltipRule(2026-04-26 v3 canonical)
 
 export const UsageGuidance: Story = {
@@ -148,150 +129,47 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>點擊打開、不擋住背景的輕量浮層:篩選面板、日期選擇展開、小型設定面板;裡面可以放按鈕、輸入框、勾選群組。使用者可以不理它、繼續主流程。</p>
-        <TutorialList>
-          <li><StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink></li>
-        </TutorialList>
-        <TutorialRule
-          title="Popover — non-modal 輕量浮層,使用者可 ignore 繼續主流程"
-          note="篩選 / 設定 / 快速切換等補充 UI。背景仍可 scroll、可 click,使用者不需要「處理完」才能繼續工作。典型案例:Jira filter panel、Linear view settings、GitHub file tree 的 branch switcher"
-        >
-          {/* 篩選浮層的唯一一份內容(stories-helpers/scene/status-filter-popover.tsx,同展示「篩選面板」);2026-11-29 前這裡用勾選群組另抄一份(待辦 BL-030) */}
-          <StatusFilterPopover />
-          <ExampleCaption>↑ 篩選條件是輔助工具,使用者可選擇不用;不該阻斷背景的列表互動</ExampleCaption>
+        <DocText>多個條件要一起生效，用<StoryLink kind="Design System/Components/Popover/展示" name="篩選面板">篩選面板</StoryLink>。按「套用」才更新，直接關閉則保留原條件。</DocText>
+        <TutorialRule title="條件需要多種控制項" note="即使每次修改都立即生效，若要組合欄位、運算條件與輸入值，仍需要面板。">
+          <AdvancedFilterPopover />
         </TutorialRule>
+        <DocText>勾了就生效時不放「套用」。表格的<StoryLink kind="Design System/Components/DataTable/展示" name="欄位顯示面板 — 各種狀態">欄位顯示</StoryLink>還能拖曳排序，所以用面板。只有幾個勾選框時，改用 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選項</StoryLink>。</DocText>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 把 Popover 當 DropdownMenu 用"
-          note="一排 MenuItem 塞進 Popover 會失去 menu 語意(鍵盤導覽不完整、role='menu' 缺失、screen reader 不知道這是選單)"
-        >
-          <ExampleCaption warn>一排可點選動作應該用 DropdownMenu;Popover 的內容應該是自由組合不只單一 list</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 把 Popover 當 Tooltip 用"
-          note="Popover 必須 click 觸發,「滑到 icon 上看說明」的場景用 Popover 使用者得先點一下才看得到,體驗變重"
-        >
-          <ExampleCaption warn>純文字提示應該 hover 就出現 → 用 Tooltip(不要用 Popover)</ExampleCaption>
-        </TutorialRule>
         <TutorialList>
-          <li>滑過就出現(不是點擊)→ HoverCard</li>
-          <li>選值的下拉 → Select / Combobox:不要自己用 Popover 加清單拼</li>
+          <li>滑過就能讀到的一句補充說明用 Tooltip，人員名片用 <StoryLink kind="Design System/Components/ProfileCard/展示" name="懸停展開 ProfileCard">ProfileCard</StoryLink>，連結或文件的預覽用 HoverCard。</li>
+          <li>表單欄位只需要選值時，用 Select 或 Combobox。</li>
+          <li>面板裡還要再開一層才放得下時，改用 Dialog 或 Sheet。</li>
         </TutorialList>
       </UsageSection>
 
       <UsageSection kind="siblings">
-        <TutorialRule
-          title="Dialog — modal 阻斷背景,使用者必須處理才能繼續"
-          note="建立 / 編輯表單、破壞性確認、重要決策。Overlay 強制聚焦,使用者完成或取消才回到主頁。典型案例:Stripe 建立付款方式、Notion 永久刪除頁面確認、Linear 建立 issue form"
-        >
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>
-            </DialogTrigger>
-            <DialogContent height="hug" width="sm">
-              <DialogHeader>
-                <DialogTitle>是否永久刪除專案</DialogTitle>
-              </DialogHeader>
-              <DialogBody>
-                <p className="text-body">此動作無法復原,所有相關任務、評論、附件都會一併刪除。</p>
-              </DialogBody>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="tertiary">取消</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button variant="primary" danger onClick={() => toast({ variant: 'success', title: '專案已永久刪除' })}>永久刪除</Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-          <ExampleCaption>↑ 要回到頁面得先處理這個框(點遮罩 / Esc 等於返回)</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="判準 — 問「使用者可以 ignore 這個浮層、繼續用主介面嗎?」"
-          note="可以 ignore → Popover(filter / settings / quick switch)。不能 ignore,必須完成或取消才能繼續 → Dialog(confirm / 表單 wizard / 破壞性動作)"
-        >
-          <ExampleCaption>Popover:filter 面板、Linear priority picker、Notion 字體設定</ExampleCaption>
-          <ExampleCaption>Dialog:建立 project、刪除確認、付款資訊輸入、多步驟 wizard</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="DropdownMenu — 固定結構的操作選單(一排 item list)"
-          note="語意是「從清單中選一個動作」。鍵盤可上下導覽、Enter 觸發,MenuItem 結構統一。典型案例:Gmail 右鍵選單、Figma layer context menu、GitHub 檔案的 ⋯ 選單"
-        >
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="tertiary" endIcon={ChevronDown}>檔案操作</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem startIcon={Copy}>複製連結</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Edit}>重新命名</DropdownMenuItem>
-              <DropdownMenuItem startIcon={Trash2}>刪除</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <ExampleCaption>↑ 一排可點選的動作 → DropdownMenu,MenuItem 結構鍵盤可直接上下選</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Popover — 自由組合的 UI 面板(多欄、輸入、圖表皆可)"
-          note="語意是「這裡給我一塊可組自訂內容的浮層」。內容完全由 consumer 決定,可放輸入框、多個 section、圖表。典型案例:Jira advanced filter、Notion 屬性編輯、Linear date range picker"
-        >
-          <AdvancedFilterPopover />
-          <ExampleCaption>↑ 多種控制元件並存(欄位 / 條件 / 值的下拉 + 加篩選)→ Popover</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Tooltip — hover 觸發,純文字輔助說明"
-          note="解釋 icon 按鈕含義、欄位說明、快捷鍵提示。使用者 hover 看到、移開就消失,內容不可互動。典型案例:Figma toolbar icon tooltip、Slack 按鈕功能提示、Gmail 的快捷鍵說明"
-        >
-          <FieldLabel info="此欄位只接受英文與數字">專案代碼</FieldLabel>{/* 只給資訊的 ⓘ 用 FieldLabel info(內部就是 Tooltip;平常淡、滑過深一階、一般箭頭),不用 Button:Button 會帶按鈕底色與手形,iconOnly 還會自己再掛一層提示 → 同時浮出兩個 */}
-          <ExampleCaption>↑ 純文字輔助 → Tooltip(hover 觸發,移開消失)</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="Popover — click 觸發,互動式內容面板"
-          note="浮層內可放按鈕、輸入、選擇。使用者點擊才出現,點外部 / Esc 才關閉。典型案例:Linear priority picker、Jira filter panel、Notion 頁面設定"
-        >
-          {/* 2026-11-29 前這裡另放一個「篩選」浮層(勾選群組),與上方「何時用」的篩選浮層只差內容,不教新東西 → 拿掉,指回上方 */}
-          <ExampleCaption>需要互動 → Popover(click 觸發,內容可點擊);範例見本頁「何時用」的依狀態篩選</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 把 Tooltip 當 Popover 用"
-          note="Tooltip 在 hover 離開時就消失,使用者無法把滑鼠移到浮層上點按鈕。放互動元素會失效"
-        >
-          <ExampleCaption warn>浮層裡要放按鈕 / checkbox / link → 必須 Popover 或 HoverCard(不是 Tooltip)</ExampleCaption>
-        </TutorialRule>
+        <TutorialList>
+          <li>面板不遮住背景，點到旁邊就收起。必須先<StoryLink kind="Design System/Components/Dialog/展示" name="危險操作">確認刪除</StoryLink>或取消才能繼續時，用 Dialog，背景會被遮罩擋住。</li>
+          <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">選一個動作立即執行</StoryLink>，用 DropdownMenu。選項清單還需要搜尋或底部按鈕時，用 SelectMenu。</li>
+        </TutorialList>
       </UsageSection>
     </TutorialPage>
   ),
 }
 
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs(「欄位顯示」面板);讀者看「使用指引」。
 export const VisualAlignmentRule: Story = {
-  name: '視覺對齊 Dialog（浮層視覺語言共用）',
+  name: '和對話框比較遮罩與間距',
+  tags: ['test-only'],
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Popover 與 Dialog 共用 overlay-surface 視覺語言"
-        note="bg-surface-raised / border-border / rounded-lg / elevation-200 完全一致 —— Dialog 用的就是同一套外框,標題列 / 底部列的內距也來自同一份 overlay-surface pattern 主檔。Body 的上下由容器看第一個 / 最後一個東西自己給(layoutSpace.spec.md 規則 2 / 規則 4「容器自己判」)—— 這則的主體是自帶上下內距的清單:主體上下 0(容器自判)、左右 0(範例寫 !px-0,清單列自帶左右內距),清單外層自帶上下 8;主體最後換成一般元素、後面又接 footer 時底 = 48。差異:(1) Popover 是 non-modal 無 overlay 遮罩,(2) Popover 鎖 layout-space=md(header 精簡);Dialog 不鎖 layout-space,全繼承 page(md page → 16 / lg page → 24)。控件大小(ui-size):Popover 跟觸發點那一區、Dialog 跟整頁"
+        title="先看浮層開啟後，還能不能操作背景"
+        note={<>「欄位顯示」在按鈕旁展開，不加遮罩。<StoryLink kind="Design System/Components/Dialog/展示" name="基本">Dialog</StoryLink> 共用同一套外框、圓角和陰影，另加遮罩隔開背景。</>}
       >
-        <ExampleGroup align="start">
-          <ColumnVisibilityPopover />
-          <ExampleCaption>↑ 「欄位顯示」這種點開就改、改完就收的快捷設定用 Popover(non-modal 輕量浮層)</ExampleCaption>
-        </ExampleGroup>
-        <ExampleCaption>Dialog 的外框長相見 <StoryLink kind="Design System/Components/Dialog/展示" name="基本">Dialog 展示「基本」</StoryLink>:容器不同、外框視覺語言一致,consumer 從 Popover 換成 Dialog 不會產生視覺斷層</ExampleCaption>
+        <ColumnVisibilityPopover />
       </TutorialRule>
-
       <TutorialRule
-        title="為什麼 layout-space 鎖 md"
-        note="Popover 只鎖 layout-space=md(header / footer padding 永遠精簡),內部控件的 ui-size 跟觸發點那一區(對齊 trigger)。頁面 layout-space 大(lg)時,Popover 若 header / footer 跟著放大會失去「輕量補充 UI」的定位 — 使用者會誤以為是主 modal。鎖 layout-space=md 讓 Popover chrome 永遠比主頁面緊湊,保持「這是補充不是主流程」的視覺暗示"
-      >
-        <ExampleCaption>頁面 layout-space = lg,Popover header / footer 仍是 md(內部控件 ui-size 跟觸發點那一區)— 輕量感不被放大破壞</ExampleCaption>
-      </TutorialRule>
+        title="切換頁面密度，比較標題列與按鈕"
+        note="Popover 的版面間距固定為 md，控制項大小跟隨觸發點所在區域。Dialog 的間距和控制項大小都跟隨頁面。"
+      />
     </TutorialPage>
   ),
 }

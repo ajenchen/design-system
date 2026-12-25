@@ -49,7 +49,3 @@ export function resolveCategory(opts: { path: string; isInternal?: boolean }): C
   if (p.includes('/components/')) return 'component'
   return 'internal'
 }
-
-export function ruleFor(opts: { path: string; isInternal?: boolean }): CategoryRule {
-  return CATEGORY_MATRIX[resolveCategory(opts)]
-}

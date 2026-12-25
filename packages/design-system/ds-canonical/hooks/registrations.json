@@ -23,16 +23,6 @@
             "runtime": "bash",
             "outputMode": "blocking",
             "transcript": "stable-required"
-          },
-          {
-            "kind": "hook",
-            "hook": "check_codex_collab_5step.sh",
-            "runtime": "bash",
-            "outputMode": "governance-context-or-block",
-            "reviewSkill": "codex-collab",
-            "requires": [
-              "peer-review-binding"
-            ]
           }
         ]
       },
@@ -48,7 +38,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create",
+        "matcher": "mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|Artifact|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create|SendUserFile",
         "hooks": [
           {
             "kind": "hook",
@@ -59,18 +49,19 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "mcp__claude-code-remote__send_message",
         "hooks": [
           {
             "kind": "hook",
-            "hook": "check_codex_brief_invariants.sh",
+            "hook": "check_session_message_route.sh",
             "runtime": "bash",
-            "outputMode": "blocking",
-            "reviewSkill": "deep-audit-cross-codex",
-            "requires": [
-              "peer-cli"
-            ]
-          },
+            "outputMode": "blocking"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
           {
             "kind": "hook",
             "hook": "check_bash_command_shape.sh",
@@ -116,7 +107,8 @@
             "kind": "hook",
             "hook": "check_canonical_propagation.sh",
             "runtime": "bash",
-            "outputMode": "governance-context-or-block"
+            "outputMode": "governance-context-or-block",
+            "inputContract": "proposed-text-v1"
           },
           {
             "kind": "hook",
@@ -140,7 +132,8 @@
             "kind": "hook",
             "hook": "check_wrapper_primitive_schema_drift.sh",
             "runtime": "bash",
-            "outputMode": "governance-context-or-block"
+            "outputMode": "governance-context-or-block",
+            "inputContract": "proposed-text-v1"
           },
           {
             "kind": "hook",
@@ -152,7 +145,8 @@
             "kind": "hook",
             "hook": "check_datatable_invariants.sh",
             "runtime": "bash",
-            "outputMode": "governance-context"
+            "outputMode": "governance-context-or-block",
+            "inputContract": "proposed-text-v1"
           },
           {
             "kind": "hook",
@@ -228,6 +222,17 @@
             "runtime": "bash",
             "outputMode": "blocking",
             "transcript": "stable-required"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion|request_user_input|request_user_input_async|functions.request_user_input|functions.request_user_input_async",
+        "hooks": [
+          {
+            "kind": "hook",
+            "hook": "check_user_question.sh",
+            "runtime": "bash",
+            "outputMode": "blocking"
           }
         ]
       }
@@ -345,11 +350,7 @@
             "kind": "hook",
             "hook": "check_audit_post_report_validator.sh",
             "runtime": "bash",
-            "outputMode": "governance-context-or-block",
-            "reviewSkill": "deep-audit-cross-codex",
-            "requires": [
-              "peer-review-binding"
-            ]
+            "outputMode": "governance-context-or-block"
           },
           {
             "kind": "hook",

@@ -301,6 +301,7 @@
         "consumer-bootstrap-managed-repos-schema",
         "consumer-managed-repos-inventory",
         "managed-host-release-binding",
+        "exact-codemod-accounting",
         "exact-codemod-library",
         "exact-codemod-cli",
         "exact-safe-filesystem-library",
@@ -437,6 +438,7 @@
           "kind": "proves",
           "text": "The beta.84 package-shipped codemod changes only TypeScript AST bindings proven to originate from the design-system API, binds its exact parser and source inventory, is idempotent, and rejects ambiguity, dynamic field modes, DataTable meta.disabled, stale modes, links, lock contention, and partial publication.",
           "sourceIds": [
+            "exact-codemod-accounting",
             "exact-codemod-library",
             "exact-codemod-cli",
             "exact-safe-filesystem-library",
@@ -507,6 +509,7 @@
           "kind": "does-not-prove",
           "text": "The codemod does not infer semantic replacements for unresolved wrappers or DataTable meta.disabled, prove storage power-loss durability, or prove that an external consumer applied its reviewed proposal.",
           "sourceIds": [
+            "exact-codemod-accounting",
             "exact-codemod-library",
             "exact-codemod-cli",
             "design-system-package-contract"
@@ -1222,9 +1225,6 @@
         "provider-review-binding-library",
         "provider-compatibility-matrix",
         "provider-surface-certifications",
-        "deep-audit-model-evidence-plan",
-        "deep-audit-model-evidence-plan-schema",
-        "deep-audit-model-result-schema",
         "model-invocation-profiles",
         "model-invocation-profiles-schema",
         "review-capability-registry",
@@ -1236,8 +1236,6 @@
         "model-release-documentation-assertion-schema",
         "deep-audit-evidence-contract",
         "deep-audit-model-evidence-plan-library",
-        "component-dependency-source-inventory",
-        "component-claim-inventory",
         "model-release-registry-library",
         "exact-independent-review-skill",
         "exact-deep-audit-skill",
@@ -1308,13 +1306,8 @@
           "kind": "proves",
           "text": "The model-broker execution layer retired 2026-08-04: judgment and A1b model envelopes fail closed outright, broker or managed receipts are permanently rejected, and the waived self-review route (recorded waiver, self-attested coverage, visible unverifiedModelCoverage) is the only review path a deep-audit run can carry.",
           "sourceIds": [
-            "deep-audit-model-evidence-plan",
-            "deep-audit-model-evidence-plan-schema",
-            "deep-audit-model-result-schema",
             "deep-audit-evidence-contract",
-            "deep-audit-model-evidence-plan-library",
-            "component-dependency-source-inventory",
-            "component-claim-inventory"
+            "deep-audit-model-evidence-plan-library"
           ],
           "executionOwners": [
             {
@@ -1447,27 +1440,15 @@
         "exact-mirror-workflow",
         "exact-published-template-mirror-builder",
         "exact-template-package-lock-generator",
-        "exact-github-actions-artifact-identity-library",
-        "exact-mirror-run-artifact-identity",
         "exact-published-template-mirror-policy",
         "exact-product-template-scaffold-lock",
-        "exact-release-finalizer-mirror-handoff",
         "exact-mirror-evidence-verifier",
-        "exact-mirror-release-verifier",
         "exact-upgrade-provenance-verifier"
       ],
       "executedTestOwners": [
         {
           "kind": "test-path",
           "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
         },
         {
           "kind": "test-path",
@@ -1485,27 +1466,15 @@
             "exact-mirror-workflow",
             "exact-published-template-mirror-builder",
             "exact-template-package-lock-generator",
-            "exact-github-actions-artifact-identity-library",
-            "exact-mirror-run-artifact-identity",
             "exact-published-template-mirror-policy",
             "exact-product-template-scaffold-lock",
-            "exact-release-finalizer-mirror-handoff",
             "exact-mirror-evidence-verifier",
-            "exact-mirror-release-verifier",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
               "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
             },
             {
               "kind": "test-path",
@@ -1518,23 +1487,15 @@
           "entryId": "published-template-mirror",
           "domain": "mirror",
           "kind": "proves",
-          "text": "The fresh writer re-resolves the finalizer handoff and same-run artifact ID/digest before credentials; unregistered provider siblings, forged artifacts and stale release identities fail closed.",
+          "text": "Unregistered provider siblings, forged evidence and stale release identities fail closed.",
           "sourceIds": [
             "exact-mirror-workflow",
-            "exact-github-actions-artifact-identity-library",
-            "exact-mirror-run-artifact-identity",
-            "exact-release-finalizer-mirror-handoff",
-            "exact-mirror-evidence-verifier",
-            "exact-mirror-release-verifier"
+            "exact-mirror-evidence-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
               "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-mirror-run-artifact-identity.mjs"
             }
           ]
         },
@@ -1563,13 +1524,12 @@
           "kind": "does-not-prove",
           "text": "A local mirror fixture is an immutable GitHub Release.",
           "sourceIds": [
-            "exact-mirror-release-verifier",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
             {
               "kind": "test-path",
-              "path": "scripts/tests/tools/test-verify-mirror-release.mjs"
+              "path": "scripts/tests/tools/test-verify-mirror-evidence.mjs"
             }
           ]
         }
@@ -1580,11 +1540,8 @@
       "domain": "release",
       "authoritySourceIds": [
         "release-workflow",
-        "exact-github-actions-artifact-identity-library",
         "release-bom-contract",
         "release-sbom-normalizer",
-        "exact-release-finalizer-mirror-handoff",
-        "release-stage-run-identity",
         "exact-upgrade-provenance-verifier",
         "exact-candidate-dependency-installer"
       ],
@@ -1592,10 +1549,6 @@
         {
           "kind": "test-path",
           "path": "scripts/tests/test-release-bom.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
         },
         {
           "kind": "test-path",
@@ -1608,10 +1561,6 @@
         {
           "kind": "test-path",
           "path": "infra/governance/test/signed-release-tag.test.mjs"
-        },
-        {
-          "kind": "test-path",
-          "path": "scripts/tests/tools/test-check-src-republish.mjs"
         }
       ],
       "claims": [
@@ -1620,14 +1569,11 @@
           "entryId": "release-supply-chain",
           "domain": "release",
           "kind": "proves",
-          "text": "Release BOM, workflow identity and finalization receipts are closed and digest-bound.",
+          "text": "Release BOM and workflow identity are closed and digest-bound.",
           "sourceIds": [
             "release-workflow",
-            "exact-github-actions-artifact-identity-library",
             "release-bom-contract",
             "release-sbom-normalizer",
-            "exact-release-finalizer-mirror-handoff",
-            "release-stage-run-identity",
             "exact-upgrade-provenance-verifier",
             "exact-candidate-dependency-installer"
           ],
@@ -1635,10 +1581,6 @@
             {
               "kind": "test-path",
               "path": "scripts/tests/test-release-bom.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
             },
             {
               "kind": "test-path",
@@ -1651,10 +1593,6 @@
             {
               "kind": "test-path",
               "path": "infra/governance/test/signed-release-tag.test.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-check-src-republish.mjs"
             }
           ]
         },
@@ -1673,10 +1611,6 @@
             {
               "kind": "test-path",
               "path": "scripts/tests/gates/static/test-install-candidate-dependencies.mjs"
-            },
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-check-src-republish.mjs"
             }
           ]
         },
@@ -1688,14 +1622,9 @@
           "text": "npm packages, GitHub tags or immutable releases exist before live provider readback.",
           "sourceIds": [
             "release-workflow",
-            "exact-release-finalizer-mirror-handoff",
             "exact-upgrade-provenance-verifier"
           ],
           "executionOwners": [
-            {
-              "kind": "test-path",
-              "path": "scripts/tests/tools/test-release-finalizer-mirror-handoff.mjs"
-            },
             {
               "kind": "test-path",
               "path": "infra/governance/test/signed-release-tag.test.mjs"
@@ -1714,7 +1643,7 @@
           "executionOwners": [
             {
               "kind": "test-path",
-              "path": "scripts/tests/test-release-bom.mjs"
+              "path": "scripts/tests/test-workflow-security.mjs"
             }
           ]
         }
@@ -1928,9 +1857,6 @@
         "issuer-registry",
         "visual-baseline-review-policy",
         "provider-surface-certifications-schema",
-        "external-surface-import-receipt-schema",
-        "external-runtime-certification-proposal-schema",
-        "provider-review-capability-certification-proposal-schema",
         "provider-role-surface-policy-schema",
         "consumer-bootstrap-managed-repos-schema",
         "issuer-registry-schema",
@@ -2004,7 +1930,6 @@
             "model-invocation-profiles",
             "provider-runtime-conformance-profile",
             "provider-surface-certifications-schema",
-            "external-surface-import-receipt-schema",
             "exact-runtime-conformance-evidence-schema",
             "provider-runtime-conformance-profile-schema",
             "exact-external-surface-evidence-schema"
@@ -2042,8 +1967,6 @@
             "exact-runtime-certification-library",
             "exact-runtime-promotion-cli",
             "issuer-registry",
-            "external-runtime-certification-proposal-schema",
-            "provider-review-capability-certification-proposal-schema",
             "issuer-registry-schema"
           ],
           "executionOwners": [

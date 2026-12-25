@@ -1,31 +1,47 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」 sha:6f909bfc3d2c
- * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」 sha:bbada863d381
- * @implements-reviewed 2026-12-08: 規格只在第 2、3、4 列的成員加「components/AppShell/_mask-paint-probe.tsx」,第 2、3 列說明各補「遮罩挖洞探針裡的入口鈕複製品」「遮罩挖洞探針裡舞台那段遮罩的複製品」,第 4 列說明末補「逐字重現這一組的 DOM 與層級」與拿掉時機(test-only 探針,BL-215);值、順序、規則一字未改,本閘判定不用改(新列成員的對照 = 本閘現況:登記前 S1 未登記 4 處紅、登記後綠)
- * @implements-reviewed 2026-12-09: 規格拿掉第 2、3、4 列的成員「components/AppShell/_mask-paint-probe.tsx」與 2026-12-08 為它補的三句說明(BL-215 定修法、探針拿掉),三列回到加探針之前的原文;值、順序、規則一字未改,本閘判定不用改
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「拖曳元件放在 Dialog / Sheet / FileViewer / Popover / AI agent 浮層裡也跟整頁比、在 Tooltip 與 Toast 之上,不被那一層裁切」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「元件不直接寫 `<DragOverlay>`(閘 S6)」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「全 DS **唯一一張**層級表(SSOT):`packages/design-system/src/` 裡每一處 `z-*` utility、`zIndex`、`z-index` 都登記在這裡」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列的**數字**值 ≤ 20(變數值見下兩條);全域列逐列遞增、每列一個值。」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「局部列用**變數**(值由項目數決定、沒有上限)時,那一列必須自成疊放脈絡(`isolate`)把它圈住」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「與 Toast 重疊時,提示在上、整塊看得到」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「**畫在遮罩上面的就能操作,遮罩底下的不能**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer 的一般 modal)開著時,擋外部指標的是遮罩本身 —— 遮罩底下的(頁面內容、第 1–6 列)點不到、滑過沒有反應;畫在遮罩上面的 DS 元素(Toast、Tooltip、從 modal 裡開的浮層)照常可點、可滑過(Toast 滑過暫停倒數),按它們也不算「點外面」、不關 modal。」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「**畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「- **畫在遮罩上面的照常可操作**(2026-12-16 修正,BL-481;Sheet、FileViewer 同一條):Dialog 開著時遮罩底下的點不到,畫在遮罩上面的 Toast 照常可點、可滑過,按它不算點外面、不關 Dialog;改動前 Radix 把整頁設成點不到,Toast 跟著點不到 = 漂移。」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#疊放順序 「ScrollArea 與 AppShell 主內容區**不圈住**捲動內容:放在裡面的全螢幕層(`fixed`)要蓋得過右側面板與 AI 入口鈕」
  * @gate-contract
  *   保證: 全 DS 只有一張疊放順序表(tokens/elevation/elevation.spec.md「疊放順序」),而且程式與它一致、真的照它疊:
  *        S(靜態)packages/design-system/src 每一處 z 值都登記在表上(值 + 成員檔)—— `z-*` utility、`zIndex` 物件鍵 / 簡寫 / JSX 屬性、
  *          `style.zIndex =`、`setProperty('z-index', …)`、字串與樣板裡的 CSS `z-index:`、沒寫 `zIndex` 的 `<DragOverlay>`(= 從已安裝的
  *          @dnd-kit/core 讀到的預設值);表上每個成員、每個值都還有人在用(不過期);全域列逐列遞增、每列一個值;局部列的數字 ≤ 20 且低於
  *          最低的全域列,局部列的非數字值只能是 CONTAINED_LOCAL 裡的(D 量過的變數,或已知有界的運算式);拖曳影像 > Tooltip > Toast > 第 3–7 列
- *         (表上的值;拖曳影像就地渲染、只在頁面層跟整頁比,條件寫在表的第 10 列);並存 modal < AI agent 浮層遮罩 < AI agent 浮層(BL-218)。
+ *         (表上的值);並存 modal < AI agent 浮層遮罩 < AI agent 浮層(BL-218);
+ *          S6 `<DragOverlay>` 只寫在 lib/drag-overlay-portal.tsx(它經 portal 掛到 body,表的第 10 列;2026-12-20 BL-023)—— 元件直接寫一個 = 那份拖影又回到就地渲染。
  *        R(真建置)A 入口鈕的提示「問我或推走我」與 Toast 重疊時整塊看得到(提示內多點 elementFromPoint 全命中提示);
  *          B Dialog 裡的提示「關閉」疊在 Toast 上;C Toast 蓋在一般 Dialog 的遮罩與本體(z-50)、AI agent 浮層(z-[45])之上;
  *          D 每一顆用變數疊放的頭像 / Tag(值 = 項目數 + 1,沒有上限),所在那一列(最近的有盒子的祖先)自成疊放脈絡 ——
  *            Combobox 四模式(編輯 / 檢視 / 唯讀 / 停用)、Combobox 在 DataTable 裡、DataTable「專案排程全功能整合」、AgentPanel 附件列、
  *            PeoplePicker 頭像堆疊(寬度貼合內容 × 多人);CONTAINED_LOCAL 標 D 的每個變數都必須真的量到過;
- *          E 並存 modal 的本體(Dialog、FileViewer 傳 persistentElements)z-index = 40,一般 FileViewer = 50。
+ *          E 並存 modal 的本體(Dialog、FileViewer 傳 persistentElements)z-index = 40,一般 FileViewer = 50;
+ *          C3 畫在遮罩上面的就能操作、遮罩底下的不能(2026-12-16,BL-481;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」):
+ *            一般 Dialog 開著時,不注入任何樣式 —— Toast 正中央打到 Toast 本身、真指標滑過 Toast 讓 sonner 暫停倒數(data-expanded)、
+ *            真的點 Toast 落在 Toast 上而且對話框還開著、遮罩蓋在觸發鈕「建立專案」上面(那一點的命中堆疊遮罩排在觸發鈕前面、最上面不是觸發鈕)。
+ *          F 容器裡拖曳(2026-12-20,BL-023;elevation.spec.md「疊放順序」第 10 列):對話框裡的 DataTable 拖起一列 —— 拖影外層掛在 body 底下;
+ *            body 底下放一層 Toast 列的值(表上讀,`z-[60]`)蓋住拖影,拖影盒子在視窗內的每個取樣點都打到拖影(含超出對話框的部分)。
+ *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
+ *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
+ *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
+ *          H 產品自己加的 class 與 style(原始碼段;2026-12-25):決策卡的 `max-h-*`、位置與 z 照產品寫的,標題列與按鈕都還在;
+ *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、縮放、內距)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
  *         未登記的檔放一個沒寫 zIndex 的 <DragOverlay>,掃描器每一種都必須看得到;反向:`{ zIndex: '70' }` 必須正規化成已登記的 70;
- *         局部列塞一個沒量過的變數 `var(--chip-stack-z)`(S4);
+ *         局部列塞一個沒量過的變數 `var(--chip-stack-z)`(S4);tree-view.tsx 直接寫一個 `<DragOverlay zIndex={999}>`(S6);
  *       R:把 Toast 清單釘回 sonner 內建的 999999999(A、B 必紅)、壓到 44(C 必紅);在頁面上拿掉每一列的 isolation(D 每一則都必紅);
- *         把並存本體改成 50、一般本體改成 40(E 每一則都必紅)。
+ *         把並存本體改成 50、一般本體改成 40(E 每一則都必紅);拿掉遮罩的 data-modal-mask(= 拿掉修正,body 回到 Radix 的 pointer-events:none;
+ *         C3 必紅)、遮罩不吃指標(C3b,只在 --selftest 跑;遮罩底下那一格必紅)、把拖影外層搬回對話框裡(= 修前就地渲染;F 必紅)。
  *       story 開不起來、30 秒內等不到該步的元素 / 版面不靜止、提示與 Toast 根本沒重疊 = 儀器失效(INSTRUMENT-FAIL,不是產品裁決,也不算通過);
  *       訊息點名是哪一步(A1…、B1…、C1.1…、C2.1…)、那一步等了多久,並附上那一刻的 Dialog / Toast / 浮層 / 焦點 / 代理面板狀態。
  *   綠: 沒改壞時全部綠;每一步都等**元素本身**(Toast 出現、提示出現、Dialog 卸載、面板換成浮層、sonner 的暫停旗標),再等版面連續
@@ -37,8 +53,9 @@
  * AI 2026-10-13 建議「所有提示都蓋在 Toast 上面,並把 Toast 和提示補進 DS 的層級表」,user 同日採納(原話:「確保符合世界級的設計
  * 且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」)。
  *
- * 命中測試的量法:問的是「誰畫在上面」。modal Dialog 開著時 Radix 把 body 設成 pointer-events:none,Toast 跟著不吃指標 ——
- * elementFromPoint 會穿過它,量不到疊放順序。所以**量的那一刻**注入只改 pointer-events 的樣式(不碰 z-index / 位置),量完立刻拿掉。
+ * 命中測試的量法:A、B、C1、C2 問的是「誰畫在上面」,跟「指標打不打得到」是兩件事 —— 2026-12-16 前 modal Dialog 開著時 Radix 把 body 設成
+ * pointer-events:none,Toast 跟著不吃指標,elementFromPoint 會穿過它、量不到疊放順序;對照組也會改到可不可點。所以**量的那一刻**注入只改
+ * pointer-events 的樣式(不碰 z-index / 位置),量完立刻拿掉。「打不打得到」由 C3 量,C3 不注入任何樣式。
  * A、B 與 C1 的第二次量測把 Toast 清單以 CSS `translate` 平移到要比的東西上(只動位置、不動 z-index;平移後重讀 z-index 確認沒變),
  * 讓「重疊」成為確定的前提,而不是看版面運氣(單則 Toast 在視窗預設角落時,入口鈕的提示剛好在它上緣之上 12px,不重疊)。
  * A 的提示用鍵盤聚焦打開:Toast 依 toast.spec.md「落點」甲不避讓,疊在入口鈕上(入口鈕的盒子 90% 在 Toast 底下),指標點不到;
@@ -51,7 +68,7 @@
  *(load 20–32,同時跑其他瀏覽器閘)時 B + C1 7.8 秒、C2 6.7 秒 —— 都超過 Toast 自己關掉的 4 秒,不留住就是「找不到 Toast」。
  * 對照:在 B15 之後故意多等 2.5 秒,不留住 → 「[B18 命中測試] 找不到 Toast」(儀器失效),留住 → 全綠(Toast 出現到量完 4.6 秒)。
  * 2026-10-14 複驗時那一次「情境 B 沒量到:page.waitForFunction: Timeout 10000ms exceeded.」(33 次裡 1 次)沒能重現:同一流程本機 105 次
- *(含三個行程並行)全綠、每一步最慢 0.6 秒;整支閘改 CPU 降速 6 倍,整趟時間也不變(M32 (g):headless 的影格釘在 16.7ms);不是 Toast 自己關掉
+ *(含三個行程並行)全綠、每一步最慢 0.6 秒;整支閘改 CPU 降速 6 倍,整趟時間也不變(M32 儀器錨例 (g):headless 的影格釘在 16.7ms);不是 Toast 自己關掉
  *(那會是「找不到 Toast」,不是 waitForFunction 逾時)。現在每一步有名字並印頁面狀態,下次出現就知道是哪一個等待、卡在什麼狀態。
  *
  * D 的由來(2026-10-14 複驗):表上第 1 列寫「Tag 堆疊外層那一列 isolate」、「局部值一律 ≤ 20,漏到整頁也蓋不過浮層」,但 S4 只檢查數字、
@@ -65,11 +82,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS_SRC = path.join(REPO, 'packages/design-system/src')
 const SPEC = 'packages/design-system/src/tokens/elevation/elevation.spec.md'
 const ts = createRequire(path.join(REPO, 'package.json'))('typescript')
+const { PNG } = createRequire(path.join(REPO, 'package.json'))('pngjs')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
 const STATIC_ONLY = process.argv.includes('--static-only')
@@ -125,13 +146,17 @@ const DND_DEFAULT_Z = readDndKitDefaultZ()
  * - `*.style.zIndex =` / `*.style['zIndex' | 'z-index'] =`(指派空字串 = 清除,不算層級)、`*.setProperty('z-index', v)`;
  * - 沒寫 `zIndex` 的 `<DragOverlay>` = dnd-kit 預設值(`readDndKitDefaultZ`)。
  * CSS 檔的 `z-index:`(先去註解)。
+ * 另把每一個 `<DragOverlay>` JSX(寫不寫 zIndex 都算)記在回傳陣列的 `dragOverlays`(S6;註解裡的字樣不算,只認 JSX 節點)。
  */
 const CSS_Z = /z-index\s*:\s*([^;}\s'"`\]]+)/g
+/** `<DragOverlay>` 唯一的住處(S6;elevation.spec.md「疊放順序」第 10 列):它經 portal 掛到 body,元件經它畫拖影 */
+export const DRAG_OVERLAY_HOME = 'lib/drag-overlay-portal.tsx'
 export function scanSource(rel, text, { dndDefault = DND_DEFAULT_Z } = {}) {
   const out = []
+  out.dragOverlays = []
   const push = (value, line, raw) => out.push({ file: rel, line, value, raw })
   if (rel.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
+    const clean = maskComments(text, { kind: 'css' })
     clean.split('\n').forEach((l, i) => { for (const m of l.matchAll(CSS_Z)) push(normaliseToken(m[1]), i + 1, m[0]) })
     return out
   }
@@ -156,6 +181,7 @@ export function scanSource(rel, text, { dndDefault = DND_DEFAULT_Z } = {}) {
       const v = ts.isJsxExpression(init) ? init.expression?.getText(sf) ?? '' : init.getText(sf)
       push(normaliseToken(v), lineOf(n), n.getText(sf))
     }
+    if (tagName(n) === 'DragOverlay') out.dragOverlays.push({ file: rel, line: lineOf(n) })
     if (tagName(n) === 'DragOverlay' && !n.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText(sf) === 'zIndex')) {
       push(dndDefault ?? 'DND-DEFAULT-UNREADABLE', lineOf(n), `<DragOverlay>(沒寫 zIndex = dnd-kit 預設 ${dndDefault ?? '讀不到'})`)
     }
@@ -181,12 +207,15 @@ function scanAll(overrides = {}) {
   const files = new Map(walk(DS_SRC).filter((f) => /\.(tsx?|css)$/.test(f)).map((f) => [path.relative(DS_SRC, f).split(path.sep).join('/'), null]))
   for (const rel of Object.keys(overrides)) files.set(rel, null)
   const uses = []
+  const dragOverlays = []
   for (const rel of files.keys()) {
     const text = rel in overrides ? overrides[rel] : fs.readFileSync(path.join(DS_SRC, rel), 'utf8')
     if (text == null) continue
-    uses.push(...scanSource(rel, text))
+    const found = scanSource(rel, text)
+    uses.push(...found)
+    dragOverlays.push(...found.dragOverlays)
   }
-  return { uses, files: new Set([...files.keys()].filter((rel) => !(rel in overrides) || overrides[rel] != null)) }
+  return { uses, dragOverlays, files: new Set([...files.keys()].filter((rel) => !(rel in overrides) || overrides[rel] != null)) }
 }
 
 // ── 表:elevation.spec.md「疊放順序」────────────────────────────────────────
@@ -221,13 +250,14 @@ export const CONTAINED_LOCAL = {
   'var(--overflow-tag-stack-z)': 'D',
   'var(--overflow-tag-stack-z-focus)': 'D',
   'ring.zIndex': '有界:components/DataTable/data-table-interaction-layer.tsx `CellRingStyle` 表只有 1 / 2(數字本身也登記在第 1 列)',
+  productZ: '產品自己給入口鈕的值:跟產品寫 `z-*` 類名同一件事,DS 自己不帶數字(components/AgentPanel/agent-panel-fab.tsx;H 段量)',
 }
 /** D 量的變數名(`var(--x)` → `--x`) */
 const D_VARS = Object.entries(CONTAINED_LOCAL).filter(([, how]) => how === 'D').map(([v]) => v.slice(4, -1))
 const isNumber = (v) => /^-?\d+$/.test(v)
 
 /** 每一條檢查都有 id,selftest 用 id 斷言「紅在該紅的地方」 */
-export function checkRegistry(rows, { uses, files }) {
+export function checkRegistry(rows, { uses, files, dragOverlays = [] }) {
   const fails = []
   const fail = (id, msg) => fails.push({ id, msg })
   if (!rows || rows.length === 0) { fail('S0', `找不到 ${SPEC}「疊放順序」表(或表是空的)`); return fails }
@@ -294,6 +324,12 @@ export function checkRegistry(rows, { uses, files }) {
       fail('S5', `AI agent 浮層遮罩(${num(scrimRow)})必須在並存 modal(${num(modalRow)})之上、AI agent 浮層(${num(agentRow)})之下(user 2026-12-03 採納,BL-218)`)
     }
   }
+  // S6 `<DragOverlay>` 只住 DRAG_OVERLAY_HOME(2026-12-20 BL-023):它經 portal 掛到 body、帶原物那一區的主題與密度;
+  //    元件直接寫一個 = 那份拖影又就地渲染,放進 Dialog / Sheet / Popover 就被那一層裁切、壓在 Toast 底下(F 只量得到有 story 的那一處)
+  for (const d of dragOverlays) {
+    if (d.file !== DRAG_OVERLAY_HOME) fail('S6', `${d.file}:${d.line} 直接寫了 <DragOverlay> —— 拖影一律經 ${DRAG_OVERLAY_HOME} 的 DragOverlayPortal(elevation.spec.md「疊放順序」第 10 列)`)
+  }
+  if (!dragOverlays.some((d) => d.file === DRAG_OVERLAY_HOME)) fail('S6', `${DRAG_OVERLAY_HOME} 裡找不到 <DragOverlay> —— 拖影的住處搬走了,先改層級表第 10 列與本閘的 DRAG_OVERLAY_HOME`)
   return fails
 }
 
@@ -312,6 +348,10 @@ const scanned = scanAll()
 if (SELFTEST) {
   current = 'S-ctl'
   const tooltipSrc = fs.readFileSync(path.join(DS_SRC, 'components/Tooltip/tooltip.tsx'), 'utf8')
+  const treeSrc = fs.readFileSync(path.join(DS_SRC, 'components/TreeView/tree-view.tsx'), 'utf8')
+  const portalSrc = fs.readFileSync(path.join(DS_SRC, DRAG_OVERLAY_HOME), 'utf8')
+  // 對照組的前提:要改的字串真的在原始碼裡(否則改了等於沒改,「沒紅」會被誤讀成量具壞了,或反過來被別的檢查紅蓋過)
+  rec(treeSrc.includes('<DragOverlayPortal dropAnimation={null}>') && portalSrc.includes('<DragOverlay '), 'S6 對照組前提:tree-view.tsx 經 DragOverlayPortal、住處裡有 <DragOverlay', '')
   const editRow = (name, fn) => rows.map((r) => (r.name === name ? fn({ ...r, values: [...r.values], members: [...r.members] }) : r))
   const controls = [
     ['注入未登記的值(tooltip.tsx 多一個 z-[55])', 'S1', rows, scanAll({ 'components/Tooltip/tooltip.tsx': tooltipSrc.replace('overflow-hidden rounded-md', 'z-[55] overflow-hidden rounded-md') })],
@@ -333,6 +373,9 @@ if (SELFTEST) {
       ["`el.style['z-index'] = '55'`", "export const f = (el: HTMLElement) => { (el.style as any)['z-index'] = '55' }\n"],
     ].map(([how, src]) => [`寫法:${how}`, 'S1', rows, scanAll({ 'components/Tooltip/__layer-selftest.tsx': src })]),
     ['沒寫 zIndex 的 <DragOverlay> 出現在未登記的檔(= dnd-kit 預設)', 'S1', rows, scanAll({ 'components/Badge/__layer-selftest.tsx': 'export const G = () => <DragOverlay>{null}</DragOverlay>\n' })],
+    // S6:TreeView 改回修前的寫法(直接寫 <DragOverlay zIndex={999}>,就地渲染);住處裡沒有 <DragOverlay>(住處搬走、表沒跟著改)
+    ['tree-view.tsx 直接寫 <DragOverlay dropAnimation={null} zIndex={999}>(= 修前就地渲染)', 'S6', rows, scanAll({ 'components/TreeView/tree-view.tsx': treeSrc.replace('<DragOverlayPortal dropAnimation={null}>', '<DragOverlay dropAnimation={null} zIndex={999}>').replace('</DragOverlayPortal>', '</DragOverlay>') })],
+    [`${DRAG_OVERLAY_HOME} 裡沒有 <DragOverlay>`, 'S6', rows, scanAll({ [DRAG_OVERLAY_HOME]: portalSrc.replaceAll('<DragOverlay ', '<div ').replaceAll('</DragOverlay>', '</div>') })],
   ]
   for (const [label, id, r, s] of controls) {
     const fails = checkRegistry(r, s)
@@ -351,6 +394,192 @@ if (STATIC_ONLY || (!SELFTEST && failed > 0) || (SELFTEST && (redBy['S-ctl'] || 
 
 // ── R 真建置 ───────────────────────────────────────────────────────────────
 const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
+// ── G:主內容區裡的全螢幕層(原始碼段)──
+const LAYER_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPanelDock, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { AgentPromptInput, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
+const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
+// 突變用的樣式要先編得到: focus-visible:isolate bottom-0! z-10! 
+const Full = () => <div data-full="" className="bg-surface" style={{ position: 'fixed', inset: 0, zIndex: 46 }}>簡報模式</div>
+const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() => {}}
+  aside={<AppShellAside title="ENG-1038">內容</AppShellAside>}
+  agent={<AgentPanelDock defaultOpen={false}>{({ close }: any) => <AgentPanel onClose={close}><AgentPanelHeader title="對話" onClose={close} /><AgentConversation>你好</AgentConversation></AgentPanel>}</AgentPanelDock>}
+>{children}</AppShell>
+const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
+// 產品自己加的 max-h-* 與位置(H 段)
+const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
+  <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
+    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
+const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
+const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
+  zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
+const CASES: Record<string, () => React.ReactNode> = {
+  ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
+  'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
+  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
+  main: () => <Shell><Rows /><Full /></Shell>,
+  area: () => inArea(true),
+  bar: () => inArea(false),
+  under: () => <div data-outer="" className="relative h-[400px] w-[500px] overflow-auto"><div data-header="" className="sticky top-0 h-[60px] bg-surface" style={{ zIndex: 2 }}>頁首</div><ScrollArea data-area="" className="h-[300px] w-[400px]"><Rows /></ScrollArea><div className="h-[800px]" /></div>,
+}
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const AREA_VIEWPORT = '[data-area] > [data-radix-scroll-area-viewport]'
+const layerRow = (show, scroller, focused) => ({
+  id: `G-${show}${focused ? '-focus' : ''}`, group: 'layer', show,
+  what: `${show === 'main' ? '主內容區' : '主內容區的 ScrollArea'}裡的全螢幕層${focused ? ',焦點停在捲動區時' : ''}:蓋住右側面板與 AI 入口鈕`,
+  run: async ({ page, d }) => {
+    await page.keyboard.press('Shift')
+    if (focused) await page.evaluate((s) => document.querySelector(s).focus(), scroller)
+    await d.settle()
+    const m = await page.evaluate(([s, wantFocus]) => {
+      const layer = document.querySelector('[data-full]')
+      const targets = { 右側面板: document.querySelector('aside[data-app-shell-panel="right"]'), 'AI 入口鈕': document.querySelector('button[aria-label*="開啟智慧代理"]') }
+      const at = Object.fromEntries(Object.entries(targets).map(([name, el]) => {
+        const b = el?.getBoundingClientRect()
+        return [name, !b?.width ? '沒畫出來' : layer.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) ? '蓋住' : '露出來']
+      }))
+      return { at, focus: !wantFocus || document.querySelector(s).matches(':focus-visible') }
+    }, [scroller, focused])
+    if (!m.focus || Object.values(m.at).includes('沒畫出來')) throw new InstrumentError(`情境沒造出來:${JSON.stringify(m)}`)
+    return [Object.values(m.at).every((v) => v === '蓋住'), JSON.stringify(m.at)]
+  },
+})
+/** 框圖層有焦點時才在、平常不接指標;量的時候聚焦並讓它接,點到它 = 框圖層在最上面 */
+const ringOnTop = async (page, d, scroll) => {
+  const style = await page.addStyleTag({ content: '[data-scroll-ring] { pointer-events: auto !important }' })
+  await page.keyboard.press('Shift')
+  await page.evaluate((s) => document.querySelector(s).focus({ preventScroll: true }), AREA_VIEWPORT)
+  await page.evaluate((y) => { const o = document.querySelector('[data-outer]'); if (o) o.scrollTop = y }, scroll)
+  await d.settle()
+  const m = await page.evaluate((y) => {
+    const area = document.querySelector('[data-area]'), a = area.getBoundingClientRect(), h = document.querySelector('[data-header]')?.getBoundingClientRect()
+    const at = (py) => !!document.elementFromPoint(a.x + 60, py)?.matches('[data-area] [data-scroll-ring]')
+    return { control: at(a.bottom - 20), at: at(y ? h.bottom - 10 : a.y + 10), overlap: !y || a.y < h.bottom - 10 }
+  }, scroll)
+  await style.evaluate((e) => e.remove()) // 同一頁接著量別列,不留下來
+  return m
+}
+const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, what, run: async ({ page, d }) => {
+  const m = await ringOnTop(page, d, scroll)
+  if (!m.control || !m.overlap) throw new InstrumentError(`情境沒造出來:${JSON.stringify(m)}`)
+  return [m.at === want, `最上面${m.at ? '是' : '不是'}框圖層`]
+} })
+const LAYER_ROWS = [
+  ringRow('G-ring-content', 'bar', 0, true, 'ScrollArea 的焦點框圖層在 z 1 的黏頂列上面'),
+  ringRow('G-ring-header', 'under', 30, false, 'ScrollArea 捲到外層 z 2 的黏頂頁首底下:焦點框圖層不畫到頁首上'),
+  ...[false, true].flatMap((f) => [layerRow('main', '#app-shell-main', f), layerRow('area', AREA_VIEWPORT, f)]),
+  { id: 'G-bar', group: 'layer', show: 'bar', what: 'ScrollArea 的捲軸在 z 1 的黏頂列上面', run: async ({ page, d }) => {
+    const b = await page.locator('[data-area]').boundingBox()
+    await page.mouse.move(b.x + 40, b.y + 200, { steps: 3 })
+    await page.waitForSelector('[data-area] > [data-orientation="vertical"]', { timeout: 5000 }).catch(() => { throw new InstrumentError('捲軸沒浮出來') })
+    await d.settle()
+    const top = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.closest('[data-orientation]') ? '捲軸' : e?.textContent.slice(0, 6) }, [b.x + b.width - 4, b.y + 6])
+    return [top === '捲軸', `最上面是「${top}」`]
+  } },
+]
+// ── H:產品自己加的 class 與 style(原始碼段;2026-12-25)──
+/** 入口鈕那一角(右下 90×90)有幾個不是底色的像素、幾個有彩色 */
+const fabInk = async ({ page, d }, show) => {
+  await page.evaluate((id) => window.__show(id), show)
+  await page.mouse.move(0, 0)
+  await d.settle()
+  const b = await page.locator('[data-stage]').boundingBox()
+  const img = PNG.sync.read(await page.screenshot({ clip: { x: b.x + b.width - 90, y: b.y + b.height - 90, width: 90, height: 90 } }))
+  let ink = 0, color = 0
+  for (let k = 0; k < img.data.length; k += 4) {
+    const px = [...img.data.slice(k, k + 3)]
+    if (px.some((v, c) => Math.abs(v - img.data[c]) > 5)) ink++
+    if (Math.max(...px) - Math.min(...px) > 40) color++
+  }
+  return { ink, color }
+}
+const FAB_ROWS = [
+  ...[['opacity-0', 'style opacity 0'], ['invisible', 'style visibility hidden'], ['display-none', 'style display none'], ['hidden', 'hidden']].map(([id, name]) => ({
+    id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 ${name}:整顆看不到`, run: async (ctx) => {
+      const plain = await fabInk(ctx, 'fab-plain'), own = await fabInk(ctx, `fab-${id}`)
+      if (plain.ink < 300) throw new InstrumentError(`沒藏的入口鈕也看不到(${plain.ink} 個像素)`)
+      return [own.ink === 0, `有東西的像素 ${own.ink}(沒藏的 ${plain.ink})`]
+    } })),
+  { id: 'H-fab-gray', group: 'own', show: 'fab-gray', what: 'AI 入口鈕給 style filter:整顆變灰', run: async (ctx) => {
+    const plain = await fabInk(ctx, 'fab-plain'), own = await fabInk(ctx, 'fab-gray')
+    if (plain.color < 100) throw new InstrumentError(`沒加的入口鈕沒有彩色(${plain.color} 個像素)`)
+    return [own.color === 0 && own.ink > 300, `彩色像素 ${own.color}(沒加的 ${plain.color}),有東西的 ${own.ink}`]
+  } },
+  // 看得見的那塊與按鈕一起動:兩個框同一處(padding 是那塊往內縮),看得到的地方點得到
+  ...[['zoom', 'zoom', 60, 0], ['padding', 'padding', 40, 8]].map(([id, name, size, inset]) => ({
+    id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 style ${name}:看得見的那塊跟按鈕一起動,點得到`, run: async ({ page, d }) => {
+      await d.settle()
+      const m = await page.evaluate(() => {
+        const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] }
+        const b = document.querySelector('[data-stage] button'), f = b.querySelector('span'), [x, y, w, h] = box(f)
+        return { button: box(b), face: [x, y, w, h], hit: b.contains(document.elementFromPoint(x + w / 2, y + h / 2)) }
+      })
+      const want = [m.button[0] + inset, m.button[1] + inset, size - 2 * inset, size - 2 * inset]
+      return [m.hit && Math.abs(m.button[2] - size) < 0.6 && want.every((v, i) => Math.abs(v - m.face[i]) < 0.6), JSON.stringify(m)]
+    } })),
+  ...[['z-class', 'z-50'], ['z-css', '產品自己 CSS 的 z-index: 50']].map(([id, name]) => ({
+    id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 ${name}:在 z 30 的東西上面`, run: async ({ page, d }) => {
+      await d.settle()
+      const top = await page.evaluate(() => { const b = document.querySelector('[data-stage] button'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) })
+      return [top, top ? '點得到鈕' : '被蓋住']
+    } })),
+]
+const FAB_FILE = 'components/AgentPanel/agent-panel-fab.tsx'
+const FAB_MUTANTS = [
+  { id: 'fab-drops-style', what: '入口鈕不收產品的 style', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(s, /style=\{\{ \.\.\.buttonProps\.style, width/, 'style={{ width') },
+  { id: 'fab-drops-hidden', what: '入口鈕不收產品的 hidden', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /\{\.\.\.buttonProps\}\n/, '{...buttonProps} hidden={false}\n') },
+  { id: 'fab-z-trapped', what: '入口鈕外面的裁切框自成疊放層', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(s, /pointer-events-none absolute inset-0 overflow-clip/, 'pointer-events-none absolute inset-0 isolate overflow-clip') },
+].map((m) => ({ ...m, file: FAB_FILE }))
+const OWN_ROWS = [
+  ...FAB_ROWS,
+  { id: 'H-ask-place', group: 'own', show: 'ask-place', what: '決策卡自己的 bottom-4、z-50 有作用:離輸入區底 16,蓋在 z 30 的東西上面', run: async ({ page, d }) => {
+    await d.settle()
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('[data-apart]'), slot = card.offsetParent, r = card.getBoundingClientRect()
+      const veil = Object.assign(document.createElement('div'), { style: 'position:absolute;inset:-400px 0 0;z-index:30' })
+      slot.append(veil)
+      const over = card.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 8))
+      veil.remove()
+      return { slot: slot.className, off: Math.round(slot.getBoundingClientRect().bottom - r.bottom), over }
+    })
+    return [m.slot === 'relative' && m.off === 16 && m.over, JSON.stringify(m)]
+  } },
+  { id: 'H-ask-short', group: 'own', show: 'ask-short', what: '決策卡自己的 max-h-[200px] 有作用,標題列與按鈕都還在', run: async ({ page, d }) => {
+    await d.settle()
+    const m = await page.evaluate(() => { const c = document.querySelector('[data-apart]'), r = c.getBoundingClientRect(), last = [...c.querySelectorAll('button')].at(-1).getBoundingClientRect(); return { height: r.height, inside: last.bottom <= r.bottom && last.top >= r.top } })
+    return [Math.abs(m.height - 200) < 0.5 && m.inside, JSON.stringify(m)]
+  } },
+]
+const OWN_MUTANTS = [
+  ...FAB_MUTANTS,
+  { id: 'ask-place-fixed', what: '決策卡的位置與 z 產品改不動', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /absolute inset-x-0 bottom-0 z-10 flex flex-col/, 'absolute inset-x-0 bottom-0! z-10! flex flex-col') },
+  { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
+].map((m) => ({ ...m, group: 'own' }))
+const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
+const LAYER_MUTANTS = [
+  { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
+  { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
+  { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
+  { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
+  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
+  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 z-20 ') },
+  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 ') },
+].map((m) => ({ ...m, group: 'layer' }))
+current = 'G'
+rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: [...LAYER_ROWS, ...OWN_ROWS], mutants: [...LAYER_MUTANTS, ...OWN_MUTANTS], selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住;產品自己加的 class 與 style 有作用(逐列見上)')
+if (process.argv.includes('--source')) process.exit(redBy.G ? 1 : 0)
+
 const { startDialogCoexistenceFixture, FixtureInstrumentError } = await import('../../lib/dialog-coexistence-fixture.mjs')
 const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, STORY_WAIT_CAP_MS, StoryRenderInstrumentError } = await import('../../lib/launch-browser.mjs')
 
@@ -363,6 +592,10 @@ requireFreshStorybookBuild(root, [
   'packages/design-system/src/components/AgentPanel/agent-panel.tsx',
   'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx',
   'packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx',
+  // F:容器裡拖曳(拖影的住處與對話框裡的列拖曳)
+  'packages/design-system/src/lib/drag-overlay-portal.tsx',
+  'packages/design-system/src/components/DataTable/data-table.tsx',
+  'packages/design-system/src/components/DataTable/data-table.stories.tsx',
   // D:用變數疊放的頭像 / Tag 與它們的列
   'packages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx',
   'packages/design-system/src/components/Combobox/combobox.tsx',
@@ -375,6 +608,9 @@ requireFreshStorybookBuild(root, [
   // E:並存 modal 的本體
   'packages/design-system/src/components/FileViewer/file-viewer.tsx',
   'packages/design-system/src/components/FileViewer/file-viewer.stories.tsx',
+  // C3:遮罩標記與 body 保持可點的那條樣式
+  'packages/design-system/src/lib/overlay-modal-mask.ts',
+  'packages/design-system/src/styles/base.css',
 ])
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
 const index = JSON.parse(fs.readFileSync(path.join(server.snapshot?.dir ?? root, 'index.json'), 'utf8'))
@@ -396,7 +632,7 @@ const FAB = 'button[aria-label*="開啟智慧代理"]'
  *(cascade 對 important 反轉 layer 順序)—— 注入 `<style>` 改不動它,對照組就會假裝有在量(第一版就是這樣,全綠)。
  */
 const CONTROL_Z = { old: '999999999', low: '44' }
-/** 只在量的那一刻:讓 Toast 與提示吃指標(modal 開著時 body 是 pointer-events:none),不碰 z-index / 位置 */
+/** 只在量 A、B、C1、C2 的那一刻:讓 Toast 與提示吃指標(只量誰畫在上面,不受可不可點影響;可不可點由 C3 量),不碰 z-index / 位置 */
 const HIT_CSS = '[data-sonner-toaster],[data-sonner-toaster] *,[data-radix-popper-content-wrapper],[data-radix-popper-content-wrapper] *{pointer-events:auto!important}'
 /**
  * 每一個等待的天花板(= openStory 每段等待的預設,只讀 lib/launch-browser.mjs 的 STORY_WAIT_CAP_MS 那一份)。成功與否一律由**元素本身**決定(Toast 出現、提示出現、Dialog 卸載、
@@ -487,7 +723,7 @@ const waitTooltip = (label, text) => step(`${label} 等提示「${text}」打開
  * 而 B 從 Toast 出現到 C1 量完要走「Dialog 收起 → 再打開 → 指標移到關閉鈕 → 提示 500ms 延遲 → 平移 → 量 → 再平移 → 量」,
  * 每一段都等版面靜止 —— 本機已經吃掉大半個 4 秒,慢的機器超過就變成「找不到 Toast」(儀器失效 = 閘因為機器慢而紅)。
  * 做法 = sonner 自己的暫停條件:指標在清單上(`onMouseMove → setExpanded(true)`,expanded 時計時器暫停)。只送一個合成的
- * mousemove 給清單,真指標不動(它要留在觸發點上;modal 開著時 body 是 pointer-events:none,真指標本來也移不進清單)。
+ * mousemove 給清單,真指標不動(它要留在觸發點上)。真指標滑過暫停是 C3 自己量的一項,不靠這支。
  * 只有一則 Toast 時 expanded 不改它的位置(最前面那一則位移 0、高度不變)。等的是 sonner 自己的 `data-expanded="true"`
  *(= 計時器已暫停),不是睡;量的時候 hitTest 再用文字找一次 Toast,不在 = 儀器失效。
  */
@@ -731,6 +967,107 @@ await scenario('C2', DEMO, PANEL, async () => {
   if (SELFTEST) await setControl(null)
 })
 
+// ── C3 畫在遮罩上面的就能操作、遮罩底下的不能(2026-12-16,BL-481;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」)──────────
+// user 2026-12-16:「那 toast 不是應該要可以正常被點擊嗎？？」—— 改動前 A–C 全綠,因為它們只量誰畫在上面(還注入 HIT_CSS 讓 Toast 吃指標)。
+// 這裡量的是「指標打不打得到」本身,所以**不注入任何樣式**;Toast 用 B 同一則(送出表單 → Toast → 再開一次對話框)。
+// 對照組(--selftest):C3 拿掉遮罩的 data-modal-mask(= 拿掉修正:base.css 不再讓 body 保持可點,Radix 的 pointer-events:none 生效;
+// 判定「按在遮罩上面」也認不出)→ Toast 三項必紅;C3b 遮罩不吃指標(行內 important)→ 遮罩底下那一格必紅(擋外部指標的責任在遮罩)。
+const MASK = '[data-modal-mask]'
+/** 頁面端(序列化傳入):這一點最上面、吃得到指標的元素是誰 —— 'toast' / 'mask' / 'trigger' / 其他的標籤 */
+function whoAt({ x, y, MASK }) {
+  const el = document.elementFromPoint(x, y)
+  if (!el) return 'null'
+  if (el.closest('[data-sonner-toast]')) return 'toast'
+  // 遮罩:帶標記的,或(拿掉標記的對照組)DS 遮罩的外觀 class —— 「打到遮罩」這件事不隨對照組改名
+  if (el.closest(MASK) || el.closest('.fixed.inset-0.bg-overlay')) return 'mask'
+  if (el.closest('button')?.textContent?.trim() === '建立專案') return 'trigger'
+  return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+}
+/**
+ * 頁面端(序列化傳入):這一點的命中堆疊(document.elementsFromPoint,只列吃得到指標的元素)裡遮罩與觸發鈕各排第幾、最上面是誰。
+ * 不只看最上面那一個(2026-12-16 mp3 合回 CI 紅「打到 div.group/field…」):這則 story 是 layout centered、對話框也置中,
+ * 觸發鈕中心恆在對話框內容底下,最上面是表單欄位 —— 那說明不了遮罩有沒有蓋住觸發鈕,是量點選錯、不是遮罩沒蓋到。
+ * 要量的是「遮罩畫在觸發鈕上面、指標到不了觸發鈕」:遮罩在堆疊裡、排在觸發鈕前面(觸發鈕不在堆疊 = 整頁不收指標,也到不了),最上面不是觸發鈕。
+ * 遮罩不吃指標(C3b)時遮罩不在堆疊裡 → 紅。
+ */
+function stackAt({ x, y, MASK }) {
+  const stack = document.elementsFromPoint(x, y)
+  const isMask = (el) => !!(el.closest(MASK) || el.closest('.fixed.inset-0.bg-overlay'))
+  const isTrigger = (el) => el.closest('button')?.textContent?.trim() === '建立專案'
+  const top = stack[0]
+  const desc = (el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`
+  return { mask: stack.findIndex(isMask), trigger: stack.findIndex(isTrigger), top: !top ? 'null' : isMask(top) ? 'mask' : isTrigger(top) ? 'trigger' : desc(top) }
+}
+const toastCenter = (label, text) => step(`${label} 量 Toast「${text}」的中心`, async () => {
+  const c = await page.evaluate((text) => {
+    const t = [...document.querySelectorAll('[data-sonner-toast][data-mounted="true"]')].find((el) => (el.textContent ?? '').includes(text))
+    if (!t) return null
+    const r = t.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  }, text)
+  if (!c) throw new Error(`找不到 Toast「${text}」`)
+  return c
+})
+const toastExpanded = (text) => page.evaluate((text) => [...document.querySelectorAll('[data-sonner-toast]')].some((el) => (el.textContent ?? '').includes(text) && el.getAttribute('data-expanded') === 'true'), text)
+async function scenarioC3(name, control) {
+  await scenario(name, DIALOG_FORM, 'button', async () => {
+    const p = `${name}.`
+    await step(`${p}1 點「建立專案」`, () => page.getByRole('button', { name: '建立專案', exact: true }).click({ timeout: WAIT_MS }))
+    await step(`${p}2 等 Dialog 出現`, () => page.waitForSelector('[role="dialog"]', { timeout: WAIT_MS }))
+    await settle(`${p}3`)
+    await step(`${p}4 填專案名稱`, () => page.locator('[role="dialog"] input').first().fill('Q4 設計系統升級', { timeout: WAIT_MS }))
+    await step(`${p}5 點「建立」`, () => page.getByRole('button', { name: '建立', exact: true }).click({ timeout: WAIT_MS }))
+    await waitToast(`${p}6`, '專案已建立')
+    const since = await holdToast(`${p}7`, '專案已建立')
+    await step(`${p}8 等送出後的 Dialog 卸載`, () => page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_MS, polling: 'raf' }))
+    const trigger = await boxOf(`${p}9 量觸發鈕「建立專案」`, page.getByRole('button', { name: '建立專案', exact: true }))
+    await step(`${p}10 再點「建立專案」`, () => page.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2))
+    await step(`${p}11 等 Dialog 出現`, () => page.waitForSelector('[role="dialog"]', { timeout: WAIT_MS }))
+    await settle(`${p}12`)
+    if (control) {
+      await step(`${p}13 對照組:${control === 'strip' ? '拿掉遮罩的 data-modal-mask' : '遮罩不吃指標'}`, async () => {
+        const n = await page.evaluate(({ MASK, control }) => {
+          const masks = [...document.querySelectorAll(MASK)]
+          for (const m of masks) control === 'strip' ? m.removeAttribute('data-modal-mask') : m.style.setProperty('pointer-events', 'none', 'important')
+          return masks.length
+        }, { MASK, control })
+        if (n < 1) throw new Error('找不到遮罩 —— 對照組沒套上')
+      })
+      await settle(`${p}14`)
+    }
+    // (1) 遮罩底下的觸發鈕:遮罩畫在它上面(命中堆疊遮罩排在觸發鈕前面)、最上面不是它(點不到、滑過沒反應)
+    const under = await step(`${p}15 命中堆疊(觸發鈕中心)`, () => page.evaluate(stackAt, { x: trigger.x + trigger.width / 2, y: trigger.y + trigger.height / 2, MASK }))
+    rec(under.top !== 'trigger' && under.mask >= 0 && (under.trigger < 0 || under.mask < under.trigger),
+      '一般 Dialog 開著時,遮罩蓋在觸發鈕「建立專案」上面(那一點的命中堆疊遮罩排在觸發鈕前面、最上面不是觸發鈕:點不到、滑過沒反應)',
+      `最上面 ${under.top};堆疊裡遮罩第 ${under.mask} 個、觸發鈕第 ${under.trigger} 個(-1 = 不在堆疊)`)
+    // (2) Toast 正中央:打到 Toast 本身
+    const c = await toastCenter(`${p}16`, '專案已建立')
+    const atToast = await step(`${p}17 命中測試(Toast 正中央)`, () => page.evaluate(whoAt, { x: c.x, y: c.y, MASK }))
+    rec(atToast === 'toast', '一般 Dialog 開著時,Toast 正中央打到 Toast 本身(畫在遮罩上面就吃得到指標)', `打到 ${atToast}`)
+    // (3) 真指標滑過暫停:先放開 holdToast 的合成暫停(React 的 onMouseLeave 由 mouseout 合成),再把真指標移上去
+    await step(`${p}18 放開合成的暫停`, async () => {
+      await page.evaluate(() => document.querySelectorAll('[data-sonner-toaster]').forEach((ol) => ol.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, cancelable: true, view: window, relatedTarget: document.body }))))
+      await page.waitForFunction(() => ![...document.querySelectorAll('[data-sonner-toast]')].some((el) => el.getAttribute('data-expanded') === 'true'), null, { timeout: WAIT_MS, polling: 'raf' })
+    })
+    await step(`${p}19 真指標移到 Toast 上`, () => page.mouse.move(c.x, c.y, { steps: 4 }))
+    await settle(`${p}20`)
+    const held = await toastExpanded('專案已建立')
+    rec(held, '一般 Dialog 開著時,真指標滑過 Toast 就暫停倒數(sonner 的 data-expanded = true)', held ? '' : 'data-expanded 不是 true —— 指標沒進到 Toast')
+    // (4) 真的點 Toast:點擊落在 Toast 上,而且不算點外面、對話框還開著
+    await step(`${p}21 記下點擊落在哪`, () => page.evaluate(() => {
+      window.__c3Click = null
+      document.addEventListener('click', (e) => { window.__c3Click = e.target instanceof Element && e.target.closest('[data-sonner-toast]') ? 'toast' : String(e.target?.nodeName) }, { capture: true, once: true })
+    }))
+    await step(`${p}22 點 Toast`, () => page.mouse.click(c.x, c.y))
+    await settle(`${p}23`)
+    const after = await page.evaluate(() => ({ click: window.__c3Click, dialogs: document.querySelectorAll('[role="dialog"][data-state="open"]').length }))
+    rec(after.click === 'toast' && after.dialogs === 1, '一般 Dialog 開著時點 Toast:點擊落在 Toast 上、對話框還開著(按在畫在遮罩上面的東西不算點外面)', `點擊落在 ${after.click ?? '(沒有 click)'};開著的對話框 ${after.dialogs} 個`)
+    reportHeld('專案已建立', since)
+  })
+}
+await scenarioC3('C3', SELFTEST ? 'strip' : null)
+if (SELFTEST) await scenarioC3('C3b', 'maskNone')
+
 // ── D 用變數疊放的頭像 / Tag:所在那一列自成疊放脈絡(表第 1 列「由那一列圈住」)─────────────────────────────
 // 值 = 項目數 − 索引、聚焦時 = 項目數 + 1,沒有上限;只要那一列(最近的有盒子的祖先;OverflowTagList 的列表本身是 display:contents)
 // 自成疊放脈絡,這些值就只在列裡比。量的是「那一列是否自成疊放脈絡」這個性質本身(computed style),不是「有沒有寫 isolate 這個字」。
@@ -850,6 +1187,90 @@ for (const [name, storyId, want, label] of E_STORIES) {
 }
 await coexistFixture?.stop()
 
+// ── F 容器裡拖曳(2026-12-20,BL-023;elevation.spec.md「疊放順序」第 10 列)──────────────────────────────
+// 對話框裡的 DataTable 拖起一列(test-only story「列拖曳把手(對話框內)」,表格比對話框寬,拖影超出對話框):
+// 拖影外層掛在 body 底下;body 底下放一層 Toast 列的值(表上讀)蓋住拖影,拖影盒子在視窗內的每個取樣點都打到拖影 ——
+// 「沒被對話框裁掉」與「跟整頁比、在 Toast 那一層之上」一次量。拖影帶 pointer-events:none,量的那一刻只改 pointer-events(同 A–C 的量法)。
+// 對照組(--selftest):量之前把拖影外層搬進對話框(= 修前就地渲染的位置),F 必紅;量完搬回 body。
+// 修前實測(2026-12-20,最終建置 8e8fa3578,本機 1400×800):同一則 story 拖影 27 個取樣點只看得到 15 個(超出對話框的右半邊被裁掉)。
+const DRAG_IN_DIALOG = findEntry(/components-datatable-展示--row-drag-in-dialog$/)
+const TOAST_Z = rows?.find((r) => r.name === 'Toast')?.values?.[0]
+if (!DRAG_IN_DIALOG || !TOAST_Z) {
+  console.log(`✗ 情境 F:找不到 story(對話框裡的列拖曳 ${DRAG_IN_DIALOG ?? '缺'})或表上的 Toast 值(${TOAST_Z ?? '缺'})`)
+  instrumentFails.push({ scenario: 'F', detail: '找不到 story 或 Toast 值' })
+} else {
+  await scenario('F', DRAG_IN_DIALOG, '[role="dialog"] [data-datatable-hscroll] [role="row"]', async () => {
+    await settle('F1')
+    const row = await step('F2 找對話框裡的第二列', () => page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[role="dialog"] [data-datatable-hscroll] [role="row"]')].filter((x) => x.querySelector('[role="gridcell"],[role="cell"]'))
+      if (rows.length < 2) throw new Error(`對話框裡的資料列只有 ${rows.length} 列`)
+      const b = rows[1].getBoundingClientRect()
+      return { x: b.x, y: b.y, w: b.width, h: b.height }
+    }))
+    await step('F3 指標移到那一列', () => page.mouse.move(row.x + Math.min(row.w, 600) / 2, row.y + row.h / 2))
+    const handle = await step('F4 等列拖曳把手出現', async () => {
+      await page.waitForSelector('[data-row-drag-handle]', { state: 'visible', timeout: WAIT_MS })
+      return (await page.$('[data-row-drag-handle]')).boundingBox()
+    })
+    const sx = handle.x + handle.width / 2
+    const sy = handle.y + handle.height / 2
+    await step('F5 按住把手往右下拖', async () => {
+      await page.mouse.move(sx, sy)
+      await page.mouse.down()
+      for (const [dx, dy] of [[0, 4], [0, 12], [10, 30], [40, 60]]) await page.mouse.move(sx + dx, sy + dy, { steps: 3 })
+    })
+    await step('F6 等拖影出現', () => page.waitForSelector('.lifted-item[aria-hidden="true"]', { state: 'attached', timeout: WAIT_MS }))
+    await settle('F7')
+    const m = await step('F8 量拖影', () => page.evaluate(({ toastZ, control }) => {
+      const ghost = document.querySelector('.lifted-item[aria-hidden="true"]')
+      const dialog = document.querySelector('[role="dialog"][data-state="open"]')
+      if (!ghost || !dialog) throw new Error(`找不到${ghost ? '' : '拖影'}${dialog ? '' : '對話框'}`)
+      const wrap = ghost.parentElement // dnd-kit 的定位層(position: fixed)
+      const portal = ghost.closest('[data-drag-overlay-portal]')
+      if (control) {
+        if (!portal) throw new Error('對照組:找不到拖影外層 [data-drag-overlay-portal],搬不回對話框')
+        dialog.append(portal)
+      }
+      const underBody = !!portal && portal.parentElement === document.body
+      const d = dialog.getBoundingClientRect()
+      const g = ghost.getBoundingClientRect()
+      const box = { left: Math.max(0, g.left), top: Math.max(0, g.top), right: Math.min(innerWidth, g.right), bottom: Math.min(innerHeight, g.bottom) }
+      const layer = document.createElement('div')
+      layer.style.cssText = `position:fixed;left:${box.left}px;top:${box.top}px;width:${box.right - box.left}px;height:${box.bottom - box.top}px;z-index:${toastZ};pointer-events:auto`
+      document.body.append(layer)
+      const prev = [ghost.style.pointerEvents, wrap.style.pointerEvents]
+      ghost.style.setProperty('pointer-events', 'auto', 'important')
+      wrap.style.setProperty('pointer-events', 'auto', 'important')
+      const out = { underBody, parent: portal?.parentElement?.tagName ?? '無外層', z: getComputedStyle(wrap).zIndex, total: 0, hits: 0, outside: 0, outsideHits: 0, sample: null,
+        ghost: [g.left, g.top, g.right, g.bottom].map(Math.round), dialog: [d.left, d.top, d.right, d.bottom].map(Math.round) }
+      try {
+        for (let i = 1; i < 10; i++) for (let j = 1; j < 4; j++) {
+          const x = box.left + ((box.right - box.left) * i) / 10
+          const y = box.top + ((box.bottom - box.top) * j) / 4
+          const el = document.elementFromPoint(x, y)
+          const hit = !!el && (el === ghost || ghost.contains(el))
+          const outside = x > d.right || x < d.left || y > d.bottom || y < d.top
+          out.total++; if (hit) out.hits++
+          if (outside) { out.outside++; if (hit) out.outsideHits++ }
+          if (!hit) out.sample ??= el ? `${el === layer ? 'Toast 那一層' : `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`}@${Math.round(x)},${Math.round(y)}` : 'null'
+        }
+      } finally {
+        layer.remove()
+        ghost.style.pointerEvents = prev[0]
+        wrap.style.pointerEvents = prev[1]
+        if (control && portal) document.body.append(portal)
+      }
+      return out
+    }, { toastZ: TOAST_Z, control: SELFTEST }))
+    await step('F9 放開', () => page.mouse.up())
+    // 前提:拖影真的超出對話框(否則「沒被裁掉」量不到),而且有取樣點
+    if (m.outside < 3) throw new Error(`拖影沒有超出對話框(拖影 ${m.ghost.join(',')} / 對話框 ${m.dialog.join(',')},超出的取樣點 ${m.outside})—— 量不到裁切,不是通過`)
+    rec(m.underBody, '拖影外層掛在 body 底下(經 lib/drag-overlay-portal.tsx)', `外層的父元素 ${m.parent};定位層 z-index ${m.z}`)
+    rec(m.hits === m.total, `對話框裡拖一列:拖影每個取樣點都打到拖影,在 Toast 那一層(z ${TOAST_Z})之上、沒被對話框裁掉`,
+      `命中 ${m.hits}/${m.total}(超出對話框的 ${m.outsideHits}/${m.outside})${m.sample ? `;沒打到的第一點 ${m.sample}` : ''};拖影 ${m.ghost.join(',')} / 對話框 ${m.dialog.join(',')}`)
+  })
+}
+
 await browser.close()
 await server.stop()
 finish()
@@ -861,18 +1282,18 @@ function finish() {
   }
   if (SELFTEST) {
     // S-ctl 每一條都是「必須紅才算綠」的斷言 → 不得有任何一條紅;S 本身(現況)也必須綠
-    const staticOk = !redBy['S-ctl'] && !redBy.S
-    const MUST = STATIC_ONLY ? [] : ['A', 'B', 'C1', 'C2', ...D_STORIES.map(([n]) => n), ...E_STORIES.map(([n]) => n)]
+    const staticOk = !redBy['S-ctl'] && !redBy.S && !redBy.G // G 的突變在 runSourceRows 裡自己判
+    const MUST = STATIC_ONLY ? [] : ['A', 'B', 'C1', 'C2', 'C3', 'C3b', ...D_STORIES.map(([n]) => n), ...E_STORIES.map(([n]) => n), 'F']
     const caught = MUST.filter((s) => (redBy[s] ?? 0) > 0)
     const ok = staticOk && caught.length === MUST.length && instrumentFails.length === 0
     console.log(ok
-      ? `✓ selftest:靜態對照組各自紅在該紅的檢查${MUST.length ? `、Toast 釘回 999999999 時 A / B 紅、壓到 44 時 C1 / C2 紅、拿掉列的 isolation 時 D1–D5 紅、本體 z 互換時 E1–E3 紅` : ''} —— 量具有效`
+      ? `✓ selftest:靜態對照組各自紅在該紅的檢查${MUST.length ? `、Toast 釘回 999999999 時 A / B 紅、壓到 44 時 C1 / C2 紅、拿掉遮罩標記時 C3 紅、遮罩不吃指標時 C3b 紅、拿掉列的 isolation 時 D1–D5 紅、本體 z 互換時 E1–E3 紅、拖影搬回對話框時 F 紅` : ''} —— 量具有效`
       : `✗ selftest:對照組沒被抓到(靜態 ${staticOk ? '有效' : '無效'};紅的情境 ${caught.join(' / ') || '無'},該紅 ${MUST.join(' / ') || '—'})`)
     process.exit(ok ? 0 : 1)
   }
   const red = failed > 0 || instrumentFails.length > 0
   console.log(red
     ? `✗ layer-order ${failed} 條失敗、${instrumentFails.length} 個情境沒量到`
-    : `✅ layer-order PASS(全 DS z 值都在層級表上、表不過期且順序成立${STATIC_ONLY ? '' : ';提示蓋在 Toast 上、Toast 蓋在 Dialog 與 AI agent 浮層上、用變數疊放的頭像 / Tag 都被那一列圈住、並存 modal 本體 z-40'})`)
+    : `✅ layer-order PASS(全 DS z 值都在層級表上、表不過期且順序成立${STATIC_ONLY ? '' : ';提示蓋在 Toast 上、Toast 蓋在 Dialog 與 AI agent 浮層上、modal 開著時畫在遮罩上面的 Toast 可點可滑過而遮罩底下點不到、用變數疊放的頭像 / Tag 都被那一列圈住、並存 modal 本體 z-40'})`)
   process.exit(red ? 1 : 0)
 }

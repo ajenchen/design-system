@@ -15,8 +15,8 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
 /**
  * 「依狀態篩選」浮層 —— 範例裡要拿一個篩選浮層當示意時,一律用這一份(2026-11-29)。
  *
- * 消費者:Popover 展示「篩選面板」與 test-only「開啟狀態」、設計規格「元件總覽」「元件檢閱器」、設計原則「使用指引」,
- * 以及 Coachmark / Sheet 設計原則裡拿來對照的 Popover。2026-11-29 前同一種「標頭 + 勾選項 + 清除 / 套用」在這些地方各抄一份
+ * 消費者:Popover 展示「篩選面板」與 test-only「開啟狀態」、設計規格「元件檢閱器」
+ * (Popover 設計原則「使用指引」用它自己的面板)。2026-11-29 前同一種「標頭 + 勾選項 + 清除 / 套用」在 Popover 各頁與 Coachmark / Sheet 設計原則各抄一份
  * (設計規格寫成「依類型篩選」、設計原則與 Coachmark / Sheet 用勾選群組自組),user 在審核頁:
  * 「到底為何要展示那麼長這樣的範例？完全都是一模一樣只有內容不同而已欸」。
  *
@@ -28,7 +28,7 @@ import { Command, CommandList, CommandGroup, CommandItem } from '@/design-system
  *   (`tokens/layoutSpace/layoutSpace.spec.md` 規則 4 表 unbounded 列);主體只撤左右內距(`!px-0`)。
  * - 列的水平內距設在清單容器上(`Command gutter="surface"` = `--layout-space-loose`),**不寫在單列的 className**:
  *   `CommandItem` 是兩層,外層 cmdk Item 恆為 `p-0`、內層 `MenuItem` 才帶內距,寫在 className 會兩層相加
- *   (2026-09-17 實測 16 + 12 = 28px;機械閘 `scripts/gates/browser/overlay-list-as-region-invariant.mjs`)。
+ *   (2026-09-17 實測 16 + 12 = 28px;機械閘 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs`「列前緣對齊標題」)。
  *   目的是讓列的最前緣(勾選框)對齊標題與 footer 按鈕左緣(overlay-surface.spec.md「Canonical pattern」第 2 條),對齊的是前緣不是文字。
  * - 暫存 → 套用:勾選只改暫存,按「套用」才寫回、觸發鈕顯示已套用的條件、收起浮層;每次打開從已套用的條件開始
  *   (對照 DropdownMenu 點一項就生效;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」第 1 步 = 要草稿)。

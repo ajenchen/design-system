@@ -1,94 +1,43 @@
 # Benchmark Sources — 世界級對標清單
 
-Phase 1 research 的 go-to 資源。**每次 research 至少挑 5 家,跨 DS + SaaS + platform**(不要全抓 component library)。
+每次 research 至少挑 5 家,跨 DS + SaaS + platform。只比元件庫會漏掉實際產品怎麼解決問題，只看大廠會漏掉小而精的做法。
 
----
+## 去哪裡找
 
-## Tier 1:Design System 官方文件(規則 + rationale)
+**設計系統文件**一定要看，它們會寫為什麼，不只寫怎麼做。挑和問題最接近的幾家：
 
-必掃 — 他們寫出 **why**,不只是 **what**。
+| 名稱 | 適合查 | 網址 |
+|---|---|---|
+| Polaris（Shopify） | 電商後台、文案 | polaris.shopify.com |
+| Material 3（Google） | 跨平台、無障礙、動態 | m3.material.io |
+| Atlassian | 企業協作軟體、語氣 | atlassian.design |
+| Ant Design | 資料量大的後台、表單 | ant.design |
+| Carbon（IBM） | 企業軟體、資料圖表、大表單 | carbondesignsystem.com |
+| Apple HIG | 原生介面、手勢 | developer.apple.com/design/human-interface-guidelines |
+| Primer（GitHub） | 開發工具 | primer.style |
+| Base Web（Uber） | 高密度資料表 | baseweb.design |
+| Fluent 2（Microsoft） | 企業軟體、Windows | fluent2.microsoft.design |
+| Spectrum（Adobe） | 創作工具、複雜表單 | spectrum.adobe.com |
 
-| DS | 公司 | 強項 | URL |
-|----|------|------|-----|
-| **Polaris** | Shopify | e-commerce UX 完整 / Content guideline 深 | polaris.shopify.com |
-| **Material 3** | Google | 跨平台 / a11y 最完整 / motion spec | m3.material.io |
-| **Atlassian Design System** | Atlassian | enterprise SaaS(Jira/Confluence)/ tone of voice | atlassian.design |
-| **Ant Design** | Ant Group | data-heavy 後台 / form 元件最豐富 | ant.design |
-| **Carbon** | IBM | enterprise / data viz / 大表單 | carbondesignsystem.com |
-| **Apple HIG** | Apple | native macOS/iOS patterns / 手勢 | developer.apple.com/design/human-interface-guidelines |
-| **Primer** | GitHub | dev tools UX / code-adjacent patterns | primer.style |
-| **Base Web** | Uber | mobility / high-density data tables | baseweb.design |
-| **Fluent 2** | Microsoft | enterprise + Windows 11 native | fluent2.microsoft.design |
-| **Spectrum** | Adobe | creative tools / complex forms | spectrum.adobe.com |
+**實際產品**看文件寫不出來的細節，例如空白狀態怎麼說、第一次使用怎麼帶、出錯怎麼救：
 
-## Tier 2:Shadcn-style component libraries(實作參考)
+| 領域 | 產品 | 看什麼 |
+|---|---|---|
+| 專案管理 | Linear、Jira、Asana、Notion、ClickUp | 任務狀態、篩選、批次操作 |
+| 付款與金融 | Stripe、Square、Wise、Monzo | 表單、確認流程、錯誤處理、交易清單 |
+| 設計工具 | Figma、Framer | 屬性面板、圖層、快捷鍵 |
+| 開發工具 | Vercel、Netlify、GitHub | 部署、紀錄 |
+| 溝通 | Slack、Discord、Teams | 頻道、在線狀態、輸入框 |
+| 數據 | Amplitude、Datadog、Grafana | 圖表、時間範圍、分群 |
+| 內容 | Notion、Medium、Substack | 編輯、分享、版本 |
+| 電商與旅遊 | Shopify、IKEA、Airbnb、Booking | 清單、比較、結帳、訂位 |
 
-Shadcn / Radix 為起點,看其他 variants 還做了什麼。
+**平台慣例**看使用者在那個裝置上已經養成的習慣：iOS、Android、macOS、Windows，以及網頁無障礙標準 WCAG。
 
-| 資源 | 強項 |
-|------|------|
-| **shadcn/ui** | Radix + Tailwind,我們 DS 的起點參考 |
-| **Radix UI** | 無樣式 primitive,a11y / keyboard 最完整 |
-| **React Aria** | Adobe 的 a11y-first hook 集 |
-| **Headless UI** | Tailwind team 出品 |
-| **Chakra** | 成熟 React DS |
-| **Mantine** | 資料密集 components |
-| **Park UI** | Ark UI based,pattern composition 示範 |
+元件的實作細節（鍵盤、焦點）可再查 Radix、React Aria，當實作參考。
 
-## Tier 3:World-class SaaS(實際產品 UX)
+## 每一家怎麼看
 
-這層是精華 — DS 文件寫不出的 **在地解法**(empty state 怎麼寫 / onboarding 節奏 / 錯誤回饋)。
-
-| 類別 | 推薦產品 | 觀察重點 |
-|------|---------|---------|
-| **Project mgmt** | Linear / Jira / Asana / Notion / ClickUp | task states / filter / bulk actions |
-| **Payments** | Stripe / Square / Paddle | form clarity / confirmation flows / error handling |
-| **Design tools** | Figma / Sketch / Adobe XD / Framer | inspector panels / layers / keyboard shortcuts |
-| **Dev tools** | Vercel / Netlify / Railway / Linear | deployments / logs / CLI-to-UI parity |
-| **Communication** | Slack / Discord / Teams / Zoom | DM vs channels / presence / rich composer |
-| **Analytics / Data** | Amplitude / Mixpanel / Datadog / Grafana | chart types / time range / segment filter |
-| **Content** | Notion / Medium / Substack / Ghost | editor UX / share / versioning |
-| **Commerce** | Shopify / Amazon / IKEA / UNIQLO | product listing / checkout / review |
-| **Travel** | Airbnb / Booking / KKday | search / compare / booking flow |
-| **Finance** | Monzo / Revolut / Wise / PayPal | transaction list / security UX / currency |
-
-## Tier 4:Platform conventions(OS 慣例)
-
-| 平台 | 何時參考 |
-|------|---------|
-| **iOS HIG** | mobile-first / touch gesture / share sheet |
-| **Android Material** | floating action / gesture nav / bottom sheet |
-| **macOS** | menu bar / window chrome / keyboard-first |
-| **Windows 11 Fluent** | tile / acrylic / taskbar interactions |
-| **Web A11y (WCAG)** | keyboard / screen reader / color contrast |
-
----
-
-## 研究步驟
-
-每個 reference:
-1. **找到該 feature 的 canonical page / screenshot**(1 張截圖就夠,不要試圖全抓)
-2. **3 個問題**:
-   - 他們的核心機制是什麼(layout / interaction / states)?
-   - 哪些是「這家獨特」vs「業界共識」?
-   - 我們若照做,會 fit 業務嗎(Phase 0 framing)?
-3. **1-2 行 summary** — 避免長 essay,user 會讀 5+ 筆,精簡才 scannable
-
----
-
-## 反-patterns(避免 Phase 1 失敗)
-
-- ❌ 只抓 3 家相同 DS(`shadcn + Material + Ant`)— 沒有多樣性
-- ❌ 全抓 component library 不看 SaaS 實作 — 漏掉在地解法
-- ❌ 用 AI 描述而非看實物 — 描述容易失真,截圖是真實
-- ❌ 跳過 Platform Tier — mobile / keyboard 盲點多
-- ❌ Tier 3 只看「大公司」— 小而精(Linear / Notion / Vercel)常比大廠創新
-
----
-
-## 截圖取得建議
-
-- **WebFetch** 官方 docs / public blog posts
-- **User 提供**(最快 / 最準 — 他們自己用產品)
-- **公開 UX repos**(dribbble / behance — 僅供視覺參考,不等於真實 interaction)
-- 避免 demo videos(長 / 不精準 / 截圖才好比對)
+1. 找到那個功能的官方頁面或畫面，留截圖或連結。不要只憑描述或示範影片，細節會失真。使用者能提供自己在用的畫面最準。Dribbble、Behance 這類作品集只能參考外觀，不等於真實的互動。
+2. 回答三題：核心做法是什麼？哪些是這家獨有、哪些是業界共識？照做的話適不適合我們？
+3. 把三題的答案寫進比較表（欄位見 SKILL「Phase 1」），只寫會影響我們選擇的機制和差異。

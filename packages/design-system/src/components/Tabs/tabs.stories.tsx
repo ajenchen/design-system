@@ -1,14 +1,15 @@
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#WithForm(「新增檢視」對話框照「建立專案」表單)+ packages/design-system/src/components/DataTable/data-table.stories.tsx#WithBulkActions(⌄ 面板 = 標題列 + 可拖曳的清單 + 固定在底部的一列,照那則的「欄位顯示」面板 data-table-column-visibility-panel.tsx)
-// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot + principles TriggerSlots 全 icon 示範重複)。
+// @story-history: hasSizes 由 anatomy.stories.tsx SizeMatrix owns size showcase;hasInteractiveStates 由 anatomy.stories.tsx StateBehavior owns(展示層 Disabled + AllWithStartIcon story 2026-07-17 Dim 24 retire — 分別與 anatomy StateBehavior disabled 列 / Overview startIcon slot 全 icon 示範重複)。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import { ChevronDown, Archive, Pin, EyeOff, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Copy, Link2, Plus, List, CalendarDays, SquareKanban, type LucideIcon } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
@@ -24,6 +25,8 @@ import {
 import { Button } from '@/design-system/components/Button/button'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
 const meta: Meta<typeof Tabs> = {
@@ -32,7 +35,7 @@ const meta: Meta<typeof Tabs> = {
   component: Tabs,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '在同一頁面區域切換彼此平行的內容面板，維持單一選取狀態與鍵盤導覽。內容同層且使用者需要快速來回比較時使用，不表示逐步流程。' } },
+    docs: { description: { component: '同一個專案下，用分頁切換總覽、成員和設定。若只改變同一份資料的呈現方式，用 SegmentedControl。' } },
   },
 }
 export default meta
@@ -48,113 +51,127 @@ export const Default: Story = {
       <TabsList>
         <TabsTrigger value="overview">總覽</TabsTrigger>
         <TabsTrigger value="members">成員</TabsTrigger>
-        <TabsTrigger value="notifications" badge={<Badge count={3} />}>通知</TabsTrigger>
+        <TabsTrigger value="notifications" badge={<Badge count={3} variant="high" />}>通知</TabsTrigger>
         <TabsTrigger value="settings">設定</TabsTrigger>
       </TabsList>
-      <TabsContent value="overview" className="text-body text-fg-secondary">專案的總覽資訊（KPI、最近活動、團隊成員簡介）</TabsContent>
-      <TabsContent value="members" className="text-body text-fg-secondary">專案成員列表（3 人待邀請）</TabsContent>
+      <TabsContent value="overview" className="text-body text-fg-secondary">結帳改版已完成 18 個任務，還有 6 個待處理。</TabsContent>
+      <TabsContent value="members" className="text-body text-fg-secondary">林雅婷負責設計，陳志明負責開發。</TabsContent>
       <TabsContent value="notifications" className="text-body text-fg-secondary">3 則未讀通知（提及、指派、留言回覆）</TabsContent>
-      <TabsContent value="settings" className="text-body text-fg-secondary">專案設定（一般、權限、整合）</TabsContent>
+      <TabsContent value="settings" className="text-body text-fg-secondary">僅專案成員能查看及編輯任務。</TabsContent>
     </Tabs>
   ),
+}
+
+/** 自建檢視名稱旁的箭頭(inlineAction):收這個檢視的操作,按了不切換分頁 */
+function ViewMenu({ name, onDuplicate }: { name: string; onDuplicate: () => void }) {
+  return (
+    // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
+    // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
+    // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <ItemInlineActionButton icon={ChevronDown} aria-label={`更多${name}操作`} />
+      </DropdownMenuTrigger>
+      {/* 箭頭在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem startIcon={Copy} onSelect={onDuplicate}>建立副本</DropdownMenuItem>
+        <DropdownMenuItem startIcon={Link2} onSelect={() => toast({ title: '已複製這個檢視的連結' })}>複製連結</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 export const WithSuffix: Story = {
-  name: '帶後綴',
+  name: '分頁旁的按鈕不切換分頁',
+  parameters: {
+    docs: { description: { story: '點檢視名稱或旁邊的計數都會切換分頁。點「本週到期」旁的箭頭只開選單，選「建立副本」會多一個檢視，目前的分頁不變。' } },
+  },
   // 2026-05-21 v3 升 inlineAction split-click pattern(per user「該後綴應該是 inline action +
-  // 點擊 inline action 跟其他地方應該不同反應」directive):
-  //   - 「全部」「通知」純文字 / badge 後綴(切 tab)
-  //   - 「更多」tab 用 `inlineAction` 包 DropdownMenu — 點 tab body 切 tab,
-  //     點 ChevronDown(inline action)開 dropdown 不切 tab。
-  // 「更多」是 split-tab:tab 本體切 tab、chevron 開選單,兩個動作分開。endIcon 不再示範
-  // 「點下去展開更多」(misleading affordance),已撤回 spec L99。
-  render: () => (
-    <Tabs defaultValue="notifications" className="w-[700px]">
-      <TabsList>
-        <TabsTrigger value="all">全部</TabsTrigger>
-        <TabsTrigger value="notifications" badge={<Badge count={12} />}>通知</TabsTrigger>
-        <TabsTrigger
-          value="more"
-          inlineAction={
-            // ItemInlineActionButton(無 Tooltip 內層)— DropdownMenuTrigger asChild slot 直接 compose
-            // props 到 button(aria-haspopup, aria-expanded, data-state, onPointerDown toggle)。
-            // 若用外層 ItemInlineAction(有 Tooltip wrap)會斷 asChild chain,trigger 失效。
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <ItemInlineActionButton icon={ChevronDown} aria-label="更多選項" />
-              </DropdownMenuTrigger>
-              {/* 「更多」在分頁列左側 → align="start"(elevation.spec.md「擺放」第 2 條;end 時選單往左伸出畫面被推回) */}
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem startIcon={Archive}>封存</DropdownMenuItem>
-                <DropdownMenuItem startIcon={Pin}>釘選</DropdownMenuItem>
-                <DropdownMenuItem startIcon={EyeOff}>隱藏</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          }
-        >
-          更多
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="all" className="text-body text-fg-secondary">全部訊息（通知、提及、系統公告）</TabsContent>
-      <TabsContent value="notifications" className="text-body text-fg-secondary">12 則未讀通知（含 3 則需要你回覆）</TabsContent>
-      <TabsContent value="more" className="text-body text-fg-secondary">已封存與已釘選的通知</TabsContent>
-    </Tabs>
-  ),
+  // 點擊 inline action 跟其他地方應該不同反應」directive):文字與計數切換分頁,箭頭只開選單。
+  // 場景同下方「專案檢視分頁」;計數、選中底線與箭頭的位置由 focus-indicator-invariants F7 量。
+  render: function WithSuffixStory() {
+    const [dueViews, setDueViews] = React.useState(['本週到期'])
+    const duplicate = () => setDueViews((prev) => [...prev, `本週到期 副本${prev.length > 1 ? ` ${prev.length}` : ''}`])
+    return (
+      <>
+        <Tabs defaultValue="review" className="w-[700px]">
+          <TabsList overflow="menu">
+            <TabsTrigger value="all">全部任務</TabsTrigger>
+            <TabsTrigger value="review" badge={<Badge count={12} variant="high" />}>待審核</TabsTrigger>
+            {dueViews.map((name) => (
+              <TabsTrigger key={name} value={name} inlineAction={<ViewMenu name={name} onDuplicate={duplicate} />}>{name}</TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="all" className="text-body text-fg-secondary">全部 48 個任務，依截止日排序。</TabsContent>
+          <TabsContent value="review" className="text-body text-fg-secondary">12 個任務等你審核，其中 3 個今天到期。</TabsContent>
+          {dueViews.map((name) => (
+            <TabsContent key={name} value={name} className="text-body text-fg-secondary">6 個任務在這週到期。</TabsContent>
+          ))}
+        </Tabs>
+        <Toaster />
+      </>
+    )
+  },
 }
 
 // AllWithStartIcon story 2026-07-17 Dim 24 retire — 「全 trigger 帶 startIcon」的 uniform visual
-// 已由 anatomy Overview「Trigger 內部結構」slot(全帶 icon)+ principles TriggerSlots(startIcon 全有全無 rule)
-// 完整覆蓋,單獨一則展示屬重複。#4 startIcon 全有全無 rule 語意保留在 TriggerSlots note。
+// 已由 anatomy Overview「Trigger 內部結構」slot(全帶 icon)+ principles UsageGuidance(startIcon 全有全無 rule)
+// 完整覆蓋,單獨一則展示屬重複。
 
-// 工作區設定頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
-// 每個 trigger 都有對應 TabsContent,是完整可切換的真實設定頁(非只有 TabsList 的空殼)。
-const workspaceSettingsTabs = [
-  { value: 'overview', label: '總覽', content: '工作區總覽（成員、方案、近期活動）' },
-  { value: 'members', label: '成員', content: '成員名單與角色權限管理' },
-  { value: 'projects', label: '專案設定', content: '專案預設值與範本' },
-  { value: 'notifications', label: '通知', content: '通知偏好與訂閱範圍' },
-  { value: 'integrations', label: '整合', content: '已連接的第三方服務（Slack、Zoom、Google 日曆）' },
-  { value: 'api', label: 'API', content: 'API 金鑰與 Webhook 設定' },
-  { value: 'billing', label: '計費', content: '訂閱方案與付款方式' },
-  { value: 'security', label: '安全性', content: '雙重驗證與登入裝置管理' },
+// 專案頁的 8 個分頁 — OverflowScroll / OverflowMenu 共用(narrow 320px 容器強制觸發溢出);
+// 每個 trigger 都有對應 TabsContent,是完整可切換的真實專案頁(非只有 TabsList 的空殼)。
+// 不用設定分類當例子:設定多到一排放不下時改用左欄(設計原則「使用指引」)。
+const projectPageTabs = [
+  { value: 'overview', label: '總覽', content: '官網改版已完成 18 個任務，還有 6 個待處理。' },
+  { value: 'tasks', label: '任務清單', content: '依截止日排序，本週有 4 個到期。' },
+  { value: 'milestones', label: '里程碑', content: '設計定稿已完成，下一個是 5 月 20 日上線。' },
+  { value: 'files', label: '檔案', content: '32 個檔案，最近更新的是首頁設計稿。' },
+  { value: 'discussions', label: '討論', content: '3 則留言等你回覆。' },
+  { value: 'meetings', label: '會議紀錄', content: '每週三的進度會議都記在這裡。' },
+  { value: 'members', label: '成員', content: '2 位管理員、13 位編輯者、3 位訪客。' },
+  { value: 'activity', label: '異動紀錄', content: '林雅婷把「首頁改版」改成已完成。' },
 ] as const
 
-export const OverflowScroll: Story = {
-  name: '溢出處理 — 水平捲動',
-  // 2026-05-18 加(user 抓 overflow story 沒秀真實溢出):narrow 320px container + 8 tabs
-  // 強制觸發 overflow → fade mask + scroll arrow 視覺實際可見。
-  render: () => (
+function ProjectPageTabs({ overflow }: { overflow: 'scroll' | 'menu' }) {
+  return (
     <div className="w-[320px] border border-divider rounded-md p-[var(--layout-space-loose)]">
       <Tabs defaultValue="overview">
-        <TabsList overflow="scroll">
-          {workspaceSettingsTabs.map((t) => (
+        <TabsList overflow={overflow}>
+          {projectPageTabs.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
           ))}
         </TabsList>
-        {workspaceSettingsTabs.map((t) => (
+        {projectPageTabs.map((t) => (
           <TabsContent key={t.value} value={t.value} className="text-body text-fg-secondary">{t.content}</TabsContent>
         ))}
       </Tabs>
     </div>
-  ),
+  )
+}
+
+// 量測用:board-scroll-edge、focus-indicator-invariants、overflow-reveal-selected 都開這一則量捲動版。讀者看下一則「放不下時用選單或捲動」。
+export const OverflowScroll: Story = {
+  name: '溢出處理 — 水平捲動',
+  tags: ['test-only'],
+  // 2026-05-18 加(user 抓 overflow story 沒秀真實溢出):narrow 320px container + 8 tabs
+  // 強制觸發 overflow → fade mask + scroll arrow 視覺實際可見。
+  render: () => <ProjectPageTabs overflow="scroll" />,
 }
 
 export const OverflowMenu: Story = {
-  name: '溢出處理 — ⌄ 導覽選單',
+  name: '放不下時用選單或捲動',
+  parameters: { docs: { description: { story: '分頁一列放不下時，不換行，也不縮小字。兩種做法都會把選到的分頁捲到中間，最前和最後幾頁則靠邊停。依使用者怎麼找分頁挑一種。' } } },
   // 2026-05-18 加:narrow 320px container + 8 tabs 強制觸發 → 右側出現 ⌄ navigator(OverflowMenuTriggerButton),DropdownMenu 列全部 tab 快速跳轉;全 trigger 仍在捲動容器內可見。
+  // 選單版排第一:board-scroll-edge、overflow-reveal-selected 量頁面上第一個捲動區。
   render: () => (
-    <div className="w-[320px] border border-divider rounded-md p-[var(--layout-space-loose)]">
-      <Tabs defaultValue="overview">
-        <TabsList overflow="menu">
-          {workspaceSettingsTabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
-          ))}
-        </TabsList>
-        {workspaceSettingsTabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="text-body text-fg-secondary">{t.content}</TabsContent>
-        ))}
-      </Tabs>
-    </div>
+    <ExampleStack>
+      <ExampleSection title="選單" description="知道要去哪一頁時用這種。右側的 ⌄ 列出全部分頁，選「異動紀錄」就直接捲過去。">
+        <ProjectPageTabs overflow="menu" />
+      </ExampleSection>
+      <ExampleSection title="捲動" description="照順序一頁一頁看時用這種。哪一側還有分頁，那一側就會淡出並出現箭頭，按一下往前捲一段。">
+        <ProjectPageTabs overflow="scroll" />
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
@@ -201,12 +218,12 @@ function TabsStateContractHarness() {
 
       <section data-testid="tabs-overflow-proxy" className="w-[240px]">
         <Tabs defaultValue="overview">
-          <TabsList overflow="menu" aria-label="工作區頁籤">
-            {workspaceSettingsTabs.map((tab) => (
+          <TabsList overflow="menu" aria-label="專案頁籤">
+            {projectPageTabs.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>{tab.label}</TabsTrigger>
             ))}
           </TabsList>
-          {workspaceSettingsTabs.map((tab) => (
+          {projectPageTabs.map((tab) => (
             <TabsContent key={tab.value} value={tab.value}>{tab.content}</TabsContent>
           ))}
         </Tabs>
@@ -253,21 +270,179 @@ export const StateContract: Story = {
     const menuTrigger = await overflow.findByRole('button', { name: /頁籤選單/ })
     await userEvent.click(menuTrigger)
     const page = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await page.findByRole('menuitem', { name: '安全性' }))
+    await userEvent.click(await page.findByRole('menuitem', { name: '異動紀錄' }))
     await waitFor(() => {
-      expect(overflow.getByRole('tab', { name: '安全性' })).toHaveAttribute('aria-selected', 'true')
-      expect(overflow.getByText('雙重驗證與登入裝置管理')).toBeVisible()
+      expect(overflow.getByRole('tab', { name: '異動紀錄' })).toHaveAttribute('aria-selected', 'true')
+      expect(overflow.getByText('林雅婷把「首頁改版」改成已完成。')).toBeVisible()
     })
   },
 }
 
-// @story-history: overflow 機制對照(none / scroll / menu side-by-side)由 anatomy
-//   OverflowMatrix own;上方兩則「溢出處理」是 320px 窄容器的真實情境示範
-//   (2026-05-18 加,user 要求展示層要真的看得到溢出),兩層分工不重複。
+// @story-history: 放不下的兩種做法(選單 / 捲動)只在上方「放不下時用選單或捲動」並排示範一次,
+//   規格頁不另開對照(2026-12-23 合併;320px 窄容器 2026-05-18 起,展示層要真的看得到溢出)。
 
 // Disabled story 2026-07-17 Dim 24 retire — 「可用 / 停用 / 可用」的 disabled 態
 // 已由 anatomy StateBehavior 的 disabled 列(selected / hover / disabled 三態並列)完整覆蓋,
 // 單獨一則展示屬重複。hasInteractiveStates trait 由 anatomy StateBehavior owns(見檔首 rationale)。
+
+// ── 目前的分頁被停用(2026-12-25;tabs.spec.md「目前的分頁被停用時」)──
+type WorkspaceRole = 'owner' | 'member'
+
+export const PermissionChange: Story = {
+  name: '權限改變後換到可用的分頁',
+  parameters: {
+    docs: { description: { story: '工作區設定停在「帳單」時，把預覽身分改成一般成員：「帳單」不能用，畫面會自動換到第一個可用的分頁「成員」，原本那一頁的內容會移除。一打開就停在不能用的分頁也一樣：第一眼看到的就是「成員」，不會先閃過「帳單」。裡面有還沒存的內容時，請改由產品傳 value 控制：元件不會自己換頁，產品先存好或先問，再改 value。改回擁有者後「帳單」可以再點，不會自己跳回去。' } },
+  },
+  render: function PermissionChangeStory() {
+    const [role, setRole] = React.useState<WorkspaceRole>('owner')
+    return (
+      <div className="flex w-[560px] flex-col items-start gap-[var(--layout-space-loose)]">
+        <SegmentedControl value={role} onValueChange={(next) => setRole(next as WorkspaceRole)} aria-label="預覽身分">
+          <SegmentedControlItem value="owner">擁有者</SegmentedControlItem>
+          <SegmentedControlItem value="member">一般成員</SegmentedControlItem>
+        </SegmentedControl>
+        <Tabs defaultValue="billing" className="w-full">
+          <TabsList aria-label="工作區設定">
+            <TabsTrigger value="members">成員</TabsTrigger>
+            <TabsTrigger value="billing" disabled={role === 'member'}>帳單</TabsTrigger>
+            <TabsTrigger value="integrations">整合</TabsTrigger>
+          </TabsList>
+          <TabsContent value="members" className="text-body text-fg-secondary">24 位成員，3 份邀請還沒接受。</TabsContent>
+          <TabsContent value="billing" className="text-body text-fg-secondary">團隊方案，下次扣款日是 1 月 15 日。</TabsContent>
+          <TabsContent value="integrations" className="text-body text-fg-secondary">已連接 Slack 和 GitHub。</TabsContent>
+        </Tabs>
+      </div>
+    )
+  },
+}
+
+/** 分頁包在產品自己的元件裡:Tabs 從 children 看不到,靠分頁自己登記 */
+function BillingTab({ disabled }: { disabled: boolean }) {
+  return <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>
+}
+
+interface DisabledCaseProps {
+  id: string
+  initiallyDisabled?: boolean
+  /** 全部分頁一起停用 */
+  all?: boolean
+  controlled?: boolean
+  wrapped?: boolean
+  /** 「成員」跟「帳單」同時停用 */
+  both?: boolean
+}
+
+function DisabledCase({ id, initiallyDisabled = false, all = false, controlled = false, wrapped = false, both = false }: DisabledCaseProps) {
+  const [disabled, setDisabled] = React.useState(initiallyDisabled)
+  // 通知直接記在元素上、不經 React 狀態:父層跟著重畫會改變內容卸載的時機,對話框那兩格就量不到焦點停在浮層本身
+  const sectionRef = React.useRef<HTMLElement>(null)
+  const changes = React.useRef<string[]>([])
+  React.useEffect(() => { if (sectionRef.current) sectionRef.current.dataset.changes = changes.current.join(',') }, [])
+  const [mounted, setMounted] = React.useState(0)
+  const [value, setValue] = React.useState('billing')
+  const onValueChange = (next: string) => {
+    changes.current.push(next)
+    if (sectionRef.current) sectionRef.current.dataset.changes = changes.current.join(',')
+  }
+  return (
+    <section ref={sectionRef} data-disabled-case={id} data-billing-mounted={mounted}>
+      <Tabs {...(controlled ? { value } : { defaultValue: 'billing' })} onValueChange={onValueChange}>
+        <TabsList aria-label="工作區設定">
+          <TabsTrigger value="general" disabled>一般</TabsTrigger>
+          {wrapped ? <BillingTab disabled={disabled} /> : <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>}
+          <TabsTrigger value="members" disabled={(all || both) && disabled}>成員</TabsTrigger>
+          <TabsTrigger value="integrations" disabled={all && disabled}>整合</TabsTrigger>
+        </TabsList>
+        <TabsContent value="billing">
+          <BillingPanel onMount={() => setMounted((n) => n + 1)} onDisable={() => setDisabled(true)} />
+        </TabsContent>
+        <TabsContent value="members">成員內容</TabsContent>
+        <TabsContent value="integrations">整合內容</TabsContent>
+      </Tabs>
+      <Button size="sm" variant="tertiary" onClick={() => setDisabled((prev) => !prev)}>切換停用</Button>
+      {controlled && <Button size="sm" variant="tertiary" onClick={() => setValue('members')}>產品換到成員</Button>}
+    </section>
+  )
+}
+
+function BillingPanel({ onMount, onDisable }: { onMount: () => void; onDisable: () => void }) {
+  const onMountRef = React.useRef(onMount)
+  React.useEffect(() => onMountRef.current(), [])
+  return (
+    <>
+      <Button size="sm" variant="tertiary" onClick={onDisable}>放棄帳單權限</Button>
+      <Dialog>
+        <DialogTrigger asChild><Button size="sm" variant="tertiary">轉移帳單</Button></DialogTrigger>
+        <DialogContent width="sm">
+          <DialogHeader><DialogTitle>轉移帳單</DialogTitle></DialogHeader>
+          <DialogBody>轉移後只有新的擁有者看得到帳單。</DialogBody>
+          <DialogFooter><Button variant="primary" onClick={onDisable}>轉移</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+/** 分頁放在對話框 / 側板裡,停用的狀態在外面(伺服器通知權限變了):內容一卸載,浮層會先把焦點接到自己身上 */
+function OverlayDisabledCase({ id, sheet = false }: { id: string; sheet?: boolean }) {
+  const [disabled, setDisabled] = React.useState(false)
+  const tabs = (
+    <section data-disabled-case={id}>
+      <Tabs defaultValue="billing">
+        <TabsList aria-label="工作區設定">
+          <TabsTrigger value="billing" disabled={disabled}>帳單</TabsTrigger>
+          <TabsTrigger value="members">成員</TabsTrigger>
+        </TabsList>
+        <TabsContent value="billing"><Input aria-label="帳單備註" /></TabsContent>
+        <TabsContent value="members">成員內容</TabsContent>
+      </Tabs>
+      <Button size="sm" variant="tertiary" onClick={() => window.setTimeout(() => setDisabled(true), 0)}>切換停用</Button>
+    </section>
+  )
+  if (sheet) {
+    return (
+      <Sheet>
+        <SheetTrigger asChild><Button size="sm" variant="tertiary">在側板開啟設定</Button></SheetTrigger>
+        <SheetContent>
+          <SheetHeader><SheetTitle>工作區設定</SheetTitle></SheetHeader>
+          <SheetBody>{tabs}</SheetBody>
+        </SheetContent>
+      </Sheet>
+    )
+  }
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button size="sm" variant="tertiary">在對話框開啟設定</Button></DialogTrigger>
+      <DialogContent width="md">
+        <DialogHeader><DialogTitle>工作區設定</DialogTitle></DialogHeader>
+        <DialogBody>{tabs}</DialogBody>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export const DisabledContract: Story = {
+  name: '目前的分頁被停用(量測用)',
+  tags: ['test-only'],
+  parameters: { chromatic: { disableSnapshot: true } },
+  render: () => (
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
+      <DisabledCase id="initial" initiallyDisabled />
+      <DisabledCase id="wrapped" initiallyDisabled wrapped />
+      <DisabledCase id="later" />
+      <DisabledCase id="focus-tab" />
+      <DisabledCase id="focus-panel" />
+      <DisabledCase id="focus-overlay" />
+      <DisabledCase id="both" both />
+      <OverlayDisabledCase id="in-dialog" />
+      <OverlayDisabledCase id="in-sheet" sheet />
+      <DisabledCase id="controlled-follow" controlled />
+      <React.StrictMode><DisabledCase id="strict" initiallyDisabled wrapped /></React.StrictMode>
+      <DisabledCase id="all" initiallyDisabled all />
+      <DisabledCase id="controlled" initiallyDisabled controlled />
+    </div>
+  ),
+}
 
 // ── 專案檢視分頁(2026-11-29,0.1.0-beta.154;tabs.spec.md「尾端插槽」「⌄ 面板內容」)──
 // 情境:專案管理工具的「檢視」分頁(清單 / 行事曆 / 使用者自建的檢視),尾端「+」開「新增檢視」對話框。
@@ -369,7 +544,7 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
       onOpenChange(false)
     },
   })
-  // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「建立專案」的 reset 時機)
+  // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「表單」的 reset 時機)
   React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- 2026-11-29 只在「打開」那一刻清空;form.reset 每次重畫是新函式,放進依賴會每畫一次就清一次
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -386,7 +561,8 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
             </Field>
             <Field>
               <FieldLabel>類型</FieldLabel>
-              <SegmentedControl value={type} onValueChange={(v) => v && setType(v as ProjectViewType)}>
+              {/* 對話框裡撐滿(segmented-control.spec.md「撐滿的判準」) */}
+              <SegmentedControl width="fill" value={type} onValueChange={(v) => v && setType(v as ProjectViewType)}>
                 {(Object.keys(PROJECT_VIEW_TYPES) as ProjectViewType[]).map((t) => (
                   <SegmentedControlItem key={t} value={t} startIcon={PROJECT_VIEW_TYPES[t].icon}>{PROJECT_VIEW_TYPES[t].label}</SegmentedControlItem>
                 ))}
@@ -475,43 +651,25 @@ function ProjectViewTabs({ initialViews, frameClassName, headerTitle }: { initia
   )
 }
 
-export const ProjectViews: Story = {
+export const ProjectViews: StoryObj<{ single: boolean }> = {
   name: '專案檢視分頁',
+  args: { single: false },
+  argTypes: { single: { name: '從單一檢視開始', control: 'boolean' } },
   parameters: {
     docs: {
       description: {
-        story:
-          '分頁放得下時,尾端「+」緊接最後一個分頁,按了開「新增檢視」。新增到放不下時「+」收起、改由 ⌄ 接手 —— ⌄ 打開的是產品自己的面板(經 `renderOverflowMenu` 換上的範例,不是 DS 元件;不傳時 ⌄ 照舊是 DS 預設的分頁清單,見「溢出處理 — ⌄ 導覽選單」)。面板裡的檢視清單可以拖曳排序(把手、鍵盤、讀屏播報與 DataTable「欄位顯示」面板同一套),排完分頁列跟著變;點一列(鍵盤:Tab 到那一列按 Enter)切到那個檢視;只有清單會捲動,「新增檢視」固定在面板底部。「+」與 ⌄ 同一個位置、同一個大小,所以兩者交接時分頁不會跳動。分頁列本身也開了直接拖曳排序(選填的開關,不開就不能拖):按住分頁拖到別的位置放開,其他分頁讓出位置(拖曳中按 Esc 取消);鍵盤是 Tab 到分頁、按 Ctrl+Shift+Page Up / Page Down 往左 / 往右移一格(同瀏覽器移動分頁的鍵;Enter / 空白鍵照舊是切換分頁)。分頁列與面板改的是同一份順序。',
+        story: '按加號新增檢視，拖曳分頁調整順序。只剩一個檢視也能新增。空間不足時，從右側選單新增、切換或排序。',
       },
     },
   },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" />,
-}
-
-export const ProjectViewsSingle: Story = {
-  name: '專案檢視分頁 — 只剩一個檢視',
-  parameters: {
-    docs: {
-      description: {
-        story: '有尾端新增入口的分頁組可以只剩一個分頁(使用者自建的檢視全部刪掉時):「+」仍在,使用者知道怎麼再建一個。固定的分頁組仍至少要兩個(tabs.spec.md「禁止事項」)。',
-      },
-    },
-  },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS.slice(0, 1)} frameClassName="w-[560px]" />,
-}
-
-export const ProjectViewsInHeader: Story = {
-  name: '專案檢視分頁 — 放在頁首',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '任務頁的頁首:第一列是專案名稱,第二列是檢視分頁,尾端「+」新增一個檢視(標頭的分頁列插槽;Header Anatomy「含分頁列」)。' +
-          '「+」、⌄ 面板、拖曳排序都與上面「專案檢視分頁」同一份;放進頁首後,分頁列左右對齊標頭內容,「+」與 ⌄ 的右緣離標頭邊一段標準留白,分頁列底線橫跨整個標頭。',
-      },
-    },
-  },
-  render: () => <ProjectViewTabs initialViews={PROJECT_VIEWS} frameClassName="w-[560px]" headerTitle="官網改版" />,
+  render: ({ single }) => (
+    <ProjectViewTabs
+      key={single ? 'single' : 'multiple'}
+      initialViews={single ? PROJECT_VIEWS.slice(0, 1) : PROJECT_VIEWS}
+      frameClassName="w-full max-w-[560px]"
+      headerTitle="官網改版"
+    />
+  ),
 }
 
 export const ProjectViewsOverflow: Story = {

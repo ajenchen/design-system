@@ -21,7 +21,7 @@
 #      DataTable/cell-registry.tsx 是兩個不同儲存格的 renderer。確定性的判法在 scripts/gates/static/checkbox-group-handcraft-invariant.mjs
 #      (容器內 ≥ 2 顆帶可見 label 的 Checkbox;規格 checkbox.spec.md「群組模式(CheckboxGroup)」)。
 #   4  Popover panel(<PopoverHeader>)+ <MenuItem> 同檔:與現行規格相反 —— overlay-surface.spec.md「Menu 移植到 Dialog body」
-#      明文寫浮層 body 裡用 MenuItem、className 覆寫成 px-loose。
+#      明文寫浮層 body 裡用選單列(Command + CommandItem,列本身是 MenuItem)。
 #   5  同檔混用 <ItemInlineActionButton> + <Button iconOnly>:同檔 ≠ 同一列 —— 全樹 3 個 same-row-mixed-allow 豁免
 #      (DataTable 的 data-table-filter-panel.tsx、data-table-sort-manager.tsx、data-table.stories.tsx,都在檔頭)理由都是「不在同 row」。
 #      規格:patterns/element-anatomy/inline-action.spec.md「Same-row consistency rule」(稽核時逐列判)。
@@ -105,8 +105,8 @@ classify row \
   "$(grep -nE '<div className="[^"]*flex[^"]*gap-[12][^"]*px-\[var\(--layout-space-loose\)\][^"]*hover:!?bg-(\[var\(--)?[a-z0-9-]+-hover[^"]*rounded' "$FILE_PATH" 2>/dev/null)" \
   'menu-item-handcraft-allow:[ \t]*[^ \t]' \
   '自刻 row(MenuItem-like)違反 mindset #2' \
-  "  → 改用 <MenuItem startIcon={...} endContent={...} disabled={...}>label</MenuItem>
-  Why:MenuItem 自帶 SelectionItem py 公式 + size canonical + a11y(role=option, aria-disabled, aria-selected)+ cursor-not-allowed disabled。
+  "  → 改用 <Command gutter=\"surface\"> 裡的 <CommandItem startIcon={...} endContent={...} disabled={...}>(列本身就是 MenuItem;不裸用 MenuItem,會失去鍵盤與焦點管理)
+  Why:選單列自帶 SelectionItem py 公式 + size canonical + a11y(role=option, aria-disabled, aria-selected)+ cursor-not-allowed disabled。
   豁免:同一行或上一行 \`// menu-item-handcraft-allow: <理由>\`。"
 
 # ── Check 6: Overlay body 重新引入 flush / 等價 boolean variant(2026-05-01 移除)──
@@ -115,8 +115,8 @@ if grep -qE 'components/(Dialog|Sheet|Popover)/[^/]+\.tsx$' <<<"$FILE_PATH" && !
     "$(grep -nE '(flush|naked|bare|stripped|unpadded|noPadding|paddingless)\??:\s*boolean' "$FILE_PATH" 2>/dev/null)" \
     'overlay-body-stripped-variant-allow:[ \t]*[^ \t]' \
     'Overlay body 重新引入 stripped-padding boolean variant(2026-05-01 已移除)' \
-    "  → list-as-region in overlay body canonical = consumer 用 className override:
-    <DialogBody className=\"!px-0 !pt-0 !pb-0\"><div className=\"py-2\">{items}</div></DialogBody>
+    "  → list-as-region in overlay body canonical = consumer 只撤左右內距,清單外層標明自己是清單(上下由容器自己判,不寫 !pt-0 / !pb-0):
+    <DialogBody className=\"!px-0\"><div data-layout-region=\"unbounded\" className=\"py-2\">{items}</div></DialogBody>
   Why removed:Material / Atlassian / Mantine / shadcn 主流不做 universal LayoutBody flush;
   variant 不解決底層脆弱(加 1 row search/banner 就破功)+ 把 1 surface decision 拆兩 API。
   詳 overlay-surface.spec.md「List-as-region in overlay body」。

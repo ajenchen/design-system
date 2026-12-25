@@ -1,0 +1,181 @@
+{
+  "$comment": "由 scripts/tools/ui-geometry-contract.mjs 從規格原句、元件 componentMeta 與 token CSS 產生,不手改(--check 在 PR CI 驗)。量具與判定:同資料夾 index.mjs。",
+  "version": 2,
+  "radiusScale": [
+    {
+      "cls": "rounded-sm",
+      "token": "--radius-sm",
+      "px": 2,
+      "rule": {
+        "maxShortSide": 10
+      }
+    },
+    {
+      "cls": "rounded-md",
+      "token": "--radius-md",
+      "px": 4,
+      "rule": {
+        "default": true,
+        "tooltip": true
+      }
+    },
+    {
+      "cls": "rounded-lg",
+      "token": "--radius-lg",
+      "px": 8,
+      "rule": {
+        "overlay": true
+      }
+    },
+    {
+      "cls": "rounded-full",
+      "token": "--radius-full",
+      "px": 9999,
+      "rule": {
+        "any": true
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "radius-usage",
+      "kind": "radius",
+      "text": "圓角照用途(四檔)",
+      "spec": "packages/design-system/src/tokens/radius/radius.spec.md#四檔",
+      "quote": "| `rounded-lg` | `--radius-lg` | 8px | 浮層外殼:Dialog、Popover、DropdownMenu、HoverCard、Command、Toast | 浮層外殼(Tooltip 除外) |"
+    },
+    {
+      "id": "chrome-header-height",
+      "kind": "box-height-token",
+      "text": "常駐頁首(ChromeHeader、AppShell 的頁首欄、橫排帶底線的手刻 <header>)總高 = 頁首高 token",
+      "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
+      "quote": "**B 家族**:`h-[var(--chrome-header-height)]`",
+      "see": [
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#7. Element contract",
+          "quote": "ChromeHeader 內部用 `<header>` element(非 `<div>`)"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm",
+          "quote": "**總高含 1px 底線**"
+        },
+        {
+          "spec": "packages/design-system/src/components/AppShell/app-shell.spec.md#Main slot",
+          "quote": "Main 內塞什麼(table / field / card / page header / list)由產品決定"
+        }
+      ],
+      "token": "--chrome-header-height",
+      "targets": [
+        {
+          "select": "[data-slot=\"chrome-header\"]",
+          "part": ":scope > [data-slot=\"chrome-header-row\"]"
+        },
+        {
+          "select": "[data-app-shell-header] > :not([data-slot=\"chrome-header\"]):not(:has([data-slot=\"chrome-header\"]))"
+        },
+        {
+          "select": "header:not([data-slot=\"chrome-header\"]):not([data-slot=\"surface-header\"]):not(:has([data-slot=\"chrome-header\"])):not([data-app-shell-header] > *)",
+          "bar": true
+        },
+        {
+          "select": "#app-shell-main > :first-child:not(header):not([data-slot]):not([role=\"toolbar\"]):has(:is(h1, h2, h3, h4, h5, h6, [role=\"heading\"])), #app-shell-main > :first-child > :first-child:not(header):not([data-slot]):not([role=\"toolbar\"]):has(:is(h1, h2, h3, h4, h5, h6, [role=\"heading\"]))",
+          "bar": true
+        }
+      ]
+    },
+    {
+      "id": "chrome-header-control-height",
+      "kind": "box-height-token",
+      "text": "常駐頁首標題列的按鈕與下拉觸發鈕高度 = sm 欄位高",
+      "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 1 — Token shared",
+      "quote": "`--field-height-sm`(button sm 透過 button family 連動)",
+      "see": [
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button",
+          "quote": "header 內**所有 field-height 控件**(Button / Input / Select / SegmentedControl / Combobox 等)一律 `sm`"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4.5 Chrome header avatar SSOT",
+          "quote": "Chrome header avatar = **24px,density-fixed,row-size-fixed**"
+        }
+      ],
+      "token": "--field-height-sm",
+      "controlsOf": "chrome-header-height",
+      "select": "button, [role=\"combobox\"]"
+    },
+    {
+      "id": "sidebar-row-height",
+      "kind": "row-height-tier",
+      "text": "側欄單行的列高 = 該尺寸的欄位高(大頭像的列與頭像取大的)",
+      "spec": "packages/design-system/src/components/Menu/menu-item.spec.md#Size",
+      "quote": "單行高度對齊 field-height token",
+      "see": [
+        {
+          "spec": "packages/design-system/src/components/Sidebar/sidebar.spec.md#Size",
+          "quote": "sm/md/lg 三個 size 的 row height / text size / icon size 跟 `TreeView` / `MenuItem` 完全一致"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#列的上下留白",
+          "quote": "同一條公式把欄位高換成「欄位高與頭像取大的」(`--item-row-min-h`"
+        }
+      ],
+      "select": "[data-sidebar=\"menu-button\"], [data-sidebar=\"menu-item\"] > :is(a, button):not([data-sidebar])",
+      "tiers": [
+        {
+          "size": "sm",
+          "token": "--field-height-sm",
+          "paddingClass": "py-[calc((max(var(--field-height-sm),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
+        },
+        {
+          "size": "md",
+          "token": "--field-height-md",
+          "paddingClass": "py-[calc((max(var(--field-height-md),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
+        },
+        {
+          "size": "lg",
+          "token": "--field-height-lg",
+          "paddingClass": "py-[calc((max(var(--field-height-lg),var(--item-row-min-h,0px))_-_1lh)_/_2)]"
+        }
+      ],
+      "minToken": "--item-row-min-h",
+      "sizesFrom": "packages/design-system/src/components/Sidebar/sidebar.tsx sidebarMeta.sizes"
+    },
+    {
+      "id": "compressible-action-gap",
+      "kind": "compressible-action-gap",
+      "text": "列裡可壓縮的項目(搜尋框 / 下拉 / B 家族頁首的標題)↔ 它後面第一個看得見的操作(按鈕 / 連結,單一顆也算;頁首只有 × 時 × 就是操作):間距至少一個 loose",
+      "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+      "quote": "| 搜尋框 / 標題 ↔ 操作群間距 | `--layout-space-loose`(標準 16px / 寬鬆 24px);標題列在 `ChromeHeader`(`gap-2`)裡時標題補 `margin-inline-end` 到 loose,標題在按鈕前一個 loose 才截斷 |",
+      "see": [
+        {
+          "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+          "quote": "**搜尋框與標題是「可壓縮的項目」的兩例**"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#5. Title typography",
+          "quote": "B 家族標題列(標題 + 右側操作)空間不足時標題怎麼縮、怎麼截斷、按鈕怎麼收、兩者間距多少 → 只住 `../action-bar/action-bar.spec.md`「搜尋框 / 標題」"
+        },
+        {
+          "spec": "packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#4. Dismiss icon button",
+          "quote": "**右側操作區**(兩個家族同一套規則):〔操作 …〕〔分隔線〕〔×〕,× 永遠最右"
+        }
+      ],
+      "token": "--layout-space-loose",
+      "surface": {
+        "spec": "packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceHeader",
+        "quote": "`flex items-center gap-2 shrink-0`",
+        "units": 2
+      },
+      "fieldSelect": "input:not([type]), input[type=\"text\"], input[type=\"search\"], input[type=\"email\"], input[type=\"url\"], input[type=\"tel\"], input[type=\"number\"], [role=\"searchbox\"], [role=\"combobox\"]",
+      "fieldRootSelect": "[data-field-mode]",
+      "titleSelect": ":is([data-slot=\"chrome-header\"], [data-app-shell-header]) :is(h1, h2, h3, h4, h5, h6, [role=\"heading\"])",
+      "actionSelect": "button, [role=\"button\"], a[href]",
+      "opener": {
+        "select": "input[data-opens-dialog][aria-haspopup=\"dialog\"]:not([role=\"combobox\"])",
+        "spec": "packages/design-system/src/patterns/action-bar/action-bar.spec.md#搜尋框 / 標題",
+        "quote": "跟旁邊的按鈕用 `gap-2`",
+        "units": 2
+      }
+    }
+  ]
+}

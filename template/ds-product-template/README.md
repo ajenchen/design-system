@@ -16,6 +16,14 @@ The repository snapshot already contains the provider-neutral bootstrap and gene
 - `npm run governance:check` — invokes the exact installed read-only hard gate at
   `node_modules/@qijenchen/design-system/ds-canonical/fork/consumer/governance-check.mjs`; it
   remains authoritative with native hooks disabled.
+- For local feedback on a small edit under an app’s `src/`, run `npm run governance:check -- --preview-changes`.
+  For JS, TS, JSX, TSX and CSS changes, the preview lists the files whose hooks it replays.
+  Theme checks can also flag unchanged components that use a class removed from your CSS.
+  Exit 3 means the preview found no blockers. It produces no attestation. Ambiguous changes trigger a full run.
+- `npm run lint:imports` also checks literal DS component usage. Layer and motion hints are advisory, and so are the reminders for rows built from `ItemAvatar` / `ItemContent` / `ItemLabel` (row spacing, divided rows, list avatars; `node_modules/@qijenchen/design-system/src/patterns/element-anatomy/item-anatomy.spec.md`).
+  For delivery, set `DS_REQUIRE_BROWSER=1` in the environment running `npm run verify:consumer`.
+  This fails if only static checks ran. In a closed network, point `PLAYWRIGHT_BROWSERS_PATH` at
+  the approved directory containing both matching Chromium and headless shell installations.
 
 No Claude plugin is required. Session startup never installs packages, resolves `@beta`/`latest`, or rewrites the checkout. Native hooks provide fast feedback; the provider-neutral check supplies the deterministic decision. Merge enforcement comes from protected `main` requiring that check.
 
@@ -31,8 +39,9 @@ runtime. Native hook absence never counts as certification and protected CI rema
    Without GitHub, the npm package ships the same scaffold:
    `npx --package @qijenchen/design-system@<exact version> qijenchen-ds-init my-product` writes files that are
    byte-identical to this repository at that release (paths, bytes, executable bits) into a new or empty folder.
-   The one exception is `package-lock.json`, which the release generates here; in the npm-created folder run
-   `git init` and `npm install --package-lock-only` before step 2. Adding `--setup` to that command runs
+   The one exception is `package-lock.json`: the npm package ships it without the design system's own two entries;
+   run `git init` and `npm install --package-lock-only` before step 2 to add them. Every other locked version stays
+   the same, so the same release gives the same dependency versions on any day and from either entry point. Adding `--setup` to that command runs
    `git init` (skipped when `.git` exists), `npm install --package-lock-only`, and step 2 for you, in order;
    it stops at the first failing step with a non-zero exit and prints the commands to resume from there.
    Either way, the GitHub remote and its protection are yours to set up. The npm-created folder has no
@@ -59,7 +68,148 @@ runtime. Native hook absence never counts as certification and protected CI rema
    npm run storybook
    ```
 
-5. Before a PR, run `npm run governance:check -- --hooks-off`, `npm run typecheck`, `npm run lint:imports`, and `npm run build`.
+5. Before a PR, run `npm run verify:consumer`: the same checks as the `Verify consumer` CI job (governance:check, typecheck,
+   lint:imports, build, audit:a11y; the list lives only in `package.json`). Without GitHub, see docs/01-first-time-setup.md
+   "Without GitHub" (GitLab CI file, pre-push check, manual upgrades).
+
+### Check UI states that appear after interaction
+
+In `apps/<app>/audit-states.json`, list representative read-only actions that expose content
+beyond the initial screen. Use accessible names from the built app. For a Search button with
+`aria-haspopup="dialog"` that opens a dialog also named Search and restores focus on Escape, use
+
+```json
+[{"id":"search","trigger":"Search","role":"dialog","name":"Search","returnFocus":true}]
+```
+
+Run `npm run build` and `npm run audit:a11y` with a browser available. The audit visits a new page
+for each case, activates the named button, search field or tab, and checks the rendered state
+with axe and the installed DS geometry rules. The same page is resized for the geometry checks.
+Axe runs at the initial size and each measured size. Each rule counts a given DOM node once per state even when its selector changes.
+For frames without a node reference, the audit compares axe target paths.
+When the page reports a visible busy region, the audit allows time for it to finish. A lingering
+`aria-busy` hint means the loaded content still needs verification.
+When axe cannot determine a result, the audit groups the affected states and viewport sizes by
+rule and reason. For example, `color-contrast/bgOverlap` means axe could not identify the background.
+Check the rendered text against its actual background. A completed run can still need manual review.
+Findings seen only after resizing use `responsive--` so existing debt cannot cover a new target.
+An entry hint counts eligible popup controls missing from the declared first steps. It never opens
+them automatically. Check which ones expose distinct content or behavior and list safe examples.
+The count cannot cover unmarked, nested or initially hidden controls.
+
+Supported targets are `dialog`, `alertdialog`, `menu`
+and `tabpanel`. Use a unique, stable id for each case. Match the accessible names of the trigger and the target separately.
+Both must be nonempty. A named button can open a menu with no accessible name. Leave that
+case out of the file and report the missing name. A missing, ambiguous or already visible
+target cannot prove a transition. With no file, the audit measures the entry screen only. Add `"returnFocus": true` only for
+a dialog or alert dialog that promises to return focus to its opener. In that case, the audit
+checks focus entry and presses Escape once after measuring the last viewport. It verifies
+that the dialog closes and focus returns to the original trigger. After focus returns, the audit
+samples pointer targets without pressing the trigger again. If other elements intercept every
+sample, check for a leftover overlay. This observation alone cannot establish a violation.
+
+Use `via` when reaching a state requires earlier actions. This example opens Tools, selects
+Advanced in that dialog, and checks the Format toolbar in that panel.
+
+```json
+[{
+  "id": "format",
+  "via": [
+    { "trigger": "Tools", "role": "dialog", "name": "Tools" },
+    { "trigger": "Advanced", "role": "tabpanel", "name": "Advanced" }
+  ],
+  "role": "toolbar", "name": "Format", "trigger": "Bold", "next": "Italic"
+}]
+```
+
+Each step uses the same safe controls. Its trigger must be inside the previous target. The
+opened content itself can be in a portal. The audit waits for each target and measures the
+final state. To check an intermediate screen with axe and geometry, list it as its own case.
+Use only local read-only flows. Scripts, selectors, links and form submissions are unsupported.
+
+For a read-only dialog opened by a menu item that disappears, use one explicit menu step.
+
+```json
+[{
+  "id": "inspect", "menuDialog": true,
+  "via": [{ "trigger": "More", "role": "menu", "name": "More" }],
+  "trigger": "Inspect", "role": "dialog", "name": "Inspect", "returnFocus": true
+}]
+```
+
+Add `data-audit-opens="inspect"` to both the menu button (`type="button"`, `aria-haspopup="menu"`)
+and the specific `div[role="menuitem"]` inside that menu. Use the case id as the value. Each step
+must match a single marked control by accessible name. Keep nested controls and forms out of this
+path. With `returnFocus`, Escape must restore focus to the same menu button. Review both handlers
+before opting in. Never mark actions that change data, such as marking messages as read.
+The audit also checks the open menu before its items disappear. An explicit single-step menu
+with the same trigger and name keeps its existing ID. Otherwise the audit replays the marked
+menu button in a separate page under `menu--inspect`, without selecting a menu item.
+
+For a persistent horizontal `toolbar`, choose two visible, enabled buttons by accessible name.
+`trigger` must be the initial Tab stop and `next` the expected destination of ArrowRight.
+At the last viewport, the audit starts each Tab, Shift+Tab and ArrowRight check at `trigger`.
+Both Tab directions must leave the toolbar. If ArrowRight reaches `next` and the toolbar owns
+both buttons’ arrow keys, the audit presses ArrowLeft from there and expects focus back on
+`trigger`. It skips that return step when a nested control handles its own arrow keys.
+The report lists the keys actually tested. The audit never activates the toolbar buttons.
+Omit `via` for a toolbar on the entry screen. Test shortcuts, nested controls and the rest
+of the focus order separately.
+
+### Check pages beyond the entry screen
+
+The audit opens the entry screen only, unless `apps/<app>/audit-pages.json` lists more pages. List one
+representative address per kind of page, such as one project rather than every project:
+
+```json
+[
+  { "id": "projects", "path": "#/projects", "role": "heading", "name": "Projects" },
+  {
+    "id": "project",
+    "path": "#/projects/launch-plan",
+    "role": "heading",
+    "name": "Launch plan",
+    "states": [{ "id": "share", "trigger": "Share", "role": "dialog", "name": "Share" }]
+  }
+]
+```
+
+- `path` is an address in the same app: a hash or query (`#/projects`, `?view=archive`), a path
+  (`/projects`) or another built page (`help.html`). A path with no built file and no extension is served
+  `index.html`, as a host with a single-page fallback does.
+- `role` and `name` identify an element that only that page shows: `heading`, `region`, `main`,
+  `complementary`, `article`, `form`, `table`, `grid`, `treegrid`, `list`, `tabpanel` or `dialog`. The audit
+  measures after the element appears. If it never appears, or the entry screen already shows it, the page
+  was not measured and the audit fails. This catches a mistyped address that falls back to the entry screen.
+- `states` is optional and uses the `audit-states.json` format, including layout entries.
+
+Each page gets the same checks as the entry screen: axe, the DS geometry rules, truncated text and DS dev
+warnings. Findings use `page-<id>--`, and `page-<id>--state-<state id>--` for a state on that page, so debt
+recorded for one page never covers another. A page takes about 3 seconds, plus up to 10 more when it has
+many truncated texts, because the audit points at each one. The audit names links on the measured pages that
+the list does not cover. It cannot see pages reached only through buttons, so add those yourself.
+
+### Check a legacy header or sidebar row
+
+Prefer `ChromeHeader`, the `AppShell` header slot and `SidebarMenuButton`. For a hand-built
+header the audit cannot identify, or a single-line row that predates the DS size marker,
+add entries to the same `audit-states.json` array. Use each element's existing DOM id.
+
+```json
+[
+  { "id": "inbox-title", "layout": "header" },
+  { "id": "tasks-row", "layout": "sidebar-row", "size": "md" }
+]
+```
+
+These entries measure the initial screen without actions or extra pages. Each id must be
+unique across cases, start with a lowercase letter, and use lowercase words or digits
+separated by single hyphens. Each element must be visible exactly once at both audited
+widths. The header uses `--chrome-header-height`. The row uses the installed DS field height
+for its size and density, including the avatar minimum. Conflicting size markers, missing
+elements and multi-line rows make the declared measurement inconclusive and fail the audit.
+Without a declaration, automatic checks still apply. An unmarked row can only be compared
+with the set of allowed heights.
 
 ### Local, cloud, and container setup
 
@@ -72,7 +222,9 @@ container image, and `scripts/cloud-setup.sh` use it, and the design-system repo
 agree before a release ships. Netlify cannot read it (Netlify reads only a `NODE_VERSION` environment
 variable or a `.node-version` / `.nvmrc` in the site's base directory), so set the site environment
 variable `NODE_VERSION` in the Netlify UI to the version in `scripts/.node-version` and update it when
-a release note says that file changed (`netlify.toml` repeats this). `engines.node` is the wider range
+a release note says that file changed. The production build in `netlify.toml` compares the two and stops
+when they differ; previews do not. A product created before that check copies the `[context.production]`
+block from the template. `engines.node` is the wider range
 consumers may run.
 
 - Local macOS/Linux: install the Node.js version in `scripts/.node-version` (nvm, fnm, mise, or the
@@ -98,7 +250,7 @@ consumers may run.
   session in an environment; when it finishes within roughly five minutes the filesystem is saved as a
   snapshot that later sessions start from, skipping the setup script, and the script runs again only
   when the environment's setup script or allowed network hosts change or the cache expires after
-  roughly seven days. The guide does not say the cache is kept per repository, so in an environment
+  roughly two days. The guide does not say the cache is kept per repository, so in an environment
   shared with other repositories (such as **Default**) a first session for another repository makes
   the script skip, and this repository's later sessions start from a snapshot with neither the exact
   Node.js nor a completed `setup:all` (not yet measured). To add the environment: on the new-session
@@ -114,7 +266,7 @@ consumers may run.
   cleared, add `nodejs.org` under **Allowed domains**.
   Because the short script itself does not change when `scripts/cloud-setup.sh`, `scripts/.node-version`,
   or the committed lock change in the repository, such a change does not rebuild the cached snapshot
-  (only an edit to the environment's setup script or allowed hosts, or the roughly seven-day expiry,
+  (only an edit to the environment's setup script or allowed hosts, or the roughly two-day expiry,
   does). `setup:all` only requires Node.js 22.13.0 or newer, so it does not flag a session that still
   has the previous `scripts/.node-version`. After such a change (for example a design-system upgrade),
   either run `bash scripts/cloud-setup.sh` in the session (the same approach the guide gives for a
@@ -211,8 +363,7 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   `https://` and `http://` are accepted, without user name, password, query, or fragment; the trailing
   slash is added. For `https://` the TLS certificate must chain to the Node.js bundle or the host system
   trust store (Node.js 22.15.0+ reads the system store).
-- A plain `http://` mirror installs normally (from 0.1.0-beta.163; a repository on an older release
-  upgrades first, see docs/04-ds-upgrade.md), and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
+- A plain `http://` mirror installs normally (from 0.1.0-beta.163), and every `setup:all` prints a `GOV-NPM-REGISTRY-NOTICE`
   block naming what plain HTTP cannot protect. Packages already in `package-lock.json` must still match
   their SHA-512, so a modified tarball still fails. But the hashes written when you add or upgrade a
   package arrive over the same plain connection (create and update the lock on a machine that reaches
@@ -228,16 +379,23 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   such check in the same `GOV-NPM-REGISTRY-NOTICE` block. The lock SHA-512 is still compared. Nothing
   is downgraded without this key: an unreachable endpoint still stops setup, either with
   `GOV-NPM-REGISTRY-002` or, when npm's own registry-signature audit cannot reach the Sigstore trust
-  root, with the failing setup step's own error. With the key, `setup:all` also continues when the
-  Playwright Chromium download fails (the browser comes from the Playwright CDN, not the npm mirror): it
-  prints one `GOV-PLAYWRIGHT-NOTICE` line saying this machine cannot run `npm run audit:a11y` and how to
-  install the browser later, and `Verify consumer` still runs the audit in CI (docs/05-troubleshooting.md,
-  "Playwright 瀏覽器").
+  root, with the failing setup step's own error. With this key, a failed browser download produces
+  `GOV-PLAYWRIGHT-NOTICE`. Without a configured browser mirror, `governance:check` reports
+  `GOV-A11Y-COVERAGE-001` even on a machine with a working browser. Check the browser and version
+  printed by `npm run audit:a11y`. For acceptance, set `DS_REQUIRE_BROWSER=1` in the environment
+  before running `npm run verify:consumer`. This makes a missing browser measurement fail the run.
+  See [Playwright 瀏覽器](docs/05-troubleshooting.md) for offline installation and result interpretation.
+- `"playwrightBrowserMirror": "<url>"` (optional; from 0.1.0-beta.168) names a company-internal copy of the
+  Playwright browser downloads, laid out like the Playwright CDN (`<url>/builds/chromium/<revision>/…`;
+  https://playwright.dev/docs/browsers). `setup:all` downloads the browser from it (Playwright's
+  `PLAYWRIGHT_DOWNLOAD_HOST`, set only from this file; the variable in your environment is still stripped) and
+  still reads back the exact version. The URL follows the same rules as `registry` (no credentials, query, or
+  fragment).
 - Upgrades follow the same key from 0.1.0-beta.164: `sync-all` then needs only the npm registry, not GitHub
   or `tuf-repo-cdn.sigstore.dev`, and a network that reaches only `https://registry.npmjs.org/` itself
   declares the key together with the official registry. The exact file form, what such an upgrade checks
-  instead, the first upgrade from 0.1.0-beta.163 or earlier, and what to do when npm rotates its signing
-  key are described once, in docs/04-ds-upgrade.md, "Networks that reach only npm".
+  instead, and what to do when npm rotates its signing key are described once, in docs/04-ds-upgrade.md,
+  "Networks that reach only npm".
 - `auth` is optional. `environment-variable` names the variable that holds the token (only the name is
   committed; the value stays in your shell or CI secret). `{ "kind": "user-npmrc" }` instead takes the
   one `//<host>/<path>/:_authToken=` (or `:_auth=`) line for that mirror from your `~/.npmrc`. Either way
@@ -261,6 +419,8 @@ network that can reach only a company mirror commits one file, `governance/npm-r
   trust root comes from `tuf-repo-cdn.sigstore.dev`, the same host npm's audit reads). When an endpoint
   answers from neither place, or a signature or attestation fails, setup stops and names it
   (`GOV-NPM-REGISTRY-002`); no check is skipped unless the file declares `closedNetwork` (above).
+- `.gitlab-ci.yml` (self-managed GitLab) runs `npm run setup:all`, which reads this file and its token variable
+  (set it as a masked CI/CD variable), then `npm run verify:consumer`.
 - The GitHub-hosted workflows in this template (`Verify consumer` in `audit.yml`, the upgrade receiver
   `sync-design-system.yml`) are given no mirror token: they work through the mirror only when GitHub's
   runners can reach it and it serves reads without a token. With a company-internal mirror, or one that
@@ -290,6 +450,8 @@ npm run sync-all -- --apply --to X.Y.Z
 
 Upgrade one release at a time: `X.Y.Z` must be the release right after the one you have. Each release is checked against the provider snapshot of the release before it, so a skipped release stops before any change and the message names the release to apply first (`docs/04-ds-upgrade.md`, "One release at a time"). A withdrawn release is skipped: 0.1.0-beta.164 is withdrawn, so a repository on 0.1.0-beta.163 goes straight to 0.1.0-beta.165 (`docs/04-ds-upgrade.md`, "Withdrawn releases").
 
+If `npm run setup:all` stops on an advisory published after your release, follow `docs/04-ds-upgrade.md`, "Releases that setup no longer accepts".
+
 One `sync-all --apply` command authenticates and reconstructs the complete incoming snapshot before mutation. An ordinary upgrade may update exact dependencies plus authenticated non-executable governance data, instructions, and provider views. If the reconstructed release changes `.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`, or `package.json#scripts`, those changes travel through the same command as data in the upgrade PR diff (`GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line per path): during the transaction only the scripts already on your protected `main` execute, and the incoming control-plane code runs only after the PR merges (`docs/04-ds-upgrade.md`). Its process-crash journal covers every path that the transaction might stage, the common instruction (`AGENTS.md`), and the prior installed tree; a failed install/materialization/check or a later invocation after SIGKILL restores the original snapshot. Run upgrades with editors and other writers quiesced: no filesystem transaction can promise to capture a non-cooperative process that keeps writing through an already-open old file descriptor. Review every permitted diff and merge through a protected PR.
 
 Automatic template delivery is owned upstream by the design-system release mirror. It opens a normal PR containing the exact published snapshot; no dispatch reaches this template repository. The `.github/workflows/sync-design-system.yml` it carries (since 0.1.0-beta.152) is the upgrade receiver for the product repositories created from it: it validates the release dispatch, runs `sync-all` on a GitHub runner, and pushes an `automation/design-system-<version>` branch (`docs/04-ds-upgrade.md`). Protected `main` requires the single `Verify consumer` check from `audit.yml`, which performs one locked install followed by the hooks-off `governance:check`, typecheck, import lint, build, and the WCAG 2 A + AA audit of the built web apps (`npm run audit:a11y`; apps without an `index.html` are skipped and listed). Preview, visual, canary, and independent-review evidence remain optional or scheduled unless explicitly requested; they do not block the standard release path.
@@ -311,6 +473,7 @@ The exact installed DS package provides both tools in local, devcontainer, Codex
 
 ```text
 npm run ds:migrate -- upgrade --root . --source apps/<app>/src [--from <old-version>] --report upgrade.md
+npm run ds:migrate -- account --root . [--from <old-version>] --report account.md
 npm run ds:migrate -- plan --root . --source apps/<app>/src [--from <old-version>] --output codemod.json
 npm run ds:migrate -- check --root . --proposal codemod.json
 npm run ds:migrate -- apply --root . --proposal codemod.json --expected-proposal-digest <sha256>
@@ -320,7 +483,7 @@ npm run visual-baseline:review -- check --root . --proposal visual-proposal.json
 npm run visual-baseline:review -- apply-reviewed --root . --proposal visual-proposal.json --review signed-review.json --expected-proposal-digest <sha256>
 ```
 
-`upgrade` reads the change ledger shipped in the installed package (`node_modules/@qijenchen/design-system/ds-changes.json`, every section after the old version up to the installed one), applies only the entries that carry a mechanical `fix`, and prints what is left with file:line, the action, and the spec section. Codemod ambiguity (dynamic values, old and new names together, name clashes) blocks the whole file, never a guessed edit. A visual proposal binds the governed Git origin, HEAD commit/tree, exact images, and explicit non-placeholder per-image statements; the signed human review cannot replay into another repository identity. The managed-model-broker branch is reserved but forced `not-activated` in this tool version until it directly reuses the canonical signed broker/model-authority receipt validators; digest-only pseudo activation is rejected. The shipped human policy is also currently `not-activated`, so planning works everywhere while apply intentionally fails closed until protected human issuer/policy activation exists. Neither tool commits or pushes. Transactions cover cooperating writers honoring the same lock and observed per-file pathname CAS; they do not claim parent-directory-swap resistance, storage power-loss durability, or protection from a non-cooperative old open descriptor. Git identity is a governed-workspace replay boundary, not an unbypassable identity proof against a malicious repository owner.
+`upgrade` reads the change ledger shipped in the installed package (`node_modules/@qijenchen/design-system/ds-changes.json`, every section after the old version up to the installed one), applies only the entries that carry a mechanical `fix`, and prints what is left with file:line, the action, and the spec section. `account` then records an outcome for each required change a machine cannot answer and exits 1 until all have one (`governance/consumer-governance.md`, Accounting for an upgrade). Codemod ambiguity (dynamic values, old and new names together, name clashes) blocks the whole file, never a guessed edit. A visual proposal binds the governed Git origin, HEAD commit/tree, exact images, and explicit non-placeholder per-image statements; the signed human review cannot replay into another repository identity. The managed-model-broker branch is reserved but forced `not-activated` in this tool version until it directly reuses the canonical signed broker/model-authority receipt validators; digest-only pseudo activation is rejected. The shipped human policy is also currently `not-activated`, so planning works everywhere while apply intentionally fails closed until protected human issuer/policy activation exists. Neither tool commits or pushes. Transactions cover cooperating writers honoring the same lock and observed per-file pathname CAS; they do not claim parent-directory-swap resistance, storage power-loss durability, or protection from a non-cooperative old open descriptor. Git identity is a governed-workspace replay boundary, not an unbypassable identity proof against a malicious repository owner.
 
 ## Governance model
 

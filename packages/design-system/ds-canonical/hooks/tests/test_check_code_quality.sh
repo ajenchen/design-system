@@ -6,7 +6,7 @@
 set -uo pipefail
 HOOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/_code_quality.sh"
 [ -x "$HOOK" ] || { echo "FATAL: hook not exec"; exit 1; }
-TMP=$(mktemp -d)
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP:-}" ] && [ -d "$TMP" ] || { echo "❌ mktemp -d failed(TMP;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 FILE="$TMP/packages/design-system/src/components/Foo/foo.tsx"
@@ -64,6 +64,10 @@ printf '%s\n' 'const value = raw as any // any-allow:' > "$FILE"
 run_payload "$(write_payload)"
 expect_block 'any-allow without rationale still blocks' 'TypeScript `any`'
 
+printf '%s\n' "const value = pick(raw as any, 'any-allow: third-party payload')" > "$FILE"
+run_payload "$(write_payload)"
+expect_block 'any-allow written inside a string still blocks' 'TypeScript `any`'
+
 printf '%s\n' 'const label = "many"' 'const kind = "any"' > "$FILE"
 run_payload "$(write_payload)"
 expect_clean 'the word any inside a string literal is not a type'
@@ -111,6 +115,12 @@ expect_clean 'header file-size exemption lets an oversized tsx grow'
 mv "$FILE.next" "$FILE"
 run_payload "$(edit_payload 'export const v1 = 1' "$(printf 'export const v1 = 1\nexport const w = 2')")"
 expect_block 'header file-size exemption without a rationale does not exempt' 'file-size P0'
+
+# 標記寫在字串裡(BL-289)→ 不算豁免,照擋
+{ echo 'export const HOWTO = "檔頭寫 code-quality-allow: file-size 理由 就放行"'; tail -n +2 "$FILE"; } > "$FILE.next"
+mv "$FILE.next" "$FILE"
+run_payload "$(edit_payload 'export const v1 = 1' "$(printf 'export const v1 = 1\nexport const w = 2')")"
+expect_block 'file-size exemption text inside a string does not exempt' 'file-size P0'
 
 # ── file-size 走正式入口的形狀(WP-15a 審查必修 2)──
 # Edit:content 就是那一筆的 new_string → 照逐筆算;MultiEdit(content 是接起來的、old_string 只有第一筆)與純刪除

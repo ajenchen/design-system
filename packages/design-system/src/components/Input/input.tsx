@@ -1,15 +1,18 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
+import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
-import { ItemInlineAction, ItemPrefix, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -46,20 +49,26 @@ export interface InputProps
    * 與 `startIcon` 二選一:兩個都傳時畫 `startIcon`。規則 → `./input.spec.md`「startIcon 的使用場景」末段。
    */
   startContent?: React.ReactNode
-  /** 右側 inline action — 宣告式 API，Field 根據 size 自動渲染。 */
-  endAction?: InlineActionConfig
   /**
-   * 右側 slot(ReactNode)— escape hatch 供 consumer 放自訂元素(如 DropdownMenuTrigger asChild + ItemInlineActionButton)。
-   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。
+   * 右側框內小鈕(inline action)— 宣告式 API,一顆或多顆(陣列,順序 = 畫面左到右),Field 根據 size 自動渲染:
+   * 每一顆的尺寸、右緣距離、色、滑過、焦點框、提示、aria-label 與清除 × 同一套(inline-action.spec.md);顆與顆之間 gap-2(「多個 Inline Action 並排」)。
+   * 單顆可 `disabled`(自身停用);整組只在編輯狀態渲染(唯讀 / 停用 / 檢視不畫)。
+   * 例(權杖欄):`endAction={[{ icon: Eye, label: '顯示權杖', onClick }, { icon: Copy, label: '複製權杖', onClick, disabled }]}`。
+   */
+  endAction?: InlineActionConfig | InlineActionConfig[]
+  /**
+   * 右側 slot(ReactNode)— escape hatch:宣告式 `endAction` 表達不出時用(例:框內小鈕要當選單 / 浮層觸發,要接 Radix asChild)。
+   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略);跟 `endAction` 一樣只在編輯狀態渲染。
+   * 裡面的框內小鈕用公開的 `ItemInlineActionButton`(asChild 觸發)/ `ItemInlineAction`(一般一顆):Input 把 slot 包在
+   * `RowSizeProvider value={size}` 裡,尺寸自動跟欄位,不傳 `size`(規則 inline-action.spec.md「Escape hatch」)。
    *
-   * **使用情境**:ZoomInput 需要 chevron 作 DropdownMenuTrigger anchor,config-only API 無法做到。
-   * **禁止情境**:表單欄位 / 一般 inline action → 用 `endAction` 宣告式 API。
+   * **使用情境**:FileViewer 縮放比例框的 ⌄ 是 DropdownMenuTrigger,config-only API 無法做到;尋找欄的筆數不是按鈕,跟上一筆 / 下一筆一起放(`./input.spec.md`「在內容裡尋找」)。
+   * **禁止情境**:一般框內小鈕(一顆或多顆)→ 用 `endAction` 宣告式 API;`Button` 不放進框裡(長相不同一套,inline-action.spec.md「Same-row consistency rule」)。
    */
   endSlot?: React.ReactNode
   /**
-   * Loading 狀態(async 驗證 / debounce fetch 中)。
-   * - **input 保持可編輯**(user 可以邊改邊讀,debounce 場景 UX 最好)
-   * - 世界級對照:Ant Input.Search 派(input editable during loading);非 Material readonly 派
+   * 這個值在讀取 / 驗證 / 儲存(不是「建議清單在抓」——那是 Select / Combobox 的 `optionsLoading`)。
+   * - **input 保持可編輯**(user 可以邊改邊讀)
    * - 自動在 endAction slot 塞 `<CircularProgress size={iconSize}/>`(與 endAction prop 互斥)
    * - 宣告 `aria-busy="true"` 讓 screen reader 感知處理中
    */
@@ -69,11 +78,11 @@ export interface InputProps
    * - `'fill'`(預設)— 撐滿容器
    * - `'hug'` — 跟內容:寬度 = 內容寬(value / placeholder 文字寬)+ startIcon + endAction + padding。
    *   使用 CSS `field-sizing: content`(Chrome 123+ / Safari 17.4+;Firefox 還在實驗)。
-   *   **使用情境**:Inline edit(VS Code setting row / Figma property toolbar number input)、ZoomInput(FileViewer
+   *   **使用情境**:Inline edit、ZoomInput(FileViewer
    *   縮放比例:輸入「100%」自動縮到三位數寬)、Tag / Chip 內 inline rename。**不要用在**表單 Field(欄寬要對齊,不該隨值跳動)。
    *   **fallback**:不支援 `field-sizing` 的瀏覽器退化為 `w-auto`(外框縮到內容尺寸,input 為 min-w-0,依 content/placeholder 撐寬)。
    * - 數字 — 固定寬(px;窄容器裡不超出容器)。工具列裡的搜尋框、篩選列的條件欄這類「要固定寬」的地方用它,
-   *   不要再用 `className="!w-[…]"` 硬蓋。
+   *   不要再用 `className="「!w-[…]」"` 硬蓋。
    */
   width?: FieldWidth
   /**
@@ -126,14 +135,14 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const hug = width === 'hug'
     // ── FieldContext 自動讀取(在 <Field> 內時,invalid / disabled / mode / chrome 由 context 接管) ──
     const fieldCtx = useFieldContext()
-    // 2026-05-31 #11/#12:size + disabled 從 Field context cascade(對齊 NumberInput number-input.tsx#NumberInput
-    // + MUI FormControl)。原 Input 不讀 fieldCtx.size/disabled → <Field size="lg"> / <Field disabled> 對 Input 無效。
+    // 2026-05-31 #11/#12:size + disabled 從 Field context cascade(對齊 NumberInput number-input.tsx#NumberInput)。
+    // 原 Input 不讀 fieldCtx.size/disabled → <Field size="lg"> / <Field disabled> 對 Input 無效。
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // chrome 透傳:per-prop override context;context 沒值則 'default'
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)。
-    // loading 期間 input 保持可編輯(Ant Input.Search 派),只用 aria-busy + endAction Spinner,不動 mode。
+    // loading 期間 input 保持可編輯,只用 aria-busy + endAction Spinner,不動 mode。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
     const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
@@ -157,7 +166,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ) : null
 
     // ── view mode(+ readonly 空值)純展示,渲染 <span> 取代 <input> ──
-    // 對齊 Carbon read-only / PatternFly inline-edit hidden-input / Cloudscape display-mode
     // 2026-07-08 user 拍板:readonly 空值也走 view-span 顯 '-'(readonly **有值** 仍走下方
     // native <input readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
     // 2026-07-14 audit Dim 26(dual-mode coherence):uncontrolled `defaultValue` 也要被
@@ -192,16 +200,23 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       form.addEventListener('reset', handleReset)
       return () => form.removeEventListener('reset', handleReset)
     }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // Merge refs(LinkInput setRef idiom,link-input.tsx#setRef)
-    const setRef = React.useCallback((el: HTMLInputElement | null) => {
-      innerRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLInputElement | null>).current = el
-    }, [ref])
+    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。
+    // 輸入框的字不在 textContent 裡,換值靠 deps 重量
+    // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
+    const isMasked = props.type === 'password'
+    const isLockedValue = !isEditable && displayValue != null && !isMasked
+    const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
+      measure: (el) => isLockedValue && el.scrollWidth > el.clientWidth,
+      deps: [isLockedValue ? displayValue : null, showDisplaySpan],
+    })
+    const valueTruncated = isLockedValue && isTruncated
+    const setRef = useComposedRefs<HTMLInputElement>(innerRef, truncationRef, ref)
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
-    const inputId = idProp ?? fieldCtx?.id
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
     // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。
     // 可以超打(allowOverLimit)與外部給的值本來就超過,是同一個狀態、同一種樣子。
     const overLimit = useControlOverLimit({
@@ -237,14 +252,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className,
           )}
           style={fieldWidthStyle(width)}
+          id={inputId}
           data-field-mode={spanMode}
         >
           {startSlot}
           <span
             className={cn(
               bareInputStyles,
-              // B1 fix(2026-05-05):view mode 單行 ellipsis 截斷(對齊 Notion / Airtable / Linear
-              //   cell display canonical:single-line value 過長 → ellipsis。Textarea view 走 wrap path,
+              // B1 fix(2026-05-05):view mode 單行 ellipsis 截斷
+              //   (single-line value 過長 → ellipsis。Textarea view 走 wrap path,
               //   不在此處;Input view 永遠 single-line。)
               'min-w-0',
               displayValue == null && fieldEmptyColorClass(resolvedMode),
@@ -254,7 +270,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 長值被裁掉就再也讀不到。改消費 truncated-text primitive(截斷才顯,未截斷靜默)。 */}
             {displayValue == null
               ? emptyDisplay
-              : <TruncatedText>{displayValue}</TruncatedText>}
+              : <TruncatedText>{isMasked ? '••••••••' : displayValue}</TruncatedText>}
           </span>
         </div>
       )
@@ -279,51 +295,62 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         aria-busy={loading || undefined}
       >
         {startSlot}
-        <input
-          ref={setRef}
-          type="text"
-          // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-          id={charCount.controlId}
-          value={resolved}
-          // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
-          maxLength={allowOverLimit ? undefined : maxLength}
-          // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
-          data-over-limit={overLimit.submitMarker}
-          readOnly={resolvedMode === 'readonly'}
-          disabled={resolvedMode === 'disabled'}
-          aria-invalid={resolvedError || undefined}
-          aria-required={fieldCtx?.required || undefined}
-          aria-describedby={ariaDescribedBy}
-          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
-          className={cn(
-            bareInputStyles,
-            resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
-            // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
-            // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
-            hug && '[field-sizing:content] w-auto min-w-0',
-          )}
-          {...props}
-          // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
-          // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
-          onChange={(e) => {
-            setResolved(e.target.value)
-            overLimit.onChange()
-            props.onChange?.(e)
-          }}
-          // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-          onBlur={(e) => {
-            onBlurProp?.(e)
-            overLimit.onBlur()
-          }}
-        />
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點。
+            一律包著、平常壓住不開(同 TruncatedText):模式切換時輸入框不重掛。讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
+        <Tooltip open={valueTruncated ? undefined : false}>
+          <TooltipTrigger asChild>
+            <input
+              ref={setRef}
+              type="text"
+              // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
+              id={charCount.controlId}
+              aria-labelledby={inputLabelledBy}
+              value={resolved}
+              // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
+              maxLength={allowOverLimit ? undefined : maxLength}
+              // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
+              data-over-limit={overLimit.submitMarker}
+              readOnly={resolvedMode === 'readonly'}
+              disabled={resolvedMode === 'disabled'}
+              aria-invalid={resolvedError || undefined}
+              aria-required={fieldCtx?.required || undefined}
+              aria-describedby={ariaDescribedBy}
+              aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
+              className={cn(
+                bareInputStyles,
+                resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
+                // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
+                // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
+                hug && '[field-sizing:content] w-auto min-w-0',
+              )}
+              {...props}
+              // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+              placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
+              // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
+              // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
+              onChange={(e) => {
+                setResolved(e.target.value)
+                overLimit.onChange()
+                props.onChange?.(e)
+              }}
+              // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
+              onBlur={(e) => {
+                onBlurProp?.(e)
+                overLimit.onBlur()
+              }}
+            />
+          </TooltipTrigger>
+          <TooltipContent>{displayValue}</TooltipContent>
+        </Tooltip>
         {loading ? (
           <CircularProgress size={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
-          // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)
-          endSlot
-        ) : endAction && isEditable ? (
-          <ItemInlineAction action={endAction} size={size ?? 'md'} />
+          // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
+          // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)
+          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
         ) : null}
+        {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
+        <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
       </div>
     )
     // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
@@ -346,7 +373,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = 'Input'
 
 // Phase B1(2026-05-05):InputDisplay 退場。改用 `<Input mode="view" value={...} />`
-// 對齊 Carbon read-only / PatternFly inline-edit hidden-input / Cloudscape display-mode 統一 mode 模型。
+// 統一 mode 模型。
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // 2026-07-05 Phase 2 fill(deep-audit A.1b):variants 按 input.tsx variant jsdoc、sizes 按

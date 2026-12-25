@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」 sha:f7a3686377e6
- * @implements-reviewed 2026-12-12: 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的全選鈕那一句沒變,判定不用改
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「多選 footer 的全選是**普通命令按鈕**(`<Button>`),**標籤隨狀態變**(未全選「全選」/ 已全選「取消全選」)、**不加 `aria-pressed`**」
  * @gate-contract
  *   保證: 多選選單底部全選按鈕的字跟「是不是已經全選」綁死、是可 Tab 的真 <button>、不帶 aria-pressed、左緣貼齊列前緣;
  *         而且覆蓋清單(scripts/data/select-all-footer-inventory.json,由本閘 --write-inventory 全掃量出)裡每一則 story 這次開到的全選 footer
@@ -47,7 +45,7 @@
  *「全選狀態沒變標籤卻變了」—— 實測過(不限 story 未修版當場紅)。
  *
  * **停用的選項也不算選項**(2026-12-04):停用選項點不到、全選也不勾它(select-menu.spec.md「邊界案例」Disabled option
- * 「Enter / click 不觸發 onChange」;select-menu.tsx `selectableOptions` = 選項去掉 `disabled`,全選與標籤都只看它)。
+ * 「點了或按 `Enter` 不觸發 `onValueChange`」;select-menu.tsx `selectableOptions` = 選項去掉 `disabled`,全選與標籤都只看它)。
  * 判準用 cmdk 掛在選項上的 `aria-disabled="true"`(帶 `disabledReason` 的停用選項方向鍵停得到,一樣掛),
  * 同 Command 自己的「可選選項」判準(command.tsx `SELECTABLE_OPTION_SELECTOR`)。不排除的話:PeoplePicker「停用某位成員」
  *(BL-059,多人那格 6 位裡 1 位停用)按全選後勾選數 2→5、選項數 6,同樣誤判成「全選狀態沒變標籤卻變了」——
@@ -74,7 +72,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -203,10 +201,13 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
     try {
       await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story${urlExtra}`, {
         settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
+        // 選項晚到的範例(PeoplePicker「人員清單非同步載入」1.5 秒)要等它到了才點:載入中沒有全選 footer,
+        // 不等的話快的機器開到 0 個、慢的機器開到 1 個,清單記哪個數都會有一邊紅
+        pendingTimers: true,
       })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
-      instrumentFailures.push({ story: s.id, detail: error.detail })
+      instrumentFailures.push({ story: s.id, message: error.message })
       console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
       return found
     }
@@ -245,9 +246,9 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
       await parkPointer(page)
       await settleOr(`點開第 ${i + 1} 個下拉後把指標移開`)
       // 對照組要在**量之前**就把東西弄壞(幾何那條量的是 before),不然推了也量不到
-      // 對照組:注入後等 40ms 讓樣式 / 屬性生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
-      if (sabotage && SELFTEST) { await page.evaluate(FREEZE_LABEL); await page.evaluate(SHIFT_FOOTER); await page.waitForTimeout(40) }
-      if (sabotage && SELFTEST_UNRESTRICTED) { await page.evaluate(STRIP_UNRESTRICTED_MARK); await page.waitForTimeout(40) }
+      // 對照組:注入後等樣式 / 屬性生效(量測本身的 getBoundingClientRect 也會強制同步排版,這步只是保險)
+      if (sabotage && SELFTEST) { await page.evaluate(FREEZE_LABEL); await page.evaluate(SHIFT_FOOTER); await untilSettled(page) }
+      if (sabotage && SELFTEST_UNRESTRICTED) { await page.evaluate(STRIP_UNRESTRICTED_MARK); await untilSettled(page) }
       const before = await page.evaluate(PROBE)
       if (!before) { await page.keyboard.press('Escape'); await settleOr(`關閉第 ${i + 1} 個下拉`); continue }
       footersChecked += 1
@@ -287,7 +288,7 @@ async function scanStory(page, s, { urlExtra = '', sabotage = true } = {}) {
     }
   } catch (error) {
     // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-    instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+    instrumentFailures.push({ story: s.id, message: `${INSTRUMENT_FAIL_MARKER}:${s.id} 量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
     console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
   }
   return found
@@ -354,6 +355,7 @@ try {
   const browser = await launchBrowser()
   browsers.push(browser)
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   await installCoverageBreak(page)
   for (;;) {
     if ((SELFTEST || SELFTEST_UNRESTRICTED) && bad.length > 0) break
@@ -383,6 +385,7 @@ try {
       const browser = await launchBrowser()
       browsers.push(browser)
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      await installPendingTimerLedger(page, { currentDocument: true })
       await installCoverageBreak(page)
       for (const cid of sample) {
         const s = allStories.find((x) => x.id === cid) ?? { id: cid, name: cid }
@@ -418,7 +421,7 @@ for (const b of bad) {
 // 儀器失效優先於任何裁決(三種跑法都一樣):沒量到的 story 不得被讀成「全選都對」,也不得被讀成「對照組抓到了」
 if (instrumentFailures.length) {
   console.error(`\n✗ 儀器失效:${instrumentFailures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of instrumentFailures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of instrumentFailures) console.error(`  - ${f.message}`)
   if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${stories.length - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)
@@ -428,6 +431,12 @@ if (SELFTEST || SELFTEST_UNRESTRICTED) {
   const which = SELFTEST_UNRESTRICTED ? '把「不限」列的記號拔掉' : '把標籤釘死'
   if (bad.length === 0) {
     console.log(`\n✗ selftest:對照組(${which})沒被抓到 —— 這支是假綠,不能當證據`)
+    process.exit(1)
+  }
+  // 只釘死標籤、推歪左緣,紅的就只能是這兩件;別的原因紅了不算抓到(BL-943)
+  const stray = SELFTEST_UNRESTRICTED ? [] : bad.filter((b) => !/標籤沒跟著變|左緣沒對齊/.test(b.問題))
+  if (stray.length) {
+    console.log(`\n✗ selftest:對照組(${which})紅在別的地方:${[...new Set(stray.map((b) => b.問題))].join('、')}`)
     process.exit(1)
   }
   console.log(`\n✓ selftest:對照組(${which})讓這支紅了,量具會紅`)

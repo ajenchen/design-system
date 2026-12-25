@@ -1,0 +1,1486 @@
+{
+  "_meta": {
+    "owner": "scripts/data/consumer-uiux-coverage.json",
+    "what": "出貨給產品的 UI/UX 檢查覆蓋表的手寫那一半(BL-717):一列 = 一條根不變式(同族收斂,一條規則管全部元件,不一條規格一列);寫產品端由誰擋、缺口交給誰。每一族管哪些規格條文 / 元件規格、畫面代理次數與缺口排序由 scripts/lib/consumer-uiux-coverage.mjs 現算(產生器出口 = node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --table / --json / --gaps)。",
+    "reader": "scripts/gates/static/consumer-uiux-coverage-invariant.mjs(PR CI):規格條文沒有族收、防線引用不存在、沒有自動防線又沒寫缺口、缺口指到已結的待辦 → 紅並指名",
+    "claimRule": "claim.files / headings / sentences 是正規式(u 旗標),任一命中、exclude 都沒命中 → 條文歸這一族;可同時歸多族;fallback: true 的族只收沒有非 fallback 族收的條文。條文 = spec.md 標題段裡有規範字眼的句子(判準住 lib 的 NORMATIVE / META_HEADING)。",
+    "defenseKinds": "hook(ref = 出貨 hook 檔名#規則標記字串;標記取該規則在出貨檔裡的段首註解,例 `check_consumer_app_invariants.sh## C24` = 檔名 + `# C24`;只切第一個 #)/ gov(消費端 governance-check.mjs 規則 id)/ step(範本 verify:consumer 串到的 npm script + judge: text / measure)/ devwarn(DS 開發提醒代號)/ ds-api(元件本身;ref = 元件怎麼自己做對)/ registry(failure-class-registry.json classes 的 id;只當兜底紀錄讀,不算產品端自動防線)。covers = 這道防線管哪些規格(檔名去掉 .spec.md;[\"*\"] = 全族);hook 沒寫 covers 就由出貨 hook 原文引用的 *.spec.md 檔名算(粗估)。觸發與判法由種類與實際接線算,不手寫。",
+    "rankRule": "缺口排序 = screenProbe 在產品畫面代理語料出現的次數 × 權重(none 1 / partial 0.5)。語料 = DS 範例 *.stories.tsx 扣 anatomy / principles / 探索稿 + apps 與範本 apps 的 tsx / css;產品 repo 不在本機,所以是代理。權重 0.5 是本表的約定(AI 推導,未經 user 定),只決定排序、不決定紅綠。",
+    "provenance": "族的劃分、claim 正規式與 screenProbe 是 AI 推導(2026-12-19 eng32c 包,依 BL-717 suggestion 的九個面向與 workspace ENG-32 回報七類);防線與缺口逐筆對過出貨 hook 原文、fork/manifest.json、範本 package.json、dev-warnings.ts、failure-class-registry.json 與待辦正本(gate 每次重驗引用)。",
+    "gapRule": "gaps[] 每筆:what(沒防線的那一塊)、item(未結待辦編號,可為陣列)或 reason(為什麼現在沒有項)、defended(none = 這塊完全沒有自動防線 / partial = 有一部分寫法擋得到)、screenProbe(數「可能出這個錯的地方」的正規式,曝露量、不是違規數;沒寫用族的)、probeFiles(只數哪種檔,例 \\\\.css$)。",
+    "anchorRule": "anchors[] 每筆:file(repo 相對路徑)+ includes(規格句的逐字片段)+ in(要歸的族,可省)+ notIn(不得歸的族)+ why。判過的條文被正規式改動拉回錯的族、或規格改了找不到那一句 → 紅。",
+    "costRule": "costs.prCi.job = PR CI 那幾種防線的花費取合回點帳本(governance/merge-points/ledger.json ciCost.after.jobs)哪一個 job 的分鐘中位;costs.hooks = 每支出貨 hook 寫入一次的單次耗時(毫秒,實測紀錄,量法寫在 hooksMeasured);寫入當下的 hook 沒有紀錄 → 紅。抓到真問題的讀數在 BL-711 回到 DS 前一律量不到。"
+  },
+  "families": [
+    {
+      "id": "spacing",
+      "dimension": "間距",
+      "invariant": "兩個元素之間的距離只有一個 owner,值只取 layout-space 親疏 token(tight / loose)或規格列出的微距,不寫數字 spacing",
+      "claim": {
+        "files": [
+          "/tokens/layoutSpace/"
+        ],
+        "headings": [
+          "間距|[Gg]ap|[Pp]adding|留白|breathing|垂直定位|親疏"
+        ],
+        "sentences": [
+          "layout-space|layoutSpace|間距|間隔|留白|breathing|\\bgap\\b|gap-|padding|\\bp[xytblr]?-\\[|\\bm[xytblr]?-\\[|margin|親疏|貼邊|雙重 ?gap|距離|內距|外距|盒對盒|修前固定 ?\\d"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_layout_space_magic_numbers.sh",
+          "note": "產品程式寫數字 p / m / gap → 擋(只認 layout-space token 與規格列的微距)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_tabs_content_chrome_body_double_gap.sh#Check 2",
+          "note": "浮層 body 疊兩個 gap owner、或用固定 gap"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_item_list_gap.sh",
+          "note": "FileItem 清單外層 gap 照規格表"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.8",
+          "note": "Empty 外面手寫上下距離"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.2",
+          "note": "inline action 並排間距"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.3",
+          "note": "primitive wrapper 再包 padding"
+        },
+        {
+          "kind": "registry",
+          "ref": "spacing-tier-semantic"
+        },
+        {
+          "kind": "registry",
+          "ref": "phantom-layout-token"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_layout_space_magic_numbers.sh## .css(2026-12-19,BL-713)",
+          "note": ".css 的 @apply 與原生 padding / margin / gap 寫死的值換成同義 utility,走同一條判準;主題入口檔只略過 @theme / @import / @source"
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "產品正式建置的入口頁與明列狀態各量 1440、1024 兩種寬。一般工具列間距讀 --layout-space-loose，浮層標頭直屬關閉鈕用 SurfaceHeader 規格。量具與對照表讀已安裝的 DS (tools/ui-geometry)",
+          "covers": [
+            "action-bar"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」spacing-tier-semantic 那一列判(合法 layout-space token 選錯親疏級,含工具列間距)",
+          "covers": [
+            "layoutSpace"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "候選版的收據已收到；還缺正式版的收據，逐項判讀豁免理由。182 個間距標記是出現次數。",
+          "item": "BL-916",
+          "defended": "partial",
+          "screenProbe": "@layout-space-magic-ok"
+        }
+      ],
+      "screenProbe": "\\b(?:gap|p[xytblr]?|m[xytblr]?|space-[xy])-(?:\\[|\\d)"
+    },
+    {
+      "id": "typography",
+      "dimension": "字級",
+      "invariant": "字級 / 字重 / 行高只用 typography token(text-h1…text-footnote、font-normal / medium / bold、leading-compact / normal),不寫數字",
+      "claim": {
+        "files": [
+          "/tokens/typography/"
+        ],
+        "headings": [
+          "字級|字重|行高|粗細|字體|[Tt]ypography|排版"
+        ],
+        "sentences": [
+          "字級|字重|行高|粗體|字體|typography|text-(?:h[1-6]|body|caption|footnote)|font-(?:normal|medium|bold|semibold)|leading-|tracking-"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh#typography",
+          "note": "utility-registry typography block(text-sm / font-semibold / leading-6 …)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 8",
+          "note": "text-[14px] 硬寫字級",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "gov",
+          "ref": "GOV-UNDEFINED-UTILITY-001",
+          "note": "class 寫了 DS 主題產生不出樣式的 utility",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## .css(2026-12-19,BL-713)",
+          "note": ".css 的 @apply text-[…] 與原生 font-size 寫死的值(換成 text-[值])照 Pattern 8 擋;主題入口檔只略過 @theme / @import / @source"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」「(字級層級)」那一列判(合法字級 token 用錯層級);這一類在 failure-class-registry.json 沒有類別",
+          "covers": [
+            "typography"
+          ]
+        }
+      ],
+      "gaps": [],
+      "screenProbe": "\\b(?:text-(?:h[1-6]|body(?:-lg)?|caption|footnote|xs|sm|base|lg|xl|\\[)|font-(?:normal|medium|bold|semibold)|leading-)"
+    },
+    {
+      "id": "radius",
+      "dimension": "圓角",
+      "invariant": "圓角只用四檔(sm / md / lg / full),並照規格分給控件、卡片、浮層;不是浮層的區塊不用 rounded-lg",
+      "claim": {
+        "files": [
+          "/tokens/radius/"
+        ],
+        "headings": [
+          "圓角|[Rr]adius"
+        ],
+        "sentences": [
+          "圓角|radius|rounded"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh#radius",
+          "note": "rounded-xl / rounded-[…] / 裸 rounded",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh## .css 的原生宣告(2026-12-19,BL-713)",
+          "note": ".css 的原生 border-radius 寫死的值換成 rounded-[值],交 registry 圓角規則判;@apply rounded-… 照舊全文判;主題入口檔同一個判定"
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "UI 幾何(同上):圓角照用途,不是浮層外殼不用浮層那一檔、短邊 10px 以下的小色塊用 2px(ui-geometry-radius-r0…r4,BL-710)"
+        }
+      ],
+      "gaps": [],
+      "screenProbe": "\\brounded(?:-[a-z0-9]+|-\\[[^\\]]*\\])?"
+    },
+    {
+      "id": "color-value",
+      "dimension": "顏色",
+      "invariant": "顏色與透明度只用語意 token,不寫 hex / rgb、primitive 色名、shadcn 別名、數字透明度",
+      "claim": {
+        "files": [
+          "/tokens/(?:color|opacity)/"
+        ],
+        "headings": [
+          "顏色|色彩|配色|路徑色|類別色|來源色|[Cc]olor|透明|主題|[Tt]heme|深色|[Ss]olid"
+        ],
+        "sentences": [
+          "(?:顏|底|字|語意|主題|品牌|狀態|強調|類別|背景|前景|邊框|框線|文字|填|分類)色|色(?:值|相|階|票|彩|系|調|盲)|\\bcolor\\b|Color|opacity|透明|hex|#[0-9a-fA-F]{3,6}\\b|primitive|dark mode|深色|淺色|對比色"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh#primitive",
+          "note": "primitive 色名 / shadcn 別名 / opacity-50",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 8",
+          "note": "bg-[#hex] / rgb(…)，含整檔重播時對等的 CSS 單色宣告",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C5 類別色",
+          "note": "類別色實心底寫死字色"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C20",
+          "note": "連結字手刻底線"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C35 會蓋住內容的一層用了 bg-surface",
+          "note": "黏住或浮著的一層(sticky / fixed / absolute)底色寫 bg-surface,深色會透出底下的字(BL-885)"
+        },
+        {
+          "kind": "gov",
+          "ref": "GOV-UNDEFINED-UTILITY-001",
+          "note": "DS 主題產生不出樣式的色名",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "registry",
+          "ref": "contrast-pair-violation"
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-link-underline"
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已檢查完整 CSS 宣告中的單一 hex、rgb、rgba。複合背景、hsl 等其他色彩語法與變數來源仍需驗證。",
+          "reason": "整檔判時,一條宣告只寫一個 hex、rgb、rgba 色值會擋(check_consumer_app_invariants.sh Pattern 8,@apply bg-[#hex] 同一條)。剩下三種不擋:複合背景(一串裡混著圖片、漸層與顏色)、hsl 這類其他色彩寫法、值經變數帶進來(變數可能定義在別的檔)。",
+          "defended": "partial",
+          "screenProbe": "\\b(?:color|background(?:-color)?|border-color|fill|stroke)\\s*:",
+          "probeFiles": "\\.css$"
+        }
+      ],
+      "screenProbe": "\\b(?:bg|text|border|ring|fill|stroke|outline)-(?:[a-z]+-)*(?:\\[|[a-z]+)"
+    },
+    {
+      "id": "color-semantics",
+      "dimension": "顏色",
+      "invariant": "語意色只用在它的語意上:selected 只給被選取的東西、滑過換成自己底的 -hover、disabled 勝 muted、danger 只給破壞性動作",
+      "claim": {
+        "headings": [
+          "Selected|selected|Hover|hover|Disabled|disabled|狀態色|語意色|[Ss]tatus"
+        ],
+        "sentences": [
+          "(?:bg|text|border|ring|色|token)[^。\\n]*(?:selected|hover|disabled|muted|danger|destructive|warning|success|emphasis)|(?:selected|hover|disabled|muted|danger|destructive|warning|success)[^。\\n]*(?:bg|text|border|ring|色|token)"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.6",
+          "note": "selected token 用在非選取語意"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.5",
+          "note": "icon hover 階梯弱化"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_field_family_invariants.sh## ── A.4",
+          "note": "disabled 時 placeholder 仍用 muted"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_field_family_invariants.sh## ── A.3",
+          "note": "欄位狀態框不走 state ring token"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」color-semantic-misuse 那一列判(選取色當一般底、bg-muted 用在不是退化 / 佔位 / 鎖定的區塊),只看 color.spec.md",
+          "covers": [
+            "color"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已要求按元件規格對照狀態與動作。目的和後果仍需檢視，合法色彩用在錯誤語意並非都能自動判別。",
+          "reason": "用錯語意的是合法 token,要看動作的後果與狀態才判得出,文字檢查猜就會誤擋;產品改到畫面檔時,結束前收據要求逐類判 color-semantic-misuse(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial"
+        }
+      ],
+      "screenProbe": "-(?:selected|hover|disabled|muted|danger|warning|success)\\b"
+    },
+    {
+      "id": "elevation-layer",
+      "dimension": "層級",
+      "invariant": "陰影只用 elevation token;同一塊內容裡自由疊放,蓋住整頁的層級只用 DS 浮層或寫理由",
+      "claim": {
+        "files": [
+          "/tokens/elevation/"
+        ],
+        "headings": [
+          "[Ee]levation|陰影|疊放|z-index|[Pp]ortal"
+        ],
+        "sentences": [
+          "elevation|shadow|陰影|z-index|z-\\[|\\bz-\\d|疊放|層級表|[Pp]ortal"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_opacity_token_usage.sh#elevation",
+          "note": "shadow-md / shadow-lg",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 8",
+          "note": "shadow-sm…2xl",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C32",
+          "note": "z-50 / z-[…] / zIndex / z-index:外層沒有自成疊放的容器又超過 20 → 擋,有理由放行(BL-732)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "浮層元件自己走 Portal 與層級表(Dialog / Popover / DropdownMenu / Tooltip)",
+          "covers": [
+            "*"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "算出來的 z 值、另一支函式回傳的 class、el.style.zIndex 不判",
+          "reason": "只看同一個檔裡寫死的值,讀不到執行期的值;真實產品 2026-12-22 掃 el.style.zIndex 0 處",
+          "defended": "partial",
+          "screenProbe": "\\bz-\\[var\\(|\\bzIndex:\\s*[a-zA-Z]"
+        }
+      ],
+      "screenProbe": "\\bshadow-|\\bz-(?:\\d|\\[)"
+    },
+    {
+      "id": "param-size-bypass",
+      "dimension": "尺寸",
+      "invariant": "元件有參數管的尺寸(寬度檔、size、高度上限)只經參數改,不准用 className 或硬寬繞過",
+      "claim": {
+        "headings": [
+          "尺寸|[Ss]ize|寬度|[Ww]idth|高度|[Hh]eight"
+        ],
+        "sentences": [
+          "className[^。\\n]*(?:\\bw-|\\bh-|size|max-w|寬|高)|\\b(?:width|size|maxWidth|maxHeight|height)\\s*=|寬度|最大寬|尺寸|檔位|硬寬|\\bhug\\b|\\bfill\\b|w-full|max-w|min-w|\\bw-\\[|\\bh-\\[|size-\\d|size=\\{"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C12 Field family 硬寬",
+          "note": "Select / Combobox / DatePicker / PeoplePicker 帶 w-N 硬寬"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "dialog/unknown-width-tier",
+          "covers": [
+            "dialog"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "datatable/max-height-invalid",
+          "covers": [
+            "data-table"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "app-shell/panel-width-range-invalid",
+          "covers": [
+            "app-shell"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "datatable/panel-width-below-floor",
+          "covers": [
+            "data-table"
+          ]
+        },
+        {
+          "kind": "step",
+          "ref": "typecheck",
+          "judge": "text",
+          "note": "size / width 只收型別列的值(擋不存在的檔,擋不到 className 繞過)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "registry",
+          "ref": "field-width-misuse"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C27 元件自己有尺寸參數",
+          "note": "元件自己有尺寸參數卻用 className 改同一軸(參數清單從已安裝的 DS 原始碼現讀,值不擋;BL-712)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」field-width-misuse 那一列判(Field 家族該 hug 卻 fill,或反過來)",
+          "covers": [
+            "field-controls"
+          ]
+        }
+      ],
+      "gaps": [],
+      "screenProbe": "\\b(?:size|width|maxWidth|maxHeight)=|className=[\"'{][^>]*\\b(?:max-w|min-w|w|h|size)-"
+    },
+    {
+      "id": "container-size",
+      "dimension": "尺寸",
+      "invariant": "容器決定裡面控件的尺寸與密度(頁首 / 浮層 / 工具列 sm、對話框 body md、密度隨區域),產品不逐個手寫 size",
+      "claim": {
+        "files": [
+          "/tokens/(?:uiSize|density)/",
+          "overlay-chrome-sizing"
+        ],
+        "headings": [
+          "密度|[Dd]ensity|ui-?[Ss]ize|Size canonical|尺寸對照"
+        ],
+        "sentences": [
+          "field-height|ui-size|uiSize|密度|density|size=\"(?:sm|md|lg)\"|size=\\{?['\"](?:sm|md|lg)|\\b(?:sm|md|lg) ?檔|控件尺寸|跟容器|容器決定|header 內|浮層內|chrome 內"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C24",
+          "note": "header 內 field-height 控件明寫了 sm 以外的 size(沒寫的由標頭給 sm,BL-689)"
+        },
+        {
+          "kind": "ds-api",
+          "ref": "浮層與對話框 body 由 SizeContext / density 給預設尺寸(BL-682 起 Popover body / footer 預設 sm)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "HoverCard 內容與標頭(ChromeHeader / SurfaceHeader,所有 *Header 都經這兩支根)是區域:沒寫 size 的欄位控件與按鈕預設 sm、明寫的優先(BL-688 / BL-689;區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」datatable-density-structure 那一列判(DataTable 密度、tree 佔位、inline-create idle 沒消費)",
+          "covers": [
+            "data-table"
+          ]
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "浮層內容直接指定固定 data-density",
+          "covers": [
+            "density"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已檢查直接匯入的浮層內容固定寫死 data-density。自訂包裝、props 轉傳及動態密度仍需驗證。",
+          "reason": "檢查認直接寫在 DS 浮層內容元件上的固定值;包裝元件、props 轉傳與執行期算出的密度不展開(猜就會誤擋),產品改到畫面檔時由結束前收據逐類判「(浮層密度)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "\\bdata-density="
+        }
+      ],
+      "screenProbe": "\\bsize=[\"'](?:sm|md|lg)[\"']"
+    },
+    {
+      "id": "content-format",
+      "dimension": "內容格式",
+      "invariant": "規格寫明的內容格式(空值、計數、日期與區間、截斷、數字)由元件或規格給,產品不另寫一套",
+      "claim": {
+        "headings": [
+          "產題守則|出題|空值|格式|[Ff]ormat|截斷|[Tt]runcat|[Cc]lamp|行數|文案|[Cc]opy|計數|日期|時間|數字|i18n|語系"
+        ],
+        "sentences": [
+          "空值|N/A|計數|\\bcount\\b|數量|日期|時間格式|\\bdate\\b|Date|格式|format|截斷|truncat|ellipsis|省略號|文案|placeholder|標點|大小寫|語氣|i18n|語系|locale|千分位|單位|line-clamp|行數上限"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_field_family_invariants.sh## ── A.6",
+          "note": "空值符號不經 useFieldEmptyDisplay / 寫死全形 —"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C18",
+          "note": "計數串接 {label} ({count})"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "line-clamp/out-of-range"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "i18n/label-type-mismatch"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "calendar/event-date-unparseable",
+          "covers": [
+            "calendar"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "空值 / 截斷 / 日期區間由元件給(useFieldEmptyDisplay、TruncatedText、formatRange)"
+        },
+        {
+          "kind": "registry",
+          "ref": "count-label-concat"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C28 空值自己寫",
+          "note": "空值自己寫 N/A / — / – 蓋掉元件給的「-」(field-controls.spec.md 三種 + DescriptionList;一般內文不擋;BL-712)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "欄位輔助函式中直接截斷的自訂 cell、DS 標題列裡直接截斷的標題與 InlineEdit 檢視態的日期格式化;範例裡的 Option A / B / C 佔位字(placeholder-example)",
+          "covers": [
+            "data-table",
+            "date-picker",
+            "inline-edit",
+            "truncated-text"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已檢查 DS 欄位輔助函式中的自訂格與七種 DS 標題列(ChromeHeader、SurfaceHeader、DialogHeader、DialogPaneHeader、SheetHeader、PopoverHeader、Toolbar)裡直接寫 truncate 的標題。手刻標題列、其他欄位寫法及實際截斷後能否讀取全文仍需驗證。",
+          "reason": "手刻的 <header> / <div> 標題列沒有元件記號,文字檢查判不出;其他截字沒有單一固定寫法可認,截斷後讀不讀得到全文要看畫面。產品改到畫面檔時由結束前收據逐類判「(截字)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "\\btruncate\\b|\\bline-clamp-\\d"
+        },
+        {
+          "what": "已檢查 InlineEdit 的 renderRead 直接回傳原生日期、Intl 日期或 DS formatDate 的文字，含可辨認的條件分支及兩端日期區間。外部回呼、動態選項、複雜組合與實際畫面仍需驗證。",
+          "reason": "renderRead 直接回傳的日期文字與可辨認的條件分支會擋;外部回呼、動態選項與跨檔組字不展開(猜就會誤擋),產品改到畫面檔時由結束前收據逐類判「(日期格式)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|Intl\\.(?:DateTimeFormat|NumberFormat)"
+        }
+      ],
+      "screenProbe": "\\btoLocale(?:Date|Time)?String\\(|['\"](?:N/A|—|-)['\"]|\\(\\{[^}]*(?:count|length|total)\\}\\)"
+    },
+    {
+      "id": "component-selection",
+      "dimension": "元件選用",
+      "invariant": "命中既有元件就消費它,並照規格「何時用 / 何時不用」選對元件;不手刻 raw HTML 或拿近親元件代替",
+      "claim": {
+        "headings": [
+          "消費範例|使用範例|何時用|何時不用|禁止|常見誤解|近親|分界|選用|替代|Consumer 紀律|消費端|產品端|邊界案例|vs\\.?\\s|不要用|用哪個|決策樹|與 .{1,24}(?:的)?(?:分界|差別|區別|關係)|Do\\b|Don't|正確做法|錯誤|快速判斷|判斷|出現條件|不設|不做|不採|Case"
+        ],
+        "sentences": [
+          "改用|→ ?用|何時開|不用它|不要把.+放進|放進 ?\\x60?<?[A-Z]|(?:改|改成|換成) ?\\x60?<?[A-Z][a-z]+[A-Z]|不另畫|另畫|自己畫|何時不用|禁止事項|常見誤解|手刻|hand-?craft|自刻|自己刻|自己做|raw HTML|原生 ?<|<(?:table|button|input|select|hr|ul|div)\\b|不用 ?\\x60?<?[A-Z]|不混用|不混放|混用|自己發明|escape hatch|禁[^。,,]{0,10}用 ?\\x60?<?[A-Z]|別用|代替|取代|選 ?<|照片一律用|消費端|consumer|Consumer"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 10",
+          "note": "手刻 raw table / button / input 等(build-ui-canonicals 對照表)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#@handcraft-table-ok",
+          "note": "div grid 偽表格"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#useFormValidation",
+          "note": "手刻表單驗證 state"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#@nav-row-handcraft-ok",
+          "note": "手刻 menu-item 可點列"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_code_quality.sh#RAW_ROW",
+          "note": "手刻 MenuItem 樣的列"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C7 SelectMenu 直用",
+          "note": "欄位觸發卻直用 SelectMenu"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C25",
+          "note": "DropdownMenuItem 裡放 Switch / Checkbox"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C17",
+          "note": "action region 群組線用 Separator(該用 ButtonDivider)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C13",
+          "note": "手刻可收合 section header"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C11",
+          "note": "DialogHeader 之後手放第二個 X"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 1:<RadioGroupItem>",
+          "note": "RadioGroupItem 沒寫 label"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 2: <LinkInput",
+          "note": "LinkInput 只給 placeholder"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.7",
+          "note": "CommandEmpty 手刻"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.4",
+          "note": "列的 slot 手刻"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_sidebar_avatar_canonical.sh#r1_chrome_header_avatar",
+          "note": "SidebarHeader 裡用 ItemAvatar"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_sidebar_avatar_canonical.sh#r2_menu_button_wrap",
+          "note": "SidebarMenuButton 沒 asChild 卻包 Avatar"
+        },
+        {
+          "kind": "hook",
+          "ref": "block_prototype_imports.py",
+          "note": "產品碼 import 比稿 / prototype(還沒定案的元件不准進產品)"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "button/link-button-in-sentence",
+          "covers": [
+            "button"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "switch/label-inside-field",
+          "covers": [
+            "switch"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "selection-item/icon-and-avatar",
+          "covers": [
+            "selection-item"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "tag/icon-and-avatar",
+          "covers": [
+            "tag"
+          ]
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-mini-table"
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-menu-item-row"
+        },
+        {
+          "kind": "registry",
+          "ref": "selectmenu-direct-use"
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-form-validation"
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-section-header"
+        },
+        {
+          "kind": "registry",
+          "ref": "separator-geometry"
+        },
+        {
+          "kind": "registry",
+          "ref": "handcraft-header-tabs"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C29 表單送出鈕手寫停用條件",
+          "note": "表單送出鈕手寫 disabled={…trim()…}(該接 useFormValidation 的 form.submitDisabled;handcraft-form-validation 同族,BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」handcraft-header-tabs、toast-usage-misuse 兩列判;其他元件規格的「何時用 / 何時不用」不在逐類範圍(見缺口)",
+          "covers": [
+            "header-canonical",
+            "toast"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#lib/_story_baseline_target.sh",
+          "note": "核對已標記的 Storybook 檔案和匯出名稱"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "滑過變色、頭像在最前面的手刻清單列(hand-made-row)",
+          "covers": [
+            "item-anatomy",
+            "menu-item"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "逐類判已要求對照使用情境與近似元件。報告的檔案範圍可核對，選擇是否正確仍需檢視實際任務和行為。",
+          "reason": "選哪個元件要看使用者的任務與後續操作,文字檢查判不出;產品改到畫面檔時,結束前收據要求逐類判「(元件選擇)」,對照元件規格的「何時用」「何時不用」「禁止事項」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
+        },
+        {
+          "what": "已驗證 @story-baseline 的檔案和匯出存在,標記只向高風險 primitive 要求。引用的範例合不合用、畫面像不像仍需判讀,由層 2 的靜態檢查與 product-ui-audit 補。",
+          "reason": "合不合用要看實際任務,靜態檢查判不出;BL-715 已把可機器判的部分做完。",
+          "defended": "partial",
+          "screenProbe": "@story-baseline"
+        }
+      ],
+      "screenProbe": "<(?:DS\\.)?[A-Z][A-Za-z]+[\\s/>]"
+    },
+    {
+      "id": "variant-emphasis",
+      "dimension": "狀態",
+      "invariant": "強調等級照規格選 variant:一個區域最多一個 primary、取消 / 關閉 / 一般輔助用 tertiary、破壞性用 danger",
+      "claim": {
+        "headings": [
+          "(?<![Ii]n)[Vv]ariant|[Ee]mphasis|強調|級別使用頻率"
+        ],
+        "sentences": [
+          "\\bvariant\\b|primary|secondary|tertiary|\\bghost\\b|\\boutline\\b|強調|emphasis|CTA|主要按鈕|次要|destructive|\\bdanger\\b"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "ds-api",
+          "ref": "Button 預設 variant = tertiary;danger 只收規格允許的 variant",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "button/danger-unsupported-variant",
+          "covers": [
+            "button"
+          ]
+        },
+        {
+          "kind": "step",
+          "ref": "typecheck",
+          "judge": "text",
+          "note": "variant 只收型別列的值",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C26 對話框",
+          "note": "對話框 / 側板 / 浮層頁尾的取消、返回、關閉鈕明寫 tertiary 以外的 variant(沒寫 variant 不擋;BL-712)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C37 「更多」鈕畫了框",
+          "note": "只有三點圖示的「更多」鈕明寫 primary / secondary / tertiary(規格預設無框;沒寫 variant、有字的、寫了理由的不擋;BL-997)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "同一 DS 動作區(頁尾、批次動作列、標題列、Toolbar)並列兩顆明寫 primary 的 Button",
+          "covers": [
+            "button"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已檢查同一個 DS 頁尾、批次動作列或 DS 標題列(含 Toolbar)裡並列的 primary,中間隔一般排版外層也算。手刻標題列、包裝元件、條件共存和動態參數仍需驗證。",
+          "reason": "手刻的 <header> / <div> 標題列沒有元件記號,互斥條件、只在某個寬度出現的那一份與動態 variant 要跑起來才知道同時出現幾個。產品改到畫面檔時由結束前收據逐類判「(主要動作)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "variant=[\"']primary[\"']"
+        }
+      ],
+      "screenProbe": "\\bvariant=[\"'][a-z-]+[\"']"
+    },
+    {
+      "id": "interaction-state",
+      "dimension": "互動",
+      "invariant": "互動與狀態照元件給的機制接(表單驗證與送出、錯誤呈現位置、loading / disabled、開關與關閉、鍵盤與焦點),不手寫一套",
+      "claim": {
+        "headings": [
+          "互動|[Ii]nteraction|行為|[Bb]ehavio|鍵盤|[Kk]eyboard|焦點|[Ff]ocus|驗證|[Vv]alidation|[Ss]ubmit|送出|錯誤|[Ee]rror|[Ll]oading|載入|開關|關閉|[Dd]ismiss|拖曳|[Dd]rag|選取|[Ss]election|狀態|[Ss]tate|點擊|全選|清除|[Cc]lear|取消|[Aa]ctions?\\b|操作"
+        ],
+        "sentences": [
+          "disabled|loading|載入|錯誤|\\berror\\b|驗證|validation|validate|submit|送出|鍵盤|keyboard|\\bfocus|焦點|Esc|Enter|點擊|\\bclick|\\bhover|滑過|拖曳|\\bdrag|關閉|dismiss|取消|[Cc]ancel|readonly|唯讀|\\bmode=\"|停用|成功|跳過|toast|Toast|確認|\\bundo\\b|復原|onChange|onOpenChange|受控|controlled|開啟|開選單|展開|收合|選取|互動|行為|狀態"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "ds-api",
+          "ref": "元件內建鍵盤、焦點、開關與關閉(Radix / cmdk 等)、loading / disabled 呈現",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh#useFormValidation",
+          "note": "手刻 showErrors / submitAttempt 不用 useFormValidation"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "notice/dismissible-without-handler",
+          "covers": [
+            "notice"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "chip-group/menu-layout-uncontrolled",
+          "covers": [
+            "chip-group"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "account-menu/default-items-without-handlers",
+          "covers": [
+            "account-menu"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C29 表單送出鈕手寫停用條件",
+          "note": "送出鈕停用條件手寫 disabled={…trim()…}(BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C31 送出時空值分支用 Toast 擋",
+          "note": "送出時空值分支用 toast.error 擋(該 inline);伺服器回錯、成功 toast 不擋(BL-654)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh##   C36 附件沒接點擊",
+          "note": "表單與訊息裡的 <FileItem> 沒有 status 也沒有 onClick,點了沒反應(BL-886)"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」always-edit-cell 那一列判(表格格子在顯示態就渲染編輯控件)",
+          "covers": [
+            "data-table"
+          ]
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "在宣告的對話框量焦點移入、Escape 與焦點歸還，工具列量 Tab 離開及方向鍵移焦",
+          "covers": [
+            "dialog",
+            "toolbar"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已量 returnFocus 的對話框與明列工具列的 Tab、Shift+Tab、ArrowRight。右移成功且兩個按鈕的方向鍵都由該工具列處理時，再量 ArrowLeft 返回。巢狀元件自行處理的方向鍵、跨區鍵序與捷徑仍需驗證。",
+          "reason": "哪些元素承諾了哪一種鍵盤行為只有產品知道:在 audit-states.json 明列的工具列與對話框會實際按鍵量,沒列的不猜(按下去可能觸發真的動作);選單的快捷鍵提示要產品自己綁鍵,寫在 dropdown-menu.spec.md「快捷鍵提示 API」。",
+          "defended": "partial",
+          "screenProbe": "\\bonKeyDown=|\\btabIndex=|addEventListener\\(\\s*['\"]key"
+        }
+      ],
+      "screenProbe": "\\bon(?:Click|Change|Submit|KeyDown|OpenChange|Select)=|\\b(?:disabled|loading)="
+    },
+    {
+      "id": "a11y",
+      "dimension": "無障礙",
+      "invariant": "每個互動元素有可讀名稱與正確角色、文字對比過 AA、焦點看得見(WCAG 2.x A / AA);元件給預設,產品補名稱",
+      "claim": {
+        "headings": [
+          "A11y|a11y|無障礙|可及|[Aa]ccessib"
+        ],
+        "sentences": [
+          "aria-|role=|\\brole\\b|screen ?reader|螢幕閱讀|讀屏|WCAG|對比|[Cc]ontrast|focus-visible|焦點環|landmark|tabindex|tabIndex|可及|accessible"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "axe WCAG 2 A + AA，量建置後入口頁及該 app 的 audit-states.json 所列狀態",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "元件內建 role / aria / 焦點環",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "tree-view/missing-accessible-name",
+          "covers": [
+            "tree-view"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "segmented-control/icon-only-item-missing-label",
+          "covers": [
+            "segmented-control"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "button/end-icon-without-label",
+          "covers": [
+            "button"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C5 類別色",
+          "note": "類別色實心底寫死字色(對比)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "只有色點、旁邊沒有字也沒有讀屏名稱(color-dot-only)",
+          "covers": [
+            "badge",
+            "avatar"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已可重播 audit-states.json 明列的單步與巢狀路徑。未宣告的狀態、跨區域流程及缺少相容瀏覽器的環境不算實測。",
+          "reason": "點哪一顆會打開什麼、能不能安全地點只有產品知道:audit-states.json 明列的狀態(含巢狀路徑)會重播並量 axe 與 UI 幾何;沒列的不猜著點,audit:a11y 每次印出入口頁有幾個浮層觸發器未列、以及沒有瀏覽器時沒量到什麼。",
+          "defended": "partial",
+          "screenProbe": "<(?:Dialog|Sheet|Popover|DropdownMenu|Tabs|Drawer|HoverCard)\\b"
+        },
+        {
+          "what": "入口頁以外的頁面,audit-pages.json 明列的會逐頁打開,跟入口頁同一套量(axe、UI 幾何、截字、DS 開發提醒、那一頁宣告的互動狀態)。沒列的不算實測。",
+          "reason": "有哪些頁面、哪一個網址代表哪一種畫面只有產品知道:沒列的不猜著開,audit:a11y 每次印出沒量到哪裡 —— 建出來的其他 html、量到的畫面上沒列進清單的站內連結都點名;只能從按鈕進去的頁面看不出來,要產品自己列。",
+          "defended": "partial"
+        },
+        {
+          "what": "顏色來自變數、style 或包裝元件的狀態點,旁邊有沒有字不判。",
+          "reason": "文字檢查只認固定寫法的色點;顏色在執行期才算出來的,看不出它是狀態還是裝飾。產品改到畫面檔時由結束前收據逐類判「(只有顏色)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "\\brounded-full\\b"
+        }
+      ],
+      "screenProbe": "\\baria-[a-z]+=|<(?:Button|IconButton|Input|Select|Checkbox|Switch|Link)\\b"
+    },
+    {
+      "id": "layout-geometry",
+      "dimension": "版面",
+      "invariant": "頁面骨架只用 AppShell / ChromeHeader / Sidebar / Surface 的幾何(頁首高、側欄寬與列高、各欄自帶捲軸、搜尋在左操作在右),產品不另刻骨架",
+      "claim": {
+        "files": [
+          "/patterns/(?:app-shell|header-canonical|overlay-surface)/",
+          "/components/Sidebar/"
+        ],
+        "headings": [
+          "版面|[Ll]ayout|捲動|捲軸|[Ss]croll|RWD|響應|斷點|[Bb]reakpoint|AppShell|頁首|[Hh]eader|側欄|[Ss]idebar|定位|位置|排列|對齊|欄|並排|溢出|[Oo]verflow|插槽|末端|排序|錨點|右下角|角|工具列|[Tt]oolbar|分隔線|[Dd]ivider|頁腳|[Ff]ooter"
+        ],
+        "sentences": [
+          "AppShell|app-shell|ChromeHeader|chrome|頁首|側欄|[Ss]idebar|捲軸|捲動|scroll|overflow|sticky|版面|layout|斷點|breakpoint|viewport|RWD|響應式|max-h|欄寬|兩欄|三欄|置頂|置底|最右|最左|靠右|靠左|對齊|\\balign|justify-|順序|排列|位置|壓在|疊在|遮住|遮蓋|被遮|蓋住|蓋過|擋住|頁腳|[Ff]ooter|placement|排在|接在|標籤欄|標籤在(?:左|上)|左右對照"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## Pattern 9",
+          "note": "AppShell slot 餵 raw div / header"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C10",
+          "note": "業務 search 被推到最右"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C19",
+          "note": "兩欄 dialog 共用捲軸"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_pattern_invariants.sh## ── C.1",
+          "note": "浮層面板捲動鏈斷"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "sidebar/width-range-missing-in-app-shell",
+          "covers": [
+            "sidebar",
+            "app-shell"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "sidebar/collapsible-none-in-app-shell",
+          "covers": [
+            "sidebar"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "app-shell/main-min-width-invalid",
+          "covers": [
+            "app-shell"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "overflow-collapse/item-without-min-width"
+        },
+        {
+          "kind": "ds-api",
+          "ref": "AppShell / ChromeHeader / Sidebar / DialogBody 自帶頁首高、列高、捲動與 RWD",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "FieldGroup 讓同一組的標籤欄等寬、排法設一次整組跟著",
+          "covers": [
+            "field-group",
+            "field"
+          ]
+        },
+        {
+          "kind": "registry",
+          "ref": "search-action-position"
+        },
+        {
+          "kind": "registry",
+          "ref": "two-pane-dialog"
+        },
+        {
+          "kind": "step",
+          "ref": "audit:a11y",
+          "judge": "measure",
+          "note": "UI 幾何(同上):頁首總高 = --chrome-header-height(ChromeHeader、AppShell 頁首欄、<header>,與 AppShell 主內容區最上面帶標題的 <div> 頁首,BL-740)、側欄單行列高按 data-sidebar-size 讀對應欄位高 (BL-710、BL-739)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "長名字不縮、把同列的動作擠出去(name-pushes-row);表格載入中只放一個轉圈,資料回來整塊會跳(table-loading)",
+          "covers": [
+            "truncated-text",
+            "data-table",
+            "skeleton",
+            "circular-progress"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "入口頁可用 audit-states.json 明列手刻頁首的 DOM id。未宣告且沒有可辨識語意的 div，仍無法判定是否為頁首。",
+          "reason": "<div> 沒有語意記號:只靠「橫排帶底線」去認會把列表的第一列、分隔線一起量進來(BL-740 evidence[0]),所以只收主內容區最上面、裡面有標題(h1–h6 / role=heading)的那一型;其餘寫法量不到也擋不到(文字 hook 同樣認不出沒有標題的頁首),改用 ChromeHeader 或 AppShell 的 header 就量得到",
+          "defended": "partial",
+          "screenProbe": "<(?:AppShell|ChromeHeader|SidebarMenuButton|SidebarHeader|ActionBar)\\b|\\bh-\\[var\\(--chrome-header-height\\)\\]"
+        },
+        {
+          "what": "舊版或自組列可明列 DOM id 和尺寸。未標記的側欄按鈕可從自身唯一的 DS 列內距辨識尺寸。沒有標記、宣告或可辨識內距的列只比對三種合法列高。",
+          "reason": "DS 的列自己標 data-sidebar-size,只認自己那一檔(BL-739 已做);產品自己手刻、又不用 DS 列內距的列,畫面上沒有任何東西說它是哪一檔,判不出該比哪一個高度,所以只擋三檔都不是的高。改用 SidebarMenuButton,或在 audit-states.json 明列 DOM id 和尺寸就量得到",
+          "defended": "partial",
+          "screenProbe": "<(?:SidebarMenuButton|SidebarHeader)\\b"
+        }
+      ],
+      "screenProbe": "<(?:AppShell|ChromeHeader|Sidebar|SurfaceHeader|DialogBody|SheetBody|ActionBar)\\b"
+    },
+    {
+      "id": "motion",
+      "dimension": "動態",
+      "invariant": "動畫時長只用 DS 出貨的值或寫理由,其餘自由;會移動的動畫尊重 prefers-reduced-motion",
+      "claim": {
+        "files": [
+          "/tokens/motion/"
+        ],
+        "headings": [
+          "動畫|[Mm]otion|[Aa]nimation|過場|轉場"
+        ],
+        "sentences": [
+          "動畫|motion|duration|easing|transition|reduced-motion|過場|轉場|動效|淡入|淡出|\\banimat"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C33",
+          "note": "duration-… / animate-[…] / style 與 .css 的 transition、animation 時間不是 DS 的值 → 擋,有理由或 infinite 放行(BL-732)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "元件內建的進出場與過渡用 motion token",
+          "covers": [
+            "*"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "會移動或縮放的動畫沒寫 motion-safe: 只提示(lint:imports 的 motion-review)",
+          "reason": "要不要停看移動幅度,字面判不出來;淡入淡出照播是對的",
+          "defended": "partial",
+          "screenProbe": "\\btransition-(?:all|transform)\\b|\\banimate-(?!spin|pulse)"
+        },
+        {
+          "what": "算出來的動畫時間、自訂的 CSS 變數、el.animate() 的參數不判",
+          "reason": "只看同一個檔裡寫死的值;真實產品 2026-12-22 掃 el.animate() 與自訂時長變數 0 處",
+          "defended": "partial",
+          "screenProbe": "\\.animate\\(|--[\\w-]*duration[\\w-]*:"
+        }
+      ],
+      "screenProbe": "\\b(?:duration|ease|delay)-(?:\\d|\\[)|\\banimate-|\\btransition\\b"
+    },
+    {
+      "id": "icon-media",
+      "dimension": "尺寸",
+      "invariant": "icon 與頭像尺寸跟宿主走(欄位高 → 16 / 20、列 anatomy 的 avatar 檔、chrome header 24),不逐處寫數字",
+      "claim": {
+        "headings": [
+          "[Ii]con|圖示|[Aa]vatar|頭像|圖片|[Ii]mage|[Ll]ogo|縮圖"
+        ],
+        "sentences": [
+          "\\bicon|Icon|圖示|圖標|avatar|Avatar|頭像|縮圖|thumbnail|圖片|\\bimage|Image|logo|Logo|emoji"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_sidebar_avatar_canonical.sh#r1_chrome_header_avatar",
+          "note": "chrome header 頭像用錯元件"
+        },
+        {
+          "kind": "devwarn",
+          "ref": "selection-item/icon-and-avatar",
+          "covers": [
+            "selection-item"
+          ]
+        },
+        {
+          "kind": "devwarn",
+          "ref": "segmented-control/icon-only-item-missing-icon",
+          "covers": [
+            "segmented-control"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "Button / MenuItem / ItemAvatar 依宿主給 icon 與頭像尺寸",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "registry",
+          "ref": "avatar-anatomy-misuse"
+        },
+        {
+          "kind": "hook",
+          "ref": "check_fork_product_quality.sh#RECEIPT=\"governance/product-ui-audit/receipt.json\"",
+          "note": "Stop:這一輪改到產品畫面檔(apps/** 及已登記共用層的 tsx / css)→ 結束前要有綁這次改動的 /product-ui-audit 收據,沒有就擋一次(機械觸發的 AI 判斷,BL-714 (a));本族由 product-ui-audit references/audit-checks.md「判斷類逐類判」avatar-anatomy-misuse 那一列判(列裡的頭像該不該走 ItemAvatar / PersonValue)",
+          "covers": [
+            "item-anatomy"
+          ]
+        },
+        {
+          "kind": "hook",
+          "ref": "check_sidebar_avatar_canonical.sh#r3_row_raw_avatar",
+          "note": "清單元件的列(SidebarMenuButton asChild / TreeItem / MenuItem / DropdownMenu*Item / CommandItem / ContextMenuItem)與 <ItemPrefix> 自組的列裡直接寫 <Avatar → 擋(BL-714 (a),failure-class-registry.json 缺口 row-raw-avatar 的機械半邊)"
+        },
+        {
+          "kind": "step",
+          "ref": "lint:imports",
+          "writeHook": "check_consumer_code_quality.sh#node -- \"$UI_ANALYZER\" consumer-ui",
+          "judge": "text",
+          "note": "SidebarMenuButton / TreeItem asChild 以數字或 size-N 指定圖示尺寸;有頭像 / 名字零件的自組列手寫上下留白、有分隔線卻用沒有分隔線的公式、左右借 --field-px、名單有說明的列頭像不是 block(這四種只提醒,跟 DS 範例檢查同一支 rowPartIssues)",
+          "covers": [
+            "item-anatomy"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "已檢查部分 asChild 列的明確圖示尺寸與零件自組列字面上的留白。沒有用列零件的自組列、經由產品自己的包裝元件或變數傳進來的頭像與留白、動態尺寸和其他圖示來源仍需驗證。",
+          "reason": "DS 列的 asChild 子節點裡明寫的圖示尺寸會擋;產品自組的列沒有元件記號,圖示來源與執行期尺寸不展開,產品改到畫面檔時由結束前收據逐類判「(圖示尺寸)」(product-ui-audit references/audit-checks.md「判斷類逐類判」)。",
+          "defended": "partial",
+          "screenProbe": "<(?!Avatar|ItemAvatar|CircularProgress)[A-Z][A-Za-z]*\\b[^>]*(?:\\bsize=\\{\\d+\\}|className=[\"'][^\"']*\\bsize-\\d)"
+        }
+      ],
+      "screenProbe": "<(?:[A-Z][A-Za-z]*Icon|Avatar|ItemAvatar)\\b|\\bstartIcon=|\\bendIcon="
+    },
+    {
+      "id": "ds-builtin",
+      "dimension": "元件內建",
+      "fallback": true,
+      "invariant": "元件自己的結構、內部幾何與行為由元件做對,產品用元件就拿到(產品改尺寸歸 param-size-bypass、手刻替代歸 component-selection;用選擇器改元件裡面的元素,寫入當下會提醒)",
+      "claim": {
+        "headings": [
+          "結構|API|[Pp]rops|實作|幾何|[Aa]natomy|定位|設計哲學|架構|模式|[Rr]untime|[Pp]erf|效能|預掛|虛擬|[Vv]ariant|[Ss]ize|[Ss]tate|狀態|元件|[Ss]lot|欄位|列|格|頁尾|頁首|工具列|容器|外殼|子元件|組合|內容|決定|user 決定|規則|原則|總則|[Cc]anonical|視覺|呈現|樣式|圖|表|項|區|面板|模型|定義|概念|用途|情境|場景|設定|資料|分類|類型|型別|值|範圍|選項|入口|觸發|浮層|標記|單位|檢視|層|段|架|典範|約束|守則|已知|缺陷|來源|範例|機制|[Rr]egistry|[Rr]enderer|[Mm]ode|議程|週|日|月|解剖|參數|擴展點|[Nn]ode|[Ss]ortable|Agent|[Ff]ilterable|[Cc]olumn|[Pp]rogress|[Aa]ffix|分組|[Gg]roup|primitive|[Tt]oken|目的|這一節|結果|推論|[Cc]onsisten|[Cc]hip|為什麼|v\\d|20\\d\\d|方塊|\\bops\\b|落點|連點保護"
+        ],
+        "sentences": [
+          "\\.tsx|cva|元件內|內部|DS 內|實作|data-\\[|data-[a-z]|Radix|useState|forwardRef|[Cc]ontext|\\bhook\\b|\\bref\\b|預設|default|必填|參數|型別層|TypeScript|module 層|^\\|"
+        ],
+        "exclude": [
+          "產品(?:不要|不得|不可|一律|自己|要|可以|可|在|端)|使用端|消費端|[Cc]onsumer"
+        ]
+      },
+      "defenses": [
+        {
+          "kind": "hook",
+          "ref": "check_consumer_app_invariants.sh## C34",
+          "note": ".orders [role=columnheader] { … }、<Avatar className=\"[&>div]:…\">:選到的元素是 DS 畫的 → 擋;在那一行或上一行寫一句具體理由就放行(BL-844)",
+          "covers": [
+            "*"
+          ]
+        },
+        {
+          "kind": "ds-api",
+          "ref": "用元件就拿到;產品端只能經 className 覆寫或手刻破壞(那兩條另有族)",
+          "covers": [
+            "*"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "從外面用標籤名選(.card td)、元件裡放了自己的元素又用標籤名選、你的程式也寫了同一個 data-* / role 的,不判",
+          "reason": "光看選擇器分不出選到的是產品自己的元素還是 DS 的,猜就會誤擋",
+          "defended": "partial",
+          "screenProbe": "\\[&(?:>|_)[a-z]+"
+        }
+      ]
+    },
+    {
+      "id": "not-product",
+      "dimension": "DS 自身",
+      "fallback": true,
+      "notProduct": "規定 DS 自己的範例、規格寫法、檢查、測試與治理流程,不出現在產品畫面",
+      "invariant": "DS 自己的範例 / 規格 / 閘 / 測試寫法(不是產品畫面的規定)",
+      "claim": {
+        "files": [
+          "/tokens/(?:token-system|orphan-tokens)\\.spec\\.md$"
+        ],
+        "headings": [
+          "驗證|稽核|測試|治理|範例|文件|命名|退場|擺放|搬家|反 pattern"
+        ],
+        "sentences": [
+          "[Ss]tor(?:y|ies)|閘|\\bgate|\\bCI\\b|測試|\\btest|snapshot|baseline|[Bb]enchmark|治理|AGENTS|codex|Claude|audit|稽核|scripts/|\\.mjs"
+        ],
+        "exclude": [
+          "命中測試"
+        ]
+      },
+      "gaps": []
+    }
+  ],
+  "anchors": [
+    {
+      "file": "packages/design-system/src/components/Checkbox/checkbox.spec.md",
+      "includes": "不要把 `<Switch>` / `<Checkbox>` 放進 `DropdownMenuItem`",
+      "in": "component-selection",
+      "notIn": [
+        "not-product",
+        "ds-builtin"
+      ],
+      "why": "引用別份規格的產品規則:引用字眼(spec.md / 規格 / SSOT / BL- / 待辦 / commit / PR)不代表是 DS 自己的寫法(0.1.0-beta.168 規格核對必修 1,#752)"
+    },
+    {
+      "file": "packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md",
+      "includes": "複選改 CheckboxGroup",
+      "in": "component-selection",
+      "notIn": [
+        "not-product",
+        "ds-builtin"
+      ],
+      "why": "「改用 X」型的選元件規則歸元件選用,不歸兜底族(必修 1,#72;產題守則是產品畫面看得到的 agent 內容)"
+    },
+    {
+      "file": "packages/design-system/src/components/Field/field-controls.spec.md",
+      "includes": "不用它,用 `DescriptionList`",
+      "in": "component-selection",
+      "notIn": [
+        "ds-builtin"
+      ],
+      "why": "「不用它,用 X」是產品選元件的規則,不是元件自己做對(必修 1,#1702)"
+    },
+    {
+      "file": "packages/design-system/src/components/Carousel/carousel.spec.md",
+      "includes": "不得壓在文字資訊上面",
+      "in": "layout-geometry",
+      "notIn": [
+        "not-product",
+        "ds-builtin"
+      ],
+      "why": "疊放 / 遮擋類版面規則(必修 1,#698)"
+    },
+    {
+      "file": "packages/design-system/src/components/TreeView/tree-view.spec.md",
+      "includes": "產品不要為了讓它變綠",
+      "notIn": [
+        "ds-builtin",
+        "not-product"
+      ],
+      "why": "明寫給產品的句子不得落兜底族(ds-builtin 的 exclude)"
+    },
+    {
+      "file": "packages/design-system/src/components/Badge/badge.spec.md",
+      "includes": "Contrast floor（可見度下限）",
+      "in": "a11y",
+      "notIn": [
+        "ds-builtin"
+      ],
+      "why": "對比要不分大小寫(Contrast / contrast;必修 1)"
+    },
+    {
+      "file": "packages/design-system/src/components/FileItem/file-item.spec.md",
+      "includes": "中間 gap 自動填",
+      "notIn": [
+        "variant-emphasis"
+      ],
+      "why": "標題的 \"invariant\" 不是 variant,只因標題命中不得歸強調族(必修 1:24 條只靠 invariant 標題進 variant-emphasis)"
+    },
+    {
+      "file": "packages/design-system/src/components/SplitButton/split-button.spec.md",
+      "includes": "**只有箭頭那一半開選單**",
+      "in": "interaction-state",
+      "why": "哪一半開選單是互動與開關的規則(元件內建:DropdownMenuTrigger 只包箭頭鈕);句子沒有「開啟 / 展開」,要靠「開選單」收(0.1.0-beta.168 split 規格核對必修 3)"
+    }
+  ],
+  "costs": {
+    "prCi": {
+      "job": "verify-fresh-consumer",
+      "why": "範本 PR CI(audit.yml)跑一次 npm run verify:consumer,各道 PR CI 防線共用那一次;DS CI 的 verify-fresh-consumer 在全新使用端裝候選版、跑 setup:all 與同一串 verify:consumer(含違規對照組),分鐘數取合回點帳本 ciCost.after.jobs 的中位,含安裝,是上限"
+    },
+    "hooksMeasured": {
+      "at": "2026-12-19",
+      "by": "eng32c 包",
+      "how": "對 apps/template/src/App.tsx(211 行)寫入一次的 hook 輸入(PreToolUse / PostToolUse 照 fork/manifest.json),每支連跑 7 次取中位;GOVERNANCE_CORPUS_ROOT 指向只放 references/utility-registry.json、ds-removed-names.json 與 providers.json 的產品版語料;另以加了 shadow-md / opacity-50 / gap-[13px] 的同一份輸入確認 hook 真的在掃(三支擋下、結束碼 2)。機器負載 13.5–14.8(同機有別包在跑),值偏高"
+    },
+    "hooks": {
+      "check_layout_space_magic_numbers.sh": {
+        "ms": 451
+      },
+      "check_tabs_content_chrome_body_double_gap.sh": {
+        "ms": 177
+      },
+      "check_item_list_gap.sh": {
+        "ms": 451
+      },
+      "check_pattern_invariants.sh": {
+        "ms": 197
+      },
+      "check_opacity_token_usage.sh": {
+        "ms": 233
+      },
+      "check_consumer_app_invariants.sh": {
+        "ms": 686
+      },
+      "check_field_family_invariants.sh": {
+        "ms": 283
+      },
+      "check_consumer_code_quality.sh": {
+        "ms": 784
+      },
+      "check_sidebar_avatar_canonical.sh": {
+        "ms": 142,
+        "measured": "2026-12-19 hook 包(核對必修 2):加了 r3 之後重量;同一份寫入輸入、同一負載(6.1,8 核)交錯跑 r3 之前(cac94df6e)與之後各 7 次,中位 116 → 142 毫秒。原紀錄 277 毫秒是 r3 之前、負載 13.5–14.8 量的"
+      },
+      "block_prototype_imports.py": {
+        "ms": 125
+      },
+      "check_fork_product_quality.sh": {
+        "ms": 253,
+        "measured": "2026-12-19 hook 包(核對必修 2):夾具 git repo 改了 apps/template/src/App.tsx(未 commit),Stop 收據對得上、走完整驗證後放行 7 次中位 253 毫秒(第一次沒收據 → 擋);同一支的 PreToolUse 軟提示寫入一次 7 次中位 46 毫秒。這裡記較大的 Stop(本表引它的 Stop 分支)。負載 7.4(8 核),比 hooksMeasured 那一輪(13.5–14.8)低"
+      }
+    }
+  }
+}

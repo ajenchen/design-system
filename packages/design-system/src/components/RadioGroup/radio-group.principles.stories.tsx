@@ -1,9 +1,6 @@
-// @principles-rationale: UsageGuidance merges WhenToUse + Vs*Rule into single 使用指引 story per refactor task (2026-04-26)
-import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/RadioGroup/設計原則',
@@ -12,132 +9,39 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
-
-// ── Stories ───────────────────────────────────────────────────────────────────
 
 export const UsageGuidance: Story = {
   name: '使用指引',
-  render: () => {
-    const [status, setStatus] = React.useState('in_stock')
-    return (
-      <TutorialPage>
-        <UsageSection kind="when">
-          <div className="max-w-prose">
-            <p>適合 RadioGroup 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-            <TutorialList>
-              <li><StoryLink kind="Design System/Components/RadioGroup/展示" name="直式群組">直式群組</StoryLink><span className="text-fg-secondary"> — 訂閱方案選擇(月付 / 年付 / 終身):需要對比價格與說明的決策節點,直式 + description 完整閱讀</span></li>
-              <li><StoryLink kind="Design System/Components/RadioGroup/展示" name="水平排列">水平排列</StoryLink><span className="text-fg-secondary"> — 外觀主題切換(淺色 / 深色 / 系統):2-3 個短 label、不需描述文字,橫排省垂直空間</span></li>
-            </TutorialList>
-          </div>
-        </UsageSection>
-
-        <UsageSection kind="whenNot">
-          <TutorialRule
-            title="❌ label 自帶語意 + 空間受限:用 Select"
-            note="「庫存狀態」「類別」這類 label 本身夠清楚、使用者知道要選什麼 → Select 下拉節省空間。RadioGroup 全露反而浪費垂直空間"
-          >
-            <RadioGroup value={status} onValueChange={setStatus}>
-              <RadioGroupItem value="in_stock" label="In stock" />
-              <RadioGroupItem value="low_stock" label="Low stock" />
-              <RadioGroupItem value="out_of_stock" label="Out of stock" />
-            </RadioGroup>
-            <ExampleCaption warn>↑ 庫存狀態 label 自帶語意 → 用 Select 一格就夠,不需要 3 行 RadioGroup</ExampleCaption>
-          </TutorialRule>
-
-          <TutorialRule
-            title="❌ 單個 Radio 假裝 Checkbox"
-            note="想用「radio 形狀」當勾選提示 → 錯。Radio 的視覺是「從多選一」的承諾,單個不符合這個語意。yes/no 用 Checkbox 或 Switch"
-          >
-            <ExampleCaption warn>單個同意框用 Checkbox,不用 Radio 假裝</ExampleCaption>
-          </TutorialRule>
-        </UsageSection>
-
-        <UsageSection kind="siblings">
-          <TutorialRule
-            title="從三個角度判斷該用哪個"
-            note="1. 展開成本:Select 把選項藏進下拉、RadioGroup 全部攤開 2. 視覺份量:Select 只佔一行、RadioGroup 佔 N 行 3. 評估深度:使用者需要逐項對比才能決定嗎?需要對比 → RadioGroup;不需要 → Select。灰色地帶的一句話判斷:「使用者看一眼 label 就能下決定嗎?」能 → Select;不能、需要閱讀 description → RadioGroup"
-          >
-            <ExampleCaption>選項一眼就懂、不需對比時,優先用 Select 省空間;拿不定主意用「看一眼 label 能否下決定」快速判斷</ExampleCaption>
-          </TutorialRule>
-        </UsageSection>
-      </TutorialPage>
-    )
-  },
-}
-
-export const DecisionNodeRule: Story = {
-  name: '決策節點（需對比評估）',
-  render: () => {
-    const [payment, setPayment] = React.useState('credit')
-    const [plan, setPlan] = React.useState('pro')
-    return (
-      <TutorialPage>
+  render: () => (
+    <TutorialPage>
+      <UsageSection kind="when">
+        <TutorialList>
+          <li>需要比較 2 至 5 個選項再選一項時，將說明放在<StoryLink kind="Design System/Components/RadioGroup/展示" name="直式群組">每個選項下方</StoryLink>。各項依同一順序列出費用和時程，方便比較。</li>
+          <li>名稱簡短、無須附註時，可以像<StoryLink kind="Design System/Components/RadioGroup/展示" name="水平排列">外觀主題</StoryLink>一樣並排。</li>
+        </TutorialList>
         <TutorialRule
-          title="RadioGroup 的 sweet spot — 使用者需對比所有選項才能決定"
-          note="付款方式、訂閱方案、票種、權限角色——選項需要閱讀 description(價格、手續費、權限範圍)才能下決定。RadioGroup 全露選項 + 支援 description"
+          title="需要明確答覆時，列出兩種選擇"
+          note="讓出席與缺席都能被記錄。初始不預選，才能區分「尚未回覆」和「不出席」。若只需要勾選同意條款，用一個 Checkbox。"
         >
-          <RadioGroup value={payment} onValueChange={setPayment}>
-            <RadioGroupItem value="credit" label="信用卡" description="手續費 2.5%,即時入帳" />
-            <RadioGroupItem value="bank" label="銀行轉帳" description="無手續費,1-2 個工作日" />
-            <RadioGroupItem value="cash" label="貨到付款" description="手續費 NT$30,到貨時付" />
+          <RadioGroup aria-label="是否出席年度會議" required>
+            <RadioGroupItem value="yes" label="我會出席年度會議" />
+            <RadioGroupItem value="no" label="我不出席" />
           </RadioGroup>
-          <ExampleCaption>↑ 付款方式必須看完手續費 / 處理時間才能決定 → 全露選項</ExampleCaption>
         </TutorialRule>
-
-        <TutorialRule
-          title="訂閱方案 — description 承載 feature 差異"
-          note="方案比較需要看到每個方案的 features + 價格。RadioGroup 的 label + description 可以清楚列出,Select 下拉藏起來會失去比較能力"
-        >
-          <RadioGroup value={plan} onValueChange={setPlan}>
-            <RadioGroupItem
-              value="basic"
-              label="Basic · NT$99/月"
-              description="5 個專案、2 GB 儲存空間、基本支援"
-            />
-            <RadioGroupItem
-              value="pro"
-              label="Pro · NT$299/月"
-              description="無限專案、50 GB 儲存空間、優先支援、進階分析"
-            />
-            <RadioGroupItem
-              value="enterprise"
-              label="Enterprise · 聯絡我們"
-              description="客製化配額、專屬客戶經理、SSO / SAML 整合"
-            />
-          </RadioGroup>
-          <ExampleCaption>↑ 方案比較必須看 features 才能決策 → RadioGroup 全露 + description</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-export const MustBeInGroupRule: Story = {
-  name: '單選按鈕不可單獨使用',
-  render: () => {
-    const [accept, setAccept] = React.useState('yes')
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="單選按鈕必須放在 RadioGroup 內"
-          note="Radio 的語意是「從 N 個選項選一個」——N ≥ 2 才有意義。單個 Radio 無法表達互斥選擇,若只是 yes/no 用 Checkbox 或 Switch"
-        >
-          <RadioGroup value={accept} onValueChange={setAccept}>
-            <RadioGroupItem value="yes" label="我同意" />
-            <RadioGroupItem value="no" label="我不同意" />
-          </RadioGroup>
-          <ExampleCaption>↑ yes/no 的 RadioGroup 是合法的(兩個互斥選項),但常見場景用 Checkbox(「我同意」)更輕</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="RadioGroup 預設建議給 default value"
-          note="一組全空的 radio 會讓使用者困惑「我要選什麼」——通常應指定 defaultValue 或 value。例外:表單要求使用者主動表態時,value=null 為合法 initial state(見 spec「邊界案例」),由 Field required 驗證引導選擇"
-        >
-          <ExampleCaption>若真的「可以不選」(選填)→ 用 Select + clearable 或 Checkbox stack</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
+      </UsageSection>
+      <UsageSection kind="whenNot">
+        <TutorialList>
+          <li>使用者已知道要找哪個名稱、選項超過五個或空間有限，用 Select。選項多時可開啟搜尋。</li>
+          <li>選項只有簡短名稱，選了只是切換檢視或換下方欄位，用 SegmentedControl。</li>
+        </TutorialList>
+      </UsageSection>
+      <UsageSection kind="siblings">
+        <TutorialList>
+          <li>通知可以同時寄到信箱和手機，用 Checkbox 讓人分別勾選。</li>
+          <li>只問是否開啟通知，且切換後立即生效，用 Switch。</li>
+        </TutorialList>
+      </UsageSection>
+    </TutorialPage>
+  ),
 }

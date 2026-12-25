@@ -15,11 +15,9 @@
 # Escape: report frontmatter `"_sampling_allowed": "<rationale>"`(極罕見).
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」 sha:899ed713ee1e
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」 sha:7c53d307c3b7
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」 sha:61b53138e52e
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements AGENTS.md#稽核 canonical 「先全 DS 掃完(NO-SAMPLE)→ 跨元件去重 → **最後一次**列決策清單給 user 拍板」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「每 dim 必 **DS-wide ALL components**(60+ 元件全掃),不 sample subset」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「Audit report JSON `storyResults.length === manifest.totalStories`(動態讀 `ds-story-manifest.json`,禁 hardcode 數字」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -50,8 +48,14 @@ FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
 case "$FILE" in *.json) ;; *) exit 0 ;; esac
 case "$FILE" in *sweep.json|*audit-report.json) ;; *) exit 0 ;; esac
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
+CONTENT=$(printf '%s' "$INPUT" | jq -r ".tool_input.new_string // .tool_input.content // $GOVERNANCE_JQ_EDITS_TEXT" 2>/dev/null) \
   || governance_hook_integrity_fail 'full-story sweep report extraction failed'
+# 寫入後才跑,Edit / MultiEdit 只收到改到的片段(不是合法 JSON)→ 判磁碟上寫完的整份報告。
+EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
+  || governance_hook_integrity_fail 'full-story sweep event extraction failed'
+if [ "$EVENT" = PostToolUse ] && [ "$TOOL" != Write ] && [ -f "$FILE" ]; then
+  CONTENT=$(cat "$FILE" 2>/dev/null) || governance_hook_integrity_fail 'full-story sweep report could not be read'
+fi
 
 # The report is enforcement evidence. Invalid JSON/schema is an integrity fault; a valid report
 # with no coverage is a genuine policy failure and is handled by the comparison below.
@@ -102,14 +106,14 @@ MANIFEST_TOTAL=$(jq -r '.totalStories' "$MANIFEST_PATH" 2>/dev/null) \
 
 if [ "$STORY_COUNT" -lt "$MANIFEST_TOTAL" ]; then
   cat >&2 << EOF
-🚨 FULL-STORY-SWEEP BLOCKER(P0,codex M31 finding 2026-05-27 + user「不准抽樣」)
+🚨 FULL-STORY-SWEEP BLOCKER(P0,2026-05-27 user「不准抽樣」)
 
   Audit report $FILE:
     storyResults: $STORY_COUNT
     manifest.totalStories: $MANIFEST_TOTAL
     缺失: $((MANIFEST_TOTAL - STORY_COUNT)) stories
 
-  per ds-story-manifest.json SSOT(scripts/gates/static/gen-ds-story-manifest.mjs:59)+ user 2026-05-27
+  總數以 ds-story-manifest.json 的 totalStories 為準(scripts/gates/static/gen-ds-story-manifest.mjs 產生)。user 2026-05-27
   「請你不要給我抽樣,因為你一抽樣就是會有東西壞掉,務必要全部檢查」directive.
 
   修法 2 選 1:

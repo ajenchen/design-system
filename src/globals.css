@@ -2,18 +2,18 @@
    只掃下方 explicit @source。
    ── 為什麼(官方 docs 實查 2026-07-04)──
    positive @source 是 **ADD 不是 REPLACE**(2026-05-28 註解「REPLACE auto-detect」是錯誤結論),
-   `@source not` 只吃相對路徑、glob(`**`)不支援 → 原 5 條 not 全 no-op。
+   當時的 `@source not` 不吃 glob(`**`),原 5 條 not 全 no-op;2026-12-25 用 tailwindcss 4.3.5 實測吃得到。
    實證 phantom:`.claude/logs/deep-audit-rerun2-*.json` 內的 class 字串
    (h-[calc(1lh+gap+descHeight)])被 auto-detect 撿進 shipped dist CSS。
    Anchor 2026-05-28 beta.26/27(.md 雜訊 class 炸 build)同 root、當時只治標。 */
 @import "tailwindcss" source(none);
 @source "../src/**/*.{ts,tsx,jsx,js}";
 @source "../packages/design-system/src/**/*.{ts,tsx,jsx,js}";
-@source "../packages/storybook-config/**/*.{ts,tsx,jsx,js}";
-@source "../.storybook/**/*.{ts,tsx,jsx,js}";
-/* apps/** stories 在 repo storybook globs 內(.storybook/main.ts:19)——source(none) 後必須
-   顯式列入,否則 Apps/* story 的 class 從 build 消失(2026-07-04 source(none) 切換時同步補)。 */
-@source "../apps/**/*.{ts,tsx,jsx,js}";
+/* 範例與範例用的零件不是元件,不算進「DS CSS」的體積(packages/design-system/bundle-budget.json);.storybook/storybook.css 再加回來。
+   要逐檔樣式寫,不要寫整個資料夾:資料夾一旦排除,Storybook 那邊加不回來。 */
+@source not "../packages/design-system/src/**/*.stories.tsx";
+@source not "../packages/design-system/src/stories-helpers/**/*.{ts,tsx}";
+/* 只有 Storybook 會載入的原始碼與說明頁的文件樣式,在 .storybook/storybook.css 加(它匯入這一份)。 */
 
 /* DS runtime SSOT: tokens + component CSS + base/runtime utilities.
    Keep repo-root Storybook and consumers on the same aggregator to prevent drift. */
@@ -27,9 +27,7 @@
    為什麼是 nowrap、不是行內方塊(inline-block + max-width: 100%):兩種都整批量過(全 DS 有 <code> 的 579 則 × 五種寬度,
    數字在加入本規則的 commit 訊息)。行內方塊在 Chromium 會讓「(」留在上一行末、「、」「,」「:」跑到下一行首(五種寬度合計 21 次),
    nowrap 是一般文字,括號與標點照常跟著程式碼走,這類 0 處。
-   長的程式碼(比所在容器還寬)整批量到兩處:色彩頁「底的滑過 / 按住」示範條的 token 名比示範條寬 10–18px →
-   在那個 <code> 上寫 whitespace-normal 放行(照那裡原本的設計只在「-」處換行);motion 頁 --motion-duration-disclosure 比 200px 欄寬多 2.3px,
-   多出來的落在 24px 欄距裡、不壓到下一欄 → 不放行(放行就又被拆成兩行)。之後新寫的長程式碼同樣在那個 <code> 上放行。
+   比所在容器還寬的程式碼:在那個 <code> 上寫 whitespace-normal 放行,讓它只在「-」處換行。
    多行範例用 <pre> 或 whitespace-pre* utility,不受本規則影響(:not(pre) 與 @layer base:utility 一律優先)。
    只放在 repo 根 Storybook 這個入口:說明頁只在這裡渲染;不放 DS 的 styles/base.css(那份會進消費端產品,產品畫面的 <code> 不歸 DS 管)。 */
 @layer base {

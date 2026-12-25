@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外)」 sha:480ed6c4c496
+ * @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「兩者出自同一個 mirror 產生器,同版本逐位元相同(`package-lock.json` 除外)」
  * test-product-template-init.mjs — 產品 repo 兩個入口的等價閘(clean-room 差分比對)
  *
  * @gate-contract
  *   保證: 用 release 的同一個打包方式(`npm pack ./packages/design-system --ignore-scripts`)打出套件、解開,執行**解出來的**
  *         cli-init.mjs(bin qijenchen-ds-init)寫出樹 B;它與 GitHub 範本 repo 的產生器 buildPublishedTemplateMirror()
- *         寫出的樹 A 路徑、位元組、執行位逐檔相同,檔數不低於 MIN_FILES;B 的 scaffold 樹雜湊(release 的
+ *         寫出的樹 A 路徑、位元組、執行位逐檔相同,檔數不低於 MIN_FILES;唯一多的 package-lock.json 逐位元等於相依鎖正本產出的那一份(BL-592);B 的 scaffold 樹雜湊(release 的
  *         product-template-scaffold-lock.mjs 以嚴格模式盤點 B 算出的 staticTreeSha256)等於 A 的。
  *         init 的輸出(不帶 --setup)印「在專案資料夾重開 Claude Code、選信任」的提示(BL-119)。
  *         --setup(BL-119):PATH 只放記錄呼叫的 git / npm 替身(真的 git / npm 找不到、不連網)——
@@ -39,7 +39,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { buildMirrorQuietly, inventoryPayloadTree } from '../generators/build-product-template-payload.mjs'
+import { buildMirrorQuietly, inventoryPayloadTree, productTemplateDependencyLockText } from '../generators/build-product-template-payload.mjs'
 import { buildProductTemplateScaffoldLock, scaffoldTreeSha256 } from '../product-template-scaffold-lock.mjs'
 import { materializeInstalledCheckerClosure } from '../setup-governance.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
@@ -49,6 +49,7 @@ const NPM_CLI = join(REPO_ROOT, 'node_modules/npm/bin/npm-cli.js')
 // 現況 162 檔(0.1.0-beta.156)。下限只擋「兩邊一起變空 / 少一大塊仍相等」的假綠;正常增刪不必動它。
 const MIN_FILES = 120
 const INSTRUMENT_FAIL = 2
+const PACKAGE_LOCK = 'package-lock.json'
 // init 建好時一定要印的提示(cli-init.mjs printReopenNotice)裡的固定字串。
 const REOPEN_NOTICE = '在專案資料夾重開 Claude Code'
 // --setup 依序要跑的三步(cli-init.mjs setupSteps;只有 .git 的資料夾沒有第一步)。
@@ -196,8 +197,12 @@ function main() {
     // A:GitHub 範本 repo 的產生器
     const treeA = join(scratch, 'A')
     buildMirrorQuietly(treeA)
+    const mirrorEntries = inventoryPayloadTree(treeA)
+    const mirrorTreeSha256 = scaffoldTreeSha256(mirrorEntries)
+    // npm 入口多附的那一個檔:相依鎖(BL-592;GitHub 範本 repo 的由發版流程從同一份補好)
+    writeFileSync(join(treeA, PACKAGE_LOCK), productTemplateDependencyLockText({ mirrorRoot: treeA }), { flag: 'wx', mode: 0o644 })
     const entriesA = inventoryPayloadTree(treeA)
-    console.log(`✓ A(buildPublishedTemplateMirror):${entriesA.length} 檔`)
+    console.log(`✓ A(buildPublishedTemplateMirror):${mirrorEntries.length} 檔 + ${PACKAGE_LOCK}`)
 
     // B:release 同形打包 → 解開 → 跑解出來的 qijenchen-ds-init
     const { tarballName, tarballBytes } = packAndExtract(join(scratch, 'pack'), extractDir)
@@ -230,9 +235,10 @@ function main() {
       console.error(`❌ 檔數 ${entriesA.length} 低於下限 ${MIN_FILES}:A 與 B 一起變小時相等不代表正確`)
       return 1
     }
+    rmSync(join(treeB, PACKAGE_LOCK)) // scaffold 鎖只盤點靜態檔;package-lock.json 上面已逐位元比過
     const lockB = buildProductTemplateScaffoldLock({ root: treeB, releaseVersion: version })
-    if (lockB.staticTreeSha256 !== scaffoldTreeSha256(entriesA)) {
-      console.error(`❌ scaffold 樹雜湊不同:B ${lockB.staticTreeSha256} ≠ A ${scaffoldTreeSha256(entriesA)}`)
+    if (lockB.staticTreeSha256 !== mirrorTreeSha256) {
+      console.error(`❌ scaffold 樹雜湊不同:B ${lockB.staticTreeSha256} ≠ A ${mirrorTreeSha256}`)
       return 1
     }
     console.log(`✓ A ≡ B:${entriesA.length} 檔的路徑、位元組、執行位全同(下限 ${MIN_FILES});scaffold staticTreeSha256 ${lockB.staticTreeSha256}`)
@@ -322,7 +328,7 @@ function main() {
       if (!executable) throw new InstrumentError('B 沒有任何可執行檔,執行位對照組量不到')
       rmSync(join(treeB, '.npmrc'))
       chmodSync(join(treeB, executable.path), 0o644)
-      const found = compareTrees(entriesA, inventoryPayloadTree(treeB))
+      const found = compareTrees(mirrorEntries, inventoryPayloadTree(treeB))
       const named = found.map((item) => `${item.kind}:${item.path}`).sort()
       const want = [`執行位:${executable.path}`, '缺:.npmrc'].sort()
       expectRed(

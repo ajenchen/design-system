@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { compareUtf8Bytes } from './provider-lifecycle.mjs'
-import { scriptPathsByName } from './script-placement.mjs'
+import { GATE_META_ENTRYPOINT, gateBaselineCommands, gateMetaTargetPaths, scriptPathsByName } from './script-placement.mjs'
+import { commentRanges } from './source-comments.mjs'
 
 export const GATE_META_TEST_EXCLUSIONS = 'scripts/data/gate-meta-test-exclusions.json'
 export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
@@ -9,11 +10,15 @@ export const GATE_META_TEST_EXECUTION_CLASSES = Object.freeze([
   'environmental-observation',
 ])
 
+/** 檔名不照下面幾種樣式、但自己就是閘的檔(原本各有一支配對測試)。新的閘照樣式取名,不要加進這裡 */
+const CHECKER_GATES_BY_NAME = new Set(['data-table-header-scroll-sync.mjs', 'i18n-label-catalog.mjs'])
+
 export function isCheckerGateFile(file) {
   const checker = /^(audit|check)-.*\.mjs$/.test(file)
     || /-invariant\.mjs$/.test(file)
     || /-coherence\.mjs$/.test(file)
     || /-invariants\.mjs$/.test(file)
+    || CHECKER_GATES_BY_NAME.has(file)
   const exempt = /^gen-/.test(file)
     || /^test-/.test(file)
     || /^sync-/.test(file)
@@ -66,15 +71,79 @@ function assertNonEmptyString(value, label) {
   if (typeof value !== 'string' || !value.trim()) fail(`${label} must be a non-empty string`)
 }
 
-/** 配對:test-<stem>.mjs 與 <stem>.mjs(各自住哪個子資料夾都行);rel = 配對測試的 repo 相對路徑,gateRel = 閘的 */
+const ARGV_HOLDER = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:new Set\(\s*)?process\.argv\b/gu
+const SELFTEST_READ = /(?<![\w$.])(process\.argv|[A-Za-z_$][\w$]*)(?:\.slice\(\s*\d*\s*\))?\.(?:includes|has|indexOf)\(\s*(['"])--selftest\2\s*\)/gu
+/** 這個位置是程式,不是註解也不是字串裡的字:在那裡插一段空註解,判讀器認得出它 = 程式 */
+const isCodeAt = (source, at) => commentRanges(`${source.slice(0, at)}/**/${source.slice(at)}`, { kind: 'ts' }).some(([start, end]) => start === at && end === at + 4)
+
+/**
+ * 這支程式自己處理 `--selftest`:真的在行程參數裡查這個旗標 —— `process.argv.includes('--selftest')`,或先把 process.argv 收進一個名字再查。
+ * 寫在註解 / 說明 / 夾具字串裡的、拿旗標去叫別支閘的(`[gate, '--selftest']`)、名字更長的旗標(`--selftest-…`)都不算:
+ * 一支不理會旗標的閘帶著它跑,只是把現況再跑一次、照樣結束碼 0,會被讀成「對照組被抓到」。
+ */
+export function handlesSelftestFlag(source) {
+  const held = (name) => [...source.matchAll(ARGV_HOLDER)].some((match) => match[1] === name && isCodeAt(source, match.index))
+  return [...source.matchAll(SELFTEST_READ)].some((match) => (match[1] === 'process.argv' || held(match[1])) && isCodeAt(source, match.index))
+}
+
+/**
+ * 配對三種,前面的優先;rel = 執行單位的 repo 相對路徑(夜間分道的成員),gateRel = 閘的:
+ *   1. test-<stem>.mjs 與 <stem>.mjs(各自住哪個子資料夾都行);
+ *   2. 閘沒有同名測試,但同一族的配對測試多跑了它一次(`runGateSelftestMeta('<閘的路徑>')` 字面寫著);
+ *   3. 兩者都沒有,但閘自己處理 `--selftest`(handlesSelftestFlag)→ 自己配自己,rel = 閘的路徑,經共用跑法的指令跑(gateMetaMemberArgs)。
+ *      所以新開一支閘不必再開一支只差檔名的測試;要多驗別的才寫 test-<stem>.mjs。
+ * 三種都不是的閘不在這裡,`audit-gate-meta-test-coverage --check` 會紅。
+ */
 export function discoverGateMetaTestPairs(root) {
-  const byName = scriptPathsByName(resolve(root))
-  return [...byName.keys()]
-    .filter((file) => /^test-.+\.mjs$/.test(file))
+  const repositoryRoot = resolve(root)
+  const byName = scriptPathsByName(repositoryRoot)
+  const testFiles = [...byName.keys()].filter((file) => /^test-.+\.mjs$/.test(file))
+  const named = testFiles
     .map((file) => ({ file, stem: file.replace(/^test-/, '').replace(/\.mjs$/, ''), rel: byName.get(file) }))
     .filter(({ stem }) => byName.has(`${stem}.mjs`))
     .map((pair) => ({ ...pair, gateRel: byName.get(`${pair.stem}.mjs`) }))
-    .sort((left, right) => compareUtf8Bytes(left.file, right.file))
+  const stems = new Set(named.map(({ stem }) => stem))
+  const hosted = []
+  for (const { file, rel, gateRel: own } of [...named].sort((left, right) => compareUtf8Bytes(left.file, right.file))) {
+    if (!rel.startsWith('scripts/tests/gates/')) continue
+    const source = readFileSync(join(repositoryRoot, rel), 'utf8')
+    // runGateBaseline 只跑現況、沒有對照組,不能當成配對
+    const baselineOnly = new Set(gateBaselineCommands(source).map(([path]) => path))
+    for (const gateRel of gateMetaTargetPaths(source).filter((path) => !baselineOnly.has(path))) {
+      const name = basename(gateRel)
+      const stem = name.replace(/\.mjs$/, '')
+      if (gateRel === own || stems.has(stem) || byName.get(name) !== gateRel) continue
+      stems.add(stem)
+      hosted.push({ file, stem, rel, gateRel })
+    }
+  }
+  const selfPaired = [...byName]
+    .map(([file, gateRel]) => ({ file, stem: file.replace(/\.mjs$/, ''), rel: gateRel, gateRel }))
+    .filter(({ file, stem, gateRel }) => isCheckerGateFile(file) && !stems.has(stem)
+      && handlesSelftestFlag(readFileSync(join(repositoryRoot, gateRel), 'utf8')))
+  return [...named, ...hosted, ...selfPaired]
+    .sort((left, right) => compareUtf8Bytes(left.file, right.file) || compareUtf8Bytes(left.stem, right.stem))
+}
+
+/**
+ * 執行單位(配對的 rel、夜間分道的成員;repo 相對路徑)是閘自己,不是測試檔 = 自己配自己的那一種。
+ * 這種的檔名就是閘的檔名:「檔名出現在某處」只代表閘跑過現況,不代表對照組跑過。
+ */
+export function isGateMember(path) {
+  return path.startsWith('scripts/') && isCheckerGateFile(basename(path))
+}
+
+/** 一個執行單位怎麼跑(node 後面的參數):測試檔直接跑;閘經共用跑法跑(現況必綠 + 對照組必紅) */
+export function gateMetaMemberArgs(member) {
+  return isGateMember(member) ? [GATE_META_ENTRYPOINT, member] : [member]
+}
+
+/**
+ * 結束碼 0 的閘成員,輸出裡要有共用跑法印的結果:對照組被抓到,或明說略過(lib/gate-selftest-meta.mjs 每一條結束碼 0 的路都印其中一行)。
+ * 都沒有 = 那條指令什麼都沒跑就結束 —— 每支閘走的是同一條指令,它默默不跑,全部閘的對照組會一起消失,所以不算通過。測試檔照舊只看結束碼。
+ */
+export function gateMetaMemberReported(member, output) {
+  return !isGateMember(member) || /^(?:✓ 對照組被抓到|· 略過:)/mu.test(output)
 }
 
 function validateOwner(root, entry) {
@@ -145,6 +214,8 @@ function validateExclusion(root, entry, discoverableByStem) {
   if (entry.harness !== pair.rel) {
     fail(`${entry.stem} harness must identify its discovered pair:${pair.rel}`)
   }
+  // 排除清單的執行者是「node <harness>」;自己配自己的閘這樣跑只有現況、沒有對照組
+  if (isGateMember(pair.rel)) fail(`${entry.stem} runs its own --selftest in a lane and cannot be excluded:write a test-${entry.stem}.mjs first`)
   assertNonEmptyString(entry.reason, `${entry.stem}.reason`)
   if (!GATE_META_TEST_EXECUTION_CLASSES.includes(entry.executionClass)) {
     fail(`${entry.stem} has unsupported execution class:${entry.executionClass}`)
@@ -218,7 +289,7 @@ export function createGateMetaTestInventory({
 //
 // 現在的契約(單一住所:`infra/governance/providers/harness-source-inventory.json` 的 `pairedMeta`,
 // 驗證與判讀只有這一份實作 —— harness 驗證、同步產生器、runner 三處都呼叫這裡):
-//   · 每支 meta-test **恰好屬於一個 lane**;lane 各自是一條 harness 指令
+//   · 每支 meta-test(測試檔,或自己配自己的閘)**恰好屬於一個 lane**;lane 各自是一條 harness 指令
 //     `node scripts/tools/run-gate-meta-tests.mjs --lane <id>`,各自一個拋棄式快照、各自一個外層上限。
 //   · `membership: "remainder"` 的 lane(恰好一個,storybook 必須是 absent)收「沒宣告在別的 lane 的全部」,
 //     成員由 `npm run governance:generate` 產生;其餘 lane 的成員是**人寫的宣告**。
@@ -237,10 +308,17 @@ export const GATE_META_TEST_RUNNER = 'scripts/tools/run-gate-meta-tests.mjs'
 export const GATE_META_LANE_STORYBOOK_MODES = Object.freeze(['absent', 'lane-build'])
 export const GATE_META_LANE_MEMBERSHIPS = Object.freeze(['declared', 'remainder'])
 // runner 內部在 lane 截止前留給「移除快照 + 印摘要」的時間;外層再多留 60 秒(同 suite 的 +60 秒規則)。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「移除一份快照(748 MB、約 45000 個檔)實量 2 次,最慢 6.7 秒;保留 120000 毫秒,約 18 倍(倍數是 AI 推導)」
 export const GATE_META_LANE_CLEANUP_RESERVE_MS = 120_000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「外層多留 60000 毫秒,跟同一套件的 +60 秒規則同一個值,只要求比 runner 自己的判定晚到(多留多少是 AI 推導)」
 export const GATE_META_LANE_OUTER_RESERVE_MS = 60_000
 const LANE_ID = /^[a-z][a-z0-9-]*$/
-const META_TEST_PATH = /^scripts\/(?:[A-Za-z0-9_-]+\/)*test-[A-Za-z0-9._-]+\.mjs$/
+const MEMBER_PATH = /^scripts\/(?:[A-Za-z0-9_-]+\/)*([A-Za-z0-9._-]+\.mjs)$/
+/** 分道成員只有兩種檔:配對測試 test-*.mjs,或自己配自己的閘 */
+function isLaneMemberPath(path) {
+  const name = typeof path === 'string' ? MEMBER_PATH.exec(path)?.[1] : undefined
+  return name !== undefined && (/^test-.+\.mjs$/.test(name) || isCheckerGateFile(name))
+}
 // @value-source: infra/governance/schemas/harness-registry.schema.json:82 「"timeoutMs": {"type": "integer", "minimum": 1000, "maximum": 21600000}」 —— 與 MAX_LANE_TOTAL_MS 同一行
 const MIN_BUDGET_MS = 1_000
 // @value-source: infra/governance/schemas/harness-registry.schema.json:82 「"timeoutMs": {"type": "integer", "minimum": 1000, "maximum": 21600000}」 —— harness 那一列 = lane 預算 + 外層保留,infra/governance/lib/harness-registry.mjs 逐值比對
@@ -319,7 +397,7 @@ function validateGateMetaLaneShapes(pairedMeta) {
     assertSortedUniqueList(lane.members, `lane ${lane.id} members`)
     if (lane.membership === 'declared' && lane.members.length === 0) laneFail(`declared lane ${lane.id} has no members`)
     for (const member of lane.members) {
-      if (typeof member !== 'string' || !META_TEST_PATH.test(member)) laneFail(`lane ${lane.id} member is not a scripts/test-*.mjs path:${JSON.stringify(member)}`)
+      if (!isLaneMemberPath(member)) laneFail(`lane ${lane.id} member is neither a test-*.mjs nor a checker gate under scripts/:${JSON.stringify(member)}`)
     }
     if (!Array.isArray(lane.memberTimeoutOverrides)) laneFail(`lane ${lane.id} memberTimeoutOverrides must be an array`)
     assertSortedUniqueList(lane.memberTimeoutOverrides.map(override => override?.path), `lane ${lane.id} memberTimeoutOverrides paths`)
@@ -345,7 +423,7 @@ function validateGateMetaLaneShapes(pairedMeta) {
 // 夜間 run 47644066896 core lane 8 支「放錯 lane」:新的瀏覽器 meta-test 沒宣告 lane → 產生器把它放進 remainder(core,保證
 // 沒有建置)→ 只有夜間 runner 跑到它、看到「缺 storybook-static」才判紅。PR 一輪從不跑 run-gate-meta-tests,所以 PR 抓不到;
 // 夜間又連紅在安裝依賴好幾天,最早的那支(a17339b1,12-02)到 12-06 才第一次被看到。
-// 這裡在**宣告層**判:meta-test 經 runGateSelftestMeta 跑的閘(或 meta-test 自己)呼叫了「沒有建置就印 MISSING-BUILD」的
+// 這裡在**宣告層**判:meta-test 經 runGateSelftestMeta 跑的閘(或成員自己:手寫的 meta-test、自己配自己的閘)呼叫了「沒有建置就印 MISSING-BUILD」的
 // 那幾個入口(lib/launch-browser.mjs 的 requireStorybookBuild / requireFreshStorybookBuild、讀 storybook-static 的
 // lib/a11y-static-server.mjs startA11yStaticServer)→ 它需要建置。這是代理量(M37):真正的性質是「跑起來印缺建置」,
 // 由夜間 runner 的 misassigned 判定(scripts/tools/run-gate-meta-tests.mjs)當後盾;這裡讓 governance:check(每個 PR,
@@ -356,18 +434,17 @@ function validateGateMetaLaneShapes(pairedMeta) {
 // 判定式看不到它跑的是哪支閘 → 只認 meta 自己的原始碼;這幾支放錯 lane 仍只由夜間 runner 抓。
 // 不擴成「meta 原始碼提到任何會讀建置的閘」:test-hover-reveal-uniform-actions-invariant 刻意跑在 core,那樣會誤判它。
 const STORYBOOK_BUILD_ENTRYPOINT = /\b(?:requireStorybookBuild|requireFreshStorybookBuild|startA11yStaticServer)\s*\(/u
-const SELFTEST_META_TARGET = /\brunGateSelftestMeta\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][\w$]*)\b)/gu
-const STRING_CONSTANT = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*['"]([^'"]+\.mjs)['"]/gu
-
-/** meta-test 原始碼經 runGateSelftestMeta 跑的閘路徑(字面字串,或 `const <名字> = '<路徑>.mjs'` 定義的名字)。 */
+export { gateBaselineCommands } from './script-placement.mjs'
 export function gateMetaSelftestTargets(source) {
-  const constants = new Map([...source.matchAll(STRING_CONSTANT)].map(([, name, path]) => [name, path]))
-  return sortedUnique([...source.matchAll(SELFTEST_META_TARGET)]
-    .map(([, literal, name]) => literal ?? constants.get(name))
-    .filter(Boolean))
+  return sortedUnique(gateMetaTargetPaths(source))
 }
 
-/** 這支 meta-test(`scripts/test-*.mjs`)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */
+/** 一個執行單位經共用跑法跑的是哪幾支閘:閘成員就是它自己;測試檔是它的原始碼呼叫 runGateSelftestMeta 點名的。 */
+export function gateMetaMemberTargets(member, source) {
+  return isGateMember(member) ? [member] : gateMetaSelftestTargets(source)
+}
+
+/** 這個分道成員(測試檔或閘)跑起來是否需要 storybook-static(靜態判定,定義見上)。 */
 export function gateMetaTestRequiresStorybookBuild(root, metaPath) {
   const base = resolve(root)
   const read = (path) => {
@@ -389,7 +466,7 @@ export function gateMetaStorybookRequiredPaths(root, runnablePaths) {
  * 完整驗證:形狀、預算,而且全部 lane 的成員**恰好**分割 runnable(不多、不少、不重疊)。
  * 給了 `storybookRequiredPaths`(gateMetaStorybookRequiredPaths 的結果)時,另驗其中每一支都不在 storybook: "absent" 的 lane。
  * @param {object} pairedMeta harness-source-inventory.json 的 pairedMeta
- * @param {{ runnablePaths: string[], storybookRequiredPaths?: string[] }} options 現行 gate-meta inventory 的 runnable(`scripts/test-*.mjs`)
+ * @param {{ runnablePaths: string[], storybookRequiredPaths?: string[] }} options 現行 gate-meta inventory 的 runnable(每筆配對的 rel)
  */
 export function validateGateMetaLanes(pairedMeta, { runnablePaths, storybookRequiredPaths } = {}) {
   validateGateMetaLaneShapes(pairedMeta)

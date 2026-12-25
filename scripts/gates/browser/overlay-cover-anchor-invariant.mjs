@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」 sha:211eb1f04a3c
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」 sha:438b12bccb68
- * @implements-reviewed 2026-12-08: BL-352 把「定位」段的「左右兩側都放不下」與「Align 對齊 canonical」兩塊搬到 elevation.spec.md「擺放」、留一句指標;「不套的兩條」與「Viewport 邊緣」改指那裡;蓋在錨點上與錨點看不看得到的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-08: 兩段多了「左右兩側都放不下」(BL-351,左右側浮層兩側都放不下改到上下 / 推回)與「Viewport 邊緣」那條的指標;同日那一條的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」);蓋在錨點上(coverAnchor 不介入那條)與錨點看不看得到的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-11: BL-380 M-11 / L-20 ——「定位」段的「Content size canonical」改成指向 overlay-chrome-sizing.spec.md、「觸發距離 canonical」改成指向 elevation.spec.md「浮層間距」(不再重述 8px 與理由);coverAnchor 例外那一句保留,蓋在錨點上的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-11: overlay 包規格核對必修 1 ——「不套的兩條」裡懸空的舊段名改指 elevation.spec.md「浮層間距（sideOffset）」(段名照該檔標題的全形括號);蓋在錨點上的規則一字未改,本閘判定不用改
- * @implements-reviewed 2026-12-08: BL-352 規格核對 N3:「定位」段的指標刪掉括號裡重述的第 3 條順序「先對側、再下方、再上方,四側都放不下取空間最大再推回」,只留指向 elevation.spec.md「擺放」;蓋在錨點上的規則一字未改,本閘判定不用改
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「浮層**蓋在錨點上、中心 = 錨點中心**(水平 + 垂直),碰到視窗邊推回、離邊 `collisionPadding` 8」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:
@@ -49,8 +46,9 @@
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -58,15 +56,7 @@ const SELFTEST = process.argv.includes('--selftest')
  * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
  * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
  */
-const SHARD = (() => {
-  const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
-  if (raw == null) return null
-  const m = /^(\d+)\/(\d+)$/.exec(raw)
-  const k = m ? Number(m[1]) : NaN
-  const n = m ? Number(m[2]) : NaN
-  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
-  return { k, n }
-})()
+const SHARD = shardFromArgs()
 if (SHARD && SHARD.k !== 0) { console.log(`· overlay-cover-anchor:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 0 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
 const SOURCE_ROOT = resolveSourceRoot()
 const VIEWPORT = { width: 1280, height: 720 }
@@ -123,6 +113,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding)'),
   },
   {
+    id: 'plain-shown-off-anchor',
+    what: 'DS 把 Radix 藏掉的蓋回可見時,浮層離開錨點 40px(看得到、點得到,只有位置錯)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['P-plain-sliver'],
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, (.+)\)\n/, (_, cond) => `node.toggleAttribute(SHOWN, ${cond})\n    node.style.marginLeft = node.hasAttribute(SHOWN) ? "40px" : ""\n`),
+  },
+  {
     id: 'plain-ds-never-hides',
     what: 'DS 只把 Radix 藏掉的蓋回可見、自己從不判看不到 —— 錨點離視窗邊只露不到 8px、整個捲出捲動區或沒有版面時浮層照畫',
     file: 'lib/overlay-anchor-visibility.ts',
@@ -141,7 +138,8 @@ const MUTANTS = [
     what: '視窗那一關判 DS 的錨點、不判定位用的那一個 —— 右鍵選單判成整個觸發區,點在離視窗底 4px 時照畫(升版前藏)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['P-context-viewport-edge'],
-    apply: (src) => replaceOnce(src, /const position = positionRectOf\(registry, family\) \?\? anchor\.rect/, 'const position = anchor.rect'),
+    // 2026-12-18 BL-665:Radix 參考另存成 reference(可見判定的守門拿它跟 Radix 自己量到的錨點比);突變只換第 1 關判的那一個,守門照舊比 Radix 參考
+    apply: (src) => replaceOnce(src, /const position = reference \?\? anchor\.rect/, 'const position = anchor.rect'),
   },
   {
     id: 'plain-judges-position-point',
@@ -372,8 +370,11 @@ async function runChecks(page) {
   const shown = +(ps.cell.b - CLIP.y).toFixed(1)
   // 前提:錨點只露一小條在捲動區裡,而且少於 Radix 扣的 collisionPadding(PAD)—— 不然量不到「扣邊距」這件事
   if (!(ps.cell.t < CLIP.y && shown > 0 && shown < PAD)) throw new InstrumentError(`P-plain-sliver 前提沒成立:錨點要只露 0–${PAD}px 在捲動區頂之下(實得 ${shown}px,錨點 ${ps.cell.t}–${ps.cell.b})`)
-  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到`,
-    ps.visible && ps.clickable, { visible: ps.visible, clickable: ps.clickable, shownPx: shown, cell: ps.cell })
+  // 位置照一般擺法(同 R 列):頂邊 = 錨點底邊 + 8、水平置中 —— 看得到、點得到但畫在別處也是錯的(BL-650)
+  const psWant = { l: clamp(ps.cell.l + ps.cell.w / 2 - ps.c.w / 2, PAD, VIEWPORT.width - PAD - ps.c.w), t: ps.cell.b + 8 }
+  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到、貼在錨點下方 8 且水平置中`,
+    ps.visible && ps.clickable && Math.abs(ps.c.l - psWant.l) <= 1 && Math.abs(ps.c.t - psWant.t) <= 1,
+    { visible: ps.visible, clickable: ps.clickable, want: psWant, got: { l: ps.c.l, t: ps.c.t }, shownPx: shown, cell: ps.cell })
   await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
   await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
   await settle()
@@ -413,10 +414,10 @@ async function runChecks(page) {
   if (!(cp.point && cp.point.w === 0 && cp.point.h === 0)) throw new InstrumentError(`P-context-pointer 前提沒成立:指標打開時定位點要寬高 0(實得 ${JSON.stringify(cp.point)})`)
   check('P-context-pointer', 'contract', '右鍵選單:在觸發區中間按右鍵 → 選單看得到、點得到(定位點寬高 0,判的是整個觸發區)',
     cp.visible && cp.clickable, cp)
-  const EDGE = 4
-  const ce = await rightClickAt(VIEWPORT.height - EDGE)
+  const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗底幾 px),改它不會放寬判定
+  const ce = await rightClickAt(VIEWPORT.height - NEAR_EDGE_PX)
   if (!(ce.point && VIEWPORT.height - ce.point.t > 0 && VIEWPORT.height - ce.point.t < PAD)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要離視窗底 0–${PAD}px(實得 ${JSON.stringify(ce.point)})`)
-  check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗底 ${EDGE}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單藏起來(= 升版前 popper 1.2.8,判定位點)`,
+  check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗底 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單藏起來(= 升版前 popper 1.2.8,判定位點)`,
     !ce.visible, ce)
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
@@ -508,6 +509,13 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdictRedLine = (red) => `\n✗ 蓋在錨點上的浮層:${red.length} 條不符(${red.join(' / ')})—— SSOT popover.spec.md「蓋在錨點上(展開型)」`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
+const LANES = lanesFromArgs()
+const mutantLanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+})
+
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
@@ -533,17 +541,20 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      report(result)
-      const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
-    }
+    await runLanes({
+      items: MUTANTS, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)),
+      onResult: (result, m) => {
+        report(result)
+        const red = redIds(result.checks)
+        const want = [...m.expectRed].sort()
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {

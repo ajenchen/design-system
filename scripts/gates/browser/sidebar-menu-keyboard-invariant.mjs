@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「落在上次離開時那一項;沒停過 → 當前頁(`aria-current="page"`)那一項;都沒有 → 第一個可用項」 sha:07c60789baac
- * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「上 / 下一項、第一 / 最後一項;不繞回,跳過 `disabled` 與看不見的列」 sha:07c60789baac
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「落在上次離開時那一項;沒停過 → 當前頁(`aria-current="page"`)那一項;都沒有 → 第一個可用項」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#鍵盤:一串 「上 / 下一項、第一 / 最後一項;不繞回,跳過 `disabled` 與看不見的列」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#A11y 預設 「列自己寫 `aria-label` 時,以畫面上的字開頭,再接用途」
  * @gate-contract
  *   保證: 側欄每一串看得見的 SidebarMenu 在 Tab 路上剛好一站、捲動區與列上的動作鈕不在 Tab 路上,
  *         串內 ↑↓ / Home End / → ← 照 sidebar.spec.md「鍵盤:一串 SidebarMenu = 一個 Tab 停靠點」的按鍵表走。
  *   紅: 任一串多於 / 少於一站、viewport 或動作鈕進了 Tab 路、任一按鍵結果不符 → 印出該條與實際焦點並 exit 1;
  *        --selftest 在 document capture 吞掉 keydown 並把每顆都改回 tabindex=0(舊的每項一站),S1/S2/S3 必紅;
- *        並把動作鈕容器改回接指標(2026-09-26 前的形狀),S9 必紅;再把窄視窗的隱形外擴帶打回去(2026-09-24 前的形狀),S10 必紅。
+ *        並把動作鈕容器改回接指標(2026-09-26 前的形狀),S9 必紅;再把窄視窗的隱形外擴帶打回去(2026-09-24 前的形狀),S10 必紅;
+ *        帳號列的讀屏名稱改回只寫用途(2026-12-24 前的形狀),S11 在三則有帳號列的 story 都必紅。
  *        story 開不起來 = 儀器失效 exit 1(不是產品裁決)。
  *   綠: 四則 story(混合內容 / 完整佈局 / 動作懸停 / AppShell 主側欄)全部斷言成立,且至少量到一串 SidebarMenu。
  *
@@ -31,9 +33,10 @@
  *   S9(指標,2026-09-26 待辦總帳 N53 ①)兩顆動作鈕之間的空隙歸列:命中列鈕、點下去列成為當前頁;對照點(按鈕懸停底色內)命中按鈕。
  *   S10(指標,2026-09-29 待辦總帳 N13 ②)SidebarMenuAction 外面沒有隱形帶:400px 視窗(那圈帶只在 <md 生效)鈕盒四面外 +4px 都不是
  *      menu-action;對照點鈕盒中心必須是 menu-action。對照組把 2026-09-24 拿掉的那圈帶(`::after{inset:-8px}`)用 CSS 打回去,S10 必紅。
+ *   S11 Tab 路上每一列的讀屏名稱以那一列看得到的字開頭(WCAG 2.5.3);有帳號列的三則(混合內容 / 收成細列 / AppShell 主側欄)帳號列一定要量到。
  *
  * 對照組(--selftest):在 document 的 capture 階段吞掉 keydown(React 收不到方向鍵),並把每串所有列與動作鈕
- * 改回 tabindex=0(= 舊的「每項一站」)→ S1 / S2 / S3 必須紅。
+ * 改回 tabindex=0(= 舊的「每項一站」)→ S1 / S2 / S3 必須紅;帳號列的 aria-label 改回「帳號與設定」→ S11 必須紅。
  *
  * 儀器:openStory(lib/launch-browser.mjs)—— Storybook 回報渲染完成 + render-health + 等到 [data-sidebar="menu"] 本身。
  * story 開不起來 = 儀器失效(exit 1,不是產品裁決)。
@@ -63,6 +66,8 @@ export const SABOTAGE = () => {
     }
   }
   apply()
+  // S11 的舊形狀:帳號列的名稱只寫用途,蓋掉看得到的人名(2026-12-24 前)
+  document.querySelector('[data-sidebar="footer"] [data-sidebar="menu-button"]')?.setAttribute('aria-label', '帳號與設定')
   new MutationObserver(apply).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['tabindex'] })
   // S9 的舊形狀:動作鈕的容器接指標(2026-09-26 前),空隙點下去落在容器、列不導覽
   const style = document.createElement('style')
@@ -92,6 +97,8 @@ const DESCRIBE_ACTIVE = () => {
     menuIndex: menu ? menus.indexOf(menu) : -1,
     inSidebar: !!a.closest('[data-sidebar="sidebar"]'),
     ariaCurrent: a.getAttribute('aria-current'),
+    visibleText: a.querySelector('[data-sidebar="menu-label"]')?.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) ?? null,
+    inFooter: !!a.closest('[data-sidebar="footer"]'),
     revealOpacity: reveal ? getComputedStyle(reveal).opacity : null,
   }
 }
@@ -163,6 +170,11 @@ export async function runSidebarKeyboardChecks(page, story) {
     const n = walk.stops.filter((s) => s.menuIndex === m.index).length
     rec(n === 1, 'S1', `${story}:第 ${m.index} 串(首項「${m.firstLabel}」)在 Tab 路上 ${n} 站(需剛好 1)`)
   }
+
+  // S11(2026-12-24):名稱以看得到的字開頭。aria-label 只寫用途會蓋掉人名,語音控制念人名就點不到(sidebar.spec.md「A11y 預設」)
+  const namedRows = walk.stops.filter((s) => s.kind === 'row' && s.visibleText)
+  for (const s of namedRows) rec(s.label.startsWith(s.visibleText), 'S11', `${story}:看得到「${s.visibleText}」的那一列,讀屏名稱是「${s.label}」(要以看得到的字開頭)`)
+  if (story !== 'actionHover') rec(namedRows.some((s) => s.inFooter), 'S11', `${story}:量到側欄底部的帳號列`)
 
   if (story === 'iconCollapse') {
     const first = walk.stops.find((s) => s.kind === 'row')
@@ -281,8 +293,8 @@ export async function runSidebarKeyboardChecks(page, story) {
     rec(d.menuIndex !== favIndex, 'S5', `mixed:列上 Tab 一下離開「我的最愛」(落在「${d.label}」)`)
 
     // S8:帳號列 = DropdownMenuTrigger asChild。上一步 Tab 離開「我的最愛」後正好落在它(若不是,走到它為止)
-    for (let i = 0; i < 5 && d.label !== '帳號與設定'; i++) d = await press(page, 'Tab')
-    if (d.label !== '帳號與設定') rec(false, 'S8', `mixed:走不到帳號列(實得「${d.label}」)`)
+    for (let i = 0; i < 5 && !d.inFooter; i++) d = await press(page, 'Tab')
+    if (!d.inFooter) rec(false, 'S8', `mixed:走不到帳號列(實得「${d.label}」)`)
     else {
       d = await press(page, 'ArrowDown')
       // 負向主張「↓ 不開選單」的觀測窗(2026-09-27,M37;取代固定睡 400ms):選單若開,是 keydown 同步 setState → 下一次 commit
@@ -292,9 +304,9 @@ export async function runSidebarKeyboardChecks(page, story) {
       const settledAfterDown = await settleAfterInteraction(page, { frames: 10 })
       const menusAfterDown = await page.evaluate(() => [...document.querySelectorAll('[role="menu"]')].filter((m) => m.getClientRects().length > 0).length)
       if (!settledAfterDown.ok) rec(false, 'S8', `mixed:帳號列上 ↓ 之後版面 ${settledAfterDown.framesWaited} 格內沒有靜止(變動 ${settledAfterDown.lateChanges} 次)—— 儀器失效,不是通過`)
-      else rec(menusAfterDown === 0 && d.label === '帳號與設定', 'S8', `mixed:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
+      else rec(menusAfterDown === 0 && d.kind === 'row' && d.inFooter, 'S8', `mixed:帳號列上 ↓ 不開選單、焦點不動(版面靜止後開著的選單 ${menusAfterDown} 個,焦點「${d.label}」)`)
       await page.keyboard.press('Enter')
-      const opened = await page.waitForSelector('[role="menu"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
+      const opened = await page.waitForSelector('[role="menu"][data-state="open"]', { state: 'visible', timeout: 3000 }).then(() => true, () => false)
       rec(opened, 'S8', 'mixed:帳號列上 Enter 開得了選單(同一個觀測器看得到選單)')
       await page.keyboard.press('Escape')
       await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: 3000 }).catch(() => {})
@@ -378,8 +390,9 @@ async function main() {
   for (const r of all) { console.log(`${r.ok ? '✓' : '✗'} ${r.id} ${r.msg}`); if (!r.ok) failed++ }
   if (SELFTEST) {
     const red = new Set(all.filter((r) => !r.ok).map((r) => r.id))
-    const ok = ['S1', 'S2', 'S3', 'S9', 'S10'].every((id) => red.has(id))
-    console.log(ok ? `✓ selftest:對照組讓 S1/S2/S3/S9/S10 都紅(共 ${failed} 條),量具會紅` : `✗ selftest:對照組沒讓 S1/S2/S3/S9/S10 全紅(紅了:${[...red].join(',') || '無'})—— 量具無效`)
+    const nameRed = all.filter((r) => r.id === 'S11' && !r.ok).length // 三則各一條帳號列,多一條少一條都不對
+    const ok = ['S1', 'S2', 'S3', 'S9', 'S10'].every((id) => red.has(id)) && nameRed === 3
+    console.log(ok ? `✓ selftest:對照組讓 S1/S2/S3/S9/S10 都紅、S11 紅 3 條(共 ${failed} 條),量具會紅` : `✗ selftest:對照組沒讓 S1/S2/S3/S9/S10 全紅,或 S11 不是剛好 3 條(紅了:${[...red].join(',') || '無'};S11 ${nameRed} 條)—— 量具無效`)
     process.exit(ok ? 0 : 1)
   }
   console.log(failed ? `✗ sidebar-menu-keyboard-invariant ${failed} 條失敗` : `✅ sidebar-menu-keyboard-invariant PASS(${all.length} 條)`)

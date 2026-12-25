@@ -3,13 +3,12 @@
  * 理由:avatar.spec.md「Avatar HoverCard 原則」(「任何 person avatar,hover 必出現 ProfileCard(HoverCard)」)要求 consumer 直接
  * import ProfileCard + ProfileCardDefaultActions 組 HoverCard — 按 ui-development.md
  * 唯一判準(DS 想讓 consumer 直接用 = public)internal 標記是 governance bug;
- * 世界級對照:Atlassian ProfileCard 同為 public standalone。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { MessageCircle, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { Avatar, type AvatarData, type AvatarProps } from '@/design-system/components/Avatar/avatar'
+import { PresenceDot } from '@/design-system/components/Avatar/avatar-presence-dot'
 import { Button, type ButtonProps } from '@/design-system/components/Button/button'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -31,7 +30,8 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  *   <ProfileCard name="..." actions={<ProfileCardDefaultActions />} onViewMore={...} />
  *
  * ── 何時要換成自訂 action ──
- * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button>傳訊息</Button>`
+ * - Single-action 情境(只要「傳訊息」)→ consumer 傳 `<Button size="sm">傳訊息</Button>`(與預設動作同為 sm:卡片在 HoverCard 裡,
+ *   overlay-chrome-sizing.spec.md「Size canonical」HoverCard 列 = sm,這一格由使用端照表寫)
  * - 特定情境的 action(管理員「撤銷邀請」/ HR「離職管理」)→ consumer 自訂
  * - 非人員關係動作(「訂購此商品」)→ 根本不應該用 ProfileCard
  *
@@ -100,14 +100,16 @@ export const ProfileCardDefaultActions = ({
 /**
  * ProfileCard — 人員 HoverCard 的內容元件
  *
- * ── Status 對齊 Avatar presence canonical(2026-04-20) ──
- * status type = `online | away | busy | offline`,跟 Avatar 的 presence prop 對齊
+ * ── Status 對齊 Avatar presence canonical(2026-04-20;2026-12-19 五態,BL-425) ──
+ * status type 直接取 Avatar 的 `status`(`online | busy | do-not-disturb | away | offline`)
  * (本 DS 自己的取名;Teams 所用 Fluent 2 的 PresenceBadge 是 available / away / busy / do-not-disturb / offline…,
- * 「在線」叫 available 不叫 online:https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12 );dot 色走 `--status-*` semantic token
- * (獨立於 success/error/warning,避免語義衝突)。
+ * 「在線」叫 available 不叫 online,`do-not-disturb` 照它的寫法:https://github.com/microsoft/fluentui/blob/8830c10bfb2f4c1bdd540287b09713b9679cd1ad/packages/react-components/react-badge/library/src/components/PresenceBadge/PresenceBadge.types.ts#L4-L12 )。
+ * 狀態列的點用公開零件 PresenceDot(`../Avatar/avatar-presence-dot.tsx`;畫法與 Avatar 右下角同一份 `../Avatar/avatar-presence.tsx`:
+ * 五種形狀、顏色走 `--status-*` semantic token,獨立於 success/error/warning,避免語義衝突),size md = 16 的圖示格、點 14
+ *(profile-card.spec.md「Status 區」;10 → 14 出自 BL-426 決策頁,user 回「共用零件 可以」)。
  *
  * ── Avatar 對齊 ──
- * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar。
+ * 跟 FileItem rich 統一:右側 text column 用 justify-center + minHeight=avatar(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」:64 頭像比兩行字高)。
  * 短文字置中於 avatar,長文字(多行名字)自然撐高。
  *
  * ── Info fields ──
@@ -117,15 +119,7 @@ export const ProfileCardDefaultActions = ({
 
 const AVATAR_SIZE = 64
 
-type StatusType = 'online' | 'away' | 'busy' | 'offline'
-
-// Presence semantic tokens(見 color/semantic.css)——跟 Avatar status dot 共用
-const STATUS_DOT_COLOR: Record<StatusType, string> = {
-  online: 'var(--status-online)',
-  away: 'var(--status-away)',
-  busy: 'var(--status-busy)',
-  offline: 'var(--status-offline)',
-}
+type StatusType = NonNullable<AvatarProps['status']>
 
 /** ProfileCard 自己的文案(狀態 / 狀態訊息 / 兩個預設欄位);Partial 傳入、與 DS 預設合併。「查看更多」沿用既有的 `viewMoreLabel`。 */
 export interface ProfileCardLabels {
@@ -136,11 +130,11 @@ export interface ProfileCardLabels {
 }
 
 // i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 覆寫。
-// 狀態四個字與 Avatar 設計規格「Status presence dot(線上 / 離開 / 忙碌 / 離線)」同一組;「ID」是通用縮寫,不翻。
+// 狀態五組字與 Avatar 設計規格「Status 形狀(五態)」表同一組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線);「ID」是通用縮寫,不翻。
 // 2026-10-20 前寫死英文 Online / Away / Busy / Offline / Status message / Employee number / View more、不能覆寫(獨立驗證 OV-10)。
 // `satisfies` 不用型別標註:理由同上方 DEFAULT_ACTION_LABELS
 const DEFAULT_LABELS = {
-  status: { online: '線上', away: '離開', busy: '忙碌', offline: '離線' },
+  status: { online: '線上', away: '離開', busy: '忙碌', 'do-not-disturb': '請勿打擾', offline: '離線' },
   statusMessage: '狀態訊息',
   id: 'ID',
   employeeNumber: '員工編號',
@@ -175,6 +169,8 @@ export const NAMECARD_DEFAULT_FIELD_KEYS = ['id', 'employeeNumber'] as const
 type ProfileCardDefaultFieldKey = typeof NAMECARD_DEFAULT_FIELD_KEYS[number]
 
 const FIELD_PLACEHOLDER = '-'
+/** 缺值 = 沒給、null 或空字串(狀態訊息、預設欄、consumer 欄位、開發期警告同一個判斷) */
+const isMissingFieldValue = (value: React.ReactNode) => value == null || value === ''
 
 export interface ProfileCardProps extends React.HTMLAttributes<HTMLDivElement> {
   name: string
@@ -250,6 +246,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         online: labelsOverride?.status?.online ?? t('profile-card', 'statusOnline', DEFAULT_LABELS.status.online),
         away: labelsOverride?.status?.away ?? t('profile-card', 'statusAway', DEFAULT_LABELS.status.away),
         busy: labelsOverride?.status?.busy ?? t('profile-card', 'statusBusy', DEFAULT_LABELS.status.busy),
+        'do-not-disturb': labelsOverride?.status?.['do-not-disturb'] ?? t('profile-card', 'statusDoNotDisturb', DEFAULT_LABELS.status['do-not-disturb']),
         offline: labelsOverride?.status?.offline ?? t('profile-card', 'statusOffline', DEFAULT_LABELS.status.offline),
       },
     }
@@ -263,12 +260,9 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
       const shownKeys = NAMECARD_DEFAULT_FIELD_KEYS.filter((key) => !consumerLabels.has(fieldLabel[key]))
       const defaults = shownKeys.map((key) => ({
         label: fieldLabel[key],
-        value: defaultFieldValues?.[key] ?? FIELD_PLACEHOLDER,
+        value: isMissingFieldValue(defaultFieldValues?.[key]) ? FIELD_PLACEHOLDER : defaultFieldValues?.[key],
       }))
-      const missing = shownKeys.filter((key) => {
-        const value = defaultFieldValues?.[key]
-        return value == null || value === ''
-      })
+      const missing = shownKeys.filter((key) => isMissingFieldValue(defaultFieldValues?.[key]))
       return { allFields: fields && fields.length > 0 ? [...defaults, ...fields] : defaults, missingDefaultKeys: missing }
     }, [defaultFieldValues, fields, idLabel, employeeNumberLabel])
 
@@ -361,17 +355,16 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
           {status && (
             <div className="px-4 py-3 flex flex-col gap-3">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-md">
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: STATUS_DOT_COLOR[status] }}
-                />
+                {/* 狀態列的字是 text-body = md 列的字級 → 16 的圖示格、點 14(avatar.spec.md「PresenceDot(公開零件)」)。
+                    固定傳 md:名片可能從 lg 列的頭像打開(浮層的 React context 跟著觸發點),不能跟著那一列變 18 */}
+                <PresenceDot status={status} size="md" />
                 <span className="text-body">{labels.status[status]}</span>
               </div>
               {/* Status message — 只在 status defined 才 render(語意配對:status badge + status
                   message 是一組;沒 status 就沒 status message)。缺 statusMessage 顯 placeholder。 */}
               <DescriptionList>
                 <DescriptionItem label={labels.statusMessage}>
-                  {statusMessage ?? <span className="text-foreground">{FIELD_PLACEHOLDER}</span>}
+                  {isMissingFieldValue(statusMessage) ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span> : statusMessage}
                 </DescriptionItem>
               </DescriptionList>
             </div>
@@ -379,7 +372,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
           {/* Fields section:status defined 才有 border-t separator;無 status section 時去除 border-t(因 ScrollArea 起點已有上方 border-t,不重疊) */}
           <div className={cn('px-4 py-3', status && 'border-t border-divider')}>
-            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md:181 直式的兩條規則同時要守 ——
+            {/* 欄位值加 break-words:兩欄並排、每欄約 136px(320 − 左右內距 32 − 欄距 16,除以 2)。description-list.spec.md「無障礙」長值換行那條,直式的兩條規則同時要守 ——
                 自然流文字依字詞換行(「Engineering / Platform」在空白處斷),沒有空白的長字串(email / URL)由 consumer 讓它能斷、不畫進右邊那一欄。
                 ProfileCard 的欄位值兩種都有,所以用 break-words(overflow-wrap: break-word:一個字放不下才在字中斷,同 item-anatomy.tsx / tooltip.tsx / inline-edit.tsx);
                 break-all 會讓多字值從字中間斷(「Engineering / Platfor」+「m」)。2026-10-20 前沒加 → 設計規格頁的 ada.chen@example.com 疊在「團隊」那欄上。
@@ -387,7 +380,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
             <DescriptionList cols={2}>
               {allFields.map((f) => (
                 <DescriptionItem key={f.label} label={f.label}>
-                  {f.value === FIELD_PLACEHOLDER
+                  {f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)
                     ? <span className="text-foreground">{FIELD_PLACEHOLDER}</span>
                     : <span className="break-words">{f.value}</span>}
                 </DescriptionItem>

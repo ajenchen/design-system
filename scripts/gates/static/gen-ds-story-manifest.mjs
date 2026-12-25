@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /**
- * gen-ds-story-manifest.mjs — SSOT generator(per 2026-05-27 M31 codex synthesis)
+ * @takes-over packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)」
+ * @implements packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest」
+ * gen-ds-story-manifest.mjs — 產生出貨的範例清單
  *
- * Reads `storybook-static/index.json`(produced by `npm run build-storybook`)
- * → emits `packages/design-system/ds-story-manifest.json`(shipped via npm).
+ * @gate-contract
+ *   保證: 出貨的 ds-story-manifest.json 就是這次建置的 story 清單(元件 × 展示 / 設計規格 / 設計原則)
+ *   紅: 加、刪、改名一則 story 沒重生 → `--check` 紅;ci.yml 建完 Storybook 後對這份檔跑 git diff --exit-code,也紅
+ *   綠: 內容沒變就沿用原本的時間戳、逐字相同 → 綠,重跑也一樣
  *
- * Purpose: Consumer apps(product-workspace etc.)consume this manifest to:
- *   (a) `check-consumer-story-baseline.sh` — verify @story-baseline: marker references valid DS story id
- *   (b) `composition-fidelity-visual-diff.mjs` — drive cross-side pixel diff
- *   (c) PW DsImportSmoke(ImportSmoke)— link to DS canonical Storybook
+ * 讀 `storybook-static/index.json`,寫 `packages/design-system/ds-story-manifest.json`(隨 npm 出貨)。
+ * `npm run build-storybook` 建完就跑。
  *
- * Run automatically in `build-storybook` postbuild + CI release.yml audit gate.
- *
- * Per codex M31 synthesis 2026-05-27:「DS package ships canonical component story ids,
- * story tier, open-snapshot id, exceptions, baseline refs」.
+ * 誰讀這份清單:
+ *   - check_full_story_visual_interaction_sweep.sh:稽核報告的則數不得少於 totalStories
+ *   - delivery-handoff 技能:元件與範例的母集
+ *   - 產品端:套件公開路徑 `@qijenchen/design-system/ds-story-manifest.json`(範本 README 叫人讀它)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -34,9 +36,6 @@ if (!existsSync(INDEX_FILE)) {
 
 const idx = JSON.parse(readFileSync(INDEX_FILE, 'utf8'))
 const components = {}
-const exceptions = {
-  HoverCard: 'pure-behavior-primitive — no static visual snapshot (per codex M31 2026-05-27)',
-}
 
 for (const [k, v] of Object.entries(idx.entries)) {
   if (v.type !== 'story') continue
@@ -47,7 +46,7 @@ for (const [k, v] of Object.entries(idx.entries)) {
     components[comp] = {
       tiers: { '展示': [], '設計規格': [], '設計原則': [] },
       openSnapshotIds: [],
-      exception: exceptions[comp.charAt(0).toUpperCase() + comp.slice(1)] || null,
+      exception: null, // 沒有元件是例外;欄位留著,出貨檔的形狀不變
     }
   }
   components[comp].tiers[tier].push(k)
@@ -59,11 +58,11 @@ for (const [k, v] of Object.entries(idx.entries)) {
 const manifest = {
   _meta: {
     purpose: 'DS canonical story id SSOT for consumer visual diff and baseline validation',
-    canonicalSource: 'M31 codex synthesis 2026-05-27 dual-track',
+    canonicalSource: 'storybook-static/index.json(npm run build-storybook 的產出)',
     consumedBy: [
-      'packages/design-system/ds-canonical/hooks/check_consumer_app_invariants.sh#r2_story_baseline',
-      'scripts/gates/browser/composition-fidelity-visual-diff.mjs',
-      'product-workspace apps/template/src/DsImportSmoke.stories.tsx (ImportSmoke → DS Storybook link)',
+      'packages/design-system/ds-canonical/hooks/check_full_story_visual_interaction_sweep.sh(totalStories)',
+      'packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)',
+      '產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)',
     ],
     generatedAt: new Date().toISOString(),
   },

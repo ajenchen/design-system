@@ -1,5 +1,5 @@
 
-// @story-history: hasInteractiveStates 由 anatomy.stories.tsx StateBehavior auto-compile owns(2026-05-15 F-migration);Default scenario 由 Rich / Compact / HoverSwap 等真實上傳情境 story 覆蓋,Disabled state 由 status="error" / "uploading" 真實 state 體現。
+// @story-history: hasInteractiveStates 由 anatomy.stories.tsx StateBehavior auto-compile owns(2026-05-15 F-migration);Default scenario 由 Rich / Compact / UploadManagerSurface 等真實上傳情境 story 覆蓋,Disabled state 由 status="error" / "uploading" 真實 state 體現。
 import type { Meta } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { Trash2 } from 'lucide-react'
@@ -18,37 +18,40 @@ const meta: Meta<typeof FileItem> = {
   component: FileItem,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '以一致列項呈現檔名、類型、進度、狀態與檔案操作，可切換 compact 或 rich 內容。上傳佇列與附件清單需要逐檔回饋時使用。' } },
+    docs: { description: { component: '辨認附件、查看上傳進度或重試失敗的檔案時，用 FileItem。需要選取新檔案時用 FileUpload，要放大檢視內容時用 FileViewer。範例中的下載以通知模擬。' } },
   },
 }
 export default meta
 
 // 每一則的刪除 / 下載 / 重試 / 點列 / 查看紀錄 都接上真的反應(./_demo-files.tsx;之前全是空函式,點了沒反應)。
-// 列內操作一律 Button xs iconOnly variant="text"(24 固定):compact 列靠 FileItem suffix wrapper 的負 margin 把 layout
-// footprint 收到 1lh、不撐高列,命中區仍 24(命中 ≡ 可視,ds-canonical/references/hit-area-canonical.md);
+// 列內操作一律 Button xs iconOnly variant="text"(24 固定):compact 列靠 FileItem 列尾的一行高格子(styles/base.css `line-slot`)
+// 讓鈕置中溢出、不撐高列,命中區仍 24(命中 ≡ 可視,ds-canonical/references/hit-area-canonical.md);
 // 判準住 item-anatomy.spec.md「結構:四個獨立 slot」的 suffix 表(Inline Action 列:點擊靶子 ≤ 24px)。
 
-// 同一張人像照(圖片檔,縮圖就是照片本身)的三種狀態;上傳中 40% = 3.0 / 7.5 MB,完成後 7.5 MB,前後對得上(之前上傳中寫 5.7 MB of 7.5MB、完成後寫 5.7 MB)
+// 一次上傳三位新同仁的照片(都是圖片檔,縮圖就是照片本身;2026-12-23 前三列是同一張,真實情境不會這樣,BL-891);上傳中 40% = 3.0 / 7.5 MB,對得上
 const RICH_FILES: DemoFile[] = [
-  { uid: 'rich-uploading', name: 'Alan Profile.png', mimeType: 'image/png', status: 'uploading', progress: 40, uploadingText: '3.0 MB / 7.5 MB', size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG },
-  { uid: 'rich-completed', name: 'Alan Profile.png', mimeType: 'image/png', status: 'completed', size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG, url: demoPersonPhoto('Alan Chen', 800) },
-  { uid: 'rich-error', name: 'Alan Profile.png', mimeType: 'image/png', status: 'error', progress: 65, size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG },
+  { uid: 'rich-uploading', name: 'Bob Lin Profile.png', mimeType: 'image/png', status: 'uploading', progress: 40, uploadingText: '3.0 MB / 7.5 MB', size: '7.5 MB', thumbnailSrc: demoPersonPhoto('Bob Lin', 96) },
+  { uid: 'rich-saved', name: 'Alan Profile.png', mimeType: 'image/png', size: '7.5 MB', thumbnailSrc: ALAN_PROFILE_PNG, url: demoPersonPhoto('Alan Chen', 800) },
+  { uid: 'rich-error', name: 'Carol Lee Profile.png', mimeType: 'image/png', status: 'error', progress: 65, errorText: '網路連線逾時。', size: '1.2 MB', thumbnailSrc: demoPersonPhoto('Carol Lee', 96) },
 ]
 
 export const Rich = {
   name: '豐富樣式',
-  // 示範焦點是本則的主題(起點 a103c40b 就是這個示範畫面):鍵盤 Tab 進「已完成」那列,狀態圖示換成下載鈕、焦點框落在同一列的刪除鈕。
-  // 2026-11-04 審查:驗證用的 Enter / 點刪除斷言留在 test-only「整列鍵盤契約」—— 本則的鈕接上真的行為之後,那兩下會真的開檔 / 刪列;本則只用 Tab 造出同一個焦點狀態。
-  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md:433「Primary button 與下載／重試／移除皆為 sibling」
-  parameters: { demoFocus: 'keep' },
+  // 示範焦點是本則的主題:鍵盤走進失敗那一列,叉號換成重試、焦點框落在重試鈕上。
+  // 驗證用的 Enter / 點刪除斷言留在 test-only「整列鍵盤契約」;本則只用 Tab 造出焦點狀態,不按下去(按了會真的重傳)。
+  // @example-basis: packages/design-system/src/components/FileItem/file-item.spec.md「Primary button 與下載／重試／移除皆為 sibling」
+  parameters: {
+    demoFocus: 'keep',
+    docs: { description: { story: '照片靠縮圖辨認，傳送中看得到已經傳了多少。失敗時直接寫出原因，指標移到那一列或用鍵盤走到時，叉號會換成重試。傳完的檔案只留縮圖、檔名和大小，點一下就能開啟。' } },
+  },
   render: function RichStory() {
-    // rich(預設 form surface)各 status 展示:uploading / completed(保留 100% 完成條)/ error;完成的那列點了用 FileViewer 開
-    const demo = useFileDemo(RICH_FILES)
+    // rich(預設 form surface):傳送中 / 已傳完 / 失敗。傳完的附件不帶 status(file-item.spec.md「`surface="form"`」),點了用 FileViewer 開;重試傳完的那一列也一樣
+    const demo = useFileDemo(RICH_FILES, { attachWhenDone: true })
     return (
       <>
         <Toaster />
         {/* Rich 永遠 border card → list wrapper gap 8px 防邊框相黏 */}
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
         <div className="flex flex-col gap-2 max-w-md">
           {demo.files.map((f) => <FileItem key={f.uid} mode="rich" {...demo.itemProps(f)} />)}
         </div>
@@ -57,16 +60,14 @@ export const Rich = {
     )
   },
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    // 只有「已完成」那列可以點開,所以「開啟 Alan Profile.png」只有一顆;從它 Tab 兩下:下載(滑過 / 聚焦時換上的那顆)→ 刪除
-    const open = await within(canvasElement).findByRole('button', { name: '開啟 Alan Profile.png' })
-    const row = open.parentElement as HTMLElement
-    open.focus()
+    // 只有失敗那一列有「查看紀錄」;從它 Tab 一下就到重試(滑過 / 聚焦時換上的那顆)
+    const canvas = within(canvasElement)
+    const log = await canvas.findByRole('link', { name: '查看紀錄' })
+    log.focus()
     await userEvent.tab()
-    await userEvent.tab()
-    // 鍵盤聚焦到 icon-only 鈕會自動出它的 Tooltip(button.tsx icon-only 自動 tooltip);起點那張示範圖是點擊聚焦、沒有 Tooltip ——
-    // 按一下 Esc 收掉 Tooltip(焦點留在刪除鈕),畫面回到起點那張(2026-11-04 全 DS 像素比對抓到)
+    // 鍵盤聚焦到 icon-only 鈕會自動出它的 Tooltip(button.tsx icon-only 自動 tooltip)—— 按一下 Esc 收掉,焦點留在重試鈕
     await userEvent.keyboard('{Escape}')
-    await expect(within(row).getByRole('button', { name: '刪除 Alan Profile.png' })).toHaveFocus()
+    await expect(canvas.getByRole('button', { name: '重試 Carol Lee Profile.png' })).toHaveFocus()
   },
 }
 
@@ -104,29 +105,30 @@ export const RichRowKeyboardContract = {
   },
 }
 
-const COMPACT_FILES: DemoFile[] = [
-  { uid: 'compact-uploading', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'uploading', progress: 60, size: '48 KB' },
-  { uid: 'compact-error', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'error', size: '48 KB' },
-  { uid: 'compact-completed', name: 'UXP T-Phone.csv', mimeType: 'text/csv', status: 'completed', size: '48 KB' },
-]
+function CompactList({ saved }: { saved: boolean }) {
+  const demo = useFileDemo([
+    { uid: 'compact-uploading', name: '本月訂單.csv', mimeType: 'text/csv', status: 'uploading', progress: 60, size: '48 KB' },
+    { uid: 'compact-error', name: '客戶名單.csv', mimeType: 'text/csv', status: 'error', errorText: '網路連線逾時。', size: '96 KB' },
+    { uid: 'compact-report', name: '上月訂單.csv', mimeType: 'text/csv', status: saved ? undefined : 'completed', size: '52 KB' },
+  ])
+  return (
+    <>
+      <Toaster />
+      {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Compact + surface=form 那一列 gap-1) */}
+      <div className="flex flex-col gap-1 max-w-md">
+        {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
+      </div>
+      {demo.viewer}
+    </>
+  )
+}
 
 export const Compact = {
   name: '緊湊樣式',
-  render: function CompactStory() {
-    // compact + status 各狀態展示(uploading / completed / error,永遠有 progress bar)
-    const demo = useFileDemo(COMPACT_FILES)
-    return (
-      <>
-        <Toaster />
-        {/* list wrapper gap 4px 簡化 canonical — compact list 統一 4px,不論純/混合(2026-04-23) */}
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
-        <div className="flex flex-col gap-1 max-w-md">
-          {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
-        </div>
-        {demo.viewer}
-      </>
-    )
-  },
+  args: { saved: false },
+  argTypes: { saved: { name: '上月訂單已存入草稿', control: 'boolean' } },
+  parameters: { docs: { description: { story: '試著重傳「客戶名單」。在 Controls 開啟「上月訂單已存入草稿」，已儲存的檔案就不再顯示進度。' } } },
+  render: ({ saved }: { saved: boolean }) => <CompactList key={saved ? 'draft' : 'upload'} saved={saved} />,
 }
 
 // 懸停替換:試算表與 PDF 沒有圖片縮圖,不放人臉照片 —— 走 FileItem 自己的檔案類型退回呈現
@@ -139,11 +141,13 @@ const HOVER_COMPACT: DemoFile[] = [
   { uid: 'hover-json', name: 'backup-failed.json', mimeType: 'application/json', status: 'error', size: '320 KB', errorText: '網路連線逾時。' },
 ]
 
+// 量測依據:scripts/data/visual-assertions.json 的滑過截圖;讀者看的在「豐富樣式」和「上傳管理器」。
 export const HoverSwap = {
   name: '懸停替換',
+  tags: ['test-only'],
   parameters: {
     // 說明放 docs、用人話寫(之前畫布上印著符號串與內部待辦代號)
-    docs: { description: { story: '滑鼠移到列上:已完成的綠色勾換成下載鈕,失敗的紅色叉換成重試鈕。這幾列本身點了不會開檔,所以整列不上滑過底色,只有換上的那顆鈕有自己的滑過色。緊湊樣式也是同一套規則:狀態圖示與刪除鈕的大小、位置一致,垂直置中對齊。' } },
+    docs: { description: { story: '把指標移到已完成或失敗的列，試試下載與重試。這些列只有按鈕能操作，所以整列不會變色。' } },
   },
   render: function HoverSwapStory() {
     const rich = useFileDemo(HOVER_RICH, { clickable: false })
@@ -153,13 +157,13 @@ export const HoverSwap = {
         <Toaster />
         <div className="flex flex-col max-w-md gap-[var(--layout-space-loose)]">
           {/* Rich border card list:無外框 + 列距 8px(item-anatomy「連續 item 貼邊合法性」) */}
-          {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+          {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
           <div className="flex flex-col gap-2">
             {rich.files.map((f, i) => (
               <FileItem key={f.uid} mode="rich" {...rich.itemProps(f)} {...(i === 0 ? { 'data-visual-hover-target': true } : {})} />
             ))}
           </div>
-          {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+          {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Compact + surface=form 那一列 gap-1) */}
           <div className="flex flex-col gap-1">
             {compact.files.map((f) => <FileItem key={f.uid} mode="compact" {...compact.itemProps(f)} />)}
           </div>
@@ -178,12 +182,13 @@ const ATTACHMENT_IMAGES: DemoFile[] = [
   { uid: 'attach-2', name: '場勘照片-靠牆座位.jpg', mimeType: 'image/jpeg', size: '1.1 MB', thumbnailSrc: 'https://picsum.photos/seed/demo-1233/1200/800' }, // 48:白磚牆前的木桌
 ]
 const ATTACHMENT_DOCUMENTS: DemoFile[] = [
-  { uid: 'attach-3', name: 'data.csv', mimeType: 'text/csv', size: '47 KB' },
-  { uid: 'attach-4', name: 'backup.json', mimeType: 'application/json', size: '313 KB' },
+  { uid: 'attach-3', name: '場地報價單.pdf', mimeType: 'application/pdf', size: '47 KB' },
+  { uid: 'attach-4', name: '器材清單.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', size: '313 KB' },
 ]
 
 export const Clickable = {
   name: '已上傳',
+  parameters: { docs: { description: { story: '同一張工單的照片和文件分成兩組，照片用縮圖辨認，文件看檔名。點任何一列都能開啟檔案。' } } },
   render: function ClickableStory() {
     const images = useFileDemo(ATTACHMENT_IMAGES)
     const documents = useFileDemo(ATTACHMENT_DOCUMENTS)
@@ -196,14 +201,14 @@ export const Clickable = {
         <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <h3 className="text-caption font-medium text-fg-muted">圖片</h3>
-            {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
+            {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
             <div className="flex flex-col gap-2">
               {images.files.map((f) => <FileItem key={f.uid} mode="rich" {...images.itemProps(f)} />)}
             </div>
           </div>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             <h3 className="text-caption font-medium text-fg-muted">文件</h3>
-            {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
+            {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Compact + surface=form 那一列 gap-1) */}
             <div className="flex flex-col gap-1">
               {documents.files.map((f) => <FileItem key={f.uid} mode="compact" {...documents.itemProps(f)} />)}
             </div>
@@ -211,35 +216,6 @@ export const Clickable = {
         </div>
         {images.viewer}
         {documents.viewer}
-      </>
-    )
-  },
-}
-
-// Real-world:email 草稿 — 新上傳中(status=uploading/error)+ 舊已存附件(無 status 靜態)混在同 list
-// 重要 invariant:upload-manager 的 completed(bar 100% + ✓)跟靜態(無 bar)不共存
-// —— completed-保留 是「剛完成的 upload session」,無 status 是「已存 attachment」,
-//    業務語義互斥(表單情境完成後 consumer 會清掉 status 轉靜態)。
-// 這 mixed 情境只含:上傳中(uploading/error)+ 已存附件(saved attachments,無 status)
-const COMPACT_MIXED: DemoFile[] = [
-  { uid: 'mixed-uploading', name: '圖片草稿.png', mimeType: 'image/png', status: 'uploading', progress: 40, size: '1.8 MB' },
-  { uid: 'mixed-reply', name: '回覆範本.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', size: '64 KB' },
-  { uid: 'mixed-error', name: 'backup-failed.json', mimeType: 'application/json', status: 'error', size: '320 KB', errorText: '網路連線逾時。' },
-  { uid: 'mixed-cover', name: '附件封面.pdf', mimeType: 'application/pdf', size: '220 KB' },
-]
-
-export const CompactMixed = {
-  name: '緊湊混合清單',
-  render: function CompactMixedStory() {
-    const demo = useFileDemo(COMPACT_MIXED)
-    return (
-      <>
-        <Toaster />
-        {/* @layout-space-magic-ok: compact FileItem 清單列距 4px(file-item.spec.md:272 多 item 間距表 Compact + surface=form 那一列 gap-1) */}
-        <div className="flex flex-col gap-1 max-w-md">
-          {demo.files.map((f) => <FileItem key={f.uid} mode="compact" {...demo.itemProps(f)} />)}
-        </div>
-        {demo.viewer}
       </>
     )
   },
@@ -257,12 +233,21 @@ const UPLOAD_MANAGER_RICH: DemoFile[] = [
   { uid: 'um-rich-error', name: '合約草案 v3.pdf', mimeType: 'application/pdf', status: 'error', progress: 0, size: '3.1 MB' },
 ]
 
+// 標題跟著清單變:還有檔案在傳 → 傳完但有失敗 → 全部成功
+const uploadManagerTitle = ({ uploading, failed }: { uploading: number; failed: number }) => {
+  if (uploading > 0) return `正在上傳 ${uploading} 個項目`
+  return failed > 0 ? `${failed} 個項目上傳失敗` : '全部上傳完成'
+}
+
 export const UploadManagerSurface = {
-  name: '上傳管理器 · 豐富(無邊框)',
-  render: () => (
+  name: '上傳管理器',
+  args: { mode: 'rich' },
+  argTypes: { mode: { name: '樣式', control: { type: 'radio', labels: { rich: '豐富', compact: '緊湊' } }, options: ['rich', 'compact'] } },
+  parameters: { docs: { description: { story: '檔案在背景傳送時，把這個面板放在頁面右下角。傳送中只能收合，不能關閉。刪掉傳送中的檔案，再重試失敗的檔案，全部完成後面板停留 5 秒才收起，指標停在上面就不收。只要有檔案失敗，面板就不會收。收合時又有檔案失敗，面板會自己展開。' } } },
+  render: ({ mode }: { mode: 'rich' | 'compact' }) => (
     <>
       <Toaster />
-      <UploadManagerPanel mode="rich" title="正在上傳 3 個項目" files={UPLOAD_MANAGER_RICH} hoverTargetId="um-rich-completed" />
+      <UploadManagerPanel key={mode} mode={mode} title={uploadManagerTitle} files={UPLOAD_MANAGER_RICH} hoverTargetId="um-rich-completed" />
     </>
   ),
 }
@@ -275,8 +260,11 @@ const UPLOAD_MANAGER_COMPACT: DemoFile[] = [
   { uid: 'um-compact-error', name: '封面.png', mimeType: 'image/png', status: 'error', size: '2.2 MB' },
 ]
 
+// 量測依據:scripts/gates/browser/layout-body-edges-invariant.mjs 量最後一列的進度條到面板底;讀者看的在「上傳管理器」,把樣式切成緊湊。
 export const UploadManagerCompactSurface = {
   name: '上傳管理器 · 緊湊(無邊框)',
+  tags: ['test-only'],
+  parameters: { docs: { description: { story: '批次同步時，以檔名逐列核對進度。試著收合面板，再展開查看結果。' } } },
   render: () => (
     <>
       <Toaster />

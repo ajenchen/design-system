@@ -1,6 +1,10 @@
 #!/usr/bin/env node
+// @font-independent: 每一格都拿當下量到的標籤寬、「+N」寬與空位算放不放得下,不假設字多寬;Combobox 填滿寬欄位另外逐 0.25px 掃過各種放得下 / 放不下的寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「以量測為基礎:計算可用寬度,依序放入 Tag,放不下的隱藏。**每一個輸入都量真的,不猜**」 sha:b39a184e6e67
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「以量測為基礎:計算可用寬度,依序放入 Tag,放不下的隱藏。**每一個輸入都量真的,不猜**」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「只有一顆也一樣讓位」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#禁止事項 「Tag 不可被外層 overflow-hidden 裁掉邊框——Tag 自身 shrink + 內部文字 truncate」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」」
  * @gate-contract
  *   保證: 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯態、PeoplePicker 標籤模式、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)
  *        **每一格畫出來的畫面**都不會「還有空位卻顯示 +N」,也不會畫出數字對不上的樣子(看得見的 Tag + N ≠ 總數、Tag 全收了卻沒有 +N)——
@@ -9,6 +13,9 @@
  *        另有兩段改容器寬逐格看:填滿寬欄位的寬度掃描(0.25px 一步,抓「+N」字寬不同造成的邊界窗)、依內容寬欄位的父層 192 → 400 → 120 → 400px(空間回來要放回去)。
  *        縮放中決定(2026-11-29 BL-040):同一個填滿寬欄位在每個門檻往上 0 / 1 / 2 / 4px,祖先 scale(.95) 中改寬、拿掉縮放後顯示的 = 不縮放時
  *        (Dialog / Popover 開場 zoom-in-95 時量畫面上的寬會多收;--selftest (4) 量法換回畫面上的寬必紅)。
+ *        標籤不被切:上面每一則範例的每一個欄位(單行只有一顆 / 多顆 / 換行 / 單選標籤,含 AgentPanel 附件列)在原寬、200、122px,
+ *        原字與 24 個字的長字下,看得見的標籤右緣都不超出裝它的那一列、也不壓到同一列的圖示 —— 放不下由標籤自己縮、字省略。
+ *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -19,6 +26,8 @@
  *   綠: 全部畫面都符合。--selftest:(1) 判定表 —— 正確形狀必綠、空白格 / 數字錯 / 有空位卻 +N(含「+N」字寬不同的邊界、收起數跨位數)必紅、缺量測必判儀器失效;
  *        (2) 真對照組 —— 在修好的建置上,RDM-101 編輯格疊一份修前那個畫面(Tag 區複製一份:收掉 backend、「+1」改成「+2」),逐格取樣必須在那一格紅;
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
+ *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
+ *        (6) 搜尋框要的寬不算數(量尺藏掉)→ 只有一顆那一段必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -26,7 +35,7 @@
  *   根因與修法:待辦 Q1(2026-10-13 user「…標籤,預設選了 backend spike 的 table cell,一點下去會直接變成+2,但明明空間還足夠…」)、K6(依內容寬縮成只剩 +N)。
  *
  * 看哪些 story(NO-SAMPLE):建置的 index.json 裡,story 檔的 import 圖會走到 `OverflowIndicator/overflow-tag-list.tsx` 的**全部** story
- *   (靜態的上界:沒 import 到就不可能畫出這條列);一般時序逐則開、逐格判,有 Tag 列的就是成員。成員必須都在 `STORIES` 裡、`STORIES` 裡的必須都有 Tag 列;
+ *   (靜態的上界:沒 import 到就不可能畫出這條列;「標籤被切」另加兩則單選標籤的範例);一般時序逐則開、逐格判,有 Tag 列的就是成員。成員必須都在 `STORIES` 裡、`STORIES` 裡的必須都有 Tag 列;
  *   強制時序只重跑成員。
  *
  * 量法(頁面端,init script 從文件一開始就掛):
@@ -39,37 +48,25 @@
  *     (複製「+N」那一格、把字改成「+(收起數 − 1)」再量 —— 數字的字寬不一樣,不能拿現在這個數字代替)。只在狀態變了時記一筆。
  *   - 強制時序:MessageChannel 的 postMessage 改成 queueMicrotask(與調查用的 fast-machine.js 同一招),從文件一開始到結束都生效。
  *
- * 用法:node scripts/gates/browser/tag-overflow-room-invariant.mjs [--build=storybook-static] [--selftest] [--only=normal|forced] [--shard=<k>/<n>]
- *
- * `--shard=<k>/<n>`(2026-12-06,BL-046):判定那一趟只跑第 k 片(CI matrix 平行;不分片本機照舊全跑)。
- *   一個「單位」= 一則 story 在一種時序下的那一趟(含 ROADMAP 的兩格點擊),或改容器寬的一段(寬度掃描 / 縮放中決定 / 依內容寬來回);
- *   單位依固定順序編號(一般時序的上界 → 三段改寬 → 強制時序的清單),編號 % n === k 的歸這一片 —— n 片的聯集 = 不分片那一趟,互不重疊。
- *   清單完整性逐則判(上界裡每一則恰好在某一片開過一次;有 Tag 列卻不在清單 / 清單裡的沒有 Tag 列,在開它的那一片紅)。
- *   一片分到 0 個單位 = 儀器失效。--selftest 不分片(CI 只在其中一片跑)。
+ * 用法:node scripts/gates/browser/tag-overflow-room-invariant.mjs [--build=storybook-static] [--selftest] [--only=normal|forced]
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import ts from 'typescript'
 import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
 const ONLY = arg('only', '')
-const SHARD = (() => {
-  const raw = arg('shard', null)
-  if (raw === null) return null
-  const m = /^(\d+)\/(\d+)$/.exec(raw)
-  if (!m || !(Number(m[2]) >= 1) || !(Number(m[1]) < Number(m[2]))) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
-  if (SELFTEST) { console.error('✗ --shard 只給判定那一趟用;--selftest 不分片'); process.exit(2) }
-  return { k: Number(m[1]), n: Number(m[2]) }
-})()
 const SETTLE_FRAMES = 10 // 與其他瀏覽器閘同值(named-constant-drift 閘:同名常數不得有第二個值)
 /** 空位要比下一顆多出這麼多才算「放得下」(px):只吃次像素,不吃真的版面差 */
-const ROOM_TOLERANCE_PX = 0.5
+const ROOM_TOLERANCE_PX = SUBPIXEL_TOLERANCE_PX
 /** 一段觀測窗至少要取樣到幾格,否則儀器失效 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「下限 5 格(位置是 AI 推導)」
 const MIN_FRAMES = 5
 
 export const ROADMAP = 'design-system-components-datatable-展示--roadmap-all-in-one'
@@ -85,6 +82,7 @@ export const STORIES = Object.freeze([
   'design-system-components-combobox-展示--modes',
   'design-system-components-combobox-展示--modes-remove-focus-contract',
   'design-system-components-combobox-展示--size-alignment',
+  'design-system-components-combobox-展示--search',
   'design-system-components-combobox-展示--searchable',
   'design-system-components-combobox-展示--inline-search-focus-contract',
   'design-system-components-combobox-展示--field-keys-contract',
@@ -98,12 +96,11 @@ export const STORIES = Object.freeze([
   'design-system-components-combobox-展示--in-data-table',
   // 分組與浮層寬度(2026-11-26 ufc 新增範例;多選那一欄有一條單行 Tag 列)
   'design-system-components-combobox-展示--groups-and-min-width',
+  'design-system-components-combobox-設計規格--overview',
   'design-system-components-combobox-設計規格--inspector',
-  'design-system-components-combobox-設計規格--color-matrix',
   'design-system-components-combobox-設計規格--size-matrix',
   'design-system-components-combobox-設計規格--state-behavior',
-  'design-system-components-combobox-設計原則--overflow-rule',
-  'design-system-components-combobox-設計原則--tag-operation-rule',
+  'design-system-components-combobox-設計規格--tag-layout-probe',
   'design-system-components-combobox-設計原則--usage-guidance',
   'design-system-components-combobox-設計原則--wrap-rule',
   'design-system-components-peoplepicker-設計原則--usage-guidance',
@@ -111,13 +108,16 @@ export const STORIES = Object.freeze([
   'design-system-components-field-展示--inline-search-yield-width-contract',
   // 純顯示齊標籤的量測錨點(fields FL-pc4,C1 甲;test-only)—— 純顯示一覽裡的多選欄位有單行 Tag 列(垂直、水平兩種標籤位置各一條)
   'design-system-components-field-展示--view-alignment-contract',
+  // 四種模式並排:可編輯、唯讀、停用、檢視的「標籤」都是多選 Combobox,各有一條單行 Tag 列
+  'design-system-components-field-展示--value-instead-of-control',
   // AgentPanel 輸入盒附件列(與 Combobox 同一份 OverflowTagList)
   'design-system-components-agentpanel-展示--attachments',
   'design-system-components-agentpanel-展示--resizable-width',
-  'design-system-components-agentpanel-設計規格--overview',
+  'design-system-components-agentpanel-設計規格--attachment-room',
   // 內部元件層(OverflowIndicator 的 Combobox 範例、SelectMenu 多選)—— 2026-10-13 第一次用 import 圖上界全掃時才找到
   'design-system-internal-overflowindicator-展示--combobox-tag-overflow',
   'design-system-components-selectmenu-展示--multi-select',
+  'design-system-components-selectmenu-展示--space-toggles-multiple',
 ])
 /** 寬度掃描(填滿寬):Electronics 105.48 + Food,「+2」34.97 /「+1」33.02px —— 第一版修法在容器 207.5–209.25px 顯示「+2」(其實 Electronics +1 放得下) */
 export const SWEEP = Object.freeze({ story: 'design-system-components-combobox-展示--field-keys-contract', label: '商品分類(浮層內搜尋,可清空)', from: 250, to: 100, step: 0.25 })
@@ -396,32 +396,36 @@ export function storyCandidates(index) {
     }
     return { local: true, path: null }
   }
-  const memo = new Map()
-  const reaches = (file, stack) => {
-    if (file === target) return true
-    if (memo.has(file)) return memo.get(file)
-    if (stack.has(file) || !/\.(tsx?|jsx?|mjs)$/.test(file)) return false
-    stack.add(file)
-    let hit = false
-    for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles) {
-      const r = resolveSpec(file, fileName)
-      if (!r.local) continue
-      if (!r.path) throw new InstrumentError(`找 story 上界時解析不到 ${file.slice(ROOT.length + 1)} 的 import「${fileName}」(對照表缺這種寫法,上界不可信)`)
-      if (reaches(r.path, stack)) { hit = true; break }
-    }
-    stack.delete(file)
-    // 只快取「走得到」;走不到的結果可能是被正在走的環截斷的,不能當定論
-    if (hit) memo.set(file, true)
-    return hit
+  // 每個檔只讀一次:先從全部 story 往下走出 import 圖,再從目標反過來找誰走得到。以前是逐則往下找、走不到的不快取(環會截斷),
+  // 圖一大就一直重走同一批檔 —— 開第一頁之前先燒掉好幾分鐘 CPU
+  const importers = new Map([[target, []]])
+  const queue = []
+  const visit = (file) => {
+    if (importers.has(file)) return
+    importers.set(file, [])
+    queue.push(file)
   }
-  const out = []
+  const stories = []
   for (const entry of Object.values(index.entries)) {
     if (entry.type !== 'story') continue
     const file = resolve(ROOT, entry.importPath)
     if (!existsSync(file)) throw new InstrumentError(`index.json 的 ${entry.id} 指向不存在的檔 ${entry.importPath}(建置與工作樹不同版)`)
-    if (reaches(file, new Set())) out.push(entry.id)
+    stories.push({ id: entry.id, file })
+    visit(file)
   }
-  return out.sort()
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (!/\.(tsx?|jsx?|mjs)$/.test(file)) continue
+    for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles) {
+      const r = resolveSpec(file, fileName)
+      if (!r.local) continue
+      if (!r.path) throw new InstrumentError(`找 story 上界時解析不到 ${file.slice(ROOT.length + 1)} 的 import「${fileName}」(對照表缺這種寫法,上界不可信)`)
+      visit(r.path)
+      importers.get(r.path).push(file)
+    }
+  }
+  const reached = new Set([target])
+  for (const file of reached) for (const from of importers.get(file)) reached.add(from)
+  return stories.filter((s) => reached.has(s.file)).map((s) => s.id).sort()
 }
 
 /** 改容器寬、每一格畫面都判:寬度掃描(SWEEP)與依內容寬父層來回(HUG_RESIZE)共用。回傳 findings 與看到的狀態 */
@@ -509,6 +513,97 @@ const VISUAL_WIDTH_SCRIPT = `(() => {
   }
 })()`
 
+/**
+ * 標籤被切(2026-12-23):欄位縮窄、字變長時,看得見的標籤右緣不得超出裝它的那一列的內容右緣,也不得壓到同一列的圖示(下拉箭頭)。
+ * 單行只有一顆不走「量完再收」那條路,換行與單選標籤也不走,所以那條路的判定看不到它們。頁面端,以原始碼序列化傳入。
+ */
+const CLIP_WIDTHS = Object.freeze([null, 200, 122]) // null = 範例原寬;122 = 篩選面板停在下限時值欄的寬
+/** 單選標籤(Select display="tag")不經 OverflowTagList,上界走不到 → 另外開這兩則只量標籤被切 */
+const SINGLE_TAG_STORIES = Object.freeze(['design-system-components-select-設計規格--color-matrix', 'design-system-components-select-設計規格--size-matrix'])
+const CLIP_LONG_TEXT = '很長的標籤名稱'.repeat(4).slice(0, 24)
+const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多顆', wrap: '換行', single: '單選' })
+const CLIP_PROBE = async ({ widths, longText, tolerance }) => {
+  const num = (v) => parseFloat(v) || 0
+  const rowOf = (tag) => { const list = tag.closest('span.contents'); return list ? list.parentElement : tag.parentElement }
+  const hostOf = (tag) => {
+    let host = tag.closest('[data-field-mode]') ?? (tag.closest('span.contents') ? rowOf(tag) : null)
+    for (let up = host; up; up = up.parentElement?.closest('[data-field-mode]')) host = up
+    // 標題在左邊的欄位:標題有自己的固定寬,縮整列會把值那一格壓成 0 → 只縮值那一格
+    if (host?.dataset.fieldOrientation === 'horizontal') host = [...host.children].find((c) => c.contains(tag)) ?? host
+    return host
+  }
+  const tags = [...document.querySelectorAll('[data-tag-root]')].filter((t) => hostOf(t))
+  const hosts = [...new Set(tags.map(hostOf))]
+  const texts = tags.map((t) => t.querySelector('[data-tag-text]')?.firstChild).filter((n) => n?.nodeType === Node.TEXT_NODE)
+  const before = { style: hosts.map((h) => h.getAttribute('style')), text: texts.map((n) => n.data) }
+  const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => r())) }
+  const seen = {}, bad = []
+  for (const text of [null, longText]) {
+    texts.forEach((n, i) => { n.data = text ?? before.text[i] })
+    for (const w of widths) {
+      hosts.forEach((h, i) => { if (before.style[i] === null) h.removeAttribute('style'); else h.setAttribute('style', before.style[i]); if (w) Object.assign(h.style, { width: `${w}px`, minWidth: '0', maxWidth: `${w}px` }) })
+      await settle()
+      for (const tag of tags) {
+        const r = tag.getBoundingClientRect()
+        if (r.width === 0 || tag.closest('[hidden]')) continue
+        const list = tag.closest('span.contents'), row = rowOf(tag), host = hostOf(tag)
+        const kind = list ? (list.children.length > 2 ? 'many' : 'one') : getComputedStyle(row).flexWrap === 'wrap' ? 'wrap' : 'single'
+        const cs = getComputedStyle(row)
+        const limit = row.getBoundingClientRect().right - num(cs.paddingRight) - num(cs.borderRightWidth)
+        const icon = [...host.querySelectorAll('svg')].find((el) => { if (el.closest('[data-tag-root]')) return false; const q = el.getBoundingClientRect(); return q.width > 0 && q.left < r.right - tolerance && q.right > r.left && q.top < r.bottom && q.bottom > r.top })
+        seen[kind] = (seen[kind] ?? 0) + 1
+        if (r.right > limit + tolerance || icon) bad.push({ kind, w, long: text !== null, text: (tag.textContent || '').slice(0, 16), over: +(r.right - limit).toFixed(2), icon: !!icon })
+      }
+    }
+  }
+  texts.forEach((n, i) => { n.data = before.text[i] })
+  hosts.forEach((h, i) => { if (before.style[i] === null) h.removeAttribute('style'); else h.setAttribute('style', before.style[i]) })
+  await settle()
+  return { seen, bad }
+}
+/** 這一頁的標籤有沒有被切;回傳 { findings, seen: 每一種量了幾次 } */
+async function tagClip(page, label) {
+  const { seen, bad } = await page.evaluate(CLIP_PROBE, { widths: CLIP_WIDTHS, longText: CLIP_LONG_TEXT, tolerance: ROOM_TOLERANCE_PX })
+  return { seen, bad, findings: bad.map((b) => `${label}:${CLIP_KINDS[b.kind]}的標籤「${b.text}」在欄寬 ${b.w ? `${b.w}px` : '原寬'}${b.long ? '、長字' : ''}時${b.over > ROOM_TOLERANCE_PX ? `右緣超出那一列 ${b.over}px(被切)` : ''}${b.icon ? '壓到同一列的圖示' : ''}`) }
+}
+
+/**
+ * 只有一顆標籤也讓位給打的字(2026-12-23,BL-931)。單行只有一顆原本不走「量完再收」那條路,欄位窄時標籤佔滿整列、輸入框寬 0。
+ * 一次量三步:還沒打字、打一個字、字刪光。`fits` 用輸入框自己的 scrollWidth 比看得見的寬,不靠量尺(對照組 (6) 就是把量尺藏掉)。
+ */
+export const SOLE_SEARCH = Object.freeze({ story: 'design-system-components-combobox-展示--searchable', label: '文章標籤(欄位內搜尋)', width: 122, typed: 'e' })
+/** @param {{ empty: object, typed: object, cleared: object }} m 每一步 { tags, plus, shown: 輸入框看得見的寬, need: 打的字的寬, tagW: 標籤沒讓位時的寬, row } */
+export function soleSearchProblems({ empty, typed, cleared }) {
+  if (!(empty.tagW + typed.need > typed.row)) throw new InstrumentError(`只有一顆:標籤 ${empty.tagW}px 和打的字 ${typed.need}px 一起也放得進 ${typed.row}px —— 不必讓位,什麼都沒驗到`)
+  const out = []
+  for (const [step, m] of [['還沒打字', empty], ['字刪光', cleared]]) if (m.tags !== 1 || m.plus || m.shown < 1) out.push(`${step}:標籤 ${m.tags} 顆${m.plus ? `、「${m.plus}」` : ''}、輸入框露出 ${m.shown}px(標籤要留著、自己縮,讓出插入點)`)
+  if (typed.shown + 1 < typed.need) out.push(`打了字:字寬 ${typed.need}px,輸入框只露出 ${typed.shown}px —— 看不到自己打的字`)
+  return out
+}
+async function soleSearch(page) {
+  const field = page.locator(`[role="combobox"][aria-label="${SOLE_SEARCH.label}"]`)
+  if (await field.count() !== 1) throw new InstrumentError(`只有一顆:找不到欄位「${SOLE_SEARCH.label}」`)
+  const input = field.locator('input').last()
+  const settle = async () => { if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new InstrumentError('只有一顆:等不到靜止') }
+  const read = () => field.evaluate((el) => {
+    const list = el.querySelector('[data-overflow-list]'), row = list.parentElement, cs = getComputedStyle(row), box = row.getBoundingClientRect()
+    const left = box.left + parseFloat(cs.paddingLeft), right = box.right - parseFloat(cs.paddingRight), round = (v) => Math.round(v * 10) / 10
+    const input = [...el.querySelectorAll('input')].pop(), i = input.getBoundingClientRect(), plus = list.lastElementChild
+    const tags = [...list.querySelectorAll('[data-tag-root]')].map((t) => t.getBoundingClientRect().width).filter((w) => w > 0)
+    return { tags: tags.length, tagW: round(tags[0] ?? 0), plus: plus.getClientRects().length && getComputedStyle(plus).visibility !== 'hidden' ? plus.textContent.trim() : '', shown: round(Math.max(0, Math.min(i.right, right) - Math.max(i.left, left))), need: input.scrollWidth, row: round(right - left) }
+  })
+  await input.evaluate((el) => el.focus())
+  for (let i = 0; i < 20 && await field.locator('[data-overflow-list] > div:not(:last-child)').count() > 1; i++) { await page.keyboard.press('Backspace'); await settle() }
+  const tagW = (await read()).tagW
+  await field.evaluate((el, w) => { for (const k of ['width', 'min-width', 'max-width']) el.style.setProperty(k, `${w}px`, 'important') }, SOLE_SEARCH.width)
+  await settle()
+  const empty = { ...await read(), tagW }
+  await page.keyboard.type(SOLE_SEARCH.typed); await settle()
+  const typed = await read()
+  await page.keyboard.press('Backspace'); await settle()
+  return { empty, typed, cleared: await read() }
+}
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -520,20 +615,14 @@ async function run({ build }) {
   const browser = await launchBrowser()
   const findings = []
   const lines = []
-  // 分片:每個單位依固定順序編號,編號 % n === k 的歸這一片(見檔頭 --shard)
-  let unit = -1
-  let ran = 0
-  const mine = () => { unit += 1; const yes = !SHARD || unit % SHARD.n === SHARD.k; if (yes) ran += 1; return yes }
+  const clipSeen = {}
   try {
     const page = await newPage(browser)
     for (const order of ORDERS) {
       // 一般時序:上界裡每一則都開、逐格判,順便點名成員;強制時序:只重跑成員(STORIES,上面已驗它等於成員)
       const ids = order === 'normal' ? [ROADMAP, ...candidates.filter((id) => id !== ROADMAP)] : STORIES
       const members = []
-      let opened = 0
       for (const id of ids) {
-        if (!mine()) continue
-        opened += 1
         const url = storyUrl(server.origin, id, order)
         await openAndSettle(page, url, id, server.notFound)
         const label = `[${order}] ${id.replace(/^design-system-components-/, '')}`
@@ -555,14 +644,40 @@ async function run({ build }) {
             lines.push(`  ${c.findings.length ? '✗' : '✓'} ${label} 點 ${cellId} 進編輯:${c.frames} 格、${c.records} 筆變化${order === 'forced' ? `、改走同一工作的排程訊息 ${c.forced} 則` : ''}`)
           }
         }
+        // 標籤被切只看版面,與排程時序無關 → 只在一般時序量;放在這一則的最後(改了寬與字)
+        if (order === 'normal') {
+          const clip = await tagClip(page, label)
+          for (const [kind, n] of Object.entries(clip.seen)) clipSeen[kind] = (clipSeen[kind] ?? 0) + n
+          findings.push(...clip.findings)
+        }
       }
       if (order === 'normal') {
         const unlisted = members.filter((id) => !STORIES.includes(id)).length
-        lines.push(`  ${unlisted ? '✗' : '✓'} [normal] import 圖上界 ${candidates.length} 則 story ${SHARD ? `中這一片開了 ${opened} 則` : '全開過'}:${members.length} 則有單行 Tag 列(清單 ${STORIES.length} 則${unlisted ? `,漏了 ${unlisted} 則` : ''})`)
+        lines.push(`  ${unlisted ? '✗' : '✓'} [normal] import 圖上界 ${candidates.length} 則 story 全開過:${members.length} 則有單行 Tag 列(清單 ${STORIES.length} 則${unlisted ? `,漏了 ${unlisted} 則` : ''})`)
+      }
+      if (order === 'normal') {
+        for (const id of SINGLE_TAG_STORIES) {
+          await openAndSettle(page, storyUrl(server.origin, id, order), id, server.notFound)
+          const clip = await tagClip(page, `[normal] ${id.replace(/^design-system-components-/, '')}`)
+          if (!clip.seen.single) throw new InstrumentError(`${id}:一顆單選標籤都沒量到`)
+          for (const [kind, n] of Object.entries(clip.seen)) clipSeen[kind] = (clipSeen[kind] ?? 0) + n
+          findings.push(...clip.findings)
+        }
+        const missing = Object.keys(CLIP_KINDS).filter((kind) => !clipSeen[kind])
+        if (missing.length) throw new InstrumentError(`標籤被切:${missing.map((kind) => CLIP_KINDS[kind]).join('、')}一次都沒量到`)
+        lines.push(`  · [normal] 標籤被切:${Object.entries(CLIP_KINDS).map(([kind, name]) => `${name} ${clipSeen[kind] ?? 0} 次`).join('、')}`)
+      }
+      if (order === 'normal') {
+        const label = '[normal] 只有一顆也讓位'
+        await openAndSettle(page, storyUrl(server.origin, SOLE_SEARCH.story, order), SOLE_SEARCH.story, server.notFound)
+        const m = await soleSearch(page)
+        const bad = soleSearchProblems(m)
+        findings.push(...bad.map((b) => `${label}(欄寬 ${SOLE_SEARCH.width}px):${b}`))
+        lines.push(`  ${bad.length ? '✗' : '✓'} ${label}:欄寬 ${SOLE_SEARCH.width}px,沒打字標籤 ${m.empty.tags} 顆、輸入框露出 ${m.empty.shown}px;打「${SOLE_SEARCH.typed}」字寬 ${m.typed.need}px、露出 ${m.typed.shown}px、標籤 ${m.typed.tags} 顆 ${m.typed.plus}`)
       }
       // 改容器寬的兩段:決定只由 ResizeObserver → flushSync 這條路做,與 React 排程訊息無關,所以只跑一般時序
       if (order !== 'normal') continue
-      if (mine()) {
+      {
         const label = `[normal] 寬度掃描 ${SWEEP.label}`
         await openAndSettle(page, storyUrl(server.origin, SWEEP.story, order), SWEEP.story, server.notFound)
         const widths = []
@@ -575,7 +690,7 @@ async function run({ build }) {
         findings.push(...r.findings)
         lines.push(`  ${r.findings.length ? '✗' : '✓'} ${label}:${SWEEP.from} → ${SWEEP.to} → ${SWEEP.from}px、每 ${SWEEP.step}px 一步,${r.frames} 格、${r.records} 筆變化`)
       }
-      if (mine()) {
+      {
         const label = `[normal] 縮放中決定 ${SWEEP.label}`
         await openAndSettle(page, storyUrl(server.origin, SWEEP.story, order), SWEEP.story, server.notFound)
         const r = await page.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
@@ -585,7 +700,7 @@ async function run({ build }) {
         for (const x of diff) findings.push(`${label}:容器 ${x.w}px 不縮放顯示「${x.plain}」、祖先 scale(.95) 中決定後顯示「${x.scaled}」(量法受縮放影響;lib/layout-box.ts)`)
         lines.push(`  ${diff.length ? '✗' : '✓'} ${label}:${r.edges.length} 個門檻、${r.rows.length} 個寬,祖先縮放中決定與不縮放相同`)
       }
-      if (mine()) {
+      {
         const label = `[normal] 依內容寬父層來回 ${HUG_RESIZE.label}`
         await openAndSettle(page, storyUrl(server.origin, HUG_RESIZE.story, order), HUG_RESIZE.story, server.notFound)
         const r = await resizeRow(page, { label, field: HUG_RESIZE.label, widths: HUG_RESIZE.widths, holdFrames: SETTLE_FRAMES, order })
@@ -599,8 +714,6 @@ async function run({ build }) {
     await browser.close()
     await server.stop?.()
   }
-  if (SHARD && !ran) throw new InstrumentError(`--shard=${SHARD.k}/${SHARD.n} 這一片分到 0 個單位(共 ${unit + 1} 個)—— 不得讀成通過`)
-  if (SHARD) lines.push(`  · 分片 ${SHARD.k}/${SHARD.n}:這一片跑了 ${ran} / ${unit + 1} 個單位(其餘在 CI 同一個 matrix 的另一格)`)
   return { findings, lines }
 }
 
@@ -626,6 +739,9 @@ const TABLE = [
   { name: '收起 ≥ 2 顆卻量不到「+(N−1)」的寬', m: { total: 3, visible: 1, plus: 2, plusW: 35, gap: 4, space: 104.6, hiddenW: [61.3, 50] }, expect: 'instrument' },
   { name: '收起的 Tag 量不到寬', m: { total: 2, visible: 1, plus: 1, plusW: 33, gap: 4, space: 10, hiddenW: [0] }, expect: 'instrument' },
 ]
+
+/** (5) 用的範例:只有一顆(單行多選)、換行、單選標籤 */
+const CLIP_SELFTEST_STORIES = Object.freeze(['design-system-components-combobox-展示--searchable', 'design-system-components-combobox-設計原則--wrap-rule', SINGLE_TAG_STORIES[0]])
 
 async function selftest({ build }) {
   const bad = []
@@ -692,6 +808,35 @@ async function selftest({ build }) {
       if (!diff.length) bad.push(`(4) 量法換回畫面上的寬之後,${r.rows.length} 個門檻附近的寬「縮放中決定」都與不縮放相同 —— 這一段量不出修前的病`)
       else console.log(`(4) 量法換回畫面上的寬 → ${diff.length} / ${r.rows.length} 個寬不同(例:容器 ${diff[0].w}px 不縮放「${diff[0].plain}」、縮放中「${diff[0].scaled}」)`)
     }
+    // (5) 標籤被切的對照組:標籤改回不能縮(修前的 shrink-0)→ 三種不走「量完再收」的列各自必紅;同一頁沒改時必綠
+    {
+      const cbrowser = await launchBrowser() // 理由同 (4):同一個瀏覽器開第二個分頁會被關掉
+      const cpage = await newPage(cbrowser)
+      const red = {}, clean = []
+      for (const id of CLIP_SELFTEST_STORIES) {
+        await openAndSettle(cpage, storyUrl(server.origin, id, 'normal'), id, server.notFound)
+        clean.push(...(await tagClip(cpage, id)).findings)
+        await cpage.addStyleTag({ content: '[data-tag-root] { flex-shrink: 0 !important }' })
+        for (const b of (await tagClip(cpage, id)).bad) red[b.kind] = (red[b.kind] ?? 0) + 1
+      }
+      await cbrowser.close()
+      if (clean.length) bad.push(`(5) 沒改時就紅:${clean.slice(0, 3).join(' / ')}`)
+      const missed = ['one', 'wrap', 'single'].filter((kind) => !red[kind])
+      if (missed.length) bad.push(`(5) 標籤改回不能縮之後,${missed.map((kind) => CLIP_KINDS[kind]).join('、')}沒紅`)
+      else console.log(`(5) 標籤改回不能縮 → 紅:${Object.entries(red).map(([kind, n]) => `${CLIP_KINDS[kind]} ${n} 次`).join('、')}`)
+    }
+    // (6) 只有一顆也讓位的對照組:搜尋框要的寬不算數(量尺藏掉)→ 打的字必看不到;同一頁沒改時必綠
+    for (const css of ['', '[data-inline-search-mirror] { display: none !important }']) {
+      const sbrowser = await launchBrowser() // 理由同 (4)
+      const spage = await newPage(sbrowser)
+      await openAndSettle(spage, storyUrl(server.origin, SOLE_SEARCH.story, 'normal'), SOLE_SEARCH.story, server.notFound)
+      if (css) await spage.addStyleTag({ content: css })
+      const problems = soleSearchProblems(await soleSearch(spage))
+      await sbrowser.close()
+      if (!css && problems.length) bad.push(`(6) 沒改時就紅:${problems.join(' / ')}`)
+      if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 搜尋框要的寬不算數之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
+      else if (css) console.log(`(6) 搜尋框要的寬不算數 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
+    }
   } finally {
     await browser.close()
     await server.stop?.()
@@ -713,17 +858,17 @@ try {
   if (SELFTEST) {
     const bad = await selftest({ build })
     if (bad.length) { console.log(`\n✗ --selftest 失敗:\n  ${bad.join('\n  ')}`); process.exit(1) }
-    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效')
+    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、搜尋框要的寬不算數時只有一顆紅')
   } else {
     const { findings, lines } = await run({ build })
     console.log(lines.join('\n'))
     if (findings.length) {
-      console.log(`\n✗ ${findings.length} 格畫面「還有空位卻顯示 +N」或數字對不上(combobox.spec.md「單行溢出」):`)
+      console.log(`\n✗ ${findings.length} 處「還有空位卻顯示 +N」、數字對不上(combobox.spec.md「單行溢出」)或標籤被切(data-table.spec.md「禁止事項」):`)
       for (const f of findings.slice(0, 60)) console.log('  · ' + f)
       if (findings.length > 60) console.log(`  …另 ${findings.length - 60} 筆`)
       process.exit(1)
     }
-    console.log(`\n✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}${ORDERS.join(' / ')} 時序、上界內${SHARD ? '分到這一片的' : '全部'} story(清單 ${STORIES.length} 則有 Tag 列)與${SHARD ? '分到這一片的' : '兩段'}改寬的每一格畫面都沒有「還有空位卻顯示 +N」`)
+    console.log(`\n✓ ${ORDERS.join(' / ')} 時序、上界內全部 story(清單 ${STORIES.length} 則有 Tag 列)與兩段改寬的每一格畫面都沒有「還有空位卻顯示 +N」`)
   }
 } catch (error) {
   if (error instanceof InstrumentError) {

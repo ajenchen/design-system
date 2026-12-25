@@ -16,7 +16,7 @@
 # Action:silent fire `node scripts/gates/static/gen-component-indexes.mjs` + `node scripts/gates/static/gen-design-system-barrel.mjs`
 # 不 BLOCKER — auto fix-up,不打斷 workflow。真的改了檔才 emit message 告訴 AI「已 auto regen barrel」(BL-497,見下方判法)
 # 對齊 sync-version-to-all-manifests.mjs pattern(post-action auto fix-up)
-# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。」 sha:c16524203a98
+# @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「**重產時機**(DS repo 專用,消費端沒有 barrel 要重產):增刪元件 / pattern 目錄、改元件主檔或目錄的 `index.ts`、增刪 `hooks/` 或 `lib/` 的檔、改 `tokens/` 的 `.ts` 之後,先重產元件 index 再重產 root barrel(`gen-component-indexes.mjs` → `gen-design-system-barrel.mjs`),Claude 端由 PostToolUse hook `auto_regen_ds_barrel.sh` 寫入當下自動重跑、其他 agent 手動跑這兩支,CI 重跑兩支、產物有差就紅。」
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: DS barrel hook directory is unavailable\n' >&2

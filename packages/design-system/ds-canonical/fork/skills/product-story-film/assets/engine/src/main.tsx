@@ -16,7 +16,7 @@ let setFrameExternal: (n: number) => void = () => {}
 // window.__fatal, which lint.cjs / stills.cjs / cues.cjs / render.cjs print before exiting 1.
 function StyleMissing({ problems }: { problems: string[] }) {
   return (
-    <div style={{ position: 'absolute', inset: 0, padding: 96, background: '#ffffff', color: '#7f1d1d', whiteSpace: 'pre-wrap', /* @token-registry-ok: 影片引擎沒定風格時的錯誤頁，字要大到一開頁就讀得到 */ fontSize: 34, lineHeight: 1.5 }}>
+    <div style={{ position: 'absolute', inset: 0, /* @layout-space-magic-ok: 影片引擎沒定風格時的錯誤頁,不在產品版面裡,離畫面邊緣留固定距離 */ padding: 96, background: '#ffffff', color: '#7f1d1d', whiteSpace: 'pre-wrap', /* @token-registry-ok: 影片引擎沒定風格時的錯誤頁，字要大到一開頁就讀得到 */ fontSize: 34, lineHeight: 1.5 }}>
       {problems.join('\n\n')}
     </div>
   )

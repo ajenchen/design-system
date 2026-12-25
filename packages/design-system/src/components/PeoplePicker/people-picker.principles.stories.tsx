@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { PeoplePicker } from './people-picker'
@@ -6,7 +5,6 @@ import type { PersonValue } from './person-display'
 import { demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
-import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
@@ -15,14 +13,6 @@ const meta: Meta = {
 }
 export default meta
 type Story = StoryObj
-
-// 規格頁 / 原則頁 / 展示頁的樣本也要能操作(F-S2「畫面上看得到的按鈕都要能動」):受控元件自帶一份 state,改值會真的改
-function LivePeoplePicker({ value: initial, ...rest }: React.ComponentProps<typeof PeoplePicker>) {
-  const [value, setValue] = React.useState(initial)
-  return <PeoplePicker {...rest} value={value} onChange={(next) => setValue(Array.isArray(initial) ? next : next[0] ?? null)} />
-}
-
-
 
 const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'max-w-md' })
 
@@ -37,8 +27,6 @@ const team: PersonValue[] = [
   { name: 'Emma Yang', avatarUrl: demoPersonPhoto('Emma Yang', 128), description: 'Design｜Sydney｜EMP-3005', status: 'offline', statusMessage: '已下線,明早 9:00 上線。', id: 'EY005', employeeNumber: 'EMP-3005', fields: [{ label: '部門', value: 'Design Systems' }, { label: '時區', value: 'AEST (GMT+10)' }] },
 ]
 
-// ── UsageGuidance — 何時用 / 何時不用 / vs 近親元件(合併 WhenToUse + VsSelectRule + VsComboboxRule) ──
-
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => {
@@ -48,65 +36,42 @@ export const UsageGuidance: Story = {
     return (
       <TutorialPage>
         <UsageSection kind="when">
-          <p>選的值本質上是「人」:指派負責人、加入成員、@提及、PR 審核者;選項前有頭像,使用者靠頭像掃視比讀名字快(Linear 指派、Asana 人員欄、Slack 提及同樣的做法)。</p>
           <TutorialList>
-            <li>
-              <StoryLink kind="Design System/Components/PeoplePicker/展示" name="單人">單人</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多人</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Components/PeoplePicker/設計規格" name="尺寸對照表">尺寸</StoryLink>
-            </li>
+            <li>指派一位負責人用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="單人">單選</StoryLink>，選新的人會取代原本那位。邀請審核者用<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">多選</StoryLink>，每選一位就加入名單，再點一次取消。</li>
+            <li>若要連續輸入不同人名，讓使用者<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">直接在欄位內搜尋</StoryLink>，選完一位就能接著找下一位。</li>
+            <li>人太多、只能向伺服器找時，還沒打字先列建議名單（例如最近指派過的人），做法同 Select 的<StoryLink kind="Design System/Components/Select/展示" name="從伺服器搜尋">從伺服器搜尋</StoryLink>。</li>
+            <li>可以沒有人的欄位加上清空按鈕，例如選填的<StoryLink kind="Design System/Components/PeoplePicker/展示" name="多人">副本</StoryLink>。必填的欄位不加，只能改選別人。沒有人時，可編輯的欄位顯示「請選擇人員」，唯讀欄位顯示「-」。</li>
           </TutorialList>
         </UsageSection>
 
         <UsageSection kind="whenNot">
-          <TutorialRule
-            title="❌ 選非人員(分類 / 狀態)用 PeoplePicker"
-            note="Avatar 視覺是「選人」的獨有語意——選「優先級」、「產品類別」、「訂單狀態」這些非人員的分類用 Select / Combobox,否則 avatar 會變成無意義裝飾"
-          >
-            <ExampleGroup>
-              <ExampleCaption>✅ 選產品分類用 Select（沒有 avatar 概念）</ExampleCaption>
-              <Select aria-label="產品分類"
-                options={[
-                  { value: 'design', label: '設計' },
-                  { value: 'engineering', label: '工程' },
-                  { value: 'product', label: '產品' },
-                ]}
-                value={category}
-                onChange={setCategory}
-              />
-            </ExampleGroup>
-            <ExampleCaption warn>↑ 非人員不要用 PeoplePicker</ExampleCaption>
+          <TutorialRule title="選產品分類用 Select" note="設計、工程和產品是分類，讀者靠名稱就能區分。">
+            <Select aria-label="產品分類"
+              options={[
+                { value: 'design', label: '設計' },
+                { value: 'engineering', label: '工程' },
+                { value: 'product', label: '產品' },
+              ]}
+              value={category}
+              onChange={setCategory}
+            />
           </TutorialRule>
           <TutorialList>
-            <li>只顯示某個人、不需要選 → ProfileCard + Avatar</li>
-            <li>顯示整個團隊的成員列表 → 頭像堆疊或自訂清單:PeoplePicker 是「選人」,不是「展示團隊」</li>
+            <li>只需顯示一個人時，用 PersonDisplay。滑過頭像就能看到個人資料卡。</li>
           </TutorialList>
         </UsageSection>
 
         <UsageSection kind="siblings">
-          <TutorialRule
-            title="PeoplePicker vs Select:選的是人(選項有頭像)"
-            note="assign task、email 收件人、PR reviewer、文章作者等場景:資料本質是人,使用者靠 avatar + 名字識別(不是純文字 label)。對齊 Slack people picker / Jira assignee dropdown 的 avatar-first 模式"
-          >
-            <ExampleGroup>
-              <ExampleCaption>✅ 指派 task 給某人（單選）</ExampleCaption>
-              <PeoplePicker
-                value={assignee}
-                onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
-                people={team}
-                aria-label="task 負責人"
-              />
-            </ExampleGroup>
+          <TutorialRule title="選人用 PeoplePicker" note="指派任務時，從頭像、姓名和部門辨識同名成員。名單裡有同名的人時，每一位都要給 id。">
+            <PeoplePicker
+              value={assignee}
+              onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
+              people={team}
+              aria-label="任務負責人"
+            />
           </TutorialRule>
 
-          <TutorialRule
-            title="PeoplePicker vs Combobox:多選的不是人 → Combobox"
-            note="Combobox 是通用多選,沒 avatar 假設。「產品標籤」、「技術 stack」這類非人員多選用 Combobox;人員多選才用 PeoplePicker"
-          >
+          <TutorialRule title="選多個標籤用 Combobox" note="一個專案可以同時標記設計和 TypeScript。">
             <Combobox
               options={[
                 { value: 'design', label: '設計' },
@@ -116,83 +81,11 @@ export const UsageGuidance: Story = {
               ]}
               value={tags}
               onChange={setTags}
-              aria-label="技術 stack(多選 Combobox)"
+              aria-label="專案標籤"
             />
-            <ExampleCaption>↑ 技術 stack 是分類多選,不是人員,用 Combobox</ExampleCaption>
           </TutorialRule>
         </UsageSection>
       </TutorialPage>
     )
   },
 }
-
-
-// ── 單選 vs 多選 ──────────────────────────────────────────────────────────
-
-export const SingleVsMultiRule: Story = {
-  name: '單選 vs 多選',
-  render: () => {
-    const [assignee, setAssignee] = React.useState<PersonValue | null>(team[0])
-    const [reviewers, setReviewers] = React.useState<PersonValue[]>([team[1], team[2]])
-    return (
-      <TutorialPage>
-        <TutorialRule
-          title="單選 — 一個 task 的 assignee、文章作者"
-          note="value 是單一 PersonValue 或 null。value 類型決定 UI 行為（單選 trigger 只顯示一個 avatar + name）"
-        >
-          <PeoplePicker
-            value={assignee}
-            onChange={(v) => setAssignee(Array.isArray(v) ? v[0] : v)}
-            people={team}
-            aria-label="task 負責人(單選)"
-          />
-          <ExampleCaption>↑ 指派 task：assignee 通常一人</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="多選 — PR reviewers、email 收件人、channel 成員"
-          note="value 是 PersonValue[]。多人堆疊 avatar + 溢出時 +N 指示器,hover 可看完整名單"
-        >
-          <PeoplePicker
-            value={reviewers}
-            onChange={(v) => setReviewers(Array.isArray(v) ? v : [v])}
-            people={team}
-            aria-label="PR reviewers(多選)"
-          />
-          <ExampleCaption>↑ PR reviewers：可選多人,已選 {reviewers.length} 人</ExampleCaption>
-        </TutorialRule>
-
-        <TutorialRule
-          title="❌ 在多選語意下強制只能選一人"
-          note="若業務規則是「只能選一人」,直接用單選。用 multi + 限制 length === 1 等於用錯元件"
-        >
-          <ExampleCaption warn>（設計規則）單多選由 value 類型決定,不做混合或限制</ExampleCaption>
-        </TutorialRule>
-      </TutorialPage>
-    )
-  },
-}
-
-// ── 空值呈現 ────────────────────────────────────────────────────────────
-
-export const EmptyStateRule: Story = {
-  name: '空值呈現',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="edit 模式 — 未選時顯示「請選擇人員」佔位提示"
-        note="跟 Select / Combobox 的 placeholder 行為一致。不用半形連字號,因為 edit mode 是可操作的"
-      >
-        <LivePeoplePicker value={null} people={team} aria-label="指派人員(空值 placeholder demo)" />
-      </TutorialRule>
-
-      <TutorialRule
-        title="readonly — 未填時顯示半形連字號（-）"
-        note="跟所有 Field readonly 空值呈現一致。table cell 場景特別常見(未指派 assignee)"
-      >
-        <PeoplePicker mode="readonly" value={null} />
-      </TutorialRule>
-    </TutorialPage>
-  ),
-}
-

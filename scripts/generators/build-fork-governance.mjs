@@ -11,7 +11,7 @@
 // dist-tag 或 SessionStart install 取代 lock/PR 邊界。
 //
 // 四桶處理(per classification SSOT):
-//   SHIP_AS_IS     → verbatim copy
+//   SHIP_AS_IS     → 照抄(只有訊息裡的 DS repo 路徑改指已安裝的套件,見 rewriteForkHookMessagePaths)
 //   SHIP_REWRITTEN → override 檔優先(scripts/fork-hook-overrides/<name>),否則套 path transform
 //   REPLACE        → 用 override(scripts/fork-hook-overrides/<replaceWith>)
 //   DROP           → 不生成、不註冊
@@ -93,9 +93,10 @@ import {
   resolveInventoryOwnershipPolicy,
   resolveOwnership,
 } from '../../infra/governance/lib/managed-repository-ownership.mjs'
-import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
+import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { isManagedScriptPath } from '../lib/script-placement.mjs'
+import { npmShippedDirectoryMatcher, npmShippedPathMatcher } from '../lib/npm-shipped-paths.mjs'
 import { markdownRange } from '../lib/implements-trace.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -426,11 +427,15 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/npm-registry-mirror.mjs': join(ROOT, 'scripts/lib/npm-registry-mirror.mjs'),
   // BL-153:產品 workspace 版圖(登記過的共用層)與跨 app 匯入邊界唯一判定處;governance-check / consumer-source-harness 都 import 它。
   'scripts/lib/product-workspaces.mjs': join(ROOT, 'scripts/lib/product-workspaces.mjs'),
+  // BL-817 同族:原始碼裡哪幾段是註解的唯一判法;governance-check import 它。
+  'scripts/lib/source-comments.mjs': join(ROOT, 'scripts/lib/source-comments.mjs'),
   // BL-431:class 裡寫了主題產生不出樣式的 utility 唯一判定處;governance-check import 它,它再以 worker 執行緒載入 worker 檔(不是 import,
   // 所以 runtime 閉包看不到 worker,這裡明列)。ESLint 規則 no-undefined-tailwind-utility 引用套件裡出貨的同一份。
   'scripts/lib/tailwind-utility.cjs': join(ROOT, 'scripts/lib/tailwind-utility.cjs'),
   'scripts/lib/tailwind-utility-worker.cjs': join(ROOT, 'scripts/lib/tailwind-utility-worker.cjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
+  // BL-576:推送前關卡(pre-push 跑 npm run verify:consumer);setup-governance 寫 hook、governance-check 判 GOV-PRE-PUSH-001 都 import 它。
+  'scripts/lib/verify-consumer-gate.mjs': join(ROOT, 'scripts/lib/verify-consumer-gate.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
   'scripts/lib/workspace-post-create.mjs': join(ROOT, 'scripts/lib/workspace-post-create.mjs'),
   'scripts/product-template-scaffold-lock.mjs': join(ROOT, 'scripts/product-template-scaffold-lock.mjs'),
@@ -716,6 +721,8 @@ function validateCanonicalClassifications({ hooksDir, committedCategories, provi
     const stale = items.filter((item) => !actual.includes(item.name))
     if (missing.length || nonDrop.length || stale.length) throw new Error(`FORK-GOVERNANCE PROVIDER-ONLY CLASSIFICATION FAIL(${home}):provider adapter entries must be explicit DROP and exact`)
   }
+  const shippedEventsByHook = new Map(['SHIP_AS_IS', 'SHIP_REWRITTEN'].flatMap((bucket) => cls[bucket])
+    .filter((entry) => 'events' in entry).map((entry) => [entry.hook, entry.events]))
   return (hookName) => {
     const contracts = []
     for (const [event, groups] of Object.entries(hookRegistrations.hooks || {})) for (const group of groups) for (const descriptor of group.hooks || []) {
@@ -739,7 +746,16 @@ function validateCanonicalClassifications({ hooksDir, committedCategories, provi
       }
       contracts.push({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement })
     }
-    return contracts
+    // 出貨版只在部分時機有規則時,分類表那一筆寫 `events`(2026-12-22:check_story_invariants.sh 的產品版在 PostToolUse 一進去就結束,
+    // 132 個 app 的重播白白啟動 281 次)。只能從 DS 登記的時機裡挑、而且要真的少一個;寫錯就擋建置。
+    const events = shippedEventsByHook.get(hookName)
+    if (events === undefined) return contracts
+    const registered = new Set(contracts.map((contract) => contract.event))
+    if (!Array.isArray(events) || !events.length || new Set(events).size !== events.length
+      || events.some((event) => !registered.has(event)) || events.length >= registered.size) {
+      throw new Error(`fork hook classification events must be a proper non-empty subset of the registered events:${hookName}:${JSON.stringify(events)}`)
+    }
+    return contracts.filter((contract) => events.includes(contract.event))
   }
 }
 
@@ -765,6 +781,21 @@ function applyTransform(content) {
     .replace(/packages\/design-system\/src/g, 'node_modules/@qijenchen/design-system/src')
     .replace(/\.\.\/\.\.\/packages\/design-system\/src/g, 'node_modules/@qijenchen/design-system/src')
 }
+
+/**
+ * 出貨 hook 印給使用端看的檔案路徑:`packages/design-system/…` 在產品 repo 不存在,改指已安裝的套件(所有 bucket 都套)。
+ * 只動訊息裡的路徑 —— 整行註解不動(產品端看不到),前面接著引號 / 斜線 / 變數的是程式在比對或組路徑,也不動。
+ * 指到套件沒出貨的檔 → 丟錯擋建置(BL-562 同一條「使用端讀得到」,延伸到 hook 訊息)。
+ */
+const HOOK_MESSAGE_PATH = /(?<![\w./"'$@*-])packages\/design-system\/([\w./-]+\.(?:md|json|tsx|ts|css))(?![\w*])/g
+export function rewriteForkHookMessagePaths(content, { file = 'hook', ships = designSystemShips } = {}) {
+  return content.split('\n').map((line, index) => (/^\s*#/.test(line) ? line : line.replace(HOOK_MESSAGE_PATH, (_, path) => {
+    if (!ships(path)) throw new Error(`${file}:${index + 1} 訊息指到 packages/design-system/${path},套件沒有出貨這個檔 —— 使用端讀不到`)
+    return `node_modules/@qijenchen/design-system/${path}`
+  }))).join('\n')
+}
+const designSystemShips = (path) => npmShippedPathMatcher(JSON.parse(readFileSync(DS_PACKAGE_PATH, 'utf8')).files)(path)
+  && existsSync(join(ROOT, 'packages/design-system', path))
 
 // fork skill 自動加註(2026-06-18 beta.74 adversarial-audit 補):fork-shipped skill 若引用 DS-author 機械工具
 // (`scripts/*.mjs` 或非 fork-template 的 `npm run <audit>`),fork 套件未隨附那些 executor(Claude Code 不掃
@@ -867,11 +898,20 @@ export function isDsScriptPointer(dir, file) {
 // 「真的只在 DS repo 成立的句子，同一行要寫「DS repo 專用」,同一段要給使用端的替代做法」)。
 // - 指標緊接著點名段落(「段名」、` M<n>`、`#錨點`、`` `# 標題` ``)→ 只看那一段(使用端被叫去讀的就是那一段);
 //   沒點名或段落找不到 → 整份檔。段落定位與 @implements 同一支(implements-trace.mjs 的 markdownRange)。
-// - 同一行寫了「DS repo 專用」的指標不跟(那一行已告訴使用端別去);`@implements` 註解是 DS repo 的追溯資料，不是讀檔指示，不跟。
-// - DS repo 路徑 = 從 DS repo 頂層資料夾起算、至少兩段、在 DS repo 真的存在的路徑(外部 repo 的引文、`apps/**` 這類版面描述不算);
-//   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺。
+// - 「DS repo 專用」只放過它所在的那一段指令(BL-564,0.1.0-beta.168;markedSpans 檔頭寫怎麼切):同一行另一段的指令照判 ——
+//   「跑 `npm run a`(DS repo 專用)再跑 `npm run b`」→ b 紅、「跑 `npm run a` 再跑 `npm run b`(DS repo 專用)」→ a 紅;
+//   記號後同一段的 DS 說明(「DS repo 專用:DS repo 自家的 `apps/template` 也算」)放過,分號後給使用端的替代做法照判。
+//   指標那一行寫了記號 = 那一行的指標不跟(清單項一行一個指標、說明接在後面);`@implements` 註解是 DS repo 的追溯資料，不跟。
+// - DS repo 路徑 = 從 DS repo 頂層資料夾起算、在 DS repo 真的存在的路徑;開頭可帶 `./`(BL-564)。至少兩段;只有一段時,
+//   後面接的萬用字元要點名檔案(`scripts/*.mjs`、`scripts/**/test-*.mjs`)才算 —— 只寫資料夾(`apps/**`、`apps/`)是版面描述,
+//   外部 repo 的引文也不算。萬用字元照整串比對檔案(dsRepoMatches / consumerMatches:DS repo 有符合的檔、使用端一個都沒有才算缺;
+//   不是只看萬用字元前的資料夾在不在)。
+//   `packages/<套件>/<檔>` 落在該套件 package.json `files` 出貨範圍內 = 使用端在 node_modules 有，不算缺;
+//   受管檔(MANAGED_FILE_SOURCES 的目的路徑與它的上層資料夾)= 使用端 repo 有，不算缺。
+// - 套件指標可以不帶 `node_modules/`(`@qijenchen/design-system/ds-canonical/…`,BL-564);副檔名認 md / mjs / cjs / json / sh / ts / py。
+// - `npm run <名稱>` 與 `npm run-script <名稱>` 同一套判(BL-564)。
 // - 指標指到套件裡沒有的檔也紅(使用端讀不到)。
-// - 出貨技能本身的每一行也照同一套判(BL-NEW-5:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
+// - 出貨技能本身的每一行也照同一套判(BL-563:使用端照技能本身做也不能壞),另排除兩種不是給使用端照做的行:
 //   產生器寫的出處檔頭註解(GENERATED_HEADER:`<!-- _generated: … -->` / `<!-- provider-binding: … -->` 整行),
 //   以及指到技能自己資料夾裡的相對路徑(例 product-story-film 的 `scripts/tests/`;surfaceHas 在該技能資料夾找得到 = 使用端也有)。
 // - 出貨面上以 `./`、`../` 開頭的 .md 相對指標必須在出貨面上真的存在(relativeHas;例:provider 的技能入口檔不叫 SKILL.md 時,
@@ -880,30 +920,69 @@ export function isDsScriptPointer(dir, file) {
 //   不綁 provider 的資料夾或入口檔名(M37:檔名 ≠ 身分;future provider 的入口檔叫 WORKFLOW.md 也是同一支技能)。
 export const DS_REPO_ONLY_MARK = 'DS repo 專用'
 export const GENERATED_HEADER = /^\s*<!--\s*(?:_generated|provider-binding):[^\n]*-->\s*$/
-const CONSUMER_POINTER = /node_modules\/@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|json|sh|ts))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
-const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])((?:scripts|governance|infra|packages|apps|template|docs|tools|\.github|\.claude|\.codex|\.agents|\.storybook)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
-const NPM_RUN = /npm run ([\w:-]+)/g
+const CONSUMER_POINTER = /(?:node_modules\/|(?<![A-Za-z0-9_./@~-]))@qijenchen\/design-system\/(ds-canonical\/[A-Za-z0-9_./-]+?\.(?:md|mjs|cjs|json|sh|ts|py))(?:#([^\s`)」]+))?`?[ \t]*(?:「([^」\n]+)」|(M\d+)(?![\w])|`#\s*([^`]+)`)?/g
+// DS repo 的頂層資料夾(git ls-tree -d HEAD 去掉 src:`src/app/**` 這類寫法多半在描述使用端自己的 src,與 DS repo 同名,判不出是哪一邊)
+const DS_REPO_PATH = /(?<![A-Za-z0-9_./@~-])(?:\.\/)?((?:scripts|governance|infra|packages|apps|template|docs|tools|generated|hooks|\.github|\.claude|\.claude-plugin|\.codex|\.agents|\.storybook|\.changeset|\.husky|\.devcontainer)\/[A-Za-z0-9_./*<>{}@-]*[A-Za-z0-9_*>}/-])/g
+export const NPM_RUN = /npm run(?:-script)? ([\w:-]+)/g
 const RELATIVE_MD = /(?<![A-Za-z0-9_./-])((?:\.\.?\/)+[A-Za-z0-9_./-]*?\.md)(?![A-Za-z0-9_-])/g
-const globToRegExp = (glob) => new RegExp(`^${glob
-  .replace(/[.+^$()|[\]\\]/g, '\\$&')
-  .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
-  .replace(/\*\*\/?/g, '\u0000')
-  .replace(/\*/g, '[^/]*')
-  .replace(/\u0000/g, '(?:.*/)?')}(?:/.*)?$`)
-/** 套件 package.json `files` 是否出貨 `rel`(相對套件根;資料夾只看第一層是否在出貨根，排除項照判)。 */
-export function packageFilesShip(files, rel) {
-  const include = files.filter((f) => !f.startsWith('!'))
-  const exclude = files.filter((f) => f.startsWith('!')).map((f) => f.slice(1))
-  const isDirectory = !/\.[A-Za-z0-9]+$/.test(rel.split('/').pop())
-  const shipped = include.some((pattern) => globToRegExp(pattern).test(rel))
-    || (isDirectory && include.some((pattern) => /[*{]/.test(pattern) && pattern.split('/')[0] === rel.split('/')[0]))
-  return shipped && !exclude.some((pattern) => globToRegExp(pattern).test(rel))
-}
+const cleanToken = (token) => token.replace(/#.*$/, '').replace(/:\d.*$/, '')
 const pathBase = (token) => {
-  const clean = token.replace(/#.*$/, '').replace(/:\d.*$/, '').replace(/\/+$/, '')
+  const clean = cleanToken(token).replace(/\/+$/, '')
   const glob = clean.search(/[*<>{}]/)
   return glob >= 0 ? clean.slice(0, Math.max(0, clean.lastIndexOf('/', glob))) : clean
 }
+const isGlob = (token) => /[*{]/.test(cleanToken(token))
+// 只有一段(`scripts/*.mjs`)時,萬用字元後要點名檔案(最後一段有副檔名)才算路徑;`apps/**`、`apps/` 是版面描述
+const judgedPath = (token) => pathBase(token).includes('/') || (isGlob(token) && /\.[A-Za-z0-9]+$/.test(cleanToken(token).split('/').pop()))
+/** 萬用字元 → 整串比對的正規式(`**` 可跨資料夾、收尾的 `**` = 底下每一支檔、`*` 不跨、`{a,b}` 擇一;`<x>` 這類佔位當成一段任意名)。 */
+export function pathGlobRegExp(glob) {
+  return new RegExp(`^${cleanToken(glob).replace(/\/+$/, '')
+    .replace(/[.+^$()|[\]\\]/g, '\\$&')
+    .replace(/\{([^}]+)\}/g, (_, alts) => `(?:${alts.split(',').join('|')})`)
+    .replace(/<[^>/]*>/g, '[^/]+')
+    .replace(/\*\*$/, '\u0001')
+    .replace(/\*\*\/?/g, '\u0000')
+    .replace(/\*/g, '[^/]*')
+    .replace(/\u0000/g, '(?:.*/)?')
+    .replace(/\u0001/g, '.*')}(?:/.*)?$`)
+}
+/**
+ * 「DS repo 專用」放過的範圍(BL-564;純函式):每個記號一段 [起, 迄)。tokenStarts = 這一行每個 DS 路徑 / npm run / 套件指標的起點。
+ * - 子句 = 括號外的 `;` `;` `。` 切開的一段。
+ * - 起 = 同一子句裡、記號前最近的那個指令 / 路徑的起點(只放過它,不放過更前面的);記號前沒有 → 子句開頭。
+ * - 迄:記號在括號裡、前面有指令 → 括號裡記號後第一個 `;` `;`(後面是給使用端的替代做法,照判)或括號收起;
+ *        記號前沒有指令(標在主詞上:「(DS repo 專用) are `x` and `y`」「機械觸發(DS repo 專用;…)= …」)或不在括號裡 → 子句結尾。
+ * - 記號那個子句前後都沒有指令(回指:「…`a`、`b`。這些閘是 DS repo 專用;使用端…」)→ 放過同一行從開頭到這個子句結尾。
+ */
+export function markedSpans(line, tokenStarts = []) {
+  const OPEN = new Set(['(', '(']); const CLOSE = new Set([')', ')']); const BREAK = new Set([';', ';', '。'])
+  const depth = []
+  let level = 0
+  for (let index = 0; index < line.length; index += 1) {
+    if (CLOSE.has(line[index])) level = Math.max(0, level - 1)
+    depth[index] = level
+    if (OPEN.has(line[index])) level += 1
+  }
+  const spans = []
+  for (let at = line.indexOf(DS_REPO_ONLY_MARK); at >= 0; at = line.indexOf(DS_REPO_ONLY_MARK, at + 1)) {
+    let clauseStart = 0
+    for (let index = at - 1; index >= 0; index -= 1) if (depth[index] === 0 && BREAK.has(line[index])) { clauseStart = index + 1; break }
+    let clauseEnd = line.length
+    for (let index = at + DS_REPO_ONLY_MARK.length; index < line.length; index += 1) if (depth[index] === 0 && BREAK.has(line[index])) { clauseEnd = index + 1; break }
+    const preceding = tokenStarts.filter((start) => start >= clauseStart && start < at)
+    if (!tokenStarts.some((start) => start >= clauseStart && start < clauseEnd)) { spans.push([0, clauseEnd]); continue }
+    let end = clauseEnd
+    if (depth[at] > 0 && preceding.length) {
+      end = line.length
+      for (let index = at + DS_REPO_ONLY_MARK.length; index < line.length; index += 1) {
+        if ((depth[index] === depth[at] && BREAK.has(line[index])) || (CLOSE.has(line[index]) && depth[index] < depth[at])) { end = index + 1; break }
+      }
+    }
+    spans.push([preceding.length ? Math.max(...preceding) : clauseStart, end])
+  }
+  return spans
+}
+const inMarkedSpan = (spans, index) => spans.some(([start, end]) => index >= start && index < end)
 
 /**
  * 純函式(測試直接餵夾具):出貨面 → 指到的 DS 文件 → 使用端跑不起來的行。
@@ -918,18 +997,25 @@ const pathBase = (token) => {
  * @param {(surface: { rel: string, skillRoot?: string }, path: string) => boolean} [input.surfaceHas]  技能自己資料夾裡有這個相對路徑
  * @param {(surface: { rel: string, abs?: string }, link: string) => boolean} [input.relativeHas]  出貨面上以 ./ ../ 開頭的 .md 指標指得到檔
  */
-export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange, surfaceHas = () => false, relativeHas = () => true }) {
+export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, consumerHas, templateScripts, pending = [], sectionRange, surfaceHas = () => false, relativeHas = () => true, dsRepoMatches = null, consumerMatches = null }) {
   const failures = []
   const follow = new Map()
   const pendingSeen = new Set()
-  // 一行裡使用端沒有的 DS repo 路徑與 npm run(出貨面本身與它指到的 DS 文件同一套;ownHas = 技能自己資料夾裡有)
+  // 萬用字元整串比對(沒接線的夾具退回只看萬用字元前的資料夾)
+  const dsHasToken = (token) => (isGlob(token) && dsRepoMatches ? dsRepoMatches(token) : dsRepoHas(pathBase(token)))
+  const consumerHasToken = (token) => (isGlob(token) && consumerMatches ? consumerMatches(token) : consumerHas(pathBase(token)))
+  // 一行裡使用端沒有的 DS repo 路徑與 npm run(出貨面本身與它指到的 DS 文件同一套;ownHas = 技能自己資料夾裡有;
+  // 落在「DS repo 專用」那一段的不算,BL-564)
   const missingIn = (line, ownHas = () => false) => {
     const missing = []
+    const starts = [...line.matchAll(DS_REPO_PATH), ...line.matchAll(NPM_RUN), ...line.matchAll(CONSUMER_POINTER)].map((match) => match.index)
+    const spans = markedSpans(line, starts)
     for (const match of line.matchAll(DS_REPO_PATH)) {
-      const base = pathBase(match[1])
-      if (base.includes('/') && dsRepoHas(base) && !consumerHas(base) && !ownHas(base)) missing.push(match[1])
+      if (inMarkedSpan(spans, match.index)) continue
+      const token = match[1]
+      if (judgedPath(token) && dsHasToken(token) && !consumerHasToken(token) && !ownHas(pathBase(token))) missing.push(token)
     }
-    for (const match of line.matchAll(NPM_RUN)) if (!templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
+    for (const match of line.matchAll(NPM_RUN)) if (!inMarkedSpan(spans, match.index) && !templateScripts.has(match[1])) missing.push(`npm run ${match[1]}`)
     return [...new Set(missing)]
   }
   for (const surface of surfaces) {
@@ -939,8 +1025,9 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
       for (const match of line.matchAll(RELATIVE_MD)) {
         if (!relativeHas(surface, match[1])) failures.push(`${rel}:${index + 1} 指到 ${match[1]},出貨面上沒有這個檔(使用端讀不到)`)
       }
-      if (line.includes('@implements') || line.includes(DS_REPO_ONLY_MARK)) return
-      for (const match of line.matchAll(CONSUMER_POINTER)) {
+      // 指標那一行寫了記號 = 那一行的指標使用端別去(指標多半一行一個清單項,說明接在後面);指令照段判(missingIn)
+      if (line.includes('@implements')) return
+      for (const match of line.includes(DS_REPO_ONLY_MARK) ? [] : line.matchAll(CONSUMER_POINTER)) {
         const target = match[1]
         const held = pending.find((item) => item.target === target && (identity === item.surface || identity.endsWith(`/${item.surface}`)))
         if (held) { pendingSeen.add(held); continue }
@@ -948,10 +1035,10 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
         const key = `${target}\u0000${anchor}`
         if (!follow.has(key)) follow.set(key, { target, anchor, from: `${rel}:${index + 1}` })
       }
-      // 出貨技能本身這一行(BL-NEW-5):產生器寫的出處檔頭不算照做的指示
+      // 出貨技能本身這一行(BL-563):產生器寫的出處檔頭不算照做的指示
       if (GENERATED_HEADER.test(line)) return
       const own = missingIn(line, (path) => surfaceHas(surface, path))
-      if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
+      if (own.length) failures.push(`${rel}:${index + 1} 寫了使用端沒有的 ${own.join('、')},所在那一段沒標「${DS_REPO_ONLY_MARK}」(出貨技能本身這一行)`)
     })
   }
   for (const item of pending) {
@@ -966,12 +1053,11 @@ export function findConsumerUnrunnableLines({ surfaces, readTarget, dsRepoHas, c
     const [start, end] = range ? [range.start, range.end] : [0, lines.length]
     for (let index = start; index < end; index += 1) {
       const line = lines[index]
-      if (line.includes(DS_REPO_ONLY_MARK)) continue
       const missing = missingIn(line)
       const where = `packages/design-system/${target}:${index + 1}`
       if (!missing.length || reported.has(where)) continue
       reported.add(where)
-      failures.push(`${where} 寫了使用端沒有的 ${missing.join('、')},同一行沒寫「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
+      failures.push(`${where} 寫了使用端沒有的 ${missing.join('、')},所在那一段沒標「${DS_REPO_ONLY_MARK}」(使用端經 ${from} 被指到這裡)`)
     }
   }
   return failures
@@ -1106,7 +1192,7 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
         if (/the installed immutable governance checker[A-Za-z0-9]/.test(body)) {
           failures.push(`${rel} hook rewrite corrupted adjacent prose or a hostname`)
         }
-        for (const match of body.matchAll(/npm run ([\w:-]+)/g)) if (!scripts.has(match[1])) failures.push(`${rel} missing npm script: ${match[1]}`)
+        for (const match of body.matchAll(NPM_RUN)) if (!scripts.has(match[1])) failures.push(`${rel} missing npm script: ${match[1]}`)
         if ([...body.matchAll(DS_SCRIPT_POINTER)].some((m) => isDsScriptPointer(m[1], m[2]))) failures.push(`${rel} unresolved DS-author executable pointer: ${DS_SCRIPT_POINTER}`)
         for (const pattern of [/(?:\.claude\/hooks\/(?:retired\/)?|lib\/)[a-z0-9_*<>.-]+\.sh/i]) {
           if (pattern.test(body)) failures.push(`${rel} unresolved DS-author executable pointer: ${pattern}`)
@@ -1133,8 +1219,19 @@ function assertConsumerRoleSurface(templateRoot, corpusRoot, manifest) {
   }
   collect(join(corpusRoot, 'skills'), 'packages/design-system/ds-canonical/fork/skills')
   collect(join(corpusRoot, 'codex'), 'packages/design-system/ds-canonical/fork/codex')
+  shippedSurfaces.push(...managedMarkdownSurfaces())
   failures.push(...checkShippedDsDocuments(shippedSurfaces))
   if (failures.length) throw new Error(`consumer role projection is not executable:\n${failures.join('\n')}`)
+}
+
+/**
+ * 受管的 .md(MANAGED_FILE_SOURCES 鏡像到產品 repo 的檔,例 governance/consumer-governance.md)也是出貨面(BL-564):
+ * 產品 repo 的 AI 照它做,跟出貨技能一樣要跑得起來。rel = 產品 repo 裡的目的路徑;相對指標照範本裡同一個目的路徑解(abs)。
+ */
+export function managedMarkdownSurfaces({ sources = MANAGED_FILE_SOURCES, templateDir = join(ROOT, 'template/ds-product-template') } = {}) {
+  return Object.entries(sources)
+    .filter(([destination]) => destination.endsWith('.md'))
+    .map(([destination, source]) => ({ rel: destination, body: readFileSync(source, 'utf8'), abs: join(templateDir, destination) }))
 }
 
 /**
@@ -1173,22 +1270,97 @@ export function retargetSkillEntryPointers(content, relativeSkillPath, entryFile
   })
 }
 
+// 萬用字元比對時不走進去的資料夾(建置輸出與相依套件,不是 DS repo 寫給人讀的路徑)
+const GLOB_WALK_SKIP = new Set(['node_modules', '.git', 'dist', 'storybook-static', 'coverage'])
+// DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔(build graph 正本 scripts/data/governance-build-graph.json:
+// 該階段 sources 裡以 / 結尾的樹,扣掉 sourceExcludes 與每個階段的產出)。0.1.0-beta.168 sched 包修 BL-564 的回歸:
+// 原本從萬用字元前的資料夾一路往下列,列到 graph 沒宣告的 apps/、packages/design-system/src/,以及 ds-canonical 根
+// (含本階段自己的產出 fork/)—— 暫存工作區只放宣告的來源,宣告外的列檔在工作區與 live 結果不同,增量重產也不會因
+// 它們改動而重跑(test-governance-build-graph「build-fork runtime reads escaped graph sources」紅)。
+// 宣告外的底回 null,呼叫端退回 BL-564 之前的判法(只看萬用字元前的資料夾)。
+let declaredForkTreesMemo = null
+function declaredForkTrees() {
+  if (!declaredForkTreesMemo) {
+    const graph = JSON.parse(readFileSync(join(ROOT, 'scripts/data/governance-build-graph.json'), 'utf8'))
+    const stage = graph.stages.find((candidate) => candidate.id === 'fork-template')
+    if (!stage) throw new Error('governance build graph has no fork-template stage(build-fork-governance 讀不到自己的來源宣告)')
+    declaredForkTreesMemo = {
+      trees: stage.sources.filter((source) => source.endsWith('/')),
+      blocked: [...(stage.sourceExcludes || []), ...graph.stages.flatMap((candidate) => candidate.outputs || [])]
+        .map((path) => path.replace(/\/+$/, '')),
+    }
+  }
+  return declaredForkTreesMemo
+}
+const isBlockedPath = (rel, blocked) => blocked.some((path) => rel === path || rel.startsWith(`${path}/`))
+export function declaredForkListable(baseRel, { trees, blocked } = declaredForkTrees()) {
+  const base = baseRel.replace(/\/+$/, '')
+  return trees.some((tree) => `${base}/`.startsWith(tree)) && !isBlockedPath(base, blocked)
+}
+function filesUnder(rootDir, baseRel, { declaredOnly = false } = {}) {
+  const declared = declaredOnly ? declaredForkTrees() : null
+  if (declared && !declaredForkListable(baseRel, declared)) return null
+  const start = join(rootDir, baseRel)
+  if (!existsSync(start) || !lstatSync(start).isDirectory()) return []
+  const out = []
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (GLOB_WALK_SKIP.has(entry.name)) continue
+      const path = join(dir, entry.name)
+      const rel = relative(rootDir, path).split(sep).join('/')
+      if (declared && isBlockedPath(rel, declared.blocked)) continue
+      if (entry.isDirectory()) visit(path)
+      else if (entry.isFile()) out.push(rel)
+    }
+  }
+  visit(start)
+  return out
+}
+
+/** 使用端 repo 會有的受管檔(目的路徑)與它們的上層資料夾。 */
+export const MANAGED_DESTINATIONS = Object.freeze(Object.keys(MANAGED_FILE_SOURCES))
+const managedHas = (path) => MANAGED_DESTINATIONS.some((destination) => destination === path || destination.startsWith(`${path.replace(/\/+$/, '')}/`))
+
 /** 真實 repo 版:讀套件裡的 DS 文件、範本與 DS repo 的檔案樹(findConsumerUnrunnableLines 的接線)。 */
 export function checkShippedDsDocuments(surfaces, { root = ROOT, templateDir = join(ROOT, 'template/ds-product-template'), pending = PENDING_CONSUMER_POINTERS } = {}) {
   const packageDir = join(root, 'packages/design-system')
-  const packageFiles = (dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).files || []
+  const packageFiles = (dir) => JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')).files
   const shippedPackages = Object.fromEntries(['packages/design-system', 'packages/storybook-config']
     .filter((dir) => existsSync(join(root, dir, 'package.json'))).map((dir) => [dir, packageFiles(dir)]))
   const templateScripts = new Set(Object.keys(JSON.parse(readFileSync(join(templateDir, 'package.json'), 'utf8')).scripts || {}))
+  const isDirectory = (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory() ?? path.endsWith('/')
+  const shippedHas = (path) => Object.entries(shippedPackages)
+    .some(([dir, files]) => path.startsWith(`${dir}/`) && (isDirectory(path) ? npmShippedDirectoryMatcher : npmShippedPathMatcher)(files)(path.slice(dir.length + 1)))
+  const globCache = new Map()
+  // 使用端用範本的 `npm run create-app` 自己建 apps/<名>:`apps/*/package.json` 這類「apps 底下任一個」的萬用字元是使用端自己的版面;
+  // 寫死名字的 `apps/template` 照判(那是 DS repo 自家的那一個)
+  const consumerLayout = (glob) => templateScripts.has('create-app') && /^apps\/(?:\*|\{|<)/.test(cleanToken(glob))
+  const matchesIn = (side, glob) => {
+    const key = `${side}\u0000${glob}`
+    if (side === 'consumer' && consumerLayout(glob)) return true
+    if (!globCache.has(key)) {
+      const regex = pathGlobRegExp(glob)
+      const base = pathBase(glob)
+      // DS repo 這一側只在 fork-template 階段宣告的來源樹裡列檔;宣告外(null)退回只看萬用字元前的資料夾(DS 有沒有 / 套件出不出貨)
+      const dsFiles = filesUnder(root, base, { declaredOnly: true })
+      const hit = side === 'ds'
+        ? (dsFiles === null ? existsSync(join(root, base)) : dsFiles.some((path) => regex.test(path)))
+        : [...filesUnder(templateDir, base), ...MANAGED_DESTINATIONS].some((path) => regex.test(path))
+          || (dsFiles === null ? shippedHas(base) : dsFiles.some((path) => shippedHas(path) && regex.test(path)))
+      globCache.set(key, hit)
+    }
+    return globCache.get(key)
+  }
   return findConsumerUnrunnableLines({
     surfaces,
     readTarget: (target) => {
       const file = join(packageDir, target)
-      return packageFilesShip(shippedPackages['packages/design-system'], target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
+      return npmShippedPathMatcher(shippedPackages['packages/design-system'])(target) && existsSync(file) && lstatSync(file).isFile() ? readFileSync(file, 'utf8') : null
     },
     dsRepoHas: (path) => existsSync(join(root, path)),
-    consumerHas: (path) => existsSync(join(templateDir, path)) || Object.entries(shippedPackages)
-      .some(([dir, files]) => path.startsWith(`${dir}/`) && packageFilesShip(files, path.slice(dir.length + 1))),
+    consumerHas: (path) => existsSync(join(templateDir, path)) || managedHas(path) || shippedHas(path),
+    dsRepoMatches: (glob) => matchesIn('ds', glob),
+    consumerMatches: (glob) => matchesIn('consumer', glob),
     templateScripts,
     pending,
     sectionRange: markdownRange,
@@ -1444,10 +1616,14 @@ export function buildCorpus({
     // 在 fork 永不命中 → 顯示絕對路徑。改 `$GOVERNANCE_PROJECT_DIR`(provider-neutral,strip 出 repo-relative)。
     // 純 display(soft warn message),不動 exit code / BLOCKER 邏輯。
     content = content.replace(/#\*\/my-project\//g, '#"$$GOVERNANCE_PROJECT_DIR"/')
+    content = rewriteForkHookMessagePaths(content, { file: sourceHook })
     const outPath = join(outDir, 'hooks', outName)
     writeFileSync(outPath, content)
     const sha = createHash('sha256').update(content).digest('hex')
-    lockEntries.push({ file: `hooks/${outName}`, sha256: sha, sourceHook, bucket })
+    // 一支取代版可以接好幾支 DS hook(2026-12-24:check_fork_user_question.sh 接 stop_self_audit.sh 與 check_user_question.sh):檔只有一份,鎖檔只列一次
+    const locked = lockEntries.find((entry) => entry.file === `hooks/${outName}`)
+    if (!locked) lockEntries.push({ file: `hooks/${outName}`, sha256: sha, sourceHook, bucket })
+    else if (locked.sha256 !== sha) throw new Error(`fork hook ${outName} is emitted twice with different bytes:${locked.sourceHook},${sourceHook}`)
     if (!runtimeContracts.length) {
       throw new Error(`shipped fork hook has no canonical runtime contract:${sourceHook}`)
     }
@@ -1473,7 +1649,7 @@ export function buildCorpus({
         if (runtime !== 'bash' && runtime !== 'python3') {
           throw new Error(`CI replay hook ${sourceHook} uses ${runtime}; replay path scope parsing supports bash / python3 only`)
         }
-        const { suffixes: pathSuffixes } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
+        const { suffixes: pathSuffixes, contentAny } = parseReplayPathScope(content, { file: `hooks/${outName}`, kind: runtime === 'python3' ? 'python' : 'bash' })
         manifest.ciReplay.push({
           event,
           file: `hooks/${outName}`,
@@ -1484,6 +1660,7 @@ export function buildCorpus({
           inputContract,
           transcriptRequirement,
           pathSuffixes,
+          contentAny,
         })
       }
     }
@@ -1512,7 +1689,9 @@ export function buildCorpus({
   // tsx-governance-analysis.mjs:check_item_list_gap.sh(SHIP_AS_IS)的 TypeScript AST 量法(2026-11-22 WP-USER)。
   mkdirSync(join(outDir, 'hooks/lib'), { recursive: true })
   // _comment_mask.sh(2026-11-27 上游判定 E16 + E14):opacity / layout-space / consumer 品質三支出貨 hook 共用的註解遮罩。
-  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', 'tsx-governance-analysis.mjs']) {
+  // _css_utility_view.sh / _story_baseline_target.sh(2026-12-19 BL-713 / BL-715):.css 換算成等價 utility、@story-baseline 目標存在。
+  // ask-route.mjs / request-exclusion.mjs(2026-12-24):check_fork_user_question.sh 只用 ask-route.mjs 的 --items。
+  for (const helper of ['_hook_integrity.sh', '_provider_paths.sh', '_micro_geometry.sh', '_comment_mask.sh', '_ds_removed_names.sh', '_css_utility_view.sh', '_story_baseline_target.sh', 'tsx-governance-analysis.mjs', 'ask-route.mjs', 'request-exclusion.mjs']) {
     const helperPath = assertRegularSource(
       join(canonicalSources.hooksDir, 'lib', helper),
       `canonical fork hook helper ${helper}`,
@@ -1525,6 +1704,12 @@ export function buildCorpus({
         throw new Error('fork helper _ds_removed_names.sh: removed-names list path transform did not apply')
       }
       helperBody = Buffer.from(rewritten)
+    }
+    if (helper === 'ask-route.mjs') {
+      // 它 import 的 approval-evidence.mjs 已經隨包放在 launchers/(同一份正本),不另放一份;沒改到 = 產品端一載入就失敗,直接擋建置
+      const parts = helperBody.toString('utf8').split("'./approval-evidence.mjs'")
+      if (parts.length !== 2) throw new Error('fork helper ask-route.mjs: approval-evidence.mjs import path transform did not apply')
+      helperBody = Buffer.from(parts.join("'../../launchers/approval-evidence.mjs'"))
     }
     writeFileSync(join(outDir, 'hooks/lib', helper), helperBody)
     lockEntries.push({
@@ -1554,15 +1739,52 @@ export function buildCorpus({
     if (!replacementContract || typeof replacementContract !== 'object' || Array.isArray(replacementContract)) {
       throw new Error(`REPLACE entry requires an explicit replacementRuntimeContract:${e.hook}`)
     }
+    // 取代版可以另掛 DS 原 hook 沒有的事件(2026-12-19 BL-714 (a):check_fork_product_quality.sh 加 Stop,結束前查
+    // product-ui-audit 收據)。每一筆照 DS 登記表同一套允許值驗(事件 / runtime / 輸出 / 輸入 / 對話紀錄需求),寫錯就擋建置。
+    const additionalContracts = e.additionalRuntimeContracts ?? []
+    if (!Array.isArray(additionalContracts)) throw new Error(`REPLACE additionalRuntimeContracts must be an array:${e.hook}`)
+    for (const contract of additionalContracts) {
+      const { event, matcher, runtime, outputMode, inputContract, transcriptRequirement } = contract || {}
+      if (!['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop', 'UserPromptSubmit'].includes(event)
+        || typeof matcher !== 'string'
+        || !['bash', 'python3'].includes(runtime)
+        || !['diagnostic', 'blocking', 'governance-context', 'governance-decision', 'governance-context-or-block'].includes(outputMode)
+        || !['event-v1', 'proposed-text-v1'].includes(inputContract)
+        || !['none', 'optional'].includes(transcriptRequirement)
+        || (outputMode === 'governance-decision' && event !== 'Stop')
+        || sourceContracts.some((source) => source.event === event)) {
+        throw new Error(`REPLACE additionalRuntimeContracts entry is invalid:${e.hook}:${JSON.stringify(contract)}`)
+      }
+    }
     emit(
       newName,
       readFileSync(ov, 'utf8'),
       e.hook,
       'REPLACE',
-      sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+      [
+        ...sourceContracts.map(({ event, matcher }) => ({ event, matcher, ...replacementContract })),
+        ...additionalContracts.map(({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement }) =>
+          ({ event, matcher, runtime, outputMode, inputContract, transcriptRequirement })),
+      ],
     )
   }
   // DROP: 不生成
+
+  // 出貨 hook source 的 lib 一定要隨 corpus 帶上(2026-12-19 BL-713 / BL-715):上面的 helper 清單是手寫的,新 lib 漏列 =
+  // 產品端每次寫入 source 失敗 → GOVERNANCE_INTEGRITY exit 70(有 [ -f ] 守衛的則靜默放行 = false-green,
+  // scripts/data/fork-hook-classification.json 那一列同一類)。判法:寫進 corpus 的每支 hook,非註解行裡
+  // `source "$(dirname "$0")/lib/<檔>"` 指的檔都要在 hooks/lib/ 裡,少一個就擋建置。
+  for (const name of readdirSync(join(outDir, 'hooks')).sort()) {
+    if (!/\.(?:sh|py)$/.test(name)) continue
+    for (const line of readFileSync(join(outDir, 'hooks', name), 'utf8').split('\n')) {
+      if (/^\s*#/.test(line)) continue
+      for (const m of line.matchAll(/(?:\bsource|^\s*\.)\s+"\$\(dirname "\$0"\)\/lib\/([A-Za-z0-9_.-]+)"/g)) {
+        if (!existsSync(join(outDir, 'hooks/lib', m[1]))) {
+          throw new Error(`fork hook ${name} sources lib/${m[1]}, but that helper is not shipped in the corpus —— add it to the helper list above`)
+        }
+      }
+    }
+  }
 
   // Runtime policy data is copied from its single canonical owner into the authenticated fork
   // corpus. These are projections, not new authorities; governance.lock binds their exact bytes
@@ -1701,13 +1923,14 @@ export function buildCorpus({
       entries.map((entry) => ({
         ...(entry.matcher ? { matcher: projectMatcherForProvider(entry.matcher, provider.id, providerRegistry) } : {}),
         hooks: [(() => {
-          const argv = buildProviderHookLaunchArgv([
-            '/bin/bash',
-            '--',
-            `${PRODUCT_LAUNCHER_DESTINATION}/${entry.launcher}`,
-            provider.id,
-          ])
-          return { type: 'command', command: argv.join(' '), argv }
+          const launcher = `${PRODUCT_LAUNCHER_DESTINATION}/${entry.launcher}`
+          const argv = buildRepositoryHookLaunchArgv({
+            provider,
+            event,
+            entry: launcher,
+            argv: ['/bin/bash', '--', launcher, provider.id],
+          })
+          return { type: 'command', command: providerHookCommandLine(argv), argv }
         })()],
       })),
     ]))
@@ -1834,7 +2057,7 @@ export function buildCorpus({
     const projectedSkillNames = new Set(projectedSkillTargets.map((target) => relative(projectedSkillRoot, target.path).split(sep)[0]))
     for (const target of projectedSkillTargets) {
       const relativeSkillPath = relative(projectedSkillRoot, target.path).split(sep).join('/')
-      // 入口檔不叫 SKILL.md 的 provider:技能互指跟著改成它的入口檔(BL-NEW-5 同族;使用端讀得到才算數)
+      // 入口檔不叫 SKILL.md 的 provider:技能互指跟著改成它的入口檔(BL-563 同族;使用端讀得到才算數)
       if (relativeSkillPath.endsWith('.md')) target.content = Buffer.from(retargetSkillEntryPointers(target.content.toString('utf8'), relativeSkillPath, skillMaterializer.entryFile, projectedSkillNames))
       const content = relativeSkillPath.endsWith(`/${skillMaterializer.entryFile}`)
         ? Buffer.from(rewriteForkInstalledPointers(target.content.toString('utf8'))
@@ -1842,7 +2065,7 @@ export function buildCorpus({
             // provenance. Product-role prose must not expose that DS-author-only executable as an
             // actionable pointer or a foreign-provider path.
             .replaceAll('scripts/tools/gen-codex-adapter.mjs', 'canonical provider skill projection')
-            // 相容紀錄的出處是 DS repo 的 providers.json,使用端沒有;同一行標明,使用端照上面列的 binding 值做(BL-NEW-5)
+            // 相容紀錄的出處是 DS repo 的 providers.json,使用端沒有;同一行標明,使用端照上面列的 binding 值做(BL-563)
             .replace(/^(- `compatibilityEvidence: packages\/governance\/[^`\n]+`)$/gm, `$1(${DS_REPO_ONLY_MARK}:這份相容紀錄只在設計系統 repo;使用端照上面列的 binding 值做)`))
         : target.content
       emitRaw(`${skillArtifactRoot}/${relativeSkillPath}`, content, target.source, { mode: target.mode })
@@ -2077,9 +2300,31 @@ export function buildCorpus({
     sha256: createHash('sha256').update(productWorkspacesBody).digest('hex'),
     source: 'scripts/lib/product-workspaces.mjs',
   })
+  // 已安裝的 checker 同樣 import ./lib/verify-consumer-gate.mjs(BL-576:推送前關卡 GOV-PRE-PUSH-001 的判定),所以這支也隨 corpus 出貨、進 lock。
+  const verifyConsumerGateBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/verify-consumer-gate.mjs'),
+    'verify:consumer pre-push gate',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/verify-consumer-gate.mjs'), verifyConsumerGateBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/verify-consumer-gate.mjs',
+    sha256: createHash('sha256').update(verifyConsumerGateBody).digest('hex'),
+    source: 'scripts/lib/verify-consumer-gate.mjs',
+  })
+  // 已安裝的 checker 同樣 import ./lib/source-comments.mjs(BL-817 同族:判「node 執行的檔有沒有發布到 npm」前先拿掉註解),所以這支也隨 corpus 出貨、進 lock。
+  const sourceCommentsBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/source-comments.mjs'),
+    'source comment judgment',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/source-comments.mjs'), sourceCommentsBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/source-comments.mjs',
+    sha256: createHash('sha256').update(sourceCommentsBody).digest('hex'),
+    source: 'scripts/lib/source-comments.mjs',
+  })
   // 已安裝的 checker 同樣 import ./lib/tailwind-utility.cjs(BL-431:class 裡寫了 DS 主題產生不出樣式的 utility = GOV-UNDEFINED-UTILITY-001),
   // 它再以 worker 執行緒載 tailwind-utility-worker.cjs;兩支都隨 corpus 出貨、進 lock。ESLint 規則 no-undefined-tailwind-utility
-  // 也引用套件裡出貨的這一份(packages/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
+  // 也引用套件裡出貨的這一份(packages/design-system/tools/eslint-plugin/lib/ds-tailwind-utility.js),判定只有一份。
   for (const name of ['tailwind-utility.cjs', 'tailwind-utility-worker.cjs']) {
     const body = readFileSync(assertRegularSource(join(ROOT, 'scripts/lib', name), `undefined Tailwind utility judgment ${name}`))
     writeFileSync(join(corpusConsumerDir, 'lib', name), body, { mode: 0o444 })
@@ -2107,6 +2352,14 @@ export function buildCorpus({
     mkdirSync(dirname(output), { recursive: true })
     writeFileSync(output, body, { mode: statSync(source).mode & 0o777 })
     lockEntries.push({ file: artifact, sha256: digest, source: relative(ROOT, source), destination })
+    // The native TSX analyzer imports only authenticated modules at their DS
+    // paths. Keep their bytes identical to the managed, hooks-off CLI.
+    if (destination === 'scripts/lint-ds-internal-imports.mjs' || destination === 'scripts/lib/consumer-output-roots.mjs' || destination === 'scripts/lib/source-comments.mjs') {
+      const file = join(outDir, destination)
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, body, { mode: 0o444 })
+      lockEntries.push({ file: destination, sha256: digest, source: relative(ROOT, source) })
+    }
     managedFiles[destination] = digest
     managedFileArtifacts[destination] = artifact
   }

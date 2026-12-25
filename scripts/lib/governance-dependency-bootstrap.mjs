@@ -37,11 +37,12 @@ import {
   redactNpmRegistryCredential,
   resolveNpmRegistryCredential,
 } from './npm-registry-mirror.mjs'
+import { compareVersionParts, parseVersion } from './provider-lifecycle.mjs'
 
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
 // 治理版 npm(BL-582,0.1.0-beta.167 起 11.21.3):DS 自己(authority)鎖的那一版;鎖定安裝接受的是認證清單
-//(現行 + 歷史認證版 11.19.0,消費端契約本版仍是 11.19.0,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
+//(現行 + 歷史認證版 11.19.0;消費端契約 0.1.0-beta.168 起也是 11.21.3,11.19.0 留給還沒升上來的下游,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
 export const GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
 export const GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS
 export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
@@ -81,7 +82,32 @@ const REPORT_ONLY_VULNERABILITY_POLICIES = Object.freeze({
     why: 'protected main 的相依樹只供驗證程式執行,候選新增的弱點另由 GOV-CANDIDATE-DEPS-002 差集擋',
   }),
 })
-export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
+// 2026-12-16(rec 包;workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅在 npm 那筆 metavulnerability):
+// 消費端 setup 跑的是**已發布、不可變**那一版的腳本,它只認得發版當時逐則認列過的通報。上游 2026-12-15T21:16:58Z 對 npm 內建的
+// semver 7.8.5 發 GHSA-rfgr-cjwv-66j6(166 發布於 12-15T09:46Z、167 於 12-16T07:45Z),之後 162–166 的 setup:all 永遠起不來,
+// setup 失敗又把 node_modules 還原掉,sync-all 讀不到已安裝的上一版(GOV-UPGRADE-008)—— 升級這條唯一的修法也一起被鎖住。
+// 要保證的性質是「專案自己改得到的樹沒有未處理的弱點、治理工具的樹沒被換掉」,不是「今天的通報資料庫剛好等於發版當時認列的形狀」
+//(M37:後者只在發版那一刻成立)。同族先例:2026-09-29 anchor 改差集(本檔「差集式弱點稽核」)、升級交易的差集(verify-upgrade-evidence.mjs)。
+// 消費端政策 enforce-consumer-release:判法與 enforce 逐字相同,只差一種情形 —— 沒過認列的那一筆裡有**本版沒認列的新一則**
+//(url 與 source 都不在本版認列表上:releaseTriagedAdvisoryRows / classifyAdvisoryAgainstRelease)、沒有任何一則已認列的通報被改了
+// 嚴重度或範圍、**整筆關在治理工具 npm 的樹裡**(governanceNpmRuntimeConfinedFindings:節點只在 npm 內建樹或已驗的修補層別名、
+// 影響與經由都不出這個集合)、不是 critical,而且不是「user 同意過、已到期」的那幾則 → 不擋,印 GOV-CONSUMER-RELEASE-ADVISORY
+// 並指向升級(那一版改不了,只有設計系統的新版能修)。
+// 照舊紅:已認列通報的嚴重度或範圍改變(user 同意 semver 認列時的原句「嚴重度或範圍改變」照擋)、專案自己的樹(根節點)、critical、
+// 已到期的 accepted-risk(user 2026-12-16「到期前沒換好，檢查會自動擋」)、
+// 收據對不上、筆數 / 結束碼不符、形狀出界。設計系統自己(setup-authority-governance.mjs)與發版前的消費端驗證格
+//(registry-install-runner.mjs 看到這個代號就判失敗)仍照 enforce,新的一則照舊在發版前擋下、逐則認列。
+// 這個範圍是 user 決定的:協調者問「已發布版本遇到發版後才公布的新通報,你選甲(只提醒)還是乙(維持照擋)?」(甲 = 發版後才公布、
+// 使用端自己處理不了的新通報只提醒,設計系統發版前那道閘仍然逐則擋),user 2026-12-16T12:30:33.065Z 回「照你建議」(session 52112fe1-170c-4504-bbc9-1b6da4397703)。
+// 甲只問到「新的一則」;已認列通報的嚴重度或範圍改變沒問到,協調者 12-16 決定照 user 原句照擋、不另問(本段的程式就是這個範圍)。
+export const CONSUMER_RELEASE_VULNERABILITY_POLICY = 'enforce-consumer-release'
+export const CONSUMER_RELEASE_ADVISORY_CODE = 'GOV-CONSUMER-RELEASE-ADVISORY'
+export const GOVERNANCE_VULNERABILITY_POLICIES = Object.freeze(['enforce', CONSUMER_RELEASE_VULNERABILITY_POLICY, ...Object.keys(REPORT_ONLY_VULNERABILITY_POLICIES)])
+
+// setup 與發版前的 HTTPS 升級演練共用。產品的一般升級仍只裁決差集。
+export function isCriticalAuditFinding(finding) {
+  return finding?.severity === 'critical'
+}
 
 export function runVulnerabilityAuditUnderPolicy(policy, run, {
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
@@ -89,12 +115,14 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(policy), `unsupported vulnerability policy:${String(policy)}`, errorPrefix)
   invariant(typeof run === 'function', 'vulnerability audit runner must be callable', errorPrefix)
-  if (policy === 'enforce') return run()
+  if (policy === 'enforce' || policy === CONSUMER_RELEASE_VULNERABILITY_POLICY) return run()
   const reportOnly = REPORT_ONLY_VULNERABILITY_POLICIES[policy]
   try {
     return run()
   } catch (error) {
-    const reason = String(error?.message || error).slice(0, 600)
+    // 理由照原樣、不截斷(BL-645;同族 41635a43a 修的是收據那一處):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),
+    // 原本截在 600 字,拿掉 22 列 tar 豁免時只看得到前 6 則(test-setup-governance.mjs 同一組選列的兩面對照)。收據的 reason 同一個值。
+    const reason = String(error?.message || error)
     report(`⚠️  ${reportOnly.marker}:弱點稽核只報告、不擋(${reportOnly.why}):${reason}`)
     return Object.freeze({
       schemaVersion: 1,
@@ -104,6 +132,17 @@ export function runVulnerabilityAuditUnderPolicy(policy, run, {
       reason,
     })
   }
+}
+
+/** 純函式:消費端政策放行的那幾筆印成看得見的提醒(沒有就回空陣列)。代號 CONSUMER_RELEASE_ADVISORY_CODE 也是發版前驗證格判失敗的依據。 */
+export function consumerReleaseAdvisoryNotice(receipt) {
+  const items = Array.isArray(receipt?.untriagedRuntimeFindings) ? receipt.untriagedRuntimeFindings : []
+  if (!items.length) return []
+  return [
+    `⚠️  ${CONSUMER_RELEASE_ADVISORY_CODE}:這一版的設計系統發布之後,上游對治理用的 npm(只在 setup、治理檢查、升級時執行,不進產品)內建的套件新登記了弱點通報,這一版沒有逐則認列過;只有設計系統的新版改得到,所以這次不擋、照常完成:`,
+    ...items.map((item) => `   · ${item.name} ${item.severity} ← ${item.advisories.join(', ') || '(經由其他套件)'}(${item.reason})`),
+    '   請升級到下一版(npm run sync-all -- --apply --to <下一版>,一次一版;docs/04-ds-upgrade.md「Releases that setup no longer accepts」)。專案自己的相依、critical、到期的接受風險照舊擋。',
+  ]
 }
 
 const CREDENTIAL_NAME = /(?:^|_)(?:TOKEN|SECRET|PASSWORD|PRIVATE_KEY|CLIENT_SECRET|API_KEY|ACCESS_KEY(?:_ID)?|AUTH_TOKEN)$/i
@@ -120,7 +159,7 @@ function invariant(condition, message, prefix = 'GOV-DEPENDENCY-BOOTSTRAP-001') 
   if (!condition) throw new Error(`${prefix}:${message}`)
 }
 
-function stableVersionAtLeast(value, minimum) {
+export function stableVersionAtLeast(value, minimum) {
   const parse = (version) => typeof version === 'string'
     ? version.match(/^(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/)?.slice(1, 4).map(Number)
     : null
@@ -314,12 +353,21 @@ export function createIsolatedGovernanceNpmEnvironment(baseEnvironment = process
   }
 }
 
+/**
+ * 單一步驟的牆鐘上限。npm ci 正常很快(2026-12-22 實測:CI 十輪 867 次「Install locked dependencies once」整步中位 25 秒、最長 37 秒;
+ * 雲端容器 4 核、冷快取 90 MB 一次 14.7 秒),但不能照這個數字收緊:連線閒置時 npm 自己要等 fetch-timeout(5 分)再重連,
+ * main run 46884480200 兩個 job 是 326 秒與 592 秒之後才回報 EIDLETIMEOUT —— 上限短於這段,npm 還沒回報就被砍,
+ * runClosedInstallStepWithTransientRetry 便沒有錯誤碼可判、重試也跟著失效(BL-121)。15 分 = 實測最長一次的 1.5 倍(BL-190)。
+ */
+// @value-source: infra/governance/README.md 「每一階段的牆鐘上限 15 分鐘」
+export const BOOTSTRAP_STEP_TIMEOUT_MS = 15 * 60 * 1_000
+
 export function runClosedBootstrapStep(command, args, {
   root,
   environment,
   runner = spawnSync,
   errorPrefix,
-  timeoutMs = 15 * 60 * 1_000,
+  timeoutMs = BOOTSTRAP_STEP_TIMEOUT_MS,
   captureStderr = false,
   forwardStderr = (text) => process.stderr.write(text),
   onResult = () => {},
@@ -357,41 +405,14 @@ function exactArray(value, expected) {
     && value.every((entry, index) => entry === expected[index])
 }
 
-// Exactly the advisory set the registry serves today for the copy bundled inside npm 11.19.0.
-// The disk copy is replaced with the fixed 5.0.12 by the security overlay; npm audit reads the
-// LOCK, which still records the bundled 5.0.7, so the finding itself never disappears — it is
-// acknowledged here in exact shape and any drift (another advisory, a new node) fails closed.
-// 2026-08-04: GHSA-rgw5-rvv9-x895 landed (<5.0.9); overlay bumped 5.0.8 → 5.0.9 the same day.
-// 2026-09-30: upstream published GHSA-6j4f-fj2g-mc7p (high, <5.0.10), GHSA-qhr7-859c-m2p7 (high, <5.0.11)
-// and GHSA-q2hr-2g5m-vwhr (moderate, <5.0.12) at 2026-09-29T23:44Z. The 5.0.9 overlay AND the hoisted
-// top-level copy were inside the new ranges, so this is a real remediation, not an acknowledgement:
-// overlay + hoisted copy → 5.0.12 (published 2026-09-14). After the bump the only node left in the finding
-// is npm's bundled copy that the overlay replaces on disk; minimatch is no longer an effect.
-const VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES = Object.freeze([
-  Object.freeze({
-    findingRange: '4.0.0 - 5.0.11',
-    advisories: Object.freeze([
-      Object.freeze({ source: 1130591, range: '>=4.0.0 <5.0.8', url: 'https://github.com/advisories/GHSA-mh99-v99m-4gvg', severity: 'high' }),
-      Object.freeze({ source: 1130734, range: '>=4.0.0 <5.0.9', url: 'https://github.com/advisories/GHSA-rgw5-rvv9-x895', severity: 'high' }),
-      Object.freeze({ source: 1240103, range: '>=4.0.0 <5.0.12', url: 'https://github.com/advisories/GHSA-q2hr-2g5m-vwhr', severity: 'moderate' }),
-      Object.freeze({ source: 1240107, range: '>=4.0.0 <5.0.11', url: 'https://github.com/advisories/GHSA-qhr7-859c-m2p7', severity: 'high' }),
-      Object.freeze({ source: 1240111, range: '>=4.0.0 <5.0.10', url: 'https://github.com/advisories/GHSA-6j4f-fj2g-mc7p', severity: 'high' }),
-    ]),
-  }),
-])
-
-function matchesExactAdvisorySet(finding, name, advisories) {
-  return Array.isArray(finding.via)
-    && finding.via.length === advisories.length
-    && advisories.every((advisory, index) => {
-      const via = finding.via[index]
-      return via?.source === advisory.source
-        && via?.name === name
-        && via?.dependency === name
-        && via?.range === advisory.range
-        && via?.url === advisory.url
-        && via?.severity === advisory.severity
-    })
+/**
+ * 純函式:報告裡這一則是不是認列過的那一則 —— 同一個公告網址(GHSA)、嚴重度與受影響範圍都沒變(M37:直接比要保證的性質)。
+ * 不比 `source`:那是 npm registry 的內部紀錄號,上游每編輯一次公告就重發一個新號。2026-12-21 GHSA-9239 的號碼從 1251643 變成
+ * 1253684、嚴重度與範圍都沒變,main 的三支排程就全停在安裝步驟(run 50777519644 / 50771629038 / 50758824716);號碼變了不代表內容變了,
+ * 內容變了(嚴重度 / 範圍)這裡照擋。各表的 `source` 只供查證與指名(classifyAdvisoryAgainstRelease 用它認出「同號換網址」)。
+ */
+export function sameAdvisoryContent(via, row) {
+  return Boolean(via && row) && via.url === row.url && via.severity === row.severity && via.range === row.range
 }
 
 // tar 逐則認列(2026-12-02 第三版,M37):要保證的性質是「tar 這筆發現裡的每一則通報都逐則處理過」,不是「整筆 range + via
@@ -403,7 +424,7 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 //   3. 每一則 via 都必須是通報物件(字串 = 經由別的套件,不該出現在 tar 這筆),而且:
 //      - 範圍不含修補層版本(只因鎖檔記原裝才報;磁碟上是修補層)→ 修補層已修,不需白名單(r292;修補層 7.5.24 起 ph3c 也是);
 //      - 否則必須在 tarAdvisoryDispositionsFor(裝上的修補層版本) 回的清單裡(TAR_ADVISORY_DISPOSITIONS,加上該版若是歷史釘版
-//        才有的 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS),source / url / 嚴重度逐字相符,並依 disposition:
+//        才有的 TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS),url / 嚴重度 / 範圍逐字相符(sameAdvisoryContent),並依 disposition:
 //          exposure-0    逐則實跑過、npm 11.19.0 的用法打不到(證據寫在該列);
 //          accepted-risk 實跑打得到 pacote 那條路、本版沒有可用的修正版;必須有 user 原話(userQuote 非空)且今天 ≤ expiresOn(以呼叫時的
 //                        「現在」判),兩者缺一 → 擋。原話只能由 user 給,AI 不得代填。
@@ -418,8 +439,9 @@ function matchesExactAdvisorySet(finding, name, advisories) {
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
 // accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)、2026-12-05(9239)與 2026-12-08(5qxq / 343g)的原話見各列 userQuote /
-// quoteSource 前段(都是有條件的同意);到期 2027-01-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延四週,
-// 延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_2026_12_06),舊原話與出處照舊不動。
+// quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延到 2027-01-13,
+// 2026-12-22 user 再同意延期,同日同意到 2027-04-13;延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_*),舊原話與出處照舊不動。
+const NPM_RUNTIME_ROOT_NODE = 'node_modules/npm'
 const TAR_OVERLAY_ALIAS_NODE = `node_modules/${NPM_RUNTIME_SECONDARY_OVERLAY_ALIAS}`
 const TAR_BUNDLED_NODE = 'node_modules/npm/node_modules/tar'
 const TAR_KNOWN_NODES = Object.freeze([TAR_OVERLAY_ALIAS_NODE, TAR_BUNDLED_NODE])
@@ -437,98 +459,100 @@ function tarFindingOnOurNodes(finding) {
 // 2026-12-06 延期(DS 0.1.0-beta.161 session,協調者轉達 user 原話;提案說「那 13 則」= 本版清單 12 列 accepted-risk + 歷史清單 7.5.22 的 ph3c):
 // 到期由 2026-12-16 改 2027-01-13。這一句接在那 13 列 quoteSource 的後段;前段是最初接受時的原話與出處,不改。
 const TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 = ';2026-12-06 DS 161 session 到期由 2026-12-16 延到 2027-01-13:user 原話「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」,回覆提案「我建議:161 把期限延到 2027/1/13(四週)。每週上游檢查照舊,npm 一換 tar 8 就移除;到期一樣自動擋、到時再問你。」;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round13(2026-12-06,user 同意延期到 2027-01-13)」'
+// 2026-12-22 再延(BL-193):上面那份清單的 14 列由 2027-01-13 改 2027-04-13。歷史清單的 ph3c 不延:它有修正版(7.5.24),升級就換成真修,跟「上游還沒有能用的修正」不是同一件事。
+const TAR_ACCEPTED_RISK_EXTENSION_2026_12_22 = ';2026-12-22 到期由 2027-01-13 延到 2027-04-13:user 原話「第一題照你建議」,回覆的題目「安裝工具的安全例外要不要延期」(那時沒寫日期);同日把日期寫出來再問,user 同意到 2027-04-13;每週上游檢查照舊、上游一換就移除;兩面對照見 governance/planning/2026-12-02-tar-advisories-evidence.md「round15」'
 // 2026-12-08(DS 0.1.0-beta.162 session,協調者轉達 user 原話):12-07 新發的 GHSA-5qxq / GHSA-343g 兩列共用的出處(到期同其餘 13 列)。
 const TAR_ACCEPTED_RISK_2026_12_08_SOURCE = '2026-12-08 DS 162 session(協調者轉達);回覆提案「tar 又出了兩則安全公告(跟 12/3 那兩則同一個毛病:遇到被竄改的套件檔,安裝程序會記憶體爆掉當掉,不會執行程式),同不同意比照前幾次,限期接受到 2027/1/13,到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round14」'
 export const TAR_ADVISORY_DISPOSITIONS = Object.freeze([
-  Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251052, url: 'https://github.com/advisories/GHSA-25mm-r35j-6hgm', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'exposure-0',
     mechanism: 'UnpackSync 遇到失敗項目串流永不結束(只在 x({ sync: true }) 不帶 file / new UnpackSync())',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「GHSA-25mm」' }),
-  Object.freeze({ source: 1251100, url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251100, url: 'https://github.com/advisories/GHSA-mhqm-9wj8-w7r4', severity: 'high', range: '<8.0.0', disposition: 'exposure-0',
     mechanism: 'symlink 經同封存先建的 symlink 再 `..` 逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251101, url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251101, url: 'https://github.com/advisories/GHSA-jmj2-9c5q-vw73', severity: 'high', range: '>=7.5.5 <8.0.0', disposition: 'exposure-0',
     mechanism: '項目路徑以 `/.` 結尾,linkpath 檢查基準淺一層',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251102, url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251102, url: 'https://github.com/advisories/GHSA-hqgx-p3r3-2cfg', severity: 'high', range: '<8.0.0', disposition: 'exposure-0',
     mechanism: 'linkpath 反斜線分段差異逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251103, url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251103, url: 'https://github.com/advisories/GHSA-gvrf-jx37-rjv5', severity: 'high', range: '<8.0.0', disposition: 'exposure-0',
     mechanism: '`l1->.` 之後 `esc->l1/../x` 字面檢查通過',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251104, url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251104, url: 'https://github.com/advisories/GHSA-6wwr-g865-f46r', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'exposure-0',
     mechanism: '巢狀 symlink 加 `..` 逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251105, url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251105, url: 'https://github.com/advisories/GHSA-4pf9-5fpx-xmr6', severity: 'high', range: '>=7.5.5 <8.0.0', disposition: 'exposure-0',
     mechanism: '`x/y->..` 之後 `l->x/y/../secret` 逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', disposition: 'exposure-0',
+  Object.freeze({ source: 1251106, url: 'https://github.com/advisories/GHSA-3wwj-8j6r-q339', severity: 'high', range: '>=7.5.5 <8.0.0', disposition: 'exposure-0',
     mechanism: '`sub/up->..` 之後 `esc->sub/up/..` 逃出解開目錄',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「symlink / hardlink 類(round3)」' }),
-  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251107, url: 'https://github.com/advisories/GHSA-98v3-7xjr-fg83', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'linkpath 是自己路徑上下層時路徑保留佇列互等,非同步解開永久卡住(PAX linkpath 可掛在一般檔上)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251113, url: 'https://github.com/advisories/GHSA-p96f-8xj2-g85p', severity: 'moderate', range: '>=7.0.0 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '連續 PAX 標頭把項目藏在中繼資料裡,node-tar 會解出別的工具看不到的檔',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251114, url: 'https://github.com/advisories/GHSA-mpg7-vg3p-wc3m', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'PAX 值夾換行可偽造 path / size / linkpath',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251111, url: 'https://github.com/advisories/GHSA-rgjp-p5j7-w36x', severity: 'high', range: '>=7.5.0 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'PAX 以換行切分、不依長度,可注入任意欄位',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251112, url: 'https://github.com/advisories/GHSA-qv2w-fc3h-pm27', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '中繼項目套用 PAX size,框架判讀與其他工具不同',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251110, url: 'https://github.com/advisories/GHSA-wpwg-r92p-fjjh', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '名稱 NUL 截斷不完整,非同步解開程序崩潰',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251116, url: 'https://github.com/advisories/GHSA-7c32-79xj-j3jp', severity: 'high', range: '<8.0.2', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '路徑保留記帳讓小封存吃光記憶體或 CPU(修正在 8.0.2)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251115, url: 'https://github.com/advisories/GHSA-ffhw-4r4q-5cwv', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '全域 PAX 把 linkpath 注入每個項目(餵給 7c32 那條保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
-    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251117, url: 'https://github.com/advisories/GHSA-72fp-85cc-g945', severity: 'high', range: '>=7.5.22 <8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '然後如果你確保這次發版下游依然可以正常安裝就照你建議',
+    quoteSource: '2026-12-02 DS session;回覆協調者提案「限期接受到 2026-12-16、到期自動擋」;條件「下游依然可以正常安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '沒有原生 zstd 的 Node 遇 4 位元組 zstd 魔術字程序崩潰(我們的 Node 24.14.0 有原生 zstd)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」' }),
-  Object.freeze({ source: 1251319, url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
-    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251319, url: 'https://github.com/advisories/GHSA-xm6h-2993-3ch9', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'linkpath 段數不受 maxDepth 限制,PathReservations.getDirs() 平方級展開 → 無法攔截的 OOM(PAX linkpath 掛一般檔即可經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
-  Object.freeze({ source: 1251320, url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
-    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1251320, url: 'https://github.com/advisories/GHSA-9hmx-4f52-v64x', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '可以正常建置不會因此被阻擋就照你建議',
+    quoteSource: '2026-12-03 DS 160 session;回覆提案「這兩則照 12-02 那 10 則限期接受到 2026-12-16、到期自動擋」;條件「可以正常建置不會因此被阻擋」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: '比例上限內的解壓輸出無背壓緩衝、零長度項目無上限排隊 → 小封存吃光記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round9(2026-12-03 晚間兩則)」' }),
-  Object.freeze({ source: 1251643, url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '同意',
-    quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
+  Object.freeze({ source: 1253684, url: 'https://github.com/advisories/GHSA-9239-v992-p74f', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: '同意',
+    quoteSource: '2026-12-05 DS 160 session;回覆提案「tar 那則安全公告，同不同意比照前兩次，限期接受到 12/16，到期自動擋下。你回「同意」或「不同意」就好」;條件實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「round11」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06 + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'zstd / brotli 解壓在比例守門之前就把整段輸出配置進記憶體(tar 7.x 以魔術字自動辨識 zstd)→ 小封存吃到宣告大小的記憶體',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round11(2026-12-05,GHSA-9239:打得到 pacote,user 同意限期接受)」' }),
-  Object.freeze({ source: 1251785, url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: 'tar 那題目我同意',
-    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE,
+  Object.freeze({ source: 1251785, url: 'https://github.com/advisories/GHSA-5qxq-cgm8-6j7r', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: 'tar 那題目我同意',
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'linkpath 段數不受 maxDepth 限制,getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 symlink 被 pacote 略過;同一個落點換成一般檔掛 PAX linkpath 就經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
-  Object.freeze({ source: 1251786, url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: 'tar 那題目我同意',
-    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE,
+  Object.freeze({ source: 1251786, url: 'https://github.com/advisories/GHSA-343g-5v7x-x325', severity: 'high', range: '<8.0.0', disposition: 'accepted-risk', expiresOn: '2027-04-13', userQuote: 'tar 那題目我同意',
+    quoteSource: TAR_ACCEPTED_RISK_2026_12_08_SOURCE + TAR_ACCEPTED_RISK_EXTENSION_2026_12_22,
     mechanism: 'GNU K 長 linkpath(上限 1 MiB)段數不受限,非同步保留路徑 getDirs() 平方級展開 → 攔不到的 OOM(通報示範的 hardlink 被 pacote 略過;K 後接一般檔就經 pacote 進保留路徑)',
     evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「round14(2026-12-08,GHSA-5qxq / GHSA-343g:同一個落點換一般檔就打得到 pacote)」' }),
 ])
 // 歷史釘版才會被報出的列(鍵 = 歷史修補層版本;BL-194,0.1.0-beta.161)。修補層 7.5.24 真修 ph3c(範圍 >=7.0.0 <7.5.24),
 // 現行修補層上不再被報出,所以移出 TAR_ADVISORY_DISPOSITIONS;但下游 160 → 161 的升級交易跑 160 的程式、釘版留在 7.5.22,
-// 合併後 setup:all 以 161 的程式判,裝上的仍是 7.5.22 → ph3c 照樣被報出,必須照舊限期接受(同一句 user 原話、同一個到期日),
+// 合併後 setup:all 以 161 的程式判,裝上的仍是 7.5.22 → ph3c 照樣被報出,必須照舊限期接受(到期 2027-01-13,2026-12-22 那次延期不含這一列),
 // 否則就是升級後下游被擋(與該原話的條件「不影響下游安裝」相反)。161 → 162 由 161 的程式把釘版升到 7.5.24(升級交易依遷移後的樹建 runtime 套修補層,
 // verify-upgrade-evidence.mjs)之後,這一列不再被讀到。
 export const TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS = Object.freeze({
   '7.5.22': Object.freeze([
-    Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '確保不影響下游安裝就照你建議',
+    Object.freeze({ source: 1251118, url: 'https://github.com/advisories/GHSA-ph3c-p786-j4rp', severity: 'high', range: '>=7.0.0 <7.5.24', disposition: 'accepted-risk', expiresOn: '2027-01-13', userQuote: '確保不影響下游安裝就照你建議',
       quoteSource: '2026-12-02 DS session,回覆協調者:ph3c 要不要也限期接受到 12/16;條件「不影響下游安裝」的實證見 governance/planning/2026-12-02-tar-advisories-evidence.md「下游安裝實證」' + TAR_ACCEPTED_RISK_EXTENSION_2026_12_06,
       mechanism: 'PAX size=Infinity 讓後面的項目消失 / 重新打包時拋錯(修正在 7.5.24;現行修補層 7.5.24 已修,本列只給仍裝著歷史修補層 7.5.22 的下游)',
       evidence: 'governance/planning/2026-12-02-tar-advisories-evidence.md「解析器類(round4 / rv-tar3)」與「round12(0.1.0-beta.161:修補層升 7.5.24)」' }),
@@ -562,12 +586,20 @@ export function judgeTarAdvisory(via, { today, dispositions = TAR_ADVISORY_DISPO
   return judgeAdvisoryDisposition(via, url, { today, dispositions })
 }
 
-// 逐則認列的共用判定(tar 與 semver 同一支,2026-12-16 由 judgeTarAdvisory 抽出,判法一字未改):這一則必須在處置清單裡、source / 嚴重度逐字相符,
+// 「這一則認列過嗎」只有這一支(npm 內建各套件、tar、semver 共用):清單是上限 —— 清單上有、上游撤回沒回來的不管;
+// 回來的每一則都要在清單上、內容逐欄相同。回 null = 認列過,否則回擋下的理由。
+function judgeTriagedAdvisory(via, url, rows) {
+  const entry = rows.find((candidate) => candidate.url === via.url)
+  if (!entry) return `not-in-allowlist:${url}(${via.severity} ${via.range})`
+  return sameAdvisoryContent(via, entry) ? null : `drifted:${url}(severity=${via.severity} range=${via.range})`
+}
+
+// 逐則認列的共用判定(tar 與 semver 同一支,2026-12-16 由 judgeTarAdvisory 抽出,):這一則必須在處置清單裡、嚴重度與範圍逐字相符(sameAdvisoryContent;不比 npm 內部紀錄號),
 // exposure-0 直接放行;accepted-risk 要有 user 原話(AI 不得代填)而且今天 ≤ expiresOn。回 null = 通過,否則回擋下的理由(訊息格式兩種套件相同)。
 function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
+  const untriaged = judgeTriagedAdvisory(via, url, dispositions)
+  if (untriaged) return untriaged
   const entry = dispositions.find((candidate) => candidate.url === via.url)
-  if (!entry) return `not-in-allowlist:${url}(${via.severity} ${via.range})`
-  if (entry.source !== via.source || entry.severity !== via.severity) return `drifted:${url}(source=${via.source} severity=${via.severity})`
   if (entry.disposition === 'exposure-0') return null
   if (entry.disposition !== 'accepted-risk') return `unknown-disposition:${url}`
   if (typeof entry.userQuote !== 'string' || !entry.userQuote.trim()) return `awaiting-user-decision:${url}`
@@ -575,23 +607,11 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
   return null
 }
 
-// semver 逐則認列(2026-12-16,DS 0.1.0-beta.167 PR #199 run 49678596793 head 2cdac9d0 的 19 個 job 全停在 setup:dependencies):
-// 上游 2026-12-15T21:16Z 新發 GHSA-rfgr-cjwv-66j6(semver 範圍解析 ReDoS,moderate,CVSS 6.2 AV:L/A:H;7.x 修在 7.8.6,另有 <5.7.3、
-// >=6.0.0 <6.3.2 兩段;registry source 1253088)。只打到 npm 11.19.0 內建的那一份(node_modules/npm/node_modules/semver 7.8.5);
-// 專案自己樹上的 semver 是 7.8.6 與 6.3.2,不受影響。修補層多換一個套件不可行(下游 package.json 要多一個別名、升級交易不改
-// devDependencies,同 glob 那段與 BL-129 的理由);npm 11.21.3 / 12.2.3 內建 7.8.6,換治理版 npm 另排待辦 —— 下游最早在 167 → 168
-// 才換 npm,所以 167 出貨的閘仍要能判 11.19.0 內建的 7.8.5。判法照 tar 的逐則認列(assertRemediatedFinding 的 semver 分支):
-//   1. 節點只准 npm 內建那一份、isDirect false、effects 不出 npm 內建封閉集合;根樹的 semver 帶這則 = 專案自己的相依受影響 → 擋(只能真升版)。
-//   2. 每一則 via 都必須是 semver 的通報物件(字串 = 經由別的套件,不該出現在 semver 這筆),並在 SEMVER_ADVISORY_DISPOSITIONS 裡
-//      (judgeAdvisoryDisposition,source / url / 嚴重度逐字;另在 judgeSemverAdvisory 逐字比通報範圍 range;disposition 同 tar 兩類)。不在清單的新的一則一律擋:先照證據檔的方法逐則實跑,再決定放哪一類。
-//   3. finding.severity = via 裡最高的嚴重度;finding.range 不可是空字串(空字串 = npm 沒拿到 packument、算不出範圍,是量具失效,見 npm 分支)。
-// 曝險(逐則實跑,governance/planning/2026-12-16-semver-advisory-evidence.md):打得到 —— 第三方套件作者寫在自己 package.json 的相依範圍 / engines,
-// 經鎖檔或 registry packument 不設長度上限地進 7.8.5 的範圍解析(npm ci / install / audit signatures / audit 都會解;pack / publish 不讀樹,打不到)。
-// 4 萬字的範圍解析一次約 5 秒(7.8.6 上 0.07 秒),平方成長、只吃 CPU,不寫檔、不執行程式;步驟逾時即 fail closed。
-// 所以是 accepted-risk:userQuote 只能由 user 給(協調者轉問),空著 = 照設計擋在 awaiting-user-decision。user 2026-12-16 同意(原話與提案全文見該列)。
-// 建議到期 2027-01-06:換 npm 排 0.1.0-beta.168(近幾版間隔 2–6 天,估 12-23 前發布),下游的 168 升級 PR 再留約兩週;
-// 刻意不與 tar 那幾列同一天(2027-01-13),免得到期擠在同一天一起卡住發版(目標缺口 G-15)。
-const SEMVER_BUNDLED_NODE = 'node_modules/npm/node_modules/semver'
+// semver 逐則認列:GHSA-rfgr-cjwv-66j6 只打到 npm 11.19.0 內建的 7.8.5(11.21.3 內建 7.8.6 已修),只服務仍裝著 11.19.0 的使用端。
+// 打得到(第三方 package.json 的相依範圍不設長度上限地進範圍解析,只吃 CPU),所以是 accepted-risk:userQuote 只能由 user 給,空著 = 擋在
+// awaiting-user-decision;到期自動擋。節點、經由、嚴重度的判法 = assertBundledFinding;專案自己的 semver 帶這則一律真升版。
+// 不在清單的新的一則:設計系統自己與發版閘一律擋;已發布版本的使用端只提醒(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
+// 逐則實跑、CI 形狀、為什麼不用修補層、到期日的理由:governance/planning/2026-12-16-semver-advisory-evidence.md。
 export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
   Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
     quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
@@ -604,101 +624,183 @@ export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY
   if (!via || typeof via !== 'object') return `indirect-via:${String(via)}`
   const url = typeof via.url === 'string' ? via.url : `source:${via.source}`
   if (via.name !== 'semver' || via.dependency !== 'semver' || typeof via.range !== 'string' || !via.range.trim()) return `malformed:${url}`
-  // 通報範圍逐字比(user 2026-12-16 同意的提案「嚴重度或範圍改變…都照擋」;只在 semver 這條路,tar 的判法不變):
-  // 上游改了受影響範圍 = 曝險前提變了,要重新逐則實跑再決定。
-  const entry = dispositions.find((candidate) => candidate.url === via.url)
-  if (entry && entry.range !== via.range) return `drifted:${url}(range=${via.range})`
+  // 嚴重度與通報範圍逐字比(user 2026-12-16 同意的提案「嚴重度或範圍改變…都照擋」):上游改了 = 曝險前提變了,要重新逐則實跑再決定。
   return judgeAdvisoryDisposition(via, url, { today, dispositions })
 }
 
-function matchesVerifiedBraceExpansionAuditPreimage(finding) {
-  return VERIFIED_BRACE_EXPANSION_AUDIT_PREIMAGES.some((preimage) => (
-    finding.range === preimage.findingRange
-      && matchesExactAdvisorySet(finding, 'brace-expansion', preimage.advisories)
-  ))
-}
-
-// 2026-11-05:上游 2026-10-30T23:09Z 發 GHSA-g3hv-75wg-m249(minimatch,moderate,>=7.0.0 <11.0.1)與
-// GHSA-3g3m-2fjr-6pw4(glob,moderate,>=9.0.0 <=14.0.1),修正只在新大版(minimatch 11.0.1 / glob 14.0.2)。
-// 專案自己樹上的 minimatch 10.2.5 / glob 13.0.6 已用 package.json overrides 真升到 11.0.4 / 14.0.3(不認列;2026-12-01 再升 11.0.9 / 14.0.6,見下段)。
-// 剩下的是 npm 11.19.0 **內建**的那兩份:npm 最新 11.21.2 / 12.2.2(2026-11-04)仍宣告 minimatch ^10.2.5、glob ^13.0.6,
-// 沒有任何 npm release 帶修正版;修補層換成 minimatch 11 會讓 npm 自己的 glob 13 壞掉(11 拿掉 makeRe / regexp / AST,
-// glob 13 的 Pattern 依賴它們),所以只能逐字認列。曝險:minimatch 那則要「攻擊者能提供 glob 樣式」且 optimizationLevel >= 2;
-// npm 內用到樣式的是 map-workspaces(我們自己 package.json 的 workspaces)、ignore-walk / npm-packlist(我們自己套件的
-// files / .npmignore,只在 pack / publish 我們自己的套件時跑)、@tufjs/models(sigstore TUF 已簽章中繼資料的委派路徑),
-// 沒有外部可控的樣式;glob 那則只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用。dev-only CLI,不進產品。
-// 這兩則讓 npm 內 29 個套件變成「只因它們而受影響」的 metavulnerability(自己沒有任何 advisory,via 全是名字;2026-12-01 縮成 16 個,見下段)。
-// 要保證的性質不是那 29 條 range 字串(registry 依各套件版本清單算出,上游一發版就變,M37),而是:
-// (1) 只存在於 npm 內建的那一份節點;(2) 沒有自己的 advisory;(3) via 只指向本清單或兩個根(minimatch / glob),
-// 而且那些名字真的在同一份報告裡、各自也通過認列;(4) effects 不離開 npm 的內建樹。名字清單逐字釘(npm 是 exact 11.19.0,
-// 內部相依圖不會自己變),多一個、少一個節點、帶自己的 advisory、via 指到清單外 —— 一律 fail closed。
-//
-// 2026-12-01(DS PR #185 run 46568359649 的 36 個 job 與 workspace 0.1.0-beta.157 setup:all 全紅在 glob 這一筆):
-// 上游兩次改動,GitHub advisory API 與 registry bulk 端點讀回:
-//   ① 2026-11-30T15:53Z 改 GHSA-3g3m-2fjr-6pw4:拆成兩段 —— >=9.0.0 <13.0.7(修在 13.0.7,registry source 1250742)與
-//      >=14.0.0 <=14.0.1(修在 14.0.2,source 1250743;不含 13.0.6,所以不進這筆 via)。舊的 1244013 / <=14.0.1 一段不再供應。
-//   ② 2026-12-01T01:39Z 新發 GHSA-qxr8-q827-836c(glob 的 `ignore` 樣式沒帶 braceExpandMax,moderate,>=13.0.5 <=14.0.5,
-//      **只修在 14.0.6**,source 1250818)。它同時打到專案自己樹上的 glob 14.0.3 → 根樹那份真升:overrides glob 14.0.3 → 14.0.6、
-//      minimatch 11.0.4 → 11.0.9(glob 14.0.6 要 ^11.0.5;兩者都是發布滿兩週、已含修正的版本),不認列。
-// npm 內建那份仍是 13.0.6。為何不用修補層換成 13.0.7:13 線沒有任何版本修 ②(13.0.7 仍在 >=13.0.5 範圍,glob 的 v13-legacy 就是 13.0.7),
-// 換成 13.0.7 也拿不掉這筆;換 14.0.6 要 minimatch ^11 / path-scurry ^3,npm 11.19.0 內建的是 10.2.5 / 2.0.2,而 minimatch 11 會讓
-// npm 其餘用 minimatch 的內建套件壞掉(上段);修補層多一個 slot 也要 consumer 的 package.json 多一個 alias,升級交易不改 consumer 的
-// devDependencies(sync-all 只改 DS 版號),等於把正在等 158 解鎖的 workspace 再鎖一次。所以照舊逐字認列,只認 npm 內建那一份。
-// 曝險:① 只影響「靠 AbortSignal 限制走訪成本」的呼叫者,npm 內沒有人這樣用;② 要「攻擊者能提供 ignore 樣式」,npm 內用 glob 的
-// map-workspaces(我們自己 package.json 的 workspaces)、cacache(固定樣式)、@npmcli/package-json(我們自己套件的 directories)都沒有
-// 外部可控的 ignore 樣式,而且內建的 minimatch 10.2.5 本來就沒有 braceExpandMax(它的放大另由 GHSA-g3hv 那則認列)。
-// 這兩則之後只經 minimatch / glob 受影響的內建套件從 29 個縮成 16 個(registry 依新的版本範圍重算;cacache、make-fetch-happen、
-// npm-registry-fetch 那一串不再受影響),npm 那筆的 via 從 26 個名字縮成 14 個。兩份清單照 2026-12-01 以治理版 npm 11.19.0 對本 commit
-// 鎖檔實跑的報告逐字釘(本機 `npm audit --json --package-lock-only`,與 11-27 已比對過的 CI 形狀同一個讀法)。
+// npm 只經 minimatch / glob 受影響的內建套件(自己沒有通報,via 全是名字),以及那兩個根。
 const NPM_BUNDLED_GLOB_ADVISORY_ROOTS = Object.freeze(['glob', 'minimatch'])
 const NPM_BUNDLED_GLOB_ADVISORY_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', '@tufjs/models', 'ignore-walk', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
   'libnpmpack', 'libnpmpublish', 'npm-packlist', 'pacote', 'sigstore', 'tuf-js',
 ])
-// npm 那筆 metavulnerability 在這兩則之後的 via(npm 的直接相依裡受影響的那些)= tar + 上面兩個根 + 清單中 npm 直接依賴的 11 個。
-const NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE = Object.freeze([
+const NPM_BUNDLED_GLOB_NAMES = Object.freeze([...NPM_BUNDLED_GLOB_ADVISORY_ROOTS, ...NPM_BUNDLED_GLOB_ADVISORY_CLOSURE])
+const NPM_BUNDLED_GLOB_EFFECTS = Object.freeze(['npm', ...NPM_BUNDLED_GLOB_NAMES])
+
+// npm 內建套件的認列清單(= 上限,判法在 assertBundledFinding)。advisories = 逐則認列過的通報;nameVia = 准許經由的名字;
+// effects = 准許影響到的上層。只認 npm 內建那一份:專案自己的相依受影響一律真升版。各則的曝險與經過:
+// governance/planning/2026-12-22-npm-bundled-advisories-evidence.md。
+export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
+  // 磁碟上是修補層的修正版;鎖檔記 npm 11.19.0 的原裝版本才會被報出
+  'brace-expansion': Object.freeze({
+    effects: Object.freeze(['minimatch']),
+    advisories: Object.freeze([
+      Object.freeze({ source: 1130591, range: '>=4.0.0 <5.0.8', url: 'https://github.com/advisories/GHSA-mh99-v99m-4gvg', severity: 'high' }),
+      Object.freeze({ source: 1130734, range: '>=4.0.0 <5.0.9', url: 'https://github.com/advisories/GHSA-rgw5-rvv9-x895', severity: 'high' }),
+      Object.freeze({ source: 1240103, range: '>=4.0.0 <5.0.12', url: 'https://github.com/advisories/GHSA-q2hr-2g5m-vwhr', severity: 'moderate' }),
+      Object.freeze({ source: 1240107, range: '>=4.0.0 <5.0.11', url: 'https://github.com/advisories/GHSA-qhr7-859c-m2p7', severity: 'high' }),
+      Object.freeze({ source: 1240111, range: '>=4.0.0 <5.0.10', url: 'https://github.com/advisories/GHSA-6j4f-fj2g-mc7p', severity: 'high' }),
+    ]),
+  }),
+  // 以下四個只在 npm 11.19.0 內建的舊版上(11.21.3 內建的都已是修正版),沒有修補層。ip-address:只有 socks 代理會走到,我們的 npm 只帶 http(s) 代理
+  'ip-address': Object.freeze({
+    advisories: Object.freeze([
+      Object.freeze({ source: 1130722, range: '<=10.3.0', url: 'https://github.com/advisories/GHSA-mwp4-54f8-5fhr', severity: 'high' }),
+      Object.freeze({ source: 1130723, range: '>=10.1.1 <=10.2.1', url: 'https://github.com/advisories/GHSA-4xrf-jv44-h6hh', severity: 'moderate' }),
+      Object.freeze({ source: 1130724, range: '>=10.1.1 <=10.2.0', url: 'https://github.com/advisories/GHSA-22jq-vg5j-6vgg', severity: 'moderate' }),
+      Object.freeze({ source: 1239948, range: '<=10.5.0', url: 'https://github.com/advisories/GHSA-rpw4-54j3-4h4q', severity: 'moderate' }),
+      Object.freeze({ source: 1239949, range: '>=10.2.0 <=10.5.0', url: 'https://github.com/advisories/GHSA-2vr4-cq9g-pvrc', severity: 'moderate' }),
+      Object.freeze({ source: 1240097, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-j6r3-76f7-8jcv', severity: 'moderate' }),
+      Object.freeze({ source: 1240098, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-h3mg-xc3c-68pw', severity: 'moderate' }),
+      Object.freeze({ source: 1242883, range: '<=10.7.3', url: 'https://github.com/advisories/GHSA-rxp7-6hxx-x8q5', severity: 'moderate' }),
+    ]),
+  }),
+  // 只有 node-gyp 下載標頭檔會用到;我們的 npm 一律 ignore-scripts,node-gyp 不會被叫起
+  undici: Object.freeze({
+    advisories: Object.freeze([
+      Object.freeze({ source: 1130716, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-8xcm-r25x-g524', severity: 'moderate' }),
+      Object.freeze({ source: 1130727, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-m8rv-5g2x-5cg5', severity: 'moderate' }),
+      Object.freeze({ source: 1130732, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-v3r7-h72x-cjcm', severity: 'moderate' }),
+      Object.freeze({ source: 1239934, range: '>=6.25.0 <6.28.1', url: 'https://github.com/advisories/GHSA-3wwx-pv8p-q78v', severity: 'moderate' }),
+      Object.freeze({ source: 1240039, range: '<6.28.1', url: 'https://github.com/advisories/GHSA-r53p-7pc4-xj5r', severity: 'low' }),
+      Object.freeze({ source: 1240042, range: '>=6.7.0 <6.28.1', url: 'https://github.com/advisories/GHSA-rfgv-xxqx-mfg5', severity: 'high' }),
+      Object.freeze({ source: 1243079, range: '>=6.5.0 <6.29.1', url: 'https://github.com/advisories/GHSA-4qv8-2p9j-2685', severity: 'moderate' }),
+      Object.freeze({ source: 1243114, range: '>=6.23.0 <6.29.1', url: 'https://github.com/advisories/GHSA-xjj6-f33q-929c', severity: 'high' }),
+      Object.freeze({ source: 1243476, range: '>=4.0.0 <6.29.1', url: 'https://github.com/advisories/GHSA-2m5v-pch6-74hx', severity: 'high' }),
+      Object.freeze({ source: 1243479, range: '>=4.2.1 <6.29.1', url: 'https://github.com/advisories/GHSA-qrxm-fqhp-jwvm', severity: 'high' }),
+      Object.freeze({ source: 1243482, range: '>=5.15.0 <6.29.1', url: 'https://github.com/advisories/GHSA-9fm3-97px-rjf6', severity: 'moderate' }),
+    ]),
+  }),
+  // npm 只拿它管自己的私有快取(shared: false),沒有別的使用者的回應可被交出
+  'http-cache-semantics': Object.freeze({
+    advisories: Object.freeze([
+      Object.freeze({ source: 1240991, range: '<=4.2.0', url: 'https://github.com/advisories/GHSA-ch52-4w7c-c8xp', severity: 'high' }),
+    ]),
+  }),
+  // 只有 npm query / npm sbom 會解析選擇器;發版的 sbom 由 npm 依我們自己的 workspace 名稱組出,沒有外部輸入
+  'postcss-selector-parser': Object.freeze({
+    advisories: Object.freeze([
+      Object.freeze({ source: 1243380, range: '>=7.0.0 <7.1.6', url: 'https://github.com/advisories/GHSA-rj75-hqrm-r3gf', severity: 'moderate' }),
+      // 11.21.3 內建的 7.1.6 也在範圍內(修在 7.1.8,沒有任何 npm 11 帶);npm 12.2.3 內建的也是 7.1.6
+      Object.freeze({ source: 1254466, range: '>=7.0.0 <7.1.8', url: 'https://github.com/advisories/GHSA-67xj-gfww-g738', severity: 'moderate' }),
+    ]),
+  }),
+  // 還沒有修正版(最新 4.0.0 也在範圍內)。條件是「呼叫端把外來的屬性名當 context 傳進去」;npm 只有 `npm init` 經 init-package-json 用它,
+  // 屬性名是寫死的那一組;本 repo、範本、使用端腳本與 CI 都不跑 `npm init`,安裝 / 稽核 / 打包 / 發布路徑實跑都不載入它
+  promzard: Object.freeze({
+    effects: Object.freeze(['init-package-json']),
+    advisories: Object.freeze([
+      Object.freeze({ source: 1253802, range: '<=4.0.0', url: 'https://github.com/advisories/GHSA-fc4x-77cm-c82f', severity: 'high' }),
+    ]),
+  }),
+  'init-package-json': Object.freeze({ nameVia: Object.freeze(['promzard']), effects: Object.freeze(['npm']) }),
+  // 沒有任何 npm 帶修正版(minimatch 11 會讓 npm 自己的 glob 13 壞掉)。樣式全部來自我們自己的 workspaces / 套件 files 與已簽章的 TUF 資料
+  minimatch: Object.freeze({
+    effects: NPM_BUNDLED_GLOB_EFFECTS,
+    advisories: Object.freeze([
+      Object.freeze({ source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' }),
+      Object.freeze({ source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' }),
+    ]),
+  }),
+  // 同上;npm 內沒有外部可控的 ignore 樣式,也沒有絕對路徑的 ignore 樣式(GHSA-c6wh 的條件;上游 2026-12-21 撤回,再出現照放行)
+  glob: Object.freeze({
+    nameVia: Object.freeze(['minimatch']),
+    effects: NPM_BUNDLED_GLOB_EFFECTS,
+    advisories: Object.freeze([
+      Object.freeze({ source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' }),
+      Object.freeze({ source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' }),
+      Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
+    ]),
+  }),
+  ...Object.fromEntries(NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.map((name) => [name, Object.freeze({ nameVia: NPM_BUNDLED_GLOB_NAMES, effects: NPM_BUNDLED_GLOB_EFFECTS })])),
+})
+// npm 那筆(自己沒有通報)准許經由的名字:影響到 npm 的內建套件 = 兩個根、清單中 npm 直接依賴的 11 個、init-package-json、tar、semver。上限,少了不擋。
+const NPM_METAVULNERABILITY_VIA_CEILING = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
-  '@sigstore/tuf', 'glob', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
-  'minimatch', 'pacote', 'tar',
+  '@sigstore/tuf', 'glob', 'init-package-json', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
+  'minimatch', 'pacote', 'semver', 'tar',
 ])
-// 2026-12-16 semver 根(GHSA-rfgr-cjwv-66j6,說明在 SEMVER_ADVISORY_DISPOSITIONS 上方):npm 自己 bundle semver,registry 算 metavulnerability 時
-// 對 bundle 進來的相依只看範圍有沒有交集,所以 npm 那筆的 via 多一個 'semver';其餘內建套件宣告的 semver 範圍都容得下已修的 7.8.6,不算受影響。
-// 以治理版 npm 11.19.0、全新快取、正式 argv 對本 commit 鎖檔實跑(證據檔「CI 形狀」):25 筆、semver 那筆 effects 只有 npm、npm 那筆 via = 上面 14 個 + semver、
-// range `*`(與 CI 那一句的嚴重度、range、前 6 個名字相同)。semver 根只在同一份報告裡有 semver 那筆時才算進 via(那一筆另由 semver 分支逐則判):
-// 上游 12-15T21:16Z 之前、或換成內建 semver ≥ 7.8.6 的 npm 之後,報告沒有 semver 那筆,npm 的 via 就是上面 14 個名字。
-const NPM_BUNDLED_SEMVER_ADVISORY_ROOTS = Object.freeze(['semver'])
-// 形狀 (B) 的 via = 上面 14 個 + 報告裡出現的 semver 根;形狀 (C) = (B) 拿掉 tar(見 npm 分支 2026-11-27 說明)。由同一份清單推導,不另抄名單。
-function npmMetavulnerabilityViaWithBundledRoots(findings, { lockedFixedTar = false } = {}) {
-  const via = [
-    ...NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE,
-    ...NPM_BUNDLED_SEMVER_ADVISORY_ROOTS.filter((root) => Object.hasOwn(findings, root)),
-  ]
-  return lockedFixedTar ? via.filter((name) => name !== 'tar') : via
+
+/** 純函式:本版逐則認列過的通報列(url / severity / range,加上只供指名的 source)。消費端政策用它分「新的一則」與「已認列的被改了」。 */
+export function releaseTriagedAdvisoryRows({
+  tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
+  tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
+  semverAdvisoryDispositions = SEMVER_ADVISORY_DISPOSITIONS,
+  npmBundledFindings = NPM_BUNDLED_TRIAGED_FINDINGS,
+} = {}) {
+  return Object.freeze([
+    ...tarAdvisoryDispositions,
+    ...Object.values(tarHistoricalAdvisoryDispositions || {}).flat(),
+    ...semverAdvisoryDispositions,
+    ...Object.values(npmBundledFindings).flatMap((entry) => entry.advisories ?? []),
+  ])
 }
 
-function sameNameSet(value, expected) {
-  return Array.isArray(value)
-    && value.every((entry) => typeof entry === 'string')
-    && value.length === expected.length
-    && [...value].sort().every((entry, index) => entry === [...expected].sort()[index])
+/**
+ * 純函式:一則通報對本版認列表的判定 —— 'new' = 本版沒認列(url 與 source 都不在表上);'known' = 與某一列內容相同
+ *(sameAdvisoryContent);'changed' = 同一則(url 或 source 相同)但嚴重度、範圍或網址不同。只換了 npm 內部紀錄號 = 'known'。
+ */
+export function classifyAdvisoryAgainstRelease(via, rows) {
+  const related = rows.filter((row) => row.url === via?.url || row.source === via?.source)
+  if (!related.length) return 'new'
+  return related.some((row) => sameAdvisoryContent(via, row)) ? 'known' : 'changed'
 }
 
-function isBundledGlobClosureName(name) {
-  return NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.includes(name) || NPM_BUNDLED_GLOB_ADVISORY_ROOTS.includes(name)
-}
-
-// via 裡的 advisory 物件逐字比,名字(metavulnerability 指標)另比;兩者都要剛好。
-function matchesAdvisoriesAndNameVia(finding, name, advisories, nameVia) {
-  if (!Array.isArray(finding.via)) return false
-  const objects = finding.via.filter((entry) => typeof entry !== 'string')
+// 認列清單 = 上限(2026-12-22):上游撤回任一則,npm 重算出來的報告只會變小,照放行;多一則、換節點、任一則內容變了照擋。
+// 整筆的 range 由通報與套件的版本清單算出(上游一發版就變,M37),不另外釘,只擋空字串 = npm 沒拿到版本清單(量具失效)。
+// 經由名字:在准許的名單裡、而且那個名字在同一份報告裡(它自己另外被判);反向,凡宣告影響到這個套件的發現都要在它的 via 裡 ——
+// npm 的 arborist 一次寫兩邊(vuln.js addVia),撤回之後仍一致,對不上 = 報告不完整。
+function judgeNameVia(name, finding, findings, ceiling) {
   const names = finding.via.filter((entry) => typeof entry === 'string')
-  return matchesExactAdvisorySet({ via: objects }, name, advisories) && sameNameSet(names, nameVia)
+  return [
+    ...names.filter((entry) => !ceiling.includes(entry)).map((entry) => `indirect-via:${entry}`),
+    ...names.filter((entry) => ceiling.includes(entry) && !Object.hasOwn(findings, entry)).map((entry) => `via-not-in-report:${entry}`),
+    ...Object.values(findings)
+      .filter((other) => Array.isArray(other?.effects) && other.effects.includes(name) && !names.includes(other.name))
+      .map((other) => `effect-without-via:${other.name}`),
+  ]
 }
 
-function effectsStayInsideBundledGlobClosure(finding) {
-  return Array.isArray(finding.effects)
-    && finding.effects.every((effect) => effect === 'npm' || isBundledGlobClosureName(effect))
+// 嚴重度:不低於自己的通報、不高於自己的通報與經由那些發現裡最高的。
+function severityExplainedByVia(finding, findings) {
+  const rank = (severity) => ADVISORY_SEVERITY_RANK[severity] ?? -1
+  const own = Math.max(-1, ...finding.via.filter((via) => via && typeof via === 'object').map((via) => rank(via.severity)))
+  const named = Math.max(-1, ...finding.via.filter((via) => typeof via === 'string').map((via) => rank(findings[via]?.severity)))
+  return rank(finding.severity) >= own && rank(finding.severity) <= Math.max(own, named)
+}
+
+// npm 內建套件共用的一支(NPM_BUNDLED_TRIAGED_FINDINGS 各列與 semver):judge = 一則通報的判定,回 null = 通過。
+function assertBundledFinding(name, finding, findings, { nameVia = [], effects = [], judge }) {
+  const shape = describeFindingShape(finding)
+  invariant(
+    finding.isDirect === false
+      && exactArray(finding.nodes, [`${NPM_RUNTIME_ROOT_NODE}/node_modules/${name}`])
+      && Array.isArray(finding.effects)
+      && finding.effects.every((effect) => effects.includes(effect))
+      && typeof finding.range === 'string'
+      && finding.range.trim().length > 0
+      && Array.isArray(finding.via)
+      && finding.via.length > 0
+      && new Set(finding.via.map((via) => via?.url ?? via)).size === finding.via.length,
+    `npm audit ${name} finding is not on the npm-bundled ${name} node(${shape})`,
+  )
+  const blocked = [
+    ...finding.via.filter((via) => typeof via !== 'string').map((via) => judge(via)).filter(Boolean),
+    ...judgeNameVia(name, finding, findings, nameVia),
+  ]
+  invariant(blocked.length === 0, `npm audit ${name} finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
+  invariant(severityExplainedByVia(finding, findings), `npm audit ${name} finding severity differs from its advisories(${shape})`)
 }
 
 // 帶出實際形狀(2026-09-04 立、2026-09-23 擴到每一個分支):只印名字的話,判斷「該修版本、該擴 overlay、
@@ -716,55 +818,18 @@ function describeFindingShape(finding) {
   ].join(' ')
 }
 
-// 2026-09-23:npm 那筆 metavulnerability 的 range 是 registry 依 npm 的**版本清單**算出來的,上游每發一個版本,
-// 字串就變 —— 12.1.0 於 17:11Z 發布(帶修好的 tar),尾巴從 `>=12.0.0-pre.0.0` 變成 `12.0.0-pre.0.0 - 12.0.2`,
-// 17:16Z 起 main 與每一支 PR 的 CI 全紅,直到有人重釘。整條字串是「當下剛好成立的觀察量」(M37),要保證的
-// 性質只有三件:(1) 我們治理的 exact npm 仍被列為受影響(所以 overlay 必要);(2) 它的下一個 patch 不在範圍內
-//(修好的 npm 存在,升級路徑仍成立);(3) 只經 tar 受影響(via)。下面直接驗這三件,不再釘與我們無關的 12.x 尾巴。
+// npm 那筆的 range 是 registry 依 npm 的版本清單算的,上游一發版就變:不釘字串,只驗治理版仍被列為受影響(M37)。
 // 只接受 npm 產生 metavuln range 時會用到的子句形狀(`<=X` `<X` `>=X` `>X` `=X` `X` `A - B` `*`,子句間以 `||`
 // 相接,子句內以空白相接),其他形狀一律 fail closed —— 這不是通用 semver,是這一筆稽核用得到的最小子集。
-const GOVERNED_VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
 const GOVERNED_COMPARATOR_PATTERN = /^(<=|>=|<|>|=)?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/
 
-export function parseGovernedVersion(text) {
-  const match = GOVERNED_VERSION_PATTERN.exec(String(text).trim())
-  invariant(match, `unsupported version in npm audit range:${String(text).slice(0, 40)}`)
-  return {
-    core: [Number(match[1]), Number(match[2]), Number(match[3])],
-    prerelease: match[4] === undefined ? null : match[4].split('.'),
-  }
+function parseGovernedVersion(text) {
+  const version = parseVersion(String(text).trim())
+  invariant(version && !version.build, `unsupported version in npm audit range:${String(text).slice(0, 40)}`)
+  return version
 }
 
-function comparePrereleaseIdentifiers(left, right) {
-  const length = Math.max(left.length, right.length)
-  for (let index = 0; index < length; index += 1) {
-    if (left[index] === undefined) return -1
-    if (right[index] === undefined) return 1
-    const leftNumeric = /^\d+$/.test(left[index])
-    const rightNumeric = /^\d+$/.test(right[index])
-    if (leftNumeric && rightNumeric) {
-      const delta = Number(left[index]) - Number(right[index])
-      if (delta !== 0) return delta < 0 ? -1 : 1
-    } else if (leftNumeric !== rightNumeric) {
-      return leftNumeric ? -1 : 1
-    } else if (left[index] !== right[index]) {
-      return left[index] < right[index] ? -1 : 1
-    }
-  }
-  return 0
-}
-
-export function compareGovernedVersions(leftText, rightText) {
-  const left = parseGovernedVersion(leftText)
-  const right = parseGovernedVersion(rightText)
-  for (let index = 0; index < 3; index += 1) {
-    if (left.core[index] !== right.core[index]) return left.core[index] < right.core[index] ? -1 : 1
-  }
-  if (left.prerelease === null && right.prerelease === null) return 0
-  if (left.prerelease === null) return 1
-  if (right.prerelease === null) return -1
-  return comparePrereleaseIdentifiers(left.prerelease, right.prerelease)
-}
+export const compareGovernedVersions = (left, right) => compareVersionParts(parseGovernedVersion(left), parseGovernedVersion(right))
 
 function comparatorCovers(comparator, version) {
   const match = GOVERNED_COMPARATOR_PATTERN.exec(comparator)
@@ -790,235 +855,18 @@ export function metavulnerabilityRangeCovers(range, version) {
   })
 }
 
-export function nextPatchVersion(text) {
-  const { core } = parseGovernedVersion(text)
-  return `${core[0]}.${core[1]}.${core[2] + 1}`
-}
-
 function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(finding && typeof finding === 'object' && !Array.isArray(finding), `npm audit finding is malformed:${name}`)
   invariant(finding.name === name, `npm audit finding identity drifted:${name}`)
   const shape = describeFindingShape(finding)
-  if (name === 'brace-expansion') {
-    invariant(
-      finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/brace-expansion'])
-        && Array.isArray(finding.effects)
-        && finding.effects.length <= 1
-        && finding.effects.every((effect) => effect === 'minimatch')
-        && matchesVerifiedBraceExpansionAuditPreimage(finding),
-      `npm audit brace-expansion finding differs from the exact remediated bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'ip-address') {
-    // Bundled inside npm 11.19.0 and NOT yet overlaid — unlike brace-expansion/tar, the disk copy
-    // is still the vulnerable version. Acknowledged in exact shape only because no 11.x npm ships a
-    // fix and the overlay machinery has no third slot yet; the fixed 10.4.0 exists, and extending
-    // the overlay (or moving to npm 12) is tracked in the cloud-compat baton as the next branch.
-    // DoS-class parsing advisories in dev-only npm CLI internals; nothing ships to production from
-    // this tree. Any drift — a sixth advisory, a new node, a severity change — fails closed here.
-    // 2026-09-29(待辦總帳 OE15):上游 2026-09-28 又發兩則 moderate(GHSA-rpw4-54j3-4h4q `Address6.isLinkLocal()`
-    // 誤認 fe80::/64、GHSA-2vr4-cq9g-pvrc 沒有分類器認得 NAT64 64:ff9b::/96;都修在 10.5.1),finding.range 隨之
-    // 從 <=10.3.0 變成 <=10.5.0、via 從 3 則變 5 則 —— 這道 exact-shape 認列當場把 CI 每個 job 都擋在
-    // 「Install locked dependencies once」(這正是 OE6「新弱點通報會卡住所有 PR」的形狀)。bundled 的仍是 10.2.0、
-    // npm 11.x 仍沒有帶 10.5.1 的版本,曝險與 08-03 那三則同類(dev-only CLI 內部的位址解析),所以只把新形狀認列進來;
-    // 註:consumer 的同步永遠跑自己 protected main 上的這份腳本,新認列要靠受管檔案更新才會抵達 consumer。
-    // 2026-09-30:上游 2026-09-29T23:46Z 再發兩則 moderate(GHSA-j6r3-76f7-8jcv isInSubnet 跨位址族比較、
-    // GHSA-h3mg-xc3c-68pw Address6 解析診斷字串無長度上限;都修在 10.7.1),range 從 <=10.5.0 變 <=10.7.0、
-    // via 從 5 則變 7 則。bundled 仍是 10.2.0、npm 11.x 仍無帶修正版的 release、修補層沒有這個 slot,
-    // 曝險同類(dev-only CLI 內部的位址解析),照同一套只認列新形狀;舊的 5 則形狀由對照組判漂移。
-    // 2026-10-27:上游 2026-10-22T16:19Z 再發 GHSA-rxp7-6hxx-x8q5(moderate,Address6 比對 zone identifier 是平方時間,
-    // <=10.7.3,修在 10.7.4),range 從 <=10.7.0 變 <=10.7.3、via 從 7 則變 8 則 —— PR #169 的 CI(10-22 之後每一輪)會死在
-    // 「Install locked dependencies once」。bundled 仍是 10.2.0;npm 最新的 11.21.1 / 12.2.1 內建 10.7.2,仍在範圍。
-    // npm 內唯一用到 ip-address 的是 socks(@npmcli/agent 的 proxy.js 只在設定 socks 代理時才走到);本檔的 npm 執行
-    // 只會帶到 http: / https: 的代理(2026-11-26 起轉送不帶帳密的 HTTPS_PROXY,scheme 不是 http(s) 一律剝除,
-    // 見 verified-exact-npm-runtime.mjs「代理轉送」;user/global npmrc 只寫 registry 等四行),socks 走不到。照舊只認列新形狀。
-    invariant(
-      finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/ip-address'])
-        && exactArray(finding.effects, [])
-        && finding.range === '<=10.7.3'
-        && matchesExactAdvisorySet(finding, 'ip-address', [
-          { source: 1130722, range: '<=10.3.0', url: 'https://github.com/advisories/GHSA-mwp4-54f8-5fhr', severity: 'high' },
-          { source: 1130723, range: '>=10.1.1 <=10.2.1', url: 'https://github.com/advisories/GHSA-4xrf-jv44-h6hh', severity: 'moderate' },
-          { source: 1130724, range: '>=10.1.1 <=10.2.0', url: 'https://github.com/advisories/GHSA-22jq-vg5j-6vgg', severity: 'moderate' },
-          { source: 1239948, range: '<=10.5.0', url: 'https://github.com/advisories/GHSA-rpw4-54j3-4h4q', severity: 'moderate' },
-          { source: 1239949, range: '>=10.2.0 <=10.5.0', url: 'https://github.com/advisories/GHSA-2vr4-cq9g-pvrc', severity: 'moderate' },
-          { source: 1240097, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-j6r3-76f7-8jcv', severity: 'moderate' },
-          { source: 1240098, range: '<=10.7.0', url: 'https://github.com/advisories/GHSA-h3mg-xc3c-68pw', severity: 'moderate' },
-          { source: 1242883, range: '<=10.7.3', url: 'https://github.com/advisories/GHSA-rxp7-6hxx-x8q5', severity: 'moderate' },
-        ]),
-      `npm audit ip-address finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'undici') {
-    // Same situation as ip-address: bundled in npm 11.19.0, no overlay slot yet, fixed 6.28.0
-    // exists. Tracked in the cloud-compat baton; exact-shape acknowledgment, drift fails closed.
-    // 2026-09-29(待辦總帳 OE15):上游 2026-09-28 再發 GHSA-3wwx-pv8p-q78v(moderate,DoS via unhandled error,
-    // >=6.25.0 <6.28.1,修在 6.28.1),finding.range 從 <=6.27.0 變 <=6.28.0、via 從 3 則變 4 則 —— 與 ip-address 同一天
-    // 同一種形狀,同樣只把新形狀認列進來(bundled 的 undici 仍是舊版、npm 11.x 沒有帶修正版的 release)。
-    // 2026-09-30:上游 2026-09-29T18:21Z 又發兩則(GHSA-rfgv-xxqx-mfg5 **high**,DoS via unrequested WebSocket
-    // subprotocol,>=6.7.0 <6.28.1;GHSA-r53p-7pc4-xj5r low,downstream response splitting via retry interceptor,
-    // <6.28.1;都修在 6.28.1),finding.severity 隨之從 moderate 變 high、via 從 4 則變 6 則,range 不變 ——
-    // #167 合併進 main 的那一輪(2eb5b433)16 個 job 全死在「Install locked dependencies once」,發布被 fail closed 擋下。
-    // 曝險不變:bundled 6.27.0 只被 npm CLI 內部用、不進產品;仍只認列 exact shape,下一則再發照樣紅。
-    // 根治(換到帶 undici ≥6.28.1 / ip-address ≥10.5.1 的 npm runtime,或給 overlay 加第三、四個 slot)在 cloud-compat baton。
-    // 2026-10-06 同類再加兩筆(http-cache-semantics、postcss-selector-parser,見下方兩段),處置同 OE15:認列即緩解。
-    // 2026-10-27:上游 2026-10-23T22:13Z / 22:14Z 再發兩則(GHSA-4qv8-2p9j-2685 moderate,EventSource 解析器記憶體無上限,
-    // >=6.5.0 <6.29.1;GHSA-xjj6-f33q-929c **high**,過多 content-encoding 觸發未處理錯誤,>=6.23.0 <6.29.1;都修在 6.29.1),
-    // range 從 <=6.28.0 變 <=6.29.0、via 從 6 則變 8 則,severity 仍 high。bundled 仍是 6.27.0;npm 最新的 11.21.1 / 12.2.1
-    // 內建 6.29.0,仍在範圍。npm 內唯一 require('undici') 的是 node-gyp/lib/download.js(編原生模組時下載 Node 標頭檔),
-    // 而我們的 npm 一律 ignore-scripts=true(.npmrc + 隔離 npmrc + NPM_CONFIG_IGNORE_SCRIPTS),node-gyp 不會被叫起。
-    // (同日查:npm 11.21.1 / 12.2.1 內建的 http-cache-semantics 4.3.0、postcss-selector-parser 7.1.6、tar 7.5.22、
-    //   brace-expansion 5.0.12 都已在修正版 —— 換 runtime 可一次清掉那四筆;undici / ip-address 兩筆仍要等上游 npm。)
-    // 2026-10-28:上游 2026-10-27T19:02Z 一次再發三則(GHSA-9fm3-97px-rjf6 moderate,WebSocket 客戶端自動回 PONG 不理背壓、
-    // 記憶體無上限,>=5.15.0 <6.29.1;GHSA-qrxm-fqhp-jwvm **high**,TLS 1.2 重新協商換成不符主機名的憑證時 assert 讓程序崩潰,
-    // >=4.2.1 <6.29.1;GHSA-2m5v-pch6-74hx **high**,Agent 用 JSON 深拷貝選項、丟掉 tls.checkServerIdentity 回呼,>=4.0.0 <6.29.1;
-    // 都修在 6.29.1),range 仍 <=6.29.0、via 從 8 則變 11 則、severity 仍 high —— PR #169 82490733 那一輪 CI 每個 job 都死在
-    // 「Install locked dependencies once」(7c9a2a88 那輪 08:49Z 還綠)。bundled 仍是 6.27.0;npm 內唯一 require('undici') 的仍只有
-    // node-gyp/lib/download.js,我們的 npm 一律 ignore-scripts=true,node-gyp 不會被叫起 —— 三則都要 undici 真的發出連線(Agent / TLS /
-    // WebSocket)才觸發,曝險與前幾則同類;照舊只認列新形狀,10-27 的八則形狀由對照組判漂移。
-    invariant(
-      finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/undici'])
-        && exactArray(finding.effects, [])
-        && finding.range === '<=6.29.0'
-        && matchesExactAdvisorySet(finding, 'undici', [
-          { source: 1130716, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-8xcm-r25x-g524', severity: 'moderate' },
-          { source: 1130727, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-m8rv-5g2x-5cg5', severity: 'moderate' },
-          { source: 1130732, range: '<6.28.0', url: 'https://github.com/advisories/GHSA-v3r7-h72x-cjcm', severity: 'moderate' },
-          { source: 1239934, range: '>=6.25.0 <6.28.1', url: 'https://github.com/advisories/GHSA-3wwx-pv8p-q78v', severity: 'moderate' },
-          { source: 1240039, range: '<6.28.1', url: 'https://github.com/advisories/GHSA-r53p-7pc4-xj5r', severity: 'low' },
-          { source: 1240042, range: '>=6.7.0 <6.28.1', url: 'https://github.com/advisories/GHSA-rfgv-xxqx-mfg5', severity: 'high' },
-          { source: 1243079, range: '>=6.5.0 <6.29.1', url: 'https://github.com/advisories/GHSA-4qv8-2p9j-2685', severity: 'moderate' },
-          { source: 1243114, range: '>=6.23.0 <6.29.1', url: 'https://github.com/advisories/GHSA-xjj6-f33q-929c', severity: 'high' },
-          { source: 1243476, range: '>=4.0.0 <6.29.1', url: 'https://github.com/advisories/GHSA-2m5v-pch6-74hx', severity: 'high' },
-          { source: 1243479, range: '>=4.2.1 <6.29.1', url: 'https://github.com/advisories/GHSA-qrxm-fqhp-jwvm', severity: 'high' },
-          { source: 1243482, range: '>=5.15.0 <6.29.1', url: 'https://github.com/advisories/GHSA-9fm3-97px-rjf6', severity: 'moderate' },
-        ]),
-      `npm audit undici finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'http-cache-semantics') {
-    // 2026-10-06 認列(PR #169 head 849d8667 每個 job 紅在「Install locked dependencies once」;10-01 的 7065fd49 那輪還綠):
-    // GHSA-ch52-4w7c-c8xp(high,<=4.2.0,max-stale 讓**共用快取**把別的使用者被刻意歸零的回應交出去)。與 ip-address / undici
-    // 同一種處境:只存在於 npm 11.19.0 內建的 4.2.0;npm 最新的 11.21.0 與 12.2.0 內建的仍是 4.2.0;修補層沒有這個 slot。
-    // 曝險:npm 只經 make-fetch-happen 用它管自己的本機快取,而 make-fetch-happen 以 `shared: false`(私有快取)建 policy
-    //(npm/node_modules/make-fetch-happen/lib/cache/policy.js);我們的 npm 執行不帶任何憑證(憑證變數全剝除、always-auth=false),
-    // CI 每個 job 都是全新 HOME —— 不存在「別的使用者的回應」可被交出。dev-only CLI 內部,不進產品。
-    // 只認列 exact shape(一則、<=4.2.0、只在 npm 內建的那一份節點);再多一則、換節點、換範圍都 fail closed。
-    invariant(
-      finding.severity === 'high'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/http-cache-semantics'])
-        && exactArray(finding.effects, [])
-        && finding.range === '<=4.2.0'
-        && matchesExactAdvisorySet(finding, 'http-cache-semantics', [
-          { source: 1240991, range: '<=4.2.0', url: 'https://github.com/advisories/GHSA-ch52-4w7c-c8xp', severity: 'high' },
-        ]),
-      `npm audit http-cache-semantics finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'postcss-selector-parser') {
-    // 2026-10-06(同一輪):GHSA-rj75-hqrm-r3gf(moderate,<7.1.6,扁平選擇器 `.a.a.a…` 解析是平方時間,CPU 耗盡)。
-    // 只存在於 npm 11.19.0 內建的 7.1.4(修在 7.1.6;npm 最新的 11.21.0 與 12.2.0 內建的仍是 7.1.4);修補層沒有這個 slot。
-    // 曝險:npm 只在 `npm query` / `npm sbom` 經 @npmcli/query 解析選擇器。我們唯一會跑到的是發版的
-    // `npm sbom --workspaces --package-lock-only --sbom-format=cyclonedx`(scripts/tools/run-verified-npm.mjs 鎖死 argv),
-    // 選擇器由 npm 依我們自己的 workspace 名稱在內部組出(npm/lib/commands/sbom.js #buildSelector),沒有外部輸入。
-    // 通報原文明說「Ordinary build-time use on trusted sources is not affected」。dev-only CLI 內部,不進產品。
-    // 只認列 exact shape;再多一則、換節點、換範圍、嚴重度改變都 fail closed。
-    // 2026-10-27:上游 2026-10-26T14:07Z 改版同一則通報(加列 6.x 線 <6.1.5),registry 隨之換號 1241232 → 1243380、
-    // 這一則對 7.x 的範圍改寫成 >=7.0.0 <7.1.6、finding.range 從 <7.1.6 變 7.0.0 - 7.1.5;內容與曝險不變(bundled 仍是 7.1.4)。
-    // 舊形狀由對照組判漂移。
-    invariant(
-      finding.severity === 'moderate'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/postcss-selector-parser'])
-        && exactArray(finding.effects, [])
-        && finding.range === '7.0.0 - 7.1.5'
-        && matchesExactAdvisorySet(finding, 'postcss-selector-parser', [
-          { source: 1243380, range: '>=7.0.0 <7.1.6', url: 'https://github.com/advisories/GHSA-rj75-hqrm-r3gf', severity: 'moderate' },
-        ]),
-      `npm audit postcss-selector-parser finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'minimatch') {
-    // 2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.10);
-    // 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
-    // 2026-12-05:上游 2026-12-04T21:52Z 發 GHSA-3924-r96c-gp9w(low,>=11.0.6 <=11.0.9,修正 11.0.10,registry source 1251593,
-    // `__proto__` 選項污染 minimatch 共用快取)打到根樹的 11.0.9 → 這筆多出根樹節點、本分支擋下(這道閘當場抓到,不認列):
-    // 根與範本 overrides 真升 11.0.10(glob 14.0.6 要 ^11.0.5)。內建 10.2.5 不在範圍,via 照舊兩則。
-    // 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
-    // `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
-    // 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。
-    // 曝險 = 0:這則只在呼叫 `escape()` 時成立,而 npm 內建樹裡 import minimatch / glob 的 11 支檔(npm lib 的 get-workspaces / help / help-search、
-    // libnpmdiff untar、@tufjs/models role、ignore-walk、cacache util/glob、@npmcli/arborist release-age-exclude 與 query-selector-all、
-    // @npmcli/package-json normalize、@npmcli/map-workspaces)一處都沒有出現 `escape` 這個字(協調者 2026-12-02 逐檔 grep,
-    // 先用含 `{ escape }` 與 `minimatch.escape(` 的對照檔證明同一條 grep 抓得到)。順序 = CI 的 npm audit 回傳順序(g3hv、c859)。
-    // DS PR #185 f19471fe 每個 job 在 setup:dependencies 停下的那一句:range=7.0.0 - 11.0.7、via=GHSA-g3hv|GHSA-c859。
-    invariant(
-      finding.severity === 'moderate'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/minimatch'])
-        && finding.range === '7.0.0 - 11.0.7'
-        && matchesExactAdvisorySet(finding, 'minimatch', [
-          { source: 1244623, range: '>=7.0.0 <11.0.1', url: 'https://github.com/advisories/GHSA-g3hv-75wg-m249', severity: 'moderate' },
-          { source: 1251034, range: '>=7.4.0 <=11.0.7', url: 'https://github.com/advisories/GHSA-c859-jr93-m5j4', severity: 'moderate' },
-        ])
-        && effectsStayInsideBundledGlobClosure(finding),
-      `npm audit minimatch finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (name === 'glob') {
-    // 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有通報,另外經內建 minimatch 受影響(via 多一個名字)。
-    // 2026-12-01:自己的通報 = GHSA-3g3m 改版後含 13.0.6 的那一段 + 新發的 GHSA-qxr8(見常數上方說明),順序 = npm audit 回傳順序。
-    // 根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下)= 專案自己的相依受影響 → nodes 不符,必紅。
-    // 2026-12-05(DS 0.1.0-beta.160 pkg/b160 c3ed2c36d 的 CI 65 個 job 全停在 setup:dependencies):上游 2026-12-04T21:47Z 新發
-    // GHSA-c6wh-w8c3-cv3g(glob,moderate,<=14.0.5,只修在 14.0.6,registry source 1251594):`root` / `cwd` 路徑含大括號時,
-    // **絕對路徑**的 ignore 樣式被大括號展開、比對不到真路徑而被略過。根樹 glob 已是 14.0.6(不受影響);npm 11.19.0 內建的 13.0.6
-    // 沒有修正版(13 線沒有,npm 最新 11.21.3 / 12.2.3 仍宣告 glob ^13.0.6,registry 讀回 2026-12-05),只能照舊逐字認列。
-    // 曝險 = 0:npm 內建樹裡 import glob 的 5 支檔(npm lib 的 help / help-search、cacache util/glob、@npmcli/package-json normalize、
-    // @npmcli/map-workspaces)只有 map-workspaces 帶 ignore,內容是 `**/node_modules/**` 加 workspaces 裡的否定樣式(我們的 workspaces
-    // 是 packages/* / apps/*,範本是 apps/*,沒有否定樣式)—— 沒有任何絕對路徑的 ignore 樣式,通報的條件不成立;而且這份 ignore 只是
-    // 省走訪,不是排除機密的安全邊界。形狀照 2026-12-05 以治理版 npm 11.19.0、全新快取對本 commit 鎖檔實跑(與正式檢查同 argv):
-    // 三則 + 經 minimatch,range 由 `9.0.0 - 14.0.5` 變 `<=14.0.5`(c6wh 沒有下限),順序 = npm audit 回傳順序。
-    invariant(
-      finding.severity === 'moderate'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, ['node_modules/npm/node_modules/glob'])
-        && finding.range === '<=14.0.5'
-        && matchesAdvisoriesAndNameVia(finding, 'glob', [
-          { source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' },
-          { source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' },
-          { source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' },
-        ], ['minimatch'])
-        && Object.hasOwn(findings, 'minimatch')
-        && effectsStayInsideBundledGlobClosure(finding),
-      `npm audit glob finding differs from the acknowledged bundled preimage(${shape})`,
-    )
-    return
-  }
-  if (NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.includes(name)) {
-    // 2026-11-05:npm 內建、只經 minimatch / glob 受影響的套件(見常數上方說明;2026-12-01 起 16 個)。range 不釘(上游發版就變)。
-    invariant(
-      finding.severity === 'moderate'
-        && finding.isDirect === false
-        && exactArray(finding.nodes, [`node_modules/npm/node_modules/${name}`])
-        && Array.isArray(finding.via)
-        && finding.via.length > 0
-        && finding.via.every((entry) => typeof entry === 'string' && isBundledGlobClosureName(entry) && Object.hasOwn(findings, entry))
-        && effectsStayInsideBundledGlobClosure(finding),
-      `npm audit ${name} finding differs from the acknowledged bundled minimatch/glob closure(${shape})`,
-    )
+  if (Object.hasOwn(context.npmBundledFindings, name)) {
+    const { advisories = [], ...ceiling } = context.npmBundledFindings[name]
+    assertBundledFinding(name, finding, findings, {
+      ...ceiling,
+      judge: (via) => (via?.name === name && via.dependency === name
+        ? judgeTriagedAdvisory(via, via.url, advisories)
+        : `malformed:${String(via?.url)}`),
+    })
     return
   }
   if (name === 'tar') {
@@ -1048,99 +896,69 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
     const dispositions = tarAdvisoryDispositionsFor(overlayVersion, { dispositions: context.tarAdvisoryDispositions, historical: context.tarHistoricalAdvisoryDispositions })
     const blocked = finding.via.map((via) => judgeTarAdvisory(via, { today: context.today, dispositions, overlayVersion, replacedVersion })).filter(Boolean)
     invariant(blocked.length === 0, `npm audit tar finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
-    const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
-    invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit tar finding severity differs from its advisories(${shape})`)
+    invariant(severityExplainedByVia(finding, findings), `npm audit tar finding severity differs from its advisories(${shape})`)
     return
   }
   if (name === 'semver') {
-    // 2026-12-16:逐則判(說明在 SEMVER_ADVISORY_DISPOSITIONS 上方)。根樹的 semver 節點出現 = 專案自己的相依受影響,不認列(nodes 不符,必紅)。
-    invariant(
-      finding.isDirect === false
-        && exactArray(finding.nodes, [SEMVER_BUNDLED_NODE])
-        && effectsStayInsideBundledGlobClosure(finding)
-        && typeof finding.range === 'string'
-        && finding.range.trim().length > 0
-        && Array.isArray(finding.via)
-        && finding.via.length > 0,
-      `npm audit semver finding is not on the npm-bundled semver node(${shape})`,
-    )
-    const blocked = finding.via.map((via) => judgeSemverAdvisory(via, { today: context.today, dispositions: context.semverAdvisoryDispositions })).filter(Boolean)
-    invariant(blocked.length === 0, `npm audit semver finding has advisories that are not verified:${blocked.join('; ')}(${shape})`)
-    const highest = Math.max(...finding.via.map((via) => ADVISORY_SEVERITY_RANK[via.severity] ?? -1))
-    invariant(ADVISORY_SEVERITY_RANK[finding.severity] === highest, `npm audit semver finding severity differs from its advisories(${shape})`)
+    // 逐則判(說明在 SEMVER_ADVISORY_DISPOSITIONS 上方)
+    assertBundledFinding(name, finding, findings, {
+      effects: NPM_BUNDLED_GLOB_EFFECTS,
+      judge: (via) => judgeSemverAdvisory(via, { today: context.today, dispositions: context.semverAdvisoryDispositions }),
+    })
     return
   }
   if (name === 'npm') {
-    // Follows the tar re-score; npm 11.19.1 ships fixed tar, so the governed 11.19.0 must still be
-    // listed and its next patch must not be (the fixed upgrade path exists). Moving to a fixed npm
-    // stays tracked in the cloud-compat baton alongside ip-address/undici. The rest of the range
-    // (10.x / 12.x clauses) describes versions we do not run and changes with every upstream
-    // release — see the 2026-09-23 note above metavulnerabilityRangeCovers.
-    //
-    // 2026-11-05:minimatch / glob 兩則之後 via 變成 tar + 26 個名字,range 變 `*`(沒有任何 npm release 帶修正版的
-    // minimatch / glob,所以「下一個 patch 不在範圍」這條在這個形狀下不可能成立)。只接受兩種形狀:
-    //   (A) 只經 tar:原本三件性質照驗;
-    //   (B) via 剛好等於 NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE,而且 via 的每個名字都在同一份報告裡(各自另有認列):
-    //       治理版仍被列為受影響;不再要求下一個 patch 不在範圍。多一條、少一條 via 都 fail closed。
-    //
-    // 2026-11-27(產品 canary workspace 以 0.1.0-beta.151 跑 setup:all,exit 1):「npm metavulnerability differs from the
-    // verified tar overlay closure(severity=moderate range=6.6.0-next.0 - 6.10.1 || 7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 ||
-    // >=9.0.0-pre.0 nodes=node_modules/npm effects=<none> via=@npmcli/arborist|…)」。不是新通報:同一天以治理版 npm 11.19.0
-    // 對 DS 與 workspace 已提交的鎖檔實跑,回的都是 (B);把鎖檔裡 npm 內建 tar 那一列(node_modules/npm/node_modules/tar)
-    // 從 7.5.19 改成修補層的 7.5.22 再跑,回的就逐字是上面那一筆。成因也實測過:修補層把 npm 內建的 tar 目錄整個換成
-    // 7.5.22 之後,在同一棵樹再跑一次一般的 `npm install`(例如手動升 DS 版本),npm 讀磁碟,把 7.5.22 寫回 package-lock.json
-    // —— 之後 audit 讀鎖檔就看不到受影響的 tar(GHSA-r292-9mhp-454m,<=7.5.20),npm 那筆少了 tar 這條 via,
-    // 嚴重度只剩 minimatch / glob 兩則的 moderate(GHSA-g3hv-75wg-m249、GHSA-3g3m-2fjr-6pw4),range 也不再是 `*`。
-    // 換 npm 版本解不了:那份 range 自己就列到 >=9.0.0-pre.0;npm 最新的 11.21.3 / 12.2.3(2026-11-18)仍宣告
-    // minimatch ^10.2.5、glob ^13.0.6,都在兩則的受影響範圍(修正只在 minimatch 11.0.1 / glob 14.0.2)。
-    // 曝險與 (B) 相同:磁碟上的 tar 本來就是修補層的 7.5.22(呼叫本檔之前 installedOverlayReceipt 已驗過),只是鎖檔也這樣寫了。
-    //   (C) 嚴重度剛好 moderate、via 剛好等於 (B) 拿掉 tar、via 的每個名字都在同一份報告裡(各自另有認列)、
-    //       同一份報告裡**沒有** tar 那筆(有 tar 卻不在 npm 的 via = 形狀自相矛盾)、治理版仍被列為受影響。
-    //       多一條 / 少一條 via、嚴重度不是 moderate、報告裡仍有 tar —— 一律 fail closed。
-    // 2026-12-01:(B) 的 via 隨 glob 兩則重算從 26 個名字縮成 14 個(見 NPM_METAVULNERABILITY_VIA_WITH_GLOB_CLOSURE 上方說明);
-    // (C) 照舊由 (B) 拿掉 tar 推導。本機以治理版 npm 對鎖檔實跑:原鎖檔 = (B)(high、`*`);把內建 tar 記成 7.5.22(另一變體
-    // 再加 brace-expansion 5.0.12)= (C)(moderate、`7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`)。
-    // 2026-12-02:GHSA-25mm(>=7.5.22 <8.0.0)發布後,同兩個變體再以治理版 npm 對鎖檔實跑:鎖檔記 7.5.22 的 tar(內建那份與
-    // 修補層那份)都落在 25mm 範圍,報告裡多了 tar 那筆(由 tar 分支逐則判),npm 這筆隨之回到
-    // high、via = (B) 的 14 個名字(含 tar)、range 仍是上面那串 —— 走 (B),不是 (C)。(C) 的條件一字不改:它描述的是
-    //「報告裡沒有 tar」那一種,只在 25mm 撤回或修補層換成範圍外版本時才會再出現。
-    // 2026-12-16(DS PR #199 run 49678596793 的 19 個 job 停在這一句:severity=high range=* … via=@npmcli/arborist|@npmcli/config|
-    // @npmcli/map-workspaces|@npmcli/metavuln-calculator|@sigstore/tuf|glob):GHSA-rfgr 之後 (B) / (C) 的 via 多一個 semver 根,由
-    // npmMetavulnerabilityViaWithBundledRoots 依同一份報告有沒有 semver 那筆推導(說明在該函式上方)。range 空字串 = npm 沒拿到 packument
-    //(例:快取目錄不可寫),每一筆的 range 都會是空字串、npm 內建樹的受影響名單也會被高估成 32 個(registry 不給版本清單時,
-    // metavuln-calculator 把每個相依 semver 的套件都當成受影響)—— 那是量具失效,不是新形狀:metavulnerabilityRangeCovers 對空字串照舊擋
-    //(npm audit range must be a non-empty string),不放寬;CI 的 closed 安裝每次是全新可寫快取,回的是 `*`。
-    // 2026-12-16(BL-582,治理版 npm 換 11.21.3):以 11.21.3、全新可寫快取、正式 argv 對新鎖檔實跑 = (B):high、range
-    // `7.21.0 - 8.5.4 || 8.19.0 - 8.19.2 || >=9.0.0-pre.0`、via = 上面 14 個名字(沒有 semver 那筆,semver 根自動退出);
-    // 證據檔 governance/planning/2026-12-16-semver-advisory-evidence.md「BL-582:換 npm 11.21.3 後的實跑形狀」。
-    // 「治理版仍被列為受影響」要問的是**實際裝上的那一版**(receipt 的 npmVersion;DS 是 11.21.3、消費端本版仍是 11.19.0),
-    // 不是本檔的現行常數(M37:常數只在只認一個 npm 時剛好等於裝上的版本)。
+    // 自己沒有通報,只因內建的套件受影響:經由的名字是上限的子集、各自在同一份報告裡(另外被判),裝上的那一版仍在範圍裡。
+    // 「裝上的那一版」= receipt 的 npmVersion(DS 與使用端可能不同版),不是本檔的現行常數。空字串 range = 量具失效,metavulnerabilityRangeCovers 擋。
     const governed = context.npmVersion
     invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(governed), `npm audit npm metavulnerability cannot be judged without the certified installed npm version(${shape})`)
-    const shared = finding.isDirect === true
-      && exactArray(finding.nodes, ['node_modules/npm'])
-      && exactArray(finding.effects, [])
-      && typeof finding.range === 'string'
-      && metavulnerabilityRangeCovers(finding.range, governed)
-    const common = shared && finding.severity === 'high'
-    const tarOnly = common
-      && exactArray(finding.via, ['tar'])
-      && !metavulnerabilityRangeCovers(finding.range, nextPatchVersion(governed))
-    const withGlobClosure = common
-      && sameNameSet(finding.via, npmMetavulnerabilityViaWithBundledRoots(findings))
-      && finding.via.every((entry) => Object.hasOwn(findings, entry))
-    const withGlobClosureLockedFixedTar = shared
-      && finding.severity === 'moderate'
-      && sameNameSet(finding.via, npmMetavulnerabilityViaWithBundledRoots(findings, { lockedFixedTar: true }))
-      && finding.via.every((entry) => Object.hasOwn(findings, entry))
-      && !Object.hasOwn(findings, 'tar')
+    const blocked = Array.isArray(finding.via) && finding.via.length > 0 && finding.via.every((via) => typeof via === 'string')
+      ? judgeNameVia(name, finding, findings, NPM_METAVULNERABILITY_VIA_CEILING.filter((entry) => ['semver', 'tar'].includes(entry) || Object.hasOwn(context.npmBundledFindings, entry)))
+      : ['malformed-via']
     invariant(
-      tarOnly || withGlobClosure || withGlobClosureLockedFixedTar,
-      `npm audit npm metavulnerability differs from the verified tar overlay closure(${shape})`,
+      finding.isDirect === true
+        && exactArray(finding.nodes, [NPM_RUNTIME_ROOT_NODE])
+        && exactArray(finding.effects, [])
+        && metavulnerabilityRangeCovers(finding.range, governed)
+        && blocked.length === 0
+        && severityExplainedByVia(finding, findings),
+      `npm audit npm metavulnerability differs from the verified tar overlay closure${blocked.length ? `:${blocked.join('; ')}` : ''}(${shape})`,
     )
     return
   }
   invariant(false, `npm audit contains an unremediated high/moderate finding:${name}(${shape})`)
+}
+
+/**
+ * 純函式(2026-12-16,說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):回傳整筆關在治理工具 npm 的樹裡的發現名稱。
+ * 一筆算在裡面 = 節點全部是 npm 內建樹(node_modules/npm/node_modules/…)或 aliasNodes(已驗的修補層別名,由呼叫端從安裝 receipt 推導);
+ * npm 本身那筆只准剛好 node_modules/npm、直接相依、effects 為空;其餘非直接相依(節點含修補層別名的除外,別名本身是直接 devDependency)。via 的通報物件必須是這個套件自己的,
+ * effects 與經由的名字都必須同樣在裡面(反覆剔除到穩定;一個出界,牽連到的全部出界)。形狀不完整的一律不算(fail closed)。
+ */
+export function governanceNpmRuntimeConfinedFindings(findings, { aliasNodes = [] } = {}) {
+  const runtimeNode = (node) => typeof node === 'string' && (node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/node_modules/`) || aliasNodes.includes(node))
+  const confined = new Set()
+  for (const [name, finding] of Object.entries(findings && typeof findings === 'object' ? findings : {})) {
+    if (!finding || typeof finding !== 'object' || finding.name !== name
+      || !Array.isArray(finding.nodes) || finding.nodes.length === 0 || !Array.isArray(finding.effects) || !Array.isArray(finding.via) || finding.via.length === 0) continue
+    if (!finding.via.every((via) => typeof via === 'string' || (via && typeof via === 'object' && via.name === name))) continue
+    const shaped = name === 'npm'
+      ? exactArray(finding.nodes, [NPM_RUNTIME_ROOT_NODE]) && finding.isDirect === true && finding.effects.length === 0
+      // 修補層別名(node_modules/npm-runtime-*-patch)是範本管的直接 devDependency,只有它在節點裡時才准 isDirect
+      : finding.nodes.every(runtimeNode) && (finding.isDirect === false || (finding.isDirect === true && finding.nodes.some((node) => aliasNodes.includes(node))))
+    if (shaped) confined.add(name)
+  }
+  for (let changed = true; changed;) {
+    changed = false
+    for (const name of [...confined]) {
+      const finding = findings[name]
+      const edges = [...finding.effects, ...finding.via.filter((via) => typeof via === 'string')]
+      if (edges.every((edge) => typeof edge === 'string' && confined.has(edge))) continue
+      confined.delete(name)
+      changed = true
+    }
+  }
+  return confined
 }
 
 export function evaluateVerifiedHighVulnerabilityAudit({
@@ -1149,11 +967,13 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   npmRuntime,
   installedOverlayReceipt,
   now = new Date(),
-  // 只給測試注入(例:暫填 user 原話、到期日相對於 now);正式呼叫端一律用預設的 TAR_ADVISORY_DISPOSITIONS、
-  // TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS 與 SEMVER_ADVISORY_DISPOSITIONS。
+  // 'fail'(預設,enforce)/ 'report'(消費端政策 enforce-consumer-release):沒過認列、整筆關在治理工具 npm 樹裡的發現改列進收據、不擋
+  untriagedRuntimeAdvisories = 'fail',
+  // 只給測試注入(例:暫填 user 原話、到期日相對於 now、重現「發版時還沒認列某一則」的舊版);正式呼叫端一律用預設值。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
   tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
   semverAdvisoryDispositions = SEMVER_ADVISORY_DISPOSITIONS,
+  npmBundledFindings = NPM_BUNDLED_TRIAGED_FINDINGS,
 } = {}) {
   invariant(now instanceof Date && !Number.isNaN(now.getTime()), 'npm audit evaluator needs a valid clock')
   const today = now.toISOString().slice(0, 10)
@@ -1209,19 +1029,70 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       && typeof report.metadata.vulnerabilities === 'object',
     'npm audit JSON schema is unsupported',
   )
-  const entries = Object.entries(report.vulnerabilities)
+  invariant(['fail', 'report'].includes(untriagedRuntimeAdvisories), `unsupported untriaged runtime advisory mode:${String(untriagedRuntimeAdvisories)}`)
+  // npm 那筆由其他筆推導,最後判:擋下時先指名真正有問題的那一筆
+  const entries = Object.entries(report.vulnerabilities).sort(([left], [right]) => Number(left === 'npm') - Number(right === 'npm'))
+  // 消費端政策(說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):只在裝上的 npm 是認證版時才分流;修補層別名節點由已驗的安裝 receipt 推導
+  //(推不出來 = 只認 npm 內建樹,範圍只會更窄)。
+  let confinedToRuntime = new Set()
+  if (untriagedRuntimeAdvisories === 'report' && npmVersion) {
+    let aliasNodes = []
+    try { aliasNodes = npmBundledSecurityOverlaySlots(installedOverlayReceipt).map((slot) => slot.aliasNode).filter(Boolean) } catch { aliasNodes = [] }
+    confinedToRuntime = governanceNpmRuntimeConfinedFindings(report.vulnerabilities, { aliasNodes })
+  }
+  const acceptedRiskRows = [...tarAdvisoryDispositions, ...Object.values(tarHistoricalAdvisoryDispositions || {}).flat(), ...semverAdvisoryDispositions]
+    .filter((entry) => entry?.disposition === 'accepted-risk')
+  // user 同意過、已到期的那幾則照擋(user 2026-12-16「到期前沒換好，檢查會自動擋」):消費端政策也不改這一條。
+  const carriesExpiredAcceptance = (finding) => finding.via.some((via) => via && typeof via === 'object'
+    && acceptedRiskRows.some((entry) => entry.url === via.url && /^\d{4}-\d{2}-\d{2}$/.test(entry.expiresOn || '') && today > entry.expiresOn))
   const counted = { critical: 0, high: 0, moderate: 0 }
   const remediated = []
+  const untriaged = []
+  const failures = []
   for (const [name, finding] of entries) {
-    if (finding?.severity === 'critical') {
+    if (isCriticalAuditFinding(finding)) {
       counted.critical += 1
-      invariant(false, `npm audit contains an unremediated critical finding:${name}`)
+      // 帶著報告往外丟:setup-governance.mjs 拿它替產品自己的相依寫出修法指令
+      throw Object.assign(new Error(`GOV-DEPENDENCY-BOOTSTRAP-001:npm audit contains an unremediated critical finding:${name}`), { auditReport: report })
     }
     if (finding?.severity === 'high') counted.high += 1
     else if (finding?.severity === 'moderate') counted.moderate += 1
     else continue
-    assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions })
-    remediated.push(name)
+    try {
+      assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions, npmBundledFindings })
+      remediated.push(name)
+    } catch (error) {
+      if (untriagedRuntimeAdvisories !== 'report' || !confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
+      failures.push({ name, finding, error })
+    }
+  }
+  // 只有「本版沒認列的新一則」才提醒(user 12-16 採甲的範圍):同一筆裡只要有一則已認列的通報被改了嚴重度或範圍
+  //(user 原句「嚴重度或範圍改變…都照擋」)照擋。自己沒有新一則的(npm 那筆、夾在中間的內建套件)只是被經由的那幾筆牽連:
+  // 沿經由一路找得到新一則才跟著提醒;找不到(形狀變了)照擋。npm 自己帶的通報不算新一則來源,照擋。
+  const triagedRows = releaseTriagedAdvisoryRows({ tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, semverAdvisoryDispositions, npmBundledFindings })
+  const advisoryClasses = (finding) => finding.via.filter((via) => via && typeof via === 'object').map((via) => classifyAdvisoryAgainstRelease(via, triagedRows))
+  const recordUntriaged = ({ name, finding, error }) => untriaged.push(Object.freeze({
+    name,
+    severity: finding.severity,
+    advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    // 理由照原樣、不截斷(2026-12-16):裡面是逐則的「為什麼沒過」(not-in-allowlist:<網址> …),提醒要讓使用端看到每一則沒認列的;
+    // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
+    reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
+  }))
+  const viaNames = ({ finding }) => finding.via.filter((via) => typeof via === 'string')
+  const reportable = new Set()
+  const derived = []
+  for (const failure of failures) {
+    const classes = advisoryClasses(failure.finding)
+    if (classes.includes('changed')) throw failure.error
+    if (failure.name !== 'npm' && classes.includes('new')) reportable.add(failure.name)
+    else derived.push(failure)
+  }
+  // 從新一則往外連到穩定(npm 內建樹的經由有環)。經由的名字都在報告裡、都關在 npm 樹裡(confinedToRuntime),沒過認列的也都在 failures 裡逐筆判
+  while (derived.some((item) => !reportable.has(item.name) && viaNames(item).some((name) => reportable.has(name)) && Boolean(reportable.add(item.name))));
+  for (const failure of failures) {
+    if (!reportable.has(failure.name)) throw failure.error
+    recordUntriaged(failure)
   }
   invariant(
     report.metadata.vulnerabilities.critical === counted.critical
@@ -1237,7 +1108,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   return Object.freeze({
     schemaVersion: 1,
     kind: 'verified-high-vulnerability-audit-receipt',
-    status: 'passed',
+    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : 'passed',
+    untriagedRuntimeFindings: Object.freeze(untriaged.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))),
     rawAuditSha256: createHash('sha256').update(rawBytes).digest('hex'),
     runtimeOverlayIdentity: npmRuntime.securityOverlay.identityDigest,
     runtimeOverlayTreeDigest: npmRuntime.securityOverlay.treeDigest,
@@ -1245,8 +1117,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     installedAuditClosureDigest: installedOverlayReceipt.auditClosureDigest,
     remediatedFindings: Object.freeze(remediated.sort()),
     effectiveCritical: 0,
-    effectiveHigh: 0,
-    effectiveModerate: 0,
+    effectiveHigh: untriaged.filter((item) => item.severity === 'high').length,
+    effectiveModerate: untriaged.filter((item) => item.severity === 'moderate').length,
   })
 }
 
@@ -1323,6 +1195,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
   sleep = sleepSync,
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
+  untriagedRuntimeAdvisories = 'fail',
 } = {}) {
   const trustArgs = verifiedNodeTrustArgs()
   const trustArgCount = trustArgs.length
@@ -1353,6 +1226,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
         exitStatus: result.status,
         npmRuntime,
         installedOverlayReceipt,
+        untriagedRuntimeAdvisories,
       })
     } catch (error) {
       if (!isTransientAdvisoryEndpointFailure(error)) throw error
@@ -1574,6 +1448,90 @@ export async function verifyLockRegistrySignatures({
 // 前面幾條是純資料比對,在本行程做;sigstore 那一步在子行程用已驗證的 npm runtime 內附的 sigstore 跑,環境用隔離的那一份。
 const NPM_ATTESTATIONS_PATH_PREFIX = '/-/npm/v1/attestations/'
 
+// ── 簽章證明端點回了快取的非 JSON(BL-485,0.1.0-beta.168)──
+// 2026-12-13 消費端回報:台灣網路跑全新專案的 setup:all,npm audit signatures 停在
+// 「invalid json response body at https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 reason: Unexpected token 'O', "OK" is not valid JSON」。
+// 163 session 同一台機器重讀:HTTP 200 text/plain 4 bytes「OK」、cf-ray …-TPE、cf-cache-status HIT、一年期快取 —— 壞的是 npm 那家 CDN
+// 在這個網路節點的快取,不是套件(同一版在別的節點回 14KB JSON)。要保證的仍是「每個帶來源證明的套件都驗過」,所以不跳過(fail closed);
+// DS 能做的是說清楚壞在哪一層、能做什麼:npm 的失敗訊息指到某個 attestations 網址讀不成 JSON 時,DS 自己再讀一次那個網址,
+// 把狀態碼、內容型別、大小與開頭、cf-ray(節點)、cf-cache-status、age 印出來,歸成具名的儀器失效 NPM_ATTESTATION_NON_JSON_RULE。
+// 鏡像沒轉送公鑰、DS 自己讀來源證明的那條路(verifyLockRegistryAttestations)同一支判定(attestationResponseDiagnosis)。
+// 不鎖 esbuild:為了單一 CDN 節點的快取去改所有消費端的依賴不通用,下一個被快取壞的版本照樣卡。
+export const NPM_ATTESTATION_NON_JSON_RULE = 'GOV-NPM-REGISTRY-003'
+const NPM_INVALID_JSON_ATTESTATION = /invalid json response body at (\S+?\/-\/npm\/v1\/attestations\/\S+?)(?=\s|$)/
+
+/** npm 的錯誤輸出裡「讀不成 JSON」的 attestations 網址;沒有 → null。 */
+export function attestationUrlFromNpmError(text) {
+  return NPM_INVALID_JSON_ATTESTATION.exec(String(text ?? ''))?.[1] ?? null
+}
+
+/**
+ * 純函式:attestations 端點的一份回應 → 讀得成 JSON 就 null;讀不成 → 具名的儀器失效訊息(狀態碼、內容型別、大小與開頭、
+ * cf-ray 與節點、cf-cache-status、age,以及可做的事)。headers 是 Node 的小寫鍵。
+ */
+export function attestationResponseDiagnosis({ url, status, headers = {}, body }) {
+  const bytes = Buffer.isBuffer(body) ? body : Buffer.from(String(body ?? ''), 'utf8')
+  try { JSON.parse(bytes.toString('utf8')); return null } catch { /* 下面說明 */ }
+  const header = (name) => {
+    const value = headers?.[name]
+    return Array.isArray(value) ? value.join(', ') : value === undefined || value === null || value === '' ? '(none)' : String(value)
+  }
+  const ray = header('cf-ray')
+  const pop = /-([A-Z]{3})$/.exec(ray)?.[1] ?? null
+  const preview = JSON.stringify(bytes.subarray(0, 40).toString('utf8'))
+  return `${NPM_ATTESTATION_NON_JSON_RULE}: instrument failure, not a broken package — the provenance endpoint ${url} answered`
+    + ` this network's CDN node with a response that is not JSON: HTTP ${status}, content-type ${header('content-type')},`
+    + ` ${bytes.length} bytes starting ${preview}, cf-ray ${ray}${pop ? ` (node ${pop})` : ''}, cf-cache-status ${header('cf-cache-status')},`
+    + ` age ${header('age')}. Signature and provenance verification are never skipped. What you can do: run setup again from another`
+    + ' network (it reaches another CDN node), or wait until npm purges this cached response.'
+}
+
+/**
+ * npm audit signatures 失敗之後:輸出指到某個 attestations 網址讀不成 JSON → 再讀一次那個網址並判定(attestationResponseDiagnosis)。
+ * 回具名訊息;輸出不是這一種、或這次重讀回的是 JSON → null(照 npm 原文);重讀本身失敗 → 說明重讀失敗的訊息(不猜原因)。
+ * authorization 只在網址落在設定的鏡像底下時送(同 verifiedRegistryRequest 的規則:憑證只送往鏡像本身)。
+ */
+export async function diagnoseNpmAttestationFailure(npmOutput, {
+  request = verifiedRegistryRequest,
+  environment = process.env,
+  registryPolicy = null,
+  authorization = null,
+} = {}) {
+  const url = attestationUrlFromNpmError(npmOutput)
+  if (!url) return null
+  const underMirror = Boolean(registryPolicy?.mirror && url.startsWith(registryPolicy.registry))
+  let response
+  try {
+    response = await request(url, {
+      label: 'attestations endpoint re-read',
+      accept: 'application/json',
+      allowStatuses: Array.from({ length: 500 }, (_, index) => index + 100),
+      authorization: underMirror ? authorization : null,
+      environment,
+      registryPolicy: underMirror ? registryPolicy : null,
+    })
+  } catch (error) {
+    return `${NPM_ATTESTATION_NON_JSON_RULE}: npm could not read ${url} as JSON, and re-reading it to see which layer failed also failed`
+      + ` (${String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 200)}); verification is not skipped`
+  }
+  return attestationResponseDiagnosis({ url, status: response.status, headers: response.headers, body: response.body })
+}
+
+/**
+ * 跑一次 npm audit signatures(run(onResult) = 呼叫端那一支 runClosedBootstrapStep,要帶 captureStderr 與 onResult);
+ * 失敗時照 diagnoseNpmAttestationFailure 換成具名訊息,其餘照原錯誤丟。
+ */
+export async function runSignatureAuditWithDiagnosis(run, options = {}) {
+  let last = null
+  try {
+    return run((result) => { last = result })
+  } catch (error) {
+    const diagnosis = await diagnoseNpmAttestationFailure(`${last?.stderr ?? ''}\n${last?.stdout ?? ''}`, options)
+    if (!diagnosis) throw error
+    throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
+  }
+}
+
 export function npmPackagePurl(name, version) {
   // npm-package-arg toPurl:scope 開頭的 @ 編成 %40
   return `pkg:npm/${String(name).replace(/^@/, '%40')}@${version}`
@@ -1684,10 +1642,14 @@ export async function verifyLockRegistryAttestations({
       if (source === 'official' && policy.registry === GOVERNANCE_DEPENDENCY_REGISTRY) break
       try {
         const response = await request(url, { label: `${item.name}@${item.version} attestations (${source})`, accept: 'application/json', authorization: auth, environment, registryPolicy: source === 'mirror' ? policy : null })
+        // 讀不成 JSON → 具名的儀器失效(BL-485:CDN 節點快取了非 JSON),換下一個來源;都不通時訊息照實列出
+        const diagnosis = attestationResponseDiagnosis({ url, status: response.status, headers: response.headers, body: response.body })
+        if (diagnosis) throw new Error(diagnosis)
         body = JSON.parse(response.body.toString('utf8'))
         break
       } catch (error) {
-        tried.push(`${source} ${url}: ${String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '').slice(0, 160)}`)
+        const message = String(error?.message || error).replace(/^GOV-NPM-RUNTIME-001:/, '')
+        tried.push(`${source} ${url}: ${message.startsWith(NPM_ATTESTATION_NON_JSON_RULE) ? message : message.slice(0, 160)}`)
       }
     }
     if (!body) {
@@ -1759,13 +1721,17 @@ export async function runPolicyRegistrySignatureAudit({
   allowClosedNetworkSkips = false,
 }) {
   const step = { root, environment, runner, errorPrefix, ...(timeoutMs === undefined ? {} : { timeoutMs }) }
+  // 預設那一支失敗時照 runSignatureAuditWithDiagnosis 換成具名訊息(BL-485);呼叫端自己給的照它的
   const runNpm = runSignatureAudit
-    ?? ((registry) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), step))
+    ?? ((registry) => runSignatureAuditWithDiagnosis(
+      (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), { ...step, captureStderr: true, onResult }),
+      { environment: baseEnvironment, registryPolicy, authorization: registryCredential?.header ?? null },
+    ))
   // 直連官方也能宣告封閉網路(BL-516):政策是 mirror:false + closedNetwork:true,要先於「沒有鏡像 → npm audit signatures」那條分出來 ——
   // npm audit signatures 一律先取 Sigstore 信任根,只開 npm 的環境必失敗。
   const closedNetwork = Boolean(allowClosedNetworkSkips && registryPolicy.closedNetwork)
   if (!registryPolicy.mirror && !closedNetwork) {
-    return { source: 'official', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+    return { source: 'official', mode: 'npm-audit-signatures', result: await runNpm(registryPolicy.registry) }
   }
   const authorization = registryCredential?.header ?? null
   const mirrorKeys = await readKeys(registryPolicy.registry, {
@@ -1809,7 +1775,7 @@ export async function runPolicyRegistrySignatureAudit({
     })
   }
   if (mirrorKeys.ok) {
-    return { source: 'mirror', mode: 'npm-audit-signatures', result: runNpm(registryPolicy.registry) }
+    return { source: 'mirror', mode: 'npm-audit-signatures', result: await runNpm(registryPolicy.registry) }
   }
   report(`ℹ️  GOV-NPM-REGISTRY-002:鏡像沒有轉送 ${NPM_REGISTRY_KEYS_PATH}(${redactNpmRegistryCredential(mirrorKeys.reason, registryCredential)});改直連官方只讀公鑰`)
   const officialKeys = await readKeys(GOVERNANCE_DEPENDENCY_REGISTRY, { environment: baseEnvironment })
@@ -1966,9 +1932,11 @@ export async function runVerifiedGovernanceDependencyBootstrap({
             installedOverlayReceipt,
             errorPrefix,
             registry,
+            untriagedRuntimeAdvisories: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? 'report' : 'fail',
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
+        for (const line of consumerReleaseAdvisoryNotice(auditReceipt)) report(line)
       } else if (index === 1 && (registryPolicy.mirror || registryPolicy.closedNetwork)) {
         // 直連官方的封閉網路宣告(BL-516)也走這條:runPolicyRegistrySignatureAudit 封閉網路分支(不跑要 Sigstore 的 npm audit signatures)
         signatureReceipt = await runPolicyRegistrySignatureAudit({
@@ -1988,6 +1956,12 @@ export async function runVerifiedGovernanceDependencyBootstrap({
         // npm ci:暫時性網路錯誤重試(BL-121;判法見 isTransientInstallFailure)
         runClosedInstallStepWithTransientRetry(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
         installedOverlayReceipt = npmRuntime.applyInstalledSecurityOverlay(root)
+      } else if (index === 1) {
+        // 官方 registry 的 npm audit signatures:失敗時讀回 attestations 端點、換成具名訊息(BL-485);照舊不跳過
+        await runSignatureAuditWithDiagnosis(
+          (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix, captureStderr: true, onResult }),
+          { environment: baseEnvironment },
+        )
       } else {
         runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix })
       }

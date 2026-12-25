@@ -9,6 +9,14 @@
   html, body { margin: 0; background: #fff; font-family: sans-serif; }
   #field { position: absolute; left: 100px; top: 100px; width: 400px; height: 60px; box-sizing: border-box; padding: 0 12px;
            font-size: 36px; color: #000; caret-color: #000; border: 2px solid #999; outline: none; background: #fff; }
+  /* an email input: its caret position cannot be read (selectionStart is null), capture.cjs restarts the blink on the
+     press and the key that moves it (take_self_clocked.cjs ArrowLeft) */
+  #email { position: absolute; left: 860px; top: 100px; width: 400px; height: 60px; box-sizing: border-box; padding: 0 12px;
+           font-size: 36px; color: #000; caret-color: #000; border: 2px solid #999; outline: none; background: #fff; }
+  /* the take selects all in it (no caret while a range is selected, capture.cjs caretHost): the highlight is not drawn,
+     so the frames there change only with the caret and filmcheck cadence keeps judging the caret alone (a highlight
+     going on and off in the caret's cells would add a flip pair of another size to its blink) */
+  #email::selection { background-color: transparent; color: #000; }
   #css-spin { position: absolute; left: 600px; top: 100px; width: 44px; height: 44px; border: 8px solid #ddd; border-top-color: #111;
               border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -34,6 +42,7 @@
 </head>
 <body>
 <input id="field" value="" aria-label="field">
+<input id="email" type="email" value="team@acme.io" aria-label="email">
 <div id="css-spin"></div>
 <svg id="smil-spin" width="60" height="60" viewBox="0 0 60 60">
   <circle cx="30" cy="30" r="22" fill="none" stroke="#ddd" stroke-width="8"/>

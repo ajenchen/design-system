@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」 sha:9be604612254
+// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」
+// @implements packages/design-system/ds-canonical/references/composition-fidelity.md#層 3 用法 「一組可執行的對照都沒有或標記寫壞 → exit 2」
 /**
  * composition-fidelity-visual-diff.mjs
  *
@@ -34,7 +35,7 @@
  *   2 — setup error (missing tool / story / baseline marker);含「story 沒量到」(儀器失效:openStory 等不到渲染完成、
  *       Storybook 錯誤頁、缺檔 404)—— 那不是產品差異,不得拿錯誤頁的截圖去比 pixel / DOM
  */
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
 import { existsSync, readFileSync, statSync, writeFileSync, readdirSync } from 'node:fs'
@@ -116,7 +117,7 @@ if (args.selftest) {
 
 // v2 (2026-05-27 M31 synthesis Step 5):G1-G5 fixes + 2 enhancements
 // G1 hardcoded id → parse storybook-static/index.json 動態 derive
-// G2 no CI gate → consumed by .github/workflows/composition-fidelity.yml
+// G2 no CI gate → 每個 PR 都跑:.github/workflows/ci.yml「Composition fidelity」,失敗時上傳兩邊的圖與差異圖
 // G3 only scan App.tsx → glob *.stories.tsx + *.tsx for @story-baseline
 // G4 0.5% pixel threshold too lax → per-mapping @composition-fidelity-threshold: override
 // G5 no viewport/theme/density normalize → force common before screenshot
@@ -353,6 +354,7 @@ function safeName(s) { return s.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 180) }
 // 整個 run 共用一個 page:沙箱的 Chromium 一律 --single-process,同一個 browser 上「關掉 page 再開下一個」會連 browser 一起帶走
 // (lib/launch-browser.mjs 檔頭)。原本每個 mapping 開關一次 page,第二個 mapping 起就會崩。換 story 靠 goto(文件全新)隔離。
 const page = await browser.newPage({ viewport: { width: VIEWPORT_W, height: VIEWPORT_H }, deviceScaleFactor: 1 })
+await installPendingTimerLedger(page, { currentDocument: true })
 await normalizePage(page)
 const storyUrl = (base, id) => `${base}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${FORCE_THEME};density:${FORCE_DENSITY}`
 for (const m of identityMappings) {
@@ -374,7 +376,7 @@ for (const m of identityMappings) {
           document.body.appendChild(mask)
         })
       }, sel)
-      await p.waitForTimeout(100) // 等剛插入的遮罩 div 畫上去再截圖
+      await untilSettled(p) // 等剛插入的遮罩 div 畫上去再截圖
     }
     return await p.screenshot({ fullPage: false })
   }

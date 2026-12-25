@@ -8,7 +8,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_HOOK="$SCRIPT_DIR/../lib/_tab_lg_chrome_header_equal.sh"
 LOG_FIRE_SH="$SCRIPT_DIR/../_log-fire.sh"
-TMPROOT=$(mktemp -d)
+TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMPROOT:-}" ] && [ -d "$TMPROOT" ] || { echo "❌ mktemp -d failed(TMPROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMPROOT"' EXIT
 
@@ -98,9 +98,10 @@ run_hook() {
   case "$trust_mode" in
     yes)
       if [ "$state_kind" = "text" ]; then
-        payload=$(jq -n \
-          --arg fp "$file_path" --arg tool "$tool" --arg sp "$state_path" --arg content "$proposed_content" \
-          '{tool_name:$tool,tool_input:{file_path:$fp,new_string:"raw-partial-must-not-win",governance_write_state:{schemaVersion:1,path:$sp,kind:"text",content:$content}}}')
+        # 內容走 stdin:單一參數上限 128 KiB,27b 的長檔放不進 --arg
+        payload=$(printf '%s' "$proposed_content" | jq -Rs \
+          --arg fp "$file_path" --arg tool "$tool" --arg sp "$state_path" \
+          '{tool_name:$tool,tool_input:{file_path:$fp,new_string:"raw-partial-must-not-win",governance_write_state:{schemaVersion:1,path:$sp,kind:"text",content:.}}}')
       else
         payload=$(jq -n \
           --arg fp "$file_path" --arg tool "$tool" --arg sp "$state_path" --arg kind "$state_kind" \
@@ -121,8 +122,8 @@ run_hook() {
       ;;
   esac
 
-  STDOUT_FILE=$(mktemp)
-  STDERR_FILE=$(mktemp)
+  STDOUT_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   if [ "$trust_mode" = "none" ]; then
     printf '%s' "$payload" \
@@ -295,6 +296,11 @@ ALIAS_TAB=$(printf '%s\n' \
 printf '%s\n' "$ALIAS_TAB" >"$TABS_CSS"
 run_hook "$TABS_CSS" Edit "$TMPROOT" yes "$TABS_REL" "$ALIAS_TAB"
 expect_pass_silent "27. 分頁 lg 寫成 var(--chrome-header-height) 一行 → 安靜(相等由構造保證)"
+# 27b:那一行在前面、後面還有 20 萬字(改前 `printf | grep -q` 提早關管線,被讀成不是這個寫法 → 誤報 integrity failure)
+LONG_TAB="$ALIAS_TAB
+$(awk 'BEGIN { for (i = 1; i <= 7000; i++) print ".tab-fixture-" i " { color: inherit; }" }')"
+run_hook "$TABS_CSS" Edit "$TMPROOT" yes "$TABS_REL" "$LONG_TAB"
+expect_pass_silent "27b. 同一個寫法、後面還有 20 萬字 → 一樣安靜"
 run_hook "$UISIZE_CSS" Edit "$TMPROOT" yes "$UISIZE_REL" "$(chrome_content 3 4 3)"
 expect_pass_silent "28. alias 寫法下改標頭高的值 → 分頁 lg 自動跟著,安靜"
 run_hook "$TABS_CSS" Edit "$TMPROOT" yes "$TABS_REL" "${ALIAS_TAB/var(--chrome-header-height)/var(--field-height-lg)}"

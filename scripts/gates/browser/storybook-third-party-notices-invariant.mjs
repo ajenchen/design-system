@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/third-party-licenses.md#規則 「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」 sha:2b9d4b230cfd
+// @implements packages/design-system/ds-canonical/references/third-party-licenses.md#規則 「打包了哪個第三方套件的程式,就要隨產物附上那個套件的授權聲明」
 /**
  * @gate-contract
  *   保證: 對外散布的 Storybook 建置(storybook-static)打包進去的每一個第三方套件與字型,THIRD_PARTY_NOTICES.txt 都有它的一節,
- *         而且附了授權全文:
+ *         而且授權屬於已有核對方式的表示式(其他先確認散布權利與額外義務)，並附了授權全文:
  *         · 套件:名稱、版本、授權(= 已安裝套件 package.json 的 license)、在建置裡的檔(JS、CSS、其他資產),
  *           已安裝套件根目錄的授權檔(LICENSE / LICENCE / COPYING…)與 NOTICE 檔逐字全文;套件沒附授權檔的,
  *           要有 licenses/index.json 登記的上游同版 git tag 授權檔全文,沒有同版的就要有 package.json 授權欄的 SPDX 標準全文
@@ -49,6 +49,7 @@
  * 用法:node scripts/gates/browser/storybook-third-party-notices-invariant.mjs [--static=<dir>] [--selftest]
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
@@ -56,6 +57,7 @@ import { fileURLToPath } from 'node:url'
 import { brotliDecompressSync, inflateSync } from 'node:zlib'
 import { INSTRUMENT_FAIL_MARKER, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** 與 packages/storybook-config/addons/third-party-notices/plugin.ts 同名常數必須同值。 */
@@ -65,8 +67,8 @@ const MANAGER_FILES = 'Storybook manager UI (sb-manager/, sb-addons/)'
 const PLUGIN_SOURCES = ['packages/storybook-config/addons/third-party-notices', 'packages/storybook-config/addons-preset.ts', '.storybook/main.ts']
 /** 外掛與本閘共用的授權全文資料(只有資料,沒有程式)。 */
 const LICENSE_DATA_DIR = 'packages/storybook-config/addons/third-party-notices/licenses'
-/** 專案原始碼裡照抄 / 改寫的第三方程式的聲明檔:在的話必須逐字併進聲明檔(DS 的 .storybook/main.ts 經 extraNotices 交給外掛)。 */
-const PROJECT_NOTICES = ['packages/design-system/THIRD_PARTY_NOTICES.md']
+const CONFIG_NOTICE = 'packages/storybook-config/THIRD_PARTY_NOTICES.md'
+const PROJECT_NOTICES = ['packages/design-system/THIRD_PARTY_NOTICES.md', CONFIG_NOTICE]
 /** 管理介面與 Storybook 自己複製的檔(Storybook 另外建、不經 Vite)。 */
 const NON_PREVIEW_DIRS = /^sb-(?:manager|addons|common-assets)\//
 const MANAGER_DIRS = /^sb-(?:manager|addons)\//
@@ -76,7 +78,7 @@ const TAILWIND_BANNER = /\/\*! tailwindcss v/
 const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i
 /** 授權檔 / NOTICE 檔:套件根目錄的檔名(本閘自己的認法,不讀外掛的)。 */
 const LICENSE_NAME = /^(?:licen[cs]e|copying)(?:[.\-_].*)?$/i
-const NOTICE_NAME = /^notice(?:[.\-_].*)?$/i
+const NOTICE_NAME = /^(?:notice|third[._ -]?party[._ -]?notices?)(?:[.\-_].*)?$/i
 /** 聲明檔不得宣稱「沒列的都是作者自己的」(做法只能保證列到的,證明不了沒列到的)。 */
 const OWN_CODE_CLAIM = /not listed here is (?:the )?[^\n]*\bown\b/i
 /** 沒有實體路徑的注入程式 → 出那段程式的套件。 */
@@ -181,7 +183,7 @@ export function classifyModule(id) {
  * @returns {{ spec: string, plugin: boolean }[]}
  */
 export function cssImportsOf(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const text = maskComments(css, { kind: 'css' })
   return [
     ...[...text.matchAll(/@import\s+(?:url\(\s*)?(["'])([^"']+)\1/g)].map((m) => ({ spec: m[2], plugin: false })),
     ...[...text.matchAll(/@plugin\s+(["'])([^"']+)\1/g)].map((m) => ({ spec: m[2], plugin: true })),
@@ -216,7 +218,7 @@ const PACKAGE_KEY = /^\S+ \S+$/
 const hasBlock = (body, key, label, text) => {
   const header = `----- ${key}: ${label} -----\n`
   const at = body.indexOf(header)
-  return at >= 0 && body.slice(at + header.length).startsWith(normalize(text))
+  return text.trim().length > 0 && at >= 0 && body.slice(at + header.length).startsWith(normalize(text))
 }
 
 /** 那一節的 Copyright 行(第一行 `Copyright: …`,後續縮排續行)。 */
@@ -238,12 +240,12 @@ const copyrightsOf = (body) => {
  * @param {(dir: string) => { name: string, version: string, license: string, author: string|null, licenseFiles: {file: string, text: string}[], noticeFiles: {file: string, text: string}[] }} installed
  *        讀已安裝套件(dir 相對專案根目錄);讀不到要丟 InstrumentError
  * @param {(name: string) => string|null} resolveOwner 注入程式與 Tailwind 的主人裝在哪(相對專案根目錄)
- * @param {{ cssPackagesOf?: (path: string) => string[], licenseData?: { upstream: Map<string, {text: string, source: string}>, spdx: Map<string, {text: string, source: string}> } }} [deps]
+ * @param {{ cssPackagesOf?: (path: string) => string[], licenseData?: { noticeLicenses: Set<string>, upstream: Map<string, {text: string, source: string}>, spdx: Map<string, {text: string, source: string}> } }} [deps]
  *        cssPackagesOf:專案自己的 CSS 檔 → 沿 @import / @plugin 找到的第三方套件資料夾(找不到要丟 InstrumentError);licenseData:授權全文備援
  * @returns {{ problems: string[], expected: Map<string, { files: Set<string>, info: object }>, noLicenseFile: string[] }}
  */
 export function judgePackages(inventory, notices, build, installed, resolveOwner, deps = {}) {
-  const { cssPackagesOf = () => [], licenseData = { upstream: new Map(), spdx: new Map() } } = deps
+  const { cssPackagesOf = () => [], licenseData = loadLicenseData(ROOT) } = deps
   const problems = []
   const byDir = new Map()
   const add = (dir, file) => { const set = byDir.get(dir) ?? new Set(); set.add(file); byDir.set(dir, set) }
@@ -261,7 +263,15 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
     // CSS 不論在專案裡或 node_modules 裡,都再沿 @import 找被內嵌進來的套件
     if (css && (owner.kind === 'package' || owner.kind === 'first-party')) for (const dir of cssPackagesOf(id.replace(/^\0+/, '').replace(/[?#].*$/, ''))) add(dir, file)
   }
-  for (const [file, ids] of Object.entries(inventory.chunks)) for (const id of ids) place(id, file)
+  const embedded = licenseData.prebundled
+  const embeddedDirs = new Set()
+  for (const [file, ids] of Object.entries(inventory.chunks)) for (const id of ids) {
+    place(id, file)
+    if (embedded) {
+      const path = id.replace(/^\0+/, '').replace(/[?#].*$/, '')
+      if (path.endsWith('/' + embedded.module)) embeddedDirs.add(path.slice(0, -(embedded.module.length + 1)))
+    }
+  }
   for (const [file, ids] of Object.entries(inventory.css ?? {})) for (const id of ids) place(id, file, { css: true })
   for (const file of build.tailwindCss ?? []) add(ownerDir('tailwindcss', `${file}(帶 tailwindcss 檔頭)`), file)
   for (const [file, originals] of Object.entries(inventory.assets ?? {})) {
@@ -280,7 +290,15 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
   for (const [dir, files] of byDir) {
     const info = installed(dir)
     const key = `${info.name} ${info.version}`
+    // 逐安裝目錄查，避免同名同版的另一份相依帶不同授權，合併成一節後隱沒。
+    if (!licenseData.noticeLicenses.has(info.license) && !(info.name === 'axe-core' && info.license === 'MPL-2.0')) {
+      problems.push(`${key}:授權「${info.license}」超出已能核對的散布義務範圍(${[...files][0]})，先查散布權與額外義務或替換相依`)
+    }
     const entry = expected.get(key) ?? { files: new Set(), info }
+    // 同一輸出檔可能打包多個版本。先核對這個安裝目錄，再按名稱和版本彙整。
+    if (embeddedDirs.has(dir) && info.name === embedded?.name && info.version === embedded.version) {
+      entry.prebundled = embedded
+    }
     for (const f of files) entry.files.add(f)
     expected.set(key, entry)
   }
@@ -295,6 +313,11 @@ export function judgePackages(inventory, notices, build, installed, resolveOwner
     const section = sections.get(key)
     if (!section) { problems.push(`${key}:打包進去了(${[...files].sort().slice(0, 3).join(', ')}${files.size > 3 ? ' …' : ''}),${THIRD_PARTY_NOTICES_FILE} 卻沒有這一節`); continue }
     if (section.license !== info.license) problems.push(`${key}:聲明檔寫授權「${section.license}」,已安裝套件的 package.json 是「${info.license}」`)
+    const supplement = expected.get(key).prebundled
+    if (supplement && (createHash('sha256').update(supplement.text).digest('hex') !== supplement.noticeSha256 ||
+        !hasBlock(section.body, key, basename(supplement.file), supplement.text))) {
+      problems.push(`${key}:預先打包的內含模組聲明缺漏或遭變更`)
+    }
     // MANAGER_FILES 本身含「, 」,先整段認出來再切
     const listedFiles = new Set(section.files.replace(MANAGER_FILES, '').split(', ').filter(Boolean))
     if (section.files.includes(MANAGER_FILES)) listedFiles.add(MANAGER_FILES)
@@ -424,7 +447,7 @@ export function judgeFonts(fonts, notices, spdx) {
 }
 
 /**
- * 純函式:專案聲明與整份聲明檔的措辭。
+ * 專案聲明與整份聲明檔的措辭。圖示另比對本機鎖定套件。
  * @param {{ path: string, text: string }[]} projectNotices 存在的專案聲明檔
  * @param {string|null} notices 聲明檔全文
  */
@@ -436,6 +459,21 @@ export function judgeProjectNotices(projectNotices, notices) {
   }
   const text = normalize(notices)
   for (const { path, text: notice } of projectNotices) {
+    if (path === CONFIG_NOTICE) {
+      const { name, version, license, licenseFiles } = installedPackage(ROOT)('node_modules/@storybook/icons')
+      const key = `${name} ${version}`
+      const full = normalize(licenseFiles.find((f) => f.file === 'LICENSE.md')?.text ?? '')
+      const source = normalize(notice)
+      if (!full.trim() || !source.includes(`\n## ${key} (${license})\n`) || !source.endsWith(full)) {
+        problems.push(`${path}:圖示來源或授權全文不符 ${key}`)
+        continue
+      }
+      const section = parseNotices(text).get(key)
+      const underPackage = section?.license === license && hasBlock(section.body, key, 'LICENSE.md', full)
+      const expected = underPackage ? source.slice(0, -full.length) + `See the ${key} LICENSE.md section in this file.\n` : source
+      if (!text.includes(expected) || text.split(full).length !== 2) problems.push(`${path}:圖示聲明缺漏、重複或不完整`)
+      continue
+    }
     if (!text.includes(normalize(notice))) problems.push(`${path}:專案原始碼裡改寫的第三方程式的聲明沒有逐字併進 ${THIRD_PARTY_NOTICES_FILE}(DS 的 .storybook/main.ts 要經 extraNotices 交給外掛)`)
   }
   const claim = OWN_CODE_CLAIM.exec(text)
@@ -557,6 +595,19 @@ export function cssPackagesFrom(root) {
   return (path) => [...new Set(walk(resolve(root, path), new Set()))]
 }
 
+export function judgePrebundledManager(runtime, notices, manager) {
+  if (!manager || createHash('sha256').update(runtime).digest('hex') !== manager.sha256) {
+    return ['sb-manager/globals-runtime.js 與已核對版本不符']
+  }
+  const key = `storybook ${manager.version}`
+  const body = parseNotices(notices ?? '').get(key)?.body ?? ''
+  if (createHash('sha256').update(manager.text).digest('hex') !== manager.noticeSha256 ||
+      !hasBlock(body, key, basename(manager.file), manager.text)) {
+    return [`${key}:預先打包的內含模組聲明缺漏或遭變更`]
+  }
+  return []
+}
+
 function loadLicenseData(root) {
   const dir = join(root, LICENSE_DATA_DIR)
   if (!existsSync(join(dir, 'index.json'))) throw new InstrumentError(`找不到 ${LICENSE_DATA_DIR}/index.json`)
@@ -565,7 +616,9 @@ function loadLicenseData(root) {
   const upstream = new Map()
   for (const entry of index.upstream) for (const name of entry.packages) upstream.set(`${name}@${entry.version}`, { text: read(entry.file), source: entry.source })
   const spdx = new Map(Object.entries(index.spdx).map(([id, entry]) => [id, { text: read(entry.file), source: entry.source }]))
-  return { upstream, spdx }
+  const manager = { ...index.manager, text: read(index.manager.file) }
+  const prebundled = { ...index.prebundled, text: read(index.prebundled.file) }
+  return { noticeLicenses: new Set(index.noticeLicenses), upstream, spdx, manager, prebundled }
 }
 
 /** 已安裝、而且是 Storybook 打包時會用的那一份 axe-core:從 @storybook/addon-a11y 的位置解析(它 import axe-core)。 */
@@ -618,6 +671,20 @@ function selftest() {
   const fails = []
   const expect = (cond, why) => { if (!cond) fails.push(why) }
   const instrument = (fn) => { try { fn(); return false } catch (e) { return e instanceof InstrumentError } }
+
+  {
+    const sha = (value) => createHash('sha256').update(value).digest('hex')
+    const runtime = Buffer.from('test-manager')
+    const text = 'embedded MIT text\n'
+    const manager = { version: '1', file: 'runtime.NOTICE', text, sha256: sha(runtime), noticeSha256: sha(text) }
+    const divider = '='.repeat(80)
+    const block = ['header', divider, 'storybook 1', divider, '----- storybook 1: runtime.NOTICE -----', text].join('\n')
+    expect(judgePrebundledManager(runtime, block, manager).length === 0, 'manager 程式與內含模組聲明齊全')
+    expect(judgePrebundledManager(runtime, null, manager).length === 1, '沒有 manager 內含模組聲明')
+    expect(judgePrebundledManager(runtime, block.replace('embedded', 'omitted'), manager).length === 1, '聲明全文被替換')
+    expect(judgePrebundledManager(runtime, block, { ...manager, text: text.slice(0, -2) }).length === 1, '備存的內含模組聲明被截短')
+    expect(judgePrebundledManager(runtime.subarray(1), block, manager).length === 1, 'manager 實物改變')
+  }
 
   // axe 八面 + 綠 + 四種儀器失效(真實建置的形狀:原檔頭不在第一行,前面有打包器的輔助程式)
   const LICENSE = 'Mozilla Public License, version 2.0\n\n1. Definitions\n…\n'
@@ -674,6 +741,7 @@ function selftest() {
   const SPDX_MIT = 'MIT License\n\nCopyright (c) <year> <copyright holders>\n\nPermission is hereby granted…\n'
   const OFL = 'SIL OPEN FONT LICENSE\n\nVersion 1.1 - 26 February 2007\n…\n'
   const LICENSE_DATA = {
+    noticeLicenses: loadLicenseData(ROOT).noticeLicenses,
     upstream: new Map([['embla-carousel@8.6.0', { text: EMBLA_UP, source: 'https://github.com/davidjerleke/embla-carousel/blob/v8.6.0/LICENSE' }]]),
     spdx: new Map([
       ['MIT', { text: SPDX_MIT, source: 'https://github.com/spdx/license-list-data/blob/cc4f/text/MIT.txt' }],
@@ -734,9 +802,46 @@ function selftest() {
   const NOTICES = ['THIRD-PARTY SOFTWARE NOTICES', '', ...Object.values(SECTIONS)].join('\n')
   const pk = (inv, notices, build = BUILD, data = LICENSE_DATA) => judgePackages(inv, notices, build, pkgInstalled, owner, { cssPackagesOf, licenseData: data })
   const only = (result, start) => result.problems.length === 1 && result.problems[0].startsWith(start)
+  {
+    const text = 'embedded notice\n'
+    const prebundled = { name: 'react', version: '19.1.0', module: 'retained.js', file: 'modules.NOTICE', text,
+      noticeSha256: createHash('sha256').update(text).digest('hex') }
+    const marker = '----- react 19.1.0: modules.NOTICE -----\n'
+    const withBlock = NOTICES.replace(SECTIONS.react, SECTIONS.react + '\n' + marker + text)
+    const sample = { ...INV, chunks: { ...INV.chunks, 'assets/iframe-AAAA.js': [
+      ...INV.chunks['assets/iframe-AAAA.js'], '\0node_modules/react/retained.js?commonjs-proxy',
+    ] } }
+    const check = (inv, notices, entry = prebundled) => pk(inv, notices, BUILD, { ...LICENSE_DATA, prebundled: entry })
+    expect(check(sample, withBlock).problems.length === 0, '內含模組聲明齊備')
+    expect(only(check(sample, NOTICES), 'react 19.1.0:'), '預先打包程式缺聲明')
+    expect(only(check(sample, withBlock.replace(marker + text, marker + 'cut')), 'react 19.1.0:'), '內含模組聲明遭替換')
+    expect(check(INV, NOTICES).problems.length === 0, '同套件未打包該模組時不強加聲明')
+    expect(check(sample, NOTICES, { ...prebundled, version: '19.1.1' }).problems.length === 0, '不錯套其他版本的補充聲明')
+    const nested = 'node_modules/host/node_modules/react'
+    const other = pkg('react', '19.1.1', 'MIT', [{ file: 'LICENSE', text: MIT }])
+    const pair = (outer, inner, extra = '') => judgePackages({
+      chunks: { 'same.js': ['node_modules/react/' + outer, nested + '/' + inner] }, managerEntries: [],
+    }, ['header', section(P['node_modules/react'], ['same.js']) + extra, section(other, ['same.js'])].join('\n'),
+    { hasManager: false }, (dir) => dir === nested ? other : pkgInstalled(dir), owner,
+    { licenseData: { ...LICENSE_DATA, prebundled } })
+    expect(pair('other.js', 'retained.js').problems.length === 0, '同檔另一版保留該模組，不套到外層')
+    expect(only(pair('retained.js', 'other.js'), 'react 19.1.0:'), '同檔正確版本必須有自己的補充聲明')
+    expect(pair('retained.js', 'retained.js', '\n' + marker + text).problems.length === 0, '同檔雙版只套精確版本')
+  }
   const green = pk(INV, NOTICES)
   expect(green.problems.length === 0 && green.expected.size === 9 && green.noLicenseFile.join() === 'embla-carousel 8.6.0(上游同版),react-remove-scroll-bar 2.3.8(SPDX MIT)',
     `全部附齊 → 綠、9 個套件、指名沒附授權檔的兩個與全文來源,實得 ${JSON.stringify({ p: green.problems, n: green.expected.size, no: green.noLicenseFile })}`)
+  // 已附完整授權檔，但聲明程序不知道如何核對的情境仍須擋下。
+  const bundled = (license, name = 'test-license') => {
+    const info = pkg(name, '1.0.0', license, [{ file: 'LICENSE', text: 'fixture text' }])
+    return judgePackages({ chunks: { 'test.js': [`node_modules/${name}/index.js`] }, managerEntries: [] },
+      'THIRD-PARTY SOFTWARE NOTICES\n' + section(info, ['test.js']), { hasManager: false }, () => info, owner, { licenseData: LICENSE_DATA })
+  }
+  for (const license of ['AGPL-3.0-only', 'GPL-3.0-or-later', 'LGPL-2.1-only', 'MPL-2.0', 'UNKNOWN', 'MIT AND GPL-3.0-only']) {
+    expect(only(bundled(license), `test-license 1.0.0:授權「${license}」`), `缺散布義務判定卻放行 ${license}`)
+  }
+  expect(only(bundled('GPL-3.0-only', 'axe-core'), 'axe-core 1.0.0:授權'), 'axe-core 改授權時不沿用既有處理')
+  expect(bundled('MIT').problems.length === 0 && bundled('MIT AND ISC AND BSD-3-Clause').problems.length === 0, '現有套件授權及複合授權附齊 → 綠')
   const dropReact = pk(INV, NOTICES.replace(SECTIONS.react, ''))
   expect(only(dropReact, 'react 19.1.0:打包進去了'), `聲明檔拿掉 react 那一節 → 指名 react 紅,實得 ${JSON.stringify(dropReact.problems)}`)
   const dropTwa = pk(INV, NOTICES.replace(SECTIONS.twa, ''))
@@ -770,7 +875,7 @@ function selftest() {
   expect(only(noSpdx, 'react-remove-scroll-bar 2.3.8:套件沒附授權檔、沒有同版上游授權檔,聲明檔沒有逐字附上 MIT 的 SPDX'), `SPDX 備援全文缺 → 紅,實得 ${JSON.stringify(noSpdx.problems)}`)
   const noAuthor = pk(INV, NOTICES.replace('Copyright: Copyright (c) Anton Korzunov (from package.json author)\n', ''))
   expect(only(noAuthor, 'react-remove-scroll-bar 2.3.8:用 SPDX 全文代替時要寫 package.json author'), `SPDX 備援缺 author 版權行 → 紅,實得 ${JSON.stringify(noAuthor.problems)}`)
-  const noText = pk(INV, NOTICES, BUILD, { upstream: new Map(), spdx: new Map([['OFL-1.1', LICENSE_DATA.spdx.get('OFL-1.1')]]) })
+  const noText = pk(INV, NOTICES, BUILD, { ...LICENSE_DATA, upstream: new Map(), spdx: new Map([['OFL-1.1', LICENSE_DATA.spdx.get('OFL-1.1')]]) })
   expect(noText.problems.some((p) => p.startsWith('embla-carousel 8.6.0:已安裝的套件沒有授權檔,licenses/index.json 也沒有')) && noText.problems.some((p) => p.startsWith('react-remove-scroll-bar 2.3.8:已安裝的套件沒有授權檔,licenses/index.json 也沒有')),
     `沒有任何授權全文可用 → 兩個都紅(缺全文必紅),實得 ${JSON.stringify(noText.problems)}`)
   const wrongLicense = pk(INV, NOTICES.replace('License: Apache-2.0', 'License: MIT'))
@@ -795,6 +900,9 @@ function selftest() {
   expect(JSON.stringify(cssImportsOf('/* @import "ignored"; */@import "tailwindcss" source(none);\n@import url(\'./a.css\');@plugin "@tailwindcss/typography";@plugin "./local.js";'))
     === JSON.stringify([{ spec: 'tailwindcss', plugin: false }, { spec: './a.css', plugin: false }, { spec: '@tailwindcss/typography', plugin: true }, { spec: './local.js', plugin: true }]),
   'cssImportsOf:去掉註解、認得字串與 url() 的 @import 和 @plugin')
+  // 註解記號在字串裡、外掛在後面(BL-817 同族)。樣本用 /*.tsx:/**/*.tsx 的 /**/ 自己就是完整的註解,舊寫法也看得到
+  expect(JSON.stringify(cssImportsOf('@source "../src/*.tsx";\n@plugin "@tailwindcss/typography";\n/* 說明 */')) === JSON.stringify([{ spec: '@tailwindcss/typography', plugin: true }]),
+    'cssImportsOf:@source 的萬用字元後面的 @plugin 也看得到')
   // 沿 @import 找套件(真的檔案系統):下游的形狀 —— 專案 CSS @import 套件 A(style 欄位),A 再相對 @import、再 @import 套件 B(exports.style)
   // 與 D(exports 簡寫);另 @import "C/sub" 走 exports 的 `./*` 樣式。只認第一層的寫法會漏 B 與 D(實測 779cd6b1 的外掛就是這樣)。
   const fx = mkdtempSync(join(tmpdir(), 'tpn-css-'))
@@ -882,7 +990,10 @@ function main() {
     const tailwindCss = previewCss.filter((f) => TAILWIND_BANNER.test(readFileSync(f.abs, 'utf8'))).map((f) => f.path)
     const licenseData = loadLicenseData(ROOT)
     const fonts = listFiles(staticDir, FONT_FILE).map(({ path, abs }) => ({ path, names: readFontNames(readFileSync(abs), path) }))
-    const projectNotices = PROJECT_NOTICES.filter((p) => existsSync(join(ROOT, p))).map((path) => ({ path, text: readFileSync(join(ROOT, path), 'utf8') }))
+    const projectNotices = PROJECT_NOTICES.map((path) => {
+      if (!existsSync(join(ROOT, path))) throw new InstrumentError(`缺少專案聲明 ${path}`)
+      return { path, text: readFileSync(join(ROOT, path), 'utf8') }
+    })
     const invDir = join(ROOT, INVENTORY_DIR)
     const candidates = existsSync(invDir) ? readdirSync(invDir).filter((f) => f.endsWith('.json')).map((name) => ({ name, data: JSON.parse(readFileSync(join(invDir, name), 'utf8')) })) : []
     const inventory = pickInventory(candidates, previewFiles.filter((p) => !MANAGER_DIRS.test(p)))?.data ?? null
@@ -900,9 +1011,14 @@ function main() {
       summary = `${result.expected.size} 個第三方套件、${fontFamilies.length} 個字型(${fontFamilies.join(', ') || '無'};${fonts.length} 個檔)、${projectNotices.length} 份專案聲明都有完整的一節;`
         + `套件沒附授權檔、改附上游或 SPDX 全文 ${result.noLicenseFile.length} 個:${result.noLicenseFile.join(', ') || '無'}`
     }
+    if (hasManager) {
+      const runtime = join(staticDir, 'sb-manager/globals-runtime.js')
+      if (!existsSync(runtime)) problems.push('缺少 sb-manager/globals-runtime.js')
+      else problems.push(...judgePrebundledManager(readFileSync(runtime), notices, licenseData.manager))
+    }
     problems.push(...judgeFonts(fonts, notices, licenseData.spdx), ...judgeProjectNotices(projectNotices, notices))
     if (problems.length) {
-      console.error(`✗ storybook-third-party-notices:建置打包的第三方程式沒有附齊授權聲明(${problems.length} 條):`)
+      console.error(`✗ storybook-third-party-notices:第三方授權義務或聲明未能核對(${problems.length} 條):`)
       for (const p of problems) console.error(`  - ${p}`)
       console.error('修:確認共用 preset 的 sharedAddons 有 @qijenchen/storybook-config/addons/third-party-notices/preset,重跑 `npm run build-storybook`;規則見 packages/design-system/ds-canonical/references/third-party-licenses.md。')
       process.exit(1)

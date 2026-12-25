@@ -7,24 +7,25 @@
  * 根因(修前)：錨點被 `display:none` 祖先藏起來後量出來是 0×0,Radix 仍拿它算位置 → `(0, OVERLAY_SIDE_OFFSET)`;
  *   浮層若正在播關閉動畫,使用者就看到它在左上角閃一下;若沒被關過(宿主程式關面板),它會停在那裡不走。
  *
- * 量法(M32,量畫面不量屬性)：逐幀讀 popper 外殼的 rect 與 computed visibility/opacity,
- *   只要有**看得見**的浮層落在視窗左上角(x < 40 且 y < 40)就判紅;附記 transform 與該幀時間。
+ * 量法(M32,量畫面不量屬性)：逐幀讀 popper 外殼的 rect 與 computed visibility/opacity,同一幀也讀關閉鈕(錨點)有沒有版面。
+ *   錨點沒有版面的那幾幀,只要有任何**看得見**的浮層就判紅 —— 不管畫在哪裡(2026-12-22 BL-650;之前只看左上角 40×40,
+ *   停在原位或畫到別處的殭屍看不到)。沒有任何一幀錨點沒版面 = 沒量到這件事,判前提不成立。
  * 情境(AgentPanel 是真實案發現場:關閉面板 = 把面板藏起來,tooltip portal 在外面)：
  *   A 指標停在關閉鈕上 → 點擊關閉(user 的原始操作)
  *   B 指標停在關閉鈕上 → 由程式關閉面板(路由 / 快捷鍵;修前會留下不會消失的殭屍 tooltip)
- * 對照組(--selftest)：注入一個 `[data-radix-popper-content-wrapper]` 假浮層在 (0,8) 並可見,偵測器必須判紅。
+ * 對照組(--selftest)：注入 `[data-radix-popper-content-wrapper]` 假浮層,四格:錨點沒版面 × 可見(在左上角、在畫面中間)要紅;藏著的、錨點還在的不紅。
  * 開 story(2026-09-25 起):共用的 openStory(lib/launch-browser.mjs)—— Storybook 回報渲染完成、畫面健康、
  * **關閉鈕本身**出現、版面連續靜止 10 個影格才操作。取代舊的 gotoStory + 固定睡 900ms:舊版在 story 開不起來時
  * 丟掉 gotoStory 的回傳值,接著 hoverClose() 等 30 秒後丟出光禿禿的 TimeoutError(實測,story 檔 404 時)。
  * 現在開不起來 → INSTRUMENT-FAIL 點名情境與 story、列同源 404,不是產品裁決,也絕不算通過。
  * tooltip 開好了沒也改等訊號本身(浮層掛上且已定位),等不到就判「前提不成立」—— A / B 在 tooltip 沒開時會空轉成綠。
  * 用法：node scripts/gates/browser/overlay-detached-anchor-invariant.mjs [--static=<dir>] [--selftest]
- * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」 sha:dfb975578eb7
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
@@ -38,10 +39,14 @@ process.on('exit', (code) => { if (code && server.notFound.length) console.error
 const STORY = 'design-system-components-agentpanel-展示--task-assistant'
 const CLOSE = 'button[aria-label="關閉面板"]'
 
-/** 逐幀找「看得見又落在左上角」的浮層。回傳全部幀與違規幀。 */
+/** 逐幀記錨點有沒有版面、每個浮層看不看得見。讀在那一幀畫完之後(rAF 裡再排一個 message 工作)—— rAF 當下 ResizeObserver 還沒跑,會讀到沒畫出來的中間狀態。 */
 const SAMPLER = (ms) => new Promise((done) => {
   const frames = []; const t0 = performance.now()
-  const tick = () => {
+  const afterPaint = new MessageChannel()
+  const schedule = () => requestAnimationFrame(() => afterPaint.port2.postMessage(0))
+  afterPaint.port1.onmessage = () => {
+    const anchor = document.querySelector('button[aria-label="關閉面板"]')?.getBoundingClientRect()
+    const anchorGone = !anchor || (anchor.width === 0 && anchor.height === 0)
     const wrappers = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
     const seen = wrappers.map((w) => {
       const cs = getComputedStyle(w)
@@ -53,15 +58,17 @@ const SAMPLER = (ms) => new Promise((done) => {
       const visible = ics.visibility !== 'hidden' && parseFloat(ics.opacity || '1') > 0.01 && r.width > 0 && r.height > 0
       return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), visible, transform: w.style.transform || getComputedStyle(w).transform, wrapperVisibility: cs.visibility }
     })
-    frames.push({ t: Math.round(performance.now() - t0), seen })
-    if (performance.now() - t0 < ms) requestAnimationFrame(tick)
+    frames.push({ t: Math.round(performance.now() - t0), anchorGone, seen })
+    if (performance.now() - t0 < ms) schedule()
     else done(frames)
   }
-  requestAnimationFrame(tick)
+  schedule()
 })
-const topLeftHits = (frames) => frames.flatMap((f) => f.seen.filter((s) => s.visible && s.x < 40 && s.y < 40).map((s) => ({ t: f.t, ...s })))
+const drawnHits = (frames) => frames.filter((f) => f.anchorGone).flatMap((f) => f.seen.filter((s) => s.visible).map((s) => ({ t: f.t, ...s })))
+const goneCount = (frames) => frames.filter((f) => f.anchorGone).length
 
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 let failed = 0
 /** story 開不起來的情境:儀器失效(沒量到),不是產品裁決;結尾據此紅 */
 const instrumentFails = []
@@ -92,7 +99,7 @@ const hoverClose = async () => {
     const w = document.querySelector('[data-radix-popper-content-wrapper]')
     return !!w && !String(w.style.transform).includes('-200%')
   }, null, { timeout: 10_000 }).then(() => true, () => false)
-  if (shown) await page.waitForTimeout(300) // 浮層已定位:讓開啟動畫(淡入 / 縮放)跑完,再開始操作
+  if (shown) await untilSettled(page) // 浮層已定位:讓開啟動畫(淡入 / 縮放)跑完,再開始操作
   return shown
 }
 
@@ -102,23 +109,29 @@ if (SELFTEST) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:對照組的 story 沒開起來 —— 沒量到不得讀成「偵測器會紅」`)
     process.exit(1)
   }
-  const frames = await page.evaluate(async (ms) => {
-    const wrap = document.createElement('div')
-    wrap.setAttribute('data-radix-popper-content-wrapper', '')
-    wrap.style.cssText = 'position:fixed;left:0;top:0;transform:translate(0px, 8px);z-index:9999'
-    const tip = document.createElement('div')
-    tip.setAttribute('role', 'tooltip'); tip.textContent = '關閉面板'
-    tip.style.cssText = 'padding:8px 12px;background:#333;color:#fff'
-    wrap.appendChild(tip); document.body.appendChild(wrap)
-    await new Promise((r) => setTimeout(r, 120))
-    return 'injected'
-  }, 300)
-  const sampled = await page.evaluate(SAMPLER, 400)
-  const hits = topLeftHits(sampled)
-  rec(hits.length > 0, `對照組：注入一個可見的 (0,8) 假浮層 → 偵測器必須判紅 | 命中 ${hits.length} 幀,首見 ${JSON.stringify(hits[0] ?? null)}`)
+  // 四格:錨點在不在 × 假浮層畫在哪。只有「錨點沒有版面 + 看得見」要紅,而且畫在哪裡都要紅(舊判法只看左上角,第 3 格會漏)
+  const probe = async ({ anchorGone, x, y, visible = true }) => {
+    await page.evaluate(({ close, anchorGone, x, y, visible }) => {
+      document.getElementById('fake-overlay')?.remove()
+      document.querySelector(close).style.display = anchorGone ? 'none' : ''
+      const wrap = document.createElement('div')
+      wrap.id = 'fake-overlay'
+      wrap.setAttribute('data-radix-popper-content-wrapper', '')
+      wrap.style.cssText = `position:fixed;left:0;top:0;transform:translate(${x}px, ${y}px);z-index:9999;visibility:${visible ? 'visible' : 'hidden'}`
+      const tip = document.createElement('div')
+      tip.setAttribute('role', 'tooltip'); tip.textContent = '關閉面板'
+      tip.style.cssText = 'padding:8px 12px;background:#333;color:#fff'
+      wrap.appendChild(tip); document.body.appendChild(wrap)
+    }, { close: CLOSE, anchorGone, x, y, visible })
+    return drawnHits(await page.evaluate(SAMPLER, 200)).length
+  }
+  rec(await probe({ anchorGone: true, x: 0, y: 8 }) > 0, '對照組：錨點沒有版面、可見的假浮層在 (0,8) → 判紅')
+  rec(await probe({ anchorGone: true, x: 600, y: 300 }) > 0, '對照組：錨點沒有版面、可見的假浮層留在畫面中間 → 也判紅')
+  rec(await probe({ anchorGone: true, x: 600, y: 300, visible: false }) === 0, '對照組：錨點沒有版面、假浮層是藏著的 → 不判紅')
+  rec(await probe({ anchorGone: false, x: 600, y: 300 }) === 0, '對照組：錨點還在、可見的假浮層 → 不判紅')
   await browser.close(); await server.stop()
   const ok = failed === 0
-  console.log(ok ? '✓ selftest：偵測器會紅,量具有效' : '✗ selftest：注入了左上角浮層卻沒判紅 —— 量具無效')
+  console.log(ok ? '✓ selftest：偵測器會紅,量具有效' : '✗ selftest：四格對照有不符 —— 量具無效')
   process.exit(ok ? 0 : 1)
 }
 
@@ -138,8 +151,9 @@ if (await fresh('前提 + A')) {
     const sampling = page.evaluate(SAMPLER, 1200)
     await page.mouse.down(); await page.mouse.up()
     const frames = await sampling
-    const hits = topLeftHits(frames)
-    rec(hits.length === 0, `A 點關閉鈕後 1.2 秒內,沒有任何一幀出現看得見的左上角浮層 | 取樣 ${frames.length} 幀${hits.length ? `,違規首見 t=${hits[0].t}ms ${hits[0].transform}` : ''}`)
+    const hits = drawnHits(frames)
+    rec(goneCount(frames) > 0, `A 前提：點關閉鈕之後,關閉鈕真的沒有版面了(${goneCount(frames)} 幀)`)
+    rec(hits.length === 0, `A 點關閉鈕後 1.2 秒內,錨點沒有版面時沒有任何一幀畫出浮層 | 取樣 ${frames.length} 幀${hits.length ? `,違規首見 t=${hits[0].t}ms ${hits[0].transform}` : ''}`)
   }
 }
 
@@ -153,15 +167,16 @@ if (await fresh('B')) {
     btn?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 0 }))
   })
   const frames = await sampling
-  const hits = topLeftHits(frames)
+  const hits = drawnHits(frames)
   const last = frames.at(-1)?.seen ?? []
-  rec(hits.length === 0, `B 程式關閉面板(指標仍停在鈕上)→ 沒有左上角浮層 | 取樣 ${frames.length} 幀${hits.length ? `,違規首見 t=${hits[0].t}ms ${hits[0].transform}` : ''}`)
-  rec(!last.some((s) => s.visible && s.x < 40 && s.y < 40), `B 1.5 秒後也沒有殭屍浮層停在左上角 | 末幀 ${JSON.stringify(last)}`)
+  rec(goneCount(frames) > 0, `B 前提：程式關面板之後,關閉鈕真的沒有版面了(${goneCount(frames)} 幀)`)
+  rec(hits.length === 0, `B 程式關閉面板(指標仍停在鈕上)→ 錨點沒有版面時沒有任何一幀畫出浮層 | 取樣 ${frames.length} 幀${hits.length ? `,違規首見 t=${hits[0].t}ms ${hits[0].transform}` : ''}`)
+  rec(!last.some((s) => s.visible), `B 1.5 秒後也沒有殭屍浮層留在畫面上 | 末幀 ${JSON.stringify(last)}`)
 }
 
 await browser.close(); await server.stop()
 if (instrumentFails.length) {
-  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱浮層不畫在左上角:`)
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱浮層不被畫出來:`)
   for (const f of instrumentFails) console.log(`  · 情境 ${f.scenario}:${f.detail}`)
 }
 const red = failed > 0 || instrumentFails.length > 0

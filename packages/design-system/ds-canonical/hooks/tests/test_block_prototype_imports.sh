@@ -13,9 +13,9 @@ HOOK="$SCRIPT_DIR/../block_prototype_imports.py"
 # Empty fixture roots turn later `cd "$VAR" && pwd -P` normalization into the caller's
 # working directory and make cleanup traps destructive. Fail closed instead —— each root is
 # checked immediately after it is created(scripts/gates/static/hook-test-fixture-guard-invariant.mjs).
-PROJECT_ROOT=$(mktemp -d)
+PROJECT_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${PROJECT_ROOT:-}" ] && [ -d "$PROJECT_ROOT" ] || { echo "❌ mktemp -d failed(PROJECT_ROOT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
-OUTSIDE_RUNTIME=$(mktemp -d)
+OUTSIDE_RUNTIME=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${OUTSIDE_RUNTIME:-}" ] && [ -d "$OUTSIDE_RUNTIME" ] || { echo "❌ mktemp -d failed(OUTSIDE_RUNTIME;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 export GOVERNANCE_PROJECT_DIR="$PROJECT_ROOT"
 export GOVERNANCE_READ_ONLY=1
@@ -48,8 +48,8 @@ run_hook() {
   payload=$(jq -n --arg fp "$file_path" \
     '{tool_name: "Write", tool_input: {file_path: $fp}}')
 
-  STDOUT=$(mktemp)
-  STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | python3 "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

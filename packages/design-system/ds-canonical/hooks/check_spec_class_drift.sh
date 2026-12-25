@@ -32,9 +32,7 @@
 #   Write 送整份檔 → 檔內既有的「固定 h-NN」也會被判(整檔寫入 = 這次寫進去的全部內容,本來就該對)。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Code-to-spec reverse drift check**(2026-05-17 user 抓 Phase 1 漏抓 FileViewer h-14 spec drift,新加 dim)」 sha:61b53138e52e
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「**Code-to-spec reverse drift check**(2026-05-17 user 抓 Phase 1 漏抓 FileViewer h-14 spec drift,新加 dim)」
 
 HOOK_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)" || {
   printf 'GOVERNANCE_INTEGRITY: spec-class hook directory is unavailable\n' >&2
@@ -75,24 +73,17 @@ NEW_CONTENT=$(printf '%s' "$INPUT" | jq -r '
   (.tool_input.new_string // "") + "\n" +
   ([.tool_input.edits[]? | .new_string] | join("\n"))
 ') || governance_hook_integrity_fail 'spec-class edit content could not be decoded'
+NEW_CONTENT=$(governance_real_markers "$NEW_CONTENT")
 
 # 整檔豁免只認檔頭(第一個 `## ` 標題之前)的標記,而且冒號後要有理由
-#   讀完整份輸入再判(不提早 exit,上游的 printf 才不會收到 SIGPIPE)
-spec_header_allows() {
-  awk '
-    /^## / { body = 1 }
-    !body && /@spec-class-drift-allow:[ \t]*[^ \t>*-]/ { found = 1 }
-    END { exit(found ? 0 : 1) }
-  '
-}
 if [ "$TOOL" = "Write" ]; then
   WRITE_CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.content // ""') \
     || governance_hook_integrity_fail 'spec-class write content could not be decoded'
-  if printf '%s\n' "$WRITE_CONTENT" | spec_header_allows; then
+  if governance_spec_head_allows "$WRITE_CONTENT" spec-class-drift-allow; then
     exit 0
   fi
 elif [ -f "$FILE_PATH" ]; then
-  if spec_header_allows < "$FILE_PATH"; then
+  if governance_spec_head_allows "$(cat "$FILE_PATH")" spec-class-drift-allow; then
     exit 0
   fi
 fi
@@ -108,7 +99,7 @@ TSX_CONTENT="${TSX_CONTENT:-}"
 
 WARNINGS=""
 
-# Pattern 1: spec 寫「固定 h-NN」/「h-NN 寫死」/「h-NN 硬寫」keyword,而 tsx 完全不含這個 class
+# Pattern 1: spec 寫「固定 h-NN」/「寫死 h-NN」/「硬寫 h-NN」(字在前面才認),而 tsx 完全不含這個 class
 #   同一句只報一次(正式入口的 payload 可能把同一段文字同時放在 content 與 new_string)
 PHRASES=$(printf '%s\n' "${NEW_CONTENT:-}" | grep -oE '(固定|寫死|硬寫|hardcode)[[:space:]]+h-[0-9]+' | awk '!seen[$0]++' || true)
 if [ -n "$PHRASES" ]; then

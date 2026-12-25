@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_dynamic_tailwind_class.sh"
 PASS=0; FAIL=0; FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GOVERNANCE_PROJECT_DIR="$TMP_DIR"
@@ -19,7 +19,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{tool_name:"Edit", tool_input:{file_path:$fp, new_string:$c}}')
-  STDERR=$(mktemp)
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >/dev/null 2>"$STDERR"
   EXIT=$?
@@ -72,6 +72,19 @@ expect_block "7b. 沒冒號沒理由的 @dynamic-tailwind-allow → BLOCK"
 run_hook "$PROD_TSX" 'const cls = `size-${px}` // @dynamic-tailwind-allow:   '
 expect_block "7c. 空理由的 @dynamic-tailwind-allow: → BLOCK"
 
+# 7d–7g(BL-317):註解裡的說明文字與 CSS 自訂屬性名都不是 class;同一份內容真的有動態 class 時照擋、只列那一行
+run_hook "$PROD_TSX" '  // 舊 `h-table-row-${size}` 模板字串 Tailwind 靜態掃描看不到
+const cls = ROW[size]'
+expect_silent "7d. 註解裡提到動態 class → silent"
+run_hook "$PROD_TSX" 'const token = `--item-gap-label-desc-${mode}${size}`'
+expect_silent "7e. CSS 自訂屬性名 → silent"
+run_hook "$PROD_TSX" '  // 舊 `h-table-row-${size}` 說明
+const token = `--item-gap-label-desc-${mode}`
+const cls = `h-table-row-${size}`'
+expect_block "7f. 同一份裡真的動態 class → 照擋"
+if grep -qE '^    [12]:' <<<"$STDERR_TEXT"; then EXIT=1; STDERR_TEXT='註解行或 token 名那行也被列出來'; else EXIT=0; STDERR_TEXT=''; fi
+expect_silent "7g. 只列真的那一行"
+
 # 8. NEGATIVE:非 production path(tests/)→ silent
 run_hook "/Users/x/proj/scripts/gen-something.mjs" 'const cls = `h-${x}`'
 expect_silent "8. 非 tsx production path → silent"
@@ -85,6 +98,66 @@ printf '{"schemaVersion":1,"sharedWorkspaces":["packages/ui"]}\n' > "$TMP_DIR/go
 run_hook "$SHARED_TSX" 'const cls = `flex gap-${g}`'
 expect_block "9b. 登記過的共用層 gap-\${g} → BLOCK"
 rm -rf "$TMP_DIR/packages" "$TMP_DIR/governance"
+
+# 10.(2026-12-22)顏色 / 框 / 圓角 / 陰影拼接一樣掃不到;一般字串(id、檔名、CSS 變數)不算
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body bg-${tone}-subtle`}>付款失敗</p>'
+expect_block "10a. className 裡 bg-\${tone}-subtle → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const cls = cn("flex", `rounded-${size}`)'
+expect_block "10b. cn() 裡 rounded-\${size} → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const id = `text-${row.id}`; const file = `border-${n}.svg`'
+expect_silent "10c. 一般字串 text-\${id} → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={`text-body ${TONE[tone]}`} id={`p-x`}>x</p>'
+expect_silent "10d. 整個 class 從對照表取 → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas${open ? " h-full" : ""}`}>x</section>'
+expect_block "10e. class 緊黏插值,Tailwind 一樣讀不到(要先空一格) → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <section className={`flex bg-canvas ${open ? "h-full" : ""}`}>x</section>'
+expect_silent "10f. 插值前空一格 → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <li className="text-body" key={`text-${id}`} id={`border-${id}`} data-testid={`bg-${id}`}>x</li>'
+expect_silent "10g. 同一行有 className,樣板字串是 key / id / data-testid → silent"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <li key={`text-${id}`} className={`text-${tone}`}>x</li>'
+expect_block "10h. 同一行兩個都有,className 裡那個照擋 → BLOCK"
+run_hook "/Users/x/proj/apps/web/src/App.tsx" 'const a = <p className={cn(
+  "flex",
+  `bg-${tone}-subtle`,
+)}>x</p>'
+expect_block "10i. className 跨行 → BLOCK"
+
+# 2026-12-22:識別字不是 class
+run_hook "$PROD_TSX" 'const row = { id: `p-${i}`, label }'
+expect_silent "FB1. 物件的 id: 樣板字串 → silent"
+run_hook "$PROD_TSX" 'return <li key={`w-${i}`} data-testid={`h-${i}`}>{x}</li>'
+expect_silent "FB2. key / data-testid → silent"
+run_hook "$PROD_TSX" 'return <li key={`w-${i}`} className={`gap-${g}`}>{x}</li>'
+expect_block "FB3. 同一行 key 之外的 className 照擋(FB2 的另一面)"
+run_hook "$PROD_TSX" 'const sizeKey = `h-table-row-${size}`'
+expect_block "FB4. 變數名叫 …Key 不代表值是識別字 → BLOCK"
+run_hook "$PROD_TSX" 'const cls = open ? id : `gap-${g}`'
+expect_block "FB5. 三元式的另一邊 → BLOCK"
+run_hook "$PROD_TSX" 'const rows = items.map((x, i) => ({
+  rowId: `p-${i}`,
+  label: x }))
+const cell = <Cell rowKey={`w-${i}`} />'
+expect_silent "FB6. 物件欄位 rowId: 與屬性 rowKey= → silent"
+
+# 2026-12-22(BL-836):var( 與中括號只放過它包住的那個 class,不是整行
+run_hook "$PROD_TSX" 'const a = <div className={`h-${x} px-[var(--layout-space-loose)]`}>x</div>'
+expect_block "VR1. 同一行另有 px-[var(…)],h-\${x} 照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`px-[var(--layout-space-loose)] h-${x}`}>x</div>'
+expect_block "VR2. 順序反過來也照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`bg-${tone}-subtle w-[calc(100%-${gap}px)]`}>x</div>'
+expect_block "VR3. 底色 class 旁邊有任意值,底色照擋"
+run_hook "$PROD_TSX" 'const a = <div className={cn([`gap-${g}`, "flex"])}>x</div>'
+expect_block "VR4. cn([…]) 陣列裡的 class 照擋"
+run_hook "$PROD_TSX" 'const a = <div style={{ width: `var(--w-${size})` }} className={`gap-${g}`}>x</div>'
+expect_block "VR5. 同一行 style 有 var(…),className 照擋"
+run_hook "$PROD_TSX" 'const a = <div className={`h-[var(--row-h-${size})] w-[calc(100%-var(--w-${x}))] px-[max(1px,theme(spacing.p-${n}))]`}>x</div>'
+expect_silent "VR6. 插值都在任意值裡 → silent"
+run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const ids = [`p-${a}`, `p-${b}`]'
+expect_silent "VR7. 索引與識別字陣列不是 class → silent"
+run_hook "$PROD_TSX" 'const cell = cache[`w-${id}`]; const cls = `h-${x}`'
+expect_block "VR8. 同一行索引之外的 class 照擋(VR7 的另一面)"
+run_hook "$PROD_TSX" 'const a = <div className={gaps[`gap-${g}`]}>x</div>'
+expect_silent "VR9. className 裡查對照表的 key → silent(另一面 = VR4)"
 
 echo ""
 echo "=== Summary ==="

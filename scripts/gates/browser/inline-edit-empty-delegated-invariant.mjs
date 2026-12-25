@@ -7,18 +7,22 @@
 // 修前:委派路徑直接 renderRead(空值),委派控件畫自己的空樣子、placeholder 不出(workspace 2026-11-30 回報,下游只好「有值才傳 renderRead」繞過)。
 // 量:test-only 範例「空值:委派讀取的欄位照樣顯示佔位字」——
 //   空的那一欄:看得到的字 = placeholder、掛 data-empty、字色 = text-fg-muted(與同頁 --fg-muted 探針同色)、裡面沒有委派控件的 Tag;
-//   有值的那一欄(對照):照常委派,畫出 Tag「審查中」、不掛 data-empty。
+//   有值的那一欄(對照):照常委派,畫出 Tag「審查中」、不掛 data-empty;
+//   鎖定(editable=false)的兩欄(純值 / 委派):空值 = 「-」、字色 = --foreground,不顯示 placeholder(同節「鎖定」那一句)。
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:空的那一欄畫的是委派控件的空樣子、沒有 placeholder → 必紅)。
 // 對照組:修前程式 + 本範例的建置跑主判定必紅(實跑紀錄見回報)。
 //
 // Run: `node scripts/gates/browser/inline-edit-empty-delegated-invariant.mjs [--selftest]`(要 storybook-static)
 //
-// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#空值 「`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫」 sha:4702d80040a3
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#空值 「`value` 為空字串 / null(或空陣列)時,view 態顯示 `placeholder`(若有)+ `text-fg-muted`;無 placeholder 則空白。**傳了 `renderRead` 也一樣**:空值不呼叫 `renderRead`,照這一條畫」
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#空值 「（可以改的時候不用唯讀展示語言的半形 `-` dash——空值 = 「還沒填、點來填」。）」
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#空值 「**鎖定(`editable={false}`)的空值是另一種**:點不進去、不能填,所以不顯示 placeholder,照 Field 家族「不可編輯」的空值畫 `-` + `text-foreground`(`../Field/field-controls.spec.md`「null / undefined 值」,同一支 `useFieldEmptyDisplay()`),傳了 `renderRead` 也一樣。」
+// @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#禁止事項 「❌ 可以改的時候,空值顯示唯讀展示的半形 `-` dash——空值 = placeholder 或空白;鎖定(`editable={false}`)才是 `-`(見「空值」)」
 // @gate-contract
 //   保證: InlineEdit 傳了 renderRead 時,空值的 view 態照樣顯示 placeholder(看得到的字 = placeholder、掛 data-empty、字色 = --fg-muted、
-//         不呼叫 renderRead);有值時照常委派(畫出 Tag、不掛 data-empty)。字色與同頁 --fg-muted 探針比,不寫死色值。
+//         不呼叫 renderRead);有值時照常委派(畫出 Tag、不掛 data-empty);鎖定(editable=false)的空值是「-」、--foreground,純值與委派都是。字色與同頁 --fg-muted 探針比,不寫死色值。
 //   紅: 對照組 = 把 inline-edit.tsx 的空值判斷拿掉(回到「有 renderRead 就委派」)的建置:空的那一欄畫成委派控件的空樣子、沒有 placeholder → 紅並指名那一欄
-//       (BL-105 commit a8dddfc7 訊息);--selftest 判定表的修前形狀必紅,meta-test scripts/tests/gates/browser/test-inline-edit-empty-delegated-invariant.mjs 兩面都跑。
+//       (BL-105 commit a8dddfc7 訊息);--selftest 判定表的修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;量的是靜態 DOM(文字、屬性、computed color),先等範例的欄位出現再量,等不到 = 儀器失效;重跑結果相同,不依賴時序。
 
 import { join } from 'node:path'
@@ -33,16 +37,25 @@ export function judge(m) {
   if (m.empty.hasTag) bad.push('空的那一欄畫了委派控件的 Tag(renderRead 被呼叫)')
   if (!m.filled.hasTag || !m.filled.text.includes('審查中')) bad.push(`有值的那一欄應照常委派畫出 Tag「審查中」,量到「${m.filled.text}」`)
   if (m.filled.dataEmpty) bad.push('有值的那一欄不該掛 data-empty')
+  for (const [name, locked] of [['純值', m.lockedPlain], ['委派', m.lockedDelegated]]) {
+    if (!locked) { bad.push(`量不到鎖定的${name}欄(範例改了?)`); continue }
+    if (locked.text !== '-') bad.push(`鎖定(editable=false)的${name}欄空值顯示「${locked.text}」≠「-」`)
+    if (locked.color !== m.foregroundColor) bad.push(`鎖定的${name}欄空值字色 ${locked.color} ≠ --foreground ${m.foregroundColor}`)
+  }
   return bad
 }
 
 const MUTED = 'oklch(0.5 0 0)'
-const GOOD = { mutedColor: MUTED, empty: { text: '設定優先級…', dataEmpty: true, color: MUTED, hasTag: false }, filled: { text: '審查中', dataEmpty: false, color: 'x', hasTag: true } }
+const FOREGROUND = 'oklch(0.2 0 0)'
+const LOCKED = { text: '-', dataEmpty: true, color: FOREGROUND, hasTag: false }
+const GOOD = { mutedColor: MUTED, foregroundColor: FOREGROUND, lockedPlain: LOCKED, lockedDelegated: LOCKED, empty: { text: '設定優先級…', dataEmpty: true, color: MUTED, hasTag: false }, filled: { text: '審查中', dataEmpty: false, color: 'x', hasTag: true } }
 const TABLE = [
   ['正確形狀', GOOD, true],
   ['修前形狀:空的那一欄是委派控件的空樣子、沒有 placeholder', { ...GOOD, empty: { text: '-', dataEmpty: false, color: 'oklch(0.2 0 0)', hasTag: false } }, false],
   ['空的那一欄畫了 Tag', { ...GOOD, empty: { ...GOOD.empty, hasTag: true } }, false],
   ['有值的那一欄沒有委派', { ...GOOD, filled: { text: 'in-review', dataEmpty: false, color: 'x', hasTag: false } }, false],
+  ['修前形狀:鎖定的純值欄顯示叫人填的 placeholder', { ...GOOD, lockedPlain: { ...LOCKED, text: '新增備註…', color: MUTED } }, false],
+  ['修前形狀:鎖定的委派欄顯示叫人填的 placeholder', { ...GOOD, lockedDelegated: { ...LOCKED, text: '設定狀態…', color: MUTED } }, false],
   ['量不到', { mutedColor: MUTED, empty: null, filled: null }, false],
 ]
 function selftest() {
@@ -65,7 +78,9 @@ try { await openStory(pg, `${sv.origin}/iframe.html?id=${ID}&viewMode=story`, { 
 catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; console.error(`✗ INSTRUMENT-FAIL ${e.message}`); await br.close(); await sv.stop(); process.exit(1) }
 const m = await pg.evaluate(() => {
   const probe = document.createElement('span'); probe.style.color = 'var(--fg-muted)'; document.body.appendChild(probe)
-  const mutedColor = getComputedStyle(probe).color; probe.remove()
+  const mutedColor = getComputedStyle(probe).color
+  probe.style.color = 'var(--foreground)'
+  const foregroundColor = getComputedStyle(probe).color; probe.remove()
   const read = (sel) => {
     const host = document.querySelector(`${sel} [data-editing="false"]`)
     if (!host) return null
@@ -79,11 +94,11 @@ const m = await pg.evaluate(() => {
       _t: textEl.tagName,
     }
   }
-  return { mutedColor, empty: read('[data-probe="empty"]'), filled: read('[data-probe="filled"]') }
+  return { mutedColor, foregroundColor, empty: read('[data-probe="empty"]'), filled: read('[data-probe="filled"]'), lockedPlain: read('[data-probe="locked-plain"]'), lockedDelegated: read('[data-probe="locked-delegated"]') }
 })
 await br.close(); await sv.stop()
 const bad = judge(m)
 console.log(JSON.stringify(m))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(空值委派欄位顯示 placeholder;有值照常委派)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(空值委派欄位顯示 placeholder;有值照常委派;鎖定的空值是「-」)')
 process.exit(bad.length ? 1 : 0)

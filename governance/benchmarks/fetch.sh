@@ -15,6 +15,9 @@
 #   - 官方文件頁清單 = 研究報告第 3 節讀過的那幾頁(用同一批網址;只要第 5 節第 2 點列的 memory / best-practices / hooks / skills / costs /
 #     sub-agents / models overview,另加 hooks 參考、context-window、prompting best practices 與 context 工程一文)。
 #   抓下來的一律是可丟的 runtime 快取(infra/governance/runtime/benchmarks/),不是 policy;讀與判住 /governance-health Phase 1 / 2e。
+#   - 官方文件頁抓不到時(2026-12-19 實測:本機沙箱的網路代理擋 code.claude.com、platform.claude.com、www.anthropic.com,
+#     另申請放行曾被自動模式分類器拒絕),本檔只印「量不到」;跑 /governance-health 的代理改用自己的網頁讀取工具
+#     (WebFetch 或 web-fetch 子代理)讀同一批網址 —— 那天 11 頁都讀得到(BL-500 (3))。網址照舊:被擋的是網域,不是網址過期。
 
 set -u  # NOT -e; we want to continue on individual fetch failures
 
@@ -117,9 +120,12 @@ fetch_to_file \
   "Codex changelog"
 
 # 官方文件頁(研究報告第 3 節的來源;/governance-health 月度讀,找新功能 / 新建議與我們現況的落差)
+DOC_TOTAL=0
+DOC_FAIL=0
 while read -r doc_id doc_url; do
   [ -n "$doc_id" ] || continue
-  fetch_to_file "$doc_url" "$DOCS_DIR/$doc_id.html" "Official doc: $doc_id"
+  DOC_TOTAL=$((DOC_TOTAL + 1))
+  fetch_to_file "$doc_url" "$DOCS_DIR/$doc_id.html" "Official doc: $doc_id" || DOC_FAIL=$((DOC_FAIL + 1))
 done <<'DOCS'
 memory https://code.claude.com/docs/en/memory
 best-practices https://code.claude.com/docs/en/best-practices
@@ -133,6 +139,9 @@ models-overview https://platform.claude.com/docs/en/models/overview
 prompting-best-practices https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 context-engineering https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
 DOCS
+if [ "$DOC_FAIL" -gt 0 ]; then
+  echo "    ⚠️ 官方文件頁 ${DOC_FAIL}/${DOC_TOTAL} 抓不到 —— 量不到,不當成沒有新東西;跑 /governance-health 的代理改用自己的網頁讀取工具讀上面同一批網址(見檔頭「官方文件頁抓不到時」)"
+fi
 
 # World-class DS changelogs(best-effort public URLs)
 fetch_to_file \

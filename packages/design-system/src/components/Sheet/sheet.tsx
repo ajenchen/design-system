@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from "react"
 import * as SheetPrimitive from "@radix-ui/react-dialog"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -6,8 +5,12 @@ import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -19,6 +22,7 @@ import {
 import { Button } from "@/design-system/components/Button/button"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * Sheet — **右側 Dialog primitive**(給消費者的 canonical)。
@@ -34,8 +38,8 @@ import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
  * 消費者 code **禁止** 傳 `side="top" | "bottom" | "left"` — 這些用途需 user 授權。
  *
  * ── 跟 Dialog 的差異 ──
- * - Dialog = 中央 modal,用於「明確決策 / 表單 / 確認」
- * - Sheet(side="right")= 側滑 modal,用於「補充資訊 / 多欄位表單 / 編輯 flow」
+ * - Dialog = 中央 modal:確認、刪除、填的時候不用對照背後清單的表單
+ * - Sheet(side="right")= 側滑 modal:要邊看背後清單邊編輯其中一項(怎麼選住 dialog.spec.md「對話框、側板、浮層、引導:用哪一個」)
  * - 兩者 API 結構 1:1 對應,差異只在 side / 動畫 / 初始寬度
  *
  * ── Header / Footer 消費 SurfaceXxx SSOT;Body 走 ScrollArea canonical ──
@@ -58,13 +62,15 @@ const SheetTrigger = SheetPrimitive.Trigger
 
 const SheetClose = SheetPrimitive.Close
 
-const SheetPortal = SheetPrimitive.Portal
+const SheetPortal = createOverlayPortal(SheetPrimitive.Portal)
 
 const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
+    // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
+    {...modalMaskProps}
     // 遮罩與面板同一組 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = surfaceMotion(與 DialogOverlay、FileViewer 遮罩同一份;
     // dialog.spec.md「動畫」表 Overlay 列、motion.spec.md「進出場動畫 token」表 `--motion-duration-surface` 那列:「模態面板(Dialog/Sheet/FileViewer,面積大位移遠→慢一階)」)。
     // 2026-10-07 前這裡自己寫 animate-in/out + motion-reduce:animate-none:時長吃 tw-animate 預設 150ms/ease(沒接 token),
@@ -126,12 +132,12 @@ interface SheetContentProps
    * 側板寬(px;2026-11-15,`ds-canonical/references/props-naming.md`「尺寸參數」= user「尺寸:甲」)。不傳 = 預設
    * 視窗 75%、640px 以上最寬 28rem(`w-3/4 sm:max-w-md`,畫面不變)。傳了 = 這個寬,但仍不超過畫布的 75%
    * (與預設同一條「旁邊永遠留得出點得到的遮罩」)。只作用在 `side="right"` / `"left"`(上 / 下側板的寬恆是整條)。
-   * 2026-11-15 前只能用 `className="sm:max-w-lg"` 改(沒有型別;className 仍可用,但改寬走這個參數)。
+   * 2026-11-15 前只能用 `className="「sm:max-w-lg」"` 改(沒有型別;className 仍可用,但改寬走這個參數)。
    */
   width?: number
 }
 
-// AutoFocus canonical(對齊 Dialog / Material / Polaris)— 見 dialog.tsx handleOpenAutoFocus 註解
+// AutoFocus canonical(對齊 Dialog)— 見 dialog.tsx handleOpenAutoFocus 註解
 /** @internal DS 預設 open-focus(首個 body 互動元素)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
  *  沒擋預設才走這支),不再被 `{...props}` 整支蓋掉;自訂前置行為(記下開啟者等)後仍可 import 接力呼叫。
  *  比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Popover 同一支):排除停用(含 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的
@@ -178,12 +184,10 @@ const SheetContent = React.forwardRef<
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
-  const composedRef = React.useCallback((node: HTMLDivElement | null) => {
+  const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     if (modal) attachExitFocus(node)
-    if (typeof ref === 'function') ref(node)
-    else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node
-  }, [ref, modal, attachExitFocus])
+  }, [modal, attachExitFocus]), ref)
   return (
     <SheetPortal container={portalContainer ?? undefined}>
       <SheetOverlay />
@@ -196,12 +200,16 @@ const SheetContent = React.forwardRef<
         style={widthStyle ? { ...widthStyle, ...style } : style}
         {...descriptionPresence.descriptionPresenceProps}
         {...props}
+        // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix;
+        // 只有通知(Toast)例外:點它、焦點進去都不關(lib/toast-focus.ts,同 DialogContent)
+        {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside) })}
         // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
-        onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
+        {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
       >
         {/* consumer 自己指定 aria-describedby 時 Radix 誤報「Missing `Description`」的處理,同 DialogContent(理由與出處住 dialog.tsx 同一段註解) */}
         {props['aria-describedby'] != null && <SheetPrimitive.Description hidden />}
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}>{children}</DescriptionPresenceContext.Provider>
+        {/* 外面區域給的預設尺寸不往側板裡傳(同 DialogContent;field-context.ts FieldSurfaceSizeBoundary) */}
+        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
@@ -254,7 +262,8 @@ const SheetBody = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   // fillY + 內層 min-h-full(2026-11-27 H10,同 DialogBody):內層至少撐滿主體可視高;只放一個 Empty 時 layoutSpace.css 讓它在可視區正中
   <ScrollArea fillY ref={ref} data-sheet-body className="flex-1 min-h-0" {...props}>
-    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)]", className)}>
+    {/* [--width-container-px:0px]:這一層已給兩側 loose,裡面的 WidthContainer 不再加自己的一層(width-container.spec.md「版面規則」,BL-630) */}
+    <div data-layout-body="fill" className={cn("min-h-full px-[var(--layout-space-loose)] [--width-container-px:0px]", className)}>
       {children}
     </div>
   </ScrollArea>
@@ -270,12 +279,14 @@ SheetFooter.displayName = "SheetFooter"
 
 const SheetTitle = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
+  // asChild Omit(BL-705;同 DialogTitle)
+  Omit<React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>, 'asChild'>
 >(({ className, children, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
     className={cn("text-body-lg font-medium truncate", className)}
     {...props}
+    asChild={false}
   >
     {/* 截斷必附 tooltip(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容」),同 DialogTitle / PopoverTitle(07-29 b644488f 全 DS 收斂時 Sheet 漏了,
         2026-11-10 補;n7 第六節 1)。display="block":h2 是 block container,inline span 量不到 clientWidth。 */}
@@ -295,7 +306,7 @@ const SheetDescription = React.forwardRef<
       ref={ref}
       // title → description 間距 canonical:SheetTitle body-lg(16)+ desc body(14)→ reading-lg token
       // (label tier 決定;對齊 Dialog canonical。Tailwind preflight reset h2/p margin=0 → 必顯式 mt)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary", className)}
+      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
       {...props}
     />
   )

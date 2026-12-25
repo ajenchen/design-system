@@ -45,31 +45,40 @@ function observeShared(el: Element, cb: RoCallback): () => void {
 export interface UseTruncatedOptions {
   /**
    * 偵測策略:回傳 `true` = 截斷、`false` = 未截斷、`undefined` = 本次無法量測(保留前一狀態)。
-   * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。
+   * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。元素要有自己的寬(區塊、行內方塊或 flex 子項):
+   * 純行內元素這兩個值恆為 0、ResizeObserver 也不通知,永遠判成沒截斷(BL-816)。
    * Tag 傳自訂 fn:observe root、內部 `querySelector('[data-tag-text]')` + Canvas measureText。
    */
   measure?: (observedEl: HTMLElement) => boolean | undefined
-  /** deps 變更時 cleanup + 重新量測 / 重新訂閱(Tag 傳 `[children]`)。預設 `[]`(mount-once)。 */
+  /**
+   * deps 變更時 cleanup + 重新量測 / 重新訂閱(Tag 傳 `[children]`)。預設 `[]`(mount-once)。
+   * 元素裡的字換了不必傳:hook 自己比對並重量。
+   */
   deps?: React.DependencyList
   /**
    * 是否在首次 paint 後以 `requestAnimationFrame` + `setTimeout(100)` 再量一次,捕獲首幀 layout
    * 未完成 / 字型 async load 的假陰性(Breadcrumb 已採此 robust 版)。預設 `true`。
    */
   recheckAfterPaint?: boolean
-  /** `'layoutEffect'` = `useLayoutEffect`(量測在 paint 前,避免 flash;Tag 用)/ `'effect'` = `useEffect`。預設 `'effect'`。 */
+  /** `'layoutEffect'` = `useLayoutEffect`(量測在 paint 前,避免 flash;Tag 與 TruncatedText 用)/ `'effect'` = `useEffect`。預設 `'effect'`。 */
   timing?: 'effect' | 'layoutEffect'
+  /**
+   * `false` = 先不量、不訂閱,`isTruncated` 維持 `false`;轉成 `true` 的那一次提交才開始(`TruncatedText` 等指標在那段字上動了才開)。預設 `true`。
+   * 一次掛上一整批文字格(表格篩選、排序、捲動)時,沒有人滑過的字不必各量三次、也不必為了提示再重畫一輪。
+   */
+  enabled?: boolean
 }
 
 const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth
 
 /**
  * 偵測 ref 所指元素的文字是否被截斷,回傳 `{ ref, isTruncated }`。
- * `isTruncated` 用來驅動 Tooltip「僅截斷時顯示」(對齊 `tooltip.principles.stories.tsx`「沒被截斷就不該顯示 tooltip」)。
+ * `isTruncated` 用來驅動 Tooltip「僅截斷時顯示」(對齊 `tooltip.principles.stories.tsx`「只有名稱顯示不全時才補全文」)。
  */
 export function useTruncated<E extends HTMLElement = HTMLElement>(
   options: UseTruncatedOptions = {},
 ): { ref: React.MutableRefObject<E | null>; isTruncated: boolean } {
-  const { measure = defaultMeasure, deps = [], recheckAfterPaint = true, timing = 'effect' } = options
+  const { measure = defaultMeasure, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
   // MutableRefObject(consumer 可經 callback ref 寫入 .current 以與 forwardedRef 合併,如 Tag)。
   const ref = React.useRef<E | null>(null)
   const [isTruncated, setIsTruncated] = React.useState(false)
@@ -78,6 +87,9 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   // 但 RO 回呼仍讀到最新版。
   const measureRef = React.useRef(measure)
   measureRef.current = measure
+  /** 上次提交時的文字;null = 剛(重新)訂閱,那一輪自己會量 */
+  const textRef = React.useRef<string | null>(null)
+  const remeasureRef = React.useRef<(() => void) | null>(null)
 
   // timing 為 call-site 固定字面值(某 consumer 永遠同一值)→ 每個 component instance 每 render
   // 呼叫同一個 effect hook,符合 rules-of-hooks。
@@ -85,7 +97,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 
   useIsoEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || !enabled) return
     const check = () => {
       const r = measureRef.current(el)
       if (r !== undefined) setIsTruncated(r)
@@ -94,8 +106,14 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
     // 整頁失效(捲動鎖寫 body、外層 pointer-events)中間讀 scrollWidth = 把一次整頁樣式重算拆成兩次
     // (2000 列背景頁開 Dialog,點擊處理中位數 117ms → 63ms;governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。
     // 首次量測交給共用 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送)與下方 paint 後的 rAF;
-    // isTruncated 只決定 Tooltip 給不給,晚一幀看不出來(Tooltip 本來就要停留才開)。'layoutEffect'(Tag)要在 paint 前定案,照舊同步量。
+    // isTruncated 只決定 Tooltip 給不給,晚一幀看不出來(Tooltip 本來就要停留才開)。'layoutEffect'(Tag、TruncatedText)要在 paint 前定案,照舊同步量。
     if (timing === 'layoutEffect') check()
+    textRef.current = null
+    let textRaf = 0
+    remeasureRef.current = () => {
+      if (timing === 'layoutEffect') check()
+      else if (!textRaf) textRaf = requestAnimationFrame(() => { textRaf = 0; check() })
+    }
     let raf = 0
     let t: ReturnType<typeof setTimeout> | undefined
     if (recheckAfterPaint) {
@@ -104,14 +122,27 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
     }
     const cleanup = observeShared(el, check)
     return () => {
+      remeasureRef.current = null
+      if (textRaf) cancelAnimationFrame(textRaf)
       if (raf) cancelAnimationFrame(raf)
       if (t) clearTimeout(t)
       cleanup()
     }
-    // deps 由 consumer 決定(預設 [] = mount-once;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;
+    // deps 由 consumer 決定(預設 [] = 只訂閱一次;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;
     // recheckAfterPaint / timing 是 call-site 固定字面值,只在訂閱當下讀一次。exhaustive-deps 只認 useEffect /
     // useLayoutEffect 等已知名字(config 未設 additionalHooks),不檢查 `useIsoEffect` 別名 → 這裡不掛 eslint-disable。
-  }, deps)
+  }, [enabled, ...deps])
+
+  // 換字要重量:ResizeObserver 只看外框,字換了、外框沒變時不會通知。刻意不給依賴(children 是 ReactNode 時身分每次都變,
+  // 放進 deps 會每次重畫都重訂閱),改成每次提交比一次 textContent —— 讀字不觸發版面計算;字真的換了才量,而且排到下一幀,
+  // 同一批換字的儲存格先讀完再一起更新,只算一次版面。DOM 節點不換。
+  useIsoEffect(() => {
+    const el = ref.current
+    if (!el || !enabled) return
+    const text = el.textContent
+    if (textRef.current !== null && textRef.current !== text) remeasureRef.current?.()
+    textRef.current = text
+  })
 
   return { ref, isTruncated }
 }

@@ -28,7 +28,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -44,7 +44,7 @@ build_pair() {
 
 run_payload() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -168,6 +168,17 @@ run_hook "Write" "$SPEC_PATH" "# Allowed
 ## Anatomy
 header 高度固定 h-14"
 expect_block "6c. Write + 檔頭標記沒有理由 → BLOCK" "$BLOCKER"
+
+# 6c2. Write / Edit:檔頭的說明文字提到標記(BL-289)→ 不算 → 擋
+run_hook "Write" "$SPEC_PATH" "# Allowed
+要整檔放行就在檔頭寫 @spec-class-drift-allow: 理由
+
+## Anatomy
+header 高度固定 h-14"
+expect_block "6c2. Write + 檔頭說明文字提到標記 → BLOCK" "$BLOCKER"
+printf '%s\n' '# Allowed' '要整檔放行就在檔頭寫 `<!-- @spec-class-drift-allow: 理由 -->`' '' '## Anatomy' '舊句' > "$SPEC_PATH"
+run_hook "Edit" "$SPEC_PATH" "header 高度固定 h-14"
+expect_block "6c3. Edit + 原檔檔頭說明文字提到標記 → BLOCK" "$BLOCKER"
 
 # 6d. Edit:片段不是檔頭 → 看磁碟原檔;原檔檔頭有標記 → silent
 printf '%s\n' '# Allowed' '<!-- @spec-class-drift-allow: 歷史紀錄段落保留原文 -->' '' '## Anatomy' '舊句' > "$SPEC_PATH"

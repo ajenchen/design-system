@@ -1,8 +1,7 @@
 // The model-broker deep-audit execution layer retired on 2026-08-04 (baton §8.3):
 // its certification machinery never certified any peer and every real audit run
 // used the waived self-review route. This standalone entry preserves the canonical
-// fail-closed contract for every retired transport — including the
-// providers.json codex-collab review-class binding — without invoking any model:
+// fail-closed contract for every retired transport without invoking any model:
 // a required independent-review claim stays REVIEW-BLOCKED until a certified peer
 // exists, and the receipt records which entrypoint was asked, when, and why.
 export async function runRetiredModelEntrypoint(name, argv = process.argv.slice(2), options = {}) {

@@ -24,58 +24,50 @@ Skeleton 是**載入中的內容佔位符**——在資料載入完成前，用�
 
 ## 何時用
 
-- **初次載入資料的 list / table / card grid**：保留內容形狀讓使用者預期佈局
+**判準:版面長怎樣已經知道,只差資料。**
+
+- **初次載入資料的 list / table / card grid**：保留內容形狀讓使用者預期佈局(table = DataTable 的 `loading`,表頭與骨架由它照欄位畫,不在外層自己拼:`../DataTable/data-table.spec.md`「十三、狀態處理職責邊界」)
 - **非同步載入的 dashboard widget / chart**：資料抵達前保留既定版面區域，降低 cumulative layout shift
 - **內容切換後的短暫載入**：router 切換、tab 切換後的過渡狀態
-- **已知佈局結構的等待**：佈局固定 + 資料動態的場景
+
+**同一筆資料到齊,再一起換掉骨架**(例:成員列的姓名和信箱都拿到才換掉整列;確定沒有信箱就顯示「-」):只剩一格還是骨架時,看不出這筆是還在載入還是本來就沒有【AI 推導】。同類:Ant 的 `Skeleton` 用一個 `loading` 把頭像、標題、段落一次換成內容(<https://ant.design/components/skeleton>);Primer 以一筆為單位,載好一筆就顯示、不等整份清單(<https://primer.style/product/ui-patterns/loading/>);Carbon 把整頁分批載入(<https://carbondesignsystem.com/patterns/loading-pattern/>)。
 
 ## 何時不用
 
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 小區塊 / 按鈕內的 loading | `CircularProgress` | CircularProgress(indeterminate)適合不佔空間的小 inline loading |
-| 整頁 / overlay loading | 具名的 `role="status"` 包 `<CircularProgress>`;有文字解釋時才用 `<Empty icon={<CircularProgress/>} description="…" />` compose(只有轉圈不得用 Empty,`../Empty/empty.spec.md`「禁止事項」第 1 條;2026-12-09 前本格寫只有轉圈的 Empty,稽核 H-04) | Skeleton 是內容佔位,不是頁面遮罩 |
+| 小區塊 / 按鈕內的 loading、整頁載入、有百分比的進度 | 照 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」選 | 骨架只占內容的位置,不說「正在處理」 |
 | 確認「沒有資料」的空狀態 | `Empty` | Empty 是「確定沒有」,Skeleton 是「還沒來」 |
 | 錯誤 / 失敗狀態 | `Alert` + 重試 | Skeleton 無錯誤語意 |
-| 進度有具體百分比 | `ProgressBar` / `CircularProgress`(有 value) | Skeleton 是不定進度占位,有 % 用 determinate progress |
 
 ---
 
 ## Skeleton vs CircularProgress
 
-| | Skeleton | CircularProgress(indeterminate) |
-|---|---|---|
-| 視覺 | 內容形狀占位(灰色色塊) | 旋轉圓弧 |
-| 尺寸 | 隨內容(list row / card / text line) | 自由 size(常用 16 / 20 / 24 / 48) |
-| 訊號強度 | 弱(暗示「佈局已就位」) | 強(暗示「正在處理」) |
-| 典型用途 | 初次載入 list / grid | Button loading、cell 載入、inline 等待 |
+**知道版面長怎樣、內容第一次載入 → Skeleton**(先把位置留好);其他等待用 `CircularProgress`。整張選擇表(含整頁載入、有百分比、時間長短)住 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」。
 
-**判準**:
-- **有已知佈局結構需保留 → Skeleton**(預留結構與空間)
-- **小區塊 / inline 等待 → CircularProgress**(無 value,indeterminate)
-- **長載入換手**(先 Skeleton、超時換 progress):> 3s 的 fallback 規則見「A11y 預設」「替代文字」段
+**超過 3 秒建議換手**:改成有說明的載入畫面 `<Empty icon={<CircularProgress size={48}/>} description="正在載入訂單…" />`,說明點名在載入什麼。超過 10 秒還用骨架是違規:使用者會懷疑是不是卡住。
 
 ---
 
 ## 禁止事項
 
-- ❌ 用 Skeleton 取代 Empty（確定沒有資料的空狀態）——語意不同
-- ❌ 用 Skeleton 取代 error state——錯誤需要明確提示 + 解決路徑
-- ❌ Skeleton 形狀嚴重偏離真實內容——會讓使用者預期被打破、體感更慢
-- ❌ 長時間（> 10s）的 loading 一直用 Skeleton——使用者會懷疑是否卡住，需改用 progress indicator 或說明文字（10s = 硬性上限；> 3s 起即建議換手，見「A11y 預設」「替代文字」段）
+- ❌ 用 Skeleton 代替空狀態（用 `Empty`）或錯誤（要明確提示加解決方法）
+- ❌ 形狀跟真實內容差很多——預期被打破，體感更慢
+- ❌ 超過 10 秒還用 Skeleton（超過 3 秒起就建議換手，見上一段）
 
 ---
 
 ## 為何無 Inspector / ColorMatrix / SizeMatrix / StateBehavior
 
-Skeleton 是 pure passive primitive(占位用的 opacity-pulse div),刻意無變體:
+Skeleton 只是一塊會脈動的占位,刻意沒有變體:
 
-- **無 Inspector**:Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer 透過 className 決定。互動 Inspector 無 prop 可調——該討論的是「怎麼畫出符合實際內容的形狀」,由 `CommonShapes` story 覆蓋。
-- **無 ColorMatrix**:Skeleton 底色固定為 `bg-muted`(對齊 `color.spec.md`「Static Subtle」段「placeholder / 退化」原則;2026-05-20 修正歷史 drift `bg-secondary`)。Dark mode 自動由 semantic token 處理,加 color variant 會誤導成狀態變化(Skeleton 是 loading 中,不該有語意色)。
-- **無 SizeMatrix**:Skeleton 無 size prop,尺寸完全由 consumer className(`w-32 h-4`)或 parent 決定——因為它要精確模擬內容形狀,不能限制成 sm/md/lg tier。
-- **無 StateBehavior**:Skeleton 只有「顯示 / 不顯示」兩態(consumer unmount 即消失),無 hover / focus / active / selected / disabled——非互動元件。
+- **無 Inspector**:Skeleton 唯一變因是「形狀」(w / h / rounded),由 consumer 透過 className 決定;怎麼畫出像內容的形狀看 `Overview`。
+- **無 ColorMatrix**:底色固定 `bg-muted`(照 `color.spec.md`「Static Subtle」段「placeholder / 退化」),深色主題由 token 自動切換。載入中沒有好壞,不加顏色變體。
+- **無 SizeMatrix**:沒有 size prop,尺寸要跟內容一樣,由 className(`w-32 h-4`)或外層決定。
+- **無 StateBehavior**:只有顯示與不顯示,不能互動。
 
-對應 anatomy story:保留 `Overview` + 元件特有 `CommonShapes`(避免漂移的標準形狀庫)+ `DesignPrinciple`(與 CircularProgress 的分界)+ `Accessibility`(2026-05-17 加)。
+對應 anatomy story:`Overview`(底色與常見形狀)+ `Accessibility`。
 
 ---
 
@@ -83,23 +75,24 @@ Skeleton 是 pure passive primitive(占位用的 opacity-pulse div),刻意無變
 
 Skeleton 是**純視覺 loading placeholder**,預設 ARIA 行為:
 
-- **無內建 ARIA**:Skeleton 實作只是一個套用 pulse 動畫的 div(`{...props}` 原樣傳遞),不會自動設任何 ARIA 屬性。SR 不該朗讀 N 條 placeholder shape,因此 consumer 若需要對 SR 隱藏這些佔位塊,應自行在容器設 `aria-hidden="true"`
-- **`aria-busy="true"` 由 consumer 容器 own**:loading region 的容器(如 DataTable / Card / Sidebar group)應設 `aria-busy="true"`,告知 SR「該區域 loading 中」;data ready 後 consumer 移除 `aria-busy` 同時 unmount Skeleton
-- **不取得 focus**:Skeleton 永遠 non-interactive,無鍵盤行為
-- **動畫**:`prefers-reduced-motion: reduce` 用戶自動 stop pulse 動畫(`skeleton.tsx` `Skeleton` class 的 `motion-reduce:animate-none`)。**例外(2026-09-09)**:一次數百格、只活幾十到幾百毫秒的佔位(DataTable 快速捲動的列殼,`../DataTable/data-table-scroll-performance.spec.md`「快速捲動的列殼」)傳 `className="animate-none"` 關掉脈動 —— 幾百個透明度動畫會讓光柵每幀重畫、合成器追不上(真實呈現幀消融實測空白幀 42 → 20);形狀、底色、元件都仍是本 Skeleton,只關動畫。pulse 是自動播放的循環動畫,歸 WCAG 2.2.2 Pause, Stop, Hide(Level A);honor `prefers-reduced-motion` 即滿足。注意非 2.3.3 Animation from Interactions(該 SC 是 Level AAA,僅涵蓋由互動 / 捲動觸發的位移動畫,不適用 auto-play loop)
-- **替代文字**:長時間 loading(>3s)consumer 應 fallback 為 `<Empty icon={<CircularProgress/>} description="載入中..." />`(SR-friendly text)— Skeleton 適合 < 3s 短暫 placeholder(3s 為建議換手值;> 10s 仍用 Skeleton 屬「禁止事項」硬性違規)
-- **驗證**:Storybook a11y addon panel 0 critical violation。Skeleton 本身無文字內容、無互動角色,axe 不會要求 label;若 consumer 把 Skeleton 包進有語意的容器,label 由該容器負責
+- **不自動帶 ARIA**:它只是一個有脈動的 div(`{...props}` 原樣傳遞)。讀屏不該念一堆占位塊,要藏起來時由使用端在容器設 `aria-hidden="true"`
+- **`aria-busy="true"` 由使用端的容器設**(如 DataTable / Card / Sidebar group),告訴讀屏這一區還在載入;資料到了就拿掉,同時卸載 Skeleton
+- **不取得 focus**
+- **動畫**:要求減少動態時停止脈動(`skeleton.tsx` 的 `motion-reduce:animate-none`):占位塊靜止後仍看得懂。脈動是自動循環的動畫,WCAG 2.2.2 Pause, Stop, Hide(Level A)靠這一條滿足。**例外(2026-09-09)**:一次數百格、只活幾十到幾百毫秒的佔位(DataTable 快速捲動的列殼,`../DataTable/data-table-scroll-performance.spec.md`「快速捲動的列殼」)傳 `className="animate-none"` 關掉脈動 —— 幾百個透明度動畫會讓畫面跟不上捲動(實測空白幀 42 → 20);形狀、底色、元件都仍是本 Skeleton
+- **替代文字**:超過 3 秒的載入,建議換成有說明的載入畫面,讀屏才知道在載入什麼(見「Skeleton vs CircularProgress」)
+- **包進有語意的容器時**,名稱由那個容器給;Skeleton 沒有文字、沒有互動,不需要 label
 
 ## 相關
 
-- `../CircularProgress/circular-progress.spec.md` — 小區塊 / inline loading 的對應元件(取代 Spinner)
+- `../CircularProgress/circular-progress.spec.md` — 載入中該用哪一種的唯一住處
 - `../Empty/empty.spec.md` — 確定沒有資料的空狀態
 - `../Alert/alert.spec.md` — 錯誤 / 失敗狀態
-- `../../tokens/color/color.spec.md` — Skeleton 底色 token（`bg-muted` 靜態底色 + `animate-pulse` opacity 脈動,2026-05-20 修 drift）
+- `../../tokens/color/color.spec.md` — Skeleton 底色 token（`bg-muted`）
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/skeleton.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
-- `circular-progress.spec.md`
+- `data-table.spec.md`
 - `progress-bar.spec.md`

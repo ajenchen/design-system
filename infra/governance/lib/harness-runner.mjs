@@ -26,7 +26,7 @@ import {
 import { harnessMemberCommand, harnessSuiteCommand, readHarnessSourceInventory } from './harness-source-inventory.mjs'
 import { resolveProvisionedPlaywrightRuntime } from './playwright-runtime.mjs'
 import { validateProviderCompatibilityJoin } from './provider-compatibility.mjs'
-import { removeTreeRepairingOwnerPermissions, runClosedGit, sha256, stableStringify } from './common.mjs'
+import { invariant, removeTreeRepairingOwnerPermissions, runClosedGit, sha256, stableStringify } from './common.mjs'
 import { assertGitVisibleWorktreeUnchanged, captureGitVisibleWorktree } from '../../../scripts/lib/worktree-fingerprint.mjs'
 import { gateMetaLaneCommand } from '../../../scripts/lib/gate-meta-test-inventory.mjs'
 
@@ -118,10 +118,6 @@ const HARNESS_STATIC_AUTHORITY_SOURCE_PATHS = Object.freeze([
 // prevents cloning or mutating a genuinely executed summary before issuance.
 const RECEIPT_ELIGIBLE_RUN_SUMMARIES = new WeakMap()
 const WRITABLE_ALL_HARNESS_RECEIPTS = new WeakMap()
-
-function invariant(condition, message) {
-  if (!condition) throw new Error(message)
-}
 
 function exactKeys(value, expected, label) {
   invariant(value && typeof value === 'object' && !Array.isArray(value), `${label} must be an object`)
@@ -755,33 +751,41 @@ export function executeHarnessCommand(argv, {
 }
 
 // 夜間 workflow 一段一個 job(2026-12-03,BL-055):每條 pairedMeta lane 是一段(段名 = lane id),
-// 其餘全部 harness 指令合成一段 HARNESS_REST_PART。原本整份在同一個 job 循序跑:7 條 meta lane 的外層上限合計
+// 其餘的 harness 指令是 HARNESS_REST_PART,其中列名的 suite 另成一段 HARNESS_REST_SPLIT_PART。原本整份在同一個 job 循序跑:7 條 meta lane 的外層上限合計
 // 加非 meta 保留 = 355 分,貼 GitHub 單一 job 上限 360,lane 裝不下(2026-11-30 夜間 6 條撞預算)。
 // 分段跑只回報那一段,**不發 All-Harness 收據** —— 收據只認同一個行程裡跑完整份的摘要(README「只有 runner 本身…
 // 實際返回完整 PASS 後」;clone / 事後拼起來的摘要都不准發行),所以各 job 的摘要不合併成收據;夜間 run 的結論
 // 由 GitHub 對整個 run 的判定給(任一段紅 = run 紅)。段的切法只住這裡,workflow 的 matrix 由
 // infra/governance/test/harness-registry.test.mjs 對照本函式逐段比(多 / 少 / 上限不夠都紅)。
 export const HARNESS_REST_PART = 'non-meta'
+// 其餘那一段循序要 38–55 分(2026-12-23、12-24 兩輪夜間實測),再切一段平行跑:列名的 suite 走這一段,沒列名的(含以後新增的指令)
+// 都留在 HARNESS_REST_PART —— 少列、改名都只會回到那一段,不會有指令兩段都沒跑到。
+export const HARNESS_REST_SPLIT_PART = 'non-meta-2'
+export const HARNESS_REST_SPLIT_SUITES = Object.freeze(['canonical-hook-behavioral', 'consumer-clean-room'])
 
-function harnessPartOfItem(item, laneIdByKey) {
-  return laneIdByKey.get(commandKey(item.argv)) ?? HARNESS_REST_PART
+function harnessPartOfItem(item, partIdByKey) {
+  return partIdByKey.get(commandKey(item.argv)) ?? HARNESS_REST_PART
 }
 
-function laneIdsByCommandKey(registry, root) {
+/** 指令 → 段名:每條 meta lane 一段,加上從其餘那一段切出來的 suite;不在這張表的指令 = HARNESS_REST_PART */
+function partIdsByCommandKey(registry, root) {
   const inventory = readHarnessSourceInventory(resolve(root, registry.sourceInventory.path))
   const lanes = inventory.pairedMeta.lanes.map(lane => lane.id)
-  invariant(!lanes.includes(HARNESS_REST_PART), `pairedMeta lane id ${HARNESS_REST_PART} collides with the Harness rest part`)
-  return new Map(lanes.map(id => [commandKey(gateMetaLaneCommand(id)), id]))
+  for (const part of [HARNESS_REST_PART, HARNESS_REST_SPLIT_PART]) invariant(!lanes.includes(part), `pairedMeta lane id ${part} collides with the Harness rest part`)
+  return new Map([
+    ...lanes.map(id => [commandKey(gateMetaLaneCommand(id)), id]),
+    ...HARNESS_REST_SPLIT_SUITES.map(id => [commandKey(harnessSuiteCommand(id)), HARNESS_REST_SPLIT_PART]),
+  ])
 }
 
-/** 每一段:{ part, commands(argv 陣列,執行順序), timeoutMs(段內每支外層上限的和 = 這一段最久會跑多久) }。順序 = lane 宣告順序,最後是 rest。 */
+/** 每一段:{ part, commands(argv 陣列,執行順序), timeoutMs(段內每支外層上限的和 = 這一段最久會跑多久) }。順序 = lane 宣告順序、切出來的那一段,最後是 rest。 */
 export function harnessExecutionParts(registry, { repoRoot } = {}) {
   const root = repoRoot ?? DEFAULT_REPO_ROOT
   const plan = buildHarnessExecutionPlan(registry, { repoRoot: root })
-  const laneIdByKey = laneIdsByCommandKey(registry, root)
-  const parts = new Map([...laneIdByKey.values()].map(id => [id, []]))
+  const partIdByKey = partIdsByCommandKey(registry, root)
+  const parts = new Map([...partIdByKey.values()].map(id => [id, []]))
   parts.set(HARNESS_REST_PART, [])
-  for (const item of plan) parts.get(harnessPartOfItem(item, laneIdByKey)).push(item)
+  for (const item of plan) parts.get(harnessPartOfItem(item, partIdByKey)).push(item)
   return [...parts]
     .filter(([, items]) => items.length > 0)
     .map(([part, items]) => ({ part, commands: items.map(item => [...item.argv]), timeoutMs: items.reduce((sum, item) => sum + item.timeoutMs, 0) }))
@@ -816,11 +820,11 @@ export async function runHarnessRegistry({
     harnessRegistryBytes: registryBytes,
   })
   const plan = buildHarnessExecutionPlan(registry, { repoRoot })
-  const laneIdByKey = laneIdsByCommandKey(registry, repoRoot)
-  const selected = part === null ? plan : plan.filter(item => harnessPartOfItem(item, laneIdByKey) === part)
+  const partIdByKey = partIdsByCommandKey(registry, repoRoot)
+  const selected = part === null ? plan : plan.filter(item => harnessPartOfItem(item, partIdByKey) === part)
   invariant(
     part === null || (typeof part === 'string' && selected.length > 0),
-    `Harness part ${JSON.stringify(part)} is not a registered part(${[...new Set(plan.map(item => harnessPartOfItem(item, laneIdByKey)))].join(', ')})`,
+    `Harness part ${JSON.stringify(part)} is not a registered part(${[...new Set(plan.map(item => harnessPartOfItem(item, partIdByKey)))].join(', ')})`,
   )
   const registeredSourcePaths = deriveAllHarnessLocalSourcePaths(plan)
   const localSourceProjection = captureLocalSourceProjection(repoRoot, registeredSourcePaths)

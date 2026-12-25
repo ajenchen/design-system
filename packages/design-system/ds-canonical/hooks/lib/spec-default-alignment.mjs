@@ -7,6 +7,7 @@
 // 輸出:每個不一致一行 TSV —— prop \t spec 寫的值 \t tsx 的預設(多個用「 / 」接)\t tsx 位置 \t spec 那一句(截 160 字)。沒有輸出 = 一致或無從比較。
 // 退出碼:0 判完;2 參數錯;3 TypeScript 不在或 tsx 解析失敗(呼叫端以 GOVERNANCE_INTEGRITY 名義 exit 70,不得讀成「一致」)。
 //
+// 另判「固定 Npx」:同資料夾的程式與樣式裡任何寫法(Npx、N、Tailwind 的 N/4)都沒有這個數字 → 一行,prop 欄寫「固定尺寸」。註解不算(日期 -11 會被當成 44px)。
 // 判什麼(兩邊都要有,缺一邊 = 無從比較,不判):
 //   spec 句型(只認 prop 與值都在反引號裡、而且緊貼「預設 / default」的寫法):
 //     (1) `prop` + 至多 8 個字 + 預設(值)/ default + 連接字(為 / 是 / = / : / 空白 / 括號 / 粗體)+ `值`
@@ -29,6 +30,7 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve, relative } from 'node:path'
+import { maskComments } from '../../../../../scripts/lib/source-comments.mjs'
 
 const args = process.argv.slice(2)
 if (args.length !== 1 || !args[0].endsWith('.spec.md')) process.exit(2)
@@ -76,8 +78,17 @@ function statementsOf(text) {
   return out
 }
 
-const statements = statementsOf(changed)
-if (!statements.length) process.exit(0)
+// 「固定 20px」這種寫死的數字,程式裡任何寫法都找不到就是寫錯了(2026-12-22 BL-842)。只比「有沒有這個數字」,不猜它講的是哪一段。
+const FIXED_PX = /(?:固定|一律|恆為|永遠)(?:是|為)?\s?\**(\d+(?:\.\d+)?)\s?px/g
+function fixedSizesOf(text) {
+  return text.split('\n').flatMap((line) => [...line.matchAll(FIXED_PX)].filter((m) => {
+    const lead = line.slice(Math.max(0, m.index - 40), m.index)
+    return !OTHER_LIBRARY.test(lead) && !/VS Code|GitHub|Primer|Google|Figma|Notion|Slack|世界級對照/.test(line.slice(0, m.index)) && !HISTORY_OR_NEGATION.test(lead.slice(-8)) && !CHANGE_AFTER.test(line.slice(m.index + m[0].length))
+  }).map((m) => ({ px: Number(m[1]), said: m[0], line })))
+}
+
+const statements = statementsOf(changed), fixedSizes = fixedSizesOf(changed)
+if (!statements.length && !fixedSizes.length) process.exit(0)
 
 const dir = dirname(specPath)
 let sources = []
@@ -91,6 +102,15 @@ try {
   process.exit(3)
 }
 if (!sources.length) process.exit(0)
+if (fixedSizes.length) {
+  const code = [...sources, ...readdirSync(dir).filter((name) => name.endsWith('.css')).map((name) => join(dir, name))].map((file) => maskComments(readFileSync(file, 'utf8'), { path: file })).join('\n')
+  for (const { px, said, line } of fixedSizes) {
+    const step = String(px / 4).replace('.', '\\.')
+    if (new RegExp(`-${step}(?![\\d.])|(?<![\\d.])${String(px).replace('.', '\\.')}(?:px)?(?![\\d.])`).test(code) || (px === 1 && /-px\b|\bborder\b/.test(code))) continue
+    console.log(['固定尺寸', said, '沒有這個數字', relative(process.cwd(), dir) || '.', line.trim().slice(0, 160)].join('\t'))
+  }
+}
+if (!statements.length) process.exit(0)
 
 // 被管專案的 TypeScript:從專案資料夾往上找 node_modules/typescript,只找到專案所在的 repository 根為止(最近一層有 .git 的資料夾,
 // 含專案自己;一路都沒有 .git 就只看專案自己)。monorepo 把 TypeScript 提升到 repo 根、在子資料夾開 session 的使用端照樣找得到;

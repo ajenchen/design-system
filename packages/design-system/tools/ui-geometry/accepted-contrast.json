@@ -1,0 +1,33 @@
+{
+  "$comment": "設計系統自己畫的、對比已被規格明文接受的元素。產品端 audit:a11y 讀安裝的這一份,產品不用自己登記。放行要同時成立:元素符合 selector、字色就是 token 現在的值、對比不低於 minContrast。產品自己寫的同色文字不在這裡,照樣紅。加一列要有規格原話(quote 由 scripts/tests/test-audit-consumer-a11y.mjs 逐字核對)。",
+  "version": 1,
+  "elements": [
+    {
+      "id": "empty-description",
+      "selector": "[data-empty] > span.text-fg-muted",
+      "component": "Empty 的說明(沒有標題也沒有操作時)"
+    },
+    {
+      "id": "sidebar-group-label",
+      "selector": "[data-sidebar=\"group-label\"].text-fg-muted, [data-sidebar=\"group-label\"].text-fg-muted > span",
+      "component": "SidebarGroupLabel 的分組標題"
+    },
+    {
+      "id": "menu-line-end-text",
+      "selector": "[data-line-end-text].text-fg-muted",
+      "component": "MenuItem 行尾的弱化文字"
+    },
+    {
+      "id": "combobox-placeholder",
+      "selector": "[role=\"combobox\"][data-field-mode] > div > span.text-fg-muted",
+      "component": "Combobox 觸發區沒選值時的提示字"
+    }
+  ],
+  "token": "--fg-muted",
+  "minContrast": 3.36,
+  "basis": {
+    "spec": "src/tokens/color/color.spec.md",
+    "heading": "已定案(禁再問):`--fg-muted` 在淺色主題未達 WCAG AA —— 維持現狀",
+    "quote": "這不是疏漏,是明示的已知取捨。"
+  }
+}

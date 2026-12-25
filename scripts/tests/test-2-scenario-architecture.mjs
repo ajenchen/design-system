@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/tests/test-2-scenario-architecture.mjs — 20 test cases for 2-scenario monorepo architecture
+// scripts/tests/test-2-scenario-architecture.mjs — test cases for 2-scenario monorepo architecture
 //
 // Per canonical `packages/design-system/ds-canonical/references/scenario-definition.md`
 // SSOT(2026-05-29 codex synthesize verdict)。Provider homes are checked only as registry-declared
@@ -13,11 +13,11 @@
 //
 // CI wire(future):add to audit.yml as job step。
 //
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario A(6 cases 「Workspace link resolution(apps/template DS dep `*` → packages/design-system local)」 sha:b04eb26f0b3d
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B(7 cases 「Mirror artifact npm deps exact `X.Y.Z`(not range/tag/workspace `*`)」 sha:f1f9a936b66a
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario A(6 cases 「Workspace link resolution(apps/template DS dep `*` → packages/design-system local)」
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B(7 cases 「Mirror artifact npm deps exact `X.Y.Z`(not range/tag/workspace `*`)」
 // @gate-contract
-//   保證: 2-scenario 架構(scenario-definition.md)的可自動驗項目全部成立:Scenario A 6 項(apps/template、workspaces、Storybook glob、
-//         治理正本與 Claude adapter、DS 依賴 '*'、approval hook 範圍)、Scenario B 7 項與鏡像 7 項(exact 版號、鏡像不含 DS 原始碼…);
+//   保證: 2-scenario 架構(scenario-definition.md)的可自動驗項目全部成立:Scenario A 7 項(apps/template、workspaces、Storybook glob、
+//         治理正本與 Claude adapter、DS 依賴 '*'、approval hook 範圍、AppShell 每種版面各有一支範本範例與 story —— BL-584)、Scenario B 7 項與鏡像 7 項(exact 版號、鏡像不含 DS 原始碼…);
 //         原本只在每週 packaging-canary 跑(BL-279 搬進 PR CI)
 //   紅: 任一項不成立 → 該項 fail_test 記下 id 與證據,結尾列出全部失敗並 exit 1(每一項都是「成立 → pass、不成立 → fail」兩條分支寫在同一處;
 //       2026-12-06 想以 apps/template DS 依賴改成 exact 版號做一次對照組,寫入被 approval preflight hook 擋下,記在 BL-279 實作報告「被擋」)
@@ -210,6 +210,28 @@ if (buildResult?.includes('Build complete')) {
   console.log('')
   console.log(`${RED}✗ Cannot run B/M tests because mirror build failed${RESET}`)
   process.exit(1)
+}
+
+// A7(BL-584):AppShell 每一種版面(DS 原始碼 app-shell.tsx 的 AppShellLayout,不在這裡另抄一份)在 apps/template/src 都有一支完整範例
+// (檔內 layout="<版面>")與 import 它的 story —— 走範本的產品 Storybook 只收 apps(scenario-definition.md apps-only glob),
+// 看不到 DS 自己的 app-shell.stories.tsx,範本少一種就沒有可抄的起點(meta-patterns M23(d))
+{
+  const layoutSource = readFile('packages/design-system/src/components/AppShell/app-shell.tsx')
+  const union = layoutSource?.match(/type AppShellLayout = ([^\n]+)/)?.[1]
+  const layouts = union ? [...union.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]) : []
+  const templateSrc = 'apps/template/src'
+  const files = existsSync(join(REPO_ROOT, templateSrc)) ? readdirSync(join(REPO_ROOT, templateSrc)).filter((name) => name.endsWith('.tsx')).sort() : []
+  const missing = []
+  for (const layout of layouts) {
+    const examples = files.filter((name) => !name.endsWith('.stories.tsx') && readFile(`${templateSrc}/${name}`)?.includes(`layout="${layout}"`))
+    const storied = examples.filter((name) => {
+      const base = name.replace(/\.tsx$/, '')
+      return files.some((other) => other.endsWith('.stories.tsx') && new RegExp(`from '\\./${base}'`).test(readFile(`${templateSrc}/${other}`) ?? ''))
+    })
+    if (!storied.length) missing.push(`${layout}(範例 ${examples.join(', ') || '無'},有 story 的 0 支)`)
+  }
+  if (layouts.length >= 2 && !missing.length) pass_test('A7', `apps/template 每種 AppShell 版面都有範例 + story:${layouts.join(' / ')}`)
+  else fail_test('A7', layouts.length < 2 ? '讀不到 app-shell.tsx 的 AppShellLayout(儀器失效)' : 'apps/template 缺 AppShell 版面的範例或 story', missing.join(';'))
 }
 
 console.log('')

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { RELEASE_SOURCE_PREFIX } from '../../../scripts/tools/release-source-coverage.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -36,6 +37,7 @@ import {
   classifyScheduledMonitorRun,
   classifyScheduledMonitor,
   cronAddedOnDefaultBranch,
+  curlGitHub,
   curlGitHubParallel,
   gitHubRetryDelayMs,
   describeAge,
@@ -50,7 +52,6 @@ import {
   matchesConsumerPullRequest,
   selectPublishRun,
   automationBranchNamespace,
-  RELEASE_SOURCE_PREFIX,
   dispatchBaselineRunId,
   isRunDispatchedAfter,
   readLatestRun,
@@ -96,6 +97,10 @@ import {
   decideMainCiRerun,
   mainCiJobLacksVerdict,
   planProtectedMainCiRerun,
+  planPullRequestCiRerun,
+  instrumentFailAwkProgram,
+  logShowsOnlyInstrumentFail,
+  mixedRedLogCandidates,
   CI_INSTRUMENT_RERUN_WORKFLOW_FILE,
   INSTRUMENT_RERUN_GRACE_MS,
   INSTRUMENT_RERUN_MAX_WAIT_MS,
@@ -103,7 +108,7 @@ import {
   instrumentRerunPending,
   mainCiRerunInFlight,
   mainCiRerunPressable,
-  readRunJobs,
+  protectedMainCiRows,
   shimCheckRows,
   readActionsRerunToken,
   GH_READ_ATTEMPTS,
@@ -115,6 +120,8 @@ import {
   classifyTagRefRead,
   ghShim,
   GITHUB_SQUASH_DEFAULT_COMMIT_CAP,
+  SQUASH_MESSAGE_MAX_BYTES,
+  withoutSkipMarkers,
   localCommitMessages,
   npmChannelLagForReport,
   npmChannelLagLines,
@@ -129,12 +136,14 @@ import {
   selectPublishedConsumerRun,
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, releaseMainCiRedVerdict, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
-import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
+import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
 import {
   PRODUCT_CANDIDATE_MERGE_STOP,
   formatProductCandidateLines,
+  formatReleaseNotesLengthLine,
+  releaseNotesLengthState,
   normalizeSha512,
   parseCandidateFlags,
   productAwaitingForVersion,
@@ -144,6 +153,7 @@ import {
   writeProductCandidateReceipt,
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MODE_IDS } from '../../../scripts/lib/registry-install-verification.mjs'
+import { ranWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 import { productAwaitingProblems } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
 const GOVERNANCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -153,6 +163,9 @@ const SYNCED_SESSION_FOLDER = Object.freeze({ plan: Object.freeze({ action: 'non
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const workflow = readJson(resolve(GOVERNANCE_ROOT, 'release-workflow.json'))
 const schema = readJson(resolve(GOVERNANCE_ROOT, 'schemas/release-workflow.schema.json'))
+
+// 對過對話紀錄、是 user 打的(consentProvenanceGate 認的那一種)—— 只驗綁定 / 記帳的格子用
+const VERIFIED_CONSENT = Object.freeze({ source: 'hook-user-prompt', promptProvenance: Object.freeze({ status: 'user', reason: '測試夾具:對過紀錄' }) })
 
 test('canonical release workflow validates and exposes exactly five AUTO steps', () => {
   const ajv = new Ajv2020({ allErrors: true, strict: true })
@@ -172,7 +185,8 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
   //(2026-09-20 稽核實證:宣告 pull-request-head-sha、實作已換成內容指紋,三個互斥斷言同時綠)。
   // 改成:**宣告的語意必須與實作的行為一致**,漂移就紅。
   assert.equal(workflow.releaseConsent.binding, 'approved-preview-content-digest')
-  const probe = { schemaVersion: 3, quote: '發版', productDigest: 'a'.repeat(64), branch: 'claude/當初那條' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const probe = { schemaVersion: 3, quote: '發版', productDigest: 'a'.repeat(64), branch: 'claude/當初那條', ...VERIFIED_CONSENT }
   assert.equal(consentCoversHead({ receipt: probe, branch: 'claude/另一條', headSha: 'f'.repeat(40), currentProductDigest: 'a'.repeat(64) }).ok,
     true, '宣告綁內容 → 實作就不得看分支')
   assert.equal(consentCoversHead({ receipt: probe, branch: 'claude/當初那條', headSha: 'f'.repeat(40), currentProductDigest: 'b'.repeat(64) }).ok,
@@ -180,12 +194,29 @@ test('canonical release workflow validates and exposes exactly five AUTO steps',
   assert.ok(workflow.releaseConsent.consentPhrases.includes('發版'))
 })
 
-test('decision authority has one ASK class and only four resumable human runtime boundaries', () => {
-  // 釘選 release-workflow.json 的 decisionAuthority(SSOT 就是這份 JSON)
+test('decision authority has one ASK class, and its human-only list is exactly the one in AGENTS.md', () => {
+  // 正本 = AGENTS.md#canonical-decision-authority「Human-only boundaries」那一句,JSON 是給發版流程讀的抄本(BL-940:抄本少了七項沒人知道)。
+  // 逐項照那一句的順序對:那一句多一項、少一項、換順序,或 JSON 自己多寫一項,都要紅。
+  // 句尾「以及上述產品決策」不進這份名單,它就是 ask 那一類。
+  const sentence = /\*\*Human-only boundaries\*\*:僅 (.+?),以及上述產品決策。/u.exec(readFileSync(resolve(ROOT, 'AGENTS.md'), 'utf8'))?.[1]
+  assert.ok(sentence, 'AGENTS.md 找不到「Human-only boundaries」那一句(改了寫法就把這裡一起改)')
+  const idOf = {
+    login: 'login',
+    MFA: 'mfa',
+    OAuth: 'oauth',
+    owner: 'owner',
+    billing: 'billing',
+    '缺 credential reference': 'credential-reference',
+    'plan 外付費': 'plan-external-spend',
+    法律: 'legal',
+    帳號: 'account',
+    組織權限: 'organization-permission',
+    商業承諾: 'business-commitment',
+  }
   assert.deepEqual(workflow.decisionAuthority, {
     engineering: 'AUTO',
     ask: 'unresolved-product-ui-ux-ssot-choice',
-    humanOnly: ['login', 'mfa', 'oauth', 'credential-reference'],
+    humanOnly: sentence.replace(/\([^)]*\)/gu, '').split(/[/／、]/u).map(word => idOf[word] ?? `AGENTS.md 的「${word}」在發版流程檔沒有對應`),
     resumeAfterHumanAction: 'AUTO',
   })
 })
@@ -495,7 +526,7 @@ test('BL-220:readback 缺「npm 上這一版的全新專案檢查」證據 = 未
   assert.equal(verifier.newestFromDistTags('{"latest":"1.0.0","beta":"1.0.0-beta.3"}'), '1.0.0')
   assert.equal(verifier.newestFromDistTags('{"latest":"^1"}'), null)
   assert.equal(verifier.newestFromDistTags('not json'), null)
-  // 對照組 (a)(0.1.0-beta.166 以前發布後讀回另跑的 (f);0.1.0-beta.167 起只留共用驗證那一支,BL-NEW-1):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
+  // 對照組 (a)(0.1.0-beta.166 以前發布後讀回另跑的 (f);0.1.0-beta.167 起只留共用驗證那一支,BL-559):拿現在放行的豁免列(exposure-0、有原話且還沒到期的 accepted-risk);到期 / 沒原話的本來就擋,不算;
   // 拿掉之後原始碼少的正好是那幾列。日期相對「現在」推導(M37 第九形:寫死的 2026-12-04 / 2026-12-16 會讓下面「本 commit 的副本」
   // 那格量的是過去某天、不是發布後對照組 (f) 真正會用的今天);下一行守住夾具時間窗與時鐘的關係。
   const dayOffset = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
@@ -552,6 +583,7 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   ]
   const result = {
     dryRun: 'dependency-audit',
+    baseFindings: 2, candidateFindings: 1, candidateCritical: 0,
     version: '0.1.0-beta.160',
     packages: [
       { name: '@qijenchen/design-system', version: '0.1.0-beta.160', integrity: 'sha512-packedDS' },
@@ -560,6 +592,15 @@ test('BL-197:發布前的下游升級實證裝的是本 commit 打包的候選(-
   }
   const context = { candidate: '0.1.0-beta.160', packed }
   assert.deepEqual(verifier.upgradeDryRunProblems(result, context), [])
+  const check = (patch) => verifier.upgradeDryRunProblems({ ...result, ...patch }, context)
+  assert.deepEqual(check({ baseFindings: 0, candidateFindings: 0 }), [])
+  assert.match(check({ candidateCritical: 1 }).join(), /候選 critical 1/)
+  for (const patch of [{ baseFindings: null }, { candidateFindings: -1 }, { candidateCritical: undefined },
+    { candidateCritical: '0' }, { candidateCritical: 0.5 }, { candidateCritical: 2 }]) {
+    assert.match(check(patch).join(), /計數/)
+  }
+  assert.match(check({ packages: {} }).join(), /重建鎖檔沒有/)
+  assert.match(check({ packages: [...result.packages, result.packages[0]] }).join(), /重複列出/)
   const registryBytes = { ...result, packages: [{ ...result.packages[0], integrity: 'sha512-registryDS' }, result.packages[1]] }
   assert.match(verifier.upgradeDryRunProblems(registryBytes, context).join('\n'), /@qijenchen\/design-system.*不是本 commit 打包的位元組/)
   assert.match(verifier.upgradeDryRunProblems({ ...result, dryRun: undefined }, context).join('\n'), /沒有停在差集那一步/)
@@ -928,7 +969,11 @@ test('防線健康(BL-279):printReport 每輪印;排程升級沒人處理只在 
   const stopBody = mergeBlock.slice(stopAt, mergeBlock.indexOf('\n      }\n', stopAt) + 8)
   assert.match(stopBody, /^if \(mergeStop\.stop\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'DEFENSE_ESCALATION_UNTRACKED',[\s\S]*\n\s+return report\n\s+\}$/, 'stop 為真時要印 DEFENSE_ESCALATION_UNTRACKED 並 return report')
   assert.ok(stopAt < mergeBlock.indexOf("incomplete.status === 'awaiting-consent'"), '停點要在發版同意判定之前(同意不能蓋過沒人處理的紅燈)')
-  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing'])
+  assert.deepEqual(workflow.steps.find((step) => step.id === 'merge').stops, ['defense-escalation-untracked', 'product-verification-missing', 'public-text-unscanned'])
+  // 公開前的禁用字檢查:沒掃過的 head 停在 PUBLIC_TEXT_UNSCANNED 並 return,而且這一段在真的合併之前
+  const unscanned = mergeBlock.indexOf("if (scan.state !== 'pass') {")
+  assert.match(mergeBlock.slice(unscanned), /^if \(scan\.state !== 'pass'\) \{\n\s+console\.log\(JSON\.stringify\(\{\n\s+status: 'PUBLIC_TEXT_UNSCANNED',[\s\S]*?return report\n/)
+  assert.ok(unscanned > 0, 'mergeBlock 到真的合併那一行為止,在裡面就是在合併之前')
 })
 
 test('consumer completion requires an Actions-bound producer matching the release target', () => {
@@ -952,6 +997,30 @@ test('consumer completion requires an Actions-bound producer matching the releas
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, workflowRun, integration), true)
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, { ...workflowRun, event: 'repository_dispatch' }, integration), false)
   assert.equal(validateConsumerCheckProvenance(target, pullRequest, checkRun, { ...workflowRun, head_sha: pullRequest.baseRefOid }, integration), false)
+  // 其他條件各弄錯一個也不認(原本只有上面兩格,把名字 / 結論 / 檔案的條件拿掉測試照樣綠)
+  for (const [why, check, run] of [
+    ['check 的名字不是必過的那一個(workflow 叫 Audit ≠ check 叫 Audit)', { name: 'Audit' }, {}],
+    ['check 自己是紅的', { conclusion: 'failure' }, {}],
+    ['check 還沒跑完', { status: 'in_progress', conclusion: null }, {}],
+    ['check 綁在別的 commit', { head_sha: pullRequest.baseRefOid }, {}],
+    ['check 是別的 App 發的', { app: { id: 1, slug: 'other-app' } }, {}],
+    ['別的 workflow 檔產生的', {}, { path: '.github/workflows/other.yml' }],
+    ['那一輪 workflow 是紅的', {}, { conclusion: 'failure' }],
+    ['那一輪 workflow 還沒跑完', {}, { status: 'in_progress', conclusion: null }],
+  ]) assert.equal(validateConsumerCheckProvenance(target, pullRequest, { ...checkRun, ...check }, { ...workflowRun, ...run }, integration), false, `不該認:${why}`)
+})
+
+test('合併 consumer 的 PR 之前:必過項紅就停、沒有結果就等、出處不對就停,而且只合讀到的那個 head', () => {
+  const start = ORCHESTRATOR_SOURCE.indexOf('const checks = checkRollupStatus(chainPullRequest.requiredChecks)')
+  assert.ok(start > 0, '合併 consumer PR 那一段要用 checkRollupStatus 判必過項(零筆 = pending,不是全綠)')
+  const block = ORCHESTRATOR_SOURCE.slice(start, ORCHESTRATOR_SOURCE.indexOf('\n      } else {', start))
+  const order = [
+    [/invariant\(checks !== 'failed', /, '必過項紅 → 停'],
+    [/if \(checks === 'pending'\) \{\n[^\n]+\n\s+continue\n/, '還沒有結果 → 等,不往下合'],
+    [/invariant\(\n\s+chainCheck\?\.trusted === true,/, '出處不對 → 停'],
+    [/'pr', 'merge', [^\n]+\n\s+'--squash', '--delete-branch', '--match-head-commit', chainPullRequest\.headRefOid,/, '合併要綁讀到的那個 head'],
+  ].map(([pattern, why]) => { const at = block.search(pattern); assert.ok(at > 0, why); return at })
+  assert.deepEqual(order, [...order].sort((left, right) => left - right), '停與等都要在合併之前')
 })
 
 test('consumer PR matching rejects a release identity copied onto the wrong branch or base', () => {
@@ -1256,7 +1325,8 @@ test('manifest and build graph bind the canonical source, orchestrator, schema, 
 test('release consent is bound to the working branch, not to a single commit', () => {
   // 2026-09-20 錨例:receipt 原本以 <headSha>.json 命名,發版必經的版號 bump 就讓它失效,
   // user 為同一份工作說了六次「發版」。改綁分支(= 該 PR,預覽連結本來就是每個 PR 一條)。
-  const receipt = { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '發版' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const receipt = { schemaVersion: 2, branch: 'claude/x', consentedHeadSha: 'a'.repeat(40), quote: '發版', ...VERIFIED_CONSENT }
   const other = 'b'.repeat(40)
 
   // 放行:同分支、head 沒變 / 只動了不進 bundle 的東西(版號、腳本、治理)
@@ -1272,7 +1342,7 @@ test('release consent is bound to the working branch, not to a single commit', (
   assert.equal(consentCoversHead({ receipt: { ...receipt, quote: '   ' }, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, false)
 
   // 舊格式(綁 commit)仍相容,但只認它自己那一個 commit
-  const legacy = { schemaVersion: 1, headSha: 'a'.repeat(40), branch: 'claude/x', quote: '發版' }
+  const legacy = { schemaVersion: 1, headSha: 'a'.repeat(40), branch: 'claude/x', quote: '發版', ...VERIFIED_CONSENT }
   assert.equal(consentCoversHead({ receipt: legacy, branch: 'claude/x', headSha: 'a'.repeat(40) }).ok, true)
   assert.equal(consentCoversHead({ receipt: legacy, branch: 'claude/x', headSha: other }).ok, false)
 })
@@ -1636,7 +1706,8 @@ test('發版同意綁「使用者看過的產品內容」,不綁 commit 也不�
 
   // receipt **必須帶 branch**(真實 receipt 一定有,它是出處紀錄):少了它,
   // 「改回分支要相符」這種回歸就碰不到判定式,測試會假綠。2026-09-20 第一版就漏了這個。
-  const receipt = { schemaVersion: 3, quote: '發版', productDigest: digest, branch: 'claude/同意當下那條分支' }
+  // 夾具 = 對過紀錄、是 user 打的收據(0.1.0-beta.168 包 consentrel ⑤ 起沒有核對結果的收據一律不覆蓋;本段只驗綁定)
+  const receipt = { schemaVersion: 3, quote: '發版', productDigest: digest, branch: 'claude/同意當下那條分支', ...VERIFIED_CONSENT }
   // 這一格就是 2026-09-20 第二次修正的重點:換了分支、換了 commit,同意仍然成立。
   for (const branch of ['claude/a', 'claude/完全不同的分支', 'main', undefined]) {
     assert.equal(
@@ -2207,7 +2278,7 @@ test('讀全部排程監看:只讀、兩批平行;0 筆靠「同一條查詢對�
   const recent = /^repos\/o\/r\/actions\/workflows\/([^/]+)\/runs\?event=schedule&per_page=5$/
   const greens = /^repos\/o\/r\/actions\/workflows\/([^/]+)\/runs\?event=schedule&status=success&per_page=1$/
   const streak = /^repos\/o\/r\/actions\/workflows\/([^/]+)\/runs\?event=schedule&status=completed&created=%3E([^&]+)&per_page=1$/
-  const jobs = /^repos\/o\/r\/actions\/runs\/(\d+)\/jobs\?filter=latest&per_page=100$/
+  const jobs = /^repos\/o\/r\/actions\/runs\/(\d+)\/jobs\?filter=latest&per_page=50$/
   const meta = /^repos\/o\/r\/actions\/workflows\/([^/?]+)$/
   const control = /^repos\/o\/r\/actions\/runs\?event=schedule&per_page=1$/
   const dailyRuns = [5, 4, 3, 2, 1].map(n => scheduledRun(200 + n, `2026-10-${String(9 + n).padStart(2, '0')}T07:00:00Z`))
@@ -2285,6 +2356,35 @@ test('讀全部排程監看:只讀、兩批平行;0 筆靠「同一條查詢對�
     readScheduledMonitors('o/r', { githubBatch: paths => { batches.push(paths); return paths.map(github) }, now: MONITOR_NOW, listing: LISTING, cronAdded: CRON_ADDED })
     assert.equal(batches.length, 2)
     assert.equal(batches[0].length, LISTING.workflows.length * 2)
+  }
+
+  // ⑤' 合併後在 main 上補跑(repository_dispatch)跟下一次 cron 等價(BL-746):補跑綠 → 歸零;補跑紅 → 照加;分支 push 的綠、讀不到的補跑都不算
+  {
+    const standInPath = /^repos\/o\/r\/actions\/workflows\/([^/]+)\/runs\?event=repository_dispatch&branch=main&per_page=5$/
+    const standInRun = (id, at, conclusion, extra = {}) => ({ ...scheduledRun(id, at, conclusion), event: 'repository_dispatch', head_branch: 'main', ...extra })
+    const listing = { ...LISTING, workflows: [{ ...DAILY, standIn: true }, WEEKLY] }
+    const readNightly = (standIn, streakTotal = 70) => {
+      const { github, calls } = fakeGitHub([[recent, runsBody(dailyRuns, 142)], [standInPath, standIn],
+        [greens, runsBody([scheduledRun(41, '2026-08-05T03:02:47Z', 'success')], 35)], [streak, runsBody([], streakTotal)], [jobs, { jobs: [] }]])
+      const out = readScheduledMonitors('o/r', { github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED })
+      assert.equal(calls.filter(path => standInPath.test(path)).length, 1, '只問收得到補跑的那一支')
+      return out.monitors['nightly.yml']
+    }
+    assert.equal(readNightly(runsBody([], 0)).nonGreenStreak, 70, '對照組:沒有補跑 = 修前的讀數')
+    const green = readNightly(runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'success')]))
+    assert.equal(green.verdict, 'green')
+    assert.match(green.detail, /main 上補跑的/)
+    const red = readNightly(runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'failure')]))
+    assert.equal(red.nonGreenStreak, 71, '補跑紅也是 main 上的一次沒綠')
+    const before = readNightly(runsBody([standInRun(901, '2026-10-12T09:30:00Z', 'success')]))
+    assert.equal(before.nonGreenStreak, 2, '補跑綠之後的排程又紅兩次 → 從補跑那次起算')
+    for (const bad of [runsBody([standInRun(902, '2026-10-14T09:30:00Z', 'success', { event: 'push' })]), runsBody([standInRun(903, '2026-10-14T09:30:00Z', 'success', { head_branch: 'pkg/x' })]), { ok: false, code: 502, text: '{}' }]) {
+      assert.equal(readNightly(bad).nonGreenStreak, 70, '不是 main 上的補跑、或讀不到 → 照修前')
+    }
+    // cron 停了(該跑沒跑)時,補跑的綠不能證明 cron 還活著
+    const stopped = fakeGitHub([[recent, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 40)], [standInPath, runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'success')])],
+      [greens, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 1)], [meta, { state: 'disabled_inactivity', created_at: '2026-05-25T00:00:00Z' }]])
+    assert.equal(readScheduledMonitors('o/r', { github: stopped.github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED }).monitors['nightly.yml'].kind, 'stale')
   }
 
   // ⑥ 「綠過沒有」對每一支都回 0 筆:讀取端不得自己認定「已證明」—— 只講最近幾次,不講「全部 N 次」
@@ -2480,6 +2580,32 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
       [{ code: 0 }, 0, null], [{ code: 200 }, 0, null], [{ code: 304 }, 0, null], [{ code: 401 }, 0, null], [{ code: 404 }, 0, null], [{ code: 422 }, 0, null], [{ code: 600 }, 0, null],
     ].filter(([input, attempt, want]) => gitHubRetryDelayMs(input, attempt) !== want)
     assert.deepEqual(table, [], '判定表不符')
+
+    // curlGitHub 的請求本文走標準輸入:放命令列參數時,Linux 單一參數超過 131,072 位元組(macOS 全部合計約 1 MB)就丟 spawnSync curl E2BIG,合併那一步失敗
+    const body = JSON.stringify({ commit_message: '合併說明'.repeat(250_000) })
+    const sent = curlGitHub('PUT', `${base}/received/merge`, { token: 'x', body })
+    const received = JSON.parse(sent.text)
+    assert.deepEqual([sent.code, received.method, received.contentType, received.bytes, received.sha256],
+      [200, 'PUT', 'application/json', Buffer.byteLength(body), createHash('sha256').update(body).digest('hex')], '3 MB 的本文一個位元組都不少')
+    assert.equal(JSON.parse(curlGitHub('GET', `${base}/received/read`, { token: 'x' }).text).bytes, 0, '沒有本文的請求不送本文')
+
+    // curlGitHub:唯讀的 GET 遇 5xx 再讀(GitHub 當下慢,不是讀不到);會改東西的不重送(伺服器可能已經做完),4xx 照實回
+    const single = (method, path, from = base) => { const waited = []; const response = curlGitHub(method, `${from}${path}`, { token: 'x', body: method === 'GET' ? null : '{}', wait: ms => { waited.push(ms) } }); return [response.code, waited] }
+    assert.deepEqual(single('GET', '/flaky/502/jobs'), [200, [1000]], '第一次 502、再讀就讀到')
+    assert.deepEqual(single('GET', '/status/503/down'), [503, [1000, 4000, 9000]], '一直 503 → 再讀 3 次仍照實回')
+    assert.deepEqual(single('GET', '/status/404/gone'), [404, []], '4xx 不再讀')
+    for (const method of ['PUT', 'POST', 'PATCH']) {
+      assert.deepEqual(single(method, `/flaky/502/${method}`), [502, []], `${method} 收到 502 不重送`)
+      assert.deepEqual(single('GET', `/flaky/502/${method}`), [200, []], '伺服器只收過那一次')
+    }
+    // 沒有回應碼:GET 再讀;會改東西的分兩種 —— 伺服器收完才斷線(合併可能已經成功)不重送,根本沒送出去(連不上 / TLS 交握沒完成)才重試
+    assert.deepEqual(single('GET', '/lost/read'), [200, [3000]], 'GET 斷線再讀就讀到')
+    for (const method of ['PUT', 'POST', 'PATCH', 'DELETE']) {
+      assert.deepEqual(single(method, `/lost/${method}`), [0, []], `${method} 送出後斷線不重送`)
+      assert.equal(JSON.parse(curlGitHub('GET', `${base}/lost/${method}`, { token: 'x' }).text).times, 2, `伺服器只收過一次 ${method}(加這次查詢 = 2)`)
+      assert.deepEqual(single(method, '/refused', 'http://127.0.0.1:1'), [0, [3000, 3000]], `${method} 連不上:還沒送出去,重試兩次`)
+      assert.deepEqual(single(method, '/no-tls', base.replace('http:', 'https:')), [0, [3000, 3000]], `${method} TLS 交握沒完成:還沒送出去,重試兩次`)
+    }
 
     // 整批都在連線層失敗(斷網 / 代理拒絕):只探第一個一次,探不通就整批照實回 0 —— 不逐一重打(每個約 6 秒,N 個就是一分多鐘)
     retried.length = 0
@@ -2692,7 +2818,9 @@ test('發布授權與記帳是**行為**,不是字串比對 —— 一行 false 
   mkdirSync(process.env.GOVERNANCE_RELEASE_CONSENT_DIR, { recursive: true })
   try {
     const head = execFileSync('git', ['rev-parse', 'HEAD^{commit}'], { cwd: ROOT, encoding: 'utf8' }).trim()
-    const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test' })
+    // 0.1.0-beta.168 包 consentrel ⑤:手動落地要對過對話紀錄 —— 這裡只要「有一份同意」,注入「對過了、是 user 打的」
+    const receipt = writeReleaseConsent({ headSha: head, branch: 'claude/authz', quote: '發版', source: 'test',
+      prompt: { promptId: 'authz-prompt-0001', sessionId: 'authz-session-0001' }, provenanceLookup: () => ({ status: 'user', reason: '測試注入:對話紀錄那一則是 user 打的' }), withdrawalLookup: () => null, contentLookup: () => null })
     assert.deepEqual(consentReleaseLedger(receipt.authorizationId), [])
     assert.equal(authorizeDeepAuditPublish(workflow, { completedFinalReleases: 0 }).authorization, 'final-release')
 
@@ -2868,6 +2996,19 @@ test('BL-121 main CI rerun: only no-verdict runs, once, only with the dedicated 
   assert.equal(cut.rerun, false, 'job 清單不完整 → 不自動重跑')
   assert.match(cut.note, /完整 job 清單/)
   assert.equal(truncated.calls.filter(call => call.method === 'POST').length, 0)
+  // 第 2 頁讀得到:裡面有裁決的紅 → 不重跑;對照:第 2 頁只是另一個安裝失敗 → 照樣重跑(BL-522 補審 (a))
+  const twoPages = (secondPage) => {
+    const base = fake([])
+    const curl = (method, path, options = {}) => (path.includes('/jobs?')
+      ? { ok: true, code: 200, text: JSON.stringify({ total_count: 3, jobs: path.endsWith('&page=2') ? [secondPage] : [installDied, fanIn] }) }
+      : base.curl(method, path, options))
+    return { curl, calls: base.calls }
+  }
+  const redOnPageTwo = twoPages(gateRed)
+  assert.deepEqual(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: redOnPageTwo.curl, readToken: () => 'github_pat_abc', requested: new Set() }), { rerun: false, note: null })
+  assert.equal(redOnPageTwo.calls.filter(call => call.method === 'POST').length, 0, '第 2 頁有真的紅 → 不送重跑')
+  const installOnPageTwo = twoPages(installDied)
+  assert.equal(planProtectedMainCiRerun(workflow, 'ajenchen/design-system', 'a'.repeat(40), { curl: installOnPageTwo.curl, readToken: () => 'github_pat_abc', requested: new Set() }).rerun, true, '對照:第 2 頁也只是安裝失敗 → 重跑')
 
   // 憑證值不出現在任何輸出 / 錯誤訊息:被拒(403)的 note、送不出去(curl 例外帶 spawnargs)的例外,兩面
   const secret = 'github_pat_SECRET_VALUE_123'
@@ -3086,7 +3227,167 @@ test('BL-528:main CI 的重跑與 ci-instrument-rerun 對齊 —— 同一輪只
   assert.match(after, /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 wait 要等一下、回頭重讀')
 })
 
+test('BL-585:PR 階段 exact head 的 CI 紅 —— 沒有裁決、第 1 次就用重跑憑證重跑並等;有裁決的紅照停;只看這個 head 的最新一輪', () => {
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const head = 'b'.repeat(40)
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const installDied = { name: 'Verify static (b)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP, 'failure')] }
+  const timedOut = { name: 'Verify static (b)', conclusion: 'timed_out', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Static gates (b)', 'cancelled')] }
+  const gateRed = { name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const fanIn = { name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const doneAt = '2026-12-16T03:20:00Z'
+  const prRun = (over = {}) => ({ id: 90, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-16T03:00:00Z', updated_at: doneAt, ...over })
+  // 照真實 API 的形狀;ci-instrument-rerun 的執行紀錄預設「完成後它已判完、沒按」
+  const github = ({ listed = [prRun()], jobs = [installDied, fanIn], latest = prRun(), instrumentRuns = [{ id: 600, status: 'completed', conclusion: 'success', created_at: '2026-12-16T03:20:05Z' }] } = {}) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null })
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: jobs.length, jobs }) }
+      if (path.includes(`/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs`)) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: instrumentRuns }) }
+      if (/\/actions\/runs\/\d+$/.test(path)) return { ok: true, code: 200, text: JSON.stringify(latest) }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: listed }) }
+    }
+    return { curl, calls }
+  }
+  const plan = (g, { token = 'github_pat_rerun' } = {}) => planPullRequestCiRerun(workflow, 'o/r', head, { curl: g.curl, readToken: () => token, requested: new Set(), now: () => Date.parse(doneAt) + 5 * 60_000 })
+  const posts = (g) => g.calls.filter(call => call.method === 'POST')
+
+  // ① 沒有裁決(安裝失敗 / 逾時)、第 1 次 → 用重跑憑證送一次 rerun-failed-jobs、等;查詢只要這個 head 的 pull_request 那幾輪
+  for (const [label, jobs] of [['安裝失敗', [installDied, fanIn]], ['逾時(PR #199 run 49703544070 那一型)', [timedOut, fanIn]]]) {
+    const g = github({ jobs })
+    const result = plan(g)
+    assert.equal(result.rerun, true, `${label}:${result.note}`)
+    assert.deepEqual(posts(g), [{ method: 'POST', path: 'repos/o/r/actions/runs/90/rerun-failed-jobs', token: 'github_pat_rerun' }], `${label}:只送一次、帶的是重跑憑證`)
+    assert.ok(g.calls[0].path.includes(`head_sha=${head}&event=pull_request`), '只讀這個 PR head 的 pull_request 那幾輪')
+    assert.match(result.note, /PR head/)
+  }
+  // ② 有裁決的紅(閘真的紅了)、ci-instrument-rerun 判完沒按 → 照停,0 次 POST
+  const verdict = github({ jobs: [gateRed, fanIn] })
+  assert.deepEqual(plan(verdict), { rerun: false, note: null })
+  assert.equal(posts(verdict).length, 0)
+  // 有裁決的紅、ci-instrument-rerun 還在判(它也收 pull_request 那一輪)→ 等,不按
+  const deciding = github({ jobs: [gateRed, fanIn], instrumentRuns: [{ id: 601, status: 'in_progress', created_at: '2026-12-16T03:20:05Z' }] })
+  assert.equal(plan(deciding).wait, true)
+  assert.equal(posts(deciding).length, 0)
+  // ③ 沒有重跑憑證 → 不送,note 指名那個檔(不提它 = 協調者拿錯 token 的根因)
+  const noToken = github()
+  const stop = planPullRequestCiRerun(workflow, 'o/r', head, { curl: noToken.curl, readToken: () => null, requested: new Set() })
+  assert.equal(stop.rerun, false)
+  assert.match(stop.note, /github-actions-rerun-token/)
+  assert.equal(posts(noToken).length, 0)
+  // ④ 已重跑過(第 2 次)仍沒有裁決 → 不再按
+  const again = github({ listed: [prRun({ run_attempt: 2 })], latest: prRun({ run_attempt: 2 }) })
+  assert.equal(plan(again).rerun, false)
+  assert.match(plan(again).note, /已經重跑過/)
+  assert.equal(posts(again).length, 0)
+  // ⑤ 同一個 head 好幾輪:只看最新一輪 —— 最新一輪還在跑 → 等;最新一輪綠(紅的必過項來自被取消的舊一輪)→ 不重跑;別的 head / push 事件的不算
+  const olderCancelled = prRun({ id: 80, conclusion: 'cancelled', created_at: '2026-12-16T02:00:00Z' })
+  const running = github({ listed: [olderCancelled, prRun({ id: 91, status: 'in_progress', conclusion: null, created_at: '2026-12-16T03:30:00Z' })] })
+  const runningPlan = plan(running)
+  assert.equal(runningPlan.wait, true, runningPlan.note)
+  assert.equal(posts(running).length, 0)
+  const greenLatest = github({ listed: [olderCancelled, prRun({ id: 92, conclusion: 'success', created_at: '2026-12-16T03:30:00Z' })] })
+  const greenPlan = plan(greenLatest)
+  assert.equal(greenPlan.rerun, false)
+  assert.match(greenPlan.note, /不是紅的/)
+  assert.equal(posts(greenLatest).length, 0)
+  const foreign = github({ listed: [prRun({ id: 93, head_sha: 'c'.repeat(40), created_at: '2026-12-16T04:00:00Z' }), prRun({ id: 94, event: 'push', created_at: '2026-12-16T04:00:00Z' })] })
+  const foreignPlan = plan(foreign)
+  assert.equal(foreignPlan.rerun, false)
+  assert.match(foreignPlan.note, /讀不到任何一輪/)
+  assert.equal(posts(foreign).length, 0)
+
+  // ⑥ runner 真的消費它:pr-checks 紅時先問重跑(rerun / wait → 等一下回頭重讀),之後才停在「has failed checks」;不是平行實作
+  const src = readFileSync(resolve(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  const at = src.indexOf('const rerunPlan = planPullRequestCiRerun(workflow, observation.repository, observation.headSha)')
+  const stopAt = src.indexOf('has failed checks${rerunPlan.note')
+  assert.ok(at > 0 && stopAt > at, 'pr-checks 紅時要先呼叫 planPullRequestCiRerun,再停')
+  assert.match(src.slice(at, at + 500), /if \(rerunPlan\.rerun \|\| rerunPlan\.wait\) \{\s*\n\s*if \(noWait\) return report\s*\n\s*sleep\(15_000\)\s*\n\s*continue/, 'runner 讀到 rerun / wait 要等一下、回頭重讀')
+  assert.doesNotMatch(src, /invariant\(incomplete\.status !== 'failed', `PR #/, '對照:舊寫法(紅就直接停、不問重跑)不得回流')
+})
+
+test('混合紅(0.1.0-beta.168):一格儀器失效 + 一格逾時 —— 儀器失效那一格的日誌照 ci-instrument-rerun 同一段 awk 判,全是儀器失效才用重跑憑證重跑一次', () => {
+  // ① 判定用的 awk 就是 workflow「判」那一步 bash 寫出的 failing-steps.awk(YAML 解析出 run 字串、取 heredoc),不是另寫一份
+  const wfText = readFileSync(resolve(ROOT, '.github/workflows', CI_INSTRUMENT_RERUN_WORKFLOW_FILE), 'utf8')
+  const judge = yaml.parse(wfText).jobs.decide.steps.find(step => step.id === 'judge').run
+  const heredoc = judge.slice(judge.indexOf(`<<'AWK'\n`) + `<<'AWK'\n`.length, judge.indexOf('\nAWK\n') + 1)
+  const program = instrumentFailAwkProgram()
+  assert.ok(heredoc.includes('INSTRUMENT-FAIL') && heredoc.includes('SELFTEST-STALE'), '對照組前提:YAML 那一段真的取到判定')
+  assert.equal(program, heredoc, '取出的 awk 與 bash 寫出的 failing-steps.awk 逐字相同')
+  assert.equal(instrumentFailAwkProgram({ text: wfText.replace("<<'AWK'", "<<'EOF'") }), null, '標記改了 → 取不到(呼叫端當有裁決),不猜')
+
+  // ② 日誌判定兩面(GitHub Actions 日誌的形狀:時間戳 + ##[group] 回顯 + ##[error] 結束碼)
+  const ts = '2026-12-16T03:10:00.0000000Z'
+  const failingStep = (body) => [`${ts} ##[group]Run node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode=http-closed`, `${ts} echo "✗ INSTRUMENT-FAIL 只是回顯"`, `${ts} ##[endgroup]`, ...body.map(line => `${ts} ${line}`), `${ts} ##[error]Process completed with exit code 2.`].join('\n') + '\n'
+  const instrumentLog = failingStep(['✗ INSTRUMENT-FAIL 隔離自檢量不到:容器裡的 DNS 沒回應'])
+  assert.equal(logShowsOnlyInstrumentFail(instrumentLog), true, '失敗步驟自己的輸出印了 INSTRUMENT-FAIL → 儀器失效')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✗ 安裝後 vite build 失敗'])), false, '失敗步驟沒印(回顯裡的字不算)→ 有裁決')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✓ 對照組:拿掉 registry → INSTRUMENT-FAIL exit 2', '✗ 隔離自檢紅'])), false, '只在通過行提到 → 有裁決')
+  assert.equal(logShowsOnlyInstrumentFail(failingStep(['✗ INSTRUMENT-FAIL SELFTEST-STALE 突變錨點對不上'])), false, 'SELFTEST-STALE → 每次都紅,不重跑')
+  assert.equal(logShowsOnlyInstrumentFail(''), false, '0 位元組 → 判不了')
+
+  // ③ 判定表:混合紅只在「儀器失效那幾格也標了、而且至少一格步驟就看得出沒裁決」時重跑
+  const step = (name, conclusion = 'success') => ({ name, conclusion })
+  const setup = [step('Set up job'), step('Run actions/checkout@v4'), step('Run actions/setup-node@v4')]
+  const instrumentJob = { id: 501, name: 'Verify fresh consumer (http-closed)', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Isolation self-check', 'failure')] }
+  const timedOut = { id: 502, name: 'Verify static (b)', conclusion: 'timed_out', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('Static gates (b)', 'cancelled')] }
+  const gateRed = { id: 503, name: 'Verify static', conclusion: 'failure', steps: [...setup, step(MAIN_CI_INSTALL_STEP), step('TypeScript project check', 'failure')] }
+  const fanIn = { id: 504, name: 'Verify(tsc + tests + compile + build)', conclusion: 'failure', steps: [step('Set up job'), step(MAIN_CI_FAN_IN_STEP, 'failure')] }
+  const decide = (jobs, marked) => decideMainCiRerun({ runAttempt: 1, jobs, tokenAvailable: true, instrumentOnlyJobIds: marked ? new Set(marked) : null }).reason
+  for (const [label, jobs, marked, want] of [
+    ['PR #199 那一型(儀器失效 + 逾時),儀器失效那一格標了', [instrumentJob, timedOut, fanIn], [501], 'rerun'],
+    ['同一型但沒有日誌判定(舊行為)', [instrumentJob, timedOut, fanIn], null, 'has-verdict'],
+    ['儀器失效 + 真的紅 + 逾時,只有儀器失效那一格標了', [instrumentJob, gateRed, timedOut, fanIn], [501], 'has-verdict'],
+    ['全是儀器失效、沒有逾時 → 交給 ci-instrument-rerun', [instrumentJob, fanIn], [501], 'has-verdict'],
+    ['標的是別格的 id → 儀器失效那一格仍算有裁決', [instrumentJob, timedOut, fanIn], [999], 'has-verdict']
+  ]) assert.equal(decide(jobs, marked), want, label)
+  assert.deepEqual(mixedRedLogCandidates([instrumentJob, timedOut, fanIn]).map(job => job.id), [501], '只讀照步驟有裁決的 failure 那幾格')
+  assert.deepEqual(mixedRedLogCandidates([instrumentJob, fanIn]), [], '沒有任何一格步驟看得出沒裁決 → 不讀(那是 ci-instrument-rerun 的事)')
+
+  // ④ 接線(PR 階段,同一支 planCiRerun、同一把重跑憑證):只送一次 rerun-failed-jobs;日誌沒印 / 讀不到 / 另有真的紅 → 0 次
+  const workflow = { automation: { ciWorkflow: { file: 'ci.yml' } } }
+  const head = 'd'.repeat(40)
+  const doneAt = '2026-12-16T03:20:00Z'
+  const prRun = { id: 95, path: '.github/workflows/ci.yml', event: 'pull_request', head_sha: head, status: 'completed', conclusion: 'failure', run_attempt: 1, created_at: '2026-12-16T03:00:00Z', updated_at: doneAt }
+  const github = ({ jobs, logs }) => {
+    const calls = []
+    const curl = (method, path, options = {}) => {
+      calls.push({ method, path, token: options.token ?? null, follow: options.follow ?? false })
+      if (method === 'POST') return { ok: true, code: 201, text: '' }
+      const log = /\/actions\/jobs\/(\d+)\/logs$/.exec(path)
+      if (log) return logs[log[1]] === undefined ? { ok: false, code: 404, text: '' } : { ok: true, code: 200, text: logs[log[1]] }
+      if (path.includes('/jobs')) return { ok: true, code: 200, text: JSON.stringify({ total_count: jobs.length, jobs }) }
+      if (path.includes(`/workflows/${CI_INSTRUMENT_RERUN_WORKFLOW_FILE}/runs`)) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 700, status: 'completed', conclusion: 'success', created_at: '2026-12-16T03:20:05Z' }] }) }
+      if (/\/actions\/runs\/\d+$/.test(path)) return { ok: true, code: 200, text: JSON.stringify(prRun) }
+      return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [prRun] }) }
+    }
+    return { curl, calls }
+  }
+  const plan = (g) => planPullRequestCiRerun(workflow, 'o/r', head, { curl: g.curl, readToken: () => 'github_pat_rerun', requested: new Set(), now: () => Date.parse(doneAt) + 5 * 60_000 })
+  const posts = (g) => g.calls.filter(call => call.method === 'POST')
+  const mixed = github({ jobs: [instrumentJob, timedOut, fanIn], logs: { 501: instrumentLog } })
+  const mixedPlan = plan(mixed)
+  assert.equal(mixedPlan.rerun, true, mixedPlan.note)
+  assert.deepEqual(posts(mixed), [{ method: 'POST', path: 'repos/o/r/actions/runs/95/rerun-failed-jobs', token: 'github_pat_rerun', follow: false }], '只送一次、帶的是重跑憑證(BL-585 同一把)')
+  assert.deepEqual(mixed.calls.filter(call => call.path.endsWith('/logs')).map(call => [call.path, call.follow, call.token]), [['repos/o/r/actions/jobs/501/logs', true, null]], '只讀儀器失效那一格的日誌、跟著 302 走、用讀的 token(不是重跑憑證)')
+  assert.match(mixedPlan.note, /INSTRUMENT-FAIL/)
+  for (const [label, g] of [
+    ['日誌沒印 INSTRUMENT-FAIL', github({ jobs: [instrumentJob, timedOut, fanIn], logs: { 501: failingStep(['✗ 安裝後 vite build 失敗']) } })],
+    ['日誌讀不到(404)', github({ jobs: [instrumentJob, timedOut, fanIn], logs: {} })],
+    ['另有一格真的紅', github({ jobs: [instrumentJob, gateRed, timedOut, fanIn], logs: { 501: instrumentLog, 503: failingStep(['✗ TS2322']) } })],
+    ['job id 不是數字', github({ jobs: [{ ...instrumentJob, id: 'x' }, timedOut, fanIn], logs: {} })]
+  ]) {
+    const result = plan(g)
+    assert.equal(result.rerun, false, `${label}:${result.note}`)
+    assert.equal(posts(g).length, 0, `${label}:0 次 POST`)
+  }
+})
+
 test('BL-542 第 1 點:發布之後把 session 專案資料夾同步到發布的 commit(兩樹更新);沒同步 = readback 沒完成,同步不了 = 紅', () => {
+  // ③ 的「平台鎖」靠權限位元造;root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (ranWherePermissionBitsBind(import.meta.url, '^BL-542 第 1 點')) return
   // ① 判定表(純函式)
   const S = { publishedSha: 'p'.repeat(40), head: 'h'.repeat(40), headContainsPublished: false, dirtyLines: 0, publishedPresent: true, localMain: 'm'.repeat(40), localMainIsAncestor: true, changes: [] }
   for (const [label, over, action, reason] of [
@@ -3555,7 +3856,13 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // (1) 名字展開:對真的 ci.yml 展開,比對 2026-12-08 全套 run 48017343495 讀回的 87 個 job 名(GET jobs;本次新增的 ci-scope 是第 88 個;2026-12-13 Verify static 拆 a / b 兩格,多一個)
   const expected = expectedCiJobNames(ciDoc)
   assert.equal(expected.why, null)
-  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', 'Verify browser(DataTable pixel baseline gate) (5/6)', 'Hook CI replay(0/6)', 'Nightly harness tests touched by this change(2/3)', 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
+  // 分片的 job:片數照 ci.yml 當下寫的取最後一片(寫死「(2/3)」時,2026-12-22 夜間測試拆成 5 片就紅在這裡,跟展開對不對無關)
+  const lastShard = (name) => {
+    const { strategy } = Object.values(ciDoc.jobs).find((job) => job.name?.startsWith(name)) ?? {}
+    assert.ok(strategy?.matrix?.shard?.length > 1, `ci.yml 找不到分片的「${name}」`)
+    return `(${strategy.matrix.shard.at(-1)})`
+  }
+  for (const name of ['Verify static(tsc + tests + build) (a)', 'Verify static(tsc + tests + build) (b)', 'Verify browser(DataTable pixel gates) (a)', `Verify browser(DataTable pixel baseline gate) ${lastShard('Verify browser(DataTable pixel baseline gate)')}`, `Hook CI replay${lastShard('Hook CI replay')}`, `Nightly harness tests touched by this change${lastShard('Nightly harness tests touched by this change')}`, 'Verify(tsc + tests + compile + build)', 'CI scope(依改動選 job)', 'Verify authority candidate without credentials']) {
     assert.ok(expected.names.includes(name), `展開的 job 名要有「${name}」`)
   }
   assert.equal(new Set(expected.names).size, expected.names.length, 'job 名不得重複')
@@ -3569,7 +3876,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   // GitHub 截短超長的 job 名(0.1.0-beta.164 實測 100 bytes → 97 bytes +「...」):展開後超過上限 → 展不開並指名,不默默判成「這一輪少了 job」;
   // 剛好上限照常;以 UTF-8 bytes 算(中文一字 3 bytes)
   const fill = (bytes) => 'A'.repeat(bytes - Buffer.byteLength(' (x)'))
-  assert.match(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES + 1), strategy: { matrix: { m: ['x'] } } }).why ?? '', /bytes/, 'matrix 展開後超過上限 → 展不開')
+  assert.equal(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES + 1), strategy: { matrix: { m: ['x'] } } }).reason, 'job-name-too-long', 'matrix 展開後超過上限 → 展不開')
   assert.deepEqual(one({ name: fill(GITHUB_JOB_NAME_MAX_BYTES), strategy: { matrix: { m: ['x'] } } }).names, [`${fill(GITHUB_JOB_NAME_MAX_BYTES)} (x)`], '剛好上限 → 照常')
   assert.equal(one({ name: '驗'.repeat(33) }).names, null, '中文 33 字 = 99 bytes → 展不開')
   assert.deepEqual(one({ name: '驗'.repeat(32) }).names, ['驗'.repeat(32)], '中文 32 字 = 96 bytes → 照常')
@@ -3646,14 +3953,14 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const transport = (method, path) => {
     calls.push(`${method} ${path}`)
     if (path.startsWith('repos/o/r/actions/runs?')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [ciRun(7)] }) }
-    const m = /runs\/7\/jobs\?filter=latest&per_page=100&page=(\d)/.exec(path)
+    const m = /runs\/7\/jobs\?filter=latest&per_page=\d+&page=(\d)/.exec(path)
     return m ? { ok: true, code: 200, text: JSON.stringify(pages[m[1]]) } : { ok: false, code: 404, text: '' }
   }
   const smallCi = 'jobs:\n  s:\n    name: S\n  b:\n    name: B\n    strategy:\n      matrix:\n        x: [a]\n  v:\n    name: V\n'
   const read = (over = {}) => readFullSuiteState('o/r', head, 'ci.yml', { transport, readCiWorkflow: () => ({ ok: true, stdout: smallCi }), parseYaml: (t) => yaml.parse(t), ...over })
   assert.equal(read().status, 'green')
   assert.ok(calls.includes(`GET repos/o/r/actions/runs?head_sha=${head}&event=pull_request&per_page=100`), '用 head_sha 查 run')
-  assert.ok(calls.some((c) => c.endsWith('jobs?filter=latest&per_page=100&page=2')), 'jobs 要翻頁讀完')
+  assert.ok(calls.some((c) => c.endsWith(`jobs?filter=latest&per_page=${JOBS_PER_PAGE}&page=2`)), 'jobs 要翻頁讀完')
   assert.equal(read({ transport: () => ({ ok: false, code: 502, text: '' }) }).status, 'unreadable')
   assert.equal(read({ readCiWorkflow: () => ({ ok: false, stdout: '' }) }).status, 'unreadable', '本機讀不到這個 head 的 ci.yml = 讀不到')
   // 預設讀法(不注入 readCiWorkflow)用 release-workflow.json 真的那個值,讀這個 repo 自己 HEAD 的 ci.yml:值只寫檔名,要接 .github/workflows/。
@@ -3728,10 +4035,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(['pr', 'ready', '5', '--repo', 'o/r'], { transport: stuck.t }), /mark draft PR ready failed/)
   // (6b) BL-471:gh-shim pr merge —— commit 數超過 GitHub squash 預設說明的上限(250)才明寫說明;串不齊就不合併(不送 PUT)
   const headSha = 'a'.repeat(40)
-  const mergeFor = (commits, draft = false) => {
+  const mergeFor = (commits, draft = false, setting = undefined) => {
     const sent = []
     const t = (method, path, opts = {}) => {
       sent.push({ method, path, body: opts.body ? JSON.parse(opts.body) : null })
+      if (method === 'GET' && path === 'repos/o/r') return { ok: true, code: 200, text: JSON.stringify({ squash_merge_commit_message: setting }) }
       if (method === 'GET') return { ok: true, code: 200, text: JSON.stringify({ number: 5, title: '0.1.0-beta.999', draft, node_id: 'PR_x', commits, base: { sha: 'b'.repeat(40) }, head: { sha: headSha, ref: 'pkg/x' } }) }
       if (path === 'graphql') return { ok: true, code: 200, text: JSON.stringify({ data: { markPullRequestReadyForReview: { pullRequest: { isDraft: false } } } }) }
       return { ok: true, code: 200, text: '{}' }
@@ -3739,9 +4047,25 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
     return { sent, t }
   }
   const mergeArgs = ['pr', 'merge', '5', '--repo', 'o/r', '--squash', '--match-head-commit', headSha]
-  const small = mergeFor(GITHUB_SQUASH_DEFAULT_COMMIT_CAP)
-  assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => assert.fail('沒超過上限不該讀本機 git') }).ok, true)
-  assert.deepEqual(small.sent[1].body, { merge_method: 'squash', sha: headSha }, '沒超過上限:照 GitHub 預設,不帶說明欄位')
+  for (const [why, commits, setting, read] of [
+    ['沒超過上限', GITHUB_SQUASH_DEFAULT_COMMIT_CAP, undefined, { ok: true, messages: ['第 1 個'] }],
+    ['本機讀不到(別的 repo 的 PR)', 2, 'COMMIT_MESSAGES', { ok: false, reason: '別的 repo' }],
+    ['設定是 COMMIT_MESSAGES(BL-476)', 2, 'COMMIT_MESSAGES', { ok: true, messages: ['第 1 個', '第 2 個'] }],
+  ]) {
+    const small = mergeFor(commits, false, setting)
+    assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => read }).ok, true, why)
+    assert.deepEqual(small.sent.at(-1).body, { merge_method: 'squash', sha: headSha }, `${why}:照 GitHub 預設,不帶說明欄位`)
+  }
+  // 說明裡有「跳過 CI / 部署」的字樣:GitHub 會原樣帶進主線,主線 CI 或正式站部署就整次跳過 → 沒超過上限也自己串、拿掉字樣
+  const marked = mergeFor(2, false, 'COMMIT_MESSAGES')
+  assert.equal(ghShim(mergeArgs, { transport: marked.t, readCommitMessages: () => ({ ok: true, messages: ['改一個字 [skip netlify]\n\n內文', '第 2 個\n\nskip-checks: true'] }) }).ok, true)
+  assert.equal(marked.sent.at(-1).body.commit_message, '* 改一個字\n\n內文\n\n* 第 2 個', '其餘逐字不變')
+  for (const marker of ['skip ci', 'ci skip', 'no ci', 'skip actions', 'actions skip', 'skip netlify', 'Skip CI']) assert.equal(withoutSkipMarkers(`前 [${marker}] 後`), '前 後', marker)
+  assert.equal(withoutSkipMarkers('文件寫 skip ci 與 [skip this] 不動'), '文件寫 skip ci 與 [skip this] 不動')
+  // BL-476:沒超過上限但 repo 的 squash 說明設定被改掉 → 自己串(只剩標題的話 main 上的勘誤行會不見)
+  const changed = mergeFor(2, false, 'BLANK')
+  assert.equal(ghShim(mergeArgs, { transport: changed.t, readCommitMessages: () => ({ ok: true, messages: ['第 1 個', '第 2 個'] }) }).ok, true)
+  assert.equal(changed.sent.at(-1).body.commit_message, '* 第 1 個\n\n* 第 2 個', '設定被改掉:每個 commit 的說明都明寫')
   const total = GITHUB_SQUASH_DEFAULT_COMMIT_CAP + 1
   const messages = Array.from({ length: total }, (_, index) => `第 ${index + 1} 個 commit\n\n夾具 BL-9${index}`)
   const big = mergeFor(total)
@@ -3751,6 +4075,18 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(big.sent[1].body.commit_title, '0.1.0-beta.999 (#5)')
   assert.equal(big.sent[1].body.commit_message, messages.map((message) => `* ${message}`).join('\n\n'), '每個 commit 都在、由舊到新、格式同 GitHub')
   assert.match(big.sent[1].body.commit_message, /^\* 第 1 個 commit\n\n夾具 BL-90\n\n\* 第 2 個/, '最舊的那個(GitHub 預設會丟掉的)在最前面')
+  // 串起來超過上限:只留筆數、讀回逐則說明的指令,與主線還要讀的行(執行紀錄清單每一筆都帶整份說明);剛好等於上限仍逐則列
+  const prune = `prune(knowledge-prune L1 BL-9${7}): 收乾淨 [skip netlify]\n\n內文\n\nPrune-Items: L1-A1 L1-A2\nPhase0-After: 1/2/3/4\nPrune-Scope: full\n\nCo-Authored-By: t`
+  const sized = (bytes) => { const rest = [prune, ...messages.slice(2)]; const used = Buffer.byteLength(['', ...rest].map((message) => `* ${withoutSkipMarkers(message)}`).join('\n\n')); return ['x'.repeat(bytes - used), ...rest] }
+  const messageOf = (list) => { const merge = mergeFor(total); assert.equal(ghShim(mergeArgs, { transport: merge.t, readCommitMessages: () => ({ ok: true, messages: list }) }).ok, true); return merge.sent[1].body.commit_message }
+  assert.equal(Buffer.byteLength(messageOf(sized(SQUASH_MESSAGE_MAX_BYTES))), SQUASH_MESSAGE_MAX_BYTES, '剛好等於上限:逐則列')
+  assert.equal(messageOf(sized(SQUASH_MESSAGE_MAX_BYTES + 1)), [
+    `這個 PR 有 ${total} 個 commit,說明合計 ${SQUASH_MESSAGE_MAX_BYTES + 1} 位元組,超過合併說明的上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組,這裡不逐則列。`,
+    `逐則說明:git fetch origin refs/pull/5/head && git log --reverse ${'b'.repeat(40)}..${headSha}`,
+    '',
+    // 開工作階段的檢查到主線上找這兩種行(標題行 + 記號行);不帶待辦編號 → main 上的回寫檢查沒有對象
+    '* prune(knowledge-prune L1): 收乾淨', 'Prune-Items: L1-A1 L1-A2', 'Phase0-After: 1/2/3/4', 'Prune-Scope: full',
+  ].join('\n'), '超過上限:只留出處與主線還要讀的行')
   const short = mergeFor(total)
   assert.throws(() => ghShim(mergeArgs, { transport: short.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
   assert.equal(short.sent.length, 1, '串不齊:不送合併')
@@ -3943,45 +4279,130 @@ test('BL-288 第 5 步讀不到 ≠ 沒有:consumer 升級 PR / 升級分支三�
   assert.deepEqual([viaShim.state, viaShim.pullRequest.number, viaShim.pullRequest.state], ['found', 187, 'MERGED'], '經 shim:160 實況挑到已合併的 #187')
 })
 
-test('readRunJobs:jobs API 一頁 100 筆,照 total_count 逐頁讀全(BL-499 之後 CI 一輪 101 個 job);任一頁讀不到或讀完仍不足 → null', () => {
-  const job = (id) => ({ id, name: `Job ${id}` })
-  const pages = { 1: { total_count: 101, jobs: Array.from({ length: 100 }, (_, i) => job(i)) }, 2: { total_count: 101, jobs: [job(100)] } }
+/**
+ * 假 GitHub 的 `…/jobs`:照網址的 per_page / page 切;一頁要超過 50 筆就回 502(2026-12-24 run 51165835121,111 個 job:每頁 100 筆固定 502、
+ * 50 筆以下讀得到)。total = null:回應不帶 total_count。
+ */
+function jobsPageReply(jobs, path, { failPage = null, total = jobs.length } = {}) {
+  const query = new URLSearchParams(path.split('?')[1] ?? '')
+  const size = Number(query.get('per_page') ?? 30)
+  const page = Number(query.get('page') ?? 1)
+  if (size > 50 || page === failPage) return { ok: false, code: 502, text: '' }
+  return { ok: true, code: 200, text: JSON.stringify({ ...(total === null ? {} : { total_count: total }), jobs: jobs.slice((page - 1) * size, page * size) }) }
+}
+
+test('readRunJobs:逐頁讀到 total_count(CI 一輪一百多個 job);一頁只拿 JOBS_PER_PAGE 筆(100 筆時 GitHub 固定回 502);任一頁讀不到或讀完仍不足 → null', () => {
+  const numbered = (count) => Array.from({ length: count }, (_, i) => ({ id: i, name: `Job ${i}` }))
+  const jobs = numbered(111)
+  const jobsPath = 'repos/o/r/actions/runs/7/jobs'
   const asked = []
-  const request = (failPage) => (path) => {
-    asked.push(path)
-    const page = Number(/&page=(\d+)$/.exec(path)?.[1])
-    return page === failPage || !pages[page] ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify(pages[page]) }
-  }
-  const full = readRunJobs(request(null), 'repos/o/r/actions/runs/7/jobs?per_page=100')
-  assert.equal(full.length, 101, '兩頁合起來 101 筆')
-  assert.deepEqual(asked, ['repos/o/r/actions/runs/7/jobs?per_page=100&page=1', 'repos/o/r/actions/runs/7/jobs?per_page=100&page=2'])
-  assert.equal(readRunJobs(request(2), 'repos/o/r/actions/runs/7/jobs?per_page=100'), null, '第 2 頁讀不到 → null,不拿 100 筆當全份')
-  const short = (path) => ({ ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: /&page=1$/.test(path) ? pages[1].jobs : [] }) })
-  assert.equal(readRunJobs(short, 'x?per_page=100'), null, '第 2 頁空的、仍少於 total_count → null')
-  const small = () => ({ ok: true, code: 200, text: JSON.stringify({ jobs: [job(1), job(2)] }) })
-  assert.equal(readRunJobs(small, 'x?per_page=100').length, 2, '沒有 total_count、不滿 100 筆 = 最後一頁')
+  const request = (options) => (path) => { asked.push(path); return jobsPageReply(jobs, path, options) }
+  assert.deepEqual(readRunJobs(request(), jobsPath), jobs, '111 個 job 一個不少、照順序')
+  assert.deepEqual(asked, Array.from({ length: Math.ceil(111 / JOBS_PER_PAGE) }, (_, i) => `${jobsPath}?per_page=${JOBS_PER_PAGE}&page=${i + 1}`))
+  assert.ok(JOBS_PER_PAGE < 30, '實測一頁 30 筆 4 次有 1 次 502、50 筆貼著 GitHub 的 10 秒時限')
+  asked.length = 0
+  assert.equal(readRunJobs(request(), `${jobsPath}?filter=latest`).length, 111)
+  assert.equal(asked[0], `${jobsPath}?filter=latest&per_page=${JOBS_PER_PAGE}&page=1`)
+  assert.equal(readRunJobs(request({ failPage: 2 }), jobsPath), null, '中間一頁讀不到 → null,不拿前面幾頁當全份')
+  assert.equal(readRunJobs(request({ failPage: Math.ceil(111 / JOBS_PER_PAGE) }), jobsPath), null, '最後一頁讀不到 → null')
+  assert.equal(readRunJobs(request({ total: 112 }), jobsPath), null, '讀到空的一頁、仍少於 total_count → null')
+  assert.equal(readRunJobs(() => ({ ok: true, code: 200, text: '<html>' }), jobsPath), null, '不是 JSON → null')
+  // BL-522 補審 (b):沒有 total_count → 讀到不滿一頁的那一頁;剛好整頁 → 再問一頁(空的才算讀全)
+  assert.equal(readRunJobs(request({ total: null }), jobsPath).length, 111, '沒有 total_count:最後一頁不滿 = 讀全')
+  const exact = numbered(JOBS_PER_PAGE * 2)
+  assert.equal(readRunJobs((path) => jobsPageReply(exact, path, { total: null }), jobsPath).length, exact.length, '沒有 total_count、剛好兩整頁 → 第 3 頁是空的,讀全了')
+  // 頁數上限:預設夠讀 500 個 job;上限內讀不全 → null
+  const many = numbered(500)
+  assert.equal(readRunJobs((path) => jobsPageReply(many, path), jobsPath).length, 500, '500 個 job 也讀得全')
+  assert.equal(readRunJobs((path) => jobsPageReply(many, path), jobsPath, { maxPages: 2 }), null, '頁數上限內讀不全 → null')
+  assert.throws(() => readRunJobs(request(), `${jobsPath}?per_page=100`), /不要帶 per_page/, '一頁幾筆只由這裡決定')
 })
 
-test('shimCheckRows:check-runs 403 時由 runs → jobs 推導;jobs 超過 100 筆要讀到第 2 頁(第 101 個紅不能消失);第 2 頁讀不到 → null', () => {
+test('讀 `…/jobs` 的地方:一輪 111 個 job、GitHub 一頁超過 50 筆就 502 時都讀得全;最後一頁讀不到 → 各自照舊停', async () => {
   const sha = 'b'.repeat(40)
-  const green = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `Verify browser(part ${i})`, status: 'completed', conclusion: 'success', started_at: '2026-12-14T00:00:00Z' }))
-  const red = { id: 100, name: 'Verify browser(page two)', status: 'completed', conclusion: 'failure', started_at: '2026-12-14T00:00:00Z' }
-  const transport = (failPage2) => (method, path) => {
+  const job = (name, over = {}) => ({ name, run_id: 5, head_sha: sha, status: 'completed', conclusion: 'success', started_at: '2026-12-24T00:00:00Z', completed_at: '2026-12-24T00:05:00Z', ...over })
+  const cells = Array.from({ length: 108 }, (_, i) => `B (${i + 1})`)
+  const green = ['S', ...cells, 'V', 'Tail'].map((name) => job(name))
+  assert.equal(green.length, 111)
+  const lastRed = [...green.slice(0, -1), job('Tail', { conclusion: 'failure' })]
+  const lastPage = Math.ceil(111 / JOBS_PER_PAGE)
+  const ciYaml = `jobs:\n  s:\n    name: S\n  b:\n    name: B\n    strategy:\n      matrix:\n        x: [${cells.map((_, i) => i + 1).join(', ')}]\n  tail:\n    name: Tail\n  verify:\n    name: V\n    needs: [s, b, tail]\n    if: always()\n`
+  const run = (event, jobs = green) => ({ id: 5, name: 'CI', path: '.github/workflows/ci.yml', event, head_sha: sha, status: 'completed', conclusion: jobs.some(item => item.conclusion === 'failure') ? 'failure' : 'success', created_at: '2026-12-24T00:00:00Z', check_suite_id: 1 })
+  const transport = (jobs, event, options) => (method, path) => {
     if (path.includes('/check-runs')) return { ok: false, code: 403, text: '' }
-    if (path.includes('/actions/runs?head_sha=')) return { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ id: 5, name: 'CI', event: 'pull_request' }] }) }
-    if (/\/runs\/5\/jobs\?per_page=100&page=2$/.test(path)) return failPage2 ? { ok: false, code: 502, text: '' } : { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: [red] }) }
-    if (/\/runs\/5\/jobs\?per_page=100&page=1$/.test(path)) return { ok: true, code: 200, text: JSON.stringify({ total_count: 101, jobs: green }) }
-    return { ok: false, code: 404, text: '' }
+    if (path.includes('/jobs')) return jobsPageReply(jobs, path, options)
+    if (path.includes('/contents/')) return { ok: true, code: 200, text: JSON.stringify({ encoding: 'base64', content: Buffer.from(ciYaml).toString('base64') }) }
+    return { ok: true, code: 200, text: JSON.stringify({ total_count: 1, workflow_runs: [run(event, jobs)] }) }
   }
-  const rows = shimCheckRows('o/r', sha, transport(false))
-  assert.equal(rows.length, 101, '兩頁合起來 101 列')
-  assert.ok(rows.some(row => JSON.stringify(row).includes('Verify browser(page two)') && JSON.stringify(row).includes('fail')), '第 2 頁的紅 job 有列出來')
-  assert.equal(shimCheckRows('o/r', sha, transport(true)), null, '第 2 頁讀不到 → 整份讀不到(fail closed)')
+
+  // PR 的必過項(check-runs 403 的退路)
+  const rows = shimCheckRows('o/r', sha, transport(lastRed, 'pull_request'))
+  assert.equal(rows.length, 111)
+  assert.deepEqual(rows.filter(row => row.bucket === 'fail').map(row => row.name), ['Tail'], '最後一頁的紅 job 有列出來,而且只有它是紅的')
+  assert.equal(shimCheckRows('o/r', sha, transport(lastRed, 'pull_request', { failPage: lastPage })), null, '最後一頁讀不到 → 整份讀不到(fail closed)')
+
+  // 合併前全套
+  const fullSuite = (jobs, options) => readFullSuiteState('o/r', sha, 'ci.yml', { transport: transport(jobs, 'pull_request', options), readCiWorkflow: () => ({ ok: true, stdout: ciYaml }), parseYaml: (text) => yaml.parse(text) }).status
+  assert.equal(fullSuite(green), 'green')
+  assert.equal(fullSuite(lastRed), 'red', '最後一頁那個 job 紅 → 不是綠')
+  assert.equal(fullSuite(green, { failPage: lastPage }), 'unreadable')
+
+  // 比較基準 main 那一輪
+  const base = (options) => readBaseCiEvidence('o/r', sha, 'ci.yml', { transport: transport(green, 'push', options) })
+  assert.deepEqual([base().status, base().jobs.length], ['read', 111])
+  assert.equal(base({ failPage: lastPage }).status, 'unreadable')
+
+  // CI 時間餘裕(release:status 那一段)
+  const headroom = (options) => readCiTimeoutHeadroom('o/r', { github: (path) => transport(green, 'push', options)('GET', path), parseYaml: (text) => yaml.parse(text), workflow })
+  assert.deepEqual([headroom().ok, headroom().totalJobs], [true, 111])
+  assert.match(headroom({ failPage: lastPage }).reason, /job 清單讀不到或不完整\(最後一頁 HTTP 502\)/)
+
+  // 主線自動重跑的規劃:唯一沒裁決的紅在最後一頁
+  const installDied = job('Tail', { conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: MAIN_CI_INSTALL_STEP, conclusion: 'failure' }] })
+  const plan = (options) => planProtectedMainCiRerun(workflow, 'o/r', sha, {
+    curl: (method, path) => (path.includes('/jobs') ? jobsPageReply([...green.slice(0, -1), installDied], path, options)
+      : { ok: true, code: 200, text: JSON.stringify({ workflow_runs: [{ ...run('push', [installDied]), run_attempt: 1, updated_at: '2026-12-24T00:06:00Z' }] }) }),
+    readToken: () => null, requested: new Set(),
+  }).note
+  assert.match(plan(), /沒有重跑憑證/, '讀全了:認出是安裝那一步失敗,只差憑證')
+  assert.match(plan({ failPage: lastPage }), /讀不到 CI 執行 5 的完整 job 清單/)
+
+  // 其餘的地方(產品 PR 的出處、排程監看、深度稽核、重跑用的 workflow):網址一頁不得超過 50 筆;readJobPages 自己會換小頁再讀
+  for (const file of ['scripts/tools/release-orchestrator.mjs', 'scripts/lib/ci-full-suite.mjs', 'scripts/lib/deep-audit-ci-attestation.mjs', '.github/workflows/ci-instrument-rerun.yml']) {
+    const tooBig = readFileSync(resolve(ROOT, file), 'utf8').split('\n').filter(line => !line.includes('readJobPages(') && Number(/\/jobs\?[^`'"]*per_page=(\d+)/.exec(line)?.[1] ?? 0) > 50)
+    assert.deepEqual(tooBig, [], `${file} 讀 job 清單一頁超過 50 筆`)
+  }
 })
 
-// ── BL-NEW-4(0.1.0-beta.167):合併前那一輪相對 main 依改動 + 合併後「同一棵樹已驗過」就不等 main CI ──────────────
-// user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」(協調者草稿 BL-NEW-6 source[1]);hotfix 166 實測見 mainCiWaitVerdict 檔頭。
-test('BL-NEW-4 合併前那一輪:略過的只准是選法點名的、而且在 main 上那一輪綠(等價證據要量)', () => {
+test('main 那個 commit 的 CI:清單新到舊、一直被掛上排程與 workflow_run 的 run,ci.yml 掉到第 50 筆以後也讀得到(只列守護 main 的那一支)', () => {
+  const sha = 'a'.repeat(40)
+  // 2026-12-24 實測:beta.167 的 main commit 隔天 ci.yml 那一輪排第 429
+  const attached = Array.from({ length: 428 }, (_, i) => ({ id: 9000 - i, name: 'Other', path: `.github/workflows/${i % 2 ? 'ci-instrument-rerun' : 'focus-deep-gates'}.yml`, event: i % 2 ? 'workflow_run' : 'schedule', head_sha: sha, status: 'completed', conclusion: 'success' }))
+  const ci = (over = {}) => ({ id: 7, name: 'CI', path: '.github/workflows/ci.yml', event: 'push', head_sha: sha, status: 'completed', conclusion: 'success', run_attempt: 1, updated_at: '2026-12-24T00:06:00Z', ...over })
+  const listing = (runs) => (method, path) => {
+    const [resource, search = ''] = path.split('?')
+    const query = new URLSearchParams(search)
+    const file = /\/actions\/workflows\/([^/]+)\/runs$/.exec(resource)?.[1]
+    if (!file && !resource.endsWith('/actions/runs')) return { ok: false, code: 404, text: '' }
+    const matched = runs.filter(run => run.head_sha === query.get('head_sha') && (!file || run.path.endsWith(`/${file}`)) && (!query.get('event') || run.event === query.get('event')))
+    return { ok: true, code: 200, text: JSON.stringify({ total_count: matched.length, workflow_runs: matched.slice(0, Number(query.get('per_page') ?? 30)) }) }
+  }
+  const buckets = (runs) => protectedMainCiRows(workflow, 'o/r', sha, { transport: listing(runs) })?.map(row => row.bucket) ?? null
+  assert.deepEqual(buckets([...attached, ci()]), ['pass'])
+  assert.deepEqual(buckets([...attached, ci({ conclusion: 'failure' })]), ['fail'], '紅的照樣讀得到')
+  assert.deepEqual(buckets([...attached, ci({ status: 'in_progress', conclusion: null })]), ['pending'], '還在跑的照樣讀得到')
+  assert.deepEqual(buckets([...attached, ci({ id: 8, event: 'workflow_dispatch', conclusion: 'failure' }), ci()]), ['fail', 'pass'], '判綠的條件不變:那一支在這個 commit 上的每一輪都算(手動觸發的也是)')
+  assert.equal(buckets(attached), null, '真的沒有那一輪 → 讀不到,照舊停')
+  const note = (runs) => planProtectedMainCiRerun(workflow, 'o/r', sha, {
+    curl: (method, path) => (path.includes('/jobs') ? { ok: true, code: 200, text: JSON.stringify({ total_count: 1, jobs: [{ name: 'Verify static', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: MAIN_CI_INSTALL_STEP, conclusion: 'failure' }] }] }) } : listing(runs)(method, path)),
+    readToken: () => null, requested: new Set(),
+  }).note
+  assert.match(note([...attached, ci({ conclusion: 'failure' })]), /沒有重跑憑證/, '自動重跑的規劃也認得到那一輪')
+})
+
+// ── BL-578(0.1.0-beta.167):合併前那一輪相對 main 依改動 + 合併後「同一棵樹已驗過」就不等 main CI ──────────────
+// user 2026-12-15:「然後167沒有要改任何畫面，除非bug，所以應該檢查非常快」(BL-574 source[1]);hotfix 166 實測見 mainCiWaitVerdict 檔頭。
+test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 main 上那一輪綠(等價證據要量)', () => {
   const head = 'c'.repeat(40)
   const baseSha = 'b'.repeat(40)
   const doc = { jobs: {
@@ -4061,7 +4482,7 @@ test('BL-NEW-4 合併前那一輪:略過的只准是選法點名的、而且在 
   assert.equal(readBaseCiEvidence('o/r', 'short', 'ci.yml', { transport: baseTransport([]) }).status, 'unreadable')
 })
 
-test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、head 含合併前的 main、合併前那一輪綠」才不等;發布後讀回 main 那一輪', () => {
+test('BL-578 合併後不等 main CI:只有「main 的樹 = PR head 的樹、head 含合併前的 main、合併前那一輪綠」才不等;發布後讀回 main 那一輪', () => {
   const tree = 'a'.repeat(40)
   const base = { mainSha: 'd'.repeat(40), mainTree: tree, mainParentSha: '3'.repeat(40), headSha: 'c'.repeat(40), headTree: tree, headContainsMainParent: true, preMerge: { status: 'green', detail: 'run 7:全套' } }
   assert.equal(mainCiWaitVerdict(base).wait, false, mainCiWaitVerdict(base).reason)
@@ -4096,6 +4517,26 @@ test('BL-NEW-4 合併後不等 main CI:只有「main 的樹 = PR head 的樹、h
   assert.equal(releaseMainCiRedVerdict([]).kind, 'incident', '紅卻一列紅都讀不出 → 照紅處理(不當成沒有裁決)')
   assert.match(ORCHESTRATOR_SOURCE, /const releaseMainCiRows = release && releaseCommitSha \? protectedMainCiRows\(workflow, repository, releaseCommitSha\) : undefined/, 'collectLiveObservation 已發布就讀發布那個 commit 的 main CI')
   assert.match(ORCHESTRATOR_SOURCE, /readFullSuiteState\(repository, headSha, workflow\.automation\.ciWorkflow\.file, \{ mainSha: main\?\.sha \?\? null \}\)/, 'pr-checks 的合併前判定照相對 main 的選法')
+})
+
+// ── BL-837(2026-12-22):發版說明太長,release:status 要先講(建 Release 失敗時 npm 已經發布)
+test('BL-837:發版說明放不放得進 GitHub Release —— 放得下印字數,縮到底還太長印 🔴,帳本讀不到不當成放得下', () => {
+  const V = '9.9.10'
+  const ledgerOf = (count, note) => ({ releases: { [V]: {
+    changes: [], updated: Array.from({ length: count }, (_, i) => ({ id: `${V}/u${i}`, target: 'Bar', note, spec: 'src/x.spec.md「a」', paths: ['packages/design-system/src/components/Bar/bar.css'] })),
+  } } })
+  const fits = releaseNotesLengthState({ ledger: ledgerOf(3, '底色改了。'), version: V })
+  assert.equal(fits.state, 'fits')
+  assert.match(formatReleaseNotesLengthLine(fits)[0], /ⓘ 發版說明:\d+ 字元\(上限 \d+\)/)
+  const long = releaseNotesLengthState({ ledger: ledgerOf(900, `${'畫面說明'.repeat(40)}。`), version: V })
+  assert.equal(long.state, 'too-long')
+  assert.match(formatReleaseNotesLengthLine(long)[0], /🔴 發版說明:發版說明太長/)
+  const unreadable = releaseNotesLengthState({ ledger: null, version: V })
+  assert.equal(unreadable.state, 'unreadable')
+  assert.match(formatReleaseNotesLengthLine(unreadable)[0], /🔴 發版說明:讀不到/)
+  assert.deepEqual(formatReleaseNotesLengthLine(null), [])
+  const src = readFileSync(join(ROOT, 'scripts/tools/release-orchestrator.mjs'), 'utf8')
+  assert.match(src.slice(src.indexOf('function printReport(')), /formatReleaseNotesLengthLine\(report\.releaseNotesLength\)/, 'release:status 要印出來')
 })
 
 // ── BL-545(2026-12-16):產品在等的版本,發布前先給候選版、產品跑過才發 ───────────────────────────────────────────────
@@ -4306,4 +4747,54 @@ test('BL-545:只是合併那一步的停點 —— 同意之後才判;停點拿�
   assert.match(formatProductCandidateLines({ required: true, stop: true, state: 'unreadable', reason: '讀不到' })[0], /🔴/)
   const scripts = readJson(resolve(ROOT, 'package.json')).scripts
   assert.equal(scripts['release:candidate'], 'node scripts/tools/release-orchestrator.mjs candidate')
+})
+
+test('G-30 (2):release:candidate --record 讀產品自己的執行紀錄;沒附照實記成手打,release:status 印「沒收到」', () => {
+  const policy = workflow.productCandidateVerification
+  const rows = MODE_IDS.flatMap((mode) => ['fresh', 'upgrade'].map((round) => ({ cell: `${mode}/${round}`, result: 'green', failures: 0, checks: 3 })))
+  const record = (list) => `✓ 全過\nREGISTRY-INSTALL-RESULT ${JSON.stringify(list)}\n`
+  const base = {
+    workflow, version: '9.9.9', consumer: 'ajenchen/workspace', ref: 'PR 留言', sha512: ['a'.repeat(128)],
+    ciRun: { id: 7, path: `.github/workflows/${workflow.automation.ciWorkflow.file}`, event: 'pull_request', head_sha: 'b'.repeat(40) },
+    artifacts: { artifacts: [{ name: policy.candidateArtifact, expired: false }] },
+    digestFor: () => 'c'.repeat(64),
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'g30-record-'))
+  const previous = process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+  process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = dir
+  try {
+    for (const [label, patch, message] of [
+      ['紀錄讀不懂', { records: ['沒有那一行'] }, /--record 產品的執行紀錄讀不懂/],
+      ['紀錄裡有 skipped', { records: [record(rows.map((row, index) => (index === 1 ? { ...row, result: 'skipped', why: '--first-release' } : row)))] }, /沒量到的格/],
+      ['儀器失效', { records: [record([{ cell: 'all', result: 'instrument', why: '缺 --candidate' }])] }, /沒量到的格[\s\S]*儀器失效/],
+      ['手打的 --result 與紀錄不一致', { records: [record(rows)], results: { [MODE_IDS[0]]: 'fail' } }, /與產品的執行紀錄\(pass\)不一致/],
+    ]) assert.throws(() => writeProductCandidateReceipt({ ...base, ...patch }), message, label)
+    assert.deepEqual(readdirSync(dir), [], '收不下的一份都不寫')
+    const fromRecord = writeProductCandidateReceipt({ ...base, records: [record(rows)] })
+    assert.equal(fromRecord.source, 'product-record')
+    assert.deepEqual(fromRecord.results, Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])), '結果由紀錄現算,不用手打 --result')
+    assert.equal(fromRecord.record.sha256[0], createHash('sha256').update(record(rows)).digest('hex'), '收據綁紀錄原文的 sha256')
+    const red = writeProductCandidateReceipt({ ...base, records: [record(rows.map((row) => (row.cell === `${MODE_IDS[1]}/upgrade` ? { ...row, result: 'red' } : row)))] })
+    assert.equal(red.results[MODE_IDS[1]], 'fail', '紀錄裡紅照實記 fail')
+    const typed = writeProductCandidateReceipt({ ...base, results: Object.fromEntries(MODE_IDS.map((mode) => [mode, 'pass'])) })
+    assert.equal(typed.source, 'manual-agent', '對照組:沒附紀錄 = 照回報手打')
+    assert.equal(typed.record, undefined)
+    const awaiting = { state: 'awaited', consumers: [{ repository: 'ajenchen/workspace', ref: 'x' }] }
+    const coverTyped = productCandidateCoverage({ awaiting, receipts: [typed], currentDigest: 'c'.repeat(64) })
+    assert.equal(coverTyped.stop, false, '沒附紀錄照舊不擋合併(計畫:通道、解析、「沒收到」照實印先交)')
+    assert.equal(coverTyped.consumers[0].productRecord, 'not-received')
+    const linesTyped = formatProductCandidateLines(coverTyped).join('\n')
+    assert.match(linesTyped, /產品自己的執行紀錄:沒收到/)
+    const coverRecord = productCandidateCoverage({ awaiting, receipts: [fromRecord], currentDigest: 'c'.repeat(64) })
+    assert.equal(coverRecord.consumers[0].productRecord, 'received')
+    assert.doesNotMatch(formatProductCandidateLines(coverRecord).join('\n'), /沒收到/, '對照組:附了紀錄就不印沒收到')
+    const none = formatProductCandidateLines(productCandidateCoverage({ awaiting, receipts: [], currentDigest: 'c'.repeat(64) })).join('\n')
+    assert.match(none, /--record <產品附回的 verify-registry-install 輸出檔>/, '要附什麼的那一行先叫產品附執行紀錄')
+  } finally {
+    if (previous === undefined) delete process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR
+    else process.env.GOVERNANCE_PRODUCT_CANDIDATE_DIR = previous
+    rmSync(dir, { recursive: true, force: true })
+  }
+  assert.deepEqual(parseCandidateFlags(['--run', '1', '--record', 'a.log', '--record', 'b.log']).records, ['a.log', 'b.log'])
+  assert.equal(Object.hasOwn(parseCandidateFlags(['--run', '1']), 'records'), false, '沒給 --record 就沒有這個鍵')
 })

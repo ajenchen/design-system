@@ -30,10 +30,42 @@
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
       }
     },
+    "stateCompare": {
+      "description": "逐狀態對照收據(BL-509 (2);work-process「每一包」第 1 點):改到預覽看得見的元件原始碼(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,範例檔、只改註解的與新元件不算)的包必填。新元件 = 起點 commit 沒有那個元件資料夾、也不是改名來的,不用寫這一欄,它的範例要在 a11y 基線的範例清單裡;收據只挑起點就有的範例(新元件的範例起點拍不到,會被判缺格)。receipt = node scripts/tools/state-compare.mjs --diff 寫的收據檔(絕對路徑,或相對草稿所在資料夾);起點建置要拍 changedRange.base、修後建置要拍 changedRange.head 的那幾支檔,收據的範例要涵蓋每一個改到的元件資料夾,每處差異寫原因。merge-point --check-draft 驗(stateCompareProblems)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1, "description": "這份收據拍了哪些範例、為什麼挑這些(給核對者看)" }
+        }
+      }
+    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",
       "items": { "$ref": "#/$defs/ledgerEntry" }
+    },
+    "dsChangesRemove": {
+      "description": "BL-590:拿掉變更帳本最後一節(這一版,還沒發布)changes / added / updated / noVisibleChange 裡的條目(例:某一包退出這一版,它已登記的條目沒出貨)。只准最後一節;id 在已發布的節、最後一節與帳本歷史都找不到、或同一次合回有草稿正要加同一個 id → merge-point 紅並指名。已發布的改寫 errata。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "reason"],
+        "if": { "properties": { "section": { "const": "noVisibleChange" } } },
+        "then": { "required": ["was"], "properties": { "id": false } },
+        "else": { "required": ["id"], "properties": { "was": false } },
+        "properties": {
+          "section": { "enum": ["changes", "added", "updated", "noVisibleChange"] },
+          "was": { "type": "string", "minLength": 4, "description": "BL-797:noVisibleChange 沒有 id,寫那一條現在的 reason 逐字;要改寫就同一份草稿 dsChanges 再加新的一條" },
+          "id": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+[^/]*/.+$" },
+          "reason": { "type": "string", "minLength": 4, "description": "為什麼這一版不出貨(印在合回紀錄)" }
+        }
+      }
     },
     "goalAlignment": {
       "description": "這一包對全部目標的交代(holistic §5;work-process「每一包」第 1 點):governance/backlog/goal-coverage.json goals[] 裡合理 / 部分合理、沒被取代的每一句恰好一列。verdict 滿足 / 部分 / 違反 / 不適用;ref = 錨點(檔 「逐字句」,可接說明;scripts/lib/anchored-ref.mjs 驗)或一句理由(不適用要寫為什麼);部分 / 違反要 item 指到正本的 BL-### 或這份草稿的 BL-NEW-n。缺列、多列、重複 → merge-point --check-draft 紅",
@@ -67,7 +99,7 @@
       }
     },
     "basis": {
-      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:",
+      "description": "主要設計決策的依據(holistic S9;M36(a)):kind a = ref 帶至少 3 個讀過的一手來源網址;b = DS 既有正本錨點(檔 「逐字句」,不寫新的 檔:行);c = ref 寫「AI 推導」並指到補來源(或寫明為什麼不補)的 BL-### / BL-NEW-n。ref 前可加 a: / b: / c:。kind c 另填 shown:這個推導使用者看得到嗎、給他看過沒有",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -77,8 +109,229 @@
         "properties": {
           "decision": { "type": "string", "minLength": 4 },
           "kind": { "enum": ["a", "b", "c"] },
+          "ref": { "type": "string", "minLength": 4 },
+          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}", "description": "只有 kind c 填,三種擇一(user 2026-12-22 在頁上發現分隔線變長、是 AI 推的而沒列給他看):「看不到:<為什麼畫面不變>」/「看過:<哪一次、哪張圖>」/「還沒:<畫面上哪裡變了>」。還沒的要放進檢視頁「要你看」;合回時存進合回點帳本,還沒的件數不是 0 不能發版(BL-862,release:status 逐件列)" }
+        }
+      }
+    },
+    "derivedShown": {
+      "description": "AI 推的畫面決定,給使用者看過沒有的更新(BL-862):補登以前沒寫 shown 的推導,或把 release:status「AI 推的畫面」清單上的一件改寫成看過 / 看不到。一件一列,不整批寫。pkg = 清單上那一件的包名(不寫 = 這一包自己補登的),decision 照抄清單上那一句;看過要帶使用者回的原話 quote(逐字)與出處 ref,還沒要用 item 指到追蹤它的項;清單上是「還沒」的改成看不到,ref = 改回去的 commit 或正本的錨點(檔 「逐字句」)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision", "shown"],
+        "properties": {
+          "pkg": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "minLength": 4 },
+          "shown": { "type": "string", "pattern": "^(看不到|看過|還沒)[:\uFF1A].{4,}" },
+          "item": { "type": "string", "pattern": "^BL-(NEW-\\d+|\\d{3,})$" },
+          "quote": { "type": "string", "minLength": 1 },
           "ref": { "type": "string", "minLength": 4 }
         }
+      }
+    },
+    "usage": {
+      "description": "這一包實際花的(G-04 / G-14):在做這一包的那台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿> 自動寫,不手填。讀不到對話紀錄 = { unmeasured: 理由 }。roles / perRole = 實作與核對各幾支、各花多少(核對者 = 同一個工作階段裡另一支代理;不記模型名稱)。沒帶只提醒、不紅",
+      "type": "object",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "unmeasured"
+          ],
+          "properties": {
+            "unmeasured": {
+              "type": "string",
+              "minLength": 6
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "agents",
+            "tokens",
+            "wallMinutes",
+            "roles",
+            "perRole",
+            "split",
+            "stops",
+            "preToolStops"
+          ],
+          "properties": {
+            "agents": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "tokens": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "input",
+                "output",
+                "cacheRead",
+                "cacheWrite",
+                "total",
+                "fresh"
+              ],
+              "properties": {
+                "input": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheRead": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cacheWrite": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fresh": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "wallMinutes": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "roles": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "implement",
+                "review"
+              ],
+              "properties": {
+                "implement": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "review": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "perRole": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "implement",
+                "review"
+              ],
+              "properties": {
+                "implement": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fresh",
+                    "total"
+                  ],
+                  "properties": {
+                    "fresh": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "review": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "fresh",
+                    "total"
+                  ],
+                  "properties": {
+                    "fresh": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "split": {
+              "description": "新處理的 token 分類。null = 分類量不到(只用指令改檔、讀不到檔名,changedRange 裡也沒有改到庫裡的檔;例:只交草稿的包),不當成 0,也不歸只讀",
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": [
+                "product",
+                "tool",
+                "readOnly"
+              ],
+              "properties": {
+                "product": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tool": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "readOnly": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "stops": {
+              "type": "object"
+            },
+            "preToolStops": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "returns": {
+      "description": "退回重做幾次(G-22):規格核對判必修 > 0、退回實作者重做、再交一次 = 1 次。第一次交件寫 { count: 0 },每退回重交一次加 1;協調者自己改掉的不算。不知道 = { unmeasured: 理由 }(不寫 0)。merge-point --apply 原樣存進合回點帳本那一包的列,agent-token-readback --record 寫進 packages[].returns。沒寫只提醒、不紅(帳本記量不到)",
+      "type": "object",
+      "oneOf": [
+        { "additionalProperties": false, "required": ["count"], "properties": { "count": { "type": "integer", "minimum": 0 } } },
+        { "additionalProperties": false, "required": ["unmeasured"], "properties": { "unmeasured": { "type": "string", "minLength": 6 } } }
+      ]
+    },
+    "budget": {
+      "description": "派工預算(BL-338 的 G-04 寫入那一半;AGENTS.md「分診與預算」:「派工先寫預算(代理數/花費/牆鐘/治理佔比)」)。每份草稿必填(merge-point --check-draft / --apply 沒寫就紅;budgetProblems):實作者照派工單逐項抄,協調者自己做的那一份照開工前定的寫。agents = 代理數(含之後派的核對者;協調者自己做 = 0);tokens = 花費上限(token 數);metric = tokens 比的是 fresh(新處理 = input + output + 快取寫入,預設)或 total(四項合計,含快取讀取);wallMinutes = 牆鐘上限(分鐘;派工單寫區間取上限);governanceSharePercent = 治理佔比(計畫值 %,0–100);source = 派工單的出處或那一行原文(選填)。--apply 原樣寫進合回點帳本 alignments 這一包的列 budget,agent-token-readback --record 拿它判超預算(不再從派工 prompt 的文字猜)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agents", "tokens", "wallMinutes", "governanceSharePercent"],
+      "properties": {
+        "agents": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 1 },
+        "metric": { "enum": ["fresh", "total"] },
+        "wallMinutes": { "type": "number", "exclusiveMinimum": 0 },
+        "governanceSharePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "source": { "type": "string", "minLength": 4 }
       }
     },
     "meansRefReplace": {
@@ -116,11 +369,39 @@
         }
       }
     },
+    "coverageTextReplace": {"description": "目標缺口表過時的說明換句(BL-518):in = 缺口 id(改它的 plain)或組成 id(改它某個手段的 what),from = 那一處恰好出現一次的一段,to = 換成的字。只准改說明:引文、出處、接手項、缺口增減都不走這裡;合回點就地換字後再跑同一套缺口表檢查", "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["in", "from", "to"], "properties": {"in": {"type": "string", "minLength": 2}, "from": {"type": "string", "minLength": 8}, "to": {"type": "string", "minLength": 4}}}},
+    "coverageFieldRemove": {
+      "description": "目標缺口表(goal-coverage.json)拿掉頂層欄位(0.1.0-beta.168 BL-753 ①):只准 infra/governance/schemas/goal-coverage.schema.json 標 deprecated、不在 required 的欄位;合回點就地刪那一行,刪完解析要等於預期,再跑同一套 goalCoverageProblems。正本已經沒有這一欄 = 已套過。",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" }
+    },
+    "gapBacklogReplace": {
+      "description": "目標缺口表缺口列的接手待辦整組取代(goal-coverage.json gaps[].backlog,以缺口 id 對;0.1.0-beta.168):這份草稿把缺口指的待辦改成 done、或新開的項要進同一個缺口時用 —— 分支上的缺口表指不到還沒取號的佔號(指了 backlog.mjs 就紅),也不能先改(改了合回前的分支就少一項接手)。gap = 既有缺口 id(只准取代既有的列;新缺口、刪缺口不走這裡);backlog = 套用後的完整清單(不是增減),照缺口表規則只列未結的項,可以寫這份草稿 newItems 的佔號(BL-NEW-n,套用時換成取到的號;別份草稿的佔號不行)。合回點就地換那一列的 backlog,再跑同一套缺口表檢查(done 的項、goalLink 指到這個缺口組成卻不在列都紅)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap", "backlog"],
+        "properties": {
+          "gap": { "type": "string", "pattern": "^G-\\d{2,}$" },
+          "backlog": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^BL-(\\d{3,}|NEW-\\d+)$" } }
+        }
+      }
+    },
+    "nonTaskPromptsMove": {
+      "description": "把正本 nonTaskPrompts 的某一則改登記成某一項的 source(BL-753 ③):to 那一項(套完草稿之後)要有同一句的 source(quote 全等、ref 寫那個 session),先用 sourceAdd 登記;移掉之後正本每一處 nonTaskPrompts[N] 跟著改號,指名被移走那則的改指 <to> source[n](merge-point moveNonTaskPrompts)。標記已不在 = 已套過",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "to"], "properties": { "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "quote": { "type": "string", "minLength": 2 }, "to": { "type": "string", "pattern": "^BL-(?:\\d{3,}|NEW-\\d+)$" } } }
+    },
     "nonTaskPrompts": {
       "description": "協調者判定不是任務的 user 訊息(BL-314 第 3 列):合回時加進 governance/backlog/items.json 的 nonTaskPrompts(同 session 同原句不重加)。每筆 session(8 碼起頭)、quote(user 訊息逐字,可只取其中一段)、reason;at 選填。merge-point --apply 對 manifest sessions 指名的紀錄,沒登記也沒標在這裡的 user 訊息 → 不收",
       "type": "array",
       "minItems": 1,
-      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
+      "items": { "type": "object", "additionalProperties": false, "required": ["session", "quote", "reason", "goal"], "properties": { "landing": { "type": "string", "pattern": "^[\\w./@-]+\\.[\\w]+:\\d+$", "description": "原話問到根因(root cause / 根因)時必填:根因落實在 repo 哪一處 <檔>:<行>;寫不出就不是非任務(BL-753 ④,merge-point nonTaskLandingProblem)" }, "goal": { "$ref": "#/$defs/goalJudgement" }, "session": { "type": "string", "pattern": "^[0-9a-f]{8}" }, "at": { "type": "string", "minLength": 10 }, "quote": { "type": "string", "minLength": 2 }, "reason": { "type": "string", "minLength": 4 } } }
     }
   },
   "$defs": {
@@ -131,7 +412,7 @@
       "required": ["tool", "base", "head", "dirty", "files", "steps", "ok", "fails", "skipped", "exitCode", "failed", "skippedSteps", "hookSuites"],
       "properties": {
         "tool": { "const": "ci-steps-for-changes --run" },
-        "mode": { "enum": ["package", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);full 或沒寫 = 完整收據" },
+        "mode": { "enum": ["package", "merge-point", "full"], "description": "package = ci-steps-for-changes --run --package(本機 / GitHub 照 scripts/lib/check-placement.mjs 從實測算,判 GitHub 的記成 SKIP「交 PR CI(--package)」;沒有可讀回的 CI 時全部本機);merge-point = --run --merge-point(合回點的整合分支:改到的檔對應的檢查 + 輸入是全庫的行,同一套分工,lineCross 那幾行不因跨包交 CI);full 或沒寫 = 完整收據" },
         "base": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "head": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
         "dirty": { "type": "boolean" },
@@ -142,6 +423,7 @@
         "skipped": { "type": "integer", "minimum": 0 },
         "exitCode": { "type": "integer" },
         "failed": { "type": "array", "items": { "type": "string" } },
+        "baseRed": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "BL-745:便宜全庫行在這一包的基底跑也紅、而且這一包沒有多出失敗行的步驟;不算進 fails,協調者在整合分支修" },
         "skippedSteps": { "type": "array", "items": { "type": "string" } },
         "unmeasured": { "type": "integer", "minimum": 0, "description": "0.1.0-beta.167:沒量到的步數(儀器失效:缺前置、沙箱、高負載逾時 —— 不算過、不算紅;work-process.md「本機檢查」「量不到 ≠ 通過」)。舊收據沒有這一欄 = 0" },
         "unmeasuredSteps": { "type": "array", "items": { "type": "string" }, "description": "沒量到的每一步與理由(<步驟>【<理由>】);merge-point 依 placement.ciReadable 判交 CI 量或要人看" },
@@ -179,7 +461,7 @@
           }
         },
         "highLoad": {
-          "description": "BL-NEW-7(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
+          "description": "BL-580(0.1.0-beta.167):負載超過核心數 2 倍(work-process.md「本機檢查」)的那幾步,各記開始→結束的 1 分鐘平均負載與核心數;這些步驟因逾時紅的,failed 那一筆帶【高負載逾時,低負載單格重跑再判】。沒有高負載的步驟就沒有這一欄(舊收據形狀不變)。",
           "type": "array",
           "items": {
             "type": "object",
@@ -202,7 +484,7 @@
             "properties": {
               "job": { "type": "string", "minLength": 1 },
               "step": { "type": "string", "minLength": 1 },
-              "part": { "enum": ["cross", "full"] },
+              "part": { "anyOf": [{ "enum": ["cross", "full"] }, { "type": "string", "pattern": "^全庫行 .+" }], "description": "全庫行 <那一行> = 合回點收的那種行一行一個單位(--merge-point 逐行、--package 的便宜全庫靜態;0.1.0-beta.168 wp21 起收據會寫)" },
               "seconds": { "type": "number", "minimum": 0 },
               "status": { "enum": ["OK", "FAIL"] }
             }
@@ -218,7 +500,22 @@
             "ciReadable": { "type": "boolean" },
             "thresholdSeconds": { "type": ["number", "null"] },
             "basis": { "type": "array", "items": { "type": "string" } },
-            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } }
+            "blind": { "type": "array", "uniqueItems": true, "items": { "enum": ["threshold", "local"] } },
+            "cheapSeconds": { "type": ["number", "null"], "description": "舊收據才有(2026-12-23 前):便宜全庫靜態的門檻秒數;現在記 localFirst" },
+            "cheapCapSeconds": { "type": ["number", "null"], "description": "舊收據才有(2026-12-23 前):便宜全庫靜態的總量上限秒數;現在記 localFirst" },
+            "localFirst": {
+              "description": "全庫靜態檢查哪幾支值得先在本機跑(scripts/lib/check-placement.mjs localFirstSelection):省下的 CI 秒數、自己花的秒數、其中前置建置的秒數(沒量到 = null);--package 與 --merge-point --cheap-static 的收據才有",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state", "savedSeconds", "costSeconds", "prepSeconds"],
+              "properties": {
+                "state": { "enum": ["worth", "none", "unmeasured", "no-ci"] },
+                "savedSeconds": { "type": ["number", "null"] },
+                "costSeconds": { "type": ["number", "null"] },
+                "prepSeconds": { "type": ["number", "null"] }
+              }
+            },
+            "cheapOnly": { "const": true, "description": "--merge-point --cheap-static 的收據:推送前只先跑划算的全庫靜態檢查,其餘一律交 CI" }
           }
         }
       }
@@ -228,7 +525,7 @@
       "additionalProperties": false,
       "required": ["id"],
       "properties": {
-        "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "id": { "type": "string", "pattern": "^BL-\\d{3,}$" },
         "status": { "enum": ["open", "in-progress", "blocked", "done", "dropped"] },
         "doneRef": { "type": "string", "description": "只有 status done 才寫:版號,或寫「這一版」(合回 --apply 換成 manifest 的版號,不用合回時手改;holistic S14);不是 done 會被拿掉" },
         "title": { "type": "string", "minLength": 1, "description": "整句取代。部分完成時改成「只剩什麼」" },
@@ -263,8 +560,11 @@
             "properties": { "source": { "oneOf": [{ "type": "integer", "minimum": 0 }, { "const": "userHold" }] }, "goal": { "$ref": "#/$defs/goalJudgement" } }
           }
         },
+        "userHoldAdd": { "$ref": "#/$defs/userHoldQuote", "description": "加上暫緩(BL-720 (a);M36 (a)):引 user 說暫緩的原話 —— source = 該項 source 第幾則(從 0 起,同一份草稿 sourceAdd 的也算),quote = 那一則裡逐字的一段;同時把 status 改成 blocked(寫 blockedReason)或 dropped。引不出 / 引錯 → 紅(merge-point applyUserHold)" },
+        "userHoldRemove": { "$ref": "#/$defs/userHoldQuote", "description": "解除暫緩:同一種引法,引 user 說開始 / 解除的那一句(不能是暫緩那句、日期不早於暫緩那天);紀錄寫進證據,留下原暫緩那句" },
         "evidenceReplace": { "$ref": "#/$defs/replaceList", "description": "改正既有證據裡的一段字:from 必須在某條證據裡找得到(找不到但 to 已在 = 已套過)" },
         "sourceRefReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 source[].ref;原話 quote 不准用這條改" },
+        "coverageReasonReplace": { "$ref": "#/$defs/replaceList", "description": "同上,改 quoteCoverage 某一列(含分段)的 reason(BL-720);只補一列的接手用這條,不必整張取代 quoteCoverage" },
         "unset": {
           "type": "array",
           "minItems": 1,
@@ -273,6 +573,12 @@
           "description": "拿掉這幾個欄位(例:user 已回答,askUser 不再是 true)"
         }
       }
+    },
+    "userHoldQuote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "quote"],
+      "properties": { "source": { "type": "integer", "minimum": 0 }, "quote": { "type": "string", "minLength": 4 } }
     },
     "replaceList": {
       "type": "array",

@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # 對話框以外的元件效能:全掃盤點、長清單修正與對標(BL-481 第二輪,2026-12-13)
 
-> 本檔是 BL-481 第二輪稽核的報告原文(交付物)。量法沿用第一輪 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`:headless trace、Event Timing 處理時間(processingEnd − processingStart)、同一個建置同一個 origin(M32(h)),**不是每幀時間**(headless rAF 釘在 16.7ms,M32(g))。量測工具與原始輸出存在交接資料夾 `tmp/wip-2026-11-25-backup/notes/b163/component-perf/`(一次性量測,不是閘)。
+> 本檔是 BL-481 第二輪稽核的報告原文(交付物)。量法沿用第一輪 `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`:headless trace、Event Timing 處理時間(processingEnd − processingStart)、同一個建置同一個 origin(M32(h)),**不是每幀時間**(headless rAF 釘在 16.7ms,M32(g))。量測工具與原始輸出存在交接資料夾 `tmp/work-2026-11-25-backup/notes/b163/component-perf/`(一次性量測,不是閘)。
 
 - 範圍:`packages/design-system/src/` 全部元件與 patterns,**除了** DataTable 整個目錄(另一位實作者正在重做捲動結構)與 Dialog(第一輪已做)。
 - 依據:`packages/design-system/ds-canonical/skills/performance-audit/SKILL.md` Phase 0(全掃再判)→ Phase 1–2(render / memo)→ F。Phase 3(bundle)沒做:已有 `npm run check:bundle-size` 閘。
@@ -225,6 +225,25 @@
 - 數字依據:300 列修正後 52–58ms(CPU 1 倍);1000 列 CPU 4 倍 0.5 秒、3000 列 1.4–1.5 秒;裸底層 3000 列 CPU 4 倍也要 0.46–0.69 秒。
 - 若要虛擬化,Home / End 要接虛擬清單、每列要補 `aria-setsize` / `aria-posinset`,頁內搜尋找不到沒畫出來的列是無法補的取捨。
 
+### 做成之後:開與不開的實測時間(2026-12-22,BL-505)
+
+user 選的是「使用端自己開」:Select / Combobox / DropdownMenu 收 `virtualScroll`,預設不開(`packages/design-system/src/components/SelectMenu/select-menu.spec.md`「長清單只畫看得到的列(`virtualScroll`)」)。
+
+量法:DS 原始碼直接打包(`scripts/lib/ds-source-harness.mjs`,React 正式版),同一頁只差 `virtualScroll` 開或不開,交錯跑 3 輪取中位數;CPU 降速 4 倍;數字 = 那一下操作的事件處理時間(Event Timing `processingEnd − processingStart` 相加)。
+量的時候機器同時有別的工作,1 分鐘負載 8–17(上面那張研究表是 3–4),所以**只能同列比開與不開,不能跟上面那張表比絕對值**。
+
+| 情境 | DOM 裡的列(不開 / 開) | 打開(不開 / 開) | 篩選「高」(不開 / 開) | Esc 關閉(不開 / 開) |
+|---|---|---|---|---|
+| DropdownMenu 1000 列 | 1000 / 36 | 2468.7 / 528.4ms | — | 1374.3 / 130.3ms |
+| DropdownMenu 3000 列 | 3000 / 37 | 5005.2 / 438.8ms | — | 3761.1 / 175.8ms |
+| Select 1000 列 | 1000 / 23 | 2190.6 / 409.3ms | 609.4 / 157.8ms | 497.4 / 187.7ms |
+| Select 3000 列 | 3000 / 24 | 4521.7 / 348.1ms | 2551.8 / 105.4ms | 1231.2 / 84.6ms |
+| Combobox 1000 列 | 1000 / 23 | 2024.3 / 475.0ms | 1118.7 / 178.4ms | 734.3 / 171.2ms |
+| Combobox 3000 列 | 3000 / 24 | 5818.0 / 582.0ms | 2787.3 / 309.7ms | 2290.5 / 185.4ms |
+
+- 開了之後打開的時間不再隨列數變長(1000 與 3000 列同一級),不開則隨列數等比變長。
+- 同一趟用鍵盤走過 End / Home / ↑ / 打字跳到 / 滾輪 / 直接改捲動位置,開與不開停在同一列、看得到的範圍沒有空白。頁內搜尋找不到沒畫出來的列仍是取捨,寫在規格裡。
+
 ### 合回點 CI 讀回:鍵盤焦點的提示是空的(2026-12-15 修)
 
 0.1.0-beta.165 合回點 CI(PR #195 head 26897a96,run 49411655405)唯一的紅:`scripts/gates/browser/action-bar-toolbar-invariant.mjs` F2 —— 工具列第 0 顆「匯出」450px 握著鍵盤焦點、縮到 449px 收成只剩圖示,焦點還在它身上,提示卻是空的(應念「匯出」)。main 17543fe9 同一格綠。
@@ -266,13 +285,14 @@
 - **不修**(第二輪規格核對非必修 2):全部截斷時 Select 的 Esc 關閉稍慢。必修 1、2 修好後同一輪重量 10 輪:修前 59.0 → 修後 62.5ms(+3.5ms;DropdownMenu 50.3 → 51.7ms),核對者 5 輪量到的 +12ms 沒有重現;全部截斷時每一列的提示都變成活的、關閉時多卸 Radix Trigger 與內容,這是修正的預期代價,在 10ms 以下 → 依 skill Non-goals 不修。
 - **不修**:其餘項目都在 10ms 以下或沒有量到代價(含 Tabs 行內動作捲動,量到最多 1.13ms / 事件),依 skill Non-goals 不修。
 - **交 user 決定**:長清單虛擬化(見上一節)。
+- **不修**(2026-12-16,0.1.0-beta.168 判定):「Radix Tooltip Root 也改成壓住時不掛」(下方建議的待辦第 2 項)。兩個理由:(1) 能拿到的上限 = 整層提示拿掉的消融,0.1.0-beta.165 同量法 15 輪交錯(安靜那一群)300 列 Select 修後 52.4 對消融 45.7ms、DropdownMenu 51.6 對 45.5ms,差 6.7 / 6.1ms,在 skill Non-goals 的 10ms 以下(CPU 4 倍沒量;判定不靠這個數字,見 (2));(2) 唯一的做法要把 consumer 寫在 `<Tooltip>` 裡的 `TooltipContent` 轉到別處畫,consumer 包在兩者之間的 context 會讀不到 —— 是對外行為改變,違反 BL-481 source[2]「同時不改壞任何既有好的東西」;React 不能在不重掛的前提下把子樹搬到新的祖先底下,沒有不改壞的路。`tooltip.tsx` 自 0.1.0-beta.165 的修正之後沒有改過(現行 HEAD 仍含 `mountedLive` / `lastRelayed` / `sameRelayValue`)。
 
 ---
 
 ## 建議的待辦
 
 1. **長清單虛擬化**(user 決定,見「長清單虛擬化」的判定)。
-2. **Radix Tooltip Root 也改成壓住時不掛**(P2E,工程):把 Root 搬到 span 旁邊、`TooltipContent` 轉到 Root 底下畫。要先解決「consumer 包在 `<Tooltip>` 與 `TooltipContent` 之間的 context 讀不到」這個對外行為改變;預期把 Select 300 列再降 7–10ms。
+2. ~~**Radix Tooltip Root 也改成壓住時不掛**~~(2026-12-16 判定不修,見「修或不修」)(P2E,工程):把 Root 搬到 span 旁邊、`TooltipContent` 轉到 Root 底下畫。要先解決「consumer 包在 `<Tooltip>` 與 `TooltipContent` 之間的 context 讀不到」這個對外行為改變;預期把 Select 300 列再降 7–10ms。
 3. **真瀏覽器每幀時間**:與第一輪同一項(BL-481 既有證據),長清單打開與 AgentPanel 動態一併量。
 
 ---

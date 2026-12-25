@@ -10,21 +10,36 @@
  * 只住這裡:visual-audit.mjs 與 visual-baseline-diff-report.mjs(審核包 visual-baseline-review-package.mjs 經它)都 import 這一份
  * (0.1.0-beta.161 trig2c,BL-279:原本兩份同值同義)。
  */
+// @value-source: governance/memory/feedback_ai_ground_truth_unreliable_mechanical_primary.md 「像素 ≤ 0.5%」
 export const PIXEL_DIFF_PCT_BUDGET = 0.5
+
+/**
+ * 一般模式的五個計數分成兩個判定(BL-308,M37):儀器穩不穩(同一批圖重拍一次有沒有變、拍不拍得成)與畫面內容對不對(幾何 / 對比)。
+ * 重拍 job 分兩步各判一半:內容紅不代表儀器不穩,審核包照樣產出;內容那一步排在審核包之後,照樣讓 job 紅。
+ * 'all' = 兩半一起(週跑與本機預設)。兩半合起來剛好是五個計數、不重疊(判定表在 test-visual-baseline-review.mjs)。
+ */
+export const VISUAL_AUDIT_JUDGEMENTS = Object.freeze({
+  all: Object.freeze(['contrastViolations', 'geometryViolations', 'diffBudgetBreached', 'renderErrors', 'diffErrors']),
+  stability: Object.freeze(['diffBudgetBreached', 'renderErrors', 'diffErrors']),
+  content: Object.freeze(['contrastViolations', 'geometryViolations']),
+})
 
 export function visualAuditExitCode({
   updateBaseline = false,
+  judge = 'all',
   contrastViolations = 0,
   geometryViolations = 0,
   diffBudgetBreached = 0,
   renderErrors = 0,
   diffErrors = 0,
 } = {}) {
-  for (const [name, value] of Object.entries({ contrastViolations, geometryViolations, diffBudgetBreached, renderErrors, diffErrors })) {
+  const counts = { contrastViolations, geometryViolations, diffBudgetBreached, renderErrors, diffErrors }
+  if (!Object.hasOwn(VISUAL_AUDIT_JUDGEMENTS, judge)) throw new Error(`visual-audit exit policy:judge must be one of ${Object.keys(VISUAL_AUDIT_JUDGEMENTS).join(' / ')},got ${String(judge)}`)
+  for (const [name, value] of Object.entries(counts)) {
     if (!Number.isInteger(value) || value < 0) throw new Error(`visual-audit exit policy:${name} must be a non-negative integer,got ${String(value)}`)
   }
   if (updateBaseline === true) return renderErrors > 0 ? 1 : 0
-  return contrastViolations > 0 || geometryViolations > 0 || diffBudgetBreached > 0 || renderErrors > 0 || diffErrors > 0 ? 1 : 0
+  return VISUAL_AUDIT_JUDGEMENTS[judge].some((name) => counts[name] > 0) ? 1 : 0
 }
 
 /**

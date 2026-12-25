@@ -84,13 +84,6 @@ const ALLOWED_PROVIDER_HOOK_ENVIRONMENT_NAMES = Object.freeze([
   'GOVERNANCE_HOOK_CORPUS_SHA256',
   'GOVERNANCE_INSTRUCTION_ENTRY',
   'GOVERNANCE_MEMORY_SYNC_SCRIPT',
-  'GOVERNANCE_PEER_BRIEF_MARKERS_JSON',
-  'GOVERNANCE_PEER_CLI',
-  'GOVERNANCE_PEER_DISCOVERY_MARKERS_JSON',
-  'GOVERNANCE_PEER_DISPLAY_NAME',
-  'GOVERNANCE_PEER_LOCAL_EXECUTABLE',
-  'GOVERNANCE_PEER_PROVIDER',
-  'GOVERNANCE_PEER_REPLY_ARTIFACT_PREFIX',
   'GOVERNANCE_PLUGIN_ROOT',
   'GOVERNANCE_PROJECT_DIR',
   'GOVERNANCE_PROVIDER',
@@ -281,6 +274,83 @@ export function buildProviderHookLaunchArgv(argv) {
   ])
 }
 
+// ── 從專案的任何子資料夾都啟動得到(2026-12-22,user 同意;同族 BL-457)────────────────────────────────────────────
+// 設定檔的入口是相對路徑(scripts/run-provider-hook.mjs、governance/bin/…),而 provider 用 session 當下的資料夾跑 hook:
+// AI 停在子資料夾時找不到入口,整組檢查不跑、模型也看不到任何提醒(root cause = 拿「目前資料夾」當「專案根」的代理,M37)。
+// 啟動後還要查對檔:寫檔工具的相對檔名以 payload 的 cwd 為準(packages/governance/src/provider-hook-normalization.mjs payloadPathBase)。
+// 啟動前先定位專案根,依序試:往上第一個有 .git 的資料夾(停在另一份 checkout 時就跑那一份,BL-457;產品範本的派工器另有專案根比對,
+// 兩個根不同就以 PROJECT_ROOT_MISMATCH 結束)→ 目前資料夾本身
+// (沒有 .git 的副本,行為照舊)→ provider 給的專案根變數。找到入口、執行它的程式也在,就切到那個根再跑(hook 看到的
+// 目前資料夾恆為專案根,與改前在根目錄跑一樣);都沒有 → 送一段「這次沒檢查」並放行,不擋動作。
+// 只用 bash 內建語法、不做命令替換;`-p` 讓 bash 不讀啟動檔、不匯入環境裡的函式。外掛的啟動指令是絕對路徑,不走這一段。
+const PROVIDER_HOOK_ROOT_VARIABLE_PATTERN = /^[A-Z][A-Z0-9_]*$/
+
+function repositoryHookLaunchScript(rootVariables) {
+  const roots = ['$dir', '$PWD', ...rootVariables.map((name) => `\${${name}-}`)].map((value) => `"${value}"`).join(' ')
+  return [
+    'notice=$1; entry=$2; shift 2; dir=$PWD;',
+    'while [ -n "$dir" ] && [ ! -e "$dir/.git" ]; do dir=${dir%/*}; done;',
+    `for root in ${roots}; do`,
+    '[ -n "$root" ] && [ -f "$root/$entry" ] && cd "$root" && command -v "$1" >/dev/null && exec "$@";',
+    'done;',
+    'cat >/dev/null; echo "$notice"',
+  ].join(' ')
+}
+
+function hookNotRunNotice({ provider, event, entry, executable }) {
+  const message = `這次沒檢查:在目前資料夾所屬的專案根找不到檢查程式 ${entry}(或執行它的 ${executable}),`
+    + '這一步的規則檢查沒有跑。請回到專案資料夾再做,並告訴使用者這次沒檢查。'
+  const output = formatProviderHookContext({
+    transport: provider?.runtime?.contextOutputTransport || 'system-message',
+    event,
+    message,
+  })
+  return output === null ? message : JSON.stringify(output)
+}
+
+/**
+ * Wrap one repository-relative hook entry with the env boundary plus the root lookup above.
+ * Returns the structured argv; command-string transports must join it with
+ * `providerHookCommandLine`, never with a bare space join.
+ */
+export function buildRepositoryHookLaunchArgv({ provider, event, entry, argv } = {}) {
+  if (typeof entry !== 'string' || !SAFE_PROVIDER_HOOK_ARGV_TOKEN.test(entry) || entry.startsWith('/')) {
+    fail('repository hook entry must be a safe repository-relative path')
+  }
+  if (!Array.isArray(argv) || !argv.includes(entry)) fail('repository hook argv must launch its declared entry')
+  const nativeRootVariable = provider?.adapter?.environmentMap?.GOVERNANCE_PROJECT_DIR
+  const rootVariables = [...new Set(['GOVERNANCE_PROJECT_DIR', ...(nativeRootVariable ? [nativeRootVariable] : [])])]
+  if (!rootVariables.every((name) => PROVIDER_HOOK_ROOT_VARIABLE_PATTERN.test(name))) {
+    fail(`${provider?.id || '<missing>'}:project root variable name is invalid`)
+  }
+  return buildProviderHookLaunchArgv([
+    '/bin/bash',
+    '-p',
+    '-c',
+    repositoryHookLaunchScript(rootVariables),
+    'provider-hook-launch',
+    hookNotRunNotice({ provider, event, entry, executable: argv[0] }),
+    entry,
+    ...argv,
+  ])
+}
+
+const PLAIN_SHELL_WORD = /^[A-Za-z0-9_@%+=:,./-]+$/
+
+// 一個 argv 字詞 → 一個 shell 字詞(需要時用單引號包;內容含單引號就拒絕,產生器不該造出那種字詞)。
+function shellWord(token) {
+  if (typeof token !== 'string' || !token || token.includes('\0')) fail('hook launch argv tokens must be non-empty NUL-free strings')
+  if (PLAIN_SHELL_WORD.test(token)) return token
+  if (token.includes("'") || /[\r\n]/u.test(token)) fail('hook launch argv token cannot be written as one shell word')
+  return `'${token}'`
+}
+
+/** The one conversion from structured hook argv to the command string providers hand to a shell. */
+export function providerHookCommandLine(argv) {
+  if (!Array.isArray(argv) || argv.length === 0) fail('hook launch argv must be a non-empty array')
+  return argv.map(shellWord).join(' ')
+}
+
 // 群組的穩定 id(2026-11-26,gate-census C 組判定 B2):派工命令另帶 `--group-id`,入口照 id 找群組。只帶序號時,
 // session 開始時載入的設定與工作樹的 registrations.json 版本一錯開,`--group N` 就可能靜默派到另一組 hook、
 // 不報錯(C 組 verify 第 2 點:舊版 Post 第 5 群是 Skill、新版已併掉)。id = event + matcher + 該群 hook 清單(依序)
@@ -314,6 +384,17 @@ export function projectProviderHookMatcher(matcher, aliases = {}) {
   const values = new Set()
   for (const token of matcher.split('|')) for (const value of aliases?.[token] || [token]) values.add(value)
   return [...values].join('|')
+}
+
+// 同一個 patch 可能同時新增和修改。只接受已由登記的 transport 解析、且設定檔確實會派給
+// Write 的原始工具。不能從 changed_paths、工具名或磁碟上「還沒有」猜測這是新檔。
+export function providerPatchWrites({ event, tool, mutation, matcherAliases = {} }) {
+  if (event !== 'PreToolUse' || tool !== 'MultiEdit' || !mutation?.rawTool
+    || !['codex-apply-patch-v1', 'unified-diff-v1'].includes(mutation.engine)
+    || !matcherAliases.Write?.includes(mutation.rawTool)) return null
+  return new Set(mutation.operations
+    .filter(({ kind }) => kind === 'add' || kind === 'add-unified')
+    .map(({ path }) => path))
 }
 
 const LEGACY_GROUP_ARGUMENT = /(?:^|\s)--group\s+(0|[1-9][0-9]*)(?=\s|$)/
@@ -394,10 +475,11 @@ export function resolveLegacyProviderHookGroup({ event, groupIndex, viewGroups, 
  *   owner      = 這個入口是不是 F 裡位置最前面的那一個;resolution = resolveLegacyProviderHookGroup 的結果(通知文字用)
  * 工具命中:設定檔 matcher 空 = 全部;否則 `|` 切開後含工具名(與入口的 matcherMatches 同一個判法)。
  */
-export function resolveLegacyProviderHookDispatch({ event, groupIndex, tool, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
+export function resolveLegacyProviderHookDispatch({ event, groupIndex, tool, patchWrite = false, viewGroups, registrationGroups, matcherAliases = {} } = {}) {
   const views = Array.isArray(viewGroups) ? viewGroups : []
   const registrations = Array.isArray(registrationGroups) ? registrationGroups : []
   const fires = (matcher) => !matcher || String(matcher).split('|').includes(tool)
+    || (patchWrite && String(matcher).split('|').includes('Write'))
   const groupOf = (group) => {
     for (const hook of Array.isArray(group?.hooks) ? group.hooks : []) {
       const command = typeof hook?.command === 'string' ? hook.command : ''
@@ -443,6 +525,11 @@ export function legacyUnreachableProviderHookGroups({ viewGroups, registrationGr
  * event/matcher group. Generators pass the canonical event while validators
  * pass the provider-native event recovered from the materialized config; both
  * routes resolve through the same registry binding and prelaunch boundary.
+ *
+ * `form: 'argv'` returns the structured argv. The default returns the same argv with every token
+ * already written as one shell word, so a space join yields the provider command string: the
+ * governance-anchor on protected main validates candidate trees with its own contract.mjs, which
+ * joins this result with spaces, and must keep reading a new launch shape without a code change.
  */
 export function buildProviderHookGroupLaunchArgv({
   provider,
@@ -450,7 +537,9 @@ export function buildProviderHookGroupLaunchArgv({
   nativeEvent,
   groupIndex,
   groupId,
+  form = 'shell-words',
 } = {}) {
+  if (!['shell-words', 'argv'].includes(form)) fail(`event-group invocation form is unsupported:${form}`)
   if (!provider || typeof provider !== 'object' || Array.isArray(provider)) {
     fail('event-group provider must be an object')
   }
@@ -507,7 +596,13 @@ export function buildProviderHookGroupLaunchArgv({
   if (!runnerArgv.every((token) => typeof token === 'string' && SAFE_PROVIDER_HOOK_ARGV_TOKEN.test(token))) {
     fail(`${provider?.id || '<missing>'}:hook invocation contains an unsafe argv token`)
   }
-  return buildProviderHookLaunchArgv(runnerArgv)
+  const argv = buildRepositoryHookLaunchArgv({
+    provider,
+    event: canonicalEvent,
+    entry: provider.hookEntrypoint,
+    argv: runnerArgv,
+  })
+  return form === 'argv' ? argv : Object.freeze(argv.map(shellWord))
 }
 
 export class ProviderHookChildResultIntegrityError extends Error {
@@ -720,6 +815,7 @@ export function classifyProviderHookChildFailure({ strict = false } = {}) {
 //   3. 其餘呼叫:落在那道閘自己的管轄範圍內才擋(BLIND_GATE_SCOPES);判不出範圍的閘一律當成在範圍內(保守)。
 // 1、2 放行時,那道閘仍記成「這次沒有跑」並告訴模型(降級通知),不會被當成通過。
 
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 64 KiB(倍數是 AI 推導)」
 const SHELL_LEX_MAX_BYTES = 64 * 1024
 const SHELL_REDIRECT_OPERATORS = ['&>>', '&>', '<<<', '<<-', '<<', '>>', '>|', '>&', '<&', '<>', '>', '<']
 
@@ -1062,9 +1158,6 @@ const BLIND_GATE_SCOPES = Object.freeze({
   // 這裡放寬到「git 指令裡出現 push / checkout / switch」,只會多擋、不會漏擋。
   'check_solo_workflow.sh': ({ tool, command }) =>
     tool === 'Bash' && /\bgit\b[\s\S]*\b(?:push|checkout|switch)\b/u.test(String(command || '')),
-  // 同儕簡報閘只判呼叫同儕 CLI 的 Bash(hooks/check_codex_brief_invariants.sh);不知道 CLI 名稱 → 保守在範圍內
-  'check_codex_brief_invariants.sh': ({ tool, command, peerCli }) =>
-    tool === 'Bash' && (!peerCli || String(command || '').includes(peerCli)),
 })
 
 export const blindGateScopedHooks = Object.freeze(Object.keys(BLIND_GATE_SCOPES))

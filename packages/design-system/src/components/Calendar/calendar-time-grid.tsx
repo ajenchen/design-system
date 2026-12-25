@@ -18,8 +18,10 @@ import {
   CALENDAR_SLOT_MINUTES,
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
+  calendarFontOf,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
+  calendarTextRuler,
   calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
@@ -34,7 +36,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
 import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -64,6 +66,8 @@ export const alwaysShown = () => true
 
 interface TimeGridViewProps {
   gridRef: React.MutableRefObject<HTMLDivElement | null>
+  /** 進格那一格的鍵(Esc / F2 回這裡;詳情關閉時事件已不在也回這裡,./calendar-detail-state.ts);滑鼠按在方塊上 = 指標底下那一格 */
+  entrySlotRef: React.MutableRefObject<string | null>
   view: 'week' | 'day'
   /** 這一段看得見的日子(週檢視隱藏週末時已拿掉) */
   days: readonly Date[]
@@ -92,8 +96,8 @@ interface TimeGridViewProps {
   timeFormat: Intl.DateTimeFormat
   timeRangeText: (start: Date, end: Date) => string
   formatters: { weekdayShort: Intl.DateTimeFormat; weekdayNarrow: Intl.DateTimeFormat; monthDay: Intl.DateTimeFormat; fullDate: Intl.DateTimeFormat; listTitle: Intl.DateTimeFormat }
-  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格) */
-  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, inList?: boolean) => { time: string | null; name: string }
+  /** 全天列長條的時間字與讀屏名稱(Calendar 本體的 eventText,同月格;`columnWidth` = 這裡量到的欄寬,放不放得下時間同一支判斷) */
+  barText: (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null, columnWidth?: number | null) => { time: string | null; name: string }
   moreLabel: (count: number) => string
   /** 「+N」清單開在哪(Calendar 本體同一個狀態;全天列 = 那一天 yyyy-MM-dd,時間格 = 「yyyy-MM-ddTHH:mm」那一組的開始) */
   moreListKey: string | null
@@ -119,7 +123,7 @@ function TimeColumnSizer({ texts }: { texts: readonly string[] }) {
 }
 
 export function TimeGridView({
-  gridRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
+  gridRef, entrySlotRef: entryRef, view, days, todayMs, nowMs, events, locale, labels, gridName, framed, loading, onDateActivate, onGoToDay, onNavigate,
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
   moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
@@ -161,8 +165,7 @@ export function TimeGridView({
       const style = getComputedStyle(cell)
       const outer = layoutBorderBox(cell).width
       setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
-      // canvas 量字用同一個字型;不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組
-      setFont(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)
+      setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -172,9 +175,8 @@ export function TimeGridView({
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
   const moreWidth = React.useMemo(() => {
-    const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
-    if (context && font) context.font = font
-    return (count: number) => calendarMoreBlockWidth(context ? context.measureText(moreLabel(count)).width : 0)
+    const width = calendarTextRuler(font)
+    return (count: number) => calendarMoreBlockWidth(width(moreLabel(count)))
   }, [font, moreLabel])
 
   // ── 版面:每一天一欄各自算(calendar-layout.ts layoutTimeDay);全天列 = 月格長條同一支(layoutMonth,上限 3 列)──
@@ -231,8 +233,6 @@ export function TimeGridView({
     pendingFocus.current = null
     gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${key}"]`)?.focus()
   })
-  /** 進格那一格(Esc / F2 回這裡);滑鼠按在方塊上 = 指標底下那一格 */
-  const entryRef = React.useRef<string | null>(null)
   const moveTo = (iso: string, row: TimeRow) => {
     setFocusState({ iso, row })
     pendingFocus.current = `${iso}|${row}`
@@ -276,7 +276,7 @@ export function TimeGridView({
       const entry = entryRef.current ?? (() => {
         const iso = widget.getAttribute('data-calendar-covers')?.split(' ')[0] ?? widget.getAttribute('data-calendar-more-day') ?? widget.getAttribute('data-calendar-more')
         const start = widget.dataset.calendarStart
-        return iso ? `${iso}|${start === undefined ? 'allday' : Math.floor(Number(start) / CALENDAR_SLOT_MINUTES)}` : null
+        return iso ? calendarSlotKey(iso, start === undefined ? undefined : Number(start)) : null
       })()
       if (entry === null) return
       const [iso, rowText] = entry.split('|')
@@ -480,7 +480,7 @@ export function TimeGridView({
               >
                 {loading ? <Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /> : <>
                   {ownPieces.map((piece) => {
-                    const { time, name } = barText(piece.entry, piece.segment, true)
+                    const { time, name } = barText(piece.entry, piece.segment, piece.span, column?.outer ?? null)
                     return (
                       <MonthEventPiece
                         key={`${piece.entry.event.id}@${piece.startCol}`}
@@ -514,7 +514,7 @@ export function TimeGridView({
                       maxHeight={moreListMaxHeight}
                       fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|allday"]`) ?? null}
                       renderRows={() => layoutDay({ day, events: barEvents, locale }).map(({ entry, segment }) => {
-                        const { time, name } = barText(entry, segment, true)
+                        const { time, name } = barText(entry, segment, null)
                         return (
                           <div key={entry.event.id} role="listitem">
                             <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}

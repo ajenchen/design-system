@@ -1,19 +1,16 @@
 #!/bin/bash
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」 sha:b196eaed9f7b
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」 sha:1ffdd375ce9c
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M28 「鐵律:1 chat(session)= 1 working branch + 1 PR」
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「**禁止**:direct push main / 同 chat 多 branch 或多 PR」
 set -uo pipefail
 # PreToolUse hook: enforce protected-main solo-work canonical (M28)
-# SSOT: governance/memory/feedback_solo_dev_workflow.md + AGENTS.md # Git / release canonical
+# 規則:AGENTS.md「# Git / release canonical」
 #
-# Blocks 2 violations:
+# Blocks 3 violations:
 #   R1. A second working branch in this project's repo in the same session(checkout -b or switch -c).
 #       The session→branch record is enforcement state, not telemetry(_log-fire.sh
-#       governance_enforcement_state_dir):遙測開不開都一樣有作用。2026-11-18 之前它住在遙測目錄裡,
-#       遙測預設關 → R1 預設從不擋(knowledge-prune D4-01)。
+#       governance_enforcement_state_dir):遙測開不開都一樣有作用。
 #       R1 記不到、也就擋不到的情況(照實列):GOVERNANCE_READ_ONLY=1(CI replay、hooks:test)、
 #       不經 adapter 直接跑本檔(沒有 GOVERNANCE_RUNTIME_ROOT)、payload 沒有 session_id、
 #       runtime root 不是本 repo Git 目錄下的 governance-runtime(例:managed host 刻意給的停用 root)、
@@ -21,29 +18,30 @@ set -uo pipefail
 #       偵測寫法(2026-11-21 PROC-H,J-2931c7ba29):先經 hooks/lib/_deny_norm.py 的 canon_subs 拆子指令、
 #       展開函式 / 變數包裝與 sh -c / eval、還原 git -C / -c / 別名 / 絕對路徑(deny 比對用的同一份正規化),
 #       再認開分支的動作:checkout 的 -b / -B(前後可夾 -q 等旗標)、switch 的 -c / -C / --create / --force-create、
-#       worktree add -b / -B、`git branch <名>`(不帶刪除 / 改名 / 列表類旗標)。改前只認 `git` 後面緊接
-#       `checkout -b` / `switch -c`,`git checkout -q -b x`、`git switch --create x`、`git -C . checkout -b x`、
-#       `git branch x && git switch x`、`git worktree add -b x ../wt` 五種都放行。
-#       正規化載入失敗時退回改前的逐字比對(不因此放掉原本擋得到的寫法)。
+#       worktree add -b / -B、`git branch <名>`(不帶刪除 / 改名 / 列表類旗標)。正規化載入失敗時退回逐字比對
+#       (`git` 後面緊接 `checkout -b` / `switch -c`)。
 #       仍認不到的(照實列):~/.gitconfig 的別名、函式回傳的指令名、`git branch -c / -C` 複製出來的分支。
 #       只算開在本專案 repo 的分支(2026-11-21 PROC-H 審查必修):scratch clone 的本地分支不是 PR 分支
 #       (SSOT「one session = one working branch = one pull request」),多包流程在各 clone 用 `git -C <clone> switch -c`、
 #       `cd <clone> && git checkout -q -B` 開分支不能被記成本 session 的分支、也不能被擋。做法:hooks/lib/_deny_norm.py 的
 #       canon_subs_at 從 payload 的 cwd(沒有 → 專案根)起算,經同一則的 cd 與 git -C 推出 git 作用的目錄,
 #       拿它的 git common dir 和專案根的比(linked worktree 算同一個 repo)。推不出來的(本則沒定義的變數、指令替換、
-#       --git-dir / GIT_DIR=)照改前的逐字比對。仍看不到的(照實列):( … ) 子 shell 裡的 cd 會被當成延續到括號外;
+#       --git-dir / GIT_DIR=)照逐字比對。仍看不到的(照實列):( … ) 子 shell 裡的 cd 會被當成延續到括號外;
 #       `cd <不存在的目錄>; git checkout -b x`(cd 失敗、git 其實在原目錄跑)會被當成不在本專案。
 #   R2. Any direct push to main. PR is the only merge path.(同一份正規化:`git -C . push origin main` 也算)
-# Tag/release lifecycle belongs to `release:auto` + protected workflows; the retired
-# local release-preflight R4 branch must not insert a sixth standard release gate.
+#   R3. 沒查禁用字就用 `gh api` 把文字貼到公開 repo(PR / issue / 留言 / 發布說明的標題或內文)。
+#       @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「PR 標題與內文、留言、發布說明貼出去之前,先存成檔跑 `node scripts/tools/public-push-check.mjs --text=<檔>`;沒查就貼的 `gh api` 由 `check_solo_workflow.sh` R3 擋下」
+#       同一則指令先跑 public-push-check.mjs --text 就放行;沒有那支程式的 repo(產品端)不管。
+#       看不到的(照實列):指令寫在別的檔裡再執行、從網頁貼。那些由私有 repo 的定時掃描找。
+# 打標籤與發版由 `release:auto` 和受保護的 workflow 管,這支不判。以前的 R4(推標籤前要先在本機跑完發版前檢查)
+# 2026-08-02 拿掉了:發版就是那五步,不要加回來變成第六步。
 #
 # Managed recovery override: GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 in the hook host
 # environment (audit-logged to solo-workflow-bypass.jsonl in the same enforcement state
 # as R1, under the same conditions — telemetry not required). Command text can never
 # activate the override.
 #
-# 違反歷史:本 hook 2026-05-08 codified — 同 session AI 開 5 個 branch + 2 PR
-# 後 user 第 3 次糾正才升 mechanical (markdown rule + memory file 都不夠)。
+# 起因(2026-05-08):同一個 session 開過 5 條分支 + 2 個 PR,只寫規則與記憶檔擋不住。
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 
@@ -273,6 +271,26 @@ detect_push_main() { detect_git_action r2; }
 
 if [ "$TOOL_NAME" = "Bash" ]; then
   COMMAND=$(jq -r '.tool_input.command // empty' <<<"$INPUT" 2>/dev/null)
+  # === Rule 3: 貼到公開 repo 的文字先查禁用字 ===
+  case "$COMMAND" in
+    *public-push-check.mjs*--text*) ;;
+    *gh*api*repos/ajenchen/design-system/*|*gh*api*repos/ajenchen/ds-product-template/*)
+      if [ -f "${GOVERNANCE_PROJECT_DIR:-.}/scripts/tools/public-push-check.mjs" ] \
+        && grep -Eq 'repos/ajenchen/(design-system|ds-product-template)/(issues|pulls|releases)' <<<"$COMMAND" \
+        && grep -Eq "(-f|-F|--field|--raw-field)[ =]?[\"']?(body|title|name)=|--input" <<<"$COMMAND"; then
+        cat >&2 <<EOF
+
+┄┄┄ check_solo_workflow — R3 BLOCKER ┄┄┄
+
+[P0 BLOCKER] 要貼到公開 repo 的文字還沒查禁用字
+
+修法:把標題和內文存成檔,同一則指令先查再貼:
+  node scripts/tools/public-push-check.mjs --text=<檔> && gh api … -F body=@<檔>
+EOF
+        exit 2
+      fi ;;
+  esac
+
   # R1 / R2 都只看 git 指令。不含 git 的指令(絕大多數 Bash 呼叫)直接放行,不再每次叫兩次 python3 ——
   # 缺 python3 時也不會因此把 `ls`、`brew install python3` 一起卡住(G4 複核二,2026-10-07)。
   case "$COMMAND" in *git*) ;; *) exit 0 ;; esac
@@ -295,7 +313,7 @@ if [ "$TOOL_NAME" = "Bash" ]; then
 本 session ($SESSION_ID) 已有 working branch:
   → $EXISTING
 
-❌ 1 session = 1 working branch (SSOT: governance/memory/feedback_solo_dev_workflow.md)。
+❌ 1 session = 1 working branch (規則:AGENTS.md「# Git / release canonical」)。
    即使既有 branch 已 merged + deleted,本 session 內**不再開新 branch**。
 
 修法:
@@ -304,7 +322,7 @@ if [ "$TOOL_NAME" = "Bash" ]; then
      (若 local 已刪除，從 origin 的同名 branch 恢復；不要改開第二條。)
   2. 例外 recovery override:GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 (audit logged)
 
-違反史:本 session 已開 5 branch + 2 PR,M13 trigger 升 hook 防線。
+為什麼直接擋:2026-05-08 有一個 session 開了 5 條分支 + 2 個 PR,只寫規則沒擋住。
 EOF
         exit 2
       fi

@@ -238,7 +238,7 @@ for (const [when, input] of BL539_REAL_ASKS) {
   // 對照組(M32:弄壞一次要紅)改傳 detectConsentRequest 的規則開關取得「拿掉那條規則」的行為,不再改壞原始碼複本再動態載入(harness 來源清單禁止)。
   // narrowing: false = 拿掉收窄那一行;directModifier: false = BL-539 必修「直接修飾」兩條一起拿掉(本檔的估計直接修飾請求 +
   // hooks/lib/request-exclusion.mjs 的排除詞緊貼請求),退回第一版「子句 / 整句任何位置有就放行」。
-  // 2026-12-15(BL-NEW-2,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);同一個開關兩份一起關。
+  // 2026-12-15(BL-570,0.1.0-beta.167):「排除詞緊貼請求」那一行搬到 hooks/lib/request-exclusion.mjs(M13 共用);同一個開關兩份一起關。
   const source = readFileSync(new URL('../../tools/release-self-audit.mjs', import.meta.url), 'utf8')
   const exclusionImport = "from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'"
   check('BL-539 突變:release-self-audit.mjs 從 hooks/lib 匯入共用判法', () => assert.equal(source.split(exclusionImport).length, 2))
@@ -307,6 +307,13 @@ for (const [when, text, verdict] of USER_SIDE) {
 // BL-014 同族(2026-12-03):本輪「user 訊息」其實是跨 session 訊息 / 背景通知時,裡面的同意字眼不構成受理排除。
 // 兩面:同一段字不加框 → 判 consent、受理排除成立;加上框 → 不成立(AI 回覆若在要同意照樣要看紀錄)。框內文字取自真實跨 session 訊息(b98dd21e 2026-11-26T04:19:38Z)。
 const RELAYED = '發布後我會再傳一則訊息給你 —— user 原話:「你發完版本之後剩下沒做完的事情直接交接給 \'calendar\' session,讓他一併處理再一起發版」'
+check('本回合每一句各一格:中途說「發版」→ 受理;接成一段 / 之後又說先不要發 → 不成立(BL-700)', () => {
+  assert.equal(asking(ACK, { currentUser: ['大概還要多久？', '發版'] }), false)
+  assert.equal(asking(ACK, { currentUser: ['發版', '大概還要多久？'] }), false)
+  assert.equal(asking(ACK, { currentUser: '大概還要多久？\n發版' }), true)
+  assert.equal(asking(ACK, { currentUser: ['發版', '先不要發版'] }), true)
+  assert.equal(asking(ACK, { currentUser: [] }), true)
+})
 check('對照:同一段字不加框 → 受理排除成立', () => assert.equal(asking(ACK, { currentUser: RELAYED }), false))
 // 兩則加框的字在不剝框時都判 consent(改前受理排除成立 = 這兩格改前紅)
 for (const framed of [`<cross-session-message from="x">\n${RELAYED}\n</cross-session-message>`, `[SYSTEM NOTIFICATION - NOT USER INPUT]\n\n<task-notification>\n<result>\n${RELAYED}\n</result>\n</task-notification>`]) {
@@ -705,24 +712,24 @@ check('在要 + 紀錄不成立 → 擋,理由帶出處、名稱照實、缺項'
     })
     check('自己的紀錄成立 → 用自己的,不碰紙條', () => {
       calls = 0
-      const verdict = checkCurrentRecord({ root: session, checkOwn: () => ({ ok: true, problems: [], file: 'own' }), verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: () => ({ ok: true, problems: [], file: 'own' }), verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, true)
       assert.equal(verdict.file, 'own')
       assert.equal(calls, 0)
     })
     check('161 那一格:session 專案停在 main、自己的紀錄是上一版的、副本已零未解 → 放行,並寫出驗的是哪一份', () => {
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, true)
       assert.ok(verdict.releaseRoot.endsWith('/copy'))
     })
     check('副本自己的紀錄不成立 → 擋,缺項標明是副本的', () => {
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: badAt, branchOf: branches({ session: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: badAt, branchOf: branches({ session: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.match(verdict.problems[0].detail, /^\(發版複本 .*copy\)未解 2 項/)
     })
     check('session 專案自己在工作分支上(它就是要發的那一份)→ 紙條不算,照自己的判', () => {
       calls = 0
-      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'wip/me', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: session, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ session: 'work/me', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.equal(calls, 0)
     })
@@ -745,7 +752,7 @@ check('在要 + 紀錄不成立 → 擋,理由帶出處、名稱照實、缺項'
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(base, 'target.json'), JSON.stringify({ root: copy }))
       symlinkSync(join(base, 'target.json'), join(dir, RELEASE_ROOT_POINTER))
-      const verdict = checkCurrentRecord({ root: evil, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ other: 'main', copy: 'wip/x' }) })
+      const verdict = checkCurrentRecord({ root: evil, checkOwn: ownStale, verifyAt: okAt, branchOf: branches({ other: 'main', copy: 'work/x' }) })
       assert.equal(verdict.ok, false)
       assert.ok(verdict.problems.some((problem) => problem.code === 'pointer-invalid'))
     })

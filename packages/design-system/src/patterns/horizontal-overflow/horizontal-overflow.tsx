@@ -2,8 +2,8 @@
  * @internal — DS-internal primitive module(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -20,7 +20,7 @@ import {
  *
  * ── 核心規則 ──
  * 所有 horizontal overflow 的 affordance 一律是 `<Button variant="text" size="sm" iconOnly>`。
- * 無論內容是 Tab / Chip / Step / SegmentedControl item,overflow trigger 永遠同一套。
+ * 無論內容是 Tab、Chip 還是縮圖列,overflow trigger 永遠同一套(Steps 與 SegmentedControl 不捲,見 spec「消費者清單」)。
  * 這是工具層,跟業務層(內容)解耦,不該跟內容爭視覺重量。
  *
  * ── 為什麼存在 ──
@@ -36,11 +36,33 @@ import {
 export const FADE_WIDTH = 16
 
 /**
- * Scroll arrow 預留的按鈕區寬度(px)。
- * 值對齊 `field-height-sm` 在 lg density 下的最大值(32px),確保 arrow button
- * 在任何 density 都能完整容納 Button text sm iconOnly。
+ * Scroll arrow(`OverflowScrollArrow`)的按鈕尺寸與它的寬 —— 同一個來源。
+ * 箭頭 = `<Button size={ARROW_BUTTON_SIZE} iconOnly>`,iconOnly 是正方形(寬 = 高 = `--field-height-<size>`),
+ * 跟著密度走:md 28 / lg 32(tokens/uiSize/uiSize.css)。遮罩的預留寬(`buildFadeMask` 的 reserveArrowWidth)與
+ * 「選到就露出來」的遮擋寬(`useRevealSelected` 的 reserveArrowWidth)都傳 `ARROW_BUTTON_WIDTH_CSS`,不另寫數字。
+ * 2026-12-17(BL-632 同族):原本是寫死的 `ARROW_BUTTON_WIDTH = 32`(lg 的值),md 時箭頭內緣外先多 4px 全透明才接淡出,
+ * 內容在離箭頭 4px 處就看不見 —— 拿固定數字代替箭頭實際寬(M37)。閘:board-scroll-edge-invariant E 段(箭頭內緣到第一個看得見的像素)。
  */
-export const ARROW_BUTTON_WIDTH = 32
+export const ARROW_BUTTON_SIZE = 'sm' as const
+export const ARROW_BUTTON_WIDTH_CSS = `var(--field-height-${ARROW_BUTTON_SIZE})`
+
+/** 預留寬:數字 = px;字串 = CSS 長度(可含 var() / calc() / max(),例 `ARROW_BUTTON_WIDTH_CSS`),跟著所在元素的密度與變數解析 */
+export type OverflowReserve = number | string
+const isZeroReserve = (v: OverflowReserve) => v === 0 || v === '0' || v === '0px'
+
+/**
+ * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器裡放一個看不見的探針量它的寬,
+ * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(同一個元素上的 inline style)讀到同一個值。
+ */
+function resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): number {
+  if (typeof reserve === 'number') return reserve
+  const probe = host.ownerDocument.createElement('div')
+  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;padding:0;border:0;width:${reserve}`
+  host.appendChild(probe)
+  const px = probe.offsetWidth
+  probe.remove()
+  return px
+}
 
 /** 點一次 scroll arrow 滑動 80% 容器寬度 */
 // code-quality-allow: dead-export — public constant — DS API surface,consumer 可引(即使當前 internal-only)
@@ -53,12 +75,14 @@ interface BuildFadeMaskArgs {
   atStart: boolean
   atEnd: boolean
   /**
-   * 預留給 scroll arrow button 的寬度(px)。
-   * - Scroll 模式:傳 `ARROW_BUTTON_WIDTH`,fade 會延伸到 arrow 底下,
-   *   避免「透明 button icon 跟 item 文字視覺打架」(Material 3 scrim 原理)
-   * - Menu 模式:傳 0,沒有 arrow,fade 直接從容器邊緣開始
+   * 兩端被蓋住、要整段全透明的寬(數字 = px;字串 = CSS 長度,見 `OverflowReserve`)。淡出接在它後面、往內 `FADE_WIDTH`。
+   * - Scroll 模式:傳 `ARROW_BUTTON_WIDTH_CSS`(箭頭實際寬,跟著密度),箭頭底下全透明、淡出從箭頭內緣開始,
+   *   避免「透明 button icon 跟 item 文字視覺打架」
+   * - Menu 模式:傳 0(或捲動容器外推出去、不該露字的那一段),沒有 arrow,fade 直接從容器邊緣開始
    */
-  reserveArrowWidth?: number
+  reserveArrowWidth?: OverflowReserve
+  /** 尾端另給(不給 = 同 `reserveArrowWidth`):Tabs menu 模式起始端是外推的焦點框位置、尾端捲動區貼 ⌄ 不留 */
+  reserveEndWidth?: OverflowReserve
 }
 
 /**
@@ -72,14 +96,17 @@ export function buildFadeMask({
   atStart,
   atEnd,
   reserveArrowWidth = 0,
+  reserveEndWidth = reserveArrowWidth,
 }: BuildFadeMaskArgs): string | undefined {
   if (!canScroll) return undefined
   const stops: string[] = []
+  const start = reserveArrowWidth
+  const end = reserveEndWidth
   if (!atStart) {
-    if (reserveArrowWidth > 0) {
+    if (!isZeroReserve(start)) {
       stops.push('transparent 0')
-      stops.push(`transparent ${reserveArrowWidth}px`)
-      stops.push(`black ${reserveArrowWidth + FADE_WIDTH}px`)
+      stops.push(`transparent ${typeof start === 'number' ? `${start}px` : start}`)
+      stops.push(`black ${typeof start === 'number' ? `${start + FADE_WIDTH}px` : `calc(${start} + ${FADE_WIDTH}px)`}`)
     } else {
       stops.push('transparent 0')
       stops.push(`black ${FADE_WIDTH}px`)
@@ -88,9 +115,9 @@ export function buildFadeMask({
     stops.push('black 0')
   }
   if (!atEnd) {
-    if (reserveArrowWidth > 0) {
-      stops.push(`black calc(100% - ${reserveArrowWidth + FADE_WIDTH}px)`)
-      stops.push(`transparent calc(100% - ${reserveArrowWidth}px)`)
+    if (!isZeroReserve(end)) {
+      stops.push(`black calc(100% - ${typeof end === 'number' ? `${end + FADE_WIDTH}px` : `${end} - ${FADE_WIDTH}px`})`)
+      stops.push(`transparent calc(100% - ${typeof end === 'number' ? `${end}px` : end})`)
       stops.push('transparent 100%')
     } else {
       stops.push(`black calc(100% - ${FADE_WIDTH}px)`)
@@ -104,7 +131,7 @@ export function buildFadeMask({
 
 /**
  * Scroll by page helper。接收 scrollRef 回傳一個 `scrollByPage(direction)` 函式,
- * 呼叫後以 smooth 動畫橫向滑動 `clientWidth × SCROLL_PAGE_RATIO`。
+ * 呼叫後以 smooth 動畫(減少動態時直接到位)橫向滑動 `clientWidth × SCROLL_PAGE_RATIO`。
  *
  * 使用 useCallback 並以 scrollRef 為 dependency,確保消費者可以安全把回傳函式
  * 傳給 `<OverflowScrollArrow onClick>`。
@@ -123,7 +150,7 @@ export function useScrollByPage<T extends HTMLElement>(
       el.dispatchEvent(new Event(OVERFLOW_USER_SCROLL_EVENT))
       el.scrollBy({
         left: el.clientWidth * SCROLL_PAGE_RATIO * (direction === 'left' ? -1 : 1),
-        behavior: 'smooth',
+        behavior: smoothUnlessReduced(),
       })
     },
     [scrollRef],
@@ -160,7 +187,7 @@ export function computeRevealScrollLeft({
   itemWidth: number
   clientWidth: number
   scrollWidth: number
-  /** 單側被遮擋的寬度(px)= 預留給箭頭的寬度 + FADE_WIDTH */
+  /** 單側被遮擋的寬度(px)= 預留給箭頭的寬度(換成 px)+ FADE_WIDTH */
   obstruction: number
 }): number {
   const max = Math.max(0, scrollWidth - clientWidth)
@@ -176,8 +203,8 @@ export interface UseRevealSelectedOptions {
   itemSelector: string
   /** 「選中」寫在項目的哪個屬性、等於哪個值(Chip `data-state=on` / Tabs `aria-selected=true` / 縮圖列 `aria-current=true`) */
   selectedAttribute: { name: string; value: string }
-  /** 兩側預留給箭頭的寬度,與同一排 `buildFadeMask` 傳的 `reserveArrowWidth` 同一個值(scroll 模式 `ARROW_BUTTON_WIDTH`、menu 模式 0) */
-  reserveArrowWidth?: number
+  /** 兩側預留給箭頭的寬度,與同一排 `buildFadeMask` 傳的 `reserveArrowWidth` 同一個值(scroll 模式 `ARROW_BUTTON_WIDTH_CSS`、menu 模式 0);字串在每次揭露時換成 px(`resolveOverflowReservePx`) */
+  reserveArrowWidth?: OverflowReserve
 }
 
 function matchesSafe(el: Element, selector: string): boolean {
@@ -233,11 +260,10 @@ export function useRevealSelected<T extends HTMLElement>(
         itemWidth: r.width / k,
         clientWidth: scroller.clientWidth,
         scrollWidth: scroller.scrollWidth,
-        obstruction: reserveArrowWidth + FADE_WIDTH,
+        obstruction: resolveOverflowReservePx(scroller, reserveArrowWidth) + FADE_WIDTH,
       })
-      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
       // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
-      scroller.scrollTo({ left, behavior: animate && !reduce ? 'smooth' : 'auto' })
+      scroller.scrollTo({ left, behavior: animate ? smoothUnlessReduced() : 'auto' })
     }
     const markUserScroll = () => { userScrolledSinceReveal = true }
     // 在捲軸 / 容器空白處按下(拖捲軸);按在項目上是點選,由選中狀態那條處理
@@ -402,7 +428,7 @@ export const OverflowScrollArrow: React.FC<OverflowScrollArrowProps> = ({
         <Button
           ref={buttonRef}
           variant="text"
-          size="sm"
+          size={ARROW_BUTTON_SIZE}
           iconOnly
           startIcon={direction === 'left' ? ChevronLeft : ChevronRight}
           aria-label={ariaLabel ?? defaultLabel}
@@ -417,7 +443,7 @@ export interface OverflowMenuTriggerButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   /**
    * Accessible label。消費者應傳入有語境的 label,例如
-   * `"頁籤選單(共 5 個)"` 或 `"分類選單(共 8 個)"`。必填。
+   * `"頁籤選單（共 5 個）"` 或 `"分類選單（共 8 個）"`。必填。
    */
   'aria-label': string
 }

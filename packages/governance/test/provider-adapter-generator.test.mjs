@@ -53,6 +53,7 @@ const raceEvent = (promise, label) => {
 }
 import { checkProviderRuntimeValidator } from '../../../scripts/tools/gen-provider-runtime-validator.mjs'
 import { resolveProviderReviewBinding } from '../src/provider-review-binding.mjs'
+import { lexShellCommand } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
 
@@ -232,7 +233,7 @@ test('root and Claude plugin hook projections remove startup injection before No
   })
   const rootHandler = buildProviderHookView({ providerId: 'codex' })
     .config.hooks.PreToolUse[0].hooks[0]
-  const rootArgv = rootHandler.command.split(' ')
+  const rootArgv = lexShellCommand(rootHandler.command).segments[0].words
   assert.equal(rootArgv[0], '/usr/bin/env')
   assert.equal(rootArgv.includes('NODE_OPTIONS'), true)
   const rootResult = structuredLaunch(rootArgv.slice(1))
@@ -787,6 +788,47 @@ test('runner normalizes contained paths, fans out per-file content, and translat
   assert.equal(JSON.parse(codex.stdout).suppressOutput, undefined)
 })
 
+test('runner forwards replace_all so hooks that rebuild the after-image replace every occurrence', async (t) => {
+  // 少轉 replace_all 時,hook 只換掉第一處:兩處停用色覆寫一次全拿掉,第二處還在 → 判成合規放行。
+  const fixture = await mkdtemp(resolve(repoRoot, '.tmp-provider-replace-all-'))
+  const snapshotTemp = resolve(fixture, 'private-tmp')
+  await mkdir(snapshotTemp, { mode: 0o700 })
+  t.after(() => rm(fixture, { recursive: true, force: true }))
+  const run = (hook, toolInput, extra = {}) => spawnSync(process.execPath, [
+    '--', resolve(repoRoot, 'scripts/run-provider-hook.mjs'), '--provider', 'claude', '--hook', hook,
+  ], {
+    cwd: repoRoot,
+    env: { ...process.env, GOVERNANCE_READ_ONLY: '1', TMPDIR: snapshotTemp },
+    input: `${JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: toolInput, ...extra })}\n`,
+    encoding: 'utf8',
+  })
+
+  const target = resolve(fixture, 'src/components/Demo/demo-input.tsx')
+  const muted = "'placeholder:text-fg-muted',"
+  const overridden = `${muted}\n  'disabled:placeholder:text-fg-disabled',`
+  await mkdir(resolve(target, '..'), { recursive: true })
+  await writeFile(target, `export const one = [\n  ${overridden}\n].join(' ')\nexport const two = [\n  ${overridden}\n].join(' ')\n`)
+  const disabledColor = (toolInput) => run('check_field_family_invariants.sh', { file_path: target, ...toolInput })
+  const removed = disabledColor({ old_string: overridden, new_string: muted, replace_all: true })
+  assert.equal(removed.status, 2, `every disabled override is gone from the after-image:\n${removed.stderr}`)
+  assert.match(removed.stderr, /disabled placeholder color BLOCKER/)
+  const kept = disabledColor({ old_string: muted, new_string: `// 說明\n  ${muted}`, replace_all: true })
+  assert.equal(kept.status, 0, kept.stderr)
+
+  // 核准閘也自己算寫完的樣子:同一種寫法,全部是註解 → 不必核准;有一處是程式 → 照擋。
+  const transcript = resolve(fixture, 'question.jsonl')
+  await writeFile(transcript, `${JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: '要不要改成藍色?' }] } })}\n`, { mode: 0o600 })
+  const governed = 'packages/design-system/src/components/TreeView/tree-view.tsx'
+  const governedLines = (await readFile(resolve(repoRoot, governed), 'utf8')).split('\n').map((line) => line.trim())
+  const repeatedComment = governedLines.find((line, index) => /^\/\/ .{12,}/.test(line) && governedLines.indexOf(line) !== index)
+  assert.ok(repeatedComment, `${governed} needs one comment line that appears twice`)
+  const approval = (toolInput) => run('check_substantive_edit_approval_preflight.sh', { file_path: governed, replace_all: true, ...toolInput }, { transcript_path: transcript })
+  const commentsOnly = approval({ old_string: repeatedComment, new_string: `${repeatedComment}(說明)` })
+  assert.equal(commentsOnly.status, 0, commentsOnly.stderr)
+  const reachesCode = approval({ old_string: 'TreeView', new_string: 'TreeViewNext' })
+  assert.equal(reachesCode.status, 2, reachesCode.stderr)
+})
+
 test('event-group runner parses and materializes once, preserves order, and separates policy from integrity', async (t) => {
   const fixture = await mkdtemp(resolve(repoRoot, '.tmp-provider-batch-'))
   t.after(() => rm(fixture, { recursive: true, force: true }))
@@ -822,6 +864,9 @@ test('event-group runner parses and materializes once, preserves order, and sepa
     'scripts/lib/release-consent-language.mjs',
     'scripts/lib/direct-run.mjs',
     'scripts/lib/browser-gate-markers.mjs',
+    'scripts/lint-ds-internal-imports.mjs',
+    'scripts/lib/consumer-output-roots.mjs',
+    'scripts/lib/source-comments.mjs',
   ]) await copy(path)
 
   const hookDirectory = resolve(fixture, 'packages/design-system/ds-canonical/hooks')
@@ -1938,6 +1983,7 @@ test('Claude hooks validate and materialize a bounded tail from large transcript
   // transcript 都合法。改法:Read 之後再墊 700 筆完整記錄,任何靜止切面的尾 600 行都不含它,兩條合法
   // 路徑都必然 exit 2(靜態路徑 / 掃描路徑都印「M29 DS Anchor Preflight」);寫入器照舊持續追加,
   // 仍然在驗「成長中的 transcript 不會讓 runner 崩潰或退化成 70」。
+  // 2026-12-22(BL-715 (3)):沒有 transcript 時產品檔只要求高風險元件帶標記,所以這裡用 Sidebar,兩條合法路徑才都必然 exit 2。
   const postReadFiller = `${JSON.stringify({ type: 'system', sequence: -1 })}\n`.repeat(700)
   await writeFile(optionalAppendTranscript, `${record.repeat(2600)}${canonicalReadEvidence}${postReadFiller}`, { mode: 0o600 })
   const optionalAppendHandle = await open(optionalAppendTranscript, 'a')
@@ -1963,7 +2009,7 @@ test('Claude hooks validate and materialize a bounded tail from large transcript
         tool_input: {
           file_path: 'apps/template/src/App.tsx',
           old_string: 'export const changed = false',
-          new_string: 'export const changed = <Button>Save</Button>',
+          new_string: 'export const changed = <Sidebar>工作區</Sidebar>',
         },
       },
       { NODE_ENV: 'test' },
@@ -2796,7 +2842,7 @@ test('every canonical skill is classified and SKILL, references, and scripts are
   const scan = scanCanonicalSkillSemantics()
   assert.equal(scan.records.length, PROVIDER_SKILL_SEMANTICS.skills.length)
   assert.equal(scan.records.every((record) => ['provider-neutral', 'provider-bound'].includes(record.classification)), true)
-  for (const name of ['codex-collab', 'deep-audit-cross-codex', 'canonical-reviewer']) {
+  for (const name of ['deep-audit-cross-codex', 'canonical-reviewer']) {
     assert.deepEqual(scan.records.find((record) => record.name === name).assumptions, [])
   }
 
@@ -2844,12 +2890,12 @@ test('every canonical skill is classified and SKILL, references, and scripts are
   }
   await writeFile(leakedReference, originalReference)
 
-  const extraResource = resolve(canonicalRoot, 'bug-fix-rhythm/output/provider-note.md')
+  const extraResource = resolve(canonicalRoot, 'governance-health/output/provider-note.md')
   await mkdir(resolve(extraResource, '..'), { recursive: true })
   await writeFile(extraResource, 'Read another .claude/provider-specific.md path.\n')
   assert.throws(
     () => scanCanonicalSkillSemantics({ sourceRoot, registry: PROVIDER_REGISTRY, semantics: PROVIDER_SKILL_SEMANTICS }),
-    /bug-fix-rhythm:declared assumption inventory drift.*ADAPTER-BLOCKED/,
+    /governance-health:declared assumption inventory drift.*ADAPTER-BLOCKED/,
     'a second leak in an already-allowed category must change the committed inventory fingerprint',
   )
   await rm(resolve(extraResource, '..'), { recursive: true, force: true })
@@ -2921,4 +2967,51 @@ test('contract policy and schema files cannot be symbolic or hard links', async 
     () => assertNoSymlinkContractPath(rootAlias, 'scripts/schemas/hard-linked-schema.json', 'provider aliased root'),
     /repository root must be a real directory/,
   )
+})
+
+test('Codex patch additions reach Write gates per path without treating updates as new files', async () => {
+  const { providerHookGroupId } = await import('../../../scripts/lib/provider-hook-output-transport.mjs')
+  const event = 'PreToolUse'
+  const groups = hookRegistrations.hooks[event]
+  const index = groups.findIndex((group) => group.hooks.some(({ hook }) => hook === 'enforce_home_charter.sh'))
+  assert.ok(index >= 0)
+  const home = ['--event', event, '--group', String(index), '--group-id', providerHookGroupId(event, groups[index])]
+  const view = buildProviderHookView({ providerId: 'codex' }).config.hooks[event]
+  assert.ok(view.some((group) => group.matcher?.split('|').includes('apply_patch')
+    && group.hooks.some(({ command }) => command.endsWith(home.join(' ')))))
+  // Isolate the header rule from unrelated branch and transcript checks in its group.
+  const header = ['--hook', 'check_ssot_header_declaration.sh']
+  const check = (args, lines, status, diagnostic, tool = 'apply_patch') => {
+    const command = ['*** Begin Patch', ...lines, '*** End Patch', ''].join('\n')
+    const result = spawnSync(process.execPath, ['--', 'scripts/run-provider-hook.mjs', '--provider', 'codex', ...args], {
+      cwd: repoRoot,
+      env: { ...process.env, GOVERNANCE_READ_ONLY: '1', GOVERNANCE_TELEMETRY_OPT_IN: '0' },
+      input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: { command } }),
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, status, `${command}\n${result.stderr || result.stdout}`)
+    assert.equal(result.stdout, '')
+    if (diagnostic) assert.match(result.stderr, diagnostic)
+    else assert.equal(result.stderr, '')
+  }
+  const dir = 'packages/design-system/src/components/Badge'
+  const existing = `${dir}/badge.tsx`
+  const first = readFileSync(resolve(repoRoot, existing), 'utf8').split(/\r?\n/)[0]
+  const update = [`*** Update File: ${existing}`, '@@', `-${first}`, `+${first} // fixture`]
+  const good = [`*** Add File: ${dir}/ProbeA.tsx`, '+// ── 消費的 SSOT ──', '+// Badge', '+const a = 1']
+  const bad = [`*** Add File: ${dir}/ProbeB.tsx`, '+const b = 1']
+  const missing = /新建 production tsx 缺.*消費的 SSOT/
+  check(header, bad, 2, missing)
+  check(header, good, 0)
+  check(header, [...update, ...good, ...bad], 2, missing)
+  const stale = [update[0], '@@', '-stale line not in Badge', '+change']
+  const todo = ['*** Add File: docs/probe-todo.md', '+fixture']
+  check(home, update, 0)
+  check(home, [...stale, ...todo], 2, /governance\/backlog\/items\.json.*docs\/probe-todo\.md/)
+  check(['--hook', 'governance_control_plane.sh'],
+    [...stale, '*** Add File: governance/generated/probe.json', '+{}'], 2, /GOV-GENERATED-001/)
+  check(header, [...bad, '*** Update File: ' + dir + '/ProbeB.tsx', '@@', '-const b = 1', '+// ── 消費的 SSOT ──', '+const b = 1'], 0)
+  check(header, [...bad, '*** Delete File: ' + dir + '/ProbeB.tsx'], 0)
+  check(home, [...update, ...todo], 2, /governance\/backlog\/items\.json.*docs\/probe-todo\.md/)
+  check(home, bad, 70, /event\/group payload mismatch/, 'MultiEdit')
 })

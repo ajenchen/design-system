@@ -14,6 +14,7 @@
 import * as React from 'react'
 import { useCommandState } from 'cmdk'
 import { getCursorMover, isRelayedKey } from '@/design-system/hooks/use-input-modality'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
@@ -50,11 +51,7 @@ export function letNavigationReachExplainedDisabled(event: React.KeyboardEvent<H
 export function useExplainedDisabledOption(explained: boolean, reason: string | undefined, forwardedRef: React.ForwardedRef<HTMLDivElement>) {
   const reasonId = React.useId()
   const itemRef = React.useRef<HTMLDivElement | null>(null)
-  const setItemRef = React.useCallback((el: HTMLDivElement | null) => {
-    itemRef.current = el
-    if (typeof forwardedRef === 'function') forwardedRef(el)
-    else if (forwardedRef) forwardedRef.current = el
-  }, [forwardedRef])
+  const setItemRef = useComposedRefs<HTMLDivElement>(itemRef, forwardedRef)
   const activeValue = useCommandState((state) => (explained ? state.value : ''))
   const [keyboardActive, setKeyboardActive] = React.useState(false)
   const [hoverOpen, setHoverOpen] = React.useState(false)

@@ -21,7 +21,8 @@ import { RowMoveMenuItems, useRowMoveItems } from './data-table-row-move-dialog'
  *     <DropdownMenuContent align="end">
  *       <DropdownMenuItem onSelect={() => copyLink(task)}>複製連結</DropdownMenuItem>
  *       <DataTableRowMoveItems />
- *       <DropdownMenuItem onSelect={() => remove(task)}>刪除</DropdownMenuItem>
+ *       <DropdownMenuSeparator />
+ *       <DropdownMenuItem className="text-error" onSelect={() => remove(task)}>刪除</DropdownMenuItem>
  *     </DropdownMenuContent>
  *   </DropdownMenu>
  * )}

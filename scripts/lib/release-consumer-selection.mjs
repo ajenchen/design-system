@@ -31,8 +31,6 @@ export const RELEASE_REQUESTED_CONSUMERS_ENV = 'RELEASE_REQUESTED_CONSUMERS'
 /** 沒被選中的 consumer 在證據裡的狀態 = 本次未要求升級。 */
 export const CONSUMER_NOT_REQUESTED_STATUS = 'not-requested-this-release'
 
-/** 合併由 consumer 自己決定的 consumer 在證據裡的狀態 = 只開升級 PR,不是完成條件。 */
-export const CONSUMER_OWNED_MERGE = 'consumer-owned'
 export const CONSUMER_OWNED_MERGE_STATUS = 'pull-request-only-not-a-completion-condition'
 
 /** consumer 的升級模式;`upgrade` 省略 = automatic。 */

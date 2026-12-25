@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/consumer-upgrade-protocol.json#lockProjection 「protected-base-disposable-reconstruction」 sha:f4cca277e485
+// @implements infra/governance/consumer-upgrade-protocol.json#lockProjection 「protected-base-disposable-reconstruction」
 
 // Protected-base verifier for credential-free consumer upgrades.
 //
@@ -43,7 +43,9 @@ import {
 import {
   assertNoRootNpmShrinkwrap,
   assertNoIntroducedAuditFindings,
+  diagnoseNpmAttestationFailure,
   diffAuditFindings,
+  isCriticalAuditFinding,
   runAuditFindingsJson,
   probeMirrorAdvisoryEndpoint,
   runPolicyRegistrySignatureAudit,
@@ -359,7 +361,7 @@ function canonicalProvenance(value, label = 'upgrade provenance') {
   invariant(SHA256.test(value.bomSha256 || '') && value.releaseAssetDigest === `sha256:${value.bomSha256}`, `${label} immutable Release BOM binding is invalid`)
   invariant(SHA256.test(value.releaseSetSha256 || ''), `${label}.releaseSetSha256 is invalid`)
   // 兩個 finalizer evidence 資產屬 opt-in 高保證車道 —— 已 retired ceremony,標準 six-file
-  // release 不產生(producer 端 verify-upgrade-provenance.mjs:669-670 即輸出 null,並將其排除
+  // release 不產生(producer 端 verify-upgrade-provenance.mjs:670-671 即輸出 null,並將其排除
   // 出 releaseSetSha256)。契約:**有值 → 必為 sha256(present-but-wrong 仍 fail-closed);
   // 無值 → 必為 null(key 不得缺席,exactKeys 守閉合 shape);且兩者必成對**(對齊 producer
   // 配對律)。2026-08-05 修:原本無條件要求 sha256 → 標準 release 的 consumer 自動升級
@@ -772,6 +774,21 @@ function temporaryRefreshCapability(projectDir, verifiedCorpus, providerTransiti
   })
 }
 
+// 一般網路的發版演練不跑升級後的 CI。沿用 setup 對候選鎖檔的 critical 判定，
+// 不能把差集沒有新增、修補層抵銷差異或端點沒跑當成零。不再發出稽核請求。
+export function upgradeAuditCounts(base, candidate) {
+  let critical = null
+  if (candidate instanceof Map) {
+    critical = 0
+    for (const [name, finding] of candidate) {
+      if (isCriticalAuditFinding(finding)) critical += 1
+      else invariant(['info', 'low', 'moderate', 'high'].includes(finding?.severity),
+        `GOV-UPGRADE-DEPENDENCY-001:candidate npm audit has unknown severity:${name}`)
+    }
+  }
+  return { baseFindings: base?.size ?? null, candidateFindings: candidate?.size ?? null, candidateCritical: critical }
+}
+
 export async function reconstructExpectedUpgrade({
   repository,
   expectedBaseSha,
@@ -917,10 +934,22 @@ export async function reconstructExpectedUpgrade({
       baseEnvironment: process.env,
       // 封閉網路宣告下整棵樹照安裝的規則(registry 自己的公鑰;沒有就提醒),BL-516
       allowClosedNetworkSkips: closedNetwork,
-      runSignatureAudit: (auditRegistry) => {
-        const signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
-          'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
-        ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
+      runSignatureAudit: async (auditRegistry) => {
+        let signatureJson
+        try {
+          signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
+            'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
+          ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
+        } catch (error) {
+          // 與 setup 同一支判定(BL-485):attestations 端點讀不成 JSON → 讀回那個網址、換成具名的儀器失效;照舊不跳過
+          const diagnosis = await diagnoseNpmAttestationFailure(String(error?.message || error), {
+            environment: process.env,
+            registryPolicy,
+            authorization: registryCredential?.header ?? null,
+          })
+          if (diagnosis) throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
+          throw error
+        }
         try { return JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
       },
     })
@@ -966,8 +995,7 @@ export async function reconstructExpectedUpgrade({
         version: expectedVersion,
         packages: Object.freeze(packages.map((item) => Object.freeze({ ...item }))),
         securityPinChanges: Object.freeze(securityPins.changes.map((change) => Object.freeze({ ...change }))),
-        baseFindings: baseVulnerabilityAudit.findings?.size ?? null,
-        candidateFindings: candidateVulnerabilityAudit.findings?.size ?? null,
+        ...upgradeAuditCounts(baseVulnerabilityAudit.findings, candidateVulnerabilityAudit.findings),
       })
     }
     const provenance = closedNetwork

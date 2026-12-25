@@ -4,7 +4,8 @@
  *   1. Position layer renders for `position: absolute` element
  *   2. Canvas redline at small distance(< 8px)— no number label, line only
  *   3. Compact red label visual width verification
- *   4. Sibling distance(pin one element, hover another)
+ *   4. 兩者距離(pin one element, hover another)
+ *   5. UI flow canvas(只供測試的小流程:取景、版面、手勢、交接、元件名稱、等待回饋;只在靜態建置上量)
  *
  * Each case:
  *   1. Open the story itself(Storybook iframe)and prove it rendered + the target exists(shared openStory)
@@ -31,12 +32,16 @@
  *     2026-12-11(BL-432 連結三種樣子之後):「變體選擇」的 link 那一條不再放範例,「前往設定」不在了 ——
  *     button-link-span 改量「三種連結怎麼選」按鈕組裡的按鈕型連結「匯入既有專案」,far-sibling 的遠端改成「查看更多」。
  *   · 固定睡眠一律換成等「那件事本身」:工具列按鈕變成 Disable、iframe 裡出現紅線 overlay、
- *     面板出現 Layer properties / Sibling distance。
+ *     面板出現 Layer properties / 兩者距離。
  *   · 滑鼠點完面板分頁後停在分頁上,視窗拉高後那個位置落進預覽 iframe,真實 hover 會把釘選模式的 sibling
  *     換掉(far-sibling 截到的是別的元素)—— 現在先把滑鼠停到 manager 左上角,sibling hover 放在最後一次版面變動之後。
  */
 import fs from 'fs'
+import os from 'node:os'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import ts from 'typescript'
 import {
   INSTRUMENT_FAIL_MARKER,
   StoryRenderInstrumentError,
@@ -44,11 +49,70 @@ import {
   openStory,
 } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../lib/cjk-font-probe.mjs'
+
+/** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
+class InstrumentStepError extends Error {}
+
+// 小面板可省略「DS Devmode」標題，短內容也可以不溢出。直接量實際的面板根節點。
+async function measurePanel(page) {
+  const result = await page.evaluate(() => {
+    const panels = [...document.querySelectorAll('.ds-devmode-root')].filter(el =>
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.clientWidth && el.clientHeight,
+    )
+    if (panels.length !== 1) return { ok: false, count: panels.length }
+    const [panel] = panels
+    const { x, y, width: w, height: h } = panel.getBoundingClientRect()
+    if (!w || !h) return { ok: false, count: 0 }
+    return { ok: true, rect: { x, y, w, h }, scrollHeight: panel.scrollHeight }
+  })
+  if (!result.ok) throw new InstrumentStepError(`DS Devmode 可量測面板應為 1 個，實得 ${result.count} 個`)
+  return result
+}
+
+// 只讀產品原始碼的頂層常數。留言、字串或無法靜態判讀的算式不能充當分界。
+function readMaxLine(source) {
+  const file = ts.createSourceFile('overlay.ts', source, ts.ScriptTarget.Latest)
+  const matches = file.statements.filter(ts.isVariableStatement)
+    .filter(s => s.declarationList.flags & ts.NodeFlags.Const)
+    .flatMap(s => s.declarationList.declarations)
+    .filter(d => ts.isIdentifier(d.name) && d.name.text === 'MAX_LINE')
+  const value = matches[0]?.initializer
+  const limit = value && ts.isNumericLiteral(value) ? Number(value.text) : NaN
+  if (file.parseDiagnostics.length || matches.length !== 1 || !Number.isFinite(limit) || limit <= 0) {
+    throw new InstrumentStepError('無法確認 overlay.ts 的 MAX_LINE')
+  }
+  return limit
+}
+
+if (process.argv.includes('--selftest-panel')) {
+  const { default: assert } = await import('node:assert/strict')
+  assert.equal(readMaxLine('const MAX_LINE = 123'), 123)
+  for (const code of ['// const MAX_LINE = 123', 'const MAX_LINE = getLimit()', 'const MAX_LINE = 0', 'const MAX_LINE = 1; const MAX_LINE = 2']) {
+    assert.throws(() => readMaxLine(code), InstrumentStepError)
+  }
+  const browser = await launchBrowserOrSkip()
+  try {
+    const page = await browser.newPage()
+    const panel = '<div class="ds-devmode-root" style="width:200px;height:80px;overflow:auto">Layer properties</div>'
+    await page.setContent('<div class="ds-devmode-root" hidden></div>' + panel)
+    assert.equal((await measurePanel(page)).scrollHeight, 80)
+    await page.setContent(panel.replace('Layer properties', '<div style="height:300px"></div>'))
+    assert.equal((await measurePanel(page)).scrollHeight, 300)
+    for (const html of ['<div>DS Devmode</div>', panel.replace('80px', '0px'), '<div style="opacity:0">' + panel + '</div>', panel + panel]) {
+      await page.setContent(html)
+      await assert.rejects(measurePanel(page), InstrumentStepError)
+    }
+    console.log('DS Devmode 面板與分界自測通過（3 正例、8 反例）')
+  } finally { await browser.close() }
+  process.exit(0)
+}
 
 // 2026-09-29(待辦總帳 N33 接進 CI 時抓到):舊寫法預設 `http://localhost:6006`,本機剛好有人開著 dev server 就綠、
 // CI 沒有就 ECONNREFUSED —— 綠燈是「別人剛好開著」的代理(M37)。現在:明給 SB_URL / SB_PORT 才用外部的;
 // 沒給就跟其他瀏覽器閘一樣,從本次獨佔的 storybook-static 建置快照起本機靜態站(lib/a11y-static-server.mjs)。
 let staticServer = null
+let STATIC_DIR = null
 let BASE
 if (process.env.SB_URL) BASE = process.env.SB_URL.replace(/\/+$/, '')
 else if (process.env.SB_PORT) BASE = `http://localhost:${process.env.SB_PORT}`
@@ -56,6 +120,7 @@ else {
   // `--static=<dir>`(與其他瀏覽器閘同名旗標)可指到別的建置目錄;預設 repo 根的 storybook-static(必須是真目錄,不接受 symlink)
   const staticArg = process.argv.find((a) => a.startsWith('--static='))
   const staticDir = path.resolve(staticArg ? staticArg.slice('--static='.length) : 'storybook-static')
+  STATIC_DIR = staticDir
   staticServer = await startA11yStaticServer({ rootDirectory: staticDir, defaultFile: 'index.html' })
   BASE = staticServer.origin
 }
@@ -73,8 +138,9 @@ const tests = [
   {
     name: 'avatar-status-dot',
     storyId: 'design-system-components-avatar-設計原則--with-badge-overlay-rule',
-    targetSelector: '[aria-hidden="true"][class*="absolute"][class*="rounded-full"]',
-    desc: 'Avatar status dot — position:absolute, tiny ~8x8',
+    // 狀態點 2026-12-19 起是 PresenceDot 的 <svg data-presence-status>(BL-425 五種形狀),不再是 span.rounded-full —— 直接用它自己的屬性找,不靠 class 猜
+    targetSelector: 'svg[data-presence-status]',
+    desc: 'Avatar status dot(PresenceDot SVG)— position:absolute, tiny ~11x11(40px 頭像)',
   },
   {
     // 按鈕型連結(variant="link",有高度與內距、字包在 span.px-1 裡)。2026-12-11 起「變體選擇」只留指向「三種連結怎麼選」的說明
@@ -100,25 +166,23 @@ const tests = [
     name: 'far-sibling',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
-    // 遠的 sibling = 同一則 story 裡離「新增」超過 200px 的鈕。2026-12-11 前是 link 那一條的「前往設定」(BL-432 後那一條不再放範例),
-    // 改用 text 那一條的「查看更多」(同樣沒有框,距離在 sibling-distance 的「取消」196px 之下再隔一條規則)
-    desc: 'Pin 新增 + hover 查看更多(far sibling,超過 MAX_LINE 200px)— check sibling MAX_LINE 一致性',
-    siblingHover: 'button:has-text("查看更多")',
+    // Button「變體選擇」整理後，text 只留圖示按鈕。仍測同頁、同欄、超過紅線上限的目標。
+    desc: '釘選新增，移到工具列的設定按鈕（遠距離）',
+    siblingHover: 'button[aria-label="設定"]',
+    far: true,
   },
   {
     name: 'sibling-distance',
     storyId: 'design-system-components-button-設計原則--variant-rule',
     targetSelector: 'button:has-text("新增")',
-    desc: 'pin 新增 button + hover 取消 button → 元件↔元件 distance(只截 canvas)',
-    siblingHover: 'button:has-text("取消")',
+    desc: '釘選新增，移到下一列的儲存草稿（近距離，只截 canvas）',
+    siblingHover: 'button:has-text("儲存草稿")',
     canvasOnly: true,
   },
 ]
 
 const firstLine = (value) => String(value?.message ?? value).split('\n')[0]
 
-/** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
-class InstrumentStepError extends Error {}
 /** 產品失敗:story 與目標都在,是 addon 自己沒有反應。 */
 class AddonStepError extends Error {}
 
@@ -226,20 +290,32 @@ async function runCase(t) {
     //(2026-09-25 實測:far-sibling 截圖裡量的是「pressed prop」說明文字,不是當時的遠端「前往設定」)。
     await page.mouse.move(1, 1)
 
-    // sibling 測距:hover 另一個元素,等面板出現 Sibling distance。放在最後一個版面變動(拉高視窗)之後、截圖之前
+    // sibling 測距:hover 另一個元素,等面板出現 兩者距離。放在最後一個版面變動(拉高視窗)之後、截圖之前
+    let siblingBottom = null
     const hoverSibling = async () => {
       if (!t.siblingHover) return
       const sibling = iframe.locator(t.siblingHover).first()
       await instrumentStep(`預覽 iframe 裡等不到 sibling ${t.siblingHover}`, sibling.waitFor({ state: 'attached', timeout: STEP_TIMEOUT_MS }))
+      // 量最後一次排版的實際邊距，避免換標籤或挪位置後，兩案只剩同一側。見 ds-devmode/utils/overlay.ts 的 MAX_LINE。
+      const [a, b] = await Promise.all([target.boundingBox(), sibling.boundingBox()])
+      if (!a || !b || a.x + a.width <= b.x || b.x + b.width <= a.x) throw new InstrumentStepError('兩個可見按鈕必須同欄')
+      siblingBottom = b.y + b.height
+      const gap = b.y - (a.y + a.height)
+      const overlay = new URL('../../packages/storybook-config/addons/ds-devmode/utils/overlay.ts', import.meta.url)
+      const limit = readMaxLine(await instrumentStep('無法讀取 overlay.ts', fs.promises.readFile(overlay, 'utf8')))
+      console.log(`  Sibling gap: ${gap}px (MAX_LINE ${limit}px)`)
+      if (gap < 1 || (gap > limit) !== Boolean(t.far)) throw new InstrumentStepError(`按鈕邊距 ${gap}px 不符${t.far ? '遠' : '近'}距離案例`)
       await sibling.evaluate((el) => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true })))
-      const distance = page.getByText('Sibling distance', { exact: true }).first()
-      await addonStep('hover sibling 後面板沒有出現 Sibling distance', distance.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
+      const distance = page.getByText('兩者距離', { exact: true }).first()
+      await addonStep('hover sibling 後面板沒有出現 兩者距離', distance.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS }))
       console.log(`  Sibling: ${(await distance.locator('..').textContent())?.replace(/\s+/g, ' ').trim()}`)
     }
 
     const canvasShot = async (name, height) => {
       const iframeRect = await page.locator('#storybook-preview-iframe').boundingBox()
       if (!iframeRect) throw new InstrumentStepError('量不到預覽 iframe 的位置,canvas 截圖沒有產出')
+      // 保留原裁切範圍，若第二個按鈕較低，納入整顆按鈕和外框。
+      if (siblingBottom !== null) height = Math.max(height, Math.ceil(siblingBottom - iframeRect.y) + 4)
       const path = `${OUT_DIR}/visual-${name}-canvas.png`
       await page.screenshot({
         path,
@@ -255,18 +331,7 @@ async function runCase(t) {
       return shots
     }
 
-    const panelScrollResult = await page.evaluate(() => {
-      // The DS Devmode panel root is inside [role="tabpanel"] — find scrollable parent
-      const heads = Array.from(document.querySelectorAll('div')).filter(d =>
-        d.textContent?.startsWith('DS Devmode') && d.children.length >= 2,
-      )
-      if (heads.length === 0) return { ok: false, reason: 'no DS Devmode heading' }
-      let cur = heads[heads.length - 1]
-      while (cur && cur.scrollHeight <= cur.clientHeight + 5) cur = cur.parentElement
-      if (!cur) return { ok: false, reason: 'no scrollable parent' }
-      const rect = cur.getBoundingClientRect()
-      return { ok: true, rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height }, scrollHeight: cur.scrollHeight }
-    })
+    const panelScrollResult = await measurePanel(page)
     console.log(`  Panel scroll info: ${JSON.stringify(panelScrollResult)}`)
 
     // 視窗拉高截完整面板:等兩個影格讓版面跟上新視窗(影格不是毫秒,慢的機器只會等久一點)
@@ -302,6 +367,667 @@ async function runCase(t) {
   }
 }
 
+// ── 流程畫布 ──────────────────────────────────────────────────────────────────────
+// 用一則只供測試的小流程走完「取景 → 畫布 → 手勢 → 交接」，再量元件名稱與等待時的回饋。
+// 取景寫在建置的暫存副本，不改動共用的 storybook-static。
+const FLOW_STORY = 'design-system-internal-uiflow-展示--manage-orders'
+const PLAIN_FLOW_STORY = 'design-system-internal-uiflow-展示--view-orders'
+const TASK_FLOW_STORIES = ['design-system-internal-uiflow-展示--two-tasks', 'design-system-internal-uiflow-展示--four-tasks']
+const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
+
+function runTool(label, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let text = ''
+    child.stdout.on('data', (data) => (text += data))
+    child.stderr.on('data', (data) => (text += data))
+    child.on('error', reject)
+    child.on('exit', (code) => {
+      if (code === 0) return resolve(text)
+      // 工具用 2 表示情境沒有擺成(儀器失效),其他都是產品失敗。
+      const Failure = code === 2 ? InstrumentStepError : AddonStepError
+      reject(new Failure(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
+    })
+  })
+}
+
+async function runFlowCases() {
+  for (const story of [FLOW_STORY, PLAIN_FLOW_STORY, ...TASK_FLOW_STORIES]) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-ui-flow-'))
+  let server
+  try {
+    fs.cpSync(staticServer.snapshot?.dir ?? STATIC_DIR, root, { recursive: true })
+    process.env.UI_FLOW_CACHE = path.join(root, '.cache')
+    console.log((await runTool('流程取景', [path.join(FLOW_TOOLS, 'sync.mjs'), root, '--write'])).trim().split('\n').at(-1))
+    server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'index.html', snapshot: false })
+    const flow = (story) => [`${server.origin}/iframe.html?id=${encodeURIComponent(story)}`, path.join(root, 'ui-flow', story, 'graph.json')]
+    const [url, graph] = flow(FLOW_STORY)
+    const cases = [
+      ['畫布版面', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), url, graph])],
+      ['沒有備註的畫布', () => runTool('check-canvas', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(PLAIN_FLOW_STORY)])],
+      ['兩條與四條任務各一列', async () => {
+        for (const story of TASK_FLOW_STORIES) await runTool('check-canvas --rows', [path.join(FLOW_TOOLS, 'check-canvas.mjs'), ...flow(story), '--rows'])
+      }],
+      ['備註指錯元素時中止', checkNoteTargets],
+      ['畫布文字的對比', () => checkContrast(server.origin)],
+      ['面板一開始收著，打開在右側', () => checkPanelStart(server.origin)],
+      ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
+      ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
+      ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
+      ['真實範例的元件名稱', () => checkOwnership(server.origin)],
+      ['等待時的回饋', () => checkWaiting(server.origin)],
+      ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
+    ]
+    const settled = await Promise.allSettled(cases.map(([, run]) => run()))
+    return cases.map(([name], i) => {
+      const { status, reason } = settled[i]
+      if (status === 'fulfilled') console.log(`  ✓ ${name}`)
+      else console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
+      return status === 'fulfilled'
+        ? { t: { name, storyId: FLOW_STORY }, ok: true, shots: [] }
+        : { t: { name, storyId: FLOW_STORY }, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
+    })
+  } finally {
+    await server?.stop()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+}
+
+/** 改版後找不到備註的元素，取景要中止，不能留下指錯位置的備註。用真的版面逐一量，正確的寫法也要量得到。 */
+async function checkNoteTargets() {
+  const { checkNoteSpecs, measureNotes } = await import(pathToFileURL(path.join(FLOW_TOOLS, 'shots.mjs')).href)
+  const save = { role: 'button', name: '儲存' }
+  const cases = [
+    ['唯一的按鈕', '<button>儲存</button>', save, null],
+    ['同名但指定範圍', '<button>儲存</button><section aria-label="訂單"><button>儲存</button></section>', { ...save, scope: { role: 'region', name: '訂單' } }, null],
+    ['找不到', '<button>送出</button>', save, /找到 0 個/],
+    ['文字找不到', '<p>A-1025</p>', { visibleText: 'A-1026' }, /找到 0 個/],
+    ['有兩個', '<button>儲存</button><button>儲存</button>', save, /找到 2 個/],
+    ['被遮住', '<button>儲存</button><div style="position:fixed;inset:0;background:white"></div>', save, /中心被遮擋/],
+    ['在畫面外', '<button style="position:absolute;top:2000px">儲存</button>', save, /超出畫面/],
+  ]
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查備註的位置。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const wrong = []
+    const outcome = (run) => run().then(() => null, (error) => error.message)
+    const judge = (name, message, expected) => {
+      if (expected ? !expected.test(message ?? '') : message) wrong.push(`${name}:應${expected ? `中止並說明 ${expected.source}` : '量得到'}，實得 ${message ?? '通過'}`)
+    }
+    for (const [name, html, target, expected] of cases) {
+      await page.setContent(html)
+      judge(name, await outcome(() => measureNotes(page, [{ target, text: '說明' }])), expected)
+    }
+    await page.setContent('<button>儲存</button>')
+    const boxes = await measureNotes(page, [{ target: save, text: '說明' }])
+    const spec = (rect) => ({ nodes: [{ spec: { rect } }] })
+    judge('規格有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec(boxes[0]))), null)
+    judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+  } finally {
+    await browser.close()
+  }
+}
+
+/** 工具列、流程標籤與備註在淺色與深色都要讀得清楚。整站的無障礙掃描只看淺色。 */
+async function checkContrast(origin) {
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const wrong = []
+  // 測試用的 Chromium 以單一程序執行，開第二個 context 會當掉，所以每個主題各開一個瀏覽器。
+  await Promise.all(['light', 'dark'].map(async (theme) => {
+    const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
+    try {
+      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      const shown = await page.evaluate(() => document.documentElement.dataset.theme)
+      if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
+      const zoom = page.getByRole('button', { name: '放大', exact: true })
+      // 「返回線」平常沒按下，按下的樣子也要讀得清楚。
+      await page.getByRole('button', { name: '返回線', exact: true }).click()
+      for (const step of ['總覽', '放大']) {
+        // 放大到備註的文字展開，連結與內文才量得到。
+        if (step === '放大') {
+          for (let i = 0; i < 20 && !(await page.locator('.uf-world[data-notes="text"]').count()); i++) await zoom.click()
+          await addonStep('放大後備註的文字沒有展開', page.locator('.uf-card a').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        }
+        await page.waitForFunction(() => !document.querySelector('.uf-scroll').dataset.animating)
+        // 畫布沒有跨網站的內嵌頁，直接在這一頁量，不另開空白頁彙整。
+        const { violations, passes } = await new AxeBuilder({ page }).include('.uf-app').withRules(['color-contrast']).setLegacyMode().analyze()
+        const failed = violations.flatMap((rule) => rule.nodes).map((node) => `${node.html.slice(0, 70)} ${node.any[0].data.contrastRatio}`)
+        const measured = passes.flatMap((rule) => rule.nodes).length
+        if (!measured && !failed.length) throw new InstrumentStepError(`${theme} ${step} 沒有量到任何文字`)
+        wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
+      }
+    } finally {
+      await browser.close()
+    }
+  }))
+  if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
+}
+
+/** 面板一開始收著，範例用整個寬高，換範例也不會自己打開。不管怎麼打開都在右側，換範例仍開著。移到下方的人照他放的。 */
+async function checkPanelStart(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查面板一開始的樣子。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    const [show, hide, toRight, toBottom] = ['Show addon panel', 'Hide addon panel', 'Move addon panel to right', 'Move addon panel to bottom'].map(button)
+    const steps = page.frameLocator('#storybook-preview-iframe').locator('[data-step] img')
+    const seen = (what, target) => addonStep(what, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+    const open = async (story) => {
+      await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}`)
+      await instrumentStep('找不到開或收面板的按鈕', show.or(hide).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+    }
+    // 點目錄換到同一個元件的另一則，再換回來。
+    const others = [NAMED_STORY.replace(/--.*/, '--disabled'), NAMED_STORY]
+    for (const story of others) if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+    const nextStory = async () => {
+      const [story] = others
+      others.reverse()
+      await instrumentStep(`目錄裡點不到「${story}」`, page.locator(`#storybook-explorer-tree a[href*="${story}"], #storybook-explorer-tree [data-item-id="${story}"] a`).first().click({ timeout: STEP_TIMEOUT_MS }))
+      await instrumentStep(`沒有換到「${story}」`, page.waitForURL((url) => url.searchParams.get('path') === `/story/${story}`, { timeout: STEP_TIMEOUT_MS }))
+      await instrumentStep('換範例後找不到開或收面板的按鈕', show.or(hide).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+    }
+    await open(FLOW_STORY)
+    if (await hide.isVisible()) throw new AddonStepError('第一次打開時面板應該收著')
+    await instrumentStep('畫布沒有出現', steps.nth(1).waitFor({ timeout: STEP_TIMEOUT_MS }))
+    const [first, second] = [await steps.nth(0).boundingBox(), await steps.nth(1).boundingBox()]
+    if (second.x < first.x + first.width) throw new AddonStepError('面板收著時，1440 寬的流程畫布應該橫排')
+    // 流程畫布那一則不在目錄裡，沒有下一則。換範例從一般範例開始。
+    await open(NAMED_STORY)
+    await nextStory()
+    if (await hide.isVisible()) throw new AddonStepError('換範例時面板自己打開了')
+    const inspect = page.locator(DEVMODE_TOGGLE).first()
+    const example = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root button').first()
+    for (const [name, story, press] of [
+      ['「Show addon panel」', NAMED_STORY, () => show.click()],
+      ['Alt+A', NAMED_STORY, () => page.locator('body').press('Alt+a')],
+      ['開啟 Dev Mode', NAMED_STORY, () => inspect.click()],
+      ['Dev Mode 開著、面板收著時點範例裡的元素', NAMED_STORY, async () => {
+        await inspect.click()
+        await hide.click()
+        await seen('面板關不起來', show)
+        await example.click()
+      }],
+      ['點流程畫布上的畫面', FLOW_STORY, async () => {
+        await instrumentStep('畫布沒有出現', steps.nth(1).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await steps.nth(1).click()
+      }],
+    ]) {
+      // 每一種都從沒開過面板的分頁開始。第二次打開時分頁列已經捲過，量不到第一次的樣子。
+      await page.evaluate(() => sessionStorage.clear())
+      await open(story)
+      if (story === NAMED_STORY) await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      await press()
+      await seen(`${name}，面板沒有在右側打開`, toBottom)
+      const { width } = await page.locator('#storybook-panel-root').boundingBox()
+      if (Math.abs(width - 400) > 2) throw new AddonStepError(`${name}，打開的面板應該寬 400 px，實得 ${width}`)
+      if (await inspect.getAttribute('aria-checked') === 'true') {
+        // 分頁列兩端的箭頭晚一點才出現，會再擠掉一截。連續兩次量到同一個位置才算數。
+        const tab = await page.waitForFunction(() => {
+          const el = [...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === 'DS Devmode')
+          const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
+          const still = window.tabSpot === spot
+          window.tabSpot = spot
+          const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
+          return still && { selected: el.ariaSelected === 'true', cut }
+        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then((handle) => handle.jsonValue())
+        if (!tab.selected || tab.cut) throw new AddonStepError(`${name}，DS Devmode 分頁${tab.selected ? '沒有整個露出來' : '沒有被選中'}`)
+      }
+      if (story !== NAMED_STORY) continue
+      await nextStory()
+      if (!await hide.isVisible()) throw new AddonStepError(`${name}打開後，換範例時面板自己關了`)
+      others.sort((a) => (a === NAMED_STORY ? 1 : -1))
+    }
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    await show.click()
+    await toBottom.click()
+    await seen('面板移不到下方', toRight)
+    // 另開分頁:Storybook 只留下永久記住的設定。
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    if (await show.isVisible()) await show.click()
+    await seen('讀者移到下方的面板，下次沒有留在下方', toRight)
+  } finally {
+    await browser.close()
+  }
+}
+
+async function withFlow(origin, run, prepare) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查流程畫布。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    await prepare?.(page)
+    await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}`)
+    return await run(page, page.frameLocator('#storybook-preview-iframe'))
+  } finally {
+    await browser.close()
+  }
+}
+
+/** 名稱取自公開匯出。正式建置壓縮過，產品包裝過的按鈕仍要認得出來，原生標籤不能誤標。 */
+async function checkComponentNames(page, canvas) {
+  const screens = canvas.locator('[data-step] img')
+  await screens.first().waitFor()
+  await page.waitForFunction(() => !!document.querySelector('#storybook-preview-iframe').contentDocument.querySelector('.uf-dot, .uf-transition'))
+  const pick = async (step, box) => {
+    const image = canvas.locator(`[data-step="${step}"] img`).first()
+    const { x, y, width, height } = await image.boundingBox()
+    await page.mouse.click(x + (width * (box.x + box.width / 2)) / 1440, y + (height * (box.y + box.height / 2)) / 900)
+  }
+  const spec = async (step) => {
+    const file = await page.evaluate(async ([story, id]) => {
+      const response = await fetch(`./ui-flow/${story}/${id}.spec.bin`)
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
+    }, [FLOW_STORY, step])
+    return file.nodes.map((node) => node.spec)
+  }
+  const nodes = await spec('list')
+  const buttons = nodes.filter((node) => node.tag === 'button')
+  const wrong = buttons.filter((node) => node.component !== 'Button')
+  if (buttons.length < 3 || wrong.length) throw new AddonStepError(`按鈕應標為 Button，實得 ${JSON.stringify(buttons.map((node) => node.component))}`)
+  const plain = nodes.filter((node) => ['main', 'ul', 'li', 'h1'].includes(node.tag) && (node.component || node.within))
+  if (plain.length) throw new AddonStepError(`產品自己的標籤誤標為 ${plain.map((node) => `${node.tag}=${node.component ?? node.within}`).join('、')}`)
+  const inner = nodes.find((node) => node.tag === 'svg' && node.within === 'Button')
+  if (!inner) throw new AddonStepError('按鈕裡的圖示沒有標出所屬的 Button')
+  const field = (await spec('form')).find((node) => node.tag === 'input')
+  if (field?.within !== 'Input' || field.component) throw new AddonStepError(`輸入框的內層應標為位於 Input 內，實得 ${JSON.stringify([field?.component, field?.within])}`)
+  // 點一下只有選取框與面板會變。畫面和連線要是跟著整批重算，慢電腦就要多等。
+  // 面板收著時，第一次點選會打開它，畫布變窄、整批重排是應該的。先打開，量的才是點選本身。
+  await page.getByRole('button', { name: 'Show addon panel', exact: true }).click()
+  await addonStep('面板沒有打開', page.getByRole('button', { name: 'Hide addon panel', exact: true }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+  await page.waitForFunction(() => {
+    const { width } = document.querySelector('#storybook-preview-iframe').getBoundingClientRect()
+    const steady = window.paneWidth === width
+    window.paneWidth = width
+    return steady
+  }, null, { polling: 300 })
+  const redrawn = (keep) => screens.evaluateAll((images, keep) => {
+    const props = images.map((image) => image[Object.keys(image).find((key) => key.startsWith('__reactProps$'))])
+    if (keep) window.beforePick = props
+    return props.length ? props.filter((value, i) => !value || value !== window.beforePick[i]).length : NaN
+  }, keep)
+  await instrumentStep('讀不到畫布圖片的 React 屬性', redrawn(true).then((missing) => { if (missing !== 0) throw Error(`${missing} 張`) }))
+  await pick('list', buttons[0].rect)
+  const label = page.locator('.ds-devmode-root .layers > .fact:not(.parts) [data-ds-component]')
+  await addonStep('面板沒有顯示元件名稱', label.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  const shown = await label.first().getAttribute('data-ds-component')
+  if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
+  const again = await redrawn(false)
+  if (again !== 0) throw new AddonStepError(`點選一個元件卻重算了 ${again} 張畫面`)
+}
+
+/** 每個等待點都要有回饋，正常速度下不得閃出提示，卡住時說得出原因和下一步。 */
+// 用真的表格、觸發器與輪播，確認使用者自己的內容不被說成元件的內部。每則都有一個該認出的元件當對照。
+// 表格收到產品的函式：格子本身是表格的，格子裡的內容分不清是誰畫的，不標。
+const TABLE_STORY = 'design-system-components-circularprogress-展示--inline-cell-loading'
+const OWNERSHIP = [
+  [TABLE_STORY, [['[role="cell"] span.text-fg-muted:not([data-ds-component])', null], ['[role="cell"]', { within: 'DataTable' }], ['[role="columnheader"]', { within: 'DataTable' }], ['[role="columnheader"] button', { component: 'ItemInlineActionButton' }]]],
+  // 選單列按鈕接手觸發器，觸發器再接手一般按鈕。樣子來自選單列按鈕，觸發器只加行為。
+  ['design-system-components-sidebar-展示--icon-collapse', [['button[aria-label="Alan Chen,帳號與設定"]', { component: 'SidebarMenuButton' }], ['button[aria-label="Alan Chen,帳號與設定"] [data-sidebar="menu-label"]', null]]],
+  ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
+  // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
+  ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
+  // 行事曆收到產品的函式，格線又在裡面一層。格線、星期列和日期格仍是行事曆的，格子裡的內容不標。
+  ['design-system-components-calendar-展示--product-composed-toolbar', [['[role="grid"]', { within: 'Calendar' }], ['[role="columnheader"]', { within: 'Calendar' }], ['[role="gridcell"]', { within: 'Calendar' }], ['[role="gridcell"] *', null]]],
+  // 圖示先交給 Empty，再由 Empty 交給 Avatar 畫。
+  ['design-system-components-dialog-展示--empty-tab-panel', [['[data-avatar-size] svg', { within: 'Avatar' }]]],
+  // 檔案清單的格線在裡面一層，又收到產品的函式（每一列的動作）。
+  ['design-system-components-fileupload-展示--open-from-page-and-file-actions', [['[data-file-upload-list]', { within: 'FileUpload' }], ['[data-file-upload-row]', { within: 'FileUpload' }]]],
+  // 範本 App 用安裝的套件，不是原始碼。
+  ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
+]
+async function checkOwnership(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查元件名稱。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const wrong = []
+    for (const [story, cases] of OWNERSHIP) {
+      if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await page.evaluate(() => {
+        window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
+        window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
+      })
+      // 名稱在面板出現後才載入，載入完成會再送一次。到齊才比對。
+      for (const [selector, expected] of cases) {
+        const target = page.locator(selector).first()
+        await instrumentStep(`「${story}」找不到 ${selector}`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await target.evaluate((el) => {
+          window.__inspected = null
+          el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+        })
+        await addonStep(`「${story}」選取 ${selector} 後，元件名稱沒有載入完成`, page.waitForFunction(() => window.__inspected?.layers && !window.__inspected.layers.names, null, { timeout: STEP_TIMEOUT_MS }))
+        const { component, within } = await page.evaluate(() => window.__inspected.layers.path.at(-1))
+        const got = { ...(component && { component }), ...(within && { within }) }
+        if (JSON.stringify(got) !== JSON.stringify(expected ?? {})) wrong.push(`${story} ${selector}:應為 ${JSON.stringify(expected ?? {})}，實得 ${JSON.stringify(got)}`)
+      }
+    }
+    if (wrong.length) throw new AddonStepError(wrong.join('\n'))
+  } finally {
+    await browser.close()
+  }
+}
+const NAMED_STORY = 'design-system-components-button-展示--default'
+async function checkWaiting(origin) {
+  const never = () => {}
+  const status = (canvas, text) =>
+    addonStep(`沒有顯示「${text}」`, canvas.getByText(text).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  await Promise.all([
+    withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入流程連線…')
+    }, (page) => page.route('**/anchors.json', never)),
+    withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入畫面…')
+    }, (page) => page.route(/\/ui-flow\/.*\.(png|webp)/, never)),
+    withFlow(origin, async (page, canvas) => {
+      const image = canvas.locator('[data-step="list"] img').first()
+      await image.waitFor()
+      await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
+      if (await canvas.locator('[data-uf-waiting]').count()) throw new AddonStepError('資料到齊後仍顯示載入提示')
+      await page.route('**/iframe.html*', never)
+      await image.click()
+      await status(canvas, '的規格…')
+      await canvas.getByRole('button', { name: '取消', exact: true }).last().click()
+      await addonStep('取消後提示仍留著', canvas.locator('.uf-progress').waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+    }, (page) => page.route('**/*.spec.bin*', never)),
+    // 元件名稱在第一次選取之後才載入。擋住它，尺寸要照樣出現，面板要說明名稱還沒到；放行後提示消失。
+    (async () => {
+      const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查元件名稱。' })
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+        await page.goto(`${origin}/?path=/story/${encodeURIComponent(NAMED_STORY)}`)
+        const target = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root button').first()
+        await instrumentStep(`「${NAMED_STORY}」沒有按鈕`, target.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        let release
+        const gate = new Promise((resolve) => (release = resolve))
+        await page.route(/\/assets\/.*\.js/, (route) => gate.then(() => route.continue()))
+        await page.clock.install()
+        await page.locator(DEVMODE_TOGGLE).click()
+        await target.click()
+        const panel = page.locator('.ds-devmode-root')
+        await addonStep('元件名稱還沒到時，尺寸也沒有出現', panel.locator('.dims').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.clock.runFor(500)
+        const note = panel.locator('.layers [role="status"]')
+        const says = (text) => addonStep(`沒有顯示「${text}」`, note.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await says('正在載入設計系統元件名稱…')
+        await page.clock.runFor(10000)
+        await says('載入較久')
+        release()
+        await page.clock.resume()
+        await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.layers > .fact:not(.parts) [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
+      } finally {
+        await browser.close()
+      }
+    })(),
+  ])
+}
+
+/** 展開的階層:標籤不斷開，字不超出自己那一列，截短的名稱停上去看得到全文。「目前選取」的圖層名稱寫完整，也寫元件名稱；
+ * 面板夠寬時整列看得到。component 是「目前選取」的元件，cut 是截短了幾個名稱。 */
+const readTrail = (trail, component, wide) => trail.evaluate((list, { component, wide }) => {
+  const problems = [], lines = (el) => { const all = document.createRange(); all.selectNodeContents(el); return [...all.getClientRects()].filter((r) => r.width) }
+  let cut = 0
+  if (list.scrollWidth > list.clientWidth) problems.push('要左右捲才看得完')
+  for (const row of list.children) {
+    const [name, origin] = ['.name', '.component'].map((part) => row.querySelector(part)), current = row.matches('[aria-current]')
+    const say = (what) => problems.push(`的「${row.textContent.trim()}」${what}`)
+    if (new Set(lines(row.querySelector('code')).map((r) => r.top)).size > 1) say('標籤斷成兩行')
+    if (Math.max(...lines(row).map((r) => r.bottom)) > row.getBoundingClientRect().bottom) say('超出自己那一列')
+    for (const [part, hint] of [[name, row.title], [origin, origin?.title]]) {
+      if (!part || part.scrollWidth <= part.clientWidth) continue
+      cut += 1
+      if (!hint.includes(part.textContent)) say(`的「${part.textContent}」被截短，停上去也看不到全名`)
+    }
+    if (!current) continue
+    if (origin?.textContent !== component) say(`沒有寫元件「${component}」`)
+    if (wide && row.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom) say('沒有整列露出來')
+  }
+  return { problems, cut }
+}, { component, wide })
+
+/** 元件和圖示的名稱比面板晚到。第一次選取時，從選到、出現等待提示到名稱到齊，下面的內容一次都不能移，標題區每一刻都要對齊。
+ * 只有選到的不是元件時例外：名稱到齊才知道沒有「元件」可寫，那一列收掉，下面往上移那一列的高度，只移一次。之後改選 next
+ * 再選回來，那一列一刻都不能出現，下面也不能動。rows 是名稱到齊後「元件」「圖示來源」的值，寫開頭的字。 */
+const FIELD_STORY = 'design-system-components-combobox-展示--remote-search-hint'
+const LATE_NAMES = [
+  // 位置和舊名都長，名稱到了不能多折一行。
+  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'], early: true },
+  { side: 'bottom', story: 'design-system-components-button-展示--icon-only', pick: 'svg.lucide-trash', title: '圖示', rows: ['Button 內', 'lucide-react舊名'], compare: 'button' },
+  // 設計系統自己畫的圖示不在套件裡，這一列一開始就在，名稱到了才寫明。
+  { side: 'bottom', story: 'design-system-components-alert-展示--fixed', pick: 'svg', title: '圖示', rows: ['Status', '不在 lucide-react 裡'] },
+  // 星星只填色，沒有描邊。
+  { story: 'design-system-components-rating-展示--read-only-product-rating', pick: 'svg.lucide-star', title: '圖示', rows: ['Rating 內', 'lucide-react'] },
+  // 圖示不在任何元件裡。只收「元件」那一列，「圖示來源」照樣在。
+  { story: 'design-system-patterns-item-anatomy--inspector', pick: 'svg.lucide-mail', title: '圖示', rows: ['lucide-react'] },
+  // 前兩個子層並排剛好放得下，補上元件名稱就放不下。名稱到了不能多折一行。
+  { story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'] },
+  // early:名稱還沒到就先展開階層。名稱到了放不下，標籤仍不能斷開，下面也不能動。
+  { width: 320, story: FIELD_STORY, pick: '[data-field-mode]', title: '欄位', rows: ['Combobox'], early: true },
+  // 不是元件的圖層。
+  { story: FIELD_STORY, pick: 'div:has(> div > [data-field-mode])', at: { x: 40, y: 4 }, title: '容器', rows: [], next: '[data-field-mode]' },
+  // 子層的名稱和元件名都很長，一張小卡放不下。
+  { story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: 'div:has(> [data-probe="menu"])', at: { x: 10, y: 8 }, deep: true, title: '文字', rows: [], next: '[data-probe="menu"]' },
+  // 旁邊有元件，也有容器。量距離時只換第一列。
+  { story: 'design-system-components-button-展示--icon-only', pick: 'button', title: '按鈕', rows: ['Button'], compare: 'button' },
+  // 面板很窄。舊名放不下只能截短，不能多折一行。四個方向的距離折成兩行，量距離時只寫一行，那一列的高度也不能變。
+  { width: 280, story: 'design-system-patterns-item-anatomy--inline-action-open-triggers', pick: '[data-probe="menu"] svg', title: '圖示', rows: ['ItemInlineActionButton 內', 'lucide-react舊名'], compare: 'button' },
+  // 四個子層都有名稱。點兩顆頭像中間的空白，選到整排。
+  { side: 'bottom', story: 'design-system-components-avatar-展示--modes', pick: 'div:has(> :nth-child(4):last-child)', at: { x: 56, y: 30 }, title: '水平排列', rows: [], next: 'div:has(> :nth-child(4):last-child) > :last-child' },
+  // 格子本身屬於表格。按住 Ctrl 點到裡面的字，分不清是誰畫的，跟不是元件的一樣沒有那一列。
+  { story: TABLE_STORY, pick: '[role="cell"]', at: { x: 4, y: 4 }, title: '儲存格', rows: ['DataTable 內'] },
+  { story: TABLE_STORY, pick: '[role="cell"] span.text-fg-muted:not([data-ds-component])', deep: true, title: '文字', rows: [], next: '[role="cell"]' },
+  // 階層很多，清單自己捲動。面板很窄時，字也不能疊到下一列。
+  { width: 280, story: TABLE_STORY, pick: '[role="cell"]', at: { x: 4, y: 4 }, title: '儲存格', rows: ['DataTable 內'], early: true },
+]
+/** 標題區的規則，面板在右側和下方都一樣。第一行只有標題，最右邊是「父層」「階層」。往下每一列都是標籤和值：標籤對著值的第一行，
+ * 值從同一條線開始，列和列之間是面板原有的那種線。整個元素的尺寸在下面第一個段落標題的最右邊。
+ * 整個面板只列有話說的列。沒有值的不出現，不寫「無」「—」，也不留白。
+ * 子層和同層的小卡放不下時，名稱和元件名都要看得懂：名稱至少留六個字寬，再窄就不比元件名短。 */
+const readHeader = (page, width) => page.evaluate((width) => {
+  const root = document.querySelector('.ds-devmode-root'), panel = root.getBoundingClientRect()
+  const all = (selector) => [...root.querySelectorAll(selector)]
+  const rect = (el) => el.getBoundingClientRect()
+  const middle = (el) => (rect(el).top + rect(el).bottom) / 2
+  const line = (el, side) => {
+    const style = getComputedStyle(el), { left, width } = rect(el)
+    return [style[`border${side}Width`], style[`border${side}Style`], style[`border${side}Color`], Math.round(left - panel.left), Math.round(root.clientWidth - width)].join(' ')
+  }
+  const title = root.querySelector('.path strong'), path = rect(title.parentElement), buttons = all('.path button')
+  const rows = all('.layers > .fact, [data-ds-spacing] > .fact'), head = root.querySelector('section .head'), size = head.querySelector('.dims')
+  const lines = [line(root.querySelector('.bar'), 'Bottom'), ...rows.map((row) => row.previousElementSibling ? line(row, 'Top') : line(row.parentElement.previousElementSibling, 'Bottom')), line(rows.at(-1).parentElement, 'Bottom')]
+  // 面板在下方時，下面分成三欄，另外兩欄有自己的起點。
+  const values = [...all('.fact > :last-child'), ...(panel.width < 850 ? all('.val') : [])].map((value) => rect(value).left)
+  // 面板拉窄後，標題可以截短。280 px 時放不下的舊名，和自己佔一列的元件名稱也可以。
+  const cut = all('.dims, .fact > div:not(.part-list) ' + (width < 320 ? ':not(.note, :only-child)' : '*') + (width ? '' : ', .path strong')).filter((el) => el.scrollWidth > el.clientWidth + 1 || rect(el).right > path.right + 0.6)
+  return {
+    start: (values[0] - panel.left).toFixed(1),
+    size: size?.textContent,
+    problems: [
+      ...(buttons.length ? [['「階層」離第一行的右緣', path.right - rect(buttons.at(-1)).right, 0]] : []),
+      ...buttons.map((button) => ['「父層」「階層」和標題的中線相差', middle(button) - middle(title), 0]),
+      ...rows.map((row) => {
+        const [label, value] = row.children
+        return [`「${label.textContent}」和值的第一行，中線相差`, middle(label.firstElementChild ?? label) - middle(value.firstElementChild ?? value), 0]
+      }),
+      ...rows.map((row) => [`「${row.firstElementChild.textContent}」和標題的左緣相差`, rect(row.firstElementChild).left - path.left, 0]),
+      ...values.map((left) => ['每一列的值，左緣相差', left - values[0], 0]),
+      ...(size ? [['尺寸離段落標題的右緣', rect(head).right - rect(size).right, 0]] : []),
+    ].filter(([, now, want]) => Math.abs(now - want) > 0.6).map(([what, now, want]) => `${what} ${now.toFixed(1)} px，應該是 ${want} px`)
+      .concat(new Set(lines).size > 1 ? [`列和列之間的線和工具列下方的不一樣：${lines.join('、')}`] : [])
+      .concat(cut.map((el) => `「${el.textContent}」被截短`))
+      .concat(all('.part-list svg + span').filter((name) => name.scrollWidth > name.clientWidth && rect(name).width + 0.6 < Math.min(6 * parseFloat(getComputedStyle(name).fontSize), rect(name.nextElementSibling).width)).map((name) => `小卡「${name.textContent}」只剩 ${rect(name).width.toFixed(1)} px，看不懂；旁邊的「${name.nextElementSibling.textContent}」有 ${rect(name.nextElementSibling).width.toFixed(1)} px`))
+      .concat(all('.fact').filter((row) => /^[無—-]?$/.test(row.lastElementChild.textContent.trim())).map((row) => `「${row.firstElementChild.textContent}」沒有值，還佔一列寫「${row.lastElementChild.textContent}」`)),
+  }
+}, width)
+/** 選取框到旁邊的距離，每一列長什麼樣子。量兩個元件時，第一列換成「兩者距離」，只有字不一樣。 */
+const spacingRows = (panel) => panel.locator('[data-ds-spacing] > .fact').evaluateAll((rows) => rows.map((row) => [row, row.firstElementChild, row.lastElementChild].map((el, i) => {
+  const { color, fontWeight, backgroundColor, borderRadius } = getComputedStyle(el), { left, top, height } = el.getBoundingClientRect()
+  return `${['整列', '標籤', '數值'][i]}：左 ${left.toFixed(1)}、上 ${top.toFixed(1)}${i < 2 ? `、高 ${height.toFixed(1)}` : ''}、${color}、粗細 ${fontWeight}、底色 ${backgroundColor}、圓角 ${borderRadius}`
+}).join('；')))
+async function checkLateNames(origin) {
+  const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查晚到的名稱。' })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const wrong = [], starts = {}
+    let cutNames = 0, font
+    for (const { side = 'right', width, story, pick, at, deep, title, rows, next, compare, early } of LATE_NAMES) {
+      if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
+      await page.goto(`${origin}/?path=/story/${encodeURIComponent(story)}&panel=${side}`)
+      if (width) await page.addStyleTag({ content: `.ds-devmode-root {width:${width}px !important}` })
+      const preview = page.frameLocator('#storybook-preview-iframe').locator('#storybook-root'), layer = preview.locator(pick).first()
+      await instrumentStep(`「${story}」沒有「${pick}」`, layer.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      const box = await layer.evaluate((el) => { const { width, height } = el.getBoundingClientRect(); return [width, height].map((n) => Number(n.toFixed(2))).join(' × ') })
+      let release
+      const gate = new Promise((resolve) => (release = resolve))
+      const files = /\/assets\/.*\.js/
+      await page.route(files, (route) => gate.then(() => route.continue()))
+      await page.locator(DEVMODE_TOGGLE).click()
+      const panel = page.locator('.ds-devmode-root'), heading = panel.locator('.path strong')
+      const select = async () => {
+        await (title === '圖示' ? layer.dblclick() : layer.click({ position: at, modifiers: deep ? ['ControlOrMeta'] : [] }))
+        await instrumentStep(`「${story}」沒有選到「${title}」`, heading.filter({ hasText: new RegExp('^' + title) }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      }
+      await select()
+      // 放不放得下、斷不斷行，看的是中文字寬。面板裡的中文不是中文字型畫的，量到的不算數。
+      if (!font) {
+        font = await probeCjkFont(page, { within: '.ds-devmode-root' })
+        if (!font.ok) throw new InstrumentStepError(describeCjkFont(font))
+        console.log(`  ${describeCjkFont(font)}`)
+      }
+      // 每次畫面更新都看一次，移過去又移回來也算。only 是只看選到哪一層的時候。
+      await page.evaluate(() => {
+        const seen = (window.tops = {})
+        const look = () => {
+          if (!window.only || document.querySelector('.ds-devmode-root .path strong')?.textContent === window.only) for (const part of ['.parts', '[data-ds-spacing]', '.grid']) {
+            const top = document.querySelector(`.ds-devmode-root ${part}`)?.getBoundingClientRect().top.toFixed(1)
+            if (top && seen[part]?.at(-1) !== top) (seen[part] ??= []).push(top)
+          }
+          requestAnimationFrame(look)
+        }
+        look()
+      })
+      const place = `面板在${side === 'right' ? '右側' : '下方'}${width ? ` ${width} px` : ''}`, where = `${place}，「${story}」`
+      const layout = async (when) => {
+        const { problems, start, size } = await readHeader(page, width)
+        ;(starts[place] ??= new Set()).add(start)
+        for (const problem of new Set(problems)) wrong.push(`${where}${when}${problem}`)
+        if (size !== `整個元素的尺寸 ${box} px`) wrong.push(`${where}${when}第一個段落標題右邊是「${size ?? ''}」，應該是「整個元素的尺寸 ${box} px」`)
+      }
+      const forget = (only) => page.evaluate((only) => { window.only = only; for (const part in window.tops) delete window.tops[part] }, only)
+      // gone 是「元件」那一列的高度。那一列收掉時，下面往上移這麼多，只移一次。
+      const steady = async (what, gone = 0) => {
+        const tops = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(window.tops)))))
+        if (!tops['.grid']) throw new InstrumentStepError(`「${story}」的面板沒有內容可以量`)
+        for (const all of Object.values(tops)) {
+          if (all.length !== (gone ? 2 : 1) || (gone && Math.abs(all[0] - all[1] - gone) > 0.3)) wrong.push(`${where}${what}，下面的內容移到 ${all.join(' → ')} px${gone ? `，應該只往上移「元件」那一列的 ${gone.toFixed(1)} px` : ''}`)
+        }
+      }
+      const facts = panel.locator('.layers > .fact:not(.parts)')
+      const written = async (when) => {
+        const said = await facts.evaluateAll((all) => all.map((row) => [...row.children].map((el) => el.textContent)))
+        const want = rows.map((text, i) => [title === '圖示' && i === rows.length - 1 ? '圖示來源' : '元件', text])
+        if (said.length !== want.length || want.some(([label, text], i) => said[i][0] !== label || !said[i][1].startsWith(text))) wrong.push(`${where}${when}寫「${said.map((row) => row.join(' ')).join('」「')}」，應該是「${want.map((row) => row.join(' ')).join('」「')}」`)
+      }
+      const note = panel.locator('.layers [role="status"]')
+      await addonStep(`「${story}」選到「${title}」後沒有說明名稱還在載入`, note.filter({ hasText: '正在載入設計系統元件名稱…' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+      // 每一列各自計時，字不一定同時出現。值還空著時沒有第一行可以比。
+      await addonStep(`「${story}」等名稱時有一列一直空著`, panel.locator('.layers > .fact > :empty').first().waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+      await layout('等名稱時')
+      const unfold = panel.getByRole('button', { name: /^階層/ }), trail = panel.locator('.trail')
+      const fold = async (open) => {
+        await unfold.press('Enter')
+        await addonStep(`「${story}」按 Enter 沒有${open ? '展開' : '收起'}階層`, trail.waitFor({ state: open ? 'visible' : 'detached', timeout: STEP_TIMEOUT_MS }))
+      }
+      if (early) {
+        await fold(true)
+        await forget()
+      }
+      const named = title === '圖示' ? rows.length > 1 : rows.length > 0
+      const gone = named ? 0 : await facts.first().evaluate((row) => row.getBoundingClientRect().height)
+      release()
+      await addonStep(`「${story}」的名稱到齊後仍說明正在載入`, note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+      await written('名稱到齊後')
+      await steady(early ? '名稱還沒到就展開階層，名稱到齊時' : '等名稱到齊時', gone)
+      if (early) {
+        const { problems, cut } = await readTrail(trail, rows[0], !width)
+        for (const problem of problems) wrong.push(`${where}階層${problem}`)
+        cutNames += cut
+        await fold(false)
+      }
+      await layout('名稱到齊後')
+      if (next) {
+        const back = await heading.textContent()
+        await preview.locator(next).first().click()
+        await addonStep(`「${story}」改選「${next}」後沒有寫是哪個元件`, facts.filter({ hasText: '元件' }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await forget(back)
+        await select()
+        await written('名稱到齊後選回來')
+        await steady('名稱到齊後選回來')
+        await forget()
+      }
+      if (compare) {
+        const alone = await spacingRows(panel), distance = panel.getByText('兩者距離', { exact: true })
+        await preview.locator(compare).last().hover()
+        await addonStep(`「${story}」移到另一個元件後沒有寫出兩者的距離`, distance.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        const both = await spacingRows(panel)
+        if (both.join('\n') !== alone.join('\n')) wrong.push(`${where}量兩個元件時，距離那幾列和平常長得不一樣。\n平常：\n${alone.join('\n')}\n量距離：\n${both.join('\n')}\n`)
+        await layout('和另一個元件比較時')
+        await steady('和另一個元件比較時')
+        await layer.hover()
+        await addonStep(`「${story}」移回來後仍寫著和另一個元件的距離`, distance.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS }))
+      }
+      const drop = () => panel.locator('.parts').evaluate((el) => (el.getBoundingClientRect().top - el.closest('.layers').getBoundingClientRect().top).toFixed(1))
+      if (title === '圖示') {
+        // 圖示是一個整體。內部線條只在 DOM 模式列出，那裡看的是頁面怎麼組成。
+        const lines = panel.locator('.part-list button')
+        if (await lines.count()) wrong.push(`${where}列出了圖示裡的線條`)
+        await panel.getByRole('button', { name: 'DOM', exact: true }).click()
+        await addonStep(`「${story}」切到 DOM 後沒有列出圖示裡的線條`, lines.first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await layout('切到 DOM 後')
+        // 階層從按鈕下方展開。收起、換選再回來，線條清單仍在原處。
+        const before = await drop()
+        await panel.getByRole('button', { name: /^階層/ }).press('Enter')
+        await addonStep(`「${story}」按 Enter 沒有展開階層`, panel.locator('.title-block .trail').waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await page.keyboard.press('Escape')
+        if (side === 'bottom') {
+          for (const [key, wanted] of [['ArrowUp', false], ['ArrowDown', true]]) {
+            await page.keyboard.press(key)
+            await addonStep(`「${story}」按 ${key} 沒有換到${wanted ? '圖示' : '上層'}`, heading.filter({ [wanted ? 'hasText' : 'hasNotText']: /^<svg>/ }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+          }
+        }
+        const after = await drop()
+        if (after !== before) wrong.push(`${where}收起階層、換選再回來，線條清單離面板上緣從 ${before} 變成 ${after} px`)
+        // 線條自己的列也要有話說。只填色的線條沒有描邊寬度，那一列就不出現。
+        for (let tag; /^<(svg|g)>/.test((tag = await heading.textContent())); ) {
+          await lines.first().click()
+          await addonStep(`「${story}」點 ${tag} 的子層沒有換過去`, heading.filter({ hasNotText: tag }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+        }
+        for (const problem of new Set((await readHeader(page, width)).problems)) wrong.push(`${where}選到線條後${problem}`)
+      } else if (title === '欄位') {
+        // 標題放不下會截短。展開階層看得到全名，鍵盤也到得了。
+        await panel.getByRole('button', { name: /^階層/ }).press('Enter')
+        const row = panel.locator('.trail [aria-current]')
+        await addonStep(`「${story}」按 Enter 沒有展開階層`, row.waitFor({ timeout: STEP_TIMEOUT_MS }))
+        const cut = await row.locator(':scope > *').evaluateAll((all) => all.filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
+        if (cut.length) wrong.push(`${where}階層裡的「${cut.join('」「')}」被截短`)
+        // Code 沒有盒模型，尺寸仍在同一個位置。
+        await panel.getByRole('button', { name: 'Code', exact: true }).click()
+        await addonStep(`「${story}」切到 Code 後沒有 CSS`, panel.locator('pre').first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+        await layout('切到 Code 後')
+        await panel.getByRole('button', { name: 'List', exact: true }).click()
+      }
+      await page.unroute(files)
+    }
+    for (const [place, all] of Object.entries(starts)) if (all.size > 1) wrong.push(`${place}換選時，值的左緣會左右移：${[...all].join('、')} px`)
+    if (wrong.length) throw new AddonStepError(wrong.join('；'))
+    if (!cutNames) throw new InstrumentStepError('階層裡沒有放不下的名稱，量不出每一列是不是一行')
+  } finally {
+    await browser.close()
+  }
+}
+
 const results = []
 for (const t of tests) {
   console.log(`\n=== ${t.name}: ${t.desc} ===`)
@@ -315,10 +1041,21 @@ for (const t of tests) {
   }
 }
 
+console.log(`\n=== 流程畫布:${FLOW_STORY} ===`)
+if (!staticServer) console.log('  未執行:取景要寫進建置副本,外部指定的 Storybook 量不到。請改用靜態建置(--static=<dir>)。')
+else {
+  try {
+    results.push(...await runFlowCases())
+  } catch (error) {
+    console.error(`  ✗ ${error?.message ?? error}`)
+    results.push({ t: { name: '流程取景', storyId: FLOW_STORY }, ok: false, kind: error instanceof AddonStepError ? 'addon' : 'instrument', reason: firstLine(error) })
+  }
+}
+
 const instrument = results.filter((r) => !r.ok && r.kind === 'instrument')
 const addon = results.filter((r) => !r.ok && r.kind === 'addon')
 const passed = results.filter((r) => r.ok)
-console.log(`\n=== ${passed.length}/${tests.length} 個案例產出截圖(${passed.reduce((n, r) => n + r.shots.length, 0)} 張,${OUT_DIR}/)===`)
+console.log(`\n=== ${passed.length}/${results.length} 個案例通過(${passed.reduce((n, r) => n + r.shots.length, 0)} 張,${OUT_DIR}/)===`)
 if (addon.length > 0) {
   console.error(`✗ ${addon.length} 個案例是 DS Devmode addon 自己沒有反應(產品失敗):`)
   for (const r of addon) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
@@ -328,4 +1065,4 @@ if (instrument.length > 0) {
   for (const r of instrument) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
 }
 if (staticServer) await staticServer.stop()
-process.exit(passed.length === tests.length ? 0 : 1)
+process.exit(passed.length === results.length ? 0 : 1)

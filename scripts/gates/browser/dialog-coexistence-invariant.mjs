@@ -1,12 +1,17 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「會在窄畫布變成浮層的 `AgentPanelDock` 也適用。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「必須在文件頁預先開啟的既有範例，用 `parameters.docs.story = openOverlayDocsStory(高度)` 隔離。」
+// @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 story 「置中版面改用 `parameters: openOverlayParameters(高度)`。」
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」 sha:b8e5c55a43a6
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215)」 sha:b8e5c55a43a6
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」 sha:0f8eb31ba829
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者看的 story 一律按了才開(不寫 `defaultOpen`、`open={true}`、`useState(true)` 餵 `open`」 sha:cf46424c612a
- * @implements-reviewed 2026-12-15: 「預設開啟的模態浮層」段的「閘」那一行加了「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」(0.1.0-beta.167 S1,出貨文件標 DS repo 專用);按了才開的規則沒改,本檔判定不用改
- * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「靜態掃全部 `*.stories.tsx`(模態浮層 + 預設開啟 + 非 test-only 卻缺 `openOverlayDocsStory(` / `openOverlayParameters(` / `inline: false` → 紅;追進 story 用到的同檔 module 層元件;AppShell 裡 `AgentPanelDock defaultOpen` 算預設開啟)+ 瀏覽器量 Dialog docs 頁 `[role=dialog]` 可見數必 0、每個隔離 iframe ≥ 600px 寬、canvas OpenSnapshot 仍開著;AppShell / AgentPanel 展示 docs 頁在 1440 與 1180 視窗頂層 `[inert]` = 0、焦點不在 story 裡。」 sha:cf46424c612a
- * @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:「閘」那一行加「(DS repo 專用;使用端沒有這支閘,照本段規則自查 story)」後整句算改到;句子後半寫的就是本檔 D 靜態(docsIsolationViolations,selftest 對照組)與 D-browser(可見 dialog 0、iframe ≥ 600px、OpenSnapshot、1440 / 1180 的 inert 與焦點)量的東西,補宣告;判定沒改
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「有自己 URL 的內容開著時,指定的常駐區域(代理面板、評論側欄)要**仍然可用**;它對宿主其餘部分仍然是 modal。」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#動畫 「**Canonical = 從中心淡入 + 輕微縮放,不位移**」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「已從文件頁排除的測試範例免設。」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「讀者操作後才開啟模態浮層。」
+ * @implements packages/design-system/ds-canonical/rules/story-rules.md#預設開啟的模態浮層 「檢查初始開啟與隔離設定，並實測文件頁的遮罩、焦點和可操作範圍。」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Dialog / Sheet / Popover 互動(per user Q7 — 不是 AppShell scope) 「**置中範圍 = 並存定位框**」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「平台 App Bar 在 AppShell 外(左側)時一起蓋住、點它同樣關閉面板」
+ * @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#1. AgentPanel(容器) 「滑鼠與觸控點 App Bar 上的遮罩都只關面板」
  * Dialog 契約閘(2026-09-08 並存 + 2026-09-09 進場第一幀 / docs 隔離)
  *
  * ── A/B/G 並存契約(2026-09-08)──
@@ -70,8 +75,9 @@
  *  AS1「並排時對話框上沒有任何遮罩」、層級 30 < 40 < 42 < 45;AS9 並存對話框 + AI agent 浮層開著,滑鼠點 / 觸控 tap 被代理遮罩蓋住的 App Bar
  *  → 只收 AI agent、對話框留著。對照組:代理遮罩改回 z-30 → 蓋住對話框紅;宿主那段 inert / 換成未登記複本 → AS9 紅。
  *
- * 用法:node scripts/gates/browser/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest]
+ * 用法:node scripts/gates/browser/dialog-coexistence-invariant.mjs [--static <storybook-static dir>] [--selftest | --with-selftest]
  *   --selftest 只跑對照組(靜態 fixture 必紅 + 瀏覽器注入 slide 必紅),不跑正式斷言。
+ *   --with-selftest 一次跑完兩者(CI 用這個):瀏覽器的對照組兩種跑法本來就都會做,分兩次跑只是把同樣的畫面再開一遍。
  *
  * ── 開 story(2026-09-25 起)──
  * 每一次開 story 都走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -87,16 +93,19 @@
 import { existsSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_SOURCE } from '../../lib/dialog-coexistence-fixture.mjs'
 import { PNG } from 'pngjs'
 import { maskClipGeometry, maskPaintViolations } from '../../lib/clip-path-shape.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
 const STATIC = argValue('--static') ?? join(process.cwd(), 'storybook-static')
-const SELFTEST = process.argv.includes('--selftest')
+const BOTH = process.argv.includes('--with-selftest')
+const SELFTEST = BOTH || process.argv.includes('--selftest')
+const CHECK = BOTH || !SELFTEST
 
 const out = []; let fail = 0
 const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
@@ -120,17 +129,15 @@ function walk(dir, pred, acc = []) {
 const CENTER_TRANSLATE = /(?:^|[\s"'`])-translate-[xy]-1\/2\b|translate-[xy]-\[-50%\]/
 const CENTER_SLIDE = /slide-(?:in-from|out-to)-(?:left|right|top|bottom)-(?:1\/2|\[\d+(?:\.\d+)?%\])/
 // 只看 code,不看註解:記錄這個陷阱的註解(dialog.tsx 檔內就有一段)不該把閘弄紅。
-export function stripComments(src) {
-  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1')
-}
-export function centerSlideConflict(src) {
-  const code = stripComments(src)
+export function centerSlideConflict(src, path) {
+  if (!CENTER_SLIDE.test(src)) return false // 連註解裡都沒有,不必判讀註解
+  const code = maskComments(src, { path })
   return CENTER_TRANSLATE.test(code) && CENTER_SLIDE.test(code)
 }
 function staticMotionScan() {
   const roots = ['packages/design-system/src', 'apps', 'src'].map((r) => join(REPO, r)).filter(existsSync)
   const files = roots.flatMap((r) => walk(r, (n) => /\.(tsx?|css)$/.test(n)))
-  const bad = files.filter((f) => centerSlideConflict(readFileSync(f, 'utf8'))).map((f) => relative(REPO, f))
+  const bad = files.filter((f) => centerSlideConflict(readFileSync(f, 'utf8'), f)).map((f) => relative(REPO, f))
   ck(`S 靜態:置中 translate 與置中 slide class 不得同檔同用(掃 ${files.length} 檔)`, bad.length === 0, bad.join(', '))
 }
 
@@ -146,6 +153,8 @@ const MODAL_OPEN_PROP = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?(?:${openAttr('d
 // 沒傳 = 關著。AppShell 裡的 AgentPanelDock 同一個寫法,另一張表(AGENT_OPEN_IN_SHELL 只在有 AppShell 時算)
 const FORWARD_MODAL = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?\\bdefaultOpen=\\{\\s*(\\w+)\\s*\\}|<AgentPanelHeader\\b[^>]*?\\bdefaultHistoryOpen=\\{\\s*(\\w+)\\s*\\}`, 'gs')
 const FORWARD_AGENT = /<AgentPanelDock\b[^>]*?\bdefaultOpen=\{\s*(\w+)\s*\}/gs
+// 開關狀態由外面給的模態:`<Dialog open={x}>`(x = 這個元件自己收的 prop);開不開看給它的那個 useState
+const FORWARD_OPEN = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?\\bopen=\\{\\s*(\\w+)\\s*\\}`, 'gs')
 // module 層元件(`function X(` / `const X = (` / `const X: … = (`,X 大寫開頭)→ 原始碼片段(到下一個 module 層宣告為止)
 export function moduleComponents(src) {
   const decl = /^(?:export\s+)?(?:function\s+([A-Z]\w*)\s*\(|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:React\.forwardRef|\())/gm
@@ -210,16 +219,22 @@ export function docsOpenStories(src) {
   const components = moduleComponents(src)
   const fwd = forwardingComponents(components)
   const fwdAgent = forwardingComponents(components, FORWARD_AGENT)
+  const fwdOpen = forwardingComponents(components, FORWARD_OPEN)
   for (const block of storyBlocks(src)) {
     // 判開不開:story 自己 + 它用到的同檔 module 層元件;判有沒有帶隔離參數:只看 story 自己(參數只能寫在 story 上)
-    const b = { name: block.name, body: expandedBody(block.body, components) }
+    const used = new Set()
+    const b = { name: block.name, body: expandedBody(block.body, components, used) }
     const agentOverlay = AGENT_OPEN_IN_SHELL(b.body, fwdAgent)
     if (!MODAL_TAG.test(b.body) && !agentOverlay) continue
     // useState(true) 只認「餵給 open 的那個 state」:`const [open, setOpen] = useState(true)` + `<Modal open={open}`;
     // 同一 story 裡別的 useState(true)(如 showFilmstrip)不算(FileViewer anatomy Inspector 曾誤報)。
-    const openStateTrue = /\[\s*open\s*,[^\]]*\]\s*=\s*(?:React\.)?useState(?:<[^>]*>)?\(\s*true\s*\)/.test(b.body)
-    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body) || passesOpen(b.body, fwd)
-      || (openStateTrue && /<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\bopen=\{open\}/s.test(b.body))
+    // 逐個元件看:那個 state 要在同一個元件裡餵給模態,或傳給會餵給模態的元件。併在一起看會把 A 元件的 useState(true)
+    // 跟 B 元件的 `<Dialog open={open}>`(自己的 state,關著)湊成一對(2026-12-25 Header 總覽誤報)
+    const openStateTrue = [block.body, ...[...used].map((name) => components.get(name))].some((scope) =>
+      /\[\s*open\s*,[^\]]*\]\s*=\s*(?:React\.)?useState(?:<[^>]*>)?\(\s*true\s*\)/.test(scope)
+      && (/<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\bopen=\{open\}/s.test(scope)
+        || [...fwdOpen].some(([name, props]) => [...props].some((p) => new RegExp(`<${name}\\b[^>]*?\\b${p}=\\{\\s*open\\s*\\}`, 's').test(scope)))))
+    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body) || passesOpen(b.body, fwd) || openStateTrue
     if (!opensByDefault) continue
     const testOnly = /tags:\s*\[[^\]]*'test-only'/.test(block.body)
     const isolated = /openOverlay(?:DocsStory|Parameters)\(/.test(block.body) || /inline:\s*false/.test(block.body)
@@ -265,6 +280,7 @@ function staticSelftest() {
   ck('selftest S:v3 置中 + slide-1/2 組合必被抓到', centerSlideConflict(v3))
   ck('selftest S:輕量浮層 slide-*-2 不得誤報', !centerSlideConflict(light))
   ck('selftest S:只有置中沒有 slide 不得誤報', !centerSlideConflict(centeredOnly))
+  ck('selftest S:字串裡有註解記號(image/*),那組 class 寫在它後面照抓', centerSlideConflict(`const accept = 'image/*'\nconst c = '${v3}'\n/* 說明 */`))
   ck('selftest S:註解裡提到那組 class 不得誤報(只看 code)', !centerSlideConflict(`${centeredOnly}\n// 舊的 slide-in-from-left-1/2 slide-in-from-top-[48%] 已拿掉\n/* slide-out-to-left-1/2 */`))
   // 對照組 2:預設開啟的 Dialog story 缺參數必紅;帶參數 / test-only / 關著的不得誤報
   const mk = (extra, tag = 'Dialog defaultOpen') => `export const X = {\n  name: 'x',\n${extra}\n  render: () => (<${tag}><DialogContent /></Dialog>),\n}\n`
@@ -301,11 +317,21 @@ function staticSelftest() {
     const shell = (call) => `function Dock({ defaultOpen = false }) {\n  return <AgentPanelDock defaultOpen={defaultOpen}>{() => <AgentPanel />}</AgentPanelDock>\n}\nexport const V = {\n  render: () => <AppShell agent={${call}}><main /></AppShell>,\n}\n`
     return docsIsolationViolations(shell('<Dock />')).length === 0 && docsIsolationViolations(shell('<Dock defaultOpen />')).length === 1
   })())
+  {
+    const panel = `function Closable({ children }) {\n  const [open, setOpen] = React.useState(true)\n  return open ? children : null\n}\n\n`
+    const dialog = (init) => `function Edit() {\n  const [open, setOpen] = React.useState(${init})\n  return <Dialog open={open} onOpenChange={setOpen}><DialogContent /></Dialog>\n}\n\n`
+    const story = `export const O = () => <><Closable>說明</Closable><Edit /></>\n`
+    ck('selftest D:別的元件的 useState(true) 不跟關著的 Dialog 湊成一對', docsIsolationViolations(panel + dialog('false') + story).length === 0)
+    ck('selftest D:Dialog 自己那個元件的 useState(true) 必紅', docsIsolationViolations(panel + dialog('true') + story).length === 1)
+    const given = `function Edit({ shown, onChange }) {\n  return <Dialog open={shown} onOpenChange={onChange}><DialogContent /></Dialog>\n}\n\n`
+    const host = (init) => `export const O = {\n  render: () => { const [open, setOpen] = React.useState(${init}); return <Edit shown={open} onChange={setOpen} /> },\n}\n`
+    ck('selftest D:story 的 useState 傳進包著 Dialog 的元件:true 必紅、false 不得誤報', docsIsolationViolations(given + host('true')).length === 1 && docsIsolationViolations(given + host('false')).length === 0)
+  }
   ck('selftest D:別的 useState(true) + open 初始 false 不得誤報', docsIsolationViolations(`export const Z = {\n  render: () => { const [showFilmstrip, setShow] = React.useState(true); const [open, setOpen] = React.useState(false); return <FileViewer open={open} onOpenChange={setOpen} /> },\n}\n`).length === 0)
 }
 
 if (SELFTEST) staticSelftest()
-else { staticMotionScan(); staticDocsScan() }
+if (CHECK) { staticMotionScan(); staticDocsScan() }
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 瀏覽器段
@@ -323,7 +349,7 @@ const story = (id, mode = 'story') => `${sv.origin}/iframe.html?id=` + encodeURI
 // 並存夾具(B 並存路徑 / G 幾何):2026-11 起不是 story(user 2026-09-11「Dialog的並存範例給我刪掉」,登記簿 A33),
 // 由 lib/dialog-coexistence-fixture.mjs 從原始碼打包、配同一份建置的 CSS 開(夾具 = scripts/test-fixtures/dialog-coexistence/fixture.tsx)
 let fx = null
-if (!SELFTEST) try {
+if (CHECK) try {
   fx = await startDialogCoexistenceFixture(sv.servedRoot)
 } catch (error) {
   if (!(error instanceof FixtureInstrumentError)) throw error
@@ -334,6 +360,7 @@ if (!SELFTEST) try {
 
 const browser = await launchBrowser()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 // AS9 觸控 tap 用 CDP 直接派 touch 事件(pointerType=touch、合成 click),不開 hasTouch —— hasTouch 會改 pointer 媒體查詢,影響整支閘的其他量測
 const cdp = await page.context().newCDPSession(page)
 
@@ -367,7 +394,7 @@ const probe = (sel) => page.evaluate((s) => {
   return { focused, typed, inert: !!el.closest('[inert]'), ariaHidden: !!el.closest('[aria-hidden="true"]') }
 }, sel)
 
-if (!SELFTEST) {
+if (CHECK) {
   // ── (B) 並存路徑 ────────────────────────────────────────────────────────
   // 等 story 真的渲染(共享 runner 上固定 900ms 不夠:a646b6c2 讀回「找不到 #coexist-aside-input」;本機與前幾次 CI 都過)——
   // 等被量的元素本身;對話框開啟後 inertOutside 套上 inert 的那次重畫由靜止判定涵蓋(原本另睡 600ms)
@@ -478,7 +505,7 @@ if (!SELFTEST) {
     ck('D docs 頁頂層文件沒有可見的 dialog(修前 4 個)', d.rendered && d.dialogs === 0, `dialogs=${d.dialogs} fixedOpen=${d.fixedOpen} rendered=${d.rendered}`)
     // 期望的 iframe 數照 Dialog 展示原始碼算(預設開著、非 test-only、帶隔離參數的 story 數):2026-10-28 D2 甲(user「不要給我一進頁就開著」)
     // 之後展示全部改成按了才開 → 0 則、0 個 iframe 才對;原本寫死「≥ 1」等於把「Dialog docs 一定有預設開著的 story」當成要保證的性質(M37)。
-    // 隔離機制本身仍由下方 AppShell / AgentPanel 展示 docs(預設開著 AI agent,≥ 2 / ≥ 1 個 iframe)與上一條「頂層 0 個 dialog」把關。
+    // 隔離機制本身仍由下方 AppShell 展示 docs(預設開著 AI agent,≥ 2 個 iframe)與上一條「頂層 0 個 dialog」把關。
     const expectIframes = docsIsolatedCount(readFileSync(join(REPO, 'packages/design-system/src/components/Dialog/dialog.stories.tsx'), 'utf8'))
     ck(`D docs 頁預設開啟的 story 都用 iframe 隔離(原始碼算出 ${expectIframes} 則;不是沒渲染)`, d.iframes === expectIframes, `iframes=${d.iframes} expected=${expectIframes}`)
     // meta layout:'centered' 會把隔離的 iframe 縮成內建 300px(對話框被擠到 204px);openOverlayParameters 用 padded 撐滿
@@ -495,7 +522,7 @@ if (!SELFTEST) {
   // 兩個寬度:1440 = 常見桌機;1180 = 1440 螢幕扣掉 Storybook 側欄(docs 欄更窄)。
   for (const width of [1440, 1180]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const [label, id, minIframes] of [['AppShell 展示', 'design-system-components-appshell-展示--docs', 2], ['AgentPanel 展示', 'design-system-components-agentpanel-展示--docs', 1]]) {
+    for (const [label, id, minIframes] of [['AppShell 展示', 'design-system-components-appshell-展示--docs', 2], ['AgentPanel 展示', 'design-system-components-agentpanel-展示--docs', 0]]) {
       const { probe: d } = await open(story(id, 'docs'), {
         storybook: false,
         waitFor: () => {
@@ -521,7 +548,8 @@ if (!SELFTEST) {
       ck(`D ${label} docs(${width}):頂層文件沒有被 story 設成 inert、標題可操作、焦點沒被拉進 inline story`,
         d.rendered && d.inert === 0 && !d.titleInert && !d.focusInInlineStory,
         `inert=${d.inert} titleInert=${d.titleInert} focusInInlineStory=${d.focusInInlineStory} active=${d.active} iframes=${d.iframes}`)
-      ck(`D ${label} docs(${width}):預設開著 AI agent 的 story 各自進 iframe(≥ ${minIframes})`, d.iframes >= minIframes, `iframes=${d.iframes}`)
+      // 0 = 這一頁現在沒有「預設開著 AI agent」的公開範例(2026-12-23 歷史浮層、未存檔兩則改成只供量測,docs 頁不列);上一句照量整頁沒被設成 inert
+      if (minIframes) ck(`D ${label} docs(${width}):預設開著 AI agent 的 story 各自進 iframe(≥ ${minIframes})`, d.iframes >= minIframes, `iframes=${d.iframes}`)
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -753,7 +781,7 @@ async function agentOverDialog(m) {
   return { overlap: true, region, changed, agentOnTop: changed === 0 }
 }
 await page.setViewportSize({ width: 1440, height: 900 })
-if (!SELFTEST) {
+if (CHECK) {
   await asOpen(AS_SIDE)
   const s = await asMeasure()
   const c = sideBySideCells(s)
@@ -774,7 +802,7 @@ if (!SELFTEST) {
   // AS2 關掉 agent → 定位框全寬、入口鈕在洞裡可點、點了 agent 回來對話框留著
   await page.click('[role="complementary"] button[aria-label="關閉面板"]')
   await page.waitForFunction(() => !!document.querySelector('button[aria-label="開啟智慧代理"]'), null, { timeout: 5000, polling: 'raf' }).catch(() => {})
-  await page.waitForTimeout(400) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
+  await untilSettled(page) // 面板收起過渡(--motion-duration-surface 250ms)與遮罩重算洞
   const closed = await asMeasure()
   ck('AS2 關掉 AI agent:定位框回到根節點全寬、對話框留著', closed.dialogs === 1 && !!closed.frame && near(closed.frame.l, closed.root.l) && near(closed.frame.r, closed.root.r), JSON.stringify({ dialogs: closed.dialogs, frame: closed.frame, root: closed.root }))
   const fabC = closed.fabRect ? { x: (closed.fabRect.l + closed.fabRect.r) / 2, y: (closed.fabRect.t + closed.fabRect.b) / 2 } : null
@@ -782,7 +810,7 @@ if (!SELFTEST) {
   ck('AS2 關掉 AI agent:入口鈕在遮罩的洞裡(洞包住鈕心、中心命中入口鈕、不 inert)', closed.fab && fabInHole && closed.fabHit && !closed.fabInert, JSON.stringify({ fab: closed.fabRect, holes: closed.holes, hit: closed.fabHit, inert: closed.fabInert }))
   await page.click('button[aria-label="開啟智慧代理"]')
   await page.waitForFunction(() => { const p = document.querySelector('[role="complementary"]'); return !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }, null, { timeout: 5000, polling: 'raf' }).catch(() => {})
-  await page.waitForTimeout(400) // 面板展開過渡
+  await untilSettled(page) // 面板展開過渡
   const reopened = await asMeasure()
   ck('AS2 點入口鈕 → AI agent 回來並排、對話框留著、定位框又扣掉 agent', reopened.dialogs === 1 && reopened.mode === 'side-by-side' && !!reopened.panel && near(reopened.frame?.r, reopened.panel.l), JSON.stringify({ dialogs: reopened.dialogs, mode: reopened.mode, frame: reopened.frame, panel: reopened.panel }))
   // 點 AppShell 外的 App Bar(被遮罩蓋住的宿主)→ 外部點擊 → 對話框關
@@ -808,7 +836,7 @@ if (!SELFTEST) {
   ck('AS3 殼水平捲到底:定位框與對話框位置不動(釘在看得到的範圍)', scrolled.scrollLeft > 0 && near(scrolled.frame?.l, o.frame?.l) && near(scrolled.frame?.r, o.frame?.r) && near(scrolled.dialog?.l, o.dialog?.l), JSON.stringify({ scrollLeft: scrolled.scrollLeft, before: { frame: o.frame, dialog: o.dialog }, after: { frame: scrolled.frame, dialog: scrolled.dialog } }))
   const strip = o.panel ? { x: o.root.l + 20, y: (o.root.t + o.root.b) / 2 } : null
   if (strip) await page.mouse.click(strip.x, strip.y)
-  await page.waitForTimeout(400) // 面板收起過渡
+  await untilSettled(page) // 面板收起過渡
   const afterStrip = await asMeasure()
   ck('AS3 點浮層左邊留白 → 只關 AI agent、對話框留著(agent-panel.spec.md 2026-09-17 a 案)', !!strip && !afterStrip.panel && afterStrip.dialogs === 1, JSON.stringify({ panel: afterStrip.panel, dialogs: afterStrip.dialogs }))
   const oBright = await dialogBright(afterStrip)
@@ -847,7 +875,7 @@ if (!SELFTEST) {
   ck('AS5 左側 App Bar 浮層(像素):AI agent 浮層蓋在對話框本體上(兩者重疊的整塊,把本體藏起來前後 0 個像素變)', vAbove.overlap && vAbove.agentOnTop, JSON.stringify(vAbove))
   const vStrip = { x: v.root.l + 20, y: (v.root.t + v.root.b) / 2 }
   await page.mouse.click(vStrip.x, vStrip.y)
-  await page.waitForTimeout(400) // 面板收起過渡
+  await untilSettled(page) // 面板收起過渡
   const vAfter = await asMeasure()
   ck('AS5 點浮層左邊留白 → 只關 AI agent、對話框留著', !vAfter.panel && vAfter.dialogs === 1, JSON.stringify({ panel: vAfter.panel, dialogs: vAfter.dialogs }))
   const vBar = appBarSamplePt(vAfter)
@@ -1055,7 +1083,7 @@ async function firstFrame(inject) {
   return page.evaluate(FIRST_FRAME)
 }
 const centered = (m) => Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1
-if (!SELFTEST) {
+if (CHECK) {
   const m = await firstFrame(false)
   ck('M 進場動畫有抓到(paused 的 CSS animation 出現在 getAnimations)', !m.missing && m.anims >= 1 && m.dur > 0, `anims=${m.anims} dur=${m.dur}`)
   ck('M t=0 真的是動畫第一幀(scale<1 或 opacity<1),不是量到定格', !m.missing && (m.first.opacity < 1 || /matrix/.test(m.first.transform)), JSON.stringify(m.first))
@@ -1071,5 +1099,5 @@ if (!SELFTEST) {
 
 await browser.close(); await sv.stop(); await fx?.stop()
 console.log(out.join('\n'))
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組全紅(儀器有效)' : '並存 / 進場第一幀 / docs 隔離 全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${[CHECK && '並存 / 進場第一幀 / docs 隔離 全通過', SELFTEST && '對照組全紅(儀器有效)'].filter(Boolean).join(';')}`)
 process.exit(fail ? 1 : 0)

@@ -303,6 +303,20 @@ run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
 '
 expect_exit "C.2.9 @inline-action-gap-allow → silent" 0 ""
 
+# 註解記號在字串裡、違規在後面(BL-837):image/* 的 /* 不是註解開頭;真的註解裡寫的照樣不算
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
+<input accept="image/*" />
+<div className="flex gap-3"><ItemInlineAction /></div>
+{/* 說明 */}
+'
+expect_exit "C.2.10 字串裡有註解記號、gap-3 在後面 → BLOCK" 2 "$C2"
+run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
+<input accept="image/*" />
+{/* <div className="flex gap-3"><ItemInlineAction /></div> */}
+<div className="flex gap-2"><ItemInlineAction /></div>
+'
+expect_exit "C.2.11 字串裡有註解記號、gap-3 只寫在後面的註解裡 → silent" 0 ""
+
 echo ""
 echo "=== C.3 primitive wrapper padding (BLOCK) ==="
 
@@ -338,6 +352,18 @@ function Foo() {
 '
 expect_exit "C.3.4 p-4 wrapping Calendar → silent(container gives the spacing)" 0 ""
 
+# 9c. 註解裡的反例 → silent;同檔註解之外真的包 → 照擋
+run_hook "/r/src/app/foo.tsx" '
+// 不要寫 <div className="p-2"><DateGrid /></div>
+function Foo() { return <DateGrid /> }
+'
+expect_exit "C.3.5 註解裡的反例 → silent" 0 ""
+run_hook "/r/src/app/foo.tsx" '
+// 不要寫 <div className="p-2"><DateGrid /></div>
+function Foo() { return <div className="p-2"><DateGrid /></div> }
+'
+expect_exit "C.3.6 註解之外真的包 → BLOCK" 2 "line 3"
+
 echo ""
 echo "=== C.4 row slot handcraft (BLOCK) ==="
 
@@ -367,9 +393,27 @@ function F() { return <span className="h-[1lh] shrink-0 flex items-center"><Icon
 '
 expect_exit "C.4.4 row slot allowlist → silent" 0 ""
 
+# 14-16(BL-612):0.1.0-beta.168 起一行高格子收成 line-slot —— 手刻 `line-slot shrink-0` 也擋;
+# 帶錨線的家族預設 `line-slot-[…] shrink-0` 與沒有 shrink-0 的撐寬格子不擋。
+# 對照組:check_pattern_invariants.sh 拿掉 C4_LINE_SLOT 那一行偵測,C.4.5 必紅(只認舊寫法擋不到)。
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className="line-slot shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.5 line-slot shrink-0 row slot handcraft → BLOCK" 2 "row slot handcraft"
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot-[var(--table-first-line)] shrink-0"><Icon/></span> }
+'
+expect_exit "C.4.6 line-slot-[anchor] family preset → silent" 0 ""
+
+run_hook "/r/packages/design-system/src/components/Good/good.tsx" '
+function F() { return <span className="line-slot flex-1">{label}</span> }
+'
+expect_exit "C.4.7 line-slot without shrink-0 (stretching cell) → silent" 0 ""
+
 echo ""
 echo ""
-echo "=== C.5 弱化 icon hover 階梯(2026-07-30 user 拍板)==="
+echo "=== C.5 弱化 icon 的滑過與按住色階(inline-action.spec.md「Icon 色彩」)==="
 
 # 負例:rest fg-muted 直接跳 foreground(跳兩階)→ BLOCK
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
@@ -396,8 +440,38 @@ const x = <button className="text-fg-muted hover:text-foreground" />
 '
 expect_exit "C.5.4 @hover-ramp-allow 豁免 → silent" 0 ""
 
+# 取自 AppShell 的 LaneToggleChevron。滑過整個泳道鈕時，裡面的箭頭也只前進一階。
+C5_PATH="/r/packages/design-system/src/components/AppShell/_board-view.tsx"
+run_hook "$C5_PATH" '<ChevronRight className="text-fg-muted group-hover/lane-toggle:text-fg-secondary" />'
+expect_exit "C.5.5 具名群組的正當滑過色 → silent" 0 ""
+run_hook "$C5_PATH" '<ChevronRight className="text-fg-muted group-hover/lane-toggle:text-foreground" />'
+expect_exit "C.5.6 具名群組滑過跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<ChevronRight className="peer-hover/control:text-foreground size-4 text-fg-muted" />'
+expect_exit "C.5.7 同層具名控制項，文字順序相反 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="text-fg-muted hover:text-fg-secondary active:text-foreground" />'
+expect_exit "C.5.8 滑過合規但按住跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="text-fg-secondary disabled:text-fg-muted hover:text-foreground" />'
+expect_exit "C.5.9 停用色不等於起始色 → silent" 0 ""
+run_hook "$C5_PATH" '/* 舊版寫法 text-fg-muted hover:text-foreground */
+const x = <Icon className={active ? "text-fg-muted" : "text-fg-secondary hover:text-foreground"} />'
+expect_exit "C.5.10 註解和互斥的字串不跨組比對 → silent" 0 ""
+run_hook "$C5_PATH" 'const x = <Icon className="text-fg-muted group-active/lane:!text-foreground" />'
+expect_exit "C.5.11 具名群組強制按下色跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<Icon className="text-fg-muted group-hover/lane:text-fg-secondary active:text-fg-secondary" />'
+expect_exit "C.5.12 滑過和按住各自合規 → silent" 0 ""
+run_hook "$C5_PATH" '<Icon className="md:text-fg-muted md:hover:text-foreground" />'
+expect_exit "C.5.13 同一斷點內跳階 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<Icon className="text-fg-muted hover:text-foreground/100" />'
+expect_exit "C.5.14 明寫不透明仍為 foreground → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="[&_svg]:hover:text-foreground [&_svg]:text-fg-muted" />'
+expect_exit "C.5.15 相同子元素且順序相反 → BLOCK" 2 "hover 跳階"
+run_hook "$C5_PATH" '<button className="[&_svg]:text-fg-muted [&_span]:hover:text-foreground" />'
+expect_exit "C.5.16 不同子元素不能配成一對 → silent" 0 ""
+run_hook "$C5_PATH" '<button className="text-fg-muted md:group-hover/name:text-foreground" />'
+expect_exit "C.5.17 通用起始色加上斷點後的具名滑過色 → BLOCK" 2 "hover 跳階"
+
 echo ""
-echo "=== C.6 selected token 狀態語意(2026-08-11 user 拍板;P0 BLOCK)==="
+echo "=== C.6 選取色與狀態語意(P0 BLOCK)==="
 
 # 負例:按壓專屬 -active 借到 hover 鏈(2026-07-05 D4 借 -active 裝反白的錨例形狀)→ BLOCK
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
@@ -418,8 +492,9 @@ const x = <div className="data-[highlighted]:bg-neutral-selected-hover" />
 expect_exit "C.6.3 data-[highlighted]: 借用 -hover → BLOCK" 2 "selected token 狀態語意"
 
 # 正例:按壓鏈用 -active = 誕生語意 → silent
+# (0.1.0-beta.168 BL-654:選中底要有狀態帶它 —— 沒有 aria-pressed 的按鈕整顆塗選中色由「選取色當一般底」擋,所以 fixture 帶 aria-pressed)
 run_hook "/r/packages/design-system/src/components/Foo/foo.tsx" '
-const x = <button className="bg-neutral-selected active:bg-neutral-selected-active" />
+const x = <button aria-pressed={on} className="bg-neutral-selected active:bg-neutral-selected-active" />
 '
 expect_exit "C.6.4 active: 用 -active 合法 → silent" 0 ""
 
@@ -464,6 +539,137 @@ else
   echo "  FAIL  C.6.7 反引號輸入 → BLOCK 且訊息完整 (exit $EXIT)"
   echo "  --- stderr ---"; echo "$STDERR_TEXT" | sed 's/^/    /'; echo "  --- end ---"
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.7 反引號輸入訊息完整"
+fi
+
+echo ""
+echo "=== C.4 擴:class 不只寫在 className=\"…\"(0.1.0-beta.168 BL-654)==="
+# 以前只抽 className="…";同一串 class 放在 const / cn( / 單引號 / 反引號 / cva( 裡就漏。現在抽遮掉註解後的每個字串字面
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" "
+const slot = 'h-[1lh] shrink-0 flex items-center'
+function F() { return <span className={slot}><Icon/></span> }
+"
+expect_exit "C.4.8 row slot class 放在 const(單引號)→ BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+function F() { return <span className={cn(`h-[1lh] shrink-0 flex items-center`, x)}><Icon/></span> }
+'
+expect_exit "C.4.9 row slot class 放在 cn( 反引號 → BLOCK" 2 "row slot handcraft"
+run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" '
+// const slot = "h-[1lh] shrink-0 flex items-center"
+function F() { return <span className="flex"><Icon/></span> }
+'
+expect_exit "C.4.10 註解掉的 class 字串 → silent" 0 ""
+
+# BL-625 (a):變體前綴 / 重要記號 / 拆成 cn 多個參數寫的同一個列槽
+c4_case() {
+  run_hook "/r/packages/design-system/src/components/Bad/bad.tsx" "$2"
+  expect_exit "$1" "$3" "$4"
+}
+c4_case "C.4.11 變體前綴 md:shrink-0 → BLOCK" '<span className="line-slot md:shrink-0"><Bell size={16} /></span>' 2 "row slot handcraft"
+c4_case "C.4.12 重要記號 !line-slot shrink-0! → BLOCK" '<span className="!line-slot shrink-0!"><Bell size={16} /></span>' 2 "row slot handcraft"
+c4_case "C.4.13 拆成 cn 兩個參數 → BLOCK" "<span className={cn('line-slot', compact && 'shrink-0')}><Bell size={16} /></span>" 2 "row slot handcraft"
+c4_case "C.4.14 兩個不同元素各有一半 → silent" "<><span className={cn('line-slot', 'grow')}>Inbox</span><span className={cn('shrink-0', 'px-2')}>12</span></>" 0 ""
+
+echo ""
+echo "=== C.6 續:選取色當一般底(0.1.0-beta.168 BL-654;下游 workspace ENG-32 回報 ⑤1)==="
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">Notify me when a task is assigned</div> }
+'
+expect_exit "C.6.8 卡片底塗 bg-neutral-selected(沒有狀態條件)→ BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+const v = cva("bg-neutral-selected rounded")
+export const B = () => <div className={cn("rounded-md", "bg-neutral-selected")} />
+'
+expect_exit "C.6.9 cva / cn( 無條件字串 → BLOCK" 2 "選取色當一般底"
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export const A = ({ on, sel }) => <>
+  <div className="data-[selected=true]:bg-neutral-selected" />
+  <div className={cn("rounded-md", on && "bg-neutral-selected")} />
+  <div aria-selected={on} className="bg-neutral-selected" />
+  <div className={on ? "bg-neutral-selected" : "bg-surface"} />
+  <div className={`row ${sel ? "bg-neutral-selected" : ""}`} />
+  {/* <div className="bg-neutral-selected" /> */}
+</>
+const meta = { bg: ["bg-neutral-hover", "bg-neutral-selected"] }
+const v = cva("rounded", { variants: { selected: { true: "bg-neutral-selected" } } })
+'
+expect_exit "C.6.10 狀態修飾 / 條件式 / aria-selected / 模板插值 / 註解 / token 清單 / cva variants → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export function RuleCard() { return <div className="bg-neutral-selected rounded-md">x</div> } // @token-state-allow: 示意選中色票
+'
+expect_exit "C.6.11 @token-state-allow: 理由 → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+const v = cva("flex", { variants: { selected: { true: ["bg-neutral-selected", "text-foreground"], false: "" } } })
+export const A = ({ on, toggle }) => <>
+  <button className="rounded bg-neutral-selected" onClick={() => toggle()} aria-pressed="true" />
+  <div className={cn("rounded", on && ["text-foreground", "bg-neutral-selected"])} />
+</>
+'
+expect_exit "C.6.14 variants / 條件式的陣列值、狀態屬性寫在箭頭函式後面 → silent" 0 ""
+run_hook "/x/proj/apps/web/src/RuleCard.tsx" '
+export const A = () => <div className={cn(["rounded", "bg-neutral-selected"])} onClick={() => open()}><i aria-pressed="true" /></div>
+'
+expect_exit "C.6.15 沒有條件的陣列、狀態屬性在子元素上 → 照擋" 2 "選取色當一般底"
+# C.6 兩條規則共用豁免邊界。行尾只管當行,獨立註解只管緊接的下一行。
+C6_PATH=/x/proj/apps/web/src/RuleCard.tsx
+C6_BAD='const a = <div className="hover:bg-neutral-selected-active" />'
+C6_BG='const b = <div className="bg-neutral-selected" />'
+C6_ALLOW='// @token-state-allow: 示意選中色票'
+run_hook "$C6_PATH" "$C6_BAD $C6_ALLOW
+$C6_BG"
+expect_exit "C.6.11a 行尾不能放過下一行的一般底" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "$C6_ALLOW
+$C6_BG
+$C6_BAD"
+expect_exit "C.6.11b 前一行只豁免第一筆,後面的修飾鏈照擋" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" "$C6_ALLOW
+$C6_BG"
+expect_exit "C.6.11c 獨立理由可豁免緊接的一般底" 0 ""
+run_hook "$C6_PATH" "$C6_BAD $C6_ALLOW"
+expect_exit "C.6.11d 行尾理由可豁免該行修飾鏈" 0 ""
+run_hook "$C6_PATH" "const doc = \"$C6_ALLOW\"
+$C6_BG"
+expect_exit "C.6.11e 字串不是豁免註解" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "$C6_ALLOW
+
+$C6_BAD"
+expect_exit "C.6.11f 與違例隔行的理由已失效" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" 'const c = cn("bg-neutral-selected", // @token-state-allow: 示意選中色票
+  "bg-neutral-selected")'
+expect_exit "C.6.11g 豁免不能遮掉 cn 的後續參數" 2 "2: bg-neutral-selected"
+run_raw "$(jq -n --arg p "$C6_PATH" --arg a "$C6_ALLOW" --arg b "$C6_BAD" \
+  '{tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{new_string:$a},{new_string:$b}]}}')"
+expect_exit "C.6.11h 不同編輯片段之間不傳遞豁免" 2 "selected token 狀態語意"
+run_raw "$(jq -n --arg p "$C6_PATH" --arg c "$C6_BG $C6_ALLOW
+$C6_BG" '{tool_name:"Write",tool_input:{file_path:$p, content:$c,new_string:$c,edits:[{new_string:$c}]}}')"
+expect_exit "C.6.11i 重播只報未豁免行" 2 "2: bg-neutral-selected"
+if [ "$(printf '%s\n' "$STDERR_TEXT" | grep -E '^[0-9]+: bg-neutral-selected')" != '2: bg-neutral-selected' ]; then
+  echo "  FAIL  C.6.11i 重播重複報告或錯誤行號"; FAIL=$((FAIL+1)); FAILED_TESTS="$FAILED_TESTS\n  - C.6.11i 重播行號"
+fi
+run_hook "$C6_PATH" "/* 範例
+$C6_ALLOW
+*/ $C6_BAD"
+expect_exit "C.6.11j 區塊註解內提到豁免不能授權" 2 "selected token 狀態語意"
+run_hook "$C6_PATH" "// @token-state-allow:　"$'\n'"$C6_BG"
+expect_exit "C.6.11k 全形空格不是理由" 2 "2: bg-neutral-selected"
+run_hook "$C6_PATH" "/* 套件 */ $C6_BG $C6_ALLOW"
+expect_exit "C.6.11l 行首另有註解不影響真正的行尾理由" 0 ""
+run_hook "$C6_PATH" "const example = \"$C6_ALLOW\"; $C6_BG $C6_ALLOW"
+expect_exit "C.6.11m 字串內的範例不干擾行尾的真正理由" 0 ""
+# eng32h 修正輪:產品 CI 重播的 payload 把同一份整檔放在 content、new_string、edits 三欄(fork/consumer/governance-check.mjs),
+# 行號要照檔案算 —— 5 行的檔只能報第 3 行,不能報 8 / 13(接起來之後的位置,在檔尾之後;修正前實報 3 8 13)
+C6_CI_FILE='import { cn } from "@qijenchen/design-system"
+
+export const RuleCard = () => <div className="bg-neutral-selected rounded-md">Notify me</div>
+
+export default RuleCard'
+run_raw "$(jq -n --arg c "$C6_CI_FILE" '{hook_event_name:"PreToolUse", tool_name:"Write", tool_input:{file_path:"/x/proj/apps/web/src/RuleCard.tsx", content:$c, new_string:$c, edits:[{old_string:"", new_string:$c}]}}')"
+expect_exit "C.6.12 CI 重播形狀(三欄同一份)→ BLOCK" 2 "選取色當一般底"
+C6_LINES=$(printf '%s\n' "$STDERR_TEXT" | grep -oE '^[0-9]+: bg-neutral-selected' | cut -d: -f1 | tr '\n' ' ')
+if [ "$C6_LINES" = "3 " ]; then
+  echo "  PASS  C.6.12b 行號只報第 3 行(實際報:$C6_LINES)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  C.6.12b 行號要只報第 3 行,實際報:${C6_LINES:-<無>}"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - C.6.12b C.6 行號對檔案"
 fi
 
 echo ""
@@ -535,6 +741,15 @@ run_hook "$P" '// ❌ <div className="py-12"><Empty description="x" /></div>
 /* <Empty className="my-8" /> */
 <Empty placement="page" description="x" />'
 expect_exit "C.8.18 註解裡的寫法不算 → silent" 0
+
+run_hook "$P" '<input accept="image/*" />
+<div className="py-12"><Empty description="還沒有訂單" /></div>
+{/* 說明 */}'
+expect_exit "C.8.51 字串裡有註解記號、手寫 py-12 在後面 → BLOCK" 2 "$C8"
+run_hook "$P" '<input accept="image/*" />
+{/* <div className="py-12"><Empty description="x" /></div> */}
+<Empty placement="page" description="x" />'
+expect_exit "C.8.52 字串裡有註解記號、py-12 只寫在後面的註解裡 → silent" 0
 
 # 2026-12-09 規格核對建議 S1 甲(沒傳 placement)與 S3(inline style)
 # 該擋
@@ -723,6 +938,15 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - O.1 block aggregation"
 fi
 
+run_raw '{"tool_name":"Edit","tool_input":{"file_path":"apps/a/x.tsx","edits":[{"new_string":42}]}}'
+expect_exit "O.2a 損壞的編輯欄位不能被當成沒有改寫" 70 "GOVERNANCE_INTEGRITY:"
+run_raw $'{}\n{}'
+expect_exit "O.2b 只接受單一事件" 70 "GOVERNANCE_INTEGRITY:"
+run_hook "$C6_PATH" "// $C6_BAD"
+expect_exit "C.6 註解內解說錯誤用法不等於使用" 0 ""
+run_raw "$(jq -n --arg p "$C6_PATH" --arg c 'const x = 0' --arg b "$C6_BG" \
+  '{tool_name:"Edit",tool_input:{file_path:$p,content:$c,new_string:$b}}')"
+expect_exit "C.6 內容不同不能只檢第一個欄位" 2 "bg-neutral-selected"
 run_raw '{'
 expect_exit "O.2 malformed input → stderr-only integrity failure" 70 "GOVERNANCE_INTEGRITY:"
 

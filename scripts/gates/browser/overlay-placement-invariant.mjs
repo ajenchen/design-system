@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」 sha:ff5e7c4c7a85
- * @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是 align 跟著觸發點位置,判定不用改
- * @implements-reviewed 2026-12-08: BL-352 規格核對必修:第 2 條「容器」拆成兩件 ——「容器(第 2 條)」= 觸發點所在那一區,「DS 自動判欄位類選單時量的範圍」= 最近一層對話框 / 側板 / 浮層面板【AI 推導】;欄位類選單補出處、標「比欄位窄」也 start 為 AI 推導;本閘量的正是後者(F-md 列、container-is-viewport 突變)與 W 列,判定不用改
- * @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor virtualRef` 時,React 19 開發模式(StrictMode 掛載重放)與 `<Activity>` 由藏到顯之後也一樣貼 PopoverAnchor,不得停在已卸下的第一顆觸發鈕上(量成 0×0,浮層畫在視窗左上角 `(0, sideOffset)`)」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份」
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「外層有就一律用外層的,不另包」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「視窗窄於 640px(`sm`)時時間欄改排到月曆下面、與月曆同寬」
  * @gate-contract
  *   保證: 錨定浮層的擺放照 `packages/design-system/src/tokens/elevation/elevation.spec.md`「擺放」(BL-352;user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」),
  *         在 DS 原始碼打包進空白頁的夾具上量畫面:
@@ -17,6 +22,10 @@
  *            (右鍵選單 = 指標間距 2,其餘 8)、`data-side-fallback="bottom"`。
  *         E  碰撞邊距 = 8(第 3 條「離邊 collisionPadding」;elevation.spec.md「視窗邊緣碰撞」):HoverCard 貼視窗右緣 → 右緣離視窗 8(BL-352 前 12);
  *            子選單往下超出視窗被推回 → 下緣離視窗 8(BL-352 前 0)。
+ *         D  手機寬度下帶時間的日期面板(date-picker.spec.md「行為」;2026-12-22):390×560 視窗,單日、帶秒(四欄)與區間三種 ——
+ *            D-narrow-inside = 面板離視窗四邊 ≥ 8,月曆、每一欄時間、「確定」左右都在面板裡(修前右緣 494、「確定」按不到);
+ *            D-narrow-reachable = 打開停在最上面看得到月曆,點一個時面板不跳(只捲時間那一欄,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
+ *            對照列 C-wide-side-by-side:1280 寬時間欄照樣在月曆右邊、上下同高(一般寬度不變)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
  *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
@@ -24,12 +33,33 @@
  *            一般模式與 StrictMode 各掛一次:T-trigger-style = 傳 `style` 給 TooltipTrigger(Radix 外層 PopperAnchor 以 Slot 合併 props,
  *            每次重繪都產生新的 style 物件)→ 沒有例外、觸發點還在、滑過打開提示;T-suppressed-open = 從壓住(`open={false}`、沒有
  *            onOpenChange)直接變 `open={true}`(tooltip.spec.md「受控開關」的受控用法)→ 沒有例外、觸發點還在、提示打開。
+ *            T 列在 DS 鎖檔的 React 與產品範本的 React 19 各跑一趟(後者 id 加 `-react19`;2026-12-22 BL-650)。
+ *            突變也要在兩趟都紅;只在 React 18 發生的根因標 `react18Only`,React 19 那一列另有突變(tooltip-suppressed-open-not-live)證明會紅(2026-12-22 PR #201)。
  *            對照列 C-trigger-strict-dev:StrictMode 那一掛的掛載 layout effect 跑 2 次、一般模式 1 次 —— 證明 harness 真的是開發版、
  *            StrictMode 真的有重跑(否則 T-suppressed-open 的綠燈是零證據,M37)。
  *            2026-12-15(0.1.0-beta.165 合回點 CI 讀回:action-bar-toolbar F2 收成只剩圖示、鍵盤焦點在它身上時提示是空的):
  *            T-focus-on-mount = 觸發點掛上那一個 commit 裡收到焦點(同 hooks/use-overflow-items.ts 在新元素的 ref 掛上當下還焦點)→ 焦點在它身上、
  *            提示打開念原本的字;程式聚焦不是 :focus-visible = 儀器失效。修法讓「掛上時就活著」的觸發點照修前直接包、不走轉接,
  *            所以 T-trigger-style 另加「掛上時壓住、放開後才掛 Radix」那一型(轉接比 style 只在這一型跑得到),兩型 × 一般 / StrictMode。
+ *            2026-12-22(BL-816;tooltip.spec.md「邊界狀態」「外層沒有 TooltipProvider」):T-provider-missing = 外層一份 Provider 都沒有時,
+ *            放不下的唯讀 Input 照樣畫得出來、滑過看得到全文,可編輯 ↔ 唯讀 ↔ 停用來回切換輸入框是同一個元素、焦點還在;
+ *            T-provider-shared = 外層有一份時一律用外層的:剛離開一個提示、滑到下一個立刻出現(instant-open)。每個提示各補一份
+ *            (= 自包、劫持應用層設定)時掃描窗口不共用,第二個要重新等 0.5 秒(delayed-open)。
+ *            2026-12-24(BL-NEW-1):T-held-outer = 產品自己控制開關的提示包著放不下的字:這次不開 → 讀得到全文;
+ *            開了(當下或晚 200 毫秒)→ 只留外層那一個。
+ *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
+ *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
+ *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
+ *            點觸發鈕 → 浮層左緣 = 虛擬錨點左緣、上緣 = 錨點下緣 + 8、看得到(修前 translate(0px, 8px),Radix 藏了外殼、DS 的 data-anchor-shown 又蓋回可見)。
+ *            對照列 C-anchor-trigger-normal(一般模式 = 正式建置的路徑,修前修後都綠)、C-anchor-react19-replay(React ≥ 19、StrictMode 與 Activity 真的重掛 ref)。
+ *            A-anchor-mismatch-hidden = Radix 定位用的錨點量不到(外殼上 --radix-popper-anchor-width / height 都是 0px)、DS 判的錨點看得到時,浮層藏著、
+ *            不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」;popover.spec.md「錨點只露一小條」③):編輯器換節點只改 ref(浮層開著時
+ *            virtualRef.current 改指新節點、沒有重畫,舊節點已脫離 —— 每個 popper 版本都不一致)+ 元素 PopoverAnchor 寫在 PopoverTrigger 前面(BL-667;
+ *            popper 不把錨點交回自己時不一致)+ StrictMode / Activity 兩格(同上)看得到就要貼在錨點;對照列 C-anchor-mismatch-exists 證明
+ *            換節點那一格真的不一致(Radix 0px × 0px、外殼被藏、DS 錨點有大小)—— 鎖檔與範圍內最新依賴兩棵樹上守門都不空轉。
+ *            A-anchor-element-before-trigger(2026-12-19 BL-667;取代 C-anchor-order-by-radix)= 元素 PopoverAnchor 寫在 PopoverTrigger 前面,一般模式 /
+ *            StrictMode 重放 / Activity 由藏到顯三格:Radix 外殼上的錨點 = 元素錨點的大小、看得到、貼在錨點下方隔 8。A-caret-anchor-shown = 游標錨點(寬 0、高 20)在裁切容器裡靠邊 4px、Radix 藏了外殼,
+ *            DS 照「只露一小條」蓋回可見、貼在游標下方 —— 寬 0 不是「量不到」;對照列 C-caret-radix-hides 證明 Radix 真的藏了、量到 0 × 20。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(C:撐滿右欄的 Select —— 選單與欄位等寬,start / end 都對齊;首選側放得下的 Popover 照 Radix
  *       開在右側隔 8)在現行原始碼與每個突變上都綠。
@@ -38,6 +68,14 @@
  *       T 列兩面對照(2026-12-13,BL-481):`--root=` 指到 pkg/b163-perf 7f4219c2 的樹(修這兩條之前)→ T-trigger-style、T-suppressed-open 紅
  *       (一般模式與 StrictMode 各自紅在哪一掛,印在實得);現行原始碼綠;e39736fe(BL-481 之前)的樹 T 列也綠(修前本來就正常)。
  *       T-focus-on-mount 兩面對照(2026-12-15):`--root=` 指到 pkg/b163 83af2bcb 的樹(修這一格之前)→ 紅;main 17543fe9 的樹與現行原始碼綠。
+ *       A 列兩面對照(2026-12-18,BL-665):`--root=` 指到 1b557ff3 的樹(git archive,修前)→ A-virtual-anchor-trigger 紅(StrictMode 與 Activity 兩掛都在 (0, 8)、
+ *       看得到),兩條對照綠;現行原始碼綠。
+ *       可見判定的守門(同日):修前樹 A-anchor-mismatch-hidden 也紅(三格都看得到、在 (0, 8),Radix 外殼上錨點 0px × 0px、data-anchor-shown);
+ *       突變 anchor-visibility-no-radix-size-guard(拿掉守門)只紅 A-anchor-mismatch-hidden;
+ *       anchor-visibility-lost-either-axis(寬或高一邊 0 就判量不到)只紅 A-caret-anchor-shown。
+ *       2026-12-24(BL-911):相依範圍下緣升到 popover 1.4.1(popper 1.5.1),錨點由 Radix 自己交回,DS 為舊版寫的兩段補救連同它們的突變拿掉;
+ *       改由突變 popper-anchor-no-reassert(把 popper 那一段改回 1.5.0 的寫法)只紅 A-virtual-anchor-trigger 與 A-anchor-element-before-trigger,
+ *       A-anchor-mismatch-hidden 照綠(浮層藏著、不畫在 (0, 8))。
  *   綠: 現行原始碼每列都量到且符合。harness 載不起來 / 浮層打不開 / 位置等不到靜止 / 前提不成立(例:該寬的選單不比欄位寬)= 儀器失效
  *       (INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   註: 不需要 storybook(DS 原始碼打包進空白頁,`scripts/lib/ds-source-harness.mjs`;樣式用同一棵樹編出來的 DS CSS)。認 `--root=`,
@@ -52,8 +90,9 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
+import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length) ?? null
@@ -65,6 +104,10 @@ const POINTER_GAP = 2
 const TOL = 1
 const WIDE = { width: 1440, height: 900 }
 const SMALL = { width: 400, height: 640 }
+/** D 列:手機寬度;高度取放不下整個面板的值,才量得到面板裡面捲 */
+const NARROW = { width: 390, height: 560 }
+/** 右鍵選單那一列按下去的指標座標(左右置中:兩側都放不下) */
+const CONTEXT_POINT = Object.freeze({ x: SMALL.width / 2, y: 220 })
 
 /** F / W / C 列:場景、欄位、期望(end = 右緣對齊;start = 左緣對齊);wider = 前提「選單比欄位寬」/「不比欄位寬」 */
 const FIELD_ROWS = [
@@ -130,7 +173,14 @@ const MUTANTS = [
     what: 'DropdownMenuContent 不經共用擺放(BL-352 前:左右都放不下只翻對側)—— 右鍵選單同一支',
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['V-dropdown', 'P-dropdown', 'V-context', 'P-context'],
-    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
+    apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "dropdown-menu"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "dropdown-menu")`),
+  },
+  {
+    id: 'context-anchor-off-pointer',
+    what: '右鍵選單的透明錨點沒放在指標上(高了 40;選單跟著錨點走,拿 DS 自己的錨點比就看不到)',
+    file: 'components/ContextMenu/context-menu.tsx',
+    expectRed: ['P-context'],
+    apply: (src) => replaceOnce(src, /top: place\.top, width: place\.width \?\? 0,/, 'top: place.top - 40, width: place.width ?? 0,'),
   },
   {
     id: 'submenu-no-placement',
@@ -179,9 +229,21 @@ const MUTANTS = [
     what: 'Tooltip 觸發點轉接改回 updater 函式比 prev(BL-481 7f4219c2):StrictMode 重跑的 layout effect 在 passive 階段送出、優先序較低,'
       + '之後的更新每次重繪都從舊 base 重放、updater 每次回傳新物件 → 停不下來',
     file: 'components/Tooltip/tooltip.tsx',
+    // 只有 React 18:低優先序的更新在同步重繪時被跳過、之後重放,才會停不下來。React 19 一次重繪就把 Sync / InputContinuous / Default 三級一起做完
+    //(react-dom 19.3.1 getHighestPriorityLanes 的 `lanes & 42`;18.3.1 同名函式三級各自回傳),沒有「跳過再重放」這一步 —— 2026-12-22 CI 實測照綠。
+    // React 19 那一列由 tooltip-suppressed-open-not-live 證明會紅
+    react18Only: true,
     expectRed: ['T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
+  },
+  {
+    id: 'tooltip-suppressed-open-not-live',
+    what: '壓住過的提示只有改回不受控(open 不傳)才接上 Radix,漏接「直接變 open={true}」:觸發點與內容都沒掛上 → 提示不打開(不分 React 版本)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-suppressed-open'],
+    apply: (src) => replaceOnce(replaceOnce(src, /  if \(!suppressed && !everLive\) setEverLive\(true\)\n/, '  if (openProp === undefined && !everLive) setEverLive(true)\n'),
+      /value=\{everLive \|\| !suppressed\}/, 'value={everLive}'),
   },
   {
     id: 'tooltip-live-at-mount-relayed',
@@ -190,6 +252,55 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-focus-on-mount'],
     apply: (src) => replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+  },
+  {
+    id: 'tooltip-no-fallback-provider',
+    what: '外層沒有 TooltipProvider 時不補(BL-816 修前):Radix 丟錯,整棵樹卸掉、欄位不見',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-missing'],
+    apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>\{tooltip\}<\/TooltipProvider>/, 'return tooltip'),
+  },
+  {
+    id: 'tooltip-always-own-provider',
+    what: '每個提示一律自包一份 Provider(劫持應用層的設定):外層的掃描窗口用不到,滑到下一個又要等 0.5 秒',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-shared'],
+    apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>/, 'return <TooltipProvider>'),
+  },
+  {
+    id: 'tooltip-yields-to-held-outer',
+    what: '產品控制、這次不開的外層也讓位(修前):全文與說明兩個都不出',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-held-outer'],
+    apply: (src) => replaceOnce(src, /    if \(layer\.heldClosed\) \{\n      if \(trigger\.contains\(el\)\) layer\.waiting\.add\(self\)\n      continue\n    \}\n/, ''),
+  },
+  {
+    id: 'tooltip-held-outer-keeps-inner',
+    what: '外層晚一點才開時不收裡面的:兩個提示互蓋(BL-816)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-held-outer'],
+    apply: (src) => replaceOnce(src, /for \(const inner of layer\.waiting\) inner\.dismiss\(\)/, 'void 0'),
+  },
+  {
+    id: 'popper-anchor-no-reassert',
+    what: 'Radix 不把錨點交回自己(react-popper 1.5.0 以前的寫法;BL-911):React 19 StrictMode 重放 / Activity 由藏到顯、元素錨點寫在 Trigger 前面時,'
+      + '錨點停在已脫離的第一顆按鈕(BL-665、BL-667 回報的樣子)',
+    depEnv: POPPER_NO_REASSERT_ENV,
+    expectRed: ['A-anchor-element-before-trigger', 'A-virtual-anchor-trigger'],
+  },
+  {
+    id: 'anchor-visibility-no-radix-size-guard',
+    what: '錨點可見判定拿掉「Radix 的錨點量不到就不蓋回」(BL-665 修前的判定):DS 判登記處的錨點看得到,就把 Radix 對 0×0 錨點藏起的浮層蓋回可見 → 畫在 (0, 8)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['A-anchor-mismatch-hidden'],
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !hidden && !lost && /, 'node.toggleAttribute(SHOWN, !hidden && '),
+  },
+  {
+    id: 'anchor-visibility-lost-either-axis',
+    what: '「Radix 的錨點量不到」改成寬或高任一邊是 0:游標類的虛擬錨點(寬 0)被誤判成量不到,只露一小條時不再蓋回可見',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['A-caret-anchor-shown'],
+    apply: (src) => replaceOnce(src, /radix\.width === 0 && radix\.height === 0/, '(radix.width === 0 || radix.height === 0)'),
   },
   {
     id: 'hovercard-padding-12',
@@ -204,6 +315,20 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu.tsx',
     expectRed: ['E-submenu-bottom'],
     apply: (src) => replaceOnce(src, /alignOffset = 0, collisionPadding = OVERLAY_COLLISION_PADDING, avoidCollisions = true, style, \.\.\.props \}, ref\) => \{/, 'alignOffset = 0, collisionPadding = 0, avoidCollisions = true, style, ...props }, ref) => {'),
+  },
+  {
+    id: 'date-time-always-beside',
+    what: '手機寬度下時間欄照樣排在月曆右邊(2026-12-22 前的寫法:佔位與絕對定位都不看視窗寬)',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['D-narrow-inside'],
+    apply: (src) => replaceOnce(replaceOnce(src, /border-l border-divider max-sm:hidden'/, "border-l border-divider'"), / max-sm:static max-sm:w-full max-sm:border-t max-sm:border-divider'/, "'"),
+  },
+  {
+    id: 'time-column-scrolls-ancestors',
+    what: '時間欄用 scrollIntoView 對到選中的時(連外層的面板一起捲,點一個時整個面板就跳到底)',
+    file: 'components/TimePicker/time-columns.tsx',
+    expectRed: ['D-narrow-reachable'],
+    apply: (src) => replaceOnce(src, /viewport\.scrollTo\(\{ top, behavior: /, "item.scrollIntoView({ block: 'center', behavior: "),
   },
 ]
 
@@ -279,6 +404,15 @@ function FieldsDialog({ width }) {
   )
 }
 // 錨點用 data-anchor 標(不給 id:子選單的 SubTrigger 給了 id 會蓋掉 Radix 配的 id,SubContent 的 aria-labelledby 就指不到它)
+function DateTimeScene({ which }) {
+  return (
+    <div style={{ padding: 16 }} data-probe="date-time">
+      {which === 'range'
+        ? <DatePicker.Range showTime value={['2026-04-02T09:00:00', '2026-04-03T14:30:00']} onChange={() => {}} />
+        : <DatePicker showTime showSeconds={which === 'seconds'} value="2026-04-02T14:30:00" onChange={() => {}} />}
+    </div>
+  )
+}
 const anchorStyle = (vw, y = 200) => ({ position: 'fixed', left: vw / 2 - 40, top: y, width: 80, height: 32 })
 const rows = (n) => Array.from({ length: n }, (_, i) => <div key={i} style={{ padding: '4px 12px' }}>第 {i + 1} 列說明文字</div>)
 function SideScene({ family, vw }) {
@@ -351,6 +485,7 @@ function Scene() {
   window.__scene = setS
   if (!s) return <p id="idle">待命</p>
   if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
+  if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
   if (s.kind === 'edge') return <EdgeScene which={s.which} vw={s.vw} vh={s.vh} />
   if (s.kind === 'fits') return (
@@ -365,24 +500,276 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 `
 
 /**
- * React 開發版(T 列用;只在本閘):esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」
- * 只在開發版發生 —— 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,
- * DS 原始碼與其他依賴照 production。有沒有真的換到,由對照列 C-trigger-strict-dev 在頁面上量(StrictMode 掛載 effect 跑 2 次)。
+ * A 列的 React(2026-12-18,BL-665):要 **React 19**。StrictMode 掛載重放「拔掉再掛回 ref」與 `<Activity>` 由藏到顯重掛 ref 是 React 19 才有的,
+ * React 18 的重放只重跑 effect —— Trigger 外層的 ref 不會再掛一次、不會蓋掉錨點,量了也是綠。
+ * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(DS 鎖檔 React 18)改用 `apps/template` 照範本裝的 React 19
+ * (根目錄 `npm ci` 一起裝,版本照鎖檔)。有沒有真的是 React 19、StrictMode 有沒有真的重掛 ref,由對照列 C-anchor-react19-replay 在頁面上量。
  */
-const REACT_DEV_ENV = Object.freeze({
-  id: 'react-development',
-  title: 'React 開發版(StrictMode 的 effect 重跑只在開發版)',
-  filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
-  apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
-})
+const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
+const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
+const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
+/** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
+const wantedRed = (m) => m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
+
+/**
+ * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯
+ * 各掛一個獨立的 root。真實情境:文件編輯器裡選一段字、按工具列的「連結」鈕 —— 插入連結的表單貼在選取的字下方(虛擬錨點 = 選取範圍),觸發點是工具列那顆鈕。
+ */
+const ANCHOR_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+
+window.__aReact = React.version
+window.__aErrors = []
+window.addEventListener('error', (e) => window.__aErrors.push(String(e.message || e.error)))
+window.__aRefAttach = {}
+window.__aActivity = {}
+window.__aRetarget = {}
+window.__aRoots = {}
+function LinkForm({ id }) {
+  const selection = React.useRef(null)
+  const anchor = React.useMemo(() => ({ current: { getBoundingClientRect: () => selection.current.getBoundingClientRect() } }), [])
+  // 對照用:這一掛 ref 掛上幾次(StrictMode 重放 / Activity 由藏到顯會再掛一次 = React 19 的行為)
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  return (
+    <div ref={probe}>
+      <span ref={selection} data-a-selection="" style={{ position: 'fixed', left: 480, top: 260, width: 160, height: 20 }}>第三季營收報告</span>
+      <Popover>
+        <PopoverAnchor virtualRef={anchor} />
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>連結</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>貼上網址,連到選取的文字</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+// 元素錨點寫在 Trigger 前面(BL-667 的寫法):子樹的 ref 依序接上,Trigger 外層最後接上、把 Radix 的錨點換成觸發鈕,
+// 接著 Trigger 拿掉外層、按鈕重掛 → Radix 的錨點停在已脫離的舊按鈕(0×0),DS 登記處的錨點是選取範圍 —— 兩者不一致(lib/overlay-anchor-visibility.ts「蓋回可見的前提」)。
+// 1.5.1 起 PopperAnchor 的 effect 每次重畫都把錨點交回元素錨點 → 貼錨點(A-anchor-element-before-trigger);舊行為由突變 popper-anchor-no-reassert 重現
+function OrderForm({ id }) {
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  return (
+    <div ref={probe}>
+      <Popover>
+        <PopoverAnchor asChild><span data-a-selection="" style={{ position: 'fixed', left: 480, top: 260, width: 160, height: 20 }}>第三季營收報告</span></PopoverAnchor>
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>連結</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>貼上網址,連到選取的文字</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+// 游標錨點(寬 0、高一行字):留言輸入框裡打「@」,提及名單貼在游標下方;游標在輸入框右緣往內 4px —— Radix(1.4 起對裁切祖先扣 collisionPadding 8)
+// 判錨點被裁、藏起外殼,DS 判只露一小條照畫(popover.spec.md「錨點只露一小條」②)而蓋回可見;寬 0 不是「量不到」,不得因此被藏
+function MentionForm({ id }) {
+  const caret = React.useRef(null)
+  const anchor = React.useMemo(() => ({ current: { getBoundingClientRect: () => caret.current.getBoundingClientRect(), get contextElement() { return caret.current } } }), [])
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  return (
+    <div ref={probe}>
+      <div data-a-field="" style={{ position: 'fixed', left: 400, top: 200, width: 300, height: 120, overflow: 'hidden' }}>
+        <span>請 @</span>
+        <span ref={caret} data-a-selection="" style={{ position: 'absolute', left: 296, top: 40, width: 0, height: 20, display: 'block' }} />
+      </div>
+      <Popover>
+        <PopoverAnchor virtualRef={anchor} />
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>提及</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>林怡君、陳建宏、王雅婷</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+// 每個 popper 版本都不一致的寫法(2026-12-18):文件的內容由編輯器自己畫(不經 React),留言浮層貼在選取的那段字(virtualRef 直接指那個節點)。
+// 浮層開著時協作者改了這一段,編輯器把那段字換成新的節點、只改 ref、不重畫 React —— Radix 只在 PopperAnchor 重畫時讀 virtualRef,
+// 錨點停在已脫離的舊節點(floating-ui 觀察舊節點的尺寸,脫離後重算成 0×0、藏外殼);DS 登記處讀 ref 當下指到的新節點,有大小 —— 兩者不一致,直到下一次重畫
+function EditorForm({ id }) {
+  const anchor = React.useRef(null)
+  const doc = React.useRef(null)
+  const probe = React.useCallback((el) => { if (el) window.__aRefAttach[id] = (window.__aRefAttach[id] ?? 0) + 1 }, [id])
+  React.useLayoutEffect(() => {
+    const paragraph = () => {
+      const el = document.createElement('span')
+      el.textContent = '第三季營收報告'
+      Object.assign(el.style, { position: 'fixed', left: '480px', top: '260px', width: '160px', height: '20px' })
+      return el
+    }
+    const first = paragraph()
+    doc.current.appendChild(first)
+    anchor.current = first
+    window.__aRetarget[id] = () => {
+      const next = paragraph()
+      next.setAttribute('data-a-selection', '')
+      anchor.current.replaceWith(next)
+      anchor.current = next
+    }
+  }, [id])
+  return (
+    <div ref={probe}>
+      <div ref={doc} data-a-editor="" />
+      <Popover>
+        <PopoverAnchor virtualRef={anchor} />
+        <PopoverTrigger asChild><button data-a-trigger="" style={{ position: 'fixed', left: 120, top: 80 }}>留言</button></PopoverTrigger>
+        <PopoverContent side="bottom" align="start" data-a-content="" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <PopoverBody>這段數字請財務再確認一次</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+function ActivityCase({ id, Form = LinkForm }) {
+  const [mode, setMode] = React.useState('visible')
+  window.__aActivity[id] = setMode
+  return <React.Activity mode={mode}><Form id={id} /></React.Activity>
+}
+window.__aMount = (mode) => {
+  const id = 'anchor-' + mode
+  const host = document.createElement('div')
+  host.setAttribute('data-a-host', id)
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  // order-strict / order-activity(BL-667):元素錨點寫在 Trigger 前面那一格,在 StrictMode 重放與 Activity 由藏到顯之後也量
+  const el = mode === 'activity' ? <ActivityCase id={id} /> : mode === 'order-activity' ? <ActivityCase id={id} Form={OrderForm} /> : mode === 'order' || mode === 'order-strict' ? <OrderForm id={id} /> : mode === 'caret' ? <MentionForm id={id} /> : mode === 'retarget' ? <EditorForm id={id} /> : <LinkForm id={id} />
+  root.render(mode === 'strict' || mode === 'order-strict' ? <React.StrictMode>{el}</React.StrictMode> : el)
+  window.__aRoots[id] = { root, host }
+  return id
+}
+window.__aUnmount = (id) => {
+  const r = window.__aRoots[id]
+  if (!r) return
+  r.root.unmount()
+  r.host.remove()
+  delete window.__aRoots[id]
+}
+const ready = document.createElement('div')
+ready.id = 'anchor-ready'
+ready.textContent = '就緒'
+document.body.appendChild(ready)
+`
+async function runAnchorChecks(page, code) {
+  const checks = []
+  const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
+  const { pageErrors, dispose } = await mountHarness(page, code, '#anchor-ready')
+  try {
+    await page.addStyleTag({ content: STYLE })
+    const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
+    const react = await page.evaluate(() => window.__aReact)
+    const runCase = async (mode) => {
+      const errorsBefore = await page.evaluate(() => window.__aErrors.length)
+      const id = await page.evaluate((m) => window.__aMount(m), mode)
+      await frames(6)
+      if (mode === 'activity' || mode === 'order-activity') {
+        await page.evaluate((h) => window.__aActivity[h]('hidden'), id)
+        await frames(6)
+        await page.evaluate((h) => window.__aActivity[h]('visible'), id)
+        await frames(6)
+      }
+      const trigger = `[data-a-host="${id}"] [data-a-trigger]`
+      await page.waitForSelector(trigger, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:觸發點沒有出現`) })
+      await page.click(trigger)
+      // 內容可能被藏起來(錨點量成 0×0 時 Radix 藏外殼)—— 等它掛上就好,看不看得到記進實得
+      await page.waitForSelector('[data-a-content]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:點觸發點之後浮層沒有掛上`) })
+      const settle = async (when) => {
+        const settled = await page.waitForFunction(() => new Promise((res) => {
+          const el = document.querySelector('[data-a-content]'); if (!el) return res(false)
+          let last = '', same = 0
+          const tick = () => {
+            const r = el.getBoundingClientRect()
+            const moving = el.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
+            const k = [r.left, r.top, r.width, r.height].join()
+            same = k === last && !moving ? same + 1 : 0; last = k
+            same >= 3 ? res(true) : requestAnimationFrame(tick)
+          }
+          tick()
+        }), null, { timeout: WAIT_CAP_MS }).then((h) => h.jsonValue(), () => false)
+        if (!settled) throw new InstrumentError(`${id}:浮層位置${when} ${WAIT_CAP_MS}ms 內等不到靜止`)
+      }
+      await settle('')
+      if (mode === 'retarget') {
+        // 浮層開著時編輯器換掉那段字的節點、只改 ref(不重畫 React);等 floating-ui 對脫離的舊節點重算、DS 重判之後再量(量的是重算後的靜止狀態)
+        await page.evaluate((h) => window.__aRetarget[h](), id)
+        await frames(6)
+        await settle('(換節點之後)')
+      }
+      const m = await page.evaluate(([h, n]) => {
+        const c = document.querySelector('[data-a-content]')
+        const s = document.querySelector(`[data-a-host="${h}"] [data-a-selection]`)
+        const wrapper = c.parentElement
+        const r = c.getBoundingClientRect(), a = s.getBoundingClientRect()
+        return {
+          content: { l: +r.left.toFixed(2), t: +r.top.toFixed(2) }, anchor: { l: +a.left.toFixed(2), b: +a.bottom.toFixed(2), w: +a.width.toFixed(2), h: +a.height.toFixed(2) },
+          // Radix 量到的錨點大小(react-popper size 中介層寫在外殼上的值)= 它定位用的那一個;已脫離的元素是 0px × 0px
+          radixAnchor: { w: wrapper?.style.getPropertyValue('--radix-popper-anchor-width') || null, h: wrapper?.style.getPropertyValue('--radix-popper-anchor-height') || null },
+          visible: getComputedStyle(c).visibility !== 'hidden', transform: wrapper?.style.transform ?? null,
+          // 診斷:Radix 藏了外殼(hideWhenDetached)、DS 判錨點看得到而蓋回可見(lib/overlay-anchor-visibility.ts data-anchor-shown)
+          wrapperVisibility: wrapper?.style.visibility || null, anchorShown: c.hasAttribute('data-anchor-shown'),
+          refAttach: window.__aRefAttach[h] ?? 0, errors: window.__aErrors.slice(n).map((e) => e.slice(0, 120)),
+        }
+      }, [id, errorsBefore])
+      await page.evaluate((h) => window.__aUnmount(h), id)
+      if (await page.$('[data-a-content]')) throw new InstrumentError(`${id}:卸掉這一掛之後浮層還在,下一掛會讀到舊的`)
+      // 規格值:貼在錨點下方、隔 GAP;align="start" → 左緣 = 錨點左緣
+      const atAnchor = Math.abs(m.content.l - m.anchor.l) <= TOL && Math.abs(m.content.t - (m.anchor.b + GAP)) <= TOL
+      return { id, mode, ...m, atAnchor, ok: atAnchor && m.visible && m.errors.length === 0 }
+    }
+    const normal = await runCase('normal')
+    const strict = await runCase('strict')
+    const activity = await runCase('activity')
+    const order = await runCase('order')
+    const orderStrict = await runCase('order-strict')
+    const orderActivity = await runCase('order-activity')
+    const retarget = await runCase('retarget')
+    const caret = await runCase('caret')
+    const brief = ({ id, content, anchor, radixAnchor, visible, transform, wrapperVisibility, anchorShown, errors }) => ({ id, content, anchor, radixAnchor, visible, transform, wrapperVisibility, anchorShown, errors })
+    const px = (v) => (v == null ? NaN : Number.parseFloat(v))
+    check('A-virtual-anchor-trigger', 'contract', `PopoverAnchor virtualRef + PopoverTrigger(React 19 開發版 StrictMode 掛載 / Activity 由藏到顯):浮層貼在虛擬錨點下方隔 ${GAP}、左緣對齊、看得到(BL-665;修前 translate(0px, 8px))`,
+      strict.ok && activity.ok, [strict, activity].map(brief))
+    check('C-anchor-trigger-normal', 'control', `同一組在一般模式(= 正式建置的路徑,沒有重放):浮層貼在虛擬錨點下方隔 ${GAP}、左緣對齊 —— 修法不改這條路`, normal.ok, brief(normal))
+    // 錨點不一致時不畫在別處(lib/overlay-anchor-visibility.ts「蓋回可見的前提」):看得到就要貼在錨點,不然就藏著 —— 不得看得到又不在錨點(畫在 (0, 8))。
+    // 四格:編輯器換節點只改 ref(每個 popper 版本都不一致)、元素錨點寫在 Trigger 前面、
+    // StrictMode / Activity 的 virtualRef(popper 不把錨點交回自己時不一致;突變 popper-anchor-no-reassert 下這條要照綠)
+    const mismatchCells = [retarget, order, strict, activity]
+    check('A-anchor-mismatch-hidden', 'contract', 'Radix 定位用的錨點量不到(0×0)、DS 判的錨點看得到時,浮層藏著、不畫在別處:四格(編輯器換節點只改 ref / 元素 PopoverAnchor 寫在 PopoverTrigger 前面 / StrictMode / Activity)看得到就貼在錨點(2026-12-18;修前 translate(0px, 8px)、看得到)',
+      mismatchCells.every((c) => (!c.visible || c.atAnchor) && c.errors.length === 0), mismatchCells.map(brief))
+    const isMismatch = (c) => px(c.radixAnchor.w) === 0 && px(c.radixAnchor.h) === 0 && c.wrapperVisibility === 'hidden' && c.anchor.w > 0 && c.anchor.h > 0
+    check('C-anchor-mismatch-exists', 'control', '編輯器換節點只改 ref 那一格真的不一致(每個 popper 版本都是):Radix 外殼上的錨點 0px × 0px、Radix 藏了外殼,DS 的錨點(新節點)有大小 —— 上一條不是空轉',
+      isMismatch(retarget), brief(retarget))
+    // 元素錨點寫在 Trigger 前面(BL-667):Radix 每次重畫把錨點交回自己 → Radix 的錨點 = 元素錨點
+    // (popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」;popper 版本與發行檔性質只記進實得,不分兩種期望)
+    // 三格:一般模式(= 正式建置的路徑)、StrictMode 重放、Activity 由藏到顯
+    const orderCells = [order, orderStrict, orderActivity]
+    const anchored = (c) => px(c.radixAnchor.w) === c.anchor.w && px(c.radixAnchor.h) === c.anchor.h && c.visible && c.atAnchor && c.errors.length === 0
+    check('A-anchor-element-before-trigger', 'contract', `元素 PopoverAnchor 寫在 PopoverTrigger 前面(BL-667;這棵樹 popper ${RADIX_TREE.popper};一般模式 / StrictMode / Activity 由藏到顯三格):Radix 的錨點 = 選取範圍的大小、看得到、貼在錨點下方隔 ${GAP}、左緣對齊(修前在 popper 1.4.3 / 1.5.0 上 Radix 錨點 0px × 0px、外殼被藏)`,
+      orderCells.every(anchored), { popper: RADIX_TREE.popper, anchorReasserts: RADIX_TREE.anchorReasserts, cells: orderCells.map(brief) })
+    check('A-caret-anchor-shown', 'contract', `游標錨點(寬 0、高一行字)在裁切容器裡靠邊 4px、Radix 藏了外殼:DS 照判只露一小條 → 照畫,浮層貼在游標下方隔 ${GAP}、看得到 —— 寬 0 不是「量不到」(popover.spec.md「錨點只露一小條」②)`,
+      caret.ok, brief(caret))
+    check('C-caret-radix-hides', 'control', '游標那一格 Radix 真的藏了外殼、量到的錨點寬 0 高 20:上一條量的是 DS 蓋回可見的那條路,不是 Radix 本來就沒藏',
+      caret.wrapperVisibility === 'hidden' && px(caret.radixAnchor.w) === 0 && px(caret.radixAnchor.h) === 20, brief(caret))
+    const attach = { normal: normal.refAttach, strict: strict.refAttach, activity: activity.refAttach }
+    check('C-anchor-react19-replay', 'control', 'harness 是 React 19 開發版、真的會重掛 ref:一般模式 ref 掛 1 次、StrictMode 2 次、Activity 藏了再顯 2 次(React 18 只重跑 effect,A 列量不到)',
+      Number.parseInt(react, 10) >= 19 && attach.normal === 1 && attach.strict === 2 && attach.activity === 2, { react, attach })
+    void pageErrors
+    return checks
+  } finally {
+    dispose()
+  }
+}
 
 /** T 列的 harness:兩種觸發點 × 一般 / StrictMode,各掛一個獨立的 root(真實業務字:附件上限說明、複製連結的「已複製」) */
 const TRIGGER_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Input } from '@/design-system/components/Input/input'
 
 window.__tErrors = []
+window.__tMode = {}
+window.__tReact = React.version
 window.addEventListener('error', (e) => window.__tErrors.push(String(e.message || e.error)))
 window.__tEffects = {}
 window.__tOpen = {}
@@ -446,14 +833,47 @@ function SuppressedThenOpen({ id }) {
     </Tooltip>
   )
 }
+/** 外層一份 Provider 都沒有:唯讀 Input 的值放不下(寬 120),模式由測試切換 */
+function BareInputCase({ id }) {
+  const [mode, setMode] = React.useState('readonly')
+  window.__tMode[id] = setMode
+  return <div style={{ width: 120 }}><Input data-t="" mode={mode} aria-label="合約名稱" defaultValue="北區門市三年期設備維護合約" style={{ width: 100, minWidth: 0 }} /></div>
+}
+/** 產品控制的外層提示包著放不下的字:'closed' 這次不開、'open' 要就開、'late' 要了之後 200 毫秒才開 */
+function HeldOuterCase({ mode }) {
+  const [open, setOpen] = React.useState(false)
+  const onOpenChange = (next) => { if (mode === 'late') setTimeout(() => setOpen(next), 200); else if (mode === 'open') setOpen(next) }
+  // 這一支 harness 不載 DS 樣式,截斷那三條自己補(量的是誰出、誰讓,不是樣式)
+  return (
+    <Tooltip open={open} onOpenChange={onOpenChange}>
+      <style>{'[data-t] .truncate { display: block; overflow: hidden; white-space: nowrap }'}</style>
+      <TooltipTrigger asChild><div data-t="" style={{ width: 96 }}><TruncatedText>北區門市三年期設備維護合約</TruncatedText></div></TooltipTrigger>
+      <TooltipContent>合約已結案,不能修改</TooltipContent>
+    </Tooltip>
+  )
+}
+/** 外層一份 Provider、兩顆相鄰的圖示鈕(工具列逐一掃描) */
+function ScanCase() {
+  return (
+    <div style={{ display: 'flex', gap: 40 }}>
+      {['匯出', '列印'].map((name) => (
+        <Tooltip key={name}>
+          <TooltipTrigger asChild><button data-t={name} style={{ width: 40, height: 28 }} aria-label={name} /></TooltipTrigger>
+          <TooltipContent>{name + '這份報表'}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  )
+}
 window.__tMount = (which, strict) => {
   const id = which + (strict ? '-strict' : '-normal')
   const host = document.createElement('div')
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen }[which]
-  const el = <TooltipProvider><EffectProbe id={id} /><Case id={id} /></TooltipProvider>
+  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
+  const parts = <><EffectProbe id={id} /><Case id={id} /></>
+  const el = which === 'bare' ? parts : <TooltipProvider>{parts}</TooltipProvider>
   const root = createRoot(host)
   root.render(strict ? <React.StrictMode>{el}</React.StrictMode> : el)
   window.__tRoots[id] = { root, host }
@@ -472,9 +892,10 @@ ready.id = 'trigger-ready'
 ready.textContent = '就緒'
 document.body.appendChild(ready)
 `
-async function runTriggerChecks(page, code) {
+/** `react19` = 同一支 harness 改用產品範本的 React 19 打包的那一趟:每一列的 id 加 `-react19`(BL-650;React 19 重掛 ref 的時點跟 18 不同) */
+async function runTriggerChecks(page, code, { react19 = false } = {}) {
   const checks = []
-  const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
+  const check = (id, kind, title, pass, detail) => checks.push({ id: react19 ? `${id}-react19` : id, kind, title: react19 ? `[React 19] ${title}` : title, pass: !!pass, detail })
   const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
   try {
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
@@ -529,9 +950,81 @@ async function runTriggerChecks(page, code) {
     const focusRuns = [await runCase('focus', false), await runCase('focus', true)]
     check('T-focus-on-mount', 'contract', '觸發點掛上那一個 commit 裡收到鍵盤焦點(工具列收成只剩圖示、焦點還給新元素;一般模式與 StrictMode):焦點在它身上、提示打開念原本的字(0.1.0-beta.165 action-bar-toolbar F2)',
       focusRuns.every((r) => r.ok), focusRuns.map(({ id, shown, triggerPresent, focusOnTrigger, errors }) => ({ id, shown, triggerPresent, focusOnTrigger, errors })))
-    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns].map((r) => [r.id, r.effects]))
+    // 外層有沒有 TooltipProvider(BL-816):沒有 = 就地補、有 = 一律用外層的
+    const unmount = async (id) => { await page.mouse.move(5, 5); await page.evaluate((h) => window.__tUnmount(h), id) }
+    const runBare = async (strict) => {
+      const errorsBefore = await page.evaluate(() => window.__tErrors.length)
+      const id = await page.evaluate((s) => window.__tMount('bare', s), strict)
+      await frames(6)
+      const at = `[data-t-host="${id}"] [data-t]`
+      const full = '北區門市三年期設備維護合約'
+      const present = await page.$(at) != null
+      if (present && !await page.$eval(at, (el) => el.scrollWidth > el.clientWidth)) throw new InstrumentError(`${id}:唯讀的值放得下,量不到全文提示`)
+      if (present) await page.hover(at)
+      const shown = present && await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes(t)), full, { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      // 切換模式:輸入框是同一個元素,可編輯 ↔ 唯讀時焦點還在
+      if (present) await page.$eval(at, (el) => { window.__tNode = el; el.focus() })
+      const steps = []
+      for (const mode of present ? ['edit', 'readonly', 'edit', 'disabled', 'edit'] : []) {
+        await page.evaluate(([h, m]) => window.__tMode[h](m), [id, mode])
+        await frames(4)
+        steps.push(await page.evaluate(([s, m]) => ({ mode: m, same: document.querySelector(s) === window.__tNode, focused: document.activeElement === window.__tNode }), [at, mode]))
+      }
+      const errors = await page.evaluate((n) => window.__tErrors.slice(n).map((e) => e.slice(0, 120)), errorsBefore)
+      await unmount(id)
+      return { id, present, shown, steps, errors, ok: present && shown && errors.length === 0 && steps.length === 5 && steps.every((s) => s.same) && steps.slice(0, 3).every((s) => s.focused) }
+    }
+    const bareRuns = [await runBare(false), await runBare(true)]
+    check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
+      bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
+    const runScan = async (strict) => {
+      const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
+      await frames(6)
+      const stateOf = (name) => page.evaluate(([h, n]) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? null, [id, name])
+      const waitOpen = (name) => page.waitForFunction(([h, n]) => /open$/.test(document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? ''), [id, name], { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      const at = (name) => `[data-t-host="${id}"] [data-t="${name}"]`
+      await page.hover(at('匯出'))
+      if (!await waitOpen('匯出')) throw new InstrumentError(`${id}:第一顆的提示沒打開,量不到掃描窗口`)
+      const first = await stateOf('匯出')
+      // 連續移動(跟真的滑鼠一樣):瞬移只送一次 pointermove,那一次還在 Radix「正往提示內容移動」的保護期內、不算進觸發點
+      const box = await (await page.$(at('列印'))).boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
+      await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2, { steps: 3 })
+      const opened = await waitOpen('列印')
+      const second = await stateOf('列印')
+      const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
+      await unmount(id)
+      return { id, first, second, opened, effects, ok: first === 'delayed-open' && second === 'instant-open' }
+    }
+    const scanRuns = [await runScan(false), await runScan(true)]
+    check('T-provider-shared', 'contract', '外層有一份 TooltipProvider:第一顆等 0.5 秒才出、滑到相鄰那顆立刻出(掃描窗口共用外層那一份,沒有自包;一般模式與 StrictMode;BL-816)',
+      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
+    // 產品控制的外層提示:這次不開 → 裡面放不下的字照出全文;開了(當下或晚一點)→ 只留外層那一個
+    const runHeld = async (mode) => {
+      const id = await page.evaluate((k) => window.__tMount(k, false), `held-${mode}`)
+      await frames(6)
+      const at = `[data-t-host="${id}"] [data-t]`
+      if (!await page.$eval(`${at} .truncate`, (el) => el.scrollWidth > el.clientWidth)) throw new InstrumentError(`${id}:字放得下,量不到全文提示`)
+      await page.hover(at)
+      const want = mode === 'closed' ? '北區門市三年期設備維護合約' : '合約已結案,不能修改'
+      const tips = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].map((n) => n.textContent))
+      await page.waitForFunction((t) => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
+      // 兩個計時器差不多同時到期,晚到的那個會關掉先開的:等排著的計時器跑完、畫面停下來才讀,看留下來的是誰
+      await untilSettled(page, '滑過產品控制的提示')
+      const shown = await tips()
+      await unmount(id)
+      return { id, shown, ok: shown.length === 1 && shown[0].includes(want) }
+    }
+    const heldRuns = []
+    for (const mode of ['closed', 'open', 'late']) heldRuns.push(await runHeld(mode))
+    check('T-held-outer', 'contract', '產品控制開關的提示包著放不下的字:這次不開 → 讀得到全文;開了(當下或晚 200 毫秒)→ 只留外層那一個(BL-NEW-1)',
+      heldRuns.every((r) => r.ok), heldRuns)
+    const react = await page.evaluate(() => window.__tReact)
+    if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
+    // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了
+    const effects = Object.fromEntries([...styleRuns, ...suppRuns, ...focusRuns, ...scanRuns].map((r) => [r.id, r.effects]))
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
-      Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), effects)
+      Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
     void pageErrors
     return checks
@@ -608,17 +1101,19 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await scene({ kind: 'side', family, vw: SMALL.width }, SMALL)
     if (family === 'context') {
       await page.waitForSelector('#region', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
-      await page.mouse.click(SMALL.width / 2, 220, { button: 'right' })
+      await page.mouse.click(CONTEXT_POINT.x, CONTEXT_POINT.y, { button: 'right' })
     }
     await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${family}:浮層沒有打開`) })
     await settle('[data-probe="content"]')
     const m = await page.evaluate(() => {
       const c = document.querySelector('[data-probe="content"]')
-      const a = document.querySelector('[data-anchor]') ?? document.querySelector('[data-context-menu-anchor]')
+      const a = document.querySelector('[data-anchor]')
       return { c: c.getBoundingClientRect().toJSON(), a: a ? a.getBoundingClientRect().toJSON() : null, fallback: c.getAttribute('data-side-fallback'), visible: getComputedStyle(c).visibility !== 'hidden' }
     })
-    if (!m.a) throw new InstrumentError(`${family}:找不到錨點`)
-    const c = rect(m.c), a = rect(m.a)
+    // 右鍵選單沒有錨點元素:拿實際按下去的指標座標比,不讀 DS 自己算的透明錨點(拿它比 = 錨點放錯了也跟著綠;BL-650)
+    const anchorRect = family === 'context' ? { left: CONTEXT_POINT.x, right: CONTEXT_POINT.x, top: CONTEXT_POINT.y, bottom: CONTEXT_POINT.y, width: 0, height: 0 } : m.a
+    if (!anchorRect) throw new InstrumentError(`${family}:找不到錨點`)
+    const c = rect(m.c), a = rect(anchorRect)
     const gap = family === 'context' ? POINTER_GAP : GAP
     // 前提:左右兩側真的都放不下(錨點那一側加間距到視窗邊扣邊距 < 浮層寬)
     const spaceR = SMALL.width - VIEWPORT_EDGE_GAP - (a.r + gap), spaceL = a.l - gap - VIEWPORT_EDGE_GAP
@@ -650,6 +1145,55 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     check('E-submenu-bottom', 'contract', `子選單往下超出視窗 → 被推回、下緣離視窗 ${VIEWPORT_EDGE_GAP}(±0.5;BL-352 前 0)`, Math.abs(gapBottom - VIEWPORT_EDGE_GAP) <= 0.5, { content: c, anchor: a, gapBottom })
   }
 
+  // ── D:手機寬度下帶時間的日期面板 ──
+  {
+    const readPanel = () => page.evaluate(() => {
+      const panel = document.querySelector('[data-radix-popper-content-wrapper] > *')
+      const outer = panel.querySelector('[data-radix-scroll-area-viewport]')
+      const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } }
+      const lists = [...panel.querySelectorAll('[role="listbox"]')].map((el) => el.closest('[data-radix-scroll-area-viewport]'))
+      return { panel: box(panel), outer: box(outer), scrollTop: outer.scrollTop, scrollable: outer.scrollHeight - outer.clientHeight, grid: box(panel.querySelector('[role="grid"]')), columns: lists.map(box), confirm: box([...panel.querySelectorAll('button')].at(-1)) }
+    })
+    const openPanel = async (which, viewport) => {
+      await scene({ kind: 'date-time', which }, viewport)
+      const field = '[data-probe="date-time"] [data-field-mode]'
+      await page.waitForSelector(field, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${which}:日期欄位沒有出現`) })
+      const box = await page.locator(field).first().boundingBox()
+      await page.mouse.click(box.x + 24, box.y + box.height / 2)
+      await page.waitForSelector('[data-radix-popper-content-wrapper] > *', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${which}:日期面板沒有打開`) })
+      await settle('[data-radix-popper-content-wrapper] > *')
+      const m = await readPanel()
+      if (m.columns.length !== (which === 'seconds' ? 4 : 3)) throw new InstrumentError(`${which}:時間欄數不對(${m.columns.length};zh-TW = 時 / 分(/ 秒)/ 上下午)`)
+      return m
+    }
+    const inside = (a, b) => a.left >= b.left - TOL && a.right <= b.right + TOL
+    const seen = (a, b) => a.top >= b.top - TOL && a.bottom <= b.bottom + TOL
+    const insideRows = {}, reachRows = {}
+    for (const which of ['single', 'seconds', 'range']) {
+      const m = await openPanel(which, NARROW)
+      const p = m.panel
+      insideRows[which] = { ok: p.left >= VIEWPORT_EDGE_GAP - TOL && p.right <= NARROW.width - VIEWPORT_EDGE_GAP + TOL && p.top >= VIEWPORT_EDGE_GAP - TOL && p.bottom <= NARROW.height - VIEWPORT_EDGE_GAP + TOL && [m.grid, m.confirm, ...m.columns].every((r) => inside(r, p)), panel: rect(p), columnsRight: m.columns.map((c) => Math.round(c.right)), confirmRight: Math.round(m.confirm.right) }
+      // 點一個看得到、還沒選的時:面板的捲動位置不變(harness 的 reducedMotion = 捲動立刻到位,不用等動畫)
+      const pick = await page.evaluate(() => {
+        const list = document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"]'), outer = document.querySelector('[data-radix-popper-content-wrapper] [data-radix-scroll-area-viewport]').getBoundingClientRect(), column = list.closest('[data-radix-scroll-area-viewport]').getBoundingClientRect()
+        const option = [...list.querySelectorAll('[role="option"]')].find((el) => { const r = el.getBoundingClientRect(); return el.getAttribute('aria-selected') !== 'true' && r.top >= column.top && r.bottom <= Math.min(column.bottom, outer.bottom) })
+        const r = option?.getBoundingClientRect(); return r ? { text: option.textContent, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      })
+      if (!pick) throw new InstrumentError(`${which}:打開時沒有一個看得到、還沒選的時可以點`)
+      await page.mouse.click(pick.x, pick.y)
+      await page.waitForFunction((text) => document.querySelector('[data-radix-popper-content-wrapper] [role="listbox"] [aria-selected="true"]')?.textContent === text, pick.text, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${which}:點了 ${pick.text} 卻沒有選到`) })
+      await settle('[data-radix-popper-content-wrapper] > *')
+      const picked = await readPanel()
+      await page.evaluate(() => { const v = document.querySelector('[data-radix-popper-content-wrapper] [data-radix-scroll-area-viewport]'); v.scrollTop = v.scrollHeight })
+      const end = await readPanel()
+      reachRows[which] = { ok: m.scrollable > TOL && m.scrollTop <= TOL && Math.abs(picked.scrollTop - m.scrollTop) <= TOL && m.grid.top >= m.outer.top && seen(m.confirm, m.panel) && end.columns.every((c) => seen(c, end.outer)), openedAt: m.scrollTop, afterPick: picked.scrollTop, scrollable: m.scrollable, columnsAtEnd: end.columns.map((c) => [Math.round(c.top), Math.round(c.bottom)]), outer: rect(end.outer) }
+    }
+    check('D-narrow-inside', 'contract', `手機寬度 ${NARROW.width}:帶時間的日期面板離視窗四邊 ≥ ${VIEWPORT_EDGE_GAP},月曆、每一欄時間、「確定」都沒有被切掉`, Object.values(insideRows).every((r) => r.ok), insideRows)
+    check('D-narrow-reachable', 'contract', '手機寬度:打開先看到月曆,點一個時面板不跳,捲到底每一欄時間都看得到,「確定」一直在畫面裡', Object.values(reachRows).every((r) => r.ok), reachRows)
+    const wide = await openPanel('single', { width: 1280, height: 720 })
+    check('C-wide-side-by-side', 'control', '一般寬度:時間欄在月曆右邊、與月曆同高(不變)', wide.columns.every((c) => c.left >= wide.grid.right - TOL) && Math.abs(wide.columns[0].bottom - wide.outer.bottom) <= TOL, { grid: rect(wide.grid), columns: wide.columns.map(rect), outer: rect(wide.outer) })
+  }
+
   // ── C:首選側放得下 → 照 Radix(右側、隔 8)──
   {
     await scene({ kind: 'fits' }, { width: 1280, height: 720 })
@@ -662,9 +1206,13 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
   return checks
 }
 
-async function runVariant(page, label, mutate, opts) {
+async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
-  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', mutate, depEnv: REACT_DEV_ENV })
+  // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
+  const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
+  // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
+  const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
+  const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   let checks
@@ -678,7 +1226,10 @@ async function runVariant(page, label, mutate, opts) {
   // T 列:另一支 harness(React 開發版),掛在同一個分頁的空白頁上
   await page.setViewportSize(WIDE)
   const triggerChecks = await runTriggerChecks(page, triggerCode)
-  return { label, checks: [...checks, ...triggerChecks] }
+  if (triggerCode19) triggerChecks.push(...await runTriggerChecks(page, triggerCode19, { react19: true }))
+  // A 列:另一支 harness(React 19 開發版),同一個分頁的空白頁
+  const anchorChecks = await runAnchorChecks(page, anchorCode)
+  return { label, checks: [...checks, ...triggerChecks, ...anchorChecks] }
 }
 
 function report({ label, checks }) {
@@ -689,14 +1240,25 @@ function report({ label, checks }) {
   }
 }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
-const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」/ tooltip.tsx 觸發點轉接' : ''}`
+const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」「邊界狀態」/ tooltip.tsx 觸發點轉接、就地補 Provider' : ''}${red.some((id) => id.startsWith('A-')) ? ';A 列 = popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」/ popover.tsx「重新接上 = 也換一個包裝」「元素錨點交回自己」' : ''}`
 
-const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ANCHOR_HARNESS] })
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
+const LANES = lanesFromArgs()
+// 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+  await installPendingTimerLedger(page) // untilSettled 要看排隊中的計時器
+  return page
+}
+const mutantLanes = pageLanes({
+  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+  openPage,
+})
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  // 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
-  const page = await (await browser.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null, { shotsDir: SHOTS, label: SOURCE_ROOT === REPO_ROOT ? 'after' : 'before' })
@@ -718,17 +1280,25 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      const result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      report(result)
-      const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
-      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-      for (const id of red) covered.add(id)
-    }
+    const skipped = (m) => m.react18Only && !REACT19_FROM
+    await runLanes({
+      items: MUTANTS, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => (skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, m.depEnv ? null : mutantFor(SOURCE_ROOT, m.file, m.apply), undefined, m.depEnv)),
+      onResult: (result, m) => {
+        if (skipped(m)) {
+          console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
+          return
+        }
+        report(result)
+        const red = redIds(result.checks)
+        const want = wantedRed(m)
+        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+        for (const id of red) covered.add(id)
+      },
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
@@ -736,7 +1306,7 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest:${MUTANTS.filter((m) => REACT19_FROM || !m.react18Only).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {

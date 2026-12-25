@@ -5,20 +5,20 @@
  *         (2026-10-01 全樹 213 個 story:展示 81 / 設計原則 66 / 設計規格 66、數百顆 Button、上千段 class 字串),不是儀器壞掉後的空集合。
  *   紅: 閘的 --selftest 任一格不符 → 本測試紅;把 selftest 的儀器換成壞的(分類器永遠說 micro / 永遠說不是 micro、
  *       字級集合讀成空的)selftest 必須自己回 false;在重建後的 Rating 原文裡把送出鈕改回「給分前停用」必須在那一行紅;
- *       真檔突變:skeleton.principles 拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
+ *       突變:在真檔的示範容器加入固定間距，拿掉 `@story-counter-example` → 那一行紅;同一段連標記搬進展示層 → 仍紅;
  *       description-list 展示的 h3 標題改回 div → (c) 在那一行紅(規格層真檔 time-picker.anatomy 照樣 0 筆);
- *       spec 出處行(typography.spec.md:49、sidebar.spec.md:265、story-rules.md「三層定位」:15-17 /「Technical probe visibility」等)被改掉、
+ *       spec 出處原句(typography.spec.md、sidebar.spec.md、story-rules.md「三層定位」與測試範例可見性等)被改掉、
  *       ci.yml 出現 --write-baseline、CI 不再呼叫 test:story-layer-drift → 紅;
  *       「基準不得比 base 寬」以 HEAD 那棵樹的真資料走:多記一筆 / 替新檔預留 → 紅,反例標記多 → 只列 review;--base 打錯 → 儀器失效;
  *       基準裡出現「還沒輪到的九個資料夾」以外的漂移數字(反例標記 / 逃生口放行除外)→ 紅;任一個 story 標記引用的 `*.spec.md:N` 指到不存在的檔或
- *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾行(layoutSpace.spec.md :166 :246 :271–:274 :282、tag.spec.md:234、
- *       file-item.spec.md:266、category-templates.md:168)內容被改掉 → 紅。
+ *       超出檔尾、或 2026-10-01 掃除標記最常引用的那幾句(layoutSpace.spec.md、tag.spec.md、
+ *       file-item.spec.md、category-templates.md 正反例分工)內容被改掉 → 紅。
  *       CLI 接線端到端(2026-10-06 審查:13 個突變只碰純函式,把「有新增就紅」改成 if (false) 沒有任何檢查發現):在臨時 git repo
  *       (閘 + 分類器 + 字級 token + 出處原文 + 三層各一支夾具 story,基準由閘自己寫、提交成 base)裡跑 runCli 與真的 `node 閘`:
  *       乾淨 → 0;三層各注入一筆 → 1(展示層那筆同時驗 gap-x / inline style margin / cn() 參數都被點名);數字一致的手改基準
  *       (+1、合法指紋、totals 跟著加)對 base → 1;格式不合的基準 → 1;CI 沒有 base → 2;掃到 0 個 story → 2;
  *       本機沒有 origin/main → 2(只有本地 main 分支也是 2,不退回 HEAD 跟自己比)、補上 origin/main → 0;
- *       @submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
+ *       規格層範例或 stories-helpers 手寫字級 / 行高 / 字距、頁面自己寫一段說明的樣式 → 1 並點名、小工具 0 檔 → 2(2026-12-22);@submit-intent 出處原文被拿掉 → 2;CI 裡數字變少卻沒收緊基準 → 1(本機 → 0);新增一個逃生口放行 → 1、--write-baseline 後 → 0。
  *   綠: selftest 全過;全樹對已提交的基準沒有新增、基準格式合法;全樹一次判與逐檔判的結果逐筆相同;
  *        送出鈕用 useFormValidation 自己的 submitDisabled 時 0 筆。判定函式直接 import 呼叫;子行程只有被測閘自己叫的分類器、
  *        臨時 repo 的 git,以及兩次真的 `node scripts/gates/static/story-layer-drift-invariant.mjs`(驗進入點那一行)。不讀時間、不開瀏覽器,重複跑結果相同。
@@ -32,6 +32,7 @@ import { dirname, join } from 'node:path'
 import {
   BASELINE_PATH,
   COUNTER_KEY,
+  PRODUCT_TEXT_KEY,
   ESCAPE_KEY,
   COUNTER_EXAMPLE_SOURCES,
   SUBMIT_INTENTS,
@@ -44,6 +45,7 @@ import {
   analyzeSource,
   auditBaselineAgainstBase,
   compareWithBaseline,
+  helperTypography,
   listScope,
   loadInstruments,
   readBaseline,
@@ -60,9 +62,10 @@ import {
 let passed = 0
 const check = (label, fn) => { fn(); passed++; console.log(`✓ ${label}`) }
 // 掃描量下限取 2026-10-01 實測(213 檔:展示 81 / 原則 66 / 規格 66)往下留餘裕;glob 或分層壞掉時會掉到遠低於這裡。
+// class 字串 2026-12-22 起 2895 段(說明的粗細、字體收進共用小工具的選項),下限跟著降到 2000。
 // 「0 筆漂移」只有在這一關過了之後才是事實 —— 否則是儀器把東西漏光了(M37 第八種形狀:沒量到 ≠ 沒有)。
 const assertRealScan = (stats, where) => {
-  assert.ok(stats.files >= 150 && stats.buttons >= 300 && stats.classStrings >= 3000, `${where}掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
+  assert.ok(stats.files >= 150 && stats.buttons >= 300 && stats.classStrings >= 2000, `${where}掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
 }
 const instruments = loadInstruments()
 const quiet = []
@@ -88,7 +91,7 @@ check('已提交的基準格式合法,全樹對它沒有新增漂移,而且真�
   assert.deepEqual(validateBaseline(baseline, { scope: listScope() }), [])
   const { perFile, counterPerFile, escapePerFile, stats } = scanTree({ instruments })
   // 下限取 2026-10-01 實測(213 檔:展示 81 / 原則 66 / 規格 66)往下留餘裕;glob 或分層壞掉時會掉到遠低於這裡
-  assert.ok(stats.files >= 180 && stats.buttons >= 300 && stats.classStrings >= 3000, `掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
+  assert.ok(stats.files >= 180 && stats.buttons >= 300 && stats.classStrings >= 2000, `掃描量太少,儀器可能壞了:${JSON.stringify(stats)}`)
   for (const [layer, n] of Object.entries(stats.layers)) assert.ok(n >= 50, `${LAYERS[layer].label}只掃到 ${n} 檔,範圍可能壞了:${JSON.stringify(stats.layers)}`)
   for (const [rel, hits] of perFile) for (const h of hits) assert.ok(LAYERS[layerOf(rel)].rules.includes(h.rule), `${rel}:${h.line} ${h.rule} 不在 ${LAYERS[layerOf(rel)].label}的範圍,卻被算成命中`)
   const { increases, decreases } = compareWithBaseline(perFile, baseline, counterPerFile, escapePerFile)
@@ -139,20 +142,18 @@ check('「基準不得比 base 寬」用真資料走一遍:git 讀得到 HEAD �
   assert.ok(audit.problems.length === 0 && audit.review.length === 1, JSON.stringify(audit))
 })
 
-// 2026-10-01 掃除時另有工作進行、留待下一輪的九個資料夾。下一輪掃完後這份清單清空,基準裡就不准再有任何漂移數字(只剩反例標記)。
-const NOT_YET_SWEPT = ['Field', 'Rating', 'TreeView', 'Steps', 'AgentPanel', 'Dialog', 'Sheet', 'Toast', 'Button'].map((d) => `packages/design-system/src/components/${d}/`)
-const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY])
-check('基準只剩「還沒輪到的九個資料夾」的漂移;其他檔在基準裡只准出現被標記放行的數字(反例標記 / 逃生口)', () => {
+// 五條規則在每一檔都是 0(2026-10-01 掃完間距與字級,2026-12-22 說明文字全部換成共用小工具):基準裡只准剩被標記放行的數字
+const RELEASED = new Set([COUNTER_KEY, ESCAPE_KEY, PRODUCT_TEXT_KEY])
+check('基準裡沒有漂移:只准出現被標記放行的數字(反例標記 / 逃生口 / 產品畫面自己的字)', () => {
   const stray = []
   for (const [rel, entry] of Object.entries(baseline.files)) {
-    if (NOT_YET_SWEPT.some((dir) => rel.startsWith(dir))) continue
     for (const [key, v] of Object.entries(entry)) if (!RELEASED.has(key) && v.count > 0) stray.push(`${rel} ${key} ${v.count}`)
   }
   assert.deepEqual(stray, [], '掃過的檔不得在基準裡留漂移數字(改用 token 或在該行寫逃生口 / 反例標記)')
   // 對照組:同一份基準替一個掃過的檔記 1 筆 → 上面那條必須抓得到
   const probe = structuredClone(baseline)
   probe.files['packages/design-system/src/components/Tag/tag.stories.tsx'] = { 'hardcoded-spacing': { count: 1, hits: ['0123456789ab'] } }
-  const caught = Object.entries(probe.files).filter(([rel, entry]) => !NOT_YET_SWEPT.some((dir) => rel.startsWith(dir)) && Object.entries(entry).some(([key, v]) => !RELEASED.has(key) && v.count > 0))
+  const caught = Object.entries(probe.files).filter(([, entry]) => Object.entries(entry).some(([key, v]) => !RELEASED.has(key) && v.count > 0))
   assert.equal(caught.length, 1, '對照組沒被抓到 —— 這條檢查本身壞了')
 })
 
@@ -178,18 +179,21 @@ check('全樹一次判(逐檔建樹)與逐檔判,結果逐筆相同', () => {
   }
 })
 
-// 錨點(2026-11-05 整合改):原本是 tag.principles,fields 4c441afc 把那則反例改寫、檔內已沒有 @story-counter-example;
-// 換成仍帶反例標記、被標那一行是寫死間距(外層 Skeleton 加 p-3)的 skeleton.principles。
+// 即使教材已不需要反例，仍在記憶體替現有頁面的根節點插入一組對照。
 const COUNTER_PRINCIPLES = 'packages/design-system/src/components/Skeleton/skeleton.principles.stories.tsx'
 const COUNTER_SHOWCASE = 'packages/design-system/src/components/Skeleton/skeleton.stories.tsx'
-check('突變:真檔 skeleton.principles 拿掉 @story-counter-example → 那一行紅;同一份原文當展示層看 → 標記不算數、仍紅並說明', () => {
-  const text = readFileSync(join(REPO, COUNTER_PRINCIPLES), 'utf8')
+check('同一個反例只有在原則頁加上標記才可使用固定間距', () => {
+  const original = readFileSync(join(REPO, COUNTER_PRINCIPLES), 'utf8')
+  const text = original.replace(/<TutorialPage\b[^>]*>/, `$&
+        {/* @story-counter-example: 反例示範固定間距 */}
+        <div className="p-3"><Skeleton /></div>`)
   const lines = text.split('\n')
-  const markerAt = lines.findIndex((l) => l.includes('@story-counter-example:')) + 1
+  const markerAt = lines.findIndex((l) => l.includes('@story-counter-example: 反例示範固定間距')) + 1
   assert.ok(markerAt > 0, `${COUNTER_PRINCIPLES} 找不到 @story-counter-example(被改寫了?請更新本突變的錨點)`)
-  assert.deepEqual(analyzeSource(COUNTER_PRINCIPLES, text, instruments).hits, [], `${COUNTER_PRINCIPLES} 目前應 0 筆`)
+  const spacingHits = (src) => analyzeSource(COUNTER_PRINCIPLES, src, instruments).hits.filter((h) => h.rule === 'hardcoded-spacing')
+  assert.deepEqual(spacingHits(text), [], `${COUNTER_PRINCIPLES} 目前應 0 筆寫死間距`)
   const stripped = [...lines.slice(0, markerAt - 1), ...lines.slice(markerAt)].join('\n')
-  const hits = analyzeSource(COUNTER_PRINCIPLES, stripped, instruments).hits
+  const hits = spacingHits(stripped)
   assert.deepEqual(keys(hits), [`hardcoded-spacing@${markerAt}`], '拿掉反例標記後,原本被標的那一行(上移一行)應紅')
   const asShowcase = analyzeSource(COUNTER_SHOWCASE, text, instruments).hits.filter((h) => h.line === markerAt + 1)
   assert.ok(asShowcase.length === 1 && asShowcase[0].note?.includes('只在設計原則層'), `同一份原文當展示層看,被標的那一行應仍紅並說明,實得 ${JSON.stringify(asShowcase)}`)
@@ -198,9 +202,10 @@ check('突變:真檔 skeleton.principles 拿掉 @story-counter-example → 那�
 const TIME_PICKER_ANATOMY = 'packages/design-system/src/components/TimePicker/time-picker.anatomy.stories.tsx'
 // 錨點(2026-11-05 整合改):原本在 time-picker.anatomy 找單行 h4 標題 —— fields 44a1c83f 把那些標題收進共用 ExampleSection,
 // 全庫設計規格檔已沒有「字級 + 字重」的單行標題可突變(git grep 0 筆)。突變改用展示層真檔 description-list.stories.tsx 的
-// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(55 處寫死間距類 class,判定 0 筆 = 規格層不收)。
+// h3「訂單摘要」;「規格層真檔的寫死間距照樣 0 筆」仍量 time-picker.anatomy(寫死間距類 class 都是並排或小距離,判定 0 筆 = 規格層只收上下疊的大距離)。
 const HEADING_REAL = 'packages/design-system/src/components/DescriptionList/description-list.stories.tsx'
 check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在那一行紅;規格層真檔 time-picker.anatomy 的寫死間距照樣 0 筆', () => {
+  // 這裡只問間距;那一檔的說明文字還沒換文件樣式之前有 (f) 的命中,由棘輪記帳
   assert.deepEqual(analyzeSource(TIME_PICKER_ANATOMY, readFileSync(join(REPO, TIME_PICKER_ANATOMY), 'utf8'), instruments).hits, [], `${TIME_PICKER_ANATOMY} 目前應 0 筆`)
   const text = readFileSync(join(REPO, HEADING_REAL), 'utf8')
   const lines = text.split('\n')
@@ -225,37 +230,35 @@ check('突變:重建後的 Rating 把送出鈕改回手寫的「給分前停用�
   assert.deepEqual(analyzeSource(RATING_STORY, hookState, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled'), [])
 })
 
-check('規則出處仍在(spec 行被改掉,閘的說明就會指錯地方)', () => {
-  const line = (rel, n) => readFileSync(join(REPO, rel), 'utf8').split('\n')[n - 1] ?? ''
+check('規則出處仍在(原句被改掉,閘的說明就會指錯地方)', () => {
+  // 核對原句在不在那一份規格裡,不核對行號 —— 規格只是上下搬動、意思沒變時不該紅(2026-12-22 文字收斂搬動三處就紅)
   const cites = [
-    ['packages/design-system/src/tokens/typography/typography.spec.md', 49, '視覺標題 ≠ 語義標題'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 385, '元素間 gap 硬寫'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 265, '刻意固定'],
-    ['packages/design-system/src/components/Field/form-validation.spec.md', 15, '不看填了沒、填對沒,一律 enabled'],
-    ['packages/design-system/src/components/Field/form-validation.spec.md', 140, 'disabled-until-dirty'],
-    // (c) 不收 span 的出處:chrome 文字(workspace brand / user name)明文用 span + text-body-lg font-medium
-    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', 265, 'text-body-lg font-medium'],
-    // test-only 不在範圍的出處
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 53, 'Technical probe visibility'],
-    // 三層各收哪些規則的出處(檔頭「範圍」逐行引用 :15-17)
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 15, '| 1 展示 | `*.stories.tsx`'],
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 16, '| 2 設計規格 | `*.anatomy.stories.tsx`'],
-    ['packages/design-system/ds-canonical/rules/story-rules.md', 17, '| 3 設計原則 | `*.principles.stories.tsx`'],
-    // @story-counter-example 綁的第二句出處(do/don't 只住 principles)
-    ['packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md', 168, "do/don't 對照放 showcase(屬 principles)"],
-    // 2026-10-01 掃除留下的 @layout-space-magic-ok 標記最常引用的幾行(右欄「刻意固定」的各類 + 判準一句話)
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 166, '同範疇 / bundled'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 246, '緊密相關(同一組值的起迄)'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 271, '同質 list 的列間距'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 272, 'micro / icon / 控件內部'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 273, '為視覺平衡 / 對稱 刻意調的值'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 274, '元件自身刻意固定'],
-    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', 278, '判準一句話'],
-    ['packages/design-system/src/components/Tag/tag.spec.md', 234, 'Tag 與 Tag 之間：`gap-1`'],
-    ['packages/design-system/src/components/FileItem/file-item.spec.md', 266, 'compact form `gap-1`'],
+    ['packages/design-system/src/tokens/typography/typography.spec.md', '視覺標題 ≠ 語義標題（一律用 `h1–h6`'],
+    ['packages/design-system/src/tokens/typography/typography.spec.md', 'token 決定，不可繞過'],
+    ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', '元素間 gap 硬寫'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', '不看填了沒、填對沒,一律 enabled'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', '❌ 對 Create form 用 disabled-until-dirty Submit button'],
+    ['packages/design-system/src/components/Field/form-validation.spec.md', 'Create always-enabled / Update disabled-until-dirty 不對稱'],
+    // (c) 不收 span 的出處:標頭文字(workspace brand)明文用 text-body-lg font-medium
+    ['packages/design-system/src/components/Sidebar/sidebar.spec.md', '**一律使用 `text-body-lg font-medium`**'],
+    // @layout-space-magic-ok 標記最常引用的幾列(右欄「刻意固定」的各類 + 判準一句話)
+    ...['同範疇 / bundled', '緊密相關(同一組值的起迄)', '同質 list 的列間距', 'micro / icon / 控件內部', '為視覺平衡 / 對稱 刻意調的值', '元件自身刻意固定', '判準一句話']
+      .map((needle) => ['packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md', needle]),
+    ['packages/design-system/src/components/Tag/tag.spec.md', 'Tag 與 Tag 之間：`gap-1`'],
+    ['packages/design-system/src/components/FileItem/file-item.spec.md', 'compact form `gap-1`'],
   ]
-  for (const [rel, n, needle] of cites) assert.ok(line(rel, n).includes(needle), `${rel}:${n} 應含「${needle}」,實得「${line(rel, n).slice(0, 80)}」`)
-  for (const rule of Object.values(RULES)) if (rule.owner.includes('.spec.md:')) assert.match(rule.owner, /spec\.md:\d+/)
+  // 範例規則會重新編排。直接核對決定分層和可見性的原句，換行號不影響判定。
+  const rule = readFileSync(join(REPO, 'packages/design-system/ds-canonical/rules/story-rules.md'), 'utf8')
+  for (const fragment of [
+    '側欄與文件頁不顯示，清單、直接網址、無障礙與互動測試仍保留。',
+    '| 1 展示 | `*.stories.tsx`',
+    '| 2 設計規格 | `*.anatomy.stories.tsx`',
+    '| 3 設計原則 | `*.principles.stories.tsx`',
+  ]) assert.ok(rule.includes(fragment), 'story-rules.md 缺少「' + fragment + '」')
+  const guide = readFileSync(join(REPO, 'packages/design-system/ds-canonical/skills/story-writing/references/category-templates.md'), 'utf8')
+  assert.ok(guide.includes('正反例只在設計原則頁並列'))
+  for (const [rel, needle] of cites) assert.ok(readFileSync(join(REPO, rel), 'utf8').includes(needle), `${rel} 找不到「${needle}」`)
+  for (const [id, rule] of Object.entries(RULES)) assert.doesNotMatch(rule.owner, /\.md:\d/, `${id} 的出處要引原句,不引行號`)
 })
 
 check('story 標記引用的每一個 `*.spec.md:N` 都指得到(檔在、行號沒超出檔尾)', () => {
@@ -299,12 +302,23 @@ const FIXTURE_FILES = [
   SELF,
   // 閘 import 的共用庫(讀基準時跟著改名找舊路徑);0.1.0-beta.162 BL-315 起閘住 scripts/gates/static/,相對路徑 ../../lib/
   'scripts/lib/git-path-at-rev.mjs',
-  'packages/design-system/ds-canonical/hooks/lib/_provider_paths.sh',
-  'packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh',
-  // 分類器建 JSX 樹前用它遮註解(_micro_geometry.sh 找不到就失敗);2026-12-01 前夾具漏了這一支
-  'packages/design-system/ds-canonical/hooks/lib/_comment_mask.sh',
+  // git-path-at-rev.mjs 的緩衝上限常數住這支(0.1.0-beta.168 enobufs2 包),import 鏈少了它閘在夾具裡載入就失敗
+  'scripts/lib/git-output-cap.mjs',
+  // 列檔名帶 -z 之後怎麼切(0.1.0-beta.168 BL-832)
+  'scripts/lib/git-nul-paths.mjs',
+  // (f) 頁面自己寫說明文字的樣式:判斷式(2026-12-22)
+  'scripts/lib/document-text-hits.mjs',
+  // 它切 class 變體用的那一份(document-text-hits.mjs import)
+  'scripts/lib/class-token.mjs',
+  // 自組列的留白判定住在 lint-ds-internal-imports.mjs(rowPartIssues),它的相依也要帶
+  'scripts/lint-ds-internal-imports.mjs',
+  'scripts/lib/consumer-output-roots.mjs',
+  'scripts/lib/source-comments.mjs',
+  // hook 的共用 lib 整個資料夾帶過去:分類器(_micro_geometry.sh)會再載別支,手列漏過兩次(2026-12-01 _comment_mask.sh、2026-12-22 _hook_integrity.sh)
+  ...globSync('packages/design-system/ds-canonical/hooks/lib/*.sh', { cwd: REPO }),
   'packages/design-system/src/tokens/utility-registry.json',
   'packages/design-system/src/tokens/typography/typography.css',
+  'packages/design-system/src/tokens/layoutSpace/layoutSpace.css',
   // (d) 2026-10-20 擴充:DS 顏色集合從 tokens 的 @theme --color-* 讀
   ...globSync('packages/design-system/src/tokens/**/*.css', { cwd: REPO }).filter((f) => /@theme/.test(readFileSync(join(REPO, f), 'utf8'))),
   ...new Set([...Object.values(SUBMIT_INTENTS).map((d) => d.spec), ...COUNTER_EXAMPLE_SOURCES.map((d) => d.spec)]),
@@ -314,6 +328,8 @@ const FX = {
   principles: 'packages/design-system/src/components/Demo/demo.principles.stories.tsx',
   anatomy: 'packages/design-system/src/components/Demo/demo.anatomy.stories.tsx',
 }
+/** 範例共用小工具(2026-12-22:本閘的 (d) 也看 stories-helpers) */
+const FX_HELPER = 'packages/design-system/src/stories-helpers/anatomy/demo-utils.tsx'
 const FX_SOURCE = {
   [FX.showcase]: [
     "import { Button } from '@/design-system/components/Button/button'",
@@ -344,6 +360,7 @@ const FX_SOURCE = {
     ')',
     '',
   ].join('\n'),
+  [FX_HELPER]: "export const Label = ({ children }) => <span className=\"text-caption text-fg-muted\">{children}</span>\n",
 }
 const fxGit = (dir, ...args) => {
   const r = spawnSync('git', ['-c', 'user.email=fixture@example.invalid', '-c', 'user.name=fixture', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, encoding: 'utf8' })
@@ -411,6 +428,51 @@ try {
     fxReset(fixture)
   })
 
+  // 2026-12-22:設計規格層與 stories-helpers 原本都看不到手寫字級(前者明文不收、後者不在掃描範圍),四百多處就是這樣留下來的
+  check('CLI 接線:規格層範例或共用小工具手寫字級 / 行高 / 字距、頁面自己寫說明的樣式 → 1 並點名那一行;小工具一檔都掃不到 → 2', () => {
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <span className="text-[11px] leading-none text-fg-muted">尺寸</span>\n    <span className="text-caption uppercase tracking-wider">色彩</span>')
+    const anat = fxRun(fixture, ['--base=HEAD'])
+    for (const token of [`${FX.anatomy}:4  [設計規格層] (d)`, 'text-[11px]', 'leading-none', `${FX.anatomy}:5  [設計規格層] (d)`, 'tracking-wider']) assert.ok(anat.code === 1 && anat.text.includes(token), `規格層的 ${token} 應紅並點名:\n${anat.text}`)
+    fxReset(fixture)
+    // (f):同一頁多一段自己寫樣式的說明 → 1、點名該用的小工具;換成共用小工具 → 0(夾具基準裡那個 h4 是既有的 1 筆,不擋)
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <p className="text-body text-fg-secondary">高度固定的一列。</p>\n    <Inspector />')
+    const doc = fxRun(fixture, ['--base=HEAD'])
+    for (const token of [`${FX.anatomy}  (f) 頁面自己寫說明文字的樣式  1 → 2`, `${FX.anatomy}:4  [設計規格層] (f)`, '改用 <DocText>']) assert.ok(doc.code === 1 && doc.text.includes(token), `頁面自己寫的說明應紅並點名「${token}」:\n${doc.text}`)
+    fxReset(fixture)
+    fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <DocText>高度固定的一列。</DocText>\n    <Inspector />')
+    assert.equal(fxRun(fixture, ['--base=HEAD']).code, 0, '用共用小工具寫說明應綠')
+    fxReset(fixture)
+    fxEdit(fixture, FX_HELPER, 'text-caption', 'text-[9px]')
+    const helper = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(helper.code === 1 && helper.text.includes(`${FX_HELPER}:1  [範例共用小工具]`) && helper.text.includes('text-[9px]'), `共用小工具手寫字級應紅並點名:\n${helper.text}`)
+    fxReset(fixture)
+    unlinkSync(join(fixture, FX_HELPER))
+    const none = fxRun(fixture, ['--base=HEAD'])
+    assert.ok(none.code === 2 && none.text.includes('範例共用小工具'), `小工具 0 檔應儀器失效:\n${none.text}`)
+    fxReset(fixture)
+  })
+
+  check('真檔突變:把任一處 SpecLabel 換回手寫 text-[11px](Button 設計規格頁、anatomy-utils)、或自己加粗 / 寫上方距離 → 只多那一筆', () => {
+    const story = 'packages/design-system/src/components/Button/button.anatomy.stories.tsx'
+    const text = readFileSync(join(REPO, story), 'utf8')
+    const from = '<SpecLabel strong>標準</SpecLabel>'
+    assert.ok(text.includes(from), `${story} 找不到錨點 ${from}`)
+    const typographyHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'unknown-typography').map((h) => `${h.line}:${h.token}`)
+    assert.deepEqual(typographyHits(text), [])
+    const line = text.slice(0, text.indexOf(from)).split('\n').length
+    assert.deepEqual(typographyHits(text.replace(from, '<span className="text-[11px] text-fg-muted font-medium">標準</span>')), [`${line}:text-[11px]`])
+    // 2026-12-22:小標的粗細只由 strong 給 —— 換回頁面自己加粗、自己寫上方距離,各只多那一行。
+    const documentHits = (src) => analyzeSource(story, src, instruments).hits.filter((h) => h.rule === 'document-text').map((h) => h.line)
+    assert.deepEqual(documentHits(text), [])
+    // 第三個:斷點底下、圓括號簡寫裡有冒號的上方距離(圓括號裡的冒號不是變體分隔)
+    for (const own of ['className="font-medium"', 'strong className="mt-1"', 'strong className="md:mt-(length:--layout-space-tight)"']) assert.deepEqual(documentHits(text.replace(from, `<SpecLabel ${own}>標準</SpecLabel>`)), [line], own)
+    const helper = 'packages/design-system/src/stories-helpers/anatomy/anatomy-utils.tsx'
+    const helperText = readFileSync(join(REPO, helper), 'utf8')
+    const helperHits = (src) => helperTypography(helper, src, instruments.typography).map((h) => h.token)
+    assert.deepEqual(helperHits(helperText), [])
+    assert.deepEqual(helperHits(helperText.replace("cn('document-label', tone", "cn('text-[12px]', tone")), ['text-[12px]'])
+  })
+
   check('CLI 接線:數字一致的手改基準(+1、合法指紋、totals 跟著加)對 base → 1;格式不合 → 1', () => {
     const path = join(fixture, BASELINE_PATH)
     const doc = JSON.parse(readFileSync(path, 'utf8'))
@@ -427,6 +489,27 @@ try {
     const m = fxRun(fixture, ['--base=HEAD'])
     assert.ok(m.code === 1 && m.text.includes('格式不合'), `格式不合的基準應紅:\n${m.text}`)
     fxReset(fixture)
+  })
+
+  // 2026-12-22:一條規則第一次進來時,base 沒有更早的數字可以守(跟整支閘第一次進來一樣);合併後 base 有了它,同一筆就擋
+  check('CLI 接線:base 的基準檔還沒列的規則 = 本次引入 → 0 並印起點;base 已經列了 → 同一筆手改 1', () => {
+    const start = fxGit(fixture, 'rev-parse', 'HEAD').trim()
+    const path = join(fixture, BASELINE_PATH)
+    const doc = JSON.parse(readFileSync(path, 'utf8'))
+    const addOne = () => {
+      fxEdit(fixture, FX.anatomy, '    <Inspector />', '    <p className="text-body text-fg-secondary">高度固定的一列。</p>\n    <Inspector />')
+      assert.equal(fxRun(fixture, ['--write-baseline']).code, 0)
+      return fxRun(fixture, ['--base=HEAD'])
+    }
+    const known = addOne()
+    assert.ok(known.code === 1 && known.text.includes('基準卻記 2 筆'), `base 已經有這條規則時應擋:\n${known.text}`)
+    fxReset(fixture)
+    writeFileSync(path, `${JSON.stringify({ ...doc, rules: doc.rules.filter((r) => r !== 'document-text') }, null, 2)}\n`)
+    fxGit(fixture, 'commit', '-q', '-am', 'base without the rule')
+    const introduced = addOne()
+    assert.ok(introduced.code === 0 && introduced.text.includes('以這次提交的 2 筆當起點'), `base 還沒有這條規則時應綠並印起點:\n${introduced.text}`)
+    fxReset(fixture)
+    fxGit(fixture, 'reset', '-q', '--hard', start)
   })
 
   check('CLI 接線:CI 找不到 base → 2;掃到 0 個 story → 2;@submit-intent 出處原文被拿掉 → 2', () => {
@@ -500,7 +583,8 @@ check('CI 只跑判定與 selftest,永遠不跑 --write-baseline', () => {
   // 要保證的是「CI 叫的這支 npm script 真的跑了 selftest 與判定」,不是整串字逐字相等 ——
   // 158286ad 起同一支 script 後面串了 test:data-table-tree-view-doc(讓那支閘有 CI 呼叫者),逐字相等會把這種正確的串接判紅。
   const steps = String(pkg['test:story-layer-drift'] ?? '').split(/\s*&&\s*/)
-  assert.ok(steps.includes(`node ${SELF} --selftest`), 'test:story-layer-drift 必須跑 --selftest')
+  // selftest 由這支配對測試自己跑(上面「閘的 --selftest 全過」),指令裡不再另跑一次同一個函式。
+  assert.ok(steps.includes('node scripts/tests/gates/static/test-story-layer-drift-invariant.mjs'), 'test:story-layer-drift 必須跑這支配對測試(它跑 selftest)')
   assert.ok(steps.includes(`node ${SELF}`), 'test:story-layer-drift 必須跑判定')
   for (const [name, cmd] of Object.entries(pkg)) assert.ok(!(cmd.includes(SELF) && cmd.includes('--write-baseline')), `package.json ${name} 不得跑 --write-baseline`)
   const workflowsDir = join(REPO, '.github/workflows')

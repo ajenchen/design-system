@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「PR CI 替候選版裝依賴時,只用受信任那一份的 npm、關掉安裝腳本、驗簽章,並擋下候選新增的弱點,裝完兩邊的檔案都不得被改動。」
+// @gate-contract
+//   保證: PR CI 替候選版裝依賴時,npm 來自受信任的那一份、安裝腳本關掉、簽章驗過,而且沒有帶進 main 沒有的弱點
+//   紅: 候選路徑跑出工作區或是連結、自帶 shrinkwrap、改過 npm 設定、npm 少了安全修補層、弱點稽核比 main 多一筆 → 指名並紅
+//   綠: 弱點與 main 相同、或候選修掉一筆 → 綠(test-install-candidate-dependencies.mjs 兩面都跑)
 
 import { spawnSync } from 'node:child_process'
 import { lstatSync, realpathSync } from 'node:fs'

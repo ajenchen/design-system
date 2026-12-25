@@ -11,6 +11,7 @@
 export const MAX_ATTEMPTS = Number(process.env.DT_PERCEPTION_MAX_ATTEMPTS ?? 5)
 
 /** CI 實測每次約 38 秒,取 60 秒(1.5×)當每次預算。 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「每次預算取 60000 毫秒,約 1.5 倍(數字讀自程式註解,沒有重量)」
 export const PER_ATTEMPT_MS = 60000
 
 /**
@@ -18,6 +19,7 @@ export const PER_ATTEMPT_MS = 60000
  * 連續停頓多半是 runner 那幾秒在忙別的事,立刻重跑等於在同一段忙碌裡再量一次;第 n 次作廢後等 1.5s × n。
  * 只是重跑節奏,不改任何判準;父行程逾時把它算進去,免得 #143 那種「父的逾時 < 子的最壞時間」復發。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「CI 紀錄裡截圖串流停頓最長 1461 毫秒(2026-09-20);第一次重跑前等 1500 毫秒,剛好讓那麼長的停頓過去(數字讀自程式註解,位置是 AI 推導)」
 export const RETRY_BACKOFF_STEP_MS = 1500
 export const retryBackoffMs = (attempt) => RETRY_BACKOFF_STEP_MS * attempt
 const totalBackoffMs = (attempts) => Array.from({ length: Math.max(0, attempts - 1) }, (_, i) => retryBackoffMs(i + 1)).reduce((a, b) => a + b, 0)
@@ -36,6 +38,7 @@ export const controlTimeoutMs = (attempts = MAX_ATTEMPTS) => attempts * PER_ATTE
  * 一輪的估計 = 冷卻 + 次數 × **本次執行最慢那一次**的牆鐘(CI 上同一步的嘗試是 9–11 秒或 38–41 秒雙峰,取最慢才不低估)
  * + 各次退避。輪中每次重跑前再問一次 `attemptFits`,所以就算後面幾次比估計慢,超出截止也頂多一次的散布。
  */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「前一輪五次之間已經等過 1.5 + 3 + 4.5 + 6 = 15 秒還是全作廢,再等同樣久沒有新意;取兩倍 = 30000 毫秒(倍數是 AI 推導,還沒有「冷卻後就好了」的紀錄可以對)」
 export const EXTENSION_COOLDOWN_MS = 30000
 export const deadlineMsFromEnv = (raw = process.env.DT_PERCEPTION_DEADLINE_EPOCH) => {
   const s = raw == null || raw === '' ? NaN : Number(raw)
@@ -71,7 +74,7 @@ export const STALL_FRACTION = 0.75
  * 1500px/s = 一般速度閘在 CI 斷言的最低速(ci.yml dpr1 / dpr2 迴圈的第一格),容忍 ≈ 233ms,是上面最大停頓的 1.8 倍;
  * 弄壞的延遲(160ms 殼)與一般判準(零殼)都與速度無關,所以換速度不改這格要證明的東西(本機 1500 dpr2 --sabotage=on:殼 18 幀、延遲 150ms,照紅)。
  */
-// @value-source: .github/workflows/ci.yml:1795 「for peak in 1500 3000 4500; do dpr2_run "perception-$peak"」(dpr2 迴圈第一格)
+// @value-source: .github/workflows/ci.yml 「for peak in 1500 3000 4500; do dpr2_run "perception-$peak"」(dpr2 迴圈第一格)
 export const CONTROL_PEAK_PX_S = 1500
 export const CONTROL_DPR = 2
 /** 這個速度下,停頓多久才會讓那一次被判整窗跳轉(毫秒)。 */

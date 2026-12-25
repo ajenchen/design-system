@@ -1,19 +1,60 @@
+// @story-baseline-allow: 說明頁自己的排版小工具(標題、說明、表格、規格標註),不是產品元件,沒有可對照的範例;樣子的正本是 stories-helpers/document.css(複查 2026-12-22)
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-// 範例區段的標題與說明(2026-12-11 BL-024 DT6 由 ./tutorial-page.tsx 搬出,定義一字未改;tutorial-page 照舊轉出)。
+// 說明頁的標題與說明(2026-12-11 BL-024 DT6 由 ./tutorial-page.tsx 搬出;tutorial-page 照舊轉出)。
 // 本檔只匯入 react 與 cn:元件資料夾裡非 story 的 `_*.tsx`(例:Field/_field-contract-probes.tsx)匯入它時,
 // tsc 只多替這一支產型別宣告,不會把 tutorial-page 與它匯入的 storybook 套件一起帶進套件(同 Field/_demo-reading-context.tsx 檔頭的顧慮)。
+//
+// ── 消費的 SSOT ──
+// - 樣子(字級 / 粗細 / 顏色 / 最寬 / 上下距):stories-helpers/document.css(文件樣式的唯一正本),這裡只套樣式名
+// - 階層:標題 1 = 頁名;頁裡第一層(段落,或沒有段落時的規則與小標)= 標題 2、再往裡 = 標題 3;範例嵌進自動文件頁時各往下一級(範例名稱本身是標題 2)
+
+/** 文件標題的級數,跟 h1–h4 同一個數字。 */
+export type DocumentLevel = 1 | 2 | 3 | 4
+
+/** 目前所在位置上面那個標題的級數。單頁 = 1(頁名);自動文件頁由 .storybook/preview.tsx 給 2(範例名稱)。 */
+const ParentLevel = React.createContext<DocumentLevel>(1)
+
+/** 告訴裡面的說明:上面那個標題是幾級。 */
+export function DocumentLevelProvider({ level, children }: { level: DocumentLevel; children: React.ReactNode }) {
+  return <ParentLevel.Provider value={level}>{children}</ParentLevel.Provider>
+}
+
+/** 上面那個標題的級數,照原樣往下傳(沒有自己標題的一段用)。 */
+export const useParentLevel = (): DocumentLevel => React.useContext(ParentLevel)
+
+const clampLevel = (n: number) => Math.min(4, n) as DocumentLevel
 
 /**
- * 範例區段的標題(2026-10-27 A4):`text-h6` 半粗體。規則標題、展示頁的範例區段標題、設計規格頁的 `H3` 都是這一個
- * (category-templates.md「教學框的間距與標題」;字重 600:user 2026-10-27 21:31 回「Q2照你建議」③ 維持 600,定案句在 typography.spec.md 字重刻度那句)。
+ * 段落、規則與小標的級數:上面那個標題的下一級(單頁最外層 2、文件頁 3)。
+ * 規則與小標不另外算:2026-12-22 前固定從 3 起,沒有段落的頁第一個標題就少一級(498 頁細字開頭、84 頁粗字開頭)。
  */
-export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle({ className, ...rest }, ref) {
-  return <h3 ref={ref} className={cn('text-h6 font-semibold text-foreground', className)} {...rest} /> // @token-registry-ok: 原樣搬自 tutorial-page.tsx(BL-024 DT6);text-h6 不帶字重(packages/design-system/src/tokens/typography/typography.css 檔頭「font-weight 永遠由使用端疊加」),600 是教學頁規則標題的定案字重(packages/design-system/src/tokens/typography/typography.spec.md 字重刻度那句),拿掉會變 400
+export const useSectionLevel = (): DocumentLevel => clampLevel(React.useContext(ParentLevel) + 1)
+
+const HEADING_CLASS: Record<DocumentLevel, string> = {
+  1: 'document-h1',
+  2: 'document-h2',
+  3: 'document-h3',
+  4: 'document-h4',
+}
+
+export interface DocumentHeadingProps extends React.HTMLAttributes<HTMLHeadingElement> {
+  level: DocumentLevel
+}
+
+/** 文件標題:標籤與樣子都由級數決定,兩個不會對不上。 */
+export const DocumentHeading = React.forwardRef<HTMLHeadingElement, DocumentHeadingProps>(function DocumentHeading({ level, className, ...rest }, ref) {
+  const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4'
+  return <Tag ref={ref} className={cn(HEADING_CLASS[level], className)} {...rest} />
 })
 
-/** 範例區段的說明:`text-caption` + `text-fg-muted`(color.spec.md「文字 / Icon 層級」caption 列),最寬 720px。 */
+/** 規則標題、展示頁與設計規格頁的範例小標都是這一個。 */
+export const SectionTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(function SectionTitle(props, ref) {
+  return <DocumentHeading ref={ref} level={useSectionLevel()} {...props} />
+})
+
+/** 標題底下的說明 = 文件內文。 */
 export const SectionDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(function SectionDescription({ className, ...rest }, ref) {
-  return <p ref={ref} className={cn('text-caption max-w-[720px] text-fg-muted', className)} {...rest} />
+  return <p ref={ref} className={cn('document-text', className)} {...rest} />
 })

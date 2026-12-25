@@ -2,8 +2,8 @@
 name: canonical-reviewer
 description: Provider-neutral read-only review of governance changes; use after material canonical edits or when SSOT ownership and downstream propagation must be verified.
 ---
-<!-- @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 sha:546c6e389690 -->
-<!-- @implements AGENTS.md#Independent second opinion 「判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer」 sha:892c341a1cd9 -->
+<!-- @implements AGENTS.md#本專案 AI 治理核心 「**治理／infra 改動只改 canonical owner**,不得手改 build graph 宣告的 generated outputs」 -->
+<!-- @implements AGENTS.md#Independent second opinion 「判準 = 同一份 rubric(`audit-prompts.md`);author ≠ reviewer」 -->
 
 # Canonical read-only review workflow
 
@@ -29,3 +29,5 @@ Provider identity, peer routing, transport, and tool restrictions are adapter bi
 ## Verdict
 
 Return `PASS`, findings with file/line evidence, or `REVIEW-BLOCKED`. Missing input, incomplete inventory, same-provider review, absent isolation, mutation, or missing provider identity cannot produce PASS. Suggestions are text only; reviewer mode never edits, stages, commits, pushes, comments, or mutates external state.
+
+A routine read-only check of governance edits by the same provider is not an independent review. Report only `findings` (with file/line evidence) or `no findings`, state that it is not an independent review, and never write `PASS`.

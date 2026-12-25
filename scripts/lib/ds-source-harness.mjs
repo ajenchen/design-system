@@ -27,8 +27,26 @@ import { foreignModulesInMeta } from './repo-scratch.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
+/** `--shard=<k>/<n>` → `{ k, n }`;沒給 = `null`(照常全跑)。寫法不對直接停、結束碼 2:猜一個預設會讓那一片少跑還是綠的。 */
+export function shardFromArgs(argv = process.argv) {
+  const raw = argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
+  if (raw == null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  const k = m ? Number(m[1]) : NaN
+  const n = m ? Number(m[2]) : NaN
+  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  return { k, n }
+}
+
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 10000 毫秒」
 export const WAIT_CAP_MS = 10_000
+/**
+ * 「應該關掉 / 應該清掉」的那件事最多等多久:成立就提早往下;時間到沒成立,那一列判紅。
+ * 比 WAIT_CAP_MS 短:對照組每一次「沒有發生」都要等滿它,拉長 = 對照組按次數變慢(2026-12-22 實測:改成 10 秒後 overlay-nested-dismiss 的對照組 9 分鐘還沒跑完)。
+ */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 3000 毫秒,是最慢那次的一百六十倍以上」
+export const EXPECTED_CHANGE_CAP_MS = 3000
 /** 讀焦點前焦點要連續幾個影格不動 */
 export const FOCUS_FRAMES = 6
 
@@ -83,7 +101,10 @@ export const dsSourceDir = (root) => resolve(root, 'packages/design-system/src')
  * dismissable-layer 從 popover 自己的位置解析(巢狀安裝時不一定是頂層那一份)。`deferOutside` 量的是性質本身(popover 的發行檔有沒有
  * 傳 `deferPointerDownOutside: true`),不是拿版號推(M37)。解析不到 = null,呼叫端當儀器失效。
  * `react` = 這棵樹從 DS 原始碼位置解析到的 react 版號(2026-12-07:inner-click-outside 的 popover-dropped-press-unguarded 只在 React 19 的樹上有洞,見該閘)。
- * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null }}
+ * `popper` / `anchorReasserts`(2026-12-18):popper 從 popover 自己的位置解析(同 dismissable-layer);`anchorReasserts` 量的是性質本身 ——
+ * popper 發行檔的 PopperAnchor effect 每次重畫都把錨點交回自己(`virtualRef?.current || ref.current`,1.5.1 起;1.5.0 以前只在 virtualRef 換了物件才交)。
+ * DS 的相依範圍下緣(popover ^1.4.1)保證是前者 —— overlay-placement-invariant.mjs A-anchor-element-before-trigger 只把這個值記進實得;不拿版號推(M37)。
+ * @returns {{ popover: string|null, layer: string|null, deferOutside: boolean|null, react: string|null, popper: string|null, anchorReasserts: boolean|null }}
  */
 export function radixOverlayVersions(root) {
   const find = (from, name) => {
@@ -100,7 +121,10 @@ export function radixOverlayVersions(root) {
   const version = (p) => (p ? JSON.parse(readFileSync(p, 'utf8')).version : null)
   const popoverDist = popoverPkg ? join(dirname(popoverPkg), 'dist/index.mjs') : null
   const deferOutside = popoverDist && existsSync(popoverDist) ? /deferPointerDownOutside:\s*true/.test(readFileSync(popoverDist, 'utf8')) : null
-  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside, react: version(find(dsSourceDir(root), 'react')) }
+  const popperPkg = popoverPkg ? find(dirname(popoverPkg), '@radix-ui/react-popper') : null
+  const popperDist = popperPkg ? join(dirname(popperPkg), 'dist/index.mjs') : null
+  const anchorReasserts = popperDist && existsSync(popperDist) ? /virtualRef\?\.current\s*\|\|\s*ref\.current/.test(readFileSync(popperDist, 'utf8')) : null
+  return { popover: version(popoverPkg), layer: version(layerPkg), deferOutside, react: version(find(dsSourceDir(root), 'react')), popper: version(popperPkg), anchorReasserts }
 }
 
 /**
@@ -108,14 +132,14 @@ export function radixOverlayVersions(root) {
  * @radix-ui/react-popover 1.3 / react-dialog 1.3 起把 `deferPointerDownOutside: true` 傳給 DismissableLayer(popover 1.3.2 dist/index.mjs:278、
  * dialog 1.3.2 dist/index.mjs:292),dismissable-layer 1.2 在 true 時把 onPointerDownOutside 延到 click 才派送;false 時在 pointerdown 當下派送
  * (1.2.2 dist/index.mjs handlePointerDown 的 `if (!deferPointerDownOutside || event.button !== 0)` 那一支)= 1.1.11 的時點。
- * DS 範圍 `^1.1.15` 的下緣(popover / dialog 1.1.15 + dismissable-layer 1.1.11)仍是按下當下判 —— DS 為那個時點寫的守門在鎖檔(延到 click)上
- * 可能分不出有沒有作用,這個環境讓對照組在同一個鎖檔上重現範圍下緣的時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
+ * DS 的範圍是 `^1.4.1`,這個時點還走得到:左鍵以外的鍵(中鍵)照樣在按下當下判(0.1.0-beta.163 前範圍下緣是 1.1.15,連左鍵都是)。
+ * DS 為那個時點寫的守門在左鍵(延到 click)上可能分不出有沒有作用,這個環境讓對照組用左鍵重現那個時點。用法:`bundleDsHarness({ …, depEnv: POINTERDOWN_OUTSIDE_ENV })`;
  * 用它的對照組必須配一趟「同環境、不突變」的乾淨基準(全綠),證明紅是突變造成的、不是環境本身。
  * 這棵樹的發行檔本來就沒有 `deferPointerDownOutside`(= 範圍下緣那種樹)→ 不用改、照原樣;有這個字卻不是 `deferPointerDownOutside: true` → 儀器失效。
  */
 export const POINTERDOWN_OUTSIDE_ENV = Object.freeze({
   id: 'pointerdown-outside',
-  title: '點外關閉在按下當下判(Radix popover / dialog 1.3 以前;DS 範圍下緣)',
+  title: '點外關閉在按下當下判(Radix 對左鍵以外的鍵;popover / dialog 1.3 以前連左鍵也是)',
   filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-(popover|dialog)[\\/]dist[\\/]index\.mjs$/,
   apply(src, path) {
     const hits = src.match(/deferPointerDownOutside: true/g)?.length ?? 0
@@ -154,20 +178,112 @@ export const FOCUS_SCOPE_BRANCH_FLOOR_ENV = Object.freeze({
 })
 
 /**
- * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV }} options
+ * 依賴環境:**Radix 不把 Popover 的錨點交回自己**(BL-911)= `@radix-ui/react-popper` 1.5.0 以前的 PopperAnchor effect:只在 virtualRef 換了物件時通知一次。
+ * 1.5.1 起每次重畫都交回(dist/index.mjs:96-101),DS 因此拿掉自己的兩段補救;這個環境把 1.5.1 的那一段改回舊行為,證明上游改回去時檢查會紅。
+ * 找不到那一段 → 儀器失效(套件改了寫法)。
+ */
+export const POPPER_NO_REASSERT_ENV = Object.freeze({
+  id: 'popper-anchor-no-reassert',
+  title: 'Radix 不把錨點交回自己(react-popper 1.5.0 以前)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-popper[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const block = /const desiredAnchor = virtualRef\?\.current \|\| ref\.current;\s*if \(context\.anchorRef\.current !== desiredAnchor\) \{\s*onAnchorChange\(desiredAnchor\);\s*\}/g
+    const hits = src.match(block)?.length ?? 0
+    if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:PopperAnchor 交回錨點那一段出現 ${hits} 次(應剛好 1 次)—— 套件改了寫法,環境重現不了`)
+    return src.replace(block, 'const next = virtualRef?.current ?? null; if (ref.lastVirtual !== next) { ref.lastVirtual = next; if (next) onAnchorChange(next); }')
+  },
+})
+
+/**
+ * 依賴環境:**範圍滑桿的 Home / End 固定改第一顆 / 最後一顆**(BL-911)= `@radix-ui/react-slider` 1.6.4 以前。
+ * 1.7 起改的是正在操作的那一顆(dist/index.mjs 的 onHomeKeyDown / onEndKeyDown 用 `valueIndexToChangeRef.current`);這個環境改回舊行為,證明上游改回去時檢查會紅。
+ */
+export const SLIDER_FIXED_EDGE_ENV = Object.freeze({
+  id: 'slider-home-end-fixed-thumb',
+  title: '範圍滑桿的 Home / End 固定改第一顆 / 最後一顆(react-slider 1.6.4 以前)',
+  filter: /[\\/]node_modules[\\/]@radix-ui[\\/]react-slider[\\/]dist[\\/]index\.mjs$/,
+  apply(src, path) {
+    const swap = (from, to) => {
+      const hits = src.split(from).length - 1
+      if (hits !== 1) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${path}:\`${from}\` 出現 ${hits} 次(應剛好 1 次)—— 套件改了寫法,環境重現不了`)
+      src = src.replace(from, to)
+    }
+    swap('updateValues(min, valueIndexToChangeRef.current, { commit: true })', 'updateValues(min, 0, { commit: true })')
+    swap('updateValues(max, valueIndexToChangeRef.current, { commit: true })', 'updateValues(max, values.length - 1, { commit: true })')
+    return src
+  },
+})
+
+/**
+ * React 開發版:esbuild 把 `process.env.NODE_ENV` 定成 production(bundleDsHarness),StrictMode 的「掛載時 effect 多跑一次」只在開發版發生 ——
+ * 這裡在打包時把 react / react-dom / scheduler 發行檔裡的 `process.env.NODE_ENV` 換成 "development",只動這三個套件,DS 原始碼與其他依賴照 production。
+ * (2026-12-22 由 overlay-placement-invariant.mjs 搬來;下面的 --react19-strict 也用它。)
+ */
+export const REACT_DEV_ENV = Object.freeze({
+  id: 'react-development',
+  title: 'React 開發版(StrictMode 的 effect 重跑只在開發版)',
+  filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
+  apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
+})
+/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
+export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'] })
+
+/**
+ * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
+ * 為什麼:React 19 的 StrictMode 掛載時會「拔掉再掛回 ref、effect 清掉再跑一次」,錨點、量尺寸、焦點歸還這類靠 ref / effect 記東西的元件只在這裡壞
+ *(BL-277、BL-665 都是使用端先看到);DS 鎖檔 React 18 的正式模式永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
+ * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑與理由 = scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE 的 `strict` 那一格。
+ * 有沒有真的換過去由 mountHarness 在頁面上量(React ≥ 19、探針的 ref 掛了 2 次),不成立 = 儀器失效,不會安靜地量回 React 18。
+ * 例外:harness **自己**掛「一般模式 / StrictMode」兩面對照的(overlay-placement 的 T、A 列)不能再包一層 —— 一般模式那一掛也變成 StrictMode,
+ * 對照就沒了(2026-12-22 PR #201:範圍內最新那棵樹本來就是 React 19,包下去「一般模式 1 次」變 2 次、Activity 2 次變 4 次,那兩列對照紅)。
+ * 這種 harness 傳 `ownsReactMode: true`,這個旗標對它不作用;harness 寫到 StrictMode 卻沒宣告 = 儀器失效(不讓對照安靜消失)。
+ */
+export const REACT19_STRICT = process.argv.includes('--react19-strict')
+const STRICT_CLIENT = 'ds-harness:react19-strict-client'
+const STRICT_CLIENT_SOURCE = `
+import { StrictMode, createElement, version } from 'react'
+import { createRoot as createReactRoot } from 'react-dom/client'
+const seen = (window.__dsReact19Strict = { version, refAttach: 0 })
+const probe = (el) => { if (el) seen.refAttach += 1 }
+createReactRoot(document.createElement('div')).render(createElement(StrictMode, null, createElement('span', { ref: probe })))
+export function createRoot(container, options) {
+  const root = createReactRoot(container, options)
+  return { render: (el) => root.render(createElement(StrictMode, null, el)), unmount: () => root.unmount() }
+}
+`
+
+/**
+ * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[] }, ownsReactMode?: boolean }} options
+ *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
+ *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
+ *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
+ *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上)。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼
  * @throws {InstrumentError} 打包不起來 = 儀器失效(不是產品裁決):突變函式丟的錯(例:`replaceOnce` 錨點命中 0 次)原樣丟回 ——
  *   InstrumentError 仍是 InstrumentError,各閘接住後印 INSTRUMENT-FAIL、照該閘檔頭寫的結束碼結束;其他打包錯誤(語法錯、解析不到模組)
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, platform = 'browser', format = 'iife' }) {
+export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife' }) {
   const srcDir = dsSourceDir(root)
+  if (!ownsReactMode && /\bStrictMode\b/.test(harness)) throw new InstrumentError(`${harnessName}:harness 自己寫了 StrictMode 對照卻沒宣告 ownsReactMode —— 加跑 --react19-strict 時一般模式那一掛會被多包一層、對照失效`)
+  const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom && !ownsReactMode
+  const envs = [...[depEnv].flat(), strict ? REACT_DEV_ENV : null].filter(Boolean)
+  if (strict) {
+    if (!harness.includes("'react-dom/client'")) throw new InstrumentError(`${harnessName}:--react19-strict 換不過去 —— harness 沒有 import 'react-dom/client'`)
+    harness = harness.replace("'react-dom/client'", `'${STRICT_CLIENT}'`)
+    if (!(Number.parseInt(radixOverlayVersions(root).react ?? '0', 10) >= 19)) resolveFrom = REACT19_TEMPLATE
+  }
   /** 外掛裡突變函式丟的第一個錯(esbuild 只會給我們包過的 Build failed,這裡留原本那一個) */
   let mutateError = null
-  /** depEnv 改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
-  const envLoaded = []
+  /** 每個依賴環境改到的發行檔(打包完驗:一個都沒碰到 = 環境沒套上) */
+  const envLoaded = new Map(envs.map((env) => [env, 0]))
+  /** resolveFrom 改解析到的檔(打包完驗:一個都沒有 = 沒套上) */
+  const redirected = []
+  const redirectFilter = resolveFrom
+    ? new RegExp(`^(${resolveFrom.packages.map((name) => name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})(/.*)?$`)
+    : null
   let result
   try {
     result = await build({
@@ -189,12 +305,25 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
       plugins: [{
         name: 'ds-source-under-test',
         setup(b) {
-          if (depEnv) {
-            b.onLoad({ filter: depEnv.filter }, (args) => {
+          if (redirectFilter) {
+            b.onResolve({ filter: redirectFilter }, async (args) => {
+              if (args.pluginData?.resolveFrom) return null
+              const hit = await b.resolve(args.path, { kind: args.kind, resolveDir: resolveFrom.dir, pluginData: { resolveFrom: true } })
+              if (hit.errors.length) return { errors: hit.errors }
+              redirected.push(hit.path)
+              return { path: hit.path }
+            })
+          }
+          if (strict) {
+            b.onResolve({ filter: new RegExp(`^${STRICT_CLIENT}$`) }, () => ({ path: STRICT_CLIENT, namespace: 'ds-harness' }))
+            b.onLoad({ filter: /./, namespace: 'ds-harness' }, () => ({ contents: STRICT_CLIENT_SOURCE, loader: 'js', resolveDir: srcDir }))
+          }
+          for (const env of envs) {
+            b.onLoad({ filter: env.filter }, (args) => {
               const src = readFileSync(args.path, 'utf8')
               let contents
-              try { contents = depEnv.apply(src, args.path) } catch (error) { mutateError ??= error; throw error }
-              envLoaded.push(args.path)
+              try { contents = env.apply(src, args.path) } catch (error) { mutateError ??= error; throw error }
+              envLoaded.set(env, envLoaded.get(env) + 1)
               return { contents, loader: 'js', resolveDir: dirname(args.path) }
             })
           }
@@ -219,7 +348,8 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
   }
   const foreign = foreignModulesInMeta(result.metafile, { cwd: root, root: REPO_ROOT, allow: [root] })
   if (foreign.length) throw new InstrumentError(`${harnessName}:前提不成立:打包進這棵樹與本 repo 以外的 node_modules 檔 ${foreign.length} 個(例 ${foreign.slice(0, 3).join('、')})—— 不是同一份依賴`)
-  if (depEnv && !envLoaded.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${depEnv.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  for (const [env, hits] of envLoaded) if (!hits) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:依賴環境「${env.title}」沒有碰到任何發行檔(harness 沒打包 popover / dialog?)—— 環境沒套上`)
+  if (resolveFrom && !redirected.length) throw new InstrumentError(`${SELFTEST_STALE_MARKER} ${harnessName}:resolveFrom(${resolveFrom.packages.join(' / ')} 從 ${resolveFrom.dir})一個都沒解析到 —— 沒套上`)
   return result.outputFiles[0].text
 }
 
@@ -270,15 +400,19 @@ export function dsSourceTexts(root) {
  * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
+ * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在那一支的檔尾(對照組用)。
  */
-export async function compileDsCss({ root, extraSources = [], cssVars = true }) {
+export async function compileDsCss({ root, extraSources = [], cssVars = true, entry, appendCss = '' }) {
   const srcDir = dsSourceDir(root)
   const candidates = dsCssCandidates([...dsSourceTexts(root), ...extraSources], { cssVars })
+  const entryPath = entry && resolve(root, entry)
   const loadStylesheet = async (id, base) => {
     const path = id.startsWith('.') || id.startsWith('/') ? resolve(base, id) : stylePackageEntry(id)
-    return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
+    return { path, base: dirname(path), content: readFileSync(path, 'utf8') + (path === entryPath ? appendCss : '') }
   }
-  const compiler = await compile('@import "tailwindcss" source(none);\n@import "./tokens.css";\n', { base: join(srcDir, 'styles'), loadStylesheet })
+  const compiler = entryPath
+    ? await compile(`@import "${entryPath}";\n`, { base: dirname(entryPath), loadStylesheet })
+    : await compile('@import "tailwindcss" source(none);\n@import "./tokens.css";\n', { base: join(srcDir, 'styles'), loadStylesheet })
   return compiler.build([...candidates])
 }
 
@@ -313,5 +447,9 @@ export async function mountHarness(page, code, readySelector, { capMs = 10_000 }
   await page.addScriptTag({ content: code })
   await page.waitForSelector(readySelector, { timeout: capMs })
     .catch(() => { throw new InstrumentError(`harness 沒有渲染出來${pageErrors.length ? `(頁面例外:${pageErrors[0]})` : ''}`) })
+  if (REACT19_STRICT && code.includes('__dsReact19Strict')) {
+    const ok = await page.waitForFunction(() => Number.parseInt(window.__dsReact19Strict?.version ?? '0', 10) >= 19 && window.__dsReact19Strict.refAttach === 2, null, { timeout: capMs }).then(() => true, () => false)
+    if (!ok) throw new InstrumentError(`--react19-strict 沒有真的套上:${JSON.stringify(await page.evaluate(() => window.__dsReact19Strict ?? null))}(要 React ≥ 19、探針 ref 掛 2 次)`)
+  }
   return { pageErrors, dispose: () => page.off('pageerror', onError) }
 }

@@ -70,7 +70,8 @@ declare module '@tanstack/react-table' {
     type?: ColumnType
     /** Override default alignment from column type */
     align?: 'left' | 'right' | 'center'
-    /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」) */
+    /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」);
+     *  沒有空白的長字在字中斷行(同檔「十一、Cell 單行截斷原則」換行欄的長字) */
     wrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。
@@ -115,11 +116,13 @@ declare module '@tanstack/react-table' {
      * System cols(__select__ / __drag__ / __actions__)自動 false(內部 hard-code,
      * consumer 不需設)— 永遠固定寬。
      *
+     * 欄寬把手與 ⌄ 選單的「自動調整寬度」一起收起(TanStack 的 `enableResizing: false` 同效)。
+     *
      * 典型 use case:custom 圖示欄、status indicator 欄、密度太緊不該 user 動的欄。
      */
     resizable?: boolean
     /**
-     * Explicit opt-out from filter UI(預設 accessor column 有 type 即 filterable)。
+     * Explicit opt-out from filter UI,包含篩選面板與 ⌄ 選單的「依此欄篩選」(TanStack 的 `enableColumnFilter: false` 同效;預設 accessor column 有 type 即 filterable;`time` 欄例外,不能新選 —— 還沒有時間專用的條件)。已經存下來的條件用到不能選的欄,那一列照樣看得到欄名與值。
      *
      * 用於:有 `type` 但不想在 filter UI 出現的 accessor column
      * (例如:internal sorting key、composite display 用的 hidden column)。
@@ -201,7 +204,7 @@ declare module '@tanstack/react-table' {
     /**
      * Title(`type: 'title'`,可開啟的文字欄):點這一格的文字開這一筆的詳情 —— 產品自己決定怎麼開(側板、對話框或換頁)。
      * 與網址欄同一套(data-table.spec.md「Navigate-valued cell 通用類別」):格裡鉛筆以外點了就呼叫它,能編輯時鉛筆才進編輯;
-     * 字靜止是主文字色、滑過整格才換連結色。跟 `getRowHref` 都沒傳(或這一格沒有字)= 沒有可開的目標,照一般文字格畫,可編輯時點格進編輯。
+     * 字靜止是主文字色、滑過整格才換 hover 藍。跟 `getRowHref` 都沒傳(或這一格沒有字)= 沒有可開的目標,照一般文字格畫,可編輯時點格進編輯。
      * 同時傳 `getRowHref` 時:一般左鍵呼叫它(擋下連結的預設導覽,產品用自己的方式開),中鍵 / Cmd·Ctrl+點 / 右鍵選單照瀏覽器開新分頁。
      * 只有 `type: 'title'` 讀這個欄位。
      */

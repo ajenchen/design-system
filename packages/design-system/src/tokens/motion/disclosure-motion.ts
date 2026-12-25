@@ -16,9 +16,9 @@
  *   - 時長 `--motion-duration-disclosure`(motion.css;值 = 三個消費者現況實際渲染的 200ms,待辦總帳 T8)。
  *     曲線 `--motion-easing-standard`(兩頭緩,cubic-bezier(0.2, 0, 0, 1);2026-12-01 BL-083 起,motion.spec.md「在畫面上變化」)
  *     寫在 `DISCLOSURE_TIMING`,內容與箭頭從同一個常數拿時長與曲線(見下「箭頭」)。改前是 tw-animate-css collapsible 工具類的預設
- *     `var(--tw-ease, ease-out)`(CSS 關鍵字 ease-out = cubic-bezier(0, 0, 0.58, 1),2026-10-13 起寫明在這裡、值沒變)。
+ *     `var(--tw-ease, ease-out)`(CSS 關鍵字 「ease-out」 = cubic-bezier(0, 0, 0.58, 1),2026-10-13 起寫明在這裡、值沒變)。
  *   - 何時播:動畫只宣告在 `motion-safe:` 底下 —— 原本 `motion-reduce:animate-none` 的權重 (0,1,0) 輸給
- *     `data-[state=closed]:animate-collapsible-up` 的 (0,2,0),減少動態從來沒生效(待辦總帳 T7;同 overlay-motion.ts 檔頭)。
+ *     「data-[state=closed]:animate-collapsible-up」 的 (0,2,0),減少動態從來沒生效(待辦總帳 T7;同 overlay-motion.ts 檔頭)。
  *   - 收尾:關閉狀態保持高度 0(`closed-end-state.ts`),不靠 Radix Presence 的執行期補丁(待辦總帳 T6)。
  *
  * **箭頭(2026-10-13,motion.spec.md「開合動畫」同族另見 (3),AI 建議「乙」、user 2026-10-07 採納,原話見 motion.spec.md)**:原地展開的旋轉箭頭跟它打開的內容同一個時長與曲線,

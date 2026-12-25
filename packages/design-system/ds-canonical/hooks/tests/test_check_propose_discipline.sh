@@ -8,13 +8,13 @@ fail=0
 bash "$DIR/test_check_propose_plain_chinese.sh" < /dev/null || { echo "SUB-FAIL: test_check_propose_plain_chinese.sh"; fail=1; }
 bash "$DIR/test_check_propose_cite_required.sh" < /dev/null || { echo "SUB-FAIL: test_check_propose_cite_required.sh"; fail=1; }
 
-FAULT_DIR=$(mktemp -d)
+FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FAULT_DIR:-}" ] && [ -d "$FAULT_DIR" ] || { echo "❌ mktemp -d failed(FAULT_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
 # 下面幾格把 hook 複製到 FAULT_DIR 再注入故障;hook 會 source 同層 lib/_turn_boundary.sh(回合判斷的唯一住處,2026-11-21),
 # 一起帶過去,否則每一格都只會量到「helper 不在 → rc70」。
 # 擋下的共用出口 lib/_stop_block.sh(BL-330)同理。
-mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_turn_boundary.sh" "$FAULT_DIR/lib/_turn_boundary.sh" \
+mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_turn_boundary.sh" "$DIR/../lib/approval-evidence.mjs" "$FAULT_DIR/lib/" \
   && cp "$DIR/../lib/_stop_block.sh" "$FAULT_DIR/lib/_stop_block.sh" \
   || { echo "❌ cannot stage turn-boundary / stop-block helpers into FAULT_DIR" >&2; exit 1; }
 awk '
@@ -412,7 +412,7 @@ r2_case() {
   fi
 }
 r2_case "R2-BL330-T1 擋下訊息第一行帶 [stop:r2](共用出口)" 1 '照規定 caption 配 muted。'
-if head -n 1 "$R2_DIR/err" | grep -qE '^\[stop:r2\] 🚨 PROPOSE-WITHOUT-CITE BLOCKER'; then
+if grep -qE '^\[stop:r2\] 🚨 PROPOSE-WITHOUT-CITE BLOCKER' <<<"$(head -n 1 "$R2_DIR/err")"; then
   echo "PASS: R2-BL330-T1b 第一行 = [stop:r2] + 原訊息"
 else
   echo "SUB-FAIL: R2-BL330-T1b 擋下沒帶 [stop:r2](第一行:$(head -n 1 "$R2_DIR/err" | head -c 120))"; fail=1
@@ -427,7 +427,7 @@ r2_case "R2-BL330-T5 「DS 強制 caption 配 muted」沒出處 → 照擋" 1 'D
 BYPASS_COPY="$R2_DIR/bypass-hooks"
 mkdir -p "$BYPASS_COPY/lib"
 cp "$DIR/../check_propose_discipline.sh" "$DIR/../_log-fire.sh" "$BYPASS_COPY/" 2>/dev/null || cp "$DIR/../check_propose_discipline.sh" "$BYPASS_COPY/"
-cp "$DIR/../lib/_turn_boundary.sh" "$DIR/../lib/_stop_block.sh" "$BYPASS_COPY/lib/"
+cp "$DIR/../lib/_turn_boundary.sh" "$DIR/../lib/approval-evidence.mjs" "$DIR/../lib/_stop_block.sh" "$BYPASS_COPY/lib/"
 # 只動 r2:出口那一行換回「自己印 stderr」,它配對的收尾 )" 換回 exit 2(r3 也有一行 )",所以用 awk 只換 r2 後面第一個)
 cat >"$R2_DIR/bypass.awk" <<'AWK'
 /^  governance_stop_block r2 "\$\(cat << .EOF.$/ { print "  cat >&2 << \047EOF\047"; in_r2 = 1; hits++; next }

@@ -24,13 +24,6 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "button-state-behavior.png",
-      "reviewedAfterSha256": "58e69ab491115089408c8fb9f1c5f262d83dd68d07156823fd9004145f9d3631",
-      "reviewedBeforeSha256": "591d3fcf2866ea92c3f6148ed0dba54ca44b43d9fcd89d2fb48f2620d7d93fc6",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "dialog-list-body.png",
       "reviewedAfterSha256": "d960f93486c40c976cbc739af57b2dc24fbd943db710753869e23550bbb69ebc",
       "reviewedBeforeSha256": "aea9c8249e8d0f6a836aae1294e2d765617ec7a27189f885422b27278229650e",
@@ -45,23 +38,9 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "fileitem-rich.png",
-      "reviewedAfterSha256": "7a142693e01d102b9867557a6a4fccbe71a471272e1dfd7fdd36341e78c6a5f3",
-      "reviewedBeforeSha256": "fabc5ad5d13dfaaaba00fe77b7cbf28c6ca5b7e266f296fe66896c76ae476ae0",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "fileitem-hover-swap.png",
       "reviewedAfterSha256": "dab01c92b798f720d94bdaa21e1a8cd98fadf7b060c7ced7ddd959a2ac3dc38c",
       "reviewedBeforeSha256": "3d3aa30a6c9de95eeb5492d83b56a6b04cc4e31a2cee5bf9ad14f577ecab9775",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
-      "file": "fileitem-state-behavior.png",
-      "reviewedAfterSha256": "f21497ddc4600eba5edabcc49fe0996f5f987bfd84445f1c88f923570d209417",
-      "reviewedBeforeSha256": "5900350f6c5108bcf23ac2fdc4eda64562393bc082e247da7ab50eb4f32f1442",
       "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
@@ -94,13 +73,6 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "segmentedcontrol-default.png",
-      "reviewedAfterSha256": "5d70c64cfc47a6072db5d3e91dbbceb1ab0f8490896687d6e2a91c5b977e3782",
-      "reviewedBeforeSha256": "490ac9a3fa66ce6e26a98514f3ef5aa31000ec436fe5aa5a32de90d9b308d502",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "contextmenu-file-list.png",
       "reviewedAfterSha256": "0e7161b1284ef5dc80448123fa0380a8e9eda246f848e4cc4a1d7d91d500d2e7",
       "reviewedBeforeSha256": "e222a805c5e4ceb934141acd03235f629d89aee6f62355c03158fbefcc897f9a",
@@ -113,6 +85,496 @@
       "reviewedBeforeSha256": "cd52d212d24e433254b0eceebc5a1e8df91042707a80e7047e10ce3e288ef4e7",
       "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
       "approvedAt": "2026-12-10T19:10:00+08:00"
+    },
+    {
+      "file": "agentpanel-decision-card-open-dark.png",
+      "reviewedAfterSha256": "c302226460e4a508a2c94719ca0649444a18a6713c9089a32d41f2bde54403c3",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "agentpanel-decision-card-open.png",
+      "reviewedAfterSha256": "b96cf23b0b731ebdb8614136a1b7388bdf92320d0f3afbb231a2bfe02a35ae41",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "agentpanel-history-open.png",
+      "reviewedAfterSha256": "521317c3fa15b9487f82d36cb94ab453af226078b6037b57221d2a683c52c99f",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "agentpanel-size-matrix.png",
+      "reviewedAfterSha256": "d602c99d021f35b6ce929fd80a0b52825cc007e6d04c09f8e0d4e58cfb4a5da0",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "agentpanel-task-assistant-dark.png",
+      "reviewedAfterSha256": "c273d52615d6a6dc5132771fcbc91b17a35366d5faa446bc9c9de875f89e1106",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "agentpanel-task-assistant.png",
+      "reviewedAfterSha256": "9261ba5574dce67fdb8596e63f53d33ae3309dd294b555e0f5a0313dc7d36a7c",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "alert-color-matrix.png",
+      "reviewedAfterSha256": "3e56c223169997fde6a6bfcc465e13b179e60d0ab442f86bb77bd8fd16175c23",
+      "reviewedBeforeSha256": "df5aa7f0a245db12587a718813429753c06f9a2cd2fc1984ac6ab7261e249dcd",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "aspectratio-product-photo-4-x-3.png",
+      "reviewedAfterSha256": "9561d4d2003e9d4378db98eb3337221316bff7c2a58853ff15ce8be8af8ddf7a",
+      "reviewedBeforeSha256": "3a51df971aff30f76e082b7e36352509f9799597261e8438cba3bc40cb8ad73c",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "avatar-modes.png",
+      "reviewedAfterSha256": "62eb7cc96cc99e4a1f9a562420a40cbeec7602fec4d25294722a6a7cceae597a",
+      "reviewedBeforeSha256": "7142c6d40d055d76c3c5d710f7e1a36e74af3cb43e6959c9b6c77eeb882bea13",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "badge-placement.png",
+      "reviewedAfterSha256": "3f62eb3bb532160b1137871b00e11e0a87a4d90821ea57fd612f1ca4635e7f2a",
+      "reviewedBeforeSha256": "bfc54f360c0d37b38a4df21accf59dd6ed0021d68f2489b6e0b3877d7679d2f8",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "bulkactionbar-overview.png",
+      "reviewedAfterSha256": "5fe63e036d923c73da8e66aef4c2553a87232f47f5f0d32f5b82a52e8aaa3695",
+      "reviewedBeforeSha256": "18921bc99d24c0812cd5d59c4248a8cb0c2d46a55bc81e4cf5e32de888cdae3d",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "button-color-matrix--dark.png",
+      "reviewedAfterSha256": "4c2d131beea6ebd1cc68f437afe366965875f331ff093ef3130de9bffe7e02e9",
+      "reviewedBeforeSha256": "a1eee40292f6466757cb0f4107c1fab8cb363df6d983f666033710614978c288",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "button-color-matrix.png",
+      "reviewedAfterSha256": "a23d96cfdd6e382ec1e5f6aa73c3bb41ad5a97d8167d03c7cd3f29234ab85a64",
+      "reviewedBeforeSha256": "7cb55560953b1eea2adcea49db68b9b8da63cafeef5772dea1fe9f34a33217b3",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "button-size-matrix.png",
+      "reviewedAfterSha256": "efda52b18d8254c5648e6db14444b864b447428164b8081150b029d2e96ef850",
+      "reviewedBeforeSha256": "208fc430ef5bc066fa54e0199cdf5aa7afa3f9d117c16796ef8199af5e7da02f",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "button-state-behavior.png",
+      "reviewedAfterSha256": "c944f2988e1887dfa0eec53b2db0e837c611e7be38a180ee367738b4f20fce16",
+      "reviewedBeforeSha256": "58e69ab491115089408c8fb9f1c5f262d83dd68d07156823fd9004145f9d3631",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "calendar-event-sources-month.png",
+      "reviewedAfterSha256": "2d95f5b5c0d89d589450aec334d54f8e4e263bdaf0ecbbca73837a59b8e877dd",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "calendar-event-sources-week.png",
+      "reviewedAfterSha256": "a50a99d2f2e3dc38d2216e1a78ba0df49f24a892d6cfa1174dc3fd1757a70f21",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:11:18+08:00"
+    },
+    {
+      "file": "chart-bar-chart-revenue.png",
+      "reviewedAfterSha256": "6fb0241d8d4c0c0acfdbc840382de3f55599c3ce100809569e6442dd3d778b18",
+      "reviewedBeforeSha256": "0c26b28dcc5f48efabda56ee0f19865c1380bae8c9a5f088eaa6f18fe4a0fee4",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "coachmark-new-features.png",
+      "reviewedAfterSha256": "bf396c62e0369b97d919b3213d017b02e7ed5bc66e4627813a0a5acda40dc2a5",
+      "reviewedBeforeSha256": "9b8703396c058863208cea3ed9a55508b081f5fdb217269667897822388fad17",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "columns-notification-settings.png",
+      "reviewedAfterSha256": "cabebc5f3294634ef4528f51e01527d1980712246750a93628c49f7280a80309",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "columns-width-states.png",
+      "reviewedAfterSha256": "00317629f0a28006c32518aea7ad57321bd84713b08d94789490abc5be8b186d",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "combobox-modes.png",
+      "reviewedAfterSha256": "2b50fa2549ebd35a37a09d1ef1093937ccd4f4288a68c0f1c2c27d66ea66aa47",
+      "reviewedBeforeSha256": "ce8bcfaa45b2e071cafa2fb31862e1150b130afb182d9d2b6f676bd34f174759",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "datatable-pinned--dark.png",
+      "reviewedAfterSha256": "449753b56f28d0632388dc315ba9690866b42b3d0e681154622cc8516eed021a",
+      "reviewedBeforeSha256": "f12ba6fc86734d7ea51366e393de4f462260edb50e2c5210d498c4dda38a643c",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "datatable-pinned.png",
+      "reviewedAfterSha256": "bc656e2a409ad7bb3863c282f48a6e8fc6500ece3a0984bc504dd18306849f43",
+      "reviewedBeforeSha256": "ac2c60785ce1863474e76f94c08be3c502cb60f661690e38208871b63511f07e",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "dategrid-range.png",
+      "reviewedAfterSha256": "3cc7c8ae45f240af2963312228ff21abc4dec4b505adbe0b90ecc5e52a4ce596",
+      "reviewedBeforeSha256": "05936ef50df0be824171879d83abf740d9751e4637590fa6083e480a9b54042e",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "dategrid-single.png",
+      "reviewedAfterSha256": "f9dd46769dcf6bbee59add7dcdddbd2d1ef3ecba96d3f143a5c94b54e1353dba",
+      "reviewedBeforeSha256": "0b4ab651c8bdc258bd8e4883838c24b0e489200c0998353bfa977298a6296ed4",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "datepicker-error.png",
+      "reviewedAfterSha256": "16064ba55d0a82faf81a397e25b5e8abb05d2dc65fd546c1053c9260a901ac54",
+      "reviewedBeforeSha256": "d5ecba824648380700bdbf7310c41f529ea7e0ade203ef1362596aff7d99af01",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "datepicker-range.png",
+      "reviewedAfterSha256": "358c444b931eea9d3d4a6927f427cd1fa2e372e241c2f6588213bd9a14da2aaf",
+      "reviewedBeforeSha256": "5218cf7a5a3a9f1f7e16f90ef2d167be1fd63f1413a112f01ec10e5b6674944d",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "datepicker-show-time.png",
+      "reviewedAfterSha256": "de585b628b4b7e27a7ae4df9920c5cff8e8cd7d5d608abc44ba4521d1f9c004d",
+      "reviewedBeforeSha256": "ddb7af232946cbc325e0ef5349edfdf08eadec8b098eec6d392ab6af02345606",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "field-mixed-control-alignment--dark.png",
+      "reviewedAfterSha256": "172a964676a3be8263baf67b524eaa6cb3de047225a629a31556c60901d4491a",
+      "reviewedBeforeSha256": "59c8f72596b651e9503b726c48d47ec90f2dba3bb76fe195b1c8a94b631d96d0",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "field-mixed-control-alignment.png",
+      "reviewedAfterSha256": "2063327e3be63da68233ea06768f81ccd51f1c3de9694a573218fdc36a562c5f",
+      "reviewedBeforeSha256": "deb9122149fed1fc26de4dd15d9c66f25db2260002cafa4da6e4e86acebbe5fa",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "field-vertical--dark.png",
+      "reviewedAfterSha256": "f8f4e73af615621e0dde376361941337af58d7264ccc645ea3bc00fdec2afc77",
+      "reviewedBeforeSha256": "1b7e0aba71bf610b7e34f9f6312d89c9b554178208e423e097c13e5969dde92f",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "field-vertical.png",
+      "reviewedAfterSha256": "1bba045474bfc0794d62898184c4d6ac8dfcd6f44baf1f4f80686a0bf6a6964f",
+      "reviewedBeforeSha256": "8cd909de2110e584f93c6be17ed492132c63eeca31e14aa3ca71c0f8e80ac102",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "fieldcontrolgroup-overview.png",
+      "reviewedAfterSha256": "d560304242d720a1aa31c468bdbf9dd98a3700d430d47398875a64a10b40257f",
+      "reviewedBeforeSha256": "7d3940f1f3bba3b00ac277cbfdece48286c1329b06bb9d22e6b0485c487dbf35",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "fileitem-color-matrix.png",
+      "reviewedAfterSha256": "1483b284716b8ced04c3995b50e7d9320fe63ba7d1cedc2c2657e510491dee64",
+      "reviewedBeforeSha256": "b669cc3de66de3c4aa2a3d4c792783d0b751a99f44025cf0482cf4f801f2944d",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "fileitem-rich.png",
+      "reviewedAfterSha256": "558c6a09fbf1dede3ff903f96d025a41d18ea3b3e84448083dc79d5628c485dc",
+      "reviewedBeforeSha256": "7a142693e01d102b9867557a6a4fccbe71a471272e1dfd7fdd36341e78c6a5f3",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "fileitem-state-behavior.png",
+      "reviewedAfterSha256": "5214f41792595978bfd3fe794d8f2d00f8ca745124c9108e669105b9ba2d0d9c",
+      "reviewedBeforeSha256": "f21497ddc4600eba5edabcc49fe0996f5f987bfd84445f1c88f923570d209417",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "info-tooltip-size-matrix.png",
+      "reviewedAfterSha256": "cfae7d58dfc3241165e319afc0ba7cd303a2da723f588c24cea3d699c1064fba",
+      "reviewedBeforeSha256": "f6aaca5080dbab914ed72e0084d9f86a0242fba386f8d2e8397b846ed74d69e7",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "inlineedit-states.png",
+      "reviewedAfterSha256": "78cfc7fe317b5facc4a5ff99e1f03bb15ba568a82dc01bcb9c0f59265f892ee4",
+      "reviewedBeforeSha256": "8eab659558753bc940499c43ec235840caf4e47b1fbbe2a4c98e775a3f836469",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "input-modes.png",
+      "reviewedAfterSha256": "ec559a77fb6a424ef193c7e58fade1085214f512015934b14fd2d7d88ae1e519",
+      "reviewedBeforeSha256": "d34332c6aeec1ecb06300b37e93ac016ec62d26e162ab9519b7879db9e2c6b00",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "item-anatomy-icon-action-decision.png",
+      "reviewedAfterSha256": "bd4564a02f5a2db47bc57490032700c04887c4788962f123068e7efe274f3b71",
+      "reviewedBeforeSha256": "9b4020b87d02bce5daf5ed31423667463db90a6a7887c2b850eebb6a1a7895e5",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "item-anatomy-inspector.png",
+      "reviewedAfterSha256": "6d895b43473f418ca0173ba456abf77bd7829de336bfc5f81d8ea1c8f73f5f18",
+      "reviewedBeforeSha256": "d35c4f9e798aebbd956b2ea31066668f664e6c318aecfcf66f861dc45a2f516a",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "notice-inline-variants.png",
+      "reviewedAfterSha256": "921435c23c8d6fe76269daecc0ecea9e45cf2b934cc4f61da7f05bfb26e0a2f7",
+      "reviewedBeforeSha256": "0517dfe78bc44b0442bc6d6030211aa5ef8250ac9267e45aec0aabb99d0fdbf3",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "peoplepicker-multi-inline-search.png",
+      "reviewedAfterSha256": "ea0e3f0edf64bfe702029be4de493d0ce97787a4bf43e164e53985e1f13d1421",
+      "reviewedBeforeSha256": "3d3328ac9f3168f199a1082764d6f63cb5a1d058cb8b549e212900cabf23865d",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "peoplepicker-single.png",
+      "reviewedAfterSha256": "8b0eb4fb5a62a02bd64b2684f1357d95efdc2d4376030968d98bff155c29b650",
+      "reviewedBeforeSha256": "cc744abf5c7c852f4ee4890cfb6477c5b33ca06d789c316dbcd2ec4cb44cb968",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "popover-color-matrix.png",
+      "reviewedAfterSha256": "b8a0a94b9f2a57feab758205c41d13cf51834da409ec0759308cc1bc4e1f109d",
+      "reviewedBeforeSha256": "898a2f3a0ff717ace027fa2934f740af2c51f846762252029e9f846c94603c59",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "profilecard-basic.png",
+      "reviewedAfterSha256": "2b0b5285e9cc8151ed6753d0d9ff25af57152edca9a765226a2545d9ea54ead3",
+      "reviewedBeforeSha256": "75310dd0894d3374287f44d99e2fe4662126990736d356e6ab8a3951aa673846",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "radiogroup-states.png",
+      "reviewedAfterSha256": "a74386145f81992ba8f0e66071ce52f60f2f2dc4734d93b0480e96ad7c9227bd",
+      "reviewedBeforeSha256": "92a3ab5aeb26da3b9d648656c1624ec5ee4b4cf99a398465b07e60a69fef54ad",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "rating-sizes.png",
+      "reviewedAfterSha256": "9d0e4b2d717b1b300df84e4fa20cbe4b06a4ba31b9ef6b4db5b99be4787dc0d6",
+      "reviewedBeforeSha256": "6282a7150100f2301aaccdfc09ae5e91a5fa5da25a2e0800b43d8990e95a4a49",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "scrollarea-vertical-issue-list.png",
+      "reviewedAfterSha256": "3c35594dcafa7417db11ac9af73ca2986eb9a667d81287569c6811137730cb2b",
+      "reviewedBeforeSha256": "d7d7f9c576914b1ae716bce65db2b9e20e7dfde172bd0c422085c2430fc94bad",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "segmentedcontrol-default.png",
+      "reviewedAfterSha256": "758dfa5dad8281f402547e6c7232c7e20e4b0d585778c91ef16533f197e15ded",
+      "reviewedBeforeSha256": "5d70c64cfc47a6072db5d3e91dbbceb1ab0f8490896687d6e2a91c5b977e3782",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "selectioncontrol-notification-preferences.png",
+      "reviewedAfterSha256": "1280d1879b6d6d473b16e33c2271ce5c2c83885b299c47641a01cedfb5277f72",
+      "reviewedBeforeSha256": "70c63418bfa7a146cf4db3dd28b2df57b701fbdc0a1d7471f4bb3952a21ef3e8",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "slider-default.png",
+      "reviewedAfterSha256": "419fca1bd124d1aa41924e2e837985a7e641593cd980f2a20c6313bd334d152d",
+      "reviewedBeforeSha256": "cf750aece4920ff4e7602e9b6b052d034704cdc49713f96824881add49a8a5e9",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "sortablelist-project-views--dark.png",
+      "reviewedAfterSha256": "ee2cff400d5ddc48361cee04062044574a987e36c7517d1d620ad596f0110dad",
+      "reviewedBeforeSha256": "660d4a88cdde48c135f32678e4fac59dc783f12a7a83f4f181ce057d58f3082f",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "splitbutton-open-snapshot--dark.png",
+      "reviewedAfterSha256": "3af604af183e0e42736be2020db066931926a451e8273189c34775d8b4498a9c",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-open-snapshot.png",
+      "reviewedAfterSha256": "f9ea3befca97482aa5870f715c3f4dd795c4320cade09364a357fd59eeb409d9",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-overview--dark.png",
+      "reviewedAfterSha256": "418fb053e1a4d1bbbaa53631bcadfe8ef875e500019d0120861167adac8414f1",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-overview.png",
+      "reviewedAfterSha256": "5f44282d0a9ed6d93dfcbc5e9017be8f458beabe1a95f6c618367f236558fb0d",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-size-matrix--dark.png",
+      "reviewedAfterSha256": "7e7ed04f1d6e7f6bc2c64ddd3c8b916ffd079fe06e26fe8987418f8582db87c8",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-size-matrix.png",
+      "reviewedAfterSha256": "5e3190d5941adb3fe2edd3c3d2da72ac34d642a840d6492eb30995b021a97dcf",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-state-behavior--dark.png",
+      "reviewedAfterSha256": "b8970d9c79e8bc3e9a04da86e4e6acb70183ef7a4462055a7de3ecf7695e4288",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "splitbutton-state-behavior.png",
+      "reviewedAfterSha256": "7cae48fdb04dc3a594efcf65364bf6fdba7ec02ce318fca25b3d56e0886a3861",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "steps-default.png",
+      "reviewedAfterSha256": "5c2b6622108a5945b1f46f61ad3310b737cb31f261ad9ef22ac0a5f5be81bc1a",
+      "reviewedBeforeSha256": "b6ce239117154999db5905d123054a2fff6a07c7c26ca6644a0e250f69bf86f4",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "tag-all-variants.png",
+      "reviewedAfterSha256": "724bfa78449b72d279175bd8f4b92da5aeb8be6f45e8b94ed1b51220bed4e82e",
+      "reviewedBeforeSha256": "e80d2b1892676a5e26d03793750bcfe9e0dba1fa329245bcc40370837d7820ef",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "toast-all-variants.png",
+      "reviewedAfterSha256": "7ef894516aabc5f37cdf51945faefc11d8944c8e3ba963a18017b89cbe65ff10",
+      "reviewedBeforeSha256": "4e7b001c376fd8e16e8be128b71197a193b4e2db306060cfaed5779c29e2f3cb",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-24T18:20:44+08:00"
+    },
+    {
+      "file": "widthcontainer-switch-region-width.png",
+      "reviewedAfterSha256": "ef5e4d5b291c806b8e251b0920ab57d3a2599597cabffbec71d7d23aee3d3f88",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "widthcontainer-width-states.png",
+      "reviewedAfterSha256": "d0eb02b6abb4f85a0a925a17169639cb14dcb3c905d784c0890805deec400b6c",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "1.可以改",
+      "approvedAt": "2026-12-24T18:41:57+08:00"
+    },
+    {
+      "file": "pagination-full-bar.png",
+      "reviewedAfterSha256": "d90378cc58cd75beaf3a3c38f49473a46c9e27e826cd6a186dff96cfa1c2cc2c",
+      "reviewedBeforeSha256": "38c2254aeaf76db04f8d8cba5e72d5831f40a0d132fc5e705cafd1cd83f02b67",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "coachmark-tips-multistep.png",
+      "reviewedAfterSha256": "453f9ce1fb33e4d8bb492f75ba2629c4785deb8ed82046c0a6d0701cda4266b1",
+      "reviewedBeforeSha256": "a2e3464a68622a73da8d56f7bd8c3af59b39a46ebf3d0a6d27ecca7fa0a97f81",
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "switch-with-label.png",
+      "reviewedAfterSha256": "2487e14e34abae5eb1451f7cd839b54aadec2ac7d847aef7a901355df3a6e515",
+      "reviewedBeforeSha256": null,
+      "userVerbatim": "可以改",
+      "approvedAt": "2026-12-25T00:38:05+08:00"
     }
   ]
 }

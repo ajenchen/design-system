@@ -13,7 +13,16 @@ jobs:
   audit:
     name: Verify consumer
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Limit = stop a hung job without cutting a slow but healthy one. A product repo measured (2026-12-17) 11-13 minutes
+    # per run, with wide swings per step: governance:check 254-420 s, the app builds 204-292 s, audit:a11y 103-150 s; one
+    # run on main was cancelled at the old 15-minute limit inside audit:a11y, and the two latest runs there took 14:55 and 14:56
+    # (418 + 270 + 127 s in those three steps). The three slowest steps at their maximum add
+    # up to 14.4 minutes; the other steps (checkout, installs, typecheck, lint:imports) took at most 3.6 minutes of a
+    # 13-minute run (13 minus the three steps' fastest times), so a slow but healthy run is at most about 18 minutes. The
+    # design system's own CI acts when a job uses more than 80% of its limit (18 / 0.8 = 22.5 minutes), and its heavy
+    # jobs use 25 minutes: the same 25 here.
+    # .gitlab-ci.yml runs the same checks under the GitLab project's limit; the reason is written there.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -26,31 +35,18 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --ignore-scripts
 
-      # The same installed checker and the same governance/content-debt-baseline.json that
-      # `npm run setup:all` uses: recorded pre-existing content debt does not block, new or
-      # increased content findings fail this PR, and the baseline may only shrink.
-      - name: Provider-neutral governance check (hooks-off)
-        run: npm run governance:check
-
-      - name: Type-check
-        run: npm run typecheck
-
-      - name: Lint DS internal imports(防 consumer 用 internal path)
-        run: npm run lint:imports
-
-      - name: Build all apps
-        run: npm run build
-
-      # WCAG 2 A + AA on the built web apps (apps/*/dist). Apps that are not web apps (no index.html at the
-      # app root and no dist/index.html, e.g. library-only apps) are skipped and listed by name; a web app
-      # that did not build, or a page that did not render, fails instead of reading as zero violations.
-      # The same step collects the design system's dev warnings: those run only in non-production builds, so
-      # the audit builds each web app once more with `NODE_ENV=development vite build` (the app's own Vite and
-      # config, into a temporary folder; https://vite.dev/guide/env-and-mode) and reads the warnings there,
-      # while axe keeps measuring apps/*/dist (governance/consumer-governance.md "Claimed DS dev warnings").
       # Chromium comes from the locked playwright package (--no-install), the same way the design-system CI installs it.
       - name: Install Playwright Chromium
         run: npx --no-install playwright install chromium
 
-      - name: A11y audit built web apps (WCAG 2 A + AA) + DS dev warnings (development-mode build)
-        run: npm run audit:a11y
+      # The checks live in one place: package.json "verify:consumer" (governance:check, typecheck, lint:imports, build,
+      # audit:a11y; each stops the run when it fails). .gitlab-ci.yml, the pre-push hook written by setup:all, and the
+      # design-system release's install verification all call the same script (docs/01-first-time-setup.md "Without GitHub").
+      # governance:check uses the same installed checker and governance/content-debt-baseline.json as `npm run setup:all`:
+      # recorded pre-existing content debt does not block, new or increased content findings fail this PR, and the
+      # baseline may only shrink. audit:a11y checks WCAG 2 A + AA on the built web apps (apps/*/dist; apps without an
+      # index.html are skipped and listed) and collects the design system's dev warnings from a development-mode build
+      # (governance/consumer-governance.md "Claimed DS dev warnings"); a page that did not render fails instead of
+      # reading as zero violations.
+      - name: Verify consumer (npm run verify:consumer)
+        run: npm run verify:consumer

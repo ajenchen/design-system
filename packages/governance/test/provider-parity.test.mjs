@@ -7,6 +7,7 @@ import { inspectContract, inspectSkillParity } from '../src/contract.mjs'
 import { evaluateHook, nativeHookStreams } from '../src/hook-api.mjs'
 import { cleanup, json, makeRepository, write } from './helpers.mjs'
 import {
+  buildProviderHookView,
   materializeProviderInstruction,
   PROVIDER_REGISTRY,
 } from '../../../scripts/tools/gen-codex-adapter.mjs'
@@ -150,6 +151,7 @@ test('a newly registered provider is automatically included in roles, rules, and
             provider: future,
             event: 'PreToolUse',
             groupIndex: 0,
+            form: 'argv',
           }),
         }],
       }],
@@ -284,7 +286,7 @@ test('provider hook wiring rejects substring, path-suffix, and provider-prefix c
 
 // BL-524(2026-12-15):登記表組號 = 派工命令的 `--group`,不是設定檔陣列位置。某個 event 中間有一組不投影給 codex 時,
 // codex 檢視第 2 個入口帶 `--group 2`;改前合約拿位置 1 去組期望值 → provider-hook-entrypoint-missing(GOV-CONTRACT-001)。
-// 這一版兩種都認(位置 = 組號的舊檢視照過);組號要嚴格遞增、要是登記表真的有的組。
+// 位置 = 組號的檢視照過;組號要嚴格遞增、要是登記表真的有的組;讀不到 --group 判壞(BL-569)。
 async function writeSkippedGroupFixture(repoRoot, groupsInView) {
   const codex = PROVIDER_REGISTRY.providers.find((provider) => provider.id === 'codex')
   const registrations = {
@@ -326,10 +328,59 @@ test('provider hook wiring reads the registration group from --group when a midd
   assert.equal(hookWiringDiagnostic(inspected), undefined, JSON.stringify(hookWiringDiagnostic(inspected)?.evidence ?? null))
 })
 
-test('provider hook wiring still accepts the old shape where every position equals its group (BL-524 transition)', async (t) => {
+test('provider hook wiring still accepts a view whose every position equals its group (no group skipped)', async (t) => {
   const repoRoot = await makeRepository()
   t.after(() => cleanup(repoRoot))
   await writeSkippedGroupFixture(repoRoot, [[0], [1], [2]])
+  const inspected = await inspectContract({ repoRoot })
+  assert.equal(hookWiringDiagnostic(inspected), undefined, JSON.stringify(hookWiringDiagnostic(inspected)?.evidence ?? null))
+})
+
+// BL-569(0.1.0-beta.168):過渡結束 —— 派工命令讀不到 `--group`(數字)直接判壞(group-missing),不再退回陣列位置。
+// 改前(BL-524 兩種都認):讀組號那一步照位置過(malformed 沒有它,只靠最後的逐字比對紅,訊息指不出缺 --group);改後 malformed 指名。
+test('provider hook wiring names a dispatch command without a numeric --group as group-missing instead of falling back to the position (BL-569)', async (t) => {
+  for (const [name, edit] of [
+    ['no --group', (command) => command.replace(/ --group \S+/, '')],
+    ['non-numeric --group', (command) => command.replace(/ --group \S+/, ' --group first')],
+  ]) {
+    await t.test(name, async (subtest) => {
+      const repoRoot = await makeRepository()
+      subtest.after(() => cleanup(repoRoot))
+      await writeSkippedGroupFixture(repoRoot, [[0], [1], [2]])
+      const view = JSON.parse(await readFile(resolve(repoRoot, '.codex/hooks.json'), 'utf8'))
+      const original = view.hooks.PreToolUse[0].hooks[0].command
+      view.hooks.PreToolUse[0].hooks[0].command = edit(original)
+      assert.notEqual(view.hooks.PreToolUse[0].hooks[0].command, original, 'fixture premise: the edit removed or broke --group')
+      await write(repoRoot, '.codex/hooks.json', `${JSON.stringify(view)}\n`)
+      const diagnostic = hookWiringDiagnostic(await inspectContract({ repoRoot }))
+      assert.ok(diagnostic, `${name} must be rejected`)
+      assert.ok(diagnostic.evidence.actual?.malformed?.includes('PreToolUse:0:0:group-missing'), JSON.stringify(diagnostic.evidence.actual ?? null))
+      assert.ok(!diagnostic.evidence.actual.invocations.some((invocation) => invocation.position === 0), 'no invocation is guessed from the array position')
+    })
+  }
+})
+
+// BL-569:產生器本來就照登記表組號寫 --group、不投影的組直接跳過;端到端驗「產生器的跳組檢視 → 合約綠」,
+// 不是手寫 fixture(中間那組 transcript stable-required,codex 不投影 → 第 2 個入口帶 --group 2)。
+test('the generated codex view skips a middle group it does not project and the contract accepts it (BL-569)', async (t) => {
+  const repoRoot = await makeRepository()
+  t.after(() => cleanup(repoRoot))
+  const registrations = {
+    schemaVersion: 1,
+    hooks: {
+      PreToolUse: [
+        { matcher: 'Edit|Write', hooks: [{ kind: 'hook', hook: 'governance_control_plane.sh', runtime: 'bash', outputMode: 'blocking', transcript: 'optional' }] },
+        { matcher: 'Edit|Write', hooks: [{ kind: 'hook', hook: 'needs_stable_transcript.sh', runtime: 'bash', outputMode: 'blocking', transcript: 'stable-required' }] },
+        { matcher: 'Edit|Write', hooks: [{ kind: 'hook', hook: 'shared_check.sh', runtime: 'bash', outputMode: 'blocking', transcript: 'optional' }] },
+      ],
+    },
+  }
+  await write(repoRoot, 'packages/design-system/ds-canonical/hooks/registrations.json', `${JSON.stringify(registrations)}\n`)
+  const view = buildProviderHookView({ providerId: 'codex', sourceRoot: repoRoot })
+  assert.deepEqual(view.excluded.map((item) => item.hook), ['needs_stable_transcript.sh'], 'fixture premise: codex does not project the middle group')
+  const dispatched = view.config.hooks.PreToolUse.map((group) => group.hooks[0].command.match(/ --group (\d+)/)?.[1])
+  assert.deepEqual(dispatched, ['0', '2'], 'the generated view carries the registration group, not the array position')
+  await write(repoRoot, '.codex/hooks.json', `${JSON.stringify(view.config)}\n`)
   const inspected = await inspectContract({ repoRoot })
   assert.equal(hookWiringDiagnostic(inspected), undefined, JSON.stringify(hookWiringDiagnostic(inspected)?.evidence ?? null))
 })

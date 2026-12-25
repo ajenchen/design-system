@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/tests/test-server-close-drain.mjs — 測試用靜態伺服器收尾不等連線排空(BL-519;CI「Verify static」)
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
 //
 // http.Server#close() 只停收新連線、會等既有連線全斷。Node 19 起它會順手關「閒置」的 keep-alive 連線,但「還沒送完請求」的連線
 // 不算閒置:瀏覽器預先開好、還沒送任何位元組的連線(preconnect),或請求送到一半的連線 —— 這兩種會讓 close() 永遠不回來,

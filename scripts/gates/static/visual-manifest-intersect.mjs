@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#畫面基準與預覽 「參考版本重拍視覺基準時只拍它自己有的範例(外部網址的場景照留);清單讀不到或一則都不剩就停,不當成拍完了。」
 /**
  * @gate-contract
  *   保證: 參考樹重拍時只拍「它自己的 Storybook 真的有」的場景:用參考樹建好的 storybook-static/index.json 過濾今天的

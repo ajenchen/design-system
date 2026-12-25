@@ -15,6 +15,9 @@ import {
 } from 'date-fns'
 import { OPERATOR_REGISTRY, type OperatorSpec } from './filter-operators'
 import { resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
+import type { ColumnType } from './column-types'
+import { getColumnId, type ColumnIdSource } from './lib/column-meta'
+import { dateSortKey } from './lib/column-sorting'
 
 /**
  * 把 relative key 轉成 [start, end] 時間區間(local time,inclusive)。
@@ -60,7 +63,8 @@ export interface FilterCondition {
   /** Date 欄位比對精度(2026-07-04 Q6 拍板,兌現 spec「includeTime」雙精度契約):
    *  panel 建 condition 時依 column meta 寫入 — includeTime=true → 'ms',否則 'day'
    *  (AG Grid midnight-truncate / MUI X setHours(0,0,0,0) 共識;避 Airtable 邊界漏抓地雷)。
-   *  非 date 欄位 / 舊 tree 無此欄 → undefined(date ops fallback 'day' 預設)。 */
+   *  非 date 欄位 / 舊 tree 無此欄 → undefined。只有日期欄才有的運算(is_before 家族、is_between)沒帶 = 'day';
+   *  `is` / `is_not` 每一種欄型都用,沒帶就看不出是不是日期欄:`evaluateTree` 有收到 `columns` 就照那一欄補,沒有就照字串比。 */
   datePrecision?: 'day' | 'ms'
   /** Date 欄位「本週 / 上週 / 下週」的週起始日(0 = 週日;2026-11-24):panel 建 condition 時依 column meta 寫入 ——
    *  `meta.weekStartsOn` ?? 由 `meta.locale` 推(語系 → CLDR,`lib/date-locale.ts`)。沒有此欄(非 date 欄 / 舊 tree / consumer 自建)
@@ -109,13 +113,26 @@ export function isFilterTreeActive(tree: FilterTree): boolean {
   return tree.children.some((g) => g.children.some((c) => isConditionComplete(c)))
 }
 
+/**
+ * 空值(格的值與條件的值同一個判法):null / undefined / 空字串 / 空陣列。
+ * 多選與多人清空後的值是 `[]`,跟從沒填過一樣是空(filter-operators.spec.md 第 8 節;排序同一條,data-table.spec.md「七、Column Type」空值句)。
+ */
+function isEmptyValue(value: unknown): boolean {
+  return value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+}
+
+/** 數字格的值;空白格 = NaN(跟任何數字比都不成立,同日期欄 `toDateMs`)。直接 `Number(null)` / `Number('')` 會得到 0,空白格就被當成 0 */
+function toCellNumber(value: unknown): number {
+  return isEmptyValue(value) || (typeof value === 'string' && value.trim() === '') ? NaN : Number(value)
+}
+
 /** Condition 是否「已填齊」可參與 filter 求值 */
 function isConditionComplete(c: FilterCondition): boolean {
   if (!c.field || !c.op) return false
   const spec = getOperatorSpecLoose(c.op)
   if (!spec) return false
   if (spec.valueShape === 'none') return true
-  return c.value !== '' && c.value !== null && c.value !== undefined
+  return !isEmptyValue(c.value)
 }
 
 /** loose lookup — 我們不知 columnType,試所有 type。
@@ -181,7 +198,7 @@ interface PreparedCondition {
   filterTextLower: string | null
   /** is / is_not 陣列(多值 OR 語意)逐元素 lowercase */
   filterTextLowerArr: string[] | null
-  /** 單值 date ops(is_before 家族;is / is_not with datePrecision)— datePrecision 已套 */
+  /** 單值 date ops(is_before 家族;is / is_not 的日期比對)— datePrecision 已套 */
   filterDateMs: number | null
   /** is_between 兩端(空端 = ±Infinity,語意同原 inline 邏輯) */
   filterDateStart: number | null
@@ -213,7 +230,7 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
     filterTextLowerArr:
       (c.op === 'is' || c.op === 'is_not') && Array.isArray(fv) ? fv.map((v) => String(v).toLowerCase()) : null,
     filterDateMs:
-      DATE_SINGLE_OPS.has(c.op) || ((c.op === 'is' || c.op === 'is_not') && c.datePrecision !== undefined)
+      DATE_SINGLE_OPS.has(c.op) || ((c.op === 'is' || c.op === 'is_not') && (c.datePrecision !== undefined || fv instanceof Date))
         ? toDateMs(fv, c.datePrecision)
         : null,
     filterDateStart: isBetweenPair ? (fv[0] ? toDateMs(fv[0], c.datePrecision) : -Infinity) : null,
@@ -225,31 +242,58 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
   return prepared
 }
 
+/** 交給 DataTable / 篩選面板的同一份欄定義。只寫這裡讀的欄位,所以每一種列型別的欄陣列都收 */
+export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & {
+  meta?: { type?: ColumnType; includeTime?: boolean; locale?: string; weekStartsOn?: WeekStartsOn }
+}>
+
+/** 日期欄寫進條件的比對精度;其他欄型 = undefined。'time' 欄暫不寫(值非完整日期,truncate 語意不成立;見 filter-operators.spec v3 time 註)。 */
+export const datePrecisionOf = (col: { type?: ColumnType; includeTime?: boolean } | undefined): 'day' | 'ms' | undefined =>
+  col?.type === 'date' ? (col.includeTime ? 'ms' : 'day') : undefined
+
+// 條件沒帶的日期欄位照欄定義補好;同一個條件 × 同一份 columns 只補一次(逐列求值)
+const columnFilledCache = new WeakMap<FilterCondition, { columns: FilterTreeColumns; filled: FilterCondition }>()
+function withColumnDateFields(c: FilterCondition, columns: FilterTreeColumns): FilterCondition {
+  const hit = columnFilledCache.get(c)
+  if (hit?.columns === columns) return hit.filled
+  const meta = columns.find((col) => getColumnId(col) === c.field)?.meta
+  const filled = meta?.type === 'date'
+    ? { ...c, datePrecision: c.datePrecision ?? datePrecisionOf(meta), weekStartsOn: c.weekStartsOn ?? resolveWeekStartsOn(meta.locale, meta.weekStartsOn) }
+    : c
+  columnFilledCache.set(c, { columns, filled })
+  return filled
+}
+
 /**
  * 整棵 FilterTree 對 row 求 boolean。
  * 配合 DataTable 的 `tableOptions.globalFilterFn`(TanStack v9;篩選列模型已註冊在 `./lib/table-features.ts`,不再傳 `getFilteredRowModel`):
  *
  *   const tree = useState<FilterTree>(createEmptyFilterTree('flat'))
  *   <DataTable tableOptions={{
- *     state: { globalFilter: tree },
+ *     state: { globalFilter: isFilterTreeActive(tree) ? tree : undefined },
  *     onGlobalFilterChange: setTree,
- *     globalFilterFn: (row, _, t: FilterTree) => evaluateTree(t, row.original),
+ *     globalFilterFn: (row, _, t: FilterTree) => evaluateTree(t, row.original, columns),
  *   }} />
+ *
+ * `columns` = 交給 DataTable 與篩選面板的同一份欄定義。面板建的條件自己帶了 `datePrecision` / `weekStartsOn`,不傳也對;
+ * 產品自己組的、以前存的條件沒帶時,照那一欄補(日期欄的「等於 / 不等於」才會照當天比)。不傳又沒帶 = 照字串比。
+ *
+ * 沒有生效條件時交 `undefined`、不交空的樹:表格引擎看到有值,每次資料變動都把每一列過一遍篩選(2026-12-19;送出一格編輯同機少 1–3ms)。
  */
 // any-allow: row-generic — TanStack row.original 是 generic,filter eval 跨 type 必走 any
-export function evaluateTree(tree: FilterTree, row: any): boolean {
+export function evaluateTree(tree: FilterTree, row: any, columns?: FilterTreeColumns): boolean {
   if (tree.children.length === 0) return true
 
   if (tree.mode === 'flat') {
     // null = 無 complete condition → pass-through(語意同原 completed.length === 0 分支)
-    return evaluateConditionsJoined(tree.children, tree.conjunction, row) ?? true
+    return evaluateConditionsJoined(tree.children, tree.conjunction, row, columns) ?? true
   }
 
   // nested — group 沒任何 complete condition 的視為 pass-through(不參與 conjunction),
   // 語意同原 meaningful filter
   let sawMeaningful = false
   for (const g of tree.children) {
-    const r = evaluateConditionsJoined(g.children, g.conjunction, row)
+    const r = evaluateConditionsJoined(g.children, g.conjunction, row, columns)
     if (r === null) continue
     sawMeaningful = true
     if (tree.conjunction === 'and') {
@@ -267,9 +311,10 @@ export function evaluateTree(tree: FilterTree, row: any): boolean {
  *  (registry 掃描 + filter/map 兩個中間陣列 alloc);and/or 短路 — 條件是 pure predicate
  *  無副作用,求值順序 / 省略不影響結果。 */
 // any-allow: row-generic
-function evaluateConditionsJoined(children: FilterCondition[], conjunction: Conjunction, row: any): boolean | null {
+function evaluateConditionsJoined(children: FilterCondition[], conjunction: Conjunction, row: any, columns?: FilterTreeColumns): boolean | null {
   let sawComplete = false
-  for (const c of children) {
+  for (const child of children) {
+    const c = columns ? withColumnDateFields(child, columns) : child
     const prepared = prepareCondition(c)
     if (!prepared.complete) continue
     sawComplete = true
@@ -303,14 +348,20 @@ function isPersonObject(v: unknown): v is { name: string } {
   return !!v && typeof v === 'object' && 'name' in v
 }
 
+// 值怎麼讀 = `dateSortKey`(跟排序同一支)。
 // Q6(2026-07-04):date 比對精度 helper — 'ms' 全精度;其餘(含 undefined)day 級
 // (本地時區 startOfDay 截斷,對齊 AG Grid / MUI X date 欄 midnight 慣例)。
 // D3 perf(2026-07-06):自 matchOperator 內 closure 提升 top-level — prepareCondition
 // (filterValue 側,每 condition 一次)與 matchOperator(cellValue 側,每 row)共用同一實作。
 function toDateMs(v: unknown, datePrecision?: 'day' | 'ms'): number {
-  const d = new Date(String(v))
-  if (Number.isNaN(d.getTime())) return NaN
-  return datePrecision === 'ms' ? d.getTime() : startOfDay(d).getTime()
+  const ms = dateSortKey(v instanceof Date || typeof v === 'number' ? v : String(v))
+  return Number.isNaN(ms) || datePrecision === 'ms' ? ms : startOfDay(ms).getTime()
+}
+
+/** `is` / `is_not` 這一次照不照日期比:條件帶了 datePrecision(日期欄),或任一邊本身就是 Date。
+ *  長得像日期的字串不算 —— 文字欄也會放 ISO 字串(版本時間、檔名),那裡同一天不同時刻是兩個不同的字。 */
+function isDateComparison(cellValue: unknown, filterValue: unknown, datePrecision?: 'day' | 'ms'): boolean {
+  return datePrecision !== undefined || cellValue instanceof Date || filterValue instanceof Date
 }
 
 /** 本地日曆日 stamp(yyyymmdd)— is_relative 快取跨日失效判定(每 row 1 個 Date alloc,
@@ -323,15 +374,14 @@ function localDayKey(d: Date): number {
 function matchOperator(op: string, cellValue: unknown, filterValue: unknown, datePrecision?: 'day' | 'ms', prepared?: PreparedCondition, weekStartsOn?: WeekStartsOn): boolean {
   // 不需 value 的 op
   switch (op) {
-    case 'is_set':     return cellValue !== null && cellValue !== undefined && cellValue !== ''
-    case 'is_not_set': return cellValue === null || cellValue === undefined || cellValue === ''
+    case 'is_set':     return !isEmptyValue(cellValue)
+    case 'is_not_set': return isEmptyValue(cellValue)
     case 'is_true':    return cellValue === true
     case 'is_false':   return cellValue === false
   }
 
   // 需 value 但 value 空 → 視為 incomplete,pass-through
-  if (filterValue === null || filterValue === undefined || filterValue === '') return true
-  if (Array.isArray(filterValue) && filterValue.length === 0) return true
+  if (isEmptyValue(filterValue)) return true
 
   // Person-aware specialization(person_single / person_multi)— 物件透過 name 比對。
   // 偵測:cellValue 或 filterValue 任一是 Person object(或包 Person 的陣列)→ 走 personId path。
@@ -353,7 +403,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     }
   }
 
-  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue lowercase 消費
+  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「lowercase」 消費
   //  prepared 快取,快取裡沒有該欄位時 inline 算 — D3 perf)
 
   switch (op) {
@@ -366,9 +416,9 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     // array(全選 options)→ String(array)= "v1,v2" → 永遠 != single cellValue → 結果空。
     // Fix:加 array handling,走 OR 語意:any → match;is_not → every-not-match。
     case 'is':
-      // Q6:date 欄位(datePrecision 有值)走日期比對非字串 — 「2026-06-01」與「2026-06-01 14:30」
+      // Q6:date 欄位走日期比對非字串 — 「2026-06-01」與「2026-06-01 14:30」
       // 在 day 精度下相等(原字串小寫相等連同日不同格式都漏)
-      if (datePrecision) {
+      if (isDateComparison(cellValue, filterValue, datePrecision)) {
         const a = toDateMs(cellValue, datePrecision)
         const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
         return !Number.isNaN(a) && a === b
@@ -380,7 +430,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
       }
       return String(cellValue ?? '').toLowerCase() === (prepared?.filterTextLower ?? String(filterValue).toLowerCase())
     case 'is_not':
-      if (datePrecision) {
+      if (isDateComparison(cellValue, filterValue, datePrecision)) {
         const a = toDateMs(cellValue, datePrecision)
         const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
         return Number.isNaN(a) || a !== b
@@ -394,12 +444,12 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     case 'starts_with':      return String(cellValue ?? '').toLowerCase().startsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
     case 'ends_with':        return String(cellValue ?? '').toLowerCase().endsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
 
-    case 'equals':     return Number(cellValue) === Number(filterValue)
-    case 'not_equals': return Number(cellValue) !== Number(filterValue)
-    case 'gt':         return Number(cellValue) > Number(filterValue)
-    case 'gte':        return Number(cellValue) >= Number(filterValue)
-    case 'lt':         return Number(cellValue) < Number(filterValue)
-    case 'lte':        return Number(cellValue) <= Number(filterValue)
+    case 'equals':     return toCellNumber(cellValue) === Number(filterValue)
+    case 'not_equals': return toCellNumber(cellValue) !== Number(filterValue)
+    case 'gt':         return toCellNumber(cellValue) > Number(filterValue)
+    case 'gte':        return toCellNumber(cellValue) >= Number(filterValue)
+    case 'lt':         return toCellNumber(cellValue) < Number(filterValue)
+    case 'lte':        return toCellNumber(cellValue) <= Number(filterValue)
 
     case 'is_before':       return toDateMs(cellValue, datePrecision) < (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
     case 'is_after':        return toDateMs(cellValue, datePrecision) > (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
@@ -430,7 +480,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
         range = relativeKeyToRange(String(filterValue), new Date(), weekStartsOn)
       }
       if (!range) return true  // unknown key,pass-through
-      const cv = new Date(String(cellValue)).getTime()
+      const cv = toDateMs(cellValue, 'ms')
       if (Number.isNaN(cv)) return false  // invalid cellValue → 不命中
       const [start, end] = range
       return cv >= start && cv <= end

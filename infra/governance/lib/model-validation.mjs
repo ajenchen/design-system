@@ -38,9 +38,7 @@ import {
 const CERTIFICATION_STATUSES = new Set(['certified', 'conditional', 'not-certified', 'expired', 'not-applicable'])
 const CHECK_STATUSES = new Set(['pass', 'fail', 'not-tested', 'not-applicable'])
 const EVIDENCE_KINDS = new Set(['command-output', 'artifact-digest', 'github-check-runs', 'github-api', 'manual-review'])
-const WAIVER_STATUSES = new Set(['active', 'expired', 'revoked', 'closed'])
 const WAIVER_RISKS = new Set(['low', 'medium', 'high', 'critical'])
-const WAIVER_CONTROL_TYPES = new Set(['ruleset', 'required-check', 'environment', 'provider-surface', 'ownership', 'compatibility'])
 // soak-complete / soak-observation retired 2026-08-05 with the soak time
 // ceremony (canon: soak is non-blocking/retired for the standard profile);
 // their absence from this closed enum fail-closes any reintroduction.
@@ -64,6 +62,7 @@ const DETERMINISTIC_DOCUMENT_SCHEMAS = Object.freeze({
   rings: resolve(GOVERNANCE_ROOT, 'schemas/release-rings.schema.json'),
   runtimeProfile: resolve(GOVERNANCE_ROOT, 'schemas/runtime-conformance-profile.schema.json'),
   roleSurfacePolicy: resolve(GOVERNANCE_ROOT, 'schemas/role-surface-policy.schema.json'),
+  waivers: resolve(GOVERNANCE_ROOT, 'schemas/waiver.schema.json'),
 })
 const PLATFORM_TARGET_REQUIRED_KEYS = Object.freeze(['arch', 'distributionVersion', 'executionEnvironment', 'id', 'limitations', 'operatingSystem', 'pathClass', 'platform', 'status'])
 const PLATFORM_TARGET_OPTIONAL_KEYS = new Set(['certifiedAt', 'expiresAt', 'runtimeEvidence'])
@@ -452,30 +451,22 @@ export function validateCertifications(certifications, {
 }
 
 export function validateWaivers(inventory, waivers) {
-  invariant(waivers?.schemaVersion === 1, 'Waiver ledger schemaVersion must be 1')
-  invariant(Array.isArray(waivers.waivers), 'Waiver ledger waivers must be an array')
+  // 欄位、型別、列舉與必填由 waiver.schema.json 判(唯一一份);這裡只留規格檔表達不了的:重複編號、指到不存在的 repo、去空白後的長度、到期晚於核發
+  validateDeterministicDocumentSchema('waivers', waivers)
   const ids = new Set()
   const repositories = new Set(inventory.repositories.flatMap(repo => [repo.id, repo.github]))
   for (const waiver of waivers.waivers) {
-    invariant(typeof waiver?.id === 'string' && /^WV-[0-9]{4}-[0-9]{3,}$/.test(waiver.id), 'Waiver id is missing or invalid')
     invariant(!ids.has(waiver.id), `Duplicate waiver id ${waiver.id}`)
-    invariant(waiver.scope && typeof waiver.scope === 'object', `Waiver ${waiver.id} is missing scope`)
     invariant(repositories.has(waiver.scope.repository), `Waiver ${waiver.id} references unknown repository ${waiver.scope.repository ?? '<missing>'}`)
-    invariant(WAIVER_CONTROL_TYPES.has(waiver.scope.controlType), `Waiver ${waiver.id} has invalid controlType`)
     nonEmptyString(waiver.scope.controlId, `Waiver ${waiver.id} is missing controlId`)
-    invariant(typeof waiver.reason === 'string' && waiver.reason.trim().length >= 20, `Waiver ${waiver.id} reason must contain at least 20 characters`)
-    invariant(WAIVER_RISKS.has(waiver.risk), `Waiver ${waiver.id} has invalid risk`)
+    invariant(waiver.reason.trim().length >= 20, `Waiver ${waiver.id} reason must contain at least 20 characters`)
     nonEmptyString(waiver.owner, `Waiver ${waiver.id} is missing owner`)
     uniqueNonEmptyStrings(waiver.approvedBy, `Waiver ${waiver.id} approvedBy must contain unique non-empty approvers`)
-    invariant(waiver.approvedBy.length > 0, `Waiver ${waiver.id} requires an approver`)
     const issuedAt = validDate(waiver.issuedAt, `Waiver ${waiver.id} has invalid issuedAt`)
     const expiresAt = validDate(waiver.expiresAt, `Waiver ${waiver.id} has invalid expiresAt`)
     invariant(expiresAt > issuedAt, `Waiver ${waiver.id} expiresAt must be after issuedAt`)
-    invariant(WAIVER_STATUSES.has(waiver.status), `Waiver ${waiver.id} has invalid status`)
     uniqueNonEmptyStrings(waiver.compensatingControls, `Waiver ${waiver.id} compensatingControls must be non-empty strings`)
-    invariant(waiver.compensatingControls.length > 0, `Waiver ${waiver.id} requires compensating controls`)
     uniqueNonEmptyStrings(waiver.evidence, `Waiver ${waiver.id} evidence must be non-empty strings`)
-    invariant(waiver.evidence.length > 0, `Waiver ${waiver.id} requires evidence`)
     ids.add(waiver.id)
   }
   return true
@@ -893,12 +884,6 @@ function validateDeterministicGovernanceModelCore({
   validateDesiredGithub(inventory, desired)
   assertNoEmbeddedSecrets({ inventory, desired, rings, roleSurfacePolicy, matrix, runtimeProfile })
   return true
-}
-
-export function validateDeterministicGovernanceModel(options) {
-  return validateDeterministicGovernanceModelCore(options, {
-    requireWorkflowIdentitySourceRepositories: true,
-  })
 }
 
 function validateGovernanceModelCore({

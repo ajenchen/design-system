@@ -23,7 +23,7 @@
  */
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { launchBrowser, openStory, StoryRenderInstrumentError } from '../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one'
@@ -48,6 +48,7 @@ const measure = async (label, dir) => {
   const samples = []
   try {
     const page = await browser.newPage()
+    await installPendingTimerLedger(page, { currentDocument: true })
     await page.setViewportSize({ width: 1440, height: 900 })
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Performance.enable')
@@ -76,7 +77,7 @@ const measure = async (label, dir) => {
     const box = await page.locator('[data-row-index]').first().boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + 240)
     // 元素早已在畫面上;給指標進場後的列 hover 同步與背景色過渡落定,再開始量
-    await page.waitForTimeout(400)
+    await untilSettled(page)
     const scriptMs = async () => {
       const { metrics } = await cdp.send('Performance.getMetrics')
       return (metrics.find((m) => m.name === 'ScriptDuration')?.value ?? 0) * 1000
@@ -84,14 +85,14 @@ const measure = async (label, dir) => {
     for (let i = 0; i < RUNS; i += 1) {
       await page.evaluate(() => { document.querySelectorAll('[data-row-index]')[0]?.closest('[data-testid],div')?.scrollTo?.(0, 0) })
       // 捲回頂端觸發的虛擬列重畫做完,這段成本才不會算進下一次手勢
-      await page.waitForTimeout(500)
+      await untilSettled(page)
       const before = await scriptMs()
       await cdp.send('Input.synthesizeScrollGesture', {
         x: Math.round(box.x + box.width / 2), y: Math.round(box.y + 240),
         yDistance: -2400, speed: 1200, gestureSourceType: 'mouse', repeatCount: 0,
       })
       // 量測窗的定義:手勢結束後再收 600ms 的尾端腳本工作(捲動結束後的 hover 重新同步等)
-      await page.waitForTimeout(600)
+      await page.waitForTimeout(600) // 固定等待:量測窗的定義本身
       samples.push(await scriptMs() - before)
     }
   } finally {

@@ -26,6 +26,12 @@
 //    「不要發生問題」而把同意刪掉(實測),裸的「先不要」會命中「先不要管那個」。
 //    2026-11-21(工作包 RC-LANG-FP)補「不發版 / 不能發版 / 延後發版」這一族(先前「先不發版」「這次不發版」
 //    「延後發版」「還不能發版」都落到第 8 步被判成同意);同一句後面有問號或「嗎」就不算否定,交給第 6 步判問句、不撤回。
+//    2026-12-18(0.1.0-beta.168 包 consentrel)補「否定詞與發版中間夾了字」這一族:「不要自己發版」「別再發版了」「不准擅自發版」
+//    「沒叫你發版」先前都落到第 8 步判成同意(排程提示「…不要自己發版…」會被記成發版同意)。中間只准夾**列舉出來的**副詞或代名詞
+//    (你 / 自己 / 擅自 / 急著 / 再 / 現在 / 直接 …,清單在 release-workflow.json denialMarkers 最後兩條),不是任意字 ——
+//    「不要問我，自己發版」「不要再問了，發版」「不用急，發版」夾的字不在清單裡,照舊判同意。代價照實寫:否定加條件的
+//    「不要自己發版，等我看完預覽」由第 4 步的 deferred 改判 withdraw(明確的否定要贏,同第 4 步那一句)。
+//    `scripts/tests/test-release-consent.mjs` 5l 兩面鎖住;本機 22 份紀錄裡 user 本人打、含同意詞的 111 則(去重)判定改前改後全部不變。
 // 4. **條件 / 延後**:命中 conditionalMarkers 的字面(等我／確認後／明天／如果…)+ 同意詞 → deferred。
 //    分界只有「有沒有命中清單的字」,判準不懂條件在誰身上;兩個方向都有已知誤判。
 //    例句、「…做完了就發版」為何不收、待辦,寫在函式內第 4 步;
@@ -37,6 +43,9 @@
 //    前面緊接 mentionPrefixes(上次 / 已 / 沒 …),或後面接的不是 directiveEndings(句尾或標點,中間可夾語助詞、
 //    收尾的引號 / 括號、刪節號、emoji;同意詞後面到訊息結尾只剩這些加 courtesyTails 的禮貌 / 附和詞 —— 謝謝 / OK / 好的 … —— 也算)。
 //    例:「自上次發版後的異動」「還原已發布的 Button」。不記錄也不撤回,hook 要出聲。理由與邊界寫在函式內第 7 步。
+//    頓號「、」不算句尾(2026-12-18):同意詞後面接「、」= 列舉還沒列完,例「需要我決定的事(BL-507、發版、視覺基準圖)」→ mention。
+//    列舉的中間項不算指示(2026-12-18,包 consentlist 規格核對必修 1):同意詞前後都緊接 enumerationSeparators(、,，;；/／・ 冒號 開括號
+//    換行 行首條列記號),而且後面還接著不只是禮貌詞的下一項 → 那一處不算,例「待決:BL-507,發版,視覺基準圖」→ mention。
 // 8. 其餘 → consent。
 //
 // AI 那一側(release-self-audit Mechanism 12:AI 是不是在請 user 說同意)用 `isReleaseRequestPhrase`,
@@ -57,7 +66,7 @@ const WORKFLOW_PATH = resolve(ROOT, 'infra/governance/release-workflow.json')
 export function loadConsentPolicy(path = WORKFLOW_PATH) {
   const policy = JSON.parse(readFileSync(path, 'utf8')).releaseConsent
   if (!policy) throw new Error('release-workflow.json 缺 releaseConsent 判準')
-  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
+  for (const key of ['consentPhrases', 'questionMarkers', 'denialMarkers', 'priorConsentAssertions', 'aNotAQuestions', 'conditionalMarkers', 'mentionPrefixes', 'directiveEndings', 'enumerationSeparators', 'courtesyTails', 'nonUserFrames', 'nonUserPreambles']) {
     if (!Array.isArray(policy[key]) || policy[key].length === 0) {
       throw new Error(`releaseConsent.${key} 必須是非空陣列 —— 判準缺一項就等於那一面沒有防線`)
     }
@@ -76,6 +85,11 @@ export function loadConsentPolicy(path = WORKFLOW_PATH) {
  *   - nonUserFrames 列的框(`<名稱 …>…</名稱>`)整段拿掉;沒收尾的框從開頭標籤拿到結尾(寧可少判,不可多判);
  *   - 剩下的(user 在通知前後自己打的字)照常判。
  * 清單住 release-workflow.json(與其他判準同一份);hook 與 agent 手動落地(writeReleaseConsent)都先過這一關。
+ * check_propose_without_benchmark.sh 的問句 / 額度 / M26 提示也只看這一段(下方命令列 `--question` / `--user-voice`;
+ * 2026-12-19 BL-497 (2) 拿掉那支 hook 自己的框判斷 PROMPT_HARNESS_FRAME_RE,改用這一份)。
+ * 「Another Claude session sent a message:」2026-12-19 補進 nonUserPreambles:本機對話紀錄 1556 則跨 session 訊息以它開頭、後面接
+ * <cross-session-message> / <agent-message> 框;舊 hook 另認的「[Subagent hand-back]」只出現在 <agent-message> 框裡(775 則,沒有一則在開頭),
+ * 框已整段拿掉,不另列;「Another session sent a message:」(沒有 Claude)在對話紀錄裡沒有一則當 prompt 開頭出現過,不列。
  */
 export function userVoiceOfPrompt(text, policy = loadConsentPolicy()) {
   let value = String(text ?? '')
@@ -107,8 +121,7 @@ const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
  * 使用者:classifyConsentPrompt 第 6 步(走到第 6 步時 A-不-A + 同意詞已在第 2 步返回,所以結果跟改前只比 questionMarkers 相同),
  * 以及 check_propose_without_benchmark.sh 的問句提醒「一題只答一次」(經下方命令列 `--question`;2026-12-09 BL-331 前叫「先回一句,再開始查」)。
  * 不是 repo 裡唯一的問句判斷(照實列,尚未合併):packages/design-system/ds-canonical/hooks/lib/ask-route.mjs 的 isQuestion
- *(逐句看句尾 ?/嗎/呢),以及 packages/design-system/ds-canonical/hooks/stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE
- *(user 訊息最後一行是不是徵詢句尾)。三份判的範圍不同,合併要另外對過各自的判定。
+ *(逐句看句尾 ?/嗎/呢)。兩份判的範圍不同,合併要另外對過各自的判定(原另有 stop_self_audit.sh Mechanism 9 的 ASK_TAIL_RE,2026-12-20 退場)。
  * 疑問詞(多久 / 什麼時候 / 何時 / 幾時 / 怎麼 / 為什麼)2026-12-12 起也在 questionMarkers(BL-455 第三例:user 問「還要多久才能發版」
  * 沒有問號、被記成同意),所以「大概還要多久」這類沒有問號的問句兩邊都認得到;代價照實寫:陳述句裡帶這些詞(「不管怎麼樣」)也算問句 ——
  * 發版同意那一側是保守側(不記錄也不撤回、hook 會出聲),問句提醒那一側是多提醒一次。仍認不到的:沒有問號也沒有這些詞的問句。
@@ -129,7 +142,11 @@ export function isQuestionText(text, policy = loadConsentPolicy()) {
  * 其餘一律照原文比對,與沒有詞表時同判:禮貌詞後面還接著別的字的 ——「發版 謝謝，但先不要」「發版 OK，開玩笑的」
  *(禮貌詞後面隔標點再接字)、「發版 謝謝你們之前的幫忙」「發版 好像有問題」「發布好的版本」(禮貌詞直接接字)——
  * 都照 RC-LANG-FP 判 mention。
- * 四份清單都住在 release-workflow.json;本函式只負責逐處套用。
+ * enumerationSeparators(列舉分隔,2026-12-18 包 consentlist 規格核對必修 1):同意詞**前面**緊接一個分隔(、,，;；/／・ 冒號 開括號
+ * 換行 行首條列記號,中間可夾空白)、**後面**也緊接一個分隔,而且那個分隔之後拿掉禮貌詞還剩不只句尾的字(= 列舉還有下一項)→ 這一處
+ * 是列舉的中間項、不算指示(照樣算 unprefixed,AI 那一側照舊判在要)。只有一邊是分隔的不動:「可以改，發版」(前面不是分隔)、
+ * 「可以改，發版，謝謝」(後面只剩禮貌詞)、「(BL-507、發版)」(列在最後一項,後面是收尾括號)都照舊判。
+ * 五份清單都住在 release-workflow.json;本函式只負責逐處套用。
  */
 function consentPhraseUses(text, policy) {
   const prefixes = policy.mentionPrefixes.map((item) => new RegExp(`(?:${item})$`, 'u'))
@@ -148,6 +165,17 @@ function consentPhraseUses(text, policy) {
     }
     return true
   }
+  // 列舉的中間項:前後都緊接分隔、而且後面還有下一項(拿掉禮貌詞之後不只剩句尾)
+  const separators = policy.enumerationSeparators.map((item) => `(?:${item})`).join('|')
+  const separatorBefore = new RegExp(`(?:${separators})\\s*$`, 'u')
+  const separatorAfter = new RegExp(`^\\s*(?:${separators})`, 'u')
+  const listMiddle = (before, after) => {
+    if (!separators || !separatorBefore.test(before)) return false
+    const separator = separatorAfter.exec(after)
+    if (!separator) return false
+    const next = after.slice(separator[0].length)
+    return !onlyEndingsToEnd(courtesyPattern ? next.replace(courtesyPattern, '') : next)
+  }
   let unprefixed = false
   for (const phrase of policy.consentPhrases) {
     for (let at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
@@ -155,6 +183,7 @@ function consentPhraseUses(text, policy) {
       const after = text.slice(at + phrase.length)
       if (prefixes.some((pattern) => pattern.test(before))) continue
       unprefixed = true
+      if (listMiddle(before, after)) continue
       // 禮貌詞只在「同意詞後面整段到訊息結尾,拿掉禮貌詞之後只剩句尾」時才拿掉;
       // 後面還接著別的字(「發版 謝謝，但先不要」)就照原文比對,跟沒有詞表時同判(RC-LANG-FP 的判定)。
       const stripped = courtesyPattern ? after.replace(courtesyPattern, '') : after
@@ -209,7 +238,7 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    **「…做完了就發版」這一類判 consent,原因只是清單裡沒有它的字**(例:「現在該做的任務都做完了就發版」)。
   //    2026-11-17 自查(交接 logs/self-audit-2026-11-17.json)提議把它加進清單,不採
   //    (該次工作交接 OPEN-ITEMS B1、規劃 ND1),5e 鎖住。查得到的依據只有一句 user 原話,
-  //    governance/memory/feedback_solo_dev_workflow.md:12(同句在 scripts/tools/release-orchestrator.mjs#productContentDigest 的檔頭說明):
+  //    governance/memory/feedback_solo_dev_workflow.md「Invariants」(同句在 scripts/tools/release-orchestrator.mjs#productContentDigest 的檔頭說明):
   //    「你他媽我從頭到尾就這樣要求,也沒有新增任何設計需求?你他媽到底是要我說發版說到何時?」
   //    —— 那句是 2026-09-20 針對「同意綁 commit／分支、切一次工作就要重講」說的;
   //    拿來套到這一類(改判 deferred 會逼 user 再講一次「發版」)是 AI 推導。
@@ -273,12 +302,30 @@ export function classifyConsentPrompt(text, policy = loadConsentPolicy()) {
   //    (base f87872c8 本來就判 consent,不是新放寬)。引號 / 括號後面還接著字(「發版」流程、發版（beta.140）)仍是 mention。
   //    2026-11-22(工作包 N1-PREP,帳本 J-b989803a2d):同意詞後面只接空白 / 標點 + 禮貌或附和詞(courtesyTails:謝謝 / 感謝 /
   //    OK / 好的 …)一路到訊息結尾 → consent。RC-LANG-FP 之後「可以改，發版 謝謝」「發版 謝謝」「發版 OK」判 mention,hook 不落地、
-  //    要 user 再說一次「發版」;user 明說過不要一再要他說(governance/memory/feedback_solo_dev_workflow.md:12)。
+  //    要 user 再說一次「發版」;user 明說過不要一再要他說(governance/memory/feedback_solo_dev_workflow.md「Invariants」)。
   //    詞表不分大小寫;👍 / 🙏 這類 emoji 不必列,directiveEndings 本來就把 emoji 當語助詞。只放寬這一類(N1-PREP 審查必修 1 收窄):
   //    禮貌詞後面還接著別的字的,不論中間有沒有標點 ——「發版 謝謝，但先不要」「發版 OK，開玩笑的」「發版 謝謝，算了」
   //    「發版 謝謝你們之前的幫忙,但先不要」—— 照原文比對,判定與沒有詞表時相同(mention);同意詞後面先接受詞(「發版到 npm 謝謝」)也是 mention。
   //    刻意保守的邊界:「發版 謝謝。另外那個也看一下」這種禮貌詞後面另起一句的也照原文判 mention(hook 會出聲)。
   //    沒有禮貌詞、標點直接接字的(「發版，但先不要」= consent)是 RC-LANG-FP 既有的標點邊界,這次不動。
+  //    **頓號「、」不算句尾(2026-12-18,包 consentlist)**:2026-12-18 02:42 協調者的排程提示「需要擁有者決定的事(BL-507 A/B、發版、
+  //    BL-634 的 4 張視覺基準圖)只記進…清單」判成 consent、hook 記成待綁定同意(來源核對已另外擋下非 user 打的那一則);user 自己打同一種列舉
+  //    (「需要我決定的事(BL-507 A/B、發版、4 張視覺基準圖)先列成清單」)也判 consent。根因:directiveEndings 的標點類含「、」,
+  //    同意詞後面接「、」被當成「指示說完了」—— 但頓號只連接並列的項目,後面一定還接著同一串的下一項,句子沒有結束(M37:有標點 ≠ 說完一句)。
+  //    拿掉「、」只是讓它跟「後面還接著字」同判:「發版、更新 Storybook」與既有的「立刻發版並更新 Storybook」「發版到 npm」一樣判 mention、
+  //    hook 出聲請 user 直接說「發版」(skills/standard-release/SKILL.md 1.5「user 看過預覽後在對話說「發版」」)。
+  //    逗號 / 分號 / 換行仍是句尾:它們真的會結束一句指示(本機紀錄裡 user 本人打的「同意詞+逗號+後文」有 2 則是同意,臨時拿掉逗號重掃即改判 mention;
+  //    那 2 則的同意詞前面不是分隔號)。
+  //    **列舉的中間項不算指示(2026-12-18 包 consentlist 規格核對必修 1)**:用逗號 / 分號 / 換行 / 條列(- / 1. / •)列的清單,同意詞夾在中間
+  //    (「需要我決定的事(BL-507 A/B,發版,4 張視覺基準圖)先列成清單」「待決:BL-507,發版,視覺基準圖」「- 發版」後面還有下一行)先前判 consent ——
+  //    同意詞前後都緊接列舉分隔(release-workflow.json enumerationSeparators),而且後面那個分隔之後拿掉禮貌詞還有字(= 還有下一項)→ 那一處不算指示
+  //    (consentPhraseUses 的 listMiddle)。只有一邊是分隔的照舊:「可以改，發版」「可以發版，但…」(前面不是分隔)、「可以改，發版，謝謝」
+  //    (後面只剩禮貌詞)、排程測試句「…預覽沒有要擁有者看的,發版」(後面沒有下一項)。會一起改判的真指示:「改好了，發版，然後通知 TT」這種
+  //    同意詞夾在兩個逗號中間、後面另接動作的 → mention,與「發版、更新 Storybook」「發版到 npm」同一側(hook 出聲請 user 直接說「發版」)。
+  //    仍是已知分界:列在最後一項的(「…、視覺基準圖、發版」「(BL-507、發版)」)後面是句尾 / 收尾括號,仍判 consent ——
+  //    字面上與 N1 回覆「可以改，發版」同形,分不開,不另猜語意。5k 逐句鎖住;非 user 打的提示靠來源核對擋
+  //    (scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。
+  //    本機 27 份紀錄裡 user 本人打、含同意詞的 128 則判定改前改後全部不變(拿掉「、」與加列舉中間項兩步各自重掃)。
   //    否定 / 條件 / 問句在前面幾步就判定,不受詞表影響。`scripts/tests/test-release-consent.mjs` 5i 兩面鎖住:逐條拿掉詞證明量得到,
   //    並把每一句只接禮貌詞的同意句後面接上「，但先不要」這類尾巴,逐句核對判定與沒有詞表時相同。
   if (!consentPhraseUses(value, policy).directive) {
@@ -308,14 +355,20 @@ export function isReleaseRequestPhrase(text, policy = loadConsentPolicy()) {
 // 直接執行時當成小 CLI:從 stdin 讀整段原話,印出判定。
 // hook(bash)靠它消費同一份判準 —— 不讓 bash 再自己寫一套 regex(那正是三方漂移的來源)。
 //   (無參數)   → `<verdict>\t<reason>`(record_release_consent.sh;只判 user 自己打的字,整則不是 → `not-user\t<全文判定>`)
-//   --question → `question` 或 `statement`(check_propose_without_benchmark.sh 的問句提醒「一題只答一次」)
+//   --question   → `question` 或 `statement`(check_propose_without_benchmark.sh 的問句提醒「一題只答一次」);
+//                  只判 user 自己打的字(userVoiceOfPrompt):整則只剩框 → statement(BL-497 (2))
+//   --user-voice → user 自己打的字原文(同一支 hook 的額度 / M26 提示只看這一段;整則只剩框 → 空)
 if (isDirectRun(import.meta.url)) {
   const chunks = []
   process.stdin.on('data', (c) => chunks.push(c))
   process.stdin.on('end', () => {
     const text = Buffer.concat(chunks).toString('utf8')
     if (process.argv.includes('--question')) {
-      process.stdout.write(`${isQuestionText(text) ? 'question' : 'statement'}\n`)
+      process.stdout.write(`${isQuestionText(userVoiceOfPrompt(text)) ? 'question' : 'statement'}\n`)
+      return
+    }
+    if (process.argv.includes('--user-voice')) {
+      process.stdout.write(userVoiceOfPrompt(text))
       return
     }
     // BL-014:先取 user 自己打的字。整則都是代理 / 背景通知 → `not-user\t<全文的判定>`(hook 不落地、不撤回;

@@ -9,12 +9,11 @@
  * 作法對齊既有的 scripts/tests/lib/test-fast-scroll-gate-policy.mjs。
  *
  *   node scripts/tests/lib/test-hover-latency-policy.mjs
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26
- * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
  */
 import { readFileSync } from 'node:fs'
 import { countCallSites } from '../../lib/gate-reachability.mjs'
-import { classifySamples, hoverVerdict, isBlindSample, isResolutionBound, isStreamBlind, MIN_USABLE_SAMPLES } from '../../lib/hover-latency-policy.mjs'
+import { classifySamples, hoverVerdict, isBlindSample, isResolutionBound, isStreamBlind, MIN_USABLE_SAMPLES, rowUnderPointerVerdict } from '../../lib/hover-latency-policy.mjs'
 
 const MED = 60
 const MAX = 600
@@ -189,6 +188,30 @@ for (const [sym, why] of [['classifySamples', 'report() 必須用共用分類'],
   const n = countCallSites(gate, sym)
   if (n < 1) { console.log(`✗ 可達性:data-table-hover-latency.mjs 的 import/註解之外沒有 ${sym} 呼叫點 —— ${why}`); fail++ }
   else console.log(`✓ 可達性:${sym} 有 ${n} 個呼叫點(不含 import 與註解)`)
+}
+
+// 「指標底下那一列」閘一趟取樣的判定(2026-12-22):機器慢到取不夠幀 = 作廢重跑 / 儀器失效,不是列沒反應;看得到卻沒反應照樣當場紅
+{
+  const cases = [
+    ['run 51036597044 job 157575569231:17 幀、每一幀都有反應(誤紅的那格)', { frames: 17, shellFrames: 0, rowsPassed: 6, dead: 0 }, 'starved'],
+    ['同一輪的對照組:25 幀、23 幀沒反應', { frames: 25, shellFrames: 0, rowsPassed: 6, dead: 23 }, 'dead'],
+    ['只取到 17 幀但有 1 幀沒反應 → 真訊號,不因為幀數少而放掉', { frames: 17, shellFrames: 0, rowsPassed: 6, dead: 1 }, 'dead'],
+    ['剛好 20 幀、換過 3 個列、全部有反應', { frames: 20, shellFrames: 0, rowsPassed: 3, dead: 0 }, 'pass'],
+    ['19 幀(差一幀)', { frames: 19, shellFrames: 0, rowsPassed: 3, dead: 0 }, 'starved'],
+    ['幀數夠,但指標底下沒換過列也沒出現過殼 = 空轉', { frames: 159, shellFrames: 0, rowsPassed: 2, dead: 0 }, 'starved'],
+    ['沒換過幾個列,但出現過殼', { frames: 40, shellFrames: 6, rowsPassed: 1, dead: 0 }, 'pass'],
+    ['一幀都沒取到', { frames: 0, shellFrames: 0, rowsPassed: 0, dead: 0 }, 'starved'],
+  ]
+  for (const [name, input, want] of cases) {
+    const got = rowUnderPointerVerdict(input)
+    if (got !== want) { console.log(`✗ 指標底下的列:${name} 應判 ${want},實得 ${got}`); fail++ } else console.log(`✓ 指標底下的列:${name} → ${want}`)
+  }
+  let threw = false
+  try { rowUnderPointerVerdict({ frames: Number.NaN, shellFrames: 0, rowsPassed: 6, dead: 0 }) } catch (e) { threw = e instanceof TypeError }
+  if (!threw) { console.log('✗ 指標底下的列:幀數是 NaN 時應該丟錯,不得默默判成某一種'); fail++ } else console.log('✓ 指標底下的列:讀不到幀數就丟錯')
+  const src = readFileSync(new URL('../../gates/browser/data-table-row-under-pointer-invariant.mjs', import.meta.url), 'utf8')
+  if (countCallSites(src, 'rowUnderPointerVerdict') < 1) { console.log('✗ 可達性:data-table-row-under-pointer-invariant.mjs 沒有呼叫 rowUnderPointerVerdict'); fail++ }
+  else console.log('✓ 可達性:data-table-row-under-pointer-invariant.mjs 呼叫 rowUnderPointerVerdict')
 }
 
 console.log(`\nMIN_USABLE_SAMPLES = ${MIN_USABLE_SAMPLES}`)

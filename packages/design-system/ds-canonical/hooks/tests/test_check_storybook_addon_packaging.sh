@@ -8,9 +8,10 @@ fail=0
 bash "$DIR/test_check_addon_subdir_ship.sh" < /dev/null || { echo "SUB-FAIL: test_check_addon_subdir_ship.sh"; fail=1; }
 bash "$DIR/test_check_storybook_addon_preset_cjs.sh" < /dev/null || { echo "SUB-FAIL: test_check_storybook_addon_preset_cjs.sh"; fail=1; }
 
-FAULT_DIR=$(mktemp -d)
+FAULT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FAULT_DIR:-}" ] && [ -d "$FAULT_DIR" ] || { echo "❌ mktemp -d failed(FAULT_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf -- "$FAULT_DIR"' EXIT
+mkdir -p "$FAULT_DIR/lib" && cp "$DIR/../lib/_hook_integrity.sh" "$DIR/../lib/_comment_mask.sh" "$FAULT_DIR/lib/"
 awk '
   { print }
   $0 == "r1_addon_subdir_ship() {" { print "return 1" }

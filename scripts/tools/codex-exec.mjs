@@ -2,8 +2,7 @@
 // codex-exec — 在 Claude Code 沙箱內直接跑 codex,不需要 user 開終端機。
 //
 // ── 為什麼之前跑不起來(2026-09-05 更正) ──
-// 舊結論(`governance/memory/feedback_codex_full_access_standing_auth.md` B.2 與
-// `scripts/tools/codex-worker.sh` 檔頭)寫「Claude 沙箱把 unix socket 全關,所以 codex CLI 起不來,
+// 舊結論(2026-09-05 以前記在記憶檔)寫「Claude 沙箱把 unix socket 全關,所以 codex CLI 起不來,
 // 這是平台安全邊界」。**那個歸因是錯的**,而且因此每次要第二意見都得請 user 開一次終端機。
 //
 // 實測(2026-09-05):

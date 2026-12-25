@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「裝完 Playwright 瀏覽器要讀回確認真的裝好;只有宣告封閉網路時,下載不到才不算失敗。」
 // DS 這側 setup:all 的 Playwright 瀏覽器安裝入口(setup-authority-governance.mjs 呼叫;`npm run setup:playwright` 也走這裡)。
 // 安裝、讀回與「宣告封閉網路時下載不到不讓 setup 失敗」的取捨只住 scripts/lib/playwright-runtime.mjs(provisionPlaywrightBrowsers,
 // 消費端 scripts/setup-governance.mjs 呼叫同一支;BL-021)。本檔只補 DS 的預設值:鎖定 npm 的 TLS 旗標與這個 repo 的 registry 政策。
@@ -27,6 +28,7 @@ export function ensurePlaywrightBrowsers({
   runner = spawnSync,
   resolver = resolveProvisionedPlaywrightRuntime,
   registryPolicy,
+  aptSourcePartsDir,
 } = {}) {
   if (args.some((arg) => arg !== '--with-deps') || new Set(args).size !== args.length) {
     throw new Error('Usage: node scripts/gates/static/ensure-playwright-browsers.mjs [--with-deps]')
@@ -40,6 +42,7 @@ export function ensurePlaywrightBrowsers({
     resolver,
     trustArgs: verifiedNodeTrustArgs(),
     registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+    ...(aptSourcePartsDir ? { aptSourcePartsDir } : {}),
   })
 }
 

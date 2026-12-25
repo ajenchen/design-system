@@ -69,17 +69,88 @@ function toolResultText(content) {
 // 放大視窗不放寬任何判準,只是把判準本來就該讀到的輸入還原;檔案本來就整份讀進記憶體,額外成本只有解析。
 const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024)
 
+// 送進模型的那則 prompt 由誰送(2026-12-18 cronconsent;BL-693 / BL-699,2026-12-22):Claude Code 在每一筆 prompt 紀錄上寫來源欄位。
+// 下面這張表是唯一住所,node(promptRecordOrigin)與 bash(_turn_boundary.sh 的 jq,用 sed 取出這幾行)讀同一份位元組,不再各寫一次。
+// 由上往下,第一條符合的算數;沒有一條符合 = 沒有來源欄位(舊版紀錄、子代理派工單、Codex 紀錄)→ unlabeled、回合起點照內文判。
+//   origin = 是不是 user 打的(user / not-user / unlabeled:分不出是誰);kind = 回合切片的種類(human / wake / meta,定義見 _turn_boundary.sh 檔頭)。
+//   條件只有四種:is(值相等)、in(在清單裡)、notIn(是字串而且不在清單裡)、string(是字串)。originKind = origin.kind(有 origin 物件沒寫 kind → "無")。
+// 量過的紀錄(只讀欄位):桌面 user 打的 = turnOrigin human + promptSource sdk;CLI = promptSource typed / queued;雲端 session(entrypoint
+// remote_mobile,2026-12-22 實測)= turnOrigin human + promptSource sdk + origin.kind human,AI 忙時送來的 = queued_command(下方);
+// Codex 200 份 595 筆沒有任何來源欄位。turnOrigin sdk = `claude -p` / Agent SDK 送的,呼叫的可能是 user 也可能是代理 → 確認不了。
+// 排程叫醒(wakeupSource / turnOrigin scheduled)的 kind 是 wake 不是 meta:它在沒人看著的時候叫醒 AI 回一則,跟背景通知一樣要自己推播。
+// 壓縮摘要排第一:它的 turnOrigin 沿用被摘要那一回合。turnOrigin 是白名單:新出現的值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
+// 格式:每一行都要是合法 JSON(bash 直接交給 jq),最後一列不帶逗號。
+const PROMPT_ORIGIN_RULES = [
+  {"field":"isCompactSummary","is":true,"origin":"not-user","kind":"meta","reason":"對話壓縮摘要"},
+  {"field":"isVisibleInTranscriptOnly","is":true,"origin":"not-user","kind":"meta","reason":"對話壓縮摘要"},
+  {"field":"wakeupSource","string":true,"origin":"not-user","kind":"wake","reason":"排程觸發(wakeupSource={value})"},
+  {"field":"turnOrigin","in":["task_notification","peer","scheduled"],"origin":"not-user","kind":"wake","reason":"turnOrigin={value}"},
+  {"field":"originKind","in":["task-notification","peer"],"origin":"not-user","kind":"wake","reason":"origin.kind={value}"},
+  {"field":"turnOrigin","notIn":["human","sdk"],"origin":"not-user","kind":"meta","reason":"turnOrigin={value}"},
+  {"field":"originKind","notIn":["human"],"origin":"not-user","kind":"meta","reason":"origin.kind={value}"},
+  {"field":"promptSource","is":"system","origin":"not-user","kind":"meta","reason":"系統送出的 prompt(promptSource=system)"},
+  {"field":"isMeta","is":true,"origin":"not-user","kind":"meta","reason":"系統注入(isMeta)"},
+  {"field":"sourceToolUseID","string":true,"origin":"not-user","kind":"meta","reason":"掛在工具呼叫上的注入"},
+  {"field":"turnOrigin","is":"sdk","origin":"unlabeled","kind":"human","reason":"turnOrigin=sdk(claude -p / SDK 送的,分不出是 user 還是代理)"},
+  {"field":"turnOrigin","is":"human","origin":"user","kind":"human","reason":"turnOrigin=human"},
+  {"field":"originKind","is":"human","origin":"user","kind":"human","reason":"origin.kind=human"}
+]
+
+function promptOriginRule(record) {
+  const originKind = record.origin && typeof record.origin === 'object' ? record.origin.kind ?? '無' : null
+  for (const rule of PROMPT_ORIGIN_RULES) {
+    const value = rule.field === 'originKind' ? originKind : record[rule.field]
+    const text = typeof value === 'string'
+    if ('is' in rule ? value === rule.is : rule.in ? rule.in.includes(value) : rule.notIn ? text && !rule.notIn.includes(value) : text) {
+      return { ...rule, reason: rule.reason.replace('{value}', value) }
+    }
+  }
+  return null
+}
+
+/**
+ * 這筆紀錄的來源判定(唯一住所;userVoiceText、發版同意的來源核對、merge-point 的原話核對都經這一支)。
+ * 回傳 { origin: 'user' | 'not-user' | 'unlabeled', reason }:
+ *   user      = 來源欄位寫明是 user 打的(turnOrigin human,或 origin.kind human);
+ *   not-user  = 來源欄位寫明不是(見上方對照),或根本不是 user 角色的紀錄;
+ *   unlabeled = 沒有任何來源欄位(舊版紀錄、子代理派工單、Codex 紀錄),或來源欄位分不出是誰(turnOrigin sdk):呼叫端自己決定要不要收 ——
+ *               userVoiceText 收沒有來源欄位的(再過內文判斷)、不收 turnOrigin sdk(BL-699);發版同意的來源核對兩種都不收(量不到就不算 user)。
+ */
+export function promptRecordOrigin(record) {
+  if (!record || typeof record !== 'object') return { origin: 'not-user', reason: '不是一筆紀錄' }
+  const attachment = record.type === 'attachment' ? record.attachment : null
+  if (attachment) {
+    if (attachment.type !== 'queued_command') return { origin: 'not-user', reason: `附件 ${attachment.type}` }
+    if (attachment.commandMode !== 'prompt') return { origin: 'not-user', reason: `排隊的 ${attachment.commandMode}` }
+    if (attachment.isMeta === true) return { origin: 'not-user', reason: '排隊的系統注入(isMeta)' }
+    if (attachment.origin?.kind !== 'human') return { origin: 'not-user', reason: `排隊訊息 origin.kind=${attachment.origin?.kind ?? '無'}` }
+    return { origin: 'user', reason: 'AI 忙時 user 送來的訊息(queued_command,origin.kind=human)' }
+  }
+  // 紀錄型別不是 user 的(例:api-request-blob = API 請求的重放副本,message.role 也是 user,內容夾帶更早的訊息、注入與壓縮摘要)
+  // 不是 user 打的那一則(_turn_boundary.sh 同一條;2026-12-18 本機 27 份紀錄實測 1032 筆 / 份)。沒有 type 的是呼叫端只傳 message。
+  if (typeof record.type === 'string' && record.type !== 'user') return { origin: 'not-user', reason: `紀錄型別 ${record.type}` }
+  const message = record.message || record
+  if (message?.role !== 'user') return { origin: 'not-user', reason: '不是 user 角色的紀錄' }
+  const rule = promptOriginRule(record)
+  if (rule) return { origin: rule.origin, reason: rule.reason }
+  return { origin: 'unlabeled', reason: '紀錄沒有來源欄位(舊版紀錄或子代理派工單)' }
+}
+
 /**
  * 這筆 transcript record 是不是**使用者本人說的話**;是就回傳那段文字,不是就回空字串。
  * 唯一住所(M17):本檔的解析視窗、主迴圈,以及 scripts/run-provider-hook.mjs 的 transcript 錨點
  * (N47 ⑤,2026-10-07)都呼叫這一支。role=user 不等於使用者:工具結果、harness 背景通知、
- * skill / reference 注入的 meta 紀錄、壓縮摘要都是 role=user 卻不是使用者說的話
- * (2026-09-02 / 09-12 錨例見下方主迴圈;M36(a):AI 轉述永遠不是 user 權威)。
+ * skill / reference 注入的 meta 紀錄、壓縮摘要、排程觸發的 prompt 都是 role=user 卻不是使用者說的話
+ * (2026-09-02 / 09-12 錨例見下方主迴圈;2026-12-18 排程提示含「發版」被記成發版同意;M36(a):AI 轉述永遠不是 user 權威)。
+ * 來源欄位的判定在 promptRecordOrigin(上方);沒有來源欄位的舊紀錄照內文判。
  */
 export function userVoiceText(record) {
+  if (promptRecordOrigin(record).origin === 'not-user') return ''
+  // BL-699:`claude -p` / Agent SDK 送的 prompt(turnOrigin sdk)分不出是 user 還是代理 → 不當成 user 的話(發版同意同判)
+  if (record?.type !== 'attachment' && record?.turnOrigin === 'sdk') return ''
   const message = record?.message || record
   const text = message?.role === 'user'
-    ? (record?.isMeta === true || typeof record?.sourceToolUseID === 'string' ? '' : textContent(message.content).trim())
+    ? textContent(message.content).trim()
     : queuedHumanPromptText(record)
   if (!text) return ''
   if (/^\[SYSTEM NOTIFICATION\b/u.test(text) || text.includes('<task-notification>')) return ''
@@ -384,7 +455,7 @@ const TARGET_DISCUSSION_PATTERNS = [
 
 /**
  * 委託研究:user 先問「是否可以 X?」再說「仔細研究看怎樣最完美 / 照你建議」= 把該題交給 agent 依證據
- * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「純工程不確定性由最高 certified model 收斂」)。
+ * 收斂,不是等 user 拍板的未決題(2026-09-02;AGENTS.md「Decision／Engineering Authority」:「其餘工程/external writes 皆 Standing Authorization AUTO」)。
  * 只有同一則訊息含委託語句時,問句 clause 才不算 discussion;單獨問句仍 fail closed(問句 ≠ 同意)。
  */
 const UI_DELEGATED_RESEARCH_PATTERNS = [
@@ -442,10 +513,25 @@ const UI_DECISION_MARKERS = [
  * (user 2026-09-12 原話:「不是說過只有跟 ssot 相關的 ui/ux 需要我拍版決策嗎…其餘不要作繭自縛」)。
  * **這不是放寬**:真的改到樣式的程式碼照樣命中,只是不再因為文字說明而誤判。
  * 只剝 `//` 行註解與 `/* *​/` 區塊註解;JSX 文字、字串字面值都不動(那些是真的會被使用者看到的東西)。
+ *
+ * 這裡刻意不用 scripts/lib/source-comments.mjs(BL-817 同族,2026-12-22):那支要一份完整的檔,這裡拿到的多半是改動片段,
+ * 片段可能從字串中間開始(`image/*" className=…`),逐字判讀會把後面整段當註解 —— 對核准閘是少擋。所以逐欄看的時候留兩份,
+ * 任一份命中就算 UI,只會比以前多擋:
+ *   - 註解記號前面要是空白、行首或括號分號逗號才算註解:字串裡的 `image/*`、`src/**`、`"//cdn…"` 不會誤開,後面的 className 看得到;
+ *   - 先認完整的引號字串再認註解:`title="見 // 說明" className=…` 後面看得到。
+ * stripCodeComments 只留給整行 JSON 那個舊視圖(operationTouchesUi),它原來命中的要照舊命中,所以一個字都不改。
  */
 const stripCodeComments = (value) => String(value || '')
   .replaceAll(/\/\*[\s\S]*?\*\//gu, ' ')
   .replaceAll(/(^|[^:])\/\/[^\r\n]*/gu, '$1 ')
+const stripSpacedComments = (value) => String(value || '')
+  .replaceAll(/(^|[\s{}()[\],;])\/\*[\s\S]*?\*\//gu, '$1 ')
+  .replaceAll(/(^|[\s{}()[\],;])\/\/[^\r\n]*/gu, '$1 ')
+const QUOTED = String.raw`"(?:[^"\\\r\n]|\\[\s\S])*"|'(?:[^'\\\r\n]|\\[\s\S])*'`
+const QUOTED_OR_COMMENT = new RegExp(String.raw`${QUOTED}|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*`, 'gu')
+const QUOTED_OR_BLOCK_COMMENT = new RegExp(String.raw`${QUOTED}|\/\*[\s\S]*?\*\/`, 'gu')
+const stripCommentsOutsideStrings = (value, { css = false } = {}) => String(value || '')
+  .replaceAll(css ? QUOTED_OR_BLOCK_COMMENT : QUOTED_OR_COMMENT, (part) => (part[0] === '/' ? ' ' : part))
 
 /**
  * 判 UI 用的「操作程式碼」視圖(N47 ②,2026-10-07):`operationText` 是每筆操作一行
@@ -455,7 +541,7 @@ const stripCodeComments = (value) => String(value || '')
  * 這裡先解回每個字串欄位的原文(真的換行),再逐欄剝註解;`edits` 陣列不重複展開(每筆 edit 本身就是
  * 獨立一行 candidate)。解不開的行原樣保留、不剝 —— 文字只會更多,UI 判定只會更嚴。
  */
-function operationCodeView(operationText) {
+function operationCodeView(operationText, strip) {
   const parts = []
   for (const line of String(operationText || '').split('\n')) {
     if (!line.trim()) continue
@@ -472,7 +558,7 @@ function operationCodeView(operationText) {
     }
     for (const [key, value] of Object.entries(candidate)) {
       if (key === 'edits') continue
-      if (typeof value === 'string') parts.push(stripCodeComments(value))
+      if (typeof value === 'string') parts.push(strip(value))
       else if (value !== null && typeof value === 'object') parts.push(JSON.stringify(value))
     }
   }
@@ -484,13 +570,15 @@ function operationCodeView(operationText) {
  * - 舊視圖 = 呼叫端原本的寫法(整行 JSON 直接剝註解):它把換行看成 `\n` 兩個字元,所以多行 JSX 文字
  *   `<Button>⏎  儲存變更⏎</Button>` 在它眼裡是同一行、會命中「標籤之間的文字」;它的洞是 `//` 吃掉整行。
  * - 新視圖 = operationCodeView(逐欄解回原文再剝註解):補上 `//` 那個洞,但換行變真的換行。
+ *   2026-12-22 起逐欄視圖有兩份(兩種剝註解的寫法,見 stripCodeComments 上方),分開比、不接在一起。
  * 只換成新視圖會讓多行 JSX 文案改動變成「工程」放行(複核實測:改前擋、改後放行)—— 修一個洞開另一個洞。
  * 聯集保證**改後不會比改前鬆**:舊視圖命中的照舊命中,新視圖只會多抓(UI_OPERATION_MARKERS 第 4 條
  * 同時允許跨行,讓「註解在前 + 多行 JSX 文字」這種兩個視圖各缺一半的寫法也命中)。
  */
 function operationTouchesUi(rawOperationView, operationText) {
   return matchesAny(UI_OPERATION_MARKERS, stripCodeComments(rawOperationView))
-    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText))
+    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText, stripSpacedComments))
+    || matchesAny(UI_OPERATION_MARKERS, operationCodeView(operationText, (value) => stripCommentsOutsideStrings(value)))
 }
 
 /**
@@ -523,7 +611,6 @@ function loadTypescript() {
   }
   return typescriptModule
 }
-const stripCssComments = (value) => String(value || '').replaceAll(/\/\*[\s\S]*?\*\//gu, ' ')
 const collapseWhitespace = (value) => String(value || '').replace(/\s+/gu, ' ').trim()
 
 function commentOnlyOperation(hookInput, target) {
@@ -547,7 +634,8 @@ function commentOnlyOperation(hookInput, target) {
   } catch {
     return false
   }
-  const strip = isCss ? stripCssComments : stripCodeComments
+  // 字串先認再認註解:`.css` 只有第 (1) 道,`content: "/*"` 到下一個註解結尾之間的真改動不能被當成註解(BL-817 同族)
+  const strip = (source) => stripCommentsOutsideStrings(source, { css: isCss })
   let after = before
   for (const edit of edits) {
     // 替換文字必須**拿得到**,拿不到不准當成空字串(2026-10-07,N47 同族):經 scripts/run-provider-hook.mjs
@@ -801,6 +889,35 @@ const HUMAN_ONLY_AUTHORITY_SCOPES = Object.freeze([
 // 命令列 `--human-only-scopes` 印同一份,取代過去拿 `--operation-only` 做一次假分類來探的寫法。
 export function humanOnlyAuthorityScopes() {
   return [...HUMAN_ONLY_AUTHORITY_SCOPES]
+}
+// 每一類「只有人能做的事」要指得出的具體東西(AGENTS.md「Human-only boundaries」逐類;BL-764,2026-12-22)。寫了合法的 scope id
+// 不等於這件事屬於那一類(M37:標籤是代理)—— 錨例:協調者把「核准我派一位新的實作者」標成 account-holder-platform-action 問 user。
+// shows = 問句那一段(拿掉 scope id 與出處之後)要出現的字;needs / otherwise = 擋下時說的「該寫什麼、不是的話改走哪裡」。
+// 產品取捨那一類不在這裡:它要的是「DS 查過」與「它改的規格」(lib/ask-route.mjs dsCheckProblem)。讀的人只有 ask-route.mjs。
+const HUMAN_ONLY_SCOPE_CONTENTS = Object.freeze({
+  'account-holder-platform-action': {
+    shows: /登入|登出|log[\s-]?in|sign[\s-]?in|\bMFA\b|\b2FA\b|OAuth|\bSSO\b|passkey|驗證碼|兩步驟驗證|雙重驗證|帳單|billing|付款|付費|刷卡|信用卡|(?:組織|帳號|管理員|擁有者|owner)\s*的?權限|信任的?裝置|trusted[\s-]device|(?:帳號|組織|GitHub|npm|Netlify|Claude)[^\n。;；]{0,12}設定|重新授權(?!\s*(?:我|代理|派))|(?:按|點|click)[^\n。;；]{0,12}\bAuthorize\b|(?:輸入|打|重設|更改)[^\n。;；]{0,8}(?:密碼|password)|(?:安裝|裝(?:到|上|進))[^\n。;；]{0,16}(?:組織|帳號)|(?:組織|帳號)[^\n。;；]{0,12}(?:安裝|裝上)[^\n。;；]{0,8}\bApp\b/iu,
+    needs: '一個只有帳號本人做得到的動作(登入 / MFA / OAuth 授權 / 輸入密碼 / 把 App 裝到組織 / 帳單 / 組織權限 / 付費)',
+    otherwise: '派工、改檔、跑指令、合併、重試都不是這一類:照 AGENTS.md「Decision／Engineering Authority」自己做、不問;被擋住的話,自家的閘與設定自己解(M36 (b\')),分類器擋的就停下寫明擋在哪一步,都不包成問句請 user 核准',
+  },
+  'credential-reference-required': {
+    shows: /vault|Secret\s*Manager|1Password|keychain|鑰匙圈|\bsecrets?\b|\btoken\b|API\s*key|金鑰|密鑰|憑證|credential/iu,
+    needs: '缺的是哪一個憑證,以及只要它存在哪裡(vault / Secret Manager 的位置,不要 secret 本身)',
+    otherwise: '憑證其實在、只是工具讀錯地方 → 工程問題自己修(M36 (b\') 第 1 問)',
+  },
+  'legal-account-organization-business-decision': {
+    shows: /法律|法務|合約|條款|licen[sc]e|隱私|個資|帳號|帳戶|組織|權限|所有權|商業|對外承諾|客戶|報價|合作|公司(?:的)?名義|代表公司/iu,
+    needs: '是哪一件法律 / 帳號 / 組織權限 / 商業承諾的決定',
+    otherwise: '一般工程取捨(套件、架構、流程)照 AGENTS.md「Decision／Engineering Authority」自己定、不問',
+  },
+  'plan-external-spend': {
+    shows: /付費|付款|費用|加購|加值|儲值|升級方案|訂閱|帳單|刷卡|超額|美元|美金|\bUSD\b|NT\$|\$\s?\d|\d\s*(?:元|鎂|歐元|台幣)|購買|加買|續訂|(?:要不要|能不能|可不可以|是否)買(?!單)/iu,
+    needs: '要付的是哪一筆錢(方案外的付費項目與金額)',
+    otherwise: '方案內的用量不用問,照 AGENTS.md「分診與預算」自己排',
+  },
+})
+export function humanOnlyScopeContents() {
+  return HUMAN_ONLY_SCOPE_CONTENTS
 }
 const CURRENT_OPERATION_SCOPE = 'current-target-operation'
 const PRODUCT_UI_UX_CHANGE_SCOPE = 'product-ui-ux-change'
@@ -1106,14 +1223,60 @@ function messageSentences(value) {
     .filter(Boolean)
 }
 
-// 句子層級的問句(問號、句尾嗎 / 呢、是否 / 要不要 這類選擇問)
-function isQuestionSentence(sentence) {
+// 「A、不 A」並列再問影響 / 差別 / 哪個 = 在問、不是在答(2026-12-18,包 consentappr):
+// 「Button 改成紅色的話，可以、不可以各有什麼影響」同一句的「改成紅色」先前被判成點名 + 決定動詞而核准;
+// 開頭的「可以,不可以各有什麼影響」也被當成整包授權。只收**有分隔**(、 , / 或 還是)的並列,而且同一句還要有比較 / 影響類發問字;
+// 連寫的「好不好」「要不要」屬 QUESTION_A_NOT_A / TARGET_BINARY_QUESTION_PATTERNS 那一族,不在這裡改判。
+const A_OR_NOT_A_JUXTAPOSITION_PATTERN = /(可以|好|行|要|對|是|能|會|該|用|改|做|有)\s*(?:[、,/]|或是|或|還是)\s*(?:不|沒|没|別)\s*\1/u
+const COMPARISON_ASK_PATTERN = /(?:影響|差別|差異|區別|不同|優缺點|利弊|好處|壞處|哪(?:個|一個|種|樣|邊)|比較|分別|各有|各自)/u
+function sentenceAsksAOrNotA(sentence) {
+  const text = normalizedUnicodeText(sentence)
+  return A_OR_NOT_A_JUXTAPOSITION_PATTERN.test(text) && COMPARISON_ASK_PATTERN.test(text)
+}
+
+// 被「問我 / 不要問 / 不管 / 無論」帶著的 V 不 V、是否、疑問詞 = 轉述或讓步,不是在問(2026-12-18,包 consentappr 第三輪):
+// 「不管是不是預設，Button 改成紅色」「Button 改成紅色，不要問我要不要」。「哪裡 / 什麼 / 怎麼 … 都 / 也」是全稱
+//(「哪裡用到都改」「怎麼改都行」),也不是在問。只給下面新加的問句記號用(句中 / 句尾的 V 不 V、點名子句那一路):
+// 既有的問句記號(sentenceHasQuestionMarker)照原文判,不因這裡拿掉字而放寬。
+const EMBEDDED_QUESTION_PATTERNS = [
+  /(?:不管|無論|无论|不論|不论|管他|問我|问我|(?:不要|不用|不必|別|别|無需|无需|勿|免)\s*[問问])[^,，。.;；!！?？\n]{0,12}?(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|可以不可以|好不好|行不行|對不對|对不对|該不該|该不该|需不需要|是否|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|為什麼|为什么)/gu,
+  /(?:哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|什麼|什么|怎麼|怎么)[^,，。.;；!！?？\n]{0,12}?(?:都|也)/gu,
+]
+function withoutEmbeddedQuestions(text) {
+  return EMBEDDED_QUESTION_PATTERNS.reduce((value, pattern) => value.replace(pattern, ' '), normalizedUnicodeText(text))
+}
+
+// 連寫的「A 不 A」放在句尾(或子句尾、後面只接語氣詞)= 問句(2026-12-18,包 consentappr 同族補修):
+// 「Button 改成紅色好不好」「…對不對啊」沒打問號,先前點名子句照判核准。
+const TRAILING_A_NOT_A_QUESTION_PATTERN = /(?:好不好|可不可以|可以不可以|要不要|行不行|對不對|对不对|是不是)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦|噢)?\s*(?=$|[,，、。.!！?？;；~～…])/u
+function sentenceEndsWithANotAQuestion(sentence) {
+  return TRAILING_A_NOT_A_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
+}
+// 句中的 V 不 V(是不是 / 有沒有 / 會不會 / 能不能 / 要不要 / 可不可以 …)= 問句(第三輪):「Button 是不是改成紅色比較好」
+//「Button 改成紅色有沒有問題」。「好不好看」這類形容詞的「好不好」不收(只收句尾那一型)。
+const MID_V_NOT_V_QUESTION_PATTERN = /(?:是不是|有沒有|有没有|會不會|会不会|能不能|要不要|可不可以|該不該|该不该|需不需要)/u
+function sentenceHasVNotVQuestion(sentence) {
+  return MID_V_NOT_V_QUESTION_PATTERN.test(withoutEmbeddedQuestions(sentence))
+}
+
+// 有問句記號的句子(問號、句尾嗎 / 呢、疑問詞、是否 / 要不要 這類選擇問、「A、不 A」並列的比較問)
+function sentenceHasQuestionMarker(sentence) {
   return /[?？]\s*$/u.test(sentence)
     || /(?:嗎|吗|呢)\s*[~～!.。]*\s*$/u.test(sentence)
     || /(?:為什麼|为什么|為何|为何|怎麼|怎么|如何|哪(?:個|个|一個|一个|種|种|裡|里|邊|边)|何必|何不|幹嘛|干嘛|對吧|对吧|是吧|好嗎|好吗)/u.test(sentence)
     || matchesAny(TARGET_BINARY_QUESTION_PATTERNS, sentence)
     || matchesAny(TARGET_DISCUSSION_PATTERNS, sentence)
+    || sentenceAsksAOrNotA(sentence)
 }
+
+// 句子層級的問句 = 有問句記號,或有(不是被帶著的)V 不 V —— 句尾連寫或句中
+function isQuestionSentence(sentence) {
+  return sentenceHasQuestionMarker(sentence) || sentenceEndsWithANotAQuestion(sentence) || sentenceHasVNotVQuestion(sentence)
+}
+
+// 只剩追問字、沒有自己主題的問句(「可以嗎?」「如何」「這樣好嗎」「你覺得呢」「有沒有問題」;第三輪):
+// 問的是前面那件事。整則訊息層級判(messageAsksAboutPrecedingChange),同一句逗號後面的、另起一句或換行的都算。
+const BARE_FOLLOW_UP_QUESTION_PATTERN = /^(?:那|那麼|那么|所以)?\s*(?:你|妳|您)?\s*(?:覺得|觉得|看)?\s*(?:這樣|这样|這個|这个|如此|這麼做|这么做|這麼改|这么改)?\s*(?:(?:可以|可行|行|好|OK|沒問題|没问题|對|对|合適|合适|妥當|妥当)\s*(?:嗎|吗|嘛|呢|不)|如何|怎麼樣|怎么样|好不好|可不可以|可以不可以|行不行|對不對|对不对|是不是|有沒有問題|有没有问题|呢)\s*(?:啊|呀|吧|呢|嘛|啦|喔|哦)?\s*[,，;；?？!！。.~～…]*$/iu
 
 // 明確表示還沒決定的字眼:另一句出現也使整則不算同意(「好的。我再考慮一下。」)。
 // 「建議 / 可能 / 如果」這類常見於描述別的事,只在同意句本身出現才算(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS)。
@@ -1121,6 +1284,35 @@ const MESSAGE_HESITATION_PATTERNS = [
   /(?:考慮|猶豫|思考|未決定|尚未決定|還沒決定|還未決定|暫定|再想想|想一下|不確定|先別|先等等)/u,
   /\b(?:still\s+considering|considering|thinking\s+about|not\s+sure|undecided|tentative|hold\s+on)\b/iu,
 ]
+
+// 在列待決、還沒決定的框語(2026-12-18,包 consentappr;cronconsent / consentlist 補掃):整則訊息出現這類字,
+// 裡面點到的改動是「被列出來等決定的項目」,不是 user 的決定 ——「需要我拍板的:Button 改成紅色,Tabs 間距,視覺基準圖」
+// 「待我拍板的項目:1. Button 改成紅色」「目前清單上有 Button 改成紅色、Tabs 間距三件，還在想」
+// 「先把待決的 Button 改成紅色、Tabs 間距記進 backlog 就好」先前 target 一對上就判核准。
+// 不照搬發版那支「清單中間的項不算」:那會把「Button 改成紅色、Tabs 改成藍色」這種真的多目標指示擋掉;這裡認的是框語,不是列舉形狀。
+// 只收最明確的說法,各條分界:
+//   - 前面是否定的不算(「不需要我拍板」「不必待我決定」= 把決定交給 AI;「沒有待決的了」);
+//   - 「還在想」主詞是你 / 妳 / 您(「你還在想什麼」= 在催 AI)不算,「還在想辦法」不算;
+//   - 「記進清單 / backlog」(有沒有「把」都算:「把 Button 改成紅色記進 backlog」「Button 改成紅色記進清單」「…記進 backlog 即可」;
+//     沒有「把」那一型 2026-12-18 同族補修加入)。做完(或邊做)再記不算:同一個子句裡「記進」前面出現過
+//     再 / 然後 / 之後 / 接著 / 並 / 同時 / 順便 / 改完 / 做完 / 修完,或緊接在 後 / 完 / 好 / 且 / 也 後面 ——
+//     「先把 Button 改成紅色，再記進 backlog」「Button 改成紅色，然後把這件事記進 backlog」「把 Button 改成紅色並記進清單」
+//     「Button 改成紅色，改完記進清單」照舊放行。分界:跨逗號的「Button 改成紅色，記進清單」(記進前面沒有這些字)算框語;
+//     原本「把 … 記進」那一條原樣保留:它只看緊貼「記進」前面的字,「把 Button 並排間距記進 backlog」這類新條放行的它照擋,
+//     兩條並存才不會放寬既有擋下的情況;
+//   - 「列成清單」同上,前面緊接 再 / 然後 / 後 / 完 / 好 的(「改完列成清單給我」)不算;
+//   - 「先列出來」「等我決定」不收(字面分不開「先列出來再改」「Button 照乙,Tabs 等我決定」這類真的有決定的說法)。
+const PENDING_DECISION_FRAME_PATTERNS = [
+  /(?<!(?:沒有|沒|没|無|无|不再)\s*)(?:待決|待决|未決|未决)/u,
+  /(?<!(?:不|無|无|毋|免|別|别|勿|不用|不必|無需|无需|無須|无须|毋須|毋须|不要)\s*)(?:需要|待)\s*(?:我|使用者|user)\s*(?:來|来|去)?\s*(?:拍板|決定|决定|定奪|定夺|裁示)/iu,
+  /(?<!(?:你|妳|您)\s*)還在\s*(?:想(?!辦法|办法)|考慮|考虑|思考|猶豫|犹豫|評估|评估)/u,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完)\s*)把[^,，。.;；!！?？\n]{0,48}?(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好|並|并|且|同時|同时|順便|顺便|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|並|并|同時|同时|順便|顺便|[改做修弄處处]完)[^,，。.;；!！?？\n]{0,48})(?<!(?:後|后|完|好|且|也)\s*)(?:記進|记进|記到|记到|記入|记入|記在|记在|列進|列进|列入|放進|放进|加進|加进|加到|丟進|丢进)\s*(?:待辦)?\s*(?:清單|清单|backlog|待辦|待办|追蹤|追踪)/iu,
+  /(?<!(?:再|然後|然后|之後|之后|接著|接着|後|后|完|好)\s*)列成\s*(?:一張|一份)?\s*(?:清單|清单)/u,
+]
+function messageFramesPendingDecision(text) {
+  return matchesAny(PENDING_DECISION_FRAME_PATTERNS, normalizedUnicodeText(text))
+}
 
 // BL-274 規格核對 M2(2026-12-06):直答這一路的整則訊息檢查(見上方說明)。先拿掉不是否定的固定詞(沒問題 / 不錯 / 非常 /
 // 未來 / 「不要改壞」這類叮嚀 / 「不用等我同意」),問句裡再拿掉「A 不 A」問法本身,剩下的字只要有任一條就整則不算。
@@ -1139,7 +1331,9 @@ const MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS = [
 function messageBlocksDirectAnswer(message) {
   return messageSentences(message).some((sentence) => {
     let text = withoutNoWaitClauses(withoutAcceptancePhrases(sentence)).replace(DIRECT_ANSWER_BENIGN_PHRASES, ' ')
-    if (isQuestionSentence(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
+    // 豁免「A 不 A」問法本身只看問句記號(sentenceHasQuestionMarker):只因句尾連寫「好不好」才算問句的那一型不豁免 ——
+    // 豁免了,句子裡唯一的「不」被拿掉,改前會擋的「Button 照乙。測試先跑好不好」反而放行(實測;只准收緊,2026-12-18)。
+    if (sentenceHasQuestionMarker(sentence)) text = text.replace(QUESTION_A_NOT_A, ' ')
     return matchesAny(MESSAGE_BLOCKS_DIRECT_ANSWER_PATTERNS, text) || matchesAny(MESSAGE_HESITATION_PATTERNS, text)
   })
 }
@@ -1160,14 +1354,17 @@ const REPORTED_SPEECH_PATTERN = /(?:你|妳|您|他|她|它|他們|她们|他们
 const NO_NEED_TO_CHANGE_PATTERN = /(?:不用|不必|不需要|無需|免)\s*(?:再)?\s*(?:改|修改|變更|動|做|調整)/u
 
 // 直答。每個 token 前面四個字內有否定(不 / 別 / 沒 / 勿 / 未 / 非 / not)就不算(「不要照乙」「別用 A」)。
+// 頓號「、」不算 token 說完(2026-12-18,與 LEADING_BARE_APPROVAL_PATTERN 同一條):token 後面緊接「、」= 它是被列舉的一項
+// (「Button 好、壞的範例各一個」「Button 沒問題、有問題兩種回饋文案」「button 行、列兩種排法」先前都判成同意)。
+// 只拿掉結尾那一側的「、」;token 前面的「、」(列舉的最後一項是直答)不動。
 const DIRECT_ANSWER_PATTERNS = [
-  /可以(?=$|[\s,、。.!~;:)）]|啊|喔|哦|呀|吧|啦)/gu,
-  /(?:^|[\s,、:;(（]|很|那|就)好(?:的|啊|喔|哦|呀|吧|啦)?(?=$|[\s,、。.!~;:)）])/gu,
-  /(?:^|[\s,、:;]|都|也)行(?=$|[\s,、。.!~;:)）]|啊|吧)/gu,
-  /沒問題|没问题/gu,
-  /同意(?!嗎|吗|與否|与否|書|书)/gu,
-  /(?:照|選|用|採用|採|就|走)\s*(?:方案|選項|option)?\s*(?:[甲乙丙丁戊己]|[A-H](?![A-Za-z])|[一二三四五六](?![個个次些點点下起樣样直定般])|[1-6](?!\d))\s*(?:案|號|号|方案|版)?(?=$|[\s,、。.!~;:)）]|一起|的|做|改|來|来|吧|進|进|處理|处理|實作|实作|落地|即可|就好|就可以)/giu,
-  /照做|照辦|照办|就這樣做|就这样做|就這樣|就这样|照這樣|照这样/gu,
+  /可以(?=$|[\s,。.!~;:)）]|啊|喔|哦|呀|吧|啦)/gu,
+  /(?:^|[\s,、:;(（]|很|那|就)好(?:的|啊|喔|哦|呀|吧|啦)?(?=$|[\s,。.!~;:)）])/gu,
+  /(?:^|[\s,、:;]|都|也)行(?=$|[\s,。.!~;:)）]|啊|吧)/gu,
+  /(?:沒問題|没问题)(?!\s*、)/gu,
+  /同意(?!嗎|吗|與否|与否|書|书|\s*、)/gu,
+  /(?:照|選|用|採用|採|就|走)\s*(?:方案|選項|option)?\s*(?:[甲乙丙丁戊己]|[A-H](?![A-Za-z])|[一二三四五六](?![個个次些點点下起樣样直定般])|[1-6](?!\d))\s*(?:案|號|号|方案|版)?(?=$|[\s,。.!~;:)）]|一起|的|做|改|來|来|吧|進|进|處理|处理|實作|实作|落地|即可|就好|就可以)/giu,
+  /(?:照做|照辦|照办|就這樣做|就这样做|就這樣|就这样|照這樣|照这样)(?!\s*、)/gu,
   /\b(?:ok(?:ay)?|yes|yep|lgtm|approved?|go\s+ahead|do\s+it|sounds\s+good)\b/giu,
 ]
 const ANSWER_NEGATION_PREFIX = /[不沒没別别勿未非莫]|\b(?:not|no|don'?t|never)\s*$/iu
@@ -1181,7 +1378,7 @@ function sentenceHasDirectAnswer(sentence) {
       if (!ANSWER_NEGATION_PREFIX.test(prefix)) return true
     }
   }
-  return /照辦/u.test(text)
+  return /照辦(?!\s*、)/u.test(text)
 }
 
 // 同意句本身不得帶的東西:否定、「不用改」、問句、猶豫 / 條件、轉述別人、未決選擇
@@ -1197,10 +1394,24 @@ function sentenceCannotAuthorize(sentence) {
     || sentenceHasSeveralOptions(sentence)
 }
 
-// 整則訊息層級:轉述別人 / 明確猶豫 → 整則都不是 user 的決定
-function messageCannotAuthorize(normalized) {
+// 在問前面那件事(2026-12-18 包 consentappr 同族補修):
+// - 「A、不 A」並列的比較問那一句本身沒點名這個對象(檔名別名或 BL-NNN)——「Button 改成紅色⏎可以、不可以各有什麼影響」。
+//   點名對象的那一句由子句判斷擋下(clauseCannotAuthorizeProduct 的 sentenceAsksAOrNotA),不在這裡牽連整則;
+// - 有一個子句只剩追問字(BARE_FOLLOW_UP_QUESTION_PATTERN)——「Button 改成紅色，可以嗎」「Button 改成紅色。如何?」(第三輪)。
+// 用原訊息切句:換行也是句界。沒有對象可比(target 空)時任何一句命中都算。
+function messageAsksAboutPrecedingChange(message, target) {
+  return messageSentences(message).some((sentence) => sentenceAsksAOrNotA(sentence)
+    && !(target && (actionableTargetBinding(sentence, target) || backlogTargetBinding(sentence, target))))
+    || messageClauses(message).some((clause) => BARE_FOLLOW_UP_QUESTION_PATTERN.test(clause))
+}
+
+// 整則訊息層級:轉述別人 / 明確猶豫 / 在列待決清單 / 在問前面那件事的比較問 → 整則都不是 user 的決定
+function messageCannotAuthorize(message, target = null) {
+  const normalized = normalizeText(message)
   return matchesAny(NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS, normalized)
     || matchesAny(MESSAGE_HESITATION_PATTERNS, normalized)
+    || messageFramesPendingDecision(normalized)
+    || messageAsksAboutPrecedingChange(message, target)
 }
 
 // 另一句是介面相關的問句 → 還有子題沒定(只用於「同意句本身沒有介面內容」的直答)
@@ -1300,7 +1511,7 @@ function sentenceCandidates(message, target, operationEvidenceSha256) {
     }
     if (blocked) continue
     // 同意:整句不得有否定 / 問句 / 猶豫 / 轉述 / 未決選擇;整則不得是轉述或明確猶豫。
-    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(normalized) || messageBlocksDirectAnswer(message)) continue
+    if (sentenceCannotAuthorize(sentence) || messageCannotAuthorize(message, target) || messageBlocksDirectAnswer(message)) continue
     // 直答(點名 + 可以 / 照乙 …);只有 BL-NNN 點名的句子,介面字 + 決定動詞也算(檔名點名的那一型由子句迴圈判)。
     const directive = !aliasBinding && matchesAny(UI_DECISION_MARKERS, sentence) && matchesAny(UI_DIRECTIVE_PATTERNS, sentence)
     const directAnswer = sentenceHasDirectAnswer(sentence)
@@ -1328,9 +1539,16 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
   // BL-274(3):原本那一路(介面字 + 決定動詞)照改前對整則訊息判轉述與猶豫 / 條件;唯一放寬:**另一句**的「建議 / 提議」
   // 不再使同意句失效(BL-274 證據原例「…改成乙。這是你上一輪建議的版本」)。規格核對 M2 之後不再放寬別的字眼。
   const sentenceOf = (clause) => sentences.find((sentence) => sentence.includes(clause)) ?? clause
+  // 點名子句本身是問句 —— 跟 isQuestionSentence 同一套問句記號(第三輪:先前這一路只看「是否 / 要不要」與句尾問號,
+  //「Button 改成紅色可以嗎」「…如何」「…有沒有問題」「Button 是不是改成紅色比較好」都照判核准);
+  // 或同一句是「A、不 A」並列的比較問(sentenceAsksAOrNotA)、句尾是連寫的「A 不 A」(sentenceEndsWithANotAQuestion)
+  // → 這個子句是在問,不是決定(2026-12-18)。被「問我 / 不管 / 無論」帶著的 V 不 V 不算(withoutEmbeddedQuestions)。
   const clauseCannotAuthorizeProduct = (clause) => {
     const own = sentenceOf(clause)
-    return messageCannotAuthorize(normalized)
+    return messageCannotAuthorize(message, target)
+      || isQuestionSentence(withoutEmbeddedQuestions(clause).replace(/[,，;；、\s]+$/u, ''))
+      || sentenceAsksAOrNotA(own)
+      || sentenceEndsWithANotAQuestion(own)
       || matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(own))
       || sentences.some((sentence) => sentence !== own
         && matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, withoutAcceptancePhrases(sentence).replaceAll(/建議|建议|提議|提议/gu, ' ')))
@@ -1386,7 +1604,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
       // 2026-08-04 user verbatim「我在這裡說可以就是可以,就是授權給你」: an in-chat clause that
       // names the exact target and says yes IS the approval. Requiring the user to also quote an
       // operation digest was the same removed-ceremony family as the per-PR Ed25519 signature
-      // (torn out in 835b519e) — cryptographic ritual with no consumer, punishing the owner for
+      // (since torn out) — cryptographic ritual with no consumer, punishing the owner for
       // approving in plain language. A digest is now optional corroboration: absent → approved on
       // the target-bound directive alone; present but wrong → still fails closed as an explicit
       // mismatch, because quoting a digest that does not match the pending operation is a real
@@ -1461,7 +1679,7 @@ function targetDecision(message, target, operationEvidenceSha256 = '') {
 }
 
 // bug 回報語彙(2026-09-16):user 說「壞掉 / 改壞 / 一不小心就 / 本來好好的 / root cause」是在報缺陷、要求修回既有行為,
-// 依 AGENTS.md「Bug fix → AUTO」屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
+// 依 AGENTS.md「# 自主執行 canonical」的「Bug fix / clean / refactor」列 = AUTO,屬工程 remediation,不是 UI/UX 取捨。root cause 容錯常見誤拼(cuase / casue)。
 const BUG_REPORT_PATTERNS = [
   // 「不要改壞 / 別弄壞」是 user 的常態叮嚀,不是回報 → 否定詞後的「改壞 / 弄壞」不算
   /(?:壞掉|壞了|(?<!不要|不能|不可|不會|不得|別|禁止|避免)改壞|(?<!不要|不能|不可|不會|不得|別|禁止|避免)弄壞|失效|誤觸|誤開|一不小心就|明明(?:就)?只是|本來好好的|原本好好的|退化|報錯|閃退|崩潰|卡死|卡住)/u,
@@ -1581,10 +1799,10 @@ function dependentComponentBinding(normalized, target) {
 //(甲 / 乙、方案 A …)→ 不帶,要 user 再說一次。只講別的事(「CI 跑完了嗎?」)才不使它失效。
 const CARRY_CHANGE_OF_MIND_PATTERN = /(?:其實|其实|改成|改為|改为|換成|换成|換回|换回|改用|還是|还是|重新考慮|重新考虑)|\b(?:actually|instead|rather)\b/iu
 const CARRY_OPTION_MENTION_PATTERN = /[甲乙丙丁戊己]|(?:方案|選項|选项|option|照|選|选|用|採用|就|走)\s*(?:[A-H]|[1-6]|[一二三四五六])(?![A-Za-z0-9])/iu
-function carryBreaks(message) {
+function carryBreaks(message, target) {
   const normalized = normalizeText(message)
   return matchesAny(TARGETLESS_SCOPE_DENIAL_PATTERNS, withoutNoWaitClauses(normalized))
-    || messageCannotAuthorize(normalized)
+    || messageCannotAuthorize(message, target)
     || messageBlocksDirectAnswer(message)
     || CARRY_CHANGE_OF_MIND_PATTERN.test(normalized)
     || CARRY_OPTION_MENTION_PATTERN.test(normalizedUnicodeText(message))
@@ -1600,7 +1818,7 @@ function carriedBacklogApproval(userMessages, target, operationEvidenceSha256) {
       if (decision.kind !== 'approved') return null
       if (index < messages.length - 1 && String(decision.binding).startsWith('backlog:')) return decision
     }
-    if (carryBreaks(message)) return null
+    if (carryBreaks(message, target)) return null
   }
   return null
 }
@@ -1970,7 +2188,11 @@ const BLANKET_DELEGATION_PATTERNS = [
 // 錨:user 對兩個已提案、已逐題回答的 UI 改動說「照你建議開工，確保上述所有更動都有追根究柢的修…不要改壞任何原本好的地方…」,
 // 卻被 EXACT_UI_UX_TARGET_BINDING_MISSING 擋下:舊版「建議」二字命中 tentative、「開工」不在直答清單。
 // 不是放寬:問句、「是否 / 要不要」、「如果…就」等討論與猶豫語仍然照樣擋;泛用完成語(全部做完)也仍不在清單裡(Test 7d / 17 契約)。
-const LEADING_BARE_APPROVAL_PATTERN = /^(?:可以|好的|沒問題|就這樣做|照做|照辦(?:做|開工|進行|執行|處理|改)?)(?:$|[\s,，。!！、;;])/u
+// 頓號「、」不算說完(2026-12-18):頓號只連接並列的項目,後面一定接同一串的下一項 ——「好的、壞的範例各一個」
+// 「沒問題、有問題兩種回饋訊息的文案」的「好的 / 沒問題」是被列舉的詞,不是對 pending 提案的直答,先前卻判成整包授權
+// (USER_BLANKET_DELEGATION)。結尾字元集只拿掉「、」;逗號 / 句號 / 驚嘆號 / 分號 / 空白仍算說完一句
+// (「可以，照你建議開工」「好的，照做」照舊)。發版同意那一支同日同一條(scripts/lib/release-consent-language.mjs 第 7 步)。
+const LEADING_BARE_APPROVAL_PATTERN = /^(?:可以|好的|沒問題|就這樣做|照做|照辦(?:做|開工|進行|執行|處理|改)?)(?:$|[\s,，。!！;;])/u
 // 2026-08-12 勘誤:曾短暫加入「完成祈使句」型(把所有任務全部做完…),旋即被測試庫
 // Test 7d / Test 17 打回 —— 該測試契約是刻意防線:泛用完成語**不得**回溯授權任意 UI 修改
 //(無 pending 提案時它就是空白支票)。維持嚴格:UI 授權要嘛 exact target 綁定,要嘛
@@ -2030,9 +2252,13 @@ export function authorizationEvidence(transcriptPath, {
       }
     }
   }
+  // 整包授權同樣不收「在列待決清單」與「A、不 A」並列的比較問(2026-12-18;PENDING_DECISION_FRAME_PATTERNS / sentenceAsksAOrNotA):
+  // 「好的，需要我拍板的先列出來」「可以,不可以各有什麼影響」不是對 pending 提案說可以。
   if ((matchesAny(BLANKET_DELEGATION_PATTERNS, latestNormalized)
     || isLeadingBareApprovalDelegation(latestNormalized))
-    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))) {
+    && !matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(latestNormalized))
+    && !messageFramesPendingDecision(latestNormalized)
+    && !messageSentences(latestNormalized).some((sentence) => sentenceAsksAOrNotA(sentence))) {
     return {
       schemaVersion: 1,
       kind: 'latest-user-design-authorization',
@@ -2115,6 +2341,43 @@ export function isGovernedApprovalTarget(path) {
     || (/(?:^|\/)(?:packages\/design-system\/src|apps)\/.*\.(?:tsx|ts|css)$/u.test(value) && !DEPENDENCY_PATH.test(value))
   if (!scoped) return false
   return !/(?:\.stories\.tsx$|\.test\.|\.spec\.ts$|\/scripts\/|\/stories-helpers\/)/u.test(value)
+}
+
+// BL-764(2026-12-22):核准閘要保證的是「repo 裡的產品檔沒有未授權的改動」,原本只看路徑長相 —— 暫存資料夾裡的測試夾具
+// (scratchpad/fx/apps/demo/src/App.tsx)也被擋。受管路徑再多問一句:它落在哪一份工作樹裡?從路徑往上找第一個存在的祖先
+// (經符號連結就看實體)、再往上找 .git;整條都沒有 = 不在任何一份 repo 裡 → 不是這道閘的對象。
+// 任何 repo(session 專案、worktree、副本、子模組)都照擋,不分是不是「本 repo」(分錯會放行)。讀不到 → 當成在 repo 裡(fail closed)。
+// 相對路徑 = 相對 session 專案(正式入口轉交時的寫法),一律在 repo 裡。
+export function isOutsideEveryWorktree(path) {
+  let current = String(path || '')
+  if (!current.startsWith('/')) return false
+  for (let depth = 0; depth < 256; depth += 1) {
+    try {
+      return gitTopLevel(realpathSync(current)) === null
+    } catch (error) {
+      if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') return false
+      // 指向不存在地方的符號連結:寫下去會寫到連結指的那裡,不能只看它的上一層
+      try {
+        if (lstatSync(current).isSymbolicLink()) return false
+      } catch (linkError) {
+        if (linkError?.code !== 'ENOENT' && linkError?.code !== 'ENOTDIR') return false
+      }
+    }
+    const parent = resolvePath(current, '..')
+    if (parent === current) return false
+    current = parent
+  }
+  return false
+}
+
+// 同一條指令可能先造出一份工作樹、再寫進去(`git clone . /tmp/c && sed -i … /tmp/c/apps/x.tsx`):判定當下那個目錄還不存在,
+// 上面那支看起來像在 repo 外 → 指令裡有這類動作時,一律照受管判(不套用 repo 外放行)。
+const SHELL_MAY_CREATE_WORKTREE = /\bgit\b[^\n;|&]*\s(?:clone|init|worktree|submodule|checkout-index)\b|--open-copy\b|(?:^|[\s;|&(`"'/\\])(?:cp\s+(?:-\S+\s+)*-[A-Za-z]*[aRr]|(?:rsync|mv|ln|ditto)\s)/u
+
+// 這批寫入目標裡真正歸核准閘管的(路徑長相 + 在某一份工作樹裡)。hook 與正式入口 run-provider-hook.mjs 都用這一支。
+export function governedWriteTargets(paths, { command = '' } = {}) {
+  const governed = paths.filter(isGovernedApprovalTarget)
+  return SHELL_MAY_CREATE_WORKTREE.test(command) ? governed : governed.filter((path) => !isOutsideEveryWorktree(path))
 }
 
 // heredoc 主體若只是「資料」—— 接收者是 cat / tee,而且結果沒有再接管線 —— 主體裡出現的路徑就不是寫入目標:
@@ -2362,7 +2625,8 @@ function governedTargetsUnderDirectory(directory, isDirectory, copySource = null
 // - 目的地是既有目錄(或以 / 結尾)、來源不以 / 結尾 → 寫到 <目的地>/<來源名稱>;
 // - 來源以 / 結尾(rsync / BSD cp 的「複製內容」)、來源有萬用字元 / 變數、或目的地不是既有目錄 → 寫到目的地本身。
 // 讀不懂的形狀(-t / -T 目的地旗標、目的地是變數或萬用字元、少於兩個路徑)回 null,交回原本的保守判法。
-const SHELL_COPY_WORDS = new Set(['cp', 'rsync', 'install'])
+// ln 同族(BL-229,2026-12-22):`ln -sf <檔> <受管檔>` 把受管檔換成連結 = 寫目的地;來源只是被指到。
+const SHELL_COPY_WORDS = new Set(['cp', 'rsync', 'install', 'ln'])
 const SHELL_UNRESOLVED_WORD = /[$*?{}`]/u
 
 function copyWrittenDirectories(segment, workingDirectories, isDirectory, home = process.env.HOME || '/') {
@@ -2377,7 +2641,7 @@ function copyWrittenDirectories(segment, workingDirectories, isDirectory, home =
   const operands = []
   let followLinks = false
   for (const word of words.slice(1)) {
-    if (/^(?:-[A-Za-z]*[tT][A-Za-z]*|--target-directory(?:=.*)?|--no-target-directory)$/u.test(word)) return null
+    if (/^(?:-[A-Za-z]*[Tt][A-Za-z]*|--target-directory(?:=.*)?|--no-target-directory)$/u.test(word)) return null
     // 第一個路徑之後又出現選項(`rsync -a ../int/ ./ --exclude node_modules`):帶值選項的值會被當成最後一個
     // 路徑、目的地就認錯了(F3 核對必修:那兩格改後放行、改前擋)。讀不懂哪個字是目的地 → 回 null 交回保守判法。
     if (word.startsWith('-')) {
@@ -2475,6 +2739,26 @@ function xargsRunsNonWriting(raw) {
 // find 不帶執行 / 刪除 / 寫檔動作(-exec / -execdir / -ok / -okdir / -delete / -fprint* / -fls)時只列檔,也算「不寫」
 //(BL-222 核對 N1:`find src -name x.tsx | head; node … > $TMPDIR/out` 原本把 find 的目錄參數當成整批寫入而擋下)。
 // 結果餵給 xargs / while read 時由 resultsFeedAnotherCommand 整段照舊算。
+// -exec / -execdir / -ok / -okdir 跑的全是「不寫」的指令(`find . -name x -exec grep -l y {} +`)也算只列檔(BL-796,2026-12-22;
+// 2026-12-15 記為「同族沒改」的那一種)。指令名稱帶路徑、會把第二個檔名當輸出檔的(uniq)、讀不出收尾的 `;` / `+` → 照舊算會寫。
+const FIND_EXEC_ACTION = /(?:^|\s)-(?:exec|execdir|ok|okdir)(?=\s|$)/u
+function findExecRunsNonWriting(text) {
+  if (text.split(/\s/u, 1)[0] !== 'find' || /(?:^|\s)-(?:delete|fprint|fprint0|fprintf|fls)(?:\s|$)/u.test(text)) return false
+  const words = shellWords(text)
+  if (!words) return false
+  for (let index = 1; index < words.length; index += 1) {
+    if (!/^-(?:exec|execdir|ok|okdir)$/u.test(words[index])) continue
+    const start = index + 1
+    while (index < words.length && words[index] !== ';' && words[index] !== '+') index += 1
+    const command = words.slice(start, index)
+    if (index >= words.length || !command.length || command[0].includes('/') || XARGS_OPERAND_COUNT_WRITES.has(command[0])) return false
+    if (command.some((_, offset) => words.expands[start + offset]) || !nonWritingSegment(command.map((word) => (
+      /^[\w./@:+,%=^{}-]+$/u.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`
+    )).join(' '))) return false
+  }
+  return true
+}
+
 const FIND_WRITING_ACTION = /(?:^|\s)-(?:exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)(?:\s|$)/u
 
 // 程序替換(`<(…)`、`>(…)`)會在這一段裡執行任意指令 → 不算「不寫」。指令替換(`$(…)`、反引號)裡面若也全是「不寫」的指令
@@ -2487,7 +2771,7 @@ function nonWritingSegment(segment) {
   const text = substitutions.stripped
   const word = text.split(/\s/u, 1)[0]
   const listsOnly = SHELL_NON_WRITING_SEGMENT.test(text)
-    || (word === 'find' && !FIND_WRITING_ACTION.test(text))
+    || (word === 'find' && (!FIND_WRITING_ACTION.test(text) || findExecRunsNonWriting(text)))
     || sedPrintsOnly(text)
     || awkPrintsOnly(text)
     || linterReportsOnly(text)
@@ -3044,6 +3328,64 @@ function withoutLeadingNeutralStatements(text) {
     rest = rest.slice(end + 1)
   }
   return rest
+}
+
+// BL-764 / BL-796(2026-12-22):同一條指令裡先給字面值、後面再用的變數(`SC=/tmp/…; cd "$SC" && cat > apps/x.tsx`、
+// `D=/tmp/x.diff; git apply "$D"`)原本當成「沒展開的字」:cd 不算數 → 後面的相對路徑照 session 專案解析而誤擋;補丁檔讀不到 →
+// 退回整批寫入。這裡把那個值代回去再判。只代「判得準」的:整段就是一個 `名稱=值`(前面可有 export)、在最外層(不在 if / 迴圈 /
+// 函式 / 子 shell / 管線裡,前一個分隔是 `;` 或換行)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
+// read / for / printf -v / unset 這類動到、整條沒有 eval / source。只代到它後面的段;單引號裡的不代。其餘照舊當沒展開的字。
+const SHELL_OPENING_STATEMENT = /^(?:(?:if|for|while|until|case|select|function)\b|[({]|[A-Za-z_][\w-]*\s*\(\s*\))/u
+const SHELL_CLOSING_STATEMENT = /^(?:fi|done|esac)\b|^[)}]|[)}]\s*$/u
+function inlineLiteralAssignments(text) {
+  if (!/(?:^|[\n;])\s*(?:export\s+)?[A-Za-z_]\w*=/u.test(text) || /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
+  const split = splitShellSegments(text)
+  if (!split) return text
+  const joined = split.segments.map((segment, index) => segment + (split.separators[index] ?? '')).join('')
+  if (joined !== text) return text
+  const values = new Map()
+  let depth = 0
+  const output = split.segments.map((raw, index) => {
+    let segment = raw
+    if (values.size && /\$/u.test(raw)) {
+      let quote = null
+      segment = ''
+      for (let cursor = 0; cursor < raw.length;) {
+        const character = raw[cursor]
+        if (character === '\\' && quote !== "'") {
+          segment += raw.slice(cursor, cursor + 2)
+          cursor += 2
+          continue
+        }
+        if ((character === "'" || character === '"') && (quote === null || quote === character)) quote = quote ? null : character
+        const reference = character === '$' && quote !== "'"
+          ? /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/u.exec(raw.slice(cursor)) : null
+        if (reference && values.has(reference[1] || reference[2])) {
+          segment += values.get(reference[1] || reference[2])
+          cursor += reference[0].length
+          continue
+        }
+        segment += character
+        cursor += 1
+      }
+    }
+    const statement = segment.trim()
+    if (SHELL_OPENING_STATEMENT.test(statement)) depth += 1
+    const before = index ? split.separators[index - 1] : '\n'
+    const assignment = depth === 0 && (before === ';' || before === '\n') && split.separators[index] !== '|'
+      ? /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement) : null
+    if (assignment) {
+      const [prefix, name] = assignment
+      const read = readShellWord(statement, prefix.length)
+      const assigned = text.match(new RegExp(`(?<![\\w$])${name}(?:\\[[^\\]]*\\])?\\+?=`, 'gu')) || []
+      const touched = new RegExp(`\\b(?:read|for|select|unset|mapfile|readarray|getopts|declare|local|typeset|let|printf\\s+-v)\\b[^;\\n|&]*\\b${name}\\b`, 'u')
+      if (read && !read.expands && read.end === statement.length && /^[\w./@:+,%-]+$/u.test(read.word)
+        && assigned.length === 1 && !touched.test(text)) values.set(name, read.word)
+    }
+    if (depth > 0 && SHELL_CLOSING_STATEMENT.test(statement)) depth -= 1
+    return segment
+  })
+  return values.size ? output.map((segment, index) => segment + (split.separators[index] ?? '')).join('') : text
 }
 
 // 能 cd 進去 = 是目錄且有執行(搜尋)權限 —— cd 成功的條件本身(BL-274,M37)。
@@ -3650,7 +3992,7 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 // 判不出真正寫入目的地的指令一律照修前擋)。
 export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistingDirectory } = {}) {
   const extracted = extractInterpreterHeredocs(withoutInertHeredocBodies(String(command || '')))
-  let text = extracted.text
+  let text = inlineLiteralAssignments(extracted.text)
   const scripts = extracted.scripts
   const home = process.env.HOME || '/'
   const originalDirectory = typeof cwd === 'string' && cwd.startsWith('/') ? cwd : process.cwd()
@@ -3756,13 +4098,9 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     return false
   }
-  // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
-  // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
-  // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。
-  const whileReadVariables = (index) => {
-    const header = /^\s*while\s+read\b(.*)$/u.exec(rawSegments[index])
-    if (!header) return null
-    const words = shellWords(header[1])
+  // `read` 後面的字 → 讀入變數的名字;讀不懂(帶展開、陣列、怪字)→ null。
+  const readVariableNames = (text) => {
+    const words = shellWords(text)
     if (!words || words.expands.some(Boolean)) return null
     const names = []
     for (let cursor = 0; cursor < words.length; cursor += 1) {
@@ -3775,18 +4113,31 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     }
     return names.length ? names : ['REPLY']
   }
+  // while read 迴圈(`… | while read f; do …; done`、`while read -r f; do …; done < 清單`)的讀入變數;不是 → null。
+  // 只認 `while read` 開頭,與下面的觸發字同一形狀:`while IFS= read` 原本就不算餵給別的指令(漏擋方向,不在本項擴;
+  // 擴了會讓語料 18 條本體多半唯讀、卻判不出的迴圈多出目標,數字見 BL-274 2026-12-15 evidence)。
+  const whileReadVariables = (index) => {
+    const header = /^\s*while\s+read\b(.*)$/u.exec(rawSegments[index])
+    return header ? readVariableNames(header[1]) : null
+  }
+  // for 清單裡的指令替換全是「不寫」的指令(`for f in $(ls "$OUT")`)→ true;沒有指令替換也是 true;讀不懂 → false。
+  const loopListOnlyReads = (segment) => {
+    const substitutions = commandSubstitutions(segment)
+    return Boolean(substitutions) && substitutions.bodies.every(nonWritingCommandList)
+  }
   // for 迴圈:清單裡的字只有在迴圈本體可能把它寫掉時才算目標(BL-274)。本體 = loopBodyIsReadOnly → 清單只是被讀的檔名。
-  // 清單裡有指令替換、找不到配對的 done、結果又餵給別的指令 → 照舊算。
+  // 清單裡的指令替換會寫 / 讀不懂、找不到配對的 done、結果又餵給別的指令 → 照舊算。
   const loopListIsReadOnly = (index) => {
     const header = /^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/u.exec(segments[index])
-    if (!header || !reliable || resultsFeedAnotherCommand || /\$\(|`/u.test(segments[index])) return false
+    if (!header || !reliable || resultsFeedAnotherCommand || !loopListOnlyReads(segments[index])) return false
     return loopBodyIsReadOnly(index, [header[1]])
   }
   // 列檔結果餵給另一個指令(xargs / while read / find -exec·-ok / `for x in $(…)`)→ 每段的目錄參數都可能被寫。
   // BL-274 / BL-234:`-ok` 要是獨立的字 —— 原本 `echo ff-ok` 的「-ok 」也命中,整串的 `git fetch <另一份複本>` 被當成整批寫入。
   // BL-274(2026-12-15):接手的指令不寫(xargs 跑唯讀指令、while read 的本體全是唯讀)→ 不算餵給會寫的指令。每一處 xargs / while read
   // 都要在某一段的開頭被認出來而且唯讀;出現在別處(引號裡、指令替換裡、`grep -n xargs`)或讀不懂 → 照舊算(fail-closed)。
-  // 同族沒改的兩種(find -exec 跑唯讀指令、`for x in $(…)` 本體唯讀)照舊算,判定與數字見 BL-274 2026-12-15 evidence。
+  // BL-796(2026-12-22):剩下的同族兩種也照同一個判法 —— find -exec 跑唯讀指令(findExecRunsNonWriting)、`for x in $(…)` 的清單
+  // 與本體都唯讀。原本指令尾端一個 `for f in $(ls "$OUT"); do tail -1 …` 就讓整條每一段的 `.` 都算整批寫入(合回點唯讀檢查被擋的那一則)。
   const WHILE_READ = /\bwhile\s+read\b/gu
   const xargsFeedsWriter = /\bxargs\b/u.test(text) && !(reliable && rawSegments.every((raw, index) => (
     !segments[index] || !/\bxargs\b/u.test(raw) || (isXargsSegment(index) && xargsRunsNonWriting(raw))
@@ -3798,8 +4149,54 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   const whileReadCount = (text.match(WHILE_READ) || []).length
   const whileFeedsWriter = whileReadCount > 0
     && !(reliable && whileReadCount === whileHeaders.length && whileHeaders.every((index) => readOnlyWhileHeaders.has(index)))
-  const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter
-    || /(?:^|\s)-(?:exec|execdir|ok|okdir)(?:\s|$)|\bfor\s+[A-Za-z_]\w*\s+in\b[^;\n]*(?:\$\(|`)/u.test(text)
+  const findFeedsWriter = FIND_EXEC_ACTION.test(text)
+    && !(reliable && rawSegments.every((raw, index) => !segments[index] || !FIND_EXEC_ACTION.test(raw) || findExecRunsNonWriting(segments[index])))
+  const FOR_SUBSTITUTION = /\bfor\s+([A-Za-z_]\w*)\s+in\b[^;\n]*(?:\$\(|`)/gu
+  const forSubstitutionCount = (text.match(FOR_SUBSTITUTION) || []).length
+  const forHeaders = segments.flatMap((segment, index) => (new RegExp(`^${FOR_SUBSTITUTION.source}`, 'u').test(segment) ? [index] : []))
+  const forFeedsWriter = forSubstitutionCount > 0
+    && !(reliable && forSubstitutionCount === forHeaders.length && forHeaders.every((index) => (
+      loopListOnlyReads(segments[index]) && loopBodyIsReadOnly(index, [/^for\s+(\w+)/u.exec(segments[index])[1]])
+    )))
+  const resultsFeedAnotherCommand = xargsFeedsWriter || whileFeedsWriter || findFeedsWriter || forFeedsWriter
+  // BL-229(2026-12-22):重導目的地由迴圈變數決定(`for f in $(git diff --name-only …); do git show ":2:$f" > "$f"; done`、
+  // `… | while IFS= read -r f; do … > "./$f"`、`> "$PWD/$f"`、`> <某個目錄>/$f`)—— 寫到哪由清單決定,字面上沒有任何受管路徑,原本算出
+  // 0 個目標而放行。形狀 = [讀得出來的目錄/]<迴圈變數>[受管副檔名]:清單讀不出來 → 那個目錄底下的受管根目錄都算目標(fail closed);
+  // 清單是字面字 → 逐個字代進去。結尾是別的副檔名(`> "$f.log"`)不算;目錄自己帶著算不出來的變數(`> "$OUT/$f"`、OUT 由指令替換指派)
+  // 或變數是在迴圈外由指令替換指派的(`f=$(…); … > "$f"`)仍看不到(已知漏擋,寫在 hook 檔頭)。
+  // 變數 → 清單的字(字面);null = 清單讀不出來(指令替換、萬用字元、read)。同名用在兩個迴圈 → 合起來算,有一個讀不出來就是讀不出來。
+  const loopVariables = new Map()
+  const noteLoopVariable = (name, words) => {
+    const known = loopVariables.has(name) ? loopVariables.get(name) : []
+    loopVariables.set(name, known && words ? [...known, ...words] : null)
+  }
+  for (const [index, segment] of segments.entries()) {
+    const list = /^for\s+([A-Za-z_]\w*)\s+in\b(.*)$/su.exec(segment || '')
+    const words = list ? shellWords(list[2]) : null
+    if (list) noteLoopVariable(list[1], words && !words.expands.some(Boolean) && !words.some((word) => /[*?[\]{}$`]/u.test(word)) ? words : null)
+    const read = /^\s*while\s+(?:[A-Za-z_]\w*=\S*\s+)*read\b(.*)$/su.exec(rawSegments[index] || '')
+    for (const name of (read && readVariableNames(read[1])) || []) noteLoopVariable(name, null)
+  }
+  if (loopVariables.size) {
+    for (const segment of segments) {
+      for (const operand of (segment && redirectOperands(segment)) || []) {
+        const shape = /^((?:\$PWD\/|\$\{PWD\}\/|\$HOME\/|\$\{HOME\}\/)?[^$`]*)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(.*)$/su.exec(operand)
+        const variable = shape?.[2] || shape?.[3]
+        if (!shape || !loopVariables.has(variable) || (shape[4] && !SHELL_GOVERNED_EXTENSION.test(shape[4]))) continue
+        const before = expandShellWord(shape[1].replace(/^\$(?:PWD|\{PWD\})\//u, './'), home)
+        const directory = before.word.slice(0, before.word.lastIndexOf('/') + 1)
+        if (before.unresolved || /[*?]/u.test(directory) || (before.word && !directory)) continue
+        for (const current of workingDirectories) {
+          const words = loopVariables.get(variable)
+          if (!words) for (const target of governedTargetsUnderDirectory(resolvePath(current, directory || '.'), isDirectory)) targets.add(target)
+          for (const word of words || []) {
+            const target = `${before.word}${word}${shape[4]}`
+            if (SHELL_GOVERNED_EXTENSION.test(target)) targets.add(resolvePath(current, target))
+          }
+        }
+      }
+    }
+  }
   for (const [segmentIndex, segment] of segments.entries()) {
     if (!segment) continue
     const change = directoryChange(segment, home)
@@ -3825,6 +4222,17 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
         continue
       }
       // 讀不懂重導(引號沒收尾、ANSI-C 引號)→ 落到下面整段掃描(修前判法)
+    }
+    // `git diff --output=<檔> -- <src>`:只寫 --output 指的那個檔,後面的路徑是要看的內容(BL-229)
+    const gitOutput = /^git\s.*?(\s--output(?:=|\s+)([\w./@:+,%-]+))(?=\s|$)/u.exec(segment)
+    if (gitOutput && reliable && !resultsFeedAnotherCommand && nonWritingSegment(segment.replace(gitOutput[1], ''))) {
+      const operands = redirectOperands(segment)
+      if (operands) {
+        for (const operand of [...operands, gitOutput[2]]) {
+          if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, workingDirectories)
+        }
+        continue
+      }
     }
     const segmentDirectories = [...workingDirectories]
     // `git -C <目錄>` 的目錄寫不定(`$X`、`~-`)→ 這段解析出的受管目標都不確定
@@ -3877,10 +4285,24 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
     if (SHELL_COPY_WORDS.has(word) && !resultsFeedAnotherCommand) {
       const writtenDirectories = copyWrittenDirectories(segment, segmentDirectories, isDirectory, home)
       if (writtenDirectories) {
+        // 只讀的來源不是寫入目標(BL-764,2026-12-22:把元件檔複製到暫存區被當成寫那個元件檔):寫到的就是上面算出的每一個目的地,
+        // 目的地是檔名就算那個檔。帶指令替換的段讀不全 → 照舊逐字掃。
+        const destinationsOnly = !/\$\(|`/u.test(segment)
         for (const { directory, source } of writtenDirectories) {
+          if (destinationsOnly && SHELL_GOVERNED_EXTENSION.test(directory) && !isDirectory(directory)) {
+            addSegmentTarget(directory)
+            continue
+          }
           for (const target of governedTargetsUnderDirectory(directory, isDirectory, source)) addSegmentTarget(target)
         }
         directoryArguments = false
+        const redirected = destinationsOnly ? redirectOperands(segment) : null
+        if (redirected) {
+          for (const operand of redirected) {
+            if (SHELL_GOVERNED_EXTENSION.test(operand)) addWordTargets(operand, segmentDirectories)
+          }
+          continue
+        }
       }
     }
     for (const token of `${segment}\n${scriptText}`.split(/[\s'"`(),<>=\\]+/u)) {
@@ -3931,8 +4353,8 @@ if (invokedAsCli()) {
   const readHookInput = process.argv.includes('--hook-input-stdin')
   const operationOnly = process.argv.includes('--operation-only')
   if (process.argv.includes('--governed-target')) {
-    // 測試用(hook 測試 §18n):印出單一路徑是否為本閘的受管目標,讓 shell 測試不必用 node -e 內嵌程式碼
-    process.stdout.write(`${isGovernedApprovalTarget(argument('--governed-target') || '')}\n`)
+    // 印出單一路徑是否為本閘的受管目標:hook 對 Edit / Write 的檔案路徑問這一支;hook 測試 §18n 也用
+    process.stdout.write(`${governedWriteTargets([argument('--governed-target') || '']).length > 0}\n`)
     process.exit(0)
   }
   if (process.argv.includes('--bash-write-targets')) {
@@ -3940,7 +4362,8 @@ if (invokedAsCli()) {
     let targets
     try {
       const hookInput = JSON.parse(readFileSync(0, 'utf8'))
-      targets = bashCommandWriteTargets(hookInput?.tool_input?.command, hookInput?.cwd)
+      const command = String(hookInput?.tool_input?.command || '')
+      targets = governedWriteTargets(bashCommandWriteTargets(command, hookInput?.cwd), { command })
     } catch (error) {
       process.stderr.write(`bash write target extraction failed:${error?.message || 'unknown'}\n`)
       process.exit(3)

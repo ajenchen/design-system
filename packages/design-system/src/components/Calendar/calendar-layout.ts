@@ -64,7 +64,7 @@ export interface NormalizedCalendarEvent<E extends CalendarLayoutEvent = Calenda
 }
 
 /**
- * 一段事件(格陣裡畫出來的一塊,或「+N」清單裡的一列)的延續資訊;`renderEventTile` 的第二個參數(calendar.spec.md「第一段實作範圍」)。
+ * 一段事件(格陣裡畫出來的一塊,或「+N」清單裡的一列)的延續資訊;`renderEventTile` 的第二個參數(calendar.spec.md「A11y 預設」)。
  * 五個欄位的定義【AI 推導】(規格只列了名字):
  *
  * | 欄位 | 為真的意思 | 給誰用 |
@@ -702,8 +702,8 @@ export function toggleAllDayPatch(
 }
 
 // ── 點事件的去向(2026-11-29;calendar.spec.md「日期格與事件方塊:可點或唯讀」)──────────────────────────────
-// 可點的一筆點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
-// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀(`readOnlyEvents` / 單筆 `readOnly`)在呼叫這一支之前就擋掉了(calendar.tsx eventModeOf)。
+// 點了開內建詳情,還是交給產品的 `onEventClick`:有 `eventDetail`、而且 `shouldOpenDetail` 沒有把這一筆排除 → 內建詳情;
+// 其餘 → `onEventClick`(型別層保證這時它一定在)。唯讀不影響去向:唯讀的那一筆照開,詳情只能看(`calendarEventIsReadOnly`)。
 // 只看明示的參數:`shouldOpenDetail` 不傳 = 全部開內建詳情(M23(f):不看 `onEventClick` 有沒有傳)。判定表:scripts/tests/test-calendar-layout.mjs R1–R5。
 
 /** 開不開內建詳情:hasDetail = 有沒有傳 `eventDetail`;shouldOpenDetail = 依事件分流的那一支(沒傳 = 全部開) */
@@ -712,7 +712,7 @@ export function calendarEventOpensDetail<E>(event: E, hasDetail: boolean, should
   return shouldOpenDetail ? shouldOpenDetail(event) : true
 }
 
-// ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar.spec.md「來源」)──────────────────────────────────
+// ── 事件的來源(2026-12-01,BL-112 / BL-127;calendar-parts.spec.md「來源」)──────────────────────────────────
 // 來源 = 事件從哪裡來(某本行事曆、任務、公司活動);事件以 `eventSourceId` 指向 `eventSources` 裡的一筆。DS 只管機制(這三支),
 // 有哪些來源、資料從哪來、誰能動由產品定。三支都是純函式,calendar.tsx 只經它們判斷(判定表 scripts/tests/test-calendar-layout.mjs S1–S4)。
 
@@ -729,8 +729,8 @@ export function eventsWithVisibleSources<E extends { eventSourceId?: string }>(
   return shown.length === events.length ? events : shown
 }
 
-/** 顏色:事件自己指定的(含類別帶來的 `color`)> 來源的顏色 > 都沒有(呼叫端再落到預設 blue)。MUI X / FullCalendar 同一個順序。 */
-export function calendarEventColor<C>(eventColor: C | undefined, source: { color?: C } | undefined): C | undefined {
+/** 顏色:事件自己指定的(含類別帶來的 `color`;`null` = 沒有,清空類別後就是)> 來源的顏色 > 都沒有(呼叫端再落到預設 blue)。MUI X / FullCalendar 同一個順序。 */
+export function calendarEventColor<C>(eventColor: C | null | undefined, source: { color?: C } | undefined): C | undefined {
   return eventColor ?? source?.color
 }
 
@@ -742,8 +742,8 @@ export function calendarEventColor<C>(eventColor: C | undefined, source: { color
  *   沒有底色的長相(有時段的透明列)一律畫,顏色照 `color`。
  * 底色另由 `calendarEventColor` 決定(類別色 → 來源色 → blue),兩者分開:有類別時底色與色條不同色系,沒類別時同色系。判定表 scripts/tests/test-calendar-layout.mjs S6。
  */
-export function calendarEventBar<C>(eventColor: C | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
-  return source ? { color: source.color, onFill: true } : { color: eventColor, onFill: false }
+export function calendarEventBar<C>(eventColor: C | null | undefined, source: { color?: C } | undefined): { color: C | undefined; onFill: boolean } {
+  return source ? { color: source.color, onFill: true } : { color: eventColor ?? undefined, onFill: false }
 }
 
 /** 週 / 日 / 議程的工具列標題要寫什麼(`calendarPeriodTitle` 的回傳;字由呼叫端用 locale 的 Intl 排) */
@@ -797,13 +797,9 @@ export function calendarMonthRangeText(formatter: Intl.DateTimeFormat, start: Da
   return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`
 }
 
-/** 唯讀:整個月曆唯讀(`readOnlyEvents`)、這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的) */
-export function calendarEventIsReadOnly(
-  event: { readOnly?: boolean },
-  source: { readOnly?: boolean } | undefined,
-  readOnlyEvents: boolean | undefined,
-): boolean {
-  return readOnlyEvents === true || event.readOnly === true || source?.readOnly === true
+/** 唯讀:這一筆唯讀,或它的來源整本唯讀(訂閱來的、沒有編輯權限的)。照樣點得開,內建詳情每一欄只能看(calendar.spec.md「日期格與事件方塊:可點或唯讀」) */
+export function calendarEventIsReadOnly(event: { readOnly?: boolean }, source: { readOnly?: boolean } | undefined): boolean {
+  return event.readOnly === true || source?.readOnly === true
 }
 
 // ── 檢視的順序與預設(calendar-views.spec.md「API」views;BL-435,user 2026-12-11 採乙 + 「預設開月、沒有月才開第一個」)──

@@ -8,7 +8,7 @@ Claude Code 已將 custom commands 併入 skills，新增 workflow 一律寫入 
 
 ## 當前居民(0)
 
-原 `/gov-status` 已改為 `packages/design-system/ds-canonical/skills/governance-status/SKILL.md`，並移除主機絕對路徑與 Claude-only 假設。
+原 `/gov-status` 現在是 `packages/design-system/ds-canonical/skills/governance-health/SKILL.md`「快速版:只問現在的狀態」。
 
 ## 這裡**不收**(反例)
 

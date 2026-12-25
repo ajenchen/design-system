@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#連點保護 「點列的文字時,這一下若是**同一列的連點**,只處理選取(冪等)、**不開合**」 sha:abb1815f80b7
- * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟導覽樹 「`Enter` / `空白鍵` = **到那一步**(選取),永遠不開合」 sha:3d3d804386fb
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#連點保護 「點列的文字時,這一下若是**同一列的連點**,只處理選取(冪等)、**不開合**」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#步驟導覽樹 「`Enter` / `空白鍵` = **到那一步**(選取),永遠不開合」
  * @gate-contract
  *   保證: 真的 DS TreeView 步驟導覽樹(storybook-static 的 test-only「步驟導覽契約夾具」與展示層「步驟引導」),用真滑鼠、真觸控、真鍵盤量:
  *        點沒有自己頁面的大步驟的文字 → 到第一個子步驟並只展開、焦點跟過去(A2),在捲動框裡也捲到看得到;什麼都不會變 → 開合(D);
  *        同一列的雙擊 / 三擊 / 觸控快點 / 兩下都回報第 1 下的連點只開合一次或不開合、焦點與單擊相同(連點保護),隔得比時間窗久的兩下照實是兩個動作;
  *        收起的沒頁面大步驟替目前那一步代顯灰底與 aria-current="step"、有頁面的不代顯;列尾結果的圖示、顏色與讀屏說明照「步驟結果」表;
- *        鍵盤 Enter / 空白鍵只「到那一步」;沒開 stepNavigation 的一般樹(含單選 + expandOnSelect)不受影響;停用的列步驟結果一律停用色(S4,2026-10-21);
+ *        鍵盤 Enter / 空白鍵只「到那一步」;沒開 stepNavigation 的一般樹(含單選 + expandOnSelect)沒有灰底代顯、列尾結果與 aria-current="step";停用的列步驟結果一律停用色(S4,2026-10-21);
  *        展示層「步驟引導」:有紅叉的那一頁看得到錯誤(含範例一開始就有的那一格)、回到送出失敗的頁錯誤還在、頁面上的「下一步 / 上一步」
- *        換頁後焦點在樹上目前那一步、不掉到 <body>(V2–V4,2026-10-21,r1b TV-01 / TV-02)。規格:tree-view.spec.md「步驟導覽樹」「步驟結果」。
+ *        換頁後焦點在樹上目前那一步、不掉到 <body>(V2–V4,2026-10-21,r1b TV-01 / TV-02)。規格:tree-view.spec.md「步驟導覽樹」「步驟結果」;決策出處:governance/planning/2026-09-25-interaction-and-hover-remediation.md T1–T5。
  *   紅: 任一條不符 → exit 1;`--selftest` 在真建置上注入 10 種改壞版(擋連點失效、舊的一律開合、代顯消失、舊的 Tab 停靠點、結果圖示與說明消失、
  *       鍵盤也開合、焦點不跟過去、連點後焦點留在點的那一列、展開動畫結束後不再捲、停用列的結果改回語意色),每一種都必須讓它指定的條目紅,少一條 = 量具沒在量它宣稱的東西 → exit 1;
  *       V2–V4 的對照組 = a6390356 的建置(`--build=`;修前預設紅叉那一頁 0 個錯誤、回訪錯誤消失、按鈕換頁後焦點在 <body>,三條必紅);
@@ -55,7 +55,7 @@
  */
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { installPendingTimerLedger, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -65,14 +65,14 @@ const SELFTEST = process.argv.includes('--selftest')
 const FIXTURE = 'design-system-components-treeview-展示--step-navigation-contract'
 const SHOWCASE = 'design-system-components-treeview-展示--stepper'
 /** 連點保護的時間窗(tree-step-navigation.ts STEP_REPEAT_CLICK_WINDOW_MS)。每個手勢之前與上一下點擊隔開超過它,手勢彼此不會被當成同一串 */
-// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md:204 「離上一下不到 **500 毫秒**(`STEP_REPEAT_CLICK_WINDOW_MS`)」
+// @value-source: packages/design-system/src/components/TreeView/tree-view.spec.md 「離上一下不到 **500 毫秒**(`STEP_REPEAT_CLICK_WINDOW_MS`)」
 const WINDOW_MS = 500
 
 requireFreshStorybookBuild(BUILD, [
   'packages/design-system/src/components/TreeView/tree-view.tsx',
   'packages/design-system/src/components/TreeView/tree-step-navigation.ts',
   'packages/design-system/src/components/TreeView/tree-view.stories.tsx',
-  'packages/design-system/src/components/FileItem/file-item-status.ts',
+  'packages/design-system/src/patterns/element-anatomy/status-icon.tsx',
 ])
 
 class InstrumentFailure extends Error {}
@@ -258,19 +258,10 @@ function makeSession(page, tag) {
     const f = document.querySelector(sel)
     return { selected: f?.dataset.selected ?? null, expanded: f?.dataset.expanded ?? null }
   }, fx(name))
-  /** 樹裡的動畫跑完、選取 / 展開連兩個影格不變 */
-  const settled = async (name) => {
-    const ok = await page.waitForFunction((sel) => {
-      const f = document.querySelector(sel)
-      if (!f) return false
-      if (f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return false
-      const key = `${f.dataset.selected}|${f.dataset.expanded}|${document.activeElement?.dataset?.treeRow ?? ''}`
-      const prev = f.__settleKey
-      f.__settleKey = key
-      return prev === key
-    }, fx(name), { timeout: 5_000, polling: 'raf' }).then(() => true, () => false)
-    if (!ok) throw new InstrumentFailure(`${tag} 樹「${name}」5 秒內沒有靜止(動畫沒停或狀態一直在變)`)
-  }
+  /** 畫面停下來:動畫跑完、連 3 格沒有任何變動、沒有排隊中的短計時器。
+   *  只看「選取 / 展開連兩格不變」不夠:用計時器延後的反應(對照組 keyboard-toggle 就是 setTimeout 0)在忙的機器上比兩格晚到,
+   *  那時已經讀完了 —— 2026-12-22 對照組因此偶爾不紅(量具沒看到它該看到的東西)。 */
+  const settled = (name) => untilSettled(page, `${tag} 樹「${name}」動作`, { frames: 3 })
   /** 把夾具重設成指定起點,並等它真的變成那樣 */
   const reset = async (name, s) => {
     await page.evaluate(({ name, s }) => window.__treeStepFixture[name](s), { name, s })
@@ -300,7 +291,7 @@ function makeSession(page, tag) {
   /** 手勢之前與上一下點擊隔開超過連點時間窗(被驗的性質本身有時間窗,所以這裡是固定等待) */
   const spaced = async () => {
     const wait = lastGestureEnd + WINDOW_MS + 150 - Date.now()
-    if (wait > 0) await page.waitForTimeout(wait)
+    if (wait > 0) await page.waitForTimeout(wait) // 固定等待:被驗的就是連點時間窗(TreeView 的 WINDOW_MS)
   }
   /** 開始數某一列 aria-expanded 翻了幾次 */
   const watchFlips = (name, id) => page.evaluate(({ sel, id }) => {
@@ -390,7 +381,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.mouse.click(p.x, p.y)
-      await page.waitForTimeout(250)
+      await page.waitForTimeout(250) // 固定等待:兩下的間隔就是被驗的條件(250ms 內算同一次)
       await page.mouse.click(p.x, p.y)
     })
     st = await s.state('pageless'); fl = await s.flips(); f = await s.focusRow()
@@ -403,7 +394,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.mouse.click(p.x, p.y)
-      await page.waitForTimeout(700)
+      await page.waitForTimeout(700) // 固定等待:兩下的間隔就是被驗的條件(700ms 算兩次)
       await page.mouse.click(p.x, p.y)
     })
     st = await s.state('pageless'); fl = await s.flips()
@@ -421,7 +412,7 @@ const SECTIONS = {
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
       await page.touchscreen.tap(p.x, p.y)
-      await page.waitForTimeout(150)
+      await page.waitForTimeout(150) // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
       await page.touchscreen.tap(p.x, p.y)
     })
     let st = await s.state('pageless'); let fl = await s.flips()
@@ -431,7 +422,7 @@ const SECTIONS = {
     await s.reset('pageless', { selected: 'p1a', expanded: ['p1'] })
     await s.gesture('pageless', 'p1', async () => {
       const p = await s.textPoint('pageless', 'p1')
-      for (let i = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); await page.touchscreen.tap(p.x, p.y) }
+      for (let i = 0; i < 4; i++) { if (i) await page.waitForTimeout(150); await page.touchscreen.tap(p.x, p.y) } // 固定等待:兩下的間隔就是被驗的條件(150ms = 手指快點)
     })
     st = await s.state('pageless'); fl = await s.flips(); cl = await s.clicks()
     if (cl.split(',').length !== 4 || !cl.split(',').every((c) => c.endsWith('t'))) throw new InstrumentFailure(`${tag} 觸控快點四下送出的是 ${cl}`)
@@ -493,7 +484,7 @@ const SECTIONS = {
         const visible = svg && getComputedStyle(svg).display !== 'none' && svg.getBoundingClientRect().width > 0
         const c = visible ? getComputedStyle(svg).color : ''
         const cls = visible ? svg.getAttribute('class') ?? '' : ''
-        const icon = !visible ? '' : /circle-check/.test(cls) ? 'check' : /circle-x|x-circle/.test(cls) ? 'x' : `?${cls}`
+        const icon = !visible ? '' : /status-success-icon/.test(cls) ? 'check' : /status-error-icon/.test(cls) ? 'x' : `?${cls}`
         out[r.dataset.treeRow] = visible ? `${icon}:${c === ok ? 'success' : c === err ? 'error' : c === dis ? 'disabled' : c}` : ''
       }
       return out
@@ -670,6 +661,7 @@ let touchContext = null
 async function freshPage(initScript, touch = false) {
   if (touch && !touchContext) touchContext = await (await launchBrowser()).newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true })
   const page = await (touch ? touchContext : context).newPage()
+  await installPendingTimerLedger(page)
   await page.addInitScript(RECORDER)
   if (initScript) await page.addInitScript(initScript)
   return page

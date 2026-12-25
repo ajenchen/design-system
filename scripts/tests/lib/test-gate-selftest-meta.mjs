@@ -5,6 +5,7 @@
  *         缺前置(快照裡沒有 storybook-static)/ 起不了瀏覽器 / 儀器失效 / 閘真的紅 / 閘是假綠。
  *         前兩種不得被報成「產品壞掉」;**儀器失效(INSTRUMENT-FAIL)與沒有標記的 exit 2 不得被讀成略過或通過**;
  *         宣告 GOVERNANCE_BROWSER_REQUIRED=1 的 lane 起不了瀏覽器也不得略過。
+ *         當指令用(`node scripts/lib/gate-selftest-meta.mjs <閘>`)跟測試檔呼叫它是同一個結果,沒有恰好點名一支閘就不跑、結束碼 2。
  *   紅: (1) 把「認訊息」那一段拆掉退回只認退出碼 2 的第一版 → 缺前置兩格立刻紅(2026-09-21 實測);
  *       (2) 拿 2026-09-25 修正前的 lib 跑(`--lib=<舊版路徑>`)→ 「INSTRUMENT-FAIL + exit 2」那幾格印出
  *           「略過 … 起不了環境」而紅(2026-09-25 實測:舊版 20 格裡 10 格不符,「story 開不起來 exit 2」那格正是印了「略過 … 起不了環境」);
@@ -27,17 +28,15 @@
  *
  *   node scripts/tests/lib/test-gate-selftest-meta.mjs                # 驗目前的 lib
  *   node scripts/tests/lib/test-gate-selftest-meta.mjs --lib=<path>   # 拿另一份 lib 跑同一張判定表(對照組:舊版必紅)
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26
- * @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「任何量測／閘在拿它的**綠燈**當證據前,必須先證明它**在該紅的時候會紅**」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { runViaSymlink } from '../../lib/direct-run.mjs'
 import {
   BROWSER_REQUIRED_MARKER, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, SKIPPED_ENV_MARKER, STALE_BUILD_MARKER,
 } from '../../lib/launch-browser.mjs'
@@ -50,12 +49,19 @@ const LIB = libArg ? resolve(libArg) : join(REPO_ROOT, 'scripts/lib/gate-selftes
 const work = mkdtempSync(join(tmpdir(), 'gate-selftest-meta-'))
 let fail = 0
 
+/** 說明裡寫了 --selftest、程式卻不讀它的假閘 */
+function ignoringGate(name, code, out) {
+  const path = join(work, 'scripts', `${name}.mjs`)
+  writeFileSync(path, `// node ${name}.mjs --selftest\nconsole.log(${JSON.stringify(out)}); process.exit(${code})\n`)
+  return path
+}
+
 /**
  * 造一支假閘:baseline 與 --selftest 各自的退出碼與輸出都可指定。
  * `baseCode` / `selfCode` 可以是 'instrument'(用真實 StoryRenderInstrumentError 印訊息、exit 2 —— 十支閘的形狀)
  * 或 'missing-build'(呼叫真實 requireStorybookBuild)或 'snapshot-incomplete'(真實 snapshotStorybookStatic 拒絕)。
  */
-function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null }) {
+function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false }) {
   mkdirSync(join(work, 'scripts', 'lib'), { recursive: true })
   const branch = (code, out) => {
     if (code === 'instrument') {
@@ -75,6 +81,7 @@ process.exit(0)`
     }
     return `console.log(${JSON.stringify(out)}); process.exit(${code})`
   }
+  if (ignoresSelftest) return ignoringGate(name, baseCode, baseOut)
   writeFileSync(join(work, 'scripts', `${name}.mjs`), `
 ${requireArg ? `if (!process.argv.includes(${JSON.stringify(requireArg)})) { console.log('✗ 沒收到 ${requireArg}'); process.exit(1) }` : ''}
 if (process.argv.includes('--selftest')) {
@@ -87,11 +94,22 @@ ${branch(baseCode, baseOut)}
 }
 
 function runMeta(gatePath, { env = {}, options = null } = {}) {
-  const runner = join(work, 'scripts', 'run-meta.mjs')
-  writeFileSync(runner, `
+  return runSource(`
 import { runGateSelftestMeta } from ${JSON.stringify(LIB)}
-runGateSelftestMeta(${JSON.stringify(gatePath)}${options ? `, ${JSON.stringify(options)}` : ''})
-`)
+${[gatePath].flat().map((gate) => `runGateSelftestMeta(${JSON.stringify(gate)}${options ? `, ${JSON.stringify(options)}` : ''})`).join('\n')}
+`, env)
+}
+
+/** 把 lib 當指令叫。lib 的路徑由 `--lib=` 決定,harness 的來源審讀看不懂變數路徑,所以由暫存 runner 去叫 */
+function runCommand(args, env = {}) {
+  return runSource(`
+import { spawnSync } from 'node:child_process'
+process.exit(spawnSync(process.execPath, ${JSON.stringify(['--', LIB, ...args])}, { stdio: 'inherit' }).status ?? 1)
+`, env)
+}
+
+function runSource(source, env) {
+  writeFileSync(join(work, 'scripts', 'run-meta.mjs'), source)
   // 子行程環境由測試決定:就算這支測試本身跑在宣告 GOVERNANCE_BROWSER_REQUIRED=1 的 job 裡,判定表也不變
   const childEnv = { ...process.env, ...env }
   if (!('GOVERNANCE_BROWSER_REQUIRED' in env)) delete childEnv.GOVERNANCE_BROWSER_REQUIRED
@@ -182,6 +200,10 @@ const CASES = [
    (r) => r.status === 1 && /exit 2 不是略過/.test(r.out) && !skipped(r),
    'agent-logo-brand-scale / agent-panel-fixed-anatomy 的內建自測失敗就是這個形狀,舊版把它略過'],
   // ── 真紅 / 假綠 / 正常 ──
+  ['閘的程式不讀 --selftest(照現況跑、結束碼 0)→ 紅,不得印「對照組被抓到」',
+   { baseCode: 0, baseOut: '✅ PASS', ignoresSelftest: true },
+   (r) => r.status === 1 && /沒有讀 --selftest/.test(r.out) && !/對照組被抓到/.test(r.out),
+   '不認得參數的閘會把它當沒看到,兩次都是綠的(BL-943)'],
   ['一切正常 → 綠',
    { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest:合成違規被抓到' },
    (r) => r.status === 0 && /baseline PASS/.test(r.out) && /對照組被抓到/.test(r.out), '兩半都成立才算綠'],
@@ -212,6 +234,49 @@ CASES.forEach(([name, spec, want, why, run = {}], index) => {
   if (want(r)) console.log(`✓ ${name}`)
   else { console.log(`✗ ${name} —— ${why}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(0, 12).map((l) => '   ' + l).join('\n')}`); fail += 1 }
 })
+
+// ── 一支測試連跑同一族的幾支閘:任何一支紅 → 整支紅,後面的照跑、綠的蓋不掉前面的紅;前面略過也不會讓後面的不跑 ──
+{
+  const green = { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest' }
+  const FAMILY = [
+    ['第一支對照組沒紅、第二支綠 → 紅,第二支照跑', [{ ...green, selfCode: 1 }, green], 1],
+    ['第一支綠、第二支現況紅 → 紅', [green, { ...green, baseCode: 1, baseOut: '✗ 紅' }], 1],
+    ['第一支缺建置略過、第二支紅 → 紅', [{ ...green, baseCode: 'missing-build' }, { ...green, selfCode: 1 }], 1],
+    ['兩支都綠 → 綠', [green, green], 0],
+  ]
+  FAMILY.forEach(([name, specs, status], index) => {
+    const gates = specs.map((spec, i) => fakeGate(`family-${index}-${i}`, spec))
+    const r = runMeta(gates)
+    if (r.status === status && r.out.includes(gates[1])) console.log(`✓ ${name}`)
+    else { console.log(`✗ ${name}\n   exit=${r.status}\n${r.out}`); fail += 1 }
+  })
+}
+
+// ── 當指令用:夜間分道的閘成員、CI、package.json 都是 `node scripts/lib/gate-selftest-meta.mjs <閘>`,結果要跟測試檔呼叫它逐字相同 ──
+{
+  const green = { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest' }
+  const SAME_AS_TEST_FILE = [
+    ['兩面都照預期', green, 0, /對照組被抓到/u],
+    ['對照組永遠抓不到(閘的 --selftest 壞了)', { ...green, selfCode: 1 }, 1, /零證據/u],
+    ['缺建置、一般環境', { ...green, baseCode: 'missing-build' }, 0, /^· 略過/mu],
+    ['缺建置、必需瀏覽器的 lane', { ...green, baseCode: 'missing-build' }, 1, /GOVERNANCE_BROWSER_REQUIRED=1/u, { GOVERNANCE_BROWSER_REQUIRED: '1' }],
+  ]
+  SAME_AS_TEST_FILE.forEach(([name, spec, status, said, env], index) => {
+    const gate = fakeGate(`command-${index}`, spec)
+    const [command, testFile] = [runCommand([gate], env), runMeta(gate, { env })]
+    if (command.status === status && said.test(command.out) && command.out === testFile.out && command.status === testFile.status) console.log(`✓ 指令:${name} → 結束碼 ${status},與測試檔呼叫相同`)
+    else { console.log(`✗ 指令:${name}\n   指令 exit=${command.status}\n${command.out}\n   測試檔 exit=${testFile.status}\n${testFile.out}`); fail += 1 }
+  })
+  const gate = fakeGate('command-usage', green)
+  for (const args of [[], ['--selftest'], [gate, gate], [gate, '--selftest']]) {
+    const r = runCommand(args)
+    if (r.status === 2 && /用法/u.test(r.out) && !/baseline|對照組/u.test(r.out)) console.log(`✓ 指令:參數是 [${args.join(' ')}] → 不跑、結束碼 2`)
+    else { console.log(`✗ 指令:參數是 [${args.join(' ')}] 應該不跑、結束碼 2\n   exit=${r.status}\n${r.out}`); fail += 1 }
+  }
+  const linked = runViaSymlink(pathToFileURL(LIB).href, [gate], { cwd: work })
+  if (linked.made && linked.naiveSkips && linked.status === 0 && /對照組被抓到/u.test(linked.text)) console.log('✓ 指令:經符號連結的路徑叫它,一樣真的跑')
+  else { console.log(`✗ 指令:經符號連結叫它沒有真的跑 ${JSON.stringify(linked)}`); fail += 1 }
+}
 
 // ── printSelftestLine(2026-11-14,A7 ⑤):selftest 成功行含任何會被 classifyGateRun 讀成標記的字樣 → 丟例外、不印;乾淨的照印 ──
 // 字樣清單不另抄:每一格的字樣用真實的標記常數組出來(檔頭靜態 import;換字 → 這裡跟著換)。

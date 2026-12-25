@@ -4,7 +4,7 @@
 
 ## 什麼
 
-可選的 context-based i18n layer — consumer 在 app root 包 `<I18nProvider labels={...}>` 一次,DS 元件內部 opt-in 用 `useI18n()` hook 讀 labels。沒包 provider 完全不影響既有 prop-based 行為。
+可選的 context-based i18n layer — consumer 在 app root 包 `<I18nProvider labels={...}>` 一次,DS 元件內部一律用 `useI18n()` hook 讀 labels(兩種寫法見「全部可換的鍵」)。沒包 provider 完全不影響既有 prop-based 行為。
 
 ## 為什麼(vs Route A prop-only)
 
@@ -31,7 +31,7 @@ const enLabels = {
 </I18nProvider>
 ```
 
-DS 元件內部(逐步 migration):
+DS 元件內部:
 
 ```tsx
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -54,6 +54,7 @@ const { t } = useI18n()
 <I18nProvider labels={{ pagination: { range: (s, e, t) => `${s}–${e} of ${t}`, pageSizeOption: (n) => `${n} / page` } }}>
 ```
 
+- **句子裡的數字加千分位**:預設字裡每個數字都經 `lib/format-count.ts` 的 `formatCount`(5370 → 5,370;英文字表同一條),看得見的字數計數也是;頁碼按鈕不加。user 2026-12-23「加，現在做一做」(BL-875)。閘:`scripts/gates/static/i18n-hardcoded-cjk-invariant.mjs`(預設字的數字參數直接插進句子 → 紅)。
 - **型別錯 = 不採用**:該給函式卻給了字串(或反過來)→ 用 DS 預設,開發模式警告一次,不丟例外。
 - 世界級同做法:MUI X `localeText` 的函式項(`columnMenuAriaLabel: (columnName) => …`,<https://github.com/mui/mui-x/blob/v9.18.1/packages/x-data-grid/src/constants/localeTextConstants.ts#L206>);MUI Material 語言包同(`labelDisplayedRows: ({ from, to, count }) => …`,<https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/locale/zhTW.ts#L28-L29>)。
 - 元件內部:一整份 `labels` 預設字物件用 `resolveI18nLabels(t, '<componentKey>', 預設, labels)` / `useI18nLabels(…)`(逐鍵 prop → I18nProvider → 預設,字串與函式同一條路);單一個字用 `t('<componentKey>', '<鍵>', 預設)`。閘:`scripts/tools/i18n-labels-override-invariant.mjs` 的 F 段(provider 給函式、prop 勝過它、型別錯回預設、巢狀時外層的函式鍵照樣生效)與 `TB-i18n-menu`。
@@ -70,7 +71,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 ```
 
 - 涵蓋「全部可換的鍵」的每一個鍵(`satisfies I18nLabelCatalog`,少鍵 / 多鍵在 build 就紅)。用字原則(研究建議,user 2026-12-01「其他的部分照你建議」採用):句首大寫、拖曳讀屏念名稱 + 位置(永不念 id)、「AI agent」、錯誤訊息不加 Please;每個字的依據在 `en-us.ts` 註解。
-- **篩選運算子**:整套逐字照 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」;四家一手查證都不涵蓋 DS 全部運算子,AG Grid 缺口最少),AG Grid 沒有的兩個鍵(has_all_of「is all of」、相對日期「is within」)由 DS 照同一種小寫片語自補、逐個標明;覆蓋表 `./en-us-filter-operators.json`(規格 `../../components/DataTable/filter-operators.spec.md`「9. Phase B 進度」英文那條)。
+- **篩選運算子**:整套逐字照 AG Grid release-36.3.0 advancedFilter(user 2026-12-01「篩選條件用字照你建議」;四家一手查證都不涵蓋 DS 全部運算子,AG Grid 缺口最少),AG Grid 沒有的兩個鍵(has_all_of「is all of」、相對日期「is within」)由 DS 照同一種小寫片語自補、逐個標明;覆蓋表 `./en-us-filter-operators.json`(規格 `../../components/DataTable/filter-operators.spec.md`「9. 換字與英文用字」英文那條)。
 - 只換一部分、或在它上面改幾個字:`{ ...EN_US_LABELS, dialog: { ...EN_US_LABELS.dialog, close: 'Dismiss' } }`(巢狀 provider 以 componentKey 整組取代,見上方「巢狀 provider 會合併」)。
 - 閘:`scripts/gates/browser/i18n-en-us-labels-invariant.mjs`(每個鍵都有英文、篩選運算子逐列對照上面的 AG Grid 覆蓋表(OP-AG)、值與函式樣本呼叫沒有中文、包 provider SSR 一批元件畫面沒有中文 + 不包的對照組)。
 
@@ -85,7 +86,7 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 
 <!-- i18n-label-catalog:start(scripts/gates/static/i18n-label-catalog.mjs --write 產生,不要手改)-->
 
-共 43 個 componentKey、461 個鍵(其中 74 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
+共 47 個 componentKey、477 個鍵(其中 77 個是函式 = 帶參數的句子,標 `()`;簽名見 `I18nLabelCatalog`,`./i18n-label-catalog.ts`)。
 
 | componentKey | 鍵 |
 |---|---|
@@ -93,44 +94,48 @@ import { I18nProvider, EN_US_LABELS } from '@qijenchen/design-system'
 | `agent-panel` | `addAttachment` · `attachment()` · `cancel` · `closePanel` · `copy` · `decisionCancel` · `decisionClearSelection` · `decisionErrorMulti` · `decisionErrorOther` · `decisionErrorSingle` · `decisionNext` · `decisionOptionalSuffix` · `decisionOther` · `decisionOtherAriaLabel` · `decisionOtherPlaceholder` · `decisionPrevious` · `decisionRecommendedSuffix` · `decisionSubmit` · `delete` · `deleteConfirm()` · `deleteDialogTitle` · `dislike` · `fabDock` · `fabHome` · `fabOpen` · `fabTooltip` · `fabTooltipDock` · `historyEmptyText` · `historyLabel` · `historyListLabel` · `historySearchPlaceholder` · `like` · `messageInputLabel` · `newConversation` · `panelLabel` · `placeholder` · `rename` · `renameDialogTitle` · `renameErrorEmpty` · `renameNameLabel` · `resizePanel` · `responding` · `save` · `send` · `stopGenerating` · `titleDone` · `titleThinking` |
 | `app-shell` | `closePanel` · `resizePanel()` · `skipLinks` · `skipToMain` |
 | `avatar` | `badgeAriaLabel()` · `hoverTriggerLabel` · `nameWithBadge()` |
-| `boolean-value` | `false` · `true` |
+| `boolean-value` | `false` · `mixed` · `true` |
 | `breadcrumb` | `navigation` · `showCollapsed` |
 | `bulk-action-bar` | `ariaLabel` · `clear` · `count()` |
-| `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
+| `calendar` | `addEventSource` · `agenda()` · `agendaEmpty` · `agendaNext()` · `agendaPrev()` · `allDay` · `allDayCell()` · `create` · `dateNavigator` · `day()` · `dayGrid()` · `dayNext` · `dayPrev` · `detailAllDay` · `detailCategory` · `detailCategoryPlaceholder` · `detailClose` · `detailDescription` · `detailDescriptionPlaceholder` · `detailEnd` · `detailErrorEndBeforeStart` · `detailLocation` · `detailLocationPlaceholder` · `detailStart` · `detailTitle` · `event()` · `goToDay()` · `goToWeek()` · `grid()` · `more()` · `moreListClose` · `navigation` · `next` · `previous` · `slot()` · `today` · `todayPrefix` · `toolbar` · `toolbarMore` · `viewAgenda` · `viewDay` · `viewMonth` · `viewNav()` · `viewSwitch` · `viewSwitchMenu()` · `viewWeek` · `weekGrid()` · `weekNext` · `weekNumber()` · `weekNumberHeader` · `weekPrev` |
 | `carousel` | `dotsLabel` · `goToSlide()` · `next` · `previous` · `regionLabel` · `slideLabel()` |
 | `chip` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `coachmark` | `ariaLabel` · `doneLabel` · `finish` · `kindNewFeatures` · `kindTips` · `next` · `previous` · `skip` · `step()` |
 | `combobox` | `clearAll` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` · `unrestrictedLabel` |
 | `command` | `dialogLabel` · `dialogTitle` · `listLabel` |
-| `data-table` | `announcementSeparator` · `announceNone` · `announceOthersCleared` · `announceRemaining()` · `announceRemoved()` · `announceSorted()` · `announceSummary()` · `announceSummaryEntry()` · `ascending` · `autoFitColumnWidth` · `cancelSort` · `collapseRow` · `columnMenu()` · `columnResizeHandle()` · `descending` · `editCell()` · `emptyState` · `expandRow` · `filterByColumn` · `hideColumn` · `moveRowAtFirst` · `moveRowAtLast` · `moveRowCancel` · `moveRowDialogTitle()` · `moveRowDown` · `moveRowNoParent` · `moveRowNotAllowed` · `moveRowNoTarget` · `moveRowParentDescription()` · `moveRowParentLabel` · `moveRowPositionBefore()` · `moveRowPositionLabel` · `moveRowPositionLast` · `moveRowSorted` · `moveRowSubmit` · `moveRowTo` · `moveRowUnnamed()` · `moveRowUp` · `priorityDescription()` · `rowDragDisabledReason` · `rowDragDisabledTooltip` · `rowDragHandle` · `rowDragHandleDisabled` · `rowMoreActions` · `scrollRegion` · `selectAllVisibleRows` · `selectRow` · `sortAscending` · `sortDescending` · `toggleCell` |
+| `data-table` | `announcementSeparator` · `announceNone` · `announceOthersCleared` · `announceRemaining()` · `announceRemoved()` · `announceSorted()` · `announceSummary()` · `announceSummaryEntry()` · `ascending` · `autoFitColumnWidth` · `cancelSort` · `cellErrorCount()` · `collapseRow` · `columnMenu()` · `columnResizeHandle()` · `descending` · `editCell()` · `emptyState` · `expandRow` · `filterByColumn` · `hideColumn` · `moveRowAtFirst` · `moveRowAtLast` · `moveRowCancel` · `moveRowDialogTitle()` · `moveRowDown` · `moveRowNoParent` · `moveRowNotAllowed` · `moveRowNoTarget` · `moveRowParentDescription()` · `moveRowParentLabel` · `moveRowPositionBefore()` · `moveRowPositionLabel` · `moveRowPositionLast` · `moveRowSorted` · `moveRowSubmit` · `moveRowTo` · `moveRowUnnamed()` · `moveRowUp` · `priorityDescription()` · `rowDragDisabledReason` · `rowDragDisabledTooltip` · `rowDragHandle` · `rowDragHandleDisabled` · `rowMoreActions` · `scrollRegion` · `selectAllVisibleRows` · `selectRow` · `sortAscending` · `sortDescending` · `toggleCell` |
 | `data-table-column-visibility-panel` | `dragToReorder` · `hideAll` · `hideAllDone` · `hideColumn` · `resetToDefault` · `resetToDefaultDone` · `searchAriaLabel` · `searchPlaceholder` · `showAll` · `showAllDone` · `showColumn` · `title` |
 | `data-table-filter-panel` | `addFilter` · `addGroup` · `addNestedFilter` · `and` · `clearAll` · `clearAllDone` · `close` · `conjunctionAriaLabel` · `deleteCondition` · `fieldAriaLabel` · `fieldPlaceholder` · `filterValueAriaLabel()` · `multiSelectEmptyText` · `multiSelectPlaceholder` · `numberPlaceholder` · `operatorAriaLabel` · `operatorContains` · `operatorDateIs` · `operatorDoesNotContain` · `operatorEndsWith` · `operatorEquals` · `operatorGt` · `operatorGte` · `operatorHasAllOf` · `operatorHasAnyOf` · `operatorHasNoneOf` · `operatorIs` · `operatorIsAfter` · `operatorIsAssigned` · `operatorIsBefore` · `operatorIsBetween` · `operatorIsFalse` · `operatorIsNot` · `operatorIsNotAssigned` · `operatorIsNotSet` · `operatorIsOnOrAfter` · `operatorIsOnOrBefore` · `operatorIsRelative` · `operatorIsSet` · `operatorIsTrue` · `operatorLt` · `operatorLte` · `operatorNotEquals` · `operatorPlaceholder` · `operatorStartsWith` · `operatorTextIs` · `operatorTextIsNot` · `or` · `peopleEmptyText` · `peoplePlaceholder` · `peopleSearchAriaLabel` · `peopleSearchPlaceholder` · `relativeDateGroupCurrent` · `relativeDateGroupFuture` · `relativeDateGroupPast` · `relativeDateLastMonth` · `relativeDateLastWeek` · `relativeDateNext30Days` · `relativeDateNext7Days` · `relativeDateNextMonth` · `relativeDateNextWeek` · `relativeDatePast30Days` · `relativeDatePast7Days` · `relativeDatePlaceholder` · `relativeDateThisMonth` · `relativeDateThisWeek` · `relativeDateToday` · `relativeDateTomorrow` · `relativeDateYesterday` · `removeEmptyGroup` · `resetToDefault` · `resetToDefaultDone` · `singleSelectPlaceholder` · `title` · `valuePlaceholder` · `where` |
 | `data-table-sort-manager` | `addSort` · `ascending` · `clearAll` · `clearAllDone` · `close` · `deleteCondition` · `descending` · `directionAriaLabel` · `dragToReorder` · `fieldAriaLabel` · `resetToDefault` · `resetToDefaultDone` · `title` |
 | `date-grid` | `monthDropdown` · `next` · `previous` · `selectedSuffix` · `todayPrefix` · `weekNumber()` · `weekNumberHeader` · `yearDropdown` |
-| `date-picker` | `clear` · `clearRange` · `close` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` |
+| `date-picker` | `clear` · `clearRange` · `confirm` · `now` · `nowDisabledReason` · `panelLabel` · `rangeEndDateTimePlaceholder` · `rangeEndPlaceholder` · `rangeEndpointValue()` · `rangePanelLabel` · `rangeStartDateTimePlaceholder` · `rangeStartPlaceholder` · `today` |
 | `dialog` | `back` · `close` · `closePane` |
 | `drag-announcements` | `canceled()` · `instructions` · `kindColumn` · `kindItem` · `kindRow` · `kindSort` · `kindTab` · `moved()` · `movedOver()` · `movedToParent()` · `notOverTarget` · `pickedUp()` · `pickedUpPointer()` · `pointerInstructions` · `tabListInstructions` · `unchanged` |
 | `field` | `characterCount()` · `characterCountOverLimit()` · `characterCountWithMax()` · `overLimitError()` |
 | `file-item` | `actionAriaLabel()` · `download()` · `retry()` · `uploadProgress()` |
 | `file-upload` | `buttonLabel` · `descriptionMultiple` · `descriptionSingle` · `fileListLabel` · `loadingTitle` · `removeAriaLabel()` · `title` |
-| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
+| `file-viewer` | `close` · `descriptionLabel` · `descriptionPlaceholderEdit` · `descriptionPlaceholderReadOnly` · `detailPanel` · `detailPanelClose` · `detailsHeading` · `dialogTitle()` · `download` · `extensionFallback` · `fileInfoHeading` · `fileNameLabel` · `fileSizeLabel` · `fileTypeLabel` · `filmstripLabel` · `fitPage` · `fitWidth` · `imageLoadFailed` · `imageLoadFailedNoDownload` · `infoToggleCollapse` · `infoToggleExpand` · `nextFile` · `previewUnavailable()` · `previewUnavailableNoDownload()` · `previousFile` · `scrollLeft` · `scrollRight` · `zoomIn` · `zoomInput` · `zoomMenu` · `zoomOut` |
 | `inline-edit` | `edit()` |
 | `link-input` | `clear` · `editLink` · `errorText` · `opensInNewTab` |
 | `notice` | `dismissAriaLabel` |
 | `pagination` | `label` · `next` · `pageSize` · `pageSizeOption()` · `previous` · `range()` |
 | `people-picker` | `emptyText` · `placeholder` · `remove()` · `searchAriaLabel` · `searchPlaceholder` |
 | `popover` | `close` |
-| `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
+| `profile-card` | `audioCall` · `chat` · `employeeNumber` · `id` · `statusAway` · `statusBusy` · `statusDoNotDisturb` · `statusMessage` · `statusOffline` · `statusOnline` · `viewMore` |
 | `rating` | `valueText()` |
 | `select` | `clear` · `placeholder` · `searchAriaLabel` · `searchPlaceholder` |
-| `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadingText` · `removalAnnouncement()` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
+| `select-menu` | `ariaLabel` · `createLabel()` · `deselectAllLabel` · `emptyText` · `listboxLabel` · `loadErrorText` · `loadingText` · `removalAnnouncement()` · `retryLabel` · `searchAriaLabel` · `searchHintText` · `searchPlaceholder` · `selectAllLabel` · `suggestionsLabel` · `unrestrictedLabel` |
 | `sheet` | `close` |
 | `sidebar` | `overlayTitle` · `resizeHandle` · `toggleAriaLabel` · `trigger` |
+| `slider` | `maximum` · `minimum` · `thumb()` |
+| `sortable-list` | `locked` |
+| `split-button` | `more` |
 | `steps` | `statusCompleted` · `statusCurrent` · `statusError` · `statusReachable` · `statusUpcoming` · `stepPosition()` |
 | `tabs` | `overflowMenu()` · `scrollLeft` · `scrollRight` |
 | `tag` | `remove()` |
-| `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `panelLabel` · `period` · `second` |
+| `time-picker` | `clear` · `confirm` · `hour` · `minute` · `now` · `nowDisabledReason` · `panelLabel` · `period` · `second` |
 | `toast` | `announcementSeparator` · `containerAriaLabel` |
+| `toolbar` | `more` |
 | `tree-view` | `blocked()` · `collapse` · `expand` · `instructions` · `moreActions` · `moved()` · `movedInside()` · `movedOut()` · `moveDown` · `moveInside` · `moveOut` · `moveUp` · `stepProxyCompleted` · `stepProxyError` |
 
 <!-- i18n-label-catalog:end -->

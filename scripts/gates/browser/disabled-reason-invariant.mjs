@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#A11y 預設 「停在有原因的停用項上時不選、值不變」
 /**
- * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**」 sha:33f741548a79
- * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「有原因的停用項:**鍵盤停得到、不能執行**」 sha:488876feec6b
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」 sha:74fd53a2a0c7
- * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#檢視先開一種 「停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因」 sha:87fc1d06f57c
- * @implements-reviewed 2026-12-11: 「檢視先開一種」這版(BL-435)只改起始檢視:「有月而且月沒停用 → 月,否則第一個沒停用的」(原本一律第一個沒停用的)。引的那句(停用項照畫、不能切過去、方向鍵停得到、Tooltip、讀屏)一字未動;本檔量的「即將推出」範例是日、週停用、月可用,新舊規則都開月,判定不用改
+ * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#disabled 「有原因的停用項:**方向鍵停得到、Enter / 空白 / 點擊不切換、值不變**;**滑過與聚焦出 Tooltip 說原因**」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「有原因的停用項:**鍵盤停得到、不能執行**」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「↑ / ↓ / Home / End 停得到、Enter 不選;游標停到(鍵盤)立即、滑過照 Tooltip 延遲,原因出在選項右側、不蓋其他選項」
+ * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#檢視先開一種 「停用的項目照畫在檢視切換裡、不能切過去;有原因的方向鍵停得到、滑過與聚焦出 Tooltip(上方)、讀屏念得到原因」
+ * @implements packages/design-system/src/components/Button/button.spec.md#狀態疊加(開啟中 / pressed / aria-disabled) 「差別在 Tab 停得到、聚焦也出 Tooltip、讀屏念原因」
  * @gate-contract
  *   保證: 「停用、但說明原因」的項目(`disabled` + `disabledReason`)在真瀏覽器裡照規格運作 —— SegmentedControl(BL-096,
  *         segmented-control.spec.md「狀態 › disabled」)、Calendar 檢視切換的停用項(calendar-parts.spec.md「檢視先開一種」)、
@@ -28,7 +29,7 @@
  * Run: `node scripts/gates/browser/disabled-reason-invariant.mjs [--selftest]`(讀 `<cwd>/storybook-static`)
  */
 import { join } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, waitForFocusStable, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const STATIC = join(process.cwd(), 'storybook-static')
@@ -276,10 +277,10 @@ async function runOnce(page, mutant) {
     const menuIsOpen = () => page.evaluate(() => !!document.querySelector('[role="menu"][data-state="open"]'))
     await page.keyboard.press('Escape')
     const tipClosed = await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 1000 }).then(() => true, () => false)
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('MENU-E 第一下 Esc 只收提示、選單照開', tipClosed && await menuIsOpen())
     await page.keyboard.press('Enter')
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     const menuAfter = await page.evaluate(() => {
       const el = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find((x) => (x.textContent ?? '').includes('自動翻譯訊息'))
       return { checked: el?.getAttribute('aria-checked') ?? null, menuOpen: !!document.querySelector('[role="menu"][data-state="open"]') }
@@ -334,7 +335,7 @@ async function runOnce(page, mutant) {
     await page.keyboard.press(' ')
     // 點擊是刺激不是被量的東西:對照組把它改回原生 disabled 時 Playwright 點不到,點不到 = handler 本來就不會被呼叫,不讓它中斷整趟
     await page.locator('button[aria-label="讚"]').click({ force: true, timeout: 2000 }).catch(() => {})
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('BTN-V Enter / 空白 / 點擊不呼叫 handler(沒跳 Toast)', !(await bodyHas('已送出評分')))
     // CHIP:從下一顆附件 Shift+Tab 回到它
     await page.locator('button[aria-label="附件:客戶名單.csv"]').focus()
@@ -344,7 +345,7 @@ async function runOnce(page, mutant) {
     check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件:Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
     await page.keyboard.press('Enter')
     await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
-    await page.waitForTimeout(300)
+    await untilSettled(page)
     check('CHIP-V Enter / 點擊不呼叫 handler(沒跳「開啟」Toast)', !(await bodyHas('開啟「Q3-營收報表.xlsx」')))
     // H:滑鼠滑過倒讚 → 出原因(先移到別處收掉前一顆的提示)
     await page.mouse.move(0, 0)
@@ -374,11 +375,12 @@ try {
   try {
     // 沙箱參數(--single-process)下一個 browser 只能開一個 context:整支只開一頁,每一趟換 story 時導覽(注入的樣式 / 監聽隨導覽清掉)
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    await installPendingTimerLedger(page, { currentDocument: true })
     const base = await runOnce(page, null)
     for (const r of base) console.log(`${r.ok ? '✓' : '✗'} ${r.id}${r.detail ? ` | ${r.detail}` : ''}`)
     fail = base.filter((r) => !r.ok).length
     if (SELFTEST) {
-      if (fail) console.log(`\n✗ selftest 前提:現行原始碼本身就有 ${fail} 格紅,對照組沒有意義`)
+      if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
       else {
         for (const mutant of MUTANTS) {
           const res = await runOnce(page, mutant)

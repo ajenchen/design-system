@@ -1,7 +1,7 @@
 /**
  * @internal AppShell 的並存零件(2026-11-28;`useAppShell().coexistence` 的實作,只給 `app-shell.tsx` 用,不進 index —— 型別由 app-shell.tsx 轉出)。
  * 有網址、要與 AI agent 並存的 Dialog / FileViewer 拿 `coexistence` 的三個值傳給同名參數;規則住 `./app-shell.spec.md`「Dialog / Sheet / Popover 互動」
- * 並存 modal(遮罩範圍 = 整個宿主,既有規格推得;置中範圍【AI 推導】,上線前先給 user 看預覽)與 `../Dialog/dialog.spec.md`「並存」。
+ * 並存 modal(遮罩範圍 = 整個宿主,既有規格推得;置中範圍 = 並存定位框【AI 推導】)與 `../Dialog/dialog.spec.md`「並存」。
  * 由來:下游 Tasks 的任務詳情對話框要同時用 AI agent,AppShell 接 AI agent(2026-10-14)時沒有公開並存的定位框與常駐節點,
  * 產品端只能自己量並排面板寬、自己包一層殼(下游回報 2026-11-28)。
  *

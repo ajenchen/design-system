@@ -1,17 +1,18 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
-import { FileViewer, type FileInfo } from './file-viewer'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { FileViewer, registerFileRenderer, type FileInfo, type FileRendererProps } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 // 設計稿按鈕用 PenTool:lucide-react 1.x 移除了所有品牌圖示(BL-195 升 1.x,原本用的品牌圖示已不存在)
 import { Paperclip, Camera, PenTool } from 'lucide-react'
 
 /**
- * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 郵件附件 / 活動相集)。
+ * FileViewer 展示——真實業務場景(工單附件 / 文件配圖 / 設計稿審閱 / 不支援的檔案)。
  * 設計規則詳見 `file-viewer.spec.md`。
  *
  * 展示情境都用 picsum.photos 真實圖片 + 真實業務文案,避免 placeholder 與
@@ -23,7 +24,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'centered',
-    docs: { description: { component: '集中預覽圖片與文件，並提供切換、資訊面板和受能力控制的工具列。使用者需要在不離開當前工作流的情況下檢視一個或一組檔案時使用。' } },
+    docs: { description: { component: '需要全螢幕檢視或放大細節時，用 FileViewer。只要在頁面上列出附件時，用 FileItem。範例中照片的下載以通知模擬。' } },
   },
 }
 export default meta
@@ -33,8 +34,279 @@ type Story = StoryObj
 const img = (seed: string, w = 1200, h = 800) =>
   `https://picsum.photos/seed/${seed}/${w}/${h}`
 
-// ── Story 1:工單附件檢視(screenshot pack + 說明欄)─────────────────────────
+// 照片在別的網域 → 必須自己接 onDownload(file-viewer.spec.md「右 Action」);預設做法只會另開分頁。範例沒有真的檔案可存,跳通知代替(同 FileItem 範例)。
+const startDownload = (file: FileInfo) => { toast({ title: `已開始下載 ${file.name}` }) }
 
+// ── Story 1:工單附件檢視(商品頁圖片、規格文件與說明欄)─────────────────────────
+
+// 規格表第一頁的縮圖(產品裡由後端產生):標題、機身圖、規格
+const specSheetPage = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><path fill="#fff" d="M0 0h120v120H0z"/><path fill="#333" d="M14 14h56v8H14z"/><path fill="#9bd" d="M14 30h92v36H14z"/><path fill="#bbb" d="M14 74h92v4H14zm0 10h92v4H14zm0 10h92v4H14zm0 10h56v4H14z"/></svg>')}`
+
+const ticketAttachments: FileInfo[] = [
+  { id: 'jira-1', url: img('demo-1977'), name: '筆電使用情境.jpg', mimeType: 'image/jpeg', size: 412_800, description: '封面改用這張，保留雙手與鍵盤。' },
+  { id: 'jira-2', url: img('demo-693'), name: '桌面俯視.jpg', mimeType: 'image/jpeg', size: 296_400, description: '第二張配圖可裁掉右側空白。' },
+  { id: 'jira-3', url: img('demo-129'), name: '機身側面.jpg', mimeType: 'image/jpeg', size: 524_000, description: '商品頁的厚度說明旁使用這張。' },
+  { id: 'jira-4', url: 'about:blank', name: '筆電規格表.pdf', mimeType: 'application/pdf', thumbnailSrc: specSheetPage, size: 1_240_000, description: '尺寸與重量以這份為準。' },
+  { id: 'jira-5', url: 'about:blank', name: '保固條款.pdf', mimeType: 'application/pdf', size: 186_000, description: '連結放在商品頁最下方。' },
+].map(file => ({ ...file, metadata: { 回報人: '黃欣怡', 工單: 'WEB-4821' } }))
+
+export const JiraAttachments: Story = {
+  name: '核對工單附件與回報人',
+  parameters: {
+    docs: { description: { story: '打開工單附件，按 I 核對回報人與附件用途。修改說明後移開焦點，再切回同一個附件確認結果。規格表給了 `thumbnailSrc`，底部縮圖就是它的第一頁。保固條款沒給，顯示圖示和副檔名。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+    const [index, setIndex] = React.useState(0)
+    const [files, setFiles] = React.useState(ticketAttachments)
+
+    const handleDescriptionChange = (fileId: string, description: string) => {
+      setFiles((prev) =>
+        prev.map((f) => (f.id === fileId ? { ...f, description } : f)),
+      )
+    }
+
+    return (
+      <>
+        <Toaster />
+        <Button
+          variant="tertiary"
+          startIcon={Paperclip}
+          onClick={() => {
+            setIndex(0)
+            setOpen(true)
+          }}
+        >
+          檢視商品頁工單的 5 個附件
+        </Button>
+        <FileViewer
+          files={files}
+          open={open}
+          onOpenChange={setOpen}
+          onDownload={startDownload}
+          index={index}
+          onIndexChange={setIndex}
+          onDescriptionChange={handleDescriptionChange}
+          showFilmstrip
+        />
+      </>
+    )
+  },
+}
+
+// ── Story 2:文件頁面內多張配圖預覽 ──────────────────────────────────────
+
+const notionInlinePics: FileInfo[] = [
+  { id: 'notion-1', url: img('demo-1100', 1600, 900), name: '秋日林道.jpg', mimeType: 'image/jpeg', size: 892_000, description: '第一章開頭，放在標題下方。' },
+  { id: 'notion-2', url: img('demo-1764', 1600, 900), name: '雪地極光.jpg', mimeType: 'image/jpeg', size: 532_000, description: '第二章的跨頁圖，左側留給內文。' },
+  { id: 'notion-3', url: img('demo-114', 1600, 900), name: '里斯本電車.jpg', mimeType: 'image/jpeg', size: 744_000, description: '第三章附圖，圖說寫拍攝地點。' },
+]
+
+export const NotionGallery: Story = {
+  name: '從清單開啟指定配圖',
+  parameters: {
+    docs: { description: { story: '從清單點選第二張配圖，檢視器就從第二張開始。點縮圖可以直接跳到另一張。按 I 可以選取、複製說明，但不能修改。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+    const [index, setIndex] = React.useState(0)
+
+    return (
+      <>
+        <Toaster />
+        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md「List wrapper canonical(多 item 間距)」 Rich + surface=form 那一列 gap-2) */}
+        <div className="flex flex-col gap-2 w-full max-w-md">
+          {notionInlinePics.map((f, i) => (
+            <FileItem
+              key={f.id}
+              mode="rich"
+              name={f.name}
+              description={`${((f.size ?? 0) / 1024).toFixed(1)} KB`}
+              thumbnailSrc={f.url}
+              onClick={() => {
+                setIndex(i)
+                setOpen(true)
+              }}
+            />
+          ))}
+        </div>
+        <FileViewer
+          files={notionInlinePics}
+          open={open}
+          onOpenChange={setOpen}
+          onDownload={startDownload}
+          index={index}
+          onIndexChange={setIndex}
+          readOnly
+          showFilmstrip
+        />
+      </>
+    )
+  },
+}
+
+// ── Story 3:設計稿 gallery(design review 單檔 zoom focus)───────────────
+
+const figmaDesignFile: FileInfo[] = [
+  {
+    id: 'figma-1',
+    url: img('demo-1262', 1920, 1200),
+    name: '夏季旅行專刊封面.jpg',
+    mimeType: 'image/jpeg',
+    size: 2_840_000,
+    description: '檢查原圖邊緣的樹葉是否清楚，確認封面裁切位置。',
+    metadata: {
+      '設計師': 'Claire Wu',
+      '版本': 'v2.0-final',
+      '最後更新': '2026-04-17',
+    },
+  },
+]
+
+export const FigmaDesignReview: Story = {
+  name: '放大單張封面',
+  parameters: {
+    docs: { description: { story: '用加號放大封面，按 0 查看原始大小，按 F 回到整張圖片都看得見的比例。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+
+    return (
+      <>
+        <Toaster />
+        <Button variant="tertiary" startIcon={PenTool} onClick={() => setOpen(true)}>
+          檢視夏季專刊封面
+        </Button>
+        <FileViewer
+          files={figmaDesignFile}
+          open={open}
+          onOpenChange={setOpen}
+          onDownload={startDownload}
+          readOnly
+        />
+      </>
+    )
+  },
+}
+
+// ── Story 4:郵件多附件預覽(filmstrip + download 為主)────────────────────
+
+const gmailAttachments: FileInfo[] = [
+  { id: 'gmail-1', url: img('demo-2522'), name: '筆電右前方.jpg', mimeType: 'image/jpeg', size: 423_000, description: '請採用這張作為型錄主圖。' },
+  { id: 'gmail-2', url: img('demo-1959'), name: '筆電左前方.jpg', mimeType: 'image/jpeg', size: 312_000, description: '備選角度，供封面排版時參考。' },
+]
+
+// 量測依據:scripts/data/visual-assertions.json 的截圖;讀者看的在「從清單開啟指定配圖」和設計原則「使用指引」。
+export const GmailAttachmentPreview: Story = {
+  name: '逐張查看唯讀附件',
+  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '寄件人提供唯讀附件，不顯示縮圖時仍可用方向鍵換檔。按 I 後可以選取、複製說明，無法修改。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+
+    return (
+      <>
+        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;之前是 primary,同頁其他觸發鈕都是 tertiary) */}
+        <Button variant="tertiary" startIcon={Paperclip} onClick={() => setOpen(true)}>
+          預覽來信的 2 張樣片
+        </Button>
+        <FileViewer
+          files={gmailAttachments}
+          open={open}
+          onOpenChange={setOpen}
+          readOnly
+        />
+      </>
+    )
+  },
+}
+
+// ── Story 5:活動相片集─────────────────────
+
+const eventPhotos: FileInfo[] = Array.from({ length: 6 }, (_, i) => ({
+  id: `event-${i}`,
+  url: img(['demo-197', 'demo-1977', 'demo-1100', 'demo-114', 'demo-1764', 'demo-1262'][i], 1600, 1067),
+  name: `event-photo-${String(i + 1).padStart(2, '0')}.jpg`,
+  mimeType: 'image/jpeg',
+  size: 1_200_000 + i * 80_000,
+}))
+
+// 量測依據:scripts/gates/browser 的 overflow-reveal-selected、board-scroll-edge、focus-indicator 量縮圖列;讀者看的在「核對工單附件與回報人」。
+export const EventPhotosCollection: Story = {
+  name: '活動相集 — 縮圖膠卷展開',
+  tags: ['test-only'],
+  parameters: {
+    docs: { description: { story: '用縮圖挑一張攝影展入選作品，按 I 補上說明。離開欄位後，這次修改會保留到頁面重新整理。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+    const [index, setIndex] = React.useState(0)
+    const [files, setFiles] = React.useState(eventPhotos)
+
+    return (
+      <>
+        <Button
+          variant="tertiary"
+          startIcon={Camera}
+          onClick={() => {
+            setIndex(0)
+            setOpen(true)
+          }}
+        >
+          檢視活動相集
+        </Button>
+        <FileViewer
+          files={files}
+          open={open}
+          onOpenChange={setOpen}
+          index={index}
+          onIndexChange={setIndex}
+          onDescriptionChange={(id, desc) =>
+            setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, description: desc } : f)))
+          }
+          showFilmstrip
+        />
+      </>
+    )
+  },
+}
+
+// ── Story 6:Fallback — 未知檔案類型 ──────────────────────────────────────
+
+const unknownFile: FileInfo[] = [
+  {
+    id: 'unknown-1',
+    // 空的 ZIP 封存檔，讓下載範例可以在本地使用。
+    url: 'data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==',
+    name: 'project-backup-2026-04.zip',
+    mimeType: 'application/zip',
+    size: 22,
+    description: '下載範例為空的 ZIP 封存檔。',
+  },
+]
+
+export const FallbackUnknownType: Story = {
+  name: '後備顯示 — 不支援的檔案類型',
+  parameters: {
+    docs: { description: { story: 'ZIP 沒有可用的預覽時會顯示檔名和下載提示，工具列也會隱藏縮放。可下載空白 ZIP 試用。' } },
+  },
+  render: () => {
+    const [open, setOpen] = React.useState(false)
+
+    return (
+      <>
+        <Button variant="tertiary" startIcon={Paperclip} onClick={() => setOpen(true)}>
+          project-backup-2026-04.zip
+        </Button>
+        <FileViewer files={unknownFile} open={open} onOpenChange={setOpen} readOnly />
+      </>
+    )
+  },
+}
+
+// 下列測試保留原本的工單附件、初始檔名與圖片尺寸。
 const jiraScreenshots: FileInfo[] = [
   {
     id: 'jira-1',
@@ -78,316 +350,6 @@ const jiraScreenshots: FileInfo[] = [
     },
   },
 ]
-
-// 每則的情境說明放 docs、用人話寫;畫布上只留產品裡真的會出現的入口(之前每則都是示範鈕 + 灰色「情境:…」便條)
-export const JiraAttachments: Story = {
-  name: 'Jira — 附件多圖檢視',
-  parameters: {
-    docs: { description: { story: 'PM 在 Jira 的 bug 單裡點開 QA 上傳的附件,逐張看截圖、讀回報人寫的說明。左右鍵切換檔案,按 I 開關說明欄;說明欄可以直接改,離開輸入框就存起來。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    const [index, setIndex] = React.useState(0)
-    const [files, setFiles] = React.useState(jiraScreenshots)
-
-    const handleDescriptionChange = (fileId: string, description: string) => {
-      setFiles((prev) =>
-        prev.map((f) => (f.id === fileId ? { ...f, description } : f)),
-      )
-    }
-
-    return (
-      <>
-        <Button
-          variant="tertiary"
-          startIcon={Paperclip}
-          onClick={() => {
-            setIndex(0)
-            setOpen(true)
-          }}
-        >
-          login-error-step-3.png 等 3 個附件
-        </Button>
-        <FileViewer
-          files={files}
-          open={open}
-          onOpenChange={setOpen}
-          index={index}
-          onIndexChange={setIndex}
-          onDescriptionChange={handleDescriptionChange}
-          showFilmstrip
-        />
-      </>
-    )
-  },
-}
-
-// ── Story 2:文件頁面內多張配圖預覽 ──────────────────────────────────────
-
-const notionInlinePics: FileInfo[] = [
-  {
-    id: 'notion-1',
-    url: img('notion-hero', 1600, 900),
-    name: 'q1-kickoff-hero.jpg',
-    mimeType: 'image/jpeg',
-    size: 892_000,
-    description: '2026 Q1 kick-off 發布會主視覺稿 v3 — 已經 Marketing review 過。',
-  },
-  {
-    id: 'notion-2',
-    url: img('notion-agenda', 1600, 900),
-    name: 'q1-kickoff-agenda.jpg',
-    mimeType: 'image/jpeg',
-    size: 532_000,
-    description: '活動流程圖 — 10:00 報到 / 10:30 Keynote / 12:00 產品 demo / 14:00 圓桌。',
-  },
-  {
-    id: 'notion-3',
-    url: img('notion-venue', 1600, 900),
-    name: 'venue-photo.jpg',
-    mimeType: 'image/jpeg',
-    size: 744_000,
-    description: '場地確認 — 台北南港展覽館二樓,容納 500 人。',
-  },
-  {
-    id: 'notion-4',
-    url: img('notion-signage', 1600, 900),
-    name: 'signage-preview.jpg',
-    mimeType: 'image/jpeg',
-    size: 612_000,
-    description: '門口指引牌設計稿,需要 4/25 前交印刷廠。',
-  },
-]
-
-export const NotionGallery: Story = {
-  name: 'Notion — 頁內配圖',
-  parameters: {
-    docs: { description: { story: 'Notion 頁面裡插了幾張配圖,點任一張就用檢視器打開,可以用底下的縮圖列或左右鍵切換。說明由文件作者寫,這裡只能看、不能改。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    const [index, setIndex] = React.useState(0)
-
-    // 入口用 FileItem 清單(縮圖 + 檔名 + 大小,點列用 FileViewer 開,file-item.spec.md「Row-click」),
-    // 不再手拼縮圖格(user 2026-10-21 09:25 對這一題回覆照建議 = 不定新長相,用既有元件當入口;之前是原生 button 元素包 img + 自訂 4:3 比例 / 圓角 / 框)
-    return (
-      <>
-        {/* @layout-space-magic-ok: rich FileItem 清單列距 8px(file-item.spec.md:270 多 item 間距表 Rich + surface=form 那一列 gap-2) */}
-        <div className="flex flex-col gap-2 w-full max-w-md">
-          {notionInlinePics.map((f, i) => (
-            <FileItem
-              key={f.id}
-              mode="rich"
-              name={f.name}
-              description={`${Math.round((f.size ?? 0) / 1000)} KB`}
-              thumbnailSrc={f.url}
-              onClick={() => {
-                setIndex(i)
-                setOpen(true)
-              }}
-            />
-          ))}
-        </div>
-        <FileViewer
-          files={notionInlinePics}
-          open={open}
-          onOpenChange={setOpen}
-          index={index}
-          onIndexChange={setIndex}
-          readOnly
-          showFilmstrip
-        />
-      </>
-    )
-  },
-}
-
-// ── Story 3:設計稿 gallery(design review 單檔 zoom focus)───────────────
-
-const figmaDesignFile: FileInfo[] = [
-  {
-    id: 'figma-1',
-    url: img('figma-dashboard', 1920, 1200),
-    name: 'Dashboard-v2-final.png',
-    mimeType: 'image/png',
-    size: 2_840_000,
-    description:
-      '營運儀表板 v2 最終設計稿 — 凍結欄與列操作已定案,可 zoom 檢視 spacing 與色彩細節。',
-    metadata: {
-      '設計師': 'Claire Wu',
-      'Figma link': 'figma.com/file/xyz/Dashboard',
-      '版本': 'v2.0-final',
-      '最後更新': '2026-04-17',
-    },
-  },
-]
-
-export const FigmaDesignReview: Story = {
-  name: 'Figma — 單檔縮放聚焦',
-  parameters: {
-    docs: { description: { story: '設計審查時,工程師要放大看設計稿的間距、顏色與字。用滾輪或 + / − 縮放、拖曳移動畫面;按 `0` 回到 100%,按 `F` 符合頁面。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-
-    return (
-      <>
-        <Button variant="tertiary" startIcon={PenTool} onClick={() => setOpen(true)}>
-          開啟 Dashboard v2 設計稿
-        </Button>
-        <FileViewer
-          files={figmaDesignFile}
-          open={open}
-          onOpenChange={setOpen}
-          readOnly
-        />
-      </>
-    )
-  },
-}
-
-// ── Story 4:郵件多附件預覽(filmstrip + download 為主)────────────────────
-
-const gmailAttachments: FileInfo[] = [
-  {
-    id: 'gmail-1',
-    url: img('gmail-invoice', 1200, 1600),
-    name: 'invoice-2026-04.png',
-    mimeType: 'image/png',
-    size: 423_000,
-    description: '本月雲端服務請款單 — AWS + Vercel + Supabase。',
-  },
-  {
-    id: 'gmail-2',
-    url: img('gmail-receipt', 1200, 1600),
-    name: 'receipt-office-supplies.jpg',
-    mimeType: 'image/jpeg',
-    size: 312_000,
-    description: '辦公用品採購收據 — 申請報帳用。',
-  },
-  {
-    id: 'gmail-3',
-    url: img('gmail-ticket', 1200, 1600),
-    name: 'ticket-confirmation.png',
-    mimeType: 'image/png',
-    size: 198_000,
-    description: 'Google Cloud Next 2026 票券確認信 — 5/12-5/14 拉斯維加斯。',
-  },
-]
-
-export const GmailAttachmentPreview: Story = {
-  name: 'Gmail — 多附件預覽',
-  parameters: {
-    docs: { description: { story: '收到一封帶多個附件的信,先快速預覽哪些需要下載存檔。寄件人寫的說明不能改,底下縮圖列列出全部附件方便切換。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-
-    return (
-      <>
-        {/* 單獨的觸發鈕一律 tertiary(story-rules.md「單獨的觸發鈕 / 取消 / 一般輔助動作一律 tertiary」;之前是 primary,同頁其他觸發鈕都是 tertiary) */}
-        <Button variant="tertiary" startIcon={Paperclip} onClick={() => setOpen(true)}>
-          預覽 3 個附件
-        </Button>
-        <FileViewer
-          files={gmailAttachments}
-          open={open}
-          onOpenChange={setOpen}
-          readOnly
-          showFilmstrip
-        />
-      </>
-    )
-  },
-}
-
-// ── Story 5:活動相片集(filmstrip off 單張 focus 模式)─────────────────────
-
-const eventPhotos: FileInfo[] = Array.from({ length: 6 }, (_, i) => ({
-  id: `event-${i}`,
-  url: img(`event-day-${i}`, 1600, 1067),
-  name: `event-photo-${String(i + 1).padStart(2, '0')}.jpg`,
-  mimeType: 'image/jpeg',
-  size: 1_200_000 + i * 80_000,
-  description: [
-    '主舞台 keynote 開場 — CEO 講述 2026 公司願景。',
-    '產品 demo 區 — 實機操作 AI 助理新功能。',
-    '茶歇時間 — 合作夥伴交流。',
-    '圓桌討論 — 未來協作工具的三個關鍵轉變。',
-    '講者合影 — 感謝 12 位分享嘉賓。',
-    '活動尾聲 — 全體與會者大合照。',
-  ][i],
-}))
-
-export const EventPhotosCollection: Story = {
-  name: '活動相集 — 縮圖膠卷展開',
-  parameters: {
-    docs: { description: { story: '行銷團隊上傳了活動當天的 6 張照片,PM 逐張檢視並補上說明(說明可以編輯)。底下的縮圖列放不下時可以左右捲動。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-    const [index, setIndex] = React.useState(0)
-    const [files, setFiles] = React.useState(eventPhotos)
-
-    return (
-      <>
-        <Button
-          variant="tertiary"
-          startIcon={Camera}
-          onClick={() => {
-            setIndex(0)
-            setOpen(true)
-          }}
-        >
-          檢視活動相集
-        </Button>
-        <FileViewer
-          files={files}
-          open={open}
-          onOpenChange={setOpen}
-          index={index}
-          onIndexChange={setIndex}
-          onDescriptionChange={(id, desc) =>
-            setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, description: desc } : f)))
-          }
-          showFilmstrip
-        />
-      </>
-    )
-  },
-}
-
-// ── Story 6:Fallback — 未知檔案類型 ──────────────────────────────────────
-
-const unknownFile: FileInfo[] = [
-  {
-    id: 'unknown-1',
-    url: '/fake-archive.zip',
-    name: 'project-backup-2026-04.zip',
-    mimeType: 'application/zip',
-    size: 48_200_000,
-    description: '專案完整備份 — 含 source code / assets / db dump,僅供下載。',
-  },
-]
-
-export const FallbackUnknownType: Story = {
-  name: '後備顯示 — 不支援的檔案類型',
-  parameters: {
-    docs: { description: { story: 'zip 這類無法在瀏覽器預覽的檔案,檢視器改顯示檔名與「請下載後檢視」的提示,工具列也不出現縮放按鈕。' } },
-  },
-  render: () => {
-    const [open, setOpen] = React.useState(false)
-
-    return (
-      <>
-        <Button variant="tertiary" startIcon={Paperclip} onClick={() => setOpen(true)}>
-          project-backup-2026-04.zip
-        </Button>
-        <FileViewer files={unknownFile} open={open} onOpenChange={setOpen} />
-      </>
-    )
-  },
-}
 
 // OpenSnapshot — visual-audit 專用 story(test-only;用 // 註解,不進 docs 說明)。
 // 初始 `open={true}` 讓 FileViewer render 時已打開,Playwright 截圖抓完整
@@ -470,5 +432,134 @@ export const CoexistenceContract: Story = {
         </SimulatedBrowser>
       </div>
     )
+  },
+}
+
+// 使用者選的縮放比例不因開資訊面板而變(file-viewer.spec.md「Resize 時的行為分流」「Mode 追蹤」)。
+// 對照組在同一支裡:還沒改比例(符合頁面)時開面板,比例要跟著變 —— 證明開面板真的讓畫布變窄、量得到重算。
+const floorPlan: FileInfo[] = [{
+  id: 'plan',
+  name: '展場平面圖.svg',
+  mimeType: 'image/svg+xml',
+  url: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="900"><rect width="2400" height="900" fill="#7a9"/></svg>')}`,
+}]
+const frames = async (count: number) => { for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done)) }
+
+export const ChosenZoomSurvivesInfoPanel: Story = {
+  name: '選好的縮放比例不因開資訊面板而變(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <FileViewer files={floorPlan} open onOpenChange={() => {}} readOnly />,
+  play: async () => {
+    const viewer = within(await within(document.body).findByRole('dialog'))
+    const zoom = () => viewer.getByRole<HTMLInputElement>('textbox', { name: '縮放比例' }).value
+    const toggleInfo = () => userEvent.keyboard('i')
+    await waitFor(() => expect(zoom()).not.toBe('100%'))
+    const fitted = zoom()
+    await toggleInfo()
+    await waitFor(() => expect(zoom(), '符合頁面時,面板打開要跟著縮小').not.toBe(fitted))
+    await toggleInfo()
+    await waitFor(() => expect(zoom()).toBe(fitted))
+    for (const [how, choose] of [
+      ['按放大', () => userEvent.click(viewer.getByRole('button', { name: '放大' }))],
+      ['按 0', () => userEvent.keyboard('0')],
+    ] as const) {
+      const before = zoom()
+      await choose()
+      await waitFor(() => expect(zoom()).not.toBe(before))
+      const chosen = zoom()
+      const stage = document.querySelector('.react-transform-wrapper')!
+      const width = stage.clientWidth
+      await toggleInfo()
+      await waitFor(() => expect(stage.clientWidth).toBeLessThan(width))
+      await frames(12)
+      await expect(zoom(), `${how}之後開資訊面板,比例要維持`).toBe(chosen)
+      await toggleInfo()
+      await waitFor(() => expect(stage.clientWidth).toBe(width))
+      await frames(12)
+    }
+  },
+}
+
+// 點在預覽內容上、從內容上拖選文字都不關檢視器,點內容外的暗色處才關;
+// 看不到內容的檔案整塊都是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
+registerFileRenderer({
+  id: 'story-contract',
+  canRender: (file) => file.mimeType === 'application/x-story-contract',
+  component: function ContractRenderer({ onCapabilitiesChange }: FileRendererProps) {
+    React.useEffect(() => { onCapabilitiesChange({ zoom: false }) }, [onCapabilitiesChange])
+    return (
+      <div className="flex h-full items-center justify-center">
+        <article data-file-content="" className="w-[320px] bg-surface p-[var(--layout-space-loose)] text-body text-foreground">第一條 甲方應於簽約後七日內付款。</article>
+      </div>
+    )
+  },
+})
+const pressTargets: { file: FileInfo; content: string; blankCloses: boolean }[] = [
+  { file: { id: 'contract', name: '租賃合約', mimeType: 'application/x-story-contract', url: 'about:blank' }, content: '第一條 甲方應於簽約後七日內付款。', blankCloses: true },
+  { file: { id: 'zip', name: '備份.zip', mimeType: 'application/zip', url: 'about:blank' }, content: '無法在瀏覽器中預覽此檔案類型（application/zip）。請下載後檢視。', blankCloses: false },
+]
+
+function PressContentDemo() {
+  const [target, setTarget] = React.useState<FileInfo | null>(null)
+  return (
+    <div className="flex gap-2">
+      {pressTargets.map(({ file }) => <Button key={file.id} onClick={() => setTarget(file)}>{file.name}</Button>)}
+      <FileViewer files={target ? [target] : []} open={!!target} onOpenChange={(open) => { if (!open) setTarget(null) }} readOnly />
+    </div>
+  )
+}
+
+export const PressContentKeepsOpen: Story = {
+  name: '點預覽內容不關檢視器(回歸鎖)',
+  tags: ['test-only'],
+  render: () => <PressContentDemo />,
+  play: async ({ canvasElement }) => {
+    const dialog = () => document.querySelector('[role="dialog"]')
+    for (const { file, content, blankCloses } of pressTargets) {
+      await userEvent.click(within(canvasElement).getByRole('button', { name: file.name }))
+      const text = await within(document.body).findByText(content)
+      const r = text.getBoundingClientRect()
+      const inside = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }
+      const outside = { clientX: 40, clientY: inside.clientY }
+      await userEvent.pointer([{ keys: '[MouseLeft]', target: text, coords: inside }])
+      await frames(4)
+      await expect(dialog(), `${file.name}:點內容不關`).not.toBeNull()
+      await userEvent.pointer([{ keys: '[MouseLeft>]', target: text, coords: inside }, { target: text, coords: outside }, { keys: '[/MouseLeft]', target: text, coords: outside }])
+      await frames(4)
+      await expect(dialog(), `${file.name}:從內容拖選到外面不關`).not.toBeNull()
+      await userEvent.pointer([{ keys: '[MouseLeft]', target: text.closest('.h-full') ?? text, coords: outside }])
+      if (!blankCloses) {
+        await frames(4)
+        await expect(dialog(), `${file.name}:看不到內容,點旁邊不關`).not.toBeNull()
+        await userEvent.keyboard('{Escape}')
+      }
+      await waitFor(() => expect(dialog(), `${file.name}:${blankCloses ? '點內容外的暗色處' : '按 Esc '}關閉`).toBeNull())
+    }
+  },
+}
+
+// 用鍵盤按到最後一個:箭頭留著、焦點還在它身上,不掉到頁面(file-viewer.spec.md「Prev/Next 檔案切換」);
+// 沒有下載鈕時,打不開的檔案不叫人下載(同檔「Unknown file type」)
+const auditFiles: FileInfo[] = [
+  { id: 'audit-1', url: 'about:blank', name: '盤點紀錄.dat', mimeType: 'application/x-unknown' },
+  { id: 'audit-2', url: 'about:blank', name: '差異明細.dat', mimeType: 'application/x-unknown' },
+]
+export const KeyboardStaysAtLastFile: Story = {
+  name: '鍵盤按到最後一個焦點不掉(回歸鎖)',
+  parameters: { demoFocus: 'keep' },
+  tags: ['test-only'],
+  render: () => <FileViewer files={auditFiles} open onOpenChange={() => {}} readOnly allowDownload={false} />,
+  play: async () => {
+    const viewer = within(await within(document.body).findByRole('dialog'))
+    await expect(viewer.getByText(/無法在瀏覽器中預覽/)).toHaveTextContent('無法在瀏覽器中預覽此檔案類型（application/x-unknown）。')
+    await expect(viewer.queryByText(/請下載/), '沒有下載鈕就不叫人下載').toBeNull()
+    const next = viewer.getByRole('button', { name: '下一個檔案' })
+    next.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(viewer.getByRole('heading', { name: /差異明細/ })).toBeInTheDocument())
+    await expect(viewer.getByRole('button', { name: '下一個檔案' }), '焦點留在按到底的那一顆').toHaveFocus()
+    await expect(document.activeElement).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.tab({ shift: true })
+    await waitFor(() => expect(getComputedStyle(viewer.getByLabelText('下一個檔案').parentElement!).opacity, '焦點離開才收起').toBe('0'))
   },
 }

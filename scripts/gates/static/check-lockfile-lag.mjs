@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「DS 的 `dependencies` 在相依範圍內有比鎖檔新的版本,而且其中最早一版已發布超過 30 天,就要維護鎖檔。」 value:LOCK_LAG_GRACE_DAYS
 /**
  * @gate-contract
  *   保證: DS 鎖檔不會長期落後消費端照範圍裝到的版本 —— packages/design-system/package.json 的每一個 dependencies(消費端裝 DS 時
@@ -17,13 +18,19 @@
  * 消費端拿到的新版由範圍內最新 lane 量;精確釘版(例 typescript 5.9.3)範圍內只有那一版,不會落後。
  *
  * 落後時的鎖檔維護(0.1.0-beta.161 第一次照做,證據 governance/planning/2026-12-06-lockfile-maintenance-evidence.md):
- *   1. 治理版 npm(node_modules/npm/bin/npm-cli.js,11.19.0)跑 `update --ignore-scripts --no-audit --no-fund`,**不加 --package-lock-only**
+ *   1. 治理版 npm(node_modules/npm/bin/npm-cli.js)跑 `update --ignore-scripts --no-audit --no-fund`,**不加 --package-lock-only**
  *      —— 只改鎖檔時 npm 不開 npm 自己的封存,鎖檔裡 npm 內建子套件(node_modules/npm/node_modules/*)會整批消失,弱點稽核的形狀跟著變。
- *   2. 量具與渲染器維持原版本(另開待辦、各自帶對照組升):playwright / playwright-core(CI 容器映像 tag 必須等於鎖檔版本)、
+ *   2. 量具與渲染器維持原版本、各自帶對照組升:playwright / playwright-core(CI 容器映像 tag 必須等於鎖檔版本)、
  *      axe-core / @axe-core/playwright(a11y 閘的規則集)、pixelmatch(像素比對器)。受測物與量具同一個 PR 一起動,紅了分不出是誰。
+ *      2026-12-22 實測(同一份 Storybook):playwright 1.59.1 → 1.66.1(Chromium 147 → 159)151 張裡 116 張像素不同、20 張超過 0.5% 預算,
+ *      對基準超標的是同樣那 45 張 —— 只多重拍、沒多抓到東西;axe 4.11.3 → 4.14.1 量到 114 則範例(另約 33 則撞上 Storybook 自己正在跑的 axe,沒量到),其中 3 則多報 color-contrast
+ *      (--fg-muted 的已知對比),沒有多抓到別的;pixelmatch 7.1.0 → 7.2.0 對 441 組圖、兩種門檻的差異數與差異圖全部相同(已升),
+ *      8.0.0 換了算法、多數組的數字會變。playwright 與 axe 等一支「沒有改任何畫面」的 PR 再升:那時基準的變動全是渲染器造成的,才歸因得了。
  *   3. 供應鏈閘:`npm audit signatures`(registry 簽章與 attestation)與全新快取的 `npm audit --json --package-lock-only` 走正式 evaluator;
  *      不過就把那個套件留在原版本並寫進證據(0.1.0-beta.161:esbuild 0.28.2 的 attestation 端點回非 JSON,signatures 擋,留 0.28.1 / 0.25.12)。
- *   4. 同一個發版 PR 推上去,全套 CI(含 storybook 型瀏覽器閘與視覺回歸)判;視覺基準若因此變動,照 AGENTS.md「Visual baseline」由 user 拍板。
+ *   4. 同一個 commit 把 packages/design-system/package.json 每個 `^` 的下緣改成鎖檔的新版本(ds-range-latest-root.mjs --check 會逐一比,
+ *      沒跟就紅):消費端裝得到的最舊版要是 CI 跑的那一版(BL-294)。
+ *   5. 同一個發版 PR 推上去,全套 CI(含 storybook 型瀏覽器閘與視覺回歸)判;視覺基準若因此變動,照 AGENTS.md「Visual baseline」由 user 拍板。
  *
  * 用法:
  *   node scripts/gates/static/check-lockfile-lag.mjs                     查一次(要網路,讀公開的 registry packument)
@@ -41,6 +48,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+// @value-source: .github/workflows/packaging-canary.yml 「已發布超過 30 天(每月一次的節奏),就紅」
 export const LOCK_LAG_GRACE_DAYS = 30
 export const DS_MANIFEST = 'packages/design-system/package.json'
 const DS_WORKSPACE = 'packages/design-system'

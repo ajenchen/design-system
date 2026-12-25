@@ -1,14 +1,13 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import * as ProgressPrimitive from '@radix-ui/react-progress'
-import { CircleCheck, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 
 /**
  * ProgressBar — 水平進度條(determinate)
  *
- * 世界級對照:Material `LinearProgress` / Ant `Progress` / Polaris `ProgressBar` /
- * shadcn `Progress`(皆為 Radix Progress primitive 的包裝)。本 DS 命名為
+ * 實作 = Radix Progress primitive 的包裝。
+ * 本 DS 命名為
  * `ProgressBar`(linear)以和 `CircularProgress`(circular)做清楚區分。
  *
  * ── 與 CircularProgress 的分界 ──
@@ -20,17 +19,16 @@ import { cn } from '@/lib/utils'
  * **檔案上傳 UI 走 `FileItem`,不直接消費 ProgressBar**。FileItem 是檔案上傳情境的
  * canonical consumer-facing primitive(檔名 / icon / 進度 / status / actions 一條龍);
  * FileItem 內部可能消費 ProgressBar(engineering 實作細節),consumer 不用也不該自己
- * 組合 raw ProgressBar + 檔名 + action 來做上傳列表。世界級對照:Ant Design 的 `Upload`
- * vs `Progress`(Upload.List 內部用 Progress,consumer 不直接用 Progress 做上傳 UI)。
+ * 組合 raw ProgressBar + 檔名 + action 來做上傳列表。
  *
  * ── 3 狀態,單一 size ──
  * status: inProgress(進行中藍) / success(完成綠) / error(失敗 deep-orange,bg-error=--color-deep-orange-6)
  *   ^ 命名理由:`status` 是 lifecycle(在途 / 終態),不是視覺 emphasis 階。前身
- *   `primary` 會撞 Button `variant="primary"`(emphasis 最高階),改用世界級
- *   lifecycle 慣例(Polaris `inProgress` / Ant Progress `active`)。
+ *   `primary` 會撞 Button `variant="primary"`(emphasis 最高階),
+ *   改用生命週期的說法。
  *
- * **單一高度 4px**(2026-04-20 user 決策):對齊 Material 3 / Carbon / Ant 慣例
- * (固定 4dp/px 不給 size 選項)。4px 是 linear progress 的業界 canonical;若需
+ * **單一高度 4px**(2026-04-20 user 決策):
+ * 不給 size 選項;若需
  * 視覺強調改用 CircularProgress + label 或改做 full-width hero 版型,不靠 size
  * 階梯撐。移除前的 sm(2)/ md(4)/ lg(6)刻度差太小,無實質視覺區分。
  *
@@ -46,12 +44,9 @@ const STATUS_FILL = {
   success: 'bg-success',
   error: 'bg-error',
 } as const
-const STATUS_ICON = {
-  success: { Icon: CircleCheck, className: 'text-success' },
-  error:   { Icon: XCircle,     className: 'text-error' },
-} as const
 
-export interface ProgressBarProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, 'value'> {
+// asChild Omit(BL-705):子固定是填色條(Indicator),傳了合併到的是填色條、軌道整個不見
+export interface ProgressBarProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, 'value' | 'asChild'> {
   /** 當前進度 0-100 */
   value: number
   /** 狀態色(lifecycle,非 emphasis 階) */
@@ -83,7 +78,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
       )
     } else if (affix === 'status-icon') {
       const s = status !== 'inProgress' ? STATUS_ICON[status] : null
-      if (s) affixNode = <s.Icon size={16} className={cn('shrink-0', s.className)} aria-hidden />
+      if (s) affixNode = <s.icon size={16} className={cn('shrink-0', s.color)} aria-hidden />
     } else if (React.isValidElement(affix) || typeof affix === 'string' || typeof affix === 'number') {
       affixNode = affix
     }
@@ -98,6 +93,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
           className,
         )}
         {...props}
+        asChild={false}
       >
         <ProgressPrimitive.Indicator
           className={cn('h-full rounded-full transition-all duration-300 motion-reduce:duration-0', fillColor)}

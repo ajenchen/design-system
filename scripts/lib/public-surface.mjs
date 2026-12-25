@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 import { foreignModuleFiles } from './repo-scratch.mjs'
+import { maskComments } from './source-comments.mjs'
 
 export class SurfaceInstrumentError extends Error {}
 
@@ -590,7 +591,7 @@ export function cssSurface(cssFiles) {
   const utilities = new Map()
   const decls = []
   for (const [rel, text] of cssFiles) {
-    const body = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const body = maskComments(text, { kind: 'css' })
     const lineOf = (i) => body.slice(0, i).split('\n').length
     for (const m of body.matchAll(/(^|[;{\s])(--[A-Za-z0-9_-]+)\s*:/g)) {
       const before = body.slice(Math.max(0, m.index - 12), m.index + m[1].length)
@@ -686,10 +687,6 @@ export function measureSurface(treeRoot, repoRoot) {
 }
 
 // ── 比對:舊快照 → 新快照的破壞性差異(新增不算)──────────────────────────────────────
-const coveredBy = (lit, shape) => (shape.lits.includes(lit))
-  || (shape.str && lit.startsWith('"'))
-  || (shape.num && /^-?\d/.test(lit))
-
 /**
  * 純函式:兩份 measureSurface() 結果 → [{ surface, target, change, detail, at }]。
  * surface ∈ subpath / export / prop / type / token / class / default;change ∈ removed / required / narrowed / default。
@@ -755,6 +752,15 @@ export function diffSurfaces(before, after) {
       reported.add(n.key)
       push(surfaceOf(n.key), n.key, 'required', `既有的 ${anchor} 新增必填成員(型別 ${n.text})`, after.members.get(n.key)?.at ?? '')
     }
+  }
+  // 巢狀的必填成員(字表 I18nLabelCatalog.<元件>.<鍵>):父層本來就在、消費端要自己寫那個物件,少了新鍵一樣編不過。
+  // 父層要是消費端給的錨點成員而且本身就是物件;回呼參數、回傳值裡的物件是 DS 給消費端讀的,新增不是破壞
+  const inputParents = new Set()
+  for (const nowMembers of after.anchorMembers.values()) for (const n of nowMembers.values()) if (n.input !== false && /^\{.*\}$/s.test(n.text) && before.members.has(n.key)) inputParents.add(n.key)
+  for (const [key, m] of after.members) {
+    if (m.optional || reported.has(key) || before.members.has(key) || !inputParents.has(key.slice(0, key.lastIndexOf('.')))) continue
+    reported.add(key)
+    push(surfaceOf(key), key, 'required', `既有的 ${key.slice(0, key.lastIndexOf('.'))} 新增必填成員(型別 ${m.text})`, m.at)
   }
   // 出口的簽名(函式的參數列與回傳)、非物件型別(聯集 / 字面值 / 函式型別)的展開全文
   for (const [key, text] of before.signatures) {

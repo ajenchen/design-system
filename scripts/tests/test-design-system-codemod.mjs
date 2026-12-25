@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」 sha:e9379175a524
-// @implements-reviewed 2026-12-15: 相容政策段這版(0.1.0-beta.166,BL-525)加了「**`fix` 的修法**」一行(7 種,與 LEDGER_FIX_OPS 相同,閘 NC3 比對)、規則 3 改成「外部套件(Radix / TanStack)自己改的名字不是 DS 的舊名」、新增「4. **升級路徑**」(其中「**這一版自帶的升級程式之後能把它建的專案升到下一版**」由共用安裝驗證全新回合的前進實作);codemod 本來就認這 7 種、升版讀帳本的做法沒變,判定不用改
-// @implements-reviewed 2026-12-15: 相容政策段這版加的是規則 1 的「外部套件換大版的宣告」一條(「`externalMajors`」「有沒有 `fix` 都要寫」);本檔同一個 commit 加了只認 externalMajors 的對照組(第三波),引文那一句沒變
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目」
 // 消費端升版指令(packages/design-system/tools/codemods)的對照組。
 // 每種 fix op(rename-prop / rename-export / rename-token / add-column-meta / replace-import / add-type-argument / remove-option-keys)一組:合成「已裝的 DS 套件」(型別 + 帳本)與用舊寫法的消費端,
 // 改寫前 typecheck 必紅、改寫後必綠;歧義一組:擋下的檔逐位元不動、其他檔照改;讀不到帳本 / 版本 = 儀器失效。
@@ -29,6 +27,7 @@ import {
   watchList,
 } from '../../packages/design-system/tools/codemods/index.mjs'
 import { compareVersions, entriesBetween, ledgerShapeProblems } from '../../packages/design-system/tools/changes/ledger.mjs'
+import { ACCOUNT_PATH, accountUpgrade } from '../../packages/design-system/tools/codemods/accounting.mjs'
 import { runCodemodCli } from '../../packages/design-system/tools/codemods/cli.mjs'
 import {
   applyAtomicOperations,
@@ -1025,7 +1024,9 @@ export const B = () => useShell().layout
   assert.match(report, /`9\.9\.2\/gone` 移除 `goneHelper`:0 處/)
   assert.match(report, /`9\.9\.2\/wrap` [^`]*`DataTable 換不換行逐欄決定`:0 處\(掃描範圍內沒用到\)/)
   assert.match(report, /- `src\/app\.tsx`:3 —— <Button \{\.\.\.spread\}> 可能帶著舊參數 fullWidth,要確認/)
-  assert.match(report, /依序跑 typecheck、lint:imports、governance:check、build/)
+  assert.match(report, /先跑 typecheck、lint:imports、build,再逐條交代:`npm run ds:migrate -- account --root \. --from [^`]*`\(不帶 --source/)
+  // 順序:沒交代完 setup:all 會擋下並移除 node_modules,所以交代在前
+  assert.match(report, /交代完再跑 npm run setup:all.*最後跑 npm run verify:consumer\(.*audit:a11y\)/)
 })
 
 test('shared multi-file writer rolls back exact before-images after a mid-publication failure', () => {
@@ -1143,4 +1144,138 @@ test('packed npm archive ships the ledger and both CLIs; upgrade runs against th
     assert.match(error.stderr.toString('utf8'), /pending visual changes require --review/)
     return true
   })
+})
+
+// ── 升版逐條交代(account)──────────────────────────────────────────────────────────
+const behavior = (version, slug, target, o = {}) => entry(version, slug, { surface: 'behavior', target, change: 'behavior', ...o })
+const accountFixture = (app = "import { OrderList, notify, type PanelProps } from '@qijenchen/design-system'\nexport const page = () => { notify(); return <OrderList /> }\nexport type P = PanelProps\n") => fixture({
+  ...installedPackage('export declare function OrderList(): JSX.Element\nexport declare function notify(): void\nexport interface PanelProps {}\n', {
+    '9.9.1': { changes: [
+      behavior('9.9.1', 'order-list.rows', 'OrderList 每一列的上下留白'),
+      behavior('9.9.1', 'map.zoom', 'RegionMap 縮放'),
+    ] },
+    '9.9.2': { changes: [
+      behavior('9.9.2', 'notify.duration', 'notify() 的停留時間'),
+      behavior('9.9.2', 'panel.flush', 'PanelProps.flush'),
+      behavior('9.9.2', 'order-list.internal', 'OrderList 內部包裝', { do: '不用改。' }),
+      behavior('9.9.2', 'order-list.guard', 'OrderList 外面再包一層框線', { surface: 'rule', change: 'rule', do: '自己包框線的寫法會被擋,拿掉那一層。' }),
+      behavior('9.9.2', 'reading-order', '畫面的閱讀順序'),
+    ] },
+  }),
+  [`${DS_DIR}/src/components/OrderList/order-list.tsx`]: 'export function OrderList() { return null }\n',
+  [`${DS_DIR}/src/components/RegionMap/region-map.tsx`]: 'export function RegionMap() { return null }\n',
+  [`${DS_DIR}/src/components/Panel/panel.tsx`]: 'export interface PanelProps {}\nexport const Panel = () => null\n',
+  [`${DS_DIR}/src/lib/notify.ts`]: 'export function notify() {}\n',
+  'src/page.tsx': app,
+  [ACCOUNT_PATH]: JSON.stringify({ schemaVersion: 1, items: [{ id: 'ORD-7', title: '北區訂單清單的列距', status: 'open' }] }),
+})
+const accountAt = (root, extra = {}) => accountUpgrade({ repoRoot: root, sourceRoots: ['src'], from: '9.9.0', installed: installedAt(root), ...extra })
+const recordAt = (root) => JSON.parse(readFileSync(join(root, ACCOUNT_PATH), 'utf8'))
+const answer = (root, answers) => {
+  const document = recordAt(root)
+  document.dsUpgrade.entries = document.dsUpgrade.entries.map((row) => answers[row.id] ? { id: row.id, ...answers[row.id] } : row)
+  writeFileSync(join(root, ACCOUNT_PATH), JSON.stringify(document))
+}
+
+test('account:跨兩版一次列完;沒用到、寫明不用改、檢查會擋的自動判,用到的與看不出來的才問', () => {
+  const root = accountFixture()
+  const { account, complete, report } = accountAt(root)
+  assert.equal(complete, false)
+  assert.deepEqual(account.entries.map((row) => row.id), ['9.9.1/order-list.rows', '9.9.2/notify.duration', '9.9.2/panel.flush', '9.9.2/reading-order'])
+  assert.ok(account.entries.every((row) => row.outcome === 'pending'))
+  assert.deepEqual(account.auto.clear, ['9.9.1/map.zoom', '9.9.2/order-list.internal'])
+  assert.deepEqual(account.auto.checked, ['9.9.2/order-list.guard'])
+  assert.match(report, /✗ `9\.9\.1\/order-list\.rows`[\s\S]*`src\/page\.tsx`:1/)
+  assert.deepEqual(recordAt(root).dsUpgrade, account)
+  assert.equal(recordAt(root).items[0].id, 'ORD-7', '原本的待辦照留')
+})
+
+test('account:產品改成用到那個元件 → 原本自動判不適用的那一條變成要交代(對照:沒用到就不問)', () => {
+  const root = accountFixture("import { RegionMap } from '@qijenchen/design-system'\nexport const page = () => <RegionMap />\n")
+  const ids = accountAt(root).account.entries.map((row) => row.id)
+  assert.ok(ids.includes('9.9.1/map.zoom'))
+  assert.ok(!ids.includes('9.9.1/order-list.rows'))
+})
+
+test('account:逐條寫了合格的答案才算完成;缺理由、待辦編號不存在都還是沒交代;答案重跑照留', () => {
+  const root = accountFixture()
+  assert.equal(accountAt(root).complete, false)
+  const good = {
+    '9.9.1/order-list.rows': { outcome: 'backlog', item: 'ORD-7' },
+    '9.9.2/notify.duration': { outcome: 'not-applicable', note: '自己傳了停留時間' },
+    '9.9.2/panel.flush': { outcome: 'changed', note: 'src/page.tsx' },
+    '9.9.2/reading-order': { outcome: 'changed', note: 'src/page.tsx' },
+  }
+  answer(root, good)
+  const done = accountAt(root)
+  assert.equal(done.complete, true)
+  assert.match(done.report, /每一條都交代了/)
+  for (const [id, bad] of [
+    ['9.9.1/order-list.rows', { outcome: 'backlog', item: 'ORD-8' }],
+    ['9.9.2/notify.duration', { outcome: 'not-applicable' }],
+    ['9.9.2/panel.flush', { outcome: 'changed', note: ' ' }],
+    ['9.9.2/reading-order', { outcome: 'pending' }],
+  ]) {
+    answer(root, { ...good, [id]: bad })
+    const result = accountAt(root)
+    assert.deepEqual([...result.problems.keys()], [id])
+    answer(root, good)
+  }
+  assert.equal(accountAt(root).complete, true, '改回來就又算完成')
+})
+
+test('account:上一版還有沒交代的,再升一版時一起列;交代完的才從終點接著算', () => {
+  const root = accountFixture()
+  const installed = (version) => { const pkg = installedAt(root); return { ...pkg, version } }
+  accountAt(root, { installed: installed('9.9.1') })
+  const carried = accountUpgrade({ repoRoot: root, sourceRoots: ['src'], from: '9.9.1', installed: installed('9.9.2') })
+  assert.equal(carried.account.from, '9.9.0')
+  assert.ok(carried.account.entries.some((row) => row.id === '9.9.1/order-list.rows'))
+  const clean = accountFixture()
+  accountAt(clean, { installed: installed('9.9.1') })
+  answer(clean, { '9.9.1/order-list.rows': { outcome: 'changed', note: 'src/page.tsx' } })
+  const next = accountUpgrade({ repoRoot: clean, sourceRoots: ['src'], installed: installed('9.9.2') })
+  assert.equal(next.account.from, '9.9.1')
+  assert.ok(!next.account.entries.some((row) => row.id === '9.9.1/order-list.rows'))
+})
+
+test('account:只看一部分 → 寫明看了哪些、其餘沒看,沒看到的不寫成不適用,紀錄不動、不算完成;看完整個產品就照常', () => {
+  const root = accountFixture()
+  mkdirSync(join(root, 'apps/map/src'), { recursive: true })
+  writeFileSync(join(root, 'apps/map/src/map.tsx'), "import { RegionMap } from '@qijenchen/design-system'\nexport const map = () => <RegionMap />\n")
+  writeFileSync(join(root, 'apps/map/build.mjs'), 'export const unrelated = true\n')
+  const before = readFileSync(join(root, ACCOUNT_PATH), 'utf8')
+  const partial = accountAt(root)
+  const zoom = partial.plan.entries.find((row) => row.id === '9.9.1/map.zoom')
+  assert.equal(zoom.state, 'unseen')
+  assert.deepEqual(partial.account.auto.clear, ['9.9.2/order-list.internal'], '條目自己寫明不用改的跟看了哪裡無關')
+  assert.deepEqual(partial.plan.unseen, ['apps/map/src/map.tsx'], '跟 DS 無關的腳本不算沒看')
+  assert.equal(partial.complete, false)
+  assert.match(partial.report, /只看了 src,其餘沒看\*\*:apps\/map\(1 個檔\)/)
+  assert.match(partial.report, /## 沒看完,還不能說不適用\n\n- `9\.9\.1\/map\.zoom`/)
+  assert.equal(readFileSync(join(root, ACCOUNT_PATH), 'utf8'), before)
+  for (const sourceRoots of [['.'], ['src', 'apps']]) {
+    const whole = accountAt(root, { sourceRoots })
+    assert.deepEqual(whole.plan.unseen, [])
+    assert.ok(whole.account.entries.some((row) => row.id === '9.9.1/map.zoom'), '看完才知道有用到')
+    assert.doesNotMatch(whole.report, /其餘沒看|沒看完/)
+    assert.deepEqual(recordAt(root).dsUpgrade, whole.account)
+  }
+})
+
+test('account 指令:還有沒交代的結束碼 1、交代完 0;--dry-run 不寫檔', () => {
+  const root = accountFixture()
+  const before = readFileSync(join(root, ACCOUNT_PATH), 'utf8')
+  const cli = (...extra) => {
+    const write = process.stdout.write
+    process.stdout.write = () => true
+    try { return runCodemodCli(['account', '--root', root, '--source', 'src', '--from', '9.9.0', ...extra], { installed: installedAt(root) }) } finally { process.stdout.write = write }
+  }
+  assert.equal(cli('--dry-run'), 1)
+  assert.equal(readFileSync(join(root, ACCOUNT_PATH), 'utf8'), before)
+  assert.throws(() => cli('--report', '../outside.md'), /output must be a file below --root/)
+  assert.equal(readFileSync(join(root, ACCOUNT_PATH), 'utf8'), before, '報告路徑指到專案外 → 紀錄也不能先寫進去')
+  assert.equal(cli(), 1)
+  answer(root, Object.fromEntries(recordAt(root).dsUpgrade.entries.map((row) => [row.id, { outcome: 'not-applicable', note: '這一頁沒有這種畫面' }])))
+  assert.equal(cli(), 0)
 })

@@ -88,27 +88,32 @@ export function DemoMenu({
   return toDelete ? <ConfirmDelete noun={toDelete.noun} target={toDelete.target}>{(open) => menu(open)}</ConfirmDelete> : menu()
 }
 
-/** 後面還有一層確認的危險動作:先開確認框,確認後才做(Toast 寫做了什麼) */
+/**
+ * 後面還有一層確認的危險動作:先開確認框,確認後才做(Toast 寫做了什麼)。
+ * 最後那一顆預設紅底(`primary` + `danger` = 按下去就救不回來,button.spec.md「danger prop — 語意意圖」);救得回來的傳 `danger={false}`,用一般主按鈕。
+ */
 export function ConfirmAction({
-  title, body, confirmLabel, doneTitle, children,
-}: { title: string; body: string; confirmLabel: string; doneTitle: string; children: (open: () => void) => React.ReactNode }) {
+  title, body, confirmLabel, doneTitle, danger = true, children,
+}: { title: string; body: string; confirmLabel: string; doneTitle: string; danger?: boolean; children: (open: () => void) => React.ReactNode }) {
   const [open, setOpen] = React.useState(false)
+  // 後果那一句寫在主體裡 → 綁成對話框的說明,讀屏打開時連同標題一起念(dialog.spec.md「確認框的後果句要綁成說明」)
+  const bodyId = React.useId()
   return (
     <>
       {children(() => setOpen(true))}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent height="hug" width="sm">
+        <DialogContent height="hug" width="sm" aria-describedby={bodyId}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <p className="text-body">{body}</p>
+            <p id={bodyId} className="text-body">{body}</p>
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="tertiary">取消</Button>
             </DialogClose>
-            <Button variant="primary" danger onClick={() => { setOpen(false); done(doneTitle)() }}>{confirmLabel}</Button>
+            <Button variant="primary" danger={danger} onClick={() => { setOpen(false); done(doneTitle)() }}>{confirmLabel}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -131,10 +136,11 @@ export function ConfirmDelete({ noun, target, children }: { noun: string; target
 /**
  * 移到垃圾桶:可以復原的刪除(2026-12-10 BL-379 M-09)。action-bar.spec.md「danger 可見性」只准「高頻且可逆」的破壞性操作攤在列上
  * —— 範例要示範列上看得見的 danger 鈕(分隔線那幾則)就用這一個,不用內文寫「無法復原」的 `ConfirmDelete`。
+ * 救得回來,所以確認框最後那一顆是一般主按鈕,不用紅底(閘:scripts/gates/static/audit-content-quality.mjs Detects 11)。
  */
 export function ConfirmTrash({ noun, target, children }: { noun: string; target: string; children: (open: () => void) => React.ReactNode }) {
   return (
-    <ConfirmAction title={`是否將${noun}移到垃圾桶`} body={`${target}會移到垃圾桶,30 天內可以從垃圾桶還原。`} confirmLabel="移到垃圾桶" doneTitle={`已將${target}移到垃圾桶`}>
+    <ConfirmAction danger={false} title={`是否將${noun}移到垃圾桶`} body={`${target}會移到垃圾桶,30 天內可以從垃圾桶還原。`} confirmLabel="移到垃圾桶" doneTitle={`已將${target}移到垃圾桶`}>
       {children}
     </ConfirmAction>
   )

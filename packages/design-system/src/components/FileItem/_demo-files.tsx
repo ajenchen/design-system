@@ -1,4 +1,4 @@
-// FileItem 三層範例(展示 / 設計原則 / 設計規格)共用的「點了會有反應」的檔案動作與上傳管理器面板。
+// FileItem 範例(展示 / 設計規格)共用的「點了會有反應」的檔案動作與上傳管理器面板。
 // 底線開頭 = 不進套件出口(gen-design-system-barrel 略過 `_` 開頭檔,同 AppShell/_demo-helpers.tsx)。
 //
 // 為什麼有這支(2026-10-28):三層的刪除 / 下載 / 重試 / 收合 / 點列原本全接空函式,點了沒有任何反應
@@ -52,7 +52,7 @@ function ErrorWithLog({ text, file, uid }: { text: string; file: string; uid: st
     <>
       {text}{' '}
       {/* 導覽 → <a href>(button.spec.md「何時不用」表「句子裡的導覽(換頁 / 開網址)」那列:`<Button variant="link" inline asChild>` 包 `<a href>`),href 是這一筆上傳的紀錄頁、不是 `#` 假網址(2026-12-11 協調者定,BL-419);
-          長相照 user 2026-09-26 選的乙案:紅字加底線、滑過不變(file-item.spec.md:247)。
+          長相照 user 2026-09-26 選的乙案:紅字加底線、滑過不變(file-item.spec.md:245)。
           範例環境離開頁面會讓 story 變空白,所以攔下點擊、改開對話框顯示紀錄頁內容 —— 同 breadcrumb.stories.tsx 真實路徑 + preventDefault 的範例寫法 */}
       <a href={`/uploads/${uid}/log`} className="underline" onClick={(e) => { e.preventDefault(); setOpen(true) }}>
         查看紀錄
@@ -82,8 +82,9 @@ const RETRY_STEP = 25
  * 一份可以真的操作的檔案清單。回傳 `itemProps(f)` = 一列 FileItem 需要的 props(說明、狀態圖示的滑過替換、
  * 點列開檔、列尾刪除鈕),`viewer` = 點列開出來的 FileViewer(放在 story 裡任何位置)。
  * `clickable: false` = 這幾列不傳 onClick(示範「點列本身沒反應的列不上滑過底色」)。
+ * `attachWhenDone` = 重試傳完就變成已存的附件(拿掉狀態與進度條;file-item.spec.md「`surface="form"`」);不傳 = 完成的列保留狀態。
  */
-export function useFileDemo(initial: readonly DemoFile[], { clickable = true }: { clickable?: boolean } = {}) {
+export function useFileDemo(initial: readonly DemoFile[], { clickable = true, attachWhenDone = false }: { clickable?: boolean; attachWhenDone?: boolean } = {}) {
   const [files, setFiles] = React.useState<DemoFile[]>(() => [...initial])
   const timers = React.useRef(new Map<string, number>())
   React.useEffect(() => () => { timers.current.forEach((t) => window.clearInterval(t)) }, [])
@@ -101,10 +102,10 @@ export function useFileDemo(initial: readonly DemoFile[], { clickable = true }: 
         const progress = Math.min(100, (f.progress ?? 0) + RETRY_STEP)
         if (progress < 100) return { ...f, progress }
         window.clearInterval(timers.current.get(id))
-        return { ...f, status: 'completed', progress: undefined }
+        return { ...f, status: attachWhenDone ? undefined : 'completed', progress: undefined }
       }))
     }, RETRY_TICK_MS))
-  }, [])
+  }, [attachWhenDone])
   const download = React.useCallback((f: DemoFile) => { toast({ title: `已開始下載 ${f.name}` }) }, [])
 
   const openable = files.filter((f) => f.status === undefined || f.status === 'completed')
@@ -156,7 +157,8 @@ export function UploadManagerPanel({
   hoverTargetId,
 }: {
   mode: 'rich' | 'compact'
-  title: string
+  /** 標題;傳函式就跟著清單變(還在傳送幾個、失敗幾個) */
+  title: string | ((count: { uploading: number; failed: number }) => string)
   files: readonly DemoFile[]
   /** 視覺稽核滑過截圖要滑的那一列(data-visual-hover-target) */
   hoverTargetId?: string
@@ -166,6 +168,7 @@ export function UploadManagerPanel({
   const [dismissed, setDismissed] = React.useState(false)
   const panelRef = React.useRef<HTMLDivElement>(null)
 
+  const uploading = demo.files.filter((f) => f.status === 'uploading').length
   const failed = demo.files.filter((f) => f.status === 'error').length
   const allDone = demo.files.length > 0 && demo.files.every((f) => f.status === 'completed')
 
@@ -215,7 +218,7 @@ export function UploadManagerPanel({
             />
           }
         >
-          <PopoverTitle>{title}</PopoverTitle>
+          <PopoverTitle>{typeof title === 'function' ? title({ uploading, failed }) : title}</PopoverTitle>
         </SurfaceHeader>
         {/* body 消費 overlay-surface SurfaceBody:左右 0、上下 tight/2、列間 0(列自己帶 gutter 與另一半上下,見 file-item.spec.md) */}
         {expanded && (

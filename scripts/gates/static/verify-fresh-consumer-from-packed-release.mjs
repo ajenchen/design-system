@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」 sha:df23858d45ae
- * @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
+ * @implements infra/governance/release-workflow.json#steps.id=readback 「npm-exact-version-fresh-consumer」
  * scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs — 設計系統這一側的全新消費端檢查:打包候選、發布後讀回(BL-220 → 0.1.0-beta.164 BL-514 / BL-516)
  *
  * 0.1.0-beta.164 起,「經各種 registry 形狀建全新專案、跑它自己的 CI 步驟、升級」全部住在共用安裝驗證(產品與設計系統同一支):
@@ -13,7 +12,7 @@
  *   保證: --pack-only:照 release.yml「Pack the exact three-package release train」打出三個套件(同一支鎖檔釘的 npm、同一組參數),
  *         外加一份 SHA512SUMS(`sha512sum` 格式:<hex>  <檔名>,每個 .tgz 一行)並印在 job summary —— CI 的打包 job 把這個資料夾上傳成 artifact,
  *         共用驗證的每一格與下游(TT 的 workspace)都從 artifact 下載同一份位元組,不各自重打。
- *         --published / --latest-published(0.1.0-beta.167 起只等傳播,BL-NEW-1):npm registry 上的 exact 版號(三個套件)讀得到、
+ *         --published / --latest-published(0.1.0-beta.167 起只等傳播,BL-559):npm registry 上的 exact 版號(三個套件)讀得到、
  *         tarball 拿得到且位元組 = registry 公布的 integrity;讀不到就有上限的重試等傳播。讀得到之後的全新專案(npm exec init → 那個 repo
  *         自己的 CI 步驟 → 對照組 offline / (c) / (a) / (e))由 verify-published-consumer.yml 同一個 job 的下一步(共用驗證 --published)接手;
  *         0.1.0-beta.166 以前本檔自己再建一次全新專案 → setup:all → build + 對照組 (e)(f),與共用驗證重複(兩支都不是對方的子集:
@@ -174,6 +173,7 @@ function mainPackOnly(options) {
 
 const OFFICIAL_REGISTRY = 'https://registry.npmjs.org/'
 const PUBLISHED_PACKAGES = Object.freeze(['@qijenchen/design-system', '@qijenchen/storybook-config', '@qijenchen/governance'])
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「npm 對套件頁的回應寫著快取 300 秒(`cache-control: public, max-age=300`,2026-12-22 讀到),更密地問多半拿到同一份;取它的十分之一 = 30000 毫秒,最多晚半分鐘發現(比例是 AI 推導)」
 const PROPAGATION_INTERVAL_MS = 30_000
 class NotPropagatedError extends Error {}
 let publishedTarget = null
@@ -243,7 +243,7 @@ export function resolveLatestPublished(env = process.env, logDir = undefined) {
 }
 
 /**
- * 發布後模式(0.1.0-beta.167 起只剩「等傳播」;BL-NEW-1:與共用安裝驗證重複的全新專案、setup:all、build、對照組 (f) 只留共用那一支,
+ * 發布後模式(0.1.0-beta.167 起只剩「等傳播」;BL-559:與共用安裝驗證重複的全新專案、setup:all、build、對照組 (f) 只留共用那一支,
  * (e) 搬進共用驗證的發布後對照組):三個套件那一版在 npm 讀得到(npm view 的 integrity)、從 registry 拿得到 tarball(npm pack)、
  * 拿到的位元組 = registry 公布的 integrity。三步都有上限的重試等傳播;期限到仍讀不到 = NotPropagatedError(exit 3「還沒傳播到」)。
  * 讀得到之後任何一步不對(別的錯、位元組不符)= 失敗(exit 1「壞」);連不上網路 = 儀器失效(exit 2,不指控套件)。

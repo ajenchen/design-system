@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/composition-fidelity.md#不該做的事 「baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise)」 sha:6ee9456b4e72
+ * @implements packages/design-system/ds-canonical/references/composition-fidelity.md#不該做的事 「baseline story 用 `Math.random()` 等非確定性產值(render 不可重現 → 任何 diff 都是 noise)」
  * @gate-contract
  *   保證: DS 的 story(packages/design-system/src/**\/*.stories.tsx、stories-helpers、apps/template 的 story)渲染出來的內容每次載入都一樣 ——
  *         不呼叫亂數(Math.random / crypto.randomUUID / crypto.getRandomValues)產生畫面上的資料;範例資料用決定性的產生器。
@@ -11,7 +11,7 @@
  *
  * 為什麼有這支(2026-10-20,教學頁稽核 N3):DataTable 虛擬捲動的教學範例用 `Product 0001…0500` + Math.random 價格,
  *   同一份建置兩次載入,Product 0001 一次 $65、一次 $2,336 —— 畫面截圖、像素比對與視覺基準圖都無法重現,而且是佔位內容
- *   (example-selection.md:19)。同族另兩處(data-table.anatomy、data-table.stories 的價格)一併改成決定性產生器;
+ *   (example-selection.md「把理由寫給讀者」的假資料佔位字)。同族另兩處(data-table.anatomy、data-table.stories 的價格)一併改成決定性產生器;
  *   Sidebar 展示頁 PageContent 的指標卡早在 2026-06-02 就因同一個理由改成固定值(那四張卡 2026-11-05 隨 SB-d6 換成共用的 InsightsView),
  *   但一直只靠紀律,沒有任何閘。
  *

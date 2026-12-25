@@ -6,6 +6,14 @@ import { snapshotStorybookStatic } from './storybook-static-snapshot.mjs'
 import { registerStaticRoute } from './static-route-registry.mjs'
 
 const LOOPBACK_HOST = '127.0.0.1'
+/**
+ * 凍結快照的資產讓瀏覽器留著用(0.1.0-beta.168):沒有這個標頭時,瀏覽器每換一則 story 都重抓、重新編譯整包 Storybook 程式
+ *(iframe 主包 1.7 MB 起跳),全 story 掃描的時間大半花在這裡。本機 120 則、4 個瀏覽器:42.0 → 27.7 秒。
+ * 只給快照:同一個伺服器(= 同一個 origin)從開到關,檔案內容不會變。活目錄(夾具、沒有 build-info.json 的資料夾)照舊不快取。
+ * 頁面與清單(.html / .json)不快取:對照組會換掉它們的內容或數請求次數。
+ */
+export const FROZEN_ASSET_CACHE_CONTROL = 'public, max-age=31536000, immutable'
+const UNCACHED_EXTENSIONS = new Set(['.html', '.json'])
 const CONTENT_TYPES = new Map([
   ['.css', 'text/css'],
   ['.html', 'text/html'],
@@ -70,7 +78,7 @@ export function resolveA11yStaticFile(rootDirectory, requestUrl, { defaultFile =
  * 找不到的路徑記進 notFound(不含 query)。
  * @returns {{ status: number, headers: Record<string, string>, body: Buffer | null }}
  */
-export function respondA11yStaticRequest({ root, url, method, defaultFile = 'index.html', notFound = [] }) {
+export function respondA11yStaticRequest({ root, url, method, defaultFile = 'index.html', notFound = [], immutable = false }) {
   if (!['GET', 'HEAD'].includes(method || '')) return { status: 405, headers: { Allow: 'GET, HEAD' }, body: null }
   const file = resolveA11yStaticFile(root, url || '/', { defaultFile })
   if (!file) {
@@ -81,7 +89,7 @@ export function respondA11yStaticRequest({ root, url, method, defaultFile = 'ind
     const bytes = fs.readFileSync(file)
     return {
       status: 200,
-      headers: { 'Content-Type': CONTENT_TYPES.get(path.extname(file)) || 'application/octet-stream', 'Content-Length': String(bytes.length) },
+      headers: { 'Content-Type': CONTENT_TYPES.get(path.extname(file)) || 'application/octet-stream', 'Content-Length': String(bytes.length), ...(immutable && !UNCACHED_EXTENSIONS.has(path.extname(file)) ? { 'Cache-Control': FROZEN_ASSET_CACHE_CONTROL } : {}) },
       body: method === 'HEAD' ? null : bytes,
     }
   } catch {
@@ -133,7 +141,7 @@ export async function startA11yStaticServer({ rootDirectory, defaultFile = 'inde
   const snapshotInfo = frozen ? Object.freeze({ dir: frozen.dir, buildInfo: frozen.buildInfo }) : null
   if (transport === 'request-route') return startRequestRoute({ root, defaultFile, notFound, frozen, snapshotInfo })
   const server = createServer((request, response) => {
-    const { status, headers, body } = respondA11yStaticRequest({ root, url: request.url || '/', method: request.method, defaultFile, notFound })
+    const { status, headers, body } = respondA11yStaticRequest({ root, url: request.url || '/', method: request.method, defaultFile, notFound, immutable: Boolean(frozen) })
     response.statusCode = status
     for (const [name, value] of Object.entries(headers)) response.setHeader(name, value)
     response.end(body ?? undefined)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**鍵盤游標只由鍵盤移動;滑鼠只上色,不搬游標。**」 sha:158f2ecf146c
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#一句話 「**鍵盤游標只由鍵盤移動;滑鼠只上色,不搬游標。**」
 // ═══════════════════════════════════════════════════════════════════════════
 // 全 DS 實測:滑鼠點一下會不會畫出鍵盤焦點框(BL-106,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -27,7 +27,7 @@
 //   不會判 :focus-visible —— Chromium 就是,所以這裡量不到守衛的作用(2026-12-06 實量:把手 6 筆拿掉 data-pointer-focus 後 :focus-visible 仍是 false)。
 //   不認這個選項的瀏覽器照舊判成立、靠守衛擋;在頁面上把 focus() 的 focusVisible 選項拿掉,重現那種瀏覽器。
 // 對照組 `--selftest`:只量 Tabs / Slider、開兩種模擬,在量到焦點之後把 data-pointer-focus 拿掉(= 修前沒接守衛)→ 必須抓到「滑鼠點出框」;
-//   選單兩條:點觸發鈕收起量完拿掉觸發鈕的 data-pointer-focus、點選項收起改在不認 focusVisible 的模擬下跑 → 收起後觸發鈕都必須被抓到畫框。
+//   選單那幾條:點觸發鈕收起量完拿掉觸發鈕的 data-pointer-focus、點選項收起改在不認 focusVisible 的模擬下跑 → 收起後觸發鈕都必須被抓到畫框。
 // 實測紀錄(2026-12-12,BL-444):0.1.0-beta.162 起(BL-415 把還焦點提前到關閉那一刻)真滑鼠打開再點觸發鈕收起,觸發鈕畫框 —— 不必先按任何鍵
 //   (AccountMenu / TreeView 列尾 ⋯ / Tabs ⌄ 三處,BL-415 前的建置 0 筆);滑鼠點選項收起畫框則 BL-415 前後都有。
 // 實測紀錄(2026-12-01):0.1.0-beta.157 建置 1180 則 story 全開、共 1050 次點擊(其中 715 則因種類都已點過而 0 次)→ Slider 把手 8 種 12 筆(Radix Slider 1.3 按下時自己 focus());
@@ -45,9 +45,9 @@
 //   紅: --selftest(對照組):量到焦點後拿掉 data-pointer-focus(= 修前沒接 pointer-focus-guard),分頁、把手與外框空白處三種都必須被抓到「滑鼠點出框」;
 //       外框空白處另一個對照組:標記留著、那一顆加回不排除標記的 focus-visible:focus-ring-inset(= BL-301 第一版)也必須被抓到,
 //       抓不到 = 量具無效 exit 1;0.1.0-beta.157 建置實跑:Slider 把手 12 筆、加 emulate 後 Tabs 分頁同樣出框(BL-106 commit 52632a2a 訊息)。
-//       選單兩條的對照組:觸發鈕拿掉 data-pointer-focus / 還焦點不帶 focusVisible: false(不認的模擬)時必須抓到框;修前建置(3dc23878)現況那兩條紅。
+//       選單那幾條的對照組:觸發鈕拿掉 data-pointer-focus / 還焦點不帶 focusVisible: false(不認的模擬)時必須抓到框;修前建置(3dc23878)現況那兩條紅。
 //       meta-test scripts/tests/gates/browser/test-pointer-focus-ring-inventory.mjs 跑現況(PR 閘同參數)與 --selftest 兩面。
-//   綠: 修後建置必綠:聚合量 = 全部點擊裡「滑鼠點出框」筆數為 0,且鍵盤那一面每格都畫框、選單兩條收起後焦點在觸發鈕且不畫框;0 次有效點擊 = 判紅(不讀成通過);
+//   綠: 修後建置必綠:聚合量 = 全部點擊裡「滑鼠點出框」筆數為 0,且鍵盤那一面每格都畫框、選單那幾條收起後焦點在觸發鈕且不畫框;0 次有效點擊 = 判紅(不讀成通過);
 //       選單沒打開 / 收起後沒卸載 = 儀器失效判紅;選單收起後等節點卸載(停穩的終態)才量;
 //       判準是點擊後的穩態 DOM(:focus-visible、屬性、computed outline),每次點擊前重開範例,重跑結果相同。
 
@@ -93,6 +93,10 @@ const FRAME_PROBES = [
 const MENU_CLOSE_PROBES = [
   { id: 'design-system-components-dropdownmenu-展示--default', trigger: '[aria-haspopup="menu"]', close: 'trigger', nativeFocusVisible: false },
   { id: 'design-system-components-dropdownmenu-展示--default', trigger: '[aria-haspopup="menu"]', close: 'item', nativeFocusVisible: true },
+  // SplitButton 的箭頭鈕不是 Button 原本的樣子:它自己寫焦點框的 class,漏了守衛那一段就會畫(2026-12-22 品質關卡)
+  { id: 'design-system-components-splitbutton-展示--create-task', trigger: '[data-split-button] [aria-haspopup="menu"]', close: 'trigger', nativeFocusVisible: false },
+  // 側欄底部的帳號列:SidebarMenuButton 也自己寫焦點框的 class,同一個漏法(2026-12-23)
+  { id: 'design-system-components-sidebar-展示--mixed-content', trigger: 'button[aria-label="Alan Chen,帳號與設定"]', close: 'trigger', nativeFocusVisible: false },
 ]
 const PER_SIG = Number(arg('per-sig', 2))
 const MAX_PER_STORY = Number(arg('max-per-story', 8))
@@ -168,7 +172,11 @@ const seen = new Map()
 const records = []
 let instrument = 0
 const t0 = Date.now()
+/** --selftest 只要證明「守衛拿掉就抓得到框」:分頁、把手各抓到一次就夠,抓到的那一種其餘 story 不再開(兩種都沒抓到 = 全部開完、結尾判紅) */
+const SELFTEST_KINDS = { tab: 'components-tabs-', slider: 'components-slider-' }
+const kindsLeft = () => Object.keys(SELFTEST_KINDS).filter((role) => !records.some((r) => r.sabotaged && r.ring && r.where.includes(`[role=${role}]`)))
 for (const [n, s] of stories.entries()) {
+  if (SELFTEST && !kindsLeft().some((role) => s.id.includes(SELFTEST_KINDS[role]))) continue
   const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`
   const component = s.title
   let cands
@@ -180,6 +188,7 @@ for (const [n, s] of stories.entries()) {
   }
   let clicked = 0
   for (const c of cands) {
+    if (SELFTEST && !kindsLeft().includes(c.sig.split('|')[1])) continue
     const key = `${component}|${c.sig}`
     const count = seen.get(key) ?? 0
     if (count >= PER_SIG || clicked >= MAX_PER_STORY) continue
@@ -320,8 +329,8 @@ if (SELFTEST) {
   const caughtSlider = rings.some((r) => r.sabotaged && r.where.includes('[role=slider]'))
   const caughtFrame = rings.some((r) => r.sabotaged && r.sig === 'frame-blank')
   const caughtMarked = rings.some((r) => r.sabotaged && r.sig === 'frame-blank-marked')
-  // 選單兩條:觸發鈕沒掛守衛 / 還焦點沒帶 focusVisible: false 時,收起後觸發鈕都必須被抓到畫框(前提:真的開、真的收、焦點在觸發鈕)
-  const caughtMenu = (close) => menuClose.some((m) => m.close === close && m.opened && m.closed && m.onTrigger && m.state?.ring)
+  // 選單那幾條:觸發鈕沒掛守衛 / 還焦點沒帶 focusVisible: false 時,收起後觸發鈕都必須被抓到畫框(前提:真的開、真的收、焦點在觸發鈕)
+  const caughtMenu = (close) => { const probes = menuClose.filter((m) => m.close === close); return probes.length > 0 && probes.every((m) => m.opened && m.closed && m.onTrigger && m.state?.ring) }
   const caughtMenuTrigger = caughtMenu('trigger'), caughtMenuItem = caughtMenu('item')
   const ok = caughtTab && caughtSlider && caughtFrame && caughtMarked && caughtMenuTrigger && caughtMenuItem
   console.log(ok ? '✓ selftest:拿掉分頁 / 把手 / 外框點進去那一顆 / 選單觸發鈕的守衛、外框那一顆標了但 class 沒排除標記、還焦點不帶 focusVisible: false 時全部抓到框 —— 量具有效' : `✗ selftest:沒抓到(分頁 ${caughtTab} / 把手 ${caughtSlider} / 外框空白處拿掉標記 ${caughtFrame} / 外框空白處標了但 class 照畫 ${caughtMarked} / 點觸發鈕收起 ${caughtMenuTrigger} / 點選項收起 ${caughtMenuItem})—— 量具無效`)

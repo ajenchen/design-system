@@ -18,6 +18,8 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
+import { stripCommentLines } from './script-placement.mjs'
+export { stripCodeCommentLines } from './script-placement.mjs'
 
 // 腳本住 scripts/ 第一層或分類子資料夾(gates/browser、tools、tests/gates/static…;scripts/lib/script-placement.mjs);身分 = 檔名(同名不准重複),只取檔名
 export const SCRIPT_PATH_SOURCE = String.raw`scripts\/(?:(?:gates|tools|generators|data|tests)(?:\/[a-z]+)*\/)?([A-Za-z0-9._-]+\.mjs)\b`
@@ -27,24 +29,6 @@ const NPM_RUN = /\bnpm\s+(?:run|run-script)\s+((?:--?[A-Za-z0-9-]+(?:=\S+)?\s+)*
 // `npm -w pkg run x` / `npm --workspace pkg run x` / `npm -w pkg test`
 const NPM_WORKSPACE = /\bnpm\s+(?:-w|--workspace)[=\s]+(\S+)\s+(?:run\s+)?([A-Za-z0-9:_.-]+)/g
 const NPM_TEST = /\bnpm\s+test\b/g
-
-/** 去掉 YAML / shell 的整行註解(只剔「整行是註解」的行,不碰行內 `#`,免得誤傷 `${{ }}` 之類)。 */
-export function stripCommentLines(text) {
-  return String(text ?? '').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
-}
-
-/**
- * 同上,再加 JS 的整行註解(`//`、`/*`、block 註解續行的 `*`)—— 給 hook / 腳本原文用(2026-11-18,D10-02)。
- * gate-reachability 分「PR 可達 / 只在夜間可達」時,hook 與腳本裡**註解提到**的檔名不算有人跑它:
- * 實測 check_story_invariants.sh 只在 `#` 註解提到 category-classification-invariant.mjs、
- * hooks/lib/benchmark-citation.mjs 只在 `//` 註解提到 exemption-expiry-invariant.mjs,兩支都不會在 PR 上被跑。
- * 同樣只剔整行,行尾註解不動(偏向多算可達,不會把真的呼叫剔掉)。
- * 剔註解只擋得住註解;assert / 資料 / 訊息裡的檔名擋不住 —— 窄口徑的遞移展開與 hook / infra 根面已改用下方的
- * execShapedText(WP-18 反駁 #2),這支現在只給「test-<stem>.mjs 原文有沒有提到 <stem>.mjs」那條配對規則用。
- */
-export function stripCodeCommentLines(text) {
-  return String(text ?? '').split('\n').filter((line) => !/^\s*(?:#|\/\/|\/\*|\*)/.test(line)).join('\n')
-}
 
 // ── 執行形狀(2026-11-18,WP-18 反駁 #2)──────────────────────────────────────────────
 // 剔掉註解還不夠:腳本原文裡出現檔名,多半是**資料**——assert 的期望值、複製清單、說明字串、
@@ -67,6 +51,7 @@ const JS_CALL = /\b(?:spawn|spawnSync|execFile|execFileSync|execSync|fork)\s*\(|
 const JS_STATIC_IMPORT = /^[ \t]*(?:import|export)\b[^;'"`]*?\bfrom[ \t]*(['"])/gm
 const JS_SIDE_EFFECT_IMPORT = /^[ \t]*import[ \t]*(['"])/gm
 const JS_ASSIGN = /(?:^|[;{}\n])[ \t]*(?:export[ \t]+)?(?:const|let|var)[ \t]+([A-Za-z_$][\w$]*)[ \t]*=(?!=)/g
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「一個呼叫的括號最長 1115 字元,上限 20000 字元」
 const SPAN_CAP = 20000
 
 /**
@@ -381,17 +366,16 @@ export function workflowTriggers(source) {
  * 沒有 run 文字可讀,不算 —— 寧可少認,不可多認(多認 = 把沒人跑的對照組算成有人跑)。
  */
 export function workflowRunText(source) {
-  const document = loadYaml(String(source ?? ''))
-  const jobs = document?.jobs
+  return Object.values(workflowJobRunTexts(source)).join('\n')
+}
+
+/** 同上,逐 job 分開:job 名稱 → 它會執行的指令文字(沒有 run 的 job = 空字串)。 */
+export function workflowJobRunTexts(source) {
+  const jobs = loadYaml(String(source ?? ''))?.jobs
   if (!jobs || typeof jobs !== 'object') throw new Error('workflow 沒有 jobs')
-  const runs = []
-  for (const job of Object.values(jobs)) {
-    for (const step of Array.isArray(job?.steps) ? job.steps : []) {
-      if (typeof step?.run !== 'string') continue
-      runs.push(stripCommentLines(step.run).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n'))
-    }
-  }
-  return runs.join('\n')
+  return Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, (Array.isArray(job?.steps) ? job.steps : [])
+    .filter((step) => typeof step?.run === 'string')
+    .map((step) => stripCommentLines(step.run).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n')).join('\n')]))
 }
 
 /**
@@ -402,17 +386,49 @@ export function workflowRunText(source) {
  * 2026-11-18 量到的反例:`npm run test:agent-panel-invariants` 是
  * `node scripts/gates/browser/agent-fab-hit-area-invariant.mjs && … && node scripts/gates/browser/agent-fab-drag-click-invariant.mjs --selftest`
  * —— 整行掃 `--selftest` 會把後面那支的對照組記到前面五支頭上(它們在 PR 只跑現況)。
+ * `--with-selftest` 同一次跑現況與對照組，兩種旗標都要是完整引數。
  * `--selftest-force-ink` 之類的長旗標不算 `--selftest`。
  */
 export function selftestScriptInvocations(text) {
   const found = new Set()
   const commands = String(text ?? '').replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|\|\||;|\|/)
   for (const command of commands) {
-    if (!/(?:^|\s)--selftest(?![\w-])/.test(command)) continue
+    if (!/(?:^|\s)--(?:with-)?selftest(?=\s|$)/.test(command)) continue
     const first = new RegExp(SCRIPT_PATH_SOURCE).exec(command)
     if (first) found.add(first[1])
   }
   return found
+}
+
+// 把同一條指令切片跑仍是全套,這幾個旗標不算差別(CI 帶 `--shard="$SHARD"`、package.json 那條沒帶)
+const SPLIT_FLAGS = /^--(?:shard|lanes|concurrency)(?:=|$)/
+const commandsIn = (text) => String(text ?? '').replace(/\\\r?\n/g, ' ').split(/\r?\n|&&|\|\||;/).map((command) => command.replace(/\s+/g, ' ').trim()).filter(Boolean)
+/** 一條指令的身分:從 scripts/x.mjs 起算的檔與旗標(旗標排序、不含分片);沒有 scripts/x.mjs 的指令就是它的全文 */
+const commandKey = (command) => {
+  const tokens = command.split(' ')
+  const at = tokens.findIndex((token) => /scripts\/.+\.mjs$/.test(token))
+  return at < 0 ? command : [tokens[at], ...tokens.slice(at + 1).filter((token) => !SPLIT_FLAGS.test(token)).sort()].join(' ')
+}
+
+/**
+ * 註冊成 `test:*` / `check:*` 卻沒有任何 workflow 會跑到的 npm script(名字)。註冊成 test / check 就是宣告「這要被跑」。
+ * 算有人跑只有兩種:有人 `npm run` 這個完整的名字(遞移);或它拆開的每一條指令都有人跑(同一支檔、同一組旗標)。
+ * 名字是別支的前綴、名字只在註解裡、同一支檔只帶別的旗標跑過,都不算。
+ * @param {{ packageScripts: Record<string,string>, workspaceScripts?: object, runText: string }} input runText = 全部 workflow 的 workflowRunText
+ */
+export function unreachedNpmChecks({ packageScripts, workspaceScripts = {}, runText }) {
+  const { npmScripts, corpus } = resolveWorkflowInvocationSurface({ packageScripts, workspaceScripts, extraSurfaces: [runText] })
+  const ran = new Set(commandsIn(corpus).map(commandKey))
+  const reached = (name, path = []) => {
+    if (npmScripts.has(name)) return true
+    if (path.includes(name)) return false
+    const commands = commandsIn(packageScripts[name])
+    return commands.length > 0 && commands.every((command) => {
+      const alias = /^npm run (?:--silent )?([\w:.-]+)$/.exec(command)?.[1]
+      return alias ? reached(alias, [...path, name]) : ran.has(commandKey(command))
+    })
+  }
+  return Object.keys(packageScripts).filter((name) => /^(?:test|check):/.test(name) && !reached(name))
 }
 
 /** 讀 repo 內的 workspace package.json(名稱 → scripts),給 `npm -w <name> run x` 用。 */

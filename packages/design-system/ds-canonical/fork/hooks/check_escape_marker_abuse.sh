@@ -6,7 +6,7 @@
 # 引入的 commit 0e525f98 訊息、governance/memory、現存對話紀錄都找不到這句 user 原話 → 依 M36 改標「出處未能查證」;
 # 下方的額度數字(每檔 ≥3 種 / ≥5 個、每個 app 10 個)是 AI 訂的(0e525f98、2026-07-08 WM 戰役 R4),不是 user 原話。
 #
-# 2026-11-27 r72(user 同日原話,交接資料夾 notes/decisions/morning-151-answers.md model2:「…當消費者有合理的理由
+# 2026-11-27 r72(user 同日原話,交接資料夾、不在 repo:notes/decisions/morning-151-answers.md model2:「…當消費者有合理的理由
 # 想要修正應該也要給予可以調整的空間吧？…若所有特例都要經過 ds拍板決策同意 那ds的事情不是永遠做不完嗎？」):
 #   額度改成「額度內放行;超過額度不再一律擋,改要求每個豁免的理由更具體」——
 #   超過額度時,這次內容裡每個計入額度的標記都要寫「冒號 + 至少 10 個字的理由」,而且同一份內容裡不得重複同一句理由
@@ -15,9 +15,9 @@
 #   豁免清單:governance-check 每次都列出各規則被豁免幾次(evidence.exemptions),讓 DS 定期回看補情境。
 #
 # Detected markers:
-#   - @ds-misuse-allow:    (check_consumer_ds_primitive_misuse.sh escape)
-#   - @story-baseline-allow:(check_consumer_story_baseline.sh escape)
-#   - @consumer-catalog-allow:(check_consumer_no_ds_catalog.sh escape)
+#   - @ds-misuse-allow:    (check_consumer_app_invariants.sh r3 escape)
+#   - @story-baseline-allow:(check_consumer_app_invariants.sh r2 / check_story_invariants.sh R8 / check_ds_anchor_preflight.sh escape)
+#   - @consumer-catalog-allow:(check_consumer_app_invariants.sh r1 escape)
 #   - @overlay-open-skip:  (check_overlay_open_focus_escape_probe.sh escape)
 #   - @template-customized (template canonical sync opt-out)
 #   - @layout-space-magic-ok:(check_layout_space_magic_numbers.sh escape)
@@ -25,11 +25,11 @@
 #   - @story-trait-rationale:(check_story_invariants.sh R3 scoped trait exception)
 #   - @story-split-rationale:(check_story_invariants.sh R2 escape)
 #   - @story-name-canonical-allow:(check_story_invariants.sh R4 escape)
-#   - @propose-cite-skip:  (check_propose_cite_required.sh escape)
+#   - @propose-cite-skip:  (check_propose_discipline.sh r2 escape)
 #   - @anatomy-exempt:     (story-rules escape)
 #   - @anatomy-exempt-next:(story-rules per-line escape)
 #   - @benchmark-unverified: (M22 cite)
-#   - @benchmark-citation-allow / @benchmark-unverified-blanket (M22 file-level cite escapes)
+#   - @benchmark-citation-allow (M22 file-level cite escape)
 #
 # Threshold:≥3 distinct markers OR ≥5 total occurrences in same file → 超過額度
 #   (2026-11-27 r72 起:超過額度 = 每個標記都要具體理由,做到就放行;見檔頭)。
@@ -43,9 +43,7 @@
 #   3. MARKER_RE 廣化(M7/M34 broad):@<x>-allow 家族用廣義 regex 自動納管,免 enum drift。
 #
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「空理由在任何數量都擋;consumer 每檔 ≥3 種 / ≥5 個、每個 apps/<name> 10 個 = 超過額度」 sha:61b53138e52e
-# @implements-reviewed 2026-12-12: 段內「Title 命名 2-namespace canonical」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
-# @implements-reviewed 2026-12-11: Group P 第 74 列(overlay open 探針)加了「Dialog / Sheet(模態浮層)不在此列」(BL-318:與 story-rules.md「預設開啟的模態浮層 story」對齊);本處實作的是同段的別列,觸發與判定不變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#Group P 「空理由在任何數量都擋;consumer 每檔 ≥3 種 / ≥5 個、每個 apps/<name> 10 個 = 超過額度」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
@@ -63,18 +61,16 @@ source "$(dirname "$0")/lib/_micro_geometry.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input write
 governance_hook_require_commands grep sed sort tr wc python3
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker path extraction failed'
+FILE=$HOOK_FILE
 # 重播預篩宣告(BL-152,scripts/lib/replay-path-scope.mjs):下面兩種範圍都只看 .tsx / .ts
 # @replay-path-suffixes: .tsx .ts
 case "$FILE" in *.tsx|*.ts) ;; *) exit 0 ;; esac
@@ -89,9 +85,11 @@ EDIT_SHARED=$(governance_shared_workspace_for_path "$FILE")
 if governance_hook_grep_q 'escape-marker DS scope matcher failed' "$FILE" -qE 'node_modules/@qijenchen/design-system/src/.*\.(tsx|ts)$'; then IS_DS=1; fi
 if [ "$IS_CONSUMER" -eq 0 ] && [ "$IS_DS" -eq 0 ]; then exit 0; fi
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'escape-marker content extraction failed'
+CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
+# 兩道閘認的每一種豁免標記都含下列其中一個字(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: -allow -ok -skip -rationale benchmark-unverified template-customized anatomy-exempt
+case "$CONTENT" in *'-allow'*|*'-ok'*|*'-skip'*|*'-rationale'*|*'benchmark-unverified'*|*'template-customized'*|*'anatomy-exempt'*) ;; *) exit 0 ;; esac
 
 # Global escape — meta-skip(env override OR explicit comment)
 if [ "${GOVERNANCE_BYPASS_ESCAPE_MARKER_AUDIT:-0}" = "1" ]; then exit 0; fi
@@ -136,7 +134,7 @@ UNSPECIFIC_DONE=0
 # 標記家族與 lib/_micro_geometry.sh 的 marker_re(會計入額度的那一組)逐字相同。
 collect_unspecific_escape_reasons() {
   [ "$UNSPECIFIC_DONE" = 1 ] && return 0
-  UNSPECIFIC=$(printf '%s' "$CONTENT" | python3 -c '
+  UNSPECIFIC=$(printf '%s' "$CONTENT" | python3 -S -c '
 import re, sys
 minimum = int(sys.argv[1])
 text = sys.stdin.buffer.read().decode("utf-8", "replace")
@@ -198,7 +196,7 @@ if [ "$IS_CONSUMER" -eq 1 ]; then
     豁免標記個數:$TOTAL_COUNT(額度:少於 5 個)
 
   Markers detected:
-$(echo "$MARKERS_FOUND" | sed 's/^/    /')
+$(echo "$MARKERS_FOUND" | sed 's/^/    • /')
 
   理由不夠具體的標記:
 $(echo "$UNSPECIFIC" | sed 's/^/    /')
@@ -290,7 +288,7 @@ EOF
       collect_unspecific_escape_reasons
       [ -z "$UNSPECIFIC" ] && exit 0
       cat >&2 << EOF
-🚨 ESCAPE-MARKER-REPO-RATCHET BLOCKER(P0,2026-07-08 WM 戰役 R4;2026-11-27 r72 起超過額度改要求具體理由)
+🚨 ESCAPE-MARKER-REPO-RATCHET BLOCKER(P0;超過額度時,每個豁免都要寫具體理由)
 
   $SCAN_LABEL escape marker 存量已 $REPO_TOTAL 個(額度每個 app $REPO_CAP),本次內容有 $EDIT_ADDS_MARKER 個,其中理由不夠具體的:
 $(echo "$UNSPECIFIC" | sed 's/^/    /')

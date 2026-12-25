@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**」 sha:f7a3686377e6
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**」 sha:f7a3686377e6
- * @implements-reviewed 2026-12-12: 「Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
- * @implements-reviewed 2026-12-09: select-menu.spec.md「A11y 預設」這版改了開著點欄位(「框裡有字時點欄位不收」)與單選 × 清完收起(dptype);本檔量的 Tab / Shift+Tab 兩句沒變,判定不用改
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「焦點停在開啟時的程式落點(清單 `[cmdk-list]`,tabIndex -1)時也一樣留在面板裡」
  * @gate-contract
  *   保證: 下拉開著時按 Tab / Shift+Tab 的走法等於 select-menu.spec.md「A11y 預設」寫的那一條(來源 = 待辦總帳
  *        governance/planning/2026-09-25-interaction-and-hover-remediation.md B11):
@@ -60,7 +59,7 @@ const story = (slug) => `design-system-components-${slug}`
 // `panel`:先點開一個對話框型浮層,觸發欄位在它裡面 —— 驗「外層面板正被本浮層暫停 Tab 繞圈」那條路(select-menu-keyboard.ts 檔頭 (b))。
 const SINGLE = [
   { name: 'Select 不可打字', id: story('select-展示--modes') },
-  // 同一支再跑一次「開了不動方向鍵就按」:焦點停在開啟時的程式落點(cmdk 殼)—— R15 量到 Shift+Tab 跳頁尾的正是這一格
+  // 同一支再跑一次「開了不動方向鍵就按」:焦點停在開啟時的程式落點(清單;2026-12-22 前是 cmdk 殼)—— R15 量到 Shift+Tab 跳頁尾的正是這一格
   { name: 'Select 不可打字(開了直接按)', id: story('select-展示--modes'), noMove: true },
   { name: 'Select 可打字', id: story('select-展示--searchable') },
   { name: 'PeoplePicker 單選', id: story('peoplepicker-展示--single') },

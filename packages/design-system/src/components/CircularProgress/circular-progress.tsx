@@ -1,12 +1,11 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /**
  * CircularProgress — 圓形進度指示(determinate + indeterminate 雙模式)
  *
- * 世界級對照:Material `CircularProgress` / Chakra `CircularProgress` — 同元件管
- * determinate(有 `value`)+ indeterminate(無 `value`)兩態。本 DS 採此流派作為
+ * 同元件管
+ * determinate(有 `value`)+ indeterminate(無 `value`)兩態。本 DS 採此作為
  * circular progress 的 SSOT,`Spinner` 名稱廢除(遷至本元件)。
  *
  * ── 姊妹元件 ──
@@ -29,18 +28,17 @@ import { cn } from '@/lib/utils'
  * 世界級沒有「success / error CircularProgress」的穩態呈現——完成 / 失敗的語義應由
  * consumer 在業務邏輯上**替換 CircularProgress 為實際內容**(status icon + label、
  * 成功的結果、錯誤訊息等),而非讓 CircularProgress 變色 + 加 check icon。這種「綠底
- * 空心 circle + check icon 並排」是 DS 典型 over-designing 的 anti-pattern(參考:
- * Material / Chakra / Ant / Polaris 全部沒有此 variant)。
+ * 空心 circle + check icon 並排」是 DS 典型 over-designing 的 anti-pattern。
  *
  * Consumer 端範例:
- *   {uploading ? <CircularProgress /> : done ? <Check /> : error ? <AlertCircle /> : null}
+ *   {uploading ? <CircularProgress /> : done ? <StatusSuccessIcon size={16} /> : error ? <StatusErrorIcon size={16} /> : null}
  *
  * ── A11y ──
  * 有 value → role="progressbar" + aria-valuenow/min/max
  * 無 value → role="status"(loading 語義) + aria-label(如傳)或 aria-hidden(否則)
  */
 
-// Indeterminate mode 的 arc 比例(Material 流派:25%-30% 視覺最平衡)
+// Indeterminate mode 的 arc 比例(25%-30% 視覺最平衡)
 const INDETERMINATE_ARC_RATIO = 0.25
 
 export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -62,7 +60,7 @@ export interface CircularProgressProps extends React.HTMLAttributes<HTMLSpanElem
   /**
    * 右側 affix(determinate only;indeterminate 忽略)。
    * - `'value'` → `{value}%` 文字
-   * - ReactNode → 客製(若需顯示「已完成」,consumer 端整個 swap 為 Check icon,不走此 prop)
+   * - ReactNode → 客製(若需顯示「已完成」,consumer 端整個 swap 為 StatusSuccessIcon,不走此 prop)
    */
   affix?: 'value' | React.ReactNode
 }
@@ -134,7 +132,7 @@ const CircularProgress = React.forwardRef<HTMLSpanElement, CircularProgressProps
           // align-middle:inline context 內讓 SVG 對齊 adjacent text 的 x-height 中線
           //(不加會按 baseline 對齊,在 inline-flex cell 裡視覺下沉 1-2px 看起來歪)
           'inline-flex shrink-0 align-middle text-info',
-          // motion-reduce:Material 流派 — prefers-reduced-motion 時不停止旋轉(loading 仍需可見回饋),
+          // motion-reduce:prefers-reduced-motion 時不停止旋轉(loading 仍需可見回饋),
           // 而是放慢到 3s/cycle(預設 1s),保留資訊不刺激前庭。
           !isDeterminate && 'animate-spin motion-reduce:[animation-duration:3s]',
           className,

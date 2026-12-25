@@ -13,6 +13,7 @@ import {
   FORK_TEMPLATE_FORBIDDEN_EAGER_SOURCES,
   FORK_TEMPLATE_REQUIRED_EXACT_SOURCES,
   affectedStages,
+  canCheckMetadataInPlace,
   graphSeedTargets,
   graphWorkspaceInputPaths,
   loadGovernanceBuildGraph,
@@ -25,6 +26,7 @@ import {
   stageRunReason,
   stageScanMatches,
   stageSourceMatches,
+  temporaryCommitIndex,
   validateDeepAuditScopes,
   validateForkTemplateRuntimeBoundary,
   validateGovernanceInfrastructureClosure,
@@ -104,10 +106,20 @@ const allIds = (path) => affectedStages(graph, [path]).map((stage) => stage.id).
 // Preserve the focused producer/consumer assertions below; governance-metadata
 // intentionally observes broad repository inputs and is asserted separately.
 const ids = (path) => allIds(path).filter((id) => id !== 'governance-metadata')
-assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'baseline-mirrors', 'product-template-payload', 'governance-metadata', 'backlog', 'control-plane'])
+assert.deepEqual(graph.stages.map((stage) => stage.id), ['release-version', 'provider-adapters', 'plugin-aliases', 'harness-authority-bindings', 'fork-template', 'product-template-payload', 'governance-metadata', 'backlog', 'control-plane'])
 assert.equal(graph.schemaVersion, 5)
 assert.deepEqual(missingForkTemplateExactSources(graph.stages), [])
 assert.deepEqual(validateForkTemplateRuntimeBoundary(graph.stages), { missing: [], forbidden: [], generated: [] })
+
+// 清單檔逐檔記了雜湊的來源,都要列在 harness-authority-bindings 的 sources:漏列 → 提交前的增量產生不重算,推上去 governance:check 才紅
+// (2026-12-22 改 hooks/lib/review-page-guard.mjs 時踩到,當時漏 14 個)。
+const harnessHashedPaths = (value) => Array.isArray(value) ? value.flatMap(harnessHashedPaths)
+  : value && typeof value === 'object' ? [...(value.path && value.sha256 ? [value.path] : []), ...Object.values(value).flatMap(harnessHashedPaths)] : []
+const undeclaredHarnessSources = (sources) => harnessHashedPaths(JSON.parse(fs.readFileSync(new URL('../../../../infra/governance/providers/harness-source-inventory.json', import.meta.url), 'utf8')))
+  .filter((path) => !sources.some((source) => source === path || (source.endsWith('/') && path.startsWith(source))))
+const harnessSources = graph.stages.find((stage) => stage.id === 'harness-authority-bindings').sources
+assert.deepEqual(undeclaredHarnessSources(harnessSources), [])
+assert.ok(undeclaredHarnessSources(harnessSources.filter((source) => source !== 'packages/design-system/ds-canonical/hooks/lib/')).length > 0, '對照組:拿掉 hooks/lib/ 必須指名漏列的檔')
 for (const path of FORK_TEMPLATE_REQUIRED_EXACT_SOURCES) {
   const poisoned = structuredClone(graph)
   const forkTemplate = poisoned.stages.find(stage => stage.id === 'fork-template')
@@ -230,7 +242,7 @@ const forkRuntimeReads = []
 const forkRuntimeOriginals = {}
 const recordForkRuntimeRead = (kind, value) => {
   if (typeof value !== 'string' && !(value instanceof URL)) return
-  const raw = value instanceof URL ? value.pathname : value
+  const raw = value instanceof URL ? fileURLToPath(value) : value
   const path = relative(forkRuntimeRepo, resolve(raw)).split(sep).join('/')
   if (path && path !== '..' && !path.startsWith('../')) forkRuntimeReads.push({ kind, path })
 }
@@ -427,16 +439,12 @@ const explicitEvidenceControlPlaneSources = {
   'deep-audit-hook-evidence-producer-tests': 'scripts/tests/tools/test-produce-hook-enforced-evidence.mjs',
   'deep-audit-ci-observation-schema': 'scripts/schemas/ci-evidence-observation.schema.json',
   'deep-audit-ci-attestation-schema': 'scripts/schemas/ci-evidence-attestation.schema.json',
-  'deep-audit-model-evidence-plan': 'infra/governance/model-evidence-plan.json',
-  'deep-audit-model-evidence-plan-schema': 'infra/governance/schemas/model-evidence-plan.schema.json',
-  'deep-audit-model-result-schema': 'infra/governance/schemas/model-deep-audit-result.schema.json',
   'model-invocation-profiles': 'infra/governance/providers/model-invocation-profiles.json',
   'model-invocation-profiles-schema': 'infra/governance/schemas/model-invocation-profiles.schema.json',
   'review-capability-registry': 'infra/governance/providers/review-capability-registry.json',
   'review-capability-registry-schema': 'infra/governance/schemas/review-capability-registry.schema.json',
   'review-capability-certifications': 'infra/governance/providers/review-capability-certifications.json',
   'review-capability-certifications-schema': 'infra/governance/schemas/review-capability-certifications.schema.json',
-  'provider-review-capability-certification-proposal-schema': 'infra/governance/schemas/provider-review-capability-certification-proposal.schema.json',
   'review-capability-selection-tests': 'scripts/tests/test-review-capability-selection.mjs',
   'model-release-registry': 'infra/governance/providers/model-release-registry.json',
   'model-release-registry-schema': 'infra/governance/schemas/model-release-registry.schema.json',
@@ -445,8 +453,6 @@ const explicitEvidenceControlPlaneSources = {
   'model-release-registry-library': 'scripts/lib/model-release-registry.mjs',
   'deep-audit-model-evidence-plan-library': 'scripts/lib/model-evidence-plan.mjs',
   'deep-audit-model-api-transport': 'scripts/lib/model-api-transport.mjs',
-  'component-dependency-source-inventory': 'scripts/lib/component-dependency-source-inventory.mjs',
-  'component-claim-inventory': 'scripts/lib/component-claim-inventory.mjs',
   'deep-audit-evidence-schema-parity-tests': 'scripts/tests/test-deep-audit-evidence-schema-parity.mjs',
   'consumer-repository-path-topology-library': 'infra/governance/lib/repository-path-topology.mjs',
   'consumer-repository-path-topology-tests': 'infra/governance/test/repository-path-topology.test.mjs',
@@ -525,9 +531,7 @@ assert.deepEqual(ids('infra/governance/test/reconcile-github.test.mjs'), ['contr
 assert.deepEqual(ids('infra/governance/waivers.json'), ['control-plane'])
 assert.deepEqual(ids('infra/governance/runtime/.gitignore'), ['control-plane'])
 assert.deepEqual(ids('infra/governance/runtime/provider-runtime-conformance.json'), [])
-assert.deepEqual(ids('infra/governance/baseline/visual/curated/button.png'), ['baseline-mirrors', 'control-plane'])
-assert.deepEqual(ids('snapshots-baseline'), ['baseline-mirrors'])
-assert.deepEqual(ids('.claude/snapshots-baseline'), ['baseline-mirrors'])
+assert.deepEqual(ids('infra/governance/baseline/visual/curated/button.png'), ['control-plane'])
 assert.deepEqual(ids('packages/governance/canonical/provider-lifecycle.json'), ['control-plane', 'fork-template', 'release-version'])
 assert.deepEqual(ids('packages/governance/canonical/providers.json'), ['control-plane', 'fork-template', 'plugin-aliases', 'provider-adapters', 'release-version'])
 assert.deepEqual(ids('packages/governance/canonical/schemas/provider-lifecycle.schema.json'), ['control-plane', 'fork-template'])
@@ -583,7 +587,7 @@ for (const providerAdapterSource of providerAdapterSchemaSources) {
     assert.equal(runtimeConsumerStages(policy).includes(product), true, `${policy} must stay in the ${product} runtime closure`)
   }
 }
-assert.deepEqual(ids('scripts/schemas/npm-stage-receipt.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
+assert.deepEqual(ids('scripts/schemas/release-bom.schema.json'), ['control-plane', 'fork-template', 'product-template-payload'])
 assert.deepEqual(ids('infra/governance/providers/compatibility-matrix.json'), ['control-plane', 'fork-template', 'harness-authority-bindings'])
 assert.deepEqual(ids('infra/governance/providers/certifications.json'), ['control-plane', 'fork-template'])
 assert.deepEqual(ids('infra/governance/providers/harness-registry.json'), ['control-plane', 'harness-authority-bindings'])
@@ -611,7 +615,6 @@ for (const releaseTrustSource of [
   'infra/governance/lib/issuer-registry.mjs',
   'infra/governance/privileged-trust-roots.json',
   'infra/governance/schemas/privileged-trust-roots.schema.json',
-  'infra/governance/schemas/privileged-change-authorization.schema.json',
   'scripts/gates/static/verify-privileged-change.mjs',
   'infra/governance/lib/signed-release-tag.mjs',
   '.github/workflows/release.yml',
@@ -622,18 +625,8 @@ for (const releaseTrustSource of [
   'scripts/tools/release-npm-lib.mjs',
   'scripts/tools/release-npm-publish.mjs',
   'scripts/tools/release-npm-readback.mjs',
-  'scripts/tools/release-npm-approve.mjs',
-  'scripts/tools/release-npm-promote.mjs',
-  'scripts/tools/release-npm-reject.mjs',
-  'scripts/tools/release-npm-stage-recover.mjs',
-  'scripts/tools/release-stage-run-identity.mjs',
-  'scripts/tools/release-npm-finalization-receipt.mjs',
-  'scripts/tools/release-npm-finalize-verify.mjs',
   'scripts/tools/release-github-release.mjs',
   'packages/design-system/tools/changes/ledger.mjs',
-  'scripts/tools/release-remote-tag.mjs',
-  'scripts/schemas/npm-stage-receipt.schema.json',
-  'scripts/schemas/npm-finalization-receipt.schema.json',
   'scripts/tests/test-release-bom.mjs',
   'scripts/gates/static/audit-workflow-security.mjs',
   'scripts/tests/test-workflow-security.mjs',
@@ -762,26 +755,20 @@ for (const recurringAuthoritySource of [
 ]) assert.deepEqual(ids(recurringAuthoritySource), ['control-plane'], `recurring DS-author transaction source must invalidate only the control-plane:${recurringAuthoritySource}`)
 assert.deepEqual(ids('package.json'), ['control-plane'])
 assert.deepEqual(allIds('generated/governance/audit-coverage-matrix.json'), ['control-plane', 'governance-metadata'])
-assert.deepEqual(allIds('generated/governance/governance-counters.json'), ['control-plane', 'governance-metadata'])
 assert.equal(
   graphSeedTargets(graph).includes('generated/governance/audit-coverage-matrix.json'),
   true,
   'atomic generation must seed generated manifest sources before staged graph validation',
 )
 assert.equal(
-  graphSeedTargets(graph).includes('generated/governance/governance-counters.json'),
-  true,
-  'atomic generation must seed generated manifest sources before staged graph validation',
-)
-assert.equal(
-  graphSeedTargets(graph).includes('.claude/snapshots-baseline'),
+  graphSeedTargets(graph).includes('hooks/scripts'),
   true,
   'atomic generation must seed generated protected-root path shapes before staged graph validation',
 )
 assert.deepEqual(ids('governance/generated/control-plane.json'), ['control-plane'])
 assert.deepEqual(ids('governance/control-plane.lock.json'), ['control-plane'])
-assert.deepEqual(ids('scripts/data/governance-build-graph.json'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
-assert.deepEqual(ids('scripts/tests/gates/static/test-governance-build-graph.mjs'), ['backlog', 'baseline-mirrors', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/data/governance-build-graph.json'), ['backlog', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
+assert.deepEqual(ids('scripts/tests/gates/static/test-governance-build-graph.mjs'), ['backlog', 'control-plane', 'fork-template', 'harness-authority-bindings', 'plugin-aliases', 'product-template-payload', 'provider-adapters', 'release-version'])
 assert.deepEqual(allIds('packages/governance/node_modules/fixture/index.js'), [])
 assert.deepEqual(allIds('packages/design-system/dist/index.js'), [])
 assert.deepEqual(allIds('scripts/generated/obsolete.mjs'), [])
@@ -794,6 +781,30 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   assert.throws(() => pathMatches(unsafe, 'scripts/'), /unsafe segment/)
 }
 
+
+// git commit -a / git commit <路徑> 用暫時的 index 提交:那份 index 本閘讀不到,不得靜默放行(2026-12-22)。
+// 值由真的 git 給(不寫死檔名):小 repo 裝一支印 GIT_INDEX_FILE 的 pre-commit,三種提交法各跑一次。
+{
+  const repo = fs.mkdtempSync(join(tmpdir(), 'commit-index-'))
+  try {
+    const git = (...args) => {
+      const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', ...args], { cwd: repo, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: repo } })
+      assert.equal(result.status, 0, `git ${args.join(' ')}\n${result.stderr}`)
+      return result.stderr + result.stdout
+    }
+    git('init', '-q')
+    fs.writeFileSync(join(repo, '.git/hooks/pre-commit'), '#!/bin/sh\necho "INDEX=$GIT_INDEX_FILE="\n', { mode: 0o755 })
+    const indexOf = (text) => text.match(/INDEX=(.*)=/)?.[1]
+    const edit = (value) => fs.writeFileSync(join(repo, 'a.txt'), value)
+    edit('1'); git('add', 'a.txt')
+    assert.equal(temporaryCommitIndex(indexOf(git('commit', '-m', 'add')), repo), null, 'git add 後提交 = 真正的 index')
+    edit('2')
+    assert.ok(temporaryCommitIndex(indexOf(git('commit', '-am', 'all')), repo), 'git commit -a = 暫時的 index')
+    edit('3')
+    assert.ok(temporaryCommitIndex(indexOf(git('commit', '-m', 'path', '--', 'a.txt')), repo), 'git commit <路徑> = 暫時的 index')
+    assert.equal(temporaryCommitIndex(undefined, repo), null, '直接跑 --precommit(沒有 git 給的環境)= 真正的 index')
+  } finally { fs.rmSync(repo, { recursive: true, force: true }) }
+}
 
 // pre-commit 只重產這次改動影響得到的階段(2026-12-15;governance-build-graph.mjs#runChangeScopedStages)。
 // 用真實 graph 與假的 runStage(回報「重產後哪些產出變了」)驗判定;兩面:上游產出沒變 → 下游不跑,變了 → 下游照跑。
@@ -812,6 +823,16 @@ for (const unsafe of ['scripts/../generated.mjs', 'scripts/../generated.mjs']) {
   // 產品 .tsx:governance-metadata 重產後產出沒變 → control-plane 不跑;產出變了 → control-plane 照跑
   const productTsx = 'packages/design-system/src/components/Badge/badge.tsx'
   assert.deepEqual(scoped([productTsx], noOutputChanged), ['governance-metadata'])
+  const inPlace = (paths, unstaged = []) => canCheckMetadataInPlace(affectedStages(graph, paths), paths, unstaged)
+  assert.equal(inPlace([productTsx]), true)
+  assert.equal(inPlace([productTsx, 'packages/design-system/src/components/DataTable/column-types.ts']), true)
+  assert.equal(inPlace([productTsx], ['generated/governance/audit-coverage-matrix.json']), false)
+  assert.equal(inPlace([productTsx], [productTsx]), false)
+  for (const path of ['docs/README.md', 'packages/design-system/src/components/Badge/badge.spec.md',
+    'packages/design-system/src/.hidden/a.ts', 'packages/design-system/src/dist/fixture.ts',
+    'generated/governance/audit-coverage-matrix.json', 'scripts/data/governance-build-graph.json']) {
+    assert.equal(inPlace([productTsx, path]), false, path)
+  }
   assert.deepEqual(scoped([productTsx], everyOutputChanged), ['governance-metadata', 'control-plane'])
   // 治理 .md(canonical reference):直接命中的四個階段一定跑;provider-adapters 產出沒變時不牽動 plugin-aliases
   const canonicalReference = 'packages/design-system/ds-canonical/references/naming-conventions.md'

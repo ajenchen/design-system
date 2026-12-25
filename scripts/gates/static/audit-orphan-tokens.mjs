@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/orphan-tokens.spec.md#退場流程 「(二)只有以下全部成立才 retire(原參考檔「Retire criteria 真實 strict」):真實 0 consumer + 不是產品可讀 + 不落任何保留類別」 sha:c6100cdb362a
+// @implements packages/design-system/src/tokens/orphan-tokens.spec.md#退場流程 「(二)只有以下全部成立才 retire(原參考檔「Retire criteria 真實 strict」):真實 0 consumer + 不是產品可讀 + 不落任何保留類別」
 // audit-orphan-tokens.mjs — D4 SSOT orphan token detector(2026-05-21 codify per user verbatim
 // 「決策四你他媽仔細給我確認到底該retire的是否真的該retire還是應該結構性保留，請全盤檢查，然後
 // 確認之後請下次不要再煩我，尤其是Palette tier」+「都給我做到好」)。
@@ -19,7 +19,8 @@
 //   每一類的理由住 tokens/orphan-tokens.spec.md(色階完整 / 專用色 / 遮罩透明度 / 圖表預留 / 狀態變體 /
 //   中性色 / 語意五件套 / 產品層預留 / Tailwind 轉接名 / 字級完整 / 陰影深色配對)。
 //
-// Output: 純結構性 token + 真 retire 候選(comprehensive scan 後若仍 0 consumer)。
+// Output: 純結構性 token + 看不到讀者又沒歸類的名字。看不到讀者不等於該刪:設計系統是上游,產品讀不讀這裡看不到;
+//   要不要退場照 orphan-tokens.spec.md「退場流程」(產品讀得到的名字由 user 決定)。
 //
 // Gate 邏輯(2026-05-30 — 修「131 orphan 全落 structural-keep → cat.real=0 → --check 永遠過」):
 //   過去 --check 只看 cat.real,但所有 orphan 都被 structural-keep regex 吸收 → cat.real 恆為 0
@@ -46,6 +47,7 @@
 import fs from 'fs'
 import path from 'path'
 import { glob } from 'glob'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(process.cwd())
 const tokenFiles = (await glob('packages/design-system/src/tokens/**/*.css', { cwd: ROOT })).sort()
@@ -84,7 +86,7 @@ const allTokenCss = tokenFiles.map(f => fs.readFileSync(path.join(ROOT, f), 'utf
 //   (A102 讓容器自己算底距,值只在這條規則裡被讀)—— 那是實際的消費,略過它 = 把在用的名字判成孤兒(夜間 orphan-tokens 因此紅)。
 //   規則:拿掉註解後切成一條條宣告,屬性名不是 `--` 開頭(真的 CSS 屬性)的才收它值裡的 var();自訂屬性宣告照舊不算。
 for (const f of tokenFiles) {
-  const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = maskComments(fs.readFileSync(path.join(ROOT, f), 'utf8'), { kind: 'css' })
   for (const decl of css.split(/[;{}]/)) {
     const m = decl.match(/^\s*([a-zA-Z-][\w-]*)\s*:([\s\S]*)$/)
     if (!m || m[1].startsWith('--')) continue
@@ -106,9 +108,13 @@ const tsxFiles = [
 ]
 let allClassText = ''
 for (const f of tsxFiles) allClassText += fs.readFileSync(path.join(ROOT, f), 'utf8')
+// 先切成不重複的字再對字比:token 名與 class 前綴只含 [\w-],整份文字裡找得到 = 某個字裡找得到。
+// 每個 token × 每個前綴各掃一次整份文字要 12 秒以上,對字比約 1 秒,結果逐字相同。
+const words = [...new Set(allClassText.match(/[\w-]+/g) ?? [])].join('\n')
+const quotedNames = new Set([...allClassText.matchAll(/(?=["'`](--[\w-]+)["'`])/g)].map((m) => m[1]))
 const bridges = {
   '--spacing-': ['h-', 'w-', 'p-', 'm-', 'gap-', 'inset-', 'top-', 'left-', 'right-', 'bottom-', 'size-', 'min-h-', 'min-w-', 'max-h-', 'max-w-', 'px-', 'py-', 'mx-', 'my-', 'pt-', 'pb-', 'pl-', 'pr-', 'mt-', 'mb-', 'ml-', 'mr-'],
-  '--color-': ['bg-', 'text-', 'border-', 'fill-', 'stroke-', 'from-', 'via-', 'to-', 'ring-', 'shadow-', 'outline-', 'placeholder:text-', 'accent-', 'decoration-', 'caret-', 'divide-'],
+  '--color-': ['bg-', 'text-', 'border-', 'fill-', 'stroke-', 'from-', 'via-', 'to-', 'ring-', 'shadow-', 'outline-', 'accent-', 'decoration-', 'caret-', 'divide-'],
   '--radius-': ['rounded-'],
   '--font-': ['text-', 'font-'],
   '--tracking-': ['tracking-'],
@@ -121,7 +127,7 @@ for (const decl of declared.keys()) {
       const suffix = decl.substring(prefix.length)
       for (const cp of classPrefixes) {
         const re = new RegExp('\\b' + cp.replace(/[-]/g, '\\-') + suffix.replace(/[-]/g, '\\-') + '\\b')
-        if (re.test(allClassText)) { consumed.add(decl); break }
+        if (re.test(words)) { consumed.add(decl); break }
       }
       if (consumed.has(decl)) break
     }
@@ -129,10 +135,7 @@ for (const decl of declared.keys()) {
 }
 
 // 2.5 JS literal mirror — token name in tsx string
-for (const decl of declared.keys()) {
-  const re = new RegExp('["\'`]' + decl + '["\'`]')
-  if (re.test(allClassText)) consumed.add(decl)
-}
+for (const decl of declared.keys()) if (quotedNames.has(decl)) consumed.add(decl)
 
 // 3. Classify orphans
 const orphans = [...declared.keys()].filter(d => !consumed.has(d)).sort()
@@ -234,7 +237,7 @@ for (const r of rules) console.log(`  ${r.key.padEnd(22)}${cat[r.key].length}`)
 const structuralTotal = rules.reduce((n, r) => n + cat[r.key].length, 0)
 console.log(`  小計:                 ${structuralTotal}`)
 console.log('')
-console.log(`━━━ 真 retire 候選:${cat.real.length}個 ━━━`)
+console.log(`━━━ 看不到讀者、也沒歸到保留類別:${cat.real.length}個(不等於該刪)━━━`)
 if (cat.real.length === 0) {
   console.log('  ✅ 0 真孤兒 — 全部 orphan 落 structural-keep 範疇')
 } else {
@@ -257,7 +260,7 @@ if (!baseline) {
   console.log(`  目前 structural-keep:   ${structuralKeepTokens.length} tokens`)
   console.log(`  新增(不在 baseline):    ${newStructural.length}`)
   if (newStructural.length) for (const o of newStructural) console.log(`    ＋ ${o} @ ${declared.get(o)}`)
-  console.log(`  移除(已 retire):        ${removedStructural.length}`)
+  console.log(`  不再列入(多半是有讀者了): ${removedStructural.length}`)
   if (removedStructural.length && verbose) for (const o of removedStructural) console.log(`    － ${o}`)
 }
 
@@ -280,7 +283,7 @@ if (checkOnly) {
 
   // (c) 原有邏輯:真 retire 候選 → fail
   if (cat.real.length > 0) {
-    failures.push(`${cat.real.length} real orphan token(s) — retire or codify structural-keep category`)
+    failures.push(`${cat.real.length} real orphan token(s) — 本 repo 看不到讀者、也沒歸到保留類別。看不到讀者不等於該刪:產品讀得到的名字由 user 決定要不要退場(tokens/orphan-tokens.spec.md「退場流程」);要留就在 token-registry.json 的 retention 歸類`)
   }
 
   if (!baseline) {

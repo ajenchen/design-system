@@ -1,5 +1,13 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field-context'
+import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { named } from '@/design-system/lib/named-component'
+
+// 外框標頭頭像尺寸(header-canonical.spec.md「4.5 Chrome header avatar SSOT」;BL-028):跟 ChromeHeader 同一個出口對外匯出,產品讀這個名字、不寫字面值 24
+export { CHROME_HEADER_AVATAR_PX } from './chrome-header-avatar'
 
 /**
  * Header 家族 tabsSlot wrapper className(W2 SSOT,header-canonical.spec.md Rule W2)。
@@ -20,9 +28,11 @@ import { cn } from '@/lib/utils'
  * v4 注入在 tablist,溢出模式的 tablist 在捲動區**裡面**:內距跟著內容捲走、套不到 ⌄ / 尾端插槽(⌄ 右緣貼頁首邊、最後一個字到 ⌄ 兩份 loose),
  * 與不放在頁首時的幾何對不上(user 2026-11-29:「為何 tabs內的元素看起來幾乎貼邊？其下分隔線可以貼邊，但是內容不行吧？」)。
  * `data-slot="tabs-list"` 契約照舊(閘與量測讀它),只是不再當注入對象。
+ * v6(2026-12-17,BL-632):同一層另外注入 `--tab-inset`(= 同一份 loose)。menu 模式的捲動區用它把左邊推回頁首邊、內距改放進捲動內容
+ * (捲動中的分頁一路捲到頁首邊才被切,捲回開頭第一個字照舊離邊一份 loose;scroll-area.spec.md「捲動區撐到邊界」);⌄ / 尾端插槽 / 箭頭照舊離邊一份 loose。
  */
 export const HEADER_TABS_SLOT_WRAPPER_CLASS =
-  '[&_[data-tabs-inset]]:px-[var(--layout-space-loose)]'
+  '[&_[data-tabs-inset]]:px-[var(--layout-space-loose)] [&_[data-tabs-inset]]:[--tab-inset:var(--layout-space-loose)]'
 
 /**
  * Public chrome-header composition primitive(header-canonical Pattern 的 runtime 件,對標 item-anatomy 的 MenuItem/slots:屬公開 Pattern 的可 import primitive)。
@@ -32,7 +42,9 @@ export const HEADER_TABS_SLOT_WRAPPER_CLASS =
  *
  * ── 定位 ──
  * Page chrome 級 header 共用 primitive。封裝重複 contract:
- *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider px-[var(--layout-space-loose)]
+ *   flex items-center gap-2 shrink-0 h-[var(--chrome-header-height)] border-b border-divider pt-px px-[var(--layout-space-loose)]
+ * 總高 = token、含底線(相鄰頁首 / Sidebar 頂列的底線在同一條線上);底線佔掉的 1px 由 pt-px 抵回 → 置中的那一格 = token − 2
+ *(md 46 / lg 54,偶數)、對稱於頁首中線,偶數高的控制項落在整數像素(header-canonical.spec.md「3. Vertical rhythm」;BL-634)
  *
  * Consumers:Sidebar / FileViewer Toolbar / FileViewer InfoPanel / 未來 page top bar / Drawer
  * 跟 SurfaceHeader(overlay padding-based)是兩個並存家族(per header-canonical.spec.md「選哪個 header」)。
@@ -95,7 +107,9 @@ export interface ChromeHeaderProps
   /**
    * 放 children 的那一列(header content row)的元素(2026-12-06 BL-253,0.1.0-beta.161)。
    * 三種模式都指向 children 的直接父層:單列 = header 本身(與 `ref` 同一個元素);tabsSlot = 第一列;leadingRail = rail 右邊那一格。
-   * 用途:標題列要接 `useOverflowCollapse` 時把它的 `containerRef` 給這裡(action-bar.spec.md 七「量法」;hook 量容器的寬與直接子項)——
+   * 用途:預設把 `<Toolbar>`(patterns/action-bar/toolbar.tsx,2026-12-19 BL-633)放進 children 就會收合,不需要這個 ref;
+   * 包不住時(例:標題與按鈕同一列、拿標題列本身當收合容器)才接 `useOverflowCollapse`,把它的 `containerRef` 給這裡
+   *(action-bar.spec.md 七「量法」;hook 量容器的寬與直接子項;header-canonical.spec.md「`contentRowRef`」同一句)——
    * 帶 tabsSlot 時 `ref` 是外層直向的 header,不是按鈕所在的那一列。命名與三重 test → header-canonical.spec.md「Layer 3」。
    */
   contentRowRef?: React.Ref<HTMLElement>
@@ -108,13 +122,20 @@ export interface ChromeHeaderProps
  */
 export const ChromeHeaderDefaultRoleContext = React.createContext<'none' | undefined>(undefined)
 
-/** 把元素交給一個 ref(物件或函式;LinkInput setRef idiom,link-input.tsx#setRef) */
-function assignRef<T>(ref: React.Ref<T> | undefined, el: T | null) {
-  if (typeof ref === 'function') ref(el)
-  else if (ref) (ref as React.MutableRefObject<T | null>).current = el
+const HEADER_REGION_SIZE: FieldSize = 'sm'
+/**
+ * @internal 標頭區域給沒寫 size 的欄位控件與按鈕的預設尺寸 = sm(header-canonical.spec.md「4. Dismiss icon button」:header 內所有 field-height 控件一律 sm;
+ * 2026-12-20 BL-689)。兩個家族的根(本檔 ChromeHeader、overlay-surface.tsx SurfaceHeader)共用這一個,SidebarHeader / DialogHeader / DialogPaneHeader /
+ * SheetHeader / PopoverHeader / AgentPanelHeader 都經它們拿到,各元件不另給。機制與其他區域同一份
+ *(field-context.ts FieldSurfaceSizeProvider kind="region";區域清單與解析順序只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」):
+ * 明寫的 size 照樣優先,從標頭打開的浮層不繼承(各浮層內容根的 FieldSurfaceSizeBoundary)。Tabs 不讀這一層(自己的 size,header-canonical.spec.md 同段的例外)。
+ * 只給 DS 內部的兩個標頭根用,不進 npm front door(同 ChromeHeaderDefaultRoleContext)。
+ */
+export function HeaderSizeRegion({ children }: { children?: React.ReactNode }): React.ReactElement {
+  return <FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
 }
 
-export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
+export const ChromeHeader = /* @__PURE__ */ named('ChromeHeader', /* @__PURE__ */ React.forwardRef<HTMLElement, ChromeHeaderProps>(
   (
     { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
     ref,
@@ -122,25 +143,24 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // 外層給的預設 role(沒給 = 不寫 role,交給瀏覽器依位置判 banner);寫在 {...props} 前面:consumer 明寫的 role 優先
     const role = React.useContext(ChromeHeaderDefaultRoleContext)
     // 單列模式 header 本身就是 content row:兩個 ref 都指向它(hook 一律呼叫,Rules of Hooks)
-    const singleRowRef = React.useCallback((el: HTMLElement | null) => {
-      assignRef(ref, el)
-      assignRef(contentRowRef, el)
-    }, [ref, contentRowRef])
+    const singleRowRef = useComposedRefs<HTMLElement>(ref, contentRowRef)
     // Column mode(tabsSlot 提供時)— per W2 + W4
     // 2026-05-20:`<div>` → `<header>`(HTML5 sectional content 允許 multiple `<header>`,
     // page-level / sectional 都 a11y safe;統一 element contract 消除「何時用 header / 何時用 div」
     // 的 consumer drift)。 對應 header-canonical.spec.md「7. Element contract」段。
-    if (tabsSlot != null) {
+    if (hasSlotContent(tabsSlot)) {
       return (
-        <header
+        <HeaderSizeRegion><header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn('flex flex-col shrink-0', className)}
           {...props}
         >
-          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)*/}
+          {/* Row 1:header content(固定高度,跟 single-row 模式同 visual)。data-slot="chrome-header-row" = 量頁首高時量這一列(header-canonical.spec.md「7. Element contract」)*/}
           <div
             ref={contentRowRef as React.Ref<HTMLDivElement>}
+            data-slot="chrome-header-row"
             className={cn(
               'flex items-center gap-2',
               'h-[var(--chrome-header-height)]',
@@ -159,7 +179,7 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
           <div className={HEADER_TABS_SLOT_WRAPPER_CLASS}>
             {tabsSlot}
           </div>
-        </header>
+        </header></HeaderSizeRegion>
       )
     }
 
@@ -167,51 +187,57 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
     // [leadingRail (width=sidebar-width-icon, justify-center)] [children (flex-1 px-loose)]
     // 整 header 仍 fixed-height chrome-header-height + border-b。Rail 容器無 padding(內元素
     // 透過 sidebar-width-icon 幾何自然居中,跟 sidebar 收合 icon center x 對齊)。
-    if (leadingRail != null) {
+    if (hasSlotContent(leadingRail)) {
       return (
-        <header
+        <HeaderSizeRegion><header
           ref={ref}
           role={role}
+          data-slot="chrome-header"
           className={cn(
             'flex items-center shrink-0',
             'h-[var(--chrome-header-height)]',
             'border-b border-divider',
+            'pt-px', // 抵回底線那 1px:置中格偶數高、對稱於中線(同 single-row,見檔頭契約)
             className,
           )}
           {...props}
         >
           {/* Rail:固定寬度 = sidebar-width-icon,內容 justify-center 居中(toggle center x
               = rail 寬度的中點 = sidebar 收合 icon center x = 完美 vertical 對齊)
-              2026-05-21 v2 user 抓:rail 右側加 `border-r border-divider`,sidebar 收合到
-              icon mode 時 rail 右 border = sidebar 右 border 連成一線(visual continuity)。 */}
-          <div className="flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center border-r border-divider">
+              右邊線跟控制項同高(items-center 下左格高 = 鈕高,md 28 / lg 32),不撐滿頁首;左格寬 = 收合側欄寬,
+              所以線跟收合側欄的右邊線在同一條垂直線上。依據與閘住 header-canonical.spec.md「`leadingRail` 左格」。
+              data-header-rail:不帶樣式的記號,閘 header-tabs-slot-invariants H4 靠它認左格(不認框線 class,BL-653)。 */}
+          <div data-header-rail="" className="flex w-[var(--sidebar-width-icon)] shrink-0 items-center justify-center border-r border-divider">
             {leadingRail}
           </div>
           {/* Main:flex-1 + px-loose(沿用 header 既有左右 padding canonical)+ gap-2 */}
           <div ref={contentRowRef as React.Ref<HTMLDivElement>} className="flex flex-1 items-center gap-2 min-w-0 px-[var(--layout-space-loose)]">
             {children}
           </div>
-        </header>
+        </header></HeaderSizeRegion>
       )
     }
 
     // Single-row(預設):沒有 tabsSlot = 沒有 tabs,header 自畫 border-b(W1)
     return (
-      <header
+      <HeaderSizeRegion><header
         ref={singleRowRef}
         role={role}
+        data-slot="chrome-header"
         className={cn(
           'flex items-center gap-2 shrink-0',
           'h-[var(--chrome-header-height)]',
           'px-[var(--layout-space-loose)]',
           'border-b border-divider',
+          // 總高含底線;上方 1px 內距抵回底線那 1px → 置中格 = token − 2(偶數)、對稱於中線,28px 的鈕上緣落在 10(同 tabsSlot 模式第一列)。
+          // 沒有這 1px 時置中格 47 / 55 是奇數,鈕落在 9.5,字與圖示往不同方向吸附、差約 1px(BL-634)
+          'pt-px',
           className,
         )}
         {...props}
       >
         {children}
-      </header>
+      </header></HeaderSizeRegion>
     )
   },
-)
-ChromeHeader.displayName = 'ChromeHeader'
+))

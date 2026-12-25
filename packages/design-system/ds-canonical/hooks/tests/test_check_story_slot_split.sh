@@ -31,8 +31,8 @@ run_hook() {
     --arg c  "$content" \
     '{tool_name: "Write", tool_input: {file_path: $fp, content: $c}}')
 
-  STDOUT=$(mktemp)
-  STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+  STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -95,16 +95,26 @@ export const Default: Story = { args: { variant: 'primary' } }
 export const AllVariants: Story = { render: () => (<>...</>) }
 EOF
 run_hook "/fake/button.stories.tsx" "$T3"
-expect_block "Test 3 Default + AllVariants blocked" "Default + AllVariants"
+expect_block "Test 3 Default + AllVariants blocked" "設計規格 ColorMatrix"
 
-# ── Test 4: 只 AllVariants → pass ──────────────────────────────────────────────
+# ── Test 4: 只 AllVariants → block ──────────────────────────────────────────────
 echo ""
-echo "Test 4: 只 AllVariants → pass"
+echo "Test 4: 只 AllVariants → block"
 read -r -d '' T4 <<'EOF' || true
 export const AllVariants: Story = { render: () => (<>...</>) }
 EOF
 run_hook "/fake/button.stories.tsx" "$T4"
-expect_pass "Test 4 AllVariants alone passes"
+expect_block "Test 4 AllVariants alone blocked" "設計規格 ColorMatrix"
+
+run_hook "/fake/button.stories.tsx" $'// @story-split-rationale: unrelated split\nexport const AllSizes = {}'
+expect_block "Test 4a 拆分理由不能豁免展示頁矩陣" "設計規格 SizeMatrix"
+run_hook "/fake/button.stories.tsx" $'export const UseButton = {}\nexport const StateMatrix = {}'
+expect_block "Test 4b 狀態對照歸規格頁" "設計規格 StateBehavior"
+run_hook "/fake/button.stories.tsx" "export const FirstLineMatrix = {}
+export const AllVariants = { tags: ['test-only'] }"
+expect_pass "Test 4c 不誤攔情境名稱或隱藏測試"
+run_hook "/fake/button.anatomy.stories.tsx" "export const ColorMatrix = {}"
+expect_pass "Test 4d 設計規格頁可放對照表"
 
 # ── Test 5: Primary + Secondary + Tertiary 拆三 → block ───────────────────────
 echo ""
@@ -137,6 +147,9 @@ export const WithEndIcon: Story = { args: { endIcon: ChevronDown } }
 EOF
 run_hook "/fake/special.stories.tsx" "$T7"
 expect_pass "Test 7 allowlist bypasses"
+
+run_hook "/fake/special.stories.tsx" $'// @story-split-rationale:  \nexport const WithStartIcon = {}\nexport const WithEndIcon = {}'
+expect_block "Test 7a 空白的拆分原因不算例外" "WithStartIcon + WithEndIcon"
 
 # ── Test 8: 非 stories.tsx 不在 scope → pass ──────────────────────────────────
 echo ""

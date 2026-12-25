@@ -1,14 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**模型**(user 2026-12-01 定,BL-159):每一列的高 = 取大者(**標準列高 x**, 內容 + 由 x 推出的上下內距)」 sha:8fa84ed875e0
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9);0.1.0-beta.162 BL-428 起以「列高會不會因內容而變」為準):整欄都可能讓列高變(可編輯欄;換行欄在不寫的表)→ 整張表照第一行規則,只看欄定義與明寫的值(明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中);只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動」 sha:8fa84ed875e0
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`」 sha:8fa84ed875e0
-// @implements-reviewed 2026-12-10: 「四、行高模式」模型段把表頭從「表頭高與虛擬捲動估計值一起跟著 x」改成「表頭高 = 尺寸 × 密度那一檔」、不跟 standardRowHeight(0.1.0-beta.162,user 2026-12-10 要求);本檔判的是列高只有一套、每一格讀自己那一列的對齊,不量表頭,判定不用改
-// @implements-reviewed 2026-12-10: 「四、行高模式」「想矮一點」段後補「**比一行高的內容(縮圖、兩行字)不用設列高**」、範例「影片素材庫」改成不傳 x(0.1.0-beta.162,user 2026-12-10「我覺得自訂列高感覺不用有範例？」);只改範例與說明字句,列高公式與對齊規則沒變,判定不用改
-// @implements-reviewed 2026-12-11: 「四、行高模式」垂直對齊邊角 ④ 後補「開發時提醒」(BL-416:長出內容卻沒宣告時開發模式 console.warn 一次),同句寫明「對齊照舊只讀宣告」;機械閘段補 I52 沒宣告提醒一句。列高公式與逐列對齊沒變,本檔判定不用改;提醒那段讀整張表 middleAligned 只當前置過濾,兩處以 @row-mode-global-allow 寫明理由
-// @implements-reviewed 2026-12-11: 「四、行高模式」開發時提醒的判準補「第一行真的錯開 —— 第一行(最上面那行字;沒有字才取最上面的控件)的中線離第一行盒中線超過 1px」,範圍改寫成「只在有自訂格(沒有 `meta.type`)的表量,量那張表每一個置中列的每一格」;只動開發提醒的判準,列高公式與逐列對齊沒變,本檔判定不用改
-// @implements-reviewed 2026-12-11: 「四、行高模式」垂直對齊改以「列高會不會因內容而變」為準(BL-428):「明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中」,不寫的表遇換行欄照舊整張表靠上;開發時提醒改經「`dsDevWarn`」印並補一件「那一列比此刻置中列裡最矮的一列高」;第 3 行引文跟著換成新句。本檔判的是列高只有一套、每一格讀自己那一列的對齊 —— `rowVerticalAlign` 那一行的輸入沒變,整張表的值仍只由 `resolveVerticalAlign` 給,判定不用改
-// @implements-reviewed 2026-12-11: 「四、行高模式」規格核對後協調者採乙案:提醒分兩類那段改成「開發提醒只在非正式建置跑(正式建置不帶登記表與字句)」、消費端另建開發模式建置收提醒,機械閘段 I52 提醒收集改量閘自己建的開發模式 Storybook;只動開發提醒在哪一份建置跑,列高公式與逐列對齊沒變,本檔判定不用改
-// @implements-reviewed 2026-12-13: 「四、行高模式」「想矮一點」段裡範例「影片素材庫」的數字改成傳 48(每一列多 8px、列高 71 → 79、縮圖上下各 12,附 user 原話;BL-461,0.1.0-beta.162);本檔判的是模型、會長高的範圍與對齊只讀 resolveRowVerticalAlign,不讀範例的數字,判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**模型**(user 2026-12-01 定「以讓單行到多行都能符合原本規範的那個算式，就只是單純把 x 換掉而已」,BL-159):每一列的高 = 取大者(**標準列高 x**, 內容 + 由 x 推出的上下內距)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**會長高的範圍決定對齊的單位**(0.1.0-beta.160 BL-168 (8)(9);0.1.0-beta.162 BL-428 起以「列高會不會因內容而變」為準):整欄都可能讓列高變(可編輯欄;換行欄在不寫的表)→ 整張表照第一行規則,只看欄定義與明寫的值(明寫 `"middle"` 的換行欄 = 產品宣告列高不變,照做置中);只有某些列在某些時候會長高 → 只有那一列照第一行規則(內容齊頂、多的往下長;勾選框、列尾操作、展開箭頭在第一行槽,拖曳把手照「Row drag」在列中心),其他列照整張表的對齊、完全不動」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「每一格、列尾操作、浮層編輯器的對齊只讀 `resolveRowVerticalAlign`」
 // audit-data-table-row-mode-ssot.mjs — DataTable 列高只有一套、每一格讀自己那一列的對齊
 //
 // 0.1.0-beta.160(BL-168 (3)(7),規劃檔 governance/planning/2026-12-01-datatable-row-height.md 5.6 (3a)(7)):
@@ -26,7 +19,7 @@
 //         那一行呼叫,而且它的輸入要同時有 `cellError:`(整列的 cellErrors)與 `extraContent: getRowHasExtraContent?.(row.original) === true`(缺一 = 那個訊號被無視);
 //       - 整張表的對齊 `middleAligned` 只准出現在宣告、列快取依賴(單獨一行)、rowVerticalAlign 那一行,以及交給 DataTableCellContent 的
 //         `const cellLayout = …` 那一行(BL-168 (10):頭像 + 兩行字的頭像大小跟整張表的對齊,逐字比對);其他地方直接讀它 = 格子 / 列畫的是整張表 → 紅;
-//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
+//       - 產品訊號 `getRowHasExtraContent` 只准出現在參數型別、參數解構、列快取依賴(rowEl 每列依賴裡「這一列的答案」那一項)、rowVerticalAlign 的 `extraContent:` 那一行 —— 拿去切列高就是第二種行高模式;
 //       - 錨點:恰好一行 `const rowVerticalAlign = …` 與一行 `const rowMiddle = rowVerticalAlign(row) === 'middle'`;沒有 = 結構變了,本閘要跟著改。
 //   三、列的上下內距與分隔線只有一份(2026-12-12,BL-447;user 選甲「以看得到的區域置中」後的 SSOT 防漂移):八條見下方第三段檔頭 ①–⑧
 //       —— 內距公式只宣告一次、`--table-cell-pb` 不回流、列上不直接畫線、旗標只由 lib/row-divider.ts 寫且兩種列與試算表浮層都帶、
@@ -47,6 +40,8 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, '../../../packages/design-system/src/components/DataTable')
@@ -62,43 +57,8 @@ const MARKERS = [
   { re: /['"`]hug['"`]/, why: '行高模式值字串(hug)' },
 ]
 
-/**
- * 把註解換成等長空白(保留行號),字串內容保留(`'hug'` 這種模式值本身就在字串裡)。
- * 逐字元走:處理 // 行註解、塊註解、'…' "…" `…` 字串(含跳脫);JSX 文字裡的 `//` 少見,誤判只會多刪不會多報。
- */
-function stripComments(src) {
-  let out = ''
-  let i = 0
-  const n = src.length
-  while (i < n) {
-    const c = src[i]
-    const d = src[i + 1]
-    if (c === '/' && d === '/') {
-      while (i < n && src[i] !== '\n') { out += ' '; i += 1 }
-      continue
-    }
-    if (c === '/' && d === '*') {
-      out += '  '; i += 2
-      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) { out += src[i] === '\n' ? '\n' : ' '; i += 1 }
-      if (i < n) { out += '  '; i += 2 }
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') {
-      const q = c
-      out += c; i += 1
-      while (i < n && src[i] !== q) {
-        if (src[i] === '\\' && i + 1 < n) { out += src[i] + src[i + 1]; i += 2; continue }
-        if (q !== '`' && src[i] === '\n') break
-        out += src[i]; i += 1
-      }
-      if (i < n && src[i] === q) { out += q; i += 1 }
-      continue
-    }
-    out += c; i += 1
-  }
-  return out
-}
-
+// 註解換成等長空白(保留行號),字串內容保留(`'hug'` 這種模式值本身就在字串裡);判法只住 scripts/lib/source-comments.mjs(BL-817 同族)
+const stripComments = (src) => maskComments(src, { kind: 'tsx' })
 let instrumentFail = false
 const violations = []
 const scanned = []
@@ -119,7 +79,7 @@ for (const file of FILES) {
     console.error('✗ data-table.tsx 找不到 `standardRowHeight?:` 參數宣告(錨點):表格參數結構變了,請更新本閘')
     instrumentFail = true
   }
-  const allowed = (i) => /@row-mode-global-allow/.test(rawLines[i]) || /@row-mode-global-allow/.test(rawLines[i - 1] ?? '')
+  const allowed = (i) => /@row-mode-global-allow/.test(realMarkers(`${rawLines[i - 1] ?? ''}\n${rawLines[i]}`))
   const flag = (i, why) => { if (!allowed(i)) violations.push({ file, ln: i + 1, why, line: rawLines[i].trim().slice(0, 140) }) }
   code.forEach((line, i) => {
     for (const m of MARKERS) if (m.re.test(line)) flag(i, m.why)
@@ -149,7 +109,8 @@ for (const file of FILES) {
           || /^\s*const cellLayout = React\.useMemo<DataTableCellLayout>\(\(\) => \(\{ size, tableAlign: middleAligned \? 'middle' : 'top' \}\), \[size, middleAligned\]\)\s*$/.test(line)
         if (!isMiddleOk && /\bmiddleAligned\b/.test(line)) flag(i, '直接讀整張表的對齊(middleAligned):格子 / 列要讀這一列的對齊(rowMiddle / rowVerticalAlign(row))')
         const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
-          || /^\s*getRowHasExtraContent,\s*$/.test(line)
+          // 列快取依賴(2026-12-19 起比每一列的答案、不比函式身分):rowEl 的每列依賴那一行,而且只准是「=== true」的答案那一種寫法
+          || (/^\s*const deps: unknown\[\] = \[row\.original, idx, /.test(line) && line.split('getRowHasExtraContent').length === 2 && line.includes(', getRowHasExtraContent?.(row.original) === true, '))
           || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
           || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
           // 三區等高的重量鍵(Fable 核對必修 2):只把「此刻宣告的列 id」串成字串,給全量重量當依賴 —— 只觸發重量、不切列高
@@ -173,7 +134,7 @@ for (const file of FILES) {
 //   ⑧ 非 0 線寬只宣告一次(`--table-row-divider-width`);`--table-row-divider:` 只准 0px 或 var(--table-row-divider-width);
 //      列的線、表頭偽元素的高讀同一個值;表頭列底部留的線寬是 `pb-[var(--table-row-divider-width)]`(data-table.tsx 不准 `pb-px`)。
 const SSOT3 = { css: 'data-table.css', tsx: 'data-table.tsx', layer: 'data-table-interaction-layer.tsx', lib: 'lib/row-divider.ts', field: '../Field/field-wrapper.tsx', ta: '../Textarea/textarea.tsx' }
-const stripCss = (src) => src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+const stripCss = (src) => maskComments(src, { kind: 'css' })
 const raw3 = {}; const code3 = {}
 for (const [k, f] of Object.entries(SSOT3)) {
   try { raw3[k] = readFileSync(join(DIR, f), 'utf8').split('\n') } catch (e) { console.error(`✗ 讀不到 ${f}:${e.message}`); instrumentFail = true; continue }

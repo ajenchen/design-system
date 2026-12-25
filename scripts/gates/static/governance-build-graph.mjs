@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」 sha:546c6e389690
+// @implements AGENTS.md#本專案 AI 治理核心 「owner/output/non-authority 邊界由 `infra/governance/protected-root-classification.json` 封閉,新路徑未分類即失敗」
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { assertNoSymlinkPath, canonicalRepositoryRoot } from '../../refresh-fork-launchers.mjs'
@@ -46,8 +46,10 @@ import {
   assertAuthorityGenerationIdle,
   recoverInterruptedAuthorityGeneration,
   runAtomicAuthorityGenerationTransaction,
+  snapshotAuthorityTarget,
 } from '../../lib/canonical-sync-transaction.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { backlogContentScanned } from '../../generators/backlog.mjs'
 import { scopeLeftoverScanned } from '../../lib/governance-count-drift.mjs'
 
@@ -57,7 +59,9 @@ const GOVERNANCE_RUNTIME_IGNORE_POLICY = `${GOVERNANCE_RUNTIME_PREFIX}.gitignore
 const PROTECTED_ROOT_INVENTORY = 'infra/governance/protected-root-classification.json'
 const PROTECTED_ROOT_SCHEMA = 'infra/governance/schemas/protected-root-classification.schema.json'
 const GLOBAL_INPUTS = [
+  '.husky/commit-msg',
   '.husky/pre-commit',
+  '.husky/pre-push',
   'scripts/data/governance-build-graph.json',
   'scripts/gates/static/governance-build-graph.mjs',
   'scripts/schemas/governance-build-graph.schema.json',
@@ -914,7 +918,7 @@ export function governanceBuildGraphAuthorityFingerprint(graph, { repoRoot = ROO
   return createHash('sha256').update(`${records.join('\n')}\n`).digest('hex')
 }
 
-function materializeDetachedGitReadView(root, workspaceRoot) {
+function gitReadViewSources(root) {
   const liveGitDirectoryResult = runClosedGit(['rev-parse', '--absolute-git-dir'], {
     cwd: root,
     timeoutMs: 10_000,
@@ -963,20 +967,6 @@ function materializeDetachedGitReadView(root, workspaceRoot) {
     || /[\r\n]/u.test(liveObjects)) {
     throw new Error('staged Git read view index/object authority is invalid')
   }
-  const initialized = runClosedGit(['init', '--quiet'], {
-    cwd: workspaceRoot,
-    output: 'ignore',
-    timeoutMs: 10_000,
-  })
-  if (initialized.error || initialized.signal !== null || initialized.status !== 0) {
-    throw new Error('cannot initialize detached staged Git read view')
-  }
-  const stagedGitDirectory = join(workspaceRoot, '.git')
-  copyFileSync(liveIndex, join(stagedGitDirectory, 'index'))
-  writeFileSync(join(stagedGitDirectory, 'HEAD'), `${liveHead}\n`, { mode: 0o600 })
-  const alternateDirectory = join(stagedGitDirectory, 'objects', 'info')
-  mkdirSync(alternateDirectory, { recursive: true, mode: 0o700 })
-  writeFileSync(join(alternateDirectory, 'alternates'), `${realpathSync(liveObjects)}\n`, { mode: 0o600 })
   // 已發布 release tag 的 ref(2026-11-28,GOV154):release-version 階段的 --check 要回答「從 HEAD 走得到的最近一個
   // release tag 是哪一版」(provider-lifecycle 帳本必含那一版,scripts/generators/sync-version-to-all-manifests.mjs)。只帶
   // refs/tags/v* 這一類唯讀 ref(物件經上面的 alternates 讀 live 的),不帶分支;live 沒有 tag 就照實不帶,由該階段判紅。
@@ -991,6 +981,25 @@ function materializeDetachedGitReadView(root, workspaceRoot) {
     .split('\n')
     .filter((line) => /^[a-f0-9]{40} refs\/tags\/v[0-9][^\s]*$/.test(line))
     .sort((left, right) => compareUtf8Bytes(left.slice(41), right.slice(41)))
+  return { liveIndex, liveHead, liveObjects, releaseTagLines }
+}
+
+function materializeDetachedGitReadView(root, workspaceRoot) {
+  const { liveIndex, liveHead, liveObjects, releaseTagLines } = gitReadViewSources(root)
+  const initialized = runClosedGit(['init', '--quiet'], {
+    cwd: workspaceRoot,
+    output: 'ignore',
+    timeoutMs: 10_000,
+  })
+  if (initialized.error || initialized.signal !== null || initialized.status !== 0) {
+    throw new Error('cannot initialize detached staged Git read view')
+  }
+  const stagedGitDirectory = join(workspaceRoot, '.git')
+  copyFileSync(liveIndex, join(stagedGitDirectory, 'index'))
+  writeFileSync(join(stagedGitDirectory, 'HEAD'), `${liveHead}\n`, { mode: 0o600 })
+  const alternateDirectory = join(stagedGitDirectory, 'objects', 'info')
+  mkdirSync(alternateDirectory, { recursive: true, mode: 0o700 })
+  writeFileSync(join(alternateDirectory, 'alternates'), `${realpathSync(liveObjects)}\n`, { mode: 0o600 })
   if (releaseTagLines.length) {
     writeFileSync(join(stagedGitDirectory, 'packed-refs'), `${releaseTagLines.join('\n')}\n`, { mode: 0o600 })
   }
@@ -1113,10 +1122,23 @@ function verifyGitBoundary() {
   gitBoundaryVerified = true
 }
 
-function gitPaths(args) {
+/**
+ * git commit -a / git commit <路徑> 不用真正的 index 提交,而是另開一份暫時的(GIT_INDEX_FILE 指到 index.lock / next-index-*.lock),
+ * 而且提交期間鎖住真正的那一份。本閘只讀寫真正的 index:看不到這次要提交的改動、重產的結果也進不了這個 commit,
+ * 於是「沒有改到治理檔」靜默放行(2026-12-22:pkg/b168 f58ac1644 就這樣帶著過期的快照推上去,CI 才紅)。
+ * 回傳暫時 index 的絕對路徑;用真正的 index(git add 之後 git commit、amend、merge)= null。
+ */
+export function temporaryCommitIndex(value, root = ROOT) {
+  if (!value) return null
+  const path = resolve(root, value)
+  return basename(path) === 'index' ? null : path
+}
+
+function gitPaths(args, { indexFile = null } = {}) {
   verifyGitBoundary()
   const result = runClosedGit(args, {
     cwd: ROOT,
+    ...(indexFile ? { runner: (command, argv, options) => spawnSync(command, argv, { ...options, env: { ...options.env, GIT_INDEX_FILE: indexFile } }) } : {}),
     maxOutputBytes: 16 * 1024 * 1024,
     timeoutMs: 30_000,
   })
@@ -1218,8 +1240,8 @@ function stageOutputs(graph, stageIds = null) {
   // sandbox-unwritable hooks/scripts symlink drift) makes `git add` refuse it with a
   // sparse-checkout error. The graph owns its outputs — clear the bit and proceed so a
   // cosmetic local flag can never wedge generation; fail closed only if git cannot clear it.
-  const skipFlagged = runClosedGit(['ls-files', '-v'], { cwd: ROOT, output: 'capture', timeoutMs: 30_000 })
-    .stdout.split('\n')
+  const skipFlagged = splitNulPaths(runClosedGit(['ls-files', '-v', '-z'], { cwd: ROOT, output: 'capture', timeoutMs: 30_000 })
+    .stdout)
     .filter((line) => line.startsWith('S '))
     .map((line) => line.slice(2))
     .filter((path) => outputs.some((output) => underGraphTarget(path, output)))
@@ -1257,7 +1279,59 @@ function stageOutputs(graph, stageIds = null) {
   }
 }
 
+// 只有這次提交影響 metadata、工作樹與索引一致、沒有輸出需要暫存時，
+// 才能先用同一階段的完整 --check 證明「重產會得到相同位元組」。
+// 不依賴上次結果，不能略過套件名稱掃描或下游產出異動的傳播。
+export function canCheckMetadataInPlace(affected, staged, unstaged) {
+  return affected.length === 1 && affected[0].id === 'governance-metadata'
+    && unstaged.length === 0 && staged.length > 0
+    && staged.every(path => path.startsWith('packages/design-system/src/')
+      && /\.tsx?$/.test(path) && scopeLeftoverScanned(path))
+}
+
+function metadataCheckSnapshot(graph) {
+  assertAuthorityGenerationIdle({ root: ROOT })
+  return {
+    git: gitReadViewSources(ROOT),
+    index: gitPaths(['ls-files', '--stage', '-v', '-z']),
+    sources: governanceBuildGraphAuthorityFingerprint(graph),
+    outputs: graphOutputTargets(graph).map(path => snapshotAuthorityTarget(ROOT, path)),
+  }
+}
+
+function checkUnchangedMetadata(graph, stage, staged) {
+  const before = metadataCheckSnapshot(graph)
+  const { index } = before
+  // 任何隱藏的工作樹差異、未解衝突、刪除或非常規檔案都留給原交易。
+  if (index.some(row => !row.startsWith('H '))) return false
+  const files = new Set(index.filter(row => /^H 100(?:644|755) [a-f0-9]+ 0\t/.test(row))
+    .map(row => row.slice(row.indexOf('\t') + 1)))
+  if (![...staged, ...stage.outputs].every(path => files.has(path))) return false
+
+  let exact = false
+  try {
+    run(stage.check, stage.id + ' check', { capture: true })
+    exact = true
+  } catch {
+    // 舊輸出不符時仍由原交易生成、驗證、發布及暫存，失敗照常阻擋。
+  }
+  // 與交易的 verifyLive 相同，複驗 protected roots，連新增的未宣告產出也要擋。
+  assertSameGraph(graph, loadGovernanceBuildGraph(), 'metadata verification')
+  if (JSON.stringify(before) !== JSON.stringify(metadataCheckSnapshot(graph))) {
+    throw new Error('governance inputs or outputs changed during metadata verification')
+  }
+  return exact
+}
+
 function precommit(graph) {
+  const indexFile = temporaryCommitIndex(process.env.GIT_INDEX_FILE)
+  if (indexFile) {
+    const pending = affectedStages(graph, gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'], { indexFile }))
+    if (pending.length) {
+      throw new Error(`這次提交改到治理來源(${pending.map((stage) => stage.id).join(', ')}),但用的是 git commit -a 或 git commit <路徑>:衍生檔重產不進這個 commit。先 git add 要提交的檔,再不帶 -a / 路徑跑 git commit`)
+    }
+    return
+  }
   // --no-renames:改名要同時列出離開的舊路徑與進來的新路徑,舊路徑所屬的階段才知道少了一個輸入
   const staged = gitPaths(['diff', '--cached', '--name-only', '--no-renames', '-z'])
   const affected = affectedStages(graph, staged)
@@ -1284,6 +1358,11 @@ function precommit(graph) {
   const dirtyOutputs = unstaged.filter((path) => outputTargets.some((output) => underGraphTarget(path, output)))
   const changedPaths = [...new Set([...staged, ...dirtyOutputs])].sort(compareUtf8Bytes)
   console.log(`→ governance graph affected:${affectedStages(graph, changedPaths).map((stage) => stage.id).join(', ')}`)
+  if (canCheckMetadataInPlace(affected, staged, unstaged)
+      && checkUnchangedMetadata(graph, affected[0], staged)) {
+    console.log('→ governance graph verified without regeneration:governance-metadata')
+    return
+  }
   const receipt = generateGovernanceBuildGraphAtomically(graph, { changedPaths })
   const skippedStageIds = graph.stages.map((stage) => stage.id).filter((id) => !receipt.ranStageIds.includes(id))
   console.log(`→ governance graph regenerated:${receipt.ranStageIds.join(', ')}`)

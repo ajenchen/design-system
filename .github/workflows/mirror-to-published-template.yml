@@ -1,6 +1,4 @@
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」 sha:1ffdd375ce9c
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「自動建立、修復、合併 template exact-version PR,讀回 template protected main;workspace 只開 PR」
 name: Mirror published product template
 
 # The release workflow dispatches this nonblocking handoff only after publishing and
@@ -194,18 +192,38 @@ jobs:
           /usr/bin/git -C "$TARGET" config user.email 41898282+github-actions[bot]@users.noreply.github.com
           /usr/bin/git -C "$TARGET" config credential.helper '!gh auth git-credential'
           /usr/bin/git -C "$TARGET" commit -m "chore: mirror design system $RELEASE_TAG"
-          expected="$(/usr/bin/git -C "$TARGET" ls-remote --refs origin "refs/heads/$BRANCH" | awk 'NR == 1 { print $1 }')"
-          if [ -n "$expected" ]; then
-            /usr/bin/git -C "$TARGET" push --force-with-lease="refs/heads/$BRANCH:$expected" origin "HEAD:refs/heads/$BRANCH"
-          else
-            /usr/bin/git -C "$TARGET" push origin "HEAD:refs/heads/$BRANCH"
-          fi
-          existing="$(gh pr list --repo ajenchen/ds-product-template --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
-          if [ -z "$existing" ]; then
+          # BL-211(0.1.0-beta.159:推送遇 HTTP 504、gh pr create 回錯誤但 PR 其實建好了,兩輪都標失敗):
+          # 兩個動作都先讀遠端現況,已經是目標狀態就算成功,所以整個動作可以直接重試;三次都不成照樣紅。
+          push_mirror() {
+            local head remote expected
+            head="$(/usr/bin/git -C "$TARGET" rev-parse HEAD)" || return 1
+            remote="$(/usr/bin/git -C "$TARGET" ls-remote --refs origin "refs/heads/$BRANCH")" || return 1
+            expected="$(awk 'NR == 1 { print $1 }' <<< "$remote")"
+            [ "$expected" != "$head" ] || return 0
+            /usr/bin/git -C "$TARGET" push ${expected:+"--force-with-lease=refs/heads/$BRANCH:$expected"} origin "HEAD:refs/heads/$BRANCH"
+          }
+          ensure_pull_request() {
+            local head existing
+            head="$(/usr/bin/git -C "$TARGET" rev-parse HEAD)" || return 1
+            # 開著的 PR,或這個 commit 的 PR 已經合併(重派時自動合併可能先完成)
+            existing="$(gh pr list --repo ajenchen/ds-product-template --head "$BRANCH" --state all --json number,state,headRefOid \
+              --jq "[.[] | select(.state == \"OPEN\" or (.state == \"MERGED\" and .headRefOid == \"$head\"))][0].number // empty")" || return 1
+            [ -z "$existing" ] || return 0
             gh pr create \
               --repo ajenchen/ds-product-template \
               --head "$BRANCH" \
               --base main \
               --title "chore: mirror design system $RELEASE_TAG" \
               --body "Generated from published design-system release $RELEASE_TAG at $SOURCE_SHA."
-          fi
+          }
+          for action in push_mirror ensure_pull_request; do
+            for attempt in 1 2 3; do
+              if "$action"; then break; fi
+              if [ "$attempt" = 3 ]; then
+                echo "::error title=template-mirror::$action 重試 3 次仍失敗"
+                exit 1
+              fi
+              echo "::warning title=template-mirror::$action 第 $attempt 次失敗,等 $((attempt * 10)) 秒再試"
+              sleep "$((attempt * 10))"
+            done
+          done

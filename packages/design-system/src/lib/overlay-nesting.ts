@@ -27,11 +27,13 @@
  *   子選單 = 它的 SubTrigger)。沒有登記的浮層(產品直接用 Radix、或 DS 以外的套件)一律不算子層 —— 寧可多關,不可不關。
  *
  * 世界級:Radix 與 React Aria 的實作層都支援「點子層不關父層、Esc 只關最上層」—— 兩者都以元件樹認(總帳研究 NP-N36、NP-N25);
- * 本模組把同一個關係延伸到元件樹外、以「錨點 + 開啟順序」認的子層。Esc 一次一層不在這裡:Radix DismissableLayer 只讓最上層處理 Esc
- * (同上 dismissable-layer.tsx `isHighestLayer`),跨元件樹照樣成立。
+ * 本模組把同一個關係延伸到元件樹外、以「錨點 + 開啟順序」認的子層。Esc 一次一層:Radix 每一層在自己重繪時判斷是不是最上層、
+ * 只有最上層收 Esc(跨元件樹照樣成立);新的一層剛掛上、下面還沒重繪的空檔由 `lib/overlay-escape.ts` 用本檔的 `hasOpenChildLayer` 補上。
  */
 
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { attachOverlayScrollHandoff } from '@/design-system/lib/overlay-scroll-handoff'
 
 interface LayerRecord {
   node: Element
@@ -54,12 +56,17 @@ export function registerOverlayLayer(node: Element, anchor: () => Element | null
   }
   const record: LayerRecord = { node, anchor, order }
   layers.set(node, record)
+  // 浮層自己沒得捲 → 捲動交給錨點所在的捲動區(登記過的每一種浮層都要,所以接在登記這裡)
+  const releaseScroll = node instanceof HTMLElement ? attachOverlayScrollHandoff(node, anchor) : null
   const doc = node.ownerDocument
   if (doc && !listenedDocuments.has(doc)) {
     listenedDocuments.add(doc)
     doc.addEventListener('pointerdown', rememberPress, true)
   }
-  return () => { if (layers.get(node) === record) layers.delete(node) }
+  return () => {
+    if (layers.get(node) === record) layers.delete(node)
+    releaseScroll?.()
+  }
 }
 
 /** 含有這個節點的已登記浮層中最內層那一個(浮層 DOM 互相包住時取最深的) */
@@ -121,6 +128,19 @@ export function isInChildLayer(self: Element | null | undefined, event: Event | 
 }
 
 /**
+ * 從 `self` 開出來的浮層此刻有沒有還開著的(錨點在 `self` 裡;收合動畫中的不算)。`self` 不必登記過(Dialog / Sheet / FileViewer 只當下層)。
+ */
+export function hasOpenChildLayer(self: Element): boolean {
+  const order = openOrder.get(self) ?? 0
+  for (const { node, anchor, order: childOrder } of layers.values()) {
+    if (childOrder <= order || !node.isConnected || node.getAttribute('data-state') === 'closed') continue
+    const from = anchor()
+    if (from && node !== self && self.contains(from)) return true
+  }
+  return false
+}
+
+/**
  * 掛在浮層內容根元素上的 callback ref:掛上時登記、卸載時解除;有 `forwardedRef` 就一併轉給它(呼叫端不必再合併一次)。
  * `anchor` 收到根元素、在**判斷的那一刻**才呼叫(錨點可能在開著時才定下來,例:產品改了 virtualRef 指向的那一列;子選單的錨點要從根元素找)。
  */
@@ -131,10 +151,8 @@ export function useOverlayLayer<T extends Element>(
   const latest = React.useRef(anchor)
   latest.current = anchor
   const release = React.useRef<(() => void) | null>(null)
-  return React.useCallback((node: T | null) => {
+  return useComposedRefs<T>(React.useCallback((node: T | null) => {
     release.current?.()
     release.current = node ? registerOverlayLayer(node, () => latest.current(node)) : null
-    if (typeof forwardedRef === 'function') forwardedRef(node)
-    else if (forwardedRef) (forwardedRef as React.MutableRefObject<T | null>).current = node
-  }, [forwardedRef])
+  }, []), forwardedRef)
 }

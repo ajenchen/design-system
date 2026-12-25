@@ -1,0 +1,64 @@
+/**
+ * @internal — modal 的遮罩:「畫在遮罩上面的就能操作,遮罩底下的不能」的唯一實作(2026-12-16,BL-481;
+ * 規則住 `tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」段)。
+ *
+ * ── 為什麼需要它 ──────────────────────────────────────────────────────
+ * Radix modal(Dialog / Sheet / FileViewer 都是 `@radix-ui/react-dialog`)開著時把 `body` 設成 `pointer-events: none`
+ *(`DialogContentModal` 在展開 props 之後才寫 `disableOutsidePointerEvents: context.open`,DS 傳參數關不掉;
+ * `@radix-ui/react-dismissable-layer` 1.2.4 `dist/index.mjs` 那段 effect 直接寫 `body.style.pointerEvents`)。
+ * `pointer-events` 會繼承:畫在遮罩上面的 Toast(「z-[60]」,sonner 就地渲染、不是 Radix 浮層)與使用端疊在遮罩上的元素跟著點不到、
+ * 滑過也不暫停倒數 —— 畫在最上層卻不能操作,與層級表「Toast 在所有 modal 之上」的意思不一致(user 2026-12-16 問「我們ds有漂移還是我有誤會你的意思？？？？」,查證是漂移,依 toast.spec.md「層級」;使用端元素同一條,依據 dialog.spec.md「並存」遮罩那一條「洞裡沒有遮罩像素也沒有命中區,常駐區域照常可見可點」與 toast.spec.md「落點」〔UD-H31〕)。
+ * 另一個代價:開、關各讓整頁每個元素重算一次樣式(背景 2000 列約 120ms / 次)。
+ *
+ * ── 做法(兩件,缺一不可)────────────────────────────────────────────
+ * 1. 遮罩帶 `data-modal-mask`(`modalMaskProps`);`styles/base.css` 在遮罩直接掛在 `body` 底下時把 `body` 固定成 `pointer-events: auto`
+ *   —— 擋外部指標的改由遮罩本身(它蓋滿視窗、自己吃指標),畫在遮罩上面的照常可點、可滑過。
+ *   遮罩傳到別的容器(`portalContainer` 舞台)時不套:遮罩只蓋舞台,舞台外既不在遮罩上也不在遮罩下,照舊整頁點不到。
+ * 2. 按在畫在遮罩上面的東西不算「點外面」(`withModalMaskOutsidePress` 接 `onPointerDownOutside`):Radix 把元件樹外的每一下按壓都當成
+ *   點外面、關掉 modal;點 Toast 不該順手關掉使用者正在填的對話框。判準直接量「這一點遮罩在不在目標底下」(`elementsFromPoint`),
+ *   不以「是不是 Toast」代替 —— 使用端疊在遮罩上的元素同一條。按在遮罩本身、或按在遮罩外(舞台外)照舊關閉。
+ *
+ * 世界級:React Aria 把 Toast 區標成 top layer,三件事一起給 ——「is not aria-hidden when opening an overlay」「allows focus even outside a
+ * containing focus scope」「doesn’t dismiss overlays when clicking on it, even though it is outside」
+ *(https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/toast/useToastRegion.ts#L208-L214;
+ * 點外面的判定跳過它:https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/interactions/useInteractOutside.ts#L131-L134);
+ * MUI 只靠遮罩擋、只有點在遮罩本身才關(`event.target !== event.currentTarget` 就不關,
+ * https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/Modal/useModal.ts#L146-L155),snackbar 層級 1400 在 modal 1300 之上
+ *(https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/styles/zIndex.js#L3-L11)。
+ * 本檔只管指標(點得到、滑過暫停、點了不關 modal);鍵盤焦點那一件(modal 開著時 Alt+T 進得了 Toast)由 `lib/toast-focus.ts` `letKeyboardReachToastOverModal` 做;
+ * 不被 `aria-hidden` 那一件,sonner 的 `<section aria-live>` 本來就被 Radix 用的 `aria-hidden` 套件略過(1.2.6 `dist/es2015/index.js`「we should not hide aria-live elements」)。
+ *
+ * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
+ * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
+ * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
+ * 閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(modal 開著時 Toast 吃得到指標、真指標滑過暫停、點了對話框還開著、
+ * 遮罩底下的觸發鈕點不到;`--selftest` 拿掉遮罩標記必紅、遮罩不吃指標必紅)。
+ */
+
+/** 遮罩的標記(`styles/base.css` 認它;閘也認它) */
+export const MODAL_MASK_ATTR = 'data-modal-mask'
+
+/** 掛在 modal 遮罩上的屬性 */
+export const modalMaskProps = { [MODAL_MASK_ATTR]: '' } as const
+
+/**
+ * 這一下按壓落在畫在 modal 遮罩上面的東西上(不是遮罩本身、也不是遮罩外):按下那一點,遮罩在目標底下。
+ * 目標是那一點最上面、吃得到指標的元素;遮罩出現在同一點的命中堆疊裡 = 目標畫在遮罩上面。
+ */
+export function pressedAboveModalMask(event: Event): boolean {
+  const target = event.target
+  if (!(target instanceof Element) || !('clientX' in event)) return false
+  if (target.closest(`[${MODAL_MASK_ATTR}]`)) return false
+  const { clientX, clientY } = event as PointerEvent
+  return target.ownerDocument.elementsFromPoint(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
+}
+
+type OutsidePressEvent = CustomEvent<{ originalEvent: PointerEvent }>
+
+/** 接 modal 內容的 `onPointerDownOutside`:使用端的先跑;沒擋、而且按在畫在遮罩上面的東西 → 不關 */
+export function withModalMaskOutsidePress(handler: ((event: OutsidePressEvent) => void) | undefined) {
+  return (event: OutsidePressEvent) => {
+    handler?.(event)
+    if (!event.defaultPrevented && pressedAboveModalMask(event.detail.originalEvent)) event.preventDefault()
+  }
+}

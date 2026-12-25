@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../check_story_determinism.sh"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 RUNNER="$REPO_ROOT/scripts/run-provider-hook.mjs"
-FIXTURE=$(mktemp -d)
+FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FIXTURE:-}" ] && [ -d "$FIXTURE" ] || { echo "❌ mktemp -d failed(FIXTURE;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$FIXTURE"' EXIT
 PASS=0
@@ -76,6 +76,15 @@ run_payload "$(jq -nc --arg p "$S" '{hook_event_name:"PreToolUse",tool_name:"Mul
 expect_block 'MultiEdit edits[] shape blocks the violating edit'
 run_payload "$(jq -nc --arg p "$S" '{hook_event_name:"PreToolUse",tool_name:"MultiEdit",tool_input:{file_path:$p,edits:[{old_string:"a",new_string:"const day = new Date(2026, 6, 15)"}]}}')"
 expect_pass 'MultiEdit with only deterministic text passes'
+# 0.1.0-beta.168 eng32h 修正輪(與 check_pattern_invariants.sh C.6 同族):消費端 CI 重播把同一份整檔放在 content、new_string、
+# edits 三欄;3 行的檔只能報第 2 行,不能報 5 / 8(接起來之後的位置,在檔尾之後;修正前實報 2 5 8)
+CI_FILE='export default { title: "Apps/demo/Orders" }
+export const Orders = { args: { placedAt: Date.now() } }
+export const Empty = { args: {} }'
+run_payload "$(jq -nc --arg p "$S" --arg c "$CI_FILE" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$p,content:$c,new_string:$c,edits:[{old_string:"",new_string:$c}]}}')"
+expect_block 'CI replay shape (three fields, same file) blocks'
+CI_LINES=$(grep -oE '^[0-9]+:export' "$FIXTURE/stderr" | cut -d: -f1 | tr '\n' ' ')
+if [ "$CI_LINES" = "2 " ]; then ok "CI replay shape reports file line 2 only (got: $CI_LINES)"; else bad "CI replay shape reports file line 2 only (got: ${CI_LINES:-none})"; fi
 
 # 讀不懂輸入 → integrity(exit 70),不得當成「沒命中」放行;也不得混進 stdout
 run_payload '{"tool_name":'

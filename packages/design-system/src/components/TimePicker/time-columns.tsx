@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 /**
  * TimeColumns — H/M/S scroll selector primitive(M17 Rule-of-3 SSOT)。
  *
@@ -27,6 +26,7 @@
 import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { cn } from '@/lib/utils'
 import {
   clockHourLabel,
@@ -87,6 +87,74 @@ function buildRange(max: number, step: number): number[] {
   return arr
 }
 
+/** 「此刻」的分 / 秒對齊步進;進位到 60 時退回最後一格(不跨小時),值才一定落在欄裡列出來的那一格 */
+export function alignTimeToStep(raw: number, step: number): number {
+  const rounded = Math.round(raw / step) * step
+  return rounded > 59 ? Math.floor(59 / step) * step : rounded
+}
+
+/** 現在的時刻,對齊步進;沒有秒欄時秒 = 0(TimePicker 與 DatePicker showTime 的「此刻」同一支) */
+export function nowTimeParts(now: Date, { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean }): TimeParts {
+  return {
+    hours: now.getHours(),
+    minutes: alignTimeToStep(now.getMinutes(), minuteStep),
+    seconds: showSeconds ? alignTimeToStep(now.getSeconds(), secondStep) : 0,
+  }
+}
+
+/**
+ * 各欄的停用清單,連「選了也沒有時刻可用」的那一格一起算進去:某個時底下的分(分底下的秒)全部停用,那個時本身也停用
+ *(同「那半天 12 個時全部停用時,上下午那一格也停用」)。沒算進去時那一格看起來可選,滑鼠點了沒反應、方向鍵停在它前面過不去。
+ */
+export function withEmptySlotsDisabled(
+  disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
+  { minuteStep, secondStep, showSeconds }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean },
+): (parts: TimeParts) => TimeColumnsDisabled {
+  const minuteEmpty = (parts: TimeParts) => {
+    const off = showSeconds ? disabledAt(parts).seconds : undefined
+    return Boolean(off?.length) && buildRange(60, secondStep).every((second) => off?.includes(second))
+  }
+  const hourEmpty = (parts: TimeParts) => {
+    const off = disabledAt(parts).minutes
+    return buildRange(60, minuteStep).every((minutes) => off?.includes(minutes) || minuteEmpty({ ...parts, minutes }))
+  }
+  return (parts) => {
+    const off = disabledAt(parts)
+    const hours = buildRange(24, 1).filter((hour) => !off.hours?.includes(hour) && hourEmpty({ ...parts, hours: hour }))
+    const minutes = buildRange(60, minuteStep).filter((minute) => !off.minutes?.includes(minute) && minuteEmpty({ ...parts, minutes: minute }))
+    return { ...off, hours: [...(off.hours ?? []), ...hours], minutes: [...(off.minutes ?? []), ...minutes] }
+  }
+}
+
+/** 這個時刻是不是不可選(停用清單依這個時刻自己算;沒有秒欄時不看秒) */
+export function isTimeDisabled(parts: TimeParts, disabledAt: (parts: TimeParts) => TimeColumnsDisabled, showSeconds: boolean): boolean {
+  const off = disabledAt(parts)
+  return Boolean(off.hours?.includes(parts.hours) || off.minutes?.includes(parts.minutes) || (showSeconds && off.seconds?.includes(parts.seconds)))
+}
+
+/**
+ * 把時刻落到可選的格子:時 → 分 → 秒,停用的那一欄改成第一個可選的(停用清單隨前一欄重算;同切上下午「改選第一個可選的時」)。
+ * `from`(手上那個時刻)本身就停用時(舊資料、規則後來才收緊),停用的那一欄改成往前最近的可選(沒有才第一個可選)—— 只改分不會把 20 點跳回 09 點。
+ * 沒動到停用的就原樣;整欄都停用 = null(沒有可選的時刻,呼叫端不寫值)。
+ */
+export function toEnabledTime(
+  parts: TimeParts,
+  disabledAt: (parts: TimeParts) => TimeColumnsDisabled,
+  { minuteStep, secondStep, showSeconds, from }: { minuteStep: TimeStep; secondStep: TimeStep; showSeconds: boolean; from?: TimeParts },
+): TimeParts | null {
+  const nearest = from !== undefined && isTimeDisabled(from, disabledAt, showSeconds)
+  const pick = (current: number, values: number[], off: number[] | undefined) => {
+    if (!off?.includes(current)) return current
+    const enabled = values.filter((v) => !off.includes(v))
+    return (nearest ? [...enabled].reverse().find((v) => v < current) : undefined) ?? enabled[0] ?? current
+  }
+  let next = { ...parts }
+  next = { ...next, hours: pick(next.hours, buildRange(24, 1), disabledAt(next).hours) }
+  next = { ...next, minutes: pick(next.minutes, buildRange(60, minuteStep), disabledAt(next).minutes) }
+  if (showSeconds) next = { ...next, seconds: pick(next.seconds, buildRange(60, secondStep), disabledAt(next).seconds) }
+  return isTimeDisabled(next, disabledAt, showSeconds) ? null : next
+}
+
 /** 欄內數字一律兩位數(時 / 分 / 秒;12 小時制的時欄也是 12、01…11) */
 const pad2 = (v: number) => String(v).padStart(2, '0')
 
@@ -120,10 +188,9 @@ interface TimeColumnProps {
 function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivider, formatValue = pad2 }: TimeColumnProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
 
-  // 開啟時跳到 selected 位置(置中);後續變更走 smooth(對齊 iOS / Material / Ant timepicker idiom)。
-  // 用 scrollIntoView({ block: 'center' }) 自動找最近的 scrollable ancestor —
-  // 比 manual scrollTop + parentElement 強健(Radix ScrollArea 結構為 Viewport > inner-div > content,
-  // listRef.parentElement 不是真正 scrollable 元素)。
+  // 開啟時跳到 selected 位置(置中);後續變更走 smooth。
+  // 只捲這一欄自己的捲動區(Radix ScrollArea = Viewport > inner-div > content,所以往上找 viewport)。不用 scrollIntoView:
+  // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,點一個時整個面板就跳到底、月曆被捲走(390 × 560 量到跳 97)。
   // mount 用 'auto' 避免開啟瞬間出現飄移,後續 user 操作走 'smooth'(同 Tabs/Chip/FileViewer canonical)。
   const isFirstRunRef = React.useRef(true)
   React.useEffect(() => {
@@ -133,7 +200,11 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     if (idx < 0) return
     const item = list.children[idx] as HTMLElement | undefined
     if (!item) return
-    item.scrollIntoView({ block: 'center', behavior: isFirstRunRef.current ? 'auto' : 'smooth' })
+    const viewport = list.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
+    if (!viewport) return
+    // offsetTop 不受開啟動畫的縮放影響;list 是捲動內容的第一個元素,兩個 offsetTop 相減 = 在內容裡的位置
+    const top = item.offsetTop - list.offsetTop - (viewport.clientHeight - item.offsetHeight) / 2
+    viewport.scrollTo({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
     isFirstRunRef.current = false
   }, [values, selected])
 
@@ -143,19 +214,17 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   const baseId = React.useId()
 
   // WAI-ARIA listbox keyboard pattern:ArrowUp/Down 切 option / Home / End 跳邊界。
-  // 對標 Ant TimePicker / Material TimePicker。Tab 跳離 listbox(走預設行為,不 stopPropagation)。
+  // Tab 跳離 listbox(走預設行為,不 stopPropagation)。
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const idx = values.indexOf(selected)
+    // 比數值、不比格子的位置:目前的值可能不在步進上(分 = 37、步進 15),↓ 要到 45、↑ 到 30(欄內的值一律由小到大)
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      const next = values.find((_, i) => i > idx && !disabledSet?.has(values[i])) ?? values[idx]
-      onSelect(next)
+      const next = values.find((v) => v > selected && !disabledSet?.has(v))
+      if (next !== undefined) onSelect(next)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      // 反向找第一個 enabled
-      let i = idx - 1
-      while (i >= 0 && disabledSet?.has(values[i])) i--
-      if (i >= 0) onSelect(values[i])
+      const previous = [...values].reverse().find((v) => v < selected && !disabledSet?.has(v))
+      if (previous !== undefined) onSelect(previous)
     } else if (e.key === 'Home') {
       e.preventDefault()
       const first = values.find((v) => !disabledSet?.has(v))
@@ -312,7 +381,7 @@ export function TimeColumns({
     onChange({ ...safeValue, hours })
   }
 
-  // 欄位順序:時 → 分 →(秒)→(上下午);上下午排最後【AI 推導 2026-11-26:同 rc-picker TimePanelBody 的渲染順序,開面板焦點仍落在時欄】。
+  // 欄位順序:時 → 分 →(秒)→(上下午);上下午排最後【AI 推導 2026-11-26:開面板焦點仍落在時欄】。
   // 分隔線畫在「除了最後一欄」的每一欄右側
   const lastColumn = clock ? 'period' : showSeconds ? 'seconds' : 'minutes'
 

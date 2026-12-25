@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」 sha:2392c7369504
-// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」 sha:2392c7369504
-// @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「寫 stories / UI composition wrap 既有 primitive 前必先 grep + Read primitive 的「完整佈局」production canonical story」
+// @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M23 「**手刻 `<div px-loose border-b border-divider>` header 或 `<div rounded bg-surface shadow-elevation>` 殼 = drift**,必消費 primitive」
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import {
@@ -199,21 +198,6 @@ function assertIntegrity(result, name, needle) {
   mark(name)
 }
 
-function assertContext(result, name, needle) {
-  assert.equal(result.timedOut, false, `${name}: timed out`)
-  assert.equal(result.status, 0, `${name}: exit ${result.status}\n${result.stderr}`)
-  assert.equal(result.stderr, '', `${name}: warning context must not use stderr`)
-  assert.equal(result.stdout.endsWith('\n'), true, `${name}: JSON context needs one record newline`)
-  const lines = result.stdout.trimEnd().split('\n')
-  assert.equal(lines.length, 1, `${name}: warning must be one JSON record`)
-  const parsed = JSON.parse(lines[0])
-  assert.deepEqual(Object.keys(parsed), ['governanceContext'])
-  assert.deepEqual(Object.keys(parsed.governanceContext).sort(), ['hookEventName', 'message'])
-  assert.equal(parsed.governanceContext.hookEventName, 'PreToolUse')
-  assert.match(parsed.governanceContext.message, new RegExp(needle))
-  mark(name)
-}
-
 function writeRegistry(components) {
   writeFileSync(REGISTRY, `${JSON.stringify({
     ...SOURCE_REGISTRY_DOCUMENT,
@@ -253,17 +237,32 @@ try {
     'R8 story_archetype_registry',
   )
 
-  const dataTableWarning = '<DataTable><Button startIcon={Filter} /></DataTable>'
-  assertContext(
-    await runHook(eventPayload({ content: dataTableWarning })),
-    'R8 warn severity → one exact governance context',
-    'severity: warn',
+  // 2026-12-20 BL-760:registry 原本 severity warn 的兩條(DataTable 工具列篩選鈕、Sidebar 帳號觸發鏈)升 block,只出聲的路徑拿掉
+  const dataTableToolbar = '<DataTable><Button startIcon={Filter} /></DataTable>'
+  assertBlock(
+    await runHook(eventPayload({ content: dataTableToolbar })),
+    'R8 DataTable toolbar filter button without DataTableFilterPanel → block (was warn-only)',
+    'R8 story_archetype_registry',
   )
   assertSilent(
     await runHook(eventPayload({
-      content: `${dataTableWarning}<DataTableFilterPanel />`,
+      content: `${dataTableToolbar}<DataTableFilterPanel />`,
     })),
     'R8 unlessRegex match → silent',
+  )
+  const accountTrigger = '<Sidebar><DropdownMenuTrigger asChild><button type="button"><Avatar name="林小美" /></button></DropdownMenuTrigger></Sidebar>'
+  assertBlock(
+    await runHook(eventPayload({ content: accountTrigger })),
+    'R8 hand-built Sidebar account trigger → block (was warn-only)',
+    'R8 story_archetype_registry',
+  )
+  assertSilent(
+    await runHook(eventPayload({ content: accountTrigger.replace(/<button type="button">(.*)<\/button>/, '<SidebarMenuButton>$1</SidebarMenuButton>') })),
+    'R8 does not treat every Avatar under SidebarMenuButton as a raw button',
+  )
+  assertSilent(
+    await runHook(eventPayload({ content: '<Sidebar><SidebarMenuButton asChild><DropdownMenuTrigger asChild><button type="button"><ItemAvatar alt="林小美" /><span data-sidebar="menu-label">林小美</span></button></DropdownMenuTrigger></SidebarMenuButton></Sidebar>' })),
+    'R8 account trigger passes its id to the underlying button → silent',
   )
 
   const r9Violation = [
@@ -338,6 +337,26 @@ try {
     'R9 hand-craft overlay',
   )
 
+  // 頁首下面的直排搜尋篩選區、重複的列(2026-12-22 考題實測:產品頁被誤擋)→ 放行;拿掉頁首 → 它自己就是標頭 → 照擋。
+  const belowHeader = [
+    'export const CaseList = () => (',
+    '  <div className="flex h-full flex-col">',
+    '    <ChromeHeader><h1 className="text-body-lg font-medium">客服案件</h1></ChromeHeader>',
+    '    <div className="flex flex-col gap-[var(--layout-space-tight)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><Input aria-label="搜尋案件" /></div>',
+    '    {rows.map((r) => (<div key={r.id} className="border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">{r.customer}</div>))}',
+    '  </div>',
+    ')',
+  ].join('\n')
+  assertSilent(
+    await runHook(eventPayload({ content: belowHeader })),
+    'R9 stacked search area below ChromeHeader and mapped rows → silent',
+  )
+  assertBlock(
+    await runHook(eventPayload({ content: belowHeader.replace(/ {4}<ChromeHeader>.*\n/, '') })),
+    'R9 stacked block without a ChromeHeader before it → block',
+    'R9 hand-craft overlay',
+  )
+
   const largeFiller = 'safe-padding-0123456789abcdef'.repeat(12_000)
   assert.ok(Buffer.byteLength(largeFiller) > 256 * 1024)
   assertSilent(
@@ -347,6 +366,21 @@ try {
     })),
     '>256KiB early allow marker → exact silent pass',
   )
+  // 字串、說明文字裡提到標記不是豁免(BL-289);寫入內容與磁碟檔頭兩個讀取點各一格
+  for (const mention of ["const hint = '// @story-baseline-allow: reason'", '// 需要豁免時檔頭加 @story-baseline-allow: 理由']) {
+    assertBlock(
+      await runHook(eventPayload({ tool: 'Write', content: `${mention}\n${sidebarViolation}\n` })),
+      `mentioned marker in proposed content → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+    writeFileSync(APP_FILE, `${mention}\nexport const App = () => null\n`)
+    assertBlock(
+      await runHook(eventPayload({ content: sidebarViolation })),
+      `mentioned marker in disk header → block(${mention.slice(0, 5)})`,
+      'R8 story_archetype_registry',
+    )
+  }
+  writeFileSync(APP_FILE, 'export const App = () => null\n')
   assertBlock(
     await runHook(eventPayload({
       content: `${sidebarViolation}\n// ${largeFiller}`,
@@ -442,6 +476,17 @@ try {
   assertIntegrity(
     await runHook(eventPayload({ content: sidebarViolation })),
     'empty required registry pattern set → fail closed',
+    'registry is invalid',
+  )
+
+  writeRegistry({
+    Sidebar: { antiPatterns: [pattern('NEVER_MATCH_SIDEBAR_8642', 'warn')] },
+    DataTable: { antiPatterns: [pattern('SAFE')] },
+    ChromeHeader: { antiPatterns: [pattern('SAFE')] },
+  })
+  assertIntegrity(
+    await runHook(eventPayload({ content: sidebarViolation })),
+    'registry severity warn (only block is accepted since BL-760) → fail closed',
     'registry is invalid',
   )
 

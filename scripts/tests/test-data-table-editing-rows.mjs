@@ -1,8 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理」 sha:db845743e536
- * @implements-reviewed 2026-12-13: 二段只把 virtual-core 的行號引用改寫成帶套件路徑的 `@tanstack/virtual-core/src/index.ts:3231`(owner-claims C6);規則句沒動,判定不用改
- * @implements-reviewed 2026-12-13: 二這版(BL-011 第 1 步)只改「列高估計」那條的原因子句:虛擬化器 3.14.34(virtual-core 3.20.0)起捲動指令與讀回之間不補償,補發改寫成兩代都成立的說法(新句「3.19.x 起指令讀回前不補償」);估計值 = 表身列高 token 的規則不變,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「找編輯列用格鍵的反函式精確比 `lib/editing-rows.ts` `editingRowIndexesOf`,不用前綴代理」
  * @gate-contract
  *   保證: DataTable「哪幾列正在編輯」(components/DataTable/lib/editing-rows.ts `editingRowIndexesOf`)是格鍵 `cellEditId` 的
  *        **反函式精確比**:前綴 `${rowId}__` 之後剩下的必須正好是一個存在的欄 id;列 id 含 `__` 時不會把別列配進來;

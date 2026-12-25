@@ -1,16 +1,11 @@
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」 sha:1ffdd375ce9c
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
-# @implements infra/governance/release-workflow.json#steps.id=readback.completion 「npm-exact-version-fresh-consumer」 sha:f76eff0b071b
-# @implements-reviewed 2026-12-15: readback 的完成條件加了「session-project-folder-synced」(BL-542 第 1 點;執行面 release-orchestrator.mjs sessionFolderSyncPlan / syncSessionFolder);本檔實作的那一條沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「讀回 GitHub Release、npm 三包 exact 版及其全新專案建置;未過不算完成」
+# @implements infra/governance/release-workflow.json#steps.id=readback.completion 「npm-exact-version-fresh-consumer」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」
 name: Verify published consumer
 run-name: Verify published consumer ${{ inputs.version || github.event.client_payload.version || 'newest (scheduled)' }}
 
 # BL-220(2026-12-04,user:「此外，每次發版都要確保 npm package 可以如期建置等價環境，且不會壞掉不會被阻擋」)。
-# 一個 job 兩步(0.1.0-beta.167 BL-NEW-1):① scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 模式等那一版在
+# 一個 job 兩步(0.1.0-beta.167 BL-559):① scripts/gates/static/verify-fresh-consumer-from-packed-release.mjs 的 --published 模式等那一版在
 # npm 讀得到(三個套件、tarball 位元組 = registry 公布的 integrity);② 共用安裝驗證 --published:README 那一行 npm exec init → 那個 repo 自己的
 # CI 步驟(安裝 = setup:all〔鎖定安裝 + 簽章 + 弱點 + 治理檢查〕+ governance:check + audit:a11y 與它要的 build)+ 必紅的對照組。
 # (合併前的 ci.yml verify-fresh-consumer job 跑的是打包模式:本 commit 打包的套件。)
@@ -42,12 +37,16 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
+
 concurrency:
   group: verify-published-consumer-${{ inputs.version || github.event.client_payload.version || 'scheduled' }}
   cancel-in-progress: false
 
 jobs:
-  # 0.1.0-beta.167(BL-NEW-1)起一個 job:先等那一版在 npm 讀得到(等傳播、exit 3 分類、寫出 version output),再用共用安裝驗證建全新專案。
+  # 0.1.0-beta.167(BL-559)起一個 job:先等那一版在 npm 讀得到(等傳播、exit 3 分類、寫出 version output),再用共用安裝驗證建全新專案。
   # 0.1.0-beta.166 以前是兩個 job,第一個自己也建一次全新專案 → setup:all → build + 對照組 (e)(f),與共用驗證重複(實測 2.5 機器分,
   # run 49459926552);兩支都不是對方的子集 —— 只在 verify 的等傳播與 exit 3 分類、version output、排程最新版留在第一步,(e) 搬進共用驗證的
   # 發布後對照組,其餘(全新專案、setup:all、build、(f) = 共用的 (a)、integrity 比對)只留共用那一支。
@@ -83,7 +82,6 @@ jobs:
       # 三個套件那一版在 npm 讀得到、tarball 拿得到且位元組 = registry 公布的 integrity(等傳播;期限到仍讀不到 = exit 3 not-propagated)
       - name: Wait until the published npm version is readable(propagation)
         id: verify
-        shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version || github.event.client_payload.version }}
         run: |
@@ -98,7 +96,6 @@ jobs:
       # --published 只跑一般網路那一格(scripts/lib/registry-install-verification.mjs PUBLISHED_MODE_IDS),不另寫 --mode;
       # 對照組 offline / (c) / (a) / (e)(INSTALL_MODES https-open controls.published)
       - name: Fresh consumer from the published npm version(shared install verification)
-        shell: bash
         env:
           PUBLISHED_VERSION: ${{ steps.verify.outputs.version }}
         run: |
@@ -148,9 +145,12 @@ jobs:
     timeout-minutes: 5
     permissions:
       issues: write
+    # 只透過 gh 回報，不簽出程式碼，無法載入儲存庫裡的註解腳本。
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
     steps:
       - name: Open or update the issue
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

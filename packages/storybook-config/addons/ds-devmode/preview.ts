@@ -4,11 +4,30 @@
  * renders redline overlay.
  */
 import { addons } from 'storybook/preview-api'
-import { measureElement } from './utils/dom-geometry'
-import { extractComputed } from './utils/computed-style'
-import { annotateWithTokens, extractSourceVars, extractAllAuthorDecls } from './utils/token-reverse-lookup'
-import { drawOverlay, clearOverlay, toggleLabels } from './utils/overlay'
-import { EVENTS, type DevmodeMode, type ForceState, type InspectPayload } from './constants'
+import {
+  CONFIG_ERROR,
+  DOCS_RENDERED,
+  STORY_MISSING,
+  STORY_RENDER_PHASE_CHANGED,
+  STORY_UNCHANGED,
+} from 'storybook/internal/core-events'
+import { followLoading } from './loading'
+import { componentOf, componentsFailed, componentsReady, loadComponents } from './utils/component'
+import { sameBox } from './utils/dom-geometry'
+import { measureSpec } from './utils/spec'
+import { readSources } from './utils/token-reverse-lookup'
+import { measureSpacing, neighbors } from './utils/spacing'
+import { drawOverlay, clearOverlay, toggleLabels, getLabelsHidden, drawLayerPreview } from './utils/overlay'
+import {
+  ADDON_ID,
+  EVENTS,
+  type DevmodeMode,
+  type ForceState,
+  type InspectPayload,
+  type LayerCommand,
+  type PickMode,
+} from './constants'
+import { adjacent, elementPath, hasLayer, isLayer, label, layerContext, layerKey, pick } from './utils/layers'
 
 let mode: DevmodeMode = 'off'
 let pinnedEl: Element | null = null
@@ -16,122 +35,121 @@ let hoverEl: Element | null = null
 /** pin 模式下的 sibling hover target(Figma-style distance measurement) */
 let siblingHoverEl: Element | null = null
 
-/**
- * Pseudo-class force-state(2026-04-25):**Inspired by** Chrome DevTools「Toggle Element State」UX。
- *
- * **真實機制 vs 本 addon 實作**(2026-05-13 codex R6 V2 verify):
- * - Chrome DevTools 用 CDP `CSS.forcePseudoState`(Chromium source `CSSModel.ts forcePseudoState`)
- *   經 backend `invoke_forcePseudoState` 真 force browser pseudo-class,所有 selector(`:has()` /
- *   `:is()` / descendant)都精準 trigger
- * - 本 addon 因 storybook iframe 無 CDP 訪問權,改用 fallback:walk `document.styleSheets`,
- *   找 selector 含 `:hover/:focus/:active` 的 rules,把 declarations inline-apply 到 pinned element
- *
- * **Known limitations**(consumer 看 Panel warning badge):
- * 1. **`:has()`/`:is()`/`:not()` descendant chain 不準** — 例如 `.card:has(:hover)` 語意是「descendant
- *    hovered」,inline-apply 不能 trigger ancestor effect
- * 2. **Descendant selector child rules 不會傳遞** — 例如 `.btn:hover .icon` 的 `.icon` declarations
- *    無法被 child 收到(本 fallback 只 apply 到 pinned el 自己)
- * 3. **Specificity 不等於真實 cascade** — inline style 永遠 win 過 stylesheet rules,可能蓋掉本不該蓋的
- *
- * **真機制 R6 future work(2026-05-13 codex propose)**:parser-aware selector rewrite —
- * inject `<style>` 把 `.btn:hover` → `.btn[data-ds-devmode-force~="hover"]` preserve full structure,
- * 配合 `data-ds-devmode-force` attribute 模擬。但這需 CSS selector parser(`postcss-selector-parser`
- * or 手刻 FSM),且仍不能 handle `:has()` 真語意。**目前接受 inline fallback + Panel warning badge**。
- */
+// 保留原有選擇器、層及條件，僅用屬性模擬偽類。這不會觸發瀏覽器事件，
+// 也不嘗試推測 :has、:is 或 :not 等複合狀態。
 let forceState: ForceState = 'none'
-
-// 2026-05-13 R6 v1 actual mechanism(per codex V2 verdict + user「省工不是理由」拍板):
-// 改用 stylesheet selector rewriter,**preserve full selector structure**(per codex「正確 rewrite 是
-// 保留原 selector 結構,把 pseudo-class token 替換成 attribute」):
-//   `.btn:hover` → `.btn[data-ds-devmode-force~="hover"]`
-//   `.btn:hover .icon` → `.btn[data-ds-devmode-force~="hover"] .icon`(descendant 保留)
-// 配合 pinned element `setAttribute('data-ds-devmode-force', 'hover')` activate。
-// 取代前 inline-style mutate(只 apply pinned el 自己,descendant 不會收;且 specificity inline always win)。
-//
-// **Unsupported**(per codex limitation):`:has()` / `:is(:hover)` / `:not(:hover)` — semantic 不能簡單 token replace。
-// Skip 含此 patterns 的 rule + console.warn。
-
 const PSEUDO_STATE_STYLESHEET_ID = '__ds_devmode_pseudo_stylesheet__'
 const PSEUDO_STATE_ATTR = 'data-ds-devmode-force'
 
-const ensurePseudoStylesheet = (): HTMLStyleElement => {
-  let style = document.getElementById(PSEUDO_STATE_STYLESHEET_ID) as HTMLStyleElement | null
-  if (style) return style
-  style = document.createElement('style')
-  style.id = PSEUDO_STATE_STYLESHEET_ID
-  document.head.appendChild(style)
-  return style
-}
-
-let pseudoStylesheetBuilt = false
-
-const rewriteSelectorForState = (sel: string, state: 'hover' | 'focus' | 'active'): string | null => {
-  const pseudo = `:${state}`
-  // Skip unsupported logical selectors(per codex V2 verdict)
-  if (sel.includes(`:has(`) || sel.includes(`:is(`)) return null
-  if (sel.includes(`:not(`) && sel.includes(pseudo)) {
-    // 簡化:若 :not() 含 pseudo,skip(語意是 NOT hovered,rewrite 會反語意)
-    if (new RegExp(`:not\\([^)]*${pseudo}`).test(sel)) return null
-  }
-  if (!sel.includes(pseudo)) return null
-  // Word boundary 避免誤 match(CSS pseudo 後接 ` `, `.`, `>`, `:`, `,`, `[`, end)。
-  // 2026-05-13 codex Q4 round 2 fix:擴 ident-continuation guard 含 non-ASCII(U+00A0-U+FFFF)。
-  // CSS Selectors L4 grammar 允許 identifiers 含 non-ASCII + escaped characters。
-  // 原 `(?![\\-a-zA-Z0-9_])` 漏 non-ASCII;`(?![-_a-zA-Z0-9\\u00A0-\\uFFFF])` 涵蓋大部分 ident-continuation。
-  // Note:仍非 perfect parser(漏 CSS-escape sequences `\\xx`),production-grade rewrite 需 postcss-selector-parser。
-  const regex = new RegExp(`${pseudo}(?![-_a-zA-Z0-9\\u00A0-\\uFFFF])`, 'g')
-  return sel.replace(regex, `[${PSEUDO_STATE_ATTR}~="${state}"]`)
-}
-
-const buildPseudoStylesheet = (): void => {
-  const style = ensurePseudoStylesheet()
-  const out: string[] = []
-  const states: Array<'hover' | 'focus' | 'active'> = ['hover', 'focus', 'active']
-  let skippedUnsupported = 0
-  const walk = (rules: CSSRuleList | undefined, mediaWrap: string | null) => {
-    if (!rules) return
-    for (const rule of Array.from(rules)) {
-      // @media / @supports / @container — preserve grouping wrapper(per codex V2 verdict)
-      if (rule instanceof CSSMediaRule || rule instanceof CSSSupportsRule || (typeof CSSContainerRule !== 'undefined' && rule instanceof CSSContainerRule)) {
-        const wrap = `@${rule.constructor.name.replace('CSS', '').replace('Rule', '').toLowerCase()} ${('conditionText' in rule ? rule.conditionText : '')}`
-        walk(rule.cssRules, wrap)
-        continue
-      }
-      if (!(rule instanceof CSSStyleRule)) continue
-      const sel = rule.selectorText
-      if (!sel) continue
-      for (const state of states) {
-        const rewritten = rewriteSelectorForState(sel, state)
-        if (rewritten == null) {
-          if (sel.includes(`:${state}`)) skippedUnsupported++
-          continue
-        }
-        const body = rule.style.cssText
-        if (!body) continue
-        const ruleText = `${rewritten} { ${body} }`
-        out.push(mediaWrap ? `${mediaWrap} { ${ruleText} }` : ruleText)
-      }
+// CSSOM 可能傳回逗號分隔的 selector list。未改寫的分支不得跟著複製到
+// 文件末端，否則即使關閉模擬也會改變其他元素的 cascade。
+function forcedSelector(selector: string, state: ForceState, attr: string) {
+  const branches: string[] = []
+  let depth = 0
+  let from = 0
+  let quote = ''
+  for (let i = 0; i <= selector.length; i++) {
+    const ch = selector[i]
+    if (ch === '\\') {
+      i++
+      continue
+    }
+    if (quote) {
+      if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '"' || ch === "'") quote = ch
+    else if (ch === '(' || ch === '[') depth++
+    else if (ch === ')' || ch === ']') depth--
+    else if ((ch === ',' || ch === undefined) && depth === 0) {
+      const branch = selector.slice(from, i).trim()
+      from = i + 1
+      if (/:(?:has|is|not|where)\([^)]*:(hover|focus|active)/.test(branch)) continue
+      const rewritten = branch.replace(
+        /\\.|\[(?:\\.|[^\]\\])*\]|:(hover|focus|active)(?![-_a-zA-Z0-9\u0080-\uFFFF])/g,
+        (token, pseudo) => (pseudo === state ? `[${attr}~="${state}"]` : token),
+      )
+      if (rewritten !== branch) branches.push(rewritten)
     }
   }
-  for (const sheet of Array.from(document.styleSheets)) {
-    try { walk(sheet.cssRules, null) } catch { /* CORS-blocked stylesheet */ }
+  return branches.join(', ')
+}
+
+function forcedRules(rules: CSSRuleList, state: ForceState, attr: string): string {
+  const out: string[] = []
+  for (const rule of Array.from(rules)) {
+    if (rule instanceof CSSStyleRule) {
+      const selector = forcedSelector(rule.selectorText, state, attr)
+      if (selector) {
+        const body = rule.cssText.slice(rule.selectorText.length)
+        out.push(selector + body)
+      } else if (rule.cssRules?.length) {
+        const nested = forcedRules(rule.cssRules, state, attr)
+        if (nested) out.push(`${rule.selectorText} { ${nested} }`)
+      }
+    } else if (rule instanceof CSSGroupingRule && /^@(layer|supports|media|container)\b/.test(rule.cssText)) {
+      const body = forcedRules(rule.cssRules, state, attr)
+      if (body) out.push(`${rule.cssText.split('{', 1)[0]}{ ${body} }`)
+    }
   }
-  style.textContent = out.join('\n')
-  pseudoStylesheetBuilt = true
-  if (skippedUnsupported > 0) {
-    // eslint-disable-next-line no-console
-    console.warn(`[ds-devmode] R6 v1 pseudo-state stylesheet:跳過 ${skippedUnsupported} 個含 :has()/:is()/:not() 的不支援 rule。Chrome DevTools 用 CDP forcePseudoState 才能精準 — 本 addon 為 inspired fallback。`)
+  return out.join('\n')
+}
+
+// Restore an explicitly declared hover from the flow capture, without firing
+// pointer events or moving keyboard focus. A real pointer cannot hover a
+// pointer-transparent iframe. Clear the simulation before returning control.
+const captureAttr = 'data-uf-hover'
+let clearHover: (() => void) | undefined
+function hoverSource({ text, x, y }: { text: string; x: number; y: number }) {
+  if (!window.frameElement?.hasAttribute('data-uf-node') || !text) return
+  clearHover?.()
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  let nearest = Infinity
+  let target: Element | null = null
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement
+    if (!el || node.nodeValue?.trim().replace(/\s+/g, ' ') !== text) continue
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height || getComputedStyle(el).visibility !== 'visible') continue
+    const d = Math.hypot(Math.max(0, r.left - x, x - r.right), Math.max(0, r.top - y, y - r.bottom))
+    if (d === nearest) target = null
+    if (d >= nearest) continue
+    nearest = d
+    target = el
+  }
+  if (!target) return
+  const path = elementPath(target)
+  const style = stateStyle('hover', captureAttr)
+  path.forEach((el) => el.setAttribute(captureAttr, 'hover'))
+  clearHover = () => {
+    style.remove()
+    path.forEach((el) => el.removeAttribute(captureAttr))
+    clearHover = undefined
   }
 }
 
-const applyForceState = (state: ForceState) => {
-  if (!pinnedEl || !(pinnedEl instanceof HTMLElement)) return
-  if (state === 'none') {
-    pinnedEl.removeAttribute(PSEUDO_STATE_ATTR)
-    return
-  }
-  if (!pseudoStylesheetBuilt) buildPseudoStylesheet()
+function applyForceState(state: ForceState) {
+  pinnedEl?.removeAttribute(PSEUDO_STATE_ATTR)
+  document.getElementById(PSEUDO_STATE_STYLESHEET_ID)?.remove()
+  forceState = 'none'
+  if (!pinnedEl || state === 'none') return
+  stateStyle(state, PSEUDO_STATE_ATTR).id = PSEUDO_STATE_STYLESHEET_ID
+  forceState = state
   pinnedEl.setAttribute(PSEUDO_STATE_ATTR, state)
+}
+
+function stateStyle(state: ForceState, attr: string) {
+  const style = document.createElement('style')
+  for (const sheet of Array.from(document.styleSheets)) {
+    if (sheet.disabled || (sheet.media.length && !matchMedia(sheet.media.mediaText).matches)) continue
+    try {
+      style.append(forcedRules(sheet.cssRules, state, attr))
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error
+    }
+  }
+  document.head.append(style)
+  return style
 }
 
 /**
@@ -141,62 +159,32 @@ const applyForceState = (state: ForceState) => {
  */
 const isTouchDevice = (): boolean => {
   return (
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    window.matchMedia('(hover: none)').matches
+    'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(hover: none)').matches
   )
 }
 
 const channel = addons.getChannel()
+channel.on(STORY_RENDER_PHASE_CHANGED, followLoading)
+for (const name of [DOCS_RENDERED, STORY_MISSING, STORY_UNCHANGED, CONFIG_ERROR]) channel.on(name, () => followLoading())
 
-const isInspectableTarget = (t: EventTarget | null): t is Element => {
-  if (!(t instanceof Element)) return false
-  if (t.closest('#__ds_devmode_overlay__')) return false
-  // skip storybook root wrappers
-  if (t.id === 'storybook-root') return false
-  return true
-}
+let pickMode: PickMode = 'component'
+let page = 0
+let previewLayer: Element | null = null
+let entry: Element | null = null
+const targets = new Map<number, Element>()
 
-const build = (el: Element): InspectPayload => {
-  const geom = measureElement(el)
-  const computed = extractComputed(el)
-  const merged: Record<string, string> = { ...computed.layout, ...computed.style }
-  // Source-first(2026-04-25):author 在 stylesheet / inline style 寫的 var() 直接抓
-  const sourceVars = extractSourceVars(el)
-  // Reverse-lookup 降為 fallback hint(只在無 source var 時 candidates 用)
-  const candidates = annotateWithTokens(merged)
-  // Merge:source(authoritative)優先,reverse-lookup 補無 source 的 property
-  const tokenUsage = Object.keys(merged).map(prop => {
-    const src = sourceVars.get(prop)
-    if (src) {
-      // Author 寫了 token(可信)
-      return {
-        property: prop,
-        raw: src.rawValue,
-        tokens: src.tokens,
-        resolved: src.resolved,
-        source: 'author' as const,
-      }
-    }
-    const cand = candidates.find(c => c.property === prop)
-    if (cand) {
-      // Reverse-lookup candidates(speculative,標明)
-      return {
-        property: prop,
-        raw: cand.raw,
-        tokens: cand.tokens,
-        resolved: cand.resolved,
-        source: 'speculative' as const,
-      }
-    }
-    return null
-  }).filter((x): x is NonNullable<typeof x> => x !== null)
-
-  // 完整 author CSS(2026-04-25):每個 author-written declaration 配 resolved 值
-  const allAuthorDecls = extractAllAuthorDecls(el)
+const build = (el: Element, sources: ReturnType<typeof readSources>): InspectPayload => {
+  const { decls: allAuthorDecls } = sources
+  const spec = measureSpec(el, sources)
+  const rawDeclarations = new Map(
+    Array.from(allAuthorDecls)
+      .filter(([, decl]) => !decl.ambiguous && !decl.projectedFrom)
+      .map(([key, decl]) => [key, decl.rawValue]),
+  )
   const fullCs = getComputedStyle(el)
   const authorCss: InspectPayload['authorCss'] = []
   for (const [prop, decl] of allAuthorDecls) {
+    if (decl.projectedFrom) continue
     authorCss.push({
       property: prop,
       rawValue: decl.rawValue,
@@ -212,135 +200,366 @@ const build = (el: Element): InspectPayload => {
     return a.property.localeCompare(b.property)
   })
 
-  // Auto-layout context(2026-04-25):flex / grid container 才填
-  const csForLayout = getComputedStyle(el)
-  const display = csForLayout.display
-  let autoLayout: InspectPayload['autoLayout'] = null
-  if (display === 'flex' || display === 'inline-flex') {
-    autoLayout = {
-      display: 'flex',
-      flexDirection: csForLayout.flexDirection,
-      gap: csForLayout.gap,
-      rowGap: csForLayout.rowGap,
-      columnGap: csForLayout.columnGap,
-      justifyContent: csForLayout.justifyContent,
-      alignItems: csForLayout.alignItems,
-      flexWrap: csForLayout.flexWrap,
-    }
-  } else if (display === 'grid' || display === 'inline-grid') {
-    autoLayout = {
-      display: 'grid',
-      gap: csForLayout.gap,
-      rowGap: csForLayout.rowGap,
-      columnGap: csForLayout.columnGap,
-      justifyContent: csForLayout.justifyContent,
-      alignItems: csForLayout.alignItems,
-      gridTemplateColumns: csForLayout.gridTemplateColumns,
-      gridTemplateRows: csForLayout.gridTemplateRows,
-    }
-  }
-
-  // Element breadcrumb chain(2026-04-25):從 storybook-root 父鏈到 element
-  const breadcrumb: InspectPayload['breadcrumb'] = []
-  let cur: Element | null = el
-  while (cur && cur.id !== 'storybook-root' && cur !== document.body) {
-    breadcrumb.unshift({
-      tag: cur.tagName.toLowerCase(),
-      id: cur.id || '',
-      className: typeof cur.className === 'string' ? cur.className : (cur.className as SVGAnimatedString | undefined)?.baseVal ?? '',
-    })
-    cur = cur.parentElement
-  }
+  const path = elementPath(el)
+  const layers = layerContext(el, page, path, targets)
+  page = layers.page
+  const breadcrumb = path.map((cur) => ({
+    tag: cur.tagName.toLowerCase(),
+    id: cur.id,
+    className: cur.getAttribute('class') ?? '',
+  }))
 
   return {
-    ...geom,
-    computed: merged,
-    tokenUsage,
+    ...spec,
+    forceState,
+    drift: detectDrift(el, rawDeclarations),
     breadcrumb,
-    autoLayout,
+    layers,
     authorCss,
     siblingDistance: null,
   }
 }
 
-/** Sibling distance helper(對齊 overlay.ts drawSiblingDistance 兩軸獨立邏輯) */
-const computeSiblingDistance = (
-  a: DOMRect,
-  b: DOMRect,
-): { horizontal: number | null; vertical: number | null } | null => {
-  if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) return null  // overlap
-  let h: number | null = null
-  let v: number | null = null
-  if (b.left >= a.right) h = b.left - a.right
-  else if (b.right <= a.left) h = a.left - b.right
-  if (b.top >= a.bottom) v = b.top - a.bottom
-  else if (b.bottom <= a.top) v = a.top - b.bottom
-  if (h === null && v === null) return null
-  return { horizontal: h, vertical: v }
-}
+let hotmapMatches: Element[] = []
+let pendingFrame = 0
 
-const emit = (el: Element, sibling: Element | null = null) => {
-  // Defensive:storybook 切 story 會 unmount 舊 subtree → pinnedEl detached。
-  // detached element 的 getBoundingClientRect 全 0 + matches() 拋錯,直接清空 overlay 並
-  // 重置 pin state(否則 panel 顯 0 × 0 的 ghost,user 困惑)。
-  if (!el.isConnected) {
-    if (pinnedEl === el) pinnedEl = null
-    if (siblingHoverEl === el) siblingHoverEl = null
-    if (hoverEl === el) hoverEl = null
-    clearOverlay()
+let motionFrame = 0
+let adjacentLayers = new Set<Element>()
+const motionEvents = [
+  'transitionrun',
+  'transitionend',
+  'transitioncancel',
+  'animationstart',
+  'animationend',
+  'animationcancel',
+]
+
+// The export map pulls in the whole design system. Answer the reader first and
+// load it once the browser is idle: right after a pick, or when hovering pauses.
+let namesAsked = false
+let namesTimer = 0
+function askNames() {
+  if (namesAsked || componentsReady()) return
+  clearTimeout(namesTimer)
+  namesTimer = window.setTimeout(() => {
+    if (mode === 'off' || namesAsked) return
+    namesAsked = true
+    whenIdle(() => void loadComponents().then(requestRefresh))
+  }, mode === 'pin' ? 0 : 300)
+}
+// Safari has no idle callback.
+const whenIdle = (run: () => void) =>
+  'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1000 }) : setTimeout(run, 50)
+
+const comparedWith = (el: Element) =>
+  previewLayer?.parentElement === el.parentElement && previewLayer?.getClientRects().length ? previewLayer : siblingHoverEl
+
+let lastRead: { el: Element; sources: ReturnType<typeof readSources> } | undefined
+function refresh(previous?: ReturnType<typeof readSources>) {
+  cancelAnimationFrame(motionFrame)
+  motionFrame = 0
+  const el = mode === 'pin' ? pinnedEl : hoverEl
+  if (!el) return
+  if (!hasLayer(el)) {
+    clearSelection()
     return
   }
-  const payload = build(el)
-  if (sibling && sibling.isConnected && sibling !== el) {
-    payload.siblingDistance = computeSiblingDistance(el.getBoundingClientRect(), sibling.getBoundingClientRect())
+  if (siblingHoverEl && (!siblingHoverEl.isConnected || !siblingHoverEl.getClientRects().length)) {
+    siblingHoverEl = null
+  }
+  const sources = previous ?? readSources(el)
+  lastRead = { el, sources }
+  const payload = build(el, sources)
+  if (payload.layers && !componentsReady()) payload.layers.names = componentsFailed() ? 'failed' : 'loading'
+  if (previewLayer && !targets.has(layerKey(previewLayer))) previewLayer = null
+  const peer = comparedWith(el)
+  const box = payload.layers?.path.at(-1)?.box
+  if (!box) {
+    payload.contentRect = undefined
+    payload.parentRect = payload.distancesToParent = null
+  }
+  const measures = box ? measureSpacing(el, peer) : null
+  if (measures) {
+    payload.guides = measures.guides
+    payload.labelsHidden = getLabelsHidden()
+    payload.siblingDistance = measures.siblingDistance
+    if (measures.other) {
+      const { x, y, width, height } = measures.other
+      payload.compareRect = { x, y, width, height }
+    }
   }
   channel.emit(EVENTS.INSPECT, payload)
+  askNames()
+  if (!measures) clearOverlay()
+  else paint(el, peer, measures)
+  drawHotmap()
+  // The comparison already draws its own outline. A blue layer preview
+  // on top of it would obscure the measured edge.
+  drawLayerPreview(measures?.other && previewLayer === peer ? null : previewLayer)
+
+  // Transforms don't notify ResizeObserver. Follow motion on the selected
+  // layer or an ancestor without pausing or changing the story. Limit traffic
+  // to the manager and reuse the matched rules until a normal invalidation.
+  const moving = elementPath(el)
+    .flatMap((node) => node.getAnimations())
+    .filter(
+      (a) =>
+        a.playState === 'running' &&
+        (!(a instanceof CSSTransition) ||
+          /^(transform|translate|rotate|scale|offset-)/.test(a.transitionProperty)),
+    )
+  if (!moving.length) return
+  const start = performance.now()
+  const tick = (now: number) => {
+    motionFrame = 0
+    if (pendingFrame || (pinnedEl ?? hoverEl) !== el) return
+    if (!el.isConnected || !moving.some((a) => a.playState === 'running')) return refresh()
+    if (now - start >= 100) return refresh(sources)
+    if (box) paint(el, peer)
+    motionFrame = requestAnimationFrame(tick)
+  }
+  motionFrame = requestAnimationFrame(tick)
+}
+
+// The same words as in the panel: the component, or the one it sits inside.
+function nameOnCanvas(el: Element) {
+  const { component, within } = componentOf(el, pick(el, 'component'))
+  return component ?? (within ? within + ' 內' : el.localName)
+}
+
+function paint(el: Element, peer: Element | null, measures = measureSpacing(el, peer)) {
+  const r = el.getBoundingClientRect()
   drawOverlay({
     element: el,
     mode: mode === 'pin' ? 'pin' : 'live',
-    label: payload.id ? `#${payload.id}` : payload.className ? `.${String(payload.className).split(/\s+/)[0]}` : payload.tag,
-    sibling: sibling && sibling.isConnected ? sibling : null,
+    label: el.id
+      ? '#' + el.id
+      : nameOnCanvas(el) + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
+    measures,
   })
 }
 
-const onMouseOver = (e: MouseEvent) => {
-  if (!isInspectableTarget(e.target)) return
-  const target = e.target as Element
+// A transition can continue after a class or forced state changes.
+function onMotion(event: Event) {
+  if (
+    event.type === 'transitionrun' &&
+    !/^(transform|translate|rotate|scale|offset-)/.test((event as TransitionEvent).propertyName)
+  )
+    return
+  const el = pinnedEl ?? hoverEl
+  if (el && event.target instanceof Element && event.target.contains(el)) requestRefresh()
+}
 
-  if (mode === 'live') {
-    if (hoverEl === target) return
-    hoverEl = target
-    emit(hoverEl)
+function requestRefresh() {
+  if (pendingFrame || mode === 'off') return
+  pendingFrame = requestAnimationFrame(() => {
+    pendingFrame = 0
+    refresh()
+  })
+}
+
+// Scrolling moves layers but changes no style. Follow with the outline only and
+// update the panel once it settles, instead of matching every rule each frame.
+let scrollFrame = 0
+let settled = 0
+function settle() {
+  clearTimeout(settled)
+  settled = window.setTimeout(requestRefresh, 120)
+}
+function onScroll() {
+  if (!(pinnedEl ?? hoverEl)) return
+  settle()
+  scrollFrame ||= requestAnimationFrame(() => {
+    scrollFrame = 0
+    const target = pinnedEl ?? hoverEl
+    if (mode === 'off' || pendingFrame || !target) return
+    if (!hasLayer(target)) return refresh()
+    if (!target.getClientRects().length) return
+    const peer = comparedWith(target)
+    const measures = measureSpacing(target, peer)
+    paint(target, peer, measures)
+    drawHotmap()
+    drawLayerPreview(measures.other && previewLayer === peer ? null : previewLayer)
+  })
+}
+
+// 釘選後換頁、卸載、切換主題或調整內容不一定會觸發 window resize。
+// Observing reports the current size once. That is not a change.
+let sizes = new WeakMap<Element, string>()
+const resize = new ResizeObserver((entries) => {
+  let changed = false
+  for (const { target, contentRect } of entries) {
+    const size = contentRect.width + 'x' + contentRect.height
+    if (sizes.has(target) && sizes.get(target) !== size) changed = true
+    sizes.set(target, size)
+  }
+  if (changed) requestRefresh()
+})
+const mutations = new MutationObserver((records) => {
+  const el = pinnedEl ?? hoverEl
+  if (!el) return
+  if (!el.isConnected || (siblingHoverEl && !siblingHoverEl.isConnected)) {
+    clearDetached()
     return
   }
+  if (
+    records.some((record) => {
+      if (record.target instanceof Element && record.target.closest('#__ds_devmode_overlay__')) return false
+      // Keep the inspector's own overlay mutations out of the refresh loop.
+      if (
+        (record.target === document.documentElement || record.target === document.body) &&
+        record.type === 'childList' &&
+        [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)].every(
+          (node) => node instanceof Element && node.id === '__ds_devmode_overlay__',
+        )
+      )
+        return false
+      return (
+        record.target.contains(el) ||
+        el.contains(record.target) ||
+        (record.target instanceof Element && adjacentLayers.has(record.target)) ||
+        (siblingHoverEl && record.target.contains(siblingHoverEl))
+      )
+    })
+  ) {
+    requestRefresh()
+  }
+})
 
-  // Pin mode:hover 其他元素時畫 sibling distance(Figma-style)
-  if (mode === 'pin' && pinnedEl) {
-    // Skip self / 不是 document body 層的 target 才畫
-    if (target === pinnedEl) return
-    // 避免 sibling 是 pinned 的祖先 / 後代(overlap 情況 Figma 也不畫 distance)
-    if (pinnedEl.contains(target) || target.contains(pinnedEl)) {
-      if (siblingHoverEl) {
-        siblingHoverEl = null
-        emit(pinnedEl)
-      }
-      return
-    }
-    if (siblingHoverEl === target) return
-    siblingHoverEl = target
-    emit(pinnedEl, siblingHoverEl)
+function clearDetached() {
+  const el = pinnedEl ?? hoverEl
+  if (el && !el.isConnected) clearSelection()
+  else if (siblingHoverEl && !siblingHoverEl.isConnected) {
+    siblingHoverEl = null
+    requestRefresh()
   }
 }
 
-const onClick = (e: MouseEvent) => {
+function observe(el: Element) {
+  resize.disconnect()
+  sizes = new WeakMap()
+  resize.observe(el)
+  if (el.parentElement) resize.observe(el.parentElement)
+  adjacentLayers.clear()
+  if (pinnedEl) {
+    const { peers, parent } = neighbors(el)
+    adjacentLayers = new Set(peers)
+    if (parent) resize.observe(parent)
+    for (const peer of peers) resize.observe(peer)
+  }
+  if (siblingHoverEl) resize.observe(siblingHoverEl)
+}
+
+function resetSelection() {
+  adjacentLayers.clear()
+  resize.disconnect()
+  cancelAnimationFrame(motionFrame)
+  motionFrame = 0
+  cancelAnimationFrame(pendingFrame)
+  pendingFrame = 0
+  if (forceState !== 'none') applyForceState('none')
+  pinnedEl = hoverEl = siblingHoverEl = null
+  hotmapMatches = []
+  page = 0
+  targets.clear()
+  previewLayer = entry = null
+  clearOverlay()
+}
+
+function clearSelection() {
+  resetSelection()
+  channel.emit(EVENTS.CLEAR)
+}
+
+function pin(el: Element, root = entry) {
+  if (!hasLayer(el)) return
+  if (el !== pinnedEl) page = 0
+  previewLayer = null
+  entry = root?.contains(el) ? root : el
+  if (pinnedEl !== el && forceState !== 'none') applyForceState('none')
+  pinnedEl = el
+  siblingHoverEl = hoverEl = null
+  if (mode !== 'pin') {
+    mode = 'pin'
+    channel.emit(EVENTS.TOGGLE, mode)
+  }
+  observe(el)
+  refresh()
+}
+
+function onMouseOver(e: MouseEvent) {
+  let target = isLayer(e.target) ? pick(e.target, pickMode, e) : null
+  // Within the same control measure the label against its icon, not against the control.
+  if (pinnedEl && target?.contains(pinnedEl) && target !== pinnedEl && isLayer(e.target)) {
+    target = e.target.closest('svg') ?? e.target
+  }
+  if (mode === 'live') {
+    if (!target || hoverEl === target) return
+    page = 0
+    previewLayer = null
+    hoverEl = target
+    observe(target)
+    refresh()
+  } else compareWith(target)
+}
+
+function compareWith(target: Element | null) {
+  if (mode !== 'pin' || !pinnedEl) return
+  const sibling = target && !pinnedEl.contains(target) && !target.contains(pinnedEl) ? target : null
+  if (siblingHoverEl === sibling) return
+  siblingHoverEl = sibling
+  observe(pinnedEl)
+  // Only the measured neighbor changed. Answer with the rules already read and
+  // read them again once the pointer rests, in case hover restyled the layer.
+  refresh(lastRead?.el === pinnedEl ? lastRead.sources : undefined)
+  settle()
+}
+
+function onMouseOut(e: MouseEvent) {
+  if (pinnedEl && !e.relatedTarget) {
+    siblingHoverEl = null
+    requestRefresh()
+  }
+}
+
+// Capture before Radix or the story can switch a tab, focus a field or open a menu.
+// Disabled controls receive pointer events even when the browser suppresses click.
+const guardEvents = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick', 'auxclick']
+let pressed: Element | null = null
+function guard(e: Event) {
   if (mode === 'off') return
-  if (!isInspectableTarget(e.target)) return
+  e.stopPropagation()
+  if (e.cancelable) e.preventDefault()
+  if (!(e instanceof PointerEvent) || !e.isPrimary) return
+  if (e.type === 'pointerdown') pressed = e.button === 0 && isLayer(e.target) ? e.target : null
+  if (e.type === 'pointerup') {
+    if (pressed && pressed === e.target && pressed.closest(':disabled')) selectAt(pressed, e)
+    pressed = null
+  }
+}
+
+function selectAt(el: Element, e: MouseEvent) {
+  // Cancelling pointerdown also cancels the iframe's normal keyboard focus.
+  if (e.isTrusted && !document.hasFocus()) window.focus()
+  channel.emit(EVENTS.REVEAL)
+  const selected = pick(el, pickMode, e)
+  const host = pick(el, 'component')
+  pin(selected, host)
+}
+
+function onClick(e: MouseEvent) {
+  if (mode === 'off') return
   e.preventDefault()
   e.stopPropagation()
-  pinnedEl = e.target as Element
-  mode = 'pin'
-  channel.emit(EVENTS.TOGGLE, mode)
-  emit(pinnedEl)
+  if (isLayer(e.target)) selectAt(e.target, e)
+}
+
+function back() {
+  if (pinnedEl && entry && pinnedEl !== entry && entry.contains(pinnedEl) && pinnedEl.parentElement) {
+    pin(pinnedEl.parentElement)
+  } else {
+    setMode(isTouchDevice() ? 'off' : 'live')
+  }
 }
 
 const isTypingTarget = (target: EventTarget | null): boolean => {
@@ -353,138 +572,232 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
   return false
 }
 
+function toggleMeasurementLabels() {
+  toggleLabels()
+  requestRefresh()
+}
+
 const onKey = (e: KeyboardEvent) => {
+  if (e.defaultPrevented || isTypingTarget(e.target)) return
   // Alt+I toggles inspect
-  if (e.altKey && (e.key === 'i' || e.key === 'I')) {
+  if (e.altKey && !e.repeat && (e.code === 'KeyI' || e.key.toLowerCase() === 'i')) {
     e.preventDefault()
     const next: DevmodeMode = mode === 'off' ? (isTouchDevice() ? 'pin' : 'live') : 'off'
     setMode(next)
   }
-  // Esc clears pin
+  // Return one level within the inspected control before unpinning.
   if (e.key === 'Escape' && mode === 'pin') {
-    pinnedEl = null
-    setMode(isTouchDevice() ? 'off' : 'live')
+    e.preventDefault()
+    e.stopPropagation()
+    back()
+    return
   }
   // `H` toggles redline labels(對齊 Chrome `Ctrl+hold` idiom — 暫清 label 看視覺對齊)。
   // 只在 inspect mode active 且 user 不在 input field 才響應(避免打字撞鍵)。
-  if ((e.key === 'h' || e.key === 'H') && mode !== 'off' && !e.altKey && !e.metaKey && !e.ctrlKey
-      && !isTypingTarget(e.target)) {
+  if (
+    (e.key === 'h' || e.key === 'H') &&
+    mode !== 'off' &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.repeat
+  ) {
     e.preventDefault()
-    toggleLabels()
+    toggleMeasurementLabels()
   }
   // Arrow keys walk DOM tree(when pinned;Chrome DevTools idiom)
-  if (mode === 'pin' && pinnedEl) {
-    let next: Element | null = null
-    if (e.key === 'ArrowUp') {
-      // Parent
-      next = pinnedEl.parentElement
-      if (next?.id === 'storybook-root') next = null  // 不超過 storybook root
-    } else if (e.key === 'ArrowDown') {
-      // First child
-      next = pinnedEl.firstElementChild
-    } else if (e.key === 'ArrowLeft') {
-      // Previous sibling
-      next = pinnedEl.previousElementSibling
-    } else if (e.key === 'ArrowRight') {
-      // Next sibling
-      next = pinnedEl.nextElementSibling
-    }
-    if (next) {
-      e.preventDefault()
-      pinnedEl = next
-      siblingHoverEl = null
-      emit(pinnedEl)
-    }
+  if (mode === 'pin' && pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(e.key)) {
+    e.preventDefault()
+    e.stopPropagation()
+    const next = adjacent(pinnedEl, e.key)
+    if (next) pin(next)
   }
 }
 
-const bind = () => {
-  // Touch device: skip mouseover binding(hover doesn't fire on touch),
-  // 仍綁 click 為 tap-to-pin。Click event 在 touch 上會自動 synthesize 從 tap 來。
-  if (!isTouchDevice()) {
-    document.addEventListener('mouseover', onMouseOver, true)
-  }
-  document.addEventListener('click', onClick, true)
-  document.addEventListener('keydown', onKey, true)
-}
-
-const unbind = () => {
-  document.removeEventListener('mouseover', onMouseOver, true)
-  document.removeEventListener('click', onClick, true)
-  document.removeEventListener('keydown', onKey, true)
-}
-
-const setMode = (next: DevmodeMode) => {
+// Alt+I 在 Off 也要能啟用。其他監聽器只在檢查期間綁定。
+document.addEventListener('keydown', onKey, true)
+function setMode(next: DevmodeMode) {
+  if (next === mode) return
+  const lastHovered = hoverEl
+  const lastPinned = pinnedEl
   mode = next
   channel.emit(EVENTS.TOGGLE, next)
   if (next === 'off') {
-    clearOverlay()
-    pinnedEl = null
-    hoverEl = null
-    siblingHoverEl = null
-    channel.emit(EVENTS.CLEAR)
-    unbind()
-  } else {
-    bind()
-    siblingHoverEl = null
-    if (next === 'live' && hoverEl) emit(hoverEl)
-    if (next === 'pin' && pinnedEl) emit(pinnedEl)
+    clearHover?.()
+    mutations.disconnect()
+    pressed = null
+    if (pickMode !== 'component') channel.emit(EVENTS.PICK_MODE, 'component')
+    pickMode = 'component'
+    for (const name of guardEvents) document.removeEventListener(name, guard, true)
+    for (const name of motionEvents) document.removeEventListener(name, onMotion, true)
+    document.removeEventListener('mouseover', onMouseOver, true)
+    document.removeEventListener('mouseout', onMouseOut, true)
+    document.removeEventListener('click', onClick, true)
+    window.removeEventListener('scroll', onScroll, true)
+    window.removeEventListener('resize', requestRefresh)
+    clearSelection()
+    return
+  }
+  namesAsked = false
+  for (const name of guardEvents) document.addEventListener(name, guard, true)
+  document.addEventListener('mouseover', onMouseOver, true)
+  document.addEventListener('mouseout', onMouseOut, true)
+  document.addEventListener('click', onClick, true)
+  window.addEventListener('scroll', onScroll, true)
+  window.addEventListener('resize', requestRefresh)
+  for (const name of motionEvents) document.addEventListener(name, onMotion, true)
+  mutations.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  })
+  if (next === 'pin' && lastHovered) pin(lastHovered)
+  if (next === 'live' && lastPinned) {
+    applyForceState('none')
+    entry = previewLayer = null
+    hoverEl = lastPinned
+    pinnedEl = siblingHoverEl = null
+    observe(hoverEl)
+    refresh()
   }
 }
 
-// Listen to manager → preview mode changes
-channel.on(EVENTS.TOGGLE, (next: DevmodeMode) => {
-  if (next !== mode) setMode(next)
-})
+channel.on(EVENTS.TOGGLE, setMode)
+channel.on(EVENTS.CLEAR, resetSelection)
+// A flow frame has its own document. Resolve a recorded position against
+// that document without dispatching any pointer event into the prototype.
+channel.on(EVENTS.HOVER_SOURCE, hoverSource)
+type CanvasPick = {
+  x: number
+  y: number
+  deep: boolean
+  repeatFrom?: { x: number; y: number }
+  expectedName?: string
+  ancestor?: { tag: string; rect: InspectPayload['rect']; index: number; count: number }
+}
 
-channel.on(EVENTS.CLEAR, () => {
-  if (pinnedEl) applyForceState('none')  // restore inline style before unpin
-  pinnedEl = null
-  hoverEl = null
-  siblingHoverEl = null
-  forceState = 'none'
-  clearOverlay()
+channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
+  const { x, y, deep, expectedName, repeatFrom } = point
+  if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
+  const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
+  if (!isLayer(hit) || !hasLayer(hit)) return
+  const host = pick(hit, 'component')
+  const first = repeatFrom && document.elementFromPoint(repeatFrom.x * innerWidth, repeatFrom.y * innerHeight)
+  const sameHost = first && isLayer(first) && pick(first, 'component') === host
+  // A repeated component tap selects the icon as a unit. Explicit DOM
+  // picking can still address a vector path within that icon.
+  let target = deep ? hit : sameHost ? hit.closest('svg') ?? hit : host
+  // A parent selected in the layer list can be completely covered by a
+  // child. Search only the actual hit path and require the measured box.
+  if (point.ancestor) {
+    // Nested wrappers often share one box. Their order tells them apart, and a
+    // different number of them means the prototype changed since the capture.
+    const { tag, rect, index, count } = point.ancestor
+    const matches = elementPath(hit).filter(
+      (el) => el.localName === tag && hasLayer(el) && sameBox(el.getBoundingClientRect(), rect),
+    )
+    if (matches.length !== count) return
+    target = matches[index]
+  }
+  // A replacement action can occupy exactly the same rectangle. Check any
+  // visible action name captured with the frame, not private field contents.
+  if (expectedName?.includes(' · ') && label(target, target.localName, true) !== expectedName) return
+  pin(target, host)
 })
-
+// The outer canvas retains pointer ownership so a drag cannot click the product.
+channel.on(EVENTS.COMPARE_POINT, (point: { x: number; y: number; deep: boolean } | null) => {
+  if (mode !== 'pin' || !pinnedEl) return
+  const hit = point && document.elementFromPoint(point.x * innerWidth, point.y * innerHeight)
+  if (!isLayer(hit)) return compareWith(null)
+  const host = pick(hit, point?.deep ? 'dom' : pickMode)
+  compareWith(host.contains(pinnedEl) && host !== pinnedEl ? (hit.closest('svg') ?? hit) : host)
+})
+channel.on(EVENTS.PICK_MODE, (next: PickMode) => {
+  if (next === 'component' || next === 'dom') pickMode = next
+})
+channel.on(`${ADDON_ID}/toggle-labels`, (owner: number) => {
+  if (mode !== 'pin' || !pinnedEl || layerKey(pinnedEl) !== owner || !hasLayer(pinnedEl)) return
+  if (window.frameElement?.hasAttribute('data-uf-node')) toggleMeasurementLabels()
+})
+channel.on(EVENTS.LAYER, (command: LayerCommand) => {
+  const el = pinnedEl ?? hoverEl
+  if (!el || layerKey(el) !== command.owner || !hasLayer(el)) return
+  if (command.action === 'page') {
+    if (!Number.isInteger(command.page) || command.page < 0 || Math.abs(command.page - page) !== 1) return
+    previewLayer = null
+    page = command.page
+    refresh()
+    return
+  }
+  if (command.action === 'navigate') {
+    if (pinnedEl && /^Arrow(Up|Down|Left|Right)$/.test(command.key)) {
+      const next = adjacent(pinnedEl, command.key)
+      if (next) pin(next)
+    }
+    return
+  }
+  if (command.action === 'back') {
+    if (pinnedEl) back()
+    return
+  }
+  const item = command.key === null ? null : targets.get(command.key)
+  if (
+    command.key !== null &&
+    (!item ||
+      !hasLayer(item) ||
+      !(item.contains(el) || item.parentElement === el || item.parentElement === el.parentElement))
+  )
+    return
+  if (command.action === 'preview') {
+    if ((item ?? null) === previewLayer) return
+    const wasPeer = previewLayer?.parentElement === el.parentElement
+    previewLayer = item ?? null
+    if (wasPeer || previewLayer?.parentElement === el.parentElement) requestRefresh()
+    else drawLayerPreview(previewLayer)
+  } else if (item && command.action === 'select') pin(item, entry ?? el)
+})
+channel.on(EVENTS.SELECT_ANCESTOR, (index: number) => {
+  const el = pinnedEl ?? hoverEl
+  if (!el || !Number.isInteger(index)) return
+  const ancestor = elementPath(el)[index]
+  if (ancestor) pin(ancestor)
+})
 channel.on(EVENTS.FORCE_STATE, (state: ForceState) => {
-  forceState = state
+  if (!pinnedEl) return
   applyForceState(state)
-  if (pinnedEl) emit(pinnedEl, siblingHoverEl)  // re-emit to reflect new computed
+  refresh()
 })
 
-// R6 v3 hot map(2026-05-13,user「沒理由不做」+「人話真原因 = 我 conservative defer」拍板做完):
-// Panel emit `HOTMAP_HIGHLIGHT` token name → preview 用 `findElementsUsingToken` 找 + paint outline。
-// 共用 overlay root pattern(fixed inset:0 viewport overlay)。`HOTMAP_CLEAR` 清掉。
 const HOTMAP_OUTLINE_CLASS = '__ds_devmode_hotmap_outline'
-const clearHotmap = () => {
-  document.querySelectorAll(`.${HOTMAP_OUTLINE_CLASS}`).forEach(el => el.remove())
-}
-channel.on(EVENTS.HOTMAP_HIGHLIGHT, (tokenName: string) => {
-  clearHotmap()
-  if (typeof window.__ds_devmode_hotmap !== 'function') return
-  const elements = window.__ds_devmode_hotmap(tokenName)
-  if (elements.length === 0) return
-  let overlayRoot = document.getElementById('__ds_devmode_overlay__')
-  if (!overlayRoot) {
-    overlayRoot = document.createElement('div')
-    overlayRoot.id = '__ds_devmode_overlay__'
-    overlayRoot.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647'
-    document.body.appendChild(overlayRoot)
-  }
-  for (const el of elements) {
+function drawHotmap() {
+  const root = document.getElementById('__ds_devmode_overlay__')
+  if (!root) return
+  root.querySelectorAll(`.${HOTMAP_OUTLINE_CLASS}`).forEach((el) => el.remove())
+  for (const el of hotmapMatches) {
+    if (!el.isConnected || !el.getClientRects().length) continue
     const rect = el.getBoundingClientRect()
     const outline = document.createElement('div')
     outline.className = HOTMAP_OUTLINE_CLASS
-    outline.style.cssText = `position:absolute;left:${rect.left - 1}px;top:${rect.top - 1}px;width:${rect.width}px;height:${rect.height}px;border:2px solid #00A8B3;background:rgba(0,168,179,0.08);pointer-events:none;box-sizing:content-box`
-    overlayRoot.appendChild(outline)
+    outline.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;outline:2px solid #00A8B3;outline-offset:-1px;background:rgba(0,168,179,0.08);pointer-events:none;`
+    root.appendChild(outline)
   }
+}
+
+channel.on(EVENTS.HOTMAP_HIGHLIGHT, (tokenName: string) => {
+  if (mode === 'off') return
+  hotmapMatches = window.__ds_devmode_hotmap?.(tokenName, pinnedEl ?? hoverEl) ?? []
+  drawHotmap()
 })
-channel.on(EVENTS.HOTMAP_CLEAR, () => { clearHotmap() })
+channel.on(EVENTS.HOTMAP_CLEAR, () => {
+  hotmapMatches = []
+  drawHotmap()
+})
 
 // Storybook addon Top 3 #1(2026-05-12 codex Q1 verdict):暴露 geometry diagnostic 全域
 // 給 Playwright DPR matrix test 抓 — `window.__ds_devmode_diagnostic(selector?)`。
 import { installGeometryDiagnosticGlobal } from './utils/geometry-diagnostic'
-import { installDriftGlobal } from './utils/token-drift-detector'
+import { installDriftGlobal, detectDrift } from './utils/token-drift-detector'
 installGeometryDiagnosticGlobal()
 // R6 v3(2026-05-13):token drift detector + hot map global helpers,給 Panel UI + Playwright runtime test 抓。
 installDriftGlobal()
@@ -495,7 +808,10 @@ installDriftGlobal()
 // 不穩定觸發,直接 setter 跳過 onClick + test mechanism core flow:stylesheet build + attr apply)。
 declare global {
   interface Window {
-    __ds_devmode_test_apply_force_state?: (selector: string, state: 'none' | 'hover' | 'focus' | 'active') => boolean
+    __ds_devmode_test_apply_force_state?: (
+      selector: string,
+      state: 'none' | 'hover' | 'focus' | 'active',
+    ) => boolean
   }
 }
 // 2026-05-13 codex Q6 fix:gate test helper behind localStorage flag 避免 production preview unconditional expose
@@ -504,25 +820,17 @@ if (typeof window !== 'undefined') {
   window.__ds_devmode_test_apply_force_state = (selector: string, state) => {
     try {
       if (window.localStorage.getItem('__ds_devmode_test_mode') !== 'on') {
-        // eslint-disable-next-line no-console
         console.warn('[ds-devmode] test helper requires localStorage.__ds_devmode_test_mode = "on"')
         return false
       }
-    } catch { return false }
+    } catch {
+      return false
+    }
     const el = document.querySelector(selector)
     if (!(el instanceof HTMLElement)) return false
-    pinnedEl = el  // module-scope variable直接 set
+    if (pinnedEl !== el && forceState !== 'none') applyForceState('none')
+    pinnedEl = el
     applyForceState(state)
     return true
   }
 }
-
-// Keep overlay accurate on scroll / resize(含 sibling distance 同步)
-window.addEventListener('scroll', () => {
-  if (mode === 'pin' && pinnedEl) emit(pinnedEl, siblingHoverEl)
-  else if (mode === 'live' && hoverEl) emit(hoverEl)
-}, true)
-window.addEventListener('resize', () => {
-  if (mode === 'pin' && pinnedEl) emit(pinnedEl, siblingHoverEl)
-  else if (mode === 'live' && hoverEl) emit(hoverEl)
-})

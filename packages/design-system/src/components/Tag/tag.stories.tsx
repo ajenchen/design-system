@@ -2,8 +2,9 @@ import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within } from 'storybook/test'
 import { Tag } from './tag'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
-import { samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
+import { Button } from '@/design-system/components/Button/button'
+import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta<typeof Tag> = {
   title: 'Design System/Components/Tag/展示',
@@ -12,7 +13,7 @@ const meta: Meta<typeof Tag> = {
   parameters: {
     docs: {
       description: {
-        component: 'Inline label，用於分類標籤、狀態標記、多選已選值。以色名命名 variant，語義由消費端決定。',
+        component: '用簡短文字標示分類、狀態或多選欄位已選的項目。若點擊文字能切換篩選條件，請用 Chip。',
       },
     },
   },
@@ -21,44 +22,35 @@ const meta: Meta<typeof Tag> = {
 export default meta
 type Story = StoryObj<typeof Tag>
 
-/* ── Avatar ── */
-// 人員頭像一律帶名片(avatar.spec.md「ALL person avatars」;稽核 M072):照 PeoplePicker 的寫法傳 <Avatar size={16} hoverCard>,名片用 story 共用樣本
-export const WithAvatar: Story = {
-  name: '頭像',
-  parameters: { docs: { description: { story: 'Tag 內的頭像統一 16px(跟圖示一樣大),消費端不用指定尺寸;滑過人員頭像會浮出名片。' } } },
-  render: () => (
-    // @layout-space-magic-ok: Tag 與 Tag 之間 gap 4px(tag.spec.md:234)(layoutSpace.spec.md:166 同範疇 spec-own)
-    <div className="flex flex-wrap gap-1">
-      <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Alice Chen', 32)} alt="Alice Chen" hoverCard={samplePersonCard({ name: 'Alice Chen', avatarSrc: demoPersonPhoto('Alice Chen', 128) })} />
-      }>
-        Alice Chen
-      </Tag>
-      <Tag color="neutral" avatar={
-        <Avatar size={16} src={demoPersonPhoto('Bob Lin', 32)} alt="Bob Lin" hoverCard={samplePersonCard({ name: 'Bob Lin', avatarSrc: demoPersonPhoto('Bob Lin', 128), employeeNumber: 'EMP-1002' })} />
-      }>
-        Bob Lin
-      </Tag>
+/* ── Dismiss ── */
+const PRODUCT_CATEGORIES = ['電子產品', '廚房與餐廚用品的收納與整理配件', '食品']
+
+function ProductCategories() {
+  const [categories, setCategories] = React.useState(PRODUCT_CATEGORIES)
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const restoreRef = React.useRef<HTMLButtonElement>(null)
+  // 移除前先交出焦點:下一個標籤的 × → 上一個 → 「還原」(keyboard-model-canonical.md「鍵盤移除接力」)
+  const remove = (name: string) => {
+    focusAfterCollectionRemoval(listRef.current, { fallback: restoreRef.current })
+    setCategories((prev) => prev.filter((x) => x !== name))
+  }
+  return (
+    <div className="flex items-center gap-[var(--layout-space-tight)]">
+      {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md「圓角與間距」,元件 spec own)(layoutSpace.spec.md「親疏 3 級」同範疇 spec-own) */}
+      <div ref={listRef} role="group" aria-label="商品分類" className="flex flex-wrap gap-1">
+        {categories.map((name) => (
+          <Tag key={name} color="neutral" onRemove={() => remove(name)}>{name}</Tag>
+        ))}
+      </div>
+      <Button ref={restoreRef} variant="text" size="sm" onClick={() => setCategories(PRODUCT_CATEGORIES)}>還原</Button>
     </div>
-  ),
+  )
 }
 
-/* ── Dismiss ── */
 export const Dismissable: Story = {
   name: '可移除',
-  render: () => {
-    const [tags, setTags] = React.useState(['Electronics', 'Furniture', 'Food'])
-    return (
-      <div className="flex flex-col gap-[var(--layout-space-tight)]">
-        {/* @layout-space-magic-ok: Tag ↔ Tag gap 4px(tag.spec.md:234,元件 spec own)(layoutSpace.spec.md:166 同範疇 spec-own) */}
-        <div className="flex flex-wrap gap-1">
-          {tags.map(t => (
-            <Tag key={t} color="neutral" onRemove={() => setTags(prev => prev.filter(x => x !== t))}>{t}</Tag>
-          ))}
-        </div>
-      </div>
-    )
-  },
+  parameters: { docs: { description: { story: '按 × 移除商品的分類。名稱太長被截斷時，× 仍留在尾端。用鍵盤移除時，焦點接到下一個標籤的 ×，可以連續移除，全部移除後停在「還原」。' } } },
+  render: () => <ProductCategories />,
 }
 
 // neutral subtle Tag 是 beta.97 校正的 neutral host 分支:
@@ -79,16 +71,16 @@ export const DismissHoverState: Story = {
   },
 }
 
-/* ── 截斷 + Tooltip ── */
+/* ── 截斷 + Tooltip ── 測試專用:讀者看「可移除」裡被截斷的分類;這一則給 overlay-story-contract-invariant.mjs 量 */
 export const Truncation: Story = {
   name: '截斷 + Tooltip',
+  tags: ['test-only'],
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)]" style={{ maxWidth: 300 }}>
-      <div className="flex flex-col gap-[var(--layout-space-loose)]">
+    <ExampleSection description="只有超過 160px 的標籤會截斷，滑過或按 Tab 聚焦可讀取全文。">
+      <div className="flex max-w-[300px] flex-col gap-[var(--layout-space-loose)]">
         <Tag color="neutral">Bug</Tag>
         <Tag color="blue">Q3 Checkout Funnel Redesign — Payment Step</Tag>
       </div>
-      <p className="text-caption text-fg-muted">超過 160px 自動截斷，hover 顯示完整文字 tooltip</p>
-    </div>
+    </ExampleSection>
   ),
 }

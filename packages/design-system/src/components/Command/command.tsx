@@ -19,6 +19,12 @@ import { CircularProgress } from "@/design-system/components/CircularProgress/ci
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
+import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
+import { syncCommandRows, useListTabStop } from "./command-row-roles"
+import { EmptyTextContext, useEmptyText } from "./command-empty-text"
+import { ListCapContext, commandDialogHeight, useRegisterListCap } from "./command-dialog-height"
+import { CommandOrderedContent, CommandSortsContext, commandFilter } from "./command-search"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -26,10 +32,8 @@ import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
   isTextEntryElement,
   listRovingControls,
-  removeRovingControlsFromTabOrder,
   resolveRovingKey,
-  scopeRovingSelector,
-} from "@/design-system/lib/roving-list-keyboard"
+} from "@/design-system/lib/roving-list-keyboard"; import { hasSlotContent } from '@/design-system/lib/slot-content' // 同一行:本檔貼著 800 行上限
 
 type CommandSize = 'sm' | 'md' | 'lg'
 
@@ -38,8 +42,6 @@ type CommandSize = 'sm' | 'md' | 'lg'
  * context 取得同一個 size(2026-09-08 之前 CommandGroup 的字串 heading 永遠是 md 列高)。
  * 不自帶 surface / radius:殼(PopoverContent / DialogContent / inline 的邊框容器)才是 surface 的 owner。
  */
-/** CommandEmpty 把它的字串文字登記到根,根的 live region 才有東西可播(見 Command root 註解)。 */
-const EmptyTextContext = React.createContext<((text: string | null) => void) | null>(null)
 
 // ── 鍵盤:列上可聚焦的東西(2026-09-25 待辦總帳 B9「路線乙」)──
 // 決策出處 = governance/planning/2026-09-25-interaction-and-hover-remediation.md B9(該列點名「AI 面板對話紀錄列」與「多選找人頭像」,
@@ -56,16 +58,10 @@ const EmptyTextContext = React.createContext<((text: string | null) => void) | n
 //     瀏覽器接著從 home 往下 / 往上走一站 = 一下離開這一串(同 Sidebar 的 Tab)。
 //   - Enter / Space 在列裡的東西上屬於那個東西(按鈕照常啟動),不是「選這一列」—— cmdk 根的 Enter 要看 defaultPrevented 才不選列,
 //     所以這裡擋預設後自己 click 按鈕 / 連結(全 DS 唯一一處;AgentPanel 歷史列原本另寫一份,2026-09-26 收回這裡)。
+//     列以外、同一個面板裡的按鈕 / 連結(SelectMenu 底部的全選鈕與 `footer`)同一件事:2026-12-22 前 Enter 被 cmdk 拿去勾反白的那一列,
+//     按鈕沒被按到(空白鍵正常,cmdk 不收空白鍵)。
 //   - Esc 不接(規範「本檔不規定」),照舊由外殼(Popover / Dialog)處理。
 // 只有列裡真的有可聚焦東西的清單才受影響;今天全 DS 只有 AgentPanel 歷史列與 SelectMenu 帶名片頭像的人員選項(PeoplePicker)。
-
-// 不用 `:is()`:舊版 jsdom(單元測試)不認得
-const COMMAND_ROW_CONTROLS_IN_ITEM = scopeRovingSelector('[cmdk-item]')
-
-/** 列裡的東西一律不在 Tab 路上。只在值不同時才寫(同值 setAttribute 也會產生 mutation,會讓 observer 自我觸發)。 */
-function syncCommandRowTabStops(root: HTMLElement) {
-  removeRovingControlsFromTabOrder(root.querySelectorAll<HTMLElement>(COMMAND_ROW_CONTROLS_IN_ITEM))
-}
 
 function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
   if (isImeComposing(event)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 前只看 isComposing)
@@ -75,7 +71,13 @@ function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
   const home = input ?? root.querySelector<HTMLElement>('[cmdk-list]') ?? root
   const itemEl = target.closest('[cmdk-item]')
   const atHome = !itemEl && (target === input || target.hasAttribute('cmdk-list') || target.hasAttribute('cmdk-root'))
-  if (!itemEl && !atHome) return
+  if (!itemEl && !atHome) {
+    if (event.key === 'Enter' && !event.defaultPrevented && target.matches('button, a[href]')) {
+      event.preventDefault()
+      target.click()
+    }
+    return
+  }
   // 「這一項」:焦點在列裡時就是那一列;在 home 時是反白列
   const current = itemEl ?? getActiveOption(root)
   const controls = current ? listRovingControls(current) : []
@@ -249,14 +251,15 @@ function restoreLostCursor(root: HTMLElement): boolean {
  * Command 根的 observer —— 列會隨搜尋過濾重掛、列裡的東西(如頭像名片)也可能自己重繪、反白會被滑鼠 / 鍵盤搬動、
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
  * 同一個 observer 管三件事:
- *   (1) 列上可聚焦東西不在 Tab 路上(B9,syncCommandRowTabStops)
- *   (2) 游標弄丟時放回第一項(restoreLostCursor)
+ *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
+ *   (2) 游標弄丟時放回第一項(restoreLostCursor;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
   onActiveOptionChange: ((active: CommandActiveOption | undefined) => void) | undefined,
+  releasedAtRef: React.MutableRefObject<object | null>, // 指標清掉反白的那一刻(BL-134);null = 沒在清掉的狀態
 ) {
   const onActiveOptionChangeRef = React.useRef(onActiveOptionChange)
   onActiveOptionChangeRef.current = onActiveOptionChange
@@ -265,21 +268,23 @@ function useCommandRootObserver(
     if (!root) return
     let reported: CommandActiveOption | undefined
     const syncActiveOption = (repair: boolean) => {
-      if (repair && restoreLostCursor(root)) return // cmdk 搬好游標後 data-selected 會變,observer 會再進來一次
-      const id = getActiveOption(root)?.id || undefined
+      const active = getActiveOption(root)
+      if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
+      if (repair && !cursorStaysReleased(releasedAtRef.current) && restoreLostCursor(root)) return
+      const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyActiveDescendant(host, id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
       reported = { id, listboxId }
       onActiveOptionChangeRef.current?.(reported)
     }
-    syncCommandRowTabStops(root)
+    syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
     syncActiveOption(false)
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => syncActiveOption(true)) : 0
     if (typeof MutationObserver === 'undefined') return () => cancelAnimationFrame(raf)
     const observer = new MutationObserver((records) => {
-      if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRowTabStops(root)
+      if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
       syncActiveOption(true)
     })
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant'] })
@@ -288,7 +293,7 @@ function useCommandRootObserver(
       observer.disconnect()
       if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
     }
-  }, [rootRef])
+  }, [rootRef, releasedAtRef]) // releasedAtRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
 }
 
 const Command = React.forwardRef<
@@ -312,19 +317,13 @@ const Command = React.forwardRef<
      */
     gutter?: 'field' | 'surface'
   }
->(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onActiveOptionChange, ...props }, ref) => {
+>(({ className, size, gutter, style, children, onKeyDown, onMouseDown, onPointerMoveCapture, onActiveOptionChange, value, onValueChange, ...props }, ref) => {
   // 列上可聚焦東西的鍵盤路(B9,見上方 routeCommandRowKeys 段):根節點要拿來掛 observer
   const rootRef = React.useRef<HTMLDivElement | null>(null)
-  const setRootRef = React.useCallback(
-    (el: HTMLDivElement | null) => {
-      rootRef.current = el
-      if (typeof ref === 'function') ref(el)
-      else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = el
-    },
-    [ref],
-  )
+  const setRootRef = useComposedRefs<HTMLDivElement>(rootRef, ref)
+  const release = useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption: (root) => getActiveOption(root) !== null })
   // 列上可聚焦東西的 Tab 停靠(B9)+ 游標弄丟時放回第一項 + 反白列 id(見 useCommandRootObserver)
-  useCommandRootObserver(rootRef, onActiveOptionChange)
+  useCommandRootObserver(rootRef, onActiveOptionChange, release.releasedAtRef)
   const inherited = useRowSize('md')
   // 0 筆結果的讀屏播報住在根(2026-09-09 user 有條件核准這一項:要確保是 SSOT、且不違背世界級的設計):
   // live region 必須一直掛著才會播(新掛上、已帶文字的 live region 讀屏器多半不念;react-select A11yText / Downshift(來源:https://github.com/JedWatson/react-select/blob/4b6948078684bee394e09dd8e7cdc2d7f89e0fad/packages/react-select/src/components/LiveRegion.tsx#L213-L220 https://github.com/downshift-js/downshift/blob/1bb8b75e506fe807a5c5201a103d1bd128e5a5e2/src/utils/setA11yStatus.ts#L10-L32)
@@ -337,6 +336,7 @@ const Command = React.forwardRef<
       <EmptyTextContext.Provider value={setEmptyText}>
         <CommandPrimitive
           ref={setRootRef}
+          filter={commandFilter}
           // 指標按在清單上不搬走 combobox 的焦點(見上方 keepComboboxFocusOnPointerPress);consumer 的 onMouseDown 先跑,擋了預設就不接
           onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
             onMouseDown?.(event)
@@ -346,10 +346,14 @@ const Command = React.forwardRef<
           onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
             onKeyDown?.(event)
             routeCommandRowKeys(event)
+            startUpFromLastOption(event, props.vimBindings !== false, getActiveOption(event.currentTarget) !== null) // 沒有反白時 ↑ 從最後一項開始(BL-134)
             letNavigationReachExplainedDisabled(event) // 有原因的停用選項方向鍵停得到(command-disabled-reason.tsx,BL-003)
           }}
-          // @focus-suppress A — 程式游標:SelectMenu 非搜尋模式把 DOM 焦點放在 cmdk 殼上
-          // (select-menu.tsx handleNonSearchableAutoFocus),cmdk 之後再把焦點搬到 [cmdk-list];
+          onPointerMoveCapture={release.onPointerMoveCapture}
+          value={release.value}
+          onValueChange={onValueChange}
+          // @focus-suppress A — 程式游標:DOM 焦點可能在 cmdk 殼上
+          // (殼 tabIndex -1:按到清單的空白處、或 consumer 自己把焦點放上來);SelectMenu 非搜尋模式放在 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。
           // 2026-09-10 實測:殼的框今天畫不出來(PopoverContent overflow-hidden 把 +2px 整條裁掉,
           // 逐像素 0),但 computed style 確實有 outline —— 殼一旦被放進不裁切的宿主就會現形,先抑制掉。
@@ -359,7 +363,7 @@ const Command = React.forwardRef<
           {...props}
         >
           {/* 同一份清單只用一種頭像大小(item-anatomy.spec.md「Avatar 尺寸選擇」;SelectMenu / PeoplePicker 經這裡) */}
-          <RowAvatarScope>{children}</RowAvatarScope>
+          <CommandSortsContext.Provider value={props.shouldFilter !== false}><RowAvatarScope>{children}</RowAvatarScope></CommandSortsContext.Provider>
           <CommandEmptyStatus text={emptyText ?? ''} />
         </CommandPrimitive>
       </EmptyTextContext.Provider>
@@ -371,7 +375,7 @@ Command.displayName = CommandPrimitive.displayName
 /**
  * CommandDialog —— Cmd+K 指令面板。內容**就是** SelectMenu 那一套(同一個 CommandInput 搜尋列、
  * 同一個 MenuItem 項目、同一個 MenuItem header 分組),殼是 DS Dialog。
- * 2026-09-08 刪掉這裡對 cmdk 的 8 條 `[&_[cmdk-…]]` 尺寸覆寫(input h-12 / item py-3 / svg h-5 …)——
+ * 2026-09-08 刪掉這裡對 cmdk 的 8 條 `[&_[cmdk-…]]` 尺寸覆寫(input 「h-12」 / item py-3 / svg h-5 …)——
  * 它們就是 user 指出 Command 每一支 story 都跟 SelectMenu 不同一套的來源:同一個 primitive
  * 在面板裡被第二份樣式改寫。指令面板 = 「同一份清單樣式 + 對話框殼」:清單長相只有一個來源,面板只負責浮層外殼,兩處才不會各自漂移。
  * 指令面板依世界級慣例不畫可見標題;`title` 只給讀屏器(Radix 要求 DialogContent 有 Title)。
@@ -381,6 +385,8 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
   const { t } = useI18n()
   const title = titleProp ?? t('command', 'dialogTitle', '指令面板')
   const label = labelProp ?? t('command', 'dialogLabel', '搜尋指令')
+  const size = useRowSize('md')
+  const [listCap, setListCap] = React.useState(OVERLAY_LIST_MAX_HEIGHT.single[size]) // 面板裡的 CommandList 登記它實際的上限
   // 關閉後焦點還給**開啟當下握著焦點的元素**(2026-09-30;dialog.spec.md「Focus return」)。
   // 指令面板多半由快捷鍵或普通按鈕的 onClick 開啟,沒有 DialogTrigger;Radix Dialog 只還給 DialogTrigger,沒有就不還 → 焦點掉到 body
   // (2026-09-30 實測本檔「全域指令面板」:點項目收起後 activeElement = BODY)。
@@ -389,13 +395,13 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
   return (
     <Dialog {...props}>
       {/* 寬 = 預設 md(搜尋列 + 清單疊成一欄;dialog.spec.md「寬度檔位」)。2026-11-15 前吃舊預設 512 */}
-      <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" height="hug">
+      <DialogContent className="overflow-hidden p-0 shadow-[var(--elevation-200)]" maxHeight={commandDialogHeight(size, listCap)}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         {/* data-dialog-body:讓 DialogContent 的 onOpenAutoFocus 把焦點放進搜尋列(它只找 [data-dialog-body] 內
             第一個在 Tab 路上的控件,`lib/focus-after-trigger.ts` firstOpenFocusTarget)。2026-09-09 實測:沒有這個標記時焦點停在 dialog 殼上 —— 方向鍵到不了 cmdk(開了就是鍵盤死路,
             WCAG 2.1.1),而且殼在鍵盤模態下會被全域 :focus-visible 外描邊畫一圈(浮層殼不該畫框,focus-canonical E 類)。 */}
         <Command label={label} data-dialog-body>
-          {children}
+          <ListCapContext.Provider value={setListCap}>{children}</ListCapContext.Provider>
         </Command>
       </DialogContent>
     </Dialog>
@@ -405,7 +411,7 @@ const CommandDialog = ({ children, title: titleProp, label: labelProp, ...props 
 /**
  * CommandInput —— 浮層/面板內的搜尋列。**唯一實作**:SelectMenu(Select / Combobox / PeoplePicker 的 searchable
  * 模式)、CommandDialog、inline Command 三種形態都用它(2026-09-08 之前 SelectMenu 自己另寫一份 raw cmdk input,
- * 這裡又一份 h-11 的,兩份漂移 —— user 2026-09-08:「儘管是不同元件也要是相同樣式的ssot吧?他應該要長得跟我們的input 一模一樣吧?」(登記簿 B18))。
+ * 這裡又一份 「h-11」 的,兩份漂移 —— user 2026-09-08:「儘管是不同元件也要是相同樣式的ssot吧?他應該要長得跟我們的input 一模一樣吧?」(登記簿 B18))。
  * 尺寸/字級/placeholder/disabled 全部吃 Field 輸入控件的 token(`--field-height-*` + 8px 內距、text-body(-lg)、
  * placeholder:text-fg-muted、disabled 依 M24 切 fg-disabled);**沒有外框**(它是浮層內的一列,底部用分隔線收邊),
  * 這是跟 `Input` 唯一的差別 —— 搜尋列嵌在面板頂端,面板自己的外框已經圈出範圍,搜尋列只用底部分隔線跟清單分開。
@@ -414,7 +420,7 @@ const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>, 'size'> & {
     size?: CommandSize
-    // 2026-09-09 user 拍板:搜尋列**沒有** `loading` prop 了 —— 選項載入的指示只在清單內(CommandEmpty 槽的 CommandLoading),
+    // 2026-09-09 起搜尋列**沒有** `loading` prop 了(當時記為 user 拍板,那天的原話是問句提案【AI 推導,BL-269】) —— 選項載入的指示只在清單內(CommandEmpty 槽的 CommandLoading),
     // 搜尋列不為抓資料轉圈(2026-09-08 曾加、同日 user 抓到兩顆轉圈、09-09 退役;Polaris Autocomplete loading 時 TextField 也不轉)。(來源:https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Autocomplete/Autocomplete.tsx#L144-L195)
   }
 >(({ className, size: sizeProp, ...props }, ref) => {
@@ -460,7 +466,7 @@ CommandInput.displayName = CommandPrimitive.Input.displayName
  * `cmdk-list-sizer` ResizeObserver 只量 offsetHeight 設 CSS var `--cmdk-list-height`
  * (純測量,非 scroll logic),wrap 不影響。
  *
- * 跨 DS 一致:DataTable / Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea。
+ * 跨 DS 一致:Sheet / Sidebar / DropdownMenu / Command 皆走 ScrollArea(DataTable 例外,見 scroll-area.spec.md「何時用」)。
  */
 interface CommandListProps extends React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> {
   /**
@@ -477,29 +483,33 @@ interface CommandListProps extends React.ComponentPropsWithoutRef<typeof Command
 const CommandList = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.List>,
   CommandListProps
->(({ className, label: labelProp, maxHeight, ...props }, ref) => {
+>(({ className, label: labelProp, maxHeight, children, tabIndex, onKeyDown, ...props }, ref) => {
   // DS 預設 listbox 名稱(cmdk 預設是英文 Suggestions):label prop → I18nProvider `command.listLabel` → 預設
   const { t } = useI18n()
   const label = labelProp ?? t('command', 'listLabel', '選項')
   const rowSize = useRowSize('md')
+  const { listRef, onSpace, isStop } = useListTabStop(tabIndex, getActiveOption) // 沒有搜尋框的清單在 Tab 路上
+  const setListRef = useComposedRefs<HTMLDivElement>(listRef, ref)
+  const scrollCap = capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])
+  useRegisterListCap(scrollCap)
   return (
   /* @story-baseline: overlay-surface.spec.md「Viewport-aware scroll chain invariant」(M25 SSOT owner)
-      owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(2026-09-27 拆檔前 = overlay-surface.spec.md:34/53/347-362)—— 「浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;
+      owner spec: overlay-surface.spec.md「SurfaceBody」+ overlay-chrome-sizing.spec.md「為什麼 SurfaceHeader 是 padding-based」(2026-09-27 拆檔前兩段都在 overlay-surface.spec.md)—— 「浮層 body 永遠 flex-1 min-h-0 overflow-y-auto;
         中間 wrapper 都必 flex flex-col h-full min-h-0;viewport 太小 body 內壓縮捲動」。
-      conflicting code(修前): 本 ScrollArea 固定 max-h-300 無 flex-1 → 在夾住的 SelectMenu PopoverContent
+      conflicting code(修前): 本 ScrollArea 固定 「max-h-300」 無 flex-1 → 在夾住的 SelectMenu PopoverContent
         (max-h=available-height)內撐破外殼、底部選項被裁(320px viewport 實測 bottom 425 > 320 溢出)。
-      修: 加 flex-1 min-h-0(對齊 M25 canonical + HoverCard/Popover),max-h-300 降為上限。Command root 已
+      修: 加 flex-1 min-h-0(對齊 M25 canonical + HoverCard/Popover),「max-h-300」 降為上限。Command root 已
         `flex h-full flex-col`(command.tsx#Command)= chain 完整;非 flex 容器內 flex-1 不起作用(放在任何容器都安全【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】)。
       清單捲動上限:capHeight(可用高, maxHeight ?? 半列預設)—— 預設住 tokens/elevation/overlay-geometry.ts 的 OVERLAY_LIST_MAX_HEIGHT
         (2026-11-24 C9:從寫死 300px 改成半列原則,依列的 size;command.spec.md「清單捲動上限(半列原則)」;只有 CommandList 在讀 →
         不開 token,2026-11-11 token「3全收」從 uiSize.css 收回)。Tailwind class 讀不到 TS 常數 → inline style。 */
   // 邊緣標記(2026-11-17 A102):選項清單無框、上下留白由群組自帶(MenuGroup py-2)= unbounded region(layoutSpace.spec.md「region 子分類」);
   // 放在會自己給上下內距的容器(data-layout-body)最後時,容器底自動 = 0(規則 4 第 3 列;tokens/layoutSpace/layoutSpace.css)。
-  <ScrollArea className="flex-1 min-h-0" style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }} data-layout-region="unbounded">
+  <ScrollArea className="flex-1 min-h-0" style={{ maxHeight: scrollCap }} data-layout-region="unbounded" viewportTabIndex={isStop ? -1 : undefined}>
     {/* @focus-suppress A — 同 Command 根:cmdk 1.1.1 在第一次方向鍵後把 DOM 焦點搬到 list
         (`document.getElementById(listId).focus()`),殼同樣不該畫框;承擔者:CommandItem 的
         data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)。 */}
-    <CommandPrimitive.List ref={ref} label={label} className={cn("overflow-x-hidden outline-none", className)} {...props} />
+    <CommandPrimitive.List ref={setListRef} label={label} className={cn("overflow-x-hidden outline-none", className)} onKeyDown={(event) => { onKeyDown?.(event); onSpace(event) }} {...props}><CommandOrderedContent>{children}</CommandOrderedContent></CommandPrimitive.List>
   </ScrollArea>
   )
 })
@@ -517,25 +527,24 @@ CommandList.displayName = CommandPrimitive.List.displayName
  */
 const CommandEmpty = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Empty>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty> & { size?: CommandSize }
+  // asChild Omit(BL-705):子固定是 DS 的 MenuGroup,傳了合併到的是內部群組、不是使用端元素
+  Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>, 'asChild'> & { size?: CommandSize }
 >(({ className, children, size: sizeProp, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   // 字串訊息登記到 Command 根的 live region(sr-only;根一直掛著)。元素 children(如 CommandLoading,自帶 role="status")
-  // 不登記,避免同一狀態播兩次。本元件本身一直掛著(cmdk Empty 只在 0 筆時渲內容),所以 effect 不受筆數影響。
-  const setEmptyText = React.useContext(EmptyTextContext)
-  const text = typeof children === 'string' || typeof children === 'number' ? String(children) : null
-  React.useEffect(() => { setEmptyText?.(text); return () => setEmptyText?.(null) }, [text, setEmptyText])
+  // 這裡不登記,避免同一狀態播兩次(command-empty-text.ts)。本元件本身一直掛著(cmdk Empty 只在 0 筆時渲內容),所以 effect 不受筆數影響。
+  const isText = typeof children === 'string' || typeof children === 'number'
+  useEmptyText(isText ? String(children) : null)
   // 訊息列也住在群組裡(item-anatomy.spec.md「Group auto-separation」Pattern A:Command.List 沒有留白,8px 邊界留白
   // 只由群組提供;SelectMenu 的選項永遠在群組裡,連可建立列也是)。用 MenuGroup(不經 cmdk Group 註冊,Empty 槽只在
   // 0 筆時顯示、不需要 cmdk 的群組過濾)。
+  // 元素 children 可以放任何高度的內容,外框的高度卻是固定的(指令面板)或有上限(浮層):放不下時這一塊自己捲(command.spec.md「CommandDialog 的外框固定高」)。
   return (
-    <CommandPrimitive.Empty ref={ref} className={className} {...props}>
-      <MenuGroup>
-        {typeof children === 'string' || typeof children === 'number'
-          ? <MenuItem size={size} message>{String(children)}</MenuItem>
-          : children}
-      </MenuGroup>
+    <CommandPrimitive.Empty ref={ref} className={cn(!isText && 'flex min-h-0 flex-col', className)} {...props} asChild={false}>
+      {isText
+        ? <MenuGroup><MenuItem size={size} message>{String(children)}</MenuItem></MenuGroup>
+        : <ScrollArea fillX className="min-h-0"><MenuGroup>{children}</MenuGroup></ScrollArea>}
     </CommandPrimitive.Empty>
   )
 })
@@ -581,7 +590,7 @@ export function CommandEmptyStatus({ loading = false, text }: { loading?: boolea
  *
  * 2026-09-07 修(user 指出 Command 群組標題跟 SelectMenu 不是同一種設計語言):
  * 這裡原本手寫 `px-3 py-1.5 text-caption font-medium text-fg-muted` ——
- * 而 SSOT(`patterns/element-anatomy/item-anatomy.spec.md:186`「Row header(分組標題)」)寫的是
+ * 而 SSOT(`patterns/element-anatomy/item-anatomy.spec.md`「Row header(分組標題)」)寫的是
  * 「用 `MenuItem header={true}` 模式,`font-medium text-fg-muted` + 與 items **完全相同**的
  * row geometry(同 px / 同 py / **同 text size**)」。
  * 差在字級:手寫的是 `text-caption`(12px),canonical 要求與項目同級(14px)。
@@ -596,7 +605,7 @@ export function CommandEmptyStatus({ loading = false, text }: { loading?: boolea
 const CommandGroup = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Group>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Group>
->(({ className, heading, ...props }, ref) => {
+>(({ className, heading, children, ...props }, ref) => {
   const rowSize = useRowSize('md')
   return (
   <CommandPrimitive.Group
@@ -614,7 +623,7 @@ const CommandGroup = React.forwardRef<
       ? <MenuItem size={rowSize} header>{heading}</MenuItem>
       : heading}
     {...props}
-  />
+  ><CommandOrderedContent>{children}</CommandOrderedContent></CommandPrimitive.Group>
 )
 })
 
@@ -636,7 +645,7 @@ const CommandSeparator = React.forwardRef<
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 type CommandItemMenuProps = Pick<MenuItemProps,
-  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'tag' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
+  'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'labelEndContent' | 'tag' | 'descriptionLineEndContent' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
 export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item> & CommandItemMenuProps & {
   /** 尾端快捷鍵提示(`⌘K`);跟 DropdownMenuItem 的 `shortcut` 同名同樣式(text-caption + tracking-shortcut + fg-muted)。 */
   shortcut?: React.ReactNode
@@ -654,12 +663,12 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
->(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, tag, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
+>(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, labelEndContent, tag, descriptionLineEndContent, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
   const childIsMenuItem = React.isValidElement(children) && children.type === MenuItem
-  const end = shortcut != null ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
+  const end = hasSlotContent(shortcut) ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
   // 有原因的停用選項(BL-003):cmdk 照樣當停用(aria-disabled、不掛選取),方向鍵停得到、Tooltip 與讀屏描述見 command-disabled-reason.tsx
   const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, ref)
   return reason.wrapRow(
@@ -723,7 +732,7 @@ const CommandItem = React.forwardRef<
           startContent={startContent}
           description={description}
           readingMode={readingMode}
-          tag={tag}
+          labelEndContent={labelEndContent} tag={tag} descriptionLineEndContent={descriptionLineEndContent}
           endContent={end}
           selected={selected}
           checkbox={checkbox}

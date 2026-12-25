@@ -1,5 +1,20 @@
 {
   "$comment": "third-party-notices 外掛用的授權全文。upstream:套件自己沒附授權檔時,上游同版 git tag 的授權檔逐字全文(套件名 + 版本都要對上才用);spdx:找不到同版上游授權檔時,依 package.json 授權欄附的 SPDX 標準全文,以及字型(OFL-1.1)的授權全文。每個檔都從 source 網址逐位元比對過(retrieved 那天)。DS 的 CI 閘(scripts/gates/browser/storybook-third-party-notices-invariant.mjs)讀同一份。規則見設計系統 repo 的 packages/design-system/ds-canonical/references/third-party-licenses.md。",
+  "noticeLicenses": ["MIT", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "CC0-1.0", "MIT AND ISC AND BSD-3-Clause"],
+  "manager": {
+    "version": "10.6.9",
+    "sha256": "44e79755f5d1d56da415ffc8445052d1f6f0b04f9d58ded449b3bf9ad9930641",
+    "file": "upstream/storybook-v10.6.9-manager.NOTICE",
+    "noticeSha256": "1283230fbad3e585365a5b515522b5daf5d263ea811a8564519a9d8e6478447c"
+  },
+  "prebundled": {
+    "name": "@storybook/react",
+    "version": "10.6.9",
+    "module": "dist/_browser-chunks/chunk-5GZAZJC7.js",
+    "sha256": "6fd98d94bef907ec592046dc264f6b28f3b9d8c48a6e924b00848dd1f083700c",
+    "file": "upstream/storybook-react-v10.6.9-browser.NOTICE",
+    "noticeSha256": "88bebad179e33e6efe4b8e61b40ef9abc21eb19413d7bd5fd9f72ac60d67f42e"
+  },
   "upstream": [
     {
       "packages": ["storybook", "@storybook/addon-a11y", "@storybook/addon-docs", "@storybook/addon-links", "@storybook/builder-vite", "@storybook/react", "@storybook/react-dom-shim"],

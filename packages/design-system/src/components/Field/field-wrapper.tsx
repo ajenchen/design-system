@@ -1,9 +1,8 @@
 // @internal — DS-internal 單元(Field 家族 chrome 基底,consumer 用 Field/Input 等 wrapper 不直用);本檔不由 index.ts 直接 re-export。唯一公開的是 fieldChromeVariants,經 field.tsx 轉出進根出口(2026-12-01,BL-149),其餘出口不進 npm public surface。
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import type { CSSProperties, HTMLAttributes, MouseEvent as ReactMouseEvent } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { installReadonlyPointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import type { FieldWidth, SizingMode } from './field-types'
 
@@ -17,14 +16,14 @@ installReadonlyPointerFocusGuard()
 //   edit     — bg-surface, border, hover/focus 回饋(可編輯 input)
 //   view     — 純展示值(非表單);edit 幾何減 chrome 與左內距(透明 bg/border,保留高度、上下內距與右側,
 //              **左內距與左邊框歸 0 → 值齊標籤**,C1 甲 2026-10-21)。InlineEdit 的 read↔edit 零跳由它外包的
-//              fieldViewGeometry 補位。對齊 Bootstrap plaintext / Salesforce static(上下保留、左右 0)。
+//              fieldViewGeometry 補位。上下保留、左右 0。
 //   readonly — bg-readonly(neutral-2), 無邊框, 文字正常色(input chrome 但鎖定;token 獨立於 disabled)
 //   disabled — bg-disabled(neutral-2), 無邊框, 文字灰化
 //
 // 2 種視覺外殼(variant;2026-07-09 `bare` 退役後):
 //   default — 完整 chrome(form input 場景);view×default = edit 幾何減 chrome 與左內距(留 py 與右側)
 //   naked   — cell-as-input substrate(DataTable);**edit×naked 自畫 border-based state machine**
-//              (border-border → hover:border-border-hover → focus-within:border-primary → error 紅框);
+//              (border-border → hover:border-border-hover → 「focus-within:border-primary」 → error 紅框);
 //              view×naked = bare(host TD 給 padding;只留上下透明框)。**view×default ≠ view×naked**(不 collapse)。兩態的字都在格子左右緣往內 --table-cell-px(= 表頭字,2026-11-25)。
 //              (2026-07-16 cell disabled 態廢除 → readonly×naked/disabled×naked 死格已移除)
 //
@@ -40,7 +39,7 @@ installReadonlyPointerFocusGuard()
  * **滑鼠點不變,鍵盤進來才畫**(2026-11-11 user,逐字:「確認 polaris真的就是這樣的話那就照你建議」;Shopify Polaris 現行
  * `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己有唯讀專屬的 `.input-wrapper.read-only:has(input:focus, textarea:focus)
  * { box-shadow: none; }` —— https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀
- * shadow root 樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
+ * 「shadow root」樣式)。唯讀的靜止外框是一條 `--field-border-width`(1px)透明邊框(盒子在、只是看不見),轉主色不會有位移。
  * 判斷「這次焦點是不是滑鼠給的」= 瀏覽器 `:focus-visible` + `lib/pointer-focus-guard.ts` 的 `data-pointer-focus`(唯讀文字框滑鼠點
  * 瀏覽器也判成立,只有那一個差異由 guard 補);規則 owner = `ds-canonical/references/focus-canonical.md` 規則二「唯讀的 Field 控件」列。
  * 歷程:2026-09-07 的 `ring-*` idiom 隨 R1/R2 退役,0cad81e8 刪掉時沒補替代品 → readonly 一度**零指示**(WCAG 2.4.7);
@@ -52,7 +51,12 @@ export type FieldChromeHost =
    * (`focus-visible:` + `has-[:is(input,textarea):focus-visible]`,都排除 `data-pointer-focus`);裡面其他自己會畫框的東西(連結、頭像)
    * 聚焦時外框不亮 —— 一個 tab stop 一個指示器。欄位自己的浮層開著時維持**聚焦**的框(`data-[field-open]`,見下方 error:false / error:true 兩條)。 */
   | 'wrapper'
-  /** 宿主本身就是可聚焦控件(`<textarea>`):readonly 邊框用 `focus-visible:`(排除 `data-pointer-focus`),無 overlay 開啟態。 */
+  /** 宿主本身就是可聚焦控件(`<textarea>`):readonly 邊框用 `focus-visible:`(排除 `data-pointer-focus`),無 overlay 開啟態。
+   * 底色用 `bg-scroller-*`(畫成底圖、`background-color` 留透明;tokens/color/semantic.css):這個元素自己會捲,而自動隱藏的捲軸(macOS 預設)滑塊要黑要白,Chromium 看的是**會捲的那個元素自己的**
+   * `background-color` —— 不是全透明就只看亮度、不管透明度(`third_party/blink/renderer/core/scroll/scrollable_area.cc`
+   * `RecalculateOverlayScrollbarColorScheme`)。深色的 `--surface` / `--bg-readonly` / `--bg-disabled` 都是半透明白,會被當成淺底、畫出黑滑塊;
+   * 底圖不算,瀏覽器改看 `color-scheme` → 深色白滑塊、淺色照舊(淺色的 `--surface` 不透明,`bg-scroller-surface` 照舊是底色)。畫面顏色不變。外框宿主自己不捲,照舊用底色。
+   * 防線:scripts/gates/browser/color-scheme-invariant.mjs C4。 */
   | 'control'
 
 /**
@@ -66,7 +70,12 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       mode: 'edit' as const,
       variant: 'default' as const,
       // 框寬一律讀 --field-border-width(tokens/uiSize/uiSize.css;欄位家族不寫裸 `border`,閘 scripts/gates/browser/reading-context-invariant.mjs 靜態段)。framed-control = 看得見框的控件的記號、沒有樣式(BL-082 C2 / C3):edit / readonly / disabled 三態都帶,view 與 naked 不帶;貼內容的小容器那一邊直接碰到它時容器自己給 loose(規則與誰帶記號只住 tokens/layoutSpace/layoutSpace.spec.md「元件角色」的「看得見框的控件的記號」;選擇器在 layoutSpace.css top- / bottom-framed-control)
-      className: ['framed-control', 'bg-surface border-[length:var(--field-border-width)] border-border', 'hover:border-border-hover'],
+      className: [
+        'framed-control',
+        wrapper ? 'bg-surface' : 'bg-scroller-surface',
+        'border-[length:var(--field-border-width)] border-border',
+        'hover:border-border-hover',
+      ],
     },
     // 開啟中(`data-field-open`,欄位外框自己掛的記號)= 維持**聚焦**的框:欄位 + 它自己打開的浮層 = 同一個欄位(field.spec.md「Field state machine」表)。
     // 焦點移進浮層時 focus-within 不成立,少了這條框色就取決於焦點落在哪(改前實測:可打字的 Select 藍、不可打字的灰;可打字的 DatePicker 滑鼠點開藍、
@@ -77,7 +86,7 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
     // @focus-suppress C — Field 家族 wrapper 自己拿到焦點(Select / PeoplePicker / DatePicker / TimePicker / Combobox 的關閉觸發器);承擔者:同一行的 focus-within:!border-primary(邊框轉色就是這個 tab stop 的框)
     // 2026-09-10:同一個 Field 在可打字時(焦點在裡面的 input)靠邊框轉色、沒有外框;關閉後焦點回 wrapper 若再疊全域外框,Combobox(焦點留在輸入框)與 Select 類
     // 就長成兩種樣子(user:「Combobox 和 select 這兩大類的鍵盤焦點是否設計不一致？」)。Field 家族的焦點指示統一 = 邊框轉色;編輯態不分開著關著、不分滑鼠鍵盤(唯讀只認鍵盤,見下方 readonly 條);
-    // Material outlined Select / Ant Select 聚焦也只有欄位邊框。只有 wrapper 型宿主需要(textarea 自己是插入點控件、已 outline-none)。
+    // 只有 wrapper 型宿主需要(textarea 自己是插入點控件、已 outline-none)。
     { mode: 'edit' as const, variant: 'default' as const, error: false as const, className: wrapper ? 'data-[field-open]:!border-primary focus-within:!border-primary focus-within:hover:!border-primary focus-visible:outline-none' : 'focus-within:!border-primary focus-within:hover:!border-primary' },
     // 純顯示只拿掉左邊:左內距與左邊框歸 0 → 值的第一個可見元素齊控件左緣 = 標籤左緣(C1 甲,user 2026-10-21);
     // 高度、上下內距與上下 1px 透明邊、右側(帶箭頭的純顯示的右邊距、截斷省略號、依內容寬)都不動。
@@ -86,7 +95,7 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       mode: 'readonly' as const,
       variant: 'default' as const,
       // 唯讀:靜止是 1px 透明邊框(盒子在、只是看不見),**鍵盤**聚焦時把它轉成主色 —— 長相與編輯態同一種(user 2026-09-10),
-      // **滑鼠點不變**(user 2026-11-11 B-Polaris;見本檔頂端 JSDoc)。條件 = 瀏覽器 :focus-visible 而且不帶 data-pointer-focus
+      // **滑鼠點不變**(user 2026-11-11;見本檔頂端 JSDoc)。條件 = 瀏覽器 :focus-visible 而且不帶 data-pointer-focus
       //(唯讀文字框滑鼠點瀏覽器也判 :focus-visible,lib/pointer-focus-guard.ts installReadonlyPointerFocusGuard 補掛)。
       // wrapper 宿主:自己是 tab stop(唯讀三兄弟 / 觸發器 / NumberInput)→ focus-visible:;裡面是唯讀 <input>(Input)→ has-[…input…]。
       //   只認 input / textarea:LinkInput 的連結、PeoplePicker 的頭像自己會畫全域外描邊,外框再亮就是一個 tab stop 兩個指示器
@@ -96,17 +105,35 @@ export function fieldDefaultChromeCompounds(host: FieldChromeHost) {
       //   承擔者:同一行的 focus-visible:not-data-pointer-focus:!border-primary(邊框轉色就是這個 tab stop 的框,與編輯態同一種長相)
       className: ['framed-control', wrapper
         ? 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary has-[:is(input,textarea):focus-visible:not([data-pointer-focus])]:!border-primary focus-visible:outline-none'
-        : 'bg-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
+        : 'bg-scroller-readonly border-[length:var(--field-border-width)] border-transparent focus-visible:not-data-pointer-focus:!border-primary'],
     },
-    { mode: 'disabled' as const, variant: 'default' as const, className: ['framed-control', 'bg-disabled border-[length:var(--field-border-width)] border-transparent cursor-not-allowed'] },
-    // @focus-suppress C — error 態的 wrapper 自己拿到焦點(同上);承擔者:同一行的 focus-within:!border-error(紅框就是這個 tab stop 的框)
+    {
+      mode: 'disabled' as const,
+      variant: 'default' as const,
+      className: [
+        'framed-control',
+        wrapper ? 'bg-disabled' : 'bg-scroller-disabled',
+        'border-[length:var(--field-border-width)] border-transparent cursor-not-allowed',
+      ],
+    },
+    // 錯誤欄位的外框自己拿到焦點(關著的下拉類)時**不關**全域焦點框:紅框不變色,少了那一圈就看不出停在哪(field.spec.md「Error × focus 疊加 canonical」)。
+    // 四周沒有空間的兩處改畫在裡面:表格格子 = 下方 naked × error 那條、併排欄位組 = field-control-group.tsx。
+    // @focus-suppress B — 產品把這份外框直接掛在可以打字的元素上(contentEditable 編輯器,`:read-write`);承擔者:caret
     // error × 開啟中 = 維持 error 的聚焦框 `data-[field-open]:!border-error`(同 error:false 那條的開啟規則,錯誤勝過聚焦;default 與 naked 共用本條)
-    { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },
+    { mode: 'edit' as const, error: true as const, className: wrapper ? 'border-error hover:border-error-hover data-[field-open]:!border-error focus-within:!border-error focus-within:hover:!border-error [&:read-write]:focus-visible:outline-none' : 'border-error hover:border-error-hover focus-within:!border-error focus-within:hover:!border-error' },
   ]
 }
 
 /** 單行 wrapper 用的 compounds(同 host='wrapper')。 */
 export const FIELD_DEFAULT_CHROME_COMPOUNDS = fieldDefaultChromeCompounds('wrapper')
+
+/**
+ * 表格格檢視的上下透明框(2026-12-20,0.1.0-beta.168 BL-755):上下各一條 `--field-border-width` 寬的透明框,讓格子裡的檢視內容跟 Field 檢視外殼同一份幾何 ——
+ * DataTable 第一行盒 `--table-first-line` = 1lh + 2 × 框寬,前提是格子裡會換行的內容自帶這兩條框(data-table.spec.md「四、行高模式」第一行盒那一段的載體清單)。
+ * 左右不畫:左右那兩條會讓字比表頭多 1(2026-11-25,field-controls.spec.md「軸二 variant」)。
+ * 用處只有這一份:本檔 view×naked compound、Textarea view×naked、LinkInput naked 檢視不包外殼那一支、DataTableCellContent —— 不另抄字串。
+ */
+export const nakedCellViewBorderY = 'border-y-[length:var(--field-border-width)] border-transparent'
 
 /**
  * 欄位外框的互動 class(靜止 / 滑過 / 聚焦 / 自己的浮層開著 / 錯誤 / 唯讀 / 停用),與 DS 自己的欄位同一份;不含尺寸 / 內距。
@@ -141,7 +168,7 @@ export const fieldWrapperStyles = cva(
     // 甚至蓋住相鄰 cell `—` indicator,圖二 user round 2 直接抓 trigger 越界證據)。
     // 修一處全 Field family 跟動(Input/Select/Combobox/DatePicker/TimePicker/LinkInput/
     // Textarea/NumberInput/PeoplePicker)— 對齊 M17/M19/M23 一處 SSOT + data-table.spec.md「十一、Cell 單行截斷原則」
-    // (空間不足一律 ellipsis,不硬裁)DS canonical + MUI X DataGrid / Ant Table column.ellipsis 共識。
+    // (空間不足一律 ellipsis,不硬裁)DS canonical。
     // 2026-07-08 width 軸:`w-full` 從 base 移入 `width` variant(fill = 原行為 default,
     // 零回歸;hug = w-fit 依內容收縮)。詳 field-controls.spec.md「寬度軸(width: fill / hug)」。
     'inline-flex items-center min-w-0 rounded-md',
@@ -159,11 +186,10 @@ export const fieldWrapperStyles = cva(
       variant: {
         // default — 完整 Field wrapper chrome(bg-surface、明顯 border、hover/focus 回饋)
         default: '',
-        // naked — cell-as-input(Notion / Airtable / Excel canonical)。**edit×naked 自畫** border +
-        // hover:border-border-hover + focus-within:border-primary + error 紅框(v14 border-based state
+        // naked — cell-as-input。**edit×naked 自畫** border +
+        // hover:border-border-hover + 「focus-within:border-primary」 + error 紅框(v14 border-based state
         // machine,見下方 compoundVariants);view×naked 只留上下 transparent
         // border(行高契約),左右不畫,由 host cell 提供視覺邊框與左右內距,內部 input 純文字承載。
-        // 世界級對照:Airtable / Notion / Excel / Google Sheets cell editing。
         // (2026-07-09 `bare` variant 已退役 — 見 field-types.ts FieldVariant 註解;
         //  被 import 的 `bareInputStyles` 常數是內層 input 重置樣式、與此不同物、保留。)
         naked: '',
@@ -191,10 +217,8 @@ export const fieldWrapperStyles = cva(
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。
-      // Benchmark 實查證偽舊宣稱:MUI(紅框加粗)/ Ant(紅框紅 glow)/ Polaris(紅 border
-      // + 獨立藍 focus ring)聚焦時 error 紅皆保留;唯一切藍的 Carbon 靠 in-field 紅 icon 補償。
-      // DS 邊框是唯一 error 載體 → error 勝 focus 的「顏色」通道。錯誤清除(edit-clears-error,
-      // useFormValidation)後自然回 focus 藍。
+      // DS 邊框是唯一 error 載體 → error 勝 focus 的「顏色」通道;看不到游標的欄位,鍵盤停在哪改由全域焦點框表示
+      // (field.spec.md「Error × focus 疊加 canonical」)。錯誤清除(edit-clears-error,useFormValidation)後自然回 focus 藍。
       error: {
         true: '',
         false: '',
@@ -210,24 +234,24 @@ export const fieldWrapperStyles = cva(
       // 原本逐條寫在此處的 edit/view/readonly/disabled/error 字串與其 rationale 註解已上移到該常數)
       ...FIELD_DEFAULT_CHROME_COMPOUNDS,
       // (2026-07-09 `bare` variant 退役:原 display×bare / readonly×bare / disabled×bare compounds 已移除。)
-      // naked variant — cell-as-input substrate(Notion / Airtable / Excel canonical)
+      // naked variant — cell-as-input substrate
       //
       // ── 2026-05-06 v14:revert v12 → v9 baseline + keep v13.3 ──
-      // v12 `!absolute -inset-px` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容(Field 抽 layout flow → cell 塌 42px;
+      // v12 `「!absolute」 「-inset-px」` 跟 DataTable 列高跟內容長(當時要寫 rowHeight="hug",0.1.0-beta.160 起每一列都是)不相容(Field 抽 layout flow → cell 塌 42px;
       // user production 回報 Field 沒撐滿 cell、比改之前還糟)→ revert。
       //
       // v14 = v9 baseline border-based state machine + v13.3 focus !important。
       // 暫接受視覺:Field.border-l 跟 prev cell.border-r 視覺 2px 雙線(待另案研究 seamless
       // 方案,約束:SSOT 留 Field state machine + ring 顏色自動跟 border state 同步)。
       // Phase 9 Issue 5 fix(2026-05-10 user 撞 + codex 重比稿 verdict ADOPT):
-      //   Field naked variant 之前全寫 `!gap-0` strip Field family slot gap → indicator(chevron /
+      //   Field naked variant 之前全寫 「!gap-0」 strip Field family slot gap → indicator(chevron /
       //   calendar / clock)緊連 value 沒間距。違反 item-anatomy slot SSOT。
       //   Codex verdict:「naked 把 chrome stripping 跟 slot anatomy stripping 混在一起。
       //   chrome stripping 合理(去 padding / border / rounded);slot anatomy stripping 不合理
       //   (prefix / content / suffix gap 仍是 item anatomy slot canonical `gap-2`)」
-      //   Fix:移除 `!gap-0`,讓 Field family base `gap-2`(field-wrapper.tsx#fieldWrapperStyles)透出來。
+      //   Fix:移除 「!gap-0」,讓 Field family base `gap-2`(field-wrapper.tsx#fieldWrapperStyles)透出來。
       //   Cite:item-anatomy.spec.md L46-50 / L113-122 partial consumer canonical;
-      //   field-controls.spec.md L22 Field Controls 視覺對齊 Family 1 Menu item layout。
+      //   field-controls.spec.md「Layout Family」那一段:視覺對齊 Family 1 Menu item layout。
       //   特殊 stack / multi-pill 場景若需 zero-gap,該 component spec 明文例外,不全域 strip。
       {
         mode: 'edit',
@@ -250,6 +274,8 @@ export const fieldWrapperStyles = cva(
           'group-data-[row-mode=auto]/cell:!items-start',
         ],
       },
+      // 錯誤 × 表格格子:那一圈畫在紅框裡面(格子四周沒有空間,focus-canonical.md「問題二」)
+      { mode: 'edit', variant: 'naked', error: true, className: 'focus-visible:not-data-pointer-focus:focus-ring-inset-in-border data-[field-open]:data-[field-keyboard-open]:focus-ring-inset-in-border' },
       // @focus-suppress C — naked wrapper 自己聚焦(DataTable 儲存格裡的 Select / DatePicker 觸發器);承擔者:同一行 focus-within:!border-primary
       // 開啟中 = 維持聚焦的框(同 default 的 error:false 條註解;field.spec.md「Field state machine」表)
       // 靜止灰框 + 滑過(A55 從上一條移來):只在沒有錯誤時;有錯誤走共用錯誤條的紅框(閘 field-open-border-invariant.mjs 的 N 驗證錯誤兩列)
@@ -264,7 +290,7 @@ export const fieldWrapperStyles = cva(
         //              sitting at top,inside items-center default → text center = top+15 ≠ top。
         //              即使 `group-data-[row-mode=auto]/cell:!items-start` 加進來,Field height
         //              還是 32 → text 在 Field 內 top,但 Field 自己 height ≠ 0,offset 13~32px。
-        //   Q3 fix layer?:root-layer fix = Field 在 autoRow context 必 `h-auto` 才能讓 text 真正
+        //   Q3 fix layer?:root-layer fix = Field 在 autoRow context 必 「h-auto」 才能讓 text 真正
         //                  flush 到 cell.top + padding。前 v1 只 remove `!h-full` 是 surface-fix
         //                  (沒解決 h-field-md 32px persistence)。v2 真根因 fix:加 `!h-auto`
         //                  override h-field-md → Field intrinsic line-height → cell items-start
@@ -278,7 +304,7 @@ export const fieldWrapperStyles = cva(
         variant: 'naked',
         className: [
           'bg-transparent !rounded-none !px-0 !py-0 !h-auto',
-          'border-y-[length:var(--field-border-width)] border-transparent',
+          nakedCellViewBorderY,
         ],
       },
       // 2026-07-16 round16:`readonly×naked` / `disabled×naked` 死格移除 —— DataTable cell 廢除
@@ -354,8 +380,7 @@ export const bareInputStyles = [
 //
 // 做法 = 外框 onMouseDown:點在外框裡、而且不是外框裡另一個可操作的東西(行內動作鈕 / 連結 / 另一個輸入)→ 聚焦那個 input。
 // 用 mousedown + preventDefault、不用 click:click 之前焦點會先離開 input(blur → focus 閃一下、onBlur 驗證誤觸)。
-// 世界級同向(出處逐行列在 `Input/input.spec.md`「點外框 = 點輸入處」):MUI InputBase、Primer TextInput、rc-input(Ant)
-// 都是點外框就聚焦輸入處,MUI 與本 DS 一樣外框用文字游標。
+// 對照與出處逐行列在 `Input/input.spec.md`「點外框 = 點輸入處」;外框用文字游標。
 
 /** 可打字欄位的外框游標(field-controls.spec.md「游標指引」:input → cursor-text)。停用時不掛(停用自有 cursor-not-allowed)。 */
 export const FIELD_TEXT_ENTRY_CURSOR = 'cursor-text'
@@ -371,6 +396,13 @@ export function focusFieldInputFromChrome(event: ReactMouseEvent<HTMLElement>): 
   if (!input || input.disabled) return
   const target = event.target
   if (!(target instanceof Element) || target === input) return
+  // 從欄位長出來、畫在 body 的東西(全文與按鈕名稱的提示、`endSlot` 裡的選單與彈出框):事件照元件樹冒上來,不算點外框。
+  // 把焦點搶進來的話,點提示會跳進這一欄;選單與彈出框會以為焦點離開,還沒收到點擊就先關掉。
+  // 正在這一欄打字時焦點留著 —— 放掉的話,打到一半的字會被當成離開欄位結算(LinkInput 變紅框)
+  if (!pressLandedInDom(event)) {
+    if (!input.readOnly) keepFocusOnPointerPress(event, input.ownerDocument.body, input)
+    return
+  }
   // 外框裡本身可操作的東西(行內動作鈕 / 連結 / 另一個輸入)照它自己的行為走,不把焦點搶給 input。
   // 「哪些東西自有行為」與 LinkInput 連結態外框、cmdk 選單共用一份判準(lib/pointer-press.ts,2026-09-30 自本檔搬出)
   if (isOwnPointerTarget(chrome, target)) return
@@ -429,9 +461,7 @@ export function pressFieldClear(
 //
 // 世界級對照:
 //   - HTML <td> default `vertical-align: baseline`(瀏覽器自動 first-baseline align)
-//   - AG Grid `cellStyle` + `cellRendererSelector`,row context 共享(closed source 部分)
-//   - Material X-Grid `gridClasses.cell` wrapper 不允許 cell content override alignment
-//   - Notion / Airtable cell content 從 host 繼承,不 hardcode self alignment
+//   - cell content 從 host 繼承對齊,不 hardcode self alignment
 //
 // Hook:`check_field_family_invariants.sh` A.1(原 check_naked_row_mode_propagation.sh 已 folded,write-time BLOCKER)
 // Audit:design-system-audit Group N(periodic batch verify)
@@ -488,22 +518,22 @@ export const nakedCellRowModeAlign = 'group-data-[row-mode=auto]/cell:items-star
  * - 檢視(`View`):第一行 = 格子的第一行盒 `--table-first-line`(一行字 + 2 × 框寬;DataTable 在每一格算好的長度)。
  * - 編輯(`Edit`):第一行 = 編輯框框內那一行字 = 盒高 − 2 × 框寬 → 編輯框跟其他欄型一樣高,進編輯不位移、列不長高。
  * 只在自動行高的格裡生效(`group-data-[row-mode=auto]/cell:`);固定行高與表格外的欄位不受影響。Tag 高讀 `--tag-height-*`(Tag/tag.css)。
+ * 寫法 = styles/base.css 「line-bleed-[子層高]/[錨線]」(element-anatomy.spec.md「第一行中線」):Tag 列會換成多排,沒有格子可包,才用溢出這一份。
  * 消費者:Select 標籤顯示(檢視 / 編輯)、Combobox 的 Tag 列(檢視 / 編輯;PeoplePicker 多人經 Combobox)。
  */
 export const nakedCellTagAreaInsetView: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-sm))_/_2)]',
-  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-md))_/_2)]',
-  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_var(--tag-height-lg))_/_2)]',
+  sm: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-sm)]/[var(--table-first-line)]',
+  md: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-md)]/[var(--table-first-line)]',
+  lg: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-lg)]/[var(--table-first-line)]',
 }
 export const nakedCellTagAreaInsetEdit: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',
-  md: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-md))_/_2)]',
-  lg: 'group-data-[row-mode=auto]/cell:my-[calc((var(--table-first-line)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
+  sm: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-sm)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
+  md: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-md)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
+  lg: 'group-data-[row-mode=auto]/cell:line-bleed-[var(--tag-height-lg)]/[calc(var(--table-first-line)_-_2_*_var(--field-border-width))]',
 }
 
 // ── Cell-as-input View Hover Ring(2026-05-05 v9 — sole remaining ring const)─
 // editable cell **view mode hover 提示**(「這 cell 可編,點 → 進 edit」affordance 信號)。
-// 對齊 Notion / Airtable hover-cell-shows-border canonical。
 //
 // **為何只剩這一個**:Field naked **edit/focus/open state ring 已下沉到 Field default state
 // machine**(border-based,2026-05-05 v9 architectural rewrite),不需 outline 平行系統;
@@ -550,7 +580,7 @@ export const nakedCellEditableDisplayHover = 'hover:outline hover:outline-1 hove
 //   <ItemPrefix><StartIcon /></ItemPrefix>     // 對 Input.startIcon / Select.startIcon
 //   <ItemSuffix>{chevron}</ItemSuffix>          // 對 Combobox / DatePicker / PeoplePicker chevron
 //
-// **`h-[1lh]` 普世正確**(依據 item-anatomy.spec.md:281-283「Prefix 垂直對齊」):
+// **`h-[1lh]` 普世正確**(依據 item-anatomy.spec.md「Prefix 垂直對齊」):
 //   - 單行 wrapper items-center → slot 1lh 在 cell 高度中心 = 第一行中線(視覺 = items-center)
 //   - 多行 wrapper items-start  → slot 1lh 鎖頂 = 第一行中線
 //   不需 conditional `group-data-[row-mode=auto]/cell:` — 我前 v4 自加的 conditional 是過度設計。
@@ -564,17 +594,20 @@ export const nakedCellEditableDisplayHover = 'hover:outline hover:outline-1 hove
  * 唯讀觸發器 / 唯讀值框的 tab stop。規則住 field-controls.spec.md「Focus 行為」readonly 那段
  *(「可聚焦但不可編輯的 input / textarea / 唯讀三兄弟 / 唯讀觸發器」);修前 Select / Combobox / DatePicker /
  * TimePicker / NumberInput 的唯讀外框是沒有 tabIndex 的 div,按 Tab 停不到(PR 與 beta.147 實測相同)。
- * 只在 mode === 'readonly' 回傳屬性:view 是純展示(不是表單欄位)、disabled 不可聚焦,兩者回空物件。
+ * tab stop 只在 mode === 'readonly' 才有:view 是純展示(不是表單欄位)、disabled 不可聚焦。`id` 三種都掛 ——
+ * FieldLabel 的 `<label for>`、錯誤摘要的 `#id` 連結與 consumer 自己傳的 id,換成非編輯外殼之後照樣指得到這一格(BL-414;修前只有編輯態的 input / 觸發欄位有 id)。
  * 角色沿用該控件編輯態的角色 + aria-readonly(同 checkbox.tsx「mode='readonly' in Field」分支的先例);
+ * 說明、錯誤、必填與編輯態接同一組(field.spec.md「產品自己寫的控件怎麼接 aria-*」),呼叫端把 `readonlyFieldAria` 的結果放進 `aria`。
  * 焦點長相由 fieldWrapperStyles 的 readonly compound 承擔(邊框轉主色 1px,與編輯態同一種長相;只在鍵盤聚焦時畫,滑鼠點不變)。
  */
 export function readonlyTabStopProps(
   mode: string | undefined,
   role: 'combobox' | 'textbox',
-  name: { ariaLabel?: string; labelledBy?: string },
+  name: { ariaLabel?: string; labelledBy?: string; id?: string; aria?: ReadonlyFieldAria },
 ): HTMLAttributes<HTMLElement> {
-  if (mode !== 'readonly') return {}
+  if (mode !== 'readonly') return name.id ? { id: name.id } : {}
   return {
+    id: name.id,
     tabIndex: 0,
     role,
     'aria-readonly': true,
@@ -582,7 +615,31 @@ export function readonlyTabStopProps(
     'aria-label': name.ariaLabel,
     // accname 優先序:consumer aria-label > Field 標籤(同 select.tsx CustomSelect trigger 的寫法)
     'aria-labelledby': name.ariaLabel ? undefined : name.labelledBy,
+    ...name.aria,
   }
+}
+
+export type ReadonlyFieldAria = Pick<React.AriaAttributes, 'aria-describedby' | 'aria-invalid' | 'aria-errormessage' | 'aria-required'>
+
+/** 唯讀外殼念的說明、錯誤、必填:consumer 明寫的優先,沒寫接所在的 Field */
+export function readonlyFieldAria(
+  field: { descriptionId?: string; errorId?: string; required?: boolean } | null | undefined,
+  own: { describedBy?: string; errorMessage?: string; error?: boolean; required?: boolean },
+): ReadonlyFieldAria {
+  return {
+    'aria-describedby': own.describedBy ?? field?.descriptionId,
+    'aria-invalid': own.error || undefined,
+    'aria-errormessage': own.errorMessage ?? (own.error ? field?.errorId : undefined),
+    'aria-required': own.required || field?.required || undefined,
+  }
+}
+
+/**
+ * 唯讀的值照舊隨原生表單送出(field-controls.spec.md「Mode — 表單三態」原生表單送出那一段):唯讀時控件換成一塊文字,原本的 input 不在了,這裡補一個看不見的。
+ * 沒給 `name`、或同時停用(明寫 mode="readonly" 又停用時畫面照唯讀)就不放。勾選與開關沒勾、單選沒選時由呼叫端不放,跟可以改時一樣。
+ */
+export function ReadonlyFormValue({ mode, disabled, name, form, value }: { mode: string | undefined; disabled: boolean; name?: string; form?: string; value: string }) {
+  return mode === 'readonly' && !disabled && name ? <input type="hidden" name={name} form={form} value={value} /> : null
 }
 
 // ── Empty Value Display ─────────────────────────────────────────────────────
@@ -613,12 +670,12 @@ export const fieldDisplayTextClass = (size: 'sm' | 'md' | 'lg'): string =>
  *
  * 回傳「edit 幾何減 chrome」的排版盒:
  *   - 左右:`px-[var(--field-px)]`(= edit 內距;垂直排靠 InlineEdit 外伸 `--field-bleed`(框寬 + 內距)拉回欄左緣後,值落標籤左緣)
- *   - 高度下限(單行 / 多行共用):`min-h-[calc(var(--field-height-N)_-_2_*_var(--field-border-width))]` N∈{sm,md,lg}。扣兩個框寬 = InlineEdit 靜止外框
+ *   - 高度下限(單行 / 多行共用):「min-h-[calc(var(--field-height-N)_-_2_*_var(--field-border-width))]」 N∈{sm,md,lg}。扣兩個框寬 = InlineEdit 靜止外框
  *     上下各一條透明邊框(inline-edit.tsx view 外框 `border-[length:var(--field-border-width)] border-transparent`;min-h 給在內層、邊框在外層)→ 外框含邊框
  *     = --field-height-N = edit `<Input>` 的外框高,view↔edit 零跳(inline-edit.spec.md「純文字 view↔edit 零跳」)。同一個邊框修正:
  *     uiSize.css --field-control-py-* 的 −1px、本檔 tagPadding 的 −2px。2026-11-25 前沒扣 → 靜止 30 / 編輯 28(sm)。
  *   - 單行:`items-center`(垂直置中於 field 高度,= edit 單行)
- *   - 多行:`items-start` + `py-[var(--field-control-py-N)]`(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
+ *   - 多行:`items-start` + 「py-[var(--field-control-py-N)]」(頂對齊 + 上下內距,**= Textarea edit 同一 token**,textarea.tsx;
  *     read↔edit 零跳)。⚠️ 與 Textarea 同值 = SSOT 契約,`scripts/gates/static/inline-edit-view-geometry-invariant.mjs`
  *     機械鎖(Textarea py 一改即紅;min-h 的 −2px 同一支鎖)。
  *

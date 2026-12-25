@@ -315,7 +315,7 @@ function runnerBootstrapInputs(repoRoot, {
   ]
 }
 
-function versionMatches(observed, expected) {
+export function versionMatches(observed, expected) {
   if (typeof observed !== 'string' || typeof expected !== 'string') return false
   const versions = observed.match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g) ?? []
   return versions.includes(expected)

@@ -14,7 +14,7 @@
 # Scope:.md / .spec.md / .sh / .ts / .tsx / .css / .json 寫入時 grep new_string;不會被 Tailwind 掃到的位置與 CSS 註解不判
 #   (BL-318,見下方「範圍要等於會被 Tailwind 掃到的地方」段)。
 # Exit 2 BLOCKER + cite this anchor。Escape:`@tailwind-wildcard-allow:` comment。
-# @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#文件裡列舉 CSS 變數不用星號或斜線 「CSS 變數名不用星號或斜線列舉」 sha:601619667e1e
+# @implements packages/design-system/ds-canonical/references/tailwind-gotchas.md#文件裡列舉 CSS 變數不用星號或斜線 「CSS 變數名不用星號或斜線列舉」
 
 source "$(dirname "$0")/_log-fire.sh" 2>/dev/null && log_hook_fire
 source "$(dirname "$0")/lib/_hook_integrity.sh" 2>/dev/null || {
@@ -28,32 +28,33 @@ source "$(dirname "$0")/lib/_provider_paths.sh" 2>/dev/null || {
 
 set -uo pipefail
 
-governance_hook_load_input
+governance_hook_load_input write
 governance_hook_require_commands grep perl python3 sed sort
-TOOL=$(printf '%s' "$INPUT" | jq -r '.tool_name // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard tool extraction failed'
+TOOL=$HOOK_KEY
 
 case "${TOOL:-}" in
   Edit|Write|MultiEdit) ;;
   *) exit 0 ;;
 esac
 
-FILE=$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard path extraction failed'
+FILE=$HOOK_FILE
 # Self-exemption:本 hook help-text 合法含 anti-pattern literal 作為文件範例(且 .sh 不被 Tailwind
 # vite plugin 掃,無 build 風險)→ 不掃自己,避免 self-trigger false-positive(2026-05-30 test-surfaced)。
-case "$FILE" in */check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
+# 自己的測試檔同理:反例就是測試內容(2026-12-22 CI 重播量到)。只認這兩個檔名,別支的 .sh 照判。
+case "$FILE" in */check_tailwind_wildcard_in_docs.sh|*/hooks/tests/test_check_tailwind_wildcard_in_docs.sh) exit 0 ;; esac
 # Provider runtime artifacts no longer live inside the checkout. Do not add provider-specific path
 # exemptions here: a future provider receives the same Tailwind protection without hook changes.
 # Only check files Tailwind v4 might scan(*.spec.md 也以 .md 結尾;也是重播預篩宣告,BL-152,scripts/lib/replay-path-scope.mjs)
 # @replay-path-suffixes: .md .sh .ts .tsx .css .json
 case "$FILE" in *.md|*.sh|*.ts|*.tsx|*.css|*.json) ;; *) exit 0 ;; esac
 
-CONTENT=$(printf '%s' "$INPUT" | jq -r '.tool_input.new_string // .tool_input.content // ""' 2>/dev/null) \
-  || governance_hook_integrity_fail 'Tailwind wildcard content extraction failed'
+CONTENT=$HOOK_CONTENT
 [ -z "$CONTENT" ] && exit 0
 # 豁免標記一律對原文判(CSS 的標記寫在註解裡,下面遮掉註解後就看不到了)
 ORIGINAL_CONTENT="$CONTENT"
+# 要擋的寫法都以 var(-- 開頭(重播的內容預篩宣告,BL-626,scripts/lib/replay-path-scope.mjs)
+# @replay-content-any: var(--
+case "$ORIGINAL_CONTENT" in *'var(--'*) ;; *) exit 0 ;; esac
 
 # ── 範圍要等於「會被 Tailwind 掃到的地方」(BL-318 W1–W5,2026-12-11)──
 # 這支防的是「Tailwind 把檔裡的 var(--X-*) 當成 class 候選、產出無效 CSS」,前提是**該檔會被某個 Tailwind 建置掃到**。
@@ -77,7 +78,8 @@ case "$FILE" in
     esac
     ;;
   *.css)
-    CONTENT=$(printf '%s' "$CONTENT" | perl -0777 -pe 's#/\*.*?\*/#(my $m = $&) =~ s/[^\n]/ /g; $m#gse') \
+    # 字串先跳過再認註解(BL-837):@source '../src/*.tsx' 的 /* 不是註解開頭,後面的宣告照樣要看
+    CONTENT=$(source "$(dirname "$0")/lib/_comment_mask.sh" && printf '%s' "$CONTENT" | governance_mask_css_comments) \
       || governance_hook_integrity_fail 'Tailwind wildcard CSS comment mask failed'
     ;;
 esac
@@ -100,7 +102,7 @@ if [ -n "$ANTI_PATTERNS" ]; then
 
   File: $FILE
   Detected anti-pattern(s):
-$(echo "$ANTI_PATTERNS" | sed 's/^/    /')
+$(echo "$ANTI_PATTERNS" | sed 's/^/    • /')
 
   Why blocked:
     Tailwind v4 vite plugin scans .md/.ts/etc → 把 \`var(--X-*)\` / \`var(--X-A/B/C)\`

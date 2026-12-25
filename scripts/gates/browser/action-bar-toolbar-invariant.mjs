@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」 sha:0d8ff607e7cb
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」 sha:0d8ff607e7cb
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」 sha:0d8ff607e7cb
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「可壓縮的項目一律**先縮到下限,操作群的按鈕才收**;按鈕收到第幾階只看列寬,與項目內容(標題、下拉的值)長短無關」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
@@ -32,6 +33,13 @@
  *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
  *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
+ * 「直向」段(2026-12-22 workspace UP-54:App Bar 要量高度收進「更多」;與 StrictMode 段同一份打包、同一個空白頁):
+ *   直排的一欄 = 內建 app 一整群(不註冊、照常量)+ 5 個釘選的 app(註冊)+「更多」+ 商店入口(不註冊),高寫死在行內樣式、寬固定,
+ *   每一格的結果 = 閘自己算的「放得下的最少收法」(從最後一個起收):
+ *   (V1) 直接掛在這個高;(V2) 掛在很高的框再變矮、再變高;(V3) 不註冊的那一群自己變高、沒有人重繪;(V4) 商店入口後來才出現、只有它自己重繪。
+ *   覆蓋:全部放得下 / 收一部分 / 全部收掉,少一種 = 儀器失效。
+ *   對照組(--selftest 第 2 半,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
+ *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
  * SSOT:`patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級 → 搜尋框」+ `stories-helpers/scene/data-toolbar.tsx`。
@@ -55,16 +63,18 @@
  *   test-only story「收合量測:群組溢出」(富文字工具列:格式 / 插入 / 段落三群各一顆觸發鈕 + 單一按鈕的「全螢幕」群組)。
  *   把第一個 [data-collapse-frame] 的寬從 COLLAPSE_SWEEP.from 每 1px 改到 .to,每一格(兩個 rAF 之後)量:
  *   (C1) 不溢出:看得見的子項連外距 + 欄距 ≤ 內容寬;
- *   (C2) 收起的 = 依 priority(小的先、同值索引大的先)排出的前 k 個(story 把 priority / group 寫在 data-collapse-*);
+ *   (C2) 收起的 = 依 priority(小的先、同值索引大的先)排出的前 k 個(產品給 Toolbar 的 priority / 分群,Toolbar 寫在 data-toolbar-priority / -group);
  *   (C3) 有觸發鈕的組:觸發鈕看得見 ⇔ 該組有收起的項目;
  *   (C4) **全部放得下(全部攤開的自然寬 ≤ 內容寬)⇒ 一個都不收、沒有任何觸發鈕** —— 「放得下不扣觸發鈕寬」;
  *   (C5) 有收的時候最少:把最後收的那一個放回去就放不下(放回去要的寬 = 它的寬 + 欄距,它是該組唯一收起的就扣掉觸發鈕,
  *        它讓沒有觸發鈕的組重新出現就加回分隔線)。收起的項目量自然寬:複製一份絕對定位、看不見地放進同一個容器量完即刪。
- *   (C6) 群組代表不收(第七節第 2 條:有觸發鈕的群組 priority 最高的一顆,閘自己從 data-collapse-* 算),
+ *   (C6) 群組代表不收(第七節第 2 條:有觸發鈕的群組 priority 最高的一顆,閘自己從 data-toolbar-* 算),
  *        且沒有任何一顆按鈕左右兩側都是分隔線(第五節孤立檢查;2026-11-29 BL-040,修前 220px 剩「∨格式 │ +插入 │ ∨段落」);
- *   (C7) 能收的都收了仍放不下 ⇔ 工具列帶 data-collapse-overflowing(hook 的 overflowsAfterCollapse);
+ *        第五節有「無框、字寬固定的下拉按鈕」例外(2026-12-17);本閘量的收合範例裡沒有這種下拉按鈕(三群的觸發鈕都只有圖示),
+ *        所以判定式不需豁免;若日後範例加入,要同時加豁免。
+ *   (C7) 能收的都收了仍放不下 ⇔ 工具列帶 data-toolbar-overflowing(hook 的 overflowsAfterCollapse);
  *   (C8) 祖先 scale(.95) 中掛載(= Dialog / Popover 開場 zoom-in-95)、拿掉縮放後的收起數 = 同一個框寬不縮放掛載(取樣:掃描量到的門檻往上 0 / 2 / 4px)。
- *   段落群的觸發鈕常駐(registerTrigger pinned):C3 / C4 對它改成「一律在」。
+ *   段落群的觸發鈕常駐(ToolbarGroup overflow 給 children = registerTrigger pinned):C3 / C4 對它改成「一律在」。
  *   覆蓋(沒量到 ≠ 沒問題):掃描裡必須看到「全部攤開」「只有一組出觸發鈕」「兩組以上出觸發鈕」「全螢幕整組隱藏、分隔線一起藏」
  *   「群組收到只剩代表」「能收的都收了仍放不下」,以及至少一格「全部放得下、但連觸發鈕就放不下」(C4 的要害那一段);少一種 = 儀器失效。
  *   對照組(--selftest):攔 story 的程式(assets/*.js)各改掉一處 —— decideCollapsedCount 的「k = 0 不算觸發鈕」守門(→ C4 / C5 紅)、
@@ -81,7 +91,7 @@
  *   (L4) 全部攤開(都有字)放得下 ⇒ 一步都不做、沒有「…」;
  *   (L5) 退回最後一步就放不下(不多收;兩種樣子的寬取掃描裡量到的);
  *   (L6) 「…」看得見 ⇔ 有收起的;工具操作一直在、一直只有圖示(第七節第 2 條「維持不變」);
- *   (L7) 能收的都收了仍放不下 ⇔ 工具列帶 data-label-overflowing。
+ *   (L7) 能收的都收了仍放不下 ⇔ 工具列帶 data-toolbar-overflowing。
  *   (F1) 第一顆要收成圖示的那顆握著焦點時縮到它只剩圖示、再放寬回有字:焦點兩次都在它身上(換樣子 Button 會重掛,hook 把焦點還給它);
  *   (F2) 只剩圖示、鍵盤焦點在它身上時,Tooltip 念原本的字(第四節「Button 元件自動產生 tooltip」的實際畫面,不只看屬性)。
  *   覆蓋:全部攤開 / 只收了低頻項 / 一部分收成圖示 / 全部收成圖示還沒收進「…」/ 收進「…」/ 收完仍放不下 / 焦點都要量到,少一種 = 儀器失效。
@@ -135,7 +145,8 @@ import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -158,6 +169,8 @@ requireFreshStorybookBuild(root, [
   'packages/design-system/src/hooks/use-overflow-items.ts',
   'packages/design-system/src/lib/layout-box.ts',
   'packages/design-system/src/patterns/action-bar/action-bar.stories.tsx',
+  // 2026-12-19 BL-633:收合 / 收文字兩段的範例改用 Toolbar(觸發鈕、分隔線、data-toolbar-* 由它畫)
+  'packages/design-system/src/patterns/action-bar/toolbar.tsx',
 ], { hint: '先 build storybook(或用 --static=<dir> 指定)' })
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
@@ -208,8 +221,9 @@ const PROBE = () => {
 const COLLAPSE_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--collapse-measure-contract$/u.test(e.id))?.id
 const COLLAPSE_SWEEP = { from: 760, to: 120 }
 /** 量測容差(px):只吃次像素 */
-const COLLAPSE_EPS = 0.5
-const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-collapse-item]'))
+const COLLAPSE_EPS = SUBPIXEL_TOLERANCE_PX
+// 2026-12-19 BL-633:收合範例改用 DS 的 Toolbar(patterns/action-bar/toolbar.tsx),項目 / 觸發鈕 / 分隔線 / 旗標讀 Toolbar 自己蓋的 data-toolbar-*
+const COLLAPSE_READY = () => Boolean(document.querySelector('[data-collapse-frame] [data-collapse-toolbar] [data-toolbar-item]'))
 // 頁面端:把框寬改成 w、等兩個 rAF(hook 的 ResizeObserver 回呼在畫面前跑、flushSync 定案)
 const SET_FRAME_WIDTH = async (w) => {
   document.querySelector('[data-collapse-frame]').style.width = `${w}px`
@@ -232,18 +246,18 @@ const PROBE_COLLAPSE = () => {
     - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
   const kids = Array.from(bar.children).filter(shown)
   const used = kids.reduce((s, el) => s + outer(el), 0) + gap * Math.max(0, kids.length - 1)
-  const items = Array.from(bar.querySelectorAll('[data-collapse-item]')).map((el) => ({
-    i: Number(el.dataset.collapseItem), priority: Number(el.dataset.collapsePriority), group: el.dataset.collapseGroup,
+  const items = Array.from(bar.querySelectorAll('[data-toolbar-item]')).map((el) => ({
+    i: Number(el.dataset.toolbarItem), priority: Number(el.dataset.toolbarPriority), group: el.dataset.toolbarGroup,
     hidden: !shown(el), w: shown(el) ? outer(el) : natural(el),
   }))
-  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el), pinned: el.hasAttribute('data-collapse-pinned') }]))
+  const pick = (sel, key) => Object.fromEntries(Array.from(bar.querySelectorAll(sel)).map((el) => [el.dataset[key], { shown: shown(el), w: shown(el) ? outer(el) : natural(el), pinned: el.hasAttribute('data-toolbar-pinned') }]))
   // 看得見的子項依序:分隔線(data-action-divider)= d、其餘(按鈕 / 觸發鈕)= b —— C6 孤立檢查用
   const seq = kids.map((el) => (el.hasAttribute('data-action-divider') ? 'd' : 'b')).join('')
-  return { contentW, used, gap, items, seq, flag: bar.hasAttribute('data-collapse-overflowing'), triggers: pick('[data-collapse-trigger]', 'collapseTrigger'), dividers: pick('[data-collapse-divider]', 'collapseDivider') }
+  return { contentW, used, gap, items, seq, flag: bar.hasAttribute('data-toolbar-overflowing'), triggers: pick('[data-toolbar-trigger]', 'toolbarTrigger'), dividers: pick('[data-toolbar-divider]', 'toolbarDivider') }
 }
 /**
  * 群組代表(action-bar.spec.md 第七節第 2 條「保留最高頻的按鈕作為群組代表」;BL-040):有觸發鈕的群組裡 priority 最高的那一顆(同值取索引小的)。
- * 閘自己從 story 寫在 data-collapse-* 的 priority / group 算,不讀 hook 的結果。
+ * 閘自己從產品給的 priority / 分群(Toolbar 寫在 data-toolbar-*)算,不讀 hook 的結果。
  */
 function representativesOf(m) {
   const reps = new Set()
@@ -347,16 +361,15 @@ async function measureCollapse(patch) {
 // ── 「收合」C8:祖先縮放中掛載(BL-040 修正 ③;workspace 回報 C4b「對話框開啟縮放動畫時多收一顆」)──────────────────
 // 框寬用 CSS 固定在 W、#storybook-root 套 scale(.95)(= Dialog / Popover 開場 zoom-in-95 的中段)後掛載,等工具列靜止再拿掉縮放 ——
 // 拿掉縮放版面尺寸沒變,ResizeObserver 不叫,收幾顆是掛載當下決定的;同一個 W 不縮放掛載收幾顆,兩者必須相等。
+// 每個門檻都量,不抽樣(0.1.0-beta.168 前上限 8 個、超過就隔一個量;實際有 9 個,只量到 5 個)。
 // 取樣寬 = 掃描量到的每個門檻(k 變了的那一格)往上 0 / 2 / 4px(修前多收的範圍:門檻上方 0–6px,triage 實測)。
 const SCALE_STYLE_ID = '__collapse-scale'
 const SCALE_SAMPLES_PER_EDGE = [0, 2, 4]
-const SCALE_MAX_EDGES = 8
-function scaleSampleWidths(cells) {
-  const edges = []
-  for (let n = 1; n < cells.length; n++) if (cells[n].k > cells[n - 1].k) edges.push(cells[n - 1].w) // 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
-  const step = Math.max(1, Math.ceil(edges.length / SCALE_MAX_EDGES))
-  return [...new Set(edges.filter((_, i) => i % step === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
-}
+// 掃描由寬到窄:這一格開始多收 → 上一格(較寬)是門檻
+const collapseEdges = (cells) => cells.slice(1).flatMap((c, n) => (c.k > cells[n].k ? [cells[n].w] : []))
+const scaleSampleWidths = (cells) => [...new Set(collapseEdges(cells).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d)))]
+/** 沒有整組取樣到的門檻;有任何一個 = 有人把取樣縮小了,那幾個門檻壞掉也不會紅。 */
+const unsampledEdges = (cells, widths) => collapseEdges(cells).filter((w) => !SCALE_SAMPLES_PER_EDGE.every((d) => widths.includes(w + d)))
 /** 在 pg 上以框寬 w 掛載(scaled:掛載當下祖先縮放),回收起幾顆;開不起來回 { instrument } */
 async function mountCollapsed(pg, w, scaled) {
   const inject = `<style>[data-collapse-frame]{width:${w}px!important}</style>${scaled ? `<style id="${SCALE_STYLE_ID}">#storybook-root{transform:scale(.95);transform-origin:0 0}</style>` : ''}`
@@ -434,7 +447,7 @@ const COLLAPSE_CHECKS = [['noOverflow', 'C1 列溢出'], ['prefixOk', 'C2 收起
 
 // ── 「收文字」段(檔頭 L1–L7、F1–F2;2026-12-01 BL-144)────────────────────────────
 // test-only story「收合量測:末端溢出先收文字」:議題工具列,業務操作 data-label-item(priority / 能不能只剩圖示 / 原本的字寫在 data-label-*)、
-// 工具操作 data-label-tool(不註冊給 hook)、末端「…」data-label-trigger。
+// 工具操作 data-label-tool(不包 ToolbarItem = 不註冊給 hook)、末端「…」= Toolbar 自己接上的 data-toolbar-trigger、收完仍放不下 = data-toolbar-overflowing(2026-12-19 BL-633 改用 Toolbar)。
 const LABEL_ID = Object.values(index.entries).find((e) => e.type === 'story' && /patterns-action-bar--label-collapse-measure-contract$/u.test(e.id))?.id
 const LABEL_SWEEP = { from: 900, to: 120 }
 const LABEL_READY = () => Boolean(document.querySelector('[data-label-frame] [data-label-toolbar] [data-label-item]'))
@@ -465,7 +478,7 @@ const PROBE_LABEL = () => {
     }
   })
   const one = (sel) => { const el = bar.querySelector(sel); return el ? { shown: shown(el), w: shown(el) ? outer(el) : 0, text: (el.textContent || '').trim() } : null }
-  return { contentW, used, gap, items, trigger: one('[data-label-trigger]'), tool: one('[data-label-tool]'), flag: bar.hasAttribute('data-label-overflowing') }
+  return { contentW, used, gap, items, trigger: one('[data-toolbar-trigger]'), tool: one('[data-label-tool]'), flag: bar.hasAttribute('data-toolbar-overflowing') }
 }
 /**
  * 收合的先後 —— 閘自己從 story 寫在 data-label-* 的 priority / 能不能只剩圖示照規格排(action-bar.spec.md 七「末端溢出第 3、4 條的量法」),不讀 hook 的結果:
@@ -580,7 +593,7 @@ async function measureLabel(patch) {
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       await page.evaluate((s) => document.querySelector(s)?.focus(), sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wIcon)
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
+      await untilSettled(page)
       const toIcon = await page.evaluate(where, sel)
       await page.evaluate(SET_LABEL_FRAME_WIDTH, wFull)
       const back = await page.evaluate(where, sel)
@@ -751,8 +764,9 @@ const TITLE_SABOTAGES = [
   // 修前的 ChromeHeader(2026-12-06 BL-253):帶 tabsSlot 時第一列沒有 ref → 消費端的收合容器拿不到元素、按鈕從不收 → tabs 組列溢出
   { name: '帶分頁列時第一列拿不到 ref(修前 ChromeHeader)', where: 'ChromeHeader 帶 tabsSlot 時第一列的 contentRowRef', expect: 'T4(tabs 組)',
     red: (c) => c.pairs.some((p) => p.set === 'tabs' && (!p.short.noOverflow || !p.long.noOverflow)),
-    patch: { re: /ref:[A-Za-z_$][\w$]*,className:([A-Za-z_$][\w$]*)\("flex items-center gap-2","h-\[var\(--chrome-header-height\)\]"/g,
-      replace: (_, cn) => `ref:null,className:${cn}("flex items-center gap-2","h-[var(--chrome-header-height)]"` } },
+    // ref 與 className 之間可能夾著 data-slot(0.1.0-beta.168 BL-710 起第一列帶 data-slot="chrome-header-row",壓縮後在 ref 後面);照抄保留
+    patch: { re: /ref:[A-Za-z_$][\w$]*,((?:"data-slot":"[^"]*",)?)className:([A-Za-z_$][\w$]*)\("flex items-center gap-2","h-\[var\(--chrome-header-height\)\]"/g,
+      replace: (_, slot, cn) => `ref:null,${slot}className:${cn}("flex items-center gap-2","h-[var(--chrome-header-height)]"` } },
 ]
 /** 量「標題列」一輪(sabotage = null 是現況);縮(TITLE_SWEEP.from → .to)再放(.to → .from)逐 1px;回 { cells, floor } 或 { instrument } */
 async function measureTitleRow(sabotage) {
@@ -838,7 +852,7 @@ const TITLE_BP_SIDE = { below: '斷點下', above: '斷點上' }
 // 對照組(--selftest):改寫 hook「視窗尺寸變了 → 比對標題下限」那一個比較 = 永遠沒變(修前:只看容器與項目的寬)→ 跨過斷點的格子 T4 / T6 紅
 const TITLE_BP_PATCH = {
   name: '跨過斷點不重量(修前 hook)', where: 'useOverflowCollapse 視窗尺寸變了時比對標題下限', expect: 'T4 / T6',
-  re: /getComputedStyle\(([A-Za-z_$][\w$]*)\)\.minInlineSize!==([A-Za-z_$][\w$]*)/g, replace: () => '!1',
+  re: /[A-Za-z_$][\w$]*\.floor\(getComputedStyle\([A-Za-z_$][\w$]*\)\)!==[A-Za-z_$][\w$]*/g, replace: () => '!1',
   red: (c) => c.how === '跨' && (anyFrame(c, 'noOverflow') || anyFrame(c, 'minimal') || anyFrame(c, 'allFitNoCollapse')),
 }
 /** 量斷點案一輪(patch = null 是現況);回 { cells, floor, sets } 或 { instrument } */
@@ -1064,6 +1078,8 @@ function shrinkCoverage(cells) {
 const STRICT_HOOK = path.join(REPO, 'packages/design-system/src/hooks/use-overflow-items.ts')
 const STRICT_GAP = 8
 const STRICT_TRIGGER_W = 28
+/** 「直向」段的那一欄:內建 app 群的高、每一格的高、釘選的 app */
+const RAIL = { builtIn: 120, grown: 176, cell: 40, pins: ['tasks', 'drive', 'approvals', 'calendar', 'reports'], heights: [440, 380, 330, 280, 220], tall: 700 }
 const STRICT_ENTRY = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -1081,6 +1097,30 @@ function Toolbar({ items, width, remount }) {
       <button ref={registerTrigger()} data-strict-trigger="" style={{ width: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>…</button>
     </div>
   )
+}
+function Store() {
+  const [there, setThere] = React.useState(!window.__storeLater)
+  React.useEffect(() => { window.__addStore = () => setThere(true) }, [])
+  return there ? <button style={{ height: ${RAIL.cell}, flexShrink: 0, padding: 0, border: 0, margin: 0 }}>商店</button> : null
+}
+function Rail({ pins, height }) {
+  const { containerRef, registerItem, registerTrigger } = useOverflowCollapse({ orientation: 'vertical' })
+  return (
+    <div ref={containerRef} data-rail="" style={{ display: 'flex', flexDirection: 'column', rowGap: ${STRICT_GAP}, height, width: 48, boxSizing: 'border-box' }}>
+      <div data-rail-built-in="" style={{ height: ${RAIL.builtIn}, flexShrink: 0 }}>內建</div>
+      {pins.map((id, i) => <button key={id} data-strict-item={id} data-strict-form="full" ref={registerItem(i)} style={{ height: ${RAIL.cell}, padding: 0, border: 0, margin: 0 }}>{id}</button>)}
+      <button ref={registerTrigger()} data-strict-trigger="" style={{ height: ${STRICT_TRIGGER_W}, padding: 0, border: 0, margin: 0 }}>更多</button>
+      <Store />
+    </div>
+  )
+}
+window.__railMount = (o) => {
+  const host = document.createElement('div')
+  host.setAttribute('data-strict-host', o.id)
+  document.body.appendChild(host)
+  host.__everHidden = new Set()
+  window.__storeLater = o.storeLater
+  createRoot(host).render(<React.StrictMode><Rail pins={o.pins} height={o.height} /></React.StrictMode>)
 }
 window.__strictMount = (o) => {
   const host = document.createElement('div')
@@ -1245,7 +1285,59 @@ function strictCoverage(cells) {
   return missing
 }
 
+// ── 「直向」段(檔頭 V1–V4;2026-12-22 UP-54)──────────────────────────────────
+/** 放得下的最少收法:從最後一個起收 k 個,收了才替「更多」留高 */
+function railExpect(height, { builtIn = RAIL.builtIn, store = true } = {}) {
+  for (let k = 0; k <= RAIL.pins.length; k++) {
+    const sizes = [builtIn, ...RAIL.pins.slice(k).map(() => RAIL.cell), ...(k ? [STRICT_TRIGGER_W] : []), ...(store ? [RAIL.cell] : [])]
+    if (sizes.reduce((a, b) => a + b, 0) + STRICT_GAP * (sizes.length - 1) <= height || k === RAIL.pins.length)
+      return `${RAIL.pins.map((id, i) => `${id}:${i < RAIL.pins.length - k ? 'full' : 'hidden'}`).join(' ')} …${k ? '開' : '關'}`
+  }
+}
+const VERTICAL_PATCHES = [
+  { name: '直向:照舊量寬', kind: 'V1', edits: [['const axis = COLLAPSE_AXES[orientation]', 'const axis = COLLAPSE_AXES.horizontal']] },
+  { name: '直向:容器變矮不重量', kind: 'V2', edits: [['observedContent: (e) => e.contentRect.height', 'observedContent: () => NaN']] },
+  { name: '直向:不監看沒註冊的子項', kind: 'V3', edits: [['watch(asIs, registered)', '']] },
+  { name: '直向:不看子項增減', kind: 'V4', edits: [['mo.observe(container, { childList: true })', '']] },
+]
+/** 量「直向」一輪;回 { cells: [{ kind, label, expect, got, pass }] } 或 { instrument } */
+async function measureVertical(patch) {
+  const bundled = await bundleStrict(patch)
+  if (bundled.instrument) return bundled
+  await page.goto('about:blank')
+  await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"></body></html>')
+  await page.addScriptTag({ content: bundled.code })
+  const cells = []
+  let n = 0
+  const run = async (kind, label, o, steps) => {
+    const id = `rail-${n++}`
+    await page.evaluate((x) => window.__railMount(x), { id, pins: RAIL.pins, ...o })
+    for (const [i, { act, expect }] of steps.entries()) {
+      if (act) await page.evaluate(([host, a]) => {
+        const rail = document.querySelector(`[data-strict-host="${host}"] [data-rail]`)
+        if (a.height) rail.style.height = `${a.height}px`
+        if (a.builtIn) rail.querySelector('[data-rail-built-in]').style.height = `${a.builtIn}px`
+        if (a.store) window.__addStore()
+      }, [id, act])
+      const r = await page.evaluate(STRICT_SETTLE, id)
+      if (!r.state) throw new Error(`${label}:120 影格內沒有靜止(最後 ${r.unsettled})`)
+      cells.push({ kind, label: `${label} 第 ${i + 1} 步`, expect, got: r.state, pass: r.state === expect })
+    }
+  }
+  try {
+    for (const h of RAIL.heights) {
+      await run('V1', `直接掛在 ${h}px`, { height: h }, [{ expect: railExpect(h) }])
+      await run('V2', `${RAIL.tall} → ${h} → ${RAIL.tall}px`, { height: RAIL.tall }, [{ expect: railExpect(RAIL.tall) }, { act: { height: h }, expect: railExpect(h) }, { act: { height: RAIL.tall }, expect: railExpect(RAIL.tall) }])
+      await run('V3', `${h}px 內建群變高`, { height: h }, [{ expect: railExpect(h) }, { act: { builtIn: RAIL.grown }, expect: railExpect(h, { builtIn: RAIL.grown }) }])
+      await run('V4', `${h}px 商店入口後來才出現`, { height: h, storeLater: true }, [{ expect: railExpect(h, { store: false }) }, { act: { store: true }, expect: railExpect(h) }])
+    }
+  } catch (error) { return { instrument: error.message } }
+  return { cells }
+}
+const verticalCoverage = (cells) => [['全部放得下', /^(?!.*hidden)/u], ['收一部分', /full.*hidden/u], ['全部收掉', /^(?!.*full)/u]].filter(([, re]) => !cells.some((c) => re.test(c.expect))).map(([name]) => name)
+
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 768, height: 900 } })
+await installPendingTimerLedger(page)
 let failed = 0
 /** 沒量到的格子(story 開不起來 / 等不到工具列):儀器失效,不是產品裁決,也絕不算通過 */
 const instrumentFails = []
@@ -1415,16 +1507,27 @@ if (SELFTEST) {
     }
     strictReds.push(n)
   }
+  // 「直向」段的對照組:各自必有它要證明的那一種格子紅
+  const verticalReds = []
+  for (const patch of inHalf(2) ? VERTICAL_PATCHES : []) {
+    const sab = await measureVertical(patch)
+    if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
+    verticalReds.push((sab.cells ?? []).filter((c) => c.kind === patch.kind && !c.pass).length)
+  }
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
+  let samplingReds = 0 // 對照組:隔一個門檻量一次(= 0.1.0-beta.168 前)→ 沒取樣到的門檻要被點名
   if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
   const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
   if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
+    const everyOther = collapseEdges(base.cells).filter((_, i) => i % 2 === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d))
+    if (unsampledEdges(base.cells, widths).length === 0) samplingReds = unsampledEdges(base.cells, everyOther).length
     // 另開一個瀏覽器(同一個瀏覽器開第二個分頁在本機沙箱會被關掉;init script 也不能汙染正式那一頁)
     const vbrowser = await launchBrowser()
     const vpage = await vbrowser.newPage({ viewport: { width: 1280, height: 900 } })
+    await installPendingTimerLedger(vpage)
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
     await vbrowser.close()
@@ -1447,6 +1550,7 @@ if (SELFTEST) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
   if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  if (inHalf(1)) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
   for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
@@ -1460,7 +1564,10 @@ if (SELFTEST) {
   for (const [n, patch] of (inHalf(2) ? STRICT_PATCHES : []).entries()) {
     console.log(strictReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${strictReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  process.exit(reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || scaleReds >= 1) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
+    console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
+  }
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)
@@ -1476,6 +1583,7 @@ const titleBp = await measureTitleBreakpoint(null)
 const shrinkRow = await measureShrinkRow(null)
 // 「StrictMode」段(檔頭 M1–M3;不開 story,hook 原始碼 + React 開發版)
 const strictMode = await measureStrict(null)
+const vertical = await measureVertical(null)
 await browser.close()
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
@@ -1498,6 +1606,8 @@ else if (scaleMount) {
   const diff = scaleMount.rows.filter((r) => r.scaled !== r.plain)
   for (const r of diff.slice(0, 10)) rec(false, `收合 C8 框寬 ${r.w}px:不縮放掛載收 ${r.plain} 顆、祖先 scale(.95) 中掛載收 ${r.scaled} 顆(量法受縮放影響;lib/layout-box.ts)`)
   if (diff.length > 10) failed += diff.length - 10
+  const unsampled = unsampledEdges(collapse.cells, scaleMount.rows.map((r) => r.w))
+  if (unsampled.length) rec(false, `收合 C8:${unsampled.length} 個門檻沒有整組取樣(框寬 ${unsampled.join('、')}px)—— 每個門檻都要量,不抽樣`)
   if (!scaleMount.rows.length) instrumentFails.push({ cell: '收合 縮放掛載', detail: '掃描沒有任何門檻可取樣(沒量到 ≠ 沒問題)' })
   else rec(diff.length === 0, `收合 C8:${scaleMount.rows.length} 個門檻附近的寬,祖先縮放中掛載與不縮放掛載收起數相同`)
 }
@@ -1561,6 +1671,14 @@ else {
   const missing = strictCoverage(strictMode.cells)
   if (missing.length) instrumentFails.push({ cell: 'StrictMode 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
   rec(bad === 0, `StrictMode:${strictMode.cells.length} 格(${STRICT_SETS.map((s) => `${s.set} ${s.widths.join(' / ')}px`).join(';')};每格同一個元素 / 重掛)React 開發版 StrictMode 掛載的結果 = 非 StrictMode = 照規格排出的那一階,最後看得見的項目中途沒被藏過${bad ? `(${bad} 格失敗)` : ''}`)
+}
+if (vertical.instrument) instrumentFails.push({ cell: '直向', detail: vertical.instrument })
+else {
+  const wrong = vertical.cells.filter((c) => !c.pass)
+  for (const c of wrong) rec(false, `直向 ${c.kind} ${c.label}:應 ${c.expect} / 實得 ${c.got}`)
+  const missing = verticalCoverage(vertical.cells)
+  if (missing.length) instrumentFails.push({ cell: '直向 覆蓋', detail: `沒量到:${missing.join('、')}(沒量到 ≠ 沒問題)` })
+  rec(wrong.length === 0, `直向:${vertical.cells.length} 格(高 ${RAIL.heights.join(' / ')}px × 直接掛 / 變矮再變高 / 內建群變高 / 商店入口後來才出現)收起的都是放得下的最少收法${wrong.length ? `(${wrong.length} 格失敗)` : ''}`)
 }
 let tight = 0, roomy = 0
 for (const c of cells) {

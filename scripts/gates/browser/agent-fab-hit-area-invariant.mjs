@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**命中區 = 可視形狀本身**」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「看得到的每一點都點得到、點得到的每一點都看得到、會出 tooltip 的範圍就是這一塊」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「未設 `disableHoverableContent` 時,游標離開鈕、穿過那 8px 空隙移向 tooltip 的期間 tooltip 不關」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**命中區 = 可視形狀本身**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「看得到的每一點都點得到、點得到的每一點都看得到、會出 tooltip 的範圍就是這一塊」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「未設 `disableHoverableContent` 時,游標離開鈕、穿過那 8px 空隙移向 tooltip 的期間 tooltip 不關」
 // AgentFab 命中區不變條件 —— 守「看得到就點得到,且點得到不代表要長出捲軸」。
 //
 //   (H1) **可視形狀內的每一點都點得到**(2026-09-04 user 拍板原話:
@@ -47,7 +47,7 @@
 // Run: `node scripts/gates/browser/agent-fab-hit-area-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
 //      (併在 `npm run test:agent-panel-invariants`;`--static-dir` 預設 ./storybook-static)
 
-import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,10 +80,11 @@ const record = (id, label, pass, detail = '') =>
 const SELFTEST = process.argv.includes('--selftest')
 const SCAN_PAD = 24
 /** 形狀外仍可點的容差(px):瀏覽器對圓角的命中測試有抗鋸齒,次像素溢出不算違規。 */
-// @value-source: packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md:80 「只容 1.5px 次像素,再多就是隱形帶」
+// @value-source: packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md 「只容 1.5px 次像素,再多就是隱形帶」
 const EDGE_TOLERANCE = 1.5
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 try {
   await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(STORY_ID)}&viewMode=story`, {
     waitFor: '[data-placement]',
@@ -280,7 +281,7 @@ for (const btn of await page.locator('[data-placement] button').all()) {
   const cb = await content.boundingBox()
   await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2, { steps: 8 })
   // 元素早已在畫面上;這段是給 Radix 的 pointerleave → 關閉(grace area 不成立時)發生的時間,之後才判「仍開著」
-  await page.waitForTimeout(250)
+  await untilSettled(page)
   record(
     'H7',
     `${tag} 指標從鈕移進 tooltip 內容後 tooltip 仍開著(Radix grace area)`,

@@ -25,6 +25,7 @@
         "at": { "type": "string", "minLength": 10 },
         "quote": { "type": "string", "minLength": 2 },
         "reason": { "type": "string", "minLength": 4 },
+        "landing": { "type": "string", "pattern": "^[\\w./@-]+\\.[\\w]+:\\d+$", "description": "原話問到根因時,根因落實在 repo 的哪一處 <檔>:<行>(BL-753 ④;0.1.0-beta.168 起合回的標記才有,舊的量不到)" },
         "goal": { "$ref": "#/$defs/goalJudgement" }
       }
     },
@@ -81,7 +82,8 @@
         },
         {
           "if": { "properties": { "state": { "const": "pending-merge" } } },
-          "then": { "required": ["planned"], "not": { "anyOf": [{ "required": ["landed"] }, { "required": ["to"] }] } }
+          "then": { "required": ["planned"], "not": { "anyOf": [{ "required": ["landed"] }, { "required": ["to"] }] } },
+          "else": { "not": { "required": ["since"] } }
         },
         {
           "if": { "properties": { "state": { "const": "open" } } },
@@ -98,7 +100,8 @@
         "state": { "enum": ["landed", "out-of-scope", "pending-merge", "open"] },
         "landed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/landing" } },
         "planned": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4 } },
-        "to": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "since": { "description": "待合回從哪一版開始(BL-314 G-27):只准跟著 pending-merge 寫;沒寫、或比這一版(packages/design-system/package.json)舊 = 跨過發布點,backlog.mjs quoteCoverageProblems 紅(必填在程式裡判,舊資料不讓整份 schema 失效)", "type": "string", "pattern": "^0\\.1\\.0-beta\\.\\d+$" },
+        "to": { "type": "string", "pattern": "^BL-\\d{3,}$" },
         "reason": { "type": "string", "minLength": 4 }
       },
       "$ref": "#/$defs/coverageState"
@@ -113,7 +116,8 @@
         "state": { "enum": ["landed", "out-of-scope", "pending-merge", "open", "split"] },
         "landed": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/landing" } },
         "planned": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 4 } },
-        "to": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "since": { "description": "待合回從哪一版開始(BL-314 G-27):只准跟著 pending-merge 寫;沒寫、或比這一版(packages/design-system/package.json)舊 = 跨過發布點,backlog.mjs quoteCoverageProblems 紅(必填在程式裡判,舊資料不讓整份 schema 失效)", "type": "string", "pattern": "^0\\.1\\.0-beta\\.\\d+$" },
+        "to": { "type": "string", "pattern": "^BL-\\d{3,}$" },
         "reason": { "type": "string", "minLength": 4 },
         "parts": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/coveragePart" } },
         "review": {
@@ -141,13 +145,13 @@
       "additionalProperties": false,
       "required": ["source", "verdict"],
       "properties": {
-        "item": { "type": "string", "pattern": "^BL-\\d{3}$", "description": "判定靠的是別項的原話時才寫那一項的編號;不寫 = 本項" },
+        "item": { "type": "string", "pattern": "^BL-\\d{3,}$", "description": "判定靠的是別項的原話時才寫那一項的編號;不寫 = 本項" },
         "source": { "type": "integer", "minimum": 0 },
         "verdict": { "enum": ["相關", "無關", "衝突"] },
         "quote": { "type": "string", "minLength": 2 },
         "how": { "type": "string", "minLength": 4 },
         "reason": { "type": "string", "minLength": 4 },
-        "to": { "type": "string", "pattern": "^BL-\\d{3}$" }
+        "to": { "type": "string", "pattern": "^BL-\\d{3,}$" }
       },
       "allOf": [
         {
@@ -175,7 +179,7 @@
         "by": { "type": "string", "minLength": 2 },
         "topic": { "type": "string", "minLength": 4 },
         "decision": { "type": "string", "minLength": 4 },
-        "refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^BL-\\d{3}$" } },
+        "refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^BL-\\d{3,}$" } },
         "sourceChecks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/decisionCheck" } }
       }
     },
@@ -184,7 +188,7 @@
       "additionalProperties": false,
       "required": ["id", "oldIds", "title", "kind", "rootCause", "status"],
       "properties": {
-        "id": { "type": "string", "pattern": "^BL-\\d{3}$" },
+        "id": { "type": "string", "pattern": "^BL-\\d{3,}$" },
         "oldIds": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "title": { "type": "string", "minLength": 4 },
         "kind": { "enum": ["user-directed", "user-decision", "engineering", "consumer-report"] },

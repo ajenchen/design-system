@@ -3,7 +3,7 @@
 //   上下頁 = text iconOnly / 未選數字 = text / 當前頁 = secondary(rest primary 描邊染字不染底、
 //   hover 升 hover 階、active 深一階 —— 與 semantic.css「選中」canonical + 拍板 #8 完全同拼寫);
 //   選中「語意」由 aria-current="page" 承載(非 pressed —— pressed 是可取消 toggle,當前頁不可取消)
-// - Select(size="sm"):../Select/select.tsx —— 完整形態的「N 筆/頁」選單
+// - Select(size="sm" width="hug"):../Select/select.tsx —— 完整形態的「N 筆/頁」選單,寬度軸消費 ../Field/field-controls.spec.md「寬度軸」的 hug
 // - Ellipsis icon:MoreHorizontal(packages/design-system/ds-canonical/rules/ui-development.md「Icon canonical」)
 // - DOM 骨架:shadcn Pagination(nav > ul > li + aria-current="page";https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/pagination.tsx#L11-L60 );
 //   controlled 事件驅動 + total/pageSize 資料模型對齊 Ant Pagination(API 表的 current / pageSize / total / onChange,
@@ -16,8 +16,10 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
 // 最小 API);未來若開放,命名必沿用 MUI siblingCount / boundaryCount。
@@ -47,7 +49,7 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
 /**
  * 窄容器階梯:每一階砍掉的都**不是導覽模型本身**,所以數字頁碼一路活到最窄。
  *
- *   0 full         第 1–20 筆,共 128 筆   ◀ 1 … 4 [5] 6 … 12 ▶   [20 筆/頁 ▾]
+ *   0 full         第 1–20 筆，共 128 筆   ◀ 1 … 4 [5] 6 … 12 ▶   [20 筆/頁 ▾]
  *   1 no-sizer     ── 收「每頁筆數」(是**設定**,不是導覽)
  *   2 compact      ── 格位 7 → 5(**同一模式,視窗變小**;轉 sibling 參數)
  *   3 pages-only   ── 收「第 x–y 筆」(是 opt-in **資訊**)
@@ -62,44 +64,48 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  * **門檻不寫死**:總筆數變六位數、頁數變四位數時任何固定 px 都會錯。改成量各階的自然寬
  * (子元素寬總和 + gap —— 子元素都 `shrink-0`、文字 `nowrap`,所以那個值與容器寬無關),
  * 記進 `needRef` 再挑最高的可容納階。`Math.max` 只增不減 → 收斂,不會在兩階之間來回跳。
+ * 內容換了(`contentKey` 變:總筆數、每頁筆數、換字、開關資訊文字或選單)就清掉 —— 舊的寬是照長內容量的,留著的話內容變短也放不回來。
+ * **翻頁不算換內容**:每一頁的寬本來就差一點,翻頁就重量會讓分頁列在兩階之間跳、下一頁鈕在指標底下移走。
  */
 const NARROW_TIERS = 5 // 0 full / 1 no-sizer / 2 compact-pages / 3 pages-only / 4 no-boundary(砍頭尾)
 
-function useNarrowTier(navRef: React.RefObject<HTMLElement>) {
+/** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
+function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
   const measure = React.useCallback(() => {
-    const el = navRef.current
-    if (!el) return
-    const kids = Array.from(el.children) as HTMLElement[]
+    if (!nav) return
+    const kids = Array.from(nav.children) as HTMLElement[]
     if (kids.length === 0) return
-    const gap = parseFloat(getComputedStyle(el).columnGap || '0') || 0
+    const gap = parseFloat(getComputedStyle(nav).columnGap || '0') || 0
     // 需要的寬與可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040)
     const need = kids.reduce((a, k) => a + layoutBorderBox(k).width, 0) + gap * (kids.length - 1)
-    const avail = el.clientWidth
+    const avail = nav.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) setTier(t + 1)
-    else if (t > 0 && (needRef.current[t - 1] ?? Infinity) <= avail) setTier(t - 1)
-  }, [navRef])
+    // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
+    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail) setTier(t - 1)
+  }, [nav])
 
+  // 要在下面那支量測之前清(同一次 commit 裡照宣告順序跑)
+  React.useLayoutEffect(() => { needRef.current = [] }, [contentKey])
   React.useLayoutEffect(() => { measure() })
   React.useEffect(() => {
-    const el = navRef.current
-    if (!el) return
+    if (!nav) return
     const ro = new ResizeObserver(() => measure())
-    ro.observe(el)
+    ro.observe(nav)
     return () => ro.disconnect()
-  }, [navRef, measure])
+  }, [nav, measure])
 
   return tier
 }
 
 // 摺疊演算法照 MUI usePagination(1/1 配置;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L96 );兩顆 ellipsis 用 distinct 穩定 key
-// (Breadcrumb Math.random key remount 前車之鑑,breadcrumb.tsx:212-214)。
+// (Breadcrumb Math.random key remount 前車之鑑,breadcrumb.tsx#renderItem)。
 function getPaginationRange(
   page: number,
   totalPages: number,
@@ -151,7 +157,7 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<'nav'> {
   onPageChange?: (page: number) => void
   /** 每頁筆數變更 callback。 */
   onPageSizeChange?: (pageSize: number) => void
-  /** 完整形態:左側顯示「第 x–y 筆,共 N 筆」range 資訊(三家同款,各家格式與出處見 pagination.spec.md「完整形態」;opt-in)。 */
+  /** 完整形態:左側顯示「第 x–y 筆，共 N 筆」range 資訊(三家同款,各家格式與出處見 pagination.spec.md「完整形態」;opt-in)。 */
   showTotal?: boolean
   /** 完整形態:頁碼右側渲染「N 筆/頁」選單(消費 Select sm;Ant showSizeChanger 同款,opt-in)。 */
   pageSizeOptions?: number[]
@@ -161,7 +167,7 @@ export interface PaginationProps extends React.ComponentPropsWithoutRef<'nav'> {
   nextAriaLabel?: string
   /**
    * 完整形態兩段帶數字的字(Partial 傳入、與 DS 預設合併 —— 同 Coachmark `labels.step(current, total)` 的函式寫法;
-   * 2026-12-01 起也可經 I18nProvider `pagination.range` / `.pageSizeOption` 給函式;2026-11-26 前寫死、改不了)。預設「第 x–y 筆,共 N 筆」「N 筆/頁」,
+   * 2026-12-01 起也可經 I18nProvider `pagination.range` / `.pageSizeOption` 給函式;2026-11-26 前寫死、改不了)。預設「第 x–y 筆，共 N 筆」「N 筆/頁」,
    * 規則見 pagination.spec.md「完整形態」。其他讀屏名稱照舊走個別 prop / I18nProvider(`pagination.*`)。
    */
   labels?: Partial<PaginationLabels>
@@ -179,8 +185,8 @@ export interface PaginationLabels {
 // range 格式的依據與出處見 pagination.spec.md「完整形態」;「N 筆/頁」= Ant「20 / page」內嵌同款
 //(rc-pagination 英文語系 `items_per_page: '/ page'`,https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/locale/en_US.ts )
 const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
-  range: (start, end, total) => `第 ${start}–${end} 筆,共 ${total} 筆`,
-  pageSizeOption: (size) => `${size} 筆/頁`,
+  range: (start, end, total) => `第 ${formatCount(start)}–${formatCount(end)} 筆，共 ${formatCount(total)} 筆`,
+  pageSizeOption: (size) => `${formatCount(size)} 筆/頁`,
 }
 
 /**
@@ -218,7 +224,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     // user 2026-10-21 F1「預設語言是中文」,WM 要能一次換成英文)
     const prevAriaLabel = prevAriaLabelProp ?? t('pagination', 'previous', '上一頁') // i18n-allow: DS 預設
     const nextAriaLabel = nextAriaLabelProp ?? t('pagination', 'next', '下一頁') // i18n-allow: DS 預設
-    // Hooks 必在 early return 之前(React #310 canonical,select.tsx#CustomSelect 同慣例)
+    // Hooks 必在 early return 之前(React #310 canonical,select.tsx#Select 同慣例)
     const [pageSize, setPageSize] = useControllable<number>({
       value: pageSizeProp,
       defaultValue: defaultPageSize,
@@ -231,13 +237,16 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     })
 
     // 階梯量測掛在 nav 自己身上(容器,不是視窗);與 consumer 傳進來的 ref 合流。
-    const navRef = React.useRef<HTMLElement | null>(null)
-    const setNavRef = React.useCallback((node: HTMLElement | null) => {
-      navRef.current = node
-      if (typeof ref === 'function') ref(node as HTMLElement)
-      else if (ref) (ref as React.MutableRefObject<HTMLElement | null>).current = node
-    }, [ref])
-    const tier = useNarrowTier(navRef)
+    const [nav, setNav] = React.useState<HTMLElement | null>(null)
+    const setNavRef = useComposedRefs<HTMLElement>(setNav, ref)
+    // 決定各階寬度、又跟「現在第幾頁」無關的內容(字用第一頁的,labels 每次都是新函式也不會誤判成換了內容)
+    const contentKey = [
+      total,
+      pageSize,
+      showTotal && total > 0 ? labels.range(1, pageSize, total) : '',
+      ...(pageSizeOptions ?? []).map((size) => labels.pageSizeOption(size)),
+    ].join('|')
+    const tier = useNarrowTier(nav, contentKey)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)
     if (total <= 0) return null
@@ -358,7 +367,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
         {...props}
       >
         {hasExtras && (
-          // 字 = `labels.range`(預設「第 x–y 筆,共 N 筆」,DEFAULT_PAGINATION_LABELS);showTotal=false 時渲染
+          // 字 = `labels.range`(預設「第 x–y 筆，共 N 筆」,DEFAULT_PAGINATION_LABELS);showTotal=false 時渲染
           // 空 span 佔 justify-between 左位,不含 stray 文字節點
           // `whitespace-nowrap` + `shrink-0`:資訊文字**永遠不會超過一行**(2026-09-04 user 要求)。
           // 沒有這兩個,flex 會把它壓到剩一個字寬再逐字斷行 —— 實測 440px 容器下分頁列高度
@@ -373,7 +382,9 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             <Select
               size="sm"
               aria-label={t('pagination', 'pageSize', '每頁筆數')} // i18n-allow: DS default
-              className="w-28"
+              // 依內容寬(FieldWidth hug,../Field/field-controls.spec.md「寬度軸」):觸發鈕上的字可經 labels.pageSizeOption 換成
+              // 英 / 德 / 日等較長的字,寬度跟著字走才不截斷(2026-12-20 BL-751;修前寫死 「w-28」 = 112px,長字被省略號吃掉)
+              width="hug"
               value={String(safePageSize)}
               onChange={(v) => {
                 const next = Number(v)

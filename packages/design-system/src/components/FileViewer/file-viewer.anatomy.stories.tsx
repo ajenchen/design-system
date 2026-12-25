@@ -3,16 +3,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { FileViewer, type FileInfo } from './file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { H3, Desc, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { FolderOpen } from 'lucide-react'
-
-/**
- * FileViewer 設計規格(Anatomy)——完整技術藍圖。
- *
- * Canonical 5 stories:Overview / Inspector / ColorMatrix / SizeMatrix / StateBehavior。
- * 對齊 `spec.md`「Consistency Audit Rationale」段;SizeMatrix 改走「固定 chrome 尺寸」
- * 敘事(FileViewer 不隨 density 放大,chrome 為穩定框架)。
- */
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { DocPre, DocTable, DocText, LivePx, SpecLabel, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/FileViewer/設計規格',
@@ -21,75 +15,28 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-// 真實圖源:picsum.photos 可直連;seed 固定方便 Storybook snapshot 穩定
-const img = (seed: string, w = 1600, h = 1000) =>
-  `https://picsum.photos/seed/${seed}/${w}/${h}`
-
 const sampleFiles: FileInfo[] = [
-  {
-    id: 'doc-1',
-    url: img('spec-hero', 1600, 1000),
-    name: 'dashboard-spec-cover.png',
-    mimeType: 'image/png',
-    size: 612_000,
-    description: 'Dashboard v2 spec 封面圖 — 設計 review 用。',
-    metadata: {
-      '設計師': 'Claire Wu',
-      '版本': 'v2.0',
-      '建立時間': '2026-04-17',
-    },
-  },
-  {
-    id: 'doc-2',
-    url: img('spec-flow', 1600, 1000),
-    name: 'user-onboarding-flow.jpg',
-    mimeType: 'image/jpeg',
-    size: 484_000,
-    description: '使用者首次引導流程圖 — 含 5 個決策點。',
-  },
-  {
-    id: 'doc-3',
-    url: img('spec-token', 1600, 1000),
-    name: 'token-sync-checklist.jpg',
-    mimeType: 'image/jpeg',
-    size: 392_000,
-    description: 'Design token 同步 checklist — 與 engineering 對齊。',
-  },
+  { id: 'doc-1', url: 'https://picsum.photos/seed/demo-1977/1600/1000', name: '筆電使用情境.jpg', mimeType: 'image/jpeg', size: 612_000, description: '封面用圖，請保留雙手與鍵盤。', metadata: { 攝影師: 'Claire Wu', 建立日期: '2026-04-17' } },
+  { id: 'doc-2', url: 'https://picsum.photos/seed/demo-693/1600/1000', name: '桌面俯視.jpg', mimeType: 'image/jpeg', size: 484_000, description: '跨頁照片。' },
+  { id: 'doc-3', url: 'https://picsum.photos/seed/demo-129/1600/1000', name: '機身側面.jpg', mimeType: 'image/jpeg', size: 392_000 },
 ]
 
-// ─── Shared anchor button for Viewer demos ───────────────────────────────────
-
-const OpenViewer: React.FC<{
-  label: string
-  children: (open: boolean, setOpen: (o: boolean) => void) => React.ReactNode
-}> = ({ label, children }) => {
-  const [open, setOpen] = React.useState(false)
-  return (
-    <>
-      <Button variant="tertiary" startIcon={FolderOpen} onClick={() => setOpen(true)}>
-        {label}
-      </Button>
-      {children(open, setOpen)}
-    </>
-  )
-}
-
-// ─── 1. Overview ─────────────────────────────────────────────────────────────
+// ─── Overview ─────────────────────────────────────────────────────────────
 
 // 檢閱器的開關一律用 DS 的 SegmentedControl(之前是瀏覽器原生 checkbox / <select>,長相跟 DS 不同,
 // 滑鼠開原生選單還會吃到全域焦點框;同批 DropdownMenu / Select 規格頁檢閱器都用 SegmentedControl)。
 // 定義在模組層:元件函式定義在 render() 裡會每次 setState 都換身分、整棵樹卸載重掛(2026-09-17 全 DS 掃描抓到的同一類)。
 const InspectorControl = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="flex items-center gap-2">
-    <span className="font-mono text-caption w-28 shrink-0">{label}</span>
+    <SpecLabel tone="foreground" mono className="w-28 shrink-0">{label}</SpecLabel>
     {children}
   </div>
 )
 const OnOff = ({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) => (
   <InspectorControl label={label}>
     <SegmentedControl size="sm" aria-label={label} value={value ? 'on' : 'off'} onValueChange={(v) => onChange(v === 'on')}>
-      <SegmentedControlItem value="off">off</SegmentedControlItem>
-      <SegmentedControlItem value="on">on</SegmentedControlItem>
+      <SegmentedControlItem value="off">關</SegmentedControlItem>
+      <SegmentedControlItem value="on">開</SegmentedControlItem>
     </SegmentedControl>
   </InspectorControl>
 )
@@ -97,162 +44,69 @@ const OnOff = ({ label, value, onChange }: { label: string; value: boolean; onCh
 export const Overview: Story = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Anatomy</H3>
-        <Desc>
-          FileViewer 是 fullscreen modal shell,鎖 dark subtree,內含 4 個 region:
-          Toolbar(上)/ Viewport(中,renderer 渲染)/ InfoPanel(右側可選)/ Filmstrip(下側可選)。
-          浮層基於 Radix DialogPrimitive(跳過 DS &lt;Dialog&gt; wrapper 以獲得 edge-to-edge
-          layout 控制權);檔案本體由 renderer registry 按 MIME 決定誰渲染。
-        </Desc>
-
-        {/* Anatomy 示意圖(純 slot 標示,不是 live viewer) */}
-        <div
-          className="rounded-md overflow-hidden border border-border text-foreground"
-          data-theme="dark"
-          style={{ maxWidth: 960 }}
-        >
-          <div className="bg-canvas text-foreground" style={{ height: 420 }}>
-            <div className="h-full w-full flex flex-col">
-              {/* Toolbar:實際是 ChromeHeader(file-viewer.tsx),高 --chrome-header-height 隨密度 md 48 / lg 56、左右 px-loose 16;
-                  示意圖讀同兩個 token,不寫死(2026-12-12 前寫死 h-14 px-6 = 56 / 24,稽核 L-36) */}
-              <div className="h-[var(--chrome-header-height)] shrink-0 flex items-center justify-between bg-surface-raised border-b border-divider px-[var(--layout-space-loose)]">
-                <span className="text-body-lg text-foreground">工具列 — 檔名 + 縮放 / 資訊 / 下載 / 關閉</span>
-                <span className="text-caption text-fg-muted">--chrome-header-height(md 48 / lg 56,隨密度）</span>
-              </div>
-              {/* Viewport + InfoPanel */}
-              <div className="flex-1 min-h-0 flex">
-                <div className="flex-1 bg-overlay flex items-center justify-center relative">
-                  <span className="text-body-lg text-fg-secondary">檢視區 — renderer 渲染區(flex-1)</span>
-                  <span className="absolute left-6 top-1/2 -translate-y-1/2 text-caption text-fg-muted">← prev</span>
-                  <span className="absolute right-6 top-1/2 -translate-y-1/2 text-caption text-fg-muted">next →</span>
-                </div>
-                <aside className="w-80 shrink-0 bg-surface-raised border-l border-divider flex items-center justify-center">
-                  <span className="text-body text-fg-secondary">資訊面板 — w-80(320px)</span>
-                </aside>
-              </div>
-              {/* Filmstrip */}
-              <div className="h-24 shrink-0 bg-surface-raised border-t border-divider flex items-center px-6 gap-1">
-                <span className="text-caption text-fg-muted mr-3">縮圖列</span>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="w-16 h-16 rounded-md bg-muted ring-1 ring-border"
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <H3>結構說明</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection title="檢視器的四個區域" description={<>開啟後，工具列固定在上方，檔案填滿剩餘空間。資訊面板在右側，縮圖列在下方。畫面見<StoryLink kind="Design System/Components/FileViewer/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。</>}>
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
                 <Th>條件</Th>
-                <Th>幾何</Th>
                 <Th>作用</Th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <Td mono>Toolbar</Td>
+                <Td mono>工具列</Td>
                 <Td>永遠顯示</Td>
-                <Td mono>--chrome-header-height, bg-surface-raised, border-b</Td>
-                <Td>檔名 + 按鈕列(zoom → info → download → close,影響力遞增)；bg-surface-raised 確保 overlay 上的 chrome 不透明</Td>
+                <Td>顯示檔名，依序放置縮放、資訊、下載與關閉。</Td>
               </tr>
               <tr>
-                <Td mono>Viewport</Td>
+                <Td mono>檢視區</Td>
                 <Td>永遠顯示</Td>
-                <Td mono>flex-1(無自身 bg;bg-overlay 透出)</Td>
-                <Td>renderer 渲染區;prev/next arrow 絕對定位於左右</Td>
+                <Td>顯示目前檔案，左右兩側放換檔箭頭。</Td>
               </tr>
               <tr>
-                <Td mono>InfoPanel</Td>
+                <Td mono>資訊面板</Td>
                 <Td mono>infoOpen === true</Td>
-                <Td mono>w-80 shrink-0, border-l</Td>
-                <Td>Description textarea + metadata &lt;dl&gt;;預設關</Td>
+                <Td>包含說明欄和檔案資料，預設收起。按 I 或點資訊按鈕切換。</Td>
               </tr>
               <tr>
-                <Td mono>Filmstrip</Td>
+                <Td mono>縮圖列</Td>
                 <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td mono>h-24, bg-surface-raised, border-t</Td>
-                <Td>64×64 thumb 水平捲動(horizontal-overflow pattern)</Td>
+                <Td>可直接跳到指定檔案。放不下時可以左右捲動，換檔後目前的縮圖會捲到中間。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>子元件</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="FileViewer 屬性">
+        <DocTable>
             <thead>
               <tr>
-                <Th>Export</Th>
-                <Th>身份</Th>
-                <Th>用途</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>&lt;FileViewer&gt;</Td>
-                <Td>React component(預設 export)</Td>
-                <Td>shell — consumer 傳 files + open 即可</Td>
-              </tr>
-              <tr>
-                <Td mono>registerFileRenderer()</Td>
-                <Td>Module function</Td>
-                <Td>註冊自訂 renderer(PDF / Video / Code ...);registry singleton</Td>
-              </tr>
-              <tr>
-                <Td mono>ImageRenderer</Td>
-                <Td>Built-in renderer</Td>
-                <Td>預設處理 image/* MIME;消費 react-zoom-pan-pinch</Td>
-              </tr>
-              <tr>
-                <Td mono>FallbackRenderer</Td>
-                <Td>Built-in renderer(internal)</Td>
-                <Td>未知檔案類型兜底 — Empty 佈局 + 下載提示</Td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
-        <H3>Props 速查(FileViewer)</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead>
-              <tr>
-                <Th>Prop</Th>
-                <Th>Type</Th>
-                <Th>Default</Th>
+                <Th>屬性</Th>
+                <Th>型別</Th>
+                <Th>預設值</Th>
                 <Th>說明</Th>
               </tr>
             </thead>
             <tbody>
               {([
-                ['files', 'FileInfo[]', '—', '檔案清單(shell 依 index 渲染當前)'],
-                ['open', 'boolean', '—', 'Modal 開關(controlled;與 defaultOpen 二擇一)'],
-                ['defaultOpen', 'boolean', 'false', 'Modal 開關預設(uncontrolled;對齊 Dialog/Sheet/Popover dual-mode canonical)'],
-                ['onOpenChange', '(open: boolean) => void', '—', 'Modal 開關 callback'],
-                ['initialIndex', 'number', '0', '初始 active 索引(uncontrolled)'],
-                ['index', 'number', '—', 'Active 索引(controlled);不傳則 shell 自理'],
-                ['onIndexChange', '(index: number) => void', '—', '切換檔案 callback'],
-                ['onDescriptionChange', '(fileId, description) => void', '—', 'Description 編輯 onBlur 觸發;readOnly 時不觸發'],
-                ['readOnly', 'boolean', 'false', 'true → InfoPanel textarea readOnly'],
-                ['showFilmstrip', 'boolean', 'false', 'true && files.length>1 → 顯示 filmstrip'],
-                ['allowDownload', 'boolean', 'true', 'true → toolbar 顯示 download 按鈕'],
-                ['onDownload', '(file: FileInfo) => void', '—', '自訂 download(跨域檔案必傳)'],
-                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', 'i18n 文案 override(partial,與 DS 預設 merge;覆蓋 toolbar / 縮放選單 / InfoPanel / filmstrip 的 aria-label 與 placeholder,完整 key 見 FileViewerLabels)'],
+                ['files', 'FileInfo[]', '—', '可預覽的檔案清單。空清單不會開啟檢視器。'],
+                ['open', 'boolean', '—', '從外部控制開關，與 defaultOpen 擇一使用。'],
+                ['defaultOpen', 'boolean', 'false', '由檢視器管理開關時設定初始值。'],
+                ['onOpenChange', '(open: boolean) => void', '—', '通知開關變化。'],
+                ['persistentElements', '() => Element[]', '—', '檢視器開啟時仍可操作的區域，例如常駐評論欄。'],
+                ['portalContainer', 'HTMLElement | null', '—', '指定檢視器掛載的容器。'],
+                ['maskContainer', 'HTMLElement | null', '—', '與常駐區域並存時，指定遮罩覆蓋的容器。'],
+                ['initialIndex', 'number', '0', '初始檔案位置，從 0 開始。'],
+                ['index', 'number', '—', '從外部指定目前檔案，省略時由檢視器管理。'],
+                ['onIndexChange', '(index: number) => void', '—', '換檔時回傳新位置。'],
+                ['onDescriptionChange', '(fileId, description) => void', '—', '修改說明並移開焦點時回傳檔案識別碼與文字。'],
+                ['readOnly', 'boolean', 'false', '說明可選取和複製，不能修改。'],
+                ['showFilmstrip', 'boolean', 'false', '開啟後，至少有兩個檔案才會顯示縮圖列。'],
+                ['allowDownload', 'boolean', 'true', '是否顯示工具列的下載按鈕。'],
+                ['onDownload', '(file: FileInfo) => void', '—', '自訂下載方式。檔案放在別的網域時一定要傳，否則按下載只會另開分頁。'],
+                ['labels', 'FileViewerLabels', 'DEFAULT_LABELS', <>可逐項覆寫按鈕與欄位提示。未指定時沿用 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 或預設文字。</>],
               ] as const).map(([p, t, d, desc]) => (
                 <tr key={p}>
                   <Td mono>{p}</Td>
@@ -262,31 +116,29 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>FileInfo shape</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="FileInfo 檔案資料">
+        <DocTable>
             <thead>
               <tr>
-                <Th>Field</Th>
-                <Th>Type</Th>
+                <Th>欄位</Th>
+                <Th>型別</Th>
                 <Th>必要</Th>
                 <Th>說明</Th>
               </tr>
             </thead>
             <tbody>
               {([
-                ['id', 'string', '必要', '唯一 id(作 React key + onDescriptionChange 參數)'],
-                ['url', 'string', '必要', '檔案 URL(renderer 直接消費)'],
-                ['name', 'string', '必要', '檔名(toolbar 顯示 + 下載 filename)'],
-                ['mimeType', 'string', '必要', '決定 renderer resolution'],
-                ['size', 'number', '選用', 'Bytes;InfoPanel 自動 formatBytes'],
-                ['description', 'string', '選用', 'InfoPanel textarea 初值'],
-                ['metadata', 'Record<string, string | number>', '選用', 'InfoPanel &lt;dl&gt; 逐行呈現'],
+                ['id', 'string', '必要', '唯一識別碼，修改說明時用來對應檔案。'],
+                ['url', 'string', '必要', '載入檔案的網址。'],
+                ['name', 'string', '必要', '工具列與下載時使用的檔名。'],
+                ['mimeType', 'string', '必要', '用來判斷預覽方式。'],
+                ['thumbnailSrc', 'string', '選用', '縮圖列裡的縮圖網址，哪種檔案都能給。沒有提供時，圖片檔用原圖，其他檔案顯示圖示和副檔名。載入失敗時也顯示圖示和副檔名。'],
+                ['size', 'number', '選用', '檔案大小，單位為位元組。'],
+                ['description', 'string', '選用', '資訊面板中的說明初值。'],
+                ['metadata', 'Record<string, string | number>', '選用', '資訊面板中的其他資料，每組名稱和值各占一列。'],
               ] as const).map(([f, t, req, desc]) => (
                 <tr key={f}>
                   <Td mono>{f}</Td>
@@ -296,36 +148,32 @@ export const Overview: Story = {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-// ─── 2. Inspector ────────────────────────────────────────────────────────────
+// ─── Inspector ────────────────────────────────────────────────────────────
 
 export const Inspector: Story = {
   name: '元件檢閱器',
+  decorators: [(Story) => (<><Story /><Toaster /></>)],
   render: () => {
-    const [showFilmstrip, setShowFilmstrip] = React.useState(true)
+    const [showFilmstrip, setShowFilmstrip] = React.useState(false) // 一開始 = 元件預設:不顯示縮圖列
     const [readOnly, setReadOnly] = React.useState(false)
     const [allowDownload, setAllowDownload] = React.useState(true)
     const [filesCount, setFilesCount] = React.useState(3)
     const [open, setOpen] = React.useState(false)
 
-    const files = sampleFiles.slice(0, filesCount)
+    const [photos, setPhotos] = React.useState(sampleFiles)
+    const files = photos.slice(0, filesCount)
 
     return (
-      <div className="grid grid-cols-1 gap-8 max-w-[1080px]">
-        <div>
-          <H3>互動預覽</H3>
-          <Desc>
-            切換 props 組合,按「開啟 Viewer」觀察結果。FileViewer 的主要決策維度是
-            布林組合(filmstrip / readOnly / allowDownload),Inspector 以多 toggle 同時
-            驗證組合影響(例:filmstrip 在 files.length &lt; 2 時自動隱藏)。
-          </Desc>
-          <div className="flex flex-wrap gap-4 p-3 bg-muted rounded-md text-caption mb-3">
+      <ExampleStack className="max-w-[1080px]">
+        <ExampleSection title="互動預覽" description="開啟縮圖列，分別以一個和三個檔案預覽。再切換唯讀與下載設定，檢查說明欄和工具列的變化。">
+          {/* 一列一個設定、控制項左緣對齊,同其他元件檢閱器 */}
+          <div className="flex flex-col gap-2.5">
             <OnOff label="showFilmstrip" value={showFilmstrip} onChange={setShowFilmstrip} />
             <OnOff label="readOnly" value={readOnly} onChange={setReadOnly} />
             <OnOff label="allowDownload" value={allowDownload} onChange={setAllowDownload} />
@@ -335,287 +183,158 @@ export const Inspector: Story = {
               </SegmentedControl>
             </InspectorControl>
           </div>
-          {/* 單獨的觸發鈕一律 tertiary(story-rules.md「單獨的觸發鈕 / 取消 / 一般輔助動作一律 tertiary」;之前是 primary) */}
-          <Button variant="tertiary" onClick={() => setOpen(true)}>
-            開啟 Viewer
-          </Button>
-          <FileViewer
-            files={files}
-            open={open}
-            onOpenChange={setOpen}
-            showFilmstrip={showFilmstrip}
-            readOnly={readOnly}
-            allowDownload={allowDownload}
-          />
-          <p className="text-footnote text-fg-muted mt-2 leading-normal">
-            提醒:filmstrip 需 <code>showFilmstrip &amp;&amp; files.length &gt; 1</code> 才顯示;
-            prev/next arrow 需 <code>files.length &gt; 1</code>;切換 files 時 shell 不重設 zoom,由 renderer onLoad 重新 fit-page。
-          </p>
-        </div>
-
-        <div>
-          <H3>Inspect 面板(chrome token 與幾何)</H3>
-          <div className="overflow-x-auto">
-            <table className="text-caption border-collapse w-full">
-              <thead>
-                <tr>
-                  <Th>類別</Th>
-                  <Th>Token / 值</Th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <Td>Overlay</Td>
-                  <Td>
-                    <TokenCell token="--overlay" display="bg-overlay" />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td>Chrome 鎖 dark subtree</Td>
-                  <Td mono>data-theme="dark"(對齊 Tooltip pattern)</Td>
-                </tr>
-                <tr>
-                  <Td>Viewport 背景</Td>
-                  <Td>
-                    <TokenCell token="--overlay" display="bg-overlay 透出(自身無 bg)" />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td>Toolbar / InfoPanel / Filmstrip 背景</Td>
-                  <Td>
-                    <TokenCell token="--surface-raised" display="bg-surface-raised" />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td>分隔線(Toolbar-b / InfoPanel-l / Filmstrip-t)</Td>
-                  <Td>
-                    <TokenCell token="--divider" display="border-divider" />
-                  </Td>
-                </tr>
-                <tr>
-                  <Td>Toolbar 高度</Td>
-                  <Td mono>--chrome-header-height(隨 page:48 md / 56 lg,ChromeHeader 繼承 page,與 InfoPanel header 等高)</Td>
-                </tr>
-                <tr>
-                  <Td>Toolbar 水平 padding</Td>
-                  <Td mono>px-[var(--layout-space-loose)]</Td>
-                </tr>
-                <tr>
-                  <Td>Toolbar 按鈕 gap</Td>
-                  <Td mono>gap-2(8px,對齊 DS 按鈕 gap canonical;含 ZoomInput 內部)</Td>
-                </tr>
-                <tr>
-                  <Td>InfoPanel 寬</Td>
-                  <Td mono>w-80(320px,固定寬,保留更多空間給 viewport)</Td>
-                </tr>
-                <tr>
-                  <Td>InfoPanel 內 padding</Td>
-                  <Td mono>px-[var(--layout-space-loose)] + data-layout-body="fill"(上 tight、底依最後一個東西 —— 規則 4)</Td>
-                </tr>
-                <tr>
-                  <Td>Filmstrip 高</Td>
-                  <Td mono>h-24(96px,容 64 thumb + padding)</Td>
-                </tr>
-                <tr>
-                  <Td>Filmstrip thumb 尺寸</Td>
-                  <Td mono>64×64 px</Td>
-                </tr>
-                <tr>
-                  <Td>Filmstrip thumb gap</Td>
-                  <Td mono>gap-[var(--layout-space-tight)](density-aware)</Td>
-                </tr>
-                <tr>
-                  <Td>Filmstrip active thumb ring</Td>
-                  <Td mono>ring-2 ring-primary</Td>
-                </tr>
-                <tr>
-                  <Td>Filmstrip 預設 thumb ring</Td>
-                  <Td mono>ring-1 ring-border → hover ring-border-hover</Td>
-                </tr>
-                <tr>
-                  <Td>Toolbar 按鈕 variant / size</Td>
-                  <Td mono>variant="text" size="sm" iconOnly</Td>
-                </tr>
-                <tr>
-                  <Td>ZoomInput 高</Td>
-                  <Td mono>h-field-sm(28/32 px,隨 density)</Td>
-                </tr>
-                <tr>
-                  <Td>ZoomInput 寬</Td>
-                  <Td mono>width="hug"(field-sizing:content,隨 % 文字寬;chevron 為 endSlot)</Td>
-                </tr>
-                <tr>
-                  <Td>Prev/Next arrow Button size</Td>
-                  <Td mono>size="md" iconOnly variant="text"</Td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+          <ExampleGroup align="start">
+            {/* 單獨的觸發鈕一律 tertiary(story-rules.md「按鈕 variant 的選擇」;之前是 primary) */}
+            <Button variant="tertiary" onClick={() => setOpen(true)}>
+              開啟檢視器
+            </Button>
+            <FileViewer
+              files={files}
+              onDescriptionChange={(id, description) =>
+                setPhotos(prev => prev.map(file => file.id === id ? { ...file, description } : file))
+              }
+              open={open}
+              onOpenChange={setOpen}
+              // 照片在別的網域 → 必須自己接(file-viewer.spec.md「右 Action」);範例用通知代替
+              onDownload={(file) => { toast({ title: `已開始下載 ${file.name}` }) }}
+              showFilmstrip={showFilmstrip}
+              readOnly={readOnly}
+              allowDownload={allowDownload}
+            />
+            <DocText>只有一個檔案時，縮圖與換檔箭頭都會隱藏。按 I 讀取或編輯說明，修改只保留在這個頁面。</DocText>
+          </ExampleGroup>
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }
 
-// ─── 3. ColorMatrix ──────────────────────────────────────────────────────────
+// ─── ColorMatrix ──────────────────────────────────────────────────────────
 
 export const ColorMatrix: Story = {
   name: '色彩對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>Chrome 鎖 dark 的理由</H3>
-        <Desc>
-          FileViewer 是「內容展示 chrome」,viewer 本身是獨立沉浸式 context——類比 Tooltip 永久 dark、
-          全螢幕影片播放器 UI 永遠暗色。Dark 底 + 半透明 bg-overlay backdrop 讓圖片 / media 顯色最自然
-          (亮底會跟任何含白色邊緣的圖片打架);rollback 到 light theme 會讓圖片與 chrome 產生
-          色溫衝突。實作:DialogPrimitive.Content 內包 &lt;div data-theme="dark"&gt;,子元件 token
-          自動解析為 dark 值,不影響背景頁面 theme。
-        </Desc>
-      </div>
-
-      <div>
-        <H3>Chrome 分層對照</H3>
-        <div
-          data-theme="dark"
-          className="rounded-md overflow-hidden border border-border text-foreground"
-          style={{ width: 720 }}
-        >
-          <div className="bg-canvas">
-            {/* 高與左右內距同上方「元件總覽」示意圖:讀 ChromeHeader 的兩個 token(稽核 L-36) */}
-            <div className="h-[var(--chrome-header-height)] flex items-center px-[var(--layout-space-loose)] bg-surface-raised border-b border-divider">
-              <span className="text-body-lg text-foreground">Toolbar — bg-surface-raised</span>
-            </div>
-            <div className="flex">
-              <div
-                className="flex-1 flex items-center justify-center"
-                style={{ height: 180, backgroundColor: 'var(--overlay)' }}
-              >
-                <span className="text-body text-fg-secondary">Viewport — 無自身 bg(bg-overlay 透出)</span>
-              </div>
-              <aside className="w-56 bg-surface-raised border-l border-divider flex items-center justify-center">
-                <span className="text-body text-fg-secondary">InfoPanel — bg-surface-raised</span>
-              </aside>
-            </div>
-            <div className="h-24 flex items-center px-6 bg-surface-raised border-t border-divider">
-              <span className="text-body text-fg-secondary">Filmstrip — bg-surface-raised</span>
-            </div>
-          </div>
+    <ExampleStack>
+      <ExampleSection
+        title="檢視器固定使用深色"
+        description={<>遮罩和檢視器使用 <code>data-theme="dark"</code>，頁面保留自己的主題。工具列、資訊面板與縮圖列都有不透明底色，讓文字與按鈕保持清楚。</>}
+      >
+        {/* 表格放在檢視器自己的深色底上:色塊才會是檢視器裡實際看到的顏色,不跟著頁面主題變 */}
+        <div data-theme="dark" className="w-fit max-w-full rounded-md bg-surface-raised text-foreground">
+          <DocTable>
+              <thead>
+                <tr>
+                  <Th>區塊</Th>
+                  <Th>Token</Th>
+                  <Th>說明</Th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <Td>頁面遮罩</Td>
+                  <Td>
+                    <TokenCell token="--overlay" display="bg-overlay" />
+                  </Td>
+                  <Td>與 Dialog 共用</Td>
+                </tr>
+                <tr>
+                  <Td>檢視區背景</Td>
+                  <Td>
+                    <TokenCell token="--overlay" display="bg-overlay" />
+                  </Td>
+                  <Td>檢視區透明，圖片周圍可見下層遮罩。</Td>
+                </tr>
+                <tr>
+                  <Td>圖片後面</Td>
+                  <Td>
+                    <div data-theme="light" className="w-fit rounded-md bg-surface text-foreground">
+                      <TokenCell token="--surface" display='data-theme="light" bg-surface' />
+                    </div>
+                  </Td>
+                  <Td>背景透明的圖墊白底，深色線條才看得到。縮圖也一樣。</Td>
+                </tr>
+                <tr>
+                  <Td>看不到內容時的檢視區</Td>
+                  <Td>
+                    <TokenCell token="--surface-raised" display="bg-surface-raised" />
+                  </Td>
+                  <Td>圖片載入失敗或無法預覽時，整塊改成不透明，背後的頁面不會跟說明混在一起。</Td>
+                </tr>
+                <tr>
+                  <Td>工具列、資訊面板與縮圖列</Td>
+                  <Td>
+                    <TokenCell token="--surface-raised" display="bg-surface-raised" />
+                  </Td>
+                  <Td>隔開控制項與背景圖片。</Td>
+                </tr>
+                <tr>
+                  <Td>分隔線</Td>
+                  <Td>
+                    <TokenCell token="--divider" display="border-divider" />
+                  </Td>
+                  <Td>工具列下方、資訊面板左側、縮圖列上方。</Td>
+                </tr>
+                <tr>
+                  <Td>主要文字</Td>
+                  <Td>
+                    <TokenCell token="--foreground" display="text-foreground" />
+                  </Td>
+                  <Td>檔名用 text-body-lg，內文用 text-body。</Td>
+                </tr>
+                <tr>
+                  <Td>次要文字</Td>
+                  <Td>
+                    <TokenCell token="--fg-secondary" display="text-fg-secondary" />
+                  </Td>
+                  <Td>檔案資訊中的欄位名稱。</Td>
+                </tr>
+                <tr>
+                  <Td>輔助文字與圖示</Td>
+                  <Td>
+                    <TokenCell token="--fg-muted" display="text-fg-muted" />
+                  </Td>
+                  <Td>沒有預覽圖的縮圖以圖示和副檔名表示。</Td>
+                </tr>
+                <tr>
+                  <Td>目前縮圖</Td>
+                  <Td>
+                    <TokenCell token="--primary" display="ring-primary" />
+                  </Td>
+                  <Td>以 2 px 外框標示目前檔案。</Td>
+                </tr>
+                <tr>
+                  <Td>其他縮圖</Td>
+                  <Td>
+                    <TokenCell token="--border" display="ring-border" />
+                  </Td>
+                  <Td>預設 1 px 外框，指標移入改用 ring-border-hover。</Td>
+                </tr>
+                <tr>
+                  <Td>沒有預覽圖的縮圖底色</Td>
+                  <Td>
+                    <TokenCell token="--muted" display="bg-muted" />
+                  </Td>
+                  <Td>襯托檔案圖示。</Td>
+                </tr>
+              </tbody>
+            </DocTable>
         </div>
-      </div>
-
-      <div>
-        <H3>Token 對照表</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead>
-              <tr>
-                <Th>區塊</Th>
-                <Th>Token</Th>
-                <Th>說明</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td>Overlay(頁面遮罩)</Td>
-                <Td>
-                  <TokenCell token="--overlay" display="bg-overlay" />
-                </Td>
-                <Td>與 Dialog 共用</Td>
-              </tr>
-              <tr>
-                <Td>Viewport 背景</Td>
-                <Td>
-                  <TokenCell token="--overlay" display="bg-overlay 透出(自身無 bg)" />
-                </Td>
-                <Td>viewer 自身不畫 viewport bg;半透明遮罩透出,media 周圍近黑</Td>
-              </tr>
-              <tr>
-                <Td>Toolbar / InfoPanel / Filmstrip</Td>
-                <Td>
-                  <TokenCell token="--surface-raised" display="bg-surface-raised" />
-                </Td>
-                <Td>遮蓋型浮層必須不透明(不用 bg-surface,dark = white α8 半透明);比 canvas 高一階形成 chrome 分層</Td>
-              </tr>
-              <tr>
-                <Td>分隔線</Td>
-                <Td>
-                  <TokenCell token="--divider" display="border-divider" />
-                </Td>
-                <Td>Toolbar-b / InfoPanel-l / Filmstrip-t</Td>
-              </tr>
-              <tr>
-                <Td>主文字(檔名 / 標題)</Td>
-                <Td>
-                  <TokenCell token="--foreground" display="text-foreground" />
-                </Td>
-                <Td>text-body-lg 檔名;text-body 內文</Td>
-              </tr>
-              <tr>
-                <Td>次要文字(metadata label)</Td>
-                <Td>
-                  <TokenCell token="--fg-secondary" display="text-fg-secondary" />
-                </Td>
-                <Td>InfoPanel &lt;dt&gt;</Td>
-              </tr>
-              <tr>
-                <Td>弱化文字(caption / icon)</Td>
-                <Td>
-                  <TokenCell token="--fg-muted" display="text-fg-muted" />
-                </Td>
-                <Td>Filmstrip 非圖 thumb 的 FileText 圖示 + 副檔名 label(InfoPanel「檔案資訊」小標走 text-foreground、「說明」走 FieldLabel,皆非弱化)</Td>
-              </tr>
-              <tr>
-                <Td>Filmstrip thumb 當前選中</Td>
-                <Td>
-                  <TokenCell token="--primary" display="ring-primary" />
-                </Td>
-                <Td>與 DS 選中視覺準則 一致</Td>
-              </tr>
-              <tr>
-                <Td>Filmstrip thumb 預設</Td>
-                <Td>
-                  <TokenCell token="--border" display="ring-border" />
-                </Td>
-                <Td>hover → ring-border-hover</Td>
-              </tr>
-              <tr>
-                <Td>Filmstrip thumb bg(非圖片時)</Td>
-                <Td>
-                  <TokenCell token="--muted" display="bg-muted" />
-                </Td>
-                <Td>Fallback 圖示底色</Td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-// ─── 4. SizeMatrix ───────────────────────────────────────────────────────────
+// ─── SizeMatrix ───────────────────────────────────────────────────────────
 
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>為什麼沒有 sm / md / lg variant</H3>
-        <Desc>
-          FileViewer 是 viewport-fill 的展示殼,不是工作區—— chrome 尺寸是穩定框架,
-          不隨 density 放大。對比 Family 1/2/3/4 元件都有 sm/md/lg,FileViewer 的所有
-          chrome 維度(toolbar / panel / filmstrip)都是 fixed px / rem,避免放大後
-          壓縮 viewport 實際展示空間。唯一會隨 density 變的是 Toolbar 內的
-          &lt;Button size="sm"&gt; 與 ZoomInput 的 h-field-sm(28 → 32 px),在 viewer 尺度可
-          忽略。對照 Coachmark spec「固定 width 無 variant」同流派。
-        </Desc>
-      </div>
-
-      <div>
-        <H3>Chrome 尺寸對照</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection
+        title="框架尺寸"
+        description="檢視器填滿可用空間，沒有尺寸選項。工具列高度、按鈕和間距隨密度調整。資訊面板固定寬 320 px，縮圖列固定高 96 px，剩餘區域留給檔案。"
+      >
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -625,59 +344,61 @@ export const SizeMatrix: Story = {
             </thead>
             <tbody>
               <tr>
-                <Td>Dialog outer</Td>
-                <Td mono>fixed inset-0(viewport-fill)</Td>
-                <Td>內容消費 context,不留邊</Td>
+                <Td>檢視器</Td>
+                <Td mono>fixed inset-0</Td>
+                <Td>填滿可用範圍。</Td>
               </tr>
               <tr>
-                <Td>Toolbar 高</Td>
-                <Td mono>--chrome-header-height(48 md / 56 lg)</Td>
-                <Td>ChromeHeader 繼承 page density,token 驅動;md=48 / lg=56(2026-06-15 移除 lockDensity)</Td>
+                <Td>工具列高度</Td>
+                <Td mono>--chrome-header-height</Td>
+                <Td>隨頁面密度調整，目前是 <LivePx length="--chrome-header-height" />。</Td>
               </tr>
               <tr>
-                <Td>InfoPanel 寬</Td>
+                <Td>資訊面板寬度</Td>
                 <Td mono>w-80(320px)</Td>
-                <Td>固定寬,metadata 長短不改變 viewport;取 320 留更多空間給 viewport</Td>
+                <Td>固定寬度，檔案說明長短不影響檢視區。</Td>
               </tr>
               <tr>
-                <Td>Filmstrip 高</Td>
+                <Td>縮圖列高度</Td>
                 <Td mono>h-24(96px)</Td>
-                <Td>固定 96:thumb 64 + py-2(16px)留白</Td>
+                <Td>容納縮圖、上框線與上下留白。</Td>
               </tr>
               <tr>
-                <Td>Filmstrip thumb</Td>
+                <Td>單張縮圖</Td>
                 <Td mono>64×64 px</Td>
-                <Td>10+ 檔可同時見 + 能辨識縮圖</Td>
+                <Td>超出寬度時可水平捲動。</Td>
               </tr>
               <tr>
-                <Td>Filmstrip thumb gap</Td>
+                <Td>縮圖裡的檔案圖示</Td>
+                <Td mono>20 px</Td>
+                <Td>沒有預覽圖時才出現，下面寫副檔名。</Td>
+              </tr>
+              <tr>
+                <Td>縮圖間距</Td>
                 <Td mono>gap-[var(--layout-space-tight)]</Td>
-                <Td>density-aware token,縮圖緊密排列</Td>
+                <Td>隨密度調整。</Td>
               </tr>
               <tr>
-                <Td>Toolbar 按鈕</Td>
+                <Td>工具列按鈕</Td>
                 <Td mono>Button size="sm" iconOnly</Td>
-                <Td>密集 UI,text variant 不搶焦點</Td>
+                <Td>使用文字樣式，保留空間顯示長檔名。</Td>
               </tr>
               <tr>
-                <Td>ZoomInput 寬</Td>
-                <Td mono>width="hug"(field-sizing:content)</Td>
-                <Td>隨 % 文字寬自適應,chevron 為 endSlot inline action</Td>
+                <Td>縮放欄寬度</Td>
+                <Td mono>width="hug"</Td>
+                <Td>隨百分比字數調整，欄位末端提供縮放選單。</Td>
               </tr>
               <tr>
-                <Td>Prev/Next arrow</Td>
+                <Td>換檔箭頭</Td>
                 <Td mono>Button size="md" iconOnly</Td>
-                <Td>主要瀏覽動作,比 toolbar sm 更明顯</Td>
+                <Td>按鈕比工具列按鈕大一級。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>InfoPanel 內部尺寸</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="資訊面板尺寸">
+        <DocTable>
             <thead>
               <tr>
                 <Th>區塊</Th>
@@ -687,108 +408,50 @@ export const SizeMatrix: Story = {
             </thead>
             <tbody>
               <tr>
-                <Td>Panel header 高</Td>
+                <Td>標題列高度</Td>
                 <Td mono>--chrome-header-height</Td>
-                <Td>消費 &lt;ChromeHeader&gt;(繼承 page density);md=48 / lg=56,與 Toolbar 等高,視覺水平對齊</Td>
+                <Td>與工具列等高。</Td>
               </tr>
               <tr>
-                <Td>Body 水平 padding</Td>
+                <Td>左右內距</Td>
                 <Td mono>px-[var(--layout-space-loose)]</Td>
-                <Td>16 / 24 px(隨 density)</Td>
+                <Td>隨密度調整，目前是 <LivePx length="--layout-space-loose" />。</Td>
               </tr>
               <tr>
-                <Td>Body 垂直 padding</Td>
-                <Td mono>data-layout-body="fill"(容器自己給,tokens/layoutSpace/layoutSpace.css)</Td>
-                <Td>非對稱:top tight / bottom 48(FileViewer 擋住頁面而且撐滿,最後是一般元素 → body 收尾留 48,捲到底時看得完整;layoutSpace 規則 4 第 1 列 —— 最後換成有框的表格 / 卡片時容器自動給 loose)</Td>
+                <Td>上下內距</Td>
+                <Td mono>data-layout-body="fill"</Td>
+                <Td>頂端使用 tight，檔案資訊下方留 48 px。</Td>
               </tr>
               <tr>
-                <Td>Section 間 gap</Td>
-                <Td mono>gap = --layout-space-loose 的兩倍</Td>
-                <Td>說明 ↔ 檔案資訊 32 / 48 px(隨 density;區塊 ↔ 區塊 = 一條隱形分隔線的位置、上下各 loose,layoutSpace 規則 3「組 ↔ 組」)</Td>
+                <Td>區塊間距</Td>
+                <Td mono>2 × --layout-space-loose</Td>
+                <Td>說明與檔案資訊的距離，目前是 <LivePx length="calc(2 * var(--layout-space-loose))" />。</Td>
               </tr>
               <tr>
-                <Td>檔案資訊 metadata</Td>
-                <Td mono>&lt;DescriptionList horizontal divided&gt;</Td>
-                <Td>消費 DescriptionList primitive,每 row py-[var(--layout-space-tight)](不再手刻 dl/dt/dd)</Td>
+                <Td>檔案資訊</Td>
+                <Td mono>DescriptionList</Td>
+                <Td>標籤和值水平排列，每列上下內距使用 tight。</Td>
               </tr>
               <tr>
-                <Td>Textarea rows</Td>
-                <Td mono>rows={5}</Td>
-                <Td>預留 5 行顯示,超出自捲動</Td>
+                <Td>說明欄</Td>
+                <Td mono>rows=5</Td>
+                <Td>預留五行，超過時可捲動。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-// ─── 5. StateBehavior ────────────────────────────────────────────────────────
+// ─── StateBehavior ────────────────────────────────────────────────────────
 
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
-    <div className="flex flex-col gap-10">
-      <div>
-        <H3>開關 / 切換 / Zoom / Info / Filmstrip / ReadOnly / Download 場景矩陣</H3>
-        <Desc>
-          FileViewer 是多 slot shell,不同 prop 組合產生不同 UX 場景。以下矩陣並列呈現典型配置。
-          可在「元件檢閱器」story 自由切換;本 story 用固定場景示範推薦配置。
-        </Desc>
-        <div className="flex flex-wrap gap-4">
-          <OpenViewer label="單檔 focus(無 filmstrip)">
-            {(open, setOpen) => (
-              <FileViewer
-                files={[sampleFiles[0]]}
-                open={open}
-                onOpenChange={setOpen}
-                readOnly
-              />
-            )}
-          </OpenViewer>
-
-          <OpenViewer label="多檔 + filmstrip + 可編輯">
-            {(open, setOpen) => (
-              <FileViewer
-                files={sampleFiles}
-                open={open}
-                onOpenChange={setOpen}
-                showFilmstrip
-              />
-            )}
-          </OpenViewer>
-
-          <OpenViewer label="多檔 + filmstrip + readOnly">
-            {(open, setOpen) => (
-              <FileViewer
-                files={sampleFiles}
-                open={open}
-                onOpenChange={setOpen}
-                showFilmstrip
-                readOnly
-              />
-            )}
-          </OpenViewer>
-
-          <OpenViewer label="allowDownload=false(只看不能下)">
-            {(open, setOpen) => (
-              <FileViewer
-                files={sampleFiles}
-                open={open}
-                onOpenChange={setOpen}
-                showFilmstrip
-                allowDownload={false}
-              />
-            )}
-          </OpenViewer>
-        </div>
-      </div>
-
-      <div>
-        <H3>Zoom 狀態機(ImageRenderer)</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection title="圖片縮放與平移" description="放大、縮小、回到 100% 和符合頁面的按鍵，見下方「快捷鍵與畫面操作」。">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -799,118 +462,87 @@ export const StateBehavior: Story = {
             <tbody>
               <tr>
                 <Td>初始</Td>
-                <Td mono>mount / 切換檔案</Td>
-                <Td>zoom=fit-page(onLoad 自動算 min(cw/iw, ch/ih) 對應 %,如 40%),centered;切換檔案 shell 不重設,renderer onLoad 重 fit-page</Td>
+                <Td mono>開啟或換檔</Td>
+                <Td>圖片載入後自動置中，調整到符合頁面的比例。</Td>
               </tr>
               <tr>
-                <Td>Zoom in</Td>
-                <Td mono>+ / = 鍵 / ＋ 按鈕</Td>
-                <Td>下一個 preset(10/25/50/75/100/125/150/200/400)</Td>
+                <Td>連續縮放</Td>
+                <Td mono>滾輪或輸入百分比</Td>
+                <Td>可使用預設級距之外的比例。滾輪一格約縮放 3%。</Td>
               </tr>
               <tr>
-                <Td>Zoom out</Td>
-                <Td mono>- 鍵 / − 按鈕</Td>
-                <Td>上一個 preset</Td>
+                <Td>切換比例</Td>
+                <Td mono>雙擊圖片</Td>
+                <Td>目前比例與符合頁面相差不到 5 個百分點時放到 100%，其他情況回到符合頁面。</Td>
               </tr>
               <tr>
-                <Td>連續 / 任意值</Td>
-                <Td mono>滾輪(step 0.03)/ ZoomInput 打字</Td>
-                <Td>連續縮放,任意 %(非 preset;react-zoom-pan-pinch wheel = <code>scale + delta×step</code> 加法線性,非 multiplicative;spec「Wheel step canonical」);ZoomInput preset menu 才跳 preset</Td>
+                <Td>符合寬度</Td>
+                <Td mono>縮放選單</Td>
+                <Td>圖片填滿檢視區的寬度。</Td>
               </tr>
               <tr>
-                <Td>Reset 100%</Td>
-                <Td mono>0 key</Td>
-                <Td>固定設 zoom=100%(natural pixel size)</Td>
-              </tr>
-              <tr>
-                <Td>雙擊 toggle</Td>
-                <Td mono>雙擊 image</Td>
-                <Td>在 fit-page 附近(±5pt)→ 跳 100%;否則 → 回 fit-page(「看全貌」與「看原尺寸」是使用者最常要的兩個目的地)</Td>
-              </tr>
-              <tr>
-                <Td>Fit</Td>
-                <Td mono>F / ZoomInput dropdown</Td>
-                <Td>算 container/image 比例 → fit-width(寬填滿)或 fit-page(完整可見,取較小 scale);emit 回 shell 更新 zoom %</Td>
-              </tr>
-              <tr>
-                <Td>Pan</Td>
-                <Td mono>zoom &gt; 100% 時拖曳</Td>
-                <Td>平移圖片位置</Td>
+                <Td>平移</Td>
+                <Td mono>圖片超出檢視區時拖曳</Td>
+                <Td>查看超出邊界的部分。</Td>
               </tr>
               <tr>
                 <Td>限制</Td>
-                <Td mono>min/max</Td>
-                <Td>10% ～ 400%(超過 clamped)</Td>
+                <Td mono>最小與最大值</Td>
+                <Td>超出範圍時限制在 10% 至 400% 之間。</Td>
+              </tr>
+              <tr>
+                <Td>檢視區變小</Td>
+                <Td mono>開啟資訊面板或調整視窗</Td>
+                <Td>自己調過比例，就維持原本的比例和位置。停在符合頁面或符合寬度時，照新的大小重新符合。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>InfoPanel / Filmstrip 條件渲染</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="控制項的顯示條件">
+        <DocTable>
             <thead>
               <tr>
-                <Th>Slot</Th>
+                <Th>區域</Th>
                 <Th>顯示條件</Th>
-                <Th>隱藏行為</Th>
+                <Th>行為</Th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <Td>InfoPanel</Td>
-                <Td mono>infoOpen === true</Td>
-                <Td>預設關,I 鍵 / Info 按鈕 toggle</Td>
-              </tr>
-              <tr>
-                <Td>Filmstrip</Td>
-                <Td mono>showFilmstrip && files.length &gt; 1</Td>
-                <Td>單檔自動隱藏(不必 consumer 手動判斷)</Td>
-              </tr>
-              <tr>
-                <Td>Prev/Next arrows</Td>
+                <Td>換檔箭頭</Td>
                 <Td mono>files.length &gt; 1</Td>
-                <Td>邊界(0 / last)對應按鈕隱藏</Td>
+                <Td>指標移動時出現，停住 2.5 秒就淡出。第一張沒有往前箭頭，最後一張沒有往後箭頭。</Td>
               </tr>
               <tr>
-                <Td>Download 按鈕</Td>
+                <Td>下載按鈕</Td>
                 <Td mono>allowDownload === true</Td>
-                <Td>false 時不渲染(不 disabled 反灰)</Td>
+                <Td>關閉後隱藏按鈕。</Td>
               </tr>
               <tr>
-                <Td>ZoomInput</Td>
+                <Td>縮放欄</Td>
                 <Td mono>capabilities.zoom === true</Td>
-                <Td>Fallback renderer 不支援 zoom,自動隱藏</Td>
+                <Td>檔案無法預覽時自動隱藏。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>Keyboard shortcut 對照</H3>
-        <Desc>
-          Focus 在 input / textarea / contentEditable 時,FileViewer 自管的快捷鍵(← → / +・−・0 / F / I)全部不觸發(避免打字被快捷鍵劫持)。
-          例外:Esc 由 Radix DismissableLayer 以 document capture-phase 監聽,不受此排除影響 —— 在 InfoPanel textarea 內按 Esc 仍會關閉整個 viewer。
-          所有 keyboard 動作都有 toolbar button 對應(a11y + tablet / touch 可用性)。
-        </Desc>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="快捷鍵與畫面操作" description="在說明欄、縮放輸入框或其他可編輯區域打字時，不會換檔、縮放或切換資訊面板。按 Esc 仍可關閉檢視器。">
+        <DocTable>
             <thead>
               <tr>
                 <Th>鍵</Th>
                 <Th>行為</Th>
                 <Th>生效條件</Th>
-                <Th>對應 button</Th>
+                <Th>對應操作</Th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <Td mono>Esc</Td>
                 <Td>關閉檢視器</Td>
-                <Td>Radix 預設</Td>
+                <Td>檢視器開啟時</Td>
                 <Td>工具列「關閉檢視器」</Td>
               </tr>
               <tr>
@@ -927,13 +559,13 @@ export const StateBehavior: Story = {
               </tr>
               <tr>
                 <Td mono>+ / =</Td>
-                <Td>放大(下一個百分比)</Td>
+                <Td>放大一級，預設比例為 10、25、50、75、100、125、150、200、400%</Td>
                 <Td mono>capabilities.zoom</Td>
                 <Td>工具列「放大」、縮放選單的百分比</Td>
               </tr>
               <tr>
                 <Td mono>-</Td>
-                <Td>縮小(上一個百分比)</Td>
+                <Td>縮小一級</Td>
                 <Td mono>capabilities.zoom</Td>
                 <Td>工具列「縮小」、縮放選單的百分比</Td>
               </tr>
@@ -945,25 +577,51 @@ export const StateBehavior: Story = {
               </tr>
               <tr>
                 <Td mono>F</Td>
-                <Td>符合頁面</Td>
+                <Td>符合頁面，讓整張圖片完整可見</Td>
                 <Td mono>capabilities.zoom</Td>
                 <Td>縮放選單「符合頁面」</Td>
               </tr>
               <tr>
                 <Td mono>I</Td>
                 <Td>展開 / 收合詳細資訊面板</Td>
-                <Td>永遠</Td>
+                <Td>焦點不在文字輸入區</Td>
                 <Td>工具列「展開 / 收合詳細資訊面板」</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>狀態職責邊界</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      <ExampleSection title="關閉與再次開啟">
+        <DocTable>
+            <thead>
+              <tr>
+                <Th>情況</Th>
+                <Th>觸發</Th>
+                <Th>結果</Th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <Td>關閉</Td>
+                <Td>Esc、關閉按鈕、點圖片以外的暗色處</Td>
+                <Td>點圖片、選取文字或拖曳圖片都不會關閉。圖片載入失敗或無法預覽時，點哪裡都不會關閉。</Td>
+              </tr>
+              <tr>
+                <Td>說明還沒存</Td>
+                <Td>在說明欄按 Esc</Td>
+                <Td>第一下回到原本的說明，再按一下才關閉。要留住修改，先移開焦點。</Td>
+              </tr>
+              <tr>
+                <Td>再次開啟</Td>
+                <Td>關閉後再打開</Td>
+                <Td>資訊面板維持上次的開合，圖片重新縮到整張都看得見。</Td>
+              </tr>
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+
+      <ExampleSection title="載入、空清單與錯誤">
+        <DocTable>
             <thead>
               <tr>
                 <Th>狀態</Th>
@@ -973,53 +631,57 @@ export const StateBehavior: Story = {
             </thead>
             <tbody>
               <tr>
-                <Td>Loading(圖片載入中)</Td>
-                <Td>Renderer 自己處理</Td>
-                <Td>Shell 不提供全頁 loading</Td>
+                <Td>圖片載入中</Td>
+                <Td>圖片預覽元件</Td>
+                <Td>檢視器不顯示全頁載入畫面。</Td>
               </tr>
               <tr>
-                <Td>Empty(files.length === 0)</Td>
-                <Td>Shell 不渲染(return null)</Td>
-                <Td>Consumer 用 open=false 控制</Td>
+                <Td>檔案清單為空</Td>
+                <Td>檢視器不顯示</Td>
+                <Td>可同步將 open 設為 false。</Td>
               </tr>
               <tr>
-                <Td>Error(renderer crash)</Td>
-                <Td>MVP 由 renderer 自理</Td>
-                <Td>Shell 不另外攔截</Td>
+                <Td>預覽發生錯誤</Td>
+                <Td>各預覽元件</Td>
+                <Td>檢視器不另行攔截。</Td>
               </tr>
               <tr>
-                <Td>Unknown file type</Td>
-                <Td>FallbackRenderer 兜底</Td>
-                <Td>顯示 Empty + 下載提示</Td>
+                <Td>不支援的檔案類型</Td>
+                <Td>FallbackRenderer</Td>
+                <Td>顯示檔名及下載提示。沒有下載按鈕時，只說無法預覽。</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+          </DocTable>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }
 
-// ─── 6. Extras:Renderer Registry ─────────────────────────────────────────────
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+// 出處(不給讀者看):file-viewer.spec.md「A11y 預設」
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="無障礙設計" paragraph>
+      <DocText>開啟時，焦點預設落在檢視器本身。螢幕閱讀器會讀出對話框標題和檔名。一般模式下焦點留在檢視器內，按 Esc 關閉後回到開啟位置。</DocText>
+      <DocText>縮圖列用 <code>role="group"</code> 標示，每個按鈕都有位置與檔名，目前檔案以 <code>aria-current</code> 標記。資訊面板是有名稱的側欄，圖示按鈕也各有可讀名稱。</DocText>
+      <DocText>指定常駐區域後，焦點可移到該區域。在那裡按方向鍵不會切換檔案。</DocText>
+    </ExampleSection>
+  ),
+}
+
+// ─── Extras:Renderer Registry ─────────────────────────────────────────────
 
 export const RendererRegistry: Story = {
   name: '延伸機制（registerFileRenderer）',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <div>
-        <H3>為什麼是 registry 而非 switch(file.mimeType)</H3>
-        <Desc>
-          Shell 只懂 <code>FileRenderer</code> interface,不硬寫 image / pdf / video 邏輯。新檔案類型
-          透過 <code>registerFileRenderer</code> 加入,不動 shell 一行 code。Consumer 可把
-          專屬 renderer(PDFRenderer / VideoRenderer / CodeRenderer)獨立套件化,
-          按需載入、team 平行開發。
-        </Desc>
-      </div>
-
-      <div>
-        <H3>Resolution 順序</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+    <ExampleStack>
+      <ExampleSection
+        title="預覽方式的選擇順序"
+        description={<>要支援 PDF 等其他格式，可用 <code>registerFileRenderer</code> 註冊預覽元件。檢視器依序測試 <code>canRender</code>，採用第一個符合條件的元件。</>}
+      >
+        <DocTable>
             <thead>
               <tr>
                 <Th>優先序</Th>
@@ -1030,75 +692,36 @@ export const RendererRegistry: Story = {
             <tbody>
               <tr>
                 <Td>1</Td>
-                <Td>User-registered(註冊順序)</Td>
-                <Td>consumer 定義</Td>
+                <Td>自訂元件，依註冊順序</Td>
+                <Td>依各自的檔案條件判斷</Td>
               </tr>
               <tr>
                 <Td>2</Td>
-                <Td>Built-in ImageRenderer</Td>
+                <Td>內建的 ImageRenderer</Td>
                 <Td mono>mimeType.startsWith('image/') || ext in IMAGE_EXTS</Td>
               </tr>
               <tr>
                 <Td>3</Td>
                 <Td>FallbackRenderer</Td>
-                <Td mono>() =&gt; true(永遠兜底)</Td>
+                <Td mono>其他所有檔案</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </DocTable>
+      </ExampleSection>
 
-      <div>
-        <H3>註冊 PDF renderer 範例</H3>
-        <pre className="text-caption bg-muted p-4 rounded-md overflow-x-auto">
-          <code>{`import { registerFileRenderer } from '@/design-system/components/FileViewer/file-viewer'
+      <ExampleSection title="註冊 PDF 預覽元件">
+        <DocPre>{`import { registerFileRenderer } from '@/design-system/components/FileViewer/file-viewer'
 import { PDFRenderer } from './pdf-renderer'
 
 registerFileRenderer({
   id: 'pdf',
   canRender: (f) => f.mimeType === 'application/pdf',
-  component: PDFRenderer, // 消費 react-pdf
-})`}</code>
-        </pre>
-        <p className="text-footnote text-fg-muted mt-2 leading-normal">
-          Renderer 透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 告訴 shell 當前支援什麼 affordance。Shell 據此動態顯示 toolbar 內容。
-        </p>
-      </div>
-
-      <div>
-        <H3>Capability 維度</H3>
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead>
-              <tr>
-                <Th>Capability</Th>
-                <Th>狀態</Th>
-                <Th>影響 toolbar</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td mono>zoom</Td>
-                <Td>MVP</Td>
-                <Td>顯示 ZoomInput + +/−/0/F 鍵啟用</Td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      {/* 標題 → 一段文字 = tight(內容之間本來就是 tight;A4 甲,寫死 mb-2 改 token、跟著密度)。出處(不給讀者看):file-viewer.spec.md「A11y 預設」 */}
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"Radix DialogPrimitive 自動處理:\n-  role=\"dialog\" （Radix 1.1.x 不輸出 aria-modal 屬性;modal 隔離靠 focus trap + hideOthers 對背景兄弟樹加 aria-hidden,非 aria-modal）\n-  <DialogPrimitive.Title> (sr-only)自動成  aria-labelledby  目標——screen reader 開啟時讀「檔案檢視器:{file.name}」\n- Focus trap:開啟時 Content 本身取得焦點並立即鎖在 viewer 內\n- Esc 關閉(Radix DismissableLayer,document capture-phase 監聽 → 即使焦點在 InfoPanel textarea 內按 Esc 仍會關閉整個 viewer);Backdrop click 關閉為自寫 geometric onClick handler(非 Radix outside-click — Content 為 fixed inset-0 全螢幕覆蓋,判斷 click 落在 img rect 外才關)\n\n自加的 a11y:\n- 所有 iconOnly button 皆有  aria-label (中文,跟 DS 其他元件風格一致)\n- Filmstrip  role=\"group\"  + thumb  <button>  +  aria-current (非 tablist:選圖導航非切 tabpanel)\n- InfoPanel 用  <aside aria-label=\"檔案詳細資訊\">  語意標記\n- Content 固定 tabIndex=-1;onOpenAutoFocus 在 consumer 未取消時聚焦 fullscreen shell,不把焦點留在 aria-hidden 背景或誤觸第一個 toolbar tooltip"}</p>
-    </div>
+  component: PDFRenderer,
+})`}</DocPre>
+        <DocText>
+          預覽元件透過 <code>{'onCapabilitiesChange({ zoom })'}</code> 回報能否縮放。支援時才顯示縮放控制項，並啟用 +、−、0 和 F 鍵。內容最外層加上 <code>data-file-content</code>，點內容或選取文字時就不會關閉檢視器。
+        </DocText>
+      </ExampleSection>
+    </ExampleStack>
   ),
 }

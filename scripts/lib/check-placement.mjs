@@ -1,16 +1,18 @@
-// 本機 / GitHub 檢查分工的判準(work-process.md「本機檢查」;0.1.0-beta.167 placement,cisplit BL-NEW-1 部分搬)。
+// 本機 / GitHub 檢查分工的判準(work-process.md「本機檢查」;0.1.0-beta.167 placement,BL-575 部分搬)。
 // 判準、門檻怎麼算、理由只住這裡;讀者:
 //   scripts/gates/static/ci-steps-for-changes.mjs --run --package —— 照它分本機跑哪幾步、其餘交 PR CI(收據 stepSeconds 逐步記秒數 = 下一次的實測);
 //   scripts/tools/agent-token-readback.mjs --record --receipts —— 合回點帳本那一筆的 ciCost(cost 包 S5 的欄位)同時放兩半:
 //     CI 那一半 ciCost.after = defense-health ciCostSnapshot 的形狀 { basis, runIds, wallMinutes, machineMinutes, jobs }(+ attempt);
 //     本機那一半 ciCost.local.seconds = 各張收據 stepSeconds 的步驟鍵秒數(localSamples)。帳本的讀數兩半都只有這一份
 //    (holistic-review-167 P5;placement 規格核對必修 1:欄位名只在 LEDGER_FIELD 一處對齊);
+//   scripts/gates/static/ci-steps-for-changes.mjs --package / --merge-point --cheap-static —— 全庫靜態檢查哪幾支值得先在本機跑
+//     (localFirstSelection:預期省下的 CI 秒數 > 自己花的,含前置建置),見檔尾那一段;
 //   scripts/lib/defense-health.mjs classifyMergePoints —— 每個合回點用最新實測重算,分類變了列進 release:status「防線健康」(到期機制:
 //     沒有未結待辦點名就停在合併前);只列出,不改規則文字 —— 下一版照實測落地。
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」 sha:70144a2a75b0
-// @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的句子一字未改,判定不用改
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」 sha:70144a2a75b0
-// @implements-reviewed 2026-12-16: 合回點 gate-reachability「改到的句子要有著落」逐句交代:分工那一句後半「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑」就是本檔 classifyStep 的判序(要瀏覽器 / 只在 CI、跨包 → GitHub;其餘本機秒數 ≤ 門檻才本機),補宣告;判定沒改
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「本機 / GitHub 怎麼分由 `scripts/lib/check-placement.mjs` 從實測算」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「慢的、跨包的、要瀏覽器的交唯一 PR 的 GitHub CI 依改動選 job 跑(同一個裁決在哪裡先拿到就放哪裡)」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「輸入是全庫的靜態檢查,只先跑划算的:預期省下的 CI 時間多過自己花的(含前置建置)才在本機跑、不因跨包交 CI,其餘交 CI,一支都沒有就不用先跑」
+// @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑得快」
 //
 // 判準(量測報告 (c)「同一個裁決在哪裡先拿到就放哪裡」,協調者 2026-12-15 轉 user 原話「會自動合理判準何時該放入 GitHub 何時本機？未來也會自動？」):
 //   一步的裁決在本機要等「本機秒數」;交 GitHub 要等整合分支推送後那一輪 CI(依改動選 job)的牆鐘,含排隊。
@@ -37,7 +39,8 @@
 // (門檻每個合回點重算,它照新門檻判,不因為交了 CI 就變成「沒有實測」)。一輪負載高(0.1.0-beta.166 負載 40–150)的樣本
 // 不會單獨把一步翻邊,要連續兩個合回點都慢才翻 —— 窗取 3 的理由。從沒在本機跑過的步驟,新樣本只來自收據有它的合回點
 // (完整收據 = 不帶 --package 跑的那一張,能跑的都記;記合回點時 agent-token-readback --record --receipts 帶上)。
-// 準備(setup:dependencies、build:lib)不算進單步秒數:每個工作副本做一次、本機所有檢查共用(tsc 本身就要),不是哪一步的代價。
+// 準備(setup:dependencies、build:lib、build-storybook)不算進單步秒數:每個工作副本做一次、本機檢查共用,不是哪一步的代價;
+// 建置的秒數另記一個鍵(prepKey),挑「哪幾支值得先在本機跑」時算進整組的花費(localFirstSelection)。
 // 重判:defense-health 拿「不含最新一筆」與「含最新一筆」各算一次,有實測的步驟本機 / GitHub 換邊就列出哪一步、從哪邊到哪邊、依據的數字;
 // 不看單步秒數的兩類(沒有本機實測的步驟、要瀏覽器 / 跨包的步驟)整類換邊也列一列(改判清單不只看有本機秒數的步驟);秒數判不了另列量不到。
 // 從秒數判不了變成判得了的那個合回點是初次量測,不是換邊:照印讀數、不列發現(之後在判得了的狀態下再換邊才列)。
@@ -51,7 +54,12 @@ export const PLACEMENT_WINDOW = 3
 export const PLACEMENT_LEDGER = 'governance/merge-points/ledger.json'
 export const LOCAL = 'local'
 export const GITHUB = 'github'
+export const NO_CI_REASON = '沒有可讀回的 CI，改由本機跑完整檢查'
 export const PLACE_LABEL = Object.freeze({ [LOCAL]: '本機', [GITHUB]: 'GitHub' })
+
+import { readFileSync, writeFileSync } from 'node:fs'
+import { prepareRuntimeEvidenceFile, resolveRuntimeEvidencePath } from './governance-runtime-evidence.mjs'
+import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB } from './ci-job-names.mjs'
 
 const median = (values) => {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b)
@@ -66,6 +74,10 @@ const PART_SUFFIX = Object.freeze({ cross: '(跨包)', full: '(全套)' })
  * 一步的鍵:ci.yml 的 job 鍵 › 步驟名(跟 defense-health localVsCiSteps 配 CI 同一步的鍵同一套:job 鍵 + ci.yml 原步驟名)。
  * 跨包那幾行與 hook 測試全套另成一鍵 —— 全套與只跑幾支的秒數差一個量級,不混進同一個中位數;跨包那幾行 --package 交 CI,不看秒數。
  */
+export const mergePointPart = (line) => `全庫行 ${line}`
+/** 前置建置(ci-steps-for-changes AUTO_PREP:build:lib、build-storybook)在本機秒數裡的鍵;不是檢查,不參加本機 / GitHub 分工,只當花費 */
+const PREP_KEY_PREFIX = '前置 › '
+export const prepKey = (command) => `${PREP_KEY_PREFIX}${command}`
 export const stepKey = (job, step, part = null) => `${job} › ${step}${part ? PART_SUFFIX[part] ?? `(${part})` : ''}`
 
 /** 合回點帳本一筆裡本機 / CI 兩半的讀數住哪個欄位(cost 包 S5 寫、本檔只讀)。合回時欄位名對不上就只改這一處。 */
@@ -85,20 +97,53 @@ export function ledgerCiRound(merge) {
   return { runId: String(r.runIds[0]), attempt: r.attempt ?? null, wallSeconds: Number((r.wallMinutes * 60).toFixed(1)) }
 }
 
+/** 合回點與 CI 對比、逐行分工與暫存都只取實際跑過、可比的計時。 */
+export const measuredReceiptStep = (row) => ['OK', 'FAIL'].includes(row?.status) && Number.isFinite(row.seconds) && row.seconds >= 0
+  && typeof row.job === 'string' && Boolean(row.job) && typeof row.step === 'string' && Boolean(row.step)
+  && (row.part == null || typeof row.part === 'string')
+
+/** 收據裡建成功、有秒數的前置 */
+const measuredPrepRuns = (receipt) => (Array.isArray(receipt?.prepRuns) ? receipt.prepRuns : []).filter((r) => r?.status === 'OK' && typeof r.command === 'string' && Number.isFinite(r.seconds) && r.seconds >= 0)
+
 /**
  * 純函式:收據(ci-steps-for-changes --receipt 的 JSON;草稿就取 localChecks)→ { 步驟鍵: 秒數 }。讀唯一的逐步秒數欄 stepSeconds,
  * 只算真的跑了的(OK / FAIL);同一個鍵拆成幾筆(--package 本包那幾行、hook 測試只跑幾支)就加總。沒有 stepSeconds(舊收據)→ null(量不到)。
+ * 執行器自己跑的前置(prepRuns,建成功的)另記 prepKey(指令)。
  */
 export function receiptSeconds(receipt) {
   const lc = receipt && typeof receipt === 'object' && receipt.localChecks ? receipt.localChecks : receipt
   if (!Array.isArray(lc?.stepSeconds)) return null
   const out = {}
   for (const row of lc.stepSeconds) {
-    if (!['OK', 'FAIL'].includes(row?.status) || !Number.isFinite(row?.seconds) || typeof row?.job !== 'string' || typeof row?.step !== 'string') continue
+    if (!measuredReceiptStep(row)) continue
     const key = stepKey(row.job, row.step, row.part ?? null)
     out[key] = Number(((out[key] ?? 0) + row.seconds).toFixed(1))
   }
+  for (const { command, seconds } of measuredPrepRuns(lc)) out[prepKey(command)] = seconds
   return out
+}
+
+// BL-313：把已驗收據中可用的計時交給同一工作樹的 --record。不快取通過裁決、報告路徑或對話。
+// 這是傳遞用的資料，分工仍只讀帳本 ciCost.local。按 commit 分開，換分支不會撿到同名包的舊秒數。
+function timingPath(repoRoot, head) {
+  if (!/^[0-9a-f]{40}$/.test(head)) throw new Error('收據 head 必須是完整 commit')
+  return { repoRoot, relativePath: `check-placement/${head}.json` }
+}
+
+export function saveReceiptTiming(repoRoot, receipt) {
+  if (receipt?.dirty !== false || !Array.isArray(receipt.stepSeconds)) return false
+  const { head, stepSeconds } = receipt
+  const rows = stepSeconds.filter(measuredReceiptStep).map(({ job, step, part, status, seconds }) => ({ job, step, part, status, seconds }))
+  if (!rows.length) return false
+  const prepRuns = measuredPrepRuns(receipt).map(({ command, status, seconds }) => ({ command, status, seconds }))
+  writeFileSync(prepareRuntimeEvidenceFile(timingPath(repoRoot, head)), JSON.stringify({ head, stepSeconds: rows, ...(prepRuns.length ? { prepRuns } : {}) }), { mode: 0o600 })
+  return true
+}
+
+export function readReceiptTiming(repoRoot, head) {
+  const timing = JSON.parse(readFileSync(resolveRuntimeEvidencePath(timingPath(repoRoot, head)), 'utf8'))
+  if (timing?.head !== head || !Array.isArray(timing.stepSeconds) || !timing.stepSeconds.length || !timing.stepSeconds.every(measuredReceiptStep)) throw new Error('快取的收據識別或秒數不符')
+  return timing
 }
 
 /**
@@ -137,7 +182,7 @@ const measured = (m) => Boolean((localOf(m) && Object.keys(localOf(m)).length) |
  */
 export const PLACEMENT_BLIND = Object.freeze({
   threshold: { label: '門檻量不到', detail: '帳本裡有 CI 讀回的合回點都只記到重跑紅的那一輪(attempt ≥ 2),沒有合回後第一次跑的那一輪', fix: '下一個合回點記到合回後第一次跑的那一輪(agent-token-readback --record --ci-run)' },
-  local: { label: '本機那一半沒有實測', detail: '合回點帳本沒有任何一筆 ciCost.local.seconds(記合回點都沒帶 --receipts,或帶的收據沒有 stepSeconds)', fix: '任一個合回點記帳時帶 --receipts=<ci-steps-for-changes --run --receipt 寫的收據>(有 stepSeconds 的;不帶 --package 的完整收據記得最全)' },
+  local: { label: '本機那一半沒有實測', detail: '合回點帳本沒有任何一筆 ciCost.local.seconds(未取得有逐步秒數的收據)', fix: '任一個合回點記帳時帶 --receipts=<ci-steps-for-changes --run --receipt 寫的收據>(有 stepSeconds 的;不帶 --package 的完整收據記得最全)' },
 })
 /**
  * 純函式:合回點帳本的 merges → 現行實測。兩半各自取窗(本機樣本不被只有 CI 讀數的合回點擠出窗,反之亦然):
@@ -146,11 +191,12 @@ export const PLACEMENT_BLIND = Object.freeze({
  *   local       每一步各取最近 window 個有這一步本機實測的合回點的樣本中位數(Map 鍵 → { seconds, samples, from: [合回點代號] })
  *   blind       有可讀回的 CI 但秒數判不了的原因代號(PLACEMENT_BLIND 的鍵;沒有可讀回的 CI 時恆為空 —— 那時全部本機,不靠秒數)
  * 沒有任何一筆 → threshold null、local 空、ciReadable false、blind 空。
+ * 明示 --no-ci 時，帳本裡的歷史讀數不能證明本次有人接手。保留本機讀數，不啟用 CI。
  */
-export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
+export function measurementsOf(merges, { window = PLACEMENT_WINDOW, noCi = false } = {}) {
   const all = Array.isArray(merges) ? merges : []
   const recent = all.filter(measured).slice(-window)
-  const ciReadable = recent.some((m) => ledgerCiRound(m) !== null)
+  const ciReadable = !noCi && recent.some((m) => ledgerCiRound(m) !== null)
   const rounds = all.map((m) => ({ id: m.id, ci: firstRound(m) })).filter(({ ci }) => ci).slice(-window)
   const perStep = new Map()
   for (const m of all) for (const [key, list] of Object.entries(localOf(m) ?? {})) perStep.set(key, [...(perStep.get(key) ?? []), { id: m.id, list }])
@@ -159,7 +205,7 @@ export function measurementsOf(merges, { window = PLACEMENT_WINDOW } = {}) {
     const samples = last.flatMap((row) => row.list)
     return [key, { seconds: median(samples), samples: samples.length, from: last.map((row) => row.id) }]
   }))
-  const threshold = rounds.length ? { seconds: median(rounds.map(({ ci }) => ci.wallSeconds)), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null
+  const threshold = !noCi && rounds.length ? { seconds: median(rounds.map(({ ci }) => ci.wallSeconds)), runs: rounds.map(({ id, ci }) => ({ id, runId: ci.runId, wallSeconds: ci.wallSeconds })) } : null
   const blind = ciReadable ? [...(threshold ? [] : ['threshold']), ...(local.size ? [] : ['local'])] : []
   return { basis: recent.map((m) => m.id), ciReadable, threshold, local, blind }
 }
@@ -179,7 +225,7 @@ export const PLACEMENT_UNMEASURED_KEY = `${PLACEMENT_FINDING_PREFIX}unmeasured`
  * 回 { place, why }(why 寫明依據的數字)。
  */
 export function classifyStep({ key, ciOnly = null, crossPackage = null }, measurements) {
-  if (!measurements?.ciReadable) return { place: LOCAL, why: '沒有可讀回的 CI(合回點帳本最近沒有整合分支 CI 的讀回)—— 照現行在本機跑完整檢查' }
+  if (!measurements?.ciReadable) return { place: LOCAL, why: NO_CI_REASON }
   if (ciOnly) return { place: GITHUB, why: `要瀏覽器或只在 CI 才有:${ciOnly}` }
   if (crossPackage) return { place: GITHUB, why: `跨包(輸入超出本包改動):${crossPackage}` }
   const threshold = measurements.threshold
@@ -200,7 +246,7 @@ const stateOf = (measurements, seconds = null) => ({ seconds, threshold: measure
  */
 export function timeVerdicts(measurements) {
   const out = new Map()
-  for (const [key, local] of measurements?.local ?? []) out.set(key, { place: classifyStep({ key }, measurements).place, ...stateOf(measurements, local.seconds) })
+  for (const [key, local] of measurements?.local ?? []) if (!key.startsWith(PREP_KEY_PREFIX)) out.set(key, { place: classifyStep({ key }, measurements).place, ...stateOf(measurements, local.seconds) })
   return out
 }
 
@@ -253,6 +299,144 @@ export function placementFindings(merges, { window = PLACEMENT_WINDOW } = {}) {
     findings.push({ kind: 'unmeasured', key: PLACEMENT_UNMEASURED_KEY, detail: `本機 / GitHub 分工量不到(lib/check-placement.mjs;帳本到合回點「${latest.id}」):有可讀回的 CI,但${now.blind.map((code) => `${PLACEMENT_BLIND[code].label} —— ${PLACEMENT_BLIND[code].detail};補法:${PLACEMENT_BLIND[code].fix}`).join(';')}。判不了的這段時間只看秒數的步驟不改判、照現行在本機跑,要瀏覽器 / 跨包的照規則交 GitHub(沒量到 ≠ 沒發生,不當成「沒有實測 → GitHub」)` })
   }
   return { changes, firstMeasured, findings, latest: latest.id, now }
+}
+
+// ── 合回點(ci-steps-for-changes --merge-point;0.1.0-beta.168 mpstatic,規格核對必修 1 + 協調者 12-19 判定)──────────────
+// 合回點是串行的:本機跑完才推送,推送後那一輪 CI 照樣跑,所以上面「本機秒數 ≤ 一輪 CI 牆鐘」的門檻對它不成立(本機秒數直接加在牆鐘上)。
+// 合回點自己的整組預算 B = P × CI 中位數:
+//   P = 首輪失敗步驟含合回點收的那幾行的合回點數 ÷ 有記首輪紅步驟(帳本 ci.firstFailures measured,寫入者 agent-token-readback --record /
+//       --backfill-first-failures)的合回點數 —— 合回點先跑那幾行,能省下的就是這一型首輪紅多跑的那一輪;
+//   CI 中位數 = 同一批合回點合回後第一輪 CI 的牆鐘中位數(ledgerCiRound attempt 1;同一份帳本,不另讀)。
+//   命中的判法:首輪紅的步驟(job 鍵 + 步驟名)是合回點收行的那幾步之一(GitHub 只給到步驟、不給到行;不讀 log)—— 那一步紅在沒收的行
+//   也算命中,所以 P 是上限(寧可多給本機預算,不少抓)。job 鍵對不回(那一版 ci.yml 讀不到)的那幾列不算命中。
+// 窗:最近 MERGE_POINT_BUDGET_WINDOW 個有記這一欄的合回點(一版約 40–50 個合回點,0.1.0-beta.168 記到 48 個;取 30 = 最近一版多半在窗裡,
+//   流程改了以後一版內就換掉舊的);樣本少於 MERGE_POINT_BUDGET_MIN 個 → B 量不到,印「沒量到」。門檻 10 的理由:P 一次多一個命中就動
+//   1 / 樣本數,10 個時一次動 10 個百分點 = 預算動 CI 中位數的 10%(約 3 分);再少一次命中就讓預算翻倍,判讀不穩。
+// 逐行判(mergePointSelection):
+//   沒有可讀回的 CI → 全部本機(同 classifyStep (0));
+//   那一行沒有逐行本機樣本(帳本 ciCost.local.seconds 的鍵 = stepKey(job, step, '全庫行 <那一行>'))→ GitHub —— 合回點不套上面 (2.5)「判不了留本機」,
+//     work-process.md「合回點」原本就是「全套只在 CI 跑」,本機只是提早拿到那幾行的裁決;
+//   B 量不到 → 有樣本的行不改判(照現行留本機;量不到不改判),沒樣本的照上一條交 GitHub;
+//   B 量得到 → 有樣本的行照實測秒數由小到大累加,累計 ≤ B 的本機,其餘 GitHub(寫明累計與 B)。
+//   量測模式(measure)→ 收的行全部本機、逐行記秒數(之後的合回點才有逐行樣本;一次性,收據帶去 --record --receipts)。
+// @value-source: governance/planning/2026-12-19-work-process-evidence-v22.md 「只取帳本最近 30 個有記首輪紅步驟的合回點」
+export const MERGE_POINT_BUDGET_WINDOW = 30
+// @value-source: governance/planning/2026-12-19-work-process-evidence-v22.md 「少於 10 個記沒量到」
+export const MERGE_POINT_BUDGET_MIN = 10
+
+const firstFailuresOf = (m) => (m?.ci?.firstFailures?.state === 'measured' && Array.isArray(m.ci.firstFailures.steps) ? m.ci.firstFailures.steps : null)
+/** 只彙整上游結果的 job(ci-scope、fan-in、全套):上游一紅它就跟著紅,不是在驗東西 —— 算「首輪紅的步驟」時不算(同 defense-overlap skipJobKeys) */
+export const AGGREGATE_JOBS = new Set([FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB])
+/**
+ * 純函式:合回點帳本 merges + 合回點收行的那幾步(Set of stepKey(job, step))→ 合回點預算。
+ * 回 { state: 'measured' | 'unmeasured', why, recorded, hits: [代號], hitSteps: [[首輪紅的步驟鍵…]](跟 hits 一一對應), p, ciMedianSeconds, budgetSeconds, from: [代號] }。
+ * saved(0.1.0-beta.168 wp21 規格核對必修 2,協調者採甲)=「每個合回點預期省下的 CI 秒數」(localFirstSelection 用):P 只算首輪紅的步驟
+ *(匯總 job 除外)**全都**在收行的那幾步裡的合回點 —— 推前在本機把它們全抓到,那一輪 CI 才真的省下;還有別的紅,那一輪照樣要重跑。
+ * 預設(不帶 saved)照原判法:首輪紅的步驟有一步在收行的那幾步裡就算命中(P 是上限,寧可多給本機預算)。
+ */
+export function mergePointBudget(merges, collectedSteps, { window = MERGE_POINT_BUDGET_WINDOW, min = MERGE_POINT_BUDGET_MIN, saved = false } = {}) {
+  const rows = (Array.isArray(merges) ? merges : []).filter((m) => firstFailuresOf(m)).slice(-window)
+  const failed = (m) => firstFailuresOf(m).filter((row) => typeof row?.job === 'string' && typeof row?.step === 'string')
+  const inCollected = (row) => collectedSteps.has(stepKey(row.job, row.step))
+  const real = (m) => failed(m).filter((row) => !AGGREGATE_JOBS.has(row.job))
+  const hit = saved ? (m) => real(m).length > 0 && real(m).every(inCollected) : (m) => failed(m).some(inCollected)
+  const hits = rows.filter(hit).map((m) => m.id)
+  const hitSteps = rows.filter(hit).map((m) => [...new Set(real(m).map((row) => stepKey(row.job, row.step)))])
+  const walls = rows.map((m) => firstRound(m)?.wallSeconds).filter(Number.isFinite)
+  const base = { recorded: rows.length, hits, hitSteps, from: rows.map((m) => m.id), p: null, ciMedianSeconds: walls.length ? median(walls) : null, budgetSeconds: null }
+  if (rows.length < min) return { ...base, state: 'unmeasured', why: `有記首輪紅步驟的合回點 ${rows.length} 個,少於門檻 ${min} 個(agent-token-readback --backfill-first-failures 補歷史筆、--record 每筆記)` }
+  if (!walls.length) return { ...base, state: 'unmeasured', why: `那 ${rows.length} 個合回點都沒有合回後第一輪 CI 的牆鐘(ciCost.after,attempt 1)` }
+  const p = hits.length / rows.length
+  const budgetSeconds = Number((p * base.ciMedianSeconds).toFixed(1))
+  const span = `合回點 ${rows[0].id}…${rows[rows.length - 1].id}`
+  const why = saved
+    ? `每個合回點預期省下的 CI 秒數 = P ${hits.length}/${rows.length}(首輪紅的步驟 —— 匯總 job 除外 —— 全在收行的那幾步裡)× CI 中位數 ${base.ciMedianSeconds} 秒 = ${budgetSeconds} 秒(${span})`
+    : `B = P ${hits.length}/${rows.length} × CI 中位數 ${base.ciMedianSeconds} 秒 = ${budgetSeconds} 秒(${span})`
+  return { ...base, state: 'measured', p: Number(p.toFixed(4)), budgetSeconds, why }
+}
+
+/**
+ * 純函式:合回點收的行 → 每一行放哪邊。lines = [{ key }](key = 那一行的步驟鍵);measurements = measurementsOf;budget = mergePointBudget。
+ * 回 Map(key → { place, why, seconds })。判法見上方「逐行判」。
+ */
+export function mergePointSelection(lines, measurements, budget, { measure = false } = {}) {
+  const out = new Map()
+  const inOrder = () => new Map(lines.map(({ key }) => [key, out.get(key)]))  // 照輸入的順序(讀者逐行印)
+  if (!measurements?.ciReadable) { for (const { key } of lines) out.set(key, { place: LOCAL, why: NO_CI_REASON, seconds: null }); return out }
+  if (measure) { for (const { key } of lines) out.set(key, { place: LOCAL, why: '量測模式:合回點收的行逐行跑一遍,收據逐行記秒數(帶去 agent-token-readback --record --receipts 才成為逐行樣本)', seconds: measurements.local?.get(key)?.seconds ?? null }); return out }
+  const sampled = []
+  for (const { key } of lines) {
+    const local = measurements.local?.get(key) ?? null
+    if (!local || !Number.isFinite(local.seconds)) out.set(key, { place: GITHUB, why: '合回點:這一行沒有逐行本機樣本 —— 交 CI(合回點不套「判不了留本機」;樣本靠一次量測模式 --measure-lines 的收據記進帳本)', seconds: null })
+    else sampled.push({ key, seconds: local.seconds, samples: local.samples })
+  }
+  if (budget?.state !== 'measured') {
+    for (const row of sampled) out.set(row.key, { place: LOCAL, why: `合回點預算沒量到(${budget?.why ?? '沒有算'})—— 有逐行樣本的行不改判,照現行留本機(${row.seconds} 秒)`, seconds: row.seconds })
+    return inOrder()
+  }
+  let total = 0
+  for (const row of [...sampled].sort((a, b) => a.seconds - b.seconds || String(a.key).localeCompare(String(b.key)))) {
+    const next = Number((total + row.seconds).toFixed(1))
+    if (next <= budget.budgetSeconds) { total = next; out.set(row.key, { place: LOCAL, why: `合回點預算內:本機 ${row.seconds} 秒(${row.samples} 個樣本中位數),累計 ${next} 秒 ≤ ${budget.why}`, seconds: row.seconds }) }
+    else out.set(row.key, { place: GITHUB, why: `超過合回點預算:本機 ${row.seconds} 秒,累計會到 ${next} 秒 > ${budget.why}`, seconds: row.seconds })
+  }
+  return inOrder()
+}
+
+// ── 全庫靜態檢查哪幾支值得先在本機跑(work-process.md「本機檢查」「合回點」v33;localFirstSelection)──────────────────────────
+// 讀者:scripts/gates/static/ci-steps-for-changes.mjs --package(包收據)與 --merge-point --cheap-static(推送前),同一套算法。
+// 錨:0.1.0-beta.168 有 34 / 44 個合回點首輪紅,其中不少在包自己的 HEAD 就量得到(governance/planning/2026-12-19-work-process-evidence-v23.md),
+// 所以先在本機跑一部分。v23 的收法(單行比 CI 最快的 job 快、合計 ≤ 預期省下的 CI 秒數)2026-12-23 實跑量出兩處高估
+//(governance/planning/2026-12-23-work-process-evidence-v33.md):
+//   (1) 花費沒算前置:29 行預估 130 秒,實跑檢查 156.1 秒,連 build:lib 與 build-storybook 全程 270 秒,比預期省下的 130 秒還多;
+//   (2) 省下的算多了:帳本只記到「步」。那 130 秒來自兩個合回點,紅的都是 Verify the shipped Storybook manifest 那一步的 test:a11y-corpus,
+//       本機先跑的卻是同一步的另一行 check:llms-txt —— 那兩輪先跑了照樣紅。
+// 現在:整步每一行都能先在本機跑的步驟才算省得到(紅在那一步 = 一定是先跑的行抓得到);花費 = 那幾行 + 它們要的前置(同一種只建一次);
+// 只收「省下的 > 花的」的組合,一組都沒有就不用先在本機跑。檢查一支都沒少:沒先跑的交 CI,CI 照跑。
+
+/**
+ * 純函式:全庫靜態檢查值得先在本機跑哪幾行。lines = [{ key, step, whole, prep: [前置指令] }]
+ *(whole = 這一步的每一行都收得進來);cap = mergePointBudget(帳本, whole 的那幾步, { saved: true })。
+ * 省下 = 首輪紅的步驟全在選到的步驟裡的合回點比例 × CI 中位數;花費 = 選到的行 + 它們要的前置(每種一次)。從「首輪只紅在這幾步」的
+ * 組合裡一組一組加,每次加淨省最多的,再加也不會更省就停;淨省不到 0 秒以上 → 一行都不收。
+ * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
+ *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
+ */
+export function localFirstSelection(lines, measurements, cap) {
+  const secondsOf = (key) => { const s = measurements?.local?.get(key)?.seconds; return Number.isFinite(s) ? s : null }
+  const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => ({
+    state, why, savedSeconds: saved, costSeconds: cost, prepSeconds: prep,
+    placement: new Map(lines.map(({ key, step }) => [key, { place: state === 'no-ci' || chosen.has(step) ? LOCAL : GITHUB, why, seconds: secondsOf(key) }])),
+  })
+  if (!measurements?.ciReadable) return result('no-ci', NO_CI_REASON)
+  if (cap?.state !== 'measured') return result('unmeasured', `先在本機跑能省多少沒量到(${cap?.why ?? '沒有算'})—— 交 CI`)
+  const inStep = new Map()
+  for (const line of lines) inStep.set(line.step, [...(inStep.get(line.step) ?? []), line])
+  const usable = cap.hitSteps.filter((steps) => steps.every((step) => inStep.get(step)?.every((line) => line.whole)))
+  const round = (n) => Number(n.toFixed(1))
+  if (!usable.length) return result('none', `最近 ${cap.recorded} 個合回點,沒有一次首輪只紅在本機先跑得完整的步驟 —— 先跑省不下任何一輪 CI`, new Set(), { saved: 0, cost: 0, prep: 0 })
+  const missing = new Set()
+  const evaluate = (chosen) => {
+    const picked = [...chosen].flatMap((step) => inStep.get(step))
+    const preps = [...new Set(picked.flatMap((line) => line.prep ?? []))].map(prepKey)
+    const unknown = [...picked.map((line) => line.key), ...preps].filter((key) => secondsOf(key) === null)
+    if (unknown.length) { for (const key of unknown) missing.add(key); return null }
+    const total = (keys) => keys.reduce((sum, key) => sum + secondsOf(key), 0)
+    const prep = total(preps)
+    const cost = total(picked.map((line) => line.key)) + prep
+    const saved = (usable.filter((steps) => steps.every((step) => chosen.has(step))).length / cap.recorded) * cap.ciMedianSeconds
+    return { chosen, saved: round(saved), cost: round(cost), prep: round(prep), net: saved - cost }
+  }
+  let best = { chosen: new Set(), saved: 0, cost: 0, prep: 0, net: 0 }
+  for (;;) {
+    const trials = [...usable, usable.flat()].map((steps) => new Set([...best.chosen, ...steps])).filter((chosen) => chosen.size > best.chosen.size)
+    const next = trials.map(evaluate).filter((t) => t && t.net > best.net).sort((a, b) => b.net - a.net)[0]
+    if (!next) break
+    best = next
+  }
+  if (best.chosen.size) return result('worth', `預期每次省下 CI ${best.saved} 秒 > 自己花 ${best.cost} 秒(含前置 ${best.prep} 秒)`, best.chosen, best)
+  if (missing.size) return result('unmeasured', `先跑要花多少沒量到(沒有本機秒數:${[...missing].join('、')})—— 交 CI`)
+  return result('none', `最近 ${cap.recorded} 個合回點裡先跑省得到的有 ${usable.length} 個,但連前置算進去,花的都不比省的少`, new Set(), { saved: 0, cost: 0, prep: 0 })
 }
 
 /**

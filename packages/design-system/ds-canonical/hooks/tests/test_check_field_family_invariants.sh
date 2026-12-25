@@ -39,7 +39,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg tool "$tool" --arg fp "$file_path" --arg c "$content" \
     '{hook_event_name:"PreToolUse", tool_name: $tool, tool_input: {file_path: $fp, content: $c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -50,7 +50,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -231,6 +231,25 @@ else
   FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - A.2.7"
 fi
 
+# 該擋:標記寫在說明文字或字串裡不算(BL-289;A.2 自己重讀一次原始輸入,那一份也要過濾)
+run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
+function F() { return (
+  <FieldControlGroup>
+    <div title="寫 @fcg-wrapper-allow: 理由 就放行"><FilterValuePicker /></div>
+  </FieldControlGroup>
+)}
+'
+expect_exit "A.2.7b 標記寫在同一行的字串裡 → 照擋" 2 "$A2"
+run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
+function F() { return (
+  <FieldControlGroup>
+    {/* 這裡不能標 @fcg-wrapper-allow: 理由 */}
+    <div className="flex-1 min-w-0"><FilterValuePicker /></div>
+  </FieldControlGroup>
+)}
+'
+expect_exit "A.2.7c 上一行註解的說明文字提到標記 → 照擋" 2 "$A2"
+
 # 該擋:標記沒有理由
 run_hook "/r/packages/design-system/src/components/Filter/filter.tsx" '
 function F() { return (
@@ -243,7 +262,7 @@ function F() { return (
 expect_exit "A.2.8 標記沒有理由 → BLOCK" 2 "$A2"
 
 # Edit:片段的前幾行不是檔頭 → 看磁碟原檔的前 5 行(要真的檔,所以這兩格用自己的專案根)
-A2_PROJECT=$(mktemp -d)
+A2_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${A2_PROJECT:-}" ] && [ -d "$A2_PROJECT" ] || { echo "❌ mktemp -d failed(A2_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$A2_PROJECT/packages/design-system/src/components/Filter"
 A2_FILE="$A2_PROJECT/packages/design-system/src/components/Filter/filter.tsx"
@@ -251,7 +270,7 @@ run_edit_in_a2_project() {
   local fragment="$1" payload
   payload=$(jq -n --arg fp "$A2_FILE" --arg c "$fragment" \
     '{hook_event_name:"PreToolUse", tool_name:"Edit", tool_input:{file_path:$fp, old_string:"<FilterValuePicker />", new_string:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$A2_PROJECT" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -274,6 +293,26 @@ run_edit_in_a2_project "// @fcg-wrapper-allow: 片段開頭的標記
 $A2_FRAGMENT"
 expect_exit "A.2.10 Edit 片段開頭帶標記、原檔沒有 → BLOCK" 2 "$A2"
 rm -rf "$A2_PROJECT"
+
+# A.2.11 0.1.0-beta.168 eng32h 修正輪(與 check_pattern_invariants.sh C.6、check_story_determinism.sh 同族):消費端 CI 重播把同一份
+# 整檔放在 content、new_string、edits 三欄;7 行的檔只能報第 4 行,不能報 11 / 18(接起來之後的位置,在檔尾之後;修正前實報 4 11 18)
+A2_CI_FILE='import { FieldControlGroup } from "@qijenchen/design-system"
+
+export function OrderFilter() { return (<FieldControlGroup>
+    <div className="flex-1 min-w-0">
+      <FilterValuePicker />
+    </div>
+  </FieldControlGroup>) }'
+run_raw "$(jq -n --arg fp "/r/apps/orders/src/OrderFilter.tsx" --arg c "$A2_CI_FILE" \
+  '{hook_event_name:"PreToolUse", tool_name:"Write", tool_input:{file_path:$fp, content:$c, new_string:$c, edits:[{old_string:"", new_string:$c}]}}')"
+expect_exit "A.2.11 CI 重播形狀(三欄同一份)→ BLOCK" 2 "$A2"
+A2_CI_LINES=$(printf '%s\n' "$STDERR_TEXT" | grep -oE '^[0-9]+:[[:space:]]*<div' | cut -d: -f1 | tr '\n' ' ')
+if [ "$A2_CI_LINES" = "4 " ]; then
+  echo "  PASS  A.2.11b CI 重播形狀只報檔案裡的第 4 行(實報:$A2_CI_LINES)"; PASS=$((PASS+1))
+else
+  echo "  FAIL  A.2.11b CI 重播形狀只報檔案裡的第 4 行(實報:${A2_CI_LINES:-無})"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - A.2.11b"
+fi
 
 echo ""
 echo "=== A.3 Field state ring SSOT ==="
@@ -572,7 +611,7 @@ fi
 # Edit / MultiEdit:觸發看片段,覆寫與豁免看寫完的整份檔(WP-15b 審查必修 2)。
 #   修正前只看片段:片段帶到原檔既有的 muted 那一行、覆寫寫在片段外 → 合規的檔被擋(textarea.tsx 等四個真檔都是)。
 #   要真的檔,所以這幾格用自己的專案根。
-A4_PROJECT=$(mktemp -d)
+A4_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${A4_PROJECT:-}" ] && [ -d "$A4_PROJECT" ] || { echo "❌ mktemp -d failed(A4_PROJECT;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$A4_PROJECT/packages/design-system/src/components/Custom"
 A4_FILE="$A4_PROJECT/packages/design-system/src/components/Custom/custom.tsx"
@@ -581,7 +620,7 @@ run_in_a4_project() { # $1 = tool_name,$2 = tool_input(不含 file_path 的 JSON
   local payload
   payload=$(jq -n --arg tool "$1" --arg fp "$A4_FILE" --argjson ti "$2" \
     '{hook_event_name:"PreToolUse", tool_name:$tool, tool_input:({file_path:$fp} + $ti)}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$A4_PROJECT" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

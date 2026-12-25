@@ -1,6 +1,19 @@
 # Meta-Pattern 合併 / 降級歷史分析(從 rules/meta-patterns.md 搬出)
 
-> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則仍留在 meta-patterns.md 分群表下方。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
+> 2026-11-17 knowledge-prune(A40 第 7 筆)從 `rules/meta-patterns.md` 開頭搬來,原文不改。那份檔每個 session 都要讀,這幾段是 2026-05 的歷史分析、不是規則本身;現行 `@watch` 規則住 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」。數字(25 skills、本季 net add 12 等)是當時的量測,現值以 `scripts/tools/sync-governance-counters.mjs` 與 skills 目錄實數為準。
+
+## 規則分群表(2026-05-10 分、2026-05-22 更新;2026-12-23 從 rules/meta-patterns.md 搬來)
+
+併規則時先看同一群裡有沒有同一件事;新增或退場一條 M 規則時,這張表一起改【AI 推導 2026-12-23】。
+
+| Cluster | M-rules |
+|---|---|
+| **A. SSOT-first / DS-anchor preflight** | M1 / M23(含 M27+M35 子規則)/ M29 / M30 |
+| **B. Benchmark discipline stages** | M8 / M22 / M26 |
+| **C. Auto-integrate pipeline** | M14 / M19 / M31 |
+| **D. Verify / similar-bug / visual coverage** | M10 / M13 / M15 |
+| **E. Propose-time discipline** | M18(含 M21 子規則) |
+| **F. Sharp invariants(各自獨立)** | M2 / M3 / M4 / M5 / M6 / M7(含 M34 子規則)/ M9 / M11 / M12 / M17 / M20(含 M33 子規則)/ M24 / M25 / M28 / M32 / M36 / M37 |
 
 ## 2026-05-22 fold prune(原 meta-patterns.md 當時第 18 行後半)
 
@@ -18,17 +31,17 @@
 |---|---|---|
 | Core audit | design-system-audit / visual-audit / component-quality-gate / knowledge-prune | 各 sharp trigger,invoke logs 顯示高頻(design-system-audit 6 / knowledge-prune 7) |
 | Domain audit | ux-audit / performance-audit / code-quality-audit / product-ui-audit | D2/D3/D4/consumer-code dim 已 chain 進 design-system-audit |
-| Workflow | prototype / new-component / delivery-handoff / story-writing / story-auto-compile-migrate / bug-fix-rhythm / governance-status | create / prototype / final-handoff / story / multi-fix rhythm / read-only status 各 phase distinct |
-| Discipline | ensure-canonical / propose-options / codify-principle / codify-corrections / scan-similar-bugs / governance-health | trigger phrase / 4-Q gate / 5-layer artifact gen / batch log / post-fix scan / monthly metric 各 unique |
-| Review / collaboration | codex-collab / canonical-reviewer / independent-review / deep-audit-cross-codex | 一般 cross-provider synthesis / canonical-only review / product-consumer review / no-sample deep audit 的 scope 與證據契約不同 |
+| Workflow | prototype / new-component / delivery-handoff / story-writing / bug-fix-rhythm / governance-status(已併掉) | create / prototype / final-handoff / story / multi-fix rhythm / read-only status 各 phase distinct |
+| Discipline | ensure-canonical / propose-options / codify-corrections / scan-similar-bugs / governance-health | trigger phrase / 4-Q gate / 5-layer artifact gen / batch log / post-fix scan / monthly metric 各 unique |
+| Review / collaboration | codex-collab(已併掉) / canonical-reviewer / independent-review / deep-audit-cross-codex | 一般 cross-provider synthesis / canonical-only review / product-consumer review / no-sample deep audit 的 scope 與證據契約不同 |
 
-**Marginal merge candidate**(Backlog,不擴張目前 frozen scope):`codify-principle` + `codify-corrections` 都產 5-layer artifact,trigger 不同(live propose vs batch log)— 可合 `codify` 一統 skill。**目前不執行原因**:codex Q-13 sharp-rule preference + 兩 skill SKILL.md 各自 250 lines budget 內，尚無 evidence 顯示合併是當前 Requirement 必需。未來若進入 frozen scope，由最高 certified capability 依 evidence 作工程判斷；task／deliverable 明確要求時才加 independent review，不需 user 工程核准。
+**2026-12-22 合併**:`codify-principle` 併進 `ensure-canonical`(兩支都把一句原則落到規格、檢查與記憶);`story-auto-compile-migrate` 的 72 支元件都遷完,寫法住 `new-component` Phase 3、4。
 
 **RFC**:Anthropic「~10 sweet spot」是 typical CRUD app benchmark;DS governance complexity（active M-rules / full-dimension audit / optional cross-provider review / Level 1–9 taxonomy）justified higher skill count。動態數量以 canonical counters / inventory 為準；每 skill 都過 knowledge-prune retire rule(3 月 invoke 或 rare-event 豁免;hooks 才是 6 月 fire,SSOT → knowledge-prune/SKILL.md)。
 
 ## 2026-11-21 @watch 判定:M25 升 sharp keep、M21 併入 M18(knowledge-prune WP-META)
 
-判法照 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」,在 0fec5f18 上跑 `git log 0fec5f18 --since=2026-05-15 -F --grep=<M-ID> --format='%h %s'`(起算日 = `@watch` 標記日),判準照 meta-patterns 分群表下方那句:觀察期內有沒有「新 bug 被這條吸收」。
+判法照 `prune-dimensions-d5-d10.md`「D3 補充 — @watch 判法」,在 0fec5f18 上跑 `git log 0fec5f18 --since=2026-05-15 -F --grep=<M-ID> --format='%h %s'`(起算日 = `@watch` 標記日),判準照同一節那句:觀察期內有沒有「新 bug 被這條吸收」。
 
 - 對照:同一條指令換成 M37 → 63 筆,拿得到資料,下面的筆數才可信。
 - **M21:6 筆,逐筆讀 commit 訊息,0 筆是新 bug 被 M21 吸收** → 降成所屬 cluster(E. Propose-time discipline)母規則 M18 的子規則。規則句、3-test、hook `check_naming_and_abstraction.sh` D.1 與第 3 欄錨例整段併進 M18 那一列(一個字都沒刪),M-rule 數 33 → 32,分群表與 counters 同一個 commit 改。

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫(圓洞一層放射漸層;圓角矩形、膠囊、直角的洞拼成多層 mask)」 sha:b8e5c55a43a6 sha:0
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「命中區由遮罩裡一張不畫像素的 `<svg>` 接(外框與所有洞連成一筆畫的 evenodd path;遮罩本身不接指標)」 sha:b8e5c55a43a6 sha:0
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「**遮罩不得用 clip-path 挖洞**(2026-12-09,BL-215):洞用 `mask-image` 畫(圓洞一層放射漸層;圓角矩形、膠囊、直角的洞拼成多層 mask)」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存 「命中區由遮罩裡一張不畫像素的 `<svg>` 接(外框與所有洞連成一筆畫的 evenodd path;遮罩本身不接指標)」
  * @gate-contract
  *   保證: 並存遮罩(`lib/overlay-coexistence.ts` `CoexistenceMask`)的形狀只從 `lib/overlay-mask-geometry.ts` `maskShape` 算,而且
  *         (1) 判定 `maskUsesClipPath` / `maskPaintViolations`(scripts/lib/clip-path-shape.mjs,頁面閘 AS8 同一支)的判定表兩面成立:

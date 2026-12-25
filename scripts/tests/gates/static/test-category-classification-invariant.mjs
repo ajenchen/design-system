@@ -14,16 +14,18 @@
 //         造一個兩份 spec 都不同名的臨時單元(輸出必須含「有 2 份 spec」);另跑 lib/unit-own-spec.mjs 主 spec 判定表 7 格;注入前與還原後閘都必須 exit 0
 //   紅: 現況就紅、注入錨點漂移、任一注入後閘仍 exit 0、判定表任一格不對、或還原後不綠 → exit 非 0 並印出是哪一步
 //   綠: 都照預期時 exit 0;改過的檔在 finally 寫回、臨時單元資料夾刪掉,不讀時間,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolveUnitOwnSpec } from '../../../lib/unit-own-spec.mjs'
 
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/category-classification-invariant.mjs'], { stdio: 'pipe' }).status ?? 1
+const GATE_ARGS = ['scripts/gates/static/category-classification-invariant.mjs']
+const run = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(gate exit 0)')
 
 // 2) 注入違規 → 必 FAIL → 還原
@@ -102,7 +104,7 @@ try {
   writeFileSync(`${fixtureDir}/alpha.spec.md`, '# probe\n')
   writeFileSync(`${fixtureDir}/beta.spec.md`, '---\ntraits:\n  - isInternal\n---\n# probe\n')
   writeFileSync(`${fixtureDir}/zz-own-spec-probe.stories.tsx`, "export default { title: 'Design System/Components/ZzOwnSpecProbe/展示', tags: ['autodocs'] }\n")
-  const r = spawnSync(process.execPath, ['--', 'scripts/gates/static/category-classification-invariant.mjs'], { stdio: 'pipe', encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', encoding: 'utf8' })
   if (r.status === 0 || !/ZzOwnSpecProbe: 有 2 份 spec/.test(r.stdout ?? '')) { console.error(`✗ 兩份 spec 都不同名時 gate 沒有以「判不了」紅(exit ${r.status})`); ok = false }
   else console.log('✓ 兩份 spec 都不同名 → 判不了、紅(exit ' + r.status + ')')
 } finally {

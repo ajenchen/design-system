@@ -8,53 +8,39 @@
 - `SKILL.md` — frontmatter(`name` / `description`) + 完整 workflow body
 - `references/` — 深度細節檔(AI 在跑 workflow 時按需讀)
 
-**核心特徵**:只在相關或 user invoke 時載入(不佔每 session context)；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 Engineering Decision Policy 與 Standing Authorization 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
+**核心特徵**:正文只在相關或 user invoke 時載入,每次開場只載入 `description`；採 Agent Skills 共用形式，並投影到所有已認證 provider surface。只有改變產品／UI／UX SSOT 且仍有真實選擇或取捨時才設 user checkpoint；純工程／治理決策依 shared governance 的 `canonical-decision-authority` 自動收斂，純讀、deterministic 的 one-shot 檢查可無 checkpoint。
 
-## 當前居民(28 skills,2026-12-15 update)
+## 現有技能
 
-**Audit / Quality(5)**:
-| Skill | Invoke 時機 | Scope |
-|-------|-----------|-------|
-| `design-system-audit/` | user 要求 audit DS 本身 | DS 內部 spec/cva/SSOT full-dim(Phase 0 自建 baseline)|
-| `product-ui-audit/` | 「audit 這個 UI / 檢查 DS 用對嗎」| consumer UI 7 維檢核 |
-| `component-quality-gate/` | 元件 merge / ready / check | 35 項 checklist(Ship 4 項)|
-| `visual-audit/` | 視覺對齊 / 排版問題 / gap 錯 | pixel-level Layer A + B |
-| `code-quality-audit/` | 量化 clean code(any / dead export / file-size / long fn / circular dep / magic number)| chained by /design-system-audit Dim 27 |
+什麼時候用、怎麼觸發,一律看各技能 `SKILL.md` 的 `description`,這裡不重寫(寫兩份就會不一樣)。
 
-**Performance / UX(2)**:
-| `performance-audit/` | 「這元件效能如何」 | render / memo / bundle |
-| `ux-audit/` | 「鍵盤用不了 / focus 跑飛 / 無障礙」 | keyboard / ARIA / animation |
-
-**Build-phase workflow(3)**:
-| `new-component/` | 「做新元件 X」 | 6-phase 建新元件 |
-| `prototype/` | 「做 prototype / MVP / 原型」 | exploration + Phase 3.5 gate |
-| `delivery-handoff/` | 「要交付 / handoff」 | figma-like 交付包 |
-
-**Product communication(1)**:
-| `product-story-film/` | 「做產品宣傳影片 / 介紹片 / launch video」「這段影片不順」 | 用真實產品畫面做約 60 秒的故事影片 + 逐格驗收;附剪輯引擎與檢查腳本(第一個帶可執行程式的 skill,套件只在工作資料夾安裝),產品專屬事實住產品 repo 的 `docs/film/` |
-
-**Story 層(2)**:
-| `story-writing/` | 「寫 story / 補 anatomy / principles story」 | 6-story 結構 + 範例品質 |
-| `story-auto-compile-migrate/` | 「migrate 元件到 auto-compile」/ auto-chained by audit Dim 23 | 批次加 `componentMeta` export + spec YAML frontmatter(Phase 1+2 migration) |
-
-**Governance(10)**:
-| `knowledge-prune/` | session_start:上次 prune 超過 180 天或各檔門檻到了才觸發;deep audit 收尾自動串 / shared instructions 超過預算 / memory index 超過預算 / audit 報 sprawl | 治理冗贅深度 prune |
-| `governance-health/` | 月度(`release:status`「防線健康」:本機紀錄超過 30 天列到期)| continuous metric monitor + auto-propose |
-| `propose-options/` | 給 option A/B/C 前必走 M18 自檢題(清單以 propose-options SKILL 的 Q0–Q5 為準) | M8 benchmark / M17 SSOT / Rule-of-3 / M10 下游 |
-| `scan-similar-bugs/` | 修 bug 後 M10 mechanical exhaustive scan | DS-wide 同類 bug 全清 |
-| `codify-corrections/` | user 糾正後 codify 到正確 home(memory / shared instructions / spec / hook) | 跨 home 路由 |
-| `consumer-feedback-triage/` | 收到下游 / 消費者回報(其他 session 傳來的回報由 UserPromptSubmit 注入提示) | 逐條查證 → 分類 → 根因 → 去重;bug 直接修,只有產品 / UI / UX 真取捨進決策頁 |
-| `ensure-canonical/` | user 說「確保 X 一定要 / 永不漂移」trigger phrase(M19)| 自動規劃 5-layer defense-in-depth(canonical+hook+skill+audit+verify),至少 3 層落地 |
-| `canonical-reviewer/` | 治理檔案實質變更後 / 詢問 SSOT 位置 | 唯讀 7-Q SSOT/provider/downstream 審查；所有已認證 provider 共用同一 rubric |
-| `governance-status/` | 詢問 governance 狀態 / adapter drift / provider parity | 快速、deterministic、不修檔的健康檢查 |
-| `standard-release/` | 開 PR、推送、合併、發版、清分支前;user 說「發版」 | 發版五步 + 合併前發版同意的完成條件與禁止清單(由共用 bootstrap 搬來,不常駐) |
-
-**Cross-provider collaboration(5)**:
-| `codex-collab/` | 需要獨立 provider 交叉審查 / 合作 | 跨 provider 合作流程 |
-| `deep-audit-cross-codex/` | 需要獨立 deep audit | 將審查與 author 分離 |
-| `independent-review/` | product consumer 的重大改動需要第二意見 | provider-adaptive、只讀、角色隔離；無 DS-author/release 權限 |
-| `codify-principle/` | 將重複原則收旂為 canonical | 判準化與下游吸收 |
-| `bug-fix-rhythm/` | bug fix 完成後 | 修正、同類掃描、驗證節奏 |
+| 分類 | 技能 | 做什麼 |
+|---|---|---|
+| 稽核 | `design-system-audit/` | 設計系統本身的規格、程式、範例 |
+| | `product-ui-audit/` | 產品畫面有沒有用對設計系統 |
+| | `component-quality-gate/` | 元件合併前的 35 項檢查 |
+| | `visual-audit/` | 像素層:對齊、間距、疊放 |
+| | `ux-audit/` | 鍵盤、焦點、讀屏、動畫 |
+| | `performance-audit/` | 重繪、記憶化、檔案大小 |
+| | `code-quality-audit/` | 程式整潔:`any`、死匯出、檔案過長、循環相依 |
+| 建造 | `new-component/` | 從零做一支元件 |
+| | `story-writing/` | 寫、改、合併、檢閱範例 |
+| | `prototype/` | 比稿與原型 |
+| | `ui-flow/` | 把原型整理成流程畫布 |
+| | `delivery-handoff/` | 產品定案後的交付包 |
+| | `product-story-film/` | 產品宣傳影片;帶可執行程式,套件只裝在工作資料夾 |
+| 修 bug | `bug-fix-rhythm/` | 多個修正的進行節奏 |
+| | `scan-similar-bugs/` | 修完後掃同類 |
+| 規則與回饋 | `ensure-canonical/` | 立新原則、把規則做成擋得住的防線 |
+| | `propose-options/` | 提案前自檢、給 user 的決策頁 |
+| | `codify-corrections/` | 把 user 的糾正寫進該住的家 |
+| | `consumer-feedback-triage/` | 下游回報的查證與分流 |
+| 治理 | `governance-health/` | 每月看指標、提退場與升級候選;快速版只查現在的狀態 |
+| | `knowledge-prune/` | 治理文件與防線的深度瘦身 |
+| | `canonical-reviewer/` | 治理改動的唯讀審查 |
+| | `standard-release/` | 推送、PR、合併、發版 |
+| 獨立審查 | `deep-audit-cross-codex/` | 雙方各自做完整稽核再對照;DS 單一問題的第二意見也走這支 |
+| | `independent-review/` | 產品 repo 的唯讀第二意見 |
 
 ## 這裡**不收**(反例 + 正確去處)
 
@@ -72,7 +58,7 @@
 2. **權限路由明確**：產品／UI／UX SSOT 真取捨設 user checkpoint；純工程／治理決策不得設 user approval checkpoint
 3. **只在特定 invoke 情境需要**(不是每 session signal)
 4. **重複使用 ≥ 3 次**(一次性任務不建 skill)
-5. **invoke trigger 明確**(frontmatter description 裡清楚列出 user 說什麼會觸發)。觸發層級(user 叫 / 機械條件 / 排程 / PR CI)照 `design-system-audit/references/rule-placement.md`「觸發層級」,在 `references/failure-class-registry.json` 的 `defenses` 登記一列;說明寫「定期 / 自動」卻算不到機械觸發,`scripts/gates/static/gate-reachability-invariant.mjs` 會紅
+5. **invoke trigger 明確**(frontmatter `description` 每次開場都會載入:只寫做什麼、user 說什麼或哪個條件會觸發、什麼時候不要用;流程、理由、沿革留在正文【AI 推導 2026-12-23】)。觸發層級(user 叫 / 機械條件 / 排程 / PR CI)照 `design-system-audit/references/rule-placement.md`「觸發層級」,在 `packages/design-system/ds-canonical/references/failure-class-registry.json` 的 `defenses` 登記一列;說明寫「定期 / 自動」卻算不到機械觸發,`scripts/gates/static/gate-reachability-invariant.mjs` 會紅
 6. **provider-neutral core**；provider 專屬執行面只能是 thin adapter
 
 任一不過 → 改建 script / hook / spec / shared-governance rule,不硬塞。
@@ -82,7 +68,7 @@
 ```markdown
 ---
 name: skill-name-kebab-case
-description: 一句話說明 skill 做什麼 + 何時 invoke(user 說哪些話觸發)
+description: 一句話說明 skill 做什麼 + 何時 invoke(user 說哪些話觸發)+ 什麼時候不要用(改用哪一支)
 ---
 
 # Skill Title

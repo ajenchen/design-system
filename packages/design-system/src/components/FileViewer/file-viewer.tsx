@@ -1,7 +1,7 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useOverlayCoexistence, CoexistenceMask, createPersistentGuard } from '@/design-system/lib/overlay-coexistence'
 import {
   X as XIcon,
@@ -12,8 +12,6 @@ import {
   ChevronDown,
   Plus,
   Minus,
-  File as FileIcon,
-  FileText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
@@ -26,6 +24,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
@@ -36,7 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ARROW_BUTTON_WIDTH,
+import { ARROW_BUTTON_WIDTH_CSS,
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
@@ -54,9 +53,16 @@ import type {
   FileRendererProps,
 } from './file-viewer-types'
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
+import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
-import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { pressLandedInDom } from "@/design-system/lib/pointer-press"
+import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { createOverlayPortal, useCoveredCopy } from "@/design-system/lib/overlay-portal"
+import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**
  * FileViewer — 可延伸的網頁檔案 preview shell(modal fullscreen)
@@ -68,7 +74,7 @@ import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } fr
  *
  * ── 實作基礎 ──
  * 自建 composite,消費 DS primitives:
- *   - Radix DialogPrimitive(焦點 trap / Esc / modal 隔離靠 hideOthers aria-hidden — react-dialog@1.1.x 不輸出 aria-modal,保有 shadcn 結構優勢)
+ *   - Radix DialogPrimitive(焦點 trap / Esc / modal 隔離靠 hideOthers aria-hidden — react-dialog@1.1.x 不輸出 aria-modal)
  *   - `<Empty>` / `<Button>` / `<Input size="sm" width="hug">`(ZoomInput,default variant)/ `<AspectRatio>` / `<Textarea>` / `<DropdownMenu>`
  *   - `patterns/horizontal-overflow`(filmstrip 溢出捲動)
  * 不用 DS 的 `<Dialog>` wrapper:因為 FileViewer 需要 edge-to-edge fullscreen
@@ -89,15 +95,41 @@ import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } fr
 
 /** shell 解析好的 labels,給 FallbackRenderer 讀(renderer 由 registry 解析,props 是公開契約,不經 props 傳) */
 const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
+/** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
+const FileViewerAllowDownloadContext = React.createContext(true)
+/** 第幾個、共幾個、哪一個檔案:縮圖鈕的讀屏名稱與換檔時的播報用同一句 */
+const filePositionLabel = (index: number, total: number, name: string): string => `${index + 1} / ${total}:${name}`
 
 /**
- * Fallback renderer — 無 renderer 能處理時兜底。
- * 顯示 Empty 佈局:icon + 檔名 + 「請下載檢視」提示。
+ * 換檔的播報區(file-viewer.spec.md「A11y 預設」;不佔位、看不到)。← → 換檔時焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念。
+ * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置。看不到內容的說明由那一句自己念(FileNotice)。
+ * 三家同一種做法(不打斷的播報區念第幾張、共幾張):lightGallery `announceSlide`「Image X of Y, caption」(https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js)、
+ * Swiper `slideLabelMessage`「{{index}} / {{slidesLength}}」+ 自己的播報區(https://unpkg.com/swiper@14.5.0/modules/a11y.mjs)、
+ * yet-another-react-lightbox `Carousel` 的 `aria-live="polite"`(https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js)。
  */
-const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
-  // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
-  // renderer 的公開契約(FileRendererProps)不加欄位
-  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+function FileAnnouncer({ position }: { position: string }) {
+  const [openedAt] = React.useState(position)
+  const [moved, setMoved] = React.useState(false)
+  if (!moved && position !== openedAt) setMoved(true)
+  return (
+    <div role="status" className="sr-only" data-file-announcer="">{moved ? position : ''}</div>
+  )
+}
+
+/** 說明換上來之後隔多久重放一次字(毫秒):夠讀屏認得播報區,人感覺不到慢 */
+const NOTICE_ANNOUNCE_DELAY_MS = 100
+/** 看不到內容時的版面:圖示 + 檔名 + 一句說明。兩種情況共用:不支援的檔案類型(FallbackRenderer)、圖片載入失敗(ImageOrFailure) */
+const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChange'> & { description: string }> = ({ file, onCapabilitiesChange, description }) => {
+  // 這一塊是換上來的,讀屏的焦點不在這裡,不念就只剩靜悄悄 → 說明那一句自己就是播報區,不另放一份看不到的字(逐段瀏覽會碰到兩次同一句)。
+  // 播報區要先在、字後來才進去,讀屏才會念 → 剛換上來、或換了檔還是同一句時,隔一下把字重放一次(元素不換、畫面不變);字真的變了它自己會念
+  const [round, replay] = React.useReducer((n: number) => n + 1, 0)
+  const last = React.useRef(description)
+  React.useEffect(() => {
+    if (last.current !== description) { last.current = description; return }
+    const timer = setTimeout(replay, NOTICE_ANNOUNCE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [file.id, description])
+
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
   // 上一個 renderer 的 capability(image → 未知檔切換時 toolbar 殘留 zoom controls,
@@ -112,17 +144,45 @@ const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesCha
   // 放得下時 Empty 在舞台正中(與修前同位置),放不下時 Empty 跟著內容長高、整個舞台從頂開始捲,視窗縮放時位置連續、不跳。
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
-    <ScrollArea fillX fillY className="w-full h-full">
+    // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
+    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
         placement="framed"
         className="p-8"
-        icon={FileText}
+        icon={fileTypeIcon(file.name)}
         title={file.name}
-        description={labels.previewUnavailable(file.mimeType || 'unknown')}
+        description={<span role="status"><React.Fragment key={round}>{description}</React.Fragment></span>}
       />
     </ScrollArea>
   )
+}
+
+/** Fallback renderer — 無 renderer 能處理時兜底。 */
+const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
+  // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
+  // renderer 的公開契約(FileRendererProps)不加欄位
+  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
+  return (
+    <FileNotice
+      file={file}
+      onCapabilitiesChange={onCapabilitiesChange}
+      description={(allowDownload ? labels.previewUnavailable : labels.previewUnavailableNoDownload)(file.mimeType || 'unknown')}
+    />
+  )
+}
+
+/**
+ * 點的位置是不是落在預覽內容上(file-viewer.spec.md「內容範圍」)。範圍由預覽元件用 `data-file-content` 標,標幾個就取合起來的外框;
+ * 一個都沒標 = 不知道哪裡是空白,整塊都當內容(點錯一下就整個關掉,比少一個關閉捷徑嚴重)。
+ * 用座標、不用 `closest`:縮放套件在圖片上面蓋了一層收拖曳,事件目標永遠不是 <img>。
+ */
+function pressedOnFileContent(stage: Element, x: number, y: number): boolean {
+  const rects = Array.from(stage.querySelectorAll('[data-file-content]'), (el) => el.getBoundingClientRect())
+  if (rects.length === 0) return true
+  return x >= Math.min(...rects.map((r) => r.left)) && x <= Math.max(...rects.map((r) => r.right))
+    && y >= Math.min(...rects.map((r) => r.top)) && y <= Math.max(...rects.map((r) => r.bottom))
 }
 
 const fallbackRenderer: FileRenderer = {
@@ -139,10 +199,28 @@ const LazyImageRenderer = React.lazy(() =>
   import('./image-renderer').then((m) => ({ default: m.ImageRenderer })),
 )
 
+/** 圖片載入失敗 → 換成 FileNotice(file-viewer.spec.md「狀態處理的職責邊界」);縮放控制跟著收掉。切到別的檔再切回來會重新載入 */
+const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
+  const { file, onCapabilitiesChange } = props
+  const labels = React.useContext(FileViewerLabelsContext) ?? DEFAULT_LABELS
+  const allowDownload = React.useContext(FileViewerAllowDownloadContext)
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
+  // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
+  React.useLayoutEffect(() => setFailedUrl(null), [file.id, file.url])
+  if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
+  return (
+    <FileNotice
+      file={file}
+      onCapabilitiesChange={onCapabilitiesChange}
+      description={allowDownload ? labels.imageLoadFailed : labels.imageLoadFailedNoDownload}
+    />
+  )
+}
+
 const imageRenderer: FileRenderer = {
   id: 'image',
   canRender: canRenderImage,
-  component: LazyImageRenderer,
+  component: ImageOrFailure,
 }
 
 // Registry 是 module-singleton:新 renderer 透過 registerFileRenderer 加入。
@@ -205,7 +283,7 @@ interface ZoomInputProps {
 /**
  * ZoomInput — [−] [% input(default variant + width="hug")with ⌄ menu trigger] [+]
  *
- * 世界級對照:Figma zoom control / Adobe Acrobat / Google Slides zoom。
+ * 下拉直接選檔位、也能打字。
  *
  * ── 消費 DS primitive ──
  *   - `<Button>` iconOnly size="sm" 作 ±按鈕
@@ -220,6 +298,8 @@ interface ZoomInputProps {
 const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels }) => {
   const [draft, setDraft] = React.useState<string>(`${value}%`)
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const shown = `${value}%`
+  const typing = draft !== shown
 
   React.useEffect(() => {
     setDraft(`${value}%`)
@@ -255,7 +335,10 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
           — Input body 可自由打字(chevron 是 Input 內部 element,body 區域 click 不觸發 menu)
           — Chevron 是 inline action,同時是 DropdownMenuTrigger → menu 精確 anchor 在 chevron 下方
           — 靠 Radix asChild + ItemInlineActionButton:視覺是 Input + endAction,行為是 chevron-as-trigger
-          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」 */}
+          — 完全對齊 user 2026-04-21「應該只有inline aciton 可以觸發選單才對,然後選單要按原則對齊inline action」
+          — 0.1.0-beta.168:寫法 = 公開的 slot 框內小鈕寫法(inline-action.spec.md「Escape hatch」規則):不傳 size(Input 把 endSlot 包在
+            RowSizeProvider 裡,跟 Input size="sm" 同一檔);補提示(inline-action.spec.md「實作要求」必須有 Tooltip;旁邊 − / + 是 Button iconOnly,本來就有),
+            TooltipTrigger 放最內側(放外側它的 data-state 蓋掉選單開著的 data-state,lib/toggle-under-tooltip.tsx 檔頭;同 TreeView 補的 ⋯) */}
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         {/* maxLength 限縮(2026-07-09 user 要求:找合理最大值避免無限輸入(轉述)):跟內容寬(width="hug")下輸入框寬度隨字數長,
             無上限則可無限打字撐爆 toolbar。max 合法值「400%」= 4 字(對齊 ZOOM_PRESETS / ImageRenderer MAX_SCALE 400;
@@ -275,17 +358,24 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
               commitDraft()
               ;(e.target as HTMLInputElement).blur()
             }
+            // 打了還沒按 Enter 的比例是輸入框自己的一層:第一下 Esc 回到目前的比例、檢視器不關,第二下才關
+            //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
+            if (e.key === 'Escape' && typing && !isImeComposing(e) && isEscapeForControl(e)) setDraft(shown)
           }}
+          {...escapeLayerProps(typing)}
           className="text-center tabular-nums"
           endSlot={
-            <DropdownMenuTrigger asChild>
-              <ItemInlineActionButton
-                icon={ChevronDown}
-                aria-label={labels.zoomMenu}
-                size="sm"
-                overlayTrigger
-              />
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <DropdownMenuTrigger asChild>
+                <TooltipTrigger asChild>
+                  <ItemInlineActionButton
+                    icon={ChevronDown}
+                    aria-label={labels.zoomMenu}
+                  />
+                </TooltipTrigger>
+              </DropdownMenuTrigger>
+              <TooltipContent>{labels.zoomMenu}</TooltipContent>
+            </Tooltip>
           }
         />
         {/* data-theme="dark":DropdownMenuContent 走 Portal 到 document body 外,
@@ -294,9 +384,10 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
             Tailwind 條件 class + CSS variable 都要一起帶) */}
         <DropdownMenuContent
           align="end"
-          sideOffset={OVERLAY_SIDE_OFFSET}  // 2026-07-04:M17 — elevation.spec「primitive default 必 import 該 const」
-          // minWidth 對齊 trigger(Input width="hug"),menu 寬度 fit-content 更貼近觸發點視覺中心
-          className="min-w-[9rem] w-auto bg-surface-raised text-foreground border-divider"
+          sideOffset={OVERLAY_SIDE_OFFSET}  // elevation.spec「primitive default 必 import 該 const」
+          // 最小寬照 DropdownMenuContent 自己的規則(行內 max(180px, 觸發元件寬);dropdown-menu.spec.md「浮層規格」最小寬度列);
+          // w-auto 讓選單依內容寬
+          className="w-auto bg-surface-raised text-foreground border-divider"
           data-theme="dark"
         >
           {/* 內層 data-theme 再覆蓋一次 — 確保 DropdownMenuItem children 都 resolve dark token */}
@@ -375,6 +466,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
   onClose,
   labels,
 }) => {
+  const TypeIcon = fileTypeIcon(file.name)
   return (
     <ChromeHeader
       // Density:繼承 page(2026-06-15 canonical)。原 lockDensity="lg" 只鎖在 header、沒鎖 body →
@@ -386,15 +478,15 @@ const Toolbar: React.FC<ToolbarProps> = ({
         // FileViewer 整體是 overlay,chrome 屬其 raised surface(同 DropdownMenuContent line 244)。
         // 不用 bg-surface(dark = white α8 半透明,outer 透明時失去 backdrop 洗白)。
         // 不用 bg-canvas(那是「頁面最底層」semantic,chrome 不是 page)。
-        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/px-loose
+        // ChromeHeader 自帶 flex/items-center/gap-2/shrink-0/h-chrome-header-height/border-b/pt-px/px-loose
         'bg-surface-raised',
       )}
     >
-      {/* 檔名(左,佔據可用寬度,ellipsis)—— file-type icon 代表檔名的意象(這是什麼檔),
+      {/* 檔名(左,佔據可用寬度,ellipsis)—— file-type icon 代表檔名的意象(這是什麼檔;跟底部縮圖、看不到內容時同一份對照),
           對齊 item-anatomy.spec.md「Icon 色彩原則」(icon 代表內容 = 與 label 同色):icon 走 text-foreground
           不走 text-fg-muted(後者是裝飾性 / 輔助 icon 的色階) */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
-        <FileIcon size={16} className="text-foreground shrink-0" aria-hidden />
+        <TypeIcon size={16} className="text-foreground shrink-0" aria-hidden />
         {/* 檔名截斷才出 DS Tooltip 補全(同 DialogTitle;truncated-text.spec.md 單一 SSOT)。
             2026-10-28 前用瀏覽器原生 title 屬性:灰色系統小框、樣式不是 DS Tooltip。
             display="block":外層是 flex 項目,inline span 量不到 clientWidth(同 dialog.tsx DialogTitle 的理由) */}
@@ -404,7 +496,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
       </div>
 
       {/* 按鈕順序 canonical:zoom → info → download → close(影響力遞增)
-          action-bar 三分區:zoom(data op)/ info+download(action group)/ close(dismiss)
+          右半邊三群:zoom(data op)/ info+download(action group)/ close(dismiss);順序住 file-viewer.spec.md「按鈕順序(canonical triangulation)」
           dismiss 前分隔線 = action-bar「dismiss 跟動作分群」canonical
 
           ── gap-2 canonical(2026-04-21 follow-up)──
@@ -495,11 +587,18 @@ const InfoPanel = React.memo(function InfoPanel({
     setDraft(file.description ?? '')
   }, [file.id, file.description])
 
+  const saved = file.description ?? ''
+  const dirty = !readOnly && draft !== saved
+
   const commit = () => {
-    if (readOnly) return
-    if (draft !== (file.description ?? '')) {
-      onDescriptionChange?.(file.id, draft)
-    }
+    if (dirty) onDescriptionChange?.(file.id, draft)
+  }
+
+  // 改過還沒存的說明是輸入框自己的一層:第一下 Esc 回到存著的那一份、檢視器不關,第二下才關
+  //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)。組字中的 Esc 是取消選字,不還原。
+  const restoreOnEscape = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape' || !dirty || isImeComposing(e) || !isEscapeForControl(e)) return
+    setDraft(saved)
   }
 
   const sizeText = formatBytes(file.size)
@@ -551,14 +650,15 @@ const InfoPanel = React.memo(function InfoPanel({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
+            onKeyDown={restoreOnEscape}
+            {...escapeLayerProps(dirty)}
             readOnly={readOnly}
             placeholder={readOnly ? labels.descriptionPlaceholderReadOnly : labels.descriptionPlaceholderEdit}
             rows={5}
           />
         </Field>
 
-        {/* 檔案資訊 — 用 DS DescriptionList horizontal + divided(Google Drive /
-            Notion file info panel 模式):
+        {/* 檔案資訊 — 用 DS DescriptionList horizontal + divided:
             - section header 用 FieldLabel 同款 typography 保視覺一致
             - DescriptionList orientation="horizontal" divided 提供 row 下底線
               對齊格線,key 長度不一也易讀
@@ -592,26 +692,41 @@ interface FilmstripProps {
   files: FileInfo[]
   activeIndex: number
   onSelect: (index: number) => void
-  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback'>
+  labels: Pick<Required<FileViewerLabels>, 'filmstripLabel' | 'scrollLeft' | 'scrollRight' | 'extensionFallback' | 'imageLoadFailedNoDownload'>
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const THUMB_SIZE = 64 // px, 固定
+const THUMB_ICON_SIZE = 20 // px, 固定,不跟著縮圖放大(file-viewer.spec.md「Filmstrip 規則」Thumb 內容)
+/** 縮圖列放哪一張圖:有給縮圖就用縮圖,圖片檔沒給就用原圖,其他檔案沒有圖(file-viewer.spec.md「Filmstrip 規則」Thumb 內容) */
+const thumbSource = (file: FileInfo | undefined) => file && (file.thumbnailSrc || (canRenderImage(file) ? file.url : undefined))
 
 // React.memo(2026-07-06 D3):wheel-zoom 每 tick(trackpad 60Hz+)setZoom → shell 全 chrome
 // re-render,Filmstrip(N thumbs × cn + buildFadeMask)是最貴的無關 subtree。props 已全穩定
 // (files=prop / activeIndex=primitive / onSelect=setIndex useCallback / labels=useMemo)→ memo 真命中。
 const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, labels }: FilmstripProps) {
+  // 每張縮圖(網址):現在是不是載入失敗、重新載入過幾次。次數放進 <img> 的 key,跟失敗記在同一份 ——
+  // 圖剛好在選到它的同一刻失敗時,React 把「記下失敗」與「重新載入」一起算,只記失敗會前後抵銷、壞掉的那張一直留著;次數多了一次,就一定換成新的一張
+  const [loads, setLoads] = React.useState<ReadonlyMap<string, { failed: boolean; retries: number }>>(() => new Map())
+  const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
+  // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
+  const activeSrc = thumbSource(files[activeIndex]) ?? ''
+  React.useLayoutEffect(() => {
+    setLoads((all) => {
+      const last = all.get(activeSrc)
+      return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all
+    })
+  }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH })  // 2026-07-04:消 SSOT 硬寫(spec 禁止重新定義 ARROW_BUTTON_WIDTH)
+  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 
   // 目前那張(aria-current)置中:切換檔案(點縮圖 / ← → / 程式改 index)、Tab 鍵焦點、縮放視窗 —— 同一個 primitive
   //(horizontal-overflow.spec.md「選到就露出來」,對齊 B;2026-11-11 前這裡自己寫一份 scrollIntoView,只看 activeIndex)
   useRevealSelected(scrollRef, {
     itemSelector: '[data-thumb-index]',
     selectedAttribute: { name: 'aria-current', value: 'true' },
-    reserveArrowWidth: ARROW_BUTTON_WIDTH,
+    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
   })
 
   return (
@@ -619,8 +734,13 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       className={cn(
         // Chrome — bg-surface-raised 同 Toolbar / InfoPanel(token semantic「遮蓋型浮層」)
         'relative shrink-0 h-24 bg-surface-raised border-t border-divider',
+        // 補 pt-px:置中格 = 96 − 上框線 1 − 1 = 94(偶數),64 的縮圖上緣落在整數像素(17)。不補時置中格 95、上緣 16.5 ——
+        // 影像縮圖 Chrome 吸到整數看不出差,非影像縮圖(圖示 + 副檔名)的內容比框高 1px(BL-647 實量)。置中格取偶數同 chrome-header.tsx(BL-634);
+        // 頁首補在框線對面,這裡補在同一邊、縮圖框留在改前畫出來的位置(file-viewer.spec.md「Filmstrip 規則」:以看得到的區域置中、取偶數)
+        'pt-px',
+        // 左右 loose 不放這一層:捲動區、箭頭(left-0 / right-0)與淡出遮罩都要貼縮圖列左右邊,loose 放進捲動內容(下面的內層群組),
+        // 縮圖捲到一半時一路到邊才被切,捲到最左 / 最右才露出 loose(scroll-area.spec.md「捲動區撐到邊界」,BL-632)
         'flex items-center',
-        'px-[var(--layout-space-loose)]',
       )}
     >
       {canScroll && !atStart && (
@@ -641,41 +761,45 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       >
         {/* 內層 wrapper:mx-auto 讓 thumbs 在少量時水平置中,多量溢出時 mx-auto = 0 自然轉 scroll。
             gap-[var(--layout-space-tight)] 走 DS density-aware token(不用 raw gap-1)——
-            世界級 idiom:Google Drive / Dropbox / Notion file preview 的 filmstrip 都是
+            filmstrip 是
             少量置中 / 多量靠 start scroll。
             ARIA role="group"(非 tablist):filmstrip 是「選圖導航」不是「切換 N 個 tabpanel」——
             lightbox 縮圖膠卷只有單一 viewport,不符 W3C tabs pattern(tab MUST 對應自己的 tabpanel + roving tabindex)。
-            對齊 APG grouped-carousel + PhotoSwipe / codeaccessible.com lightbox 共識:group + button + aria-current。 */}
+            語意 = group + button + aria-current。 */}
         <div
           role="group"
           aria-label={labels.filmstripLabel}
-          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0"
+          className="flex items-center gap-[var(--layout-space-tight)] mx-auto shrink-0 px-[var(--layout-space-loose)]"
         >
         {files.map((file, i) => {
           const active = i === activeIndex
-          const isImage = canRenderImage(file)
-          const ext = file.name.split('.').pop()?.toUpperCase() ?? labels.extensionFallback
+          const src = thumbSource(file)
+          const TypeIcon = fileTypeIcon(file.name)
+          const ext = fileExtension(file.name).toUpperCase() || labels.extensionFallback
+          const { failed, retries } = loads.get(src ?? '') ?? { failed: false, retries: 0 }
           return (
             <button
               key={file.id}
               type="button"
               aria-current={active ? 'true' : undefined}
-              aria-label={`${i + 1} / ${files.length}:${file.name}`}
+              // 檔案本身(原圖)載入失敗才說;給的縮圖載不出來等於沒有縮圖,檔案照樣打得開
+              aria-label={`${filePositionLabel(i, files.length, file.name)}${failed && src === file.url ? `, ${labels.imageLoadFailedNoDownload}` : ''}`}
               data-thumb-index={i}
               onClick={() => onSelect(i)}
               className={cn(
                 // 底色不掛在按鈕上:`bg-muted` 是「靜態非互動 surface」(color.spec.md「能不能當可互動元素的靜止底」:
                 // `--muted` 不可以),縮圖鈕是可點的;它只當**佔位層**(沒有預覽圖時的檔案圖示 + 副檔名)的底,
-                // 有圖時圖填滿整格、看不到底(待辦總帳 A9③,2026-09-29;畫面不變)。
+                // 有圖時圖填滿整格、看不到底。
                 'shrink-0 rounded-md overflow-hidden',
                 // 2026-09-07 C14:選中與鍵盤焦點原本都是 `ring-2` + `--ring: var(--primary)`
                 // (`semantic.css#--ring` 是全 repo 唯一定義)→ 已選中的縮圖被聚焦時 **0 像素變化**,
-                // 違反 APG「selected 必須與 focus 指示器在視覺上可區分」。
+                // 看不出焦點在哪(選中與焦點指示必須在視覺上分得開)。
                 // 解法:兩者走不同通道 + 不同位置 —— 選中留在 ring(box-shadow,貼著圖),
-                // 焦點改走 outline 並**往內**畫。往內的理由(2026-09-10 重量後改寫):
+                // 焦點改走 outline 並**往內**畫。往內的理由:
                 //   縱向**不是**理由 —— 縮圖列 `h-full py-2 items-center`,縮圖上下各有 15.5px,往外的 4px 放得下。
-                //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(實測 420px 寬:scrollWidth 444 > clientWidth 388),
+                //   真正的理由是**橫向捲到邊**:視窗窄到膠卷溢出時(420px 寬),
                 //   貼在左緣(或右緣)那張的淨空是 **0.00px**,往外的 4px 會被 `overflow-x-auto`(:605)切掉;
+                //   (BL-632 起左右 loose 在捲動內容裡:捲到最左 / 最右時邊上那張離邊一份 loose,捲到一半時貼邊那張照樣被切)
                 //   邊緣另有 48px 漸層遮罩會再淡掉一截。依 focus-canonical「問題二」規格允許的位置裡有貼邊的 → 整個元件往內。
                 // 不可寫 `outline-none`(它把 --tw-outline-style 設成 none,會讓下面三條靜默失效,
                 // 見 steps.tsx 同款事故)。
@@ -690,17 +814,23 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
               style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
             >
               <AspectRatio ratio={1} className="w-full h-full">
-                {isImage ? (
+                {/* 沒有圖、或圖載入失敗 → 那種檔案的圖示 + 副檔名(file-viewer.spec.md「Filmstrip 規則」) */}
+                {src && !failed ? (
                   <img
-                    src={file.url}
+                    key={`${src} ${retries}`}
+                    src={src}
                     alt=""
                     aria-hidden
-                    className="w-full h-full object-cover"
+                    // 跟大圖同一個白底,也是載入後才墊(image-renderer.tsx)
+                    data-theme={loadedUrls.has(src) ? 'light' : undefined}
+                    className={cn('w-full h-full object-cover', loadedUrls.has(src) && 'bg-surface text-foreground')}
                     draggable={false}
+                    onLoad={() => setLoadedUrls((urls) => new Set(urls).add(src))}
+                    onError={() => setLoads((all) => new Map(all).set(src, { failed: true, retries }))}
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center gap-0.5 bg-muted">
-                    <FileText size={20} className="text-fg-muted" aria-hidden />
+                    <TypeIcon size={THUMB_ICON_SIZE} className="text-fg-muted" aria-hidden />
                     <span className="text-footnote text-fg-muted font-medium">{ext}</span>
                   </div>
                 )}
@@ -771,6 +901,12 @@ export interface FileViewerLabels {
   scrollRight?: string
   /** 沒有 renderer 能預覽時(兜底畫面)的說明;參數 = 檔案的 MIME 類型(沒有時是 `unknown`) */
   previewUnavailable?: (mimeType: string) => string
+  /** 同上,但 `allowDownload={false}`(沒有下載鈕)時用 —— 不叫人下載 */
+  previewUnavailableNoDownload?: (mimeType: string) => string
+  /** 圖片載入失敗時的說明 */
+  imageLoadFailed?: string
+  /** 同上,但 `allowDownload={false}`(沒有下載鈕)時用 —— 不叫人下載 */
+  imageLoadFailedNoDownload?: string
   /** InfoPanel 說明欄位的標籤 */
   descriptionLabel?: string
   /** InfoPanel 檔案資訊「檔名」列 */
@@ -809,6 +945,9 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   // 縮圖列左右箭頭:預設字住 horizontal-overflow(三個消費者同一句)
   ...OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   previewUnavailable: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。請下載後檢視。`,
+  previewUnavailableNoDownload: (mimeType) => `無法在瀏覽器中預覽此檔案類型（${mimeType}）。`,
+  imageLoadFailed: '圖片載入失敗。請下載後檢視。',
+  imageLoadFailedNoDownload: '圖片載入失敗。',
   descriptionLabel: '說明',
   fileNameLabel: '檔名',
   fileTypeLabel: '類型',
@@ -865,6 +1004,8 @@ export interface FileViewerProps
   labels?: FileViewerLabels
 }
 
+const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal)
+
 const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
   persistentElements,
@@ -896,11 +1037,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // + 重開不重置 index),Toolbar X / backdrop click 的 onOpenChange?.(false) 也是 no-op。
   // 鏡像後 effect / close 都走 mirror:controlled 時純 passthrough,
   // uncontrolled 時 internal state 為準 + onOpenChange 僅通知。
-  const [open, setOpen] = useControllable<boolean>({
+  const [openState, setOpen] = useControllable<boolean>({
     value: openProp,
     defaultValue: defaultOpen ?? false,
     onChange: onOpenChange,
   })
+  // 側欄內容畫兩份時,被 Menu 浮層蓋住的那一份當作沒開(lib/overlay-portal.tsx)。其他浮層只在畫出去那一步擋;這裡連 open 一起收,
+  // 因為本元件還有跟著 open 走、不在 Portal 裡的行為:整頁按鍵(下方 keydown)與把檢視器以外設成 inert(useOverlayCoexistence)
+  const covered = useCoveredCopy()
+  const open = openState && !covered
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 開啟當下握著焦點的元素(縮圖 / 「預覽」鈕 / 選單項…):關閉後還給它。FileViewer 由受控 `open` 開、沒有 Radix 觸發點,
   // Radix 沒有東西可還 → 2026-09-30 前關閉後焦點掉到 body(實測)。記 / 還都走 DialogContent / SheetContent 同一支預設
@@ -924,8 +1069,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     focusReturn.onCloseAutoFocus(event)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b),跟 DialogContent /
-  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):修前 Esc 之後在收起動畫期間按 Tab,
-  // Tab 在淡出的檢視器裡走掉、動畫播完焦點才回開啟者(Tab 被吃掉);同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
+  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還的話,
+  // 這段期間按的 Tab 會被吃掉;同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
   // 只接 Radix modal:並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
   // 這一步什麼都不做,開啟者由 focusReturn 還。
@@ -938,15 +1083,10 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
-  const setContentRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
+  const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
       if (isModal) attachExitFocus(node)
-      if (typeof ref === 'function') ref(node)
-      else if (ref) ref.current = node
-    },
-    [ref, isModal, attachExitFocus],
-  )
+    }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback
   const [internalIndex, setInternalIndex] = React.useState(initialIndex)
@@ -988,6 +1128,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   const [capabilities, setCapabilities] = React.useState<FileRendererCapabilities>({
     zoom: false,
   })
+
 
   const file = files[activeIndex]
   const Renderer = file ? resolveRenderer(file) : null
@@ -1035,6 +1176,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       const insideViewer = !!content && !!target && (content === target || content.contains(target))
       const nothingFocused = !document.activeElement || document.activeElement === document.body
       if (!insideViewer && !nothingFocused) return
+      // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
+      if (e.ctrlKey || e.metaKey || e.altKey) return
 
       if (e.key === 'ArrowLeft' && files.length > 1) {
         e.preventDefault()
@@ -1071,7 +1214,10 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     return () => window.removeEventListener('keydown', handler)
   }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
 
-  // Arrows idle auto-hide(世界級 lightbox canonical:Google Photos / Dropbox / PhotoSwipe)
+  // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
+  const pressStartedOnContentRef = React.useRef(false)
+
+  // Arrows idle auto-hide
   // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
   const [armVisible, setArmVisible] = React.useState(false)
   const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -1134,12 +1280,12 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       {/* 並存遮罩自己一個 Portal,容器一律 = 本體的容器(先掛、所以在容器裡排在本體前面,跟本體同一個疊放脈絡、在本體之下);
           傳了 maskContainer(宿主比舞台大)時,舞台以外的宿主由 CoexistenceMask 自己的另一段蓋(同 dialog.tsx;2026-11-29 起分兩段,BL-080) */}
       {persistentElements ? (
-        <DialogPrimitive.Portal container={portalContainer ?? undefined}>
+        <ViewerPortal container={portalContainer ?? undefined}>
           {/* @theme-boundary-ok: 並存遮罩沒有文字,data-theme 只讓遮罩色解析成深色(兩段都帶;待辦 BL-080,components/AppShell/app-shell.spec.md 並存) */}
           <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} data-theme="dark" />
-        </DialogPrimitive.Portal>
+        </ViewerPortal>
       ) : null}
-      <DialogPrimitive.Portal container={portalContainer ?? undefined}>
+      <ViewerPortal container={portalContainer ?? undefined}>
         {/* Overlay — FileViewer 固定深色氛圍,與 Dialog 共用 bg-overlay。
             **data-theme="dark"**(2026-04-30):Overlay 在 Portal 內、是 Content 的 sibling,
             不繼承 Content 內層的 dark 主題 → `--overlay` 默認 resolve 成 light theme α45 黑。
@@ -1147,6 +1293,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             才語意一致。同 DropdownMenuContent Portal 處理(line 245)。 */}
         {/* @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色 */}
         <DialogPrimitive.Overlay
+          // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
+          {...modalMaskProps}
           data-theme="dark"
           className={cn(
             'fixed inset-0 z-50 bg-overlay',
@@ -1161,12 +1309,15 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
             // @focus-suppress E — E 浮層程式落點;承擔者:dialog 殼,開啟時程式聚焦;內部工具列/縮圖各自有指示
             // 並存(有 persistentElements)降到並存 modal 的 z-40,與 Dialog 同一格(dialog.spec.md「並存」層級句):AI agent 浮層 z-[45]
-            // 要蓋在它上面;一般(modal)維持 z-50。2026-10-14 前並存時仍是 z-50,會蓋住 AI agent 浮層(層級表記為已知不一致,本次對齊)。
+            // 要蓋在它上面;一般(modal)維持 z-50。
             // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
             persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
             surfaceMotion,
@@ -1178,19 +1329,22 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           onOpenAutoFocus={handleOpenAutoFocus}
           onCloseAutoFocus={isModal ? exitFocus.onCloseAutoFocus : handleCloseAutoFocus}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):縮放比例輸入框用輸入法組字中不關;
-          // 焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;其餘照舊關閉
-          onEscapeKeyDown={withOverlayEscape(onEscapeKeyDown, () => contentRef.current)}
+          // 焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;並存時焦點在常駐區 → 不是這一層的、不關;其餘照舊關閉
+          {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current, insidePersistent)}
         >
           {/* 鎖 dark subtree。Density 繼承 page(不另設 data-density)。
               header 高度透過 `--chrome-header-height` 自動 density-aware(md=48 / lg=56)。
               ── Q1 mask 透明度(2026-04-30)──
+              透明的地方點了會關、不透明的地方點了不關(file-viewer.spec.md「內容範圍」)。
               outer **不**設 bg → Overlay(`bg-overlay` α45/α65)透出 image 周圍區域,
-              對齊 Notion / Dropbox / Slack lightbox idiom 跟 Dialog mask 同 token 一致。
+              跟 Dialog mask 同 token。
               chrome(Toolbar / Filmstrip / InfoPanel)各自 `bg-surface-raised` opaque dark
-              (對齊 Apple Photos / Drive lightbox 派 — chrome opaque vs mask 半透明,
+              (chrome opaque vs mask 半透明,
               清楚區分 backdrop click 區 vs 互動區)。
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
-              無 dark backdrop 撐 → 視覺洗白。 */}
+              無 dark backdrop 撐 → 視覺洗白。
+              外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
+          <FieldSurfaceSizeBoundary>
           <div
             data-theme="dark"
             className="w-full h-full flex flex-col text-foreground"
@@ -1199,6 +1353,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             <DialogPrimitive.Title className="sr-only">
               {labels.dialogTitle(file.name)}
             </DialogPrimitive.Title>
+            <FileAnnouncer position={filePositionLabel(activeIndex, files.length, file.name)} />
 
             <Toolbar
               file={file}
@@ -1215,43 +1370,36 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             />
 
             {/* 主區:Viewport + 可選 InfoPanel(右側)
-                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏
-                對齊 Google Photos / Dropbox lightbox / PhotoSwipe world-class canonical */}
+                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
             <div className="flex-1 min-h-0 flex">
               <div
                 className="relative flex-1 min-w-0"
                 onMouseMove={handleViewportMouseMove}
                 onMouseLeave={handleViewportMouseLeave}
-                // Backdrop click-to-close(對齊 Google Drive / Dropbox lightbox / Apple Photos canonical):
-                // 點擊 image 周圍的暗色 backdrop 區關閉,跟 modal mask 同 idiom。
-                //
-                // 為何 geometric check 而非 closest('img')?
-                // react-zoom-pan-pinch 的 TransformComponent 是 wrapper div 蓋在 image 之上(absorb
-                // pan/zoom events),click target 是該 wrapper div 不是 <img>。closest('img') 檢查
-                // ancestor 永遠 false。改 geometric check:看 click 座標是否落在 <img> 視覺 rect 內。
+                // Backdrop click-to-close:點預覽內容以外的暗色處關閉,跟 modal mask 同 idiom。內容在哪由預覽元件標(pressedOnFileContent)。
+                // 按下時在內容上、放開時在外面(拖選文字、拖曳放大的圖)也不關 —— 瀏覽器仍會送 click,所以按下那一刻就記
+                onPointerDownCapture={(e) => { pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY) }}
                 onClick={(e) => {
-                  const t = e.target as HTMLElement
+                  // 預覽元件自己的浮層(portal)照元件樹冒上來的點擊不算點這裡
+                  if (!pressLandedInDom(e)) return
                   // 互動元素(side arrows / chrome buttons 透過冒泡)→ 不關
-                  if (t.closest('button, [role="button"]')) return
-                  // 點到 image 視覺範圍 → 不關(image 本體 click ≠ close)
-                  const img = e.currentTarget.querySelector('img')
-                  if (img) {
-                    const r = img.getBoundingClientRect()
-                    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return
-                  }
+                  if ((e.target as HTMLElement).closest('button, a[href], [role="button"]')) return
+                  if (pressStartedOnContentRef.current || pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)) return
                   // 否則 = 點到 backdrop(outer 不設 bg,半透明 bg-overlay 透出 — 見 Q1 註解)→ close
                   setOpen(false)
                 }}
               >
-                {showArrows && activeIndex > 0 && (
+                {showArrows && (
                   <div
                     className={cn(
                       'absolute left-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
                       'transition-opacity duration-150 motion-reduce:duration-0',
-                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within(2026-10-21,r1b DT-06 同族):
+                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
                       // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
                       armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
                       'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+                      HIDE_AT_END_UNLESS_KEYBOARD,
                     )}
                   >
                     <Button
@@ -1260,6 +1408,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       iconOnly
                       startIcon={ChevronLeft}
                       aria-label={labels.previousFile}
+                      disabled={activeIndex <= 0}
                       onClick={() => setIndex(activeIndex - 1)}
                     />
                   </div>
@@ -1270,23 +1419,27 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       loading 由 renderer 自理;chunk 載入期間的空 viewport 與 <img> 載入期間視覺一致。 */}
                   <React.Suspense fallback={null}>
                     <FileViewerLabelsContext.Provider value={labels}>
-                      <Renderer.component
-                        file={file}
-                        zoom={zoom}
-                        onZoomChange={setZoom}
-                        fitRequest={fitRequest}
-                        onCapabilitiesChange={setCapabilities}
-                      />
+                    <FileViewerAllowDownloadContext.Provider value={allowDownload}>
+                    <Renderer.component
+                      file={file}
+                      zoom={zoom}
+                      onZoomChange={setZoom}
+                      fitRequest={fitRequest}
+                      onCapabilitiesChange={setCapabilities}
+                    />
+                    </FileViewerAllowDownloadContext.Provider>
                     </FileViewerLabelsContext.Provider>
                   </React.Suspense>
                 </div>
-                {showArrows && activeIndex < files.length - 1 && (
+                {showArrows && (
                   <div
                     className={cn(
                       'absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
                       'transition-opacity duration-150 motion-reduce:duration-0',
                       armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
                       'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+                      HIDE_AT_END_UNLESS_KEYBOARD,
                     )}
                   >
                     <Button
@@ -1295,6 +1448,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                       iconOnly
                       startIcon={ChevronRight}
                       aria-label={labels.nextFile}
+                      disabled={activeIndex >= files.length - 1}
                       onClick={() => setIndex(activeIndex + 1)}
                     />
                   </div>
@@ -1320,8 +1474,9 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               />
             )}
           </div>
+          </FieldSurfaceSizeBoundary>
         </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
+      </ViewerPortal>
     </DialogPrimitive.Root>
   )
 })

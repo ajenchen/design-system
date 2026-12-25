@@ -3,17 +3,17 @@
   "expected_dims": 91,
   "classified": 91,
   "tier_counts": {
-    "DETERMINISTIC": 27,
-    "HOOK-ENFORCED": 37,
-    "PURE-JUDGMENT": 25,
+    "DETERMINISTIC": 28,
+    "HOOK-ENFORCED": 35,
+    "PURE-JUDGMENT": 26,
     "UNKNOWN": 0,
     "CI-ENFORCED": 2
   },
   "hook_enforcement_counts": {
-    "block": 27,
-    "block-and-warn": 8,
+    "block": 26,
+    "block-and-warn": 7,
     "warn": 2,
-    "prevents_landing": 16
+    "prevents_landing": 14
   },
   "gaps": [],
   "coverage_by_dim": {
@@ -43,7 +43,7 @@
     },
     "4": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_opacity_token_usage.sh(write-time P0 BLOCKER exit 2,2026-07-07 治理進化方向 2 升級;per-line escape @token-registry-ok)+ utility-registry.json SSOT + audit-time DS-wide grep 確認 residue",
+      "mechanism": "任意值缺 var() 由 check_opacity_token_usage.sh 判(write-time P0 BLOCKER exit 2,2026-07-07 治理進化方向 2 升級;per-line escape @token-registry-ok;規則住 utility-registry.json;*.stories.tsx 它不看);既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;自訂 utility 沒登記到 tailwind-merge、沒用到的 Swatch / TokenCell helper 沒有 hook 認得,由 AI 逐份判(audit-prompts.md「4.」)",
       "enforcement": "block",
       "enforcement_source": "rule:check_opacity_token_usage.sh 硬違規 → exit 2;micro-gap / fraction soft note 不屬本維度",
       "hook_events": [
@@ -79,7 +79,7 @@
     },
     "9": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 無關的 check_codex_collab_5step.sh(codex hook+soft-warn),實際是 audit-time grep)",
+      "mechanism": "shadcn passthrough 完整度 — dispatch agent DS-wide 全掃 components/*.tsx 驗 forwardRef/displayName/asChild/...props/data-state 齊;無 write-time hook(2026-05-31 infra-audit 修:原誤標 HOOK-ENFORCED 且 cite 一支無關的 hook,實際是 audit-time grep)",
       "id": "DS-DIM-009",
       "critical": false
     },
@@ -90,15 +90,8 @@
       "critical": false
     },
     "11": {
-      "tier": "HOOK-ENFORCED",
-      "mechanism": "check_story_invariants.sh R1 anatomy(原 check_story_anatomy.sh)+ category-aware story 層 file existence DS-wide grep(各 category 要的層照 story-governance/category-matrix.json requiredStories)",
-      "enforcement": "block",
-      "enforcement_source": "rule:check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)",
-      "hook_events": [
-        "PostToolUse",
-        "PreToolUse"
-      ],
-      "prevents_landing": true,
+      "tier": "DETERMINISTIC",
+      "mechanism": "scripts/data/deep-audit-deterministic-plan.json dimension 11(argv/capability/coverage SSOT)，元件三層、內部參考與分類一致性。",
       "id": "DS-DIM-011",
       "critical": true
     },
@@ -109,15 +102,8 @@
       "critical": false
     },
     "13": {
-      "tier": "HOOK-ENFORCED",
-      "mechanism": "check_story_invariants.sh R1 anatomy 5-section structural enforce(原 check_story_anatomy.sh)",
-      "enforcement": "block",
-      "enforcement_source": "rule:check_story_invariants.sh R1 anatomy(PreToolUse,record_worst 2)",
-      "hook_events": [
-        "PostToolUse",
-        "PreToolUse"
-      ],
-      "prevents_landing": true,
+      "tier": "PURE-JUDGMENT",
+      "mechanism": "DS-wide 逐頁切換檢閱器部位並與實際樣式及幾何比對。第 15 項 scripts/gates/static/audit-content-quality.mjs 的章節、顯示名與缺章理由只作結構證據。",
       "id": "DS-DIM-013",
       "critical": true
     },
@@ -147,11 +133,12 @@
     },
     "18": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "post_edit_dispatcher.sh → lib/_token_hygiene.sh(shadcn compat alias ban write-time;dispatcher 已 registered settings.json)+ DS-wide grep audit-time;2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在,實際 active 路徑是 dispatcher source lib)",
+      "mechanism": "shadcn 別名(名單住 utility-registry.json)兩支 hook 都判:check_opacity_token_usage.sh 寫入前擋(.tsx 與 .css)、post_edit_dispatcher.sh → lib/_token_hygiene.sh 寫入後擋這次新增的行(components / patterns 的 .tsx);*.stories.tsx 兩支都不看;既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在,實際 active 路徑是 dispatcher source lib)",
       "enforcement": "block-and-warn",
-      "enforcement_source": "rule:post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1:這次新增的行有 shadcn alias → exit 2;既有行只列 governanceContext",
+      "enforcement_source": "rule:check_opacity_token_usage.sh 命中 shadcn 別名 → exit 2;post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1:這次新增的行有 shadcn alias → exit 2;既有行只列 governanceContext",
       "hook_events": [
-        "PostToolUse"
+        "PostToolUse",
+        "PreToolUse"
       ],
       "prevents_landing": false,
       "id": "DS-DIM-018",
@@ -171,7 +158,7 @@
     },
     "21": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_item_list_gap.sh write-time BLOCKER(PreToolUse proposed-text-v1:TypeScript AST 判每個 FileItem 清單外層的 gap / 外框,這次寫入新增的違規 → exit 2;2026-11-22 WP-USER 由 WARN 升級)+ audit-time grep backstop(FileItem 以外的卡片列、AST 認不出外層的寫法)",
+      "mechanism": "check_item_list_gap.sh write-time BLOCKER(PreToolUse proposed-text-v1:TypeScript AST 判每個 FileItem 清單外層的 gap / 外框,這次寫入新增的違規 → exit 2;2026-11-22 WP-USER 由 WARN 升級);PR CI 重播時磁碟上就是同一份、相減恆為 0,所以既有的 FileItem 清單、FileItem 以外的卡片列、AST 認不出外層的寫法都由 AI 逐份判(audit-prompts.md「21.」)",
       "enforcement": "block",
       "enforcement_source": "registrations.outputMode",
       "hook_events": [
@@ -250,7 +237,7 @@
     },
     "31": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "post_edit_dispatcher.sh → lib/_overlay_handcraft.sh(2026-11-18 D4-02 起這次新增的行 exit 2;既有的只列 governanceContext)+ grep ban stripped-padding boolean variant audit-time",
+      "mechanism": "Dialog / Sheet / Popover 由 post_edit_dispatcher.sh → lib/_overlay_handcraft.sh Check 6 判(2026-11-18 D4-02 起這次新增的行 exit 2);既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;其他浮層元件(例 FileViewer body)hook 不看,由 AI 逐檔判",
       "enforcement": "block-and-warn",
       "enforcement_source": "rule:post_edit_dispatcher.sh → lib/_overlay_handcraft.sh Check 1 / 2.5 / 6:這次新增的行 → exit 2;既有行只列 governanceContext",
       "hook_events": [
@@ -274,7 +261,7 @@
     },
     "34": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_field_family_invariants.sh A.4 disabled placeholder color(原 check_disabled_placeholder_color.sh;2026-11-21 WP-15b 由 P1 提醒升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue",
+      "mechanism": "check_field_family_invariants.sh A.4 disabled placeholder color(原 check_disabled_placeholder_color.sh;2026-11-21 WP-15b 由 P1 提醒升 P0 擋,觸發只看這次寫入的內容);既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;它只看 placeholder,同檔有一處寫了停用換色就整檔放行,所以 value、icon 與同檔多個 placeholder 由 AI 逐元件判",
       "enforcement": "block",
       "enforcement_source": "rule:check_field_family_invariants.sh A.4 disabled placeholder color(P0,record_worst 2;2026-11-21 WP-15b 由 P1 context 升級)",
       "hook_events": [
@@ -286,7 +273,7 @@
     },
     "35": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_pattern_invariants.sh C.1 overlay panel scroll chain(原 check_overlay_panel_scroll_chain.sh;2026-11-21 WP-15b 由 P1 WARN 升 P0 擋,只看這次寫入的內容)+ audit-time DS-wide grep 確認 residue",
+      "mechanism": "check_pattern_invariants.sh C.1 overlay panel scroll chain(原 check_overlay_panel_scroll_chain.sh;2026-11-21 WP-15b 由 P1 WARN 升 P0 擋,只看這次寫入的內容);既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;它只判寫了 w-[…] 固定寬的那一層 <div>,其他包層由 AI 逐元件判",
       "enforcement": "block",
       "enforcement_source": "rule:check_pattern_invariants.sh C.1 overlay scroll chain(P0,record_worst 2;2026-11-21 WP-15b 由 P1 WARN 升級)",
       "hook_events": [
@@ -316,7 +303,7 @@
     },
     "38": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "Inline-action gap canonical — dispatch 必 grep ItemInlineAction sibling gap DS-wide",
+      "mechanism": "Inline-action gap canonical,DS-wide 逐處判:直接包住的排版容器由 check_pattern_invariants.sh C.2 判(*.stories.tsx 它不看),既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;隔著別的元件或函式才並排的、範例檔裡的由 AI 逐處判(audit-prompts.md「38.」)",
       "id": "DS-DIM-038",
       "critical": false
     },
@@ -376,11 +363,12 @@
     },
     "47": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "post_edit_dispatcher.sh → lib/_token_hygiene.sh(utility-registry.json SSOT compliance write-time)+ DS-wide grep audit-time;2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在)",
+      "mechanism": "utility-registry.json 的 block 清單由 check_opacity_token_usage.sh 判(寫入前擋,.tsx 與 .css);其中 shadcn 別名、Tailwind 預設陰影、原料色名另由 post_edit_dispatcher.sh → lib/_token_hygiene.sh 在寫入後擋這次新增的行;*.stories.tsx 兩支都不看;既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;gap-px / gap-0.5 / gap-1.5 與 w-1/3 這類分數寬 hook 不出聲,由 AI 逐處判(audit-prompts.md「47.」末段);2026-05-31 字串精確化(原寫 check_token_hygiene.sh standalone 不存在)",
       "enforcement": "block-and-warn",
-      "enforcement_source": "rule:post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1 / 3 / 4(registry 管的 shadcn alias、Tailwind 預設陰影、原料色名):這次新增的行 → exit 2;既有行只列 governanceContext",
+      "enforcement_source": "rule:check_opacity_token_usage.sh 命中 registry block 清單 → exit 2;post_edit_dispatcher.sh → lib/_token_hygiene.sh Check 1 / 3 / 4(registry 管的 shadcn alias、Tailwind 預設陰影、原料色名):這次新增的行 → exit 2;既有行只列 governanceContext",
       "hook_events": [
-        "PostToolUse"
+        "PostToolUse",
+        "PreToolUse"
       ],
       "prevents_landing": false,
       "id": "DS-DIM-047",
@@ -424,7 +412,7 @@
     },
     "53": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_spec_class_drift.sh write-time P0 BLOCKER(exit 2;2026-11-21 WP-15b 由 WARN 升級,spec 檔頭 @spec-class-drift-allow 整檔豁免)+ audit-time grep backstop",
+      "mechanism": "check_spec_class_drift.sh write-time P0 BLOCKER(exit 2;2026-11-21 WP-15b 由 WARN 升級,spec 檔頭 @spec-class-drift-allow 整檔豁免)只認「固定 / 寫死 / 硬寫 / hardcode」寫在 h-NN 前面的;既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出;其他說法(例:h-14 寫死、不消費 token)由 AI 逐份判(audit-prompts.md「53.」)",
       "enforcement": "block",
       "enforcement_source": "rule:check_spec_class_drift.sh:命中且 spec 檔頭沒有 @spec-class-drift-allow → exit 2;沒有只提醒的路徑(2026-11-21 WP-15b 升級,outputMode governance-context-or-block)",
       "hook_events": [
@@ -437,13 +425,13 @@
     "54": {
       "tier": "HOOK-ENFORCED",
       "mechanism": "check_story_invariants.sh R8 story_archetype_registry + packages/design-system/ds-canonical/references/story-baseline-registry.json",
-      "enforcement": "block-and-warn",
-      "enforcement_source": "rule:check_story_invariants.sh R8:registry severity=block → record_worst 2;severity=warn → governance context",
+      "enforcement": "block",
+      "enforcement_source": "rule:check_story_invariants.sh R8:registry antiPattern 命中 → record_worst 2(2026-12-20 BL-760 起 registry 只收 severity block,沒有只出聲的路徑)",
       "hook_events": [
         "PostToolUse",
         "PreToolUse"
       ],
-      "prevents_landing": false,
+      "prevents_landing": true,
       "id": "DS-DIM-054",
       "critical": true
     },
@@ -509,7 +497,7 @@
     },
     "61": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_item_list_gap.sh(原 M16,BLOCKER)+ check_datatable_invariants.sh r2(原 check_data_table_size_num_to_meta_width.sh;M23c,WARN exit 0)+ audit-time grep backstop",
+      "mechanism": "check_item_list_gap.sh(原 M16,BLOCKER;只擋這次寫入新增的,PR CI 重播時磁碟上就是同一份、相減恆為 0,所以既有的 FileItem 清單由 AI 逐份判)+ check_datatable_invariants.sh r2(原 check_data_table_size_num_to_meta_width.sh;M23c,WARN exit 0;既有違規由 PR CI 的 scripts/gates/static/hook-ci-replay-invariant.mjs 用同一支 hook 重播列出)",
       "enforcement": "block-and-warn",
       "enforcement_source": "rule:check_item_list_gap.sh(blocking):FileItem 清單外層這次寫入新增的 gap / 外框違規 → exit 2;check_datatable_invariants.sh r2(M23c,governance-context)只提醒",
       "hook_events": [
@@ -617,7 +605,7 @@
     },
     "72": {
       "tier": "PURE-JUDGMENT",
-      "mechanism": "DS API surface tightening per-component review(tightening-roadmap.md)— dispatch 必 DS-wide enumerate ALL component API surface",
+      "mechanism": "DS API surface tightening per-component review— dispatch 必 DS-wide enumerate ALL component API surface",
       "id": "DS-DIM-072",
       "critical": false
     },
@@ -671,13 +659,13 @@
     },
     "78": {
       "tier": "HOOK-ENFORCED",
-      "mechanism": "check_codex_brief_invariants.sh 4th invariant(禁列檔)",
+      "mechanism": "check_audit_post_report_validator.sh(目前沒有可驗證的審查路線:宣稱做過審查一律擋;沒要求就明記,做不到標 REVIEW-BLOCKED)",
       "enforcement": "block",
-      "enforcement_source": "registrations.outputMode",
+      "enforcement_source": "rule:check_audit_post_report_validator.sh Validator R / L:宣稱做過獨立審查、有拍板題或 deep final report 卻沒寫審查狀態、文字豁免沒綁這一輪的 run → CRITICAL_FAIL → exit 2",
       "hook_events": [
-        "PreToolUse"
+        "PostToolUse"
       ],
-      "prevents_landing": true,
+      "prevents_landing": false,
       "id": "DS-DIM-078",
       "critical": true
     },

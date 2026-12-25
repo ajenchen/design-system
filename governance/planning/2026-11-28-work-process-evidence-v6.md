@@ -3,7 +3,7 @@
 
 > 用途:`packages/design-system/ds-canonical/rules/work-process.md` v6「每一包」第 1 點新加那一句的出處。只當出處,不是規則、也不是待辦;流程本身只住在那一檔。
 > 證據類別:實測品質 —— 同一批工作(0.1.0-beta.152 收尾)2026-11-28 實際出錯一次,是 user 指出的。不是同任務對照,也沒有花費量測。
-> 出處:當批交接資料夾(不進 repo)`tmp/wip-2026-11-25-backup/NEXT-SESSION.md` 第 126、129、131、164 行;user 原話另對照 Claude 對話紀錄逐字核對(session 前 8 碼 + 台灣時間)。出錯的那一包(ls 線,commit `361e7786`)只在交接的 bundle、還沒進 repo,下文對它的描述照交接的記錄,不是本包重新量的。
+> 出處:當批交接資料夾(不進 repo)`tmp/work-2026-11-25-backup/NEXT-SESSION.md` 第 126、129、131、164 行;user 原話另對照 Claude 對話紀錄逐字核對(session 前 8 碼 + 台灣時間)。出錯的那一包(ls 線,commit `361e7786`)只在交接的 bundle、還沒進 repo,下文對它的描述照交接的記錄,不是本包重新量的。
 
 ## 1. 規則落地改掉 user 已定過的畫面,實作者自行接受
 

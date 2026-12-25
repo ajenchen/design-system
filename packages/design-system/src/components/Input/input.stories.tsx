@@ -2,43 +2,77 @@
 // 提示打開的樣子 = Tooltip 本身,由 tooltip.stories.tsx「基本用法」與 tooltip.anatomy.stories.tsx(defaultOpen)拍。預設打開會蓋住上一格「readonly」的欄位。
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Search, Eye, EyeOff, X } from 'lucide-react'
+import { Search, Eye, EyeOff, ChevronUp, ChevronDown } from 'lucide-react'
 import { Input } from './input'
+import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Field, FieldLabel, FieldError } from '@/design-system/components/Field/field'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { cn } from '@/lib/utils'
 
 const meta: Meta<typeof Input> = {
   title: 'Design System/Components/Input/展示',
   component: Input,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '單行文字輸入控制項，提供前後圖示、清除與密碼等常見模式。需要輸入短文字、搜尋詞或單行識別資料時使用；多行內容改用 Textarea。' } },
+    docs: { description: { component: '用 Input 輸入單行文字，例如姓名、搜尋詞或訂單編號。需要分段換行時用 Textarea，金額與數量用 NumberInput。' } },
   },
 }
 
 export default meta
 type Story = StoryObj<typeof Input>
 
+/* ── 電子郵件格式錯誤 ── */
+// 離開欄位才檢查、開始修改就先清掉(form-validation.spec.md「驗證時機」);一進頁停在剛離開欄位的樣子。
+// 錯誤訊息用 Field + FieldError(2026-07-04 稽核 Dim 24:不手刻 <p>,重複 FieldError 內部樣式 = drift 來源)。
+function EmailWithError() {
+  const [email, setEmail] = React.useState('alice@')
+  const [checked, setChecked] = React.useState(true)
+  const invalid = checked && email !== '' && !/^\S+@\S+\.\S+$/.test(email)
+  return (
+    <Field invalid={invalid} className="max-w-sm">
+      <FieldLabel>電子郵件</FieldLabel>
+      <Input
+        type="email"
+        value={email}
+        onChange={(e) => { setEmail(e.target.value); setChecked(false) }}
+        onBlur={() => setChecked(true)}
+      />
+      <FieldError>
+        {invalid ? (email.endsWith('@') ? '請補上 @ 後的網域，例如 alice@example.com' : '請輸入完整的電子郵件，例如 alice@example.com') : undefined}
+      </FieldError>
+    </Field>
+  )
+}
+
+export const ErrorState: Story = {
+  name: '電子郵件格式錯誤',
+  parameters: { docs: { description: { story: '電子郵件少了網域。開始修改後錯誤會先消失，離開欄位再檢查一次。' } } },
+  render: () => <EmailWithError />,
+}
+
 /* ── 四模式 ── */
+// 量測依據:scripts/gates/browser/field-view-font-size-invariant.mjs、readonly-focus-pointer-invariant.mjs 與視覺標準圖;
+// 讀者看 Field 展示「四種模式怎麼選」。
 export const Modes: Story = {
   name: '四模式',
+  tags: ['test-only'],
   render: () => (
     <ExampleStack className="max-w-sm">
-      <ExampleSection title="edit" description="Focus 時邊框變 primary">
-        <Input defaultValue="Wireless Bluetooth Headphones" placeholder="輸入商品名稱" aria-label="商品名稱(edit mode demo)" />
+      <ExampleSection title="edit" description="可以修改商品名稱">
+        <Input defaultValue="無線降噪耳機" placeholder="輸入商品名稱" aria-label="商品名稱" />
       </ExampleSection>
-      <ExampleSection title="view" description="純展示（read-only 內容）— 無 input chrome / 無互動 affordance">
-        <Input mode="view" value="Wireless Bluetooth Headphones" aria-label="商品名稱(view 模式示範)" />
+      <ExampleSection title="view" description="只顯示資料，不佔鍵盤停留點">
+        <Input mode="view" value="無線降噪耳機" aria-label="商品名稱（檢視）" />
       </ExampleSection>
-      <ExampleSection title="readonly" description="neutral-2 底色、無邊框、文字正常色">
-        <Input mode="readonly" defaultValue="Wireless Bluetooth Headphones" aria-label="商品名稱(readonly mode demo)" />
+      <ExampleSection title="readonly" description="保留表單外觀，可以選取與複製文字">
+        <Input mode="readonly" defaultValue="無線降噪耳機" aria-label="商品名稱（唯讀）" />
       </ExampleSection>
-      <ExampleSection title="disabled" description="停用原因用 Tooltip 或 Form help text 說明">
+      <ExampleSection title="disabled" description="目前方案無法修改，移到欄位上查看原因">
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
-              <Input mode="disabled" defaultValue="Wireless Bluetooth Headphones" aria-label="商品名稱(disabled mode demo)" />
+              <Input mode="disabled" defaultValue="無線降噪耳機" aria-label="商品名稱（停用）" />
             </div>
           </TooltipTrigger>
           <TooltipContent>此欄位在免費方案中不可用</TooltipContent>
@@ -48,94 +82,85 @@ export const Modes: Story = {
   ),
 }
 
-/* ── 尺寸與 Button 對齊 ── */
-const SIZE_NAME = { sm: '小', md: '標準', lg: '大' } as const
 export const SizeAlignment: Story = {
-  name: '三種尺寸',
-  // 只留欄位本身(稽核 L101:拿掉三顆 primary 送出與程式碼標籤);尺寸說明放 docs
-  parameters: { docs: { description: { story: '由上到下是小、標準、大三種尺寸;同一個尺寸與按鈕、其他欄位等高。' } } },
+  name: '檔名隨內容調整寬度',
+  parameters: { docs: { description: { story: '重新命名檔案時，讓副檔名緊跟在輸入框後。試著增減文字，觀察欄寬如何變化。' } } },
   render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-loose)]">
-      {(['sm', 'md', 'lg'] as const).map(size => (
-        <Input
-          key={size}
-          size={size}
-          defaultValue="Wireless Bluetooth Headphones"
-          aria-label={`商品名稱(${SIZE_NAME[size]}尺寸)`}
-          className="max-w-xs"
-        />
-      ))}
+    <div className="flex items-center gap-[var(--layout-space-tight)] max-w-sm">
+      <Input size="sm" width="hug" defaultValue="季度採購明細" placeholder="檔名" aria-label="檔名（不含副檔名）" />
+      <span className="text-body text-fg-secondary">.xlsx</span>
     </div>
   ),
 }
 
 /* @story-history: WithIcon retired per F migration 2026-05-15 — anatomy.stories.tsx auto-compile owns icon slot showcase。 */
-/* ── endAction（Inline Action 宣告式 API） ── */
+/* ── endAction（Inline Action 宣告式 API）與 endSlot ── */
+// 尋找欄的規則(筆數在框內、0/0、空白不寫筆數、先不放清除)住 input.spec.md「在內容裡尋找」。
+// 筆數不是按鈕,endAction 表達不出 → 筆數與上一筆 / 下一筆一起放進 endSlot,兩顆鈕用公開的 ItemInlineAction、不傳 size。
+const MEETING_NOTES = '第三季預算審查延到週四。行銷預算調降一成，廣告費改為按季結算。研發預算維持不變，招募計畫下季再議。'
+function FindInNotes() {
+  const [query, setQuery] = React.useState('預算')
+  const [current, setCurrent] = React.useState(0)
+  const pieces = query ? MEETING_NOTES.split(query) : [MEETING_NOTES]
+  const total = pieces.length - 1
+  const index = total > 0 ? Math.min(current, total - 1) : 0
+  const step = (delta: number) => setCurrent((index + delta + total) % total)
+  const position = total > 0 ? index + 1 : 0
+  const spoken = !query ? '' : total > 0 ? `第 ${position} 筆，共 ${total} 筆` : `找不到符合「${query}」的內容`
+  return (
+    <div className="flex flex-col gap-[var(--layout-space-tight)]">
+      <Input
+        startIcon={Search}
+        value={query}
+        onChange={(e) => { setQuery(e.target.value); setCurrent(0) }}
+        placeholder="在紀錄中尋找"
+        aria-label="在週會紀錄中尋找"
+        endSlot={
+          <>
+            {query && <span aria-hidden="true" className="shrink-0 whitespace-nowrap tabular-nums text-fg-secondary">{position}/{total}</span>}
+            <span role="status" aria-live="polite" className="sr-only">{spoken}</span>
+            <ItemInlineAction action={{ icon: ChevronUp, label: '上一筆', onClick: () => step(-1), disabled: total === 0 }} />
+            <ItemInlineAction action={{ icon: ChevronDown, label: '下一筆', onClick: () => step(1), disabled: total === 0 }} />
+          </>
+        }
+      />
+      <p className="rounded-md border border-border bg-surface px-[var(--layout-space-loose)] py-[var(--layout-space-tight)] text-body">
+        {pieces.map((piece, i) => (
+          <React.Fragment key={i}>
+            {piece}
+            {i < total && <mark className={cn('rounded-md text-inherit', i === index ? 'bg-search-match-current' : 'bg-search-match')}>{query}</mark>}
+          </React.Fragment>
+        ))}
+      </p>
+    </div>
+  )
+}
+
 export const EndAction: Story = {
   name: '尾端操作',
   render: () => {
     const [showPwd, setShowPwd] = React.useState(false)
-    const [query, setQuery] = React.useState('Bluetooth')
-    const [queryLg, setQueryLg] = React.useState('Bluetooth')
 
     return (
-      <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-sm">
-        <div>
-          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">顯示/隱藏密碼 — 宣告式 API，Field 自動決定 icon 尺寸和 hover 背景</p>
+      <ExampleStack className="max-w-sm">
+        <ExampleSection title="分享連結的密碼" description="按眼睛圖示顯示密碼，核對後再按一次隱藏。">
           <Input
             type={showPwd ? 'text' : 'password'}
-            defaultValue="my-secret-123"
-            aria-label="密碼"
+            defaultValue="Summer-Sale-2026"
+            aria-label="分享連結的密碼"
             endAction={{
               icon: showPwd ? EyeOff : Eye,
               label: showPwd ? '隱藏密碼' : '顯示密碼',
               onClick: () => setShowPwd(!showPwd),
             }}
           />
-        </div>
-        <div>
-          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">清除 — 有值時出現，清空後消失，不佔位</p>
-          <Input
-            startIcon={Search}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="搜尋商品"
-            endAction={query ? { icon: X, label: '清除搜尋', onClick: () => setQuery('') } : undefined}
-          />
-        </div>
-        <div>
-          <p className="text-caption text-fg-muted mb-[var(--layout-space-tight)]">Size lg — endAction icon 自動放大到 20px，與 startIcon 對稱</p>
-          <Input
-            size="lg"
-            startIcon={Search}
-            value={queryLg}
-            onChange={(e) => setQueryLg(e.target.value)}
-            aria-label="搜尋商品（大尺寸）"
-            endAction={queryLg ? { icon: X, label: '清除搜尋', onClick: () => setQueryLg('') } : undefined}
-          />
-        </div>
-      </div>
+        </ExampleSection>
+        <ExampleSection title="在週會紀錄中尋找" description="框裡顯示目前是第幾筆，按箭頭跳到上一筆或下一筆。找不到時顯示 0/0，兩個箭頭停用。">
+          <FindInNotes />
+        </ExampleSection>
+      </ExampleStack>
     )
   },
-}
-
-/* ── Error ── */
-// 2026-07-04 audit Dim 24/M23(d):錯誤訊息改消費 Field + FieldError primitive(對齊 Textarea / TimePicker /
-// Rating showcase idiom),不手刻 <p text-error>(重複 FieldError 內部樣式 = drift 來源)。
-export const ErrorState: Story = {
-  name: '錯誤狀態',
-  render: () => (
-    <div className="flex flex-col gap-[var(--layout-space-tight)] max-w-sm">
-      <p className="text-caption text-fg-muted">Error 以紅色邊框表示。錯誤訊息由 FieldError 提供，不在 input 內放狀態 icon</p>
-      {/* Field invalid 自動 cascade 到 Input(useResolvedFieldInvalid),不需重複傳 error;
-          standalone <Input error> 用法由 anatomy「+ error prop」section 展示 */}
-      <Field invalid>
-        <FieldLabel>Email</FieldLabel>
-        <Input defaultValue="invalid-email@" />
-        <FieldError>請輸入有效的 email 地址</FieldError>
-      </Field>
-    </div>
-  ),
 }
 
 // @story-history: BorderStates retired 2026-05-17 per audit Dim 24/25 strict re-run —

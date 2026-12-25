@@ -33,7 +33,7 @@ git push -u origin feat/<your-feature-name>
 
 **Fork user 必跑**:
 ```bash
-sed -i '' 's/@ajenchen/@<your-github-username>/g' .github/CODEOWNERS
+sed 's/@ajenchen/@<your-github-username>/g' .github/CODEOWNERS > CODEOWNERS.new && mv CODEOWNERS.new .github/CODEOWNERS
 ```
 
 加 team member 後改 per-app owner:

@@ -6,7 +6,7 @@
 //              view = edit 幾何減 chrome 與左內距(透明 bg/border,保留高度、上下內距與右側,**左側歸 0 → 值齊標籤**,
 //              C1 甲 2026-10-21);InlineEdit read↔edit 零跳由 fieldViewGeometry 外包補位。對齊 Bootstrap
 //              `.form-control-plaintext`(上下保留、左右 0)。詳 field-controls.spec.md「軸一 view mode」。
-//   readonly — input chrome + non-editable(bg-readonly + a11y ring「這是 input 但鎖了」);表單語境、值仍算數可選取
+//   readonly — input chrome + non-editable(bg-readonly,鍵盤聚焦時邊框轉主色 1px;「這是 input 但鎖了」);表單語境、值仍算數可選取
 //   disabled — input chrome + disabled state(灰底,不可互動,不送出,語意「目前不適用」);表單專屬
 //
 // `view` vs `readonly` 判別:
@@ -26,7 +26,7 @@ export type FieldMode = 'edit' | 'view' | 'readonly' | 'disabled'
 // 全部收窄,把 naked 從公開 union 拆出 — 見下方 note):
 //   default — 含 border + bg(一般 form input,= Ant outlined / MUI outlined)。公開 FieldVariant 唯一值
 //   naked   — @internal(FieldVariantInternal)。cell-as-input(host cell substrate)。edit×naked 自畫
-//             border-based state machine(rest → hover → focus-within:border-primary → error 紅框);
+//             border-based state machine(rest → hover → 「focus-within:border-primary」 → error 紅框);
 //             view×naked 用 transparent border,由 host cell 提供視覺邊框。
 //             對齊 Airtable / Notion / Excel cell editing。唯一合法消費者 = DataTable cell-registry
 //             (field-controls.spec.md「軸二 variant」明文)— consumer 直傳 `<Input variant="naked">`
@@ -74,7 +74,7 @@ export type WithFieldVariantInternal<C> = C extends (props: infer P) => infer R
 // 寬度軸(2026-07-08 user 拍板,正交於 mode / variant / size — 只改寬度,chrome 與互動不變):
 //   fill — `w-full` 填滿容器(default;form 直欄對齊 / DataTable cell 滿格)
 //   hug  — `w-fit max-w-full` 依內容收縮:value 寬 + 各 slot 元素寬 + gap + field 內 padding
-//          (detail pane inline metadata / toolbar 內 field 場景)
+//          (什麼時候用:field-controls.spec.md「寬度軸(width: fill / hug)」)
 //
 // Benchmark(M22 verified):
 //   shadcn v4 SelectTrigger 預設 `w-fit`

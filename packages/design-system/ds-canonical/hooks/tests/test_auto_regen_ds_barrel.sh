@@ -30,7 +30,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -39,7 +39,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 mkdir -p "$TMP_DIR/scripts/gates/static" "$TMP_DIR/.claude/logs"
 mkdir -p "$TMP_DIR/packages/design-system/src"
 printf 'export {}\n' > "$TMP_DIR/packages/design-system/src/index.ts"
-# per-component 產生器的輸出格式照真檔(scripts/gates/static/gen-component-indexes.mjs:168)
+# per-component 產生器的輸出格式照真檔(scripts/gates/static/gen-component-indexes.mjs:169)
 cat > "$TMP_DIR/scripts/gates/static/gen-component-indexes.mjs" <<'EOF'
 console.log("Generated/updated 0 index.ts (of 12 target dirs).");
 console.log("Skipped 12 already in sync.");
@@ -98,7 +98,7 @@ run_hook() {
   local payload
   payload=$(jq -n --arg fp "$file_path" \
     '{hook_event_name:"PostToolUse", tool_name:"Write", tool_input:{file_path:$fp, content:""}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?

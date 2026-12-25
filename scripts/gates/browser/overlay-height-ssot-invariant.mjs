@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層高度上限 「全 DS 只有一條公式 `capHeight(可用高, maxHeight)`:有 `maxHeight` 取兩者小的、沒有就是可用高 —— 使用端**只能往更矮調**,傳再大也不超出可用高」 sha:ca1d78f16557
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#浮層高度上限 「全 DS 只有一條公式 `capHeight(可用高, maxHeight)`:有 `maxHeight` 取兩者小的、沒有就是可用高 —— 使用端**只能往更矮調**,傳再大也不超出可用高」
  * @gate-contract
  *   保證: 浮層高度上限只有一份(`packages/design-system/src/tokens/elevation/elevation.spec.md`「浮層高度上限」;
  *         常數與公式住 `tokens/elevation/overlay-geometry.ts`:OVERLAY_AVAILABLE_HEIGHT / MODAL_AVAILABLE_HEIGHT / capHeight / OVERLAY_LIST_MAX_HEIGHT):
@@ -11,7 +11,7 @@
  *        或「初始值是前兩者」的本地常數(Dialog 的 heightCap)。直接寫字串、把使用端的 maxHeight 原樣塞進去,都紅。
  *     H4 掛點真的接上(OVERLAY_POLICY 每一列):Popover / HoverCard / DropdownMenu 檔裡每一個 Radix `*Primitive.Content` 與
  *        `*Primitive.SubContent` 都有 `style={{ maxHeight: … }}`(修前 DropdownMenuSubContent 完全沒有上限 —— 這條就是擋它回來);
- *        CommandList 的 ScrollArea 是 `capHeight(…)`、參數裡讀 OVERLAY_LIST_MAX_HEIGHT(半列原則的預設,使用端的 maxHeight 取代它);ProfileCard 有元素讀 OVERLAY_AVAILABLE_HEIGHT;
+ *        CommandList 的 ScrollArea 是 `capHeight(…)`(直接或經本地常數)、參數裡讀 OVERLAY_LIST_MAX_HEIGHT(半列原則的預設,使用端的 maxHeight 取代它);ProfileCard 有元素讀 OVERLAY_AVAILABLE_HEIGHT;
  *        Dialog 有一個 `capHeight(…)` 呼叫的第一個參數是 MODAL_AVAILABLE_HEIGHT(直接或經本地常數)。
  *     H5 使用端(DS 元件 / pattern / story 與 apps)不准在浮層內容元件(PopoverContent / HoverCardContent / DropdownMenuContent /
  *        DropdownMenuSubContent / DialogContent / CommandList)上用 className 的 `max-h-*` 或 `style.maxHeight` 改上限 ——
@@ -29,6 +29,7 @@
 import ts from 'typescript'
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const DS = 'packages/design-system/src'
@@ -39,7 +40,7 @@ const GEOMETRY_EXPORTS = ['OVERLAY_AVAILABLE_HEIGHT', 'MODAL_AVAILABLE_HEIGHT', 
 /**
  * 浮層元件表(唯一一份機器可讀的;elevation.spec.md「浮層高度上限」那張表的程式面)。
  * hook:'radix-content' = 檔裡每個 *Primitive.Content / *Primitive.SubContent 都要有 style.maxHeight(min = 至少幾個);
- *       'list' = 有 ScrollArea 的 style.maxHeight 是 capHeight(…) 呼叫、參數裡讀 OVERLAY_LIST_MAX_HEIGHT;'standalone' = 有元素的 style.maxHeight 讀 OVERLAY_AVAILABLE_HEIGHT;
+ *       'list' = 有 ScrollArea 的 style.maxHeight 是 capHeight(…) 呼叫(直接或經本地常數)、參數裡讀 OVERLAY_LIST_MAX_HEIGHT;'standalone' = 有元素的 style.maxHeight 讀 OVERLAY_AVAILABLE_HEIGHT;
  *       'modal' = 有 capHeight(MODAL_AVAILABLE_HEIGHT …) 呼叫。
  */
 export const OVERLAY_POLICY = [
@@ -111,6 +112,12 @@ function geometrySource(expr, imports, consts, depth = 0) {
   return null
 }
 
+/** 值寫成本地常數 → 它的初始值(追法同 geometrySource);不是本地常數 → 原樣 */
+function constValue(expr, consts, depth = 0) {
+  const e = unwrap(expr)
+  return e && depth <= 3 && ts.isIdentifier(e) && consts.has(e.text) ? constValue(consts.get(e.text), consts, depth + 1) : e
+}
+
 const tagName = (el, sf) => el.tagName.getText(sf)
 const jsxAttr = (el, name) => el.attributes.properties.find((a) => ts.isJsxAttribute(a) && a.name.getText() === name)
 /** style={{ … }} 的物件字面值(不是物件字面值回 null) */
@@ -132,7 +139,7 @@ function jsxElements(sf) {
 export function checkSource(src, rel) {
   const out = []
   if (rel.endsWith('.css')) {
-    const body = src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const body = maskComments(src, { kind: 'css' })
     body.split('\n').forEach((l, i) => { if (RADIX_AVAILABLE.test(l)) out.push({ line: i + 1, rule: 'H1', msg: `CSS 直接讀 Radix 可用高(${l.match(RADIX_AVAILABLE)[0]})—— 高度上限只從 overlay-geometry.ts 來` }) })
     return out
   }
@@ -197,7 +204,7 @@ export function checkPolicy(read) {
       for (const el of els) {
         if (tagName(el, sf) !== 'ScrollArea') continue
         const p = propNamed(styleObject(el), 'maxHeight')
-        if (p && ts.isPropertyAssignment(p) && geometrySource(p.initializer, imports, consts) === 'capHeight' && readsListDefault(p.initializer)) found++
+        if (p && ts.isPropertyAssignment(p) && geometrySource(p.initializer, imports, consts) === 'capHeight' && readsListDefault(constValue(p.initializer, consts))) found++
       }
       if (found) hooks += found
     } else if (o.hook === 'standalone') {
@@ -263,11 +270,15 @@ function selftest() {
     }, 'H2'],
     ['H2 CommandList 改回寫死 class', () => {
       const src = readRepo(CMD)
-      return checkSource(mustChange(src, src.replace('<ScrollArea className="flex-1 min-h-0" style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }}', '<ScrollArea className="flex-1 min-h-0 max-h-[18.75rem]"'), 'command.tsx CommandList 的 ScrollArea'), CMD)
+      return checkSource(mustChange(src, src.replace('<ScrollArea className="flex-1 min-h-0" style={{ maxHeight: scrollCap }}', '<ScrollArea className="flex-1 min-h-0 max-h-[18.75rem]"'), 'command.tsx CommandList 的 ScrollArea'), CMD)
     }, 'H2'],
     ['H3 DropdownMenu 改回自己拼 min()', () => {
       const src = readRepo(DD)
       return checkSource(mustChange(src, src.replace('maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight),', "maxHeight: maxHeight ? `min(100vh, ${maxHeight}px)` : '100vh',"), 'dropdown-menu.tsx Content 的 maxHeight'), DD)
+    }, 'H3'],
+    ['H3 CommandList 先存成本地常數、使用端的值不過 capHeight', () => {
+      const src = readRepo(CMD)
+      return checkSource(mustChange(src, src.replace('const scrollCap = capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])', 'const scrollCap = maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]'), 'command.tsx 的 scrollCap'), CMD)
     }, 'H3'],
     ['H3 HoverCard 把使用端的 maxHeight 原樣塞進去', () => {
       const src = readRepo(HC)
@@ -279,8 +290,9 @@ function selftest() {
     }, 'H3'],
     ['H4 DropdownMenuSubContent 拿掉上限(修前的缺口)', () => checkPolicy(real(DD, (s) => mustChange(s, s.replace(", maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}", ', ...style }}'), 'dropdown-menu.tsx SubContent 的 style'))).violations, 'H4'],
     ['H4 PopoverContent 拿掉 style.maxHeight', () => checkPolicy(real(POP, (s) => mustChange(s, s.replace('maxHeight: capHeight(coverAnchor ? OVERLAY_COVER_AVAILABLE_HEIGHT : OVERLAY_AVAILABLE_HEIGHT, maxHeight),\n', ''), 'popover.tsx 的 style.maxHeight'))).violations, 'H4'],
-    ['H4 CommandList 改讀別的值', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }}', "style={{ maxHeight: '300px' }}"), 'command.tsx 的 style'))).violations, 'H4'],
+    ['H4 CommandList 改讀別的值', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('style={{ maxHeight: scrollCap }}', "style={{ maxHeight: '300px' }}"), 'command.tsx 的 style'))).violations, 'H4'],
     ['H4 CommandList 的 capHeight 不再讀半列預設(預設上限沒了)', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])', 'capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight)'), 'command.tsx 的 capHeight 參數'))).violations, 'H4'],
+    ['H4 CommandList 先存成本地常數、值自己寫(超過可用高也照用)', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('const scrollCap = capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize])', "const scrollCap = maxHeight ?? '2000px'"), 'command.tsx 的 scrollCap'))).violations, 'H4'],
     ['H4 Dialog 不再用 capHeight(MODAL_AVAILABLE_HEIGHT …)', () => checkPolicy(real(DLG, (s) => mustChange(s, s.replace('const heightCap = capHeight(availableH, maxHeight)', 'const heightCap = maxHeight ? `min(${availableH}, ${maxHeight})` : availableH'), 'dialog.tsx 的 heightCap'))).violations, 'H4'],
     ['H5 story 在 PopoverContent 上用 className 蓋上限', () => checkSource('export const S = () => <PopoverContent className="w-80 max-h-[400px]">…</PopoverContent>', `${DS}/components/Foo/foo.stories.tsx`), 'H5'],
     ['H5 apps 在 DropdownMenuSubContent 上用 cn() 蓋上限', () => checkSource("export const S = () => <DropdownMenuSubContent className={cn('max-h-60', x)} />", 'apps/demo/src/menu.tsx'), 'H5'],
@@ -294,6 +306,7 @@ function selftest() {
     ['overlay-geometry.ts 本人', () => checkSource(readRepo(GEOMETRY_FILE), GEOMETRY_FILE)],
     ...OVERLAY_POLICY.map((o) => [`現況的 ${o.name}`, () => checkSource(readRepo(o.file), o.file)]),
     ['現況的掛點表', () => checkPolicy(readRepo).violations],
+    ['清單上限直接寫在 style 裡(不先存成本地常數)', () => checkPolicy(real(CMD, (s) => mustChange(s, s.replace('style={{ maxHeight: scrollCap }}', 'style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight ?? OVERLAY_LIST_MAX_HEIGHT.single[rowSize]) }}'), 'command.tsx 的 style'))).violations],
   ]
   let ok = true
   for (const [n, run, rule] of reds) {

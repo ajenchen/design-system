@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Storybook docs 生命週期競態閘(2026-09-10;user:「剛進 storybook 時,點進範例裡,很常會出現此時不應該出現的選單在左上角…重新整理又會變正常」)
- * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」 sha:dfb975578eb7
+ * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#邊界狀態 「觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**」
  * 根因(Storybook 8.6.18,`@storybook/core/dist/preview-api/index.js:4985-5000`;10.6.9 同一段在 `storybook/dist/preview/runtime.js` 36454-36472,形狀不變):`CsfDocsRender.renderToElement` 先 `await` DocsRenderer chunk、
  * `DocsRenderer.render` 再 `await` @mdx-js/react chunk,兩段 await 之後都不再檢查這次 render 是否已被 teardown;teardownRender 要等第一段 await
  * 之後才掛上,所以 user 在 Docs 頁載入中點進 story 時 teardown 根本沒東西可取消 → docs 在 `#storybook-docs[hidden]` 裡渲染成殭屍,
@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 /** preview iframe 的 frame 每次重取:離開渲染完整的 docs 頁時 Storybook 會整個 reload preview(StoryRender.teardown 的逃生路徑),
  *  舊 frame 的執行環境會被銷毀(6fdbd788 runner 上「Execution context was destroyed」)。 */
 const getFrame = async (page) => (await page.waitForSelector('#storybook-preview-iframe')).contentFrame()
-const evalIn = async (page, fn, arg) => { for (let i = 0; i < 20; i++) { try { return await (await getFrame(page)).evaluate(fn, arg) } catch (e) { if (!/context was destroyed|navigation|detached/i.test(String(e))) throw e; await sleep(250) } } throw new Error('preview frame 一直在導航') }
+const evalIn = async (page, fn, arg) => { for (let i = 0; i < 20; i++) { try { return await (await getFrame(page)).evaluate(fn, arg) } catch (e) { if (!/context was destroyed|navigation|detached/i.test(String(e))) throw e; await sleep(250) } } throw new Error('preview frame 一直在導航') } // 固定等待:輪詢間隔,等的是 iframe 換好執行環境
 const sel = (x) => `[id="${x}"]`
 
 /** 儀器失效:這一趟沒有量到(story 沒渲染完成 / 缺檔 / 延遲的 chunk 還沒送達),**不是產品裁決**;一律 exit 1,不准當通過也不准略過。 */
@@ -142,7 +142,7 @@ try {
       page.on('requestfinished', async (request) => { if (isDocsRendererChunk(request.url()) && (await request.response().catch(() => null))?.ok()) routed.delivered++ })
       await page.route((url) => /\.js$/.test(url.pathname), async (route) => {
         const url = route.request().url()
-        if (isDocsRendererChunk(url) && delayMs > 0) { routed.delayed++; await sleep(delayMs) }
+        if (isDocsRendererChunk(url) && delayMs > 0) { routed.delayed++; await sleep(delayMs) } // 固定等待:被驗的情境:讓檔案晚到
         if (!disableGuard) return route.continue().catch(() => {})
         // 重載會中止進行中的請求,這時 `route.fetch()` 會丟例外 —— 2026-09-12 我加的重試就是這樣把整支腳本炸掉的
         // (CI `storybook-docs-race-invariant.mjs:63` 未捕捉例外)。攔截器必須對「請求已被中止」免疫。
@@ -160,12 +160,12 @@ try {
       const ledger = server.notFound.length
       // 點元件節點 → 開 Docs
       await expandComponentNode(page)
-      await sleep(500) // 情境本身:Docs 載入**進行中**才點進 story(競態的觸發條件),不是等渲染
+      await sleep(500) // 情境本身:Docs 載入**進行中**才點進 story(競態的觸發條件),不是等渲染 —— 固定等待:被驗的情境
       await page.locator(sel(DEMO)).first().click()
       // story 先渲染完成(原本只等 #storybook-root 有子節點、而且等不到也照樣往下量 —— 沒量到會被讀成產品結果)
       await previewRendered(page, DEMO, { what: '切換後的 story', timeoutMs: 20000, ledgerStart: ledger })
       // 再等「延遲的 chunk 到達之後」的那段時間(殭屍就是在那之後長出來的):這段是給**不該發生的事**發生的機會,不是等渲染
-      await sleep(Math.max(3500, delayMs + 1500))
+      await sleep(Math.max(3500, delayMs + 1500)) // 固定等待:觀測窗:給不該發生的事發生的機會
       if (delayMs > 0 && routed.delivered === 0) {
         throw instrumentFail(`切換後的 story「${DEMO}」`, `延遲 ${delayMs}ms 的 DocsRenderer chunk 在量測當下沒有成功送達(還在路上或 404;攔到 ${routed.delayed} 次)—— 殭屍還沒有機會長出來,這一趟的「沒有殭屍」不是證據`, server, ledger)
       }

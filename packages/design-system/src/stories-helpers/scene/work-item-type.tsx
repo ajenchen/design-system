@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { BookOpen, Bug, CheckSquare, CircleCheck, CircleDashed, Clock, Zap, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bug, CheckSquare, CircleDashed, Clock, Zap, type LucideIcon } from 'lucide-react'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { CAT_SOLID, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 
 /**
@@ -7,7 +8,7 @@ import { CAT_SOLID, type CategoricalHue } from '@/design-system/tokens/categoric
  *
  * 類型方塊 = 類別色實心底 + glyph(`CAT_SOLID` token pair,字色由 token 決定),放在選單列 / 選項的 `startContent`
  * (`components/Menu/menu-item.spec.md`「startContent」:節點尺寸 = `ICON_SIZE[size]`,sm / md = 16px → `size-4`)。
- * 原本只住在 `components/Menu/menu-item.stories.tsx`(WithStartContent);Select / Combobox / DropdownMenu 的「工作項類型選擇」範例
+ * 原本只住在 `components/Menu/menu-item.stories.tsx`(現在是 RowContent);Select / Combobox / DropdownMenu 的「工作項類型選擇」範例
  * 也要用,同一個方塊第四處出現 → 抽到這裡(Rule-of-3)。
  * **方塊各 size 的邊長、圖案大小、圓角、筆畫待 C5 定案**(workspace F 組 F4-1);這裡沿用 menu-item 範例原值,不是規格。
  */
@@ -31,7 +32,7 @@ export const WORK_ITEM_TYPES: ReadonlyArray<{ value: string; label: string; hue:
 export const WORK_ITEM_STATUSES: ReadonlyArray<{ value: string; label: string; icon: LucideIcon; iconClassName?: string }> = [
   { value: 'todo', label: '待處理', icon: CircleDashed },
   { value: 'in_progress', label: '進行中', icon: Clock, iconClassName: 'text-info' },
-  { value: 'done', label: '已完成', icon: CircleCheck, iconClassName: 'text-success' },
+  { value: 'done', label: '已完成', icon: STATUS_ICON.success.icon, iconClassName: STATUS_ICON.success.color },
 ]
 
 /** 類型 → 選項前綴節點 */

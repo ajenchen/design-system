@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「tar 通報限期接受期間,上游有變動或離到期剩 7 天以內就要處理;讀不到上游算儀器失效,不算沒變動。」 value:EXPIRY_WARNING_DAYS
 /**
  * @gate-contract
  *   保證: tar 通報限期接受(TAR_ADVISORY_DISPOSITIONS 的 accepted-risk 列)期間,上游一出現可能的真修 ——
@@ -10,8 +11,8 @@
  *
  * BL-193(2026-12-03):tar 通報限期接受到 2026-12-16(user 2026-12-02「然後如果你確保這次發版下游依然可以正常安裝就照你建議」、
  * 「確保不影響下游安裝就照你建議」;2026-12-03 xm6h / 9hmx「可以正常建置不會因此被阻擋就照你建議」)。2026-12-06 user 同意延到
- * 2027-01-13(「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」;到期日只住 TAR_ADVISORY_DISPOSITIONS 各列 expiresOn,
- * 本檔與自測都由它推導,不另寫日期)。到期前要每週查上游
+ * 2027-01-13(「我同意「我建議:161 把期限延到 2027/1/13(四週)。」」),2026-12-22 user 再同意延期(「第一題照你建議」),同日再同意到 2027-04-13(歷史修補層那一列不在內);到期日只住 TAR_ADVISORY_DISPOSITIONS 各列 expiresOn,
+ * 本檔與自測都由它推導,不另寫日期。到期前要每週查上游
  *(npm 是否改用 tar 8、tar 是否出 7.x 回補);有修正就照 governance/planning/2026-12-02-tar-advisories-evidence.md 的方法逐則實跑,
  * 換掉 accepted-risk 列,並把下面的基準更新成那次查到的狀態。到期仍無修正 → setup:dependencies 的判定自動擋(accepted-risk-expired)。
  *
@@ -40,6 +41,7 @@ export const TAR_UPSTREAM_BASELINE = Object.freeze({
   npmTarRanges: Object.freeze({ latest: '^7.5.22', 'next-11': '^7.5.22' }),
   knownSevenLineFixes: Object.freeze({}),
 })
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「提前 7 天才保證到期前至少跑到一次」
 export const EXPIRY_WARNING_DAYS = 7
 const NPM_DIST_TAGS = Object.freeze(['latest', 'next-11'])
 
@@ -118,8 +120,17 @@ export function judgeTarUpstream({
   let daysLeft = null
   if (expiries.length && /^\d{4}-\d{2}-\d{2}$/u.test(today || '')) {
     daysLeft = dayNumber(expiries[0]) - dayNumber(today)
-    if (daysLeft < 0) findings.push({ kind: 'expired', detail: `accepted-risk 已在 ${expiries[0]} 到期(setup:dependencies 會以 accepted-risk-expired 擋)` })
-    else if (daysLeft <= EXPIRY_WARNING_DAYS) findings.push({ kind: 'expiring', detail: `accepted-risk 剩 ${daysLeft} 天到期(${expiries[0]})—— 到期前要有真修或重新評估` })
+    // 到期日不只一個(歷史列與本版清單各自到期):逐個日期判並指名是哪幾則,較早那個過期了也不蓋掉後面那個的提醒
+    for (const day of new Set(expiries)) {
+      const left = dayNumber(day) - dayNumber(today)
+      if (left > EXPIRY_WARNING_DAYS) continue
+      const due = acceptedForExpiry.filter((entry) => entry.expiresOn === day)
+      const next = due.some((entry) => accepted.includes(entry)) ? '到期前要有真修或重新評估' : '都是歷史修補層才有的列,現行修補層已含修正 → 拿掉這幾列,不用再延'
+      const which = due.map((entry) => ghsaOf(entry.url)).join('、')
+      findings.push(left < 0
+        ? { kind: 'expired', detail: `accepted-risk 已在 ${day} 到期(setup:dependencies 會以 accepted-risk-expired 擋):${which} —— ${next}` }
+        : { kind: 'expiring', detail: `accepted-risk 剩 ${left} 天到期(${day}):${which} —— ${next}` })
+    }
   }
 
   const verdict = instrument.length ? 'instrument-failure' : findings.length ? 'action' : 'green'
@@ -222,6 +233,12 @@ function selftest() {
   // 歷史列也算到期:本版清單到期日若晚於歷史列,最早到期取歷史列
   const laterCurrent = TAR_ADVISORY_DISPOSITIONS.map((entry) => (entry.disposition === 'accepted-risk' ? { ...entry, expiresOn: new Date((dayNumber(ph3cRow.expiresOn) + 18) * 86_400_000).toISOString().slice(0, 10) } : entry))
   assert.equal(judgeTarUpstream({ observed: upstream(), today, dispositions: laterCurrent }).summary.earliestExpiry, ph3cRow.expiresOn, '歷史列的到期日也要提醒')
+  // 兩個到期日:各自提醒、各自指名;歷史列說「拿掉」,本版清單說「重新評估」,過期的歷史列不蓋掉本版清單的提醒
+  const laterDay = laterCurrent.find((entry) => entry.disposition === 'accepted-risk').expiresOn
+  const near = (day, n) => new Date((dayNumber(day) + n) * 86_400_000).toISOString().slice(0, 10)
+  const details = (day) => judgeTarUpstream({ observed: upstream(), today: day, dispositions: laterCurrent }).findings.map((finding) => `${finding.kind}|${/拿掉這幾列/u.test(finding.detail) ? '拿掉' : '重新評估'}|${finding.detail.includes('GHSA-ph3c-p786-j4rp')}`)
+  assert.deepEqual(details(near(ph3cRow.expiresOn, -1)), ['expiring|拿掉|true'], '只有歷史列快到期 → 指名它、說拿掉')
+  assert.deepEqual(details(near(laterDay, -1)), ['expired|拿掉|true', 'expiring|重新評估|false'], '歷史列已過期、本版清單快到期 → 兩則都提醒')
   // 對照組:基準與 TAR_ADVISORY_DISPOSITIONS 對得上(限期接受的每一則都有 GHSA、到期日都在,已知的 7.x 修正都是限期接受的那幾則)
   const accepted = TAR_ADVISORY_DISPOSITIONS.filter((entry) => entry.disposition === 'accepted-risk')
   assert.ok(accepted.length > 0, '對照:至少有一則限期接受(不然這支是空跑)')

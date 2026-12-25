@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // @font-independent: Range 只取條件標籤字框的上下緣,比的是標籤與同一列控件的垂直對齊;不量寬度,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「面板標題列 → 標題列底下第一個東西 = SurfaceBody 的上內距 = **`--layout-space-tight`**(標準密度 12 / 寬鬆密度 16)」 sha:9e13ae994ddc
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「框裡四段(框頂到第一條、條件之間、最後一條到「加入巢狀篩選」、那一排到框底)都是 8,上下一樣」 sha:9e13ae994ddc
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「群組 ↔ 群組 = SurfaceBody 的塊距 `--layout-space-tight`」 sha:9e13ae994ddc
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「面板標題列 → 標題列底下第一個東西 = SurfaceBody 的上內距 = **`--layout-space-tight`**(標準密度 12 / 寬鬆密度 16)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「框裡四段(框頂到第一條、條件之間、最後一條到「加入巢狀篩選」、那一排到框底)都是 8,上下一樣」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「群組 ↔ 群組 = SurfaceBody 的塊距 `--layout-space-tight`」
  * @gate-contract
  *   保證: DataTable 篩選面板(與同一族的排序面板)的「標題列 → 第一個東西」、一串條目的韻律與巢狀群組的間距照 data-table.spec.md「L4 › 四、UI canonical」的「巢狀群組的間距」:
  *           T  巢狀面板(`mode="nested"`)標題列底 → 第一個灰底群組頂 = 面板 body 讀到的 --layout-space-tight
@@ -68,7 +68,7 @@
  *         找不到群組框(例:定位屬性加上之前的建置)/ 找不到平鋪面板 / 清除全部按不到或按了群組沒消失 / B 找不到標頭或找到別的面板 = 儀器失效。
  *   `--static=<dir>` 指定建置(對照組用;例:A70 建置 a3f7c7fd 必紅 [T][K]);指定時不跑新鮮度守衛。
  *
- * 出處:tmp wip MASTER-TODO A5「五處元件間距」之 ⑤(篩選條件群組頂部;2026-11-13 補規格句與這支閘,當時判「現況已符合、畫面不動」)、
+ * 出處:tmp work MASTER-TODO A5「五處元件間距」之 ⑤(篩選條件群組頂部;2026-11-13 補規格句與這支閘,當時判「現況已符合、畫面不動」)、
  * A70(2026-11-14:user 在 A5 成品頁的留言 ① 「我覺得原本才是比較美觀的，且當初也是有特意把第一則訊息頂改成 16,主因為第一個元素是有完整的形狀邊界的，
  * 改成16之後其上左右才會在視覺上對稱，就像表格為第一個元素時上方也是 loose ，因為通常其左右也是 loose,其他密度也是依此類推吧？關於煮內容區的第一個元素與上方的距離，
  * 你看我說的是否有理」—— 那則留言貼在 AgentPanel 那張圖;同一個原則套到這裡的灰底群組框是【AI 推導 2026-11-14】,畫面由 tight 改 loose)與
@@ -384,7 +384,8 @@ async function measureEnd(page, body) {
     while (shell && !shell.querySelector(sel)) shell = shell.parentElement
     const h = shell?.querySelector(sel) ?? null
     const nth = h ? [...document.querySelectorAll(sel)].filter((el) => K.vis(el)).indexOf(h) : -1
-    return { nth, same: nth >= 0 && K.findBody(K.findHeader(sel, null, nth)) === b }
+    const found = nth >= 0 ? K.findBody(K.findHeader(sel, null, nth)) : null
+    return { nth, same: nth >= 0 && found === b }
   }, SURFACE_HEADER)
   if (at.nth < 0) return { err: '找不到巢狀面板的標題列(SurfaceHeader)' }
   if (!at.same) return { err: `從第 ${at.nth} 個 SurfaceHeader 往下找到的那一塊不是巢狀面板的 body` }

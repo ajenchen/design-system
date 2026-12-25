@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`」 sha:1ffdd375ce9c
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「完成後才清 remote/local branch 並 `git switch main && git pull --ff-only`」
 // 2026-08-12 governed branch cleanup(anti-self-lock SSOT 配套)。
 // Squash merge 後 git 的 ancestor 判定必為 UNMERGED(失敗記憶索引明載),裸 -D 又是盲刪。
 // 本 script 的 fail-closed 判準:該分支尖端 commit == 某個「已合併 PR」的 head sha
@@ -64,5 +64,3 @@ for (const branch of branches) {
   else { console.log(`delete 失敗: ${branch}: ${del.err}`); failures += 1 }
 }
 process.exit(failures ? 1 : 0)
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-// @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)

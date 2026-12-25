@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements AGENTS.md#稽核 canonical 「git diff + direct consumer | `visual-audit --scope=changed`(default)」 sha:899ed713ee1e
+ * @implements AGENTS.md#稽核 canonical 「git diff + direct consumer | `visual-audit --scope=changed`(default)」
  * @gate-contract
  *   保證: PR 改到的每個元件,其 `scripts/data/visual-assertions.json` 場景在真瀏覽器裡渲染成功(play() 不丟例外),
  *         且掛在場景上的幾何 / 顏色斷言(equalHeight / padding4Sided / gap / color;判定住 lib/visual-audit-geometry.mjs)
@@ -25,7 +25,8 @@
  * ── Layer 分工 ──
  * Layer A(本 script,mechanical)
  *   1. 截圖每個關鍵 story(預設 1x PNG,`--retina` opt-in debug;neutral runtime evidence)
- *   2. WCAG 對比度掃描:每個 story 找可見文字 / icon 和底色對比,flag AA 不過(< 4.5:1 for text)
+ *   2. WCAG 對比度掃描:每個 story 找可見文字和底色對比(任何顏色寫法;lib/visual-audit-contrast.mjs)。印出量了幾個、沒量幾個與原因、
+ *      不足的清單;只有字色與底色都是 rgb 寫法的不足會擋(修前就會紅的那一種),其餘先列出不擋(2026-12-25 K169)
  *   3. 幾何 / 顏色 assertion(契約、讀值、判定全住 lib/visual-audit-geometry.mjs:equalHeight / padding4Sided / gap / color)
  *      **2026-09-12 修了兩件事**:
  *      (a) 選擇器找不到原本**靜默吞掉當通過** —— 那讓「選擇器打錯 / 元素改名 / story 改版後元素消失」
@@ -42,6 +43,7 @@
  *      值域封閉在 lib(不認得的 global 被 Storybook 靜默忽略、不認得的值會照寫進 `data-theme` 但沒有那套 token → 拍到淺色卻當深色 = 假覆蓋;
  *      對照組 2026-09-29:`theme:dark` 讀回 `<html data-theme="dark">` + body 近黑,`theme:hc` 讀回 `data-theme="hc"` + body 純白)。
  *   4. 產出 <absolute-git-dir>/governance-runtime/evidence/visual/visual-audit/report.json
+ *      (`--matrix` 那一趟寫 report-matrix.json:排程先跑像素比對、再跑矩陣,同名會把每個場景的像素差蓋掉;BL-320)
  *
  * Layer B(`/visual-audit` skill,AI judgement)
  *   讀 neutral runtime PNG 做「設計合理性」判斷(箭頭不壓文字 / Badge 位置合理 / typography 選對 level)——
@@ -50,7 +52,7 @@
  * ── Scope(對齊 CLAUDE.md 稽核三級 policy)──
  *   --scope=changed       (default) 讀 git diff 自動掃動到的 component + direct consumer
  *   --scope=component:NAME          單一元件全 story(e.g. component:DatePicker)
- *   --scope=all                     full DS-wide(release / token 大改 / 季度健檢)
+ *   --scope=all                     full DS-wide(user 說要發版或稽核 / token 大改 / 超過 90 天沒跑)
  *   --urls=<csv>                    跑外部 URL(產品 app route,非 Storybook)
  *   --extra-scenarios=<json>        另加幾則 Storybook story([{ id, file }],只拍圖、沒有斷言;給 user-review-page.mjs --measure
  *                                   補拍範例檔裡沒有 curated 場景的 story。走同一條 Storybook 渲染與穩定截圖路徑,不改 curated 清單與基準圖)
@@ -59,6 +61,8 @@
  *                                   寫進 report.json 的 scenarios[].review。靜態那張的對比 / 斷言 / 基準比對都在滑過之前做完,不受影響。
  *                                   JSON 的 interact 列出的場景(檔名)另拍點擊與鍵盤聚焦的狀態圖:每塊範例用鍵盤 Tab 進去一次(--focus-r<塊>)、
  *                                   每一種可點的東西各點一次(--click-r<塊>-<種>,每點一個都重開 story,點完的狀態不帶到下一個)
+ *   --update-baseline               把這次拍的圖寫成基準圖;另寫 example-blocks.json(每一張的範例框、說明字框與骨架,綁那張圖的 sha256),
+ *                                   歸因報告拿參考版與這一版的兩份證「只有說明字變」(BL-1033)。量不到只記原因,不影響拍照
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -71,12 +75,14 @@
  */
 
 import { describeDeterministicImageFailures, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, prepareStableScreenshot, StoryRenderInstrumentError, trackImageRequests, waitForImages } from '../../lib/launch-browser.mjs'
+import { changedFiles } from '../../lib/git-changed-files.mjs'
 import { installShiftedDate } from '../../lib/shifted-date.mjs'
 import { AxeBuilder } from '@axe-core/playwright'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
+import { createHash } from 'node:crypto'
 import { writeFile, readFile } from 'node:fs/promises'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
@@ -102,12 +108,14 @@ import {
   readGeometryInPage,
   storybookGlobalsQuery,
 } from '../../lib/visual-audit-geometry.mjs'
+import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
+import { EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
+import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
-import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
-import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems } from '../../lib/visual-audit-annotations.mjs'
+import { visualAuditExitCode, emptyScopeVerdict, PIXEL_DIFF_PCT_BUDGET, VISUAL_AUDIT_JUDGEMENTS } from '../../lib/visual-audit-exit-policy.mjs'
+import { formatInstrumentFailureAnnotation, formatVisualAuditAnnotations, inGitHubActions, visualAuditFailureItems, visualAuditReportFile } from '../../lib/visual-audit-annotations.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = join(__dirname, '../../..')
@@ -137,6 +145,13 @@ const URLS = ARGS_KV['--urls'] // CSV of URLs,overrides scenario mode
 const NO_A11Y = ARGS_SET.has('--no-a11y') // skip @axe-core/playwright(default runs)
 const NO_DIFF = ARGS_SET.has('--no-diff') // skip baseline pixel diff
 const UPDATE_BASELINE = ARGS_SET.has('--update-baseline') // copy new snapshots as baseline
+// --judge=stability | content:結束碼與指名行只看那一半(BL-308;分法住 lib/visual-audit-exit-policy.mjs)。
+// content 不重拍,讀同一個 job 上一步 --judge=stability 寫下的 report.json —— 判的就是那一批圖。
+const JUDGE = ARGS_KV['--judge'] ?? 'all'
+if (!Object.hasOwn(VISUAL_AUDIT_JUDGEMENTS, JUDGE) || (UPDATE_BASELINE && JUDGE !== 'all')) {
+  console.error(`[visual-audit] --judge 只收 ${Object.keys(VISUAL_AUDIT_JUDGEMENTS).join(' / ')},而且不能和 --update-baseline 一起用(收到 ${JUDGE})`)
+  process.exit(1)
+}
 // 檢視頁同機量測(user-review-page.mjs --measure 才帶;BL-329):每一張另記範例本身的框,並對頁上「滑過才出現」那幾區的每一列
 // 逐列滑過再拍一張狀態圖。值 = JSON 檔 { docChunks: ['/assets/<說明版面模組>-<hash>.js', …], interact?: ['<場景檔名>.png', …] }
 //(說明 / 範例的分法見 lib/example-roots-probe.mjs;interact = 另拍點擊與鍵盤聚焦狀態圖的場景,由 --measure 依改到的檔決定)
@@ -160,6 +175,7 @@ if (AUTO_START && STATIC_STORYBOOK) {
 // RTL 明確不支援(舊 CLI 別名 `theme-density-rtl` 2026-11-15 拿掉:repo 內 0 個呼叫者,名字還會被誤當 RTL coverage)。
 // Storybook globals 對齊 .storybook/preview.tsx 的 theme={light|dark}、density={md|lg}。
 const MATRIX = ARGS_KV['--matrix'] // 'theme-density' | undefined
+const REPORT_FILE = visualAuditReportFile(MATRIX)
 // 2026-06-11 dim 51 真落地:MATRIX_CELLS 原為 dead code(定義後 main loop 從未消費 = doc-claim ≠ code)。
 // 同時修 cell 清單造假:preview.tsx globals 真值只有 theme{light,dark} × density{md,lg} —
 // 原 hc / dir:rtl cell 注入未知 global = Storybook 靜默忽略 = 截到的其實是 light/ltr(假覆蓋)。
@@ -234,128 +250,15 @@ async function waitForStorybook(url, maxWaitMs = 120_000) {
       const res = await fetch(url + '/iframe.html')
       if (res.ok) return true
     } catch {}
-    await new Promise((r) => setTimeout(r, 1000))
+    await new Promise((r) => setTimeout(r, 1000)) // 固定等待:輪詢間隔,等的是伺服器回應
   }
   return false
 }
 
-// WCAG 2.1 相對亮度公式
-function relativeLuminance([r, g, b]) {
-  const channel = (c) => {
-    const s = c / 255
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
-  }
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-}
-function contrastRatio(rgb1, rgb2) {
-  const L1 = relativeLuminance(rgb1)
-  const L2 = relativeLuminance(rgb2)
-  const [lighter, darker] = L1 > L2 ? [L1, L2] : [L2, L1]
-  return (lighter + 0.05) / (darker + 0.05)
-}
-function parseRgb(str) {
-  const m = /rgba?\(([^)]+)\)/.exec(str)
-  if (!m) return null
-  const parts = m[1].split(',').map((s) => parseFloat(s.trim()))
-  if (parts.length < 3) return null
-  return [parts[0], parts[1], parts[2]]
-}
-
-// ── Contrast scan:在 page 內跑,抓所有可見文字 node ────────────────────────
-
-async function scanContrast(page) {
-  // Page-side:蒐集所有文字節點的 computedStyle + 父層 bg(往上爬到第一個非透明 bg)
-  // WCAG 2.1 豁免(對齊 CLAUDE.md 稽核 canonical 優先順序):
-  //   - [aria-hidden="true"] 裝飾性元素
-  //   - [data-field-mode="disabled"] / [disabled] — disabled UI 豁免
-  //   - [data-decorative] / avatar fallback initials(incidental text)
-  //   - logo / brand mark(logotype 豁免)
-  const samples = await page.evaluate(() => {
-    /** @type {{text:string,color:string,bg:string,fontSize:number,fontWeight:number,selector:string}[]} */
-    const out = []
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null)
-    while (walker.nextNode()) {
-      const node = walker.currentNode
-      const text = node.textContent?.trim()
-      if (!text || text.length === 0) continue
-      const parent = node.parentElement
-      if (!parent) continue
-
-      // ── WCAG 2.1 豁免判定(walk ancestors 查標記) ──
-      let ancestor = parent
-      let exempt = false
-      while (ancestor) {
-        // aria-hidden = 裝飾性(screen reader 略過,對比豁免)
-        if (ancestor.getAttribute('aria-hidden') === 'true') { exempt = true; break }
-        // disabled UI(WCAG 2.1 明言豁免 1.4.3)
-        if (ancestor.hasAttribute('disabled')) { exempt = true; break }
-        if (ancestor.getAttribute('data-field-mode') === 'disabled') { exempt = true; break }
-        if (ancestor.getAttribute('aria-disabled') === 'true') { exempt = true; break }
-        // 裝飾性標記(DS convention)
-        if (ancestor.hasAttribute('data-decorative')) { exempt = true; break }
-        // logotype 豁免(WCAG 2.1 明言豁免)
-        if (ancestor.getAttribute('role') === 'img' && ancestor.hasAttribute('aria-label')) { exempt = true; break }
-        ancestor = ancestor.parentElement
-      }
-      if (exempt) continue
-
-      const style = getComputedStyle(parent)
-      // find effective background(走 DOM parent 至第一個非透明)
-      let bgEl = parent
-      let bg = ''
-      while (bgEl) {
-        const bgStyle = getComputedStyle(bgEl)
-        if (bgStyle.backgroundColor && bgStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' && bgStyle.backgroundColor !== 'transparent') {
-          bg = bgStyle.backgroundColor
-          break
-        }
-        bgEl = bgEl.parentElement
-      }
-      if (!bg) bg = 'rgb(255,255,255)' // default canvas white
-      // Skip hidden
-      const rect = parent.getBoundingClientRect()
-      if (rect.width < 1 || rect.height < 1) continue
-      const selPath = (() => {
-        let s = parent.tagName.toLowerCase()
-        if (parent.id) s += '#' + parent.id
-        const cls = (parent.className || '').toString().split(' ').filter(Boolean).slice(0, 2).join('.')
-        if (cls) s += '.' + cls
-        return s
-      })()
-      out.push({
-        text: text.slice(0, 40),
-        color: style.color,
-        bg,
-        fontSize: parseFloat(style.fontSize),
-        fontWeight: parseInt(style.fontWeight, 10) || 400,
-        selector: selPath,
-      })
-    }
-    return out
-  })
-
-  const violations = []
-  for (const s of samples) {
-    const fg = parseRgb(s.color)
-    const bg = parseRgb(s.bg)
-    if (!fg || !bg) continue
-    const ratio = contrastRatio(fg, bg)
-    // WCAG AA:regular text >= 4.5;large text (>= 18px or >= 14px bold) >= 3.0
-    const large = s.fontSize >= 18 || (s.fontSize >= 14 && s.fontWeight >= 700)
-    const threshold = large ? 3.0 : 4.5
-    if (ratio < threshold) {
-      violations.push({
-        text: s.text,
-        fg: s.color,
-        bg: s.bg,
-        ratio: Math.round(ratio * 100) / 100,
-        threshold,
-        fontSize: s.fontSize,
-        selector: s.selector,
-      })
-    }
-  }
-  return { sampled: samples.length, violations }
+// ── Contrast scan:讀值與判定都住 lib/visual-audit-contrast.mjs ────────────────
+const KNOWN_CONTRAST = JSON.parse(readFileSync(join(PROJECT_ROOT, KNOWN_CONTRAST_PATH), 'utf8')).rows
+async function scanContrast(page, story) {
+  return judgeTextContrast(await page.evaluate(readTextContrastInPage, { categoryHues: CATEGORY_HUES }), { known: KNOWN_CONTRAST, story })
 }
 
 // ── Geometry assertions ──────────────────────────────────────────────────────
@@ -397,14 +300,29 @@ const reviewStateFile = (file, kind, key) => {
 }
 
 /** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
-async function readExampleRoots(page, { mark = false } = {}) {
-  const docChunks = REVIEW_STATES.docChunks.map((p) => new URL(p, storybookUrl).href)
+async function readExampleRoots(page, { mark = false, chunks = REVIEW_STATES.docChunks } = {}) {
+  const docChunks = chunks.map((p) => new URL(p, storybookUrl).href)
   try {
     return await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
   } catch (error) {
     return { roots: null, docText: 0, problem: `範例框量測丟例外:${String(error?.message ?? error).split('\n')[0]}` }
   }
 }
+
+/** 重拍基準圖用:這份建置的說明版面模組在哪幾個 chunk(建置與原始碼同一棵樹)。--storybook-url 指到別處時讀不到建置目錄 → [],量測記「分不出說明字」。 */
+let layoutChunkCache = null
+function layoutChunks() {
+  if (layoutChunkCache) return layoutChunkCache
+  const staticDirectory = AUTO_START || STATIC_STORYBOOK ? STATIC_DIR ?? join(PROJECT_ROOT, 'storybook-static') : null
+  const helpers = join(PROJECT_ROOT, 'packages/design-system/src/stories-helpers')
+  const assets = staticDirectory ? join(staticDirectory, 'assets') : null
+  layoutChunkCache = assets && existsSync(assets) && existsSync(helpers)
+    ? docLayoutChunkPaths(readdirSync(helpers, { recursive: true }).map((path) => `stories-helpers/${String(path)}`), readdirSync(assets))
+    : []
+  return layoutChunkCache
+}
+/** 重拍基準圖時每一張的量測:檔名 → { pngSha256, …EXAMPLE_ROOTS_PROBE 的回傳 }。 */
+const exampleBlocks = new Map()
 
 /** 拍一張狀態圖:等反應停、畫面健康、截圖前的確定性,再記那一刻的範例框。 */
 async function shootReviewState(page, health, label, file) {
@@ -634,8 +552,10 @@ async function auditScenario(browser, scenario, opts = {}) {
     await page.screenshot({ path: screenshotPath, fullPage: false })
     // 檢視頁同機量測:這一張的範例框(說明字以外的那幾塊),在任何滑過之前讀
     const staticRoots = REVIEW_STATES ? await readExampleRoots(page) : null
+    // 重拍基準圖時同樣記一份,綁這張圖的位元組(寫進 example-blocks.json,不進 report.json)
+    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { chunks: layoutChunks() })) })
 
-    const contrast = await scanContrast(page)
+    const contrast = await scanContrast(page, scenario.id ?? null)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
     const cellAssertions = assertionsForMatrixCell(scenario, opts.matrixCell)
     const geometry = await runGeometryAssertions(page, cellAssertions.applied)
@@ -727,7 +647,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { roots: staticRoots.roots, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {
@@ -767,50 +687,20 @@ async function auditScenario(browser, scenario, opts = {}) {
 // 本地 `main`(只有 `origin/main`)→ 指令失敗被 `|| echo ""` 吞掉 → 靜默落回「只看工作樹」→ 乾淨 checkout 算出 0 個元件 → exit 0
 // 假綠(M37「沒觀察到被當成沒發生」)。現在 base 一律明確解析並 `rev-parse --verify`,解析不到就 INSTRUMENT-FAIL 紅,不猜。
 const CHANGED_BASE = ARGS_KV['--base'] // 明確指定(CI 傳 PR base sha / push 的前一個 head)
-const ZERO_SHA = /^0{40}$/
-
-function resolveChangedBase() {
-  const refExists = (ref) => {
-    const r = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: PROJECT_ROOT, encoding: 'utf-8' })
-    return r.status === 0
-  }
-  // 明確指定的 base 打錯 = 錯,不准退回別的 ref(退回就是拿 origin/main 當「user 要比的那個」的代理);
-  // 只有全零 sha(首推 / force-push 的 event.before)視同「沒指定」走預設鏈。
-  if (CHANGED_BASE && !ZERO_SHA.test(CHANGED_BASE)) {
-    if (refExists(CHANGED_BASE)) return CHANGED_BASE
-    console.error(`[visual-audit] INSTRUMENT-FAIL:--base=${CHANGED_BASE} 不是這個 repo 裡存在的 commit;scope=changed 拒絕猜別的 base`)
-    process.exit(1)
-  }
-  const candidates = [process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null, 'origin/main', 'main'].filter(Boolean)
-  const base = candidates.find(refExists)
-  if (!base) {
-    console.error(`[visual-audit] INSTRUMENT-FAIL:scope=changed 找不到可比對的 base(試過:${candidates.join(', ')});傳 --base=<ref> 或 fetch origin/main`)
-    process.exit(1)
-  }
-  return base
-}
 
 function getChangedComponents() {
-  // 讀 git diff 找動到的 packages/design-system/src/components/<Name>/ 目錄:已提交(相對 base 的 merge-base)+ 工作樹 + 暫存
-  const base = resolveChangedBase()
-  const run = (args) => {
-    const r = spawnSync('git', args, { cwd: PROJECT_ROOT, encoding: 'utf-8' })
-    if (r.status !== 0) {
-      console.error(`[visual-audit] INSTRUMENT-FAIL:git ${args.join(' ')} 失敗:${(r.stderr || '').trim()}`)
-      process.exit(1)
-    }
-    return r.stdout.trim().split('\n').filter(Boolean)
+  // 動到的 packages/design-system/src/components/<Name>/ 目錄:哪些檔算改到、基準怎麼找,只住 lib/git-changed-files.mjs
+  let changed
+  try { changed = changedFiles({ cwd: PROJECT_ROOT, base: CHANGED_BASE }) } catch (e) {
+    console.error(`[visual-audit] INSTRUMENT-FAIL:${e.message}`)
+    process.exit(1)
   }
-  const committedFiles = run(['diff', `${base}...HEAD`, '--name-only'])
-  const workingFiles = run(['diff', '--name-only', 'HEAD'])
-  const stagedFiles = run(['diff', '--cached', '--name-only'])
-  const all = new Set([...committedFiles, ...workingFiles, ...stagedFiles])
   const components = new Set()
-  for (const f of all) {
+  for (const f of changed.files) {
     const m = /^packages\/design-system\/src\/components\/([^/]+)\//.exec(f)
     if (m) components.add(m[1])
   }
-  console.log(`[visual-audit] scope=changed base=${base}(${committedFiles.length} 個已提交檔 + ${workingFiles.length + stagedFiles.length} 個工作樹/暫存檔)`)
+  console.log(`[visual-audit] scope=changed base=${changed.base}(${changed.committed.length} 個已提交檔 + ${changed.working.length} 個工作樹/暫存檔)`)
   return components
 }
 
@@ -883,7 +773,37 @@ async function closeBrowser() {
   if (instance) await instance.close()
 }
 
+/** --judge=content:從 stability 那一步的報告判內容(幾何 / 對比)。沒有報告、或報告不是 stability 那一步寫的 → 儀器失效,紅。 */
+function judgeContentFromReport() {
+  const reportPath = join(OUT_DIR, 'report.json')
+  const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null
+  if (report?.judge !== 'stability' || !Array.isArray(report.scenarios) || report.scenarios.length === 0) {
+    throw new Error(`--judge=content 要讀同一個 job 裡 --judge=stability 寫的 report.json;${report ? `這一份的 judge 是 ${String(report.judge)}、場景 ${report.scenarios?.length ?? 0} 個` : `找不到 ${reportPath}`}`)
+  }
+  finishWithVerdict(report.scenarios, report)
+}
+
+/** 結束碼 + GitHub Actions 指名行(兩種來源同一段:剛拍完的結果,或 --judge=content 讀回的報告) */
+function finishWithVerdict(results, totals) {
+  process.exitCode = visualAuditExitCode({
+    updateBaseline: UPDATE_BASELINE,
+    judge: JUDGE,
+    contrastViolations: totals.totalContrastViolations,
+    geometryViolations: totals.totalGeometryViolations,
+    diffBudgetBreached: totals.totalDiffBudgetBreached,
+    renderErrors: totals.totalRenderErrors,
+    diffErrors: totals.totalDiffErrors,
+  })
+  if (JUDGE !== 'all') console.log(`[visual-audit] --judge=${JUDGE}:${results.length} 個場景,${VISUAL_AUDIT_JUDGEMENTS[JUDGE].join(' / ')} → 結束碼 ${process.exitCode}`)
+  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
+  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
+  if (inGitHubActions()) {
+    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, judge: JUDGE, budgetPct: PIXEL_DIFF_PCT_BUDGET }), { reportFile: REPORT_FILE })) console.log(line)
+  }
+}
+
 async function main() {
+  if (JUDGE === 'content') return judgeContentFromReport()
   await ensureOutDir()
 
   // Scope resolution 先做:scope=changed 的 base 解析錯(或沒改到任何元件)要在建 / 開 Storybook 之前就有裁決,
@@ -998,6 +918,10 @@ async function main() {
       }
     }
     console.log(`[visual-audit] Baseline updated(${copied} files copied to neutral governance baseline authority)`)
+    const blocksPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: EXAMPLE_BLOCKS_FILE })
+    await writeFile(blocksPath, JSON.stringify({ schemaVersion: 1, kind: EXAMPLE_BLOCKS_KIND, scenarios: Object.fromEntries(exampleBlocks) }))
+    const unmeasured = [...exampleBlocks.values()].filter((m) => !m.roots).length
+    console.log(`[visual-audit] 範例框與說明字框:量到 ${exampleBlocks.size - unmeasured} 張、量不到 ${unmeasured} 張 → ${blocksPath}`)
   }
 
   await stopStorybook()
@@ -1005,6 +929,7 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     transport: storybookTransport,
+    judge: JUDGE,
     totalContrastViolations,
     totalGeometryViolations,
     totalA11yViolations,
@@ -1014,11 +939,13 @@ async function main() {
     totalDeterministicImageScenarios,
     scenarios: results,
   }
-  const reportPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: 'report.json' })
+  const reportPath = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: REPORT_FILE })
   await writeFile(reportPath, JSON.stringify(report, null, 2))
 
   console.log(`\n[visual-audit] 完成`)
   console.log(`  Contrast violations: ${totalContrastViolations}`)
+  const scannedText = results.filter((r) => r.contrast)
+  if (scannedText.length) for (const line of describeTextContrast(scannedText.map((r) => ({ name: r.file ?? r.id ?? r.url, contrast: r.contrast })))) console.log(`  ${line}`)
   console.log(`  Geometry violations: ${totalGeometryViolations}`)
   if (!NO_A11Y) console.log(`  A11y violations (WCAG 2.1 AA): ${totalA11yViolations}  [advisory — 權威 a11y gate = ci.yml verify-browser-a11y(baseline-diff)]`)
   if (!NO_DIFF) {
@@ -1035,7 +962,7 @@ async function main() {
   }
   console.log(`  Render errors(story 404 / error display / 圖片載入失敗或等不到): ${totalRenderErrors}`)
   if (!NO_DIFF) console.log(`  Diff errors(baseline missing / dimension mismatch): ${totalDiffErrors}`)
-  if (totalDeterministicImageScenarios) console.log(`  ⚠ 有確定性破圖的場景(照拍、不擋;網址見上方 ⚠ 與 report.json 的 images.deterministicFailures): ${totalDeterministicImageScenarios}`)
+  if (totalDeterministicImageScenarios) console.log(`  ⚠ 有確定性破圖的場景(照拍、不擋;網址見上方 ⚠ 與 ${REPORT_FILE} 的 images.deterministicFailures): ${totalDeterministicImageScenarios}`)
   console.log(`  Report: ${reportPath}`)
   console.log(`  Screenshots: ${OUT_DIR}/*.png`)
   console.log(`\n[Layer B:invoke /visual-audit 讀 ${OUT_DIR}/ 做 AI 設計合理性判斷]`)
@@ -1052,19 +979,7 @@ async function main() {
   if (UPDATE_BASELINE) {
     console.log(`  [update-baseline] 結束碼只看 render error(${totalRenderErrors});diff 破預算 ${totalDiffBudgetBreached} / diff error ${totalDiffErrors} / contrast ${totalContrastViolations} / geometry ${totalGeometryViolations} 供參,週跑會再量`)
   }
-  process.exitCode = visualAuditExitCode({
-    updateBaseline: UPDATE_BASELINE,
-    contrastViolations: totalContrastViolations,
-    geometryViolations: totalGeometryViolations,
-    diffBudgetBreached: totalDiffBudgetBreached,
-    renderErrors: totalRenderErrors,
-    diffErrors: totalDiffErrors,
-  })
-  // 2026-12-07:GitHub Actions 下把讓結束碼變 1 的每一項印成 check-run annotation(判準不變,只是指名;
-  // 不變式「有指名行 ⇔ 結束碼 1」的判定表在 test-visual-baseline-review.mjs)。workflow 用 ci-tail-keep-annotations.mjs 保住這幾行。
-  if (inGitHubActions()) {
-    for (const line of formatVisualAuditAnnotations(visualAuditFailureItems(results, { updateBaseline: UPDATE_BASELINE, budgetPct: PIXEL_DIFF_PCT_BUDGET }))) console.log(line)
-  }
+  finishWithVerdict(results, report)
 }
 
 main().catch(async (err) => {

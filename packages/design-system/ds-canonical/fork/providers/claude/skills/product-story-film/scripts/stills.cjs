@@ -3,11 +3,11 @@
 // are the story's output size (printed as "output WxH").
 // STYLE=<name> renders the same moments in another style file (video/src/style/<name>.ts) without editing the film:
 // one run per style direction of the proposal (references/story.md, "風格").
-const { chromium } = require('playwright');
+const { launchChromium } = require('./playwright_launch.cjs'); // the one place that picks the Playwright (BL-613)
 const engineReady = require('./engine_ready.cjs');
 (async () => {
   const [out, ...ts] = process.argv.slice(2);
-  const b = await chromium.launch({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
+  const b = await launchChromium({ args: ['--disable-accelerated-2d-canvas', '--disable-gpu'] });
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
@@ -17,9 +17,6 @@ const engineReady = require('./engine_ready.cjs');
   await engineReady(p);
   const output = await p.evaluate(() => window.__output);
   if (output) console.log(`output ${output.w}x${output.h}`); // the story's frame size (golden_engine.sh checks the PNGs against it)
-  // warm fonts/images across the whole film
-  const total = await p.evaluate(() => window.__totalFrames);
-  for (let f = 0; f < 0; f += 20) await p.evaluate((n) => window.__setFrame(n), f);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(300);
   for (const s of ts) {

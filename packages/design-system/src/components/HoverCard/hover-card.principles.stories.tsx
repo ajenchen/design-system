@@ -1,6 +1,6 @@
-// @principles-rationale: Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
+// @principles-rationale: 複查 2026-12-23 — Merged WhenToUse + VsTooltipRule + NotForCriticalInfoRule
 // into a single `UsageGuidance` story (3 sections) per 2026-04-26 user mandate to
-// consolidate decision-related stories. PureBehaviorPrimitiveRule kept as separate principle.
+// consolidate decision-related stories. 「視覺由使用方決定」看設計規格 VisualVariants,不另開一則。
 // @story-trait-allow: missing-opensnapshot — 同 hover-card.stories.tsx 檔頭 rationale:
 // 原則頁多個 inline hover demo,forced defaultOpen 會多張浮層互疊;open-state 快照由
 // consumer canonical(ProfileCard / OverflowIndicator)的 OpenSnapshot 涵蓋。
@@ -39,51 +39,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <div className="max-w-prose">
-          <p>適合 HoverCard 的真實業務場景(點擊跳轉「展示」頁範例):</p>
-          <TutorialList>
-            <li>
-              <StoryLink kind="Design System/Internal/HoverCard/展示" name="人員頭像 ProfileCard">人員頭像 ProfileCard</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/HoverCard/展示" name="連結預覽卡">連結預覽卡</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/HoverCard/展示" name="溢出清單">溢出清單</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/HoverCard/展示" name="儲存庫資訊卡">Repository 資訊卡</StoryLink>
-            </li>
-            <li>
-              <StoryLink kind="Design System/Internal/HoverCard/展示" name="觸發延遲">觸發延遲</StoryLink>
-            </li>
-          </TutorialList>
-        </div>
-      </UsageSection>
-
-      <UsageSection kind="whenNot">
-        {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:觸發鈕 secondary + danger
-            (登記簿 E14 破壞性按鈕不用 primary;DS 沒有 tertiary + danger),卡片內容用 DS 的 ItemContent、不再手刻紅框;
-            按下去照反例的情境直接刪掉、跳 Toast(登記簿 A16:看得到的按鈕都要能動)—— 警告只在滑過的卡裡,沒停下來看的人就這樣刪了 */}
-        <TriggerRule
-          title="❌ 關鍵資訊不放 HoverCard"
-          note="HoverCard 要滑過停一下才出現、滑開就收,鍵盤使用者也進不了卡內;關鍵資訊(錯誤警告、必要操作說明、付款條款)只靠 HoverCard,使用者很容易錯過 —— 直接顯示在畫面上,要確認的動作用 Dialog"
-        >
-          <HoverCard>
-            <HoverCardTrigger asChild>
-              <Button variant="secondary" danger onClick={() => toast({ variant: 'success', title: '帳號已刪除' })}>刪除帳號</Button>
-            </HoverCardTrigger>
-            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}>
-              <ItemContent className="w-64" label="永久刪除警告" description="此動作會永久刪除所有資料" mode="scanning" />
-            </HoverCardContent>
-          </HoverCard>
-          <ExampleCaption warn>↑ 刪除警告只放在滑過才出現的卡裡 → 沒停下來看的人點按鈕前根本沒看到 → 改用 Dialog 確認</ExampleCaption>
-        </TriggerRule>
-
-        <TutorialRule
-          title="✅ 補充資訊 / 預覽 / 人員卡適合 HoverCard"
-          note="看到更好、看不到也不影響主流程的場景:沒停下來看預覽的人,點進連結或人員頁一樣拿得到完整資訊(HoverCard 只是快捷預覽)"
-        >
+        <TutorialRule title="先看摘要，再決定是否開啟" note="滑過連結就能讀摘要。略過預覽，仍可直接開啟手冊。">
           <HoverCard>
             <HoverCardTrigger asChild>
               <a
@@ -95,19 +51,12 @@ export const UsageGuidance: Story = {
                 使用者手冊 <ExternalLink size={12} />
               </a>
             </HoverCardTrigger>
-            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'p-[var(--layout-space-loose)]')}>
+            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>
               <ItemContent className="w-64" label="使用者手冊" description="完整操作指南與常見問題" mode="scanning" labelClassName="text-body font-medium" descriptionTone="muted" />
             </HoverCardContent>
           </HoverCard>
-          <ExampleCaption>↑ 連結預覽,hover 才看到是加分,沒看到點進去也行</ExampleCaption>
         </TutorialRule>
-      </UsageSection>
-
-      <UsageSection kind="siblings">
-        <TriggerRule
-          title="HoverCard — 內容可互動、滑鼠移到浮層上不消失"
-          note="適合放按鈕、連結、需要選取的文字。使用者 hover trigger → 浮層出現 → 滑鼠移到浮層上繼續停留並點擊按鈕 / 連結都沒問題"
-        >
+        <TriggerRule title="在原處查看名片" note="滑過姓名後，可把滑鼠移進名片傳訊息。按 Tab 也能預覽名片，按 Enter 則開啟個人頁。">
           <HoverCard>
             <HoverCardTrigger asChild>
               {/* 觸發點要能用 Tab 抵達(hover-card.spec.md A11y「Tab — 進入 trigger」「Trigger 的可聚焦性需 consumer 自補」):
@@ -121,20 +70,42 @@ export const UsageGuidance: Story = {
               {samplePersonCard(SAMPLE_PEOPLE.ada)}
             </HoverCardContent>
           </HoverCard>
-          <ExampleCaption>↑ hover @mention 彈出 ProfileCard,滑鼠可移到浮層點「傳訊息」</ExampleCaption>
         </TriggerRule>
+        <TutorialList>
+          <li>HoverCard 只管開關、定位和動畫，外框由內容決定。名片跟著主題，疊放頭像的 +N 清單固定深色，見<StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">兩種外框</StoryLink>。</li>
+        </TutorialList>
+      </UsageSection>
 
-        <TutorialRule
-          title="Tooltip — 純文字、不可互動、離開 trigger 即消失"
-          note="適合一句話的提示(icon-only 的 aria-label、字串截斷補全)。無法互動,滑鼠離開 trigger 立刻消失。"
-        />
+      <UsageSection kind="whenNot">
+        <TutorialList>
+          <li>必須知道的事直接寫在畫面上，例如今天會自動作廢。卡片裡最多再說一次。</li>
+          <li>還沒有資料的對象不掛卡片，免得打開是空的。</li>
+        </TutorialList>
+        {/* 理由換成桌機事實(F8 甲:不拿觸控當理由,登記簿 C27 / C28)。反例照稽核 M019 改寫、不拿掉:按下去就直接刪除 → primary + danger
+            (button.spec.md「danger prop — 語意意圖」,BL-890),卡片內容用 DS 的 ItemContent、不再手刻紅框;
+            按下去照反例的情境直接刪掉、跳 Toast(登記簿 A16:看得到的按鈕都要能動)—— 警告只在滑過的卡裡,沒停下來看的人就這樣刪了 */}
+        <TriggerRule
+          title="❌ 刪除警告只藏在預覽裡"
+          note="直接按下按鈕就會錯過警告。永久刪除前，用 Dialog 清楚寫出後果並請使用者確認。"
+        >
+          <HoverCard>
+            <HoverCardTrigger asChild>
+              <Button variant="primary" danger onClick={() => toast({ variant: 'success', title: '帳號已刪除' })}>刪除帳號</Button>
+            </HoverCardTrigger>
+            <HoverCardContent className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>
+              <ItemContent className="w-64" label="永久刪除警告" description="此動作會永久刪除所有資料" mode="scanning" />
+            </HoverCardContent>
+          </HoverCard>
+        </TriggerRule>
+      </UsageSection>
 
+      <UsageSection kind="siblings">
         <TutorialRule
-          title="判斷法:「使用者會想移到浮層上做事嗎?」"
-          note="需要 → HoverCard;純看一句話 → Tooltip"
+          title="看提示、預覽內容，還是操作面板？"
+          note="Tooltip 只放一句話。HoverCard 可讓滑鼠移進卡片操作。若鍵盤也必須能進入浮層，改用 Popover。"
         >
           {/* 兩組「範例在上、說明在下」並排:靠下對齊,兩則說明才在同一條線上(範例高度不同:頭像 32px、欄位標籤一行字)。
-              2026-10-20 前 items-center → 說明差 9.5px(獨立驗證 OV-13;說明在上的並排則靠上對齊,見 hover-card.stories TriggerShowcase) */}
+              2026-10-20 前 items-center → 說明差 9.5px(獨立驗證 OV-13;說明在上的並排則靠上對齊,見 overlay-story-contract-invariant.mjs 的 R3) */}
           <div className="flex items-end gap-[var(--layout-space-loose)]">
             <ExampleGroup align="start">
               <Avatar
@@ -146,7 +117,7 @@ export const UsageGuidance: Story = {
               <ExampleCaption>HoverCard(可點按鈕)</ExampleCaption>
             </ExampleGroup>
             <ExampleGroup align="start">
-              {/* 純文字提示用 DS 的 Tooltip(FieldLabel 的 info ⓘ,同 tooltip.principles「Tooltip vs HoverCard」);
+              {/* 純文字提示用 DS 的 Tooltip(FieldLabel 的 info ⓘ,同 tooltip.principles「使用指引」);
                   2026-10-20 前是瀏覽器原生 title 屬性 —— 不是 DS 元件,鍵盤也到不了(獨立驗證 OV-07) */}
               <FieldLabel info="這個設定會影響所有專案的預設值">預設時區</FieldLabel>
               <ExampleCaption>Tooltip(純文字提示)</ExampleCaption>
@@ -154,32 +125,6 @@ export const UsageGuidance: Story = {
           </div>
         </TutorialRule>
       </UsageSection>
-    </TutorialPage>
-  ),
-}
-
-export const PureBehaviorPrimitiveRule: Story = {
-  name: '純行為元件——視覺由使用方決定',
-  render: () => (
-    <TutorialPage>
-      <TutorialRule
-        title="HoverCard 只擁有觸發、定位與開關行為"
-        note="背景、邊框、陰影、圓角與內距必須由真正的內容 owner 決定：ProfileCard 是明色人員資訊卡，OverflowIndicator 可是緊湊清單。若 HoverCard 自帶一套 chrome，兩個 consumer 都必須 override，結果反而會產生漂移。"
-      >
-        <ExampleCaption>完整的亮色／深色渲染對照請看 <StoryLink kind="Design System/Internal/HoverCard/設計規格" name="使用方的兩種常見視覺">設計規格「使用方的兩種常見視覺」</StoryLink>；這裡保留的是 ownership 判斷。</ExampleCaption>
-      </TutorialRule>
-
-      <TutorialRule
-        title="人員 Avatar 由 Avatar / ProfileCard 組合擁有視覺"
-        note={<>人員場景使用 Avatar 的 <code>hoverCard</code> prop 連接互動，content 依 ProfileCard 規格撰寫；consumer 不重複手組 HoverCardTrigger，也不讓底層 primitive 擁有人員卡片樣式。</>}
-      >
-        {/* @layout-space-magic-ok: 頭像 ↔ 姓名 12px 是範例原值(與已發布版同值,F-S8),規格沒寫(放行章 (d)) */}
-        <div className="flex items-center gap-3">
-          <Avatar src={SAMPLE_PEOPLE.ada.avatarSrc} alt={SAMPLE_PEOPLE.ada.name} size={40} hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)} />
-          <span className="text-body">Ada Chen</span>
-        </div>
-        <ExampleCaption>Avatar 負責 trigger 整合，ProfileCard 負責內容與 chrome，HoverCard 只負責行為。</ExampleCaption>
-      </TutorialRule>
     </TutorialPage>
   ),
 }

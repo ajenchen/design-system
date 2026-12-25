@@ -70,7 +70,7 @@
    │  --divider       分隔線（neutral-4，比 border 更淡）                │
    │  --ring          focus 輪廓（= primary）                           │
    │  選中狀態的邊框或文字 → 直接使用 var(--primary)                    │
-   │  (2026-07-06 拍板:持續選中站 base、hover 階專屬瞬時態——            │
+   │  (2026-07-06 AI 推導:持續選中站 base、hover 階專屬瞬時態——         │
    │   Ant / Atlassian / Material 三家「瞬時弱、持續強」實錘)            │
    │  選中之上的互動 = 同色相升降階(完整三階,2026-07-07 補):          │
    │    hover → var(--primary-hover)、按壓 → var(--primary-active)      │
@@ -174,9 +174,9 @@
 
   /* `color-scheme` 告訴瀏覽器「這塊區域是亮版還暗版」,決定**它自己畫的東西**的配色:
      原生捲軸、表單控制項的預設外觀、以及沒被覆蓋時的畫布底色。
-     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 在 Chromium 上把 `scrollbar-color`
-     重設回 `auto`,理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸),
-     所以 Chrome 完全不看我們的 `--scrollbar-*` token,只看這個屬性。
+     這不是裝飾 —— DataTable 走的是**原生捲軸**(`data-table.css` 把 `scrollbar-color`
+     設回 `auto`,理由見該檔:裸 `::-webkit-scrollbar` 會把 overlay 捲軸強制變成佔版面的捲軸),
+     所以瀏覽器完全不看我們的 `--scrollbar-*` token,只看這個屬性。
      少了它,`color-scheme` 的計算值是 `normal` → dark mode 下瀏覽器照樣畫**亮色捲軸**
      (2026-09-12 user 截圖:dark 表格右側一條亮色捲軸)。
      宣告在 `:root, [data-theme]` 而不是只在 `:root`,巢狀 theme 邊界才會一起翻。 */
@@ -188,8 +188,8 @@
   --surface:              var(--color-white);
   --surface-raised:       var(--color-white);
   /* --surface-strong:強 emphasis 中性 surface(2026-05-07 v15.15 建立;原標的「拍板 final」同行與 git 歷史都查無 user 原話 → 改標 AI 推導,meta-patterns M36(a),2026-12-11)。
-     用途只有一個:PeoplePicker 頭像移除鈕的底(components/PeoplePicker/person-display.tsx#AvatarDismissOverlay;color.spec.md「現有配對一覽」同列)。上面的 × 用 --on-emphasis-dark(color.spec.md「實心底字色原則」,中性 step-6 實心底同樣適用;2026-12-11 由白改深,BL-248)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted,都不用這顆。
-     2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮、上面是深色 ×(2026-12-11 前是白色),明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
+     DS 元件目前沒有在用:原本唯一的消費者 PeoplePicker 頭像移除鈕 2026-12-23 改成跟 +N 同一組灰(--surface-raised 上疊 --secondary,color.spec.md「現有配對一覽」--secondary 列)。值不變:產品有在用(改值會讓產品的底色一起變)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted。
+     2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮,明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
      hover 兩 mode 都走 neutral-7-opaque(step-7 在 dark mode 自動 lighter 公式 →
      對稱「engaged」感:light hover 變深 / dark hover 變亮)。
      **用 -opaque variant**(對齊 `--surface-raised` 既有 opaque convention):surface 是
@@ -212,7 +212,7 @@
      本 DS 採「2-bucket」(白 + 深)而非 per-hue(12 個 token = 過度設計;深底白字已是最大對比,
      per-hue 救不了暗色邊緣):
        --on-emphasis       = 白字,用於白字對比「不低於綠色」的飽和色底
-       --on-emphasis-dark  = 深字(= black-a85),用於白字對比「低於綠色」的亮色底(目前 categorical yellow/amber/lime 與 --warning,及中性 --surface-strong 上的 PeoplePicker 頭像移除 ×)
+       --on-emphasis-dark  = 深字(= black-a85),用於白字對比「低於綠色」的亮色底(目前 categorical yellow/amber/lime 與 --warning)
      命名:配對白↔深;不用「inverse」(已保留給 --inverse-* 反相 surface 命名空間),不用 mode 字眼
      (token 名一律不編碼 light/dark mode,mode 靠 redefinition)。
      分桶判準 = 實心底字色原則(2026-11-26 user 決定,取代 2026-06-04 的「白字 ≥ 3:1 + green 例外」):
@@ -351,12 +351,19 @@
   --status-online:        var(--color-green-6);    /* 在線(對齊 success 色相) */
   --status-busy:          var(--color-deep-orange-6); /* 忙碌(對齊 error 色相,強烈可見) */
   --status-away:          var(--color-yellow-6);   /* 離開(對齊 warning 色相) */
-  --status-offline:       var(--color-neutral-6-opaque);  /* 離線(neutral,弱化;2026-05-15 user 拍板 → opaque tier 對齊 --border-opaque / --surface-strong alpha-immune idiom,避免 status dot 疊在非白 bg cell 時 alpha compositing 致視覺漂移)*/
+  --status-offline:       var(--color-neutral-6-opaque);  /* 離線(neutral,弱化;2026-05-15 起【AI 推導:原標「user 拍板」,查無 user 原話】→ opaque tier 對齊 --border-opaque / --surface-strong alpha-immune idiom,避免 status dot 疊在非白 bg cell 時 alpha compositing 致視覺漂移)*/
 
   /* Border / Divider */
   --border:               var(--color-neutral-5);  /* 元件標準邊框 */
   --border-hover:         var(--color-neutral-6);  /* input、checkbox、radio hover 邊框 */
-  --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. disabled 灰底 / nested surface) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
+  --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. nested surface;停用灰底用下面那顆) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
+  --border-on-disabled:   var(--color-neutral-5-opaque);  /* 停用灰底上的框。用在哪、為什麼兩個主題的值不同 → components/FieldControlGroup/field-control-group.spec.md「停用的那一格」 */
+  /* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條線時,被蓋住的那格要裁掉多寬。淺色的 --surface 不透明,上面那格蓋得住 → 不裁
+     (initial = 沒有值,讀它的 mask 整條失效;styles/base.css `seam-yield-*`);深色的 --surface 與 --border 都半透明,兩格各畫一條會疊亮 → 裁一個欄位框寬。 */
+  --seam-yield:           initial;
+  /* 自己會捲又用 --surface 的框(`bg-scroller-surface`)怎麼畫底:淺色不透明 → 一般底色(瀏覽器判得對滑塊的黑白,直角的框開始捲動也不用等網頁程式);
+     深色半透明 → 底圖。為什麼 → components/ScrollArea/scroll-area.spec.md「邊界案例」。 */
+  --surface-scroller:     var(--surface);
   --divider:              var(--color-neutral-4);  /* 分隔線，比 border 更淡 */
   --ring:                 var(--primary);           /* focus ring */
 
@@ -426,7 +433,7 @@
   --secondary-hover:      var(--color-neutral-4);
   --secondary-active:     var(--color-neutral-5);
 
-  /* Scrollbar — Lane / chrome / thumb(2026-05-09 抽 SSOT,DataTable fake + ScrollArea 共享)
+  /* Scrollbar — Lane / chrome / thumb(2026-05-09 抽 SSOT;消費者是 ScrollArea。DataTable 是原生捲軸,顏色由 color-scheme 決定,2026-12-23 起 Firefox 也是,--scrollbar-track 現在沒有元件讀)
      Track 用 --muted(靜態 lane,非 disabled 元件 bg);Thumb 用 --border(中性低對比 chrome)。
      對齊 shadcn ScrollArea(thumb=bg-border)/ MUI X DataGrid scrollbar slot / AG Grid grid theme tokens。
      避免直接借 --bg-disabled(color.spec.md「Disabled 狀態」語意 drift;原本寫的行號指標已移到別段,改指段名,r1b OTH-02 同族)— bg-disabled 是互動元件 disabled bg,跟 scrollbar lane 不同。
@@ -482,6 +489,9 @@
   /* Surface */
   --canvas:               var(--color-neutral-1-opaque);
   --surface:              var(--white-a08);
+  --seam-yield:           var(--field-border-width);  /* 為什麼只有深色有值:見 ② 的同名說明 */
+  --surface-scroller:     linear-gradient(var(--surface), var(--surface));  /* 為什麼跟淺色不同寫法:見 ② 的同名說明 */
+  --border-on-disabled:   var(--color-neutral-5);  /* 為什麼跟淺色不同值:見 ② 的同名說明 */
   --surface-raised:       var(--color-neutral-3-opaque);
   /* --surface-strong:dark mode 跟 light 同 step —— 靜止 neutral-6-opaque、滑過 neutral-7-opaque(深色 #737373 → #A6A6A6 變亮;2026-12-04 更正:原寫「同 step(neutral-7-opaque)」把滑過那階寫成靜止) */
   --surface-strong:       var(--color-neutral-6-opaque);
@@ -704,4 +714,18 @@
 }
 @utility bg-interaction-selected-active {
   background-image: linear-gradient(var(--neutral-selected-active), var(--neutral-selected-active));
+}
+
+/* ── 自己會捲的元素(原生捲軸)的底:`bg-scroller-surface` = 顏色跟 `bg-surface` 一樣,半透明的顏色畫成底圖、background-color 留透明 ──
+   為什麼:自動隱藏的捲軸(macOS 預設)要黑要白,瀏覽器看會捲的那個元素自己的 background-color,而且不管透明度;
+   規則住 components/ScrollArea/scroll-area.spec.md「邊界案例」。
+   `surface` 淺色不透明、深色半透明,兩個主題畫法不同(--surface-scroller):第三行只有它生得出來,其他顏色沒有對應的名字,Tailwind 會拿掉那一行。
+   tailwind-merge 把它當底色:產品寫在後面的 `bg-*` 會整個取代它,不會留一層底圖蓋在上面(scripts/tests/test-line-anchor-utilities.mjs (6))。帶條件的(`hover:bg-*`)取代不了,Textarea 那時改用一般底色(textarea.tsx)。 */
+@theme inline {
+  --scroller-surface: var(--surface-scroller);
+}
+@utility bg-scroller-* {
+  background-color: transparent;
+  background-image: linear-gradient(--value(--color-*), --value(--color-*));
+  background: --value(--scroller-*);
 }

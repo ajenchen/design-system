@@ -1,0 +1,9 @@
+# textarea.spec.md 搬出的原文(2026-12-23 規格整理)
+
+> 紀錄,不是規則。這裡是從 `packages/design-system/src/components/Textarea/textarea.spec.md` 逐字搬出來的經過、量測、使用者原話與當時的寫法;現行規則只看規格。每一件的第一行寫規則留在規格的哪一段。
+
+## `height="fill"` 改寫前的整段(2026-12-01、2026-12-20)
+
+規則留在 `textarea.spec.md`「Rows / 高度控制」。
+
+- **`height="fill"`(撐滿;2026-12-01 BL-154 甲)**:放在 flex 直欄裡時,框長到撐滿那一欄剩下的高度。典型:`height="fill"` 對話框(預設)的主體寫 `className="flex flex-col"`(欄位間距照表單 `gap-[var(--layout-space-loose)]`),名單 / 貼上文字的大框寫 `<Textarea height="fill">` —— 框從標籤下方長到底部按鈕列上緣、留主體底部內距(`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md` 規則 4);開了計數時框撐到計數那一行上緣。視窗變矮時框縮到 `rows` 行(框最矮 = rows 行 + 上下內距 + 上下框,同 `autoSize` 上限的公式)就不再縮,再矮由主體捲(`packages/design-system/src/components/Dialog/dialog.spec.md`「高度軸」:body 擁有捲動照舊);框裡字多了在框內捲(同「極長文字」)。撐滿時**沒有右下角拖拉手把**(`resize-none`:撐滿了再拖沒有意義)、`autoSize` 不作用。包在 Field 裡時控件經公開的 `useFieldFillHeight` 宣告撐滿(產品自己做的控件同一份,2026-12-20 BL-775),Field 的根與控件那一層一起長高(`packages/design-system/src/components/Field/field.spec.md`「FieldContext」表;水平排時右欄撐高、標籤仍靠上),根帶撐滿欄位的記號 —— 它是主體最後一個東西時,框(含計數 / 錯誤那一行)到主體底給 `loose`(16 / 24),不給收尾的 48(`packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md` 總原則 ④;0.1.0-beta.168 起,修前 48);Field 包在 FieldGroup 裡時 FieldGroup 也跟著長高。單獨用(不在 Field 裡)時框自己在所在的 flex 直欄裡長高。**只限多行輸入框**(單行的 Input、下拉不撐高);純顯示(`mode="view"`)照內容高,表格格(naked)不作用;預設(不寫)不變。名字照 `packages/design-system/ds-canonical/references/props-naming.md`「尺寸參數」(user 2026-11-11「尺寸:甲」= 選項原文「…高度同理」)。出處:user 2026-12-01 回第二份決策頁「…然後決策頁其他的部分照你建議」,這一題的建議是甲「Textarea 加 `height="fill"`」(選項與建議是 AI 擬的;研究出處登記在待辦 BL-154:查過的七家世界級都沒有這個參數、高度一律是行數或跟著字長高,DS 加它是因為 DS 的欄位結構(控件包在 Field 的控件那一層裡)讓使用端自己撐不滿 —— DS 自己的缺口【AI 推導】)。範例:`textarea.stories.tsx`「撐滿對話框的高度」(批次匯入成員)。閘:`scripts/gates/browser/textarea-fill-height-invariant.mjs`(框底 = 主體可視底 − 底部內距、開計數 / FieldGroup / 水平排、視窗變矮縮到 rows 行後主體可捲、沒有拖拉手把;`--selftest` 七種破法)。

@@ -10,7 +10,7 @@
 // 讀法 = TypeScript 型別檢查器(不是正規表示式):鍵與值的型別取自原始碼本身 —— 預設字是函式時,型別就是它的參數簽名;
 // 預設字物件由別檔展開進來(`...DATA_TABLE_SORT_DEFAULT_LABELS`)時跟著宣告走過去。
 //
-// 認得的寫法(lib/i18n/README.md「元件內部怎麼接」;其他寫法 = 讀不到鍵 → 閘紅,不默默略過):
+// 認得的寫法(lib/i18n/README.md「全部可換的鍵」的「元件內部只有兩種寫法」;其他寫法 = 讀不到鍵 → 閘紅,不默默略過):
 //   1. t('<componentKey>', '<鍵>', <DS 預設>)             —— 鍵是字面字串;預設是字串或函式
 //   2. resolveI18nLabels(t, '<componentKey>', <預設字物件>, <labels prop>[, { keyPrefix: '<前綴>' }])
 //   3. useI18nLabels('<componentKey>', <預設字物件>, <labels prop>[, { keyPrefix: '<前綴>' }])
@@ -147,13 +147,21 @@ function valueTypeText(checker, type, where) {
 const lit = (node) => (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : null)
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** 取屬性:`X.y` 或 `X['y-z']`(字串字面值的鍵;BL-749)→ 屬性名;不是這兩種 → null */
+const accessKey = (node) => (ts.isPropertyAccessExpression(node) ? node.name.text : ts.isElementAccessExpression(node) ? lit(node.argumentExpression) : null)
+/** 識別字或取屬性:預設字可以跟到宣告的寫法 */
+const isRef = (node) => ts.isIdentifier(node) || accessKey(node) !== null
+/** 取屬性節點拿符號用的那一個子節點 */
+const symbolNode = (node) => (ts.isPropertyAccessExpression(node) ? node.name : ts.isElementAccessExpression(node) ? node.argumentExpression : node)
+
 /** 走到宣告的初始值(別名 → 原宣告;變數 → initializer;物件屬性 → initializer;`as` / `satisfies` 包著的剝掉)。 */
 function initializerOf(checker, node) {
-  // `X.y`:先從物件那一側的初始值按屬性名找(常數標成介面型別時,屬性的符號會指到介面宣告、不是物件字面值)
-  if (ts.isPropertyAccessExpression(node)) {
+  // `X.y` / `X['y']`:先從物件那一側的初始值按屬性名找(常數標成介面型別時,屬性的符號會指到介面宣告、不是物件字面值)
+  const key = accessKey(node)
+  if (key !== null) {
     const obj = initializerOf(checker, node.expression)
     if (obj && ts.isObjectLiteralExpression(obj)) {
-      const prop = obj.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === node.name.text)
+      const prop = obj.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === key)
       if (prop) {
         let init = prop.initializer
         while (init && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init) || ts.isParenthesizedExpression(init))) init = init.expression
@@ -161,7 +169,7 @@ function initializerOf(checker, node) {
       }
     }
   }
-  let sym = checker.getSymbolAtLocation(ts.isPropertyAccessExpression(node) ? node.name : node)
+  let sym = checker.getSymbolAtLocation(symbolNode(node))
   if (!sym) return null
   if (sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym)
   const decl = sym.valueDeclaration ?? sym.declarations?.[0]
@@ -179,7 +187,7 @@ function markDefaultsObject(checker, expr, mark, seen = new Set()) {
   while (node && (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node))) node = node.expression
   if (!node || seen.has(node)) return
   seen.add(node)
-  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+  if (isRef(node)) {
     const init = initializerOf(checker, node)
     if (init) markDefaultsObject(checker, init, mark, seen)
     return
@@ -188,7 +196,7 @@ function markDefaultsObject(checker, expr, mark, seen = new Set()) {
   if (ts.isObjectLiteralExpression(node)) {
     for (const p of node.properties) {
       if (ts.isSpreadAssignment(p)) markDefaultsObject(checker, p.expression, mark, seen)
-      else if (ts.isPropertyAssignment(p) && (ts.isIdentifier(p.initializer) || ts.isPropertyAccessExpression(p.initializer))) markDefaultsObject(checker, p.initializer, mark, seen)
+      else if (ts.isPropertyAssignment(p) && isRef(p.initializer)) markDefaultsObject(checker, p.initializer, mark, seen)
     }
   }
 }
@@ -198,7 +206,7 @@ function markDefaultValue(checker, expr, mark) {
   mark(expr)
   let node = expr
   while (node && (ts.isAsExpression(node) || ts.isParenthesizedExpression(node))) node = node.expression
-  if (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node)) {
+  if (isRef(node)) {
     const init = initializerOf(checker, node)
     if (init) mark(init)
   }
@@ -208,7 +216,7 @@ function markDefaultValue(checker, expr, mark) {
 function defaultTextOf(checker, node) {
   let n = node
   while (n && (ts.isAsExpression(n) || ts.isParenthesizedExpression(n))) n = n.expression
-  if (ts.isIdentifier(n) || ts.isPropertyAccessExpression(n)) { const init = initializerOf(checker, n); if (init) return defaultTextOf(checker, init) }
+  if (isRef(n)) { const init = initializerOf(checker, n); if (init) return defaultTextOf(checker, init) }
   return n.getText()
 }
 
@@ -347,6 +355,27 @@ export function collectCatalog(program, { dsRoot = DS_ROOT } = {}) {
     if (!prev) byKey.set(id, e)
   }
   return { entries, errors, defaultRanges, checker }
+}
+
+/**
+ * 預設字範圍裡,模板字串直接插進句子的數字(型別是 number 的 `${n}`,沒經 `formatCount`)→ 四位數起不會有千分位逗號(BL-875)。
+ * 回傳 [{ file, line, text }]。
+ */
+export function bareNumbersInDefaults(program, defaultRanges, { dsRoot = DS_ROOT, files, checker = program.getTypeChecker() } = {}) {
+  const out = []
+  const isNumber = (node) => { const t = checker.getNonNullableType(checker.getTypeAtLocation(node)); return (t.isUnion() ? t.types : [t]).every((x) => (x.flags & ts.TypeFlags.NumberLike) !== 0) }
+  for (const sf of files ?? shippedFiles(program, dsRoot)) {
+    const ranges = defaultRanges.get(resolve(sf.fileName))
+    if (!ranges) continue
+    const visit = (node) => {
+      if (ts.isTemplateSpan(node) && ranges.some(([a, b]) => node.getStart(sf) >= a && node.getEnd() <= b) && isNumber(node.expression)) {
+        out.push({ file: rel(dsRoot, sf.fileName), line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, text: `\${${node.expression.getText(sf)}}` })
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(sf)
+  }
+  return out
 }
 
 /** 依 componentKey → 鍵 排好的字表(每個鍵一筆:型別 + 讀它的位置) */

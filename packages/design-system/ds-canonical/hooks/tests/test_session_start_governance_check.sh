@@ -54,7 +54,7 @@ handoff_phrase_in() { # $1 = 開場輸出的 JSON 或純文字;回 0 = 含交辦
 }
 
 setup_proj() {
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   # 2026-05-08 fix:test isolation — empty memory dir 強制 hook 走 PROJECT_DIR scope,
   # committed repo memory is the only SSOT; isolate it inside the fixture.
@@ -81,7 +81,7 @@ setup_proj() {
 teardown_proj() { rm -rf "$TMP_PROJ"; }
 
 run_hook() {
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
     GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \
@@ -185,6 +185,8 @@ teardown_proj
 setup_proj
 fixture_commit "squash 合回:同一則訊息有多行 Phase0-After,以最後一行為準
 
+* prune(knowledge-prune D2-04): fixture
+
 Phase0-After: 5/40/100
 Phase0-After: 5/1,027/100"
 fake_hooks 28
@@ -194,6 +196,8 @@ teardown_proj
 
 setup_proj
 fixture_commit "squash 合回:最後一行比前面小
+
+* prune(knowledge-prune D2-05): fixture
 
 Phase0-After: 5/40/100
 Phase0-After: 5/27/100"
@@ -209,7 +213,7 @@ expect_hook_soft "Test 6d 完整歷史裡沒有任何 prune commit → soft 不�
 teardown_proj
 
 setup_proj
-fixture_commit "prune(knowledge-prune D2-02)
+fixture_commit "prune(knowledge-prune D2-02): fixture
 
 Phase0-After: 5/27/100"
 fixture_commit "淺層邊界(之後把這個 commit 標成 shallow,上面那個 prune commit 就看不到)"
@@ -220,7 +224,7 @@ expect_hook_soft "Test 6e shallow clone 看不到基準 → 印「量不到」(�
 teardown_proj
 
 setup_proj
-fixture_commit "prune(knowledge-prune D2-03)
+fixture_commit "prune(knowledge-prune D2-03): fixture
 
 Phase0-After: 5/待量/100"
 fake_hooks 27
@@ -402,7 +406,10 @@ prune_commit_days_ago() {
   local ts=$(( $(date +%s) - $1 * 86400 - 60 ))
   ( cd "$TMP_PROJ" && GIT_AUTHOR_DATE="$ts +0000" GIT_COMMITTER_DATE="$ts +0000" \
       git -c commit.gpgsign=false -c user.name=test -c user.email=t@t.com \
-      commit --allow-empty -q -m "prune(knowledge-prune fixture): days-ago prune" )
+      commit --allow-empty -q -m "${2:-prune(knowledge-prune fixture): days-ago prune
+
+Prune-Items: D1-01
+Phase0-After: 5/0/100}" )
 }
 setup_proj
 prune_commit_days_ago 181
@@ -412,13 +419,51 @@ teardown_proj
 setup_proj
 prune_commit_days_ago 100
 run_hook
+SILENT_14="$EXIT|$STDOUT_TEXT"
+teardown_proj
+# 真的跑過是 181 天前;之後只是提到 prune、或一般 commit 照抄 trailer → 時鐘不得歸零(改前兩種都會)
+setup_proj
+prune_commit_days_ago 181
+prune_commit_days_ago 9 "docs: 調整 /knowledge-prune 的說明;prune: 這個字也出現了"
+prune_commit_days_ago 8 "docs(stories): 補依據
+
+Prune-Items: D1-2
+Phase0-After: 5/0/100"
+run_hook
 if [ "$OVER_EXIT_14" = "0" ] && echo "$OVER_OUT_14" | grep -q "BLOCKER" \
   && echo "$OVER_OUT_14" | grep -qF "Last /knowledge-prune was 181 days ago(HARD THRESHOLD 180 breached)" \
-  && [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; then
-  echo "  PASS  Test 14 prune 181d BLOCKER / 100d silent"; PASS=$((PASS+1))
+  && [ "$SILENT_14" = "0|" ] \
+  && echo "$STDOUT_TEXT" | grep -qF "Last /knowledge-prune was 181 days ago"; then
+  echo "  PASS  Test 14 prune 181d BLOCKER / 100d silent / 只提到 prune 的 commit 不歸零"; PASS=$((PASS+1))
 else
-  echo "  FAIL  Test 14 (181d: '${OVER_OUT_14:0:200}'; 100d: '${STDOUT_TEXT:0:200}')"
+  echo "  FAIL  Test 14 (181d: '${OVER_OUT_14:0:200}'; 100d: '${SILENT_14:0:200}'; 只提到: '${STDOUT_TEXT:0:200}')"
   FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 14"
+fi
+teardown_proj
+
+# Test 14b(2026-12-22):全盤輪的 `Prune-Scope: full` 才算「上次」。
+#   全盤 181 天前 + 局部輪 9 天前 → 照樣 BLOCKER(改前被局部輪歸零);全盤 100 天前 + 局部輪 9 天前 → 安靜。
+echo "Test 14b: 局部輪不把 180 天的時鐘歸零"
+FULL_14B="prune(knowledge-prune): 全盤輪收尾
+
+Prune-Items: D1-01
+Prune-Scope: full
+Phase0-After: 5/0/100"
+setup_proj
+prune_commit_days_ago 181 "$FULL_14B"
+prune_commit_days_ago 9
+run_hook
+OVER_14B="$STDOUT_TEXT"
+teardown_proj
+setup_proj
+prune_commit_days_ago 100 "$FULL_14B"
+prune_commit_days_ago 9
+run_hook
+if echo "$OVER_14B" | grep -qF "Last /knowledge-prune was 181 days ago" && [ "$EXIT|$STDOUT_TEXT" = "0|" ]; then
+  echo "  PASS  Test 14b 局部輪不歸零 / 全盤 100 天前安靜"; PASS=$((PASS+1))
+else
+  echo "  FAIL  Test 14b (181d: '${OVER_14B:0:200}'; 100d: '${STDOUT_TEXT:0:200}')"
+  FAIL=$((FAIL+1)); FAILED="${FAILED}\n  - Test 14b"
 fi
 teardown_proj
 
@@ -480,7 +525,7 @@ teardown_proj
 #   (j) prune commit 在,第四格不是數字 → 「量不到」,點名第四格讀不出
 #   (k) release squash 合回:一個 commit、樹裡 MAX−1 條(整版收尾),訊息裡 prune 那段記 MAX−2 → 響,點名基準 MAX−2
 #       (0.1.0-beta.161 規格核對必修 1:改前讀那個 commit 的樹 = MAX−1,同版 prune 之後才加的條目被吃進基準 → 靜默)
-#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響「建議排程」(沒有基準 = 不放行)
+#   (l) 本規則之前的三格 prune commit(沒有第四格)、現在 MAX−1 條 → 照舊響、要跑 prune(沒有基準 = 不放行)
 echo "Test 16: Check 8 counts MEMORY.md index entries against contract maxIndexEntries"
 REPO_ROOT_16="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 MAX_16=$(jq -r '.maxIndexEntries' "$REPO_ROOT_16/governance/memory/contract.json")
@@ -555,7 +600,7 @@ Phase0-After: 5/0/100/$((MAX_16 - 2))
   case "$I_16" in *BLOCKER*) CHECK_16="${CHECK_16} i" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"shallow clone"*) ;; *) CHECK_16="${CHECK_16} i" ;; esac
   case "$J_16" in *BLOCKER*) CHECK_16="${CHECK_16} j" ;; "0|"*"Memory index entries $((MAX_16 - 1))"*"增量基準量不到"*"第四格讀不出"*) ;; *) CHECK_16="${CHECK_16} j" ;; esac
   case "$K_16" in *BLOCKER*) CHECK_16="${CHECK_16} k" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap)> 上次 prune 記下的 $((MAX_16 - 2)) 條"*) ;; *) CHECK_16="${CHECK_16} k" ;; esac
-  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap). /knowledge-prune 建議排程"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
+  case "$L_16" in *BLOCKER*|*"上次 prune"*) CHECK_16="${CHECK_16} l" ;; "0|"*"Memory index entries $((MAX_16 - 1))(soft $((MAX_16 - 2)) trigger,${MAX_16} = hard cap):沒有上次的條數可比,當成變多. /knowledge-prune 評估要收掉哪幾條"*) ;; *) CHECK_16="${CHECK_16} l" ;; esac
   if [ -z "$CHECK_16" ]; then
     echo "  PASS  Test 16 index entries vs contract cap (a)–(l)"; PASS=$((PASS+1))
   else
@@ -593,7 +638,7 @@ test17_round() {
   local db="$1" pin="${GIT_CONFIG_COUNT:-0}" had_count="${GIT_CONFIG_COUNT+1}" saved_count="${GIT_CONFIG_COUNT-}"
   local fx="" base="" ahead="" a b c d e f
   export "GIT_CONFIG_KEY_${pin}=init.defaultBranch" "GIT_CONFIG_VALUE_${pin}=${db}" "GIT_CONFIG_COUNT=$((pin + 1))"
-  REMOTE_17=$(mktemp -d)
+  REMOTE_17=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${REMOTE_17:-}" ] && [ -d "$REMOTE_17" ] || { echo "❌ mktemp -d failed(REMOTE_17;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   git init -q --bare "$REMOTE_17/origin.git" || fx="${fx} init-bare"
   git -C "$REMOTE_17/origin.git" symbolic-ref HEAD refs/heads/main || fx="${fx} origin-HEAD"
@@ -704,7 +749,7 @@ fi
 echo "Test 18: cloud session pins Node from scripts/.node-version"
 REPO_ROOT_18="$(cd "$SCRIPT_DIR/../../../../.." && pwd)"
 CHECK_18=""
-FX18=$(mktemp -d)
+FX18=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${FX18:-}" ] && [ -d "$FX18" ] || { echo "❌ mktemp -d failed(FX18;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 setup_proj
 mkdir -p "$TMP_PROJ/scripts"
@@ -719,7 +764,7 @@ LINE_18="export PATH=\"$FX18/good/node-v$V18/bin:\$PATH\""
 : > "$FX18/env-a"; : > "$FX18/env-c"; : > "$FX18/env-d"; : > "$FX18/env-e"
 run_hook_18() { # <session env file> [VAR=VALUE ...]
   local env_file="$1"; shift
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   env -u GOVERNANCE_CLOUD_SESSION "$@" \
     GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
@@ -820,7 +865,7 @@ git -C "$TMP_PROJ" ls-files -z -- .claude/skills | xargs -0 git -C "$TMP_PROJ" u
 [ "$(git -C "$TMP_PROJ" ls-files -v -- .claude/skills | grep -c '^S ')" = 4 ] || CHECK_20="${CHECK_20} fixture(S≠4)"
 run_hook
 case "$EXIT|$STDOUT_TEXT" in "0|"*"略過寫入"*) CHECK_20="${CHECK_20} a" ;; "0|"*) ;; *) CHECK_20="${CHECK_20} a(exit=$EXIT)" ;; esac
-PARK_20=$(mktemp -d)
+PARK_20=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${PARK_20:-}" ] && [ -d "$PARK_20" ] || { echo "❌ mktemp -d failed(PARK_20;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mv "$TMP_PROJ/.claude/skills/story-film" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-dir)"
 mv "$TMP_PROJ/.claude/skills/triage/notes.md" "$PARK_20/" || CHECK_20="${CHECK_20} fixture(mv-file)"
@@ -892,16 +937,15 @@ fi
 
 # Test 22(2026-12-14,BL-497 兩面對照):開場輸出只給協調者 session。
 #   子代理(輸入帶 agent_id)→ 三條通道都不輸出;壓縮後重跑(source = compact)→ 只留 BLOCKERS。
-#   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、peer CLI 不在 = env-smoke 進 PRUNE_TRIGGERS),只差 hook 輸入。
+#   同一個專案狀態(AGENTS.md 801 行 = BLOCKER、hook 數比上次整理多 = 進 PRUNE_TRIGGERS),只差 hook 輸入。
 run_hook_input() {  # $1 = hook 輸入 JSON
-  STDOUT=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$1" | GOVERNANCE_PROJECT_DIR="$TMP_PROJ" \
     GOVERNANCE_RUNTIME_ROOT="$GOVERNANCE_TEST_STATE" \
     GOVERNANCE_STATE_DIR="$GOVERNANCE_TEST_STATE" \
     GOVERNANCE_CANONICAL_HOOK_ROOT=".governance-hooks" \
     GOVERNANCE_TELEMETRY_OPT_IN=0 \
-    GOVERNANCE_PEER_CLI=definitely-missing-peer-cli GOVERNANCE_PEER_LOCAL_EXECUTABLE=/nonexistent/peer \
     bash "$HOOK" > "$STDOUT" 2>&1
   EXIT=$?
   set -e
@@ -909,20 +953,26 @@ run_hook_input() {  # $1 = hook 輸入 JSON
 }
 CHECK_22=""
 setup_proj
+fixture_commit "prune(knowledge-prune D9-01): fixture
+
+Prune-Items: D9-01
+Phase0-After: 5/2/100"
+fake_hooks 3
 yes '.' | head -801 > "$TMP_PROJ/AGENTS.md"
 run_hook_input '{"hook_event_name":"SessionStart","source":"startup"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} startup-no-blocker"
-printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' || CHECK_22="${CHECK_22} startup-no-prune-trigger"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'Hook count 3 > 上次 prune 收尾時的 2' || CHECK_22="${CHECK_22} startup-no-prune-trigger"
 run_hook_input '{"hook_event_name":"SessionStart","source":"startup","agent_id":"a1b2c3d4"}'
 { [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} subagent-not-silent"
 run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'total 801 lines' || CHECK_22="${CHECK_22} compact-dropped-blocker"
-printf '%s' "$STDOUT_TEXT" | grep -qF 'definitely-missing-peer-cli' && CHECK_22="${CHECK_22} compact-repeated-prune-trigger"
+printf '%s' "$STDOUT_TEXT" | grep -qF 'Hook count 3 > 上次 prune 收尾時的 2' && CHECK_22="${CHECK_22} compact-repeated-prune-trigger"
 printf '\n' > "$TMP_PROJ/AGENTS.md"
 run_hook_input '{"hook_event_name":"SessionStart","source":"compact"}'
 { [ "$EXIT" = "0" ] && [ -z "$STDOUT_TEXT" ]; } || CHECK_22="${CHECK_22} compact-without-blocker-not-silent"
 run_hook_input '{"hook_event_name":"SessionStart","source":"resume"}'
 printf '%s' "$STDOUT_TEXT" | grep -qF 'AUTO-RUN /knowledge-prune' || CHECK_22="${CHECK_22} resume-lost-prune-directive"
+printf '%s' "$STDOUT_TEXT" | grep -qF '只有寫到 /knowledge-prune 的那幾行' || CHECK_22="${CHECK_22} resume-prune-directive-unscoped"
 teardown_proj
 echo "Test 22: SessionStart output only for the coordinator(subagent silent / compact keeps only BLOCKERS)"
 if [ -z "$CHECK_22" ]; then

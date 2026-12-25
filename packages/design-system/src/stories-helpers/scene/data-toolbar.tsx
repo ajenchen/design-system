@@ -21,6 +21,11 @@ import { cn } from '@/lib/utils'
  *   MUI Data Grid 的快速篩選沒有任何寬度 token(https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/quickFilter/QuickFilter.tsx)。
  * - 操作群 `shrink-0`,永不被壓縮;整列 `min-w-0`;搜尋框 ↔ 操作群間距 = `--layout-space-loose`(並列元素主間距,`layoutSpace.spec.md`;
  *   user 2026-09-16 裁示至少要隔一個 loose),操作群內部鈕距維持 `gap-2`(action-bar.spec.md 分隔線段)。
+ * - 操作群 3 顆以上(數法照 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」:此刻走得到的控件)時,
+ *   示範把操作群包成 `<Toolbar aria-label=…>`(`patterns/action-bar/toolbar.tsx`,action-bar.spec.md 七「預設接口」;2026-12-20 BL-633,
+ *   DataTable WithBulkActions / Roadmap):整條一個 Tab 停點、← → / Home / End 在裡面走,末端「⋯」用 `ToolbarOverflowMenu`。
+ *   搜尋框留在 Toolbar 外面(操作群才能整條一站),仍是本零件的左格;操作群外層 `data-toolbar-actions` 不變(上面幾何與機械閘照舊)。
+ *   不到 3 顆的示範(AppShell 主側欄、AgentPanel、Tabs 原則頁)照舊直接放按鈕 —— 包了也只是 `role="group"`、每顆一站。
  * - 空間連下限都放不下時(操作鈕很多的列在約 400px 以下)本零件**不**收合搜尋框 —— 世界級的「收成放大鏡、點了展開」是另一個互動,
  *   尚未採用(user 2026-09-16 說目前先做到縮到下限就好);操作鈕的收合規則見 action-bar.spec.md 七。
  *
@@ -29,7 +34,7 @@ import { cn } from '@/lib/utils'
 export interface DataToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 左側搜尋欄位(`<Input size="sm" startIcon={Search} …/>`);業務層 search,與 filter / sort 同區(action-bar.spec.md「Search 的角色判斷」) */
   search: React.ReactNode
-  /** 右側操作群(Button / Popover 觸發鈕),排序依 action-bar.spec.md */
+  /** 右側操作群(Button / Popover 觸發鈕,3 顆以上包成 `<Toolbar>`,見上方),排序依 action-bar.spec.md */
   children?: React.ReactNode
 }
 

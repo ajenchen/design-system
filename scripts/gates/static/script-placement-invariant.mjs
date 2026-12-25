@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scripts/ 子資料夾分類的 CI 閘(BL-315 ①,0.1.0-beta.162)。
-// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Information architecture(BL-315,authority profile) 「住戶符合子資料夾 charter 由」 sha:85e9c08cc10a
+// @implements packages/design-system/ds-canonical/references/repository-hygiene.md#Information architecture(BL-315,authority profile) 「住戶符合子資料夾 charter 由」
 //
 // @gate-contract
 //   保證: scripts/ 底下本分類管的每支檔(第一層的檔 + gates / tests / tools / generators / data 底下的檔)都住在
@@ -11,7 +11,6 @@
 //       已接線的閘放 tools、瀏覽器閘放 static、同名檔,各自必紅並指名;全放對必綠
 //   綠: 全部住對 → exit 0,印管了幾支、各子資料夾幾支;只讀 git 清單、workflow、package.json、build graph 與各檔內容,不看時間與網路
 //
-// @implements-reviewed 2026-12-16: 「Information architecture」在分類檔、本閘、script-placement.mjs 與 DS 自家資料夾那幾行加「DS repo 專用」與使用端做法(0.1.0-beta.167 S1 規格核對 M3,出貨文件標 DS repo 專用);子資料夾分類的規則本身沒改,本檔判定不用改
 // 用法:node scripts/gates/static/script-placement-invariant.mjs [--root <repo 根目錄> | --root=<repo 根目錄>]
 
 import { resolve } from 'node:path'

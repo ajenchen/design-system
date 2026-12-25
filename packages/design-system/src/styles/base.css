@@ -34,6 +34,30 @@
     border-color: var(--color-neutral-5);
   }
 
+  /* 捲動鎖的「被拿掉的捲軸寬」平常就是 0px(2026-12-16,BL-481;量測與理由住 `components/Dialog/dialog.spec.md`「效能」)。
+     Dialog / Sheet / FileViewer / 選單等 Radix 浮層鎖捲動時,react-remove-scroll-bar 會寫
+     `body[data-scroll-locked] { --removed-body-scroll-bar-size: <捲軸寬>px }`。這是會繼承的變數:原本沒宣告,鎖上那一刻從「沒有」變「0px」,
+     整頁每個元素都要重算一次樣式,解鎖再一次(背景 2000 列約 50ms / 次)。這裡先把平常值宣告成 0px,
+     捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變,就只重算 body 自己。
+     畫面不變:DS 內沒有人讀這個變數;那個套件註明它可能沒定義、讀的人要自己給預設值(react-remove-scroll-bar `constants.js`),
+     沒鎖時讀到的從「自己給的預設值」變成 0px,預設值給 0 的(捲軸寬唯一說得通的預設)改前改後都是 0。
+     捲軸佔寬(Windows 傳統捲軸)時鎖上寫的是 17px,跟改前一樣會整頁重算 —— 要省那一次得拿掉變數,讀它補捲軸寬的固定定位元素會跳,不做。
+     閘:`scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs`(一般 modal 鎖上時 body 與根元素的值相同;--selftest 拿掉這條必紅)。 */
+  :root {
+    --removed-body-scroll-bar-size: 0px;
+  }
+
+  /* modal 開著時擋外部指標的是遮罩本身,不是整頁(2026-12-16,BL-481;規則 `tokens/elevation/elevation.spec.md`「疊放順序」
+     「畫在遮罩上面的就能操作」,實作與世界級出處 `lib/overlay-modal-mask.ts`)。Radix modal 開著時把 body 設成 `pointer-events: none`
+     (行內、沒有 important;DS 傳參數關不掉),這個屬性會繼承:畫在遮罩上面的 Toast 與使用端疊在遮罩上的元素跟著點不到、滑過不暫停倒數,
+     開、關還各讓整頁每個元素重算一次樣式。DS 的 modal 遮罩(Dialog / Sheet / FileViewer,帶 `data-modal-mask`)蓋滿視窗、自己吃指標,
+     直接掛在 body 底下時把 body 固定成 auto:遮罩底下的照舊點不到、沒有 hover,畫在遮罩上面的照常可操作。
+     遮罩傳到別的容器(`portalContainer` 舞台)時不套 —— 遮罩只蓋舞台,舞台外照舊整頁點不到。不支援 `:has()` 的瀏覽器退回 Radix 原本的整頁點不到。
+     閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(--selftest 拿掉遮罩標記必紅)。 */
+  body:has(> [data-modal-mask]) {
+    pointer-events: auto !important;
+  }
+
   /* 整頁預設字級 = text-body(字級 token 與行高跟 typography.css 的 `@utility text-body` 同一份)。
      唯一住處就是這條規則;規格 `tokens/typography/typography.spec.md`「整頁預設字級」。
      沒自己設字級的文字(浮層內文、範例裡沒帶 class 的段落)都從這裡繼承 —— 浮層經 Portal 掛在 body 底下,
@@ -56,10 +80,14 @@
      元件端**不需要也不應該**再寫一次(抄一遍 = H1c 那類贅碼);
      要改成往內畫的才加 `focus-ring-inset`(見下方 @utility)。
      `:not([data-pointer-focus])`(2026-11-05,3f G-16):按著修飾鍵點下去也是滑鼠點,不畫框 —— Chromium 把單獨的 Shift
-     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在兩種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件,
-     以及唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉)。
-     其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。 */
-  :focus-visible:not([data-pointer-focus]) {
+     算成鍵盤操作,點過的按鈕再按 Shift 就出框;`lib/pointer-focus-guard.ts` 只在四種地方掛這個屬性:DS 自己定義了「修飾鍵+點擊」的控件;
+     唯讀欄位裡滑鼠給的焦點(2026-11-11,唯讀滑鼠點不畫;那裡的指示是欄位邊框,這條外描邊本來就被壓掉);
+     滑鼠這一下點擊還沒結束時由程式給焦點的控件(Tabs 分頁、Slider 把手、DatePicker.Range 起訖兩顆、DropdownMenu 觸發鈕、DataTable 捲動停點);點欄位標籤時由程式給焦點的控件(Field/field.tsx)。
+     其餘元素永遠不帶它,行為與瀏覽器完全相同。用 focus-ring-inset 的元素寫 `focus-visible:not-data-pointer-focus:focus-ring-inset`。
+     第二行:驗證錯誤的欄位用鍵盤打開自己的浮層,焦點搬進浮層後照畫同一圈(field.spec.md「Error × focus 疊加 canonical」;
+     記號由 `lib/composite-field-focus.ts` 掛)。 */
+  :focus-visible:not([data-pointer-focus]),
+  [aria-invalid="true"][data-field-open][data-field-keyboard-open] {
     outline: 2px solid var(--ring);
     outline-offset: var(--stack-gap); /* 2px;「疊在一起的兩樣東西」之間的縫,全 DS 同一個 token(tokens/uiSize/uiSize.css) */
   }
@@ -81,6 +109,13 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* 浮層的定位外殼自己一層合成圖層(規則與理由:`tokens/elevation/elevation.spec.md`「浮層開著時底下照常捲動」)。
+ * floating-ui 只在 devicePixelRatio >= 1.5 時替外殼寫 `will-change: transform`;1 倍螢幕沒有,有圓角的浮層開著時底下的捲動區可能捲不動。
+ * 外殼本來就有 transform,定位基準與疊放都不變。 */
+[data-radix-popper-content-wrapper] {
+  will-change: transform;
 }
 
 /* `disabled:` 變體也認「可聚焦的停用」(2026-10-01;規則 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。
@@ -137,7 +172,7 @@
  *
  * 用法兩種,因為 DS 有兩種「目前在哪裡」:
  *   - **真 DOM 焦點** → `focus-visible:focus-ring-inset`
- *   - **虛擬游標**(焦點停在容器、指示畫在某一列,如 TreeView)→ 直接用 `focus-ring-inset`,
+ *   - **虛擬游標**(焦點停在容器、指示畫在某一列,如選單項目)→ 直接用 `focus-ring-inset`,
  *     由元件自己的 state 決定何時掛上;那種列拿不到 `:focus-visible`,加變體反而永不生效
  *     (TimePicker 的死用法就是這樣來的)。
  */
@@ -146,7 +181,22 @@
   outline-offset: -2px;
 }
 
-/* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點)。
+/* 往內畫、但元素的邊框正在說別的事(驗證錯誤的欄位:紅框 = 這格有錯):同一個 focus-ring-inset 掛在邊框裡面的圖層上,邊框留著。
+   直接掛在元素本身會把 1px 邊框蓋掉。SSOT:focus-canonical.md「框怎麼畫」的「框圖層」列。 */
+@utility focus-ring-inset-in-border {
+  position: relative;
+  outline: none;
+  &::before {
+    @apply focus-ring-inset;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}
+
+/* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
  *
  * SSOT:`ds-canonical/references/focus-canonical.md`「問題二」→「填色元素上的內描邊」(2026-09-23 user 拍板)。
  *   往內 2px 的藍線畫在藍底上同色、看不見;白線又不能貼在最外圈 —— 那只是把藍圓削小一圈,選中狀態
@@ -184,6 +234,52 @@
   margin-inline-end: 0 !important;
 }
 
+/* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條 1px 的線:被蓋住的那一格把自己那一欄整欄裁掉(框與底一起)。
+ * `seam-yield-left` 讓左欄、`seam-yield-right` 讓右欄,可以同時掛。
+ * `--seam-yield`(tokens/color/semantic.css)只有深色有值;淺色沒有值 → 這條 mask 整條失效(= none),畫面跟沒寫一樣。
+ * 第一層 = 要挖掉的左右兩欄(整格一張漸層、硬切;`round` 讓那張漸層剛好鋪滿對齊像素後的格子 —— 位置或寬有小數時也是整欄,`no-repeat` 會糊掉半欄);
+ * 第二層是全部(no-clip:焦點框、陰影這些畫在格子外的不裁),exclude 相減。不用 clip-path:它的邊不對齊像素,有小數時那一欄只裁掉一部分
+ * (2026-12-22 實量:起點 .4px 時接縫 106,應為 85)。 */
+@utility seam-yield-left {
+  --seam-l: var(--seam-yield);
+  mask:
+    linear-gradient(to right, black var(--seam-l, calc(var(--seam-yield) * 0)), transparent 0 calc(100% - var(--seam-r, calc(var(--seam-yield) * 0))), black 0) 0 0 / 100% 100% round exclude,
+    linear-gradient(black 0 0) no-clip;
+}
+@utility seam-yield-right {
+  --seam-r: var(--seam-yield);
+  mask:
+    linear-gradient(to right, black var(--seam-l, calc(var(--seam-yield) * 0)), transparent 0 calc(100% - var(--seam-r, calc(var(--seam-yield) * 0))), black 0) 0 0 / 100% 100% round exclude,
+    linear-gradient(black 0 0) no-clip;
+}
+
+/* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
+ *
+ * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
+ *   只在列尾跟前綴那條線、不在第一行的列:大前綴(`data-prefix-align="block"`)+ 有說明,或列尾裡有 > 24px 的東西 + 有說明 ——
+ *   那種列行尾對自己那一行、列尾對兩行字中間,不同高,不同時看得到。小前綴 / 沒有說明的列列尾就在第一行、和行尾同一條線,兩者並存(同表第一列),不藏。
+ *   「列尾出現了沒」不在這裡重寫一份出現條件:`ItemSuffix hoverReveal` 量自己真的寬,> 0 時在自己身上標 `data-row-end-shown`
+ *  (`item-anatomy.tsx` observeRowEndShown),宿主另加的出現條件一起跟著。
+ *   藏起 = 上面「收起」那一態(寬 0 + 透明 + 裁掉),再把行尾補的距離(元素 style 的 padding-inline-start)與那一行的 gap-2 抵掉
+ *   → 名字 / 說明用滿那一行。高度不變(line-slot 的一行高留著),列高不跳。不用 display:none / visibility:hidden:
+ *   列聚焦時正是讀屏念這一列的時候,時間、未讀數要念得到。兩態之間不做過渡(同上)。
+ * 掛在 `ItemContent` 的兩個行尾上(LINE_END_BOX);閘 scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 的成組切換表面(對照組 --control-swap)。 */
+@utility line-end-swap {
+  :is(
+      [data-prefix-align="block"] ~ [data-item-desc]:has(~ [data-row-end-shown]),
+      [data-item-desc]:has(~ [data-row-end-shown][data-row-end-tall])
+    )
+    > *
+    > & {
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    padding-inline-start: 0 !important;
+    /* 抵掉那一行的 gap-2(ItemContent 的「flex min-w-0 gap-2」);寫成 -2 * spacing,不跟下面格內鈕往回挪那一筆同一個字串(hover-reveal-no-reserve 閘的 parity 讀那一筆) */
+    margin-inline-start: calc(-2 * var(--spacing));
+  }
+}
+
 /* 格內滑過才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`)出現時的樣子:浮在字上,被蓋住的字淡出(2026-12-06,BL-251)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」
@@ -216,7 +312,7 @@
 
 /* 格內滑過才出現的鈕**前面那一格內容**(鈕出現時被蓋住的那一塊)—— 掛在 ItemSuffix 前一個元素上(LinkInput 檢視外殼已掛)。
  * 鈕出現時:第一行從鈕的左緣往左淡出 16px(= Tabs 溢出的淡出寬,`patterns/horizontal-overflow` FADE_WIDTH),鈕底下整段透明;
- * 第二行以後不淡出(鈕對第一行)。用遮罩、不疊漸層底色(tabs.spec.md「Mask 不用 gradient overlay」:底色會跟列的滑過 / 選中底色打架)。
+ * 第二行以後不淡出(鈕對第一行)。用遮罩、不疊漸層底色(horizontal-overflow.spec.md「`scroll` 與 `menu` 共用的做法」:底色會跟列的滑過 / 選中底色打架)。
  * 遮罩會裁掉盒子外面的東西:出現時往外多長 `--stack-gap + 2px`(焦點框在元素外 2px 起、寬 2px,styles/base.css 全域 `:focus-visible`)再用負外距抵回 ——
  * 內容框位置不變、焦點框不被裁(鈕底下那一段除外:那裡本來就被鈕蓋住)。
  * `mask-clip: no-clip`:Chromium 把滑鼠命中也裁在遮罩的盒子裡(預設 border-box),連結的延伸區(`data-link-stretch` 的 ::before,蓋滿整格)
@@ -251,6 +347,38 @@
     mask-repeat: no-repeat;
     mask-clip: no-clip;
   }
+}
+
+/* 「第一行中線」的兩份底層寫法(0.1.0-beta.168,BL-599)——「比錨線高的東西置中在那一行、上下等量溢出、不撐高那一列」只寫在這兩條。
+ *
+ * SSOT:`patterns/element-anatomy/element-anatomy.spec.md`「第一行中線」(原則、兩個例外、兩層寫法各住哪裡)。
+ * 錨線 = 要對齊的那一行有多高:預設一行字 `1lh`(取元素自己的字級與行高);家族要別的錨線才帶值(表格第一行 `--table-first-line`、浮層標題列
+ * `--surface-chrome-slot-h`)。底層只開設計上真的存在的量 —— 格子只有錨線高、溢出只有子層高與錨線高;撐滿寬(Steps 連接線 `flex-1`)、
+ * 不縮(`shrink-0`)、間距(`gap-2`)這類版面小事由呼叫處自己加,不變成這裡的設定。
+ * 各家族的具名預設(清單前綴 / 列尾 = ItemPrefix / ItemSuffix、表格第一行 FIRST_LINE_SLOT、浮層標題列 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT、
+ * 表格 Tag 區 nakedCellTagAreaInset*、DescriptionList Tag 值 VALUE_TAG_LINE / 直接放的頭像 VALUE_AVATAR_LINE)住在各自的元件檔,只組合這兩條。
+ * tailwind-merge 的登記在 `lib/utils.ts`(不登記時 `cn('my-2', 'line-bleed-…')` 兩個都留)。
+ *
+ * line-slot —— 一行高格子:高 = 錨線,裡面的東西置中;比錨線高的(24 的頭像 / 鈕)上下等量溢出、不把那一行撐高。
+ *   `line-slot` = 錨線一行字;`line-slot-[<高>]` = 指定錨線。能包一層格子時優先用它(子層換成多排也不影響)。
+ *   單一屬性的 class 排在它後面(Tailwind 先排多屬性的自訂 utility),呼叫處要覆寫高 / 對齊直接加 `h-*` / `items-*` 即可。
+ * line-bleed —— 往外溢出一半:上下外距各 (錨線 − 子層高) ÷ 2,子層佔位剛好一條錨線。沒有格子可包(後代選擇器、換行的 Tag 列、
+ *   要自動高度的操作區)才用它。`line-bleed-[<子層高>]` = 錨線一行字;`line-bleed-[<子層高>]/[<錨線>]` = 指定錨線。
+ *   已經在 line-slot 格子裡的東西不要再加(格子已經讓它溢出,外距是多餘的)。
+ * 同一條規則的內距版(錨線比子層高、結果為正的那一側)是 Field 的 `fieldTagInsetY`,跟 `fieldTagInsetX` 成對,不併進這裡。 */
+@utility line-slot {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+@utility line-slot-* {
+  display: flex;
+  align-items: center;
+  height: --value([*]);
+}
+@utility line-bleed-* {
+  margin-block: calc((1lh - --value([*])) / 2);
+  margin-block: calc((--modifier([*]) - --value([*])) / 2);
 }
 
 /* (2026-09-10 撤回 `focus-ring-outer`:當天上午為了補回「唯讀欄位零焦點指示」而加的具名外描邊,

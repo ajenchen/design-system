@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/Button/button.spec.md#loading 「**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到」 sha:3e93dde325c3
- * @implements packages/design-system/src/tokens/typography/typography.spec.md#設計原則 「**以上三階是元件與產品範例的全部字重**;`font-semibold`(600)只用在文件外框的標題」 sha:3d841e12dfe5
- * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「consumer 透過 `<Steps aria-label="註冊流程進度">` 提供(透傳到 `<ol>`),命名此流程」 sha:a33488b637b1
+ * @implements packages/design-system/src/components/Button/button.spec.md#loading 「**可聚焦的停用**:`aria-disabled` + `data-disabled-focusable`、擋掉 click 與表單隱含送出、焦點留著、Tab 走得到」
+ * @implements packages/design-system/src/tokens/typography/typography.spec.md#設計原則 「**以上三階是元件、產品範例與說明頁的全部字重**;`font-semibold`(600)不用」
+ * @implements packages/design-system/src/components/Steps/steps.spec.md#A11y 預設 「consumer 透過 `<Steps aria-label="註冊流程進度">` 提供(透傳到 `<ol>`),命名此流程」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#Static Subtle Background — `bg-muted` vs `bg-secondary` 使用原則(SSOT) 「閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅」
  * @gate-contract
  *   保證: owner 文件寫的事和程式是同一件事(2026-10-21 r1b others 家族六類「文件與程式分家」,每類一條):
  *     C1 color.spec.md「Static Subtle Background」表的 bg-muted / bg-secondary 兩格是消費者登記簿 —— 以 `檔案#頂層宣告` 登記(不收行號),
  *        登記的宣告存在且真的用了該列 token(或用了同格另一個已登記的宣告),DS 原始碼(story 除外)每個用到該 token 的頂層宣告都有登記;
  *     C2 lib/README.md「當前居民」:lib/ 每個模組一列,標的「公開 / @internal / 未出口」與 root barrel(index.ts,產生器輸出)一致;
  *     C3 講 Button `loading` 的句子不說它「自動 disabled」、也不在同一句把它跟「原生 disabled」放一起而不說明不是(button.spec.md「loading」= 可聚焦的停用,焦點留著);
- *     C4 元件 / pattern / token / lib / hooks 原始碼只用 typography.spec.md 宣告的三階字重;typography.spec.md 寫到第四階的句子必須是「文件外框」那一句;
+ *     C4 元件 / pattern / token / lib / hooks 原始碼、每一支 story 與說明頁共用小工具(stories-helpers)只用 typography.spec.md 宣告的三階字重;typography.spec.md 寫到第四階的句子必須是「不用」那一句;
  *     C5 story 裡每個 <Steps> 都有 aria-label / aria-labelledby(steps.spec.md「A11y 預設」root aria-label 命名此流程);
  *     C6 DS(src、ds-canonical)與 scripts/ 裡的「檔名:行號」引用指得到東西:(a) 不指空行、不超出檔尾;(b) 被引用的檔改過之後,
  *        引用寫下時那一行還在原位(位移 / 被刪改且位移 = 紅;基準 = base,這次變更才寫的引用改拿寫下它的 commit);
@@ -49,6 +50,7 @@ import { resolveBase } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { valueSourceScannedByReachability } from '../../lib/value-source-scope.mjs'
 import { processRefsInJsonText, runSelftest as runAnchoredRefSelftest } from '../../lib/anchored-ref.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = 'packages/design-system/src'
@@ -92,23 +94,44 @@ export function tokenUsesTs(file, text, re) {
   return out
 }
 
-/** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)→ 名字;註解先拿掉(保留行數)。`--color-*` 是 @theme 橋接別名,不算消費者。 */
-export function tokenUsesCss(text, re) {
-  const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+/** `@utility 名字 { … }` 整段 → [{ name, start, end }](CSS 的樣式名也是頂層宣告;2026-12-22 文件樣式 stories-helpers/document.css) */
+function cssUtilities(clean) {
   const out = []
+  for (const m of clean.matchAll(/^@utility\s+([\w-]+)\s*\{/gm)) {
+    let depth = 0
+    let end = clean.length
+    for (let i = m.index + m[0].length - 1; i < clean.length; i++) {
+      if (clean[i] === '{') depth++
+      else if (clean[i] === '}' && --depth === 0) { end = i + 1; break }
+    }
+    out.push({ name: m[1], start: m.index, end })
+  }
+  return out
+}
+
+/** 一個 CSS 檔裡命中 re 的自訂屬性宣告(`--x: …`)或樣式名(`@utility x { … }`)→ 名字;註解先拿掉。`--color-*` 是 @theme 橋接別名,不算消費者。 */
+export function tokenUsesCss(text, re) {
+  const clean = maskComments(text, { kind: 'css' })
+  const utilities = cssUtilities(clean)
+  const out = []
+  let at = 0
   clean.split('\n').forEach((l, i) => {
+    const start = at
+    at += l.length + 1
     if (!re.test(l)) return
     const m = l.match(/^\s*(--[\w-]+)\s*:/)
     if (m && m[1].startsWith('--color-')) return
-    out.push({ line: i + 1, decl: m ? m[1] : null })
+    out.push({ line: i + 1, decl: m ? m[1] : utilities.find((u) => start >= u.start && start < u.end)?.name ?? null })
   })
   return out
 }
 
-/** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:那一行)。找不到 → null */
+/** 某個登記的宣告的原文(TS:頂層宣告整段;CSS:變數那一行、`@utility` 整段)。找不到 → null */
 export function declarationText(file, text, name) {
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    const clean = maskComments(text, { kind: 'css' })
+    const utility = cssUtilities(clean).find((u) => u.name === name)
+    if (utility) return clean.slice(utility.start, utility.end)
     const line = clean.split('\n').find((l) => new RegExp(`^\\s*${name.replace(/[$-]/g, '\\$&')}\\s*:`).test(l))
     return line ?? null
   }
@@ -264,16 +287,17 @@ export function findLoadingClaims(file, text) {
 // ─── C4:字重刻度 ──────────────────────────────────────────────────────────────
 const TYPO_SPEC = `${DS}/tokens/typography/typography.spec.md`
 const OFF_SCALE = /(?<![\w-])font-(?:thin|extralight|light|semibold|extrabold|black)(?![\w-])|(?<![\w-])font-\[\d+\]/
-const DOC_CHROME_MARK = '文件外框'
+/** typography.spec.md 寫到第四階字重的句子只能是禁止那一句(user 2026-12-22 起說明頁也套文件樣式,沒有「文件外框用 600」這個例外)。 */
+const NOT_USED_MARK = '`font-semibold`(600)不用'
 export function findOffScaleWeights(file, text) {
   if (file.endsWith('.css')) {
     return tokenUsesCss(text, /font-weight\s*:\s*(?:[1-36-9]00|thin|light|semibold|black)/).map((u) => ({ where: `${file}:${u.line}`, msg: 'CSS 用了三階以外的字重' }))
   }
-  return tokenUsesTs(file, text, OFF_SCALE).map((u) => ({ where: `${file}:${u.line}`, msg: '用了 typography.spec.md 三階(400 / 500 / 700)以外的字重 class —— font-semibold 只給文件外框(stories / stories-helpers)' }))
+  return tokenUsesTs(file, text, OFF_SCALE).map((u) => ({ where: `${file}:${u.line}`, msg: '用了 typography.spec.md 三階(400 / 500 / 700)以外的字重 class —— 說明頁也只有這三階(typography.spec.md「設計原則」)' }))
 }
 export function findSpecWeightAdvice(specText) {
   if (!/font-medium/.test(specText)) throw new InstrumentError('typography.spec.md 讀不到字重段落(連 font-medium 都沒有)')
-  return specText.split('\n').flatMap((l, i) => (OFF_SCALE.test(l) && !l.includes(DOC_CHROME_MARK) ? [{ where: `${TYPO_SPEC}:${i + 1}`, msg: '字重 owner 的句子寫到三階以外的字重,卻不是「文件外框」那一句(產品指引只准三階)' }] : []))
+  return specText.split('\n').flatMap((l, i) => (OFF_SCALE.test(l) && !l.includes(NOT_USED_MARK) ? [{ where: `${TYPO_SPEC}:${i + 1}`, msg: '字重 owner 的句子寫到三階以外的字重,卻不是「不用」那一句(只准三階)' }] : []))
 }
 
 // ─── C5:<Steps> 命名 ──────────────────────────────────────────────────────────
@@ -562,14 +586,15 @@ export function parseBlamePorcelain(text) {
   return out
 }
 
-/** 一個 TS / JS 檔裡具名的宣告(任何深度)+ import 進來的名字;CSS 檔:宣告的自訂屬性與 class 名 */
+/** 一個 TS / JS 檔裡具名的宣告(任何深度)+ import 進來的名字;CSS 檔:宣告的自訂屬性、class 名與 `@utility` 樣式名 */
 export function declaredNames(file, text) {
   const names = new Set()
   if (file.endsWith('.css')) {
-    const clean = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    const clean = maskComments(text, { kind: 'css' })
     for (const m of clean.matchAll(/(--[\w-]+)\s*:/g)) names.add(m[1])
     for (const m of clean.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) names.add(m[1])
     for (const m of clean.matchAll(/@keyframes\s+([\w-]+)/g)) names.add(m[1])
+    for (const m of clean.matchAll(/@utility\s+([\w-]+)/g)) names.add(m[1])
     return names
   }
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
@@ -638,7 +663,7 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
   const namesCache = new Map()
   const namesOf = (p) => { if (!namesCache.has(p)) { const t = textOf(p); namesCache.set(p, t === null ? null : declaredNames(p, t)) } return namesCache.get(p) }
   const cites = scope.flatMap((f) => extractLineCites(f, textOf(f), resolveCite))
-  if (cites.length < 200) throw new InstrumentError(`C6 只讀到 ${cites.length} 個「檔名:行號」引用(DS 有上千個)—— 解析壞了`)
+  if (cites.length < 100) throw new InstrumentError(`C6 只讀到 ${cites.length} 個「檔名:行號」引用(平常一百五十個以上)—— 解析壞了`)
   const broken = findBrokenLineCites(cites, linesOf)
   const symbolOnly = findSymbolOnlyLineCites(cites)
   const anchors = scope.flatMap((f) => findBrokenAnchors(f, textOf(f), resolveCite, namesOf))
@@ -710,7 +735,8 @@ export function scanCites(root, { argv = [], env = process.env, fix = false } = 
 
 // ─── 全樹 ────────────────────────────────────────────────────────────────────
 const isStory = (f) => f.endsWith('.stories.tsx')
-const isProbeOrHelper = (f) => /(^|\/)_[^/]+\.tsx?$/.test(f) || f.startsWith('stories-helpers/')
+/** C4 的範圍:元件 / pattern / token / lib / hooks 原始碼、每一支 story、說明頁共用小工具;量測用的 `_*.tsx` 不算。 */
+const isWeightScope = (f) => /^(components|patterns|tokens|lib|hooks|stories-helpers)\//.test(f) && /\.(tsx|ts|css)$/.test(f) && !/(^|\/)_[^/]+\.tsx?$/.test(f)
 
 export function scanTree(root = SELF_ROOT, { argv = [], env = process.env } = {}) {
   const dsAbs = join(root, DS)
@@ -743,8 +769,9 @@ export function scanTree(root = SELF_ROOT, { argv = [], env = process.env } = {}
   ]
   results.C3 = c3Files.flatMap(([f, t]) => findLoadingClaims(f, t ?? ''))
   // C4
-  const c4Files = all.filter((f) => /^(components|patterns|tokens|lib|hooks)\//.test(f) && /\.(tsx|ts|css)$/.test(f) && !isStory(f) && !isProbeOrHelper(f))
-  if (c4Files.length < 50) throw new InstrumentError(`C4 只掃到 ${c4Files.length} 個元件原始碼檔`)
+  const c4Files = all.filter(isWeightScope)
+  if (c4Files.filter((f) => !isStory(f)).length < 50) throw new InstrumentError(`C4 只掃到 ${c4Files.filter((f) => !isStory(f)).length} 個元件原始碼檔`)
+  if (!c4Files.some(isStory) || !c4Files.some((f) => f.startsWith('stories-helpers/'))) throw new InstrumentError('C4 沒掃到 story 或 stories-helpers(說明頁的字重沒量到)')
   results.C4 = [...c4Files.flatMap((f) => findOffScaleWeights(`${DS}/${f}`, read(f))), ...findSpecWeightAdvice(read('tokens/typography/typography.spec.md') ?? '')]
   // C5
   const stepsStories = all.filter((f) => isStory(f) && /<Steps\b/.test(read(f)))
@@ -782,6 +809,14 @@ export function runSelftest() {
   expect(checkSubtleRegistry(stale, read, srcs).some((p) => p.msg.includes('c.tsx#C') && p.msg.includes('登記過期')), 'C1:登記的宣告沒用 token(bg-secondary-hover 不算 bg-secondary)→ 登記過期')
   const gone = spec('A(`components/A/a.tsx#A`)/ 捲軸(`tokens/t.css#--scrollbar-track`)/ 沒了(`components/A/a.tsx#Gone`)', 'B(`components/B/b.tsx#bVariants`)/ 借用(`components/B/b.tsx#tag`)')
   expect(checkSubtleRegistry(gone, read, srcs).some((p) => p.msg.includes('找不到這個頂層宣告')), 'C1:登記的宣告不存在 → 紅')
+  // CSS 的樣式名(@utility)也是頂層宣告:登記了 → 0 筆;沒登記 → 指名那一段的名字;登記的樣式名沒用 token / 不存在 → 紅
+  const cssFiles = { ...files, 'styles/d.css': '/* bg-muted */\n@utility d-code {\n  @apply px-1 bg-muted;\n}\n@utility d-text {\n  & a {\n    color: red;\n  }\n}\n' }
+  const readCss = (f) => cssFiles[f] ?? null
+  const withCss = (extra) => checkSubtleRegistry(good.replace('捲軸(', `${extra}捲軸(`), readCss, Object.keys(cssFiles)).map((p) => p.msg)
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ ').length === 0, 'C1:CSS 樣式名登記了 → 0 筆')
+  expect(withCss('').some((m) => m.includes('宣告 d-code') && m.includes('沒登記')), 'C1:CSS 樣式名用了 token 卻沒登記 → 紅並指名樣式名')
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ 內文(`styles/d.css#d-text`)/ ').some((m) => m.includes('d.css#d-text') && m.includes('登記過期')), 'C1:登記的樣式名沒用 token → 登記過期')
+  expect(withCss('程式碼(`styles/d.css#d-code`)/ 沒了(`styles/d.css#d-gone`)/ ').some((m) => m.includes('d.css#d-gone') && m.includes('找不到')), 'C1:登記的樣式名不存在 → 紅')
   let threw = false
   try { checkSubtleRegistry('沒有表', read, srcs) } catch (e) { threw = e instanceof InstrumentError }
   expect(threw, 'C1:讀不到登記簿那一列 → 儀器失效,不是 0 筆')
@@ -808,7 +843,11 @@ export function runSelftest() {
   expect(findOffScaleWeights('components/X/x.tsx', 'export const X = () => <h3 className="text-h6 font-semibold">標題</h3>\n').length === 1, 'C4:元件原始碼 font-semibold → 紅')
   expect(findOffScaleWeights('components/X/x.tsx', 'export const X = () => <h3 className="text-h6 font-medium">標題</h3>\n// font-semibold 只在註解\n').length === 0, 'C4:font-medium + 註解提到 font-semibold → 0 筆')
   expect(findSpecWeightAdvice('`font-medium`\n| 16px | `text-h5`(加 `font-medium`/`font-semibold`) |\n').length === 1, 'C4:typography.spec 產品指引寫 font-semibold → 紅(OTH-06 :87 原句)')
-  expect(findSpecWeightAdvice('`font-medium`\n`font-semibold`(600)只用在文件外框的標題\n').length === 0, 'C4:「文件外框」那一句 → 0 筆')
+  expect(findSpecWeightAdvice('`font-medium`\n**以上三階是元件、產品範例與說明頁的全部字重**;`font-semibold`(600)不用。\n').length === 0, 'C4:「不用」那一句 → 0 筆')
+  expect(findSpecWeightAdvice('`font-medium`\n`font-semibold`(600)只用在文件外框的標題\n').length === 1, 'C4:規格又寫「文件外框用 600」→ 紅(2026-12-22 前的舊句)')
+  expect(['components/X/x.tsx', 'components/X/x.stories.tsx', 'components/X/x.anatomy.stories.tsx', 'stories-helpers/anatomy/anatomy-utils.tsx', 'tokens/typography/typography.css'].every(isWeightScope), 'C4:元件原始碼、三種 story、stories-helpers 都在範圍')
+  expect(!['components/X/x.spec.md', 'components/X/_x-probe.tsx', 'docs/x.tsx'].some(isWeightScope), 'C4:規格、量測用的 _*.tsx、其他目錄不在範圍')
+  expect(findOffScaleWeights('components/X/x.anatomy.stories.tsx', 'export const A = () => <SpecLabel className="font-semibold">Inspect</SpecLabel>\n').length === 1, 'C4:設計規格頁的標籤 font-semibold → 紅')
   // C5
   expect(findUnnamedSteps('s.stories.tsx', 'export const A = () => <Steps value="a"><StepItem value="a" /></Steps>\n').length === 1, 'C5:<Steps> 沒名字 → 紅')
   expect(findUnnamedSteps('s.stories.tsx', 'export const A = () => <><Steps aria-label="結帳進度" value="a" /><Steps aria-labelledby="t" /></>\n').length === 0, 'C5:aria-label / aria-labelledby → 0 筆')

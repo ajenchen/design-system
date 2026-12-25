@@ -42,6 +42,7 @@
         {
           "names": [
             "prototype",
+            "ui-flow",
             "product-ui-audit",
             "delivery-handoff",
             "ux-audit",
@@ -67,17 +68,13 @@
             "component-quality-gate",
             "design-system-audit",
             "story-writing",
-            "story-auto-compile-migrate",
             "knowledge-prune",
             "governance-health",
             "canonical-reviewer",
-            "governance-status",
             "standard-release",
             "codify-corrections",
-            "codify-principle",
             "consumer-feedback-triage",
             "ensure-canonical",
-            "codex-collab",
             "deep-audit-cross-codex"
           ],
           "bucket": "DROP",

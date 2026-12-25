@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/provider-skill-semantics.schema.json",
+  "$schema": "../schemas/provider-skill-semantics.schema.json",
   "schemaVersion": 3,
   "policy": {
     "unknownProviderOutcome": "ADAPTER-BLOCKED",
@@ -104,11 +104,10 @@
       "description": "Batch fixes, verify claims at runtime, and complete one exhaustive end-of-batch regression scan.",
       "declaredIdentifiers": [],
       "allowedAssumptions": [
-        "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 4,
-      "assumptionFingerprint": "sha256:45202f237adbed348e84e4979ac466eb73182b7c790475672b99a7b158317a33"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce"
     },
     {
       "name": "canonical-reviewer",
@@ -138,37 +137,11 @@
       "allowedAssumptions": []
     },
     {
-      "name": "codex-collab",
-      "workflowId": "cross-provider-collaboration",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/codex-collab/SKILL.md",
-      "classification": "provider-bound",
-      "projection": "provider-thin-driver",
-      "bindingProfile": "cross-provider-review-v1",
-      "mode": "cross-provider-collaboration",
-      "description": "Coordinate an evidence-complete primary analysis with a genuinely independent peer provider, then verify and synthesize both results.",
-      "declaredIdentifiers": [
-        "codex-collab"
-      ],
-      "allowedAssumptions": [],
-      "requiresIndependentPeer": true,
-      "requiresAuthorProvider": false,
-      "reviewOnly": false
-    },
-    {
       "name": "codify-corrections",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/codify-corrections/SKILL.md",
       "classification": "provider-neutral",
       "projection": "provider-copy",
       "description": "Cluster captured user corrections and route approved learning to the correct canonical owner.",
-      "declaredIdentifiers": [],
-      "allowedAssumptions": []
-    },
-    {
-      "name": "codify-principle",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/codify-principle/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Turn an approved design principle into canonical text, enforcement, audit coverage, scaffolding, and learning artifacts.",
       "declaredIdentifiers": [],
       "allowedAssumptions": []
     },
@@ -226,11 +199,10 @@
       "declaredIdentifiers": [],
       "allowedAssumptions": [
         "provider-identity",
-        "provider-surface-path",
-        "provider-transport"
+        "provider-surface-path"
       ],
-      "assumptionFindingCount": 78,
-      "assumptionFingerprint": "sha256:f4d800b6e01cd63d16823761ce3f81a24e9b46b1f1c796d819995390e444689b"
+      "assumptionFindingCount": 66,
+      "assumptionFingerprint": "sha256:8a0c346baca7fdca3687b049231c2bdf241b7faa045e2877f0a86771ef55f4a7"
     },
     {
       "name": "ensure-canonical",
@@ -255,17 +227,6 @@
       ],
       "assumptionFindingCount": 4,
       "assumptionFingerprint": "sha256:5080240df9ea2d810cef2a5c9acd4d05ade8d91d9684d1dccbb9e96e2563c068"
-    },
-    {
-      "name": "governance-status",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/governance-status/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Report governance health, adapter drift, provider parity, and generated-surface freshness.",
-      "declaredIdentifiers": [
-        "scripts/tools/gen-codex-adapter.mjs"
-      ],
-      "allowedAssumptions": []
     },
     {
       "name": "independent-review",
@@ -297,8 +258,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 27,
-      "assumptionFingerprint": "sha256:a0e1466a60f6ff78b3d2f2385ad3ec0b61345afb2f182e10983a28294efe82da"
+      "assumptionFindingCount": 20,
+      "assumptionFingerprint": "sha256:696fd4f171cf786a4e7649120d96b758d9ec2cb940274ebd7c7024c193deac07"
     },
     {
       "name": "new-component",
@@ -311,8 +272,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 13,
-      "assumptionFingerprint": "sha256:7bfdbfda8e41087c243da76403a55d4e8da1db234205297bec94e49f9caa9eed"
+      "assumptionFindingCount": 3,
+      "assumptionFingerprint": "sha256:a127608badc6acdff88d8893b1a4c9588181b871fc685de7d67c1975eceeb8e3"
     },
     {
       "name": "performance-audit",
@@ -353,8 +314,8 @@
         "provider-identity",
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 3,
-      "assumptionFingerprint": "sha256:3f2f72c912df95fa56c51f9620f6a76f5ce9fd59b3b1ab07c4e7d9b35fc939dd"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118"
     },
     {
       "name": "prototype",
@@ -384,20 +345,20 @@
       "allowedAssumptions": []
     },
     {
-      "name": "story-auto-compile-migrate",
-      "sourceWorkflow": "packages/design-system/ds-canonical/skills/story-auto-compile-migrate/SKILL.md",
-      "classification": "provider-neutral",
-      "projection": "provider-copy",
-      "description": "Migrate component stories to the registry-driven auto-compile structure with judgment checkpoints.",
-      "declaredIdentifiers": [],
-      "allowedAssumptions": []
-    },
-    {
       "name": "story-writing",
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/story-writing/SKILL.md",
       "classification": "provider-neutral",
       "projection": "provider-copy",
       "description": "Write realistic, canonical, accessible, and drift-resistant Storybook stories.",
+      "declaredIdentifiers": [],
+      "allowedAssumptions": []
+    },
+    {
+      "name": "ui-flow",
+      "sourceWorkflow": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md",
+      "classification": "provider-neutral",
+      "projection": "provider-copy",
+      "description": "Turn a working prototype into an interactive Storybook flow with inspectable screens and verified transitions.",
       "declaredIdentifiers": [],
       "allowedAssumptions": []
     },
@@ -421,8 +382,8 @@
       "allowedAssumptions": [
         "provider-surface-path"
       ],
-      "assumptionFindingCount": 4,
-      "assumptionFingerprint": "sha256:0fd67f1adf4fc31b0756f12522a1dfd7f0af40f3e4b08002f1ee18cac446f7fe"
+      "assumptionFindingCount": 2,
+      "assumptionFingerprint": "sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce"
     }
   ]
 }

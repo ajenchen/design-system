@@ -1,7 +1,11 @@
 #!/usr/bin/env node
+// @font-independent: Range 量的是選中人名的字寬與左緣,人名是英文(Alice Chen),而且拿同寬單人欄位的同一個名字當對照,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
- * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」 sha:f7a3686377e6
- * @implements-reviewed 2026-12-12: 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」所在的段只把指向搬出段落的指標改成新檔名「row-suffix.spec.md」「field-interaction.spec.md」(BL-373 拆 item-anatomy.spec.md / field-controls.spec.md,原文照搬),規則沒改,判定不用改
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`Backspace`,**關鍵字空白時** — **等於按「最後一個值」的 ×**」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「hug 欄位打開前後、打的字沒超過那段值之前欄寬不變」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#停用而已選的那一項 「不畫 ×,其餘長相不變」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#個別移除 「停用而已選的那一項沒有(見下方「停用而已選的那一項」)」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#全部清除 「`clearable` 在有可以拿掉的值時顯示 clear all 按鈕」
  * @gate-contract
  *   保證: 可搜尋的選單欄位(Select / Combobox / PeoplePicker;欄位內搜尋與浮層內搜尋兩條路)在「欄位上的按鍵與值的顯示」這五件事上照規格走
  *        —— 待辦總帳 2026-09-25-interaction-and-hover-remediation.md K1–K4:
@@ -19,7 +23,7 @@
  *        輸入法的第一鍵(keyCode 229 / 'Process')同樣把焦點交給搜尋框,接著的組字落在搜尋框裡(CDP Input.imeSetComposition 真的組字)。
  *        空白鍵維持「打開」、不打進關鍵字。D(2026-10-21)四頁設計規格的鍵盤段都寫到 K1 的 Backspace。
  *     F1 清單開著按過觸發欄位上的東西(Tag × / 搜尋框本身;× 2026-12-09 起自己收起,量在 X-select-close)再用 Esc 收起 → 焦點回觸發欄位,不掉到頁面上(select.spec.md「Clearable」清除後焦點、
- *        select-menu.spec.md「A11y 預設」Focus 段 :386);**範圍守住 :384**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框(對照列,修前修後都綠)。
+ *        select-menu.spec.md「A11y 預設」「收起後焦點回觸發點的長相」);**範圍守住(同段)**:欄位內搜尋框握著焦點時點欄位收起,焦點留在搜尋框(對照列,修前修後都綠)。
  *     K4 只選「不限」× 欄位內搜尋:關著是一般已填值的黑字(與不可搜尋的「不限」逐格同位置、同色)、打開還沒打字變灰色提示且讀屏略過、
  *        插入點在 --field-px 那條線、一打字就讓位、字刪光回來、換行模式打長字欄高不變;PeoplePicker 多人只選 1 位 × 欄位內搜尋:
  *        打開時名字讓位給插入點(頭像留著,people-picker.spec.md §C open + inline-search 列),關著時名字回來。
@@ -30,6 +34,8 @@
  *        焦點在浮層裡的搜尋框按 Backspace 不刪值(對照列:(b) 不做)。
  *     K7(2026-10-13)單選(Select、PeoplePicker 單人)依內容寬:打開、打一個比值短的字、收起,欄寬都與關著相同(修前打開就撐成搜尋框的固有寬,151 → 204px)。
  *     F3(2026-10-28,FL-f3):欄位內搜尋的四個幾何缺陷,各列見下方「F3 各列」。
+ *     L(2026-12-24,BL-1002)停用而已選的那一項(combobox.spec.md「停用而已選的那一項」):Tag 沒有 ×(欄位上與「+N」清單裡)、Backspace 跳過它、全部清除留著它;
+ *        只剩它時清除鈕不出現(滑過、鍵盤焦點都不出現)、不留空位;PeoplePicker 多人的頭像同一份。
  *   紅: 任一列不符 → 逐列點名(哪一格、量到什麼、應為什麼)、exit 1。story 沒渲染 / 互動後版面不靜止 / 焦點一直在跳 = 儀器失效(INSTRUMENT-FAIL,exit 1),
  *        不得被讀成產品不符,也不得在 --selftest 裡被算成「弄壞後有抓到」。
  *   綠: 全部列符合。--selftest 兩部分:(1) 判定表 —— 每一列餵「正確形狀」必綠、「修前形狀」必紅、缺量測必判儀器失效;
@@ -43,10 +49,10 @@
  *        不是抽籤 —— 量的是 DOM 狀態與幾何(activeElement、aria-expanded、data-selected、getBoundingClientRect、computed color),每一步之後都等版面靜止與焦點穩定再讀。
  *
  * F3 各列(2026-10-28,r-F3 研究查到的三個缺陷 + 一個老缺陷,FL-f3):
- *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md:180 / field-controls.spec.md:213;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
- *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md:133「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
- *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md:213;修前 2 人只剩「+2」、6 人只畫 4 顆);
- *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md:176;修前偏上 1.5px)。
+ *       F3P 依內容寬 + 空值 × 欄位內搜尋:欄寬 = 不可搜尋的同一欄(提示字整句放得下;combobox.spec.md「邊界案例」 / field-controls.spec.md「寬度軸」;修前量尺只有插入點寬,53.8 vs 89.13 / 120px);
+ *       F3E 換行 × 每人一顆標籤撐滿一列 × 欄位內搜尋:關著的欄高 = 不可搜尋的同一欄(combobox.spec.md「空的時候不會自己佔一整列」;修前多一列,116 vs 88);
+ *       F3K 頭像堆疊 × 依內容寬 × 編輯欄位:有幾個人就畫幾個頭像、沒有 +N(field-controls.spec.md「寬度軸」;修前 2 人只剩「+2」、6 人只畫 4 顆);
+ *       F3V 換行 × 空值:提示字中線與單行欄位同高(field.spec.md「Control area:Inline vs Block」;修前偏上 1.5px)。
  *
  * owner:
  *   `packages/design-system/src/components/SelectMenu/select-menu.spec.md`「A11y 預設」(Keyboard Backspace / 打字列、Focus 段)與「搜尋關鍵字何時保留、何時清空」;
@@ -84,6 +90,7 @@ export const STORIES = Object.freeze({
   unr: 'design-system-components-combobox-展示--unrestricted-inline-search',
   ppMulti: 'design-system-components-peoplepicker-展示--multi-inline-search',
   ppMultiDefault: 'design-system-components-peoplepicker-展示--multi',
+  ppDisabled: 'design-system-components-peoplepicker-展示--disabled-person',
   yieldWidth: 'design-system-components-field-展示--inline-search-yield-width-contract',
   // 設計規格頁「無障礙與鍵盤」(D-K1-doc;2026-10-21 r1b fields F7)
   docCombobox: 'design-system-components-combobox-設計規格--accessibility',
@@ -91,6 +98,7 @@ export const STORIES = Object.freeze({
   docSelectMenu: 'design-system-components-selectmenu-設計規格--accessibility',
   docPeople: 'design-system-components-peoplepicker-設計規格--accessibility',
 })
+const DOC_CONTENT = '#storybook-root p, #storybook-root li'
 const DOC_STORIES = ['docCombobox', 'docSelect', 'docSelectMenu', 'docPeople']
 // 欄位的身分:aria-label、Field 標籤(aria-labelledby 指到的字)或該 story 裡第幾個觸發欄位(Select「搜尋」範例只有一個、沒有標籤)
 export const FIELDS = Object.freeze({
@@ -101,6 +109,9 @@ export const FIELDS = Object.freeze({
   ppSingle: { label: '負責人(edit mode demo)' },
   inline: { label: '商品分類(欄位內搜尋,可清空)' },
   popover: { label: '商品分類(浮層內搜尋,可清空)' },
+  kept: { label: '商品分類(停用而已選,可清空)' },
+  keptHidden: { label: '商品分類(停用而已選,收進 +N)' },
+  ppKept: { label: '程式碼審查者' },
   unr: { label: '商品類別(欄位內搜尋)' },
   unrPlain: { label: '商品類別(對照)' },
   unrEmpty: { label: '商品類別(空值)' },
@@ -138,7 +149,7 @@ const PERSON = 'Alice Chen'
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // 每一列 = { id, family, name, judge(m) → { ok, detail } };m 是該列的量測(缺 = 儀器失效,不判)。
-// 族:K1(含 K1b)/ K2 / X / C / I / K3 / F1 / K4 / K7;GUARD = 對照列(修前修後都必須綠 —— 守 :384、點外面不搶、空白鍵只打開、組字中 / 連發不刪)。
+// 族:K1(含 K1b)/ K2 / X / C / I / K3 / F1 / K4 / K7 / L;GUARD = 對照列(修前修後都必須綠 —— 守 :384、點外面不搶、空白鍵只打開、組字中 / 連發不刪)。
 const removedSay = (label) => `已移除『${label}』`
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const near = (a, b) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= EDGE_TOLERANCE_PX
@@ -307,6 +318,26 @@ export const ROWS = [
   { id: 'K7-select-hug', family: 'K7', name: 'Select 單選可搜尋 × 依內容寬:打開、打「b」、收起,欄寬都與關著相同',
     judge: (m) => check(near(m.opened, m.closed) && near(m.typed, m.closed) && near(m.after, m.closed) && m.typedKeyword === 'b',
       `關著 ${m.closed}px → 打開 ${m.opened}px → 打「${m.typedKeyword}」${m.typed}px → 收起 ${m.after}px`) },
+  // ── L 停用而已選的那一項(2026-12-24,BL-1002;combobox.spec.md 同名段)──
+  { id: 'L-tags', family: 'L', name: '停用而已選的 Food:Tag 還在、沒有 ×;另外兩顆照舊有 ×',
+    judge: (m) => check(eq(m.at.tags, ['Electronics', 'Clothing', 'Food']) && eq(m.at.removable, ['Electronics', 'Clothing']),
+      `Tag ${JSON.stringify(m.at.tags)} 有 × 的 ${JSON.stringify(m.at.removable)}`) },
+  { id: 'L-overflow', family: 'L', name: '收進「+N」清單的 Food 一樣沒有 ×;清單裡其他的照舊有',
+    judge: (m) => check(m.card.tags.includes('Food') && m.card.tags.length >= 2 && eq(m.card.removable, m.card.tags.filter((t) => t !== 'Food')),
+      `清單 ${JSON.stringify(m.card.tags)} 有 × 的 ${JSON.stringify(m.card.removable)}`) },
+  { id: 'L-backspace', family: 'L', name: 'Backspace 跳過 Food:先刪 Clothing、再刪 Electronics、只剩 Food 時不動也不播報',
+    judge: (m) => check(eq(m.steps.map((x) => x.tags), [['Electronics', 'Food'], ['Food'], ['Food']]) && (m.steps[0].status || '').includes(removedSay('Clothing'))
+      && !(m.steps[2].status || '').includes(removedSay('Food')),
+      `三次之後 ${JSON.stringify(m.steps.map((x) => x.tags))} 播報 ${JSON.stringify(m.steps.map((x) => x.status))}`) },
+  { id: 'L-clear', family: 'L', name: '按「清除全部」:其他的清掉、Food 留著',
+    judge: (m) => check(m.before.clearShown && eq(m.after.tags, ['Food']), `按前 × 出現=${m.before.clearShown} → 按後 Tag ${JSON.stringify(m.after.tags)}`) },
+  { id: 'L-clear-gone', family: 'L', name: '只剩 Food:「清除全部」不出現(滑過、鍵盤焦點都不出現)、箭頭左邊不留空位;打了字才出現,按了只清字',
+    judge: (m) => check([m.rest, m.hover, m.focus].every((x) => eq(x.tags, ['Food']) && !x.clearShown && near(x.suffixRoom, m.plainRoom)) && m.typed.clearShown && eq(m.typedCleared.tags, ['Food']) && m.typedCleared.keyword === '',
+      `× 出現 放著=${m.rest.clearShown} 滑過=${m.hover.clearShown} 鍵盤焦點=${m.focus.clearShown};內容到箭頭 ${m.rest.suffixRoom} / ${m.hover.suffixRoom} / ${m.focus.suffixRoom}px(沒有清除鈕的欄位 ${m.plainRoom}px);打字後 × 出現=${m.typed.clearShown},按後 Tag ${JSON.stringify(m.typedCleared.tags)} 關鍵字=「${m.typedCleared.keyword}」`) },
+  { id: 'L-people', family: 'L', name: 'PeoplePicker 多人:停用而已選的 Diana 沒有移除 ×,Backspace 跳過這一位、只剩這一位時不動',
+    judge: (m) => check(m.steps[0].people === 3 && eq(m.steps[0].removable, ['Bob Lin', 'Charlie Wu']) && eq(m.steps.map((x) => x.people), [3, 2, 1, 1])
+      && (m.steps[1].status || '').includes(removedSay('Charlie Wu')) && (m.steps[2].status || '').includes(removedSay('Bob Lin')) && m.steps[3].removable.length === 0,
+      `有 × 的 ${JSON.stringify(m.steps[0].removable)};人數 ${JSON.stringify(m.steps.map((x) => x.people))} 播報 ${JSON.stringify(m.steps.map((x) => x.status))}`) },
   // ── F3(2026-10-28)r-F3 研究查到的缺陷 ──
   { id: 'F3P-combobox-hug-empty', family: 'F3P', name: 'Combobox 依內容寬 + 空值 × 欄位內搜尋:關著欄寬 = 不可搜尋的同一欄(提示字整句放得下)',
     judge: (m) => check(near(m.inline, m.plain), `欄位內搜尋 ${m.inline}px / 不可搜尋 ${m.plain}px`) },
@@ -356,6 +387,15 @@ export const SAMPLES = {
     old: { after: st({ unrestrictedShown: true, placeholder: '', status: null }) } },
   'K1-select-clearable': { good: { before: st({ mirror: 'jp' }), after: st({ mirror: '', status: '已移除『日本』' }) },
     old: { before: st({ mirror: 'jp' }), after: st({ mirror: 'jp', highlightIsFirst: false, status: null }) } },
+  'L-tags': { good: { at: st({ tags: ['Electronics', 'Clothing', 'Food'], removable: ['Electronics', 'Clothing'] }) }, old: { at: st({ tags: ['Electronics', 'Clothing', 'Food'], removable: ['Electronics', 'Clothing', 'Food'] }) } },
+  'L-overflow': { good: { card: { tags: ['Clothing', 'Food'], removable: ['Clothing'] } }, old: { card: { tags: ['Clothing', 'Food'], removable: ['Clothing', 'Food'] } } },
+  'L-backspace': { good: { steps: [st({ tags: ['Electronics', 'Food'], status: '已移除『Clothing』' }), st({ tags: ['Food'], status: '已移除『Electronics』' }), st({ tags: ['Food'], status: '已移除『Electronics』' })] },
+    old: { steps: [st({ tags: ['Electronics', 'Clothing'], status: '已移除『Food』' }), st({ tags: ['Electronics'], status: '已移除『Clothing』' }), st({ tags: [], status: '已移除『Electronics』' })] } },
+  'L-clear': { good: { before: st({ clearShown: true }), after: st({ tags: ['Food'] }) }, old: { before: st({ clearShown: true }), after: st({ tags: [] }) } },
+  'L-clear-gone': { good: { rest: st({ tags: ['Food'], suffixRoom: 8 }), hover: st({ tags: ['Food'], suffixRoom: 8 }), focus: st({ tags: ['Food'], suffixRoom: 8 }), plainRoom: 8, typed: st({ clearShown: true }), typedCleared: st({ tags: ['Food'] }) },
+    old: { rest: st({ tags: ['Food'], suffixRoom: 8 }), hover: st({ tags: ['Food'], suffixRoom: 32, clearShown: true }), focus: st({ tags: ['Food'], suffixRoom: 32, clearShown: true }), plainRoom: 8, typed: st({ clearShown: true }), typedCleared: st({ tags: ['Food'] }) } },
+  'L-people': { good: { steps: [st({ people: 3, removable: ['Bob Lin', 'Charlie Wu'] }), st({ people: 2, status: '已移除『Charlie Wu』', removable: ['Bob Lin'] }), st({ people: 1, status: '已移除『Bob Lin』', removable: [] }), st({ people: 1, status: '已移除『Bob Lin』', removable: [] })] },
+    old: { steps: [st({ people: 3, removable: ['Bob Lin', 'Charlie Wu', 'Diana Huang'] }), st({ people: 2, status: '已移除『Diana Huang』', removable: ['Bob Lin', 'Charlie Wu'] }), st({ people: 1, status: '已移除『Charlie Wu』', removable: ['Bob Lin'] }), st({ people: 0, status: '已移除『Bob Lin』', removable: [] })] } },
   'K2-select-backspace': { good: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '台灣' }) },
     old: { before: st({ highlight: '日本', highlightIsFirst: false }), after: st({ highlight: '日本', highlightIsFirst: false }) } },
   'K1-select-body': { good: { before: st({ mirror: 'jp', focus: 'field' }), after: st({ mirror: '', focus: 'field' }) }, old: { before: st({ mirror: 'jp' }), after: st({ mirror: 'jp', focus: 'field' }) } },
@@ -513,6 +553,8 @@ function pageRead({ spec, valueText }) {
     placeholder: searchInput ? searchInput.getAttribute('placeholder') ?? '' : null,
     inputLeft: searchInput ? Math.round((searchInput.getBoundingClientRect().left - box.left) * 100) / 100 : null,
     tags: [...el.querySelectorAll('[data-tag-text]')].map((t) => (t.textContent || '').trim()),
+    // 有移除 × 的是哪幾個(L 族;Tag 與頭像的 × 都帶 data-collection-remove,名稱「移除 X」)
+    removable: [...el.querySelectorAll('[data-collection-remove]')].map((b) => (b.getAttribute('aria-label') || '').replace(/^移除\s*/, '')),
     mirror: el.querySelector('input[aria-hidden="true"]')?.value ?? null,
     status: statusEl ? (statusEl.textContent || '').trim() : null,
     highlight: text(hl),
@@ -528,8 +570,8 @@ function pageRead({ spec, valueText }) {
     height: Math.round(box.height * 100) / 100,
     width: Math.round(box.width * 100) / 100,
     avatars: avatars.length,
-    // 欄位握著幾個人(頭像堆疊:看得見的頭像 + 「+N」的 N;K1b 量刪掉一位)
-    people: avatars.length + (() => { const o = [...el.querySelectorAll('[data-overflow-indicator]')].find((x) => x.getClientRects().length); const n = o ? parseInt((o.textContent || '').replace(/[^0-9]/g, ''), 10) : 0; return Number.isFinite(n) ? n : 0 })(),
+    // 欄位握著幾個人(頭像堆疊:看得見的頭像 + 「+N」的 N;10 個以上畫面寫「9+」、後面的讀屏字才是真數量,所以取最後一個數字;K1b 量刪掉一位)
+    people: avatars.length + (() => { const o = [...el.querySelectorAll('[data-overflow-indicator]')].find((x) => x.getClientRects().length); const n = o ? parseInt((o.textContent || '').match(/(\d+)\s*$/)?.[1] ?? '', 10) : 0; return Number.isFinite(n) ? n : 0 })(),
     avatarLeft,
     mutedColor: searchInput ? getComputedStyle(searchInput, '::placeholder').color : null,
     // 一鍵清空 × 有沒有畫出來(X 族)、後綴類型身份 indicator 是哪一個(I 族;看得見的才算,浮層裡的不算 —— el 是觸發欄位)
@@ -542,6 +584,11 @@ function pageRead({ spec, valueText }) {
       return {
         suffixIcon: search && !chev ? 'search' : chev && !search ? 'chevron' : search && chev ? 'both' : 'none',
         suffixGap: icon ? Math.round((box.right - icon.getBoundingClientRect().right) * 100) / 100 : null,
+        // 內容那一格右緣到箭頭左緣(L 族:清除鈕不出現時不留空位 —— 有它時這一段會多出一顆按鈕的寬)
+        suffixRoom: (() => {
+          const boxes = [...el.children].filter((c) => !c.contains(icon) && c.querySelector('[data-tag-text], input:not([aria-hidden="true"])') && c.getClientRects().length)
+          return icon && boxes.length ? Math.round((icon.getBoundingClientRect().left - Math.max(...boxes.map((c) => c.getBoundingClientRect().right))) * 100) / 100 : null
+        })(),
       }
     })(),
   }
@@ -740,16 +787,18 @@ function controlIdleSearchJoinsWrap() {
   new MutationObserver(fix).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
 }
 // F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
-// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器回報的 clientWidth 等於欄位自己的寬。
+// 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
+//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
 function controlStackMeasuresItself() {
-  const desc = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
-  Object.defineProperty(Element.prototype, 'clientWidth', {
-    configurable: true,
-    get() {
-      const own = this.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
-      return own ? Math.round(own.getBoundingClientRect().width) : desc.get.call(this)
-    },
-  })
+  const real = window.getComputedStyle.bind(window)
+  window.getComputedStyle = (el, pseudo) => {
+    const cs = real(el, pseudo)
+    const own = pseudo ? null : el.querySelector?.(':scope > [data-field-mode="edit"][role="combobox"][aria-label^="協作者(依內容寬"]')
+    if (!own) return cs
+    const edges = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((sum, k) => sum + (parseFloat(cs[k]) || 0), 0)
+    const width = `${own.getBoundingClientRect().width + (cs.boxSizing === 'border-box' ? edges : 0)}px`
+    return new Proxy(cs, { get: (t, k) => { if (k === 'width') return width; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v } })
+  }
 }
 // F3V:換行欄位空值時又套換行幾何(上對齊 + Tag 上下內距)(= 修前:提示字頂在上內距,比單行偏上 1.5px)
 function controlWrapGeometryWhenEmpty() {
@@ -802,7 +851,15 @@ function controlNoSearchIcon() {
   const add = () => { if (document.head && !document.getElementById('gate-no-search-icon')) { const el = document.createElement('style'); el.id = 'gate-no-search-icon'; el.textContent = css; document.head.appendChild(el) } }
   add(); document.addEventListener('DOMContentLoaded', add)
 }
+// L:同一則範例、同一個值,只把 Food 變回一般選項(網址參數 locked,FieldKeysContract)—— × 回來、Backspace 先刪它、全部清除連它一起清:量得到「拿得掉」,上面的「沒有 ×」才不是量不到
+function controlUnlocked() {
+  const u = new URL(location.href)
+  if (!(u.searchParams.get('id') || '').endsWith('--field-keys-contract')) return
+  u.searchParams.set('args', 'locked:!false')
+  history.replaceState(null, '', u)
+}
 export const CONTROLS = [
+  { family: 'L', title: 'Food 變回一般選項(× 回來、Backspace 先刪它、全部清除連它一起清)', init: controlUnlocked, rows: ['L-tags', 'L-overflow', 'L-backspace', 'L-clear', 'L-clear-gone'] },
   { family: 'K1', title: 'Backspace 到不了元件(修前:關鍵字空白按 Backspace 沒有反應)', init: controlNoBackspace },
   { family: 'K1', title: '播報字清掉後又被放回去(修前:「已移除『X』」選了別的、離開欄位後仍掛著)', init: controlStaleAnnouncement, rows: ['K1-status-after-change', 'K1-status-after-blur'] },
   { family: 'K2', title: '清空之後的反白搬移被擋(修前:反白停在剛被清掉的那一列)', init: controlNoClearHighlight },
@@ -864,6 +921,24 @@ function makeSession(page, server) {
     await h.click({ position: at.position, timeout: 5_000 })
     await settle(what)
   }
+  /** 滑到欄位(或欄位裡的 selector)上 */
+  const hover = async (spec, what, selector = null) => {
+    const h = await handleOf(spec)
+    const target = selector ? await h.$(selector) : h
+    if (!target) throw new ProbeError(`${what}:欄位裡找不到 ${selector}`)
+    await target.hover({ timeout: 5_000 })
+    await settle(what)
+  }
+  /** 滑到「+N」上,等浮出清單出現(清單有開啟延遲、在 portal 裡),讀裡面的 Tag 與其中有 × 的 */
+  const readCard = async (spec, what) => {
+    await hover(spec, what, '[data-overflow-indicator]')
+    const card = page.locator('[data-radix-popper-content-wrapper]', { has: page.locator('[data-tag-text]') })
+    try { await card.waitFor({ timeout: 5_000 }) } catch { throw new ProbeError(`${what}:浮出清單沒有出現`) }
+    await settle(what)
+    return card.evaluate((el) => ({
+      tags: [...el.querySelectorAll('[data-tag-text]')].map((t) => (t.textContent || '').trim()),
+      removable: [...el.querySelectorAll('[data-collection-remove]')].map((x) => (x.getAttribute('aria-label') || '').replace(/^移除\s*/, '')) }))
+  }
   const clickIn = async (spec, selector, what) => {
     const h = await handleOf(spec)
     const target = await h.$(selector)
@@ -920,7 +995,7 @@ function makeSession(page, server) {
   }
   /** 讀者在 story 畫面上看得到的字(D 族:設計規格頁寫了什麼) */
   const pageText = () => page.evaluate(() => document.getElementById('storybook-root')?.innerText ?? '')
-  return { read, open, clickField, clickIn, clickOption, focusField, press, type, synth, imeCompose, clickBlank, axNames, pageText }
+  return { read, open, hover, readCard, clickField, clickIn, clickOption, focusField, press, type, synth, imeCompose, clickBlank, axNames, pageText }
 }
 
 // 每一段:開一則 story、做一串動作、回 { rowId: 量測 }。一段失敗(儀器)只讓那一段的列判成儀器失效,不吞掉其他段。
@@ -1135,13 +1210,14 @@ const SEGMENTS = [
       await s.type('a', '欄位本身打 a')
       return { 'K3-people-name': { after: await s.read(f), ...(await s.axNames(f)) } }
     } },
-  { id: 'docs', story: STORIES.docCombobox, waitFor: 'p', rows: ['D-K1-doc'],
+  { id: 'docs', story: STORIES.docCombobox, waitFor: DOC_CONTENT, rows: ['D-K1-doc'],
     run: async (s) => {
       const pages = []
       for (const key of DOC_STORIES) {
-        if (key !== 'docCombobox') await s.open(STORIES[key], 'p')
+        if (key !== 'docCombobox') await s.open(STORIES[key], DOC_CONTENT)
         const text = await s.pageText()
-        if (!/鍵盤|Keyboard/.test(text)) throw new ProbeError(`${key}:頁面上找不到鍵盤段(不是設計規格的無障礙頁?)`)
+        // 四頁都教 Tab 移動與 Enter 操作，清單版不再重複頁名「無障礙與鍵盤」。
+        if (!/\bTab\b/.test(text) || !/\bEnter\b/.test(text)) throw new ProbeError(`${key}:頁面上找不到鍵盤段(不是設計規格的無障礙頁?)`)
         pages.push({ story: key, backspace: text.includes('Backspace') })
       }
       return { 'D-K1-doc': { pages } }
@@ -1306,6 +1382,45 @@ const SEGMENTS = [
       return out
     } },
 ]
+// L(2026-12-24,BL-1002):停用而已選的那一項
+SEGMENTS.push({ id: 'kept', story: STORIES.keys, rows: ['L-tags', 'L-overflow', 'L-backspace'],
+  run: async (s) => {
+    const f = FIELDS.kept
+    const out = { 'L-tags': { at: await s.read(f) } }
+    out['L-overflow'] = { card: await s.readCard(FIELDS.keptHidden, '滑到「+N」上') }
+    await s.clickIn(f, 'input:not([aria-hidden="true"])', '點欄位內搜尋框打開')
+    const steps = []
+    for (const n of [1, 2, 3]) { await s.press('Backspace', `第 ${n} 次 Backspace`); steps.push(await s.read(f)) }
+    out['L-backspace'] = { steps }
+    return out
+  } })
+SEGMENTS.push({ id: 'kept-clear', story: STORIES.keys, rows: ['L-clear', 'L-clear-gone'],
+  run: async (s) => {
+    const f = FIELDS.kept
+    await s.hover(f, '滑到欄位上')
+    const before = await s.read(f)
+    await s.clickIn(f, 'button[aria-label="清除全部"]', '按「清除全部」')
+    const after = await s.read(f)
+    await s.clickBlank('點頁面空白處(焦點離開欄位)')
+    const rest = await s.read(f)
+    await s.hover(f, '只剩 Food 時滑到欄位上')
+    const hover = await s.read(f)
+    await s.focusField(f, '只剩 Food 時鍵盤焦點在欄位上')
+    const focus = await s.read(f)
+    await s.type('b', '打 b')
+    const typed = await s.read(f)
+    if (typed.clearShown) await s.clickIn(f, 'button[aria-label="清除全部"]', '按 ×(只有打的字)')
+    const typedCleared = await s.read(f)
+    return { 'L-clear': { before, after }, 'L-clear-gone': { rest, hover, focus, typed, typedCleared, plainRoom: (await s.read(FIELDS.keptHidden)).suffixRoom } }
+  } })
+SEGMENTS.push({ id: 'kept-people', story: STORIES.ppDisabled, rows: ['L-people'],
+  run: async (s) => {
+    const f = FIELDS.ppKept
+    await s.focusField(f, '焦點放在欄位本身(清單關著)')
+    const steps = [await s.read(f)]
+    for (const n of [1, 2, 3]) { await s.press('Backspace', `第 ${n} 次 Backspace`); steps.push(await s.read(f)) }
+    return { 'L-people': { steps } }
+  } })
 // F3(2026-10-28):四種缺陷各一格,都在關著的狀態量(不互動)
 SEGMENTS.push({ id: 'f3', story: STORIES.yieldWidth, rows: ['F3P-combobox-hug-empty', 'F3P-people-hug-empty', 'F3E-pill-wrap', 'F3K-stack-hug', 'F3V-wrap-empty'],
   run: async (s) => {
@@ -1367,7 +1482,7 @@ async function main() {
     }
     if (!SELFTEST) {
       if (v.failures.length) { console.log(`\n✗ ${v.failures.length} 列不符(族:${[...new Set(v.failures.map((f) => f.family))].join(' / ')})`); return 1 }
-      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / X 一鍵清空 × / C 開著點欄位 / I 打開時搜尋圖示 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
+      console.log(`\n✓ 可搜尋欄位的按鍵與值顯示:${ROWS.length} 列全符合(K1 / K1b Backspace 與播報 / K2 清空後反白 / X 一鍵清空 × / C 開著點欄位 / I 打開時搜尋圖示 / K3 欄位本身打字 / F1 收起後焦點 / K4 值讓位給關鍵字、讓位不改欄寬 / K7 單選依內容寬打開不變寬 / L 停用而已選的那一項拿不掉 / D 設計規格頁寫到 K1 / F3 空值提示字放得下、換行不多一列、頭像堆疊依內容寬畫全、換行空值提示字同高)`)
       return 0
     }
     if (v.failures.length) { console.error(`❌ selftest FAIL:沒動頁面時就紅了(先修產品,對照組才有意義)`); return 1 }

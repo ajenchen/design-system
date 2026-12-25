@@ -1,196 +1,90 @@
 ---
 name: bug-fix-rhythm
-description: Batch-end-verify rhythm + parallel tool batch + user-listed N-rule MUST-ALL + claim runtime verify. Invoke when entering multi-fix session 或 user 列 numbered rules. Replaces M32(c)(d)(h1)(h2) sub-invariants(2026-05-12 split per Knowledge-Prune Checkpoint 2)。
+description: 同一個 session 有 ≥ 2 個修正,或 user 列了編號規則(「規則 1…N」「Q1…QN」、圖上標號)時用:逐條列成必做清單、能平行就平行、整批修完才驗一次,每條附實際驗證紀錄。不適用:單一小修、純重構、只改文件;修完找同類問題用 scan-similar-bugs。
 ---
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
-<!-- @implements AGENTS.md#稽核 canonical 「**Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report)」 sha:899ed713ee1e -->
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M13 「**Corollary**:user 指定「所有 X 都要 Y」,同 session 全部做完 + 建 hook 防線」 sha:0bdeb2e485e5 -->
+<!-- @implements AGENTS.md#稽核 canonical 「**Surgical scope**(batch fix + 最後一次 pixel-quantified verify,不開 audit report)」 -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M13 「**Corollary**:user 指定「所有 X 都要 Y」,同 session 全部做完 + 建 hook 防線」 -->
 
 # /bug-fix-rhythm — 多 fix session 的 rhythm canonical
 
-**目的**:當 session 有 ≥ 2 fixes(常見 visual bug session / user 列 N 條 numbered 規則),走 batch-end-verify rhythm,而非 per-fix verify cycle waste。**M32 split 後 (c)(d)(h1)(h2) 的 home**。
-
-**對齊**:
-- AGENTS.md mindset #6「大原則吸收瑣碎」+ `node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md` M14「對話結論 AUTO integrate」(M14 列裡的計數檔與開場檢查是 DS repo 專用;使用端照產品共同指示「Fix the invariant」那一條把結論落到 owner)
-- Bazel incremental-build / GitHub Actions matrix-batch idiom(per-step incremental = waste,batch-end = canonical)
-- provider-neutral parallel execution canonical
-- Toyota TPS jidoka(per-station per-item verify,不可 skip 任何 item)
+**目的**:一次要修 ≥ 2 個問題時,整批修完才驗一次,而且 user 列的每一條都做到、都有實際驗證紀錄(AGENTS.md mindset #6「大原則吸收瑣碎」)。
 
 ## When to invoke
 
-**強制 auto-chain**:
-- multi-issue session 內 ≥ 2 fix 待處理(visual / behavior / code 任 mix)
-- user 列 numbered N 條規則(「規則 1...規則 N」/「Q1...QN」/ image 標 1234)→ 視作 **MUST-ALL checklist**
-
-**手動 invoke**:user 明言「批 fix」「一次做完」「跑完再驗」「列規則」
+**要跑**:
+- 同一個 session 有 ≥ 2 個待修(畫面、行為、程式都算)
+- `run the product-specific release:status check only when package.json defines it` 列出 `/scan-similar-bugs`(同一條分支 ≥ 2 個修正 commit、還沒掃)→ 先照本技能做完批次收尾驗證,再掃同類問題(DS repo 專用;使用端沒有這個指令,照上一條自己判斷)
+- user 列 N 條規則(「規則 1…規則 N」「Q1…QN」、圖上標 1234)→ 每一條都必做
+- user 說「批 fix」「一次做完」「跑完再驗」「列規則」
 
 **多代理批次工作**(多包分給不同代理同時實作):流程照 `node_modules/@qijenchen/design-system/ds-canonical/rules/work-process.md`(DS repo 專用,裡面的待辦、合回與發版工具使用端沒有;使用端照下面這份原則,本機跑範本 CI 跑的那五項 `npm run governance:check`、`npm run typecheck`、`npm run lint:imports`、`npm run build`、`npm run audit:a11y`);多代理同時動工才會撞到的原則與對照組做法見 [references/multi-agent-orchestration.md](references/multi-agent-orchestration.md)。
 
-**不 invoke**(對齊 current provider best practice 小修 skip):
-- 單一 surgical fix(無 numbered rule + 無 cross-component)— per-fix verify 即可
-- pure refactor / typo / import cleanup
-- spec.md docs only
-
-## Non-goals
-
-- 不擴展到「audit full-dim」(那是 `/design-system-audit`)
-- 不取代 `/scan-similar-bugs`(那是 fix 後 root-pattern scan;本 skill 是 fix-過程 rhythm)
-- 不在本 skill 自行擴張 canonical scope；若發現 canonical finding，依 shared authority
-  classifier 路由(P2E 自主修正，只有真產品／UI／UX SSOT 取捨才 P2H)
+**不跑**:單一小修(改完就驗)、純重構、錯字、import 整理、只改文件。
 
 ---
 
 ## Workflow(4 phases)
 
-### Phase 0 — Intake & MUST-ALL checklist 化(原 M32(h1))
+### Phase 0 — Intake & MUST-ALL checklist 化
 
-讀 user message:
-
-**If user 列 numbered rules**(「規則 1: X / 規則 2: Y / ...」/「Q1 / Q2 / ...」/ image 標號 / bulleted list)→ 抽出 **MUST-ALL checklist**:
+user 列了多條(編號、條列、圖上標號)→ 每一條各列一項,**抄 user 原文,不改寫**:
 
 ```markdown
-## MUST-ALL checklist(per-rule 不可下放)
-- [ ] 規則 1: <verbatim user wording> — 對應 fix: <target>
-- [ ] 規則 2: <verbatim user wording> — 對應 fix: <target>
-- ...
-- [ ] 規則 N: <verbatim user wording> — 對應 fix: <target>
+## MUST-ALL checklist
+- [ ] 規則 1: <user 原文> — 要改: <檔或元件>
+- [ ] 規則 N: <user 原文> — 要改: <檔或元件>
 ```
 
-**禁止**:
-- 把 N 條視作 ranked-priority(「先修 1-3,4 之後再說」)
-- 漏 N 條中第 K 條當「做完」report
-- 改寫 user wording 為自己 paraphrase(verbatim 保留)
+全部必做,不排優先順序(不准「先修 1–3,4 之後再說」),漏一條就不能說做完。發現寫成自己的話 → 停下,重抄原文。
 
-**Sweep-first, edit-second(2026-07-07 治理進化軌道 2 codify)**:任一 fix 屬「跨切面決策」
+**Sweep-first, edit-second**:任一 fix 屬「跨切面決策」
 (改名 / 詞彙統一 / 規則性改動,可寫成 grep 謂詞者)→ **先跑謂詞產出「sweep manifest」**
 (grep 指令 + 全庫命中清單,artifact 化),照清單做完、驗證清單歸零,才算該 fix 完成。
-**禁**「先改直覺想到的檔、稽核抓漏再補」(anchor:2026-07-07 meta 詞彙統一三波 11→16→9 檔,
-規則在散文裡 → 三輪才收斂;寫成謂詞後一個 grep 掃平)。
+**禁**「先改直覺想到的檔、稽核抓漏再補」。
 
-### Phase 1 — Parallel tool batch(原 M32(d))
+### Phase 1 — Parallel tool batch
 
-Read / Grep / Glob 多檔需求 → **single message multi-tool-call**:
+工具呼叫之間沒有先後依賴(後一個不需要前一個的結果)→ 同一則訊息一起送,不一個一個等。
 
-```
-✓ Good: 1 message with [Read A, Read B, Read C, Grep D, Grep E]  (~2s)
-✗ Bad : 5 messages sequential                                       (~10s)
-```
+### Phase 2 — Batch fix
 
-**Heuristic**:任何 tool call 之間**無 dependency**(後一個不需前一個結果) → 必 parallel。
+逐檔用局部編輯修(不整檔重寫)。不要每改一處就跑一次型別、稽核、截圖;全部改完在 Phase 3 驗一次。只有某一處要看前一處的型別結果才能往下寫時,先跑那一項。
 
-對齊 provider-neutral best practice:「在依賴關係允許時並行執行」。
+### ⚠️ Checkpoint 1 — Substantive vs surgical 分流(Phase 2 每個 fix 落地前)
 
-### Phase 2 — Batch fix(原 M32(c))
+每一處落地前先分兩種(誰拍板照共同 bootstrap「# 自主執行 canonical」):
+- **自己做完**:小修(AGENTS.md「Scope classifier — Surgical visual bug」那一類:像素、token、class,沒動規格、API、跨元件),以及工程改動(治理、重構、測試、搬遷、不改公開行為的跨元件不變式)。不准轉交 user 做工程選擇。
+- **只提案,等 user**:會改 user 感受得到的產品意思(新的公開 prop 語意、流程、互動、畫面或文案的意思),而且既有規格推不出唯一答案。只接受 user 對這一題、這一個選項說可。
 
-每 fix 用 Edit(不 Write,降風險)。**禁止 per-fix tsc / audit cycle**:
+同一批兩種都有 → 前一種全部做完,後一種停在提案;不准把後一種混進去一起出。
 
-```
-✓ Good: [Edit A] [Edit B] [Edit C] [Edit D] → final tsc + audit + visual (once)
-✗ Bad : [Edit A → tsc → audit → visual] [Edit B → tsc → audit → visual] ...  (5× waste)
-```
+### Phase 3 — Final batch-end verify
 
-例外:某 fix 確實依賴前一 fix 的 type 結果 → sequential 必要時可,但 verify cycle 仍 batch-end-only。
-
-### ⚠️ Checkpoint 1 — Substantive vs surgical 分流
-
-每 fix 落地前 inline 判斷:
-
-- **Surgical**(AGENTS.md「Scope classifier — Surgical visual bug」):pixel / token / class adjustment, no new SSOT / API / cross-component → AUTO ship 此 fix
-- **P2E engineering substantive**:治理／架構 SSOT、refactor、test、migration、adapter 或
-  不改 public 行為的 cross-component invariant → **AUTO**，依 evidence + hard gates 自主完成(independent review 只在
-  task／deliverable 明確要求時才加,shared governance「Independent second opinion」)。
-- **P2H product/UI/UX substantive**:新 public prop semantics、產品 workflow／interaction、
-  視覺／文案 canonical meaning 或其他 user-visible tradeoff，且既有 SSOT 無唯一答案
-  → **STOP propose**，只接受 exact target-bound user decision。
-
-混合 batch:surgical + P2E 一起自主完成；P2H 保持 proposal-only。**禁止**:把 P2H
-偷渡進 engineering batch，也禁止把 P2E 轉交 user 做工程選擇。
-
-### Phase 3 — Final batch-end verify(原 M32(c)(h2))
-
-全 fix 完成後**一次性**驗證:
+全部改完**一次**驗,只跑改到的,全套交 CI:
 
 ```bash
 npm run build
 npm run governance:check
-use the active browser/Storybook screenshot workflow and preserve visual evidence
 ```
 
-**MUST-ALL re-check**(per Phase 0 checklist):
+- 要瀏覽器的(像素、幾何)交 CI 跑,讀它在同一個 commit 的結果;沒有 CI 可交時才在本機跑 `use the active browser/Storybook screenshot workflow and preserve visual evidence`。
+- 上面是 DS repo 的指令;使用端跑範本 CI 的那五項(見「When to invoke」)。
+
+**逐條寫驗證紀錄**(照 Phase 0 清單,缺一條就先補驗再回報):
 
 ```markdown
 ## MUST-ALL verify report
-- [x] 規則 1: ✓ verified via <tsc | audit script | pixel measurement | playwright>
-- [x] 規則 2: ✓ verified via ...
-- ...
-- [x] 規則 N: ✓ verified via ...
+- [x] 規則 1: ✓ verified via <型別 | 稽核腳本 | 像素量測 | 瀏覽器實跑>
+- [ ] 規則 K: 未驗證,只是推論,要 user 用真機看
 ```
 
-**禁止**(原 M32(h2) claim runtime verify):
-- 寫「不會有問題」「無 side-effect」「verified」「都實作完了」**沒**對應 verify trace
-- code-reading 推論當「verified」
-- ranked-priority 漏 N 條中第 K 條當「做完」
+- 讀程式推論不算驗證;沒有對應紀錄,不准寫「不會有問題」「沒有副作用」「都做完了」。DS repo 專用:這類宣稱由 the installed immutable governance checker 攔,畫面稽核腳本沒量像素由 the installed immutable governance checker 擋。
+- 驗不了的那一條照上面第二行寫明,不假裝驗過。
 
-若某條無法 runtime verify → 明撤回 **「規則 K:未驗證,推論而已,user 真機 verify needed」**,不可假宣告。
-
-對齊 M20 claim-verify gap(M20 是 stop-hook 機制;本 skill Phase 3 是 active workflow side)。
-
----
-
-## ⚠️ Checkpoints(禁止跳)
-
-### Checkpoint 1 — Phase 2 surgical vs substantive(見上)
-
-### Checkpoint 2 — Phase 3 verify trace 缺漏
-若 MUST-ALL N 條有 K 條無 verify trace → STOP report,先補 verify 再報 user。
-
-### Checkpoint 3 — User-listed rule wording 改寫
-若 Phase 0 抽 checklist 時改了 user wording → STOP,重抓 verbatim。
-
----
-
-## 與其他 skill / hook 的關係
-
-| Tool | Scope | 跟本 skill 關係 |
-|---|---|---|
-| `/scan-similar-bugs` | fix 後 DS-wide root-pattern scan | 本 skill batch-end-verify 後**才** chain `/scan-similar-bugs` |
-| `/visual-audit` | 單次視覺對齊 | Phase 3 sub-step,本 skill 包它 |
-| `/component-quality-gate` | stakeholder gate | 不重疊(stakeholder vs daily bug fix) |
-| the installed immutable governance checker(hook) | claim-verify gap 攔 | 本 skill Phase 3 是 active side;hook 是 passive trip-wire |
-| the installed immutable governance checker(hook,lib the installed immutable governance checker) | M32 主句:audit script(the product-specific verification workflow (when configured),canonical = `visual-audit.mjs`)必 pixel,寫入當下擋 | 本 skill Phase 3 跑該 audit |
-
-**3 層 防線**:
-- **本 skill**(active workflow):MUST-ALL checklist + batch-end-verify rhythm
-- **stop_self_audit.sh**(passive hook,claim-verify gap,BLOCKER)+ **check_codex_collab_5step.sh**(passive hook,codex-collab commit 缺 cite+verify+verdict marker;本支被呼叫時會擋(exit 2),但目前 adapter 不會派本支,session 裡實際不生效 —— 見該檔頭「派送現況」)
-- **M20 / M32 主句(pixel-quantified)**(meta-rule):上游 invariant
-
----
-
-## 世界級對照
-
-- **Bazel `bazel test //...`**:全 target 並行 + final report,而非 per-target sequential
-- **GitHub Actions matrix**:N 個 job 並行,final aggregate verdict
-- **Toyota TPS jidoka**:每 station per-item verify,**但** verify 是 station-end 而非 in-progress checkpoint
-- **Provider-neutral execution discipline**:「依賴關係允許時並行執行」
-- **Stripe / Linear engineering blog**:「batch deploy + single canary verify」over「per-PR canary」
-
----
+驗完再跑 `/scan-similar-bugs` 掃同類。
 
 ## Self-improvement capture
 
-每次 invoke 完寫:
-- (a) Phase 0 抽 MUST-ALL 時 user wording 是否變形?
-- (b) Phase 2 surgical/substantive 分流是否準確?(false-positive 偷渡記錄)
-- (c) Phase 3 verify trace 有沒有「runtime verify needed」的條目漏標?
-- (d) 新發現 numbered-rule pattern → 加進 Phase 0 抽取 heuristic
-
-回填本 SKILL.md 或 references/。
-
----
-
-## 歷史 absorbed failures(M32 split 來源)
-
-2026-05-12 4 prior failures absorbed by M32 → split 後本 skill 承接 (c)(d)(h1)(h2);4 筆原文 → `design-system-audit/references/historical-bugs.md`「M32 — Audit script 必 pixel-quantified verify」。
-
-具體 M32 主句(pixel-quantified)rule 仍在 meta-patterns.md,本 skill 是其 workflow side。
+抄錯的 user 原文、分錯邊的修正、漏標「未驗證」的條目 → 改本檔對應那一步的判法(使用端回報上游)。經過(DS repo 專用)→ `design-system-audit/references/historical-bugs.md`「M32 — Audit script 必 pixel-quantified verify」。

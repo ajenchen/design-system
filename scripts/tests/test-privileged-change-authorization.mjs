@@ -7,7 +7,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -24,15 +23,12 @@ const BASE_SHA = '1'.repeat(40)
 const HEAD_SHA = '2'.repeat(40)
 const REPOSITORY = 'ajenchen/design-system'
 const NOW = new Date('2026-07-20T00:30:00Z')
-// Phase A (baton §8.1): the verifier no longer reads the external-activation /
-// release-tag ceremony policies. The retired policy keys are tolerated as inert
-// data because the protected base verifies candidates that still carry them;
-// these are frozen fixture stand-ins, not consumed values.
-const RETIRED_ACTIVATION_FIXTURE = {
-  externalActivationPolicyDigest: 'a'.repeat(64),
-  authorizationProfileId: 'PRODUCTION_GRADE_SINGLE_OWNER_SMALL_TEAM',
-  authorizationProfileDigest: 'b'.repeat(64),
-}
+// The policy fixture is the live policy file with only the test's own keys, quorum and paths swapped in,
+// so a key added to or retired from the real file cannot live on in a hand-written copy here.
+const LIVE_POLICY = JSON.parse(readFileSync(
+  join(import.meta.dirname, '../../infra/governance/privileged-trust-roots.json'),
+  'utf8',
+))
 const canonicalClaudeRequiredFixtureChecks = JSON.parse(readFileSync(
   join(import.meta.dirname, '../../infra/governance/providers/runtime-conformance.json'),
   'utf8',
@@ -81,7 +77,6 @@ function trustDocuments(records, {
   bootstrap = records.length === 0,
   quorum = 1,
   privilegedAllowedKeyIds = null,
-  trimmed = false,
 } = {}) {
   const issuers = registry(records)
   const digest = issuerRegistryDigest(issuers)
@@ -94,22 +89,11 @@ function trustDocuments(records, {
   const runtimeKeyIds = records
     .filter(item => item.roles.includes('runtime-evidence-issuer'))
     .map(item => item.keyId)
-  const releaseTagKeyIds = records
-    .filter(item => item.roles.length === 1 && item.roles[0] === 'release-tag-authorizer')
-    .map(item => item.keyId)
   return {
     issuers,
     policy: {
-      $schema: 'schemas/privileged-trust-roots.schema.json',
-      schemaVersion: 2,
-      repository: REPOSITORY,
-      algorithm: 'ed25519',
-      // Legacy shape carries the retired activation keys; the trimmed Phase-B
-      // target shape omits them. The verifier must accept both during Phase A.
-      ...(trimmed ? {} : RETIRED_ACTIVATION_FIXTURE),
-      maxAuthorizationTtlMinutes: 60,
+      ...LIVE_POLICY,
       clockSkewSeconds: 0,
-      authorizationDirectory: 'governance/authorizations',
       issuerRegistryDigest: digest,
       allowedKeyIds,
       trustRootQuorum: quorum,
@@ -172,17 +156,6 @@ function trustDocuments(records, {
         },
       ],
     },
-    // Inert Phase-A ceremony data: written to disk so fixtures mirror the real
-    // trusted base, never read by the verifier, deleted outright in Phase B.
-    releaseTag: {
-      $schema: 'schemas/release-tag-authorization-policy.schema.json',
-      schemaVersion: 2,
-      repository: REPOSITORY,
-      algorithm: 'ed25519',
-      issuerRegistryDigest: digest,
-      allowedKeyIds: releaseTagKeyIds,
-      requiredSignerQuorum: 1,
-    },
   }
 }
 
@@ -221,7 +194,6 @@ function fixture({
     write(base, 'infra/governance/privileged-trust-roots.json', `${JSON.stringify(documents.policy, null, 2)}\n`)
     write(base, 'infra/governance/release-rings.json', `${JSON.stringify(documents.rings, null, 2)}\n`)
     write(base, 'infra/governance/providers/runtime-conformance.json', `${JSON.stringify(documents.runtime, null, 2)}\n`)
-    write(base, 'infra/governance/release-tag-authorization-policy.json', `${JSON.stringify(documents.releaseTag, null, 2)}\n`)
     write(base, 'packages/governance/canonical/manifest.json', `${JSON.stringify({
       schemaVersion: 1,
       sources: [
@@ -255,7 +227,7 @@ test('privileged trust-config installation verifies structurally without owner-c
   assert.ok(result.changedPaths.includes('infra/governance/trust/issuers.json'))
   assert.deepEqual(documents.policy.allowedKeyIds, [signer.record.keyId])
   assert.equal(documents.policy.trustRootQuorum, 1)
-  assert.equal(documents.releaseTag.allowedKeyIds.length, 2, 'functional release-only fixture keys remain outside the privileged allowlist')
+  assert.equal(documents.issuers.issuers.filter(item => item.roles.includes('release-tag-authorizer')).length, 2, 'the registry also carries release-only keys, and the allowlist above excludes them')
 })
 
 test('single-owner initial trust configuration rejects multiple privileged/root keys rather than inventing custodian independence', async () => {
@@ -268,7 +240,7 @@ test('single-owner initial trust configuration rejects multiple privileged/root 
   )
 })
 
-// Phase A: the ceremony profile selector is gone; the single-owner production band applies
+// The ceremony profile selector is gone; the single-owner production band applies
 // unconditionally, so every multi-custodian quorum shape is now structurally unreachable.
 test('multi-custodian quorum shapes fail closed after the ceremony profile retirement', async () => {
   const underQuorum = fixture({ quorum: 2 })
@@ -285,40 +257,26 @@ test('multi-custodian quorum shapes fail closed after the ceremony profile retir
   )
 })
 
-test('retired activation policy keys are inert Phase-A data, and unknown keys still fail closed', async () => {
-  // Mutating a retired key is no longer a validated ceremony binding — but the bytes still
-  // land in changedPaths, so the change cannot happen silently.
-  const mutated = fixture({ signer: true })
-  const mutatedPolicyPath = join(mutated.candidate, 'infra/governance/privileged-trust-roots.json')
-  const mutatedPolicy = JSON.parse(readFileSync(mutatedPolicyPath, 'utf8'))
-  mutatedPolicy.externalActivationPolicyDigest = 'd'.repeat(64)
-  writeFileSync(mutatedPolicyPath, `${JSON.stringify(mutatedPolicy, null, 2)}\n`)
-  const result = await verifyPrivilegedChange({ trustedRoot: mutated.trusted, candidateRoot: mutated.candidate, repository: REPOSITORY, baseSha: BASE_SHA, candidateHeadSha: HEAD_SHA, now: NOW })
-  assert.equal(result.verified, true)
-  assert.ok(result.changedPaths.includes('infra/governance/privileged-trust-roots.json'))
-
-  // Tolerance is exact-shape: legacy keys or none, never arbitrary extensions.
-  const open = fixture({ signer: true })
-  const openPolicyPath = join(open.candidate, 'infra/governance/privileged-trust-roots.json')
-  const openPolicy = JSON.parse(readFileSync(openPolicyPath, 'utf8'))
-  openPolicy.futureCeremonyOptIn = true
-  writeFileSync(openPolicyPath, `${JSON.stringify(openPolicy, null, 2)}\n`)
-  await assert.rejects(
-    verifyPrivilegedChange({ trustedRoot: open.trusted, candidateRoot: open.candidate, repository: REPOSITORY, baseSha: BASE_SHA, candidateHeadSha: HEAD_SHA, now: NOW }),
-    /privileged trust-root policy has an invalid or open shape/,
-  )
-})
-
-// The Phase-B enablement invariant: once this tolerant verifier is the protected base, a
-// candidate may drop the retired activation keys and delete the ceremony policy files.
-test('trimmed trust-root shape without ceremony files verifies against a legacy trusted base', async () => {
-  const root = fixture({ signer: true })
-  root.install(root.candidate, [root.signer.record], { bootstrap: false, trimmed: true })
-  rmSync(join(root.candidate, 'infra/governance/release-tag-authorization-policy.json'))
-  const result = await verifyPrivilegedChange({ trustedRoot: root.trusted, candidateRoot: root.candidate, repository: REPOSITORY, baseSha: BASE_SHA, candidateHeadSha: HEAD_SHA, now: NOW })
-  assert.equal(result.verified, true)
-  assert.ok(result.changedPaths.includes('infra/governance/privileged-trust-roots.json'))
-  assert.ok(result.changedPaths.includes('infra/governance/release-tag-authorization-policy.json'), 'ceremony file deletion must surface in the change set')
+test('the policy shape is closed: retired activation keys and unknown keys are both rejected', async () => {
+  const retired = {
+    externalActivationPolicyDigest: 'a'.repeat(64),
+    authorizationProfileId: 'PRODUCTION_GRADE_SINGLE_OWNER_SMALL_TEAM',
+    authorizationProfileDigest: 'b'.repeat(64),
+  }
+  for (const [label, extra] of [
+    ['all three retired keys (the pre-2026-08-04 shape)', retired],
+    ...Object.entries(retired).map(([key, value]) => [key, { [key]: value }]),
+    ['a key nobody has heard of', { futureCeremonyOptIn: true }],
+  ]) {
+    const root = fixture({ signer: true })
+    const policyPath = join(root.candidate, 'infra/governance/privileged-trust-roots.json')
+    writeFileSync(policyPath, `${JSON.stringify({ ...JSON.parse(readFileSync(policyPath, 'utf8')), ...extra }, null, 2)}\n`)
+    await assert.rejects(
+      verifyPrivilegedChange({ trustedRoot: root.trusted, candidateRoot: root.candidate, repository: REPOSITORY, baseSha: BASE_SHA, candidateHeadSha: HEAD_SHA, now: NOW }),
+      /privileged trust-root policy has an invalid or open shape/,
+      label,
+    )
+  }
 })
 
 test('canonical source keeps ordinary structural activation free of ceremony and a raw two-registry-key gate', async () => {
@@ -338,7 +296,7 @@ test('canonical source keeps ordinary structural activation free of ceremony and
     /--control-plane-genesis|validateControlPlaneGenesisChallengeTransition|prepareControlPlaneGenesisChallenge|verifyControlPlaneGenesis/,
     'post-closure verifier retained an explicit open-Genesis opt-in path',
   )
-  // Phase A: the verifier must not consume the retired ceremony modules or profile selector.
+  // The verifier must not consume the retired ceremony modules or profile selector.
   assert.doesNotMatch(
     source,
     /external-activation\.mjs|release-tag-authorization\.mjs|resolveTrustRootProfile|validateReleaseTagAuthorizationPolicy/,

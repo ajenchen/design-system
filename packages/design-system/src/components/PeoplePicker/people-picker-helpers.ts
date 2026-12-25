@@ -57,7 +57,7 @@ export function getPeoplePickerTagWrapperClass(selectedCount: number, besideInli
     ? PEOPLE_PICKER_LENGTH1_WRAPPER_CLASS  // SSOT aligned to single picker wrapper(select.tsx#CustomSelectTriggerContent selectedItemRenderer wrapper)
     // length>=2 stack 視覺(spec.md §D row 1):圓形 avatar overlap + group/avatar selector for dismiss overlay。
     // 疊的量走 token `--avatar-stack-overlap`(components/Avatar/avatar.css;JS 雙生 avatar.tsx `AVATAR_STACK_OVERLAP_PX`),
-    // 這裡不再寫字面值(2026-09-26 前是 `-ml-0.5`,與常數各寫一份、註解要求「兩處同改」= 假 SSOT)。
+    // 這裡不再寫字面值(2026-09-26 前是 「-ml-0.5」,與常數各寫一份、註解要求「兩處同改」= 假 SSOT)。
     // 疊放順序與「聚焦時升到最上層」由 Tag 列的 wrapper 負責(OverflowIndicator/overflow-tag-list.tsx `--overflow-tag-stack-z`;列容器 `TAG_ROW_CONTAINER_CLASS` 圈住)。
     : '-ml-[var(--avatar-stack-overlap)] first:ml-0 relative inline-flex group/avatar'
 }
@@ -72,10 +72,10 @@ export function getPeoplePickerTagWrapperClass(selectedCount: number, besideInli
 // 2026-05-18 fix(per user directive:所有 avatar hover 都要 ProfileCard + avatar.spec.md
 // DS-wide canonical):dropdown menu items Avatar 必帶 hoverCard,跟 PersonDisplay / Tag
 // avatar 對齊。漏掉 = user 抓到 PeoplePicker 選單內 avatar 沒有 namecard。
-export function personToSelectOption(person: PersonValue): SelectOption {
+export function personToSelectOption(person: PersonValue, key: string = resolvePerson(person).name): SelectOption {
   const p = resolvePerson(person)
   return {
-    value: p.name,
+    value: key,
     label: p.name,
     avatar: { src: p.avatarUrl, alt: p.name, hoverCard: buildPersonProfileCard(p) },
     description: p.description,
@@ -85,6 +85,81 @@ export function personToSelectOption(person: PersonValue): SelectOption {
   }
 }
 
-export function findPerson(people: PersonValue[], name: string): PersonValue {
-  return people.find(p => resolvePerson(p).name === name) ?? name
+// ── 誰是誰 ──────────────────────────────────────────────────────────────────
+//
+// 兩邊都有 `id` 就比 `id`,否則比姓名(值可以只給姓名字串;people-picker.spec.md「邊界案例」同名)。
+export function isSamePerson(a: PersonValue, b: PersonValue): boolean {
+  const x = resolvePerson(a)
+  const y = resolvePerson(b)
+  return x.id && y.id ? x.id === y.id : x.name === y.name
+}
+
+/**
+ * 同一位的兩筆(值與名單裡的,或值與記住的)→ 欄位與表單用的那一筆:名字相同就用名單那一筆;名字不同時照值,值沒寫的才用名單的補
+ * (產品只存編號與名字,照片仍在)。
+ */
+export function mergeSamePerson(value: PersonValue, listed: PersonValue): PersonValue {
+  if (typeof value === 'string' || value.name === resolvePerson(listed).name) return listed
+  const written = Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined))
+  return { ...resolvePerson(listed), ...written }
+}
+
+/**
+ * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
+ * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`。他的名字與頭像由 `selectedOptions`
+ * 帶給欄位(選單沒有他那一列,Combobox / Select 查不到就會把識別值當名字畫出來、念出來,也沒有頭像)。
+ * `selected` = 已選的值:同一位(同 `id`)的名字跟名單寫的不同時,欄位與表單照值,選單那一列照名單(people-picker.spec.md「邊界案例」)。
+ */
+export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [], selected: PersonValue[] = []) {
+  // 名單裡的那一筆 → 欄位要用的那一筆;只放名字不同的
+  const renamed = new Map<PersonValue, PersonValue>()
+  for (const value of selected) {
+    for (const person of listed) {
+      const own = isSamePerson(person, value) ? mergeSamePerson(value, person) : person
+      if (own !== person) renamed.set(person, own)
+    }
+  }
+  const idsByName = new Map<string, Set<string>>()
+  for (const { name, id } of [...listed, ...renamed.values()].map(resolvePerson)) {
+    if (id) idsByName.set(name, (idsByName.get(name) ?? new Set()).add(id))
+  }
+  const byKey = new Map<string, PersonValue>()
+  const keyOf = (person: PersonValue): string => {
+    const { name, id } = resolvePerson(renamed.get(person) ?? person)
+    return id && (idsByName.get(name)?.size ?? 0) > 1 ? id : name
+  }
+  for (const person of listed) if (!byKey.has(keyOf(person))) byKey.set(keyOf(person), person)
+  const renamedByKey = new Map([...renamed].map(([person, own]) => [keyOf(person), own]))
+  const unlistedKeys = unlisted.map((person) => {
+    const { name, id } = resolvePerson(person)
+    const key = byKey.has(name) && id ? id : name
+    if (!byKey.has(key)) byKey.set(key, person)
+    return key
+  })
+  return {
+    /** 名單裡的人 → 識別值 */
+    keyOf,
+    /** 已選的值 → 識別值 */
+    keyOfValue(value: PersonValue): string {
+      const match = listed.find((person) => isSamePerson(person, value))
+      if (match) return keyOf(match)
+      const at = unlisted.findIndex((person) => isSamePerson(person, value))
+      return at >= 0 ? unlistedKeys[at] : resolvePerson(value).name
+    },
+    /**
+     * 已選的人自己帶給欄位的名字與頭像(識別值相同時勝過選單那一列):名字跟名單寫的不同的;不在名單的(選單沒有他那一列,
+     * 不帶的話欄位只剩名字、沒有頭像)。停用與否照名單,不在名單的人拿得掉
+     */
+    selectedOptions: [
+      ...[...renamed].map(([person, own]) => {
+        const { disabled, disabledReason } = resolvePerson(person)
+        return { ...personToSelectOption(own, keyOf(person)), disabled, disabledReason }
+      }),
+      ...unlisted.map((person, i) => ({ ...personToSelectOption(person, unlistedKeys[i]), disabled: undefined, disabledReason: undefined })),
+    ],
+    /** 識別值 → 欄位與表單用的人;找不到時就是那串字(值只給了姓名) */
+    personOf: (key: string): PersonValue => renamedByKey.get(key) ?? byKey.get(key) ?? key,
+    /** 識別值 → 選單那一列的人(照名單) */
+    listedOf: (key: string): PersonValue => byKey.get(key) ?? key,
+  }
 }

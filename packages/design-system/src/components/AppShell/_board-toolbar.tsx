@@ -4,24 +4,18 @@
 // ── 消費的 SSOT ──
 // - 工具列擺法:../../patterns/action-bar/action-bar.spec.md「搜尋框」(左搜尋、右操作;搜尋框 min-w-40 max-w-xs flex-1,同 stories-helpers/scene/data-toolbar.tsx)
 // - 篩選 / 排序面板:../DataTable/data-table-filter-panel.tsx DataTableFilterPanel、../DataTable/data-table-sort-manager.tsx DataTableSortManager(Popover width="hug" + p-0)
-// - ⋮:../DropdownMenu/dropdown-menu.tsx(開關項 = CheckboxItem indicator="switch";停用說原因 = disabledReason)
-// - Overflow 圖示:MoreVertical(ui-development.md「Icon canonical」)
+// - 右側操作:../../patterns/action-bar/toolbar.tsx Toolbar(2026-12-19 BL-633:整條一個 Tab 停點、← → 換鈕;篩選 / 排序是只有圖示的工具操作、不包 ToolbarItem = 不收,
+//   action-bar.spec.md 第七節第 2 條;⋮ = ToolbarOverflowMenu 放固定項目 = 常駐,圖示 MoreVertical、讀屏名稱 = I18nProvider 的 toolbar.more)
+// - ⋮ 的項目:../DropdownMenu/dropdown-menu.tsx(開關項 = CheckboxItem indicator="switch";停用說原因 = disabledReason)
 import { useState, type RefObject } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from '@/design-system/components/DataTable/data-table'
-import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, MoreVertical, Pencil, Search, Trash2 } from 'lucide-react'
+import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, Pencil, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
-import { ButtonGroup } from '@/design-system/components/Button/button-group'
 import { Input } from '@/design-system/components/Input/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { DataTableFilterPanel, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { evaluateTree } from '@/design-system/components/DataTable/filter-tree'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
@@ -128,7 +122,7 @@ export function BoardToolbar({
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <ButtonGroup className="shrink-0">
+      <Toolbar aria-label="Board view actions" className="justify-end">
         <FilterPanel value={filterTree} onChange={setFilterTree} types={filterTypes} statuses={filterStatuses} members={filterMembers} />
         <Popover open={sortOpen} onOpenChange={setSortOpen}>
           <PopoverTrigger asChild>
@@ -143,45 +137,41 @@ export function BoardToolbar({
             />
           </PopoverContent>
         </Popover>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="text" size="sm" iconOnly startIcon={MoreVertical} aria-label="More actions" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: 'Edit view opens the view settings dialog in the product' })}>
-              Edit view…
-            </DropdownMenuItem>
-            {/* 切了立刻生效的設定 = 列尾開關;每一項都有前綴圖示(同一組前綴一致) */}
-            <DropdownMenuCheckboxItem
-              indicator="switch"
-              startIcon={Layers}
-              checked={prefs.groupByTaskGroup}
-              onCheckedChange={(checked) => updatePrefs({ groupByTaskGroup: Boolean(checked) })}
-            >
-              Group by task group
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              indicator="switch"
-              startIcon={CircleX}
-              checked={prefs.showCancelled}
-              onCheckedChange={(checked) => updatePrefs({ showCancelled: Boolean(checked) })}
-            >
-              Show cancelled
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem startIcon={Download} onSelect={() => toast({ title: 'Export opens the export dialog in the product' })}>
-              Export…
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              startIcon={Trash2}
-              className="text-error"
-              onSelect={() => toast({ title: 'Delete view asks for confirmation in the product' })}
-            >
-              Delete view…
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </ButtonGroup>
+        <ToolbarOverflowMenu>
+          <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: 'Edit view opens the view settings dialog in the product' })}>
+            Edit view…
+          </DropdownMenuItem>
+          {/* 切了立刻生效的設定 = 列尾開關;每一項都有前綴圖示(同一組前綴一致) */}
+          <DropdownMenuCheckboxItem
+            indicator="switch"
+            startIcon={Layers}
+            checked={prefs.groupByTaskGroup}
+            onCheckedChange={(checked) => updatePrefs({ groupByTaskGroup: Boolean(checked) })}
+          >
+            Group by task group
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            indicator="switch"
+            startIcon={CircleX}
+            checked={prefs.showCancelled}
+            onCheckedChange={(checked) => updatePrefs({ showCancelled: Boolean(checked) })}
+          >
+            Show cancelled
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem startIcon={Download} onSelect={() => toast({ title: 'Export opens the export dialog in the product' })}>
+            Export…
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            startIcon={Trash2}
+            className="text-error"
+            onSelect={() => toast({ title: 'Delete view asks for confirmation in the product' })}
+          >
+            Delete view…
+          </DropdownMenuItem>
+        </ToolbarOverflowMenu>
+      </Toolbar>
     </div>
   )
 }

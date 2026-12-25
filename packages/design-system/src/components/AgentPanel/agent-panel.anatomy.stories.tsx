@@ -1,5 +1,3 @@
-// @anatomy-rationale: Inspector N/A — 家族沒有 variant/size prop 可切換(面板寬是連續值、標誌狀態已由展示層「標誌三態」承載),即時預覽面板會退化成一個空殼;SizeMatrix / ColorMatrix 於本檔提供(2026-09-03 稽核補齊)
-// 設計規格層:結構解剖 + 幾何規格(輪距/內距/尺寸);動態行為見展示層。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
@@ -11,13 +9,14 @@ import {
   AgentPromptInput,
 } from './agent-panel'
 import { AGENT_BRAND, AgentLogo } from './agent-panel-logo'
-import { AgentFab, AgentPanelDock } from './agent-panel-fab'
+import { AgentFab, type AgentFabDock, AgentPanelDock } from './agent-panel-fab'
 import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
-import { H3, Desc, Td, Th, Swatch, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, DocText, LivePx, SpecLabel, Swatch, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { useAgentDemo, toolbarActions, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
+import { ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta<typeof AgentPanel> = {
   title: 'Design System/Components/AgentPanel/設計規格',
@@ -25,13 +24,59 @@ const meta: Meta<typeof AgentPanel> = {
   parameters: { layout: 'fullscreen' },
 }
 export default meta
+
+// 型別守門(`npm run typecheck:stories`):入口鈕不停用(agent-panel-fab.spec.md「不停用」);任一顆型別再收 `disabled`,對應那行的 @ts-expect-error 變成沒用到而編不過。
+// @ts-expect-error AgentFab 不收 disabled(agent-panel-fab.spec.md「不停用」)
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)
+// @ts-expect-error AgentFabDock 不收 disabled(agent-panel-fab.spec.md「不停用」)
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFabDock>)
+
 type Story = StoryObj<typeof AgentPanel>
 
-const OVERVIEW_REPLY = '代理回覆:無氣泡、全寬、text-body;輪距 40 = 8+24(工具列)+8;最後一則工具列常駐(AgentConversation 判定)、底距輸入盒 48。'
+const OVERVIEW_REPLY = '有 3 筆逾期。付款測試和結帳頁驗收已指派給小安，對帳報表還沒人接手。要我比對本週值班表嗎？'
 
-/** Overview:三段 anatomy(Header / Conversation flex-1 / PromptInput)+ 左緣分隔線。 */
+const PARTS: readonly (readonly [part: React.ReactNode, note: React.ReactNode])[] = [
+  [<code>AgentPanelHeader</code>, '固定在頂端。左邊是標誌與目前對話的名稱，按名稱開歷史對話；右邊是開新對話與關閉面板。'],
+  [<code>AgentConversation</code>, '對話區，填滿剩餘空間，訊息過多時在這一區捲動。'],
+  [<code>AgentToolbar</code>, '回覆下方的複製、讚、倒讚。最後一則常駐，其餘滑過或聚焦才出現。'],
+  ['附件', '選填，加了檔案才出現在輸入盒裡、文字上方，可逐一移除。'],
+  [<code>AgentPromptInput</code>, '固定在底部，隨內容增高。右下角是送出，回覆中改成停止。'],
+]
+
 export const Overview: Story = {
   name: '元件總覽',
+  render: () => (
+    <div className="p-12">
+      <ExampleStack>
+        <ExampleSection title="部位" description={<>從上到下依序排列，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。附件的樣子見<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>。</>}>
+          <DocTable>
+            <thead><tr><Th>元件</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              {PARTS.map(([part, note], index) => <tr key={index}><Td className="whitespace-nowrap">{part}</Td><Td>{note}</Td></tr>)}
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+        <ExampleSection title="標題列、工具列與標誌">
+          <DocTable>
+            <thead><tr><Th>元件</Th><Th>屬性</Th><Th>用途</Th></tr></thead>
+            <tbody>
+              <tr><Td>AgentPanelHeader</Td><Td mono>defaultHistoryOpen</Td><Td>進來就展開歷史對話，預設收起。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="任務助理完整對話">任務助理完整對話</StoryLink>切換比較</Td></tr>
+              <tr><Td>AgentToolbar</Td><Td mono>actionStates</Td><Td>個別停用複製、讚或倒讚，並說明原因。到<StoryLink kind="Design System/Components/AgentPanel/展示" name="附件:氣泡內與輸入盒溢出">附件範例</StoryLink>切換「評分已關閉」</Td></tr>
+              <tr><Td>AgentToolbar</Td><Td mono>pinned</Td><Td>工具列是否常駐。對話區會自動讓最後一則回覆常駐，不必自己傳</Td></tr>
+              <tr><Td>AgentLogo</Td><Td mono>state</Td><Td>still 靜止、attract 有新訊息、think 思考中，畫面見<StoryLink kind="Design System/Components/AgentPanel/設計規格" name="入口鈕:位置與狀態">入口鈕的狀態</StoryLink></Td></tr>
+              <tr><Td>I18nProvider</Td><Td mono>agent-panel</Td><Td>介面<StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">換語言</StoryLink>時，換掉三顆工具鈕等文字，沒給的維持中文</Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+    </div>
+  ),
+}
+
+// 只供自動檢查(附件標籤在輸入盒裡的截斷寬度):讀者看展示的附件範例
+export const AttachmentRoom: Story = {
+  name: '元件總覽:輸入盒帶附件',
+  tags: ['test-only'],
   render: function OverviewStory() {
     // 解剖圖上看得到的按鈕都能動(F-S2;範例依據 Q-specimen 判可推導):× 關面板、入口鈕開回來、+ 開新對話、輸入盒打得進字、
     // 送出把訊息加進對話、加附件開檔案選擇器、附件 × 移除、工具列複製 / 讚 / 倒讚跳 Toast(共用對話模型 stories-helpers/scene/agent-demo.tsx)
@@ -39,15 +84,15 @@ export const Overview: Story = {
       sessions: [
         {
           id: 'anatomy',
-          title: '智慧代理',
+          title: '逾期待辦追蹤',
           group: '今天',
           messages: [
-            { role: 'user', content: '我方氣泡:bg-secondary、圓角 4、內距 8/12、寬 ≤85%、靠右。' },
+            { role: 'user', content: '本週有幾筆待辦逾期？都有人處理嗎？' },
             { role: 'agent', content: OVERVIEW_REPLY, copyText: OVERVIEW_REPLY },
           ],
         },
       ],
-      attachments: [{ id: 'a', label: '附件列 Tag md,間距 4' }],
+      attachments: [{ id: 'a', label: '本週值班表.csv' }],
     })
     return (
       <>
@@ -68,16 +113,47 @@ export const Overview: Story = {
   },
 }
 
-/** 元件檢閱器:即時預覽 + 藍圖 + Inspect 面板。
- *  面板是三段式容器,所以檢閱器盯的是三段的垂直分工與寬度契約 —— 這兩件事決定了
- *  把面板放進自家版面時會不會走鐘。互動的部分(拖寬、開合、標誌)在展示層。 */
-// (原本寫著「6-canonical 之一」這種內部代號,會被 Storybook 當成 docs 說明顯示 —— 範例依據 E1 internal-code)
+/** 調整面板寬度，觀察訊息換行和可捲動範圍。 */
 export const Inspector: Story = {
   name: '元件檢閱器',
   render: () => <InspectorView />,
 }
 
-const INSPECTOR_REPLY = '有 6 筆同時掛在兩個人身上,已列在下面。'
+/** 入口鈕、訊息和面板的色彩。 */
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
+  render: () => (
+    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
+    <div className="p-12">
+      <ExampleStack>
+        <ExampleSection title="入口鈕外框與光圈" description="外框和光圈共用這兩種顏色，切換深淺主題時維持不變。">
+          <DocTable>
+            <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
+            <tbody>
+              <tr><Td><Swatch value={AGENT_BRAND.blue} /> 藍</Td><Td mono>{AGENT_BRAND.blue}</Td><Td><TokenCell token="--color-blue-4" /></Td></tr>
+              <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+        <ExampleSection title="面與訊息">
+          <DocTable>
+            <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
+            <tbody>
+              <tr><Td>並排面板</Td><Td><TokenCell token="--surface" /></Td></tr>
+              <tr><Td>浮層面板與入口鈕</Td><Td><TokenCell token="--surface-raised" /></Td></tr>
+              <tr><Td>我方氣泡</Td><Td><TokenCell token="--secondary" /></Td></tr>
+              <tr><Td>代理內文連結</Td><Td><TokenCell token="--primary" display="--primary / hover --primary-hover" /></Td></tr>
+              <tr><Td>左緣分隔線</Td><Td><TokenCell token="--divider" /></Td></tr>
+              <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
+            </tbody>
+          </DocTable>
+        </ExampleSection>
+      </ExampleStack>
+    </div>
+  ),
+}
+
+const INSPECTOR_REPLY = '「付款重試」和「對帳報表」都同時指派給小安與小林。'
 
 const InspectorView = () => {
   const [width, setWidth] = React.useState(400)
@@ -89,7 +165,7 @@ const InspectorView = () => {
         title: '衝刺待辦整理',
         group: '今天',
         messages: [
-          { role: 'user', content: '這週有哪幾筆待辦被重複指派?' },
+          { role: 'user', content: '這週哪些待辦重複指派了？' },
           { role: 'agent', content: INSPECTOR_REPLY, copyText: INSPECTOR_REPLY },
         ],
       },
@@ -99,212 +175,137 @@ const InspectorView = () => {
     <>
     {/* Toast 區放在版面外(它是 fixed 的播報區,不佔版面;放進 flex gap 容器會多吃一格 gap) */}
     <Toaster />
-    <div className="flex flex-col gap-6 p-8">
-      <div className="grid grid-cols-[1fr_340px] gap-6">
-        {/* 左:即時預覽 + 藍圖 —— 兩則有標題的範例上下疊:範例之間 loose × 2(ExampleStack,Q2 ①);原本寫死 gap-6(24,不跟密度) */}
-        <ExampleStack>
-          <div>
-            <H3>即時預覽</H3>
-            <Desc>
-              拉下面的滑桿改寬度,看三段怎麼分配:標題列與輸入盒是固定高,訊息區吃掉剩下的全部。
-              寬度是這種內容的最小 / 初始 / 最大(預設 360 / 400 / 640)加上使用者的寬度紀錄;放在 AppShell 裡時,可拉上限再受「所有並排面板拉滿時 Main 剛好剩最小寬」限制,放不下最小寬就變右側浮層 —— 沒有固定斷點(AppShell「版面規則」)。
-            </Desc>
-            <div className="border border-divider rounded-md overflow-hidden" style={{ height: 420 }}>
-              <div className="relative flex h-full justify-end bg-canvas">
-                {/* × 關面板 → 右下角入口鈕接手,點一下開回來(同展示頁);面板上的按鈕都接上真的行為(共用對話模型) */}
-                <AgentPanelDock defaultOpen logoState="still">
-                  {({ close }) => (
-                    <AgentPanel width={clamped} resizable={false} onClose={close}>
-                      <AgentPanelHeader {...demo.header} onClose={close} />
-                      <DemoConversation messages={demo.messages} />
-                      <AgentPromptInput {...demo.prompt} />
-                    </AgentPanel>
-                  )}
-                </AgentPanelDock>
-              </div>
-            </div>
-            {/* 寬度滑桿 = DS Slider(原本是原生 <input type="range">;範例依據 native-control) */}
-            <div className="mt-3 flex items-center gap-3 text-footnote text-fg-muted">
-              <span className="font-mono">width</span>
-              <Slider
-                min={320}
-                max={700}
-                value={[width]}
-                onValueChange={(v) => setWidth(v[0])}
-                className="flex-1"
-                aria-label="面板寬度"
-              />
-              <span className="font-mono">
-                傳入 {width} → 實際 {clamped}
-                {width !== clamped ? '(已夾回範圍內)' : ''}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <H3>藍圖(Blueprint)</H3>
-            <Desc>
-              三段垂直分工:標題列與輸入盒各自量身高,中間的訊息區是唯一會伸縮的一段(<code>flex-1</code>)。
-              決策卡出現時絕對定位貼底覆蓋輸入區,不改變這個分工。
-            </Desc>
-            <div className="border border-divider rounded-md p-4 bg-muted/40 max-w-[520px]">
-              <div className="border border-dashed border-primary-hover rounded px-2 py-1 mb-2">
-                <p className="text-body font-medium text-foreground">AgentPanelHeader</p>
-                <p className="text-footnote text-fg-muted mt-1 font-mono">固定高 · 消費 ChromeHeader(header-canonical)</p>
-              </div>
-              <div className="border border-dashed border-primary-hover rounded px-2 py-6 mb-2">
-                <p className="text-body font-medium text-foreground">AgentConversation</p>
-                <p className="text-footnote text-fg-muted mt-1 font-mono">
-                  flex-1 · ScrollArea · 內距 16 · 輪距 40 · 底距 48 · role=&quot;log&quot;
-                </p>
-              </div>
-              <div className="border border-dashed border-primary-hover rounded px-2 py-1">
-                <p className="text-body font-medium text-foreground">AgentPromptInput</p>
-                <p className="text-footnote text-fg-muted mt-1 font-mono">內容高 · 附件列 + 文字區 + 送出/停止</p>
-              </div>
-              <p className="text-footnote text-fg-muted mt-3 font-mono">
-                左緣 1px 線只有一個 owner:resizable → ResizeHandle;resizable=false → border-l
-              </p>
-            </div>
-          </div>
-        </ExampleStack>
-
-        {/* 右:Inspect 面板 */}
-        <div>
-          <H3>Inspect 面板</H3>
-          <div className="border border-divider rounded-md p-4 flex flex-col gap-4 text-caption">
-            <section>
-              <p className="font-mono text-fg-muted mb-2">WIDTH</p>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">AGENT_PANEL_WIDTH_DEFAULT</span> · 400(產品沒設時的初始寬;TS 常數,非 token)</li>
-                <li><span className="font-mono">AGENT_PANEL_WIDTH_MIN</span> · 360(產品沒設時的最小寬;TS 常數,非 token)</li>
-                <li><span className="font-mono">AGENT_PANEL_WIDTH_MAX</span> · 640(產品沒設時的最大寬;TS 常數,非 token)</li>
-                <li><span className="font-mono">可拉上限</span> · 由 AppShell 現算(剩餘均分;浮層 = min(最大, 版面寬 − 48))</li>
-                <li><span className="font-mono">鍵盤步進</span> · ←/→ 16 · Home 最窄 · End 最寬</li>
-              </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">LAYOUT</p>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">訊息區內距</span> · 16(--layout-space-loose)</li>
-                <li><span className="font-mono">輪距</span> · 40 = 8 + 24(工具列 xs)+ 8</li>
-                <li><span className="font-mono">訊息區底距</span> · 48(--layout-space-bottom)</li>
-                <li><span className="font-mono">我方氣泡</span> · 內距 8/12 · 寬 ≤ 85% · 靠右</li>
-                <li><span className="font-mono">代理訊息</span> · 無氣泡 · 全寬</li>
-              </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">PUBLIC PROPS(容器)</p>
-              <ul className="flex flex-col gap-1">
-                <li><span className="font-mono">widthRange</span> · {'{'} min, initial, max {'}'} — 這種內容類型的寬度設定</li>
-                <li><span className="font-mono">width</span> · number — 受控寬度紀錄</li>
-                <li><span className="font-mono">defaultWidth</span> · number — 非受控起始紀錄(產品自存的值)</li>
-                <li><span className="font-mono">onWidthChange</span> · 拖曳中每格都發(即時回饋)</li>
-                <li><span className="font-mono">onWidthCommit</span> · 一次調整結束發一次:放開且有拖動 / 鍵盤一步;只點一下不發(要存這個)</li>
-                <li><span className="font-mono">resizable</span> · boolean,預設 true</li>
-              </ul>
-            </section>
-            <section>
-              <p className="font-mono text-fg-muted mb-2">不由 consumer 決定</p>
-              <ul className="flex flex-col gap-1">
-                <li>工具列常駐 — 由 AgentConversation 判定最後一則代理訊息</li>
-                <li>自動捲到最新 — 由 AgentConversation 實作(離底 &gt; 40 不搶捲)</li>
-                <li>固定構件(標題觸發 / + / ×)— 恆渲染,不以 callback 有無當開關</li>
-              </ul>
-            </section>
+    <div className="grid gap-[calc(var(--layout-space-loose)*2)] p-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <ExampleSection title="即時預覽" description="標題列高度固定，輸入盒隨內容增高。中間的對話填滿剩餘空間，訊息過多時可在這一區捲動。" className="min-w-0">
+        <div className="border border-divider rounded-md overflow-hidden" style={{ height: 420 }}>
+          <div className="relative flex h-full justify-end bg-canvas">
+            {/* × 關面板 → 右下角入口鈕接手,點一下開回來(同展示頁);面板上的按鈕都接上真的行為(共用對話模型) */}
+            <AgentPanelDock defaultOpen logoState="still">
+              {({ close }) => (
+                <AgentPanel width={clamped} resizable={false} onClose={close}>
+                  <AgentPanelHeader {...demo.header} onClose={close} />
+                  <DemoConversation messages={demo.messages} />
+                  <AgentPromptInput {...demo.prompt} />
+                </AgentPanel>
+              )}
+            </AgentPanelDock>
           </div>
         </div>
-      </div>
+        {/* 寬度滑桿 = DS Slider(原本是原生 <input type="range">;範例依據 native-control) */}
+        <div className="flex items-center gap-3">
+          <SpecLabel mono>width</SpecLabel>
+          <Slider
+            min={320}
+            max={700}
+            value={[width]}
+            onValueChange={(v) => setWidth(v[0])}
+            className="flex-1"
+            aria-label="面板寬度"
+          />
+          <SpecLabel mono>
+            設定 {width} px → 傳入 {clamped} px
+            {width !== clamped ? '（已達預設界限）' : ''}
+          </SpecLabel>
+        </div>
+      </ExampleSection>
+
+      <ExampleSection
+        className="min-w-0"
+        title="寬度設定"
+        description="滑桿示範預設範圍 360–640 px。放入實際頁面時，還要扣掉其他區域的最小寬度。視窗變窄、並排放不下就改用浮層，左側至少留 48 px。使用者自己打開右側面板而放不下時，會直接關閉。"
+      >
+        <DocTable>
+          <thead><tr><Th>屬性</Th><Th>用途</Th></tr></thead>
+          <tbody>
+            <tr><Td mono>widthRange</Td><Td>設定最小、初始、最大寬度</Td></tr>
+            <tr><Td mono>width</Td><Td>由外部控制寬度</Td></tr>
+            <tr><Td mono>defaultWidth</Td><Td>只指定初始寬度</Td></tr>
+            <tr><Td mono>onWidthChange</Td><Td>拖曳時同步更新畫面</Td></tr>
+            <tr><Td mono>onWidthCommit</Td><Td>放開把手或按鍵調整後，儲存新寬度</Td></tr>
+            <tr><Td mono>resizable</Td><Td>預設可調寬，設為 false 可隱藏把手</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
     </div>
     </>
   )
 }
 
-/** 尺寸對照表:家族三條尺寸軸(標誌 / 入口鈕 / 面板寬)與各自的 token 來源。 */
+/** 標誌、入口鈕、面板與對話的常用尺寸。 */
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
-    // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
+    // 兩段有標題的對照上下疊:距離由標題級數決定(ExampleStack;typography.spec.md「文件樣式」)
     <div className="p-12">
       <ExampleStack>
-        <section>
-          <H3>標誌</H3>
-          <Desc>同一造型,不設簡化檔(2026-09-02 拍板);尺寸由消費點決定。</Desc>
-          <div className="mt-2 flex items-end gap-8">
+        <ExampleSection title="標誌">
+          <div className="flex items-end gap-8">
             {[16, 24, 32, 48].map((size) => (
-              <div key={size} className="flex flex-col items-center gap-2">
+              <ExampleGroup key={size} align="center">
                 <AgentLogo state="still" size={size} label={`標誌 ${size}px`} />
-                <span className="text-caption text-fg-muted">{size}</span>
-              </div>
+                <SpecLabel>{size}</SpecLabel>
+              </ExampleGroup>
             ))}
           </div>
-        </section>
-        <section>
-          <H3>尺寸來源</H3>
-          <table className="mt-2 w-full text-body">
+        </ExampleSection>
+        <ExampleSection title="尺寸來源" description="標題列高與對話區內距隨密度調整，下表是目前密度的數值。">
+          <DocTable>
             <thead>
-              <tr><Th>用途</Th><Th>值</Th><Th>Token 來源</Th></tr>
+              <tr><Th>用途</Th><Th>尺寸</Th><Th>來源或計算方式</Th></tr>
             </thead>
             <tbody>
-              <tr><Td>入口鈕(家)</Td><Td mono>40</Td><Td><TokenCell token="--field-height-lg" display="lg 密度 40" /></Td></tr>
-              <tr><Td>入口鈕(貼邊)</Td><Td mono>28</Td><Td><TokenCell token="--field-height-sm" /></Td></tr>
-              <tr><Td>貼邊帶寬</Td><Td mono>36</Td><Td><TokenCell token="--field-height-md" /></Td></tr>
-              <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX(TS 常數,非 token)</Td></tr>
-              <tr><Td>標題列高</Td><Td mono>48 / 56</Td><Td><TokenCell token="--chrome-header-height" display="md / lg density" /></Td></tr>
-              <tr><Td>訊息輪距</Td><Td mono>40</Td><Td>8 + 24(工具列)+ 8</Td></tr>
-              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48</Td><Td><TokenCell token="--layout-space-bottom" /></Td></tr>
+              <tr><Td>入口鈕（右下角）</Td><Td mono>40 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>入口鈕（貼邊）</Td><Td mono>28 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>貼邊帶寬</Td><Td mono>36 px</Td><Td>固定值，不隨密度變</Td></tr>
+              <tr><Td>面板寬(預設 / 最小 / 最大)</Td><Td mono>400 / 360 / 640 px</Td><Td>AGENT_PANEL_WIDTH_DEFAULT / MIN / MAX</Td></tr>
+              <tr><Td>標題列高</Td><Td mono><LivePx length="--chrome-header-height" /></Td><Td mono>--chrome-header-height</Td></tr>
+              <tr><Td>對話區內距（上、左右）</Td><Td mono><LivePx length="--layout-space-loose" /></Td><Td mono>--layout-space-loose</Td></tr>
+              <tr><Td>訊息間距</Td><Td mono>40 px</Td><Td>工具列高 24，上下各 8</Td></tr>
+              <tr><Td>使用者氣泡</Td><Td mono>8 / 12 px</Td><Td>上下 / 左右內距，靠右且寬度不超過 85%</Td></tr>
+              <tr><Td>最後一則 → 輸入盒</Td><Td mono>48 px</Td><Td mono>--layout-space-bottom</Td></tr>
             </tbody>
-          </table>
-        </section>
+          </DocTable>
+        </ExampleSection>
       </ExampleStack>
     </div>
   ),
 }
 
-/** 色彩對照表:標誌雙緞帶色階、招喚波、入口鈕環與停靠帶,全部標出 token 來源。 */
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    // 兩段有標題的對照上下疊:段之間 loose × 2(ExampleStack,Q2 ①);原本寫死 space-y-6(24,不跟密度)
-    <div className="p-12">
-      <ExampleStack>
-        <section>
-          <H3>品牌兩極(入口鈕環 / 光圈)</H3>
-          <Desc>單一數值來源在 agent-panel-logo.tsx 的 AGENT_BRAND;等於自家色階,不隨主題改。</Desc>
-          <table className="mt-2 w-full text-body">
-            <thead><tr><Th /><Th>值</Th><Th>色階</Th></tr></thead>
-            <tbody>
-              <tr><Td><Swatch value={AGENT_BRAND.blue} /> 藍</Td><Td mono>{AGENT_BRAND.blue}</Td><Td><TokenCell token="--color-blue-4" /></Td></tr>
-              <tr><Td><Swatch value={AGENT_BRAND.purple} /> 紫</Td><Td mono>{AGENT_BRAND.purple}</Td><Td><TokenCell token="--color-purple-4" /></Td></tr>
-            </tbody>
-          </table>
-        </section>
-        <section>
-          <H3>面與訊息</H3>
-          <table className="mt-2 w-full text-body">
-            <thead><tr><Th>用途</Th><Th>Token</Th></tr></thead>
-            <tbody>
-              <tr><Td>面板底 / 入口鈕面</Td><Td><TokenCell token="--surface" display="--surface / --surface-raised" /></Td></tr>
-              <tr><Td>我方氣泡</Td><Td><TokenCell token="--secondary" /></Td></tr>
-              <tr><Td>代理內文連結</Td><Td><TokenCell token="--primary" display="--primary / hover --primary-hover" /></Td></tr>
-              <tr><Td>左緣分隔線</Td><Td><TokenCell token="--divider" /></Td></tr>
-              <tr><Td>停靠帶底 / 邊框</Td><Td><TokenCell token="--drop-target" display="--drop-target / --drop-target-border" /></Td></tr>
-            </tbody>
-          </table>
-        </section>
-      </ExampleStack>
-    </div>
-  ),
-}
-
-/** StateBehavior:思考塊進行中/完成、工具列常駐/懸停、送出↔停止——家族互動狀態一覽。 */
+/** 代理處理中和完成後，思考過程與輸入盒會一同切換。 */
 export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => <StateBehaviorView />,
 }
 
-const EARLIER_REPLY = '已把 48 筆待辦按衝刺分組,其中 6 筆同時被指派給兩個人。'
-const LAST_REPLY = '已改派並標記為待確認。'
+/** 家族 ARIA 角色與鍵盤約定一覽。 */
+// 規格出處:agent-panel.spec.md「Loading / 無障礙預設」(檔名指標不放進 docs 說明;讀者在 Storybook 打不開 spec)
+export const Accessibility: Story = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <div className="p-12">
+      <ExampleSection title="各部位的角色與鍵盤">
+        <DocTable>
+          <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
+          <tbody>
+            <tr><Td>AgentPanel</Td><Td>role=complementary，aria-label</Td><Td>開啟時焦點移入輸入框，並排與浮層相同；頁面載入時就開著的不會搶焦點。並排時 Esc 不會收起面板。浮層有內層時先關閉內層，再按 Esc 關面板並回到入口鈕。</Td></tr>
+            <tr><Td>調寬把手</Td><Td>role=separator，aria-controls</Td><Td>← / → 每次 16 px，Home 調到最窄，End 調到最寬。</Td></tr>
+            <tr><Td>AgentPanelHeader</Td><Td>aria-haspopup=dialog，aria-expanded</Td><Td>Enter 或空白鍵開啟歷史。↑ / ↓ 選對話，游標在字尾時按 → 進入改名或刪除，← 返回。這兩個操作不在 Tab 順序內。</Td></tr>
+            <tr><Td>AgentConversation</Td><Td>role=log，aria-live=polite</Td><Td>—</Td></tr>
+            <tr><Td>AgentThinking</Td><Td>button，aria-expanded。內文不重複播報。</Td><Td>Enter 或空白鍵展開、收合。</Td></tr>
+            <tr><Td>AgentToolbar</Td><Td>各按鈕有 aria-label</Td><Td>按 Tab 逐一移動焦點，焦點在工具列內時持續顯示。</Td></tr>
+            <tr><Td>AgentPromptInput</Td><Td>輸入框名為「訊息」，停止鈕名為「停止生成」</Td><Td>Enter 送出，Shift+Enter 換行。輸入法組字時，Enter 只選字。</Td></tr>
+            <tr><Td>AgentDecisionCard</Td><Td>role=group，aria-labelledby。必答單選有 aria-required，選填題會讀出「選填」。</Td><Td>方向鍵切換單選，空白鍵勾選複選。在卡內按 Esc 取消整張卡，不送出答案，焦點回到輸入框。</Td></tr>
+            <tr><Td>AgentLogo / AgentFab</Td><Td>標誌有名稱時為 role=img，否則 aria-hidden。入口鈕名為「開啟智慧代理」。</Td><Td>Enter 或空白鍵開啟面板。</Td></tr>
+            <tr><Td>AgentFabDock</Td><Td>button，aria-label，aria-haspopup=menu，aria-expanded</Td><Td>→ 貼邊，↑ / ↓ 每次移動 16 px，← 或 Home 回右下角。Shift+F10 開選單，拖曳時按 Esc 取消。</Td></tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </div>
+  ),
+}
+
+const EARLIER_REPLY = '48 筆待辦中有 6 筆同時指派給兩個人。'
+const LAST_REPLY = '已將這 6 筆待辦改派給你。'
 
 /**
  * 標本上看得到的按鈕都能動(F-S2;範例依據 Q-specimen 判可推導):工具列複製 / 讚 / 倒讚跳 Toast;
@@ -316,115 +317,99 @@ const PROMPT_ONLY: Parameters<typeof useAgentDemo>[0]['sessions'] = [{ id: 'prom
 
 function StateBehaviorView() {
   // 兩格輸入盒各自一份共用對話模型:打得進字、送出清空、加附件開檔案選擇器、附件 × 移除(stories-helpers/scene/agent-demo.tsx)
-  const sendDemo = useAgentDemo({ sessions: PROMPT_ONLY, draft: '幫我整理' })
+  const sendDemo = useAgentDemo({ sessions: PROMPT_ONLY, draft: '幫我找出重複指派的待辦。' })
   const busyDemo = useAgentDemo({ sessions: PROMPT_ONLY })
   const [busy, setBusy] = React.useState(true)
   return (
     <>
     <Toaster />
-    <div className="flex flex-col gap-8 p-8 text-body">
-      <div className="flex gap-12">
-        <div className="w-72">
-          <div className="mb-2 text-caption text-fg-muted">思考塊:進行中(標題+最新行微光、自動展開)</div>
+    <ExampleStack className="p-8">
+      <div className="flex gap-12 max-md:flex-wrap">
+        <ExampleGroup className="w-72">
+          <SpecLabel as="div">處理中，自動展開</SpecLabel>
           <AgentThinking thinking steps={[<span key="1">已讀取 48 筆待辦</span>]} currentStep={<span>正在標記衝突項目…</span>} />
-        </div>
-        <div className="w-72">
-          <div className="mb-2 text-caption text-fg-muted">思考塊:完成(靜態、自動收合、標題換字)</div>
+        </ExampleGroup>
+        <ExampleGroup className="w-72">
+          <SpecLabel as="div">完成後，自動收合</SpecLabel>
           <AgentThinking steps={[<span key="1">已讀取 48 筆待辦</span>, <span key="2">比對排程規則 12 條</span>]} />
-        </div>
+        </ExampleGroup>
       </div>
       {/* 常駐 vs 懸停必須放進 `AgentConversation` 裡示範,不能用 `pinned` 覆寫單獨一則:
           spec.md「常駐判定 = 本元件」明文寫著 **consumer 不設 `pinned`**(由容器判定哪一則是
           最後的代理訊息,各 agent 才會一致)。規格層 story 是讀者照抄的樣板,示範被規格禁止的
           寫法等於教錯用法 —— 改成讓真實機制自己產生差異,順便把「憑什麼是這一則」也講清楚。 */}
-      <div className="w-[34rem]">
-        <div className="mb-2 text-caption text-fg-muted">
-          工具列常駐 vs 懸停:由 AgentConversation 判定「最後一則代理訊息」,consumer 不自己設 pinned
-        </div>
+      <ExampleGroup className="w-[34rem] max-w-full">
+        <DocText>最後一則回覆保留工具列。將滑鼠移到較早的回覆或按 Tab 聚焦，就能顯示另一組工具。</DocText>
         <div className="h-64 border border-divider rounded-md">
           <AgentConversation>
             <AgentMessage role="agent" toolbar={<AgentToolbar {...toolbarActions(EARLIER_REPLY)} />}>
-              {EARLIER_REPLY}(較早的回覆:工具列懸停才淡入)
+              {EARLIER_REPLY}
             </AgentMessage>
-            <AgentMessage role="user">那 6 筆先都給我。</AgentMessage>
+            <AgentMessage role="user">把這 6 筆改派給我。</AgentMessage>
             <AgentMessage role="agent" toolbar={<AgentToolbar {...toolbarActions(LAST_REPLY)} />}>
-              {LAST_REPLY}(最後一則代理訊息:工具列常駐,在流內佔位)
+              {LAST_REPLY}
             </AgentMessage>
           </AgentConversation>
         </div>
+      </ExampleGroup>
+      <div className="flex gap-12 max-md:flex-wrap">
+        <ExampleGroup className="w-80">
+          <SpecLabel as="div">有內容時可送出</SpecLabel>
+          {/* 輸入盒的上距是 0(在面板裡由對話區的底距隔開),單獨擺時由外框補上,四邊同距 */}
+          <div className="border border-divider rounded-md pt-[var(--layout-space-loose)]">
+            <AgentPromptInput {...sendDemo.prompt} />
+          </div>
+        </ExampleGroup>
+        <ExampleGroup className="w-80">
+          <SpecLabel as="div">回覆中可停止</SpecLabel>
+          <div className="border border-divider rounded-md pt-[var(--layout-space-loose)]">
+            <AgentPromptInput {...busyDemo.prompt} busy={busy} onStop={() => setBusy(false)} />
+          </div>
+        </ExampleGroup>
       </div>
-      <div className="flex gap-12">
-        <div className="w-80">
-          <div className="mb-2 text-caption text-fg-muted">送出(有內容可按)</div>
-          <AgentPromptInput {...sendDemo.prompt} />
-        </div>
-        <div className="w-80">
-          <div className="mb-2 text-caption text-fg-muted">停止(代理進行中同位換實心正方)</div>
-          <AgentPromptInput {...busyDemo.prompt} busy={busy} onStop={() => setBusy(false)} />
-        </div>
-      </div>
-    </div>
+    </ExampleStack>
     </>
   )
 }
 
-/** 入口鈕的靜態對照表:兩個位置 × 三個標誌狀態。
- *  位置:在家(右下角 40 圓)與貼邊(右緣 28 半圓,只露內側一半)—— 同一顆鈕,靠拖曳或右鍵選單切換。
- *  狀態:跟著面板裡的代理走,面板關著也照轉。動態行為(拖、切換、送出後轉思考)見展示層「入口鈕」。 */
+/** 標誌的三種狀態(AgentLogo `state` = 入口鈕 `logoState`) */
+const LOGO_STATES = [
+  ['still', '閒置'],
+  ['attract', '有新訊息'],
+  ['think', '思考中'],
+] as const
+
+/** 拖曳或用右鍵選單切換位置。入口鈕的標誌反映代理當前的狀態。 */
 export const FabPlacements: Story = {
   name: '入口鈕:位置與狀態',
   render: () => (
-    <div className="flex flex-col gap-8 p-8 text-body">
-      <div className="flex gap-8">
-      <div className="flex flex-col gap-2">
-        <div className="text-caption text-fg-muted">在家:右下角 40 圓,招呼態帶邊框光圈</div>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+    <ExampleStack className="p-8">
+      <div className="flex gap-8 max-md:flex-wrap">
+      <ExampleGroup>
+        <SpecLabel as="div">右下角，直徑 40 px</SpecLabel>
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} logoState="attract">{() => null}</AgentPanelDock>
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="text-caption text-fg-muted">貼邊:右緣 28 半圓,只露內側一半</div>
-        <div className="relative h-64 w-96 overflow-hidden rounded-md border border-divider bg-canvas">
+      </ExampleGroup>
+      <ExampleGroup>
+        <SpecLabel as="div">貼齊右緣，高 28 px</SpecLabel>
+        <div className="relative h-64 w-96 max-w-full overflow-hidden rounded-md border border-divider bg-canvas">
           <AgentPanelDock defaultOpen={false} defaultPlacement={{ kind: 'dock', y: 96 }}>{() => null}</AgentPanelDock>
         </div>
+      </ExampleGroup>
       </div>
-      </div>
-      <div className="flex items-start gap-12">
-        {(
-          [
-            ['still', '閒置'],
-            ['attract', '有新訊(招喚:標誌蓄勢 + 邊框光圈)'],
-            ['think', '思考中(面板關著也照轉)'],
-          ] as const
-        ).map(([state, label]) => (
-          <div key={state} className="flex flex-col items-center gap-2">
-            <AgentFab logoState={state} />
-            <span className="text-caption text-fg-muted">{label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  ),
-}
-
-/** 家族 ARIA 角色與鍵盤約定一覽。 */
-// 規格出處:agent-panel.spec.md「Loading / 無障礙預設」(檔名指標不放進 docs 說明;讀者在 Storybook 打不開 spec)
-export const Accessibility: Story = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <table className="w-full text-body">
-      <thead><tr><Th>元件</Th><Th>角色 / 屬性</Th><Th>鍵盤</Th></tr></thead>
-      <tbody>
-        <tr><Td>AgentPanel</Td><Td>role=complementary + aria-label</Td><Td>並排:不移焦、Esc 不關面板;浮層:開啟時焦點進面板、面板裡沒有更內層時 Esc 關閉面板(焦點回入口鈕);改名 / 刪除對話框關閉後焦點回標題觸發</Td></tr>
-        <tr><Td>AgentPanelHeader chevron</Td><Td>aria-haspopup=dialog + aria-expanded</Td><Td>Enter/Space 開歷史浮層;搜尋框 ↑↓ 走列,插入點在字尾時 → 進該列的改名 / 刪除、← 回;兩顆鈕不在 Tab 路上(B9)</Td></tr>
-        <tr><Td>AgentConversation</Td><Td>role=log + aria-live=polite</Td><Td>—</Td></tr>
-        <tr><Td>AgentThinking</Td><Td>button + aria-expanded(內文不另設 aria-live)</Td><Td>Enter/Space 開合</Td></tr>
-        <tr><Td>AgentToolbar</Td><Td>各鈕 aria-label</Td><Td>Tab 逐鈕;鍵盤焦點在工具列裡時顯示(滑鼠點過不常駐)</Td></tr>
-        <tr><Td>AgentPromptInput</Td><Td>textarea aria-label=訊息;停止態 aria-label=停止生成</Td><Td>Enter 送出、Shift+Enter 換行</Td></tr>
-        <tr><Td>AgentDecisionCard</Td><Td>role=group + aria-labelledby;radiogroup 原生(必答單選題帶 aria-required;選填題題目後接「(選填)」,名字跟著念)</Td><Td>方向鍵選項;焦點在卡裡按 Esc = 取消(= 標題列 ×,不送答案;卡片算一層,一次只少一層),之後焦點回對話輸入框</Td></tr>
-        <tr><Td>AgentLogo / AgentFab</Td><Td>label 有→role=img;無→aria-hidden;FAB aria-label=開啟智慧代理</Td><Td>減動作:常駐 loop 全停回靜止</Td></tr>
-        <tr><Td>AgentFabDock(入口鈕)</Td><Td>button + aria-label(在家/貼邊各一句)+ aria-haspopup=menu + aria-expanded;命中形狀 ≡ 可視形狀(含圓角)</Td><Td>Enter/Space 開面板;在家 → 進貼邊;貼邊 ↑↓ 每步 16;← / Home 回家;Shift+F10 開選單;拖曳中 Esc 取消不落定</Td></tr>
-      </tbody>
-    </table>
+      <ExampleGroup>
+        <SpecLabel as="div">標誌的三種狀態，單獨放標誌時 state 也用這三個值</SpecLabel>
+        <div className="flex items-start gap-12">
+          {LOGO_STATES.map(([state, label]) => (
+            <ExampleGroup key={state} align="center">
+              <AgentFab logoState={state} />
+              <SpecLabel>{label}</SpecLabel>
+              <SpecLabel mono>{state}</SpecLabel>
+            </ExampleGroup>
+          ))}
+        </div>
+      </ExampleGroup>
+    </ExampleStack>
   ),
 }

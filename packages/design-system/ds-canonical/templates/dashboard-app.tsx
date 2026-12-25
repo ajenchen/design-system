@@ -1,5 +1,5 @@
 // 完整 AppShell 範例 — 對齊 DS canonical `sidebar.stories.tsx#IconCollapse` baseline
-// (per `packages/design-system/ds-canonical/rules/story-rules.md`「Production-grade composition fidelity」+ M23(d) nearest-same-purpose canonical wins)
+// (per `packages/design-system/ds-canonical/rules/story-rules.md`「整頁情境」+ M23(d) nearest-same-purpose canonical wins)
 //
 // @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
 // (2026-06-02 conformance-model:@story-baseline = consume canonical 結構的意圖,由靜態 conformance hook 驗
@@ -41,7 +41,9 @@ import {
   SidebarMenuButton,
   SidebarTrigger,
   ChromeHeader,
+  CHROME_HEADER_AVATAR_PX,
   TooltipProvider,
+  TruncatedText,
   Avatar,
   ItemAvatar,
   DropdownMenu,
@@ -77,27 +79,31 @@ function AppSidebar() {
   return (
     <Sidebar collapsible="icon" widthRange={MENU_WIDTH}>
       <SidebarHeader>
-        {/* Chrome header avatar canonical(per header-canonical.spec.md:81-96):chrome header 不是 row context → raw <Avatar size={24}>,禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)*/}
+        {/* Chrome header avatar canonical(header-canonical.spec.md「4.5 Chrome header avatar SSOT」):chrome header 不是 row context → raw <Avatar size={CHROME_HEADER_AVATAR_PX}>(= 24),禁用 <ItemAvatar>(會誤啟動 row anatomy lookup)*/}
         {/* @layout-space-magic-ok: Sidebar#IconCollapse chrome-header-brand baseline owns fixed 8px Avatar-to-label micro spacing; layout-space tokens govern macro spacing */}
         <div className="flex items-center gap-2 min-w-0 group-data-[collapsible=icon]:justify-center">
-          <Avatar alt="Acme Product" size={24} shape="square" color="blue" solid />
+          <Avatar alt="Acme Product" size={CHROME_HEADER_AVATAR_PX} shape="square" color="blue" solid />
           <span className="text-body-lg font-medium truncate group-data-[collapsible=icon]:hidden">Acme Product</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {NAV.map(({ id, label, icon }) => (
-                <SidebarMenuItem key={id}>
-                  <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
-                    {label}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* 主導覽地標:AppShell / Sidebar 都不自帶 <nav>,由產品包在 SidebarContent 裡、導覽群組外
+            (DS app-shell.spec.md「A11y landmark」sidebar 列;與 PrimaryHeaderApp.tsx 同一寫法) */}
+        <nav aria-label="主要導覽">
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {NAV.map(({ id, label, icon }) => (
+                  <SidebarMenuItem key={id}>
+                    <SidebarMenuButton id={id} startIcon={icon} tooltip={label}>
+                      {label}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         {/* 對齊 DS canonical UserFooter(sidebar.stories.tsx):footer user 行 = 帳號入口,點開帳號選單
@@ -107,14 +113,14 @@ function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton asChild tooltip="林雅婷">
-                  <button type="button" aria-label="帳號與設定">
+              <SidebarMenuButton asChild tooltip="林雅婷">
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label="林雅婷,帳號與設定">
                     <ItemAvatar alt="林雅婷" color="blue" />
                     <span data-sidebar="menu-label" className="min-w-0 flex-1 truncate">林雅婷</span>
                   </button>
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
+                </DropdownMenuTrigger>
+              </SidebarMenuButton>
               <DropdownMenuContent align="start" minWidth={280}>
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>林雅婷</DropdownMenuLabel>
@@ -144,11 +150,14 @@ function AppSidebar() {
 //   - 不用裸 ReactElement:@types/react@19 預設參數由 any 改 unknown,`ReactElement<unknown>` 因 ReactPortal.children
 //     分支不可指派給 ReactNode(TS2322)→ 必顯式 <any, any>(JSX.Element 本就是 ReactElement<any, any>,語意不變)
 //   - 不用 ReactNode:workspace app 自帶 @types/react 副本與 DS .d.ts 的 ReactNode 版本 bigint 差異不相容
+// 標題是列裡會撐開的可壓縮項目(packages/design-system/src/patterns/action-bar/action-bar.spec.md 七「搜尋框 / 標題」):
+//   明確下限 min-w-40(「下限」列的預設 160px;truncate 沒寫下限 = 下限 0);有 rightSlot 時標題補行尾外距,
+//   ChromeHeader 的 gap-2 + 這段 = loose(「搜尋框 / 標題 ↔ 操作群間距」列),標題在按鈕前一個 loose 才截斷;沒有操作時不加
 function PageHeader({ title, rightSlot }: { title: string; rightSlot?: ReactElement<any, any> }) {
   return (
     <ChromeHeader className="bg-surface">
       <SidebarTrigger />
-      <h1 className="text-body-lg font-medium flex-1 truncate">{title}</h1>
+      <h1 className={`text-body-lg font-medium flex-1 min-w-40 ${rightSlot ? 'me-[calc(var(--layout-space-loose)_-_var(--spacing)_*_2)]' : ''}`}><TruncatedText display="block">{title}</TruncatedText></h1>
       {rightSlot}
     </ChromeHeader>
   )

@@ -1,6 +1,6 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational composite(Steps + StepItem + orientation/state/connector 邏輯緊密耦合,拆檔會讓 props drilling 複雜化超過可讀 gain)
 import * as React from 'react'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { Check, X } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
@@ -9,6 +9,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { STEP_STATUS_TEXT } from './step-status-text'
 import { useI18n, useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 // ── 消費的 SSOT ──
 // - patterns/element-anatomy/item-anatomy(ItemPrefix):indicator 欄 h-[1lh] 對齊 label 第一行
@@ -84,7 +85,7 @@ const verticalItemMinHeight = (size: StepsSize) => INDICATOR_SIZE[size] + 2 * CO
 // 是白 8% 半透明,底下那層環色透上來 —— 實測深色間隙 #58A5FF(應為頁面底 #0A0A0A),整顆看起來是一個大藍圓,
 // 淺色卻是「圓 + 白色間隙 + 外環」,兩主題長得不一樣。
 // outline-offset 那一圈本來就是透明的,露出的是**真正的背景**(不論放在頁面、卡片還是對話框上),
-// 兩主題同一個長相;而且這正是全 DS 焦點框的畫法(styles/base.css:62-64 `:focus-visible` 的
+// 兩主題同一個長相;而且這正是全 DS 焦點框的畫法(styles/base.css 全域 `:focus-visible` 的
 // outline 2px + offset 2px),粗細與間隙逐字相同。outline 與 box-shadow 一樣不佔排版,連接線幾何不動。
 const RING_GAP_PX = STACK_GAP_PX // 「疊在一起的兩樣東西」之間的縫,全 DS 同一個值(tokens/uiSize/stack-gap.ts)
 const RING_WIDTH_PX = 2
@@ -274,9 +275,11 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
       [isControlled, onValueChange],
     )
 
+    const items = React.useMemo(() => flattenChildren(children), [children])
+
     const childValues = React.useMemo(() => {
       const vals: string[] = []
-      React.Children.forEach(children, child => {
+      items.forEach(child => {
         if (
           React.isValidElement(child) &&
           typeof child.props === 'object' &&
@@ -287,14 +290,14 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
         }
       })
       return vals
-    }, [children])
+    }, [items])
 
     const reachableValues = React.useMemo(
       () => computeReachableValues(childValues, completedValues),
       [childValues, completedValues],
     )
 
-    const stepCount = React.Children.count(children)
+    const stepCount = items.filter(child => React.isValidElement(child)).length
 
     const ctxValue = React.useMemo<StepsContextValue>(
       () => ({
@@ -313,25 +316,26 @@ const Steps = React.forwardRef<HTMLOListElement, StepsProps>(
     )
 
     // Interleave horizontal connectors between items
-    const count = stepCount
     const itemsWithIndex: React.ReactNode[] = []
+    let position = 0
 
-    React.Children.forEach(children, (child, index) => {
+    items.forEach((child) => {
       if (!React.isValidElement(child)) {
         itemsWithIndex.push(child)
         return
       }
-      const isLast = index === count - 1
+      position += 1
+      const isLast = position === stepCount
       const cloned = React.cloneElement(
         child as React.ReactElement<StepItemInjectedProps>,
         { __isLast: isLast },
       )
       itemsWithIndex.push(
-        <StepIndexContext.Provider key={`item-${index}`} value={index + 1}>
+        <StepIndexContext.Provider key={child.key} value={position}>
           {cloned}
         </StepIndexContext.Provider>,
       )
-      // Horizontal connectors are now INSIDE each StepItem (Ant Design pattern),
+      // Horizontal connectors are now INSIDE each StepItem,
       // not between items. No interleaving needed.
     })
 
@@ -374,10 +378,10 @@ const stepItemVariants = cva('group/step-item outline-none', {
     orientation: {
       // pb-6 on li provides spacing for next item; connector is absolute within li
       vertical: 'relative flex flex-col',
-      // Ant Design pattern:flex-1 等寬;Connector 在 item 內部(不是 items 之間的獨立元素)。
+      // flex-1 等寬;Connector 在 item 內部(不是 items 之間的獨立元素)。
       // 最後一步 = 跟前面每一步一起分寬、但最多長到自己的自然寬(`last:max-w-max`):
-      // - 寬度夠時:分到的寬 > 自然寬 → 夾在自然寬,多出來的由前面每一步(連接線)吃掉 = 修前 `last:flex-none` 的畫面,一模一樣;
-      // - 放不下時:最後一步也縮、和前面每一步一樣寬,步驟名一起截斷。修前是 `last:flex-none last:shrink-0`(不准縮),
+      // - 寬度夠時:分到的寬 > 自然寬 → 夾在自然寬,多出來的由前面每一步(連接線)吃掉 = 修前 「last:flex-none」 的畫面,一模一樣;
+      // - 放不下時:最後一步也縮、和前面每一步一樣寬,步驟名一起截斷。修前是 `「last:flex-none」 「last:shrink-0」`(不准縮),
       //   最後一步名字長時前面每一步都被擠成「…」(steps.spec.md「水平版步驟名放不下」;user 2026-11-26 E12「照你建議」)。
       horizontal: 'flex-1 min-w-0 last:max-w-max',
     },
@@ -430,7 +434,7 @@ const StepItem = React.forwardRef<HTMLLIElement, StepItemProps>(
 
     const isVertical = steps.orientation === 'vertical'
     // 這一步底下現在有沒有畫出內容區(垂直 + 目前那一步 + 寫了 <StepContent>;同 VerticalLayout 的 showContent)
-    const showsContent = isVertical && focused && React.Children.toArray(children).some(
+    const showsContent = isVertical && focused && flattenChildren(children).some(
       (child) => React.isValidElement(child) && child.type === StepContent,
     )
 
@@ -478,7 +482,8 @@ function StepItemLayout({ children }: { children: React.ReactNode }) {
   let labelNode: React.ReactNode = null
   let descNode: React.ReactNode = null
   let contentNode: React.ReactNode = null
-  React.Children.forEach(children, child => {
+  // Fragment 包起來的名稱 / 說明 / 內容跟直接寫一樣(lib/flatten-children.ts)
+  flattenChildren(children).forEach(child => {
     if (!React.isValidElement(child)) return
     if (child.type === StepLabel) labelNode = child
     else if (child.type === StepDescription) descNode = child
@@ -505,7 +510,7 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
   // sr-only 讀屏文字:I18nProvider `steps.stepPosition`(句子)與 `steps.status<狀態>`(狀態字)→ DS 預設
   const { t } = useI18n()
   const statusText = useI18nLabels('steps', STEP_STATUS_TEXT, undefined, { keyPrefix: 'status' })
-  const stepPosition = t('steps', 'stepPosition', (step: number, total: number, status: string) => `第 ${step} 步,共 ${total} 步,${status}`)
+  const stepPosition = t('steps', 'stepPosition', (step: number, total: number, status: string) => `第 ${formatCount(step)} 步，共 ${formatCount(total)} 步，${status}`)
   // 「你就在這裡」= 不可點但不是鎖住(目前那一步;見 isClickable)。純追蹤(readOnly)沒有「跳過來」這件事,不需要持有焦點
   const isHere = !steps.readOnly && !item.clickable && !item.locked
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -528,8 +533,8 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
       aria-disabled={item.disabled || undefined}
       // 沒有 aria-expanded / aria-controls(2026-09-30 拿掉,2026-07-05 `7e69aad7` 加的):header 不是開合鈕 ——
       // 點它是「跳到那一步」(value 移過去、內容跟著 value 走),不是切換一塊內容的顯示;WAI-ARIA disclosure 的
-      // trigger 語意套在它身上會讓讀屏把導覽念成開合。目前那一步由 li 的 aria-current="step" 說出來(Carbon ProgressIndicator /
-      // Cloudscape Wizard 同款,出處在 steps.spec.md「A11y 預設」)。
+      // trigger 語意套在它身上會讓讀屏把導覽念成開合。目前那一步由 li 的 aria-current="step" 說出來
+      // (出處在 steps.spec.md「A11y 預設」)。
       className={cn(
         // leading-compact:scanning-family header 行高 = 1.3(item-anatomy.spec.md「兩種閱讀模式」掃描模式 label 行高)。
         // 設在 header 而非 li 根 → prefix h-[1lh] + 水平 connector h-[1lh] + label(StepLabel 亦 leading-compact)
@@ -537,12 +542,12 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
         // scanning 波及(避免 改A壞B)。對齊 MenuItem 把 leading-compact 放 row 容器之原則(item-anatomy.tsx `ROW_PADDING_BY_SIZE`)。
         'leading-compact',
         // 2026-09-07 修 WCAG 2.4.7:原本這裡是**無條件** `outline-none`,而下一行的
-        // `focus-visible:outline-2` 只設寬度、樣式吃 `var(--tw-outline-style)` —— 被上面那個
+        // 「focus-visible:outline-2」 只設寬度、樣式吃 `var(--tw-outline-style)` —— 被上面那個
         // outline-none 設成 none 之後,**那三個 focus-visible class 從寫下起就沒畫過任何東西**。
         // 可點的 header 有 role="button" + tabIndex={0} + onClick + onKeyDown(上方同一個 div 的四個屬性)= 可操作,
         // 依 focus-canonical「可操作就必須有可見焦點指示」必須畫。
         // 修法是把 outline-none 收進「不可點」那一支,並刪掉本地那三個 class —— 全域
-        // `styles/base.css:62-65` 的 `outline: 2px solid var(--ring); outline-offset: 2px`
+        // `styles/base.css` 全域 `:focus-visible` 的 `outline: 2px solid var(--ring); outline-offset: 2px`
         // 與它們逐字等價,本地重寫一份只是把全域抄一遍(同 H1c 那類冗餘)。
         item.clickable
           ? 'cursor-pointer rounded-md'
@@ -551,9 +556,10 @@ function StepItemHeader({ children, className, style }: { children: React.ReactN
             ? undefined
           : isHere
             // 目前那一步:一般箭頭游標 —— 它不是被禁止,只是「你就在這裡」
-            //(待辦總帳 N44;Carbon 目前那一步同為 `cursor: default`,出處在 steps.spec.md「目前那一步可不可以點」)。
-            // 不抑制焦點框:鍵盤跳過來時焦點停在這一列(見上方 tabIndex 註解),框照全域 :focus-visible 畫、rounded-md 給框圓角。
-            ? 'rounded-md'
+            //(待辦總帳 N44;出處在 steps.spec.md「目前那一步可不可以點」)。
+            // 不畫焦點框(focus-canonical.md「問題一」:不能被操作就不用畫)。焦點仍停在這一列(見上方 tabIndex 註解)。
+            // @focus-suppress N — 不適用(目前那一步不能點 → 問題一);承擔者:目前那一步自己的外環(圓外面那一圈)
+            ? 'outline-none'
             // @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:鎖住的步驟(停用 / linear 未解鎖)不可聚焦 → 問題一
             : 'outline-none cursor-not-allowed',
         className,
@@ -642,14 +648,14 @@ function VerticalConnectorLine() {
   )
 }
 
-// ── Horizontal layout (Ant Design pattern) ──────────────────────────────
+// ── Horizontal layout ──────────────────────────────
 //
 // Connector 在 **item 內部**(不是 items 之間的獨立元素):
 //   Step (flex-1): [indicator][gap][label][gap][──connector──]
 //   Last step:     [indicator][gap][label]  (無 connector)
 //
 // Root: flex-row gap-3 → gap 只在 step items 之間
-// Step items: flex-1 等寬(最後一步 flex-none 自然寬度)
+// Step items: flex-1 等寬(最後一步最多長到自然寬 `last:max-w-max`,放不下時跟前面一起縮)
 //
 // 等距保證:
 //   label→connector gap = item 內 flex gap-3 = 12px
@@ -688,7 +694,8 @@ function HorizontalLayout({
         <div className="min-w-0">{label}</div>
         {/* Connector 在 item 內部,flex-1 填滿剩餘寬度 */}
         {!item.isLast && (
-          <div className="h-[1lh] flex-1 flex items-center" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
+          // 一行高格子(styles/base.css `line-slot`):1px 的線置中在步驟名第一行;撐滿剩餘寬(flex-1)是這裡自己的版面
+          <div className="line-slot flex-1" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
             <div data-steps-connector="horizontal" className={cn('h-px w-full', isBlue ? 'bg-info' : 'bg-border')} />
           </div>
         )}
@@ -843,7 +850,7 @@ function MdLgIndicator({
         background: fillBg,
         color: contentColor,
         // 2026-06-11 R2:對齊 spec canonical「indicator 數字與 label 同級」(steps.spec.md 狀態表 md=14/lg=16;spec 明文「之前寫小一號(md=12,lg=14)是錯的」)
-        fontSize: size === 'lg' ? 'var(--font-body-lg-size)' : 'var(--font-body-size)',
+        fontSize: size === 'lg' ? 'var(--font-body-lg-size)' : 'var(--font-body-size)', // @token-registry-ok: 值就是字級 token(steps.spec.md 狀態表 md 14 / lg 16),跟這個圓的幾何同一個 style 物件
         ...getOuterRingStyle(resolveRingColor(state, linear), focused),
       }}
     >
@@ -882,11 +889,12 @@ const StepLabel = React.forwardRef<HTMLSpanElement, StepLabelProps>(
         className={cn(
           // leading-compact:scanning-family label 行高 = 1.3(item-anatomy.spec.md「兩種閱讀模式」);text-body utility
           // 自帶 lh:1.5,須顯式 leading-compact 蓋回 1.3,跟 MenuItem label(實測 14px/18px=1.3)一致。
-          'font-medium leading-compact',
+          // 寫在字級後面、同一串:寫在前面時多數版本的 tailwind-merge 會刪掉它(同 Badge;test-line-anchor-utilities.mjs (4))
+          'font-medium',
           // 水平:block 才量得到 clientWidth(同 dialog.tsx / tree-view.tsx 消費 TruncatedText 的寫法:外層留給 ref 與 props,
           // 截斷與量測在內層);直式:照舊折行
           horizontal ? 'block' : 'break-words',
-          size === 'lg' ? 'text-body-lg' : 'text-body',
+          size === 'lg' ? 'text-body-lg leading-compact' : 'text-body leading-compact',
           disabled
             ? 'text-fg-disabled'
             : state === 'error'
@@ -928,7 +936,7 @@ const StepDescription = React.forwardRef<HTMLSpanElement, StepDescriptionProps>(
           className,
         )}
         style={{
-          fontSize: size === 'lg' ? 'var(--font-body-size)' : 'var(--font-caption-size)',
+          fontSize: size === 'lg' ? 'var(--font-body-size)' : 'var(--font-caption-size)', // @token-registry-ok: 值就是字級 token;寫成 class 會被 tailwind-merge 跟文字色 class 判成同一組而吃掉(同 selection-item.tsx)
           ...style,
         }}
         {...props}

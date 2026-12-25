@@ -68,7 +68,7 @@ export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEW
 /**
  * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
  * 固定在視窗右下角、不錨定的浮層離視窗邊的距離(2026-12-01,BL-120;Coachmark 不指定錨點時,`coachmark.spec.md`「固定在畫面右下角(不指定錨點)」)——
- * **與 Toast 同一套**:sonner 2.0.7 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
+ * **與 Toast 同一套**:sonner 2.0.8 的預設 `VIEWPORT_OFFSET = '24px'`;視窗寬 600px 以下 `MOBILE_VIEWPORT_OFFSET = '16px'`,
  * 切換條件是 sonner 樣式表的 `@media (max-width: 600px)`(https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/index.tsx#L25-L28、
  * https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L430)。
  * Toast 自己不傳這些值(`toast.spec.md`「落點」〔UD-H31〕:落點一律 sonner 預設),所以這裡是**照抄 sonner 預設的一份鏡像**,不是 Toast 的設定;
@@ -77,7 +77,7 @@ export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEW
  */
 export const VIEWPORT_CORNER_OFFSET = { wide: 24, narrow: 16 } as const
 
-/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串) */
+/** @internal 上面那組距離從 `wide` 換成 `narrow` 的條件(= sonner 樣式表的 media query,原字串)。照外部套件的預設,不算為手機另做(`ds-canonical/rules/ui-development.md`「以桌機為準,不為手機另做」) */
 export const VIEWPORT_CORNER_NARROW_QUERY = '(max-width: 600px)'
 
 /**
@@ -152,12 +152,13 @@ const listCaps = (kind: keyof typeof LIST_ROW_HEIGHT) => ({
  * 清單型浮層的預設捲動上限(CommandList;SelectMenu / Select / Combobox / PeoplePicker / CommandDialog 都經它):半列原則 ——
  * 群組上內距 + N 列 + 半列,依列的長相(`single` / `described`)與尺寸(Command 的 `size`)。列高讀 token,所以「一次看幾列」固定、像素跟密度與尺寸走。
  * CommandList 預設取 `single`;SelectMenu 的選項有說明時取 `described`。使用端的 `maxHeight` 參數取代這個預設(仍經 capHeight,不超出可用高)。
- * 是 TS 常數不是 CSS token —— `command.spec.md`「清單捲動上限(半列原則)」記載 2026-11-11 user 拍板 token 第 3 題「3全收」收回成元件自己的值。
+ * 是 TS 常數不是 CSS token:只有清單在讀。2026-11-11 user 拍板 token 第 3 題「3全收」收回成元件自己的值,紀錄住 `tokens/uiSize/uiSize.spec.md`「Field Height」。
  * 2026-11-24 前是寫死的 `18.75rem`(300px,不隨列高變;最後一列切在哪裡看運氣 —— Combobox 9 項只捲 4px、PeoplePicker 6 人只捲 14px)。
+ * 兩個呼叫標 `@__PURE__`(= 沒有副作用):只有選單家族讀這張表;不標的話打包工具不敢丟,用到浮層擺放的元件(Button、AppShell)都會帶著它(壓縮後約 0.3 kB)。
  */
 export const OVERLAY_LIST_MAX_HEIGHT: Readonly<Record<keyof typeof LIST_ROW_HEIGHT, Readonly<Record<'sm' | 'md' | 'lg', string>>>> = {
-  single: listCaps('single'),
-  described: listCaps('described'),
+  single: /* @__PURE__ */ listCaps('single'),
+  described: /* @__PURE__ */ listCaps('described'),
 }
 
 // ── 蓋在錨點上的浮層(PopoverContent `coverAnchor`;2026-11-24,總帳 Q2b(定))──────────────────────────────
@@ -184,8 +185,8 @@ export function coverAnchorPosition(anchor: OverlayRect, size: OverlaySize, view
 // 每個錨定浮層(Popover / DropdownMenu 與子選單 / HoverCard / Tooltip;ContextMenu、SelectMenu、日期與時間選擇、Coachmark 經它們)交給 Radix 的
 // side / align / sideOffset / collisionPadding 只從本段與上方兩個常數來;何時改擺由 `lib/overlay-placement.ts` `useOverlayPlacement` 量了之後呼叫下面的純函式。
 // 靜態閘 scripts/gates/browser/overlay-placement-ssot-invariant.mjs、瀏覽器閘 scripts/gates/browser/overlay-placement-invariant.mjs。
-// Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.4.1 dist/index.mjs:149-157
-// `shift({ mainAxis: true, crossAxis: false })`、`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
+// Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.5.1 dist/index.mjs:174-183:`shift` 要 `collisionStrategy` 設成 shift 才推另一軸、
+// 那時又不翻面;`flip()` 不給 fallbackPlacements),左右都放不下時浮層照樣跑出視窗;寬又不能像高那樣壓。
 
 export type OverlaySide = 'top' | 'right' | 'bottom' | 'left'
 export type OverlayAlign = 'start' | 'center' | 'end'
@@ -194,7 +195,7 @@ export interface OverlayPlacement { side: OverlaySide; align: OverlayAlign; side
 /**
  * @internal —— 只給 DS 的錨定浮層用,不進 root barrel。
  * 各浮層家族沒傳 side / align 時的首選擺法(= 改動前各自寫在元件裡、或 Radix 預設的值,畫面不變;`elevation.spec.md`「擺放」首選擺法表)。
- * 子選單的 side 由 Radix 鎖死(`@radix-ui/react-menu` 2.2.2 dist/index.mjs:777,在使用端參數之後寫 `side: dir === "rtl" ? "left" : "right"`),
+ * 子選單的 side 由 Radix 鎖死(`@radix-ui/react-menu` 2.3.1 dist/index.mjs:797,在使用端參數之後寫 `side: dir === "rtl" ? "left" : "right"`),
  * 這裡寫的是它鎖的值,改擺時改交 sideOffset / alignOffset(`lockedSideOffsets`)。
  */
 export const OVERLAY_PREFERRED_PLACEMENT = {
@@ -234,6 +235,14 @@ export function anchorAlign(anchor: OverlayRect, container: OverlayRect): Overla
 export function fieldMenuAlign(anchor: OverlayRect, width: number, container: OverlayRect): 'start' | 'end' {
   if (width <= anchor.width) return 'start'
   return anchorAlign(anchor, container) === 'end' ? 'end' : 'start'
+}
+
+/**
+ * @internal 觸發點只是一組控件的其中一顆、選單要以整組為基準時(SplitButton:箭頭鈕開選單,起始邊對齊整組),交給 Radix 的 `alignOffset`。
+ * Radix 的 `align="start"` 先貼觸發點的起始邊,再往回移「觸發點離整組起始邊的距離」(`triggerInset`,右到左排版量的是右緣)。
+ */
+export function groupAlignOffset(triggerInset: number): number {
+  return triggerInset > 0 ? -Math.round(triggerInset) : 0
 }
 
 /**

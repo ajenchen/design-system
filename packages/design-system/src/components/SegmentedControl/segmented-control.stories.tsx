@@ -1,7 +1,6 @@
 // @story-history: 6 stories(Default/WithStartIcon/WithBadge/IconOnly/FullWidth/Disabled)
-// 2026-05-17 retire per audit Dim 24:跟 anatomy.stories.tsx 4 個 matrix
-// (Overview/IconOnlyMatrix/FullWidthMatrix/StateBehavior)完全 trait-grid 重複,無 unique teaching。
-// 真實業務情境靠 principles.stories.tsx 的 UsageGuidance / IconOnlyRule / FullWidthRule;
+// 2026-05-17 retire per audit Dim 24:跟 anatomy.stories.tsx(Overview / SizeMatrix / StateBehavior)
+// 完全 trait-grid 重複,無 unique teaching。真實業務情境靠 principles.stories.tsx 的 UsageGuidance;
 // trait matrix 靠 anatomy.stories.tsx;本檔保留 1 典型「任務管理工具的檢視切換(清單 / 看板 / 時間軸)」入口情境。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
@@ -14,48 +13,25 @@ const meta: Meta<typeof SegmentedControl> = {
   component: SegmentedControl,
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '以緊密相連的選項切換少量互斥模式，讓所有選擇持續可見。適合檢視模式、排序範圍等立即生效的切換；內容面板導覽改用 Tabs。' } },
+    docs: { description: { component: '在兩到五個簡短選項中選一個，例如切換同一份資料的檢視方式。每個選項各有一套操作工具時，用 Tabs。' } },
   },
 }
 export default meta
 
 type Story = StoryObj<typeof SegmentedControl>
 
-// 典型「任務管理工具切換檢視(清單 / 看板 / 時間軸)」入口情境(對齊 mindset #4「真實業務場景」)
 export const ViewSwitcher: Story = {
-  name: '視圖切換器',
+  name: '切換任務檢視',
+  parameters: {
+    docs: { description: { story: '切換清單和看板。滑過「時間軸」或用方向鍵移過去可查看升級條件，按下後仍保留原本的檢視。' } },
+  },
   render: () => {
     const [view, setView] = useState('list')
     return (
-      <SegmentedControl value={view} onValueChange={setView}>
+      <SegmentedControl value={view} onValueChange={setView} aria-label="檢視模式">
         <SegmentedControlItem value="list" startIcon={List}>清單</SegmentedControlItem>
         <SegmentedControlItem value="board" startIcon={LayoutGrid}>看板</SegmentedControlItem>
-        <SegmentedControlItem value="calendar" startIcon={Calendar}>行事曆</SegmentedControlItem>
-      </SegmentedControl>
-    )
-  },
-}
-
-// 停用的選項說明原因(BL-096;segmented-control.spec.md「狀態 › disabled」):營收報表的時間範圍,目前方案沒有季報 ——
-// 「季」照畫、停用,滑過或方向鍵停到出 Tooltip 說原因,按了不切換;讀屏固定念原因。
-export const DisabledWithReason: Story = {
-  name: '停用的選項說明原因',
-  parameters: {
-    docs: {
-      description: {
-        story:
-          '營收報表的時間範圍:目前的方案只有日、週、月報表,「季」照樣擺出來讓人知道有這個功能,但停用並說明原因 —— 滑鼠滑過或用方向鍵停到「季」,上方出現「升級到專業版即可查看季報表」;按 Enter / 空白或點它都不會切換。沒寫原因的停用項照舊跳過、不出提示。',
-      },
-    },
-  },
-  render: () => {
-    const [range, setRange] = useState('month')
-    return (
-      <SegmentedControl value={range} onValueChange={setRange} aria-label="時間範圍">
-        <SegmentedControlItem value="day">日</SegmentedControlItem>
-        <SegmentedControlItem value="week">週</SegmentedControlItem>
-        <SegmentedControlItem value="month">月</SegmentedControlItem>
-        <SegmentedControlItem value="quarter" disabled disabledReason="升級到專業版即可查看季報表">季</SegmentedControlItem>
+        <SegmentedControlItem value="timeline" startIcon={GanttChart} disabled disabledReason="升級到專業版即可使用時間軸">時間軸</SegmentedControlItem>
       </SegmentedControl>
     )
   },

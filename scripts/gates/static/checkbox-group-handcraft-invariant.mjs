@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Canonical 鐵律:零外部 gap 「**垂直 CheckboxGroup item 之間沒有外部 gap**」 sha:bbe28f0c6c58
+// @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Canonical 鐵律:零外部 gap 「**垂直 CheckboxGroup item 之間沒有外部 gap**」
 // checkbox-group-handcraft-invariant — 防「手刻容器包多個 option Checkbox」復發
 //
 // @gate-contract
@@ -43,6 +43,8 @@
 
 import { readFileSync, existsSync, globSync } from 'node:fs'
 import path from 'node:path'
+import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 export const MARKER = '@checkbox-group-handcraft-ok'
@@ -57,12 +59,7 @@ const RAW_GROUP = /(?:<label[^>]*>\s*<input[^>]*type="checkbox"[^>]*\/?>[^<]*<\/
 // 豁免的出處:<路徑>.spec.md:<行>「<引文>」
 const CITE = /([^\s「」:]+\.spec\.md):(\d+)\s*「([^」]+)」/
 
-/** 註解換成等長空白(位置不變):註解裡提到的「<CheckboxGroup>」不是真的標籤,不能算進開合 */
-const maskComments = (src) => src
-  .replace(/\/\*[\s\S]*?\*\//g, (s) => s.replace(/[^\n]/g, ' '))
-  .replace(/^[ \t]*\/\/.*$/gm, (s) => ' '.repeat(s.length))
-
-/** idx 之前是否還有沒關掉的 <CheckboxGroup(結構判定,不看字數範圍);masked = maskComments(src) */
+/** idx 之前是否還有沒關掉的 <CheckboxGroup(結構判定,不看字數範圍);masked = maskComments(src):註解裡提到的「<CheckboxGroup>」不是真的標籤,不能算進開合 */
 function insideCheckboxGroup(masked, idx) {
   const before = masked.slice(0, idx)
   const opens = (before.match(/<CheckboxGroup\b/g) || []).length
@@ -89,10 +86,10 @@ function commentBlockEndingAt(lines, i) {
  */
 function exemptionFor(lines, lineIdx, col) {
   const prefix = lines[lineIdx].slice(0, col)
-  if (/^\s*\{\/\*[\s\S]*\*\/\}\s*$/.test(prefix) && prefix.includes(MARKER)) return { line: lineIdx + 1, text: prefix }
+  if (/^\s*\{\/\*[\s\S]*\*\/\}\s*$/.test(prefix) && realMarkers(prefix).includes(MARKER)) return { line: lineIdx + 1, text: prefix }
   const block = commentBlockEndingAt(lines, lineIdx - 1)
-  if (block && block.text.includes(MARKER)) {
-    const off = block.text.slice(0, block.text.indexOf(MARKER)).split('\n').length - 1
+  if (block && realMarkers(block.text).includes(MARKER)) {
+    const off = block.text.slice(0, realMarkers(block.text).indexOf(MARKER)).split('\n').length - 1
     return { line: block.startLine + off + 1, text: block.text }
   }
   return null
@@ -100,7 +97,7 @@ function exemptionFor(lines, lineIdx, col) {
 
 /** 核對豁免的出處;readSpec(absPath) 回檔案內容或 null */
 function verifyCitation(text, file, readSpec) {
-  const after = text.slice(text.indexOf(MARKER) + MARKER.length)
+  const after = text.slice(realMarkers(text).indexOf(MARKER) + MARKER.length)
   if (!/^[:：]/.test(after)) return `豁免標記後面要接「:」再寫出處(${MARKER}: <檔>.spec.md:<行>「<引文>」)`
   const m = after.match(CITE)
   if (!m) return `豁免沒寫出處(要寫 <相對本檔的路徑>.spec.md:<行>「<該行原文的一段>」)`
@@ -128,8 +125,7 @@ export function checkSource(src, { file = 'packages/design-system/src/inline.tsx
   const exemptions = []
   const usedMarkers = new Set()
   const hits = []
-  const masked = maskComments(src)
-  for (const m of src.matchAll(DS_GROUP)) if (!insideCheckboxGroup(masked, m.index)) hits.push(m.index)
+  for (const m of src.matchAll(DS_GROUP)) if (!insideCheckboxGroup(maskComments(src, { path: file }), m.index)) hits.push(m.index)
   for (const m of src.matchAll(RAW_GROUP)) hits.push(m.index)
   for (const idx of hits) {
     const line = lineOf(idx)
@@ -139,11 +135,11 @@ export function checkSource(src, { file = 'packages/design-system/src/inline.tsx
     usedMarkers.add(ex.line)
     const bad = verifyCitation(ex.text, file, readSpec)
     if (bad) violations.push({ line: ex.line, why: bad })
-    else exemptions.push({ line, cite: ex.text.slice(ex.text.indexOf(MARKER)).replace(/\s*\*\/\}\s*$/, '').replace(/\s+/g, ' ').slice(0, 160) })
+    else exemptions.push({ line, cite: ex.text.slice(realMarkers(ex.text).indexOf(MARKER)).replace(/\s*\*\/\}\s*$/, '').replace(/\s+/g, ' ').slice(0, 160) })
   }
   // 過期標記:有寫豁免、底下卻沒有它放行的手刻組
   lines.forEach((l, i) => {
-    if (l.includes(MARKER) && !usedMarkers.has(i + 1)) violations.push({ line: i + 1, why: '豁免標記底下(正下方一行)沒有手刻選項組 —— 過期標記,刪掉或移到該放行的那一行正上方' })
+    if (realMarkers(l).includes(MARKER) && !usedMarkers.has(i + 1)) violations.push({ line: i + 1, why: '豁免標記底下(正下方一行)沒有手刻選項組 —— 過期標記,刪掉或移到該放行的那一行正上方' })
   })
   violations.sort((a, b) => a.line - b.line)
   return { violations, exemptions }
@@ -162,6 +158,7 @@ function selftest() {
     { n: '單一 Checkbox = 不抓', src: '<div className="space-y-2"><Checkbox label="a" /></div>', e: 0 },
     { n: 'raw input option group ×2 = 該抓', src: '<label className="x"><input type="checkbox"/> A</label><label className="x"><input type="checkbox"/> B</label>', e: 1 },
     { n: 'bare dev knob input = 不抓', src: '<input type="checkbox" checked={v} onChange={f} />', e: 0 },
+    { n: '前面群組的屬性字串裡有註解記號(image/*),手刻組寫在它後面 = 照抓', src: '<CheckboxGroup data-accept="image/*"></CheckboxGroup>\n<div className="flex flex-col gap-2">\n' + two + '\n</div>\n{/* 說明 */}', e: 1 },
     { n: '容器後面先夾一行 JSX 註解 = 照抓(selection-item.anatomy 的形狀)', src: '<div className="flex flex-col gap-2">\n{/* 說明 */}\n' + two + '\n</div>', e: 1 },
     { n: '容器開頭與選項之間各夾多段 JSX 註解 = 照抓', src: '<div className="flex flex-col gap-2">\n{/* 一 */}\n{/* 二 */}\n<Checkbox label="a" />\n{/* 三 */}\n<Checkbox label="b" />\n</div>', e: 1 },
     { n: '無關的 flex div 緊接註解,同一層後面的 <CheckboxGroup> 裡也有註解 = 不抓(註解不准跨過自己的結尾)', src: '<div className="flex flex-col gap-4">\n  {/* 區塊 A */}\n  <Button>x</Button>\n  <CheckboxGroup aria-label="通知">\n    {/* 選項 */}\n    <Checkbox label="Email" />\n    <Checkbox label="SMS" />\n  </CheckboxGroup>\n</div>', e: 0 },

@@ -1,7 +1,5 @@
-# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」 sha:1ffdd375ce9c
-# @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496;AGENTS.md 該段只留一句指向,語意一字未改);宣告改指新住處、引文不變,判定不用改
-# @implements-reviewed 2026-12-16: standard-release 五步表加了 1.6 產品候選驗證、merge 那一列句尾加「產品在等的版本另要 1.6 的候選驗證收據」、readback 那一列加「發布後 session 專案資料夾以兩樹更新同步到發布的 commit」(機器正本早有的 session-project-folder-synced)、公開入口改成「公開入口只有四支」(加 release:candidate);本檔引的那一句一字未改,本檔的判定不用改(候選驗證的判定在 release-orchestrator.mjs productCandidateCoverage)
-# @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」 sha:364bb24ce196
+# @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「從 protected main 自動發布 immutable exact version;禁 mutable dependency tag」
+# @implements infra/governance/release-workflow.json#steps.id=publish.completion 「npm-publish-success」
 name: Release
 
 # The privileged workflow is always loaded from protected default. The dispatch tag is
@@ -212,16 +210,15 @@ jobs:
     needs: [resolve-release-request, pack-release]
     runs-on: ubuntu-24.04
     # 實測(0.1.0-beta.165 發版 run 49456885230,八格):每格 1.9–4.1 分。上限與 ci.yml 那一關相同取 25 分。
-    # 模式退場分兩階段(scripts/lib/registry-install-verification.mjs PREVIOUS_MODE_IDS):ci.yml verify-authority-candidate 用受保護 main 的
-    # audit-workflow-security.mjs 驗本檔,main 只認得四種代號 —— 0.1.0-beta.167 matrix 維持四種,兩個指令帶 --retired-mode-alias,
-    # 退場的三種代號照接手模式(https-open)跑,每格都真的驗;0.1.0-beta.168 main 換成收兩種形狀的檢查後縮成 [https-open, http-closed]、拿掉該參數。
+    # 模式退場分兩階段做完(BL-541 → BL-565):0.1.0-beta.167 matrix 維持上一版四種代號、帶 --retired-mode-alias 照兩種環境跑
+    #(受保護 main 的 audit-workflow-security.mjs 那時只認得四種);0.1.0-beta.168 main 已收兩種形狀,縮成現行 [https-open, http-closed]、拿掉該參數。
     timeout-minutes: 25
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        mode: [https-auth, http-closed, official-direct, official-proxy]
+        mode: [https-open, http-closed]
         round: [fresh, upgrade]
     steps:
       - name: Checkout exact protected release commit
@@ -243,7 +240,7 @@ jobs:
       - name: Isolation self-check
         env:
           MODE: ${{ matrix.mode }}
-        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE" --retired-mode-alias
+        run: node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"
 
       - name: Install locked dependencies once
         run: npm run --silent setup:dependencies
@@ -266,7 +263,7 @@ jobs:
           artifacts="$RUNNER_TEMP/release-artifacts"
           node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"
           candidates="$(jq -r --arg dir "$artifacts" '[.packages[].file | "\($dir)/\(.)"] | join(",")' "$artifacts/release-bom.json")"
-          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND" --retired-mode-alias
+          node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"
 
   publish-npm:
     name: Publish the verified npm packages with provenance

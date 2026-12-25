@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**」 sha:9e16c5f7d9ca
+ * @implements packages/design-system/ds-canonical/references/focus-canonical.md#規則二 「**不畫外框**;指示 = **邊框轉主色 1px**(長相與可編輯的同一個欄位一樣),**只在鍵盤聚焦時畫 —— 滑鼠點不變**」
  * @gate-contract
  *   保證: 唯讀欄位滑鼠點**不變**、鍵盤進來才出 1px 主色邊框(focus-canonical.md 規則二「唯讀的 Field 控件」列;
  *        field-controls.spec.md「Focus 行為」readonly 段;user 2026-11-11 逐字「確認 polaris真的就是這樣的話那就照你建議」)——
  *        10 則 story 裡每一個可聚焦的唯讀欄位(Input / Textarea / NumberInput / Select ×2 / Combobox ×2 / DatePicker / TimePicker /
  *        LinkInput 連結 / PeoplePicker 頭像 / Field 內唯讀 Input · Checkbox ×2 · Switch · RadioGroup,共 16 個):
  *        P 指標情境(外框 = 點之前的顏色,焦點元素沒有外描邊):P1 滑鼠點 / P2 點過再只按住 Shift / P3 Tab 進來後再用滑鼠點同一個 /
- *          P4 點欄位標籤(label for,只有原生文字框有);
+ *          P4 點欄位標籤(`for` 指到這個欄位的每一個標籤:原生輸入由瀏覽器交焦點,唯讀的 Checkbox / Switch 外殼是 div、由 `FieldLabel` 交,
+ *             field.spec.md「一個 Field 放一組控件」;2026-12-23 前點 div 型的標籤不移焦點,這裡只量原生的);
  *        K 鍵盤(一個 tab stop 只有一個指示器):欄位自己或裡面的文字框拿到焦點 → 外框 1px、顏色 = --primary、焦點元素沒有外描邊;
  *          裡面自己會畫框的東西(LinkInput 連結、PeoplePicker 頭像)拿到焦點 → 它自己 2px --ring 外描邊、外框維持點之前的顏色;
  *          K1 Tab 進來 / K2 滑鼠點過再按 → 鍵;
@@ -52,7 +53,7 @@ const STORIES = [
   { id: 'design-system-components-datepicker-展示--modes', readonly: 1 },
   { id: 'design-system-components-timepicker-展示--modes', readonly: 1 },
   { id: 'design-system-components-linkinput-展示--modes', readonly: 1 },
-  { id: 'design-system-components-peoplepicker-設計規格--mode-matrix', readonly: 1 },
+  { id: 'design-system-components-peoplepicker-展示--single', readonly: 1 },
   { id: 'design-system-components-field-展示--state-cascade', readonly: 5 },
 ]
 const HOST = '[data-field-mode]:not([data-field-orientation])'
@@ -102,7 +103,7 @@ async function open(story, mode) {
       h.setAttribute('data-ro-host', String(i))
       target.setAttribute('data-ro-target', String(i))
       const kind = target === h && !h.matches('input,textarea') ? 'self' : target.matches('input,textarea') ? 'text' : 'inner'
-      const label = target.id ? document.querySelector(`label[for="${CSS.escape(target.id)}"]`) : null
+      const label = [...document.querySelectorAll('label')].find((l) => target.id && l.htmlFor === target.id) ?? null
       if (label) label.setAttribute('data-ro-label', String(i))
       ro.push({ i: String(i), kind, who: `${target.tagName.toLowerCase()}${target.getAttribute('role') ? `[role=${target.getAttribute('role')}]` : ''}`,
         name: (h.getAttribute('aria-label') || h.closest('[data-field-orientation]')?.querySelector('label')?.textContent || target.getAttribute('aria-label') || h.textContent || '').trim().slice(0, 16),

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-lifecycle-onboarding 「Unknown or partial providers fail ADAPTER-BLOCKED instead of inheriting Claude or Codex semantics.」 sha:4ca3f9f6593e
+// @implements infra/governance/providers/harness-authority-contracts.json#entries.entryId=provider-lifecycle-onboarding 「Unknown or partial providers fail ADAPTER-BLOCKED instead of inheriting Claude or Codex semantics.」
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -23,7 +23,7 @@ import {
   lifecycleSnapshotSha256,
   providerInventorySha256,
 } from '../lib/provider-lifecycle.mjs'
-import { buildProviderHookLaunchArgv } from '../lib/provider-hook-output-transport.mjs'
+import { buildRepositoryHookLaunchArgv, providerHookCommandLine } from '../lib/provider-hook-output-transport.mjs'
 import { installProductThemeToolchain } from '../lib/shipped-token-files.mjs'
 import { GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS, GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION } from '../lib/governance-dependency-bootstrap.mjs'
 
@@ -740,33 +740,28 @@ try {
   assert.equal(Object.hasOwn(novelHookConfig.events[0].groups[0], 'hooks'), false, 'novel provider groups must not inherit Codex hook groups')
   const novelHandlers = novelHookConfig.events.flatMap((event) =>
     event.groups.flatMap((group) => group.handlers))
-  const expectedNovelDispatcher = buildProviderHookLaunchArgv([
-    '/bin/bash',
-    '--',
-    'governance/bin/fork-governance-dispatcher.sh',
-    future.id,
-  ])
+  const dispatcherEntry = 'governance/bin/fork-governance-dispatcher.sh'
+  const expectedNovelDispatchers = new Set(['PreToolUse', 'PostToolUse'].map((event) => JSON.stringify(
+    buildRepositoryHookLaunchArgv({ provider: future, event, entry: dispatcherEntry, argv: ['/bin/bash', '--', dispatcherEntry, future.id] }))))
   assert.equal(
     novelHandlers.every((handler) =>
-      JSON.stringify(handler.argv) === JSON.stringify(expectedNovelDispatcher)),
+      expectedNovelDispatchers.has(JSON.stringify(handler.argv))),
     true,
     'every future-provider product hook must cross the same fixed pre-launch environment boundary',
   )
   for (const providerId of ['claude', 'codex']) {
     const providerSurface = built.manifest.providerSurfaces[providerId]
     const hookConfig = JSON.parse(readFileSync(join(output, providerSurface.hookArtifact), 'utf8'))
-    const commands = Object.values(hookConfig.hooks).flatMap((groups) =>
-      groups.flatMap((group) => group.hooks.map((hook) => hook.command)))
+    const provider = registry.providers.find((candidate) => candidate.id === providerId)
+    const commands = Object.entries(hookConfig.hooks).flatMap(([event, groups]) =>
+      groups.flatMap((group) => group.hooks.map((hook) => [event, hook.command])))
     assert.equal(commands.length > 0, true)
-    assert.equal(commands.every((command) => {
+    assert.equal(commands.every(([event, command]) => {
       const match = command.match(/governance\/bin\/([a-z0-9_-]+\.sh) [a-z][a-z0-9-]*$/)
       if (!match) return false
-      return command === buildProviderHookLaunchArgv([
-        '/bin/bash',
-        '--',
-        `governance/bin/${match[1]}`,
-        providerId,
-      ]).join(' ')
+      const entry = `governance/bin/${match[1]}`
+      return command === providerHookCommandLine(
+        buildRepositoryHookLaunchArgv({ provider, event, entry, argv: ['/bin/bash', '--', entry, providerId] }))
     }), true, `${providerId} product hook commands must use the canonical pre-launch boundary`)
   }
   assert.deepEqual(surface.nativeHookCoverage, {

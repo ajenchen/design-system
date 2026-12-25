@@ -7,3 +7,7 @@ export const BROWSER_REQUIRED_MARKER = 'BROWSER-REQUIRED'
 export const MISSING_BUILD_MARKER = 'MISSING-BUILD'
 export const STALE_BUILD_MARKER = 'STALE-BUILD'
 export const INSTRUMENT_FAIL_MARKER = 'INSTRUMENT-FAIL'
+// 下面兩個不是判定,只給人數次數:瀏覽器剛開就當掉、共用啟動又開了一次(launch-browser.mjs launchBrowser)。通過的自測不印輸出,
+// 所以另記到這個環境變數指的檔;scripts/tools/run-gate-meta-tests.mjs 給檔名,跑完一支就讀出來印。
+export const BROWSER_RELAUNCH_MARKER = 'BROWSER-RELAUNCH'
+export const BROWSER_RELAUNCH_LOG_ENV = 'GATE_META_BROWSER_RELAUNCH_LOG'

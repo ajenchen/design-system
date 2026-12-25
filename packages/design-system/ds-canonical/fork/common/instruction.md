@@ -23,9 +23,9 @@
 - Never install a mutable tag or semver range for internal packages. Upgrades are reviewed exact-version
   PRs with the regenerated lock/adapters (steps: DS package README).
 <!-- canonical-decision-authority:start -->
-**Decision／Engineering Authority**:user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更(behavior/interaction/IA/visual/token/layout/content/a11y/canonical rules);核准 = user 在對話中對 **exact target + choice** 說可(**「我說可以就是可以,就是授權」— user 2026-08-04 verbatim**;最新一則 user 訊息的明確 blanket 授權即核准當下 pending 的 exact 提案)。引用/條件/舊 scope/跨 target 無效。其餘工程/external writes 皆 Standing Authorization AUTO,含已核准 UI／UX 實作/機械 generation/sync,與 `infra/governance/release-workflow.json` 的五步;依 frozen scope、SSOT、required checks、security、least privilege、rollback/readback 收斂,不逐 milestone 重問。**Deep Audit 必須在單一 branch／PR 完成 remediation 與 local/CI candidate validation**,禁把 immutable publish 當 iteration/test loop,**每次 audit 最多一次 final release**;額外 release 需 incident evidence ref。Certification/rollout/preview-canary/independent review 都是**明確要求時**的附加 assurance,不得進入標準五步的 blocking graph。(digest 佐證等細則見 `governance/memory/feedback_ship_then_revert_anti_pattern.md`。)
+**Decision／Engineering Authority**:user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更(behavior/interaction/IA/visual/token/layout/content/a11y/canonical rules);核准 = user 在對話中對 **exact target + choice** 說可(**「我說可以就是可以,就是授權」— user 2026-08-04 verbatim**;最新一則 user 訊息的明確 blanket 授權即核准當下 pending 的 exact 提案)。引用/條件/舊 scope/跨 target 無效。其餘工程/external writes 皆 Standing Authorization AUTO,含已核准 UI／UX 實作/機械 generation/sync,與 DS repo `infra/governance/release-workflow.json` 的五步;依 frozen scope、SSOT、required checks、security、least privilege、rollback/readback 收斂,不逐 milestone 重問。**Deep Audit 必須在單一 branch／PR 完成 remediation 與 local/CI candidate validation**,禁把 immutable publish 當 iteration/test loop,**每次 audit 最多一次 final release**;額外 release 需 incident evidence ref。Certification/rollout/preview-canary/independent review 都是**明確要求時**的附加 assurance,不得進入標準五步的 blocking graph。
 
-**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。只有 user 明確要求 independent cryptographic review 才啟用該 policy。
+**Visual baseline**:user 對 exact image set／UI／UX 語意說「可以改」即拍板;Agent 自動 apply/generate/test/commit/PR/CI/merge,禁再核准或簽章。DS repo 的 merge 仍等 user 說「發版」。只有 user 明確要求 independent cryptographic review 才啟用該 policy。
 
 **Human-only boundaries**:僅 login/MFA/OAuth/owner/billing、缺 credential reference(只問 vault/Secret Manager 的 reference,禁 secret)、plan 外付費、法律／帳號／組織權限／商業承諾,以及上述產品決策。Agent 先完成唯一方案與 preflight,只問**一個 exact action**,readback 後續跑;technical failure 一律 fail-closed,不是 human decision。
 <!-- canonical-decision-authority:end -->
@@ -78,6 +78,9 @@ Run every check this product has and report its real outcome. The minimum contra
 `npm run governance:check` (exact installed, hooks-off authority), `npm run typecheck`, `npm run build`,
 product lint/test/a11y scripts if present, and browser/Storybook visual verification of user-visible
 changes.
+
+In a story's `play`, finding an opened overlay by role and name is enough; to assert it is visible,
+wrap only that assertion in `waitFor`, never the click: the overlay is still transparent as it opens.
 
 Never replace a check with `true`, an empty script, a notice-only waiver, or an unverified claim;
 reasoned exemptions: `governance/consumer-governance.md`. Missing required tooling fails.

@@ -11,7 +11,7 @@ import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
  * user 逐字:「確保符合我們一致的設計語言且不違背世界級的設計且都有確保整個ds 是SSOT,避免漂移就照你建議做」。
  * 常駐清單(TreeView / Sidebar / FileUpload 檔案清單)現在全部是真焦點 + `focus-visible:`,不需要這裡。
  * 2026-09-30 另加 `getLastUserInput()`(最近一次使用者輸入是鍵盤還是指標、按在哪個元素):**不是**第二套畫框判準 ——
- * 它不決定任何東西畫不畫框,只給「浮層收起後還焦點」判斷這次收起是不是指標造成的(見下方該段)。
+ * 只給由程式放焦點的那幾步(浮層收起後還焦點、移除或搬走一項後接力)判斷這次是不是指標造成的(見下方該段)。
  *
  * `useCursorMover()` + `markPointerGrab()` —— 給會搶反白的浮層選單(cmdk / Radix Menu)。
  *    這類選單裡反白只有一個主人:滑鼠移過項目就把反白搶走(cmdk `onPointerMove → select()` /
@@ -98,12 +98,14 @@ export function isRelayedKey(event: Event): boolean {
 }
 
 // ── 最近一次「使用者」輸入是什麼、按在哪(2026-09-30)──
-// 給「浮層收起後把焦點還給開啟者」判斷這次收起是不是指標造成的(lib/overlay-focus-return.ts `returnFocusToOpener`):
-// 指標挑選 → 還焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
+// 給由程式放焦點的那幾步(浮層收起後還給開啟者、移除或搬走一項後接力)判斷這次是不是指標造成的(lib/overlay-focus-return.ts `handFocusTo`):
+// 指標 → 放焦點時不畫鍵盤框;鍵盤(Enter / Esc)→ 照瀏覽器啟發式畫框。與上面的反白來歷是兩件事:
 // 在文字輸入框裡打字不搬反白,但仍是一次鍵盤輸入 —— 這裡記的是「使用者最後動的是哪一種輸入裝置、按在哪個元素上」,不排除打字。
 // DS 代發的鍵(dispatchRelayedKey)同樣不算,理由同上。
-type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null }
-let lastUserInput: LastUserInput = { kind: null, target: null }
+/** `shortcut` = 那一鍵是快捷鍵(`isShortcutKey`),不是在打字。`path` = 那一下由內到外的每一層,各記同一層裡排在它前面的那一個:按在的那一顆同一下就被拿掉時,只剩它看得出原來在哪(lib/overlay-focus-return.ts `openerJustRemoved`)。 */
+type LastUserInput = { readonly kind: InputModality | null; readonly target: EventTarget | null; readonly shortcut?: boolean; readonly path: readonly { readonly el: Element; readonly prev: Element | null }[] }
+const pathOf = (e: Event): LastUserInput["path"] => e.composedPath().flatMap((node) => (node instanceof Element ? [{ el: node, prev: node.previousElementSibling }] : []))
+let lastUserInput: LastUserInput = { kind: null, target: null, path: [] }
 /**
  * @internal — 只給 DS 判斷「這次收起是不是指標造成的」用(`lib/overlay-focus-return.ts` `returnFocusToOpener`、AgentPanel 入口鈕):
  * 最近一次使用者輸入(keydown / pointerdown,都在 window capture 階段、模組載入即掛的監聽裡記 —— 早於任何 DS 監聽;還沒有任何輸入 → kind null)。
@@ -112,17 +114,27 @@ export function getLastUserInput(): LastUserInput {
   return lastUserInput
 }
 
+/** 文字欄位自己的編輯組合(全選 / 剪貼 / 復原):按了 Ctrl / ⌘ 仍是在編輯,不是快捷鍵 */
+const EDITING_COMBO_KEYS = new Set(["a", "c", "v", "x", "y", "z", "Backspace", "Delete"])
+/** 帶 Ctrl / ⌘ / Alt 的組合或功能鍵。AltGr 與 Mac 的 ⌥ + 字母是在打特殊字元,不算。 */
+function isShortcutKey(e: KeyboardEvent): boolean {
+  if (/^F\d+$/.test(e.key)) return true
+  if (MODIFIER_KEYS.has(e.key) || e.getModifierState("AltGraph")) return false
+  if (e.ctrlKey || e.metaKey) return !EDITING_COMBO_KEYS.has(e.key.length === 1 ? e.key.toLowerCase() : e.key) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
+  return e.altKey && /^[a-z0-9]$/i.test(e.key)
+}
+
 function onKeyDown(e: KeyboardEvent) {
   if (relayedKeyEvents.has(e)) return
   observedAnyInput = true
-  lastUserInput = { kind: "keyboard", target: e.target }
+  lastUserInput = { kind: "keyboard", target: e.target, shortcut: isShortcutKey(e), path: pathOf(e) }
   // 反白來歷:修飾鍵不算;在文字輸入框裡打字(非游標鍵)不算(見檔頭)
   const typing = isTextEntryTarget(e.target) && !CURSOR_KEYS_IN_TEXT_ENTRY.has(e.key)
   if (!MODIFIER_KEYS.has(e.key) && !typing) setMover("keyboard")
 }
 function onPointerDown(e: PointerEvent) {
   observedAnyInput = true
-  lastUserInput = { kind: "pointer", target: e.target }
+  lastUserInput = { kind: "pointer", target: e.target, path: pathOf(e) }
   setMover("pointer")
 }
 function onPointerMove(e: PointerEvent) {
@@ -190,7 +202,16 @@ export function useCursorMover(): InputModality {
  * 座標沒變的 pointermove(捲動後瀏覽器補發的)不算。
  */
 export function markPointerGrab(_e?: { pointerType?: string }) {
-  if (!lastPointerMoveWasReal) return
+  if (!isRealPointerMove()) return
   observedAnyInput = true
   setMover("pointer")
+}
+
+/**
+ * @internal — 這一下 pointermove 是不是滑鼠真的在動(座標變了;捲動後瀏覽器補發的、座標不變的那一下不算)。只讀、不改反白來歷。
+ * 與 markPointerGrab 同一個判準;Command 根判「指標移到停用項上 → 清掉反白」用(components/Command/command-pointer-release.ts `useCursorReleaseOnDisabledPointer`,BL-134)——
+ * 捲動清單時指標底下換成停用項,不算使用者把指標移過去。呼叫端必須在已訂閱 `useCursorMover` 的樹裡(pointermove 監聽惰性掛,見上)。
+ */
+export function isRealPointerMove(): boolean {
+  return lastPointerMoveWasReal
 }

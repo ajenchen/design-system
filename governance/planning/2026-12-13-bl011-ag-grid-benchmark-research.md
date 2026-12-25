@@ -28,7 +28,7 @@
 3. **「我們現在就是照 AG Grid 做」只部分成立**。spec 目前是「AG Grid 為主、多家組合」:反向選取照 MUI X(`data-table.spec.md:382`)、凍結欄自動解凍照 Notion(`:113`)、進階篩選以 user 給的參考圖為準(`:454`)。而且逐條對照的版本停在 v33,那是 v36 已經換掉的舊架構(`:214-222`)。所以今天的 DataTable 還不是「單一標竿」。
 4. **授權邊界**:我們有 7 項需求在 AG Grid 屬於 Enterprise:格區間選取、進階篩選、巢狀列(Tree Data)、巢狀列拖曳、欄選單、欄位顯示面板、值清單篩選(Set Filter)。這 7 項只能照文件描述的行為做,不能讀或抄 Enterprise 的程式碼。對這 7 項來說,「出問題翻原始碼對照」做不到,只能對照文件和官方範例的行為。
 5. **36.0.0 是架構斷點,已用原始碼證明**:35.3.1 還是 `ag-body-viewport` 加左、中、右分開的 row container;36.0.0 換成單一 `.ag-grid-viewport` 捲動盒,**每一列**裡面分三條 lane,左右釘選 lane 各自設 `position: sticky`。v37 再加三項:列永遠撐滿全寬、格子拿掉透明 1px 邊、焦點框改成疊在格子上方。
-6. **釘選區是「同一個捲動盒裡的 sticky」,但 sticky 的單位是每一列的釘選 lane,不是整區一塊高面板**。WIP 報告說「這是 sticky 架構本身的成本(AG Grid v36 同法)」不精確:WIP 做的是整區高面板(左 140×20160),AG Grid 是每一列一小塊。兩者的合成層結構不同。成本是變好還是變差,讀程式碼判斷不了,必須先對齊到「每列 lane」再量,並且量一次 AG Grid 37 本身當外部參照。
+6. **釘選區是「同一個捲動盒裡的 sticky」,但 sticky 的單位是每一列的釘選 lane,不是整區一塊高面板**。草稿 報告說「這是 sticky 架構本身的成本(AG Grid v36 同法)」不精確:草稿 做的是整區高面板(左 140×20160),AG Grid 是每一列一小塊。兩者的合成層結構不同。成本是變好還是變差,讀程式碼判斷不了,必須先對齊到「每列 lane」再量,並且量一次 AG Grid 37 本身當外部參照。
 7. **參數能不能直接搬,要看三層有沒有對齊**:結構層(DOM)、排程層(捲動事件 → rAF → 提交 → 分幀)、每格成本層。目前三層都不同,只有少數和成本無關的常數能直接搬。最關鍵的發現是 AG Grid React 的管線:捲動事件只記位置 → rAF 合併 → 在 rAF 裡算範圍,用 `flushSync` 同步提交列清單 → 新格的次要工作排進 60ms 預算的分幀佇列。我們 2026-09-10 試過的 `useFlushSync: false` 不等於 AG Grid 的做法(它把提交移到這一幀之外),所以那次翻盤不代表「AG Grid 的排程不適用」,而是代表排程層沒對齊。
 8. **照著跑會改到 user 已定案的行為,必須交給 user 決定**(依 `rules/work-process.md` 第 1 點,不得自行接受):(a) 凍結欄自動解凍(BL-005,Notion 式)和 AG Grid 有四處不同;(b) v37 的 Space 改成放開才觸發、Ctrl+Space 加選;(c) v37 列永遠撐滿全寬;(d) 多欄排序的序號移到排序圖示之後。
 
@@ -136,7 +136,7 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 和我們的對照:
 
 - **main**:三個獨立容器,左右 `overflow-hidden`,用 JS 同步 `scrollTop`(`data-table.spec.md:112`)。這是 v33 的模型。
-- **WIP 分支**:同一個捲動盒,但左右表身是整區一塊 sticky 面板(WIP 報告 §5 第 0 項:「左釘選表身 140×20160、右釘選表身 48×20160」)。這**不是** v36 / v37 的做法。
+- **草稿 分支**:同一個捲動盒,但左右表身是整區一塊 sticky 面板(草稿 報告 §5 第 0 項:「左釘選表身 140×20160、右釘選表身 48×20160」)。這**不是** v36 / v37 的做法。
 
 ---
 
@@ -189,7 +189,7 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 | B3 | `suppressAnimationFrame` 預設 false(文件不建議開) | AGS `entities/gridOptions.ts#L2046` | 等於一直走「捲動事件內提交」 | 排程層:捲動事件不提交,改在 rAF 同步提交 |
 | B4 | `deferRender` skeleton + startTransition | AGR `cells/cellComp.tsx#L338-L353` | 有骨架帶,但列殼已停用(`data-table-scroll-performance.spec.md:83-105`) | 每格成本層:要先能逐欄宣告「慢格」。畫面上的 skeleton 屬於 user 看得到的行為 |
 | B5 | 欄虛擬化,兩側各 200px buffer | AGS `columns/columnViewportService.ts#L150-L152`;AGD `dom-virtualisation` L42;預設開(`gridOptions.ts#L1462`) | 沒有欄虛擬化 | 結構層:要先是「每列三 lane」,中央 lane 才能只放可見欄 |
-| B6 | 釘選區上限 `MIN_CENTER_VIEWPORT_WIDTH = 50`,太寬就自動解凍 | AGS `pinnedColumns/pinnedColumnService.ts#L18`、`#L36-L79`、`#L190-L235`;AGD `column-pinning` L34 | BL-005:100px、只解凍左側、從最靠中間的那欄開始、寬度回來就恢復(`data-table.spec.md:113`) | **行為衝突,要 user 決定**。AG Grid 是左右交替、右側先、左側從最外面那欄開始,而且是永久解凍:直接寫回 `column.pinned = null`,不會自動恢復。我們的門檻值是 user 2026-12-04 授權「照你建議」後由 AI 量 Notion 定的(`:113`),機制來自 user 2026-11-27「跟notion 一樣的設計啊」(WIP 報告 §2 JSON) |
+| B6 | 釘選區上限 `MIN_CENTER_VIEWPORT_WIDTH = 50`,太寬就自動解凍 | AGS `pinnedColumns/pinnedColumnService.ts#L18`、`#L36-L79`、`#L190-L235`;AGD `column-pinning` L34 | BL-005:100px、只解凍左側、從最靠中間的那欄開始、寬度回來就恢復(`data-table.spec.md:113`) | **行為衝突,要 user 決定**。AG Grid 是左右交替、右側先、左側從最外面那欄開始,而且是永久解凍:直接寫回 `column.pinned = null`,不會自動恢復。我們的門檻值是 user 2026-12-04 授權「照你建議」後由 AI 量 Notion 定的(`:113`),機制來自 user 2026-11-27「跟notion 一樣的設計啊」(草稿 報告 §2 JSON) |
 | B7 | 停止捲動判定 150ms | AGS `gridBodyComp/gridBodyScrollFeature.ts#L34`、`#L366-L381` | 250ms(`data-table.tsx:3172-3176`:為了少觸發 rich cell 樹重新 cascade) | 每格成本層:250 是在補償我們每格的成本 |
 | B8 | 不設虛擬化門檻:一般版面永遠虛擬化 | `rowRenderer.ts#L1686-L1752` 沒有列數門檻 | `VIRTUAL_THRESHOLD = 30` | 結構層 + 每格成本層(門檻存在的理由要先查清楚,本次沒查) |
 | B9 | `debounceVerticalScrollbar`(預設 false,100ms) | `gridOptions.ts#L2024`;`gridBodyScrollFeature.ts#L32`、`#L155-L163` | 無 | 排程層 |
@@ -217,13 +217,13 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 
 ## 6. 釘選欄 checkerboard(Q6,只做原始碼與文件分析)
 
-**WIP 的診斷**(WIP 報告 §5 第 0 項,`tmp/wip-2026-11-25-backup/notes/b160/reports/datatable-impl.md`):main 11 個合成層;分支 23 個,多了左釘選表身 140×20160、右釘選表身 48×20160、表頭列群組 1868×40(三個都是 StickyPosition)、表頭左右兩小塊、代理捲軸;內容層變成 1868×20200。checkerboard 是 main 的 2.61 倍(檢查紀錄 pinned 那列:分支 66/47/45、main 18/20/15)。WIP 的結論是「這是 sticky 架構本身的成本(AG Grid v36 同法)」。
+**草稿 的診斷**(草稿 報告 §5 第 0 項,`tmp/work-2026-11-25-backup/notes/b160/reports/datatable-impl.md`):main 11 個合成層;分支 23 個,多了左釘選表身 140×20160、右釘選表身 48×20160、表頭列群組 1868×40(三個都是 StickyPosition)、表頭左右兩小塊、代理捲軸;內容層變成 1868×20200。checkerboard 是 main 的 2.61 倍(檢查紀錄 pinned 那列:分支 66/47/45、main 18/20/15)。草稿 的結論是「這是 sticky 架構本身的成本(AG Grid v36 同法)」。
 
-**Chromium 為什麼會把 sticky 升成合成層**【原文】:只要 sticky 元素的位移會隨捲動改變(`HasScrollDependentOffset()`),就加上 `CompositingReason::kStickyPosition`(`https://chromium.googlesource.com/chromium/src/+/refs/heads/main/third_party/blink/renderer/core/paint/compositing/compositing_reason_finder.cc#330`,L325-334)。所以 WIP 和 AG Grid 的釘選區都會被升成合成層。差別在**升的是什麼**。
+**Chromium 為什麼會把 sticky 升成合成層**【原文】:只要 sticky 元素的位移會隨捲動改變(`HasScrollDependentOffset()`),就加上 `CompositingReason::kStickyPosition`(`https://chromium.googlesource.com/chromium/src/+/refs/heads/main/third_party/blink/renderer/core/paint/compositing/compositing_reason_finder.cc#330`,L325-334)。所以 草稿 和 AG Grid 的釘選區都會被升成合成層。差別在**升的是什麼**。
 
 **對照**
 
-| | WIP 分支 | AG Grid 37 |
+| | 草稿 分支 | AG Grid 37 |
 |---|---|---|
 | sticky 的單位 | 整區表身一塊(左 140×20160、右 48×20160) | 每一列的釘選 lane(AGS `rendering/row/rowComp.ts#L94-L108`;`_general.css#L345-L364`) |
 | 數量 | 左右各 1 個高層 + 表頭 | 約 2 ×(已掛的列數)個小層 + 表頭 lane;已掛列數 = 可視 + 上下各 `rowBuffer` 10 列,上限 500(§4.2 第 3 步) |
@@ -233,10 +233,10 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 
 **判斷**
 
-- 【原文可證】兩者結構不同。WIP 說的「AG Grid v36 同法」只對了一半:同樣用 sticky,但 sticky 的單位不同。
-- 【推論】成本結構也會不同:WIP 每次快速捲動,要光柵三塊高層的新圖塊;AG Grid 是很多個小層,光柵量以「已掛的列」為上限。跟不上時的表現也不同:WIP 是合成器的 checkerboard;AG Grid 比較可能是「列還沒建出來」的空白。兩者可能被同一支閘用不同方式計數。
+- 【原文可證】兩者結構不同。草稿 說的「AG Grid v36 同法」只對了一半:同樣用 sticky,但 sticky 的單位不同。
+- 【推論】成本結構也會不同:草稿 每次快速捲動,要光柵三塊高層的新圖塊;AG Grid 是很多個小層,光柵量以「已掛的列」為上限。跟不上時的表現也不同:草稿 是合成器的 checkerboard;AG Grid 比較可能是「列還沒建出來」的空白。兩者可能被同一支閘用不同方式計數。
 - 【推論】AG Grid 的代價可能在別處:合成層數變成上百個,每幀的層樹與屬性樹更新成本變高。Chromium 會不會把這些小層合併,我**查不到**一手出處(只讀了 `compositing_reason_finder.cc`;layerization 的 `PaintArtifactCompositor` 沒讀)。
-- **結論**:成本「會不同」可以確定;「會變好還是變壞」讀程式碼判斷不了。下一步建議兩件事一起做:(1) 先做一個每列三 lane 的原型,用同一支閘 `data-table-fast-scroll.mjs --mode=pinned` 量;(2) 用同一個手勢量 AG Grid 37 Community 本身當外部參照(WIP 方向 (c),但版本改成 37.0.0)。兩邊必須同網域(M32(h);`reference_perf_validation_same_host.md`)。
+- **結論**:成本「會不同」可以確定;「會變好還是變壞」讀程式碼判斷不了。下一步建議兩件事一起做:(1) 先做一個每列三 lane 的原型,用同一支閘 `data-table-fast-scroll.mjs --mode=pinned` 量;(2) 用同一個手勢量 AG Grid 37 Community 本身當外部參照(草稿 方向 (c),但版本改成 37.0.0)。兩邊必須同網域(M32(h);`reference_perf_validation_same_host.md`)。
 
 ---
 
@@ -272,8 +272,8 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 
 ### 8.1 要改的架構點(依相依順序)
 
-1. **套件**(WIP 第 1 步的 v9 遷移可以沿用,但要改成以下版號):`@tanstack/react-table ^9.3.1`(table-core 9.3.1、react-store ^0.11.2);`@tanstack/react-virtual ^3.14.34`(virtual-core 3.20.0);dnd-kit 維持 6.3.1 / 10.0.0 / 3.2.2,不換新線(理由見 §1)。AG Grid **不進** DS 的相依,只在量測用的拋棄式頁面裝 `ag-grid-community` / `ag-grid-react` 37.0.0(MIT)。
-2. **結構層**:改成 v37 的 DOM。單一捲動盒 + 代理捲軸;表頭在 sticky 頂帶;**每列一個 row 元素,裡面三條 lane,左右釘選 lane 每列各自 sticky**(取代 main 的三容器同步,也取代 WIP 的整區 sticky 面板);列用絕對定位 + transform。
+1. **套件**(草稿 第 1 步的 v9 遷移可以沿用,但要改成以下版號):`@tanstack/react-table ^9.3.1`(table-core 9.3.1、react-store ^0.11.2);`@tanstack/react-virtual ^3.14.34`(virtual-core 3.20.0);dnd-kit 維持 6.3.1 / 10.0.0 / 3.2.2,不換新線(理由見 §1)。AG Grid **不進** DS 的相依,只在量測用的拋棄式頁面裝 `ag-grid-community` / `ag-grid-react` 37.0.0(MIT)。
+2. **結構層**:改成 v37 的 DOM。單一捲動盒 + 代理捲軸;表頭在 sticky 頂帶;**每列一個 row 元素,裡面三條 lane,左右釘選 lane 每列各自 sticky**(取代 main 的三容器同步,也取代 草稿 的整區 sticky 面板);列用絕對定位 + transform。
 3. **排程層**:捲動事件不提交;rAF 合併後,在 rAF 內同步提交;新列的次要工作進有預算、依方向排序的佇列。【推論,要先做 3 行 POC(M2)】react-virtual 的 `useFlushSync` 只能開或關,做不到「rAF 內 flushSync」。可能要直接用 virtual-core 的 `Virtualizer`,自己寫 React 綁定(和 ag-grid-react 自己綁定同一個思路)。
 4. **每格成本層**:值的格式化移到 React 外面(純函式,依欄型);格元件依(值、欄、列狀態)memo;純文字欄型不走 renderer(AGD `scrolling-performance` 的 Avoid Cell Renderers 一節);慢的欄型可以宣告 deferRender(畫面會出現 skeleton,屬於 user 看得到的行為,要先確認)。
 5. **欄虛擬化**:結構層對齊後再加,兩側各 200px。
@@ -293,8 +293,8 @@ dnd-kit 兩條線的狀態【原文】:repo 預設分支 `main` 的 README 套�
 2. **Enterprise 7 項沒有原始碼可以對照**:只能靠文件、官方範例,加上我們自己的閘當參照。
 3. **會改到 user 已定案的畫面**:B6、A3、鍵盤、排序序號。依 work-process 第 1 點,這些要停下來回報,不得自行接受。
 4. **TanStack Virtual 3.14 → 3.20 的行為變更**,可能讓我們針對 3.13.23 寫的補償失效或重複:3.15.0 預設在往回捲時跳過尺寸調整,並加了 iOS 的延後處理;3.19.18 列高剛好等於估計值時也會記錄;3.20.0 #1437 修正離開可視範圍時變高的列(virtual-core CHANGELOG 3.15.0 / 3.19.18 / 3.20.0)。對應的程式碼註解在 `data-table.tsx:754`、`:2655`、`:2702`、`:3203`,每處都要重驗。另外 `package.json` 寫 `^3.13.23`,但實裝已經是 3.14.32,spec 和註解引的版號都過時了。
-5. **TanStack v9 是 ESM-only,而且會改公開型別**:WIP 報告 §2 的 JSON 列了 12 筆 narrowed 型別。要登記發版說明(`props-naming.md`「相容政策」)。
-6. **WIP 分支的 commit**(`2ef204f17` / `20c64174e`)不在這個 clone 裡,只在 b160 工作區。第 1 步(v9 遷移)可以拿來用;第 2 步(整區 sticky)要依本報告重做成每列 lane。
+5. **TanStack v9 是 ESM-only,而且會改公開型別**:草稿 報告 §2 的 JSON 列了 12 筆 narrowed 型別。要登記發版說明(`props-naming.md`「相容政策」)。
+6. **草稿 分支的 commit**(`2ef204f17` / `20c64174e`)不在這個 clone 裡,只在 b160 工作區。第 1 步(v9 遷移)可以拿來用;第 2 步(整區 sticky)要依本報告重做成每列 lane。
 
 ---
 

@@ -23,7 +23,7 @@ run_hook_write() {
   local payload
   payload=$(jq -n --arg fp "$file_path" --arg c "$content" \
     '{tool_name: "Write", tool_input: {file_path: $fp, content: $c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -209,7 +209,7 @@ run_hook_write "$SPEC" $'# Foo\n\nAtlassian Modal 寬度:unpkg.com/@atlaskit/mod
 expect_pass_silent "27. unpkg.com/@atlaskit/… → silent"
 
 # 28. 共用判定 lib/benchmark-citation.mjs 不在 → fail-closed(不得靜默放行)
-ISOLATED=$(mktemp -d)
+ISOLATED=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 if [ -z "$ISOLATED" ] || [ ! -d "$ISOLATED" ]; then echo "FATAL: mktemp -d failed"; exit 1; fi
 cp "$HOOK" "$ISOLATED/check_benchmark_citation.sh"
 SAVED_HOOK="$HOOK"; HOOK="$ISOLATED/check_benchmark_citation.sh"

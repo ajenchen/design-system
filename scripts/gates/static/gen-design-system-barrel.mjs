@@ -1,15 +1,13 @@
 /**
- * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」 sha:c16524203a98
- * @implements-reviewed 2026-12-15: 段內 Root barrel 那一條只加了重產時機一句(「先重產元件 index 再重產 root barrel」,由 auto_regen_ds_barrel.sh 宣告實作,BL-311),本支判的 internal 不進 root barrel 沒變,判定不用改
- * @implements-reviewed 2026-12-12: 段內「asChild pattern 的責任」是死段名指標改指現行段名 / 搬家後的檔(BL-378 段落層死連結清理),規則沒改,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Public component vs Internal primitive canonical 「internal 元件/pattern **不進** `packages/design-system/src/index.ts`」
  * @gate-contract
  *   保證: root barrel(packages/design-system/src/index.ts)恆等於本產生器的輸出 —— 公開元件 / pattern 具名出口,internal 單元、
  *         `<camel>Meta`、標 @internal 的符號一律不進 root front-door;tokens / hooks / lib 這些 `export *` 來源同樣遵守 @internal
  *         (符號層排除該符號、檔頭模組層排除整個模組,2026-10-07 起)。
  *   紅: CI verify-static 重跑本產生器後 `git diff --exit-code` index.ts 不同 → 紅;規則本身由 scripts/tests/gates/static/test-gen-design-system-barrel.mjs
- *         的十格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
- *         跑 2026-10-27 之前的版本,lib 子目錄那一格必紅)。
- *   綠: 來源與 index.ts 同步、十格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
+ *         的十二格判定表守(對照組 `--generator` 跑 2026-10-07 之前的版本,符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅;
+ *         跑 2026-10-27 之前的版本,lib 子目錄那一格必紅)。內部單元漏標 @internal 時 index.ts 不會變,由同一支的 C12 對真的 repo 跑 `--check` 抓。
+ *   綠: 來源與 index.ts 同步、十二格全過時綠;純語法層解析,沒有時間或環境相依,同一份 worktree 重複跑結果恆等。
  */
 import fs from 'fs'
 import path from 'path'
@@ -65,7 +63,7 @@ function pascalToKebab(name) {
 // Export-surface extraction(2026-07-14 API 策展 B,commit 9b7234bd 訊息記為 user 拍板「API 策展全收窄」;user 原話已不可考):
 // root barrel 從 `export * from './components/X/index'` 收窄為「named re-exports 排除
 // /Meta$/」— 62 個 `<camel>Meta`(componentMeta,建置/稽核 metadata:compile-stories /
-// audit-story-quality 用)不屬 consumer front-door API。per-component index.ts 仍
+// audit-content-quality 用)不屬 consumer front-door API。per-component index.ts 仍
 // `export *`(subpath `@qijenchen/design-system/components/<Dir>` 消費不變,內部工具不壞)。
 //
 // 做法:TypeScript parser 語法層列舉每個 index.ts 的完整 export 名單(遞迴 `export * from`

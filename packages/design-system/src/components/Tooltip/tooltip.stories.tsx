@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Palette } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from './tooltip'
 import { Button } from '../Button/button'
-import { FieldLabel } from '@/design-system/components/Field/field'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 
@@ -14,7 +13,7 @@ const meta: Meta<typeof TooltipContent> = {
     docs: {
       description: {
         component:
-          '為圖示按鈕、截斷文字或不熟悉的控制項補上簡短、不可互動的說明，hover 或 focus 時出現。較豐富或可互動的內容改用 HoverCard 或 Popover；關鍵狀態、錯誤或必須操作的資訊則應直接顯示或使用 Alert。',
+          '滑過或用鍵盤聚焦時，為控制項補上一句說明。提示裡若需要連結或按鈕，改用 HoverCard 預覽或 Popover 操作。',
       },
     },
   },
@@ -35,16 +34,16 @@ type Story = StoryObj<typeof TooltipContent>
 export const Default: Story = {
   name: '基本用法',
   render: () => (
-    // 觸發點是真的動作(按了套用並跳 Toast),Tooltip 只補一句非必要的說明;只給資訊的 ⓘ 用 FieldLabel info(見「長文字」)
+    // 觸發點是真的動作(按了套用並跳 Toast),Tooltip 只補一句非必要的說明
     <>
       <Tooltip defaultOpen>
         <TooltipTrigger asChild>
-          <Button variant="tertiary" startIcon={Palette} onClick={() => toast({ variant: 'success', title: '已套用品牌', description: '付款頁已帶入你的 logo 與主色' })}>
+          <Button variant="tertiary" startIcon={Palette} onClick={() => toast({ variant: 'success', title: '已套用品牌', description: '付款頁已套用品牌標誌與主色' })}>
             自動套用品牌
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>付款頁會自動帶入你的 logo 與主色</p>
+          付款頁將套用品牌標誌與主色
         </TooltipContent>
       </Tooltip>
       <Toaster />
@@ -61,21 +60,7 @@ export const NonButtonTrigger: Story = {
       <TooltipTrigger asChild>
         <Tag color="red" tabIndex={0}>停權中</Tag>
       </TooltipTrigger>
-      <TooltipContent>此帳號已於 2024/12/01 被管理員停權</TooltipContent>
+      <TooltipContent>管理員於 2026/12/01 暫停此帳號，確認身分後即可恢復使用。</TooltipContent>
     </Tooltip>
-  ),
-}
-
-// Retired 2026-07-14 audit Dim 24:`Placement` 四方向展示是 anatomy PlacementReference
-// (tooltip.anatomy.stories.tsx)的完整子集(同 top/right/bottom/left grid,anatomy 版含
-// 動畫方向 + placement 選擇規則),無額外內容或限制 → retire(earn-existence 2-test 雙 NO)。
-// Placement canonical home = anatomy `PlacementReference`。
-
-/* ── 長文字（測試換行） ── */
-export const LongText: Story = {
-  name: '長文字',
-  render: () => (
-    // 只給資訊的 ⓘ 用 FieldLabel info(不用 Button:Button 有底色與手形,點了也沒事做);長文字超過 280px 自動換行
-    <FieldLabel info="API key 會授權第三方應用存取你的工作區資料,請勿公開分享或提交到公開 repo。">API 金鑰</FieldLabel>
   ),
 }

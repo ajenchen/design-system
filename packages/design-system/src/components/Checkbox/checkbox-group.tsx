@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useFieldContext } from '@/design-system/components/Field/field-context'
@@ -33,8 +32,8 @@ export const CheckboxGroupContext = React.createContext<{ inGroup: true } | null
  *
  * ── 為什麼 vertical 不給 gap 也能好看 ──
  * SelectionItem py 的公式讓每個 Checkbox row 的「單行高度 = field-height」。row 堆疊時
- * 相鄰 row 的 py 相加 = 2×py ≈ 10-12px 真實 row-to-row 視覺呼吸空間。Atlassian / Ant /
- * Chakra / GitHub CheckboxGroup 皆同流派 —— row 高度定義 gap,不加外部 gap。
+ * 相鄰 row 的 py 相加 = 2×py ≈ 10-12px 真實 row-to-row 視覺呼吸空間
+ * —— row 高度定義 gap,不加外部 gap。
  *
  * ── 本 session 曾經的錯誤 + 釐清 ──
  * 早先曾以為「gap 要加」是因為「row 黏在一起」——但實際根因是 `Checkbox` 在 Field
@@ -87,8 +86,10 @@ const CheckboxGroup = React.forwardRef<HTMLDivElement, CheckboxGroupProps>(
           <div
             ref={ref}
             role="group"
-            aria-labelledby={fieldCtx?.labelId}
+            // 使用端自己給名稱時不接欄位標籤(aria-labelledby 會蓋過 aria-label);同 SegmentedControl / ChipGroup
+            aria-labelledby={props['aria-label'] ? undefined : fieldCtx?.labelId}
             aria-describedby={fieldCtx?.descriptionId}
+            // aria-errormessage / aria-required 不在 role=group 的適用角色(WAI-ARIA 1.2):錯誤由每個方框各自帶(checkbox.tsx fieldStateAria)
             aria-invalid={fieldCtx?.invalid || undefined}
             className={cn(
               // 垂直 CheckboxGroup:zero gap(間距由 SelectionItem py 獨家擁有,見 docblock canonical)

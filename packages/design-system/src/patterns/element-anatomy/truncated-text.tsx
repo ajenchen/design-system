@@ -1,7 +1,9 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
@@ -9,7 +11,7 @@ import { useTruncated } from '@/design-system/hooks/use-truncated'
 // - components/Tooltip（Tooltip/TooltipTrigger/TooltipContent）：截斷才顯示完整文字的補救 overlay
 // - lib/utils（cn）：className 合併
 // - spec: patterns/element-anatomy/truncated-text.spec.md（本 primitive「何時用/為什麼」）
-// - governing: components/Tooltip/tooltip.principles.stories.tsx「沒被截斷就不該顯示 tooltip」→ 由 open 控制機械保證
+// - governing: components/Tooltip/tooltip.principles.stories.tsx「只有名稱顯示不全時才補全文」→ 由 open 控制機械保證
 
 // ── TruncatedText — 單行截斷 + 截斷才顯示 tooltip 的組合式 primitive ──────────────
 // 消費 `useTruncated`(量測引擎 SSOT)+ 封裝「永遠 wrap Tooltip、以 `open` 控制可見」的正解結構。
@@ -34,11 +36,15 @@ export interface TruncatedTextProps {
    */
   tooltip?: React.ReactNode
   /**
-   * span 的 display:`'inline'`(預設,保 baseline/垂直對齊,DataTable cell 用)/ `'block'`(Breadcrumb 用)。
-   * ⚠️ DataTable 刻意用 inline —— `block` 會改 baseline 使 Field/inline-flex cell 垂直對齊 collapse。
+   * 怎麼排:`'inline'`(預設)= 跟同一行的字排在一起,寬 = 字寬、最寬到父層;`'block'` = 自己佔一整行寬。
+   * 兩種都由這個 span 自己截斷、自己量:`'inline'` 是行內方塊,不是純行內 —— 純行內的盒子沒有自己的寬,
+   * 截不了字、`clientWidth` / `scrollWidth` 恆為 0,放在外層已經截斷的欄位裡時提示永遠不開(BL-816)。
    */
   display?: 'block' | 'inline'
 }
+
+/** `display="inline"` 的盒子:行內方塊,寬 = 字寬、最寬到父層,跟同一行的字同一條基線 */
+const INLINE_BOX = 'inline-block max-w-full overflow-x-clip overflow-y-visible'
 
 /**
  * 單行截斷 + 截斷才顯示全文的組合 primitive(公開,root 出口,2026-12-05)。DS 內 Breadcrumb / DataTable / 浮層標題用它,
@@ -47,11 +53,25 @@ export interface TruncatedTextProps {
  * 規則 `truncated-text.spec.md`;2026-12-05 前標 @internal、只經子路徑取用,而 0.1.0-beta.151 / 160 的規則已要求消費端用它(下游回報)。
  */
 export function TruncatedText({ children, className, tooltip, display = 'inline' }: TruncatedTextProps) {
-  const { ref, isTruncated } = useTruncated<HTMLSpanElement>()
+  // 指標進到這段字之前不量、不掛提示的觸發層:一次掛上一整批(表格篩選、排序、捲動、首次渲染)時,沒有人滑過的字不必為了提示再重畫一輪。
+  // 在「指標移動」的捕獲階段同步量完、掛好(flushSync):同一個事件到冒泡階段時 Radix 的 onPointerMove 已經在這段字上,只動一下就停住也照樣出提示。
+  // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
+  const [engaged, setEngaged] = React.useState(false)
+  const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
+  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量。內容後來才換成連結也算,所以跟著 children 重看;
+  // 重看只問「裡面有沒有元素」、不碰版面,掛好(engaged)之後就不再看 —— 之後換字由 useTruncated 自己重量
+  React.useEffect(() => {
+    if (engaged || !ref.current?.firstElementChild) return
+    const raf = requestAnimationFrame(() => setEngaged(true))
+    return () => cancelAnimationFrame(raf)
+  }, [ref, engaged, children])
   return (
     <Tooltip open={isTruncated ? undefined : false}>
-      <TooltipTrigger asChild>
-        <span ref={ref} className={cn('truncate min-w-0', display === 'block' && 'block', className)}>
+      {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
+      <TooltipTrigger asChild onFocus={markFocusWithin}>
+        {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
+            把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
+        <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
           {children}
         </span>
       </TooltipTrigger>

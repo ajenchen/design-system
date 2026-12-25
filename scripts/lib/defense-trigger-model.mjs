@@ -164,6 +164,8 @@ export function validateDefenseRow(row) {
       } else if (due.paths !== undefined || due.endsWith !== undefined) {
         errors.push(`${tag}:humanDue.when = ${due.when} 不得另寫 paths / endsWith(條件不是自己的路徑;要路徑條件就寫 added / changed)`)
       }
+      // newFolder: true —— 新增的檔要落在 origin/main 還沒有的資料夾才算(例:新元件;把既有規格拆成兩檔不算,BL-460)
+      if (due.newFolder !== undefined && (due.newFolder !== true || due.when !== 'added')) errors.push(`${tag}:humanDue.newFolder 只能是 true,而且只給 when = added(新增的檔所在資料夾在 origin/main 還沒有才算)`)
       if (due.when === 'chained' && !hasText(due.parent, 3)) errors.push(`${tag}:humanDue.when = chained 要寫 parent(清單裡那一列的 id,例 skill:component-quality-gate)`)
       if (due.when !== 'chained' && due.parent !== undefined) errors.push(`${tag}:humanDue.parent 只給 when = chained`)
       // runBy: 'ai' —— 路徑條件成立時由 AI 跑(例:改治理 canonical 檔之後的唯讀審查),防線健康印「該跑」、不印「該由人看」

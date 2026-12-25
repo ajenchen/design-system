@@ -27,32 +27,11 @@ storybookjs/storybook `MIGRATION.md`「From version 9.x to 10.0.0」:
 - 「Local addons must be fully resolved」:managerEntries 範例即 `fileURLToPath(import.meta.resolve('./iframe.js'))`。
 - 「Node.js 20.19+ or 22.12+ required」(為了不帶旗標的 `require(esm)`)。
 
-## 2026-11-25 兩面實測(storybook 10.6.9、Node 24.14.0)
+## 為什麼選 ESM(2026-11-25 兩面實測,storybook 10.6.9、Node 24.14.0)
 
-| 情境 | `.cjs`(舊 preset.cjs,exports 指它) | ESM(preset.ts → dist/…/preset.js) |
-|---|---|---|
-| DS repo dogfood:`npm run build-storybook` | ✅ 建置成功;`sb-addons/packages-storybook-config-addons-ds-devmode-4` 在、preview bundle 含 `__ds_devmode_overlay__` | ✅ 同左,iframe bundle 雜湊相同(`iframe-CxofqWNk.js`) |
-| consumer:published template 鏡像 + 兩包 `npm pack` tgz 安裝後 `storybook build` | ✅ `qijenchen-storybook-config-addons-ds-devmode-4` 在 | ✅ 同左,iframe bundle 雜湊相同 |
-| 對照組(弄壞會紅):ESM preset 指向不存在的 `./manager-missing.js` | — | ❌ 建置 exit 1:`Could not resolve …/manager-missing.js` |
+`.cjs` 與 ESM 兩種 preset 在 DS repo 與使用端都建得起來(iframe bundle 雜湊相同),因為 10.x 改用原生 `import()`、本來就讀得了 `.cjs`。**選 ESM 的依據是官方支援格式**:`.cjs` 只是「目前剛好能跑」,官方已明文不支援(M37:能跑 ≠ 被保證)。對照組:ESM preset 指向不存在的檔,建置 exit 1。
 
-兩種寫法 10.6.9 都建得起來,原因是 10.x 的 preset loader 改成原生 `import()`(`storybook/dist/_node-chunks` 的 `importModule`:先 `import()`,
-失敗才退回 `createRequire`),而 8.x 的 esbuild-register 已整個不在 `storybook/dist` 裡 —— Node 的 `import()` 本來就讀得了 `.cjs`。
-**選 ESM 的依據是官方支援格式**:`.cjs` 只是「目前剛好能跑」,官方已明文不支援(M37:能跑 ≠ 被保證)。
-
-## 8.x 時代(歷史,不再適用)
-
-2026-05-28 beta.27–.31 五連敗:8.x preset loader 走 esbuild-register(CJS 轉譯),跟 `"type":"module"` 衝突 ——
-`createRequire` / `require.resolve` / `fileURLToPath(import.meta.url)` 全被攔,.32 改 hand-written `preset.cjs` 才過。
-這條根因只存在於 8.x 的 loader;10.x 已無 esbuild-register,當時的「反 pattern」清單在 10.x 裡反而是官方寫法,不得再拿來擋。
-
-| beta | 招 | 死法(8.x) |
-|---|---|---|
-| .27 | exports 點 raw `.ts` | Node 22 不能在 node_modules type-strip |
-| .28 | `require.resolve('./manager.tsx')` | tsc 不改字面字串 |
-| .29 | extensionless `require.resolve('./manager')` | exports map 攔 raw dist path |
-| .30 | 5 manifest sync | preset.js 仍 require.resolve → ESM scope undefined |
-| .31 | `fileURLToPath + path.resolve` | esbuild-register/ESM 衝突 |
-| .32 | hand-written `preset.cjs` | ✅(8.x) |
+8.x 時代(2026-05-28 beta.27–.31 五連敗)的規則相反:當時的 loader 會轉譯成 CJS,`createRequire` / `require.resolve` / `fileURLToPath(import.meta.url)` 全被攔,只有手寫 `preset.cjs` 才過。那條根因只存在於 8.x;當時的「反 pattern」在 10.x 反而是官方寫法,不得再拿來擋。
 
 ## How to apply
 
@@ -68,3 +47,5 @@ canonical `packages/design-system/ds-canonical/hooks/check_storybook_addon_packa
 - `addons/<name>/preset.{ts,js,mjs}` 的程式碼(剝掉註解後)用 CJS 全域而沒有自行定義(`require(` / `require.resolve` 沒有 `createRequire`、
   `__dirname` / `__filename` 沒有宣告、`module.exports` / `exports.x =`)→ BLOCKER
 - 官方寫法(`import.meta.resolve`、`createRequire(import.meta.url)`、`fileURLToPath(import.meta.url)`)不擋;escape `@preset-cjs-skip:`
+
+**規則正本**:`packages/design-system/ds-canonical/hooks/check_storybook_addon_packaging.sh` r2(上方 Mechanical enforcement,寫入當下擋);官方依據見 Why。

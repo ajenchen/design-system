@@ -6,15 +6,21 @@
 //   紅: 隔離夾具裡注入不存在的 hook 名、裸 .mjs 檔名指到 scripts / hooks / 根目錄以外(檔名開頭像不像 infra 都一樣)、完整路徑指到不存在的檔、
 //       workflow 呼叫不存在的 .mjs(檔名開頭是不是 check / build 都一樣)、步驟 working-directory 底下退錯層數 / 沒有工作目錄卻 `../` 跑出根 /
 //       裸路徑相對工作目錄不在 → 閘必須 exit 非 0;
-//       宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
-//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
+//       fork manifest 登記了但檔案不在、或檔案在 fork/ 卻沒登記的出貨 hook 名 → 閘必須 exit 非 0;
+//       已併進別支的舊 hook 名沒在同一行寫明(只在程式註解或上面的標題提到)、治理資料夾以外的 .md 寫死名 → 閘必須 exit 非 0;
+//       .json 的相對 `$schema` 從檔案所在的資料夾指不到檔 → 閘必須 exit 非 0;
+//       hook 印的提示、註解、相對匯入、經變數資料夾的路徑指到不存在的檔 → 閘必須 exit 非 0;
+//       hook 樹出現名單沒列的檔名開頭、fork manifest 檔在卻讀不出來、宣告要掃的目錄有檔卻 0 份收進來、整個根目錄 0 份文件、job 層 defaults.run.working-directory → 閘必須以 INSTRUMENT-FAIL 紅;任何一面沒照預期,本測試就紅並指名是哪一面
+//   綠: 呼叫端 repo 與只有一份乾淨文件的夾具必須 exit 0;「fork manifest 登記了、檔案在 fork/ 的出貨 hook 名」「完整路徑、檔案在」「workflow 帶簽出前綴、檔案在」「working-directory 底下退對層數、檔案在」必須 exit 0
 //       (證明閘沒有變成一律紅,也沒有把前綴寫法當成不存在);全程只寫隔離暫存目錄、repo 零寫入,重複跑結果相同
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const REPO = process.cwd()
+const GATE_ARGS = ['scripts/gates/static/check-dangling-infra-ref.mjs', '--check']
 const CHECKER = resolve(REPO, 'scripts/gates/static/check-dangling-infra-ref.mjs')
 const run = (root) => {
   const r = spawnSync(process.execPath, ['--', CHECKER, '--check', '--root', root], {
@@ -25,10 +31,8 @@ const run = (root) => {
   return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
 
-if (run(REPO).code !== 0) {
-  console.error('✗ baseline run 應 PASS 卻 FAIL — repo 有 dangling LIVE infra ref')
-  process.exit(1)
-}
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ caller repo baseline PASS')
 
 let ok = true
@@ -133,6 +137,126 @@ try {
     expectFace(label, fixture, expect)
     rmSync(join(fixture, `packages/design-system/ds-canonical/skills/${skill}`), { recursive: true, force: true })
   }
+
+  // 2026-12-20(0.1.0-beta.168):出貨給產品的 hook 只認 fork manifest 登記、而且檔案在 fork/ 底下的(scripts/lib/fork-shipped-hooks.mjs,
+  // 三面:(s1) 登記了、檔案在 → 綠(BL-714 (a) check_fork_product_quality.sh 的形狀;修前紅);
+  // (s2) 登記了、檔案不在(死名)→ 紅;(s3) 檔案在、manifest 沒登記(產品端不會叫到)→ 紅
+  const fork = join(fixture, 'packages/design-system/ds-canonical/fork')
+  const shippedName = 'check_meta_shipped_probe.sh'
+  for (const [label, registered, present, expect] of [
+    ['(s1) 出貨 hook:fork manifest 登記了、檔案在 fork/hooks/', true, true, 'green'],
+    ['(s2) 出貨 hook:登記了、檔案不在(死名)', true, false, 'red'],
+    ['(s3) 出貨 hook:檔案在、manifest 沒登記', false, true, 'red'],
+  ]) {
+    mkdirSync(join(fork, 'hooks'), { recursive: true })
+    writeFileSync(join(fork, 'manifest.json'), JSON.stringify({ hooks: registered ? { Stop: [{ file: `hooks/${shippedName}` }] } : {} }))
+    if (present) writeFileSync(join(fork, 'hooks', shippedName), '#!/bin/sh\n')
+    writeFileSync(target, `# Fixture\n- 出貨的 \`${shippedName}\` 在結束前要收據\n`)
+    expectFace(label, fixture, expect)
+    rmSync(fork, { recursive: true, force: true })
+  }
+  // manifest 檔在、內容讀不出來 = 出貨 hook 量不到,不能當成「沒有出貨 hook」往下判
+  mkdirSync(fork, { recursive: true })
+  writeFileSync(join(fork, 'manifest.json'), '{ 壞掉的 JSON')
+  writeFileSync(target, '# Fixture\n')
+  expectFace('(s4) fork manifest 檔在、讀不出來', fixture, 'instrument-fail')
+  rmSync(fork, { recursive: true, force: true })
+
+  // 2026-12-22(BL-808 E-02):hook 檔名原本由兩支閘各查一半,併進這一支。hook 樹放一支現行 dispatcher,註解寫著它吃掉的舊名。
+  const hookTree = join(fixture, 'packages/design-system/ds-canonical/hooks')
+  mkdirSync(join(hookTree, 'lib'), { recursive: true })
+  writeFileSync(join(hookTree, 'stop_meta_dispatcher.sh'), '#!/bin/sh\n# R1(原 check_meta_folded_probe.sh)\n')
+  writeFileSync(join(hookTree, 'lib/_meta_fragment.sh'), '#!/bin/sh\n')
+  const outside = join(fixture, 'packages/probe/README.md')
+  mkdirSync(join(fixture, 'packages/probe'), { recursive: true })
+  for (const [label, file, body, expect] of [
+    ['(h1) 現行 hook 與它載入的共用段', target, '`stop_meta_dispatcher.sh` 載入 `lib/_meta_fragment.sh`', 'green'],
+    ['(h2) 已併進別支的舊名,只有程式註解提到', target, '`check_meta_folded_probe.sh` 擋這件事', 'red'],
+    ['(h3) 同一個舊名,同一行寫明檔案已不存在', target, '`check_meta_folded_probe.sh`(檔案已不存在)併進 `stop_meta_dispatcher.sh`', 'green'],
+    ['(h4) 退役字樣只在上面的標題', target, '## Retired\n\n最近 retire:\n- `check_meta_folded_probe.sh` — 重複', 'red'],
+    ['(h5) 以前只有一支認得的開頭(pre_write_)', target, '`pre_write_meta_probe.sh` 擋這件事', 'red'],
+    ['(h6) 以前只有一支認得的開頭(auto_regen_)', target, '`auto_regen_meta_probe.sh` 自動重產', 'red'],
+    ['(h7) 共用段的檔案不在', target, '共用段 `lib/_meta_fragment_gone.sh`', 'red'],
+    ['(h8) 不是 hook 命名的 shell 檔', target, '跑 `bash tests/run-all.sh`', 'green'],
+    ['(h9) 治理資料夾以外的 .md 也查 hook 名', outside, '`stop_meta_gone.sh` 在結束前擋', 'red'],
+    ['(h10) 治理資料夾以外的 .md 不查 .mjs(第三方範例)', outside, '`import x from "./vendor-meta-probe.mjs"`', 'green'],
+  ]) {
+    writeFileSync(file, `# Fixture\n${body}\n`)
+    expectFace(label, fixture, expect)
+    writeFileSync(file, '# Fixture\n')
+  }
+  const planning = join(fixture, 'governance/planning')
+  mkdirSync(planning, { recursive: true })
+  writeFileSync(join(planning, 'old.md'), '# 舊計畫\n`stop_meta_gone.sh`\n')
+  expectFace('(h11) planning 講的是過去的事,不查', fixture, 'green')
+  rmSync(join(fixture, 'governance'), { recursive: true, force: true })
+  // hook 程式檔也查(2026-12-23):提示叫人去看不存在的檔,以前沒人看得到。.mjs 照程式怎麼找檔來判。
+  for (const dir of ['scripts/lib', 'scripts/tools', 'packages/design-system/tools', 'packages/design-system/ds-canonical/hooks/tests']) mkdirSync(join(fixture, dir), { recursive: true })
+  for (const file of ['scripts/lib/meta-shared.mjs', 'scripts/tools/meta-tool.mjs', 'packages/design-system/tools/meta-package-tool.mjs']) writeFileSync(join(fixture, file), 'export {}\n')
+  writeFileSync(join(hookTree, 'lib/meta-near.mjs'), 'export {}\n')
+  const shell = join(hookTree, 'check_meta_prompt.sh')
+  const near = join(hookTree, 'lib/meta-importer.mjs')
+  const hookTest = join(hookTree, 'tests/test_meta_prompt.sh')
+  for (const [label, file, body, expect] of [
+    ['(p1) 提示叫人跑不存在的腳本', shell, 'cat >&2 <<EOF\n修法:跑 node scripts/tools/meta-tool-gone.mjs\nEOF', 'red'],
+    ['(p2) 提示叫人跑現在有的腳本', shell, 'cat >&2 <<EOF\n修法:跑 node scripts/tools/meta-tool.mjs\nEOF', 'green'],
+    ['(p3) 提示提到不存在的 hook', shell, 'echo "先過 check_meta_prompt_gone.sh" >&2', 'red'],
+    ['(p4) 變數與指令替換當資料夾,檔案在', shell, 'node "$here/lib/meta-near.mjs"\nnode "$(dirname "$0")/lib/meta-near.mjs"\nnode "${ROOT}/scripts/tools/meta-tool.mjs"', 'green'],
+    ['(p5) 變數當資料夾,檔案不在', shell, 'node "$here/lib/meta-near-gone.mjs"', 'red'],
+    ['(p6) 指令替換當資料夾,檔案不在', shell, 'node "$(dirname "$0")/lib/meta-near-gone.mjs"', 'red'],
+    ['(p7) 只有檔名:hook 樹、scripts/ 任何一層;套件裡的工具', shell, '# 判法在 meta-near.mjs 與 meta-shared.mjs;帳本由 tools/meta-package-tool.mjs 讀', 'green'],
+    ['(p8) 只有檔名,哪裡都沒有', shell, '# 判法在 meta-nowhere.mjs', 'red'],
+    ['(p9) 相對匯入從那個檔的資料夾算,檔案在', near, "import './meta-near.mjs'\nimport '../../../../../scripts/lib/meta-shared.mjs'", 'green'],
+    ['(p10) 相對匯入退錯層數', near, "import '../../scripts/lib/meta-shared.mjs'", 'red'],
+    ['(p11) 註解講以前的名字', shell, '#   R1(原 lib/stop_meta_former.sh)併進本檔', 'green'],
+    ['(p12) 印出去的提示寫以前的名字', shell, 'echo "原 stop_meta_former.sh 會擋" >&2', 'red'],
+    ['(p12b) 同一句放在 cat 印出去的那一段、行首帶 #', shell, 'cat >&2 <<EOF\n# 原 stop_meta_former.sh 會擋\nEOF', 'red'],
+    ['(p12c) 印完那一段之後的註解照樣是註解', shell, 'cat >&2 <<EOF\n已擋下\nEOF\n# 原 stop_meta_former.sh 併進本檔', 'green'],
+    ['(p12d) case 分支印出去的話', shell, 'case "$x" in\n  *) echo "原 stop_meta_former.sh 會擋" >&2 ;;\nesac', 'red'],
+    ['(p12e) 註解叫人還原一支不存在的檔', shell, '# 測完還原 stop_meta_former.sh', 'red'],
+    ['(p13) 同一行先講舊名、又叫人去看它', shell, '# 原 stop_meta_former.sh;細節見 stop_meta_former.sh', 'red'],
+    ['(p14) 註解提到不存在的 hook,同一行沒寫明', shell, '# 對齊 check_meta_prompt_gone.sh 的寫法', 'red'],
+    ['(p15) 同一句寫明檔案已不存在', shell, '# 對齊 check_meta_prompt_gone.sh(檔案已不存在)的寫法', 'green'],
+    ['(p16) hook 的測試夾具不查', hookTest, 'echo "check_meta_prompt_gone.sh"', 'green'],
+    ['(p17) 文件的判法不變:只有檔名、住 scripts/lib', target, '判法在 `meta-shared.mjs`', 'red'],
+    ['(p18) 文件的判法不變:# 開頭是標題不是註解,「原 X」照樣要寫明', target, '# 原 stop_meta_former.sh 併進本檔', 'red'],
+  ]) {
+    writeFileSync(file, `${body}\n`)
+    expectFace(label, fixture, expect)
+    writeFileSync(file, file.endsWith('.mjs') ? '// Fixture\n' : '# Fixture\n')
+  }
+  for (const dir of ['scripts', 'packages/design-system/tools']) rmSync(join(fixture, dir), { recursive: true, force: true })
+  writeFileSync(join(hookTree, 'guard_meta_probe.sh'), '#!/bin/sh\n')
+  expectFace('(h12) hook 樹出現名單沒列的開頭', fixture, 'instrument-fail')
+  rmSync(hookTree, { recursive: true, force: true })
+  rmSync(join(fixture, 'packages/probe'), { recursive: true, force: true })
+  writeFileSync(target, '# Fixture\n')
+
+  // 指令範例用環境變數當資料夾(`node "$FLOW/x.mjs"`):工具在 → 綠,不在 → 照紅
+  const flowTools = join(fixture, 'packages/storybook-config/ui-flow-tools')
+  for (const [label, present, expect] of [['(v1) 環境變數資料夾:工具在', true, 'green'], ['(v2) 環境變數資料夾:工具不在', false, 'red']]) {
+    if (present) { mkdirSync(flowTools, { recursive: true }); writeFileSync(join(flowTools, 'fixture-flow-probe.mjs'), 'export {}\n') }
+    writeFileSync(target, '# Fixture\n```bash\nnode "$FLOW/fixture-flow-probe.mjs" "$GRAPH"\n```\n')
+    expectFace(label, fixture, expect)
+    rmSync(join(fixture, 'packages/storybook-config'), { recursive: true, force: true })
+  }
+  writeFileSync(target, '# Fixture\n')
+
+  // JSON 的相對 `$schema` 從檔案所在的資料夾算起(2026-12-23:scripts/ 分子資料夾之後,三份清單還指著搬家前的位置)
+  for (const dir of ['scripts/data', 'scripts/schemas', 'probe/fixtures']) mkdirSync(join(fixture, dir), { recursive: true })
+  writeFileSync(join(fixture, 'scripts/schemas/probe.schema.json'), '{"$schema":"https://json-schema.org/draft/2020-12/schema"}\n')
+  const schemaFaces = [
+    ['(s1) 指到搬家前的位置', 'scripts/data/probe.json', './schemas/probe.schema.json', 'red'],
+    ['(s2) 指到現在的位置,規格檔自己指網址', 'scripts/data/probe.json', '../schemas/probe.schema.json', 'green'],
+    ['(s3) 指出 repo 外', 'scripts/data/probe.json', '../../../schemas/probe.schema.json', 'red'],
+    ['(s4) 夾具替別的位置寫,不判', 'probe/fixtures/probe.json', '../schemas/probe.schema.json', 'green'],
+  ]
+  for (const [label, file, schema, expect] of schemaFaces) {
+    writeFileSync(join(fixture, file), `${JSON.stringify({ $schema: schema }, null, 2)}\n`)
+    expectFace(`$schema ${label}`, fixture, expect)
+    rmSync(join(fixture, file))
+  }
+  for (const dir of ['scripts', 'probe']) rmSync(join(fixture, dir), { recursive: true, force: true })
 
   // 儀器失效兩面:宣告要掃的目錄有檔卻 0 份收進來(.github/workflows 修前的形狀);整個根目錄 0 份文件
   const memory = join(fixture, 'governance/memory')

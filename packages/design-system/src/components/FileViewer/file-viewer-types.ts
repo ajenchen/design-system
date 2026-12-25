@@ -13,6 +13,8 @@ export interface FileInfo {
   url: string
   name: string
   mimeType: string
+  /** 縮圖列用的縮圖網址,哪種檔案都能給(例:PDF 的第一頁)。沒給時,圖片檔用 `url`,其他檔案顯示圖示 + 副檔名。 */
+  thumbnailSrc?: string
   /** Bytes。consumer 負責格式化,shell 只呈現 formatted 字串。 */
   size?: number
   /** 描述文字,顯示於 InfoPanel(consumer 透過 onDescriptionChange 持久化)。 */
@@ -72,5 +74,9 @@ export interface FileRenderer {
   /** unique id(registry debug 用)。 */
   id: string
   canRender: (file: FileInfo) => boolean
+  /**
+   * 預覽元件。內容最外層標 `data-file-content`(例:文件的紙張)—— 點在裡面不關檢視器、點外面的暗色處才關;
+   * 沒標 = 點預覽區都不關(file-viewer.spec.md「內容範圍」)。
+   */
   component: React.ComponentType<FileRendererProps>
 }

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」 sha:10b802102ea9
+ * @takes-over packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「`stop_self_audit.sh` Mechanism 12:要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄(`governance/memory/feedback_solo_dev_workflow.md`;經過詳 historical-bugs.md「M20」)」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「`stop_self_audit.sh` Mechanism 12:要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄(`governance/memory/feedback_solo_dev_workflow.md`;經過詳 historical-bugs.md「M20」)」
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M20 「要「發版」前必有綁產品指紋與 HEAD、零未解的機器可讀項目自我稽核紀錄」
  * @gate-contract
  *   保證: AI 向 user 要發版同意之前,手上有一份「機器可讀項目自我稽核」紀錄,而且這份紀錄
  *         (a) 綁的是現在這一份:產品指紋 = 現在 HEAD 的產品指紋(preview-binding),工作樹與 CI 讀回量的是現在的 HEAD
@@ -64,7 +66,7 @@
  *        exit 0 = 零未解;1 = 有未解(紀錄照寫,stop-check 會引用它列的項目);2 = 寫不出紀錄(儀器失效)
  *   node scripts/tools/release-self-audit.mjs verify [--json]   讀現有紀錄、對現在的 HEAD 驗 (a)(b)(c);exit 0 / 1
  *   node scripts/tools/release-self-audit.mjs stop-check        給 Stop hook 用:stdin 一個 JSON
- *        {reply, delivered[], options[], currentUser};exit 0 = 放行、2 = 擋(stdout 帶 reason)、1 = 輸入壞掉
+ *        {reply, delivered[], options[], currentUser(一句,或本回合每一句一格的陣列)};exit 0 = 放行、2 = 擋(stdout 帶 reason)、1 = 輸入壞掉
  */
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
@@ -82,6 +84,7 @@ import {
 } from './release-orchestrator.mjs'
 import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { headExcludes, IN_CHAT_TAIL, narrowHeadExcludes } from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'
 import { MODE_IDS as FRESH_CONSUMER_MODES, ROUNDS as FRESH_CONSUMER_ROUNDS } from '../lib/registry-install-verification.mjs'
 
@@ -102,6 +105,7 @@ export const FRESH_CONSUMER_CHECK_NAME = 'Verify fresh consumer(packed release �
 // 一格一個;要每一格都在這個 HEAD 上綠才算。名字的展開規則與 scripts/lib/ci-full-suite.mjs expectedCiJobNames 相同(測試逐字比對兩者)。
 export const FRESH_CONSUMER_CELL_NAMES = Object.freeze(FRESH_CONSUMER_MODES.flatMap((mode) => FRESH_CONSUMER_ROUNDS.map((round) => `${FRESH_CONSUMER_CHECK_NAME} (${mode}, ${round})`)))
 export const BLOCK_MARKER = 'RELEASE-SELF-AUDIT BLOCKER'
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「五份清單都塞滿 200 筆、每筆都取最長的樣子,算出來一份 453 KB;上限 1 MiB(1024 × 1024),約 2.3 倍(倍數是 AI 推導)」
 const MAX_RECORD_BYTES = 1024 * 1024
 // @value-role: output-cap — 證據裡最多列幾條路徑 / check(其餘只算數量),不影響判定
 const MAX_LISTED_PATHS = 200
@@ -176,7 +180,7 @@ const AFTER_EXCLUDE = /^\s*(?:之後|以後|之前|以前|後|前|才)/u
 //      估計所在子句另有述語(「最快今天 15 點可合併，請你說」)= 估計修飾的是合併、不是請求 → 不排除。
 //   「祈使不算估計」是 AI 推導(規格核對建議 + 協調者例句「最快明天上午可以請你說」= 未來許可),寧可多擋一次也不放過真請求。
 // NARROW_HEAD_EXCLUDE / NARROW_GAP_FILLERS / headExcludes / narrowHeadExcludes 住 packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs
-// (2026-12-15 BL-NEW-2 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
+// (2026-12-15 BL-570 → 0.1.0-beta.167:lib/ask-route.mjs 的 M13 消費同一支,M37 一份判準兩處消費)。
 const NARROW_AFTER_EXCLUDE = /^\s*(?:那句|那段)?\s*(?:先|也)?(?:不算|作廢)/u
 const ESTIMATE_FRAME_EXCLUDE = /(?:最快|最早|最慢|最晚)\s*(?:今天|明天|後天|今晚|明早|明晚|下週|下周|週[一二三四五六日]|[0-9０-９]+\s*(?:點|號|日|\/))/u
 const MODAL_REQUEST_TAIL = /(?:可以|能夠|能)\s*(?:請|麻煩|煩請)(?:你|您)?(?:直接|就)?\s*$/u
@@ -352,16 +356,20 @@ export function consentRequestInSentence(sentence, policy = loadConsentPolicy(),
 }
 
 /**
- * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string}} input
+ * @param {{reply?: string, delivered?: string[], options?: string[], currentUser?: string | string[]}} input
+ *        currentUser 是陣列 = 本回合 user 說的每一句(回合中途也會送來,BL-700):一句一句判,不接成一段 ——「發版」接在別句後面就不是單獨的同意了。
  * @param {{narrowing?: boolean, directModifier?: boolean}} [rules] 規則開關,只給對照組用(見 consentRequestInSentence);正式呼叫不傳
  * @returns {{asking: boolean, acknowledged?: boolean, matches: Array<{channel: string, sentence: string, phrase: string}>}}
  */
 export function detectConsentRequest({ reply = '', delivered = [], options = [], currentUser = '' } = {}, policy = loadConsentPolicy(), { narrowing = true, directModifier = true } = {}) {
   // 受理排除只看 user 自己打的字(BL-014 同族):本輪「user 訊息」其實是背景通知 / 跨 session / 代理訊息時,裡面的「發版」
   // 不是 user 剛說的同意,AI 回覆若在要同意照樣要看紀錄。
-  if (typeof currentUser === 'string' && currentUser.trim()
-    && classifyConsentPrompt(userVoiceOfPrompt(currentUser, policy), policy).verdict === 'consent') {
-    return { asking: false, acknowledged: true, matches: [] }
+  // 從最後一句往前看:先遇到同意 = 在受理;先遇到「先不要發 / 等…再發」= 前面的同意不算;其他的話跳過。
+  for (const said of (Array.isArray(currentUser) ? currentUser : [currentUser]).slice().reverse()) {
+    if (typeof said !== 'string' || !said.trim()) continue
+    const { verdict } = classifyConsentPrompt(userVoiceOfPrompt(said, policy), policy)
+    if (verdict === 'consent') return { asking: false, acknowledged: true, matches: [] }
+    if (verdict === 'withdraw' || verdict === 'deferred') break
   }
   const matches = []
   const scan = (channel, text) => {
@@ -786,8 +794,8 @@ export function collectSelfAudit({
   const base = git(['merge-base', 'HEAD', mainRef], { root })
   let changed = null
   if (base.ok) {
-    const diff = git(['diff', '--name-only', `${base.stdout.trim()}..HEAD`], { root })
-    if (diff.ok) changed = diff.stdout.split('\n').map((line) => line.trim()).filter((path) => path && PRODUCT_VISIBLE.some((pattern) => pattern.test(path)))
+    const diff = git(['diff', '--name-only', '-z', `${base.stdout.trim()}..HEAD`], { root })
+    if (diff.ok) changed = splitNulPaths(diff.stdout).filter((path) => PRODUCT_VISIBLE.some((pattern) => pattern.test(path)))
   }
   items.push({
     source: 'product-visible-changes',

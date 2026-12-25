@@ -1,5 +1,5 @@
 {
-  "$schema": "./schemas/deep-audit-deterministic-plan.schema.json",
+  "$schema": "../schemas/deep-audit-deterministic-plan.schema.json",
   "schemaVersion": 1,
   "evidenceKind": "deep-audit-deterministic-execution-plan",
   "capabilityOrder": ["local", "build", "network", "published-release"],
@@ -50,6 +50,24 @@
       "completion": { "acceptedExitCodes": [0], "minimumOutputMatches": [{ "pattern": "repository-hygiene-invariant PASS", "minimum": 1 }], "rejectOutputPatterns": ["repository-hygiene-invariant FAIL", "Cannot find module", "SyntaxError", "ReferenceError"] }
     },
     {
+      "id": "three-layer-stories",
+      "argv": ["node", "scripts/gates/static/check-three-layer-stories.mjs", "--check"],
+      "cwd": ".",
+      "outputRoots": [],
+      "capabilities": ["local"],
+      "timeoutSeconds": 180,
+      "completion": {"acceptedExitCodes": [0], "minimumOutputMatches": [], "rejectOutputPatterns": ["Cannot find module", "SyntaxError", "ReferenceError"]}
+    },
+    {
+      "id": "story-classification",
+      "argv": ["node", "scripts/gates/static/category-classification-invariant.mjs"],
+      "cwd": ".",
+      "outputRoots": [],
+      "capabilities": ["local"],
+      "timeoutSeconds": 180,
+      "completion": {"acceptedExitCodes": [0], "minimumOutputMatches": [], "rejectOutputPatterns": ["Cannot find module", "SyntaxError", "ReferenceError"]}
+    },
+    {
       "id": "content-quality",
       "argv": ["node", "scripts/gates/static/audit-content-quality.mjs", "--check"],
       "cwd": ".",
@@ -97,15 +115,6 @@
       "capabilities": ["local"],
       "timeoutSeconds": 120,
       "completion": { "acceptedExitCodes": [0], "minimumOutputMatches": [], "rejectOutputPatterns": ["anchor not found", "Cannot find module", "SyntaxError", "ReferenceError"] }
-    },
-    {
-      "id": "story-quality",
-      "argv": ["node", "scripts/gates/static/audit-story-quality.mjs", "--check"],
-      "cwd": ".",
-      "outputRoots": [],
-      "capabilities": ["local"],
-      "timeoutSeconds": 300,
-      "completion": { "acceptedExitCodes": [0], "minimumOutputMatches": [], "rejectOutputPatterns": ["Cannot find module", "SyntaxError", "ReferenceError"] }
     },
     {
       "id": "build-library",
@@ -285,15 +294,16 @@
     { "dim": 2, "name": "Spec deadlinks", "commandIds": ["spec-deadlinks"], "coverage": { "include": ["scripts/gates/static/audit-spec-deadlinks.mjs", "packages/design-system/src/**/*.spec.md"], "exclude": [] } },
     { "dim": 3, "name": "Reciprocal pointers", "commandIds": ["reciprocal-pointers"], "coverage": { "include": ["scripts/gates/static/add-reciprocal-pointers.mjs", "packages/design-system/src/**/*.spec.md"], "exclude": [] } },
     { "dim": 5, "name": "Orphan tokens", "commandIds": ["orphan-tokens"], "coverage": { "include": ["scripts/gates/static/audit-orphan-tokens.mjs", "scripts/data/audit-orphan-tokens.baseline.json", "packages/design-system/src/tokens/**/*.css", "packages/**/*.{ts,tsx,css}"], "exclude": ["packages/**/dist/**", "packages/**/node_modules/**"] } },
+    { "dim": 11, "name": "Story category and component layers", "commandIds": ["three-layer-stories", "story-classification"], "coverage": { "include": ["scripts/gates/static/check-three-layer-stories.mjs", "scripts/gates/static/category-classification-invariant.mjs", "scripts/lib/unit-own-spec.mjs", "packages/design-system/src/story-governance/category-matrix.json", "packages/storybook-config/preview.tsx", "packages/design-system/src/**/*.spec.md", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
     { "dim": 14, "name": "Naming and repository hygiene", "commandIds": ["naming-structure", "repository-hygiene"], "coverage": { "include": ["**"], "exclude": [".git/**", "node_modules/**", "dist/**", "storybook-static/**", "packages/**/node_modules/**", "packages/**/dist/**"] } },
     { "dim": 15, "name": "Cross-document content quality", "commandIds": ["content-quality"], "coverage": { "include": ["scripts/gates/static/audit-content-quality.mjs", "packages/design-system/src/components/**/*.spec.md", "packages/design-system/src/components/**/*.stories.tsx"], "exclude": [] } },
     { "dim": 16, "name": "Layout-family frontmatter", "commandIds": ["layout-family-frontmatter"], "coverage": { "include": ["scripts/gates/static/audit-layout-family-frontmatter.mjs", "packages/design-system/src/components/**/*.spec.md", "packages/design-system/src/patterns/**/*.spec.md"], "exclude": [] } },
     { "dim": 23, "name": "Story canonical drift and migration coverage", "commandIds": ["compile-stories"], "coverage": { "include": ["scripts/gates/static/compile-stories.mjs", "packages/design-system/src/components/**/*.spec.md", "packages/design-system/src/components/**/*.tsx"], "exclude": ["packages/design-system/src/components/**/*.stories.tsx"] } },
     { "dim": 27, "name": "Code quality full scope", "commandIds": ["code-quality"], "coverage": { "include": ["scripts/gates/static/code-quality-audit.mjs", "packages/design-system/src/**/*.ts", "packages/design-system/src/**/*.tsx"], "exclude": ["packages/design-system/src/**/*.stories.tsx", "packages/design-system/src/**/*.anatomy.tsx", "packages/design-system/src/**/*.principles.tsx"] } },
     { "dim": 36, "name": "DataTable row-mode SSOT", "commandIds": ["data-table-row-mode"], "coverage": { "include": ["scripts/gates/static/audit-data-table-row-mode-ssot.mjs", "packages/design-system/src/components/DataTable/data-table.tsx", "packages/design-system/src/components/DataTable/cell-registry.tsx"], "exclude": [] } },
-    { "dim": 40, "name": "Story title quality", "commandIds": ["story-quality"], "coverage": { "include": ["scripts/gates/static/audit-story-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
-    { "dim": 41, "name": "Story name jargon", "commandIds": ["story-quality"], "coverage": { "include": ["scripts/gates/static/audit-story-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
-    { "dim": 42, "name": "Story placeholder quality", "commandIds": ["story-quality"], "coverage": { "include": ["scripts/gates/static/audit-story-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
+    { "dim": 40, "name": "Story title quality", "commandIds": ["content-quality"], "coverage": { "include": ["scripts/gates/static/audit-content-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
+    { "dim": 41, "name": "Story name jargon", "commandIds": ["content-quality"], "coverage": { "include": ["scripts/gates/static/audit-content-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
+    { "dim": 42, "name": "Story placeholder quality", "commandIds": ["content-quality"], "coverage": { "include": ["scripts/gates/static/audit-content-quality.mjs", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },
     { "dim": 45, "name": "Mechanical compile-output structural coverage", "commandIds": ["compile-stories"], "coverage": { "include": ["scripts/gates/static/compile-stories.mjs", "packages/design-system/src/components/**/*.spec.md", "packages/design-system/src/components/**/*.tsx"], "exclude": ["packages/design-system/src/components/**/*.stories.tsx"] } },
     { "dim": 48, "name": "Structural-keep token classification", "commandIds": ["orphan-tokens"], "coverage": { "include": ["scripts/gates/static/audit-orphan-tokens.mjs", "scripts/data/audit-orphan-tokens.baseline.json", "packages/design-system/src/tokens/**/*.css", "packages/**/*.{ts,tsx,css}"], "exclude": ["packages/**/dist/**", "packages/**/node_modules/**"] } },
     { "dim": 49, "name": "Axe WCAG all-story gate", "commandIds": ["build-library", "build-storybook", "a11y-all-stories"], "coverage": { "include": ["scripts/gates/browser/audit-a11y.mjs", "scripts/tests/gates/browser/test-audit-a11y.mjs", "scripts/lib/a11y-static-server.mjs", "scripts/lib/storybook-render-health.mjs", "infra/governance/baseline/a11y-baseline.json", ".storybook/**", "packages/design-system/src/**/*.stories.tsx"], "exclude": [] } },

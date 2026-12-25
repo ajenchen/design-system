@@ -62,7 +62,17 @@ function verdict(mutator = () => {}) {
 
 assert.equal(verdict().ok, true, 'exact desired branch policy must pass despite harmless API metadata')
 
+// GitHub 讀回時替宣告沒寫的欄位補值(2026-12-22 真的讀回的形狀):沒放寬的值不算不同;放寬的值要紅
+const withServerDefaults = (extra = {}) => rulesets => {
+  for (const rule of rulesets.flatMap(ruleset => ruleset.rules)) {
+    if (rule.type === 'pull_request') Object.assign(rule.parameters, { required_reviewers: [], allowed_merge_methods: ['merge', 'squash', 'rebase'], require_extra_approval_for_unattributed_changes: true })
+    if (rule.type === 'required_status_checks') Object.assign(rule.parameters, { do_not_enforce_on_create: false, ...extra })
+  }
+}
+assert.deepEqual(verdict(withServerDefaults()).failures, [], 'GitHub 補的預設值不是漂移')
+
 const mutations = [
+  ['新分支建立時不擋必過檢查', withServerDefaults({ do_not_enforce_on_create: true }), /differs from exact desired policy/],
   ['missing ruleset', rulesets => rulesets.pop(), /missing managed branch ruleset/],
   ['unexpected managed ruleset', rulesets => rulesets.push({ ...structuredClone(rulesets[0]), name: 'fleet/rogue' }), /unexpected managed branch ruleset/],
   ['disabled enforcement', rulesets => { rulesets[0].enforcement = 'disabled' }, /enforcement must be active/],

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**拖曳(≥ 8px)放開不得開面板,且不得依賴事件時序**」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「瀏覽器對同一顆鈕補發的 click 由旗標吞掉,旗標只在**下一次 pointerdown** 才清、不用計時器」 sha:3a4d7bd2a230
-// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「鍵盤合成的 click(detail 0)不吞」 sha:3a4d7bd2a230
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「**拖曳(≥ 8px)放開不得開面板,且不得依賴事件時序**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「瀏覽器對同一顆鈕補發的 click 由旗標吞掉,旗標只在**下一次 pointerdown** 才清、不用計時器」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel-fab.spec.md#AgentFab(浮動開關鈕;附屬資產) 「鍵盤合成的 click(detail 0)不吞」
 /**
  * AgentFab 拖曳 ≠ 點擊不變條件(2026-09-16,user:「拖拉 agent panel 的 fab 很容易一不小心就開啟 panel,但我明明就只是要移動它而已」)。
  *
@@ -27,7 +27,7 @@
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
@@ -39,6 +39,7 @@ const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: '
 process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
 const STORY = 'design-system-components-agentpanel-展示--fab'
 const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1600, height: 800 } })
+await installPendingTimerLedger(page, { currentDocument: true })
 let failed = 0
 /** story 開不起來的情境:儀器失效(沒量到),不是產品裁決;結尾據此紅 */
 const instrumentFails = []
@@ -66,55 +67,53 @@ const dragMoves = async (from, dx, dy, steps = 10) => { for (let i = 1; i <= ste
 
 // P 正對照
 await scenario('P', async () => { const c = center(await fabBox()); await page.mouse.click(c.x, c.y)
-  await page.waitForTimeout(600) // 點擊之後:等面板開啟的過渡跑完再判(入口鈕早已在畫面上)
+  await untilSettled(page) // 點擊之後:等面板開啟的過渡跑完再判(入口鈕早已在畫面上)
   rec(await open(), 'P 正對照:真點一下 → 面板開') })
 // D 真拖 20px
 await scenario('D', async () => { const b0 = await fabBox(); const c = center(b0); await page.mouse.move(c.x, c.y); await page.mouse.down(); await dragMoves(c, -20, -20); await page.mouse.up()
-  await page.waitForTimeout(600) // 放開之後的觀測窗:面板若會被誤開,這段時間內一定已經開了(證明「沒開」只能看一段時間)
+  await untilSettled(page) // 放開之後的觀測窗:面板若會被誤開,這段時間內一定已經開了(證明「沒開」只能看一段時間)
   const b1 = await fabBox().catch(() => null); const moved = b1 ? Math.hypot(b1.x - b0.x, b1.y - b0.y) : NaN
   rec(!(await open()), `D 真拖 20px 放開 → 面板不開(鈕位移 ${Number.isFinite(moved) ? Math.round(moved) : '?'}px;帶外放開會飛回家 = 0 也正常)`) })
 // L 晚到的 click(根因路徑)
 await scenario('L', async () => {
   const c = center(await fabBox()); await page.mouse.move(c.x, c.y); await page.mouse.down(); await dragMoves(c, -20, -20)
-  const r = await page.evaluate(async ({ sel, sabotage, x, y }) => {
+  await page.evaluate(async ({ sel, sabotage, x, y }) => {
     const btn = document.querySelector(sel)
     const ev = (type, init) => btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 0, ...init }))
     // 合成 pointerup(同 pointerId 1 = Playwright 滑鼠):引擎收尾、旗標上膛;瀏覽器不會因此補發 click
     ev('pointerup', {})
-    await new Promise((res) => setTimeout(res, 100))
+    await new Promise((res) => setTimeout(res, 100)) // 固定等待:被驗的情境:click 晚 100ms 才到
     if (sabotage) ev('pointerdown', { buttons: 1 }) // 對照組:新手勢開始 = 旗標清掉 → 晚到的 click 會漏過去
     btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: x, clientY: y, button: 0 }))
-    await new Promise((res) => setTimeout(res, 300))
-    const p = document.querySelector('[role="complementary"]')
-    return { opened: !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }
   }, { sel: FAB, sabotage: SELFTEST, x: c.x - 20, y: c.y - 20 })
+  await untilSettled(page) // click 之後:面板若會開,開啟動畫跑完再讀
+  const r = { opened: await open() }
   // 收尾:把真滑鼠移離鈕再放開,真 click 不落在鈕上
   await page.mouse.move(40, 40); await page.mouse.up()
-  await page.waitForTimeout(300) // 真放開之後讓拖曳收尾(飛回 / 放置動畫)跑完,再換下一個情境
+  await untilSettled(page) // 真放開之後讓拖曳收尾(飛回 / 放置動畫)跑完,再換下一個情境
   if (SELFTEST) rec(r.opened, `selftest 對照組:晚到的 click 之前先合成 pointerdown(旗標清掉)→ 面板必開(儀器會紅)| opened=${r.opened}`)
   else rec(!r.opened, `L 拖 20px、pointerup 後 100ms 才到的 click → 被吞、面板不開(舊版 setTimeout(0) 在此漏)| opened=${r.opened}`)
 })
 // Z 0 個 pointermove、放開在 80px 外(輸入代理把中途事件丟掉的形狀;舊版把它當點擊 → 開面板)
 if (!SELFTEST) await scenario('Z', async () => {
   const c = center(await fabBox())
-  const r = await page.evaluate(async ({ sel, x0, y0 }) => {
+  await page.evaluate(async ({ sel, x0, y0 }) => {
     const btn = document.querySelector(sel)
     const ev = (type, x, y, init) => btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y, button: 0, ...init }))
     ev('pointerdown', x0, y0, { buttons: 1 })
-    await new Promise((res) => setTimeout(res, 50))
+    await new Promise((res) => setTimeout(res, 50)) // 固定等待:手勢節奏:按住 50ms 才放開
     ev('pointerup', x0 - 80, y0 - 80, { buttons: 0 }) // 沒有任何 pointermove
-    await new Promise((res) => setTimeout(res, 30))
+    await new Promise((res) => setTimeout(res, 30)) // 固定等待:手勢節奏:補發的 click 晚 30ms
     btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: x0 - 80, clientY: y0 - 80, button: 0 })) // 瀏覽器補發的 click(pointer capture 指回鈕上)
-    await new Promise((res) => setTimeout(res, 400))
-    const p = document.querySelector('[role="complementary"]')
-    return { opened: !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().width > 0 }
   }, { sel: FAB, x0: c.x, y0: c.y })
+  await untilSettled(page)
+  const r = { opened: await open() }
   rec(!r.opened, `Z 0 個 pointermove、放開在 80px 外 + 補發 click → 判成拖曳、面板不開 | opened=${r.opened}`) })
 // K 拖完鍵盤 Enter
 if (!SELFTEST) await scenario('K', async () => { const c = center(await fabBox()); await page.mouse.move(c.x, c.y); await page.mouse.down(); await dragMoves(c, -20, -20); await page.mouse.up()
-  await page.waitForTimeout(400) // 拖曳放開後的收尾動畫跑完,再按 Enter
+  await untilSettled(page) // 拖曳放開後的收尾動畫跑完,再按 Enter
   await page.locator(FAB).first().focus(); await page.keyboard.press('Enter')
-  await page.waitForTimeout(600) // 按下之後:等面板開啟的過渡跑完再判
+  await untilSettled(page) // 按下之後:等面板開啟的過渡跑完再判
   rec(await open(), 'K 拖完立刻鍵盤 Enter → 面板開(鍵盤合成 click detail 0 不吞)') })
 await browser.close(); await server.stop()
 if (instrumentFails.length) {

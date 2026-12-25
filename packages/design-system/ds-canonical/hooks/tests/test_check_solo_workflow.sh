@@ -23,7 +23,7 @@ fi
 PASS=0
 FAIL=0
 FAILED_TESTS=""
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 # A failed mktemp leaves TMP_DIR empty, and `cd "" && pwd -P` resolves to the CURRENT
 # directory — which run-all.sh has already set to this test corpus. The EXIT trap below
 # would then delete the corpus itself. Fail loudly before the value can be weaponized.
@@ -57,7 +57,7 @@ run_hook_bash() {
   local cmd="$1"; local session="${2:-sess-1}"
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" '{tool_name:"Bash", session_id:$s, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -73,7 +73,7 @@ run_hook_bash_env() {
   local cmd="$1"; local session="$2"; shift 2
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" '{tool_name:"Bash", session_id:$s, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | env "$@" bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -110,7 +110,7 @@ run_hook_mcp() {
   local tool="$1"
   local payload
   payload=$(jq -n --arg t "$tool" '{tool_name:$t, tool_input:{}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -147,7 +147,7 @@ expect_block() {
 echo "=== check_solo_workflow protected-main tests ==="
 
 payload_other=$(jq -n '{tool_name:"Read", tool_input:{file_path:"/a"}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_other" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -205,7 +205,7 @@ run_hook_bash "echo 'git push origin v1.2.3'"
 expect_pass_silent "16. quoted tag example remains inert"
 
 payload_bypass=$(jq -n '{tool_name:"Bash", session_id:"sess-X", tool_input:{command:"git push origin main"}}')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 printf '%s' "$payload_bypass" | GOVERNANCE_BYPASS_SOLO_WORKFLOW=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
 EXIT=$?
@@ -322,7 +322,7 @@ run_hook_bash_cwd() {
   local cmd="$1"; local session="$2"; local cwd="$3"
   local payload
   payload=$(jq -n --arg c "$cmd" --arg s "$session" --arg w "$cwd" '{tool_name:"Bash", session_id:$s, cwd:$w, tool_input:{command:$c}}')
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | bash "$HOOK" >"$STDOUT" 2>"$STDERR"
   EXIT=$?
@@ -369,6 +369,22 @@ run_hook_bash $'g() { git -C "$R_NOT_DEFINED_IN_THIS_COMMAND" "$@"; }\ng checkou
 expect_pass_silent "26o. unknowable -C target falls back to the pre-change literal match(not recognized, as before)"
 run_hook_bash 'cd "$(git rev-parse --show-toplevel)" && git checkout -b feat/k-u2' "sess-K"
 expect_block "26p. unknowable cd target falls back to the pre-change literal match(git checkout -b still blocked)" "R1 BLOCKER"
+
+# R3:貼到公開 repo 的文字先查禁用字(沒有那支程式的 repo 不管)
+POST="gh api -X POST repos/ajenchen/design-system/issues/201/comments -f body=hello"
+run_hook_bash "$POST" "sess-R3"
+expect_pass_silent "27a. repo without the check program is not affected"
+mkdir -p "$TMP_DIR/scripts/tools" && : > "$TMP_DIR/scripts/tools/public-push-check.mjs"
+run_hook_bash "$POST" "sess-R3"
+expect_block "27b. unchecked comment to the public repo is blocked" "R3 BLOCKER"
+run_hook_bash "gh api -X PATCH repos/ajenchen/ds-product-template/pulls/9 --input pr.json" "sess-R3"
+expect_block "27c. unchecked PR text from a file is blocked" "R3 BLOCKER"
+run_hook_bash "node scripts/tools/public-push-check.mjs --text=c.md && $POST" "sess-R3"
+expect_pass_silent "27d. checked in the same command passes"
+run_hook_bash "gh api repos/ajenchen/design-system/pulls/201" "sess-R3"
+expect_pass_silent "27e. reading is not affected"
+run_hook_bash "gh api -X POST repos/ajenchen/workspace/issues/1/comments -f body=hello" "sess-R3"
+expect_pass_silent "27f. private repo is not affected"
 
 echo ""
 echo "=== Summary ==="

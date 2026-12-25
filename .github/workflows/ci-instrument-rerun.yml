@@ -1,11 +1,7 @@
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」 sha:9b2e8a1a6b26
-# @implements-reviewed 2026-12-08: M37 這版加了「第十三種形狀」(結束前檢查拿回覆用字代替交付物;stopChecks 標記與誤擋帳由 BL-330 / BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
-# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「**指控一個不存在的問題,比沉默更貴**」 sha:22d15cc2b50a
-# @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
-# @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改五題,加「它划算嗎」(新閘出生時先寫花費與預期抓到真問題的頻率;上線後的帳由 BL-338 落地);本檔宣告實作的那一句沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);新的那條不靠本 workflow 執行,本檔宣告的觸發那一層沒變,判定不用改
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M37 「看不到 → 不得指控被測物,但也**不准默默放行**,可用樣本不足時要以**儀器失效**的名義紅」
+# @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「**指控一個不存在的問題,比沉默更貴**」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動」
 name: CI instrument-fail rerun
 
 # A26b(2026-11-17):PR 上的 CI 因「儀器失效」(INSTRUMENT-FAIL —— 量具這次沒量到,不是產品裁決)偶發變紅時,把失敗的 job 自動重跑一次。
@@ -90,7 +86,8 @@ jobs:
           mkdir -p "$work/logs"
           # 第 1 次嘗試的全部 job,一行一個(id、結論、名稱)。名稱是 PR 控制的:裡面的控制字元(含 ESC、換行、tab)一律換成「?」——
           # 一來 @tsv 一行一個 job 不會被拆,二來輸出永遠不含終端跳脫序列,gh 不會因為一個 job 名稱拒絕輸出(BL-280 同一類)
-          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=100" \
+          # 一頁 20 筆 = scripts/lib/ci-full-suite.mjs 的 JOBS_PER_PAGE:一頁 100 筆時,一百多個 job 的那一輪 GitHub 固定回 502
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/1/jobs?per_page=20" \
             --jq '.jobs[] | [.id, (.conclusion // "null"), (.name | explode | map(if . < 32 or (. >= 127 and . < 160) then 63 else . end) | implode)] | @tsv' > "$work/jobs.tsv"
           # 結論是 failure 的 run 一定有 job:讀到 0 個 = 查詢壞了,不是「沒有失敗」(不默默當成不用重跑)
           [ -s "$work/jobs.tsv" ] || { echo "✗ 讀到 0 個 job —— 查詢壞了,判不了" >&2; exit 1; }

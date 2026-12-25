@@ -77,6 +77,7 @@ export interface I18nLabelCatalog {
   }
   'boolean-value': {
     false: string
+    mixed: string
     true: string
   }
   breadcrumb: {
@@ -126,6 +127,7 @@ export interface I18nLabelCatalog {
     slot: (fullDate: string, time: string) => string
     today: string
     todayPrefix: string
+    toolbar: string
     toolbarMore: string
     viewAgenda: string
     viewDay: string
@@ -188,6 +190,7 @@ export interface I18nLabelCatalog {
     ascending: string
     autoFitColumnWidth: string
     cancelSort: string
+    cellErrorCount: (count: number) => string
     collapseRow: string
     columnMenu: (column: string) => string
     columnResizeHandle: (column: string) => string
@@ -348,7 +351,6 @@ export interface I18nLabelCatalog {
   'date-picker': {
     clear: string
     clearRange: string
-    close: string
     confirm: string
     now: string
     nowDisabledReason: string
@@ -359,6 +361,7 @@ export interface I18nLabelCatalog {
     rangePanelLabel: string
     rangeStartDateTimePlaceholder: string
     rangeStartPlaceholder: string
+    today: string
   }
   dialog: {
     back: string
@@ -422,10 +425,13 @@ export interface I18nLabelCatalog {
     filmstripLabel: string
     fitPage: string
     fitWidth: string
+    imageLoadFailed: string
+    imageLoadFailedNoDownload: string
     infoToggleCollapse: string
     infoToggleExpand: string
     nextFile: string
     previewUnavailable: (mimeType: string) => string
+    previewUnavailableNoDownload: (mimeType: string) => string
     previousFile: string
     scrollLeft: string
     scrollRight: string
@@ -471,6 +477,7 @@ export interface I18nLabelCatalog {
     id: string
     statusAway: string
     statusBusy: string
+    statusDoNotDisturb: string
     statusMessage: string
     statusOffline: string
     statusOnline: string
@@ -491,8 +498,10 @@ export interface I18nLabelCatalog {
     deselectAllLabel: string
     emptyText: string
     listboxLabel: string
+    loadErrorText: string
     loadingText: string
     removalAnnouncement: (label: string) => string
+    retryLabel: string
     searchAriaLabel: string
     searchHintText: string
     searchPlaceholder: string
@@ -508,6 +517,17 @@ export interface I18nLabelCatalog {
     resizeHandle: string
     toggleAriaLabel: string
     trigger: string
+  }
+  slider: {
+    maximum: string
+    minimum: string
+    thumb: (position: number, total: number) => string
+  }
+  'sortable-list': {
+    locked: string
+  }
+  'split-button': {
+    more: string
   }
   steps: {
     statusCompleted: string
@@ -531,6 +551,7 @@ export interface I18nLabelCatalog {
     hour: string
     minute: string
     now: string
+    nowDisabledReason: string
     panelLabel: string
     period: string
     second: string
@@ -538,6 +559,9 @@ export interface I18nLabelCatalog {
   toast: {
     announcementSeparator: string
     containerAriaLabel: string
+  }
+  toolbar: {
+    more: string
   }
   'tree-view': {
     blocked: (args: { reason: 'top' | 'bottom' | 'root' | 'not-folder'; label: string; targetLabel?: string }) => string

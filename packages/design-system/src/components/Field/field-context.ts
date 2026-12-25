@@ -40,7 +40,12 @@ export interface FieldContextValue {
    * 等非 native form control),`<label for>` 無效,需 aria-labelledby 指向 labelId。
    * FieldLabel 自動設 id={labelId},下游 control 可讀此值寫入 aria-labelledby。 */
   labelId: string
-  descriptionId: string
+  defaultDescriptionId: string
+  descriptionId: string | undefined
+  /** 不是直接放在 Field 底下的 `<FieldDescription>`(包在自己的小元件或 div 裡)掛上時來登記,`descriptionId` 才算得到它;回傳的函式在卸載時收回(`useFieldDescriptionIdentity`) */
+  registerDescription?: (description: NestedFieldDescription) => () => void
+  /** 登記過的說明各自用哪個 id(鍵 = `NestedFieldDescription.key`) */
+  nestedDescriptionIds?: ReadonlyMap<string, string>
   errorId: string
   mode: FieldMode
   /** 視覺外殼透傳(2026-05-05)。default = 含 border+bg;naked = cell-as-input(edit×naked 自畫 border-based state machine;view×naked 用 transparent border 由 host cell 供邊框);`bare` 2026-07-09 退役;naked 2026-07-14 型別收窄至
@@ -51,8 +56,8 @@ export interface FieldContextValue {
   required: boolean
   invalid: boolean
   size: FieldSize
-  /** `size` 是被決定過的(consumer 顯式傳 / control 宣告偏好)還是 Field 的預設 md。
-   *  預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md。 */
+  /** `size` 是被決定過的(consumer 顯式傳 / 範圍同組偏好 / control 宣告偏好 / 所在區域的預設尺寸,區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)
+   *  還是 Field 的預設 md。預設 md 不得壓過 control 自己宣告的 fallback —— 詳 useResolvedFieldSize 與 field.spec.md「Control 偏好尺寸」。 */
   sizeExplicit: boolean
   /** Control 於掛載時宣告偏好尺寸(wrapper/HOC 遮蔽靜態 `fieldPreferredSize` 時的補位通道)。 */
   registerPreferredSize?: (preferred: FieldSize) => void
@@ -65,11 +70,18 @@ export interface FieldContextValue {
   /** Control 把字數交給 Field,畫在說明那一行的右端(`null` = 收回;2026-11-26 C7,`./field-count.tsx`)。
    *  沒有 control 宣告時 Field 畫面不變(說明照舊是欄裡的直接子元素)。 */
   registerControlCount?: (count: FieldCountValue | null) => void
-  /** Control 宣告撐滿(`'fill'`;`null` = 收回;2026-12-01 BL-154,目前只有 Textarea `height="fill"`):Field 的根在所在的 flex 直欄裡長高、
+  /** Control 宣告撐滿(`'fill'`;`null` = 收回;一律經公開的 `useFieldFillHeight` 登記,Textarea `height="fill"` 與產品自己的控件同一份):Field 的根在所在的 flex 直欄裡長高、
    *  控件那一層跟著長高讓控件撐滿(`./field.spec.md`「FieldContext」表、`../Textarea/textarea.spec.md`「Rows / 高度控制」)。沒有 control 宣告時 Field 畫面不變。 */
   registerControlHeight?: (height: 'fill' | null) => void
+  /** 控件掛載時來領 Field 的 id:同一格第一個領到、其餘用自己的(`useFieldControlIdentity`;field.spec.md「一個 Field 放一組控件」)。
+   *  `setTaken(true)` = 已經給了別的控件;`ownId` = 沒拿到時掛的 id;回傳的函式在卸載時還回去,由下一個控件接手。 */
+  claimControlId?: (setTaken: (taken: boolean) => void, ownId: string) => () => void
+  /** 沒拿到的控件換上自己的 id 之後呼叫:它在畫面上其實排最前面時,Field 的 id 換給它。 */
+  settleControlId?: () => void
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
+  /** 標籤欄的寬看內容(沒有人給寬,或 FieldGroup 給 `fit-content(…)`):水平排的標籤換行時第一行照樣對值的第一行(field-group.spec.md「標籤欄寬」) */
+  labelAuto?: boolean
   hasFieldWrapper: true
   /** 2026-05-12 Stream C Cluster B fix:surface 上下文(form / toolbar / table-cell)
    *  從 host(Field wrapper / DataTable cell registry)propagate 給 child controls。
@@ -97,6 +109,28 @@ export function useFieldContext(): FieldContextValue | null {
  * 只能影響 surface signal,不能假冒 Field wrapper 身份。
  */
 const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
+
+/**
+ * 在 Field 裡面、但裡面的控件不算這個 Field 的控件的那一層:放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層(field.spec.md「一個 Field 放一組控件」)。
+ * `id` = 那個 Field(這一層裡自己再放一個 Field 時對不上,照那個新的 Field 走);`table` = 連 Field 的 id 也不領。
+ */
+type FieldInnerLayer = { id: string; table: boolean }
+const FieldInnerLayerContext = React.createContext<FieldInnerLayer | null>(null)
+
+/** 現在在不在上面說的那一層裡 */
+function useFieldInnerLayer(): FieldInnerLayer | null {
+  const [ctx, layer] = [React.useContext(FieldContext), React.useContext(FieldInnerLayerContext)]
+  return ctx && ctx.id === layer?.id ? layer : null
+}
+
+/**
+ * 欄位標籤的 id,只給這個 Field 自己的控件;在上面說的那一層裡沒有。給分段、籌碼、上傳、勾選框與開關的純顯示用。
+ * 下拉、日期、時間、群組、滑桿、評分不用這個,直接讀 `labelId`:它們沒有別的字可念,在那一層裡沒給 `aria-label` 時念欄位標籤。
+ */
+export function useOwnFieldLabelId(): string | undefined {
+  const [ctx, layer] = [React.useContext(FieldContext), useFieldInnerLayer()]
+  return layer ? undefined : ctx?.labelId
+}
 
 /**
  * Helper: 取當前 surface,fall back 'form'。
@@ -141,6 +175,17 @@ export function FieldSurfaceProvider({
 }
 
 /**
+ * 整張表包一層(DataTable 給 `table`),浮層內容的根也包一層(下方 FieldSurfaceSizeBoundary):裡面的控件不算外面那個 Field 的控件 ——
+ * 表格內建的格子、產品自己寫的 `cell`、表頭、列操作都算在內。不在 Field 裡什麼都不變;表格裡再打開浮層照表格那一條。
+ */
+export function FieldInnerLayerProvider({ table = false, children }: { table?: boolean; children?: React.ReactNode }): React.ReactElement {
+  const fieldId = React.useContext(FieldContext)?.id
+  const inTable = (useFieldInnerLayer()?.table ?? false) || table
+  const value = React.useMemo(() => (fieldId == null ? null : { id: fieldId, table: inTable }), [fieldId, inTable])
+  return React.createElement(FieldInnerLayerContext.Provider, { value }, children)
+}
+
+/**
  * 2026-05-13 (c) scroll-defer perf SSOT(per codex DataTable perf brief V3 + user 拍板
  * 「Roadmap still >50ms 進 (c)」):
  * Host(DataTable)在 virtualizer.isScrolling=true 期間 wrap children with `TableScrollProvider`,
@@ -176,21 +221,48 @@ export function TableScrollProvider({
  * 未來新 cell 漏傳 size prop 也自動繼承 → 字級一致(根治 StringCell/NumberCell 漏傳 size class)。
  *
  * 不放進 FieldSurfaceContext value(避免 string→object identity drift on scroll → 全 cell 重渲,
- * 同 TableScrollContext L119-121 canonical)— 獨立 Context,value = FieldSize primitive(stable when unchanged)。
+ * 同 TableScrollContext L119-121 canonical)— 獨立 Context;value 由 provider 以 useMemo 持有,size / kind / 外層不變時同一個物件(不多觸發重渲)。
  * 絕不污染 FieldContext:不碰 hasFieldWrapper/mode/invalid/disabled,useFieldContext() 在 cell 內仍 null。
+ *
+ * 兩種(`kind`,2026-12-18 產品回報加 region;同一個 context = 最近一層勝,區域裡的表格格子照格子、格子裡打開的浮層的內文照區域):
+ * - `'cell'`(預設,既有):表格格子這種沒有 `<Field>` 的 host —— 只給不在 Field 裡、也沒傳 fallback 的控件;真 `<Field>` 先於它。
+ * - `'region'`:一整塊區域給的預設尺寸(哪幾種區域、各給哪一檔只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)——
+ *   區裡沒寫 size 的 `<Field>` 收它當自己的尺寸(整欄跟著,field.tsx)、Field 外的控件與 Button 也照它(排在控件的 fallback 之前);
+ *   明寫的 size 永遠先於它。從區域裡打開的另一層浮層不繼承(`FieldSurfaceSizeBoundary`,掛在各浮層內容的根)。
+ *   為什麼不能用 'cell' 的位置:回報的寫法是 `<PopoverBody><Field><Input /></Field></PopoverBody>`,'cell' 排在 Field 預設 md 之後 → 量到 32;
+ *   而 'cell' 的位置是表格的既有契約(rating-field-size-invariant `fieldInSurfaceLg` 格鎖住),不能為了浮層搬。
  */
-const FieldSurfaceSizeContext = React.createContext<FieldSize | null>(null)
+type FieldSurfaceSizeKind = 'cell' | 'region'
+interface FieldSurfaceSizeValue {
+  size: FieldSize
+  kind: FieldSurfaceSizeKind
+  /** 外面那一層(boundary 跳過 region 時要還原的那一個) */
+  outer: FieldSurfaceSizeValue | null
+}
+const FieldSurfaceSizeContext = React.createContext<FieldSurfaceSizeValue | null>(null)
+
+/** 所在區域給的預設尺寸(kind = 'region' 才有);field.tsx 用它當 Field 沒寫 size 時的尺寸。 */
+export function useFieldRegionSize(): FieldSize | null {
+  const surface = React.useContext(FieldSurfaceSizeContext)
+  return surface?.kind === 'region' ? surface.size : null
+}
 
 /**
  * Resolve Field control size — 控件用此 helper 取代散落的 `sizeProp ?? fieldCtx?.size ?? 'md'`。
- * 優先序:prop(caller 顯式)> Field 明確指定的 size(consumer 寫了 size,或 Field 已解析出控件偏好尺寸 = `sizeExplicit`)
- * > 控件傳的 fallback(有傳才有)> Field 預設 md(在 <Field> 裡但沒指定)> 表格 surface size(host 如 cell,沒有 <Field>)> 'md'。
- * 真 <Field> 永遠勝 host surface(安全序);cell 無 Field wrapper(fieldCtx=null)→ 自動接 surface-size,
+ * 優先序:prop(caller 顯式)> Field 明確指定的 size(consumer 寫了 size、Field 已解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸 = `sizeExplicit`)
+ * > 所在區域的預設尺寸(region;區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」 —— 控件在那一區的 <Field> 裡時 Field 已先收了它)> 控件傳的 fallback(有傳才有)> Field 預設 md(在 <Field> 裡但沒指定)
+ * > 表格 surface size(cell,沒有 <Field>)> 'md'。
+ * 真 <Field> 永遠勝表格 surface(安全序);cell 無 Field wrapper(fieldCtx=null)→ 自動接 surface-size,
  * 漏傳 size 的新 cell 也字級一致。規格表:field-controls.spec.md「Field context cascade — SSOT」size 列(2026-12-10 BL-381 M-23 照本函式改正)。
+ * region 排在 fallback 之前:Button / Switch / Checkbox / SegmentedControl / Slider 傳的 'md' 是「不接表格尺寸」的預設,不是偏好;
+ * InlineEdit 傳的 'sm' 是偏好,在 Field 外會被區域蓋過 —— 現有每一種區域值(Popover 內文 / 底部、HoverCard 內容、標頭;2026-12-20)都是 sm、與它相同,所以今天不分開;
+ * 新增非 sm 的區域值之前要先把 InlineEdit 的偏好搬出 fallback(M37 三問的第 3 題)。
  */
 export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T | null, fallback?: T): T {
   const fieldCtx = React.useContext(FieldContext)
-  const surfaceSize = React.useContext(FieldSurfaceSizeContext)
+  const surface = React.useContext(FieldSurfaceSizeContext)
+  const regionSize = surface?.kind === 'region' ? surface.size : undefined
+  const surfaceSize = surface?.kind === 'cell' ? surface.size : undefined
   // generic T(預設 FieldSize)讓非-input 控件(SegmentedControl 的 'xs'|'sm'|'md'|'lg' 超集、各自 fallback)
   // 也走同一 SSOT resolution。fieldCtx.size/surfaceSize 為 FieldSize(T 的子集)→ widen cast 安全。
   // fallback 未傳預設 'md'(input-class 控件的預設尺寸;它們要接表格 surface size,所以不傳 fallback【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】);SegmentedControl / Switch / Checkbox 傳 'md'(它們不接表格 surface size),
@@ -201,7 +273,7 @@ export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T 
   // (`sizeExplicit`)。否則那只是 Field 的預設 md,不該壓過控件自己宣告的 fallback ——
   // 舊行為讓「InlineEdit 被包一層 wrapper」時靜默退回 md(詳 field.spec.md 偏好尺寸 SSOT)。
   const contextSize = fieldCtx && fieldCtx.sizeExplicit ? (fieldCtx.size as T | undefined) : undefined
-  return (sizeProp ?? contextSize ?? fallback ?? (fieldCtx?.size as T | undefined) ?? (surfaceSize as T | undefined) ?? ('md' as T))
+  return (sizeProp ?? contextSize ?? (regionSize as T | undefined) ?? fallback ?? (fieldCtx?.size as T | undefined) ?? (surfaceSize as T | undefined) ?? ('md' as T))
 }
 
 /**
@@ -328,16 +400,44 @@ export function useResolvedFieldInvalid(errorProp?: boolean): boolean {
 
 /**
  * Host(non-Field-wrapper,如 DataTable cell)注 surface density size 給 child Field controls。
- * 僅注 size 視覺訊號,不污染 FieldContext。Usage:cell-registry buildCellWithSurface。
+ * 僅注 size 視覺訊號,不污染 FieldContext。Usage:cell-registry buildCellWithSurface(kind 預設 'cell');
+ * 區域(kind="region";清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)。兩種的差別見上方 FieldSurfaceSizeContext。
  */
 export function FieldSurfaceSizeProvider({
   size,
+  kind = 'cell',
   children,
 }: {
   size: FieldSize
+  kind?: FieldSurfaceSizeKind
   children: React.ReactNode
 }): React.ReactElement {
-  return React.createElement(FieldSurfaceSizeContext.Provider, { value: size }, children)
+  const outer = React.useContext(FieldSurfaceSizeContext)
+  const value = React.useMemo<FieldSurfaceSizeValue>(() => ({ size, kind, outer }), [size, kind, outer])
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, children)
+}
+
+/**
+ * FieldGroup `orientation` 給整組的排法(field-group.spec.md「方向由組往下帶」):組裡沒有自己寫 orientation 的 Field 用這一種。
+ * 只到這一層:從組裡打開的對話框、面板是另一張表單,不跟著變(下方 FieldSurfaceSizeBoundary 在浮層內容的根清掉)。
+ */
+export const FieldGroupOrientationContext = React.createContext<FieldOrientation | undefined>(undefined)
+
+/** FieldGroup `labelWidth` 給整組的標籤欄寬(field-group.spec.md「標籤欄寬」):內層的組沒寫就沿用外層寫死的寬;範圍同上,浮層裡不收 */
+export const FieldGroupLabelWidthContext = React.createContext<number | string | undefined>(undefined)
+
+/**
+ * 浮層內容的根掛這一層:外面 FieldGroup 給的排法與標籤欄寬(上方兩個 context)不往裡傳;
+ * 外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸也不往這一層浮層裡傳 —— 從區域裡打開的下拉、日期面板、
+ * 對話框是另一個表面,用它自己的規格(overlay-chrome-sizing.spec.md「Size canonical」);裡面的控件也不算外面那個 Field 的控件(FieldInnerLayerProvider)。只跳過 region,表格格子的 cell 照舊穿過
+ * (格子裡打開的浮層原本就接格子的尺寸,本層不改)。永遠渲染同一個 Provider(不依值換元素類型,外層變了子樹也不重掛)。
+ * 同一種「只管這一層」的先例:popover.tsx 內容根的 `FieldMenuAlignContext.Provider value={false}`。
+ */
+export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactNode }): React.ReactElement {
+  let value = React.useContext(FieldSurfaceSizeContext)
+  while (value && value.kind === 'region') value = value.outer
+  const inside = React.createElement(FieldGroupLabelWidthContext.Provider, { value: undefined }, React.createElement(FieldGroupOrientationContext.Provider, { value: undefined }, children))
+  return React.createElement(FieldSurfaceSizeContext.Provider, { value }, React.createElement(FieldInnerLayerProvider, null, inside))
 }
 
 /**
@@ -366,11 +466,11 @@ export function FieldSurfaceEditableProvider({
  * |------------------------------------------------|----------|
  * | table-cell **可編輯** 的 view 靜止態        | **空白 `''`**(不佔位,affordance = hover outline)|
  * | table-cell **不可編輯**(readonly cell)        | **半形 `-`** |
- * | standalone view / readonly / form / toolbar | **半形 `-`** |
+ * | standalone view / readonly / disabled / form / toolbar | **半形 `-`**(有寫 placeholder 也不畫)|
  *
  * 收斂式:`surface==='table-cell' && isEditable ? '' : EMPTY_DISPLAY`。
- * 可編輯 form / edit 輸入框走 native placeholder(不經此 hook)。boolean → unchecked / disabled →
- * 同上文字 + text-fg-disabled(M24),各控件自理。
+ * 可編輯 form / edit 輸入框走 native placeholder(不經此 hook)。boolean → unchecked,各控件自理;
+ * disabled 的「-」用 text-fg-disabled(M24)。
  * 世界級對照:table-cell blank = MUI X / AG Grid / Ant core / Notion / Airtable grid 域共識;
  * 非 table `-` = Ant ProTable `columnEmptyText`(見 field-wrapper.tsx EMPTY_DISPLAY 註)。
  * SSOT 條文 → field-controls.spec.md「null / undefined 值」;全 Field family view/readonly/disabled
@@ -400,6 +500,9 @@ export function fieldEmptyColorClass(resolvedMode: FieldMode): string {
   return resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-foreground'
 }
 
+/** 停用欄位裡的標籤(Select 單選、Combobox 多選同一份):底色與字色都換成停用的,不留選項自己的顏色(color.spec.md「兩種 disabled 策略」) */
+export const FIELD_DISABLED_TAG_CLASS = 'bg-disabled text-fg-disabled'
+
 /**
  * 公開、唯讀的 Field 狀態(2026-11-26,ws-upstream C29 / WS5-2):產品自己做的控件(DS 沒有的,例:接第三方編輯器)
  * 放進 `<Field>` 時,用它拿到 id 與狀態,自己接 `aria-*`。只給下面九個值;登記用的函式、`variant`、`surface`、
@@ -428,8 +531,86 @@ export function useFieldState(): FieldState | null {
   return React.useMemo(
     () =>
       ctx
-        ? { id: ctx.id, labelId: ctx.labelId, descriptionId: ctx.descriptionId, errorId: ctx.errorId, invalid: ctx.invalid, required: ctx.required, disabled: ctx.disabled, mode: ctx.mode, size: ctx.size }
+        ? { id: ctx.id, labelId: ctx.labelId, descriptionId: ctx.defaultDescriptionId, errorId: ctx.errorId, invalid: ctx.invalid, required: ctx.required, disabled: ctx.disabled, mode: ctx.mode, size: ctx.size }
         : null,
     [ctx],
   )
+}
+
+/**
+ * 公開:控件宣告「撐滿這個 Field 剩下的高度」(2026-12-20,0.1.0-beta.168 BL-775;Textarea `height="fill"` 走同一份)。
+ * 產品自己做的控件(例:名單匯入的標籤框、接第三方編輯器)放進 `<Field>`、要跟著所在的 flex 直欄長高時呼叫它:
+ * Field 的根在直欄裡長高、控件那一層改成直欄讓控件撐滿(控件自己的根要 `grow` / `h-full` 接住高度);
+ * Field 的根同時帶撐滿欄位的記號(`data-field-fill`),它是容器主體最後一個東西時,框(含框下的說明 / 錯誤 / 字數)到主體底給 loose 16、不給收尾的 48
+ * (`../../tokens/layoutSpace/layoutSpace.spec.md` 總原則 ④「不收尾」);頂部不變。`active` = false 或卸載時收回;不在 Field 裡什麼都不做。
+ * 接法與範例:`./field.spec.md`「產品自己寫的控件怎麼撐滿剩下的高度」。只公開這一個動作,登記函式本身照舊不外露(同 `useFieldState`,先例 BL-049)。
+ */
+export function useFieldFillHeight(active: boolean = true): void {
+  const registerControlHeight = React.useContext(FieldContext)?.registerControlHeight
+  React.useLayoutEffect(() => {
+    if (!registerControlHeight || !active) return undefined
+    registerControlHeight('fill')
+    return () => registerControlHeight(null)
+  }, [registerControlHeight, active])
+}
+
+/**
+ * DS 控件在 `<Field>` 裡用哪個 id、名字接到哪裡(2026-12-22,0.1.0-beta.168 稽核;規則 field.spec.md「一個 Field 放一組控件」)。
+ * 一個 Field 可以放一組控件(FieldControlGroup 的國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間),但 Field 的 id 只有一個:
+ * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
+ * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
+ * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
+ * - 放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層,裡面的控件不是這個 Field 的控件(FieldInnerLayerProvider):表格裡不拿它的 id;
+ *   原生輸入框與按鈕不接欄位標籤,念自己的字(提示字、自己的 `<label>`);沒有字可念的觸發欄位照舊接。
+ *
+ * `labelledBy` 給不是原生表單元素的觸發欄位(`role="combobox"` 的 div 等);`inputLabelledBy` 給原生輸入框與按鈕(拿到 Field 的 id 時由
+ * `<label for>` 命名,不用再接)。`claims` = false:這個模式畫面上沒有掛 id 的元素(例:Select 的純顯示),不佔 Field 的 id。
+ * 都在 layout effect 內定案(繪製前):同一格第二個以後的控件多重繪一次,後來才出現在最前面的、有自己原生標籤的再多一次;只有一個控件的 Field 不多重繪。
+ */
+export function useFieldControlIdentity(
+  own: { id?: string; ariaLabel?: string; ariaLabelledBy?: string },
+  claims: boolean = true,
+): { id: string | undefined; labelledBy: string | undefined; inputLabelledBy: string | undefined } {
+  const ctx = React.useContext(FieldContext)
+  const layer = useFieldInnerLayer()
+  const fallbackId = React.useId()
+  const [taken, setTaken] = React.useState(false)
+  const field = layer?.table ? null : ctx
+  const claim = own.id == null && claims ? field?.claimControlId : undefined
+  React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
+  // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪
+  const settle = claim && taken ? field?.settleControlId : undefined
+  React.useLayoutEffect(() => settle?.())
+  const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
+  const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
+  // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
+  const [ownLabel, setOwnLabel] = React.useState(false)
+  const fieldLabelId = field && !layer && id !== field.id && labelledBy === field.labelId ? labelledBy : undefined
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
+  React.useLayoutEffect(() => {
+    if (!id || !fieldLabelId) return
+    const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
+    setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
+  })
+  return { id, labelledBy, inputLabelledBy: layer || (field && (id === field.id || (fieldLabelId && ownLabel))) ? own.ariaLabelledBy : labelledBy }
+}
+
+/** 登記給 Field 的一段說明:`own` = 使用端自己給的 id;`el` 用來照畫面先後排。 */
+export interface NestedFieldDescription { key: string; own: string | undefined; el: HTMLElement }
+
+/** 直接放在 Field 底下的說明由 Field 給 id(畫的時候就看得到,伺服器先畫的那一版就接好),不用登記。 */
+export const FieldDirectDescriptionContext = React.createContext<string | undefined>(undefined)
+
+/**
+ * `<FieldDescription>` 用哪個 id(規則 field.spec.md「驗證與 aria 屬性」:有放說明,控件就接到它 —— 直接放、包在自己的小元件或 `div` 裡都一樣)。
+ * Field 只看得到直接子元素;看不到的掛上時自己登記,layout effect 內定案(繪製前),拿掉時收回。直接放的不登記,不多重繪。
+ */
+export function useFieldDescriptionIdentity(own: string | undefined) {
+  const ctx = React.useContext(FieldContext)
+  const directId = React.useContext(FieldDirectDescriptionContext)
+  const key = React.useId()
+  const ref = React.useRef<HTMLParagraphElement>(null)
+  const register = directId == null ? ctx?.registerDescription : undefined
+  React.useLayoutEffect(() => (ref.current ? register?.({ key, own, el: ref.current }) : undefined), [register, key, own])
+  return { id: own ?? directId ?? ctx?.nestedDescriptionIds?.get(key) ?? ctx?.defaultDescriptionId, ref }
 }

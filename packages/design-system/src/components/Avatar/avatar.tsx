@@ -1,4 +1,3 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 import * as React from 'react'
 import { User } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -10,6 +9,8 @@ import { Badge } from '@/design-system/components/Badge/badge'
 import { useResolvedFieldDisabled, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /**
  * Avatar — 頭像元件
@@ -62,19 +63,12 @@ function getInitial(text: string): string {
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel` → I18nProvider `avatar.badgeAriaLabel`、
 // 名字走 `alt` → I18nProvider `avatar.hoverTriggerLabel`。
 // 2026-10-20 前是英文 `N unread` / `View profile`(獨立驗證 OV-10 同族:DS 預設文案語言)。
-const defaultBadgeLabel = (count: number) => `${count} 則未讀`
+const defaultBadgeLabel = (count: number) => `${formatCount(count)} 則未讀`
 /** 帶 hoverCard 但沒給 alt 時,可聚焦頭像的讀屏名稱 */
 const DEFAULT_HOVER_TRIGGER_LABEL = '查看個人資訊'
 
-// Semantic presence tokens — 見 color/semantic.css
-// Module-level constant(2026-04-22 D3 perf audit):從 render body 移到 module scope,
-// 避免每次 Avatar render 都 re-declare 此 4-entry object(Low impact 但渲染大量 avatars 時累積可觀)
-const STATUS_DOT_COLOR: Record<string, string> = {
-  online: 'var(--status-online)',
-  away: 'var(--status-away)',
-  busy: 'var(--status-busy)',
-  offline: 'var(--status-offline)',
-}
+// 狀態點的五種形狀與顏色(presence token)住在 `./avatar-presence.tsx`(`@internal`,ProfileCard 狀態列共用同一份;
+// avatar.spec.md「Status 形狀(五態)」,BL-425)。2026-12-19 前這裡是一張四色表、點只是一個實心圓。
 
 // ── useDocumentTheme(2026-04-23;M3 Portal 逃脫防線,scope verified 2026-04-25)──
 // 讀 `<html data-theme>` 並 observe mutation。用於 Avatar hoverCard ProfileCard:
@@ -108,7 +102,7 @@ function useDocumentTheme(): string | null {
 // **挖空,不是外圈**:後面那顆被前面那顆蓋住的地方,連同外面一圈縫,整片從畫面上拿掉。
 // 縫裡露出的是**真正在後面的東西**(畫布 / 唯讀欄位 / 滑過的表格列 / 深色欄位),所以:
 //   - 半透明的底色(neutral `--muted`、深色主題的彩色淡底、+N)不會再疊在別人身上透出下面那顆;
-//   - 不必猜「後面是什麼顏色」—— 舊做法 `ring-2 ring-[var(--surface)]` 寫死 `--surface`,
+//   - 不必猜「後面是什麼顏色」—— 舊做法 `ring-2 「ring-[var(--surface)]」` 寫死 `--surface`,
 //     深色主題它自己是半透明(變成一道亮月牙),唯讀欄位 / 滑過列上又變成一圈白邊。
 // 一手出處:GitHub Primer AvatarStack(@primer/react 38.40.0,`AvatarStack.module.css` L168-L194:
 //   第 2 顆起 `mask-composite: exclude` + 圓形 `radial-gradient` 遮罩,挖掉「前一顆的圓 + `--avatar-border-width`」)
@@ -168,7 +162,7 @@ export const AVATAR_OWN_CUTOUT_CLASS =
   '[mask-image:var(--avatar-own-cutout)] [mask-composite:var(--avatar-own-composite)] [--avatar-dismiss-on:0] group-hover/avatar:[--avatar-dismiss-on:1] group-has-[:focus-visible]/avatar:[--avatar-dismiss-on:1]'
 /** @internal 堆疊 + 自己的挖空(結構選擇器同 `AVATAR_STACK_CUTOUT_CLASS`)。 */
 export const AVATAR_STACK_OWN_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
+  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
 
 /** 圓外保留(圓內透明);±0.25px 過渡 = 邊緣反鋸齒,不改變縫寬。 */
 const keepOutsideCircle = (cx: string, cy: string, r: string) =>
@@ -180,19 +174,20 @@ const holeCircle = (cx: string, cy: string, r: string) =>
 /**
  * @internal
  * 算出自己的挖空遮罩。所有座標相對於「圓」那一層(與最外層同大),用 `100%` 表示右 / 下緣,fill 模式也成立。
- *   - 狀態圓點:貼右下角,直徑 dotSize,縫 dotGap。
+ *   - 狀態圓點:洞的中心 = 點的中心,離右 / 下緣各 insetPx + 直徑 / 2(insetPx 只從 avatar-presence.tsx `presenceDotInsetOnAvatar` 來:
+ *     圓形頭像落在圓周 45°、方形貼右下直角;avatar.spec.md「Status dot 尺寸與比例」),直徑 sizePx,縫 gapPx。
  *   - 移除 ×:`AVATAR_DISMISS_OVERLAY_PX`(右上,凸出 4px),縫 = 通用縫;半徑乘 `--avatar-dismiss-on`。
  *   - 計數徽章:`-top-1 -right-1`(各凸出 4px)的膠囊,寬高由 ResizeObserver 量(字數不同寬度不同),縫 = 通用縫。
  * 回 `null` = 沒有任何東西疊在上面,不掛遮罩(照舊)。
  */
 export function avatarOverlayCutout({ dot, dismiss, badge }: {
-  dot?: { sizePx: number; gapPx: number }
+  dot?: { sizePx: number; gapPx: number; insetPx: number }
   dismiss?: boolean
   badge?: { widthPx: number; heightPx: number } | null
 }): { image: string; composite: string } | null {
   const keeps: string[] = []
   if (dot) {
-    const c = `calc(100% - ${dot.sizePx / 2}px)`
+    const c = `calc(100% - ${dot.insetPx + dot.sizePx / 2}px)`
     keeps.push(keepOutsideCircle(c, c, `${dot.sizePx / 2 + dot.gapPx}px`))
   }
   if (dismiss) {
@@ -233,9 +228,12 @@ export function avatarStackCutoutImage(sizePx: number): string {
  * 被挖那一層(圓)的 className + style。className 是字面值(Tailwind 要能掃到),
  * 幾何只從上方兩個常數來(經 CSS 變數 `--avatar-stack-cutout` 傳入),不在 class 字串裡重寫數字。
  * `-webkit-mask-image` 由 Tailwind v4 的 Lightning CSS 自動補(建置產物實測兩個屬性都在)。
+ * 前面那一項裡要是**頭像**才挖,不能是另一顆 +N:+N 一定是堆疊的最後一項(上方結構契約),所以既有堆疊都不受影響;
+ * 不加這一條的話,好幾顆單獨的 +N 各放在相鄰的格子裡(例:表格一列),第二顆起會被當成接在前一顆後面而挖掉一塊
+ * (overflow-indicator.spec.md「單獨出現的 circle `+N` 不挖」)。
  */
 export const AVATAR_STACK_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
+  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
 /** @internal 被挖那一層的 style(`--avatar-stack-cutout`),搭配 `AVATAR_STACK_CUTOUT_CLASS`。 */
 export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
   return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx) }
@@ -244,7 +242,6 @@ export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
 /**
  * @internal
  * 堆疊列(每一項的父層)。`isolate` = 疊放順序只在這一列裡比,不跟頁面上其他層(黏住的表頭等)比;
- * 對齊 Primer `.AvatarStack { isolation: isolate }`(`AvatarStack.module.css` L12)。
  */
 export const AVATAR_STACK_CLASS = 'isolate'
 /**
@@ -282,17 +279,17 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: LucideIcon
   /** Icon / text fallback 的背景色，預設 neutral */
   color?: ColorKey
-  /** 深底模式（step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark,其餘白字），預設 false */
+  /** 深底模式（色相 = step-6 背景 + on-emphasis 配對前景；白字對比低於綠色的 hue（目前 yellow/amber/lime）用深字 --on-emphasis-dark，其餘色相白字；neutral = --color-neutral-9 背景 + --inverse-fg 文字），預設 false */
   solid?: boolean
   /**
-   * 在線狀態指示器(presence),顯示在 avatar **右下角**。
-   * 世界級對照:Slack / Teams / Discord — `online` 是最廣泛被理解的術語。
+   * 在線狀態指示器(presence),顯示在 avatar **右下角**。五種狀態各一個形狀、顏色不變(avatar.spec.md「Status 形狀(五態)」):
+   * `online` 綠底白勾 / `busy` 實心 / `do-not-disturb` 忙碌的顏色加一條白橫槓 / `away` 黃底深色時鐘 / `offline` 灰色空心圈加叉。
    * 位置語義:右下 = "此人的 presence"(使用者聚焦於「這個人是誰 + 現在 在不在」)。
+   * 點本身不念(`aria-hidden`):狀態文字由 `alt` 帶(avatar.spec.md「A11y 預設」)。
    */
-  status?: 'online' | 'away' | 'busy' | 'offline'
+  status?: PresenceStatus
   /**
    * 未讀 / 通知計數 badge,顯示在 avatar **右上角**。
-   * 世界級對照:chat app(iMessage / Slack thread / LINE / WhatsApp)一律右上角。
    * 位置語義:右上 = "關於此對話的新事件數量"(使用者聚焦於「有多少未處理」);
    * 與右下的 presence 共存不衝突(不同角、不同語義)。
    * `> 99` 自動顯示 "99+"(交給內部 Badge 的 `max` 行為)。
@@ -336,8 +333,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // 2026-07-05 D4:imgError 隨 src 變更 reset — 原 state 首次 onError 後永久 true,consumer 之後
     // 換有效新 src(重傳頭像 / signed URL 刷新)時 showImage 永遠 false,<img> 不再掛載 → 新圖
     // 永不嘗試載入、終身卡 initials fallback。React 官方 adjust-state-on-prop-change 寫法
-    //(render-time derived reset,較 useEffect 少一輪 render);對齊 Radix useImageLoadingStatus /
-    // MUI useLoaded 皆隨 src reset 的 canonical。
+    //(render-time derived reset,較 useEffect 少一輪 render);換 src 就重設。
     const [prevSrc, setPrevSrc] = React.useState(src)
     if (prevSrc !== src) {
       setPrevSrc(src)
@@ -380,10 +376,26 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const FallbackIcon = Icon ?? User
 
-    // Status dot 尺寸:avatar 的 28%(Slack / Teams / Discord 世界級平均),
-    // clamp [8, 16] — floor 8 保小 avatar 仍可辨識但不喧賓奪主(10 floor 會讓 24px
-    // avatar 的 dot 占 42% 太大);ceiling 16 防大 avatar dot 過度放大
-    const dotSize = isFill ? 10 : Math.max(8, Math.min(16, Math.round(numSize * 0.28)))
+    // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
+    // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
+    // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
+    const circleRef = React.useRef<HTMLDivElement>(null)
+    const measureFill = isFill && !!status
+    const [fillPx, setFillPx] = React.useState<number | null>(null)
+    React.useLayoutEffect(() => {
+      const el = circleRef.current
+      if (!measureFill || !el) { setFillPx(null); return }
+      const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
+      read()
+      const obs = new ResizeObserver(read)
+      obs.observe(el)
+      return () => obs.disconnect()
+    }, [measureFill])
+    const dotAvatarPx = isFill ? (fillPx ?? numSize) : numSize
+    const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
+    // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
+    // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
+    const dotInset = presenceDotInsetOnAvatar(dotAvatarPx, dotSize, shape)
     // 圓點與頭像之間的縫 = DS 通用縫;dotSize ≥ 12 時多 1px 保持視覺比例(avatar.spec.md「Status dot 尺寸與比例」)。
     // 縫是**挖空**露出真正的底,不是畫一圈(上方「疊在頭像上的東西」段)。
     const dotGap = dotSize >= 12 ? STACK_GAP_PX + 1 : STACK_GAP_PX
@@ -404,13 +416,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       return () => obs.disconnect()
     }, [showBadge, badgeCount])
     const ownCutout = avatarOverlayCutout({
-      dot: status ? { sizePx: dotSize, gapPx: dotGap } : undefined,
+      dot: status ? { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset } : undefined,
       dismiss: dismissCutout,
       badge: showBadge ? badgeBox : null,
     })
 
     const avatarEl = (
       <div
+        ref={circleRef}
         className={cn(
           'inline-flex items-center justify-center shrink-0 overflow-hidden select-none',
           isFill && 'w-full h-full',
@@ -455,7 +468,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
         {showText && (
           <span
             className="font-medium leading-none"
-            style={{ fontSize: isFill ? '50cqi' : fontSizePx }}
+            style={{ fontSize: isFill ? '50cqi' : fontSizePx }} // @token-registry-ok: 縮寫字 = 直徑 × 0.5、撐滿時 50cqi(avatar.spec.md「Text fallback 字體」),隨任意尺寸算,沒有固定字級可用
             aria-hidden
           >
             {getInitial(alt!)}
@@ -470,15 +483,14 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // tabIndex,non-focusable `<div>` 會讓 keyboard-only user 無法 reach popover(WCAG 2.1.1)。
     // 解:`tabIndex=0` + `role="img"` + `aria-label` + focus ring(focus 時 Radix 自動開卡)。
     // **不掛 `role="button"` / `aria-haspopup`**(2026-07-06 拆除):原本宣告了卻沒有
-    // Enter/Space 行為、沒有 aria-expanded = 對 AT 的空承諾;對齊 Radix hover-card 官方
-    // (刻意零 popup ARIA,hover card 定位 sighted-user 輔助)+ GitHub hovercard(trigger
-    // 純連結無 popup ARIA)。若無 hoverCard 則維持純展示 `<div>`。
+    // Enter/Space 行為、沒有 aria-expanded = 對 AT 的空承諾;hover card 只輔助
+    // 看得到畫面的人,觸發點刻意不帶 popup ARIA。若無 hoverCard 則維持純展示 `<div>`。
     // **`role="img"`(2026-07-07 CI axe 補修)**:aria-label 在無 role 的 generic `<div>` 上
     // 是 ARIA 禁用組合(axe aria-prohibited-attr,serious;2026-07-06 拆 role="button" 後裸露)。
     // Avatar 語義本質 = 身份圖像 → `role="img"` 讓 aria-label 合法、子孫自動 presentational、
-    // 且不對 AT 承諾任何互動行為 — 與「拆假承諾」拍板意圖一致(emoji span / MUI Avatar img alt 同款語義)。
+    // 且不對 AT 承諾任何互動行為 — 與「拆假承諾」拍板意圖一致。
     // a11y:role="img" 讓子孫 presentational → 內層 Badge 的 count 語義被壓平,SR 讀不到。
-    // 解:badgeCount 併入外層 aria-label(對齊 Slack「單一 accessible name 含未讀數」做法)。
+    // 解:badgeCount 併入外層 aria-label。
     const focusableProps = hoverCard
       ? {
           tabIndex: 0,
@@ -505,32 +517,27 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // (containerType: inline-size),不貢獻寬度 —— 最外層若沒有自己的寬高,整顆量起來 0×0(2026-11-27,workspace H 組 H14;
     // avatar.spec.md「兩種模式」'fill' 那列 = 填滿父容器)。
     const boxClass = isFill ? 'size-full' : 'w-fit'
+    // 靠行頂(align-top,avatar.spec.md「放進一行字裡」,BL-609):外框是沒有字的行內盒,照預設基線放時盒底坐在字的基線上、
+    // 那一行底下多出字母下伸那一截(表格格子實量 3.59–5px)。父層是 flex / grid(列的前綴、ItemPrefix)時不起作用。
+    // 外框寫著自己的直徑 `--avatar-size`(avatar.spec.md「放進一行字裡」第二段,BL-642):比一行字高的頭像放進一行字裡時,
+    // 由那一行的主人用它算上下各收多少(description-list.tsx VALUE_AVATAR_LINE);size 是任意數字,主人不列直徑。fill 的直徑由父容器決定,不寫。
+    const rootStyle = isFill ? style : { ['--avatar-size' as string]: `${numSize}px`, ...style }
     const stackAttr = isStackItem ? { 'data-avatar-stack': '' } : {}
     const baseEl = !hasOverlay
-      ? <div ref={ref} className={cn('inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>{avatarEl}</div>
+      ? <div ref={ref} className={cn('inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>{avatarEl}</div>
       : (
-        <div ref={ref} className={cn('relative inline-flex shrink-0', boxClass, focusableClass, className)} style={style} {...stackAttr} {...focusableProps} {...props}>
+        <div ref={ref} className={cn('relative inline-flex shrink-0 align-top', boxClass, focusableClass, className)} style={rootStyle} {...stackAttr} {...focusableProps} {...props}>
           {avatarEl}
-          {/* Status dot:bottom-right(presence — 世界級對照 Slack / Teams / Discord),
-              落在 circle avatar 圓周 45° 位置 / square avatar 右下直角;
-              與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈。
-              a11y:`aria-hidden` — presence 資訊整合到 parent avatar 的 aria-label
-              (world-class Slack 做法),避免多 `role="status"` 造成 screen reader 洪水 */}
+          {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
+              只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
+              五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
+              與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
+              a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「A11y 預設」),
+              避免多 `role="status"` 造成 screen reader 洪水 */}
           {status && (
-            <span
-              className="absolute block rounded-full"
-              style={{
-                width: dotSize,
-                height: dotSize,
-                bottom: 0,
-                right: 0,
-                backgroundColor: STATUS_DOT_COLOR[status],
-              }}
-              aria-hidden
-            />
+            <PresenceDotShape status={status} sizePx={dotSize} className="absolute" style={{ right: dotInset, bottom: dotInset }} />
           )}
-          {/* Count badge:top-right(chat 未讀 / 通知計數 — 世界級對照 iMessage /
-              Slack thread / LINE / WhatsApp)。消費 DS Badge(critical variant);
+          {/* Count badge:top-right(chat 未讀 / 通知計數)。消費 DS Badge(critical variant);
               與頭像之間的縫同樣從圓上挖出來(外層 span 供 ResizeObserver 量膠囊的寬高) */}
           {showBadge && (
             <span ref={badgeRef} className="absolute -top-1 -right-1 inline-flex">
@@ -549,7 +556,6 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
     // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
-    // 對齊 AG Grid `deferRender` for slow React cell components / MUI X DataGrid scroll-defer。
     if (!hoverCard || isTableScrolling) return baseEl
 
     return (

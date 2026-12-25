@@ -6,7 +6,6 @@
       "governance/memory/feedback_audit_discipline_full_sweep_deterministic_preflight.md",
       "packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md"
     ],
-    "updated": "2026-07-16",
     "version": "1.0",
     "_principle": "禁 heuristic match;每原則必 explicit dim list。新原則加入必同 commit 加 entry,違 = hook BLOCK"
   },
@@ -88,7 +87,7 @@
     "M14": {
       "name": "對話結論 AUTO integrate 5-layer",
       "dims": [],
-      "note": "governance pipeline;由 ensure-canonical / codify-principle skill cover"
+      "note": "governance pipeline;由 ensure-canonical skill cover"
     },
     "M15": {
       "name": "Product UI flow visual-audit coverable",
@@ -177,12 +176,12 @@
     "M31": {
       "name": "Codex collab 5-step canonical",
       "dims": [],
-      "note": "codex-collab skill + hook;runtime"
+      "note": "deep-audit-cross-codex 技能「M31 五步」 + hook;runtime"
     },
     "M32": {
       "name": "Audit script pixel-quantified",
       "dims": [],
-      "note": "write-time 由 post_edit_contract_dispatcher.sh 的 lib/_pixel_quantified_audit.sh 擋(2026-11-21 起;原 check_pixel_quantified_audit.sh 只提醒);對 audit scripts 自身,不對 component"
+      "note": "write-time 由 post_edit_contract_dispatcher.sh 的 lib/_pixel_quantified_audit.sh 擋;對 audit scripts 自身,不對 component"
     },
     "M36": {
       "name": "Provenance 不得升格 + 禁自鎖",
@@ -243,7 +242,7 @@
     },
     "isStructural": {
       "dims": [],
-      "note": "考慮加 dim 50 structural-element scan"
+      "note": "考慮加一維(編號待定)structural-element scan"
     },
     "isInputLike": {
       "dims": [
@@ -301,10 +300,6 @@
       ],
       "note": "1 hook 3 invariant"
     },
-    "codex_collab_5step": {
-      "dims": [],
-      "note": "governance/runtime only,not visible audit"
-    },
     "datatable_invariants": {
       "dims": [
         61
@@ -317,7 +312,7 @@
         34,
         37
       ],
-      "note": "write-time 由 post_edit_contract_dispatcher.sh 的 lib/_field_controls_contracts.sh 擋(2026-11-21 起;原 check_field_controls_contracts.sh 只提醒)"
+      "note": "write-time 由 post_edit_contract_dispatcher.sh 的 lib/_field_controls_contracts.sh 擋"
     },
     "field_family_invariants": {
       "dims": [
@@ -357,14 +352,14 @@
       "dims": [
         37
       ],
-      "note": "Dim 37 Field state machine SSOT 涵蓋 PeoplePicker trigger render / placeholder / overflow 等 SSOT-bearing API 屬 Field family scope;write-time 由 post_edit_contract_dispatcher.sh 的 lib/_peoplepicker_ssot_drift.sh 擋這次新增的行(2026-11-21 起;原 check_peoplepicker_ssot_drift.sh 只提醒),本 dim batch verify 既有 consumer"
+      "note": "Dim 37 Field state machine SSOT 涵蓋 PeoplePicker trigger render / placeholder / overflow 等 SSOT-bearing API 屬 Field family scope;write-time 由 post_edit_contract_dispatcher.sh 的 lib/_peoplepicker_ssot_drift.sh 擋這次新增的行,本 dim batch verify 既有 consumer"
     },
     "select_all_canonical": {
       "dims": [
         17,
         32
       ],
-      "note": "Dim 17 SSOT propagation + Dim 32 filter SSOT consumption canonical 涵蓋 — `multi-select-ordering` primitive 屬 SSOT consumer propagation(per Ant Transfer + Table rowSelection grep 證據,Layer A + Codex M31 Round 4 共識,2026-05-16)。write-time 由 post_edit_contract_dispatcher.sh 的 lib/_select_all_canonical.sh 擋這次新增的行(2026-11-21 起;原 check_select_all_canonical.sh 只提醒;既有命中列成 context),Dim 17/32 batch verify 既有 Select All consumer 是否 import primitive 而非自刻 `options.map(v).onValueChange` reset"
+      "note": "Dim 17 SSOT propagation + Dim 32 filter SSOT consumption canonical 涵蓋 — `multi-select-ordering` primitive 屬 SSOT consumer propagation(per Ant Transfer + Table rowSelection grep 證據,Layer A + Codex M31 Round 4 共識,2026-05-16)。write-time 由 post_edit_contract_dispatcher.sh 的 lib/_select_all_canonical.sh 擋這次新增的行(既有命中列成 context),Dim 17/32 batch verify 既有 Select All consumer 是否 import primitive 而非自刻 `options.map(v).onValueChange` reset"
     },
     "pixel_quantified_audit": {
       "dims": [],
@@ -394,11 +389,11 @@
     },
     "wrapper_primitive_schema_drift": {
       "dims": [],
-      "note": "考慮加 dim 52 wrapper-extends scan"
+      "note": "考慮加一維(編號待定)wrapper-extends scan"
     },
     "audit_post_report_validator": {
       "dims": [],
-      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 全 dim coverage(數字以 SKILL.md 表為準) / audit-prompts.md coverage / @benchmark-unverified-blanket debt drift),emit prune-chain-trigger signal。不屬 component scope"
+      "note": "2026-05-17 ship;governance-only — validates `/design-system-audit` final report quality(NO-SAMPLE / 全 dim coverage(數字以 SKILL.md 表為準) / audit-prompts.md coverage),emit prune-chain-trigger signal。不屬 component scope"
     },
     "tab_lg_chrome_header_equal": {
       "dims": [
@@ -452,10 +447,6 @@
     "bash_command_shape": {
       "dims": [],
       "note": "2026-11-26 entry add per audit-preflight gap(F3 讓副本寫檔照常跑 hook 後才浮出:PostToolUse post_edit_dispatcher 改任何 spec.md 都被擋):PreToolUse Bash 的 deny 語意比對 + emulate sh 提示;runtime 指令紀律,governance-only,不是元件 audit 面"
-    },
-    "codex_brief_invariants": {
-      "dims": [],
-      "note": "2026-07-03 entry add per audit-preflight gap:codex-collab runtime 紀律(brief 三 invariant);governance-only,solo mode 不涉"
     },
     "consumer_app_invariants": {
       "dims": [
@@ -512,7 +503,15 @@
     },
     "review_page_publish": {
       "dims": [],
-      "note": "2026-12-07 ship(governance-only,非元件):PreToolUse claude-artifacts publish_version / publish_files / edit_version —— 給 user 的檢視頁只准由 scripts/gates/static/user-review-page.mjs 產生,項目 ⊆ 機器算出的給看集合(propose-options SKILL「給 user 的決策頁」;user 2026-12-07「確認有按照工作規範確保不需要我看的就不要給我看？」)"
+      "note": "2026-12-07 ship(governance-only,非元件):PreToolUse claude-artifacts publish_version / publish_files / edit_version、內建的 Artifact 與傳檔工具(2026-12-22,BL-725)—— 給 user 的檢視頁只准由 scripts/gates/static/user-review-page.mjs 產生,項目 ⊆ 機器算出的給看集合(propose-options SKILL「給 user 的決策頁」;user 2026-12-07「確認有按照工作規範確保不需要我看的就不要給我看？」)"
+    },
+    "user_question": {
+      "dims": [],
+      "note": "2026-12-21 ship(governance-only,非元件):PreToolUse 問使用者的事件 —— 只有產品 / UI / UX 真取捨才准問,工程判斷自己做(AGENTS.md mindset 5「不得用問 user 代替工程判斷」);判定住 packages/design-system/ds-canonical/hooks/lib/ask-route.mjs"
+    },
+    "session_message_route": {
+      "dims": [],
+      "note": "2026-12-19 ship(governance-only,非元件,BL-718):PreToolUse mcp__claude-code-remote__send_message —— 本機桌面 session(CLAUDE_CODE_ENTRYPOINT=claude-desktop、不是 CLAUDE_CODE_REMOTE 雲端)擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節)"
     },
     "propose_discipline": {
       "dims": [],

@@ -5,7 +5,7 @@
 //   1. 判定表(閘自己的 --selftest):乾淨的區塊必綠、開盲盒 / 操作不同 / 兩列各異必紅、停用列與常駐同一顆不紅 —— 答錯一格就紅;
 //   2. 缺建置不得讀成通過:指向不存在的建置,閘必須印 MISSING-BUILD 並以非 0 結束(不准掃 0 則 story 就綠)。
 // 真建置上的現況(全 story 不抽樣)與對照組(--control:拿掉一列的操作必紅、再標停用必不紅)需要 storybook-static,
-// 由 `npm run test:hover-reveal-uniform-actions` 在 CI「Verify browser(overlay list rows control group)」job 跑。
+// 由 `npm run test:hover-reveal-uniform-actions` 在 CI「Verify browser(overlay list rows)」job 跑。
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'

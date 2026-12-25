@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」 sha:bd5f67a262e9
-// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」 sha:6f89cfc998c1
-// @implements-reviewed 2026-12-12: focus-canonical.md「框怎麼畫」第三個差異那列補「DropdownMenu 觸發鈕也掛」(BL-444)與 PR 閘量的範圍「DropdownMenu 觸發鈕的兩條收起路徑」;本檔靜態掃三種框的幾何,這次只加誰掛守衛、沒動線寬 / 顏色 / 往外往裡,判定不用改
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#框怎麼畫 「| 線 | `outline: 2px solid var(--ring)`;填色元素上 `outline: 1px solid var(--on-emphasis)` |」
+// @implements packages/design-system/ds-canonical/references/focus-canonical.md#問題二 「**≥ 4px → 往外**(`outline-offset: var(--stack-gap)` = 2px)/ **< 4px → 往裡**(`outline-offset: -2px`)。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 焦點框「只有三種幾何」不變條件(靜態掃描)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -42,15 +41,15 @@
 //   ——「閘存在」不等於「閘看得到」。納入前先用同一份 RULES 對 213 支 stories 全掃,只紅 1 筆(就是那則),
 //   修掉後零既有債,因此直接納入而非記成已知缺口。
 //   連帶:去註解必須認 JSX 的 `{/* … */}`(stories 裡有 695 處),否則註解裡提到舊寫法會被誤判成違規。
-//   殘留邊界(刻意):去註解是**逐行**的,跨行 JSX 註解的中段不認得自己在註解裡,若正好寫到舊 class 會假紅。
-//   不做跨行狀態機是因為字串裡的 glob(`'src/**/*.tsx'` 含 `/*`)會誤開區塊而吃掉整個檔案 —— 假紅吵但看得見,
-//   假綠靜默且會鎖死整份檔案,兩害取其輕。
+//   2026-12-22:去註解改走 scripts/lib/source-comments.mjs(認得字串,`'src/**/*.tsx'` 不會誤開區塊),跨行 JSX 註解的中段也認得;
+//   以前逐行剝,跨行註解中段寫到舊 class 會假紅、同一行網址後面的 class 看不到。
 //
 // Run: `node scripts/gates/static/focus-geometry-invariant.mjs`(`--selftest` 跑正反例)
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
 
@@ -69,12 +68,8 @@ const RULES = [
 export function scan(files) {
   const hits = []
   for (const { path, src } of files) {
-    src.split('\n').forEach((line, i) => {
-      // 先吃掉同行開閉的區塊註解(含 JSX 的 `{/* … */}`),再吃行尾 `//`
-      const stripped = line.replace(/\/\*.*?\*\//g, '')
-      const code = stripped.replace(/\/\/.*$/, '')
-      // 整行註解不算;`{\s*/*` 收的是跨行 JSX 註解的開頭(同行就閉合的已被上面吃掉)
-      if (/^\s*(\/\/|\*|\/\*|\{\s*\/\*)/.test(stripped)) return
+    if (!/focus|outline|ring/.test(src)) continue
+    maskComments(src, { path }).split('\n').forEach((code, i) => { // 註解不算
       for (const r of RULES) if (r.re.test(code)) hits.push({ path, line: i + 1, id: r.id, why: r.why, text: code.trim().slice(0, 90) })
       // R3:同一個 class 字串內同時出現兩者
       for (const m of code.matchAll(/['"`]([^'"`]*)['"`]/g)) {
@@ -121,6 +116,10 @@ if (process.argv.includes('--selftest')) {
     { n: 'JSX 註解裡提到不算', src: '{/* 舊寫法是 focus-visible:ring-2 focus-visible:ring-offset-1 */}', bad: false },
     { n: '跨行 JSX 註解的開頭不算', src: '{/* 說明:舊寫法是 focus-visible:ring-offset-1', bad: false },
     { n: 'JSX 註解後面接真 class 仍要紅', src: `{/* 說明 */}<div className="focus-visible:ring-2" />`, bad: true },
+    // 2026-12-22(BL-817 同族):註解記號在字串裡、違規在後面 → 照抓;跨行註解中段 → 不紅(以前逐行剝,這兩種各錯一面)
+    { n: '同一行網址後面的 class', src: `<a href="https://x.co/a" className="focus-visible:ring-2" />`, bad: true },
+    { n: '字串裡有 /*,class 在後面', src: "const accept = 'image/*'\ncn('focus-visible:ring-2')\n/* 說明 */", bad: true },
+    { n: '跨行註解的中段提到不算', src: '{/* 說明:\n    舊寫法是 focus-visible:ring-offset-1 */}', bad: false },
     // 2026-09-24 補洞的另一面:`focus-ring-inset*` 與 `--ring` 的 ring 前面是 `-` 不是 `:`,不得誤傷
     { n: '前綴 + 正確填色內描邊(防誤傷)', src: "cn('[&>button]:focus-visible:focus-ring-inset-emphasis')", bad: false },
     { n: 'group- 前綴 + 正確內描邊(time-columns 真實寫法)', src: "'group-focus-visible/listbox:aria-selected:focus-ring-inset'", bad: false },

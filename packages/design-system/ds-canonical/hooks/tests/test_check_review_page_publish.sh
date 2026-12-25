@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests for check_review_page_publish.sh(PreToolUse:claude-artifacts publish_version / publish_files / edit_version)
+# Tests for check_review_page_publish.sh(PreToolUse:claude-artifacts publish_version / publish_files / edit_version、內建的 Artifact、傳檔、Claude Docs)
 #
 # 兩面對照:機器產生的頁原樣 / 只補 ai-note → 放行;多放一項 / 改骨架 / head 過期 / 手寫的檢視頁(含確認頁、發版前檢視)/
 # ai-note 放圖 / edit_version 改檢視頁 / 參數形狀不認得 / Claude Docs 寫檢視頁 / 樣式不支援深色 / 量到差異的項目頁上沒有前後圖 /
@@ -28,13 +28,14 @@ mkdir -p "$FX" && git -C "$FX" init -q && git -C "$FX" -c user.email=t@t -c user
 HEAD_SHA=$(git -C "$FX" rev-parse HEAD)
 PAGE="$WORK/page.html"
 # 夾具頁照 scripts/gates/static/user-review-page.mjs renderPage 的格式(標記 + data-review-item + ai-note);指紋用 guard 的 digest 模式算(同一支算法)
+# 內文字級 16px:guard 的 fontSizeProblems 擋「body 沒寫字級或小於 16」(SKILL「給 user 的決策頁」第 6 點);夾具照產生器 PAGE_STYLE 寫
 cat > "$PAGE" <<HTML
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="ds-review-page" content="v1;repo=$FX;head=$HEAD_SHA;digest=">
 <title>9.9.9 檢視頁</title>
-<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
+<style>:root{color-scheme:light dark;--fg:#1f2328;--bg:#ffffff}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fg:#e6edf3;--bg:#0d1117}}:root[data-theme=dark]{--fg:#e6edf3;--bg:#0d1117}:root[data-theme=light]{--fg:#1f2328;--bg:#ffffff}body{font:16px/1.7 system-ui,sans-serif;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}</style>
 </head><body>
 <h1>9.9.9 檢視頁</h1>
 <h2>要你決定</h2>
@@ -96,6 +97,7 @@ echo "== 放行"
 publish_content "$ORIG"; expect_pass "產生器原樣的頁"
 NOTED=$(printf '%s' "$ORIG" | sed 's#<!--ai-note:9.9.9/x--><p class="hint">[^<]*</p><!--/ai-note:9.9.9/x-->#<!--ai-note:9.9.9/x--><p>改前高 24、改後 28(量到 28 = 規則 md 28)</p><!--/ai-note:9.9.9/x-->#')
 publish_content "$NOTED"; expect_pass "只補 ai-note 說明"
+publish_content "$(printf '%s' "$ORIG" | sed 's#<p class="hint">[^<]*</p>#<p class="hint">請寫:改之前是什麼樣子</p>#')"; expect_block "說明還留著產生器的提示" "說明還沒填"
 run_hook mcp__claude-artifacts__publish_version "$(jq -n '{title: "行事曆月檢視原型", content: "<!DOCTYPE html><h1>月檢視 / 週檢視</h1>"}')"; expect_pass "不是檢視頁的頁(DS 詞「月檢視」不誤擋)"
 run_hook Bash '{"command":"echo 檢視頁"}'; expect_pass "別的工具"
 run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{title: "161", files: [{as: "index.html", path: $p}]}')"; expect_pass "publish_files 指到產生器的頁"
@@ -114,6 +116,42 @@ run_hook mcp__claude_ai_Claude_Docs__batch "$(jq -n '{container: {kind: "project
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"; expect_block "Claude Docs 寫發版前檢視" "Claude Docs"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "行事曆月檢視的欄寬筆記"}')"; expect_pass "Claude Docs 寫 DS 詞「月檢視」不誤擋"
 run_hook mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"; expect_pass "Claude Docs 一般文件"
+echo "== 決策題的「要你回」區塊(編號含 . 與 / 也要判得出來)"
+DECISION=$(printf '%s' "$ORIG" | sed 's#</dl>#</dl><p data-decision-version="this">9</p>#')
+restamp "$DECISION"; write_manifest "$ALT_DIGEST" "$NO_FIG"
+publish_content "$(cat "$WORK/alt.html")"; expect_block "決策題沒有要你回區塊(編號 9.9.9/x)" "決策題「9.9.9/x」的說明沒有「要你回」"
+publish_content "$(sed 's#<p class="hint">[^<]*</p>#<div class="ask"><p>可以就回「可以」</p></div>#' "$WORK/alt.html")"; expect_pass "決策題有要你回區塊(編號 9.9.9/x)"
+write_manifest "$DIGEST" "$NO_FIG"
+echo "== 傳檔(BL-725)與舊網址"
+printf '%s' "$NOTED" > "$WORK/noted.html"
+printf '<!DOCTYPE html><title>季度營收</title><p>三項成果</p>' > "$WORK/report.html"
+printf '<!DOCTYPE html><h1>表格把手</h1><h2>要你決定</h2><p>甲 / 乙</p>' > "$WORK/decision.html"
+send_file() { run_hook SendUserFile "$(jq -n --arg p "$1" --arg c "${2:-}" '{files: [$p], caption: $c, status: "normal"}')"; }
+send_file "$WORK/decision.html"; expect_block "手刻的決策頁用傳檔送" "不用傳檔送"
+send_file "$WORK/noted.html"; expect_block "產生器出的頁用傳檔送也擋(手機只看得到原始碼)" "以新的 artifact 發布"
+send_file "$WORK/report.html" "請你確認這一頁"; expect_block "內文中性、傳檔說明寫請你確認" "不用傳檔送"
+send_file "$WORK/report.html"; expect_pass "一般的 html 報表照常傳"
+send_file "$WORK/absent.html"; expect_block "讀不到要傳的 html(量不到不當成不是檢視頁)" "讀不到要傳的"
+send_file "$WORK/figure.png" "改前改後"; expect_pass "圖檔不判(照實列在檔頭「不受保護」)"
+run_hook SendUserFile '{"path":"x.html"}'; expect_block "傳檔參數形狀不認得" "review-page-guard.mjs"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{slug: "old", base_version: "v", files: [{as: "index.html", path: $p}]}')"; expect_block "檢視頁帶 slug 蓋掉舊網址" "新的 artifact"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{title: "168", files: [{as: "index.html", path: $p}]}')"; expect_pass "同一頁不帶 slug(新網址)→ 放行(另一面)"
+run_hook mcp__claude-artifacts__publish_version "$(jq -n '{slug: "s", base_version: "v", content: "<!DOCTYPE html><h1>季度營收</h1>"}')"; expect_pass "不是檢視頁的頁照常更新舊網址"
+echo "== 內建的 Artifact(BL-725;參數形狀 = review-page-guard.mjs ARTIFACT_TOOL 的說明)"
+artifact() { run_hook Artifact "$1"; }
+artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, icon: "checklist", url: "https://claude.ai/artifact/old"}')"; expect_block "Artifact 帶 url 蓋掉舊網址" "帶了 url"
+artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, url: "https://claude.ai/artifact/old"}')"; expect_pass "Artifact:一般頁照常更新舊網址"
+artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, description: "要你決定的三件事"}')"; expect_block "Artifact:內文中性、說明寫要你決定" "不是機器產生的檢視頁"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"decision.html": "decision.html"}}')"; expect_block "Artifact:手寫的決策頁當第二頁一起發(files + root)" "不是機器產生的檢視頁"
+artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, files: {"img/a.png": "/x/a.png", "old.html": null, "lib.js": {artifact: "https://claude.ai/artifact/z", path: "lib.js"}}}')"; expect_pass "Artifact:一般頁帶圖、拿掉舊檔、從別的 artifact 複製"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"b.html": {from: "report.html", contentType: "text/html"}}}')"; expect_pass "Artifact:附檔寫成 {from, contentType}、內容是一般頁"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/report.html" '{file_path: $p, root: $r, files: {"b.html": {from: "decision.html", contentType: "text/html"}}}')"; expect_block "Artifact:附檔寫成 {from}、內容是手寫的決策頁" "不是機器產生的檢視頁"
+artifact "$(jq -n --arg p "$WORK/report.html" '{file_path: $p, files: {"b.html": 3}}')"; expect_block "Artifact:files 形狀不認得" "review-page-guard.mjs"
+artifact "$(jq -n --arg p "$WORK/absent.html" '{file_path: $p}')"; expect_block "Artifact:讀不到要發的頁(量不到不當成不是檢視頁)" "讀不到"
+artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, edits: [{old_text: "a", new_text: "b"}]}')"; expect_block "Artifact:用 edits 局部改檢視頁" "局部改"
+artifact "$(jq -n '{action: "read", url: "https://claude.ai/artifact/old", prompt: "決策頁寫了什麼"}')"; expect_pass "Artifact:讀取不是發布"
+artifact "$(jq -n '{action: "upload_asset", url: "https://claude.ai/artifact/old", file_path: "/x/改前改後.png"}')"; expect_pass "Artifact:傳素材不判(照實列在檔頭「不受保護」)"
+artifact "$(jq -n --arg p "$WORK/decision.html" '{action: "publish_later", file_path: $p}')"; expect_block "Artifact:不認得的動作帶著手寫的決策頁" "不是機器產生的檢視頁"
 echo "== 圖與深色"
 FIG_JSON='{"9.9.9/x": {"measured": ["x.png"], "shown": ["x.png"], "none": null}}'
 B64="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -126,6 +164,15 @@ restamp "$NO_LINE"; write_manifest "$ALT_DIGEST" "$FIG_JSON"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "量到差異、頁上沒有前後圖(指名 id)" "「9.9.9/x」同機量測有 1 張場景超過門檻"
 restamp "$NO_LINE"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "沒圖也沒寫「沒有圖:」理由" "沒寫機器理由"
+# 圖是頁面旁的獨立檔:內建 Artifact 要從 files 一起發(相對 root),少帶 = 頁上的圖會破
+printf '%s' "$B64" | base64 -d > "$WORK/side.png"
+SIDE="img/$(shasum -a 256 "$WORK/side.png" | cut -d' ' -f1).png"
+SIDE_FIGURE=$(printf '%s' "$FIGURE" | sed "s#data:image/png;base64,$B64#$SIDE#g")
+mkdir -p "$WORK/img" && cp "$WORK/side.png" "$WORK/$SIDE"
+restamp "${NO_LINE/<div class=\"note\">/$SIDE_FIGURE
+<div class=\"note\">}"; write_manifest "$ALT_DIGEST" "$FIG_JSON"
+artifact "$(jq -n --arg r "$WORK" --arg p "$WORK/alt.html" --arg s "$SIDE" '{file_path: $p, root: $r, files: {($s): $s}}')"; expect_pass "Artifact:頁面旁的圖從 files 一起發"
+artifact "$(jq -n --arg p "$WORK/alt.html" '{file_path: $p}')"; expect_block "Artifact:頁面旁的圖沒有一起發" "$SIDE"
 LIGHT_ONLY=$(printf '%s' "$ORIG" | sed 's#<style>.*</style>#<style>body{color:\#1f2328}section{border:1px solid \#d0d7de}</style>#')
 restamp "$LIGHT_ONLY"; write_manifest "$ALT_DIGEST" "$NO_FIG"
 publish_content "$(cat "$WORK/alt.html")"; expect_block "樣式寫死淺色(不支援深色)" "不支援深色"
@@ -177,10 +224,99 @@ if [ -n "$P_GROUP" ]; then
   expect_block "入口:publish_files 指到手寫的檢視頁(改前 repo 外路徑整批放行)" "不是機器產生的檢視頁"
   run_entry mcp__claude-artifacts__edit_version "$(jq -n '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: "<section data-review-item=\"9.9.9/z\">"}]}')"
   expect_block "入口:edit_version 改檢視頁" "edit_version"
+  # BL-725:傳檔與舊網址也經入口轉交(改前 SendUserFile 的 files 被當成改到的檔、slug 沒轉交)
+  run_entry SendUserFile "$(jq -n --arg p "$FAKE" '{files: [$p], status: "normal"}')"
+  expect_block "入口:手刻的檢視頁用傳檔送" "不用傳檔送"
+  run_entry SendUserFile "$(jq -n --arg p "$WORK/report.html" '{files: [$p], status: "normal"}')"
+  expect_pass "入口:一般 html 照常傳"
+  if printf '%s' "$STDERR_TEXT" | grep -q 'mismatch\|沒登記\|fail-open\|escapes'; then EXIT=2; else EXIT=0; fi
+  expect_pass "入口:一般 html 是閘判的放行,不是派工對不上"
+  run_entry mcp__claude-artifacts__publish_files "$(jq -n --arg p "$PAGE" '{slug: "old", base_version: "v", files: [{as: "index.html", path: $p}]}')"
+  expect_block "入口:檢視頁帶 slug 蓋掉舊網址" "新的 artifact"
   run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.161 發版前檢視"}')"
   expect_block "入口:Claude Docs 寫發版前檢視" "Claude Docs"
   run_entry mcp__claude_ai_Claude_Docs__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
   expect_pass "入口:Claude Docs 一般文件"
+  # BL-467:Claude Docs 的 connector 名每個環境不同(本機桌面 app = mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__*,2026-12-20 本 session 工具清單)。
+  # 「實際工具名 → 派到 review-page 守門」兩面:(1)照 Claude Code 的 matcher 規則(只有字母數字 _ - , | 空白 = 全名清單;其他字元 = 不錨定的
+  # JavaScript 正規式,code.claude.com/docs/en/hooks「matcher」)判產生的 .claude/settings.json 那一組 —— 現行要派到、改前(寫死全名)派不到;
+  # (2)照設定檔那一組的命令(帶 --group-id)經入口真的跑,寫像檢視頁的字 → 擋、一般文件 → 放行;(3)同一個 server 的 read 不派。
+  REAL_DOCS=mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c
+  claude_code_matches() { # $1 = matcher;$2 = 工具名(Claude Code 文件的三條規則;正規式用 jq 的 test —— 一樣不錨定,本檔的形狀只用 ^ . + $)
+    jq -en --arg m "$1" --arg t "$2" '
+      if ($m == "" or $m == "*") then true
+      elif ($m | test("^[A-Za-z0-9_|, -]+$")) then ([$m | splits("[|,]") | gsub("^ +| +$"; "")] | index($t)) != null
+      else ($t | test($m)) end' >/dev/null
+  }
+  VIEW_JSON="$REPO_ROOT/.claude/settings.json"
+  VIEW_GROUP=$(jq -c '[.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("--group '"$P_GROUP"'( |$)")))][0]' "$VIEW_JSON")
+  VIEW_MATCHER=$(jq -r '.matcher // ""' <<<"$VIEW_GROUP")
+  VIEW_CMD=$(jq -r '.hooks[0].command // ""' <<<"$VIEW_GROUP")
+  OLD_MATCHER='mcp__claude-artifacts__publish_version|mcp__claude-artifacts__publish_files|mcp__claude-artifacts__edit_version|mcp__claude_ai_Claude_Docs__batch|mcp__claude_ai_Claude_Docs__update|mcp__claude_ai_Claude_Docs__create'
+  for TN in "$REAL_DOCS"__update "$REAL_DOCS"__batch "$REAL_DOCS"__create mcp__claude_ai_Claude_Docs__update mcp__claude-artifacts__publish_version; do
+    if claude_code_matches "$VIEW_MATCHER" "$TN"; then EXIT=2; STDERR_TEXT="派到"; else EXIT=0; STDERR_TEXT="設定檔 matcher 派不到:$VIEW_MATCHER"; fi
+    expect_block "設定檔:$TN → 派到檢視頁發布閘那一組" "派到"
+  done
+  for TN in "$REAL_DOCS"__read "$REAL_DOCS"__query mcp__claude-artifacts__create_from_type mcp__claude-code-remote__create_session; do
+    if claude_code_matches "$VIEW_MATCHER" "$TN"; then EXIT=2; STDERR_TEXT="不該派卻派到"; else EXIT=0; STDERR_TEXT=""; fi
+    expect_pass "設定檔:$TN 不派(只認 batch / update / create 全名結尾)"
+  done
+  if claude_code_matches "$OLD_MATCHER" "$REAL_DOCS"__update; then EXIT=0; STDERR_TEXT="改前寫法竟派得到"; else EXIT=2; STDERR_TEXT="改前派不到"; fi
+  expect_block "對照組:改前寫死全名的 matcher,桌面 app 的 Docs 工具名派不到(BL-467 的病)" "改前派不到"
+  run_view_entry() { # 照設定檔那一組的真實命令跑(帶 --group-id;不是上面的舊式 --group)
+    local payload
+    payload=$(jq -cn --arg tn "$1" --argjson ti "$2" --arg cwd "$REPO_ROOT" \
+      '{hook_event_name: "PreToolUse", tool_name: $tn, tool_input: $ti, session_id: "review-page-entry-test", cwd: $cwd}')
+    STDERR=$(mktemp "$WORK/stderr.XXXXXX")
+    set +e
+    printf '%s' "$payload" | (cd "$REPO_ROOT" && env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" GOVERNANCE_READ_ONLY=1 bash -c "$VIEW_CMD") >"$WORK/entry-stdout" 2>"$STDERR"
+    EXIT=$?
+    set -e
+    STDERR_TEXT="$(cat "$STDERR")$(cat "$WORK/entry-stdout")"; rm -f "$STDERR"
+  }
+  # 每一種發布工具都跑三面(BL-725):手寫頁擋、產生器的頁、一般頁放行 —— 設定檔 matcher 派得到 + 照設定檔命令經入口真的跑。
+  # 工具清單 = 閘自己的那張表(publish-tools)加傳檔與 Docs,表裡多一支而這裡沒有夾具 → 紅並指名(內建 Artifact 就是四個寫死的地方都漏了它)。
+  # 產生器的頁:整頁發布的放行;局部改(edit_version)、傳檔、Docs 本來就不准用來送檢視頁 → 擋。
+  publish_input() { # $1 = 工具名;$2 = 頁面檔。沒有夾具 → 回非 0
+    case "$1" in
+      *__publish_version) jq -n --rawfile c "$2" '{title: "0.1.0-beta.168", content: $c}' ;;
+      *__publish_files) jq -n --arg p "$2" '{title: "0.1.0-beta.168", files: [{as: "index.html", path: $p}]}' ;;
+      *__edit_version) jq -n --rawfile c "$2" '{slug: "s", base_version: "v", edits: [{old_text: "a", new_text: $c}]}' ;;
+      Artifact) jq -n --arg p "$2" '{file_path: $p, title: "0.1.0-beta.168", icon: "chart"}' ;;
+      SendUserFile) jq -n --arg p "$2" '{files: [$p], status: "normal"}' ;;
+      *__batch) jq -n --rawfile c "$2" '{batch: [], container: {kind: "project", create: {name: "0.1.0-beta.168", doc: {markdown: $c}}}}' ;;
+      *__update) jq -n --rawfile c "$2" '{ref: {object: "node", id: "n"}, payload: $c}' ;;
+      *__create) jq -n --rawfile c "$2" '{payload: {markdown: $c}}' ;;
+      *) return 1 ;;
+    esac
+  }
+  for TN in $(node -- "$GUARD" publish-tools) SendUserFile "$REAL_DOCS"__batch "$REAL_DOCS"__update "$REAL_DOCS"__create; do
+    if ! INPUT_FAKE=$(publish_input "$TN" "$FAKE"); then EXIT=1; STDERR_TEXT="閘的 PUBLISH_TOOL_FIELDS 有 $TN,publish_input 沒有它的夾具"; expect_pass "三面:$TN 有夾具"; continue; fi
+    if claude_code_matches "$VIEW_MATCHER" "$TN"; then EXIT=0; STDERR_TEXT=""; else EXIT=1; STDERR_TEXT="設定檔 matcher 派不到:$VIEW_MATCHER"; fi
+    expect_pass "三面:設定檔派得到 $TN"
+    run_view_entry "$TN" "$INPUT_FAKE"; expect_block "三面:$TN 送手寫的決策頁 → 擋" "檢視頁發布檢查 BLOCKER"
+    run_view_entry "$TN" "$(publish_input "$TN" "$WORK/noted.html")"
+    case "$TN" in
+      *__publish_version|*__publish_files|Artifact) expect_pass "三面:$TN 發產生器的頁 → 放行" ;;
+      *) expect_block "三面:$TN 送產生器的頁 → 擋(要整頁發成新的 artifact)" "user-review-page.mjs --page" ;;
+    esac
+    run_view_entry "$TN" "$(publish_input "$TN" "$WORK/report.html")"
+    if printf '%s' "$STDERR_TEXT" | grep -q 'mismatch\|沒登記\|fail-open\|escapes'; then EXIT=1; fi # 派工對不上的放行不算閘判的放行
+    expect_pass "三面:$TN 送一般頁 → 放行(閘判的)"
+  done
+  # 相對路徑也要經入口讀得到(相對 session 的工作目錄)
+  FAKE_REL="$(printf '%s' "${REPO_ROOT#/}" | sed 's#[^/]\{1,\}#..#g')$FAKE" # 從 repo 根走到 / 再走進暫存夾
+  run_view_entry Artifact "$(jq -n --arg p "$FAKE_REL" '{file_path: $p}')"
+  expect_block "三面:Artifact 用相對路徑送手寫的決策頁 → 擋" "不是機器產生的檢視頁"
+  case "$VIEW_CMD" in *--group-id*) ;; *) EXIT=1; STDERR_TEXT="設定檔那一組沒帶 --group-id:$VIEW_CMD"; expect_pass "設定檔命令帶 --group-id" ;; esac
+  run_view_entry "$REAL_DOCS"__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "0.1.0-beta.168 發版前檢視"}')"
+  expect_block "入口(設定檔命令):桌面 app 的 Docs update 寫發版前檢視 → 擋" "Claude Docs"
+  run_view_entry "$REAL_DOCS"__batch "$(jq -n '{batch: [], container: {kind: "project", create: {name: "要你看的項目", doc: {markdown: "# 要你確認"}}}}')"
+  expect_block "入口(設定檔命令):桌面 app 的 Docs batch 建「要你確認」的文件 → 擋" "Claude Docs"
+  run_view_entry "$REAL_DOCS"__update "$(jq -n '{ref: {object: "node", id: "n"}, payload: "季度目標:三項成果"}')"
+  expect_pass "入口(設定檔命令):桌面 app 的 Docs 一般文件 → 放行(另一面)"
+  if printf '%s' "$STDERR_TEXT" | grep -q 'mismatch\|沒登記\|fail-open'; then EXIT=2; else EXIT=0; fi
+  expect_pass "入口(設定檔命令):放行那一格是閘判的,不是派工對不上的放行"
 else
   EXIT=1; STDERR_TEXT="registrations.json 找不到 check_review_page_publish.sh 的 PreToolUse 群組"; expect_pass "入口:找得到派工群組"
 fi

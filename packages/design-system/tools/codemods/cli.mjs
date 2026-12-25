@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @takes-over packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格),再跑 `account` 逐條交代(機器答不出來的每一條要有已改 / 不適用 / 待辦編號,沒交代完結束碼 1;`../templates/consumer-governance.md`「Accounting for an upgrade」;寫 `do` 時一句話講清楚不合會不會被檢查擋下、要不要改,機器靠這句少問產品);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。」
+// @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「消費端升版讀已裝套件裡的帳本、跑 `npx qijenchen-ds-codemod upgrade`(自動改帶 `fix` 的條目、列出其餘的 檔:行 / 做法 / 規格),再跑 `account` 逐條交代(機器答不出來的每一條要有已改 / 不適用 / 待辦編號,沒交代完結束碼 1;`../templates/consumer-governance.md`「Accounting for an upgrade」;寫 `do` 時一句話講清楚不合會不會被檢查擋下、要不要改,機器靠這句少問產品);寫入當下另有 fork hook `check_consumer_code_quality.sh` 的已移除名字檢查(`../hooks/lib/_ds_removed_names.sh`)擋「已刪除或改名的名字」(程式與 docs / overlay;名單由帳本投影)。」
 // qijenchen-ds-codemod —— 消費端升版指令(讀已裝 DS 套件裡的變更帳本 ds-changes.json)。
 //
 //   upgrade [--from <版>] [--root <dir>] [--source <路徑>]... [--dry-run] [--force] [--report <檔>]
@@ -10,6 +12,11 @@
 //       範圍再跑 → 拒跑(src 已 commit、版號還沒 commit 時,git 狀態看不出來),--force 才跑。「已經套過」只認這份戳記,HEAD 宣告的版本不算。
 //       已知限制:--root 不是 git repo 的最上層(或不是 git repo,只能 --force)時不留戳記,報告會寫「不要再跑第二次」。
 //       任何一條規則判斷時出錯:只擋下那個檔(codemod-internal-error)、照常出報告,不讓整次執行當掉。
+//   account [--from <版>] [--root <dir>] [--source <路徑>]... [--dry-run] [--report <檔>]
+//       升版逐條交代(accounting.mjs):同一段帳本,機器答不出來的條目寫進 governance/backlog/items.json 的 dsUpgrade,
+//       每一條填 changed / not-applicable / backlog。還有沒交代的 → 結束碼 1 = 升版還沒完成。--dry-run 只印不寫。
+//       --source 省略 = 整個產品。只給一部分而還有沒看的檔 → 只印報告(寫明看了哪些、還剩哪些),不寫紀錄,結束碼 1。
+//       --from 省略 = 接著上一份紀錄;第一次用、版號已經 commit 的要明給。
 //   plan  [--from <版>] [--root] [--source]... [--output <proposal.json>]   只規劃(digest 綁定)
 //   check --proposal <檔> [--root]                                         驗 proposal 已套用 / 無須改
 //   apply --proposal <檔> --expected-proposal-digest <sha256> [--root]     套用規劃好的 proposal
@@ -25,13 +32,14 @@ import {
   planCodemod,
   upgradeConsumer,
 } from './index.mjs'
+import { accountUpgrade } from './accounting.mjs'
 import { canonicalJson, writeAtomicFile } from '../shared/safe-filesystem.mjs'
 
 function fail(message) {
   throw new Error(`design-system codemod CLI blocked:${message}`)
 }
 
-const COMMANDS = new Set(['upgrade', 'plan', 'check', 'apply'])
+const COMMANDS = new Set(['upgrade', 'account', 'plan', 'check', 'apply'])
 
 function parse(argv) {
   const [command, ...tokens] = argv
@@ -76,12 +84,21 @@ function readProposal(root, value) {
 export function runCodemodCli(argv = process.argv.slice(2), { installed = null, readGit } = {}) {
   const options = parse(argv)
   const sourceRoots = options.sources.length ? options.sources : ['.']
+  // 輸出路徑先驗,才開始改檔或寫紀錄:路徑不合就什麼都沒動
+  const reportPath = options.report ? relativeOutput(options.root, options.report) : null
   if (options.command === 'upgrade') {
     if (options.proposal || options.expectedDigest || options.output) fail('upgrade does not accept --proposal / --expected-proposal-digest / --output')
     const result = upgradeConsumer({ repoRoot: options.root, sourceRoots, from: options.from, installed, readGit, dryRun: options.dryRun, force: options.force })
-    if (options.report) writeAtomicFile(resolve(options.root), relativeOutput(options.root, options.report), Buffer.from(result.report), 'upgrade report', fail)
+    if (reportPath) writeAtomicFile(resolve(options.root), reportPath, Buffer.from(result.report), 'upgrade report', fail)
     process.stdout.write(result.report)
     return 0
+  }
+  if (options.command === 'account') {
+    if (options.proposal || options.expectedDigest || options.output || options.force) fail('account does not accept --proposal / --expected-proposal-digest / --output / --force')
+    const result = accountUpgrade({ repoRoot: options.root, sourceRoots, from: options.from, installed, readGit, dryRun: options.dryRun })
+    if (reportPath) writeAtomicFile(resolve(options.root), reportPath, Buffer.from(result.report), 'upgrade account report', fail)
+    process.stdout.write(result.report)
+    return result.complete ? 0 : 1
   }
   if (options.command === 'plan') {
     if (options.proposal || options.expectedDigest || options.dryRun || options.report || options.force) fail('plan does not accept apply/check/report/force options')

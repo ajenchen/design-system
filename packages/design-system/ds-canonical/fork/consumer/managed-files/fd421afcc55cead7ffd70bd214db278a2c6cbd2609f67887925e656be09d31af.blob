@@ -2,8 +2,7 @@
  * scripts/lib/registry-install-runner.mjs — 共用安裝驗證的執行面:「要發的套件」經各種 npm registry 形狀,在真斷網的環境裡建得起、跑得動、升得上去
  *
  * 0.1.0-beta.164(BL-514 第 1、2 點 + BL-516 第 7–9 點;協調者 2026-12-14 三次補充)。設計系統與產品(例 app-examples)跑**同一支**。
- * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」 sha:e9379175a524
- * @implements-reviewed 2026-12-16: 合回點(install 合進 pkg/b166)相容政策段同時有 codemod 包加的「外部套件換大版的宣告」(externalMajors)與 install 加的「`fix` 的修法」兩行;本檔實作的「只保證新出的這一版」那句沒變,判定不用改
+ * @implements packages/design-system/ds-canonical/references/props-naming.md#相容政策 「**只保證新出的這一版**」
  * 0.1.0-beta.166(BL-541、BL-525):縮成 repo 擁有者要的兩種環境(一般網路 / 只能經 http registry 網址安裝、此外完全斷網),
  *   每種形狀只驗它該驗的(建置類只在斷網那一格跑一次、a11y 在一般網路那一格跑),setup:all 已驗過的治理檢查不重跑。
  * 產品的一行呼叫(入口 scripts/verify-registry-install.mjs 只轉呼叫本檔 run();入口要先登記在 managed-repos.json 才放得進 scripts/ 第一層):
@@ -33,18 +32,21 @@
  *   | 模式        | registry 形狀                                                    | 消費端網路                       | 設定檔                          | 跑 CI 的哪幾步(ciScope)              |
  *   | https-open  | 發布前:本機 https 鏡像(不登入;供應候選、其餘轉送官方);       | 一般網路                         | registry                        | 安裝 + governance:check + audit:a11y  |
  *   |             | 發布後(--published):真的 registry.npmjs.org                  |                                  | (發布後不寫設定檔 = 預設官方)   | (與它要量的 build)                   |
- *   | http-closed | 明文 http 鏡像、要 token;全新那一輪鏡像只有套件(不轉送公鑰 /   | 真斷網(命名空間,只連得到鏡像) | registry + auth + closedNetwork | 全部(a11y 除外)+ 補跑 build /       |
- *   |             | attestation / 弱點端點),升級那一輪照轉送(= 只開 npm 的公司鏡像)|                                  |                                 | build-storybook                       |
+ *   | http-closed | 明文 http 鏡像、要 token;全新那一輪鏡像只有套件(不轉送公鑰 /   | 真斷網(命名空間,只連得到鏡像) | registry + auth + closedNetwork | 全部 + 補跑 build / build-storybook;  |
+ *   |             | attestation / 弱點端點),升級那一輪照轉送(= 只開 npm 的公司鏡像)|                                  |                                 | a11y 走宣告受限的跑法(BL-576)       |
+ *   http-closed 的 a11y(BL-738):主機有 Chrome / Edge(GitHub ubuntu runner 內建 Chrome)→ 這一格就是「鎖定版缺席、用這台的 Chrome / Edge 量」的真機器量測,
+ *   要印用哪一台與「UI 幾何量到」;沒有才要「沒量到」。判定 registry-install-verification.mjs judgeClosedCellA11y,結果摘要照實際輸出寫。
  *   repo 擁有者 2026-12-15(TT 轉述):「我只需要測試一般沒有限制的環境，以及只能透過終端機 registry http 網址安裝 npm package且此外完全沒有外網可連的環境
  *   / 就這兩個環境，ds也只需要確保這兩個環境即可」。0.1.0-beta.164 的 https-auth(要登入的 https 鏡像)、official-direct / official-proxy(只准連官方的
  *   兩種斷網形狀)在 0.1.0-beta.166 退場;--mode 寫舊代號 = 參數錯誤,訊息指名改用哪一個(registry-install-verification.mjs RETIRED_MODE_IDS)。
  *   Node 版本取被測 repo 自己的版本檔(它 CI 的 setup-node 寫的 node-version-file,例 scripts/.node-version):PATH 上的 node 不是那一版 → exit 2。
- *   回合 fresh:init(npm exec)→ 寫設定檔 → git init → 沒有鎖檔才 `npm install --package-lock-only` → commit → 那個 repo 自己的 CI 步驟(該格的 ciScope)。
+ *   回合 fresh:init(npm exec)→ 寫設定檔 → git init → 鎖檔缺設計系統自己的兩筆(或整份沒有)才 `npm install --package-lock-only`,補完要求其餘已鎖的版本不變(BL-592)→ commit → 那個 repo 自己的 CI 步驟(該格的 ciScope)。
  *     前進(https-open 發布前,INSTALL_MODES advance;BL-525 suggestion 1 括號「新版自帶的升級程式之後能把專案升到下一版(用候選版升到模擬的下一版驗)」):
  *       CI 步驟與對照組都過之後,候選位元組只改版號(最後一段數字 +1)重新打包、同一個鏡像送出,用候選建出的這個專案、候選自帶的升級程式升上去 ——
  *       設計系統 = 專案自己的 scripts/verify-upgrade-evidence.mjs(sync-all --apply 的同一支,停在弱點差集;裝進去的兩個套件要是模擬版的位元組),
  *       產品 = 唯一一個 -update bin(npm exec 模擬版那一份);結束碼 0 + 鏡像真的送出模擬版(advanceProblems)。
- *   回合 upgrade:上一版建出 base(同上一路)→ 升到候選 → commit → 升級後那個 repo 自己的 CI 步驟(該格的 ciScope)。
+ *   回合 upgrade:上一版建出 base(同上一路)→ base 先做產品自己該做的相依修補(上一版範本釘的相依事後公布 critical 時,像產品一樣升到修法版號再 commit;
+ *     判法 registry-install-verification.mjs ownCriticalRemediations,0.1.0-beta.168)→ 升到候選 → commit → 升級後那個 repo 自己的 CI 步驟(該格的 ciScope)。
  *     設計系統的升級 = 本 commit 的升級交易(scripts/verify-upgrade-evidence.mjs reconstructExpectedUpgrade,sync-all --apply 呼叫的同一支):
  *       http-closed(宣告 closedNetwork)整段跑完(出處 lane = npm-registry-signature,鏡像公鑰當內附清單傳入)→ git apply 重建的 patch → commit → CI 步驟;
  *       https-open(一般網路、沒宣告)跑到弱點差集為止(dry-run)+ 對照組 (g)。
@@ -71,7 +73,7 @@
  *   isolation     http-closed 每回合開頭:同一支不吃代理的 node net.connect 探針,命名空間裡連 github.com(主機先解析的 IP:443)、Sigstore 信任根 IP:443、
  *                 Playwright CDN IP:443、以名字連這三台、直連 registry.npmjs.org:443 全部失敗;同一支探針在主機端連 github.com 必須成功。
  *                 反面(BL-541 第 5 點「讓命名空間連得到外網要紅」):同一組目標改在主機端(連得到外網)跑,同一支判定必須判不成立並逐一指名每個目標
- *                (registry-install-verification.mjs unnamedInReverseIsolation;沒指名 = 儀器失效)。CI 每格第一步 --isolation-self-check 跑同一段。
+ *                (registry-install-verification.mjs unnamedInReverseIsolation;沒指名 = 儀器失效;主機端沒連上的目標再量,最多 3 次,probeReachable)。CI 每格第一步 --isolation-self-check 跑同一段。
  *   offline       https-open 全新那一輪(含 --published;BL-541 第 5 點「① 把網路關掉要紅」):同一個 init(npm exec、同一個 registry 網址)改在沒有任何
  *                 外連的命名空間、全新 npm 快取裡跑 → 必須失敗,而且失敗的是連線(OFFLINE_FAILURE)。
  *   anonymous-401 要登入的鏡像(http-closed):不帶 token 的請求 → 401(① 要登入、② 匿名被拒)。
@@ -79,9 +81,9 @@
  *                 setup 給錯 → HTTP 401、鏡像紀錄真的有 401。全程輸出不得出現 token 值。
  *   c             設定檔網址帶帳密 → GOV-NPM-REGISTRY-001,輸出不得出現那串密碼。
  *   a             拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、指名每一列 not-in-allowlist:<網址>(0.1.0-beta.166 以前發布後讀回另跑的 (f) 是同一支選法,
- *                 0.1.0-beta.167 起只留這一支,BL-NEW-1)。
+ *                 0.1.0-beta.167 起只留這一支,BL-559)。
  *   e             https-open 發布後(--published):設定檔網址改 ftp://(每一版都擋的非 http(s) scheme)→ GOV-NPM-REGISTRY-001。0.1.0-beta.167 起由發布後讀回
- *                 的 verify-fresh-consumer-from-packed-release.mjs 搬進這裡(BL-NEW-1;那支只留等傳播);0.1.0-beta.163 起 http:// 照收,所以不用 http。
+ *                 的 verify-fresh-consumer-from-packed-release.mjs 搬進這裡(BL-559;那支只留等傳播);0.1.0-beta.163 起 http:// 照收,所以不用 http。
  *   d             同網址改送竄改過的 npm tarball → 鎖檔 SHA-512 擋下;鏡像紀錄必須真的送出竄改版。
  *   i             http-closed(鏡像只有套件那一輪)拿掉 closedNetwork 宣告 → GOV-NPM-REGISTRY-002(沒宣告不會因為連不到就自動降級)。
  *   g             設計系統 https-open 升級:候選的 package.json 多一個有弱點的相依 → GOV-UPGRADE-DEPENDENCY-001 指名它。
@@ -150,25 +152,31 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
-import { accessSync, constants as fsConstants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { accessSync, constants as fsConstants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
-import { CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
+import { CONSUMER_RELEASE_ADVISORY_CODE } from './governance-dependency-bootstrap.mjs'
+import { findSystemChromium } from './playwright-runtime.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
   ADVANCE_MODULE,
   CONNECT_PROBE_SOURCE,
   DESIGN_SYSTEM_PACKAGE,
+  movedLockEntries,
   InstrumentFailure,
   PLAYWRIGHT_BROWSER_NOTICE_CODE,
   REQUIRED_DESIGN_SYSTEM_PACKAGES,
   UsageError,
   inNamespaceArgv,
+  consumerA11yCoverage,
+  judgeClosedCellA11y,
   isolationPlan,
   isolationProbeTargets,
   isolationSetupCommands,
@@ -178,7 +186,6 @@ import {
   lockDownloadReport,
   modeById,
   nodeVersionMatches,
-  A11Y_NOT_RUN_LINE,
   BLOCKED_HOSTS,
   CLOSED_NETWORK_ITEMS,
   advanceProblems,
@@ -186,29 +193,39 @@ import {
   advanceRuns,
   candidateLockRole,
   extraBuildScripts,
+  gitlabNodeVersion,
+  GITLAB_CI_FILE,
   governanceCheckAlreadyVerified,
   installedCandidateProblems,
   npxInstalledEntry,
   OFFLINE_FAILURE,
+  ownCriticalRemediations,
+  remediationCommands,
   parseVerifyArgs,
   pickCiWorkflow,
   planCandidates,
   planCiSteps,
   planPublished,
   previousPublishedVersion,
+  probeReachable,
   readCiWorkflowSteps,
+  readGitlabCiJob,
   registryDownloadPath,
   requiredNodeVersion,
   selectAdvisoryControlRows,
   simulateNextManifests,
   unnamedInReverseIsolation,
+  upgradeAuditSummary,
   upgradeDryRunProblems,
+  verifyChecksOf,
   withoutDispositionRows,
 } from './registry-install-verification.mjs'
 
 const SCRIPTS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const UPGRADE_TRANSACTION_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-evidence.mjs')
 const PROVENANCE_MODULE = join(SCRIPTS_DIR, 'verify-upgrade-provenance.mjs')
+const DESIGN_SYSTEM_SOURCE = resolve(SCRIPTS_DIR, '../packages/design-system')
+const ACCOUNTING_FILE = 'tools/codemods/accounting.mjs'
 const MINUTE = 60_000
 const REGISTRY_CONFIG = 'governance/npm-registry.json'
 /** 對照組 (e) 寫進設定檔的網址:非 http(s) scheme,≤ 0.1.0-beta.162(只收 https)與 ≥ 0.1.0-beta.163(收 https / http)都擋;port 9 = discard,不會真的連。 */
@@ -273,7 +290,9 @@ class Cell {
     this.skipped = null
     this.endpoints = mode.endpoints[round] ?? mode.endpoints.fresh
     this.items = []
-    this.a11yNotRun = null
+    // 封閉格 audit:a11y 實際怎麼量的那一行(judgeClosedCellA11y 照輸出寫;BL-738 前是看到 skip 就寫「沒開瀏覽器」)
+    this.a11ySummary = null
+    this.a11yCoverage = new Set()
   }
 
   /** 封閉格的五項逐項斷言(CLOSED_NETWORK_ITEMS);失敗訊息指名第幾項。一般網路那一格不記。 */
@@ -417,8 +436,8 @@ async function verifyIsolation(cell, { plan = cell.plan, label = '隔離對照�
   } finally {
     cell.plan = saved
   }
-  const host = probe('主機端', targets.host)
-  const connected = probe('主機端,反面', targets.inside)
+  const host = probeReachable((list) => probe('主機端', list), targets.host)
+  const connected = probeReachable((list) => probe('主機端,反面', list), targets.inside)
   const verdict = judgeIsolationProbes({ inside, host })
   const reverse = judgeIsolationProbes({ inside: connected, host })
   const unnamed = unnamedInReverseIsolation(reverse)
@@ -555,15 +574,28 @@ function buildRepo(cell, ctx, envs, state, { dir, version, closedNetwork, label 
   } else cell.note(`⑤(${label})init(npm exec --registry=${registry})結束碼 0(發布後一般網路沒有鏡像紀錄;裝到的位元組由 ③ 的 integrity 比對)`)
   if (!writeRegistryConfig(dir, cell, registry, { closedNetwork })) cell.note(`(${label})不寫 ${REGISTRY_CONFIG}:預設就是 ${registry}`)
   if (!existsSync(join(dir, '.git')) && !cell.requireSuccess(cell.consumer(`${label} git init`, ['git', 'init', '-q'], { cwd: dir, env: envs.base }), 'git init')) return null
-  if (!existsSync(join(dir, 'package-lock.json'))) {
+  // 沒有鎖檔(上一版)或鎖檔缺設計系統自己的兩筆(BL-592:套件附的相依鎖)→ 補齊;產品自己的 init 帶完整的鎖就不動它
+  const lockPath = join(dir, 'package-lock.json')
+  const shippedLock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')).packages : null
+  if (!shippedLock?.[`node_modules/${DESIGN_SYSTEM_PACKAGE}`]) {
     const lock = cell.consumer(`${label} npm install --package-lock-only`, ['npm', 'install', '--package-lock-only', '--no-audit', '--no-fund', `--registry=${registry}`], { cwd: dir, env: envs.user })
     if (!cell.requireSuccess(lock, `(${label})npm install --package-lock-only(經受測的 registry)`)) return null
+    if (shippedLock) {
+      const moved = movedLockEntries(shippedLock, JSON.parse(readFileSync(lockPath, 'utf8')).packages)
+      if (moved.length) cell.fail(`(${label})補上設計系統兩筆時動到 ${moved.length} 筆已鎖的版本(同一版不同天建出的專案會不同):\n  ${moved.join('\n  ')}`)
+      else cell.note(`(${label})套件附的相依鎖 ${Object.keys(shippedLock).length} 筆補上設計系統兩筆後版本與 integrity 全部不變`)
+    }
   }
   const sha = gitCommit(cell, dir, envs.base, `${label}: ${ctx.plan.init.package}@${version}`)
   return sha ? { dir, sha } : null
 }
 
-/** 這個 repo 自己的 CI(從它的 .github/workflows 讀)→ 計畫。讀不到 = 紅(回 null)。 */
+/**
+ * 這個 repo 自己的 CI → 計畫。讀不到 = 紅(回 null)。
+ * 一般網路那一格讀 .github/workflows(GitHub);斷網那一格(BL-576 第 5 點)有 .gitlab-ci.yml 就照它跑(地端 GitLab 的同一串指令),
+ * 而且它展開後的檢查要與 GitHub 那份逐項相同(verifyChecksOf;清單只住 package.json 的 verify:consumer,兩份設定都只呼叫它)。
+ * 沒有 .gitlab-ci.yml(上一版建的 repo 升級後:它是範本專屬檔,升級不帶進去)→ 照 GitHub 那份跑並記一行。
+ */
 function repoCiPlan(cell, ctx, dir) {
   const workflowDir = join(dir, '.github/workflows')
   let files = []
@@ -571,16 +603,36 @@ function repoCiPlan(cell, ctx, dir) {
     files = readdirSync(workflowDir).filter((name) => /\.ya?ml$/.test(name)).map((name) => ({ path: `.github/workflows/${name}`, text: readFileSync(join(workflowDir, name), 'utf8') }))
   } catch { /* 沒有 workflows → pickCiWorkflow 丟錯 */ }
   try {
+    let packageScripts = null
+    try { packageScripts = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts ?? null } catch { packageScripts = null }
+    const readRepoFile = (relative) => readFileSync(join(dir, relative), 'utf8')
+    const planOptions = { closedNetwork: cell.mode.closedNetwork, scope: cell.mode.ciScope, packageScripts }
     const workflow = pickCiWorkflow(files, ctx.options.ciWorkflow)
     const { job, steps } = readCiWorkflowSteps(workflow.text)
-    const required = requiredNodeVersion(steps, (relative) => readFileSync(join(dir, relative), 'utf8'))
+    const githubPlan = planCiSteps(steps, planOptions)
+    const gitlab = cell.mode.closedNetwork && !ctx.options.ciWorkflow && existsSync(join(dir, GITLAB_CI_FILE))
+      ? readGitlabCiJob(readRepoFile(GITLAB_CI_FILE))
+      : null
+    const required = gitlab ? gitlabNodeVersion(gitlab.image, readRepoFile) : requiredNodeVersion(steps, readRepoFile)
     const running = pathNodeVersion()
     if (!nodeVersionMatches(required.version, running)) {
       instrument(`[${cell.label}] 這個 repo 的 CI 用 Node ${required.version}(${required.source}),PATH 上的 node 是 ${running}:用那一版重跑(CI 的 setup-node 讀同一個版本檔)`)
     }
-    const plan = planCiSteps(steps, { closedNetwork: cell.mode.closedNetwork, scope: cell.mode.ciScope })
-    console.log(`  CI 步驟(${workflow.path} job ${job};Node ${running} = ${required.source} 的 ${required.version}):${plan.map((step) => step.label + (step.skip ? '(跳過)' : '')).join(' → ')}`)
-    return { workflow: workflow.path, plan }
+    let plan = githubPlan
+    let source = `${workflow.path} job ${job}`
+    if (gitlab) {
+      plan = planCiSteps(gitlab.steps, planOptions)
+      source = `${GITLAB_CI_FILE} job ${gitlab.job}`
+      const githubChecks = verifyChecksOf(githubPlan).join(' → ')
+      const gitlabChecks = verifyChecksOf(plan).join(' → ')
+      if (githubChecks !== gitlabChecks) {
+        cell.fail(`${GITLAB_CI_FILE} 與 ${workflow.path} 跑的檢查不是同一串(BL-576:清單只住 package.json 的 verify:consumer):GitLab ${gitlabChecks};GitHub ${githubChecks}`)
+        return null
+      }
+      cell.note(`${GITLAB_CI_FILE}(地端 GitLab)與 ${workflow.path} 展開後是同一串檢查:${gitlabChecks};這一格照 GitLab 那份跑`)
+    } else if (cell.mode.closedNetwork) cell.note(`這個 repo 沒有 ${GITLAB_CI_FILE}(範本專屬檔,升級不帶進去):照 ${workflow.path} 跑`)
+    console.log(`  CI 步驟(${source};Node ${running} = ${required.source} 的 ${required.version}):${plan.map((step) => step.label + (step.skip ? '(跳過)' : '')).join(' → ')}`)
+    return { workflow: gitlab ? GITLAB_CI_FILE : workflow.path, plan }
   } catch (error) {
     if (error instanceof InstrumentFailure) throw error
     cell.fail(`讀不到這個 repo 自己的 CI 步驟:${error.message}`)
@@ -640,7 +692,7 @@ function governanceCheckStep(cell, dir, envs, setup, { label, source }) {
   cell.item(2, label, check.status === 0, `${source}:結束碼 ${check.status}(照跑的原因:${decision.reasons.join(';')})${check.status === 0 ? '' : `\n${tail(check.output)}`}`)
   if (check.status === 0) cell.note(`(${label})${source} 通過(照跑:${decision.reasons.join(';')})`)
   else if (!cell.mode.closedNetwork) cell.fail(`(${label})${source} 沒過:\n${tail(check.output)}`)
-  return { ran: true, ok: check.status === 0 }
+  return { ran: true, ok: check.status === 0, output: check.output }
 }
 
 /** 跑這個 repo 自己的 CI 步驟(該格的 ciScope;封閉格另補 build / build-storybook、逐項記五項)。回 { setup } 或 null。 */
@@ -655,21 +707,23 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   if (!ci) return null
   let setup = null
   let governanceChecked = false
+  const governanceOutputs = []
   for (const step of ci.plan) {
     if (step.skip) {
-      if (step.kind === 'a11y' && cell.mode.closedNetwork) cell.a11yNotRun = A11Y_NOT_RUN_LINE
       cell.note(`(${label})${step.label}:${step.skip}`)
       continue
     }
     if (step.args?.[0] === 'run' && step.args?.[1] === 'governance:check') {
       governanceChecked = true
       const check = governanceCheckStep(cell, dir, envs, setup, { label, source: `CI 的「${step.source}」` })
+      if (check.output) governanceOutputs.push(check.output)
       if (!check.ok) return null
       continue
     }
     const before = mirror ? mirror.requests().length : 0
     const argv = step.npx ? ['npx', ...step.source.split(/\s+/).slice(1)] : ['npm', ...step.args]
-    const result = cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+    const run = () => cell.consumer(`${label} ${step.label}`, argv, { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+    const result = step.kind === 'a11y' ? measureConsumer(ctx, cell, dir, label, run) : run()
     if (step.kind === 'install') {
       setup = result
       const finished = result.status === 0 && result.output.includes('scope=local-bootstrap')
@@ -682,6 +736,9 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       }
       if (!cell.requireSuccess(result, `(${label})${step.label}(CI 的「${step.source}」;鎖定安裝 + 簽章 + 弱點 + 治理檢查)`)) return null
       if (!result.output.includes('scope=local-bootstrap')) cell.fail(`(${label})setup:all 結束碼 0 卻沒有印出 scope=local-bootstrap 的完成行`)
+      // 消費端政策(governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY):已發布的舊版遇到發版後的新通報只印提醒;
+      // 這裡驗的是**還沒發布**的候選版,發版前每一則都要逐則認列,所以看到這個代號就判失敗(發版閘照舊擋新的一則)
+      if (result.output.includes(CONSUMER_RELEASE_ADVISORY_CODE)) cell.fail(`(${label})setup:all 印出 ${CONSUMER_RELEASE_ADVISORY_CODE}:候選版對治理用 npm 樹有沒逐則認列的弱點通報,發版前要先認列:\n${tail(result.output, 12)}`)
       if (mirror) {
         if (!mirror.requests().slice(before).some((record) => record.method === 'GET' && record.status === 200 && /\/-\/[^/]+\.tgz$/.test(decodePath(record.path)))) {
           cell.fail(`⑤(${label})setup:all 那段時間鏡像沒有送出任何 tarball —— 鎖定安裝沒有經這個 registry`)
@@ -695,7 +752,15 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
   }
   if (cell.mode.closedNetwork && !governanceChecked) {
     // 這個 repo 的 CI 沒有 governance:check:照樣驗一次(第 2 項不得因為 CI 沒寫就不驗;setup:all 已驗過同一棵樹就記收據、不重跑)
-    governanceCheckStep(cell, dir, envs, setup, { label, source: 'CI 步驟裡沒有 governance:check(補驗)' })
+    const check = governanceCheckStep(cell, dir, envs, setup, { label, source: 'CI 步驟裡沒有 governance:check(補驗)' })
+    if (check.output) governanceOutputs.push(check.output)
+  }
+  if (cell.mode.closedNetwork) {
+    // BL-576 第 8 點後半:這一格宣告了 closedNetwork、沒宣告 playwrightBrowserMirror(writeRegistryConfig 不寫它)→ 同一支 checker
+    // 檢查有列出設定提示。瀏覽器是否執行由實際 audit:a11y 輸出判斷。
+    const named = [setup?.output, ...governanceOutputs].some((output) => String(output ?? '').includes(A11Y_NOT_MEASURED_RULE))
+    if (named) cell.note(`(${label})governance:check 指名 ${A11Y_NOT_MEASURED_RULE}（封閉網路未宣告瀏覽器鏡像）`)
+    else cell.fail(`(${label})宣告了 closedNetwork，未宣告 playwrightBrowserMirror，setup:all 與 governance:check 的輸出都缺少 ${A11Y_NOT_MEASURED_RULE}`)
   }
   if (cell.mode.closedNetwork) {
     // TT 六條第 ⑥ 條:封閉格確定 build 與 build-storybook 都跑過(package.json 有才跑;CI 步驟已含就不重複)
@@ -706,13 +771,69 @@ function runRepoCiSteps(cell, ctx, envs, dir, { mirror, label }) {
       if (cell.requireSuccess(extra, `⑥(${label})npm run ${script}(CI 步驟沒有、package.json 有,封閉格補跑)`)) cell.note(`⑥(${label})npm run ${script} 通過(CI 步驟沒有,封閉格補跑)`)
     }
     if (packageJson && !packageJson.scripts?.['build-storybook']) cell.note(`⑥(${label})package.json 沒有 build-storybook,不跑`)
+    // BL-576(user 2026-12-16「應該不會硬擋天生有環境限制的消費者？」)+ BL-738:宣告 closedNetwork、鎖定版下載不到的這一格,CI 的 a11y 那一步
+    // 照實跑一次,判定 judgeClosedCellA11y:主機有 Chrome / Edge(GitHub ubuntu runner 內建 Chrome)→ 要用它量到(印用哪一台、UI 幾何量到);
+    // 沒有 → 結束碼 0、印「沒量到」那一行(原因 = 宣告),不得以缺瀏覽器讓整串紅(audit-consumer-a11y.mjs browserMeasurementPlan)。
+    // 摘要那一行照實際輸出寫(794ff5b10 前是看到 skip 就寫「沒開瀏覽器」,同一份輸出卻是開了 Chrome 的 INSTRUMENT-FAIL)。
+    // 同一格「宣告 closedNetwork + 檢查有錯 → 紅」由 controlVerifyConsumerViolation 跑。
+    const hostSystemBrowser = findSystemChromium()
+    for (const step of ci.plan.filter((item) => item.kind === 'a11y' && item.skip)) {
+      const a11y = measureConsumer(ctx, cell, dir, label, () => cell.consumer(`${label} ${step.label}(宣告受限)`, ['npm', ...step.args], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE }))
+      const verdict = judgeClosedCellA11y({ status: a11y.status, output: a11y.output, hostSystemBrowser })
+      if (verdict.ok) {
+        cell.a11ySummary = verdict.summary
+        cell.note(`(${label})${step.label}:${verdict.summary}`)
+      } else cell.fail(`(${label})${step.label} 在宣告 closedNetwork 的這一格沒過:${verdict.why}:\n${tail(a11y.output)}`)
+    }
   }
   const buildRan = cell.mode.closedNetwork || ci.plan.some((step) => step.label === 'npm run build' && !step.skip)
   const built = ['dist/index.html', ...listDirs(join(dir, 'apps')).map((name) => `apps/${name}/dist/index.html`)].filter((path) => existsSync(join(dir, path)))
   if (!buildRan) cell.note(`⑥(${label})這一格只驗安裝(CI 沒有 audit:a11y,a11y 要量的 build 也不跑);建得起來在 http-closed 那一格驗`)
   else if (!built.length) cell.fail(`⑥(${label})CI 步驟全過,卻找不到任何 dist/index.html(建出來的東西在哪?)`)
   else cell.note(`⑥(${label})這個 repo 自己的 CI(${ci.workflow};這一格跑的步驟)全過,建出 ${built.join('、')}`)
+  if (buildRan && built.length) verifyStarterNotices(cell, ctx, dir, label)
   return { setup }
+}
+
+// 一般與封網都從同一次稽核讀取涵蓋範圍，不多開一次瀏覽器。
+function measureConsumer(ctx, cell, dir, label, run) {
+  return withStarterMenuChecks(ctx, dir, label, (states) => {
+    const result = run()
+    cell.a11yCoverage.add(consumerA11yCoverage(result, states))
+    return result
+  })
+}
+
+// Only the DS release fixture owns this demo. Consumers replacing the page
+// must never inherit these clicks. Reuse the existing audit and its restrictions.
+export function withStarterMenuChecks(ctx, dir, label, run) {
+  if (label !== 'fresh' || ctx.plan.kind !== 'design-system') return run()
+  const file = join(dir, 'apps/template/audit-states.json')
+  if (existsSync(file)) return run()
+  const menu = (id, name) => ({ id, role: 'menu', trigger: name, name })
+  const states = [
+    menu('account', '林雅婷,帳號與設定'),
+    ...['訂單編號', '客戶', '件數', '金額', '下單時間'].map((name, index) => menu('column-' + index, name + ' 欄位選單')),
+  ]
+  writeFileSync(file, JSON.stringify(states), { flag: 'wx' })
+  try { return run(states) } finally { rmSync(file) }
+}
+
+// The shipped DS starter imports DS and enables its notice plugin. Check that
+// this wiring survived npm pack, init and Vite. Existing apps own their Vite
+// configuration. Do not infer that upgrading a dependency migrated that file.
+export function verifyStarterNotices(cell, ctx, dir, label) {
+  if (label !== 'fresh' || ctx.plan.kind !== 'design-system') return
+  const output = 'apps/template/dist/THIRD_PARTY_NOTICES.txt'
+  try {
+    const source = readFileSync(join(dir, 'node_modules', ctx.plan.init.package, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    const text = readFileSync(join(dir, output), 'utf8')
+    if (!source.trim() || !text.includes(source)) {
+      cell.fail(`(fresh) ${output} 缺少本次安裝的 DS 第三方聲明全文`)
+    } else cell.note(`(fresh) ${output} 含本次安裝的 DS 第三方聲明全文`)
+  } catch (error) {
+    cell.fail(`(fresh) 無法核對 ${output} 與 DS 第三方聲明：${error.message}`)
+  }
 }
 
 /** setup:all 的安裝提醒(明文 http、封閉網路沒驗的項目)。 */
@@ -924,7 +1045,10 @@ async function freshControls(cell, ctx, envs, repo, state) {
   assertCleanWorktree(cell, dir, '對照組還原')
 }
 
-/** 對照組 (a):拿掉消費端副本裡現在放行的弱點豁免列 → 依賴檢查擋下、逐列指名。 */
+/**
+ * 對照組 (a):拿掉消費端副本裡現在放行的弱點豁免列 → 逐列指名。消費端政策下,這幾列打的若整筆關在治理用 npm 樹(修補層別名已驗),
+ * 結果是「結束碼 0 + CONSUMER_RELEASE_ADVISORY_CODE 提醒逐列指名」(上面 setup:all 那一步看到這個代號就判失敗,發版閘一樣擋);否則照舊紅。兩種都要逐列指名。
+ */
 async function controlAdvisoryRows(cell, dir, env) {
   const bootstrapPath = join(dir, BOOTSTRAP_LIB)
   const bytes = readFileSync(bootstrapPath)
@@ -933,7 +1057,13 @@ async function controlAdvisoryRows(cell, dir, env) {
   if (!rows.length) instrument(`[${cell.label}] 對照組 (a) 做不出來:消費端副本沒有現在放行的豁免列`)
   writeFileSync(bootstrapPath, withoutDispositionRows(bytes.toString('utf8'), rows, '(a)'))
   try {
-    expectRed(cell, dependenciesOnly(cell, dir, env, 'control-a'), `(a) 拿掉 ${rows.length} 列現在放行的弱點豁免`, { needles: rows.map((row) => `not-in-allowlist:${row.url}`) })
+    const step = dependenciesOnly(cell, dir, env, 'control-a')
+    const needles = rows.map((row) => `not-in-allowlist:${row.url}`)
+    if (step.status === 0) {
+      const missing = [CONSUMER_RELEASE_ADVISORY_CODE, ...needles].filter((needle) => !step.output.includes(needle))
+      if (missing.length) cell.fail(`對照組 (a) 拿掉 ${rows.length} 列現在放行的弱點豁免:結束碼 0,但沒有指名 ${missing.join(' / ')}:\n${tail(step.output, 30)}`)
+      else cell.note(`對照組 (a) 拿掉 ${rows.length} 列現在放行的弱點豁免:照預期印 ${CONSUMER_RELEASE_ADVISORY_CODE} 並逐列指名`)
+    } else expectRed(cell, step, `(a) 拿掉 ${rows.length} 列現在放行的弱點豁免`, { needles })
   } finally {
     writeFileSync(bootstrapPath, bytes)
   }
@@ -945,6 +1075,37 @@ async function controlAdvisoryRows(cell, dir, env) {
 
 function authLine(cell, envs, registry) {
   if (cell.mode.auth) writeFileSync(envs.userNpmrc, `${registry.replace(/^https?:/, '')}:_authToken=\${${TOKEN_VARIABLE}}\n`)
+}
+
+/**
+ * BL-576 第 4 點(兩面,斷網格全新回合):上面那個 repo 的 CI 步驟全綠(= 修好的那一面)之後,放一個故意違規的產品檔,
+ * 照文件那一行 npm run verify:consumer 跑 → 必須非 0、輸出指名那個檔,而且紅在 typecheck(tsc 的 TS2322)——
+ * 這一格宣告了 closedNetwork,同時是協調者 2026-12-16 要的「宣告受限 + typecheck 錯 → 紅」那一面(user:「應該不會硬擋天生有環境限制的消費者？」
+ * 只放寬天生做不到的瀏覽器量測,環境做得到的照擋)。違規內容只有型別錯(數字型別給布林值),不碰字串與 import,
+ * 免得前面的 governance:check 先因別的規則紅、量不到 typecheck(M37:要證的是 typecheck 擋,不是「有東西紅」)。
+ * 跑完一定刪掉並確認工作樹回到乾淨。package.json 沒有 verify:consumer(產品自己的範本沒有)→ 記一行不跑。
+ */
+export function controlVerifyConsumerViolation(cell, envs, dir) {
+  let scripts = {}
+  try { scripts = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).scripts ?? {} } catch { scripts = {} }
+  if (typeof scripts['verify:consumer'] !== 'string') { cell.note('(fresh)package.json 沒有 verify:consumer:不跑違規對照組'); return }
+  const app = listDirs(join(dir, 'apps')).find((name) => existsSync(join(dir, 'apps', name, 'src')))
+  if (!app) { cell.fail('(fresh)verify:consumer 違規對照組找不到 apps/<名稱>/src 放違規檔'); return }
+  const relativePath = `apps/${app}/src/verify-consumer-control.ts`
+  writeFileSync(join(dir, relativePath), 'export const verifyConsumerControl: number = true\n')
+  let result
+  try {
+    result = cell.consumer('fresh npm run verify:consumer(違規對照組)', ['npm', 'run', 'verify:consumer'], { cwd: dir, env: envs.setup, timeoutMs: 20 * MINUTE })
+  } finally {
+    rmSync(join(dir, relativePath), { force: true })
+  }
+  const output = String(result?.output ?? '')
+  const named = output.includes('verify-consumer-control.ts')
+  // tsc 兩種輸出格式:非終端機「檔(行,欄): error TS…」、--pretty「檔:行:欄 - error TS…」
+  const typecheck = /verify-consumer-control\.ts(?:\(\d+,\d+\):|:\d+:\d+ -) error TS2322/.test(output)
+  if (result?.status !== 0 && named && typecheck) cell.note(`(fresh)違規對照組:放了 ${relativePath}(型別錯)→ npm run verify:consumer 結束碼 ${result.status},紅在 typecheck(TS2322)並指名該檔;拿掉後(上面 CI 步驟)全綠`)
+  else cell.fail(`(fresh)違規對照組:放了 ${relativePath}(型別錯),npm run verify:consumer 結束碼 ${result?.status}${named ? '' : '、輸出沒有指名該檔'}${typecheck ? '' : '、不是紅在 typecheck(找不到 TS2322)'}(必須紅在 typecheck 並指名):\n${tail(output)}`)
+  assertCleanWorktree(cell, dir, 'verify:consumer 違規對照組')
 }
 
 async function freshRound(cell, ctx, state) {
@@ -959,6 +1120,8 @@ async function freshRound(cell, ctx, state) {
   assertLockThroughRegistry(cell, ctx, repo.dir, { registry: state.registry, mirror: state.mirror, label: 'fresh', npmCache: envs.base.npm_config_cache })
   assertInstalledCandidate(cell, ctx, repo.dir, 'fresh')
   assertCleanWorktree(cell, repo.dir, 'CI 步驟')
+  if (cell.failures.length) return
+  if (cell.mode.closedNetwork) controlVerifyConsumerViolation(cell, envs, repo.dir)
   if (cell.failures.length) return
   await freshControls(cell, ctx, envs, repo, state)
   if (cell.failures.length || !advanceRuns(cell.mode, { round: 'fresh', published: Boolean(ctx.published) })) return
@@ -994,6 +1157,7 @@ async function advanceToSimulatedNext(cell, ctx, envs, repo, state) {
   }
   const file = tarballPath(target, to)
   const served = state.mirror.requests().some((record) => record.method === 'GET' && record.status === 200 && decodePath(record.path) === file)
+  if (designSystem) cell.upgradeAudit = upgradeAuditSummary(result)
   const problems = advanceProblems({ kind: ctx.plan.kind, from, to, program, step, served, result, simulated })
   for (const problem of problems) cell.fail(`前進:${problem}`)
   if (problems.length && step.status !== 0) cell.fail(`前進的升級程式輸出(最後幾行):\n${tail(step.output)}`)
@@ -1028,6 +1192,162 @@ function packSimulatedNext(cell, ctx, envs) {
   })
 }
 
+/** base 的 `npm audit --json`(經受測的 registry;只讀鎖檔)。回不出合格報告 = 儀器失效(判不了,不是被測物的錯)。 */
+function auditBase(cell, envs, state, base, label) {
+  const step = cell.consumer(label, ['npm', 'audit', '--json', '--package-lock-only', `--registry=${state.registry}`], { cwd: base.dir, env: envs.user })
+  let report = null
+  try { report = JSON.parse(step.stdout) } catch { report = null }
+  if (![0, 1].includes(step.status) || report?.auditReportVersion !== 2) {
+    instrument(`[${cell.label}] (${label})npm audit 沒回合格的報告(結束碼 ${step.status}):\n${tail(step.output, 5)}`)
+  }
+  return report
+}
+
+/**
+ * 升級回合的 base = 上一版 + 產品自己該做的相依修補(判法與理由見 registry-install-verification.mjs ownCriticalRemediations):
+ * 像真的產品一樣 `npm install --save-exact [--save-dev] [--workspace=<w>… --include-workspace-root] <名字>@<修法版號>`(修法在宣告範圍內的用 `npm update`),
+ * commit 後 base.sha 換成這一筆。位置 = 根目錄 + 鎖檔裡的 workspace(packages 的鍵不含 node_modules/ 的那幾個)。
+ * 同一個套件的所有宣告處放在同一條指令(本機實跑 npm 11.9.0、上一版範本:先升根目錄、再另下 --workspace=apps/template 那一條,
+ * npm 回「up to date」不改 apps/template/package.json,鎖檔留著 apps/template/node_modules/vite 6.4.5;同一條就兩處都改、鎖檔收成一份 6.4.6)。
+ * 宣告處不同的套件分開下(合在一起會把套件加進沒宣告它的位置)。
+ * 修完再稽核一次,修過的還是 critical = 紅(修補沒生效,不往下升)。沒有要修的只記一行。回 false = 已記紅,不往下跑。
+ * 匯出只給本機兩面對照用(假的 cell 直接跑,真 npm、真的上一版範本);正式只由 upgradeRound 呼叫。
+ */
+export function remediateBaseOwnCritical(cell, envs, state, base, ctx) {
+  const before = auditBase(cell, envs, state, base, 'upgrade base npm audit')
+  const lock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
+  const locations = ['', ...Object.keys(lock.packages || {}).filter((key) => key && !key.split('/').includes('node_modules'))]
+  const manifests = Object.fromEntries(locations.map((location) => [location, JSON.parse(readFileSync(join(base.dir, location, 'package.json'), 'utf8'))]))
+  const { fixes, left } = ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })
+  for (const item of left) cell.note(`upgrade base 不代修 critical ${item.name}:${item.reason}(由升級演練或升級後的 CI 核對候選)`)
+  if (!fixes.length) { cell.note('upgrade base 沒有產品自己要先修的 critical'); return true }
+  const common = ['--package-lock-only', '--no-audit', '--no-fund', '--ignore-scripts', `--registry=${state.registry}`]
+  for (const argv of remediationCommands(fixes, { options: common })) {
+    if (!cell.requireSuccess(cell.consumer(`upgrade base npm ${argv[1]}`, argv, { cwd: base.dir, env: envs.user }), `(upgrade base)產品自己先修 critical:${argv.join(' ')}`)) return false
+  }
+  const after = auditBase(cell, envs, state, base, 'upgrade base npm audit(修後)')
+  const still = fixes.filter((fix) => after.vulnerabilities?.[fix.name]?.severity === 'critical').map((fix) => fix.name)
+  if (still.length) { cell.fail(`upgrade base 照修法升了,${still.join(', ')} 還是 critical`); return false }
+  const described = fixes.map((fix) => `${fix.name}${fix.version ? ` → ${fix.version}` : '(範圍內更新)'}(${fix.targets.map((target) => target.location || '根目錄').join('、')})`).join(';')
+  const sha = gitCommit(cell, base.dir, envs.base, `product: fix own critical dependencies before upgrading (${described})`)
+  if (!sha) return false
+  base.sha = sha
+  cell.note(`upgrade base 先做產品自己該做的相依修補:${described}(上一版範本釘的相依事後公布 critical;修後稽核不再是 critical),protected base 換成 ${sha.slice(0, 12)}`)
+  return true
+}
+
+const NOTICES_PLUGIN_IMPORT = "import { thirdPartyNoticesPlugin } from '@qijenchen/storybook-config/addons/third-party-notices/preset'"
+/**
+ * 升級說明教產品自己做的那一步(@qijenchen/storybook-config README「一般 Vite 網站要隨建置附上聲明時」):保留原有設定與外掛,只加匯入與呼叫。
+ * 回加好的全文;已經有 → null;找不到 plugins 陣列 → 丟例外(不猜)。
+ */
+export function withNoticesPlugin(source) {
+  if (/\bthirdPartyNoticesPlugin\s*\(/.test(source)) return null
+  const open = /\bplugins\s*:\s*\[/.exec(source)
+  let end = -1
+  for (let index = open ? open.index + open[0].length : source.length, depth = 1; index < source.length; index++) {
+    if ('[({'.includes(source[index])) depth++
+    else if ('])}'.includes(source[index]) && --depth === 0) { end = index; break }
+  }
+  if (end < 0) throw new Error('找不到 plugins 陣列')
+  const plugins = source.slice(0, end).trimEnd()
+  const glue = /[[,]$/.test(plugins) ? (plugins.endsWith(',') ? ' ' : '') : ', '
+  return `${NOTICES_PLUGIN_IMPORT}\n${plugins}${glue}thirdPartyNoticesPlugin()${source.slice(plugins.length)}`
+}
+
+/**
+ * 升級說明教產品自己做的另一步(變更帳本 `title-row-ui-rules`):標題列的標題截斷時要讀得到全文,`truncate` 換成包一層 TruncatedText。
+ * 只改「標題元素、class 是一段字、內容只有一個變數」這一種(上一版範本的寫法);回改好的全文,沒有這種寫法 → null。
+ */
+export function withReadableTitles(source) {
+  let next = source.replace(/<(h[1-6]) className="([^"]*)">(\{\w+\})<\/\1>/g, (whole, tag, className, title) => {
+    const names = className.split(/\s+/)
+    return names.includes('truncate')
+      ? `<${tag} className="${names.filter((name) => name !== 'truncate').join(' ')}"><TruncatedText display="block">${title}</TruncatedText></${tag}>`
+      : whole
+  })
+  if (next === source) return null
+  if (!/^\s*TruncatedText,$/m.test(next)) {
+    const imported = next.replace(/,?\n\} from '@qijenchen\/design-system'/, ",\n  TruncatedText,\n} from '@qijenchen/design-system'")
+    if (imported === next) throw new Error('找不到 @qijenchen/design-system 的匯入')
+    next = imported
+  }
+  return next
+}
+
+/** 產品檔不由 sync-all 代寫,所以升級說明寫了要產品自己改的,升級回合照說明改。 */
+const UPGRADE_NOTES = [
+  // 上一版範本沒有這個外掛,少了它 audit:a11y 會以 third-party-notices 擋下(audit-consumer-a11y.mjs buildNoticesViolations)
+  { what: '補聲明外掛', files: (app) => [`${app}/vite.config.ts`], apply: withNoticesPlugin },
+  // 上一版範本的頁首標題只截斷,lint:imports 以 truncated-label 擋下
+  { what: '讓頁首標題讀得到全文', files: (app) => [`${app}/src/App.tsx`, `${app}/src/PrimaryHeaderApp.tsx`], apply: withReadableTitles },
+]
+
+/** 升級回合代替產品照說明改並提交,再跑它的 CI 步驟:擋下它的那些判定是對的,不放寬。 */
+function applyUpgradeNotes(cell, dir, env) {
+  const done = []
+  for (const { what, files, apply } of UPGRADE_NOTES) {
+    for (const path of listDirs(join(dir, 'apps')).flatMap((name) => files(`apps/${name}`))) {
+      if (!existsSync(join(dir, path))) continue
+      try {
+        const next = apply(readFileSync(join(dir, path), 'utf8'))
+        if (next === null) continue
+        writeFileSync(join(dir, path), next)
+        done.push(`${path}(${what})`)
+      } catch (error) { cell.fail(`(upgrade)照升級說明${what}失敗:${path} ${error.message}`); return false }
+    }
+  }
+  if (!done.length) { cell.note('(upgrade)上一版範本已照升級說明寫,不用改'); return true }
+  if (!gitCommit(cell, dir, env, 'product: apply the upgrade notes')) return false
+  cell.note(`(upgrade)照升級說明改了 ${done.join('、')} 並提交,再跑 CI 步驟`)
+  return true
+}
+
+/**
+ * 升版逐條交代用哪一支程式。設計系統的 repo 有原始碼,用原始碼那一支;產品的 repo 沒有(只有這支驗證會出貨過去),用候選套件自己帶的那一支。
+ * 不用受測專案或這個 repo 裝的那一份:受測專案這時還沒 npm ci,這個 repo 裝的可能是別的版本(程式照自己那份套件的帳本列要交代的條目,版本不同就少列)。
+ * 解在這一格的暫存資料夾;它唯一的外部相依 typescript 借跑驗證的這個 repo 裝的(找不到就丟錯,那一格紅)。
+ */
+export function accountingProgram({ tarball = null, scratch = null, source = DESIGN_SYSTEM_SOURCE } = {}) {
+  const own = join(source, ACCOUNTING_FILE)
+  if (existsSync(own)) return own
+  if (!tarball || !scratch) throw new Error(`這個 repo 沒有設計系統原始碼(${own}),也沒有給候選套件`)
+  const home = join(scratch, 'account-program')
+  extractTarball(readFileSync(tarball), home)
+  mkdirSync(join(home, 'node_modules'), { recursive: true })
+  symlinkSync(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), join(home, 'node_modules/typescript'), 'dir')
+  return join(home, 'package', ACCOUNTING_FILE)
+}
+
+/**
+ * 升級回合代替產品逐條交代並提交(沒有紀錄的升級由 governance:check 的 GOV-DS-UPGRADE-002 擋)。
+ * 用這一版出貨的同一支 account(accountingProgram),不另寫格式;上一版範本只有起始畫面、沒有產品自己的內容,機器答不出來的一律記不適用。
+ * 回 { to, answered };交代完還不算完成 → 丟錯。
+ */
+export async function accountForUpgrade(dir, from, program = accountingProgram()) {
+  const { ACCOUNT_PATH, accountUpgrade } = await import(pathToFileURL(program).href)
+  const first = accountUpgrade({ repoRoot: dir, from })
+  const path = join(dir, ACCOUNT_PATH)
+  const document = JSON.parse(readFileSync(path, 'utf8'))
+  document.dsUpgrade.entries = first.account.entries.map(({ id }) => ({ id, outcome: 'not-applicable', note: '安裝驗證用的專案,只有範本的起始畫面' }))
+  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`)
+  const done = accountUpgrade({ repoRoot: dir, from })
+  if (!done.complete) throw new Error([...done.problems].map(([id, problem]) => `${id}:${problem}`).slice(0, 5).join(';') || '沒看完整個專案')
+  return { to: done.account.to, answered: done.account.entries.length }
+}
+
+async function commitUpgradeAccount(cell, ctx, dir, env) {
+  let record
+  try {
+    const candidate = ctx.candidates.find((item) => item.name === DESIGN_SYSTEM_PACKAGE)
+    record = await accountForUpgrade(dir, ctx.previousVersion, accountingProgram({ tarball: candidate.path, scratch: cell.dir }))
+  } catch (error) { cell.fail(`(upgrade)升版逐條交代失敗:${error.message}`); return false }
+  if (record.to !== ctx.plan.init.version) { cell.fail(`(upgrade)交代到 ${record.to},不是候選 ${ctx.plan.init.version}`); return false }
+  if (!gitCommit(cell, dir, env, 'product: account for the upgrade')) return false
+  cell.note(`(upgrade)升版逐條交代 ${record.answered} 條並提交`)
+  return true
+}
+
 async function upgradeRound(cell, ctx, state) {
   const envs = consumerEnvironments(cell, ctx)
   authLine(cell, envs, state.registry)
@@ -1042,6 +1362,7 @@ async function upgradeRound(cell, ctx, state) {
   const baseLock = JSON.parse(readFileSync(join(base.dir, 'package-lock.json'), 'utf8'))
   if (baseLock.packages?.[`node_modules/${ctx.plan.init.package}`]?.version !== ctx.previousVersion && designSystem) cell.fail(`base 鎖檔的 ${ctx.plan.init.package} 不是上一版 ${ctx.previousVersion}`)
   if (cell.failures.length) return
+  if (!remediateBaseOwnCritical(cell, envs, state, base, ctx)) return
   console.log(`· [${cell.label}] base:${ctx.plan.init.package}@${ctx.previousVersion},protected base ${base.sha.slice(0, 12)}`)
   if (!designSystem) {
     const update = cell.consumer(`upgrade ${ctx.plan.update.bin}`, ['npm', 'exec', '--yes', `--registry=${state.registry}`, `--package=${ctx.plan.update.package}@${ctx.plan.update.version}`, '--', ctx.plan.update.bin], { cwd: base.dir, env: envs.user })
@@ -1057,7 +1378,8 @@ async function upgradeRound(cell, ctx, state) {
     cell.item(4, 'upgrade', upgraded, upgraded
       ? `升級交易 ${ctx.previousVersion} → ${ctx.plan.init.version} 整段跑完,出處車道 npm-registry-signature、兩個套件 integrity = 候選、patch 已套上提交`
       : '升級交易沒有走完(原因見上面的失敗)')
-    if (!upgraded) return
+    if (!upgraded || !applyUpgradeNotes(cell, base.dir, envs.base)) return
+    if (!await commitUpgradeAccount(cell, ctx, base.dir, envs.base)) return
   }
   const ci = runRepoCi(cell, ctx, envs, base.dir, { mirror: state.mirror, label: 'upgrade' })
   if (!ci) return
@@ -1090,6 +1412,7 @@ async function designSystemDryRun(cell, ctx, state, envs, base) {
   const candidate = ctx.plan.init.version
   const green = runUpgradeTransaction(cell, 'upgrade dry-run', { dir: base.dir, baseSha: base.sha, candidate, env: envs.setup })
   if (!cell.requireSuccess(green, `升級 dry-run(${ctx.previousVersion} → ${candidate})`)) return
+  cell.upgradeAudit = upgradeAuditSummary(green.result)
   for (const problem of upgradeDryRunProblems(green.result, { candidate, packed: ctx.candidates })) cell.fail(problem)
   if (cell.failures.length) return
   cell.note(`升級 dry-run:${ctx.previousVersion} → ${candidate}(候選位元組、弱點差集沒有新引入;一般網路沒宣告封閉網路,出處驗證要已發布的 Release,停在差集 —— 這一格升級後不跑 CI 步驟)`)
@@ -1284,7 +1607,6 @@ function npmView(spec, field = null) {
 /** 跑一次(argv = 參數);回 { cells, scratch }。丟 InstrumentFailure = exit 2。 */
 export async function verifyRegistryInstall(argv) {
   const options = parseVerifyArgs(argv)
-  for (const { from, to } of options.modeAliases) console.log(`--mode=${from} 已退場:這一格照 ${to} 跑(設計系統發版第一階段,--retired-mode-alias;0.1.0-beta.168 release.yml 縮成兩種後拿掉)`)
   const scratch = realpathSync(mkdtempSync(join(realpathSync(tmpdir()), 'registry-install-')))
   logDir = join(scratch, 'logs')
   mkdirSync(logDir)
@@ -1355,7 +1677,10 @@ export function summarize(cells) {
     cell: cell.label, result: cell.skipped ? 'skipped' : cell.failures.length ? 'red' : 'green', failures: cell.failures.length, checks: cell.notes.length,
     ...(cell.skipped ? { why: cell.skipped } : {}),
     ...(cell.items.length ? { items: itemsOf(cell) } : {}),
-    ...(cell.a11yNotRun ? { a11y: cell.a11yNotRun } : {}),
+    // 同一格可驗數個專案。不可讓最後一次有量到蓋掉前面缺量的結果。
+    a11yCoverage: !cell.a11yCoverage?.size ? 'not-run' : cell.a11yCoverage.size > 1 ? 'mixed' : [...cell.a11yCoverage][0],
+    ...(cell.upgradeAudit ? { upgradeAudit: cell.upgradeAudit } : {}),
+    ...(cell.a11ySummary ? { a11y: cell.a11ySummary } : {}),
   }))
   for (const row of rows) {
     if (row.items) console.log(`  [${row.cell}] 封閉項目:${Object.entries(row.items).map(([number, value]) => `${number}「${CLOSED_NETWORK_ITEMS[number]}」${value === 'pass' ? '過' : '沒過'}`).join(';')}`)
@@ -1363,7 +1688,7 @@ export function summarize(cells) {
   }
   console.log(`${RESULT_MARKER}${JSON.stringify(rows)}`)
   if (process.env.GITHUB_STEP_SUMMARY) {
-    const table = ['| 格 | 結論 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y].filter(Boolean).join(';') || ''} |`)].join('\n')
+    const table = ['| 格 | 安裝驗證 | UI 量測 | 失敗 | 通過的斷言 / 對照組 | 封閉項目 1–5 | 備註 |', '|---|---|---|---|---|---|---|', ...rows.map((row) => `| ${row.cell} | ${row.result} | ${row.a11yCoverage} | ${row.failures} | ${row.checks} | ${row.items ? Object.entries(row.items).map(([number, value]) => `${number}${value === 'pass' ? '✓' : '✗'}`).join(' ') : '—'} | ${[row.why, row.a11y, row.upgradeAudit].filter(Boolean).join(';') || ''} |`)].join('\n')
     writeFileSync(process.env.GITHUB_STEP_SUMMARY, `### 共用安裝驗證\n\n${table}\n\n封閉項目:${Object.entries(CLOSED_NETWORK_ITEMS).map(([number, text]) => `${number} = ${text}`).join(';')}\n`, { flag: 'a' })
   }
   return rows
@@ -1380,7 +1705,7 @@ export async function runCli(argv = process.argv.slice(2)) {
       return 1
     }
     const skipped = rows.filter((row) => row.result === 'skipped')
-    console.log(`\n✓ ${rows.length - skipped.length} 格全過${skipped.length ? `;${skipped.length} 格 SKIPPED(${skipped.map((row) => row.cell).join('、')},不算通過)` : ''}`)
+    console.log(`\n✓ 安裝驗證 ${rows.length - skipped.length} 格通過，實際完成瀏覽器量測 ${rows.filter((row) => row.result === 'green' && row.a11yCoverage === 'browser').length} 格${skipped.length ? `;${skipped.length} 格 SKIPPED(${skipped.map((row) => row.cell).join('、')},不算通過)` : ''}`)
     return 0
   } catch (error) {
     removeTestCa()

@@ -1,12 +1,10 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 /**
  * DataTableColumnVisibilityPanel — Issue 3 primitive(2026-05-10)。
  *
  * 從 WithBulkActions story L868+(149 lines)+ RoadmapAllInOne(L1796+,53 lines)抽出 SSOT
  * primitive。Roadmap demo 跟 WithBulkActions 都用此 panel 開啟「欄位顯示」popover。
  *
- * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15)
- * (對齊 Linear / Airtable / Notion / Material X-DataGrid 的 columnVisibility panel idiom):
+ * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15):
  *   - 標題列:「恢復預設」(RotateCcw)+ ×
  *   - 搜尋(跨欄位 label match)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
  *   - 可拖曳排序的欄位列 + Eye / EyeOff 切換;Locked 欄位(`lockedIds`)顯 Lock icon,不可 toggle / 不可 drag
@@ -24,14 +22,13 @@
  * 「“是我寫範例時漏接了”為何可以漏接？這幾個面板不都是有很多地方是固定設計的「元件」嗎」
 
  *
- * **對齊**:Linear column-visibility-panel pattern / Material X-DataGrid `<GridColumnsPanel>`
- * / Airtable Field-config drawer。
  */
 
 import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -142,7 +139,7 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
   /**
    * 產品設定的預設欄位順序(寫法同 `columnOrder`)。目前的順序與它不同 → 出現「恢復預設」,按下順序回到這一份。
    * 面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面。
-   * 不傳 = `columns` 的定義順序(鎖定欄排最前)—— 同 AG Grid `resetColumnState` 回到欄位定義。
+   * 不傳 = `columns` 的定義順序(鎖定欄排最前),也就是回到欄位定義。
    * 不另設「不還原順序」開關(data-table.spec.md L4,【AI 推導 2026-11-15】)。
    */
   defaultColumnOrder?: string[]
@@ -191,7 +188,7 @@ function isPanelResetStateEqual(ids: readonly string[], a: PanelResetState, b: P
 
 /**
  * 預設順序(面板列出的那幾欄):產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面);
- * 沒給 = `columns` 的定義順序,鎖定欄排最前(同 AG Grid resetColumnState 回到欄位定義)。
+ * 沒給 = `columns` 的定義順序,鎖定欄排最前(回到欄位定義)。
  */
 function resolveDefaultColumnOrder(columnIds: readonly string[], locked: ReadonlySet<string>, defaultColumnOrder: readonly string[] | undefined): string[] {
   if (defaultColumnOrder) {
@@ -252,11 +249,9 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const headerRef = React.useRef<HTMLDivElement>(null)
   // 面板根(拖曳中 Esc 的範圍 = 整個面板,見下方 SortableList escapeLayerElement):state 接,掛上後才有;同時交給 forwardRef
   const [panelElement, setPanelElement] = React.useState<HTMLDivElement | null>(null)
-  const panelRef = React.useCallback((el: HTMLDivElement | null) => {
+  const panelRef = useComposedRefs<HTMLDivElement>(React.useCallback((el: HTMLDivElement | null) => {
     setPanelElement(el)
-    if (typeof ref === 'function') ref(el)
-    else if (ref) ref.current = el
-  }, [ref])
+  }, []), ref)
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
     isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),
@@ -310,7 +305,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     onColumnOrderChange(next)
   }
 
-  // 2026-07-18 決策16 錯誤史(明記以免再犯):原本這個 panel 是 Fragment + fixed `ScrollArea max-h-72`,
+  // 2026-07-18 決策16 錯誤史(明記以免再犯):原本這個 panel 是 Fragment + fixed `ScrollArea 「max-h-72」`,
   //   與 sibling FilterPanel/SortManager(root-div + viewport-aware SurfaceBody)不一致。我給過**兩個都錯**
   //   的辯護理由 —— (1)「PopoverHeader 用 -mx 負邊距、包 root 會破壞」= 錯(SurfaceHeader 用正 px-loose+border-b,
   //   無 -mx);(2)「sibling 自刻 header 不用 primitive」= 錯(三 panel 皆消費 SurfaceHeader/PopoverHeader primitive)。
@@ -319,7 +314,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   return (
     // 決策16 定案(2026-07-18,SSOT consistency 稽核後):對齊 sibling FilterPanel/SortManager 的
     //   overlay-surface canonical shape —— root `<div flex flex-col h-full min-h-0>`(M25 viewport-aware
-    //   scroll chain)+ viewport-adaptive `PopoverBody`(取代原 fixed `ScrollArea max-h-72`)。三個
+    //   scroll chain)+ viewport-adaptive `PopoverBody`(取代原 fixed `ScrollArea 「max-h-72」`)。三個
     //   DataTable state-panel 收斂成同一形狀,body 隨視窗高度自適應(高螢幕多欄不再硬卡 288px)。
     //   預設寬仍由 consumer 的 `<PopoverContent w-72>` 提供(panel root w-full 撐滿,畫面不變);產品要指定寬走 `width`
     //   (外層 PopoverContent 改 `width="hug"`,同排序 / 篩選面板)+ `minWidth` / `maxWidth`,下限 15.5rem、視窗夾限恆在(lib/panel-width.ts;2026-11-15)。
@@ -348,10 +343,12 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       </PopoverHeader>
       {/* 搜尋框:固定零件、恆顯示(2026-11-15 前要傳 searchable 才有 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」)。
           `data-popover-body`(2026-12-10,BL-386):搜尋框釘在清單上方、不跟清單捲,所以不在 PopoverBody 裡;標上這一區也是 body,
-          打開時焦點才落在它(popover.spec.md「A11y 預設」開啟焦點:body 第一個表單控件),修前落在清單第一列的拖曳把手、跳過一直在的搜尋框 */}
+          打開時焦點才落在它(popover.spec.md「A11y 預設」開啟焦點:body 第一個表單控件),修前落在清單第一列的拖曳把手、跳過一直在的搜尋框。
+          size = sm:浮層內文的控件照 overlay-chrome-sizing.spec.md「Size canonical」表 Popover 列(body sm,與本面板底部同一檔);
+          這一區不在 PopoverBody 裡,PopoverBody 給的區域預設碰不到它,所以明寫(2026-12-18 前明寫 md,高 32 / 寬鬆 36) */}
       <div className="shrink-0 px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)]" data-popover-body="">
         <Input
-          size="md"
+          size="sm"
           placeholder={labels.searchPlaceholder}
           aria-label={labels.searchAriaLabel}
           value={search}
@@ -360,7 +357,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
         />
       </div>
       {/* viewport-adaptive body(List-as-region idiom:PopoverBody !px-0 !py-0 撤 chrome padding,
-          內層 py-2 給垂直呼吸、row 自帶 px-loose 水平 padding)。取代原 fixed ScrollArea max-h-72。
+          內層 py-2 給垂直呼吸、row 自帶 px-loose 水平 padding)。取代原 fixed ScrollArea 「max-h-72」。
           拖曳排序:固定零件、恆可用(鎖定欄除外;2026-11-15 前要傳 columnOrder + onColumnOrderChange 才有)。
           每一列的前綴是 16px 的拖曳把手或 16px 的鎖頭圖示,兩種前綴同寬、字起點同一條線(2026-12-04 前另設 --item-prefix-slot = 16px
           給私有 VisibilityRow 的 ItemPrefix;改用 SortableListItem 後前綴不經 ItemPrefix,不再需要)。 */}

@@ -36,7 +36,7 @@ fi
 
 # Test 2: Write to existing file → silent pass(only NEW files gate)
 echo "Test 2: Write to existing file → silent pass"
-TMP=$(mktemp)
+TMP=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP\"}}"
 if [ "$EXIT" = "0" ]; then
   echo "  PASS  Test 2 silent pass on existing file"; PASS=$((PASS+1))
@@ -56,7 +56,7 @@ fi
 
 # Test 4: Write new file inside classification dir(charter exists)→ pass
 echo "Test 4: Write new file in classified dir(charter exists)→ pass"
-TMP_PROJ=$(mktemp -d)
+TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJ/.agents/skills"
 echo "# Skills charter" > "$TMP_PROJ/.agents/skills/README.md"
@@ -70,7 +70,7 @@ rm -rf "$TMP_PROJ"
 
 # Test 5:unknown concrete provider is onboarded by registry fixture data only.
 echo "Test 5: unknown provider managed home comes from registry data"
-TMP_PROJ=$(mktemp -d)
+TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJ/corpus" "$TMP_PROJ/.orion/workflows"
 echo "# Orion workflow charter" > "$TMP_PROJ/.orion/workflows/README.md"
@@ -99,7 +99,7 @@ rm -rf "$TMP_PROJ"
 
 # Test 6:unsafe registry path fails closed before it can widen a managed home.
 echo "Test 6: unsafe provider root fails closed"
-TMP_PROJ=$(mktemp -d)
+TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 mkdir -p "$TMP_PROJ/corpus"
 cat > "$TMP_PROJ/corpus/providers.json" <<'EOF'
@@ -125,13 +125,13 @@ fi
 rm -rf "$TMP_PROJ"
 
 # Tests 7-10:待辦唯一住處(2026-11-28)。有正本的 repo 擋正本外新建的清單檔;consumer repo(沒有正本)不擋。
-TMP_PROJ=$(mktemp -d)
+TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
-mkdir -p "$TMP_PROJ/governance/backlog" "$TMP_PROJ/tmp/wip/notes"
+mkdir -p "$TMP_PROJ/governance/backlog" "$TMP_PROJ/tmp/work/notes"
 echo '{}' > "$TMP_PROJ/governance/backlog/items.json"
 
-echo "Test 7: new tmp/wip/notes/TRACKER.md in a repo with the backlog canonical → block"
-GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/wip/notes/TRACKER.md\"}}"
+echo "Test 7: new tmp/work/notes/TRACKER.md in a repo with the backlog canonical → block"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/work/notes/TRACKER.md\"}}"
 if [ "$EXIT" = "2" ] && echo "$STDOUT" | grep -q 'governance/backlog/items.json'; then
   echo "  PASS  Test 7 handoff tracker blocked"; PASS=$((PASS+1))
 else
@@ -153,7 +153,7 @@ GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_n
 E1="$EXIT"
 GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/src/todo-utils.ts\"}}"
 E2="$EXIT"
-GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/wip/notes/progress-bl.md\"}}"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/work/notes/progress-bl.md\"}}"
 if [ "$E1" = "0" ] && [ "$E2" = "0" ] && [ "$EXIT" = "0" ]; then
   echo "  PASS  Test 9 non-list writes pass"; PASS=$((PASS+1))
 else
@@ -162,10 +162,10 @@ fi
 rm -rf "$TMP_PROJ"
 
 echo "Test 10: consumer repo without the backlog canonical → same TRACKER.md passes"
-TMP_PROJ=$(mktemp -d)
+TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
-mkdir -p "$TMP_PROJ/tmp/wip/notes"
-GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/wip/notes/TRACKER.md\"}}"
+mkdir -p "$TMP_PROJ/tmp/work/notes"
+GOVERNANCE_PROJECT_DIR="$TMP_PROJ" GOVERNANCE_PROVIDER=codex run_hook "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TMP_PROJ/tmp/work/notes/TRACKER.md\"}}"
 if [ "$EXIT" = "0" ]; then
   echo "  PASS  Test 10 consumer repo not blocked"; PASS=$((PASS+1))
 else
@@ -176,7 +176,7 @@ rm -rf "$TMP_PROJ"
 # Tests 11-15:scripts/ 子資料夾分類(BL-315 ②)。判定 = 本 repo scripts/lib/script-placement.mjs(連同它 import 的兩支 lib 複製進夾具 repo)。
 REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)"
 if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/scripts/lib/script-placement.mjs" ]; then
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   mkdir -p "$TMP_PROJ/scripts/lib" "$TMP_PROJ/scripts/gates/static" "$TMP_PROJ/scripts/tools" "$TMP_PROJ/.github/workflows"
   for f in script-placement.mjs direct-run.mjs browser-gate-markers.mjs; do cp "$REPO_ROOT/scripts/lib/$f" "$TMP_PROJ/scripts/lib/$f"; done
@@ -242,7 +242,7 @@ if [ -n "$REPO_ROOT" ] && [ -f "$REPO_ROOT/scripts/lib/script-placement.mjs" ]; 
   rm -rf "$TMP_PROJ"
 
   echo "Test 15: repo without scripts/lib/script-placement.mjs (consumer) → top-level scripts/new.mjs passes"
-  TMP_PROJ=$(mktemp -d)
+  TMP_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   [ -n "${TMP_PROJ:-}" ] && [ -d "$TMP_PROJ" ] || { echo "❌ mktemp -d failed(TMP_PROJ;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
   mkdir -p "$TMP_PROJ/scripts"
   write_new scripts/new.mjs 'console.log(1)'

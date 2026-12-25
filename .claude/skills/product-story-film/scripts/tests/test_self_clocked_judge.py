@@ -20,14 +20,25 @@ no frames, a frame missing) must be red. The video one frame off (its seek lock 
 of frames only as exactly that: inside the recorded video box, showing a neighbour frame; a picture of no neighbour frame,
 no box recorded, or a write elsewhere in the same take stay red.
 
+and the fixed take's own judgement (check_self_clocked.py judge) on synthetic per-frame numbers, in this process with its
+load and cadence replaced (judge_cases): it must run to its last check, all ok when everything keeps its clock, at 1x and
+at 3x; the iframe marker one 1 px step off is excused at 1x (one device px) and red at 3x, so the tolerance reads the
+take's dpr; the email caret going off a frame late after ArrowLeft is red on that line alone. A judgement that dies on the
+way (CI round 47: a loop took the dpr's name, then TypeError: float / str at the iframe check) is red.
+
 保證: self_clocked.sh 的突變對照組(拿掉 rAF 鎖)真的會被判紅,而且只有在 page.clock 的雙步出現時才算抓到;
       「版面體檢只讀不寫」的判定只在每一格都有一份體檢開著拍的與一份關著拍的逐檔相同、開兩次關兩次四份最多只有一格不同、
-      而寫畫面的突變從第一次體檢起才與兩份關著拍的都不同時判過;體檢寫畫面(即使只寫一格)一律判紅,拍攝自己單獨一格沒重現判過
-紅: 雙步那一份沒被判成抓到,或鎖住的那一份被判成抓到;只讀判定把任一種壞法判成通過,或把好的判成不通過 → FAIL、exit 1
+      而寫畫面的突變從第一次體檢起才與兩份關著拍的都不同時判過;體檢寫畫面(即使只寫一格)一律判紅,拍攝自己單獨一格沒重現判過;
+      fixed 拍攝的判定在合成數字上一路跑到最後一條,容許誤差照 take 的解析度倍率算,游標晚一格只紅那一條
+紅: 雙步那一份沒被判成抓到,或鎖住的那一份被判成抓到;只讀判定把任一種壞法判成通過,或把好的判成不通過;
+    fixed 判定半途丟例外、好的判成不通過、或壞的沒紅在該紅的那一條 → FAIL、exit 1
 綠: 每一份都判對 → ALL OK、exit 0
 
 Needs numpy and Pillow.     python3 -I scripts/tests/test_self_clocked_judge.py <empty scratch dir>
 """
+import contextlib
+import importlib.util
+import io
 import json
 import math
 import os
@@ -149,6 +160,120 @@ def readonly_cases(out):
     return bad
 
 
+# judge(), the rules the fixed take is held to, on synthetic per-frame numbers: what load() returns for each element of
+# take_self_clocked.cjs (its marks, as that take counts its frames) and the caret spans of meta live; load and cadence are
+# replaced in the judge module, so no frames and no filmcheck. The tolerances there divide by the take's dpr: a loop in
+# judge() once reused that name for its mark names, the iframe check divided by one (TypeError: float / str) and the whole
+# judgement died there (CI round 47); were it rebound to a number instead, the verdicts would change without an error.
+J_MARKS = {'start': 0, 'focus': 20, 'blinkA_end': 176, 'lastKey': 188, 'typed': 191, 'blinkB_end': 341,
+           'arrowText': 341, 'arrowText_end': 381, 'arrowEmail': 396, 'arrowEmail_end': 436, 'selEmail': 436,
+           'collapseEmail': 476, 'collapseEmail_end': 516, 'scroll1': 516, 'scroll2': 576,
+           'wa_start': 636, 'wa_reverse': 676, 'wa_speed': 716, 'end': 756}
+J_RECTS = {'FIELD': (100, 100, 400, 60), 'EMAIL': (860, 100, 400, 60), 'CSS_SPIN': (600, 100, 60, 60),
+           'SMIL_SPIN': (700, 100, 60, 60), 'RAF_TRACK': (100, 250, 1200, 40), 'LIST': (100, 320, 300, 200),
+           'VIDEO': (450, 320, 160, 90), 'IFRAME': (650, 320, 300, 120), 'SHADOW': (1000, 320, 300, 120),
+           'WAAPI_TRACK': (100, 560, 600, 20), 'CSS_TRACK': (100, 600, 600, 20)}
+TEXT, EMAIL_TEXT, CARET = 500.0, 400.0, 100.0  # dark pixels of the typed text, of the address, of the caret
+
+
+def blinking(i, act):
+    """The caret restarted by an action on the virtual time of frame act: on frames act .. act + 29, off the next 30."""
+    return ((i - act) // 30) % 2 == 0
+
+
+def judge_take(dpr, iframe_off=False, email_late=False):
+    m, n = J_MARKS, J_MARKS['end']
+    ec = m['arrowEmail'] - 1 + (1 if email_late else 0)  # the ArrowLeft in the email input; late: one frame after it
+
+    def field(i):  # click, type (last key), ArrowLeft; the field loses focus when the email input is pressed
+        if i < m['focus']:
+            return 0.0
+        if i < m['blinkA_end']:
+            return CARET * blinking(i, m['focus'] - 1)
+        if i < m['lastKey']:
+            return TEXT + CARET
+        if i < m['arrowText']:
+            return TEXT + CARET * blinking(i, m['lastKey'] - 1)
+        if i < m['arrowText_end']:
+            return TEXT + CARET * blinking(i, m['arrowText'] - 1)
+        return TEXT
+
+    def email(i):  # pressed, ArrowLeft, select all (no caret, highlight not drawn), ArrowRight collapses it
+        if i < m['arrowText_end']:
+            return EMAIL_TEXT
+        if i < m['arrowEmail']:
+            return EMAIL_TEXT + CARET * blinking(i, m['arrowText_end'] - 1)
+        if i < m['selEmail']:
+            return EMAIL_TEXT + CARET * blinking(i, ec)
+        if i < m['collapseEmail']:
+            return EMAIL_TEXT
+        return EMAIL_TEXT + CARET * blinking(i, m['collapseEmail'] - 1)
+
+    def track(steps):  # positions from the step into each frame
+        xs, x = [], 300.0
+        for i in range(n):
+            x += steps(i) if i else 0.0
+            xs.append(x)
+        return xs
+
+    ft = {
+        'FIELD': [field(i) for i in range(n)],
+        'EMAIL': [email(i) for i in range(n)],
+        'VIDEO': [40.0 if ((i + 7) // 30) % 2 == 0 else 200.0 for i in range(n)],
+        'RAF_TRACK': [float((10 * i) % 1196) for i in range(n)],
+        'IFRAME': [float((5 * i + (1 if iframe_off and i >= 100 else 0)) % 280) for i in range(n)],  # off: one 6 px step
+        'SHADOW': [float((5 * i) % 280) for i in range(n)],
+        'WAAPI_TRACK': track(lambda i: 2.48 if i <= m['wa_reverse'] else -2.48 if i <= m['wa_speed'] else 4.97),
+        'CSS_TRACK': track(lambda i: 0.0 if m['wa_reverse'] < i <= m['wa_speed'] else 2.48),
+        'CSS_SPIN': [3.0] * (n - 1), 'SMIL_SPIN': [3.0] * (n - 1),
+        'LIST': [5.0 if any(a <= i < a + 25 for a in (m['scroll1'], m['scroll2'])) else 0.0 for i in range(n - 1)],
+    }
+    ex, ey = J_RECTS['EMAIL'][:2]
+    fx, fy = J_RECTS['FIELD'][:2]
+    live = [{'k': 'caret', 'a': m['focus'], 'b': m['arrowText_end'] - 1, 'r': [fx + 14, fy + 12, 2, 36]},
+            {'k': 'caret', 'a': m['arrowText_end'], 'b': m['selEmail'] - 1, 'r': [ex + 14, ey + 12, 2, 36]},
+            {'k': 'caret', 'a': m['collapseEmail'], 'b': n - 1, 'r': [ex + 200, ey + 12, 2, 36]}]
+    meta = {'name': 'take_self_clocked', 'fps': 60, 'dpr': dpr, 'marks': dict(m), 'live': live,
+            'rects': {k: {'frame': 0, 'x': x, 'y': y, 'w': w, 'h': h} for k, (x, y, w, h) in J_RECTS.items()}}
+    return meta, ft
+
+
+def judge_cases():
+    spec = importlib.util.spec_from_file_location('check_self_clocked', JUDGE)
+    judge = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(judge)
+    cases = {  # name: (dpr, the iframe marker one 6 px step among 5 px ones, the email caret a frame late, FAIL lines wanted)
+        'everything on its clock, 1x': (1, False, False, []),
+        'everything on its clock, 3x': (3, False, False, []),
+        # 1 px is one device px at 1x (rounding, excused) and three at 3x (an uneven marker): read from the take's dpr
+        'the iframe marker 1 px off once, 1x': (1, True, False, []),
+        'the iframe marker 1 px off once, 3x': (3, True, False, ['iframe marker']),
+        'the email caret goes off a frame late after ArrowLeft': (1, False, True, ['caret after ArrowLeft in the email input']),
+    }
+    bad = 0
+    for name, (dpr, iframe_off, email_late, want) in cases.items():
+        meta, ft = judge_take(dpr, iframe_off, email_late)
+        judge.load = lambda take, meta=meta, ft=ft: (meta, ft)
+        judge.cadence = lambda take: []
+        judge.results.clear()
+        buf, died = io.StringIO(), None
+        try:
+            with contextlib.redirect_stdout(buf):
+                judge.judge('fixed', 'synthetic', True)
+        except Exception as e:  # noqa: BLE001 — the judgement dying is the finding
+            died = f'{type(e).__name__}: {e}'
+        lines = [ln.strip() for ln in buf.getvalue().splitlines()]
+        fails = [ln for ln in lines if ln.startswith(('FAIL', 'NOT RUN'))]
+        ran_out = any('filmcheck cadence: nothing over the locked elements' in ln for ln in lines)  # its last check
+        named = all(sum(w in ln for ln in fails) == 1 for w in want) and len(fails) == len(want)
+        ok = died is None and ran_out and named
+        bad += not ok
+        print(f'  {"ok" if ok else "FAIL":4} judge, {name}: '
+              + (f'died: {died}' if died else f'ran to its last check: {ran_out}, {len(fails)} FAIL (want {want or "none"})')
+              + (f'  {fails[0][:150]}' if fails and not ok else ''))
+    return bad
+
+
 def main():
     out = sys.argv[1]
     t0 = 1000.0  # virtual ms of the first frame
@@ -170,6 +295,7 @@ def main():
         if r.stderr.strip():
             print('       ' + r.stderr.strip().splitlines()[-1])
     bad += readonly_cases(out)
+    bad += judge_cases()
     print('ALL OK' if not bad else f'{bad} FAILED')
     sys.exit(1 if bad else 0)
 

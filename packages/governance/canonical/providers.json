@@ -410,7 +410,20 @@
             "Stop": "Stop",
             "UserPromptSubmit": "UserPromptSubmit"
           },
-          "matcherAliases": {},
+          "matcherAliases": {
+            "mcp__claude_ai_Claude_Docs__batch": [
+              "mcp__claude_ai_Claude_Docs__batch",
+              "^mcp__.+__batch$"
+            ],
+            "mcp__claude_ai_Claude_Docs__update": [
+              "mcp__claude_ai_Claude_Docs__update",
+              "^mcp__.+__update$"
+            ],
+            "mcp__claude_ai_Claude_Docs__create": [
+              "mcp__claude_ai_Claude_Docs__create",
+              "^mcp__.+__create$"
+            ]
+          },
           "workingDirectoryPolicy": "repository-root"
         },
         "environmentMap": {
@@ -420,6 +433,7 @@
           "GOVERNANCE_PLUGIN_ROOT": "CLAUDE_PLUGIN_ROOT",
           "GOVERNANCE_TOOL_INPUT": "CLAUDE_TOOL_INPUT",
           "GOVERNANCE_CLOUD_SESSION": "CLAUDE_CODE_REMOTE",
+          "GOVERNANCE_SESSION_ENTRYPOINT": "CLAUDE_CODE_ENTRYPOINT",
           "GOVERNANCE_SESSION_ENV_FILE": "CLAUDE_ENV_FILE",
           "GOVERNANCE_BYPASS_SOLO_WORKFLOW": "CLAUDE_BYPASS_SOLO_WORKFLOW",
           "GOVERNANCE_BYPASS_DS_ANCHOR": "CLAUDE_BYPASS_DS_ANCHOR",
@@ -429,15 +443,6 @@
           "GOVERNANCE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP": "CLAUDE_BYPASS_SIDEBAR_MENU_BUTTON_WRAP"
         },
         "skillBindings": {
-          "codex-collab": {
-            "self": "claude",
-            "selectionPolicy": "highest-certified-independent-review-v1",
-            "reviewClass": "tier-0-governance",
-            "transport": "scripts/lib/retired-model-entrypoint.mjs",
-            "invocation": {
-              "strategy": "main-context"
-            }
-          },
           "deep-audit-cross-codex": {
             "self": "claude",
             "selectionPolicy": "highest-certified-independent-review-v1",
@@ -666,15 +671,6 @@
         },
         "environmentMap": {},
         "skillBindings": {
-          "codex-collab": {
-            "self": "codex",
-            "selectionPolicy": "highest-certified-independent-review-v1",
-            "reviewClass": "tier-0-governance",
-            "transport": "external-or-orchestrator",
-            "invocation": {
-              "strategy": "main-context"
-            }
-          },
           "deep-audit-cross-codex": {
             "self": "codex",
             "selectionPolicy": "highest-certified-independent-review-v1",

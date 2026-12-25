@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { FIELD_TEXT_CLASS, useFieldContext } from './field-context'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { formatCount } from '@/design-system/lib/format-count'
 
 /** 控件交給 Field 畫的字數(`FieldContextValue.registerControlCount`;`null` = 收回) */
 export interface FieldCountValue {
@@ -68,9 +69,9 @@ export function overLimitErrorText(over: number, labels: Pick<FieldCountLabels, 
  */
 export const COUNT_ANNOUNCE_PAUSE_MS = 1000
 
-/** 看得見的計數:有上限「12 / 100」,沒有上限「12」 */
+/** 看得見的計數:有上限「12 / 100」,沒有上限「12」;四位數起加逗號「1,234 / 2,000」 */
 export function countDisplay({ count, max }: Pick<FieldCountValue, 'count' | 'max'>): string {
-  return max != null ? `${count} / ${max}` : String(count)
+  return max != null ? `${formatCount(count)} / ${formatCount(max)}` : formatCount(count)
 }
 
 /**
@@ -87,10 +88,10 @@ export function countShowsOver(value: Pick<FieldCountValue, 'over' | 'disabled'>
  * 超過上限的兩句 = 研究 2026-12-01 BL-139 定的句子);I18nProvider `field.<鍵>` 可換(FieldCount / useControlOverLimit 裡解析,BL-087)。
  */
 const FIELD_COUNT_DEFAULT_LABELS = {
-  characterCount: (count: number) => `已輸入 ${count} 字`,
-  characterCountWithMax: (count: number, max: number) => `已輸入 ${count} 字,上限 ${max} 字`,
-  characterCountOverLimit: (count: number, over: number) => `已輸入 ${count} 字,超過上限 ${over} 字`,
-  overLimitError: (over: number) => `超過上限 ${over} 字`,
+  characterCount: (count: number) => `已輸入 ${formatCount(count)} 字`,
+  characterCountWithMax: (count: number, max: number) => `已輸入 ${formatCount(count)} 字,上限 ${formatCount(max)} 字`,
+  characterCountOverLimit: (count: number, over: number) => `已輸入 ${formatCount(count)} 字,超過上限 ${formatCount(over)} 字`,
+  overLimitError: (over: number) => `超過上限 ${formatCount(over)} 字`,
 }
 type FieldCountLabels = typeof FIELD_COUNT_DEFAULT_LABELS
 

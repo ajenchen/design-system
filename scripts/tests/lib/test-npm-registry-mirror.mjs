@@ -13,9 +13,11 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { gzipSync } from 'node:zlib'
 import {
+  A11Y_NOT_MEASURED_RULE,
   CANONICAL_NPM_REGISTRY,
   CANONICAL_NPM_REGISTRY_POLICY,
   NPM_REGISTRY_CONFIG_PATH,
+  a11yNotMeasuredNotice,
   describeNpmRegistryPolicy,
   isRegistryTarballForPolicy,
   normalizeNpmRegistryUrl,
@@ -28,6 +30,9 @@ import {
 } from '../../lib/npm-registry-mirror.mjs'
 import {
   GOVERNANCE_DEPENDENCY_NPM_STEPS,
+  NPM_ATTESTATION_NON_JSON_RULE,
+  attestationResponseDiagnosis,
+  attestationUrlFromNpmError,
   checkNpmAttestationBundles,
   createIsolatedGovernanceNpmEnvironment,
   npmPackagePurl,
@@ -37,6 +42,7 @@ import {
   registryLockedPackages,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
+  runSignatureAuditWithDiagnosis,
   verifyLockRegistryAttestations,
   verifyLockRegistrySignatures,
   verifyRegistrySignature,
@@ -83,11 +89,19 @@ test('registry URL normalization: https or http (BL-511), no credentials / query
   }
 })
 
+test('a long mirror URL is bounded by the config file size, not by a second URL limit', () => {
+  // 網址只來自設定檔:放得進檔案上限的長網址照收,把檔撐過上限的擋
+  const longUrl = (length) => `https://nexus.example.com/${'a'.repeat(length)}/`
+  assert.equal(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: longUrl(3000) })).registry, longUrl(3000))
+  assert.throws(() => readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: longUrl(17000) })), /bounded single-link regular file/)
+  assert.throws(() => normalizeNpmRegistryUrl(42), /non-empty URL string/)
+})
+
 test('config schema is closed; the official registry is refused unless it declares a closed network (BL-516); auth references only a name, never a value', () => {
-  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null, closedNetwork: false })
+  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR }), { schemaVersion: 1, registry: MIRROR, auth: null, closedNetwork: false, playwrightBrowserMirror: null })
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true }).closedNetwork, true)
   // BL-516 直連官方、只連得到 npm:只有「https 官方網址 + closedNetwork: true、不帶 auth」這一個組合收
-  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: 'https://registry.npmjs.org', closedNetwork: true }), { schemaVersion: 1, registry: CANONICAL_NPM_REGISTRY, auth: null, closedNetwork: true })
+  assert.deepEqual(parseNpmRegistryConfig({ schemaVersion: 1, registry: 'https://registry.npmjs.org', closedNetwork: true }), { schemaVersion: 1, registry: CANONICAL_NPM_REGISTRY, auth: null, closedNetwork: true, playwrightBrowserMirror: null })
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'environment-variable', name: 'ARTIFACTORY_NPM_TOKEN' } }).auth.name, 'ARTIFACTORY_NPM_TOKEN')
   assert.equal(parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, auth: { kind: 'user-npmrc' } }).auth.kind, 'user-npmrc')
   for (const [value, pattern] of [
@@ -436,6 +450,67 @@ test('attestation verification: mirror first, official when the mirror does not 
   await assert.rejects(verifyLockRegistryAttestations({ ...common, request: request({ mirror: false, official: false }) }), /attestations unavailable from the mirror and from https:\/\/registry\.npmjs\.org\/ \(mirror .*; official .*\)/s)
   // 紅:Sigstore 信任根取不到 → fail closed,不當成驗過
   await assert.rejects(verifyLockRegistryAttestations({ ...common, childEnvironment: { ...process.env, STUB_TUF_DOWN: '1' }, request: request() }), /Sigstore trusted root is unavailable.*never skipped/s)
+  // 紅(BL-485):兩邊都回 CDN 快取的「OK」→ 訊息具名並列出狀態碼、內容型別與 cf 欄位,不只是 JSON.parse 的原文
+  const cachedOk = async (url) => { urls.push(url); return { status: 200, headers: { 'content-type': 'text/plain', 'cf-ray': 'a6cd2f774fba8285-TPE', 'cf-cache-status': 'HIT', age: '2280069' }, body: Buffer.from('OK\r\n') } }
+  await assert.rejects(verifyLockRegistryAttestations({ ...common, request: cachedOk }), (error) => {
+    assert.match(error.message, /GOV-NPM-REGISTRY-002:npm attestation verification failed/)
+    assert.match(error.message, /mirror .*GOV-NPM-REGISTRY-003: instrument failure, not a broken package.*HTTP 200, content-type text\/plain, 4 bytes starting "OK\\r\\n", cf-ray a6cd2f774fba8285-TPE \(node TPE\), cf-cache-status HIT, age 2280069/s)
+    return true
+  })
+})
+
+// BL-485:npm audit signatures 讀 attestations 端點讀不成 JSON(2026-12-13 台北節點把 esbuild@0.28.2 快取成「OK」)→ DS 讀回那個網址、具名說明;照舊不跳過。
+// 夾具的標頭與內容 = 2026-12-20 經 sandbox 代理實讀 https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 的回應(對照組 0.28.1 回 14KB JSON)。
+const NPM_ATTESTATION_FETCH_ERROR = 'npm error code FETCH_ERROR\nnpm error errno FETCH_ERROR\nnpm error invalid json response body at https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2 reason: Unexpected token \'O\', "OK\r\n" is not valid JSON\n'
+const CACHED_OK_RESPONSE = { status: 200, headers: { 'content-type': 'text/plain', 'cf-ray': 'a6cd2f774fba8285-TPE', 'cf-cache-status': 'HIT', age: '2280069' }, body: Buffer.from('OK\r\n') }
+
+test('BL-485: an attestations URL npm could not parse is named from npm\'s own output; other npm errors are not', () => {
+  assert.equal(attestationUrlFromNpmError(NPM_ATTESTATION_FETCH_ERROR), 'https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2')
+  assert.equal(attestationUrlFromNpmError(`npm error invalid json response body at ${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0 reason: x`), `${MIRROR}-/npm/v1/attestations/@s%2fb@2.0.0`)
+  assert.equal(attestationUrlFromNpmError('npm error invalid json response body at https://registry.npmjs.org/esbuild reason: x'), null, 'a packument, not the attestations endpoint')
+  assert.equal(attestationUrlFromNpmError('npm error code EINTEGRITY'), null)
+  assert.equal(attestationUrlFromNpmError(undefined), null)
+})
+
+test('BL-485: a cached non-JSON attestations response is a named instrument failure listing status, type, size, cf-ray node, cache status and age; JSON is not', () => {
+  const url = 'https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2'
+  const message = attestationResponseDiagnosis({ url, ...CACHED_OK_RESPONSE })
+  assert.match(message, new RegExp(`^${NPM_ATTESTATION_NON_JSON_RULE}: instrument failure, not a broken package`))
+  for (const part of ['HTTP 200', 'content-type text/plain', '4 bytes starting "OK\\r\\n"', 'cf-ray a6cd2f774fba8285-TPE (node TPE)', 'cf-cache-status HIT', 'age 2280069', 'never skipped', 'another network', 'npm purges']) {
+    assert.ok(message.includes(part), `missing ${part}: ${message}`)
+  }
+  // 沒有 cf 標頭(公司鏡像)→ 照實寫 (none),不編節點
+  assert.match(attestationResponseDiagnosis({ url, status: 502, headers: {}, body: Buffer.from('<html>bad gateway</html>') }), /HTTP 502, content-type \(none\), 24 bytes starting "<html>bad gateway<\/html>", cf-ray \(none\), cf-cache-status \(none\), age \(none\)\./)
+  // 對照組:讀得成 JSON 的回應(同一節點的 esbuild@0.28.1)→ null
+  assert.equal(attestationResponseDiagnosis({ url, status: 200, headers: { 'content-type': 'application/json' }, body: Buffer.from('{"attestations":[]}') }), null)
+})
+
+test('BL-485: a failed npm audit signatures is re-read and named only when npm pointed at an unparsable attestations URL; success and other failures are untouched', async () => {
+  const original = new Error('GOV-DEPENDENCY-BOOTSTRAP-001:node npm-cli.js audit signatures failed with exit 1')
+  const failing = (stderr) => (onResult) => { onResult({ status: 1, stderr }); throw original }
+  const reads = []
+  const request = (response) => async (url, options) => { reads.push({ url, options }); if (response instanceof Error) throw response; return response }
+  // 紅:快取的「OK」→ 具名、附原錯誤,讀回的是 npm 指名的那個網址、沒帶憑證
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request(CACHED_OK_RESPONSE) }), (error) => {
+    assert.match(error.message, /^GOV-NPM-REGISTRY-003: instrument failure.*node TPE.*\n {2}\(GOV-DEPENDENCY-BOOTSTRAP-001:.*audit signatures failed with exit 1\)$/s)
+    return true
+  })
+  assert.deepEqual(reads.splice(0).map(({ url, options }) => [url, options.authorization, options.accept]), [['https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.28.2', null, 'application/json']])
+  // 重讀回 JSON(快取已清)→ 照 npm 原文丟
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request({ status: 200, headers: {}, body: Buffer.from('{"attestations":[]}') }) }), (error) => error === original)
+  // 重讀本身失敗 → 具名但照實說重讀也失敗,不猜原因
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(NPM_ATTESTATION_FETCH_ERROR), { request: request(new Error('getaddrinfo ENOTFOUND registry.npmjs.org')) }), /GOV-NPM-REGISTRY-003: npm could not read .*esbuild@0\.28\.2 as JSON, and re-reading it .* also failed \(getaddrinfo ENOTFOUND registry\.npmjs\.org\); verification is not skipped/s)
+  reads.splice(0)
+  // 別種失敗(簽章不符)→ 不讀網路、原錯誤照丟
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing('npm error 1 package has an invalid registry signature'), { request: request(CACHED_OK_RESPONSE) }), (error) => error === original)
+  assert.equal(reads.length, 0)
+  // 鏡像底下的網址才送憑證
+  const mirrorError = `npm error invalid json response body at ${MIRROR}-/npm/v1/attestations/b@2.0.0 reason: x`
+  await assert.rejects(runSignatureAuditWithDiagnosis(failing(mirrorError), { request: request(CACHED_OK_RESPONSE), registryPolicy: mirrorPolicy(), authorization: 'Bearer t' }), /GOV-NPM-REGISTRY-003/)
+  assert.equal(reads.splice(0)[0].options.authorization, 'Bearer t')
+  // 綠:成功照回結果
+  assert.deepEqual(await runSignatureAuditWithDiagnosis((onResult) => { onResult({ status: 0 }); return { status: 0 } }, { request: request(CACHED_OK_RESPONSE) }), { status: 0 })
+  assert.equal(reads.length, 0)
 })
 
 test('lock verification never drops attestations: attested packages go to the verifier, and without one it fails closed', async () => {
@@ -793,4 +868,31 @@ test('spawned mirror: a request is already in the log when the client has read t
   } finally {
     await mirror.stop()
   }
+})
+
+test('BL-576 第 6、8 點:封閉網路缺瀏覽器鏡像設定時，提醒核對實測結果，不預判本機能力', () => {
+  const browserMirror = 'http://artifacts.corp.example/playwright/'
+  const parsed = parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, closedNetwork: true, playwrightBrowserMirror: browserMirror })
+  assert.equal(parsed.playwrightBrowserMirror, 'http://artifacts.corp.example/playwright', 'Playwright 自己接「/builds/…」:結尾斜線拿掉,免得變成 //builds')
+  for (const bad of ['ftp://artifacts.corp.example/', 'https://user:pw@artifacts.corp.example/', 'https://artifacts.corp.example/?x=1', '']) {
+    assert.throws(() => parseNpmRegistryConfig({ schemaVersion: 1, registry: MIRROR, playwrightBrowserMirror: bad }), /GOV-NPM-REGISTRY-001:.*playwrightBrowserMirror/, bad)
+  }
+  const declared = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: MIRROR, closedNetwork: true, playwrightBrowserMirror: browserMirror }))
+  const undeclared = readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: MIRROR, closedNetwork: true }))
+  assert.equal(declared.playwrightBrowserMirror, 'http://artifacts.corp.example/playwright')
+  assert.equal(undeclared.playwrightBrowserMirror, null)
+  // 兩面:封閉網路 + 沒宣告 → 列;宣告了 → 不列;一般網路(沒宣告 closedNetwork / 沒有設定檔)→ 不列(任何 CI 都下載得到瀏覽器)
+  const notice = a11yNotMeasuredNotice(undeclared)
+  assert.match(notice, /closedNetwork.*playwrightBrowserMirror/)
+  assert.match(notice, /audit:a11y.*鎖定版.*Chrome.*Edge/)
+  assert.match(notice, /DS_REQUIRE_BROWSER=1/)
+  assert.doesNotMatch(notice, /只能靠|只剩|這台已|這台沒有/)
+  assert.equal(a11yNotMeasuredNotice(declared), null)
+  assert.equal(a11yNotMeasuredNotice(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: MIRROR }))), null)
+  assert.equal(a11yNotMeasuredNotice(CANONICAL_NPM_REGISTRY_POLICY), null)
+  assert.match(a11yNotMeasuredNotice(readNpmRegistryPolicy(repoWith({ schemaVersion: 1, registry: 'https://registry.npmjs.org/', closedNetwork: true }))), /closedNetwork.*playwrightBrowserMirror/, '直連官方的封閉網路同樣列')
+  // 已安裝的 checker 真的呼叫這支判定、以 WARNING 列(M37:純函式要有人消費;不擋)
+  const checker = readFileSync(new URL('../../governance-check.mjs', import.meta.url), 'utf8')
+  assert.match(checker, /const a11yCoverage = a11yNotMeasuredNotice\(npmRegistryPolicy\)\nif \(a11yCoverage\) add\(A11Y_NOT_MEASURED_RULE, 'WARNING', a11yCoverage\)/)
+  assert.equal(A11Y_NOT_MEASURED_RULE, 'GOV-A11Y-COVERAGE-001')
 })

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」 sha:2f3c87fed0ba
-// @implements-reviewed 2026-12-10: 「兩種模式」fill 那一列的使用時機由「如 MenuItem 的 prefix slot」改成「列的前綴用 `<ItemAvatar>`」(漂移包 7 M-18);本檔引用的「外框 = 可見圓」那一句一字未改,判定不用改
+// @implements packages/design-system/src/components/Avatar/avatar.spec.md#兩種模式 「**外框 = 可見圓（`size` 為 `number` 時的硬契約）**：Avatar 最外層節點的寬高必須等於 `size` 指定的可見尺寸，不得被父容器沿交叉軸拉伸」
 /**
  * @gate-contract
  *   保證: 每個當 hover card 觸發點的 Avatar,最外層的框等於看得見的那個圓;而且覆蓋清單(scripts/data/avatar-anchor-box-inventory.json,
  *         由本閘自己全掃量出)裡每一則 story 這次量到的觸發點不少於清單記的數 —— 少量就紅,不會再「量到 1 個也算綠」;
+ *         虛擬捲動表格裡、還在捲動視窗外的預掛列照樣量外框,但不算進覆蓋數(見下方「預掛列」);
  *         另一格(2026-11-27):每個 `size="fill"` 的 Avatar 最外層 = 父容器的內容盒、可見圓 = 最外層、不是 0×0(夾具 story 至少量到 3 顆)。
  *   紅: 任一觸發點外框比可見圓大超過 0.5px → 指名 story;清單裡任一則少量(或不在建置裡)→ 指名記幾個、這次幾個;
  *       缺清單 / 格式不對 / 空清單、任一則沒量到(儀器失效)→ 紅。
@@ -22,6 +22,11 @@
  *   3. Radix 以最外層量位置,浮層因此橫向偏移(實測 448px 容器下偏 204px)
  * 契約 owner:`packages/design-system/src/components/Avatar/avatar.spec.md`「外框 = 可見圓」。
  *
+ * **預掛列不算進覆蓋數(2026-12-22)**:虛擬捲動的表格會在捲動視窗上下多掛幾列,多掛幾列是效能設定,不是「這則範例有幾個觸發點」。
+ * 0.1.0-beta.168 把停住沒捲過時的預掛列由每側 10 列降為 5 列(data-table.tsx 的 `S.wide`),11 則 DataTable 範例的觸發點數跟著少,本閘整排紅;
+ * 實測那 11 則掛著的頭像數 = 觸發點數,看得見的頭像沒有一顆失去提示,往下捲列就補回來。所以覆蓋數只算使用者看得到的那幾列
+ * (列與它外面每一層裁切容器的上下範圍有交集),看得到的列少了觸發點照樣紅。
+ *
  * 量的是像素(`getBoundingClientRect`),不是屬性存在與否(M32)。全 story 掃描,不抽樣。
  * 對照組 `--selftest`:注入一個 Avatar 形狀的複製品到 448px 直向 flex 裡,這支必須紅 —— 沒有對照組的綠燈是零證據。
  *
@@ -34,7 +39,8 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -46,6 +52,8 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const WRITE_INVENTORY = process.argv.includes('--write-inventory')
 const LIMIT = Number(arg('limit', '0'))
+/** 幾個瀏覽器同時掃(`--lanes=<n>`) */
+const LANES = lanesFromArgs()
 // 覆蓋清單(G13,2026-10-28;做法同 field-text-left-edge 的 G12):原本的地板是「觸發點 0 個才紅」——
 // 全庫實量 418 個,探針漏量一大半照樣綠。改成逐則記數:清單由本閘 `--write-inventory` 全掃量出(那一趟有拉大或儀器失效就拒寫),
 // 之後任一則少量就紅並點名;變多不紅、印「清單還沒記」。新 story 要等有人重寫清單才受保護(與 gate-control-group 棘輪同做法)。
@@ -72,6 +80,18 @@ if (LIMIT) stories = stories.slice(0, LIMIT)
 
 const PROBE = () => {
   const out = []
+  // 預掛列:虛擬捲動的列(列本身或它裡面帶 data-index),而且整列在外面某一層裁切容器的上下範圍之外
+  const isBufferedRow = (el) => {
+    const row = el.closest('[role="row"]')
+    if (!row || !(row.closest('[data-index]') || row.querySelector('[data-index]'))) return false
+    const r = row.getBoundingClientRect()
+    for (let a = row.parentElement; a; a = a.parentElement) {
+      if (a === document.body || a === document.documentElement || getComputedStyle(a).overflowY === 'visible') continue
+      const b = a.getBoundingClientRect()
+      if (r.bottom <= b.top || r.top >= b.bottom) return true
+    }
+    return false
+  }
   for (const inner of document.querySelectorAll('[data-avatar-size]')) {
     const root = inner.parentElement
     if (!root) continue
@@ -84,6 +104,7 @@ const PROBE = () => {
     const pcs = parent ? getComputedStyle(parent) : null
     const r1 = (n) => Math.round(n * 10) / 10
     out.push({
+      buffered: isBufferedRow(root),
       rootW: r1(rr.width), rootH: r1(rr.height),
       innerW: r1(ir.width), innerH: r1(ir.height),
       dx: r1(rr.width - ir.width), dy: r1(rr.height - ir.height),
@@ -152,7 +173,9 @@ function compareCoverage(recorded, measured, { scannedIds, buildIds }) {
   return { missing, fewer, more }
 }
 
-const browser = await launchBrowser()
+/** 這一則算進覆蓋數的觸發點(扣掉預掛列) */
+const coveredCount = (found) => found.filter((a) => !a.buffered).length
+
 const stretched = []
 /** fill 那一格:不符的 fill 頭像 / 量到的 fill 頭像總數 / 夾具 story 量到幾顆(null = 這一趟沒掃到夾具) */
 const fillWrong = []
@@ -160,6 +183,8 @@ let fillCount = 0
 let fillFixtureCount = null
 let scanned = 0
 let triggers = 0
+/** 虛擬捲動預掛列裡的觸發點:外框照量,不算進 triggers 與覆蓋數 */
+let bufferedTriggers = 0
 /** 每則 story 量到的觸發點數(覆蓋清單比對 / 重寫用) */
 const perStory = {}
 /** selftest ②:被破壞後那幾則量到的數 */
@@ -167,63 +192,74 @@ const coverageControl = []
 const scannedIds = new Set()
 /** 儀器失效:沒量到的 story(不是產品裁決)。 */
 const instrumentFailures = []
-try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-  for (const s of stories) {
-    if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) break
-    scanned += 1
-    scannedIds.add(s.id)
-    try {
-      try {
-        await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, {
-          settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
-        })
-      } catch (error) {
-        if (!(error instanceof StoryRenderInstrumentError)) throw error
-        instrumentFailures.push({ story: s.id, detail: error.detail })
-        console.error(`  ! 儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單`)
-        continue
-      }
-      if (SELFTEST && scanned === 1) {
-        // 對照組:Avatar 形狀的複製品放進 448px 直向 flex —— 最外層會被拉寬,這支必須抓到
-        await page.evaluate(() => {
-          const col = document.createElement('div')
-          col.style.cssText = 'display:flex;flex-direction:column;width:448px;'
-          const root = document.createElement('div')
-          root.className = 'inline-flex shrink-0 rounded-full'
-          root.setAttribute('role', 'img')
-          root.setAttribute('tabindex', '0')
-          root.setAttribute('data-state', 'closed')
-          const inner = document.createElement('div')
-          inner.setAttribute('data-avatar-size', '40')
-          inner.style.cssText = 'width:40px;height:40px;'
-          root.appendChild(inner)
-          col.appendChild(root)
-          document.body.appendChild(col)
-        })
-      }
-      const found = await page.evaluate(PROBE)
-      if (found.length) perStory[s.id] = found.length
-      for (const a of found) {
-        triggers += 1
-        if (a.dx > BOX_TOLERANCE_PX || a.dy > BOX_TOLERANCE_PX) stretched.push({ ...a, story: s.id, name: s.name })
-      }
-      const fills = await page.evaluate(FILL_PROBE)
-      if (s.id === FILL_STORY) fillFixtureCount = fills.length
-      for (const a of fills) {
-        fillCount += 1
-        if (fillBad(a)) fillWrong.push({ ...a, story: s.id, name: s.name })
-      }
-    } catch (error) {
-      // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
-      instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
-      console.error(`  ! ${s.id}: 量測途中丟例外:${String(error?.message || error).split('\n')[0]}`)
+const openPage = (b) => b.newPage({ viewport: { width: 1280, height: 900 } })
+/** 開一則、量兩種探針;沒量到就回 failure(不丟,讓其他則照常量完)。inject = selftest ① 在這一則放進被拉寬的複製品 */
+const measureStory = async (page, s, inject) => {
+  try {
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, {
+      settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
+    })
+    if (inject) {
+      // 對照組:Avatar 形狀的複製品放進 448px 直向 flex —— 最外層會被拉寬,這支必須抓到
+      await page.evaluate(() => {
+        const col = document.createElement('div')
+        col.style.cssText = 'display:flex;flex-direction:column;width:448px;'
+        const root = document.createElement('div')
+        root.className = 'inline-flex shrink-0 rounded-full'
+        root.setAttribute('role', 'img')
+        root.setAttribute('tabindex', '0')
+        root.setAttribute('data-state', 'closed')
+        const inner = document.createElement('div')
+        inner.setAttribute('data-avatar-size', '40')
+        inner.style.cssText = 'width:40px;height:40px;'
+        root.appendChild(inner)
+        col.appendChild(root)
+        document.body.appendChild(col)
+      })
     }
-    if (scanned % 200 === 0) console.error(`… ${scanned}/${stories.length} 支掃完,累計觸發點 ${triggers}`)
+    return { found: await page.evaluate(PROBE), fills: await page.evaluate(FILL_PROBE) }
+  } catch (error) {
+    if (error instanceof StoryRenderInstrumentError) return { failure: error.message, line: `儀器失效 ${s.id}(${error.kind})—— 詳情見結尾清單` }
+    // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行「載入失敗」、照樣 exit 0)
+    const why = `量測途中丟例外:${String(error?.message || error).split('\n')[0]}`
+    return { failure: `${INSTRUMENT_FAIL_MARKER}:${s.id} ${why}`, line: `${s.id}: ${why}` }
   }
+}
+let browser = null
+try {
+  await runLanes({
+    items: stories, lanes: LANES,
+    ...pageLanes({ launch: () => launchBrowser(), openPage }),
+    run: (s, { page }, i) => measureStory(page, s, SELFTEST && i === 0),
+    onResult: ({ found, fills, failure, line }, s) => {
+      scanned += 1
+      scannedIds.add(s.id)
+      if (failure) {
+        instrumentFailures.push({ story: s.id, message: failure })
+        console.error(`  ! ${line}`)
+      } else {
+        const counted = coveredCount(found)
+        if (counted) perStory[s.id] = counted
+        triggers += counted
+        bufferedTriggers += found.length - counted
+        for (const a of found) {
+          if (a.dx > BOX_TOLERANCE_PX || a.dy > BOX_TOLERANCE_PX) stretched.push({ ...a, story: s.id, name: s.name })
+        }
+        if (s.id === FILL_STORY) fillFixtureCount = fills.length
+        for (const a of fills) {
+          fillCount += 1
+          if (fillBad(a)) fillWrong.push({ ...a, story: s.id, name: s.name })
+        }
+      }
+      if (scanned % 200 === 0) console.error(`… ${scanned}/${stories.length} 支掃完,累計觸發點 ${triggers}`)
+    },
+    stopWhen: () => instrumentFailures.length >= MAX_INSTRUMENT_FAILURES,
+  })
   // selftest ②:覆蓋對照組 —— 清單裡抽幾則,把觸發點的 data-state 拿掉(探針的觸發點判定之一),量到的數必須變少,
   // 而且下方的覆蓋比對必須點名它們。只在 selftest 跑;抽的是清單裡的 story,不受 --limit 限制。
   if (SELFTEST) {
+    browser = await launchBrowser()
+    const page = await openPage(browser)
     const inv = readInventory()
     const sample = inv.ok ? Object.keys(inv.stories).sort().slice(0, COVERAGE_CONTROL_SAMPLES) : []
     for (const id of sample) {
@@ -231,22 +267,22 @@ try {
         await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, {
           settleFrames: SETTLE_FRAMES, notFound: server.notFound, navigationTimeoutMs: 30_000, timeoutMs: 30_000,
         })
-        const intact = (await page.evaluate(PROBE)).length
+        const intact = coveredCount(await page.evaluate(PROBE))
         await page.evaluate(() => { for (const inner of document.querySelectorAll('[data-avatar-size]')) inner.parentElement?.removeAttribute('data-state') })
-        const broken = (await page.evaluate(PROBE)).length
+        const broken = coveredCount(await page.evaluate(PROBE))
         coverageControl.push({ story: id, recorded: inv.stories[id], intact, broken })
       } catch (error) {
-        instrumentFailures.push({ story: id, detail: `覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
+        instrumentFailures.push({ story: id, message: `${INSTRUMENT_FAIL_MARKER}:${id} 覆蓋對照組開不起來:${String(error?.message || error).split('\n')[0]}` })
       }
     }
   }
 } finally {
-  await browser.close()
+  await browser?.close()
   await server.stop() // `close` 不存在於這個 helper,寫成 close?.() 會靜靜地不關(2026-09-18)
 }
 
 console.log(`\n掃描 ${scanned} 支 story(不抽樣),儀器失效(沒量到)${instrumentFailures.length} 支`)
-console.log(`hover card 觸發點的 Avatar:${triggers} 個`)
+console.log(`hover card 觸發點的 Avatar:${triggers} 個(另有 ${bufferedTriggers} 個在虛擬捲動的預掛列,外框照量、不算進覆蓋數)`)
 console.log(`外框被拉大(最外層 ≠ 可見圓):${stretched.length} 個`)
 for (const s of stretched) {
   console.log(`  ✗ ${s.story} :: ${s.name} — 外框 ${s.rootW}x${s.rootH} vs 可見 ${s.innerW}x${s.innerH}(dx=${s.dx} dy=${s.dy});父層 ${s.parent}`)
@@ -261,7 +297,7 @@ for (const s of fillWrong) {
 // 儀器失效優先於任何裁決(兩種跑法都一樣):沒量到的 story 不得被讀成「外框都對」,也不得被讀成「對照組抓到了」
 if (instrumentFailures.length) {
   console.error(`\n✗ 儀器失效:${instrumentFailures.length} 支 story 沒量到 —— 這不是產品裁決(元件不一定有問題),但這一趟不能算通過:`)
-  for (const f of instrumentFailures) console.error(`  - ${f.story}:${f.detail}`)
+  for (const f of instrumentFailures) console.error(`  - ${f.message}`)
   if (instrumentFailures.length >= MAX_INSTRUMENT_FAILURES) console.error(`  已達 ${MAX_INSTRUMENT_FAILURES} 支,停止掃描(還有 ${stories.length - scanned} 支沒掃)—— 建置很可能整體壞了`)
   const missing = [...new Set(server.notFound)]
   if (missing.length) console.error(`  同源 404 帳本:${missing.join(', ')}`)
@@ -304,7 +340,7 @@ if (WRITE_INVENTORY) {
   const old = readInventory()
   const sorted = Object.fromEntries(Object.entries(perStory).sort(([a], [b]) => a.localeCompare(b)))
   writeFileSync(INVENTORY, JSON.stringify({
-    note: 'avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar。只准由本閘 --write-inventory 全掃重寫;少量就紅。',
+    note: 'avatar-anchor-box-invariant 的覆蓋清單:每則 story 量到幾個 hover card 觸發點的 Avatar(虛擬捲動表格在捲動視窗外的預掛列不算)。只准由本閘 --write-inventory 全掃重寫;少量就紅。',
     generatedBy: 'node scripts/gates/browser/avatar-anchor-box-invariant.mjs --write-inventory',
     storyCount: Object.keys(sorted).length,
     triggerCount: triggers,

@@ -2,7 +2,7 @@
  * Icon Size SSOT — token 層宣告
  *
  * Owner:本檔 `ICON_SIZE`(`patterns/element-anatomy/item-anatomy.tsx` 照舊 export 同一個 binding,row primitive 的 import 路徑不變)
- * Spec:`packages/design-system/src/tokens/uiSize/uiSize.spec.md` 「Icon Size Tier」段
+ * Spec:`packages/design-system/src/tokens/uiSize/uiSize.spec.md` 「Icon 尺寸 Tier」段
  *
  * ── 為什麼宣告住 token 層 ──
  * Row primitive(MenuItem / TreeView / Sidebar / DropdownMenu / SelectionItem / Item-anatomy 等)與
@@ -31,9 +31,9 @@
  * ```
  *
  * ── 防漂移 ──
- * 1. uiSize.spec.md「Icon Size Tier」段 codify 16/16/16/20 tier(text-based canonical)
+ * 1. uiSize.spec.md「Icon 尺寸 Tier」段 codify 16/16/16/20 tier(text-based canonical)
  * 2. 本 const 程式化 SSOT(type-safe Record<RowSize, number>)
- * 3. Audit Dim「Icon size literal compliance」DS-wide audit-time scan(write-time hook 尚未實作 — 改靠 audit-time + mindset)
+ * 3. DS 自己的檔案寫 18 或 21–31(含省略 `size` = lucide 預設 24)→ `scripts/lint-ds-internal-imports.mjs` 的 `icon-off-scale` 紅,奇數 → 同檔 `icon-odd-size` 紅;10 / 12 / 14 與 32 以上不擋,要自己核對。產品不受這兩條管
  *
  * ── Carve-out(不適用本 SSOT)──
  * - `rating.spec.md` Rating 可以點的星 20/24/24(identity scale;出處 Ant 20 / MUI 24 在該 spec「為什麼不完全對齊 icon tier」;唯讀精簡版「★ 數值」的星走本 tier)
@@ -45,7 +45,7 @@
  * - `slider.tsx` thumb 固定不隨 size 變(視覺 single tier)
  * - `checkbox.tsx` + `switch.tsx` check `{sm:12, md:12, lg:16}`(form-control internal,stroke 下限)
  *
- * 詳 uiSize.spec.md「跨 regime pointer index」段。
+ * 品牌標誌(標題列與入口鈕 24)見 uiSize.spec.md「Icon 尺寸 Tier」的例外表。詳 uiSize.spec.md「跨 regime pointer index」段。
  */
 /** Row primitive 的 size 變體,對齊 `--field-height-*` token family(`patterns/element-anatomy/item-anatomy.tsx` re-export 同一個型別) */
 export type RowSize = 'sm' | 'md' | 'lg'
@@ -67,7 +67,7 @@ export const ICON_SIZE: Record<RowSize, number> = {
 }
 
 /**
- * Pill 家族(Button / Chip / TabsTrigger)後綴的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
+ * Pill 家族(Button / Chip / TabsTrigger)後綴與 SplitButton 箭頭鈕的**下拉箭頭**盒大小(px):xs / sm / md 10、lg 12;
  * 線粗 `DISCLOSURE_INDICATOR_STROKE_PX`(用 Lucide `absoluteStrokeWidth`,盒縮小線不變細)、顏色跟字同色(不另上色)。
  * 規則與出處住 `components/Button/button.spec.md`「下拉箭頭的尺寸」(user 2026-11-28 核准 C,待辦 BL-043;0.1.0-beta.154 起)。
  * 是 uiSize.spec.md「Icon 尺寸 Tier」的 carve-out:箭頭是附屬指示,比主圖示小一級(主圖示 16 / 20 照舊)。

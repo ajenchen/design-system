@@ -1,6 +1,6 @@
 /**
- * 凍結名單的到期日與讀者(G5;BL-279「凍結名單被當成終點」):每一份「只准縮」的名單 / baseline / 豁免清單都要寫得出
- * 什麼時候該清完(到期日)與誰在讀、讀到後做什麼(讀者);沒寫就是終點,沒有任何東西會推它變小。純函式、只用語言內建
+ * 凍結名單的登記與讀者(G5;BL-279「凍結名單被當成終點」):每一份「只准縮」的名單 / baseline / 豁免清單都要寫得出
+ * 為什麼還清不掉與誰在讀、讀到後做什麼(讀者);登記了就跟 origin/main 比長度,變長合併前停。到期日只給等某件已排定的事的那幾份。純函式、只用語言內建
  * (lib/defense-health.mjs 會被 hook 測試照抄靜態 import 鏈到沒有 node_modules 的暫存夾跑)。
  *
  * 應有集合從 repo 算,不手列,兩條路(M37:檔名是代理,「只准縮」才是性質,所以第二條直接找寫出這個性質的檔):
@@ -18,22 +18,46 @@
  *      同一個檔多一份名單,不會因為檔已經交代過就漏掉。
  *
  * 宣告住 packages/design-system/ds-canonical/references/failure-class-registry.json `frozenListDue`:
- *   { "<檔>#<欄位>": { kind: 'shrink-only', expires: 'YYYY-MM-DD', why: '為什麼還清不掉', reader: { path, does } }
+ *   { "<檔>#<欄位>": { kind: 'shrink-only', expires?: 'YYYY-MM-DD', why: '為什麼還清不掉', reader: { path, does } }
  *                   | { kind: 'record', why: '為什麼這不是只准縮的名單' } }
  * 判定(judgeFrozenLists):
- *   - 實際有、宣告沒有 → 紅並指名(新增一份名單沒寫到期或讀者)
+ *   - 實際有、宣告沒有 → 紅並指名(新增一份名單沒寫理由或讀者)
  *   - 宣告有、實際沒有(locateList 找不到)→ 紅(名單清空移除 / 改名沒同步)
  *   - ② 的檔沒交代 / frozenListSources 交代的檔已經沒寫那個性質 / lists 指到沒宣告的 id → 紅並指名
- *   - shrink-only:到期日沒寫 / 格式錯 / why 不到 10 字 / 超過 90 天(judgeDue,與規則出處欠債同一支判定)→ 紅;
+ *   - shrink-only:why 不到 10 字、寫了的到期日格式錯 / 超過 90 天(judgeDue)→ 紅;
  *     讀者檔不存在、does 不到 10 字、或讀者沒有真的讀它(readerReads 回 false)→ 紅;長度量不到(locateList length = null)→ 紅
- *     (讀者說明寫「印每份名單的長度與到期日」,量不到長度那句就不成立)
- *   - 已過期 → 不在 PR 紅(無關的 PR 不因日曆變紅,同 implements-debt.mjs),由 release:status 防線健康以
+ *     (讀者說明寫「印長度」,量不到長度那句就不成立)
+ *   - 已過期 → 不在 PR 紅(無關的 PR 不因日曆變紅),由 release:status 防線健康以
  *     defense-health/frozen-list-due/<id> 進合併前停點(defense-health.mjs frozenListDueFindings)
  */
-import { IMPLEMENTS_DUE_HORIZON_DAYS, judgeDue } from './implements-debt.mjs'
 
 export const FROZEN_LIST_DUE_KEY = 'frozenListDue'
-/** 讀全部宣告、過期就停的通用讀者(release:status 防線健康)。宣告它當讀者 = 由它印長度與到期日、過期進合併前停點。 */
+/** 自己寫了到期日的,最晚離今天幾天。 */
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「只有等某一件已排定的事做完就該清空的才另寫 `expires`(90 天內)」
+export const FROZEN_LIST_HORIZON_DAYS = 90
+
+/**
+ * 每份名單的到期日(due:{ id: { expires, why } });today = YYYY-MM-DD。
+ * - missing:why 不到 10 個字、或寫了 expires 但日期格式錯 → PR CI 紅(與日曆無關);沒寫 expires = 只准縮、不訂期限,變長由
+ *   defense-health.mjs declaredListGrowth / frozenListGrowth 比 origin/main 擋
+ * - beyond:到期日離 today 超過 horizonDays → PR CI 紅(只在寫的當下可能紅:日子往後走只會變綠,不會讓無關的 PR 變紅)
+ * - expired:到期日 < today → release:status 防線健康進合併前停點(PR CI 不因日曆變紅)
+ */
+export function judgeDue({ ids, due = {}, today, horizonDays = FROZEN_LIST_HORIZON_DAYS }) {
+  const out = { missing: [], beyond: [], expired: [] }
+  const limit = new Date(Date.parse(`${today}T00:00:00Z`) + horizonDays * 86400000).toISOString().slice(0, 10)
+  for (const id of ids) {
+    const entry = due[id]
+    const dated = entry?.expires !== undefined
+    const expires = String(entry?.expires ?? '')
+    if ((dated && (!/^\d{4}-\d{2}-\d{2}$/.test(expires) || Number.isNaN(Date.parse(expires)))) || typeof entry?.why !== 'string' || entry.why.trim().length < 10) out.missing.push(id)
+    else if (!dated) continue
+    else if (expires > limit) out.beyond.push({ id, expires, limit })
+    else if (expires < today) out.expired.push({ id, expires })
+  }
+  return out
+}
+/** 讀全部宣告、過期就停的通用讀者(release:status 防線健康)。宣告它當讀者 = 由它印長度、變長或過期進合併前停點。 */
 export const GENERIC_READER = 'scripts/lib/defense-health.mjs'
 const NAME = /(baseline|waiver|allowlist|allow-list|exemption|exception)/i
 /** 寫出「只准縮」這個性質的字(② 用;判定前先去掉不算的檔:schema、產生檢視)。 */
@@ -92,8 +116,17 @@ function countLiteral(text, open) {
   return null
 }
 
+/** 一份 JSON 名單裡總共幾筆:陣列算元素、數字算它的值、有 count 的物件算 count、其他物件把每個值加起來、文字算 1。 */
+export function listAmount(value) {
+  if (Array.isArray(value)) return value.length
+  if (Number.isFinite(value)) return value
+  if (!value || typeof value !== 'object') return 1
+  return Number.isFinite(value.count) ? value.count : Object.values(value).reduce((sum, item) => sum + listAmount(item), 0)
+}
+
 /**
  * 一份名單在不在、有幾筆(純函式;text = 那個檔的內容)。JSON:欄位是點路徑,陣列算元素數、物件算鍵數;
+ * 另給 amount = 裡面總共幾筆(listAmount),比長度用它:同一格多一筆、鍵沒變多也看得到。
  * 程式碼:`const|let|var <名> = [ / { / new Set( / new Map( / Object.freeze(`,數最外層的元素。找不到 → found false;
  * 找到但數不出來 → length null(量不到,不當 0)。
  */
@@ -105,7 +138,7 @@ export function locateList(id, text) {
     try { value = JSON.parse(text) } catch { return { found: false, length: null } }
     for (const part of key ? key.split('.') : []) value = value && typeof value === 'object' ? value[part] : undefined
     if (!value || typeof value !== 'object') return { found: false, length: null }
-    return { found: true, length: Array.isArray(value) ? value.length : Object.keys(value).length }
+    return { found: true, length: Array.isArray(value) ? value.length : Object.keys(value).length, amount: listAmount(value) }
   }
   if (!/^[A-Za-z_$][\w$]*$/.test(key)) return { found: false, length: null }
   const decl = new RegExp(`(?:const|let|var)\\s+${key}\\s*=\\s*(?:new\\s+(?:Set|Map)\\s*\\(\\s*|Object\\.freeze\\s*\\(\\s*)*`).exec(text)
@@ -169,10 +202,10 @@ export function frozenListUnits(file, json) {
  * readerReads(id, reader) → 讀者有沒有真的讀它(呼叫端注入)。
  * @returns {{ errors: string[], expired: {id, expires}[], shrinkOnly: string[] }}
  */
-export function judgeFrozenLists({ units, declared = {}, sources = {}, phraseFiles = [], locate = () => ({ found: true, length: 0 }), today, readerReads = () => true, horizonDays = IMPLEMENTS_DUE_HORIZON_DAYS }) {
+export function judgeFrozenLists({ units, declared = {}, sources = {}, phraseFiles = [], locate = () => ({ found: true, length: 0 }), today, readerReads = () => true, horizonDays = FROZEN_LIST_HORIZON_DAYS }) {
   const errors = []
   const actual = new Set(units)
-  for (const id of units) if (!declared[id]) errors.push(`${id}:實際有、宣告沒有 —— 新增的名單要在 failure-class-registry.json ${FROZEN_LIST_DUE_KEY} 寫 kind(shrink-only 要到期日、理由、讀者;不是名單寫 record 與理由)`)
+  for (const id of units) if (!declared[id]) errors.push(`${id}:實際有、宣告沒有 —— 新增的名單要在 failure-class-registry.json ${FROZEN_LIST_DUE_KEY} 寫 kind(shrink-only 要理由、讀者;不是名單寫 record 與理由)`)
   const present = new Set(units)
   for (const id of Object.keys(declared)) {
     if (actual.has(id)) continue
@@ -204,7 +237,7 @@ export function judgeFrozenLists({ units, declared = {}, sources = {}, phraseFil
     if (locate(id).length === null) errors.push(`${id}:量不到長度(找不到這份或數不出筆數)—— 讀者要印每份的長度,量不到就不成立`)
   }
   const due = judgeDue({ ids: shrinkOnly, due: declared, today, horizonDays })
-  for (const id of due.missing) errors.push(`${id}:shrink-only 要寫到期日(expires: YYYY-MM-DD)與還清不掉的理由(why ≥ 10 字)`)
+  for (const id of due.missing) errors.push(`${id}:shrink-only 要寫還清不掉的理由(why ≥ 10 字);寫了到期日就要是 expires: YYYY-MM-DD`)
   for (const { id, expires, limit } of due.beyond) errors.push(`${id}:到期日 ${expires} 超過 ${horizonDays} 天(最晚 ${limit})`)
   return { errors, expired: due.expired, shrinkOnly }
 }

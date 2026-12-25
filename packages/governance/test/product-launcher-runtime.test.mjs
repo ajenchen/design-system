@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { isAbsolute, resolve } from 'node:path'
 import test from 'node:test'
+import { ranWherePermissionBitsBind } from '../../../scripts/lib/permission-bits.mjs'
 import { providerHookOutputContract } from '../../../scripts/lib/provider-hook-output-transport.mjs'
 
 const repoRoot = resolve(import.meta.dirname, '../../..')
@@ -297,6 +298,13 @@ if [ "$name" = "One.tsx" ]; then
 fi
 `
   await writeFile(resolve(fork, 'hooks/policy-first.sh'), policyFirstGate)
+  const stopPayloadGate = `#!/bin/bash
+set -uo pipefail
+cat > "$GOVERNANCE_TEST_STATE.payload"
+jq -c '{governanceContext:{hookEventName:.hook_event_name,message:"earlier note"}}' "$GOVERNANCE_TEST_STATE.payload"
+`
+  await writeFile(resolve(fork, 'hooks/stop-payload.sh'), stopPayloadGate)
+  chmodSync(resolve(fork, 'hooks/stop-payload.sh'), 0o755)
   chmodSync(resolve(fork, 'hooks/policy-first.sh'), 0o755)
   const laterSideEffectGate = `#!/bin/bash
 set -uo pipefail
@@ -477,6 +485,10 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
       },
     },
   }, null, 2)}\n`)
+  await writeFile(resolve(fork, 'hooks/echo-edit.sh'), `#!/bin/bash
+jq -c '"EDIT:" + (.tool_input | {old_string, new_string, replace_all} | tojson)' -r >&2
+exit 2
+`)
   const lockFiles = [
     'hooks/aggregate-context.sh',
     'hooks/bash-path-gate.sh',
@@ -485,6 +497,7 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
     'hooks/context-first.sh',
     'hooks/context-second.sh',
     'hooks/diagnostic-gate.sh',
+    'hooks/echo-edit.sh',
     'hooks/gate.sh',
     'hooks/later-side-effect.sh',
     'hooks/orphan-tree.sh',
@@ -497,6 +510,7 @@ printf 'authenticated bytes replaced after launch\\n' > "$root/hooks/bash-siblin
     'hooks/snapshot-tamper.sh',
     'hooks/stop-first.sh',
     'hooks/stop-later.sh',
+    'hooks/stop-payload.sh',
     'manifest.json',
   ]
   await writeFile(resolve(fork, 'governance.lock'), `${JSON.stringify({
@@ -881,6 +895,8 @@ test('product runtime terminates its active hook tree and removes the private sn
 })
 
 test('product runtime seals the private corpus, detects same-UID tamper, and still removes it', async (t) => {
+  // 封存 = 權限位元(0444 / 0555);root 會略過權限位元 → 整則改在拿掉那項能力的子行程裡跑(判定同一份,不略過)
+  if (ranWherePermissionBitsBind(import.meta.url, '^product runtime seals the private corpus')) return
   const denied = await productFixture(t)
   await setFixtureEventHooks(denied.root, 'PostToolUse', [{
     file: 'hooks/snapshot-mutation-denied.sh',
@@ -1214,6 +1230,58 @@ test('product runtime preserves descriptor-to-file context order and short-circu
   }
 })
 
+// 2026-12-24:結束前檢查要看的是這一則回覆(last_assistant_message)與「是不是被擋回來重寫的」(stop_hook_active);清單外的欄位照舊不轉給 hook。
+// 前一支印的提示(例:「這次沒有檢查」)在後一支擋下時跟著理由一起給,不會不見。
+test('product Stop hooks receive the reply text and the continued flag, and a later block keeps the earlier note', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  const descriptor = (file, outputMode) => ({
+    file: `hooks/${file}`, matcher: '', runtime: 'bash', outputMode, inputContract: 'event-v1', transcriptRequirement: 'none',
+  })
+  await setFixtureEventHooks(root, 'Stop', [
+    descriptor('stop-payload.sh', 'governance-context-or-block'),
+    descriptor('stop-first.sh', 'governance-decision'),
+  ])
+  const state = resolve(root, '.git/stop-fields.log')
+  const reply = '第一行「引號」\n第二行 $HOME `x` \\ "雙引號"'
+  for (const [provider, event] of [['claude', { hook_event_name: 'Stop' }], ['codex', { event: 'Stop' }], ['future', { kind: 'stop', verb: 'stop' }]]) {
+    for (const active of [false, true]) {
+      await writeFile(state, '')
+      const result = run(root, localHooks, 'fork-governance-dispatcher.sh', provider, {
+        ...event, session_id: 'stop-fields', last_assistant_message: reply, stop_hook_active: active, unlisted_field: 'dropped',
+      }, { GOVERNANCE_TEST_STATE: state })
+      const payload = JSON.parse(await readFile(`${state}.payload`, 'utf8'))
+      assert.equal(payload.last_assistant_message, reply, provider)
+      assert.equal(payload.stop_hook_active, active, provider)
+      assert.equal(Object.hasOwn(payload, 'unlisted_field'), false, provider)
+      const reason = 'earlier note\n\nfirst stop'
+      if (provider === 'future') {
+        assert.equal(result.status, 23, result.stderr)
+        assert.ok(result.stderr.includes(reason), result.stderr)
+      } else {
+        assert.equal(result.status, 0, `${provider}:${result.stderr}`)
+        assert.deepEqual(JSON.parse(result.stdout), provider === 'claude' ? { decision: 'block', reason } : { continue: false, stopReason: reason })
+      }
+    }
+  }
+})
+
+// 2026-12-24:提問工具送出前要看的是題目(tool_input.questions);工具輸入裡清單外的欄位照舊不轉給 hook。
+test('product question-tool hooks receive the questions exactly as sent, and nothing else from the tool input', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  await setFixtureEventHooks(root, 'PreToolUse', [{
+    file: 'hooks/stop-payload.sh', matcher: 'AskUserQuestion|request_user_input', runtime: 'bash', outputMode: 'governance-context-or-block', inputContract: 'event-v1', transcriptRequirement: 'none',
+  }])
+  const state = resolve(root, '.git/question-fields.log')
+  const questions = [{ question: '第一行「引號」\n第二行 $HOME `x`', options: [{ label: '甲' }, { label: '乙' }] }, { title: '第二題' }]
+  for (const [provider, event] of [['claude', { hook_event_name: 'PreToolUse', tool_name: 'AskUserQuestion' }], ['codex', { event: 'PreToolUse', tool: 'request_user_input' }]]) {
+    await writeFile(`${state}.payload`, '')
+    const result = run(root, localHooks, 'fork-governance-dispatcher.sh', provider, { ...event, tool_input: { questions, unlisted_field: 'dropped' } }, { GOVERNANCE_TEST_STATE: state })
+    assert.equal(result.status, 0, `${provider}:${result.stderr}`)
+    assert.ok(result.stdout.includes('earlier note'), `${provider}:${result.stdout}`)
+    assert.deepEqual(JSON.parse(await readFile(`${state}.payload`, 'utf8')).tool_input, { questions }, provider)
+  }
+})
+
 test('product runtime short-circuits the first Stop decision and honors a future provider blocking code', async (t) => {
   const { root, localHooks } = await productFixture(t)
   await setFixtureEventHooks(root, 'Stop', [
@@ -1497,6 +1565,22 @@ test('product dispatcher materializes exact trusted proposed state for Claude, C
     'export const Existing = () => <ChromeHeader mode="old" />\n',
     'proposed materialization must never write the checkout',
   )
+})
+
+test('product dispatcher hands an Edit to event-v1 hooks with the replaced text and replace_all, like the DS runner', async (t) => {
+  const { root, localHooks } = await productFixture(t)
+  await setFixtureEventHooks(root, 'PreToolUse', [{
+    file: 'hooks/echo-edit.sh', matcher: 'Edit', runtime: 'bash', outputMode: 'blocking', inputContract: 'event-v1', transcriptRequirement: 'none',
+  }])
+  const edit = { file_path: 'apps/demo/src/Existing.tsx', old_string: 'mode="old"', new_string: 'mode="new"' }
+  for (const [label, toolInput, expected] of [
+    ['one', edit, { old_string: 'mode="old"', new_string: 'mode="new"', replace_all: null }],
+    ['all', { ...edit, replace_all: true }, { old_string: 'mode="old"', new_string: 'mode="new"', replace_all: true }],
+  ]) {
+    const result = run(root, localHooks, 'fork-governance-dispatcher.sh', 'claude', { hook_event_name: 'PreToolUse', tool_name: 'Edit', tool_input: toolInput })
+    assert.match(result.stderr, /EDIT:/, `${label}:${result.stderr}`)
+    assert.deepEqual(JSON.parse(result.stderr.match(/EDIT:(.*)/)[1]), expected, label)
+  }
 })
 
 test('product dispatcher distinguishes policy denial from child integrity failure', async (t) => {

@@ -3,7 +3,6 @@
   "authority": "packages/design-system/ds-canonical/references/repository-hygiene.md",
   "transientExemptPrefixes": [
     ".claude/logs/",
-    ".claude/scratch/",
     "governance/archive/",
     "infra/governance/test/fixtures/",
     "packages/design-system/ds-canonical/hooks/retired/"
@@ -33,10 +32,8 @@
         "pendingRemovals": []
       },
       "declaredSymlinks": {
-        ".claude/snapshots-baseline": "../infra/governance/baseline/visual/targeted",
         "hooks/scripts": "../packages/design-system/ds-canonical/hooks",
-        "skills": ".claude/skills",
-        "snapshots-baseline": "infra/governance/baseline/visual/curated"
+        "skills": ".claude/skills"
       },
       "futureReservedEntries": [
         {
@@ -88,7 +85,6 @@
           "paths": [
             "LICENSE",
             "packages/design-system/LICENSE",
-            "packages/eslint-plugin/LICENSE",
             "packages/governance/LICENSE",
             "packages/storybook-config/LICENSE",
             "template/ds-product-template/LICENSE"

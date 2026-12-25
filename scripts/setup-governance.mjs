@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「依 lock 安裝、驗簽、執行 hooks-off check」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B 「依 lock 安裝、驗簽、執行 hooks-off check」
 // Fresh consumer bootstrap shared by local shells and hosted setup-script environments.
 // It installs only the committed lock, authenticates registry signatures, then executes the
 // exact installed provider-neutral checker with native hooks disabled. SessionStart never calls it.
@@ -31,6 +31,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  CONSUMER_RELEASE_VULNERABILITY_POLICY,
   GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
   GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS,
   GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION,
@@ -56,13 +57,15 @@ import {
 } from './lib/worktree-fingerprint.mjs'
 import {
   resolveClosedPrivateRuntimeBase,
+  runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+import { PRE_PUSH_HOOK_TEXT, isOwnPrePushHook, prePushHookPath } from './lib/verify-consumer-gate.mjs'
 
 export const SETUP_GOVERNANCE_SCRIPT = 'node scripts/setup-governance.mjs'
 export const SETUP_GOVERNANCE_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 export const SETUP_GOVERNANCE_EXACT_NPM_VERSION = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
 // 產品 repo 鎖哪一版 npm 由已安裝 DS 的消費端契約(executionRuntime.exactNpmVersion,governance-check GOV-RUNTIME-001 逐字比)定;
-// 這裡只擋「不是認證過的 exact npm」(BL-582:DS 現行 11.21.3,消費端契約本版仍是歷史認證版 11.19.0)。
+// 這裡只擋「不是認證過的 exact npm」(BL-582:0.1.0-beta.168 起 DS 與消費端契約都是 11.21.3;還沒升上 168 的下游仍是歷史認證版 11.19.0)。
 export const SETUP_GOVERNANCE_CERTIFIED_NPM_VERSIONS = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS
 export const SETUP_GOVERNANCE_REQUIRED_EXECUTABLES = GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES
 export const SETUP_GOVERNANCE_NPM_STEPS = GOVERNANCE_DEPENDENCY_NPM_STEPS
@@ -420,6 +423,24 @@ function withRollbackNotice(error, notice) {
   return new Error(`${String(error)}\n${notice}`)
 }
 
+// 弱點稽核擋下產品自己的相依(critical)時,把要改哪幾處、下哪一條指令接在錯誤後面 —— 只說「有重大弱點」的話,產品不知道要升到哪一版、
+// 也不知道每個宣告它的 workspace 要放在同一條指令(只升根目錄會留下舊的那一份)。修法的判斷與升級回合共用 ownCriticalRemediations。
+// 算不出不跨大版的修法、或提示本身出錯 → 原本的錯誤照丟,不加字。
+async function withCriticalRemediation(error, root) {
+  if (!error?.auditReport) return error
+  try {
+    const { ownCriticalRemediations, remediationCommands } = await import('./lib/registry-install-verification.mjs')
+    const lock = readRegularJson(join(root, 'package-lock.json'), 'package-lock.json')
+    const manifests = Object.fromEntries(Object.entries(lock.packages ?? {}).filter(([location]) => !location.split('/').includes('node_modules')))
+    const { fixes } = ownCriticalRemediations(error.auditReport, manifests, { lock })
+    if (fixes.length) {
+      error.message += `\n${fixes.map((fix) => fix.version ? `${fix.name} 要升到 ${fix.version}(宣告在 ${fix.targets.map((target) => join(target.location, 'package.json')).join('、')})` : `${fix.name} 要更新`).join(';')}。`
+        + `在 repo 根目錄跑下面的指令並提交 package.json 與 package-lock.json(不要照 npm 印的 npm audit fix --force 做,它會改掉設計系統鎖定的版本):\n${remediationCommands(fixes).map((argv) => `  ${argv.join(' ')}`).join('\n')}`
+    }
+  } catch { /* 提示算不出來:照丟原本的錯誤 */ }
+  return error
+}
+
 async function withNodeModulesRollback(root, operation) {
   const parent = realpathSync(dirname(root))
   const transactionRoot = realpathSync(mkdtempSync(join(parent, `.${basename(root)}.governance-setup-`)))
@@ -455,7 +476,7 @@ async function withNodeModulesRollback(root, operation) {
         `GOV-SETUP-001:setup failed and node_modules rollback also failed; recovery root preserved:${transactionRoot}`,
       )
     }
-    throw withRollbackNotice(error, nodeModulesRollbackNotice({
+    throw withRollbackNotice(await withCriticalRemediation(error, root), nodeModulesRollbackNotice({
       beforePresent,
       installed: beforePresent ? installedDesignSystemVersion(root) : null,
       locked: lockedDesignSystemVersion(root),
@@ -571,6 +592,9 @@ async function runGovernanceDependencyBootstrap({
     authorityPaths: SETUP_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
     errorPrefix: 'GOV-SETUP-001',
+    // 消費端跑的是已發布、不可變的那一版:發版後才登記、只打在治理用 npm 樹裡的通報印提醒並指向升級,不鎖死(說明在
+    // governance-dependency-bootstrap.mjs CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)
+    vulnerabilityPolicy: CONSUMER_RELEASE_VULNERABILITY_POLICY,
     validateRoleRepository: assertCommittedSetupSnapshot,
     afterStage({ index }) {
       assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: `consumer dependency stage ${index + 1}` })
@@ -632,7 +656,7 @@ export async function runGovernanceDependencySetup({
 /**
  * 消費端 setup:all 的 Playwright 瀏覽器(BL-021):裝 package-lock 鎖定的那一版 Chromium 到 node_modules 並讀回確切版本,
  * audit:a11y 與共用的 launch-browser 啟動時用這一份。DS 這側同一件事在 scripts/gates/static/ensure-playwright-browsers.mjs;
- * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 帶 --with-deps(同 DS)、宣告封閉網路
+ * 兩邊都呼叫 lib/playwright-runtime.mjs 的 provisionPlaywrightBrowsers —— Linux 另裝系統函式庫(apt 只讀發行版簽章的來源)、宣告封閉網路
  *(governance/npm-registry.json 的 closedNetwork)時下載不到只印一行提醒,取捨與理由只住那支的檔頭。
  * 只在完整 setup 跑(--dependencies-only / --installed-check-only 不裝瀏覽器)。
  */
@@ -643,6 +667,8 @@ export function runPlaywrightBrowserSetup({
   runner = spawnSync,
   registryPolicy,
   report = (line) => console.error(line),
+  // 測試注入用;預設 = /etc/apt/sources.list.d(lib/playwright-runtime.mjs APT_SOURCE_PARTS_DIR)
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const callerWorktree = captureGitVisibleWorktree(root)
@@ -655,6 +681,8 @@ export function runPlaywrightBrowserSetup({
       runner,
       trustArgs: verifiedNodeTrustArgs(),
       registryPolicy: registryPolicy ?? readNpmRegistryPolicy(root),
+      ...(aptSourcePartsDir ? { aptSourcePartsDir } : {}),
+      report,
     })
   } catch (error) {
     throw new Error(`GOV-SETUP-001:Playwright 瀏覽器這一步沒過(相依套件已裝好、治理檢查已通過,node_modules 不還原):${error.message}`, { cause: error })
@@ -662,6 +690,44 @@ export function runPlaywrightBrowserSetup({
   assertGitVisibleWorktreeUnchanged(root, callerWorktree, { label: 'exact Playwright setup' })
   if (result.status === 'unavailable') report(result.notice)
   return result
+}
+
+/**
+ * 沒有 GitHub 時的強制關卡(BL-576 第 2 點;規則與 hook 內容住 lib/verify-consumer-gate.mjs):在這個 clone 的 git hooks 位置
+ * (prePushHookPath:照 repo 本地的 core.hooksPath,沒設就是 <git common dir>/hooks)寫 pre-push。沒有 pre-push 或是本檔寫的那一份 → 寫成現行內容(0755);
+ * 已有別人的 pre-push → 不覆寫,印一行說明(governance:check 照樣以 GOV-PRE-PUSH-001 列出關卡沒裝)。
+ * 不在 git 工作樹裡(讀不到 hooks 位置)→ 不寫,回 'pre-push-not-a-git-checkout'。回 setup 的步驟名。
+ */
+export function installVerifyConsumerPrePush({ root, report = (line) => console.error(line), git = runClosedGit } = {}) {
+  const gitValue = (args) => {
+    try {
+      const result = git(args, { cwd: root, timeoutMs: 3000 })
+      return result?.status === 0 ? String(result.stdout ?? '').trim() || null : null
+    } catch {
+      return null
+    }
+  }
+  const hookPath = prePushHookPath(root, gitValue)
+  if (!hookPath) return 'pre-push-not-a-git-checkout'
+  let existing = null
+  try {
+    const info = lstatSync(hookPath)
+    if (info.isSymbolicLink() || !info.isFile()) existing = ''
+    else existing = readFileSync(hookPath, 'utf8')
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error
+  }
+  if (existing !== null && !isOwnPrePushHook(existing)) {
+    report(`ℹ️  GOV-PRE-PUSH-001:${relative(root, hookPath) || hookPath} 已有別的 pre-push,setup:all 不覆寫;`
+      + '推到 GitHub 以外的遠端前要跑檢查,就在裡面加一行 npm run verify:consumer(docs/01-first-time-setup.md「Without GitHub」)')
+    return 'pre-push-existing-hook-kept'
+  }
+  if (existing !== PRE_PUSH_HOOK_TEXT) {
+    mkdirSync(dirname(hookPath), { recursive: true })
+    writeFileSync(hookPath, PRE_PUSH_HOOK_TEXT, { mode: 0o755 })
+  }
+  chmodSync(hookPath, 0o755)
+  return 'verify-consumer-pre-push'
 }
 
 export async function runGovernanceSetup({
@@ -673,6 +739,8 @@ export async function runGovernanceSetup({
   runtimeFactory,
   // 測試注入用;預設 = 這個 repo 提交的 governance/npm-registry.json(readNpmRegistryPolicy)
   registryPolicy,
+  // 測試注入用;預設 = /etc/apt/sources.list.d
+  aptSourcePartsDir,
 } = {}) {
   const root = realpathSync(resolve(rootPath))
   const setup = await withNodeModulesRollback(root, async () => {
@@ -695,10 +763,11 @@ export async function runGovernanceSetup({
     }
   })
   // 瀏覽器在相依套件交易之後:沒裝成時,已驗過的相依套件不跟著還原(錯誤訊息照實說)。
-  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy })
+  const browsers = runPlaywrightBrowserSetup({ root, platform, baseEnvironment, runner, registryPolicy, aptSourcePartsDir })
+  const prePush = installVerifyConsumerPrePush({ root })
   return {
     ...setup,
-    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network'],
+    steps: [...setup.steps, browsers.status === 'ready' ? 'exact-playwright-runtime' : 'playwright-runtime-unavailable-closed-network', prePush],
   }
 }
 

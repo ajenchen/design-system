@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import test from 'node:test'
@@ -280,6 +280,61 @@ test('one valid path cannot conceal an invalid array entry or a later escaping p
       input: { event: 'after_write', tool: 'patch', patch },
     })
     assert.equal(invalidPatch.normalized.blocked, true)
+  }
+})
+
+// 2026-12-22:AI 停在子資料夾時,寫檔工具的相對檔名以 payload 的 cwd 為準。改前一律當成專案根底下的檔名,
+// 檢查有啟動卻查到不存在的 `src/…`,違規靜靜通過。
+test('relative write paths resolve from the payload working directory; git diff headers stay repository-relative', async (t) => {
+  const repoRoot = await makeRepository()
+  const outside = await mkdtemp(resolve(tmpdir(), 'provider-hook-cwd-outside-'))
+  t.after(() => Promise.all([cleanup(repoRoot), rm(outside, { recursive: true, force: true })]))
+  const app = resolve(repoRoot, 'apps/demo')
+  await mkdir(resolve(app, 'src'), { recursive: true })
+  await symlink(app, resolve(outside, 'shortcut'))
+  const codexPatch = (cwd, path, moveTo = null) => normalizeProviderHookInput({
+    provider: providers.codex,
+    repoRoot,
+    input: {
+      hook_event_name: 'PreToolUse',
+      tool_name: 'apply_patch',
+      ...(cwd === undefined ? {} : { cwd }),
+      tool_input: { command: moveTo
+        ? `*** Begin Patch\n*** Update File: ${path}\n*** Move to: ${moveTo}\n@@\n-old\n+new\n*** End Patch`
+        : `*** Begin Patch\n*** Add File: ${path}\n+changed\n*** End Patch` },
+    },
+  })
+  const claude = (cwd, tool, toolInput) => normalizeProviderHookInput({
+    provider: providers.claude, repoRoot, input: { hook_event_name: 'PreToolUse', tool_name: tool, cwd, tool_input: toolInput },
+  })
+
+  for (const [name, result, paths] of [
+    ['codex relative path in a subfolder', codexPatch(app, 'src/App.tsx'), ['apps/demo/src/App.tsx']],
+    ['codex path that climbs back up inside the project', codexPatch(app, '../../docs/a.md'), ['docs/a.md']],
+    ['codex move destination', codexPatch(app, 'src/A.tsx', 'src/B.tsx'), ['apps/demo/src/A.tsx', 'apps/demo/src/B.tsx']],
+    ['codex absolute path ignores cwd', codexPatch(app, resolve(repoRoot, 'docs/a.md')), ['docs/a.md']],
+    ['codex at the project root', codexPatch(repoRoot, 'src/App.tsx'), ['src/App.tsx']],
+    ['cwd reached through a shortcut is the same folder', codexPatch(resolve(outside, 'shortcut'), 'src/App.tsx'), ['apps/demo/src/App.tsx']],
+    ['no cwd keeps the project root', codexPatch(undefined, 'src/App.tsx'), ['src/App.tsx']],
+    ['a relative cwd is not trusted', codexPatch('apps/demo', 'src/App.tsx'), ['src/App.tsx']],
+    ['claude Write', claude(app, 'Write', { file_path: 'src/App.tsx', content: 'x' }), ['apps/demo/src/App.tsx']],
+    ['claude Edit', claude(app, 'Edit', { file_path: 'src/App.tsx', old_string: 'a', new_string: 'b' }), ['apps/demo/src/App.tsx']],
+    ['claude MultiEdit', claude(app, 'MultiEdit', { file_path: 'src/App.tsx', edits: [{ old_string: 'a', new_string: 'b' }] }), ['apps/demo/src/App.tsx']],
+    ['git diff headers', normalizeProviderHookInput({
+      provider: providers.generic, repoRoot, input: { event: 'before_write', operation: 'apply_patch', cwd: app, diff: '--- a/docs/a.md\n+++ b/docs/a.md\n@@ -1 +1 @@\n-old\n+new\n' },
+    }), ['docs/a.md']],
+  ]) {
+    assert.deepEqual(result.issues, [], name)
+    assert.deepEqual(result.normalized.paths, paths, name)
+    for (const operation of result.mutation?.operations || []) assert.ok(paths.includes(operation.path), `${name}: mutation path`)
+  }
+
+  for (const [name, result] of [
+    ['relative path escaping from a subfolder', codexPatch(app, '../../../outside.ts')],
+    ['cwd outside the project', codexPatch(outside, 'src/App.tsx')],
+  ]) {
+    assert.equal(result.normalized.blocked, true, name)
+    assert.equal(result.issues[0].reasonCode, 'OUTSIDE_REPOSITORY', name)
   }
 })
 

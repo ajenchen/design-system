@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B — Fork published template repo 「**Governance 取得**:Day-0 committed provider views + exact npm `ds-canonical/fork` payload。SessionStart 只做 read-only verification，不安裝、不解析 dist-tag、不改 workspace。」 sha:480ed6c4c496
+// @implements packages/design-system/ds-canonical/references/scenario-definition.md#Scenario B — Fork published template repo 「**Governance 取得**:Day-0 committed provider views + exact npm `ds-canonical/fork` payload。SessionStart 只做 read-only verification，不安裝、不解析 dist-tag、不改 workspace。」
 /**
  * check-plugin-installed.mjs — postinstall governance-presence notice(provider-neutral)
  *
  * 2026-06-17 C-prime 改寫(adversarial pre-ship verify FINDING M4):
  *   舊版印「plugin NOT INSTALLED → /plugin install」巨型紅 banner,但 C-prime 治理
- *   改 committed-config + npm,**不需 plugin**(對齊同套件 CLAUDE.md「不需裝 plugin」)。
+ *   改 committed-config + npm,**不需 plugin**(對齊 CLAUDE.md「Plugin 邊界」)。
  *   舊 banner 在每次 npm install(含 Dependabot/sync workflow)誤嚇 fork user 說治理壞了。
  *   檔名保留(package.json postinstall + mirror ALLOWLIST + mirror workflow paths 三處同步,
  *   sync-governance-counters --check 驗 allowlist↔paths 對齊 → 改名會連鎖,故只改行為)。

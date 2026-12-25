@@ -7,7 +7,7 @@
 // class-name;唯一亂名不撞 JS literal mirror / @theme / @utility)→ 逼 cat.real 從 0 變 1 → gate FAIL。
 //
 // 2026-11-20 起由 ci.yml governance-control-plane job 直呼(knowledge-prune WP-21),原本只在夜間 harness 跑;
-// 本機約 66 秒(閘本身每次約 13 秒、跑五次),放在與 verify-static 平行的 job,不拉長關鍵路徑。
+// 本機約 12 秒(閘本身每次約 2 秒、跑五次),放在與 verify-static 平行的 job,不拉長關鍵路徑。
 //
 // @gate-contract
 //   保證: audit-orphan-tokens.mjs(--check) 該紅時紅、該綠時綠 —— 在 tokens/motion/motion.css 末尾注入一顆沒人用的 --zzz- token → 必須非 0;
@@ -15,6 +15,7 @@
 //         拿掉 token-registry.json 的 palette 保留類別 → 必須非 0;注入前與每次還原後閘都必須 exit 0
 //   紅: 任一步不照預期 → 印出是哪一步並 exit 1
 //   綠: 都照預期時 exit 0;motion.css 與 token-registry.json 在 finally 寫回原文,不讀時間,重複跑結果相同
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -22,11 +23,12 @@ import path from 'node:path'
 
 // 從本 script 位置推 repo root(scripts/ 的上一層),cwd-independent
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
-const run = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-orphan-tokens.mjs', '--check'], { stdio: 'pipe', cwd: ROOT }).status ?? 1
+const GATE_ARGS = ['scripts/gates/static/audit-orphan-tokens.mjs', '--check']
+const run = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { stdio: 'pipe', cwd: ROOT }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS(baseline)
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline gate PASS(exit 0)')
 
 // 2) 注入違規(真 orphan token)→ 必 FAIL → 還原
@@ -46,7 +48,7 @@ try {
 // 2a) 2026-11-20(A123 / CISB0-ORPHAN-TOKENS):token 檔裡一般 CSS 屬性讀的 var() 算消費、自訂屬性宣告讀的不算 —— 兩面同一次注入:
 //     --zzz-…-used-by-property 只被 padding-top 讀 → 必須不是孤兒(改前會被誤判:layoutSpace.css 的 --layout-body-start / -end 就是這一種);
 //     --zzz-…-feeds-only-a-name 只被另一個自訂屬性讀、--zzz-…-alias 沒人讀 → 兩個都必須是孤兒(規則沒有放寬成「token 檔裡出現過 var() 就算」)。
-const runOut = () => spawnSync(process.execPath, ['--', 'scripts/gates/static/audit-orphan-tokens.mjs', '--check'], { encoding: 'utf8', cwd: ROOT })
+const runOut = () => spawnSync(process.execPath, ['--', ...GATE_ARGS], { encoding: 'utf8', cwd: ROOT })
 try {
   writeFileSync(target, orig + '\n[data-zzz-meta-test] {\n  --zzz-meta-test-used-by-property: 1px;\n  --zzz-meta-test-feeds-only-a-name: 2px;\n' +
     '  --zzz-meta-test-alias: var(--zzz-meta-test-feeds-only-a-name);\n  padding-top: var(--zzz-meta-test-used-by-property);\n}\n')

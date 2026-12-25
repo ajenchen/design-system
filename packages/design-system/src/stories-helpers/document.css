@@ -1,0 +1,265 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   文件樣式 — 說明文字、標題、清單、連結、行內程式碼、表格長什麼樣子,全 DS 只有這一份
+   ═══════════════════════════════════════════════════════════════════════
+
+   誰在用:自動「文件」總頁(.storybook/docs-page.css 只寫「Storybook 的哪個節點套哪個樣式名」),
+   與展示 / 設計原則 / 設計規格三種單頁的共用小工具(stories-helpers/examples/、stories-helpers/anatomy/)。
+   各頁不自己寫文件文字的字級、粗細、顏色與間距,也不抄這裡的值;規則 → tokens/typography/typography.spec.md「文件樣式」。
+   出處:user 2026-12-22「一律全部換成文件樣式，確保樣式SSOT」。值照 Workspace 的文件版內容樣式(BL-007 移交後 Workspace 改用這一份)。
+
+   字級、顏色一律取 token。間距不跟密度變:Workspace 的文件把密度鎖在 md,這裡直接用不隨密度變的格線,
+   不在節點上掛密度屬性 —— 範例裡的元件要照自己的密度。
+   檔案住 stories-helpers/:只給說明頁用,產品執行時不載入,所以不進消費端的彙總檔 styles/tokens.css;由 repo 的 .storybook/storybook.css 匯入。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 寬度:說明文字一行最寬 760(DS 沒有對應的 token,這是文件樣式自己的常數)── */
+:root {
+  --document-measure: 760px;
+}
+@utility document-measure {
+  max-inline-size: min(100%, var(--document-measure));
+}
+
+/* ── 距離:每一塊上方 12;標題上方 = 內文字級的倍數(標題 1–4:40 / 32 / 24 / 20);標題下方不另外留 ── */
+@utility document-gap {
+  margin-block-start: calc(var(--spacing) * 3);
+}
+@utility document-gap-h1 {
+  margin-block-start: calc(var(--font-body-lg-size) * 2.5);
+}
+/* 自動「文件」頁的頁首:頁名上方 = 標題 1 上方;用 padding,捲到頂時頁面底色才蓋得到 */
+@utility document-page-top {
+  padding-block-start: calc(var(--font-body-lg-size) * 2.5);
+}
+@utility document-gap-h2 {
+  margin-block-start: calc(var(--font-body-lg-size) * 2);
+}
+@utility document-gap-h3 {
+  margin-block-start: calc(var(--font-body-lg-size) * 1.5);
+}
+@utility document-gap-h4 {
+  margin-block-start: calc(var(--font-body-lg-size) * 1.25);
+}
+/* 分隔線上下各一行 */
+@utility document-gap-rule {
+  margin-block: 1lh;
+}
+/* 圖說離它說的那張圖、清單項目之間、子清單離上一行:同一塊內容裡的 4 */
+@utility document-gap-tight {
+  margin-block-start: var(--spacing);
+}
+
+/* 一疊說明內容:子節點各自照上面的距離排。有標題的一段在根節點寫 data-document-level(標題是幾級),上方就用那一級的距離。 */
+@utility document-flow {
+  display: flex;
+  flex-direction: column;
+  & > :where(* + *) {
+    @apply document-gap;
+  }
+  & > [data-document-level="2"]:not(:first-child) {
+    @apply document-gap-h2;
+  }
+  & > [data-document-level="3"]:not(:first-child) {
+    @apply document-gap-h3;
+  }
+  & > [data-document-level="4"]:not(:first-child) {
+    @apply document-gap-h4;
+  }
+}
+/* 範例 + 圖說:圖說離它說的範例 4,一組裡的範例彼此照版面間距(範例的排法,跟著密度) */
+@utility document-figure {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 100%;
+  & > :where(* + *) {
+    margin-block-start: var(--layout-space-tight);
+  }
+  & > :where(:is(.document-caption, .document-label):not(:first-child)),
+  & > :where(:is(.document-caption, .document-label):first-child + *) {
+    @apply document-gap-tight;
+  }
+  /* 只給讀屏念的一塊(元件自己帶的播報區)看不到也不佔位:距離照它前後看得到的那兩塊算 */
+  & > :where(.sr-only:first-child + *) {
+    margin-block-start: 0;
+  }
+  & > :where(:is(.document-caption, .document-label):first-child + .sr-only + *) {
+    @apply document-gap-tight;
+  }
+}
+
+/* ── 行內:連結與程式碼 ── */
+@utility document-code {
+  @apply rounded-md bg-muted px-1 font-mono text-body;
+  line-height: inherit;
+}
+@utility document-link {
+  @apply cursor-pointer text-primary underline underline-offset-2 hover:text-primary-hover active:text-primary-active;
+}
+/* 12px 的小字(圖說、標籤、表格的格子)裡的程式碼:跟著小字走 */
+@utility document-code-small {
+  @apply document-code text-caption;
+  line-height: inherit;
+}
+/* 放行內內容的節點套這個,裡面的 <a>、<code> 就是文件樣式 */
+@utility document-inline {
+  & a {
+    @apply document-link;
+  }
+  & :not(pre) > code,
+  & > code {
+    @apply document-code;
+  }
+}
+
+/* ── 標題 1–4 ── */
+@utility document-heading {
+  @apply document-measure font-sans text-foreground;
+  overflow-wrap: anywhere;
+  & code {
+    @apply document-code;
+    font-size: inherit;
+  }
+}
+@utility document-h1 {
+  @apply document-heading text-h2 font-bold;
+}
+@utility document-h2 {
+  @apply document-heading text-h3 font-bold;
+}
+@utility document-h3 {
+  @apply document-heading text-h4 font-medium;
+}
+@utility document-h4 {
+  @apply document-heading text-h5 font-medium;
+}
+
+/* ── 區塊 ── */
+@utility document-text {
+  @apply document-inline document-measure font-sans text-body-lg text-foreground;
+  overflow-wrap: anywhere;
+}
+/* 圓點 / 編號由標籤決定(ul / ol) */
+@utility document-list {
+  @apply document-text ps-5;
+  list-style-type: disc;
+  &:is(ol) {
+    list-style-type: decimal;
+  }
+  & li + li,
+  & li > :is(ul, ol) {
+    @apply document-gap-tight;
+  }
+}
+/* 可展開的段落:開關是一行連結,內容照一疊說明排 */
+@utility document-summary {
+  @apply document-measure document-link font-sans text-body-lg;
+}
+@utility document-quote {
+  @apply document-text border-s-2 border-border ps-3 text-fg-secondary;
+}
+/* 多行程式碼 / 純文字結構:外框與裡面的字分開寫,單頁的外框是 ScrollArea;自動文件頁的 <pre> 自己捲,底用 bg-scroller-*(scroll-area.spec.md「邊界案例」) */
+@utility document-pre-frame {
+  @apply document-measure rounded-md bg-muted;
+}
+@utility document-pre-text {
+  @apply p-[var(--field-px)] font-mono text-body text-foreground;
+}
+@utility document-pre {
+  @apply document-measure rounded-md bg-scroller-muted document-pre-text overflow-x-auto;
+}
+@utility document-rule {
+  @apply document-measure border-divider;
+}
+@utility document-caption {
+  @apply font-sans text-caption text-fg-muted;
+  & code {
+    @apply document-code-small;
+  }
+}
+/* 反例的圖說 */
+@utility document-caption-warn {
+  @apply font-medium text-error;
+}
+/* 標籤(短註、列名、面板標題、token 名與值)= 讀內容時的結構標籤,跟表頭同一個字色 */
+@utility document-label {
+  @apply font-sans text-caption text-fg-secondary;
+  & code {
+    @apply document-code-small;
+  }
+}
+/* 標籤的三個選項(可以一起用):小標、token 名與值、面板標題的字色 */
+@utility document-label-strong {
+  @apply font-medium;
+}
+@utility document-label-mono {
+  @apply font-mono;
+}
+@utility document-label-foreground {
+  @apply text-foreground;
+}
+
+/* ── 表格:外框圓角、直的橫的都有格線;列高跟 DataTable 的 md 列同一個 token ──
+   格子的對齊與字色用低權重,頁面可以在單一格子上改(例:放元件的格子置中) */
+@utility document-table {
+  @apply w-full overflow-hidden rounded-md border border-divider bg-surface font-sans text-body text-foreground;
+  border-collapse: separate;
+  border-spacing: 0;
+  & > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    @apply border-divider px-[var(--table-cell-px)] text-body;
+    /* 1px = 格子底下那條格線,列高含這條線(同 DataTable) */
+    padding-block: calc((var(--table-row-md) - 1lh - 1px) / 2);
+    border-style: solid;
+    border-width: 0;
+    border-block-end-width: 1px;
+    border-inline-end-width: 1px;
+  }
+  & > :is(thead, tbody, tfoot) > tr > :last-child {
+    border-inline-end-width: 0;
+  }
+  & > :last-child > tr:last-child > :is(th, td) {
+    border-block-end-width: 0;
+  }
+  & > :where(thead, tbody, tfoot) > :where(tr) > :where(th, td) {
+    text-align: start;
+    vertical-align: top;
+  }
+  & > :where(thead, tbody, tfoot) > :where(tr) > :where(th) {
+    @apply bg-muted font-normal text-fg-secondary;
+  }
+  /* 只管格子裡的程式碼;連結不管 —— 單頁的格子會放元件範例(連結按鈕、麵包屑),說明用的連結由 StoryLink / document-inline 給 */
+  & > :is(thead, tbody, tfoot) > tr > :is(th, td) code {
+    @apply document-code-small;
+  }
+}
+/* Storybook 的參數表把第一欄的左內距寫死成 !important,要用同樣的權重才蓋得掉;值同上面的格子 */
+@utility document-table-cell-start {
+  padding-inline-start: var(--table-cell-px) !important;
+}
+/* 表格的外框容器:至少跟說明文字同寬,欄位多時可以寬到整個內容區,再放不下就橫向捲(捲動由 ScrollArea 負責) */
+@utility document-table-frame {
+  inline-size: fit-content;
+  min-inline-size: min(100%, var(--document-measure));
+  max-inline-size: 100%;
+  /* 手機寬:表格照內容要的寬排(最多到說明文字的行寬),放不下就在框裡橫向捲;不先把說明欄壓到一行三四個字。短表照舊剛好放滿 */
+  @variant max-md {
+    & .document-table {
+      inline-size: max-content;
+      min-inline-size: 100%;
+      max-inline-size: var(--document-measure);
+    }
+    /* 型別、token 名不換行,幾欄加起來可能就超過 760:最後一欄的說明至少留 160,表格跟著變寬、在框裡捲,不折斷型別【AI 推導】。
+       同 Ant Design 文件站屬性表說明欄的 min-width: 160px
+       (https://github.com/ant-design/ant-design/blob/master/.dumi/theme/common/styles/Markdown.tsx)。放元件示範的格子不是說明,不加寬,短表照舊放得下 */
+    & .document-table > tbody > tr > td:last-child:not(.font-mono, :has(> :not(code, a, strong))) {
+      min-inline-size: calc(var(--spacing) * 40);
+    }
+  }
+}
+
+/* 寬度不能縮的示範放進橫向捲動區(WideFigure):捲動區會裁切,內容四周留 4 再用負外距收回,鍵盤焦點框才不會被切掉 */
+@utility document-wide-frame {
+  margin: calc(var(--spacing) * -1);
+}
+@utility document-wide-content {
+  padding: var(--spacing);
+}

@@ -2,8 +2,9 @@ import type { Meta } from '@storybook/react-vite'
 import { useState } from 'react'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { PropRow, Swatch, TkVal } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { DocTable, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
 const meta: Meta = {
   title: 'Design System/Components/RadioGroup/設計規格',
@@ -18,11 +19,13 @@ export default meta
 type StateKey = 'default' | 'hover' | 'disabled'
 type CheckedKey = 'unchecked' | 'checked'
 type SizeKey = 'sm' | 'md' | 'lg'
+type ModeKey = 'edit' | 'view' | 'readonly' | 'disabled'
 type ColorSpec = { border: string; bg: string; dot: string }
 
 const STATES: StateKey[] = ['default', 'hover', 'disabled']
 const CHECKED_STATES: CheckedKey[] = ['unchecked', 'checked']
 const SIZES: SizeKey[] = ['sm', 'md', 'lg']
+const MODES: ModeKey[] = ['edit', 'view', 'readonly', 'disabled']
 
 /** Radio color tokens per checked × state */
 const TOKEN_MAP: Record<CheckedKey, Record<StateKey, ColorSpec>> = {
@@ -50,34 +53,8 @@ const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
   lg: { controlPx: 20, dotPx: 10, controlToken: 'h-5 w-5' },
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   Shared UI Components
-
-   NOTE: Kept local (not imported from `_anatomy/anatomy-utils`) because the
-   Button-family inspector layout diverges visually from the 通用 helpers:
-   H3 `text-h6 font-semibold` (not `text-body font-bold mb-2`), Desc has no
-   bottom margin, Th/Td use `p-2 border-b border-divider` row style, and
-   Swatch defaults to `size="md"` for inline token chips.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
-
-const TokenAnnotation = ({ colors }: { colors: ColorSpec }) => (
-  <div className="flex flex-col gap-0.5 mt-2">
-    {([['border', 'bdr'], ['bg', 'bg'], ['dot', 'dot']] as const).map(([key, label]) => (
-      <span key={key} className="inline-flex items-center gap-1 text-[10px]">
-        <Swatch value={colors[key]} size="sm" />
-        <span className="text-fg-muted w-5 shrink-0">{label}</span>
-        <span className="font-mono text-fg-secondary">{colors[key]}</span>
-      </span>
-    ))}
-  </div>
-)
+/** 色彩對照表每格要註記的顏色(鍵, 標籤)。 */
+const TOKEN_ROWS = [['border', 'bdr'], ['bg', 'bg'], ['dot', 'dot']] as const
 
 const TokenValue = ({ value }: { value: string }) => (
   <span className="inline-flex items-center gap-2"><Swatch value={value} size="md" /><span>{value}</span></span>
@@ -88,11 +65,11 @@ const TokenValue = ({ value }: { value: string }) => (
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const Z = {
-  control: { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#2d6a9f' },
-  dot:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#8a6010' },
-  gap:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#5a7a2e' },
-  label:   { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#6035a8' },
-  dim:     { text: '#d04040' },
+  control: ZONE_COLORS.blue,
+  dot:     ZONE_COLORS.amber,
+  gap:     ZONE_COLORS.lime,
+  label:   ZONE_COLORS.purple,
+  dim:     ZONE_COLORS.dim,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -102,84 +79,77 @@ const Z = {
 export const Overview = {
   name: '元件總覽',
   render: () => (
-    <div className="flex flex-col gap-8">
-      <ExampleSection title="結構（Anatomy）" description={<>Radio 由兩個部分組成：圓形控件（indicator）和 Label。
-控件可傳 label / description prop——傳入時自動透過 SelectionItem 包裝;無 label 時只渲染圓形控件。
-Radio 必須在 RadioGroup 內使用（互斥選擇語意）。</>}>
-
+    <ExampleStack>
+      <ExampleSection title="群組與選項" description={<>RadioGroup 管理目前的選擇。每個 RadioGroupItem 都要放在 RadioGroup 裡，提供一個值、標籤與選填說明，標籤前還能放圖示（<code>icon</code>）或頭像（<code>avatar</code>），兩者擇一。</>}>
         {/* Anatomy diagram */}
-        <div className="flex gap-8">
+        <div className="flex gap-8 max-md:flex-wrap">
           {/* RadioGroupItem standalone */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">RadioGroupItem（控件）</span>
+            <SpecLabel strong>RadioGroupItem（控件）</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-full px-3 py-2.5 gap-2">
               {[{ name: 'border', color: 'info' }, { name: 'dot (indicator)', color: 'warning' }].map((s) => (
-                <span key={s.name} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
-                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color})` }}>{s.name}</span>
+                <span key={s.name} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
+                  style={{ borderColor: `var(--${s.color})`, backgroundColor: `var(--${s.color}-subtle)`, color: `var(--${s.color}-text)` }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">rounded-full · grid place-content-center</span>
+            <SpecLabel mono>rounded-full · grid place-content-center</SpecLabel>
           </div>
           {/* With SelectionItem */}
           <div className="flex flex-col gap-2 items-start">
-            <span className="text-[11px] text-fg-muted font-medium">搭配 SelectionItem</span>
+            <SpecLabel strong>搭配 SelectionItem</SpecLabel>
             <div className="inline-flex items-center border-2 border-dashed border-primary/30 rounded-md px-3 py-2.5 gap-2">
               {/* magenta 為 primitive(無 --magenta semantic token)→ 顯式 --color-magenta-{6,1,7}(ProgressBar 同款修法) */}
               {[
-                { name: 'control', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info)' },
-                { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success)' },
-                { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
+                { name: 'control', border: 'var(--info)', bg: 'var(--info-subtle)', text: 'var(--info-text)' },
+                { name: 'label', border: 'var(--success)', bg: 'var(--success-subtle)', text: 'var(--success-text)' },
+                { name: 'description', border: 'var(--color-magenta-6)', bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' }, // @primitive-color-allow: 說明圖的標註框可以用原料色 → color.spec.md「消費規則」表「說明圖的標註框」那一列;不是元件的顏色(2026-12-22)
               ].map((s, i) => (
-                <span key={i} className="rounded px-2 py-1 text-[11px] font-mono border border-dashed"
+                <span key={i} className="rounded px-2 py-1 text-caption font-mono border border-dashed"
                   style={{ borderColor: s.border, backgroundColor: s.bg, color: s.text }}>{s.name}</span>
               ))}
             </div>
-            <span className="text-[10px] text-fg-muted font-mono">flex items-start gap-2 · control 在一行文字高度的容器內置中</span>
+            <SpecLabel mono>flex items-start gap-2 · control 在一行文字高度的容器內置中</SpecLabel>
           </div>
         </div>
       </ExampleSection>
 
-      {/* Props table */}
-      <ExampleSection title="Props">
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
+      {/* Props tables */}
+      <ExampleSection title="RadioGroup 屬性">
+        <DocTable>
+            <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
+            <tbody>
+              {[
+                ['value / defaultValue', 'string', '—', '目前選中的值或初始值，都不給時整組都沒選'],
+                ['onValueChange', '(value: string) => void', '—', '改選時回傳新的值'],
+                ['orientation', "'vertical' | 'horizontal'", '—', '排列方向。不設時直式排列。不論怎麼排，四個方向鍵都能換選項'],
+                ['mode', "'edit' | 'view' | 'readonly' | 'disabled'", "'edit'", '預設沿用 Field 模式'],
+                ['disabled', 'boolean', 'false', '停用整組'],
+                ['required', 'boolean', 'false', '標示必選，不會自動選一項'],
+              ].map(([p, t, d, desc]) => (
+                <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
+              ))}
+            </tbody>
+          </DocTable>
+      </ExampleSection>
+      <ExampleSection title="RadioGroupItem 屬性">
+        <DocTable>
             <thead><tr><Th>Prop</Th><Th>Type</Th><Th>Default</Th><Th>說明</Th></tr></thead>
             <tbody>
               {[
                 ['value', 'string', '(required)', 'RadioGroup 內的唯一值'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '控件尺寸（sm/md = 16px, lg = 20px）'],
                 ['disabled', 'boolean', 'false', '不可互動，移除互動色'],
-                ['label', 'ReactNode', '—', '選項 label；傳入時自動以 SelectionItem 包裝'],
+                ['label', 'ReactNode', '—', '選項名稱，點擊可選取'],
                 ['description', 'ReactNode', '—', '次要說明文字（須與 label 搭配）'],
-                ['readOnly', 'boolean', 'false', '鎖互動、保留 checked 視覺(standalone 整組 readonly 由 RadioGroup mode="readonly" 傳遞;Field 內整組改渲染灰框 + 選中項 label)'],
+                ['readOnly', 'boolean', 'false', '鎖定單項並保留原色。整組唯讀用 RadioGroup 的 readonly 模式'],
                 ['id', 'string', '—', '搭配 SelectionItem 的 htmlFor'],
               ].map(([p, t, d, desc]) => (
                 <tr key={p}><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
-
-      {/* Checkbox vs Radio comparison */}
-      <ExampleSection title="Checkbox vs Radio" description="視覺語言完全一致，差異只有形狀、指示器、語意。">
-        <div className="overflow-x-auto">
-          <table className="text-caption border-collapse">
-            <thead><tr><Th>項目</Th><Th>Checkbox</Th><Th>Radio</Th></tr></thead>
-            <tbody>
-              {[
-                ['形狀', 'rounded-md（方）', 'rounded-full（圓）'],
-                ['指示器', 'Check icon（白色）', 'Filled dot（互動色）'],
-                ['語意', '獨立 toggle（多選）', '互斥選擇（單選）'],
-                ['容器', '可獨立使用', '必須在 RadioGroup 內'],
-              ].map(([label, cb, radio]) => (
-                <tr key={label}><Td>{label}</Td><Td mono>{cb}</Td><Td mono>{radio}</Td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </ExampleSection>
-    </div>
+    </ExampleStack>
   ),
 }
 
@@ -188,62 +158,81 @@ Radio 必須在 RadioGroup 內使用（互斥選擇語意）。</>}>
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const BpZone = ({ w, h, color, label, sub, round }: { w: number; h?: number; color: typeof Z.control; label: string; sub?: string; round?: boolean }) => (
-  <div className={`flex flex-col items-center justify-center shrink-0 gap-0.5 ${round ? 'rounded-full' : ''}`}
-    style={{ width: w, height: h ?? '100%', background: color.bg, border: `1.5px dashed ${color.border}` }}>
-    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: color.text }}>{label}</span>
-    {sub && <span className="text-[9px] font-mono leading-none text-fg-muted">{sub}</span>}
+  <div className={`flex flex-col items-center justify-center shrink-0 gap-0.5 px-1 whitespace-nowrap ${round ? 'rounded-full' : ''}`}
+    style={{ minWidth: w, height: h ?? '100%', background: color.bg, border: `1.5px dashed ${color.border}` }}>
+    <span className="text-caption font-mono font-bold" style={{ color: color.text }}>{label}</span>
+    {sub && <SpecLabel mono>{sub}</SpecLabel>}
   </div>
 )
 
 const InspectorInner = () => {
   const [checked, setChecked] = useState<CheckedKey>('checked')
   const [state, setState] = useState<StateKey>('default')
+  const [mode, setMode] = useState<ModeKey>('edit')
   const [size, setSize] = useState<SizeKey>('md')
   const [withDescription, setWithDescription] = useState(false)
 
-  const colors = TOKEN_MAP[checked][state]
+  // 右側色票跟著畫面走:整組停用也是停用色;唯讀與純顯示沒有滑過色
+  const shownState = mode === 'disabled' || state === 'disabled' ? 'disabled' : mode === 'edit' ? state : 'default'
+  const colors = TOKEN_MAP[checked][shownState]
   const s = SIZE_SPECS[size]
+  // view 只畫選中的文字(radio-group.tsx 的 view 分支):結構圖與右側規格跟著只列文字,不列圓框、圓點與間距
+  const isView = mode === 'view'
+  const labelToken = size === 'lg' ? 'text-body-lg' : 'text-body'
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--layout-space-loose)]">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Checked</span>
+          <SpecLabel className="w-16 shrink-0">Checked</SpecLabel>
           <SegmentedControl size="sm" aria-label="Checked" value={checked} onValueChange={(v) => setChecked(v as CheckedKey)}>
             {CHECKED_STATES.map((c) => <SegmentedControlItem key={c} value={c}>{c}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">State</span>
+          <SpecLabel className="w-16 shrink-0">State</SpecLabel>
           <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
             {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Size</span>
+          <SpecLabel className="w-16 shrink-0">Mode</SpecLabel>
+          <SegmentedControl size="sm" aria-label="Mode" value={mode} onValueChange={(v) => setMode(v as ModeKey)}>
+            {MODES.map((m) => <SegmentedControlItem key={m} value={m}>{m}</SegmentedControlItem>)}
+          </SegmentedControl>
+          <SpecLabel>整組一起套用</SpecLabel>
+        </div>
+        <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">Size</SpecLabel>
           <SegmentedControl size="sm" aria-label="Size" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-fg-muted w-16 shrink-0">Description</span>
+          <SpecLabel className="w-16 shrink-0">Description</SpecLabel>
           <SegmentedControl size="sm" aria-label="Description" value={withDescription ? 'on' : 'off'} onValueChange={(v) => setWithDescription(v === 'on')}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
           </SegmentedControl>
-          <span className="text-[11px] text-fg-muted">label 下方的次要說明</span>
+          <SpecLabel>label 下方的次要說明</SpecLabel>
         </div>
       </div>
 
       {/* Preview + Panel */}
-      <div className="flex gap-6 items-start">
+      <div className="spec-inspector flex gap-[var(--layout-space-loose)] items-start">
         {/* Left: preview + blueprint */}
-        <div className="flex flex-col gap-5 min-w-[300px]">
+        <div className="flex flex-col gap-[var(--layout-space-loose)] min-w-[300px]">
           {/* Live preview */}
-          <div className="px-10 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center gap-6">
-            <RadioGroup defaultValue={checked === 'checked' ? 'preview' : undefined} orientation="horizontal">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center gap-6">
+            <RadioGroup
+              aria-label="付款方式"
+              mode={mode}
+              value={checked === 'checked' ? 'preview' : 'other'}
+              onValueChange={(value) => setChecked(value === 'preview' ? 'checked' : 'unchecked')}
+              orientation="horizontal"
+            >
               <RadioGroupItem
                 size={size}
                 value="preview"
@@ -263,78 +252,94 @@ const InspectorInner = () => {
 
           {/* Blueprint — control with label */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-4 text-[10px]">
-              {[{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }, { c: Z.label, l: 'Label' }].map(({ c, l }) => (
+            <SpecLabel as="div" className="flex items-center gap-4">
+              {[...(isView ? [] : [{ c: Z.control, l: 'Control' }, { c: Z.dot, l: 'Dot' }, { c: Z.gap, l: 'Gap' }]), { c: Z.label, l: 'Label' }].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-md" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
             <div className="flex items-center">
-              <div className="flex items-center overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.text}22` }}>
-                {/* Control zone */}
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 48, height: 48, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-[11px] font-mono font-bold leading-none" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
-                    <span className="text-[9px] font-mono leading-none text-fg-muted">{s.controlPx}px</span>
-                    {checked === 'checked' && (
-                      <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }}>
-                        <span className="text-[7px] font-mono font-bold flex items-center justify-center h-full" style={{ color: Z.dot.text }}></span>
+              <div className="flex items-center overflow-hidden" style={{ height: 56, outline: `2px solid ${Z.dim.outline}` }}>
+                {!isView && (
+                  <>
+                    {/* Control zone */}
+                    <div className="flex items-center justify-center shrink-0"
+                      style={{ width: 56, height: 56, background: Z.control.bg, border: `1.5px dashed ${Z.control.border}` }}>
+                      <div className="flex flex-col items-center gap-0.5">
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.control.text }}>{s.controlToken.split(' ')[0]}</span>
+                        <SpecLabel mono>{s.controlPx}px</SpecLabel>
+                        {checked === 'checked' && (
+                          <div className="mt-0.5 rounded-full" style={{ width: 10, height: 10, background: Z.dot.bg, border: `1px dashed ${Z.dot.border}` }} />
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-                {/* Gap */}
-                <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                    </div>
+                    {/* Gap */}
+                    <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                  </>
+                )}
                 {/* Label */}
-                <BpZone w={80} color={Z.label} label="Label" sub={size === 'lg' ? 'text-body-lg' : 'text-body'} />
+                <BpZone w={80} color={Z.label} label="Label" sub={labelToken} />
               </div>
               {/* Height annotation */}
-              <div className="ml-3 flex items-center" style={{ height: 48 }}>
-                <svg width="10" height="48" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="46" stroke={Z.dim.text} strokeWidth="1" />
+              <div className="ml-3 flex items-center" style={{ height: 56 }}>
+                <svg width="10" height="56" className="shrink-0">
+                  <line x1="5" y1="2" x2="5" y2="54" stroke={Z.dim.text} strokeWidth="1" />
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="46" x2="9" y2="46" stroke={Z.dim.text} strokeWidth="1.5" />
+                  <line x1="1" y1="54" x2="9" y2="54" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
-                <div className="ml-1.5"><TkVal token="一行文字高度" value="控件容器高度" /></div>
+                <div className="ml-1.5"><TkVal token="一行文字高度" value={isView ? undefined : '控件容器高度'} /></div>
               </div>
             </div>
-            <p className="text-[10px] text-fg-muted">控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。</p>
+            <ExampleCaption>{isView ? '只留選中的文字，沒有圓框。寬度為示意比例。' : '控件包在一行文字高度的容器內，多行文字時對齊第一行。寬度為示意比例。'}</ExampleCaption>
           </div>
         </div>
 
         {/* Right: inspect panel */}
         <div className="w-[300px] shrink-0 border border-divider rounded-md bg-surface overflow-hidden">
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
-            <span className="text-[12px] font-semibold text-foreground">Inspect</span>
+            <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
           </div>
 
           {/* COLOR */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Color</span></div>
-            <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
-            <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
-            <PropRow label="Dot"><TokenValue value={colors.dot} /></PropRow>
+            <PropGroupTitle>Color</PropGroupTitle>
+            {isView ? (
+              <PropRow label="Text"><TokenValue value="--foreground" /></PropRow>
+            ) : (
+              <>
+                <PropRow label="Border"><TokenValue value={colors.border} /></PropRow>
+                <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
+                <PropRow label="Dot"><TokenValue value={colors.dot} /></PropRow>
+              </>
+            )}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
-            <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={s.controlToken} value={`${s.controlPx}px`} /></PropRow>
-            <PropRow label="Dot 尺寸" dot={Z.dot.text}><TkVal token={`${s.dotPx}px`} value={checked === 'unchecked' ? '(hidden)' : 'fill-current'} /></PropRow>
-            <PropRow label="Item Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
+            <PropGroupTitle>Layout</PropGroupTitle>
+            {isView ? (
+              <PropRow label="文字" dot={Z.label.text}>{labelToken}</PropRow>
+            ) : (
+              <>
+                <PropRow label="控件尺寸" dot={Z.control.text}><TkVal token={s.controlToken} value={`${s.controlPx}px`} /></PropRow>
+                <PropRow label="Dot 尺寸" dot={Z.dot.text}><TkVal token={`${s.dotPx}px`} value={checked === 'unchecked' ? '(hidden)' : 'fill-current'} /></PropRow>
+                <PropRow label="Item Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
+              </>
+            )}
           </div>
 
-          {/* STYLE */}
-          <div className="px-4 py-1 pb-3">
-            <div className="py-2 border-b border-divider"><span className="text-[10px] font-semibold text-fg-muted uppercase tracking-wider">Style</span></div>
-            <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
-            <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
-            <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
-            <PropRow label="Transition"><TkVal token="duration-150" value="colors" /></PropRow>
-          </div>
+          {/* STYLE — 都是圓框的樣式,view 沒有圓框就整組不列 */}
+          {!isView && (
+            <div className="px-4 py-1 pb-3">
+              <PropGroupTitle>Style</PropGroupTitle>
+              <PropRow label="Radius"><TkVal token="rounded-full" value="9999px" /></PropRow>
+              <PropRow label="Border"><TkVal token="border" value="1px solid" /></PropRow>
+              <PropRow label="Focus"><TkVal token=":focus-visible(全域規則,無 class)" value="outline: 2px solid var(--ring) / outline-offset: 2px" /></PropRow>
+              <PropRow label="Transition"><TkVal token="duration-150" value="colors" /></PropRow>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -344,7 +349,10 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description="選擇任意 checked/state/size 組合，即時查看所有 token。色塊即時渲染，切 dark mode 自動更新。">
+    <ExampleSection
+      title="元件檢閱器"
+      description={<>切換付款方式，檢閱「信用卡」選項的圓框與圓點。State 選 hover 時，將滑鼠移到選項上核對顏色。Mode 切到 view 只留下選中的文字。切到 readonly 會保留所有選項和原色，因為這裡沒有放進 Field；放進 Field 的四種模式，對照見<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}
+    >
       <InspectorInner />
     </ExampleSection>
   ),
@@ -358,59 +366,33 @@ export const ColorMatrix = {
   name: '色彩對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Checked × State 色彩對照" description={<>橫向看同一 checked 狀態的 state 變化，縱向比較 unchecked 和 checked 的設計邏輯。
-Radio 與 Checkbox 的關鍵差異：checked 時底色維持 surface，指示器用互動色 dot（Checkbox 則是底色變 primary、指示器用白色 check）。</>} />
-      <div className="overflow-x-auto">
-        <table className="border-collapse">
-          <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
-          <tbody>
-            {CHECKED_STATES.map((c) => (
-              <tr key={c}>
-                <td className="p-3 border-b border-divider font-mono text-caption font-medium align-top">{c}</td>
-                {STATES.map((st) => {
-                  const isChecked = c === 'checked'
-                  const isDisabled = st === 'disabled'
-                  return (
-                    <td key={st} className="p-3 border-b border-divider align-top min-w-[160px]">
-                      <RadioGroup defaultValue={isChecked ? 'demo' : undefined}>
-                        <RadioGroupItem
-                          value="demo"
-                          disabled={isDisabled}
-                          aria-label={`${c} ${st} Radio`}
-                        />
-                      </RadioGroup>
-                      <TokenAnnotation colors={TOKEN_MAP[c][st]} />
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Token summary */}
-      <ExampleSection title="Token 摘要">
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
-            <thead><tr><Th>屬性</Th><Th>Unchecked</Th><Th>Checked</Th><Th>Disabled（共用）</Th></tr></thead>
+      <ExampleSection title="圓框與圓點" description="選取後底色維持不變，圓框與圓點改用主色。將滑鼠移到 hover 欄的圓框上，可看到邊框變色。">
+        <DocTable>
+            <thead><tr><Th>狀態</Th>{STATES.map((st) => <Th key={st}>{st}</Th>)}</tr></thead>
             <tbody>
-              {[
-                ['邊框', '--border', '--primary', 'transparent'],
-                ['底色', '--surface', '--surface', '--bg-disabled'],
-                ['Dot', '(hidden)', '--primary', '--fg-disabled / (hidden)'],
-                ['Hover 邊框', '--border-hover', '--primary-hover', '—'],
-              ].map(([label, unchk, chk, dis]) => (
-                <tr key={label}>
-                  <Td>{label}</Td>
-                  <Td mono>{unchk}</Td>
-                  <Td mono>{chk}</Td>
-                  <Td mono>{dis}</Td>
+              {CHECKED_STATES.map((c) => (
+                <tr key={c}>
+                  <Td mono>{c}</Td>
+                  {STATES.map((st) => {
+                    const isChecked = c === 'checked'
+                    const isDisabled = st === 'disabled'
+                    return (
+                      <Td key={st} className="min-w-[160px]">
+                        <RadioGroup aria-label="選項色彩" defaultValue={isChecked ? 'demo' : undefined}>
+                          <RadioGroupItem
+                            value="demo"
+                            disabled={isDisabled}
+                            aria-label={`${c} ${st} Radio`}
+                          />
+                        </RadioGroup>
+                        <TokenAnnotation colors={TOKEN_MAP[c][st]} rows={TOKEN_ROWS} />
+                      </Td>
+                    )
+                  })}
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </ExampleSection>
     </ExampleStack>
   ),
@@ -424,62 +406,55 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="Size Token 對照" description={<>三種尺寸（sm/md = 16px, lg = 20px）。sm 和 md 視覺相同，純粹是命名 mapping 讓消費者直接傳同一個 size prop。
-搭配 SelectionItem 時，item 高度自動對齊同 size 的 Input。</>} />
-
-      {/* Token table */}
-      <div className="overflow-x-auto">
-        <table className="border-collapse text-caption">
-          <thead><tr>
-            <Th>屬性</Th>
-            {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
-          </tr></thead>
-          <tbody>
-            {([
-              { label: '控件尺寸', fn: (s: SizeSpec) => ({ token: s.controlToken, sub: `${s.controlPx}px` }) },
-              { label: 'Dot 尺寸', fn: (s: SizeSpec) => ({ token: `${s.dotPx}px`, sub: 'filled circle' }) },
-              { label: '形狀', fn: () => ({ token: 'rounded-full', sub: '9999px' }) },
-              { label: 'Item 字體', fn: (_: SizeSpec, sz: SizeKey) => ({ token: sz === 'lg' ? 'text-body-lg' : 'text-body', sub: sz === 'lg' ? '16px' : '14px' }) },
-              { label: 'Item 間距', fn: () => ({ token: 'gap-2', sub: '8px (control-label)' }) },
-            ]).map((row) => (
-              <tr key={row.label}>
-                <Td>{row.label}</Td>
-                {SIZES.map((sz) => {
-                  const spec = SIZE_SPECS[sz]
-                  const { token, sub } = row.fn(spec, sz)
-                  return (
-                    <Td key={sz} mono>
-                      <div className="text-fg-secondary">{token}</div>
-                      <div className="text-fg-muted text-[10px]">{sub}</div>
-                    </Td>
-                  )
-                })}
-              </tr>
-            ))}
-            {/* SelectionItem padding formula */}
-            <tr>
-              <Td>Item padding</Td>
-              {SIZES.map((sz) => (
-                <Td key={sz} mono>
-                  <div className="text-fg-secondary">py = (field-height − 一行文字高度) / 2</div>
-                  <div className="text-fg-muted text-[10px]">單行 = field-height-{sz}</div>
-                </Td>
+      <ExampleSection title="尺寸與列高" description="sm 和 md 的圓框同為 16px，單行列高分別對齊相同尺寸的 Input。">
+        {/* Token table */}
+        <DocTable>
+            <thead><tr>
+              <Th>屬性</Th>
+              {SIZES.map((sz) => <Th key={sz}>{sz}{sz === 'md' ? '（預設）' : ''}</Th>)}
+            </tr></thead>
+            <tbody>
+              {([
+                { label: '控件尺寸', fn: (s: SizeSpec) => ({ token: s.controlToken, sub: `${s.controlPx}px` }) },
+                { label: 'Dot 尺寸', fn: (s: SizeSpec) => ({ token: `${s.dotPx}px`, sub: 'filled circle' }) },
+                { label: '形狀', fn: () => ({ token: 'rounded-full', sub: '9999px' }) },
+                { label: 'Item 字體', fn: (_: SizeSpec, sz: SizeKey) => ({ token: sz === 'lg' ? 'text-body-lg' : 'text-body', sub: sz === 'lg' ? '16px' : '14px' }) },
+                { label: 'Item 間距', fn: () => ({ token: 'gap-2', sub: '8px (control-label)' }) },
+              ]).map((row) => (
+                <tr key={row.label}>
+                  <Td>{row.label}</Td>
+                  {SIZES.map((sz) => {
+                    const spec = SIZE_SPECS[sz]
+                    const { token, sub } = row.fn(spec, sz)
+                    return (
+                      <Td key={sz} mono>
+                        <div className="text-fg-secondary">{token}</div>
+                        <SpecLabel as="div">{sub}</SpecLabel>
+                      </Td>
+                    )
+                  })}
+                </tr>
               ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* Visual preview */}
-      <ExampleSection title="預覽">
-        <div className="flex gap-8">
+              {/* SelectionItem padding formula */}
+              <tr>
+                <Td>Item padding</Td>
+                {SIZES.map((sz) => (
+                  <Td key={sz} mono>
+                    <div className="text-fg-secondary">py = (field-height − 一行文字高度) / 2</div>
+                    <SpecLabel as="div">單行 = field-height-{sz}</SpecLabel>
+                  </Td>
+                ))}
+              </tr>
+            </tbody>
+          </DocTable>
+        <div className="flex gap-8 max-md:flex-wrap">
           {SIZES.map((sz) => (
             <div key={sz} className="flex flex-col gap-2">
-              <span className="text-[11px] text-fg-muted font-mono">size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</span>
-              <RadioGroup defaultValue="a">
+              <SpecLabel mono>size="{sz}" ({SIZE_SPECS[sz].controlPx}px)</SpecLabel>
+              <RadioGroup aria-label="摘要頻率" defaultValue="a">
                 <RadioGroupItem size={sz} value="a" label="即時" />
                 <RadioGroupItem size={sz} value="b" label="每日摘要" description="每天晚上 9 點寄一次" />
-                <RadioGroupItem size={sz} value="c" label="每週摘要" disabled />
+                <RadioGroupItem size={sz} value="c" label="每週摘要" />
               </RadioGroup>
             </div>
           ))}
@@ -495,77 +470,26 @@ export const SizeMatrix = {
 
 const StateBehaviorInner = () => {
   const [plan, setPlan] = useState('starter')
-  const [billing, setBilling] = useState('monthly')
   return (
-    <ExampleStack>
-      <ExampleSection title="狀態行為" description={<>Radio 的關鍵行為來自 <span className="font-mono">RadioGroup</span> 層級——單選互斥(切 A 會同時清 B),
-而非個別 item 的 toggle(那是 Checkbox)。本 story 展示 RadioGroup 特有行為,item 級別的
-default / hover / checked / disabled 色彩對照見<StoryLink kind="Design System/Components/RadioGroup/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>} />
-
-      {/* Mutual exclusion demo */}
-      <ExampleSection title="單選互斥(Mutual Exclusion)" description={<>點任一選項,其他選項自動清除——這是 Checkbox / Switch 沒有的核心差異。由 Radix Root 的 value / onValueChange 統一管理,consumer 不需自己實作互斥邏輯。</>}>
-        <div className="flex gap-6 items-start">
-          <div className="px-6 py-5 rounded-md bg-canvas border border-divider min-w-[280px]">
-            <div className="text-[11px] text-fg-muted mb-3 font-mono">value = "{plan}"</div>
-            <RadioGroup value={plan} onValueChange={setPlan}>
-              <RadioGroupItem value="starter" label="Starter" description="個人使用 · 免費" />
-              <RadioGroupItem value="pro" label="Pro" description="小型團隊 · $12/月" />
-              <RadioGroupItem value="business" label="Business" description="企業級 · $49/月" />
-            </RadioGroup>
-          </div>
-          <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
-            <div>切換任一選項,觀察其他選項的 dot 自動消失。</div>
-            <div className="pt-1 border-t border-divider">
-              對照 Checkbox:Checkbox 每項獨立 checked,可同時多選。
-            </div>
-          </div>
-        </div>
+    <ExampleStack className="max-w-md">
+      <ExampleSection title="切換方案" description={<>整組共用一個值，目前的 <code>value</code> 是 <code>{plan}</code>。</>}>
+        <RadioGroup aria-label="訂閱方案" value={plan} onValueChange={setPlan}>
+          <RadioGroupItem value="starter" label="個人版" description="免費" />
+          <RadioGroupItem value="pro" label="團隊版" description="每月 NT$360" />
+        </RadioGroup>
       </ExampleSection>
-
-      {/* Individual disabled */}
-      <ExampleSection title="個別 item disabled(不影響其他)" description={<>單一選項 disabled 時其他仍可互動——disabled item 保留其 checked 視覺但 cursor-not-allowed,無法被選中。適用「功能尚未開放 / 方案不含」等情境。</>}>
-        <div className="flex gap-6 items-start">
-          <div className="px-6 py-5 rounded-md bg-canvas border border-divider min-w-[280px]">
-            <RadioGroup value={billing} onValueChange={setBilling}>
-              <RadioGroupItem value="monthly" label="每月付款" description="可隨時取消" />
-              <RadioGroupItem value="yearly" label="每年付款" description="省 20%" />
-              <RadioGroupItem value="enterprise" label="企業年約" description="請聯繫業務" disabled />
-            </RadioGroup>
-          </div>
-          <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
-            <div>第三項 disabled,選擇仍正常運作在前兩項。</div>
-            <div className="pt-1 border-t border-divider">Token:disabled item 邊框 transparent / 底色 <code>--bg-disabled</code>。</div>
-          </div>
-        </div>
+      <ExampleSection title="停用單一選項" description="只在 RadioGroupItem 設定 disabled。方向鍵會略過該選項。">
+        <RadioGroup aria-label="付款週期" defaultValue="monthly">
+          <RadioGroupItem value="monthly" label="每月付款" />
+          <RadioGroupItem value="yearly" label="每年付款" />
+          <RadioGroupItem value="enterprise" label="企業年約" description="請聯繫業務開通" disabled />
+        </RadioGroup>
       </ExampleSection>
-
-      {/* Whole group disabled */}
-      <ExampleSection title="整組 disabled(Field context 接管)" description={<>整組放進停用的 Field 時,裡面每個選項會自動一起變灰,不需逐一設定。下方為靜態示意(逐 item 傳 disabled 重現相同視覺);實際使用以 {'<Field disabled>'} 包裹即可。</>}>
-        <div className="flex gap-6 items-start">
-          <div className="px-6 py-5 rounded-md bg-canvas border border-divider min-w-[280px]">
-            <RadioGroup defaultValue="b">
-              <RadioGroupItem value="a" label="個人版" disabled />
-              <RadioGroupItem value="b" label="團隊版(目前方案)" disabled />
-              <RadioGroupItem value="c" label="企業版" disabled />
-            </RadioGroup>
-          </div>
-          <div className="flex flex-col gap-2 text-[11px] text-fg-muted max-w-[280px]">
-            <div>整組不可互動,已選中的項目維持 dot 視覺(但 dot 色走 <code>--fg-disabled</code>)。</div>
-            <div className="pt-1 border-t border-divider">
-              情境:表單審核中 / 已送出不可改;常配合 FieldDescription 解釋「為什麼不能改」。
-            </div>
-          </div>
-        </div>
-      </ExampleSection>
-
-      {/* Rule notes(一則有標題的段落;區塊之間 = ExampleStack 的 loose × 2,不再手畫上框線 + pt-4) */}
-      <ExampleSection title="行為規則" paragraph>
-        <ul className="text-caption text-fg-secondary space-y-1.5 ml-4 list-disc">
-          <li>RadioGroup 必須提供 value(受控)或 defaultValue(非受控)——不給預設值 = 空狀態(無任何 dot)。</li>
-          <li>單一 disabled item 不影響 group 的 value / onValueChange——disabled item 不會被選中。</li>
-          <li>Keyboard:焦點進入 group 後,↑↓ 循環在非 disabled 選項間移動,移到哪個就選哪個(Radix 內建)。</li>
-          <li>不要用 RadioGroup 做「多選」——改用 Checkbox。RadioGroup 的核心語意是「N 選 1」。</li>
-        </ul>
+      <ExampleSection title="停用整組" description="申請審核期間，在 RadioGroup 設定 disabled。已選項目仍有圓點。">
+        <RadioGroup aria-label="審核中的方案" defaultValue="team" disabled>
+          <RadioGroupItem value="individual" label="個人版" />
+          <RadioGroupItem value="team" label="團隊版" />
+        </RadioGroup>
       </ExampleSection>
     </ExampleStack>
   )
@@ -581,9 +505,10 @@ export const StateBehavior = {
 export const Accessibility = {
   name: '無障礙與鍵盤',
   render: () => (
-    <div className="max-w-3xl text-body text-fg-secondary">
-      <h3 className="text-h5 text-foreground mb-[var(--layout-space-tight)]">無障礙設計</h3>
-      <p className="whitespace-pre-line">{"角色與語意:整組是一個單選群組,每個選項自動標記為 radio 角色,螢幕閱讀器會念出「第幾項、共幾項、是否已選」。\n\n鍵盤操作:\n\n- Tab — 進入或離開整個群組(群組只佔一個 Tab 停留點)\n- 上 / 下方向鍵 — 在選項間移動,移到哪個就直接選哪個\n- 空白鍵 — 選取目前聚焦的選項\n\n聚焦:選項被聚焦時會顯示明顯的外框(focus ring)。注意這不是「焦點鎖定」——按 Tab 仍會離開群組、跳到表單的下一個欄位,符合一般表單填寫流程。\n\n驗證:Storybook 無障礙檢查面板應為零項嚴重違規;不靠滑鼠也能完整操作。文字對比度至少 4.5:1、控件對比度至少 3:1。"}</p>
-    </div>
+    <TutorialList>
+      <li>用 Field 標籤或 <code>aria-label</code> 為整個 <code>radiogroup</code> 命名，每個 <code>radio</code> 另有自己的選項名稱。</li>
+      <li>整組只佔一個 Tab 停留點。焦點進入已選項，尚未選取時進入第一個可用項。再按 Tab 離開。</li>
+      <li>四個方向鍵都會移動並選取，直排橫排都一樣。按空白鍵選取焦點所在項目。</li>
+    </TutorialList>
   ),
 }

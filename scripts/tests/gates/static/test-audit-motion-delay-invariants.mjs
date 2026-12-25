@@ -18,14 +18,17 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..')
+const GATE_ARGS = ['scripts/gates/static/audit-motion-delay-invariants.mjs']
 const GATE = join(ROOT, 'scripts/gates/static/audit-motion-delay-invariants.mjs')
 const run = () => spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe' }).status ?? 1
 let ok = true
 
 // 1) 現況必 PASS
-if (run() !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+// CI 只跑這一支:真實原始碼的判定由下面這一次負責,閘的原文輸出照印
+runGateBaseline(GATE_ARGS.slice())
 console.log('✓ baseline PASS(exit 0)')
 
 // 2) 注入違規 → 必 FAIL → 還原
@@ -47,6 +50,19 @@ inject('packages/design-system/src/tokens/motion/motion.css', (s) => s.replace('
 inject('packages/design-system/src/tokens/motion/motion.ts', (s) => s.replace('MOTION_DELAY_PLAIN_MS = 500', 'MOTION_DELAY_PLAIN_MS_RENAMED = 500'), 'motion.ts 常數改名')
 // R4(2026-12-01,BL-148):隨範本出貨的範本入口寫回死數字 → 必紅
 inject('apps/template/src/main.tsx', (s) => s.replace('<TooltipProvider>', '<TooltipProvider delayDuration={500} skipDelayDuration={300}>'), '範本 main.tsx 的 TooltipProvider 寫回死數字')
+
+// R1(2026-12-22,BL-817 同族):寫死的延遲前面有字串裡的註解記號 → 照抓;只寫在區塊註解中段 → 不抓
+inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nconst accept = 'image/*'; const probe = { openDelay: 300 } /* 說明 */\n`, '字串裡有註解記號,寫死的延遲在後面')
+{
+  const target = join(ROOT, 'packages/design-system/src/components/Badge/badge.tsx')
+  const orig = readFileSync(target, 'utf8')
+  try {
+    writeFileSync(target, `${orig}\n/* 說明\n   openDelay = 300 是舊寫法 */\n`)
+    if (run() !== 0) { console.error('✗ 只在註解裡提到寫死的延遲,閘卻紅了'); ok = false } else console.log('✓ 只在註解裡提到不算')
+  } finally {
+    writeFileSync(target, orig)
+  }
+}
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }

@@ -2,6 +2,8 @@
 # M22 Benchmark Citation Backlog
 
 > **2026-11-28**:本檔只是歷史快照。仍未結的驗證債(整檔撤回的檔數、引用閘關鍵字缺 MUI 等)已在 a3330afe 查證後搬到待辦正本 `governance/backlog/items.json` 的 BL-025;待辦只住那裡,本檔不再追加。
+>
+> **2026-12-22(0.1.0-beta.168)**:整檔撤回(`@benchmark-unverified-blanket`)已退場,寫了會被引用閘擋下;下面提到它「合法」「compliant」「L0」的段落是當時的規則,現行規則只看 `rules/meta-patterns.md` M22。
 
 **M22 canonical**(2026-05-02 起):spec.md / tsx 內含 world-class DS claim 必附 inline source citation 之一:(a) URL / (b) GitHub `#L42` / (c) screenshot / (d) `@benchmark-unverified` 顯式撤回。
 

@@ -2190,7 +2190,7 @@ user(兩次):「經過上一次的大修正之後,在windows系統上,水平和�
 垂直捲軸右邊有一半的視覺都溢出看不到,此問題以前也曾經發生過…仔細研究github歷史…重現不了…問codex」
 
 **歷史**(`git log -S` 逐條):
-- Bug H(2026-04-30 討論、05-07 v15.13)症狀跟現在一字不差(`2026-05-18-phaseB-codex-reply.md:2507`)。
+- Bug H(2026-04-30 討論、05-07 v15.13)症狀跟現在一字不差(`governance/archive/2026-12-22-quotes-from-removed-transcripts.md`「Bug H」)。
   當年記的根因「圓角外框裁原生捲軸」和 interim 修法 `::-webkit-scrollbar:horizontal{10px}` **都沒在 Windows 驗過**
   (那份 memory 自己寫「我猜」「下一步:Windows VM 或請 user 截圖」)。
 - 高度公式 `slotH − headerH` 自 29c5221a(2026-04-30)起就**沒扣過外框自己的上下邊框**(e524dc99 換成量 parent slot、

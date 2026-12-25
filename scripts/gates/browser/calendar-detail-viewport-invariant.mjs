@@ -1,23 +1,13 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」 sha:ff5e7c4c7a85
-// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」 sha:beddd13a82df
-// @implements-reviewed 2026-12-08: popover.spec.md「左右兩側都放不下」的「來源」改成只引 BL-351 正本有的原話(加「兩邊都放不下為何不是放在事件下？ssot?」、「再不行 → 上方」標 AI 推導);擺法規則一字未改,本閘判定不用改(同 commit 補了 --selftest 對照組)
-// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」只把閘說明裡的「:6 種視窗」改成「六種視窗」(舊寫法被 owner-claims 讀成檔名:行號);擺法規則一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-08: BL-352 把「左右兩側都放不下」從 popover.spec.md 原文搬到 elevation.spec.md「擺放」第 3 條(推到每個錨定浮層,align 改成跟著錨點在容器裡的位置 —— 行事曆格陣不在對話框裡,容器 = 視窗,與搬前相同;從「+N」清單打開時錨點是清單浮層裡那一列,容器 = 清單浮層,與搬前不同,elevation.spec.md 第 3 條已標 AI 推導);calendar.spec.md 只把指標改指那裡;擺法順序一字未改,本閘判定不用改(突變 push-preferred-side 的錨點改到 anchorAlign 那一行)
-// @implements-reviewed 2026-12-08: BL-352 同一段加第 4 條「寫死的值」登記表(行事曆事件詳情的 side="right" align="start" 登記在表上,理由指回 calendar.spec.md),第 3 條順序未改,本閘判定不用改
-// @implements-reviewed 2026-12-08: BL-352 規格核對必修:calendar.spec.md「位置」刪掉重述的「→ 下方,再不行 → 上方;四側都放不下 → 空間最大的一側、推回視窗內離邊 8」,改成「時改開哪一側、怎麼對齊全照」elevation.spec.md「擺放」第 3 條;第 3 條補標 align 基準「改自 BL-351 的」視窗為 AI 推導。擺法順序與行事曆自己的事實(右側、上緣對齊)一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」BL-353 改了欄位與寬 ——「時間」一欄拆成「開始」「結束」兩列、加「挑欄位 `eventDetail.fields(event)`」、「**寬** = Popover 預設 18rem = 288」(原「27rem = 432」);位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S 都用畫面上量到的詳情寬與自然高現算(不寫死寬高),寬變窄、多一列高都由量測帶進期望值,判定不用改
-// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」規格核對 M5–M7 —— 結束早於開始改成留在編輯中、結束欄下多一句錯誤說明;挑欄位的鍵 'time' 拆成 'start' / 'end'、拿掉「畫面與 2026-12-08 前相同」;位置那一列與「左右兩側都放不下」的擺法規則一字未改。錯誤說明只在編輯中出現,本閘量的是剛打開的詳情(檢視),判定不用改
-// @implements-reviewed 2026-12-08: BL-353 合回後的語意衝突(規格核對 R2):第 4 條「寫死的值」表刪掉 `_calendar-demo.tsx` `PopoverContent` `side="right"` `align="start"` 那一列 —— BL-353 照 DT-EXAMPLE 刪了那個手刻 Popover(點任務改開 DS Dialog);第 1–3 條與表的格式一字未改,本閘量的是內建事件詳情(calendar-event-detail.tsx 那一列仍在表上),判定不用改
-// @implements-reviewed 2026-12-08: calendar.spec.md「事件詳情浮層」結束列的引文段名改成 form-validation.spec.md 原文的「驗證分層」(原寫「兩層驗證」;規格核對 batch5b 非必修);擺法規則一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-08: 規格只改第 4 條「寫死的值」表裡 DropdownMenu 停用原因那一列的檔名(dropdown-menu.tsx →「components/DropdownMenu/dropdown-menu-disabled-reason.tsx」:停用原因整段 2026-12-08 原樣搬出,主檔超過 800 行上限);元素、值、理由與第 1–3 條一字未改,本閘判定不用改
-// @implements-reviewed 2026-12-09: calendar.spec.md「事件詳情浮層」寬 288 → 360(DT-WIDTH-360(定),user「詳情的寬度又變得太小，感覺比例很怪不美觀，給我一個合適寬」「還是詳情先選360？」);常數 CALENDAR_EVENT_DETAIL_WIDTH_PX 加回 calendar-geometry.ts;位置那一列與「左右兩側都放不下」的擺法規則一字未改。本閘的 P / V / S / N 用畫面上量到的詳情寬現算,判定不用改;--selftest 情境列的前提在基準那一趟照 360 逐列核對,R0–R4 都成立(見下方校準紀錄),SELFTEST_ROWS 不用重校
-// @implements-reviewed 2026-12-12: calendar.spec.md「事件詳情浮層」只改內文欄位幾列的出處(開始列:改開始整筆移由 user 2026-12-12 定案、範圍限行事曆事件,DT-START-SHIFT;結束列補驗證出處;全天列改引 switch.spec.md 與 Atlassian / Carbon 原文;挑欄位那句補預設欄名與 Stripe 對照;BL-454(4)),「左右兩側都放不下」與擺法一字未改,本閘量的位置判定不用改
+// @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**3. 左右兩側都放不下**」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「左右兩側都放不下」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「最寬的字由瀏覽器量」
+// @font-independent: L 列比的是同一頁、同一套字型量出來的兩個寬:編輯框裡的字要多寬、框給它多寬;標籤欄上限也由元件當場用同一套字型量,換字型兩邊一起變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @gate-contract
  *   保證: Calendar 事件詳情浮層(`PopoverContent side="right" align="start"`)在各種視窗大小都整塊留在視窗內、開在有空間的那一側
  *         (elevation.spec.md「擺放」第 3 條左右兩側都放不下;calendar.spec.md「事件詳情浮層」位置;BL-351)。
- *         月 / 週 / 日三個檢視(展示「共用行事曆(只能看)」「團隊行事曆:週檢視」「團隊行事曆:日檢視」)× 視窗 390×844、768×1024、1024×600、
+ *         月 / 週 / 日三個檢視(展示「共用行事曆(只能看)」「團隊行事曆:切換日、週、月、議程」「團隊行事曆:日檢視」)× 視窗 390×844、768×1024、1024×600、
  *         1280×600、1366×768、1440×700,每格點開最靠近四角與中間(正中、右緣中間)的事件,外加 user 點名的那一筆
  *         (週檢視「v2.0 發布週」整週長條,user 2026-12-08「點擊 v2.0發佈週,結果popover就溢出畫面了」)。每一筆量:
  *         V  詳情四邊都在視窗內、離邊 ≥ 8(Viewport 邊距 canonical,popover.spec.md:34)。
@@ -25,8 +15,10 @@
  *            右側放得下 → 右側、隔 8;否則左側放得下 → 左側、隔 8;否則下方放得下 → 下方、隔 8;否則上方放得下 → 上方、隔 8;
  *            四側都放不下 → 空間最大的那一側(貼著那一側、被推回視窗內,V 量離邊)。「放得下」= 那一側從錨點(加間隔 8)到視窗邊(扣 8)的距離 ≥ 詳情那一軸的長度。
  *         S  詳情比可用高還高時內文會捲(內文區 scrollHeight > clientHeight 且 overflow-y 是 auto / scroll);上面六種視窗都放得下整個詳情,
- *            另加一個矮視窗 1280×420(協調者 2026-12-08 實測「420 高時內文會捲」)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
+ *            另加一個矮視窗 1280×340(詳情最高 374,2026-12-24 量,標籤在左;原本的 420 高已放得下)讓這一列一定量得到 —— 一筆都沒量到 = 儀器失效。
  *         N  user 點名的那一筆(「v2.0 發布週」)每個視窗都有量到,而且只要有一側放得下就不蓋在長條上(詳情與長條的矩形不相交)。
+ *         L  (只在 `--selftest` 的範例頁量)標籤長到頂住上限時,「開始」編輯中的日期加時間仍不被切:韓文 = 語言預設 12 小時制、
+ *            加拿大法文 = 語言預設 24 小時制,兩種時制裡字最寬的語言(BL-1056;寫死一個字寬時這兩種會被切)。
  *         期望值由本檔照規格算,間隔 / 邊距 8 照規格回寫的數字逐字寫(間隔 = elevation.spec.md「浮層間距（sideOffset）」;邊距 = popover.spec.md「Viewport 邊距 canonical」),
  *         詳情寬讀畫面上量到的寬,不寫死(2026-12-09 起寬 = 360,calendar-geometry.ts CALENDAR_EVENT_DETAIL_WIDTH_PX【DT-WIDTH-360(定)】;2026-12-08 到 12-09 是 Popover 預設 288;判定模式改寬不必改本閘;
  *         `--selftest` 的情境列是照詳情的寬與自然高校準的,改寬 / 改高後由基準那一趟的前提核對報儀器失效、要重校 SELFTEST_ROWS)。
@@ -36,7 +28,7 @@
  *       月檢視 768×1024 / 390×844 等溢出的那幾筆(196 列 79 紅:V 37、P 36、N 6);修後 196 / 196 綠。
  *       `--selftest`(對照組,不需要 storybook):把 DS 原始碼連同一頁行事曆範例打包進空白頁(scripts/lib/ds-source-harness.mjs),
  *       判定用同一組 V / P / S / N 函式;在原始碼上各造一個根因突變(MUTANTS:拿掉整條改擺 = 修前、左右放不下直接推回首選側(蓋住長條)、
- *       推回不留 8、上下側不留間隔、下方放不下就不試上方、首選側放得下也改擺、內文區不捲),每個突變必須**剛好**紅它負責的那幾列,
+ *       推回不留 8、上下側不留間隔、下方放不下就不試上方、首選側放得下也改擺、內文區不捲、標籤欄上限用寫死的字寬),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;現行原始碼必須全綠。
  *   綠: 每一格都開得到 story、每一筆都開得到詳情且量到。story 開不起來 / 詳情等不到 / 某一格挑不到任何事件 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   開 story 走 lib/launch-browser.mjs openStory(等 Storybook 回報渲染完成與格陣出現);點開後等詳情出現、再等版面靜止(settleAfterInteraction),不睡固定時間。
@@ -66,8 +58,8 @@ const JSON_OUT = arg('json')
 const SPEC = { gap: 8, edge: 8 }
 const TOL = 1
 const VIEWPORTS = [[390, 844], [768, 1024], [1024, 600], [1280, 600], [1366, 768], [1440, 700]]
-// S 列專用:上面六種視窗都放得下整個詳情(內文不必捲),另加一個矮視窗讓詳情比可用高還高(協調者 2026-12-08 實測 420 高時內文會捲)
-const SCROLL_VIEWPORTS = [[1280, 420]]
+// S 列專用:上面六種視窗都放得下整個詳情(內文不必捲),另加一個矮視窗讓詳情比可用高還高(詳情最高 374,2026-12-24 量,標籤在左)
+const SCROLL_VIEWPORTS = [[1280, 340]]
 const VIEWS = [
   { view: 'month', story: 'design-system-components-calendar-展示--shared-view-only-events' },
   { view: 'week', story: 'design-system-components-calendar-展示--team-week-view' },
@@ -164,6 +156,23 @@ async function openAndMeasure(page, tile) {
   return d ? { d } : { why: '量不到開著的詳情' }
 }
 
+/** L:詳情開著,把「開始」點進編輯,量日期欄的字(要多寬 / 有多寬)與標籤欄有沒有頂到上限;回 { need, have, text, wrapped } 或 { why } */
+async function measureStartEditing(page) {
+  await page.locator(`${DETAIL} [data-calendar-detail-field="start"] button`).first().click()
+  const settled = await settleAfterInteraction(page, { frames: 10 })
+  if (settled && settled.ok === false) return { why: '「開始」進編輯後版面等不到靜止' }
+  const got = await page.evaluate((sel) => {
+    const detail = [...document.querySelectorAll(sel)].at(-1)
+    const box = detail?.querySelector('[data-calendar-detail-field="start"] [aria-haspopup="dialog"]')
+    const text = box && [box, ...box.querySelectorAll('*')].find((el) => getComputedStyle(el).textOverflow === 'ellipsis')
+    if (!text) return null
+    const lines = [...detail.querySelectorAll('[data-field-slot="label"]')].map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+    return { need: text.scrollWidth, have: text.clientWidth, text: text.textContent, wrapped: Math.max(...lines) > 1.5 }
+  }, DETAIL)
+  if (!got) return { why: '「開始」編輯中找不到日期欄的字' }
+  return got.wrapped ? got : { why: '沒有一個標籤換行 —— 標籤欄沒有頂到上限,量不到「不被切」' }
+}
+
 async function closeDetail(page) {
   for (let i = 0; i < 3; i++) {
     if (!(await page.evaluate(detailOpen, DETAIL))) return
@@ -184,13 +193,14 @@ async function closeDetail(page) {
 // R4 改成週一起的週檢視(weekStartsOn: 1,整週長條在左五欄、右邊剩週六日兩欄)放進 1024×360,前提重新成立。
 // 2026-12-09 DT-WIDTH-360 把詳情寬改成 360 後,對照組基準那一趟逐列核對前提:R0–R4 都成立、沒有離翻轉不到 PREMISE_MARGIN 的列,
 // 7 個根因突變各自照舊紅了該紅的列 —— SELFTEST_ROWS 不用重校。
+// 2026-12-24 欄位改成標籤在左後,詳情自然高變成 374:1280×420 放得下整個詳情、內文不必捲 —— R3 改 900×340(寬也縮,不然左側的空間 246 會大過下方的 210,就量不到「推到下方」)。
 // @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
   { id: 'R0', view: 'month', vw: 1440, vh: 700, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下 → 右側、隔 8(改前就這樣)' },
   { id: 'R1', view: 'week', vw: 1440, vh: 700, title: 'v2.0 發布週', kinds: ['V', 'P', 'N'], named: true, premise: { side: 'bottom', fits: true }, what: 'user 點名的整週長條:左右放不下 → 下方' },
   { id: 'R2', view: 'day', vw: 1440, vh: 900, props: { scrollTime: '05:00' }, title: 'Q3 規劃工作坊', kinds: ['V', 'P'], premise: { side: 'top', fits: true }, what: '整欄寬的時段方塊(捲到 05:00、方塊落在下半):左右、下方放不下 → 上方' },
-  { id: 'R3', view: 'week', vw: 1280, vh: 420, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
+  { id: 'R3', view: 'week', vw: 900, vh: 340, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
   { id: 'R4', view: 'week', vw: 1024, vh: 360, props: { weekStartsOn: 1 }, title: 'v2.0 發布週', kinds: ['V'], premise: { side: 'right', fits: false }, what: '週一起的週檢視、極矮視窗:整週長條四側都放不下 → 空間最大的右側(週六日兩欄)、推回離邊 8' },
 ]
 
@@ -210,6 +220,12 @@ function premiseProblem(row, exp, d) {
   }
   return null
 }
+// L 列:月檢視、一般視窗;一個內建標籤換成很長的字,標籤欄才會頂到上限(上限由元件照當下語言最寬的那一串算)
+const LONG_LABEL = { labels: { detailDescription: 'Recording and transcription notes' } }
+const LANGUAGE_ROWS = [
+  { id: 'R5', locale: 'ko-KR', what: '韓文(12 小時制)' },
+  { id: 'R6', locale: 'fr-CA', what: '加拿大法文(24 小時制)' },
+].map((row) => ({ ...row, view: 'month', vw: 1440, vh: 900, title: '結帳頁上線', kinds: ['L'], props: { locale: row.locale, ...LONG_LABEL } }))
 const GEOMETRY = 'tokens/elevation/overlay-geometry.ts'
 const MUTANTS = [
   {
@@ -259,7 +275,15 @@ const MUTANTS = [
     what: '浮層內文區不捲(SurfaceBody 拿掉 overflow-y-auto)',
     file: 'patterns/overlay-surface/overlay-surface.tsx',
     expectRed: ['S:R3'],
-    apply: (src) => replaceOnce(src, /'flex-1 min-h-0 overflow-y-auto',/, "'flex-1 min-h-0',"),
+    // 捲動層同一串 class 後面可以接別的(BL-510 起接 isolate),突變只拿掉 overflow-y-auto、其餘照留
+    apply: (src) => replaceOnce(src, /'flex-1 min-h-0 overflow-y-auto((?: [^' ]+)*)',/, "'flex-1 min-h-0$1',"),
+  },
+  {
+    id: 'detail-text-width-fixed',
+    what: '標籤欄上限用寫死的字寬(繁中 24 小時制那一串的 126),不量當下語言',
+    file: 'components/Calendar/calendar-geometry.ts',
+    expectRed: ['L:R5', 'L:R6'],
+    apply: (src) => replaceOnce(src, /Math\.ceil\(dateTimeTextPx\)/, '126'),
   },
 ]
 
@@ -276,6 +300,8 @@ const EVENTS = [
   { id: 'w2', title: '設計審查', start: D(14, '09:30'), end: D(14, '10:30'), color: 'blue', categoryId: 'meeting', description: '結帳頁改版第二輪:確認信用卡分期的金額顯示與錯誤訊息。' },
   { id: 'w3', title: 'Q3 規劃工作坊', start: D(15, '14:00'), end: D(15, '16:30'), color: 'green', categoryId: 'review', location: '台北辦公室 3F 大會議室' },
   { id: 'w4', title: '每日站會', start: D(16, '09:30'), end: D(16, '10:00'), color: 'blue', categoryId: 'meeting', location: 'Slack 語音頻道' },
+  // 兩位數的日與時:日期加時間最長的樣子(L 列)
+  { id: 'w5', title: '結帳頁上線', start: D(22, '10:00'), end: D(22, '10:30'), color: 'green', categoryId: 'review' },
 ]
 const CATEGORIES = [{ id: 'meeting', label: '會議', color: 'blue' }, { id: 'review', label: '檢討', color: 'green' }]
 function Scene() {
@@ -305,7 +331,7 @@ async function runSelftest() {
     try {
       await page.addStyleTag({ content: STYLE })
       const checks = []
-      for (const row of SELFTEST_ROWS) {
+      for (const row of [...SELFTEST_ROWS, ...LANGUAGE_ROWS]) {
         await page.setViewportSize({ width: row.vw, height: row.vh })
         await page.evaluate(() => window.__scene(null))
         await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${row.id}:場景清不掉`) })
@@ -317,6 +343,12 @@ async function runSelftest() {
         if (!tile) throw new InstrumentError(`${row.id}:${row.view}@${row.vw}x${row.vh} 找不到看得見的「${row.title}」`)
         const got = await openAndMeasure(page, tile)
         if (got.why) throw new InstrumentError(`${row.id}:${got.why}`)
+        if (row.locale) {
+          const m = await measureStartEditing(page)
+          if (m.why) throw new InstrumentError(`${row.id}:${m.why}`)
+          checks.push({ id: `L:${row.id}`, pass: m.need <= m.have, title: `${row.what}:「開始」編輯中的日期加時間不被切`, detail: `「${m.text}」要 ${m.need}、只有 ${m.have}` })
+          continue // 下一列先把整個場景卸掉
+        }
         const { exp, checks: judged } = judge(tile, got.d, row.named)
         // 前提只在基準那一趟核對(情境與現行原始碼的詳情大小決定前提;突變改的是擺法,不改錨點與詳情大小)
         const premise = mutate ? null : premiseProblem(row, exp, got.d)

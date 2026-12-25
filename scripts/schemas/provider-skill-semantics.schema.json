@@ -113,7 +113,7 @@
         "classification": { "enum": ["provider-neutral", "provider-bound"] },
         "projection": { "enum": ["provider-copy", "provider-bound-copy", "provider-thin-driver"] },
         "bindingProfile": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-        "mode": { "enum": ["cross-provider-collaboration", "cross-provider-deep-audit", "canonical-read-only-review", "independent-product-review"] },
+        "mode": { "enum": ["cross-provider-deep-audit", "canonical-read-only-review", "independent-product-review"] },
         "description": { "type": "string", "minLength": 1, "maxLength": 512 },
         "requiredReferences": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/repositoryPath" } },
         "declaredIdentifiers": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 256 } },
@@ -137,7 +137,7 @@
           "then": {
             "properties": {
               "workflowId": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-              "mode": { "enum": ["cross-provider-collaboration", "cross-provider-deep-audit", "canonical-read-only-review", "independent-product-review"] },
+              "mode": { "enum": ["cross-provider-deep-audit", "canonical-read-only-review", "independent-product-review"] },
               "requiresIndependentPeer": { "type": "boolean" },
               "requiresAuthorProvider": { "type": "boolean" },
               "reviewOnly": { "type": "boolean" }

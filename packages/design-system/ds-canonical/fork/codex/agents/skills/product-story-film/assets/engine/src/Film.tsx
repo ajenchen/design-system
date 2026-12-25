@@ -12,8 +12,9 @@ import { Logo, GradientText } from './ui/primitives.tsx'
 import { icons } from 'lucide-react'
 import { clamp, ease, lerp, prog, spring } from './lib/anim.ts'
 
+import { dominantColor } from './core/background.ts'
 import { FPS, W, H, VIEW, KB, setOutput, planOf, frameCam, camFor, screenOf, lerpRectGeo, lerpRect, intersect, insetOf, type Cam, type Rect } from './core/camera.ts'
-import { checkStyle, type FilmStyle, type MoodStyle } from './core/style.ts'
+import { cardLayout as cardLayoutOf, checkStyle, springOf, transitionLen, transitionOf, wordsCss, type FilmStyle, type MoodStyle, type Words } from './core/style.ts'
 import { timeline, winAmt, cutCues as storyCues, lintShots as storyLintShots, FLOOD_RUSH, type TakeMeta } from './core/cues.ts'
 import type { CustomShot, Emph, FloodShot, Lift, RecapShot, RecapTile, ScrollFx, Shot, Story, TakeShot, TypeShot } from './core/story.ts'
 export { FPS }
@@ -29,7 +30,11 @@ const OWN_STORIES = Object.keys(STORIES).map(storyName).filter((n) => !n.startsW
 export const STORY_NAME = new URLSearchParams(location.search).get('story') || (OWN_STORIES.length === 1 ? OWN_STORIES[0] : OWN_STORIES.length ? '' : 'example')
 const STORY_OR_NONE: Story | undefined = STORIES[`./story/${STORY_NAME}.story.ts`]
 export function storyProblems(): string[] {
-  if (STORY_OR_NONE) return []
+  if (STORY_OR_NONE) {
+    // the takes are captured at 60 and the tools count 60 frames a second (stills.cjs, render.cjs, clip.sh, filmcheck.py)
+    const fps: number = STORY_OR_NONE.output.fps
+    return fps === 60 ? [] : [`故事「${STORY_NAME}」的 output.fps 是 ${fps}：只支援 60（擷取、定格、算圖、混音和驗收都以每秒 60 格計）。`]
+  }
   const all = Object.keys(STORIES).map(storyName)
   if (!STORY_NAME) return [`這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定要播哪一個。`]
   return [`找不到故事「${STORY_NAME}」：src/story/ 裡有 ${all.join('、') || '（沒有任何故事）'}。` + (OWN_STORIES.length > 1 ? `這支片的故事不只一個（${OWN_STORIES.join('、')}），用 ?story=<名稱>（工具用 STORY=<名稱>）指定。` : '')]
@@ -43,18 +48,21 @@ export const OUTPUT = STORY.output
 // Brand in the film (story.brand): the filmmaker decides whether to change it; a product's defaults live in its own
 // facts file (docs/film/product-facts.md in the product repo, see references/product-facts-template.md).
 //   name       the wordmark on the end card
-//   wordWidth  width of that wordmark in px at 116 px / 700; null measures it in the browser (keep null when the name changes)
+//   wordWidth  width of that wordmark in px, set in the style's type.brandWord on a 1080 px short side; null measures it in
+//              the browser (keep null when the name or the style's brandWord changes)
 //   logo       null = the example's placeholder mark (ui/primitives Logo); a product film sets its own logo file under
 //              cap/out, e.g. 'brand/logo.svg'
 //   accent     the tagline's accent gradient and the soft halo under the logo: change them with the logo
 export const BRAND = STORY.brand
 let measuredWord: number | null = null
 function wordWidth() {
-  if (BRAND.wordWidth !== null) return BRAND.wordWidth
+  const S = typeScale()
+  if (BRAND.wordWidth !== null) return BRAND.wordWidth * S
   if (measuredWord === null) {
+    const w = look().type.brandWord, css = wordsCss(look(), w, S)
     const ctx = document.createElement('canvas').getContext('2d')!
-    ctx.font = `700 116px ${getComputedStyle(document.body).fontFamily}`
-    ctx.letterSpacing = `${-0.045 * 116}px`
+    ctx.font = `${css.fontWeight} ${css.fontSize}px ${css.fontFamily}`
+    ctx.letterSpacing = `${w.tracking * w.size * S}px`
     measuredWord = Math.ceil(ctx.measureText(BRAND.name).width)
   }
   return measuredWord
@@ -91,6 +99,10 @@ export function styleProblems(): string[] {
 // only read while rendering, after boot has checked the style: every mood a shot names is defined
 export const look = (): FilmStyle => STYLE!
 export const moodOf = (m: MoodName): MoodStyle => STYLE!.moods[m]
+// a spring of the engine at the style's tempo (core/style.ts springOf); the base values are the first approved film's
+const springAt = (base: { stiffness: number; damping: number }) => springOf(look(), base)
+// the CSS of one of the style's runs of words at this output (core/style.ts wordsCss)
+const wordsAt = (w: Words) => wordsCss(look(), w, typeScale())
 
 // Views only one film has (story/custom/<view>.tsx, default export): a custom shot names its view
 export type CustomViewProps = { s: CustomShot; local: number; metas: Record<string, TakeMeta> }
@@ -166,13 +178,30 @@ function framesFor(frame: number, metas: Record<string, TakeMeta>) {
 export async function preloadFrame(frame: number, metas: Record<string, TakeMeta>) {
   await Promise.all(framesFor(frame, metas).map((u) => want(u).decode().catch(() => {})))
 }
-const transLen = (s: TakeShot) => (s.transIn === 'bloom' ? 1.4 : s.transIn === 'zoom' ? 0.55 : 0)
+// how long the transition into a take shot lasts: the style decides (core/style.ts transitions), the story says where
+const transLen = (s: TakeShot) => transitionLen(look(), s.transIn)
 
 /* ───────────────────────── drawing primitives ───────────────────────── */
 
 type RegionLayer = { src: number; rows: [number, number]; dy: number; alpha: number }
 type RegionDraw = { region: Rect; layers: RegionLayer[] }
 const fxChromeSrc = (fx: ScrollFx, t: number, n: number) => Math.min(n - 1, fx.before + Math.round((t - fx.at) * FPS))
+// the background of a region of a captured frame (core/background.ts), read from 64×64 of its own pixels
+const regionBgs = new Map<string, string>()
+function regionBg(img: HTMLImageElement, url: string, [rx, ry, rw, rh]: Rect, D: number) {
+  const key = `${url}|${rx},${ry},${rw},${rh}`
+  let bg = regionBgs.get(key)
+  if (bg === undefined) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 64
+    const x = c.getContext('2d', { willReadFrequently: true })!
+    x.imageSmoothingEnabled = false
+    x.drawImage(img, rx * D, ry * D, rw * D, rh * D, 0, 0, 64, 64)
+    bg = dominantColor(x.getImageData(0, 0, 64, 64).data)
+    regionBgs.set(key, bg)
+  }
+  return bg
+}
 export function UICanvas({ take, src, cam, style, free = false, shift, regionDraws }: { take: string; src: number; cam: Cam; style?: CSSProperties; free?: boolean; shift?: { region: Rect; dy: number }; regionDraws?: RegionDraw[] }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const url = frameUrl(take, src)
@@ -196,7 +225,7 @@ export function UICanvas({ take, src, cam, style, free = false, shift, regionDra
       const X = (rx - sx0) * kx, Y = (ry - sy0) * ky, Wd = rw * kx, Hd = rh * ky
       ctx.save()
       ctx.beginPath(); ctx.rect(X, Y, Wd, Hd); ctx.clip()
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, Wd, Hd)
+      ctx.fillStyle = regionBg(img, url, shift.region, D); ctx.fillRect(X, Y, Wd, Hd)
       ctx.drawImage(img, rx * D, ry * D, rw * D, rh * D, X, Y + shift.dy * ky, Wd, Hd)
       ctx.restore()
     }
@@ -206,7 +235,9 @@ export function UICanvas({ take, src, cam, style, free = false, shift, regionDra
       const X = (rx - sx0) * kx, Y = (ry - sy0) * ky, Wd = rw * kx, Hd = rh * ky
       ctx.save()
       ctx.beginPath(); ctx.rect(X, Y, Wd, Hd); ctx.clip()
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, Wd, Hd)
+      const bgUrl = frameUrl(take, regionDraw.layers[0].src), bgImg = cache.get(bgUrl)
+      ctx.fillStyle = bgImg?.naturalWidth ? regionBg(bgImg, bgUrl, regionDraw.region, D) : regionBg(img, url, regionDraw.region, D)
+      ctx.fillRect(X, Y, Wd, Hd)
       for (const l of regionDraw.layers) {
         const li = cache.get(frameUrl(take, l.src))
         if (!li || !li.naturalWidth || l.alpha <= 0.002) continue
@@ -233,7 +264,7 @@ function BigCursor({ x, y, scale, down, alpha }: { x: number; y: number; scale: 
 
 function liftAmt(l: Lift, t: number) {
   if (t < l.from) return 0
-  let a = l.from <= -1e8 ? 1 : l.flat ? prog(t, l.from, l.from + 0.3, ease.out) : spring(t - l.from, 0, { stiffness: 150, damping: 21 })
+  let a = l.from <= -1e8 ? 1 : l.flat ? prog(t, l.from, l.from + 0.3, ease.out) : spring(t - l.from, 0, springAt({ stiffness: 150, damping: 21 }))
   if (l.to !== undefined) a *= 1 - prog(t, l.to, l.to + 0.35, ease.inOut)
   return a
 }
@@ -298,17 +329,10 @@ export function UIFrame({ take, src, cam, free = false, t, lifts = [], emphs = [
 
 /* ───────────────────────── chapter card + unfold ───────────────────────── */
 
-// Where the card puts the element and the words. 16:9 and wider: the words on the left, the element on the right, in
-// 1920×1080 positions scaled to the output (1080p: exactly the positions the first approved film used). Taller than
-// wide (9:16): the words on top, the element under them, centred. Type sizes follow the short side (1080 = 1).
-function cardLayout() {
-  if (W >= H) {
-    const sx = W / 1920, sy = H / 1080
-    return { heroC: [1340 * sx, 545 * sy] as [number, number], heroMax: [960 * sx, 600 * sy], word: [168 * sx, 384 * sy], big: [156 * sx, 444 * sy], field: [1440 * sx, 1080 * sy] }
-  }
-  return { heroC: [W / 2, H * 0.64] as [number, number], heroMax: [W - 2 * 90, H * 0.34], word: [90, H * 0.14], big: [78, H * 0.14 + 60], field: [W * 1.4, H * 0.62] }
-}
-const typeScale = () => Math.min(W, H) / 1080
+// Where the card puts the element and the words: the style's card.layout (core/style.ts cardLayout). Type sizes follow
+// the short side (1080 = 1).
+const cardLayout = () => cardLayoutOf(look(), W, H)
+function typeScale() { return Math.min(W, H) / 1080 }
 function heroPlacement(r: Rect): Rect {
   const { heroC, heroMax } = cardLayout()
   const k = Math.min(heroMax[0] / r[2], heroMax[1] / r[3])
@@ -325,23 +349,29 @@ function unfoldGeo(r: Rect, q0: Rect, camEnd: Cam, p: number) {
   return { cam, clip, q }
 }
 
+// the card's words, as the style's card form shows them: the chapter's icon and name, the big word, its full stop
 function WordBlock({ text, app, mood, a, out }: { text: string; app: string; mood: MoodName; a: number; out: number }) {
-  const { ink } = moodOf(mood), { cardDot } = look()
+  const { ink } = moodOf(mood), { cardDot, card, type } = look()
   const A = chapterOf(app)
   const eye = clamp(a * 1.4)
   const { word, big } = cardLayout(), S = typeScale()
+  const label = wordsAt(type.chapterLabel), bigWord = wordsAt(type.chapterWord), leading = type.chapterWord.leading * S
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translateX(${-90 * out}px)`, opacity: clamp(1 - out * 1.8) }}>
-      <div style={{ position: 'absolute', left: word[0], top: word[1], display: 'flex', alignItems: 'center', gap: 16 * S, opacity: eye, transform: `translateY(${(1 - eye) * 14}px)` }}>
-        <A.Icon size={42 * S} strokeWidth={2.1} color={ink.accent} />
-        <div style={{ /* @token-registry-ok: 影片字卡：App 名稱 42px 是 1080p 影片畫面的字級，DS 介面字級表不涵蓋 */ fontSize: 42 * S, fontWeight: 600, letterSpacing: '-0.01em', color: ink.accentText }}>{A.label}</div>
-      </div>
-      <div style={{ position: 'absolute', left: big[0], top: big[1], height: 252 * S, overflow: 'hidden', paddingRight: 40 * S }}>
-        <div style={{ /* @token-registry-ok: 影片字卡：章節大字 236px 是影片標題級字級，DS 介面字級表不涵蓋 */ fontSize: 236 * S, fontWeight: 700, letterSpacing: '-0.055em', color: ink.text, lineHeight: `${252 * S}px`, transform: `translateY(${(1 - a) * 100}%)` }}>
-          {text}
-          <span style={{ opacity: clamp((a - 0.6) * 2.5) }}><GradientText from={cardDot.from} to={cardDot.to}>.</GradientText></span>
+      {card.label ? (
+        <div style={{ position: 'absolute', left: word[0], top: word[1], display: 'flex', alignItems: 'center', gap: 16 * S, opacity: eye, transform: `translateY(${(1 - eye) * 14}px)` }}>
+          <A.Icon size={label.fontSize} strokeWidth={2.1} color={ink.accent} />
+          <div style={{ ...label, /* @token-registry-ok: 影片字卡：App 名稱的字級來自這支片的風格檔，是 1080p 影片畫面的字級，DS 介面字級表不涵蓋 */ fontSize: label.fontSize, color: ink.accentText }}>{A.label}</div>
         </div>
-      </div>
+      ) : null}
+      {card.word ? (
+        <div style={{ position: 'absolute', left: big[0], top: big[1], height: leading, overflow: 'hidden', paddingRight: 40 * S }}>
+          <div style={{ ...bigWord, /* @token-registry-ok: 影片字卡：章節大字的字級來自這支片的風格檔，是影片標題級字級，DS 介面字級表不涵蓋 */ fontSize: bigWord.fontSize, color: ink.text, lineHeight: `${leading}px`, transform: `translateY(${(1 - a) * 100}%)` }}>
+            {text}
+            {card.dot ? <span style={{ opacity: clamp((a - 0.6) * 2.5) }}><GradientText from={cardDot.from} to={cardDot.to}>.</GradientText></span> : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -414,8 +444,8 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
   const kq = q[2] / c.hero[2]
   const radius = c.radius * kq * (1 - p)
   // card entrance (only while the card holds)
-  const word = spring(local, 0.05, { stiffness: 260, damping: 28 })
-  const rise = c.enter === 'rise' ? spring(local, 0.12, { stiffness: 150, damping: 22 }) : 1
+  const word = spring(local, 0.05, springAt({ stiffness: 260, damping: 28 }))
+  const rise = c.enter === 'rise' ? spring(local, 0.12, springAt({ stiffness: 150, damping: 22 })) : 1
   const field = M.cardField
   const hold = clamp(local / Math.max(0.01, H0))
   const L = cardLayout()
@@ -440,18 +470,19 @@ function TakeView({ s, local, metas }: { s: TakeShot; local: number; metas: Reco
 
 function TypeView({ s, local }: { s: TypeShot; local: number }) {
   const { mood, dur, title } = s
-  const M = moodOf(mood), { titleSub, cjkDisplay } = look(), a = prog(local, 0.07, 0.4, ease.out)
-  const big = spring(local, 0.14, { stiffness: 190, damping: 24 })
-  const unit = spring(local, 0.28, { stiffness: 190, damping: 24 })
+  const M = moodOf(mood), { titleSub, type } = look(), a = prog(local, 0.07, 0.4, ease.out)
+  const big = spring(local, 0.14, springAt({ stiffness: 190, damping: 24 }))
+  const unit = spring(local, 0.28, springAt({ stiffness: 190, damping: 24 }))
   const out = prog(local, dur - 0.16, dur, ease.in)
   const S = typeScale()
+  const eyebrow = wordsAt(type.titleEyebrow), bigWords = wordsAt(type.titleBig), unitWords = wordsAt(type.titleUnit)
   return (
     <div style={{ position: 'absolute', inset: 0, background: M.bg, display: 'grid', placeItems: 'center' }}>
       <div style={{ textAlign: 'center', transform: `scale(${1 + 0.025 * (local / dur)})`, opacity: 1 - out }}>
-        <div style={{ fontFamily: cjkDisplay, /* @token-registry-ok: 影片開場：小標 60px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 60 * S, fontWeight: 500, color: titleSub, letterSpacing: '0.16em', opacity: a, transform: `translateY(${(1 - a) * 16}px)` }}>{title.eyebrow}</div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 20 * S, height: 330 * S, overflow: 'hidden', marginTop: 6 * S }}>
-          <div style={{ /* @token-registry-ok: 影片開場：倒數大數字 330px 是影片標題字級 */ fontSize: 330 * S, fontWeight: 700, letterSpacing: '-0.06em', color: M.ink.text, lineHeight: `${330 * S}px`, transform: `translateY(${(1 - big) * 100}%)` }}>{title.big}</div>
-          {title.unit ? <div style={{ fontFamily: cjkDisplay, /* @token-registry-ok: 影片開場：單位字 120px，與倒數數字是同一組影片排版 */ fontSize: 120 * S, fontWeight: 700, color: M.ink.text, lineHeight: `${180 * S}px`, transform: `translateY(${(1 - unit) * 140}%)` }}>{title.unit}</div> : null}
+        <div style={{ ...eyebrow, /* @token-registry-ok: 影片開場：小標的字級來自這支片的風格檔，是影片畫面字級，介面字級表不涵蓋 */ fontSize: eyebrow.fontSize, color: titleSub, opacity: a, transform: `translateY(${(1 - a) * 16}px)` }}>{title.eyebrow}</div>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 20 * S, height: type.titleBig.leading * S, overflow: 'hidden', marginTop: 6 * S }}>
+          <div style={{ ...bigWords, /* @token-registry-ok: 影片開場：倒數大數字的字級來自這支片的風格檔，是影片標題字級 */ fontSize: bigWords.fontSize, color: M.ink.text, lineHeight: `${type.titleBig.leading * S}px`, transform: `translateY(${(1 - big) * 100}%)` }}>{title.big}</div>
+          {title.unit ? <div style={{ ...unitWords, /* @token-registry-ok: 影片開場：單位字的字級來自這支片的風格檔，與倒數數字是同一組影片排版 */ fontSize: unitWords.fontSize, color: M.ink.text, lineHeight: `${type.titleUnit.leading * S}px`, transform: `translateY(${(1 - unit) * 140}%)` }}>{title.unit}</div> : null}
         </div>
       </div>
     </div>
@@ -467,7 +498,7 @@ function FloodView({ s, local }: { s: FloodShot; local: number }) {
   const heroIt = items.find((x) => x.hero)
   const nodes = items.filter((x) => !x.hero).map((it, i) => {
     if (local < it.at) return null
-    const sp = spring(local - it.at, 0, { stiffness: 210, damping: 20 })
+    const sp = spring(local - it.at, 0, springAt({ stiffness: 210, damping: 20 }))
     const k = KB * it.s
     const [cw, ch] = s.size
     const drift = local - it.at
@@ -487,7 +518,7 @@ function FloodView({ s, local }: { s: FloodShot; local: number }) {
   })
   let hero: ReactNode = null
   if (heroIt && local >= heroIt.at) {
-    const sp = spring(local - heroIt.at, 0, { stiffness: 210, damping: 20 })
+    const sp = spring(local - heroIt.at, 0, springAt({ stiffness: 210, damping: 20 }))
     const w = q0[2], h = q0[3]
     const cx = lerp(W / 2, q0[0] + w / 2, ho), cy = lerp(H / 2 + (1 - sp) * 60, q0[1] + h / 2, ho)
     const sc = lerp(0.82 + 0.18 * sp, 1, ho)
@@ -521,11 +552,11 @@ function connectorPath(rects: Rect[]) {
 }
 function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Record<string, TakeMeta> }) {
   const { mood, tiles, fold: FOLD } = s
-  const M = moodOf(mood), { ink } = M
+  const M = moodOf(mood), { ink } = M, recapLabel = wordsAt(look().type.recapLabel)
   const fold = ease.inOutSoft(prog(local, 0, 0.95, ease.linear))
   const conv = prog(local, FOLD, FOLD + 0.6, ease.inStrong)
   const fadeAll = 1 - prog(local, FOLD + 0.3, FOLD + 0.55)
-  const logo = spring(local - FOLD - 0.5, 0, { stiffness: 200, damping: 20 })
+  const logo = spring(local - FOLD - 0.5, 0, springAt({ stiffness: 200, damping: 20 }))
   const draw = ease.inOutSoft(prog(local, 1.3, 3.0, ease.linear))
   const rects = tiles.map(tileRect)
   const path = connectorPath(rects)
@@ -537,9 +568,9 @@ function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Re
   const nodes = tiles.map((tl, i) => {
     const R = rects[i]
     const isLanding = !!landShot && i === s.landing!.tile
-    const tAt = tl.at ?? 0
-    const sp = isLanding ? 1 : spring(local - tAt, 0, { stiffness: 170, damping: 22 })
-    if (!isLanding && local < tAt) return null
+    const timeAt = tl.at ?? 0
+    const sp = isLanding ? 1 : spring(local - timeAt, 0, springAt({ stiffness: 170, damping: 22 }))
+    if (!isLanding && local < timeAt) return null
     const cxy: [number, number] = [lerp(R[0] + R[2] / 2, W / 2, conv), lerp(R[1] + R[3] / 2, H / 2, conv)]
     const shrink = 1 - 0.9 * conv
     let clip: Rect, cam: Cam, radius: number, shadowA: number
@@ -554,8 +585,8 @@ function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Re
     return (
       <div key={i} style={{ position: 'absolute', inset: 0, transformOrigin: `${R[0] + R[2] / 2}px ${R[1] + R[3] / 2}px`, transform: `translate(${cxy[0] - (R[0] + R[2] / 2)}px, ${cxy[1] - (R[1] + R[3] / 2) + (1 - sp) * 50}px) scale(${shrink * (0.95 + 0.05 * sp)})`, opacity: clamp(sp * 2.2) * fadeAll }}>
         <div style={{ position: 'absolute', left: R[0], top: R[1] - 52 * S, display: 'flex', alignItems: 'center', gap: 12 * S, opacity: lbl * (1 - conv * 3) }}>
-          <A.Icon size={34 * S} strokeWidth={2.1} color={ink.accent} />
-          <div style={{ /* @token-registry-ok: 影片回顧：產品名稱 34px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 34 * S, fontWeight: 600, letterSpacing: '-0.01em', color: ink.text }}>{A.label}</div>
+          <A.Icon size={recapLabel.fontSize} strokeWidth={2.1} color={ink.accent} />
+          <div style={{ ...recapLabel, /* @token-registry-ok: 影片回顧：產品名稱的字級來自這支片的風格檔，是影片畫面字級，介面字級表不涵蓋 */ fontSize: recapLabel.fontSize, color: ink.text }}>{A.label}</div>
         </div>
         <div style={{ position: 'absolute', left: clip[0], top: clip[1], width: clip[2], height: clip[3], /* @token-registry-ok: 影片回顧：小圖的圓角依縮放倍率換算，與擷取畫面一致 */ borderRadius: radius, boxShadow: M.elev, opacity: shadowA }} />
         <div style={{ position: 'absolute', inset: 0, clipPath: insetOf(clip, radius) }}>
@@ -572,33 +603,36 @@ function RecapView({ s, local, metas }: { s: RecapShot; local: number; metas: Re
       {nodes}
       {logo > 0.001 ? (
         <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', opacity: clamp(logo * 1.5), transform: `scale(${0.7 + 0.3 * logo})` }}>
-          <div style={{ filter: `drop-shadow(0 10px 26px ${BRAND.accent.halo})` }}><BrandLogo size={220} id="recap-logo" /></div>
+          <div style={{ filter: `drop-shadow(0 ${10 * S}px ${26 * S}px ${BRAND.accent.halo})` }}><BrandLogo size={220 * S} id="recap-logo" /></div>
         </div>
       ) : null}
     </div>
   )
 }
 
+// the end card: logo, wordmark and tagline. Its sizes follow the output's short side like every other card (1080 = 1).
 function LogoView({ mood, local, dur }: { mood: MoodName; local: number; dur: number }) {
-  const M = moodOf(mood), f = local * FPS
+  const M = moodOf(mood), f = local * FPS, S = typeScale(), { type } = look()
+  const brandWord = wordsAt(type.brandWord), tagline = wordsAt(type.tagline)
   const move = prog(f, 6, 40, ease.inOutSoft)
   const word = prog(f, 14, 48, ease.out)
   const tag = prog(f, 56, 94, ease.out)
   const out = prog(local, dur - 0.55, dur, ease.inOut)
-  const size = lerp(220, 124, move)
-  const lockupW = 124 + 28 + wordWidth()
-  const hx = lerp(W / 2, W / 2 - lockupW / 2 + 62, move)
-  const hy = lerp(H / 2, H / 2 - 40, move)
+  const size = lerp(220 * S, 124 * S, move)
+  const mark = 124 * S, gap = 28 * S
+  const lockupW = mark + gap + wordWidth()
+  const hx = lerp(W / 2, W / 2 - lockupW / 2 + 62 * S, move)
+  const hy = lerp(H / 2, H / 2 - 40 * S, move)
   return (
     <div style={{ position: 'absolute', inset: 0, background: M.bg }}>
       <div style={{ position: 'absolute', inset: 0, opacity: 1 - out }}>
-        <div style={{ position: 'absolute', left: hx - size / 2, top: hy - size / 2, filter: `drop-shadow(0 10px 26px ${BRAND.accent.halo})` }}>
+        <div style={{ position: 'absolute', left: hx - size / 2, top: hy - size / 2, filter: `drop-shadow(0 ${10 * S}px ${26 * S}px ${BRAND.accent.halo})` }}>
           <BrandLogo size={size} id="end-logo" />
         </div>
-        <div style={{ position: 'absolute', left: W / 2 - lockupW / 2 + 124 + 28, top: H / 2 - 40 - 62, height: 124, display: 'flex', alignItems: 'center' }}>
-          <div style={{ /* @token-registry-ok: 影片片尾：品牌字 116px 是影片標題字級，介面字級表不涵蓋 */ fontSize: 116, fontWeight: 700, letterSpacing: '-0.045em', color: M.ink.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40}px)`, opacity: word, clipPath: `inset(-20% ${(1 - word) * 100}% -20% 0)` }}>{BRAND.name}</div>
+        <div style={{ position: 'absolute', left: W / 2 - lockupW / 2 + mark + gap, top: H / 2 - 40 * S - 62 * S, height: mark, display: 'flex', alignItems: 'center' }}>
+          <div style={{ ...brandWord, /* @token-registry-ok: 影片片尾：品牌字的字級來自這支片的風格檔，是影片標題字級，介面字級表不涵蓋 */ fontSize: brandWord.fontSize, color: M.ink.text, lineHeight: 1, transform: `translateX(${(1 - word) * -40 * S}px)`, opacity: word, clipPath: `inset(-20% ${(1 - word) * 100}% -20% 0)` }}>{BRAND.name}</div>
         </div>
-        <div style={{ position: 'absolute', left: 0, right: 0, top: H / 2 + 58, textAlign: 'center', /* @token-registry-ok: 影片片尾：tagline 46px 是影片畫面字級，介面字級表不涵蓋 */ fontSize: 46, fontWeight: 500, color: M.ink.sub, letterSpacing: '-0.015em', opacity: tag, transform: `translateY(${(1 - tag) * 14}px)` }}>
+        <div style={{ ...tagline, position: 'absolute', left: 0, right: 0, top: H / 2 + 58 * S, textAlign: 'center', /* @token-registry-ok: 影片片尾：tagline 的字級來自這支片的風格檔，是影片畫面字級，介面字級表不涵蓋 */ fontSize: tagline.fontSize, color: M.ink.sub, opacity: tag, transform: `translateY(${(1 - tag) * 14 * S}px)` }}>
           {BRAND.tagline.lead}<GradientText from={BRAND.accent.from} to={BRAND.accent.to}>{BRAND.tagline.accent}</GradientText>
         </div>
       </div>
@@ -624,10 +658,12 @@ export function Film({ frame, metas }: { frame: number; metas: Record<string, Ta
   const s = cur.s
   let under: ReactNode = null
   let top: CSSProperties = {}
-  if (s.kind === 'take' && s.transIn && cur.i > 0 && local < transLen(s)) {
+  // the transition into a take shot: the story's transIn says where and what for, the style how it looks and how long
+  const tr = s.kind === 'take' ? transitionOf(look(), s.transIn) : undefined
+  if (tr && cur.i > 0 && local < tr.dur) {
     const prev = TIMELINE[cur.i - 1]
-    const q = local / transLen(s)
-    if (s.transIn === 'zoom') {
+    const q = local / tr.dur
+    if (tr.kind === 'zoom') {
       const e = ease.inOutSoft(q)
       under = (
         <div style={{ position: 'absolute', inset: 0, transform: `scale(${1 + 0.07 * e})`, filter: `blur(${(7 * e).toFixed(2)}px)`, opacity: 1 - e }}>

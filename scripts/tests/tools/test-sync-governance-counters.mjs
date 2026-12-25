@@ -5,9 +5,11 @@
 //   保證: 治理文件(AGENTS.md / CLAUDE.md、canonical skills 的 SKILL.md 與 references、rules 全部;歷史檔除外)裡寫死的
 //         audit dim / hooks / skills / M-rules 總數,寫錯時 `sync-governance-counters.mjs --check` 會紅、寫對時綠,
 //         數字和名詞中間夾量詞(「33 條 M-rules」「25 個 skills」)也一樣納管;
-//         而且「不是總數」的寫法(N 維度、一位數子集、日期、版號、跨行、單數 hook 歷史錨點)不會被誤報
+//         而且「不是總數」的寫法(N 維度、一位數子集、日期、版號、跨行、單數 hook 歷史錨點)不會被誤報;
+//         不靠、也不寫任何計數檔:多一支 hook、沒有文件寫死支數 → 照樣綠
 //   紅: 判定表任一格與預期不符;掃描清單漏掉該掃的檔、或把歷史檔收進來;夾具裡 AGENTS.md 寫錯 dim 數或
-//       「N 條 M-rules」而真的 sync-governance-counters.mjs 沒有紅、或沒有指名「檔案:行號」—— 本測試 exit 1 並逐格指名
+//       「N 條 M-rules」「N 支 hooks」而真的 sync-governance-counters.mjs 沒有紅、或沒有指名「檔案:行號」;
+//       夾具裡被寫出 generated/ —— 本測試 exit 1 並逐格指名
 //   綠: 判定表全對、清單對、夾具寫對 dim 數與 M-rule 數(含「7 維度」「7-dim spec」與歷史檔裡的舊數字)時腳本 exit 0、
 //       寫錯時 exit 1,還原後又 exit 0;純讀檔與正規表示式,不讀時間、不依機器速度
 //
@@ -154,7 +156,7 @@ try {
     `${CANONICAL}/rules/meta-patterns.md`,
     `${CANONICAL}/skills/design-system-audit/SKILL.md`,
     `${CANONICAL}/skills/design-system-audit/references/audit-prompts.md`,
-    `${CANONICAL}/skills/codex-collab/references/brief-template.md`,
+    `${CANONICAL}/skills/deep-audit-cross-codex/references/phase-b-codex-brief.md`,
   ]) {
     if (repoListed.has(rel)) pass(`repo 清單含 ${rel}`)
     else fail(`repo 清單缺 ${rel}`)
@@ -169,11 +171,12 @@ try {
   put(e2e, `${CANONICAL}/skills/knowledge-prune/references/meta-pattern-history.md`, '當時只有 11 dim(歷史量測)\n')
   // M-rule 數從夾具 meta-patterns.md 的「## M<N>」標題算:10 條。
   put(e2e, `${CANONICAL}/rules/meta-patterns.md`, Array.from({ length: 10 }, (_, i) => `## M${i + 1} fixture rule\n`).join('\n'))
-  const agents = (dims, mRules) => [
+  const agents = (dims, mRules, hooks) => [
     '# fixture',
     `| \`audit-prompts.md\` | 稽核判準 SSOT(${dims} dim rubric,Claude 與 Codex 同判準)|`,
     `| \`meta-patterns.md\` | 每個任務(${mRules} 條 M-rules,fundamental)|`,
     '3 層級 × 6 維度。',
+    ...(hooks ? [`目前 ${hooks} 支 hooks。`] : []),
     '',
   ].join('\n')
   // 夾具要是 git 工作樹:sync-governance-counters 用 git ls-files 列出佔位組織名殘留掃描的範圍,列不到就丟錯(讀不到 ≠ 沒有殘留),
@@ -184,16 +187,16 @@ try {
   }
   const AGENTS_DIM_LINE = 2 // agents() 的第 2 行是 dim rubric 那句
   const AGENTS_MRULE_LINE = 3 // 第 3 行是「N 條 M-rules」那句(反駁 B6)
-  const runCounters = (check) => {
-    const r = spawnSync(process.execPath, ['--', COUNTERS, ...(check ? ['--check'] : [])], { cwd: e2e, encoding: 'utf8' })
+  const AGENTS_HOOK_LINE = 5 // 第 5 行是「N 支 hooks」那句(有寫才有這一行)
+  const runCounters = (...args) => {
+    const r = spawnSync(process.execPath, ['--', COUNTERS, ...args], { cwd: e2e, encoding: 'utf8' })
     return { code: r.status ?? 1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
   }
-  // --check 只比較不寫入,所以每一面都先 generate 一次再 --check(否則「json 缺失」本身就會紅,紅面就不算數)。
-  const face = (label, dims, mRules, expectCode, expectText) => {
-    put(e2e, 'AGENTS.md', agents(dims, mRules))
-    const gen = runCounters(false)
-    if (gen.code !== 0) return fail(`${label}:generate 應 exit 0,實得 ${gen.code}`, gen.out)
-    const { code, out } = runCounters(true)
+  // 夾具裡從頭到尾沒有計數檔:綠面就是「檔不在也不影響」。hooks = [夾具裡真的有幾支, 文件寫幾支(不寫就沒有那一行)]
+  const face = (label, dims, mRules, expectCode, expectText, [hooks, hooksWritten] = [0]) => {
+    put(e2e, 'AGENTS.md', agents(dims, mRules, hooksWritten))
+    const { code, out } = runCounters('--check')
+    if (!new RegExp(`Hooks:\\s+${hooks}\\n`).test(out)) return fail(`${label}:hook 數不是從夾具 hooks 資料夾算出的 ${hooks}`, out)
     if (!/Audit dims:\s+12\b/.test(out)) return fail(`${label}:dim 數不是從夾具 SKILL.md 表格算出的 12`, out)
     if (!/M-rules:\s+10\b/.test(out)) return fail(`${label}:M-rule 數不是從夾具 meta-patterns.md 算出的 10`, out)
     if (code !== expectCode) return fail(`${label}:--check 應 exit ${expectCode},實得 ${code}`, out)
@@ -205,6 +208,17 @@ try {
   face('夾具 AGENTS.md 寫錯 11 dim', 11, 10, 1, `AGENTS.md:${AGENTS_DIM_LINE}: "11 dim" != actual audit dims 12`)
   face('夾具 AGENTS.md 寫錯 11 條 M-rules(反駁 B6)', 12, 11, 1, `AGENTS.md:${AGENTS_MRULE_LINE}: "11 條 M-rules" != actual M-rules 10`)
   face('還原為 12 dim、10 條 M-rules', 12, 10, 0, '')
+  const addHooks = (from, to) => { for (let i = from; i <= to; i += 1) put(e2e, `${CANONICAL}/hooks/check_fixture_${i}.sh`, '#!/bin/sh\n') }
+  addHooks(1, 12)
+  face('多了 12 支 hook,沒有文件寫死支數 → 不必改任何檔', 12, 10, 0, '', [12])
+  face('文件寫 12 支 hooks,寫對', 12, 10, 0, '', [12, 12])
+  addHooks(13, 13)
+  face('再多一支,文件還寫 12 支 hooks', 12, 10, 1, `AGENTS.md:${AGENTS_HOOK_LINE}: "12 支 hooks" != actual hooks 13`, [13, 12])
+  const printed = runCounters()
+  if (printed.code === 0 && /Hooks:\s+13\n/.test(printed.out) && /Hardcoded drift detected/.test(printed.out)) pass('不帶 --check:印出現在的數字與不符的地方,exit 0')
+  else fail('不帶 --check 應印出現在的數字並 exit 0', printed.out)
+  if (existsSync(join(e2e, 'generated'))) fail('兩種跑法都不該寫檔,夾具裡卻多了 generated/')
+  else pass('兩種跑法都沒有寫檔')
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }

@@ -27,7 +27,7 @@ const badgeVariants = cva(
   // 視覺等效驗證:Badge container 顯式 `h-4 (16px)` + `flex items-center` 主導,text 被 items-center 置中,line-height 1.0 vs 1.3 視覺零差別。
   // user 2026-05-23 反問要不要乾脆不分、並同意 AI 建議的 path B(原話已不可考,此為轉述):統一 leading-none,不分。
   // 廢除 2026-05-21 F1 fix 的 leading-compact migration(那次 anchor「不影響高度的話就改」core constraint 是高度不變,Path B 同樣滿足且更簡單)。
-  'inline-flex items-center justify-center rounded-full leading-none',
+  'inline-flex items-center justify-center rounded-full',
   {
     variants: {
       variant: {
@@ -38,7 +38,8 @@ const badgeVariants = cva(
       },
       dot: {
         true: 'w-1.5 h-1.5',
-        false: 'min-w-4 h-4 px-1 text-[10px] font-medium',
+        // leading-none 要寫在字級後面:tailwind-merge 多數版本會把字級前面的 leading-* 刪掉(3.7.1 例外),寫在前面行高就看安裝到哪一版。
+        false: 'min-w-4 h-4 px-1 text-[10px] leading-none font-medium', // @token-registry-ok: 數字徽章 10px(badge.spec.md「字體例外」)
       },
     },
     defaultVariants: {
@@ -87,7 +88,7 @@ const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     // a11y(2026-04-25 axe aria-prohibited-attr fix):
     // span default 無 role → 不接 aria-label(WCAG 禁止)。Badge 是通知指示器,
     // `role="status"` 語意正確(live region 可播報計數變化)且允許 aria-label。
-    // Consumer 可 override(傳 role="img" / role={undefined})。
+    // Consumer 可 override(傳 role="img";傳 undefined 等於沒傳)。
     return (
       <span
         ref={ref}

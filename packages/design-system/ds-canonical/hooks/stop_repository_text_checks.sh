@@ -1,18 +1,16 @@
 #!/bin/bash
 set -uo pipefail
 # Stop: repository text checks → one provider-neutral governance-context message.
-# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「`scripts/gates/static/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。」 sha:f20e8f8df795
+# @implements packages/design-system/ds-canonical/rules/self-verify.md#Mechanical enforcement 「`scripts/gates/static/audit-content-quality.mjs --check` 由 current required CI / deterministic audit chain fail closed；Stop hook 每 turn跑相關檢查僅報告時不得冒充 CI。」
 #
-# 2026-11-17 /knowledge-prune:原 stop_audit_content_quality.sh 與 stop_extract_canonical_rules.sh 合併
-# (兩支逐行同構、同一個 Stop 群組、outputMode 同為 governance-context、fork 分類同為 DROP、共用一份
-# 測試)。兩個指令照原樣各跑一次,訊息分段合成一則;CI 另外還跑 test:content-quality。
+# 每次結束跑一次內容品質檢查(audit-content-quality.mjs --check);CI 另外還跑 test:content-quality。
 #
 # 通過就靜默:綠燈沒有資訊量,印出來只會每一輪都在 user 眼前塞一行「Stop says: ✅ …」
 # (2026-09-05 user 回報:「每次都在最後呈現如圖一不知道是什麼鬼的東西」)。只有真的有問題
-# (P0/P1/警告/規則關鍵字缺口)或指令本身跑失敗才出聲。
+# (P0/P1/警告)或指令本身跑失敗才出聲。
 #
-# 讀的東西沒變就不跑(2026-12-15 BL-520):兩支各經 scripts/tools/skip-when-inputs-unchanged.mjs 跑 ——
-# 它在跑的時候記下該支實際讀到的檔、資料夾、模組與環境變數(從程式本身量,不手列),下一次 Stop 先比這些的指紋,
+# 讀的東西沒變就不跑(2026-12-15 BL-520):經 scripts/tools/skip-when-inputs-unchanged.mjs 跑 ——
+# 它在跑的時候記下檢查實際讀到的檔、資料夾、模組與環境變數(從程式本身量,不手列),下一次 Stop 先比這些的指紋,
 # 全都沒變就不跑、不出聲;有一個變了(含新增 / 刪掉檔)就照原樣跑、照原樣出聲。紀錄是功能狀態
 # (_log-fire.sh「兩種寫入、兩道開關」):adapter 沒給 runtime root、GOVERNANCE_READ_ONLY=1(CI replay、hooks:test)、
 # 或那支工具不在 → 照舊每次直接跑。取紀錄路徑的 python3 / git 是旁路(拿不到只是照舊直接跑),標 side channel。
@@ -43,31 +41,16 @@ run_check() {
   fi
 }
 
-MESSAGES=""
-add_message() {
-  if [ -z "$MESSAGES" ]; then MESSAGES="$1"; else MESSAGES=$(printf '%s\n\n%s' "$MESSAGES" "$1"); fi
-}
-
-# 1) content quality(原 stop_audit_content_quality.sh)
+MESSAGE=""
 run_check audit-content-quality "$PROJECT_DIR/scripts/gates/static/audit-content-quality.mjs" --check >"$RAW_OUTPUT" 2>&1
 STATUS=$?
 if [ "$STATUS" -ne 0 ]; then
-  add_message "$(printf 'Content-quality Stop check execution failed (exit %s):\n%s' "$STATUS" "$(head -10 "$RAW_OUTPUT")")"
+  MESSAGE=$(printf 'Content-quality Stop check execution failed (exit %s):\n%s' "$STATUS" "$(head -10 "$RAW_OUTPUT")")
 else
   OUTPUT=$(grep -m 10 -E '\[P[01]\]|⚠️' "$RAW_OUTPUT" || true)
-  [ -n "$OUTPUT" ] && add_message "$(printf 'Content-quality Stop check:\n%s' "$OUTPUT")"
+  [ -n "$OUTPUT" ] && MESSAGE=$(printf 'Content-quality Stop check:\n%s' "$OUTPUT")
 fi
 
-# 2) canonical-rule extraction(原 stop_extract_canonical_rules.sh)
-run_check extract-canonical-rules "$PROJECT_DIR/scripts/tools/extract-canonical-rules.mjs" >"$RAW_OUTPUT" 2>&1
-STATUS=$?
-if [ "$STATUS" -ne 0 ]; then
-  add_message "$(printf 'Canonical-rule extraction Stop check execution failed (exit %s):\n%s' "$STATUS" "$(head -8 "$RAW_OUTPUT")")"
-else
-  OUTPUT=$(grep -m 8 -E 'GAPS|keywords missing' "$RAW_OUTPUT" || true)
-  [ -n "$OUTPUT" ] && add_message "$(printf 'Canonical-rule extraction Stop check:\n%s' "$OUTPUT")"
-fi
-
-[ -z "$MESSAGES" ] && exit 0
-ENCODED=$(printf '%s' "$MESSAGES" | jq -Rs .) || exit 0
+[ -z "$MESSAGE" ] && exit 0
+ENCODED=$(printf '%s' "$MESSAGE" | jq -Rs .) || exit 0
 printf '{"governanceContext":{"hookEventName":"Stop","message":%s}}\n' "$ENCODED"

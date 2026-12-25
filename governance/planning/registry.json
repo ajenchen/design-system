@@ -3,36 +3,6 @@
   "schemaVersion": 1,
   "documents": [
     {
-      "path": "governance/planning/2026-05-18-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
-      "path": "governance/planning/2026-05-18-phaseB-codex-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/2026-05-18-phaseB-codex-reply.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical transcript-sized reply retained for audit only."
-    },
-    {
-      "path": "governance/planning/2026-05-18-story-name-audit.json",
-      "status": "reference",
-      "executable": false,
-      "reason": "Point-in-time audit evidence; not current policy."
-    },
-    {
-      "path": "governance/planning/2026-05-23-phaseA-preflight.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical preflight evidence; never an execution trigger."
-    },
-    {
       "path": "governance/planning/2026-06-05-storybook-category-taxonomy-rfc.md",
       "status": "reference",
       "executable": false,
@@ -42,7 +12,7 @@
       "path": "governance/planning/2026-07-07-governance-evolution-roadmap.md",
       "status": "reference",
       "executable": false,
-      "reason": "Directions 1-3 and 6-7 are complete; directions 4-5 are concrete future-reserved work with explicit triggers, not a current executable backlog."
+      "reason": "Directions 1-3 and 6-7 are complete, and the ESLint half of direction 4 shipped (BL-593). The Stylelint half of 4 and all of 5 are ideas with triggers, not scheduled work."
     },
     {
       "path": "governance/planning/2026-07-10-consumer-coverage-remediation.md",
@@ -78,7 +48,7 @@
       "path": "governance/planning/2026-07-16-png-p2-codex-research.md",
       "status": "reference",
       "executable": false,
-      "reason": "Research input is subordinate to the active PNG execution plan."
+      "reason": "Point-in-time research input for the PNG work. That work has finished and no PNG plan is active; not current policy."
     },
     {
       "path": "governance/planning/2026-07-16-provider-neutral-governance.md",
@@ -114,25 +84,19 @@
       "path": "governance/planning/2026-08-05-wm-bootstrap-readback-template.json",
       "status": "reference",
       "executable": false,
-      "reason": "WM reviewed bootstrap 的 readback 模板:25/30 欄位由本次實跑的真實事實填妥,reviewAuthorization(獨立工程師 attestation)待補 —— 作者不得自簽。"
+      "reason": "WM reviewed bootstrap 的 readback 模板,留作紀錄。work-management repo 已退場(BL-022),不會再填、也不會執行。"
     },
     {
       "path": "governance/planning/2026-08-05-wm-reviewed-bootstrap.md",
       "status": "reference",
       "executable": false,
-      "reason": "WM reviewed bootstrap 的已驗證程序與真實阻擋點記錄(reference,非可執行):唯一能通過的繞法(限縮輸入樹)會產生比事實更強的 receipt 宣稱,需先落地 plan-bootstrap 的 --acknowledge-consumer-owned 根因修法才可執行。"
+      "reason": "WM reviewed bootstrap 的已驗證程序與當時的阻擋點,留作紀錄。work-management repo 已退場(BL-022),文中「需先落地」的修法不再等它。"
     },
     {
       "path": "governance/planning/2026-08-11-agent-ui-panel-spec.md",
-      "status": "reference",
+      "status": "superseded",
       "executable": false,
       "reason": "Superseded in full by governance/planning/2026-09-06-agent-principles-v14.md (agent principles v14, ratified 2026-09-06). Retained for provenance only; must not be cited as authority."
-    },
-    {
-      "path": "governance/planning/2026-09-04-agent-fab-hit-area-brief.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Second-opinion brief for the AgentFab hit-area report (2026-09-04): states the measured facts and the four questions to debate; carries no plan of record and must not be executed as one."
     },
     {
       "path": "governance/planning/2026-09-06-agent-principles-v14.md",
@@ -159,48 +123,6 @@
       "reason": "Filename and document record an explicitly rejected path."
     },
     {
-      "path": "governance/planning/codex-brief-2026-05-15-placeholder-overflow.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-2026-05-29-infra-audit.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-comprehensive-audit-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-canonical-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-brief-header-phase2-verify-2026-05-17.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-phase-b-brief-2026-05-21.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical collaboration brief retained for audit only."
-    },
-    {
-      "path": "governance/planning/codex-reply-synthesis-2026-05-15.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical synthesis retained as audit evidence only."
-    },
-    {
       "path": "governance/planning/datatable-spreadsheet-rfc.md",
       "status": "reference",
       "executable": false,
@@ -213,12 +135,6 @@
       "reason": "Filename records completed historical work."
     },
     {
-      "path": "governance/planning/ds-i18n-refactor.md.completed.20260424.md",
-      "status": "completed",
-      "executable": false,
-      "reason": "Filename records completed historical work."
-    },
-    {
       "path": "governance/planning/m22-citation-backlog.md",
       "status": "reference",
       "executable": false,
@@ -226,21 +142,9 @@
     },
     {
       "path": "governance/planning/phase-2-pending.md",
-      "status": "reference",
+      "status": "completed",
       "executable": false,
-      "reason": "Legacy pending list requires explicit reactivation before use."
-    },
-    {
-      "path": "governance/planning/phase-5-6-product-workspace-setup.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Provider-neutral template and fleet control plane supersede this plan."
-    },
-    {
-      "path": "governance/planning/r4-bodymaxheight-stepping.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Historical diagnosis retained after the parent-slot ResizeObserver, rAF coalescing, delta guard, and 100ms stability-window fix shipped in DataTable."
+      "reason": "P2-1 (BL-084) and P2-2 have shipped. P2-3 was judged not worth extracting: tree lists and tables share the drop-zone ratios but use different rules for expanded rows and indent depth. P2-4 is covered by the hook-count check and the backlog. Kept for the original user quotes."
     },
     {
       "path": "governance/planning/row-primitive-consolidation.md.rejected.20260424.md",
@@ -259,12 +163,6 @@
       "status": "reference",
       "executable": false,
       "reason": "Historical gap analysis; current gates and specs are authoritative."
-    },
-    {
-      "path": "governance/planning/team-distribution-roadmap.md",
-      "status": "superseded",
-      "executable": false,
-      "reason": "Current provider-neutral release, template, and fleet design supersede it."
     },
     {
       "path": "governance/planning/2026-09-25-interaction-and-hover-remediation.md",
@@ -384,7 +282,7 @@
       "path": "governance/planning/2026-12-07-threshold-source-measurements.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/gates/static/demo-people-roster-invariant.mjs point to."
+      "reason": "Evidence home for backlog BL-279 remainder (2) (0.1.0-beta.161 trig2c): re-runnable curl measurement of the demo image hosts (picsum maximum edge 5000, pravatar size cap 1000 and ?img= range 1..70) that the @value-source declarations of scripts/lib/launch-browser.mjs and scripts/gates/static/demo-people-roster-invariant.mjs point to. Second batch (2026-12-22, 0.1.0-beta.168): two-sided measurements of browser pixel rounding, wait caps, instrument floors and npm archive limits used by scripts/lib/browser-gate-limits.mjs, scripts/lib/launch-browser.mjs, scripts/lib/verified-exact-npm-runtime.mjs and several gates."
     },
     {
       "path": "governance/planning/2026-12-07-trig2b-trigger-measurements.md",
@@ -438,19 +336,13 @@
       "path": "governance/planning/2026-12-15-work-process-evidence-v17.md",
       "status": "reference",
       "executable": false,
-      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-NEW-4 addition, 0.1.0-beta.167); the rule lives in work-process.md."
+      "reason": "Measured cost behind packages/design-system/ds-canonical/rules/work-process.md v17 (the pre-merge exact-head round selects jobs by the change relative to main; CI config changed, unclassified paths or an unreadable selection fall back to the full suite): the full pre-merge run 49481062699 took 101 jobs, 33.2 wall minutes and 890 machine minutes, of which 73 browser jobs took 804 machine minutes although a governance-only change leaves all their inputs unchanged; replay of the new selection and two-sided tests. Reference only (BL-578 addition, 0.1.0-beta.167); the rule lives in work-process.md."
     },
     {
       "path": "governance/planning/2026-12-15-work-process-evidence-v19.md",
       "status": "reference",
       "executable": false,
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v19 (per-package draft fields goalAlignment / consumerImpact / basis, family check for new items, per-merge-point package x goal table, shared-file exception for moved landings): the 0.1.0-beta.167 holistic goal-alignment audit across 16 packages plus primary requirements-traceability sources."
-    },
-    {
-      "path": "governance/planning/2026-12-12-scripts-placement-opening-bytes.md",
-      "status": "reference",
-      "executable": false,
-      "reason": "Byte measurement behind the A6 opening-load cap in scripts/gates/static/check-agents-bootstrap.mjs after BL-315 moved scripts into charter subfolders: the four always-loaded files grew from 82,594 to 82,784 bytes (+190) only because full script paths in them became longer; no rule sentence changed. Reference only (BL-315); the cap lives in check-agents-bootstrap.mjs."
     },
     {
       "path": "governance/planning/2026-12-13-bl011-ag-grid-benchmark-research.md",
@@ -519,10 +411,142 @@
       "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v20 (merge-point package x goal table: several packages pointing one goal at different items is only flagged, not blocked; one gap opened twice stays blocked by the per-package family check; rows judged partial / violated must point at an open item): the 0.1.0-beta.167 merge-point dry-run where the old rule blocked 8 goals and every pair checked was a different gap (8/8 false blocks, a proxy of goal for gap), the v19 NASA 6.2 citation that only supports pointing each row at an item, the before/after control cases for scripts/gates/static/merge-point.mjs, and the A6 opening-load cap. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-16-work-process-evidence-v21.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v21 (a package that changes preview-visible component source attaches a per-state comparison receipt from scripts/tools/state-compare.mjs — static / hover / click or edit / keyboard focus x light and dark, pixel + accessibility tree + focus target — and scripts/gates/static/merge-point.mjs --check-draft is red when it is missing or has unexplained differences): the 0.1.0-beta.163 cases where every existing gate was green but the per-state comparison found the B-10 / B-11 focus defects, the BL-481 tooltip regression, the local cost readings, and the two-sided control cases. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-19-work-process-evidence-v22.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v22 (at a merge point the local run adds the checks whose input is the whole repository — the lines lineCross marks cross-package — on top of the checks for the newly merged changes, placed local or GitHub by scripts/lib/check-placement.mjs; tool: scripts/gates/static/ci-steps-for-changes.mjs --merge-point): the 0.1.0-beta.168 CI readbacks where a cross-package line shift, a missing change-ledger entry and an unreconciled backlog id each cost one extra CI round, the two-sided control case (old approach misses it, merge-point mode names it, revert is green), and the local cost reading. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-19-work-process-evidence-v23.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v23 (cheap whole-repo static checks run locally: a line whose measured local seconds are at most the median fastest first-round CI job runs in the package receipt instead of being sent to PR CI as cross-package, and a merge point runs at least that cheap set before pushing — scripts/lib/check-placement.mjs cheapStaticThreshold / cheapLineVerdict, scripts/gates/static/ci-steps-for-changes.mjs --package and --merge-point --cheap-static; after a red CI round push only the fix; an instrument that declares it did not measure the subject is recorded as not measured and re-run once on another runner by ci-instrument-rerun.yml; the heavy-check queue reaps tickets whose owner process is gone): the 0.1.0-beta.168 merge-point CI readbacks (34 of 44 first readbacks red, static reds in 27 of 34), the two-sided control case at 26ae87ece, the local cost estimate, and the v9-v22 version rows moved verbatim. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-20-work-process-evidence-v24.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Measured evidence behind packages/design-system/ds-canonical/rules/work-process.md v24 (the per-version goal-coverage review is done by a model that did not take part in planning this version, without naming which one; the reviewerModel field in governance/backlog/goal-coverage.json and the model comparison in scripts/lib/defense-health.mjs are removed): where the pinned model came from (written by AI in v12 from a user quote that only said the model could be evaluated), the merge-point ledger cost of the seven goal-review runs that were all pinned to it, and the two-sided control case. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-16-semver-advisory-evidence.md",
       "status": "reference",
       "executable": false,
       "reason": "Evidence home for SEMVER_ADVISORY_DISPOSITIONS and the semver root of the npm metavulnerability (DS PR #199, 0.1.0-beta.167): GHSA-rfgr-cjwv-66j6 per-advisory runs against the governed npm 11.19.0 (local file: tarballs and a loopback mock registry, no exploit generators in the repo), why the 32-name report was an unwritable-cache instrument failure and the CI shape is 14 names + semver, the accepted-risk verdict awaiting the user's quote, why the shared install verification control group (a) stays tar-only, and (BL-582) the npm 11.21.3 switch: why 11.21.3 over 12.2.3 (engines), why the consumer contract stays 11.19.0 for one release (the 166 upgrade program does not align devDependencies.npm), the measured 20-finding shape without semver, and its control cases."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl573-local-only-dependencies.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "BL-573 inventory (0.1.0-beta.168 eng package): every dependency that only exists on the local machine before moving work to cloud sessions (release GitHub token and its GH_TOKEN path, transcript readers, tmp/ handoff notes, per-clone release-consent and product-candidate receipts, desktop browser preview checks, the CI rerun credential that has no environment-variable path, the rebuildable memory cache), the cloud alternative for each, what is still unmeasured without a cloud session, and the draft deletion list for the user to confirm (including the Google Drive sync caveat). Reference only; the cloud speed comparison is done by the coordinator."
+    },
+    {
+      "path": "governance/planning/2026-12-16-stop-resend-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for stop_self_audit.sh Mechanism 16 (line-identical resend after a stop block or push) and Mechanism 17 (after a push or a stop block with no tool work in between, only a short line may follow; a block continuation may not re-tell the blocked reply): 18 local main transcripts, hits and estimated false blocks per shape, how each threshold was chosen, and the full text of the three rescan scripts (m16scan.py, m17scan.py, stats2.py) that extract the same jq from the hook. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-ask-route-ds-check-corpus.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Corpus evidence for the Mechanism 13 (ask-route.mjs dsCheckProblem) rule that a product-ui-ux-decision question must list the DS specs already checked (DS 查過:<spec>:<line>, each resolving to a real *.spec.md line): 18 local main transcripts, how many replies carrying the product scope would be newly blocked, the anchor cases (Toast and elements above the dialog mask asked twice although dialog.spec.md and toast.spec.md already answer them), what it cannot see, and the full rescan script. Reference only (0.1.0-beta.168 eng package)."
+    },
+    {
+      "path": "governance/planning/2026-12-16-bl586-form-content-width.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Decision material for BL-586 (user-decision, product-ui-ux-decision): how form content placed in a body (overlay body, side panel, AppShell main) should handle maximum width and horizontal alignment. Inventories the current DS specs and examples with file:line, compares Polaris, Primer, GOV.UK, Atlassian and Carbon primary sources, and lists the three questions for the user (centre vs start alignment, who sets the maximum width, which layer owns it) with AI recommendations. No code or spec changes; rules land only after the user decides."
+    },
+    {
+      "path": "governance/planning/2026-12-17-bl011-scroll-performance-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for DataTable scroll performance (BL-011). Part 1: history paragraphs moved verbatim out of data-table-scroll-performance.spec.md on 2026-12-17 (rejected experiments from 2026-09-10/11 and the retired row-shell engage criterion) so the spec returns under its line cap. Part 2: the 2026-12-17 same-machine interleaved measurements behind the spec sections on dropping the scroll-direction lead while the scroll outruns the redraw and on benchmark targets (four builds, three scroll modes, on/off experiments, main-thread attribution). Reference only; rules live in the spec."
+    },
+    {
+      "path": "governance/planning/2026-12-19-work-process-evidence-bl719.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v25 (BL-719): the per-release goal coverage review must be done after the last package merge and every current goal must be judged met. Measures 0.1.0-beta.168 itself (review base 921df5f5 is not on the integration chain; 12 merge-back merge commits (3 on the first-parent chain; the other 9 are fix-chain layers and a pre-handoff sync, not separate packages), 20 coordinator commits and 62 changed files after the tree-identical d8df264a3; 26 gap handover items, none done), lists the keys the new defense-health judgement stops on at 271e76117, the two-sided controls and five mutants, the M37 three questions, and the opening-files byte cap measurement."
+    },
+    {
+      "path": "governance/planning/2026-12-20-work-process-evidence-v26.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v26 (BL-782 (4)): a new 派工單 section after 適用 — every dispatch prompt (or the dispatch file it points to) carries the line 共用規則:work-process.md「派工單」, enforced by check_audit_sample_escape.sh before dispatch; findings made mid-package default to recordOnly and the next version. Records the two user quotes of 2026-12-20, the 44 ③ items without their own quote counted in 0.1.0-beta.168 (37 still open and red under the new ownQuoteProblems check), the four process violations and the two wrong coordinator instructions, the root cause (shared rules lived in the handoff folder, which 適用 forbids), the M29 owner table, the two-sided hook and merge-point controls, and the opening-files byte cap measurement. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-npm-bundled-advisories-evidence.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence home for NPM_BUNDLED_TRIAGED_FINDINGS and NPM_METAVULNERABILITY_VIA_CEILING in scripts/lib/governance-dependency-bootstrap.mjs: why the acknowledged advisory list became a ceiling on 2026-12-22 (an upstream withdrawal stopped every fresh setup of 0.1.0-beta.167), why npm via/effects stay symmetric after a withdrawal, and the per-package exposure notes and shape history moved verbatim out of the code comments (brace-expansion, ip-address, undici, http-cache-semantics, postcss-selector-parser, minimatch, glob, the glob closure and the npm metavulnerability). Reference only; the judgement lives in the code."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v27.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v27: the per-state comparison receipt required by 每一包 point 1 does not apply to a new component, because the base commit has nothing to compare. Records the package that was blocked (BL-008, range 09287723b..08b3ef4fc), the property the receipt protects, how a rename is told apart from a new component, the two-sided selftest controls, and the opening-files byte count. Also holds the v23 row moved out of the version table. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v28.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v28: the DS-repo-only scope of the state-compare receipt moves to the start of the sentence (BL-676); the per-version goal-coverage review reads GOVERNANCE_FULL_OUTPUT=1 output (BL-523 (3)); the hand-in folder layout that release:status reads to list packages handed in without a spec check (BL-744). Records where each problem was observed and the before/after output counts. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v29.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v29: the pre-push cheap-static command as written failed without --run, and the dispatch check named in the rule is not shipped to consumers. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v30.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v30: four of fifteen CI rounds in one day were cancelled by the next push before their failure list was read, 2876 machine-minutes lost. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-22-governance-practice-benchmark.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Comparison of the 66 governance components in goal-coverage.json against first-party industry sources, with six ranked gaps. Reference only; rules live in their own canonical files."
+    },
+    {
+      "path": "governance/planning/2026-12-22-work-process-evidence-v31.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v31: six of 91 rule sentences taken over by a program were declared as machine-enforced but the program did not block a violation. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-23-work-process-evidence-v32.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v32: 92 dispatches in one day set no effort level, and seven public examples with unrealistic content had passed a source-only conformance check. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-23-work-process-evidence-v33.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v33: the pre-push group of 29 repo-wide static checks took 270 seconds including builds against an expected saving of 130 seconds, and it would not have caught either of the two rounds that saving was derived from. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-24-work-process-evidence-v34.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v34: of 259 packages in this version only 25 carried a measured cost and 2 a recorded reviewer, and 18 of those 25 shared a session with another package so the ledger reader subtracted one from the other; and four completion times told to the user in this version were all missed, two of them never recorded. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-25-work-process-evidence-v35.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v35: no workflow step runs state-compare.mjs, so the state receipt has to be shot locally; 944 cells took 266 and 270 seconds per build on a four-core machine. Reference only; the rule lives in work-process.md."
     }
   ]
 }

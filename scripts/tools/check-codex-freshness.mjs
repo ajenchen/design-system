@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/ds-canonical/references/governance-audit-coverage.md#覆蓋表 「`check-codex-freshness.mjs` 僅是 **Codex local adapter diagnostic**(config/CODEX_HOME/CLI/evidence TTL/model identity fail closed)」
 /**
  * check-codex-freshness.mjs — Codex local adapter freshness diagnostic.
  *
@@ -80,7 +81,9 @@ const LADDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ult
 const PROBE_FLOOR = 'high' // 探測只走 high 以上(以下無意義)
 const EVIDENCE_SCHEMA_VERSION = 1
 const EVIDENCE_KEYS = ['schemaVersion', 'cliVersion', 'top', 'resolvedModel', 'probedAt', 'configSha256']
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「檔位由伺服器決定,多半跟著新版一起變;穩定版的發布間隔中位數 43 小時(226 個版本),探測結果過 24 小時就要重測,比一次發布間隔短(位置是 AI 推導)」
 const PROBE_TTL_MS = 24 * 60 * 60 * 1000
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「兩台機器的時鐘誤差照 Kerberos 的慣例允許 5 分鐘(RFC 4120:「allowable clock skew (e.g., 5 minutes)」)」
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000
 const RESOLVED_MODEL_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._:/-]{0,127}$/
 const FORBIDDEN_CONFIG_KEYS = new Set(['model', 'model_provider', 'profile'])

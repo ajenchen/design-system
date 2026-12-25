@@ -42,7 +42,7 @@ export default function App() {
 
 Top-level barrel import is the canonical pattern (aligned with Material UI / Polaris / Radix). Tree-shaking works correctly because the package marks `**/*.css` as `sideEffects` only — unused JS components are stripped by Vite / Rollup / Webpack.
 
-> **Note**: subpath imports like `@qijenchen/design-system/components/Button` are NOT supported in beta. They are planned for v1.0.0 after we resolve cross-component export name collisions (`SelectOption` / `DropPosition` etc.). For now use the top-level barrel.
+> **Note**: subpath imports (`@qijenchen/design-system/components/<Name>`, `patterns/<name>`, `hooks/<name>`) also work; see the package `README.md`. The top-level barrel stays the default.
 
 ## Optional — Provider setup
 
@@ -74,7 +74,7 @@ export default function App() {
 ## Known limitations in Figma Make
 
 - **Storybook addons not applicable** — Figma Make is a prototype runtime, not a dev environment. The `@qijenchen/storybook-config` package targets standalone dev setups (separate from Figma Make).
-- **DS Devmode addon not bundled** — same reason. The DS repo's internal Storybook devmode is repo-local.
+- **DS Devmode addon not available** — same reason. It ships in `@qijenchen/storybook-config` (`@qijenchen/storybook-config/addons/ds-devmode/preset`), which runs in Storybook, not in Figma Make.
 - **Pre-release versions** — `latest` follows every beta until the first stable release; pin the exact version with `-E` and upgrade on purpose.
 
 ## Troubleshooting
@@ -83,8 +83,6 @@ export default function App() {
 |---|---|
 | `npm install @qijenchen/design-system` installed `0.1.0-beta.96` or another old beta | Before `0.1.0-beta.167`, `latest` did not follow the betas. Install the exact version: `npm install -E @qijenchen/design-system@<exact version>`. |
 | Tailwind utility classes like `bg-primary` not generating | Ensure `@import '@qijenchen/design-system/styles/tokens'` appears AFTER `@import 'tailwindcss'`. Tailwind v4 needs `@theme` directives loaded at scan time. |
-| `<Tooltip>` content not rendering | Wrap app root in `<TooltipProvider>`. |
-| `import from '@qijenchen/design-system/components/X'` returns 404 | Subpath imports not supported in beta. Use top-level barrel: `import { X } from '@qijenchen/design-system'`. Tree-shake still works. |
 | Dark mode colors not switching | Set `<html data-theme="dark">` on the root element. The DS color system uses `data-theme` attribute (per `tokens/color/semantic.css`). |
 
 ## SSOT canonical reference

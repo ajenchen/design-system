@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過。」 sha:c1bed065ce5e
-// @implements-reviewed 2026-12-15: 五步表、1.5 發版同意、公開入口與禁止清單逐字搬到 「standard-release/SKILL.md」(BL-496);本宣告引的那一句仍留在 AGENTS.md、一字未改,判定不用改
+// @implements AGENTS.md#Git / release canonical 「**1 chat = 1 working branch + 1 PR**;protected `main` + required CI 不可繞過。」
 /**
  * Read-only GitHub branch-policy observer. `--check` fails closed on transport,
  * authority, schema, integration-resolution, or exact desired-state drift.
@@ -9,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  GITHUB_API_VERSION,
   evaluateBranchProtectionPolicy,
   materializeExpectedBranchRulesets,
 } from '../lib/branch-protection-policy.mjs'
@@ -20,7 +20,6 @@ import { compareUtf8Bytes } from '../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const DEFAULT_GITHUB_API_VERSION = '2022-11-28'
 const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
 const ENVIRONMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$/
 
@@ -108,8 +107,8 @@ function ghJsonCommand(args, label) {
   }
 }
 
-function apiWith(ghJson, path, apiVersion = DEFAULT_GITHUB_API_VERSION) {
-  invariant(apiVersion === DEFAULT_GITHUB_API_VERSION, 'GitHub REST API version differs from the reviewed protocol')
+function apiWith(ghJson, path, apiVersion = GITHUB_API_VERSION) {
+  invariant(apiVersion === GITHUB_API_VERSION, 'GitHub REST API version differs from the reviewed protocol')
   return ghJson([
     'api', '-X', 'GET',
     '-H', 'Accept: application/vnd.github+json',
@@ -359,7 +358,7 @@ export function observeBranchProtectionPolicy({
     ?? ghJson(['repo', 'view', '--json', 'nameWithOwner'], 'gh repo view')?.nameWithOwner
   const { repo, profile, profileName } = resolveManagedRepositoryPolicy({ inventory, desired, repository: selectedRepository })
   const expectedEnvironment = environment === null ? null : expectedEnvironmentPolicy(profile, environment)
-  const api = path => apiWith(ghJson, path, DEFAULT_GITHUB_API_VERSION)
+  const api = path => apiWith(ghJson, path, GITHUB_API_VERSION)
 
   const metadata = api(`/repos/${repo.github}`)
   invariant(metadata?.full_name === repo.github, `GitHub repository identity mismatch:${metadata?.full_name ?? '<missing>'}`)

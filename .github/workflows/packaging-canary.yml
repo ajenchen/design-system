@@ -1,11 +1,8 @@
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
-# @implements-reviewed 2026-12-07: 這段這版加了「凍結名單不是終點」一條(凍結名單要寫到期日與讀者,PR 由 gate-reachability-invariant 判、防線健康逐份印長度與到期日並在過期時停在合併前);過期不走本檔的排程紅(走防線健康合併前停點,排程紅另記追蹤),本檔宣告的排程那一層沒變,判定不用改
-# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」 sha:202847d1006e
-# @implements-reviewed 2026-12-15: 這段只改了「門檻出處」那一條的寫法(新增「行號可省」:待辦正本這類會長的檔必須省行號、錨點是檔加逐字那一句),其他段落與本處引文那一句字沒變、意思沒變,判定不用改
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)?」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`」
 name: Packaging canary
 
-# Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後):
+# Scheduled/manual monitor for upstream drift between releases(tar 上游修正、DS 鎖檔落後、豁免標記到期):
 # 沒有任何 commit 也會變壞的檢查才住這裡(rule-placement.md「觸發層級」T3)。It is outside
 # the required PR graph: one red run does not block release; 2 consecutive non-green runs with no open backlog
 # item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
@@ -14,6 +11,15 @@ on:
   schedule:
     - cron: '17 6 * * 1'   # 每週一 06:17 UTC
   workflow_dispatch:        # 手動隨時跑
+  # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
+  #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
+  #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"packaging-canary-run"}(只要 contents 寫入權)。
+  # 分支上 push 的 run 不算進 release:status 的「連續幾次排程沒綠」;合併後 repository_dispatch 在 main 上跑的照算(BL-746)。請求檔欄位與用法:scripts/gates/static/scheduled-run-request.mjs 檔頭。
+  push:
+    branches-ignore: [main]
+    paths: [.github/scheduled-run-request-packaging-canary.json]
+  repository_dispatch:
+    types: [packaging-canary-run]
 
 permissions:
   contents: read
@@ -26,17 +32,50 @@ defaults:
     shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
 
 jobs:
+  # 排程請求閘(2026-12-19,0.1.0-beta.168 sched 包):push 觸發只是「可能有請求」(請求檔被合併 / rebase 帶進別條分支、或 GitHub 對大推送
+  # 一律觸發時也會跑),這一格判它是不是給這條分支的請求 —— 請求檔的 branch = 這次推送的分支才跑;已刪 / 別條分支 → 其他 job 略過、不紅;
+  # 形狀不合格 → 紅(M37;判法與 visual-regression.yml 的 rebake-gate 同一套,scripts/gates/static/scheduled-run-request.mjs 檔頭)。
+  # 只稀疏簽出請求檔、判定腳本(與它 import 的 visual-rebake-request.mjs)與 Node 版本正本,不裝依賴 —— 簽不到 ci-tail-keep-annotations.mjs,
+  # 所以退回 bash(infra/governance/test/ci-workflow-scope.test.mjs 退回名單)。四支排程 workflow 的這一格除了檔名逐字相同(同一支測試斷言)。
+  request-gate:
+    name: Scheduled-run request gate
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scheduled-run-request-packaging-canary.json
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - id: gate
+        run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow packaging-canary.yml --github-output "$GITHUB_OUTPUT"
+
   # 2026-12-06(BL-279 (d))原本第一個 job「Monitor packaging integrity(dims 85/88)」整支退場:它剩下的四步
   #(governance-build-graph --check、audit / test:workflow-security、check-dangling-infra-ref --check、check-skill-deadref --check)
   # 每一條都逐字在 ci.yml verify-static 必過(2026-12-13 起 verify-static 拆 a / b 兩格 matrix,四條都在第 a 格、那兩步只帶 if: matrix.part == 'a',
   # 第 a 格每個 PR 都跑;fan-in 讀兩格合起來的結果),而且都只隨 commit 變 —— 沒有任何 commit 時不會變壞,
-  # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的兩支(T3:上游 / registry)。
+  # 每週再跑一次 = rule-placement.md「觸發層級」T6(不該存在)。本檔只留下真的會「沒 commit 也變壞」的(T3:上游 / registry / 到期日)。
 
   # tar 通報限期接受到 TAR_ADVISORY_DISPOSITIONS 的 expiresOn(BL-193):每週查上游有沒有可能的真修
   # (tar 新 7.x / 通報補列 7.x 修正版 / npm 改宣告別的 tar 範圍)與是否進入到期前 7 天。紅 = 要處理或讀不到上游(儀器失效),
   # 處理方法寫在 scripts/gates/static/check-tar-upstream.mjs 檔頭。只讀公開的 registry 與 GitHub advisory API;token 只用來避開未驗證的速率限制。
   tar-upstream:
     name: Monitor tar upstream fixes(BL-193)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -56,6 +95,8 @@ jobs:
   # 不推分支(AGENTS.md「# Git / release canonical」);紅了由下一個發版 PR 做鎖檔維護,步驟寫在 scripts/gates/static/check-lockfile-lag.mjs 檔頭。
   lockfile-lag:
     name: Monitor DS lockfile lag(BL-233)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -68,12 +109,13 @@ jobs:
       - name: DS dependencies in the lockfile vs range-latest on the registry
         run: node scripts/gates/static/check-lockfile-lag.mjs
 
-  # 規則出處欠債的到期日(BL-311):scripts/data/gate-reachability-baseline.json 的 implementsMissing / gatesWithoutImplements
-  # 每一筆在 implementsDue 帶到期日;過期 = 該補 @implements 或照 rule-placement.md「觸發層級」T6 退場 / 併入。
-  # 到期日是「沒有任何 commit 也會變壞」(T3),所以住排程、不住 PR CI(PR CI 只驗有沒有寫、離今天 ≤ 90 天;
-  # 同 exemption-expiry-invariant.mjs 不接 PR CI 的理由:無關的 PR 不因日曆變紅)。
-  implements-due:
-    name: Rule-provenance debt due dates(BL-311)
+  # 豁免標記到期複查,用今天的日期判(BL-279 (7)):同一支閘在 PR 上把時鐘釘在 baseline 的 recordedAt(ci.yml verify-static),
+  # 日期跨過 180 天不會讓跟改動無關的 PR 變紅 —— 代價是到期沒有人喊;這裡每週用真的時鐘跑一次。紅 = 有標記過期或無主:
+  # 複查後把日期改成複查日,或拿掉那個豁免(寫法在 scripts/gates/static/exemption-expiry-invariant.mjs 檔頭「判準」)。純 Node、不裝套件、不連網,約 1 秒。
+  exemption-expiry:
+    name: Monitor exemption review dates(BL-279)
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -83,5 +125,5 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .node-version
-      - name: implementsDue vs today
-        run: node scripts/lib/implements-trace.mjs --due
+      - name: Exemption markers against today's date
+        run: node scripts/gates/static/exemption-expiry-invariant.mjs

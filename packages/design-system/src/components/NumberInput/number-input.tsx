@@ -3,10 +3,13 @@ import { type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { readonlyTabStopProps, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
-import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { ItemInlineAction } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
+import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
+import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
@@ -82,12 +85,16 @@ export interface NumberInputProps
   value?: number | null
   /** 數值變更 */
   onChange?: (value: number | null) => void
-  /** 右側 inline action — 宣告式 API，Field 根據 size 自動渲染。 */
-  endAction?: InlineActionConfig
   /**
-   * 右側 slot(ReactNode)— escape hatch 供 consumer 放自訂元素(如 stepper button group / 自訂 popover trigger)。
-   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。
-   * 規則對齊 Input.endSlot:90% case 用 endAction 宣告式 API,10% config 表達不出時走 endSlot。
+   * 右側框內小鈕(inline action)— 宣告式 API,一顆或多顆(陣列,順序 = 畫面左到右),Field 根據 size 自動渲染;
+   * 與 Input.endAction 同一套(尺寸、右緣距離、色、滑過、焦點框、提示、單顆 `disabled`;顆與顆之間 gap-2)。只在編輯狀態渲染。
+   * 寫法見 Input.endAction(陣列順序 = 畫面左到右);加減步進不走這裡,照 number-input.spec.md「禁止事項」走 endSlot。
+   */
+  endAction?: InlineActionConfig | InlineActionConfig[]
+  /**
+   * 右側 slot(ReactNode)— escape hatch:宣告式 `endAction` 表達不出時用(例:框內小鈕要當選單 / 浮層觸發)。
+   * 跟 `endAction` 互斥(同時傳 endSlot 會優先,endAction 被忽略)。規則與 Input.endSlot 相同:
+   * 裡面的框內小鈕用公開的 `ItemInlineActionButton` / `ItemInlineAction`,NumberInput 把 slot 包在 `RowSizeProvider value={size}` 裡,尺寸自動跟欄位。
    */
   endSlot?: React.ReactNode
 }
@@ -124,6 +131,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     ref
   ) => {
     const fieldCtx = useFieldContext()
+    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
+    const { id: controlId, labelledBy, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
     const error = useResolvedFieldInvalid(errorProp)
     const size = useResolvedFieldSize(sizeProp)
     const disabled = useResolvedFieldDisabled(disabledProp)
@@ -146,6 +155,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // 宣告於 non-edit early return 之前(Rules-of-Hooks,
     // 同 LinkInput 2026-07-04 修法)。
     const [draft, setDraft] = React.useState<string | null>(null)
+    const inputRef = React.useRef<HTMLInputElement | null>(null)
+    const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
 
     // view / readonly / disabled 都顯示格式化值(span 取代 input)
     if (resolvedMode !== 'edit') {
@@ -158,33 +169,38 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           // 否則 axe 把 fg-disabled 的格式化數字當一般文字誤報 color-contrast(4 則 story)。不是轉發 consumer 的 aria-*,是元件自己的狀態
           aria-disabled={resolvedMode === 'disabled' || undefined}
           // 唯讀 = 可 Tab、不可編輯(field-controls.spec.md「Focus 行為」readonly 那段;角色同編輯態的原生 input = textbox)
-          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: (props as { 'aria-label'?: string })['aria-label'], labelledBy: fieldCtx?.labelId })}
+          {...readonlyTabStopProps(resolvedMode, 'textbox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
         >
-          <span
+          {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
+              2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}
+          <TruncatedText
             className={cn(
-              'flex-1 min-w-0',
+              'flex-1',
               resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
               // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
               value == null && fieldEmptyColorClass(resolvedMode),
             )}
           >
             {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
-          </span>
+          </TruncatedText>
+          <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
       )
     }
 
-    // edit 模式:raw 數值輸入(draft 承載中間態;value 面語意不變 — ''/'-' 視為空、NaN 忽略)
+    // edit 模式:raw 數值輸入(draft 承載中間態;value 面語意不變 — 空白 / '-' 視為空、不是有限的數忽略)
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = e.target.value
-      setDraft(raw)
+      setDraft(e.target.value)
       if (!onChange) return
+      // 先去掉前後空白:Number(' ') 是 0,全選按空白會把值改成 0
+      const raw = e.target.value.trim()
       if (raw === '' || raw === '-') {
         onChange(null)
         return
       }
       const parsed = Number(raw)
-      if (!Number.isNaN(parsed)) {
+      // 只收有限的數:Infinity、1e999 不是 NaN,但不是使用者能存的數值
+      if (Number.isFinite(parsed)) {
         onChange(parsed)
       }
     }
@@ -204,10 +220,11 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         data-error={error ? '' : undefined}
       >
         <input
-          ref={ref}
+          ref={setRef}
           type="text"
           inputMode="decimal"
-          id={idProp ?? fieldCtx?.id}
+          id={controlId}
+          aria-labelledby={inputLabelledBy}
           // 輸入期間 draft(raw 字串)優先;非輸入期間才從 value prop 同步顯示(2026-07-05 D4)
           value={draft ?? (value != null ? String(value) : '')}
           onChange={handleChange}
@@ -226,11 +243,11 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           {...props}
         />
         {endSlot ? (
-          // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical)
-          endSlot
-        ) : endAction ? (
-          <ItemInlineAction action={endAction} size={size ?? 'md'} />
+          // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical;RowSizeProvider 讓 slot 裡的框內小鈕跟欄位尺寸)
+          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
         ) : null}
+        {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
+        <FieldEndActions action={endSlot ? undefined : endAction} size={size ?? 'md'} inputRef={inputRef} />
       </div>
     )
   }

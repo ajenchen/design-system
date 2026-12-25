@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「寫完任一閘立刻問**五**題 —— 「弄壞它會紅嗎(跑一次)」「誰呼叫它(grep CI)」」 sha:22d15cc2b50a
- * @implements-reviewed 2026-12-08: M32 機械化問法這版由四題改成「**五**題」,加「它划算嗎」;引文跟著改成五題,本檔判的仍是前兩題(弄壞會紅、誰呼叫它),判定不用改
- * @implements-reviewed 2026-12-13: 沒帶 --group-id 的舊設定改照入口同一支 resolveLegacyProviderHookGroup 判派工到哪一群(BL-491);引文段沒改,仍判前兩題:弄壞會紅(自測新增「中間插入一組」,改回照序號那一格紅)、誰呼叫它(CI 與開場檢查不變)
- * @implements-reviewed 2026-12-14: BL-494 甲只把 meta-patterns.md 裡寫明由哪支 hook / 閘擋的句子逐字搬到 meta-patterns-enforcement.md,原處換成「機械面 → meta-patterns-enforcement.md」指向,條文的要求一字未改;本檔引的那一句沒動,判定不用改
+ * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「寫完任一閘立刻問**五**題 —— 「弄壞它會紅嗎(跑一次)」「誰呼叫它(grep CI)」」
  * @gate-contract
  *   保證: 每個 provider 的產生檢視,都派工得到**該 provider 適用的**每一個 hook 群組;沒有派工入口的群組等於整群 hook 從未被呼叫
  *   紅: 從任一 provider 檢視刪掉最後一群的派工命令(或把某群的 --group 序號改掉)→ 本閘必須指名該 event/群組序號與該群的 hook 名單並紅;
@@ -28,9 +25,8 @@
  * 這正是 M37 第 ④ 與第 ⑦ 種形狀:**「這道閘存在」被當成「這道閘有人呼叫」,
  * 「沒有被擋下」被當成「通過了」**。
  *
- * `gate-reachability-invariant.mjs` 管的是「這支腳本有沒有被執行面呼叫」,
- * `ci-gate-coverage.mjs` 管的是「這個 npm script 有沒有接進 CI」。
- * 兩支都看不到這裡:hook 明明被 registrations.json 呼叫,斷掉的是**產生檢視那一層**。
+ * `gate-reachability-invariant.mjs` 管的是「這支腳本、這個 npm script 有沒有被執行面呼叫」,
+ * 看不到這裡:hook 明明被 registrations.json 呼叫,斷掉的是**產生檢視那一層**。
  *
  * ── 為什麼不做成 runtime 自檢 ──
  *
@@ -369,7 +365,7 @@ if (process.argv.includes('--selftest')) {
   const isEligible = (providerId, descriptor) => {
     try {
       return resolveProviderHookEligibility({
-        registry, providerId, descriptor, hasUsableVersionedTranscript, allowDeferredSelection: true,
+        registry, providerId, descriptor, hasUsableVersionedTranscript,
       }).eligible === true
     } catch { return true }  // 判不出來就當適用(fail closed 到「要求派工」這一邊)
   }

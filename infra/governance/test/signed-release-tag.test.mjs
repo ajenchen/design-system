@@ -1,3 +1,7 @@
+// signed-release-tag.mjs 的測試。被測的那支由人手動用(什麼情況下用、平常的路是哪一支:見 ../lib/signed-release-tag.mjs 檔頭),
+// 沒有別的程式會跑到它,壞了只有這裡看得到。全部用假的 GitHub 回應,不連網。
+// 平常的路由別支核對標籤(同一段檔頭有列),它們判得對不對不在這裡測。
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -58,7 +62,7 @@ for (const [label, referenceValue, tagObjectValue, pattern] of [
   ['wrong tag name', reference, { ...tagObject, tag: 'v9.9.9' }, /tag name mismatch/],
   ['nested tag target', reference, { ...tagObject, object: { type: 'tag', sha: commit } }, /directly target a commit/],
   // 預設 requireSignature=true 維持 fail-closed(高保證 finalizer 消費);
-  // ordinary 入口(release-remote-tag)顯式 requireSignature:false。
+  // ordinary 入口顯式 requireSignature:false。
   ['unsigned tag (default strict)', reference, { ...tagObject, verification: { verified: false, reason: 'unsigned', signature: null, payload: null, verified_at: null } }, /not acceptable for release.*unsigned/],
   ['bad signature', reference, { ...tagObject, verification: { ...tagObject.verification, verified: false, reason: 'invalid' } }, /not acceptable for release.*invalid/],
   ['unknown key', reference, { ...tagObject, verification: { ...tagObject.verification, verified: false, reason: 'unknown_key' } }, /not acceptable for release.*unknown_key/],

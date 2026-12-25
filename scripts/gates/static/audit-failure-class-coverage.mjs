@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)」 sha:e8109ba3f448
+// @implements packages/design-system/ds-canonical/references/failure-class-registry.json#_meta.invariant 「status 三態:protected(已有 MECHANICAL_CONSUMER / DS_API_FIXED 防線)/ remediating(必帶 plan 指標)/ judgment(regex 不可判,必帶 auditDim 兜底)」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「是 user 要的產出,不是防線」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**觸發必須是機械條件**」
 /**
  * audit-failure-class-coverage.mjs — 「每類病根必有防線」常設閘(deep-audit dim 91)
  *
@@ -13,8 +15,9 @@
  *   3. judgment 必帶 auditDim(regex 不可判 → audit dim 兜底,不可裸放)
  *   4. 類別 ↔ 防線由欄位相連(2026-12-07 G8,取代「protected 必帶 note > 10 字」):每道防線在 defenses[].catches 宣告它抓哪幾類,
  *      每一類的防線由這個欄位反算(note 只是說明,機器不讀)。protected 至少一道有紅燈證明的防線(配對 meta-test / --selftest / hook 測試),
- *      judgment 至少一道防線;catches 指到不存在的類 = 違規。算法唯一住處 = scripts/lib/failure-class-coverage.mjs。
- *      刪一道防線讓某個 protected 類變成 0 道會紅的防線 → 違規並指名那一類。
+ *      judgment 的判斷那一半要有觸發是機械條件的判斷者(ai-mechanical / human),沒有就在 classes[].gaps 照實登記;catches 指到不存在的類、
+ *      on-demand / service 的列(user 主動叫的服務,不是防線)寫 catches、gaps 形狀不對 = 違規(0.1.0-beta.168 BL-714 (b))。
+ *      算法唯一住處 = scripts/lib/failure-class-coverage.mjs。刪一道防線讓某個 protected 類變成 0 道會紅的防線 → 違規並指名那一類。
  *   5. registry 本身必存在且 ≥ 1 class(防「刪 registry 繞閘」)
  *
  * 用法:
@@ -25,10 +28,12 @@
  * @gate-contract
  *   保證: canonical registry packages/design-system/ds-canonical/references/failure-class-registry.json 存在、是單一 regular file、
  *         JSON 可解析、至少一類;每一類有不重複的 id / name,status ∈ {protected, remediating, judgment},
- *         remediating 帶具體 plan、judgment 帶 auditDim 且至少一道防線的 catches 列它、protected 至少一道有紅燈證明的防線的 catches 列它
+ *         remediating 帶具體 plan、judgment 帶 auditDim 且至少一道機械觸發的判斷者(ai-mechanical / human)的 catches 列它或照實登記 gaps、
+ *         protected 至少一道有紅燈證明的防線的 catches 列它;on-demand / service 的列沒有 catches;每筆 gaps 有 id 與 what、id 不重複
  *   紅: --check 下任一條不成立 → 逐類列出「❌ 違規」並 exit 1;registry 不存在、是 symlink / hard link、或解析不了 → 不論有沒有 --check 都 exit 1;
  *       配對測試在隔離夾具裡把 status 改成 bogus、把 registry 換成指到外面的 symlink、刪掉某個 protected 類唯一一道會紅的防線、
- *       把那道防線的紅燈證明檔拿掉、catches 寫一個不存在的類、judgment 類沒有任何防線列它,本閘都必須紅並指名
+ *       把那道防線的紅燈證明檔拿掉、catches 寫一個不存在的類、judgment 類既沒有判斷者也沒有 gaps(含只剩確定性檢查列它)、
+ *       on-demand 服務寫回 catches、gaps 缺欄或 id 重複,本閘都必須紅並指名
  *   綠: 現行 registry 全部合格時 exit 0 並印出各 status 的類數;只讀這一個檔,不讀時間,重複跑結果相同
  */
 
@@ -121,10 +126,10 @@ errors.push(...coverage.errors)
 console.log('=== Failure-class coverage(dim 91)===')
 console.log(`classes: ${classes.length} — protected ${counts.protected} / remediating ${counts.remediating} / judgment ${counts.judgment}`)
 const t = coverage.totals
-console.log(`品質 = 失效類別 × 儀器 × 紅燈證明:protected ${t.protected} 類裡 ${t.protectedProven} 類有會紅的防線;judgment ${t.judgment} 類(AI 稽核兜底,另有機械半邊 ${t.judgmentProven} 類);宣告 catches 的防線 ${t.defensesDeclaringCatches} 道、有紅燈證明 ${t.provenDefenses} 道`)
+console.log(`品質 = 失效類別 × 儀器 × 紅燈證明:protected ${t.protected} 類裡 ${t.protectedProven} 類有會紅的防線;judgment ${t.judgment} 類裡 ${t.judgmentJudged} 類有機械觸發的判斷者(另有會紅的機械半邊 ${t.judgmentProven} 類);宣告 catches 的防線 ${t.defensesDeclaringCatches} 道、有紅燈證明 ${t.provenDefenses} 道;照實登記的缺口 ${t.gaps} 個(${t.classesWithGaps} 類,防線健康逐項點名)`)
 if (process.argv.includes('--table')) {
   for (const row of coverage.rows) {
-    console.log(`  ${row.id}(${row.status}):防線 ${row.defenses.length} 道 ${row.defenses.join('、') || '—'};紅燈證明 ${row.proven.length} 道 ${row.proven.map((proof) => `${proof.id}[${proof.via}: ${proof.evidence}]`).join('、') || '—'}`)
+    console.log(`  ${row.id}(${row.status}):防線 ${row.defenses.length} 道 ${row.defenses.join('、') || '—'};紅燈證明 ${row.proven.length} 道 ${row.proven.map((proof) => `${proof.id}[${proof.via}: ${proof.evidence}]`).join('、') || '—'}${row.status === 'judgment' ? `;判斷者 ${row.judges.join('、') || '—'}` : ''}${row.gaps.length ? `;缺口 ${row.gaps.map((gap) => gap.id).join('、')}` : ''}`)
   }
 }
 if (warns.length) warns.forEach((w) => console.log(`  ⚠️  ${w}`))
@@ -133,6 +138,6 @@ if (errors.length) {
   errors.forEach((e) => console.error(`  - ${e}`))
   if (CHECK) process.exit(1)
 } else {
-  console.log('✅ 每類病根都有防線(protected 有紅燈證明)/ 具體 plan / audit-dim 兜底')
+  console.log('✅ protected 都有紅燈證明的防線 / remediating 有具體 plan / judgment 有機械觸發的判斷者或照實登記缺口(缺口由防線健康逐項點名)')
 }
 process.exit(0)

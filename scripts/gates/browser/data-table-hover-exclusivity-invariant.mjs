@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「不變式有兩半:**(a) 亮著的那一列是指標底下那一列**(下一段)、**(b) 同一時間最多一列亮**」 sha:be199dfb6b3d
- * @implements-reviewed 2026-12-13: 六之三這版(BL-011 第 1 步)只把「元素快取」那一條的 v8 寫法改成 v9(新字「`table.store.state`(v8 `table.getState()`)」);門檻、量法與零空白目的地都沒變,本檔判定不用改
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「不變式有兩半:**(a) 亮著的那一列是指標底下那一列**(下一段)、**(b) 同一時間最多一列亮**」
  * DataTable：同一時間最多一列 hover(2026-09-16,user：「捲動之後很容易會出現一個畫面同時有兩筆 row 呈現 hover 的狀態」)。
  *
  * SSOT：`components/DataTable/data-table-scroll-performance.spec.md`「同一時間最多一列 hover」段的不變式(2026-09-27 自 data-table.spec.md 拆出)——
@@ -36,7 +35,7 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
+import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -82,6 +81,7 @@ const CASES = [
 ]
 try {
   browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
+  await installPendingTimerLedger(page, { currentDocument: true })
   const cdp = await page.context().newCDPSession(page)
   const rec = (ok, msg) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++ }
   let sampled = 0
@@ -91,7 +91,7 @@ try {
       navigationTimeoutMs: 90000, timeoutMs: 60000,
     })
     const point = await page.evaluate(() => {
-      const cc = document.querySelector('[data-datatable-panel="center"]') || document.querySelector('[data-datatable-hscroll]')
+      const cc = document.querySelector('[data-datatable-hscroll]') // 2026-12-13 BL-011 第 2 步:中間面板是整段虛擬高,取捲動盒的可視框中心
       const b = cc.getBoundingClientRect()
       return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }
     })
@@ -101,14 +101,14 @@ try {
     })
     const scrollTop = () => page.evaluate(() => document.querySelector('[data-datatable-hscroll]')?.scrollTop ?? null)
     // 每一組都先往下捲一段(yDistance 負值 = 往下),讓往回捲(y>0)的案例有空間 —— 從頂端往上捲一格都不會動
-    await gesture({ x: point.x, y: point.y, yDistance: -1500, speed: 8000 }); await page.waitForTimeout(700) // 等預捲的慣性停下、虛擬列重畫
+    await gesture({ x: point.x, y: point.y, yDistance: -1500, speed: 8000 }); await untilSettled(page) // 等預捲的慣性停下、虛擬列重畫
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
-    await page.waitForTimeout(400) // 等指標移入後的 hover 標記寫上
+    await untilSettled(page) // 等指標移入後的 hover 標記寫上
     const primed = await page.evaluate(() => document.querySelectorAll('[role="row"][data-hovered]').length > 0)
     if (!sampled) rec(primed, '前提：指標停在列上時該列已亮(否則這支閘空轉)')
     const topBefore = await scrollTop()
     await gesture({ x: point.x, y: point.y, yDistance: c.y, speed: c.speed })
-    await page.waitForTimeout(1600) // 不變式本身的定義:手勢停下 1.6 秒後讀(遲到的 mouseover / 補正都在這段內發生)
+    await page.waitForTimeout(1600) // 不變式本身的定義:手勢停下 1.6 秒後讀(遲到的 mouseover / 補正都在這段內發生) —— 固定等待:被驗的性質本身有時間窗(手勢停下 1.6 秒後讀)
     const topAfter = await scrollTop()
     // 手勢要真的把表格往預期方向捲動(y<0 往下 → scrollTop 變大;y>0 往上 → 變小),否則這一組量的是靜止的表格
     if (topBefore === null || topAfter === null || Math.sign(topAfter - topBefore) !== -Math.sign(c.y)) {
@@ -123,7 +123,7 @@ try {
         const rows = [...document.querySelectorAll('[role="row"][data-row-index]')].filter((r) => r.getBoundingClientRect().height > 0 && !r.hasAttribute('data-hovered'))
         if (rows[0]) rows[0].dataset.hovered = ''
       })
-      await page.waitForTimeout(60) // 等硬加的標記重算樣式
+      await untilSettled(page) // 等硬加的標記重算樣式
     }
     const st = await page.evaluate(LIT, [point.x, point.y])
     sampled++

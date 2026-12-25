@@ -35,11 +35,9 @@ benchmark:
 
 ## 定位
 
-Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（成功 / 失敗 / 警告）。不阻斷使用者操作。
+Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成功 / 失敗 / 警告),不阻斷使用者操作。該用 Toast 還是 Alert、Empty、欄位錯誤文字或 Dialog → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」的判準表。
 
-**實作基礎**：基於 sonner（浮動管理）+ 消費 Notice primitive（layout + icon + theme 策略，與 Alert 共用）。
-
-**Layout Family**：本元件是 `patterns/element-anatomy/item-anatomy.spec.md` 所擁有的 **Family 2（List item layout）** 消費者。結構繼承其「List item layout」章節的 reading-mode 規格；Toast 透過 Notice 繼承 Family 2 結構。
+**實作基礎**:sonner(浮動管理)+ Notice(`../Notice/notice.spec.md`:排版、圖示、關閉鈕,與 Alert 共用);經 Notice 屬於 `patterns/element-anatomy/item-anatomy.spec.md` 的 **Family 2（List item layout）** reading-mode。
 
 ---
 
@@ -47,55 +45,45 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 
 - **操作結果短暫回饋**：儲存成功、訊息已送出、已複製到剪貼簿、刪除失敗
 - **背景非同步動作完成**：檔案上傳完成、資料同步完成、通知已寄出
-- **需要「復原」按鈕的操作**：刪除後 10 秒內可 Undo（sonner action 模式；含 `action` 的 toast 預設 `duration` = 10000ms，見「API」段）
+- **需要「復原」按鈕的操作**：刪除後 10 秒內可 Undo（有 `action` 的 Toast 預設 10 秒，見「API」`duration`）
 - **非關鍵資訊**：訊息即使使用者沒看到也不影響流程
-- **需要處理的通知(核准 / 回覆)的入口**:Toast 只當入口 —— 標題寫誰請你做什麼,唯一的 `action` 用「查看」帶到處理的地方(核准頁、對話串);待處理的項目本身由產品放在常駐位置(通知清單 + 鈴鐺數字,`../Badge/badge.spec.md`「具體場景對照（從 low 起跳順序）」表「通知中心 bell icon 的數字」那一列)。不在 Toast 上直接放「核准」「回覆」,也不把 `duration` 拉長讓它留著等人處理(理由見「禁止事項」下的「為什麼 Toast 不能是唯一的路」)。由來:user 2026-11-26 第六輪決策卡 C17 選「A:用現有 Toast 當入口,待處理項目放常駐位置(不改元件)」(選項文字由 AI 撰寫,user 沒有另附意見)。
+- **需要處理的通知(核准 / 回覆)的入口**:Toast 只當入口 —— 標題寫誰請你做什麼,唯一的 `action` 用「查看」帶到處理的地方(核准頁、對話串);待處理的項目本身由產品放在常駐位置(通知清單 + 鈴鐺數字,`../Badge/badge.spec.md`「具體場景對照（從 low 起跳順序）」表「通知中心 bell icon 的數字」那一列)。不在 Toast 上直接放「核准」「回覆」,也不把 `duration` 拉長讓它留著等人處理。由來:user 2026-11-26 第六輪決策卡 C17 選「A:用現有 Toast 當入口,待處理項目放常駐位置(不改元件)」(選項文字由 AI 撰寫,user 沒有另附意見)。
 
 ## 何時不用
 
+判準表在 `../Alert/alert.spec.md`「與 Toast / Notice 的分界」(匯入失敗、權限不足這種兩邊都可能的失敗,分法也在那裡)。最容易誤用 Toast 的兩種:
+
 | 場景 | 改用 | 原因 |
 |------|------|------|
-| 關鍵錯誤或警告（使用者必須看到）| `Alert` + `Dialog` | Toast 不能是使用者看到它的唯一途徑:沒看到就錯過,後面再來 3 則也會把它藏起來(見「禁止事項」下的「為什麼 Toast 不能是唯一的路」);要一直看得到用 Alert,要擋下來確認用 Dialog |
-| 欄位級驗證錯誤 | Field error message | Toast 是頁面級，欄位錯誤靠在欄位下方 |
-| 需要使用者確認的訊息（「是否繼續？」）| `Dialog` | 確認要擋下流程、等使用者回答,Toast 不阻斷;確認也不能只放在一則 Toast 上(見「禁止事項」下的「為什麼 Toast 不能是唯一的路」) |
-| 持久性系統狀態（方案過期、帳戶未驗證）| `Alert` | Toast 短暫，狀態需要 persistent |
+| 使用者一定要看到的錯誤、警告、確認 | 要一直看得到 → `Alert`;要擋下來確認 → `Dialog` | 沒看到就錯過,後面再來 3 則也會把它藏起來(「為什麼 Toast 不能是唯一的路」) |
+| 錯在某一個欄位 | 欄位下方的錯誤文字 | Toast 離出錯的欄位很遠,使用者對應不到是哪一欄 |
 
 ---
 
 ## 與 Alert 的分界
 
-**Alert 是 canonical owner**——完整多維度比較詳見 `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。
-
-簡述：**Toast** = 短暫浮動自動消失（操作回饋）；**Alert** = 持續顯示需 acknowledge（系統狀態）。判斷法「訊息重要到需要 acknowledge 嗎」在 Alert spec。
+判準只寫在 `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。一句話:剛做完、沒看到也不影響 → Toast;在處理之前一直成立、或錯過就會漏掉要處理的事 → Alert。
 
 ---
 
 ## 禁止事項
 
-- ❌ **不用 Toast 做 critical confirmation**:確認要擋下流程、等使用者回答,Toast 不阻斷,也不能是唯一的路(見下方「為什麼 Toast 不能是唯一的路」)——關鍵訊息改用 Alert 或 Dialog
-- ❌ **不用 Toast 取代 error validation**：欄位錯誤訊息要貼近發生位置（FieldError），Toast 定位遠離錯誤欄位,使用者難對應到錯誤來源
-- ❌ **不同時彈 > 3 個 Toast**：同時多則 Toast 視覺雜訊重且無法閱讀，sonner 預設只顯示最近 3 則（`visibleToasts=3`），超出的仍在 DOM 內但以 `data-visible=false` 隱藏堆疊（非 queue 到 DOM 外或延後建立）；應用層若批量觸發 toast,整理成單一 Toast with list 或改用 Alert
-- ❌ **Toast 的按鈕不能是唯一的路**:action 按鈕只放非必要後手(不按也不影響流程、Toast 消失後頁面上或產品的常駐位置找得到同一條路):復原、重試、查看;字要短、一個動詞——強制 CTA（付款、確認刪除）用 Dialog;需要處理的通知(核准 / 回覆)只用「查看」當入口(見「何時用」)
+- ❌ **不用 Toast 做重要確認**:確認要擋下流程、等使用者回答 —— 用 Dialog;一定要看到的訊息用 Alert
+- ❌ **不用 Toast 取代欄位錯誤**：欄位錯誤要貼近發生的那一欄（`<FieldError>`）
+- ❌ **不同時彈 > 3 個 Toast**：第 4 則起會被藏起來（見「sonner 已實作 stack / viewport 內部」段）；批量觸發時合成一則寫總數（「已匯入 12 筆，3 筆失敗」），細節放頁面或 `Alert`;其中幾筆失敗就放一顆「查看」帶到那幾筆、在那裡重試(Toast 上的「重試」只給整件事重做一次的)【AI 推導】
+- ❌ **Toast 的按鈕不能是唯一的路**:`action` 只放不按也不影響流程、Toast 消失後頁面上或產品的常駐位置找得到同一條路的動作:復原、重試、查看(user D10 乙原話「d10我就是要可以查看，為何不能查看？？有不合規？？」);字要短、一個動詞。強制的 CTA（付款、確認刪除）用 Dialog;需要處理的通知只用「查看」當入口(見「何時用」)
 
 ### 為什麼 Toast 不能是唯一的路
 
-**規則**:Toast 上的訊息與按鈕都不能是使用者做到那件事的唯一途徑 —— 錯過這則 Toast,頁面上或產品的常駐位置(通知清單)仍找得到同一條路。上方「何時用」的「需要處理的通知(核准 / 回覆)的入口」、「何時不用」的「關鍵錯誤或警告」與「需要使用者確認的訊息」兩列、「禁止事項」第 1 條與第 4 條都以本段為依據。
+**規則**:Toast 上的訊息與按鈕都不能是使用者做到那件事的唯一途徑 —— 錯過這則 Toast,頁面上或產品的常駐位置(通知清單)仍找得到同一條路。「何時用」的入口做法、「何時不用」的第一列、「禁止事項」第 1 條與第 4 條都以本段為依據。
 
 **理由**:
 
-1. **三家原文都這樣規定**(2026-11-26 查證,一手原文):
-   - Polaris:「Only include an action in toast if the same action is available elsewhere on the page.」(「Toast with action」段,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L108)
-   - Carbon:「Because toast notifications can dismiss automatically, users should be able to access them elsewhere after the toast notification disappears if they need more time to read the notification or who want to refer to it later.」(「Dismissal」段,https://github.com/carbon-design-system/carbon-website/blob/39aa62021577d066eb45a19da08548b8a2f701f0/src/pages/components/notification/usage.mdx#L340-L348);可操作的通知只准一個動作,而且「this action frequently takes users to a flow or page related to the message where they can resolve the notification」,並建議「Consider using a notification center where a user can revisit and act on past notifications.」(「Actionable」段,同檔 https://github.com/carbon-design-system/carbon-website/blob/39aa62021577d066eb45a19da08548b8a2f701f0/src/pages/components/notification/usage.mdx#L350-L360)
-   - Material 第一版指引:「Snackbars automatically time out from the screen. For usability reasons, snackbars should not contain the only way to access a core use case. They should not be persistent or be stacked, as they are above other elements on screen.」;確認類:「If the action described in the snackbar is important enough to block the use of the screen, it should be a dialog.」(https://m1.material.io/components/snackbars-toasts.html)
-2. **疊放上限會把等人處理的那則藏起來**:sonner 只顯示最近 3 則 —— sonner 2.0.7 `const VISIBLE_TOASTS_AMOUNT = 3;`、`const isVisible = index + 1 <= visibleToasts;`,看不到的那幾則樣式是 `[data-sonner-toast][data-visible=false]{opacity:0;pointer-events:none}`,跟清單有沒有展開無關,滑鼠移上去展開也看不到、點不到(https://cdn.jsdelivr.net/npm/sonner@2.0.7/dist/index.mjs)。DS 的 `<Toaster>` 沒傳 `visibleToasts`,`ToasterProps` 也不開放這個參數(`toast.tsx` `ToasterProps`)。所以就算把一則 Toast 開成不消失,後面再來 3 則「已儲存」,它就從畫面上不見了(同一個上限見「禁止事項」第 3 條)。
-3. **一直停著會削弱「不避讓」那個決定的一條理由**:user 定 Toast 不為任何東西避讓〔UD-H31〕。user 自己的理由「而且又不是關不掉toast」(「落點」由來的 user 原話)不受影響 —— 不消失的 Toast 一樣有 × 可以關。受影響的只有本檔「落點」理由 1(AI 撰寫)「Toast 本來就讓得開:可關、會自己消失、滑過暫停」裡的「會自己消失」這一項,以及跟著它的「被蓋住的東西只會被擋一下(4 / 10 秒)」:一則不消失、等人處理的 Toast 不會自己讓開,會一直蓋在代理面板的輸入框這類東西上,直到使用者按 × 關掉。「可關」仍然成立,所以是削弱那條理由,不是推翻「不避讓」這個決定。等人處理的事因此不靠拉長 `duration` 讓 Toast 留著,而是放進產品的常駐位置。
+1. **三家原文都這樣規定**(2026-11-26 查證):Polaris「Only include an action in toast if the same action is available elsewhere on the page.」([Toast with action](https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris.shopify.com/content/components/internal-only/toast.mdx#L108));Carbon「users should be able to access them elsewhere after the toast notification disappears」([Dismissal](https://github.com/carbon-design-system/carbon-website/blob/39aa62021577d066eb45a19da08548b8a2f701f0/src/pages/components/notification/usage.mdx#L340-L348)),可操作的通知只准一個動作、帶使用者去能處理的地方([Actionable](https://github.com/carbon-design-system/carbon-website/blob/39aa62021577d066eb45a19da08548b8a2f701f0/src/pages/components/notification/usage.mdx#L350-L360));Material 第一版指引「snackbars should not contain the only way to access a core use case」、要擋下來的「it should be a dialog」([Snackbars](https://m1.material.io/components/snackbars-toasts.html))。
+2. **疊放上限會把等人處理的那則藏起來**:sonner 只顯示最近 3 則(預設 `visibleToasts` 3,DS 的 `ToasterProps` 不開放改),其餘 `opacity:0; pointer-events:none`,滑鼠移上去展開也看不到、點不到(https://cdn.jsdelivr.net/npm/sonner@2.0.8/dist/index.mjs)。所以就算把一則開成不消失,後面再來 3 則「已儲存」,它就從畫面上不見了。
+3. **不消失的 Toast 會一直蓋著東西**:「落點」不避讓〔UD-H31〕的一條理由是 Toast 會自己消失;等人處理、不消失的那則會一直蓋在代理面板的輸入框這類東西上,直到使用者按 × 關掉。「可關」仍然成立,所以這是削弱那條理由,不是推翻不避讓。
 
-**規則來源(2026-11-26 更正)**:
-
-- 「禁止事項」第 4 條的原句「不把需要 user action 的內容放 Toast」由 21e26c4e(2026-04-18)寫入,原句沒有寫理由,只限定 `action 按鈕僅限「復原 / Undo」這類非必要後手`;設計原則頁「持續時間選擇」禁止 `duration=Infinity` 那條由 01a775ff(2026-04-18)寫入,當時的理由是「Toast 長時間停留會堆積,而且使用者注意力已轉移」。兩者都是 AI 推導(兩個 commit 都有 AI 共同作者註記),沒有 user 原話;現在兩條的依據改為上面三條。
-- 「Toast 會自動消失」這個理由原本寫在:「何時不用」的「關鍵錯誤或警告」與「需要使用者確認的訊息」兩列(d32f806c,2026-04-18)、「禁止事項」第 1 條(21e26c4e)、設計原則頁「使用指引」的兩張「何時不用」卡片(「關鍵錯誤 / 警告」「需要使用者確認的動作」,01a775ff),同樣是 AI 撰寫。它是循環論證:`duration` 型別上收得下 `Infinity`,sonner 遇到 `Infinity` 就不倒數(同上 sonner 2.0.7 `toast.duration === Infinity`),把倒數關掉這個理由就不存在了。2026-11-26 這幾處的理由都改成本段的「不能是唯一的路」。
-- user 相關的原話是 D10 乙「d10我就是要可以查看，為何不能查看？？有不合規？？」(8eb473c7,2026-11-06 寫入),它把「查看」加進允許清單;「禁止事項」第 4 條括號裡的判準(8eb473c7 的原句「不按也不影響流程、Toast 消失後頁面上找得到同一條路」)是 AI 寫的字,現在由理由 1 的三家原文支持,2026-11-26 依 C17 補上「或產品的常駐位置」。
-- Toast 規則裡由 user 決定的:有 `action` 預設 10 秒(「API」`duration`,2026-07-05 D4)、落點不避讓(「落點」〔UD-H31〕),以及 2026-11-26 C17 的「需要處理的通知(核准 / 回覆)的入口」(見「何時用」)。
+這一段的規則裡,由 user 決定的只有:落點不避讓(「落點」〔UD-H31〕)、需要處理的通知只當入口(「何時用」C17)、「查看」可以放在 Toast 上(「禁止事項」第 4 條)。其餘是 AI 推導,依據就是上面三點。
 
 ---
 
@@ -104,15 +92,20 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 - **預設**（success / info / neutral）：`Toaster` 的 stable sibling `role="status"` + `aria-live="polite"` 在 screen reader 空閒時讀出，不中斷使用者。
 - **error / warning 升級**：另一個 stable sibling `role="alert"` + `aria-live="assertive"` 立即播報。severity 完全由 `variant` 路由，沒有 per-instance 降級開關。
 - **DS 自帶完整 announcer**：consumer 只需在 app root 掛一次 `<Toaster />`，不必、也不應另建 live region。`Toaster` 就地渲染三個 DOM siblings：Sonner 視覺 `<section aria-live="polite">`、DS polite region、DS assertive region；後兩者不在 Sonner section 內。
-- **視覺 Toast 不是 live region**：Sonner 2.0.7 在 `dist/index.mjs` 寫死 viewport `<section aria-live="polite" aria-relevant="additions text" aria-atomic="false">`，`Toaster` props 沒有對應 override；每則 visual toast 則是 `tabIndex=0` 的 `<li data-sonner-toast>`，custom JSX 放在其內。DS 因此把 custom visual root 設為 `role="group" aria-live="off"`，將其從 Sonner 父層 polite 變更播報中切出，避免重複播報或 warning / error 被父層降成 polite。`aria-live` 是 inherited ARIA state，明確 `off` 是對父層的局部 override，且不會從 accessibility tree 隱藏內容。
-- **不用 `aria-hidden` 隱藏視覺 Toast**：Sonner `<li>` 仍可由 ⌥T / Alt+T hotkey 聚焦，group 內的標題、描述、action 和 dismiss 仍可被閱讀與操作。含互動子元素的 toast 不可包在 `aria-hidden` 中。
+- **視覺 Toast 不是 live region**:Sonner 2.0.8 把 viewport 寫死 `aria-live="polite"`、沒有參數可改,所以 DS 把每則 Toast 的根設成 `role="group" aria-live="off"` —— 不設就會重複播報,warning / error 也會被父層降成 polite。`off` 只關播報,內容仍在無障礙樹裡。
+- **不用 `aria-hidden` 隱藏視覺 Toast**:Toast 仍可由 ⌥T / Alt+T 聚焦,標題、描述、`action` 與 × 都要能被閱讀與操作。
 - **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。
-- **連續相同訊息仍會播報**：`toast()` 每次呼叫都產生單調遞增 sequence，announcer 會 replace live region 的 text node；即使文案完全相同也有可觀察的 child-list mutation，不會因 React 相同 string 而被略過。
-- **SSR-safe**：module scope 只保留 listener / sequence，render 期間不讀 `window` / `document`；DOM text-node 更新只在 client `useEffect` 訂閱後執行。`Toaster` 尚未 mount 前呼叫 `toast()` 不會製造 server-side DOM side effect，app-level 合約仍是先在 root 安裝單一 `Toaster`。
-- **action 與關閉鈕之間的分隔線**（2026-08-06 補；原本未定義）：由 Notice 基座自動放，與 Alert 完全一致——兩者共用同一個 suffix 容器與同一顆 X（`notice.tsx`）。語意 SSOT → `patterns/action-bar/action-bar.spec.md` 第五節理由 3（誤觸保護）：有 `action` 時加，只有 X 時不加。**不因 action 的 variant（tertiary 有框 / text 無框）而改變**——結構相同就該行為相同
-- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,DS 預設「通知」(sonner 在後面接跳進清單的快捷鍵,讀成「通知 alt+T」);DS 預設文案 = 中文(`../../lib/i18n/README.md`「Fallback chain」3),consumer 要別的語言就傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(0.1.0-beta.158 起;prop 勝過 I18nProvider)。(本條與上條的修前狀態 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)
-- **關閉按鈕**：畫面上可見的 X 關閉鈕由 Notice 渲染（`<Button dismiss aria-label="關閉通知">`，見 `../Notice/notice.tsx`），已自帶 `aria-label`，不是 sonner 內建 close 鈕（本 DS 用 `sonner.custom` + `unstyled`，未開 `closeButton`）。若 consumer 自訂 `action`，務必為自訂互動元素提供 `aria-label`。
-- **自動關閉計時器與鍵盤暫停路徑**（2026-07-05 D4）：sonner 計時器只在滑鼠 hover / pointer 按住 / 分頁切離時暫停——**Tab 鍵盤焦點進入 toast 不暫停倒數**（sonner 2.x 行為，`expanded / interacting` 只由 mouse / pointer 事件設定）。鍵盤替代路徑是 sonner 內建 hotkey **⌥T（Option+T / Alt+T）**：焦點跳入 toast 區域並展開 stack（`expanded=true`）→ 倒數暫停，焦點離開後恢復。為給鍵盤使用者足夠反應時間，含 `action` 的 toast 預設 `duration` 加長為 10000ms（見「API」段；WCAG 2.2.1 Timing Adjustable）。
+- **連續相同訊息仍會播報**:每次 `toast()` 都換掉朗讀區的文字節點,文案完全相同也讀得到。
+- **SSR-safe**:render 期間不讀 `window` / `document`,朗讀區只在 client `useEffect` 訂閱後更新;`Toaster` 還沒掛上前呼叫 `toast()` 不會動到頁面,但仍要先在 root 掛一個。
+- **焦點交接:離開 Toast 時,焦點去使用者要去的地方**(同 `../../lib/overlay-focus-return.ts`「焦點已經被別的東西接走就不搶」):sonner 的清單在焦點離開時一律搬回進清單之前的元素、沒有參數可關,所以 DS 在別人要拿焦點之前先請它還回去(`../../lib/toast-focus.ts` `handBackToastFocus`):
+  - 按 `action` 或 ×:先把焦點還給進 Toast 之前的元素,再執行動作。動作開對話框 → 焦點留在對話框裡、關閉後回到觸發 Toast 的地方;動作把焦點交給某一欄 → 停在那一欄;收掉其中一則而還有別則 → 焦點在頁面上,不掉到 `body`。
+  - 點過 Toast 再點頁面別處 → 第一下就到位;焦點在 Toast 裡時用快捷鍵開對話框 → 同上一點。
+  - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-action / -leave / -shortcut
+- **modal 開著時鍵盤也到得了 Toast**:modal(Dialog、Sheet、FileViewer)開著時按 ⌥T / Alt+T,焦點進 Toast、`Tab` 走到 `action` 與 ×,離開後回對話框裡原本那一格。這時按 `Esc` 只離開 Toast(同一下 sonner 收合展開的清單),對話框留著,再按一下才關;不擋背景的對話框(並存、`modal={false}`)也一樣(user 2026-12-22,答「焦點在通知裡時按 Esc 先關哪一個」,建議 = 先離開通知:「要我決定的兩題照你建議」)—— `Esc` 一次只關最內層(`ds-canonical/references/keyboard-model-canonical.md`)。指標點 Toast 不變:焦點留在對話框。世界級同 React Aria 的 Toast 區「allows focus even outside a containing focus scope」([useToastRegion.ts#L208-L214](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/toast/useToastRegion.ts#L208-L214))。實作 `../../lib/toast-focus.ts` `letKeyboardReachToastOverModal`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-modal-key / F-toast-modal-esc
+- **`action` 與 × 之間的分隔線**由 Notice 自動放,只有 × 時不放(規則 `patterns/action-bar/action-bar.spec.md` 第五節理由 3)。
+- **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,預設「通知」(sonner 在後面接快捷鍵,讀成「通知 alt+T」);換語言傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(prop 優先)。
+- **關閉按鈕**:畫面上可見的 X 關閉鈕由 Notice 渲染、自帶名稱「關閉通知」,不是 sonner 內建的 close 鈕(DS 用 `sonner.custom` + `unstyled`)。
+- **自動關閉計時器與鍵盤暫停**:sonner 只在滑鼠滑過 / 按住 / 分頁切走時暫停倒數,**鍵盤焦點進到 Toast 不會暫停**;鍵盤改用 sonner 內建的 **⌥T（Option+T / Alt+T）**跳進 Toast 並展開,倒數暫停,離開後恢復。有 `action` 時預設 10 秒,就是讓鍵盤使用者來得及按(WCAG 2.2.1 Timing Adjustable)。
 
 ---
 
@@ -126,7 +119,7 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 
 ### 為什麼分三層
 
-陰影 token（`--elevation-200`）在 dark mode = 25% black（`--black-a25`），light mode = 4% black（`--black-a04`）。如果陰影跟 `data-theme="dark"` 在同一層，light 頁面上的 dark toast 會有過重的 dark 陰影。分開讓陰影永遠用頁面 theme 的輕陰影。
+同一顆陰影 token 在深色主題濃很多(`--elevation-200` 淺色 4%、深色 25%,`../../tokens/elevation/elevation.spec.md`「層級」)。陰影跟 `data-theme="dark"` 放在同一層,淺色頁面上的深底 Toast 陰影就會過重;分開後陰影永遠用頁面主題那一組。
 
 ## Variant × Theme 策略
 
@@ -140,6 +133,10 @@ Toast 是**短暫的浮動通知，自動消失**。用於操作結果回饋（�
 
 neutral/success 的 bg + data-theme 在同一層，因為 `bg-surface-raised` 需要跟 data-theme 一起翻轉。
 
+### 為什麼 neutral / success 反色(Tooltip 卻兩種主題都固定深色)
+
+Toast 由系統從視窗角落冒出(預設右下,見「落點」),不在使用者正在看的地方,位置解決不了「注意到」,只能靠顏色 → 跟頁面反差最大 = 反色:淺色頁是內層深色主題的 `--surface-raised`(≈ #1F1F1F,對白 16.5:1),深色頁換成淺色主題的白底(對深色 canvas #0A0A0A 19.8:1)。Tooltip 是使用者自己滑過或聚焦叫出來、就在眼前,所以兩種主題都固定深色。分工與世界級對照只寫在 `../Tooltip/tooltip.spec.md`「底色:兩種主題都固定深色」(AI 建議、user 採納,原話「照你建議」,2026-12-15;BL-577)。info / warning / error 三個有色變體不在這條分工裡,照上表。
+
 ## API
 
 ```tsx
@@ -151,11 +148,11 @@ toast({
 })
 ```
 
-- `variant`（選填）：預設 `neutral`（無圖示）；`success` 加綠勾，`info` / `warning` / `error` 換底色和圖示，各自什麼時候用見檔頭 `variants`。「做完了」的回饋（儲存、送出、建立）要不要加綠勾由消費者決定 —— user 2026-11-26 提案原話「我覺得目前可以由消費者決定？預設無圖示，若要加可由消費者自行加？如何？」，同日畫面確認第一批選『A:規格寫明「預設無圖示，要綠勾由消費者自己加」，範例不動』。DS 範例裡儲存類用 `success` 的，就是「自己選擇加綠勾」的示範。
+- `variant`（選填）：預設 `neutral`（無圖示）；`success` 加綠勾，`info` / `warning` / `error` 換底色和圖示，各自什麼時候用見檔頭 `variants`。一次做好幾筆、有成功也有幾筆略過或沒做成（「已匯入 117 筆，略過 3 筆」）用 `warning`:其餘照常，那幾筆補齊後可以再送；整批失敗才用 `error`【AI 推導:照檔頭 `variants`，跟設計原則「使用指引」、展示「點擊觸發通知」同一個說法】。「做完了」的回饋（儲存、送出、建立）要不要加綠勾由消費者決定 —— user 2026-11-26 提案原話「我覺得目前可以由消費者決定？預設無圖示，若要加可由消費者自行加？如何？」，同日畫面確認第一批選『A:規格寫明「預設無圖示，要綠勾由消費者自己加」，範例不動』。DS 範例裡儲存類用 `success` 的，就是「自己選擇加綠勾」的示範。
 - `title`（必填）：主要訊息
 - `description`（選填）：補充說明，自然換行
 - `action`（選填）：tertiary xs 按鈕
-- `duration`（選填）：自動關閉時間；預設依 `action` 而定——有 `action` → **10000ms**（鍵盤焦點不暫停 sonner 倒數，10 秒給鍵盤使用者足夠時間按到「復原 / 重試」，見「A11y 預設」段；2026-07-05 deep-audit D4 拍板題記為定案、查無 user 原話 —— 2026-12-06 knowledge-prune 改標 AI 推導，對齊 Polaris toast with action ≥10s(https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19、#L72-L76)/ Carbon actionable notification 預設 persistent(`ActionableNotification` 沒有 timeout,https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Notification/Notification.tsx#L929)），無 `action` → **4000ms**
+- `duration`（選填）：自動關閉時間；預設依 `action` 而定——有 `action` → **10000ms**(鍵盤焦點不暫停倒數,10 秒讓鍵盤使用者按得到「復原 / 重試」,見「A11y 預設」;AI 推導,對齊 Polaris 有動作的 toast ≥ 10 秒(https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)、Carbon 有動作的通知預設不自動關(https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/react/src/components/Notification/Notification.tsx#L929)),無 `action` → **4000ms**。不為了等人處理而拉長(見「何時用」)。
 
 ## 落點(以整個視窗為準,不避讓)
 
@@ -179,39 +176,36 @@ AI 查證後建議甲(「Toast 一律以整個視窗為準,不做任何避讓」
 
 1. **Toast 本來就讓得開**:可關、會自己消失、滑過暫停(上面三點)。被蓋住的東西只會被擋一下(4 / 10 秒),使用者也隨時能按 × 移開它。
 2. **要避讓的東西列不完**:畫面上可能被蓋住的重要元素沒有上限(user 在上面那段問:難道每個情況都要定義)。只讓開其中幾個,其餘照樣被蓋,還多出一套要跟著每個元件維護的幾何。
-3. **世界級的做法就是不避讓**(2026-10-13 查證):
-   - VS Code:Toast 以整個工作台為準(`.monaco-workbench > .notifications-toasts { position: absolute; right: 3px; bottom: 25px }`,https://github.com/microsoft/vscode/blob/7e092ca6c3cdaccb5e6bcabd0def62a8a84b6b37/src/vs/workbench/browser/parts/notifications/media/notificationsToasts.css#L6-L10),計算空間只扣狀態列與標題列(`notificationsToasts.ts#L645`、`#L649`),不扣側欄 —— Chat 在右側欄時,Toast 疊在 Chat 上。
-   - Atlassian Flag:「Flags appear at the bottom left of the screen and overlay any content.」(https://atlassian.design/components/flag/usage)
-   - Carbon:「Toast notifications cover content on the screen so they should always be easily dismissed.」(https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx,Dismissal 段)
-   - Ant Design notification:`bottom` 是「Distance from the bottom of the viewport」、`top` 是「Distance from the top of the viewport」,預設都是 24(https://github.com/ant-design/ant-design/blob/5a102fe28abc8624eb27c5e1365cdbb0a4dead73/components/notification/index.en-US.md)
-   - Fluent 2:「Toasts should always appear in a consistent location within your app, where they are least likely to block the main content.」(https://fluent2.microsoft.design/components/web/react/core/toast/usage)
-   - Sonner(本 DS 用的套件):`[data-sonner-toaster] { position: fixed }`,邊距固定(https://github.com/emilkowalski/sonner/blob/8e4662b39255120b62138312058f5d77c0139a5e/src/styles.css#L27-L28)。
-   - 實測(一手原始碼):會讓位的只有三家,讓的都是畫面框架的一部分,用的是固定的高度或距離:Material(Android / Compose)把 Snackbar 墊到 FAB / 底部導覽上方(`setAnchorView`,https://github.com/material-components/material-components-android/blob/60ff09436d5d477a4b9d02940f31eb01e1250620/docs/components/Snackbar.md);Polaris 墊到自家底部全域橫條上方(`.ToastManager { position: fixed; … bottom: var(--pc-frame-global-ribbon-height) }`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/ToastManager/ToastManager.module.css#L15-L26);Atlassian 預設仍為舊版左側導覽列固定留 80px,原始碼自己寫「The 80px left offset was a legacy artefact from the old left-rail nav sidebar.」,正以功能旗標改成與下緣相同的 48px(https://cdn.jsdelivr.net/npm/@atlaskit/flag@19.0.1/dist/es2019/flag-group.js)。查到的系統裡,沒有一家讓 Toast 跟著可開關、可拖寬的側邊面板或聊天窗挪動。user 的選擇見上方「規則」那一句(入口鈕也包含在內)。
+3. **世界級的做法就是不避讓**(2026-10-13 查證):VS Code 的 Toast 以整個工作台為準,Chat 在右側欄時疊在 Chat 上(https://github.com/microsoft/vscode/blob/7e092ca6c3cdaccb5e6bcabd0def62a8a84b6b37/src/vs/workbench/browser/parts/notifications/media/notificationsToasts.css#L6-L10);Carbon「Toast notifications cover content on the screen so they should always be easily dismissed.」(https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/components/notification/usage.mdx);Fluent 2「Toasts should always appear in a consistent location within your app」(https://fluent2.microsoft.design/components/web/react/core/toast/usage)。會讓位的只有三家,讓的都是固定高度或距離的畫面框架;查到的系統裡,沒有一家讓 Toast 跟著可開關、可拖寬的側邊面板或聊天窗挪動。
 
 **不採用**:讓 Toast 跟著代理面板或入口鈕挪位(2026-10-13 曾合入、同日撤回 —— 依據出自已作廢的代理面板草案,不是現行規格,元件建好後 user 也從未確認過)。要讓 Toast 為任何東西讓位,先改本節並經 user 決定。
 
 **Storybook docs 頁**:每則 story 的外框有 transform,`position: fixed` 的包含塊變成那個外框,Toast 落在外框的角落。這是 Storybook 展示框造成的,不是 DS 行為;一般 app 的包含塊就是視窗。
 
-閘:`scripts/gates/browser/toast-viewport-placement-invariant.mjs`(真建置:沒有代理 / 代理並排 / 代理浮層 / 入口鈕在家 / 貼邊 / 頁面捲動 / docs 頁,Toast 離包含塊右、下兩邊都 = sonner 預設邊距;靜態:DS 原始碼沒有任何地方傳 Toast 落點參數、改寫 sonner 落點或量元件位置來推 Toast;`--selftest` 注入「跟著面板與入口鈕挪位」的舊做法,必紅)。
+閘:`scripts/gates/browser/toast-viewport-placement-invariant.mjs`(真建置:代理並排 / 浮層、入口鈕在家 / 貼邊、頁面捲動、docs 頁,Toast 離包含塊右、下兩邊都 = sonner 預設邊距;靜態:DS 原始碼沒有任何地方傳 Toast 落點參數或量元件位置來推 Toast)。
 
 ## 層級
 
-Toast 在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、DropdownMenu、HoverCard,`z-50`)與 AI agent 浮層之上,在 Tooltip 之下;頁面層的拖曳影像(拖曳元件不在任何疊放脈絡裡時;dnd-kit 的影像就地渲染、不是 portal,放進 modal / 浮層裡就被那一層封頂、在 Toast 之下)也在它上面:`<Toaster>` 以 `!z-[60]` 蓋掉 sonner 內建的 `999999999`(sonner 的樣式不在 cascade layer 裡,要 important 才蓋得過)。層級表、逐對裁示(含「所有提示都蓋在 Toast 上面」= AI 建議、user 2026-10-13 採納,原話「確保符合世界級的設計且符合我們一致的設計語言與規範就照你建議做並自行驗證到完美無瑕」)與世界級對照 → `../../tokens/elevation/elevation.spec.md`「疊放順序」。
+Toast 在層級表第 8 列(`!z-[60]`):在所有 modal 與浮層(Dialog、Sheet、FileViewer、Popover、DropdownMenu、HoverCard,`z-50`)與 AI agent 浮層之上,在 Tooltip 與拖曳影像之下。層級表、逐對裁示與世界級對照 → `../../tokens/elevation/elevation.spec.md`「疊放順序」。
 
-層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照上方「落點」疊在入口鈕上(不避讓);入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/gates/browser/layer-order-invariant.mjs`(A 入口鈕的提示、B Dialog 裡的提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
+層級只管「誰畫在上面」,不動落點:入口鈕在家時 Toast 照「落點」疊在入口鈕上;入口鈕的提示「問我或推走我」(鍵盤聚焦入口鈕,或指標指到入口鈕露在 Toast 外的那一小塊時打開)與 Toast 重疊時,提示在上、整塊看得到。閘:`scripts/gates/browser/layer-order-invariant.mjs`(A、B 提示蓋在 Toast 上;C Toast 蓋在一般 Dialog 與 AI agent 浮層上)。
+
+**畫在上面就操作得到**(2026-12-16 修正,BL-481):modal(Dialog、Sheet、FileViewer)開著時 Toast 照常可點(action、右上 ×)、指標滑過暫停倒數,點它不算點外面、不關 modal;遮罩底下的照舊點不到。出處與 `portalContainer` 舞台的例外 → `../../tokens/elevation/elevation.spec.md`「疊放順序」的「畫在遮罩上面的就能操作」。閘:`scripts/gates/browser/layer-order-invariant.mjs` C3。鍵盤那一半(⌥T 進得了 Toast)→ 上方「A11y 預設」。
+
+**沒有遮罩的那幾種也一樣**:並存的 Dialog / FileViewer(`persistentElements`)與 `modal={false}` 的 Dialog / Sheet 開著時,點 Toast、焦點進到 Toast 都不算點外面、不關它們。點外面就收起的輕量浮層(Popover、選單、下拉)不在這條裡,點 Toast 照舊收起。實作 `../../lib/toast-focus.ts` `withToastInteraction`;閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-outside。
 
 ## 寬度（元件級常數）
 
-Toast 使用單一元件級寬度，以維持穩定的訊息行長與頁面遮蔽上限；canonical 數值與 utility 由 `toast.tsx` 擁有，調整時連同對應 story baseline 驗證。
+Toast 固定 **360px**(視窗 600px 以下改整列滿寬),值住 `toast.tsx`,不隨 variant、密度改變 —— 行長與遮住頁面的範圍固定。不跟 Material Snackbar 的 344–672px 彈性寬(https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-snackbar/_snackbar-theme.scss#L60-L61)。
 
-對照世界級：Material Snackbar 最小 344px、最大 672px(https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-snackbar/_snackbar-theme.scss#L60-L61)、Sonner default toast 固定寬度——**單一元件的 canonical 寬度屬於該元件自己的 design spec，不抽為跨元件 token**。Token 系統只管共享值（如 `--field-height-*`、`--layout-space-*`）；單一元件獨有的結構常數留在 component code + 本 spec。
+這個寬度是 Toast 自己的值,不開成 token(拿掉 Toast 它就沒有意義;判準 → `../../tokens/token-system.spec.md`「判斷流程(新增或檢查一個值時,照順序問三題)」)。
 
 ## Inspector 形態特例 / 為何無 SizeMatrix
 
 - **Inspector(函式觸發形態)**:Toast 透過 `toast()` **函式觸發**,不是 JSX 元件——anatomy `Inspector` story 以 Controls 編 ToastOptions + 觸發按鈕即時跳出對應通知,取代典型 JSX prop 面板;ToastOptions schema 另完整列於 `Overview` 表格。
-- **無 SizeMatrix**:Toast 固定寬度 **360px**(見本 spec「寬度(元件級常數)」段),單一 canonical width 跨 variant 不變——參考 Sonner default(Material Snackbar 是 344–672px 的彈性寬,https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-snackbar/_snackbar-theme.scss#L60-L61,本 DS 不跟)。無 sm/md/lg size prop,也不隨 density 變(浮層是獨立視覺語境)。
+- **無 SizeMatrix**:沒有 `size`;寬度見「寬度(元件級常數)」,字級與內距固定(`../Notice/notice.spec.md`)。
 
-對應 anatomy story:`Overview` + `Inspector` + 元件特有 `ContainerArchitecture`(三層結構解 shadow 陰影 bug) + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
+對應 anatomy story:`Overview`(含三層容器,解 shadow 陰影 bug) + `Inspector` + `ColorMatrix`(Variant × Theme 策略) + `StateBehavior`(dismiss / stacking / pause / swipe) + `Accessibility`。
 
 ---
 
@@ -226,17 +220,18 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 
 **app-level-one 是強制合約**：每個 application root 只能 mount 一個 `<Toaster />`。Sonner 使用 module-global toast store，DS announcer 也是 module-global event stream；同一 app 掛多個 Toaster 會讓每個 instance 都渲染同一批視覺 toast、也同時訂閱同一訊息，導致重複視覺與重複播報。DS 不假裝支援 multi-Toaster；各頁 / feature 不另掛，共用 app-shell 那一個。Storybook 每個獨立 story root 各掛一個不違反此合約。
 
-若 consumer 需要程式化控制(`toast.dismiss(id)` / `toast.promise(...)`),使用 sonner 原生 API,Toast 元件層不重新暴露。
+需要用程式收掉某一則時:`toast()` 回傳 id,用 sonner 的 `toast.dismiss(id)`。**不用 `toast.promise`**:它不經 DS 的外觀與播報(`Toaster` 開了 `unstyled`),出來沒有樣式、讀屏也不分級。
 
 ---
 
 ## 邊界案例
 
-- **Disabled(action button)**:Toast 本身為 ephemeral notification 無 disabled state(自動消失,不需禁用);若 `toast()` 傳入 `action` button(sonner ToastOptions),該 button 在 async 動作中 consumer 可 disable,視覺繼承 Button SSOT(`text-fg-disabled` + `cursor-not-allowed`)。
-- **Loading**:Sonner 提供 `toast.promise(promise, { loading, success, error })` API — loading 階段渲 spinner + `loadingText`,promise 成功 / 失敗自動切 success / error variant;本元件不需 wrap。
+- **Disabled(action button)**:Toast 本身為 ephemeral notification 無 disabled state(自動消失,不需禁用);操作鈕(`action`)只收文字與點擊,不能停用、不能換成別的元素;按下就關。
+- **Loading**:沒有載入型 Toast。進行中放在觸發的那顆鈕(`loading`)或那一塊,完成 / 失敗後再 `toast()`。
 - **Empty**:`toast()` 必傳 title(API contract);無 title-empty 場景。
+- **長標題**:標題單行、放不下就截斷(`../Notice/notice.spec.md`);360 寬扣掉操作鈕後很短,長內容放說明。
 - **Icon-only**:`neutral`(預設)variant 不渲 status icon,layout 收斂為 `[title + description?]  [action?]  [dismiss X?]`。
-- **Dark mode / density**:走 Notice / Sonner 內部策略(見「Variant × Theme 策略」段),固定寬度 360px 跨 density 不變。
+- **Dark mode / density**:走 Notice / Sonner 內部策略(見「Variant × Theme 策略」段),寬度不隨 density 變。
 
 ---
 
@@ -249,16 +244,15 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 - `../AgentPanel/agent-panel-fab.spec.md` — Toast 不為入口鈕讓位(見「落點」)
 - `../../tokens/elevation/elevation.spec.md` — 疊放順序(層級表;見「層級」)
 - [sonner](https://sonner.emilkowal.ski/) — 浮動管理 library
+- 搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/toast.md`
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
-- `agent-panel-fab.spec.md`
+- `agent-panel.spec.md`
 - `alert.spec.md`
 - `coachmark.spec.md`
 - `dialog.spec.md`
-- `elevation.spec.md`
-- `form-validation.spec.md`
 - `notice.spec.md`
 - `sheet.spec.md`

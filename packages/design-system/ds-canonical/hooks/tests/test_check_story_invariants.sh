@@ -4,16 +4,16 @@
 # Hook 規則:Pre/PostToolUse + Edit|Write|MultiEdit + *.stories.tsx
 # 內部 10 rules:
 #   R1 anatomy(PreToolUse;raw hand-craft item/table/loading/overlay/dismiss → exit 2)
-#   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / Default+AllVariants 拆 → exit 2)
+#   R2 slot_split(PreToolUse;WithStartIcon+WithEndIcon / 展示頁重放對照表 → exit 2)
 #   R3 category(PreToolUse;trait-based — spec/frontmatter cases由 companion focused test cover)
-#   R4 title_canonical(PreToolUse;non-canonical English name: → P1 neutral context)
-#   R5 name_jargon(PostToolUse;reads disk;L<n> layer / canonical / 中英夾雜 jargon)
-#   R6 description_jargon(PostToolUse;TS generic in description: → neutral context)
-#   R7 story_baseline_reference(PreToolUse;wrap Sidebar/ChromeHeader/DataTable 無 baseline marker → context)
+#   R4 title_canonical(PreToolUse;story name 不是中文人話 → block,BL-760)
+#   R5 name_jargon(PostToolUse;reads disk;story 那一層 name 的 L<n> / canonical / 中英夾雜 → 這次寫進去的行擋,BL-760 hook3b)
+#   R6 description_jargon(2026-12-20 BL-760 hook3b 拿掉:判式不準,改由 Deep Audit Dim 12 判讀)
+#   R7 story_baseline_reference(PreToolUse;wrap Sidebar/ChromeHeader/DataTable 無 baseline marker → 擋,BL-760 hook3b)
 #   R8 story_archetype_registry(PreToolUse;讀 canonical references/story-baseline-registry.json;
 #      block-severity antiPattern → P0 record_worst 2,2026-06-02 升 P0)
 #   R9 handcraft_overlay_header(PreToolUse;手刻浮層/header chrome → exit 2)
-#   R10 link_canonical(PreToolUse;link hover drift → neutral context)
+#   R10 link_canonical(PreToolUse;link hover drift → block,BL-760)
 #
 # Test 重點:silent skip / 各 rule fire / allowlist marker escape。
 # R3 spec/frontmatter 與 trusted after-image stale-disk 回歸在 test_check_story_category.sh。
@@ -32,7 +32,7 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
-TMP_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ] || { echo "❌ mktemp -d failed(TMP_DIR;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -49,7 +49,7 @@ run_hook() {
       --arg ev "$event" --arg tn "$tool" --arg fp "$file_path" \
       '{hook_event_name:$ev, tool_name:$tn, tool_input:{file_path:$fp, content:.}}')
   fi
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
     GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -62,7 +62,7 @@ run_hook() {
 
 run_raw() {
   local payload="$1"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
     GOVERNANCE_READ_ONLY=1 bash "$HOOK" >"$STDOUT" 2>"$STDERR"
@@ -76,7 +76,7 @@ run_raw() {
 run_raw_trusted() {
   local payload="$1"
   CURRENT_EVENT="PreToolUse"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   printf '%s' "$payload" \
     | GOVERNANCE_PROJECT_DIR="$TMP_DIR" GOVERNANCE_PROVIDER=codex \
@@ -94,7 +94,7 @@ run_raw_bounded() {
   local input_file="$TMP_DIR/bounded-hook-input.json"
   CURRENT_EVENT="PreToolUse"
   printf '%s' "$payload" > "$input_file"
-  STDOUT=$(mktemp); STDERR=$(mktemp)
+  STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   set +e
   python3 - "$HOOK" "$input_file" "$STDOUT" "$STDERR" "$TMP_DIR" <<'PY'
 import os
@@ -271,33 +271,86 @@ export const Default = () => (
 expect_pass_silent "6. R1 @anatomy-exempt marker → silent"
 
 # 7. Clean story (no violations) → silent
-# Note: AllVariants alone(no Default)since hook flags `Default + AllVariants` as redundant
 STORIES_CLEAN="/foo/my-project/packages/design-system/src/components/Foo/foo.stories.tsx"
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" '
-export const AllVariants = { args: {} };
+export const ShareReport = { args: {} };
 export const Disabled = { args: { disabled: true } };
 '
-expect_pass_silent "7. clean story (AllVariants + Disabled, no anti-patterns) → silent"
+expect_pass_silent "7. clean story (ShareReport + Disabled, no anti-patterns) → silent"
 
-# 8. R5 name_jargon (PostToolUse, reads disk): L<n> layer name → context
+# 8. R5 name_jargon (PostToolUse, reads disk): 這次寫進去的 L<n> layer name → 擋(2026-12-20 BL-760 hook3b 由只出聲升級)
 STORIES_DISK="$TMP_DIR/datatable.stories.tsx"
 cat > "$STORIES_DISK" <<'EOF'
 export const Default = {
   name: 'L1 基本展示',
 };
 EOF
-run_hook "PostToolUse" "Edit" "$STORIES_DISK" "(any update marker)"
-expect_warn "8. R5 PostToolUse L<n> layer name → exact context" "L<n>"
+run_hook "PostToolUse" "Edit" "$STORIES_DISK" "  name: 'L1 基本展示',"
+expect_block "8. R5 PostToolUse 這次寫進去的 L<n> layer name → 擋" "L<n>"
 
-# 9. R4 title_canonical: prop-leak syntax in name → P1 stderr warn (exit 0)
-# Use prop/parameter leak pattern `(prop)` which matches `\([a-zA-Z]+\)` branch — robust on macOS BSD grep
-# (pure English non-whitelisted depends on `[^\x00-\x7F]` regex semantics which vary)
+# 9. R4 title_canonical: prop-leak syntax in name → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
 export const Default = {
   name: 'Default (size=md)',
 };
 "
-expect_warn "9. R4 prop-leak syntax in name → P1 warn" "R4 title_canonical"
+expect_block "9. R4 prop-leak syntax in name → block" "R4 title_canonical"
+
+# 9b-9g(BL-760):判準改準 —— 只看 story 物件那一層的 name;純英文真的判得出來;豁免逐行
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Pressed: Story = {
+  name: 'Pressed',
+  render: () => null,
+};
+"
+expect_block "9b. R4 純英文 story name(舊白名單裡的 Pressed)→ block,指名那一行" 'L3 "Pressed"  [pure English]'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+const DEMO_USER = { name: 'Alan Chen' }
+export const Default: Story = {
+  name: '帳號入口',
+  args: { user: { name: 'Alan Chen' }, files: [{ name: 'q1-report.pdf' }] },
+};
+"
+expect_pass_silent "9c. R4 示範資料的人名 / 檔名(巢狀物件與非 export 物件)→ silent(舊判準誤判 25 支)"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export default { title: 'X', excludeStories: ['demoUser'] };
+export const demoUser = { name: 'Alice Chen' };
+"
+expect_pass_silent "9c2. R4 excludeStories(陣列)列出的匯出不是 story → silent"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export default { title: 'X', excludeStories: /^demo/ };
+export const demoUser = { name: 'Alice Chen' };
+export const Other = { name: 'Alice Chen' };
+"
+expect_block "9c3. R4 excludeStories(正規式)沒列到的照擋" 'L4 "Alice Chen"'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  // @story-name-canonical-allow: 對外 API 名稱就是英文,讀者以這個字搜尋
+  name: 'onValueChange',
+};
+"
+expect_pass_silent "9d. R4 上一行帶豁免(冒號後有理由)→ silent"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  name: 'Overview', // @story-name-canonical-allow:
+};
+"
+expect_block "9e. R4 豁免沒寫理由 → 照擋" "R4 title_canonical"
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "// @story-name-canonical-allow: 整檔舊豁免
+export const A: Story = { name: '預設' };
+
+export const B: Story = {
+  name: 'Overview',
+};
+"
+expect_block "9f. R4 檔首整檔豁免不再放行別行 → block" 'L5 "Overview"'
+run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "
+export const Default: Story = {
+  name: 'FAQ 常見問題',
+  parameters: { docs: { description: { story: 'name: \"English\"' } } },
+};
+"
+expect_pass_silent "9g. R4 中文名含專有名詞 / 字串裡的 name: 字樣 → silent"
 
 # 10. R7 baseline reference: wrap <Sidebar> without baseline marker → stderr warn
 # Use a path NOT in skip list (Sidebar/, DataTable/, etc are skipped self-family)
@@ -309,7 +362,7 @@ export const Default = () => (
   </Sidebar>
 );
 '
-expect_warn "10. R7 wrap <Sidebar> no @story-baseline → stderr warn" "R7 story_baseline_reference"
+expect_block "10. R7 wrap <Sidebar> no @story-baseline → 擋(BL-760 hook3b)" "R7 story_baseline_reference"
 
 # 11. R8 archetype registry P0(2026-06-02 升 P0;DS+consumer 零違規確認後升級):
 #     wrap <Sidebar> + simplified <SidebarHeader><span> mock(registry block-severity antiPattern)→ BLOCK
@@ -373,6 +426,64 @@ export const Unrelated = () => (
 );
 '
 expect_pass_silent "14. R8 正確多行 ChromeHeader + 遠處無關 flex-1(>160 字)→ 不誤判"
+
+# 14b–14e. BL-760 rule2(2026-12-20):R8 原本 severity warn 的兩條(Sidebar 帳號觸發鏈手刻、DataTable 工具列篩選 / 排序鈕沒包
+#     DataTableFilterPanel / DataTableSortManager)升 block —— 兩面:手刻 → 擋;照 production archetype → 不出聲
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const AccountFooter = () => (
+  <Sidebar>
+    <SidebarFooter>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button"><Avatar name="林小美" /></button>
+        </DropdownMenuTrigger>
+      </DropdownMenu>
+    </SidebarFooter>
+  </Sidebar>
+);
+'
+expect_block "14b. R8 Sidebar 帳號入口手刻(DropdownMenuTrigger 直包 <button> 再包 <Avatar>)→ BLOCK(原本只出聲)" "regex: <DropdownMenuTrigger"
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const AccountFooter = () => (
+  <Sidebar>
+    <SidebarFooter>
+      <DropdownMenu>
+        <SidebarMenuButton asChild>
+          <DropdownMenuTrigger asChild>
+            <button type="button"><ItemAvatar alt="林小美" /><span data-sidebar="menu-label">林小美</span></button>
+          </DropdownMenuTrigger>
+        </SidebarMenuButton>
+      </DropdownMenu>
+    </SidebarFooter>
+  </Sidebar>
+);
+'
+expect_pass_silent "14c. R8 帳號選單的觸發器將 DOM id 交給按鈕 → 不出聲"
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/DataTable/data-table.stories.tsx#Default
+export const IssueTable = () => (
+  <div>
+    <Button size="sm" startIcon={Filter}>篩選</Button>
+    <DataTable columns={columns} data={issues} />
+  </div>
+);
+'
+expect_block "14d. R8 DataTable 工具列篩選鈕沒包 DataTableFilterPanel → BLOCK(原本只出聲)" "regex: startIcon="
+run_hook "PreToolUse" "Write" "$STORIES_R8" '
+// @story-baseline: @qijenchen/design-system/components/DataTable/data-table.stories.tsx#Default
+export const IssueTable = () => (
+  <div>
+    <Popover>
+      <PopoverTrigger asChild><Button size="sm" startIcon={Filter}>篩選</Button></PopoverTrigger>
+      <PopoverContent><DataTableFilterPanel table={table} /></PopoverContent>
+    </Popover>
+    <DataTable columns={columns} data={issues} />
+  </div>
+);
+'
+expect_pass_silent "14e. R8 對照組:篩選鈕包 Popover、內含 DataTableFilterPanel → 不出聲"
 
 # 15. R8 disk @story-baseline-allow 豁免(2026-06-03 回歸防護,fragment-vs-file bug class,對抗稽核抓到):
 #     檔頭有 @story-baseline-allow 的 disk 檔 + Edit 只送無 marker 片段(含 antiPattern)→ R8 不擋
@@ -514,11 +625,77 @@ export const InPopover = () => (
 '
 expect_block "23d. R9 有框區塊寫成同檔元件再放進 PopoverContent → 照擋" "R9 hand-craft overlay"
 
-# 24. R10 link_canonical: text-primary hover:underline → P1 warn(非 block)
+# 23e–23i. 頁首下面的直排內容區、重複的列都不是標頭(2026-12-22 考題實測的誤擋);單列工具列、浮層內、前面沒有頁首的照擋
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-below-chrome.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const CasePane = () => (
+  <div className="flex h-full flex-col">
+    <ChromeHeader className="bg-surface"><h1 className="flex-1 text-body-lg font-medium">客服案件</h1></ChromeHeader>
+    <div className="flex shrink-0 flex-col gap-[var(--layout-space-tight)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+      <Input startIcon={Search} placeholder="搜尋客戶、主旨或編號" aria-label="搜尋案件" />
+      <SegmentedControl aria-label="處理狀態" options={STATUS} />
+    </div>
+    {opened ? <Empty title="找不到這個案件" /> : (
+      <>
+        <ScrollArea aria-label="案件內容" className="min-h-0 flex-1">
+          <div className="flex flex-col gap-[var(--layout-space-loose)] border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-loose)]">
+            <p className="text-body-lg font-medium">發票抬頭要改</p>
+          </div>
+        </ScrollArea>
+      </>
+    )}
+  </div>
+);
+'
+expect_pass_silent "23e. R9 頁首下面的搜尋篩選區、會捲動的摘要(直排)→ 不擋"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-rows.stories.tsx" '
+export const Loading = () => (
+  <div role="status" aria-label="案件清單載入中">
+    {Array.from({ length: 10 }, (_, i) => (
+      <div key={i} className="flex flex-col gap-2 border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><Skeleton className="h-4 w-24" /></div>
+    ))}
+  </div>
+);
+'
+expect_pass_silent "23f. R9 重複的列(.map / Array.from)→ 不擋"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-single-row-toolbar.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const CasePane = () => (
+  <div className="flex h-full flex-col">
+    <ChromeHeader><h1 className="text-body-lg font-medium">客服案件</h1></ChromeHeader>
+    <div className="flex items-center justify-between border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><h2 className="text-body font-medium">待處理</h2><Button size="sm">新增案件</Button></div>
+  </div>
+);
+'
+expect_block "23g. R9 頁首下面手刻的單列標題列 → 照擋" "R9 hand-craft overlay"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-column-in-overlay.stories.tsx" '
+// @story-baseline: packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx#SingleRow
+export const InPopover = () => (
+  <PopoverContent>
+    <ChromeHeader>上傳</ChromeHeader>
+    <div className="flex flex-col border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><span className="text-body font-medium">上傳檔案</span><span>3 個檔案</span></div>
+  </PopoverContent>
+);
+'
+expect_block "23h. R9 同一段直排放進浮層 → 照擋" "R9 hand-craft overlay"
+
+run_hook "PreToolUse" "Write" "$TMP_DIR/r9-column-no-chrome.stories.tsx" '
+export const UploadPanel = () => (
+  <aside>
+    <div className="flex flex-col border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]"><span className="text-body font-medium">上傳檔案</span><span>3 個檔案</span></div>
+  </aside>
+);
+'
+expect_block "23i. R9 直排但前面沒有頁首(它自己就是標頭)→ 照擋" "R9 hand-craft overlay"
+
+# 24. R10 link_canonical: text-primary hover:underline → 擋(2026-12-20 BL-760 由只提醒升級)
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
 <span className="text-primary hover:underline font-medium cursor-pointer">查看詳情</span>
 '
-expect_warn "24. R10 text-primary hover:underline → P1 warn" "R10 link_canonical"
+expect_block "24. R10 text-primary hover:underline → block,指名那一行" "L2: <span className=\"text-primary hover:underline"
 
 # 25. R10 canonical(hover:text-primary-hover 換色)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
@@ -526,17 +703,33 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "25. R10 canonical hover:text-primary-hover → silent"
 
-# 26. R10 escape marker @link-style-allow → silent
+# 26. R10 escape marker @link-style-allow(緊接在上一行)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '// @link-style-allow: legacy doc-nav underline
 <span className="text-primary hover:underline">查看詳情</span>
 '
 expect_pass_silent "26. R10 @link-style-allow 豁免 → silent"
 
+# 26b-26d(BL-760):豁免逐行;註解裡的字不算
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '// @link-style-allow: legacy doc-nav underline
+<span className="text-primary hover:text-primary-hover">首頁</span>
+<span className="text-primary hover:underline">查看詳情</span>
+'
+expect_block "26b. R10 豁免寫在別行(不是該行或上一行)→ 照擋" "L3:"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
+<span className="text-primary hover:underline">查看詳情</span> {/* @link-style-allow: 外部文件站的連結樣式示意 */}
+'
+expect_pass_silent "26c. R10 同一行 JSX 註解豁免 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.principles.stories.tsx" '
+// 舊寫法 text-primary hover:underline 已全部改成換色
+{/* 不要寫 text-primary hover:underline */}
+'
+expect_pass_silent "26d. R10 註解裡提到舊寫法 → silent"
+
 # 27. R10 broadened: class-separated(cursor-pointer 隔開)text-primary … hover:underline → warn
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.anatomy.stories.tsx" '
 <button className="text-caption text-primary cursor-pointer hover:underline">重設</button>
 '
-expect_warn "27. R10 class-separated text-primary…hover:underline → warn" "R10 link_canonical"
+expect_block "27. R10 class-separated text-primary…hover:underline → block" "R10 link_canonical"
 
 # 28. R10 不誤判描述 label「text-primary · hover:underline」(· 非 class-char,如 LinkInput anatomy 註解)→ silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.anatomy.stories.tsx" '
@@ -630,6 +823,10 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 <Button variant="secondary" danger>放棄變更</Button>
 '
 expect_pass_silent "28i. R12 @secondary-pair 豁免 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Foo/foo.stories.tsx" '
+<Button variant="secondary" title="寫 @secondary-pair: 理由 就放行">儲存草稿</Button>
+'
+expect_block "28i2. R12 標記寫在字串裡(BL-289)→ P0 block" "R12 secondary_variant_pair"
 
 # 28j. R12 Button 自家 stories 是 variant 展示場 → 不檢查
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Button/button.stories.tsx" '
@@ -637,7 +834,7 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 '
 expect_pass_silent "28j. R12 Button 自家展示場 → 不檢查"
 
-# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md:229 明文允許的組合 → 不算;照元素判
+# 28k–28n(2026-11-27 r72):同一個元素帶 danger 的 secondary 是 button.spec.md「danger prop — 語意意圖」明文允許的組合 → 不算;照元素判
 # 28k. 單行 variant="secondary" danger → silent
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.principles.stories.tsx" '
 <Button variant="secondary" danger startIcon={Trash2}>永久刪除專案</Button>
@@ -661,6 +858,40 @@ run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/compone
 <Button variant="text" danger>刪除</Button>
 '
 expect_block "28m. R12 danger 在別的元素 → P0 block" "R12 secondary_variant_pair"
+# 28m2–28m4(BL-311):button.spec.md「danger prop」用法範例 —— 儲存草稿緊鄰放棄變更 = 正負並存
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary">儲存草稿</Button>
+{/* 負面選項 */}
+<Button variant="secondary" danger>放棄變更</Button>
+'
+expect_pass_silent "28m2. R12 緊鄰 secondary danger → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary" danger>放棄變更</Button>
+<Button variant="secondary" startIcon={Save} />
+'
+expect_pass_silent "28m3. R12 負面選項在前 → silent"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<div><Button variant="secondary">儲存草稿</Button></div>
+<p>說明</p>
+<Button variant="secondary" danger>放棄變更</Button>
+'
+expect_block "28m4. R12 不緊鄰(隔著別的元素)→ P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+variant="secondary">存檔</Button>
+<p>說明</p>
+<Card><Button variant="secondary" danger>放棄變更</Button></Card>
+'
+expect_block "28m5. R12 片段從標籤中間開始、danger 隔很遠 → P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Tag variant="secondary" danger>逾期</Tag><Button variant="secondary">儲存草稿</Button>
+'
+expect_block "28m6. R12 旁邊帶 danger 的不是 Button → P0 block" "R12 secondary_variant_pair"
+run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Dialog/dialog.stories.tsx" '
+<Button variant="secondary">儲存草稿</Button>
+<Button variant="secondary" danger>放棄變更</Button>
+<Button variant="secondary">匯出</Button>
+'
+expect_block "28m7. R12 一顆負面鈕只配一顆,第三顆照判 → P0 block" "R12 secondary_variant_pair"
 # 28n. 對照:danger={false} 不算 danger → 照擋
 run_hook "PreToolUse" "Edit" "/foo/my-project/packages/design-system/src/components/Toast/toast.stories.tsx" '
 <Button variant="secondary" danger={false}>複製檔案</Button>
@@ -729,9 +960,9 @@ export const Visible = {
   name: '基本(canonical)',
 }
 R5B
-run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
-expect_warn "28v. R5 同檔讀者看得到的 story 仍警告" "8:"
-if grep -qF '4:' <<< "$STDOUT_TEXT"; then
+run_hook "PostToolUse" "Write" "$R5_DISK" "$(cat "$R5_DISK")"
+expect_block "28v. R5 同檔讀者看得到的 story 照擋" "8:"
+if grep -qF '4:' <<< "$STDERR_TEXT"; then
   echo "  FAIL  28v'. 警告不該列 test-only 那一行(第 4 行)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 28v'"
 else
   echo "  PASS  28v'. 警告只列讀者看得到的那一行"; PASS=$((PASS+1))
@@ -751,10 +982,11 @@ export default meta
 // 只在註解提到 test-only,沒有任何 story 標它
 export const Visible = { name: 'L2 基本' }
 R5D
-run_hook "PostToolUse" "Edit" "$R5_DISK" "(any update marker)"
-expect_warn "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
+run_hook "PostToolUse" "Edit" "$R5_DISK" "export const Visible = { name: 'L2 基本' }"
+expect_block "28x. R5 檔裡只有 test-only 字樣、沒標 story → 照判" "L<n>"
 
-# 29. Multiple PostToolUse warnings from independent rules must become one exact envelope.
+# 29.(2026-12-20 BL-760 hook3b 改寫)R6 拿掉之後,description 裡的 TS 型別不再出聲;同檔這次寫進去的 R5 違規照擋,
+#     擋下訊息只有 R5 一份(原本這格驗 R5 + R6 兩則提醒併成一個 context)。
 STORIES_MULTI="$TMP_DIR/multi-warning.stories.tsx"
 cat > "$STORIES_MULTI" <<'EOF'
 export const Default = {
@@ -768,16 +1000,14 @@ export const Default = {
   },
 };
 EOF
-run_hook "PostToolUse" "Edit" "$STORIES_MULTI" "(post update)"
-if [ "$EXIT" = "0" ] && [ -z "$STDERR_TEXT" ] \
-  && is_exact_context "PostToolUse" "R5 name jargon" \
-  && printf '%s' "$STDOUT_TEXT" | jq -e \
-    '.governanceContext.message | contains("R6 description jargon")' >/dev/null; then
-  echo "  PASS  29. R5+R6 warnings → one exact PostToolUse context"
+run_hook "PostToolUse" "Edit" "$STORIES_MULTI" "  name: 'L2 API canonical',"
+if [ "$EXIT" = "2" ] && [ -z "$STDOUT_TEXT" ] && grep -qF "R5 name_jargon" <<< "$STDERR_TEXT" \
+  && ! grep -qE '(^|[^A-Za-z0-9])R6 ' <<< "$STDERR_TEXT"; then # 認規則名(後面有空格),不認暫存路徑裡剛好有的 R6
+  echo "  PASS  29. R5 擋、R6 已拿掉不出聲"
   PASS=$((PASS+1))
 else
-  echo "  FAIL  29. PostToolUse warning aggregation contract"
-  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 29. warning aggregation"
+  echo "  FAIL  29. R5 擋、R6 已拿掉不出聲 (exit=$EXIT)"
+  FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 29. R5 block / R6 retired"
 fi
 
 run_raw '{'
@@ -819,7 +1049,7 @@ expect_pass_silent "32. >256KiB clean payload → exact silent allow"
 LARGE_FINDING_CONTENT="export const Variants = { args: {} };
 // ${LARGE_FILLER}"
 run_hook "PreToolUse" "Write" "$STORIES_CLEAN" "$LARGE_FINDING_CONTENT"
-expect_block "33. >256KiB early policy finding → exact block, no integrity failure" "Variants → AllVariants"
+expect_block "33. >256KiB early policy finding → exact block, no integrity failure" "設計規格 ColorMatrix"
 
 # 34. Provider-neutral normalized envelopes may carry compatibility aliases for
 # the same mutation. The hook must select the tool's authoritative field once,
@@ -897,7 +1127,7 @@ CONTENT_ONLY_R7=$(jq -cn \
     tool_input:{file_path:$fp,content:$content}
   }')
 run_raw "$CONTENT_ONLY_R7"
-expect_warn "37. adapter-shaped Edit content-only → R7 warning survives" "R7 story_baseline_reference"
+expect_block "37. adapter-shaped Edit content-only → R7 照擋" "R7 story_baseline_reference"
 
 CONTENT_ONLY_R8=$(jq -cn \
   --arg fp "$STORIES_R8" \
@@ -1037,6 +1267,14 @@ MARKER_PAYLOAD=$(jq -cn \
 run_raw_trusted "$MARKER_PAYLOAD"
 expect_block "45. removing @anatomy-exempt → R1 blocks immediately" "raw <table>"
 
+# 45b. 磁碟原檔的檔頭只是在字串裡提到標記(BL-289)→ 不算整檔豁免,Edit 片段照判
+printf '%s\n' 'const HOWTO = "檔首寫 // @anatomy-exempt: 理由"' 'export const Rows = {}' > "$MARKER_FP"
+run_hook "PreToolUse" "Edit" "$MARKER_FP" '<table><tr><td>x</td></tr></table>'
+expect_block "45b. disk header mentions @anatomy-exempt in a string → R1 blocks" "raw <table>"
+printf '%s\n' '// @anatomy-exempt: 規格表格用 raw <table>' 'export const Rows = {}' > "$MARKER_FP"
+run_hook "PreToolUse" "Edit" "$MARKER_FP" '<table><tr><td>x</td></tr></table>'
+expect_pass_silent "45c. disk header really has @anatomy-exempt → silent"
+
 printf '%s\n' \
   '// @story-split-rationale: old exception' \
   'export const WithStartIcon = {};' \
@@ -1070,7 +1308,7 @@ MARKER_PAYLOAD=$(jq -cn \
     }
   }')
 run_raw_trusted "$MARKER_PAYLOAD"
-expect_warn "47. removing @story-name-canonical-allow → R4 warns immediately" "R4 title_canonical"
+expect_block "47. removing @story-name-canonical-allow → R4 blocks immediately" "R4 title_canonical"
 
 printf '%s\n' \
   '// @story-baseline: old citation being removed' \
@@ -1087,7 +1325,7 @@ MARKER_PAYLOAD=$(jq -cn \
     }
   }')
 run_raw_trusted "$MARKER_PAYLOAD"
-expect_warn "48. removing @story-baseline citation → R7 warns immediately" "R7 story_baseline_reference"
+expect_block "48. removing @story-baseline citation → R7 立刻擋" "R7 story_baseline_reference"
 
 printf '%s\n' \
   '// @story-baseline-allow: old exception' \
@@ -1153,7 +1391,7 @@ TRAP_PAYLOAD=$(jq -cn \
     tool_name:"Write",
     tool_input:{file_path:$fp,content:"export const Disabled = {};"}
   }')
-STDOUT=$(mktemp); STDERR=$(mktemp)
+STDOUT=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); STDERR=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 set +e
 (
   cd "$TMP_DIR" || exit 71
@@ -1199,6 +1437,14 @@ run_hook "PreToolUse" "Write" "$STORIES_BTN" '
 export const Demo = { render: () => <table><tbody><tr><td>x</td></tr></tbody></table> };
 '
 expect_block "BL232-2c. 註解之外的真 <table> → BLOCK" "A.2 raw <table>"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" "
+export const Demo = { parameters: { docs: { description: { story: '欄位多時不用 <table>,改用 DataTable' } } }, render: () => <Button>送出</Button> };
+"
+expect_pass_silent "BL232-2d. 說明字串裡的 <table> → silent"
+run_hook "PreToolUse" "Write" "$STORIES_BTN" "
+export const Demo = { render: () => <div dangerouslySetInnerHTML={{ __html: '<table></table>' }} /> };
+"
+expect_block "BL232-2e. __html 真的畫出表格 → BLOCK(2d 的另一面)" "A.2 raw <table>"
 
 # (3) B:開標籤裡的 {…}(含 =>)不再截斷比對
 run_hook "PreToolUse" "Write" "$STORIES_BTN" '
@@ -1233,6 +1479,81 @@ export GOVERNANCE_STATIC_REPLAY=1
 run_raw_trusted "$(trusted_payload $'<table><tr><td>舊表</td></tr></table>\n<p>新增說明</p>')"
 unset GOVERNANCE_STATIC_REPLAY
 expect_block "BL232-1e. CI 靜態重播(磁碟 = 同一份)照舊整份判,既有的 <table> 照擋" "A.2 raw <table>"
+
+# ── BL-760 hook3b(2026-12-20):R5 / R7 由只出聲升為擋、R6 拿掉 —— 兩面對照(本段獨立,不與其他包的格號交錯)──
+H3B_DISK="$TMP_DIR/h3b-r5.stories.tsx"
+cat > "$H3B_DISK" <<'H3BA'
+export const Default = {
+  name: 'L1 基本展示',
+};
+export const Second = {
+  name: '第二則',
+};
+H3BA
+run_hook "PostToolUse" "Edit" "$H3B_DISK" "  name: '第二則',"
+expect_pass_silent "H3B-1. R5 違規是檔裡早就在的、這次沒寫到 → 寫入當下不出聲"
+
+export GOVERNANCE_STATIC_REPLAY=1
+run_hook "PostToolUse" "Edit" "$H3B_DISK" "  name: '第二則',"
+unset GOVERNANCE_STATIC_REPLAY
+expect_warn "H3B-2. CI 靜態重播照舊整份輸出既有的 R5 命中(指紋進重播基線)" "R5 name jargon(既有)"
+
+cat > "$H3B_DISK" <<'H3BB'
+export const Default = {
+  // @story-name-canonical-allow: 這一則示範客服分級,L1 是業務名詞
+  name: 'L1 客服分流',
+};
+H3BB
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-3. R5 上一行寫 @story-name-canonical-allow → 放行"
+
+cat > "$H3B_DISK" <<'H3BC'
+export const Default = {
+  name: '客服工單清單',
+  args: { rows: [{ name: 'L1 canonical row' }] },
+};
+H3BC
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-4. R5 只看 story 那一層的 name:示範資料裡的 name 不算(判準改準)"
+
+cat > "$H3B_DISK" <<'H3BD'
+export const Default = {
+  name: '工單列表(row 版)',
+};
+H3BD
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_block "H3B-5. R5 中英夾雜(row)→ 擋" "中英夾雜"
+
+cat > "$H3B_DISK" <<'H3BE'
+export const Default = {
+  name: '匯入預覽',
+  parameters: { docs: { description: { story: `回傳 Record<string, string[]>,用 \`onSelect\` 接` } } },
+};
+H3BE
+run_hook "PostToolUse" "Write" "$H3B_DISK" "$(cat "$H3B_DISK")"
+expect_pass_silent "H3B-6. R6 已拿掉:description 裡的 TS 型別 / prop 名不再出聲(改由 Deep Audit Dim 12 判讀)"
+
+run_hook "PreToolUse" "Write" "$STORIES_APP" '// @story-baseline: packages/design-system/src/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const Default = () => (
+  <Sidebar>
+    <SidebarHeader><WorkspaceBrand /></SidebarHeader>
+  </Sidebar>
+);
+'
+expect_pass_silent "H3B-7. R7 檔頭寫了 @story-baseline → 放行(與 10. 同一段內容的另一面)"
+
+run_hook "PreToolUse" "Write" "$STORIES_APP" '// @story-baseline: packages/design-system/src/components/Sidebar/sidebar.stories.tsx#IconCollapse
+export const Default = () => (
+  <Sidebar>
+    <SidebarHeader><span>Acme</span></SidebarHeader>
+  </Sidebar>
+);
+'
+if [ "$EXIT" = "2" ] && grep -qF "components.Sidebar.antiPatterns" <<< "$STDERR_TEXT" && ! grep -qF "❌ R7 anti-pattern" <<< "$STDERR_TEXT"; then
+  echo "  PASS  H3B-8. <SidebarHeader><span> 只由 R8 registry 擋一次,R7 不再印重複的那一條"; PASS=$((PASS+1))
+else
+  echo "  FAIL  H3B-8. <SidebarHeader><span> 只由 R8 擋 (exit=$EXIT)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - H3B-8"
+fi
 
 echo ""
 echo "=== Summary ==="

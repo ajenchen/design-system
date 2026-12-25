@@ -20,7 +20,7 @@
  * 彈出層與「+N」卡都在 portal 裡、不是觸發欄位的 DOM 子孫,所以要逐一點名 —— 漏點名的零件,焦點搬進去就會被當成離開。
  *
  * 使用者(清單住 `README.md` 本模組那一列):SelectMenu(替 Select 桌機觸發區 / Combobox 觸發區(含「+N」浮出清單)/ PeoplePicker 掛;2026-10-21 起)、
- * DatePicker(觸發區與可打字欄位)、TimePicker —— 都經下方 `useCompositeFieldBlur`。
+ * DatePicker(觸發區與可打字欄位;日期區間的起訖兩顆鈕,2026-12-24 起)、TimePicker —— 都經下方 `useCompositeFieldBlur`。
  *
  * **兩邊都要聽,關的那一下還要補量一次**(2026-10-21,r1b fields F1;下方 `useCompositeFieldBlur`):
  * 2026-10-01 版只把判準掛在觸發欄位的 `onBlur`。彈出層在 portal 裡、在 React 樹上是觸發欄位的兄弟(SelectMenu 的 PopoverContent、
@@ -61,7 +61,42 @@ export function fieldOpenProps(open: boolean | undefined): { 'data-field-open': 
   return { [FIELD_OPEN_ATTR]: open ? '' : undefined } as { 'data-field-open': '' | undefined }
 }
 
+/** @internal 「浮層是用鍵盤打開的」:打開那一刻外框正畫著鍵盤焦點框。只有驗證錯誤的欄位讀它(`styles/base.css` 全域焦點框的第二行、往內畫的兩處)。 */
+export const FIELD_KEYBOARD_OPEN_ATTR = 'data-field-keyboard-open'
+
+const trackedDocuments = new WeakSet<Document>()
+
+/**
+ * @internal 浮層開著時外框維持打開前的樣子(規則住 `components/Field/field.spec.md`「Error × focus 疊加 canonical」)。一般欄位看 `data-field-open` 就夠:
+ * 滑鼠、鍵盤都是同一個藍框。驗證錯誤的欄位只有鍵盤停上來才多一圈,而焦點搬進浮層後外框的 `:focus-visible` 不再成立,所以要記著:
+ * 畫著那一圈的外框把焦點交給框外的東西、自己又掛著 `data-field-open` = 焦點進了它的浮層 → 掛記號;焦點回到框裡、或浮層已經關了 → 拿掉。
+ * 焦點在打字處的不掛(搬進框裡的搜尋框、外框自己就是編輯器 `:read-write`):那裡看得到插入點。一個 document 裝一次、元件不用接線;SSR 沒有 document 時不做事。
+ */
+export function installFieldKeyboardOpenTracking(doc: Document | undefined = typeof document === 'undefined' ? undefined : document): void {
+  if (!doc || trackedDocuments.has(doc)) return
+  trackedDocuments.add(doc)
+  let ringed: Element | null = null
+  let marked: Element | null = null
+  // 滑鼠點過的欄位,真的按了鍵才開始畫(判準同 pointer-focus-guard.ts)
+  doc.addEventListener('keydown', (e) => { if (isKeyboardModalityKey(e)) ringed = doc.activeElement?.matches(':read-write') ? null : doc.activeElement }, true)
+  doc.addEventListener('focusin', () => {
+    const left = ringed
+    const active = doc.activeElement
+    ringed = active?.matches(':focus-visible:not([data-pointer-focus]):not(:read-write)') ? active : null
+    if (left?.hasAttribute(FIELD_OPEN_ATTR) && !left.contains(active)) {
+      left.setAttribute(FIELD_KEYBOARD_OPEN_ATTR, '')
+      marked = left
+    } else if (marked && (marked.contains(active) || !marked.hasAttribute(FIELD_OPEN_ATTR))) {
+      marked.removeAttribute(FIELD_KEYBOARD_OPEN_ATTR)
+      marked = null
+    }
+  }, true)
+}
+
+installFieldKeyboardOpenTracking()
+
 import * as React from 'react'
+import { isKeyboardModalityKey } from './pointer-focus-guard'
 
 /** @internal 這個欄位的零件:觸發欄位本身與它的彈出層(用 id 找,彈出層在 portal 裡、不是 DOM 子孫)。 */
 export interface CompositeFieldParts {

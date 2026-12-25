@@ -1,135 +1,98 @@
 ---
 name: ux-audit
-description: UX behavior audit for design-system components and product UI. Checks keyboard navigation, focus management, ARIA correctness, animation timing, interaction canonical (hover/click/drag/zoom), error/loading states, empty states. Invoke when user says「鍵盤用不了」「focus 跑飛」「動畫怪怪的」「無障礙檢查」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D4.
+description: Behavior audit by operating the screen — keyboard, focus, ARIA state, motion, drag/zoom, empty/loading/error states. Invoke when user says「鍵盤用不了」「focus 跑飛」「動畫怪怪的」「無障礙檢查」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D4. Not for pixels (/visual-audit) or code (/product-ui-audit).
 ---
-<!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 sha:899ed713ee1e -->
-<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M11 「改完 UI 後 present 前必親自走 7 題 self-test(static / hover / focus-visible / active / keyboard / 範例真實性 / CSS 對稱)」 sha:34854b79c351 -->
+<!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 -->
+<!-- @implements node_modules/@qijenchen/design-system/ds-canonical/rules/meta-patterns.md#M11 「改完 UI 後 present 前必親自走 7 題 self-test(static / hover / focus-visible / active / keyboard / 範例真實性 / CSS 對稱)」 -->
 
-# UX Audit — UX 行為稽核
+# UX Audit — 走一遍才知道的行為
 
-## 存在意義
-
-現有 `/design-system-audit`(code/spec)+ `/visual-audit`(pixel)+ `/performance-audit`(render)**都不看行為**。interaction canonical、keyboard nav、focus trap、animation timing 這類 bug:
-- 視覺正常 / code 正常 / 效能正常
-- **Keyboard only user 完全卡關** / screen reader 讀不到 / focus 不回到 trigger / zoom wheel 跳大步
-
-本 skill 是稽核 6 維度的 **D4 UX 行為** canonical home。
+畫面正常、程式正常、效能正常,只用鍵盤的人還是可能卡住,讀屏可能什麼都沒念。這支技能把畫面實際操作一遍,只回報、不改程式。
 
 ## 觸發時機(對齊 shared governance 稽核 canonical)
 
-| 情境 | 模式 | 本 skill 跑什麼 |
-|------|------|----------------|
-| 新元件 merge 前 | 進階強制 | 全面(kb / focus / ARIA / animation / interaction) |
-| 元件新功能 | 進階強制 | scoped to 新 interaction 路徑 |
-| 產品 demo 前 | 進階強制 | 全流程 keyboard-only walkthrough |
-| 日常 dev | 高效 | 主要 kb path 手動過一次 |
-| Release cut | 進階 + 全 DS | 全 DS 的 a11y / interaction 全掃 |
+| 情境 | 走多少 |
+|------|--------|
+| 新元件合併前 | 全部 5 段 |
+| 元件加新功能 | 只走新的操作,5 段都看 |
+| 產品要給人看之前 | 從頭到尾只用鍵盤走完整個流程 |
+| 日常小修 | 主要操作用鍵盤走一次 |
+
+前三列必做。
 
 ## Preconditions
 
-- 元件 folder 存在於 `node_modules/@qijenchen/design-system/src/components/{Name}/`
-- Storybook 可啟動(用於互動驗證)
-- 若稽核產品頁:URL 可訪問
+- 看得到、按得到目標:元件用 Storybook,產品頁用跑起來的網址。
+- 一次查很多元件時,先列出全部可操作的元件,照浮層 → 表單 → 清單列 → 單顆控制項的順序走。
 
 ## Workflow
 
-### Phase 0 — Scope 判定
+### Phase 0 — 先讀機器結果
 
-- 單元件 scope → Phase 1-4 對該元件
-- 全 DS / URL scope → **先全掃列 interactive 元件清單**,按 interaction 複雜度(overlay > form > row > leaf)排序逐一 audit
+機器已經判的只引用結果,不再手查;`lint:imports` 只認得固定寫法,它沒報的,Phase 1 照樣走:
+
+- 產品 repo:`npm run audit:a11y`(名稱、角色、對比、對話框焦點)與 `npm run lint:imports`(正數 `tabIndex`、拿掉焦點框、可點的 `<div>`、對話框標題、只靠顏色)。`audit:a11y` 只看入口頁、`audit-pages.json` 列出的頁、`audit-states.json` 列出的狀態,沒列到的頁與狀態自己走。
+- DS 元件:同一個 commit 的 PR CI 無障礙檢查結果。
 
 ### Phase 1 — Keyboard navigation
 
-查 7 項:
-1. **Tab order**:DOM order = 視覺 reading order?`tabIndex` 不濫用(`tabIndex > 0` 禁用)
-2. **Focus visible ring**:所有 tabbable 元素 focus 有清楚 ring(用 `focus-visible` 非 `focus`)
-3. **Activation key**:Button/Link 回應 Enter + Space;menuitem / checkbox / radio 有特定 key 規則
-4. **Arrow key navigation**:list / menu / tabs / segmented control 在 group 內用方向鍵,不用 Tab
-5. **Escape 關閉 overlay**:Dialog / Popover / Sheet / DropdownMenu 按 Esc 關閉
-6. **Focus trap**:modal overlay 內 focus 不跑出 modal 外
-7. **Focus restore**:overlay 關閉後 focus 回 trigger
+1. **Tab order**:順序跟畫面閱讀順序一樣,沒有大於 0 的 `tabIndex`。
+2. **Focus visible ring**:每個停得到的地方都看得到焦點在哪,沒有被裁掉或蓋住。按鈕、選項畫的是框,用滑鼠點時不出現;打字的欄位與下拉欄位不畫框,看欄位邊框變色,用滑鼠點也會亮。逐類照 `node_modules/@qijenchen/design-system/ds-canonical/references/focus-canonical.md`「規則二」的表。
+3. **啟動鍵**:按鈕按 Enter 與空白鍵都有反應;連結只要 Enter([W3C APG 連結](https://www.w3.org/WAI/ARIA/apg/patterns/link/))。選單項目、勾選框、單選照元件規格。
+4. **方向鍵**:選單、選項清單、分頁籤(`Tabs`)、分段按鈕、單選組、工具列、側欄選單、樹各是一組,Tab 只停一次,裡面用方向鍵走;頁碼列(`Pagination`)、導覽連結、對話框底部的按鈕、一般清單是每個各停一次。逐個元件照 `node_modules/@qijenchen/design-system/ds-canonical/references/keyboard-model-canonical.md`「套到本 DS」。
+5. **Esc**:對話框、浮層、側滑面板、下拉選單都關得掉,一次只收一層;焦點所在的欄位改過、就地編輯中、拖曳中,第一下先還原那一個,第二下才關。並排的 AI agent 面板不會被 `Esc` 關。照同一份「`Esc` 一次只關最內層(全 DS 規則)」。
+6. **焦點不跑出去**:對話框開著時,Tab 走不到底下的頁面。
+7. **焦點去對地方**:用 `Esc` 關掉、或選了一項,焦點回到打開它的那顆按鈕;按 `Tab`、點外面關掉的去處不同,照同一份「關了之後焦點去哪」。
 
-### Phase 2 — Focus management(across state transitions)
+### Phase 2 — Focus management
 
-查 4 項:
-1. **Route change / async load**:新內容載入,focus 應指向新內容開頭(main landmark / first heading)
-2. **Error / validation**:form 送出驗證失敗,focus 應回第一個 invalid field + screen reader 讀 error
-3. **Dynamic content**:可折疊 section 展開後,focus 應維持在 trigger(非跳到內容)
-4. **List item removal**:刪除 item 後 focus 應移到**相鄰** item(不跳到文件頂)
+1. **換頁或載入新內容**:焦點到新內容的開頭(主要區塊或第一個標題)。
+2. **送出失敗**:焦點到第一個填錯的欄位,讀屏念得到錯在哪。
+3. **展開區塊**:焦點留在展開的按鈕上。
+4. **刪掉一列**:焦點到旁邊那一列,不跳回頁首。
 
 ### Phase 3 — ARIA correctness
 
-查 6 項:
-1. **role** 正確:`role="button"` on <div> / 正確使用 `role="dialog"` / `role="menu"` / `role="grid"`
-2. **aria-label / aria-labelledby**:icon-only button 必有 aria-label;icon + text 不重複宣告
-3. **aria-expanded / aria-haspopup**:有 overlay 的 trigger 必宣告
-4. **aria-selected / aria-checked / aria-pressed**:狀態元件必正確 sync
-5. **aria-live**:動態訊息(validation / toast)用 `aria-live="polite"` 或 `"assertive"`
-6. **aria-hidden**:裝飾 icon 必 `aria-hidden`;隱藏內容不能 keyboard focus
+1. **角色**:跟實際行為一樣(選單是 `menu`、對話框是 `dialog`)。
+2. **名稱**:圖示按鈕有名稱;有文字的按鈕不再另外寫一份。
+3. **會打開東西的按鈕**:有 `aria-haspopup`,開關時 `aria-expanded` 跟著變。
+4. **選取、勾選、按下**:`aria-selected`、`aria-checked`、`aria-pressed` 跟畫面一致。
+5. **會變的訊息**:讀屏會念。要馬上處理的錯誤立刻念,一般通知等空檔再念。
+6. **裝飾與隱藏**:裝飾圖示有 `aria-hidden`;看不到的東西 Tab 停不到。
 
 ### Phase 4 — Animation / interaction canonical
 
-查 5 項:
-1. **Animation duration**:< 200ms(micro)或 200-400ms(macro);超過 400ms 主畫面 → 可能 block 輸入
-2. **Reduce-motion respect**:`@media (prefers-reduced-motion: reduce)` 下動畫減到 0 或極短
-3. **Wheel zoom step 細緻**:> 10% 離散 = 非世界級(對齊 Figma / Preview.app ~3-5%)
-4. **Hover delay**:tooltip / hover-card 的 open delay(500ms for tooltip, 700ms for hover-card,per `tokens/motion/motion.spec.md` 三層 tier SSOT)
-5. **Drag / pan**:pointer capture 正確;release on blur
+1. **動畫時間**:照 `node_modules/@qijenchen/design-system/src/tokens/motion/motion.spec.md`「產品怎麼寫動效」的情境表(150 / 200 / 250ms)。更長的要有 `@motion-allow` 理由,播放時不擋輸入。
+2. **減少動態**:系統要求減少動態時,會移動或縮放的不播(同一節)。
+3. **縮放一格**:照 `../visual-audit/references/visual-checklist.md`「10. Zoom / step 幅度」。
+4. **滑過延遲**:提示 500ms、滑過卡片 700ms(`node_modules/@qijenchen/design-system/src/tokens/motion/motion.spec.md`)。
+5. **拖曳**:指標拖出範圍仍跟著走,放開或失去焦點就停。
 
-### Phase 5 — Data / state coverage 五態(2026-04-24 擴充,補 24-checklist #23 edge case gap)
+### Phase 5 — 狀態與髒資料
 
-查 5 項 + null-safety + rapid-interaction:
-
-1. **Null-safety**:`null / undefined` label/value/children 不 crash(e.g. `{label}` 為 undefined render 空字串,不 `Cannot read properties of undefined`);空 array `.map()` 不 crash;emoji / 超長單字 / RTL 字元不爆版
-2. **Empty**:顯示 `<Empty>` 或對應 placeholder,非 blank;empty 有 CTA 讓使用者知道下步
-3. **Loading**:視語境用 CircularProgress / Skeleton / ProgressBar;aria-busy 宣告;**不阻斷可編輯狀態**(Input loading 仍可打字 per spec);**rapid-click / double-submit 有防護**(button loading 期間 disabled OR 靠上游 idempotent)
-4. **Error**:用 DS `<Notice>` 或 inline `<FieldError>`;配合 aria-live 通知 AT;error message 不吞(e.g. async rejection 有 fallback UI 非 silent swallow)
-5. **Success**(新加):成功 state 有視覺確認(toast / inline checkmark / state transition),讓使用者知道動作 landed,非 silent success
-
-**Edge case corollary**(現實髒資料):
-- Children 為 `null` / 為空 array / 元素數量極大(超 50 筆)
-- Option 重複 id / selected option 被移除後仍保留 value(stale selection)
-- disabled 時仍收到外部 value 更新(controlled forced update)
-- 從 uncontrolled 中途變 controlled(React warning 必出,或元件明文不支援)
-- Modal 關閉瞬間 async 回調仍 setState(unmount 後 setState warning)
+1. **缺值**:沒有標籤、空陣列、表情符號、超長單字、由右到左的文字,都不當掉、不撐破版面。
+2. **沒有資料**:用 `Empty`,看得出下一步要做什麼。
+3. **載入中**:該讓人繼續打字的欄位不鎖住。連按兩下不會送出兩次,按鈕載入時焦點留在原處(`node_modules/@qijenchen/design-system/src/components/Button/button.spec.md`「loading」)。產品自己畫的載入區塊要有 `aria-busy`(DS 元件自己會加)。
+4. **出錯**:區塊載入失敗用 `<Alert variant="error">` 加重試;欄位填錯用 `<FieldError>`。非同步失敗也要看得到,不能沒反應。整頁都載入不出來時,用 `Empty` 加「重新載入」,寫法見 `node_modules/@qijenchen/design-system/src/components/Empty/empty.spec.md`「整頁狀態」。
+5. **成功**:看得到結果(提示訊息、行內打勾、狀態改變)。
+6. **變動中的資料**:選項代號重複;已選的項目被刪掉;停用時外部改了值;中途從不受控變成受控(元件規格寫明不支援的除外);超過 50 筆;關掉對話框後非同步才回來。都不當掉、不留舊值。
 
 ### Phase F — Report and route
 
-產出:
-
 ```markdown
-# UX Audit — {Scope} — {YYYY-MM-DD}
+# UX Audit — {範圍} — {YYYY-MM-DD}
 
-## Summary
-- Keyboard: PASS / N fails
-- Focus: PASS / M fails
-- ARIA: PASS / K fails
-- Animation: PASS / L fails
-- Three states: PASS / P fails
+鍵盤 {通過 / N 條} · 焦點 {…} · ARIA {…} · 動效與互動 {…} · 狀態 {…} · 沒走到 {哪些、原因}
 
-## Findings(按 severity 排序)
-### P0(完全 block a11y)
-### P1(嚴重影響 UX)
-### P2(建議改善)
-
-## Authority classification
-- P2E:{工程／治理 finding，交 canonical owner 自主修復}
-- P2H:{只有真正產品／UI／UX SSOT 取捨才列 exact target-bound decision}
+| 嚴重度 | 誰決定 | 操作步驟 | 看到什麼 | 應該怎樣 | 規則 |
+|---|---|---|---|---|---|
+| P1 | P2E | 只用鍵盤打開「篩選」再按 Esc | 焦點跑到頁首 | 回到「篩選」按鈕 | Phase 1 第 7 項 |
 ```
 
-本 skill 保持 read-only，report 是 evidence receipt；caller／canonical owner 對 P2E 直接接續
-修復與驗證，不把 read-only skill boundary 誤當 user checkpoint。只有 P2H 或
-shared-governance human-only boundary 才停止。
-
-## Non-goals
-
-- 不改 code / spec(純 read-only report)
-- 不做視覺稽核(走 `/visual-audit`)
-- 不做 code-level audit(走 `/design-system-audit`)
+嚴重度與誰決定(P2E 自己修、P2H 交使用者)都照 `../product-ui-audit/references/report-template.md`「Severity 分類」。報告交回呼叫的人接著修,不停下來等確認。
 
 ## 相關
 
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/SKILL.md` — 全 dim 統籌(per design-system-audit SSOT);本 skill 是 D4 補位(DS repo 專用;使用端的全面稽核用 `/product-ui-audit`)
-- `../visual-audit/SKILL.md` — pixel 層(D5)
-- `../performance-audit/SKILL.md` — 效能層(D3)
-- `node_modules/@qijenchen/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` — Phase 4.5 進階模式 chain 本 skill(DS repo 專用,元件合入 DS 前才跑;使用端的元件用 `/product-ui-audit` 稽核)
+- 哪一支稽核報哪一種問題 → `../product-ui-audit/SKILL.md`「同一個問題誰報」。
+- 操作起來卡、慢 → `../performance-audit/SKILL.md`。
+- 元件合入 DS 前由 `node_modules/@qijenchen/design-system/ds-canonical/skills/component-quality-gate/SKILL.md` Phase 4.5 叫這支(DS repo 專用;使用端的元件用 `/product-ui-audit` 稽核)。

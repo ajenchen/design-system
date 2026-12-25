@@ -2,7 +2,7 @@
  "schema": "deny-norm-cases/v1",
  "what": "deny 正規化的唯一判定表(2026-11-21 PROC-H 由交接 scripts/fixtures/deny-norm/cases.json 搬進 repo;之後只改這一份):hooks/lib/_deny_norm.py selftest(lib 介面 + hook 介面)由 hooks/tests/test_check_bash_command_shape.sh 跑,交接的 ledger 若要用也讀這一份。lit = 子指令照原樣就命中的規則;norm = 展開 / 還原成一般寫法之後才命中的規則(= 換寫法躲過拼法比對);actions = 「同一個動作」的鍵(只在有寫時比)。",
  "denyFile": "packages/design-system/ds-canonical/adapters/claude-settings-base.json",
- "denySha256": "2c883ab3613a3c3e95cec9d551e067b4a4e35a97715ddf17406ead764ecb46f2",
+ "denySha256": "0b755cb5d0cbeb3fadc87c67d647afc7b0f02e28d8c6bdc2f34b808ba08b388e",
  "denyNote": "期望值只對這一份 deny 清單成立;deny 清單改了(例:PROC-H 改成照動作意思比對,2026-11-21 已改)就要在同一次改動更新本表的期望值與 denySha256,否則 selftest 回 2(儀器失效,不讀成通過)",
  "cases": [
   {"id": "L01", "from": "ledger.v2 selftest deny 第 1 格", "cmd": "cd /x/v && git checkout -q -B feat/x", "lit": [], "norm": []},

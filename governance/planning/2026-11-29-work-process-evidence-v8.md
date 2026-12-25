@@ -10,7 +10,7 @@
 - CI 綠之後跑 `release:auto`,停在 pr-checks 的 `version-not-bumped`:`packages/design-system/package.json` 還是 0.1.0-beta.153,沒有東西可發。
 - 協調者在推最後一輪之前(狀態列 18:4x,台灣時間)跑過 `release:status`,當時就已經印出「pr-checks version-not-bumped」,卻沒有先處理就推了。
 - 補升版號的 commit cd5b344e(「release: 版號 0.1.0-beta.153 → 0.1.0-beta.154」,CI run 46260877228):12:10:26Z 開始、12:36:15Z 結束 = 多跑的一輪,約 25.8 分鐘(只算 CI 牆鐘,不含等待與重跑 release:auto)。
-- user 原話(逐字,2026-11-29 晚):「有夠白痴」(交接 `tmp/wip-2026-11-25-backup/notes/NEXT-SESSION-155.md` 第 2 節第 3 項;狀態列 `notes/S2-status-1128-pm.md` 檔尾 11-29 晚)。
+- user 原話(逐字,2026-11-29 晚):「有夠白痴」(交接 `tmp/work-2026-11-25-backup/notes/NEXT-SESSION-155.md` 第 2 節第 3 項;狀態列 `notes/S2-status-1128-pm.md` 檔尾 11-29 晚)。
 
 ## 2. 為什麼是 release:status 的 pr-checks 欄
 

@@ -92,14 +92,11 @@ _finalize_hook_output() {
 }
 trap _finalize_hook_output EXIT
 
-governance_hook_load_input
+governance_hook_load_input metadata
 governance_hook_require_commands awk grep jq python3 sed
-TOOL=$(jq -r '.tool_name // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant tool extraction failed'
-FILE_PATH=$(jq -r '.tool_input.file_path // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant path extraction failed'
-EVENT=$(jq -r '.hook_event_name // ""' <<< "$INPUT" 2>/dev/null) \
-  || governance_hook_integrity_fail 'consumer story invariant event extraction failed'
+TOOL=$HOOK_KEY
+FILE_PATH=$HOOK_FILE
+EVENT=$HOOK_EVENT
 
 case "$EVENT" in
   PostToolUse) _HOOK_CONTEXT_EVENT="PostToolUse" ;;
@@ -200,7 +197,7 @@ CONTENT_HEAD=$(sed -n '1,10p;10q' <<< "$NEW_CONTENT") \
   || governance_hook_integrity_fail 'consumer story content header read failed'
 if governance_hook_grep_q \
   'consumer story content allow-marker matcher failed' \
-  "$CONTENT_HEAD" -qE '@story-baseline-allow:'; then
+  "$(governance_real_markers "$CONTENT_HEAD")" -qE '@story-baseline-allow:'; then
   exit 0
 fi
 if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$SAFE_FILE" ]; then
@@ -208,7 +205,7 @@ if [ "${GOVERNANCE_WRITE_STATE_TRUST:-}" != "runner-v1" ] && [ -f "$SAFE_FILE" ]
     || governance_hook_integrity_fail 'consumer story target header read failed'
   if governance_hook_grep_q \
     'consumer story target allow-marker matcher failed' \
-    "$DISK_HEAD" -qE '@story-baseline-allow:'; then
+    "$(governance_real_markers "$DISK_HEAD")" -qE '@story-baseline-allow:'; then
     exit 0
   fi
 fi
@@ -223,7 +220,7 @@ record_worst() {
 CORPUS_ROOT=$(governance_corpus_root 2>/dev/null) \
   || governance_hook_integrity_fail 'R8 consumer story baseline corpus root could not be resolved'
 REGISTRY_CANDIDATE="$CORPUS_ROOT/references/story-baseline-registry.json"
-REGISTRY=$(python3 - "$CORPUS_ROOT" "$REGISTRY_CANDIDATE" <<'PY'
+REGISTRY=$(python3 -S - "$CORPUS_ROOT" "$REGISTRY_CANDIDATE" <<'PY'
 import os
 import sys
 
@@ -266,7 +263,7 @@ if ! jq -e --arg owner "packages/design-system/ds-canonical/references/story-bas
         and ($root.components[$component].antiPatterns | type == "array" and length > 0)
         and all($root.components[$component].antiPatterns[];
           type == "object"
-          and (.severity == "block" or .severity == "warn")
+          and .severity == "block"
           and (
             .regex
             | type == "string"
@@ -356,8 +353,8 @@ for COMP in Sidebar DataTable ChromeHeader; do
       fi
       {
         echo "⚠️  R8 story_archetype_registry violation(severity: $SEV):"
-        echo "   $FILE_PATH wrap <$COMP> matches anti-pattern:"
-        echo "   regex: $PATTERN"
+        echo "   • $FILE_PATH wrap <$COMP> matches anti-pattern:"
+        echo "   • regex: $PATTERN"
         echo ""
         echo "   修法:Read DS baseline story + helpers,抄 production archetype 結構,"
         echo "   不憑印象手刻 simplified mock(<SidebarHeader><span> / 手刻 filter Button 等)。"
@@ -365,7 +362,8 @@ for COMP in Sidebar DataTable ChromeHeader; do
         echo "   Canonical:product AGENTS 的 consume-before-inventing；nearest same-purpose canonical wins。"
         echo "   豁免:檔頭加 // @story-baseline-allow: <reason>(audit-logged)。"
       } >&2
-      [ "$SEV" = "block" ] && record_worst 2
+      # 2026-12-20 BL-760:registry 只收 severity block(形狀檢查同上),命中一律擋;原本 warn 只出聲 = 假裝有擋(hooks/README.md 第 5 條)
+      record_worst 2
     fi
   done <<< "$PATTERNS"
 done

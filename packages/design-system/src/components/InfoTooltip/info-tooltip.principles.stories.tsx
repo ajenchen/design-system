@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { TutorialPage, UsageSection, TutorialList, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { TutorialPage, UsageSection, TutorialList, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 const meta: Meta = {
   title: 'Design System/Components/InfoTooltip/設計原則',
@@ -8,43 +8,29 @@ const meta: Meta = {
 export default meta
 type Story = StoryObj
 
-const TutorialRule = createTutorialRule({ examples: true })
-
-// 使用指引 —— 何時用 / 何時不用 / 近親分界(內容對齊 info-tooltip.spec.md「何時用」「何時不用」,不另寫一套)
 export const UsageGuidance: Story = {
   name: '使用指引',
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <p>標題或數值旁要補一句說明、平常不想佔畫面時:滑過或 Tab 聚焦才出現,點下去不做事。</p>
         <TutorialList>
-          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">區塊標題旁</StoryLink></li>
-          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="設定區塊標題旁">設定區塊標題旁</StoryLink></li>
-          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="數值標籤旁">數值標籤旁</StoryLink></li>
+          <li>在數字的名稱旁補充怎麼計算，例如「本月 API 呼叫次數」旁寫「只計入成功的呼叫」，讓數字一眼就能讀完。</li>
+          <li><StoryLink kind="Design System/Components/InfoTooltip/展示" name="區塊標題旁">帳單標題旁的 ⓘ</StoryLink>可以補充結算日。寄給誰會影響決定，直接寫在開關下方。</li>
         </TutorialList>
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <TutorialRule
-          title="❌ 欄位標籤旁不要自己放"
-          note={<>用 <code>{'<FieldLabel info="…">'}</code>,它裡面就是這個元件;見{' '}
-            <StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">Field 展示 → 標籤旁的說明圖示</StoryLink></>}
-        />
-        <TutorialRule
-          title="❌ 說明超過一句、要放連結,或不看就會出錯"
-          note="Tooltip 只放一句、不可互動;長的說明寫在欄位說明或頁面文字,重要的資訊直接寫在畫面上,不藏在滑過裡。"
-        />
-        <TutorialRule
-          title="❌ 按下去要做事"
-          note="開說明文件、展開面板這類會做事的,用 Button iconOnly;這顆點了不做事,所以游標是一般箭頭、不上底色。"
-        />
+        <TutorialList>
+          <li>不看就會填錯的條件，直接寫在欄位下方。說明超過一句時，改用頁面文字。</li>
+          <li>可點擊的列裡不要再放 ⓘ，以免在按鈕裡放另一個按鈕。</li>
+        </TutorialList>
       </UsageSection>
 
       <UsageSection kind="siblings">
         <TutorialList>
-          <li><strong>Tooltip</strong> —— 給已經存在的控件加提示(例:圖示按鈕的名稱);InfoTooltip 是「本身就是一顆 ⓘ」的那種</li>
-          <li><strong>Button iconOnly</strong> —— 按下去會做事的圖示鈕,內建名稱提示;滑過有底色、手形</li>
-          <li><strong>HoverCard</strong> —— 要放多行、連結或可互動內容時</li>
+          <li>欄位標籤已支援 <StoryLink kind="Design System/Components/Field/展示" name="標籤旁的說明圖示">說明圖示</StoryLink>，不用另加圖示。</li>
+          <li>旁邊是按鈕或連結時，直接幫它加 <StoryLink kind="Design System/Components/Tooltip/設計原則" name="使用指引">Tooltip</StoryLink>。旁邊只有文字時，才加 ⓘ。按下圖示要做事時，用 Button 的 <code>iconOnly</code>。</li>
+          <li>滑過要先看名片或摘要，用 HoverCard，裡面的連結只有滑鼠按得到。連結一定要能操作時，用按一下才打開的 Popover。</li>
         </TutorialList>
       </UsageSection>
     </TutorialPage>

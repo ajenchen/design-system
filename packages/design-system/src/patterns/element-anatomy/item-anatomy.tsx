@@ -1,6 +1,6 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
 import { cn, lineClampClass } from "@/lib/utils"
@@ -10,7 +10,10 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/design-system/components/Tooltip/tooltip"
+import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
+import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
+import { named } from "@/design-system/lib/named-component"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
@@ -20,6 +23,8 @@ import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size
 // 對齊 inline-action.spec.md「API 設計」節。
 //
 // Canonical 實作:`ItemInlineAction`(本檔內)。
+// 宿主收一顆或多顆:Row 家族 `inlineActions?: InlineActionConfig[]`、Field 家族 `endAction?: InlineActionConfig | InlineActionConfig[]`
+//(inline-action.spec.md「Escape hatch」host 表;多顆照「多個 Inline Action 並排」gap-2,陣列順序 = 畫面左到右)。
 export interface InlineActionConfig {
   icon: LucideIcon
   /** aria-label,同時作為 tooltip 來源 */
@@ -29,6 +34,29 @@ export interface InlineActionConfig {
    * 「點外面關閉」會失效);父層不想接到這一下,由父層自己略過(`lib/pointer-press.ts` `pressLandedOnInner`,例:`FIELD_TRIGGER_OWN_CLICK`)。
    */
   onClick: (e?: React.MouseEvent<HTMLButtonElement>) => void
+  /**
+   * 這一顆暫時不能按(宿主仍可用;例:尋找列沒有相符結果時的「上一筆 / 下一筆」)。
+   * 長相照 inline-action.spec.md「互動狀態」表「自身停用」列(圖示 `text-fg-disabled`、游標 not-allowed、滑過 / 按住不變色不出底色,M24 停用 > 弱化);
+   * 走原生 `disabled`(Tab 跳過;滑過仍出提示,同 Button 沒給停用原因的原生停用)。
+   * 宿主停用 / 唯讀時整組本來就不渲染,與這個欄位無關。
+   */
+  disabled?: boolean
+  /**
+   * 這顆做的事還在跑(例:重新同步):圖示原位換成轉圈、擋再點、焦點留著;平常滑過才出現的,轉圈時常駐。
+   * 只給列上的按鈕用(側欄、樹);欄位在讀取 / 儲存用欄位自己的 `loading`。inline-action.spec.md「處理中」。
+   */
+  loading?: boolean
+}
+
+/**
+ * @internal 宿主把 `endAction` / `inlineActions` 收成一份清單(一顆或多顆同一套畫法;沒傳 = 空)。
+ * Field 家族的 Input / NumberInput 共用(inline-action.spec.md「Escape hatch」host 表)。
+ */
+export function inlineActionList(
+  action: InlineActionConfig | readonly InlineActionConfig[] | null | undefined,
+): readonly InlineActionConfig[] {
+  if (action == null) return []
+  return Array.isArray(action) ? action : [action as InlineActionConfig]
 }
 
 /**
@@ -104,7 +132,7 @@ export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
  *
  * 用法:Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
  * 把這個 style 套在 `style` prop 上(預先放在 `--item-mixed-prefix-slot` 候選位置,
- * 由外層 CSS `:has()` 條件化套到 `--item-prefix-slot`),子樹內所有 `<ItemPrefix>` /
+ * 由外層 CSS `:has()` 條件化套到自己每一列的 `--item-prefix-slot`,Sidebar 只套選單列),那些列裡的 `<ItemPrefix>` /
  * `<ItemIcon>` / `<ItemAvatar>` 會自動用固定寬槽對齊。
  *
  * 槽寬 = `AVATAR_SIZE.inline[size]`(20/24/24 @ sm/md/lg)——以最大的 inline
@@ -113,7 +141,7 @@ export function blockAvatarSize(text: RowTextKind, size: RowSize): number {
  * ```tsx
  * <ul style={getUniformPrefixSlotStyle(size)}>
  *   <ItemIcon icon={Folder} />      ← 16px icon 在 24px 槽內置中
- *   <ItemAvatar alt="GitHub" />     ← 24px logo 填滿槽
+ *   <ItemAvatar alt="設計系統" />     ← 24px logo 填滿槽
  * </ul>
  * ```
  */
@@ -139,8 +167,7 @@ export const INLINE_ACTION_HOVER_BG_SIZE: Record<RowSize, number> = {
  * Formula(canonical):`py = (field-height - 1lh) / 2`,對齊 1em text 到 field-height center。
  *
  * **消費者**:menuItemVariants / sidebarMenuButtonVariants / treeItemVariants / 未來 row primitive
- * **Rationale**:前先 3 cva 各自寫同一公式 → drift risk(item-anatomy.spec 有明文「SidebarMenuButton
- * 獨立實作風險」)。抽本 export 後改**一處全同步**,risk 消失(對齊 Meta-Pattern M17「SSOT 必可傳播」)。
+ * **為什麼有這一份**:之前 3 個 cva 各自寫同一條公式,改一個會漏另外兩個;抽成一份後改一處全同步。
  *
  * 2026-04-24 D Phase 1+2 consolidation 建立。2026-11-26:py 不再自己寫式子,改由 `fieldRowPaddingY`
  *(`components/Field/field-wrapper.tsx`,式子唯一住所;SelectionItem / Switch 設定列也用它)組成 —— 本表只加
@@ -192,12 +219,12 @@ const PREFIX_BLOCK_FORMULA = {
 } as const
 
 // 以 slot 零件組的列自動選:同一列裡排在後面的兄弟 `<ItemContent>` 有說明時,在自己身上標 `data-item-desc="<mode>[-lg]"`
-//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條。沒看到(沒有說明、或後面不是 ItemContent)= `h-[1lh]`。
+//(見 ItemContent);對齊容器用 `:has(~ …)` 看到哪一種就用哪一條(把格子的錨線從一行換成文字塊高)。沒看到(沒有說明、或後面不是 ItemContent)
+// = 格子本身的一行(套用處另掛 `line-slot`,styles/base.css;這份只寫條件,不另寫一行高)。
 // 用 `:has()` 不用 JS:prefix 與內容是兄弟、列由 consumer 自己組,沒有共同的元件可以傳 context;改成掛上後量 DOM,
 // 首繪會先錯一次、說明動態出現 / 消失還要另外盯 —— CSS 每一幀照當下的 DOM 算(DS 已用 `:has()`:Sidebar uniformPrefix)。
 const PREFIX_BLOCK_AUTO = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[&:has(~[data-item-desc=scanning])]:h-[var(--item-prefix-block-scanning)]",
   "[&:has(~[data-item-desc=scanning-lg])]:h-[var(--item-prefix-block-scanning-lg)]",
   "[&:has(~[data-item-desc=reading])]:h-[var(--item-prefix-block-reading)]",
@@ -212,7 +239,6 @@ const PREFIX_BLOCK_AUTO = [
 // 三者是兄弟(前綴 → 內容 → 列尾),用兄弟選擇器判;不用 JS 的理由同 PREFIX_BLOCK_AUTO。
 const ROW_END_FOLLOW_PREFIX = [
   ...Object.values(PREFIX_BLOCK_FORMULA),
-  "h-[1lh]",
   "[[data-prefix-align=block]~[data-item-desc=scanning]~&]:h-[var(--item-prefix-block-scanning)]",
   "[[data-prefix-align=block]~[data-item-desc=scanning-lg]~&]:h-[var(--item-prefix-block-scanning-lg)]",
   "[[data-prefix-align=block]~[data-item-desc=reading]~&]:h-[var(--item-prefix-block-reading)]",
@@ -310,7 +336,7 @@ export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled:
  * asChild 的 consumer(例如 `<SidebarMenuButton asChild>`)**必須自己**用這個 wrapper
  * 包 prefix,不能省略。
  */
-export const ItemPrefix = React.forwardRef<
+export const ItemPrefix = /* @__PURE__ */ named("ItemPrefix", /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement> & {
     /**
@@ -327,8 +353,9 @@ export const ItemPrefix = React.forwardRef<
     // 同一列的列尾(`<ItemSuffix>`)靠它知道前綴是大的,跟著對同一條線(ROW_END_FOLLOW_PREFIX)
     data-prefix-align={align === "block" ? "block" : undefined}
     className={cn(
-      align === "block" ? PREFIX_BLOCK_AUTO : "h-[1lh]",
-      "shrink-0 flex items-center",
+      // 一行高格子(styles/base.css `line-slot`,element-anatomy.spec.md「第一行中線」);block = 有說明時錨線換成文字塊高
+      "line-slot shrink-0",
+      align === "block" && PREFIX_BLOCK_AUTO,
       // Uniform prefix slot:讀取 `--item-prefix-slot` CSS variable,
       // fallback `auto`(= 預設行為,不佔額外寬度、不 center)。
       // Row-primitive 頂層容器(例如 `<SidebarProvider uniformPrefix>` 的 wrapper)
@@ -340,8 +367,7 @@ export const ItemPrefix = React.forwardRef<
     )}
     {...props}
   />
-))
-ItemPrefix.displayName = "ItemPrefix"
+)))
 
 /**
  * `itemPrefixAlignVariants` — Prefix 對齊高度的 cva SSOT(for 複雜 prefix 結構)。
@@ -372,11 +398,12 @@ ItemPrefix.displayName = "ItemPrefix"
  */
 // code-quality-allow: long-function — cva variant/styles table — 拆 fn 會失去 type inference + 跨 fn 傳 config 反而難讀
 export const itemPrefixAlignVariants = cva(
-  "flex items-center gap-2 shrink-0",
+  // 一行高格子(styles/base.css `line-slot`);block 變體把錨線換成文字塊高(後寫的單一屬性 h-* 蓋過格子的一行高)
+  "line-slot gap-2 shrink-0",
   {
     variants: {
       align: {
-        inline: "h-[1lh]",
+        inline: "",
         // block-sm / block-md:scanning mode(body + caption 組合,desc 12px × 1.3 = 15.6px)
         "block-sm": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
         "block-md": [PREFIX_BLOCK_FORMULA.scanning, "h-[var(--item-prefix-block-scanning)]"],
@@ -435,7 +462,7 @@ const measureSingleLineClipped = (el: HTMLElement): boolean => {
  * <ItemLabel>{label}</ItemLabel>
  * ```
  */
-export const ItemLabel = React.forwardRef<
+export const ItemLabel = /* @__PURE__ */ named("ItemLabel", /* @__PURE__ */ React.forwardRef<
   HTMLSpanElement,
   React.HTMLAttributes<HTMLSpanElement>
 >(({ className, children, ...props }, forwardedRef) => {
@@ -443,20 +470,17 @@ export const ItemLabel = React.forwardRef<
     measure: measureSingleLineClipped,
     deps: [children],
   })
+  const labelRef = useComposedRefs<HTMLSpanElement>(truncationRef, forwardedRef)
   return (
     // 永遠 wrap + `open` 控制(truncated-text.spec.md canonical:條件 wrap 會 remount span、
     // ref 對不上真 DOM)。hover-only:trigger = 不可聚焦 span,不加 tabIndex —— menu row 的
-    // roving focus 在宿主 row 上,label 加 tab stop 會破壞 APG menu 鍵盤導航;先例 = Tag 帶
+    // roving focus 在宿主 row 上,label 加 tab stop 會破壞選單的鍵盤導航;先例 = Tag 帶
     // 內建截斷 tooltip 渲染於 SelectMenu option 內(select.tsx renderLabel → tag.tsx),
     // menu 內無抑制。鍵盤/SR 無損失:row accessible name 本就含完整文字。
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>
         <span
-          ref={(el) => {
-            truncationRef.current = el
-            if (typeof forwardedRef === "function") forwardedRef(el)
-            else if (forwardedRef) forwardedRef.current = el
-          }}
+          ref={labelRef}
           data-sidebar="menu-label"
           className={cn("min-w-0 flex-1 truncate", className)}
           {...props}
@@ -467,15 +491,14 @@ export const ItemLabel = React.forwardRef<
       <TooltipContent>{children}</TooltipContent>
     </Tooltip>
   )
-})
-ItemLabel.displayName = "ItemLabel"
+}))
 
 /**
  * `<ItemContent>` — Row primitive 的 label + optional description 內容區(SSOT)。
  *
  * ── 存在的唯一理由 ──
  * 封裝「flex-col + label + description + canonical label/description gap」結構,
- * 避免 13+ 消費者各自 hard-code `mt-0.5`。改 token 一處,全 DS 同步。
+ * 避免 13+ 消費者各自 hard-code 「mt-0.5」。改 token 一處,全 DS 同步。
  *
  * ── 截斷 → tooltip(內建,consumer 免自接)──
  * label(`truncate` 或 `line-clamp-1` escape)與單行截斷 description 在實際截斷時 hover 顯
@@ -494,10 +517,10 @@ ItemLabel.displayName = "ItemLabel"
  * ── Props ──
  * - `label`:label 內容(ReactNode,必填)
  * - `description`:description 內容(ReactNode,optional)
- * - `mode`:typography tier(scanning vs reading,世界級對齊 Material `dense` / Carbon `size` / Ant `size`)
- *   - `"reading"`(預設):繼承 parent `text-body`(14px / 1.5 leading),舒適閱讀(Family 2 / Material body-large 派)
+ * - `mode`:typography tier(scanning vs reading)
+ *   - `"reading"`(預設):繼承 parent `text-body`(14px / 1.5 leading),舒適閱讀(Family 2)
  *   - `"scanning"`:desc 縮為 `text-caption`(12px)+ `leading-compact`(1.3),緊湊掃視
- *     (Family 1 Menu item / Material body-medium dense 派)
+ *     (Family 1 Menu item)
  * - `descriptionTone`:desc 顏色語意
  *   - `"secondary"`(預設):`text-fg-secondary`
  *   - `"error"`:`text-error-text`
@@ -509,10 +532,9 @@ ItemLabel.displayName = "ItemLabel"
  *   (row-suffix.spec.md「列後面的東西:三個位置」;第三個位置「列尾」= `<ItemSuffix>`)。對齊由本元件固定,產品只選位置與內容
  *
  * ── World-class benchmark ──
- * 6 家 DS(Material / Polaris / Atlassian / Apple HIG / Carbon / Ant)一致用
- * 14/20 vs 16/24 兩擋 body 表達 scanning vs reading。API 兩派:(A)密度 prop
- * Material `dense` / Carbon `size` / Ant `size`(本 DS 採 A 派);(B)typography
- * token 手選 Polaris / Atlassian / Apple。
+ * scanning 與 reading 兩種讀法各用一擋 body。
+ * API 用密度 prop,
+ * 不用 typography token 手選。
  */
 
 export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
@@ -547,14 +569,13 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
    */
   descriptionClamp?: number
   /**
-   * Description `break-words`(default `false`,僅在 consumer 需要時 opt-in)。
-   * 使用情境:SelectionItem / Steps 這類 description 可能塞長英文 token 需 break。
+   * 可換行的說明遇到沒有空白的長字(網址、檔名)時,在字中斷行(default `true`;spec「單行截斷 → tooltip」長字那兩條)。
+   * 限行數的說明由 `lineClampClass` 自己帶,單行截斷的不換行,都不看這個參數。
    */
   descriptionBreakWords?: boolean
   /**
    * Label truncate (default `true`, 對齊 row-item 大宗 idiom)。
    * Opt-out(`false`)for card-like consumers(e.g. ProfileCard label 允許 wrap)。
-   * World-class 對照:Material `ListItemText primaryTypographyProps.noWrap` default true。
    */
   labelTruncate?: boolean
   labelClassName?: string
@@ -568,13 +589,20 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   labelEndContent?: React.ReactNode
   /**
    * **第一行行尾**:名字那一行的最右邊,對那一行;每一列的右緣對成一直線。放使用者會上下比較的東西(時間、狀態、Badge、未讀數、標籤)。
-   * 純文字預設弱化色(`text-fg-muted`)、字級同名字。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
+   * 純文字預設弱化色(`text-fg-muted`)、字級同這一列的說明(快速找 12、閱讀 14、大尺寸 14;`descriptionTextClass`),沒有說明的列跟名字一樣大 ——
+   * 字級掛在裝字的那一層、不掛那一格:格子的一行高仍是名字那一行;傳入的元素自帶字級 / 顏色時照它自己,直接傳的圖示不改顏色。大前綴 + 說明的列有這類東西時,整列的操作也排在這裡、放最後一個(鈕 ≤ 24px,
    * 不撐高那一行),不另放 `<ItemSuffix>`:列尾會落在兩行之間、和行尾不同高(同上規格「一翻兩瞪眼:這樣東西放哪」第 1 題)。
    */
   labelLineEndContent?: React.ReactNode
   /**
    * **第二行行尾**:說明那一行的最右邊,對說明的第一行。第一行行尾塞不下時的備案(例:右上時間、右下未讀數)。
    * 要有 `description` 才畫。
+   *
+   * **成組切換**(兩個行尾都是):同一列的列尾是一顆滑過才出現的 `<ItemSuffix hoverReveal>`,而且列尾跟前綴那條線、不在第一行
+   *(大前綴 `<ItemPrefix align="block">` / `<ItemAvatar mode="block">` + 說明,或列尾裡有 > 24px 的東西 + 說明)時,
+   * 列尾出現(滑過 / 鍵盤焦點 / 裡面選單開著)那一刻行尾藏起、不佔位,列尾收起時行尾回來 —— 兩者不同高,不同時看得到。
+   * 不用另傳參數:放進哪個位置就定了。藏起時讀屏照樣念得到(只是看不見),所以這種列的行尾只放狀態(時間、未讀數),操作放列尾。
+   * 規則:row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
    */
   descriptionLineEndContent?: React.ReactNode
   /**
@@ -584,8 +612,32 @@ export interface ItemContentProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   rowPaddingEnd?: string
 }
 
-// 名字後面 / 行尾的小盒:一行高、不縮、裡面的東西對那一行的中線;比一行高的東西(24 的鈕)溢出、不撐高那一行
-const LINE_SLOT_BOX = "h-[1lh] shrink-0 flex items-center gap-2"
+// 名字後面 / 行尾的小盒:一行高格子(styles/base.css `line-slot`)+ 不縮 + 槽距;比一行高的東西(24 的鈕)溢出、不撐高那一行
+const LINE_SLOT_BOX = "line-slot shrink-0 gap-2"
+// 行尾另掛成組切換(styles/base.css `line-end-swap`):同一列滑過才出現的列尾(`<ItemSuffix hoverReveal>`)出現、而且列尾跟前綴那條線
+// 不在第一行(大前綴或列尾裡有 > 24px 的東西 + 說明)時,行尾藏起、不佔位(row-suffix.spec.md「一條限制」「怎麼寫」;2026-12-20 BL-370)
+const LINE_END_BOX = cn(LINE_SLOT_BOX, "line-end-swap ml-auto text-fg-muted")
+
+/**
+ * @internal 這一列說明的字級(字的種類 × 列尺寸):說明那一行與行尾的純文字共用這一份(row-suffix.spec.md「列後面的東西:三個位置」
+ * 「行尾的純文字」那一條;0.1.0-beta.168 BL-754)。快速找 12 / 閱讀 14 / 大尺寸 14;沒有說明的列,行尾不掛字級(跟名字一樣大);閱讀 md 回空字串 = 繼承名字的 14。
+ * ┌───────────┬────────────────────────────┬────────────────────────────┐
+ * │           │ size="md"(body label 14) │ size="lg"(body-lg label 16)│
+ * ├───────────┼────────────────────────────┼────────────────────────────┤
+ * │ reading   │ 繼承 body(14/1.5)         │ body(14)default leading    │
+ * │ scanning  │ caption(12)+ compact      │ body(14)+ compact          │
+ * └───────────┴────────────────────────────┴────────────────────────────┘
+ */
+export function descriptionTextClass(mode: "reading" | "scanning", size: "md" | "lg"): string {
+  const isLg = size === "lg"
+  if (mode === "scanning") return isLg ? "text-[length:var(--font-body-size)] leading-compact" : "text-[length:var(--font-caption-size)] leading-compact"
+  return isLg ? "text-[length:var(--font-body-size)]" : ""
+}
+
+/** @internal 行尾裝字的那一層的記號(字級掛在這一層、不掛格子):row-suffix-first-line-invariant 的字級段從這一層量 */
+export const LINE_END_TEXT_ATTR = "data-line-end-text"
+/** @internal 第一行行尾直接傳的圖示不改顏色:照名字的正文色,不跟著那一層變弱化色(row-suffix.spec.md「怎麼寫」)。`:where()` 不加權重,圖示自帶顏色時照它自己 */
+export const LINE_END_ICON_COLOR = "[:where(&>svg)]:text-foreground"
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
@@ -598,7 +650,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       descriptionTone = "secondary",
       descriptionWrap = true,
       descriptionClamp,
-      descriptionBreakWords = false,
+      descriptionBreakWords = true,
       labelTruncate = true,
       labelClassName,
       descriptionClassName,
@@ -618,22 +670,9 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
       disabled: "text-fg-disabled",
     }[descriptionTone]
 
-    // Typography desc class — 2 維 cross-product (mode × size):
-    // ┌───────────┬────────────────────────────┬────────────────────────────┐
-    // │           │ size="md"(body label 14) │ size="lg"(body-lg label 16)│
-    // ├───────────┼────────────────────────────┼────────────────────────────┤
-    // │ reading   │ 繼承 body(14/1.5)         │ body(14)default leading    │
-    // │ scanning  │ caption(12)+ compact      │ body(14)+ compact          │
-    // └───────────┴────────────────────────────┴────────────────────────────┘
+    // 說明的字級(mode × size 兩維,表在 descriptionTextClass):說明那一行與第一行行尾的純文字共用
     const isLg = size === "lg"
-    const modeClass =
-      mode === "scanning"
-        ? isLg
-          ? "text-[length:var(--font-body-size)] leading-compact"
-          : "text-[length:var(--font-caption-size)] leading-compact"
-        : isLg
-          ? "text-[length:var(--font-body-size)]"
-          : ""
+    const modeClass = descriptionTextClass(mode, size)
 
     const clampClass = lineClampClass(descriptionClamp) ?? ""
 
@@ -693,7 +732,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
               descriptionLine ? "min-w-0 flex-1" : [descriptionGapClass, modeClass],
               toneClass,
               clampClass,
-              descriptionBreakWords && "break-words",
+              descriptionWrap && descriptionBreakWords && "break-words",
               !descriptionWrap && "truncate",
               descriptionClassName,
             )}
@@ -726,8 +765,12 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
               </span>
             )}
             {hasLabelLineEnd && (
-              <span data-item-slot="label-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
-                {labelLineEndContent}
+              <span data-item-slot="label-line-end" className={LINE_END_BOX} style={lineEndStyle}>
+                {/* 字級 = 這一列說明的字級(沒有說明的列不掛 = 跟名字一樣大),掛在裝字的這一層(contents,不成盒):格子的一行高仍是名字那一行、對中線不變;
+                    傳入的元素自帶字級時照它自己(row-suffix.spec.md「行尾的純文字」那一條)。第二行行尾在說明那一行裡,本來就是這個字級 */}
+                <span {...{ [LINE_END_TEXT_ATTR]: "" }} className={cn("contents", LINE_END_ICON_COLOR, description && modeClass)}>
+                  {labelLineEndContent}
+                </span>
               </span>
             )}
           </div>
@@ -739,7 +782,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
             // 第二行:說明 + 行尾(對說明的第一行)
             <div className={cn("flex min-w-0 items-start gap-2", descriptionGapClass, modeClass)}>
               {descriptionNode}
-              <span data-item-slot="description-line-end" className={cn(LINE_SLOT_BOX, "ml-auto text-fg-muted")} style={lineEndStyle}>
+              <span data-item-slot="description-line-end" className={LINE_END_BOX} style={lineEndStyle}>
                 {descriptionLineEndContent}
               </span>
             </div>
@@ -838,7 +881,7 @@ export interface ItemIconProps
  * `<ItemIcon icon={Folder} />` — 自動查 `ICON_SIZE[rowSize]`,包在 `ItemPrefix` 內。
  * 永遠對齊第一行 label(item-layout 的 icon 永遠 inline)。
  */
-export const ItemIcon = React.forwardRef<SVGSVGElement, ItemIconProps>(
+export const ItemIcon = /* @__PURE__ */ named("ItemIcon", /* @__PURE__ */ React.forwardRef<SVGSVGElement, ItemIconProps>(
   ({ icon: Icon, className, ...props }, ref) => {
     const size = useRowSize()
     return (
@@ -855,8 +898,7 @@ export const ItemIcon = React.forwardRef<SVGSVGElement, ItemIconProps>(
       </ItemPrefix>
     )
   }
-)
-ItemIcon.displayName = "ItemIcon"
+))
 
 export interface ItemAvatarProps extends Omit<AvatarProps, "size"> {
   /**
@@ -898,13 +940,39 @@ function siblingContentWithoutDescription(prefix: HTMLElement | null): boolean {
 }
 
 /**
+ * 同一列排在後面的 `<ItemContent>` 有說明時,回它、它的說明字級(`data-item-desc` = `--item-prefix-block-<字級>` 那一條)與排在它後面的列尾;
+ * 沒有說明或後面不是 ItemContent → null。給 ItemAvatar 換欄後比兩行字高那一題用(下方)。
+ */
+function describedSiblings(prefix: HTMLElement | null): { content: HTMLElement; kind: string; suffix: HTMLElement | null } | null {
+  for (let el = prefix?.nextElementSibling; el; el = el.nextElementSibling) {
+    if (!el.hasAttribute("data-item-text")) continue
+    const kind = el.getAttribute("data-item-desc")
+    if (!kind || !(el instanceof HTMLElement)) return null
+    let suffix: HTMLElement | null = null
+    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next instanceof HTMLElement && next.getAttribute("data-item-slot") === "row-end") { suffix = next; break }
+    }
+    return { content: el, kind, suffix }
+  }
+  return null
+}
+
+type TallWrite = { prefix: HTMLElement; content: HTMLElement; suffix: HTMLElement | null }
+function clearTallWrite(written: TallWrite) {
+  written.prefix.style.removeProperty("height")
+  written.content.style.removeProperty("min-height")
+  written.content.style.removeProperty("justify-content")
+  written.suffix?.style.removeProperty("height")
+}
+
+/**
  * `<ItemAvatar alt="Alan" color="blue" />` — 自動查列尺寸(RowSizeContext)與字的種類,包在 `ItemPrefix` 內。
  *
  * asChild consumer 的標準用法——不需知道 size,不需 import AVATAR_SIZE,
  * 不可能硬寫錯誤尺寸。
  */
 // code-quality-allow: long-function — forwardRef body 含 size×color×hoverCard 三正交 prop 渲染分流,拆出 sub-fn 反增 prop drilling
-export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
+export const ItemAvatar = /* @__PURE__ */ named("ItemAvatar", /* @__PURE__ */ React.forwardRef<HTMLDivElement, ItemAvatarProps>(
   ({ mode = "inline", size: sizeOverride, ...props }, ref) => {
     const rowSize = useRowSize()
     const prefixRef = React.useRef<HTMLSpanElement>(null)
@@ -918,6 +986,12 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
     // 後面的字不是 `<ItemContent>`(產品手寫的兩行字)也不設 —— 讀不到有沒有說明。
     // 列由 consumer 自己組(沒有共同的元件可以傳 context,同上方讀字的種類),只寫這一個變數、只拿掉自己寫上去的。
     const rowMinRef = React.useRef<HTMLElement | null>(null)
+    // 換欄後比兩行字高 → 字對前綴置中(item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」,BL-620 (c)):表裡的尺寸照表的第 ① 條
+    // 不超過兩行字高,只有用 `size` 換一欄才可能超過(例:快速找 sm / md 的列換 lg = 40 > 兩行字高 35.8)。這時同一列的 `<ItemContent>`
+    // 有說明 → 文字欄 minHeight = 頭像直徑 + 置中(同 ProfileCard 頭像那一列),前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)
+    //(列尾跟前綴同一條線,row-suffix.spec.md「列後面的東西:三個位置」)。頭像不比兩行字高時三樣都不改畫面(max 取兩行字高、minHeight 比字矮)。
+    // 三者是兄弟、由 consumer 自己組(同 `--item-row-min-h`):只寫這幾個屬性、只拿掉自己寫上去的;沒換欄的列不寫(DOM 與修前相同)。
+    const tallRef = React.useRef<TallWrite | null>(null)
     // 每次畫完都再讀一次(兄弟換了字的種類、說明出現 / 消失時跟著換);讀到的字的種類變了才 setState,所以不會一直重畫
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 依賴刻意留空:讀的是兄弟元素的 DOM 屬性,不是本元件的 props / state(2026-12-10 新增)
     React.useLayoutEffect(() => {
@@ -936,8 +1010,25 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
         rowMinRef.current.style.removeProperty("--item-row-min-h")
         rowMinRef.current = null
       }
+      const described = mode === "block" && sizeOverride != null && prefix ? describedSiblings(prefix) : null
+      const written = tallRef.current
+      if (written && (!described || written.content !== described.content || written.suffix !== described.suffix)) {
+        clearTallWrite(written)
+        tallRef.current = null
+      }
+      if (described && prefix) {
+        const box = `max(var(--item-prefix-block-${described.kind}), ${px}px)`
+        prefix.style.height = box
+        described.content.style.minHeight = `${px}px`
+        described.content.style.justifyContent = "center"
+        described.suffix?.style.setProperty("height", box)
+        tallRef.current = { prefix, content: described.content, suffix: described.suffix }
+      }
     })
-    React.useLayoutEffect(() => () => { rowMinRef.current?.style.removeProperty("--item-row-min-h") }, [])
+    React.useLayoutEffect(() => () => {
+      rowMinRef.current?.style.removeProperty("--item-row-min-h")
+      if (tallRef.current) clearTallWrite(tallRef.current)
+    }, [])
     return (
       // data-prefix-type="avatar" 讓 row-primitive 容器的 `:has()` selector 能偵測類型,
       // 用於 `<SidebarProvider uniformPrefix>` opt-in 後的混用 auto-detection
@@ -946,8 +1037,7 @@ export const ItemAvatar = React.forwardRef<HTMLDivElement, ItemAvatarProps>(
       </ItemPrefix>
     )
   }
-)
-ItemAvatar.displayName = "ItemAvatar"
+))
 
 // ── Inline action (suffix slot) ───────────────────────────────────────────
 //
@@ -975,7 +1065,7 @@ ItemAvatar.displayName = "ItemAvatar"
 //
 // 接受任何 button props 並 spread(讓 Radix Slot 可以 merge onClick / data-state 等)
 
-/** @internal — ItemInlineActionButton 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineActionButton)。 */
+/** `ItemInlineActionButton` 的 props(公開,隨元件一起;見 ItemInlineActionButton)。 */
 export interface ItemInlineActionButtonProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Lucide icon 元件 */
@@ -988,7 +1078,8 @@ export interface ItemInlineActionButtonProps
    *
    * 使用時機:
    * - Row primitive 子樹(Sidebar / TreeView / SelectMenu / DropdownMenu)→ **不傳**,吃 context
-   * - Field / Tag(自有 size 系統,沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
+   * - 放進 Input / NumberInput 的 `endSlot` → **不傳**:宿主把 slot 包在 `RowSizeProvider value={欄位尺寸}` 裡(0.1.0-beta.168)
+   * - 宿主自己畫的 Field / Tag inline action(自有 size 系統,那一處沒包 RowSizeProvider)→ **必傳** `size={hostSize}`
    */
   size?: RowSize
   /**
@@ -996,35 +1087,45 @@ export interface ItemInlineActionButtonProps
    *
    * 預設 `group-hover/action:bg-neutral-hover group-active/action:bg-neutral-active`。
    * 提供後**完全取代** hover + active 雙態 className,但**不影響** rest 態(永遠 bg-transparent)
-   * 與 overlay-trigger 態(`group-data-[state=open]/action:bg-neutral-hover` — 維持 host hover bg)。
+   * 與浮層開著的那一態(維持 `bg-neutral-hover`;見下方 `overlayTrigger`)。
    *
    * Consumer 須**同時**包含 hover + active 兩態 selector,例:
-   * `'group-hover/action:bg-[var(--my-hover)] group-active/action:bg-[var(--my-active)]'`
+   * `'「group-hover/action:bg-[var(--my-hover)]」 「group-active/action:bg-[var(--my-active)]」'`
    *
    * Use case:Tag solid(blue/green/red 等)需 hover bg 跟 host 色相一致(非 neutral)。
    */
   hoverBgClassName?: string
   /**
-   * 標記本 button 是 **overlay trigger**(DropdownMenu / Popover / Tooltip 透過 `asChild` 包覆)。
+   * 只有 HoverCard 的觸發鈕要寫。DropdownMenu / Popover 的觸發鈕**不用寫**:它們會在這顆上寫 `aria-haspopup` + `aria-expanded`,
+   * 元件認這兩個屬性,浮層開著時自動維持滑過的樣子,讓人看得出浮層是哪一顆開的。
    *
-   * `true` 時:Radix overlay open 期間(`data-state="open"`)button 維持 host hover 樣式
-   * — 視覺鎖,讓 user 追溯 floating panel 來源(對齊 shadcn / Radix Themes / Material)。
-   *
-   * `false` 時(default):無 data-state=open 樣式 — 適用 in-place 互動如 `Collapsible.Trigger`
-   * (展開內容接在 trigger 下方,不需追溯)、drag handle、dismiss X 等。
+   * HoverCard 不寫 `aria-haspopup`,只寫 `data-state="open"`,跟就地展開的 `Collapsible.Trigger` 分不出來 → `true` = 這是浮層,認 `data-state`。
+   * Collapsible、拖曳把手、關閉 X 都不寫(展開的內容就接在下面,不必標出來源)。
    *
    * Canonical 詳 `inline-action.spec.md`「Overlay trigger canonical」段。
    *
    * @default false
    */
   overlayTrigger?: boolean
+  /**
+   * 做的事還在跑:見 `InlineActionConfig.loading`。從 ⋯ 選單按的操作,傳給開選單的那顆 ⋯(這時點了不開選單)。
+   * @default false
+   */
+  loading?: boolean
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 MenuItem/Row endActions 消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)的底層按鈕 —— 公開(0.1.0-beta.168):宿主 slot 裡要接 Radix `asChild` 的那一顆用它
+ *(選單 / 浮層觸發:`<DropdownMenuTrigger asChild><ItemInlineActionButton icon={ChevronDown} aria-label="…" /></DropdownMenuTrigger>`;選單開著時自動維持滑過的樣子)。
+ * 放在宿主 slot 裡(Input / NumberInput `endSlot`、TreeItem / SidebarMenuButton `inlineActionsSlot`)尺寸自動跟宿主(宿主給 RowSizeProvider),不傳 `size`;
+ * 根是 `<button>`、沒有提示 —— 提示由使用端包,TooltipTrigger 放最內側(inline-action.spec.md「Escape hatch」規則;同 TreeView 補的 ⋯)。
+ * 不接 asChild 的一般框內小鈕用宿主的宣告式 API(`endAction` / `inlineActions`)或 `ItemInlineAction`。
+ * 不要拿它當宿主外的獨立按鈕(那是 Button iconOnly,inline-action.spec.md「Predicate:Inline Action vs Button iconOnly」)。
+ */
 export const ItemInlineActionButton = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionButtonProps
->(({ icon: Icon, className, iconClassName, style, type = "button", size: sizeProp, hoverBgClassName, overlayTrigger = false, ...rest }, ref) => {
+>(({ icon: Icon, className, iconClassName, style, type = "button", size: sizeProp, hoverBgClassName, overlayTrigger = false, loading = false, ...rest }, ref) => {
   const contextSize = useRowSize()
   const size = sizeProp ?? contextSize
   const iconPx = ICON_SIZE[size]
@@ -1033,7 +1134,8 @@ export const ItemInlineActionButton = React.forwardRef<
   //(button.spec.md「停用不給互動回饋」、menu-item.spec.md「disabled item 不可有 hover 效果」;M24 停用字色 > 弱化字色)。
   // 停用時**根本不掛**滑過 / 按住的字色與底色 class —— 連 consumer 的 hoverBgClassName 也不掛,不靠 CSS 順序或權重去壓
   //(2026-11-26 修前:游標仍是手指、滑過字色 0.45→0.65、出 neutral-hover 底色,與啟用時相同;欄位顯示面板鎖住的欄手補 class 也壓不掉)。
-  const disabled = rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
+  // 處理中 = 可聚焦的停用(同 Button `loading`;lib/focusable-disabled.ts):不轉原生 disabled,焦點不掉
+  const disabled = loading || rest.disabled === true || rest["aria-disabled"] === true || rest["aria-disabled"] === "true"
   return (
     <button
       ref={ref}
@@ -1050,21 +1152,23 @@ export const ItemInlineActionButton = React.forwardRef<
         disabled ? "cursor-not-allowed" : "cursor-pointer",
         // 弱化 icon hover 階梯 SSOT(2026-07-30 user 拍板):fg-muted(neutral-7)→ 一階 fg-secondary
         // (neutral-8),不跳到 foreground(neutral-9)。inline-action.spec.md「Icon 色彩」+
-        // tokens/color/semantic.css:53 為 rule owner;世界級對照 Fluent 2
-        // (neutralForeground3Hover === neutralForeground2 值)/ MUI Chip deleteIcon(.26 → .4)。
+        // tokens/color/semantic.css:53 為 rule owner。
         // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」)
         disabled ? "text-fg-disabled" : "text-fg-muted hover:text-fg-secondary active:text-fg-secondary",
-        // Overlay trigger active state — 只在 consumer 顯式宣告 overlayTrigger=true 時生效
-        // (canonical 2026-05-05:Collapsible / drag / dismiss 等 in-place 互動 ≠ overlay,
-        // 不應 leak 視覺 lock。詳 inline-action.spec.md「Overlay trigger canonical」)
+        // 自己開的浮層開著 = 維持滑過的字色(inline-action.spec.md「Overlay trigger canonical」)。判準同 REVEAL_WHILE_POPUP_OPEN(本檔):
+        // 有 aria-haspopup 而且 aria-expanded="true";就地展開(Collapsible、樹與表格的展開箭頭)只寫 aria-expanded,不中。
+        // `:where()` 讓它不比滑過那一條重:呼叫端把字色釘住的(例 SidebarMenuAction 當前項旁那顆釘 foreground)照舊釘住
+        !disabled && "[&:where([aria-haspopup][aria-expanded=true])]:text-fg-secondary",
+        // HoverCard 不寫 aria-haspopup:呼叫端宣告 overlayTrigger 才認 data-state
         overlayTrigger && "data-[state=open]:text-fg-secondary",
-        // 2026-09-07:刪掉本地 focus-visible:outline-2 + outline-ring —— 與全域
-      // styles/base.css:62-65 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
+        // 2026-09-07:刪掉本地 「focus-visible:outline-2」 + 「outline-ring」 —— 與全域
+      // styles/base.css 全域 `:focus-visible` 逐字等價(同 2px、同 --ring、offset 也吃全域的 2px),
       // 且本區塊無 outline-none,全域本來就生效。刪除為零視覺變化。
         className
       )}
       style={{ width: iconPx, height: iconPx, ...style }}
-      {...rest}
+      {...(loading ? stripActivationHandlers(rest) : rest)}
+      {...(loading ? { disabled: undefined, "aria-busy": true, "aria-disabled": true, "data-disabled-focusable": "", onClick: blockActivation, onDoubleClick: blockActivation } : null)}
     >
       <span
         aria-hidden
@@ -1083,7 +1187,8 @@ export const ItemInlineActionButton = React.forwardRef<
           "rounded-md",
           "bg-transparent",
           !disabled && (hoverBgClassName ?? "group-hover/action:bg-neutral-hover group-active/action:bg-neutral-active"),
-          // Overlay 開啟 = 維持 host hover bg(只在 overlayTrigger=true 時生效)
+          // 自己開的浮層開著 = 維持滑過的底色;判準與寫法同上面字色那兩條
+          !disabled && "group-[:where([aria-haspopup][aria-expanded=true])]/action:bg-neutral-hover",
           overlayTrigger && "group-data-[state=open]/action:bg-neutral-hover"
         )}
         style={{
@@ -1094,7 +1199,7 @@ export const ItemInlineActionButton = React.forwardRef<
           transform: "translate(-50%, -50%)",
         }}
       />
-      <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />
+      {loading ? <CircularProgress size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
     </button>
   )
 })
@@ -1109,14 +1214,18 @@ ItemInlineActionButton.displayName = "ItemInlineActionButton"
 // 需要接 Radix asChild(例如 collapsible trigger)時改用 `ItemInlineActionButton`,
 // 那層沒有 Tooltip 包裝,Root 就是 button,可直接塞進 Radix Slot。
 
-/** @internal — ItemInlineAction 的 props;隨其元件走子路徑 @qijenchen/design-system/patterns/element-anatomy、不進 root barrel(包裝後可用,見 ItemInlineAction)。 */
+/** `ItemInlineAction` 的 props(公開,隨元件一起;見 ItemInlineAction)。 */
 export interface ItemInlineActionProps {
   action: InlineActionConfig
   /** Size 覆寫(見 `ItemInlineActionButtonProps.size`)——Field Controls / Tag 必傳 */
   size?: RowSize
 }
 
-/** @internal — L3 inline-action primitive;不進 root barrel,DS 內經 row 元件消費;產品經子路徑 @qijenchen/design-system/patterns/element-anatomy 包裝成自己的元件後可用(ds-canonical/rules/ui-development.md「Root barrel front-door 排除」;inline-action.spec.md「Escape hatch — config 表達不出時的 10% case」)。 */
+/**
+ * 框內小鈕(Inline Action)宣告式的一顆 —— 公開(0.1.0-beta.168):`{ icon, label, onClick, disabled? }` → 按鈕 + 提示 + aria-label 全內建。
+ * 宿主自己用它畫 `endAction` / `inlineActions`;使用端只在宿主 slot 裡混放其他東西時直接用(slot 與宣告式 API 互斥,
+ * 例:框裡同時要一顆清除和一顆選單觸發 → 兩顆都放進 `endSlot`,清除用它、選單觸發用 ItemInlineActionButton)。尺寸自動跟宿主,不傳 `size`。
+ */
 export const ItemInlineAction = React.forwardRef<
   HTMLButtonElement,
   ItemInlineActionProps
@@ -1128,6 +1237,8 @@ export const ItemInlineAction = React.forwardRef<
         icon={action.icon}
         aria-label={action.label}
         onClick={action.onClick}
+        disabled={action.disabled}
+        loading={action.loading}
         size={size}
       />
     </TooltipTrigger>
@@ -1174,8 +1285,9 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 //   列距不是 8 的列另傳 `rowColumnGap`(列自己寫 gap 的值,例頁面列表 `gap-3` → "0.75rem")
 // - `hoverReveal` opt-in:父層 row 滑過 / 鍵盤焦點 / 裡面選單開著才出現;**沒出現不佔位、出現時內容截斷讓位**
 //   (2026-12-03 user 逐表面拍板,BL-221;規則 = row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」;
-//   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / `hover-reveal-expanded`)。
+//   兩態的 CSS 只住 styles/base.css `hover-reveal-collapsed` / 「hover-reveal-expanded」)。
 //   **瞬間出現,不淡入**(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))
+//   列尾跟前綴那條線、不在第一行的列(大前綴或列尾 > 24px + 說明),它出現時同一列 `<ItemContent>` 的行尾藏起(成組切換,下方 observeRowEndShown)
 //
 // `hoverGroup`(2026-05-05 v8 SSOT 升級):row primitive group selector 參數化。
 //   先前 `/menu-item` hardcode → TreeView(`/tree-item`)/ FileItem(`/row`)/
@@ -1185,9 +1297,9 @@ export function rowEndSuffixStyle(rowPaddingEnd: string, rowColumnGap: string = 
 
 /**
  * @internal 滑過才出現的東西,**裡面有一顆開著的彈出觸發點**(選單 / 浮層開著:`aria-haspopup` + `aria-expanded="true"`)時保持看得見
- * (2026-12-02,BL-173;inline-action.spec.md「Overlay trigger canonical」:「trigger 維持 host hover 樣式直到浮層關閉」)。
+ * (2026-12-02,BL-173;inline-action.spec.md「Overlay trigger canonical」:「浮層開著就維持滑過的樣子」)。
  * 修前只認滑過與鍵盤焦點:點 ⋯ 開選單、指標一離開列,⋯ 透明度 0 消失,選單指向一顆看不見的鈕。
- * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「overlay vs in-place 語意分離」),
+ * 認 `aria-haspopup` 不認 `data-state="open"`:Collapsible 的展開鈕也寫 data-state=open(就地展開,不是浮層 —— 同 spec「誰算浮層的觸發鈕」),
  * 而且 data-state 會被外層 Tooltip 蓋掉(lib/toggle-under-tooltip.tsx);彈出觸發點(Radix DropdownMenu / Popover Trigger)兩個 aria 屬性都會寫。
  * 這一條只切透明度,給**不在列尾、不收寬**的滑過才出現(AgentPanel 訊息工具列:縱向、疊在訊息間空隙,不在 BL-221 的範圍);
  * 列尾後綴用下方 SUFFIX_HOVER_REVEAL_BASE 那一條、格內的鈕用 styles/base.css `hover-reveal-overlay`(同一個選擇器,改一處必須同步改另兩處),Tailwind 掃得到這一行的字面字串。
@@ -1196,10 +1308,11 @@ export const REVEAL_WHILE_POPUP_OPEN = "has-[[aria-haspopup][aria-expanded=true]
 
 /**
  * 滑過才出現的列尾後綴,各組共用的部分:收起(寬 0 + 透明 + 裁掉,`styles/base.css` `hover-reveal-collapsed`)+ 裡面選單開著就出現
- *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器,BL-173)。出現 = `hover-reveal-expanded`(同檔):寬回到內容寬、內容截斷讓位。
+ *(同 REVEAL_WHILE_POPUP_OPEN 的選擇器,BL-173)。出現 = 「hover-reveal-expanded」(同檔):寬回到內容寬、內容截斷讓位。
+ * 裡面有一顆還在跑(`aria-busy`)也一樣出現:藏起來就看不到進度(inline-action.spec.md「處理中」,BL-970)。
  * 2026-12-03 前只切透明度(`opacity-0` → `opacity-100`)= 沒出現也佔著整顆的寬,內容提早截斷、後面留白(BL-221,workspace 回報)。
  */
-const SUFFIX_HOVER_REVEAL_BASE = "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded"
+const SUFFIX_HOVER_REVEAL_BASE = "hover-reveal-collapsed has-[[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded has-[[aria-busy=true]]:hover-reveal-expanded"
 
 /**
  * 各組的出現條件 = 滑過那一列 / 那一列裡有**鍵盤**焦點。每一組同一個寫法,只換群組名(Tailwind 要字面字串,所以逐組寫出)。
@@ -1235,7 +1348,7 @@ const SUFFIX_HOVER_REVEAL_OVERLAY = "hover-reveal-collapsed hover-reveal-overlay
  * - 與內容的距離:rowPaddingEnd 補的那段(右內距 − 列距)改寫成 margin-inline-start —— 收起時盒子才真的是寬 0(padding 會算進盒子的寬)。
  *   這樣寫就沒有 `ml-auto`:宿主的內容要是撐滿的那一格(flex-1;TreeView 主格、MenuItem 的 ItemContent 都是),後綴才在列尾。
  * - 收起時抵掉的寬:列距(預設 8,ROW_GAP;列傳了 rowColumnGap 就用它)+ 上面那段 → 負的 margin-inline-end,後綴寬 0 時內容拿回整列寬;
- *   出現時 `hover-reveal-expanded`(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
+ *   出現時 「hover-reveal-expanded」(styles/base.css)用 !important 把它歸零 → 內容截斷讓位。
  * 前提:後綴是列裡最後一個排版中的子項、前面隔著列距(MenuItem / TreeItem / 欄位外殼 / DataTable 表頭格都是 gap-2;
  * 絕對定位的 Sidebar 列尾不吃這段,寬 0 時位移看不見)。
  */
@@ -1244,6 +1357,29 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap:
   return extra
     ? { marginInlineStart: extra, marginInlineEnd: `calc(-1 * (${rowColumnGap} + ${extra}))` }
     : { marginInlineEnd: `calc(-1 * ${rowColumnGap})` }
+}
+
+/**
+ * 成組切換(row-suffix.spec.md「一條限制:行尾和列尾不以不同的基準同時出現」;2026-12-20 BL-370):滑過才出現的列尾量**自己真的寬**,
+ * 出現(寬 > 0)時在自己身上標 `data-row-end-shown`,同一列 `<ItemContent>` 的行尾看這個記號藏起(styles/base.css `line-end-swap`)。
+ * 量寬、不重寫一份出現條件:出現條件分住各組的 Tailwind 變體(SUFFIX_HOVER_REVEAL_BY_GROUP)、選單開著那一條,還有宿主另加的
+ *(AgentPanel / Command 鍵盤反白、TreeView 列本身聚焦)—— 抄一份條件給行尾,宿主加一條就漏一條;看列尾本身出現了沒,一條都不漏。
+ * ResizeObserver 在版面算完、畫面畫出來之前通知,記號與行尾藏起落在同一幀,不會先閃一下兩者同時在。全部列尾共用一個觀察者。
+ */
+let rowEndShownObserver: ResizeObserver | null = null
+function observeRowEndShown(el: HTMLElement): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {}
+  rowEndShownObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
+      entry.target.toggleAttribute("data-row-end-shown", width > 0)
+    }
+  })
+  rowEndShownObserver.observe(el)
+  return () => {
+    rowEndShownObserver?.unobserve(el)
+    el.removeAttribute("data-row-end-shown")
+  }
 }
 
 /** 出現時截斷讓位的組(列尾 / 表頭);`"cell"` 出現時浮在字上 */
@@ -1257,7 +1393,7 @@ export type ItemSuffixHoverGroup = ItemSuffixPushGroup | "cell"
  * 寬交給兩態:呼叫端要拿掉自己寫死的寬(ItemInlineActionButton 的 inline width 會蓋過 class)。
  */
 export function hoverRevealSelfClassName(group: ItemSuffixPushGroup): string {
-  return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
+  return cn("hover-reveal-collapsed [&[aria-haspopup][aria-expanded=true]]:hover-reveal-expanded aria-busy:hover-reveal-expanded", SUFFIX_HOVER_REVEAL_BY_GROUP[group])
 }
 
 export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -1267,7 +1403,7 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
    * `hoverGroup="cell"`(表格的格)出現時**不讓位、浮在字上**,被蓋住的字淡出;前一個元素要掛 `hover-reveal-overlay-content`,最多兩顆
    *(2026-12-06 BL-251,row-suffix.spec.md「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」)。
    * 對齊 TreeView / SidebarMenuButton inline action 行為。預設 false(永遠顯示,如 Badge)。
-   * 宿主要另加出現條件時掛 `<條件>:hover-reveal-expanded`(例 TreeView `group-focus-visible/tree-item:hover-reveal-expanded`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
+   * 宿主要另加出現條件時掛 `<條件>:「hover-reveal-expanded」`(例 TreeView `「group-focus-visible/tree-item:hover-reveal-expanded」`),不要只掛 `opacity-100` —— 那樣仍是寬 0。
    *
    * 用 `group-has-[:focus-visible]` 而非 `group-focus-within`——後者會被 mouse click 觸發,
    * 導致 click 後 suffix 永久顯示直到焦點移走。focus-visible 只在鍵盤 tab 時啟動。
@@ -1300,24 +1436,29 @@ export interface ItemSuffixProps extends React.HTMLAttributes<HTMLSpanElement> {
 export const ItemSuffix = React.forwardRef<HTMLSpanElement, ItemSuffixProps>(
   ({ className, hoverReveal = false, hoverGroup = "menu-item", rowPaddingEnd, rowColumnGap, style, ...props }, forwardedRef) => {
     const localRef = React.useRef<HTMLSpanElement | null>(null)
-    const setRef = React.useCallback((el: HTMLSpanElement | null) => {
-      localRef.current = el
-      if (typeof forwardedRef === "function") forwardedRef(el)
-      else if (forwardedRef) forwardedRef.current = el
-    }, [forwardedRef])
+    const setRef = useComposedRefs<HTMLSpanElement>(localRef, forwardedRef)
     // 列尾裡有 > 24px 的東西 → 有說明時對兩行字中間(useRowEndTall 上方說明);格內浮在字上的鈕不是列尾、不量
     const tall = useRowEndTall(localRef, !(hoverReveal && hoverGroup === "cell"))
+    // 成組切換:滑過才出現的列尾(格內浮在字上的鈕除外)出現時標 data-row-end-shown(上方 observeRowEndShown)
+    const revealsAsRowEnd = hoverReveal && hoverGroup !== "cell"
+    React.useLayoutEffect(() => {
+      const el = localRef.current
+      return revealsAsRowEnd && el ? observeRowEndShown(el) : undefined
+    }, [revealsAsRowEnd])
     return (
       <span
         ref={setRef}
         // 宿主認得出「這是一顆滑過才出現的後綴」(MenuItem 後綴容器只裝它時不再包一層;Sidebar 列鈕的預留跟它的出現條件走)
         data-hover-reveal={hoverReveal ? "" : undefined}
+        // 滑過才出現的列尾裡有 > 24px 的東西(useRowEndTall):成組切換看它判「列尾不在第一行」(styles/base.css `line-end-swap`)
+        data-row-end-tall={revealsAsRowEnd && tall ? "" : undefined}
         // 位置記號(量測閘認位置用,不帶樣式):列尾;名字後面 / 行尾的記號在 ItemContent
         data-item-slot="row-end"
         className={cn(
+          // 一行高格子(styles/base.css `line-slot`);跟著前綴 / 有說明時錨線換成文字塊高
+          "line-slot shrink-0 ml-auto gap-2",
           ROW_END_FOLLOW_PREFIX,
           tall && ROW_END_BLOCK_WHEN_DESCRIBED,
-          "shrink-0 ml-auto flex items-center gap-2",
           hoverReveal && (hoverGroup === "cell" ? SUFFIX_HOVER_REVEAL_OVERLAY : [SUFFIX_HOVER_REVEAL_BASE, SUFFIX_HOVER_REVEAL_BY_GROUP[hoverGroup]]),
           className
         )}

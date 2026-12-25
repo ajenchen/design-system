@@ -1,12 +1,11 @@
-// @benchmark-unverified-blanket: file-level retraction per M22 (d) — claims herein not individually URL-cited; treat as unverified visual/usage rumor unless retrofit per-claim. Hook escape preserved.
-// @anatomy-exempt: Item Anatomy pattern spec 的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表(類似 Figma inspect)。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
+// @anatomy-exempt: Item Anatomy(packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md)的教學 story,使用 raw <table> 呈現 token/align/primitive 對照表。DataTable 的密度 / row 交互行為不適合純文件靜態對照;此為 pattern 自身 anatomy 檔,屬合理例外。
 // @story-baseline: packages/design-system/src/components/Dialog/dialog.stories.tsx#ListBody(「分享名單:角色選擇器與移除確認」的分享對話框:觸發鈕 + 標頭 + 主體照這一則;不放頁尾,關閉靠標題列 ×,BL-448)
 import type { Meta } from '@storybook/react-vite'
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import {
   Mail, Bell, Settings, Star, ChevronRight, Globe, Lock,
-  Trash2, MoreVertical, Download, RotateCw, Share2, RefreshCw, X, ChevronDown, Search, SearchX,
+  Trash2, MoreVertical, Download, RotateCw, Share2, X, ChevronDown, Search, SearchX, Hash, Folder,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -24,31 +23,36 @@ const avatarSrc = (name: DemoPersonName, px = 96) => demoPersonPhoto(name, px)
 // 人員名片樣本 = stories-helpers/scene/person-card.tsx(全 DS story 一份)
 const personHover = (name: DemoPersonName, subtitle?: string) => samplePersonCard({ name, subtitle, avatarSrc: avatarSrc(name) })
 import { Button } from '@/design-system/components/Button/button'
-import { Alert } from '@/design-system/components/Alert/alert'
 import { ItemInlineActionButton, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
-import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
-import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
-import { Swatch } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { Input } from '@/design-system/components/Input/input'
 import { Select } from '@/design-system/components/Select/select'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Popover, PopoverTrigger, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Toaster } from '@/design-system/components/Toast/toast'
 import { done, DemoMenu } from '@/design-system/stories-helpers/examples/demo-actions'
+import { externalTag, InviteRow, memberDescription, PROJECT_MEMBERS, ProjectMembers, RemoveMemberConfirm, type ProjectMember } from '@/design-system/stories-helpers/scene/project-members'
 
 const meta: Meta = {
   title: 'Design System/Patterns/Item Anatomy',
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '清單、選單與樹狀列項目的共用 anatomy，定義前綴、標籤、說明、suffix 與 inline action 的排列。組合任何可掃視 row 時先依此選槽位。' } },
+    docs: { description: { component: '先看整列的內容，再決定時間、標籤和操作要放在哪裡。切換情境可比較選單、選項和清單的間距。' } },
   },
   // Toaster 是 app 層 Provider(toast.spec.md:consumer 在 app root 放一次)—— 放在 story 外層
   decorators: [(Story) => (<><Story /><Toaster /></>)],
@@ -141,8 +145,8 @@ const CONSUMERS: Record<ConsumerKey, ConsumerPreset> = {
     mode: 'reading',
     py: '(field-height − 一行文字高度) / 2',
     pyDesc: '同選單 / 勾選列(ROW_TEXT_PADDING);有分隔線 → tight',
-    px: 'px-4 (16px)',
-    pxDesc: '頁面標準水平間距',
+    px: 'px-[var(--layout-space-loose)] (16px)',
+    pxDesc: '跟頁首的標題同一條線;寬鬆密度 24',
     gap: 'gap-3 (12px)',
     gapDesc: '頭像到文字 ≤ 左內距(頭像要看起來屬於自己的文字)',
     suffixGap: 'gap-2 (8px)',
@@ -181,56 +185,24 @@ const READING_SPECS: Record<SizeKey, TypoSpec> = {
    Shared UI Components
    ═══════════════════════════════════════════════════════════════════════════ */
 
-// 規則外框 = 共用教學頁元件(2026-10-20 T8:原本本檔自抄 H3 / Desc 與 span 小標的教學框;規則之間 loose × 2、
-// 規則標題 h3 text-h6 半粗體、說明 text-caption,由 tutorial-page.tsx 擁有)。規則的內容是一段示範 / 表格,子節點照順序以 tight 排。
+// 規則外框 = 共用教學頁元件(2026-10-20 T8:原本本檔自抄 H3 / Desc 與 span 小標的教學框)。標題、說明與距離都由 tutorial-page.tsx 給。
 const TutorialRule = createTutorialRule()
-const Th = ({ children }: { children: React.ReactNode }) => (
-  // @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <th className="text-left p-2 border-b border-divider text-fg-muted font-medium text-caption whitespace-nowrap">{children}</th>
-)
-const Td = ({ children, mono }: { children: React.ReactNode; mono?: boolean }) => (
-  // @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <td className={`p-2 border-b border-divider align-top whitespace-nowrap text-caption ${mono ? 'font-mono' : ''}`}>{children}</td>
-)
 
-const TkVal = ({ token, value }: { token: string; value?: string }) => (
-  // @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <div className="flex flex-col gap-0.5">
-    <span className="font-mono text-caption text-fg-secondary">{token}</span>
-    {value && <span className="font-mono text-footnote text-fg-muted">{value}</span>}
-  </div>
-)
-
-const PropRow = ({ label, dot, children }: { label: string; dot?: string; children: React.ReactNode }) => (
-  // @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-  <div className="flex items-start gap-3 py-2 border-b border-divider last:border-b-0">
-    {/* @layout-space-magic-ok: 規格表 / 屬性列量測工具(Th / Td / TkVal / PropRow)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-    <span className="text-caption text-fg-muted font-medium w-[88px] shrink-0 pt-0.5 flex items-center gap-1.5">
-      {dot && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dot }} />}
-      {label}
-    </span>
-    <div className="flex-1 text-caption font-mono text-fg-secondary">{children}</div>
-  </div>
-)
-
-/** Blueprint zone colors
- * Text colors darkened 2026-04-22 to pass WCAG 4.5:1 contrast on 0.6-alpha tint bgs
- * (previous text 3.41-4.25 ratio failed Layer A audit — `pad/icon/gap/label`).
- */
+/** 結構圖區塊色:值取自共用的 ZONE_COLORS(深淺主題都跟著換) */
 const Z = {
-  pad:     { bg: 'rgba(194,225,154,0.6)', border: 'rgba(139,179,91,0.9)', text: '#3d5520' },
+  pad:     ZONE_COLORS.lime,
   /** Control slot(SelectionItem 的 Checkbox / RadioGroupItem,永遠 inline) */
-  control: { bg: 'rgba(170,222,180,0.6)', border: 'rgba(85,165,110,0.9)', text: '#1f5030' },
-  icon:    { bg: 'rgba(166,208,245,0.6)', border: 'rgba(80,145,210,0.9)', text: '#1f4d82' },
-  gap:     { bg: 'rgba(253,218,158,0.6)', border: 'rgba(218,165,60,0.9)', text: '#664500' },
-  label:   { bg: 'rgba(199,178,230,0.6)', border: 'rgba(138,103,190,0.9)', text: '#452578' },
-  dim:     { text: '#d04040' },
-  suffix:  { bg: 'rgba(253,186,186,0.5)', border: 'rgba(210,80,80,0.7)', text: '#a03030' },
+  control: ZONE_COLORS.turquoise,
+  icon:    ZONE_COLORS.blue,
+  gap:     ZONE_COLORS.amber,
+  label:   ZONE_COLORS.purple,
+  dim:     ZONE_COLORS.dim,
+  suffix:  ZONE_COLORS.red,
   /** flex-1 spacer:把 suffix 推到右邊的可擴展區域。用斜紋背景表達「會撐開」的性質,跟其他固定寬度的彩色區塊區隔 */
   spacer:  {
     bg: 'repeating-linear-gradient(45deg, rgba(160,160,160,0.12) 0 6px, rgba(160,160,160,0.22) 6px 12px)',
     border: 'rgba(140,140,140,0.6)',
-    text: '#666666',
+    text: 'var(--fg-secondary)',
   },
 }
 
@@ -272,8 +244,8 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
   descMaxLines?: number | 'none'
 }) => (
   <RowSizeProvider value={size}>
-    {/* 頁面列表列:左右 16 / 頭像到文字 12 / 上下 = 閱讀那一排的共用寫法(item-anatomy.spec.md「消費元件預設」頁面列表、「列的上下留白」) */}
-    <div className={cn('flex items-start gap-3 px-4', ROW_TEXT_PADDING.reading[size])}>
+    {/* 頁面列表列:左右 loose(跟頁首同一條線)/ 頭像到文字 12 / 上下 = 閱讀那一排的共用寫法(item-anatomy.spec.md「消費元件預設」頁面列表、「列的上下留白」) */}
+    <div className={cn('flex items-start gap-3 px-[var(--layout-space-loose)]', ROW_TEXT_PADDING.reading[size])}>
       {startIcon && <ItemIcon icon={startIcon} />}
       {avatar && <ItemAvatar mode={description ? 'block' : 'inline'} src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} />}
       <ItemContent
@@ -286,8 +258,8 @@ const ListItemPreview = ({ size, startIcon, avatar, label, description, suffix, 
         descriptionClamp={typeof descMaxLines === 'number' ? descMaxLines : undefined}
       />
       {/* 列尾(前往箭頭 = 整列的指示):跟前綴同一條線(row-suffix.spec.md「列後面的東西:三個位置」);
-          與字的最小距離 = 右內距 16(px-4),列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
-      {suffix && <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
+          與字的最小距離 = 右內距 loose,列距是 12(gap-3)→ 兩個都傳(同檔「列的右端後綴與內容的最小距離」) */}
+      {suffix && <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">{suffix}</ItemSuffix>}
     </div>
   </RowSizeProvider>
 )
@@ -395,7 +367,7 @@ const InspectorInner = () => {
   const hasPx = consumer !== 'SelectionItem'
   const gapLabel = consumer === 'ListItem' ? 'gap-3' : 'gap-2'
   const gapPx = consumer === 'ListItem' ? '12px' : '8px'
-  const pxLabel = consumer === 'ListItem' ? 'px-4' : 'px-3'
+  const pxLabel = consumer === 'ListItem' ? 'loose' : 'px-3'
   const pxPx = consumer === 'ListItem' ? '16px' : '12px'
 
   // line-clamp 產生的 CSS class
@@ -417,38 +389,38 @@ const InspectorInner = () => {
       <div className="flex flex-col gap-2.5">
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">情境</span>
+          <SpecLabel className="w-24 shrink-0">情境</SpecLabel>
           <SegmentedControl size="sm" aria-label="情境" value={consumer} onValueChange={(v) => setConsumer(v as ConsumerKey)}>
             {(Object.keys(CONSUMERS) as ConsumerKey[]).map((c) => (
               <SegmentedControlItem key={c} value={c}>{CONSUMER_DISPLAY[c].tab}</SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <span className="text-footnote text-fg-muted font-mono">{CONSUMER_DISPLAY[consumer].sub}</span>
+          <SpecLabel mono>{CONSUMER_DISPLAY[consumer].sub}</SpecLabel>
         </div>
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">尺寸</span>
+          <SpecLabel className="w-24 shrink-0">尺寸</SpecLabel>
           <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
             {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
           </SegmentedControl>
         </div>
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">有無前綴</span>
+          <SpecLabel className="w-24 shrink-0">有無前綴</SpecLabel>
           <SegmentedControl size="sm" aria-label="有無前綴" value={hasPrefix ? 'on' : 'off'} onValueChange={(v) => setHasPrefix(v === 'on')}>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
           </SegmentedControl>
           {consumer === 'SelectionItem' && (
-            <span className="text-caption text-fg-muted">
+            <SpecLabel>
               SelectionItem 的 prefix 是<strong>除了 control 之外</strong>的視覺輔助
-            </span>
+            </SpecLabel>
           )}
         </div>
         {hasPrefix && (
           // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24 shrink-0">前綴類型</span>
+            <SpecLabel className="w-24 shrink-0">前綴類型</SpecLabel>
             <SegmentedControl size="sm" aria-label="前綴類型" value={prefixType} onValueChange={(v) => setPrefixType(v as PrefixType)}>
               <SegmentedControlItem value="icon">icon</SegmentedControlItem>
               <SegmentedControlItem value="avatar">avatar</SegmentedControlItem>
@@ -458,7 +430,7 @@ const InspectorInner = () => {
         {/* SelectionItem avatar 沒有 block 模式(left checkbox + block avatar = 歪斜) */}
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">標籤長度</span>
+          <SpecLabel className="w-24 shrink-0">標籤長度</SpecLabel>
           <SegmentedControl size="sm" aria-label="標籤長度" value={labelLength} onValueChange={(v) => setLabelLength(v as ContentLength)}>
             <SegmentedControlItem value="short">short</SegmentedControlItem>
             <SegmentedControlItem value="medium">medium</SegmentedControlItem>
@@ -467,7 +439,7 @@ const InspectorInner = () => {
         </div>
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">標籤截斷</span>
+          <SpecLabel className="w-24 shrink-0">標籤截斷</SpecLabel>
           {/* 值有數字(1 / 2)也有字串(preset / unbounded);SegmentedControl 的 value 是字串 → 轉 String、回寫時還原型別 */}
           <SegmentedControl size="sm" aria-label="標籤截斷" value={String(labelClampOverride)} onValueChange={(v) => setLabelClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
             <SegmentedControlItem value="preset">
@@ -480,7 +452,7 @@ const InspectorInner = () => {
         </div>
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">說明</span>
+          <SpecLabel className="w-24 shrink-0">說明</SpecLabel>
           <SegmentedControl size="sm" aria-label="說明" value={descContent} onValueChange={(v) => setDescContent(v as DescContent)}>
             <SegmentedControlItem value="none">none</SegmentedControlItem>
             <SegmentedControlItem value="short">short</SegmentedControlItem>
@@ -491,7 +463,7 @@ const InspectorInner = () => {
         {hasDescription && (
           // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
           <div className="flex items-center gap-2">
-            <span className="text-caption text-fg-muted w-24 shrink-0">說明截斷</span>
+            <SpecLabel className="w-24 shrink-0">說明截斷</SpecLabel>
             {/* 值有數字(1 / 2)也有字串(preset / unbounded);SegmentedControl 的 value 是字串 → 轉 String、回寫時還原型別 */}
             <SegmentedControl size="sm" aria-label="說明截斷" value={String(descClampOverride)} onValueChange={(v) => setDescClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
               <SegmentedControlItem value="preset">
@@ -505,7 +477,7 @@ const InspectorInner = () => {
         )}
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex items-center gap-2">
-          <span className="text-caption text-fg-muted w-24 shrink-0">有無後綴</span>
+          <SpecLabel className="w-24 shrink-0">有無後綴</SpecLabel>
           <SegmentedControl size="sm" aria-label="有無後綴" value={hasSuffix ? 'on' : 'off'} onValueChange={(v) => setHasSuffix(v === 'on')}>
             <SegmentedControlItem value="on">on</SegmentedControlItem>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
@@ -521,7 +493,7 @@ const InspectorInner = () => {
         <div className="flex flex-col gap-6 min-w-[440px]">
           {/* Live preview */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-          <div className="px-8 py-8 rounded-md bg-canvas border border-divider flex items-center justify-center">
+          <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
             {consumer === 'MenuItem' && (
               <MenuFrame width={360}>
                 <MenuItem role="presentation"
@@ -541,7 +513,8 @@ const InspectorInner = () => {
               <div className="w-[360px]">
                 <SelectionItem
                   size={size}
-                  control={<Checkbox size={size} checked={true} aria-label={labelText} />}
+                  htmlFor="item-anatomy-inspector-checkbox"
+                  control={<Checkbox id="item-anatomy-inspector-checkbox" size={size} defaultChecked aria-label={labelText} />}
                   icon={effectiveHasPrefix && effectivePrefixType === 'icon' ? Mail : undefined}
                   avatar={effectiveHasPrefix && effectivePrefixType === 'avatar' ? { src: avatarSrc("Alice Chen", 64), alt: "Alice", color: "indigo" as const, hoverCard: personHover("Alice Chen", "Design team lead") } : undefined}
                   label={labelText}
@@ -572,7 +545,7 @@ const InspectorInner = () => {
           <div className="flex flex-col gap-3">
             {/* Legend */}
             {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="flex items-center gap-4 text-caption flex-wrap">
+            <SpecLabel as="div" className="flex items-center gap-4 flex-wrap">
               {[
                 ...(hasPx ? [{ c: Z.pad, l: 'Padding' }] : []),
                 ...(hasControl ? [{ c: Z.control, l: 'Control' }] : []),
@@ -585,10 +558,10 @@ const InspectorInner = () => {
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
                 <span key={l} className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-md" style={{ background: c.bg, border: `1.5px dashed ${c.border}` }} />
-                  <span className="font-medium" style={{ color: c.text }}>{l}</span>
+                  <SpecLabel strong style={{ color: c.text }}>{l}</SpecLabel>
                 </span>
               ))}
-            </div>
+            </SpecLabel>
 
             {/*
               Diagram — 2D: vertical padding-y + horizontal zones
@@ -603,11 +576,11 @@ const InspectorInner = () => {
               padding-y 區域固定 PY_ZONE(20px),演示「padding 不變,內容自然撐高」的 calc() 公式。
             */}
             <div className="flex items-start">
-              <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
                 {/* Top padding zone */}
                 <div className="flex items-center justify-center"
                   style={{ height: PY_ZONE, background: Z.pad.bg, borderBottom: `1.5px dashed ${Z.pad.border}` }}>
-                  <span className="text-footnote font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
+                  <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
                 </div>
                 {/*
                   Horizontal content row — 高度由 Label box 內容決定(text 自然 wrap)
@@ -637,7 +610,7 @@ const InspectorInner = () => {
                       </div>
                       <div className="flex items-center justify-center shrink-0"
                         style={{ width: 32, background: Z.gap.bg, borderRight: `1.5px dashed ${Z.gap.border}` }}>
-                        <span className="text-footnote font-mono font-bold" style={{ color: Z.gap.text }}>gap-2</span>
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap-2</span>
                       </div>
                     </>
                   )}
@@ -693,7 +666,7 @@ const InspectorInner = () => {
                         <div className="h-0.5" />
                         <span
                           // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                          className={cn('text-footnote font-mono px-2 text-fg-secondary break-words', descClampClass)}
+                          className={cn('text-caption font-mono px-2 text-fg-secondary break-words', descClampClass)}
                         >
                           {descText}
                         </span>
@@ -710,7 +683,7 @@ const InspectorInner = () => {
                       borderRight: `1.5px dashed ${Z.spacer.border}`,
                     }}
                   >
-                    <span className="text-footnote font-mono font-bold text-center" style={{ color: Z.spacer.text, whiteSpace: 'pre-line' }}>
+                    <span className="text-caption font-mono font-bold text-center" style={{ color: Z.spacer.text, whiteSpace: 'pre-line' }}>
                       {'flex-1\npush →'}
                     </span>
                   </div>
@@ -730,24 +703,26 @@ const InspectorInner = () => {
                 {/* Bottom padding zone */}
                 <div className="flex items-center justify-center"
                   style={{ height: PY_ZONE, background: Z.pad.bg, borderTop: `1.5px dashed ${Z.pad.border}` }}>
-                  <span className="text-footnote font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
+                  <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
                 </div>
               </div>
 
               {/* Height annotation — 文字版,不再需要精確 px(高度由 Label box 內容決定) */}
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <div className="ml-4 flex items-start pt-2">
-                <div className="text-footnote font-mono text-fg-muted">
-                  {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="text-fg-secondary font-bold mb-1">高度公式</div>
-                  <div>= padding-y × 2</div>
-                  <div>+ label content height</div>
-                  {hasDescription && <div>+ 2px(label-desc gap)</div>}
-                  {hasDescription && <div>+ desc content height</div>}
-                  {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="mt-2 text-fg-muted">內容多行 → 自然撐高</div>
-                  <div className="text-fg-muted">padding-y 不變</div>
-                </div>
+                <ExampleGroup>
+                  <SpecLabel as="div" strong mono>高度公式</SpecLabel>
+                  <SpecLabel as="div" mono>
+                    <div>= padding-y × 2</div>
+                    <div>+ label content height</div>
+                    {hasDescription && <div>+ 2px(label-desc gap)</div>}
+                    {hasDescription && <div>+ desc content height</div>}
+                  </SpecLabel>
+                  <SpecLabel as="div" mono>
+                    <div>內容多行 → 自然撐高</div>
+                    <div>padding-y 不變</div>
+                  </SpecLabel>
+                </ExampleGroup>
               </div>
             </div>
 
@@ -755,17 +730,16 @@ const InspectorInner = () => {
             {effectiveHasPrefix && (
               <div
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                className="rounded-md px-3 py-2 text-caption flex items-start gap-2"
+                className="rounded-md px-3 py-2 text-caption flex items-baseline gap-2"
                 style={{
                   background: isBlockAlign ? 'rgba(166,208,245,0.18)' : 'rgba(199,178,230,0.18)',
                   border: `1px dashed ${isBlockAlign ? Z.icon.border : Z.label.border}`,
                 }}
               >
-                {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <span className="font-mono font-bold mt-0.5 shrink-0" style={{ color: isBlockAlign ? Z.icon.text : Z.label.text }}>
+                <SpecLabel strong mono className="shrink-0" style={{ color: isBlockAlign ? Z.icon.text : Z.label.text }}>
                   {isBlockAlign ? '◫ Block 對齊' : '— Inline 對齊'}
-                </span>
-                <span className="text-fg-secondary">{alignDesc}</span>
+                </SpecLabel>
+                <SpecLabel>{alignDesc}</SpecLabel>
               </div>
             )}
 
@@ -774,50 +748,47 @@ const InspectorInner = () => {
             <div className="rounded-md px-3 py-2 text-caption bg-muted border border-divider flex flex-col gap-1">
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-fg-secondary">Clamp 政策</span>
-                <span className="text-fg-muted">由 consumer 透過 prop 決定(每個 consumer 有預設,可 per-instance override)</span>
+                <SpecLabel strong>最多幾行</SpecLabel>
+                <SpecLabel>每種清單有自己的預設，也可以單次改</SpecLabel>
               </div>
               {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-              <div className="flex flex-wrap gap-x-4 font-mono text-footnote text-fg-secondary">
+              <SpecLabel as="div" mono className="flex flex-wrap gap-x-4">
                 <span>
                   <code>labelMaxLines</code> = <strong>{effectiveLabelClamp ?? '∞ (unbounded)'}</strong>
                   {labelClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
-                  {labelClampOverride === 'preset' && <span className="text-fg-muted"> · {preset.label} default</span>}
+                  {labelClampOverride === 'preset' && <span> · {preset.label} default</span>}
                 </span>
                 <span>
                   <code>labelMinLines</code> = <strong>{preset.labelMinLines}</strong>
-                  {preset.labelMinLines === 0 && <span className="text-fg-muted"> · 不預留(內容空 → 高度 0)</span>}
+                  {preset.labelMinLines === 0 && <span> · 不預留(內容空 → 高度 0)</span>}
                 </span>
-              </div>
+              </SpecLabel>
               {hasDescription && (
                 // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                <div className="flex flex-wrap gap-x-4 font-mono text-footnote text-fg-secondary">
+                <SpecLabel as="div" mono className="flex flex-wrap gap-x-4">
                   <span>
                     <code>descMaxLines</code> = <strong>{effectiveDescClamp ?? '∞ (unbounded)'}</strong>
                     {descClampOverride !== 'preset' && <span className="text-error-text"> · override</span>}
-                    {descClampOverride === 'preset' && <span className="text-fg-muted"> · {preset.label} default</span>}
+                    {descClampOverride === 'preset' && <span> · {preset.label} default</span>}
                   </span>
                   <span>
                     <code>descMinLines</code> = <strong>{preset.descMinLines}</strong>
                   </span>
-                </div>
+                </SpecLabel>
               )}
-              <div className="text-footnote text-fg-muted">
-                行數是 <strong>內容長度 + 容器寬 + clamp</strong> 三者共同決定的 emergent 結果,不是離散設定值。
-                左側 live preview 和右側藍圖同步反映相同的 clamp—改 toggle 兩邊一起變。
-                <br />
-                ※ <code>minLines</code> 概念目前在所有 consumer 都是 0,保留欄位是為了將來「避免 layout shift」的需求(例如 grid 列表需要每個 item 等高)
-              </div>
+              <DocText>
+                實際幾行看內容多長、容器多寬，最多到這個上限，超過就省略。
+              </DocText>
             </div>
 
             {/* Annotations below the blueprint */}
             {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="flex flex-wrap gap-x-6 gap-y-1 text-footnote font-mono text-fg-muted">
+            <SpecLabel as="div" mono className="flex flex-wrap gap-x-6 gap-y-1">
               {hasPx && <span><strong style={{ color: Z.pad.text }}>padding-x</strong> = {pxPx}</span>}
               {effectiveHasPrefix && <span><strong style={{ color: Z.icon.text }}>prefix-content gap</strong> = {gapPx}</span>}
               <span><strong style={{ color: Z.label.text }}>py</strong> = {preset.py.includes('calc') ? `calc((field-height-${size} − 一行文字高度) / 2)` : preset.py}</span>
               {hasDescription && <span>{`label-desc gap = --item-gap-label-desc-${preset.mode}${size === 'lg' ? '-lg' : ''} (2px)`}</span>}
-            </div>
+            </SpecLabel>
           </div>
         </div>
 
@@ -826,16 +797,16 @@ const InspectorInner = () => {
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-2.5 border-b border-divider bg-neutral-hover">
             <div className="flex items-center justify-between">
-              <span className="text-caption font-semibold text-foreground">Inspect</span>
-              <span className="text-footnote font-mono text-fg-muted">{preset.label}</span>
+              <SpecLabel tone="foreground" strong>Inspect</SpecLabel>
+              <SpecLabel mono>{preset.label}</SpecLabel>
             </div>
           </div>
 
           {/* LAYOUT */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Layout</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Layout</PropGroupTitle>
             <PropRow label="padding-y" dot={Z.pad.text}>
               <TkVal token={preset.py} value={preset.pyDesc} />
             </PropRow>
@@ -861,8 +832,8 @@ const InspectorInner = () => {
           {/* TYPOGRAPHY */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Typography</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Typography</PropGroupTitle>
             <PropRow label="Label"><TkVal token={spec.labelFont} value={spec.labelSize} /></PropRow>
             <PropRow label="Label lh"><TkVal token={preset.mode === 'scanning' ? 'leading-compact' : 'default'} value={spec.labelLh} /></PropRow>
             <PropRow label="Label content">
@@ -896,8 +867,8 @@ const InspectorInner = () => {
           {/* ALIGNMENT */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="px-4 py-1 pb-3">
-            {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="py-2 border-b border-divider"><span className="text-footnote font-semibold text-fg-muted uppercase tracking-wider">Alignment</span></div>
+            {/* 小標的內距與字級在共用的 PropGroupTitle */}
+            <PropGroupTitle>Alignment</PropGroupTitle>
             <PropRow label="outer"><TkVal token="flex items-start" /></PropRow>
             <PropRow label="prefix align"><TkVal token={alignContainer} value={alignDesc} /></PropRow>
             <PropRow label="prefix threshold"><TkVal token="24px" value="prefix > 24px triggers block align" /></PropRow>
@@ -921,8 +892,8 @@ export const Inspector = {
     <TutorialPage>
       <TutorialRule
         paragraph={false}
-        title="Item Layout 檢閱器"
-        note="Item Layout 是抽象對齊系統，不是固定元件。每個消費元件提供自己的間距（padding、gap）， 但共用相同的三區域結構和對齊規則。切換 Consumer 可看到不同元件的預設值。"
+        title="切換情境，比較同一列的排法"
+        note="先選情境，再加上圖示或說明。各元件的間距不同，但都按同一套規則對齊。"
       >
         <InspectorInner />
       </TutorialRule>
@@ -939,8 +910,8 @@ export const AlignmentThreshold = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="對齊規則 — 屬於某一行的對那一行,屬於整列的對 Prefix 那條線"
-        note={<><strong>Prefix</strong> 對齊容器由 prefix 內容物大小決定:&le; 24px → 一行文字高度(inline); &gt; 24px(avatar + desc)→ label行高 + 2px + desc行高(block,對齊文字塊中心)。 <br /> <strong>字後面的東西</strong>分三個位置:名字後面與行尾(Tag、時間、未讀數)對自己那一行;列尾(×、⋯、開關、箭頭)跟 prefix 同一條線。放哪個位置見下方「列後面的三個位置」。</>}
+        title="先看操作屬於哪一行"
+        note="標籤跟著名字，時間和未讀數各自對齊所在行。整列的操作則跟前方圖示或頭像對齊。"
       />
       {/* 並排兩個有標題的區段放在規則之後(不在規則的範例區裡):規則說明 → 區段小標 = 規則 ↔ 規則 = loose × 2(TutorialPage 的間距),
           小標離上方的規則說明比離自己的內容(loose)遠,看得出屬於下面(A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推;
@@ -949,17 +920,17 @@ export const AlignmentThreshold = {
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Inline: <= 24px */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的藍圖與範例 loose(ExampleSection);藍圖 ↔ 範例維持 tight */}
-          <ExampleSection title={<>&le; 24px — Inline 對齊</>} description="icon (16/20px), checkbox (16/20px)">
+          <ExampleSection title="24px 以下，對齊第一行" description="圖示和核取方塊常用 16 或 20px">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                  style={{ width: 96, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
-                    <span className="text-caption font-mono font-semibold" style={{ color: Z.icon.text }}>一行文字高度</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.icon.text }}>一行文字高度</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
@@ -967,22 +938,23 @@ export const AlignmentThreshold = {
                   <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 120, height: '100%', background: Z.label.bg }}>
-                  <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <span className="text-footnote font-mono mt-1 text-fg-muted">--item-gap-label-desc-*</span>
-                  <span className="text-caption font-mono text-fg-secondary">description</span>
+                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
+                  <ExampleGroup align="center">
+                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                  </ExampleGroup>
+                  <SpecLabel mono>description</SpecLabel>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
+                  style={{ width: 96, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
-                    <span className="text-caption font-mono font-semibold" style={{ color: Z.suffix.text }}>一行文字高度</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>一行文字高度</span>
                   </div>
                 </div>
               </div>
-              <span className="text-caption text-fg-muted">prefix center = label 第一行垂直中心；行尾與列尾都在第一行,同一條線</span>
+              <SpecLabel>prefix center = label 第一行垂直中心；行尾與列尾都在第一行,同一條線</SpecLabel>
             </div>
 
             {/* Live example */}
@@ -998,18 +970,18 @@ export const AlignmentThreshold = {
           </ExampleSection>
 
           {/* Block: > 24px */}
-          <ExampleSection title={<>&gt; 24px — Block 對齊</>} description="avatar (32/40px) with description">
+          <ExampleSection title="超過 24px，對齊兩行中間" description="32 或 40px 頭像搭配名字和說明">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.text}22` }}>
+              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                  style={{ width: 112, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
-                    <span className="text-footnote font-mono" style={{ color: Z.icon.text }}>label行高</span>
-                    <span className="text-footnote font-mono" style={{ color: Z.icon.text }}>+2px+desc行高</span>
+                    <span className="text-caption font-mono" style={{ color: Z.icon.text }}>label行高</span>
+                    <span className="text-caption font-mono" style={{ color: Z.icon.text }}>+2px+desc行高</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-center shrink-0"
@@ -1017,27 +989,28 @@ export const AlignmentThreshold = {
                   <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
                 </div>
                 <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 120, height: '100%', background: Z.label.bg }}>
-                  <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <span className="text-footnote font-mono mt-1 text-fg-muted">--item-gap-label-desc-*</span>
-                  <span className="text-caption font-mono text-fg-secondary">description</span>
+                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
+                  <ExampleGroup align="center">
+                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                  </ExampleGroup>
+                  <SpecLabel mono>description</SpecLabel>
                 </div>
                 {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                 <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 72, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
+                  style={{ width: 112, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
-                    <span className="text-footnote font-mono font-semibold" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
-                    <span className="text-footnote font-mono text-fg-secondary">同一條線</span>
+                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
+                    <SpecLabel mono>同一條線</SpecLabel>
                   </div>
                 </div>
               </div>
-              <span className="text-caption text-fg-muted">
+              <SpecLabel>
                 prefix center = label + description 文字塊中心(block);
                 <strong>列尾跟 prefix 同一條線,行尾對自己那一行</strong>
-              </span>
+              </SpecLabel>
             </div>
 
             {/* Live example:列尾的前往箭頭跟頭像同一條線(同一個對齊容器) */}
@@ -1057,8 +1030,7 @@ export const AlignmentThreshold = {
         paragraph={false}
         title="對齊規則總覽"
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr><Th>對象</Th><Th>條件</Th><Th>對齊容器</Th><Th>對齊目標</Th></tr></thead>
             <tbody>
               <tr>
@@ -1098,11 +1070,10 @@ export const AlignmentThreshold = {
                 <Td>跟 prefix 同一條線</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-        <p className="text-caption text-fg-muted max-w-[720px]">
+          </DocTable>
+        <DocText>
           ※ 對齊由 DS 固定,產品只選位置與內容。大 prefix + 說明的列,行尾和列尾的基準不同,不同時出現。
-        </p>
+        </DocText>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -1117,47 +1088,48 @@ export const ReadingModes = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="掃描模式 vs 閱讀模式"
-        note="同一套佈局結構，typography 策略依閱讀場景調整。掃描模式用於選單類浮層（下拉、指令面板，一掃而過），閱讀模式用於頁面 / 表單 / 對話框裡的展示列（仔細閱讀）。差異在行高和 description 字級。"
+        title="快速找選項，或仔細讀內容"
+        note="看第二行的用途。用短資料辨認項目時選「快速找」，需要讀完整句才知道會發生什麼事時選「閱讀」。對話框裡的檔案清單也適用。"
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
         <div className="flex gap-[var(--layout-space-loose)] items-start">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
-          <ExampleSection title="掃描模式（Scanning）" description="選單類浮層 — MenuItem, ComboboxItem">
+          <ExampleSection title="快速找" description="從摘要類型辨認通知">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <span className="text-caption text-fg-muted w-6 shrink-0 pt-2 font-mono font-semibold">{sz}</span>
+                <div className="w-6 shrink-0 pt-2"><SpecLabel as="div" strong mono>{sz}</SpecLabel></div>
                 <MenuFrame width={300}>
-                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日寄送摘要信件">
+                  <MenuItem role="presentation" size={sz} startIcon={Mail} description="每日摘要">
                     電子郵件通知
                   </MenuItem>
                 </MenuFrame>
               </div>
             ))}
             {/* @layout-space-magic-ok: 模式註記三行之間 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="flex flex-col gap-1 text-caption text-fg-muted">
-              <p><strong>Label:</strong> leading-compact (1.3)</p>
-              <p><strong>Desc:</strong> 降一級字體 + fg-secondary</p>
-              <p><strong>Gap:</strong> --item-gap-label-desc-scanning (2px,sm/md)/ -scanning-lg (lg)</p>
+            <div className="flex flex-col gap-1">
+              <SpecLabel as="p"><strong>Label:</strong> leading-compact (1.3)</SpecLabel>
+              <SpecLabel as="p"><strong>Desc:</strong> 降一級字體 + fg-secondary</SpecLabel>
+              <SpecLabel as="p"><strong>Gap:</strong> --item-gap-label-desc-scanning (2px,sm/md)/ -scanning-lg (lg)</SpecLabel>
             </div>
           </div>
           </ExampleSection>
 
           {/* Reading */}
-          <ExampleSection title="閱讀模式（Reading）" description="頁面 / 表單 / 對話框裡的展示列 — SelectionItem (Checkbox/RadioGroup)">
+          <ExampleSection title="閱讀" description="讀完說明，了解勾選後會收到什麼">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {SIZES.map((sz) => (
               <div key={sz} className="flex items-start gap-[var(--layout-space-tight)]">
                 {/* @layout-space-magic-ok: 尺寸標籤 pt 8px 對齊列首文字 —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <span className="text-caption text-fg-muted w-6 shrink-0 pt-2 font-mono font-semibold">{sz}</span>
+                <div className="w-6 shrink-0 pt-2"><SpecLabel as="div" strong mono>{sz}</SpecLabel></div>
                 <div className="w-[300px]">
                   <SelectionItem
                     size={sz}
-                    control={<Checkbox size={sz} checked={true} aria-label={`${sz} 尺寸電子郵件通知`} />}
+                    htmlFor={`item-anatomy-notify-${sz}`}
+                    control={<Checkbox id={`item-anatomy-notify-${sz}`} size={sz} defaultChecked aria-label={`${sz} 尺寸電子郵件通知`} />}
                     label="電子郵件通知"
                     description="每日寄送摘要信件到您的電子信箱"
                   />
@@ -1165,10 +1137,10 @@ export const ReadingModes = {
               </div>
             ))}
             {/* @layout-space-magic-ok: 模式註記三行之間 4px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-            <div className="flex flex-col gap-1 text-caption text-fg-muted">
-              <p><strong>Label:</strong> default line-height (1.5)</p>
-              <p><strong>Desc:</strong> 最小 14px + fg-secondary（14→14px, 16→14px）</p>
-              <p><strong>Gap:</strong> --item-gap-label-desc-reading (2px,sm/md)/ -reading-lg (lg)</p>
+            <div className="flex flex-col gap-1">
+              <SpecLabel as="p"><strong>Label:</strong> default line-height (1.5)</SpecLabel>
+              <SpecLabel as="p"><strong>Desc:</strong> 最小 14px + fg-secondary（14→14px, 16→14px）</SpecLabel>
+              <SpecLabel as="p"><strong>Gap:</strong> --item-gap-label-desc-reading (2px,sm/md)/ -reading-lg (lg)</SpecLabel>
             </div>
           </div>
           </ExampleSection>
@@ -1176,10 +1148,9 @@ export const ReadingModes = {
       {/* Token comparison table */}
       <TutorialRule
         paragraph={false}
-        title="Typography Token 對照表"
+        title="字級與行高對照"
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead>
               <tr>
                 <Th>Size</Th>
@@ -1206,97 +1177,114 @@ export const ReadingModes = {
                 )
               })}
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </TutorialRule>
     </TutorialPage>
   ),
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   4. Icon 色彩 + 消費元件預設
+   4. 圖示什麼時候要淡
    ═══════════════════════════════════════════════════════════════════════════ */
 
+const STATUS_ICON_ROWS = [
+  { status: 'success', label: '成功' },
+  { status: 'error', label: '失敗' },
+  { status: 'warning', label: '警告' },
+  { status: 'info', label: '說明' },
+] as const
+
 export const IconColorsAndPresets = {
-  name: '圖示色彩 + 消費元件預設',
+  name: '圖示什麼時候要淡',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Icon 色彩原則"
-        note="一條統一規則：icon 代表 label 內容或類別時，與 label 同色（foreground）。 icon 純粹指示方向/展開/導覽時，fg-muted。Suffix value 文字與 label 同字體大小，只降色不降級。"
+        title="圖示何時要淡化"
+        note="代表內容的圖示跟文字同色。只用來指示方向或展開時，改用較淡的顏色。"
       />
       {/* Color rule table */}
       <TutorialRule
         paragraph={false}
-        title="色彩判斷規則"
+        title="顏色與用途"
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead><tr><Th>判斷</Th><Th>顏色</Th><Th>範例</Th></tr></thead>
             <tbody>
               <tr>
                 <Td>代表內容/類別</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--foreground" size="md" />
-                    <span className="font-mono">foreground（繼承）</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--foreground" display="foreground（繼承）" /></Td>
                 <Td>Mail, Settings, Star</Td>
               </tr>
               <tr>
                 <Td>代表危險操作</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--error" size="md" />
-                    <span className="font-mono">text-error（與 label 同色）</span>
-                  </span>
-                </Td>
-                <Td>Trash2 + 紅色 label</Td>
+                <Td><TokenCell token="--error" display="text-error（與文字同色）" /></Td>
+                <Td>Trash2 + 紅字</Td>
               </tr>
               <tr>
                 <Td>指示方向/展開</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-muted" size="md" />
-                    <span className="font-mono">text-fg-muted</span>
-                  </span>
-                </Td>
+                <Td><TokenCell token="--fg-muted" display="text-fg-muted" /></Td>
                 <Td>ChevronRight, ChevronDown, ExternalLink</Td>
               </tr>
               <tr>
-                <Td>suffix value 文字</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-muted" size="md" />
-                    <span className="font-mono">fg-muted, 同 label 字體大小</span>
-                  </span>
-                </Td>
-                <Td>&quot;深色&quot;、&quot;已啟用&quot;</Td>
+                <Td>子選單目前的值</Td>
+                <Td><TokenCell token="--fg-muted" display="fg-muted，字級與名稱相同" /></Td>
+                <Td>「深色」</Td>
               </tr>
               <tr>
                 <Td>disabled</Td>
-                <Td>
-                  <span className="inline-flex items-center gap-2">
-                    <Swatch value="--fg-disabled" size="md" />
-                    <span className="font-mono">text-fg-disabled</span>
-                  </span>
-                </Td>
-                <Td>全部統一</Td>
+                <Td><TokenCell token="--fg-disabled" display="text-fg-disabled" /></Td>
+                <Td>文字和圖示一起變淡；清空按鈕直接不出現</Td>
               </tr>
             </tbody>
-          </table>
-        </div>
+          </DocTable>
+      </TutorialRule>
+      {/* 狀態圖示:值與規則都讀正本(item-anatomy.spec.md「狀態圖示」/ STATUS_ICON),這裡不另外寫圖示或顏色 */}
+      <TutorialRule
+        paragraph={false}
+        title="狀態圖示用實心"
+        note="實心告訴你結果，線框可以按或看說明。產品也直接用這四顆，不要另外找相似的圖示。"
+      >
+        <DocTable align="middle">
+            <thead><tr><Th>狀態</Th><Th>圖示</Th><Th>同色淡底上</Th><Th>單獨放在白底或灰底上</Th></tr></thead>
+            <tbody>
+              {STATUS_ICON_ROWS.map(({ status, label }) => {
+                const { icon: Icon, colorOnSubtle } = STATUS_ICON[status]
+                const alone = status === 'success' || status === 'error' ? STATUS_ICON[status].color : null
+                return (
+                  <tr key={status}>
+                    <Td>{label}</Td>
+                    <Td mono>{Icon.displayName}</Td>
+                    <Td>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="inline-flex size-6 items-center justify-center rounded-md" style={{ backgroundColor: `var(--${status}-subtle)` }}>
+                          <Icon size={16} className={colorOnSubtle} aria-hidden />
+                        </span>
+                        <TokenCell token={`--${status}-text`} display={colorOnSubtle} />
+                      </span>
+                    </Td>
+                    <Td>
+                      {alone ? (
+                        <span className="inline-flex items-center gap-2">
+                          <Icon size={16} className={alone} aria-hidden />
+                          <TokenCell token={`--${status}`} display={alone} />
+                        </span>
+                      ) : '旁邊一定有字，跟字同色'}
+                    </Td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </DocTable>
       </TutorialRule>
       {/* Visual reference — live examples */}
       <TutorialRule
         paragraph={false}
         title="視覺參考"
       >
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
+        <div className="flex flex-wrap gap-[var(--layout-space-loose)] items-start">
           {/* Prefix icons: inherit foreground */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">Prefix icon = foreground（代表內容）</span>
+            <SpecLabel strong>代表內容：跟文字同色</SpecLabel>
             <MenuFrame width={260}>
               <MenuItem role="presentation" size="md" startIcon={Mail}>電子郵件</MenuItem>
               <MenuItem role="presentation" size="md" startIcon={Settings}>設定</MenuItem>
@@ -1306,14 +1294,14 @@ export const IconColorsAndPresets = {
 
           {/* Suffix indicator: fg-muted */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">Suffix indicator = fg-muted（指示方向）</span>
+            <SpecLabel strong>指示方向：用 fg-muted</SpecLabel>
             <MenuFrame width={280}>
               <MenuItem role="presentation"
                 size="md"
                 startIcon={Globe}
                 endContent={
                   // @layout-space-magic-ok: 選單列 suffix:文字 ↔ ChevronRight 4px = chip.spec.md「Suffix wrapper `<span className="inline-flex items-center gap-1">`，與 Button 一致」
-                  <div className="h-[1lh] flex items-center gap-1 ml-auto">
+                  <div className="line-slot gap-1 ml-auto">
                     <span className="text-body text-fg-muted">English</span>
                     <ChevronRight size={16} className="text-fg-muted" />
                   </div>
@@ -1325,7 +1313,7 @@ export const IconColorsAndPresets = {
                 size="md"
                 startIcon={Lock}
                 endContent={
-                  <div className="h-[1lh] flex items-center ml-auto">
+                  <div className="line-slot ml-auto">
                     <ChevronRight size={16} className="text-fg-muted" />
                   </div>
                 }
@@ -1335,91 +1323,9 @@ export const IconColorsAndPresets = {
             </MenuFrame>
           </div>
 
-          {/* Danger: same color as label */}
+          {/* 頁面清單的箭頭:同一條規則;列尾的位置由 row-suffix-first-line 量(列自己給左右 loose、列距 gap-3) */}
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">危險操作 = 與 label 同色（text-error）</span>
-            <MenuFrame width={260}>
-              <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
-                刪除專案
-              </MenuItem>
-            </MenuFrame>
-          </div>
-        </div>
-      </TutorialRule>
-      {/* Consumer preset comparison */}
-      <TutorialRule
-        paragraph={false}
-        title="消費元件預設比較"
-        note="每個元件自訂間距，但結構和對齊規則不變"
-      >
-
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
-            <thead>
-              <tr>
-                <Th>屬性</Th>
-                <Th>MenuItem</Th>
-                <Th>SelectionItem</Th>
-                <Th>ListItem</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { label: '場景', k: 'desc' as const },
-                { label: '閱讀模式', k: 'mode' as const },
-                { label: 'padding-y', k: 'py' as const },
-                { label: 'padding-x', k: 'px' as const },
-                { label: 'prefix-content gap', k: 'gap' as const },
-                { label: 'suffix gap', k: 'suffixGap' as const },
-              ].map(({ label, k }) => (
-                <tr key={label}>
-                  <Td>{label}</Td>
-                  <Td mono>{CONSUMERS.MenuItem[k]}</Td>
-                  <Td mono>{CONSUMERS.SelectionItem[k]}</Td>
-                  <Td mono>{CONSUMERS.ListItem[k]}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </TutorialRule>
-      {/* Live consumer examples */}
-      <TutorialRule
-        paragraph={false}
-        title="消費元件即時範例（md size）"
-      >
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">MenuItem</span>
-            <MenuFrame width={280}>
-              <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件">
-                電子郵件通知
-              </MenuItem>
-              <MenuItem role="presentation" size="md" startIcon={Bell}>
-                推送通知
-              </MenuItem>
-            </MenuFrame>
-          </div>
-
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">SelectionItem</span>
-            <div className="w-[280px]">
-              <SelectionItem
-                size="md"
-                control={<Checkbox size="md" checked={true} aria-label="電子郵件通知" />}
-                label="電子郵件通知"
-                description="每日寄送摘要信件"
-              />
-              <SelectionItem
-                size="md"
-                control={<Checkbox size="md" aria-label="推送通知" />}
-                label="推送通知"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <span className="text-caption text-fg-muted font-medium">ListItem（模擬）</span>
+            <SpecLabel strong>頁面清單的箭頭也用 fg-muted</SpecLabel>
             <div className="w-[280px] rounded-md border border-divider overflow-hidden bg-surface">
               <ListItemPreview
                 size="md"
@@ -1436,6 +1342,16 @@ export const IconColorsAndPresets = {
               />
             </div>
           </div>
+
+          {/* Danger: same color as label */}
+          <div className="flex flex-col gap-[var(--layout-space-tight)]">
+            <SpecLabel strong>危險操作：跟紅字同色</SpecLabel>
+            <MenuFrame width={260}>
+              <MenuItem role="presentation" size="md" startIcon={Trash2} className="text-error">
+                刪除專案
+              </MenuItem>
+            </MenuFrame>
+          </div>
         </div>
       </TutorialRule>
     </TutorialPage>
@@ -1445,6 +1361,55 @@ export const IconColorsAndPresets = {
 /* ═══════════════════════════════════════════════════════════════════════════
    5. Icon Action Primitive 決策樹（設計準則 2026-04-22）
    ═══════════════════════════════════════════════════════════════════════════ */
+
+// 只給量測閘用(test-only):同一顆行內小鈕當五種觸發鈕 —— 選單、浮層、對話框、懸浮卡片(要自己宣告 overlayTrigger)開著時維持滑過的樣子;
+// 就地展開的不套(inline-action.spec.md「Overlay trigger canonical」;scripts/gates/browser/hover-reveal-open-menu-invariant.mjs)
+export const InlineActionOpenTriggers = {
+  name: '行內動作當觸發鈕',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex w-[360px] flex-col gap-3 text-body">
+      <div className="flex items-center gap-2">
+        正式環境部署
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><ItemInlineActionButton icon={MoreVertical} size="md" aria-label="更多部署操作" data-probe="menu" /></DropdownMenuTrigger>
+          <DropdownMenuContent align="start"><DropdownMenuItem startIcon={RotateCw}>重新部署</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="flex items-center gap-2">
+        部署通知
+        <Popover>
+          <PopoverTrigger asChild><ItemInlineActionButton icon={Bell} size="md" aria-label="通知對象" data-probe="popover" /></PopoverTrigger>
+          <PopoverContent align="start" aria-label="通知對象"><PopoverBody>部署完成後通知平台組與值班人員。</PopoverBody></PopoverContent>
+        </Popover>
+      </div>
+      <div className="flex items-center gap-2">
+        部署設定
+        <Dialog>
+          <DialogTrigger asChild><ItemInlineActionButton icon={Settings} size="md" aria-label="編輯部署設定" data-probe="dialog" /></DialogTrigger>
+          <DialogContent height="hug" width="sm" aria-describedby={undefined}>
+            <DialogHeader><DialogTitle>部署設定</DialogTitle></DialogHeader>
+            <DialogBody>每次合併到主線後自動部署到正式環境。</DialogBody>
+          </DialogContent>
+        </Dialog>
+      </div>
+      <div className="flex items-center gap-2">
+        執行環境
+        <HoverCard openDelay={0} closeDelay={0}>
+          <HoverCardTrigger asChild><ItemInlineActionButton icon={Globe} size="md" aria-label="執行環境說明" overlayTrigger data-probe="hovercard" /></HoverCardTrigger>
+          <HoverCardContent align="start" className={cn(HOVER_CARD_SURFACE_CLASS, 'px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]')}>東京機房,兩個可用區。</HoverCardContent>
+        </HoverCard>
+      </div>
+      <CollapsiblePrimitive.Root>
+        <div className="flex items-center gap-2">
+          部署紀錄
+          <CollapsiblePrimitive.Trigger asChild><ItemInlineActionButton icon={ChevronDown} size="md" aria-label="展開部署紀錄" data-probe="collapsible" /></CollapsiblePrimitive.Trigger>
+        </div>
+        <CollapsiblePrimitive.Content>今天 14:20 部署完成,耗時 3 分鐘。</CollapsiblePrimitive.Content>
+      </CollapsiblePrimitive.Root>
+    </div>
+  ),
+}
 
 export const InlineActionHoverState = {
   name: '行內動作懸停狀態',
@@ -1469,40 +1434,33 @@ export const InlineActionHoverState = {
   ),
 }
 
-/** 「新版本可用」通知:重新整理 = 載入最新版(通知收起 + Toast);× = 收起通知;收起後原位留「重新顯示通知」 */
-function NewVersionAlert() {
-  const [open, setOpen] = useState(true)
-  if (!open) return <Button variant="tertiary" size="sm" className="self-start" onClick={() => setOpen(true)}>重新顯示通知</Button>
+/** 資料夾列的列尾動作:下載 / 分享 / 更多,與上一組檔案列同樣三個,差別只在按鈕種類 */
+function FolderRowActions({ name }: { name: string }) {
   return (
-    <Alert
-      variant="info"
-      appearance="subtle"
-      title="新版本可用"
-      description="點擊重新整理載入最新版。"
-      onDismiss={() => setOpen(false)}
-      endContent={
-        <Button variant="text" size="xs" iconOnly startIcon={RefreshCw} aria-label="重新整理" onClick={() => { setOpen(false); done('已載入最新版本')() }} />
-      }
-      className="max-w-lg"
-    />
+    <>
+      <ItemInlineActionButton icon={Download} aria-label={`下載「${name}」`} onClick={done(`已下載「${name}」`)} />
+      <ItemInlineActionButton icon={Share2} aria-label={`分享「${name}」`} onClick={done(`已複製「${name}」的分享連結`, 'neutral')} />
+      <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} aria-label={`「${name}」的更多操作`} /></DemoMenu>
+    </>
   )
 }
 
 export const IconActionPrimitiveDecision = {
-  name: '圖示動作通用零件決策',
+  name: '圖示能不能點、用哪種按鈕',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="Icon 相關動作用哪個 primitive?(3 步決策)"
-        note={<>DS 跨元件 icon action 的設計準則。接到「要放一個 icon 可點擊」的需求,跑下方 3 步決策樹—— 不要直覺寫 <code className="font-mono">&lt;button&gt;&lt;X /&gt;&lt;/button&gt;</code>。Primitive 選錯會造成 same-row 幾何不一致、gap token 被吃掉、 或 chrome corner close 無法跟 refresh / share 並排分群。</>}
+        title="圖示可以點嗎？"
+        note="先確認用途，再看圖示的位置，決定要放行內操作還是獨立按鈕。"
       />
       {/* Decision tree visual */}
       <TutorialRule
         paragraph={false}
-        title="決策樹"
+        title="兩步選出合適的操作"
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        {/* Q2 那列的結果最長,這張表捲不捲得動看內容區多寬(說明頁比範例頁窄)。停點與焦點框由 DocTable 裡的 ScrollArea 管(捲得動才是停點、框照 scroll-area.spec.md「A11y 預設」);
+            這裡另給名稱(ScrollArea 把它跟 role="region" 掛在真正捲動的 Viewport 上,讀屏停到時報得出是哪一張表) */}
+        <DocTable aria-label="圖示動作 2 步決策樹(可橫向捲動)">
             <thead>
               <tr>
                 <Th>步驟</Th>
@@ -1513,114 +1471,86 @@ export const IconActionPrimitiveDecision = {
             <tbody>
               <tr>
                 <Td mono>Q1</Td>
-                <Td>Icon 點了要做事嗎?</Td>
+                <Td>能點擊嗎？</Td>
                 <Td>
-                  <strong>否</strong> → Decorative indicator(<code className="font-mono">&lt;Icon aria-hidden pointer-events-none /&gt;</code>)
+                  <strong>否</strong> → 裝飾圖示（<code>&lt;Icon aria-hidden pointer-events-none /&gt;</code>）
                   <br /><strong>是</strong> → 繼續 Q2
                 </Td>
               </tr>
               <tr>
                 <Td mono>Q2</Td>
-                <Td>位置在哪?</Td>
+                <Td>放在哪裡？</Td>
                 <Td>
-                  Host 內部(chrome padding / content flow / row inline suffix)→ <strong>Inline Action</strong>
-                  <br />Row 獨立 action slot → 看 Q3
-                  <br />Action group region(toolbar / chrome corner / standalone)→ <strong>Button</strong>
-                </Td>
-              </tr>
-              <tr>
-                <Td mono>Q3</Td>
-                <Td>Row 多大?</Td>
-                <Td>
-                  &le; 24(compact / xs row)→ <strong>Inline Action</strong>(Button xs 24 會填滿 row,失去呼吸)
-                  <br />&ge; 28(sm / md / lg row)→ <strong>Button iconOnly size="xs"(24 固定,不放大)</strong>
-                  <br /><span className="text-fg-muted">例外:FileItem compact(row 24)用 Button xs iconOnly — 2026-04-23 user 拍板 rich + compact 同 primitive 統一(field-height-xs 容器 + data-unbounded 收斂;見下表 FileItem 兩列),不套本則 &le;24 規則</span>
+                  欄位內、文字旁，或選單、樹、側欄的列尾 → <strong>Inline Action</strong>
+                  <br />頁面清單、檔案列、表格操作欄的列尾 → <strong>Button iconOnly size="xs"（固定 24px）</strong>
+                  <br />工具列、視窗角落或獨立操作 → <strong>Button</strong>
                 </Td>
               </tr>
             </tbody>
-          </table>
-        </div>
-        <p className="text-caption text-fg-muted max-w-[720px]">
-          <strong>核心原則:Row dedicated action 永遠 &le; 24px cap</strong>,不隨 row tier 放大——超過 24 的 action
-          會搶 content 視覺焦點,違反「資料 &gt; 行動」的視覺階層。
-        </p>
+          </DocTable>
+        <DocText>
+          列尾的圖示按鈕最多 24px，列再高也不放大。按鈕比資料大，讀者會先看到按鈕。
+        </DocText>
       </TutorialRule>
       {/* Real case table */}
       <TutorialRule
         paragraph={false}
-        title="實戰情境對照"
+        title="常見操作對照"
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        <DocTable aria-label="常見操作對照表(可橫向捲動)">
             <thead>
               <tr>
                 <Th>情境</Th>
                 <Th>位置</Th>
-                <Th>Primitive</Th>
+                <Th>使用元件</Th>
                 <Th>理由</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td>Input / NumberInput / Combobox clear X</Td><Td>Field chrome padding</Td><Td mono>Inline Action</Td><Td>Embedded in host(Input / NumberInput 由使用端經 <code className="font-mono">endAction</code> 傳入;其餘元件內建 <code className="font-mono">clearable</code>)</Td></tr>
-              <tr><Td>Tag dismiss X</Td><Td>Pill body</Td><Td mono>Inline Action</Td><Td>Colored host,繼承顏色</Td></tr>
-              <tr><Td>Menu / TreeView suffix action</Td><Td>Row inline flow</Td><Td mono>Inline Action</Td><Td>Inline with content</Td></tr>
-              <tr><Td>SidebarGroup header chevron</Td><Td>Aux toggle</Td><Td mono>Inline Action</Td><Td>Inline header toggle</Td></tr>
-              <tr><Td><strong>FileItem compact</strong>(row 24)</Td><Td>Row slot</Td><Td mono>Button xs iconOnly</Td><Td>2026-04-23 user 統一 rich + compact 同 primitive(field-height-xs 容器 + data-unbounded 收斂)</Td></tr>
-              <tr><Td><strong>FileItem rich</strong>(row 56)</Td><Td>Row slot</Td><Td mono>Button xs iconOnly</Td><Td>&le; 24 cap,不放大</Td></tr>
-              <tr><Td><strong>DataTable row action</strong></Td><Td>Row dedicated column</Td><Td mono>Button xs iconOnly</Td><Td>&le; 24 cap(跨 tier 固定)</Td></tr>
-              <tr><Td><strong>Dialog / Sheet chrome corner close</strong></Td><Td>Action group region</Td><Td mono>Button sm iconOnly dismiss</Td><Td>corner 屬 action group,可與 refresh / share 並排</Td></tr>
-              <tr><Td><strong>Alert / Toast close</strong></Td><Td>Action group region</Td><Td mono>Button xs iconOnly dismiss</Td><Td>notification banner 家族(Alert / Toast)的關閉鈕固定 xs,refresh / share 同列也統一 xs</Td></tr>
-              <tr><Td><strong>Popover / Coachmark close</strong></Td><Td>Action group region</Td><Td mono>Button sm iconOnly dismiss</Td><Td>同 Dialog / Sheet(overlay header)</Td></tr>
+              <tr><Td>清空 Input、NumberInput 或 Combobox</Td><Td>輸入框內</Td><Td mono>Inline Action</Td><Td>前兩者傳入 endAction，Combobox 用 clearable</Td></tr>
+              <tr><Td>移除 Tag</Td><Td>標籤內</Td><Td mono>Inline Action</Td><Td>沿用標籤顏色</Td></tr>
+              <tr><Td>Menu 或 TreeView 的行內操作</Td><Td>文字旁</Td><Td mono>Inline Action</Td><Td>跟著文字排列</Td></tr>
+              <tr><Td>展開 SidebarGroup</Td><Td>標題旁</Td><Td mono>Inline Action</Td><Td>在標題內切換</Td></tr>
+              <tr><Td>FileItem 的檔案操作</Td><Td>列尾</Td><Td mono>Button xs iconOnly</Td><Td>緊湊與一般模式都用 24px 按鈕</Td></tr>
+              <tr><Td>DataTable 的單列操作</Td><Td>操作欄</Td><Td mono>Button xs iconOnly</Td><Td>不同列高都用 24px</Td></tr>
+              <tr><Td>關閉 Dialog 或 Sheet</Td><Td>右上角</Td><Td mono>Button sm iconOnly dismiss</Td><Td>可與重新整理或分享並排</Td></tr>
+              <tr><Td>關閉 Alert 或 Toast</Td><Td>操作區</Td><Td mono>Button xs iconOnly dismiss</Td><Td>同一排的按鈕都用 xs</Td></tr>
+              <tr><Td>關閉 Popover 或 Coachmark</Td><Td>標題列</Td><Td mono>Button sm iconOnly dismiss</Td><Td>與對話框相同</Td></tr>
             </tbody>
-          </table>
-        </div>
+          </DocTable>
       </TutorialRule>
       {/* Dismiss X canonical */}
       <TutorialRule
         paragraph={false}
-        title="Dismiss 嚴格定義 — X close only"
-        note={<><code className="font-mono">dismiss</code> prop 僅屬 <strong>X(close)</strong>icon—— 「關閉 surface / 忽略訊息」的語意。Trash / Delete / Clear / Remove 都<strong>不算 dismiss</strong>, 即使視覺上也是 icon-only button,callback 用 <code className="font-mono">onDelete</code> / <code className="font-mono">onRemove</code> / <code className="font-mono">onClear</code>。</>}
+        title="關閉、刪除和清空有什麼差別？"
+        note={<>關閉視窗或忽略訊息才用 dismiss。即使同樣畫成 ×，清空欄位和移除項目仍要用各自的操作。工具列上的刪除放哪裡，看<StoryLink kind="Design System/Patterns/Action Bar" name="排列與結構">排列與結構</StoryLink>。</>}
       >
-        <div className="overflow-x-auto">
-          <table className="border-collapse text-caption">
+        <DocTable>
             <thead>
               <tr>
                 <Th>語意</Th>
-                <Th>Icon</Th>
-                <Th>Callback</Th>
-                <Th>Primitive</Th>
+                <Th>圖示</Th>
+                <Th>事件</Th>
+                <Th>使用元件</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td>Dismiss(關閉 surface)</Td><Td mono>X</Td><Td mono>onClose / onDismiss</Td><Td>Button <code>dismiss</code> prop(chrome corner)或 Inline Action(chrome padding)</Td></tr>
-              <tr><Td>Delete(刪除資料)</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依 Q2/Q3 決策,<strong>不套 dismiss prop</strong></Td></tr>
-              <tr><Td>Clear(清空欄位)</Td><Td mono>X</Td><Td mono>onClear</Td><Td>Inline Action(Field chrome padding)</Td></tr>
-              <tr><Td>Remove(從集合移除)</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依 Q2/Q3 決策</Td></tr>
+              <tr><Td>關閉視窗</Td><Td mono>X</Td><Td mono>onClose / onDismiss</Td><Td>Button <code>dismiss</code>（角落）或行內操作（內容區）</Td></tr>
+              <tr><Td>刪除資料</Td><Td mono>Trash2</Td><Td mono>onDelete</Td><Td>依位置選擇，<strong>不加 dismiss</strong></Td></tr>
+              <tr><Td>清空欄位</Td><Td mono>X</Td><Td mono>onClear</Td><Td>欄位內的行內操作</Td></tr>
+              <tr><Td>移除項目</Td><Td mono>X / Trash2</Td><Td mono>onRemove</Td><Td>依位置選擇</Td></tr>
             </tbody>
-          </table>
-        </div>
-      </TutorialRule>
-      {/* Live case: Alert chrome corner action group */}
-      <TutorialRule
-        paragraph={false}
-        title="Live case — Alert chrome corner action group 佈局"
-        note={<>Chrome corner close 屬 <strong>action group region</strong>——實務上 close 左側可加 refresh / share 等 輔助動作(ButtonDivider 分群,由 Alert 自動放),所以必須用 Button iconOnly(與群內其他 action 同 primitive),不可用 Inline Action。</>}
-      >
-        {/* 稽核 L036:「分享」對「新版本可用」說不通 → 拿掉;重新整理與 × 真的有作用(重新整理 = 載入最新版、通知收起;× = 收起通知) */}
-        <NewVersionAlert />
-        {/* 2026-10-20 T6:原本是手寫的 <p>(caption 字級 + 720 限寬,長得像規則說明)把 ✅ / ❌ 兩句用 <br /> 接在一起;範例的說明一律 ExampleCaption */}
-        <ExampleCaption>↑ ✅ refresh / close 都是 Button xs iconOnly(notification banner 家族固定 xs),ButtonDivider 分群(action 群 vs dismiss 群,由 Alert 自動放,consumer 不自刻)。close 套 <code className="font-mono">dismiss</code> prop 自動弱化(icon fg-muted → hover fg-secondary)。</ExampleCaption>
-        <ExampleCaption warn>❌ 禁止把 close 改寫成 Inline Action(會造成 same-row primitive 混用,gap 視覺斷裂)。</ExampleCaption>
+          </DocTable>
       </TutorialRule>
       {/* Same-row consistency */}
       <TutorialRule
         paragraph={false}
-        title="Same-row consistency — 同 row 所有 icon action 必同一類"
-        note={<>同一 action row(suffix slot / chrome corner)<strong>所有 icon action 必用相同 primitive</strong>—— 不混 Inline Action + Button iconOnly。混用會造成 box 尺寸不一致,gap token 視覺被吃掉(同一個 flex 列裡的互動槽位幾何必須一致)。</>}
+        title="同一排操作選用同一種按鈕"
+        note="比較下面三組的圖示顏色、可點範圍和間距。"
       >
-        {/* 稽核 L061:三列改成真實列 + 真實內容(檔案列 FileItem;精簡列 = item-anatomy 的 ItemContent + ItemSuffix),✅ / ❌ 說明移到列下方的 ExampleCaption
+        {/* 稽核 L061:三組都是真實列 + 真實內容(檔案列 FileItem;資料夾樹 TreeView;混用的反例 = ItemContent + ItemSuffix 自組的列),✅ / ❌ 說明移到列下方的 ExampleCaption
             (A15:說明不放進畫面元素裡);列尾動作都接上本來的行為(demo-actions.tsx) */}
-        <div className="max-w-xl">
+        <div data-example-actions="file" className="max-w-xl">
           <FileItem
             mode="rich"
             name="2026 Q3 營收報告.pdf"
@@ -1634,34 +1564,33 @@ export const IconActionPrimitiveDecision = {
             }
           />
         </div>
-        <ExampleCaption>✅ 都用 Button xs iconOnly(24 固定,同一個列尾槽)</ExampleCaption>
-        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
-            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
-          <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          {/* 列尾動作群消費 suffix 槽 primitive(ItemSuffix 自帶 8px 槽距、跟名字第一行對齊) */}
-          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
-            <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
-            <ItemInlineActionButton icon={Download} size="sm" aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
-            <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} size="sm" aria-label="更多" /></DemoMenu>
-          </ItemSuffix>
+        <ExampleCaption>✅ 檔案列的列尾都用 Button xs，每顆 24px。</ExampleCaption>
+        {/* 樹的列尾用行內操作(inline-action.spec.md「決策樹(2 步)」Q2:選單・樹・側欄的列尾);動作常駐,不用滑過就能跟上一組比。
+            data-example-actions="compact" 沿用原名:scripts/gates/browser/row-suffix-first-line-invariant.mjs 用它等這一組的按鈕出現 */}
+        <div data-example-actions="compact" className="max-w-xl">
+          <TreeView aria-label="財務資料夾" defaultExpandedIds={['reports']}>
+            <TreeItem id="reports" icon={Folder} label="財務報表" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="財務報表" />}>
+              <TreeItem id="budget" icon={Folder} label="季度預算" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="季度預算" />} />
+              <TreeItem id="closing" icon={Folder} label="年度決算" actionsReveal={false} inlineActionsSlot={<FolderRowActions name="年度決算" />} />
+            </TreeItem>
+          </TreeView>
         </div>
-        <ExampleCaption>✅ 精簡列:都用 Inline Action(icon 16,hover-bg 18,size="sm",同一個列尾槽)</ExampleCaption>
-        {/* 精簡列 = 以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 16(px-4,本身有框、外面沒有左右留白)、列距 12(gap-3);
-            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 16,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
-        <div className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-4', ROW_TEXT_PADDING.scanning.md)}>
+        <ExampleCaption>✅ 選單、樹和側欄的列尾都用行內操作，圖示 16px，滑過時底色範圍 18px。</ExampleCaption>
+        {/* 混用的反例:列本身是以零件自組的頁面列表列(item-anatomy.spec.md「頁面列表」):左右 loose(本身有框、外面沒有左右留白)、列距 12(gap-3);
+            上下 = ROW_TEXT_PADDING(同檔「列的上下留白」);內容 ↔ 動作群 = 右內距 loose,由 ItemSuffix 的 rowPaddingEnd + rowColumnGap 補(row-suffix.spec.md「列的右端後綴與內容的最小距離」);2026-12-12 前左右借欄位的 --field-px(12),BL-456 */}
+        <div data-example-actions="mixed" className={cn('flex max-w-xl items-start gap-3 rounded-md border border-border bg-surface px-[var(--layout-space-loose)]', ROW_TEXT_PADDING.scanning.md)}>
           <ItemContent className="flex-1" label="季度預算.xlsx" description="陳志明 · 昨天更新" mode="scanning" />
-          <ItemSuffix rowPaddingEnd="1rem" rowColumnGap="0.75rem">
+          <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
             <ItemInlineActionButton icon={RotateCw} size="sm" aria-label="重新整理" onClick={done('已重新整理「季度預算.xlsx」')} />
             <Button variant="text" size="xs" iconOnly startIcon={Download} aria-label="下載" onClick={done('已下載「季度預算.xlsx」')} />
           </ItemSuffix>
         </div>
-        <ExampleCaption warn>❌ 禁止混 Inline Action + Button(box 尺寸與圖示顏色都不一致)</ExampleCaption>
+        <ExampleCaption warn>❌ 不要混用行內操作和 Button，按鈕大小和圖示顏色會不一致。</ExampleCaption>
       </TutorialRule>
       {/* Overflow menu icon canonical */}
       <TutorialRule
-        title={<>Overflow menu icon — <code className="font-mono">MoreVertical</code>,禁用 <code className="font-mono">MoreHorizontal</code></>}
-        note={<>Overflow menu(「更多動作」下拉)一律用 <strong>MoreVertical</strong>(縱向三點)。 <code className="font-mono"> MoreHorizontal</code>(橫向三點)只保留給 Breadcrumb path ellipsis 語意 (「沿路徑省略中間項」),不得用於 overflow menu。</>}
+        title="「更多」用直排三點"
+        note="更多操作用 MoreVertical。橫排的 MoreHorizontal 留給麵包屑，表示中間省略了一段路徑。"
       />
     </TutorialPage>
   ),
@@ -1672,87 +1601,12 @@ export const IconActionPrimitiveDecision = {
       「列的上下留白」「Avatar 尺寸選擇」;成員名單 = 快速找)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-type MemberAccess = 'editor' | 'viewer'
-const ACCESS_LABEL: Record<MemberAccess, string> = { editor: '編輯者', viewer: '檢視者' }
-// 說明那一行 = 辨認用的短資料(職稱 · 信箱;外部協作者加到期日)→ 快速找(item-anatomy.spec.md「兩種閱讀模式」)
-type ProjectMember = { id: string; name: DemoPersonName; role: string; email: string; access: MemberAccess; external?: boolean; expires?: string }
-const PROJECT_MEMBERS: ProjectMember[] = [
-  { id: 'ada', name: 'Ada Chen', role: '設計主管', email: 'ada.chen@acme.com', access: 'editor' },
-  { id: 'bob', name: 'Bob Wang', role: '後端工程師', email: 'bob.wang@acme.com', access: 'editor' },
-  // 外部協作者:名字後面一枚「外部」標籤;說明多一段到期日(窄的容器裡會換成兩行,頭像與列尾仍留在前兩行中間)
-  { id: 'carol', name: 'Carol Lee', role: '品牌顧問', email: 'carol.lee@northwind.studio', access: 'viewer', external: true, expires: '12/31' },
-  { id: 'dave', name: 'Dave Lin', role: 'QA 工程師', email: 'dave.lin@acme.com', access: 'viewer' },
-]
-const memberDescription = (m: ProjectMember) => [m.role, m.email, m.expires && `${m.expires} 到期`].filter(Boolean).join(' · ')
-const externalTag = (m: ProjectMember) => (m.external ? <Tag size="sm">外部</Tag> : undefined)
-// 名單每一列的接力落點 = 角色選擇器(移除後焦點接到下一列的角色選擇器;collection-removal-focus.ts 的 selector)
-const MEMBER_ROLE_SELECTOR = '[data-member-role]'
-
 /**
- * 移除成員的確認框(分享名單、「列後面的三個位置」成員名單共用一份):只有一件事 → sm;開著時內容不變 → hug;
- * 後果句綁成說明(dialog.spec.md「A11y 預設」)。取消 / Esc:焦點回到開啟它的那一顆(Dialog 預設;開啟者在已收起的選單裡 → 還給選單的觸發鈕)。
- * 標題寫動作 + 對象、內文寫後果、寫名字不用代名詞(row-suffix.spec.md「列尾移除:要不要先確認」的「確認框怎麼寫」)。
- */
-function RemoveMemberConfirm({ member, open, onOpenChange, onConfirm }: {
-  member: ProjectMember | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onConfirm: (event: MouseEvent<HTMLButtonElement>) => void
-}) {
-  const consequenceId = useId()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent height="hug" width="sm" aria-describedby={consequenceId}>
-        <DialogHeader>
-          <DialogTitle>移除 {member?.name}？</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <p id={consequenceId} className="text-body">{member?.name} 將無法再開啟「官網改版」，之後要重新邀請才能加回。</p>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
-          <Button variant="primary" danger onClick={onConfirm}>移除</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/**
- * 分享對話框裡「已加入的人」:上方邀請欄位,下方每一列 = 大頭像 + 名字(medium;外部協作者名字後面一枚「外部」)+ 職稱 · 信箱 + 列尾的角色選擇器。
- * - 對話框本身就是看得出邊界的容器:邀請欄與名單在同一個容器裡,名單外不再另外包框(像選單)。
- * - 列:成員名單 = 快速找 → `ROW_TEXT_PADDING.scanning.md`(上下 = (欄位高 − 第一行行高)/2)、ItemContent `mode="scanning"`、
- *   頭像查表 32、頭像到文字 12、左右 0(留白歸對話框主體)。
- * - 角色選擇器:檢視者 / 編輯者 單選,最下面隔一條線放「移除」(破壞性,紅字)→ 疊一層確認框,按「移除」才移出;
- *   沒有草稿可以反悔(改了就生效),所以移除一定先確認(row-suffix.spec.md「列尾移除:要不要先確認」)。
- * - 焦點:確認移除 → 下一列的角色選擇器 → 上一列的 → 邀請欄;取消 / Esc → 回到開啟它的那個角色選擇器(Dialog 預設還給開啟者)。
- * - 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。頁面上要排序、篩選的成員管理用表格(DataTable「自動行高 × 整列置中:專案成員」)。
+ * 分享對話框:外殼在這裡,裡面整塊 = stories-helpers/scene/project-members.tsx 的 ProjectMembers(邀請欄 + 已加入的人 + 移除確認)。
+ * 清空後的空狀態在邀請欄下面靠上(empty.spec.md「垂直定位」)。
  */
 function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMBERS }: { defaultOpen?: boolean; initialMembers?: ProjectMember[] }) {
   const [members, setMembers] = useState(initialMembers)
-  const [pending, setPending] = useState<ProjectMember | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const listRef = useRef<HTMLUListElement>(null)
-  const inviteRef = useRef<HTMLInputElement>(null)
-  const setAccess = (member: ProjectMember, access: MemberAccess) => {
-    setMembers((list) => list.map((m) => (m.id === member.id ? { ...m, access } : m)))
-    done(`${member.name} 改為${ACCESS_LABEL[access]}`, 'neutral')()
-  }
-  const askRemove = (member: ProjectMember) => {
-    setPending(member)
-    setConfirmOpen(true)
-  }
-  const remove = (event: MouseEvent<HTMLButtonElement>) => {
-    if (!pending) return
-    // 確認框還開著時呼叫:以「確認框關閉後焦點要回去的那一顆」(這一列的角色選擇器)為基準,落點交給確認框關閉那一步 ——
-    // 下一列的角色選擇器 → 上一列的 → 邀請欄(ds-canonical/references/keyboard-model-canonical.md「鍵盤移除接力」)
-    focusAfterCollectionRemoval(listRef.current, { removed: event.currentTarget, fallback: inviteRef.current, selector: MEMBER_ROLE_SELECTOR })
-    setMembers((list) => list.filter((m) => m.id !== pending.id))
-    setConfirmOpen(false)
-    done(`已將 ${pending.name} 移出「官網改版」`, 'neutral')()
-  }
   return (
     <Dialog defaultOpen={defaultOpen}>
       <DialogTrigger asChild>
@@ -1765,50 +1619,9 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
           <DialogTitle>分享「官網改版」</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <div className="flex flex-col gap-[var(--layout-space-tight)]">
-            <div className="flex gap-[var(--layout-space-tight)]">
-              <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入同事的 Email 邀請加入專案" />
-              <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
-            </div>
-            {members.length > 0 && (
-              <ul ref={listRef} aria-label="已加入「官網改版」的人" className="flex flex-col">
-                {/* 列的 key 用資料 id(用索引當 key,移除前面的列後焦點會停在另一筆資料的選擇器上 —— keyboard-model-canonical.md「鍵盤移除接力」) */}
-                {members.map((member) => (
-                  // 頭像到文字 12、左右 0(item-anatomy.spec.md「消費元件預設」頁面列表);上下 = 快速找那一排的共用寫法
-                  <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
-                    <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} hoverCard={personHover(member.name, member.role)} />
-                    <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
-                    {/* 與字的最小距離 = 右邊的留白(列給 0,由對話框主體給 loose);列距 12(gap-3)→ 兩個都傳(spec「列的右端後綴與內容的最小距離」) */}
-                    <ItemSuffix rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="text" size="sm" endIcon={ChevronDown} data-member-role aria-label={`${member.name} 的權限:${ACCESS_LABEL[member.access]}`}>
-                            {ACCESS_LABEL[member.access]}
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuRadioGroup value={member.access} onValueChange={(v) => setAccess(member, v as MemberAccess)}>
-                            {/* 只列角色名:權限的解釋是要讀完的句子,不放進這份快速找的選單(item-anatomy.spec.md「兩種閱讀模式」) */}
-                            <DropdownMenuRadioItem value="viewer">檢視者</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="editor">編輯者</DropdownMenuRadioItem>
-                          </DropdownMenuRadioGroup>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-error" onSelect={() => askRemove(member)}>移除</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </ItemSuffix>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          {/* 清空:空狀態那一塊的上緣是邀請欄(別的內容)→ 靠上、上下各 2 × --layout-space-bottom,由 Empty 給(empty.spec.md「垂直定位」無框那一列)。
-              放在上面那層間距容器的外面:邀請欄底 → 空狀態頂只有 Empty 自己的那一段,不再疊一個清單間距 */}
-          {members.length === 0 && <Empty placement="page" title="還沒有其他人加入" description="在上方輸入同事的 Email 邀請加入。" />}
+          <ProjectMembers members={members} onMembersChange={setMembers} />
         </DialogBody>
         {/* 不放底部按鈕列:改權限、移除都是改了就生效,沒有要確認的整批動作;關閉靠標題列 ×(user 2026-12-12「我認為圖二不用footer」,BL-448) */}
-        {/* 確認框疊在分享對話框上(dialog.spec.md「禁止事項」第一條收窄後允許的二次確認;Esc 只關最上層) */}
-        <RemoveMemberConfirm member={pending} open={confirmOpen} onOpenChange={setConfirmOpen} onConfirm={remove} />
       </DialogContent>
     </Dialog>
   )
@@ -1816,15 +1629,17 @@ function ShareMembersDialog({ defaultOpen = false, initialMembers = PROJECT_MEMB
 
 export const RowRemovalFocus = {
   name: '分享名單:角色選擇器與移除確認',
-  // 示範焦點接力:保留程式搬來的焦點框(story-rules.md「示範 = 滑鼠使用者」)
+  // 示範焦點接力:保留程式搬來的焦點框(story-rules.md「示範時的焦點」)
   parameters: { demoFocus: 'keep' },
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="改權限用角色選擇器,移除放在選單最下面、先確認"
-        note={<>分享名單每一列的列尾是<strong>角色選擇器</strong>(檢視者 / 編輯者);「移除」放在同一個選單的最下面,隔一條線、紅字。這裡改了就生效、沒有草稿可以反悔,所以按「移除」會<strong>先疊一層確認框</strong>,說清楚後果,按「移除」才真的移出。<br />確認移除後焦點接到下一列的角色選擇器(沒有下一列 → 上一列 → 清單清空回上方的邀請欄);按「取消」或 Esc,焦點回到剛才那一列的角色選擇器。<br />名單的說明是職稱、信箱這類辨認用的短資料 → 快速找的字(名字中等粗細、說明 12px),頭像 32;邀請欄和名單都在對話框裡,名單外不再另外包框。頁面上要排序、篩選的成員管理改用表格(DataTable「自動行高 × 整列置中:專案成員」)。</>}
+        title="在角色選單改權限或移除成員"
+        note="移除前先確認。取消或按 Esc 會回到原來的角色選單按鈕。確認後焦點移到下一位，若移除最後一位就回到上一位。清空名單後，焦點回到邀請欄。"
       >
-        <ShareMembersDialog />
+        <ExampleGroup align="start">
+          <ShareMembersDialog />
+        </ExampleGroup>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -1845,11 +1660,16 @@ export const RowRemovalFocusEmpty = {
 }
 
 // 只給量測閘用(test-only):MenuItem 的後綴對到哪個位置 —— 大頭像 + 說明的列:只有 tag(第一行行尾)/ 只有箭頭(列尾,跟頭像同一條線)/
-// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)
+// tag + 箭頭(箭頭排在第一行行尾、tag 的右邊,這一列不放列尾);第四列是小圖示的列,列尾在第一行(menu-item.spec.md「後綴的位置與對齊」)。
+// 第二行行尾(BL-370):第五列小圖示 + 說明 + 第二行行尾 + 箭頭(列尾在第一行,和行尾並存);第六列大頭像 + 說明 + 第二行行尾 + 箭頭、沒有 tag
+//(右邊看得到要比較的東西 → 箭頭排在第一行行尾,這一列不放列尾;row-suffix.spec.md「一翻兩瞪眼」第 1 題)。
+// 第五列單獨一份清單:它的列尾佔第一行最右邊,兩個行尾停在列尾左邊;跟沒有列尾的列放同一份清單,行尾右緣本來就差一個列尾寬
+//(閘的「同一份清單行尾右緣同一個 x」量的是同一種列;選單裡混放有 / 沒有列尾的列,既有的 tag 也是這樣)
 export const MenuItemRowEndProbe = {
   name: 'MenuItem 後綴的位置',
   tags: ['test-only'],
   render: () => (
+    <div className="flex flex-col gap-4">
     <MenuFrame width={360}>
       <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Alice Chen', 64), alt: 'Alice', color: 'indigo' as const }} description="Design team lead" tag={<Tag size="md" color="blue">Pro</Tag>}>
         Alice Chen
@@ -1863,7 +1683,25 @@ export const MenuItemRowEndProbe = {
       <MenuItem role="presentation" size="md" startIcon={Mail} description="每日寄送摘要信件" endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         電子郵件通知
       </MenuItem>
+      <MenuItem role="presentation" size="md" avatar={{ src: avatarSrc('Dave Lin', 64), alt: 'Dave Lin', color: 'blue' as const, hoverCard: personHover('Dave Lin') }} description="回歸測試全數通過" descriptionLineEndContent={<Badge count={2} variant="critical" aria-label="2 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        Dave Lin
+      </MenuItem>
     </MenuFrame>
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="high" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+        收件匣
+      </MenuItem>
+    </MenuFrame>
+    {/* 純文字的 `tag`(BL-754):弱化色;有說明的列字級同說明(快速找 12)、沒有說明的列跟名字一樣大(14),各一列(行尾字級段量) */}
+    <MenuFrame width={360}>
+      <MenuItem role="presentation" size="md" startIcon={Hash} description="產品設計組的日常討論" tag="9 人">
+        design-team
+      </MenuItem>
+      <MenuItem role="presentation" size="md" startIcon={Hash} tag="24 人">
+        general
+      </MenuItem>
+    </MenuFrame>
+    </div>
   ),
 }
 
@@ -1883,7 +1721,6 @@ export const MixedDescriptionRowsProbe = {
       {(['scanning', 'reading'] as const).map((mode) => (
         <ul key={mode} aria-label={`值班聯絡人(${mode === 'scanning' ? '快速找' : '閱讀'})`} className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)]">
           {ON_CALL_CONTACTS.map((p) => (
-            // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0
             <li key={p.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING[mode].md)}>
               <ItemAvatar mode="block" src={avatarSrc(p.name, 64)} alt={p.name} />
               <ItemContent mode={mode} className="flex-1" label={p.name} labelClassName="font-medium" description={p.note} />
@@ -1892,6 +1729,26 @@ export const MixedDescriptionRowsProbe = {
         </ul>
       ))}
     </div>
+  ),
+}
+
+// 只給量測閘用(test-only):快速找的列用 `size="lg"` 換一欄(頭像 40 > 兩行字高 35.8)——
+// 量「前綴與列尾的對齊盒 = max(兩行字高, 頭像直徑)、文字塊中線 = 頭像中線」(BL-770;item-anatomy.spec.md「前綴比兩行字高:字對前綴置中」)
+export const TallAvatarRowsProbe = {
+  name: '頭像換一欄,比兩行字高',
+  tags: ['test-only'],
+  render: () => (
+    <ul aria-label="專案負責人" className="flex w-[320px] flex-col rounded-md border border-border bg-surface px-[var(--layout-space-loose)]">
+      {ON_CALL_CONTACTS.filter((p) => p.note).map((p) => (
+        <li key={p.name} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
+          <ItemAvatar mode="block" size="lg" src={avatarSrc(p.name, 64)} alt={p.name} />
+          <ItemContent mode="scanning" className="flex-1" label={p.name} labelClassName="font-medium" description={p.note} />
+          <ItemSuffix>
+            <ItemInlineActionButton icon={X} aria-label={`移除 ${p.name}`} />
+          </ItemSuffix>
+        </li>
+      ))}
+    </ul>
   ),
 }
 
@@ -1933,13 +1790,9 @@ function MemberListPanel() {
   }
   return (
     <div className="flex w-[360px] flex-col gap-[var(--layout-space-tight)] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
-      <div className="flex gap-[var(--layout-space-tight)]">
-        <Input ref={inviteRef} type="email" aria-label="以 Email 邀請成員" placeholder="輸入 Email 邀請" />
-        <Button variant="tertiary" onClick={done('已寄出邀請')}>邀請</Button>
-      </div>
+      <InviteRow inputRef={inviteRef} placeholder="輸入 Email 邀請" />
       <ul ref={listRef} aria-label="專案成員" className="flex flex-col">
         {members.map((member) => (
-          // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
           <li key={member.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.scanning.md)}>
             <ItemAvatar mode="block" src={avatarSrc(member.name, 64)} alt={member.name} />
             <ItemContent mode="scanning" className="flex-1" label={member.name} labelClassName="font-medium" labelEndContent={externalTag(member)} description={memberDescription(member)} />
@@ -1955,7 +1808,16 @@ function MemberListPanel() {
   )
 }
 
-/** ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+const CONVERSATION_ACTIONS = (name: string) => [
+  { label: '標為已讀', done: `已將與 ${name} 的對話標為已讀`, doneVariant: 'neutral' as const },
+  { label: '靜音這段對話', done: `已靜音與 ${name} 的對話`, doneVariant: 'neutral' as const },
+  { label: '封存', done: `已封存與 ${name} 的對話`, doneVariant: 'neutral' as const },
+]
+
+/**
+ * ConversationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。
+ * 每一列滑過 / 鍵盤走到才出現同一顆「更多」(row-suffix.spec.md「一條限制」倒數第二列;成組切換,BL-370)。
+ */
 function ConversationPanel() {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -1977,8 +1839,8 @@ function ConversationPanel() {
         {shown.length > 0 && (
           <ul aria-label="最近的對話" className="flex flex-col">
             {shown.map((c) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
-              <li key={c.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+              // group/row:列的 hover 群組(ItemSuffix hoverGroup="row")
+              <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(c.name, 64)} alt={c.name} />
                 <ItemContent
                   className="flex-1"
@@ -1989,9 +1851,16 @@ function ConversationPanel() {
                   description={c.preview}
                   descriptionWrap={false}
                   descriptionLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
-                  // 行尾就是這一列最右端的東西(沒有列尾)→ 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
+                  // 「更多」收起時行尾就是這一列最右端的東西 → 與字的最小距離 = 右邊的留白 = 面板的 loose(標準 16、寬鬆 24;列給 0,由面板給;spec「列的右端後綴與內容的最小距離」)
                   rowPaddingEnd="var(--layout-space-loose)"
                 />
+                {/* 只放一顆滑過才出現的列尾:大頭像 + 說明 → 它跟頭像那條線,出現時同一列的行尾藏起(ItemContent 自己做,不另寫);
+                    與字的最小距離 = 面板的 loose、列距 12 → 兩個都傳(同第二段成員名單) */}
+                <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+                  <DemoMenu items={CONVERSATION_ACTIONS(c.name)}>
+                    <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`與 ${c.name} 的對話:更多操作`} />
+                  </DemoMenu>
+                </ItemSuffix>
               </li>
             ))}
           </ul>
@@ -2009,7 +1878,7 @@ function ConversationPanel() {
   )
 }
 
-/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋沒有結果」的寫法:SearchX + 說明怎麼回到全部)。 */
+/** NotificationPanel:搜尋框真的會篩(名字或內容含關鍵字);沒有相符的顯示空狀態(同 Empty 範例「搜尋無結果」的寫法:SearchX + 說明怎麼回到全部)。 */
 function NotificationPanel() {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
@@ -2031,7 +1900,6 @@ function NotificationPanel() {
         {shown.length > 0 && (
           <ul aria-label="通知" className="flex flex-col">
             {shown.map((n) => (
-              // @layout-space-magic-ok: 頭像到文字 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的面板裡 → 左右 0(同表 padding-x 那一列)
               <li key={n.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
                 <ItemAvatar mode="block" src={avatarSrc(n.name, 64)} alt={n.name} />
                 <ItemContent
@@ -2082,11 +1950,10 @@ const NOTIFY_SETTINGS = [
 /** NotificationSettingsCard:通知設定(沒有前綴,名字 + 說明兩行,列尾是欄位高的下拉)。下拉真的能選。 */
 function NotificationSettingsCard() {
   return (
-    <div className="w-[480px] rounded-md border border-border bg-surface p-[var(--layout-space-loose)]">
+    <div className="w-[480px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <ul aria-label="通知方式" className="flex flex-col">
         {NOTIFY_SETTINGS.map((s) => (
           // 說明是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法
-          // @layout-space-magic-ok: 內容到列尾 12 = item-anatomy.spec.md「消費元件預設」頁面列表 gap-3;列放在已經有左右留白的卡片裡 → 左右 0(同表 padding-x 那一列)
           <li key={s.id} className={cn('flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
             <ItemContent className="flex-1" label={s.label} description={s.description} />
             {/* 列尾 = 欄位高的下拉(> 24px)+ 有說明 → 對兩行字的中間(row-suffix.spec.md「列尾對哪裡」第二列);三列同寬,右緣對齊。
@@ -2101,45 +1968,97 @@ function NotificationSettingsCard() {
   )
 }
 
+const CHANNELS: { id: string; name: string; topic: string; unread: number }[] = [
+  { id: 'design', name: 'design-system', topic: '元件規格與設計語言討論', unread: 4 },
+  { id: 'frontend', name: 'frontend', topic: '前端架構、建置與效能', unread: 0 },
+  { id: 'release', name: 'release-train', topic: '每週二發版排程與檢查清單', unread: 12 },
+]
+
+/** ChannelActionsPanel:頻道清單(小圖示 + 名字 + 說明;未讀數在第一行行尾;每一列滑過 / 鍵盤走到才出現同一顆「更多」,跟未讀數並排)。 */
+function ChannelActionsPanel() {
+  return (
+    <div className="w-[360px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+      <ul aria-label="頻道" className="flex flex-col">
+        {CHANNELS.map((c) => (
+          <li key={c.id} className={cn('group/row flex items-start gap-3', ROW_TEXT_PADDING.reading.md)}>
+            <ItemIcon icon={Hash} />
+            <ItemContent
+              className="flex-1"
+              label={c.name}
+              labelClassName="font-medium"
+              labelLineEndContent={c.unread > 0 ? <Badge count={c.unread} variant="critical" aria-label={`${c.unread} 則未讀`} /> : undefined}
+              description={c.topic}
+              descriptionWrap={false}
+              rowPaddingEnd="var(--layout-space-loose)"
+            />
+            <ItemSuffix hoverReveal hoverGroup="row" rowPaddingEnd="var(--layout-space-loose)" rowColumnGap="0.75rem">
+              <DemoMenu items={CONVERSATION_ACTIONS(`#${c.name}`)}>
+                <Button variant="text" size="xs" iconOnly startIcon={MoreVertical} aria-label={`#${c.name}:更多操作`} />
+              </DemoMenu>
+            </ItemSuffix>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export const RowEndPositions = {
   name: '列後面的三個位置',
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="行尾:對自己那一行,每一列右緣對齊"
-        note={<>聊天列表每一列都有時間與未讀數,使用者會上下比較 → 放<strong>行尾</strong>:時間在第一行行尾(主要位置);未讀數再擠進第一行會壓到名字,放第二行行尾(塞不下時的備案)。兩者各對自己那一行,右緣對成一直線。「外部」只有部分列才有、補充這個名字 → 緊跟在<strong>名字後面</strong>;名字太長時名字先截斷,標籤留著。這種大頭像的列不放列尾:列尾要跟頭像對同一條線,會落在兩行之間,和行尾高低不一。要放操作,照第三段。</>}
+        title="跟著名字的標籤靠左，要逐列比較的資料靠右"
+        note="「外部」緊跟名字，空間不足時先縮短名字。時間和未讀數分別靠第一行與第二行的右緣，方便上下比較。"
       >
         {/* 搜尋與名單放在同一個有框的面板(示意用的訊息欄),名單本身不另外包框(只框一份清單,看起來會像選單)。
             列照「頁面列表(以 slot 零件組)」:面板已留左右 → 列左右 0、頭像到文字 12;
             預覽是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法、頭像查表 40、名字 medium */}
         <ConversationPanel />
-        <ExampleCaption>時間對名字那一行、未讀數對預覽那一行;頭像在兩行中間。沒有未讀的列,第二行行尾留空。</ExampleCaption>
+        <ExampleCaption>沒有未讀訊息時，第二行右邊留空，時間仍排在同一欄。「更多」對齊頭像，跟時間不同高，所以滑過對話或用 Tab 移到它時，時間與未讀數會暫時隱藏，移開後再出現，讀屏軟體仍可讀出。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="列尾:整列的操作,跟頭像同一條線"
-        note={<>成員名單每一列的 × 是對<strong>整列</strong>做事 → 放<strong>列尾</strong>。列尾跟頭像同一條線:頭像對「名字 + 說明」兩行的中間,× 也在那裡。按 × 不會直接移除:這裡沒有草稿可以反悔,先跳確認框說清楚後果,按「移除」才移出,焦點接到下一列的 ×。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框(只框一份清單,看起來會像選單)。這種列的右邊只有操作,所以用列尾;每一列還要放時間這類要上下比較的東西時,右邊改成全部用行尾(下一段)。</>}
+        title="整列的操作跟頭像對齊"
+        note="移除會影響整列，所以把 × 放在列尾，對齊頭像中心。邀請欄和名單放在同一個有框的面板裡,名單本身不另外包框，以免看起來像選單。按 × 不會直接移除，這裡沒有草稿可以反悔，必須先確認。要按「儲存」才生效的表單，就直接拿掉、不跳確認。"
       >
         <MemberListPanel />
-        <ExampleCaption>× 和頭像同一條線;按 × 先確認。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="又有時間又有操作:操作排在第一行行尾"
-        note={<>通知列表每一列都有時間,使用者會上下比較 → <strong>第一行行尾</strong>。每一列還要一顆「更多」:這種大頭像 + 說明的列,列尾會落在兩行之間,和時間高低不一 → 操作不放列尾,排在<strong>第一行行尾</strong>、時間的右邊,兩樣同一個高度。鈕是 24,不撐高那一行。</>}
+        title="時間和操作都要顯示時，放在同一行"
+        note="把 24px 的「更多」按鈕放在時間右邊。即使說明換行，按鈕也不會移到兩行中間。比較第二列與其他列的時間和按鈕位置。"
       >
         {/* 面板同第一段(示意用的通知欄:搜尋與名單一個框);列同第一段(通知內容是要讀的句子 → 閱讀)。時間包一層 span:行尾盒裡每一樣東西各是一個元素(量測閘逐樣量) */}
         <NotificationPanel />
-        <ExampleCaption>時間和「更多」都對名字那一行;頭像在兩行中間。第二列的說明換成兩行,兩樣仍留在第一行。</ExampleCaption>
       </TutorialRule>
 
       <TutorialRule
-        title="列尾比 24 高:對兩行字的中間"
-        note={<>通知設定每一列右邊是一個欄位高的下拉,比 24 高 → 有說明時列尾對<strong>名字 + 說明兩行的中間</strong>,跟大頭像那一盒同一條線;沒有前綴也一樣。對第一行的話,下拉會貼到列頂、下面空一大截。沒有前綴、列尾又都 ≤ 24(箭頭、開關、24 的鈕)才對第一行。目前的值直接寫在下拉上,這種列不另放行尾。</>}
+        title="操作和未讀數同高時，可以並排"
+        note="頻道的小圖示和操作都對齊第一行，滑過時直接在未讀數旁顯示「更多」。滑過不同頻道，確認未讀數一直可見。"
+      >
+        <ChannelActionsPanel />
+      </TutorialRule>
+
+      <TutorialRule
+        title="超過 24px 的選單對齊兩行中間"
+        note="即使沒有頭像，高於 24px 的選單也要對齊名字與說明的中間。較小的箭頭或開關則對齊第一行。"
       >
         <NotificationSettingsCard />
-        <ExampleCaption>下拉在名字與說明兩行的中間;三列的下拉同寬、右緣對齊。</ExampleCaption>
+        <ExampleCaption>目前的值直接顯示在選單上。各列選單同寬、靠右對齊。</ExampleCaption>
       </TutorialRule>
     </TutorialPage>
+  ),
+}
+
+// 只供量測(hover-reveal-no-reserve-invariant.mjs 量行尾讓位與並排):讀者看「列後面的三個位置」
+export const RowEndRevealSwap = {
+  name: '滑過才出現的操作:行尾讓位給列尾',
+  tags: ['test-only'],
+  render: () => (
+    <div className="flex flex-col items-start gap-[var(--layout-space-loose)]">
+      <ConversationPanel />
+      <ChannelActionsPanel />
+    </div>
   ),
 }

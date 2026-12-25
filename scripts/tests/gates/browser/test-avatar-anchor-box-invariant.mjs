@@ -13,3 +13,7 @@ runGateSelftestMeta('scripts/gates/browser/avatar-anchor-box-invariant.mjs', {
   baseArgs: ['--limit=60'],
   selftestArgs: ['--selftest', '--limit=1'],
 })
+
+// 同一族(頭像的外框與狀態點):avatar-presence-dot-position-invariant。不需要 storybook(DS 原始碼 harness),只需要 Chromium。
+// 出處:2026-12-20 下游回報名片 64px 頭像的狀態點浮在頭像旁邊(BL-758)。
+runGateSelftestMeta('scripts/gates/browser/avatar-presence-dot-position-invariant.mjs')

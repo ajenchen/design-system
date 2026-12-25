@@ -1,12 +1,10 @@
 #!/usr/bin/env node
-// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」 sha:70144a2a75b0
-// @implements-reviewed 2026-12-15: 「本機檢查」v17 第二版整段改寫(先判有無 CI、量不到列「沒量到」、使用端 5 項、DS repo 專用標記),本檔引的
+// @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」
 // 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」一字未改;同一條另加回 v5 的「axe 違規只由 CI 判」—— 本檔判的是基線清單,判定不用改
-// @implements-reviewed 2026-12-16: 「本機檢查」分工那一句的 DS repo 專用清單補「`node scripts/lib/implements-trace.mjs --check-files=<改到的檔>`」與「動到 ts 時 `npm run build:lib`」(協調者 12-15 22:55 做法;placement 規格核對必修 2);本檔引的「**story 清單與 a11y 基線**」那一句一字未改,判定不用改
 /**
  * @gate-contract
  *   保證: a11y 基線(infra/governance/baseline/a11y-baseline.json)的 story 清單 = 這次建置的 story 清單 ——
- *         加 / 刪 / 改名 story 卻沒跑 `npm run a11y:check -- --baseline-write`,在 PR 就紅(總帳 SM4),不用等隔天夜間的
+ *         加 / 刪 / 改名 story 卻沒跑 `npm run a11y:check -- --baseline-write --new-only`,在 PR 就紅(總帳 SM4),不用等隔天夜間的
  *         a11y 全掃(a11y-and-size.yml)才在「Storybook corpus differs from the governed a11y baseline」紅。
  *         2026-11-26 起全掃也在 PR(ci.yml verify-browser-a11y):全掃遇到清單不同只拒絕判定(它的前提);這條規則仍只由本閘守,
  *         在 verify-static 一秒就紅,不用等全掃十多分鐘。
@@ -93,7 +91,7 @@ function main() {
       console.error(`✗ a11y 基線的 story 清單(${baseline.storyIds.length} 則)≠ 這次建置(${built.storyIds.length} 則):`)
       for (const id of r.missing) console.error(`  − 基線有、建置沒有:${id}`)
       for (const id of r.unexpected) console.error(`  + 建置有、基線沒有:${id}`)
-      console.error('修:加 / 刪 / 改名 story 後跑 `npm run build-storybook && npm run a11y:check -- --baseline-write`,把新基線跟這次改動一起 commit(commit 訊息寫為什麼)。')
+      console.error('修:加 / 刪 / 改名 story 後跑 `npm run build-storybook && npm run a11y:check -- --baseline-write --new-only`(只掃新的那幾則),把新基線跟這次改動一起 commit(commit 訊息寫為什麼)。')
       process.exit(1)
     }
     console.log(`✓ a11y-corpus:基線與建置的 story 清單相同(${built.storyIds.length} 則)`)

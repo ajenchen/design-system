@@ -15,7 +15,9 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 - exact UI/UX choice(顏色、尺寸、interaction、文案、pattern 等)
 - 明確 directive(採用／保留／改成哪一個具體選擇)
 
-`OK`／`push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。工程 remediation 不需這些字；產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff、batch-at-end 等回覆；unknown fail closed。
+`push`／`ship`／`全部做完`／Standing Engineering Delegation 等 generic workflow 語句都不是產品決策。產品／UI／UX 真取捨缺 exact decision → 中文具體列選項與 tradeoff,題目備妥就先送、其餘照做不等(`propose-options` SKILL「給 user 的決策頁」)；unknown fail closed。
+
+單獨一句「可以 / OK」、「做完 / 繼續」怎麼算 → `AGENTS.md#canonical-decision-authority`(exact target + choice)與 `packages/design-system/ds-canonical/rules/meta-patterns.md` M36(a)。
 
 ## User 原話 SSOT(2026-05-15)
 
@@ -27,30 +29,14 @@ originSessionId: a689a78e-f264-4c1f-b881-0859a7a12135
 
 **2026-05-15 commit `9e89d4d` H1 ship**:`field-wrapper.tsx:25` 加 `min-w-0`(Field family SSOT change)。User 只 echo 我的 hypothesis 問 M10,**不是 verbatim approval**。Stop hook CODEX-DESIGN-NO-APPROVAL BLOCKER fires → commit `e6eafcd` revert。
 
-Cycle waste:edit → ship → BLOCKER → revert → re-propose。每多一次 = 浪費 user 時間 / 動 attention budget。
-
 ## Mechanical strength
 
-- Hook `check_substantive_edit_approval_preflight.sh` 與 `stop_self_audit.sh` 共用 `packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs`，依 exact target、current operation 與 decision domain 分類。
-- `engineering-remediation` PASS；`product-ui-ux` 缺 exact choice、denial/revocation、discussion 及 `unknown` 都 fail closed。泛用 keyword 或 peer retract 不可偽造 decision。
-
-## How to apply
-
-- 動 production source 前讓 canonical classifier 檢查每個 target 與 current operation。
-- 工程 remediation → 自主完成並附 tests/evidence/rollback。
-- 產品／UI／UX SSOT 真取捨 → proposal 必含 concrete option + tradeoff + exact target；取得 target-bound decision 才動。
-- 無法分類 → fail closed 並補 owner/evidence；task／deliverable 明確要求時才加 independent review，不用泛用 user approval 代替工程判斷。
-
-## Related
-
-- AGENTS.md `# 自主執行 canonical` SSOT-UI/UX → ASK
-- AGENTS.md `# 稽核 canonical` Audit-vs-execute 分權
-- M33(下個 session defer 反 pattern)
-- M19(trigger phrase auto-pipeline,只在 ensure / always 等 keyword 起)
+- Hook `check_substantive_edit_approval_preflight.sh` 用 `packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs`，依 exact target、current operation 與 decision domain 分類。
+- `engineering-remediation` PASS；`product-ui-ux` 缺 exact choice、denial/revocation、discussion 及 `unknown` 都 fail closed。泛用 keyword 或 peer retract 不可偽造 decision。無法分類 → 補 owner / evidence,不用泛用 user approval 代替工程判斷。
 
 ## AGENTS.md「Decision／Engineering Authority」細則(2026-09-21 搬家;2026-12-05 只留 AGENTS 沒有的兩條)
 
-本體只住 `AGENTS.md#canonical-decision-authority` 與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`(五步與 1.5 合併前的發版同意;2026-12-15 BL-496 由 AGENTS.md「# Git / release canonical」逐字搬去,原處留一句指向),本檔不重述。2026-09-21 搬來的逐字副本寫的是當時「merge 自動、無同意閘」的版本,與 1.5 衝突,2026-12-05 刪除(原文見 main 上 git `f7f55380:governance/memory/feedback_ship_then_revert_anti_pattern.md`)。發版那段(現住 standard-release/SKILL.md)沒寫、仍有效的兩條:
+本體只住 `AGENTS.md#canonical-decision-authority` 與 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`(五步與 1.5 合併前的發版同意),本檔不重述。那兩處沒寫、仍有效的兩條:
 
-- operation digest 為可選佐證——有引且相符可加強、有引但不符 fail-closed、未引不阻擋(強制引 digest 屬已拆除的 per-PR 簽章同族儀式,835b519e 先例)。
+- operation digest(綁定這次改動內容的雜湊)可引可不引:引了且相符 = 加強佐證,引了但不符 = fail-closed,沒引 = 不阻擋(強制引它的 per-PR 簽章已拆除)。
 - 額外 release 的 incident 證據:只有另有 evidence ref 綁定 incident ID、failure class、published version 的 post-publish blocker 或 security incident 才可額外 release。

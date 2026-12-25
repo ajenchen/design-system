@@ -1,8 +1,6 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」 sha:fd679d6da342
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」 sha:fd679d6da342
-// @implements-reviewed 2026-12-13: 七段在 v8 自動判斷的說明後補「升到 TanStack v9.3.1 後自動判斷改取」前 10 列那一句(沒寫 meta.type 的字串欄不再隨列數變);排序表與規則句沒動,判定不用改 —— 判定表對照組在 9 版 'auto' 下仍 17 格不符(需 ≥ 6)
-// @implements-reviewed 2026-12-13: 七這版(BL-011 第 1 步)只把 TanStack v8 的 `sortingFn` 改寫成 v9 名(新句「沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」);各欄型照什麼排、空值放哪的規則一字未動,本檔判定不用改
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「**Column type 是資料行為的預設合約。** 指定 type 自動獲得對齊 / 渲染 / 排序 / 篩選行為」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「| select / multiSelect | **選項順序**(欄的 `meta.options` 陣列順序 = 下拉選單裡的順序」
 /**
  * @gate-contract
  *   保證: DataTable 頁面上**真的**照欄型排序(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表)——
@@ -14,7 +12,7 @@
  *        狀態欄修前(8eb473c7 建置)照程式值排(受阻 → 取消 → 完成 → 進行中 → 未開始)→ 不照選項順序 → 紅。
  *        `--selftest`:把讀到的序列換掉相鄰一對(破法)必紅、原序列(對照列)必綠 —— 證明判定會紅;頁面讀不到列 / 捲不動 / 多人欄有 +N
  *        溢出(讀不到被藏起來的人)= INSTRUMENT-FAIL(exit 2),不當成通過。
- *   綠: 修好的建置三欄六次全部單調。
+ *   綠: 修好的建置三欄六次全部單調。出處:890fcb9f(各欄型排序比法),這支閘同包新建。
  *   node scripts/gates/browser/data-table-column-sorting-invariant.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
 import { readFileSync } from 'node:fs'

@@ -12,8 +12,16 @@
 // 不變式(判定表在 scripts/tests/test-visual-baseline-review.mjs):「有指名行」⇔「結束碼 1」,而且指名行數 = 結束碼看的那幾個計數相加
 // (超過上限時 = 列出的 + 彙總行裡的「另有 N 項」)。只在環境變數 GITHUB_ACTIONS=true 時印(本機輸出不變)。
 
-// @value-role: output-cap — 最多印幾行指名行(超過的併成「另有 N 項」),結束碼不看它
-export const ANNOTATION_LIMIT = 20
+// GitHub 每一步每種註解只存前 10 則(runner `_maxCountPerIssueType`;出處在 ci-tail-keep-annotations.mjs 檔頭「長度與則數」),第 11 則起直接不見。
+// 所以彙總那一則也要算在裡面:超過 10 項 = 指名 9 項 + 一則「另有 N 項」。夜間 harness(run-gate-meta-tests.mjs)讀同一個數。
+// @value-role: output-cap — 最多印幾則指名行,結束碼不看它
+export const ANNOTATION_LIMIT = 10
+
+/**
+ * 這一趟的報告檔名。矩陣(`--matrix`)另用一個檔名:排程在同一個 job 先跑像素比對、再跑矩陣,同名時失敗上傳的 artifact
+ * 只剩矩陣那份(diff: null),每個場景的像素差百分比不見(BL-320)。
+ */
+export const visualAuditReportFile = (matrix) => (matrix ? 'report-matrix.json' : 'report.json')
 
 /** GitHub workflow command 的資料段要跳脫 % \r \n(否則一行會被拆開或吃掉) */
 export function escapeWorkflowCommandData(text) {
@@ -42,10 +50,10 @@ function geometryValue(v) {
 /**
  * 結果陣列 → 讓結束碼變 1 的項目(順序 = 場景順序;同場景內 render → 幾何 → 對比 → 像素 → diff error)。
  * @param {Array<object>} results visual-audit 的每個場景結果(auditScenario 的回傳)
- * @param {{ updateBaseline?: boolean, budgetPct: number }} options
+ * @param {{ updateBaseline?: boolean, judge?: 'all' | 'stability' | 'content', budgetPct: number }} options judge 只留那一個判定看的項目(VISUAL_AUDIT_JUDGEMENTS)
  * @returns {Array<{ name: string, kind: string, value: string }>}
  */
-export function visualAuditFailureItems(results, { updateBaseline = false, budgetPct } = {}) {
+export function visualAuditFailureItems(results, { updateBaseline = false, judge = 'all', budgetPct } = {}) {
   const items = []
   for (const r of results ?? []) {
     const id = r?.id ?? r?.file ?? '(unknown scenario)'
@@ -56,7 +64,8 @@ export function visualAuditFailureItems(results, { updateBaseline = false, budge
     if (r?.diff?.exceedBudget) items.push({ name: id, kind: 'pixel-diff', value: `${fmt(r.diff.pct)}% > ${fmt(budgetPct)}% diffPixels=${r.diff.diffPixels}` })
     if (r?.diff?.error) items.push({ name: id, kind: 'diff-error', value: /baseline missing/.test(r.diff.error) ? 'baseline-missing' : (r.diff.error.match(/\d+×\d+/g) ?? ['error']).join(' vs ') })
   }
-  return items
+  if (judge === 'all') return items
+  return items.filter(({ kind }) => (kind === 'contrast' || kind.startsWith('geometry:')) === (judge === 'content'))
 }
 
 /** 沒跑到判定就結束碼 1 的路(0 個場景、Storybook 沒起來、例外)→ 一行指名(只取第一行、截 200 字) */
@@ -68,15 +77,16 @@ export function formatInstrumentFailureAnnotation(reason) {
 export const inGitHubActions = (env = process.env) => env?.GITHUB_ACTIONS === 'true'
 
 /**
- * 項目 → 要印的行。最多 limit 行指名,其餘彙總一行。
+ * 項目 → 要印的行,連彙總那一行最多 limit 行。
  * @param {Array<{ name: string, kind: string, value: string }>} items
- * @param {number} [limit]
+ * @param {{ limit?: number, reportFile?: string }} [options]
  * @returns {string[]}
  */
-export function formatVisualAuditAnnotations(items, limit = ANNOTATION_LIMIT) {
-  const shown = items.slice(0, limit).map((it) => `::error title=visual-audit::${escapeWorkflowCommandData(`${it.name} ${it.kind} ${it.value}`)}`)
-  if (items.length > limit) {
-    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - limit} 項未逐行列出(共 ${items.length} 項;全部在 report.json)`)}`)
+export function formatVisualAuditAnnotations(items, { limit = ANNOTATION_LIMIT, reportFile = visualAuditReportFile() } = {}) {
+  const named = items.length > limit ? limit - 1 : items.length
+  const shown = items.slice(0, named).map((it) => `::error title=visual-audit::${escapeWorkflowCommandData(`${it.name} ${it.kind} ${it.value}`)}`)
+  if (items.length > named) {
+    shown.push(`::error title=visual-audit::${escapeWorkflowCommandData(`另有 ${items.length - named} 項未逐行列出(共 ${items.length} 項;全部在 ${reportFile})`)}`)
   }
   return shown
 }

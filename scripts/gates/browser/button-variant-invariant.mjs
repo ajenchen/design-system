@@ -1,13 +1,8 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 有警示意圖，但點下去**還可以反悔**——後面還有一層確認」 sha:ab81c12b435d
-// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」 sha:4b544902ea33
-// @implements-reviewed 2026-12-11: 「Button 設計原則」這版改的是 link 能不能放進句子(禁止事項改成「不帶 `inline` 的 `link` 不得嵌入段落文字」、對照表那列改成「句子裡的導覽(換頁 / 開網址)」,並新增小節「句中的動作連結(inline)」,BL-411;同日再補「`inline` 平常就有底線」,同屬 BL-411);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R1–R5 都不看 link / inline,判定不用改
-// @implements-reviewed 2026-12-11: 「Button 設計原則」這版另在「多選一不要用 `pressed`」那段把視圖切換限成「工具列尺度」,頁面層級、使用者自建的檢視分頁改指 Tabs(BL-136,同段 :82 對照表那列同改);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」沒變,R5 看的 pressed 篩選鈕與 SegmentedControl「釘選」也不涉視圖切換的尺度,判定不用改
-// @implements-reviewed 2026-12-11: 「Button 設計原則」這版把「句中的動作連結(inline)」改寫成「連結的三種樣子」(按鈕型 / 句中 `inline` / 獨立文字 `standalone`,依位置選樣子、依功能選元素,BL-432),禁止事項的 link 兩行跟著改(`link` + danger 與 pressed 的括號改成指向 Variant 表、不再寫「link 是導覽」);本檔實作的那一句「`danger` 僅支援 `primary`、`secondary`、`text`」的開頭沒變,R1–R5 不看 link 的樣子,判定不用改;三種擺錯位置的判斷式另加 R6 判定表與改壞對照組
-// @implements-reviewed 2026-12-11: 「Button 設計原則」這版(BL-432 linkcal)把「擺錯位置時的開發提醒」補上 (d) 按鈕型連結放進句子 → 改 `inline`、代號住在 lib/dev-warnings.ts、量測只讀不寫,「現況」改成已接上;另把重複的「內部結構」段併進 Pill Layout(badge 那條原文照搬,只刪與 Pill Layout 重複的圖與兩條)。:4 引的 danger 那句一字未動、danger 判定不用改;新的提醒判定由本檔 R6(20 格)與 R9(開發模式建置兩面)證明
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」 sha:1f2aa5d88aa6
-// @implements-reviewed 2026-12-11: action-bar.spec.md「三、Variant 與排序」這版只把「允許 variant」列的括號從「`link` 是導覽語意」改成指向 button.spec.md Variant 表與「連結的三種樣子」(BL-432;link 仍不屬於操作列);本檔實作的 Standalone / labeled 那一列沒變,R5 判定不用改
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `primary` + `danger` | **立即且不可逆**」
+// @implements packages/design-system/src/components/Button/button.spec.md#danger prop — 語意意圖 「| `secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒」
+// @implements packages/design-system/src/components/Button/button.spec.md#Button 設計原則 「- ❌ `danger` 僅支援 `primary`、`secondary`、`text`——`tertiary` + danger 無對應 compoundVariant,會靜默渲染成一般 tertiary」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#三、Variant 與排序 「| **Standalone / labeled** sole state carrier(toolbar 外 / 單獨 filter UI 非 DataTable context) | `tertiary` + pressed |」
 // @font-independent: R8 用 Range 取「查看全部」與上一段內文的字左緣、比盒寬與字寬;兩者都靠左排、盒寬跟著字縮,字多寬左緣都不變、盒寬差都是 0;拿掉 w-fit text-start 的對照組只要字寬大於 0 就被撐滿置中而差出幾百 px,不依賴中文字寬
 /**
  * @gate-contract
@@ -17,7 +12,10 @@
  *         「(toolbar 外 / 單獨 filter UI 非 DataTable context)| `tertiary` + pressed」;工具列裡 R5 不判);
  *         R6 連結三種樣子擺錯位置的判斷式(button.spec.md「連結的三種樣子」的開發提醒 a / b / c / d)照判定表判對;
  *         R7 三種樣子真的渲染出來:按鈕型有盒子、句中有底線、獨立文字沒有底線,兩種沒有盒子的裡面只有字;asChild 包 <a href> 時根元素就是那個 <a>;
- *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development)。
+ *         按鈕型的字包在 label 層(data-button-label,兩側隱性 px-1),加 asChild 包 <a href> 時 <a> 裡面跟原生逐字相同(button.spec.md「選元素」「外觀與三種一致」;
+ *         少了這層字左緣少 4px、整顆窄 8px —— 像素兩面量在 0.1.0-beta.168 btnaschild 包的交件紀錄);
+ *         兩個都傳 / 傳了不收的參數有開發期警告(esbuild + react-dom/server,NODE_ENV=development);
+ *         danger 搭 tertiary / link 的警告教的是規格那一套分法(按下去之後還會不會再跳確認)。
  *         R8(`--browser`,CI 跑在 verify-browser-focus-inputs):獨立文字連結在 flex flex-col / grid / 一般區塊裡都是字的盒、字左緣跟內文差 ≤ 1px
  *         (量字形 Range 與盒寬,不是看 class 有沒有出現)。
  *         R9(`--browser`,同一頁):擺錯位置的開發提醒真的接上 —— esbuild 把同一份夾具打包成開發 / 正式兩份注入頁面,開發那份逐格對
@@ -27,7 +25,8 @@
  *       與工具列外單獨一顆帶字的 text + pressed 篩選鈕)跑同一套解析,每條規則都必須指名該行並紅;正式跑任一顆違規 → 印檔:行、exit 1。
  *       R6:--selftest 把 link-placement.ts 逐一改壞(容差、拿「有縮排」當代理、不看同行按鈕、置中也報、只看前面的字、句中判定反了、拿掉 d…),
  *       每一種都必須讓判定表至少一格不對;正式跑判定表任一格不對 → 指名那一格、exit 1。
- *       R7:--selftest 餵 7 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席)
+ *       R7:--selftest 餵 10 種錯的渲染形狀(standalone 帶底線、inline 沒底線、asChild 外多包 button、留著高度內距、多包 label、兩種警告缺席、
+ *       asChild 按鈕型連結的 <a> 裡少了 label 層、danger 的警告缺席 / 教舊分法)
  *       與空結果必紅,並確認真的渲染裡 inline / standalone 的底線分得開(儀器看得到);正式跑任一格不符 → exit 1。
  *       R8:--selftest 跑判定表(撐滿、字置中、差 1.5px、量不到必紅);--browser 每次同時量一份拿掉 w-fit text-start 的複本,
  *       flex / grid 必須被指名並印出差值,看不到 = INSTRUMENT-FAIL(exit 2);建置裡的連結沒有這兩個 class 也紅。
@@ -41,10 +40,10 @@
  *
  * 規則來源(逐字):
  *   button.spec.md frontmatter variants.primary.when「主要 action / CTA。**必 explicit `variant="primary"`,不靠預設**」
- *   button.spec.md「danger prop — 語意意圖」表「`primary` + `danger` | 立即且不可逆」、「`secondary` + `danger` | 還有一層確認」
+ *   button.spec.md「danger prop — 語意意圖」表「`primary` + `danger` | 立即且不可逆」、「`secondary` + `danger` | 還會再跳確認，而且產品想在按下去之前就提醒」
  *   button.spec.md「禁止事項」「`danger` 僅支援 primary / secondary / text —— tertiary + danger 靜默渲染成一般 tertiary」
  *   button.tsx defaultVariants:沒給 variant 的 labeled Button = tertiary(2026-06-06 起)
- *   dialog.principles.stories.tsx#FooterActionRule「確認類動作用 primary…primary 在最右」與同一則的「刪除 / 永久移除等動作用 primary + danger」
+ *   dialog.principles.stories.tsx#UsageGuidance「頁尾右側放主要動作，左側放「取消」」與同一則的「用紅色的「刪除」」
  *
  * 2026-09-08 user 抓到:確認框的「刪除」`<Button danger>` 沒給 variant → 渲成灰色 tertiary;Dialog footer 的「儲存」吃預設 → tertiary。
  * 全 DS 之前沒有任何機械防線守這條(hook 60/60 零 headroom,所以做成 CI 靜態閘 + registry 早警)。
@@ -79,6 +78,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { foreignModulesInMetafile, repoScratchDir } from '../../lib/repo-scratch.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const ROOT = join(REPO, 'packages/design-system/src')
@@ -99,7 +99,7 @@ const DISCLOSURE_END_ICON = /\bendIcon=\{\s*Chevron(Down|Up|Right|Left)(Icon)?\s
 const DECLARES_POPUP = /\baria-(haspopup|expanded)\b/
 /** `<Button` 前面緊貼的那個開標籤(略過 JSX 註解與空白);不是緊貼開標籤(前面是兄弟元素的關標籤、文字…)→ null */
 function enclosingOpenTag(src, index) {
-  const before = src.slice(Math.max(0, index - 2000), index).replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  const before = maskComments(src, { kind: 'tsx' }).slice(Math.max(0, index - 2000), index).replace(/\{\s*\}/g, '')
   const m = before.match(/<([A-Z][\w.]*)((?:[^<>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)>\s*$/)
   return m ? { name: m[1], props: m[2] } : null
 }
@@ -189,9 +189,9 @@ function check(src, file) {
     const line = src.slice(0, f.index).split('\n').length
     // R2(a) 動作鈕必明寫 variant:吃預設 = 靜默變成 tertiary 灰鈕(button.spec.md frontmatter variants.primary.when「必 explicit,不靠預設」);取消 / 關閉可吃預設(預設就是 tertiary)。
     for (const b of actionable) if (!b.variant) findings.push(`${file}:${b.line} R2 ${f[1]}Footer 的動作鈕「${b.text}」沒寫 variant → 吃預設變成灰色 tertiary(button.spec.md frontmatter variants.primary.when:主要動作必 explicit primary;次要動作明寫 secondary)`)
-    // R2(b) primary 最多一顆(button.spec.md「Variant — 視覺強調等級」primary 列 /「禁止事項」);有的話在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#FooterActionRule)。0 顆合法(正負配對見 button.spec.md「常見配對模式」、純資訊框)。
+    // R2(b) primary 最多一顆(button.spec.md「Variant — 視覺強調等級」primary 列 /「禁止事項」);有的話在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#UsageGuidance)。0 顆合法(正負配對見 button.spec.md「常見配對模式」、純資訊框)。
     if (primaries.length > 1) findings.push(`${file}:${line} R2 ${f[1]}Footer 有 ${primaries.length} 顆 primary(button.spec.md「Variant — 視覺強調等級」primary 列「每個操作區最多一個」、「禁止事項」)`)
-    else if (primaries.length === 1 && bs[bs.length - 1].variant !== 'primary') findings.push(`${file}:${line} R2 ${f[1]}Footer 的 primary 不在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#FooterActionRule)`)
+    else if (primaries.length === 1 && bs[bs.length - 1].variant !== 'primary') findings.push(`${file}:${line} R2 ${f[1]}Footer 的 primary 不在最右(dialog.spec.md「Footer 按鈕」/ dialog.principles.stories.tsx#UsageGuidance)`)
     // R3(2026-09-09 user 抓到:任務 modal 的「刪除任務」放在 footer 當 secondary danger):confirm / cancel 型的 footer(已有非 danger 的 primary)
     // 不得再放 danger 鈕 —— 記錄級的破壞性動作(刪除這筆記錄)走 header actions slot 的 icon-only 鈕(dialog.spec.md「Header actions slot」:「操作對象是 dialog 承載的記錄本身」)。
     // 沒有 primary 的正負配對(儲存草稿 / 放棄變更 secondary danger)與確認框的 primary danger 都合法。
@@ -301,8 +301,10 @@ const cases: Record<string, JSX.Element> = {
   standalone: <Button variant="link" standalone>查看全部</Button>,
   inlineAnchor: <Button variant="link" inline asChild><a href="/approvals/history">審核紀錄</a></Button>,
   standaloneAnchor: <Button variant="link" standalone asChild><a href="/approvals/history">查看全部</a></Button>,
+  buttonLinkAnchor: <Button variant="link" asChild><a href="/approvals/history">匯入既有專案</a></Button>,
   both: <Button variant="link" inline standalone>查看全部</Button>,
   standaloneSized: <Button variant="link" standalone size="sm">查看全部</Button>,
+  dangerUnsupported: <Button variant="tertiary" danger>刪除</Button>,
 }
 const out: Record<string, unknown> = {}
 for (const [k, el] of Object.entries(cases)) {
@@ -329,6 +331,8 @@ function judgeTextLinkRender(out) {
     standalone: { tag: 'button', underline: false, box: false, text: '查看全部' },
     inlineAnchor: { tag: 'a', underline: true, box: false, text: '審核紀錄' },
     standaloneAnchor: { tag: 'a', underline: false, box: false, text: '查看全部' },
+    // 按鈕型連結加 asChild:<a> 裡面要跟原生 buttonLink 逐字相同(同一層 label);只看「有沒有 label」會放過 label 包錯位置的形狀
+    buttonLinkAnchor: { tag: 'a', underline: false, box: true, text: '匯入既有專案', sameInnerAs: 'buttonLink' },
     both: { tag: 'button', underline: true, box: false, text: '查看全部', warn: /只能擇一/ },
     standaloneSized: { tag: 'button', underline: false, box: false, text: '查看全部', warn: /不收 size/ },
   }
@@ -346,10 +350,19 @@ function judgeTextLinkRender(out) {
     if (w.box && box.length === 0) bad.push(`R7 ${k}:按鈕型連結應有高度與內距,實得沒有`)
     if (!w.box && box.length > 0) bad.push(`R7 ${k}:沒有盒子的連結不應有高度 / 內距 class(${box.join(' ')})`)
     if (!w.box && root.inner !== w.text) bad.push(`R7 ${k}:裡面應只有字「${w.text}」,實得 ${root.inner.slice(0, 80)}`)
+    if (w.box && !/\bdata-button-label=""[^>]*>/.test(root.inner)) bad.push(`R7 ${k}:按鈕型的字應包在 label 層(data-button-label,兩側隱性 px-1),實得 ${root.inner.slice(0, 80)}`)
+    if (w.sameInnerAs) {
+      const ref = rootOf(out?.[w.sameInnerAs]?.html)
+      if (!ref || root.inner !== ref.inner) bad.push(`R7 ${k}:asChild 的 <a> 裡面應與原生 ${w.sameInnerAs} 逐字相同(字的位置、整顆寬才相同),實得 ${root.inner.slice(0, 80)}`)
+    }
     const warned = (r.warns ?? []).some((x) => /連結的三種樣子/.test(x) && (!w.warn || w.warn.test(x)))
     if (w.warn && !warned) bad.push(`R7 ${k}:應有開發期警告(${w.warn.source})`)
     if (!w.warn && (r.warns ?? []).length) bad.push(`R7 ${k}:不應有開發期警告,實得 ${r.warns[0].slice(0, 80)}`)
   }
+  // danger 搭不支援的 variant:警告教的分法要是規格「danger prop — 語意意圖」那張表的(看之後還會不會再跳確認),不是舊的「可反悔 / 低度」(2026-12-23)
+  const dangerWarn = (out?.dangerUnsupported?.warns ?? []).find((x) => /danger/.test(x))
+  if (!dangerWarn) bad.push('R7 dangerUnsupported:應有開發期警告')
+  else if (!/還會不會再跳確認/.test(dangerWarn) || /可反悔|低度/.test(dangerWarn)) bad.push(`R7 dangerUnsupported:警告教的分法跟規格不同:${dangerWarn}`)
   return bad
 }
 async function renderTextLinks() {
@@ -393,11 +406,14 @@ function textLinkRenderSelftest(real) {
     ['asChild 沒傳到 <a>(外面多包一層 button)', swap('standaloneAnchor', `<button type="button" class="text-primary">${real.standaloneAnchor.html}</button>`)],
     ['standalone 留著按鈕的高度與內距', swap('standalone', real.standalone.html.replace('class="', 'class="h-field-md px-3 '))],
     ['standalone 裡面多包 label 的 px-1', swap('standalone', real.standalone.html.replace('>查看全部<', '><span class="px-1">查看全部</span><'))],
+    ['asChild 按鈕型連結的 <a> 裡少了 label 層(0.1.0-beta.168 修前)', swap('buttonLinkAnchor', real.buttonLinkAnchor.html.replace(/<span class="px-1" data-button-label="">([^<]*)<\/span>/, '$1'))],
     ['兩個都傳卻沒有警告', swap('both', real.both.html, [])],
     ['傳了 size 卻沒有警告', swap('standaloneSized', real.standaloneSized.html, [])],
+    ['danger 搭 tertiary 卻沒有警告', swap('dangerUnsupported', real.dangerUnsupported.html, [])],
+    ['danger 的警告教舊分法(2026-12-23 前)', swap('dangerUnsupported', real.dangerUnsupported.html, ['[DS Button] `danger` 不支援 variant="tertiary"。危險操作請改用 primary(立即不可逆)/ secondary(可反悔)/ text(低度)。'])],
   ]
   for (const [name, shape] of shapes) if (judgeTextLinkRender(shape).length === 0) problems.push(`R7 錯的形狀「${name}」沒被抓到`)
-  if (judgeTextLinkRender({}).length < 7) problems.push('R7 空結果應每格都紅')
+  if (judgeTextLinkRender({}).length < 9) problems.push('R7 空結果應每格都紅')
   return problems
 }
 
@@ -405,7 +421,7 @@ function textLinkRenderSelftest(real) {
 // button.spec.md「連結的三種樣子」② ③ 共同的部分「任何容器都是字的盒」。量的是字形本身(Range)的左緣與盒寬,不是 class 有沒有出現(M37)。
 // 三種容器(480px 寬):會撐開子項的 flex flex-col、grid,與一般區塊(對照:本來就不會錯的那一種)。
 // 同一次量測裡另做一份「拿掉 w-fit text-start」的複本:flex / grid 至少一種必須紅並指名差值,否則儀器看不到這種錯 = INSTRUMENT-FAIL。
-// @value-source: packages/design-system/src/components/Button/button.spec.md:211 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
+// @value-source: packages/design-system/src/components/Button/button.spec.md 「三種容器裡字左緣與內文、盒寬與字寬各差 ≤ 1px」
 export const TEXT_LINK_BOX_TOLERANCE_PX = 1
 export function judgeTextLinkBox(m) {
   const bad = []
@@ -748,7 +764,7 @@ if (SELFTEST) {
   if (r9Problems.length) { console.log('✗ selftest R9\n' + r9Problems.join('\n')); process.exit(1) }
   console.log(`✓ selftest R9:${R9_TABLE.length} 格判定表照判定全對(漏報 / 改成 standalone 仍報 / 報兩次 / 誤報 / 正式也報 / 正式打包留著字句 / 開發 0 則 / 正式沒畫出都紅)`)
   console.log(`✓ selftest R8:${BOX_TABLE.length} 格判定表照判定全對(撐滿 / 字置中 / 差 1.5px / 量不到都紅,差 1px 不報);對照組判讀兩面都對`)
-  console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;7 種錯的形狀與空結果都被抓到')
+  console.log('✓ selftest R7:真的渲染照判定全對、inline / standalone 底線分得開、asChild 的根是 <a>;10 種錯的形狀與空結果都被抓到')
   console.log(ok ? '✓ selftest:danger 無 variant、動作鈕吃預設、confirm 型 footer 再放 danger、箭頭鈕直接執行(ProfileCard 修前那一行)、工具列外帶字的 text + pressed(單獨的篩選鈕、「釘選」修前)都被抓到;0 primary 的正負配對 / 只有關閉 / 確認框 primary danger / 觸發點包著的箭頭鈕 / icon-only text + pressed / tertiary + pressed 帶字 / 工具列裡帶字的 text + pressed / Button 目錄檔都不誤報' : '✗ selftest 不符\n' + [...f, ...fd, ...ft, ...[...g, ...gd, ...gt].map((x) => '(誤報)' + x)].join('\n'))
   process.exit(ok ? 0 : 1)
 }

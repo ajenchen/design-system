@@ -10,7 +10,7 @@ HOOK="$SCRIPT_DIR/../check_item_list_gap.sh"
 # TypeScript 從被管的專案解析;run-all.sh 已設成 repo 根,直接跑本檔時補上。
 export GOVERNANCE_PROJECT_DIR="${GOVERNANCE_PROJECT_DIR:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}"
 
-FIXTURE="$(mktemp -d)"
+FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")"
 [ -n "$FIXTURE" ] && [ -d "$FIXTURE" ] || { echo "FATAL: mktemp -d failed"; exit 1; }
 trap 'rm -rf "$FIXTURE"' EXIT
 
@@ -31,7 +31,7 @@ run() {
 
 run_payload() {
   local out err
-  out=$(mktemp); err=$(mktemp)
+  out=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); err=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   printf '%s' "$1" | env -u GOVERNANCE_WRITE_STATE_TRUST bash "$HOOK" >"$out" 2>"$err"
   EXIT=$?
   STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
@@ -42,7 +42,7 @@ run_trusted() {
   local fp="$1" state_json="$2" payload out err
   payload=$(jq -n --arg fp "$fp" --argjson st "$state_json" \
     '{hook_event_name:"PreToolUse",tool_name:"Edit",tool_input:{file_path:$fp,content:"raw-native-content-must-not-win",governance_write_state:$st}}')
-  out=$(mktemp); err=$(mktemp)
+  out=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); err=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
   printf '%s' "$payload" | GOVERNANCE_WRITE_STATE_TRUST=runner-v1 bash "$HOOK" >"$out" 2>"$err"
   EXIT=$?
   STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
@@ -181,6 +181,15 @@ run "$P" Write 'export const L = ({ files }) => (
   </section>
 )'
 expect_block "豁免沒寫理由 → 照擋" 'gap-2(8px)'
+run "$P" Write 'export const L = ({ files }) => (
+  <section>
+    {/* 這裡不放 @item-list-gap-allow: 因為它不是示範 */}
+    <div className="flex flex-col">
+      {files.map((f) => <FileItem key={f.id} mode="rich" name={f.name} />)}
+    </div>
+  </section>
+)'
+expect_block "說明文字裡提到標記 → 不是豁免,照擋" 'gap-2(8px)'
 run "$P" Write 'export const L = ({ a, b }) => (
   <section>
     {/* @item-list-gap-allow: 只放行下一個外層 */}
@@ -232,7 +241,7 @@ run_trusted "$P" "$(jq -n --arg c "$BAD" '{schemaVersion:1,path:"apps/demo/src/O
 expect_integrity "proposed state 路徑對不上 → 70"
 run "$P" Write 'export const L = () => <div className="flex flex-col"><FileItem name="a" /><FileItem name="b" /'
 expect_integrity "寫完的檔 parser 讀不了 → 70"
-out=$(mktemp); err=$(mktemp)
+out=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); err=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 printf '%s' "$(jq -n --arg fp "$P" --arg c "$BAD" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')" \
   | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE" bash "$HOOK" >"$out" 2>"$err"
 EXIT=$?; STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
@@ -241,12 +250,12 @@ expect_integrity "專案裡沒有 typescript → 70(不默默放行)"
 #(改成只認 <專案>/node_modules 的那一版在這一格回 70;找的範圍到 repository 根為止,所以上面「沒有 → 70」不受影響)
 git init -q "$FIXTURE/mono" && mkdir -p "$FIXTURE/mono/node_modules" "$FIXTURE/mono/apps/web" \
   && ln -s "$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)/node_modules/typescript" "$FIXTURE/mono/node_modules/typescript"
-out=$(mktemp); err=$(mktemp)
+out=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); err=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 printf '%s' "$(jq -n --arg fp "$P" --arg c "$BAD" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:$c}}')" \
   | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE/mono/apps/web" bash "$HOOK" >"$out" 2>"$err"
 EXIT=$?; STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
 expect_block "TypeScript 提升到 repository 根(monorepo 子資料夾開 session)→ 找得到,照常擋" 'gap-2(8px)'
-out=$(mktemp); err=$(mktemp)
+out=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX"); err=$(mktemp "${TMPDIR:-/tmp}/ht.XXXXXXXX")
 printf '%s' "$(jq -n --arg fp "$P" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$fp,content:"export const X = () => <div>x</div>"}}')" \
   | env -u GOVERNANCE_WRITE_STATE_TRUST GOVERNANCE_PROJECT_DIR="$FIXTURE" bash "$HOOK" >"$out" 2>"$err"
 EXIT=$?; STDOUT_TEXT=$(cat "$out"); STDERR_TEXT=$(cat "$err"); rm -f "$out" "$err"
