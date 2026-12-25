@@ -1,6 +1,6 @@
 {
  "note": "scripts/gates/static/hook-ci-replay-invariant.mjs 的既有違規凍結名單:cells = 每格(hook \\t event \\t 檔)違規行的指紋(正規化同 governance-check.mjs contentDebtItems:去掉根目錄、數字換 #),只准縮;texts = 指紋對到的那一行原文,每種只存一次、只給人讀。改動只經 --update-baseline,新增的格會出現在 PR diff。",
- "cellCount": 109,
+ "cellCount": 108,
  "cells": {
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/AccountMenu/account-menu.tsx": [
    "391e7049c97695a8",
@@ -203,14 +203,6 @@
    "ab902e7c4a3550b4"
   ],
   "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Carousel/carousel.tsx": [
-   "391e7049c97695a8",
-   "3ba5889aa2235555",
-   "4a00672ba61306c1",
-   "4dcc2bc884ec46df",
-   "65093d1ce56e7271",
-   "ab902e7c4a3550b4"
-  ],
-  "check_ds_anchor_preflight.sh\tPreToolUse\tpackages/design-system/src/components/Chart/chart.tsx": [
    "391e7049c97695a8",
    "3ba5889aa2235555",
    "4a00672ba61306c1",
