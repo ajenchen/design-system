@@ -14,7 +14,7 @@ import { dsDevWarn } from './dev-warnings'
  *
  * 修法:**font-size group 和 text-color group 都明確列舉**,不留猜測空間。
  */
-// 泛型參數 = 本檔新增(非 tailwind-merge 內建)的 class group id;內建的(font-size / text-color / opacity / shadow / bg-image)只是擴充成員
+// 泛型參數 = 本檔新增(非 tailwind-merge 內建)的 class group id;內建的(font-size / text-color / opacity / bg-image)只是擴充成員
 const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
   extend: {
     classGroups: {
@@ -78,8 +78,6 @@ const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
       // Custom opacity utility(對應 tokens/opacity/opacity.css `@utility opacity-disabled`)。
       // 不註冊 group → tailwind-merge 用 default opacity-N heuristic,可能誤判 class 衝突。
       'opacity': ['opacity-disabled'],
-      // 浮層陰影自己一層(styles/base.css)。不登記的話產品的 `shadow-none` 取代不掉它。
-      'shadow': ['elevation-200-apart'],
       // 「底」的滑過 / 按住疊層(對應 tokens/color/semantic.css `@utility bg-interaction-hover / -active`;
       // color.spec.md「Hover 換色配對總則」,待辦總帳 B8)。它們寫的是 background-image,不是底色 ——
       // 不註冊的話 tailwind-merge 把 `bg-*` 一律猜成 bg-color,`cn('bg-surface', 'bg-interaction-hover')`
