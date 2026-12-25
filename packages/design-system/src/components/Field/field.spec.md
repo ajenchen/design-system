@@ -235,10 +235,9 @@ Field 的 `size` 依序取 **Field 自己寫的 → 範圍的同組偏好 → �
 **Checkbox / Switch / RadioItem** 等 primitive 自己有 `label` / `description` props 可用於**獨立使用場景**（不在 Field 內），但在 Field context 內時：
 
 - 讀到 `hasFieldWrapper === true` 就**忽略自己的 `label` / `description` props**（若 consumer 誤傳，開發環境可 warn）。CheckboxGroup / RadioGroup 裡的選項例外：`label` 是選項名稱，必須寫
-- 改由 `<FieldLabel>` 和 `<FieldDescription>` 接管這兩個 slot
-- 避免「雙層 label」
+- 改由 `<FieldLabel>` 和 `<FieldDescription>` 接管這兩個 slot,避免「雙層 label」
 
-這個機制讓**同一個 primitive 可以在兩種情境下正確呈現**：
+這個機制讓**同一個 primitive 可以在兩種情境下正確呈現**,一份樣式規範：
 
 ```tsx
 // 情境 A：獨立使用（toolbar / settings row / dashboard widget）
@@ -251,8 +250,6 @@ Field 的 `size` 依序取 **Field 自己寫的 → 範圍的同組偏好 → �
   <FieldDescription>每週一封</FieldDescription>
 </Field>
 ```
-
-兩種情境用同一個 primitive，一份樣式規範。
 
 ## Required 星號
 
@@ -276,10 +273,8 @@ label 文字後可帶 info icon(ℹ)hover 出 tooltip 補充說明:`<FieldLabel 
 ## 驗證與 aria 屬性
 
 - `invalid` 透過 context 讓 Control 顯示 error 邊框、自動 `aria-invalid`
-- `errorId` 讓 Control 自動 `aria-errormessage`
+- `errorId` 讓 Control 自動 `aria-errormessage`;`<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`,無 children 時不渲染、不佔位
 - `descriptionId` 讓 Control 自動 `aria-describedby`;開了字數計數時再接 `countId`(說明在前、計數在後;`./field-controls.spec.md`「字數計數」),「超過上限」那一行出現時再接 `errorId`
-- `<FieldError>` 自帶 `role="alert"` 並有 id = `errorId`
-- 無 children 的 `<FieldError>` 不渲染，不佔位
 - 控件自己驗出來的錯誤(LinkInput 的網址格式、Input / Textarea 的超過字數上限)經 `registerControlError` 由 Field 畫在同一個錯誤區、同一個 `errorId`;使用端的 `<FieldError>` 有字時只畫使用端那行(一個欄位只有一行錯誤)
 
 ### 產品自己寫的控件怎麼接 aria-*(2026-11-26)

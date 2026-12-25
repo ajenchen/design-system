@@ -91,7 +91,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -1009,8 +1009,8 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       const want = mode === 'closed' ? '北區門市三年期設備維護合約' : '合約已結案,不能修改'
       const tips = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].map((n) => n.textContent))
       await page.waitForFunction((t) => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some((n) => n.textContent.includes(t)), want, { timeout: WAIT_CAP_MS }).catch(() => {})
-      // 兩個計時器差不多同時到期,晚到的那個會關掉先開的:再等 400 毫秒才讀,看留下來的是誰
-      await page.waitForTimeout(400) // 固定等待:被驗的情境:晚到的那個計時器會把先開的關掉,要等它到期
+      // 兩個計時器差不多同時到期,晚到的那個會關掉先開的:等排著的計時器跑完、畫面停下來才讀,看留下來的是誰
+      await untilSettled(page, '滑過產品控制的提示')
       const shown = await tips()
       await unmount(id)
       return { id, shown, ok: shown.length === 1 && shown[0].includes(want) }
@@ -1246,7 +1246,11 @@ const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, AN
 /** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
 const LANES = lanesFromArgs()
 // 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
-const openPage = async (b) => (await b.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()
+  await installPendingTimerLedger(page) // untilSettled 要看排隊中的計時器
+  return page
+}
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
   openPage,

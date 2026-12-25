@@ -476,8 +476,7 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 九、L2 禁止事項
 
-- ❌ 不用 hover-show checkbox(always visible canonical)
-- ❌ 不直接 row click 選取(預防誤觸,只 checkbox / 鍵盤)
+- ❌ 不用 hover-show checkbox(always visible canonical);❌ 不直接 row click 選取(預防誤觸,只 checkbox / 鍵盤)
 
 ## L4:Advanced Filter(進階篩選 panel)
 
@@ -497,14 +496,7 @@ type FilterTreeNested = { mode: 'nested'; conjunction: 'and'|'or'; children: Fil
 
 `FilterGroup['children']` 只能 `FilterCondition[]` — TypeScript 編譯就拒 over-nest,不靠 runtime check;UI 也不提供 add-group-inside-group button。
 
-Panel 額外公開兩個正交控制:
-
-```ts
-interface DataTableFilterPanelProps<TData> {
-  maxConditions?: number
-  labels?: Partial<DataTableFilterPanelLabels>
-}
-```
+Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions?: number`、`labels?: Partial<DataTableFilterPanelLabels>`。
 
 - **`maxConditions`**:計算 condition leaf 總數。flat = `tree.children.length`;nested = 所有 `group.children.length` 加總。未傳 = unlimited;有限值先 `floor` 並 clamp 至 ≥ 0,非有限非法值(NaN / -Infinity)fail closed 為 0。到 cap 後 initial-mount auto row、flat add、nested group 內 add、root add group、cell prefill 五條路徑全部拒絕,add CTA 保留於原位置但 disabled(group creation 本身帶 1 個 condition，故消耗 1 容量),刪除後立即恢復新增;prefill 即使被拒仍呼叫 `onPrefillConsumed`，避免同一 request 重試迴圈。Controlled `value` 已超 cap 時**不裁資料**，只停用後續新增。
 - **`labels`**:跟 `DATA_TABLE_FILTER_PANEL_DEFAULT_LABELS` shallow + nested maps deep merge(只給要換的鍵)。所有 panel-owned 可見文字與 accessible name 都經它:panel chrome、where / and / or(中文預設「當 / 且 / 或」)、欄位/operator/value placeholder 與 accessible name、刪除/新增/移除、multi-select 子 picker 的 trigger / empty 文案、PeoplePicker 的 trigger / search / empty 文案，以及 operator / relative-date group / option label maps。Panel dispatch 必須把這些子 picker 文案完整下傳，不能漏回 Combobox / PeoplePicker 的獨立 zh-TW defaults。Column header / option label 由 consumer 的 `ColumnDef` 提供，不由 panel 翻譯。每個字的來源 = `labels` → I18nProvider `data-table-filter-panel.<鍵>`(chrome 的鍵名 = 介面鍵名)→ 預設中文(`../../lib/i18n/README.md`「Fallback chain」);運算子與相對日期的鍵名、預設字與優先序住 `filter-operators.spec.md`「9. 換字與英文用字」。排序面板的同一種 `labels` 見本檔「Multi-sort header」列的字串那一句。
@@ -657,9 +649,7 @@ interface DataTableFilterPanelProps<TData> {
 
 ### Nested rows — forward TanStack
 
-```tsx
-tableOptions={{ getSubRows, getRowCanExpand, state: { expanded }, onExpandedChange }}
-```
+- 接法:`tableOptions={{ getSubRows, getRowCanExpand, state: { expanded }, onExpandedChange }}`
 - Indent:`depth × var(--tree-indent-{sm,md,lg})` token SSOT(`tokens/uiSize/uiSize.css`,跨 TreeView)。Leaf placeholder:同層 sibling 有 expandable 時 leaf 也佔位
 - Chevron:注入 first non-`__select__` content cell,rotate-90 展/收;旋轉吃原地展開那一檔 `disclosureIndicatorMotion`(與 TreeView 箭頭同一份;owner = `../../tokens/motion/motion.spec.md`「展開箭頭跟它打開的東西同步」)
 - Click 分權:點 chevron 只展開 / 收合,所在的格(點格即編輯 / 試算表格游標)略過它(`data-table.tsx` `CELL_OWN_CLICK`);chevron 不擋冒泡,擋了別的浮層「點外面關閉」會失效(BL-214)。勾選父列不會連動子列(沒有這個選項)。chevron 疊在同一格的延伸點擊範圍之上(BL-258):第一欄是標題格、網址格或布林格時,延伸區鋪滿整格(上方「格的主要動作:整格是點擊範圍」),chevron 帶 `z-[1]`(`../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列)才點得到。**只把 chevron 疊上來、不縮延伸區**:縮排空白、字、字右邊的空白照樣開詳情;試算表模式選中的格同樣。閘 `scripts/gates/browser/data-table-link-cell-invariant.mjs` L14;範例 DataTable 展示「樹狀表 + 可開啟的標題欄:量測頁」(test-only)
@@ -742,8 +732,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 
 - `../../patterns/action-bar/action-bar.spec.md` — toolbar 的排列、variant、溢出規則
 - `../Button/button.spec.md` — row actions 按鈕規則
-- `../DescriptionList/description-list.spec.md` — 唯讀屬性列表（非多 row 場景）
-- `../TreeView/tree-view.spec.md` — 階層結構的對應元件
+- `../DescriptionList/description-list.spec.md` — 唯讀屬性列表（非多 row 場景）;`../TreeView/tree-view.spec.md` — 階層結構的對應元件
 - `../../tokens/uiSize/uiSize.spec.md` — `--field-height-*` token(列高 `--table-row-*` 是本元件的值,見「一、Table Size」)
 - `../../tokens/color/color.spec.md` — 語義色彩
 - `../../tokens/elevation/elevation.spec.md` — drag ghost 陰影(`--elevation-200`;固定欄分界為 1px divider,無陰影)

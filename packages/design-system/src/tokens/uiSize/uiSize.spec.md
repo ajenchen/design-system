@@ -385,6 +385,7 @@ const ICON_ONLY_PX = {
 
 - `app-shell.spec.md`
 - `breadcrumb.spec.md`
+- `data-table.spec.md`
 - `header-canonical.spec.md`
 - `info-tooltip.spec.md`
 - `overlay-chrome-sizing.spec.md`
