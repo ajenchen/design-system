@@ -2296,7 +2296,7 @@ async function selftestBrowser(browser, server, ex) {
         if (stripMark) for (const b of btns) b.classList.remove('framed-control')
         body.prepend(btns[0])
         body.append(btns[btns.length - 1])
-        for (const x of host?.querySelectorAll(':scope > [data-slot="surface-footer"], :scope > [data-slot="surface-header"]') ?? []) x.remove()
+        for (const x of body.parentElement?.querySelectorAll(':scope > [data-slot="surface-footer"], :scope > [data-slot="surface-header"]') ?? []) x.remove()
       }, stripMark)
     }
     for (const density of DENSITIES) {
