@@ -2839,7 +2839,7 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   //   (dnd-kit 的版面位移補償每次被拖的節點出現都重算一次)。量法:這一趟直接把 scrollTop 加 delta,靜止後 scrollTop 的淨變化要與 delta 同方向、
   //   至少一半(往上那一趟虛擬捲動會為新量到的列補正位置,實測淨變化 −676 / 要求 −900;被拉回時是 +336 —— 方向相反)。
   //   儀器條件:拖得起來、量的當下拖曳還在。對照組(實跑 2026-12-17):修前建置 68f4d3867「往上」那一趟淨變化 +336(回到最底)、同一趟新掛上 0 列;
-  //   原始碼層的對照組在本段最後(DND_AUTO_SCROLL)。
+  //   原始碼層的對照組在本段最後(dragScroll.options)。
   const moveInstrument = error ? `拖不起來:${error}` : !res.overlay ? '量的當下拖曳已經結束(浮影不在)' : ''
   const moved = Math.round(res?.moved ?? 0)
   record('I53', `${label}:捲動的位置沒有被拉回去(要 ${delta}px)`, !moveInstrument && Math.sign(moved) === Math.sign(delta) && Math.abs(moved) >= Math.abs(delta) / 2, moveInstrument ? `儀器失效:${moveInstrument}` : `靜止後淨變化 ${moved}px`)
@@ -2853,15 +2853,15 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   record('I53', `${label}:落點線所在的列 = 指標底下那一列`, !dropInstrument && dropOk, dropInstrument ? `儀器失效:${dropInstrument}` : dropDetail)
 }
 {
-  // 原始碼(2026-12-17,I53 (f)):表格的 DndContext 把 dnd-kit 的版面位移補償關掉(autoScroll 傳 DND_AUTO_SCROLL、該常數 layoutShiftCompensation: false)。
+  // 原始碼(2026-12-17,I53 (f)):表格的 DndContext 把 dnd-kit 的版面位移補償關掉(autoScroll 傳 dragScroll.options、那份設定 layoutShiftCompensation: false)。
   // 對照組:拿掉 autoScroll 那一行、把 false 改回 true,規則式都必須不成立。
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const code = codeLines
-  const holds = (t) => /const DND_AUTO_SCROLL = \{ layoutShiftCompensation: false \} as const/.test(code(t)) && /<DndContext\b[\s\S]{0,4000}?\bautoScroll=\{DND_AUTO_SCROLL\}/.test(code(t))
+  const holds = (t) => /const \[dragScroll\] = React\.useState\([\s\S]{0,400}?\boptions: \{ layoutShiftCompensation: false,/.test(code(t)) && /<DndContext\b[\s\S]{0,4000}?\bautoScroll=\{dragScroll\.options\}/.test(code(t))
   record('I53', '原始碼|表格的 DndContext 關掉 dnd-kit 的版面位移補償(被拖的列重新掛上時不把表身拉回去)', holds(src))
   for (const [name, broken] of [
-    ['拿掉 autoScroll 那一行', src.replace(/^\s*autoScroll=\{DND_AUTO_SCROLL\}\n/m, '')],
-    ['layoutShiftCompensation 改回 true', src.replace('const DND_AUTO_SCROLL = { layoutShiftCompensation: false } as const', 'const DND_AUTO_SCROLL = { layoutShiftCompensation: true } as const')],
+    ['拿掉 autoScroll 那一行', src.replace(/^\s*autoScroll=\{dragScroll\.options\}\n/m, '')],
+    ['layoutShiftCompensation 改回 true', src.replace('options: { layoutShiftCompensation: false,', 'options: { layoutShiftCompensation: true,')],
   ]) record('I53', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 {
