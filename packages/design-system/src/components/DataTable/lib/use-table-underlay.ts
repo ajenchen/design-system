@@ -36,6 +36,13 @@ function ownFrame(own: CSSStyleDeclaration): string | null {
   return width.map((w) => `${-w}px`).join(' ')
 }
 
+/** 外框此刻的樣子(只讀)。跟上次一樣 = `ownFrame` 的答案不會變,不用拿掉記號重判 */
+const frameLook = (own: CSSStyleDeclaration) => [
+  devicePixelRatio, own.getPropertyValue('--dt-outer-bw'), own.getPropertyValue('--radius-md'),
+  ...SIDES.flatMap((side) => [own[`border${side}Width`], own[`border${side}Style`], own[`border${side}Color`]]),
+  own.borderTopLeftRadius, own.borderTopRightRadius, own.borderBottomRightRadius, own.borderBottomLeftRadius,
+].join('|')
+
 /**
  * 捲動盒、黏頂表頭、釘選欄、直捲軸都墊實底(data-table.css `--dt-underlay`),實底要跟「表格根節點的半透明底疊在它底下那幾層」同色。
  * CSS 只認得 `bg-canvas` / `bg-surface-raised` 上面最多隔一層 `bg-surface`;放在別的底色裡(灰底 `bg-muted`、卡片包卡片、產品自訂的顏色),
@@ -49,11 +56,17 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const root = rootRef.current
     if (!root) return
     let last = ''
+    let seen = ''
+    let inset: string | null = null
     const sync = () => {
-      root.removeAttribute(OWN_FRAME) // 先拿掉再讀:記號的顏色在有這個標記時會換成 --divider
       const own = getComputedStyle(root)
-      const frame = ownFrame(own)
-      root.toggleAttribute(OWN_FRAME, frame !== null)
+      // 標記一拿一放,整張表的樣式要重算兩次(它管裁切,也管往下傳的框色):滑過、焦點進出、漸變走完都會進來,外框的樣子真的變了才重判
+      if (frameLook(own) !== seen) {
+        root.removeAttribute(OWN_FRAME) // 先拿掉再讀:記號的顏色在有這個標記時會換成 --divider
+        inset = ownFrame(own)
+        root.toggleAttribute(OWN_FRAME, inset !== null)
+        seen = frameLook(own) // 放回標記之後的樣子,下次才比得到
+      }
       const behind: string[] = []
       let image = false
       if (translucent(own.backgroundColor)) {
@@ -65,13 +78,13 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
           if (!translucent(color)) break
         }
       }
-      const key = `${image}|${own.backgroundColor}|${behind.join('|')}|${frame}`
+      const key = `${image}|${own.backgroundColor}|${behind.join('|')}|${inset}`
       if (key === last) return
       last = key
       for (const name of VARS) root.style.removeProperty(name)
       const box = root.querySelector('[data-datatable-hscroll]')
       const body = root.querySelector('.dtScrollBackdrop')
-      if (frame) root.style.setProperty(VARS[4], frame)
+      if (inset) root.style.setProperty(VARS[4], inset)
       if (!box || !body) return
       const surface = getComputedStyle(body).backgroundColor // 上面剛拿掉覆蓋,這時讀到的是 `--surface`
       if (own.backgroundColor !== surface) root.style.setProperty(VARS[3], own.backgroundColor)

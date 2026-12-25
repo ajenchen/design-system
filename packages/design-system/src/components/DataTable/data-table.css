@@ -391,7 +391,8 @@
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
 [data-data-table-outer][data-own-frame] {
-  --dt-outer-hold: var(--divider);
+  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`frameLook` 才分得出來 */
+  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
 }

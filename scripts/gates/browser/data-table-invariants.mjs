@@ -6010,6 +6010,37 @@ await loadStory(FRAME_URL, '[role="row"]')
   await page.setViewportSize(size); const back = await nowLook(); const box = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(box.x + 60, box.y + 60); const over = await nowLook(); await page.mouse.move(1, 1); const out = await nowLook()
   record('I66', '拉回去就還原;滑過才換的外框滑過時有、離開就沒有', !back.own && over.own && over.line === '1px rgb(200, 0, 0)' && !out.own, JSON.stringify({ back, over, out }))
   await sheet.evaluate((el) => el.remove())
+  // 滑進滑出、焦點進出、子層漸變走完都會重看一次外觀;外框的樣子沒變就不准動標記 —— 它管裁切與往下傳的框色,拿掉再放回去會讓整張表的樣式重算兩次
+  // (2026-12-25:改過外框的可編輯表,點格子到畫面更新 16 → 48 毫秒)。量的是「標記被寫了幾次」,不量毫秒
+  const markWrites = async (style, slip = false) => {
+    await page.mouse.move(1, 1)
+    await page.evaluate(({ style, slip }) => {
+      const root = document.querySelector('[data-data-table-outer]'); window.__was = root.getAttribute('style') ?? ''; Object.assign(root.style, style)
+      window.__seen = { writes: 0, focusin: 0, focusout: 0, pointerenter: 0, transitionend: 0 }
+      window.__stop = new AbortController(); const { signal } = window.__stop
+      for (const type of ['focusin', 'focusout', 'pointerenter', 'transitionend']) root.addEventListener(type, () => { window.__seen[type]++; if (slip) { root.toggleAttribute('data-own-frame'); root.toggleAttribute('data-own-frame') } }, { signal })
+      return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { window.__marks = new MutationObserver((list) => { window.__seen.writes += list.length }); window.__marks.observe(root, { attributeFilter: ['data-own-frame'] }); r() })))
+    }, { style, slip })
+    const at = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(at.x + 60, at.y + 60); await nowLook()
+    const stops = page.locator('[data-data-table-outer] :is(button, input, [tabindex="0"])'); await stops.first().focus(); await nowLook(); await stops.nth(1).focus(); await nowLook()
+    await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('[data-data-table-outer] [role="cell"], [data-data-table-outer] [role="gridcell"]')?.dispatchEvent(new TransitionEvent('transitionend', { bubbles: true, propertyName: 'color' })) }); await nowLook()
+    await page.mouse.move(1, 1); await nowLook()
+    const seen = await page.evaluate(() => { window.__marks.disconnect(); window.__stop.abort(); const root = document.querySelector('[data-data-table-outer]'); const marked = root.hasAttribute('data-own-frame'); root.setAttribute('style', window.__was); return { ...window.__seen, marked } }); await nowLook()
+    return seen
+  }
+  const poked = (m) => m.focusin >= 2 && m.focusout >= 1 && m.pointerenter >= 1 && m.transitionend >= 1
+  for (const [name, style, marked] of [['沒改外框', {}, false], ['框寬 2px', { borderWidth: '2px' }, true], ['框色', { borderColor: 'rgb(200, 0, 0)' }, true], ['框色寫成跟預設同一顆', { borderColor: 'var(--divider)' }, true]]) {
+    const m = await markWrites(style)
+    if (!poked(m)) record('I66', `${name}:滑過、焦點進出、漸變走完都不動外框標記`, false, `INSTRUMENT-FAIL 該發生的事件沒有全部發生(${JSON.stringify(m)})`)
+    else record('I66', `${name}:滑過、焦點進出、漸變走完都不動外框標記`, m.writes === 0 && m.marked === marked, JSON.stringify(m))
+  }
+  const slipped = await markWrites({ borderWidth: '2px' }, true)
+  record('I66', '對照:每次都拿掉再放回標記,數得到', slipped.writes > 0, JSON.stringify(slipped))
+  // 滑過時換成跟預設同一顆框色:看起來一樣,離開後仍要還原成最上層那一圈
+  const same = await page.addStyleTag({ content: '[data-data-table-outer]:hover { border-color: var(--divider) !important }' })
+  const onSame = await page.locator('[data-data-table-outer]').first().boundingBox(); await page.mouse.move(onSame.x + 60, onSame.y + 60); const sameOver = await nowLook(); await page.mouse.move(1, 1); const sameOut = await nowLook()
+  record('I66', '滑過時換成跟預設同一顆框色,離開就還原', sameOver.own && !sameOut.own && sameOut.ring !== 'none', JSON.stringify({ sameOver, sameOut }))
+  await same.evaluate((el) => el.remove())
   const bad = await frameRead({ borderWidth: '2px' }, '[data-data-table-outer][data-own-frame]::after { box-shadow: inset 0 0 0 1px red !important }', look)
   record('I66', '對照:最上層照舊畫預設那一圈,量得到', bad.ring !== 'none', JSON.stringify(bad))
 }
