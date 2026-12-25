@@ -15,7 +15,7 @@ const meta: Meta<typeof NumberInput> = {
   component: NumberInput,
   tags: ['autodocs'],
   parameters: {
-    docs: { description: { component: '輸入單價、數量或稅率時只填數字。讀取時再加上千分位、幣別或單位。' } },
+    docs: { description: { component: '輸入單價、數量或稅率時只填數字。讀取時再加上千分位、幣別或單位。想邊拖邊看結果時，例如調整音量，用 Slider。' } },
   },
 }
 

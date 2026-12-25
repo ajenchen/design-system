@@ -22,7 +22,7 @@ export const UsageGuidance: Story = {
       </UsageSection>
 
       <UsageSection kind="whenNot">
-        <DocText>需要從收起的分頁或篩選條件中選一項時，用可點開的「更多」選單，讓鍵盤使用者也能操作。</DocText>
+        <DocText>分頁或篩選條件放不下時，用橫向捲動，不收成 <code>+N</code>。需要直接跳到某一項時，在尾端加一顆按鈕，點開列出全部選項。</DocText>
       </UsageSection>
 
       <UsageSection kind="siblings">

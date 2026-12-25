@@ -85,6 +85,37 @@ export const Overview: Story = {
   ),
 }
 
+/** Inspector — live props 調整驗規格 */
+export const Inspector: Story = {
+  name: '元件檢閱器',
+  args: {
+    value: '09:00',
+    mode: 'edit',
+    size: 'md',
+    clearable: false,
+    showSeconds: false,
+    minuteStep: 1,
+    error: false,
+    placeholder: '請選擇時間',
+  },
+  argTypes: {
+    mode: { control: 'inline-radio', options: ['edit', 'view', 'readonly', 'disabled'] },
+    size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
+    minuteStep: { control: 'inline-radio', options: [1, 5, 10, 15, 30] },
+  },
+  render: function Render(args) {
+    const [, updateArgs] = useArgs<React.ComponentProps<typeof TimePicker>>()
+    return (
+      <ExampleSection
+        className="max-w-md"
+        description={<>選時間後，控制面板的 <code>value</code> 會跟著更新。打開 <code>showSeconds</code> 再選一次，比較欄位和 <code>value</code> 的寫法。高度、外框色和四種模式跟其他輸入欄位相同，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
+      >
+        <TimePicker {...args} onChange={(value) => updateArgs({ value })} aria-label="時間選擇器檢閱器" />
+      </ExampleSection>
+    )
+  },
+}
+
 // 只列面板選項:欄位外框色跟所有輸入欄位相同(Field 規格 ColorMatrix)。選中用灰底不用藍底,是時間面板自己的答案(time-picker.spec.md「欄內 item 狀態」)
 export const ColorMatrix: Story = {
   name: '色彩對照表',
@@ -154,6 +185,29 @@ export const ModeMatrix: Story = {
   ),
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// Accessibility — ARIA roles + keyboard map
+// ═══════════════════════════════════════════════════════════════════════════
+
+export const Accessibility: Story = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleStack>
+      <ExampleSection title="欄位與選項" paragraph>
+        <DocText>觸發欄位使用 <code>role="combobox"</code>，以 <code>aria-expanded</code> 表示開合。Field 會關聯標籤，獨立使用時請提供 <code>aria-label</code>。</DocText>
+        <DocText>各欄為 <code>listbox</code>，每個 <code>option</code> 用 <code>aria-selected</code> 表示選取。</DocText>
+      </ExampleSection>
+      <ExampleSection title="鍵盤操作" paragraph>
+        <TutorialList>
+          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位，已選的時間會留著。</li>
+          <li>Tab 和 Shift+Tab 在時、分、秒與上下午之間移動，略過未顯示的欄位。</li>
+          <li>上下鍵選值。Home 和 End 跳到本欄首尾可用值。每次選取都會更新時間，按「確定」只關閉面板。</li>
+        </TutorialList>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
 /** Panel 精度:showSeconds 多一欄秒(預設語系 zh-TW 是 12 小時:時 / 分 / 上下午三欄 vs 時 / 分 / 秒 / 上下午四欄;24 小時語系沒有上下午欄,是兩欄 vs 三欄)/ 12 / 24 小時跟語系。間隔在元件檢閱器、不能選的時段在 EmployeeShiftSchedule 操作 */
 export const PrecisionMatrix: Story = {
   name: '精度對照',
@@ -187,59 +241,5 @@ export const PrecisionMatrix: Story = {
         <LiveTimePicker value="14:35:22" showSeconds clearable aria-label="選到秒的時間選擇器" />
       </ExampleGroup>
     </div>
-  ),
-}
-
-/** Inspector — live props 調整驗規格 */
-export const Inspector: Story = {
-  name: '元件檢閱器',
-  args: {
-    value: '09:00',
-    mode: 'edit',
-    size: 'md',
-    clearable: false,
-    showSeconds: false,
-    minuteStep: 1,
-    error: false,
-    placeholder: '請選擇時間',
-  },
-  argTypes: {
-    mode: { control: 'inline-radio', options: ['edit', 'view', 'readonly', 'disabled'] },
-    size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
-    minuteStep: { control: 'inline-radio', options: [1, 5, 10, 15, 30] },
-  },
-  render: function Render(args) {
-    const [, updateArgs] = useArgs<React.ComponentProps<typeof TimePicker>>()
-    return (
-      <ExampleSection
-        className="max-w-md"
-        description={<>選時間後，控制面板的 <code>value</code> 會跟著更新。打開 <code>showSeconds</code> 再選一次，比較欄位和 <code>value</code> 的寫法。高度、外框色和四種模式跟其他輸入欄位相同，對照見 <StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">Field 設計規格</StoryLink>。</>}
-      >
-        <TimePicker {...args} onChange={(value) => updateArgs({ value })} aria-label="時間選擇器檢閱器" />
-      </ExampleSection>
-    )
-  },
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 7. Accessibility — ARIA roles + keyboard map
-// ═══════════════════════════════════════════════════════════════════════════
-
-export const Accessibility: Story = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection title="欄位與選項" paragraph>
-        <DocText>觸發欄位使用 <code>role="combobox"</code>，以 <code>aria-expanded</code> 表示開合。Field 會關聯標籤，獨立使用時請提供 <code>aria-label</code>。</DocText>
-        <DocText>各欄為 <code>listbox</code>，每個 <code>option</code> 用 <code>aria-selected</code> 表示選取。</DocText>
-      </ExampleSection>
-      <ExampleSection title="鍵盤操作" paragraph>
-        <TutorialList>
-          <li>按 Enter、空白鍵或向下鍵開啟面板。按 Esc 關閉並回到欄位，已選的時間會留著。</li>
-          <li>Tab 和 Shift+Tab 在時、分、秒與上下午之間移動，略過未顯示的欄位。</li>
-          <li>上下鍵選值。Home 和 End 跳到本欄首尾可用值。每次選取都會更新時間，按「確定」只關閉面板。</li>
-        </TutorialList>
-      </ExampleSection>
-    </ExampleStack>
   ),
 }

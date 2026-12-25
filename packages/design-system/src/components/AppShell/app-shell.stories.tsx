@@ -51,7 +51,7 @@ const meta: Meta<typeof AppShell> = {
   component: AppShell,
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '在不同頁面間保留導覽和工作區。縮窄視窗，觀察側欄、詳情和任務助理如何分配空間。' } },
+    docs: { description: { component: '在不同頁面間保留導覽和工作區。縮窄視窗，觀察側欄、詳情和任務助理如何分配空間。只需要列出導覽選項時用 Sidebar。' } },
   },
 }
 export default meta

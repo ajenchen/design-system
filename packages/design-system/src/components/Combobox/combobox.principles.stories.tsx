@@ -24,13 +24,13 @@ const TutorialRule = createTutorialRule({ examples: true, examplesClassName: 'ma
 // ── Options ───────────────────────────────────────────────────────────────────
 
 const categoryOptions = [
-  { value: 'electronics', label: 'Electronics' },
-  { value: 'furniture', label: 'Furniture' },
-  { value: 'food', label: 'Food' },
-  { value: 'lifestyle', label: 'Lifestyle' },
-  { value: 'clothing', label: 'Clothing' },
-  { value: 'books', label: 'Books' },
-  { value: 'sports', label: 'Sports' },
+  { value: 'electronics', label: '電子產品' },
+  { value: 'furniture', label: '家具' },
+  { value: 'food', label: '食品' },
+  { value: 'lifestyle', label: '生活用品' },
+  { value: 'clothing', label: '服飾' },
+  { value: 'books', label: '書籍' },
+  { value: 'sports', label: '運動用品' },
 ]
 
 // 「表格儲存格用單行 + +N」範例:消費真 DataTable 的 multiSelect 欄(cell-registry 的 MultiSelectCell 就是表格裡的
@@ -40,13 +40,13 @@ const categoryOptions = [
 // cell-registry.tsx MultiSelectCell)—— 表格的 owner 已經允許的事不該被標成 ❌,改成教欄位預設的單行 + +N。
 type ProductRow = { name: string; categories: string[] }
 const WRAP_ROWS: ProductRow[] = [
-  { name: 'Headphones', categories: ['electronics', 'lifestyle', 'sports'] },
-  { name: 'USB Hub', categories: ['electronics'] },
+  { name: '無線耳機', categories: ['electronics', 'lifestyle', 'sports'] },
+  { name: 'USB 集線器', categories: ['electronics'] },
 ]
 const productCol = createDataTableColumnHelper<ProductRow>()
 const WRAP_COLUMNS = [
-  productCol.accessor('name', { header: 'Product', meta: { type: 'string', width: 120 } }),
-  productCol.accessor('categories', { header: 'Categories', meta: { type: 'multiSelect', options: categoryOptions, width: 200 } }),
+  productCol.accessor('name', { header: '品名', meta: { type: 'string', width: 120 } }),
+  productCol.accessor('categories', { header: '分類', meta: { type: 'multiSelect', options: categoryOptions, width: 200 } }),
 ]
 
 // ── Stories ───────────────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">
-        <TutorialRule title="❌ 只能指定一個主分類" note="試著改選 Furniture。這裡會保留 Electronics，無法保證只有一個主分類。改用 Select。">
+        <TutorialRule title="❌ 只能指定一個主分類" note="試著改選「家具」。這裡會保留「電子產品」，無法保證只有一個主分類。改用 Select。">
           <LiveCombobox options={categoryOptions} value={['electronics']} aria-label="商品主分類（多選反例）" />
         </TutorialRule>
         <TutorialRule title="❌ 每項權限都要逐一確認" note="收起清單會藏起未授予的權限。條款和權限需要完整閱讀，改用攤開的 Checkbox 清單，列出每個選項和說明。">
@@ -110,7 +110,7 @@ export const UsageGuidance: Story = {
 export const WrapRule: Story = {
   name: '何時讓標籤換行',
   render: () => {
-    const [categories, setCategories] = React.useState(['electronics', 'food', 'lifestyle', 'clothing', 'books'])
+    const [categories, setCategories] = React.useState(['electronics', 'food', 'lifestyle', 'clothing', 'books', 'sports'])
     return (
       <TutorialPage>
         <TutorialRule

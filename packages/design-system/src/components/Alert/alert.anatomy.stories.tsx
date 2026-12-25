@@ -73,12 +73,13 @@ export const Overview: Story = {
 
 export const Inspector: InspectorStory = {
   name: '元件檢閱器',
+  // 設定的初值 = 元件預設
   args: {
-    variant: 'warning',
+    variant: 'neutral',
     appearance: 'subtle',
     placement: 'inline',
-    title: '方案即將到期',
-    description: '請在 3 天內續訂，以免專案改為唯讀。',
+    title: '新功能上線',
+    description: '可在設定開啟深色模式。',
     dismissible: true,
   },
   argTypes: {

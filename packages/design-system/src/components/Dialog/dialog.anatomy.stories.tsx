@@ -1,7 +1,7 @@
 // @anatomy-rationale: 見 dialog.spec.md「anatomy story 結構」。
 //   Inspector N/A — 設計規格頁不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);可調的 props 列在元件總覽的 Props 速查,開起來的樣子在展示頁。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { DocTable, DocText, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { DocTable, DocText, LivePx, Td, Th, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 
 // 設計規格頁只留表格與量測,不放開得起來的對話框(登記簿 A32「dialog 的設計規格的範例給我拿掉」);開起來的樣子在「展示」頁。
@@ -53,28 +53,48 @@ export const Overview: Story = {
   ),
 }
 
+export const ColorMatrix: Story = {
+  name: '色彩對照表',
+  render: () => (
+    <ExampleSection title="顏色與外框">
+      <DocTable>
+        <thead><tr><Th>屬性</Th><Th>Token</Th></tr></thead>
+        <tbody>
+          <tr><Td>遮罩</Td><Td><TokenCell token="--overlay" display="bg-overlay" /></Td></tr>
+          <tr><Td>背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td></tr>
+          <tr><Td>外邊框</Td><Td><TokenCell token="--border" display="border-border" /></Td></tr>
+          <tr><Td>標頭與頁尾分隔線</Td><Td><TokenCell token="--divider" display="border-divider" /></Td></tr>
+          <tr><Td>陰影</Td><Td mono>--elevation-200</Td></tr>
+          <tr><Td>圓角</Td><Td mono>rounded-lg（8 px）</Td></tr>
+          <tr><Td>標題</Td><Td mono>text-body-lg font-medium truncate</Td></tr>
+        </tbody>
+      </DocTable>
+    </ExampleSection>
+  ),
+}
+
 export const SizeMatrix: Story = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
       <ExampleSection
         title="寬度檔位"
-        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，md 各 16 px，lg 各 24 px。<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>切到「成員」時，會從 md 換成放得下整張表格的 xl。<StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>也用 xl。內容放不下時加寬，避免水平捲動。</>}
+        description={<><code>width</code> 是寬度上限，預設為 <code>md</code>。相同寬度下，左右內距隨密度改變，內容寬跟著變。下表是目前密度的數值。<StoryLink kind="Design System/Components/Dialog/展示" name="標頭內含分頁:專案設定">專案設定</StoryLink>切到「成員」時，會從 md 換成放得下整張表格的 xl。<StoryLink kind="Design System/Components/Dialog/展示" name="超大檔位:兩欄記錄詳情">兩欄任務詳情</StoryLink>也用 xl。內容放不下時加寬，避免水平捲動。</>}
       >
         <DocTable>
             <thead>
               <tr>
                 <Th>檔位</Th>
                 <Th>寬</Th>
-                <Th>內容寬(md / lg 密度)</Th>
+                <Th>內容寬</Th>
                 <Th>放什麼</Th>
               </tr>
             </thead>
             <tbody>
-              <tr><Td mono>sm</Td><Td mono>400</Td><Td mono>368 / 352</Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>480</Td><Td mono>448 / 432</Td><Td>單欄表單、成員清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>640</Td><Td mono>608 / 592</Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
-              <tr><Td mono>xl</Td><Td mono>960</Td><Td mono>928 / 912</Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
+              <tr><Td mono>sm</Td><Td mono>400 px</Td><Td mono><LivePx length="calc(400px - 2 * var(--layout-space-loose))" /></Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>480 px</Td><Td mono><LivePx length="calc(480px - 2 * var(--layout-space-loose))" /></Td><Td>單欄表單、成員清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>640 px</Td><Td mono><LivePx length="calc(640px - 2 * var(--layout-space-loose))" /></Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
+              <tr><Td mono>xl</Td><Td mono>960 px</Td><Td mono><LivePx length="calc(960px - 2 * var(--layout-space-loose))" /></Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
             </tbody>
           </DocTable>
         <DocText>
@@ -82,16 +102,17 @@ export const SizeMatrix: Story = {
         </DocText>
       </ExampleSection>
 
-      <ExampleSection title="間距" description="對話框的間距和按鈕大小都跟著頁面密度。下表依 md、lg 排列，標頭高度分別是 48、56 px。">
+      <ExampleSection title="間距" description="對話框的間距和按鈕大小都跟著頁面密度。下表是目前密度的數值。">
         <DocTable>
             <thead><tr><Th>區域</Th><Th>Token</Th><Th>數值</Th></tr></thead>
             <tbody>
-              <tr><Td>標頭、主體和頁尾的左右內距</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
-              <tr><Td>標頭與頁尾的上下內距</Td><Td mono>--layout-space-tight</Td><Td>12 / 16 px</Td></tr>
-              <tr><Td>主體頂部與底部的預設留白</Td><Td mono>--layout-space-tight / --layout-space-bottom</Td><Td>頂部 12 / 16 px，底部 48 px</Td></tr>
-              <tr><Td>有框表格靠近的邊，或撐滿剩餘高度的多行輸入框下方</Td><Td mono>--layout-space-loose</Td><Td>16 / 24 px</Td></tr>
+              <tr><Td>標頭、主體和頁尾的左右內距</Td><Td mono>--layout-space-loose</Td><Td><LivePx length="--layout-space-loose" /></Td></tr>
+              <tr><Td>標頭高度</Td><Td>標題一行，加上下內距</Td><Td><LivePx length="calc(24px + 2 * var(--layout-space-tight))" /></Td></tr>
+              <tr><Td>標頭與頁尾的上下內距</Td><Td mono>--layout-space-tight</Td><Td><LivePx length="--layout-space-tight" /></Td></tr>
+              <tr><Td>主體頂部與底部的預設留白</Td><Td mono>--layout-space-tight / --layout-space-bottom</Td><Td>頂部 <LivePx length="--layout-space-tight" />，底部 <LivePx length="--layout-space-bottom" /></Td></tr>
+              <tr><Td>有框表格靠近的邊，或撐滿剩餘高度的多行輸入框下方</Td><Td mono>--layout-space-loose</Td><Td><LivePx length="--layout-space-loose" /></Td></tr>
               <tr><Td>自帶內距的無框清單四周</Td><Td mono>0</Td><Td>0 px，滑過的底色貼齊對話框左右邊</Td></tr>
-              <tr><Td>底部為表格分頁列</Td><Td mono>--layout-space-tight</Td><Td>12 / 16 px</Td></tr>
+              <tr><Td>底部為表格分頁列</Td><Td mono>--layout-space-tight</Td><Td><LivePx length="--layout-space-tight" /></Td></tr>
               <tr><Td>對話框到視窗四邊</Td><Td mono>--layout-space-viewport-inset</Td><Td>48 px</Td></tr>
               <tr><Td>頁尾按鈕間距</Td><Td mono>gap-2</Td><Td>8 px</Td></tr>
             </tbody>
@@ -135,26 +156,6 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-export const ColorMatrix: Story = {
-  name: '色彩對照表',
-  render: () => (
-    <ExampleSection title="顏色與外框">
-      <DocTable>
-        <thead><tr><Th>屬性</Th><Th>Token</Th></tr></thead>
-        <tbody>
-          <tr><Td>遮罩</Td><Td><TokenCell token="--overlay" display="bg-overlay" /></Td></tr>
-          <tr><Td>背景</Td><Td><TokenCell token="--surface-raised" display="bg-surface-raised" /></Td></tr>
-          <tr><Td>外邊框</Td><Td><TokenCell token="--border" display="border-border" /></Td></tr>
-          <tr><Td>標頭與頁尾分隔線</Td><Td><TokenCell token="--divider" display="border-divider" /></Td></tr>
-          <tr><Td>陰影</Td><Td mono>--elevation-200</Td></tr>
-          <tr><Td>圓角</Td><Td mono>rounded-lg（8 px）</Td></tr>
-          <tr><Td>標題</Td><Td mono>text-body-lg font-medium truncate</Td></tr>
-        </tbody>
-      </DocTable>
-    </ExampleSection>
   ),
 }
 

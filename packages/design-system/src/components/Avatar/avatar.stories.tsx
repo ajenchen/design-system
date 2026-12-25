@@ -25,7 +25,7 @@ export default meta
 
 /* @story-history: Shapes / Colors / AllSizes retired 2026-05-17 per audit Dim 24 —
  *   anatomy.stories.tsx SizeMatrix(含 circle/square shape axis)+ ColorMatrix(12 hue + neutral × subtle/solid)
- *   已 cover trait grids,照片失效的替代順序由 StateBehavior 的表涵蓋。展示層保留 typical real-product 情境(InContext),
+ *   已 cover trait grids,照片失效的替代順序在設計規格「元件總覽」的「顯示什麼內容」。展示層保留 typical real-product 情境(InContext),
  *   避免跟 anatomy trait grid 重複。 */
 
 /* ═══════════════════════════════════════════════════════════════════════════

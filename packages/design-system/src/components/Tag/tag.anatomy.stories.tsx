@@ -283,7 +283,7 @@ const InspectorInner = () => {
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
                   <line x1="1" y1="46" x2="9" y2="46" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
-                <div className="ml-1.5"><TkVal token={size === 'sm' ? 'h-5' : 'h-6'} value={s.height} /></div>
+                <div className="ml-1.5"><TkVal token={`--tag-height-${size}`} value={s.height} /></div>
               </div>
             </div>
             <ExampleCaption>寬度依內容決定。文字兩側內距隔開圖示與移除鈕。</ExampleCaption>
@@ -307,7 +307,7 @@ const InspectorInner = () => {
           {/* LAYOUT */}
           <div className="px-4 py-1">
             <PropGroupTitle>Layout</PropGroupTitle>
-            <PropRow label="高度" dot={Z.dim.text}><TkVal token={size === 'sm' ? 'h-5' : 'h-6'} value={s.height} /></PropRow>
+            <PropRow label="高度" dot={Z.dim.text}><TkVal token={`--tag-height-${size}`} value={s.height} /></PropRow>
             <PropRow label="Tag 內距" dot={Z.pad.text}><TkVal token={s.tagPx} value={`${s.tagPxVal}px`} /></PropRow>
             <PropRow label="Text 內距" dot={Z.textPx.text}><TkVal token={s.textPx} value={`${s.textPxVal}px`} /></PropRow>
             <PropRow label="Max Width"><TkVal token="min(var(--tag-max-inline-size, 10rem), 10rem)" value="預設 cap 160px（Combobox 窄格可注入更小有效上限）" /></PropRow>
@@ -494,7 +494,7 @@ export const SizeMatrix = {
                 {SIZES.map((sz) => <Td key={sz}><RemovableSample size={sz}>Review</RemovableSample></Td>)}
               </tr>
               {([
-                { label: '高度', tokenKey: undefined as string | undefined, valFn: (s: SizeSpec, sz: SizeKey) => ({ token: sz === 'sm' ? 'h-5' : 'h-6', value: s.height }) },
+                { label: '高度', tokenKey: undefined as string | undefined, valFn: (s: SizeSpec, sz: SizeKey) => ({ token: `--tag-height-${sz}`, value: s.height }) },
                 { label: 'Tag 內距', tokenKey: 'tagPx', valFn: (s: SizeSpec) => ({ token: s.tagPx, value: `${s.tagPxVal}px` }) },
                 { label: 'Text 內距', tokenKey: 'textPx', valFn: (s: SizeSpec) => ({ token: s.textPx, value: `${s.textPxVal}px` }) },
                 { label: '字體', tokenKey: undefined, valFn: (s: SizeSpec) => ({ token: s.fontToken, value: s.font }) },

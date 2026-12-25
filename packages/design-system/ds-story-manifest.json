@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-24T16:12:21.348Z"
+    "generatedAt": "2026-12-25T02:56:49.413Z"
   },
   "components": {
     "accordion": {
@@ -79,11 +79,11 @@
           "design-system-components-agentpanel-設計規格--overview",
           "design-system-components-agentpanel-設計規格--attachment-room",
           "design-system-components-agentpanel-設計規格--inspector",
-          "design-system-components-agentpanel-設計規格--size-matrix",
           "design-system-components-agentpanel-設計規格--color-matrix",
+          "design-system-components-agentpanel-設計規格--size-matrix",
           "design-system-components-agentpanel-設計規格--state-behavior",
-          "design-system-components-agentpanel-設計規格--fab-placements",
-          "design-system-components-agentpanel-設計規格--accessibility"
+          "design-system-components-agentpanel-設計規格--accessibility",
+          "design-system-components-agentpanel-設計規格--fab-placements"
         ],
         "設計原則": [
           "design-system-components-agentpanel-設計原則--usage-guidance",
@@ -150,9 +150,9 @@
         "設計規格": [
           "design-system-components-appshell-設計規格--overview",
           "design-system-components-appshell-設計規格--shell-snapshot",
+          "design-system-components-appshell-設計規格--size-matrix",
           "design-system-components-appshell-設計規格--state-behavior",
-          "design-system-components-appshell-設計規格--accessibility",
-          "design-system-components-appshell-設計規格--size-matrix"
+          "design-system-components-appshell-設計規格--accessibility"
         ],
         "設計原則": [
           "design-system-components-appshell-設計原則--usage-guidance"
@@ -684,10 +684,10 @@
         "設計規格": [
           "design-system-components-datatable-設計規格--overview",
           "design-system-components-datatable-設計規格--inspector",
-          "design-system-components-datatable-設計規格--column-types",
-          "design-system-components-datatable-設計規格--row-height-matrix",
           "design-system-components-datatable-設計規格--color-matrix",
-          "design-system-components-datatable-設計規格--accessibility"
+          "design-system-components-datatable-設計規格--accessibility",
+          "design-system-components-datatable-設計規格--column-types",
+          "design-system-components-datatable-設計規格--row-height-matrix"
         ],
         "設計原則": [
           "design-system-components-datatable-設計原則--usage-guidance",
@@ -823,9 +823,9 @@
         ],
         "設計規格": [
           "design-system-components-dialog-設計規格--overview",
+          "design-system-components-dialog-設計規格--color-matrix",
           "design-system-components-dialog-設計規格--size-matrix",
           "design-system-components-dialog-設計規格--state-behavior",
-          "design-system-components-dialog-設計規格--color-matrix",
           "design-system-components-dialog-設計規格--accessibility"
         ],
         "設計原則": [
@@ -883,8 +883,8 @@
         "設計規格": [
           "design-system-components-empty-設計規格--overview",
           "design-system-components-empty-設計規格--inspector",
-          "design-system-components-empty-設計規格--scenario-matrix",
-          "design-system-components-empty-設計規格--accessibility"
+          "design-system-components-empty-設計規格--accessibility",
+          "design-system-components-empty-設計規格--scenario-matrix"
         ],
         "設計原則": [
           "design-system-components-empty-設計原則--usage-guidance"
@@ -916,12 +916,12 @@
         "設計規格": [
           "design-system-components-field-設計規格--overview",
           "design-system-components-field-設計規格--inspector",
-          "design-system-components-field-設計規格--orientation-matrix",
+          "design-system-components-field-設計規格--color-matrix",
           "design-system-components-field-設計規格--size-matrix",
           "design-system-components-field-設計規格--state-behavior",
-          "design-system-components-field-設計規格--color-matrix",
-          "design-system-components-field-設計規格--custom-control-wiring",
-          "design-system-components-field-設計規格--accessibility"
+          "design-system-components-field-設計規格--accessibility",
+          "design-system-components-field-設計規格--orientation-matrix",
+          "design-system-components-field-設計規格--custom-control-wiring"
         ],
         "設計原則": [
           "design-system-components-field-設計原則--usage-guidance",
@@ -1028,8 +1028,8 @@
           "design-system-components-fileviewer-設計規格--color-matrix",
           "design-system-components-fileviewer-設計規格--size-matrix",
           "design-system-components-fileviewer-設計規格--state-behavior",
-          "design-system-components-fileviewer-設計規格--renderer-registry",
-          "design-system-components-fileviewer-設計規格--accessibility"
+          "design-system-components-fileviewer-設計規格--accessibility",
+          "design-system-components-fileviewer-設計規格--renderer-registry"
         ],
         "設計原則": [
           "design-system-components-fileviewer-設計原則--usage-guidance"
@@ -1049,8 +1049,8 @@
         ],
         "設計規格": [
           "design-system-internal-hovercard-設計規格--overview",
-          "design-system-internal-hovercard-設計規格--visual-variants",
-          "design-system-internal-hovercard-設計規格--accessibility"
+          "design-system-internal-hovercard-設計規格--accessibility",
+          "design-system-internal-hovercard-設計規格--visual-variants"
         ],
         "設計原則": [
           "design-system-internal-hovercard-設計原則--usage-guidance"
@@ -1181,8 +1181,8 @@
         "設計規格": [
           "design-system-internal-notice-設計規格--overview",
           "design-system-internal-notice-設計規格--inspector",
-          "design-system-internal-notice-設計規格--variant-icon-map",
-          "design-system-internal-notice-設計規格--accessibility"
+          "design-system-internal-notice-設計規格--accessibility",
+          "design-system-internal-notice-設計規格--variant-icon-map"
         ],
         "設計原則": [
           "design-system-internal-notice-設計原則--usage-guidance"
@@ -1242,8 +1242,8 @@
         "設計規格": [
           "design-system-components-pagination-設計規格--overview",
           "design-system-components-pagination-設計規格--inspector",
-          "design-system-components-pagination-設計規格--narrow-ladder",
-          "design-system-components-pagination-設計規格--accessibility"
+          "design-system-components-pagination-設計規格--accessibility",
+          "design-system-components-pagination-設計規格--narrow-ladder"
         ],
         "設計原則": [
           "design-system-components-pagination-設計原則--usage-guidance"
@@ -1300,9 +1300,9 @@
           "design-system-components-popover-設計規格--color-matrix",
           "design-system-components-popover-設計規格--size-matrix",
           "design-system-components-popover-設計規格--state-behavior",
-          "design-system-components-popover-設計規格--editable-title-header",
           "design-system-components-popover-設計規格--accessibility",
-          "design-system-components-popover-設計規格--editable-title-header-probe"
+          "design-system-components-popover-設計規格--editable-title-header-probe",
+          "design-system-components-popover-設計規格--editable-title-header"
         ],
         "設計原則": [
           "design-system-components-popover-設計原則--usage-guidance",
@@ -1409,8 +1409,8 @@
         "設計規格": [
           "design-system-components-scrollarea-設計規格--overview",
           "design-system-components-scrollarea-設計規格--color-matrix",
-          "design-system-components-scrollarea-設計規格--orientation-behavior",
-          "design-system-components-scrollarea-設計規格--accessibility"
+          "design-system-components-scrollarea-設計規格--accessibility",
+          "design-system-components-scrollarea-設計規格--orientation-behavior"
         ],
         "設計原則": [
           "design-system-components-scrollarea-設計原則--usage-guidance"
@@ -1586,8 +1586,8 @@
         "設計規格": [
           "design-system-components-sidebar-設計規格--overview",
           "design-system-components-sidebar-設計規格--inspector",
-          "design-system-components-sidebar-設計規格--size-matrix",
           "design-system-components-sidebar-設計規格--color-matrix",
+          "design-system-components-sidebar-設計規格--size-matrix",
           "design-system-components-sidebar-設計規格--state-behavior",
           "design-system-components-sidebar-設計規格--accessibility"
         ],
@@ -1743,8 +1743,8 @@
         "設計規格": [
           "design-system-components-tabs-設計規格--overview",
           "design-system-components-tabs-設計規格--inspector",
-          "design-system-components-tabs-設計規格--size-matrix",
           "design-system-components-tabs-設計規格--color-matrix",
+          "design-system-components-tabs-設計規格--size-matrix",
           "design-system-components-tabs-設計規格--state-behavior",
           "design-system-components-tabs-設計規格--accessibility"
         ],
@@ -1792,8 +1792,8 @@
           "design-system-components-textarea-設計規格--inspector",
           "design-system-components-textarea-設計規格--size-matrix",
           "design-system-components-textarea-設計規格--mode-matrix",
-          "design-system-components-textarea-設計規格--rows-resize-matrix",
-          "design-system-components-textarea-設計規格--accessibility"
+          "design-system-components-textarea-設計規格--accessibility",
+          "design-system-components-textarea-設計規格--rows-resize-matrix"
         ],
         "設計原則": [
           "design-system-components-textarea-設計原則--usage-guidance"
@@ -1816,11 +1816,11 @@
         ],
         "設計規格": [
           "design-system-components-timepicker-設計規格--overview",
+          "design-system-components-timepicker-設計規格--inspector",
           "design-system-components-timepicker-設計規格--color-matrix",
           "design-system-components-timepicker-設計規格--mode-matrix",
-          "design-system-components-timepicker-設計規格--precision-matrix",
-          "design-system-components-timepicker-設計規格--inspector",
-          "design-system-components-timepicker-設計規格--accessibility"
+          "design-system-components-timepicker-設計規格--accessibility",
+          "design-system-components-timepicker-設計規格--precision-matrix"
         ],
         "設計原則": [
           "design-system-components-timepicker-設計原則--usage-guidance",
@@ -1892,8 +1892,8 @@
         "設計規格": [
           "design-system-components-treeview-設計規格--overview",
           "design-system-components-treeview-設計規格--inspector",
-          "design-system-components-treeview-設計規格--size-matrix",
           "design-system-components-treeview-設計規格--color-matrix",
+          "design-system-components-treeview-設計規格--size-matrix",
           "design-system-components-treeview-設計規格--state-behavior",
           "design-system-components-treeview-設計規格--accessibility"
         ],

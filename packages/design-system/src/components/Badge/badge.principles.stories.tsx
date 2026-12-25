@@ -76,7 +76,7 @@ export const DefaultLowRule: Story = {
   render: () => (
     <TutorialPage>
       <TutorialRule
-        title="選 level 時問：使用者錯過會怎樣？"
+        title="選強調程度前先問：使用者錯過會怎樣？"
         note="先用 low，依錯過資訊的後果提高強調程度。數字大不一定比較急。"
       >
         <div className="flex items-center gap-[var(--layout-space-tight)]">
@@ -132,7 +132,7 @@ export const DefaultLowRule: Story = {
       </TutorialRule>
 
       <TutorialRule
-        title="自我檢查：一個畫面最多 1-2 個 critical badge"
+        title="自我檢查：一個畫面最多一到兩個 critical 徽章"
       >
         <DocText>若同時有多項被標成最急，先找出哪些可以等到稍後處理。</DocText>
       </TutorialRule>

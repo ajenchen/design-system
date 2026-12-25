@@ -15,7 +15,7 @@ const meta: Meta<typeof Textarea> = {
   tags: ['autodocs'],
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '用 Textarea 填寫多行純文字。按 Enter 換行，拖曳右下角調整高度。' } },
+    docs: { description: { component: '用 Textarea 填寫多行純文字。按 Enter 換行，拖曳右下角調整高度。只填一行字時用 Input，需要粗體、清單或圖片時用富文字編輯器。' } },
   },
 }
 export default meta

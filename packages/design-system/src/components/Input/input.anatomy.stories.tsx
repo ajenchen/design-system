@@ -125,8 +125,8 @@ const InspectorInner = () => {
   const [mode, setMode] = useState<ModeKey>('edit')
   const [size, setSize] = useState<SizeKey>('md')
   const [error, setError] = useState(false)
-  const [hasStartIcon, setHasStartIcon] = useState(true)
-  const [hasEndAction, setHasEndAction] = useState(true)
+  const [hasStartIcon, setHasStartIcon] = useState(false) // 一開始 = 元件預設:沒有圖示和清除鈕
+  const [hasEndAction, setHasEndAction] = useState(false)
   const [loading, setLoading] = useState(false)
   // 檢閱器的「清除」真的會清空(F-S2):值由這裡持有,各 mode 共用同一份
   const [inspectValue, setInspectValue] = useState('無線降噪耳機')

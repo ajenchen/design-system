@@ -49,7 +49,7 @@ const meta: Meta = {
   tags: ['autodocs'],
   parameters: {
     layout: 'fullscreen',
-    docs: { description: { component: '在側欄切換工作區的主要頁面。收合時可保留導覽圖示，或讓整個側欄移出畫面。' } },
+    docs: { description: { component: '在側欄切換工作區的主要頁面。收合時可保留導覽圖示，或讓整個側欄移出畫面。在同一頁切換平行內容，用 Tabs。' } },
   },
 }
 export default meta

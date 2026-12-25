@@ -53,6 +53,22 @@ export const Overview: Story = {
   ),
 }
 
+// ── Accessibility ─────────────────────────────────────────────────────────
+// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
+export const Accessibility = {
+  name: '無障礙與鍵盤',
+  render: () => (
+    <ExampleSection title="焦點留在觸發點" paragraph>
+      <TutorialList>
+        <li>按 Tab 聚焦時開卡，按 Esc 關卡。觸發點須可聚焦，焦點框為 2px 實線（<code>--ring</code>）。</li>
+        <li>Avatar 提供 <code>tabIndex=0</code>、<code>role="img"</code> 和 <code>aria-label</code>。沒有按鍵動作時，不宣告按鈕或 <code>aria-haspopup</code>。</li>
+        <li>Radix 不設定彈出角色或 ARIA 關聯。卡內連結與按鈕設為 <code>tabIndex=-1</code>，仍可能被讀屏讀到，但無法按 Tab 進入。必要操作須在卡外也能完成。</li>
+        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
+      </TutorialList>
+    </ExampleSection>
+  ),
+}
+
 export const VisualVariants: Story = {
   name: '使用方的兩種常見視覺',
   render: () => (
@@ -108,21 +124,5 @@ export const VisualVariants: Story = {
         </div>
       </ExampleSection>
     </ExampleStack>
-  ),
-}
-
-// ── Accessibility ─────────────────────────────────────────────────────────
-// 2026-05-17 ship per audit Dim 13(story-rules.md 6-canonical 含 Accessibility)
-export const Accessibility = {
-  name: '無障礙與鍵盤',
-  render: () => (
-    <ExampleSection title="焦點留在觸發點" paragraph>
-      <TutorialList>
-        <li>按 Tab 聚焦時開卡，按 Esc 關卡。觸發點須可聚焦，焦點框為 2px 實線（<code>--ring</code>）。</li>
-        <li>Avatar 提供 <code>tabIndex=0</code>、<code>role="img"</code> 和 <code>aria-label</code>。沒有按鍵動作時，不宣告按鈕或 <code>aria-haspopup</code>。</li>
-        <li>Radix 不設定彈出角色或 ARIA 關聯。卡內連結與按鈕設為 <code>tabIndex=-1</code>，仍可能被讀屏讀到，但無法按 Tab 進入。必要操作須在卡外也能完成。</li>
-        <li>文字對比至少 4.5:1，介面元素至少 3:1（WCAG AA）。</li>
-      </TutorialList>
-    </ExampleSection>
   ),
 }

@@ -1,5 +1,5 @@
 import type { Meta } from '@storybook/react-vite'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { Copy, Pencil, Trash2, Monitor, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuCheckboxItem,
@@ -7,7 +7,7 @@ import {
 import { MenuGroup, MenuItem, type MenuItemProps } from '@/design-system/components/Menu/menu-item'
 import { Button } from '@/design-system/components/Button/button'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
-import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { BpZone, DocTable, DocText, LivePx, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -33,7 +33,7 @@ const STATES: StateKey[] = ['default', 'hover', 'active/selected', 'disabled']
 /** 已勾選的那一格多標一行勾選框的顏色 */
 const CHECKED_ROWS = [['bg', 'bg'], ['text', 'text'], ['border', 'bdr'], ['checkbox', 'checkbox']] as const
 
-const ITEM_TOKEN_MAP: Record<'item' | 'checkbox', Record<StateKey, ColorSpec>> = {
+const ITEM_TOKEN_MAP: Record<'item' | 'checkbox' | 'subTrigger', Record<StateKey, ColorSpec>> = {
   item: {
     default:          { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
     hover:            { bg: '--neutral-hover', text: '--foreground', border: 'transparent' },
@@ -46,6 +46,13 @@ const ITEM_TOKEN_MAP: Record<'item' | 'checkbox', Record<StateKey, ColorSpec>> =
     'active/selected': { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
     disabled:         { bg: '--surface-raised', text: '--fg-disabled', border: 'transparent' },
   },
+  // 子選單開著時沿用滑過的底色;停用的是子選單裡的項目,這一列不停用(檢閱器選不到)
+  subTrigger: {
+    default:          { bg: '--surface-raised', text: '--foreground', border: 'transparent' },
+    hover:            { bg: '--neutral-hover', text: '--foreground', border: 'transparent' },
+    'active/selected': { bg: '--neutral-hover', text: '--foreground', border: 'transparent' },
+    disabled:         { bg: '--surface-raised', text: '--fg-disabled', border: 'transparent' },
+  },
 }
 
 const DANGER_ITEM_MAP: Record<StateKey, ColorSpec> = {
@@ -56,7 +63,7 @@ const DANGER_ITEM_MAP: Record<StateKey, ColorSpec> = {
 }
 
 interface SizeSpec {
-  heightToken: string; height: string
+  heightToken: string
   fontToken: string; font: string
   icon: number
   checkboxSize: string
@@ -64,9 +71,9 @@ interface SizeSpec {
 }
 
 const SIZE_SPECS: Record<SizeKey, SizeSpec> = {
-  sm: { heightToken: '--field-height-sm', height: '28 / 32 px', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
-  md: { heightToken: '--field-height-md', height: '32 / 36 px', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
-  lg: { heightToken: '--field-height-lg', height: '36 / 40 px', fontToken: 'text-body-lg', font: '16px', icon: 20, checkboxSize: '20px', switchSize: '24 × 48px' },
+  sm: { heightToken: '--field-height-sm', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
+  md: { heightToken: '--field-height-md', fontToken: 'text-body', font: '14px', icon: 16, checkboxSize: '16px', switchSize: '20 × 40px' },
+  lg: { heightToken: '--field-height-lg', fontToken: 'text-body-lg', font: '16px', icon: 20, checkboxSize: '20px', switchSize: '24 × 48px' },
 }
 
 const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
@@ -234,7 +241,10 @@ const InspectorInner = () => {
   const [size, setSize] = useState<SizeKey>('md')
   const [itemMode, setItemMode] = useState<ItemMode>('item')
   const [danger, setDanger] = useState(false)
-  const [state, setState] = useState<StateKey>('default')
+  const [pickedState, setState] = useState<StateKey>('default')
+  // 有子選單的項目不停用(dropdown-menu.spec.md):選了停用再切過去,就回到 default
+  const canDisable = itemMode !== 'subTrigger'
+  const state = !canDisable && pickedState === 'disabled' ? 'default' : pickedState
 
   const canDanger = itemMode === 'item'
   useEffect(() => { if (!canDanger) setDanger(false) }, [canDanger])
@@ -243,10 +253,10 @@ const InspectorInner = () => {
   const s = SIZE_SPECS[size]
 
   // Checkbox active/selected: bg stays --surface-raised (no bg change), checkbox shows checked
-  // Item active/selected: bg-neutral-selected
+  // Item active/selected: bg-neutral-selected;subTrigger 子選單開著: bg-neutral-hover
   const colors = hasDanger
     ? DANGER_ITEM_MAP[state]
-    : ITEM_TOKEN_MAP[itemMode === 'subTrigger' ? 'item' : itemMode][state]
+    : ITEM_TOKEN_MAP[itemMode][state]
 
   const isSelected = state === 'active/selected'
   // Whether the checkbox is visually checked in the preview
@@ -287,8 +297,9 @@ const InspectorInner = () => {
           <div className="flex items-center gap-2">
             <SpecLabel className="w-16 shrink-0">State</SpecLabel>
             <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
-              {STATES.map((st) => <SegmentedControlItem key={st} value={st}>{st}</SegmentedControlItem>)}
+              {STATES.map((st) => <SegmentedControlItem key={st} value={st} disabled={st === 'disabled' && !canDisable}>{st}</SegmentedControlItem>)}
             </SegmentedControl>
+            {!canDisable && <SpecLabel>有子選單的項目不停用</SpecLabel>}
           </div>
         </div>
       </WideFigure>
@@ -371,7 +382,7 @@ const InspectorInner = () => {
                   <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
                   <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
                 </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                <div className="ml-1.5"><TkVal token={s.heightToken} value={<LivePx length={s.heightToken} />} /></div>
               </div>
             </div>
             <ExampleCaption>
@@ -392,14 +403,14 @@ const InspectorInner = () => {
             <PropRow label="Fill"><TokenValue value={colors.bg} /></PropRow>
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
-            {hasDanger && <PropRow label="Danger"><SpecLabel>prefix icon + label both --error</SpecLabel></PropRow>}
+            {hasDanger && state !== 'disabled' && <PropRow label="Danger"><SpecLabel>圖示與文字都用 --error</SpecLabel></PropRow>}
             {isCheckboxChecked && <PropRow label="Checkbox"><SpecLabel>checked — bg-primary border-primary</SpecLabel></PropRow>}
           </div>
 
           {/* LAYOUT */}
           <div className="px-4 py-1">
             <PropGroupTitle>Layout</PropGroupTitle>
-            <PropRow label="Item 高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={`${s.height} (single-line)`} /></PropRow>
+            <PropRow label="Item 高度" dot={Z.dim.text}><TkVal token={s.heightToken} value={<><LivePx length={s.heightToken} />（一行）</>} /></PropRow>
             <PropRow label="Padding-y"><TkVal token={`calc((${s.heightToken} − 一行文字高度) / 2)`} /></PropRow>
             <PropRow label="Padding-x" dot={Z.pad.text}><TkVal token="px-3" value="12px" /></PropRow>
             <PropRow label="Gap" dot={Z.gap.text}><TkVal token="gap-2" value="8px" /></PropRow>
@@ -427,7 +438,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換尺寸與項目類型，查看對應的 token。Item 高度依密度 md、lg 排列。浮層的底色、圓角與間距固定，見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</>}>
+    <ExampleSection title="元件檢閱器" description={<>切換尺寸與項目類型，查看對應的 token。列高是目前密度的數值。浮層的底色、圓角與間距固定，見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
@@ -543,7 +554,7 @@ export const SizeMatrix = {
   name: '尺寸對照表',
   render: () => (
     <ExampleStack>
-      <ExampleSection title="列、勾選框與開關" description={<><code>size</code> 寫在 Content，每一列一起套用。列高隨密度調整，依 md、lg 排列。勾選框在列首，開關在列尾。單選沒有勾選框，用底色標示選中的那一項。</>}>
+      <ExampleSection title="列、勾選框與開關" description={<><code>size</code> 寫在 Content，每一列一起套用。列高隨密度調整，下表是目前密度的數值。勾選框在列首，開關在列尾。單選沒有勾選框，用底色標示選中的那一項。</>}>
         <DocTable>
             <thead><tr>
               <Th>屬性</Th>
@@ -551,14 +562,14 @@ export const SizeMatrix = {
             </tr></thead>
             <tbody>
               {([
-                ['列高（一行）', (s) => s.heightToken, (s) => s.height],
+                ['列高（一行）', (s) => s.heightToken, (s) => <LivePx length={s.heightToken} />],
                 ['上下內距', () => '(列高 − 一行文字高度) / 2'],
                 ['名稱字級', (s) => s.fontToken, (s) => s.font],
                 ['行高', () => 'leading-compact', () => '1.3'],
                 ['圖示', (s) => `${s.icon}px`],
                 ['勾選框（邊長）', (s) => s.checkboxSize],
                 ['開關（高 × 寬）', (s) => s.switchSize],
-              ] as [string, (s: SizeSpec) => string, ((s: SizeSpec) => string)?][]).map(([label, main, sub]) => (
+              ] as [string, (s: SizeSpec) => string, ((s: SizeSpec) => ReactNode)?][]).map(([label, main, sub]) => (
                 <tr key={label}>
                   <Td>{label}</Td>
                   {SIZES.map((sz) => (

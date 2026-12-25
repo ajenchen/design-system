@@ -88,8 +88,32 @@ export const PropGroupTitle = ({ children }: { children: React.ReactNode }) => (
   <div className="py-2 border-b border-divider"><SpecLabel strong>{children}</SpecLabel></div>
 )
 
+/**
+ * 長度 token(或 `calc(…)`)在目前密度下的 px。切換密度就跟著變,不把兩種密度的數字並列寫死(anatomy-standard.md「設計規格品質規則」)。
+ * 量的是一個看不見的方塊的寬,值永遠跟 CSS 算出來的一樣。
+ */
+export const LivePx = ({ length }: { length: string }) => {
+  const probe = React.useRef<HTMLSpanElement>(null)
+  const [px, setPx] = React.useState<number>()
+  React.useLayoutEffect(() => {
+    const el = probe.current
+    if (!el) return
+    const measure = () => setPx(Math.round(el.getBoundingClientRect().width))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [length])
+  return (
+    <span className="relative whitespace-nowrap">
+      <span ref={probe} aria-hidden className="absolute invisible h-0" style={{ width: length.startsWith('--') ? `var(${length})` : length }} />
+      {px === undefined ? '' : `${px} px`}
+    </span>
+  )
+}
+
 /** token 名(主)+ 解析值(次):檢閱器的值欄。 */
-export const TkVal = ({ token, value }: { token: string; value?: string }) => (
+export const TkVal = ({ token, value }: { token: string; value?: React.ReactNode }) => (
   <div className="flex flex-col gap-0.5">
     <SpecLabel mono>{token}</SpecLabel>
     {value && <SpecLabel mono>{value}</SpecLabel>}

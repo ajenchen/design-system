@@ -241,7 +241,7 @@ const Z = {
 }
 
 const InspectorInner = () => {
-  const [variant, setVariant] = useState<VariantKey>('primary')
+  const [variant, setVariant] = useState<VariantKey>('tertiary') // 一開始 = 元件預設
   const [danger, setDanger] = useState(false)
   const [state, setState] = useState<StateKey>('default')
   const [size, setSize] = useState<SizeKey>('md')

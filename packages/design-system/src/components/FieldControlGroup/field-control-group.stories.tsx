@@ -15,7 +15,7 @@ const meta: Meta<typeof FieldControlGroup> = {
   parameters: {
     docs: {
       description: {
-        component: '兩個欄位合起來才是一個答案時，把它們接成一排。例如國碼加電話號碼，或幣別加金額。',
+        component: '兩個欄位合起來才是一個答案時，把它們接成一排。例如國碼加電話號碼，或幣別加金額。各自獨立的欄位分成多個 Field，再用 FieldGroup 排列。',
       },
     },
     layout: 'padded',

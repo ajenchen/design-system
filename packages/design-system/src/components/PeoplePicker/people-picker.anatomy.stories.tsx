@@ -38,7 +38,7 @@ export const Overview: Story = {
         多位：堆疊頭像，放不下收成 +N；multiDisplay="pill" 改成每人一個標籤
         右側：清空按鈕（開啟 clearable 且已有人）、箭頭
   選單  搜尋框（多選時預設放這裡）
-        人員清單；載入中或沒有符合的人時，改成一列提示
+        人員清單；沒有人可列時改成一列提示（載入中，或沒有符合的人）
         全選（多選時）`}</DocPre>
       </ExampleSection>
 
@@ -140,7 +140,7 @@ export const Inspector: Story = {
       <ExampleSection
         title="元件檢閱器"
         description={<>
-          選取人員後，Controls 的 <code>value</code> 會同步更新。切換 <code>mode</code> 和 <code>size</code> 比較外觀，或分別開啟 <code>loading</code> 與 <code>optionsLoading</code> 觀察載入提示出現的位置。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和「<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>」。選單列見 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。
+          選取人員後，Controls 的 <code>value</code> 會同步更新。切換 <code>mode</code> 和 <code>size</code> 比較外觀。開啟 <code>loading</code>，轉圈出現在欄位裡。開啟 <code>optionsLoading</code> 後，已經載入的人照常列出，搜尋名單裡沒有的名字才會看到載入提示。高度、外框色與四種模式是輸入欄位共用的，對照見 Field 的<StoryLink kind="Design System/Components/Field/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>、<StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">色彩對照表</StoryLink>和「<StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">四種模式怎麼選</StoryLink>」。選單列見 DropdownMenu 的<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>和<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="色彩對照表">色彩對照表</StoryLink>。
         </>}
       >
         <div className="max-w-md">

@@ -13,7 +13,7 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: '搜尋姓名，從頭像和成員資料確認人選。可指派一位負責人，也可邀請多位成員。',
+        component: '搜尋姓名，從頭像和成員資料確認人選。可指派一位負責人，也可邀請多位成員。只需顯示一個人時，用 PersonDisplay。',
       },
     },
   },

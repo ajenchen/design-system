@@ -1256,7 +1256,9 @@ export const IconColorsAndPresets = {
                     <Td mono>{Icon.displayName}</Td>
                     <Td>
                       <span className="inline-flex items-center gap-2">
-                        <Icon size={16} className={colorOnSubtle} aria-hidden />
+                        <span className="inline-flex size-6 items-center justify-center rounded-md" style={{ backgroundColor: `var(--${status}-subtle)` }}>
+                          <Icon size={16} className={colorOnSubtle} aria-hidden />
+                        </span>
                         <TokenCell token={`--${status}-text`} display={colorOnSubtle} />
                       </span>
                     </Td>
@@ -1438,7 +1440,7 @@ function FolderRowActions({ name }: { name: string }) {
     <>
       <ItemInlineActionButton icon={Download} aria-label={`下載「${name}」`} onClick={done(`已下載「${name}」`)} />
       <ItemInlineActionButton icon={Share2} aria-label={`分享「${name}」`} onClick={done(`已複製「${name}」的分享連結`, 'neutral')} />
-      <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} aria-label={`「${name}」的更多操作`} overlayTrigger /></DemoMenu>
+      <DemoMenu items={['重新命名', '移動到資料夾']}><ItemInlineActionButton icon={MoreVertical} aria-label={`「${name}」的更多操作`} /></DemoMenu>
     </>
   )
 }

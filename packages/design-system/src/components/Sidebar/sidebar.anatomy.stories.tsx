@@ -143,7 +143,7 @@ const SidebarPreview = ({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 1. 元件總覽
+// 元件總覽
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const Overview: Story = {
@@ -264,7 +264,7 @@ export const Overview: Story = {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 2. 元件檢閱器
+// 元件檢閱器
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface InspectorArgs {
@@ -312,126 +312,7 @@ export const Inspector: Story = {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 3. Size 對照
-// ═══════════════════════════════════════════════════════════════════════════
-
-/** 一份選單混用圖示與服務標誌:沒開 / 開了 `uniformPrefix` 並排比名稱的起點(同展示 test-only「導覽圖示和服務標誌並列」那一份選單) */
-const MixedPrefixPreview = ({ uniformPrefix = false }: { uniformPrefix?: boolean }) => (
-  <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 240 }}>
-    <SidebarProvider uniformPrefix={uniformPrefix} defaultActiveId={MAIN_NAV[0].id} style={{ minHeight: 'auto' }}>
-      <div className="flex flex-col w-full">
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {MAIN_NAV.slice(0, 3).map((item) => (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton id={item.id} startIcon={item.icon}>{item.label}</SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-                {([['GitHub', 'neutral'], ['Slack', 'purple'], ['Figma', 'red']] as const).map(([name, color]) => (
-                  <SidebarMenuItem key={name}>
-                    <SidebarMenuButton id={name} asChild>
-                      <button type="button">
-                        <ItemAvatar shape="square" alt={name} color={color} />
-                        <ItemLabel>{name}</ItemLabel>
-                      </button>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-      </div>
-    </SidebarProvider>
-  </div>
-)
-
-export const SizeMatrix: Story = {
-  name: '尺寸對照表',
-  render: () => (
-    <ExampleStack>
-      <ExampleSection
-        title="三種列尺寸"
-        description={<>在 <code>SidebarProvider</code> 設一次 <code>size</code>，導覽列和群組標題一起變。專案樹要另外傳同一個 <code>size</code>。標題右邊的加號與收合箭頭跟標題同一行。</>}
-      >
-        <div className="flex gap-6 items-start flex-wrap">
-          {(['sm', 'md', 'lg'] as const).map((s) => (
-            <ExampleGroup key={s}>
-              <SpecLabel>size = &quot;{s}&quot;</SpecLabel>
-              <SidebarPreview size={s} withGroups />
-            </ExampleGroup>
-          ))}
-        </div>
-      </ExampleSection>
-
-      <ExampleSection
-        title="圖示和標誌混排"
-        description={<>同一份選單混用 16px 圖示和 24px 標誌時，名稱不會從同一個位置開始。在 <code>SidebarProvider</code> 加 <code>uniformPrefix</code>，圖示就跟標誌佔一樣寬。只有圖示的選單不用加。</>}
-      >
-        <div className="flex gap-6 items-start flex-wrap">
-          <ExampleGroup>
-            <SpecLabel>預設</SpecLabel>
-            <MixedPrefixPreview />
-          </ExampleGroup>
-          <ExampleGroup>
-            <SpecLabel>uniformPrefix</SpecLabel>
-            <MixedPrefixPreview uniformPrefix />
-          </ExampleGroup>
-        </div>
-      </ExampleSection>
-
-      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，最窄、一開始與最寬由 <code>widthRange</code> 設定，最寬一定要給。</>}>
-        <DocTable aria-label="側欄寬與高的設計變數表">
-          <thead>
-            <tr>
-              <Th>項目</Th>
-              <Th>設計變數</Th>
-              <Th>標準密度</Th>
-              <Th>寬鬆密度</Th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <Td>展開寬（產品沒設時的初始寬）</Td>
-              <Td mono>--sidebar-width</Td>
-              <Td mono>240px</Td>
-              <Td mono>240px</Td>
-            </tr>
-            <tr>
-              <Td>收合寬（sm、md）</Td>
-              <Td mono>--sidebar-width-icon</Td>
-              <Td mono>48px</Td>
-              <Td mono>64px</Td>
-            </tr>
-            <tr>
-              <Td>收合寬（lg，圖示大 4px）</Td>
-              <Td mono>--sidebar-width-icon</Td>
-              <Td mono>52px</Td>
-              <Td mono>68px</Td>
-            </tr>
-            <tr>
-              <Td>頁首高（跟主內容的頁首同高，不隨 size 變）</Td>
-              <Td mono>--chrome-header-height</Td>
-              <Td mono>48px</Td>
-              <Td mono>56px</Td>
-            </tr>
-            <tr>
-              <Td>列的左右內距</Td>
-              <Td mono>--layout-space-loose</Td>
-              <Td mono>16px</Td>
-              <Td mono>24px</Td>
-            </tr>
-          </tbody>
-        </DocTable>
-      </ExampleSection>
-    </ExampleStack>
-  ),
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// 4. 色彩 / 狀態對照
+// 色彩 / 狀態對照
 // ═══════════════════════════════════════════════════════════════════════════
 
 export const ColorMatrix: Story = {
@@ -564,7 +445,126 @@ export const ColorMatrix: Story = {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 5. 狀態行為 — 三種收合 / 收合記憶 / 放不下時(AppShell 的 Menu)
+// Size 對照
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 一份選單混用圖示與服務標誌:沒開 / 開了 `uniformPrefix` 並排比名稱的起點(同展示 test-only「導覽圖示和服務標誌並列」那一份選單) */
+const MixedPrefixPreview = ({ uniformPrefix = false }: { uniformPrefix?: boolean }) => (
+  <div className="border border-divider rounded-md overflow-hidden bg-surface" style={{ width: 240 }}>
+    <SidebarProvider uniformPrefix={uniformPrefix} defaultActiveId={MAIN_NAV[0].id} style={{ minHeight: 'auto' }}>
+      <div className="flex flex-col w-full">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MAIN_NAV.slice(0, 3).map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton id={item.id} startIcon={item.icon}>{item.label}</SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+                {([['GitHub', 'neutral'], ['Slack', 'purple'], ['Figma', 'red']] as const).map(([name, color]) => (
+                  <SidebarMenuItem key={name}>
+                    <SidebarMenuButton id={name} asChild>
+                      <button type="button">
+                        <ItemAvatar shape="square" alt={name} color={color} />
+                        <ItemLabel>{name}</ItemLabel>
+                      </button>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </div>
+    </SidebarProvider>
+  </div>
+)
+
+export const SizeMatrix: Story = {
+  name: '尺寸對照表',
+  render: () => (
+    <ExampleStack>
+      <ExampleSection
+        title="三種列尺寸"
+        description={<>在 <code>SidebarProvider</code> 設一次 <code>size</code>，導覽列和群組標題一起變。專案樹要另外傳同一個 <code>size</code>。標題右邊的加號與收合箭頭跟標題同一行。</>}
+      >
+        <div className="flex gap-6 items-start flex-wrap">
+          {(['sm', 'md', 'lg'] as const).map((s) => (
+            <ExampleGroup key={s}>
+              <SpecLabel>size = &quot;{s}&quot;</SpecLabel>
+              <SidebarPreview size={s} withGroups />
+            </ExampleGroup>
+          ))}
+        </div>
+      </ExampleSection>
+
+      <ExampleSection
+        title="圖示和標誌混排"
+        description={<>同一份選單混用 16px 圖示和 24px 標誌時，名稱不會從同一個位置開始。在 <code>SidebarProvider</code> 加 <code>uniformPrefix</code>，圖示就跟標誌佔一樣寬。只有圖示的選單不用加。</>}
+      >
+        <div className="flex gap-6 items-start flex-wrap">
+          <ExampleGroup>
+            <SpecLabel>預設</SpecLabel>
+            <MixedPrefixPreview />
+          </ExampleGroup>
+          <ExampleGroup>
+            <SpecLabel>uniformPrefix</SpecLabel>
+            <MixedPrefixPreview uniformPrefix />
+          </ExampleGroup>
+        </div>
+      </ExampleSection>
+
+      <ExampleSection title="側欄自己的寬與高" description={<>收合寬是左右各一個 <code>--layout-space-loose</code>，中間放一個圖示，所以展開和收合時圖示停在原位。在 AppShell 裡，最窄、一開始與最寬由 <code>widthRange</code> 設定，最寬一定要給。</>}>
+        <DocTable aria-label="側欄寬與高的設計變數表">
+          <thead>
+            <tr>
+              <Th>項目</Th>
+              <Th>設計變數</Th>
+              <Th>標準密度</Th>
+              <Th>寬鬆密度</Th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <Td>展開寬（產品沒設時的初始寬）</Td>
+              <Td mono>--sidebar-width</Td>
+              <Td mono>240px</Td>
+              <Td mono>240px</Td>
+            </tr>
+            <tr>
+              <Td>收合寬（sm、md）</Td>
+              <Td mono>--sidebar-width-icon</Td>
+              <Td mono>48px</Td>
+              <Td mono>64px</Td>
+            </tr>
+            <tr>
+              <Td>收合寬（lg，圖示大 4px）</Td>
+              <Td mono>--sidebar-width-icon</Td>
+              <Td mono>52px</Td>
+              <Td mono>68px</Td>
+            </tr>
+            <tr>
+              <Td>頁首高（跟主內容的頁首同高，不隨 size 變）</Td>
+              <Td mono>--chrome-header-height</Td>
+              <Td mono>48px</Td>
+              <Td mono>56px</Td>
+            </tr>
+            <tr>
+              <Td>列的左右內距</Td>
+              <Td mono>--layout-space-loose</Td>
+              <Td mono>16px</Td>
+              <Td mono>24px</Td>
+            </tr>
+          </tbody>
+        </DocTable>
+      </ExampleSection>
+    </ExampleStack>
+  ),
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 狀態行為 — 三種收合 / 收合記憶 / 放不下時(AppShell 的 Menu)
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** 狀態行為的一格:真的 SidebarProvider + Sidebar(作法同本檔 SidebarPreview),`open` 是一開始的狀態,標頭的 SidebarTrigger 可以切換。

@@ -16,7 +16,7 @@ const meta: Meta<typeof LinkInput> = {
   parameters: {
     docs: {
       description: {
-        component: 'LinkInput 可填寫、檢查和開啟一個網址。',
+        component: 'LinkInput 可填寫、檢查和開啟一個網址。需要檢查網址格式時使用。信箱、站內路徑和一般文字用 Input。',
       },
     },
   },
