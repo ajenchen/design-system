@@ -17,7 +17,7 @@ import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
-import { MenuBody } from './dropdown-menu-rows'
+import { MenuBody } from './dropdown-menu-rows'; import { withOwnShadow } from '@/design-system/lib/overlay-own-shadow'
 import { OverlayFrameInner, OVERLAY_FRAME_CLASS } from '@/design-system/patterns/overlay-surface/overlay-surface'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
@@ -297,9 +297,8 @@ const DropdownMenuContent = React.forwardRef<
       // Focus return on close:還給誰照 Radix 內建 default(close 時 focus 還 trigger;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」,
       // https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/menubar/menu-and-menubar-pattern.html#L153),
       // 時機改成關閉的那一刻(BL-415);Tab 離開 / 開啟者被移除兩條例外與時機的理由都住 dropdown-menu-keyboard.ts useMenuContentKeyboard。
-      className={cn(floatingLayerClass, 'flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className)}
+      className={withOwnShadow(cn(floatingLayerClass, 'elevation-200-apart flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className), className, style)}
       style={{
-        boxShadow: 'var(--elevation-200)',
         minWidth: minWidth != null
           ? `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
           : `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width))`,
@@ -369,8 +368,8 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       // 高度上限與捲動同主選單(2026-11-24;elevation.spec.md「浮層高度上限」):修前子選單沒有任何上限、也沒有 ScrollArea,
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
-      className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
-      style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
+      className={withOwnShadow(cn(floatingLayerClass, 'elevation-200-apart flex flex-col min-h-0', className), className, style)}
+      style={{ minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
       {...props}
       asChild={false}
       onPointerMove={touchAsHover(props.onPointerMove)}

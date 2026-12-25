@@ -215,7 +215,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | 圓角 | `rounded-lg` | 8px(**Tooltip 例外 = `rounded-md` 4px**,圓角的唯一住處 `../radius/radius.spec.md`「四檔」;閘 `scripts/gates/browser/radius-usage-invariant.mjs` 照那張表量)|
 | 邊框 | `border border-border` | 1px |
 
-**蓋在捲動內容旁邊的浮層,陰影自己一層**(2026-12-23)【AI 推導 2026-12-23,依同機實測】:提示泡泡、名片、彈出面板(含選單欄位的清單、日期面板)、AI 決策卡用 `elevation-200-apart`,不用 `shadow-[var(--elevation-200)]`;樣子一樣。外殼已經有這個類名時,不要再用 `style` 傳陰影,會疊成兩份。
+**蓋在捲動內容旁邊的浮層,陰影自己一層**(2026-12-23)【AI 推導 2026-12-23,依同機實測】:提示泡泡、名片、彈出面板(含選單欄位的清單、日期面板)、動作選單與子選單、AI 決策卡用 `elevation-200-apart`,不用 `shadow-[var(--elevation-200)]`;樣子一樣。外殼已經有這個類名時,不要再用 `style` 傳陰影,會疊成兩份。
 陰影往外暈 32–48px,滑鼠停在旁邊的內容上常常就落在陰影底下;陰影跟接指標的本體同一層時,瀏覽器判不出要捲誰,每次開始捲都要等主執行緒。
 上一層要是定位框才會拆開:Radix 浮層本來就有;自己寫的在外面包一層標 `data-shadow-apart` 的定位框,並帶 `[contain:layout]`(陰影以它為準,產品在本體加 `relative` 也不會被裁掉)。直接套在一般元素上,陰影照舊畫在本體上。
 產品自己改過的照產品寫的:`shadow-none` 等陰影 class 直接取代它;陰影 class 帶條件或帶 `!`、`style` 寫了 `boxShadow`,或加了模糊、變形、`contain` 這類樣式,陰影改由本體自己畫(`../../lib/overlay-own-shadow.ts`),那一個浮層旁邊的捲動要等主執行緒。AI 決策卡收到 `className` 或 `style` 時同一條:外框不佔位,位置、層級、高度都以卡片寫的為準。
