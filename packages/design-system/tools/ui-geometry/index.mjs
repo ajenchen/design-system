@@ -226,11 +226,11 @@ export const UI_GEOMETRY_PROBE = (contract) => {
   const cardRefs = shadowsOf('[data-elevation="100"]')
   host.remove()
   // 浮層陰影畫在本體上,或畫在跟本體同一個框的 ::before 上(styles/base.css `elevation-200-apart`:陰影自己一層),都算。
-  // 同一個框 = 絕對定位、四邊都是 0;別種 ::before(箭頭、指示條)帶陰影不算,平常看不見、滑過才淡入的(opacity 0)也不算。
+  // 同一個框 = 絕對或固定定位(以定位外框為準)、四邊都是 0;別種 ::before(箭頭、指示條)帶陰影不算,平常看不見、滑過才淡入的(opacity 0)也不算。
   const hasOverlayShadow = (el, cs) => {
     if (refs.some((r) => cs.boxShadow.includes(r))) return true
     const b = getComputedStyle(el, '::before')
-    return b.content !== 'none' && b.opacity !== '0' && refs.some((r) => b.boxShadow.includes(r)) && b.position === 'absolute' && [b.top, b.right, b.bottom, b.left].every((side) => side === '0px')
+    return b.content !== 'none' && b.opacity !== '0' && refs.some((r) => b.boxShadow.includes(r)) && /^(absolute|fixed)$/.test(b.position) && [b.top, b.right, b.bottom, b.left].every((side) => side === '0px')
   }
   const surfaces = new Map()
   const radius = []
