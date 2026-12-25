@@ -47,7 +47,8 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
   let bare = false
   for (const frame of frames) {
     const outer = frame.getBoundingClientRect(), style = getComputedStyle(frame)
-    if (style.overflowX !== 'visible') continue
+    // 裡面有開著的浮層時外框暫時改回自己裁(styles/base.css),量法不變:關掉的那一刻沒有東西會叫這裡重量
+    if (style.overflowX !== 'visible' && !frame.querySelector('[data-radix-popper-content-wrapper]')) continue
     for (const [name, x, y] of CORNERS) {
       const wide = parseFloat(style[`border${x}Width`]), tall = parseFloat(style[`border${y}Width`])
       const near = (side: 'Left' | 'Right' | 'Top' | 'Bottom', border: number) => {

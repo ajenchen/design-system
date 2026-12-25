@@ -248,7 +248,7 @@
 @utility overlay-frame {
   :where(&) { overflow: hidden; }
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    :where(&[data-corners-free]) { overflow: visible; }
+    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper]))) { overflow: visible; }
   }
 }
 
@@ -310,12 +310,14 @@
    哪裡不用這個:頁面上 1.5 倍以下的螢幕 —— 內容放在會動的位移底下,次像素字會變灰階。那裡改成最上層蓋住四個角(下面 `[data-corner-cover]`),
    外框後面不是單一顏色、蓋不了的,外框照舊裁圓角,畫面一樣,只是開始捲會等。不支援的瀏覽器也是外框自己裁。
    動畫都寫 `!important`:產品整頁關動畫(`* { animation: none !important }`)時,角才不會停在開頭那一屏;兩層的位移本來就互相抵銷,內容不會不見。
+   捲動內容裡有開著的浮層(選單的子選單沒有另外的傳送層,`position: fixed` 直接放在裡面)時整段不用:會動的位移會讓 fixed 改以內容為準,
+   被捲動區裁掉,整塊看不到。這段時間外框照舊裁圓角,樣子一樣,只是開始捲要等。產品自己放在裡面的 fixed 也會被裁,要經傳送層出去。
    用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
 /* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
 @custom-variant corner-notch {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @media (min-resolution: 1.5dppx) { @slot; }
-    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) & { @slot; }
+    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper])) { @slot; } }
+    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper])) { @slot; }
   }
   &[data-corner-cover] { @slot; }
   [data-corner-cover] > & { @slot; }
@@ -333,7 +335,7 @@
 @keyframes corner-window-x { from { translate: -100% -100%; } to { translate: calc(1048576px - 100%) -100%; } }
 @keyframes corner-track-x { from { translate: 100% 100%; } to { translate: calc(100% - 1048576px) 100%; } }
 [data-corner-window], [data-corner-track] { display: contents; }
-[data-corner-notch] {
+[data-corner-notch]:not(:has([data-radix-popper-content-wrapper])) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     min-height: 100%;
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] {
@@ -367,7 +369,7 @@
   }
 }
 
-[data-corner-notch='xy'] {
+[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper])) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] { animation-timeline: view(y), view(x) !important; }
     & > [data-corner-window] { translate: -100% -100%; animation-name: corner-window-y, corner-window-x !important; --notch-left: 100%; --notch-right: calc(-1 * var(--corner-w)); }
