@@ -183,14 +183,15 @@ function letGo(event: WheelEvent, gesture: WheelGesture, axis: Axis, raw: number
 
 /**
  * 瀏覽器放行的那一下(停在浮層自己的清單上),清單這個方向已經到底 → 由這裡捲外面。瀏覽器在這裡沒有東西可捲,不擋也不會捲兩倍。
- * 一次手勢裡清單自己捲過才到底的,同一次不往外換(規則 4)。
+ * 一次手勢裡清單自己捲過才到底的,同一次不往外換(規則 4)。放行的那一下瀏覽器先捲、我們才收到,現在讀到的「到底」可能就是這一下捲的
+ * (一格比清單剩下的長就會),所以要問 `scrolledBy`:不問,同一格會清單捲一次、外面再捲一次。
  */
-function takeFree(event: WheelEvent, root: HTMLElement, box: HTMLElement, gesture: WheelGesture): void {
+function takeFree(event: WheelEvent, root: HTMLElement, box: HTMLElement, gesture: WheelGesture, scrolledBy: (event: WheelEvent, axis: Axis) => boolean): void {
   if (gesture.taken || gesture.native || !box.contains(gesture.start as Node | null) || !(event.target instanceof Element) || !ownLayerList(event.target, root)) return
   const { axis, raw } = mainDelta(event)
   if (!raw) return
   const scroller = handoffTo(root, event.target, axis, raw, gesture)
-  if (!scroller || nativeScrolls(event.target, axis, raw)) { gesture.native = true; return }
+  if (!scroller || nativeScrolls(event.target, axis, raw) || scrolledBy(event, axis)) { gesture.native = true; return }
   // 還能取消 = 別人在外面掛了會擋的(反正已經等了)。這裡是不擋的監聽,取消不了 → 在它往外傳的路上補一支;不取消的話,等完之後瀏覽器還會自己捲一次
   if (event.cancelable) root.ownerDocument.addEventListener('wheel', (same) => { if (same === event) same.preventDefault() }, { once: true, passive: false })
   gesture.taken = { scroller, axis, free: 'watch' }
@@ -387,6 +388,26 @@ function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture
   let target: Element | null = null
   let later: ReturnType<typeof setTimeout> | undefined
   let blocking = false
+  // 指標底下到浮層之間,每一層各停在哪、從什麼時候起停在那裡
+  const rests = new WeakMap<Element, Record<Axis, { position: number; since: number }>>()
+  const noteRests = () => {
+    const now = performance.now()
+    for (let el = target; el && box.contains(el); el = el.parentElement) {
+      const seen = rests.get(el)
+      const rest = (axis: Axis, position: number) => (seen?.[axis].position === position ? seen[axis] : { position, since: now })
+      rests.set(el, { x: rest('x', el.scrollLeft), y: rest('y', el.scrollTop) })
+    }
+  }
+  /** 浮層裡有沒有哪一層是被這一下捲動的:位置跟上次記的不同;或記下的時間比這一下還晚(主執行緒忙完一次補派,記的已經是捲完的位置)。還能取消 = 瀏覽器在等我們,還沒捲 */
+  const scrolledBy = (event: WheelEvent, axis: Axis): boolean => {
+    for (let el = event.target instanceof Element ? event.target : null; el && box.contains(el); el = el.parentElement) {
+      if (!overflows(el, axis)) continue
+      const seen = rests.get(el)?.[axis]
+      if (seen && seen.position !== (axis === 'y' ? el.scrollTop : el.scrollLeft)) return true
+      if (!event.cancelable && (!seen || seen.since >= event.timeStamp)) return true
+    }
+    return false
+  }
   // 同一支重複掛不會變成兩支。滾輪兩個階段都掛,由 `onWheel` 挑一個(停在 ScrollArea 的捲軸上時要搶在捲軸前面判)
   const listen = (type: 'wheel' | 'touchmove', on: boolean, handler: EventListener) => {
     for (const capture of type === 'wheel' ? [true, false] : [false]) {
@@ -396,6 +417,7 @@ function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture
   }
   const judge = () => {
     clearTimeout(later)
+    noteRests()
     const rest = WHEEL_GESTURE_GAP_MS - (performance.now() - gesture.at)
     const ongoing = gesture.release !== null || (rest > 0 && !box.contains(gesture.start as Node | null))
     blocking = mustBlock(root, target, ongoing)
@@ -420,7 +442,7 @@ function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture
   }, { passive: true })
   box.addEventListener('pointerleave', () => { stop(); judge() }, { passive: true })
   box.addEventListener('wheel', (event) => {
-    if ((!blocking || !event.cancelable) && !event.defaultPrevented && !event.ctrlKey && !isOff(root)) takeFree(event, root, box, gesture)
+    if ((!blocking || !event.cancelable) && !event.defaultPrevented && !event.ctrlKey && !isOff(root)) takeFree(event, root, box, gesture, scrolledBy)
     // 漏了哪一種變化也只少這一次手勢:每一下都重判,下一次就對
     judge()
   }, { passive: true })
