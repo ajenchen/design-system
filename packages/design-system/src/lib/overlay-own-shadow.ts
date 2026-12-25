@@ -8,7 +8,8 @@
 
 import type { CSSProperties } from 'react'
 
-const SAFE_CLASS = /^(?:p[xytrblse]?-\S+|w-(?:\d+(?:\.5)?|auto|fit|max|\[\d+(?:\.\d+)?(?:px|rem)\])|overflow-(?:hidden|auto|clip))$/
+/** 內距、固定寬、裁切、文字。帶條件前綴的(`hover:` 等)不算 */
+const SAFE_CLASS = /^(?:p[xytrblse]?-\S+|(?:text|font|leading|tracking|whitespace|break)-\S+|w-(?:\d+(?:\.5)?|auto|fit|max|\[\d+(?:\.\d+)?(?:px|rem)\])|overflow-(?:hidden|auto|clip))$/
 /** 固定的寬。帶 `%` 的以定位框為準,本體縮了、陰影那一層不會跟 */
 const SAFE_STYLE = /^(?:width|minWidth|maxWidth)$/
 
