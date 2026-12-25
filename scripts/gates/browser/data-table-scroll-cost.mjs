@@ -1316,23 +1316,20 @@ try {
       instrumentFailures.push('S0g'); console.log(`✗ ${error.message}`)
     } finally { await beside.close() }
   }
-  // S0h:陰影自己一層的浮層,停穩時陰影只有一份
-  {
+  // S0h:陰影自己一層的浮層,停穩時陰影只有一份(瀏覽器是單一行程,放不下第二頁,一則開一個)
+  for (const [name, story] of SHADOW_STORIES) {
     const shell = await launchBrowser()
     try {
-      for (const [name, story] of SHADOW_STORIES) {
-        const page = await shell.newPage()
-        await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: SHADOW_BODY, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
-        const count = () => page.evaluate((q) => { const e = document.querySelector(q), b = getComputedStyle(e, '::before'); return (getComputedStyle(e).boxShadow !== 'none') + (b.content !== 'none' && b.boxShadow !== 'none' && b.visibility !== 'hidden') }, SHADOW_BODY)
-        const n = await count()
-        if (n !== 1) failed++
-        console.log(`${n === 1 ? '✓' : '✗'} S0h ${name}開著、停穩時陰影 ${n} 份(要 1)${n > 1 ? ';外殼已經有 elevation-200-apart,別再用 style 傳一份陰影' : ''}`)
-        await page.evaluate((q) => { document.querySelector(q).style.boxShadow = 'var(--elevation-200)' }, SHADOW_BODY)
-        const twice = await count()
-        if (twice !== 2) { failed++; controlBad++ }
-        console.log(`${twice === 2 ? '✓' : '✗'} S0h 對照組(${name}用 style 再傳一份):量到 ${twice} 份(要 2;量不到 = 這條的綠燈不構成證據)`)
-        await page.close()
-      }
+      const page = await shell.newPage()
+      await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: SHADOW_BODY, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+      const count = () => page.evaluate((q) => { const e = document.querySelector(q), b = getComputedStyle(e, '::before'); return (getComputedStyle(e).boxShadow !== 'none') + (b.content !== 'none' && b.boxShadow !== 'none' && b.visibility !== 'hidden') }, SHADOW_BODY)
+      const n = await count()
+      if (n !== 1) failed++
+      console.log(`${n === 1 ? '✓' : '✗'} S0h ${name}開著、停穩時陰影 ${n} 份(要 1)${n > 1 ? ';外殼已經有 elevation-200-apart,別再用 style 傳一份陰影' : ''}`)
+      await page.evaluate((q) => { document.querySelector(q).style.boxShadow = 'var(--elevation-200)' }, SHADOW_BODY)
+      const twice = await count()
+      if (twice !== 2) { failed++; controlBad++ }
+      console.log(`${twice === 2 ? '✓' : '✗'} S0h 對照組(${name}用 style 再傳一份):量到 ${twice} 份(要 2;量不到 = 這條的綠燈不構成證據)`)
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0h'); console.log(`✗ ${error.message}`)

@@ -99,8 +99,9 @@ export function CalendarMonthGrid({
   return (
       <div
         ref={gridRef}
-        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+        className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
         data-layout-region={framed ? 'bounded' : 'unbounded'}
+        data-corner-frame={framed ? '' : undefined}
         role="grid"
         aria-label={labels.grid(monthTitle)}
         // 載入中(calendar.spec.md「狀態與邊界案例」;skeleton.spec.md「A11y 預設」aria-busy 由容器 own)
@@ -141,14 +142,14 @@ export function CalendarMonthGrid({
 
         {/* 週列:每一週等高(calendar.spec.md「每一週等高」【C3】),列 = minmax(格最小高, 1fr) —— 平分格陣高度、不被內容撐高;
             容器比「週數 × 格最小高」還矮時在 ScrollArea 裡捲,工具列與星期列不捲【AI 推導】。
-            fillX:Radix Viewport 內層 display:table 改 block(scroll-area.tsx fillX);內層再給 h-full,週列的 h-full 才有確定高度可分
-            (Root className 選到 Radix 的內層,同 sidebar.tsx 從 Root 選 Radix 捲軸的寫法)。容器高度不確定時(外層沒給高)
-            h-full 退成 auto,週列照內容排開、不捲。2026-11-25 前格陣直接 flex-1、列高 auto(被內容撐高,稽核 D7),
+            fillX + fillY(scroll-area.tsx):內層滿寬、至少撐滿可視高,週列被拉到同高才平分得到;週列比可視高還高時內層跟著長高 ——
+            內層要包得住全部內容,圓角外框的切角才對得上(styles/base.css「圓角外框裡的捲動內容自己切角」)。容器高度不確定時(外層沒給高)
+            照內容排開、不捲。2026-11-25 前格陣直接 flex-1、列高 auto(被內容撐高,稽核 D7),
             根節點 overflow-hidden 把下面的週裁掉、沒有捲軸(稽核 D8)。 */}
-        <ScrollArea fillX viewportTabIndex={null} className="flex-1 min-h-0 [&>[data-radix-scroll-area-viewport]>div]:h-full">
+        <ScrollArea fillX fillY viewportTabIndex={null} className="flex-1 min-h-0">
           <div
             ref={weeksGridRef}
-            className="grid h-full text-body"
+            className="grid text-body"
             style={{ gridTemplateColumns, gridTemplateRows: `repeat(${weekCount}, minmax(var(--calendar-cell-min-h), 1fr))` }}
           >
             {/* WAI-ARIA grid 要求 row > gridcell 階層:每一週包成 role="row"(display:contents 保 CSS grid 佈局) */}

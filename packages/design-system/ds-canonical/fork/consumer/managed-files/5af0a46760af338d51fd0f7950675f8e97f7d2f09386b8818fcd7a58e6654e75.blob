@@ -1398,6 +1398,8 @@ export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000
   const frozenAnimations = await page.evaluate(() => {
     let n = 0
     for (const animation of document.getAnimations()) {
+      // 跟著捲動走的動畫(圓角外框裡的捲動內容切角,styles/base.css)不是時間在推:停住會讓切角留在別的捲動位置
+      if (animation.timeline !== document.timeline) continue
       const end = animation.effect?.getComputedTiming?.().endTime
       if (Number.isFinite(end) || animation.playState !== 'running') continue
       animation.pause()

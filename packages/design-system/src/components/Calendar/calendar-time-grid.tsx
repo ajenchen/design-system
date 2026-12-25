@@ -392,8 +392,9 @@ export function TimeGridView({
   return (
     <div
       ref={gridRef}
-      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider')}
+      className={cn('flex flex-col flex-1 min-h-0 bg-surface overflow-hidden', framed && 'rounded-md border border-divider corner-notch:overflow-visible')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
+      data-corner-frame={framed ? '' : undefined}
       data-calendar-view={view}
       role="grid"
       aria-label={gridName}
