@@ -67,6 +67,12 @@ export function pinnedRows(count: number, active: number, always: readonly numbe
   return pinned
 }
 
+/** 那一筆現在在第幾列;不在了 → -1。純函式。 */
+function indexOfKey(count: number, rowKey: (index: number) => React.Key, key: React.Key | null): number {
+  if (key !== null) for (let i = 0; i < count; i++) if (rowKey(i) === key) return i
+  return -1
+}
+
 /** 每一列的上緣(最後一格 = 總高)。純函式。 */
 export function rowOffsets(count: number, heightOf: (index: number) => number): Float64Array {
   const offsets = new Float64Array(count + 1)
@@ -160,7 +166,8 @@ export function WindowedRows({
   const viewportRef = React.useRef<HTMLElement | null>(null)
   const [heights] = React.useState(() => new RowHeights(estimatedRowHeight))
   const [range, setRange] = React.useState<[number, number]>([0, FIRST_PAINT_ROWS])
-  const [focused, setFocused] = React.useState(-1)
+  // 記哪一筆、不記第幾列:資料重排或前面多出幾筆時,焦點那一列才留得住
+  const [focusedKey, setFocusedKey] = React.useState<React.Key | null>(null)
   const [, redraw] = React.useReducer((n: number) => n + 1, 0)
   const positions = React.useRef(new Map<React.Key, WindowedRowPosition>())
 
@@ -238,7 +245,7 @@ export function WindowedRows({
     // 子選單的內容 Portal 出去、在 React 樹裡也冒泡到這裡,只收真的在這一段裡的
     if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return
     const row = event.target.closest<HTMLElement>('[data-windowed-row]')
-    if (row) setFocused(Number(row.dataset.windowedRow))
+    if (row) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
   }
 
   const children: React.ReactNode[] = []
@@ -255,7 +262,7 @@ export function WindowedRows({
   }
   if (all) for (let i = 0; i < count; i++) drawRow(i)
   else {
-    const drawn = pinnedRows(count, activeIndex ?? focused, alwaysDrawn, isUnreachable)
+    const drawn = pinnedRows(count, activeIndex ?? indexOfKey(count, rowKey, focusedKey), alwaysDrawn, isUnreachable)
     for (let i = Math.min(range[0], count - 1); i <= Math.min(range[1], count - 1); i++) drawn.add(i)
     let next = 0
     for (const index of Array.from(drawn).sort((a, b) => a - b)) {
