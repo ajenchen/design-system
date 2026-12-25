@@ -17,7 +17,7 @@ description: 把累積的 user 糾正紀錄(user-corrections.jsonl)去重、分�
 
 - `session_start_governance_check.sh` Check 3 擋下(> 40 筆;開場只有這一個門檻,沒有提醒、沒有季度觸發)。`/knowledge-prune` 進行中的門檻較低,見 `knowledge-prune` SKILL「When to run」
 - user 說「處理 correction / codify / 看一下 log」
-- `/knowledge-prune` Phase 0.5 讀到還沒處理的糾正、筆數超過它的門檻(上一條)時接著跑
+- `/knowledge-prune` Phase 0.5 讀到還沒處理的糾正、筆數超過它的門檻(上一條)時,先跑本技能再繼續
 
 **檔案不存在,先分清是哪一種**,不要一律當成「沒有糾正」:
 - 寫入條件不成立(啟動 hook 的 adapter 沒給本 repo Git 目錄下的 runtime root,或 `GOVERNANCE_READ_ONLY=1`;直接手動跑 hook、CI、hooks:test 都不寫;條件見 `_log-fire.sh` 檔頭「兩種寫入、兩道開關」,跟遙測開關無關)→ 記「無輸入、儀器全盲」
