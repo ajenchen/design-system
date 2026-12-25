@@ -176,7 +176,7 @@ export const PanelHeight: Story = {
   parameters: {
     // 互動測試要連按兩下,焦點不能在中途被收走;最後自己放開,讀者打開時看不到鍵盤框
     demoFocus: 'keep',
-    docs: { description: { story: '把手貼在下方面板的上緣，設 `direction="vertical"` 和 `position="start"`。往上拖，或聚焦後按上鍵，面板會變高，多看到幾行紀錄，上方的查詢語法跟著變矮。`min` 是 120px、`max` 是 320px，按 Home 和 End 直接跳到兩端。面板改放在上方時，把手貼它的下緣，設 `position="end"`，往下拖會變高。' } },
+    docs: { description: { story: '把手貼在下方面板的上緣，設 `direction="vertical"` 和 `position="start"`。往上拖，或聚焦後按上鍵，面板會變高，多看到幾行紀錄，上方的查詢語法跟著變矮。`min` 是 120px、`max` 是 320px，按 Home 和 End 直接跳到兩端。面板改放在上方時，把手貼它的下緣，設 `position="end"`，往下拖會變高。調寬度時改設 `direction="horizontal"`：把手貼右緣用 `position="end"`，貼左緣用 `position="start"`，鍵盤改按左右鍵。' } },
   },
   render: () => <PanelHeightDemo />,
   // 上鍵變高、下鍵變回來;最後把焦點放開,畫面回到初始狀態
