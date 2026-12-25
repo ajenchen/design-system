@@ -32,7 +32,7 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
- *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉,提示的陰影在行內、只有帶 `!` 或 style 拿得掉;任意沒列到的 class 都跟陰影沒拆開時逐像素一樣;決策卡的位置、`z-*`、`max-h-*` 有作用。
+ *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、彈出面板、動作選單、子選單、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與彈出面板寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉,提示與動作選單、子選單的陰影在行內、只有帶 `!` 或 style 拿得掉;任意沒列到的 class 都跟陰影沒拆開時逐像素一樣;決策卡的位置、`z-*`、`max-h-*` 有作用。
  *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、位置、間距、縮放)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
@@ -406,6 +406,8 @@ import { AgentPanel, AgentPanelHeader, AgentConversation } from '@/design-system
 import { AgentPanelDock, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { AgentPromptInput, AgentDecisionCard } from '@/design-system/components/AgentPanel/agent-panel'
 const Rows = () => <div><div className="sticky top-0 h-10 bg-surface" style={{ zIndex: 1 }}>需求單</div>{Array.from({ length: 60 }, (_, i) => <div key={i} className="h-10">需求 {i + 1}</div>)}</div>
@@ -419,6 +421,9 @@ const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col">
 // 產品自己加的 relative / max-h-*(H 段);左右兩份一樣,只差產品那個 class
 const Person = ({ own, style }: any) => <div className="p-20"><HoverCard open><HoverCardTrigger asChild><button type="button">林雅婷</button></HoverCardTrigger><HoverCardContent data-apart="" className={HOVER_CARD_SURFACE_CLASS + own} style={style}><div className="h-16 w-40">採購部</div></HoverCardContent></HoverCard></div>
 const Hint = ({ own, style }: any) => <div className="p-20"><Tooltip open><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent data-apart="" className={own} style={style}>匯出成試算表</TooltipContent></Tooltip></div>
+const Panel = ({ own, style }: any) => <div className="p-20"><Popover open><PopoverTrigger asChild><button type="button">篩選</button></PopoverTrigger><PopoverContent data-apart="" aria-label="篩選" className={own} style={style}>採購部</PopoverContent></Popover></div>
+const Menu = ({ own, style }: any) => <div className="p-20"><DropdownMenu open modal={false}><DropdownMenuTrigger asChild><button type="button">更多</button></DropdownMenuTrigger><DropdownMenuContent data-apart="" className={own} style={style}><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
+const Sub = ({ own, style }: any) => <div className="p-20"><DropdownMenu open modal={false}><DropdownMenuTrigger asChild><button type="button">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub open><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent data-apart="" className={own} style={style}><DropdownMenuItem>採購部</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub></DropdownMenuContent></DropdownMenu></div>
 // 沒列在「確定安全」裡的寫法隨便挑幾種
 const ANY = ${JSON.stringify(ANY_CLASSES)}
 const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
@@ -430,12 +435,18 @@ const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 
   border: { style: { border: '3px solid red' } }, turn: { style: { transform: 'scale(1.4) rotate(30deg)' } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(ANY.flatMap((own: string, i: number) => [
-    ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
+    ['card-any-' + i, () => <Person own={' ' + own} />], ['hint-any-' + i, () => <Hint own={own} />], ['panel-any-' + i, () => <Panel own={own} />], ['menu-any-' + i, () => <Menu own={own} />], ['sub-any-' + i, () => <Sub own={own} />], ['ask-any-' + i, () => <Ask own={own} />],
   ])),
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
   card: () => <Person own="" />, 'card-own': () => <Person own=" relative" />,
   hint: () => <Hint own="" />, 'hint-own': () => <Hint own="relative" />,
+  panel: () => <Panel own="" />, 'panel-own': () => <Panel own="relative" />, 'panel-none': () => <Panel own="shadow-none" />, 'panel-style': () => <Panel own="" style={{ boxShadow: 'none' }} />,
+  'panel-force': () => <Panel own="!shadow-none" />, 'panel-when': () => <Panel own="data-[state=open]:shadow-none" />, 'panel-blur': () => <Panel own="backdrop-blur-sm" />,
+  ...Object.fromEntries(Object.entries({ menu: Menu, sub: Sub }).flatMap(([id, One]) => [
+    [id, () => <One own="" />], [id + '-own', () => <One own="relative" />], [id + '-none', () => <One own="shadow-none" />], [id + '-style', () => <One own="" style={{ boxShadow: 'none' }} />],
+    [id + '-force', () => <One own="shadow-none!" />], [id + '-when', () => <One own="data-[state]:shadow-none" />], [id + '-blur', () => <One own="backdrop-blur-sm" />],
+  ])),
   ask: () => <Ask own="" />, 'ask-own': () => <Ask own="z-10" />, 'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
   'card-none': () => <Person own=" shadow-none" />, 'card-style': () => <Person own="" style={{ boxShadow: 'none' }} />, 'hint-none': () => <Hint own="shadow-none" />, 'hint-style': () => <Hint own="" style={{ boxShadow: 'none' }} />,
   'card-force': () => <Person own=" !shadow-none" />, 'card-when': () => <Person own=" data-[state=open]:shadow-none" />, 'hint-force': () => <Hint own="shadow-none!" />, 'hint-when': () => <Hint own="data-[state]:shadow-none" />,
@@ -605,27 +616,28 @@ const FAB_MUTANTS = [
 /** 強制陰影由本體自己畫(= 沒拆成兩層時的樣子,`ring-*` 照樣疊得上);拆出來的那一層藏掉 */
 const ONE_LAYER = `[data-apart] { --tw-shadow: var(--elevation-200); box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow) !important }
 [data-apart].elevation-200-apart::before { display: none !important }`
-/** 提示的陰影寫在行內:產品的 `ring-*`、`shadow-*` 沒有作用 */
+/** 提示、動作選單的陰影寫在行內:產品的 `ring-*`、`shadow-*` 沒有作用 */
 const ONE_LAYER_INLINE = `${ONE_LAYER}\n[data-apart] { box-shadow: var(--elevation-200) !important }`
 /** 整塊逐像素比(連框內) */
 const whole = (a, b) => outside(a, b, { left: 0, top: 0, right: -1, bottom: -1 })
-/** 提示的陰影在行內,這兩種 class 取代不掉 */
-const INLINE_KEPT = [['H-hint-none', 'hint-none', 'shadow-none'], ['H-hint-when', 'hint-when', '帶條件的 shadow-none']]
+/** 陰影寫在行內的浮層:這兩種 class 取代不掉 */
+const INLINE = [['hint', '提示'], ['menu', '動作選單'], ['sub', '子選單']]
+const INLINE_KEPT = INLINE.flatMap(([show, name]) => [['none', 'shadow-none'], ['when', '帶條件的 shadow-none']].map(([way, text]) => ({ id: `H-${show}-${way}`, base: show, show: `${show}-${way}`, name, text })))
 const OWN_ROWS = [
-  ...INLINE_KEPT.map(([id, show, text]) => ({ id, group: 'own', show, what: `提示寫 ${text}:陰影照舊(寫在行內,class 取代不掉)`, run: async (ctx) => {
-    const own = await around(ctx, show), plain = await around(ctx, 'hint')
+  ...INLINE_KEPT.map(({ id, base, show, name, text }) => ({ id, group: 'own', show, what: `${name}寫 ${text}:陰影照舊(寫在行內,class 取代不掉)`, run: async (ctx) => {
+    const own = await around(ctx, show), plain = await around(ctx, base)
     return [own.shadow === plain.shadow && plain.shadow > 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow})`]
   } })),
   { id: 'H-card-tint', group: 'own', show: 'card-tint', what: '名片寫 shadow-red-500:取代原本的陰影,同一般 class 的合併規則', run: async (ctx) => {
     const { shadow } = await around(ctx, 'card-tint')
     return [shadow === 0, `框外的陰影最深 ${shadow} / 255`]
   } },
-  ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
+  ...[['card', '名片'], ['hint', '提示'], ['panel', '彈出面板'], ['menu', '動作選單'], ['sub', '子選單'], ['ask', '決策卡']].map(([show, name]) => ({
     id: `H-${show}-any`, group: 'own', show: `${show}-any-0`, what: `${name}寫任意沒列到的 class:跟陰影沒拆成兩層時一樣`,
     run: async (ctx) => {
       const off = []
       for (const [i, own] of ANY_CLASSES.entries()) {
-        const now = await around(ctx, `${show}-any-${i}`), one = await ctx.page.addStyleTag({ content: show === 'hint' ? ONE_LAYER_INLINE : ONE_LAYER })
+        const now = await around(ctx, `${show}-any-${i}`), one = await ctx.page.addStyleTag({ content: INLINE.some(([one]) => one === show) ? ONE_LAYER_INLINE : ONE_LAYER })
         const ref = await ctx.page.screenshot({ clip: now.clip })
         await one.evaluate((el) => el.remove())
         const most = whole(now.lit, ref)
@@ -635,7 +647,7 @@ const OWN_ROWS = [
     },
   })),
   ...FAB_ROWS,
-  ...[['card', '名片'], ['hint', '提示'], ['ask', '決策卡']].map(([show, name]) => ({
+  ...[['card', '名片'], ['hint', '提示'], ['panel', '彈出面板'], ['menu', '動作選單'], ['sub', '子選單'], ['ask', '決策卡']].map(([show, name]) => ({
     id: `H-${show}`, group: 'own', show: `${show}-own`, what: `${name}加 ${show === 'ask' ? 'z-10' : 'relative'}:停穩後陰影還在,樣子跟沒加的一樣`,
     run: async (ctx) => {
       const own = await around(ctx, `${show}-own`), plain = await around(ctx, show)
@@ -644,11 +656,11 @@ const OWN_ROWS = [
       return [own.shadow === plain.shadow && off === 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow}),兩份框外最多差 ${off}`]
     },
   })),
-  ...[['card', '名片'], ['hint', '提示']].flatMap(([show, name]) => [
+  ...[['card', '名片'], ['hint', '提示'], ['panel', '彈出面板'], ['menu', '動作選單'], ['sub', '子選單']].flatMap(([show, name]) => [
     ...[['none', 'shadow-none'], ['force', '帶 ! 的 shadow-none'], ['when', '帶條件的 shadow-none'], ['style', 'style 的 boxShadow none']].map(([way, text]) => ({ id: `H-${show}-${way}`, group: 'own', show: `${show}-${way}`, what: `${name}寫 ${text}:陰影拿得掉`, run: async (ctx) => {
       const { shadow } = await around(ctx, `${show}-${way}`)
       return [shadow === 0, `框外的陰影最深 ${shadow} / 255`]
-    } })).filter((row) => !INLINE_KEPT.some(([id]) => id === row.id)),
+    } })).filter((row) => !INLINE_KEPT.some(({ id }) => id === row.id)),
     { id: `H-${show}-blur`, group: 'own', show: `${show}-blur`, what: `${name}加 backdrop-blur-sm:陰影還在`, run: async (ctx) => {
       const own = await around(ctx, `${show}-blur`), plain = await around(ctx, show)
       return [own.shadow === plain.shadow && plain.shadow > 0, `框外的陰影最深 ${own.shadow} / 255(沒加的 ${plain.shadow})`]
@@ -676,14 +688,15 @@ const OWN_MUTANTS = [
   ...FAB_MUTANTS,
   { id: 'ask-shadow-apart', what: '決策卡有自己的 class 時陰影仍不用一般寫法', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-any'], apply: (s) => replaceOnce(s, /z-10 shadow-\[var\(--elevation-200\)\]'/, "z-10 elevation-200-apart'") },
   { id: 'ask-no-shadow', what: '決策卡有自己的 class 時沒有陰影', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask', 'H-ask-any'], apply: (s) => replaceOnce(s, /z-10 shadow-\[var\(--elevation-200\)\]'/, "z-10'") },
-  { id: 'hint-no-shadow', what: '提示拆不成兩層時本體沒有接手畫陰影', file: 'components/Tooltip/tooltip.tsx', red: ['H-hint', 'H-hint-any', 'H-hint-none', 'H-hint-when', 'H-hint-blur'], apply: (s) => replaceOnce(s, /ownShadow \? \{ boxShadow: 'var\(--elevation-200\)', \.\.\.style \} : style/, 'style') },
-  { id: 'hint-shadow-in-class', what: '提示的陰影改寫在 class', file: 'components/Tooltip/tooltip.tsx', red: ['H-hint-any', 'H-hint-none', 'H-hint-when'], apply: (s) => replaceOnce(replaceOnce(s, /!ownShadow && 'elevation-200-apart'/, "ownShadow ? 'shadow-[var(--elevation-200)]' : 'elevation-200-apart'"), /ownShadow \? \{ boxShadow: 'var\(--elevation-200\)', \.\.\.style \} : style/, 'style') },
+  { id: 'inline-no-shadow', what: '陰影寫在行內的浮層拆不成兩層時,本體沒有接手畫', file: 'lib/overlay-own-shadow.ts', red: INLINE.flatMap(([one]) => ['', '-any', '-none', '-when', '-blur'].map((way) => `H-${one}${way}`)), apply: (s) => replaceOnce(s, /\{ style: \{ boxShadow: 'var\(--elevation-200\)' \} \}/, '{}') },
+  { id: 'inline-in-class', what: '寫在行內的陰影改寫在 class', file: 'lib/overlay-own-shadow.ts', red: INLINE.flatMap(([one]) => ['any', 'none', 'when'].map((way) => `H-${one}-${way}`)), apply: (s) => replaceOnce(s, /\{ style: \{ boxShadow: 'var\(--elevation-200\)' \} \}/, "{ className: 'shadow-[var(--elevation-200)]' }") },
   { id: 'no-merge-after', what: '換成一般陰影後沒有再合併', file: 'lib/overlay-own-shadow.ts', red: ['H-card-tint'], apply: (s) => replaceOnce(s, /\? cn\((classes\.replace\([^)]*\)[^)]*\))\)/, '? $1') },
-  { id: 'no-own-shadow', what: '拆不成兩層時本體沒有接手畫陰影', file: 'lib/overlay-own-shadow.ts', red: ['H-card', 'H-card-any', 'H-card-blur'], apply: (s) => replaceOnce(s, /'shadow-\[var\(--elevation-200\)\]'/, "''") },
+  { id: 'no-own-shadow', what: '拆不成兩層時本體沒有接手畫陰影', file: 'lib/overlay-own-shadow.ts', red: ['H-card', 'H-card-any', 'H-card-blur', 'H-panel', 'H-panel-any', 'H-panel-blur'], apply: (s) => replaceOnce(s, /'shadow-\[var\(--elevation-200\)\]'/, "''") },
   { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place', 'H-ask-any'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
+  { id: 'panel-never-own', what: '彈出面板沒有經過判斷(改動前)', file: 'components/Popover/popover.tsx', red: ['H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-style', 'H-panel-blur'], apply: (s) => replaceOnce(s, /\), className, style, POPOVER_LOOK_CLASS\)\}\n\s*\/\/ 高度上限/, "), '', undefined, POPOVER_LOOK_CLASS)}\n          // 高度上限") },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
-  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return \(\n/, 'return false && (\n') },
-  { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
+  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-style', 'H-hint-blur', 'H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-style', 'H-panel-blur', 'H-menu-any', 'H-menu-force', 'H-menu-style', 'H-menu-blur', 'H-sub-any', 'H-sub-force', 'H-sub-style', 'H-sub-blur'], apply: (s) => replaceOnce(s, /return \(\n/, 'return false && (\n') },
+  { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-blur', 'H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-blur', 'H-menu-any', 'H-menu-force', 'H-menu-blur', 'H-sub-any', 'H-sub-force', 'H-sub-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [

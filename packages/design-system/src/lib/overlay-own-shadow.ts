@@ -28,3 +28,8 @@ export function needsOwnShadow(className?: string, style?: CSSProperties, surfac
 export function withOwnShadow(classes: string, className?: string, style?: CSSProperties, surface = ''): string {
   return needsOwnShadow(className, style, surface) ? cn(classes.replace('elevation-200-apart', 'shadow-[var(--elevation-200)]')) : classes
 }
+
+/** @internal — 陰影寫在行內的浮層用這支(提示、動作選單):產品的陰影類 class 沒有作用,`style` 或帶 `!` 的才蓋得過。`style` 放在產品的 `style` 前面 */
+export function inlineOwnShadow(className?: string, style?: CSSProperties): { className?: string; style?: CSSProperties } {
+  return needsOwnShadow(className, style) ? { style: { boxShadow: 'var(--elevation-200)' } } : { className: 'elevation-200-apart' }
+}
