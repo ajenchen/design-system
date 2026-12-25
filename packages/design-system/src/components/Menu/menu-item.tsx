@@ -5,7 +5,8 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { cn, maxLinesClass } from '@/lib/utils'
+import { maxLinesClass } from '@/lib/max-lines-class'
+import { cn } from '@/lib/utils'
 // 「這個位置有沒有東西要畫」:null / undefined / false 都算沒有(全 DS 一份,lib/slot-content.ts;BL-370 規格核對必修 2 在本檔先立、BL-766 收成共用)
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
