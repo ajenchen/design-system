@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { useScrollGround } from '@/design-system/components/ScrollArea/use-scroll-ground'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
@@ -154,6 +156,7 @@ export function TimeGridView({
   // ── 量欄寬(並排上限依欄寬算,calendar-views.spec.md「重疊與「+N」」)與字型(「+N」寬 = 內容寬)──
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  const scrollRootRef = useComposedRefs(scrollRef, useScrollGround())
   const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
   const [font, setFont] = React.useState<string | null>(null)
   React.useLayoutEffect(() => {
@@ -536,7 +539,7 @@ export function TimeGridView({
 
       {/* 時間格:48 格半小時、格高 29 = 2 + 事件列 24 + 2 + 格線 1(一小時 58)【SLOT-29(定)】;整點實線、半點同色虛線(研究 Q6 乙)【AI 推導】;只有這一塊捲(D23);
           有方塊畫過 24:00 時底下多留那一段(pastMidnightPx)、24:00 線照畫【MIDNIGHT-EXTEND(定)】 */}
-      <ScrollArea ref={scrollRef} fillX viewportTabIndex={null} data-scroll-ground="" className="flex-1 min-h-0">
+      <ScrollArea ref={scrollRootRef} fillX viewportTabIndex={null} className="flex-1 min-h-0">
         <div
           ref={bodyRef}
           className="grid text-body"

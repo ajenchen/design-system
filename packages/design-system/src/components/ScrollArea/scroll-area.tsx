@@ -2,7 +2,6 @@ import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
 import { useCornerNotch } from '@/design-system/lib/corner-notch'
-import { useScrollGround } from './use-scroll-ground'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaScrollbarsProvider, useScrollAreaScrollbars } from './scroll-area-scrollbar'
 
@@ -71,7 +70,6 @@ const ScrollArea = React.forwardRef<
   const { viewport } = scrollbars.context
   useRoundedRoot(viewport)
   useCornerNotch(viewport)
-  useScrollGround(viewport, 'data-scroll-ground' in props)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)

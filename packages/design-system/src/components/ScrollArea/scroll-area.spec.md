@@ -90,7 +90,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 
 - **圓角直接給 ScrollArea**(`className="rounded-md border border-divider"`):外層不裁圓角,內容自己切角。不用另外寫。
 - **圓角在外面的卡片上**:卡片寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`,ScrollArea 貼到哪個角就切哪個角。卡片只寫 `rounded-* overflow-hidden` 也看不出差別,只是頁面正忙時開始捲要等。
-- **放在頁面上(不在浮層裡)**:加 `data-scroll-ground`。1.5 倍以下的螢幕會墊一張跟底下看起來同色的實底,頁面正忙時照樣捲得動;主題切換、外層換底色時會跟著換。滑過才變色的也會。底下是漸層或圖片時不墊。
+- **放在頁面上(不在浮層裡)的低倍率螢幕**:1.5 倍以下,瀏覽器不給透明底的捲動區自己一層,頁面正忙時每捲一格都要等。側欄、右側面板、AI agent、行事曆由元件自己掛 `use-scroll-ground.ts`:墊一張跟底下看起來同色的實底,主題切換、外層換底色(滑過才變的也算)時會跟著換;底下是漸層或圖片、或實底會蓋到外面盒子的框線與圓角時不墊。產品自己放在頁面上的 ScrollArea 目前沒有這一層,照舊會等。
 - **裡面還有另一個捲動區**(例如整張 DataTable):表格自己就會捲,不要再包 ScrollArea。一定要包、而且內容碰不到角時,標 `data-corner-clear`。
 - 內容要整個包在 ScrollArea 的內層裡:改內層高度時不要讓內容超出它(`calendar-month-grid.tsx` 給 `min-h`),不然切角會落在錯的位置。內容裡不要放 `fixed` 的整面遮罩,切角會連它一起切。
 
