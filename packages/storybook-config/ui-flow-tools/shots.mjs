@@ -337,6 +337,15 @@ async function settle(page) {
   })
 }
 
+// 捲軸在游標離開 0.6 秒後才收起來。停住計時的那一刻若剛好在這段時間裡，捲軸就一直留在圖上，同一格重拍會對不上。
+// 過了 1 秒還在的捲軸不會自己收（一直顯示的那種，或游標還停在上面），每次拍都一樣，不用再等。
+const barsAtRest = (page) =>
+  page
+    .waitForFunction(() => !document.querySelector('[data-orientation][data-state="visible"]'), null, { timeout: 1000 })
+    .catch((error) => {
+      if (error.name !== 'TimeoutError') throw error
+    })
+
 const byRole = (root, { role, name }) => root.getByRole(role, { name, exact: true })
 const byText = (root, text) => root.getByText(text, { exact: true }).filter({ visible: true })
 function within(page, scope) {
@@ -525,6 +534,8 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
     const toast = page.locator('[data-sonner-toast]').first()
     if (graph.nodes[id].keepToast) {
       if (!(await toast.isVisible())) throw Error('預期的通知沒有出現')
+      await barsAtRest(page)
+      await settle(page)
       await page.evaluate(() => window.__ufHold?.())
     } else if (await toast.count()) {
       await toast.waitFor({ state: 'detached', timeout: 18000 })
