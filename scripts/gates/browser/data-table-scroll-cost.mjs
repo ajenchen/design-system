@@ -66,6 +66,7 @@
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S0k:DS 點名的捲動區(標 `data-scroll-ground`:外殼的側欄與右側面板、行事曆日與月檢視),1 倍與 1.25 倍:捲動內容沒有自己一層 → 紅(每捲一格都要主執行緒重畫);
  *        滾 2 次有任何一筆回主執行緒 → 紅;後面晚一點才出現浮水印、實底沒有拿掉 → 紅(會蓋掉產品鋪的背景)。一般的 ScrollArea 有任何一處墊底 → 紅。
+ *        產品明說底色的 ScrollArea(`background`:畫布、卡片底、灰底各一則)同樣要自己一層、不回主執行緒;捲動的那一層跟外框的底不一樣 → 紅。
  *        沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(拿掉墊的實底)仍然自己一層 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
@@ -531,6 +532,9 @@ const PAGE_AREA_STORIES = [
   ['外殼的側欄與右側面板', 'design-system-components-appshell-展示--long-table-with-agent-entry'],
   ['行事曆日檢視', 'design-system-components-calendar-展示--team-day-view'],
   ['行事曆月檢視', 'design-system-components-calendar-設計原則--color-semantic'],
+  ['明說底色:畫布', 'design-system-components-scrollarea-展示--vertical-issue-list', true],
+  ['明說底色:卡片底', 'design-system-components-scrollarea-設計規格--overview', true],
+  ['明說底色:看板欄的灰底', 'design-system-components-appshell-展示--board-view-by-status', true],
 ]
 /** 一般的 ScrollArea:底下是產品的東西,不准墊 */
 const PLAIN_AREA_STORY = 'design-system-components-scrollarea-展示--sidebar-nav'
@@ -1562,15 +1566,15 @@ try {
     } finally { await rowShell.close() }
   }
   // S0k:DS 點名的捲動區。倍率要用啟動參數給,一則開一個(同 S0i)
-  for (const [name, story] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
+  for (const [name, story, told] of PAGE_AREA_STORIES) for (const scale of [1, 1.25]) {
     const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1280,900'] }), label = `${name}(${scale} 倍)`
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: '[data-radix-scroll-area-viewport]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
-      const count = await page.evaluate(() => {
-        const list = [...document.querySelectorAll('[data-scroll-ground] > [data-radix-scroll-area-viewport]')].filter((v) => v.scrollHeight > v.clientHeight + 4)
+      const count = await page.evaluate((mark) => {
+        const list = [...document.querySelectorAll(`[${mark}] > [data-radix-scroll-area-viewport]`)].filter((v) => v.scrollHeight > v.clientHeight + 4)
         list.forEach((v, n) => { v.dataset.ground = String(n) }); return list.length
-      })
+      }, told ? 'data-scroll-background' : 'data-scroll-ground')
       if (!count) { instrument('S0k', `:${label}:沒有捲得動、又點名的捲動區`); continue }
       for (let n = 0; n < count; n++) {
         const at = await page.evaluate((k) => {
@@ -1581,18 +1585,25 @@ try {
         if (layered === null || !real.measured) { instrument('S0k', `:${which}:圖層 ${layered === null ? '讀不到' : '讀得到'};滾了 2 次,動了 ${real.moved} 次`); continue }
         const ok = layered && real.mainHitTests === 0
         if (!ok) failed++
-        console.log(`${ok ? '✓' : '✗'} S0k ${which}:捲動內容${layered ? '自己一層' : '沒有自己一層(每捲一格都要主執行緒重畫)'};回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : ';看 components/ScrollArea/use-scroll-ground.ts 有沒有墊實底'}`)
+        console.log(`${ok ? '✓' : '✗'} S0k ${which}:捲動內容${layered ? '自己一層' : '沒有自己一層(每捲一格都要主執行緒重畫)'};回主執行緒 ${real.mainHitTests} 次(要 0)${ok ? '' : told ? ';看 styles/base.css 的 [data-scroll-background]' : ';看 components/ScrollArea/use-scroll-ground.ts 有沒有墊實底'}`)
+        if (told) {
+          // 捲動的那一層跟外框鋪同一份、而且不透明:不一樣或半透明,顏色會疊深
+          const [inner, outer] = await page.evaluate((k) => { const v = document.querySelector(`[data-ground="${k}"]`); return [v, v.parentElement].map((e) => { const s = getComputedStyle(e); return `${s.backgroundColor} ${s.backgroundImage}` }) }, n)
+          const same = inner === outer && !/^(rgba|\S+\([^)]*\/)/.test(inner)
+          if (!same) failed++
+          console.log(`${same ? '✓' : '✗'} S0k ${which}:捲動的那一層跟外框同一份不透明的底(${inner}${inner === outer ? '' : ` ≠ ${outer}`})`)
+        }
         // 產品後來才鋪的背景不准被蓋掉:先放一個空盒,再讓它長出字;實底要自己拿掉
-        const kept = await page.evaluate(async (k) => {
+        const kept = told ? { before: '不看', after: '' } : await page.evaluate(async (k) => {
           const v = document.querySelector(`[data-ground="${k}"]`), before = v.style.backgroundColor, frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
           const box = document.createElement('div'), mark = document.createElement('div'); box.style.cssText = 'position:absolute;inset:0;font-size:60px'; box.append(mark)
           v.parentElement.before(box); await frames(); mark.textContent = '草稿'; await frames()
           const after = v.style.backgroundColor; box.remove(); return { before, after }
         }, n), safe = kept.before !== '' && kept.after === ''
         if (!safe) failed++
-        console.log(`${safe ? '✓' : '✗'} S0k ${which}:後面晚一點才出現的浮水印不會被蓋掉(實底 ${kept.before || '沒有'} → ${kept.after || '拿掉'};要拿掉)`)
+        if (!told) console.log(`${safe ? '✓' : '✗'} S0k ${which}:後面晚一點才出現的浮水印不會被蓋掉(實底 ${kept.before || '沒有'} → ${kept.after || '拿掉'};要拿掉)`)
         await untilSettled(page)
-        const again = await contentsLayers(page), clear = await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background-color: transparent !important }' }); await untilSettled(page)
+        const again = await contentsLayers(page), clear = await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background: transparent !important }' }); await untilSettled(page)
         const bare = await contentsLayers(page), ctrlOk = bare !== null && again !== null && bare < layered
         if (!ctrlOk) { failed++; controlBad++ }
         console.log(`${ctrlOk ? '✓' : '✗'} S0k 對照組(${which},拿掉實底):跟捲動內容一樣大的圖層 ${layered} → ${bare} 層(要變少;沒變 = 實底沒有作用,或這條看不出來)`)

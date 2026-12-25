@@ -39,7 +39,7 @@ export interface DocPreProps {
 /** 一塊程式碼或純文字結構:換行與縮排照原文,放不下時橫向捲動。 */
 export function DocPre({ children, 'aria-label': ariaLabel }: DocPreProps) {
   return (
-    <ScrollArea aria-label={ariaLabel} className="document-pre-frame">
+    <ScrollArea aria-label={ariaLabel} background="muted" className="document-pre-frame">
       <pre className="document-pre-text">{children}</pre>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
@@ -74,7 +74,7 @@ export interface DocTableProps {
 /** 說明用的表格:外框、格線、放不下時橫向捲動都在這裡,各頁不再包 ScrollArea。 */
 export function DocTable({ align = 'top', children, 'aria-label': ariaLabel }: DocTableProps) {
   return (
-    <ScrollArea aria-label={ariaLabel} className="document-table-frame">
+    <ScrollArea aria-label={ariaLabel} background="canvas" className="document-table-frame">
       <table aria-label={ariaLabel} className={cn('document-table', align === 'middle' && '[&>*>tr>*]:align-middle')}>{children}</table>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
