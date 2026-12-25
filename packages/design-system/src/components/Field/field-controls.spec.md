@@ -139,11 +139,13 @@ Loading **不是第四個 mode**,是 `edit` 的子狀態:**仍可輸入** ——
 
 ### 原生屬性與 mode
 
-未顯式傳 `mode` 時,`disabled` / `readOnly` 原生屬性參與 mode 解析(disabled → `'disabled'`,優先於 fieldCtx.mode;readOnly → `'readonly'`,只輸給 Field 的 `view` / `readonly` / `disabled`);**顯式 `mode` prop 永遠最優先**,不被原生屬性覆蓋。完整 precedence 見「Field context cascade — SSOT」表。
+未顯式傳 `mode` 時,`disabled` / `readOnly` 原生屬性參與 mode 解析(disabled → `'disabled'`,優先於 fieldCtx.mode;readOnly → `'readonly'`,只輸給 Field 的 `view` / `readonly` / `disabled`);**顯式 `mode` prop 永遠最優先**,不被原生屬性覆蓋(勾選框與開關明寫 `edit` 時例外,見下面「明寫 `mode="edit"`」)。完整 precedence 見「Field context cascade — SSOT」表。
 
 **在 `<Field>` 裡寫原生 `readOnly` 有效**(BL-364):Field 的 `edit`(預設或明寫)只表示「這一欄可以編輯」,控件自己的 `readOnly` 是更窄的限制,照它 —— 例:整組按「編輯」變成表單(`<Field mode={editing ? 'edit' : 'view'}>`)時,編號那一欄寫 `readOnly`,編輯中仍是唯讀;Field 的 `view` / `readonly` / `disabled` 是整欄 / 整組的狀態,照舊蓋過控件的 `readOnly`【明寫 `edit` 也讓 readOnly 生效 = AI 推導 2026-12-10】。同向:MUI [InputBase.js#L329](https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/InputBase/InputBase.js#L329)、Chakra [use-form-control.ts#L81](https://github.com/chakra-ui/chakra-ui/blob/a1005f7f129f225058e7616c52e580b6cf8dcfdc/packages/components/src/form-control/use-form-control.ts#L81)、Ark UI [field-input.tsx#L13](https://github.com/chakra-ui/ark/blob/e09ce9dc7c27b6d14258eca4119f546f2b69b680/packages/react/src/components/field/field-input.tsx#L13)。判定表:`scripts/gates/static/check-field-cascade-resolve.mjs` Check 3。
 
-**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。
+**明寫 `mode="edit"` 又寫 `readOnly` 或 `disabled`**:Checkbox / Switch 照窄的那個 —— `readOnly` 鎖住、`disabled` 停用【AI 推導:開關一按就生效,寫了鎖住卻點得動,比多鎖一次嚴重】。打字的欄位(Input / Textarea / NumberInput / LinkInput)照 `mode`,可以編輯。要能編輯就不要同時寫。
+
+**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 也一樣)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。
 
 ## Error — 正交於 mode
 

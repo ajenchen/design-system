@@ -21,6 +21,7 @@
 //         (7) 2026-12-20:chrome-header.tsx 的 HeaderSizeRegion 只回 children,閘必須 exit 1 且指名 header:surfaceProbe;
 //         (8) hover-card.tsx 內容根不再給區域,閘必須 exit 1 且指名 HoverCard/hover-card.tsx;
 //         (9) BL-413:checkbox.tsx 的唯讀改回「readOnly || 解析結果」,閘必須 exit 1 且指名 Checkbox:fieldDisabledReadOnly;
+//         Checkbox / Switch 改成只看解析結果,閘必須 exit 1 且指名明寫 mode="edit" 又寫 readOnly 的那一格;
 //         (1b) 同一種違規寫在 'image/*' 與網址字串後面,閘也必須照樣指名 Badge(BL-817 同族);
 //         (10) 2026-12-22:FileUpload 改回只看自己的 disabled / 觸發元件不接 Field,閘必須 exit 1 且指名 FileUpload 那幾格
 //         (11) 2026-12-24:浮層邊界不清掉組給的排法 / Field 不看組給的排法,閘必須 exit 1 且指名 orientation:overlayInside / orientation:group
@@ -123,7 +124,10 @@ if (run() !== 0) { console.error('✗ Slider 突變還原後應 PASS'); process.
 // 6) 區域的邊界失效(2026-12-18)/ 某個浮層沒掛邊界 → Check 3 必 exit 1 並指名那一格 / 那個檔 → 還原
 const sizeMutants = [
   // BL-413:布林控件的唯讀不看解析結果 → 停用的 Field 裡寫 readOnly 又畫成唯讀
-  { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly'", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
+  { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = readOnly || resolvedMode === 'readonly'", named: 'Checkbox:fieldDisabledReadOnly', what: 'Checkbox 唯讀不看解析順序' },
+  // 只看解析結果 → 明寫 mode="edit" 又寫 readOnly 的開關與勾選框點得動
+  { file: 'packages/design-system/src/components/Checkbox/checkbox.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = resolvedMode === 'readonly'", named: 'Checkbox:standaloneReadOnlyExplicitEdit', what: 'Checkbox 明寫 edit 時不認 readOnly' },
+  { file: 'packages/design-system/src/components/Switch/switch.tsx', find: "const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)", replace: "const effectiveReadOnly = resolvedMode === 'readonly'", named: 'Switch:fieldReadOnlyExplicitEdit', what: 'Switch 明寫 edit 時不認 readOnly' },
   // FileUpload 只看自己的 disabled / 觸發元件不接 Field 的 id 與名稱
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const disabled = useResolvedFieldDisabled(disabledProp)', replace: 'const disabled = disabledProp ?? false', named: 'FileUpload:dropzone:fieldDisabled: 期望 disabled', what: 'FileUpload 不跟 Field 停用' },
   { file: 'packages/design-system/src/components/FileUpload/file-upload.tsx', find: 'const fieldA11y = fieldCtx ? {', replace: 'const fieldA11y = false && fieldCtx ? {', named: 'FileUpload:button:fieldDefault: 觸發元件沒接到 Field 的', what: 'FileUpload 觸發元件不接 Field 的 id / 名稱' },

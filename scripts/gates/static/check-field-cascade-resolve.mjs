@@ -2,7 +2,8 @@
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade — SSOT（2026-06-08） 「控件**不可各自手刻解析邏輯**，一律消費 `field-context.ts` 的 resolver hook」
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔」
 // @implements packages/design-system/src/components/Field/field-controls.spec.md#Field context cascade 「Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback」
-// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 的畫法也只看解析結果)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「**`readOnly` 與停用同時成立**:照上面的順序是 `'disabled'`(Checkbox / Switch 也一樣)。**唯一例外是 Rating**:仍畫唯讀的精簡版、整塊淡化,依據住 `../Rating/rating.spec.md` 的邊界案例段。」
+// @implements packages/design-system/src/components/Field/field-controls.spec.md#原生屬性與 mode 「Checkbox / Switch 照窄的那個 —— `readOnly` 鎖住、`disabled` 停用」
 // @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「收了也算明確指定、控件跟著」
 // @implements packages/design-system/src/components/Field/field.spec.md#Control 偏好尺寸（`fieldPreferredSize`）SSOT 「所在區域的預設尺寸 → md」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-chrome-sizing.spec.md#Size canonical 「HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡」
@@ -40,7 +41,7 @@
 //         有 'view' / 'readonly' 分支又讀 Field context 的都呼叫了 useResolvedFieldMode((Check 1b;2026-12-10 前正規式還寫舊名 'display');
 //         程式碼裡沒有任何一行直接讀 fieldCtx.size / fieldCtx.mode / fieldCtx.disabled(Check 2a / 2b,行註解與單行區塊註解先剝掉);
 //         mode 的解析照 field-controls.spec.md 表 mode 列與「原生屬性與 mode」(Check 3 判定表 MODE_TABLE:真的 <Field> 裡掛 useResolvedFieldMode
-//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput / Checkbox / Switch 各 3 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
+//         的探針 12 格 + Input / Textarea / NumberInput / LinkInput 各 3 格、Checkbox / Switch 各 7 格,控件外框的 data-field-mode,Input / Textarea 唯讀時原生 readonly 也要在);
 //         FileUpload 兩種外觀的停用跟著 Field、觸發元件接上 Field 的 id / 名稱 / 錯誤狀態(MODE_TABLE 的 FileUpload 6 格);
 //         size 列裡 Check 1 看不到的 Slider 外高跟著 Field 的 size(SIZE_TABLE 5 格,根節點的 h-field-*;BL-381 M-02);
 //         size 列的「所在區域的預設尺寸」一層(REGION_SIZE_TABLE 12 格,2026-12-18:真的 PopoverBody / PopoverFooter 與
@@ -58,7 +59,7 @@
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→
 //       必須 exit 1 且指名 fieldDefaultReadOnly 那幾格;Badge 注入 'view' 分支 → Check 1b 指名 Badge;Slider 改回只看 prop → 指名 Slider:fieldSm;
 //       邊界的 while 迴圈拿掉 → 指名 region:boundaryProbe;Dialog 的邊界拿掉 → 指名 Dialog/dialog.tsx;
-//       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
+//       Checkbox 改回「readOnly || 解析結果」(BL-413 前)→ 指名 Checkbox:fieldDisabledReadOnly;Checkbox / Switch 只看解析結果 → 指名 fieldReadOnlyExplicitEdit 與 standaloneReadOnlyExplicitEdit;Rating 改成只看解析結果 → 指名 Rating:fieldDisabledReadOnly;
 //       HeaderSizeRegion 只回 children → 指名 header:surfaceProbe;HoverCard 內容根不給區域 → 指名 HoverCard/hover-card.tsx
 //       浮層邊界不清掉組給的排法 → 指名 orientation:overlayInside;Field 不看組給的排法 → 指名 orientation:group
 //       滑桿唯讀分支不放隱形 input → 指名 submit:sliderReadonly;區間的名稱少了 [] → 指名 submit:sliderRangeReadonly;
@@ -159,11 +160,16 @@ for (const control of ['Input', 'Textarea', 'NumberInput', 'LinkInput']) {
   MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
   MODE_TABLE[`${control}:fieldEditReadOnly`] = 'readonly'
 }
-// 布林控件(BL-413):沒有 data-field-mode 的時候由按鈕自己的 disabled / aria-readonly 讀出;修前「readOnly || 解析結果」讓下面後兩格恆唯讀
+// 布林控件(BL-413):沒有 data-field-mode 的時候由按鈕自己的 disabled / aria-readonly 讀出。停用的 Field 裡寫 readOnly = 停用;
+// 明寫 mode="edit" 又寫 readOnly / disabled = 照窄的那個(只看解析結果 → 寫了 readOnly 卻點得動)
 for (const control of ['Checkbox', 'Switch']) {
   MODE_TABLE[`${control}:fieldDefaultReadOnly`] = 'readonly'
   MODE_TABLE[`${control}:fieldDisabledReadOnly`] = 'disabled'
-  MODE_TABLE[`${control}:fieldReadOnlyExplicitEdit`] = 'edit'
+  MODE_TABLE[`${control}:fieldReadOnlyExplicitEdit`] = 'readonly'
+  MODE_TABLE[`${control}:fieldDisabledExplicitEdit`] = 'disabled'
+  MODE_TABLE[`${control}:fieldDisabledReadOnlyExplicitEdit`] = 'disabled'
+  MODE_TABLE[`${control}:standaloneReadOnlyExplicitEdit`] = 'readonly'
+  MODE_TABLE[`${control}:standaloneExplicitEdit`] = 'edit'
 }
 // 規格的唯一例外(BL-413):Rating 唯讀 + 停用同時成立仍是唯讀的精簡版、整塊淡化;沒寫 readOnly 的停用照舊畫五顆星
 MODE_TABLE['Rating:fieldDisabledReadOnly'] = 'readonly'
@@ -473,6 +479,11 @@ for (const [name, C] of Object.entries({ Checkbox, Switch })) {
   cases[name + ':fieldDefaultReadOnly'] = field({}, <C checked readOnly />)
   cases[name + ':fieldDisabledReadOnly'] = field({ disabled: true }, <C checked readOnly />)
   cases[name + ':fieldReadOnlyExplicitEdit'] = field({}, <C checked readOnly mode="edit" />)
+  cases[name + ':fieldDisabledExplicitEdit'] = field({}, <C checked disabled mode="edit" />)
+  cases[name + ':fieldDisabledReadOnlyExplicitEdit'] = field({}, <C checked disabled readOnly mode="edit" />)
+  // 設定清單的一列:不在 Field 裡、自己帶標籤
+  cases[name + ':standaloneReadOnlyExplicitEdit'] = <C checked readOnly mode="edit" label="到期前提醒" />
+  cases[name + ':standaloneExplicitEdit'] = <C checked mode="edit" label="到期前提醒" />
 }
 cases['Rating:fieldDisabledReadOnly'] = field({ disabled: true }, <Rating value={4} readOnly />)
 cases['Rating:fieldDisabled'] = field({ disabled: true }, <Rating value={4} onChange={() => {}} />)
@@ -512,7 +523,7 @@ const out: Record<string, { mode: string | null; wired?: string; nativeReadonly:
 for (const [key, el] of Object.entries(cases)) {
   const html = renderToStaticMarkup(<TooltipProvider>{el}</TooltipProvider>)
   const slot = html.indexOf('data-field-slot="control"')
-  const mode = slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
+  const mode = /^(?:Checkbox|Switch):standalone/.test(key) ? toggleMode(html) : slot < 0 ? null : (html.slice(slot).match(/data-field-mode="([^"]*)"/)?.[1] ?? (key.startsWith('Rating:') ? ratingMode(html) : toggleMode(html)))
   const upload = key.startsWith('FileUpload:') ? uploadTrigger(html) : null
   out[key] = { mode, ...upload, nativeReadonly: /<(input|textarea)[^>]*\\sreadonly=""/.test(html), ...(key.startsWith('Slider:') ? { size: sliderSize(html) } : {}) }
 }
