@@ -62,15 +62,15 @@ const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.
 const AXES = { xAxis: 'XAxis', yAxis: 'YAxis', angleAxis: 'PolarAngleAxis', radiusAxis: 'PolarRadiusAxis' }
 const TOOLTIP_AXIS: Record<string, keyof typeof AXES> = { horizontal: 'xAxis', vertical: 'yAxis', centric: 'angleAxis', radial: 'radiusAxis' }
 
-/** 圖的子元素(含 Fragment)裡寫了哪幾種軸:帶 `dataKey` 的記名字,沒帶的前面加 `-`(`'-yAxis xAxis'`)。包在產品自己元件裡的看不到,由畫出來的刻度補(`useIsAxisValue`) */
+/** 圖的子元素(含 Fragment)裡寫了哪幾種軸:值能直接當標題的記名字;沒帶 `dataKey`、或有 `tickFormatter`(原始值不是給人看的)的前面加 `-`(`'-yAxis xAxis'`)。包在產品自己元件裡的看不到,由畫出來的刻度補(`useIsAxisValue`) */
 function readAxes(chart: React.ReactNode): string {
   const found = new Set<string>()
   const walk = (nodes: React.ReactNode) => React.Children.forEach(nodes, (node) => {
-    if (!React.isValidElement<{ children?: React.ReactNode; dataKey?: unknown }>(node)) return
+    if (!React.isValidElement<{ children?: React.ReactNode; dataKey?: unknown; tickFormatter?: unknown }>(node)) return
     if (node.type === React.Fragment) walk(node.props.children)
     if (typeof node.type === 'string') return
     const { displayName } = node.type as { displayName?: string }
-    for (const [name, type] of Object.entries(AXES)) if (displayName === type) found.add(node.props.dataKey == null ? `-${name}` : name)
+    for (const [name, type] of Object.entries(AXES)) if (displayName === type) found.add(node.props.dataKey == null || node.props.tickFormatter ? `-${name}` : name)
   })
   if (React.isValidElement<{ children?: React.ReactNode }>(chart)) walk(chart.props.children)
   return [...found].sort().join(' ')
@@ -85,10 +85,10 @@ function useIsAxisValue(axes: string, label: unknown, payload: RechartsTooltipPa
   const axis = TOOLTIP_AXIS[layout ?? 'horizontal']
   const written = axes.split(' ')
   if (written.includes(axis)) return true
-  if (written.includes(`-${axis}`)) return false // 沒寫欄位的軸,刻度本身就是第幾筆
-  // 軸包在產品自己的元件裡:有畫出刻度,而且那一筆資料真的有這個值
+  if (written.includes(`-${axis}`)) return false
+  // 軸包在產品自己的元件裡:有畫出刻度,而且那一筆資料真的有這個值。看不到它有沒有 tickFormatter,所以時間戳記(毫秒)不當標題
   const ticks = axis === 'xAxis' ? xTicks : axis === 'yAxis' ? yTicks : undefined
-  return !!ticks?.length &&
+  return !!ticks?.length && Math.abs(label) < 1e11 &&
     Object.entries(payload?.[0]?.payload ?? {}).some(([field, v]) => v === label && !payload?.some((p) => p.dataKey === field))
 }
 
