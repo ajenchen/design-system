@@ -537,7 +537,7 @@ export const LongGroupTitles: Story = {
 }
 
 // ── 1c. 收件匣未讀數(SidebarMenuBadge)──────────────────────────────────
-// 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「選 level 的流程」:未讀 = 有感影響的待辦 → high。
+// 側欄只有「要你處理的未讀」標數量,其他列不放(sidebar.spec.md「側欄的數量徽章」)。level 照 badge.spec.md「具體場景對照」Inbox 那一列:這個 Inbox 裝的是待處理議題,不是信件或私訊 → high。
 // 徽章是列鈕的同層兄弟、不在按鈕裡,所以數字併進列鈕的讀屏名、徽章本身 aria-hidden(badge.spec.md「aria-label 模式」:由父層整合主內容 + 計數,不念兩次)。
 // 只給量測閘用(test-only):scripts/gates/browser/sidebar-main-follows-selection-invariant.mjs 量「點專案、點導覽,主區跟著換」。給人看的未讀數在「混合內容」。
 export const NavCountBadge: Story = {

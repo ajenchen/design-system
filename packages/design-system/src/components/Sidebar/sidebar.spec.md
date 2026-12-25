@@ -148,7 +148,9 @@ Sidebar 有兩種內容形態，可以混用：
 
 - 設計時就列得完的目的地（收件匣、看板、設定）→ SidebarMenu
 - 捷徑清單（收藏、釘選、最近看過）→ SidebarMenu：只是指到別處的一層捷徑，使用者能增減、系統自動排都一樣【AI 推導】
-- 使用者建立的資料（專案、資料夾、頁面、客戶名單）→ **一律 TreeView**，不論現在幾筆、看起來平不平（下方「Projects > A / B」）
+- 使用者自己新增的清單 → 看的是會不會長出子層，不是能不能新增【AI 推導,同一句原話】：
+  - 會、或說不準（專案、資料夾、頁面、客戶名單）→ **一律 TreeView**，不論現在幾筆、看起來平不平（下方「Projects > A / B」）
+  - 產品定死永遠只有一層（例：聊天頻道，底下不會再有頻道）→ SidebarMenu
 
 ### 為什麼只有 1 層
 
@@ -156,7 +158,7 @@ Sidebar 有兩種內容形態，可以混用：
 
 ### 「Projects > A / B」這類
 
-User-generated data **一律 TreeView**——即使現在只有 3 個 project，未來會長。判準是「永遠只有一層嗎」:說不準就用 TreeView(user 2026-12-23「你要確定真的永遠只有一層才可以用一般選單吧？通常資料夾你確定永遠只會有一層不會變成樹嗎？」,BL-876)。
+會長出子層的 user data **一律 TreeView**——即使現在只有 3 個 project，未來會長。判準是「永遠只有一層嗎」:說不準就用 TreeView(user 2026-12-23「你要確定真的永遠只有一層才可以用一般選單吧？通常資料夾你確定永遠只會有一層不會變成樹嗎？」,BL-876)。
 
 ### Settings 這類有子頁的頁面
 
@@ -665,7 +667,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - ❌ **Hover flyout / popover 顯示 tree 或 sub-items**——cascading menu 要滑鼠沿窄路徑移過去、稍偏就收起,觸控與鍵盤都用不到;要看子項就用 TreeView 展開或進頁面
 - ❌ **純分組 header 用 SidebarMenuItem**——icon 模式變死 icon，用 SidebarGroup
 - ❌ **點 icon 順便展開 sidebar**（expandOnClick 副作用）——行為不可預測
-- ❌ **把 user data 塞 SidebarMenu**——即使現在只有 3 項，只要使用者可新增就是 tree；收藏、釘選這類捷徑不算(「判斷規則」)
+- ❌ **把會長出子層、或說不準的 user data 塞 SidebarMenu**——即使現在只有 3 項；收藏、釘選這類捷徑與永遠只有一層的清單不算(「判斷規則」)
 - ❌ **在 Sidebar 內放路由邏輯**——路由是 consumer 的事，用 `asChild` 包自家 Link / router
 - ❌ **硬寫寬度到子元件**——子元件應完全自適應 Sidebar 寬度
 - ❌ **AppShell 的 Menu 用 `collapsible="none"`**——AppShell 的面板皆可開關(`../AppShell/app-shell.spec.md`「版面規則」§12)
