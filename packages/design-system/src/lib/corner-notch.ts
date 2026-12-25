@@ -14,7 +14,8 @@ function framesOf(scroller: HTMLElement): HTMLElement[] {
   return frames
 }
 
-const transparent = (color: string) => color === 'transparent' || /(?:,|\/) ?0(?:\.0+)?%?\)$/.test(color)
+/** 計算後的顏色是不是全透明(CSSOM 序列化:`rgba(…, 0)`,或斜線後面是 0;`rgb(255, 0, 0)` 最後的 0 是藍色,不算) */
+const transparent = (color: string) => color === 'transparent' || /^rgba\(.*,\s*0(?:\.0+)?\)$|\/\s*0(?:\.0+)?%?\)$/.test(color)
 const SIDES = { tl: ['Top', 'Left'], tr: ['Top', 'Right'], br: ['Bottom', 'Right'], bl: ['Bottom', 'Left'] } as const
 type Corner = keyof typeof SIDES
 const PAINTED_TAGS = new Set(['IMG', 'VIDEO', 'CANVAS', 'svg', 'IFRAME', 'EMBED', 'OBJECT'])
@@ -187,8 +188,9 @@ export function useOverlayFrame() {
     stop.current?.()
     stop.current = null
     if (!frame || typeof ResizeObserver === 'undefined') return
+    let seen = new Set<Element>()
     const measure = () => {
-      const seen = new Set<Element>()
+      seen = new Set()
       frame.toggleAttribute('data-corners-free', !overflowsFrame(frame) && !paintsCorners(frame, seen))
       look.disconnect()
       for (const element of [frame, ...seen]) look.observe(element, { attributeFilter: ['class', 'style', 'hidden', 'data-state', 'data-corner-own'] })
@@ -197,8 +199,11 @@ export function useOverlayFrame() {
     const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
     // 換掉的東西在捲動區裡就不用看(虛擬清單每捲一下都在換)
     const tree = new MutationObserver((records) => { if (records.some(({ target }) => !(target as Element).closest(OWN_CORNERS))) watch() })
+    // 底色用漸變換上的:class 變的那一刻還是舊顏色,走完再看一次
+    const onFade = (event: TransitionEvent) => { if (seen.has(event.target as Element)) measure() }
+    frame.addEventListener('transitionend', onFade)
     watch()
     tree.observe(frame, { childList: true, subtree: true })
-    stop.current = () => { size.disconnect(); look.disconnect(); tree.disconnect() }
+    stop.current = () => { size.disconnect(); look.disconnect(); tree.disconnect(); frame.removeEventListener('transitionend', onFade) }
   }, [])
 }
