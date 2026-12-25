@@ -521,6 +521,10 @@ export const RemoteSearch: Story = {
 // @ts-expect-error 2026-12-01(BL-098)PersonDisplay 不收 onRemove:單人欄位沒有移除 ×,多人降階成單人樣子也沒有
 void ({ value: 'Alice Chen', onRemove: () => {} } satisfies React.ComponentProps<typeof PersonDisplay>)
 
+// 同一支守門:選單的開關由控件自己管(people-picker.spec.md「選單的開關」),只收 defaultOpen + onOpenChange。
+// @ts-expect-error PeoplePicker 沒有受控 open
+void ({ value: null, people: [], onChange: () => {}, open: true } satisfies React.ComponentProps<typeof PeoplePicker>)
+
 // 名片恆有「查看更多」,產品還沒接 onViewProfile 也不藏(avatar.spec.md「`onViewMore` 為 hover context 必含」)
 export const ViewMoreAlwaysShown: Story = {
   name: '名片一律有查看更多(回歸鎖)',

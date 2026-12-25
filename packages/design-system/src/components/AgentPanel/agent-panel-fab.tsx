@@ -63,7 +63,7 @@ const HOLD = '0 0 1 1'
 const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_BRAND.purple}, ${AGENT_BRAND.blue})`
 
 export interface AgentFabProps
-  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'disabled'> { // 不停用:沒有停用的樣子(agent-panel-fab.spec.md「不停用」)
   /**
    * 標誌狀態 = **面板裡那個代理當下的狀態**(prop 名與 `AgentPanelHeader.logoState` 一致 —— 產品端同一個變數餵兩邊),面板關著也照跑(2026-09-03 user:「若開啟的 session 是思考中,
    * FAB 的 logo 也應該是思考中」)—— 入口鈕是該對話收起來的樣子,不是另一個獨立的東西:
@@ -497,11 +497,10 @@ function useSnapDrag(opts: {
 /**
  * 本元件**自己必須擁有**、不接受 consumer 覆寫的 button prop。
  * 這些 handler 是拖曳引擎與選單的一部分(門檻判定、吞掉拖曳後的 click、右鍵開選單、鍵盤移動),
- * 被覆寫等於把「點了卻沒開」種回去;而 `disabled` 沒有對應的視覺(鈕長得一模一樣),
- * 傳了只會讓瀏覽器靜靜不派 click —— 型別層直接擋掉,比事後 debug 便宜
- * (兩條都由 2026-09-03 跨模型獨立審查點出)。
+ * 被覆寫等於把「點了卻沒開」種回去,型別層直接擋掉(2026-09-03 跨模型獨立審查點出)。
+ * `disabled` 由 `AgentFabProps` 擋,兩顆入口鈕同一條。
  */
-type FabOwnedButtonProps = 'onPointerDown' | 'onClickCapture' | 'onContextMenu' | 'onKeyDown' | 'disabled'
+type FabOwnedButtonProps = 'onPointerDown' | 'onClickCapture' | 'onContextMenu' | 'onKeyDown'
 
 export interface AgentFabDockProps extends Omit<AgentFabProps, 'className' | 'onClick' | FabOwnedButtonProps> {
   /** 受控位置。 */

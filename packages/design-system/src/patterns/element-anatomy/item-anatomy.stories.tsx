@@ -1688,7 +1688,7 @@ export const MenuItemRowEndProbe = {
       </MenuItem>
     </MenuFrame>
     <MenuFrame width={360}>
-      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="critical" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
+      <MenuItem role="presentation" size="md" startIcon={Bell} description="提及你與指派給你的" descriptionLineEndContent={<Badge count={5} variant="high" aria-label="5 則未讀" />} endContent={<ChevronRight size={16} className="text-fg-muted" aria-hidden />}>
         收件匣
       </MenuItem>
     </MenuFrame>

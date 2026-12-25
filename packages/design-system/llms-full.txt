@@ -52,7 +52,7 @@ Storybook: https://ajenchen-design-system.netlify.app
 Source(AI 讀此看官方範例): src/components/Badge/
 
 ### Variants
-- **critical**: 最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）
+- **critical**: 最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀私訊）
 - **high**: 高優先級通知 — 主要計數（待審 PR 數）與提示點
 - **medium**: 中優先級提示 — 次級計數（議題數）
 - **low**: 低強度指示 — 使用者切 tab 才看的計數（側欄、分頁上的總數）

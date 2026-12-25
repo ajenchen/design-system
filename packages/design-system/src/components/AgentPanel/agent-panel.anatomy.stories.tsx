@@ -9,7 +9,7 @@ import {
   AgentPromptInput,
 } from './agent-panel'
 import { AGENT_BRAND, AgentLogo } from './agent-panel-logo'
-import { AgentFab, AgentPanelDock } from './agent-panel-fab'
+import { AgentFab, type AgentFabDock, AgentPanelDock } from './agent-panel-fab'
 import { AgentThinking } from './agent-panel'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster } from '@/design-system/components/Toast/toast'
@@ -24,6 +24,13 @@ const meta: Meta<typeof AgentPanel> = {
   parameters: { layout: 'fullscreen' },
 }
 export default meta
+
+// 型別守門(`npm run typecheck:stories`):入口鈕不停用(agent-panel-fab.spec.md「不停用」);任一顆型別再收 `disabled`,對應那行的 @ts-expect-error 變成沒用到而編不過。
+// @ts-expect-error AgentFab 不收 disabled
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)
+// @ts-expect-error AgentFabDock 不收 disabled
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFabDock>)
+
 type Story = StoryObj<typeof AgentPanel>
 
 const OVERVIEW_REPLY = '有 3 筆逾期。付款測試和結帳頁驗收已指派給小安，對帳報表還沒人接手。要我比對本週值班表嗎？'

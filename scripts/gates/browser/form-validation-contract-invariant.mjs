@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#可執行層 「**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「**停用、唯讀的欄位不驗**【AI 推導】:使用者改不了的欄位不能擋住送出。」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到別頁不問,改到一半的值要留著」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
@@ -66,6 +67,8 @@
  *   R4-dialog 對話框裡改過的欄位按 Esc → 值回復、對話框**不關**;再按一下才關;
  *   R4-one-layer 可打字的 DatePicker 值改過、日曆開著按 Esc → 只關日曆、值不動、對話框不關;再按 → 值回復;再按 → 關;
  *   R8-stale 送出收到業務錯誤(掛在沒有 validate 的「代號」)→ 只改名稱再送出成功,代號的錯誤不留著(規則 8「每次都先清掉上一次的錯誤」);
+ *   R7-locked 停用、唯讀的欄位不擋送出(畫面 field-family):停用、唯讀的框字數都超過上限、負責人鎖著沒有值 → 送得出去、沒有錯誤;
+ *     同一張表解鎖後再送 → 三欄都報錯、送不出去(對照:量具看得到這三種錯);
  * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
  *   L-external LinkInput 打錯 → 紅框與說明出現(按別處離開的,這一下按完才出現),使用端換 value → 消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
@@ -131,7 +134,7 @@
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
- * 送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
+ * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
@@ -431,6 +434,13 @@ const MUTANTS = [
     what: '送出時不先清掉上一次的錯誤(業務錯誤掛在沒有 validate 的欄位,改好另一欄再送出成功仍留著;2026-12-22 前)',
     expectRed: ['R8-stale'],
     apply: (src) => replaceOnce(src, /\n      if \(stale\.length > 0\) form\.clearErrors\(stale\)\n/, '\n'),
+  },
+  {
+    id: 'over-limit-counts-locked',
+    what: '字數超過上限時,停用 / 唯讀的框也算錯(使用者改不了,卻擋住送出)',
+    file: 'components/Field/field-count.tsx',
+    expectRed: ['R7-locked'],
+    apply: (src) => replaceOnce(src, /const over = editable \? overLimitBy\(count, max\) : 0/, 'const over = overLimitBy(count, max)'),
   },
   {
     id: 'number-input-no-trim',
@@ -1088,6 +1098,26 @@ function StaleErrorForm() {
     </form>
   )
 }
+// 停用、唯讀的欄位不驗(form-validation.spec.md「Submit 驗證」):validate 照規格寫法,鎖著回 undefined;window.__unlock() 解鎖當對照
+function LockedFieldsForm() {
+  const [locked, setLocked] = React.useState(true)
+  const [submits, setSubmits] = React.useState(0)
+  window.__unlock = () => setLocked(false)
+  const form = useFormValidation({
+    initialValues: { code: 'WEB-2026-0001', note: '匯入時帶進來的長說明', owner: '' },
+    validate: { owner: (v) => (locked || v ? undefined : '請選擇負責人') },
+    onSubmit: () => { setSubmits((n) => n + 1) },
+  })
+  return (
+    <form aria-label="匯入的專案" data-submits={submits} onSubmit={form.handleSubmit}>
+      <Input {...form.getInputProps('code')} aria-label="代號" maxLength={4} disabled={locked} />
+      <Textarea {...form.getInputProps('note')} aria-label="說明" maxLength={4} readOnly={locked} />
+      <Input {...form.getInputProps('owner')} aria-label="負責人" disabled={locked} />
+      <output>{Object.keys(form.errors).sort().join(',')}</output>
+      <button type="submit">送出</button>
+    </form>
+  )
+}
 function FieldFamily() {
   const [price, setPrice] = React.useState(2490)
   const [doc, setDoc] = React.useState('')
@@ -1097,6 +1127,7 @@ function FieldFamily() {
   return (
     <>
       <StaleErrorForm />
+      <LockedFieldsForm />
       <NumberInput aria-label="單價" value={price} onChange={(v) => { window.__prices.push(String(v)); setPrice(v) }} />
       <section aria-label="文件"><LinkInput aria-label="文件連結" value={doc} onChange={setDoc} /></section>
       <section aria-label="官網"><LinkInput aria-label="官網連結" value={site} onChange={setSite} /></section>
@@ -1684,6 +1715,18 @@ async function runChecks(page) {
   const staleSecond = await staleSnap()
   check('R8-stale', 'contract', '規則 8:業務錯誤掛在代號上 → 只改名稱再送出成功 → 代號的錯誤不留著',
     staleSecond.submits === 2 && staleSecond.code === null && !staleSecond.invalid, { staleFirst, staleSecond })
+
+  const LOCKED = 'form[aria-label="匯入的專案"]'
+  const submitLocked = async () => {
+    await click(page, `${LOCKED} button[type="submit"]`)
+    return page.evaluate((sel) => { const f = document.querySelector(sel); return { submits: Number(f.dataset.submits), errors: f.querySelector('output').textContent } }, LOCKED)
+  }
+  const lockedSubmit = await submitLocked()
+  await page.evaluate(() => window.__unlock()); await settle(page)
+  const unlockedSubmit = await submitLocked()
+  if (unlockedSubmit.errors !== 'code,note,owner') throw new InstrumentError(`解鎖後三欄應該都報錯,量具看不到:${JSON.stringify(unlockedSubmit)}`)
+  check('R7-locked', 'contract', '規則 7:停用、唯讀的欄位不擋送出(字數超過上限、鎖著的必填沒有值)→ 送出一次、沒有錯誤;解鎖後同一張表三欄都報錯',
+    lockedSubmit.submits === 1 && lockedSubmit.errors === '' && unlockedSubmit.submits === 1, { lockedSubmit, unlockedSubmit })
 
   // 每次都從「有值」起手:全選後整段換成 text(insertText = 一次 input 事件),回這一下送出的值
   const typePrice = async (text) => {

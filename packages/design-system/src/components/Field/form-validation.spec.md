@@ -60,6 +60,14 @@
 8. **Anchor 到第一個錯誤**——若有任何欄位出錯,scroll 並 focus 到**被送出的那張表單裡**的第一個錯誤欄位。「第一個」看畫面(DOM)順序,不看 `validate` 裡的宣告順序(同瀏覽器原生 `reportValidity`);同頁另一張表單的同名欄位不算;哪些控件定位得到見下方「v1 邊界」(b)。多次 submit 重試時,每次都先清掉這張表單上一次的錯誤(格式、字數、業務三種),再重新驗證全部欄位並重新計算「第一個錯誤」(rule 7 的自然結果),不保持上次 anchor 位置
 9. **Async / cross-field 驗證 defer 到 submit**——某些驗證無法在 blur 當下完成(如「名稱是否重複」需要 API 查詢、跨欄位邏輯如「結束日不得早於開始日」),這些在 submit 時統一判斷。若有錯誤,同樣 anchor 到第一個出錯欄位。
 
+**停用、唯讀的欄位不驗**【AI 推導】:使用者改不了的欄位不能擋住送出。字數超過上限本來就只算可以編輯的框(`./field-controls.spec.md`「字數計數」);`validate` 由產品照同一條寫 —— hook 不知道畫面上哪一欄鎖著,`validate` 寫了的每一欄都會跑,所以鎖著的時候那一欄回 `undefined`:
+
+```tsx
+validate: { owner: (v) => (ownerLocked || v ? undefined : '請選擇負責人') }
+```
+
+鎖著的值真的不能用時,用下面的整張表單 `Alert` 說,不寫進那一欄。同方向:HTML 的[停用](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-disabled)與[唯讀](https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute)都不參與驗證("barred from constraint validation");react-hook-form 停用的欄位不驗([validateField.ts](https://github.com/react-hook-form/react-hook-form/blob/v7.80.0/src/logic/validateField.ts#L56));Angular 停用的控件不列入驗證([abstract_model.ts](https://github.com/angular/angular/blob/20.0.0/packages/forms/src/model/abstract_model.ts#L646))。後兩家的唯讀仍會驗,DS 跟 HTML:兩種都改不了,理由相同。
+
 **Double-submit 防護**(規則 9 的配套,2026-07-05):`onSubmit` 進行中再按一次(連點按鈕 / 連按 Enter)一律忽略,否則同一筆會被建立兩次。送出中的狀態只看 `isSubmitting`(餵 Button `loading`;`submitDisabled` 同步為 true)。`onSubmit` 拋錯時先復位 `isSubmitting`、再把錯誤原樣拋出 —— 不吞錯,表單回到可以再送的狀態。
 
 **整張表單送出失敗、說不出是哪一欄**(例:伺服器錯誤、沒有權限):在表單最上方放 `Alert`(`variant="error"`),不寫進任何一欄;表單太長、提示在畫面外時,把畫面捲到提示那裡【AI 推導】。hook 不代做:`onSubmit` 拋出的錯由使用端接住,放提示、捲動都在那裡寫。為什麼用 Alert 不用 Toast → `../Alert/alert.spec.md`「與 Toast / Notice 的分界」。

@@ -166,6 +166,13 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 
 `items` 是空陣列、沒有列 → 清單不畫任何列(只剩不佔版面的讀屏區域)。要不要顯示「還沒有任何…」由面板決定(排序面板的做法:沒有條件時不畫清單,只留「加排序」)。
 
+## 載入中
+
+本元件沒有 `loading` 參數【AI 推導】:
+
+- **第一次載入,還沒有列** → 產品在清單的位置放骨架列(版面已經知道、只差資料,`../Skeleton/skeleton.spec.md`「何時用」),`aria-busy` 設在外層容器;到齊了才換成 `SortableList`。樹也是這樣做(`../TreeView/tree-view.spec.md`「Loading 整棵樹」)。不先畫一部分列:順序還不完整時拖了,存下來的順序會漏掉還沒到的。
+- **已經有列,在背景更新或存順序** → 清單照常畫、照常能拖,不換回骨架。
+
 ## 禁止事項
 
 - ❌ 在本元件外再包一層 `DndContext` / `SortableContext`,或自己 import `@dnd-kit` 組同一種清單 —— 用本元件。

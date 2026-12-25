@@ -3,7 +3,7 @@ component: Badge
 family: self-contained
 variants:
   critical:
-    when: "最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀通知紅點）"
+    when: "最高優先級通知 — 錯誤計數 / 緊急徽章（例:未讀私訊）"
     world-class: ["Polaris Badge tone=critical", "Material Badge error", "Ant Badge status=error / count"]
   high:
     when: "高優先級通知 — 主要計數（待審 PR 數）與提示點"
@@ -77,7 +77,7 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 
 1. 被動計數（Inbox 總數、已完成數、分頁的內容總數）→ **`low`**
 2. 供參考、可以晚點看的資訊（評論數、可更新數）→ **`medium`**
-3. 有感影響的待辦（未完成 task、已套用 filter 數）→ **`high`**
+3. 有感影響的待辦（未完成 task、未讀的通知、已套用 filter 數）→ **`high`**
 4. 要立刻處理的急迫（錯誤計數、付款失敗、未讀私訊）→ **`critical`**
 
 ### 具體場景對照（從 low 起跳順序）
@@ -91,6 +91,7 @@ Badge 是通知計數指示器，用於未讀數量、待辦計數、狀態紅�
 | Active toggle 的套用數（Filter [3]、Bold pressed 的套用數） | `high`（或 `medium`） | 補充「目前套用了幾個」,不是急迫 |
 | 新功能提示(dot) | `high` | 重要但可以延後 |
 | 通知中心 bell icon 的數字 | `high` 或 `critical` | 看裡面的通知,全是急迫才 critical |
+| 名字叫 Inbox / 收件匣的未讀數 | 看裡面裝什麼 | 信件、聊天訊息 → 照上面「未讀訊息」那一列;等你處理的項目、通知(提及、指派)→ `high`,同通知中心那一列。例:側欄展示「混合內容」的 Inbox 是待處理議題 → `high`【AI 推導】 |
 
 ### 色彩硬規則（不可違反）
 
