@@ -384,7 +384,13 @@ export function useOverlayFrame() {
       seen = { corner: new Set(), closed: new Set() }
       const wanted = overflowsFrame(frame) ? null : whatToFix(frame, seen)
       apply(wanted ?? new Map())
+      // 不裁之後大小會變(最小高度被寫成 auto)= 照舊裁:不然變大 → 重量 → 又裁 → 變小 → 重量,每一格來回換,頁面停不下來。
+      // 每次重量都重新試一次,放得下了就又不裁
+      const span = () => `${frame.offsetWidth} ${frame.offsetHeight}`
+      frame.removeAttribute('data-corners-free')
+      const clipped = wanted && span()
       frame.toggleAttribute('data-corners-free', wanted !== null)
+      if (wanted && clipped !== span()) { frame.removeAttribute('data-corners-free'); apply(new Map()) }
       look.observe(frame, { subtree: true, attributeFilter: ['class', 'style', 'hidden', 'data-corner-own'] })
     }
     let waiting = 0, next = 0
@@ -412,7 +418,8 @@ export function useOverlayFrame() {
     }
     const size = new ResizeObserver(changed)
     const look = new MutationObserver((records) => { if (records.some(({ target, attributeName }) => matters(target as Element, attributeName))) changed() })
-    const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
+    // 外面那一層也看:高度上限寫在它身上時,不裁的外框撐著不縮,自己的大小不會變
+    const watch = () => { size.disconnect(); for (const box of [frame.parentElement, frame, ...frame.children]) if (box) size.observe(box) }
     // SurfaceBody 自己切不了角:裡面多一列滿版的,也要重看
     const added = (target: Element) => target.closest(OWN_CORNERS)?.matches(BODY) || (!seen.closed.has(target) && !target.matches(OWN_CORNERS) && matters(target))
     const tree = new MutationObserver((records) => { if (records.some(({ target }) => added(target as Element))) watch() })
