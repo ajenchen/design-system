@@ -519,7 +519,7 @@ const LAYER_ROWS = [
   { id: 'G-fixed-list', group: 'layer', control: true, show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
     const [css, code] = ['styles/base.css', 'lib/corner-notch.ts'].map((file) => fs.readFileSync(path.join(DS_SRC, file), 'utf8'))
     const list = code.match(/HOLDS_FIXED = "([^"]+)"/)?.[1]
-    const same = (text) => { const all = text.split('[data-radix-popper-content-wrapper], .fixed').length - 1; return !!list && all === 7 && text.split(`(${list})`).length - 1 === all }
+    const same = (text) => { const all = text.split('[data-radix-popper-content-wrapper], .fixed').length - 1; return !!list && all === 8 && text.split(`(${list})`).length - 1 === all }
     return [same(css) && !same(css.replace(', .fixed', '')), `樣式裡 ${css.split(`(${list})`).length - 1} 處跟程式一樣`]
   } },
   { id: 'G-fixed-own', group: 'layer', show: 'fixed-own', what: '圓角捲動區裡只有 DS 自己的 fixed(拖曳把手、探針、讀屏播報區):照樣切角、外框不裁,開始捲不用等', run: async ({ page, d }) => {
