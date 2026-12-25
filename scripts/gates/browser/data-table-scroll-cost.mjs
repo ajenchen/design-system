@@ -1649,7 +1649,15 @@ try {
         // 外框照舊自己裁圓角的那幾種沒有東西可以停,不跑對照組
         const moves = await page.evaluate((n) => { const e = document.querySelector(`[data-scroll-probe="${n}"]`); return !!e.closest('[data-corner-cover]') || !!e.querySelector(':scope > [data-corner-notch]') }, at.n)
         // 對照組:圓角形狀不跟著捲動走(位移停掉),捲動中一定露角;蓋角的那一種把那一圈拿掉
-        if (moves) await page.evaluate(() => { const s = document.createElement('style'); s.id = 's0i-still'; s.textContent = '[data-corner-notch][data-corner-notch] > [data-corner-window], [data-corner-notch][data-corner-notch] > [data-corner-window] > [data-corner-track] { animation: none !important } [data-corner-cover]::before { display: none !important }'; document.head.append(s) }); await untilSettled(page)
+        // 選擇器借一個 id 墊高優先權:產品那條規則自己也 !important,排除清單每加長一次就更高,照抄它的寫法遲早蓋不過 → 弄壞沒生效、對照組白跑
+        const stilled = !moves || await page.evaluate((n) => {
+          const s = document.createElement('style'), box = ':is([data-corner-notch], #s0i-still) > [data-corner-window]'
+          s.id = 's0i-still'; s.textContent = `${box}, ${box} > [data-corner-track] { animation: none !important } :is([data-corner-cover], #s0i-still)::before { display: none !important }`; document.head.append(s)
+          const e = document.querySelector(`[data-scroll-probe="${n}"]`), cover = e.closest('[data-corner-cover]')
+          return [...e.querySelectorAll(':scope > [data-corner-notch] > [data-corner-window], :scope > [data-corner-notch] > [data-corner-window] > [data-corner-track]')].every((w) => getComputedStyle(w).animationName === 'none') && (!cover || getComputedStyle(cover, '::before').display === 'none')
+        }, at.n)
+        if (!stilled) instrument('S0i', `:${label}:對照組沒有蓋過產品的樣式,角還是跟著捲動走,弄壞沒有生效`)
+        await untilSettled(page)
         const still = moves ? await cornersWhileScrolling(page, at) : null, stillOk = !still || still.bad > 0
         await page.evaluate(() => document.getElementById('s0i-still')?.remove()); await untilSettled(page)
         if (!stillOk) { failed++; controlBad++ }
