@@ -1749,6 +1749,12 @@ for (const [entryPath, entry] of Object.entries(packageLock?.packages || {})) {
     )
   }
 }
+// 這三個 Radix 內部套件把「誰關住焦點、哪一層在最上面、焦點護欄」記在模組裡:裝成兩份就各記各的,對話框裡的選單、日期、選人會被搶走焦點。
+// 產品自己直接裝 @radix-ui/* 又跟設計系統不同版時,npm 就這樣裝(2026-12-25,BL-911);型別與 lint 看不出來。
+for (const name of ['@radix-ui/react-dismissable-layer', '@radix-ui/react-focus-guards', '@radix-ui/react-focus-scope']) {
+  const copies = Object.entries(packageLock?.packages || {}).filter(([path]) => `/${path}`.endsWith(`/node_modules/${name}`))
+  if (copies.length > 1) add('GOV-WORKSPACE-VERSION-002', 'BLOCKER', `package-lock.json installs ${copies.length} copies of ${name} (${copies.map(([path, entry]) => `${entry?.version || 'unknown'} at ${path}`).join(', ')}); overlays then take focus from each other. Set every @radix-ui/* you depend on directly to the version the design system uses. If another package brings the old copy in, pin ${name} to the design system's version in "overrides" of the root package.json. Then reinstall`)
+}
 
 // BL-153:跨 app 匯入邊界(判定正本 scripts/lib/product-workspaces.mjs 的 workspaceImportBlocked)。app 不得匯入別的 app、
 // 共用層不得匯入任何 app;app → 共用層、共用層 → 共用層可以。BL-422:登記檔 hosts 列的 app 標成組合殼 —— 殼可以匯入 app 與
