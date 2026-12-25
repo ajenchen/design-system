@@ -12,6 +12,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「放不下時在字中斷行、撐高那一列,不切掉」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一帶只能有一個 `<svg>`、線自己不帶 `transform`」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「實底上面那幾層用鋪滿整個盒子的內陰影實心填、不用同色漸層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十三、狀態處理職責邊界 「表頭照 columns 照常畫(勾選欄、操作欄、釘選、欄寬與載入完相同,載入前後每一欄的位置不變;資料多到長出佔版面的直捲軸時照常讓出捲軸寬,同任何一張表長出捲軸)」
@@ -3635,6 +3636,52 @@ for (const [size, x] of [['sm', 32], ['md', 40], ['lg', 48]]) {
     if (!m.length || m.some((r) => !r)) { record('I56', `${label}`, false, `量不到(真測路徑未進入):${JSON.stringify(m)}`); continue }
     if (wraps) record('I56', `${label} 長字那一列 > x、字多行`, m[0].h > x + 0.5 && m[0].lines > 1, `列高 ${m.map((r) => r.h).join(' / ')},第 0 列 ${m[0].lines} 行`)
     else record('I56', `${label} 每一列 = x、字單行截斷`, m.every((r) => Math.abs(r.h - x) <= 0.5 && r.lines === 1) && m[0].clip, `列高 ${m.map((r) => r.h).join(' / ')},行數 ${m.map((r) => r.lines).join(' / ')},長字被截斷 ${m[0].clip}`)
+  }
+}
+// I56 之二(2026-12-25):標了 wrap 的**自訂格**放沒有空白的長字 —— 在欄內斷成多行、整段字都在格子的內容盒裡(修前 DataTableCellContent 裡圖示旁的字
+// 縮不下最小寬,一行畫出去被格子切掉);並排的短字、一般句子不在字中斷開。規格 data-table.spec.md「十一、Cell 單行截斷原則」的「換行欄的長字」。
+// 對照組:四種長字注入 overflow-wrap: break-word(= 修前)→ 圖示旁的兩種必須量到超出;短字與句子注入 anywhere → 短字必須量到被擠斷。
+{
+  const LONG_COLS = ['w_str', 'w_el', 'w_content', 'w_contentel']
+  const WORDS = 'This product requires special packaging'
+  const measure = () => page.evaluate((cols) => Object.fromEntries(cols.map((col) => {
+    const cell = document.querySelector(`[data-first-line-fixture] [role="row"][data-row-index="0"] [data-column-id="${col}"]`)
+    if (!cell) return [col, null]
+    const pad = parseFloat(getComputedStyle(cell).paddingRight), box = cell.getBoundingClientRect()
+    const linesOf = (root) => {
+      const lines = new Map(); let right = -Infinity, bottom = -Infinity
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest('.line-slot, .sr-only')) continue
+        for (let i = 0; i < n.data.length; i++) {
+          const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1)
+          const r = range.getClientRects()[0]; if (!r || !r.width) continue
+          const y = Math.round(r.top); lines.set(y, (lines.get(y) ?? '') + n.data[i]); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom)
+        }
+      }
+      return { lines: [...lines.values()].map((l) => l.trim()), right, bottom }
+    }
+    const text = linesOf(cell), short = cell.querySelector('[data-short]')
+    return [col, { lines: text.lines, over: Math.round((text.right - (box.right - pad)) * 10) / 10, overBottom: Math.round((text.bottom - box.bottom) * 10) / 10, short: short ? linesOf(short).lines.length : null }]
+  })), [...LONG_COLS, 'w_pair', 'w_nested', 'w_words'])
+  const withCss = async (content) => {
+    const tag = await page.addStyleTag({ content }); await settleAfterInteraction(page)
+    const m = await measure()
+    await tag.evaluate((n) => n.remove()); await settleAfterInteraction(page)
+    return m
+  }
+  const brief = (r) => (r ? `${r.lines.length} 行、超出 ${r.over}px${r.short == null ? '' : `、短字 ${r.short} 行`}` : '沒量到')
+  for (const size of ['sm', 'md', 'lg']) {
+    await loadStory(firstLineUrl({ size, cols: [...LONG_COLS, 'w_pair', 'w_nested', 'w_words'], rows: 'single', rowCount: 2, width: 1400 }), '[data-first-line-fixture] [role="row"][data-row-index="0"]')
+    const m = await measure()
+    for (const col of LONG_COLS) record('I56', `${size} ${col}(換行的自訂格、沒有空白的長字)斷成多行、整段字在欄內`, m[col] != null && m[col].lines.length > 1 && m[col].over <= 0.5 && m[col].overBottom <= 0.5, brief(m[col]))
+    for (const [col, name] of [['w_pair', '並排的短字配長句'], ['w_nested', '圖示旁那一塊裡面又並排兩段']]) record('I56', `${size} ${col}(${name})短字不在字中斷開`, m[col]?.short === 1, brief(m[col]))
+    record('I56', `${size} w_words(圖示配一般句子)只在空白處換行、不超出`, m.w_words != null && m.w_words.over <= 0.5 && m.w_words.lines.length > 1 && m.w_words.lines.join(' ').startsWith(WORDS), `${brief(m.w_words)}:${m.w_words?.lines.slice(0, 3).join(' | ')}`)
+    if (size !== 'md') continue
+    const before = await withCss('[data-first-line-fixture] [data-column-id] *{overflow-wrap:break-word!important}')
+    for (const col of ['w_content', 'w_contentel']) record('I56', `對照組|${col} 只在字放不下時斷(break-word)必須量到超出欄寬`, before[col]?.over > 1, brief(before[col]))
+    const loose = await withCss('[data-first-line-fixture] :is([data-column-id="w_pair"], [data-column-id="w_nested"]) *{overflow-wrap:anywhere!important}')
+    for (const col of ['w_pair', 'w_nested']) record('I56', `對照組|${col} 改成 anywhere 必須量到短字被擠斷`, loose[col]?.short > 1, brief(loose[col]))
   }
 }
 

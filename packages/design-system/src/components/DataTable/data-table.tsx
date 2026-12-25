@@ -59,7 +59,7 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigate
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { ItemAvatar, ItemContent, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemAvatar, ItemContent, ItemIcon, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
@@ -882,6 +882,32 @@ export interface DataTableCellContentProps extends React.HTMLAttributes<HTMLSpan
 /** 整張表交給 `DataTableCellContent` 的情境:尺寸 + 整張表的對齊(`resolveVerticalAlign`,只看宣告;逐列靠上不算 —— 逐列靠上的列不換頭像大小,spec「十一之一」) */
 interface DataTableCellLayout { size: TableSize; tableAlign: 'top' | 'middle' }
 const DataTableCellLayoutContext = React.createContext<DataTableCellLayout | null>(null)
+/** 一行字高的固定槽(都是 `shrink-0`):格子變窄時不會縮 */
+const FIXED_CELL_SLOTS: ReadonlySet<unknown> = new Set([ItemPrefix, ItemSuffix, ItemAvatar, ItemIcon])
+/** 只有字,或裡面只有字的原生元素(`<a>`、`<span>`):整塊就是一段字 */
+const isPlainText = (node: React.ReactNode): boolean =>
+  !React.isValidElement<{ children?: React.ReactNode }>(node) ||
+  (typeof node.type === 'string' && React.Children.toArray(node.props.children).every((child) => !React.isValidElement(child)))
+/**
+ * 格裡會縮的內容是不是只有一段字(其他都是上面的固定槽)。換行欄據此決定能不能把最小寬放掉(`wrap-anywhere`):
+ * 只有一段字時,沒有空白的長字才縮得進欄寬;有兩段以上,或那一塊裡面還有元素、看不出排法時不放 ——
+ * `overflow-wrap` 會往裡繼承,並排的短字會跟著長字一起縮、在字中斷開(spec「十一」換行欄的長字)。
+ */
+function hasSingleText(children: React.ReactNode): boolean {
+  let texts = 0
+  let afterText = false // 相鄰的字串在 DOM 裡是同一段字,算一段
+  for (const child of React.Children.toArray(children)) {
+    const isElement = React.isValidElement(child)
+    if (isElement && FIXED_CELL_SLOTS.has(child.type)) {
+      afterText = false
+      continue
+    }
+    if (!isPlainText(child)) return false
+    if (isElement || !afterText) texts += 1
+    afterText = !isElement
+  }
+  return texts === 1
+}
 export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableCellContentProps>(
   function DataTableCellContent({ className, avatar, description, children, ...props }, ref) {
     const layout = React.useContext(DataTableCellLayoutContext)
@@ -891,7 +917,7 @@ export const DataTableCellContent = React.forwardRef<HTMLSpanElement, DataTableC
     const body = (
       <span
         ref={ref}
-        className={cn('flex min-w-0 items-start gap-2', nakedCellViewBorderY, className)}
+        className={cn('flex min-w-0 items-start gap-2', !composed && hasSingleText(children) && 'in-data-dt-wrap:wrap-anywhere', nakedCellViewBorderY, className)}
         {...props}
       >
         {composed ? (
@@ -5055,7 +5081,7 @@ function DataTableInner<TData extends RowData>(
     // baseline context — 否則 line-box descender 加 5-7px 致 cell 進 edit 後 row 撐高 layout shift。
     const isConsumerCompound = !colType && React.isValidElement(content)
     return isEditingThisCell ? content
-      : wrap ? <span className="break-words min-w-0">{content}</span>
+      : wrap ? <span data-dt-wrap="" className="break-words min-w-0">{content}</span>
       : (isKnownCompound || isConsumerCompound) ? content
       // 內建的文字 / 數字格:字由裡面的 Input / NumberInput 自己截斷、自己出提示(TruncatedText),這一層只給同一個盒子 ——
       // 再包一個 TruncatedText 是每格兩套提示,外層又永遠量不到溢出(裡面最寬就到它),一次換一批列時白掛一半

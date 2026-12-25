@@ -360,6 +360,8 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 沒標 `wrap: true` 的 cell 單行,空間不足:純文字 `text-overflow: ellipsis`;Tag 文字內部 truncate(Tag bg 跟縮);multiSelect 動態 `+N`;Person avatar 不縮 name truncate;Link truncate。每個 view 態元件自管 truncation,Cell `overflow-hidden` 僅 safety net。截斷必顯 `...`(禁硬裁無 ellipsis;閘 `scripts/gates/browser/data-table-invariants.mjs` I54:12 種內建格鎖在最窄欄寬 `MIN_COLUMN_WIDTH`,逐格量單行、省略號、不硬裁不溢出,2026-12-04 BL-203)。截斷 hover 顯 tooltip。**內建的文字、數字格只有一層截斷提示**(字由格子裡的純顯示元件自己截斷、自己出提示,儲存格這一層只給同一個盒子,不再包一層;閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S6)。`wrap: true` 的欄不適用(可換行撐 row 高)。**使用端自訂 cell**:沒設 `meta.type` 的欄,cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示(閘 I63:cell 寫成函式、回傳字串 / 數字的欄在較寬的字型下單行 + 省略號、滑過出完整值,BL-512);回傳 JSX 的,DataTable 不替它截斷(上一節「自訂格包不包截斷」),要截斷就三選一 —— 設 `meta.type`(交給該型別的 view 態元件)、用 root 匯出的 `useTruncated` hook 自組截斷 + 提示,或從 `@qijenchen/design-system` 匯入 `TruncatedText`。用法和例外見 [TruncatedText 公開與用法](../../patterns/element-anatomy/truncated-text.spec.md)。
 
+**換行欄的長字**:標了 `wrap: true` 的欄,有空白的字在空白處換行;沒有空白的長字(網址、訂單編號)放不下時在字中斷行、撐高那一列,不切掉。自訂格直接回傳字、一般元素,或 `DataTableCellContent` 裡只有一段字都一樣,產品不用另寫斷行。一段字 = 直接寫的字,或裡面只有字的原生元素(`<a>`、`<span>`);旁邊的圖示、標籤直接放 `ItemPrefix`,包在產品自己的元件或 Fragment 裡就認不出來。並排兩段以上的字、或認不出來的寫法,短字不在字中斷開,放長字的那一段由使用端加 `min-w-0`。閘 `scripts/gates/browser/data-table-invariants.mjs` I56。
+
 ### 十二、可推導值用 `calc()` 表達(不硬寫結果)— 上游動,下游自動跟著算
 
 行高與 cell 垂直內距的公式住在**第四節**(`--table-cell-py`),不在這裡重述——同一個公式只准有一個住所。列高 token 本身在 `data-table.css`(第一節「Table Size」)。

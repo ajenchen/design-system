@@ -141,6 +141,8 @@ const LONG = 'This product requires special packaging for international shipping
 const LONG_NOTE_ROW = `${LONG} Fragile items must be double-boxed and labelled on every side; lithium batteries ship separately under the carrier's dangerous-goods rules.`
 const LONG_NAME = '結帳流程改版:信用卡分期與行動支付'
 const SHORT = 'Standard delivery.'
+/** 沒有空白、也沒有連字號的長字(訂單編號;160px 的欄放不下) */
+const UNBROKEN = 'ORD20250312CHECKOUTSAFARI17TW000482913'
 const CATEGORY_OPTIONS = [
   { value: 'Electronics', label: 'Electronics' },
   { value: 'Furniture', label: 'Furniture' },
@@ -281,6 +283,15 @@ function buildColumn(key: string, editable: boolean, opts: { wrapMaxLines?: numb
     // 同一段字、cell 回傳元素(使用端自己排版,DataTable 不截斷):字型較寬時自己換成兩行、把列撐高(I63 ③);
     // 也是「表格畫好之後才載入的字型」換上時列高要重量的那一格(BL-513;data-table-invariants I15「字型晚到」)
     case 'c_fnel': return { id: key, header: 'C fn element', meta: { width: 148 }, cell: () => <span>2026/11/23 09:20</span> }
+    // 標了 wrap 的自訂格放沒有空白的長字(data-table-invariants I56 之二):回傳字串 / 元素 / DataTableCellContent 圖示旁的字、圖示旁的元素;
+    // w_pair = 並排的短字配長句、w_nested = 圖示旁那一塊裡面又並排兩段(短字不在字中斷開);w_words = 圖示配一般句子(只在空白處換行)
+    case 'w_str': return { id: key, header: 'W string', meta: { wrap: true, width: 160 }, cell: () => UNBROKEN }
+    case 'w_el': return { id: key, header: 'W element', meta: { wrap: true, width: 160 }, cell: () => <span>{UNBROKEN}</span> }
+    case 'w_content': return { id: key, header: 'W content', meta: { wrap: true, width: 160 }, cell: () => <DataTableCellContent><ItemPrefix><Pencil size={16} aria-hidden /></ItemPrefix>{UNBROKEN}</DataTableCellContent> }
+    case 'w_contentel': return { id: key, header: 'W content element', meta: { wrap: true, width: 160 }, cell: () => <DataTableCellContent><ItemPrefix><Tag>POST</Tag></ItemPrefix><span>{UNBROKEN}</span></DataTableCellContent> }
+    case 'w_pair': return { id: key, header: 'W pair', meta: { wrap: true, width: 160 }, cell: () => <DataTableCellContent><span data-short="">Pending</span><span>{LONG}</span></DataTableCellContent> }
+    case 'w_nested': return { id: key, header: 'W nested pair', meta: { wrap: true, width: 180 }, cell: () => <DataTableCellContent><ItemPrefix><Pencil size={16} aria-hidden /></ItemPrefix><span className="flex gap-2"><span data-short="">Pending</span><span>{LONG}</span></span></DataTableCellContent> }
+    case 'w_words': return { id: key, header: 'W words', meta: { wrap: true, width: 160 }, cell: () => <DataTableCellContent><ItemPrefix><Pencil size={16} aria-hidden /></ItemPrefix>{LONG}</DataTableCellContent> }
     // ── 自訂格的公開「第一行」寫法(DataTableCellContent;比一行字高的東西放 ItemPrefix)──
     case 'f_assignee': return { id: key, header: 'F assignee', meta: { width: 240 }, cell: ({ row }) => (
       <DataTableCellContent>
