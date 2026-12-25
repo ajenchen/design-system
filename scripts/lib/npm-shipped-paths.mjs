@@ -63,3 +63,20 @@ export function npmShippedPathMatcher(files) {
     return shipped
   }
 }
+
+/**
+ * 資料夾底下會不會有出貨的檔(純函式,只看 `files` 怎麼寫;不讀資料夾,呼叫端先確定它是資料夾)。
+ * 整個資料夾出貨,或某一項(不含 `!`)點名更裡面的檔(`addons/ui-flow/flow.css` 之於 `addons`、`src/**` 底下的副檔名之於 `src/tokens`)。回傳規則同 npmShippedPathMatcher。
+ */
+export function npmShippedDirectoryMatcher(files) {
+  const ships = npmShippedPathMatcher(files)
+  if (!ships || files === undefined) return ships
+  const reaching = files.filter((item) => !item.startsWith('!')).map((item) => item.trim().replace(/^\.?\//, '').split('/'))
+  return (path) => ships(path) || reaching.some((pattern) => {
+    for (const [index, segment] of path.split('/').entries()) {
+      if (pattern[index] === '**') return true
+      if (pattern[index] === undefined || !npmFilesPatternRegExp(pattern[index])?.test(segment)) return false
+    }
+    return true
+  })
+}
