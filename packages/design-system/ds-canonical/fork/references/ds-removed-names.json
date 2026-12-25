@@ -330,6 +330,16 @@
     },
     {
       "kind": "prop",
+      "name": "disabled",
+      "component": "AgentFab",
+      "since": "0.1.0-beta.168",
+      "id": "0.1.0-beta.168/AgentFabProps.disabled",
+      "to": null,
+      "do": "拿掉傳給 AgentFab 的 disabled 就好,樣子不變;留著會編不過。以前傳了只是按了沒反應,拿掉後就按得到:代理不能用時照常打開面板說明原因,或不放入口鈕。",
+      "spec": "src/components/AgentPanel/agent-panel-fab.spec.md「AgentFab(浮動開關鈕;附屬資產)」"
+    },
+    {
+      "kind": "prop",
       "name": "width",
       "component": "AppShellAside",
       "since": "0.1.0-beta.148",
