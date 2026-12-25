@@ -50,11 +50,13 @@
 // H 段(2026-12-22):日期 / 時間欄**寫出去的值**。不看 story,直接打包 DS 原始碼(lib/ds-source-harness.mjs),固定時刻 2026-12-22 12:39:45、固定時區,
 //   記下每一次 onChange。守的是「沒打字就不改值、缺一段的日期不收、打錯看得見、不可選的日子與時刻不寫出去、此刻對齊步進、面板左下那顆鈕寫對字、右下那顆跟時間欄的「確定」同一個樣子」;列見 H_ROWS。
 //   `--selftest` 對每一條各造回修前形狀(H_MUTANTS),必須剛好紅它宣告的那幾列。`--source` = 只跑 H 段(不需要 Storybook 建置);`--root=<dir>` 改量另一棵樹。
+//   H 段的每一列、每個對照組與 G 段的對照組分給幾個瀏覽器同時做(`--lanes=<n>`,預設照核心數、最多 4;scripts/lib/browser-lanes.mjs)。
 //
-// Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest] [--source [--root=<dir>]]`
+// Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest] [--lanes=<n>] [--source [--root=<dir>]]`
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -328,12 +330,16 @@ const H_MUTANTS=[
   {title:'欄內方向鍵用格子的位置比(值不在步進上就跳到第一格)',file:H_TC,red:['T-off-step'],run:['T-enabled-start'],apply:(s)=>replaceOnce(s,/values\.find\(\(v\) => v > selected && /,'values.find((v, i) => i > values.indexOf(selected) && ')},
   {title:'時刻借今天來寫',file:H_TP,red:['T-dst'],run:['T-off-step'],apply:(s)=>replaceOnce(s,/new Date\(2000, 0, 1, parts\.hours, parts\.minutes, parts\.seconds\)/,'new Date(new Date().setHours(parts.hours, parts.minutes, parts.seconds, 0))')},
 ]
-let hCss=null
+/** H 段與 G 段的對照組彼此獨立:分給幾個瀏覽器同時做(這支幾乎都在等版面靜止,一個瀏覽器用不到一成 CPU);結果照原本的順序印 */
+const LANES=lanesFromArgs()
+const inLanes=(items,run)=>runLanes({items,lanes:LANES,openLane:async()=>null,closeLane:async()=>{},run}) // 每件工作自己開、自己關瀏覽器(時區、起始腳本各不同)
+let hCss=null,hBase=null
+const bundleH=(mutate)=>bundleDsHarness({root:H_ROOT,harness:H_HARNESS,harnessName:'datepicker-values.tsx',mutate})
 /** 跑指定的列(同一時區共用一個瀏覽器);回 { 列: null | 不符的說明 } */
 async function runH(ids,mutant){
-  hCss??=await compileDsCss({root:H_ROOT,extraSources:[H_HARNESS]})
+  const css=await (hCss??=compileDsCss({root:H_ROOT,extraSources:[H_HARNESS]}))
   const mutate=mutant?mutantFor(H_ROOT,mutant.file,mutant.apply):undefined
-  const code=await bundleDsHarness({root:H_ROOT,harness:H_HARNESS,harnessName:'datepicker-values.tsx',mutate}); mutate?.assertApplied()
+  const code=await (mutate?bundleH(mutate):(hBase??=bundleH())); mutate?.assertApplied()
   const res={}
   for(const tz of [...new Set(ids.map(id=>H_ROWS[id].tz??'Asia/Taipei'))]){
     const b=await launchBrowserOrSkip()
@@ -344,7 +350,7 @@ async function runH(ids,mutant){
       // 只凍住「現在」,計時器照走(Date.now 固定;動畫與 Radix 的延遲不受影響)
       const offset=await page.evaluate((iso)=>new Date(iso).getTime(),H_ROWS[mine[0]].now??H_NOW)
       await page.clock.setFixedTime(offset)
-      const {pageErrors}=await mountHarness(page,code,'#before'); await page.addStyleTag({content:hCss})
+      const {pageErrors}=await mountHarness(page,code,'#before'); await page.addStyleTag({content:css})
       const seen=await page.evaluate(()=>({tz:Intl.DateTimeFormat().resolvedOptions().timeZone,now:new Date().toString()}))
       if(seen.tz!==tz) throw new InstrumentError(`時區沒套上:要 ${tz},頁面是 ${seen.tz}`)
       const d=makeDriver(page); let key=0
@@ -370,9 +376,9 @@ async function runH(ids,mutant){
 async function sourceSection(selftest){
   const rows=[]
   try {
-    const base=await runH(Object.keys(H_ROWS)); for(const [id,r] of Object.entries(H_ROWS)) rows.push([`${id} ${r.title}`,base[id]===null,base[id]??''])
-    if(selftest&&rows.every(([,ok])=>ok)) for(const m of H_MUTANTS){
-      const res=await runH([...m.red,...m.run],m); const red=Object.keys(res).filter(id=>res[id]!==null)
+    const base=Object.assign({},...await inLanes(Object.keys(H_ROWS),(id)=>runH([id]))); for(const [id,r] of Object.entries(H_ROWS)) rows.push([`${id} ${r.title}`,base[id]===null,base[id]??''])
+    if(selftest&&rows.every(([,ok])=>ok)) for(const [m,res] of await inLanes(H_MUTANTS,async(m)=>[m,await runH([...m.red,...m.run],m)])){
+      const red=Object.keys(res).filter(id=>res[id]!==null)
       rows.push([`對照組「${m.title}」剛好紅 ${m.red.join(' / ')}`,JSON.stringify([...red].sort())===JSON.stringify([...m.red].sort()),red.map(id=>`${id}:${res[id]}`).join(' | ')||'(無)'])
     }
     else if(selftest) rows.push(['selftest:不突變的 H 段就紅了(先修產品,對照組才有意義)',false,''])
@@ -397,6 +403,8 @@ const ledger={launch:{n:0,ms:0},open:{n:0,ms:0},t0:Date.now()}
 const timed=async(kind,fn)=>{ const t=Date.now(); try { return await fn() } finally { ledger[kind].n++; ledger[kind].ms+=Date.now()-t } }
 const ledgerLine=()=>{ const s=(ms)=>(ms/1000).toFixed(1); const total=Date.now()-ledger.t0
   return `計時:總 ${s(total)} 秒;開瀏覽器 ${ledger.launch.n} 次共 ${s(ledger.launch.ms)} 秒;開頁 ${ledger.open.n} 次共 ${s(ledger.open.ms)} 秒;其餘(互動 / 等靜止)${s(total-ledger.launch.ms-ledger.open.ms)} 秒` }
+const SELFTEST=process.argv.includes('--selftest')
+const hRows=sourceSection(SELFTEST) // H 段不靠 Storybook,跟下面同時跑;結果最後才印
 const br = await timed('launch',()=>launchBrowserOrSkip({}, { cleanup: () => sv.stop() }))
 const pg=await br.newPage({viewport:{width:1280,height:900}})
 const ID='design-system-components-datepicker-展示--typed-input'
@@ -592,7 +600,6 @@ for(const [end,sel] of [['開始端',START],['結束端',END]]){
 
 // ── G) 按下不失焦、開著點不關、點圖示焦點留輸入框、打一半不被驗證、× 清一半的字(2026-12-09,dptype)────────────────
 // 規則:field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」;每一流程換一份新文件(整頁導覽),量事件(focusout / 焦點進過日曆)不只量最後狀態。
-const SELFTEST=process.argv.includes('--selftest')
 const G_ROWS={
   G1:'點文字區打開 → 日曆開、焦點在輸入框、輸入框零 focusout、焦點沒進過日曆',
   G2:'新頁第一次就點日曆圖示 → 日曆開、焦點在輸入框、焦點沒進過日曆',
@@ -717,8 +724,7 @@ for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?
 for(const id of G_T) ck(`${id}t 日期加時間那一格:${G_ROWS[id]}`, g0[id+'t']?.ok, g0[id+'t']?.detail??'沒有量到')
 if(SELFTEST){
   if(Object.values(g0).some(r=>!r.ok)) { out.push('✗ selftest:不動頁面的 G 段就紅了(先修產品,對照組才有意義)'); fail++ }
-  else for(const c of G_CONTROLS){
-    const r=await runAll(c.init)
+  else for(const [c,r] of await inLanes(G_CONTROLS,async(c)=>[c,await runAll(c.init)])){
     const red=[...Object.keys(G_ROWS),...G_T.map(i=>i+'t')].filter(id=>!r[id]?.ok)
     const want=[...c.red,...c.red.filter(i=>G_T.includes(i)).map(i=>i+'t')]
     const pass=JSON.stringify(red.sort())===JSON.stringify(want.sort())
@@ -726,7 +732,7 @@ if(SELFTEST){
   }
 }
 
-for(const row of await sourceSection(SELFTEST)) ck(...row)
+for(const row of await hRows) ck(...row)
 
 console.log(out.join('\n')); console.log(`\n${ledgerLine()}`); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await br.close(); await sv.stop(); process.exit(fail?1:0)
