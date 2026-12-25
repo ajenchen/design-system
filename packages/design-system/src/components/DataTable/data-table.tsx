@@ -4803,7 +4803,7 @@ function DataTableInner<TData extends RowData>(
     // 不再另聽 fonts.ready:掛載時已經載完的字型,掛載那次全量重量就量到了;在這個 effect 跑之前才載完、錯過事件的,
     // 由觀察者 observe 之後必送的第一次回呼補量(watchRowHeights 的第一次回呼必量)—— 字型一開始就在時不多量一次。
     const fonts = typeof document === 'undefined' ? undefined : document.fonts
-    const onFontsLoaded = () => syncSharedRowHeights()
+    const onFontsLoaded = () => { syncSharedRowHeights(); watch.hold() }
     fonts?.addEventListener('loadingdone', onFontsLoaded)
     return () => { fonts?.removeEventListener('loadingdone', onFontsLoaded); watch.disconnect(); rowHeightWatchRef.current = null }
   }, [rowsMayGrow, multiRegion, syncSharedRowHeights])
