@@ -161,29 +161,29 @@ export function checkFlow(graph) {
 
   const lines = ['flowchart LR']
   const edges = new Set()
-  // 分岔只靠線上的文字分辨。兩條線寫一樣，看的人不知道差在哪個條件。
+  // 同一顆按鈕拉出的線只靠文字分辨，寫一樣就不知道差在哪個條件。不同按鈕各有自己的起點，可以寫一樣。
   const reached = new Map()
-  function edge(from, to, action, arrow, visible = true) {
+  function edge(from, to, { action, trigger }, arrow, visible = true) {
     const key = [from, to, action.trim()].join('/')
     requireThat(!edges.has(key), `操作重複「${from} → ${to}，${action}」`)
     edges.add(key)
-    const said = JSON.stringify([from, action.trim()])
+    const { role, name, scope, hoverText, visibleText, key: pressed } = trigger
+    const said = JSON.stringify([from, action.trim(), role, name, scope?.heading, scope?.role, scope?.name, hoverText, visibleText, pressed])
     const other = reached.get(said)
-    requireThat(!other, `節點 ${from} 的「${action.trim()}」同時通往 ${other} 與 ${to}，請在 action 寫出差在哪個條件`)
+    requireThat(!other, `節點 ${from} 按同一顆按鈕的「${action.trim()}」同時通往 ${other} 與 ${to}，請在 action 寫出差在哪個條件`)
     reached.set(said, to)
     if (visible) lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
   }
   for (const [key, id] of ids) lines.push(`  ${id}["${label(nodes[key].title)}"]`)
   for (const key of ids.keys()) {
-    const { from, action } = nodes[key]
-    if (key !== start) edge(from, key, action, '-->')
+    if (key !== start) edge(nodes[key].from, key, nodes[key], '-->')
   }
   for (const [i, link] of links.entries()) {
     requireThat(record(link) && exists(link.from) && exists(link.to) && text(link.action),
       `links[${i}] 需要有效的 from、to 與 action`)
     checkTrigger(link.trigger, `links[${i}]`)
     // Keep the same optional keyboard paths as the canvas while validating every link.
-    edge(link.from, link.to, link.action, '-.->', !link.trigger.key || nodes[link.from].keyboardDemo === true)
+    edge(link.from, link.to, link, '-.->', !link.trigger.key || nodes[link.from].keyboardDemo === true)
   }
   checkScenes(graph)
   return lines.join('\n')

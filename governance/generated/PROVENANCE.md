@@ -29,7 +29,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:a1489ee07f8c82e8cdd231b435d0bcc2959eed1e90618f1c0e0bf0b2dd69d8f4` |
 | canonical-references | `packages/design-system/ds-canonical/references` | `sha256:fb071196dd2ff5cc2faeb0b286ba554599a91bd4d123dc0831132471cf9e8890` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:8e6904055a7720fa1d9f42165ebc0f10fcaff0d04b477995ef6ba6671d55b97b` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:349c259b76a2259dd2a41e0b889d480df74b1bcbbb7e926cd6d50c7780451463` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:66dd3923674e4df9facb467d0bc3ad8197fa7ee1236eaf8983c32d3e0bbdbf2a` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:8906aba8d521ad93dbb96a555e6aa4b1f5422bec91cdf52ab320209582b1e126` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |

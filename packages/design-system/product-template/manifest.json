@@ -575,7 +575,7 @@
     },
     {
       "path": ".agents/skills/ui-flow/references/build.md",
-      "sha256": "1005476fa0f9585074d1771ffd955d7487cc174b4afb67224170cf18ff5c651b",
+      "sha256": "f518bfd48ab44faf1cb7e87eba5b6774a56484b20ac8c9d43622a628266621c0",
       "mode": "644"
     },
     {
@@ -1185,7 +1185,7 @@
     },
     {
       "path": ".claude/skills/ui-flow/references/build.md",
-      "sha256": "1005476fa0f9585074d1771ffd955d7487cc174b4afb67224170cf18ff5c651b",
+      "sha256": "f518bfd48ab44faf1cb7e87eba5b6774a56484b20ac8c9d43622a628266621c0",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "59cec38b00f20c988623dd8428dff6e5e61ef9bbf70538ac79177cbed245f19a",
+      "sha256": "69ff86f1cbb1276e8c717b84a37f36af72af32dde5daa9e52ca1f5ec84eb8ead",
       "mode": "644"
     },
     {
