@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
 // @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」
 // @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#狀態 「`text-fg-disabled`(選中的那一個也是)；無 hover 色變化」
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentMessage 長網址 / 長字串不撐破泡泡,附件長檔名截斷 + Tooltip;包在 Tooltip 裡的切換項目選中記號不被蓋掉(BL-146,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -16,6 +17,8 @@
 //   E. filter Chip 選中(Chip 展示「Default」,BL-146 規格核對必修 1):選中那顆 data-state="on"、框色與字色 = primary;未選那顆 data-state="off"
 //      —— Chip 恆包截斷 Tooltip,修前 TooltipTrigger asChild 把 Tooltip 的 data-state(closed)蓋到項目上,選中與未選同色(chip.tsx 選中配色 = user 2026-07-06 定)
 //   F. 同族:SegmentedControl 純圖示款(設計規格「Icon Only Matrix」)每一顆選中且可用的項目 data-state="on"、字色與框色 = primary(0.1.0-beta.157 就壞)
+//   G. 停用 × 選中(Chip、SegmentedControl、Tabs 三個有「選中」的元件):停用時選中的那一個跟停用但沒選中的同色(字、框;Tabs 選中的底線不比,規格另寫),滑過都不變色
+//      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起)
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
@@ -23,7 +26,7 @@
 //
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
-//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary)。量幾何、computed 色與真的打開的提示,不讀 class。
+//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs)。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
@@ -52,9 +55,18 @@ export function judge(m) {
     if (it.state !== 'on') bad.push(`SegmentedControl 純圖示款選中的「${it.label}」data-state="${it.state}"(應 on)`)
     if (it.color !== m.segIcon.primary.color || it.border !== m.segIcon.primary.border) bad.push(`SegmentedControl 純圖示款選中的「${it.label}」字 ${it.color} / 框 ${it.border} ≠ primary ${m.segIcon.primary.color} / ${m.segIcon.primary.border}`)
   }
+  for (const [name, d] of Object.entries(m.disabledOn ?? {})) {
+    if (!d?.on || !d?.off || !d?.onHover || !d?.offHover) { bad.push(`${name} 量不到停用的選中 / 未選兩個(範例改了?)`); continue }
+    if (d.on !== d.off) bad.push(`${name} 停用時選中的那一個 ${d.on} ≠ 停用未選 ${d.off}(字 / 框)—— 選中的樣式蓋過停用`)
+    if (d.onHover !== d.on) bad.push(`${name} 停用時滑過選中的那一個會變色:${d.on} → ${d.onHover}`)
+    if (d.offHover !== d.off) bad.push(`${name} 停用時滑過沒選中的會變色:${d.off} → ${d.offHover}`)
+  }
+  if (Object.keys(m.disabledOn ?? {}).length !== 3) bad.push('停用 × 選中要量 Chip、SegmentedControl、Tabs 三個')
   return bad
 }
+const DIS = { on: 'D', off: 'D', onHover: 'D', offHover: 'D' }
 const GOOD = {
+  disabledOn: { Chip: DIS, SegmentedControl: DIS, Tabs: DIS },
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
   longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
@@ -72,6 +84,9 @@ const TABLE = [
   ['修前:filter Chip 選中那顆被 Tooltip 蓋成 closed、與未選同色', { ...GOOD, filterChip: { on: { state: 'closed', border: 'N', color: 'N' }, off: { state: 'closed' }, primary: GOOD.filterChip.primary } }, false],
   ['修前:SegmentedControl 純圖示款選中那顆 closed、字色同未選', { ...GOOD, segIcon: { ...GOOD.segIcon, items: [{ label: '清單', state: 'closed', color: 'N', border: 'P' }] } }, false],
   ['SegmentedControl 量不到選中項目', { ...GOOD, segIcon: { items: [], primary: GOOD.segIcon.primary } }, false],
+  ['修前:Tabs 停用時選中的字不變灰,滑過才變灰', { ...GOOD, disabledOn: { ...GOOD.disabledOn, Tabs: { on: 'F', off: 'D', onHover: 'D', offHover: 'D' } } }, false],
+  ['Chip 停用未選的滑過會變色', { ...GOOD, disabledOn: { ...GOOD.disabledOn, Chip: { ...DIS, offHover: 'H' } } }, false],
+  ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
 function selftest() {
@@ -155,9 +170,29 @@ m.segIcon = await pg.evaluate(`(() => {
     .map((b) => { const cs = getComputedStyle(b); return { label: b.getAttribute('aria-label'), state: b.getAttribute('data-state'), color: cs.color, border: cs.borderTopColor } })
   return { items, primary }
 })()`)
+// G:停用 × 選中。同一套讀法套三個元件;元素先標記再滑過(停用的元素 Playwright 的 hover() 不肯動,所以用真指標座標)
+m.disabledOn = {}
+for (const [name, id] of [['Chip', 'chip-設計規格--color-matrix'], ['SegmentedControl', 'segmentedcontrol-設計規格--state-behavior'], ['Tabs', 'tabs-設計規格--state-behavior']]) {
+  const root = '#storybook-root :is([data-slot="chip"], [role="radio"], [role="tab"]):disabled'
+  await openOrBail(`design-system-components-${id}`, root)
+  const read = (on) => pg.evaluate(([root, on]) => {
+    const isOn = (b) => ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => b.getAttribute(a) === 'true')
+    const el = [...document.querySelectorAll(root)].find((b) => isOn(b) === on); if (!el) return null
+    el.scrollIntoView({ block: 'center' })
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect()
+    return { v: [cs.color, cs.borderTopColor].join(' | '), x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  }, [root, on])
+  const d = {}
+  for (const [key, on] of [['on', true], ['off', false]]) {
+    await pg.mouse.move(0, 0); await settleAfterInteraction(pg, { frames: 20 })
+    const a = await read(on); if (!a) continue
+    d[key] = a.v; await pg.mouse.move(a.x, a.y); await settleAfterInteraction(pg, { frames: 20 }); d[`${key}Hover`] = (await read(on)).v
+  }
+  m.disabledOn[name] = d
+}
 await br.close(); await sv.stop()
 const bad = judge(m)
 console.log(JSON.stringify(m))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變)')
 process.exit(bad.length ? 1 : 0)

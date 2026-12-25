@@ -351,8 +351,47 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 |---|---|
 | selected | `text-foreground` + `font-medium` + 底部 2px `bg-primary` 底線（semantic.css 選中規則；2026-07-06 原記拍板持續選中站 base(查無原話 —— 2026-12-19 改標 AI 推導,BL-269)，Ant inkBarColor = colorPrimary 同款）([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/tabs/style/index.ts#L1132)) |
 | 未選 | `text-fg-secondary` + `font-medium`（與 selected 同 weight，差異僅文字色 + 有無底線，非 weight）、無底線；hover 時文字色轉 `text-foreground`,**瞬間**切換、不過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色,待辦總帳 L9)。選中切換時的底線換色(`after:transition-colors`)是「選中移動」,不是滑過,保留過渡 |
-| disabled | `text-fg-disabled`；無 hover 色變化、無底線；`cursor-not-allowed`；不接受鍵盤 focus |
+| disabled | `text-fg-disabled`(選中的那一個也是)；無 hover 色變化；沒選中的無底線,選中的留 2px 灰底線 `bg-border`(只在整排都停用、或產品自己控制時出現,見下面「目前的分頁被停用時」)；`cursor-not-allowed`；不接受鍵盤 focus |
 | focus-visible | 內描邊 `focus-visible:not-data-pointer-focus:focus-ring-inset`(tab 高 = 分頁列高,上下淨空 0 → 往內;`focus-canonical.md`「問題二」);框內緣離字 2px(trigger 左右各一個焦點框的位置,見「寬度行為」→「焦點框不壓字」,2026-11-27);鍵盤導覽(左右箭頭)由 Radix 原生處理 |
+
+### 目前的分頁被停用時
+
+例:工作區設定停在「帳單」,身分被改成一般成員。協調者提案三點,使用者 2026-12-25 同意並要求這一版做:
+
+1. **還有別的可用 → 自動換到畫面上第一個可用的分頁**,同一格畫面就換好。一開始 `defaultValue` 就停用時,第一次畫就是換好的那一頁。
+2. **產品自己控制(傳 `value`)時不替產品換**,只在開發模式提醒一次(`tabs/controlled-value-disabled`)。產品要在停用它的同時改 `value`。產品還沒換的那段時間,停用的那一頁照第 3 點的樣子:字與底線都是灰的,不是藍底線。
+3. **整排都停用時留在原本那一頁,字與底線都變灰**。底線留著,才看得出內容是哪一頁的。
+
+細節【AI 推導】:
+
+- **換頁會呼叫 `onValueChange`**,換一次通知一次,產品的網址與紀錄才跟得上。一開始就換的,掛載後通知。
+- **被換掉那一頁的內容會卸載**,正在填的東西會消失。內容不能丟的情境請由產品自己控制(傳 `value`),先存或先問再換。
+- **焦點**:原本在停用的那個分頁、在它的內容、或在內容打開而跟著收掉的浮層裡 → 移到換到的分頁,讀屏會念它(分頁放在對話框、側板裡也一樣);焦點在別處 → 不搶,也不另外播報。產品自己控制時,產品換了 `value` 才照同一條接;沒換的不動。
+- **不會自己換回去**:原本那一頁恢復可用後,停在換到的那一頁。
+- **不在範圍**:沒給 `defaultValue` 照舊什麼都沒選;目前的分頁整個被移除時照舊,DS 不替產品選。
+- 分頁包在產品自己的元件裡一樣會換;但一開始就停用時,停用那一頁的內容會先掛載再卸載(畫面看不到,它的 effect 會跑)。
+
+**出處**(各家發佈的 npm 套件原始碼;[W3C APG Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) 沒有寫這個情況):
+
+| 誰 | 一開始就停用 | 選中之後才停用 |
+|---|---|---|
+| WordPress `TabPanel`(@wordpress/components 45.2.1 `src/tab-panel/index.tsx`,註解「Handle the currently selected tab becoming disabled.」那一段) | 換到第一個可用的 | **換到第一個可用的**,會通知產品 |
+| WordPress `Tabs`(同一個套件,較新) | 沒指定預設頁時,選第一個可用的 | 不換。27.6.0 的 `src/tabs/index.tsx` 有同一句註解那一段:會換,受控時不替產品選;45.2.1 已拿掉 |
+| React Stately 3.52.0 `useTabListState` | 沒指定預設頁時,選第一個可用的 | 不換 |
+| Ariakit 0.4.19 `tab-store` | 沒指定預設頁時,選第一個可用的 | 不換 |
+| Radix Tabs(本元件的底) | 不處理 | 不換 |
+
+「選中之後才停用就換」查到的只有 WordPress 一家,不是各家一致;採用它的依據是上面那三點。
+
+**同類元件**:
+
+| 哪裡 | 有沒有同樣的問題 |
+|---|---|
+| ⌄ 面板、尾端插槽、AppShell 右側面板與 Dialog 標頭裡的分頁 | 都是這一個元件,一起修好 |
+| 直式分頁(`orientation="vertical"`) | 同一個元件,一起修好 |
+| Calendar 的檢視切換 | 沒有:`view` 停用時 Calendar 自己改畫預設檢視,並提醒 |
+| SegmentedControl | 不自動換:它的值會進表單或篩選條件,替使用者改值會送出沒選過的東西。要切整塊畫面用 Tabs |
+| AI agent 面板、DataTable | 沒有自己的分頁;產品放進去的是 Tabs |
 
 ---
 
