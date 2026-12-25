@@ -113,6 +113,7 @@ const TMPDIR_OK = {
   'scripts/gates/static/check-field-cascade-resolve.mjs': '暫存只放 bundleDsHarness 打包好的輸出(同上)',
   'scripts/tools/date-segment-format-invariant.mjs': '暫存只放 bundleDsHarness 打包好的輸出(同上)',
   'scripts/tools/i18n-labels-override-invariant.mjs': '暫存只放 bundleDsHarness 打包好的輸出(同上)',
+  'scripts/tools/state-compare.mjs': '暫存只放拍下來的圖與結果;打包從 --source 那棵樹起算解析,前提檢查在 ds-source-harness',
   'scripts/lib/storybook-css-fixture.mjs': 'esbuild 的入口在 repo 裡(夾具原始碼),暫存只放打包輸出與 CSS',
   'scripts/lib/i18n-catalog.mjs': 'selftest 的合成樹自帶 stub,沒有裸模組可借',
   'scripts/tests/gates/static/test-governance-build-graph.mjs': '刻意造不在 repo 裡的隔離 workspace(node_modules 捷徑指 repo 的依賴),測的就是這個情境;打包的 absWorkingDir 是 repo',
