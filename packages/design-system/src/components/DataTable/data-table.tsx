@@ -93,7 +93,7 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { claimLanding, isFocusLost } from '@/design-system/lib/overlay-focus-return'
-import { isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { createDragReleaseGuard, isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
 // 選取格:勾選框 / 單選鈕自己切換;資料格:巢狀列展開箭頭、連結格的鉛筆(LinkInput `data-link-edit`)
@@ -2836,8 +2836,8 @@ function DataTableInner<TData extends RowData>(
   // 播報拿的「之前」就是交給 `nextSorting` 的同一個值(不另外推)。
   // 修前走 TanStack 內建 `getToggleSortingHandler`:一般點擊多重排序的最後一欄不清掉其他欄、數字 / 人員欄第一下是降冪(見 sort-cycle.ts 檔頭)。
   const [sortAnnouncement, setSortAnnouncement] = React.useState('')
-  // 拖過欄之後(放下,或按 Esc 取消後才放開)的那一下 click 不算點表頭;旗標由下一次按下清掉、不靠計時器,鍵盤合成的 click(detail 0)放行
-  const columnDraggedRef = React.useRef(false)
+  // 拖過欄之後放開的那一下 click 不算點表頭
+  const [columnDragRelease] = React.useState(createDragReleaseGuard)
   const applyHeaderSorting = React.useCallback((columnId: string, action: SortAction) => {
     const previous = table.store.state.sorting ?? []
     const next = nextSorting(previous, columnId, action)
@@ -6203,9 +6203,9 @@ function DataTableInner<TData extends RowData>(
           role={canSort ? 'button' : undefined}
           tabIndex={canSort ? 0 : undefined}
           // 標題放不下時的全文提示畫在 body、照元件樹冒上來:點它不算點標題(lib/pointer-press.ts pressLandedInDom)
-          onClick={canSort ? (e) => { if (pressLandedInDom(e) && (!columnDraggedRef.current || e.detail === 0)) activateSort(e.shiftKey) } : undefined}
+          onClick={canSort ? (e) => { if (pressLandedInDom(e) && !columnDragRelease.isRelease(e)) activateSort(e.shiftKey) } : undefined}
           // Shift+點擊之後不畫焦點框(3f G-16;理由在 `lib/pointer-focus-guard.ts` 檔頭)
-          onPointerDown={canSort ? (e) => { columnDraggedRef.current = false; pointerFocusGuard.onPointerDown(e) } : undefined}
+          onPointerDown={canSort ? (e) => { columnDragRelease.pressed(); pointerFocusGuard.onPointerDown(e) } : undefined}
           onFocus={canSort ? pointerFocusGuard.onFocus : undefined}
           onBlur={canSort ? pointerFocusGuard.onBlur : undefined}
           // 鍵盤等價(WCAG 2.1.1「Shift+點擊做得到的,鍵盤也要做得到」;data-table.spec.md 鍵盤段):Enter / Space = 點擊、Shift+Enter / Shift+Space = Shift+點擊。
@@ -8152,7 +8152,7 @@ function DataTableInner<TData extends RowData>(
     const stillMarked = keep[0]?.dataset.rowIndex
     hoveredRowIdRef.current = stillMarked != null ? rowsRef.current[Number(stillMarked)]?.id ?? null : null
     if (type === 'column') {
-      columnDraggedRef.current = true
+      columnDragRelease.dragStarted()
       // Column drag:snapshot header cell visual,strip transform/inline-styles
       const colId = e.active.data?.current?.columnId ?? id
       setActiveDragColId(colId)
@@ -8185,7 +8185,7 @@ function DataTableInner<TData extends RowData>(
         setDragOverlayWidth(ghost.width)
       }
     }
-  }, [rowWriteTrips])
+  }, [columnDragRelease, rowWriteTrips])
 
   // SSOT helpers `isReorderNoop` + `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。

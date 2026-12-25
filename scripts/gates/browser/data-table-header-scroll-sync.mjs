@@ -17,7 +17,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-known-defects.spec.md#六之二之零、單一 「改成一個捲動盒 + 兩條代理捲軸之後要自己補」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「列首把手、拖曳中的影子、兩條捲軸的交會方塊」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「外面的頁面不動,往回滾表格馬上動」
- * @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序)」
+ * @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序、拖樹狀清單的列取消不會選取它)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「**黏在捲動區邊上的東西蓋住的那幾條也算看不到**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「**同一個理由適用於每一個「量出來、寫回 CSS 長度」的地方**」
  * @gate-contract
