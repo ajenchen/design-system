@@ -844,6 +844,11 @@ html:not([data-uf-pointer]) .uf-action:focus {
     max-width: 86px;
     padding-inline: var(--uf-icon-gap);
   }
+  /* The arrow takes 16px beside the words. Six characters still fit on one
+     line, as they do on the labels without an arrow. */
+  .uf-transition[data-kind='branch'] .uf-action {
+    max-width: 108px;
+  }
 }
 .uf-map {
   display: flex;

@@ -512,10 +512,21 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                     <path
                       d={l.path}
                       stroke={'var(--uf-' + l.kind + ')'}
-                      markerEnd={'url(#' + tag + l.kind + ')'}
                       data-label={l.edge.action}
                       data-uf-edge={edgeId(l.edge)}
                       data-wire={l.edge.from + '-' + l.edge.to}
+                    />
+                  </g>
+                ))}
+                {/* Every arrow goes on top. In one column a wire on its way to a farther screen
+                    passes the others' ends and would cut through them, so there the bit of
+                    wire below goes along. Returns are drawn last anyway and keep their dashes. */}
+                {g.lines.map((l, i) => (
+                  <g key={'end' + i} fill="none">
+                    <path
+                      d={l.end}
+                      stroke={narrow && l.kind !== 'return' ? 'var(--uf-' + l.kind + ')' : undefined}
+                      markerEnd={'url(#' + tag + l.kind + ')'}
                     />
                   </g>
                 ))}
