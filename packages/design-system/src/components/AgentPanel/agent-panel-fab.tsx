@@ -67,12 +67,17 @@ const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) =>
 
 /**
  * `AgentFabDock` 產品給的 `style` 整份落在外框上(看得見的那塊與按鈕都在裡面,所以一起藏、一起移、一起淡);只有下面這幾種是按鈕自己的事:
- * 接不接指標、焦點框(外框不重畫)、點得到的形狀。不能反過來列「哪些要給看得見的那塊」:一個一個加會一直漏(margin、position、padding、mask…)。
+ * 接不接指標、焦點框(外框不重畫)、點得到的形狀。邊框線另外處理(isBorderLine)。不能反過來列「哪些要給看得見的那塊」:一個一個加會一直漏(margin、position、padding、mask…)。
  */
 const BUTTON_STYLE_KEYS = ['pointerEvents', 'touchAction', 'outline', 'outlineColor', 'outlineStyle', 'outlineWidth', 'outlineOffset', 'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const satisfies readonly (keyof React.CSSProperties)[]
 const isButtonStyle = (key: string) => (BUTTON_STYLE_KEYS as readonly string[]).includes(key)
+/** 邊框線(圓角除外):畫在按鈕上才點得到;看得見的那塊留同寬的透明邊讓出位置 */
+const isBorderLine = (key: string) => key.startsWith('border') && !key.endsWith('Radius')
 const styleWhere = (style: React.CSSProperties | undefined, keep: (key: string) => boolean): React.CSSProperties =>
   Object.fromEntries(Object.entries(style ?? {}).filter(([key]) => keep(key)))
+
+/** 產品放大或旋轉整顆時,看得見的那塊不自己一層:先畫好再放大會糊。代價:這時滑鼠停在鈕旁邊開始捲,要等主執行緒 */
+const REDRAW_STYLE_KEYS = ['transform', 'scale', 'rotate'] as const
 
 export interface AgentFabProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'disabled'> { // 不停用:沒有停用的樣子(agent-panel-fab.spec.md「不停用」)
@@ -712,7 +717,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
           style={posStyle}
         >
           {/* 外框:產品的 style 與 hidden 落在這裡,尺寸也由它給;看得見的那塊與按鈕都在裡面。`isolate`:那塊的 -z-1 只沉到外框的底色上面。
-              看得見的那塊排在內容裡(產品給 padding / border 時跟著縮,同 0.1.0-beta.167),按鈕鋪滿外框。 */}
+              看得見的那塊排在內容裡(產品給 padding / border 時跟著縮,同 0.1.0-beta.167),按鈕鋪滿外框、邊框線畫在它上面。 */}
           <span
             hidden={buttonProps.hidden}
             className={cn(
@@ -720,14 +725,14 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               spec.radius,
               'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
             )}
-            style={{ ...styleWhere(buttonProps.style, (key) => !key.startsWith('outline')), width: spec.px, height: spec.px }}
+            style={{ ...styleWhere(buttonProps.style, (key) => !key.startsWith('outline') && !isBorderLine(key)), width: spec.px, height: spec.px }}
           >
           {/* 看得見的整塊(環、標誌、陰影):自己一層、不接指標,畫在透明的按鈕底下(BL-949)。陰影往外暈一大圈,跟接指標的東西同一層時,
               滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
               **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。
               也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
               漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
-          <span aria-hidden className="pointer-events-none -z-1 h-full w-full will-change-[opacity]">
+          <span aria-hidden className={cn('pointer-events-none -z-1 h-full w-full', !REDRAW_STYLE_KEYS.some((key) => buttonProps.style?.[key] !== undefined) && 'will-change-[opacity]')} style={{ ...styleWhere(buttonProps.style, isBorderLine), borderColor: 'transparent' }}>
             <span
               data-agent-fab-face=""
               className={cn(
@@ -801,7 +806,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                 )}
                 {...buttonProps}
                 // 產品的 style 在外框上;這裡只收按鈕自己的那幾種(BUTTON_STYLE_KEYS)。尺寸由外框給:產品傳 `style` 也蓋不掉(2026-09-04 稽核:蓋掉的話整顆塌成 0×0)。
-                style={styleWhere(buttonProps.style, isButtonStyle)}
+                style={styleWhere(buttonProps.style, (key) => isButtonStyle(key) || isBorderLine(key))}
                 ref={buttonRef}
                 aria-label={buttonLabel}
                 aria-haspopup="menu"

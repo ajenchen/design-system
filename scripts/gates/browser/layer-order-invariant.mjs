@@ -422,7 +422,8 @@ const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPan
     questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
-  margin: { style: { margin: 20 } }, position: { style: { position: 'relative', left: -30 } }, move: { style: { transform: 'translateX(-40px)' } }, zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
+  margin: { style: { margin: 20 } }, position: { style: { position: 'relative', left: -30 } }, move: { style: { transform: 'translateX(-40px)' } }, zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } },
+  border: { style: { border: '3px solid red' } }, turn: { style: { transform: 'scale(1.4) rotate(30deg)' } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
@@ -558,6 +559,23 @@ const FAB_ROWS = [
       const want = [m.button[0] + inset, m.button[1] + inset, size - 2 * inset, size - 2 * inset]
       return [m.hit && Math.abs(m.button[2] - size) < 0.6 && want.every((v, i) => Math.abs(v - m.face[i]) < 0.6), JSON.stringify(m)]
     } })),
+  { id: 'H-fab-border', group: 'own', show: 'fab-border', what: 'AI 入口鈕給 style border:邊框那一圈按得到', run: async ({ page, d }) => {
+    await d.settle()
+    const hit = await page.evaluate(() => { const b = document.querySelector('[data-stage] button'), f = document.querySelector('[data-agent-fab-face]').parentElement.parentElement, r = f.getBoundingClientRect(), y = r.y + r.height / 2, x = r.x + r.width / 2; return [[r.x + 1.5, y], [r.right - 1.5, y], [x, r.y + 1.5], [x, r.bottom - 1.5]].map(([px, py]) => b.contains(document.elementFromPoint(px, py))) })
+    return [hit.every(Boolean), `左右上下 ${hit.map((h) => (h ? '按得到' : '按不到')).join('、')}`]
+  } },
+  { id: 'H-fab-turn', group: 'own', show: 'fab-turn', what: 'AI 入口鈕給 style 放大加旋轉:跟不分層直接畫的一樣清楚', run: async ({ page, d }) => {
+    await page.mouse.move(0, 0)
+    await d.settle()
+    const clip = await page.locator('[data-stage]').boundingBox(), own = await page.screenshot({ clip })
+    const flat = await page.addStyleTag({ content: ':has(> [data-agent-fab-face]) { will-change: auto !important }' })
+    const plain = await page.screenshot({ clip })
+    await flat.evaluate((e) => e.remove())
+    const [a, b] = [own, plain].map((x) => PNG.sync.read(x))
+    let off = 0
+    for (let k = 0; k < a.data.length; k += 4) if ([0, 1, 2].some((c) => Math.abs(a.data[k + c] - b.data[k + c]) > 8)) off++
+    return [off === 0, `不同的像素 ${off}`]
+  } },
   ...[['z-class', 'z-50'], ['z-css', '產品自己 CSS 的 z-index: 50']].map(([id, name]) => ({
     id: `H-fab-${id}`, group: 'own', show: `fab-${id}`, what: `AI 入口鈕給 ${name}:在 z 30 的東西上面`, run: async ({ page, d }) => {
       await d.settle()
@@ -567,8 +585,10 @@ const FAB_ROWS = [
 ]
 const FAB_FILE = 'components/AgentPanel/agent-panel-fab.tsx'
 const FAB_MUTANTS = [
-  { id: 'fab-face-ignores-style', what: '產品的 style 只給透明的按鈕(改動前)', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-margin', 'H-fab-position', 'H-fab-move', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(replaceOnce(s, /\.\.\.styleWhere\(buttonProps\.style, \(key\) => !key\.startsWith\('outline'\)\), /, ''), /style=\{styleWhere\(buttonProps\.style, isButtonStyle\)\}/, 'style={buttonProps.style}') },
+  { id: 'fab-face-ignores-style', what: '產品的 style 只給透明的按鈕(改動前)', red: ['H-fab-opacity-0', 'H-fab-invisible', 'H-fab-display-none', 'H-fab-gray', 'H-fab-margin', 'H-fab-position', 'H-fab-move', 'H-fab-zoom', 'H-fab-padding'], apply: (s) => replaceOnce(replaceOnce(s, /\.\.\.styleWhere\(buttonProps\.style, \(key\) => !key\.startsWith\('outline'\) && !isBorderLine\(key\)\), /, ''), /style=\{styleWhere\(buttonProps\.style, \(key\) => isButtonStyle\(key\) \|\| isBorderLine\(key\)\)\}/, 'style={buttonProps.style}') },
   { id: 'fab-face-ignores-hidden', what: 'hidden 只給透明的按鈕(改動前)', red: ['H-fab-hidden'], apply: (s) => replaceOnce(s, /<span\n\s*hidden=\{buttonProps\.hidden\}/, '<span') },
+  { id: 'fab-border-inside', what: '邊框線畫在外框上,按鈕只鋪滿內側', red: ['H-fab-border'], apply: (s) => replaceOnce(s, / && !isBorderLine\(key\)\)/, ')') },
+  { id: 'fab-turn-own-layer', what: '放大旋轉時看得見的那塊仍自己一層', red: ['H-fab-turn'], apply: (s) => replaceOnce(s, /!REDRAW_STYLE_KEYS\.some\([^\n]*? && 'will-change/, "'will-change") },
   { id: 'fab-z-class-inside', what: 'z-* 只掛在裡面的殼', red: ['H-fab-z-class', 'H-fab-z-css'], apply: (s) => replaceOnce(replaceOnce(s, /, zClassesOf\(className\)\)\}>/, ')}>'), /layer\.style\.zIndex = productZ/, 'void productZ') },
   { id: 'fab-z-css-inside', what: '產品自己 CSS 的 z-index 只管到裡面的殼(改動前)', red: ['H-fab-z-css'], apply: (s) => replaceOnce(s, /layer\.style\.zIndex = productZ/, 'void productZ') },
 ].map((m) => ({ ...m, file: FAB_FILE }))
