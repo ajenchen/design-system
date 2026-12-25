@@ -153,7 +153,6 @@ const BATCH_TABLE = [
 ]
 const runBatch = (fn, label) => { let wrong = 0; for (const [name, samples, want] of BATCH_TABLE) { let st = false; const got = samples.map((x) => (st = fn(st, x))); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) wrong++; if (label === 'real') { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 分批|${name}`) } } return wrong }
 runBatch(real.nextScrollBatch, 'real')
-const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 const pick = (o) => ({ startIndex: 100, endIndex: 118, count: 500, down: true, aheadRows: 6, batchRows: 4, mounted: [], always: [], ...o })
 const ROWS_TABLE = [
   ['往下、什麼都沒掛著 → 從落點的視窗中間起 4 列', pick({}), [115, 116, 117, 118]],

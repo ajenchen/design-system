@@ -27,6 +27,17 @@ import { foreignModulesInMeta } from './repo-scratch.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
+/** `--shard=<k>/<n>` → `{ k, n }`;沒給 = `null`(照常全跑)。寫法不對直接停、結束碼 2:猜一個預設會讓那一片少跑還是綠的。 */
+export function shardFromArgs(argv = process.argv) {
+  const raw = argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
+  if (raw == null) return null
+  const m = /^(\d+)\/(\d+)$/.exec(raw)
+  const k = m ? Number(m[1]) : NaN
+  const n = m ? Number(m[2]) : NaN
+  if (!m || !(n >= 1) || !(k >= 0 && k < n)) { console.error(`✗ --shard=${raw} 寫法不對(要 <k>/<n>,0 ≤ k < n)`); process.exit(2) }
+  return { k, n }
+}
+
 /** 等證據的天花板(不是「已發生」的代理):超過就是儀器失效 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限取 10000 毫秒」
 export const WAIT_CAP_MS = 10_000
