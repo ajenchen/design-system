@@ -13,11 +13,12 @@
  * https://github.com/react-component/portal/blob/master/src/useScrollLocker.tsx、React Aria 的
  * https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/overlays/usePreventScroll.ts。
  *
- * 並存(`persistentElements`)用同一套:遮罩、本體、常駐區往外接的捲動區一樣只到整頁為止,底下的舞台不是它們的祖先,本來就接不到。
+ * 並存(`persistentElements`)用同一套:遮罩、本體往外接的捲動區一樣只到整頁為止,底下的舞台不是它們的祖先,本來就接不到。
+ * 常駐區可能住在頁面內部的捲動區裡(例:AppShell 變窄、整個殼可以橫捲)→ 會攔的監聽只掛在那個捲動區上(`useKeptOverscroll`),對話框不在它裡面、不用等。
  *
  * ── 留在 react-remove-scroll 那條的 ─────────────────────────────────────
  * - 手指為主的裝置:觸控要靠那支監聽擋背景(iOS)。
- * - 傳送進去的容器(`portalContainer` / `maskContainer`)或常駐區,放在頁面裡一個捲得動的捲動區裡:捲到底會接到它,CSS 只鎖整頁、管不到。
+ * - 傳送進去的容器(`portalContainer` / `maskContainer`)放在頁面裡一個捲得動的捲動區裡:捲到底會接到它,CSS 只鎖整頁、管不到。
  * - 打開時底下已經有別的 RemoveScroll 鎖著(上面那幾種、產品設成 `modal` 的選單):那支監聽只放過最上層的鎖,這一層不疊一個上去就捲不動;
  *   反正整頁已經在等它了,走原本那條不多花。
  */
@@ -36,27 +37,31 @@ export const ModalOpenProvider = ModalOpenContext.Provider
 type LockScope = {
   /** 一般 modal(遮罩蓋整頁);並存與非模態 = false */
   modal: boolean
-  /** 本體、遮罩傳送進去的容器,加上並存的常駐區;`null` / `undefined` = body */
+  /** 本體、遮罩傳送進去的容器;`null` / `undefined` = body */
   within?: () => (Element | null | undefined)[]
 }
 
 /** body 上這個數字 = 掛著幾個 RemoveScrollBar;比我們自己掛的多,就是還有別的 RemoveScroll 鎖著 */
 const heldByRemoveScroll = () => Number(document.body.getAttribute("data-scroll-locked") ?? 0) > cssLocks
 
-/** 在頁面裡某個捲得動的捲動區裡(自己算;整頁不算,它由 CSS 鎖) */
-function insideScroller(el: Element | null | undefined): boolean {
-  for (let cur = el; cur && cur !== document.body && cur !== document.documentElement; cur = cur.parentElement) {
-    const { overflowX, overflowY } = getComputedStyle(cur)
-    if (/auto|scroll/.test(overflowX) && cur.scrollWidth > cur.clientWidth) return true
-    if (/auto|scroll/.test(overflowY) && cur.scrollHeight > cur.clientHeight) return true
-  }
-  return false
+/** 這個方向還捲得動(`by` = 正負代表方向,0 = 不看這一軸;不給 = 有沒有東西可捲) */
+function canScroll(el: Element, by?: { x: number; y: number }): boolean {
+  const { overflowX, overflowY } = getComputedStyle(el)
+  const room = (at: number, max: number, delta?: number) => max > 0 && (delta === undefined || (delta > 0 ? at < max - 1 : delta < 0 && at > 0))
+  return (/auto|scroll/.test(overflowX) && room(Math.abs(el.scrollLeft), el.scrollWidth - el.clientWidth, by?.x)) || (/auto|scroll/.test(overflowY) && room(el.scrollTop, el.scrollHeight - el.clientHeight, by?.y))
+}
+
+/** 包著它、捲得動的捲動區(由內往外;整頁不算,它由 CSS 鎖) */
+function scrollersAround(el: Element | null | undefined): Element[] {
+  const found: Element[] = []
+  for (let cur = el; cur && cur !== document.body && cur !== document.documentElement; cur = cur.parentElement) if (canScroll(cur)) found.push(cur)
+  return found
 }
 
 /** 這一次打開走不走 CSS 鎖。只給「打開才掛上」的元件用:掛上那一刻決定,開著時不換 */
 function useCssScrollLock({ modal, within }: LockScope): boolean {
   const known = React.useContext(ModalOpenContext) !== null
-  const [free] = React.useState(() => !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) && !heldByRemoveScroll() && !within?.().some(insideScroller))
+  const [free] = React.useState(() => !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) && !heldByRemoveScroll() && !within?.().some((el) => scrollersAround(el).length))
   return free && (known || !modal)
 }
 
@@ -114,11 +119,40 @@ export const ModalMask = React.forwardRef<HTMLDivElement, MaskProps & LockScope>
 })
 ModalMask.displayName = "ModalMask"
 
+/** 常駐區裡捲到底不帶動外面那個捲動區。開著時改變視窗大小會重看一次有沒有東西可捲。 */
+function useKeptOverscroll(active: boolean, keep: () => Element[]) {
+  const keepRef = React.useRef(keep)
+  keepRef.current = keep
+  React.useEffect(() => {
+    if (!active) return
+    const stop = (event: Event) => {
+      const { target, currentTarget, deltaX, deltaY, shiftKey, ctrlKey } = event as WheelEvent
+      if (ctrlKey) return
+      const by = shiftKey && !deltaX ? { x: deltaY, y: 0 } : { x: deltaX, y: deltaY }
+      for (let cur = target as Element | null; cur && cur !== currentTarget; cur = cur.parentElement) if (canScroll(cur, by)) return
+      event.preventDefault()
+    }
+    let areas: Element[] = []
+    const release = () => areas.forEach((area) => area.removeEventListener("wheel", stop))
+    const arm = () => {
+      release()
+      areas = keepRef.current().flatMap(scrollersAround)
+      areas.forEach((area) => area.addEventListener("wheel", stop, { passive: false }))
+    }
+    arm()
+    window.addEventListener("resize", arm)
+    return () => { release(); window.removeEventListener("resize", arm) }
+  }, [active])
+}
+
 /** 並存對話框的捲動鎖,包在本體外面、不多一層 DOM。`shards` 只有走 RemoveScroll 時用得到(鎖外、但准捲的常駐區)。 */
-export const CoexistScrollLock = React.forwardRef<HTMLElement, { within: () => (Element | null | undefined)[]; shards: Array<React.RefObject<Element>>; children: React.ReactNode }>(
-  ({ within, shards, children, ...props }, ref) =>
-    useCssScrollLock({ modal: false, within })
+export const CoexistScrollLock = React.forwardRef<HTMLElement, { within: () => (Element | null | undefined)[]; keep: () => Element[]; shards: Array<React.RefObject<Element>>; children: React.ReactNode }>(
+  ({ within, keep, shards, children, ...props }, ref) => {
+    const cssLock = useCssScrollLock({ modal: false, within })
+    useKeptOverscroll(cssLock, keep)
+    return cssLock
       ? <><CssScrollLock /><Slot {...props} ref={ref}>{children}</Slot></>
-      : <RemoveScroll as={Slot} allowPinchZoom shards={shards} {...props} ref={ref}>{children}</RemoveScroll>,
+      : <RemoveScroll as={Slot} allowPinchZoom shards={shards} {...props} ref={ref}>{children}</RemoveScroll>
+  },
 )
 CoexistScrollLock.displayName = "CoexistScrollLock"

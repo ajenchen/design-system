@@ -185,7 +185,7 @@ const DialogContent = React.forwardRef<
   const persistentElements = persistentElementsProp ?? persistentElementsCtx
   const modal = React.useContext(DialogModalContext) && !persistentElementsProp
   // 捲動鎖看這幾個地方在不在頁面內部的捲動區裡(lib/modal-scroll-lock.tsx)
-  const within = () => [portalContainer, ...(persistentElements ? [maskContainer, ...persistentElements()] : [])]
+  const within = () => [portalContainer, persistentElements && maskContainer]
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
   // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
   // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
@@ -408,7 +408,7 @@ const DialogContent = React.forwardRef<
       {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} within={within} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
       {/* 並存:捲動鎖包在 Content 外面、不多一層 DOM(理由見上方 scrollShards 註解);預設路徑直接渲染 Content */}
       {persistentElements ? (
-        <CoexistScrollLock within={within} shards={scrollShards}>{content}</CoexistScrollLock>
+        <CoexistScrollLock within={within} keep={persistentElements} shards={scrollShards}>{content}</CoexistScrollLock>
       ) : content}
     </DialogPortal>
   )

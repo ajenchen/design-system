@@ -41,13 +41,13 @@ const Step = ({ id, title, close, children }: any) => <Dialog defaultOpen onOpen
 const Swap = () => { const [n, s] = React.useState(0); const close = () => s(0); return <><Button id="dlg-open" onClick={() => s(1)}>開啟</Button>{n === 1 ? <Step key="1" id="dlg" title="採購單" close={close}><Button id="next" onClick={() => s(2)}>下一步</Button></Step> : n === 2 ? <Step key="2" id="inner" title="確認" close={close}>{lines(60, '條款')}</Step> : null}</> }
 const Viewer = () => { const [o, s] = React.useState(false); return <><Button id="dlg-open" onClick={() => s(true)}>開啟</Button><FileViewer id="dlg" files={FILES} open={o} onOpenChange={s} /></> }
 // 並存:跟 AppShell 一樣,定位框在捲動區外面、常駐區在旁邊。inScroller = 定位框放進頁面內部的捲動區裡(照舊走會攔的那條)
-const Coexist = ({ id = 'dlg', inScroller, start, children }: any) => { const [frame, setFrame] = React.useState<HTMLElement | null>(null); const [host, setHost] = React.useState<HTMLElement | null>(null); const aside = React.useRef<HTMLElement | null>(null)
+const Coexist = ({ id = 'dlg', inScroller, plain, narrow, start, children }: any) => { const [frame, setFrame] = React.useState<HTMLElement | null>(null); const [host, setHost] = React.useState<HTMLElement | null>(null); const aside = React.useRef<HTMLElement | null>(null)
   const frameNode = <div ref={setFrame} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: inScroller ? 0 : 260, transform: 'translateZ(0)', pointerEvents: 'none' }} />
   return <><style>{'[data-case] [role=dialog], [data-coexistence-mask] { pointer-events: auto }'}</style><div ref={setHost} style={{ position: 'relative', display: 'flex', height: 420, transform: 'translate(0)' }}>
-    <div id="stage-scroll" style={{ position: 'relative', height: 420, flex: 1, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台的清單</div>{inScroller && frameNode}</div>
-    <aside ref={aside} style={{ width: 260 }}><div id="aside-list" style={{ height: 160, overflowY: 'auto' }}>{lines(40, '留言')}</div><Select aria-label="轉給" options={OPTIONS} value="v0" onChange={() => {}} /></aside>
+    <div id="shell" style={{ display: 'flex', flex: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden' }}><div id="stage-scroll" style={{ position: 'relative', height: 420, flex: narrow ? '0 0 1200px' : 1, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台的清單</div>{inScroller && frameNode}</div>
+    <aside ref={aside} style={{ width: 260, flexShrink: 0, position: 'sticky', right: 0 }}><div id="aside-list" style={{ height: 160, overflowY: 'auto' }}>{lines(40, '留言')}</div><Select aria-label="轉給" options={OPTIONS} value="v0" onChange={() => {}} /></aside></div>
     {!inScroller && frameNode}
-    {frame && host && <D id={id} defaultOpen={start} container={frame} maskContainer={host} persistentElements={() => [aside.current].filter(Boolean)}>{children}</D>}
+    {frame && host && <D id={id} defaultOpen={start} container={plain ? undefined : frame} maskContainer={plain ? undefined : host} persistentElements={() => [aside.current].filter(Boolean)}>{children}</D>}
   </div></> }
 const Boxed = () => { const [c, s] = React.useState<HTMLElement | null>(null); return <div style={{ display: 'flex' }}><div id="stage-scroll" style={{ height: 300, width: 200, overflowY: 'auto' }}><div style={{ height: 2000 }}>舞台外的清單</div></div><div ref={s} style={{ transform: 'translate(0)', height: 380, flex: 1 }}>{c && <D container={c}><p>短內容</p></D>}</div></div> }
 const CASES: Record<string, () => React.ReactNode> = {
@@ -64,6 +64,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   panel: () => <Popover modal defaultOpen><PopoverTrigger asChild><Button>說明</Button></PopoverTrigger><PopoverContent><p>核准後不能改</p></PopoverContent></Popover>,
   over: () => <><Coexist id="under" start inScroller><p>並存</p></Coexist><D /></>,
   coexist: () => <Coexist />,
+  coexistPlain: () => <Coexist plain />,
+  narrow: () => <Coexist narrow />,
   coexistInScroller: () => <Coexist inScroller />,
 }
 const w = window as any
@@ -81,7 +83,7 @@ const setPage = async (page, kind) => page.evaluate((css) => {
 const read = (page) => page.evaluate(() => ({
   y: Math.round(window.scrollY + document.body.scrollTop), html: document.documentElement.getAttribute('style') ?? '',
   outer: Math.max(0, ...[...document.querySelectorAll('#dlg *')].map((e) => Math.round(e.scrollTop))), inner: Math.max(0, ...[...document.querySelectorAll('#inner *')].map((e) => Math.round(e.scrollTop))),
-  list: Math.max(0, ...[...document.querySelectorAll('[data-radix-popper-content-wrapper] *')].map((e) => Math.round(e.scrollTop))), stage: Math.round(document.getElementById('stage-scroll')?.scrollTop ?? 0), aside: Math.round(document.getElementById('aside-list')?.scrollTop ?? 0),
+  list: Math.max(0, ...[...document.querySelectorAll('[data-radix-popper-content-wrapper] *')].map((e) => Math.round(e.scrollTop))), stage: Math.round(document.getElementById('stage-scroll')?.scrollTop ?? 0), aside: Math.round(document.getElementById('aside-list')?.scrollTop ?? 0), shell: Math.round(document.getElementById('shell')?.scrollLeft ?? 0),
 }))
 const isOpen = (page, id = 'dlg') => page.evaluate((i) => document.getElementById(i)?.closest('[role=dialog]')?.getAttribute('data-state') === 'open', id)
 const wheelAt = async ({ page, d }, x, y, dy, times = 1) => { await page.mouse.move(x, y); for (let i = 0; i < times; i++) await page.mouse.wheel(0, dy); await page.waitForTimeout(120); await d.settle() } // 固定等待:合成滾輪先過瀏覽器端才到頁面
@@ -109,7 +111,7 @@ const blockingWheel = async (page) => {
 }
 
 const KINDS = ['dialog', 'sheet', 'viewer']
-const FREE = [...KINDS, 'coexist', 'boxed']
+const FREE = [...KINDS, 'coexist', 'coexistPlain', 'narrow', 'boxed']
 const ROWS = [
   ...FREE.map((k) => ({ id: `free-${k}`, group: 'lock', show: k, what: '開著、滑鼠在框裡時,整頁沒有會攔的滾輪監聽', run: async (ctx) => { await open(ctx); await hoverIn(ctx, '#dlg'); const f = await blockingWheel(ctx.page); return [!f.length, f.join('、') || '0 支'] } })),
   ...[['menu', '選單'], ['panel', '彈出面板']].map(([k, name]) => ({ id: `known-${k}`, group: 'lock', show: k, control: true, what: `例外:${name}設成 modal,document 上還有會攔的滾輪監聽`, run: async (ctx) => {
@@ -159,12 +161,17 @@ const ROWS = [
     await ctx.page.evaluate(() => { const real = window.getComputedStyle; window.__reads = []; window.getComputedStyle = (el, ...rest) => { if (el === document.documentElement) window.__reads.push(document.body.hasAttribute('data-scroll-locked')); return real(el, ...rest) }; window.__unspy = () => { window.getComputedStyle = real } })
     try { await open(ctx); const reads = await ctx.page.evaluate(() => window.__reads); return [!reads.includes(true), `讀 ${reads.length} 次,鎖上之後讀的 ${reads.filter(Boolean).length} 次`] } finally { await ctx.page.evaluate(() => window.__unspy()) }
   } },
-  ...['body', 'html'].map((kind) => ({ id: `coexist-${kind}`, group: 'lock', show: 'coexist', what: `並存(整頁由 ${kind} 捲):遮罩、對話框、常駐區各滾到底,舞台與背景都不動,常駐區自己捲得動`, run: async (ctx) => {
-    const a = await open(ctx, kind); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 200, 300, 2)
+  ...['body', 'html'].map((kind) => ({ id: `coexist-${kind}`, group: 'lock', show: kind === 'html' ? 'coexistPlain' : 'coexist', what: `並存(整頁由 ${kind} 捲${kind === 'html' ? '、沒有傳容器' : ''}):遮罩、對話框、常駐區各滾到底,舞台與背景都不動,常駐區自己捲得動`, run: async (ctx) => {
+    const a = await open(ctx, kind); const { x, y } = await ctx.page.locator('#stage-scroll').boundingBox(); await wheelAt(ctx, x + 6, y + 60, 300, 2)
     const m = await read(ctx.page); await wheelAt(ctx, ...(await middle(ctx.page, '#dlg')), 900, 8); const b = await read(ctx.page); await wheelAt(ctx, ...(await middle(ctx.page, '#aside-list')), 900, 8); const z = await read(ctx.page)
     return [[m, b, z].every((v) => v.y === a.y && v.stage === a.stage) && b.outer > 0 && z.aside > 0, `背景 ${a.y} → ${z.y}、舞台 ${a.stage} → ${z.stage}、對話框捲到 ${b.outer}、常駐區捲到 ${z.aside}`]
   } })),
-  { id: 'coexist-list', group: 'lock', show: 'coexist', control: true, what: '並存:常駐區開出來的下拉滾到底,背景不動', run: async (ctx) => {
+  { id: 'coexist-narrow', group: 'lock', show: 'narrow', what: '並存、常駐區住在可以橫捲的殼裡:在常駐區橫著滾,殼不動;直著滾照捲', run: async (ctx) => {
+    const a = await open(ctx); await wheelAt(ctx, ...(await middle(ctx.page, '#aside-list')), 100); await ctx.page.mouse.wheel(120, 0); await ctx.page.waitForTimeout(120); await ctx.d.settle(); const z = await read(ctx.page) // 固定等待:同 wheelAt
+    if (!(await ctx.page.evaluate(() => { const e = document.getElementById('shell'); return e.scrollWidth > e.clientWidth }))) throw new InstrumentError('殼沒有東西可橫捲')
+    return [z.shell === a.shell && z.aside > 0 && z.y === a.y, `殼 ${a.shell} → ${z.shell}、常駐區捲到 ${z.aside}`]
+  } },
+  { id: 'coexist-list', group: 'lock', show: 'coexist', what: '並存:常駐區開出來的下拉滾到底,背景不動', run: async (ctx) => {
     const a = await open(ctx); await ctx.page.locator('aside [role=combobox]').click(); await ctx.d.settle(); await wheelAt(ctx, ...(await middle(ctx.page, '[data-radix-popper-content-wrapper]')), 900, 8); const z = await read(ctx.page)
     return [z.list > 0 && z.y === a.y && z.stage === a.stage && await isOpen(ctx.page), `清單捲到 ${z.list}、背景 ${a.y} → ${z.y}、舞台 ${a.stage} → ${z.stage}`]
   } },
@@ -188,7 +195,7 @@ const ROWS = [
     const a = await open(ctx); await ctx.page.click('#tip'); await ctx.d.settle(); const l = await middle(ctx.page, '#tip-body'); await wheelAt(ctx, ...l, 60); const z = await read(ctx.page)
     return [z.outer > 0 && z.y === a.y, `對話框捲到 ${z.outer}、背景 ${a.y} → ${z.y}`]
   } },
-  { id: 'container', group: 'lock', show: 'boxed', control: true, what: '傳了 portalContainer(遮罩只蓋舞台):舞台外的捲動區不動', run: async (ctx) => {
+  { id: 'container', group: 'lock', show: 'boxed', what: '傳了 portalContainer(遮罩只蓋舞台):舞台外的捲動區不動', run: async (ctx) => {
     const a = await open(ctx); await wheelAt(ctx, ...(await middle(ctx.page, '#stage-scroll')), 300); const z = await read(ctx.page); return [z.stage === a.stage && z.y === a.y, `舞台外的捲動區 ${a.stage} → ${z.stage}、背景 ${a.y} → ${z.y}`]
   } },
 ]
@@ -198,10 +205,11 @@ const MUTANTS = [
   { id: 'radix-overlay', what: '遮罩改回 Radix 的(修前)', file: LIB, red: FREE.map((k) => `free-${k}`), apply: (s) => replaceOnce(s, /return free && \(known \|\| !modal\)/, 'return free && !document && (known || !modal)') },
   { id: 'body-only', what: '只鎖 body', file: LIB, red: [...BG('html'), 'swap', 'coexist-html'], apply: (s) => replaceOnce(s, /if \(cssLocks\+\+ === 0 && /, 'if (cssLocks++ < 0 && ') },
   { id: 'read-late', what: '鎖上之後才讀 html 的樣式', file: LIB, red: ['read-early'], apply: (s) => replaceOnce(s, /=== 0 && rootScrolls\)/, '=== 0 && (getComputedStyle(root).overflowY, rootScrolls))') },
-  { id: 'no-body-lock', what: '不鎖 body', file: LIB, red: [...BG('body'), 'layers-nested', 'layers-together', 'coexist-body'], apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') },
+  { id: 'no-body-lock', what: '不鎖 body', file: LIB, red: [...BG('body'), 'layers-nested', 'layers-together', 'coexist-list', 'container'], apply: (s) => replaceOnce(s, /<RemoveScrollBar \/>/, '<></>') },
   { id: 'no-restore', what: '關掉後 html 沒解鎖', file: LIB, red: ['restore', 'layers-nested', 'layers-together', 'swap', 'coexist-close'], apply: (s) => replaceOnce(s, /root\.removeAttribute\("data-modal-scroll-lock"\)/, 'void 0') },
   { id: 'ignore-under', what: '不看底下有沒有別的鎖', file: LIB, red: ['on-coexist'], apply: (s) => replaceOnce(s, /> cssLocks$/m, '> Infinity') },
-  { id: 'ignore-scroller', what: '不看在不在頁面內部的捲動區裡', file: LIB, red: ['coexist-in-scroller', 'on-coexist'], apply: (s) => replaceOnce(s, / && !within\?\.\(\)\.some\(insideScroller\)/, '') },
+  { id: 'ignore-scroller', what: '不看在不在頁面內部的捲動區裡', file: LIB, red: ['coexist-in-scroller'], apply: (s) => replaceOnce(s, / && !within\?\.\(\)\.some\(\(el\) => scrollersAround\(el\)\.length\)/, '') },
+  { id: 'no-kept-guard', what: '常駐區外面的捲動區不守', file: LIB, red: ['coexist-narrow'], apply: (s) => replaceOnce(s, /^    arm\(\)$/m, '    void arm') },
   { id: 'no-surface', group: 'close', what: '遮罩不登記成點了就關的表面', file: LIB, red: ['mask-stopped'], apply: (s) => replaceOnce(s, /useComposedRefs<HTMLDivElement>\(ref, useDismissableLayerSurface\(\)\)/, '(useDismissableLayerSurface(), useComposedRefs<HTMLDivElement>(ref))') },
   { id: 'state-stuck', group: 'close', what: '遮罩的 data-state 不跟著關', file: LIB, red: ['exit-dialog', 'exit-controlled', 'exit-sheet', 'exit-viewer'], apply: (s) => replaceOnce(s, /data-state=\{open \? "open" : "closed"\}/, 'data-state={open === null ? "closed" : "open"}') },
 ].map((m) => ({ group: 'lock', ...m }))
