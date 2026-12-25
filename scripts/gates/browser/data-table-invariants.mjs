@@ -2142,7 +2142,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
     && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
     && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
-    && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle, siblingExpand\)/.test(t)
+    && /cellEl\(cell, isLastInRegion\(ci, arr\.length, isRight\), rowMiddle[,)]/.test(t)
     && /rowVerticalAlign\(row\) === 'middle' \? 'items-center' : 'items-start'/.test(t)
   record('I52', '呼叫端|data-table.tsx 以 middleAlignBlockedBy(columns, { spreadsheetMode }) + resolveVerticalAlign 決定整張表的對齊與警不警告(只在 warn 為真時經 dsDevWarn 印、代號 datatable/middle-on-editable)、警告用 middleAlignWarning;列 / 格(rowMiddle 傳進 cellEl)/ 浮層編輯器都讀 rowVerticalAlign(row),它是唯一呼叫 resolveRowVerticalAlign(…, { cellError, extraContent: getRowHasExtraContent?.(row.original) === true }) 的地方', holds(src))
   const brokenRow = src.replace('    cellError: cellErrors != null && row.getVisibleCells().some((c) => {', '    cellError: false && row.getVisibleCells().some((c) => {')
@@ -2151,6 +2151,8 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   record('I52', '呼叫端對照組|列的對齊無視產品訊號(getRowHasExtraContent)後規則式必須不成立', brokenSignal !== src && !holds(brokenSignal), brokenSignal === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const brokenSecond = src.replace("rowVerticalAlign(row) === 'middle' ? 'items-center' : 'items-start'", "resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', { cellError: false, extraContent: false }) === 'middle' ? 'items-center' : 'items-start'")
   record('I52', '呼叫端對照組|浮層編輯器另寫一份逐列推導後規則式必須不成立', brokenSecond !== src && !holds(brokenSecond), brokenSecond === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  const brokenCell = src.replace('cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle,', 'cellEl(cell, isLastInRegion(ci, arr.length, isRight), middleAligned,')
+  record('I52', '呼叫端對照組|格子改讀整張表的對齊(不讀這一列的)後規則式必須不成立', brokenCell !== src && !holds(brokenCell), brokenCell === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const brokenTable = src.replace('middleAlignBlockedBy(columns, { spreadsheetMode })', 'middleAlignBlockedBy(columns, { spreadsheetMode, hasCellErrors: cellErrors !== undefined })')
   record('I52', '呼叫端對照組|把 cellErrors 加回表層擋因後規則式必須不成立', brokenTable !== src && !holds(brokenTable), brokenTable === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
