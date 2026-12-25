@@ -161,7 +161,7 @@
       "patterns/action-bar/action-bar.stories.tsx#RoleIdentification": "patterns/action-bar/action-bar.stories.tsx#Structure",
       "patterns/horizontal-overflow/horizontal-overflow.stories.tsx#MenuMode": "components/Tabs/tabs.stories.tsx#OverflowMenu",
       "patterns/resize-handle/resize-handle.stories.tsx#Disabled": "patterns/resize-handle/resize-handle.stories.tsx#Default",
-      "patterns/resize-handle/resize-handle.stories.tsx#Vertical": "patterns/resize-handle/resize-handle.stories.tsx#Default",
+      "patterns/resize-handle/resize-handle.stories.tsx#Vertical": "patterns/resize-handle/resize-handle.stories.tsx#PanelHeight",
       "patterns/resize-handle/resize-handle.stories.tsx#WithMax": "patterns/resize-handle/resize-handle.stories.tsx#Default",
       "tokens/density/density.stories.tsx#LayoutSpace": "tokens/layoutSpace/layoutSpace.stories.tsx#Overview",
       "tokens/density/density.stories.tsx#PageLayout": "tokens/density/density.stories.tsx#Overview",

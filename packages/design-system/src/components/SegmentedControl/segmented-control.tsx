@@ -227,6 +227,9 @@ const itemVariants = cva(
     // disabled × selected 疊加(2026-07-07 統一,AI 推導:原記 user 拍板,查無原話;M24 disabled 全滅,同 Chip)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',
     'data-[state=on]:disabled:hover:border-border data-[state=on]:disabled:hover:text-fg-disabled',
+    // 有原因的停用項不是原生 disabled(見上方 aria-disabled 那兩行),同一組值再掛一次;少了這兩行,停用又選中的那一項仍是 primary、滑過還升一階
+    'data-[state=on]:aria-disabled:border-border data-[state=on]:aria-disabled:text-fg-disabled',
+    'data-[state=on]:aria-disabled:hover:border-border data-[state=on]:aria-disabled:hover:text-fg-disabled',
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊
     'first:rounded-l-md last:rounded-r-md',
     '[&:not(:first-child)]:-ml-px',

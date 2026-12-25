@@ -383,7 +383,7 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 |-----------|------|------|
 | ✅ 唯讀 metadata | Tag / Badge / time / count / value text | 補充 label 資訊,不搶 row click target |
 | ✅ 方向指示 | ChevronRight / ChevronDown | 純視覺提示,row 本身仍整列可點 |
-| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效) |
+| ✅ Inline Action(單一副動作) | `ItemInlineAction`(⋯ 刪除、＋ 加入) | 明確點擊靶子 ≤ 24px,不搶 row click:列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)。列看的是**點到什麼**:按鈕、連結、開關、勾選框、欄位、可打分的評分、滑桿(連軌道)只做自己的事,停用或載入中的控件點了不做事(清單只有一份:`lib/pointer-press.ts` `ROW_OWN_CLICK`),旁邊的字、鈕之間的空隙照樣是點這一列 |
 | ✅ **互動 control(Switch / Checkbox / Select)** | 開關、勾選框 ≤ 24;欄位高的下拉也可以,對齊見 `row-suffix.spec.md` | 要處理點擊語義,見下「互動 control 在 suffix」 |
 
 ### 互動 control 在 suffix(Switch / Checkbox / Select)
@@ -683,7 +683,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 
 ## 狀態圖示
 
-成功、失敗、警告、說明這四種狀態用**實心**圖示:圖形填滿,中間的記號挖空露出底色。形狀與顏色只寫在 `status-icon.tsx` 的 `STATUS_ICON`,DS 的元件與產品都從這一份拿(user 2026-12-24「把整個ds所有用來顯示成功和失敗和警告等類似狀態的圖示都改成solid的那種icon」「顏色應該可以照舊」「但要確保ssot沒有漂移」,同日看過深淺兩張對照圖後定案)。
+成功、失敗、警告、說明這四種狀態用**實心**圖示:圖形填滿,中間的記號挖空露出底色。形狀與顏色只寫在 `status-icon.tsx` 的 `STATUS_ICON`,DS 的元件都從這一份拿,產品要用時也是匯出的同一份(user 2026-12-24「把整個ds所有用來顯示成功和失敗和警告等類似狀態的圖示都改成solid的那種icon」「顏色應該可以照舊」「但要確保ssot沒有漂移」,同日看過深淺兩張對照圖後定案)。
 
 | 狀態 | 圖示 | 站在同色淡底上(`colorOnSubtle`) | 自己站在白底、灰底上(`color`) |
 |---|---|---|---|
@@ -891,6 +891,7 @@ const slotStyle = getUniformPrefixSlotStyle(size)
 - `file-item.spec.md`
 - `header-canonical.spec.md`
 - `inline-action.spec.md`
+- `inline-edit.spec.md`
 - `layoutSpace.spec.md`
 - `link-input.spec.md`
 - `menu-item.spec.md`

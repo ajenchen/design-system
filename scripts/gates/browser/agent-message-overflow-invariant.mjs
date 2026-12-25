@@ -21,8 +21,8 @@
 //   E. filter Chip 選中(Chip 展示「Default」,BL-146 規格核對必修 1):選中那顆 data-state="on"、框色與字色 = primary;未選那顆 data-state="off"
 //      —— Chip 恆包截斷 Tooltip,修前 TooltipTrigger asChild 把 Tooltip 的 data-state(closed)蓋到項目上,選中與未選同色(chip.tsx 選中配色 = user 2026-07-06 定)
 //   F. 同族:SegmentedControl 純圖示款(設計規格「Icon Only Matrix」)每一顆選中且可用的項目 data-state="on"、字色與框色 = primary(0.1.0-beta.157 就壞)
-//   G. 停用 × 選中(Chip、SegmentedControl、Tabs 三個有「選中」的元件):停用時選中的那一個跟停用但沒選中的同色(字、框;Tabs 選中的底線不比,規格另寫),滑過都不變色
-//      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起)
+//   G. 停用 × 選中(Chip、SegmentedControl、Tabs、Sidebar 四個有「選中」的元件;SegmentedControl 有沒有原因各量一次):停用時選中的那一個跟停用但沒選中的同色(字、框;Tabs 選中的底線、Sidebar 目前頁的底色不比),滑過都不變色
+//      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起);Sidebar 停用的目前頁同一種錯;SegmentedControl 停用有原因(aria-disabled)又選中的那一項仍是主色、滑過再升一階(兩個都是 0.1.0-beta.168 修)
 //   H. 限行數的字(選單列的名字與說明、看板卡標題、ItemContent):每一處都換成沒有空白的長網址 → 不橫向溢出(溢出 = 被切掉半個字、沒有「…」),而且真的有字被收起來
 //      —— 修前 `line-clamp-N` 沒帶斷字,三則範例每一處都溢出(0.1.0-beta.167 就壞)
 //   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
@@ -34,7 +34,7 @@
 //
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
-//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs);
+//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs、Sidebar);
 //         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field、InlineEdit、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
@@ -83,9 +83,21 @@ export function judge(m) {
     if (out) bad.push(`${name} 的長網址沒有在字中斷行:${out.lines} 行、超出 ${out.over}px、整頁變寬 ${out.pageGrew}px`)
   }
   if (Object.keys(m.wrapped ?? {}).length !== WRAPPED.length) bad.push(`可換行的字要量 ${WRAPPED.map(([name]) => name).join('、')}`)
-  if (Object.keys(m.disabledOn ?? {}).length !== 3) bad.push('停用 × 選中要量 Chip、SegmentedControl、Tabs 三個')
+  if (Object.keys(m.disabledOn ?? {}).length !== DISABLED_ON.length) bad.push(`停用 × 選中要量 ${DISABLED_ON.map(([name]) => name).join('、')}`)
   return bad
 }
+/**
+ * G:停用 × 選中。名稱 / 範例 / 停用的項目 / 選中記號(屬性、選中的值、沒選中的值)。
+ * 有選中記號的那兩格沒有「停用又選中」的範例:量同一個停用的項目,只換它的選中記號
+ */
+const TOGGLES = '#storybook-root :is([data-slot="chip"], [role="radio"], [role="tab"]):disabled'
+const DISABLED_ON = [
+  ['Chip', 'chip-設計規格--color-matrix', TOGGLES],
+  ['SegmentedControl', 'segmentedcontrol-設計規格--state-behavior', TOGGLES],
+  ['Tabs', 'tabs-設計規格--state-behavior', TOGGLES],
+  ['Sidebar', 'sidebar-展示--mixed-content', '#storybook-root [data-sidebar="menu-button"]:disabled', ['data-active', 'true', 'false']],
+  ['SegmentedControl 停用有原因', 'segmentedcontrol-展示--view-switcher', '#storybook-root [role="radio"][aria-disabled="true"]', ['data-state', 'on', 'off']],
+]
 /** I:可換行的字。名稱 / 範例 / 那幾塊字 */
 const ITEM_DESC = '[data-item-desc] > span:last-of-type'
 const WRAPPED = [
@@ -103,7 +115,7 @@ const CLAMP = [{ clientW: 200, scrollW: 200, clientH: 18, scrollH: 90 }]
 const GOOD = {
   clamped: { 選單列: CLAMP, 看板卡: CLAMP, ItemContent: CLAMP },
   wrapped: Object.fromEntries(WRAPPED.map(([name]) => [name, WRAP])),
-  disabledOn: { Chip: DIS, SegmentedControl: DIS, Tabs: DIS },
+  disabledOn: Object.fromEntries(DISABLED_ON.map(([name]) => [name, DIS])),
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
   longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
@@ -122,6 +134,8 @@ const TABLE = [
   ['修前:SegmentedControl 純圖示款選中那顆 closed、字色同未選', { ...GOOD, segIcon: { ...GOOD.segIcon, items: [{ label: '清單', state: 'closed', color: 'N', border: 'P' }] } }, false],
   ['SegmentedControl 量不到選中項目', { ...GOOD, segIcon: { items: [], primary: GOOD.segIcon.primary } }, false],
   ['修前:Tabs 停用時選中的字不變灰,滑過才變灰', { ...GOOD, disabledOn: { ...GOOD.disabledOn, Tabs: { on: 'F', off: 'D', onHover: 'D', offHover: 'D' } } }, false],
+  ['修前:Sidebar 停用的目前頁字不變灰,滑過才變灰', { ...GOOD, disabledOn: { ...GOOD.disabledOn, Sidebar: { on: 'F', off: 'D', onHover: 'D', offHover: 'D' } } }, false],
+  ['修前:SegmentedControl 停用有原因又選中的仍是主色、滑過再升一階', { ...GOOD, disabledOn: { ...GOOD.disabledOn, 'SegmentedControl 停用有原因': { ...DIS, on: 'P', onHover: 'PH' } } }, false],
   ['Chip 停用未選的滑過會變色', { ...GOOD, disabledOn: { ...GOOD.disabledOn, Chip: { ...DIS, offHover: 'H' } } }, false],
   ['修前:限行數的長網址不斷字、被切掉', { ...GOOD, clamped: { ...GOOD.clamped, 看板卡: [...CLAMP, { clientW: 286, scrollW: 2233, clientH: 21, scrollH: 21 }] } }, false],
   ['限行數的字放得下,沒量到截斷', { ...GOOD, clamped: { ...GOOD.clamped, 選單列: [{ clientW: 200, scrollW: 200, clientH: 18, scrollH: 18 }] } }, false],
@@ -213,18 +227,18 @@ m.segIcon = await pg.evaluate(`(() => {
     .map((b) => { const cs = getComputedStyle(b); return { label: b.getAttribute('aria-label'), state: b.getAttribute('data-state'), color: cs.color, border: cs.borderTopColor } })
   return { items, primary }
 })()`)
-// G:停用 × 選中。同一套讀法套三個元件;元素先標記再滑過(停用的元素 Playwright 的 hover() 不肯動,所以用真指標座標)
+// G:停用 × 選中。同一套讀法套每一格;元素先標記再滑過(停用的元素 Playwright 的 hover() 不肯動,所以用真指標座標)
 m.disabledOn = {}
-for (const [name, id] of [['Chip', 'chip-設計規格--color-matrix'], ['SegmentedControl', 'segmentedcontrol-設計規格--state-behavior'], ['Tabs', 'tabs-設計規格--state-behavior']]) {
-  const root = '#storybook-root :is([data-slot="chip"], [role="radio"], [role="tab"]):disabled'
+for (const [name, id, root, mark] of DISABLED_ON) {
   await openOrBail(`design-system-components-${id}`, root)
-  const read = (on) => pg.evaluate(([root, on]) => {
+  const read = (on) => pg.evaluate(([root, on, mark]) => {
     const isOn = (b) => ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => b.getAttribute(a) === 'true')
-    const el = [...document.querySelectorAll(root)].find((b) => isOn(b) === on); if (!el) return null
+    const el = [...document.querySelectorAll(root)].find((b) => mark || isOn(b) === on); if (!el) return null
+    if (mark) el.setAttribute(mark[0], on ? mark[1] : mark[2])
     el.scrollIntoView({ block: 'center' })
     const cs = getComputedStyle(el), r = el.getBoundingClientRect()
     return { v: [cs.color, cs.borderTopColor].join(' | '), x: r.x + r.width / 2, y: r.y + r.height / 2 }
-  }, [root, on])
+  }, [root, on, mark])
   const d = {}
   for (const [key, on] of [['on', true], ['off', false]]) {
     await pg.mouse.move(0, 0); await settleAfterInteraction(pg, { frames: 20 })

@@ -196,7 +196,7 @@ The upgrade transaction does not edit product files. Make these changes in the u
 1. **Move `vite` to 6.4.6.** Until then `npm run setup:all` stops with `npm audit contains an unremediated critical finding:vite` and prints the command for your repository. It has to cover the root and every app that declares `vite` at once, for example `npm install --save-exact --save-dev --workspace=apps/template --workspace=apps/<app> --include-workspace-root vite@6.4.6`. Do not follow npm's own suggestion to run `npm audit fix --force`: it changes the npm version that the design system pins, and `setup:all` then stops.
 2. **Add the third-party notices plugin** to each app's `vite.config.ts` ("Check the product build after an upgrade" below). Without it `audit:a11y` fails with `third-party-notices`.
 3. **Make truncated header titles readable.** `lint:imports` reports `truncated-label` for a header title that has `truncate` and no way to read the full text. Import `TruncatedText` from `@qijenchen/design-system`, replace `truncate` with a minimum width, and wrap the text: `<h1 className="text-body-lg font-medium flex-1 min-w-40"><TruncatedText display="block">{title}</TruncatedText></h1>`. Without the minimum width the title pushes the header wider instead of being shortened.
-4. **Add 16 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
+4. **Add 17 labels and remove 1 if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Delete `close` from `date-picker`. TypeScript reports the missing labels in two rounds: first the ones that belong to eight existing components, then `slider`, `sortable-list`, `split-button`, and `toolbar`. Copy your language from the block below and merge each entry into the component of the same name.
 5. **Update tests that find an upload button by its full accessible name.** Inside a `Field`, the name of `FileUpload` is now the field label followed by the button text, for example `CSV file Choose file`.
 
 ```ts
@@ -209,6 +209,7 @@ export const zhHant = {
   'profile-card': { statusDoNotDisturb: '請勿打擾' },
   'select-menu': { loadErrorText: '選項載入失敗，請重試', retryLabel: '重試' },
   slider: { maximum: '最大', minimum: '最小', thumb: (position, total) => `第 ${position} 個值，共 ${total} 個` },
+  'sortable-list': { locked: '已鎖定' },
   'split-button': { more: '更多選項' },
   'time-picker': { nowDisabledReason: '現在的時間不可選' },
   toolbar: { more: '更多操作' },
@@ -223,6 +224,7 @@ export const zhHans = {
   'profile-card': { statusDoNotDisturb: '请勿打扰' },
   'select-menu': { loadErrorText: '选项加载失败，请重试', retryLabel: '重试' },
   slider: { maximum: '最大值', minimum: '最小值', thumb: (position, total) => `第 ${position} 个值，共 ${total} 个` },
+  'sortable-list': { locked: '已锁定' },
   'split-button': { more: '更多选项' },
   'time-picker': { nowDisabledReason: '当前时间不可选' },
   toolbar: { more: '更多操作' },
@@ -237,6 +239,7 @@ export const ja = {
   'profile-card': { statusDoNotDisturb: '応答不可' },
   'select-menu': { loadErrorText: '選択肢を読み込めませんでした。再試行', retryLabel: '再試行' },
   slider: { maximum: '最大値', minimum: '最小値', thumb: (position, total) => `値 ${position}/${total}` },
+  'sortable-list': { locked: 'ロック済み' },
   'split-button': { more: 'その他のオプション' },
   'time-picker': { nowDisabledReason: '現在の時刻は選択できません' },
   toolbar: { more: 'その他の操作' },
@@ -251,6 +254,7 @@ export const de = {
   'profile-card': { statusDoNotDisturb: 'Nicht stören' },
   'select-menu': { loadErrorText: 'Optionen konnten nicht geladen werden. Erneut versuchen', retryLabel: 'Erneut versuchen' },
   slider: { maximum: 'Maximum', minimum: 'Minimum', thumb: (position, total) => `Wert ${position} von ${total}` },
+  'sortable-list': { locked: 'Gesperrt' },
   'split-button': { more: 'Weitere Optionen' },
   'time-picker': { nowDisabledReason: 'Die aktuelle Uhrzeit ist nicht verfügbar' },
   toolbar: { more: 'Weitere Aktionen' },

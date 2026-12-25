@@ -1219,7 +1219,7 @@ const stepNow = (page) => page.evaluate(async () => {
   const frame = () => new Promise(requestAnimationFrame)
   await frame(); await frame()
   window.__by.length = 0
-  for (const end = performance.now() + 150; performance.now() < end && window.__by.length < 2;) await new Promise((ok) => setTimeout(ok, 5))
+  for (const end = performance.now() + 150; performance.now() < end && window.__by.length < 2;) await new Promise((ok) => setTimeout(ok, 5)) // 固定等待:等下一下捲動,滿 0.15 秒一下都沒有才算「沒有在捲」
   return window.__by.at(-1) ?? null
 })
 const near = (step, x, y) => (x === 0 && y === 0 ? step === null : step?.to === 'box' && Math.abs(step.x - x) < 0.05 && Math.abs(step.y - y) < 0.05)
@@ -1281,7 +1281,7 @@ const SOURCE_ROWS = [
         const during = await stepNow(page)
         if (during?.to !== 'box') throw new InstrumentError(`${how}之前沒有在捲`)
         await end()
-        await page.evaluate(() => new Promise((ok) => setTimeout(ok, 50)))
+        await page.evaluate(() => new Promise((ok) => setTimeout(ok, 50))) // 固定等待:結束前已經排好的那一下先跑完,再看有沒有停(捲動間隔 5ms)
         const after = await stepNow(page)
         await page.mouse.up()
         out.push([after === null, `${how} ${say(after)}`])

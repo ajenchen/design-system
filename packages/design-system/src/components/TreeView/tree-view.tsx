@@ -4,7 +4,7 @@ import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
-import { createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -263,11 +263,6 @@ const getRowActions = (row: Element): HTMLElement[] => {
   const cell = row.querySelector<HTMLElement>(':scope > [data-tree-actions]')
   return cell ? listRovingControls(cell) : []
 }
-/**
- * 動作格裡另有自己動作的東西:按鈕、連結、開關、勾選框、欄位(可編輯的欄位連外框一起算)。列的 click 落在它們上面 = 只做它們自己的事;
- * 看的是「點到什麼」,不是「點在動作格裡」。邊界同 SortableList `SORTABLE_LIST_ITEM_OWN_CLICK`。
- */
-const TREE_ITEM_OWN_CLICK = 'button, a[href], input, textarea, select, label, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="combobox"], [contenteditable="true"], [data-field-mode="edit"]'
 /** 動作格裡的按鈕與連結,停用的、平常藏著要滑過才出現的也數 —— 搬到別層後在新的那一列找「同一顆」用,位置不能因此錯開 */
 const getActionButtons = (row: Element) => Array.from(row.querySelectorAll<HTMLElement>(':scope > [data-tree-actions] :is(button, a[href])'))
 const hasAccessibleName = (el: Element) =>
@@ -1895,7 +1890,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         // 動作格裡只給人看的東西(筆數、時間、標記、箭頭)與鈕之間的空隙不是按鈕(同一張表:「不搶 row click target」)→ 照舊選取這一列;
         // 開合與跳步只屬於點列的文字,這裡一樣不做。
         setFocusedId(id)
-        if (selectable && !pressLandedOnInner(e, TREE_ITEM_OWN_CLICK)) select(id)
+        if (selectable && !pressLandedOnInner(e, ROW_OWN_CLICK)) select(id)
         return
       }
       // 點列的文字(含 icon / 空白):步驟判斷 + 連點保護(同一列的連點只處理選取、不開合;tree-step-navigation.ts isRepeatClick)

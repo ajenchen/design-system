@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -99,6 +99,12 @@ const cases = [
   ['Chip 單選選單:選中底色在別的項', judgeChipSingleMenu({ items: 8, checkboxItems: 0, checkboxes: 0, selectedTexts: ['全部'], chipOnText: '設計規範' }), 'fail'],
   ['Chip 單選選單:選單是空的(量不到項目)', judgeChipSingleMenu({ items: 0, checkboxItems: 0, checkboxes: 0, selectedTexts: [], chipOnText: '設計規範' }), 'instrument'],
   ['Chip 單選選單:目前選中的 chip 量不到', judgeChipSingleMenu({ items: 8, checkboxItems: 0, checkboxes: 0, selectedTexts: ['設計規範'], chipOnText: null }), 'instrument'],
+  ['Chip 整排停用的選單:每一項停用、選取不變', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: '全部', after: '全部' }), 'pass'],
+  ['Chip 整排停用的選單:修前 —— 沒有一項停用、點了照樣改', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 0, before: '全部', after: '工程筆記' }), 'fail'],
+  ['Chip 整排停用的選單:只停用一部分', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 7, before: '全部', after: '全部' }), 'fail'],
+  ['Chip 整排停用的選單:看起來停用、點了卻會改', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: '全部', after: '工程筆記' }), 'fail'],
+  ['Chip 整排停用的選單:選單是空的(量不到項目)', judgeChipGroupDisabledMenu({ items: 0, disabledItems: 0, before: '全部', after: '全部' }), 'instrument'],
+  ['Chip 整排停用的選單:選中的 chip 量不到', judgeChipGroupDisabledMenu({ items: 8, disabledItems: 8, before: null, after: null }), 'instrument'],
   ['Chip 單選選了一項:選單關、chip 選中', judgeChipSinglePick({ openAfter: 0, chipOnText: '工程筆記', picked: '工程筆記' }), 'pass'],
   ['Chip 單選選了一項:選單沒關', judgeChipSinglePick({ openAfter: 1, chipOnText: '工程筆記', picked: '工程筆記' }), 'fail'],
   ['Chip 單選選了一項:chip 沒變', judgeChipSinglePick({ openAfter: 0, chipOnText: '設計規範', picked: '工程筆記' }), 'fail'],

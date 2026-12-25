@@ -181,6 +181,7 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 - 容器可捲動時(`canScroll`),右側畫 `<OverflowMenuTriggerButton />`(Tabs menu 同一個零件,見 `horizontal-overflow.spec.md`)。
 - 點開是 DropdownMenu,列**全部 chip**(只列文字,不帶 chip 的圖示與數字):多選(`type="multiple"`)是 `DropdownMenuCheckboxItem`,checked 跟 ChipGroup 當前 value 同步;單選(`type="single"`)是 `DropdownMenuItem` + `selected`(選中底色、選了就關,同 Tabs 溢出選單)—— 依 `../../patterns/element-anatomy/item-anatomy.spec.md` 規則 B「選擇語意必須對應指示器視覺」。
 - 點 menu item = 呼叫 ChipGroup 的 `onValueChange`,可見的 chip 與選單的勾選一起更新。
+- **整排停用**(ChipGroup `disabled`):選單項跟可見的 chip 一起停用,不能從選單改選取;⌄ 照常打得開,看得到全部選項【AI 推導】。
 - 用 Fragment 包起來或條件渲染的 chip 逐一列進選單,跟可見的那一排相同(`lib/flatten-children.ts`)
 - **選到就露出來**:同 scroll 模式,多一個觸發 —— 從選單選取。
 

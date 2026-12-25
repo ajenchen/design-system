@@ -251,7 +251,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 ## 視覺規則
 
 - **箭頭、指示點**:見「視覺規格」「配色」;完整 state × token / class 對照見 anatomy(`ColorMatrix` Arrow + Dots 兩組 + `SizeMatrix`)
-- **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的全域規則,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」
+- **焦點框**:箭頭與指示點都走全域外描邊(`styles/base.css` 的全域規則,元件不寫任何 class);幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」。顏色:照片上的箭頭(`tertiary`;換成別的 variant 就跟著頁面)與指示點固定深色主題,焦點框也用深色主題的主色(`--ring`,比淺色主題亮),不跟頁面深淺色變;放在外側(文字卡)時照頁面【AI 推導,依 user 2026-12-22「照片上的圓點一律用白色」】
 
 ---
 

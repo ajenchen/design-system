@@ -37,8 +37,9 @@ export const formatAnchoredRef = ({ path, hint, quote }) =>
 // 一行裡有表情符號這類兩格字元之後,回的行號會偏到 undefined。
 // 同一輪跨過數百份檔，按份數逐出會讓少量短文趕走大檔。用 UTF-16 長度與行起點的位元組數估算，
 // 每筆至少算 1 KiB 以限制小檔筆數。索引只保存文字與位置，每次仍逐字檢查所有命中及唯一性。
+// 上限要裝得下一輪會讀到的全部檔:先進先出,裝不下時每一輪都從頭重建,一次也用不到(2026-12-25:64 MiB 時 merge-point --selftest 281 秒,256 MiB 時 168 秒)。
 // @value-role: output-cap — 限制程序內保留的索引，超額重建不改判定。
-const LOCATE_INDEX_MAX_BYTES = 64 * 1024 * 1024
+const LOCATE_INDEX_MAX_BYTES = 256 * 1024 * 1024
 function indexLookup(maxBytes) {
   const cache = new Map()
   let retained = 0

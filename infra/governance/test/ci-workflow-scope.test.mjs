@@ -345,11 +345,28 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備(安裝、還原共用建置)與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
     // 2026-12-13(BL-046,0.1.0-beta.162):verify-static 拆兩格(PR 190 57f54eb09 run 49024810131 撞 15 分上限被取消;切法與數字記在 ci.yml 該 job 檔頭)。
-    // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):兩格共用的只准安裝依賴與 build:lib;第 b 格只跑焦點與拖曳(靜態)那一步,其餘每一步都在第 a 格
-    const verifyStatic = splitJob('verify-static', ['a', 'b'], { chromium: false })
-    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', 'npm run build:lib'], 'verify-static:兩格共用的步驟只有安裝依賴與 build:lib(閘步驟一律帶 matrix.part 的 if)')
+    // 2026-12-25:第 b 格又撞上限被取消(job 160151833895),治理紀錄、公開介面與升版說明那幾支搬到第 c 格。
+    // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):三格共用的只准安裝依賴與 build:lib;第 b、c 格各只有一步,其餘每一步都在第 a 格
+    const verifyStatic = splitJob('verify-static', ['a', 'b', 'c'], { chromium: false })
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', 'npm run build:lib'], 'verify-static:三格共用的步驟只有安裝依賴與 build:lib(閘步驟一律帶 matrix.part 的 if)')
     assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'b'").map((s) => s.name), ['Focus and drag invariants (static)'], 'verify-static 第 b 格只有「Focus and drag invariants (static)」一步')
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'c'").map((s) => s.name), ['Governance records, public surface and release notes invariants (static)'], 'verify-static 第 c 格只有治理紀錄、公開介面與升版說明那一步')
     verifyStatic.onlyIn(/^npm run test:focus-suppression$/, 'b')
+    // 會把工作樹裡的檔改掉再改回來(或重寫)的幾支,不能跟別支同時跑:要在 ci-parallel 標記前面
+    const [staticPrelude, staticParallel] = verifyStatic.raw.steps.find((s) => s.if === "matrix.part == 'b'").run.split(/^# ci-parallel: \d+$/m)
+    for (const command of ['node scripts/gates/static/gen-component-indexes.mjs', 'node scripts/gates/static/gen-design-system-barrel.mjs', 'npm run test:categorical-color', 'node scripts/tests/gates/static/test-item-content-leading-coherence.mjs']) {
+      assert.ok(staticPrelude.split('\n').includes(command) && !staticParallel.split('\n').includes(command), `${command} 會改工作樹裡的檔,要放在 ci-parallel 標記前面依序跑`)
+    }
+    for (const command of [
+      'node scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs',
+      'node scripts/gates/static/backlog-reconcile.mjs auto',
+      'node scripts/gates/static/merge-point.mjs --selftest',
+      'node scripts/gates/static/merge-point.mjs --resolutions auto',
+      'node scripts/generators/backlog.mjs --selftest',
+      'npm run test:public-surface',
+      'npm run test:release-notes-coverage',
+      'npm run test:review-page',
+    ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'c')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
     verifyStatic.onlyIn(/^npm run --silent build$/, 'a')
     // 2026-12-23:不進瀏覽器的判定表與靜態閘從瀏覽器 job 搬到第 b 格(紅得早、不佔瀏覽器 job 的時間)。

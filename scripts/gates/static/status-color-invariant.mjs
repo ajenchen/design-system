@@ -16,7 +16,7 @@
 // Run: `node scripts/gates/static/status-color-invariant.mjs`(deterministic audit chain)。fail → exit 1;`--selftest` = 對照組。
 //
 // @implements packages/design-system/src/tokens/color/color.spec.md#Status 「一律使用 status 色系，絕不混入 `--primary`」
-// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「DS 的元件與產品都從這一份拿」
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「DS 的元件都從這一份拿」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「**實心告訴你結果,線框可以按或看說明**」
 // @gate-contract
 //   保證: ① ProgressBar / CircularProgress / Steps / Calendar 八個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法

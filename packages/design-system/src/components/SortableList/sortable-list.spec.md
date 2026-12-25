@@ -127,7 +127,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 
 - **拖曳**:按住把手移動 8px 才算開始(只是點一下不會變成拖曳,`DRAG_ACTIVATION_DISTANCE_PX`);其他列即時讓出位置;被拖的列跟著指標、原位半透明(`--opacity-disabled`)。放在原位 = 不呼叫 `onReorder`。
 - **點把手**:不觸發列的動作(把手在可點的列裡時也一樣,含拖完放開那一下)。
-- **點整列**(可點的列):呼叫 `onSelect`。點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。
+- **點整列**(可點的列):呼叫 `onSelect`。點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。可打分的評分、滑桿(連軌道)也算控件。
 - **選中**:選中底色;滑鼠移到選中列上底色釘住不變(item-anatomy.spec.md「選中 × 互動疊加」)。
 - **焦點框**:可點的列,鍵盤控件聚焦時框畫在整列上(內描邊;框由別的元素畫的判準 = `ds-canonical/references/focus-canonical.md`「問題一之二」);把手、後綴按鈕各畫自己的框。
 

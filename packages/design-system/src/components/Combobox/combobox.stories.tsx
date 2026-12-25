@@ -705,9 +705,9 @@ export const UnrestrictedOffInert: Story = {
 }
 
 
-/* ── 分組與浮層寬度(2026-11-26,產品 canary 回報 C1 / C24)── */
+/* ── 選單比欄位寬(2026-11-26,產品 canary 回報 C1 / C24)── */
 // 通知訂閱:選項超過 5 個,用 Combobox(combobox.spec.md「與 Checkbox stack 的分界」第 2 條)。可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
-// 通知名稱比欄位寬,`minWidth` 把浮層下限拉到 320px(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
+// 選單本來就會跟著最長的名稱變寬、不截斷;`minWidth` 把浮層下限拉到 320px,名稱都短或搜尋後只剩短名稱時也不縮(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
 // 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」第 1 條、「禁止事項」)。
 const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
@@ -723,10 +723,9 @@ const NOTIFICATION_OPTIONS = [
   { value: 'admin.members', label: '成員加入或離開專案', group: 'admin' },
   { value: 'admin.usage', label: '用量接近方案上限', group: 'admin' },
 ]
-// 只供互動測試(groups / minWidth 有沒有轉給 SelectMenu):讀者看 Select 展示「搜尋分組選項」;參數在設計規格「元件總覽」
 export const GroupsAndMinWidth: Story = {
-  name: '分組與浮層寬度',
-  tags: ['test-only'],
+  name: '選單比欄位寬、選項分組',
+  parameters: { docs: { description: { story: '欄位放在窄欄時，選單不會跟著變窄：預設至少 240px，選項名稱更長就自動變寬，搜尋後只剩短名稱又會縮回來。想讓選單一直保有一定寬度，就設 `minWidth`。這裡欄位寬 200px，選單至少 320px。`minWidth` 只能加寬，不會讓選單比欄位或預設的 240px 更窄。選項分類時傳 `groups`，每一類上方會出現組名。' } } },
   render: () => (
     <div className="w-[200px]">
       <Field>
