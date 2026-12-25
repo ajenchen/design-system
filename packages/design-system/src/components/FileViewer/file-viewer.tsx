@@ -1071,6 +1071,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
   // 這一步什麼都不做,開啟者由 focusReturn 還。
   const isModal = !persistentElements
+  const within = () => [portalContainer] // 捲動鎖看它在不在頁面內部的捲動區裡(lib/modal-scroll-lock.tsx)
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
@@ -1291,7 +1292,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
         {/* @theme-boundary-ok: 遮罩沒有文字,data-theme 只讓 --overlay 解析成深色 */}
         <ModalMask
           modal={isModal}
-          portalContainer={portalContainer}
+          within={within}
           // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點,同 DialogOverlay(lib/overlay-modal-mask.ts;2026-12-16 BL-481)
           {...modalMaskProps}
           data-theme="dark"
@@ -1343,7 +1344,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               **不**用 bg-surface — dark mode `--surface = white α8` 半透明,outer 透明時
               無 dark backdrop 撐 → 視覺洗白。
               外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往檢視器裡傳(field-context.ts FieldSurfaceSizeBoundary)。 */}
-          <FieldSurfaceSizeBoundary><ModalWheelScope modal={isModal} portalContainer={portalContainer}>
+          <FieldSurfaceSizeBoundary><ModalWheelScope modal={isModal} within={within}>
           <div
             data-theme="dark"
             className="w-full h-full flex flex-col text-foreground"
