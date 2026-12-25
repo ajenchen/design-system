@@ -117,7 +117,7 @@ ScrollArea 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、指標在�
 - **捲軸出現時,整份文件不掛會攔的滾輪監聽**;停在捲軸上滾要自己捲,那支監聽只掛在捲軸身上。Radix 的捲軸把它掛在整份文件(<https://github.com/radix-ui/primitives/blob/main/packages/react/scroll-area/src/scroll-area.tsx> `ScrollAreaScrollbarImpl`),套件沒有開關:只要有一條捲軸在畫面上,不論捲的是哪裡,每次開始捲都要先等主執行緒,頁面正忙時就是停一下才動。指標停在捲軸那 10px 上時仍要等。
 - **其餘照 Radix**:DOM、`data-orientation`、`data-state`、`--radix-scroll-area-*` 變數名、`type`、`scrollHideDelay`。預設指標進到捲動區才出現,離開後過 600 毫秒才收(有離場動畫就播完再收);滑塊最短 18px;拖滑塊照比例捲,點軌道時滑塊的中間到指標上;兩條都在時橫捲軸讓開角落;右到左時直捲軸在左。
 - **停在捲軸上滾**:還在中間 → 只捲這一區;捲到頭尾 → 往外接。外面的捲動區把捲軸捲到指標底下 → 裡面不動。在錨定浮層裡先照 `../../tokens/elevation/elevation.spec.md`「在浮層上捲動」判該捲誰。
-- **閘**:`scripts/gates/browser/scroll-area-scrollbar-invariant.mjs`。
+- **閘**:`scripts/gates/static/scroll-area-scrollbar-invariant.mjs`。
 
 ---
 

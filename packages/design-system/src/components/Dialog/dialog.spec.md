@@ -366,7 +366,7 @@ Dialog 是容器，無整體 disabled / loading / empty 狀態——這些屬於
 - **關閉時多的那一次強制重算是刻意的。** 按下 Esc 那一刻就還焦點(`../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」);關閉的樣式總量與裸 Radix 相同,不為了這一次改回「動畫播完才還焦點」。
 - **外部指標由遮罩擋,body 保持可點。** Radix 會把 body 設成點不到(`pointer-events` 會繼承,開、關各讓整頁重算一次),DS 蓋回去;看得見的規則見「A11y 預設」的「畫在遮罩上面的照常可操作」。這一步原本誤列成待 user 決定的題目(BL-481),查證是漂移,照修錯做。
 - **捲動鎖寫在 body 上會繼承的變數,平常值宣告在根元素。** `../../styles/base.css` 在根元素先宣告 `--removed-body-scroll-bar-size: 0px`;捲軸不佔寬(macOS / 手機預設)時鎖上寫的也是 0px,會繼承的值沒變,只重算 body。捲軸佔寬(Windows 傳統捲軸)時照舊多一次整頁重算,不把變數登記成不繼承:使用端讀這個變數補捲軸寬的固定定位元素,開對話框時會跳 17px。閘 `scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs`。
-- **一般 modal 裡開始捲,不用等主執行緒**(Dialog / Sheet / FileViewer;2026-12-25,BL-907)。整頁不掛會攔的滾輪監聽:瀏覽器每次開始捲都要先問它,頁面正忙時框裡滾一下要等幾百毫秒。背景用 CSS 鎖:`body`,加上 `html` 自己會捲時的 `html`(只鎖 `body`,那種頁面的背景會被捲走)。遮罩由 DS 自己畫,登記成點了就關的表面。實作與別家做法的出處只住 `../../lib/modal-scroll-lock.tsx`;閘 `scripts/gates/browser/modal-scroll-lock-invariant.mjs`。
+- **一般 modal 裡開始捲,不用等主執行緒**(Dialog / Sheet / FileViewer;2026-12-25,BL-907)。整頁不掛會攔的滾輪監聽:瀏覽器每次開始捲都要先問它,頁面正忙時框裡滾一下要等幾百毫秒。背景用 CSS 鎖:`body`,加上 `html` 自己會捲時的 `html`(只鎖 `body`,那種頁面的背景會被捲走)。遮罩由 DS 自己畫,登記成點了就關的表面。實作與別家做法的出處只住 `../../lib/modal-scroll-lock.tsx`;閘 `scripts/gates/static/modal-scroll-lock-invariant.mjs`。
   - 留在會攔滾輪那條的,頁面忙的時候照舊要等:手指為主的裝置(觸控要靠它擋背景)、並存(舞台要鎖、常駐區要能捲)、傳了 `portalContainer` 的(遮罩只蓋舞台,這次沒有動它)、打開時底下已經有上面這種鎖的(並存對話框、產品設成 `modal` 的選單;不照舊疊一個上去,上層會捲不動)。
   - 選單、右鍵選單、彈出面板設成 `modal` 時同樣要等:那支監聽由 Radix 跟著 `modal` 一起掛,沒有參數能分開,要拿掉得自己重做它的焦點鎖與背景隔離。三個都預設非 `modal`,要擋住背景的流程用對話框。
 - **量過、不要做的事:** 背景改用 `inert` 鎖住(比現在的 `aria-hidden` 慢,43ms 對 0ms);為 Windows 17px 捲軸改鎖法(撤鎖後那一次整頁重排是捲軸回來造成的,別家量到同一級,對標見本段開頭的研究檔)。
