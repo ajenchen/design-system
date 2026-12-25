@@ -240,7 +240,7 @@
 /* 浮層外框(2026-12-25,BL-907;overlay-surface.tsx「OverlayFrameInner」):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。
    外框不裁圓角,內層做直角裁切(視窗很矮時頁尾仍不會畫到外框外),貼到角的捲動區自己切角。
    什麼時候換:四個角上沒有別的東西會露出來 —— 內層的第一個是標題列或捲動主體、最後一個是頁尾或捲動主體(中間包一層 Tabs / form 也算;
-   捲動主體 = ScrollArea,或兩側有內距、或內距全 0 只有一個子元素的 SurfaceBody),
+   捲動主體 = ScrollArea,或兩側有內距的 SurfaceBody),
    或直接子層標了 `data-overlay-corners-clear`(元件自己排的內容,角上是空的或是 ScrollArea)。
    其餘(角上可能是圖片、有底色的東西)照舊由外框照圓角裁切,內層是 display: contents,版面跟沒有它一樣。
    內容比外框還大、被內層裁掉一截時(`data-overlay-cut`,lib/corner-notch.ts 量)也改回由外框照圓角裁。
@@ -336,47 +336,79 @@
 /* 圓角外框裡的捲動內容自己切角(2026-12-25,BL-907)
    為什麼:捲動區的祖先(或自己)有「圓角 + 裁切」時,瀏覽器判不出這一格要捲誰,每次開始捲都要等主執行緒(頁面忙多久就等多久);
    遮罩也一樣(Chromium 160 起)。所以外框只畫圓角、不裁,捲動區是直角,由捲動的內容切掉目前看得到的四個角。
-   怎麼跟著捲動走:內容自己的 view() 時間軸 —— 上、左緣捲出去多少,下、右緣還有多少沒捲到;只切角,看不到的內容不切,
-   主執行緒忙的時候新捲進來的列照樣畫得出來。貼到哪幾個角、多圓由 lib/corner-notch.ts 量好寫進 `--corner-*`,沒貼到 = 0 = 不切。
-   不支援的瀏覽器:外框照舊裁圓角(下面的 `corner-notch:` 變體不成立),畫面一樣,只是還會等。
+   怎麼跟著捲動走:內容外面多兩層 —— 外層釘住圓角形狀、跟著捲動量走,裡層放內容、反方向走同樣多。兩層都是位移,由合成器跑,跟捲動同一格;
+   改用會動的 clip-path 或遮罩會慢一格露出直角。貼到哪幾個角、多圓由 lib/corner-notch.ts 量好寫進 `--corner-*`,沒貼到 = 0 = 不切。
+   哪裡不用這個:頁面上 1.5 倍以下的螢幕 —— 內容放在會動的位移底下,次像素字會變灰階。那裡改成最上層蓋住四個角(下面 `[data-corner-cover]`),
+   外框後面不是單一顏色、蓋不了的,外框照舊裁圓角,畫面一樣,只是開始捲會等。不支援的瀏覽器也是外框自己裁。
+   動畫都寫 `!important`:產品整頁關動畫(`* { animation: none !important }`)時,角才不會停在開頭那一屏;兩層的位移本來就互相抵銷,內容不會不見。
    用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
+/* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
 @custom-variant corner-notch {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @slot;
+    @media (min-resolution: 1.5dppx) { @slot; }
+    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) & { @slot; }
   }
+  &[data-corner-cover] { @slot; }
+  [data-corner-cover] > & { @slot; }
 }
-@property --notch-top { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --notch-bottom { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --notch-left { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --notch-right { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --corner-tl { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --corner-tr { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --corner-br { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --corner-bl { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@keyframes notch-top { from { --notch-top: 0%; } to { --notch-top: 100%; } }
-@keyframes notch-bottom { from { --notch-bottom: 100%; } to { --notch-bottom: 0%; } }
-@keyframes notch-left { from { --notch-left: 0%; } to { --notch-left: 100%; } }
-@keyframes notch-right { from { --notch-right: 100%; } to { --notch-right: 0%; } }
+@property --corner-tl { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --corner-tr { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --corner-br { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --corner-bl { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* 圓角形狀釘在看得到的範圍上不動:外層(window)跟著捲動量走、裡層(track)反方向走同樣多,兩個都是位移,由合成器跑,跟捲動同一格。
+   1048576 = 2 的 20 次方:換算沒有誤差,字不會落在半個像素。外層先往上移一個自己的高、裡層移回來:外層的盒子永遠在看得到的範圍上面,不會撐長捲動範圍;形狀因此畫在盒子底下(100% 起)。
+   這一段固定的位移寫在 `translate`,不寫進關鍵影格:影格裡有百分比時,內容長高一次動畫就在合成器上重來一次,重來的那幾格會露角
+  (下拉邊捲邊量列高時,41 格露 19 格;改成固定像素後 0)。兩軸都捲的那一種 `translate` 已經用在橫向,只好寫進影格。 */
+@keyframes corner-window-y { to { transform: translateY(1048576px); } }
+@keyframes corner-track-y { to { transform: translateY(-1048576px); } }
+@keyframes corner-window-x { from { translate: -100% -100%; } to { translate: calc(1048576px - 100%) -100%; } }
+@keyframes corner-track-x { from { translate: 100% 100%; } to { translate: calc(100% - 1048576px) 100%; } }
+[data-corner-window], [data-corner-track] { display: contents; }
 [data-corner-notch] {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     min-height: 100%;
-    animation: notch-top linear both, notch-bottom linear both, notch-left linear both, notch-right linear both;
-    animation-timeline: view(y), view(y), view(x), view(x);
-    animation-range: exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%, exit-crossing 0% exit-crossing 100%, entry-crossing 0% entry-crossing 100%;
-    /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再退回外圈。
-       角的外側多切 1px:捲動區停在半個像素時,瀏覽器會多露出一列裝置像素 */
-    --far: 100vmax;
-    clip-path: shape(from calc(-1 * var(--far)) calc(-1 * var(--far)), hline to calc(100% + var(--far)),
-      vline to calc(var(--notch-top) - 1px), hline to calc(100% - var(--notch-right) - var(--corner-tr)), vline by 1px, arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, hline to calc(100% + var(--far)),
-      vline to calc(100% - var(--notch-bottom) - var(--corner-br)), hline to calc(100% - var(--notch-right)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, vline by 1px, hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
-      vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(var(--notch-left) + var(--corner-bl)), vline by -1px, arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, hline to calc(-1 * var(--far)),
-      vline to calc(var(--notch-top) + var(--corner-tl)), hline to var(--notch-left), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, vline by -1px, hline to calc(-1 * var(--far)), close);
+    & > [data-corner-window], & > [data-corner-window] > [data-corner-track] {
+      display: block;
+      min-height: inherit;
+      animation-duration: auto !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      animation-play-state: running !important;
+      animation-timing-function: linear !important;
+      animation-fill-mode: both !important;
+      animation-timeline: view(y) !important;
+      animation-range: exit-crossing 0px exit-crossing 1048576px !important;
+    }
+    & > [data-corner-window] > [data-corner-track] { translate: 0 100%; animation-name: corner-track-y !important; }
+    & > [data-corner-window] {
+      translate: 0 -100%;
+      animation-name: corner-window-y !important;
+      --notch-top: 100%; --notch-left: 0px; --notch-right: calc(100% - var(--corner-w)); --notch-bottom: calc(-1 * var(--corner-h));
+      /* 沿內容外面走一圈(留 100vmax:超出內容盒的陰影、焦點框不能被裁),走到看得到的上、下緣時拐進去切一個角再原路退回外圈 */
+      --far: 100vmax;
+      /* 角的外側多切 1px:捲到半個裝置像素時,貼邊那一列才不會在圓角外面漏一條淡線 */
+      clip-path: shape(from calc(-1 * var(--far)) calc(-1 * var(--far)), hline to calc(100% + var(--far)),
+        vline to calc(var(--notch-top) - 1px), hline to calc(100% - var(--notch-right) - var(--corner-tr)), vline to var(--notch-top), arc by var(--corner-tr) var(--corner-tr) of var(--corner-tr) cw, hline to calc(100% - var(--notch-right) + 1px), vline to calc(var(--notch-top) - 1px), hline to calc(100% + var(--far)),
+        vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(100% - var(--notch-right) + 1px), vline to calc(100% - var(--notch-bottom) - var(--corner-br)), hline to calc(100% - var(--notch-right)), arc by calc(-1 * var(--corner-br)) var(--corner-br) of var(--corner-br) cw, vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(100% + var(--far)), vline to calc(100% + var(--far)), hline to calc(-1 * var(--far)),
+        vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(var(--notch-left) + var(--corner-bl)), vline to calc(100% - var(--notch-bottom)), arc by calc(-1 * var(--corner-bl)) calc(-1 * var(--corner-bl)) of var(--corner-bl) cw, hline to calc(var(--notch-left) - 1px), vline to calc(100% - var(--notch-bottom) + 1px), hline to calc(-1 * var(--far)),
+        vline to calc(var(--notch-top) - 1px), hline to calc(var(--notch-left) - 1px), vline to calc(var(--notch-top) + var(--corner-tl)), hline to var(--notch-left), arc by var(--corner-tl) calc(-1 * var(--corner-tl)) of var(--corner-tl) cw, vline to calc(var(--notch-top) - 1px), hline to calc(-1 * var(--far)), close);
+    }
   }
 }
 
-/* 圓角外框的框線畫在最上面(2026-12-25,BL-907):低倍率螢幕上,頁面的捲動區墊了一張直角的實底(components/ScrollArea/use-scroll-ground.ts),
-   貼到角時會蓋掉框線的弧。這時本體的框線留寬不畫,由最上層、不接指標的一圈照原本的粗細與顏色畫;標記與那兩個值由同一支程式寫,其他倍率沒有。 */
-[data-corner-line] {
+[data-corner-notch='xy'] {
+  @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
+    & > [data-corner-window], & > [data-corner-window] > [data-corner-track] { animation-timeline: view(y), view(x) !important; }
+    & > [data-corner-window] { translate: -100% -100%; animation-name: corner-window-y, corner-window-x !important; --notch-left: 100%; --notch-right: calc(-1 * var(--corner-w)); }
+    & > [data-corner-window] > [data-corner-track] { translate: 100% 100%; animation-name: corner-track-y, corner-track-x !important; }
+  }
+}
+
+/* 頁面上的圓角外框:四個角用外框後面的底色蓋住(2026-12-25,BL-907)
+   外框不裁,由最上層、不接指標的一圈畫框線,圓角外面用陰影填底色、只留外框範圍內 = 剛好四個角。它不動,所以不會落後,開始捲也不用等。
+   低倍率螢幕上捲動區墊的直角實底會蓋掉框線的弧,也由這一圈補回來。標記與三個值由 lib/corner-cover.ts 寫;
+   外框後面是漸層、圖片時不標,外框照舊裁圓角。框線粗細讀外框算好的值:1px 在 1.5 倍螢幕是 0.667px,寫死會偏。 */
+[data-corner-cover] {
   position: relative;
   border-color: transparent !important; /* 要贏過同一個元素上的 border-* 顏色類名 */
   &::before {
@@ -386,6 +418,8 @@
     z-index: 1;
     border: var(--corner-line);
     border-radius: inherit;
+    box-shadow: 0 0 0 32px var(--corner-cover);
+    clip-path: inset(0);
     pointer-events: none;
     will-change: opacity;
   }
