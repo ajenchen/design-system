@@ -248,7 +248,7 @@
 @utility overlay-frame {
   :where(&) { overflow: hidden; }
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { overflow: visible; }
+    :where(&[data-corners-free]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])))) { overflow: visible; }
   }
 }
 
@@ -312,13 +312,14 @@
    動畫都寫 `!important`:產品整頁關動畫(`* { animation: none !important }`)時,角才不會停在開頭那一屏;兩層的位移本來就互相抵銷,內容不會不見。
    捲動內容裡有 `position: fixed` 的東西時整段不用(選單的子選單沒有另外的傳送層,直接長在裡面;產品自己寫的整頁遮罩、浮層也是):
    會動的位移會讓 fixed 改以內容為準,被捲動區裁掉。這段時間外框照舊裁圓角,樣子一樣,只是開始捲要等。
+   DS 自己放在裡面、自己會換算位置或看不見的不算(表格列的拖曳把手、量定位的探針、拖曳用的讀屏播報區),不然放表格的對話框又要等。
    認 Radix 浮層的外層、`fixed` 類名、行內 `position: fixed`;寫在產品自己樣式表裡的認不出來。清單每一處都一樣(lib/corner-notch.ts 也有一份)。
    用法:外框寫 `data-corner-frame` 與 `overflow-hidden corner-notch:overflow-visible`;捲動區用 ScrollArea。 */
 /* 成立 = 外框不用自己裁:1.5 倍以上、在浮層裡、或四個角已經有東西蓋住 */
 @custom-variant corner-notch {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
-    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { @slot; } }
-    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { @slot; }
+    @media (min-resolution: 1.5dppx) { &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) { @slot; } }
+    :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) &:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) { @slot; }
   }
   &[data-corner-cover] { @slot; }
   [data-corner-cover] > & { @slot; }
@@ -336,7 +337,7 @@
 @keyframes corner-window-x { from { translate: -100% -100%; } to { translate: calc(1048576px - 100%) -100%; } }
 @keyframes corner-track-x { from { translate: 100% 100%; } to { translate: calc(100% - 1048576px) 100%; } }
 [data-corner-window], [data-corner-track] { display: contents; }
-[data-corner-notch]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) {
+[data-corner-notch]:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     min-height: 100%;
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] {
@@ -370,7 +371,7 @@
   }
 }
 
-[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) {
+[data-corner-notch='xy']:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) {
   @supports (animation-timeline: view()) and (clip-path: shape(from 0 0, hline to 1px, close)) {
     & > [data-corner-window], & > [data-corner-window] > [data-corner-track] { animation-timeline: view(y), view(x) !important; }
     & > [data-corner-window] { translate: -100% -100%; animation-name: corner-window-y, corner-window-x !important; --notch-left: 100%; --notch-right: calc(-1 * var(--corner-w)); }
@@ -417,7 +418,7 @@
   }
   /* 內容自成堆疊,裡面 z 比那一圈大的東西(行事曆的現在時間線是 2)才不會畫到圈的上面:畫上去會蓋掉角,也會被拆到另一張透明圖層,
      低倍率螢幕上那幾段字的次像素邊緣就變灰階。外框原本就裁掉外面,裡面的東西不會跟外框外的比高低。 */
-  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { isolation: isolate; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
+  & > :where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])))) { isolation: isolate; } /* 有 fixed 的東西時不加:它要跟外面的東西比高低,不然整頁遮罩會被旁邊的面板壓住 */
 }
 
 /* 貼到圓角的實底蓋住四個角(2026-12-25,BL-907):同一張實底貼到外面圓角盒子的角(例如看板的欄)時會露出圓角外。在 ScrollArea 上面照那個盒子的
@@ -436,7 +437,7 @@
 
 /* 最上層有那一圈時,捲動內容自成一疊:裡面有 z 的東西(行事曆的事件、頭像的「+1」)才不會疊到那一圈上面 ——
    疊上去會從圓角露出來,字也會從次像素變成灰階。 */
-:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed']))) { isolation: isolate; } /* fixed 的理由同上一條 */
+:is([data-corner-cover], [data-corner-cap]) [data-radix-scroll-area-viewport] > div:where(:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live])))) { isolation: isolate; } /* fixed 的理由同上一條 */
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
@@ -448,7 +449,7 @@
 :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
   /* 自己一層之後,裡面自己有實底又會裁切的小塊(提示框、標籤)會被瀏覽器另開一層,字從灰階變成次像素的。內容加這一句,字就跟原本一樣是灰階;
      用 `translate` 不用 `transform`:後者會丟掉位置的小數,1.25 倍螢幕上有幾列字會移 1 個裝置像素 */
-  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { will-change: translate; } /* 裡面有 fixed 的東西(子選單、產品自己的遮罩)時不加,不然會被捲動區裁掉 */
+  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [aria-live]))) { will-change: translate; } /* 裡面有 fixed 的東西(子選單、產品自己的遮罩)時不加,不然會被捲動區裁掉 */
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。

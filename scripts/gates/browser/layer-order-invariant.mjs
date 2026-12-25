@@ -439,7 +439,7 @@ const Nested = ({ depth }: any) => <Menus.DropdownMenuSub open={depth > 0}><Menu
 const NestedMenu = ({ depth }: any) => <div className="p-20"><Menus.DropdownMenu open modal={false}><Menus.DropdownMenuTrigger asChild><button type="button">更多</button></Menus.DropdownMenuTrigger><Menus.DropdownMenuContent data-main="" maxHeight={240}><Menus.DropdownMenuItem>複製</Menus.DropdownMenuItem><Nested depth={depth} />{Array.from({ length: 20 }, (_, i) => <Menus.DropdownMenuItem key={i}>需求 {i + 1}</Menus.DropdownMenuItem>)}</Menus.DropdownMenuContent></Menus.DropdownMenu></div>
 const CASES: Record<string, () => React.ReactNode> = {
   // 圓角外框裡的捲動區放產品自己寫的 fixed:整頁遮罩、自己寫的浮層(類名與行內各一)
-  ...Object.fromEntries([['none', null], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
+  ...Object.fromEntries([['none', null], ['own', <><button type="button" data-row-drag-handle="" style={{ position: 'fixed', left: 0, top: 0 }} /><span data-fixed-origin-probe="" style={{ position: 'fixed' }} /><div role="status" aria-live="assertive" style={{ position: 'fixed', width: 1, height: 1 }} /></>], ['class', <div data-own="" className="fixed left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['bang', <div data-own="" className="fixed! left-[420px] top-[40px] h-10 w-40 bg-surface">自己寫的浮層</div>], ['inline', <div data-own="" style={{ position: 'fixed', inset: 0, background: 'rgb(0 0 0 / .4)' }}>整頁遮罩</div>]].map(([way, own]: any) => ['fixed-' + way, () => (
     <div className="p-20" data-shadow-apart=""><ScrollArea className="h-[200px] w-[240px] rounded-lg border border-divider"><Rows />{own}</ScrollArea></div>)])),
   'cover-absolute': () => <div className="relative h-[400px] w-[500px] bg-surface"><div data-corner-frame="" data-card="" className="absolute right-[60px] top-[40px] flex h-[200px] w-[240px] flex-col overflow-hidden rounded-lg border border-divider corner-notch:overflow-visible"><ScrollArea className="min-h-0 flex-1"><Rows /></ScrollArea></div></div>,
   'menu-closed': () => <NestedMenu depth={0} />, 'menu-one': () => <NestedMenu depth={1} />, 'menu-two': () => <NestedMenu depth={2} />,
@@ -512,15 +512,21 @@ const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, w
 const LAYER_ROWS = [
   // 讀檔比字,改原始碼的突變碰不到它(control);自己先拿一份改過一處的證明認得出不同
   { id: 'G-fixed-list', group: 'layer', control: true, show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
-    const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|HOLDS_FIXED = ")(\[data-radix-popper-content-wrapper\][^)"]*)/g)].map((m) => m[1]))
-    const same = (all) => all.length === 9 && new Set(all).size === 1
-    return [same(lists) && !same([`${lists[0]}, .x`, ...lists.slice(1)]) && !same(lists.slice(1)), `${lists.length} 處、${new Set(lists).size} 種`]
+    const [css, code] = ['styles/base.css', 'lib/corner-notch.ts'].map((file) => fs.readFileSync(path.join(DS_SRC, file), 'utf8'))
+    const list = code.match(/HOLDS_FIXED = "([^"]+)"/)?.[1]
+    const same = (text) => { const all = text.split(':has([data-radix-popper-content-wrapper]').length - 1; return !!list && all === 8 && text.split(`:has(${list})`).length - 1 === all }
+    return [same(css) && !same(css.replace(':has([data-radix-popper-content-wrapper], .fixed', ':has([data-radix-popper-content-wrapper]')), `樣式裡 ${css.split(`:has(${list})`).length - 1} 處跟程式一樣`]
   } },
-  ...[['class', '自己寫的浮層(fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
+  { id: 'G-fixed-own', group: 'layer', show: 'fixed-own', what: '圓角捲動區裡只有 DS 自己的 fixed(拖曳把手、探針、讀屏播報區):照樣切角、外框不裁,開始捲不用等', run: async ({ page, d }) => {
+    await d.settle()
+    const m = await page.evaluate(() => { const track = document.querySelector('[data-corner-track]'), root = track.closest('[data-corner-frame]'); return { track: getComputedStyle(track).display, frame: getComputedStyle(root).overflowY } })
+    return [m.track === 'block' && m.frame === 'visible', JSON.stringify(m)]
+  } },
+  ...[['class', '自己寫的浮層(fixed 類名)'], ['bang', '自己寫的浮層(帶 ! 的 fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {
     await d.settle()
     const m = await page.evaluate((id) => {
       const el = document.querySelector('[data-own]'), r = el.getBoundingClientRect(), at = [[2, 2], [r.width / 2, r.height / 2], [r.width - 2, r.height - 2]]
-      return { box: [r.x, r.y, r.width, r.height], want: id === 'class' ? [420, 40, 160, 40] : [0, 0, innerWidth, innerHeight], hit: at.map(([x, y]) => el.contains(document.elementFromPoint(r.x + x, r.y + y))) }
+      return { box: [r.x, r.y, r.width, r.height], want: id !== 'inline' ? [420, 40, 160, 40] : [0, 0, innerWidth, innerHeight], hit: at.map(([x, y]) => el.contains(document.elementFromPoint(r.x + x, r.y + y))) }
     }, way)
     return [m.box.every((v, i) => Math.abs(v - m.want[i]) < 0.6) && m.hit.every(Boolean), JSON.stringify(m)]
   } })),
@@ -749,14 +755,16 @@ const OWN_MUTANTS = [
   { id: 'no-own-shadow', what: '拆不成兩層時本體沒有接手畫陰影', file: 'lib/overlay-own-shadow.ts', red: ['H-card', 'H-card-any', 'H-card-blur', 'H-panel', 'H-panel-any', 'H-panel-blur'], apply: (s) => replaceOnce(s, /'shadow-\[var\(--elevation-200\)\]'/, "''") },
   { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place', 'H-ask-any'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
   { id: 'panel-never-own', what: '彈出面板沒有經過判斷(改動前)', file: 'components/Popover/popover.tsx', red: ['H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-style', 'H-panel-blur'], apply: (s) => replaceOnce(s, /\), className, style, POPOVER_LOOK_CLASS\)\}\n\s*\/\/ 高度上限/, "), '', undefined, POPOVER_LOOK_CLASS)}\n          // 高度上限") },
+  { id: 'cover-overlay-frame', what: '有自己 class 的決策卡被當成頁面上的卡片蓋角(改動前)', file: 'lib/corner-cover.ts', red: ['H-ask-any'], apply: (s) => replaceOnce(s, / && !box\.classList\.contains\(OVERLAY_FRAME_CLASS\)/, '') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
   { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-style', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-style', 'H-hint-blur', 'H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-style', 'H-panel-blur', 'H-menu-any', 'H-menu-force', 'H-menu-style', 'H-menu-blur', 'H-sub-any', 'H-sub-force', 'H-sub-style', 'H-sub-blur'], apply: (s) => replaceOnce(s, /return \(\n/, 'return false && (\n') },
   { id: 'class-all-safe', what: '產品的 class 一律當成安全', file: 'lib/overlay-own-shadow.ts', red: ['H-card-any', 'H-card-none', 'H-card-force', 'H-card-when', 'H-card-tint', 'H-card-blur', 'H-hint-any', 'H-hint-force', 'H-hint-blur', 'H-panel-any', 'H-panel-none', 'H-panel-force', 'H-panel-when', 'H-panel-blur', 'H-menu-any', 'H-menu-force', 'H-menu-blur', 'H-sub-any', 'H-sub-force', 'H-sub-blur'], apply: (s) => replaceOnce(s, /&& !SAFE_CLASS\.test\(one\)/, '&& false') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /corner-notch:rounded-none outline-none/
 const LAYER_MUTANTS = [
+  { id: 'own-fixed-counts', what: 'DS 自己的 fixed 也算(改動前)', red: ['G-fixed-own'], css: "[data-corner-notch]:has([data-row-drag-handle]) > [data-corner-window] > [data-corner-track] { display: contents !important }" },
   { id: 'cover-relative', what: '蓋角把外框一律改成 relative(改動前)', red: ['G-cover-absolute'], css: '[data-corner-cover] { position: relative !important }' },
-  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
+  { id: 'sub-inside-track', what: '捲動內容裡有開著的浮層時照樣加會動的位移(改動前)', red: ['G-menu-one', 'G-menu-two', 'G-fixed-class', 'G-fixed-bang', 'G-fixed-inline'], css: '[data-corner-notch] > [data-corner-window] > [data-corner-track] { display: block !important; transform: translateY(0) !important }' },
   { id: 'main-isolate', what: '主內容區恆 isolate(改動前)', file: 'components/AppShell/app-shell.tsx', red: ['G-main', 'G-area', 'G-main-focus', 'G-area-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto isolate focus-visible') },
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'corner-notch:rounded-none isolate outline-none') },
