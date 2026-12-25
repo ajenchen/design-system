@@ -925,6 +925,7 @@ export type {
 //   - lib/ime-composition.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/inert.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/modal-scroll-lock.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -987,9 +988,7 @@ export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
 export * from './lib/i18n/i18n-label-catalog'
-export * from './lib/modal-scroll-lock'
 export * from './lib/multi-select-ordering'
 export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
 export type { CoexistenceTargets } from './lib/overlay-coexistence'
-export * from './lib/overlay-own-shadow'
 export * from './lib/utils'
