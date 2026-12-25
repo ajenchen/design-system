@@ -233,7 +233,7 @@ test('取消和儲存回到同一畫面時標示不疊在一起，返回線開�
 // 畫布容器是 container query 的容器，只要樣式表對它（或整個平面）寫 :has()，
 // 不管有沒有命中，縮放時每次排版都會貴約三倍。狀態改寫成屬性。
 test('畫布容器和平面不使用 :has()', () => {
-  const css = readFileSync(new URL('../addons/ui-flow/flow.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = readFileSync(new URL(load ? '../addons/ui-flow/flow.css' : '../dist/addons/ui-flow/flow.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   assert.deepEqual(css.match(/\.uf-(?:app|pane|scroll|world|extent)[^\s,{]*:has\([^{]*/g) ?? [], [])
 })
 
@@ -317,6 +317,17 @@ test('備註排在畫面外，不互相重疊，不壓到畫面、流程線和�
       assert.ok(card.left >= 0 && card.right <= g.width, `${w} ${card.id} 超出畫布`)
     }
   }
+})
+
+// 14px 的字一行大約放 12 個中文字。估得比實際矮，下一則會疊上來；小於 14px 則長的備註不好讀。
+test('備註的高度照 14px 的字估，長文字、清單和連結都算進去', () => {
+  assert.equal(noteHeight('一'.repeat(12)), 18 + 21)
+  assert.equal(noteHeight('一'.repeat(13)), 18 + 2 * 21)
+  assert.equal(noteHeight('一'.repeat(80)), 18 + 7 * 21)
+  assert.equal(noteHeight('說明：\n- ' + '一'.repeat(11) + '\n- ' + '一'.repeat(12)), 22 + 4 * 21)
+  assert.equal(noteHeight('[' + '一'.repeat(13) + '](https://example.com)'), 18 + 2 * 21)
+  const css = readFileSync(new URL(load ? '../addons/ui-flow/flow.css' : '../dist/addons/ui-flow/flow.css', import.meta.url), 'utf8')
+  assert.match(css.match(/\.uf-app \.uf-card \{[^}]*\}/)[0], /font-size: var\(--font-body-size\);\s*line-height: 21px;/)
 })
 
 test('編號在任何大小都不疊在一起，不壓到流程的起點', () => {
@@ -527,7 +538,7 @@ test('備註的文字排得比畫面高時，引導線在畫面上緣換成畫�
   const frame = { x: 200, y: 100 }
   const [w, h] = [302, 189]
   // 兩側只剩上緣旁邊一小格，元素卻在畫面中間，引導線一定往上越過上緣。
-  const taken = [0, 502].map((left) => ({ left, right: left + 200, top: frame.y + 7, bottom: frame.y + h + 80 }))
+  const taken = [0, 502].map((left) => ({ left, right: left + 200, top: frame.y + 9, bottom: frame.y + h + 80 }))
   const notes = [{ text: '重送', box: { x: 700, y: 400, width: 120, height: 32 } }]
   const [{ card }] = placeNotes({ frame, w, h, ratio: w / 1440, notes, wires: [], taken })
   assert.ok(card.cy < frame.y, '文字沒有排到上緣外，量不到')

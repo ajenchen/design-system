@@ -113,7 +113,7 @@ export const panelStyles = `
   & [data-ds-spacing] {padding:0}
   & [data-ds-spacing] .fact > div {color:var(--dist);font-weight:650}
   & .notes {display:grid;gap:2px;padding:6px calc(var(--gutter) - 8px)}
-  & .notes > div {display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;line-height:20px;color:var(--sub)}
+  & .notes > div {display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border-radius:6px;font-size:14px;line-height:21px;color:var(--sub)}
   & .notes > [data-on=true] {background:var(--selected);color:var(--ink)}
   & .notes button {flex:none;min-width:24px;min-height:24px;margin:-2px 0 0 -4px;padding:0;color:inherit;background:none;box-shadow:none}
   & .notes b {display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:4px;background:var(--ink);color:var(--paper);font-size:10px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
