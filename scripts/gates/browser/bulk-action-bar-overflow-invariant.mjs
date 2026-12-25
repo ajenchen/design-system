@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
  *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
@@ -16,6 +17,9 @@
  *        priority    產品用 ToolbarItem 宣告 priority 的,比沒宣告的晚收;
  *        count-grows 剛好放得下時計數從 3 變 5370(同一次掛載)→ 放得下且收一顆進「⋯」,變回 3 → 全部回來;
  *        action-added 剛好放得下時多一顆包了一層的自訂動作(同一次掛載)→ 同上;
+ *        own-hidden  產品寫了 hidden 的「刪除」:1280 不出現在列上;390 先看得見、收進「⋯」之後才藏 → 選單裡也沒有它;
+ *        item-hidden 用 ToolbarItem 宣告的那一顆寫了 hidden:1280 不出現、390 選單裡沒有;打開之後 1280 看得見;看得見之後再藏,別的動作放得回來;
+ *        screen-hidden 用 class 只在 2xl 出現的「刪除」:390 選單裡沒有、1280 沒有,1600 看得見;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
@@ -40,7 +44,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'screen-hidden',
 ].sort()
 
 const HARNESS = `
@@ -62,7 +66,7 @@ const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.te
 const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
-function App({ scene, n, merge, total, extra }) {
+function App({ scene, n, merge, total, extra, off, last }) {
   const [selected, setSelected] = React.useState(true)
   const clear = () => setSelected(false)
   let actions
@@ -70,6 +74,9 @@ function App({ scene, n, merge, total, extra }) {
   if (scene === 'merge') actions = <>{merge && <Button variant="tertiary" size="md" startIcon={GitMerge}>合併議題</Button>}{plain(1)}{plain(2)}{plain(3)}</>
   if (scene === 'priority') actions = <>{plain(1)}{plain(2)}{plain(3)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>指派負責人</DropdownMenuItem>}>{plain(0)}</ToolbarItem></>
   if (scene === 'grow') actions = <>{plain(0)}{plain(1)}{plain(2)}{extra && <ExportAction />}</>
+  if (scene === 'own') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { hidden: off })}</>
+  if (scene === 'item') actions = <>{plain(0)}<ToolbarItem priority={last ? 1 : -1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}>{plain(5, { hidden: off })}</ToolbarItem>{plain(1)}{plain(2)}</>
+  if (scene === 'screen') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { className: 'hidden 2xl:inline-flex' })}</>
   if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
   return (
     <TooltipProvider>
@@ -221,6 +228,36 @@ async function runVariant(page, label, mutate) {
         `視窗 ${snug}:先 ${names(before).join('、')}${collapsed(before) ? ' + ⋯' : ''} → ${names(grown).join('、')}${collapsed(grown) ? ' + ⋯' : ''}(最右 ${Math.round(grown.controls.at(-1).right - grown.contentRight)}px)→ ${names(after).join('、')}${collapsed(after) ? ' + ⋯' : ''}`)
     }
 
+    // 產品自己藏起來的:列上、選單裡都不能出現
+    const menuNow = async () => {
+      if (!await page.locator(TRIGGER).count() || !await page.locator(TRIGGER).isVisible()) return null
+      await d.click(TRIGGER)
+      const items = await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].map((i) => i.textContent))
+      await d.press('Escape')
+      return items
+    }
+    const ownWide = names(await show(1280, { scene: 'own', off: true }))
+    const ownShown = await show(390, { scene: 'own', off: false })
+    await show(390, { scene: 'own', off: true }, true)
+    const ownMenu = await menuNow()
+    add('own-hidden', same(ownWide, NAMES.slice(0, 3)) && !names(ownShown).includes('刪除') && ownMenu?.length && !ownMenu.includes('刪除'), `1280 看得見 ${ownWide.join('、')};390 收起後才藏,選單 ${ownMenu?.join('、') ?? noTrigger}`)
+    const itemWide = names(await show(1280, { scene: 'item', off: true }))
+    const itemBack = names(await show(1280, { scene: 'item', off: false }, true))
+    await show(390, { scene: 'item', off: true })
+    const itemMenu = await menuNow()
+    // 視窗定在「四顆剛好少一點、三顆放得下」:藏掉一顆,別的要放得回來
+    const four = await show(1280, { scene: 'item', off: false })
+    const tightWidth = Math.floor(1280 - (four.contentRight - four.controls.at(-1).right)) - 4
+    const squeezed = await show(tightWidth, { scene: 'item', last: true, off: false })
+    const freed = await show(tightWidth, { scene: 'item', last: true, off: true }, true)
+    add('item-hidden', same(itemWide, NAMES.slice(0, 3)) && itemBack.includes('刪除') && itemMenu?.length && !itemMenu.includes('刪除') && names(squeezed).includes('刪除') && squeezed.controls.some((x) => x.trigger) && same(names(freed), NAMES.slice(0, 3)) && !freed.controls.some((x) => x.trigger),
+      `1280 藏著 ${itemWide.join('、')};打開 ${itemBack.join('、')};390 選單 ${itemMenu?.join('、') ?? noTrigger};${tightWidth} 先 ${names(squeezed).join('、')} + ⋯,藏掉後 ${names(freed).join('、')}`)
+    await show(390, { scene: 'screen' })
+    const screenMenu = await menuNow()
+    const screenMid = names(await show(1280, { scene: 'screen' }))
+    const screenWide = names(await show(1600, { scene: 'screen' }, true))
+    add('screen-hidden', screenMenu?.length && !screenMenu.includes('刪除') && same(screenMid, NAMES.slice(0, 3)) && screenWide.includes('刪除'), `390 選單 ${screenMenu?.join('、') ?? noTrigger};1280 ${screenMid.join('、')};1600 ${screenWide.join('、')}`)
+
     const custom = await show(390, { scene: 'custom' })
     add('custom', names(custom).includes('匯出整份報表'), `看得見 ${names(custom).join('、') || '無'}`)
 
@@ -250,24 +287,30 @@ const BAB = 'components/BulkActionBar/bulk-action-bar.tsx'
 const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
 const HOOK = 'hooks/use-overflow-items.ts'
 const GROWS = ['count-grows', 'action-added']
+/** 產品自己藏起來的三格(都要先收得起來、放得下,才判得出來) */
+const HIDDEN = ['own-hidden', 'item-hidden', 'screen-hidden']
 /** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
 const TIGHT = ['390-4', '390-6', '768-6']
 const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`)
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
-    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS].includes(id) },
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || GROWS.includes(id) },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || id === 'item-hidden' || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
-  { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => id === 'priority' },
-  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added'].includes(id) },
+  { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden'].includes(id) },
+  { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!asChild && !hidden &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
+  { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
+  { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
+  { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },

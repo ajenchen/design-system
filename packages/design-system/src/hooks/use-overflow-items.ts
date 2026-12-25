@@ -712,12 +712,19 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   }
   const registerDivider = (group: string) => registerSingle(dividers, 'divider', group)
 
-  /** 照一個決定寫回 DOM(收起的項目 / 不需要的觸發鈕 / 孤立的分隔線 → hidden);常駐觸發鈕一律顯示 */
+  /** 本 hook 收起來的那幾顆。不在裡面卻 `hidden` = 產品自己藏的,不替它打開(action-bar.spec.md 七「量法」) */
+  const hiddenByHook = React.useRef(new WeakSet<HTMLElement>())
+  /** 這一輪不佔位的項目(產品自己寫 `hidden`,或 class 在這個寬度藏起來):不量、不收、不進選單 */
+  const absent = React.useRef(new Set<number>())
+
+  /** 照一個決定寫回 DOM(收起的項目 / 不需要的觸發鈕 / 孤立的分隔線 → hidden);常駐觸發鈕一律顯示、產品自己藏的不動 */
   const apply = React.useCallback((collapsed: Set<number>) => {
     const collapsedIn = new Map<string, number>()
     const sizeOf = new Map<string, number>()
     for (const [i, r] of items.current) {
+      if (absent.current.has(i)) continue
       r.el.hidden = collapsed.has(i)
+      if (collapsed.has(i)) hiddenByHook.current.add(r.el); else hiddenByHook.current.delete(r.el)
       sizeOf.set(r.group, (sizeOf.get(r.group) ?? 0) + 1)
       if (collapsed.has(i)) collapsedIn.set(r.group, (collapsedIn.get(r.group) ?? 0) + 1)
     }
@@ -730,14 +737,18 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback((): CollapseDecision | null => {
     const container = containerRef.current
-    const records = [...items.current].filter(([, r]) => r.el.isConnected)
+    const mounted = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
     // probe 已送出、畫面上還不是它:這一輪不量、不定案、不消耗「只試一次」,也不動 DOM(等 probe 畫出來的那一次 layout effect 再量)。
     // StrictMode 掛載時在 probe 重繪之前多跑的那一次 layout effect 就是這一輪:那時量到的是原本的樣子,修前記成另一種 →
     // 兩種同寬、收成圖示省 0px → 直接收進「…」、整顆不見(2026-12-06 BL-277,workspace 回報;閘 action-bar-toolbar-invariant「StrictMode」段)
     if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
-    for (const [, r] of records) r.el.hidden = false
+    absent.current = new Set()
+    for (const [i, r] of mounted) {
+      if (r.el.hidden && !hiddenByHook.current.has(r.el)) absent.current.add(i)
+      else r.el.hidden = false
+    }
     const saved = new Map<HTMLElement, [string, string]>()
     for (const [g, el] of triggers.current) {
       el.hidden = false
@@ -773,6 +784,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       child.style.flexGrow = '0'
       child.style.flexBasis = '0px'
     }
+    // 攤開了還是不佔位的(例:`hidden 2xl:inline-flex` 在小螢幕)也不收、不進選單。容器自己沒排版時每一顆都不佔位 → 不判(下面 contentW ≤ 0 沿用上一次的決定)
+    if (container.getClientRects().length > 0) {
+      for (const [i, r] of mounted) if (axis.box(r.el) < 0.5 && axis.scroll(r.el) < 0.5) absent.current.add(i)
+    }
+    const records = mounted.filter(([i]) => !absent.current.has(i))
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     const contentW = axis.content(container)
     const cs = getComputedStyle(container)
@@ -793,7 +809,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 以下限計的子項:下限是 0 卻有內容 = 沒宣告下限(寫回在下方還原那一步,不在讀版面中途寫)
     const floorMissing = new Map<HTMLElement, boolean>()
     for (const [child] of atFloor) floorMissing.set(child, axis.outer(child) < 0.5 && axis.scroll(child) > 0.5)
-    const widths = new Map<Element, number>()
+    // 不佔位的記成 0:它之後出現(產品打開、跨過斷點)寬就變了,才會重量
+    const widths = new Map<Element, number>(mounted.filter(([i]) => absent.current.has(i)).map(([, r]) => [r.el, 0]))
     const footprint = (el: HTMLElement) => {
       const w = axis.outer(el)
       widths.set(el, axis.box(el))
@@ -957,8 +974,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         watched.current.set(t, now)
         return seen === undefined || Math.abs(now - seen) > FIT_EPSILON_PX
       }
-      if ((t as HTMLElement).hidden) return false
       const was = u.widths.get(t)
+      // 自己收起來的不算變;產品剛把它藏起來的要重量(少佔一顆的寬,別的可能放得回來)
+      if ((t as HTMLElement).hidden) return Boolean(was) && !hiddenByHook.current.has(t as HTMLElement) && [...items.current.values()].some((r) => r.el === t)
       return was === undefined || Math.abs(now - was) > FIT_EPSILON_PX
     }
     const ro = new ResizeObserver((entries) => {
