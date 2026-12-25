@@ -692,7 +692,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-card > .uf-number {
   flex: none;
-  margin-top: 2px;
+  margin-top: 2px; /* @layout-space-magic-ok: centres the 16px number on the 21px first line */
   background: var(--uf-ink);
   color: var(--canvas);
 }
