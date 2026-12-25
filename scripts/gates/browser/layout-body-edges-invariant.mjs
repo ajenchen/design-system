@@ -469,7 +469,7 @@ export const probeContainer = ({ k, followStep, exSel }) => {
   // 分頁內容(role=tabpanel,Radix Tabs.Content)是內容高的包層,往上數時不算一層:右側面板的分頁內容在 ScrollArea 裡是 viewport > display:table 的包層 > tabpanel > 容器,
   // 同一個容器直接當面板內容時是 viewport > 包層 > 容器;只多一層分頁包層就把撐滿量成貼內容(2026-12-11 BL-427 核對必修 3;對照組 --selftest π)
   let boxEl = body
-  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement) { if (scrollable(n)) { boxEl = n; break } if (n.getAttribute('role') !== 'tabpanel') up++ }
+  if (!scrollable(body)) for (let n = body.parentElement, up = 0; n && up < 2; n = n.parentElement) { if (scrollable(n)) { boxEl = n; break } if (n.getAttribute('role') !== 'tabpanel' && getComputedStyle(n).display !== 'contents') up++ }
   const things = K.collectThings(body)
   if (!things.length) return { ...base, empty: true }
   // 量外框的東西(底):按鈕 / 連結裡的圖示或字 → 按鈕外框(同 header-content-sides 的 asBox);設定列 / 選項列(<label> 裡有勾選 / 開關 / 單選)→ 列外框

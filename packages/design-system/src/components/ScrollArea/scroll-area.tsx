@@ -2,6 +2,7 @@ import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
 import { useCornerNotch } from '@/design-system/lib/corner-notch'
+import { useScrollGround } from './use-scroll-ground'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { ScrollAreaCorner, ScrollAreaScrollbar, ScrollAreaScrollbarsProvider, useScrollAreaScrollbars } from './scroll-area-scrollbar'
 
@@ -70,6 +71,7 @@ const ScrollArea = React.forwardRef<
   const { viewport } = scrollbars.context
   useRoundedRoot(viewport)
   useCornerNotch(viewport)
+  useScrollGround(viewport)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
@@ -80,18 +82,19 @@ const ScrollArea = React.forwardRef<
     ref={rootRef}
     data-corner-frame=""
     className={cn(
-      // 自己有圓角時(`data-rounded`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
-      'relative flex flex-col overflow-hidden corner-notch:data-[rounded]:overflow-visible corner-notch:data-[rounded]:min-h-0 corner-notch:data-[rounded]:min-w-0',
+      // 自己有圓角時(`data-own-radius`)不裁(BL-907):捲動內容自己切角,開始捲才不用等主執行緒(styles/base.css「圓角外框裡的捲動內容自己切角」)
+      'relative flex flex-col overflow-hidden corner-notch:data-[own-radius]:overflow-visible corner-notch:data-[own-radius]:min-h-0 corner-notch:data-[own-radius]:min-w-0',
       // 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 上與 Viewport 同形同大、
       // 疊在捲動內容上面的 ::after 再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
       // 被瀏覽器提成獨立圖層的捲動內容)都畫在它上面,框缺一段;這一層 z 1(與捲軸同層,同值時後畫的在上)
       // 疊在 z 1 以內的內容上面;不給更大,否則捲到外層頁面的黏頂頁首底下時,框會畫到頁首上。
-      // 幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
+      // 幾何不變(線寬 / 顏色 / 往內 2px / 圓角跟 Root;貼到外面的圓角時跟那幾個角,styles/base.css「捲動區焦點框的圓角」),不接指標;Viewport 自己的框照舊留著(兩者同位置)。
       // Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
       // Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
       // 疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
       // Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。
-      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] [--corner-ring:initial] [--corner-bar-x:initial] [--corner-bar-y:initial] after:rounded-[var(--corner-ring,inherit)]',
+      'after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-[inherit] [--corner-ring:initial] [--corner-bar-x:initial] [--corner-bar-y:initial]',
+      // 放在頁面上時,沒聚焦這一層是藏起來的(styles/base.css「頁面上的捲動區,焦點框那一層沒聚焦時藏起來」)
       'has-[>[data-radix-scroll-area-viewport]:focus-visible]:after:focus-ring-inset',
       className,
     )}
@@ -114,7 +117,7 @@ const ScrollArea = React.forwardRef<
       tabIndex={tabIndex}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        // @focus-suppress A — 焦點框畫在 Root 的 ::after(同形同大、疊在內容上面),這裡不再畫一份:外框不裁之後,直角的框會從圓角露出來;承擔者:scroll-area.tsx#ScrollArea
+        // @focus-suppress A — 焦點框只由外層的 ::after 畫(同形同大、疊在內容上面):外框不裁之後,這裡直角的框會從圓角露出來;承擔者:scroll-area.tsx#ScrollArea
         'flex-1 min-h-0 w-full rounded-[inherit] corner-notch:rounded-none outline-none',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
@@ -125,7 +128,8 @@ const ScrollArea = React.forwardRef<
       )}
     >
       {/* 貼到圓角外框時才成形的兩層(styles/base.css「圓角外框裡的捲動內容自己切角」);平常是 display: contents,版面跟沒有它們一樣 */}
-      <div data-corner-window=""><div data-corner-track="">{children}</div></div>
+      {/* `data-scroll-content` = 捲動內容的直接父層。樣式要指「捲動區裡的第一層內容」一律指它,不數中間有幾層(layoutSpace.css、empty.tsx、tabs.tsx) */}
+      <div data-corner-window={fillY ? 'fill' : ''}><div data-corner-track="" data-scroll-content="">{children}</div></div>
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaCorner />
@@ -170,7 +174,7 @@ function useRoundedRoot(viewport: HTMLElement | null) {
   React.useLayoutEffect(() => {
     const root = viewport?.parentElement
     if (!root || typeof ResizeObserver === 'undefined') return
-    const sync = () => root.toggleAttribute('data-rounded', getComputedStyle(root).borderRadius !== '0px')
+    const sync = () => root.toggleAttribute('data-own-radius', getComputedStyle(root).borderRadius !== '0px')
     const size = new ResizeObserver(sync), look = new MutationObserver(sync)
     size.observe(root)
     look.observe(root, { attributeFilter: ['class', 'style'] })

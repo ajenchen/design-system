@@ -11,10 +11,10 @@ import {
   useScrollByPage,
   useRevealSelected,
   useHorizontalOverflowLabels,
-  OverflowFadeScroller,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { OverflowFadeScroller } from '@/design-system/patterns/horizontal-overflow/overflow-fade-scroller'
 import {
   TABS_TRAILING_CONTROL_CLASS,
   TABS_TRAILING_GAP_CLASS,
@@ -887,7 +887,7 @@ const TabsContent = React.forwardRef<
       // 分頁列 → 空狀態那一段只由 Empty 給(兩處都靠上、上下各 2 × bottom;layoutSpace.css「其他 DS 容器」,layoutSpace.spec.md 規則 4
       // 「同一段距離只由一層給」;BL-392,2026-12-12)。其他地方(自己寫的卡片裡等,DS 判不出框)與有傳 placement 的照舊。
       '[[data-app-shell-main-column]>main>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
-      '[[data-app-shell-aside-body]>[data-radix-scroll-area-viewport]>*>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
+      '[[data-app-shell-aside-body]>[data-radix-scroll-area-viewport]_[data-scroll-content]:not([data-radix-scroll-area-viewport]_[data-radix-scroll-area-viewport]_*)>&]:has-[>[data-empty]:not([data-empty-placement]):only-child]:mt-0',
       className
     )}
     {...props}

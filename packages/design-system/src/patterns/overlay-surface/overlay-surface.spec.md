@@ -305,12 +305,13 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 
 ## 外框的圓角由誰裁(2026-12-25,BL-907)
 
-外框自己「圓角 + 裁切」時,裡面的捲動區每次開始捲都要等主執行緒(頁面忙多久就等多久)。所以 Dialog、Popover(含 Coachmark、日期面板)、HoverCard、DropdownMenu、AgentDecisionCard、AI agent 切換對話的清單都用 `overlay-surface.tsx` 的 `OVERLAY_FRAME_CLASS` 加 `OverlayFrameInner`:外框只畫底色、框線、圓角、陰影,內層直角裁切,貼到角的 ScrollArea 自己切角。樣式住 `styles/base.css`「浮層外框」,原因與量到的數字住 `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」。
+外框自己「圓角 + 裁切」時,裡面的捲動區每次開始捲都要等主執行緒(頁面忙多久就等多久)。所以 Dialog、Popover(含 Coachmark、日期面板)、HoverCard、DropdownMenu、AgentDecisionCard、AI agent 切換對話的清單都用 `../../lib/corner-notch.ts` 的 `OVERLAY_FRAME_CLASS`、`useOverlayFrame()` 與 `data-corner-frame`:能不裁就不裁,貼到角的 ScrollArea 自己切角。樣式住 `../../styles/base.css`「浮層外框」,原因與量到的數字住 `../../components/DataTable/data-table-scroll-performance.spec.md`「捲動開始不回主執行緒」。
 
-- **什麼時候外框不裁**(二選一,CSS 自己判):① 上緣是標題列或捲動主體、下緣是頁尾或捲動主體(中間包一層 Tabs / form 也算);捲動主體 = ScrollArea,或兩側有內距的 SurfaceBody。② 直接子層標了 `data-overlay-corners-clear`:元件自己排的內容,角上是空的或是 ScrollArea。
-- **其餘照舊由外框裁圓角**:角上可能是圖片或有底色的東西。這時開始捲仍要等;內距不全是 0、又碰得到角、也沒有頁尾的 Popover 也算這一種(內距是 0 又沒有頁尾時也是)。視窗矮到內容被裁掉一截時,也改回照圓角裁。
+- **什麼時候外框不裁**:裡面有捲動區,而且不裁也不會有東西露出來。`useOverlayFrame` 看捲動區以外的元素:沒貼到角的放什麼都可以(標題字、工具列、表格);貼到角的只能是 ScrollArea、兩側有內距的 SurfaceBody,或只有排版類名、沒畫東西的標題列、頁尾與容器(Tabs / form 包一層、兩欄、三欄都行)。
+- **自己有底色的欄**(例:對話框右欄 `border-l border-divider bg-*`,裡面是 ScrollArea):外框替它貼到的那個角加同一個圓角,照樣不裁。條件:底色不帶條件(不是 `hover:bg-*`),貼角的兩邊沒有框線,自己沒有圓角、裁切、偽元素。滿版的 Alert 貼到角時裁它自己。
+- **其餘照舊由外框裁圓角**,樣子不變,開始捲要等:有東西畫到外框外(陰影、濾鏡、超出外框)、標題列或頁尾有底色或使用端自己的類名、滑過才上色的列貼到角、貼到角的是 ScrollArea 以外的捲動層。視窗矮到內容放不下時也是。
+- **打開不多花時間**:打開時先照舊裁,瀏覽器閒下來才看;已經不裁的,一有變動就在畫出來之前重看。
 - **使用端在 className 寫的 `overflow-*` 蓋得過外框這幾條**:寫了就照寫的,圓角與開始捲要不要等由使用端負責。
-- **外框不裁的時候**:標題列與頁尾不可以有自己的底色或貼邊的滿版條,角上會露出來;也不要給它們圓角,對話框停在半個像素時分隔線會變淡。內文裡不可以放 `fixed` 的整面遮罩。
 - **新的浮層外框**一律用上面那一組,不要自己寫 `rounded-* overflow-hidden`;檢查住 `scripts/gates/browser/data-table-scroll-cost.mjs` S0i。
 
 ## Viewport-aware scroll chain invariant(2026-05-04 K11 升 SSOT)

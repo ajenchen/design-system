@@ -40,7 +40,7 @@ import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatom
 export type EmptyPlacement = 'page' | 'framed'
 const PLACEMENT_CLASS: Record<EmptyPlacement, string> = {
   page: 'py-[calc(var(--layout-space-bottom)*2)]',
-  framed: "flex-1 min-h-0 only:h-full before:content-[''] after:content-[''] before:flex-[1_1_var(--layout-space-bottom)] after:flex-[1_1_var(--layout-space-bottom)] [[data-radix-scroll-area-viewport]>*>&]:before:basis-0 [[data-radix-scroll-area-viewport]>*>&]:after:basis-0",
+  framed: "flex-1 min-h-0 only:h-full before:content-[''] after:content-[''] before:flex-[1_1_var(--layout-space-bottom)] after:flex-[1_1_var(--layout-space-bottom)] [[data-scroll-content]>&]:before:basis-0 [[data-scroll-content]>&]:after:basis-0",
 }
 
 export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {

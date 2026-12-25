@@ -6907,9 +6907,14 @@ async function runChecks(page, only, claim = () => true) {
   const roomy = await measureCard()
   await page.setViewportSize({ width: VIEWPORT.width, height: 360 }); await d.settle()
   const short = await measureCard()
+  // 每一趟的對照:拿掉「外框不裁之後照樣縮得下去」(styles/base.css),卡片要變回內容高 —— 那條規則是 CSS,變異車道只改程式、弄不壞它
+  const stiffStyle = await page.addStyleTag({ content: '[data-corner-frame] { min-height: auto !important }' }); await d.settle()
+  const stiff = await measureCard()
+  await stiffStyle.evaluate((el) => el.remove()); await d.settle()
   await page.setViewportSize(VIEWPORT); await d.settle()
   await decisionStyle.evaluate((el) => el.remove())
   needs(short.natural > short.panel.bottom - short.panel.top, '決策卡在 360 高放得下 —— 矮視窗的情境沒造出來', short)
+  needs(stiff.height > short.height, '拿掉外框的最小高度 0 之後卡片照樣縮得下去 —— 這一格守不住那條規則', { short, stiff })
   const within = (inner, outer) => inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5
   check('F-decision-short', 'contract', '決策卡比面板高(視窗高 360)→ × 與送出鈕在面板裡、選項區捲到底看得到最後一格;放得下時(高 800)高度與不設上限時相同、不捲(修前題目與 × 切在畫面外)',
     within(short.dismiss, short.panel) && within(short.submit, short.panel) && short.scrolls > 0 && within(short.last, short.area)

@@ -269,9 +269,9 @@
       "why": "橫向捲動區兩端淡出的漸層字串:patterns/horizontal-overflow 的 OverflowFadeScroller 依捲動位置算好寫在捲動盒上,由同一個元件掛的工具類 overflow-fade-scroller(styles/base.css)讀。別的元件不讀也不寫它,不是設計數值"
     },
     {
-      "match": "--overflow-fade-dir",
+      "match": "--overflow-fade-on",
       "class": "ignore",
-      "why": "工具類 overflow-fade-scroller(styles/base.css)自己傳給自己的內部變數:左到右 1、右到左 -1,決定淡出跟著捲動往哪邊移。元件不讀也不寫它,不是設計數值"
+      "why": "工具類 overflow-fade-scroller(styles/base.css)自己的動畫給自己的開關:位移動畫在跑時才有值,漸層才掛得上。元件不讀也不寫它,不是設計數值"
     },
     {
       "match": "--seam-l",
@@ -763,6 +763,16 @@
       "match": "--corner-cover",
       "class": "ignore",
       "why": "頁面上的圓角外框蓋住四個角用的顏色(styles/base.css「頁面上的圓角外框」):由 lib/corner-cover.ts 算外框後面看起來的底色後寫進去,不是新的顏色。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-cap-inset",
+      "class": "ignore",
+      "why": "同一段的位置:外面圓角盒子相對 ScrollArea 的四邊距離,由 components/ScrollArea/use-scroll-ground.ts 量好寫進去。產品不讀也不寫它,不是設計數值"
+    },
+    {
+      "match": "--corner-cap-radius",
+      "class": "ignore",
+      "why": "同一段的圓角:值就是外面那個盒子自己的圓角,由 components/ScrollArea/use-scroll-ground.ts 讀出來寫進去。產品不讀也不寫它,不是設計數值"
     },
     {
       "match": "--corner-line",

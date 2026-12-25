@@ -5,18 +5,11 @@
  */
 
 import { setVar } from './corner-notch'
-import { flatten, layersBehind, translucent, watchSurfaces } from './surface-behind'
-
-/** `start` 往外看起來是哪一個不透明的顏色;中間有漸層或圖片、或一路都沒有底色 = 空字串 */
-function plainBehind(start: Element | null): string {
-  const { colors, image } = layersBehind(start)
-  if (image || colors.length === 0 || translucent(colors[0])) return ''
-  return colors.length === 1 ? colors[0] : flatten(colors) ?? ''
-}
+import { flatten, groundOf, layersBehind, watchSurfaces } from './surface-behind'
 
 /** 蓋住 `box` 的四個角;後面不是單一顏色就拿掉記號,外框照舊自己裁圓角。 */
 function cover(box: HTMLElement): void {
-  const behind = plainBehind(box.parentElement)
+  const behind = groundOf(box.parentElement)
   box.removeAttribute('data-corner-cover') // 先拿掉再讀:有這個記號時本體的框線是透明的
   const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
   if (!behind || borderRadius === '0px') return
@@ -33,7 +26,7 @@ export function coverCorners(root: HTMLElement): () => void {
   const boxes = [root, root.parentElement?.closest<HTMLElement>('[data-corner-frame]')].filter((box): box is HTMLElement => !!box)
   let last = ''
   const sync = () => {
-    const key = boxes.map((box) => { const { borderRadius, borderTopWidth } = getComputedStyle(box); return [plainBehind(box.parentElement), box.className, borderRadius, borderTopWidth].join() }).join('|')
+    const key = boxes.map((box) => { const { borderRadius, borderTopWidth } = getComputedStyle(box); return [groundOf(box.parentElement), box.className, borderRadius, borderTopWidth].join() }).join('|')
     if (key === last) return
     last = key
     boxes.forEach(cover)

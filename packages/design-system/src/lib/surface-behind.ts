@@ -35,12 +35,19 @@ export function layersBehind(start: Element | null): { colors: string[]; image: 
   return { colors, image }
 }
 
+/** `start` 底下看起來的單一顏色;沒有(漸層、圖片、只有半透明)= '' */
+export function groundOf(start: Element | null): string {
+  const { colors, image } = layersBehind(start)
+  if (image || !colors.length || translucent(colors[0])) return ''
+  return colors.length === 1 ? colors[0] : flatten(colors) ?? ''
+}
+
 /** `root` 自己或外面任何一層的底色可能變了就叫 `sync`(可以叫很多次,由 `sync` 自己比有沒有變)。回傳收拾用的函式。 */
 export function watchSurfaces(root: Element, sync: () => void): () => void {
   // 自己與外面每一層的屬性(class、style、data-theme、`data-invalid` 這類狀態屬性)變了就重看;`sync` 自己寫的標記與顏色也會進來一次,看到沒變就停
   const observer = new MutationObserver(sync)
   observer.observe(root, { attributes: true })
-  // 產品的外觀也可能跟著斷點(`max-md:border-x-0`)、滑過或聚焦(`hover:border-error`)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
+  // 產品的外觀也可能跟著斷點(「max-md:border-x-0」)、滑過或聚焦(「hover:border-error」)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
   // 捲動不改根節點的大小,不會進來。
   let look = 0
   const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync() }) }

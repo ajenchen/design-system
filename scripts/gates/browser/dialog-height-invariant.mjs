@@ -368,10 +368,10 @@ try {
         }
         const lastOverall = [...c.querySelectorAll(ITEMS)].pop()
         if (lastOverall && !lastOverall.closest('[data-radix-scroll-area-viewport]')) { const lb = lastOverall.getBoundingClientRect(); reachable = reachable && lb.bottom <= cr.bottom + 1 }
-        // 內容放得下時外框可以不裁(styles/base.css「浮層外框」),放不下就一定要裁:現在不裁的,把外框壓到 60 高、等它重量,再讀一次
+        // 內容放得下時外框可以不裁(styles/base.css「浮層外框」),放不下就一定要裁:現在不裁的,把外框壓到比標題列還矮(24)、等它重量,再讀一次
         if (getComputedStyle(c).overflowY === 'visible') {
           const { maxHeight, height } = c.style
-          c.style.maxHeight = c.style.height = '60px'
+          c.style.maxHeight = c.style.height = '24px'
           for (let k = 0; k < 4; k++) await new Promise((done) => requestAnimationFrame(done))
           const squeezed = getComputedStyle(c).overflowY
           c.style.maxHeight = maxHeight; c.style.height = height

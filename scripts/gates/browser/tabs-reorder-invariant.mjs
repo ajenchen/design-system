@@ -236,8 +236,8 @@ try {
   await pg.keyboard.press(MOVE_RIGHT); await settle()
   m.off = { after: offAfter, keyAfter: await order('off'), instructions: offInstructions, liveRegion: await hasLiveRegion('off') }
 
-  // S:捲動區 = tablist 的父層(overflow-x: auto)
-  const scroller = pg.locator(`${sec('scroll')} [data-slot="tabs-list"]`).locator('xpath=..')
+  // S:捲動區 = 帶 data-overflow-scroller 的那一層(淡出掛在它裡面,tablist 不是它的直接子元素)
+  const scroller = pg.locator(`${sec('scroll')} [data-slot="tabs-list"]`).locator('xpath=ancestor::*[@data-overflow-scroller][1]')
   const geo = await scroller.evaluate((el) => { const r = el.getBoundingClientRect(); return { right: r.right, canScroll: el.scrollWidth > el.clientWidth + 1, scrollLeft: el.scrollLeft } })
   const first = await center(tab('scroll', 'view-list'))
   await pointerDrag(first, { x: geo.right - 6, y: first.y }, { hold: 900 })

@@ -13,7 +13,6 @@ import { Badge } from "@/design-system/components/Badge/badge"
 import { Button } from "@/design-system/components/Button/button"
 import { Input } from "@/design-system/components/Input/input"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
-import { useScrollGround } from "@/design-system/components/ScrollArea/use-scroll-ground"
 import { Separator } from "@/design-system/components/Separator/separator"
 import {
   Sheet,
@@ -957,7 +956,6 @@ const SidebarContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, children, ...props }, ref) => {
-  const ground = useScrollGround()
   return (
     <div
       ref={ref}
@@ -986,7 +984,6 @@ const SidebarContent = React.forwardRef<
       <ScrollArea
         fillX
         viewportTabIndex={-1}
-        ref={ground}
         className={cn(
           "flex-1",
           // 細列:捲軸軌道(Radix ScrollAreaScrollbar,`data-orientation="vertical"`,Root 的直接子層)不接指標,滑塊(它的直接子層)照常接 → 拖曳照常(事件冒泡到捲軸上的 Radix 處理)、滾輪落到底下的列鈕再捲動區
