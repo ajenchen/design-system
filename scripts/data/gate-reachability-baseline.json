@@ -118,7 +118,7 @@
     "packages/design-system/src/tokens/typography/typography.spec.md": 3,
     "packages/design-system/src/tokens/uiSize/uiSize.spec.md": 9
   },
-  "valueRolesCount": 31,
+  "valueRolesCount": 34,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -144,6 +144,9 @@
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:STEP_PX=fixture",
     "overlay-scroll-handoff-invariant.mjs:EDGE_RUN_PX=fixture",
+    "overlay-scroll-handoff-invariant.mjs:LAST_STEP_PX=fixture",
+    "overlay-scroll-handoff-invariant.mjs:LAST_OUTER_PX=fixture",
+    "overlay-scroll-handoff-invariant.mjs:LAST_BUSY_MS=fixture",
     "release-self-audit.mjs:MAX_LISTED_PATHS=output-cap",
     "lib/anchored-ref.mjs:LOCATE_INDEX_MAX_BYTES=output-cap",
     "lib/launch-browser.mjs:BROWSER_CLOSE_CAP_MS=output-cap",
