@@ -121,7 +121,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 **Keyboard 行為**:
 
 - Tab — 進入 group
-- ↑/↓ 與 ←/→ — 四個方向鍵都切 option,直排橫排都一樣(同瀏覽器原生單選鈕與 W3C APG Radio Group);到頭繞回(Radix roving focus,焦點移動即選取)
+- ↑/↓ 與 ←/→ — 四個方向鍵都切 option,直排橫排都一樣;到頭繞回(Radix roving focus,焦點移動即選取)。同瀏覽器原生單選鈕,以及 [W3C APG Radio Group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) 對一般單選組的寫法;APG 對工具列裡的單選組另訂「方向鍵只移焦點、不切選項」,本元件沒有分這兩種
 - Space — 選擇
 
 **Focus**:Radix primitive 以 roving tabindex 管理群組內焦點(整組只佔一個 Tab 停留點,方向鍵在選項間移動);**非** focus trap,Tab 仍會離開群組、跳到下一個表單欄位。焦點框 = 全域 `:focus-visible` 外描邊(往外,`ds-canonical/references/focus-canonical.md`「框怎麼畫」;radio-group.tsx 不寫任何焦點 class)。`RadioGroupItem` 不可明寫 `tabIndex={undefined}`:會蓋掉 Radix 的 roving,每個圓各佔一個停留點。

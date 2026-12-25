@@ -236,7 +236,8 @@ if ! grep -qE '^@import "tailwindcss" source\(none\);' "$REPO_ROOT/src/globals.c
 fi
 for entry in src/globals.css apps/template/src/globals.css; do
   [ -f "$REPO_ROOT/$entry" ] || { premise_ok=0; premise_why="${premise_why} 找不到 $entry;"; continue; }
-  source_lines=$(grep -E '^@source ' "$REPO_ROOT/$entry")
+  # `@source not` 只會少掃、不會多掃,不影響前提;其餘每一行照判
+  source_lines=$(grep -E '^@source ' "$REPO_ROOT/$entry" | grep -vE '^@source not ')
   [ -n "$source_lines" ] || { premise_ok=0; premise_why="${premise_why} $entry 沒有 @source;"; continue; }
   while IFS= read -r line; do
     exts=$(printf '%s' "$line" | sed -nE 's/.*\*\.\{([a-z,]+)\}.*/\1/p')
