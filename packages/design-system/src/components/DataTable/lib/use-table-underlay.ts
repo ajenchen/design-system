@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { flatten, layersBehind, translucent, watchSurfaces } from '@/design-system/lib/surface-behind'
 
-const VARS = ['--dt-underlay', '--dt-underlay-tint', '--dt-underlay-tint-color', '--dt-surface', '--dt-outer-inset', '--dt-own-image', '--dt-own-image-size'] as const
+const VARS = ['--dt-underlay', '--dt-underlay-tint', '--dt-underlay-tint-color', '--dt-surface', '--dt-outer-inset', '--dt-own-image', '--dt-own-image-size', '--dt-own-image-width'] as const
 const OWN_FRAME = 'data-own-frame'
 const OWN_IMAGE = 'data-own-image'
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const
@@ -70,6 +70,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       if (slice) {
         root.style.setProperty(VARS[5], picture)
         root.style.setProperty(VARS[6], slice)
+        root.style.setProperty(VARS[7], slice.split(' ')[0])
       }
       if (!box || !body) return
       const surface = getComputedStyle(body).backgroundColor // 上面剛拿掉覆蓋,這時讀到的是 `--surface`

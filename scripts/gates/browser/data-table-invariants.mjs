@@ -6044,11 +6044,14 @@ await loadStory(FRAME_URL, '[role="row"]')
   const lookImage = (root) => {
     const css = (sel) => getComputedStyle(root.querySelector(sel)); const clear = 'rgba(0, 0, 0, 0)'
     const covers = [...root.querySelectorAll('[data-datatable-hscroll], .dtScrollBackdrop, .dtMountedGround')].filter((el) => { const own = getComputedStyle(el); return own.visibility !== 'hidden' && (own.backgroundColor !== clear || own.backgroundImage !== 'none' || own.boxShadow !== 'none') }).length
-    const head = css('.dtHeaderBand')
-    return { covers, head: head.backgroundImage.startsWith('linear-gradient(rgb(200, 100, 0), rgb(0, 100, 200))'), size: head.backgroundSize.startsWith(`${root.clientWidth}px ${root.clientHeight}px`), solid: head.backgroundColor !== clear }
+    const head = css('.dtHeaderBand'), over = getComputedStyle(root.querySelector('.dtHeaderBand'), '::before')
+    return { covers, head: over.backgroundImage, size: over.backgroundSize, whole: `${root.clientWidth}px ${root.clientHeight}px`, stays: over.position === 'sticky' && over.left === '0px', solid: head.backgroundColor !== clear, base: head.backgroundImage }
   }
   const picture = await frameRead({ backgroundImage: GRADIENT }, null, lookImage); const plainAgain = await frameRead({}, null, lookImage)
-  record('I66', '底換成漸層:表身沒有東西蓋住它,表頭畫同一張的最上面那一段、照舊擋住底下的列;拿掉就還原', picture.covers === 0 && picture.head && picture.size && picture.solid && plainAgain.covers > 0 && !plainAgain.head, JSON.stringify({ picture, plainAgain }))
+  record('I66', '底換成漸層:表身沒有東西蓋住它,表頭畫同一張的最上面那一段、照舊擋住底下的列;拿掉就還原', picture.covers === 0 && picture.head === GRADIENT && picture.size === picture.whole && picture.stays && picture.solid && plainAgain.covers > 0 && plainAgain.head === 'none', JSON.stringify({ picture, plainAgain }))
+  // 底是圖片:表頭照舊單一顏色,疊的層跟沒換底時一樣(多疊一層半透明的 surface,深色會變亮)
+  const photo = await frameRead({ backgroundImage: 'url("data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=")' }, null, lookImage)
+  record('I66', '底換成圖片:表身沒有東西蓋住它,表頭的底跟沒換時一樣', photo.covers === 0 && photo.head === 'none' && photo.solid && photo.base === plainAgain.base, JSON.stringify({ photo, plainAgain }))
   const covered = await frameRead({ backgroundImage: GRADIENT }, '[data-own-image] .dtScrollBackdrop { background-color: rgb(255, 255, 255) !important }', lookImage)
   record('I66', '對照:表身照舊墊實底,量得到', covered.covers > 0, JSON.stringify(covered))
   // class 沒變、樣式卻變的兩種:視窗先寬後窄(斷點)、滑過
