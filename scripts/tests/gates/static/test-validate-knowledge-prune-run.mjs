@@ -5,6 +5,7 @@
  *         而且段名是從 Phase 5 報告範本讀的,不是寫死在驗證器裡(2026-11-18 合回第一波時接進 PR 必過 CI,原本只在夜間 harness);
  *         --commits-only 的標記與 auto(2026-11-20 WP-21,ci.yml 每支 PR 跑 `--commits-only auto`)也照宣告運作 ——
  *         標記是 HEAD 的祖先時只檢查標記之後的 commit,不是祖先時照原區間檢查、不報錯;auto 的 base 依 CI / GITHUB_BASE_REF 取;
+ *         (n) 修元件的 commit 要寫「同類元件:」(提交當下與區間各一面;該擋的擋、註解 / 範例 / 合併 / 還原 / rebase / 只改字不擋);
  *         Phase0-After 第四格(memory 索引條數,2026-12-07 BL-017 D8-01)在 tree 裡的範本寫了佔位字之後必填、四格後面不得接字
  *   紅: (a)–(m) 每一項各拿掉一段 → 驗證器 exit 1 並點名缺的那一段 / ID / commit;範本段名改掉 → 原本齊全的報告紅在新段名;
  *       同一個區間拿掉標記 → 紅在標記之前那一則壞訊息;標記之後的壞訊息、旁支標記(不在祖先鏈)下的壞訊息 → 照樣紅;
@@ -667,6 +668,78 @@ try {
   expectInstrument('完整模式缺 --base', run(base.root, ['--report', files('t-args').report]), '缺參數')
   expectInstrument('--commits-only 區間是空的(HEAD..HEAD)', run(base.root, ['--commits-only', 'HEAD..HEAD']), '是空的')
   expectInstrument('--commits-only 區間不存在', run(base.root, ['--commits-only', 'no-such-ref..HEAD']), 'git log')
+  {
+    // (n) 修元件的 commit 要寫同類元件:提交當下(--commit-msg 看暫存區)與區間各一面
+    const SRC = 'packages/design-system/src/', CHIP = `${SRC}components/Chip/chip.tsx`, TABS = `${SRC}components/Tabs/tabs.tsx`, LOCK = `${SRC}lib/scroll-lock.ts`
+    const BASE_CSS = `${SRC}styles/base.css`, STORY = `${SRC}components/Chip/chip.stories.tsx`, CHIP_SPEC = `${SRC}components/Chip/chip.spec.md`
+    const HOOK = `${SRC}hooks/use-fit.ts`, TOKEN = `${SRC}tokens/ui-size.css`, UTILS = `${SRC}lib/utils.ts`, INLINE = `${SRC}components/InlineEdit/inline-edit.tsx`, PAIR = `${SRC}lib/pair.ts`, ONE = `${SRC}lib/one.ts`
+    const was = { [RULE_FILE]: '// SIBLING_SHAPE\n', [CHIP]: "// 籤\nconst chip = 'on:bg'\n", [TABS]: "const tabs = 1\n  className: 'on:bg off:fg'\n", [LOCK]: 'export const lock = 1\n', [BASE_CSS]: '.ring { outline: 1px }\n', [STORY]: 'const a = 1\n', [CHIP_SPEC]: '# 籤\n',
+      [HOOK]: 'export const useFit = 1\n', [TOKEN]: ':root { --a: 1px }\n', [UTILS]: 'export function clampClass(n) {\n  return n\n}\n', [INLINE]: "const view = 'pre-wrap'\n", [`${SRC}components/Badge/badge.tsx`]: '// pre-wrap 只在註解裡,不算寫了\nconst badge = 1\n', [PAIR]: "export const pair = 'clamp-1 clamp-2'\n", [ONE]: "export const one = 'clamp-1'\n",
+      [`${SRC}components/Textarea/textarea.tsx`]: "const a = 'pre-wrap break-words'\n", [`${SRC}components/LinkInput/link-input.tsx`]: "const b = 'pre-wrap break-words'\n",
+      [`${SRC}components/Menu/menu.tsx`]: "function clampClass(n) {\n  return n > 1 ? 'clamp-1' : 'clamp-2'\n}\n" }
+    const fixed = { [CHIP]: "// 籤\nconst chip = 'on:bg off:fg'\n" }, FIX = 'fix(chip): 選中又停用看得出來'
+    const ROW = `- Tabs — 選中又停用 — 沒有同樣的錯 — ${TABS}:2「className: 'on:bg off:fg'」`, OWN = `- Chip — 選中又停用 — 有同樣的錯 — ${CHIP}:2「const chip」`
+    const withRows = (...rows) => `${FIX}\n\n說明。\n\n同類元件:\n${rows.join('\n')}\n\nCo-Authored-By: a <a@example.invalid>\n`
+    const repo = makeRepo('n-sibling', [{ files: was, message: 'chore: 起點\n' }])
+    const inGit = (name) => join(repo.root, '.git', name)
+    const commitMsg = (name, files, message, wanted, mentions = []) => {
+      for (const [path, text] of Object.entries({ ...was, ...files })) text === null ? rmSync(join(repo.root, path)) : write(join(repo.root, path), text)
+      git(repo.root, ['add', '-A'])
+      const result = run(repo.root, ['--commit-msg', write(join(WORK, 'n-message.txt'), message)])
+      record(`${wanted ? '紅' : '綠'} (n) ${name}`, result.status === wanted && mentions.every((mention) => result.out.includes(mention)), result.out)
+    }
+    commitMsg('修元件沒寫那一段 → 擋,並印出該補的樣子', fixed, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', '- <元件> — <這次修的是哪一種情況', '- 沒有同類 — <怎麼找的'])
+    commitMsg('改共用程式也算', { [LOCK]: 'export const lock = 2\n' }, 'fix(dialog): 捲得動\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('改共用樣式也算', { [BASE_CSS]: '.ring { outline: 2px }\n' }, 'fix(base-css): 焦點框看得清楚\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('共用樣式只改註解', { [BASE_CSS]: '/* 焦點框 */\n.ring { outline: 1px }\n' }, 'fix(base-css): 說明\n', 0)
+    commitMsg('主旨寫「修正:」也算', fixed, '修正:選中又停用看得出來\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('只列自己改的檔', fixed, withRows(OWN), 1, ['都是這次自己改的檔'])
+    commitMsg('引的原文不在那一行(寫「有停用樣式」其實沒有)', fixed, withRows(ROW.replace('off:fg', 'off:bg')), 1, ['tabs.tsx:2 那一行不是'])
+    commitMsg('行號超出檔尾', fixed, withRows(ROW.replace(':2「', ':99「')), 1, ['tabs.tsx:99 那一行不是'])
+    commitMsg('沒寫 檔:行', fixed, withRows('- Tabs — 選中又停用 — 沒有同樣的錯 — 看過了'), 1, ['沒有寫 檔:行'])
+    commitMsg('一列對、一列錯', fixed, withRows(ROW, ROW.replace(':2「', ':1「')), 1, ['tabs.tsx:1 那一行不是'])
+    commitMsg('列了別的元件、引得出原文', fixed, withRows(ROW), 0)
+    commitMsg('只寫檔名、段尾直接接提交尾行', fixed, withRows(ROW.replace(TABS, 'tabs.tsx')).replace('\n\nCo-', '\nCo-'), 0)
+    commitMsg('一次修好幾個元件,自己的列與別的列都有', { ...fixed, [LOCK]: 'export const lock = 2\n' }, withRows(OWN, ROW), 0)
+    commitMsg('沒有同類,寫了怎麼找', fixed, withRows('- 沒有同類 — 搜 on:bg,只有 Chip 用'), 0)
+    commitMsg('標題下面空一行再列', fixed, withRows('', ROW), 0)
+    commitMsg('改 hook 也算', { [HOOK]: 'export const useFit = 2\n' }, 'fix(fit): 量得到\n', 1, ['沒有「同類元件:」那一段'])
+    commitMsg('改 token 樣式也算', { [TOKEN]: ':root { --a: 2px }\n' }, 'fix(token): 大一號\n', 1, ['沒有「同類元件:」那一段'])
+    // 最可疑的由檢查點名。was 裡:Textarea 與 LinkInput 寫 pre-wrap 的那行都有 break-words、InlineEdit 沒有;Menu 自己也有一份 clampClass
+    const WRAP = { [CHIP]: "// 籤\nconst chip = 'on:bg break-words'\n" }, asInline = (state) => `- InlineEdit — 長網址 — ${state} — inline-edit.tsx:1「pre-wrap」`
+    commitMsg('沒寫那一段,連點名的一起印', WRAP, `${FIX}\n`, 1, ['沒有「同類元件:」那一段', 'components/InlineEdit/inline-edit.tsx:1 寫了 pre-wrap 卻沒有這次加的 break-words(全庫 3 行有 2 行兩個一起寫)'])
+    commitMsg('只列了好的,漏了點名的', WRAP, withRows(ROW), 1, ['這 1 個檔很可能有同樣的錯', 'inline-edit.tsx:1 寫了 pre-wrap'])
+    commitMsg('寫「沒有同類」也要列點名的', WRAP, withRows('- 沒有同類 — 搜 break-words 都有'), 1, ['inline-edit.tsx:1 寫了 pre-wrap'])
+    commitMsg('點名的列了', WRAP, withRows(asInline('沒有同樣的錯')), 0)
+    commitMsg('點名的這次一起修了', { ...WRAP, [INLINE]: "const view = 'pre-wrap break-words'\n" }, withRows(ROW), 0)
+    commitMsg('改到的函式別的檔也有一份', { [UTILS]: was[UTILS].replace('return n', 'return n + 1') }, withRows(ROW), 1, ['components/Menu/menu.tsx:1 自己也有一份 clampClass'])
+    commitMsg('同一組名字,別的檔少了這次加的', { [PAIR]: "export const pair = 'clamp-1 clamp-2 z-[3]'\n" }, withRows(ROW), 1, ['components/Menu/menu.tsx:2 寫了 clamp-1 卻沒有這次加的 z-[3]'])
+    commitMsg('只有一個名字一樣不點名,並說清楚沒點名不代表沒有', { [ONE]: "export const one = 'clamp-1 z-[3]'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔,不代表沒有'])
+    commitMsg('修好的寫法只在註解裡,不點名', { [CHIP]: "// break-words\nconst chip = 'on:bg off:fg'\n" }, withRows(ROW), 0, ['沒有點名到可疑的檔'])
+    commitMsg('只多一句 JSX 註解', { [TABS]: was[TABS].replace("const tabs = 1\n", "const tabs = 1\n{/* 說明 */}\n") }, `${FIX}\n`, 0)
+    commitMsg('只改註解', { [CHIP]: was[CHIP].replace('籤', '可以點的籤') }, `${FIX}\n`, 0)
+    commitMsg('只改範例與規格', { [STORY]: 'const a = 2\n', [CHIP_SPEC]: '# 籤 2\n' }, `${FIX}\n`, 0)
+    commitMsg('主旨不是 fix', fixed, 'refactor(chip): 搬樣式\n', 0)
+    commitMsg('暫存區沒東西(--amend 只改字)', {}, `${FIX}\n`, 0)
+    for (const state of ['MERGE_HEAD', 'REVERT_HEAD', 'CHERRY_PICK_HEAD', 'rebase-merge/head-name']) {
+      write(inGit(state), `${repo.shas[0]}\n`)
+      commitMsg(`${state.split('/')[0]} 在 → 不看`, fixed, `${FIX}\n`, 0)
+      rmSync(inGit(state.split('/')[0]), { recursive: true })
+    }
+    commitMsg('純搬檔,內容沒變', { [CHIP]: null, [`${SRC}components/Chip/chip-view.tsx`]: was[CHIP] }, `${FIX}\n`, 0)
+    // 區間(CI):漏寫 → 紅;後面的 commit 補寫 → 綠;規則進來之前的、合併與還原不看
+    const missed = makeRepo('n-missed', [{ files: was, message: 'chore: 起點\n' }, { files: fixed, message: `${FIX}\n` }])
+    const range = [`${missed.shas[0]}..HEAD`]
+    expectRed('區間裡修元件沒寫同類', run(missed.root, ['--commits-only', ...range]), 'n', [short(missed.shas[1]), '沒有「同類元件:」那一段'])
+    git(missed.root, ['commit', '-q', '--allow-empty', '-F', '-'], withRows(ROW).replace(FIX, 'docs: 補同類').replace('同類元件:', `同類元件(補 ${missed.shas[1].slice(0, 9)}):`))
+    expectGreen('後面的 commit 補寫了那一段', run(missed.root, ['--commits-only', ...range]), ['✅ (n)'])
+    git(missed.root, ['revert', '--no-edit', missed.shas[1]])
+    git(missed.root, ['checkout', '-q', '-b', 'side', missed.shas[0]])
+    git(missed.root, ['merge', '-q', '--no-ff', '-m', 'fix: 合併', '-'])
+    expectGreen('還原與合併不看', run(missed.root, ['--commits-only', ...range]), ['✅ (n)'])
+    const early = makeRepo('n-early', [{ files: { ...was, [RULE_FILE]: '// 舊的\n' }, message: 'chore: 起點\n' }, { files: fixed, message: `${FIX}\n` }])
+    expectGreen('規則進來之前的 commit 不看', run(early.root, ['--commits-only', `${early.shas[0]}..HEAD`]), ['✅ (n)'])
+  }
 } finally {
   rmSync(WORK, { recursive: true, force: true })
 }

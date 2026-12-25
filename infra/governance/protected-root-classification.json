@@ -844,6 +844,15 @@
       "reason": "Canonical pre-commit governance entrypoint."
     },
     {
+      "id": "husky-commit-msg",
+      "path": ".husky/commit-msg",
+      "match": "file",
+      "classification": "canonical-source",
+      "excludes": [],
+      "allowAbsent": false,
+      "reason": "Checks that a component fix commit lists its sibling components."
+    },
+    {
       "id": "husky-prepush",
       "path": ".husky/pre-push",
       "match": "file",
@@ -858,6 +867,7 @@
       "match": "tree",
       "classification": "non-authority-exclusion",
       "excludes": [
+        ".husky/commit-msg",
         ".husky/pre-commit",
         ".husky/pre-push"
       ],
@@ -980,7 +990,7 @@
         "path": ".husky",
         "kind": "directory",
         "category": "ci-environment",
-        "accepts": "本機 git hook 入口(pre-commit、pre-push)",
+        "accepts": "本機 git hook 入口(pre-commit、commit-msg、pre-push)",
         "rejects": "hook 邏輯本體(住 ds-canonical/hooks)"
       },
       {

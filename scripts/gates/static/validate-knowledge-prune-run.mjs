@@ -5,6 +5,7 @@
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Retire rules 「執行與指引的讀者都改完才動」
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 0 — Baseline scan 「改一個元件要讀多少、常讀與最大的塊、同一句寫在兩處以上、斷掉的段名指標、沒有別的檔提到的檔」
  * @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#Phase 3 — Apply P0 + P1 fixes 「問原題、再換一個關鍵條件問一次」
+ * @implements packages/design-system/ds-canonical/rules/self-verify.md#修元件的 bug:先看同類,再提交 「commit 訊息要有這一段」
  * @gate-contract
  *   保證: 一輪 /knowledge-prune 真的照 SKILL.md 走完 —— Phase 5 報告有範本規定的每一段、Metric delta 五列有數字、
  *         Retire rate 的 N / M 與百分比算得對、D1–D10 每維恰好一個判定、Retired 每項附 grep、
@@ -23,6 +24,8 @@
  *       → 印出「❌ (字母)」並點名那一段 / 那個 ID / 那個 commit,exit 1;範本讀不到、缺代號、git 失敗、區間是空的 → exit 2(不是綠)
  *       --commits-only(ci.yml verify-static 每支 PR 跑 `--commits-only auto`):區間裡、標記 commit 之後的 prune commit 缺 trailer 或
  *       Prune-Items 不是 ID 清單 → (i) 紅;`auto` 找不到 base → exit 2
+ *       同一次也看修元件的 commit((n);提交當下由 .husky/commit-msg 用 --commit-msg 先擋):主旨是 fix 或「修正:」、改到元件程式或共用樣式(註解、範例、純搬檔不算),
+ *       訊息沒有「同類元件:」那一段、每一列都是自己改的檔、引的那一行不在那裡、或檢查點名的可疑元件(suspects)沒列 → 紅。不判寫得對不對
  *   綠: 齊全的 fixture exit 0。scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs 每次先用同一份齊全 fixture 證綠,再逐項拿掉一段證紅、
  *       並把範本段名改掉證明段名真的是從範本讀的;純讀檔與讀 git,不看時鐘,同一份輸入重複跑結果相同。
  *       --commits-only 的標記:標記是 HEAD 的祖先時,標記與它之前的 commit 不檢查(印出略過幾個);標記不在祖先鏈 → 照原區間檢查、不報錯
@@ -50,6 +53,7 @@
  *     auto = base 用 story-layer-drift-invariant.mjs 的 resolveBase(同一條規則,不另寫一份):PR 是 origin/<GITHUB_BASE_REF> 的 merge-base、
  *     CI 上的 push / 手動觸發是 HEAD^、本機依序 origin/main → main;區間 = <base>..HEAD。ci.yml 用這個寫法(指令裡不出現 $GITHUB_*)。
  *     --marker 只給對照組用(合成 repo 換標記);CI 一律不帶,用下面的 COMMITS_ONLY_MARKER。
+ *   node scripts/gates/static/validate-knowledge-prune-run.mjs --commit-msg <訊息檔>   (只看 (n),對暫存區;.husky/commit-msg)
  *   node scripts/gates/static/validate-knowledge-prune-run.mjs --inventory <commit> [--limit <n>]
  *     列候選(SKILL.md Phase 1):固定載入、改一個元件要讀多少、常讀與最大的塊、重複的句子、斷掉的段名指標、沒人指的檔。每類先印 10 筆,--limit 0 全印。
  * 結束碼:0 綠 / 1 紅 / 2 量具讀不到東西(範本、git、參數、空區間、auto 找不到 base)
@@ -59,12 +63,13 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, matchesGlob, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELF_PATH = 'scripts/gates/static/validate-knowledge-prune-run.mjs'
 const TEMPLATE_PATH = 'packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md'
 const EXIT = Object.freeze({ green: 0, red: 1, instrument: 2 })
-const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'template', 'marker', 'inventory', 'limit'])
+const FLAGS = Object.freeze(['report', 'findings', 'snapshot', 'base', 'commits-only', 'commit-msg', 'template', 'marker', 'inventory', 'limit'])
 
 // --commits-only 的標記 commit(2026-11-20 knowledge-prune WP-21,反駁 A3 的工程決定;AI 推導,不是 user 拍板):
 // 區間裡標記與它之前的 commit 不檢查。標記 = b0296c96「chore(integrate wave-a)」—— 第一波 21 包合回、本檔的紅面接進 PR 必過的那個 commit。
@@ -693,6 +698,116 @@ function checkCommits(commits, { findingsPriority = new Map() } = {}) {
   return { problems, notes, summary, itemsBySha, fullScope }
 }
 
+// (n) 修元件的 commit:底線開頭的是範例用的檔,不算元件程式
+const COMPONENT_CODE = /^packages\/design-system\/src\/(?:components|patterns|lib|styles|tokens|hooks)\/(?!.*(?:\/_|\/stories-helpers\/|\.(?:stories|test|spec)\.)).+\.(?:tsx?|css)$/
+const SIBLING_SHAPE = `照這個樣子補一段(前後各空一行):
+
+同類元件:
+- <元件> — <這次修的是哪一種情況,例:載入中> — 有 / 沒有同樣的錯 — <檔>:<行>「<那一行的原文>」
+
+一行一個,至少一個不是這次改的檔;原文引不出來 = 它也有同樣的錯,這次一起修。真的沒有同類:- 沒有同類 — <怎麼找的、搜尋字>
+同類 = 長得像,或用到同一支共用程式(self-verify.md 最前面)。`
+
+/** 訊息裡的「同類元件:」那一段(到空行為止);補寫前面漏的 → 「同類元件(補 <短碼>):」。沒有 → null */
+function siblingRows(message, missing = null) {
+  // 標題下面空一行再列也算
+  const found = [...message.replace(/^(同類元件.*[:\uff1a])[ \t]*\n(?:[ \t]*\n)+/gm, '$1\n').matchAll(/^同類元件(?:[(\uff08]補 ([0-9a-f]{7,40})[)\uff09])?[:\uff1a](.*(?:\n(?!\s*$).*)*)/gm)].find((hit) => (missing ? hit[1] && missing.startsWith(hit[1]) : !hit[1]))
+  return found ? found[2].split('\n').map((line) => line.trim()).filter((line) => line && !/^[A-Z][A-Za-z]*-[\w-]+:/.test(line)) : null
+}
+
+const STYLE_NAME = /^[a-z[][\w:[\]./%#*~+-]*-[\w:[\]./%#*~+-]+$/
+const styleNames = (line) => [...new Set(line.split(/[\s'"`,(){}<>;=?&|!]+/).filter((word) => STYLE_NAME.test(word)))]
+
+const TOP_LEVEL = /^(?:export )?(?:default )?(?:async )?(?:function|const) (\w+)/
+
+/**
+ * 最可疑的同類由這裡點名,不靠寫的人自己想(拿修好的寫法去搜,壞掉的那個正好搜不到)。三種,最多 8 個檔:
+ *   同名:改到的那個函式 / 常數,別的檔自己也有一份
+ *   同一組:這次加了樣式 / 屬性名 F 的那幾行,別的檔有同樣的一組(兩個以上只有三個檔以內在用的名字),卻沒有 F
+ *   常一起寫:別處寫了 T 的行有六成也寫 F(兩個以上的檔),那個檔寫了 T 卻沒寫 F
+ * 點不到的:別處還沒有人寫對、修法也沒有留下上面三種痕跡的 —— 所以沒點名不等於沒有(checkSiblings 會說出來)。
+ * before / after = 這次改的元件檔:路徑 → 拿掉註解的內容
+ */
+function suspects(rev, before, after) {
+  const linesOf = (texts) => [...texts.values()].flatMap((text) => text.split('\n').map((line) => line.trim()).filter(Boolean))
+  const was = new Set(linesOf(before)), now = new Set(linesOf(after)), count = (texts, name) => linesOf(texts).filter((line) => styleNames(line).includes(name)).length
+  const fresh = [...now].filter((line) => !was.has(line)).map(styleNames)
+  const added = [...new Set(fresh.flat())].filter((name) => count(after, name) > count(before, name))
+  const touched = new Set()
+  for (const [texts, same] of [[before, now], [after, was]]) for (const text of texts.values()) {
+    let owner = null
+    for (const line of text.split('\n')) {
+      owner = TOP_LEVEL.exec(line)?.[1] ?? (/^[^\s)\]}]/.test(line) ? null : owner)
+      if (owner && line.trim() && !same.has(line.trim())) touched.add(owner)
+    }
+  }
+  const texts = new Map(), at = new Map(), found = new Map()
+  const name = (path, line, score, why) => { if (!before.has(path) && !after.has(path) && !(found.get(path)?.score >= score)) found.set(path, { path, line, score, why }) }
+  for (const hit of git(['grep', '-nI', '-e', '', rev, '--', ...['ts', 'tsx', 'css'].map((ext) => `:(glob)packages/design-system/src/**/*.${ext}`)]).split('\n')) {
+    const [, path, text] = /^[^:]*:([^:]+):\d+:(.*)$/.exec(hit) ?? []
+    if (!path || !COMPONENT_CODE.test(path)) continue
+    if (!texts.has(path)) texts.set(path, [])
+    texts.get(path).push(text)
+  }
+  for (const [path, lines] of texts) maskComments(lines.join('\n'), { path }).split('\n').forEach((text, index) => {
+    const names = styleNames(text), twin = TOP_LEVEL.exec(text)?.[1]
+    if (touched.has(twin)) name(path, index + 1, 3, `自己也有一份 ${twin}`)
+    for (const has of names) { if (!at.has(has)) at.set(has, []); at.get(has).push({ path, line: index + 1, names }) }
+  })
+  for (const lacks of added) {
+    const group = new Map()
+    for (const has of new Set(fresh.filter((names) => names.includes(lacks)).flat())) {
+      const spots = (at.get(has) ?? []).filter(({ path }) => !before.has(path))
+      if (!added.includes(has) && new Set(spots.map(({ path }) => path)).size <= 3) for (const spot of spots) if (!spot.names.includes(lacks)) group.set(spot.path, [...(group.get(spot.path) ?? []), { ...spot, has }])
+    }
+    for (const [path, hits] of group) if (new Set(hits.map(({ has }) => has)).size > 1) name(path, hits[0].line, 2, `寫了 ${hits[0].has} 卻沒有這次加的 ${lacks}`)
+    for (const has of new Set((at.get(lacks) ?? []).flatMap(({ names }) => names))) {
+      const spots = at.get(has), both = spots.filter(({ names }) => names.includes(lacks))
+      if (has === lacks || new Set(both.map(({ path }) => path)).size < 2 || both.length / spots.length < 0.6) continue
+      for (const { path, line } of spots.filter((spot) => !both.includes(spot))) name(path, line, both.length / spots.length, `寫了 ${has} 卻沒有這次加的 ${lacks}(全庫 ${spots.length} 行有 ${both.length} 行兩個一起寫)`)
+    }
+  }
+  return [...found.values()].sort((a, b) => b.score - a.score).slice(0, 8)
+}
+
+/** sha = null → 暫存區。只看四件:有沒有那一段、有沒有看別的檔、引的那一行真的在那裡、suspects 點名的都列了;不判寫得對不對 */
+function checkSiblings(commits, say = () => {}) {
+  const problems = []
+  commits.forEach(({ sha, subject, message }, index) => {
+    if (!/^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i.test(subject)) return
+    if (sha && !gitResult(['show', `${sha}^:${SELF_PATH}`]).stdout.includes('SIBLING_SHAPE')) return
+    const names = (args) => git([...args, '-z']).split('\0').filter(Boolean)
+    const own = names(sha ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '--no-renames', sha] : ['diff', '--cached', '--name-only', '--no-renames'])
+    // 整批比內容,不逐檔比:純搬檔不算改。剝掉註解剩下的空 {}(JSX 註解)也不算
+    const texts = (rev) => new Map(own.filter((path) => COMPONENT_CODE.test(path)).map((path) => [path, gitResult(['show', `${rev}:${path}`])]).filter(([, { ok }]) => ok).map(([path, { stdout }]) => [path, maskComments(stdout, { path })]))
+    const code = (map) => [...map.values()].map((text) => text.replace(/\s+/g, '').replaceAll('{}', '')).filter(Boolean).sort().join('\n')
+    const old = sha ? `${sha}^` : 'HEAD', before = texts(old), after = texts(sha ?? '')
+    if (code(before) === code(after)) return
+    const from = siblingRows(message) ? { sha, message } : commits.slice(index + 1).find((commit) => siblingRows(commit.message, sha))
+    const rows = from ? siblingRows(from.message, from.sha === sha ? null : sha) : [], why = []
+    const tree = rows.length ? names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files']) : []
+    const listed = new Set()
+    let elsewhere = false
+    for (const row of rows) {
+      if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
+      const [, file, line, quote] = /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
+      if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
+      const hit = tree.filter((path) => path === file || path.endsWith(`/${file}`))
+        .filter((path) => git(['show', `${from.sha ?? ''}:${path}`]).split('\n')[line - 1]?.includes(quote.trim()))
+      if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
+      else if (hit.some((path) => !own.includes(path))) elsewhere = true
+      for (const path of hit) listed.add(path)
+    }
+    if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
+    else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
+    const all = suspects(old, before, after), named = all.filter(({ path }) => !listed.has(path))
+    if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+    if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
+    if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)
+  })
+  return problems
+}
+
 function validateReport({ template, report, findings, findingsError, snapshot, snapshotError, commits, base, baseSha }) {
   const results = []
   const add = (letter, title, problems, detail = '') => results.push({ letter, title, problems, detail })
@@ -1058,7 +1173,18 @@ async function runCommitsOnly(spec, marker) {
     ? `· 標記 ${markerSha.slice(0, 8)} 是 ${head} 的祖先:區間 ${all.length} 個 commit 裡,標記與它之前的 ${all.length - commits.length} 個不檢查(只檢查之後的 ${commits.length} 個)`
     : `· 標記 ${marker.slice(0, 8)} 不在 ${head} 的祖先鏈(或 repo 裡沒有它):照原區間 ${all.length} 個 commit 檢查`
   const { problems, notes, summary } = checkCommits(commits)
-  return print([{ letter: 'i', title: 'prune commit 的 Prune-Items / Phase0-After', problems, detail: summary }], [markerNote, ...notes])
+  return print([{ letter: 'i', title: 'prune commit 的 Prune-Items / Phase0-After', problems, detail: summary },
+    { letter: 'n', title: '修元件的 commit 寫了同類元件', problems: checkSiblings(commits) }], [markerNote, ...notes])
+}
+
+/** 提交當下只看 (n)。合併、還原、揀選、rebase 途中不看;--amend 只改字時暫存區沒有元件程式,自然不看 */
+function runCommitMsg(path) {
+  const gitDir = git(['rev-parse', '--git-dir']).trim()
+  if (['MERGE_HEAD', 'REVERT_HEAD', 'CHERRY_PICK_HEAD', 'rebase-merge', 'rebase-apply'].some((name) => existsSync(resolve(process.cwd(), gitDir, name)))) return EXIT.green
+  const message = readFileSync(path, 'utf8').split(/^# -+ >8 -+$/m)[0].replace(/^#.*\n?/gm, '').trim()
+  const problems = checkSiblings([{ sha: null, message, subject: message.split('\n')[0].trim() }], (note) => console.error(`ℹ️ ${note}`))
+  for (const problem of problems) console.error(`❌ ${problem}`)
+  return problems.length ? EXIT.red : EXIT.green
 }
 
 function runFull(args) {
@@ -1096,6 +1222,7 @@ async function main(argv) {
     if (args.marker && !args['commits-only']) throw new InstrumentError('--marker 只配 --commits-only')
     if (args.limit && !args.inventory) throw new InstrumentError('--limit 只配 --inventory')
     if (args.inventory) return runInventory(args.inventory, args.limit)
+    if (args['commit-msg']) return runCommitMsg(args['commit-msg'])
     return args['commits-only'] ? await runCommitsOnly(args['commits-only'], args.marker ?? COMMITS_ONLY_MARKER) : runFull(args)
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
