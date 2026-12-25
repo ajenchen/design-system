@@ -123,6 +123,20 @@ export function padRangeDateParts(parts: ReadonlyArray<DateRangePart>, options: 
   return parts.map((part) => (padded.has(part.type) && /^[0-9]$/.test(part.value) ? { ...part, value: `0${part.value}` } : part))
 }
 
+/**
+ * 區間裡的上下午字換成單一時刻的那一個字:同一個 21:00,`format` 寫「下午9:00」,`formatRange` 卻寫「晚上9:00至10:00」
+ *(凌晨、清晨、中午同樣)。同一頁兩種說法,而且時間面板的欄是「上午 / 下午」(TIME-12H-PANEL(定))→ 以單一時刻為準。
+ * 兩端共用的一個字照起點。字全部來自執行環境的 CLDR,不寫死任何語言;`format` 與 `formatRange` 本來就同字的語系,換完一字不變
+ *(38 個語系逐一比,只有 zh-TW / zh-HK / zh-MO 會變;scripts/tests/test-date-range-format.mjs)。
+ */
+export function matchRangeDayPeriods(parts: ReadonlyArray<DateRangePart>, formatter: Intl.DateTimeFormat, start: Date, end: Date): DateRangePart[] {
+  return parts.map((part) => {
+    if (part.type !== 'dayPeriod') return part
+    const single = formatter.formatToParts(part.source === 'endRange' ? end : start).find((one) => one.type === 'dayPeriod')
+    return single ? { ...part, value: single.value } : part
+  })
+}
+
 const defaultFactory: DateRangeFormatterFactory = (locale, options) => new Intl.DateTimeFormat(locale, options)
 
 /** `formatRangeToParts` 是 ES2021 才進標準的方法;本套件 tsconfig 的 lib 是 ES2020,型別上沒有它,執行環境也要另外判斷有沒有 */
@@ -154,7 +168,7 @@ export function formatDateRange(input: DateRangeTextInput): string | null {
   const formatter: RangeCapableFormatter = (input.getFormatter ?? defaultFactory)(locale, options)
   if (typeof formatter.formatRangeToParts !== 'function') return null
   if (input.format) return formatRangeWithDateSegment(formatter, start, end, input.format)
-  return padRangeDateParts(formatter.formatRangeToParts(start, end), options).map((part) => part.value).join('')
+  return matchRangeDayPeriods(padRangeDateParts(formatter.formatRangeToParts(start, end), options), formatter, start, end).map((part) => part.value).join('')
 }
 
 /** 退回兩段時一端的輸入:沒值或解析不了的那一端傳 undefined */
@@ -243,7 +257,7 @@ export function formatWithDateSegment(formatter: Intl.DateTimeFormat, date: Date
 export function formatRangeWithDateSegment(formatter: Intl.DateTimeFormat, start: Date, end: Date, format: DateSegmentFormat): string | null {
   const capable: RangeCapableFormatter = formatter
   if (typeof capable.formatRangeToParts !== 'function') return null
-  const parts = capable.formatRangeToParts(start, end)
+  const parts = matchRangeDayPeriods(capable.formatRangeToParts(start, end), formatter, start, end)
   if (!parts.some((part) => DATE_SEGMENT_PARTS.has(part.type) && part.source !== 'shared')) return replaceDateSegments(parts, () => format(start))
   const connector = rangeConnectorSpan(parts)
   if (connector === null) return null
