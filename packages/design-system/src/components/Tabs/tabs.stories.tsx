@@ -376,7 +376,7 @@ function BillingPanel({ onMount, onDisable }: { onMount: () => void; onDisable: 
         <DialogContent width="sm">
           <DialogHeader><DialogTitle>轉移帳單</DialogTitle></DialogHeader>
           <DialogBody>轉移後只有新的擁有者看得到帳單。</DialogBody>
-          <DialogFooter><Button onClick={onDisable}>轉移</Button></DialogFooter>
+          <DialogFooter><Button variant="primary" onClick={onDisable}>轉移</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </>
