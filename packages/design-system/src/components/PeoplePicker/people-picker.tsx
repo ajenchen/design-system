@@ -37,7 +37,7 @@ import {
   personToSelectOption,
   indexPeople,
   isSamePerson,
-  withRemembered,
+  mergeSamePerson,
 } from './people-picker-helpers'
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -247,20 +247,19 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const directory = React.useMemo(() => {
     if (resolvedMode !== 'edit') return indexPeople([]) // 只有編輯態要對照名單,檢視 / 唯讀直接畫值
     const base = suggestions?.length ? [...people, ...suggestions] : people
-    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉):值自己有寫的照值,缺的從「看過的人」補;先比編號、沒有才比名字,記得的是另一位時只用值自己帶的
-    const missing = (Array.isArray(value) ? value : value ? [value] : [])
+    // 已選但不在名錄裡的人(遠端搜尋關閉後結果被清掉):從「看過的人」補回,名字不同時照值(`mergeSamePerson`);先比編號、沒有才比名字,記得的是另一位時只用值自己帶的
+    const selected = Array.isArray(value) ? value : value ? [value] : []
+    const missing = selected
       .filter((v) => !base.some((p) => isSamePerson(p, v)))
       .map((v) => {
         const known = findKnownById(resolvePerson(v).id || null) ?? findKnownPerson(personKey(v))
-        return known && isSamePerson(known, v) ? withRemembered(v, known) : resolvePerson(v).id ? v : undefined
+        return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : resolvePerson(v).id ? v : undefined
       })
       .filter((p): p is PersonValue => !!p)
-    return indexPeople(base, missing, (p) => !!findKnownById(resolvePerson(p).id || null))
+    return indexPeople(base, missing, (p) => !!findKnownById(resolvePerson(p).id || null), selected)
   }, [resolvedMode, people, suggestions, value, findKnownPerson, findKnownById])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
-  // 只帶名字與頭像;停用與否照名單,不在名單的人照舊拿得掉
-  const unlistedSelected = directory.unlistedCards.map(([key, p]) => ({ ...personToSelectOption(p, key), disabled: undefined, disabledReason: undefined }))
-  const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.personOf(opt.value), search) : filterOption
+  const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.listedOf(opt.value), search) : filterOption
 
   // 2026-07-05 D3 P0 修:以下派生 + 4 hooks 原宣告在 view/readonly/single/pill 四個 early return
   // 之後 — 同一 mounted instance 的 resolvedMode 於 edit↔view/disabled 切換(<Field mode>/<Field
@@ -433,7 +432,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   if (!isMulti) {
     // clearable X 清空時 Select emit onChange('') — 空字串必映射為空陣列,
     // 不可進 `directory.personOf`(fallback 會回 '' 字串 = 假人員)。清除後回 placeholder 態(select.spec.md「Clearable」)。
-    const handleSingleChange = (key: string) => onChange?.(key ? [directory.personOf(key)] : [])
+    const handleSingleChange = (key: string) => onChange?.(key ? [directory.listedOf(key)] : [])
     return (
       <Select
         ref={ref as React.Ref<HTMLDivElement>}
@@ -443,7 +442,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         size={size}
         variant={resolvedVariant}
         options={people.map(toOption)}
-        unlistedSelected={unlistedSelected}
+        selectedOptions={directory.selectedOptions}
         value={selectedKeys[0] ?? null}
         onChange={handleSingleChange}
         searchable
@@ -501,7 +500,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         size={size}
         variant={resolvedVariant}
         options={people.map(toOption)}
-        unlistedSelected={unlistedSelected}
+        selectedOptions={directory.selectedOptions}
         value={selectedKeys}
         onChange={handleMultiChange}
         searchable
@@ -584,7 +583,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       size={size}
       variant={resolvedVariant}
       options={people.map(toOption)}
-      unlistedSelected={unlistedSelected}
+      selectedOptions={directory.selectedOptions}
       value={selectedKeys}
       onChange={handleMultiChange}
       searchable

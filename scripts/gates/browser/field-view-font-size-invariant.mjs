@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
+ * @implements packages/design-system/src/components/Field/field-group.spec.md#標籤欄寬 「**有一個自己寫了排法或寬,整組就照一般直欄**:位置與大小照它寫的,標籤各算各的寬;要對齊就寫死 `labelWidth`。」
  * @gate-contract
  *   保證: 欄位檢視態的值,字級與行高都**等於規格值**:sm / md = 14px、行高 1.5,lg = 16px、行高 1.5(field-controls.spec.md「(e) View typography
  *        canonical」);值是 Tag 時照 Tag 自己的 size(SPEC.tags)。量哪些元件住在 COMPONENTS(有 `showDisplayEndIcon` 的兩值都量),每個 × sm / md / lg ×
@@ -22,6 +23,7 @@
  *        後兩者必須等於同一段字放進 `text-body` / `text-body-lg` 參考 span 量到的(字形框 ±0.5;輸入框裡的字沒有字形框,只比前兩個)。
  *        完整性:DS 原始碼裡有檢視態的元件檔(VIEW_PATH)、有「四模式」範例的檔,每一支都要量到,或在 *NOT_MEASURED 寫明為什麼不用量。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(原始碼段 slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
+ *        水平欄位組(原始碼段 field-columns):組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬。
  *   紅: 任一列不符 → 逐列點名(元件 / size / 有值空值 / 外層,量到幾 px)exit 1;名單漏了的檔、名單上已經不在的檔 → 點名 exit 1。
  *        `--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列(判定式寫在突變旁,由 fontLayers 與頁面預設
  *        推出),契約列每一條都要被某個突變弄紅過;修前的樣子有兩個:PeoplePicker 預設檢視態沒套字級(A100)、RadioGroup 檢視態是裸 span。
@@ -190,7 +192,88 @@ const sliderExit = modesExit || await runSourceRows({
   ],
   mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
 })
-if (sliderExit || process.argv.includes('--source')) process.exit(sliderExit)
+// ── 水平欄位組:都沒有自己排才合成兩欄,其餘照一般直欄(field-group.spec.md「標籤欄寬」)──
+// 每一種擺法畫兩份:真的 FieldGroup,與同樣內容放在一般直欄(欄位不在組裡,各算各的標籤)。每個框的位置與大小都要一樣;
+// 有自己排的,控件左緣也要一樣;沒有的(aligned),控件要在同一條線,而且不是本來就在同一條。
+const COLUMNS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
+import { FieldGroupOrientationContext } from '@/design-system/components/Field/field-context'
+import { Input } from '@/design-system/components/Input/input'
+import { Button } from '@/design-system/components/Button/button'
+import { cn } from '@/lib/utils'
+const w = window as any
+const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
+const Phone = (p: any) => <F label="聯絡電話" {...p} />
+const Box = (p: any) => <div data-m="" {...p}>說明</div>
+const Hidden = ({ look, css }: any) => <div data-m="" className={look} style={css}>包在產品元件裡</div>
+const HiddenPhone = ({ look }: any) => <Phone className={look} />
+const HiddenRows = ({ look }: any) => <div className={look}><Phone /><F label="地址" /></div>
+const Real = (p: any) => <FieldGroup data-m="" orientation="horizontal" {...p} />
+const Plain = ({ className, ...p }: any) => <FieldGroupOrientationContext.Provider value="horizontal"><div data-m="" className={cn('flex flex-col min-w-0 gap-[var(--layout-space-loose)]', className)} {...p} /></FieldGroupOrientationContext.Provider>
+const group = (p: any) => (G: any) => <G {...p}><F /><Phone /><Box /></G>
+const row = (p: any) => (G: any) => <G><F /><Phone {...p} /></G>
+const item = (p: any, g: any = {}) => (G: any) => <G {...g}><F /><Phone /><Box {...p} /></G>
+const classes = (make: any, list: string[]) => list.map((c) => [c, make({ className: c })])
+const styles = (make: any, list: any[]) => list.map((style) => ['style ' + JSON.stringify(style), make({ style })])
+const TALL = { className: 'h-[240px]' }
+const CASES: Record<string, any[]> = {
+  aligned: [
+    ['沒寫', group({})], ...classes(group, ['gap-2', 'relative p-4', 'w-80', 'max-w-[400px] bg-surface']), ...classes(row, ['w-full', 'min-w-0', 'md:pt-2 border-b']), ...styles(row, [{ minWidth: 0 }, { opacity: 0.5 }]),
+    ...classes(item, ['self-start', 'self-center', 'self-end', 'flex justify-end gap-2', 'mt-4']),
+    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['有原始大小的東西', (G: any) => <G><F /><Phone /><canvas data-m="" width={80} height={40} /></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
+  ],
+  group: [...classes(group, ['flex', 'md:flex', 'block', 'inline-flex', 'flex-row', 'flex-col-reverse', 'grid grid-cols-2', 'grid grid-flow-col', 'grid [grid-template-columns:1fr_1fr]', 'own-flex', 'own-two', 'items-end', 'h-[240px] justify-between', '[&>*]:w-1/2']),
+    ...styles(group, [{ display: 'flex' }, { alignItems: 'flex-end' }]), ['grid 加 style 欄寬', group({ className: 'grid', style: { gridTemplateColumns: '1fr 1fr' } })],
+    ['內層組自己有寬', (G: any) => <G><F /><G className="w-full md:w-1/2"><Phone /></G></G>], ['內層組自己排兩欄', (G: any) => <G><F /><G className="grid grid-cols-2"><Phone /><F label="地址" /></G></G>]],
+  row: [...classes(row, ['w-full md:w-1/2', 'max-w-full md:max-w-xs', 'w-auto md:w-60', 'max-w-[200px]', 'w-1/2!', '[width:200px]', 'size-40', 'self-start', 'md:self-end', 'ms-auto', 'mx-auto', 'min-w-[600px]', '@container', '[contain:layout]', 'flex justify-between', 'own-half']),
+    ['包在產品元件裡的列 w-1/2', (G: any) => <G><F /><HiddenPhone look="w-1/2" /></G>],
+    ...styles(row, [{ width: 200 }, { marginTop: 4, maxWidth: 200 }, { alignSelf: 'flex-end' }, { minWidth: 600 }, { contentVisibility: 'auto' }]), ['列 flex-1', (G: any) => <G {...TALL}><F /><Phone className="flex-1" /><Box /></G>]],
+  item: [...classes(item, ['w-1/2', 'w-full md:w-auto', 'md:self-end', 'ms-auto', 'justify-self-end', 'col-start-2', 'order-first', 'own-half']), ...styles(item, [{ alignSelf: 'flex-end' }, { marginLeft: 'auto' }]),
+    ...['flex-1', 'mt-auto', 'basis-40', 'min-h-0 overflow-auto'].map((c) => ['固定高 ' + c, item({ className: c }, TALL)]), ...['absolute inset-y-0', 'absolute right-0 top-0', 'absolute inset-x-0 bottom-0'].map((c) => [c, item({ className: c }, { className: 'relative p-4' })]),
+    ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
+  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['style alignSelf', (G: any) => <G><F /><Phone /><Hidden css={{ alignSelf: 'flex-end' }} /></G>], ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
+}
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
+  {CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-side="real">{make(Real)}</div><div data-side="plain">{make(Plain)}</div></section>)}</div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+const readColumns = () => [...document.querySelectorAll('[data-case] section')].map((section) => {
+  const [real, plain] = ['real', 'plain'].map((side) => {
+    const box = section.querySelector(`[data-side="${side}"]`), at = box.getBoundingClientRect(), round = (n) => Math.round(n * 10) / 10
+    return { frames: [...box.querySelectorAll('[data-m]')].map((el) => { const r = el.getBoundingClientRect(); return [r.left - at.left, r.top - at.top, r.width, r.height].map(round).join(',') }).join(' | '),
+      lines: [...box.querySelectorAll('[data-field-slot="control"]')].map((el) => round(el.getBoundingClientRect().left - at.left)) }
+  })
+  return { name: section.dataset.name, real, plain }
+})
+const columnsRow = (id, what, aligned = false) => ({ id: `columns-${id}`, group: 'field-columns', show: id, what, run: async ({ page }) => {
+  const cases = await page.evaluate(readColumns)
+  const bad = cases.filter(({ real, plain }) => real.frames !== plain.frames || (aligned ? new Set(real.lines).size !== 1 || new Set(plain.lines).size === 1 : real.lines.join() !== plain.lines.join()))
+  return [cases.length > 0 && bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」${c.real.frames} 控件 ${c.real.lines.join('/')};直欄 ${c.plain.frames} 控件 ${c.plain.lines.join('/')}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
+} })
+const COLUMNS = 'components/Field/field-columns.ts'
+const columnsExit = sliderExit || await runSourceRows({
+  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
+  rows: [
+    columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
+    columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
+    columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
+  ],
+  mutants: [
+    { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
+    { id: 'columns-any-group', group: 'field-columns', what: '不看組自己寫了什麼', file: COLUMNS, red: ['columns-group'], apply: (s) => replaceOnce(s, /!plain\(SIZED_GROUP, own\) \|\| /, '') },
+    { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },
+    { id: 'columns-any-item', group: 'field-columns', what: '不看組裡其他東西寫了什麼', file: COLUMNS, red: ['columns-item'], apply: (s) => replaceOnce(s, /(\.every\(\(child\) => )/, '$1true || ') },
+    { id: 'columns-prefix-ignored', group: 'field-columns', what: '帶斷點的寫法不看(w-full md:w-1/2 只看 w-full)', file: COLUMNS, red: ['columns-group', 'columns-row', 'columns-item'], apply: (s) => replaceOnce(s, /!name \|\| allowed/, "!name || name.includes('md:') || allowed") },
+    { id: 'columns-natural-size', group: 'field-columns', what: '有原始大小的東西不撐滿', red: ['columns-aligned'], css: '\n[data-field-columns] > canvas { justify-self: normal !important; }\n' },
+    { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
+      css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; } [data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) > * { grid-column: 1 / -1; }\n' },
+  ],
+})
+if (columnsExit || process.argv.includes('--source')) process.exit(columnsExit)
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 const SOURCE_ROOT = resolveSourceRoot()
 

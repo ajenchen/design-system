@@ -2,15 +2,11 @@
  * AgentFab — 智慧代理浮動開關鈕(AgentPanel 家族附屬資產)+ AgentFabDock(「家 ↔ 貼邊」兩態定位殼)。
  *
  * ── 消費的 SSOT ──
- * - 40 圓 = --field-height-lg 於 lg 密度(uiSize.spec.md「Field Height」表的 lg density 欄);圓形 iconOnly。
- * - 面 = bg-surface-raised + --elevation-200(elevation.spec.md 配對規則;不寫死白色)。
- * - 外框 = AI 觸發鈕特調:錐形(環向)漸層描邊 2px(整數寬+環向漸層=正圓對稱;
- *   spec「FAB」節)。配色兩極 = AgentLogo AGENT_BRAND(= 自家色階 blue-4 / purple-4;
- *   單一數值來源在 agent-panel-logo.tsx,本檔只 import)。
+ * - 40 圓 = --field-height-lg 於 lg 密度(uiSize.spec.md「Field Height」表);圓形 iconOnly。面 = bg-surface-raised + --elevation-200(elevation.spec.md 配對規則;不寫死白色)。
+ * - 外框 = AI 觸發鈕特調:錐形(環向)漸層描邊 2px(整數寬+環向漸層=正圓對稱;spec「FAB」節)。配色兩極 = AgentLogo AGENT_BRAND(數值來源在 agent-panel-logo.tsx)。
  * - 內置 24 標誌;貼邊態內置 16 標誌(同一造型,無簡化檔)。
- * - **標誌狀態跟著面板裡的代理走**(prop `logoState`,與 AgentPanelHeader 同名;2026-09-03 user 拍板):入口鈕 = 那個對話收起來的樣子,
- *   所以代理在思考時、即使面板關著,入口鈕的標誌也在轉;有新訊 = 招喚態(標誌蓄勢 + 邊框光圈);閒置 = 靜止。
- *   兩種形態(40 圓 / 28 貼邊)都跟。
+ * - **標誌狀態跟著面板裡的代理走**(prop `logoState`,與 AgentPanelHeader 同名;2026-09-03 user 拍板):入口鈕 = 那個對話收起來的樣子,兩種形態都跟 ——
+ *   思考時面板關著也在轉;有新訊 = 招喚態(標誌蓄勢 + 邊框光圈);閒置 = 靜止。
  * - 動畫:待機=靜止;有新訊=招喚態(標誌本體蓄勢,漣漪由邊框光圈代位:0–35% 貼邊聚亮 →
  *   35% 呼氣起點自邊框射出 r 21→27、寬 2.5、.35→0 → 90% 散盡 → 靜止空拍;與標誌同 dur /
  *   同 keyTimes / 同 swell→settle,同一 commit 掛載 → 同相);懸停=陰影升一級+微放大。
@@ -66,12 +62,18 @@ const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_
 const zClassesOf = (className?: string) => className?.split(/\s+/).filter((c) => /(?:^|:)!?-?z-[^:\s]+$/.test(c)).join(' ')
 
 /**
- * 產品寫在按鈕 `style` 上、管「整顆看不看得到、長什麼樣」的那幾種 → `AgentFabDock` 看得見的那塊也要跟:它畫在按鈕底下、不是按鈕的子元素,
- * 只給按鈕的話鈕藏不掉、也調不淡(`hidden` 同理)。尺寸、底色、間距不跟:那塊的框、底色自己有。
+ * `AgentFabDock` 產品給的 `style` 整份落在外框上(看得見的那塊與按鈕都在裡面,所以一起藏、一起移、一起淡);只有下面這幾種是按鈕自己的事:
+ * 接不接指標、焦點框(外框不重畫)、點得到的形狀。邊框線另外處理(isBorderLine)。不能反過來列「哪些要給看得見的那塊」:一個一個加會一直漏(margin、position、padding、mask…)。
  */
-const FACE_STYLE_KEYS = ['display', 'visibility', 'opacity', 'filter', 'transform', 'scale', 'rotate', 'translate', 'transformOrigin', 'clipPath', 'transition', 'animation'] as const satisfies readonly (keyof React.CSSProperties)[]
-const faceStyleOf = (style?: React.CSSProperties): React.CSSProperties | undefined =>
-  style && Object.fromEntries(FACE_STYLE_KEYS.filter((key) => style[key] !== undefined).map((key) => [key, style[key]]))
+const BUTTON_STYLE_KEYS = ['pointerEvents', 'touchAction', 'outline', 'outlineColor', 'outlineStyle', 'outlineWidth', 'outlineOffset', 'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const satisfies readonly (keyof React.CSSProperties)[]
+const isButtonStyle = (key: string) => (BUTTON_STYLE_KEYS as readonly string[]).includes(key)
+/** 邊框線(圓角除外):畫在按鈕上才點得到;看得見的那塊留同寬的透明邊讓出位置 */
+const isBorderLine = (key: string) => key.startsWith('border') && !key.endsWith('Radius')
+const styleWhere = (style: React.CSSProperties | undefined, keep: (key: string) => boolean): React.CSSProperties =>
+  Object.fromEntries(Object.entries(style ?? {}).filter(([key]) => keep(key)))
+
+/** 產品放大或旋轉整顆時,看得見的那塊不自己一層:先畫好再放大會糊。代價:這時滑鼠停在鈕旁邊開始捲,要等主執行緒 */
+const REDRAW_STYLE_KEYS = ['transform', 'scale', 'rotate'] as const
 
 export interface AgentFabProps
   extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'disabled'> { // 不停用:沒有停用的樣子(agent-panel-fab.spec.md「不停用」)
@@ -85,9 +87,8 @@ export interface AgentFabProps
 }
 
 /**
- * 招喚態的邊框光圈(呼吸包絡上的一道外散波)。**兩顆入口鈕共用**:AgentFab 與 AgentFabDock 都渲染它,
- * 否則產品實際用的 AgentFabDock 在有新訊時會完全沒有訊號(標誌的漣漪已被 ripple={false} 關掉,
- * 因為按鈕內放不下)。貼邊態省略(28 半圓貼著視窗邊,波會被切一半)—— 見 spec「AgentFab」節。
+ * 招喚態的邊框光圈(呼吸包絡上的一道外散波)。**兩顆入口鈕共用**:少了它,AgentFabDock 在有新訊時完全沒有訊號
+ * (標誌的漣漪已被 ripple={false} 關掉,因為按鈕內放不下)。貼邊態省略(28 半圓貼著視窗邊,波會被切一半)—— 見 spec「AgentFab」節。
  * @internal AgentPanel 家族內部共用。
  */
 function FabGlow() {
@@ -277,15 +278,13 @@ const placementXY = (s: Stage, p: AgentFabPlacement): Point =>
 /**
  * **靜止時一律用 CSS 從舞台邊緣錨定,不用量出來的數字**(2026-09-03 user 回報
  * 「小鈕左側點不到」「切 story 回來鈕不見了」的共同根因):
- * 以 `left = 量到的舞台寬 − 40` 定位時,只要量到的寬度比當下版面舊一格(捲軸出現的那一刻),鈕就會凸出可視區,
- * 凸出的那段 `elementFromPoint` 回 null = 點不到;而且鈕自己造成的水平溢出會生出捲軸 → 舞台變窄 → 位置更偏,
- * 量測與版面互相追成迴圈,ResizeObserver 判定 loop 後停手,鈕就卡在出界(或整顆看不見)的狀態。
+ * 以 `left = 量到的舞台寬 − 40` 定位時,量到的寬度比當下版面舊一格(捲軸出現的那一刻),鈕就凸出可視區、那段點不到;
+ * 凸出又生出捲軸 → 舞台變窄 → 位置更偏,量測與版面互相追成迴圈,ResizeObserver 判定 loop 後停手,鈕就卡在出界的狀態。
  * x 用 `right` 錨定後永遠貼齊 padding box 邊緣、不可能溢出。
  *
  * **y 也一樣(2026-09-29,待辦總帳 N30)**:舊版貼邊 y 用 JS 夾在合法範圍,但夾的輸入是量到的舞台高 ——
- * 面板開著時整顆 AgentFabDock 被卸載,關回來是全新掛載,第一次 commit 的舞台高是 0,`s.h > 0` 守衛只好放行未夾的 y、
- * 家的內距也只能用 fallback 16;正確值要等 useLayoutEffect 量完再同步重繪一次才寫進去(實測第一格從沒被畫出來,
- * 但那是靠 React「layout effect 內的 setState 在 paint 前同步沖」撐住的,規則本身寫在一個會過期的觀察量上,M37)。
+ * 面板開著時整顆 AgentFabDock 被卸載,關回來第一次 commit 的舞台高是 0,只好放行未夾的 y、家的內距也只能用 fallback 16,
+ * 正確值要靠 React「layout effect 內的 setState 在 paint 前同步沖」才趕得上(規則寫在會過期的觀察量上,M37)。
  * 現在合法範圍直接用 CSS 對舞台的百分比表達 —— `clamp(50% − 14px, y, max(50% − 14px, 100% − 2·loose − 68px))`
  * 與下方 `dockMinY` / `dockMaxY` 同一組公式(百分比對 absolute 定位的包含塊 = 舞台的 padding box,與 `clientHeight` 同義)——
  * 任何一格都不依賴量測,舞台變矮時瀏覽器自己夾,JS 的 `stage` 只剩拖曳 / 鍵盤 / 帶的幾何在用。
@@ -305,8 +304,7 @@ const inRect = (p: Point, r: Rect, pad: number) =>
  * 磁吸區域表:每列 = 「區域矩形(拖 40 圓鈕時就以底色標出)+ 指標在此區時的落點」。拖曳中的預覽 = 落點本身
  * (帶內所見即所得),放開就落定;指標不在任何區 → 40 圓鈕跟著游標,放開飛回家。判定用**指標**位置
  * (意圖在指尖;Windows Snap 看游標碰邊、Android Bubbles 看拖到關閉區),已在區內時多 16px 遲滯才算離開。
- * 要加磁吸點(鏡像左緣、四角…)只在此表加一列(必要時擴 AgentFabPlacement 的 kind),拖曳 / 預覽 / 底色流程不變
- * (spec「遮擋與貼邊」節「區域 → 落點表」)。
+ * 要加磁吸點只在此表加一列(必要時擴 AgentFabPlacement 的 kind),拖曳 / 預覽 / 底色流程不變(spec「遮擋與貼邊」節「區域 → 落點表」)。
  */
 interface SnapZone {
   rect: (s: Stage) => Rect
@@ -349,8 +347,7 @@ interface DragState extends Point {
 
 /**
  * 指標拖曳引擎:門檻、磁吸判定、放開落定、Esc / pointercancel 取消、吞掉拖曳後的 click;外殼只負責畫形狀與帶。
- * 對齊 DS 既有的指標拖曳 canonical(patterns/resize-handle):preventDefault + setPointerCapture + pointerId 過濾 +
- * touch-action none,否則觸控上 pointerdown 後瀏覽器接管捲動、指標移出視窗就收不到 pointerup。
+ * 對齊 DS 既有的指標拖曳 canonical(patterns/resize-handle):preventDefault + setPointerCapture + pointerId 過濾 + touch-action none(否則觸控被瀏覽器接管捲動、移出視窗收不到 pointerup)。
  * 取消語意與放開分離:pointercancel(系統手勢 / 捲動接管)與 Esc 都**不 commit**,位置回到 props。
  */
 function useSnapDrag(opts: {
@@ -507,8 +504,7 @@ function useSnapDrag(opts: {
 
 /**
  * 本元件**自己必須擁有**、不接受 consumer 覆寫的 button prop。
- * 這些 handler 是拖曳引擎與選單的一部分(門檻判定、吞掉拖曳後的 click、右鍵開選單、鍵盤移動),
- * 被覆寫等於把「點了卻沒開」種回去,型別層直接擋掉(2026-09-03 跨模型獨立審查點出)。
+ * 這些 handler 是拖曳引擎與選單的一部分,被覆寫等於把「點了卻沒開」種回去,型別層直接擋掉(2026-09-03 跨模型獨立審查點出)。
  * `disabled` 由 `AgentFabProps` 擋,兩顆入口鈕同一條。
  */
 type FabOwnedButtonProps = 'onPointerDown' | 'onClickCapture' | 'onContextMenu' | 'onKeyDown'
@@ -586,8 +582,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
         ro.observe(el)
         return true
       }
-      // 掛載時祖先若是 display:none(收合的分頁 / 尚未啟用的路由),offsetParent 是 null;
-      // 改觀察殼自己,等它有尺寸(= 祖先顯示了)再解析一次,否則舞台永遠停在 0×0、鈕停在左上角。
+      // 掛載時祖先若是 display:none,offsetParent 是 null:改觀察殼自己,等它有尺寸再解析一次,否則舞台永遠停在 0×0、鈕停在左上角。
       if (!attach() && shellRef.current) {
         retry = new ResizeObserver(() => {
           if (attach()) {
@@ -621,8 +616,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     const inset = readPx(shellRef.current, '--layout-space-loose', 16)
     const stage: Stage = { w: size.w, h: size.h, inset }
     const { drag, onPointerDown, onClickCapture } = useSnapDrag({ host, inset, placement, commit: setPlacement })
-    // 右鍵選單(右鍵 / 長按 / Shift+F10 / 選單鍵)= DS ContextMenu(2026-12-01 BL-077 起;之前在這裡自組受控 DropdownMenu + 蓋在鈕上的透明錨點 + 自己還焦點)。
-    // 關閉時焦點去哪(Esc、選了項目 → 回入口鈕;點外面 → 不搶;Tab → 下一站)與 Tab 從鈕算下一站都由 ContextMenu 負責;
+    // 右鍵選單(右鍵 / 長按 / Shift+F10 / 選單鍵)= DS ContextMenu(2026-12-01 BL-077):關閉時焦點去哪、Tab 從鈕算下一站都由它負責;
     // 這裡只記開關,給鈕的 aria-expanded / aria-controls(選單 id)用。
     const [menuOpen, setMenuOpen] = React.useState(false)
     const menuId = React.useId()
@@ -660,14 +654,11 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
 
     const dragging = drag !== null
     return (
-      // 入口鈕整層包在一個與舞台等大的 clip 圖層裡:招喚光圈(FabGlow)畫在鈕外 2px、hover 又放大 1.04,鈕貼齊舞台右緣時會凸出去,
-      // 把文件撐寬、連鎖長出兩根捲軸(2026-09-03 實測:拖到右緣時 scrollWidth−clientWidth 由 0 變 12,放開還留著)。
-      // `overflow-clip` 只裁不捲:不會變成捲動容器、也不會成為 fixed 的包含塊,任何狀態都長不出捲軸;光圈被視窗邊緣切一半正是該有的樣子。
-      // 圖層自己 `pointer-events-none`,按鈕仍是 `pointer-events-auto`,命中不受影響。
+      // 入口鈕整層包在一個與舞台等大的 clip 圖層裡:招喚光圈(FabGlow)畫在鈕外 2px、hover 又放大 1.04,貼齊舞台右緣時會凸出去、把文件撐寬長出兩根捲軸
+      // (2026-09-03 實測 scrollWidth−clientWidth 由 0 變 12)。`overflow-clip` 只裁不捲,不會變成捲動容器或 fixed 的包含塊。圖層自己不接指標,按鈕仍接。
       // `will-change: opacity`(2026-12-23):這一層蓋滿整塊,不自己一層的話瀏覽器會把旁邊接指標的東西併進來,每次開始捲都要等主執行緒
       // (focus-canonical.md「看不見的框圖層」)。下面放鈕的外框也自己一層,鈕才不會併回這一層。不用「自己 invisible、裡面 visible」:讀屏快照會整塊略過,入口鈕就不見了。
-      // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以把鈕原本對外的 z 掛在這裡;產品寫在 className 的 `z-*` 也掛過來,才調得動(同 0.1.0-beta.167)。
-      // 產品自己的 CSS class 寫的 z-index 從類名看不出來,由上面 layerRef 那段照殼算出來的值補。
+      // `z-20`:有了 will-change 就自成疊放層,裡面的 z 出不去,所以鈕對外的 z 掛在這裡;產品寫在 className 的 `z-*` 也掛過來(同 0.1.0-beta.167),自己 CSS 寫的由 layerRef 那段補。
       <div ref={layerRef} className={cn('pointer-events-none absolute inset-0 z-20 overflow-clip will-change-[opacity]', zClassesOf(className))}>
         {/* 磁吸區底色:矩形直接來自區域表(邏輯與視覺同一份);淡入淡出 150ms、減動作直接落定;不攔指標。 */}
         {SNAP_ZONES.map((zone, i) => {
@@ -695,11 +686,8 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
           data-dragging={dragging ? '' : undefined}
           data-snapped={drag?.placement ? '' : undefined}
           className={cn(
-            // **殼跟著鈕縮,不再固定 40 寬**(2026-09-04 user 回報滑過出現 tooltip 的地方點了沒反應,根因之一):
-            // 舊版把殼釘在 40,貼邊時鈕只有 28,左側就多出 12px 既不吃指標、又落在 tooltip 覆蓋範圍內的空白帶
-            // (實測:hover 鈕中心 → tooltip 開;往左移 6px → 命中的是底下的表格、tooltip 仍開著;點下去面板不開)。
-            // 殼是 `right` 錨定的,寬度縮到內容大小時右緣一樣不動,形態過渡(40→28)照樣不會凸出舞台,
-            // 所以固定 40 這件事本來就沒有必要 —— 拿掉之後「殼 = 鈕」,不可能再有看不見的死區。
+            // **殼跟著鈕縮,不再固定 40 寬**(2026-09-04 user 回報滑過出現 tooltip 的地方點了沒反應):釘在 40 的話,貼邊鈕 28 的左側多 12px 看不見的死區
+            // (提示開著、點下去卻是底下的表格)。殼是 `right` 錨定的,縮到內容大小右緣不動,形態過渡(40→28)也不會凸出舞台。
             'group/dock pointer-events-none absolute z-20 flex w-fit justify-end will-change-[opacity]',
             // 落點修正 / 飛回家 250ms + enter;拖曳中跟指標不過渡。
             ready && !dragging && !reflowing && !reduced &&
@@ -710,11 +698,22 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
           // 靜止位置全由 CSS 對舞台錨定(right / clamp),量到舞台尺寸之前就已正確;`ready` 只管要不要開過渡。
           style={posStyle}
         >
+          {/* 外框:產品的 style 與 hidden 落在這裡,尺寸也由它給;看得見的那塊與按鈕都在裡面。`isolate`:那塊的 -z-1 只沉到外框的底色上面。
+              看得見的那塊排在內容裡(產品給 padding / border 時跟著縮,同 0.1.0-beta.167),按鈕鋪滿外框、邊框線畫在它上面。 */}
+          <span
+            hidden={buttonProps.hidden}
+            className={cn(
+              'isolate relative inline-flex items-center justify-center',
+              spec.radius,
+              'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
+            )}
+            style={{ ...styleWhere(buttonProps.style, (key) => !key.startsWith('outline') && !isBorderLine(key)), width: spec.px, height: spec.px }}
+          >
           {/* 看得見的整塊(環、標誌、陰影):自己一層、不接指標,畫在透明的按鈕底下(BL-949)。陰影往外暈一大圈,跟接指標的東西同一層時,
               滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。
               **自己一層的是不放大的外框,放大的是裡面那個**:反過來(自己一層的放在會放大的元素裡)整顆鈕滑過會糊。也不只把陰影拆出來:圓的邊貼到圖層邊,會差幾階。
-              漸層環 = 自己的 2px padding,內層只負責面色。大小跟著外框(= 按鈕),圓角在兩態間過渡 150ms;放大與陰影升級跟按鈕同一組值、同一刻。 */}
-          <span aria-hidden hidden={buttonProps.hidden} className="pointer-events-none absolute inset-0 -z-1 will-change-[opacity] transition-[transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none" style={faceStyleOf(buttonProps.style)}>
+              漸層環 = 自己的 2px padding,內層只負責面色;放大與陰影升級跟按鈕同一組值、同一刻。 */}
+          <span aria-hidden className={cn('pointer-events-none -z-1 h-full w-full', !REDRAW_STYLE_KEYS.some((key) => buttonProps.style?.[key] !== undefined) && 'will-change-[opacity]')} style={{ ...styleWhere(buttonProps.style, isBorderLine), borderColor: 'transparent' }}>
             <span
               data-agent-fab-face=""
               className={cn(
@@ -730,12 +729,6 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               </span>
             </span>
           </span>
-          {/* 招喚態光圈:與獨立 AgentFab 同一顆元件;貼邊態省略(半圓貼邊,波會被切一半)。 */}
-          {logoState === 'attract' && !reduced && spec.glow && (
-            <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <FabGlow />
-            </span>
-          )}
           {/* 右鍵選單只由右鍵 / 長按 / Shift+F10 / 選單鍵開(左鍵 = 開面板);ContextMenuTrigger 包在下面的按鈕上 */}
           <ContextMenu onOpenChange={setMenuOpen}>
           <ContextMenuContent id={menuId}>
@@ -745,63 +738,38 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
               <DropdownMenuItem startIcon={ArrowLeftFromLine} onSelect={() => setPlacement(AGENT_FAB_HOME)}>{text.home}</DropdownMenuItem>
             )}
           </ContextMenuContent>
-          {/* **不加 `disableHoverableContent`**,用 Radix 預設(2026-09-04 定案):
-              tooltip 與觸發點恆距 8px(`OVERLAY_SIDE_OFFSET`),兩者不重疊,所以 tooltip 從來就不會
-              擋住這顆鈕的點擊 —— 我一度以為要靠這個旗標才能讓「tooltip 範圍 = 可點範圍」,那是誤判。
-              關掉 hoverable 反而會讓指標一離開 trigger 就立刻關閉,直接命中 WCAG **F95**
-              (Failure of SC 1.4.13:content shown on hover not being hoverable)。 */}
+          {/* **不加 `disableHoverableContent`**,用 Radix 預設(2026-09-04 定案):提示離鈕恆 8px(`OVERLAY_SIDE_OFFSET`),擋不到點擊;關掉反而讓指標一離開鈕就收,
+              直接命中 WCAG **F95**(Failure of SC 1.4.13:content shown on hover not being hoverable)。 */}
           <Tooltip open={dragging ? false : undefined}>
             <TooltipTrigger asChild>
-              {/* **命中形狀 ≡ 可視形狀**(2026-09-04 user 拍板原話:
-                  「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」)。
-                  作法:語意 `<button>` 的尺寸與圓角**都等於可視形狀**(貼邊 28 + `rounded-l-full`、
-                  在家 40 + `rounded-full`);漸層環是這一層自己的 2px padding,內層 span 只負責面色,
-                  所以按鈕的 border box 邊緣就是使用者看到的邊緣。(2026-12-25 起這一塊畫在按鈕底下的同一個框,見上方「看得見的整塊」。)
-                  DOM 盒 / 無障礙 target / 命中區 / Radix 錨點四者是同一個形狀。
-
-                  **不外推**(2026-09-03 曾外推到 40×40,已撤回):外推會生出隱形帶,搶走底下內容的點擊,
-                  並把 Radix 錨點推遠(tooltip 離可視形狀 20px 而不是 8px)。
-                  **也不內縮**:先前寫成「按鈕保持矩形、圓角只畫內層,角落才點得到」——
-                  那是把**多**當成修正,使用者要的是相等。
-
-                  **貼邊鈕壓在別人的捲軸上時,鈕贏**(同日 user 拍板:「按鈕是蓋在表格上,
-                  fab 通常也都是 z index 最上面的東西」)。實測貼邊鈕與 DataTable 垂直捲軸重疊約 11px,在重疊區以真實滑鼠點擊 → 面板開啟、`scrollTop` 不變。
-                  注意 `document.elementFromPoint` **看不到原生捲軸**,這一條只能用真實指標事件驗。選單對齊這顆鈕、不開在指標旁(user 2026-12-23;context-menu.spec.md「開在哪裡」)。 */}
+              {/* **命中形狀 ≡ 可視形狀**(2026-09-04 user 拍板原話:「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」):按鈕鋪滿外框、同一個圓角
+                  (貼邊 28 + `rounded-l-full`、在家 40 + `rounded-full`),所以 DOM 盒 / 無障礙 target / 命中區 / Radix 錨點都是看得見的那個形狀。
+                  **不外推**(2026-09-03 曾外推到 40×40,已撤回):會生出隱形帶搶走底下的點擊,錨點也被推遠(提示離可視形狀 20px 而不是 8px)。**也不內縮**。
+                  **貼邊鈕壓在別人的捲軸上時,鈕贏**(同日 user 拍板:「按鈕是蓋在表格上,fab 通常也都是 z index 最上面的東西」):跟 DataTable 垂直捲軸重疊約 11px,
+                  真實滑鼠點擊 → 面板開啟、`scrollTop` 不變;`document.elementFromPoint` **看不到原生捲軸**,只能用真實指標事件驗。
+                  選單對齊這顆鈕、不開在指標旁(user 2026-12-23;context-menu.spec.md「開在哪裡」)。 */}
               <ContextMenuTrigger asChild anchor="trigger">
               <button
                 type="button" {...ESCAPE_PASS_PROPS}
                 className={cn(
                   // touch-none:觸控上不讓瀏覽器把 pointerdown 解讀成捲動(同 resize-handle canonical),否則拖曳在手機不可用。
-                  // **寫上 `spec.radius`,讓命中形狀 = 可視形狀**(2026-09-04 user 拍板:
-                  // 「按鈕的視覺 = 觸發事件的範圍 = 會觸發 tooltip 的範圍」)。
-                  // 圓角外的角落看不到,所以也不該點得到 —— 三者恆等,沒有例外可以解釋。
-                  // (2026-09-03 記過「貼邊態 dy=±12 時最左 1–3px 點不到」,是誤判:D 形在那個高度左緣本來就在 x≈6.8,那幾個點在**視覺之外**。)
-                  'pointer-events-auto inline-flex touch-none cursor-[inherit] items-center justify-center border-none bg-transparent p-0',
+                  // `spec.radius`:圓角外看不到,也就點不到(D 形在 dy=±12 的高度左緣本來就在 x≈6.8,不是死區)。
+                  'pointer-events-auto absolute inset-0 h-full w-full touch-none cursor-[inherit] border-none bg-transparent p-0',
                   spec.radius,
-                  'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
-                  // 懸停微放大掛在**按鈕**上:命中盒與可視形狀一起放大,兩者永遠同步
-                  // (看得見的那塊畫在按鈕底下,`group-hover/dock` 同一刻放大同一個值)。值與獨立 AgentFab 同一組。
+                  'transition-[transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
+                  // 懸停微放大掛在**按鈕**上,看得見的那塊由 `group-hover/dock` 同一刻放大同一個值,兩者永遠同步。值與獨立 AgentFab 同一組。
                   !dragging && 'hover:scale-[1.04] motion-reduce:hover:scale-100',
-                  // 2026-09-07:拿掉 `focus-visible:outline-none` + 內層 span 的 group-ring。
-                  // 舊註解說「焦點圈要畫在可視形狀上,不是那個沒有圓角的按鈕盒」——
-                  // 但按鈕上面第 3 行就有 `spec.radius`,而且 `p-0` 讓按鈕盒與可視形狀是**同一個框**,
-                  // 那個理由早就不成立了。改由全域外描邊直接畫在按鈕上:圓角正確、間隙透明
-                  // (原本 「ring-offset-2」 的間隙寫死白色,深色主題會露一圈白)。
+                  // 焦點圈 = 全域外描邊直接畫在按鈕上(2026-09-07):同一個圓角、間隙透明(原本 「ring-offset-2」 的間隙寫死白色,深色主題會露一圈白)。
                 )}
                 {...buttonProps}
-                // **尺寸寫在 spread 之後**:可視形狀改成 `h-full w-full` 之後,寬高的唯一住所就是這裡;
-                // 若排在 `{...buttonProps}` 之前,consumer 傳一個 `style` 就會整個蓋掉 width/height,
-                // 按鈕塌成 0×0、內層 100% of 0 也是 0 → 整顆鈕消失(2026-09-04 稽核抓到)。
-                // consumer 的其他 style 屬性照樣保留,只有尺寸由本元件擁有。
-                // 底色不給按鈕:按鈕畫在看得見的那塊上面,有底色會整塊蓋掉。
-                style={{ ...buttonProps.style, background: 'none', width: spec.px, height: spec.px }}
+                // 產品的 style 在外框上;這裡只收按鈕自己的那幾種(BUTTON_STYLE_KEYS)。尺寸由外框給:產品傳 `style` 也蓋不掉(2026-09-04 稽核:蓋掉的話整顆塌成 0×0)。
+                style={styleWhere(buttonProps.style, (key) => isButtonStyle(key) || isBorderLine(key))}
                 ref={buttonRef}
                 aria-label={buttonLabel}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-controls={menuOpen ? menuId : undefined}
-                // 自有 handler 一律放在 spread **之後**:型別已擋(見 FabOwnedButtonProps),
-                // 這裡再擋一層執行期(JS consumer / as any 繞過型別)。
+                // 自有 handler 一律放在 spread **之後**:型別已擋(見 FabOwnedButtonProps),這裡再擋一層執行期(JS consumer / as any 繞過型別)。
                 onPointerDown={onPointerDown}
                 onKeyDown={onKeyDown}
                 onClickCapture={onClickCapture}
@@ -812,6 +780,13 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
             <TooltipContent side={spec.tooltipSide}>{isDock ? text.tooltipDock : text.tooltip}</TooltipContent>
           </Tooltip>
           </ContextMenu>
+          </span>
+          {/* 招喚態光圈:與獨立 AgentFab 同一顆元件;貼邊態省略(半圓貼邊,波會被切一半)。 */}
+          {logoState === 'attract' && !reduced && spec.glow && (
+            <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <FabGlow />
+            </span>
+          )}
         </div>
       </div>
     )

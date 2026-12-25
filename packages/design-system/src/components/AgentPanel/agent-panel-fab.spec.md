@@ -7,7 +7,7 @@
 ## AgentFab(浮動開關鈕;附屬資產)
 
 - **外觀**:40 圓 = `--field-height-lg` 於 lg 密度;圓形 iconOnly;面 = `bg-surface-raised` + `--elevation-200`(不寫死白色);內置 24 標誌(同一造型)。外框 = 2px 環向漸層描邊,兩極 = `AGENT_BRAND` 藍 258 / 紫 294(= `--color-blue-4` / `--color-purple-4`;品牌資產常數,數值只住 agent-panel-logo.tsx)。
-- **只有 `AgentFabDock`:看得見的整塊(環、標誌、陰影)自己一層、不接指標,畫在透明的按鈕底下**(獨立的 `AgentFab` 照舊畫在按鈕本身;BL-949;2026-12-25)【AI 推導 2026-12-25,依同機實測】:陰影往外暈一大圈,跟鈕同一層時,滑鼠停在鈕旁邊開始捲要等主執行緒。沒有新訊時平常與滑過的樣子不變;光圈亮著時、1.5 倍螢幕的鍵盤焦點框,邊緣深淺會跟原本略有不同(分成兩層畫)。產品給入口鈕 `hidden`,或在 `style` 寫 `display`、`visibility`、`opacity`、`filter`、位移縮放與過場動畫,整顆一起變(看得見的那塊也跟);`style` 的底色不畫。規則與做法 → `../../tokens/elevation/elevation.spec.md`「浮層共用樣式」。
+- **只有 `AgentFabDock`:看得見的整塊(環、標誌、陰影)自己一層、不接指標,畫在透明的按鈕底下**(獨立的 `AgentFab` 照舊畫在按鈕本身;BL-949;2026-12-25)【AI 推導 2026-12-25,依同機實測】:陰影往外暈一大圈,跟鈕同一層時,滑鼠停在鈕旁邊開始捲要等主執行緒。沒有新訊時平常與滑過的樣子不變;光圈亮著時、1.5 倍螢幕的鍵盤焦點框,邊緣深淺會跟原本略有不同(分成兩層畫)。產品給入口鈕的 `hidden` 與 `style` 落在外框上,整顆一起變(藏起來、變淡、移位、間距、縮放…);只有接不接指標(`pointerEvents`、`touchAction`)、`outline`、`borderRadius` 也給按鈕自己。`border` 畫在按鈕上,那一圈也按得到。寬高由元件決定,`style` 的 `width`、`height` 不算。`style` 給了 `transform`、`scale`、`rotate` 時,看得見的那塊不自己一層(不然會糊),滑鼠停在鈕旁邊開始捲就會等。規則與做法 → `../../tokens/elevation/elevation.spec.md`「浮層共用樣式」。
 - **動畫**:待機 = 靜止(標誌 still 態,全家族同一條,user 原話見 `./agent-panel-logo.spec.md`);懸停 = 陰影升一級 + 微放大;點擊 = 開面板。
   有新訊 = 招喚態:標誌蓄勢,漣漪由邊框光圈代位 —— 0–35% 貼邊聚亮至 .35(swell)→ 35% 呼氣起點自邊框射出 r 21→27(settle)→ 90% 散盡 → 靜止空拍;寬 2.5;與標誌同 dur / keyTimes / 曲線、同一 commit 掛載故同相;光圈漸層 = 環同兩極同方位。
 - **減動作**:光圈屬位移 loop → 全停(標誌內部自回靜止)。

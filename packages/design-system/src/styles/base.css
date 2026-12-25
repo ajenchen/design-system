@@ -258,7 +258,7 @@
    什麼時候拆:上一層是浮層的定位外框(Radix 的外框,或自己標 `data-shadow-apart` 的定位框)才拆 —— 以那個框為準,才不會
    被本體的 overflow 裁掉。用 `fixed` 不用 `absolute`:產品在本體加 `relative` 時,absolute 會改以本體為準而被裁掉;
    fixed 只認有 transform / contain 的上層,Radix 的外框有 transform,自己標的定位框要帶 `[contain:layout]`。
-   直接套在一般元素上照舊畫在本體上。本體自己變成定位基準、或產品用 style 換陰影時也是(lib/overlay-own-shadow.ts)。
+   直接套在一般元素上照舊畫在本體上。產品給了可能影響這一層的 class 或 style 時也是(lib/overlay-own-shadow.ts)。
    開合時不拆:本體有 transform,::before 會改以本體為準而被裁掉,所以那段時間本體自己畫。打開後再等一個動畫的長度才換手 ——
    位移在合成執行緒上跑,結束的時間跟這裡差一兩格,同一刻換會有一格沒陰影或疊兩份。
    誰來畫只看下面兩個變數:同一支動畫一起改,本體和 ::before 讀同一份,所以一定同一格換。::before 不可以另掛動畫,

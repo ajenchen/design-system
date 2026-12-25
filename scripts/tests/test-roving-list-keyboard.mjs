@@ -391,7 +391,7 @@ const segSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/Se
 // 把 roving 給的 -1 蓋成沒有,工具列以外的每一項都變成 Tab 停點(2026-12-19 2869f87d5 的回歸,逐狀態對照 view-switcher 抓到;
 // 兩面對照是瀏覽器實測(BL-633、commit 231dc1f3a):862c14681 與修後每項 tabindex=-1、Tab 只停一次,修前 tabindex 沒有、Tab 停兩次)
 ck('SegmentedControl 在工具列裡交出外框的停點、外框標 data-toolbar-radios、不開關 rovingFocus(一開關整組重掛);項目的 tabIndex 只在工具列裡才帶(不在工具列裡不帶這個鍵)',
-  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && !/\brovingFocus=/.test(segSrc.replace(/^\s*\/\/.*$/gm, '')) && /data-toolbar-radios=\{toolbarRole === 'toolbar' \? '' : toolbarRole \?\? undefined\}/.test(segSrc) && /toolbarRole === 'toolbar' \? \{ tabIndex: undefined \} : \{\}/.test(segSrc)
+  /useContext\(ToolbarRadiosContext\)/.test(segSrc) && !/\brovingFocus=/.test(maskComments(segSrc, { kind: 'tsx' })) && /data-toolbar-radios=\{toolbarRole === 'toolbar' \? '' : toolbarRole \?\? undefined\}/.test(segSrc) && /toolbarRole === 'toolbar' \? \{ tabIndex: undefined \} : \{\}/.test(segSrc)
   && /inToolbar \? \{ tabIndex: -1 \} : \{\}/.test(segSrc) && !/tabIndex=\{inToolbar \? -1 : undefined\}/.test(segSrc))
 
 if (failed) { console.log(`\n✗ ${failed} 格不符`); process.exit(1) }
