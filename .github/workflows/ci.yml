@@ -2027,8 +2027,6 @@ jobs:
           # ci-parallel: 3
           # ScrollArea 捲動區只有放不下時才是 Tab 停點(BL-042;scroll-area.spec.md「鍵盤捲動」);捲動區鍵盤聚焦後焦點框四邊每一點都畫在畫面上(BL-510)
           npm run test:scroll-area-tab-stop
-          # ScrollArea 的捲軸出現時,整份文件不掛會攔的滾輪監聽;停在捲軸上滾照樣會捲(BL-907;scroll-area.spec.md「捲軸」)
-          npm run test:scroll-area-scrollbar
           # InlineEdit 傳了 renderRead 時空值照樣顯示 placeholder(BL-105;inline-edit.spec.md「空值」)
           npm run test:inline-edit-empty-delegated
           # 右鍵選單 ContextMenu:開在哪、焦點、收起、觸控長按、放開不誤選(BL-077、BL-233;context-menu.spec.md「開在哪裡」「怎麼收起」);DS 沒有第二份自組右鍵選單
@@ -2125,11 +2123,6 @@ jobs:
           npm run test:dialog-coexistence
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
-          # 一般 modal(Dialog / Sheet / FileViewer)開著時整頁沒有會攔的滾輪監聽,而背景照鎖、捲到底不外流、Esc / 點遮罩 / 收起動畫照舊;判定與對照組同一趟(BL-907)
-          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=free
-          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=page
-          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=coexist
-          node scripts/gates/static/modal-scroll-lock-invariant.mjs --selftest --part=close
           # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈
           npm run test:overlay-shortcut-scope
 

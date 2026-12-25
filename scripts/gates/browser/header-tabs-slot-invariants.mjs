@@ -65,7 +65,6 @@
 
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
-import { FADE_MASK_INIT } from '../../lib/overflow-fade-mask.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -275,7 +274,6 @@ const browser = await launchBrowserOrSkip({}, {
 })
 console.log('ℹ transport=snapshot-http-server launch=launchBrowser(lib/launch-browser.mjs)')
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-await page.addInitScript(FADE_MASK_INIT)
 
 const failures = []
 const passes = []
@@ -348,7 +346,7 @@ async function measureLayout(story) {
     // 第一個分頁往外借回同一個寬度(tabs.tsx TABS_FOCUS_ROOM_PX),盒子左緣本來就在內容左邊 4px;要保證的是「字對齊 header 內容列」
     const firstTabContent = firstTab?.firstElementChild ?? null
     // scroll container = tablist 直接 parent 且 overflow-x auto/scroll(scroll/menu 模式才有)
-    const parent = tl.closest('[data-overflow-scroller]') ?? tl.parentElement
+    const parent = tl.parentElement
     const pOverflowX = parent ? getComputedStyle(parent).overflowX : null
     const sc = pOverflowX === 'auto' || pOverflowX === 'scroll' ? parent : null
     // 注入對象(2026-11-29 v5):tabs.tsx 在要吃容器內距的那一層標 data-tabs-inset —— none = tablist、溢出模式 = 捲動區外面那一列
@@ -437,9 +435,10 @@ const W2_OVERFLOW_TOL = 0.5
 /** 等這一則真的溢出、遮罩掛上(慢機器上遮罩是 React 之後才設的);等不到 = 儀器失效 */
 async function waitOverflowReady(label) {
   const ready = await page.waitForFunction(() => {
-    const sc = document.querySelector('header [data-slot="tabs-list"]')?.closest('[data-overflow-scroller]')
+    const sc = document.querySelector('header [data-slot="tabs-list"]')?.parentElement
     if (!sc) return false
-    const mask = window.__fadeMask(sc)
+    const cs = getComputedStyle(sc)
+    const mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage
     return sc.scrollWidth > sc.clientWidth + 1 && !!mask && mask !== 'none'
   }, null, { timeout: 10000 }).then(() => true, () => false)
   if (!ready) instrumentFailures.push(`✗ ${label} | W2-溢出 量測前提:10 秒內沒有等到「內容溢出 + 淡出遮罩已掛上」`)
@@ -449,7 +448,7 @@ async function waitOverflowReady(label) {
 /** 把 header 裡的捲動區捲到 `to`('start' | 'end'),等兩個影格 */
 async function scrollTabsTo(to) {
   await page.evaluate((to) => {
-    const sc = document.querySelector('header [data-slot="tabs-list"]')?.closest('[data-overflow-scroller]')
+    const sc = document.querySelector('header [data-slot="tabs-list"]')?.parentElement
     if (sc) sc.scrollLeft = to === 'end' ? sc.scrollWidth : 0
   }, to)
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
@@ -460,10 +459,11 @@ function readOverflowGeometry() {
   return page.evaluate(() => {
     const header = document.querySelector('header')
     const tl = header?.querySelector('[data-slot="tabs-list"]')
-    const sc = tl?.closest('[data-overflow-scroller]')
+    const sc = tl?.parentElement
     if (!header || !tl || !sc) return { error: 'header / tablist / 捲動容器不存在' }
     const hr = header.getBoundingClientRect()
     const scr = sc.getBoundingClientRect()
+    const scs = getComputedStyle(sc)
     const tabs = [...tl.querySelectorAll('[role="tab"]')]
     const textOf = (t) => t?.lastElementChild?.getBoundingClientRect() ?? null
     const menuBtn = header.querySelector('button[aria-haspopup]')
@@ -472,7 +472,7 @@ function readOverflowGeometry() {
     return {
       loose: parseFloat(getComputedStyle(tl).getPropertyValue('--layout-space-loose')),
       headerLeft: hr.left, headerRight: hr.right,
-      scLeft: scr.left + window.__fadePad(sc).left, scRight: scr.right - window.__fadePad(sc).right,
+      scLeft: scr.left + parseFloat(scs.paddingLeft), scRight: scr.right - parseFloat(scs.paddingRight),
       scBoxLeft: scr.left, scBoxRight: scr.right,
       atStart: sc.scrollLeft <= 0, atEnd: sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1,
       firstTextLeft: tabs[0]?.firstElementChild?.getBoundingClientRect().left ?? null,
@@ -575,16 +575,18 @@ async function measureBaselinePixels(story, tag = '') {
     // 量得太早,灰線就算畫在遮罩裡也是整條 —— 2026-11-17 CI(5f0c05f8)對照組 A 該紅沒紅、本機卻紅,就是慢機器上量在遮罩之前。
     // 等「那個狀態本身」,不等固定時間(M32 第四題);等不到 = 儀器失效,不是綠。
     const ready = await page.waitForFunction((scope) => {
-      const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.closest('[data-overflow-scroller]')
+      const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.parentElement
       if (!sc) return false
-      const mask = window.__fadeMask(sc)
+      const cs = getComputedStyle(sc)
+      const mask = cs.maskImage && cs.maskImage !== 'none' ? cs.maskImage : cs.webkitMaskImage
       return sc.scrollWidth > sc.clientWidth + 1 && !!mask && mask !== 'none'
     }, scope, { timeout: 10000 }).then(() => true, () => false)
     if (!ready) {
       const why = await page.evaluate((scope) => {
-        const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.closest('[data-overflow-scroller]')
+        const sc = (scope ? document.querySelector(scope) : document)?.querySelector('[data-slot="tabs-list"]')?.parentElement
         if (!sc) return 'tablist 沒有父容器'
-        return `scrollWidth ${sc.scrollWidth} / clientWidth ${sc.clientWidth}、淡出「${window.__fadeMask(sc)}」、header 寬 ${document.querySelector('header')?.getBoundingClientRect().width}`
+        const cs = getComputedStyle(sc)
+        return `scrollWidth ${sc.scrollWidth} / clientWidth ${sc.clientWidth}、mask-image「${cs.maskImage || ''}」、-webkit-mask-image「${cs.webkitMaskImage || ''}」、header 寬 ${document.querySelector('header')?.getBoundingClientRect().width}`
       }, scope)
       instrumentFailures.push(`✗ ${label} | W1 像素量測前提:10 秒內沒有等到「內容溢出 + 淡出遮罩已掛上」—— 量不到要防的那種斷線(${why})`)
       return
@@ -600,17 +602,17 @@ async function measureBaselinePixels(story, tag = '') {
     const tr = tl.getBoundingClientRect()
     const sel = tl.querySelector('[role="tab"][aria-selected="true"]')
     const sr = sel ? sel.getBoundingClientRect() : null
-    const parent = tl.closest('[data-overflow-scroller]') ?? tl.parentElement
+    const parent = tl.parentElement
     const ox = parent ? getComputedStyle(parent).overflowX : null
     const scr = ox === 'auto' || ox === 'scroll' ? parent.getBoundingClientRect() : null
     // 遮罩量程 MASK_REACH 從捲動容器的**內容框**邊算(2026-11-27 起容器外推一個焦點框的位置、遮罩預留寬跟著加同一個數,
     // 從內容框邊算起仍是箭頭實際寬 + 淡出 16;tabs.tsx TABS_SCROLLER_FOCUS_ROOM_CLASS / TABS_SCROLL_MASK_RESERVE)
-    const pad = scr ? window.__fadePad(parent) : null
+    const pcs = scr ? getComputedStyle(parent) : null
     return {
       dpr: devicePixelRatio, left: hr.left, right: hr.right, bottom: tr.bottom,
       sel: sr ? { left: sr.left, right: sr.right } : null,
       sc: scr ? {
-        left: scr.left + pad.left, right: scr.right - pad.right,
+        left: scr.left + parseFloat(pcs.paddingLeft), right: scr.right - parseFloat(pcs.paddingRight),
         atStart: parent.scrollLeft <= 0,
         atEnd: parent.scrollLeft + parent.clientWidth >= parent.scrollWidth - 1,
       } : null,
@@ -693,7 +695,7 @@ const BASELINE_CONTROLS = [
   // 前提沒等到就量,這一組會量到整條線而判綠(2026-11-17 CI 5f0c05f8 對照組 A 該紅沒紅的成因)。
   {
     tag: '〔對照 C:遮罩沒掛上〕',
-    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}[data-overflow-scroller],[data-overflow-fade-window]{mask-image:none!important;-webkit-mask-image:none!important}',
+    css: '[data-tabs-baseline]{display:none!important}[data-slot="tabs-list"]{border-bottom-color:var(--divider)!important}[data-overflow-scroller]{mask-image:none!important;-webkit-mask-image:none!important}',
     expectInstrument: true,
   },
 ]
@@ -709,16 +711,15 @@ const INSET_CONTROL = {
 
 /**
  * `--selftest` 的對照組 G(2026-12-17 BL-632):menu 模式的捲動區退回修前(左邊只推焦點框位置、⌄ / 尾端插槽左邊一份 loose、tablist 尾端不留)
- * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層
+ * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層、直接包著 tablist
  * (scroll 模式中間多一層箭頭定位框,選不到)。
  */
-const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-overflow-fade-window] [data-slot="tabs-list"])'
+const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-slot="tabs-list"])'
 const menuEdgeControlMisses = []
 const MENU_EDGE_CONTROL = {
   tag: '〔對照 G:捲動區退回修前〕',
-  css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important}`
-    + `${MENU_EDGE_SCROLLER} [data-overflow-fade-track]{padding-left:var(--tab-focus-room)!important}`
-    + `${MENU_EDGE_SCROLLER} [data-slot="tabs-list"]{padding-right:0!important}`
+  css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important;padding-left:var(--tab-focus-room)!important}`
+    + `${MENU_EDGE_SCROLLER}>[data-slot="tabs-list"]{padding-right:0!important}`
     + `${MENU_EDGE_SCROLLER}~div{padding-left:var(--layout-space-loose)!important}`,
 }
 
@@ -847,16 +848,16 @@ async function measureEndSlotGeometry(tag = '') {
         const r = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height } }
         const tabs = [...tl.querySelectorAll('[role="tab"]')]
         const lastText = tabs.at(-1)?.lastElementChild ? r(tabs.at(-1).lastElementChild).right : null
-        const p = tl.closest('[data-overflow-scroller]') ?? tl.parentElement
+        const p = tl.parentElement
         const ox = getComputedStyle(p).overflowX
         const scroller = ox === 'auto' || ox === 'scroll' ? p : null
         let areaRight, overflowGeom, scrollerRight = null
         if (scroller) {
-          const pad = window.__fadePad(scroller)
+          const pcs = getComputedStyle(scroller)
           const sr = r(scroller)
-          areaRight = sr.right - pad.right
+          areaRight = sr.right - parseFloat(pcs.paddingRight)
           scrollerRight = sr.right
-          const contentWidth = sr.width - pad.left - pad.right
+          const contentWidth = sr.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight)
           overflowGeom = r(tl).width > contentWidth + 1
         } else {
           areaRight = r(tl).right

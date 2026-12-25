@@ -814,7 +814,7 @@ export function centerBoxDiffers(mine, ref) {
  *
  * @returns {{usable:boolean, why:string}}
  */
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「快速捲動檢查和效能報表共用預設距離 6000px，指定 `--gesture-px` 時採用該次記錄的距離。」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿量測的有效樣本 「快速捲動檢查和效能報表共用預設距離 6000px，指定 `--gesture-px` 時採用該次記錄的距離。」
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「快速捲動檢查和效能報表共用預設距離 6000px」
 export const DEFAULT_GESTURE_PX = 6000
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常實量 18 趟,最少 17 張(滑鼠滾輪),拖曳 43 張以上;截圖串流停擺的那一趟只有 9 張(CI,2026-09-21);下限 10 張在兩者之間(位置是 AI 推導)」

@@ -6,7 +6,7 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
-import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
+import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -22,7 +22,6 @@ import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/de
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
-import { withOwnShadow } from "@/design-system/lib/overlay-own-shadow"
 import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
 import type { FieldSize } from "@/design-system/components/Field/field-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -325,20 +324,17 @@ interface PopoverContentProps extends Omit<React.ComponentPropsWithoutRef<typeof
 }
 
 
-/** 外殼的樣子。產品照抄這幾個 class 不算改過樣子(lib/overlay-own-shadow.ts) */
-// @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點;內部控件各自有指示
-const POPOVER_LOOK_CLASS = "z-50 w-72 rounded-lg border border-border bg-surface-raised text-foreground elevation-200-apart outline-none"
-
 /**
  * Popover 外殼的 class —— PopoverContent 與 PopoverSurface 消費同一份(2026-12-01 抽出,BL-120;畫面不變)。
  * 只放兩者共用的部分:底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫;從哪一側滑進來、從哪裡縮放(Radix 定位才有)留在 PopoverContent。
  */
 const POPOVER_SURFACE_CLASS = [
-  POPOVER_LOOK_CLASS,
+  // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點;內部控件各自有指示
+  "z-50 w-72 rounded-lg border border-border bg-surface-raised text-foreground shadow-[var(--elevation-200)] outline-none",
   // 2026-05-04 viewport-aware 高度上限(從 ProfileCard 升 DS-wide):header/footer 永遠 in-viewport,body 壓縮 scroll。
   // 上限本身寫在各自的 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
   // 2026-05-05 audit dim 35 補:加 `min-h-0` 完成 M25 chain invariant(flex item default min-h: auto 阻 shrink)
-  OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",
+  "flex flex-col overflow-hidden min-h-0",
   // 內圓角(圓角 − 1px 邊框):給了它,內文的焦點框才疊在捲動內容上面再畫一次,並照它裁角、不凸出外殼(styles/base.css 「focus-ring-inset-over-scroll」)
   "[--surface-inner-radius:calc(var(--radius-lg)-1px)]",
   overlayMotion,
@@ -429,7 +425,7 @@ const PopoverContent = React.forwardRef<
     attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
-  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), useOverlayFrame(), ref)
+  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), ref)
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {
@@ -476,8 +472,7 @@ const PopoverContent = React.forwardRef<
           aria-label={ariaLabel}
           // accessible name 自動接線:consumer 自傳優先;無 aria-label 且有 PopoverTitle 註冊才掛 titleId
           aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
-          data-corner-frame=""
-          className={withOwnShadow(cn(
+          className={cn(
             // 外殼(底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫)與 PopoverSurface 同一份(上方 POPOVER_SURFACE_CLASS)
             POPOVER_SURFACE_CLASS,
             // 蓋在錨點上:沒有「從哪一側滑進來」,從自己的中心(= 錨點中心)縮放展開;錨點看不到時藏起來、點不到(同 Radix 對 referenceHidden 的 visibility:hidden + pointer-events:none)
@@ -490,7 +485,7 @@ const PopoverContent = React.forwardRef<
             // width="hug":排在預設 w-72 之後、consumer className 之前(tailwind-merge 取後者;consumer 自己的 w-* 仍可蓋)
             width === "hug" && "w-auto",
             className
-          ), className, style, POPOVER_LOOK_CLASS)}
+          )}
           // 高度上限 = capHeight(可用高, maxHeight)(tokens/elevation/overlay-geometry.ts;與 HoverCard / DropdownMenu / Dialog 同一條公式)。
           // width={數字}:inline style 勝過 class 的預設 w-72;夾限與表格工具面板同一份(OVERLAY_VIEWPORT_MAX_WIDTH)。consumer 的 style 最後展開,仍可蓋
           style={{
@@ -543,7 +538,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
   ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
-    const titleId = React.useId(); const frameRef = useComposedRefs(useOverlayFrame(), ref)
+    const titleId = React.useId()
     const [hasTitle, setHasTitle] = React.useState(false)
     const titleContext = React.useMemo<PopoverTitleContextValue>(
       () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
@@ -553,7 +548,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
       <PopoverTitleContext.Provider value={titleContext}>
         <PopoverPortal>
           <div
-            ref={frameRef}
+            ref={ref}
             role="dialog"
             // 鍵盤跳入時的程式落點(同 PopoverContent:FocusScope 給內容容器的 tabIndex -1)
             tabIndex={-1}
@@ -563,8 +558,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
             {...(open ? null : INERT_SPREAD)}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
-            data-corner-frame=""
-            className={withOwnShadow(cn(POPOVER_SURFACE_CLASS, className), className, style, POPOVER_LOOK_CLASS)}
+            className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}
           >

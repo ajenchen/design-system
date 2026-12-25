@@ -1064,7 +1064,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           <div className="flex flex-col flex-1 min-h-0">
             {/* Calendar 區包 ScrollArea(2026-08-12 自 raw overflow-y-auto 遷移,跨 OS 一致 overlay 捲軸;M25 chain 由 flex-1 min-h-0 照傳):viewport 壓縮時 calendar 內滾。
                 footer 永遠 in-view(SurfaceFooter shrink-0)。 */}
-            <ScrollArea className="flex-1 min-h-0" data-corner-clear="">
+            <ScrollArea className="flex-1 min-h-0">
               <CalendarTimeContainer
                 showTime={showTime}
                 showSeconds={showSeconds}
@@ -1740,7 +1740,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               role="dialog")— 原內層第二個 role="dialog" 移除,避免 nested dialog 且外層 dialog 無名。
               2026-05-06 v9.1 M25 chain — 同 single DatePicker 修法,viewport 壓縮 calendar 內滾 + footer 永遠 in-view */}
           <div className="flex flex-col flex-1 min-h-0">
-            <ScrollArea className="flex-1 min-h-0" data-corner-clear="">
+            <ScrollArea className="flex-1 min-h-0">
             <CalendarTimeContainer
               showTime={showTime}
               showSeconds={showSeconds}

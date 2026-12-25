@@ -984,7 +984,6 @@ const SidebarContent = React.forwardRef<
       <ScrollArea
         fillX
         viewportTabIndex={-1}
-        data-scroll-ground=""
         className={cn(
           "flex-1",
           // 細列:捲軸軌道(Radix ScrollAreaScrollbar,`data-orientation="vertical"`,Root 的直接子層)不接指標,滑塊(它的直接子層)照常接 → 拖曳照常(事件冒泡到捲軸上的 Radix 處理)、滾輪落到底下的列鈕再捲動區

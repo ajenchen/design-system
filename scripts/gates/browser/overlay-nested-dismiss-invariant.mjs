@@ -305,7 +305,7 @@ const MUTANTS = [
     // 登記那一步在 visibilityRef 裡(錨點看得到與否 + 登記進浮層疊;BL-233 D5 ebdbdb5d 起,之前是直接把 layerRef 交給 useTriggerRegionDensity):
     // 只拿掉登記、照樣轉交鍵盤那一份 ref(= layerRef 原本會轉交的 menuKeyboard.ref),錨點看得到與否、擺放量測照舊
     // (2026-12-08 BL-352 在同一個 callback 加了 attachPlacement,錨點跟著改成現在的寫法)
-    apply: (src) => replaceOnce(src, /    layerRef\(node\); frameRef\(node\)\n  \}, \[attachAnchorVisibility, attachPlacement, layerRef, frameRef\]\)/, '    menuKeyboard.ref(node); frameRef(node)\n  }, [attachAnchorVisibility, attachPlacement, menuKeyboard.ref, frameRef])'),
+    apply: (src) => replaceOnce(src, /    layerRef\(node\)\n  \}, \[attachAnchorVisibility, attachPlacement, layerRef\]\)/, '    menuKeyboard.ref(node)\n  }, [attachAnchorVisibility, attachPlacement, menuKeyboard.ref])'),
   },
   {
     id: 'esc-kept-by-lower-layer',
@@ -419,7 +419,7 @@ const MUTANTS = [
     what: '對話框不畫自己的遮罩(下面那一層沒有被蓋住,捲動也沒鎖)',
     file: 'components/Dialog/dialog.tsx',
     expectRed: ['T-nested-cover', 'T-flat-cover'],
-    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<ModalMask [^>]*\/>\}/, '$1null}'),
+    apply: (src) => replaceOnce(src, /(maskContainer=\{maskContainer\} \/> : )<DialogOverlay \/>\}/, '$1null}'),
   },
 ]
 

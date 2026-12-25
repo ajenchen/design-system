@@ -22,7 +22,7 @@ const AVAILABLE_HEIGHT_VAR = OVERLAY_AVAILABLE_HEIGHT.slice('var('.length, OVERL
 
 /**
  * 本頁每張卡都放在真的浮層外殼裡看 = 滑過頭像看到的那一張:外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(Avatar hoverCard 內建同一份;
- * 底色 / 字色 / 邊框 / 圓角 / elevation-200-apart,不含內距),外殼與卡片之間不另加內距或框。`overflow-hidden` 與 `data-corner-frame` = HoverCardContent 自己的圓角外框(捲動內容自己切角,styles/base.css)、
+ * 底色 / 字色 / 邊框 / 圓角 / elevation-200-apart,不含內距),外殼與卡片之間不另加內距或框。`overflow-hidden` = HoverCardContent 自己的圓角裁切、
  * `w-fit` = 寬度由 ProfileCard 決定(固定 320);靜態示意,不 Portal、不定位。
  * 2026-11-29 前卡片包在 `border rounded-md p-4`(元件總覽)/ 虛線框 + 內距(其餘)裡,user 在審核頁(逐字):
  * 「我知道這個元件沒有問題，但是這個範例把這個元件的內容另外包在一個有內距又有邊框的卡片裡面在視覺上會很容易讓人誤會會不會 profile card的內距是否就是長這樣？但我知道不是」
@@ -31,7 +31,7 @@ const AVAILABLE_HEIGHT_VAR = OVERLAY_AVAILABLE_HEIGHT.slice('var('.length, OVERL
  */
 function InHoverCardShell({ children, availableHeight }: { children: ReactNode; availableHeight?: number }) {
   const style = availableHeight ? ({ [AVAILABLE_HEIGHT_VAR]: `${availableHeight}px` } as CSSProperties) : undefined
-  return <div data-corner-frame="" className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden corner-notch:overflow-visible')} style={style}>{children}</div>
+  return <div className={cn(HOVER_CARD_SURFACE_CLASS, 'w-fit overflow-hidden')} style={style}>{children}</div>
 }
 
 const meta: Meta = {

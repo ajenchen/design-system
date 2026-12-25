@@ -5,7 +5,6 @@
  *   row    { id, group, show, what, control?, motion?, run({ page, d }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
  *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
- *   lanes = selftest 同時跑幾個突變(預設 1;每條線一個自己的瀏覽器,各印各的、照名單順序印)。量時間、逐格位移的不要開:線之間會搶 CPU。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
@@ -41,25 +40,19 @@ export const motionRows = ({ id, group, show, what, move }) => ['reduce', 'no-pr
   },
 }))
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1 }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles }) {
   const root = resolveSourceRoot()
-  const browsers = []
+  let browser
   try {
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
     const css = await compileCss()
-    const openPage = async () => {
-      const browser = await launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
-      if (!browser) return null
-      browsers.push(browser)
-      const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage()
-      await installPendingTimerLedger(page, { currentDocument: true }) // 案例裡的 untilSettled 要看排隊中的計時器
-      if (route) await route(page)
-      return page
-    }
-    const first = await openPage()
-    if (!first) return 0 // launchBrowserOrSkip 已印判定
+    browser = await launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
+    if (!browser) return 0 // launchBrowserOrSkip 已印判定
+    const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage()
+    await installPendingTimerLedger(page, { currentDocument: true }) // 案例裡的 untilSettled 要看排隊中的計時器
+    if (route) await route(page)
 
-    const measure = async (label, targets, mutate, sheet = css, depEnv, page = first, print = console.log) => {
+    const measure = async (label, targets, mutate, sheet = css, depEnv) => {
       const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, depEnv })
       mutate?.assertApplied()
       const { pageErrors, dispose } = await mountHarness(page, code, '[data-harness-ready]')
@@ -68,7 +61,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
         await page.addStyleTag({ content: sheet })
         await page.setViewportSize(viewport)
         const d = makeDriver(page)
-        print(`\n── ${label} ──`)
+        console.log(`\n── ${label} ──`)
         for (const row of targets) {
           await page.mouse.move(0, 0)
           await page.setViewportSize(viewport)
@@ -78,7 +71,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
           await d.settle()
           const [ok, detail] = await row.run({ page, d })
           if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
-          print(`  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}`)
+          console.log(`  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}`)
           results.push({ id: row.id, ok })
         }
       } finally { dispose() }
@@ -92,29 +85,16 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     }
     const problems = base.length ? [`現行原始碼本身就紅(${base.join(' / ')}),突變的紅燈無法歸因`] : []
     const covered = new Set()
-    const judge = async (m, page) => {
-      const lines = []
-      const print = lanes > 1 ? (line) => lines.push(line) : console.log
+    for (const m of mutants) {
       const targets = rows.filter((r) => r.group === m.group)
       const label = `突變 ${m.id}:${m.what}`
-      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, page, print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, page, print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, page, print)
+      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css)) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv) : await measure(label, targets, mutantFor(root, m.file, m.apply))
       const extra = red.filter((id) => !m.red.includes(id))
       const lack = m.red.filter((id) => !red.includes(id))
       if (extra.length || lack.length) problems.push(`${m.id}:多紅 ${extra.join(', ') || '無'};該紅沒紅 ${lack.join(', ') || '無'}`)
-      else print(`  → 剛好紅了該紅的 ${m.red.length} 列`)
+      else console.log(`  → 剛好紅了該紅的 ${m.red.length} 列`)
       for (const id of red) covered.add(id)
-      return lines
     }
-    // 每條線領下一個突變;一條線儀器失效就都不再領新的,手上的跑完再把失效丟出去(不當通過)
-    const pages = [first]
-    while (pages.length < Math.min(lanes, mutants.length)) { const page = await openPage(); if (!page) break; pages.push(page) }
-    const printed = []
-    let next = 0, broken = null
-    await Promise.all(pages.map(async (page) => {
-      while (next < mutants.length && !broken) { const i = next++; try { printed[i] = await judge(mutants[i], page) } catch (error) { broken ??= error } }
-    }))
-    for (const lines of printed) for (const line of lines ?? []) console.log(line)
-    if (broken) throw broken
     const uncovered = rows.filter((r) => !r.control && !covered.has(r.id)).map((r) => r.id)
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) console.log(`\n✗ ${name} 原始碼段 selftest:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
@@ -125,6 +105,6 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     return 1
   } finally {
-    for (const browser of browsers) await closeBrowserBetweenRounds(browser)
+    await closeBrowserBetweenRounds(browser)
   }
 }

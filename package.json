@@ -60,7 +60,6 @@
     "test:app-shell-first-mount-width": "node scripts/gates/static/app-shell-first-mount-width-invariant.mjs --selftest",
     "test:board-scroll-edge": "node scripts/gates/browser/board-scroll-edge-invariant.mjs --selftest && node scripts/gates/browser/board-scroll-edge-invariant.mjs",
     "test:tabs-reorder": "node scripts/gates/browser/tabs-reorder-invariant.mjs --selftest && node scripts/gates/browser/tabs-reorder-invariant.mjs",
-    "test:scroll-area-scrollbar": "node scripts/gates/static/scroll-area-scrollbar-invariant.mjs --selftest && node scripts/gates/static/scroll-area-scrollbar-invariant.mjs",
     "test:scroll-area-tab-stop": "node scripts/gates/browser/scroll-area-tab-stop-invariant.mjs --selftest && node scripts/gates/browser/scroll-area-tab-stop-invariant.mjs",
     "test:datepicker-range-preview": "node scripts/gates/browser/datepicker-range-preview.mjs && node scripts/gates/browser/datepicker-range-preview.mjs --selftest",
     "test:datepicker-range-active-underline": "node scripts/gates/browser/datepicker-range-active-underline-invariant.mjs --selftest",

@@ -6,7 +6,6 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -125,12 +124,12 @@ const HoverCardContent = React.forwardRef<
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
-  const frameRef = useOverlayFrame(); const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
+  const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
-    layerRef(node); frameRef(node)
-  }, [attachAnchorVisibility, attachPlacement, layerRef, frameRef])
+    layerRef(node)
+  }, [attachAnchorVisibility, attachPlacement, layerRef])
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
@@ -155,14 +154,13 @@ const HoverCardContent = React.forwardRef<
       data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
-      data-corner-frame=""
       className={withOwnShadow(cn(
         // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點
         "z-50 outline-none",
         // 2026-05-04 viewport-aware 高度上限(對齊 Popover):header/footer 永遠 in-viewport,body 壓縮 scroll。
         // 上限本身寫在下方 style.maxHeight(2026-11-24 起讀 overlay-geometry 的 capHeight;class 讀不到 TS 常數)
         // 2026-05-05 audit dim 35 fix:加 `min-h-0` 完成 M25 chain invariant
-        OVERLAY_FRAME_CLASS, "flex flex-col min-h-0",
+        "flex flex-col overflow-hidden min-h-0",
         // 何時播 / 時長 / 曲線 / 收尾 / 減少動態 = overlayMotion(tokens/motion/overlay-motion.ts;與 Popover / DropdownMenu / Tooltip 同一份);
         // 這裡只寫幾何。(2026-07-05 曾在此補 motion-reduce 豁免,但那條守衛的權重輸給 data-[state=…]:animate-*,
         // 從來沒生效 —— 2026-10-07 改由 overlayMotion 只在 motion-safe 下宣告動畫,待辦總帳 T7)
@@ -175,7 +173,7 @@ const HoverCardContent = React.forwardRef<
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,
         className,
-      ), className, style, HOVER_CARD_SURFACE_CLASS + ' ' + HOVER_CARD_TOOLTIP_SURFACE_CLASS)}
+      ), className, style)}
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}

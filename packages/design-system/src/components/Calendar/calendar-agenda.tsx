@@ -62,12 +62,11 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
   return (
     <div
       ref={gridRef}
-      className={cn('relative flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider corner-notch:overflow-visible' : 'flex-1')}
+      className={cn('flex flex-col min-h-0 bg-surface overflow-hidden', framed ? 'rounded-md border border-divider' : 'flex-1')}
       data-layout-region={framed ? 'bounded' : 'unbounded'}
-      data-corner-frame={framed ? '' : undefined}
       data-calendar-view="agenda"
     >
-      <ScrollArea fillX viewportTabIndex={null} data-scroll-ground="" className={cn('min-h-0', !framed && 'flex-1')}>
+      <ScrollArea fillX viewportTabIndex={null} className={cn('min-h-0', !framed && 'flex-1')}>
         {dayRows.length === 0 ? (
           // 整段沒有事件【Q11(定)】
           <p className="p-[var(--layout-space-loose)] text-body text-fg-secondary">{labels.agendaEmpty}</p>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「報表沿用檢查的逐趟判定，排除無效樣本。受測版、任一指定標竿或已啟用的同版重測若沒有有效截圖樣本，該跑法的五項均列為沒量到。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿量測的有效樣本 「報表沿用檢查的逐趟判定，排除無效樣本。受測版、任一指定標竿或已啟用的同版重測若沒有有效截圖樣本，該跑法的五項均列為沒量到。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#標竿與目標 「受測值 ≤ 目標 + 解析度就算達標」
  * DataTable 捲動效能對照表:把快速捲動閘(scripts/gates/browser/data-table-fast-scroll.mjs)同一輪交錯量測的
  * `--json` 與 `--trace` 輸出排成「每份建置 × 五項指標」,並照規格判受測建置每一項有沒有到標竿目標。

@@ -22,7 +22,7 @@
  *            W1b 過渡途中至少一格的寬在新舊之間(真的在內插),而且每一格的水平中心與換檔前相差 ≤ 1px(中心不動、左右同時長 / 收);
  *            W2 減少動態下換檔沒有任何寬度過渡、每一格不是舊寬就是新寬;W3 打開那一下沒有寬度過渡,進場動畫第一格的寬 = 停下來的寬
  *            (不會「從 0 寬長出來」)
- *         (P)陰影自己一層的四種浮層(Tooltip / HoverCard / Popover / AI 決策卡;後兩種只看打開),開、關、剛開就關、關到一半再開 —— 瀏覽器合成出來的每一張畫面,
+ *         (P)陰影自己一層的三種浮層(Tooltip / HoverCard / AI 決策卡),開、關、剛開就關、關到一半再開 —— 瀏覽器合成出來的每一張畫面,
  *            陰影不會忽然不見又回來、也不會疊成兩份;而且換手排在進場結束的三格之後(同一刻換,慢一點的機器就會閃一格,2026-12-23)。
  *            機器卡住、有一段沒拍到 = 那一趟沒量到,重拍;一直拍不全 = 儀器失效,不讀成過
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
@@ -707,8 +707,6 @@ const SHADOW_TOLERANCE = 0.1
 const SHADOWS = [
   { key: 'Tooltip 的陰影', story: 'design-system-components-tooltip-展示--default', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 0, view: { width: 460, height: 560 } },
   { key: 'HoverCard 的陰影', story: 'design-system-internal-hovercard-展示--person-profile-card', trigger: '#storybook-root [data-state]', body: '[data-radix-popper-content-wrapper] > *', openDelay: 700, view: { width: 460, height: 560 } },
-  // 點擊才開的:跟決策卡一樣拿出來再放回去,只看打開
-  { key: 'Popover 的陰影', story: 'design-system-components-popover-展示--open-snapshot', body: '[data-radix-popper-content-wrapper] > *', view: { width: 460, height: 700 } },
   { key: 'AI 決策卡的陰影', story: 'design-system-components-agentpanel-展示--decision-card-single', body: '[data-shadow-apart] > *', view: { width: 900, height: 700 } },
 ]
 // 故意卡住的兩格對照組只在決策卡上跑(沒有觸發點,一趟最短),結果記在 stall
@@ -893,7 +891,7 @@ async function runShadow(m, { broken = '', rounds = 3, takes = SHADOW_TAKES, sta
         zone = { x: Math.round(box.x) - 15, y: Math.round(box.side === 'top' ? box.top - 15 : box.bottom + 3), w: 30, h: 12 }
         rest = light(await tab.screenshot())
       }
-      const close = m.trigger ? await record(async () => { await leave(); await until('gone') }) : await tab.evaluate((s) => { document.querySelector(s).parentNode.style.opacity = '0' }, m.body) // 不用 visibility:Popover 會自己寫回可見
+      const close = m.trigger ? await record(async () => { await leave(); await until('gone') }) : await tab.evaluate((s) => { document.querySelector(s).parentNode.style.visibility = 'hidden' }, m.body)
       ground ??= light(await tab.screenshot())
       if (ground - rest < 15) return report.push(`${tag} P0 停穩時陰影只比底暗 ${(ground - rest).toFixed(1)} 階 —— 量錯地方`)
       const spans = await tab.evaluate(() => window.__shadowSpans), enterMs = spans['overlay-enter']

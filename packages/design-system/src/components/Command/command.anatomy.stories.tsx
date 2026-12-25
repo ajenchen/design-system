@@ -69,14 +69,14 @@ export const Overview: Story = {
 
       <ExampleSection title="清單還沒有選項時" description="搜尋框照常可以打字。左邊的專案還在載入；右邊一打開就帶著關鍵字「行銷活動」，把它改成「設計」就找得到。">
         <div className="flex flex-wrap items-start gap-[var(--layout-space-loose)]">
-          <div data-corner-frame="" className="w-[280px] rounded-md border border-border overflow-hidden corner-notch:overflow-visible">
+          <div className="w-[280px] rounded-md border border-border overflow-hidden">
             <Command label="搜尋專案（載入中）">
               <CommandInput placeholder="搜尋專案..." />
               <CommandEmpty><CommandLoading label="載入專案中" /></CommandEmpty>
               <CommandList />
             </Command>
           </div>
-          <div data-corner-frame="" className="w-[280px] rounded-md border border-border overflow-hidden corner-notch:overflow-visible"><PrefilledSearch /></div>
+          <div className="w-[280px] rounded-md border border-border overflow-hidden"><PrefilledSearch /></div>
         </div>
       </ExampleSection>
     </ExampleStack>

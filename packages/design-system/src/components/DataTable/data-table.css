@@ -387,9 +387,6 @@
   --dt-surface: var(--surface);
   --dt-outer-hold: rgb(255 255 255 / 0);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
-  --dt-own-image: initial; /* 這三個:底換成漸層時由同一支程式寫;格子裡的表格同樣不繼承 */
-  --dt-own-image-size: initial;
-  --dt-own-image-width: initial;
 }
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
@@ -398,27 +395,6 @@
   --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
-}
-/* 產品把表格自己的底換成漸層或圖片(`data-own-image`,lib/use-table-underlay.ts):捲動盒與已掛載的列不墊實底,底圖才看得到;不動的骨架底跟著收起來
-   (沒有實底蓋著,它會透到列上)。黏頂表頭還是要擋住底下捲過去的列,所以在它自己的實底上面,畫同一張漸層的最上面那一段(黏在左邊:橫捲時不跟著欄位走);底圖是圖片時不畫,表頭照舊單一顏色。左右釘選欄照舊墊單一顏色。 */
-[data-own-image] :is([data-datatable-hscroll], .dtScrollBackdrop, .dtMountedGround) {
-  background-color: transparent;
-  box-shadow: none;
-  will-change: auto;
-}
-[data-own-image] [data-row-shell-band]:not([data-row-shell-band='loading']) {
-  visibility: hidden;
-}
-[data-own-image] .dtHeaderBand::before {
-  content: '';
-  position: sticky;
-  left: 0;
-  z-index: -1;
-  flex: none;
-  width: var(--dt-own-image-width, 0);
-  margin-right: calc(-1 * var(--dt-own-image-width, 0px));
-  background: var(--dt-own-image, none) 0 0 / var(--dt-own-image-size, auto) no-repeat;
-  border-radius: inherit;
 }
 [data-data-table-outer]::after {
   content: '';

@@ -15,7 +15,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { inlineOwnShadow } from "@/design-system/lib/overlay-own-shadow"
+import { withOwnShadow } from "@/design-system/lib/overlay-own-shadow"
 import { accessibleNameOf, flatText } from "./tooltip-trigger-name"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
@@ -613,7 +613,6 @@ const TooltipContentImpl = React.forwardRef<
   }, [densityRef, attachAnchorVisibility, attachPlacement, compareWithTriggerName, registry])
   React.useLayoutEffect(compareWithTriggerName)
   if (isEmptyTooltipContent(children)) return null
-  const shadow = inlineOwnShadow(className, style)
   return (
   // collisionPadding default 8px:避免 tooltip 貼 viewport 邊(Radix avoidCollisions 預設 true 但 padding 0 會貼邊)
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
@@ -634,7 +633,7 @@ const TooltipContentImpl = React.forwardRef<
       // 內容 text-body,目前不消費任何 density / layout-space token(原 data-density="md" 是 409b91da a11y 批次「對齊 Popover」順手加,
       // 2026-06-15 移除);仍照小浮層同一條規則蓋上觸發點的檔位,以後內容消費密度 token 時不必再補。
       {...regionDensity}
-      className={cn(
+      className={withOwnShadow(cn(
         // **刻意不設 `pointer-events: none`**(2026-09-04 撤回同日的錯誤改動;同日這檔翻了三次「加 → 改 → 撤」,
         // 所以由機械閘守著:`scripts/gates/browser/agent-fab-hit-area-invariant.mjs` H6 量開著的 tooltip 本體與 Radix popper
         // 外殼的 computed pointer-events ≠ none、H7 真指標從觸發點移進內容後仍開著):
@@ -659,8 +658,7 @@ const TooltipContentImpl = React.forwardRef<
         // `z-[70]`:蓋在 Toast(「z-[60]」)與所有 modal / 浮層(`z-50`)之上(其上只有拖曳影像,經 portal 掛到 body);
         // 層級表與理由的唯一住所 → tokens/elevation/elevation.spec.md「疊放順序」(user 2026-10-13 採納:所有提示都蓋在 Toast 上面)。
         // @layout-space-magic-ok: 內距 px-3 py-2(12 / 8)是已發布版同值(ec7466f5 同一串 class,F-S8),規格沒寫這兩個值(放行章 (d));本行在 PR 只多了 z-[70]
-        "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words",
-        shadow.className,
+        "z-[70] overflow-hidden rounded-md px-3 py-2 text-body font-normal text-on-emphasis bg-tooltip max-w-[280px] break-words elevation-200-apart",
         overlayMotion,
         // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何。
         // 進場幾何用「不是 closed」當打開判準:Radix Tooltip 打開時是 delayed-open / instant-open,從來不是 open
@@ -671,8 +669,8 @@ const TooltipContentImpl = React.forwardRef<
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,
         className
-      )}
-      style={{ ...shadow.style, ...style }}
+      ), className, style)}
+      style={style}
       {...props}
       // 正在淡出的提示不收 Esc,交給下一層(lib/overlay-escape.ts;overlay-surface.spec.md「A11y 預設」)
       {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}

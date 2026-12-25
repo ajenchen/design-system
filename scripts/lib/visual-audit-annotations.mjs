@@ -47,9 +47,6 @@ function geometryValue(v) {
   return parts.join(' ')
 }
 
-/** 一條對比違規 → 數字,加上是哪個字、前景、背景(沒有這三樣就得下載報告才知道要修哪裡) */
-const contrastValue = (v) => [`ratio=${fmt(v.ratio)} threshold=${fmt(v.threshold)}`, v.text && `「${v.text}」`, v.fg && `fg=${v.fg}`, v.bg && `bg=${v.bg}`, v.selector].filter(Boolean).join(' ')
-
 /**
  * 結果陣列 → 讓結束碼變 1 的項目(順序 = 場景順序;同場景內 render → 幾何 → 對比 → 像素 → diff error)。
  * @param {Array<object>} results visual-audit 的每個場景結果(auditScenario 的回傳)
@@ -63,7 +60,7 @@ export function visualAuditFailureItems(results, { updateBaseline = false, judge
     if (r?.error) items.push({ name: id, kind: 'render-error', value: r.instrumentKind ?? 'render' })
     if (updateBaseline === true) continue
     for (const v of r?.geometryViolations ?? []) items.push({ name: `${id} ${v.assertion}`, kind: `geometry:${v.type}`, value: geometryValue(v) })
-    for (const v of r?.contrast?.violations ?? []) items.push({ name: id, kind: 'contrast', value: contrastValue(v) })
+    for (const v of r?.contrast?.violations ?? []) items.push({ name: id, kind: 'contrast', value: `ratio=${fmt(v.ratio)} threshold=${fmt(v.threshold)}` })
     if (r?.diff?.exceedBudget) items.push({ name: id, kind: 'pixel-diff', value: `${fmt(r.diff.pct)}% > ${fmt(budgetPct)}% diffPixels=${r.diff.diffPixels}` })
     if (r?.diff?.error) items.push({ name: id, kind: 'diff-error', value: /baseline missing/.test(r.diff.error) ? 'baseline-missing' : (r.diff.error.match(/\d+×\d+/g) ?? ['error']).join(' vs ') })
   }
