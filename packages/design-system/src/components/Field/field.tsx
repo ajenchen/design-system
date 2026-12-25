@@ -7,7 +7,7 @@ import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { focusFromPointer } from '@/design-system/lib/pointer-focus-guard'
 import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
-// (本行原是 Tooltip 的 import;2026-11-27 標籤旁的 ⓘ 改用公開元件 InfoTooltip,這一行保留成註解,別處以行號引用本檔不位移)
+import { useComposedRefs } from '@/design-system/lib/compose-refs' // (本行原是 Tooltip 的 import;標籤旁的 ⓘ 用公開元件 InfoTooltip)
 
 /**
  * Field — 表單欄位佈局容器（shadcn Field 風格:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/field.tsx#L81 ）
@@ -58,8 +58,8 @@ import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
 // Context 定義在 field-context.ts(打斷 circular import)。
 // field.tsx 只 import 不 re-export——consumer 直接從 field-context.ts import useFieldContext。(這裡的 consumer 指 DS 內部控件;產品的自訂控件請用公開 hook `useFieldState`,本檔檔尾轉出。)
 
-import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue } from './field-context'
-import { FieldContext, FieldGroupOrientationContext, useFieldContext, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
+import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue, NestedFieldDescription } from './field-context'
+import { FieldContext, FieldDirectDescriptionContext, FieldGroupOrientationContext, useFieldContext, useFieldDescriptionIdentity, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
@@ -292,13 +292,34 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       (node) => React.isValidElement<{ children?: React.ReactNode }>(node) && hasErrorContent(node.props.children),
     )
     const controlErrorNode = controlError != null && !consumerErrorShown ? <FieldError>{controlError}</FieldError> : null
+    // 控件要念哪幾段說明(field.spec.md「驗證與 aria 屬性」):直接放的這一次重繪就知道;包在自己的小元件或 div 裡的看不到,
+    // 由它掛上時自己登記(field-context.ts useFieldDescriptionIdentity)。沒給 id 的第一段用 `${id}-description`,再來的各用自己的,不掛同一個 id。
+    const [nestedDescriptions, setNestedDescriptions] = React.useState<readonly NestedFieldDescription[]>([])
+    const registerDescription = React.useCallback((description: NestedFieldDescription) => {
+      setNestedDescriptions((list) => [...list, description].sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)))
+      return () => setNestedDescriptions((list) => list.filter((registered) => registered !== description))
+    }, [])
+    let unnamed = 0
+    const directIds = descriptionNodes.map((node) => node.props.id ?? (unnamed++ ? `${defaultDescriptionId}-${unnamed}` : defaultDescriptionId))
+    const directDescriptions = descriptionNodes.map((node, index) => (
+      <FieldDirectDescriptionContext.Provider key={node.key} value={directIds[index]}>{node}</FieldDirectDescriptionContext.Provider>
+    ))
+    const defaultIsDirect = unnamed > 0
+    const nestedDescriptionIds = React.useMemo(() => {
+      let free = !defaultIsDirect
+      return new Map(nestedDescriptions.map(({ key, own }) => {
+        if (own != null || !free) return [key, own ?? key]
+        free = false
+        return [key, defaultDescriptionId]
+      }))
+    }, [nestedDescriptions, defaultIsDirect, defaultDescriptionId])
     // 字數計數(field-controls.spec.md「字數計數」;2026-11-26 C7):Input / Textarea 開 showCount 時把字數交給 Field(registerControlCount),
     // 說明那一行換成「說明在左、計數在右端」;沒有說明時那一行只有計數。沒有 control 交字數時 controlCount 一直是 null,說明照舊、畫面不變。
     const countId = `${id}-count`
     const [controlCount, registerControlCount] = useFieldCountRegistry()
     const descriptionArea = controlCount
-      ? <FieldDescriptionRow description={descriptionNodes} count={{ ...controlCount, disabled: disabled || controlCount.disabled }} countId={countId} />
-      : descriptionNodes
+      ? <FieldDescriptionRow description={directDescriptions} count={{ ...controlCount, disabled: disabled || controlCount.disabled }} countId={countId} />
+      : directDescriptions
     // 控件宣告撐滿(FieldContext.registerControlHeight,公開入口 useFieldFillHeight;Textarea height="fill" 2026-12-01 BL-154、產品自訂控件 2026-12-20 BL-775):
     // Field 的根在所在的 flex 直欄裡長高(grow),控件那一層也長高、改成直欄讓控件撐滿(field.spec.md「FieldContext」表)。在 FieldGroup 裡時也告訴那一組,那一組跟著長高。
     // 根同時帶 data-field-fill:容器主體最後一個東西是撐滿的欄位 → 底 loose、不收尾(layoutSpace.css bottom-fill-field;layoutSpace.spec.md 總原則 ④)
@@ -363,16 +384,16 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     const size: FieldSize = resolvedPreferredSize ?? 'md'
     const sizeExplicit = resolvedPreferredSize != null
 
-    // 公開的欄位狀態保留預設 id。控件只連到實際畫出的說明，使用端另給的 id 優先。
-    const descriptionId = descriptionNodes.length
-      ? descriptionNodes.map((node) => node.props.id ?? defaultDescriptionId).join(' ') || undefined
-      : undefined
+    // 公開的欄位狀態保留預設 id。控件只連到實際畫出的說明，使用端另給的 id 優先。包起來的在控件那一層,排在直接放的前面
+    const descriptionId = [...nestedDescriptionIds.values(), ...directIds].join(' ') || undefined
     const contextValue = React.useMemo<FieldContextValue>(
       () => ({
         id,
         labelId,
         defaultDescriptionId,
         descriptionId,
+        registerDescription,
+        nestedDescriptionIds,
         errorId,
         mode,
         variant,
@@ -393,7 +414,7 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         labelAuto: effectiveLabelWidth == null,
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout, effectiveLabelWidth]
+      [id, labelId, defaultDescriptionId, descriptionId, registerDescription, nestedDescriptionIds, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout, effectiveLabelWidth]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -735,11 +756,12 @@ const FieldDescription = React.forwardRef<
 >(({ className, children, id: idProp, ...props }, ref) => {
   const ctx = useFieldContext()
   const disabled = ctx?.disabled ?? false
+  const identity = useFieldDescriptionIdentity(idProp)
 
   return (
     <p
-      ref={ref}
-      id={idProp ?? ctx?.defaultDescriptionId}
+      ref={useComposedRefs<HTMLParagraphElement>(identity.ref, ref)}
+      id={identity.id}
       className={cn(
         FIELD_TEXT_CLASS,
         disabled ? 'text-fg-disabled' : 'text-fg-secondary',

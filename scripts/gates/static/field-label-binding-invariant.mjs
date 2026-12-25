@@ -50,7 +50,8 @@
  *   紅(三): 任一條不成立 → 指名 exit 1;--selftest 五個突變(塞回 <label>、拿掉 nowrap、加上下內距、停用不跟 Field、沒有標籤照畫)
  *        各自必紅在它負責的那一條,現行必綠。
  *   保證(四，field.spec.md「驗證與 aria 屬性」) 控件只連到存在的說明，錯誤與字數各自接線。
- *        與保證(二)共用打包，檢查沒有說明、只剩錯誤、說明和錯誤並存、自訂 id 與計數。多接一個不存在的 id 也要紅。
+ *        與保證(二)共用打包，檢查沒有說明、只剩錯誤、說明和錯誤並存、自訂 id、計數與兩段說明。多接一個不存在的 id、兩段掛同一個 id 都要紅。
+ *        包在自己的小元件裡、後來才出現的說明要在瀏覽器裡掛上才登記，由 form-validation-contract-invariant G-description 量。
  *   保證(五，BL-414) 有原生輸入 / 觸發欄位的控件(下面 SHELL_CONTROLS)，三種狀態(可編輯 / 唯讀 / 停用)都剛好一個元素帶 Field 的 id ——
  *        `<label for>`、錯誤摘要的 `#id` 連結換成非編輯外殼後照樣指得到。沒有原生輸入的(Slider、Rating、選項群組)不在內:
  *        它們靠 aria-labelledby 命名，掛 id 反而會搶走同一格裡輸入框的 `for`(滑桿 + 數字框)。
@@ -132,6 +133,7 @@ globalThis.__fieldReferences = render(<>
   <Field id="caller"><Input aria-describedby="external" /><FieldDescription>備註</FieldDescription></Field>
   <Field id="only"><Input showCount /></Field>
   <Field id="notes"><Textarea showCount /><FieldDescription>備註</FieldDescription></Field>
+  <Field id="two"><Input /><FieldDescription>備註</FieldDescription><FieldDescription>範例</FieldDescription></Field>
 </>)
 `
 const LABELABLE = /<(button|input|select|textarea|meter|output|progress)\b/u
@@ -162,6 +164,7 @@ function referenceProblems(html) {
   for (const [id, description, error] of [
     ['plain'], ['bad', undefined, 'bad-error'], ['both', 'both-description', 'both-error'],
     ['custom', 'help'], ['caller', 'external'], ['only', 'only-count'], ['notes', 'notes-description notes-count'],
+    ['two', 'two-description two-description-2'],
   ]) {
     const tag = controls.find((s) => s.includes(` id="${id}"`))
     if (!tag) throw new InstrumentError(`找不到控件 ${id}`)
@@ -722,8 +725,12 @@ if (SELFTEST) {
     const mutate = mutantInfoInsideLabel()
     const mutantProblems = await renderedLabelProblems(mutate)
     mutate.assertApplied()
+    const sharedId = mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\(unnamed\+\+ \? [^\n]+ : defaultDescriptionId\)/u, '(unnamed++, defaultDescriptionId)'))
+    const sharedIdProblems = await renderedLabelProblems(sharedId)
+    sharedId.assertApplied()
     const currentProblems = await renderedLabelProblems()
     results.push(
+      ['(四)沒給 id 的兩段說明掛同一個 id 必紅', sharedIdProblems.length > 0 && sharedIdProblems.every((p) => p.startsWith('(四)two '))],
       ['(二)ⓘ 住回 <label> 裡(2026-11-26 前的結構)必紅', mutantProblems.some((p) => p.includes('<button>')) && mutantProblems.some((p) => p.includes('說明文字'))],
       ['(二 / 四)現行原始碼必綠', currentProblems.length === 0],
       ['(四)錯誤關聯正確但仍指向已撤下的說明必紅', referenceProblems(globalThis.__fieldReferences.replace('aria-errormessage="bad-error"', 'aria-errormessage="bad-error" aria-describedby="bad-description"')).some((p) => p.includes('bad 的 aria-describedby'))],
