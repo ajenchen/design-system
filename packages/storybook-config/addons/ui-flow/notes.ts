@@ -25,7 +25,7 @@ type Rect = { left: number; right: number; top: number; bottom: number }
 
 // Screen pixels. Cards keep this size and unfold once the gap can hold them.
 export const noteWidth = 224
-const line = 18
+const line = 21
 const inset = 10
 export function noteHeight(text: string) {
   // Text column: the card less its padding, border and number. Never underestimate.
@@ -35,7 +35,7 @@ export function noteHeight(text: string) {
     height += 4
     for (const item of items) {
       const units = Array.from(item.map((part) => part.text).join('')).reduce(
-        (sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 12 : 7.2),
+        (sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 14 : 8.4),
         0,
       )
       height += Math.ceil(units / (kind === 'p' ? column : column - 16)) * line
@@ -373,8 +373,8 @@ export function placeNotes({ frame, w, h, ratio, notes, wires, taken }: Input): 
           // leave the card near its first or last line and turn once, at the mark.
           // The height is an estimate. Aim one line higher in a tall card, so the
           // line still meets it when the text takes a line less.
-          const level = 17 / scale
-          const last = top + item.height - level - (item.height * scale > 70 ? line / scale : 0)
+          const level = (8 + line / 2) / scale
+          const last = top + item.height - level - (item.height * scale > 16 + 3 * line ? line / scale : 0)
           const straight = y >= top + level / 2 && y <= last + level / 2
           const cy = straight ? y : y < top + level ? top + level : last
           // Beside the frame's own edge the line would pass for part of it. Turn

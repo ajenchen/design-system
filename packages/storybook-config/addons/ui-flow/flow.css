@@ -670,8 +670,8 @@ html:not([data-uf-pointer]) .uf-action:focus {
   border: 1px solid var(--uf-rule);
   border-radius: var(--radius-md);
   box-shadow: 0 1px 3px #2d406617;
-  font-size: var(--font-caption-size);
-  line-height: 18px;
+  font-size: var(--font-body-size);
+  line-height: 21px;
   text-wrap: pretty;
 }
 .uf-app .uf-card p {
@@ -692,7 +692,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 }
 .uf-card > .uf-number {
   flex: none;
-  margin-top: 1px;
+  margin-top: 2px;
   background: var(--uf-ink);
   color: var(--canvas);
 }
