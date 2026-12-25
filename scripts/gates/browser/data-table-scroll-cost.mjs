@@ -65,7 +65,7 @@
  *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
  *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S0k:DS 點名的捲動區(標 `data-scroll-ground`:外殼的側欄與右側面板、行事曆日與月檢視),1 倍與 1.25 倍:捲動內容沒有自己一層 → 紅(每捲一格都要主執行緒重畫);
- *        滾 2 次有任何一筆回主執行緒 → 紅;後面晚一點才出現浮水印、實底沒有拿掉 → 紅(會蓋掉產品鋪的背景)。一般的 ScrollArea 有任何一處墊底 → 紅。
+ *        滾 2 次有任何一筆回主執行緒 → 紅;後面晚一點才出現浮水印、或樣式檔晚一點才換成漸層,實底沒有拿掉 → 紅(會蓋掉產品鋪的背景)。一般的 ScrollArea 有任何一處墊底 → 紅。
  *        沒有捲得動的區塊、滾了沒動 = 儀器失效(紅);對照組(拿掉墊的實底)仍然自己一層 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
@@ -1587,10 +1587,16 @@ try {
           const v = document.querySelector(`[data-ground="${k}"]`), before = v.style.backgroundColor, frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
           const box = document.createElement('div'), mark = document.createElement('div'); box.style.cssText = 'position:absolute;inset:0;font-size:60px'; box.append(mark)
           v.parentElement.before(box); await frames(); mark.textContent = '草稿'; await frames()
-          const after = v.style.backgroundColor; box.remove(); return { before, after }
-        }, n), safe = kept.before !== '' && kept.after === ''
+          const after = v.style.backgroundColor; box.remove(); await frames()
+          // 樣式檔晚一點才到:節點都沒動,底色換成漸層;拿掉後要墊回來(兩次重看最少隔 200 毫秒)
+          const wait = () => new Promise((r) => setTimeout(r, 300)), sheet = document.createElement('style'); sheet.textContent = `:has(> [data-ground="${k}"]) { background-image: linear-gradient(#fdd, #ddf) !important }`
+          await wait(); document.head.append(sheet); await wait(); const styled = v.style.backgroundColor; sheet.remove(); await wait()
+          return { before, after, styled, back: v.style.backgroundColor }
+        }, n), safe = kept.before !== '' && kept.after === '', follows = kept.styled === '' && kept.back === kept.before
         if (!safe) failed++
         console.log(`${safe ? '✓' : '✗'} S0k ${which}:後面晚一點才出現的浮水印不會被蓋掉(實底 ${kept.before || '沒有'} → ${kept.after || '拿掉'};要拿掉)`)
+        if (!follows) failed++
+        console.log(`${follows ? '✓' : '✗'} S0k ${which}:樣式檔晚一點才到也會重看(漸層載入 → ${kept.styled || '拿掉'}、拿走 → ${kept.back || '沒有墊回來'};要拿掉再墊回來)`)
         await untilSettled(page)
         const again = await contentsLayers(page), clear = await page.addStyleTag({ content: '[data-radix-scroll-area-viewport] { background-color: transparent !important }' }); await untilSettled(page)
         const bare = await contentsLayers(page), ctrlOk = bare !== null && again !== null && bare < layered
