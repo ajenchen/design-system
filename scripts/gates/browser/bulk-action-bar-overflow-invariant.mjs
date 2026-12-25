@@ -19,7 +19,8 @@
  *        count-grows 剛好放得下時計數從 3 變 5370(同一次掛載)→ 放得下且收一顆進「⋯」,變回 3 → 全部回來;
  *        action-added 剛好放得下時多一顆包了一層的自訂動作(同一次掛載)→ 同上;
  *        own-hidden  產品寫了 hidden 的「刪除」:1280 不出現在列上;390 先看得見、收進「⋯」之後才藏 → 選單裡也沒有它;
- *        item-hidden 用 ToolbarItem 宣告的那一顆寫了 hidden:1280 不出現、390 選單裡沒有;打開之後 1280 看得見;看得見之後再藏,別的動作放得回來;
+ *        item-hidden 用 ToolbarItem 宣告、hidden 寫在產品元件裡面的那一顆:1280 不出現、390 選單裡沒有;打開之後 1280 看得見;看得見之後再藏,別的動作放得回來;
+ *        late-hidden 先收進「⋯」、產品才藏:選單裡沒有、拉寬不出現、再打開才回來;
  *        screen-hidden 用 class 只在 2xl 出現的「刪除」:390 選單裡沒有、1280 沒有,1600 看得見;
  *        input-<宿主> BulkActionBar / Toolbar / Calendar 工具列裡有搜尋框:role=group、Tab 與 Shift+Tab 每顆都走得到、打完字往後走按得到「套用」;
  *                    搜尋框收掉 → 整條一站、再出現 → 每顆一站,焦點都留在原來那一顆;
@@ -48,7 +49,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider',
 ].sort()
 
 const HARNESS = `
@@ -71,6 +72,8 @@ const NAMES = ${JSON.stringify(NAMES)}
 window.__hits = []
 const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.textContent })
 const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
+// 自己寫 hidden 的按鈕包在產品元件裡:從外面看不到,只能靠量寬那一步認
+const DeleteAction = React.forwardRef(({ off, ...rest }, ref) => <Button ref={ref} variant="tertiary" size="md" startIcon={ICONS[5]} hidden={off} {...rest}>刪除</Button>)
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
 function App({ scene, n, merge, total, extra, off, last }) {
@@ -82,7 +85,8 @@ function App({ scene, n, merge, total, extra, off, last }) {
   if (scene === 'priority') actions = <>{plain(1)}{plain(2)}{plain(3)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>指派負責人</DropdownMenuItem>}>{plain(0)}</ToolbarItem></>
   if (scene === 'grow') actions = <>{plain(0)}{plain(1)}{plain(2)}{extra && <ExportAction />}</>
   if (scene === 'own') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { hidden: off })}</>
-  if (scene === 'item') actions = <>{plain(0)}<ToolbarItem priority={last ? 1 : -1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}>{plain(5, { hidden: off })}</ToolbarItem>{plain(1)}{plain(2)}</>
+  if (scene === 'item') actions = <>{plain(0)}<ToolbarItem priority={last ? 1 : -1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}><DeleteAction off={off} /></ToolbarItem>{plain(1)}{plain(2)}</>
+  if (scene === 'late') actions = <>{plain(0)}<ToolbarItem priority={-1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}>{plain(5, { hidden: off })}</ToolbarItem>{plain(1)}{plain(2)}</>
   if (scene === 'screen') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { className: 'hidden 2xl:inline-flex' })}</>
   if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
   return (
@@ -275,6 +279,15 @@ async function runVariant(page, label, mutate) {
     const freed = await show(tightWidth, { scene: 'item', last: true, off: true }, true)
     add('item-hidden', same(itemWide, NAMES.slice(0, 3)) && itemBack.includes('刪除') && itemMenu?.length && !itemMenu.includes('刪除') && names(squeezed).includes('刪除') && squeezed.controls.some((x) => x.trigger) && same(names(freed), NAMES.slice(0, 3)) && !freed.controls.some((x) => x.trigger),
       `1280 藏著 ${itemWide.join('、')};打開 ${itemBack.join('、')};390 選單 ${itemMenu?.join('、') ?? noTrigger};${tightWidth} 先 ${names(squeezed).join('、')} + ⋯,藏掉後 ${names(freed).join('、')}`)
+    // 先收進選單、產品才藏:選單裡沒有、拉寬也不出現;再打開才回來
+    await show(390, { scene: 'late', off: false })
+    const lateFirst = await menuNow()
+    await show(390, { scene: 'late', off: true }, true)
+    const lateMenu = await menuNow()
+    const lateWide = names(await show(1280, { scene: 'late', off: true }, true))
+    const lateBack = names(await show(1280, { scene: 'late', off: false }, true))
+    add('late-hidden', lateFirst?.includes('刪除') && lateMenu?.length && !lateMenu.includes('刪除') && same(lateWide, NAMES.slice(0, 3)) && lateBack.includes('刪除'),
+      `390 選單先 ${lateFirst?.join('、') ?? noTrigger},藏掉後 ${lateMenu?.join('、') ?? noTrigger};拉到 1280 ${lateWide.join('、')};打開 ${lateBack.join('、')}`)
     await show(390, { scene: 'screen' })
     const screenMenu = await menuNow()
     const screenMid = names(await show(1280, { scene: 'screen' }))
@@ -355,7 +368,7 @@ const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
 const HOOK = 'hooks/use-overflow-items.ts'
 const GROWS = ['count-grows', 'action-added']
 /** 產品自己藏起來的三格(都要先收得起來、放得下,才判得出來) */
-const HIDDEN = ['own-hidden', 'item-hidden', 'screen-hidden']
+const HIDDEN = ['own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden']
 /** 三個宿主裡有輸入框 */
 const INPUTS = ['input-bulk', 'input-toolbar', 'input-calendar']
 /** 會收的格:390 兩格與 768 的 6 顆(before 量測:這三格放不下) */
@@ -375,8 +388,9 @@ const MUTANTS = [
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
   { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
-  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'input-bulk'].includes(id) },
+  { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'late-hidden', 'input-bulk'].includes(id) },
   { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!asChild && !hidden &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
+  { id: 'late-listed', what: 'ToolbarItem 不認產品藏的,照樣登記', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\) register\(el\)/, 'register(el)'), redWhen: (id) => id === 'late-hidden' },
   { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
   { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
   { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },

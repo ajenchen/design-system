@@ -241,7 +241,10 @@ export interface ToolbarItemProps {
    * `menu` = 換成一顆下拉鈕、不進選單(第七節「列裡有單選分段時」)。用了就要給函式子項,照 `iconOnly` / `menu` 畫。
    */
   fallback?: 'iconOnly' | 'menu'
-  /** 一個元素(直接接上,例 `<Button …/>`),或函式(拿到此刻的樣子與 itemProps,自己接到真正的元素上) */
+  /**
+   * 一個元素(直接接上,例 `<Button …/>`),或函式(拿到此刻的樣子與 itemProps,自己接到真正的元素上)。
+   * 暫時不要這一顆:元素子項在它身上寫 `hidden`;函式子項就整個 `ToolbarItem` 不畫(從外面看不到它裡面的 `hidden`)。
+   */
   children: React.ReactElement | ((state: ToolbarItemRenderState) => React.ReactNode)
 }
 
@@ -255,10 +258,12 @@ export function ToolbarItem({ priority, menuItem, fallback, children }: ToolbarI
   const [index] = React.useState(ctx.allocate)
   const register = ctx.collapse.registerItem(index, { priority, group, iconOnlyFallback: fallback === 'iconOnly', menuFallback: fallback === 'menu' })
   const elRef = React.useRef<HTMLElement | null>(null)
+  // 產品自己寫了 hidden 的不登記:收起時 hook 也寫 hidden,先收起、產品才藏的話,從 DOM 分不出是誰藏的,變寬時會把它打開
+  const hiddenByProduct = React.isValidElement<{ hidden?: boolean }>(children) && Boolean(children.props.hidden)
   const ref = React.useCallback((el: HTMLElement | null) => {
     elRef.current = el
-    register(el)
-  }, [register])
+    if (!hiddenByProduct) register(el)
+  }, [register, hiddenByProduct])
   // 每次畫完把最新的 menuItem 交給選單(開著時通知它重畫);卸下時拿掉 —— 同 CalendarToolbarItem
   React.useLayoutEffect(() => {
     ctx.entries.map.set(index, { el: elRef.current, menuItem, group, section })

@@ -356,9 +356,9 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - **群組代表**:有觸發鈕的群組,`priority` 最高的那一顆永遠不收 —— 極窄時不會剩觸發鈕夾在兩條線之間(第五節孤立檢查)。單一按鈕的群組不註冊觸發鈕,收起時整個隱藏,旁邊的分隔線(`registerDivider`)一起藏。第六節「永久的」群組溢出 = `registerTrigger(group, { pinned: true })`:觸發鈕常駐,收起的項目接在它的選單後面。
 - **能收的都收了仍放不下** → hook 回 `overflowsAfterCollapse`,窄寬怎麼辦由消費端決定(下方「搜尋框」表 C30)。
 - 寬度一律量版面盒(Dialog / Popover 開場縮放時不多收)。容器裡另放**不註冊**的可壓縮項目(標題、搜尋框、並排的下拉)時,量的那一刻一律以下限計(規則只住下方「搜尋框 / 標題」第一列)。
-- **產品自己藏起來的不放出來**:項目自己寫了 `hidden`、或這個寬度用 class 藏著(例 `hidden 2xl:inline-flex`)時,不佔位、不收、也不出現在溢出選單;打開之後才一起量。
+- **產品自己藏起來的不放出來**:項目自己寫了 `hidden`、或這個寬度用 class 藏著(例 `hidden 2xl:inline-flex`)時,不佔位、不收、也不出現在溢出選單;打開之後才一起量。先收進選單、產品才藏的也一樣,之後變寬也不跑出來。
 - **同一次掛載裡內容變了也要重收**:容器、項目、觸發鈕、分隔線,以及不註冊、照常量的子項(「已選 N 項」、自訂動作)寬變了,或直屬子項增減,都在畫面更新前重量;以下限計的可壓縮項目不看此刻的寬。
-- 閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`「收合」「標題列」段、`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs` count-grows / action-added / own-hidden / item-hidden / screen-hidden。
+- 閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`「收合」「標題列」段、`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs` count-grows / action-added / own-hidden / item-hidden / late-hidden / screen-hidden。
 
 **直向 = 同一支 hook 給 `orientation: 'vertical'`**(2026-12-22):直排的圖示欄(App Bar)量高度,放不下的收進「更多」;收的先後、觸發鈕、群組與下限規則與橫向完全相同,上面寫「寬」的一律換成「高」。預設橫向,既有用法不變。永遠看得到的項目(內建 app、商店入口)不註冊(自己寫死高度的加 `shrink-0`,不然放不下時先被壓扁、量到的就矮了;DS `Button` 自帶);目前開著的那一個 `priority` 給最高(最後才收,極矮時連它也會收;一定要看得到就別註冊它);hook 是一顆一顆收,「顯示名稱時太矮就整欄改回只顯示圖示」這種整欄一起換的不做,由產品自己量高度決定,再把結果交給 hook 收;能收的都收了仍放不下照舊回 `overflowsAfterCollapse`,要不要捲動由消費端決定。閘 `scripts/gates/browser/action-bar-toolbar-invariant.mjs`「直向」段。
 
