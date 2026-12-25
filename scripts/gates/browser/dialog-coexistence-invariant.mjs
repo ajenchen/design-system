@@ -153,6 +153,8 @@ const MODAL_OPEN_PROP = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?(?:${openAttr('d
 // 沒傳 = 關著。AppShell 裡的 AgentPanelDock 同一個寫法,另一張表(AGENT_OPEN_IN_SHELL 只在有 AppShell 時算)
 const FORWARD_MODAL = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?\\bdefaultOpen=\\{\\s*(\\w+)\\s*\\}|<AgentPanelHeader\\b[^>]*?\\bdefaultHistoryOpen=\\{\\s*(\\w+)\\s*\\}`, 'gs')
 const FORWARD_AGENT = /<AgentPanelDock\b[^>]*?\bdefaultOpen=\{\s*(\w+)\s*\}/gs
+// 開關狀態由外面給的模態:`<Dialog open={x}>`(x = 這個元件自己收的 prop);開不開看給它的那個 useState
+const FORWARD_OPEN = new RegExp(`<(?:${MODAL_NAMES})\\b[^>]*?\\bopen=\\{\\s*(\\w+)\\s*\\}`, 'gs')
 // module 層元件(`function X(` / `const X = (` / `const X: … = (`,X 大寫開頭)→ 原始碼片段(到下一個 module 層宣告為止)
 export function moduleComponents(src) {
   const decl = /^(?:export\s+)?(?:function\s+([A-Z]\w*)\s*\(|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:React\.forwardRef|\())/gm
@@ -217,16 +219,22 @@ export function docsOpenStories(src) {
   const components = moduleComponents(src)
   const fwd = forwardingComponents(components)
   const fwdAgent = forwardingComponents(components, FORWARD_AGENT)
+  const fwdOpen = forwardingComponents(components, FORWARD_OPEN)
   for (const block of storyBlocks(src)) {
     // 判開不開:story 自己 + 它用到的同檔 module 層元件;判有沒有帶隔離參數:只看 story 自己(參數只能寫在 story 上)
-    const b = { name: block.name, body: expandedBody(block.body, components) }
+    const used = new Set()
+    const b = { name: block.name, body: expandedBody(block.body, components, used) }
     const agentOverlay = AGENT_OPEN_IN_SHELL(b.body, fwdAgent)
     if (!MODAL_TAG.test(b.body) && !agentOverlay) continue
     // useState(true) 只認「餵給 open 的那個 state」:`const [open, setOpen] = useState(true)` + `<Modal open={open}`;
     // 同一 story 裡別的 useState(true)(如 showFilmstrip)不算(FileViewer anatomy Inspector 曾誤報)。
-    const openStateTrue = /\[\s*open\s*,[^\]]*\]\s*=\s*(?:React\.)?useState(?:<[^>]*>)?\(\s*true\s*\)/.test(b.body)
-    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body) || passesOpen(b.body, fwd)
-      || (openStateTrue && /<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\bopen=\{open\}/s.test(b.body))
+    // 逐個元件看:那個 state 要在同一個元件裡餵給模態,或傳給會餵給模態的元件。併在一起看會把 A 元件的 useState(true)
+    // 跟 B 元件的 `<Dialog open={open}>`(自己的 state,關著)湊成一對(2026-12-25 Header 總覽誤報)
+    const openStateTrue = [block.body, ...[...used].map((name) => components.get(name))].some((scope) =>
+      /\[\s*open\s*,[^\]]*\]\s*=\s*(?:React\.)?useState(?:<[^>]*>)?\(\s*true\s*\)/.test(scope)
+      && (/<(?:Dialog|Sheet|FileViewer|CommandDialog|AlertDialog)\b[^>]*?\bopen=\{open\}/s.test(scope)
+        || [...fwdOpen].some(([name, props]) => [...props].some((p) => new RegExp(`<${name}\\b[^>]*?\\b${p}=\\{\\s*open\\s*\\}`, 's').test(scope)))))
+    const opensByDefault = agentOverlay || MODAL_OPEN_PROP.test(b.body) || passesOpen(b.body, fwd) || openStateTrue
     if (!opensByDefault) continue
     const testOnly = /tags:\s*\[[^\]]*'test-only'/.test(block.body)
     const isolated = /openOverlay(?:DocsStory|Parameters)\(/.test(block.body) || /inline:\s*false/.test(block.body)
@@ -309,6 +317,16 @@ function staticSelftest() {
     const shell = (call) => `function Dock({ defaultOpen = false }) {\n  return <AgentPanelDock defaultOpen={defaultOpen}>{() => <AgentPanel />}</AgentPanelDock>\n}\nexport const V = {\n  render: () => <AppShell agent={${call}}><main /></AppShell>,\n}\n`
     return docsIsolationViolations(shell('<Dock />')).length === 0 && docsIsolationViolations(shell('<Dock defaultOpen />')).length === 1
   })())
+  {
+    const panel = `function Closable({ children }) {\n  const [open, setOpen] = React.useState(true)\n  return open ? children : null\n}\n\n`
+    const dialog = (init) => `function Edit() {\n  const [open, setOpen] = React.useState(${init})\n  return <Dialog open={open} onOpenChange={setOpen}><DialogContent /></Dialog>\n}\n\n`
+    const story = `export const O = () => <><Closable>說明</Closable><Edit /></>\n`
+    ck('selftest D:別的元件的 useState(true) 不跟關著的 Dialog 湊成一對', docsIsolationViolations(panel + dialog('false') + story).length === 0)
+    ck('selftest D:Dialog 自己那個元件的 useState(true) 必紅', docsIsolationViolations(panel + dialog('true') + story).length === 1)
+    const given = `function Edit({ shown, onChange }) {\n  return <Dialog open={shown} onOpenChange={onChange}><DialogContent /></Dialog>\n}\n\n`
+    const host = (init) => `export const O = {\n  render: () => { const [open, setOpen] = React.useState(${init}); return <Edit shown={open} onChange={setOpen} /> },\n}\n`
+    ck('selftest D:story 的 useState 傳進包著 Dialog 的元件:true 必紅、false 不得誤報', docsIsolationViolations(given + host('true')).length === 1 && docsIsolationViolations(given + host('false')).length === 0)
+  }
   ck('selftest D:別的 useState(true) + open 初始 false 不得誤報', docsIsolationViolations(`export const Z = {\n  render: () => { const [showFilmstrip, setShow] = React.useState(true); const [open, setOpen] = React.useState(false); return <FileViewer open={open} onOpenChange={setOpen} /> },\n}\n`).length === 0)
 }
 
