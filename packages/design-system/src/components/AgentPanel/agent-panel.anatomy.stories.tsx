@@ -24,6 +24,13 @@ const meta: Meta<typeof AgentPanel> = {
   parameters: { layout: 'fullscreen' },
 }
 export default meta
+
+// 型別守門(`npm run typecheck:stories`):入口鈕不停用(agent-panel-fab.spec.md「不停用」);任一顆型別再收 `disabled`,對應那行的 @ts-expect-error 變成沒用到而編不過。
+// @ts-expect-error AgentFab 不收 disabled
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)
+// @ts-expect-error AgentFabDock 不收 disabled
+void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFabDock>)
+
 type Story = StoryObj<typeof AgentPanel>
 
 const OVERVIEW_REPLY = '有 3 筆逾期。付款測試和結帳頁驗收已指派給小安，對帳報表還沒人接手。要我比對本週值班表嗎？'
@@ -379,12 +386,6 @@ export const FabPlacements: Story = {
     </ExampleStack>
   ),
 }
-
-// 型別守門(`npm run typecheck:stories`):入口鈕不停用(agent-panel-fab.spec.md「不停用」);任一顆型別再收 `disabled`,對應那行的 @ts-expect-error 變成沒用到而編不過。
-// @ts-expect-error AgentFab 不收 disabled
-void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFab>)
-// @ts-expect-error AgentFabDock 不收 disabled
-void ({ disabled: true } satisfies React.ComponentProps<typeof AgentFabDock>)
 
 /** 家族 ARIA 角色與鍵盤約定一覽。 */
 // 規格出處:agent-panel.spec.md「Loading / 無障礙預設」(檔名指標不放進 docs 說明;讀者在 Storybook 打不開 spec)

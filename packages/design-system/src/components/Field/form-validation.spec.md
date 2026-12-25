@@ -66,7 +66,7 @@
 validate: { owner: (v) => (ownerLocked || v ? undefined : '請選擇負責人') }
 ```
 
-鎖著的值真的不能用時,用下面的整張表單 `Alert` 說,不寫進那一欄。同方向:HTML 的停用與唯讀都不參與驗證([barred from constraint validation](https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute));react-hook-form 停用的欄位不驗([validateField.ts](https://github.com/react-hook-form/react-hook-form/blob/v7.80.0/src/logic/validateField.ts#L56));Angular 停用的控件不列入驗證([abstract_model.ts](https://github.com/angular/angular/blob/main/packages/forms/src/model/abstract_model.ts))。後兩家的唯讀仍會驗,DS 跟 HTML:兩種都改不了,理由相同。
+鎖著的值真的不能用時,用下面的整張表單 `Alert` 說,不寫進那一欄。同方向:HTML 的[停用](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-disabled)與[唯讀](https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute)都不參與驗證("barred from constraint validation");react-hook-form 停用的欄位不驗([validateField.ts](https://github.com/react-hook-form/react-hook-form/blob/v7.80.0/src/logic/validateField.ts#L56));Angular 停用的控件不列入驗證([abstract_model.ts](https://github.com/angular/angular/blob/20.0.0/packages/forms/src/model/abstract_model.ts#L646))。後兩家的唯讀仍會驗,DS 跟 HTML:兩種都改不了,理由相同。
 
 **Double-submit 防護**(規則 9 的配套,2026-07-05):`onSubmit` 進行中再按一次(連點按鈕 / 連按 Enter)一律忽略,否則同一筆會被建立兩次。送出中的狀態只看 `isSubmitting`(餵 Button `loading`;`submitDisabled` 同步為 true)。`onSubmit` 拋錯時先復位 `isSubmitting`、再把錯誤原樣拋出 —— 不吞錯,表單回到可以再送的狀態。
 
