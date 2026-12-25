@@ -3851,6 +3851,11 @@ function DataTableInner<TData extends RowData>(
   })
 
   virtualizerRef.current = virtualizer
+  // 列高照「第幾列」記,列的元素照列 id 沿用:刪列、插列、排序、展開子列後,同一個元素換了第幾列、自己的高沒變,瀏覽器不會通知重量,
+  // 每一列拿到的就是別列的高(相鄰兩列疊在一起或空一塊)。所以每個「第幾列」各有一支固定的 ref:列換了位置 → React 換掛另一支 → 重量那一列;
+  // 沒換位置就不重量(每次重畫都給新的函式也對,但捲動中每次重畫都要量每一列)。
+  const rowMeasureRefs = React.useRef<Array<(el: HTMLDivElement | null) => void>>([])
+  const rowMeasureRef = (index: number) => (rowMeasureRefs.current[index] ??= (el) => virtualizerRef.current?.measureElement(el))
   // 列高估計值變了(密度在掛載後才改:整頁、區塊 data-ui-size / data-density;上方「estimate 預設 size-aware 對齊 token」)→
   // 清一次量測快取,並把捲動位置換算回原本在視窗頂端的那一列(2026-11-17 A69;data-table.spec.md「二、高度模式」)。
   // 為什麼要清:TanStack Virtual 的位置表只從「這次量到尺寸有變的最小列號」往後重算(virtual-core `getMeasurements` 的 min),
@@ -7112,7 +7117,7 @@ function DataTableInner<TData extends RowData>(
             key={rows[vr.index].id}
             role="presentation"
             data-index={useVirtual ? vr.index : undefined}
-            ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}
+            ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? rowMeasureRef(vr.index) : undefined}
             className={cn('w-full', useVirtual && 'absolute left-0')}
             // 每一列自成一個堆疊層(2026-12-22):瀏覽器重畫時沒變的列整段沿用上次畫好的,只重走變了的那一列 —— 勾選框變色這種過場每個影格
             // 都要重畫一次,沒有它就每次重走整條 lane。編輯中的列不設:編輯格的 z-10 要疊得過相鄰的列。
