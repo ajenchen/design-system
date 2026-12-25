@@ -417,7 +417,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:419
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx#FileUpload
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**限行數的字要能在字中間斷**」
+// @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**可換行的字也一樣**」
 // @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」
 // @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#狀態 「`text-fg-disabled`(選中的那一個也是)；無 hover 色變化」
@@ -22,6 +23,8 @@
 //      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起)
 //   H. 限行數的字(選單列的名字與說明、看板卡標題、ItemContent):每一處都換成沒有空白的長網址 → 不橫向溢出(溢出 = 被切掉半個字、沒有「…」),而且真的有字被收起來
 //      —— 修前 `line-clamp-N` 沒帶斷字,三則範例每一處都溢出(0.1.0-beta.167 就壞)
+//   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
+//      —— 修前一行畫出去,被外框切掉(Alert、Toast、Empty)或跑出表單、整頁出橫向捲動(Field)(0.1.0-beta.167 就壞)
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
@@ -30,7 +33,7 @@
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
 //         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs);
-//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent)。量幾何、computed 色與真的打開的提示,不讀 class。
+//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
@@ -72,13 +75,31 @@ export function judge(m) {
     if (whole.length) bad.push(`${name} ${whole.length} 處的長網址全部放得下,沒有量到截斷`)
   }
   if (Object.keys(m.clamped ?? {}).length !== 3) bad.push('限行數的字要量選單列、看板卡、ItemContent 三處')
+  for (const [name, list] of Object.entries(m.wrapped ?? {})) {
+    if (!list?.length) { bad.push(`${name} 量不到可換行的字(範例改了?)`); continue }
+    const out = list.find((c) => c.lines < 2 || c.over > 1 || c.pageGrew > 0)
+    if (out) bad.push(`${name} 的長網址沒有在字中斷行:${out.lines} 行、超出 ${out.over}px、整頁變寬 ${out.pageGrew}px`)
+  }
+  if (Object.keys(m.wrapped ?? {}).length !== WRAPPED.length) bad.push(`可換行的字要量 ${WRAPPED.map(([name]) => name).join('、')}`)
   if (Object.keys(m.disabledOn ?? {}).length !== 3) bad.push('停用 × 選中要量 Chip、SegmentedControl、Tabs 三個')
   return bad
 }
+/** I:可換行的字。名稱 / 範例 / 那幾塊字 */
+const ITEM_DESC = '[data-item-desc] > span:last-of-type'
+const WRAPPED = [
+  ['Alert', 'components-alert-展示--corner-action-group', ITEM_DESC],
+  ['Toast', 'components-toast-展示--with-description', ITEM_DESC],
+  ['FileItem', 'components-fileitem-展示--upload-manager-surface', ITEM_DESC],
+  ['Empty', 'components-empty-展示--search-no-results', '[data-empty] > *'],
+  ['Field', 'components-field-展示--form-validation', '[data-field-slot="description"]'],
+  ['Coachmark', 'components-coachmark-展示--long-content', '[data-coachmark-content] :is(h3, p)'],
+]
+const WRAP = [{ lines: 4, over: 0, pageGrew: 0 }]
 const DIS = { on: 'D', off: 'D', onHover: 'D', offHover: 'D' }
 const CLAMP = [{ clientW: 200, scrollW: 200, clientH: 18, scrollH: 90 }]
 const GOOD = {
   clamped: { 選單列: CLAMP, 看板卡: CLAMP, ItemContent: CLAMP },
+  wrapped: Object.fromEntries(WRAPPED.map(([name]) => [name, WRAP])),
   disabledOn: { Chip: DIS, SegmentedControl: DIS, Tabs: DIS },
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
@@ -102,6 +123,9 @@ const TABLE = [
   ['修前:限行數的長網址不斷字、被切掉', { ...GOOD, clamped: { ...GOOD.clamped, 看板卡: [...CLAMP, { clientW: 286, scrollW: 2233, clientH: 21, scrollH: 21 }] } }, false],
   ['限行數的字放得下,沒量到截斷', { ...GOOD, clamped: { ...GOOD.clamped, 選單列: [{ clientW: 200, scrollW: 200, clientH: 18, scrollH: 18 }] } }, false],
   ['限行數的字少量一處', { ...GOOD, clamped: { 選單列: CLAMP, 看板卡: CLAMP } }, false],
+  ['修前:Alert 的長網址一行畫出去,被外框切掉', { ...GOOD, wrapped: { ...GOOD.wrapped, Alert: [{ lines: 1, over: 298, pageGrew: 0 }] } }, false],
+  ['修前:Empty 被長字撐寬,兩頭被外面那一層切掉', { ...GOOD, wrapped: { ...GOOD.wrapped, Empty: [{ lines: 1, over: 497, pageGrew: 0 }] } }, false],
+  ['可換行的字少量一個元件', { ...GOOD, wrapped: { Alert: WRAP } }, false],
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
@@ -216,9 +240,30 @@ for (const [name, id, waitFor] of [['選單列', 'internal-menu-展示--row-cont
     return els.map((e) => ({ clientW: e.clientWidth, scrollW: e.scrollWidth, clientH: e.clientHeight, scrollH: e.scrollHeight }))
   }, `https://files.example.com/2026Q4/${'purchase_order_export_'.repeat(12)}final.xlsx`)
 }
+// I:窄畫面(480)才放不下;一塊一塊換字、量完換回來
+await pg.setViewportSize({ width: 480, height: 800 })
+m.wrapped = {}
+for (const [name, id, selector] of WRAPPED) {
+  await openOrBail(`design-system-${id}`, selector.replace(' > *', ''))
+  m.wrapped[name] = await pg.evaluate(({ selector, long }) => {
+    const textOf = (e) => [...e.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.data.trim())
+    const round = (n) => Math.round(n * 10) / 10
+    return [...document.querySelectorAll(selector)].filter((e) => e.getClientRects().length && textOf(e)).map((e) => {
+      const text = textOf(e), box = e.parentElement, before = text.data, page = document.documentElement.scrollWidth
+      text.data = long
+      const range = document.createRange(); range.selectNodeContents(text)
+      // 外框自己可能被長字撐寬(置中的盒跟著內容寬),所以另外比會裁切的那一層;都沒有就比視窗
+      let clip = box; while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement
+      const t = range.getBoundingClientRect(), b = box.getBoundingClientRect(), c = clip && clip !== document.body ? clip.getBoundingClientRect() : { left: 0, right: innerWidth }
+      const got = { lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, over: round(Math.max(t.right - Math.min(b.right, c.right), Math.max(b.left, c.left) - t.left)), pageGrew: document.documentElement.scrollWidth - page }
+      text.data = before
+      return got
+    })
+  }, { selector, long: `https://files.example.com/2026Q4/${'purchase_order_export_'.repeat(5)}final.xlsx` })
+}
 await br.close(); await sv.stop()
 const bad = judge(m)
 console.log(JSON.stringify(m))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變;限行數的長網址有「…」)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變;限行數的長網址有「…」;可換行的長網址折行、不超出)')
 process.exit(bad.length ? 1 : 0)

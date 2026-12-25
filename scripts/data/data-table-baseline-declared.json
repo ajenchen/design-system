@@ -1585,13 +1585,6 @@
     },
     {
       "attr": "class",
-      "pattern": "\\[&>:is\\(\\[data-tag-root\\],:has\\(>\\[data-tag-root\\]\\)\\)\\]:line-bleed-\\[var\\(--tag-height-md\\)\\]",
-      "replacement": "[&>:is([data-tag-root],:has(>[data-tag-root]))]:my-[calc((1lh-var(--tag-height-md))/2)]",
-      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
-      "reason": "DescriptionList 值裡 Tag 的溢出 VALUE_TAG_LINE(description-list.tsx)由 my-[calc((1lh − Tag 高) / 2)] 改用 line-bleed-[Tag 高];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
-    },
-    {
-      "attr": "class",
       "pattern": "(\\[&_\\[data-unbounded\\]:not\\(\\[data-slot=surface-header-actions\\]_\\*\\)\\]|\\[&:not\\(:has\\(button:not\\(\\[data-unbounded\\]\\)\\)\\)\\]):line-bleed-\\[var\\(--field-height-sm\\)\\]/\\[var\\(--surface-chrome-slot-h,calc\\(var\\(--font-body-lg-size\\)\\*1\\.5\\)\\)\\]",
       "replacement": "$1:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
       "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",

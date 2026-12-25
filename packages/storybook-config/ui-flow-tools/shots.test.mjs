@@ -411,3 +411,43 @@ test('取景核對執行中的 story、流程與操作，僅接受規格前後�
   await assert.rejects(take({ ...current, actions: [] }), /重播操作/)
   await assert.rejects(take({ ...current, actions: ['list', 'edit'] }), /重播操作/)
 })
+
+test('留著通知的畫面，等捲軸收完才停住計時；一直顯示的捲軸不擋取景', async () => {
+  const graph = flow(null)
+  graph.nodes.list.keepToast = true
+  const definition = { graph, id: 'orders--manage', actions: ['list'] }
+  const noop = () => {}
+  async function take(bar) {
+    const order = []
+    const page = {
+      context: () => ({ routeWebSocket: noop, route: noop }),
+      on: noop,
+      addInitScript: noop,
+      clock: { setFixedTime: noop },
+      goto: noop,
+      close: noop,
+      locator: () => ({
+        waitFor: noop,
+        first: () => ({ count: () => 1, isVisible: () => true }),
+        boundingBox: () => ({ x: 0, y: 0, width: 20, height: 20 }),
+      }),
+      waitForFunction: async (fn) => {
+        if (!fn.toString().includes('data-orientation')) return
+        order.push('等捲軸')
+        await bar()
+      },
+      evaluate: (fn, encoded) => {
+        if (fn.toString().includes('createImageBitmap')) return 'data:image/webp;base64,' + encoded
+        if (fn.toString().includes('__ufDefinition')) return JSON.stringify(definition)
+        if (fn.toString().includes('__ufCapture')) return JSON.stringify(replay()('list', [], true).spec)
+        if (fn.toString().includes('__ufHold')) order.push('停住計時')
+      },
+      screenshot: () => Buffer.from('ready'),
+    }
+    await capture({ newPage: () => page }, 'http://localhost/iframe.html?id=orders--manage', graph, 'list', [], true)
+    return order
+  }
+  const stays = () => Promise.reject(Object.assign(Error('還在'), { name: 'TimeoutError' }))
+  for (const bar of [noop, stays]) assert.deepEqual(await take(bar), ['等捲軸', '停住計時'])
+  await assert.rejects(take(() => Promise.reject(Error('頁面關閉'))), /頁面關閉/)
+})

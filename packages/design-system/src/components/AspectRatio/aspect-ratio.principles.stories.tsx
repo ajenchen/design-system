@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>圖片已有固定寬高，或版面已指定高度，直接放入圖片即可。再套一層比例框可能讓內容溢出。</li>
           <li>文字和表單需要隨換行增高。讓內容撐開區塊，避免窄螢幕上文字超出邊界。比例框不會自動裁掉多出的內容，要裁切就加 <code>overflow-hidden</code>。</li>
-          <li>Chart 自帶 16:9，直接放進頁面。要別的比例時，在外面包一層，或用 <code>className</code> 換掉圖表的比例。</li>
+          <li>Chart 自帶 16:9，直接放進頁面。要別的比例時，直接給圖表 <code>className</code>，例如 <code>aspect-[2/1]</code>。包一層比例框不會改變圖表的比例，圖會超出或留下空白。</li>
         </TutorialList>
       </UsageSection>
       <UsageSection kind="siblings">

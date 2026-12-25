@@ -3,6 +3,9 @@
  * 選項包在產品自己的元件裡時,從外面看 children 只看得到那個元件,找不到裡面的值與字 → 選項照樣掛載但整塊藏起來,
  * 由選中的那一項把自己的字交上來。產品自己畫的外框、小標題、分開寫的標籤都不會出現在欄位裡。
  */
+// ── 消費的 SSOT ──
+// - lib/slot-content.ts hasSlotContent:標籤是空值(null / undefined / false)就算沒有字,改顯示值本身
+// - spec refs: components/Field/field-controls.spec.md「Mode — 表單三態」(唯讀 / 純顯示時顯示選中那一項的字)
 import * as React from 'react'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 

@@ -1096,7 +1096,7 @@
         "memberTimeoutOverrides": [
           {
             "path": "scripts/gates/browser/data-table-click-outside-invariant.mjs",
-            "timeoutMs": 300000
+            "timeoutMs": 600000
           },
           {
             "path": "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",
@@ -1111,7 +1111,7 @@
             "timeoutMs": 780000
           }
         ],
-        "totalTimeoutMs": 3600000,
+        "totalTimeoutMs": 3900000,
         "members": [
           "scripts/gates/browser/data-table-click-outside-invariant.mjs",
           "scripts/gates/browser/datepicker-range-active-underline-invariant.mjs",

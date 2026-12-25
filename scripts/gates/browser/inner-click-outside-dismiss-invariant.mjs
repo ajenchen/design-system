@@ -254,7 +254,7 @@ const MUTANTS = [
   { id: 'crumb-link-tip-navigates', what: '一般連結寫法不過濾(0.1.0-beta.167:點全文提示就觸發那一項)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-link'],
     apply: (src) => replaceOnce(src, /(<LinkElement [^\n]*) onClick=\{props\.onClick && onlyOwnPress\(props\.onClick\)\}/, '$1') },
   { id: 'header-tip-sorts', what: '點表頭的全文提示也算點標題', file: 'components/DataTable/data-table.tsx', expectRed: ['D-tip-sort'],
-    apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\)\) activateSort/, 'activateSort') },
+    apply: (src) => replaceOnce(src, /pressLandedInDom\(e\) && (?=[^\n]*activateSort\()/, '') },
   { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\)\) return\n/, '\n') },
   { id: 'search-tip-blurs', what: '打字到一半按自己的提示,不算按在同一個控件上(焦點掉到頁面,接著打的字沒進去)', file: 'lib/pointer-press.ts', expectRed: ['F-tip-prompt', 'F-tip-search-many', 'F-tip-search-one'],
@@ -741,6 +741,7 @@ const verdictRedLine = (red) => `\n✗ 浮層開著時點元件裡的零件:${re
 const ALLOWED_STOPS = {
   'components/AgentPanel/agent-panel-fab.tsx': { n: 1, why: '拖曳放開後吞掉那一下 click(onClickCapture):那一下是拖曳、不是點擊,不該被任何人當成點擊(含「點外面關閉」)' },
   'components/ContextMenu/context-menu.tsx': { n: 1, why: '長按開出選單後吞掉放開那一下 click(handleClickCapture):同上,那一下是長按' },
+  'components/TreeView/tree-view.tsx': { n: 1, why: '拖過之後放開(含按 Esc 取消後才放開)吞掉那一下 click(onClickCapture):同上,那一下是拖曳' },
   'components/Button/button.tsx': { n: 1, why: '停用 / 忙碌的鈕(aria-disabled,可聚焦)擋掉 click = 同原生 disabled 的控件不派發 click(HTML 規格 form-control-infrastructure「disabled」)' },
   'lib/focusable-disabled.ts': { n: 1, why: '同上(blockActivation,可聚焦的停用控件)' },
   'components/DropdownMenu/dropdown-menu-own-element.tsx': { n: 2, why: '選單項包使用端自己的連結或按鈕:停用時擋掉裡面那一顆的 click(同上);按在裡面那一顆時改由選單項按一次(relay 對那一列再派一次會冒泡的 click,document 照樣收得到),不擋就選兩次' },

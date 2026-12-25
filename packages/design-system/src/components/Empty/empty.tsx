@@ -113,13 +113,15 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
           <div className="mb-4">{iconElement}</div>
         )}
         {title && (
-          <TitleTag className={cn('text-body-lg font-medium', disabled ? 'text-fg-disabled' : 'text-foreground')}>
+          <TitleTag className={cn('text-body-lg font-medium wrap-anywhere', disabled ? 'text-fg-disabled' : 'text-foreground')}>
             {title}
           </TitleTag>
         )}
         {description && (
           <span
             className={cn(
+              // 沒有空白的長字在字中斷行。用 anywhere 不用 break-word:外層常是跟著內容寬的置中盒,最小寬要跟著縮,才不會被長字撐開(標題同)
+              'wrap-anywhere',
               // 字體跟 RowSizeContext 對齊:sm/md = text-body (14px),lg = text-body-lg (16px)
               // 在 menu 內自動對齊 menu items;standalone 時 fallback text-body
               descFont,

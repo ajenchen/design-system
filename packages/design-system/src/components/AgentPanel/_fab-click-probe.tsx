@@ -60,7 +60,8 @@ export function FabClickProbe() {
     const probe: ProbeRecord = { env, presses: [] }
     Object.assign(window, { __fabProbe: probe })
     const browser = (navigator.userAgent.match(/(Chrome|Edg|Firefox|Safari)\/[\d.]+/) ?? ['?'])[0]
-    setEnvLine(`${browser} · ${location.host} · ${window.innerWidth}×${window.innerHeight} · 縮放 ${zoom()} · iframe:${env.inIframe ? '是' : '否'} · 外來 script ${env.foreignScripts.length}`)
+    // 只印網站名稱,不印埠號:每次拍圖的埠號都不同,對照會整排不一樣(完整的在 env.host)
+    setEnvLine(`${browser} · ${location.hostname} · ${window.innerWidth}×${window.innerHeight} · 縮放 ${zoom()} · iframe:${env.inIframe ? '是' : '否'} · 外來 script ${env.foreignScripts.length}`)
     let cur: ProbePress | null = null
     const timers = new Set<number>()
     const report = (c: ProbePress) => {
