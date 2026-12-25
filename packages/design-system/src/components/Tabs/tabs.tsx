@@ -11,7 +11,7 @@ import {
   useScrollByPage,
   useRevealSelected,
   useHorizontalOverflowLabels,
-  buildFadeMask,
+  OverflowFadeScroller,
   ARROW_BUTTON_WIDTH_CSS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
@@ -92,14 +92,19 @@ const TABS_FOCUS_RING_WIDTH_PX = 2 // = styles/base.css `@utility focus-ring-ins
 const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
 // 溢出模式的捲動容器:裁切邊往外推一個焦點框的位置,內容(tablist)用等量內距推回原位
-const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(--tab-focus-room,0px)]'
+const TABS_SCROLLER_FOCUS_ROOM_CLASS = {
+  className: '-mx-[var(--tab-focus-room,0px)]',
+  trackClassName: 'px-[var(--tab-focus-room,0px)]',
+}
 // 選單模式(menu)的捲動容器(BL-632;scroll-area.spec.md「捲動區撐到邊界」做法 4「負外距把內距搬進內容」):
 //   左邊往外推「焦點框位置」與「容器注入的內距 --tab-inset(頁首的 loose,HEADER_TABS_SLOT_WRAPPER_CLASS)」較大的那個、等量內距推回 ——
 //   頁首裡捲動區撐到頁首邊,捲動中的分頁一路捲到頁首邊才被切;捲回開頭第一個字照舊離邊一份 loose。單獨使用時沒有 --tab-inset = 只推焦點框位置(同上一個常數)。
 //   右邊照舊只推焦點框位置:接著的是 ⌄ / 尾端插槽(TABS_TRAILING_AFTER_SCROLLER_CLASS 留同一個焦點框位置 → 捲動區的裁切邊 = 鈕的左緣)。
 // 捲動模式(scroll)不用這個:左右箭頭蓋在捲動區兩端,箭頭就是邊界(捲動內容在箭頭底下淡出),箭頭照頁首內容列對齊、離邊一份 loose。
-const TABS_MENU_SCROLLER_ROOM_CLASS =
-  'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
+const TABS_MENU_SCROLLER_ROOM_CLASS = {
+  className: 'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] -mr-[var(--tab-focus-room,0px)]',
+  trackClassName: 'pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] pr-[var(--tab-focus-room,0px)]',
+}
 // 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
 const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
 // 遮罩兩端整段全透明的寬(= 捲動區的裁切邊到「該露字的邊界」的距離;horizontal-overflow buildFadeMask,2026-12-17 BL-632 同族):
@@ -449,12 +454,6 @@ const ScrollTabsList = React.forwardRef<
   const scrollByPage = useScrollByPage(scrollRef)
   // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬 = 箭頭實際寬 + 同一個數字,淡出從箭頭內緣開始
   useRevealSelected(scrollRef, { ...TABS_REVEAL, reserveArrowWidth: TABS_SCROLL_MASK_RESERVE })
-  const maskImage = buildFadeMask({
-    canScroll,
-    atStart,
-    atEnd,
-    reserveArrowWidth: TABS_SCROLL_MASK_RESERVE,
-  })
 
   const scrollArea = (
     // 2026-05-19 fix(scroll-overflow underline clip + y auto-promote):
@@ -470,10 +469,10 @@ const ScrollTabsList = React.forwardRef<
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
     <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1')}>
-      <div
-        ref={scrollRef}
-        className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
-        style={{ maskImage, WebkitMaskImage: maskImage }}
+      <OverflowFadeScroller
+        scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd}
+        {...TABS_SCROLLER_FOCUS_ROOM_CLASS}
+        reserveArrowWidth={TABS_SCROLL_MASK_RESERVE}
       >
         <TabsPrimitive.List
           ref={ref}
@@ -483,7 +482,7 @@ const ScrollTabsList = React.forwardRef<
         >
           {children}
         </TabsPrimitive.List>
-      </div>
+      </OverflowFadeScroller>
       {!atStart && canScroll && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
@@ -563,9 +562,6 @@ const MenuTabsList = React.forwardRef<
   // 尾端插槽這一輪真的畫出東西嗎(endContent 寫成函式可回 null:放不下就不畫「+」)—— 決定 ⌄ 前面是插槽還是捲動區、tablist 尾端要不要留字到鈕的 loose
   const endShown = hasEnd && resolveTabsEndContent(endContent, canScroll) !== null
 
-  // Menu 模式沒有 arrows,但仍套 fade mask 軟化內容硬邊:起始端只透明超出容器邊的那一段、尾端貼 ⌄ 不留(TABS_MENU_MASK_RESERVE_START 註解)
-  const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: TABS_MENU_MASK_RESERVE_START, reserveEndWidth: 0 })
-
   return (
     // 2026-05-19 fix(scroll-overflow underline clip + y auto-promote,parallel to ScrollTabsList):
     //   outer 改 items-stretch(⌄ 容器與捲動區同高)+ 撤 border。
@@ -581,10 +577,13 @@ const MenuTabsList = React.forwardRef<
       {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
-      <div
-        ref={scrollRef}
-        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-        style={{ maskImage, WebkitMaskImage: maskImage }}
+      {/* 沒有箭頭,但照樣淡出軟化內容硬邊:起始端只透明超出容器邊的那一段、尾端貼 ⌄ 不留(TABS_MENU_MASK_RESERVE_START 註解) */}
+      <OverflowFadeScroller
+        scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd}
+        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0', TABS_MENU_SCROLLER_ROOM_CLASS.className)}
+        trackClassName={TABS_MENU_SCROLLER_ROOM_CLASS.trackClassName}
+        reserveArrowWidth={TABS_MENU_MASK_RESERVE_START}
+        reserveEndWidth={0}
       >
         <TabsPrimitive.List
           ref={ref}
@@ -594,7 +593,7 @@ const MenuTabsList = React.forwardRef<
         >
           {children}
         </TabsPrimitive.List>
-      </div>
+      </OverflowFadeScroller>
       {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} afterScroller />}
       {canScroll && (

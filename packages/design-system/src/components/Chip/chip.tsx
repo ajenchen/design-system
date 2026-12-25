@@ -22,7 +22,7 @@ import {
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
-  buildFadeMask,
+  OverflowFadeScroller,
   useHorizontalOverflowLabels,
   ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
@@ -309,20 +309,10 @@ const ScrollChipGroup = React.forwardRef<
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })
-  const maskImage = buildFadeMask({
-    canScroll,
-    atStart,
-    atEnd,
-    reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS,
-  })
 
   return (
     <div className="relative">
-      <div
-        ref={scrollRef}
-        className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ maskImage, WebkitMaskImage: maskImage }}
-      >
+      <OverflowFadeScroller scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd} reserveArrowWidth={ARROW_BUTTON_WIDTH_CSS}>
         <ToggleGroupPrimitive.Root
           ref={ref}
           className={cn('flex flex-nowrap gap-2 w-fit', className)}
@@ -330,7 +320,7 @@ const ScrollChipGroup = React.forwardRef<
         >
           {children}
         </ToggleGroupPrimitive.Root>
-      </div>
+      </OverflowFadeScroller>
       {!atStart && canScroll && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
@@ -374,8 +364,6 @@ const MenuChipGroup = React.forwardRef<
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
   useRevealSelected(scrollRef, { ...CHIP_REVEAL, reserveArrowWidth: 0 })
-
-  const menuMaskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 0 })
 
   const items = React.useMemo(
     () => flattenChildren(children).filter((child) => React.isValidElement(child)) as React.ReactElement[],
@@ -427,11 +415,7 @@ const MenuChipGroup = React.forwardRef<
 
   return (
     <div className="flex items-center">
-      <div
-        ref={scrollRef}
-        className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        style={{ maskImage: menuMaskImage, WebkitMaskImage: menuMaskImage }}
-      >
+      <OverflowFadeScroller scrollRef={scrollRef} canScroll={canScroll} atStart={atStart} atEnd={atEnd} className="flex-1 min-w-0">
         <ToggleGroupPrimitive.Root
           ref={ref}
           className={cn('flex flex-nowrap gap-2 w-fit', canScroll && 'pr-2', className)}
@@ -439,7 +423,7 @@ const MenuChipGroup = React.forwardRef<
         >
           {children}
         </ToggleGroupPrimitive.Root>
-      </div>
+      </OverflowFadeScroller>
       {canScroll && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

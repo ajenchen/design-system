@@ -412,6 +412,31 @@
     linear-gradient(black 0 0) no-clip;
 }
 
+/* 橫向捲動區兩端的淡出(patterns/horizontal-overflow `OverflowFadeScroller`)。遮罩不掛在捲動盒上:Chromium 160 起,
+ * 捲動區自己或祖先有遮罩時,每次開始捲都要等主執行緒。改掛在裡面的可視窗上:可視窗移 +捲動量、內容軌道移 −捲動量,
+ * 都是捲動時間軸上的 transform,瀏覽器跟捲動同一格算好;漸層本身不隨捲動變,頁面忙的時候淡出也停在原位。
+ * 行程固定 131072px(2 的 17 次方,夠長的列也走不完),不用量寬;寫成百分比會有極小的誤差,整列的字會糊一點。只在捲得動時套這個 class。
+ * 不支援的瀏覽器:遮罩照舊掛在捲動盒上。 */
+@keyframes overflow-fade-window { to { transform: translateX(calc(var(--overflow-fade-dir, 1) * 131072px)); } }
+@keyframes overflow-fade-track { to { transform: translateX(calc(var(--overflow-fade-dir, 1) * -131072px)); } }
+@utility overflow-fade-scroller {
+  @supports not (animation-timeline: view(inline)) { mask-image: var(--overflow-fade, none); }
+  @supports (animation-timeline: view(inline)) {
+    /* 自己一層:少了這一層,1 倍螢幕上還是要等。isolation:照舊畫在尾端插槽之後,插槽的字才不會變灰階 */
+    will-change: scroll-position;
+    isolation: isolate;
+    &:dir(rtl) { --overflow-fade-dir: -1; }
+    /* 左右箭頭自己一層:跟分頁列的灰線併成同一層時照樣要等。用 opacity:分數倍率時才不會落到別的裝置像素 */
+    & ~ [data-overflow-arrow] { will-change: opacity; }
+    & > [data-overflow-fade-window] { mask-image: var(--overflow-fade, none); animation-name: overflow-fade-window; }
+    & > [data-overflow-fade-window] > [data-overflow-fade-track] { animation-name: overflow-fade-track; }
+    & > [data-overflow-fade-window], & > [data-overflow-fade-window] > [data-overflow-fade-track] {
+      animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto;
+      animation-timeline: view(inline); animation-range: exit-crossing 0px exit-crossing 131072px;
+    }
+  }
+}
+
 /* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。

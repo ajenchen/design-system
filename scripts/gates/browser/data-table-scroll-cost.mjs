@@ -58,6 +58,8 @@
  *        S0g:旁邊開著提示泡泡、名片、彈出面板、AI 決策卡或有收起的 AI 入口鈕時,滑鼠停在它的陰影底下滾一格(決策卡 1.5 倍,其餘 1 倍),有任何一筆回主執行緒 → 紅;浮層沒開、停的地方不在陰影底下、滾了沒動 = 儀器失效(紅);
  *        對照組(陰影畫回本體上)任一個量不到 = 紅,--selftest 車道也紅。
  *        S0h:彈出面板、選單欄位的清單、日期面板開著停穩時,陰影不是剛好一份 → 紅;對照組(用 style 再傳一份)量不到 = 紅。
+ *        S0j:放不下的分頁列、標籤列(捲動與選單兩種),1 倍與 1.5 倍各橫向滾 2 次,有任何一筆回主執行緒 → 紅;捲動盒自己或祖先有遮罩 → 紅
+ *             (Chromium 160 起一定要等,這裡跑的版本量不到,所以直接看);可視窗沒有淡出 → 紅;捲動中逐格看,兩端淡出不在位置上 → 紅;對照組(捲動盒加圓角、可視窗不跟著移)量不到 = 紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
@@ -112,6 +114,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { PNG } from 'pngjs'
 import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -360,6 +363,70 @@ const pageScrollStart = async (page, browser, at, frame = page) => {
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY })
       if (await frame.waitForFunction(([n, prev]) => document.querySelector(`[data-scroll-probe="${n}"]`).scrollTop !== prev, [at.n, before], { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
       await untilSettled(frame)
+      const events = await tracer.stop()
+      begins += events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
+      mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
+    }
+    return { moved, begins, mainHitTests, measured: moved === 2 && begins >= 2 }
+  } finally { await cdp.detach().catch(() => {}) }
+}
+
+// ── S0j 兩端有淡出的橫向列,開始捲不回主執行緒(2026-12-25,BL-907)──
+const FADE_ROW_STORIES = [['分頁列(箭頭)', 'design-system-components-tabs-展示--overflow-scroll'], ['分頁列(⌄)', 'design-system-components-tabs-展示--overflow-menu'], ['標籤列', 'design-system-components-chip-設計原則--layout-rule']]
+/** 頁面函式:放不下的橫向列各自的位置,與「自己或祖先有沒有遮罩」「可視窗有沒有淡出」 */
+const fadeRowsPage = () => [...document.querySelectorAll('[data-overflow-scroller]')].flatMap((e, n) => {
+  if (e.scrollWidth <= e.clientWidth + 1) return []
+  let masked = false
+  for (let a = e; a; a = a.parentElement) if (getComputedStyle(a).maskImage !== 'none') masked = true
+  const layer = e.querySelector(':scope > [data-overflow-fade-window]'), r = e.getBoundingClientRect()
+  return [{ n, x: r.x + r.width / 2, y: r.y + r.height / 2, masked, faded: !!layer && getComputedStyle(layer).maskImage !== 'none' }]
+})
+/**
+ * 捲動中逐格讀兩端的淡出:項目塗黑,邊緣第一個像素要是淡的(列底)、中間要是黑的。把漸層位置綁在捲動上的寫法,
+ * 停下來都對、捲動中每隔一格慢一格(2026-12-25 核對時量到),所以只看停住的畫面抓不到。
+ */
+const fadeWhileScrolling = async (page, at) => {
+  const cdp = await page.context().newCDPSession(page), frames = []
+  cdp.on('Page.screencastFrame', (e) => { frames.push(e.data); cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {}) })
+  const box = await page.evaluate((n) => {
+    const e = document.querySelectorAll('[data-overflow-scroller]')[n], style = document.createElement('style')
+    style.id = 's0j-black'
+    style.textContent = `[data-s0j] * { background: rgb(0, 0, 0) !important; color: rgb(0, 0, 0) !important; border-color: rgb(0, 0, 0) !important; border-radius: 0 !important }`
+    document.head.append(style)
+    e.firstElementChild.firstElementChild.setAttribute('data-s0j', '')
+    e.scrollLeft = 40
+    const r = e.getBoundingClientRect()
+    return { left: r.left, right: r.right, y: r.top + r.height / 2, width: innerWidth }
+  }, at.n), { width } = box
+  try {
+    await page.mouse.move((box.left + box.right) / 2, box.y); await untilSettled(page)
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
+    // 每 16 毫秒捲 4px,來回,不碰到兩端
+    for (let i = 0; i < 20; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: (box.left + box.right) / 2, y: box.y, deltaX: i < 10 ? 4 : -4, deltaY: 0 }); await new Promise((r) => setTimeout(r, 16)) }
+    await untilSettled(page)
+    await cdp.send('Page.stopScreencast')
+    const bad = frames.filter((data) => {
+      const png = PNG.sync.read(Buffer.from(data, 'base64')), scale = png.width / width
+      const at = (x) => png.data[(Math.round(box.y * scale) * png.width + Math.round(x * scale)) * 4]
+      return at(box.left + 1) < 128 || at(box.right - 2) < 128
+    }).length
+    return { frames: frames.length, bad }
+  } finally {
+    await page.evaluate(() => { document.getElementById('s0j-black')?.remove(); document.querySelector('[data-s0j]')?.removeAttribute('data-s0j') })
+    await cdp.detach().catch(() => {})
+  }
+}
+const fadeRowScrollStart = async (page, browser, at) => {
+  const cdp = await page.context().newCDPSession(page), left = () => page.evaluate((n) => document.querySelectorAll('[data-overflow-scroller]')[n].scrollLeft, at.n)
+  let moved = 0, begins = 0, mainHitTests = 0
+  try {
+    for (const deltaX of [60, -60]) {
+      await page.mouse.move(at.x - 6, at.y); await page.mouse.move(at.x, at.y); await untilSettled(page)
+      const before = await left()
+      const tracer = await startTrace(browser, { categories: ['input', 'cc', 'latencyInfo'] })
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX, deltaY: 0 })
+      if (await page.waitForFunction(([n, prev]) => document.querySelectorAll('[data-overflow-scroller]')[n].scrollLeft !== prev, [at.n, before], { timeout: 5000, polling: 'raf' }).then(() => true).catch(() => false)) moved++
+      await untilSettled(page)
       const events = await tracer.stop()
       begins += events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
       mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
@@ -1315,6 +1382,46 @@ try {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push('S0g'); console.log(`✗ ${error.message}`)
     } finally { await beside.close() }
+  }
+  // S0j:兩端有淡出的橫向列。倍率要用啟動參數給(同 S0e),所以一個倍率一個瀏覽器
+  for (const scale of [1, 1.5]) {
+    const rowShell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`] })
+    try {
+      const page = await (await rowShell.newContext({ viewport: null })).newPage()
+      for (const [name, story] of FADE_ROW_STORIES) {
+        await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: '[data-overflow-scroller]', settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })
+        const rows = await page.evaluate(fadeRowsPage), dpr = await page.evaluate(() => devicePixelRatio)
+        if (Math.abs(dpr - scale) > 0.01 || !rows.length) { instrument('S0j', `:${name}、螢幕倍率 ${scale}(頁面讀到 ${dpr})、放不下的橫向列 ${rows.length} 個`); continue }
+        for (const at of rows) {
+          const where = `${name}第 ${at.n + 1} 個、螢幕倍率 ${scale}`
+          const real = await fadeRowScrollStart(page, rowShell, at)
+          if (!real.measured) { instrument('S0j', `:${where}:滾了 2 次,動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`); continue }
+          const ok = real.mainHitTests === 0 && !at.masked && at.faded
+          if (!ok) failed++
+          console.log(`${ok ? '✓' : '✗'} S0j ${where}:2 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0);捲動盒或祖先${at.masked ? '有遮罩(Chromium 160 起一定要等)' : '沒有遮罩'}、可視窗${at.faded ? '有' : '沒有'}淡出`)
+        }
+        const first = rows[0]
+        // 捲動中逐格看淡出(viewport 是 null,視窗寬用頁面的)
+        if (scale === 1) {
+          const judge = (seen) => seen.frames >= 6 ? seen.bad : null
+          const bad = judge(await fadeWhileScrolling(page, first))
+          if (bad === null) { instrument('S0j', `:${name}:捲動中拍不到足夠的畫面`); continue }
+          if (bad) failed++
+          console.log(`${bad ? '✗' : '✓'} S0j ${name}:捲動中逐格看,兩端淡出不在位置上的 ${bad} 格(要 0)`)
+          await page.addStyleTag({ content: '[data-overflow-fade-window] { animation: none !important }' })
+          const loose = judge(await fadeWhileScrolling(page, first))
+          if (!loose) { failed++; controlBad++ }
+          console.log(`${loose ? '✓' : '✗'} S0j ${name} 對照組(可視窗不跟著捲動移):${loose} 格不在位置上(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+        }
+        await page.evaluate((n) => { document.querySelectorAll('[data-overflow-scroller]')[n].style.borderRadius = '4px' }, first.n)
+        const ctrl = await fadeRowScrollStart(page, rowShell, first), ctrlOk = ctrl.mainHitTests > 0
+        if (!ctrlOk) { failed++; controlBad++ }
+        console.log(`${ctrlOk ? '✓' : '✗'} S0j ${name}、螢幕倍率 ${scale} 對照組(捲動盒加圓角):回主執行緒 ${ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
+      }
+    } catch (error) {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      instrumentFailures.push('S0j'); console.log(`✗ ${error.message}`)
+    } finally { await rowShell.close() }
   }
   // S0h:陰影自己一層的浮層,停穩時陰影只有一份(瀏覽器是單一行程,放不下第二頁,一則開一個)
   for (const [name, story] of SHADOW_STORIES) {
