@@ -2,7 +2,8 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
-import { Tooltip, TooltipTrigger, TooltipContent, markFocusWithin } from '@/design-system/components/Tooltip/tooltip'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──

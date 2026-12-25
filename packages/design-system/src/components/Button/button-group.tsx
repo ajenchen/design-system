@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { named } from '@/design-system/lib/named-component'
 import { ButtonGroupContext } from './button'
 
 /**
@@ -40,7 +41,7 @@ interface ButtonGroupProps extends React.HTMLAttributes<HTMLDivElement> {
 const BUTTON_GROUP_CTX_VERTICAL = { width: 'fill' } as const
 const BUTTON_GROUP_CTX_HORIZONTAL = { width: 'hug' } as const
 
-const ButtonGroup = React.forwardRef<HTMLDivElement, ButtonGroupProps>(
+const ButtonGroup = /* @__PURE__ */ named('ButtonGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, ButtonGroupProps>(
   ({ orientation = 'horizontal', align = 'start', className, children, ...props }, ref) => {
     const isVertical = orientation === 'vertical'
 
@@ -62,8 +63,7 @@ const ButtonGroup = React.forwardRef<HTMLDivElement, ButtonGroupProps>(
       </ButtonGroupContext.Provider>
     )
   }
-)
-ButtonGroup.displayName = 'ButtonGroup'
+))
 
 export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement> {
   /**

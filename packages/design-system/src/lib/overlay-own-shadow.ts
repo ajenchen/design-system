@@ -11,6 +11,7 @@ const REBASING_STYLE = ['boxShadow', 'filter', 'backdropFilter', 'transform', 't
 // 帶條件的(`hover:shadow-none`、`data-[…]:shadow-…`)與帶 `!` 的陰影 class,tailwind-merge 當成另一組、不會取代那一層
 const UNMERGED_SHADOW_CLASS = /[:!]shadow(?:-|\s|$)|(?:^|\s)shadow\S*!/
 
+/** @internal — 產品不直接用;浮層元件自己套 */
 export function withOwnShadow(classes: string, className?: string, style?: CSSProperties): string {
   const rebased = REBASING_CLASS.test(className ?? '') || UNMERGED_SHADOW_CLASS.test(className ?? '') || REBASING_STYLE.some((key) => style?.[key] !== undefined)
   return rebased ? classes.replace('elevation-200-apart', 'shadow-[var(--elevation-200)]') : classes
