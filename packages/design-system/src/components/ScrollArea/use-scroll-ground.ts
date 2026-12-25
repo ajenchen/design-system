@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { coverCorners } from '@/design-system/lib/corner-cover'
-import { LOW_RESOLUTION, OVERLAY } from '@/design-system/lib/corner-notch'
+import { LOW_RESOLUTION, OVERLAY, productPseudo } from '@/design-system/lib/corner-notch'
 import { groundOf, translucent, watchSurfaces } from '@/design-system/lib/surface-behind'
 
 const px = parseFloat
@@ -25,6 +25,7 @@ interface Cap { '--corner-cap-inset': string; '--corner-cap-radius': string; '--
  */
 function fits(scroller: HTMLElement, frame: Element | null, ground: string): Cap | Record<string, never> | null {
   const inner = scroller.getBoundingClientRect(), root = scroller.parentElement
+  if (root && productPseudo(root)) return null
   let cap: Cap | Record<string, never> = {}, buried = false // 已經過了第一層不透明的底
   for (let el: Element | null = root; el; el = el.parentElement) {
     const style = getComputedStyle(el), clips = style.overflowX !== 'visible' || style.overflowY !== 'visible'
