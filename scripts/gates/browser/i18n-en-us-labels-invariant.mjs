@@ -337,9 +337,17 @@ function cjkHits(html) {
  * 量測墊片(不是突變;判定與每個突變都套):Radix 的 Portal 在伺服器端渲染時不輸出任何東西(掛上之後才建 portal),
  * Coachmark 的卡片(PopoverSurface)因此量不到。打包時把 popover.tsx 的 `PopoverPrimitive.Portal` 換成原地渲染的元件 ——
  * 只改「卡片掛在哪裡」,不改卡片裡的字與屬性。命中 0 處 = popover.tsx 改了寫法,墊片沒套上(儀器失效)。
+ * DS 的浮層另外「打開的那一輪先不畫」(lib/overlay-portal.tsx NextPass,BL-911),等 layout effect 才畫;伺服器端渲染只跑一輪、不跑 effect,
+ * 永遠畫不出來 → 換成第一輪就畫。找不到那一行 = NextPass 改了寫法(儀器失效)。
  */
 const POPOVER = `${path.sep}components${path.sep}Popover${path.sep}popover.tsx`
+const OVERLAY_PORTAL = `${path.sep}lib${path.sep}overlay-portal.tsx`
+const NEXT_PASS_WAIT = 'const [ready, setReady] = React.useState(false)'
 function portalShim(p, src) {
+  if (p.endsWith(OVERLAY_PORTAL)) {
+    if (src.split(NEXT_PASS_WAIT).length !== 2) throw new InstrumentError(`${SELFTEST_STALE_MARKER} overlay-portal.tsx 找不到 NextPass 的等待狀態 —— 量測墊片沒套上,Coachmark 量不到`)
+    return src.replace(NEXT_PASS_WAIT, NEXT_PASS_WAIT.replace('false', 'true'))
+  }
   if (!p.endsWith(POPOVER)) return src
   if (!/PopoverPrimitive\.Portal\b/.test(src)) throw new InstrumentError(`${SELFTEST_STALE_MARKER} popover.tsx 找不到 PopoverPrimitive.Portal —— 量測墊片沒套上,Coachmark 量不到`)
   return `${src.replace(/PopoverPrimitive\.Portal\b/g, 'InlinePortalForSsr')}\nfunction InlinePortalForSsr({ children }: { children?: React.ReactNode }) { return <>{children}</> }\n`
