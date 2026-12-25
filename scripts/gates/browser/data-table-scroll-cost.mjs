@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#外框的圓角由誰裁(2026-12-25,BL-907) 「外框只畫底色、框線、圓角、陰影,內層直角裁切,貼到角的 ScrollArea 自己切角」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#外框的圓角由誰裁(2026-12-25,BL-907) 「確定角上不會露出東西時標 `data-corners-free` 就不裁,貼到角的 ScrollArea 自己切角」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#圓角與低倍率螢幕(開始捲不等主執行緒) 「外層不裁圓角,內容自己切角」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「每次替那一邊寫位置都記住寫完讀回的值,事件到時停在那個值 = 自己寫的,不傳回去;不在那個值才帶動另一邊」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
