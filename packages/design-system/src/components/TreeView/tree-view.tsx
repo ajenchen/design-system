@@ -2237,6 +2237,10 @@ function TreeItemMoveItems() {
   const ctx = React.useContext(TreeViewContext)
   const id = React.useContext(TreeItemIdContext)
   const text = useMoveMenuText()
+  // 一開始就打開的選單(`defaultOpen`)跟列同一輪掛上,那時列還沒登記進節點表(TreeItem 的 effect),每一項都判不出來 → 畫面送出前再判一次
+  // (React 重畫前會先跑完登記)。@radix-ui/react-portal 1.2.3 第一輪不畫內容,剛好避開;1.3.1 第一輪就畫(BL-911)
+  const [, judgeAgain] = React.useReducer((n: number) => n + 1, 0)
+  React.useLayoutEffect(() => judgeAgain(), [])
   if (!ctx || id == null || ctx.moveActions.length === 0) return null
   // 選單內容只在打開時掛上(Radix Menu Content),這時才判斷每一項(讀的是此刻畫出來的樹)
   return (
