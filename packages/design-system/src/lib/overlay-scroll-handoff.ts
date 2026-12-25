@@ -27,6 +27,9 @@
  * 會擋的(非 passive)滾輪監聽讓瀏覽器每一下都先等主執行緒,滑鼠滾輪一格一格地停。所以**只掛在浮層自己身上**;整份文件只掛不擋的,
  * 例外是這裡正在接手的那一次手勢(停手就拿掉)與規則 8(指標一動就拿掉)。提示、名片一直跟著指標開開關關,整份文件掛會擋的 = 滑到哪裡卡到哪裡
  * (user 2026-12-23 在 Windows 回報;第二、三版就是這樣)。
+ * 浮層身上的那支也只在**下一下可能真的要交給外面**時掛(`mustBlock`):錨點外面沒有捲得動的捲動區、或停在浮層自己的清單上而且哪個方向都不用交出去
+ * → 不掛,開始捲不用等。指標進出、換到別的元素、捲動區的位置或大小變了就重判(都用不擋的監聽);不知道時掛著 —— 錯的那一邊只是等一下,不是捲不動。
+ * 清單停在頂端、外面又已經捲過 → 往上那一下要交給外面,照樣掛著。試過先放行、由不擋的監聽接手:浮層跟著內容移開後,瀏覽器自己又去捲同一塊,真滾輪會多捲一格。
  */
 
 /** 滾輪停多久算下一次手勢(毫秒):一次滑動的事件間隔在一兩個影格內,放開再滑一次遠大於它 */
@@ -35,6 +38,7 @@ const WHEEL_GESTURE_GAP_MS = 200
 const WHEEL_LINE_PX = 20
 
 type Axis = 'x' | 'y'
+const DIRECTIONS = (['x', 'y'] as const).flatMap((axis) => [1, -1].map((delta) => ({ axis, delta })))
 
 /** 浮層內容根 → 它的錨點(同一個節點重掛只換錨點,監聽只掛一次;節點卸載後 WeakMap 自動放掉) */
 const anchors = new WeakMap<Element, () => Element | null>()
@@ -198,11 +202,15 @@ function wheelUnit(event: WheelEvent, scroller: Element, axis: Axis): number {
 
 const isOff = (node: Element) => node.getAttribute('data-scroll-handoff') === 'off'
 
-function overflows(el: Element, axis: Axis): boolean {
-  const extent = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
-  if (extent <= 1) return false
+/** 樣式上是不是捲動區(不管現在內容夠不夠長) */
+function isScroller(el: Element, axis: Axis): boolean {
   const style = getComputedStyle(el)
   return /auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)
+}
+
+function overflows(el: Element, axis: Axis): boolean {
+  const extent = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
+  return extent > 1 && isScroller(el, axis)
 }
 
 function canScroll(el: Element, axis: Axis, delta: number): boolean {
@@ -239,22 +247,28 @@ function scrollsItself(target: Element, root: Element, axis: Axis, delta: number
   return false
 }
 
-/** 從錨點往外第一個這個方向還捲得動的捲動區 */
-function anchorScroller(root: Element, axis: Axis, delta: number): Element | null {
+/** 從錨點往外一個一個走;走到另一層浮層的內容根,接著從那一層的錨點往外走 */
+function* outward(root: Element): Generator<Element> {
   const seen = new Set<Element>([root])
   let el = anchors.get(root)?.() ?? null
   while (el && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement) {
-    if (overflows(el, axis)) {
-      if (el.closest('[inert]') || getComputedStyle(el).pointerEvents === 'none') return null
-      if (canScroll(el, axis, delta)) return el
-      if (containsOverscroll(el, axis)) return null
-    }
+    yield el
     const outer = anchors.get(el)
     if (outer) {
-      if (seen.has(el) || isOff(el)) return null
+      if (seen.has(el) || isOff(el)) return
       seen.add(el)
       el = outer()
     } else el = el.parentElement
+  }
+}
+
+/** 從錨點往外第一個這個方向還捲得動的捲動區 */
+function anchorScroller(root: Element, axis: Axis, delta: number): Element | null {
+  for (const el of outward(root)) {
+    if (!overflows(el, axis)) continue
+    if (el.closest('[inert]') || getComputedStyle(el).pointerEvents === 'none') return null
+    if (canScroll(el, axis, delta)) return el
+    if (containsOverscroll(el, axis)) return null
   }
   return null
 }
@@ -265,6 +279,13 @@ function handoffTo(root: HTMLElement, target: Element, axis: Axis, raw: number, 
   const startedOutside = gesture.start instanceof Node && !!scroller?.contains(gesture.start)
   return !startedOutside && scrollsItself(target, root, axis, raw) ? null : scroller
 }
+
+/**
+ * 指標停在這裡的下一下,要不要讓瀏覽器先等我們 = 有沒有哪個方向要由這裡交給外面。target = null:不知道停在浮層的哪裡。
+ * `ongoing` = 從浮層外面開始的那次捲動可能還沒完:浮層移到指標底下時,不准自己的清單搶走(規則 1 的例外),所以只要外面接得住就掛。
+ */
+const mustBlock = (root: HTMLElement, target: Element | null, ongoing: boolean): boolean =>
+  !isOff(root) && DIRECTIONS.some(({ axis, delta }) => anchorScroller(root, axis, delta) && (!target || ongoing || !scrollsItself(target, root, axis, delta)))
 
 const scrollAxis = (el: Element, axis: Axis, delta: number) =>
   el.scrollBy({ left: axis === 'x' ? delta : 0, top: axis === 'y' ? delta : 0, behavior: 'instant' })
@@ -278,15 +299,58 @@ const listenedBox = (root: HTMLElement): HTMLElement => {
   return parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root
 }
 
+/**
+ * 會擋的兩支什麼時候掛:滾輪見 `mustBlock`;手指碰到的那一刻瀏覽器就決定等不等,來不及看停在哪 → 錨點外面有捲動區就掛(看樣式:內容之後才變長也算)。
+ * 指標還沒進來時先當成不知道:浮層可能直接開在指標底下。這裡自己用的監聽都不擋。回傳 stop = 浮層關掉時收掉整份文件上的那支。
+ */
+function watchPointer(root: HTMLElement, box: HTMLElement, gesture: WheelGesture, onWheel: (event: WheelEvent) => void, onTouchMove: (event: TouchEvent) => void): { judge: () => void; stop: () => void } {
+  const doc = root.ownerDocument
+  let target: Element | null = null
+  let later: ReturnType<typeof setTimeout> | undefined
+  // 同一支重複掛不會變成兩支
+  const listen = (type: 'wheel' | 'touchmove', on: boolean, handler: EventListener) =>
+    on ? box.addEventListener(type, handler, { passive: false }) : box.removeEventListener(type, handler)
+  const judge = () => {
+    clearTimeout(later)
+    const rest = WHEEL_GESTURE_GAP_MS - (performance.now() - gesture.at)
+    const ongoing = rest > 0 && !box.contains(gesture.start as Node | null)
+    listen('wheel', mustBlock(root, target, ongoing), onWheel as EventListener)
+    listen('touchmove', !isOff(root) && [...outward(root)].some((el) => isScroller(el, 'x') || isScroller(el, 'y')), onTouchMove as EventListener)
+    if (ongoing && target) later = setTimeout(judge, rest)
+  }
+  const sizes = new ResizeObserver(judge)
+  const stop = () => {
+    clearTimeout(later)
+    target = null
+    sizes.disconnect()
+    doc.removeEventListener('scroll', judge, { capture: true })
+  }
+  box.addEventListener('pointerover', ({ target: at }) => {
+    if (at === target || !(at instanceof Element)) return
+    target = at
+    doc.addEventListener('scroll', judge, { capture: true, passive: true })
+    sizes.disconnect()
+    for (let el: Element | null = at; el && box.contains(el); el = el.parentElement) sizes.observe(el)
+    judge()
+  }, { passive: true })
+  box.addEventListener('pointerleave', () => { stop(); judge() }, { passive: true })
+  // 漏了哪一種變化也只少這一次手勢:每一下都重判,下一次就對
+  box.addEventListener('wheel', judge, { passive: true })
+  judge()
+  return { judge, stop }
+}
+const pointers = new WeakMap<Element, ReturnType<typeof watchPointer>>()
+
 /** 掛在浮層內容根上;同一個節點可以重複呼叫(只更新錨點)。浮層卸載時呼叫回傳的函式。 */
 export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Element | null): () => void {
   const known = anchors.has(root)
   anchors.set(root, anchor)
   const box = listenedBox(root)
-  const { gesture, release } = watch(root.ownerDocument, box)
-  if (known) return release
+  const { gesture, release: unwatch } = watch(root.ownerDocument, box)
+  const release = () => { unwatch(); pointers.get(root)?.stop() }
+  if (known) { pointers.get(root)?.judge(); return release }
 
-  box.addEventListener('wheel', (event) => {
+  const onWheel = (event: WheelEvent) => {
     // 不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍
     if (!event.cancelable) return
     // ctrlKey = 縮放(觸控板捏合也是它);defaultPrevented = 裡面的元件自己處理了,或這次手勢已經由 onHeld 接著捲
@@ -295,14 +359,14 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     const scroller = raw ? handoffTo(root, event.target, axis, raw, gesture) : null
     if (scroller) take(event, gesture, scroller, axis, raw)
     else if (holdsGesture(event.target, root)) event.preventDefault()
-  }, { passive: false })
+  }
 
   let touch: { x: number; y: number; scroller?: Element; axis?: Axis } | null = null
   box.addEventListener('touchstart', (event) => {
     const point = event.touches.length === 1 ? event.touches[0] : null
     touch = point ? { x: point.clientX, y: point.clientY } : null
   }, { passive: true })
-  box.addEventListener('touchmove', (event) => {
+  const onTouchMove = (event: TouchEvent) => {
     const point = event.touches[0]
     if (!touch || !point || event.touches.length !== 1) return
     // 手指往上 = 內容往下捲
@@ -323,10 +387,11 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     scrollAxis(touch.scroller, touch.axis!, touch.axis === 'x' ? dx : dy)
     touch.x = point.clientX
     touch.y = point.clientY
-  }, { passive: false })
+  }
   const endTouch = () => { touch = null }
   box.addEventListener('touchend', endTouch, { passive: true })
   box.addEventListener('touchcancel', endTouch, { passive: true })
+  pointers.set(root, watchPointer(root, box, gesture, onWheel, onTouchMove))
   return release
 }
 
