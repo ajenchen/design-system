@@ -25,8 +25,13 @@
  * `scripts/gates/static/data-table-row-cache-deps-invariant.mjs`(`ROW_MEMBER_READS` / `CELL_MEMBER_READS`)逐一列管;
  * 這支檔的判定表(`ROW_STRUCTURE_TABLE` / `ROW_DATA_TABLE`)與對照組也在那支閘。
  *
- * 守不到的(消費端要知道):自訂格若讀**別列**的資料(不是自己、也不是自己的子孫;父列與兄弟列都算別列),別列變了這一列不會重畫 ——
- * 把那份資料放進這一列的資料,或讓 `columns` 換身分(欄定義換了整張表重畫)。同層有沒有可展開的列(第一個內容格的箭頭佔位)是 DS 自己讀的
+ * 3. **自訂格讀了整張表**(合計、排名、第幾 / 共幾、父列;2026-12-25):上面兩項看不出別列變了。自訂格一取用 `ctx.table`、或在 cell 函式裡呼叫
+ *    `row.getParentRow()` / `row.getParentRows()`,就在這一份列元素上記一筆(`WholeTableReads`);列清單換了身分(資料、排序、篩選、展開、換頁),
+ *    只有記過的那幾列重畫。DS 內建的格(有 `meta.type`)不經過這裡,不會被記。class 元件與 `React.memo` 包過的 cell 收整包 props,
+ *    看不出它讀不讀,一律當成讀過(寧可多重畫,不留舊值)。
+ *
+ * 守不到的(消費端要知道):自訂格不經過上面的入口讀到**別列**的資料(`row.table` / `column.table` / `cell.table`、模組變數、ref),別列變了這一列不會重畫 ——
+ * 改從 `ctx.table` 讀,或把那份資料放進這一列的資料。同層有沒有可展開的列(第一個內容格的箭頭佔位)是 DS 自己讀的
  * 兄弟列狀態,另由 data-table.tsx 的 `siblingsCanExpand` 放進每列依賴。
  */
 
@@ -92,4 +97,60 @@ export function sameRowData(snapshot: Record<string, unknown> | null, original: 
     if (!Object.prototype.hasOwnProperty.call(snapshot, key) || !Object.is(snapshot[key], record[key])) return false
   }
   return count === Object.keys(snapshot).length
+}
+
+/** 一份列元素(一列的一段)裡的自訂格有沒有讀過整張表;跟著那一份元素一起存、一起丟 */
+export interface WholeTableReads { used: boolean }
+
+/** 正在執行的那一支 cell 函式要記在哪(只在 `runCellRenderer` 裡有值;DS 自己呼叫 `getParentRow` 時沒有值,不記) */
+let activeReads: WholeTableReads | null = null
+const PARENT_READERS = ['getParentRow', 'getParentRows'] as const
+const watchedRows = new WeakSet<object>()
+
+/**
+ * 子列的 `getParentRow` / `getParentRows` 補一層記錄。包在這一列的物件上而不是換一個代理物件:
+ * 產品常寫 `table.getRowModel().rows.indexOf(row)`,交出去的必須是同一個列物件。
+ */
+function watchParentReads(row: unknown): void {
+  if (row === null || typeof row !== 'object' || (row as RowKeySource).parentId == null || watchedRows.has(row)) return
+  watchedRows.add(row)
+  const methods = row as Record<string, unknown>
+  for (const name of PARENT_READERS) {
+    const read = methods[name]
+    if (typeof read !== 'function') continue
+    methods[name] = (...args: unknown[]) => {
+      if (activeReads) activeReads.used = true
+      return read.apply(row, args)
+    }
+  }
+}
+
+/** 交給自訂格的 context:內容與原本相同,只有取用 `table` 時記一筆 */
+export function trackCellContext(context: object, reads: { current: WholeTableReads }): object {
+  const source = context as { table: unknown; row: unknown }
+  watchParentReads(source.row)
+  return Object.defineProperty({ ...source }, 'table', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      reads.current.used = true
+      return source.table
+    },
+  })
+}
+
+/** 執行 cell 函式;期間讀父列記在 `reads` */
+export function runCellRenderer(render: (context: unknown) => unknown, context: unknown, reads: WholeTableReads): unknown {
+  const outer = activeReads
+  activeReads = reads
+  try {
+    return render(context)
+  } finally {
+    activeReads = outer
+  }
+}
+
+/** 列清單換了,而這一份列元素讀過整張表 → 要重畫 */
+export function wholeTableStale(reads: WholeTableReads, drawnRows: unknown, rows: unknown): boolean {
+  return reads.used && drawnRows !== rows
 }
