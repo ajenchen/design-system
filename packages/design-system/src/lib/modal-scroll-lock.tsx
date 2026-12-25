@@ -14,11 +14,13 @@
  * https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/overlays/usePreventScroll.ts。
  *
  * 並存(`persistentElements`)用同一套:遮罩、本體往外接的捲動區一樣只到整頁為止,底下的舞台不是它們的祖先,本來就接不到。
- * 常駐區可能住在頁面內部的捲動區裡(例:AppShell 變窄、整個殼可以橫捲)→ 會攔的監聽只掛在那個捲動區上(`useKeptOverscroll`),對話框不在它裡面、不用等。
+ * 常駐區可能住在頁面內部的捲動區裡(例:AppShell 變窄、整個殼可以橫捲)→ 會攔的監聽只掛在常駐區自己身上(`useKeptOverscroll`)。
+ * 不能掛在那個捲動區上:瀏覽器看指標那一點底下**所有**圖層有沒有會攔的監聽,被對話框蓋住的也算,掛在殼上對話框照樣要等(實測 293 毫秒)。
  *
  * ── 留在 react-remove-scroll 那條的 ─────────────────────────────────────
  * - 手指為主的裝置:觸控要靠那支監聽擋背景(iOS)。
- * - 傳送進去的容器(`portalContainer` / `maskContainer`)放在頁面裡一個捲得動的捲動區裡:捲到底會接到它,CSS 只鎖整頁、管不到。
+ * - 傳送進去的容器(`portalContainer` / `maskContainer`)放在頁面裡一個會捲的捲動區裡(宣告會捲就算,不看此刻有沒有東西可捲),或判不出來:
+ *   捲到底會接到它,CSS 只鎖整頁、管不到。
  * - 打開時底下已經有別的 RemoveScroll 鎖著(上面那幾種、產品設成 `modal` 的選單):那支監聽只放過最上層的鎖,這一層不疊一個上去就捲不動;
  *   反正整頁已經在等它了,走原本那條不多花。
  */
@@ -44,24 +46,35 @@ type LockScope = {
 /** body 上這個數字 = 掛著幾個 RemoveScrollBar;比我們自己掛的多,就是還有別的 RemoveScroll 鎖著 */
 const heldByRemoveScroll = () => Number(document.body.getAttribute("data-scroll-locked") ?? 0) > cssLocks
 
-/** 這個方向還捲得動(`by` = 正負代表方向,0 = 不看這一軸;不給 = 有沒有東西可捲) */
-function canScroll(el: Element, by?: { x: number; y: number }): boolean {
-  const { overflowX, overflowY } = getComputedStyle(el)
-  const room = (at: number, max: number, delta?: number) => max > 0 && (delta === undefined || (delta > 0 ? at < max - 1 : delta < 0 && at > 0))
-  return (/auto|scroll/.test(overflowX) && room(Math.abs(el.scrollLeft), el.scrollWidth - el.clientWidth, by?.x)) || (/auto|scroll/.test(overflowY) && room(el.scrollTop, el.scrollHeight - el.clientHeight, by?.y))
+/**
+ * 在頁面內部某個會捲的捲動區裡(整頁不算,它由 CSS 鎖)。只看有沒有宣告會捲,不看此刻有沒有東西可捲 —— 資料載入後才變長的頁面,打開那一刻還捲不動。
+ * 走不到 body(還沒掛上、在 shadow root 裡)= 判不出來,也算在裡面。
+ */
+function insideScroller(el: Element | null): boolean {
+  let cur = el
+  for (; cur && cur !== document.body; cur = cur.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(cur)
+    if (/auto|scroll/.test(overflowX + overflowY)) return true
+  }
+  return !cur
 }
 
-/** 包著它、捲得動的捲動區(由內往外;整頁不算,它由 CSS 鎖) */
-function scrollersAround(el: Element | null | undefined): Element[] {
-  const found: Element[] = []
-  for (let cur = el; cur && cur !== document.body && cur !== document.documentElement; cur = cur.parentElement) if (canScroll(cur)) found.push(cur)
-  return found
+/** 從 `from` 到 `root`,有沒有人在這個方向(正負)還捲得動 */
+function hasRoom(from: Element | null, root: Element, x: number, y: number): boolean {
+  for (let cur = from; cur; cur = cur === root ? null : cur.parentElement) {
+    const { overflowX, overflowY, direction } = getComputedStyle(cur)
+    const room = (at: number, max: number, by: number) => (by > 0 ? at < max - 1 : by < 0 && at > 1)
+    const wide = cur.scrollWidth - cur.clientWidth
+    if (/auto|scroll/.test(overflowY) && room(cur.scrollTop, cur.scrollHeight - cur.clientHeight, y)) return true
+    if (/auto|scroll/.test(overflowX) && room(cur.scrollLeft + (direction === "rtl" ? wide : 0), wide, x)) return true
+  }
+  return false
 }
 
 /** 這一次打開走不走 CSS 鎖。只給「打開才掛上」的元件用:掛上那一刻決定,開著時不換 */
 function useCssScrollLock({ modal, within }: LockScope): boolean {
   const known = React.useContext(ModalOpenContext) !== null
-  const [free] = React.useState(() => !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) && !heldByRemoveScroll() && !within?.().some((el) => scrollersAround(el).length))
+  const [free] = React.useState(() => !(typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) && !heldByRemoveScroll() && !within?.().some((el) => el && insideScroller(el)))
   return free && (known || !modal)
 }
 
@@ -77,7 +90,7 @@ let cssLocks = 0
 /** `html` 自己會捲(overflow 是 auto / scroll)時,body 的 overflow 管不到整頁 → 掛標記,styles/base.css 連它一起鎖;多層只看第一層、最後一層關掉才解 */
 function useRootScrollLock() {
   // 在 render 讀,不等 effect:那時 body 剛鎖上、樣式是髒的,再讀一次 = 開啟多一次整頁樣式重算(dialog.spec.md「效能」第一條)。
-  // 先看標記:換手時(舊的關、新的同一輪開)上一層還鎖著,讀到的 overflow 是鎖過的 hidden
+  // 先看標記是保險:上一層還鎖著時,讀到的 overflow 是鎖過的 hidden
   const [rootScrolls] = React.useState(() => {
     const root = document.documentElement
     return root.hasAttribute("data-modal-scroll-lock") || /auto|scroll/.test(getComputedStyle(root).overflowY)
@@ -119,29 +132,50 @@ export const ModalMask = React.forwardRef<HTMLDivElement, MaskProps & LockScope>
 })
 ModalMask.displayName = "ModalMask"
 
-/** 常駐區裡捲到底不帶動外面那個捲動區。開著時改變視窗大小會重看一次有沒有東西可捲。 */
+/** 常駐區住在頁面內部的捲動區裡時,在它裡面捲到底不帶動外面(滾輪與手指)。開著時改變視窗大小會重看一次。 */
 function useKeptOverscroll(active: boolean, keep: () => Element[]) {
   const keepRef = React.useRef(keep)
   keepRef.current = keep
   React.useEffect(() => {
     if (!active) return
-    const stop = (event: Event) => {
-      const { target, currentTarget, deltaX, deltaY, shiftKey, ctrlKey } = event as WheelEvent
-      if (ctrlKey) return
-      const by = shiftKey && !deltaX ? { x: deltaY, y: 0 } : { x: deltaX, y: deltaY }
-      for (let cur = target as Element | null; cur && cur !== currentTarget; cur = cur.parentElement) if (canScroll(cur, by)) return
-      event.preventDefault()
+    let last = { x: 0, y: 0 }
+    const stop = (event: Event, x: number, y: number) => {
+      if (event.cancelable && !hasRoom(event.target as Element, event.currentTarget as Element, x, y)) event.preventDefault()
     }
-    let areas: Element[] = []
-    const release = () => areas.forEach((area) => area.removeEventListener("wheel", stop))
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return // 捏合縮放
+      if (event.shiftKey && !event.deltaX) stop(event, event.deltaY, 0)
+      else stop(event, event.deltaX, event.deltaY)
+    }
+    const touch = (event: TouchEvent) => {
+      const { clientX: x, clientY: y } = event.touches[0]
+      const by = { x: last.x - x, y: last.y - y }
+      last = { x, y }
+      if (event.type === "touchstart" || event.touches.length > 1) return
+      if (Math.abs(by.x) > Math.abs(by.y)) stop(event, by.x, 0)
+      else stop(event, 0, by.y)
+    }
+    let kept: HTMLElement[] = []
+    const release = () => kept.forEach((el) => {
+      el.removeEventListener("wheel", wheel)
+      el.removeEventListener("touchstart", touch)
+      el.removeEventListener("touchmove", touch)
+    })
     const arm = () => {
       release()
-      areas = keepRef.current().flatMap(scrollersAround)
-      areas.forEach((area) => area.addEventListener("wheel", stop, { passive: false }))
+      kept = keepRef.current().filter((el): el is HTMLElement => insideScroller(el.parentElement))
+      kept.forEach((el) => {
+        el.addEventListener("wheel", wheel, { passive: false })
+        el.addEventListener("touchstart", touch, { passive: true })
+        el.addEventListener("touchmove", touch, { passive: false })
+      })
     }
     arm()
     window.addEventListener("resize", arm)
-    return () => { release(); window.removeEventListener("resize", arm) }
+    return () => {
+      release()
+      window.removeEventListener("resize", arm)
+    }
   }, [active])
 }
 

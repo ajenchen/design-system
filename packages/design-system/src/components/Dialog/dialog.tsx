@@ -198,11 +198,13 @@ const DialogContent = React.forwardRef<
   // **對話框自己被 inert 掉**(2026-09-08,對照組那一條當場紅)。
   // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
   const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
+  // 並存遮罩也放進保留集合(同 AgentPanel):被標成 inert 的話,指標與滾輪會穿過它、落到裝著常駐區的那個捲動區(BL-907)
+  const maskRef = React.useRef<HTMLDivElement | null>(null)
   // 並存:保留集合 = 這個 Content + 呼叫端指定的常駐區域。
   // 沒傳 persistentElements 時 keep 是 undefined,hook 直接 no-op,預設路徑一個位元不變。
   const keep = React.useMemo(
     () => (persistentElements
-      ? () => [contentEl, ...persistentElements()].filter((el): el is Element => !!el)
+      ? () => [contentEl, maskRef.current, ...persistentElements()].filter((el): el is Element => !!el)
       : undefined),
     [persistentElements, contentEl],
   )
@@ -405,7 +407,7 @@ const DialogContent = React.forwardRef<
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 的遮罩是 z-50(lib/modal-scroll-lock.tsx)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements ? <CoexistenceMask keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} within={within} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
+      {persistentElements ? <CoexistenceMask ref={maskRef} keep={persistentElements} maskContainer={maskContainer} /> : <ModalMask modal={modal} within={within} {...modalMaskProps} className={DIALOG_MASK_CLASS} />}
       {/* 並存:捲動鎖包在 Content 外面、不多一層 DOM(理由見上方 scrollShards 註解);預設路徑直接渲染 Content */}
       {persistentElements ? (
         <CoexistScrollLock within={within} keep={persistentElements} shards={scrollShards}>{content}</CoexistScrollLock>
