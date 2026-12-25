@@ -349,9 +349,11 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // 撐滿:框最矮 = rows 行(欄變矮時縮到這裡就停,再矮由外層捲)
     const sizingStyle: React.CSSProperties | undefined = fill ? { minHeight: rowsHeight(rows) } : autoSizeStyle
     // 框的底畫成底圖(`bg-scroller-*`;ScrollArea/scroll-area.spec.md「邊界案例」),會蓋住使用端用 style 只換的底色 → 那時收掉底圖。
-    // class 的 `bg-*` 由 tailwind-merge 整個取代、`background` 簡寫自己會收底圖,都不用管;CSS 檔裡的 `background-color` 這裡看不到,要寫成 `background`
+    // class 的 `bg-*` 由 tailwind-merge 整個取代、`background` 簡寫自己會收底圖,都不用管;CSS 檔裡的 `background-color` 這裡看不到,要寫成 `background`。
+    // 帶條件的 `bg-*`(`hover:bg-…`、`data-[…]:bg-…`)只在那一刻換底色,底圖一直在就永遠蓋住 → 這一顆整個改用一般底色(顏色一樣)
     const { background, backgroundColor, backgroundImage } = props.style ?? {}
     const ownFillStyle = backgroundColor && background === undefined ? { backgroundImage: backgroundImage ?? 'none' } : undefined
+    const plainFill = /\S:!?bg-/.test(className ?? '') ? (classes: string) => classes.replace(/(^|\s)bg-scroller-/g, '$1bg-') : (classes: string) => classes
 
     const control = (
       <textarea
@@ -373,14 +375,14 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         aria-errormessage={ariaErrorMessage}
         data-field-mode={resolvedMode}
         data-error={isEditable && error ? '' : undefined}
-        className={cn(
+        className={plainFill(cn(
           textareaVariants({ mode: resolvedMode, variant: variant, size, error }),
           // 撐滿:在 flex 直欄裡長高(flex-grow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
           fill && 'grow resize-none',
           // 自動長高又寫了 rows:框最矮 = rows 行(空的、字少時不縮成一行)。用 class 不用行內 min-height,產品的 `min-h-*` 才照舊蓋得過
           autoSize && rowsProp !== undefined && 'min-h-[var(--textarea-min-height)]',
           className
-        )}
+        ))}
         {...props}
         // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
         placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}

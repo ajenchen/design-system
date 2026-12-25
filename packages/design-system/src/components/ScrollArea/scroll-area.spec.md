@@ -143,7 +143,7 @@ Radix primitive + 本 DS a11y 橋接:
 - **原生捲軸、元素又有自己的底色**(例:`Textarea`):底用 `bg-scroller-*`(例:`bg-scroller-surface`,顏色跟 `bg-surface` 一樣),不用 `bg-*`。
   自動隱藏的捲軸(macOS 預設)要黑要白,Chromium 先看會捲的那個元素自己的 `background-color` 亮不亮,不管它多透明;深色的 `--surface` 是半透明白,寫成底色滑塊就是黑的。
   `bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`。閘 `scripts/gates/browser/color-scheme-invariant.mjs` C4。
-  產品要換這種元素的底色:class 用 `bg-*`,CSS 檔寫 `background`;CSS 檔只寫 `background-color` 會被底圖蓋住。`Textarea` 的 `style` 兩種寫法都可以。
+  產品要換這種元素的底色:class 用 `bg-*`,CSS 檔寫 `background`;CSS 檔只寫 `background-color` 會被底圖蓋住。`Textarea` 的 `style` 兩種寫法都可以;`Textarea` 寫帶條件的 `bg-*`(`hover:bg-…`、`data-[…]:bg-…`)也可以,那一顆的底改回一般底色(顏色一樣,深色主題的自動隱藏滑塊是黑的)。
 - **Density**:scrollbar 寬度不隨密度變(見「視覺 token」寬度列)
 - **Disabled**:ScrollArea 無互動狀態——內容是否可操作由 consumer 決定,captured 容器本身不 disable
 - **Empty**:內容為空時 scrollbar 不顯示(Radix 自動偵測 overflow,無溢出 → scrollbar 隱藏)

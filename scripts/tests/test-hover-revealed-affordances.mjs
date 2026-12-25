@@ -13,7 +13,8 @@
  *        —— 註解與 .spec.md 裡提到不算,只擋會生效的樣式 / class / 程式;
  *        (4)(2026-12-20,BL-006)觸控也走滑過:node_modules/@radix-ui 每個套件讀 `pointerType` 的地方都認得出是哪一種略過、掛在哪個 handler,
  *        處數等於 RADIX_TOUCH_GATES 表(Tooltip / HoverCard / 選單三個套件);表上每個套件的 DS 包裝處接上 treatTouchAsHover 的 handler 屬性數等於表;
- *        treatTouchAsHover 本身的判定表(補一次 / 同一顆事件疊兩次 / 滑鼠 / 筆)全對。
+ *        treatTouchAsHover 本身的判定表(補一次 / 同一顆事件疊兩次 / 滑鼠 / 筆)全對;
+ *        (5)(2026-12-25)名片(HoverCard)與頭像打包後不帶整個 Tooltip:兩家共用的小函式住 lib/radix-open-guard.ts。
  *   紅: 任一條不成立 → 指名檔名:行號與命中的字並 exit 1。每次執行先跑對照組:(2) 拿一組已知該抓 / 不該抓的 class 字串餵同一個正規式,
  *        加一筆剝註解的對照;(3) 拿一組假原始碼字串餵真掃描用的同一支判定(該抓的要指名到行號與命中的字:2026-11-12 c78b35e1 加過的
  *        那一行原文、CSS、matchMedia、否定寫法、字串或行尾註解裡的「斜線 + 星號」之後;不該抓的要 0 個:各種註解裡提到、正向的 hover:hover),
@@ -21,7 +22,8 @@
  *        (4) 的對照組:假 dist(兩種已知略過 + 一處認不出)要數對、假包裝處(直接呼叫 / 經同檔小工具 / 沒接 / 只在註解裡)要數到 2、
  *        改前那一版 treatTouchAsHover(第一次讀就還原)要只錯在「疊兩次」那一格;讀不到 node_modules/@radix-ui 或表上的套件不在 = INSTRUMENT-FAIL(exit 2)。
  *        兩面實跑(2026-12-20):拿掉 dropdown-menu.tsx 一處 onPointerLeave → 紅(onPointerLeave 3 ≠ 4);helper 拿掉「疊上去多留一次」→ 紅;還原 → 綠。
- *   綠: 現況四條都成立。純靜態讀檔、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
+ *        (5) 的對照組:入口多匯入一次 tooltip.tsx,打包結果必須數得到它;數不到 = INSTRUMENT-FAIL(exit 2)。
+ *   綠: 現況五條都成立。純靜態讀檔與固定輸入的 esbuild 打包、沒有時間因素,重複跑逐字相同;掃到 0 個檔、對照組答錯、某個檔的註解 / 樣板字串沒有收尾
  *        (剝註解的結果不可靠)= INSTRUMENT-FAIL(exit 2)。
  *
  * Anchor(2026-08-05):撤回「touch 恆顯」實驗時,連同 `AvatarDismissOverlay` 的整條
@@ -71,6 +73,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { treatTouchAsHover } from '../../packages/design-system/src/lib/touch-hover.ts'
 import { commentRanges, maskComments } from '../lib/source-comments.mjs'
 
@@ -732,6 +735,29 @@ function treatTouchAsHoverBefore20261220(event) {
   } else {
     console.log(`✓ 觸控也走滑過:node_modules/@radix-ui ${pkgs.length} 個套件讀 pointerType 的地方都認得出,${RADIX_TOUCH_GATES.length} 個有略過觸控的套件在 DS 包裝處都接上(${RADIX_TOUCH_GATES.map((g) => `${g.pkg.replace('@radix-ui/react-', '')} ${showCounts(g.ds)}`).join(';')});每顆事件補的次數 = Radix 判的次數(${RADIX_TOUCH_GATES.flatMap((g) => (g.perEvent ?? []).map((r) => `${r.ds} ${Object.values(r.reads).join('/')}`)).join('、')});treatTouchAsHover 判定表 4 格全對、改前那一版錯在疊兩次`)
   }
+}
+
+// (5) 只用名片或頭像的產品,不該把整個 Tooltip 一起帶進去(兩支共用小函式放在 tooltip.tsx 時多帶約 8 kB)
+{
+  const src = join(ROOT, 'packages/design-system/src')
+  const tooltipBytes = async (contents) => {
+    const { metafile } = await build({
+      stdin: { contents, resolveDir: src, loader: 'ts' }, bundle: true, write: false, metafile: true, minify: true, format: 'esm', jsx: 'automatic', packages: 'external', logLevel: 'silent',
+      outfile: 'out.js', alias: { '@/design-system': src, '@/lib/utils': join(src, 'lib/utils.ts') },
+    })
+    return Object.entries(Object.values(metafile.outputs)[0].inputs).find(([file]) => file.endsWith('components/Tooltip/tooltip.tsx'))?.[1].bytesInOutput ?? 0
+  }
+  const USERS = ["export { HoverCard, HoverCardTrigger, HoverCardContent } from './components/HoverCard/hover-card'", "export { Avatar } from './components/Avatar/avatar'"]
+  if (!(await tooltipBytes(`${USERS[0]}\nexport { Tooltip, TooltipContent } from './components/Tooltip/tooltip'`))) {
+    console.error('INSTRUMENT-FAIL 對照組:入口明明匯入了 tooltip.tsx,打包結果卻數不到它')
+    process.exit(2)
+  }
+  const carried = []
+  for (const entry of USERS) { const bytes = await tooltipBytes(entry); if (bytes) carried.push(`${entry} → 帶了 ${bytes} 位元組的 tooltip.tsx`) }
+  if (carried.length) {
+    console.error(`✗ 名片 / 頭像把整個 Tooltip 帶進打包結果(共用的小函式放 lib/,不要從 tooltip.tsx 匯入):\n    - ${carried.join('\n    - ')}`)
+    failures += 1
+  } else console.log('✓ 名片與頭像打包後不帶 Tooltip')
 }
 
 if (failures) {
