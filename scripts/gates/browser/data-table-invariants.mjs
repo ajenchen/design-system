@@ -2864,12 +2864,12 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
   ]) record('I53', `原始碼對照組|${name}後規則式必須不成立`, broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 {
-  // 原始碼(BL-175):列的 ref 呼叫 virtualizer.measureElement 的條件不含 activeDragId(只有被拖的那一列不量);對照組 = 加回 `activeDragId == null` 必須不成立
+  // 原始碼(BL-175):列的 ref(rowMeasureRef,裡面呼叫 virtualizer 的 measureElement)掛上的條件不含 activeDragId(只有被拖的那一列不量);對照組 = 加回 `activeDragId == null` 必須不成立
   // 量高在中面板那一列的定位外層上(renderLaneBody;2026-12-18 BL-673 起每一側一整塊面板,三個面板各有一份外層,只有中面板那一份量),條件寫在 ref 上
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /ref=\{side === 'center' && useVirtual && rows\[vr\.index\]\.id !== activeDragId \? virtualizer\.measureElement : undefined\}/.test(t)
+  const holds = (t) => /ref=\{side === 'center' && useVirtual && rows\[vr\.index\]\.id !== activeDragId \? rowMeasureRef\(vr\.index\) : undefined\}/.test(t)
   record('I53', '原始碼|列的 ref 量列高的條件不含 activeDragId(拖曳中照常量其他列,只有被拖的那一列不量)', holds(src))
-  const broken = src.replace("ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}", "ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId && activeDragId == null ? virtualizer.measureElement : undefined}")
+  const broken = src.replace("ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? rowMeasureRef(vr.index) : undefined}", "ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId && activeDragId == null ? rowMeasureRef(vr.index) : undefined}")
   record('I53', '原始碼對照組|加回 activeDragId == null(拖曳中整個略過)後規則式必須不成立', broken !== src && !holds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 {

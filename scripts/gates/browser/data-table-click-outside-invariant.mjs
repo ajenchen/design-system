@@ -55,6 +55,9 @@
  *   H-virtual-scroll-back    虛擬捲動:展開 → 捲遠到那一列卸下 → 捲回來(明細已收掉)→ 各區都是原本的高,沒有停在長高後的高
  *   H-virtual-idle           虛擬捲動:一路捲過 60 列 → 只量新掛上的列,全部重量 0 次
  *   H-edit-escape            換行欄編輯時把列撐高 → 按 Esc → 各區都縮回編輯前的高
+ *   H-moved-delete           虛擬捲動、列有高有矮,捲到中間 → 刪掉上面的一列 → 看得到的每一列都接著上一列,沒有疊到、沒有空一塊
+ *   H-moved-insert           同上 → 在最上面插一列
+ *   H-moved-sort             同上 → 依數量排序
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
@@ -73,6 +76,7 @@
  *   自己長高的列捲走之後不交回高 → H-virtual-scroll-back
  *   虛擬捲動時列一掛上就重量,不先比寫回的高 → H-virtual-idle
  *   離開編輯不重量(2026-12-25 前的寫法)→ H-edit-escape
+ *   列換了第幾列不重量(ref 固定成同一支)→ H-moved-delete / H-moved-insert / H-moved-sort
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
  *   藏著時把每一列量成 0 高 → P-hide-keeps-y
@@ -214,6 +218,13 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['H-edit-escape'],
     apply: (src) => replaceOnce(src, /if \(left == null \|\| left === editingCellId\) return/, 'return'),
+  },
+  {
+    id: 'moved-row-not-measured',
+    what: '列換了第幾列不重量:每一列掛同一支固定的 ref,拿到的是別列的高',
+    file: DATA_TABLE,
+    expectRed: ['H-moved-delete', 'H-moved-insert', 'H-moved-sort'],
+    apply: (src) => replaceOnce(src, /\? rowMeasureRef\(vr\.index\) : undefined/, '? virtualizer.measureElement : undefined'),
   },
   {
     id: 'hidden-clamps-scroll-x',
@@ -399,6 +410,14 @@ function Far() {
 // ── (H)虛擬捲動、離開編輯 ──
 const GROW_FAR_COLS = [GROW_COLS.moreLeft, { ...GROW_COLS.more, meta: { width: 260 } }, TASK_COLS[1]]
 const MEMO_COLS = [TASK_COLS[0], { accessorKey: 'memo', header: '說明', meta: { type: 'string', editable: true, wrap: true, width: 220 } }, TASK_COLS[1]]
+// (H-moved)列有高有矮的虛擬捲動表:說明每五列有一列換行。window.__moveRows(fn) 換掉整份資料
+const MIXED_COLS = [TASK_COLS[0], { accessorKey: 'memo', header: '說明', meta: { type: 'string', wrap: true, width: 200 } }]
+const MIXED_ROWS = Array.from({ length: 80 }, (_, i) => ({ id: 'MIX-' + i, title: '第 ' + i + ' 期租金', qty: (i * 7) % 100, memo: i % 5 === 2 ? '這一期要先確認付款逾時的重試規則,並通知承租人與房東' : '月結' }))
+const MixedTable = () => {
+  const [data, setData] = React.useState(MIXED_ROWS)
+  window.__moveRows = setData
+  return <DataTable columns={MIXED_COLS} data={data} maxHeight={400} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
+}
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
 function App() {
@@ -429,6 +448,7 @@ function App() {
           <DataTable columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
         </section>
         <Grow id="grow-actions" kind="memo" rowActions={rowActions} enableRowDrag onRowReorder={noop} />
+        <section data-sheet="mixed-rows" aria-label="mixed-rows" style={{ width: 460 }}><MixedTable /></section>
       </main>
     </TooltipProvider>
   )
@@ -450,6 +470,14 @@ window.__zones = (id) => {
   const top = body.getBoundingClientRect().top
   const r1 = (n) => Math.round(n * 10) / 10
   return [...body.querySelectorAll(':scope > [data-datatable-panel]')].map((lane) => [...lane.querySelectorAll('[data-row-index]')].slice(0, 3).map((row) => { const b = row.getBoundingClientRect(); return r1(b.top - top) + 'h' + r1(b.height) }).join(' '))
+}
+// (H-moved)掛著的列照順序兩兩相鄰的空隙(負 = 疊到;取整 px,只留差 1px 以上的)、最高與最矮的列、第一列是誰
+window.__rowGaps = () => {
+  const rows = [...document.querySelectorAll('[data-sheet="mixed-rows"] [data-datatable-panel="center"] [data-row-index]')]
+    .map((row) => { const b = row.getBoundingClientRect(); return { i: Number(row.dataset.rowIndex), top: b.top, bottom: b.bottom, text: row.textContent } }).sort((a, b) => a.i - b.i)
+  const heights = rows.map((row) => row.bottom - row.top)
+  const gaps = rows.slice(1).flatMap((row, k) => (row.i === rows[k].i + 1 && Math.abs(row.top - rows[k].bottom) > 1 ? ['列 ' + rows[k].i + '→' + row.i + ':' + Math.round(row.top - rows[k].bottom)] : []))
+  return { gaps, first: rows[0]?.i ?? 0, text: rows.map((row) => row.text).join('|'), short: Math.min(...heights), tall: Math.max(...heights) }
 }
 createRoot(document.getElementById('root')).render(<App />)
 `
@@ -770,6 +798,23 @@ async function runChecks(page, label) {
     if (await page.evaluate(() => !!document.querySelector('[data-sheet="grow-edit"] textarea'))) throw new InstrumentError('按了 Esc 還在編輯')
     const after = await settleZones('grow-edit', 'short')
     check('H-edit-escape', 'contract', '換行欄編輯時撐高 → 按 Esc → 三區縮回編輯前的高', JSON.stringify(after.z) === JSON.stringify(before), { before, tall: tall.z, after: after.z })
+  }
+  // 刪、插、排序:元素照列 id 沿用、只換了第幾列,自己的高沒變,瀏覽器不會通知重量(0.1.0-beta.167 每次重畫都重量,沒有這個問題)
+  for (const [id, what, move] of [
+    ['H-moved-delete', '刪掉上面的一列', () => window.__moveRows((rows) => rows.filter((_, i) => i !== 3))],
+    ['H-moved-insert', '在最上面插一列', () => window.__moveRows((rows) => [{ id: 'MIX-new', title: '新的一期', qty: 1, memo: '月結' }, ...rows])],
+    ['H-moved-sort', '依數量排序', () => window.__moveRows((rows) => [...rows].sort((a, b) => a.qty - b.qty))],
+  ]) {
+    await fresh()
+    await page.evaluate(() => { document.querySelector('[data-sheet="mixed-rows"] [data-datatable-hscroll]').scrollTop = 900 })
+    await d.settle()
+    const before = await page.evaluate(() => window.__rowGaps())
+    if (before.gaps.length || before.first < 5 || before.tall < before.short + 10) throw new InstrumentError(`列有高有矮的表捲到中間,一開始就不對(要接著、不從第一列起、有高有矮):${JSON.stringify(before)}`)
+    await page.evaluate(move)
+    await page.waitForFunction((text) => window.__rowGaps().text !== text, before.text, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${what}之後掛著的列沒有換`) })
+    await d.settle()
+    const { gaps } = await page.evaluate(() => window.__rowGaps())
+    check(id, 'contract', `虛擬捲動、捲到中間 → ${what} → 每一列都接著上一列`, gaps.length === 0, { gaps })
   }
 
   await fresh()
