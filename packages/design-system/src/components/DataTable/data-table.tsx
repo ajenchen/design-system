@@ -1345,7 +1345,7 @@ const DataTableOverlayHostCtx = React.createContext<HTMLElement | null>(null)
 
 /** Per-region per-row drag wrapper(v15.4 architectural split)。
  *  同 row.id 在 left/center/right 三 region 各 mount 一次,但 hook mount tree 完全分離:
- *  primary → SourceRowProvider(useDraggable + useDroppable);mirror → MirrorRowProvider
+ *  primary → SourceRowProvider(useDraggable;拖曳中才加掛 useDroppable);mirror → MirrorRowProvider
  *  (不掛 dnd-kit hook,isDragging 由父層傳)。activator / listeners 只給
  *  primary 的 RowDragHandle Button(v15.6 button-only);mirror 不提供避免雙觸發。 */
 function SortableRowProvider(props: {
