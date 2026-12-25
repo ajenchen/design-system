@@ -1,0 +1,96 @@
+# 這一版只留檔:main 上那一版的治理核對還要求它在;下一版(0.1.0-beta.169)再刪,PR 必過的那一步已經做同一件事。
+# @implements packages/design-system/ds-canonical/references/composition-fidelity.md#層 3 用法 「一組可執行的對照都沒有或標記寫壞 → exit 2」
+# @implements packages/design-system/ds-canonical/references/composition-fidelity.md#機制三層 「僅「忠實複製 replica」或「同 story 跨版本回歸」才比 render identity」
+# @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」
+name: Composition Fidelity (DS canonical vs product pilot)
+
+# Manual tool comparing the canonical DS and product pilot, with diff images uploaded on failure.
+# 2026-12-07(BL-279 規格核對 classify M1a):每週四的排程退場 —— ci.yml「Composition fidelity」那一步每個 PR 都跑逐字相同的指令
+# (PR 必過),這份比對只看本 repo 的內容、沒有任何 commit 時不會變壞(rule-placement.md「觸發層級」T3 不成立,排程那份 = T6 重複);
+# 退場前最近 8 次排程 6 次紅,紅在「安裝依賴 / 安裝 Chromium」那兩步,比對那一步沒跑到(run 47269109468)。
+# 留手動:PR 那一步失敗時不上傳差異圖,要看圖在這裡按一次(清單 on-demand / service)。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 任何步驟失敗,失敗原因(輸出最後幾行)自動變成 check-run 註解(2026-12-07,0.1.0-beta.161 annot):步驟仍照
+# `bash --noprofile --norc -eo pipefail` 跑(與原本的 `bash -eo pipefail {0}` 等價)、輸出原樣、結束碼原樣;
+# 依據與邊界見 scripts/gates/static/ci-tail-keep-annotations.mjs 檔頭「shell 模式」。退回 bash 的 job 各自寫明理由
+#(簽出前就有 run 步驟 / 沒簽到 repo 根);有 working-directory 的步驟自帶往上退回 repo 根的路徑。
+# 由 infra/governance/test/ci-workflow-scope.test.mjs「任何 CI 步驟失敗都留下 check-run 註解」逐 job 斷言。
+defaults:
+  run:
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
+
+jobs:
+  composition-fidelity:
+    name: Monitor composition fidelity drift
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install and audit with the lock-verified npm runtime
+        run: npm run --silent setup:dependencies
+
+      # BL-587 同族:Playwright 的 --with-deps / install-deps 自己叫 apt-get、收不到 -o。這一步讓這個 job 之後的 apt 都只讀 Ubuntu 套件庫金鑰
+      # 簽章的來源,再照 Playwright 自己的清單裝 Chromium 的系統函式庫(做法與判準:scripts/gates/static/ci-apt-ubuntu-signed-only.mjs 檔頭)。
+      # 失敗印 INSTRUMENT-FAIL 只標明是儀器失效:這支 workflow 不在 ci-instrument-rerun 的範圍(它只收 ci.yml),要人手重跑。
+      # 會讓 Playwright 叫 apt 的步驟,同一個 job 前面都要有這一步:infra/governance/test/ci-workflow-scope.test.mjs「BL-587」。
+      - name: Install Chromium's system libraries from Ubuntu's signed archive only
+        run: node scripts/gates/static/ci-apt-ubuntu-signed-only.mjs --temp-dir="$RUNNER_TEMP" playwright-deps
+
+      - name: Install Playwright Chromium explicitly
+        run: npm run --silent setup:playwright -- --with-deps
+
+      - name: Require at least one non-vacuous fidelity mapping
+        run: |
+          if ! grep -R -E --include='*.tsx' --include='*.ts' \
+            '@composition-fidelity-mode:[[:space:]]*(pixel|shell-only|structural)' apps/template/src; then
+            echo '❌ product pilot has no composition-fidelity mapping; monitor cannot produce evidence.'
+            exit 1
+          fi
+
+      - name: Build DS library and shared Storybook configuration
+        run: npm run build:lib
+
+      - name: Build canonical and product-pilot stories from this commit
+        run: npm run build-storybook
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Compare product pilot with DS canonical
+        run: |
+          node scripts/gates/browser/composition-fidelity-visual-diff.mjs \
+            --ds-static=storybook-static \
+            --consumer-static=storybook-static \
+            --consumer-root=apps/template \
+            --require-mappings \
+            --threshold-pct=0.5
+
+      - name: Upload diff artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: composition-fidelity-artifacts
+          path: |
+            .git/governance-runtime/evidence/visual/composition-fidelity/baseline/
+            .git/governance-runtime/evidence/visual/composition-fidelity/consumer/
+            .git/governance-runtime/evidence/visual/composition-fidelity/diff/
+            .git/governance-runtime/evidence/visual/composition-fidelity/report.json
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14

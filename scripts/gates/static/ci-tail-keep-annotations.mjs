@@ -43,9 +43,9 @@
  *     —— 所以本腳本的結束碼 = bash 的結束碼(被訊號殺掉時照 bash 慣例回 128 + 訊號編號)。
  *   - bash 旗標(同頁 shell 表):`bash` 列是 `bash --noprofile --norc -eo pipefail {0}`;不指定 shell 時是 `bash -e {0}`
  *     (沒有 pipefail)。本 repo 套用 8 支 workflow(名單 = infra/governance/test/ci-workflow-scope.test.mjs ANNOTATED_WORKFLOWS):
- *     其中 5 支(ci / focus-deep-gates / story-screenshots / a11y-and-size / visual-regression)原本就是
+ *     其中 6 支(ci / focus-deep-gates / story-screenshots / composition-fidelity / a11y-and-size / visual-regression)原本就是
  *     `defaults.run.shell: bash -eo pipefail {0}`,非互動、非登入的 `bash <檔案>` 不讀 profile 也不讀 rc,`--noprofile --norc`
- *     兩者等價 —— 這 5 支換成本腳本,bash 的跑法不變;另 2 支(governance-harnesses / packaging-canary)原本沒寫 shell(`bash -e`),
+ *     兩者等價 —— 這 6 支換成本腳本,bash 的跑法不變;另 2 支(governance-harnesses / packaging-canary)原本沒寫 shell(`bash -e`),
  *     換成本腳本**多了 pipefail**。2026-12-07 逐步看過這 2 支的 7 個 run 步驟:每步都是單一 `npm run …` / `node scripts/….mjs`
  *     指令,沒有管線、沒有 `&`,加 pipefail 不改結果(npm script 裡的管線由 npm 另起 `sh -c` 跑,不受這層旗標影響)。
  *   - workflow command 走 stdout(https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands):

@@ -927,6 +927,7 @@ test('產生檔先比提交的那一份、才准重寫:llms.txt 的 --check 排�
 for (const name of [
   'a11y-and-size.yml',
   'visual-regression.yml',
+  'composition-fidelity.yml',
   'packaging-canary.yml',
 ]) {
   test(`${name} is scheduled/manual, outside the PR gate, and reports failures truthfully`, () => {
@@ -936,9 +937,10 @@ for (const name of [
     // 但能發 repository_dispatch(204);只監聽按鈕 = 把重拍綁在「user 親手登入按下去」這個代理上。事件型別封閉為一個。
     // 2026-10-14(R3):visual-regression 再多一個 push —— 只在非 main 分支、只在重拍請求檔變動時(下方專門那條測試逐項斷言);
     // 它仍然不是 PR 閘:沒有 pull_request、job 名不像必過檢查、不進 ci.yml 的 fan-in。
+    // 2026-12-07(BL-279 規格核對):composition-fidelity 的排程退場(PR CI 每個 PR 跑逐字相同的比對),只剩手動看差異圖
     // 2026-12-19(0.1.0-beta.168 sched 包):SCHEDULED_RUN_WORKFLOWS 裡的(a11y-and-size / packaging-canary)也多 push(只看自己的請求檔)與
     // repository_dispatch —— 形狀、閘與名單雙向在下面「排程監看在分支上合併前就跑」那條測試逐項斷言;同樣不是 PR 閘
-    const expectedTriggers = name === 'visual-regression.yml' || SCHEDULED_RUN_WORKFLOWS.includes(name) ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : ['schedule', 'workflow_dispatch']
+    const expectedTriggers = name === 'visual-regression.yml' || SCHEDULED_RUN_WORKFLOWS.includes(name) ? ['push', 'repository_dispatch', 'schedule', 'workflow_dispatch'] : name === 'composition-fidelity.yml' ? ['workflow_dispatch'] : ['schedule', 'workflow_dispatch']
     assert.deepEqual(Object.keys(workflow.on).sort(), expectedTriggers)
     if (name === 'visual-regression.yml') {
       assert.match(source, /repository_dispatch:\n\s+types: \[visual-regression-run\]/)
@@ -1272,7 +1274,7 @@ test('BL-587 CI 的 apt 只讀 Ubuntu 套件庫金鑰簽章的來源,只經一�
   const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name))
   const scan = aptScan(workflowFiles.map((file) => [file, loadYaml(readWorkflow(file))]))
   assert.deepEqual(scan.problems, [], scan.problems.join('\n'))
-  assert.ok(scan.guards.length >= 5 && scan.installs.length >= 3 && scan.sites >= 6, `對照組失效:掃到 ${scan.guards.length} 個設定步驟、${scan.installs.length} 個 install、${scan.sites} 處 Playwright 叫 apt(預期至少 5 / 3 / 6)`)
+  assert.ok(scan.guards.length >= 6 && scan.installs.length >= 3 && scan.sites >= 7, `對照組失效:掃到 ${scan.guards.length} 個設定步驟、${scan.installs.length} 個 install、${scan.sites} 處 Playwright 叫 apt(預期至少 6 / 3 / 7)`)
 
   // scripts/ 裡出現 --with-deps / withDeps / install-deps / apt-get / apt-config / apt install 的檔,逐檔分類(兩向);測試、夾具、閘的突變副本(.gate-bundles)與資料不算
   const codeFiles = []
@@ -2764,9 +2766,9 @@ test('BL-276 量字幾何的瀏覽器閘:呼叫 probeCjkFont 或宣告 @font-ind
 const ANNOTATE_SCRIPT = 'scripts/gates/static/ci-tail-keep-annotations.mjs'
 const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
-// 前 5 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 6、7 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
+// 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
 // 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'composition-fidelity.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本

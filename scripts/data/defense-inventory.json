@@ -675,6 +675,7 @@
     "workflow:changeset-version.yml": "service",
     "workflow:ci-instrument-rerun.yml": "pr-ci-surface",
     "workflow:ci.yml": "pr-ci-surface",
+    "workflow:composition-fidelity.yml": "service",
     "workflow:deploy-storybook.yml": "release-install",
     "workflow:focus-deep-gates.yml": "ui-render",
     "workflow:governance-harnesses.yml": "nightly",
