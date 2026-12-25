@@ -56,9 +56,9 @@ export const UsageGuidance: Story = {
             </ExampleGroup>
             <ExampleGroup align="center">
               {/* @layout-space-magic-ok: 完成態 圖示 ↔ 文字 8px —— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(v0.1.0-beta.147 ec7466f5 同值) */}
-              <div className="inline-flex items-center gap-2 text-success">
-                <StatusSuccessIcon size={16} aria-hidden />
-                <span className="text-body">已完成</span>
+              <div className="inline-flex items-center gap-2">
+                <StatusSuccessIcon size={16} className="text-success" aria-hidden />
+                <span className="text-body text-success-text">已完成</span>
               </div>
               <ExampleCaption>換成圈起來的勾和完成訊息</ExampleCaption>
             </ExampleGroup>
