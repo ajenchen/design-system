@@ -9,7 +9,7 @@
  *        產品範本出貨的鎖檔裡,DS 直接依賴的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裝的。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
- *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
@@ -58,6 +58,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
+import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -222,7 +223,7 @@ const repoTemplateLockProblems = () => {
 
 /**
  * `npm audit signatures` 失敗的分類與唯一一種重試(BL-344,2026-12-08)。
- * 可以重試一次的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
+ * 可以重試的只有「拿不到金鑰」這一類(儀器取不到資料,不是套件簽章壞了),兩種形狀:
  *   (1) EMISSINGSIGNATUREKEY(「<套件> has attestations but no corresponding public key(s) can be found」):0.1.0-beta.161 第 23 輪
  *       check run 146665980740 的 @radix-ui/react-separator@1.2.2;同版本前一輪綠、本機 npm 11.9.0 / 11.19.0 驗過 8 個套件全過;最近 62 次這個 job 只出現這 1 次。
  *   (2) 取金鑰時的網路錯:TUF_REFRESH_METADATA_ERROR / TUF_DOWNLOAD_TARGET_ERROR,或網路錯(ECONNRESET / ETIMEDOUT / EAI_AGAIN / socket hang up / 5xx …)
@@ -232,7 +233,9 @@ const repoTemplateLockProblems = () => {
  *   只有 TUF_FIND_TARGET_ERROR 才退回 registry 的 /-/npm/v1/keys(走 npm-registry-fetch 的 HTTP 快取),其他 TUF 錯與 keys API 的網路錯一律丟出、整次失敗。
  *   金鑰清單是空的(退回的 keys API 回 400 / 404)或沒有證明用的 keyid → pacote 對有證明的套件丟 EMISSINGSIGNATUREKEY。
  *   重試加 --prefer-online:TUF 本來每次都線上更新,這個旗標只影響退回的 keys API 與套件資料 / 證明的 HTTP 快取 —— 不採用快取裡可能過期的回應;判準不變。
- * 重試:隔 5 秒、同一棵樹、重試一次;仍要每個簽章與證明都對得上。簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、
+ * 重試:同一棵樹,隔 5 秒、再隔 60 秒各一次;仍要每個簽章與證明都對得上。原本只隔 5 秒試一次:2026-12-25 job 160315047405 的 @radix-ui/react-arrow@1.1.22
+ *   (上架約半小時)8 秒內兩次都拿不到,本機幾分鐘後同一版連驗三次都過。還是拿不到就印 INSTRUMENT-FAIL、照樣紅,由 ci-instrument-rerun.yml 換一台重跑一次。
+ *   簽章 / 證明對不上(invalid / missing registry signature、invalid attestation、
  * EINTEGRITYSIGNATURE、EATTESTATIONVERIFY、EEXPIREDSIGNATUREKEY)與其他錯一律照紅、不重試;重試後仍紅照紅。
  * 訊息分「拿不到金鑰(儀器失效)」「簽章 / 證明對不上(真紅)」「其他錯誤」三種。兩面對照組在 --selftest(verify-static 每個 PR 跑)。
  */
@@ -249,22 +252,25 @@ export function classifyAuditSignaturesFailure(output = '') {
   return 'other'
 }
 const FAILURE_MESSAGE = {
-  'missing-key': (status, again) => `✗ npm audit signatures ${again ? '重試後仍' : ''}拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯;結束碼 ${status})—— 儀器失效,紅,不放行`,
+  'missing-key': (status, again) => `✗ ${INSTRUMENT_FAIL_MARKER} npm audit signatures ${again ? '重試後仍' : ''}拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯;結束碼 ${status})—— 儀器失效,紅,不放行`,
   signature: (status) => `✗ npm audit signatures 簽章 / 證明對不上(結束碼 ${status})—— 真紅,不重試`,
   other: (status) => `✗ npm audit signatures 失敗(結束碼 ${status}):不是簽章判定、也不是取金鑰 —— 照紅、不重試(看上面 npm 的錯誤碼)`,
 }
+/** 第 n 次拿不到金鑰之後隔幾秒再試;用完 = 紅 */
+const RETRY_WAIT_SECONDS = [5, 60]
 export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
-  const first = run({ attempt: 1 })
-  if (first.status === 0) return { ok: true, attempts: 1, kind: null, message: null }
-  const firstKind = classifyAuditSignaturesFailure(first.output ?? '')
-  if (firstKind !== 'missing-key') return { ok: false, attempts: 1, kind: firstKind, message: FAILURE_MESSAGE[firstKind](first.status, false) }
-  wait()
-  const second = run({ attempt: 2 })
-  if (second.status === 0) {
-    return { ok: true, attempts: 2, kind: 'missing-key', message: '⚠ npm audit signatures 第一次拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯,儀器當下取不到資料);隔 5 秒以 --prefer-online 重試,全部簽章與證明驗過' }
+  for (let attempt = 1; ; attempt += 1) {
+    const { status, output } = run({ attempt })
+    if (status === 0) {
+      return attempt === 1
+        ? { ok: true, attempts: 1, kind: null, message: null }
+        : { ok: true, attempts: attempt, kind: 'missing-key', message: `⚠ npm audit signatures 前 ${attempt - 1} 次拿不到驗證用的金鑰(EMISSINGSIGNATUREKEY 或取金鑰網路錯,儀器當下取不到資料);以 --prefer-online 重試,全部簽章與證明驗過` }
+    }
+    const kind = classifyAuditSignaturesFailure(output ?? '')
+    const seconds = RETRY_WAIT_SECONDS[attempt - 1]
+    if (kind !== 'missing-key' || seconds === undefined) return { ok: false, attempts: attempt, kind, message: FAILURE_MESSAGE[kind](status, attempt > 1) }
+    wait(seconds)
   }
-  const kind = classifyAuditSignaturesFailure(second.output ?? '')
-  return { ok: false, attempts: 2, kind, message: FAILURE_MESSAGE[kind](second.status, true) }
 }
 
 /** --selftest:範圍下緣的兩面對照。回失敗清單。 */
@@ -318,8 +324,9 @@ export function auditSignaturesSelftest() {
     ['取金鑰網路錯(keys API socket hang up)→ 重試一次後綠', [{ status: 1, output: KEYS_API_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
     ['取金鑰網路錯(TUF 中繼資料更新失敗)→ 重試一次後綠', [{ status: 1, output: TUF_NET }, { status: 0, output: '' }], { ok: true, attempts: 2, kind: 'missing-key' }],
     ['簽章不符 → 照紅(真紅)、不重試', [{ status: 1, output: MISMATCH }], { ok: false, attempts: 1, kind: 'signature' }],
-    ['拿不到公鑰兩次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 2, kind: 'missing-key' }],
-    ['取金鑰網路錯兩次 → 紅(儀器失效)', [{ status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }], { ok: false, attempts: 2, kind: 'missing-key' }],
+    ['拿不到公鑰兩次、第三次綠 → 綠', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }, { status: 0, output: '' }], { ok: true, attempts: 3, kind: 'missing-key' }],
+    ['拿不到公鑰三次 → 紅(儀器失效)', [{ status: 1, output: MISSING }, { status: 1, output: MISSING }, { status: 1, output: MISSING }], { ok: false, attempts: 3, kind: 'missing-key' }],
+    ['取金鑰網路錯三次 → 紅(儀器失效)', [{ status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }, { status: 1, output: KEYS_API_NET }], { ok: false, attempts: 3, kind: 'missing-key' }],
     ['拿不到公鑰、重試變簽章不符 → 紅(真紅)', [{ status: 1, output: MISSING }, { status: 1, output: MISMATCH }], { ok: false, attempts: 2, kind: 'signature' }],
     ['簽章不符又帶網路字樣 → 照真紅、不重試(簽章判定優先)', [{ status: 1, output: `${MISMATCH}\n${KEYS_API_NET}` }], { ok: false, attempts: 1, kind: 'signature' }],
     ['取套件資料的網路錯(不是取金鑰)→ 其他錯誤、照紅不重試', [{ status: 1, output: PACKUMENT_NET }], { ok: false, attempts: 1, kind: 'other' }],
@@ -327,11 +334,13 @@ export function auditSignaturesSelftest() {
   const problems = []
   for (const [label, results, want] of cases) {
     const fake = seq(...results)
-    let waited = 0
-    const got = auditSignaturesWithRetry(fake.run, { wait: () => { waited += 1 } })
+    const waited = []
+    const got = auditSignaturesWithRetry(fake.run, { wait: (seconds) => { waited.push(seconds) } })
     for (const [key, value] of Object.entries(want)) if (got[key] !== value) problems.push(`${label}:${key} 得 ${got[key]}、要 ${value}`)
     if (fake.calls.length !== got.attempts) problems.push(`${label}:實際呼叫 ${fake.calls.length} 次、回報 ${got.attempts} 次`)
-    if (waited !== (got.attempts === 2 ? 1 : 0)) problems.push(`${label}:重試前等待 ${waited} 次`)
+    if (waited.join() !== RETRY_WAIT_SECONDS.slice(0, got.attempts - 1).join()) problems.push(`${label}:重試前等待 ${waited.join('、') || '沒有'} 秒`)
+    // 換一台重跑只認這個標記:拿不到金鑰一定要有,簽章不符與其他錯一定不能有
+    if (!got.ok && (got.message ?? '').includes(INSTRUMENT_FAIL_MARKER) !== (got.kind === 'missing-key')) problems.push(`${label}:${INSTRUMENT_FAIL_MARKER} 標記跟分類對不上(${got.message})`)
     if (!got.ok && !/儀器失效|真紅|其他錯誤|不是簽章判定/.test(got.message ?? '')) problems.push(`${label}:紅的訊息沒分類(${got.message})`)
   }
   // 對照組:「什麼錯都重試」的寫法會把第二次碰巧過的簽章不符放行 —— 證明上面那格「簽章不符不重試」量得出差別
@@ -389,7 +398,7 @@ if (isMain && process.argv.includes('--selftest')) {
   const templates = templateLockSelftest()
   if (templates.length) { console.error(`✗ 兩邊鎖檔判定的對照組失敗:\n  - ${templates.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 兩邊鎖檔:同一版才綠;只推任一邊、缺一個、過期豁免都紅')
-  console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試一次;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
+  console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
 
@@ -464,7 +473,7 @@ if (isMain) {
       process.stderr.write(r.stderr ?? '')
       return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
     }
-    const result = auditSignaturesWithRetry(run, { wait: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000) })
+    const result = auditSignaturesWithRetry(run, { wait: (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000) })
     if (result.message) console.error(result.message)
     if (!result.ok) process.exit(1)
   }
