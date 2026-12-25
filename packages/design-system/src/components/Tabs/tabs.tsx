@@ -412,6 +412,16 @@ const TabsList = React.forwardRef<
 })
 TabsList.displayName = 'TabsList'
 
+// ── 溢出模式捲動區的樣式(scroll / menu 共用)──
+// 有遮罩 = 捲得動 → 捲動區同時自己一層(BL-907):沒有的話,每次開始捲都要等主執行緒。疊在上面、會接指標的箭頭也要(TABS_ARROW_LAYER_CLASS)。
+// 只在有遮罩時給:遮罩底下的字本來就是灰階,自己一層不會改字的邊緣;沒有遮罩時字可能是次像素的,給了會變灰階。
+const tabsScrollerStyle = (maskImage: string | undefined): React.CSSProperties => ({
+  maskImage,
+  WebkitMaskImage: maskImage,
+  willChange: maskImage ? 'scroll-position' : undefined,
+})
+const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
+
 // ── Scroll mode ──
 //
 // 共同策略:
@@ -469,11 +479,11 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
-    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1')}>
+    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
-        style={{ maskImage, WebkitMaskImage: maskImage }}
+        style={tabsScrollerStyle(maskImage)}
       >
         <TabsPrimitive.List
           ref={ref}
@@ -584,7 +594,7 @@ const MenuTabsList = React.forwardRef<
       <div
         ref={scrollRef}
         className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-        style={{ maskImage, WebkitMaskImage: maskImage }}
+        style={tabsScrollerStyle(maskImage)}
       >
         <TabsPrimitive.List
           ref={ref}
