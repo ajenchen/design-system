@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { coverCorners } from '@/design-system/lib/corner-cover'
 import { flatten, layersBehind, translucent, watchSurfaces } from '@/design-system/lib/surface-behind'
 
 /** 低於 1.5 倍的螢幕:瀏覽器為了保住次像素的字,不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫 */
@@ -31,41 +32,27 @@ function lay(root: HTMLElement): (() => void) | undefined {
   if (!scroller || typeof window.matchMedia !== 'function') return
   const low = window.matchMedia(LOW_RESOLUTION)
   let stop: (() => void) | undefined, last = ''
-  // 有圓角的外框(捲動區自己,或外面標了 `data-corner-frame` 的那一層)框線的弧會被實底蓋掉,改由最上層一圈畫
+  const uncover = coverCorners(root) // 圓角外框的四個角與框線由它畫在最上層,實底蓋不到
   const frame = root.parentElement?.closest<HTMLElement>('[data-corner-frame]') ?? null
-  const clear = () => {
-    scroller.style.backgroundColor = ''
-    for (const box of [root, frame]) box?.removeAttribute('data-corner-line')
-  }
   const sync = () => {
     const { colors, image } = layersBehind(root), solid = !image && colors.length > 0 && !translucent(colors[0]) && !spillsOver(scroller, frame)
     const key = [solid, ...colors, root.className, frame?.className].join('|')
     if (key === last) return
     last = key
-    clear() // 先拿掉再讀:有這個標記時本體的框線是透明的
-    if (!solid) return
-    scroller.style.backgroundColor = colors.length === 1 ? colors[0] : flatten(colors) ?? ''
-    for (const box of [root, frame]) {
-      if (!box) continue
-      const { borderRadius, borderTopWidth: width, borderTopStyle: style, borderTopColor: color } = getComputedStyle(box)
-      if (borderRadius === '0px' || px(width) === 0) continue
-      box.style.setProperty('--corner-line-w', width)
-      box.style.setProperty('--corner-line', `${width} ${style} ${color}`)
-      box.setAttribute('data-corner-line', '')
-    }
+    scroller.style.backgroundColor = !solid ? '' : colors.length === 1 ? colors[0] : flatten(colors) ?? ''
   }
   const apply = () => {
     stop?.()
     stop = undefined
     last = ''
-    clear()
+    scroller.style.backgroundColor = ''
     if (!low.matches) return
     sync()
     stop = watchSurfaces(root, sync)
   }
   apply()
   low.addEventListener('change', apply)
-  return () => { low.removeEventListener('change', apply); stop?.() }
+  return () => { low.removeEventListener('change', apply); stop?.(); uncover() }
 }
 
 /**

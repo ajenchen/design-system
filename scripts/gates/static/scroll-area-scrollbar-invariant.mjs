@@ -299,7 +299,7 @@ const mutants = [
   mutant('ltr', 'rtl', '不看文字方向', "const read = () => setRtl(root.dir === 'rtl')", 'const read = () => setRtl(false)', ['R-rtl', 'R-turn']),
   mutant('turn', 'rtl', '角落不跟著換邊', '...(rtl ? { left: 0 } : { right: 0 })', 'right: 0', ['R-turn']),
   mutant('corner', 'size', '角落不讓開', '    setCorner(next)\n', '', ['S-corner']),
-  mutant('sliver', 'size', '滑塊沒有最短長度', 'const MIN_THUMB_PX = 18', 'const MIN_THUMB_PX = 1', ['S-min', 'S-grow']),
+  mutant('sliver', 'size', '滑塊沒有最短長度', ', MIN_THUMB_PX)', ', 1)', ['S-min', 'S-grow']),
   { id: 'late', group: 'layer', what: '浮層等捲軸捲完才判該捲誰', file: HANDOFF, red: ['P-end', 'P-outside'],
     apply: swap('onScrollbar(event.target) !== (event.eventPhase', 'false !== (event.eventPhase') },
   mutant('stale', 'size', '內容變長不重量', 'useOnResize(bar, viewport?.firstElementChild, () => {', 'useOnResize(bar, null, () => {', ['S-grow']),

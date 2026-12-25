@@ -6,7 +6,7 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { OverlayFrameInner, OVERLAY_FRAME_CLASS } from "@/design-system/patterns/overlay-surface/overlay-surface"
+import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -125,12 +125,12 @@ const HoverCardContent = React.forwardRef<
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
-  const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
+  const frameRef = useOverlayFrame(); const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
-    layerRef(node)
-  }, [attachAnchorVisibility, attachPlacement, layerRef])
+    layerRef(node); frameRef(node)
+  }, [attachAnchorVisibility, attachPlacement, layerRef, frameRef])
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (
@@ -187,7 +187,7 @@ const HoverCardContent = React.forwardRef<
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}
-      <OverlayFrameInner><FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider></OverlayFrameInner>
+      <FieldInnerLayerProvider><FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider></FieldInnerLayerProvider>
     </HoverCardPrimitive.Content>
   </HoverCardPortal>
   )
