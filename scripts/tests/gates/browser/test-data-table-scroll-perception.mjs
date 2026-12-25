@@ -11,9 +11,11 @@ import {
   captureMotionGaps,
   slowMachineVerdict,
   perceptionFailures,
-  onlyRowMaxOver,
-  rowMaxVerdict,
-  ROW_MAX_SAMPLES,
+  captureGapOnly,
+  onlyLatencyOver,
+  remeasureStep,
+  latencyVerdict,
+  LATENCY_SAMPLES,
 } from "../../../lib/data-table-content-metrics.mjs";
 import { captureLoss } from "../../../lib/cdp-trace-summary.mjs";
 
@@ -231,31 +233,57 @@ assert.equal(
   false,
   "Missing the final PNG offset must fail"
 );
-// 單列最長超線時補量(BL-905,2026-12-25):只有那一項沒過、列早就在頁面裡才補量;別的任何一項沒過都不補;湊滿 5 次取中位、線不動。
+// 內容延遲超線時補量(BL-905,2026-12-25):只有 p95 / 單列最長沒過、列早就在頁面裡才補量;別的任何一項沒過都不補;湊滿 5 次、兩項各取中位、線不動。
 {
-  const good = { wheelCoalesced: false, stalled: false, pixelRows: 77, castFrames: 91, errors: [], finalY: 2590, inputDistance: 2590, unmappedFrames: 0, captureCoverageValid: true,
-    pixelFullContentSamples: 500, pixelBlankFullFrames: 0, pixelLatencyMs: { p95: 18, max: 69 }, latencyLimitMs: 34.68, pixelShellFrames: 0, shellAreaCssPxMs: 0, unresolved: [], domLatencyMs: { max: 0 } };
-  const at = (max, limit = 34) => ({ ...good, latencyLimitMs: limit, pixelLatencyMs: { p95: 0, max } });
+  const good = { wheelCoalesced: false, stalled: false, pixelRows: 77, castFrames: 91, errors: [], finalY: 2590, inputDistance: 2590, unmappedFrames: 0, captureCoverageValid: true, captureCoverage: { reasons: [] },
+    pixelFullContentSamples: 500, pixelBlankFullFrames: 0, pixelLatencyMs: { p95: 18, max: 69 }, latencyLimitMs: 34, pixelShellFrames: 0, shellAreaCssPxMs: 0, unresolved: [], domLatencyMs: { max: 0 }, settled: { valid: true, incompleteRows: 0 } };
+  const at = (p95, max) => ({ ...good, pixelLatencyMs: { p95, max } });
   assert.deepEqual(perceptionFailures(good), []);
-  const over = { ...good, pixelLatencyMs: { p95: 18.4, max: 128.9 } }; // f57512bb3 那一次的數字
-  assert.deepEqual(perceptionFailures(over), ["row-max"]);
-  assert.equal(onlyRowMaxOver(over), true);
-  assert.equal(onlyRowMaxOver(over, { latencyAssert: false }), false, "不斷言延遲的那幾格本來就過,不補量");
-  // 每一項各弄壞一次:都要被指名,而且都不補量
-  for (const [name, bad] of [["coalesced", { wheelCoalesced: true }], ["stalled", { stalled: true }], ["samples", { pixelRows: 9 }], ["samples", { castFrames: 9 }], ["errors", { errors: ["x"] }], ["input", { finalY: 2000 }],
-    ["unmapped", { unmappedFrames: 1 }], ["capture", { captureCoverageValid: false }], ["full-samples", { pixelFullContentSamples: 9 }], ["blank", { pixelBlankFullFrames: 1 }], ["p95", { pixelLatencyMs: { p95: 40, max: 128.9 } }],
-    ["shell", { pixelShellFrames: 1 }], ["shell", { shellAreaCssPxMs: 1 }], ["unresolved", { unresolved: [{}] }], ["input", { finalY: NaN }], ["row-max", { pixelLatencyMs: { p95: 0, max: NaN } }]]) {
-    assert.ok(perceptionFailures({ ...over, ...bad }).includes(name), `${name} 要被指名`);
-    if (name !== "row-max") assert.equal(onlyRowMaxOver({ ...over, ...bad }), false, `${name} 也沒過 → 不補量,當場紅`);
+  // GitHub 上兩次真的紅:f57512bb3(單列最長)、efedf4f0c(p95)
+  assert.deepEqual(perceptionFailures(at(18.4, 128.9)), ["row-max"]);
+  assert.deepEqual(perceptionFailures(at(35, 67)), ["p95"]);
+  assert.equal(onlyLatencyOver(at(18.4, 128.9)) && onlyLatencyOver(at(35, 67)) && onlyLatencyOver(at(60, 130)), true);
+  assert.equal(onlyLatencyOver(good), false);
+  const over = at(60, 130);
+  assert.equal(onlyLatencyOver(over, { latencyAssert: false }), false, "不斷言延遲的那幾格本來就過,不補量");
+  // 每一項各弄壞一次:都要被指名、都不補量;補量途中遇到也是當場紅
+  for (const [name, bad] of [["coalesced", { wheelCoalesced: true }], ["samples", { pixelRows: 9 }], ["samples", { castFrames: 9 }], ["errors", { errors: ["x"] }], ["input", { finalY: 2000 }], ["input", { finalY: NaN }],
+    ["unmapped", { unmappedFrames: 1 }], ["capture", { captureCoverageValid: false, captureCoverage: { reasons: ["final PNG offset missing"] } }], ["full-samples", { pixelFullContentSamples: 9 }], ["blank", { pixelBlankFullFrames: 1 }],
+    ["shell", { pixelShellFrames: 1 }], ["shell", { shellAreaCssPxMs: 1 }], ["unresolved", { unresolved: [{}] }]]) {
+    const x = { ...over, ...bad };
+    assert.ok(perceptionFailures(x).includes(name), `${name} 要被指名`);
+    assert.equal(onlyLatencyOver(x), false, `${name} 也沒過 → 不補量`);
+    assert.equal(remeasureStep(x, 1).kind, "red", `補量途中 ${name} 沒過 → 當場紅`);
   }
-  assert.equal(onlyRowMaxOver({ ...over, domLatencyMs: { max: 20 } }), false, "列本身晚進頁面 → 不補量");
-  assert.equal(onlyRowMaxOver({ ...over, domLatencyMs: undefined }), false, "量不到列有沒有晚 → 不補量");
-  assert.equal(rowMaxVerdict([at(129), at(60), at(70), at(60), at(80)]).ok, true, "單次超線、中位在線內 → 過");
-  assert.equal(rowMaxVerdict([at(129), at(110), at(70), at(60), at(103)]).ok, false, "5 次有 3 次超線 → 紅");
-  assert.equal(rowMaxVerdict([at(60), at(60), at(60), at(60)]).ok, false, "只湊到 4 次 → 紅");
-  assert.equal(rowMaxVerdict([at(102), at(102), at(102), at(102), at(102)]).ok, true, "剛好在線上 → 過(線沒有放寬,也沒有收緊)");
-  assert.equal(rowMaxVerdict([at(NaN), at(NaN), at(NaN), at(60), at(60)]).ok, false, "量不到的數字不得當成過");
-  assert.equal(ROW_MAX_SAMPLES, 5);
+  for (const dom of [{ max: 20 }, undefined]) {
+    assert.equal(onlyLatencyOver({ ...over, domLatencyMs: dom }), false, "列本身晚進頁面、或量不到 → 不補量");
+    assert.equal(remeasureStep({ ...over, domLatencyMs: dom }, 1).kind, "red");
+  }
+  assert.equal(remeasureStep(good, 0).kind, "count");
+  assert.equal(remeasureStep(over, 1).kind, "count", "只有延遲超線 → 算數,交給中位");
+  assert.equal(remeasureStep(good, 1).kind, "red", "判準全過、子程序卻不是 0(寫完結果才出錯)→ 紅");
+  assert.equal(remeasureStep(good, null).kind, "red", "被砍掉也是紅");
+  // 作廢的條件跟第一次同一份:只有送幀缺口那三種原因,與整窗跳轉
+  const gap = { ...over, captureCoverageValid: false, captureCoverage: { reasons: ["active PNG gap exceeds 100 ms"] } };
+  assert.equal(captureGapOnly(gap) && remeasureStep(gap, 1).kind, "void");
+  const mixed = { ...gap, captureCoverage: { reasons: ["active PNG gap exceeds 100 ms", "final PNG offset missing"] } };
+  assert.equal(captureGapOnly(mixed), false);
+  assert.equal(remeasureStep(mixed, 1).kind, "red", "夾著別的原因 → 不作廢,紅");
+  assert.equal(captureGapOnly({ ...gap, captureCoverage: { reasons: [] } }), false, "沒有原因不得當成送幀缺口");
+  assert.equal(remeasureStep({ ...over, stalled: true }, 1).kind, "void");
+  assert.equal(remeasureStep({ ...over, stalled: true, pixelBlankFullFrames: 1 }, 1).kind, "red", "整窗跳轉那次有留白 → 紅");
+  assert.equal(remeasureStep({ ...over, stalled: true, settled: { valid: true, incompleteRows: 1, shellRows: [1], missingRows: [] } }, 1).kind, "red", "靜止後沒補齊 → 紅");
+  // 中位
+  assert.equal(latencyVerdict([at(18, 129), at(0, 60), at(17, 70), at(16, 60), at(15, 80)]).ok, true, "單次超線、中位在線內 → 過");
+  assert.equal(latencyVerdict([at(18, 129), at(0, 110), at(17, 70), at(16, 60), at(15, 103)]).ok, false, "單列最長 5 次有 3 次超線 → 紅");
+  assert.equal(latencyVerdict([at(35, 60), at(36, 60), at(40, 60), at(16, 60), at(15, 60)]).ok, false, "p95 5 次有 3 次超線 → 紅");
+  assert.equal(latencyVerdict([at(60, 60), at(60, 60), at(0, 110), at(0, 110), at(0, 60)]).ok, true, "兩項各取各的中位");
+  assert.equal(latencyVerdict([at(0, 60), at(0, 60), at(0, 60), at(0, 60)]).ok, false, "只湊到 4 次 → 紅");
+  assert.equal(latencyVerdict(Array(5).fill(at(34, 102))).ok, true, "剛好在線上 → 過(線沒有放寬,也沒有收緊)");
+  assert.equal(latencyVerdict([at(NaN, 60), at(NaN, 60), at(NaN, 60), at(0, 60), at(0, 60)]).ok, false, "量不到的數字不得當成過");
+  // 慢的機器(9851986d8,p95 50 / 59 / 80 / 103 / 68):補量也救不了,照紅 —— 不得寫成已解決
+  assert.equal(latencyVerdict([at(50, 87), at(59, 134), at(80, 142), at(103, 128), at(68, 114)]).ok, false);
+  assert.equal(LATENCY_SAMPLES, 5);
 }
 // 冷卻後再一輪的預算判定(lib/scroll-perception-budget.mjs;A26)。數字取 CI 真實時間戳:
 // ca46a310 dpr2 在 20:39:12 判 INSTRUMENT-FAIL,該步 20:35:07 開始、截止 = 開始 + 15 分 = 20:50:07;最慢一次 41 秒 → 估 30 + 5×41 + 15 = 250 秒,放得進。
@@ -565,8 +593,8 @@ if (process.argv.includes("--unit-only")) {
       `--peak=${CONTROL_PEAK_PX_S}`, "--dpr=1", "--sabotage=late", "--assert=on", "--latency-assert=on"], { encoding: "utf8", timeout: 3 * CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_DEADLINE_EPOCH: "" } });
     writeFileSync(join(out, "runtime-late.log"), `${late.stdout ?? ""}${late.stderr ?? ""}`);
     assert.equal(late.status, 1, `對照組(--sabotage=late)沒紅(exit ${late.status});日誌在 ${join(out, "runtime-late.log")}`);
-    assert.match(late.stdout, /✗ 單列最長補量:(?:\d+\/\d+、){4}\d+\/\d+/, "要真的湊滿 5 次、每一次的數字都印出來,才算證明中位會紅");
-    console.log(`PASS: 只有單列最長超線的壞法,補量後中位照紅 —— ${late.stdout.match(/✗ 單列最長補量:[^(]*/)[0]}`);
+    assert.match(late.stdout, /✗ 內容延遲補量.*單列最長 (?:\d+\/\d+、){4}\d+\/\d+ ——/, "要真的湊滿 5 次、每一次的數字都印出來,才算證明中位會紅");
+    console.log(`PASS: 只有單列最長超線的壞法,補量後中位照紅 —— ${late.stdout.match(/單列最長 [\d/、]+ ——[^;]*/)[0]}`);
   }
   for (const mode of ["on", "ink"]) {
     const caseOut = join(out, mode === "on" ? "delayed" : "hidden-content");

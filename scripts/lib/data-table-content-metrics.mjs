@@ -333,8 +333,8 @@ export function analyzeContent(rawPixels, setup, inputEnd, input = {}) {
 // 列 39–41 殼 90ms 後離開視窗、列 52 殼 280ms 其中 240ms 是主執行緒凍結;輸入結束後 13 列全滿、零殼零缺列)。
 // 一般速度的路徑仍斷言 unresolved = 0(停頓的那一跑會重跑,不會走到這裡)。
 /**
- * 一次量測哪幾項沒過(data-table-scroll-perception.mjs 的判準,唯一住處;[] = 過)。'row-max' = 只有單列最長超線的那一項,
- * 父程序據此決定要不要補量(同檔「單列最長超線時補量」);其他任何一項都不補量。
+ * 一次量測哪幾項沒過(data-table-scroll-perception.mjs 的判準,唯一住處;[] = 過)。'p95' / 'row-max' = 內容延遲的兩項,
+ * 父程序據此決定要不要補量(閘檔頭「內容延遲超線時補量」);其他任何一項都不補量。
  * latencyAssert = false:dpr2 在共享 2 vCPU runner 上延遲由光柵成本決定,只斷言零殼 / 擷取 / 空白(理由見呼叫端)。
  */
 export function perceptionFailures(x, { latencyAssert = true } = {}) {
@@ -355,17 +355,42 @@ export function perceptionFailures(x, { latencyAssert = true } = {}) {
   add(x.unresolved.length > 0, "unresolved");
   return out;
 }
-/** 只有單列最長超線、而且那些列早就在頁面裡(DOM 沒有晚)→ 可以補量 */
-export const onlyRowMaxOver = (x, opts) => {
+/** 送幀缺口:擷取無效,而且原因只有「這台機器擷取跟不上」那三種。別的原因(起點、尾幀位置不對、行程沒蓋滿)不算,照判準紅 */
+export const captureGapOnly = (x) =>
+  x?.captureCoverageValid === false && Array.isArray(x.captureCoverage?.reasons) && x.captureCoverage.reasons.length > 0 &&
+  x.captureCoverage.reasons.every((r) => /active PNG gap|fewer than 10 active PNGs|PNGs cover less than 90% of the input interval/.test(r));
+const LATENCY_FAILURES = ["p95", "row-max"];
+/** 只有內容延遲(p95 / 單列最長)超線、而且那些列早就在頁面裡(DOM 沒有晚)→ 可以補量 */
+export const onlyLatencyOver = (x, opts) => {
   const failures = perceptionFailures(x, opts);
-  return failures.length === 1 && failures[0] === "row-max" && x.domLatencyMs?.max === 0;
+  return failures.length > 0 && failures.every((f) => LATENCY_FAILURES.includes(f)) && x.domLatencyMs?.max === 0;
 };
-/** 補量夠了怎麼判:每一次用自己那一次的線(線跟著那一次的幀距),取「單列最長 ÷ 線」的中位,> 1 = 紅。次數不夠 = 紅。 */
-export const ROW_MAX_SAMPLES = 5;
-export function rowMaxVerdict(samples) {
-  const ratios = samples.map((x) => { const r = x.pixelLatencyMs.max / (3 * x.latencyLimitMs); return Number.isFinite(r) ? r : Infinity; }).sort((a, b) => a - b);
-  const enough = ratios.length >= ROW_MAX_SAMPLES, median = ratios[Math.floor(ratios.length / 2)];
-  return { ok: enough && median <= 1, enough, median };
+/**
+ * 補量的那一次怎麼算:'count' = 算數、'void' = 作廢(整窗跳轉、送幀缺口;跟第一次同一個條件)、'red' = 當場紅。
+ * exit = 子程序的結束碼:判準全過卻不是 0(寫完結果才出錯)也是紅。
+ */
+export function remeasureStep(x, exit, opts) {
+  if (x.stalled) {
+    const slow = x.captureCoverageValid ? slowMachineVerdict(x) : { ok: true };
+    return slow.ok ? { kind: "void", why: `整窗跳轉 ${x.maxScrollEventJumpPx}px` } : { kind: "red", why: slow.reasons.join(" / ") };
+  }
+  if (captureGapOnly(x)) return { kind: "void", why: "送幀缺口" };
+  const failures = perceptionFailures(x, opts), others = failures.filter((f) => !LATENCY_FAILURES.includes(f));
+  if (others.length) return { kind: "red", why: others.join(" / ") };
+  if (failures.length && x.domLatencyMs?.max !== 0) return { kind: "red", why: "列本身晚進頁面" };
+  if (exit !== 0 && failures.length === 0) return { kind: "red", why: `判準全過,子程序卻以 ${exit} 結束` };
+  return { kind: "count" };
+}
+/** 補量夠了怎麼判:每一次用自己那一次的線(線跟著那一次的幀距),p95 與單列最長各取「量到的 ÷ 線」的中位,任一個 > 1 = 紅。次數不夠 = 紅。 */
+export const LATENCY_SAMPLES = 5;
+export function latencyVerdict(samples) {
+  const median = (pick) => {
+    const r = samples.map(pick).map((v) => (Number.isFinite(v) ? v : Infinity)).sort((a, b) => a - b);
+    return r[Math.floor(r.length / 2)];
+  };
+  const enough = samples.length >= LATENCY_SAMPLES;
+  const p95 = median((x) => x.pixelLatencyMs.p95 / x.latencyLimitMs), rowMax = median((x) => x.pixelLatencyMs.max / (3 * x.latencyLimitMs));
+  return { ok: enough && p95 <= 1 && rowMax <= 1, enough, p95, rowMax };
 }
 export function slowMachineVerdict(x) {
   const reasons = [];
