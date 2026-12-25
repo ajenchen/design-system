@@ -824,6 +824,7 @@ try {
     ['ChromeOS 觸控板兩指滑', { delta: 9, count: (9 * 120) / 53, fingers: true }],
     ['Mac 觸控板兩指滑', { delta: 9, count: 27, fingers: true }],
     ['觸控板捏合', { delta: 2.5, count: 120, fingers: true, pinch: true }],
+    ['觸控板捏合，真的按住 Ctrl', { delta: 2.5, count: 120, fingers: true, pinch: true, unheard: false }],
   ]
   // Turns the wheel or slides the fingers, and tells how far each notch or sample zooms.
   const zoomedBy = (canvas, at, name, { delta, count, fingers, parts = 1, merged = [] }, enlarged) =>
@@ -1125,6 +1126,60 @@ try {
     near(b.x - a.x, b.y - a.y, '鍵盤往返')
     assert.ok(Math.abs(a.width - b.width) < 0.01)
   })
+  // As many notches back always find the picture where it was, however fast the hand turns.
+  // From the first one back it never moves on the way it came.
+  await test('滾輪往前幾格再往回幾格，反向就停、回到原處', async ({ page, button, box }) => {
+    for (const zoom of [true, false])
+      for (const wait of [40, 60, 80, 110, 150]) {
+        await button('全圖').click()
+        const a = await box()
+        const [x, y] = [Math.round(a.x + a.width * 0.4), Math.round(a.y + a.height * 0.45)]
+        await page.mouse.move(x, y)
+        if (zoom) await page.keyboard.down('Control')
+        const on = await page.locator('.uf-scroll').evaluate(
+          async (pane, { x, y, wait, zoom }) => {
+            const world = pane.querySelector('.uf-world')
+            const read = () => (zoom ? 1000 * Math.log(new DOMMatrix(world.style.transform).a) : -world.getBoundingClientRect().top)
+            let due = performance.now()
+            let turned
+            let on = 0
+            for (const way of [1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1]) {
+              if (way < 0) turned ??= read()
+              const event = new WheelEvent('wheel', {
+                clientX: x,
+                clientY: y,
+                deltaY: way * (zoom ? -100 : 100),
+                wheelDeltaY: way * (zoom ? 120 : -120),
+                ctrlKey: zoom,
+                bubbles: true,
+                cancelable: true,
+              })
+              Object.defineProperty(event, 'timeStamp', { value: due })
+              pane.dispatchEvent(event)
+              due += wait
+              while (performance.now() < due) {
+                await new Promise(requestAnimationFrame)
+                if (turned !== undefined) on = Math.max(on, read() - turned)
+              }
+            }
+            return on
+          },
+          { x, y, wait, zoom },
+        )
+        if (zoom) await page.keyboard.up('Control')
+        const b = await box()
+        const off = Math.max(
+          Math.abs(a.x - b.x),
+          Math.abs(a.y - b.y),
+          Math.abs(a.x + a.width - b.x - b.width),
+          Math.abs(a.y + a.height - b.y - b.height),
+        )
+        const what = (zoom ? '縮放' : '平移') + '，每格隔 ' + wait + ' ms'
+        console.log(what, '往前 6 格再往回 6 格，差', off.toFixed(2), 'px，反向後還往前', on.toFixed(2), zoom ? '‰' : 'px')
+        assert(off < 1, `${what}，回不到原處，差 ${off.toFixed(0)} px`)
+        assert(on < 0.5, `${what}，反向後還往原方向走 ${on.toFixed(1)} ${zoom ? '‰' : 'px'}`)
+      }
+  })
   await test('留白處縮放與反向拖曳', async ({ page, pane, button, box }) => {
     await button('適合視窗').click()
     await box()
@@ -1330,7 +1385,7 @@ try {
   // Titles, numbers and headings keep their size while the plane grows. Zooming
   // on one must keep it under the pointer, not the plane that lies behind it.
   await test('指著標題、編號或動作縮放，指著的東西留在游標下', async ({ page, pane, button }) => {
-    const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
+    const labels = { 流程標題: '.uf-summary h2', 畫面標題: '.uf-frame h3 .uf-title', 外開按鈕: '.uf-frame h3 .uf-play', 編號: '.uf-pin .uf-number', 動作: '.uf-action' }
     const pointed = new Set()
     for (const [name, selector] of Object.entries(labels))
       for (const view of ['全圖', '原尺寸']) {
@@ -1368,19 +1423,16 @@ try {
           pane.evaluate(
             async (el, { x, y }) => {
               let worst = 0
-              let traded = false
               for (let i = 0, still = 0; i < 200 && still < 6; i++) {
                 await new Promise(requestAnimationFrame)
                 still = el.dataset.animating ? 0 : still + 1
-                // A number moves over to its text once that unfolds. Its dot slides under the
-                // pointer instead, and so does the number on the way back. Whichever is there
-                // when all is still must be under the pointer.
-                const dot = el.querySelector('[data-notes=text]') && window.pointed.closest('.uf-pin')
-                traded ||= !!dot
-                if (traded && still < 6) continue
+                // A number moves over to its text once that unfolds. Whichever is there, the
+                // number or its dot, is under the pointer in the very same paint.
+                const pin = window.pointed.closest('.uf-pin')
                 // The overview cuts titles short, so the letter may be gone. Its heading stays.
-                const heading = el.querySelector('[data-overview=true]') && window.pointed.closest('h3')
-                const r = (dot || heading || window.pointed).getBoundingClientRect()
+                const heading =
+                  el.querySelector('[data-overview=true]') && window.pointed.matches('.uf-title') && window.pointed.closest('h3')
+                const r = (pin || heading || window.pointed).getBoundingClientRect()
                 worst = Math.max(worst, r.left - x, x - r.right, r.top - y, y - r.bottom)
               }
               return worst
@@ -1419,6 +1471,17 @@ try {
       }
       await page.mouse.move(at.x, at.y)
       const rests = []
+      // Every picture on the way counts, not only the ones the canvas rests on.
+      const seen = await pins.nth(i).evaluateHandle((el, { x, y }) => {
+        const seen = { far: 0, over: false }
+        const look = () => {
+          const r = el.getBoundingClientRect()
+          seen.far = Math.max(seen.far, r.left - x, x - r.right, r.top - y, y - r.bottom)
+          if (!seen.over) requestAnimationFrame(look)
+        }
+        look()
+        return seen
+      }, at)
       await page.keyboard.down('Control')
       for (const step of [-100, -100, -100, 100, 100, 100]) {
         for (let n = 0; n < 4; n++) {
@@ -1434,13 +1497,18 @@ try {
         rests.push([notes, away])
       }
       await page.keyboard.up('Control')
+      const far = await seen.evaluate((one) => ((one.over = true), one.far))
       console.log(
         '編號',
         i + 1,
+        '途中最遠',
+        far.toFixed(1),
+        'px',
         rests.map(([notes, away]) => (notes === 'text' ? '文字 ' : '編號 ') + away.toFixed(1)).join(' → '),
         'px',
       )
       assert(rests.some(([notes]) => notes === 'text') && rests.at(-1)[0] !== 'text', '沒有經過文字展開再收起')
+      assert(far < 1.5, `指著編號 ${i + 1}，換樣子的途中離開游標 ${far.toFixed(0)} px`)
       for (const [notes, away] of rests)
         assert(
           away < 1.5,

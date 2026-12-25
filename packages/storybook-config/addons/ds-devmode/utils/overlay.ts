@@ -316,7 +316,11 @@ export function projectMeasures(
   top: number,
   width: number,
   height: number,
+  /** The numbers of the notes. They lie on the canvas below, so leave them bare. */
+  numbers: Area[] = [],
 ) {
+  const holes = numbers.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join('')
+  root.style.clipPath = holes && `path(evenodd, "M0 0H${width}V${height}H0Z${holes}")`
   const project = (r: InspectPayload['rect']) =>
     new DOMRect(left + r.x * scale, top + r.y * scale, r.width * scale, r.height * scale)
   const selected = project(spec.rect)
@@ -326,7 +330,7 @@ export function projectMeasures(
     spec.guides ?? [],
     selected,
     other,
-    [selected],
+    [selected, ...numbers],
     width,
     height,
     scale,

@@ -128,8 +128,19 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
     // Read layout on entry or reflow. During motion use the exact camera
     // projection that moved the image, without forcing a second layout.
     const world = anchor.closest<HTMLElement>('.uf-world')
+    const app = anchor.closest<HTMLElement>('.uf-app')
     let projectBox: ((view: View) => DOMRect) | undefined
     let base: DOMRect
+    // The number of a note says which one it is. A dot says nothing by itself.
+    const marks = anchor.closest('.uf-plane')?.querySelectorAll(`[data-of="${node}"] .uf-pin > .uf-number`)
+    const numbers = () =>
+      app?.dataset.notes === 'false'
+        ? []
+        : Array.from(marks ?? []).flatMap((el) => {
+            if (el.closest('[data-open]')) return []
+            const { left, top, width, height } = el.getBoundingClientRect()
+            return [{ left: left - base.left - 1, top: top - base.top - 1, width: width + 2, height: height + 2 }]
+          })
     const layout = (view?: View) => {
       let box: DOMRect
       if (view && projectBox) box = projectBox(view)
@@ -188,7 +199,7 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
         const project = !!spec.current
         doc?.documentElement?.toggleAttribute('data-uf-projected', project)
         if (!spec.current) lines.replaceChildren()
-        else projectMeasures(lines, spec.current, factor, left, top, base.width, base.height)
+        else projectMeasures(lines, spec.current, factor, left, top, base.width, base.height, numbers())
       }
       showGuides()
     }
@@ -240,6 +251,8 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
     const reflow = () => layout()
     const move = (e: Event) => layout((e as CustomEvent<View>).detail)
     pane?.addEventListener('uf-viewchange', move)
+    const shown = new MutationObserver(() => showGuides())
+    if (app) shown.observe(app, { attributeFilter: ['data-notes'] })
     const ro = new ResizeObserver(reflow)
     if (world) ro.observe(world)
     ro.observe(zone)
@@ -248,6 +261,7 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
     layout()
     return () => {
       ro.disconnect()
+      shown.disconnect()
       pane?.removeEventListener('uf-viewchange', move)
       pane?.removeEventListener('scroll', reflow)
       pane?.removeEventListener('uf-viewend', resumeHover)
@@ -258,7 +272,7 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
       refresh.current = undefined
       leave()
     }
-  }, [visit.area, data, rev])
+  }, [visit.area, data, rev, node])
 
   return (
     <>

@@ -54,6 +54,34 @@ export function checkpointRoots(graph: Flow, ids: unknown): ReadonlySet<string> 
   throw Error('無效的流程準備設定')
 }
 
+const inputs = (
+  'pointerdown pointerup pointermove pointerover pointerout pointerenter pointerleave ' +
+  'mousedown mouseup mousemove mouseover mouseout mouseenter mouseleave touchstart touchmove touchend ' +
+  'click auxclick dblclick contextmenu wheel keydown keyup keypress'
+).split(' ')
+/**
+ * While a tab of its own walks to the screen it was asked for, a click of the reader
+ * would close a dialog or take the focus halfway, and the walk would end there. Only
+ * the steps reach the page until it has arrived. The browser's own keys still work.
+ */
+export function undisturbed<T>(doc: Document, run: () => Promise<T>) {
+  const view = doc.defaultView!
+  const scope = new AbortController()
+  const hold = (e: Event) => {
+    if (!e.isTrusted) return
+    if (e instanceof view.KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key))) return
+    e.stopImmediatePropagation()
+    if (e.cancelable) e.preventDefault()
+  }
+  for (const name of inputs)
+    view.addEventListener(name, hold, { capture: true, passive: false, signal: scope.signal })
+  doc.documentElement.toggleAttribute('data-uf-walking', true)
+  return run().finally(() => {
+    scope.abort()
+    doc.documentElement.removeAttribute('data-uf-walking')
+  })
+}
+
 type Action = () => Promise<HTMLElement>
 // A replay action returns the actual element that proves the state is ready.
 export async function replay(
