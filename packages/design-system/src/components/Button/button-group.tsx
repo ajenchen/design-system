@@ -108,7 +108,7 @@ export interface ButtonDividerProps extends React.HTMLAttributes<HTMLDivElement>
  *   <Button variant="primary" danger size="sm" iconOnly startIcon={Trash2} aria-label="刪除" />
  * </ButtonGroup>
  */
-const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
+const ButtonDivider = /* @__PURE__ */ named('ButtonDivider', /* @__PURE__ */ React.forwardRef<HTMLDivElement, ButtonDividerProps>(
   ({ className, orientation = 'vertical', decorative = true, ...props }, ref) => {
     const isVertical = orientation === 'vertical'
     return (
@@ -138,7 +138,6 @@ const ButtonDivider = React.forwardRef<HTMLDivElement, ButtonDividerProps>(
       </div>
     )
   },
-)
-ButtonDivider.displayName = 'ButtonDivider'
+))
 
 export { ButtonGroup, ButtonDivider }

@@ -4,6 +4,7 @@ import { FieldSurfaceSizeProvider } from '@/design-system/components/Field/field
 import type { FieldSize } from '@/design-system/components/Field/field-context'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { named } from '@/design-system/lib/named-component'
 
 // 外框標頭頭像尺寸(header-canonical.spec.md「4.5 Chrome header avatar SSOT」;BL-028):跟 ChromeHeader 同一個出口對外匯出,產品讀這個名字、不寫字面值 24
 export { CHROME_HEADER_AVATAR_PX } from './chrome-header-avatar'
@@ -134,7 +135,7 @@ export function HeaderSizeRegion({ children }: { children?: React.ReactNode }): 
   return <FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
 }
 
-export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
+export const ChromeHeader = /* @__PURE__ */ named('ChromeHeader', /* @__PURE__ */ React.forwardRef<HTMLElement, ChromeHeaderProps>(
   (
     { className, tabsSlot, leadingRail, contentRowRef, children, ...props },
     ref,
@@ -239,5 +240,4 @@ export const ChromeHeader = React.forwardRef<HTMLElement, ChromeHeaderProps>(
       </header></HeaderSizeRegion>
     )
   },
-)
-ChromeHeader.displayName = 'ChromeHeader'
+))
