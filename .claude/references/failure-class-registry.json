@@ -5416,6 +5416,12 @@
   "scripts/lib/implements-trace.mjs": {
    "why": "提到 ruleCoveragePending 這份名單(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
   },
+  "scripts/lib/visual-audit-contrast.mjs": {
+   "why": "讀已登記的不足對比清單;名單住 scripts/data/visual-contrast-known.json",
+   "lists": [
+    "scripts/data/visual-contrast-known.json#rows"
+   ]
+  },
   "scripts/lib/workflow-invocation-surface.mjs": {
    "why": "提到可達性棘輪(scripts/data/gate-reachability-baseline.json,已宣告),自己不住名單"
   },
