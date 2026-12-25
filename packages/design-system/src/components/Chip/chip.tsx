@@ -22,7 +22,6 @@ import {
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
-  OverflowFadeScroller,
   useHorizontalOverflowLabels,
   ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
@@ -30,6 +29,7 @@ import {
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { OverflowFadeScroller } from '@/design-system/patterns/horizontal-overflow/overflow-fade-scroller'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
 

@@ -39,10 +39,10 @@ import { ARROW_BUTTON_WIDTH_CSS,
   useScrollEdges,
   useScrollByPage,
   useRevealSelected,
-  OverflowFadeScroller,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { OverflowFadeScroller } from '@/design-system/patterns/horizontal-overflow/overflow-fade-scroller'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { ModalMask, ModalOpenProvider, ModalWheelScope } from '@/design-system/lib/modal-scroll-lock'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
