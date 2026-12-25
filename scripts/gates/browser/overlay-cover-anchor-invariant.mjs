@@ -414,7 +414,7 @@ async function runChecks(page) {
   if (!(cp.point && cp.point.w === 0 && cp.point.h === 0)) throw new InstrumentError(`P-context-pointer 前提沒成立:指標打開時定位點要寬高 0(實得 ${JSON.stringify(cp.point)})`)
   check('P-context-pointer', 'contract', '右鍵選單:在觸發區中間按右鍵 → 選單看得到、點得到(定位點寬高 0,判的是整個觸發區)',
     cp.visible && cp.clickable, cp)
-  const NEAR_EDGE_PX = 4
+  const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗底幾 px),改它不會放寬判定
   const ce = await rightClickAt(VIEWPORT.height - NEAR_EDGE_PX)
   if (!(ce.point && VIEWPORT.height - ce.point.t > 0 && VIEWPORT.height - ce.point.t < PAD)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要離視窗底 0–${PAD}px(實得 ${JSON.stringify(ce.point)})`)
   check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗底 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單藏起來(= 升版前 popper 1.2.8,判定位點)`,
