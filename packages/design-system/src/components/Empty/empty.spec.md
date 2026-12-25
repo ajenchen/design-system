@@ -77,7 +77,7 @@ Empty **外面**的上下(上下留白、置中或靠上)也由 DS 擺,消費端
 
 ## 文字不限寬
 
-Description **不加 max-width**。文字置中(由 `items-center` 居中,span 收縮成內容寬度,非 w-full),行寬由容器 padding 控制。文案設計者自己規劃換行(文案長度 = 設計的一部分),Empty 不該強制截斷。
+Description **不加 max-width**。文字置中(由 `items-center` 居中,span 收縮成內容寬度,非 w-full),行寬由容器 padding 控制。文案設計者自己規劃換行(文案長度 = 設計的一部分),Empty 不該強制截斷。沒有空白的長字(搜尋無結果時使用者打的字)在字中斷行,標題也一樣(`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip」)。
 
 ## 垂直定位(DS 擺,消費端不寫上下 class)
 

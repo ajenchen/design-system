@@ -537,7 +537,7 @@ const DialogDescription = React.forwardRef<
       ref={ref}
       // title → description 間距 canonical:DialogTitle 是 body-lg(16)+ desc body(14)→ reading-lg token
       // (label tier 決定 token 選擇;item-anatomy Family 2 reading-family token 對照表)
-      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary", className)}
+      className={cn("mt-[var(--item-gap-label-desc-reading-lg)] text-body text-fg-secondary break-words", className)}
       {...props}
     />
   )
