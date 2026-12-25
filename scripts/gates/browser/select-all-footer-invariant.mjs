@@ -433,6 +433,12 @@ if (SELFTEST || SELFTEST_UNRESTRICTED) {
     console.log(`\n✗ selftest:對照組(${which})沒被抓到 —— 這支是假綠,不能當證據`)
     process.exit(1)
   }
+  // 只釘死標籤、推歪左緣,紅的就只能是這兩件;別的原因紅了不算抓到(BL-943)
+  const stray = SELFTEST_UNRESTRICTED ? [] : bad.filter((b) => !/標籤沒跟著變|左緣沒對齊/.test(b.問題))
+  if (stray.length) {
+    console.log(`\n✗ selftest:對照組(${which})紅在別的地方:${[...new Set(stray.map((b) => b.問題))].join('、')}`)
+    process.exit(1)
+  }
   console.log(`\n✓ selftest:對照組(${which})讓這支紅了,量具會紅`)
   if (SELFTEST_UNRESTRICTED) process.exit(0)
   const inv = readInventory()

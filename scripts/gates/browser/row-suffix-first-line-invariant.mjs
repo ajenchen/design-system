@@ -387,7 +387,7 @@ async function runPages(page, sv, sabotage) {
   const rows = []
   const instrument = []
   let spun = 0
-  for (const theme of THEMES) for (const density of DENSITIES) for (const t of TARGETS) {
+  for (const theme of THEMES) for (const density of DENSITIES) for (const t of sabotage?.only ? TARGETS.filter((x) => sabotage.only in x.min) : TARGETS) {
     const kinds = Object.keys(t.min)
     const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(t.id)}&viewMode=story&globals=${encodeURIComponent(`theme:${theme};density:${density}`)}`
     let res
@@ -445,6 +445,7 @@ const JUDGE_TABLE = [
 ]
 
 // ── selftest (b)(c):頁面破壞 ──
+const SWITCH_OUTER_CSS = '#storybook-root :has(label button[role="switch"]){font-size:16px!important;line-height:24px!important}'
 const PAGE_SABOTAGE = [
   ['群組動作打回 2026-10-27 前的寫法(absolute top:8px,掛在群組盒上)', {
     css: '[data-sidebar="group-action"]{position:absolute!important;top:8px!important;right:var(--layout-space-loose)!important}',
@@ -457,6 +458,12 @@ const PAGE_SABOTAGE = [
   // 另要求確實有轉圈被停在四分之一圈(ProgressBar 原則頁的列首轉圈),否則「旋轉中的圖示」這一面沒有被驗到
   ['每一個被量的控件往下推 3px(轉圈停在四分之一圈)', { page: 'shift' }, (res, base) => res.spun > 0 && res.rows.length > 0 && res.rows.length === base.rows.length
     && res.rows.every((r, i) => !r.ok && r.label === base.rows[i].label && Math.abs(r.delta - base.rows[i].delta - 3) <= 0.25)],
+  // 開關帶標籤:外層字級跟標籤不同(16/24)時,1lh 要取標籤那一行。範例的外層剛好都是 14/21,元件拿掉自己設字級的那一行也照綠(BL-980)——
+  // 所以先把外層換成 16/24:現在的元件每一處照綠;再讓那一列跟著外層(= 拿掉那一行)→ 每一處紅、往下 1.5px
+  ['外層字級 16/24:開關帶標籤照樣對齊', { css: SWITCH_OUTER_CSS, only: 'switch-label' }, (res) => res.rows.length >= 6 && res.rows.every((r) => r.ok)],
+  ['外層字級 16/24,而且那一列不設自己的字級(拿掉 switch.tsx 的那一行)', {
+    css: `${SWITCH_OUTER_CSS} #storybook-root label:has(button[role="switch"]){font-size:16px!important;line-height:24px!important}`, only: 'switch-label',
+  }, (res) => res.rows.length >= 6 && res.rows.every((r) => !r.ok && Math.abs(r.delta - 1.5) <= 0.5)],
   // 多行通知的每一處都要紅、而且往下(≥ 5px;標題 + 一行說明實測 +11.5);單行通知與其他東西照舊綠 —— 只看「有紅」的話,把整頁弄壞也會過
   ['Notice 打回置中(外框 items-center、圖示槽 / 右側槽不再是一行高)', { page: 'notice-center' }, (res, base) => {
     const multi = (i) => base.rows[i].kind.startsWith('notice-') && base.rows[i].lines >= 2

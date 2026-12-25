@@ -8,7 +8,7 @@
 //
 // @gate-contract
 //   保證: 點名的那支閘現況是綠的,而且它的對照組(--selftest:把它保證的東西弄壞)真的讓它紅 —— 那支閘的綠燈不是恆綠。
-//   紅: 現況判定紅、對照組沒被抓到、閘說它沒量到(儀器失效),或沒有恰好點名一支閘 → 結束碼不是 0。
+//   紅: 現況判定紅、對照組沒被抓到、那支閘的程式根本不讀對照組的參數、閘說它沒量到(儀器失效),或沒有恰好點名一支閘 → 結束碼不是 0。
 //   綠: 兩面都照預期才綠;略過只認閘自己印的缺前置 / 起不了瀏覽器標記,必需瀏覽器的 lane 裡連略過也紅。
 //
 // **為什麼需要這一支**(2026-09-21):`audit-gate-meta-test-coverage` 要求每一支 checker gate
@@ -39,7 +39,9 @@
 //   · 五支手寫的 meta-test(action-bar-toolbar 等)各自抄了一份「exit 2 = 略過」→ 改呼叫本檔(M17)。
 
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { isDirectRun } from './direct-run.mjs'
+import { maskComments } from './source-comments.mjs'
 import {
   BROWSER_REQUIRED_ENV,
   BROWSER_REQUIRED_MARKER,
@@ -158,6 +160,16 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     return { status: r.status, text: `${r.stdout ?? ''}${r.stderr ?? ''}` }
   }
   const browserRequired = isBrowserRequired()
+
+  // 不讀這個參數的閘會把它當沒看到、照現況跑一次就結束碼 0,被讀成「對照組被抓到」(BL-943)
+  const source = maskComments(readFileSync(gate, 'utf8'), { path: gate })
+  const reads = (arg) => (arg === '--selftest' ? /selftest/i.test(source) : source.includes(arg)) // 有兩支不分參數、每次都先跑自測,也算
+  const unread = selftestArgs.map((arg) => arg.split('=')[0]).filter((arg) => arg.startsWith('--') && !reads(arg))
+  if (unread.length) {
+    console.error(`✗ ${gate} 的程式沒有讀 ${unread.join('、')} —— 對照組沒有跑,這支閘的綠燈是零證據`)
+    process.exitCode = 1
+    return false
+  }
 
   const base = run(baseArgs)
   const baseVerdict = classifyGateRun(base, { browserRequired }).verdict

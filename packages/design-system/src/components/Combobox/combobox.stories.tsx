@@ -380,7 +380,8 @@ function FieldKeysProbe({ locked }: { locked: boolean }) {
         placeholder="選擇商品分類…" aria-label="商品分類(浮層內搜尋,可清空)" />
       <Combobox options={lockedOptions} value={kept} onChange={setKept} searchable searchIn="trigger" clearable
         placeholder="選擇商品分類…" aria-label="商品分類(停用而已選,可清空)" />
-      <div className="w-48">
+      {/* 176:離「放得下 Electronics」那條線遠一點。192 剛好在線上,英文字型窄 3px 就從「+3」變成「Electronics +2」(BL-1067) */}
+      <div className="w-44">
         <Combobox options={lockedOptions} value={hidden} onChange={setHidden} aria-label="商品分類(停用而已選,收進 +N)" />
       </div>
     </div>

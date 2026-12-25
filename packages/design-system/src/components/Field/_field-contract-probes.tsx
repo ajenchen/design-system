@@ -102,7 +102,8 @@ export function InlineSearchYieldWidthProbe() {
       <div className="flex flex-col items-start gap-[var(--layout-space-tight)]">
         <SectionTitle>多選文字標籤 · 依內容寬(放得下 / 容器放不下)</SectionTitle>
         <Combobox width="hug" options={yieldCategoryOptions} value={tagsHug} onChange={setTagsHug} aria-label="商品類別(依內容寬,多選三顆)" />
-        <div className="w-48">
+        {/* 176:離「放得下 Electronics」那條線遠一點(理由同 Combobox「欄位按鍵驗證」最後一格) */}
+        <div className="w-44">
           <Combobox width="hug" options={yieldCategoryOptions} value={tagsHugNarrow} onChange={setTagsHugNarrow} aria-label="商品類別(依內容寬,窄容器)" />
         </div>
       </div>
