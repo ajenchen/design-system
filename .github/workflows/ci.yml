@@ -3204,7 +3204,7 @@ jobs:
           node scripts/gates/browser/reading-context-invariant.mjs --selftest
 
   verify-browser-footer-gutter:
-    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置、選項列前緣對齊標題(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。
+    # 浮層底部 footer 的左右內距對齊內容左邊界,順帶量按鈕寬度與位置、選項列前緣對齊標題、範例有沒有印錯誤(量法、對照組見 overlay-footer-gutter-invariant.mjs 檔頭)。
     # 全 story 掃描,跟 verify-browser-field-edges 併在一起會撞 15 分上限(原 job p90 14.9 分、一次被取消),所以自己一個 job(待辦總帳 G10);
     # 上限 15 不調高,逼近時只拆格。兩格切的是主跑(BL-046):重量幾乎全在主跑(本機同一份建置 411 秒,兩個對照組 16 + 2 秒)。
     # 第 a 格 --shard=0/2 + 兩個對照組、第 b 格 --shard=1/2 + -breaks;story 依建置清單編號 % 2,兩片聯集 = 全掃。
@@ -3269,7 +3269,7 @@ jobs:
       - name: Overlay footer gutter break control groups (browser)
         if: matrix.part == 'b'
         run: |
-          # 五種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243 / 列前緣對齊標題)+ 開不了的 story 判成沒量到(閘檔頭)。
+          # 六種破法各自只紅自己那一格(按鈕不撐滿 / 主要按鈕靠右 / 操作選取在左 / hug 按鈕不被擠,BL-243 / 列前緣對齊標題 / 範例不印錯誤,BL-936)+ 開不了的 story 判成沒量到(閘檔頭)。
           npm run test:overlay-footer-gutter-breaks
 
   verify-browser-a11y:

@@ -94,12 +94,20 @@
  *   - 地板:全掃卻一則畫著選項(role=option)的 story 都沒遇到 = 這一格什麼都沒驗,不是通過(只掃一則 / 前幾則時不套)。看選項、不看面板數:
  *     「有標題、列貼滿」的面板只有幾則、可能全落在同一片;面板真的量得到由對照組證(那一則沒量到面板就一筆都抓不到,紅)。
  *
+ * **順帶擋第四件事:範例在瀏覽器裡印出錯誤**(2026-12-25 BL-936)。不另開一支的理由同上:這支本來就逐一開啟全部 story、還會點開下拉。
+ * 算錯誤的兩種:頁面丟出沒人接的例外、`console.error`;從開啟到關掉下拉為止都算,記在當時那一則頭上(換下一則之前先導到空白頁)。
+ *   - 不算:瀏覽器自己印的「載入資源失敗」。同源缺檔已經由 openStory 判成儀器失效;外部圖片載不到是這台機器的網路,不是範例的錯。
+ *   - 看不到的:React 只在開發版印的警告(少了 key、給錯屬性)—— 這份是正式建置,沒有那些字。
+ *   - 對照組 `--selftest --break=console`:開好之後印一句錯誤,必須只紅這一格並指名那一則。
+ *   - 錨:修前只有要人手動跑的 `scripts/tools/storybook-smoke-test.mjs` 會收,CI 沒有一支看主控台。
+ *
  * Run: `node scripts/gates/browser/overlay-footer-gutter-invariant.mjs [--survey] [--build=dir] [--lanes=4]`
  *      `--survey` 只印清單不判定(盤點用)。
  *      `--selftest` 對照組:footer 左內距推 7px,必須紅。
  *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
  *      `--selftest --break=squeeze` 對照組:hug 按鈕改回可收縮,必須只紅「hug 按鈕不被擠」。
  *      `--selftest --break=rows` 對照組:浮層裡的列多推 12px,「列前緣對齊標題」必須紅。
+ *      `--selftest --break=console` 對照組:開好之後印一句錯誤,「範例不印錯誤」必須紅。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
  *      `--shard=<k>/<n>`(2026-12-07,BL-046):判定那一趟只掃第 k 片 —— story 依建置清單順序編號,編號 % n === k 的歸這一片
  *      (CI matrix 平行,n 片的聯集 = 全掃;本機不分片照舊全掃)。只給判定那一趟用:對照組(--selftest / --selftest-crash)、
@@ -443,6 +451,9 @@ const SHIFT = () => {
 }
 /** 按鈕兩格的對照組(--selftest --break=…):stretch = 把 flex-1 加回 footer 的按鈕(2026-11-28 前 Popover 兩則範例的寫法);
  *  align = footer 改成靠左排(justify-content: flex-start,主要按鈕離開右緣)。抓到的每一筆都必須是對應那一格。 */
+/** 範例在瀏覽器裡印出錯誤(檔頭「順帶擋第四件事」)。瀏覽器自己印的載入失敗不算:同源缺檔由 openStory 判,外部圖片看網路 */
+const CONSOLE_CELL = '範例不印錯誤'
+const RESOURCE_FAILURE = /^Failed to load resource:/
 const BREAKS = {
   stretch: { cell: '按鈕不撐滿', inject: () => {
     const list = [...document.querySelectorAll('[data-slot="surface-footer"] button:not([role]), [data-slot="surface-footer"] [role="button"]')]
@@ -466,6 +477,8 @@ const BREAKS = {
     for (const o of list) o.style.paddingLeft = `${parseFloat(getComputedStyle(o).paddingLeft) + 12}px`
     return list.length
   } },
+  // 印一句錯誤,必須只紅「範例不印錯誤」
+  console: { cell: CONSOLE_CELL, inject: () => console.error('對照組:假裝這一則印了一句錯誤') },
   // 把重設這類操作選取按鈕搬到右邊、排在提交鈕左邊(= 2026-11-28 前「欄位顯示」兩則的樣子):footer 改靠右排,footer 的直接子層裡
   // 只裝操作選取按鈕的 order 1、其他 order 2(排序要下在直接子層:決策卡右側那組按鈕包在一層 div 裡)——
   // 主要按鈕仍在最右、貼右緣,所以只該紅「操作選取在左」
@@ -499,6 +512,9 @@ const ROWS_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'rows')
 let triggersOpened = 0, triggersInert = 0, triggersGone = 0, triggersCovered = 0
 const coveredWhere = [] // 被蓋住的是哪幾格(2026-10-01:逐一點名,數字變了才看得出是哪一格)
 const crashed = []
+// 範例不印錯誤:有幾則真的掛著監聽開完;對照組只讓 --break=console 那一趟算(其他對照組要證明的是只紅自己那一格)
+let consoleWatched = 0
+const CONSOLE_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'console')
 /** 儀器失效:沒量到的 story(不是產品判定)。 */
 const instrumentFailures = []
 /** 開好 story、還沒點任何東西的那一次量測 */
@@ -515,6 +531,10 @@ try {
     await installPendingTimerLedger(page, { currentDocument: true })
     /** 這個 lane 目前在開哪一則(--selftest-crash 的注入依它決定 A / B) */
     let current = null
+    /** 目前這一則印出的錯誤(檔頭「順帶擋第四件事」);null = 不在任何一則裡 */
+    let printed = null
+    page.on('pageerror', (error) => printed?.push(`沒人接的例外:${error.message}`))
+    page.on('console', (message) => { if (message.type() === 'error' && !RESOURCE_FAILURE.test(message.text())) printed?.push(message.text()) })
     if (SELFTEST_CRASH) {
       await page.route(STORY_CHUNK, async (route) => {
         const record = current && injected.get(current)
@@ -532,6 +552,8 @@ try {
       scanned += 1
       current = s.id
       if (SELFTEST_CRASH) injected.set(s.id, { variant: crashVariantOf(idx), chunks: [] })
+      let opened = false
+      printed = CONSOLE_MEASURED ? [] : null
       try {
         try {
           await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(s.id)}&viewMode=story`, {
@@ -544,6 +566,7 @@ try {
           else instrumentFailures.push({ story: s.id, detail: verdict.detail })
           continue
         }
+        opened = true
         // openStory 成功 = Storybook 回報 finished、畫面是 sb-show-main、render-health(含 #error-message)前後兩次都過 ——
         // 這裡不再另查 `.sb-show-errordisplay`:那段檢查在真實流程裡不可能觸發(見檔頭),錯誤畫面一律由上面的分界判定。
         if (!cjkFont) {
@@ -662,6 +685,14 @@ try {
       } catch (error) {
         // 量測途中丟例外 = 這則沒量完 → 儀器失效(原本只記一行、照樣 exit 0)
         instrumentFailures.push({ story: s.id, detail: `量測途中丟例外:${String(error?.message || error).split('\n')[0]}` })
+      } finally {
+        // 沒開成的那幾則已經算「渲不出來」或儀器失效,不再重複記一筆。先卸掉這一則再結算:卸載前才冒出來的也記在它頭上
+        if (printed && opened) {
+          await page.goto('about:blank').catch(() => null)
+          consoleWatched += 1
+          if (printed.length) bad.push({ story: s.id, name: s.name, how: '開啟到關掉下拉', 格: CONSOLE_CELL, 問題: `在瀏覽器裡印出 ${printed.length} 句錯誤:${printed[0].split('\n')[0].slice(0, 300)}`, 細節: { 前幾句: printed.slice(0, 3).map((line) => line.slice(0, 600)) } })
+        }
+        printed = null
       }
       if (scanned % 250 === 0) console.error(`… ${scanned}/${stories.length} 支掃完`)
       if (SELFTEST && bad.length > 0) { console.error(`… 對照組在第 ${scanned} 支就抓到了,提早收工`); break }
@@ -683,7 +714,7 @@ console.log(`hug 按鈕:量到 ${hugButtonsChecked} 次(每次開啟 / 點開下
 console.log(`浮層清單:${optionStories} 則載入就畫著選項,其中量到 ${rowPanelsChecked} 個有標題、列貼滿的面板、共 ${rowsChecked} 列`)
 console.log(`點開下拉並等到靜止:${triggersOpened} 次(停用 / 唯讀而不點:${triggersInert} 個;被前一個互動收掉:${triggersGone} 個;被遮罩蓋住而略過:${triggersCovered} 個)`)
 for (const c of coveredWhere) console.log(`  · 被蓋住:${c}`)
-console.log(`整則渲不出來的 story:${crashed.length} 支`)
+console.log(`整則渲不出來的 story:${crashed.length} 支;看著有沒有印錯誤的:${consoleWatched} 支`)
 
 // --selftest-crash 的判定:兩面都必須成立,而且每一則都要證明注入真的生效(攔到了它的 chunk)。
 // 放在一般的儀器失效回報**之前**:B 面刻意造出的儀器失效是對照組的預期結果,由這裡逐則核對,不以 INSTRUMENT-FAIL 標記回報
@@ -781,17 +812,22 @@ if (optionStories === 0 && !ONLY_STORY && !LIMIT) {
   console.error('✗ 一則畫著選項的 story 都沒遇到 —— 「列前緣對齊標題」那一格沒有驗到任何東西,不是通過')
   process.exit(1)
 }
+// 範例不印錯誤同一個地板:開成的每一則都要看到
+if (consoleWatched !== scanned - crashed.length) {
+  console.error(`✗ 開了 ${scanned} 支,只有 ${consoleWatched} 支看著有沒有印錯誤 —— 「範例不印錯誤」那一格漏了,不是通過`)
+  process.exit(1)
+}
 if (crashed.length) {
   console.error(`\n✗ ${crashed.length} 支 story 整則渲不出來(掉進 Storybook 錯誤畫面):`)
   for (const c of crashed) console.error(`  - ${c.story}(${c.name}):${c.訊息}`)
   process.exit(1)
 }
 if (bad.length) {
-  console.error(`\n✗ ${bad.length} 筆違規(footer 左緣沒對齊上方內容 / footer 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左 / hug 按鈕被擠 / 列前緣沒對齊標題):`)
+  console.error(`\n✗ ${bad.length} 筆違規(footer 左緣沒對齊上方內容 / footer 按鈕被撐滿 / 主要按鈕沒靠右 / 操作選取不在左 / hug 按鈕被擠 / 列前緣沒對齊標題 / 範例印出錯誤):`)
   for (const b of bad.slice(0, 30)) console.error(`  - [${b.格}] ${b.story}(${b.how}):${b.問題} ${JSON.stringify(b.細節)}`)
   if (bad.length > 30) console.error(`  …另外 ${bad.length - 30} 筆`)
   process.exit(1)
 }
-console.log(`✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變;${rowPanelsChecked} 個浮層清單共 ${rowsChecked} 列的前緣都對齊標題`)
+console.log(`✓ ${SHARD ? `第 ${SHARD.k + 1} / ${SHARD.n} 片:` : ''}全部 footer 的左緣都對齊它上方那疊東西;${buttonsChecked} 顆 footer 按鈕都不撐滿、${primaryFooters} 個有主要按鈕的 footer 主要按鈕都在最右且貼右緣、${selectionFooters} 個有操作選取按鈕的 footer 操作選取都在左;${hugButtonsChecked} 次看得見的 hug 按鈕內容都不超出按鈕、其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁後寬不變;${rowPanelsChecked} 個浮層清單共 ${rowsChecked} 列的前緣都對齊標題;開成的 ${consoleWatched} 則都沒有印出錯誤`)
 // 明確結束:不靠事件迴圈自己排空(同 select-all-footer-invariant.mjs 結尾)。
 process.exit(0)
