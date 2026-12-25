@@ -6,7 +6,7 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_FRAME_CLASS } from "@/design-system/patterns/overlay-surface/overlay-surface"; import { useOverlayFrame } from "@/design-system/lib/corner-notch"
+import { useOverlayFrame, OVERLAY_FRAME_CLASS } from "@/design-system/lib/corner-notch"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"

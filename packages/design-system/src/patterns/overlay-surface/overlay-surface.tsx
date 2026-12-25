@@ -315,7 +315,3 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
  * 消費的 SSOT:`--field-height-sm`(tokens/uiSize/uiSize.css)、`--field-bleed`(同檔衍生值段)、`--layout-space-tight`(SurfaceHeader 上下內距)、SurfaceHeader。
  */
 export const EDITABLE_TITLE_HEADER_SLOT = '[--surface-chrome-slot-h:var(--field-height-sm)] [--surface-title-bleed:var(--field-bleed)]'
-
-/** 浮層外框的 class(取代 `overflow-hidden`)。跟 `data-corner-frame`、`useOverlayFrame()`(lib/corner-notch.ts)的 ref 三個一起用;
- *  唯一住處:浮層裡的捲動區開始捲要不要等主執行緒,由這裡決定。什麼時候不裁圓角、為什麼 → styles/base.css「浮層外框」。 */
-export const OVERLAY_FRAME_CLASS = 'overlay-frame'

@@ -18,7 +18,7 @@ import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input
 import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'; import { withOwnShadow } from '@/design-system/lib/overlay-own-shadow'
-import { OVERLAY_FRAME_CLASS } from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame } from '@/design-system/lib/corner-notch'
+import { useOverlayFrame, OVERLAY_FRAME_CLASS } from '@/design-system/lib/corner-notch'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild

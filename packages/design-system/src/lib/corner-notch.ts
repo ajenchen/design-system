@@ -1,5 +1,5 @@
 /**
- * @internal — 捲動區貼到圓角外框時自己切角的量測,只給 ScrollArea 與 SurfaceBody 用;產品用這兩個元件就有。
+ * @internal — 捲動區貼到圓角外框時自己切角的量測,加上浮層外框要不要裁圓角的判斷。只給 ScrollArea、SurfaceBody 與浮層元件用;產品用這些元件就有。
  */
 
 import * as React from 'react'
@@ -202,6 +202,9 @@ function onlyKnownParts(frame: HTMLElement, watched: Map<Element, boolean>): boo
   const onChildren = (frame.getAttribute('class') ?? '').split(/\s+/).filter((token) => /&[>_ ]|\*/.test(splitClass(token)[0]))
   return onChildren.every(layoutOnly) && [...frame.children].every(known)
 }
+
+/** 浮層外框的 class(取代 `overflow-hidden`)。跟 `data-corner-frame`、`useOverlayFrame()` 的 ref 三個一起用;浮層裡的捲動區開始捲要不要等主執行緒,由這三個決定。 */
+export const OVERLAY_FRAME_CLASS = 'overlay-frame'
 
 /**
  * 浮層外框的 ref(Dialog / Popover / HoverCard / DropdownMenu / 決策卡)。裡面全是認得的東西、內容也沒有比外框大時標 `data-corners-free`,

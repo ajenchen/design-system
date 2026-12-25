@@ -73,9 +73,9 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
-  SurfaceFooter, OVERLAY_FRAME_CLASS,
+  SurfaceFooter,
   COMPACT_HEADER_SLOT,
-} from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame } from '@/design-system/lib/corner-notch'
+} from '@/design-system/patterns/overlay-surface/overlay-surface'; import { useOverlayFrame, OVERLAY_FRAME_CLASS } from '@/design-system/lib/corner-notch'
 import {
   Popover,
   PopoverTrigger,
