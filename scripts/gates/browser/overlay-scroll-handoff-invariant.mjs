@@ -30,10 +30,11 @@
  *       沒有 storybook 建置(樣式取它的 preview CSS)= MISSING-BUILD(exit 2)。
  *   量法: 夾具 scripts/test-fixtures/overlay-scroll-handoff/fixture.tsx 每次從原始碼重新打包;真滑鼠滾輪與 CDP 觸控事件(造不出真的才用合成事件:F-start、B-hop),讀 scrollTop。
  *
- *   node scripts/gates/browser/overlay-scroll-handoff-invariant.mjs [--build=<storybook 建置目錄>] [--selftest]
+ *   node scripts/gates/browser/overlay-scroll-handoff-invariant.mjs [--build=<storybook 建置目錄>] [--selftest] [--lanes=<n>]
  */
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
@@ -63,8 +64,10 @@ const LAST_LEFT_PX = [30, 40, 60, 90]
 const LAST_OUTER_PX = 60
 // @value-role: fixture — 頁面忙多久,要長過一次手勢的間隔
 const LAST_BUSY_MS = 250
-/** 自檢同時跑幾種破法 */
-const SELFTEST_LANES = 3
+/** 同時開幾個瀏覽器。時間幾乎都在等(兩次手勢的間隔、畫面停下來),一個瀏覽器只用約兩成的一顆核心,所以比核心數多 */
+const LANES = 8
+/** 一格就要 5 秒以上的,各自排一件;其餘的格子同一件(2026-12-25 量的:B-ring 15、E-last 與 E-last-dialog 各 13、B-nested 5,其餘 36 格共 23 秒) */
+const SLOW_CASES = ['B-ring', 'E-last', 'E-last-dialog', 'B-nested']
 
 /** moves:捲動區應該動(true)還是不動(false);own:浮層自己的捲動區應該動 */
 const CASES = [
@@ -153,12 +156,10 @@ function mutatorOf({ name, from, to }) {
 
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 一路一個瀏覽器、一個分頁:沙箱參數帶 --single-process,關掉一個分頁整個瀏覽器就結束
-const browsers = []
-async function openPage() {
+async function openLane() {
   const browser = await launchBrowserOrSkip({}, {})
-  browsers.push(browser)
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce', hasTouch: true })
-  return { page, cdp: await page.context().newCDPSession(page) }
+  return { browser, page, cdp: await page.context().newCDPSession(page) }
 }
 
 const STATE = () => ({
@@ -448,39 +449,52 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   return { ok: !problems.length, detail: `${problems.join('、')}${problems.length ? ':' : ''}捲動區 ${before.pane} → ${after.pane}${c.own ? `、清單 ${before.own} → ${after.own}` : ''}` }
 }
 
-async function runAll(tab, mutation) {
-  const fx = await startStorybookCssFixture(STATIC, { source: SOURCE, label: '浮層捲動夾具', title: '浮層捲動夾具', ...(mutation ? { mutate: mutatorOf(mutation) } : {}) })
+/** 每一種寫法(null = 現在的原始碼)各把全部格子跑一遍,分給幾個瀏覽器同時做;回傳 寫法 → 照 CASES 順序的每一格 */
+async function runAll(variants) {
+  const groups = [CASES.filter((c) => !SLOW_CASES.includes(c.id)), ...SLOW_CASES.map((id) => CASES.filter((c) => c.id === id))]
+  const items = variants.flatMap((variant) => groups.map((cases) => ({ variant, cases })))
+  // 同一種寫法只打包一次,幾件共用
+  const fixtures = new Map()
+  const fixtureOf = (variant) => {
+    if (!fixtures.has(variant)) fixtures.set(variant, startStorybookCssFixture(STATIC, { source: SOURCE, label: '浮層捲動夾具', title: '浮層捲動夾具', ...(variant ? { mutate: mutatorOf(variant) } : {}) }))
+    return fixtures.get(variant)
+  }
   try {
-    const rows = []
-    for (const c of CASES) rows.push({ ...c, ...(await runCase(tab, fx, c)) })
-    return rows
-  } finally { await fx.stop() }
+    const parts = await runLanes({
+      items, lanes: lanesFromArgs(process.argv, LANES), openLane, closeLane: ({ browser }) => browser.close(),
+      run: async ({ variant, cases }, tab) => {
+        const fx = await fixtureOf(variant), rows = []
+        for (const c of cases) rows.push({ ...c, ...(await runCase(tab, fx, c)) })
+        return rows
+      },
+    })
+    return new Map(variants.map((variant) => {
+      const rows = parts.filter((_, i) => items[i].variant === variant).flat()
+      return [variant, CASES.map((c) => rows.find((row) => row.id === c.id))]
+    }))
+  } finally {
+    await Promise.allSettled([...fixtures.values()].map(async (fx) => (await fx).stop()))
+  }
 }
 
 let exitCode = 0
 try {
   if (!SELFTEST) {
-    const rows = await runAll(await openPage())
+    const rows = (await runAll([null])).get(null)
     for (const r of rows) console.log(`${r.ok ? '✓' : '✗'} ${r.id} ${r.what} | ${r.detail}`)
     const bad = rows.filter((r) => !r.ok).length
     console.log(bad ? `\n✗ overlay-scroll-handoff-invariant:${bad} / ${rows.length} 格不符(規格:packages/design-system/src/tokens/elevation/elevation.spec.md「在浮層上捲動」)` : `\n✅ overlay-scroll-handoff-invariant:${rows.length} 格全過`)
     exitCode = bad ? 1 : 0
   } else {
     let broken = 0
-    // 每種破法各自一份夾具,分幾路同時跑
-    const reds = new Map()
-    const queue = [...MUTATIONS]
-    await Promise.all(Array.from({ length: SELFTEST_LANES }, async () => {
-      const tab = await openPage()
-      for (let m = queue.shift(); m; m = queue.shift()) reds.set(m, (await runAll(tab, m)).filter((row) => !row.ok))
-    }))
+    const results = await runAll(MUTATIONS)
     for (const mutation of MUTATIONS) {
-      const red = reds.get(mutation).map((row) => row.id)
+      const reds = results.get(mutation).filter((row) => !row.ok), red = reds.map((row) => row.id)
       const ok = red.length === mutation.mustFail.length && mutation.mustFail.every((id) => red.includes(id))
       if (!ok) broken++
       console.log(`${ok ? '✓' : '✗'} 破法 ${mutation.name}(${mutation.what}):紅 [${red.join(', ')}]${ok ? '' : `;應紅 [${mutation.mustFail.join(', ')}]`}`)
       // 多紅的那幾格附讀數:分得出是破法真的影響到它,還是那一格自己量得不穩
-      for (const row of reds.get(mutation)) if (!mutation.mustFail.includes(row.id)) console.log(`    多紅 ${row.id}:${row.detail}`)
+      for (const row of reds) if (!mutation.mustFail.includes(row.id)) console.log(`    多紅 ${row.id}:${row.detail}`)
     }
     if (broken) { console.error(`\n✗ overlay-scroll-handoff-invariant --selftest:${broken} 種破法的紅格不符`); exitCode = 1 }
     else printSelftestLine(`\n✓ overlay-scroll-handoff-invariant --selftest:${MUTATIONS.length} 種破法各自只讓指定的格紅`)
@@ -490,7 +504,5 @@ try {
   else if (error instanceof StoryRenderInstrumentError) console.error(`✗ ${error.message}`)
   else throw error
   exitCode = 1
-} finally {
-  await Promise.all(browsers.map((browser) => browser.close()))
 }
 process.exit(exitCode)
