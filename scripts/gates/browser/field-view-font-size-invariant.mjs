@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#Mode / disabled / readonly / 驗證 / a11y 「與 edit 選項 label 同字級」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
+ * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @gate-contract
  *   保證: 欄位檢視態的值,字級與行高都**等於規格值**:sm / md = 14px、行高 1.5,lg = 16px、行高 1.5(field-controls.spec.md「(e) View typography
  *        canonical」);值是 Tag 時照 Tag 自己的 size(SPEC.tags)。量哪些元件住在 COMPONENTS(有 `showDisplayEndIcon` 的兩值都量),每個 × sm / md / lg ×
@@ -20,6 +21,7 @@
  *        量三個數:值文字所在元素的 computed font-size 與 line-height,與值文字字形框(Range.getBoundingClientRect)的高度 ——
  *        後兩者必須等於同一段字放進 `text-body` / `text-body-lg` 參考 span 量到的(字形框 ±0.5;輸入框裡的字沒有字形框,只比前兩個)。
  *        完整性:DS 原始碼裡有檢視態的元件檔(VIEW_PATH)、有「四模式」範例的檔,每一支都要量到,或在 *NOT_MEASURED 寫明為什麼不用量。
+ *        範圍滑桿的 Home / End 改的是正在操作的那一顆(原始碼段 slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
  *   紅: 任一列不符 → 逐列點名(元件 / size / 有值空值 / 外層,量到幾 px)exit 1;名單漏了的檔、名單上已經不在的檔 → 點名 exit 1。
  *        `--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列(判定式寫在突變旁,由 fontLayers 與頁面預設
  *        推出),契約列每一條都要被某個突變弄紅過;修前的樣子有兩個:PeoplePicker 預設檢視態沒套字級(A100)、RadioGroup 檢視態是裸 span。
@@ -54,6 +56,7 @@ import {
   mutantFor,
   replaceOnce,
   resolveSourceRoot,
+  SLIDER_FIXED_EDGE_ENV,
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
@@ -151,7 +154,43 @@ const modesExit = booleanExit || await runSourceRows({
       apply: (s) => replaceOnce(s, /(export const Modes: Story = \{(?:(?!\nexport const )[\s\S])*?)<ExampleSection title="清單顯示">/, '$1<ExampleSection title="分類">') },
   ],
 })
-if (modesExit || process.argv.includes('--source')) process.exit(modesExit)
+
+// ── 滑桿的 Home / End:改正在操作的那一顆(slider.spec.md「鍵盤操作」);行為由套件給,所以對照組是把套件換回舊行為 ──
+const SLIDER_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Slider } from '@/design-system/components/Slider/slider'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+const CASES: Record<string, number[]> = { range: [20, 60], single: [40] }
+let n = 0
+w.__show = (id: string) => { w.__sent = []; root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 400, padding: 40 }}><Slider aria-label="完成度" defaultValue={CASES[id]} onValueChange={(v: number[]) => w.__sent.push(v.join('–'))} /></div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** Tab 到第 at 顆(從 0 算),按一個鍵,讀每一顆的讀屏值、焦點在哪個值、送出了什麼 */
+const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 'slider-keys', show, control, what: `${show === 'range' ? `範圍 20–60、焦點在${at ? '右' : '左'}邊` : '單顆 40 '}按 ${key} → ${want.values.join('–')}`, run: async ({ page, d }) => {
+  for (let i = 0; i <= at; i += 1) await d.press('Tab')
+  const read = () => page.evaluate(() => { const all = [...document.querySelectorAll('[data-case] [role="slider"]')]; return { values: all.map((t) => Number(t.getAttribute('aria-valuenow'))), focus: all.indexOf(document.activeElement), sent: window.__sent } })
+  const before = await read()
+  if (before.focus !== at) throw new InstrumentError(`${id}:Tab 沒有停在第 ${at + 1} 顆(停在 ${before.focus})`)
+  await d.press(key)
+  const got = await read()
+  return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
+} })
+const sliderExit = modesExit || await runSourceRows({
+  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST,
+  rows: [
+    sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
+    sliderRow('end-left', 'range', 0, 'End', { values: [60, 100], focus: 1 }),
+    sliderRow('home-left', 'range', 0, 'Home', { values: [0, 60], focus: 0 }, true),
+    sliderRow('end-right', 'range', 1, 'End', { values: [20, 100], focus: 1 }, true),
+    sliderRow('home-single', 'single', 0, 'Home', { values: [0], focus: 0 }, true),
+    sliderRow('end-single', 'single', 0, 'End', { values: [100], focus: 0 }, true),
+  ],
+  mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
+})
+if (sliderExit || process.argv.includes('--source')) process.exit(sliderExit)
 const SHOT_DIR = process.argv.find((a) => a.startsWith('--shot='))?.slice('--shot='.length)
 const SOURCE_ROOT = resolveSourceRoot()
 
