@@ -182,7 +182,7 @@ export const SurfaceBody = React.forwardRef<
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
   //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / !pb-0 照樣蓋得過。
   // 焦點框(2026-12-24 改,BL-510):捲動層被聚焦(使用端照 overlay-surface.spec.md「Focus ownership」在放不下時傳 tabIndex={0})時,
-  //   框在捲動內容上面再畫一次,捲到上下緣的有定位的內容蓋不掉它(`focus-ring-inset-over-scroll`,styles/base.css)。
+  //   外殼給了 --surface-inner-radius 就在捲動內容上面再畫一次框,捲到上下緣的有定位的內容蓋不掉它(`focus-ring-inset-over-scroll`,styles/base.css)。
   //   只有這一個 div,外面不多包:使用端寫的版面 class 要管得到 body 自己佔多大(隱藏、絕對定位、固定寬、跨欄、順序…)。
   <div
     ref={ref}

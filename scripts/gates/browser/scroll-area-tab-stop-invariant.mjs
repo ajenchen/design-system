@@ -28,6 +28,9 @@
 //   D. SurfaceBody 自己佔多大由它自己決定(2026-12-24):把同一則範例的 body 收起來(display: none),外殼裡不能還有東西佔著它原本的位置。
 //      修前(0.1.0-beta.168 候選):body 外面多包一層只畫框的 div,使用端寫的隱藏 / 絕對定位 / 固定寬只落在裡面那一個,外面那一個照樣佔位。
 //
+//   E. SurfaceBody 被鍵盤聚焦時不改變疊放、框不畫到外層外面(2026-12-25):同一則範例,body 裡放一整面的遮罩(fixed、z 50),蓋得住 body 後面有定位的按鈕;
+//      外殼沒給 `--surface-inner-radius` 時不疊畫那一圈框(那一圈是 fixed,外殼放在會捲的頁面裡時會畫到外層範圍外)。0.1.0-beta.167 兩件都對。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -39,6 +42,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 的 `::after`,疊在捲動內容上面;Viewport `isolate` 把捲動內容收成一層),四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「SurfaceBody 被聚焦時,同一圈框在捲動內容上面再畫一次,捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不掉框的一段」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「沒給的外殼(例:放在頁面裡、跟著頁面捲)只有 SurfaceBody 自己那一圈。聚焦不改變疊放:body 裡的整面遮罩照樣蓋得住標題區與底部區。」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「使用端寫在它身上的版面寫法(`hidden`、`absolute inset-0`、固定寬、跨欄、順序、外距、行內樣式)管得到它佔多大」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
@@ -51,6 +55,7 @@
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (D)對照組 = 多包一層的建置:body 收起來後外殼裡還有一個 div 佔著 189px(0.1.0-beta.168 候選實測,2026-12-24),紅並指名那一塊;--selftest 判定表兩格(還佔位、量不到)必紅。
+//       (E)對照組 = 聚焦時 body `isolate`、框不看外殼給沒給變數的建置(0.1.0-beta.168 候選,2026-12-25):遮罩蓋不住按鈕、沒給變數的外殼照樣畫,兩條都紅;--selftest 判定表三格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -113,6 +118,28 @@ const OWN_BOX_TABLE = [
   ['多包一層:body 收起來,外面那一層照樣佔位', { name: '甲', before: 189, left: [{ tag: 'div', h: 189 }] }, false],
   ['收起前就量不到 = 紅', { name: '甲', before: null, left: [] }, false],
   ['正確:收起來就沒有東西佔位', { name: '甲', before: 189, left: [] }, true],
+]
+
+/**
+ * (E)聚焦時的疊放與框。量不到 = 紅。
+ * @param {{ name: string, focused: boolean, maskOver: boolean, ringGiven: boolean, ringBare: boolean }} row
+ *   maskOver = 遮罩蓋住 body 後面的按鈕;ringGiven / ringBare = 外殼有給 / 沒給變數時有沒有疊畫那一圈框
+ * @returns {string[]}
+ */
+export function judgeFocusLayers({ name, focused, maskOver, ringGiven, ringBare }) {
+  if (!focused) return [`${name}:body 沒有被鍵盤聚焦,量不到聚焦時的疊放`]
+  const bad = []
+  if (!ringGiven) bad.push(`${name}:外殼給了 --surface-inner-radius,聚焦時卻沒有疊畫框`)
+  if (!maskOver) bad.push(`${name}:body 被聚焦時,裡面的整面遮罩蓋不住 body 後面有定位的按鈕 —— 聚焦時把捲動內容圈成一層了`)
+  if (ringBare) bad.push(`${name}:外殼沒給 --surface-inner-radius 仍疊畫框 —— 外殼放在會捲的頁面裡時,框會畫到外層範圍外`)
+  return bad
+}
+
+const FOCUS_LAYER_TABLE = [
+  ['聚焦時圈住內容:遮罩蓋不住按鈕', { name: '甲', focused: true, maskOver: false, ringGiven: true, ringBare: false }, false],
+  ['外殼沒給變數照樣畫', { name: '甲', focused: true, maskOver: true, ringGiven: true, ringBare: true }, false],
+  ['沒聚焦到 = 紅(不准當通過)', { name: '甲', focused: false, maskOver: true, ringGiven: true, ringBare: false }, false],
+  ['正確:遮罩蓋得住、只有給變數的外殼才畫', { name: '甲', focused: true, maskOver: true, ringGiven: true, ringBare: false }, true],
 ]
 
 const SELFTEST_TABLE = [
@@ -181,6 +208,12 @@ function selftest() {
     const ok = pass === wantPass
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(佔位)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, row, wantPass] of FOCUS_LAYER_TABLE) {
+    const pass = judgeFocusLayers(row).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(聚焦疊放)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
@@ -297,6 +330,32 @@ for (const [name, id, sel] of RING_STORIES) {
     await pg.evaluate((s) => document.querySelector(s)?.blur(), sel)
   }
 }
+// (E)聚焦時的疊放與框:上一則範例還開著;按一下鍵盤再聚焦 = :focus-visible。放進去的按鈕與遮罩量完就拿掉
+await pg.keyboard.press('Shift')
+const focusLayers = await pg.evaluate(() => {
+  const body = document.querySelector('[data-slot="surface-body"]')
+  body?.focus()
+  if (!body?.matches(':focus-visible')) return { focused: false }
+  const shell = body.parentElement
+  const ring = () => getComputedStyle(body, '::after').content !== 'none'
+  const ringGiven = ring()
+  const button = document.createElement('button')
+  button.textContent = '儲存'
+  button.style.cssText = 'position: relative; z-index: 1; flex: none'
+  body.after(button)
+  const mask = document.createElement('div')
+  mask.style.cssText = 'position: fixed; inset: 0; z-index: 50'
+  body.append(mask)
+  const r = button.getBoundingClientRect()
+  const maskOver = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === mask
+  button.remove()
+  mask.remove()
+  shell.style.setProperty('--surface-inner-radius', 'initial')
+  const ringBare = ring()
+  shell.style.removeProperty('--surface-inner-radius')
+  return { focused: true, maskOver, ringGiven, ringBare }
+})
+console.log(`  聚焦疊放 SurfaceBody:${JSON.stringify(focusLayers)}`)
 // (D)SurfaceBody 自己佔多大由它自己決定:上一則範例還開著,把 body 收起來(行內 display: none,等同使用端寫 hidden),看外殼裡誰還佔高
 const ownBox = await pg.evaluate(() => {
   const body = document.querySelector('[data-slot="surface-body"]')
@@ -311,7 +370,7 @@ const ownBox = await pg.evaluate(() => {
 console.log(`  佔位 SurfaceBody:收起前 ${ownBox.before}px,收起後外殼裡其他東西 ${JSON.stringify(ownBox.left)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnBox({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...ownBox })]
+const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeFocusLayers({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...focusLayers }), ...judgeOwnBox({ name: 'SurfaceBody「內文捲動(焦點框量測)」', ...ownBox })]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;SurfaceBody 收起來就不佔位)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;SurfaceBody 聚焦時不改變疊放、收起來就不佔位)`)
 process.exit(bad.length ? 1 : 0)
