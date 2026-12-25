@@ -81,7 +81,7 @@
    這裡沒有上限:要上限由使用端的 labelWidth 給(值經 --group-label-column 進來)。
    欄距 12 = 水平欄位自己的 gap-x-3。換語言、換字級都由瀏覽器重排,不量也不寫回。
    組裡有撐滿高度的欄位(data-field-fill),或有別的東西的高要看剩下多少(flex-1、grow-2、basis-*、mt-auto、h-full、h-1/2 …)→ 不變兩欄:剩下的高要靠 flex 直欄分給那一個,各列標籤各算各的寬。
-   組自己寫了排法(flex、block、grid-cols-*、flex-row,含斷點與 style)→ 照它寫的排,也不變兩欄:列上的 subgrid 接不到線會變成標籤、控件各佔一半。
+   組自己寫了排法(flex、block、grid-cols-*、flex-row、flex-col-reverse,含斷點與 style)→ 照它寫的排,也不變兩欄:列上的 subgrid 接不到線會變成標籤、控件各佔一半。
    寫在 @layer base:使用端的 class 一律蓋得過(例 hidden;同 tokens/layoutSpace/layoutSpace.css)。
    不支援 :has() / subgrid 的瀏覽器:停在直欄、每一列的標籤各自撐開。
    ═══════════════════════════════════════════════════════════════════════ */
@@ -93,21 +93,21 @@
   [data-field-label-auto] {
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
   }
-  [data-field-group]:not(.flex, .block, .flow-root, [class*=":flex "], [class$=":flex"], [class*=":block "], [class$=":block"], [class*="!flex"], [class*="inline-"], [class*="flex-row"], [class*="grid-cols-"], [style*="display:"]):has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"]):not([data-field-label-auto]))) {
+  [data-field-group]:not(.flex, .block, .flow-root, [class*=":flex "], [class$=":flex"], [class*=":block "], [class$=":block"], [class*="!flex"], [class*="inline-"], [class*="flex-row"], [class*="col-reverse"], [class*="grid-cols-"], [style*="display:"], [style*="flex-direction:"]):has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"]):not([data-field-label-auto]))) {
     display: grid;
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
     align-content: start;
     /* 只當記號的 contents 外層不佔格子,裡面那幾個照樣一個一列 */
-    & > *, & > .contents > *, & > .contents > .contents > * {
+    & > *, & > :is(.contents, [style*="contents"]) > *, & > :is(.contents, [style*="contents"]) > :is(.contents, [style*="contents"]) > * {
       grid-column: 1 / -1;
     }
     /* 寫了左右位置的絕對定位以組的外框為準,不以欄線為準(欄線在內距裡面,會差一個內距);沒寫左右的(含 inset-y-*)留在原處,不用改 */
     & > :is(.absolute, .fixed):is([class*="left-"], [class*="right-"], [class*="inset-"]:not([class*="inset-y-"]), [class*="inset-x-"], [class*="start-"], [class*="end-"]) {
       grid-column: auto;
     }
-    /* subgrid 會讓自己寫的寬與 self-* 失效:寫了 max-w-* / w-*(滿版的不算)、self-*、style 寬的那一列不接線,標籤自己撐開 */
-    & > *, & > .contents > *, & > .contents > .contents > * {
-      &:is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])):not([class*="max-w-"]:not(.max-w-full, .max-w-none), :is([class^="w-"], [class*=" w-"], [class*=":w-"], [class*="!w-"]):not(.w-full, .w-auto), .self-start, .self-baseline, .self-center, .self-end, [style*="width:"]) {
+    /* subgrid 會讓自己寫的寬與 self-* 失效:寫了 max-w-* / w-* / size-*(滿版的不算)、self-*、左右 auto 的 margin、style 寬的那一列不接線,標籤自己撐開 */
+    & > *, & > :is(.contents, [style*="contents"]) > *, & > :is(.contents, [style*="contents"]) > :is(.contents, [style*="contents"]) > * {
+      &:is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])):not([class*="max-w-"]:not(.max-w-full, .max-w-none), :is([class^="w-"], [class*=" w-"], [class*=":w-"], [class*="!w-"]):not(.w-full, .w-auto), :is([class^="size-"], [class*=" size-"]):not(.size-full), .mx-auto, .ml-auto, .mr-auto, .m-auto, .self-start, .self-baseline, .self-center, .self-end, [style^="width:"], [style*=" width:"], [style*="max-width:"]) {
         grid-template-columns: subgrid;
       }
     }
@@ -160,6 +160,6 @@
   }
 }
 /* 這一組的 gap 只管欄位與欄位的上下距離;欄距固定 12。不放 @layer:要蓋過 FieldGroup 自己的 gap class */
-[data-field-group]:not(.flex, .block, .flow-root, [class*=":flex "], [class$=":flex"], [class*=":block "], [class$=":block"], [class*="!flex"], [class*="inline-"], [class*="flex-row"], [class*="grid-cols-"], [style*="display:"]):has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"]):not([data-field-label-auto]))) {
+[data-field-group]:not(.flex, .block, .flow-root, [class*=":flex "], [class$=":flex"], [class*=":block "], [class$=":block"], [class*="!flex"], [class*="inline-"], [class*="flex-row"], [class*="col-reverse"], [class*="grid-cols-"], [style*="display:"], [style*="flex-direction:"]):has(> [data-field-label-auto]):not(:has(> [data-field-fill], > :is(.flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"]):not([data-field-label-auto]))) {
   column-gap: calc(var(--spacing) * 3);
 }

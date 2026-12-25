@@ -566,20 +566,22 @@ function measureGroupOthers(cases) {
 // G12 列自己的樣子:同樣複製 AF 那一組,改組的 class / style、最後一列的 class,或把後面幾列包進 contents;每一列的左、上、寬、高跟放在一般直欄一樣。
 // line = 'own':標籤各算各的(控件左緣也跟一般直欄一樣);'shared':控件照樣同一條線;'last':只有最後一列自己算
 const GROUP_ROWS = [
-  ...['flex flex-col', 'md:flex', 'block'].map((group) => ({ name: `組寫${group}`, group, line: 'own' })), { name: '組的style寫flex', style: 'flex', line: 'own' },
-  ...['max-w-[200px]', 'w-1/2', 'self-start'].map((row) => ({ name: `列寫${row}`, row, line: 'last' })), { name: '列寫w-full', row: 'w-full', line: 'shared' }, { name: '包一層contents', wrap: true, line: 'shared' },
+  ...['flex flex-col', 'md:flex', 'block', 'flex-col-reverse'].map((group) => ({ name: `組寫${group}`, group, line: 'own' })), { name: '組的style寫flex', style: 'flex', line: 'own' },
+  ...['max-w-[200px]', 'w-1/2', 'size-64', 'self-start', 'mx-auto', 'ml-auto'].map((row) => ({ name: `列寫${row}`, row, line: 'last' })),
+  { name: '列的style寫minWidth', rowStyle: 'min-width: 0px', line: 'shared' }, { name: '列寫w-full', row: 'w-full', line: 'shared' }, { name: '包一層contents', wrap: 'class', line: 'shared' }, { name: '包一層style的contents', wrap: 'style', line: 'shared' },
 ]
 function measureGroupRows(cases) {
   const utilities = document.head.appendChild(document.createElement('style'))
-  utilities.textContent = `@layer utilities { .flex, .md\\:flex { display: flex } .flex-col { flex-direction: column } .block { display: block } .contents { display: contents } .max-w-\\[200px\\] { max-width: 200px } .w-1\\/2 { width: 50% } .w-full { width: 100% } .self-start { align-self: flex-start } }`
+  utilities.textContent = `@layer utilities { .flex, .md\\:flex { display: flex } .flex-col { flex-direction: column } .flex-col-reverse { flex-direction: column-reverse } .size-64 { width: 256px; height: 256px } .mx-auto { margin-inline: auto } .ml-auto { margin-left: auto } .block { display: block } .contents { display: contents } .max-w-\\[200px\\] { max-width: 200px } .w-1\\/2 { width: 50% } .w-full { width: 100% } .self-start { align-self: flex-start } }`
   const source = document.querySelector('[data-reading-set="AF"] [data-field-group]')
-  const build = ({ group = '', row = '', style = '', wrap }, plain) => {
+  const build = ({ group = '', row = '', rowStyle = '', style = '', wrap }, plain) => {
     const box = source.cloneNode(true)
     box.className += ` ${group}`
     const rows = [...box.children].filter((e) => e.hasAttribute('data-field-label-auto'))
     if (row) rows.at(-1).className += ` ${row}`
-    if (wrap) { const outer = document.createElement('div'); outer.className = 'contents'; rows[1].before(outer); outer.append(...rows.slice(1)) }
-    if (plain) { box.removeAttribute('data-field-group'); if (group !== 'block') box.style.cssText = 'display: flex; flex-direction: column' } else { box.setAttribute('data-probe-rows', ''); box.style.display = style }
+    if (rowStyle) rows.at(-1).style.cssText += rowStyle
+    if (wrap) { const outer = document.createElement('div'); if (wrap === 'class') outer.className = 'contents'; else outer.style.display = 'contents'; rows[1].before(outer); outer.append(...rows.slice(1)) }
+    if (plain) { box.removeAttribute('data-field-group'); if (group !== 'block') box.style.cssText = `display: flex; flex-direction: ${group === 'flex-col-reverse' ? 'column-reverse' : 'column'}` } else { box.setAttribute('data-probe-rows', ''); box.style.display = style }
     source.after(box)
     const at = box.getBoundingClientRect()
     const read = rows.map((e) => { const b = e.getBoundingClientRect(); return { rect: [b.left - at.left, b.top - at.top, b.width, b.height], line: e.querySelector('[data-field-slot="control"]').getBoundingClientRect().left - at.left } })
@@ -1350,10 +1352,14 @@ const MUTANTS = [
     css: '[data-probe-group] > .inset-y-0 { grid-column: auto !important; }' },
   { name: '組自己寫 flex / block 時列上的 subgrid 還在(標籤、控件各佔一半)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:組寫flex flex-col', 'G12:列:組寫md:flex', 'G12:列:組寫block', 'G12:列:組的style寫flex'], greenToo: ['G12:列:列寫max-w-[200px]', 'G12:列:包一層contents'],
     css: '[data-probe-rows]:is([class*="flex"], .block, [style*="flex"]) > [data-field-label-auto] { grid-template-columns: subgrid !important; }' },
-  { name: '自己寫了寬的列照樣接 subgrid(寬失效)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:列寫max-w-[200px]', 'G12:列:列寫w-1/2', 'G12:列:列寫self-start'], greenToo: ['G12:列:列寫w-full', 'G12:列:包一層contents'],
-    css: '[data-probe-rows] > :is(.self-start, [class*="max-w-"], [class*="w-1/2"]) { grid-template-columns: subgrid !important; }' },
-  { name: 'contents 裡的列沒有橫跨兩欄(擠成並排)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:包一層contents'], greenToo: ['G12:列:列寫w-full'],
-    css: '[data-probe-rows] > .contents > * { grid-column: auto !important; }' },
+  { name: '自己寫了寬的列照樣接 subgrid(寬失效)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:列寫max-w-[200px]', 'G12:列:列寫w-1/2', 'G12:列:列寫size-64', 'G12:列:列寫self-start', 'G12:列:列寫mx-auto', 'G12:列:列寫ml-auto'], greenToo: ['G12:列:列寫w-full', 'G12:列:包一層contents'],
+    css: '[data-probe-rows] > :is(.self-start, .mx-auto, .ml-auto, .size-64, [class*="max-w-"], [class*="w-1/2"]) { grid-template-columns: subgrid !important; }' },
+  { name: '組寫 flex-col-reverse 也合成兩欄(沒有顛倒)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:組寫flex-col-reverse'], greenToo: ['G12:列:列寫w-full'],
+    css: '[data-probe-rows].flex-col-reverse { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; } [data-probe-rows].flex-col-reverse > * { grid-column: 1 / -1 !important; }' },
+  { name: 'style 只寫 min-width 也當成自己寫了寬(標籤不對齊)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:列的style寫minWidth'], greenToo: ['G12:列:列寫w-full'],
+    css: '[data-probe-rows] > [style*="min-width"] { grid-template-columns: auto minmax(0, 1fr) !important; }' },
+  { name: 'contents 裡的列沒有橫跨兩欄(擠成並排)', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:列:包一層contents', 'G12:列:包一層style的contents'], greenToo: ['G12:列:列寫w-full'],
+    css: '[data-probe-rows] > :is(.contents, [style*="contents"]) > * { grid-column: auto !important; }' },
   { name: 'grow-2 / flex-[2] / basis-40 / h-full 不算吃剩下的高', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:grow-2', 'G12:其他東西:flex-2', 'G12:其他東西:flex-[2]', 'G12:其他東西:basis-40', 'G12:其他東西:h-full', 'G12:其他東西:h-1/2', 'G12:其他東西:m-auto'], greenToo: ['G12:其他東西:flex-1'],
     css: ':is([data-probe-group]:has(> :is(.grow-2, .flex-2, .basis-40, .h-full, .m-auto)), [data-probe-group]:has(> [class="flex-[2]"], > [class="h-1/2"])) { display: grid !important; align-content: start !important; } [data-probe-group]:has(> :is(.grow-2, .flex-2, .basis-40, .h-full, .m-auto), > [class="flex-[2]"], > [class="h-1/2"]) > * { grid-column: 1 / -1 !important; }' },
   { name: '旁邊有按鈕就不共用標籤欄', block: 'statics', only: ['G12'], runs: ONE_RUN, expect: ['G12:其他東西:self-start:標籤欄'], greenToo: ['G12:其他東西:self-start', 'G12:等寬:AF'],
