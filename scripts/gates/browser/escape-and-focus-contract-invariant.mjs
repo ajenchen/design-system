@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「內容掛著的期間在頁首與頁尾各放一個看不見的護欄;沒打開的 Popover 不多放任何東西」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件自己的彈出層(清單 / 日曆)開著時,彈出層才是最內層:這一下只關彈出層,控件**不得**同時回復。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「第一下回到存著的那一份、viewer 不關,第二下才關」
@@ -221,6 +223,9 @@
  *                      (修前停在看不出焦點的清單上,Enter 沒反應);每一列都帶停用原因的,打開也在底部按鈕、清單仍是一站,↓ 停得到
  *   F-list-stop-follows(2026-12-24)搜尋框、選項、停用由旁邊的小元件後來才換(清單自己沒重繪)→ 佔不佔一站跟著換;停用的長清單由捲動區接回這一站;
  *                      焦點正停在清單上時選項被拿光,焦點不掉
+ *   F-leave-page-back / F-leave-page-forward / F-leave-page-dropped(2026-12-25,BL-911)Popover 開著,焦點離開網頁 → 收起:觸發鈕是頁面第一格按 Shift+Tab;
+ *                      是最後一格(面板裡沒有可停的東西)按 Tab;面板裡的焦點被程式拿掉、落到 body 後按 Tab(修前三種都留在畫面上)
+ *   F-leave-page-clean(2026-12-25)頁首頁尾的護欄只在有 Popover 掛著時在:沒打開 → 0 個;同時開兩個、開在 Dialog 裡 → 頁首頁尾各一個;都關掉 → 0 個
  *   CTRL-confirm-close-parent(對照)同一個疊法、確認框不擋還焦點(先還給外層 ×、外層再關)→ 焦點在外層的觸發鈕
  *   CTRL-leave(對照)  彈出層關著時 Tab 離開必填 Select → 驗證跑一次
  *   B-overflow         必填 Combobox(非搜尋型,窄欄位、四個 Tag)焦點在觸發區,用滑鼠按「+N」浮出清單裡的 ×(焦點搬進卡)→ consumer 的 onBlur 不跑;
@@ -328,6 +333,7 @@
  *   焦點困在別處開的那一層裡也接手 / 找它是誰開的只看名字 → F-menu-closes-side;關掉時不看哪一層還開著、一律還給最外面 → F-inner-still-open;表格不先說好編輯結束的落點 → F-datatable-person-landing;
  *   沒有搜尋框的清單不在 Tab 路上(連 F-list-one-stop)/ 開啟落點不認它 → F-open-landing-list;長到要捲時外面的捲動區不讓開 / 連有搜尋框的也讓開 → F-list-one-stop;
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
+ *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
  *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
@@ -1385,6 +1391,34 @@ const MUTANTS = [
     // 停用的長清單也靠捲動區這一站 → F-list-stop-follows 連帶紅
     expectRed: ['F-list-one-stop', 'F-list-stop-follows'],
     apply: (src) => replaceOnce(src, /viewportTabIndex=\{isStop \? -1 : undefined\}/, 'viewportTabIndex={-1}'),
+  },
+  {
+    id: 'popover-no-page-guards',
+    what: 'Popover 不放頁首頁尾的護欄(@radix-ui/react-popover 1.4.0 起非 modal 的樣子):焦點離開網頁,浮層留著',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-leave-page-back', 'F-leave-page-forward', 'F-leave-page-dropped', 'F-leave-page-clean'],
+    apply: (src) => replaceOnce(src, /          <PageEdgeGuards \/>\n/, ''),
+  },
+  {
+    id: 'popover-no-start-guard',
+    what: '少了頁首那個護欄',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-leave-page-back', 'F-leave-page-clean'],
+    apply: (src) => replaceOnce(src, /  useFocusGuards\(\)\n/, "  useFocusGuards()\n  React.useEffect(() => { document.querySelectorAll('body > [data-radix-focus-guard]')[0]?.remove() }, [])\n"),
+  },
+  {
+    id: 'popover-no-end-guard',
+    what: '少了頁尾那個護欄',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-leave-page-forward', 'F-leave-page-dropped', 'F-leave-page-clean'],
+    apply: (src) => replaceOnce(src, /  useFocusGuards\(\)\n/, "  useFocusGuards()\n  React.useEffect(() => { [...document.querySelectorAll('body > [data-radix-focus-guard]')].at(-1)?.remove() }, [])\n"),
+  },
+  {
+    id: 'popover-guards-while-closed',
+    what: '沒打開的 Popover 也放護欄(每一頁多兩個隱形停點)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-leave-page-clean'],
+    apply: (src) => replaceOnce(src, /  const titleId = React\.useId\(\)\n  const \[hasTitle/, '  useFocusGuards()\n  const titleId = React.useId()\n  const [hasTitle'),
   },
   {
     id: 'open-focus-no-list',
@@ -3185,6 +3219,26 @@ function ListLandingScene({ kind, search, long, rows, top }) {
     </div>
   )
 }
+// F-leave-page-*(2026-12-25,BL-911):頁面上只有這一顆觸發鈕,所以它同時是第一格與最後一格。plain = 面板裡沒有可停的東西;
+// two = 兩個互不相干的 Popover 同時開著(焦點移動不關,才同時在);nested = 開在 Dialog 裡
+function LeavePageScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  const [second, setSecond] = React.useState(false)
+  const [dialog, setDialog] = React.useState(false)
+  window.__leave = { setOpen, setSecond, setDialog }
+  window.__closeScene = () => { setOpen(false); setSecond(false); setDialog(false) }
+  const stay = kind === 'two' ? { onFocusOutside: (e) => e.preventDefault() } : {}
+  const first = (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild><Button data-open>到期日</Button></PopoverTrigger>
+      <PopoverContent id="scene-popover" aria-label="到期日" {...stay}>
+        <PopoverBody>{kind === 'plain' ? <p>合約在 12 月 31 日到期</p> : <Button data-inside>改成月底</Button>}</PopoverBody>
+      </PopoverContent>
+    </Popover>
+  )
+  if (kind === 'nested') return <><Button onClick={() => setDialog(true)}>續約</Button><Dialog open={dialog} onOpenChange={setDialog}><DialogContent id="scene-dialog"><DialogHeader><DialogTitle>續約</DialogTitle></DialogHeader><DialogBody>{first}</DialogBody></DialogContent></Dialog></>
+  return <>{first}{kind === 'two' && <Popover open={second} onOpenChange={setSecond}><PopoverTrigger asChild><Button>負責人</Button></PopoverTrigger><PopoverContent aria-label="負責人" {...stay}><PopoverBody><Button>換人</Button></PopoverBody></PopoverContent></Popover>}</>
+}
 function RovingLandingScene({ kind }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
@@ -4015,6 +4069,10 @@ const SCENES = {
   listLandingSearch: () => <ListLandingScene kind="dialog" search />,
   listLandingLong: () => <ListLandingScene kind="dialog" long />,
   listLandingLongSearch: () => <ListLandingScene kind="dialog" search long />,
+  leavePage: () => <LeavePageScene kind="one" />,
+  leavePagePlain: () => <LeavePageScene kind="plain" />,
+  leavePageTwo: () => <LeavePageScene kind="two" />,
+  leavePageNested: () => <LeavePageScene kind="nested" />,
   listEmptyPopover: () => <ListLandingScene kind="popover" rows={null} />,
   listEmptyDialog: () => <ListLandingScene kind="dialog" rows={null} />,
   listEmptySheet: () => <ListLandingScene kind="sheet" rows={null} />,
@@ -5936,6 +5994,46 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-list-one-stop', 'contract', '沒有搜尋框的清單長到要捲:從底部按鈕 Shift+Tab 到清單、再一下就離開清單(到關閉鈕),中間沒有捲動區那一站;有搜尋框的對照:捲動區照舊是一站,再一下回搜尋框',
     stops.Long.join() === 'list,BUTTON' && stops.LongSearch.join() === 'scroller,input', stops)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-leave-page-*(popover.spec.md「焦點離開網頁也收」)──
+  const guards = () => page.evaluate(() => {
+    const all = [...document.querySelectorAll('[data-radix-focus-guard]')]
+    return `${all.length}${all.length === 2 && document.body.firstElementChild === all[0] && document.body.lastElementChild === all[1] ? '首尾' : ''}`
+  })
+  const popovers = () => page.evaluate(() => document.querySelectorAll('[role="dialog"][data-state="open"]:not(#scene-dialog)').length)
+  const openPopover = async (name) => { await scene(name); await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#scene-popover[data-state="open"]', `${name} 沒開`) }
+  const gone = async () => { await d.settle(); return { left: await popovers(), at: await page.evaluate(() => window.__describe(document.activeElement)) } }
+  await openPopover('leavePage'); await d.focus('[data-open]')
+  needs(await popovers() === 1, '焦點回到觸發鈕,浮層應該還開著', await popovers())
+  await d.press('Shift+Tab')
+  const back = await gone()
+  check('F-leave-page-back', 'contract', 'Popover 開著、焦點在觸發鈕(頁面第一格)按 Shift+Tab 走出網頁 → 收起(修前留在畫面上)', back.left === 0, back)
+  await openPopover('leavePagePlain'); await d.focus('[data-open]')
+  needs(await popovers() === 1, '焦點回到觸發鈕,浮層應該還開著', await popovers())
+  await d.press('Tab')
+  const forward = await gone()
+  check('F-leave-page-forward', 'contract', 'Popover 開著、面板裡沒有可停的東西、焦點在觸發鈕(頁面最後一格)按 Tab 走出網頁 → 收起(修前留在畫面上)', forward.left === 0, forward)
+  await openPopover('leavePage'); await d.focus('[data-inside]')
+  await page.evaluate(() => document.activeElement.blur()); await d.settle()
+  needs(await page.evaluate(() => document.activeElement === document.body) && await popovers() === 1, '焦點拿掉之後應該在 body、浮層還開著', await popovers())
+  await d.press('Tab')
+  const dropped = await gone()
+  check('F-leave-page-dropped', 'contract', 'Popover 開著、面板裡的焦點被程式拿掉(落到 body)之後按 Tab 走出網頁 → 收起(修前留在畫面上)', dropped.left === 0, dropped)
+
+  const clean = {}
+  const set = async (calls) => { await page.evaluate((list) => { for (const [name, value] of list) window.__leave[name](value) }, calls); await d.settle(); await d.focusStable() }
+  await scene('leavePageTwo'); await d.settle()
+  clean.closed = await guards()
+  await set([['setOpen', true]]); clean.one = await guards()
+  await set([['setSecond', true]]); clean.two = `${await popovers()}層${await guards()}`
+  await set([['setOpen', false]]); clean.firstClosed = `${await popovers()}層${await guards()}`
+  await set([['setSecond', false]]); clean.bothClosed = await guards()
+  await scene('leavePageNested'); await set([['setDialog', true]]); await set([['setOpen', true]]); clean.nested = `${await popovers()}層${await guards()}`
+  await set([['setOpen', false]]); await set([['setDialog', false]]); clean.nestedClosed = await guards()
+  check('F-leave-page-clean', 'contract', '頁首頁尾的護欄只在有浮層掛著時在:沒打開 0 個;開一個、同時開兩個、開在 Dialog 裡都是頁首頁尾各一個;關掉其中一個還在,都關掉 0 個',
+    clean.closed === '0' && clean.one === '2首尾' && clean.two === '2層2首尾' && clean.firstClosed === '1層2首尾' && clean.bothClosed === '0' && clean.nested === '1層2首尾' && clean.nestedClosed === '0', clean)
   })
 
   await part(STYLED, async () => {

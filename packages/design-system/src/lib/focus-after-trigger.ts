@@ -16,7 +16,7 @@
  *
  * 2026-09-26 之前兩份平行實作各差一點:選單版認正 tabindex 排序、單選鈕群組、觸發點本身不在 Tab 路上的情形,
  * 到頁面邊緣時焦點留在觸發鈕;下拉版三者都不認,到頁面邊緣時交還瀏覽器 —— 那一下會落在 Radix 插在 <body> 首尾、
- * 關閉動畫期間仍掛著的隱形焦點護欄上(@radix-ui/react-popover 的 PopoverContentImpl 也呼叫 useFocusGuards),
+ * 關閉動畫期間仍掛著的隱形焦點護欄上(Popover 的由 DS 放,`components/Popover/popover.tsx` PageEdgeGuards),
  * 焦點消失一站。合一後兩者都照正本那一句:頁面上已經沒有下一站時,焦點留在觸發點。
  */
 
