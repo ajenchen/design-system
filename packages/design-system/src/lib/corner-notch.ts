@@ -65,37 +65,51 @@ function cornerRadii(scroller: HTMLElement, frames: HTMLElement[]): { radii: Rec
 
 export const setVar = (element: HTMLElement, name: string, value: string) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value) }
 
-/** 貼到的角變了就重量:掛上、捲動區或外框大小改變(頁尾收起時捲動區大小不變,卻變成貼到下緣的角)、外框的屬性改變(只換圓角、大小沒變也算)。 */
-function watchCorners(scroller: HTMLElement, root: HTMLElement | null, onChange: (corners: [string, string][], bare: boolean) => void): (() => void) | undefined {
+/** 沒貼到角(全是 0)就不寫:寫了會讓整個內容重算一次樣式 */
+const setCorners = (element: HTMLElement, name: string, value: string) => { if (/[1-9]/.test(value)) setVar(element, name, value); else if (element.style.getPropertyValue(name)) element.style.removeProperty(name) }
+
+/** 等著量的捲動區。同一輪全部讀完才一起寫:一個寫完換下一個讀,每一個都要整棵重算一次樣式。畫出來之前就會跑完 */
+const due = new Set<() => () => void>()
+const later = (measure: () => () => void) => {
+  if (due.size === 0) queueMicrotask(() => { const all = [...due]; due.clear(); for (const write of all.map((read) => read())) write() })
+  due.add(measure)
+}
+
+/** 貼到的角變了就重量:掛上、捲動區或外框大小改變(頁尾收起時捲動區大小不變,卻變成貼到下緣的角)、外框的屬性改變(只換圓角、大小沒變也算)。
+ *  `read` 只讀,回傳要寫的事。 */
+function watchCorners(scroller: HTMLElement, root: HTMLElement | null, read: (corners: [string, string][], bare: boolean) => () => void): (() => void) | undefined {
   if (typeof ResizeObserver === 'undefined') return
   const frames = framesOf(scroller)
   const measure = () => {
     const { radii, bare } = cornerRadii(scroller, frames), corners = CORNERS.map(([name]): [string, string] => [name, `${radii[name] ?? 0}px`])
-    onChange(corners, bare)
+    const write = read(corners, bare), [tl, tr, br, bl] = corners.map(([, radius]) => radius)
     // `root` = ScrollArea 的 Root。焦點框圖層畫在它上面,外框不裁了,框的角要跟著外框圓;它自己有圓角時照它自己的
-    const [tl, tr, br, bl] = corners.map(([, radius]) => radius)
-    if (!root) return
-    if (parseFloat(getComputedStyle(root).borderTopLeftRadius) === 0) setVar(root, '--corner-ring', `${tl} ${tr} ${br} ${bl}`)
-    else root.style.removeProperty('--corner-ring')
-    // 捲軸也畫在外層,捲到頂、底時滑塊的一端會露出圓角外:直的切右邊兩個角、橫的切下面兩個角
-    setVar(root, '--corner-bar-y', `0px ${tr} ${br} 0px`)
-    setVar(root, '--corner-bar-x', `0px 0px ${br} ${bl}`)
+    const ring = root && parseFloat(getComputedStyle(root).borderTopLeftRadius) === 0 ? `${tl} ${tr} ${br} ${bl}` : ''
+    return () => {
+      write()
+      if (!root) return
+      setCorners(root, '--corner-ring', ring)
+      // 捲軸也畫在外層,捲到頂、底時滑塊的一端會露出圓角外:直的切右邊兩個角、橫的切下面兩個角
+      setCorners(root, '--corner-bar-y', `0px ${tr} ${br} 0px`)
+      setCorners(root, '--corner-bar-x', `0px 0px ${br} ${bl}`)
+    }
   }
-  const size = new ResizeObserver(measure), look = new MutationObserver(measure)
+  const changed = () => later(measure), size = new ResizeObserver(changed), look = new MutationObserver(changed)
   for (const box of [scroller, ...frames]) size.observe(box)
   for (const frame of frames) look.observe(frame, { attributes: true })
-  return () => { size.disconnect(); look.disconnect() }
+  return () => { due.delete(measure); size.disconnect(); look.disconnect() }
 }
 
 /** 讓 `content` 照貼到的角切;`clear()` 為真 = 內容碰不到角、不切。四個角已經有東西蓋住(`data-corner-cover`)也不切。 */
 function notch(scroller: HTMLElement, root: HTMLElement | null, content: HTMLElement, clear: () => boolean): (() => void) | undefined {
   return watchCorners(scroller, root, (corners, bare) => {
-    if (!bare || clear()) content.removeAttribute('data-corner-notch')
-    else content.setAttribute('data-corner-notch', scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y')
-    for (const [name, radius] of corners) setVar(content, `--corner-${name}`, radius)
-    const view = getComputedStyle(scroller)
-    setVar(content, '--corner-w', view.width)
-    setVar(content, '--corner-h', view.height)
+    const cut = bare && !clear(), axis = cut && scroller.scrollWidth - scroller.clientWidth > 1 ? 'xy' : 'y', view = getComputedStyle(scroller), size = [['w', view.width], ['h', view.height]]
+    return () => {
+      if (cut && content.getAttribute('data-corner-notch') !== axis) content.setAttribute('data-corner-notch', axis)
+      else if (!cut && content.hasAttribute('data-corner-notch')) content.removeAttribute('data-corner-notch')
+      // 要切時四個都寫,包括 0:不寫的會繼承外面那一層捲動區的
+      for (const [name, value] of [...corners, ...size]) { if (cut) setVar(content, `--corner-${name}`, value); else if (content.style.getPropertyValue(`--corner-${name}`)) content.style.removeProperty(`--corner-${name}`) }
+    }
   })
 }
 
@@ -259,7 +273,7 @@ export const OVERLAY_FRAME_CLASS = 'overlay-frame'
 /**
  * 浮層外框的 ref(Dialog / Popover / HoverCard / DropdownMenu / 決策卡)。不裁圓角也不會有東西露出來時標 `data-corners-free`,
  * 外框就不裁(styles/base.css「浮層外框」)。大小、捲動區以外的元素增減、角上那些元素的 class / style 變了就重看。
- * 打開時先照舊裁,等瀏覽器閒下來才看:打開不會變慢。已經不裁的,一有變動就在畫出來之前重看,不會先露一下。
+ * 打開時先照舊裁,第一格畫出來之後、瀏覽器閒下來才看:點下去到看得到不會變慢。已經不裁的,一有變動就在畫出來之前重看,不會先露一下。
  */
 export function useOverlayFrame() {
   const stop = React.useRef<(() => void) | null>(null)
@@ -283,12 +297,14 @@ export function useOverlayFrame() {
       look.observe(frame, { attributeFilter: ['class', 'style'] })
       for (const element of watched) look.observe(element, { attributeFilter: ['class', 'style', 'hidden', 'data-corner-own'] })
     }
-    let waiting = 0
+    let waiting = 0, next = 0
     const idle = typeof requestIdleCallback === 'function'
-    const cancel = () => { if (waiting) (idle ? cancelIdleCallback : clearTimeout)(waiting); waiting = 0 }
+    const cancel = () => { cancelAnimationFrame(next); if (waiting) (idle ? cancelIdleCallback : clearTimeout)(waiting); waiting = next = 0 }
+    // 先等一格:閒置的空檔可能排在第一格畫出來之前
+    const wait = () => { next = 0; waiting ||= idle ? requestIdleCallback(measure, { timeout: 500 }) : window.setTimeout(measure, 200) }
     const changed = () => {
       if (frame.hasAttribute('data-corners-free')) measure()
-      else waiting ||= idle ? requestIdleCallback(measure, { timeout: 500 }) : window.setTimeout(measure, 200)
+      else if (!waiting) next ||= requestAnimationFrame(wait)
     }
     const size = new ResizeObserver(changed), look = new MutationObserver(changed)
     const watch = () => { size.disconnect(); for (const box of [frame, ...frame.children]) size.observe(box) }
