@@ -454,7 +454,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 
 **細節**(純函式 `components/DataTable/lib/scroll-outrun.ts` `nextScrollBatch` / `batchRowIndexes` / `nextRowCostMs`):速度與每列成本都從已提交的重畫量,被丟棄的重畫不算;每列成本只算那一次重畫真的在忙的時間,不拿兩次重畫的間隔(滾輪一格一格來時,間隔裡多半是閒著等下一格);判「停了沒」從下一個畫面更新才開始比,同一個畫面更新裡位置一定跟剛提交的一樣。
 
-**閘**:判定表與接線 `scripts/tests/test-data-table-scroll-outrun.mjs`(改壞的版本都要被抓到);瀏覽器 `scripts/gates/browser/data-table-fast-scroll.mjs` 判「落後時一次換幾列」—— 一次重畫移動了一個視窗高以上時,新掛的列不得超過 8(對照組:每次重畫多忙等 120 與 400ms 固定住落後,關掉分批每一次都要紅、開著每一次都要過),全空照「零空白不變條件」判 0 張。
+**閘**:判定表與接線 `scripts/tests/test-data-table-scroll-outrun.mjs`(改壞的版本都要被抓到);瀏覽器 `scripts/gates/browser/data-table-fast-scroll.mjs` 判「落後時一次換幾列」—— 一次重畫移動了一個視窗高以上時,新掛的列不得超過 8(對照組:每次重畫多忙等 120 與 400ms 固定住落後,關掉分批每一次都要紅、開著每一次都要過),全空照「零空白不變條件」判 0 張;`scripts/gates/browser/data-table-real-wheel.mjs` 用視窗系統的真滾輪、一般開法的瀏覽器直接讀螢幕,全空也是 0 張(對照組把骨架底藏掉必須紅)。
 
 ### 收到位置的那個畫面更新就畫完(2026-12-22,BL-672 / BL-709)【AI 推導 2026-12-22,依同機實測】
 
