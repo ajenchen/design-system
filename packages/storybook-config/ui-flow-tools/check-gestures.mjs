@@ -144,13 +144,20 @@ function sameScale(before, after) {
 
 // A flow of few screens opens large, and a check that zooms far would reach 400% before it is done:
 // what it turns after that no longer counts, so the way back ends too small. Start from smaller then.
+// Read the percentage from the toolbar. The scale of the plane alone depends on how wide it draws a screen.
 async function leaveRoom({ page, box, pane }, growth) {
-  const scale = async () => (await box()).basis[0]
+  const percent = async () => {
+    await box()
+    return parseFloat(await page.locator('.uf-pct').textContent())
+  }
+  const largest = 390 / Math.exp(growth)
+  let at = await percent()
+  if (at <= largest) return
   await pane.focus()
-  for (let at = await scale(); at * Math.exp(growth) > 3.9; ) {
+  while (at > largest) {
     await page.keyboard.press('-')
-    const next = await scale()
-    if (next >= at) throw new NotMeasured('縮到最小仍不夠放大，量不到')
+    const next = await percent()
+    if (!(next < at)) throw new NotMeasured('縮到最小仍不夠放大，量不到')
     at = next
   }
 }
