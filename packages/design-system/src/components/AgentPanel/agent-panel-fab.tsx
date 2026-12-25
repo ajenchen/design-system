@@ -770,11 +770,13 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                 onClick={onClick}
               >
                 {/* 可視形狀:漸層環 = 這一層自己的 2px padding,內層 span 只負責面色。
-                    寬高與圓角在兩態間過渡 150ms,拖曳中當場變形 = 所見即所得。 */}
+                    寬高與圓角在兩態間過渡 150ms,拖曳中當場變形 = 所見即所得。
+                    看得見的整塊(環、標誌、陰影)自己一層、不接指標,指標由透明的按鈕接(BL-949):陰影往外暈一大圈,跟接指標的東西同一層時,
+                    滑鼠停在鈕旁邊開始捲要等主執行緒(elevation.spec.md「陰影自己一層」)。不把陰影單獨拆出來:圓的邊貼到圖層邊,會差幾階。 */}
                 <span
                   aria-hidden
                   className={cn(
-                    'flex h-full w-full items-center justify-center p-[2px] shadow-[var(--elevation-200)]',
+                    'pointer-events-none flex h-full w-full items-center justify-center p-[2px] shadow-[var(--elevation-200)] will-change-[opacity]',
                     'transition-[border-radius,box-shadow] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
                     spec.radius,
                     // 陰影升一級(微放大由按鈕負責,見上)。與獨立 AgentFab 同一組 token。
