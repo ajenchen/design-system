@@ -875,12 +875,12 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
             <PopoverContent
               align="start"
               aria-label={historyLabel}
-              className="overflow-hidden p-0"
+              className="p-0"
               // 滑鼠挑一則對話收起 → 焦點回標題但不畫鍵盤框(打過字之後尤其會冒出來;規則與唯一實作住 lib/overlay-focus-return.ts,
               // SelectMenu 同一支);鍵盤收起與「改名 / 刪除開了對話框」照原本(交還 Radix / 不搶)
               onCloseAutoFocus={(e) => returnFocusToOpener(e, triggerRef.current)}
             >
-              <Command label={historyLabel}>
+              <Command data-overlay-corners-clear="" label={historyLabel}>
                 {/* 搜尋列幾何 = CommandInput SSOT(2026-09-08 刪掉這裡的第二份 py/h 覆寫) */}
                 <CommandInput
                   placeholder={historySearchPlaceholder}
