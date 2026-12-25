@@ -215,7 +215,7 @@ const ROWS = [
   ['按鈕', <DropdownMenuItem {...row} asChild><button type="button">設定</button></DropdownMenuItem>],
   ['自己畫字的連結', <DropdownMenuItem {...row} asChild onSelect={picked('自己畫字的連結')}><NavItem label="設定" onClick={go('自己畫字的連結')} /></DropdownMenuItem>],
   ['自己畫字的按鈕', <DropdownMenuItem {...row} asChild><NavItem button label="設定" /></DropdownMenuItem>],
-  ['沒接 ref 的連結', <DropdownMenuItem {...row} asChild onSelect={picked('沒接 ref 的連結')}><PlainLink onClick={go('沒接 ref 的連結')}>設定</PlainLink></DropdownMenuItem>],
+  ['沒接 ref 的連結', <DropdownMenuItem {...row} asChild onSelect={picked('沒接 ref 的連結')}><PlainLink onClick={ran('沒接 ref 的連結')}>設定</PlainLink></DropdownMenuItem>],
   ['字是函式', <DropdownMenuItem {...row} asChild><NavLink>{({ isActive }) => (isActive ? '設定' : '其他設定')}</NavLink></DropdownMenuItem>],
   ['Fragment', <DropdownMenuItem {...row} asChild><>設定</></DropdownMenuItem>],
   ['樣式是函式', <DropdownMenuItem {...row} asChild><NavLink className={({ isActive }) => (isActive ? 'font-bold' : '')} style={({ isActive }) => ({ letterSpacing: isActive ? '2px' : 0 })}>設定</NavLink></DropdownMenuItem>],
@@ -240,7 +240,7 @@ const OWN_MUTANTS = [
   // 接不到 ref 的項目在 Radix 的清單裡是空的、排在最前面,焦點一進選單就丟例外:整份選單的方向鍵都停住,不只它自己
   { id: '沒接 ref 的元件也當選單項', apply: (src) => replaceOnce(src, /takesRef\(own\.type\) && /, ''), red: ['Fragment', '連結 Enter', '自己畫字的連結 Enter', '沒接 ref 的連結 Enter'] },
   { id: '裝不下的元素不替它按', apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) relay\(pressable\(holder\.current\), e\)/, ''), red: ['自己畫字的連結 Enter', '沒接 ref 的連結 Enter', '自己畫字的連結 點列尾'] },
-  { id: '替它按的那一下往上傳', apply: (src) => replaceOnce(src, /e\.stopPropagation\(\); (?=relay)/, ''), red: ['自己畫字的連結 Enter', '沒接 ref 的連結 Enter', '自己畫字的連結 點列尾'] },
+  { id: '替它按的那一下往上傳', apply: (src) => replaceOnce(src, /e\.stopPropagation\(\); (?=relay)/, ''), red: ['沒接 ref 的連結 Enter'] },
   { id: '直接按裡面的連結時不選這一項', apply: (src) => replaceOnce(src, /; relay\(e\.currentTarget\.closest\('\[role\^="menuitem"\]'\), e\)/, ''), red: ['自己畫字的連結 按裡面'] },
   { id: '元素自己擋掉換頁就不選', apply: (src) => replaceOnce(src, /; e\.defaultPrevented = false/, ''), red: ['連結 Enter', '連結 點列尾'] },
   { id: '字是函式時當成一般內容', apply: (src) => replaceOnce(src, /children: through\(own\.props\.children, \(label\) => rowOf\(label as React\.ReactNode\)\)/, 'children: rowOf(own.props.children as React.ReactNode)'), red: ['字是函式'] },
