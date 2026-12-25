@@ -27,6 +27,7 @@ html[data-uf-walking] * {
   --uf-dim: var(--fg-secondary);
   /* 選中的文字與標籤。深色底上的主色讀起來太暗，另外調亮，線條仍用原色。 */
   --uf-picked: var(--uf-blue);
+  --uf-return-picked: var(--uf-return);
   --uf-lift: 0%;
 
   /* 用頁面間距排列各組。按鈕裡的圖示、文字與內距跟著欄位尺寸。 */
@@ -129,6 +130,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 }
 [data-theme='dark'] .uf-app {
   --uf-picked: color-mix(in srgb, var(--uf-blue), var(--foreground) 40%);
+  --uf-return-picked: color-mix(in srgb, var(--uf-return), var(--foreground) 50%);
   --uf-lift: 15%;
 }
 /* 白邊讓線在畫面上分得開。深色底不需要那麼亮，否則線看起來比淺色粗一倍。 */
@@ -173,7 +175,7 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
 }
 .uf-bar button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--uf-return) 9%, var(--surface));
-  color: var(--uf-return);
+  color: var(--uf-return-picked);
 }
 /* Reserve the widest percentage in the active font. Zooming across
    100% must not wrap the toolbar and resize the canvas. */

@@ -305,6 +305,9 @@ export function componentOf(el: Element, host: Element): Identity {
   const icon = iconOf(el)
   const found: Identity = { ...identify(el), ...(icon && { icon }) }
   if (found.component || found.within || el === host || !host.contains(el) || !el.closest('svg')) return found
-  const { component, slot } = resolve(host)
-  return component && !slot ? { ...(icon && { icon }), within: component } : found
+  const { component, within, slot } = resolve(host)
+  // The control can itself be a part further inside: an Avatar draws its circle one level down.
+  // A cell only holds what the caller put there, so an icon in it stays unnamed.
+  const owner = component ? !slot && component : !holders[host.getAttribute('role') ?? ''] && within
+  return owner ? { ...(icon && { icon }), within: owner } : found
 }
