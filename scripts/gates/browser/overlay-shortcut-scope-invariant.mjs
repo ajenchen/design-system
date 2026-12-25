@@ -149,6 +149,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-own-height': () => <div style={{ width: 400 }}>{[{ className: 'h-[200px]' }, { className: 'aspect-[2/1]' }, { className: 'md:h-[200px]' }, { style: { height: 200 } }, { className: '@xs:h-[200px]' }, { className: 'min-[300px]:h-[200px]' }, { className: '[height:200px]' }].map((p, i) => <AspectRatio key={i} ratio={1} className="@container">{sized(p)}</AspectRatio>)}</div>,
   'chart-inner-selector': () => <div style={{ width: 400 }}>{['[&_.recharts-layer]:h-4', 'h-full'].map((c) => <AspectRatio key={c} ratio={1}>{sized({ className: c })}</AspectRatio>)}</div>,
   'chart-with-title': () => <div style={{ width: 400 }} data-t="box"><AspectRatio ratio={4 / 3}><div style={{ height: 40 }}>各月營收</div>{chart}</AspectRatio></div>,
+  // 載入失敗 → 看得到 → 兩個同一種不支援的檔案(說明同一句)
+  'viewer-notices': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), ...['驗收報告.pdf', '驗收附件.pdf'].map((name) => ({ id: name, name, url: 'https://media.example.com/file', mimeType: 'application/pdf' }))]} aria-label="附件" />,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
@@ -651,19 +653,37 @@ const MEDIA_ROWS = [
     const s = await viewerReady(page)
     return [s.title === '設備立面圖.svg' && s.fits && s.zoom === s.scale, JSON.stringify(s)]
   } },
-  { id: 'viewer-says-notice', group: 'viewer-announce', show: 'viewer-broken', what: '看不到內容時播報區念說明:打開的那張載入失敗、換到不支援的檔案', run: async ({ page }) => {
-    const said = async (text) => {
-      await page.waitForFunction(([s, t]) => document.querySelector(s)?.lastElementChild?.textContent.includes(t), [announcer, text], { timeout: 3000 }).catch(() => {})
-      return page.locator(announcer).evaluate((e) => ({ role: e.getAttribute('role'), text: e.lastElementChild?.textContent ?? '', onScreen: document.querySelector('[data-file-content]')?.textContent ?? '' }))
+  { id: 'viewer-says-notice', group: 'viewer-announce', show: 'viewer-notices', what: '看不到內容時念畫面上那句說明:載入失敗、不支援的檔案、換檔後還是同一句;各念一次,檔名不重複,字只有一份,元素不換', run: async ({ page }) => {
+    // 讀屏只念「播報區已經在、之後才進去」的字 → 記下每次放進播報區的字,跟著播報區一起出現的不算
+    await failedNotice(page)
+    await page.evaluate(() => {
+      window.__said = []
+      const say = (at, text) => { if (at?.closest?.('[role="status"]') && text) window.__said.push(text) }
+      new MutationObserver((list) => list.forEach((m) => (m.type === 'childList' ? m.addedNodes.forEach((n) => say(m.target, n.textContent)) : say(m.target.parentElement, m.target.data)))).observe(document.body, { childList: true, characterData: true, subtree: true })
+    })
+    const said = async (keys, name, text) => {
+      for (const key of keys.slice(0, -1)) { await page.keyboard.press(key); await viewerReady(page).catch(() => {}) }
+      await page.evaluate(() => { window.__said = [] })
+      await page.keyboard.press(keys.at(-1))
+      // 說明一出現就記下那個元素,念完再看是不是同一個(整塊換掉 → 按在上面的那一下會落空)
+      const kept = await page.waitForFunction((t) => [...document.querySelectorAll('[role="dialog"] [data-file-content] *')].find((e) => !e.childElementCount && e.textContent.includes(t)), text, { timeout: 3000 }).catch(() => null)
+      await page.waitForFunction((t) => window.__said.some((x) => x.includes(t)), text, { timeout: 3000 }).catch(() => {})
+      return page.evaluate(([t, n, el]) => ({
+        times: window.__said.filter((x) => x.includes(t)).length,
+        names: window.__said.filter((x) => x.includes(n)).length,
+        copies: [...document.querySelectorAll('[role="dialog"] *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.data.includes(t))).length,
+        kept: !!el?.isConnected,
+      }), [text, name, kept])
     }
-    const failed = await said('圖片載入失敗')
-    await page.keyboard.press('ArrowRight'); await viewerReady(page); const seen = await said('')
-    await page.keyboard.press('ArrowRight'); const unsupported = await said('application/pdf')
-    const same = (m) => m.role === 'status' && m.text !== '' && m.onScreen.endsWith(m.text)
-    return [same(failed) && seen.text === '' && same(unsupported), JSON.stringify({ failed, seen: seen.text, unsupported })]
+    const got = {
+      不支援: await said(['ArrowRight', 'ArrowRight'], '驗收報告.pdf', 'application/pdf'),
+      換檔後還是同一句: await said(['ArrowRight'], '驗收附件.pdf', 'application/pdf'),
+      載入失敗: await said(['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], '廠區平面圖.svg', '圖片載入失敗'),
+    }
+    return [Object.values(got).every((m) => m.times === 1 && m.names <= 1 && m.copies === 1 && m.kept), JSON.stringify(got)]
   } },
   { id: 'viewer-says-file', group: 'viewer-announce', show: 'viewer-strip', what: '左右鍵換檔,播報區念第幾個、共幾個與檔名;剛打開時不念(對話框的名字已經有檔名)', run: async ({ page, d }) => {
-    const read = () => page.locator(announcer).evaluate((e) => e.firstElementChild?.textContent)
+    const read = () => page.locator(announcer).evaluate((e) => e.textContent)
     await viewerReady(page); const opened = await read()
     await d.press('ArrowRight'); const next = await read(); await d.press('ArrowLeft'); const back = await read()
     return [opened === '' && next === '2 / 2:設備立面圖.svg' && back === '1 / 2:廠區平面圖.svg', JSON.stringify({ opened, next, back })]
@@ -833,9 +853,13 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-white-too-early', group: 'viewer-white', what: '還沒載入就墊白(先閃一塊白)', file: IMAGE, red: ['viewer-pending-clear'],
     apply: (s) => replaceOnce(replaceOnce(s, /loaded \? 'light' : undefined/, "'light'"), /loaded && 'bg-surface text-foreground'/, "'bg-surface text-foreground'") },
   { id: 'viewer-notice-silent', group: 'viewer-announce', what: '看不到內容的說明不念', file: VIEWER, red: ['viewer-says-notice'],
-    apply: (s) => replaceOnce(s, /    announceNotice\?\.\(description\)\n/, '') },
+    apply: (s) => replaceOnce(s, /setTimeout\(replay, /, 'setTimeout(() => {}, ') },
+  { id: 'viewer-notice-twice', group: 'viewer-announce', what: '說明另放一份看不到的給讀屏(逐段瀏覽碰到兩次)', file: VIEWER, red: ['viewer-says-notice'],
+    apply: (s) => replaceOnce(s, /      <Empty\n        placement="framed"/, '      <span className="sr-only">{description}</span><Empty\n        placement="framed"') },
+  { id: 'viewer-notice-with-name', group: 'viewer-announce', what: '播報區包住整塊、整塊重放(檔名念兩次、元素換掉)', file: VIEWER, red: ['viewer-says-notice'],
+    apply: (s) => replaceOnce(replaceOnce(s, /<ScrollArea fillX fillY data-file-content=""/, '<ScrollArea role="status" fillX fillY data-file-content=""'), /      <Empty\n        placement="framed"/, '      <Empty\n        key={round}\n        placement="framed"') },
   { id: 'viewer-move-silent', group: 'viewer-announce', what: '換檔不念', file: VIEWER, red: ['viewer-says-file'],
-    apply: (s) => replaceOnce(s, /<span>\{moved \? position : ''\}<\/span>/, '<span />') },
+    apply: (s) => replaceOnce(s, /\{moved \? position : ''\}/, '') },
   { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
     apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],

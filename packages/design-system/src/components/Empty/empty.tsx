@@ -60,8 +60,8 @@ export interface EmptyProps extends React.HTMLAttributes<HTMLDivElement> {
    * FileUpload 拖放區這類元件內建的 Empty 也不傳。
    */
   placement?: EmptyPlacement
-  /** 必填的情境說明；不得用空字串代替載入中或其他狀態。 */
-  description: string
+  /** 必填的情境說明；不得用空字串代替載入中或其他狀態。多半是一句字;要包一層(例:讓讀屏念出來的播報區)時傳元素。 */
+  description: React.ReactNode
   /** 行動按鈕(可選) */
   action?: React.ReactNode
   /**

@@ -73,7 +73,7 @@ export const Overview: Story = {
                 ['title', 'string', '—', '主要標題(16px medium)'],
                 ['titleAs', 'h1 至 h6', 'span', '指定標題層級，不改變外觀'],
                 ['placement', "'page' | 'framed'", '容器決定', '頁面區段用 page，有框區域用 framed'],
-                ['description', 'string', '必填', '說明為何空白或下一步可以做什麼'],
+                ['description', 'ReactNode', '必填', '說明為何空白或下一步可以做什麼'],
                 ['action', 'ReactNode', '—', '操作區'],
                 ['disabled', 'boolean', 'false', '停用時標題、說明與圖示改用 fg-disabled'],
               ].map(([p, t, d, desc]) => (

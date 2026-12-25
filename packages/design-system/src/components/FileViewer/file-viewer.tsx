@@ -97,39 +97,38 @@ import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field
 const FileViewerLabelsContext = React.createContext<Required<FileViewerLabels> | null>(null)
 /** 有沒有下載鈕(`allowDownload`);兜底畫面用它決定要不要叫人下載 */
 const FileViewerAllowDownloadContext = React.createContext(true)
-/** 看不到內容的那一句交給殼的播報區念(FileNotice → FileAnnouncer);null = 內容看得到 */
-const FileNoticeAnnounceContext = React.createContext<((notice: string | null) => void) | null>(null)
-
 /** 第幾個、共幾個、哪一個檔案:縮圖鈕的讀屏名稱與換檔時的播報用同一句 */
 const filePositionLabel = (index: number, total: number, name: string): string => `${index + 1} / ${total}:${name}`
 
 /**
- * 換檔與「看不到內容」的播報區(file-viewer.spec.md「A11y 預設」;不佔位、看不到)。← → 換檔時焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念。
- * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置;兩句分開放、`aria-atomic="false"`:圖片晚一點才失敗時只念後面那一句。
+ * 換檔的播報區(file-viewer.spec.md「A11y 預設」;不佔位、看不到)。← → 換檔時焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念。
+ * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置。看不到內容的說明由那一句自己念(FileNotice)。
  * 三家同一種做法(不打斷的播報區念第幾張、共幾張):lightGallery `announceSlide`「Image X of Y, caption」(https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js)、
  * Swiper `slideLabelMessage`「{{index}} / {{slidesLength}}」+ 自己的播報區(https://unpkg.com/swiper@14.5.0/modules/a11y.mjs)、
  * yet-another-react-lightbox `Carousel` 的 `aria-live="polite"`(https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js)。
  */
-function FileAnnouncer({ position, notice }: { position: string; notice: string | null }) {
+function FileAnnouncer({ position }: { position: string }) {
   const [openedAt] = React.useState(position)
   const [moved, setMoved] = React.useState(false)
   if (!moved && position !== openedAt) setMoved(true)
   return (
-    <div role="status" aria-live="polite" aria-atomic="false" className="sr-only" data-file-announcer="">
-      <span>{moved ? position : ''}</span>
-      <span>{notice}</span>
-    </div>
+    <div role="status" className="sr-only" data-file-announcer="">{moved ? position : ''}</div>
   )
 }
 
+/** 說明換上來之後隔多久重放一次字(毫秒):夠讀屏認得播報區,人感覺不到慢 */
+const NOTICE_ANNOUNCE_DELAY_MS = 100
 /** 看不到內容時的版面:圖示 + 檔名 + 一句說明。兩種情況共用:不支援的檔案類型(FallbackRenderer)、圖片載入失敗(ImageOrFailure) */
 const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChange'> & { description: string }> = ({ file, onCapabilitiesChange, description }) => {
-  // 看不到內容的理由由殼的播報區念(下方 FileAnnouncer):這一塊是換上來的,讀屏的焦點不在這裡,不念就只剩靜悄悄
-  const announceNotice = React.useContext(FileNoticeAnnounceContext)
+  // 這一塊是換上來的,讀屏的焦點不在這裡,不念就只剩靜悄悄 → 說明那一句自己就是播報區,不另放一份看不到的字(逐段瀏覽會碰到兩次同一句)。
+  // 播報區要先在、字後來才進去,讀屏才會念 → 剛換上來、或換了檔還是同一句時,隔一下把字重放一次(元素不換、畫面不變);字真的變了它自己會念
+  const [round, replay] = React.useReducer((n: number) => n + 1, 0)
+  const last = React.useRef(description)
   React.useEffect(() => {
-    announceNotice?.(description)
-    return () => announceNotice?.(null)
-  }, [announceNotice, description])
+    if (last.current !== description) { last.current = description; return }
+    const timer = setTimeout(replay, NOTICE_ANNOUNCE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [file.id, description])
 
   // Contract(file-viewer-types.ts `onCapabilitiesChange` doc):「第一個 renderer mount
   // 時必須 emit」。fallback 不支援 zoom → emit { zoom: false };不 emit 的話 shell 會沿用
@@ -153,7 +152,7 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
         className="p-8"
         icon={fileTypeIcon(file.name)}
         title={file.name}
-        description={description}
+        description={<span role="status"><React.Fragment key={round}>{description}</React.Fragment></span>}
       />
     </ScrollArea>
   )
@@ -1130,8 +1129,6 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     zoom: false,
   })
 
-  // 看不到內容的那一句(FileNotice 換上來時交來,換走時收回)
-  const [notice, setNotice] = React.useState<string | null>(null)
 
   const file = files[activeIndex]
   const Renderer = file ? resolveRenderer(file) : null
@@ -1356,7 +1353,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             <DialogPrimitive.Title className="sr-only">
               {labels.dialogTitle(file.name)}
             </DialogPrimitive.Title>
-            <FileAnnouncer position={filePositionLabel(activeIndex, files.length, file.name)} notice={notice} />
+            <FileAnnouncer position={filePositionLabel(activeIndex, files.length, file.name)} />
 
             <Toolbar
               file={file}
@@ -1423,15 +1420,13 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                   <React.Suspense fallback={null}>
                     <FileViewerLabelsContext.Provider value={labels}>
                     <FileViewerAllowDownloadContext.Provider value={allowDownload}>
-                    <FileNoticeAnnounceContext.Provider value={setNotice}>
-                      <Renderer.component
-                        file={file}
-                        zoom={zoom}
-                        onZoomChange={setZoom}
-                        fitRequest={fitRequest}
-                        onCapabilitiesChange={setCapabilities}
-                      />
-                    </FileNoticeAnnounceContext.Provider>
+                    <Renderer.component
+                      file={file}
+                      zoom={zoom}
+                      onZoomChange={setZoom}
+                      fitRequest={fitRequest}
+                      onCapabilitiesChange={setCapabilities}
+                    />
                     </FileViewerAllowDownloadContext.Provider>
                     </FileViewerLabelsContext.Provider>
                   </React.Suspense>
