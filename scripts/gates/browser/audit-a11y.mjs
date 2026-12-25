@@ -425,7 +425,7 @@ if (GATE) {
     for (const change of undecided.increased.slice(0, 30)) printUndecided(change, console.error)
     if (undecided.increased.length > 30) console.error(`   … +${undecided.increased.length - 30} more`)
     console.error('修:先看是不是這次的樣式改動讓整塊字變成判不出(常見:祖先加了 isolation: isolate、蓋了一層看不見的框),改掉就會回來;'
-      + '是範例多了字、逐一看過對比都夠,才跑 --baseline-write 並在 commit 說明理由。')
+      + '是範例多了字、或同一則真的把字改合格又另外多了判不出的字:上面點名的元素逐一看過對比都夠,才跑 --baseline-write 並在 commit 說明理由。')
   }
   if (undecided.judged && undecided.drifted.length) {
     console.log(`\nⓘ 判不出對比的字小幅變多 ${undecided.drifted.length} 則(每則 ≤ ${UNDECIDED_FONT_DRIFT} 個、不合格沒有變少;換一套西文字型也會差這麼多,只列出):`)
