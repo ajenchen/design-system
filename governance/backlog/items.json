@@ -59109,12 +59109,12 @@
               "anchor": "<AppShellAside title={ISSUES[0].id}"
             },
             {
-              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:107",
-              "anchor": "<DialogContent height=\"hug\" maxHeight={280}>"
+              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:111",
+              "anchor": "<DialogContent height=\"hug\">"
             },
             {
-              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:226",
-              "anchor": "<DialogTitle>Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線</DialogTitle>"
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:231",
+              "anchor": "<DialogTitle>{`編輯 ${savedName}`}</DialogTitle>"
             }
           ],
           "review": {
@@ -59129,12 +59129,12 @@
           "reason": "「只有外框是手畫的」:兩處的外框都換成 Dialog,標題、內容、按鈕一起由它畫",
           "landed": [
             {
-              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:107",
-              "anchor": "<DialogContent height=\"hug\" maxHeight={280}>"
+              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:111",
+              "anchor": "<DialogContent height=\"hug\">"
             },
             {
-              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:226",
-              "anchor": "<DialogTitle>Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線</DialogTitle>"
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:231",
+              "anchor": "<DialogTitle>{`編輯 ${savedName}`}</DialogTitle>"
             }
           ],
           "review": {
@@ -59157,12 +59157,12 @@
               "anchor": "<AppShellAside title={ISSUES[0].id}"
             },
             {
-              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:107",
-              "anchor": "<DialogContent height=\"hug\" maxHeight={280}>"
+              "at": "packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx:111",
+              "anchor": "<DialogContent height=\"hug\">"
             },
             {
-              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:226",
-              "anchor": "<DialogTitle>Acme 品牌改版專案：官網、行銷素材與元件庫第二季同步上線</DialogTitle>"
+              "at": "packages/design-system/src/patterns/header-canonical/header-canonical.stories.tsx:231",
+              "anchor": "<DialogTitle>{`編輯 ${savedName}`}</DialogTitle>"
             }
           ],
           "review": {
