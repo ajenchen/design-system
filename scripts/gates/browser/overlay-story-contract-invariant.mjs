@@ -803,7 +803,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     ]) {
       await openHoverCard(sel, what)
       await mutate('R2')
-      const shadow = await page.evaluate(shadowOfCard)
+      const shadow = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')].pop(); return c ? getComputedStyle(c).boxShadow : null })
       if (shadow == null) fail(`${what} 卡片不見了`)
       rec('R2', hasShadow(shadow), `HoverCard 展示 ${what}:box-shadow ${shadow}`)
       await closeHoverCards()
@@ -839,7 +839,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     ]) {
       await openHoverCard(sel, what)
       await mutate('R2')
-      const shadow = await page.evaluate(shadowOfCard)
+      const shadow = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')].pop(); return c ? getComputedStyle(c).boxShadow : null })
       rec('R2', hasShadow(shadow), `HoverCard 原則 ${what}:box-shadow ${shadow}`)
       await closeHoverCards()
     }
@@ -1506,18 +1506,10 @@ async function runRuntime({ mutateRow = null } = {}) {
   return out
 }
 
-/** 卡片的陰影:畫在本體上,或自己一層(styles/base.css「elevation-200-apart」,靜止時由 ::before 畫) */
-function shadowOfCard() {
-  const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')].pop()
-  if (!c) return null
-  const own = getComputedStyle(c).boxShadow, apart = getComputedStyle(c, '::before')
-  return own !== 'none' || apart.content === 'none' ? own : apart.boxShadow
-}
-
 /** 頁面上拆掉修法(--selftest):每列一個,在量測前一刻套上 */
 const MUTATIONS = {
   R1: () => { for (const c of document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-theme="dark"][data-state]')) c.classList.remove('text-foreground') },
-  R2: () => { for (const c of document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')) { c.style.boxShadow = 'none'; c.classList.remove('elevation-200-apart') } },
+  R2: () => { for (const c of document.querySelectorAll('[data-radix-popper-content-wrapper] > [data-state]')) c.style.boxShadow = 'none' },
   R3: () => {
     // 拆掉真正的修法:「範例在上、說明在下」的並排列靠下對齊(items-end)改回修前的 items-center(OV-13:說明差 9.5px)。
     // 2026-11-04 前對照組是把 TriggerShowcase 第一則「trigger:」說明加 margin-top 6px —— 那三則說明 10-28 隨稽核 M017 拿掉後,

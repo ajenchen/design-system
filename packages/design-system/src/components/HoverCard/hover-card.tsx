@@ -17,7 +17,6 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
-import { withOwnShadow } from "@/design-system/lib/overlay-own-shadow"
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
@@ -33,13 +32,13 @@ import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } fro
  */
 
 /**
- * 亮色卡片殼(人員卡、連結 / 儲存庫預覽):跟隨頁面主題的浮起面 —— 底色 / 字色 / 邊框 / 圓角 / 陰影深淺同 Popover 殼,陰影自己一層
+ * 亮色卡片殼(人員卡、連結 / 儲存庫預覽):跟隨頁面主題的浮起面 —— 底色 / 字色 / 邊框 / 圓角 / 陰影同 Popover 殼
  * (popover.tsx PopoverContent;tokens/elevation/elevation.spec.md 配對規則)。**不含內距**:ProfileCard 自帶內距,自訂內容自己加。
  * hover-card.spec.md「純行為 primitive」表第 1 列的唯一住所:Avatar hoverCard 內建外殼(avatar.tsx)與所有 story 都消費這一份。
  * 2026-10-20 前這個殼在 DS 裡手抄 14 處、寫法各異(陰影寫在 class / style、有無字色),其中 6 處沒有陰影、1 處連底色邊框都沒有
  * (獨立驗證 OV-V03 / OV-06;M17)。閘:scripts/gates/browser/overlay-story-contract-invariant.mjs S2(HoverCardContent 一律消費這兩份常數)。
  */
-export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg elevation-200-apart'
+export const HOVER_CARD_SURFACE_CLASS = 'bg-surface-raised text-foreground border border-border rounded-lg shadow-[var(--elevation-200)]'
 
 /**
  * 深色 tooltip 殼(+N 溢出清單):**一定要跟 `data-theme="dark"` 寫在同一個元素上**,而且字色在這一層重新解析(`text-foreground`)——
@@ -154,7 +153,7 @@ const HoverCardContent = React.forwardRef<
       data-side-fallback={placement?.fallbackSide}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
-      className={withOwnShadow(cn(
+      className={cn(
         // @focus-suppress E — E 浮層程式落點;承擔者:浮層開啟時的程式落點
         "z-50 outline-none",
         // 2026-05-04 viewport-aware 高度上限(對齊 Popover):header/footer 永遠 in-viewport,body 壓縮 scroll。
@@ -173,7 +172,7 @@ const HoverCardContent = React.forwardRef<
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,
         className,
-      ), className, style)}
+      )}
       // 高度上限 = capHeight(可用高, maxHeight)(與 Popover / DropdownMenu / Dialog 同一條公式);consumer 的 style 最後展開,仍可蓋
       style={{ maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT, maxHeight), ...style }}
       {...props}

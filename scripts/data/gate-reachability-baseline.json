@@ -118,7 +118,7 @@
     "packages/design-system/src/tokens/typography/typography.spec.md": 3,
     "packages/design-system/src/tokens/uiSize/uiSize.spec.md": 9
   },
-  "valueRolesCount": 31,
+  "valueRolesCount": 27,
   "valueRoles": [
     "agent-logo-continuity-invariant.mjs:STALL_MS=control-injection",
     "calendar-detail-viewport-invariant.mjs:PREMISE_MARGIN=fixture",
@@ -135,10 +135,6 @@
     "governance-check.mjs:WORKFLOW_SCRIPT_MAX_DEPTH=output-cap",
     "open-close-motion-invariant.mjs:HANDOFF_DELAY_MS=control-injection",
     "open-close-motion-invariant.mjs:LATE_TIMER_MS=control-injection",
-    "open-close-motion-invariant.mjs:CLOCK_PX=fixture",
-    "open-close-motion-invariant.mjs:CLOCK_LAP_MS=fixture",
-    "open-close-motion-invariant.mjs:STALL_FROM_MS=control-injection",
-    "open-close-motion-invariant.mjs:STALL_TO_MS=control-injection",
     "overflow-reveal-selected-invariant.mjs:REVEAL_BIAS_PX=control-injection",
     "overflow-reveal-selected-invariant.mjs:REVEAL_SHRINK_PX=fixture",
     "overflow-reveal-selected-invariant.mjs:REVEAL_WHEEL_DELTA_PX=fixture",

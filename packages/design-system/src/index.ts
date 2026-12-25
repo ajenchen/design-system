@@ -934,7 +934,6 @@ export type {
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
-//   - lib/overlay-own-shadow.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-placement.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-portal.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-scroll-handoff.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

@@ -1907,9 +1907,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 【AI 推導】按上一題 = 要改上一題的答案,所以落在答案上。2026-11-11 前第 1 題同一格是「跳過」鈕(React 沿用同一個 DOM 元素,焦點留在原處),拿掉後才需要接手。
     // 第 1 題的控件要等這一次渲染完才在 → 按下時記下目標,版面效果裡聚焦(只 focus、不另外捲動,同 advance)。
     const rootRef = React.useRef<HTMLDivElement | null>(null)
-    // 產品給了 className / style:外框不佔位、定位與陰影回到卡片本體(見最下方的外框)
-    const custom = !!className || !!props.style
-    useDecisionCardBounds(rootRef, step, custom, className, props.style?.maxHeight) // 先於下面的聚焦:換題捲回頂端,聚焦再把落點捲進來
+    useDecisionCardBounds(rootRef, step, className, props.style?.maxHeight) // 先於下面的聚焦:換題捲回頂端,聚焦再把落點捲進來
     const focusAfterBack = React.useRef<string | null>(null)
     React.useLayoutEffect(() => {
       const id = focusAfterBack.current
@@ -2045,7 +2043,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 滑過:卡片 = 具名群組 `group/agent-option`,自己不掛任何滑過樣式,只帶動卡內控件(OPTION_RADIO_HOVER /
     // OPTION_CHECKBOX_HOVER,理由與鏡射來源見其上方註解)。命中區 = 整卡(pressOptionCard)= 滑過回饋的範圍。
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
-    const card = (
+    return (
       <div
         ref={composedRootRef}
         role="group"
@@ -2054,11 +2052,10 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         {...escapeLayerProps(true)}
         onKeyDown={onCardKeyDown}
         className={cn(
-          // 繼承 Popover surface:rounded-lg/border/陰影;改寫:無下圓角、貼底、陰影自己一層。
-          'flex flex-col overflow-hidden',
+          // 繼承 Popover surface:rounded-lg/border/elevation-200;改寫:無下圓角、貼底。
+          'absolute inset-x-0 bottom-0 z-10 flex flex-col overflow-hidden',
           'rounded-t-lg rounded-b-none border border-b-0 border-border bg-surface-raised',
-          'elevation-200-apart',
-          custom && 'absolute inset-x-0 bottom-0 z-10',
+          'shadow-[var(--elevation-200)]',
           'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
           className,
         )}
@@ -2216,11 +2213,6 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
         </SurfaceFooter>
       </div>
     )
-    // 定位交給外框:陰影自己一層時以它為準,才不會被卡片的 overflow 裁掉(styles/base.css「elevation-200-apart」)
-    // 產品給了 className / style(可能改位置、層級、高度)→ 外框不佔位,定位與陰影都回到卡片本體,寫什麼就是什麼。外框還在,切換時卡片不重掛
-    return custom
-      ? <div className="contents">{card}</div>
-      : <div data-shadow-apart="" className="absolute inset-x-0 bottom-0 z-10 flex flex-col [contain:layout]">{card}</div>
   },
 )
 AgentDecisionCard.displayName = 'AgentDecisionCard'

@@ -1,4 +1,4 @@
-import { apartShadow, type AuthorDecl } from './token-reverse-lookup'
+import type { AuthorDecl } from './token-reverse-lookup'
 
 export interface ComputedGroups {
   layout: Record<string, string>
@@ -232,8 +232,7 @@ export function extractComputed(el: Element, authored?: Map<string, AuthorDecl>)
     } else add('outline')
     add('outline-offset', '0px')
   }
-  const shadow = !add('box-shadow', 'none') && apartShadow(el)
-  if (shadow) groups.style['box-shadow'] = shadow
+  add('box-shadow', 'none')
   add('opacity', '1')
   add('filter', 'none')
   add('backdrop-filter', 'none')
