@@ -59,6 +59,7 @@ const GOVERNANCE_RUNTIME_IGNORE_POLICY = `${GOVERNANCE_RUNTIME_PREFIX}.gitignore
 const PROTECTED_ROOT_INVENTORY = 'infra/governance/protected-root-classification.json'
 const PROTECTED_ROOT_SCHEMA = 'infra/governance/schemas/protected-root-classification.schema.json'
 const GLOBAL_INPUTS = [
+  '.husky/commit-msg',
   '.husky/pre-commit',
   '.husky/pre-push',
   'scripts/data/governance-build-graph.json',

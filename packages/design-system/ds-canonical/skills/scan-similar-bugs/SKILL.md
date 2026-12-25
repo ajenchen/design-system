@@ -1,6 +1,6 @@
 ---
 name: scan-similar-bugs
-description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。只有一個修正時照 self-verify 的 Post-edit(改檔後)做,不用跑整支。不適用:純重構、只改文件;修的過程照 bug-fix-rhythm。
+description: 一批 bug 修完後跑一次:從每個修正 commit 抽出根因寫法,全庫找同樣寫法、一起修並驗證。release:status「防線健康」列出它(這條分支 ≥ 2 個修正 commit 還沒掃),或 user 說「掃同類 bug」「看其他元件有沒有」時用。只有一個修正時照 self-verify 最前面那一段做,不用跑整支。不適用:純重構、只改文件;修的過程照 bug-fix-rhythm。
 ---
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs` grep DS-wide」 -->
 <!-- @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「修任一條有同族的缺陷時,**必當場列出同族全部呼叫點逐一判定**,不得只改觸發的那一個」 -->

@@ -620,6 +620,7 @@
     "hook:stop_passive_logging.sh": "ai-discipline",
     "hook:stop_repository_text_checks.sh": "ai-discipline",
     "hook:stop_self_audit.sh": "ai-discipline",
+    "husky:commit-msg": "pr-ci-surface",
     "husky:pre-commit": "pr-ci-surface",
     "husky:pre-push": "release-install",
     "protection:design-system-authority": "agent-git",
