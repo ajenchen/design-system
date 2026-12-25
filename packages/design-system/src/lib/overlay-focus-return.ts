@@ -462,6 +462,7 @@ export function useTriggerlessFocusReturn(modal: boolean): {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者;住在選單 / 浮層裡的,連它外面每一層的觸發鈕一起記
     onOpenAutoFocus: (event) => {
       openerRef.current = openerChainOf(captureFocusOrigin() ?? openerJustRemoved())
+      if (event.currentTarget instanceof Element) inputAtOpen.set(event.currentTarget, getLastUserInput())
       for (const { el } of openerRef.current) rememberPlace(el)
       // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
       if (event.currentTarget instanceof Element && openerRef.current.some(({ el }) => el)) layerOpeners.set(event.currentTarget, openerRef.current)
@@ -503,9 +504,14 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
   return false
 }
 
+/** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
+const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
+
 /** 最近那一下(滑鼠或鍵盤)按在哪一層裡、而且那一層正在收起或已經拿掉;按在 `surface` 裡、或不在任何一層裡 → null。層已經不在畫面上時,從那一下的事件路徑認。 */
 function closedLayerOfLastInput(surface: Element | null): Element | null {
-  const { target, path } = getLastUserInput()
+  const last = getLastUserInput()
+  const { target, path } = last
+  if (surface && inputAtOpen.get(surface) === last) return null
   if (target instanceof Node && surface?.contains(target)) return null
   const layer = path.find(({ el }) => el.matches(OVERLAY_SELECTOR))?.el
   if (!layer || layer === surface) return null
@@ -709,6 +715,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         handledRef.current = false
         declinedReturn.delete(node)
         yieldedTo.delete(node)
+        inputAtOpen.set(node, getLastUserInput())
         node.inert = false
         for (const el of revealed) if (el.isConnected && el.hasAttribute('data-aria-hidden')) el.setAttribute('aria-hidden', 'true')
         revealed = []
