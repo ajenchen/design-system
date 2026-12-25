@@ -32,7 +32,7 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
- *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與提示寫 `shadow-none` 或 style 時拿得掉;決策卡的位置、`z-*`、`max-h-*` 有作用。
+ *          H 產品自己加的 class(原始碼段;2026-12-25):名片、提示、決策卡加自己的 class 時陰影還在、框外跟沒加的逐像素一樣,名片與提示寫 `shadow-none`(帶 `!`、帶條件也算)或 style 時拿得掉;決策卡的位置、`z-*`、`max-h-*` 有作用。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
  *         拖曳影像壓到 Tooltip 之下;同一個未登記值換六種非 utility 寫法注入(JSX 屬性、setProperty、cssText、樣板 CSS、簡寫、style['z-index'])、
@@ -423,6 +423,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   hint: () => <Hint own="" />, 'hint-own': () => <Hint own="relative" />,
   ask: () => <Ask own="" />, 'ask-own': () => <Ask own="z-10" />, 'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
   'card-none': () => <Person own=" shadow-none" />, 'card-style': () => <Person own="" style={{ boxShadow: 'none' }} />, 'hint-none': () => <Hint own="shadow-none" />, 'hint-style': () => <Hint own="" style={{ boxShadow: 'none' }} />,
+  'card-force': () => <Person own=" !shadow-none" />, 'card-when': () => <Person own=" data-[state=open]:shadow-none" />, 'hint-force': () => <Hint own="shadow-none!" />, 'hint-when': () => <Hint own="data-[state]:shadow-none" />,
   'card-blur': () => <Person own=" backdrop-blur-sm" />, 'hint-blur': () => <Hint own="backdrop-blur-sm" />,
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
@@ -525,7 +526,7 @@ const OWN_ROWS = [
     },
   })),
   ...[['card', '名片'], ['hint', '提示']].flatMap(([show, name]) => [
-    ...[['none', 'shadow-none'], ['style', 'style 的 boxShadow none']].map(([way, text]) => ({ id: `H-${show}-${way}`, group: 'own', show: `${show}-${way}`, what: `${name}寫 ${text}:陰影拿得掉`, run: async (ctx) => {
+    ...[['none', 'shadow-none'], ['force', '帶 ! 的 shadow-none'], ['when', '帶條件的 shadow-none'], ['style', 'style 的 boxShadow none']].map(([way, text]) => ({ id: `H-${show}-${way}`, group: 'own', show: `${show}-${way}`, what: `${name}寫 ${text}:陰影拿得掉`, run: async (ctx) => {
       const { shadow } = await around(ctx, `${show}-${way}`)
       return [shadow === 0, `框外的陰影最深 ${shadow} / 255`]
     } })),
@@ -560,7 +561,8 @@ const OWN_MUTANTS = [
   { id: 'ask-frame-stays', what: '決策卡有自己的 class 時外框仍佔位(改動前)', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /const custom = .*\n/, 'const custom = false\n') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
   { id: 'shadow-not-a-shadow', what: 'tailwind-merge 不認得自己一層的陰影(改動前)', file: 'lib/utils.ts', red: ['H-card-none', 'H-hint-none'], apply: (s) => replaceOnce(s, /'shadow': \['elevation-200-apart'\],/, '') },
-  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-style', 'H-card-blur', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return rebased \?/, 'return false && rebased ?') },
+  { id: 'shadow-never-own', what: '本體變成定位基準、或 style 換陰影時不畫回本體(改動前)', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-card-style', 'H-card-blur', 'H-hint-force', 'H-hint-when', 'H-hint-style', 'H-hint-blur'], apply: (s) => replaceOnce(s, /return rebased \?/, 'return false && rebased ?') },
+  { id: 'shadow-only-plain', what: '帶 ! 或帶條件的 shadow-none 認不出來', file: 'lib/overlay-own-shadow.ts', red: ['H-card-force', 'H-card-when', 'H-hint-force', 'H-hint-when'], apply: (s) => replaceOnce(s, /UNMERGED_SHADOW_CLASS\.test\(className \?\? ''\) \|\| /, '') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [
