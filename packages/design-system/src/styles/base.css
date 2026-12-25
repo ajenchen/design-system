@@ -450,6 +450,23 @@
 :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']) {
   will-change: scroll-position;
 }
+/* 自己一層的捲動區,裁切的邊往內縮不到一個裝置像素(2026-12-25,BL-907):
+   為什麼:邊沒有落在整格時(1.1、1.25 倍,或對話框停在半格),瀏覽器替自己一層的捲動區往外取整,多畫一整排,蓋到下面的框線或頁尾的分隔線:
+   被切到一半的字壓在線上,有底色的內容讓線變淡。往內縮接近一格再往外取整,就等於往內取整:只占一部分的那一排不畫,最多少一排。
+   縮的量要在 0.8 到 1 個裝置像素之間(少了會蓋到線,滿 1 時落在整格的邊也會少一排),所以照倍率分段。1.5 倍以上捲動區本來就自己一層、
+   原本就這樣畫,只有貼到外框角的(外框不裁了)才要。裡面有 fixed 的東西時不加:裁切會連它一起裁,而且那時外框照舊自己裁。
+   要整個退回修前的裁法:刪掉這一段,並把 `overlay-frame` 的 `overflow: visible` 包進 `@media (max-resolution: 1.01dppx), (min-resolution: 2dppx)`。 */
+:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']):not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [class*='fixed!'], [style*='position: fixed']:not([data-row-drag-handle], [data-fixed-origin-probe], [id^='DndLiveRegion']))) {
+  @media (max-resolution: 0.799dppx) { clip-path: inset(1.25px); }
+  @media (min-resolution: 0.8dppx) and (max-resolution: 0.99dppx) { clip-path: inset(1px); }
+  @media (min-resolution: 0.991dppx) and (max-resolution: 1.24dppx) { clip-path: inset(0.8px); }
+  @media (min-resolution: 1.241dppx) and (max-resolution: 1.49dppx) { clip-path: inset(0.66px); }
+  &:has(> [data-corner-notch]) {
+    @media (min-resolution: 1.5dppx) and (max-resolution: 1.86dppx) { clip-path: inset(0.535px); }
+    @media (min-resolution: 1.861dppx) and (max-resolution: 2.3dppx) { clip-path: inset(0.43px); }
+    @media (min-resolution: 2.301dppx) { clip-path: inset(0.3px); }
+  }
+}
 /* 浮層裡的提示框、自己不捲的表格,字維持灰階。瀏覽器一層一層決定:同一層裡每一段字底下都是實底,才用次像素的字。
    捲動區自己一層之後,內容只有提示框或這種表格時就符合,字會從灰階變成次像素的;旁邊有一段沒有實底的字就不會。
    自己會捲的表格本來就自己一層、本來就是次像素的,不加(加了字會變淡變細);側邊面板裡的表格 1.2 倍起也本來就是。
