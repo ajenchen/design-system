@@ -661,7 +661,7 @@ export const pageKit = () => {
   // 是別的東西 → 這個容器後面接的不是 footer,回 null。量的是畫面上「主體下面是不是 footer 帶」,不看主體與 footer 是不是同層兄弟(CSS 只認同層兄弟,
   // 包在捲動區裡的 Coachmark 主體在這裡量得到 footer —— 它照 user 原話不動,登記在 layout-body-edges 例外)
   const footerAfter = (body) => {
-    for (let n = body, up = 0; n && up < 4; n = n.parentElement, up++) {
+    for (let n = body, up = 0; n && up < 4; up += getComputedStyle(n).display === 'contents' ? 0 : 1, n = n.parentElement) { // display: contents 沒有盒子,不算一層
       let s = n.nextElementSibling
       // 略過看不見的與絕對定位的(捲軸、浮出的提示 —— 同 collectThings 的判法)
       while (s && (!vis(s) || /(absolute|fixed)/.test(getComputedStyle(s).position))) s = s.nextElementSibling
