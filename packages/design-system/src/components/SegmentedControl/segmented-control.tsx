@@ -253,7 +253,7 @@ const itemVariants = cva(
     // 選中之上的 hover = 同色相升 hover 階(2026-07-06 原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269;Button pressed hover 家族;
     // 跟 Chip 一致,顯式宣告解掉 CSS 平手 source-order 脆弱性)
     'data-[state=on]:hover:text-primary-hover data-[state=on]:hover:border-primary-hover',
-    // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 disabled 全滅,同 Chip)
+    // disabled × selected 疊加(2026-07-07 統一,AI 推導:原記 user 拍板,查無原話;M24 disabled 全滅,同 Chip)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',
     'data-[state=on]:disabled:hover:border-border data-[state=on]:disabled:hover:text-fg-disabled',
     // item 連體：除第一個外，-ml-px 讓相鄰 border 重疊

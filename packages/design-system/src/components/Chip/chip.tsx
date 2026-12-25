@@ -94,7 +94,7 @@ const chipVariants = cva(
     // 不用 pointer-events-none（否則 cursor-not-allowed 不會顯示）
     'disabled:cursor-not-allowed disabled:text-fg-disabled',
     'disabled:hover:border-border disabled:hover:text-fg-disabled',
-    // disabled × selected 疊加(2026-07-07 user 拍板統一;M24 state > emphasis:disabled 全滅,
+    // disabled × selected 疊加(2026-07-07 統一,AI 推導:原記 user 拍板,查無原話;M24 state > emphasis:disabled 全滅,
     // 選中的 primary 描邊/染字一併退場——原本只滅字不滅框 = 半滅,Checkbox checked+disabled 全滅同族)
     'data-[state=on]:disabled:border-border data-[state=on]:disabled:text-fg-disabled',
     'data-[state=on]:disabled:hover:border-border data-[state=on]:disabled:hover:text-fg-disabled',
