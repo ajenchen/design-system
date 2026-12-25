@@ -427,7 +427,7 @@ const CommandInput = React.forwardRef<
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-  <div
+  <div data-corner-part=""
     className={cn(
       'flex shrink-0 items-center gap-2 px-3 py-1 border-b border-divider',
       size === 'lg' ? 'min-h-[calc(var(--field-height-lg)+8px)]'

@@ -310,7 +310,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
         {...props}
       >
         {/* ── HEADER(固定): profile + actions ── */}
-        <div className="shrink-0 flex flex-col">
+        <div data-corner-part="" className="shrink-0 flex flex-col">
           <div className="flex items-start gap-3 px-4 py-3">
             <Avatar
               src={avatar?.src}
@@ -392,7 +392,7 @@ const ProfileCard = React.forwardRef<HTMLDivElement, ProfileCardProps>(
 
         {/* ── FOOTER(固定): View more,py-3 canonical(12px,比一般 link 按鈕多呼吸) ── */}
         {onViewMore && (
-          <div className="shrink-0 border-t border-divider px-4 py-3">
+          <div data-corner-part="" className="shrink-0 border-t border-divider px-4 py-3">
             <Button variant="link" size="sm" onClick={onViewMore} className="w-full" {...viewMoreState}>{viewMoreLabel}</Button>
           </div>
         )}
