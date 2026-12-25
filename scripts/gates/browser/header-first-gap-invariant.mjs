@@ -563,7 +563,9 @@ export const pageKit = () => {
   const LIST_ROLE = /^(list|listbox|menu|tree|navigation)$/
   const feat = (el) => {
     const cs = getComputedStyle(el)
-    const border = ['Top', 'Right', 'Bottom', 'Left'].filter((s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none' && !transparent(cs[`border${s}Color`])).length
+    // 圓角外框標了 data-corner-cover 時,框線改由 ::before 畫、自己的框線是透明的(styles/base.css「四個角用外框後面的底色蓋住」)
+    const line = el.hasAttribute('data-corner-cover') ? getComputedStyle(el, '::before') : cs
+    const border = ['Top', 'Right', 'Bottom', 'Left'].filter((s) => parseFloat(line[`border${s}Width`]) > 0 && line[`border${s}Style`] !== 'none' && !transparent(line[`border${s}Color`])).length
     const ownBg = !transparent(cs.backgroundColor) && cs.backgroundColor !== effBg(el.parentElement)
     const shadow = cs.boxShadow !== 'none'
     const role = el.getAttribute('role')
