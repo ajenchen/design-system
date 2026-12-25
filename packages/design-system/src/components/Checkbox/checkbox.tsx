@@ -163,11 +163,12 @@ const Checkbox = React.forwardRef<
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
     const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const inputId = identity.id ?? generatedId
-    const effectiveReadOnly = resolvedMode === 'readonly'
     // mode='disabled'(如 DataTable disabled cell 直傳)必須落到真 disabled chrome —
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
     // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(違 field-controls.spec L286)
     const effectiveDisabled = resolvedDisabled || resolvedMode === 'disabled'
+    // 明寫 mode="edit" 又寫 readOnly / disabled:照窄的那個鎖住(field-controls.spec.md「原生屬性與 mode」);兩個都寫是停用。
+    const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)
 
     // 2026-07-04 修:view / readonly-in-Field 分支的裸 span/div 原丟棄剩餘 props
     // (id/data-*/aria-*)且不轉發 forwardRef ref → consumer 的 aria-label 等靜默失效。
