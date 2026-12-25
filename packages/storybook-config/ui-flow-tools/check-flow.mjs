@@ -161,10 +161,16 @@ export function checkFlow(graph) {
 
   const lines = ['flowchart LR']
   const edges = new Set()
+  // 分岔只靠線上的文字分辨。兩條線寫一樣，看的人不知道差在哪個條件。
+  const reached = new Map()
   function edge(from, to, action, arrow, visible = true) {
     const key = [from, to, action.trim()].join('/')
     requireThat(!edges.has(key), `操作重複「${from} → ${to}，${action}」`)
     edges.add(key)
+    const said = JSON.stringify([from, action.trim()])
+    const other = reached.get(said)
+    requireThat(!other, `節點 ${from} 的「${action.trim()}」同時通往 ${other} 與 ${to}，請在 action 寫出差在哪個條件`)
+    reached.set(said, to)
     if (visible) lines.push(`  ${ids.get(from)} ${arrow}|"${label(action)}"| ${ids.get(to)}`)
   }
   for (const [key, id] of ids) lines.push(`  ${id}["${label(nodes[key].title)}"]`)

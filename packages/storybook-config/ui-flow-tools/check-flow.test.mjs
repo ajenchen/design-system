@@ -249,6 +249,7 @@ for (const [name, mutate, error] of [
   ['連線起點不存在', g => { g.links[0].from = 'missing' }, /links/],
   ['連線終點不存在', g => { g.links[0].to = 'missing' }, /links/],
   ['重複回跳', g => { g.links[1].action = ' 取消 ' }, /操作重複/],
+  ['同一張畫面的同一個動作通往兩張畫面', g => { g.links.push({ from: 'item', to: 'list', action: '修改', trigger: button('修改') }) }, /節點 item 的「修改」同時通往 edit 與 list/],
   ['重複重播邊', g => { g.links.push({ from: 'item', to: 'edit', action: '修改', trigger: button('修改') }) }, /操作重複/],
 ]) {
   test(`拒絕${name}`, () => {

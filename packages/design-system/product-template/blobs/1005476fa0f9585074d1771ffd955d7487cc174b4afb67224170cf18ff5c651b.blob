@@ -39,7 +39,7 @@ Storybook 建索引時只讀取靜態宣告。保持 name 與 graph.title 相同
 
 ## 流程資料與操作
 
-- 流程資料（範例的 `order-flow.json`）有 title、start、nodes、journeys、links。節點 ID 用穩定的短英文，保留 overview 給畫布使用。節點包含 title 和 detail。除入口外，每個節點用 from、action 和 trigger 說明如何重播。
+- 流程資料（範例的 `order-flow.json`）有 title、start、nodes、journeys、links。節點 ID 用穩定的短英文，保留 overview 給畫布使用。節點包含 title 和 detail。除入口外，每個節點用 from、action 和 trigger 說明如何重播。同一張畫面按同一顆按鈕會到不同畫面時，每個 action 都要寫出差在哪個條件，例如「沒填標題就建立」。條件寫在線上，不另畫菱形。同一張畫面的兩個 action 文字相同卻通往不同畫面，`check-flow.mjs` 會擋（AI 推導）。
 - 節點可用 `notes` 為元素加備註，每則只有 `target` 和 `text`。先問：看畫面能知道嗎？能就不寫。適合寫的是不同條件各顯示什麼、按下後不能反悔、資料從哪裡來。整張畫面的說明寫在 detail。格式與連結規則見 README「備註」。
 - 錯誤畫面用同一句訊息就夠時，不寫備註。不同原因要使用者做不同的事時才寫。錯誤畫面的備註先按「使用者接下來能做什麼」分類，再寫各類顯示的內容，並註明能否重試。同樣的處理方式合併成一類。不寫錯誤代碼和技術原因。產品還沒做到的部分要在交件摘要列出，不能寫得像已經完成。
 - 例如從清單進入表單的節點可寫成 `{"title":"填寫訂單","detail":"收件地址必填。","from":"list","action":"新增訂單","trigger":{"role":"button","name":"新增訂單"}}`。角色和名稱以頁面實際的無障礙資訊為準。重名時可加 scope 限定對話框或標題，懸停後出現的操作加 hoverText，填同一列看得到且只出現一次的文字。同一畫面可以有多個。一般返回線指向實際可點的按鈕或選項。
