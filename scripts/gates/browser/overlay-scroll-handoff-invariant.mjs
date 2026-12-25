@@ -13,12 +13,15 @@
  *            外層浮層的清單裡再開的浮層也一樣;同一次手勢從底列移到清單的捲軸上 → 只捲原本那一個,不兩邊一起動;
  *         R  浮層開著、沒有在接手 → 整份文件沒有會擋的(非 passive)滾輪監聽,不拖慢別處的捲動;接手完放掉;浮層關掉全部拿掉;
  *         T  手指在浮層上滑 → 同上(Popover 對話框內、DropdownMenu 頁面內);
+ *         A  開始捲不用等主執行緒:停在浮層自己的清單上(在中間、頂端、底端)、或錨點外面沒有捲動區 → 瀏覽器不等我們(那一下的 cancelable 是 false),清單只捲一倍;
+ *            指標不動、清單變短到沒得捲 → 最多少第一下,之後捲得到外面(A-shrink);
  *         N  不該捲的不捲:清單還沒到底(停在清單或它的捲軸上,只捲清單)、模態浮層的背景、右鍵選單、手指落在 touch-action: none 的零件、按著 Shift(橫捲)。
  *         捲動的是整頁(文件本身)時照瀏覽器原本的接續,DS 不管(H-page 只量沒有把它擋掉)。
  *   紅: 任一格的捲動區位移方向不符 → 指名那一格並 exit 1。修法前 F 停在浮層蓋上指標的那一刻,W / T 全部 0。
  *       `--selftest` 把原始碼弄壞再打包,各自必須讓指定的格紅、其他格照綠:
- *       (a) handoff 不接手(修前)  → F / W / T / B / R / H-first 紅   (b) own 不看停在浮層自己的清單上 → B-nested、N-own、N-own-scrollbar、E 紅
- *       (f) chain 清單到底就往外接 → E 紅   (g) steal 浮層中途搶走捲動(第一版)→ F-own、F-own-mid、F-start 紅   (h) sideways 橫向捲得動的也把直的留下 → W-own-row 紅
+ *       (a) handoff 不接手(修前)  → F / W / T / B / R / H-first 紅   (b) own 不看停在浮層自己的清單上 → B-nested、N-own、N-own-scrollbar、E、A-list 紅
+ *       (f) chain 清單到底就往外接 → E、A-list 紅   (g) steal 浮層中途搶走捲動(第一版)→ F-own、F-own-mid、F-start 紅   (h) sideways 橫向捲得動的也把直的留下 → W-own-row 紅
+ *       (u) always 停在自己的清單上也掛著會擋的 → A-list 紅   (v) bare 外面沒有捲動區也掛著 → A-bare 紅   (w) ongoing 不看外面那次捲動還沒完 → F-own、F-own-mid 紅   (x) rejudge 清單變短後不重判 → A-shrink 紅
  *       (i) corner 只聽內容根 → B-corner 紅   (j) strip 邊緣外側不接手 → B-ring、B-nested 紅   (s) stay 指標移開不放掉 → B-ring、B-nested 紅   (t) twice 同一下捲兩次 → B-ring 紅   (k) scrollbar 不認 ScrollArea 的捲軸 → N-own-scrollbar 紅   (l) shift 不看 Shift → N-shift 紅
  *       (n) both 不擋 Radix 的捲軸滾輪 → B-hop 紅   (o) leak 關掉不放監聽、block 整份文件掛會擋的 → R-free 紅;keep 接手完不放 → R-free、B-ring、B-nested 紅
  *       (p) leave 接手後的下一下不接著捲 → F-leave、B-hop 紅   (q) first 沒得捲的第一下放過去 → H-first 紅   (r) page 不看整頁捲不捲得動 → H-page 紅
@@ -101,26 +104,33 @@ const CASES = [
   { id: 'N-context-menu', q: 'page:context-menu', open: 'contextmenu', moves: false, what: '右鍵選單 → 背景不捲' },
   { id: 'E-last', q: 'page:ds-list', input: 'last', moves: false, what: '一格比清單剩下的長(往下、往上;頁面閒著、正忙)→ 清單捲到底(頂)就停,外面不動;再滾還是不動' },
   { id: 'E-last-dialog', q: 'dialog:ds-list', input: 'last', moves: false, what: '同上,對話框裡' },
+  { id: 'A-list', q: 'page:own-scroll', input: 'free-start', moves: false, spots: ['mid', 'top', 'top-back', 'end'], what: '停在浮層自己的清單上開始捲(在中間、頂端、頂端往回、底端;外面捲過)→ 瀏覽器不等主執行緒,清單只捲一倍,外面不動' },
+  { id: 'A-bare', q: 'bare:popover', input: 'free-start', moves: false, spots: ['none'], what: '錨點外面沒有捲動區 → 停在浮層上開始捲,瀏覽器不等主執行緒' },
+  { id: 'A-shrink', q: 'page:own-parts', input: 'shrink', moves: false, what: '指標不動,清單的內容變短到沒得捲(篩選)→ 最多少第一下,之後捲外面' },
   { id: 'N-touch-none', q: 'dialog:touch-none', input: 'touch', at: '#drag', moves: false, what: '手指落在自己管手勢的零件 → 背景不捲' },
 ]
 const POSITIVE = CASES.filter((c) => c.moves).map((c) => c.id)
 
 /** 原始碼突變(lib/storybook-css-fixture.mjs mutate):每一種正好改一處 */
 const MUTATIONS = [
-  { name: 'handoff', what: '不接手(修前)', from: 'const known = anchors.has(root)', to: 'if (root) return () => {}\n  const known = anchors.has(root)', mustFail: POSITIVE.filter((id) => id !== 'H-page') },
-  { name: 'own', what: '不看停在浮層自己的清單上', from: "if (overflows(el, 'y') || overflows(el, axis)) return true", to: '', mustFail: ['B-nested', 'E-wheel', 'E-touch', 'N-own', 'N-own-scrollbar', 'E-last', 'E-last-dialog'] },
+  { name: 'handoff', what: '不接手(修前)', from: 'const known = anchors.has(root)', to: 'if (root) return () => {}\n  const known = anchors.has(root)', mustFail: [...POSITIVE.filter((id) => id !== 'H-page'), 'A-shrink'] },
+  { name: 'own', what: '不看停在浮層自己的清單上', from: "if (overflows(el, 'y') || overflows(el, axis)) return true", to: '', mustFail: ['B-nested', 'E-wheel', 'E-touch', 'N-own', 'N-own-scrollbar', 'E-last', 'E-last-dialog', 'A-list'] },
   { name: 'scrollbar', what: '不認 ScrollArea 的捲軸', from: 'const el = scrollerAt(node)', to: 'const el = node', mustFail: ['N-own-scrollbar'] },
   { name: 'shift', what: '不看 Shift', from: 'event.shiftKey && !event.deltaX', to: 'false', mustFail: ['N-shift'] },
-  { name: 'chain', what: '清單到底就往外接', from: "if (overflows(el, 'y') || overflows(el, axis)) return true", to: 'if (overflows(el, axis) && canScroll(el, axis, 1)) return true', mustFail: ['E-wheel', 'E-touch', 'E-last', 'E-last-dialog'] },
+  { name: 'chain', what: '清單到底就往外接', from: "if (overflows(el, 'y') || overflows(el, axis)) return true", to: 'if (overflows(el, axis) && canScroll(el, axis, 1)) return true', mustFail: ['E-wheel', 'E-touch', 'E-last', 'E-last-dialog', 'A-list'] },
   { name: 'sideways', what: '橫向捲得動的也把直的留下', from: "if (overflows(el, 'y') || overflows(el, axis)) return true", to: "if (overflows(el, 'y') || overflows(el, 'x')) return true", mustFail: ['W-own-row'] },
-  { name: 'steal', what: '浮層中途搶走捲動', from: '!startedOutside && ', to: '', mustFail: ['F-own', 'F-own-mid', 'F-start'] },
+  { name: 'steal', what: '浮層中途搶走捲動', from: 'scroller.contains(gesture.start as Node | null) || ', to: '', mustFail: ['F-own', 'F-own-mid', 'F-start'] },
   { name: 'leave', what: '接手後的下一下不接著捲', from: 'if (raw && axis === taken.axis) take(', to: 'if (false) take(', mustFail: ['B-hop', 'F-leave'] },
   { name: 'first', what: '沒得捲的第一下放過去', from: 'else if (holdsGesture(event.target, root)) event.preventDefault()', to: '', mustFail: ['H-first'] },
   { name: 'page', what: '不看整頁捲不捲得動', from: 'const page = doc.scrollingElement', to: 'const page = null as Element | null', mustFail: ['H-page'] },
   { name: 'corner', what: '只聽內容根,不含定位框', from: "parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root", to: 'root', mustFail: ['B-corner'] },
   { name: 'strip', what: '邊緣外側不接手', from: 'if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)', to: '', mustFail: ['B-ring', 'B-nested'] },
   { name: 'stay', what: '指標移開不放掉邊緣那支監聽', from: "doc.addEventListener('pointermove', leave, { capture: true, passive: true })", to: '', mustFail: ['B-ring', 'B-nested'] },
-  { name: 'block', what: '整份文件掛會擋的滾輪監聽(第二、三版)', from: "doc.addEventListener('wheel', onWheel, { capture: true, passive: true })", to: "doc.addEventListener('wheel', onWheel, { capture: true, passive: false })", mustFail: ['R-free'] },
+  { name: 'block', what: '整份文件掛會擋的滾輪監聽(第二、三版)', from: "doc.addEventListener('wheel', onWheel, { capture: true, passive: true })", to: "doc.addEventListener('wheel', onWheel, { capture: true, passive: false })", mustFail: ['R-free', 'A-list', 'A-bare'] },
+  { name: 'always', what: '停在自己的清單上也掛著會擋的(比 0.1.0-beta.167 慢)', from: "staysInside(target, root, 'y') || !reachable(root)", to: '!reachable(root)', mustFail: ['A-list'] },
+  { name: 'bare', what: '外面沒有捲動區也掛著會擋的', from: ' || !reachable(root)', to: '', mustFail: ['A-bare'] },
+  { name: 'ongoing', what: '不看外面那次捲動還沒完', from: 'if (!ongoing && ', to: 'if (', mustFail: ['F-own', 'F-own-mid'] },
+  { name: 'rejudge', what: '清單變短後不重判', from: "['pointerover', 'wheel']", to: "['pointerover']", mustFail: ['A-shrink'] },
   { name: 'twice', what: '邊緣外側那支捲過了,接手那支再捲一次', from: '!taken?.scroller.isConnected || event.defaultPrevented ||', to: '!taken?.scroller.isConnected ||', mustFail: ['B-ring'] },
   { name: 'keep', what: '接手完不放掉監聽', from: "doc.removeEventListener('wheel', onHeld, { capture: true })", to: '', mustFail: ['B-ring', 'B-nested', 'R-free'] },
   { name: 'both', what: '接手時不擋 Radix 的捲軸滾輪', from: 'if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()', to: '', mustFail: ['B-hop'] },
@@ -197,7 +207,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   if (c.open) { await page.locator('#anchor').click({ button: 'right' }); await page.locator('#layer').waitFor() }
   await settled()
   const before = await page.evaluate(STATE)
-  if (c.input !== 'page' && !before.scrollable) throw fail('捲動區捲不動')
+  if (c.input !== 'page' && !c.q.startsWith('bare:') && !before.scrollable) throw fail('捲動區捲不動')
 
   if (c.input === 'points') {
     // 每一點各自從頭捲一下:少一點不動,使用者停在那一點就永遠捲不動
@@ -298,6 +308,43 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     const closed = await count()
     // 接手中讀不到會擋的監聽 = 沒有接手,「停手後放掉」就沒有量到東西 → 算紅
     return { ok: !opened.blocking && !!during.blocking && !after.blocking && closed.all < opened.all, detail: `會擋的:開著 ${opened.blocking}、接手中 ${during.blocking}、停手後 ${after.blocking};全部:開著 ${opened.all}、關掉後 ${closed.all}` }
+  }
+
+  if (c.input === 'shrink') {
+    await page.mouse.move(...(await centre('#own'))); await settled()
+    // 列 = 沒有子元素的那些;ScrollArea 在外面包幾層都一樣
+    await page.evaluate(() => { [...document.querySelectorAll('#own div')].filter((row) => !row.childElementCount).slice(1).forEach((row) => { row.style.display = 'none' }) })
+    await settled(); const from = (await page.evaluate(STATE)).pane
+    if (await page.evaluate(() => { const own = document.getElementById('own'); return own.scrollHeight > own.clientHeight + 1 })) return { ok: false, detail: '清單還捲得動' }
+    const seen = []
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), GESTURE_GAP_MS + 50) // 固定等待:下一下是新的一次手勢
+      await page.mouse.wheel(0, STEP_PX); await settled()
+      seen.push((await page.evaluate(STATE)).pane)
+    }
+    return { ok: from === before.pane && seen[1] - seen[0] === STEP_PX, detail: `清單沒得捲之後,外面 ${from} → ${seen.join(' → ')}` }
+  }
+
+  if (c.input === 'free-start') {
+    await page.evaluate(() => addEventListener('wheel', (event) => { (window.waits ??= []).push(event.cancelable) }, { capture: true, passive: true }))
+    const problems = []; const seen = []
+    for (const spot of c.spots) {
+      const room = before.own === null ? 0 : await page.evaluate(() => { const own = document.getElementById('own'); return own.scrollHeight - own.clientHeight })
+      const outer = before.own === null ? 0 : LAST_OUTER_PX
+      const [from, step, want] = { none: [null, STEP_PX, null], mid: [600, STEP_PX, 600 + STEP_PX], top: [0, STEP_PX, STEP_PX], 'top-back': [0, -STEP_PX, 0], end: [room, STEP_PX, room] }[spot]
+      await page.evaluate(([p, o]) => { document.getElementById('pane').scrollTop = p; const own = document.getElementById('own'); if (own) own.scrollTop = o }, [outer, from])
+      await page.mouse.move(2, 2); await settled()
+      await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), GESTURE_GAP_MS * 1.5) // 固定等待:上一次手勢結束
+      await page.evaluate(() => { window.waits = [] }); await page.mouse.move(...(await centre(before.own === null ? '#layer' : '#own'))); await settled()
+      await page.mouse.wheel(0, step); await settled(); await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), GESTURE_GAP_MS / 2) // 固定等待:瀏覽器自己捲的那一下送到
+      const now = await page.evaluate(STATE); const [waits] = await page.evaluate(() => window.waits)
+      if (waits === undefined) throw fail('沒有收到滾輪')
+      seen.push(`${spot} ${waits ? '要等' : '不等'}、清單 ${from} → ${now.own}、外面 ${outer} → ${now.pane}`)
+      if (waits) problems.push(`${spot} 要等主執行緒`)
+      if (now.own !== want) problems.push(`${spot} 清單捲錯量`)
+      if (now.pane !== outer) problems.push(`${spot} 外面不該動`)
+    }
+    return { ok: !problems.length, detail: [...problems, ...seen].join(';') }
   }
 
   if (c.input === 'last') {
