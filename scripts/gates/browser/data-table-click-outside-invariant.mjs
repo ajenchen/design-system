@@ -665,6 +665,27 @@ async function runChecks(page, label) {
   {
     const before = await farAt()
     if (before.x !== 200 || before.y !== 100 || before.proxyX !== 200) throw new InstrumentError(`租金表沒有捲到 200 / 100:${JSON.stringify(before)}`)
+    // 等畫面上的列都量過高、而且捲動停了:還沒量過就藏,列被量成 0 高也看不出來(慢的機器上改壞不會紅)。
+    // 自己的觀察者比表格的晚掛,收到每一列 = 表格那支也收到了;同一批列、同樣的位置連續 400ms 不變才往下。
+    const measured = await page.evaluate((cap) => new Promise((done) => {
+      const root = document.querySelector('[data-sheet="far"]')
+      const seen = new Set()
+      const ro = new ResizeObserver((entries) => { for (const e of entries) if (e.contentRect.height > 0) seen.add(e.target) })
+      const watched = new Set()
+      const began = performance.now()
+      let last = ''
+      let since = began
+      const step = (now) => {
+        const rows = [...root.querySelectorAll('[data-datatable-panel="center"] [data-row-auto][data-row-index]')].map((row) => row.parentElement)
+        for (const row of rows) if (!watched.has(row)) { watched.add(row); ro.observe(row) }
+        const key = root.querySelector('[data-datatable-hscroll]').scrollTop + '|' + rows.map((row) => row.style.top).join()
+        if (key !== last) { last = key; since = now }
+        const ok = rows.length > 0 && rows.every((row) => seen.has(row)) && now - since > 400
+        if (ok || now - began > cap) { ro.disconnect(); done(ok) } else requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    }), WAIT_CAP_MS)
+    if (!measured) throw new InstrumentError('租金表的列一直沒量完')
     await page.evaluate(() => window.__hideFar(true))
     await d.settle()
     if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')

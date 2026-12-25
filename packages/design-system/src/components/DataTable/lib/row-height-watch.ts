@@ -8,6 +8,8 @@
  * - **變矮**:列被寫回的 min-height 撐著,列與容器都不會動,所以另外觀察「長高過的列」裡格子內容的盒(`data-dt-cell-box`,不隨列拉伸)。
  *   標準列高的列一個都不觀察。盒的高由回呼直接給,不另外讀版面;換算後等於上次量到的列高(= 重量已經算進去)就不重量。
  *
+ * 字型載入中:換上字型的那一格排版先到、「字型載完」(data-table.tsx 聽 loadingdone,一定重量)後到。先等它,還不齊才量(還在載就只等兩個影格),不為同一套字型量兩次。
+ *
  * 一次回呼最多重量一次:瀏覽器每個畫面影格只送一次,連續變動(展開動畫)不會在同一影格重複量。
  * 虛擬捲動的表沒有第二條(容器高 = 估計總高,捲動中一直在變):標準列高的列自己長高仍不重量,同 0.1.0-beta.167。
  */
@@ -56,16 +58,42 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     }
   }
   const tallestBox = (tall: TallRow) => Math.max(0, ...tall.boxes.values())
+  // 列高 = 最高的盒 + 固定的內距與分隔線(chrome)。chrome 由「那次重量到的列高 − 當時最高的盒」得到。
+  const outdated = (row: HTMLElement) => {
+    const tall = tallRows.get(row)!
+    return tall.chrome != null && Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5
+  }
+  const settle = (rows: Iterable<HTMLElement>) => {
+    for (const row of rows) {
+      const tall = tallRows.get(row)!
+      tall.chrome = tall.height - tallestBox(tall)
+    }
+  }
+  const waiting = new Set<HTMLElement>()
+  let queued = false
+  // 還在載(可能很久):先看。已經載完:「字型載完」的通知還在路上,等它到了、重量過了再看
+  const afterFonts = () => {
+    if (document.fonts.status === 'loading') recheck()
+    else void document.fonts.ready.then(() => requestAnimationFrame(recheck))
+  }
+  const recheck = () => {
+    queued = false
+    if (stopped || container.clientWidth === 0) return
+    if ((!isVirtual() && !lanesLevel(container)) || [...waiting].some(outdated)) remeasure()
+    settle(waiting)
+    waiting.clear()
+  }
 
   const ro = new ResizeObserver((entries) => {
     // 整張表藏起來(分頁籤 / 收合區塊切走,寬 0):量不到高,什麼都不做;再出現時寬從 0 變回來,走「寬變」重量一次
     if (container.clientWidth === 0) { lastWidth = 0; return }
     let stale = false
+    let widthChanged = false
     const touched = new Set<HTMLElement>()
     for (const entry of entries) {
       if (entry.target === container) {
         const { width, height } = entry.contentRect
-        if (width !== lastWidth) stale = true
+        if (width !== lastWidth) stale = widthChanged = true
         else if (height !== lastHeight && !isVirtual() && !lanesLevel(container)) stale = true
         lastWidth = width
         lastHeight = height
@@ -87,16 +115,15 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       tall.boxes.set(box, entry.contentRect.height)
       touched.add(row)
     }
-    // 列高 = 最高的盒 + 固定的內距與分隔線(chrome)。chrome 由「那次重量到的列高 − 當時最高的盒」得到。
-    for (const row of touched) {
-      const tall = tallRows.get(row)!
-      if (tall.chrome != null && Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5) stale = true
+    if ([...touched].some(outdated)) stale = true
+    if (queued || (stale && !widthChanged && document.fonts?.status === 'loading')) {
+      for (const row of touched) waiting.add(row)
+      if (!queued) requestAnimationFrame(() => requestAnimationFrame(afterFonts))
+      queued = true
+      if (!widthChanged) return
     }
     if (stale) remeasure()
-    for (const row of touched) {
-      const tall = tallRows.get(row)!
-      tall.chrome = tall.height - tallestBox(tall)
-    }
+    settle(touched)
   })
   ro.observe(container)
 
