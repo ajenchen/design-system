@@ -53,7 +53,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -838,7 +837,7 @@ import { Empty } from '@/design-system/components/Empty/empty'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { SidebarGroup, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 const option = [{ value: 'finance', label: 'Finance' }]
-module.exports = Object.fromEntries(Object.entries({
+globalThis.__acceptedMarkup = Object.fromEntries(Object.entries({
   'empty-description': <Empty description="Accepted text" />,
   'sidebar-group-label': <SidebarProvider><SidebarGroup><SidebarGroupLabel>Accepted text</SidebarGroupLabel></SidebarGroup></SidebarProvider>,
   'menu-line-end-text': <MenuItem tag="Accepted text">Open order</MenuItem>,
@@ -868,13 +867,16 @@ function chainMatches(chain, selector) {
 
 async function runAcceptedContrastMarkup() {
   const { elements } = JSON.parse(readFileSync(new URL('../../packages/design-system/tools/ui-geometry/accepted-contrast.json', import.meta.url), 'utf8'))
-  const code = await bundleDsHarness({ root: REPO_ROOT, harness: ACCEPTED_HARNESS, harnessName: 'accepted-contrast.harness.tsx', platform: 'node', format: 'cjs' })
-  const mod = { exports: {} }
-  new Function('module', 'exports', 'require', code)(mod, mod.exports, createRequire(import.meta.url))
-  assert.deepEqual(Object.keys(mod.exports).sort(), elements.map(({ id }) => id).sort(), 'accepted-contrast.json 加了一種,這裡也要畫一個出來')
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: ACCEPTED_HARNESS, harnessName: 'accepted-contrast.harness.tsx' })
+  // 打包好的寫成固定檔名再載入,import() 只准字面字串(scripts/.gate-bundles/README.md)
+  mkdirSync(join(REPO_ROOT, 'scripts/.gate-bundles'), { recursive: true })
+  writeFileSync(join(REPO_ROOT, 'scripts/.gate-bundles/accepted-contrast.mjs'), code)
+  await import('../.gate-bundles/accepted-contrast.mjs')
+  const markup = globalThis.__acceptedMarkup
+  assert.deepEqual(Object.keys(markup).sort(), elements.map(({ id }) => id).sort(), 'accepted-contrast.json 加了一種,這裡也要畫一個出來')
   for (const { id, selector } of elements) {
-    const chain = chainAround(mod.exports[id], 'Accepted text')
-    assert.ok(chain, `${id}:畫不出那段字(儀器失效):${mod.exports[id].slice(0, 300)}`)
+    const chain = chainAround(markup[id], 'Accepted text')
+    assert.ok(chain, `${id}:畫不出那段字(儀器失效):${markup[id].slice(0, 300)}`)
     assert.ok(chainMatches(chain, selector), `${id}:字在 <${chain[0].tag} class="${chain[0].attrs.class ?? ''}"> 裡,名單的「${selector}」對不到這一層`)
   }
   // 對照組:字多包一層就要對不到;同色的產品文字也不可以對到
