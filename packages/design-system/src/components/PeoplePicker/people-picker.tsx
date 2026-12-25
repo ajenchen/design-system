@@ -253,10 +253,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       .filter((v) => !base.some((p) => isSamePerson(p, v)))
       .map((v) => {
         const known = findKnownById(resolvePerson(v).id || null) ?? findKnownPerson(personKey(v))
-        return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : resolvePerson(v).id ? v : undefined
+        return known && isSamePerson(known, v) ? mergeSamePerson(v, known) : v
       })
-      .filter((p): p is PersonValue => !!p)
-    return indexPeople(base, missing, (p) => !!findKnownById(resolvePerson(p).id || null), selected)
+    return indexPeople(base, missing, selected)
   }, [resolvedMode, people, suggestions, value, findKnownPerson, findKnownById])
   const toOption = (p: PersonValue) => personToSelectOption(p, directory.keyOf(p))
   const optionFilter: SelectMenuFilterOption = typeof filterOption === 'function' ? (opt, search) => filterOption(directory.listedOf(opt.value), search) : filterOption

@@ -108,10 +108,9 @@ export function mergeSamePerson(value: PersonValue, listed: PersonValue): Person
  * 選單選項的識別值。平常就是姓名(表單送出、移除播報沿用);名單裡有兩位以上同名、`id` 不同的人時,那幾位改用 `id`,否則點第二位會選到第一位。
  * `unlisted` = 已選但不在這次名單裡的人:姓名沒被占用就留姓名;被同名的人占用了才改用 `id`。他的名字與頭像由 `selectedOptions`
  * 帶給欄位(選單沒有他那一列,Combobox / Select 查不到就會把識別值當名字畫出來、念出來,也沒有頭像)。
- * `isRemembered` = 這位在名單裡出現過、照 `id` 記住了:之後名單怎麼變都帶他本人的 —— 不看名單此刻有沒有同名的人,清單清空時就看不出來。
  * `selected` = 已選的值:同一位(同 `id`)的名字跟名單寫的不同時,欄位與表單照值,選單那一列照名單(people-picker.spec.md「邊界案例」)。
  */
-export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [], isRemembered: (person: PersonValue) => boolean = () => false, selected: PersonValue[] = []) {
+export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [], selected: PersonValue[] = []) {
   // 名單裡的那一筆 → 欄位要用的那一筆;只放名字不同的
   const renamed = new Map<PersonValue, PersonValue>()
   for (const value of selected) {
@@ -148,17 +147,15 @@ export function indexPeople(listed: PersonValue[], unlisted: PersonValue[] = [],
       return at >= 0 ? unlistedKeys[at] : resolvePerson(value).name
     },
     /**
-     * 已選的人自己帶給欄位的名字與頭像(識別值相同時勝過選單那一列):名字跟名單寫的不同的;不在名單,而且記住過或有同名的別人
-     * (在名單裡,或同樣已選)的。值自己帶的、從沒在名單出現過又沒有同名的人不算。停用與否照名單,不在名單的人拿得掉
+     * 已選的人自己帶給欄位的名字與頭像(識別值相同時勝過選單那一列):名字跟名單寫的不同的;不在名單的(選單沒有他那一列,
+     * 不帶的話欄位只剩名字、沒有頭像)。停用與否照名單,不在名單的人拿得掉
      */
     selectedOptions: [
       ...[...renamed].map(([person, own]) => {
         const { disabled, disabledReason } = resolvePerson(person)
         return { ...personToSelectOption(own, keyOf(person)), disabled, disabledReason }
       }),
-      ...unlisted.map((person, i): [string, PersonValue] => [unlistedKeys[i], person])
-        .filter(([key, person]) => isRemembered(person) || key !== resolvePerson(person).name || listed.some((other) => resolvePerson(other).name === key))
-        .map(([key, person]) => ({ ...personToSelectOption(person, key), disabled: undefined, disabledReason: undefined })),
+      ...unlisted.map((person, i) => ({ ...personToSelectOption(person, unlistedKeys[i]), disabled: undefined, disabledReason: undefined })),
     ],
     /** 識別值 → 欄位與表單用的人;找不到時就是那串字(值只給了姓名) */
     personOf: (key: string): PersonValue => renamedByKey.get(key) ?? byKey.get(key) ?? key,
