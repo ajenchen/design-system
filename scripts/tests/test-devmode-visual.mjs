@@ -588,6 +588,8 @@ const OWNERSHIP = [
   ['design-system-components-carousel-展示--homepage-hero-banner', [['[aria-roledescription="slide"]', { component: 'CarouselItem' }], ['[aria-roledescription="slide"] > div', null]]],
   // 資料再多，表格仍要認得出來。數字與文字不能把讀取的額度用完。
   ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
+  // 行事曆收到產品的函式，格線又在裡面一層。格線、星期列和日期格仍是行事曆的，格子裡的內容不標。
+  ['design-system-components-calendar-展示--product-composed-toolbar', [['[role="grid"]', { within: 'Calendar' }], ['[role="columnheader"]', { within: 'Calendar' }], ['[role="gridcell"]', { within: 'Calendar' }], ['[role="gridcell"] *', null]]],
   // 範本 App 用安裝的套件，不是原始碼。
   ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
 ]

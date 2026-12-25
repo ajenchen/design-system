@@ -5,6 +5,8 @@
 type Registry = Map<unknown, string>
 type Source = () => Promise<Record<string, unknown>>
 let registry: Registry | undefined
+/** The internal components that draw a public component's own grid, by the name of that public component. */
+let parts: Registry = new Map()
 let loading: Promise<void> | undefined
 let failed = false
 let sources: Source[] = [() => import('@qijenchen/design-system')]
@@ -22,6 +24,14 @@ export function componentNames(exports: Record<string, unknown>): Registry {
     names.set(value, other ? other + ' / ' + name : name)
   }
   return names
+}
+
+// A component whose grid sits further inside lists the internal components that
+// draw it under this symbol. They are not exported, so no caller can have placed
+// one: identity again, not a guess from roles or class names.
+const partsOf = Symbol.for('@qijenchen/design-system/parts')
+export function partNames(names: Registry): Registry {
+  return new Map([...names].flatMap(([type, name]) => ((type as { [partsOf]?: unknown[] })[partsOf] ?? []).map((part) => [part, name] as const)))
 }
 
 /** An icon by the name its package exports today, then the older names that still import the same icon. */
@@ -64,7 +74,10 @@ export function loadComponents(): Promise<void> {
     const loaded = written.flatMap((result) =>
       result.status === 'fulfilled' ? [...componentNames(result.value as Record<string, unknown>)] : [],
     )
-    if (loaded.length) registry = new Map(loaded)
+    if (loaded.length) {
+      registry = new Map(loaded)
+      parts = partNames(registry)
+    }
     // Names are additive. A failed chunk must not disable measurement, and
     // the next activation may try again.
     failed = loaded.length === 0 || results.some((result) => result.status === 'rejected')
@@ -224,6 +237,7 @@ function pieceOf(path: Fiber[]) {
   const chain = outer.filter((role) => role && !/^(none|presentation|generic)$/.test(role))
   return chain.every((role, i) => holders[i ? chain[i - 1] : own]?.split(' ').includes(role)) && !holders[chain.at(-1)!]
 }
+const isRoot = (path: Fiber[]) => path.filter((fiber) => HOST.has(fiber.tag)).length === 1
 
 /**
  * `component` is the public component that renders this very element.
@@ -250,6 +264,8 @@ function resolve(el: Element): Identity & { slot?: boolean } {
   for (let fiber = own.return; fiber; fiber = fiber.return) {
     if (HOST.has(fiber.tag)) root = false
     if (!root && component) break
+    const whole = parts.get(fiber.type)
+    if (whole && !component && !trigger && (isRoot(path) || pieceOf(path))) return { within: whole }
     const name = registry!.get(fiber.elementType) ?? registry!.get(fiber.type)
     if (name) {
       const mine = owns(fiber, path)
