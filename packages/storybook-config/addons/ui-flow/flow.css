@@ -802,9 +802,7 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-scroll {
   min-height: 0;
 }
-/* The rule parts one task from the next. After the last there is nothing to part. */
 .uf-journey:last-child {
-  border-bottom-color: transparent;
   padding-bottom: var(--layout-space-bottom);
 }
 .uf-app .uf-key {

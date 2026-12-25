@@ -396,6 +396,43 @@ try {
     })
     assert(padded.off < 2 && Math.abs(padded.size / plain.size - 1) < 0.01, `${width}×${height} 的全圖把右邊空的一欄也算進去：畫面 ${plain.size.toFixed(1)} → ${padded.size.toFixed(1)} px，左右差 ${padded.off.toFixed(1)} px`)
   }
+  // 開了返回線再關掉，要回到原位。
+  if (await returns.count()) {
+    await resize(1140, 806)
+    if ((await returns.getAttribute('aria-pressed')) === 'true') await returns.click()
+    for (const [name, act] of looks.slice(0, 2)) {
+      await act()
+      await settle(p)
+      const start = await camera()
+      for (let i = 0; i < 2; i++) {
+        await returns.click()
+        await settle(p)
+      }
+      assert.deepEqual(await camera(), start, `「${name}」時開了返回線再關掉，沒有回到原位`)
+    }
+  }
+  // 適合視窗的範圍不能跟著當下的縮放變。放大時量和縮小時量，放出來要一樣。
+  // 標題比畫面更靠左、整欄又比視窗寬時才量得到，所以借用一個這樣的版面。
+  await p.evaluate(() => {
+    const world = document.querySelector('.uf-world')
+    world.dataset.planeWidth = '2400'
+    world.style.gridTemplateColumns = '2400px'
+    for (const el of world.querySelectorAll('.uf-journey, .uf-summary')) el.style.width = '2400px'
+  })
+  const fitted = []
+  for (const name of ['原尺寸', '全圖']) {
+    await resize(1140, 806)
+    await get(name).click()
+    await settle(p)
+    await resize(1140, 805)
+    await tab.click()
+    await get('適合視窗').click()
+    await settle(p)
+    fitted.push(await camera())
+  }
+  assert(Math.abs(fitted[0].size - fitted[1].size) < 0.05 && Math.abs(fitted[0].middle[0] - fitted[1].middle[0]) < 0.5, '適合視窗跟著量的時候的縮放變：' + JSON.stringify(fitted))
+  await p.reload()
+  await p.locator('[data-step] img').first().waitFor()
   // 視窗再大，全圖也要放滿，除非已經是原尺寸。
   for (const [width, height] of [[1620, 856], [2260, 1300]]) {
     await resize(width, height)
@@ -683,6 +720,20 @@ try {
     errors.push(...out.issues.map((t) => width + ' ' + t))
   }
 
+  // 剛打開、什麼都還沒動，畫面就要清楚。縮圖不夠大時換成原圖，夠大時不多載。用兩倍螢幕，需要的像素最多。
+  const seen = new Set()
+  for (const [width, height] of [[2260, 1300], [1620, 910], [1140, 860], [740, 774], [390, 700]]) {
+    const fresh = await localPage(browser, url, { viewport: { width, height }, deviceScaleFactor: 2, locale: 'zh-TW' }, errors)
+    await fresh.goto(url.href)
+    await fresh.locator('[data-step] img').first().waitFor()
+    await settle(fresh)
+    const [need, own, full] = await fresh.locator('[data-step] img').first().evaluate((img) => [img.getBoundingClientRect().width * devicePixelRatio, img.naturalWidth, img.getAttribute('src') === img.dataset.full])
+    const small = need > data.width / 3
+    seen.add(small)
+    assert.equal(full, small, `${width}×${height} 剛打開時，畫面要 ${Math.round(need)} px 寬，用的圖只有 ${own}`)
+    await fresh.close()
+  }
+  console.log('剛打開時的圖都夠清楚', seen.has(true) ? '' : '（這支流程在這幾種大小都不需要原圖）')
   assert.equal(await p.locator('.uf-stage, iframe[data-uf-viewport]').count(), 0, '一般瀏覽不應載入內嵌原型')
   assert.deepEqual(errors, [])
   console.log('PASS')
