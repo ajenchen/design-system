@@ -566,7 +566,15 @@ function camera(
       const at = (el: Element) => (el.getBoundingClientRect().left - worldBox.left) / unit
       const plane = section.querySelector<HTMLElement>('.uf-plane')!
       const title = section.querySelector<HTMLElement>('.uf-summary h2')!
-      const parts = [plane, title].map((el) => [at(el), at(el) + el.offsetWidth])
+      // A caption grows from its left edge as the plane shrinks, and its padding with it.
+      // Add up the unscaled offsets, or this zoom would feed into the next fit.
+      let inset = 0
+      for (let el: HTMLElement | null = title; el && el !== section; el = el.offsetParent as HTMLElement | null)
+        inset += el.offsetLeft
+      const parts = [
+        [at(plane), at(plane) + plane.offsetWidth],
+        [at(section) + inset, at(section) + inset + title.offsetWidth],
+      ]
       every.push(...parts)
       spans.set(section, span(parts, at(section), at(section) + section.offsetWidth))
     }
@@ -701,7 +709,11 @@ export function useViewport(active: string) {
       if (img && section) lens.layout(Number(canvas.dataset.base), section)
     }
     const observer = new ResizeObserver(update)
-    const controls = new MutationObserver(lens.refreshLabels)
+    // The pictures arrive after the first layout, too late for the sharpening it asks for.
+    const controls = new MutationObserver(() => {
+      lens.refreshLabels()
+      lens.sharpen()
+    })
     controls.observe(canvas, { childList: true, subtree: true })
     pane.addEventListener('scroll', lens.remember)
     pane.addEventListener('uf-viewend', lens.sharpen)
