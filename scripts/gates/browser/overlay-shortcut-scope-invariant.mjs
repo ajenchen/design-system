@@ -16,6 +16,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**圖自己縮放後回報的百分比不拿來置中**,只有工具列與鍵盤改的才置中」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
@@ -41,7 +42,7 @@
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、減少動態下輪播換張直接到位(一般設定照滑)。
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -187,6 +188,40 @@ const ctrlWheel = async (page) => {
   await page.mouse.move(at.x, at.y)
   const cdp = await page.context().newCDPSession(page)
   return async (deltaY, times) => { for (let i = 0; i < times; i++) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }) }
+}
+/**
+ * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
+ * afterPaint:第一下照常,其餘全部落在「第一下的百分比剛畫上工具列、React 的 effect 還沒跑」那一刻 = 頁面忙時的捏合;不給就全部擠在同一格。
+ * thenKey:捏完同一刻按這個鍵。
+ * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
+ */
+async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey } = {}) {
+  const left = await page.evaluate(async ({ deltas, afterPaint, at, thenKey }) => {
+    const pane = document.querySelector('.react-transform-wrapper'), r = pane.getBoundingClientRect()
+    const point = { clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }
+    const pinch = () => pane.querySelector('img').dispatchEvent(new WheelEvent('wheel', { ...point, deltaY: deltas.shift(), ctrlKey: true, bubbles: true, cancelable: true }))
+    const rest = () => { while (deltas.length) pinch() }
+    if (!afterPaint) rest()
+    else await new Promise((done) => {
+      const watch = new MutationObserver(() => { watch.disconnect(); rest(); done() })
+      watch.observe(document.querySelector('[role="dialog"] input'), { attributes: true })
+      setTimeout(() => { watch.disconnect(); done() }, 3000)
+      pinch()
+    })
+    if (thenKey) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
+    return deltas.length
+  }, { deltas, afterPaint, at, thenKey })
+  return { ...await viewerReady(page), left }
+}
+/** 按一個鍵,等圖開始動就回來(置中動畫還在走) */
+const pressUntilMoving = async (page, key) => {
+  const moved = await page.evaluate(async (key) => {
+    const img = document.querySelector('.react-transform-wrapper img'), width = () => img.getBoundingClientRect().width, start = width()
+    ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    for (let i = 0; i < 300 && width() === start; i++) await new Promise(requestAnimationFrame)
+    return width() !== start
+  }, key)
+  if (!moved) throw new InstrumentError(`按 ${key} 之後置中動畫沒有開始`)
 }
 /** 送一個合成按鍵到目前焦點,回傳有沒有被接手(真的 Ctrl+F / Alt+← 會動到瀏覽器本身,不能真按) */
 const swallowed = (page, init) => page.evaluate((i) => {
@@ -408,6 +443,41 @@ const MEDIA_ROWS = [
     await send(-6.9, 10); const up = await viewerReady(page)
     await send(6.9, 10); const back = await viewerReady(page)
     return [up.zoom >= a.zoom * 2 && Math.abs(back.zoom - a.zoom) <= 1, `${a.zoom}% → ${up.zoom}% → ${back.zoom}%`]
+  } },
+  { id: 'viewer-pinch-busy', group: 'wheel', show: 'viewer', what: '頁面忙、畫面慢半拍時捏合:工具列的百分比跟圖一致、圖留在游標那裡不被拉回中央,捏回去回到原位', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const up = await pinchInPage(page, Array(10).fill(-6.9), { afterPaint: true, at: 0.25 })
+    const back = await pinchInPage(page, Array(10).fill(6.9), { afterPaint: true, at: 0.25 })
+    const left = up.left + back.left
+    return [!left && up.zoom >= a.zoom * 2 && up.scale === up.zoom && up.offX > 200 && Math.abs(back.zoom - a.zoom) <= 1 && back.scale === back.zoom, `${a.zoom}% → ${up.zoom}%(實際 ${up.scale}%、中心偏 ${up.offX}px)→ ${back.zoom}%(實際 ${back.scale}%)${left ? `;工具列不再更新,${left} 下沒捏完` : ''}`]
+  } },
+  { id: 'viewer-pinch-same-frame', group: 'wheel', show: 'viewer', what: '同一格畫面裡捏出去又捏回來:停在原位,工具列的百分比跟圖一致', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    const back = await pinchInPage(page, [-6.9, 6.9])
+    return [back.zoom === a.zoom && back.scale === back.zoom, `${a.zoom}% → ${back.zoom}%(實際 ${back.scale}%)`]
+  } },
+  { id: 'viewer-pinch-while-centering', group: 'wheel', show: 'viewer', what: '按 + 之後置中動畫還沒走完就捏合:工具列的百分比跟圖一致', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    await pressUntilMoving(page, '+')
+    const after = await pinchInPage(page, [-6.9])
+    return [after.zoom > a.zoom && after.scale === after.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '直式的圖捏大到偏一邊,馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
+    const a = await viewerPress(page, 'ArrowRight') // 直式:縮回 100% 比檢視區窄,置中途中會超出套件算的邊界,它的對齊才會動手
+    const after = await pinchInPage(page, Array(10).fill(-6.9), { at: 0.02, thenKey: '0' })
+    return [after.zoom === 100 && after.scale === 100 && Math.abs(after.offX) <= 2, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%),中心偏 ${after.offX}px`]
+  } },
+  { id: 'viewer-sideways-while-centering', group: 'wheel', show: 'viewer', what: '放大後按 F,置中動畫還在走就橫滑:之後改視窗大小仍符合頁面', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    await viewerPress(page, '+', '+', '+')
+    await pressUntilMoving(page, 'f')
+    await page.evaluate(() => {
+      document.querySelector('.react-transform-wrapper img').dispatchEvent(new WheelEvent('wheel', { deltaX: 24, deltaY: 0, bubbles: true, cancelable: true }))
+    })
+    const fit = await viewerReady(page)
+    await page.setViewportSize({ width: 760, height: 620 })
+    const after = await viewerReady(page)
+    return [fit.zoom === a.zoom && after.zoom < fit.zoom && after.fits, `F ${fit.zoom}% → 視窗變小 ${after.zoom}%,整張可見 ${after.fits}`]
   } },
   { id: 'viewer-ctrl-wheel', group: 'wheel', show: 'viewer', what: '按著 Ctrl 滾滑鼠一格 ≤ 5%(細滾輪的小步、頁面沒收到 Ctrl 鍵時也是)', run: async ({ page }) => {
     const a = await viewerReady(page)
@@ -674,14 +744,29 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
   { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel', 'viewer-ctrl-wheel', 'viewer-two-finger'],
     apply: (s) => replaceOnce(s, /(?<=WHEEL_STEP = )0\.0003/, '0.03') },
-  { id: 'viewer-pinch-as-wheel', group: 'wheel', what: '捏合照滾輪的步進算(幾乎不動)', file: IMAGE, red: ['viewer-pinch'],
+  { id: 'viewer-pinch-as-wheel', group: 'wheel', what: '捏合照滾輪的步進算(幾乎不動)', file: IMAGE, red: ['viewer-pinch', 'viewer-pinch-busy'],
     apply: (s) => replaceOnce(s, /pinch \? PINCH_STEP : WHEEL_STEP/, 'WHEEL_STEP') },
+  { id: 'viewer-recenters-own-report', group: 'wheel', what: '自己回報的百分比又當成使用者在工具列改的', file: IMAGE, red: ['viewer-pinch-busy'],
+    apply: (s) => replaceOnce(s, / \|\| fromGesture\) return/, ') return') },
+  { id: 'viewer-drops-unrendered-report', group: 'wheel', what: '還沒畫出來的回報不算,只跟畫面上的百分比比', file: IMAGE, red: ['viewer-pinch-same-frame'],
+    apply: (s) => replaceOnce(s, /nextZoom !== \(reported && reported !== handledGestureRef\.current \? reported\.zoom : zoom\)/, 'nextZoom !== zoom') },
+  { id: 'viewer-deaf-while-centering', group: 'wheel', what: '置中動畫期間的滾動不回報', file: IMAGE, red: ['viewer-pinch-while-centering'],
+    apply: (s) => replaceOnce(s, /(?<=centeringRef\.current = 0\n\s*)programmaticZoomRef\.current = false(?=\n\s*\})/, '') },
+  { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
+    apply: (s) => replaceOnce(s, / && e\.deltaY\) \{/, ') {') },
+  { id: 'viewer-wheel-end-beats-centering', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中', file: IMAGE, red: ['viewer-key-after-pinch'],
+    apply: (s) => replaceOnce(s, /if \(lib\?\.wheelAnimationTimer\)/, 'if (false && lib?.wheelAnimationTimer)') },
   { id: 'viewer-held-ctrl-as-pinch', group: 'wheel', what: '不看鍵盤有沒有真的按著 Ctrl', file: IMAGE, red: ['viewer-ctrl-wheel'],
     apply: (s) => replaceOnce(s, / && !ctrlHeld/, '') },
   { id: 'viewer-notch-as-pinch', group: 'wheel', what: '一下的量再大也當捏合', file: IMAGE, red: ['viewer-ctrl-wheel'],
     apply: (s) => replaceOnce(s, / && Math\.hypot\(e\.deltaX, e\.deltaY\) < 50/, '') },
-  { id: 'viewer-recenters-rounded', group: 'wheel-half', what: '停在半個百分比時又置中到四捨五入的倍率', file: IMAGE, red: ['viewer-wheel-half'],
-    apply: (s) => replaceOnce(s, /if \(Math\.round\(currentScale \* 100\) === zoom\) return/, 'if (Math.abs(currentScale - zoom / 100) < 0.005) return') },
+  // 三道一起拿掉才會卡住:自己的回報不置中、半個百分比算到了、置中期間滾的照算,各自都擋得住這條路
+  { id: 'viewer-recenters-rounded', group: 'wheel-half', what: '停在半個百分比時又置中到四捨五入的倍率,置中期間滾的不算', file: IMAGE, red: ['viewer-wheel-half'],
+    apply: (s) => [
+      [/ \|\| fromGesture\) return/, ') return'],
+      [/if \(Math\.round\(currentScale \* 100\) === zoom\) return/, 'if (Math.abs(currentScale - zoom / 100) < 0.005) return'],
+      [/if \(centeringRef\.current && e\.deltaY\)/, 'if (false)'],
+    ].reduce((code, [from, to]) => replaceOnce(code, from, to), s) },
   { id: 'carousel-outside-keeps-room', group: 'carousel-outside', what: '只有一張時外側仍讓位', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
     apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
   { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
