@@ -29,6 +29,8 @@
  *            「只剩骨架底多久」只印不判:它含合成器自己先捲過去的那一段,長短跟著機器走;判的是下面 (d) 主執行緒送出的那幾幀。
  *        (d) 主執行緒送出的每一幀,可視範圍都有列(2026-12-22;lib `uncoveredMainFrames`):捲動中每一筆 rAF 取樣,掛著的列要蓋滿可視列帶,
  *            0 幀才過,與機器快慢無關(收到位置的那個畫面更新就畫完,就不會缺)。`--selftest` 每次另跑一趟「捲動事件晚一個畫面更新才到表格」,必須紅。
+ *            例外(BL-905):捲得比重畫快時元件一次只補幾列,那幾幀改成要求至少看得到一列;另判「重畫落空」(lib `landingDecision`):掛出去的列到下一次重畫時
+ *            一列都不在視窗裡的次數不得過半。`--selftest` 另跑一趟關掉分批、每次重畫多忙等的,必須紅。
  *        (e) 捲動時重算樣式的元素數不得超過參考的 1.5 倍(2026-12-22;lib `restyleDecision`;計分的追蹤趟在快捲量完之後,另外一次捲一列、捲 12 次量:
  *            快捲一次換十來列、本來就要重算大半個容器,規則寫壞只多三成;一次換一列時差好幾倍)。`--mode=pinned --selftest`
  *            另跑兩趟:原樣與注入一條「主體是 `*` 的相鄰兄弟規則」,後者必須超過。
@@ -167,7 +169,7 @@ function runtimeSourceDiffers(ref) {
   return splitNulPaths(run.stdout).some((f) => /^(packages|src)\/.*\.(tsx?|jsx?|css)$/.test(f))
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
-import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
+import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, landingDecision, LANDING_MIN_FRAMES, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
 import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -419,6 +421,8 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     const real = centerRowList(':not([data-fs-fake])')
     let rTop = 0, rBot = 0
     if (real.length) { const a = real[0].getBoundingClientRect(), b = real[real.length - 1].getBoundingClientRect(); rTop = Math.min(a.top, b.top) - bandTop; rBot = Math.max(a.bottom, b.bottom) - bandTop }
+    const iv = []
+    for (const [a, b] of [...real].map((r) => { const q = r.getBoundingClientRect(); return [q.top - bandTop, q.bottom - bandTop] }).sort((x, y) => x[0] - y[0])) { const seg = iv[iv.length - 1]; if (seg && a - seg[1] <= 1) seg[1] = Math.max(seg[1], b); else iv.push([a, b]) }
     let visible = 0, missing = 0, empty = 0
     for (const r of leftRowList()) {
       const rr = r.getBoundingClientRect()
@@ -432,7 +436,7 @@ const START_SAMPLER = ({ sabotage, startPx, band }) => {
     }
     // 左面板落後量:修前它是自己的捲動盒(JS 同步 scrollTop);修後它在捲動盒裡(F2 的左面板、單盒結構 每列的左 lane 都是),結構上不可能落後(記成同一個值)。
     // 殼列數同樣查所有中央 lane / 面板(centerQ),不是只查第一個
-    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
+    S.frames.push({ t, dt: t - lastT, shells: centerQ('[data-row-shell]').length, st: cb.scrollTop, lst: left ? (cb.contains(left) ? cb.scrollTop : left.scrollTop) : null, H, visible, missing, empty, rTop, rBot, iv, batch: window.__dtRowRenderStats?.scrollBatch === true, rows: real.length, commits: S.commits - lastCommits, scrolls: S.scrollEvents - lastScroll })
     lastT = t; lastCommits = S.commits; lastScroll = S.scrollEvents
   }
   const loop = () => { if (!S.on) return; sample(); requestAnimationFrame(loop) }
@@ -719,12 +723,14 @@ const summarizeProfile = (profile, staticDir) => {
 }
 
 // ── 一次 run ──
-const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, css = '' }) => {
+const runOnce = async ({ build, mode, base, server = null, sabotage, profile, busyMs = SCROLL_BUSY_MS, hideContent = false, pointer = 'pinned', trace = false, traceLayers = true, lateScroll = false, noBatch = false, css = '' }) => {
   const browser = await launchBrowser({ args: SMOOTH === 'off' ? ['--disable-smooth-scrolling'] : [] })
   try {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
     if (lateScroll) await page.addInitScript(LATE_SCROLL)
+    // 元件把「這一幀是分批補列」寫進這個物件(BL-905);noBatch = 關掉分批、照舊整窗重畫((d) 的對照組)
+    await page.addInitScript((off) => { window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {}, noScrollBatch: off } }, noBatch)
     await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。
@@ -1181,6 +1187,9 @@ const measureTrip = async ({ build, base, server, mode, i }) => {
     const late = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, lateScroll: true })
     const plain = await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer })
     r.coverControl = { late: uncoveredMainFrames(late.frames), plain: uncoveredMainFrames(plain.frames) }
+    // 每次重畫多忙等一段 + 關掉分批 = 捲得比重畫快、照舊整窗重畫:必須量得到「重畫落空」
+    const old = await runOnce({ build, mode, base, server, sabotage: true, profile: false, pointer, noBatch: true })
+    r.landingControl = landingDecision(old.frames)
     if (mode === 'pinned') {
       const [a, b] = [await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false }), await runOnce({ build, mode, base, server, sabotage: false, profile: false, pointer, trace: true, traceLayers: false, css: RESTYLE_ALL_CSS })]
       r.restyleControl = restyleDecision({ mine: [b.trace?.summary?.counts.restyledElements], ref: [a.trace?.summary?.counts.restyledElements] })
@@ -1495,6 +1504,12 @@ if (SELFTEST) {
       console.log(`${pass ? '✓' : '✗'} selftest 主執行緒每一幀都有列 ${r.build}/${r.mode}:捲動事件晚一個畫面更新才到 → ${late.uncovered}/${late.measured} 幀缺列(需 ≥ 1);原樣 → ${plain.uncovered}/${plain.measured} 幀(需 0)`)
       if (!pass) ok = false
     }
+    if (r.landingControl) {
+      const c = r.landingControl
+      const pass = c.verdict === 'fail'
+      console.log(`${pass ? '✓' : '✗'} selftest 重畫落空 ${r.build}/${r.mode}:關掉分批、每次重畫多忙等 → ${c.missed}/${c.measured} 次落空(需超過一半)`)
+      if (!pass) ok = false
+    }
     if (r.restyleControl) {
       const c = r.restyleControl
       const pass = c.verdict === 'fail'
@@ -1613,7 +1628,10 @@ if (ASSERTING) {
       if (INJECT_RUNS) { console.log(`↷ ${k}:主執行緒每一幀都有列 —— 注入的資料沒有列座標,不判`); continue }
       console.log(`✗ ${k}:主執行緒每一幀都有列 —— **儀器失效**:有一趟沒有任何一筆捲動中的列座標(${text})(${INSTRUMENT_FAIL_MARKER})`); failed++
     } else if (cs.some((c) => c.uncovered > 0)) { console.log(`✗ ${k}:捲動中主執行緒送出的畫面有列沒掛上(缺列幀/捲動幀 各趟 ${text};最少只蓋到可視範圍的 ${pct(Math.min(...cs.map((c) => c.minCover)))})—— 重畫落在收到位置的那個畫面更新之後,或列範圍算少了`); failed++ }
-    else console.log(`✓ ${k}:捲動中主執行緒送出的每一幀,可視範圍都有列(缺列幀/捲動幀 各趟 ${text})`)
+    else console.log(`✓ ${k}:捲動中主執行緒送出的每一幀,可視範圍都有列;分批補列的幀至少看得到一列(缺列幀/捲動幀 各趟 ${text})`)
+    const ls = rs.map((r) => landingDecision(r.frames)), landText = ls.map((l) => `${l.missed}/${l.measured}`).join('、')
+    if (ls.some((l) => l.verdict === 'fail')) { console.log(`✗ ${k}:重畫落空 —— 掛出去的列到下一次重畫時一列都不在視窗裡(落空/重畫 各趟 ${landText};超過一半就紅):捲得比重畫快時沒有分批補列`); failed++ }
+    else console.log(`${ls.some((l) => l.verdict === 'pass') ? '✓' : '↷'} ${k}:重畫落空 ${landText}(往前捲的重畫不到 ${LANDING_MIN_FRAMES} 次的那一趟不判)`)
   }
   // 產品面的失敗看**全部**的趟,不只可用的那些。
   // 2026-09-21 我第一版把這段縮到 usableResults —— 那是回歸:頁面真的炸掉時
