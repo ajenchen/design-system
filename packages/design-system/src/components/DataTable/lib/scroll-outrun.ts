@@ -81,15 +81,16 @@ export function nextScrollBatch(prev: boolean, sample: ScrollBatchSample): boole
   return sample.speed * sample.rowMs * sample.visibleRows >= sample.viewportPx * 0.7
 }
 
-/** 每列成本的平滑估計:兩次重畫開始之間的時間 ÷ 上一次新畫的列數。只畫 0–1 列的那幾次多半是別的工作,不當樣本。 */
-export function nextRowCostMs(prev: number, elapsedMs: number, paintedRows: number): number {
-  if (paintedRows < 2 || !(elapsedMs < 1500)) return prev
-  return Math.min(40, Math.max(1, 0.5 * prev + 0.5 * (elapsedMs / paintedRows)))
+/** 每列成本的平滑估計:上一次重畫**真的在忙**的時間 ÷ 那一次新畫的列數。沒量到(0)、或只畫 0–1 列的那幾次不當樣本。 */
+export function nextRowCostMs(prev: number, busyMs: number, paintedRows: number): number {
+  if (paintedRows < 2 || !(busyMs > 0)) return prev
+  return Math.min(40, Math.max(1, 0.5 * prev + 0.5 * (busyMs / paintedRows)))
 }
 
 /**
  * 分批時這一次要掛的列(遞增)= 還看得到或在前方、已經掛著的列 + 新的 `batchRows` 列。
  * 新的那幾列從「畫完時的可視範圍中間」往捲動方向排:落點猜得不準時,前後都還有半個視窗的餘裕。
+ * **但不超出此刻的可視範圍**:捲動若是程式帶著走的(每個畫面更新跳一大段),畫的時候位置不會再往前,推太遠就整批掛在看不到的地方。
  */
 export function batchRowIndexes({ startIndex, endIndex, count, down, aheadRows, batchRows, mounted, always }: {
   startIndex: number
@@ -108,7 +109,8 @@ export function batchRowIndexes({ startIndex, endIndex, count, down, aheadRows, 
   for (const i of mounted) if (i < count && (down ? i >= startIndex : i <= endIndex)) rows.add(i)
   const step = down ? 1 : -1
   const half = Math.floor((endIndex - startIndex + 1) / 2)
-  const from = (down ? startIndex : endIndex) + step * (aheadRows + half)
+  const guess = (down ? startIndex : endIndex) + step * (aheadRows + half)
+  const from = down ? Math.min(guess, Math.max(startIndex, endIndex - batchRows + 1)) : Math.max(guess, Math.min(endIndex, startIndex + batchRows - 1))
   let i = Math.min(count - 1, Math.max(0, from))
   for (let added = 0; added < batchRows && i >= 0 && i < count; i += step) {
     if (rows.has(i)) continue

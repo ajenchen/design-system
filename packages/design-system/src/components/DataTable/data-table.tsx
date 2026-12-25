@@ -3404,7 +3404,7 @@ function DataTableInner<TData extends RowData>(
   const shellRef = React.useRef({
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, lastCommitAt: 0, commitCost: 0, pendingBehind: 0, behind: 0, offsetChanged: false, slow: false, scrollCommit: false, aheadRows: 0, scrolling: false,
     promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
-    batch: false, batchNext: false, batchStop: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0,
+    batch: false, batchNext: false, batchStop: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
     decided: new Map<string, boolean>(), full: new Set<string>(), fullNow: new Set<string>(), wide: false, prevShells: new Set<string>(), shellsNow: new Set<string>(), raf: 0,
     needsHeightSync: false, viewportTop: 0, viewportBottom: 0,
   })
@@ -3525,11 +3525,12 @@ function DataTableInner<TData extends RowData>(
       const sampled = S.wasScrolling && moved > 0 && elapsed > 4
       // 位置沒變的重畫不是樣本:分批中沿用上一次的速度;已經停住、或還沒進入分批就歸零
       S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
-      S.rowMsNext = sampled ? nextRowCostMs(S.rowMs, elapsed, S.paintedRows) : S.rowMs
+      S.rowMsNext = nextRowCostMs(S.rowMs, S.busyMs, S.paintedRows)
       // 閘用開關(data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
       const batchOff = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { noScrollBatch?: boolean } }).__dtRowRenderStats?.noScrollBatch === true
       S.batchNext = nextScrollBatch(S.batch, {
-        scrolling: scrolling && useVirtual && activeDragId == null && !S.batchStop && !batchOff,
+        // 拖直捲軸時表格由主執行緒帶著走,列畫好才動,整窗重畫一定落在畫面上 —— 不分批
+        scrolling: scrolling && useVirtual && activeDragId == null && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
         movedPx: sampled ? moved : 0, speed: S.speedNext, rowMs: S.rowMsNext, visibleRows: visibleRowCount, viewportPx: viewportHeight,
       })
       // 退出分批的那一次只畫看得到的,其餘等停捲那一次補
@@ -3720,6 +3721,12 @@ function DataTableInner<TData extends RowData>(
     const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { scrollBatch?: boolean } }).__dtRowRenderStats : undefined
     if (stats) stats.scrollBatch = S.batch
     S.speed = S.speedNext; S.rowMs = S.rowMsNext; S.paintedRows = S.newFull
+    // 這一次重畫真的忙多久:從 render 開始,到這個畫面更新排版、繪製完(rAF 之後的第一個工作)。不用兩次重畫的間隔:那裡面有閒著等下一格的時間
+    S.busyMs = 0
+    if (S.batch) {
+      const from = S.renderStart
+      requestAnimationFrame(() => { window.setTimeout(() => { if (S.committedRenderStart === from) S.busyMs = performance.now() - from }, 0) })
+    }
     // 分批中位置滿 SCROLL_BATCH_STILL_MS 沒變就把看得到的補滿,不等停捲判定的 150ms。
     // 從下一個畫面更新才開始比:同一個畫面更新裡 rAF 排在捲動事件之後,位置一定跟剛提交的一樣。
     if (S.batch && !S.batchRaf) {
@@ -4251,6 +4258,7 @@ function DataTableInner<TData extends RowData>(
     const p = vProxyRef.current
     const cb = centerBodyRef.current
     if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
+    shellRef.current.barDrivenAt = performance.now()
     writeScroll(cb, 'y', p.scrollTop)
     syncedScrollRef.current.boxY = cb.scrollTop
   }, [writeScroll, isOwnScroll])
@@ -4786,9 +4794,8 @@ function DataTableInner<TData extends RowData>(
   // 2026-09-08:只在虛擬視窗換列、列數、欄寬、尺寸變動時跑,而且捲動那條走增量。
   // 原本 `useLayoutEffect(() => sync())` 無依賴 = 每次 render 全量重量,是變慢的另一半元兇。
   const virtualItemsForSync = rowVirtualItems
-  const virtualRangeKey = virtualItemsForSync.length
-    ? `${virtualItemsForSync[0].index}:${virtualItemsForSync[virtualItemsForSync.length - 1].index}`
-    : ''
+  // 看整份列號,不只頭尾:分批補列時中間補進來的列不會動到頭尾
+  const virtualRangeKey = virtualItemsForSync.map((item) => item.index).join(',')
   React.useLayoutEffect(() => { syncSharedRowHeights(false) }, [syncSharedRowHeights, virtualRangeKey])
   // 列殼補成真列的那一次 commit 也要量(見 shellRef 段 needsHeightSync)
   React.useLayoutEffect(() => { const S = shellRef.current; if (S.needsHeightSync) { S.needsHeightSync = false; syncSharedRowHeights(false) } })

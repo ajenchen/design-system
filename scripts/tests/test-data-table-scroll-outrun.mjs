@@ -158,12 +158,14 @@ const ROWS_TABLE = [
   ['往上捲 → 方向相反', pick({ down: false }), [100, 101, 102, 103]],
   ['往上捲時留下方不留的那一側', pick({ down: false, mounted: [118, 119] }), [100, 101, 102, 103, 118]],
   ['快到表格底 → 不超過最後一列', pick({ startIndex: 480, endIndex: 498 }), [495, 496, 497, 498]],
-  ['落點超出表格 → 從最後一列起,有幾列補幾列', pick({ startIndex: 481, endIndex: 499, aheadRows: 50 }), [499]],
+  ['落點超出表格 → 補最後幾列', pick({ startIndex: 481, endIndex: 499, aheadRows: 50 }), [496, 497, 498, 499]],
+  ['一次跳很遠、推出去的落點在視窗外 → 夾在此刻看得到的最後 4 列', pick({ aheadRows: 45 }), [115, 116, 117, 118]],
+  ['往上跳很遠 → 夾在此刻看得到的最前 4 列', pick({ down: false, aheadRows: 45 }), [100, 101, 102, 103]],
   ['編輯中的列在哪都留著', pick({ always: [3] }), [3, 115, 116, 117, 118]],
 ]
 const runRows = (fn, label) => { let wrong = 0; for (const [name, o, want] of ROWS_TABLE) { const got = fn(o); const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) wrong++; if (label === 'real') { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 分批選列|${name}${ok ? '' : ` → ${got}(期望 ${want})`}`) } } return wrong }
 runRows(real.batchRowIndexes, 'real')
-for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', [8, 40, 4], 9], ['只畫 1 列不是樣本', [8, 200, 1], 8], ['停很久才再畫不是樣本', [8, 1500, 10], 8], ['最多算 40', [40, 1000, 2], 40]]) { const ok = real.nextRowCostMs(...args) === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 每列成本|${name}`) }
+for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', [8, 40, 4], 9], ['只畫 1 列不是樣本', [8, 200, 1], 8], ['沒量到忙多久不是樣本', [8, 0, 10], 8], ['最多算 40', [40, 1000, 2], 40]]) { const ok = real.nextRowCostMs(...args) === want; if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 每列成本|${name}`) }
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   for (const [name, ok] of [
@@ -171,6 +173,8 @@ for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', 
     ['一次補 4 列', /const SCROLL_BATCH_ROWS = 4\n/.test(src) && /batchRows: SCROLL_BATCH_ROWS,/.test(src)],
     ['位置沒變滿 60ms 才算停(滾輪兩格之間的空檔不算)', /const SCROLL_BATCH_STILL_MS = 60\n/.test(src) && /else if \(at - since >= SCROLL_BATCH_STILL_MS\) \{ S\.batchStop = true/.test(src)],
     ['停了沒:從下一個畫面更新才開始比(同一個畫面更新裡比一定一樣,會每一批都整窗重畫)', /S\.batchRaf = requestAnimationFrame\(\(\) => \{ S\.batchRaf = requestAnimationFrame\(watch\) \}\)/.test(src)],
+    ['每列成本只算真的在忙的時間,不拿兩次重畫的間隔(閒著等下一格會灌大)', /S\.rowMsNext = nextRowCostMs\(S\.rowMs, S\.busyMs, S\.paintedRows\)\n/.test(src) && /S\.busyMs = performance\.now\(\) - from/.test(src)],
+    ['拖直捲軸不分批', /&& now - S\.barDrivenAt > SCROLL_END_MS,/.test(src) && /shellRef\.current\.barDrivenAt = performance\.now\(\)\n\s+writeScroll\(cb, 'y', p\.scrollTop\)/.test(src)],
     ['卸載時取消', /if \(S\.batchRaf\) cancelAnimationFrame\(S\.batchRaf\)/.test(src)],
   ]) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(分批)|${name}`) }
 }
@@ -182,6 +186,7 @@ if (SELFTEST) {
     ['分批:停捲不退出', runBatch((p, x) => real.nextScrollBatch(p, { ...x, scrolling: true }))],
     ['選列:補在現在的位置,不看會捲到哪', runRows((o) => real.batchRowIndexes({ ...o, aheadRows: 0 }))],
     ['選列:捲過去的也留著', runRows((o) => [...new Set([...real.batchRowIndexes(o), ...o.mounted])].sort((a, b) => a - b))],
+    ['選列:落點不夾在視窗內', runRows((o) => (o.aheadRows > 20 ? [o.startIndex + o.aheadRows + 9] : real.batchRowIndexes(o)))],
     ['選列:不分方向', runRows((o) => real.batchRowIndexes({ ...o, down: true }))],
   ]) { if (!wrong) fail++; console.log(`${wrong ? '✓' : '✗'} 對照組|${name}:判定表抓到 ${wrong} 列`) }
 }
