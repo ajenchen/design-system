@@ -108,7 +108,7 @@ traits: [hasVariants, hasSizes]  # 可用的值見 `packages/design-system/ds-ca
    - 資料夾名與檔名不同(例:`Menu/menu-item`)時,寫在與 spec 同名的那支 tsx。
    - 自驗 `node scripts/gates/static/compile-stories.mjs <Name> --check`;PR CI 對全部元件跑同一支,缺中繼資料或讀不懂都會紅。
    - 公開元件還要在 `scripts/data/visual-assertions.json` 有至少一個視覺場景(寫法見該檔 `$schema-note`)。這時還沒有範例,自驗印出「沒有視覺場景」先不管,Phase 5 第 4 步補;沒補,PR CI 會紅。
-8. **型別證明**:`npm run build:lib` 過(根目錄 `tsc --noEmit` 一個檔都不檢查、`tsc -b` 不檢查 DS 原始碼,都不算)
+7. **型別證明**:`npm run build:lib` 過(根目錄 `tsc --noEmit` 一個檔都不檢查、`tsc -b` 不檢查 DS 原始碼,都不算)
 
 ### Phase 5 — 建立 Storybook 文件
 
