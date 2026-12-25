@@ -125,7 +125,8 @@ const ScrollArea = React.forwardRef<
       )}
     >
       {/* 貼到圓角外框時才成形的兩層(styles/base.css「圓角外框裡的捲動內容自己切角」);平常是 display: contents,版面跟沒有它們一樣 */}
-      <div data-corner-window=""><div data-corner-track="">{children}</div></div>
+      {/* `data-scroll-content` = 捲動內容的直接父層。樣式要指「捲動區裡的第一層內容」一律指它,不數中間有幾層(layoutSpace.css、empty.tsx、tabs.tsx) */}
+      <div data-corner-window=""><div data-corner-track="" data-scroll-content="">{children}</div></div>
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaCorner />
