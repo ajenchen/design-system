@@ -40,7 +40,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
   - 列出 CI 貴又零捕獲的 job 時(鍵 `defense-health/ci-cost`):機器分鐘在所有 job 的中位數以上、而且零捕獲;依牆鐘影響排序(BL-526)。
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
 - **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
-- **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`(這是 prune 進行中的門檻;平常開場以 40 筆為準,見 `codify-corrections` SKILL「When to run」)【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
+- **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`(這是 prune 進行中的門檻;平常開場的門檻見 `codify-corrections` SKILL「When to run」)【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
   - **這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動(清單 = 待辦正本裡這一版做完、有 user 原話的項,加 `ds-changes.json` 這一版的條目)。每一處問四件:舊說法有沒有留在別處(規格、範例、註解、檢查訊息、對照表、登記簿;用那件事的詞搜,例:「關閉」「載入失敗」,不用整句舊話搜,別處常換了說法);同一條規則有沒有寫兩份;答不答得出 references/scope-and-proof.md「合併後的規則要答得出四件事」;新加的檢查或範例有沒有既有的可以併。會動到程式行為或範例長相的只列出來,不在這一輪改。【user 2026-12-24 問「所有要我決策包括此次發版前的所有要我決策的部分且又有異動的部分看是否一律也要再針對該部分做 prune knowledge?看你建議」;要做、時間點與這四件是 AI 推導】
 - **只做「整理 goals」**:防線健康列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`),照 references/prune-dimensions-d5-d10.md「整理 goals」。
 

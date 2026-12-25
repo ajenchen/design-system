@@ -26,7 +26,7 @@ description: user 要某件事永遠照規矩發生(「確保 X」「一定要�
 ## When NOT to run
 
 - 純資訊請求(「告訴我 X 是什麼」)
-- 只修一個 bug → 直接修;一批修完掃同類 → `/scan-similar-bugs`
+- 只修一個 bug → 直接修,查同類與補檢查照 `rules/self-verify.md` 的 Post-edit(改檔後);一批修完掃同類 → `/scan-similar-bugs`
 - 規則已經有了,要查有沒有照做 → 稽核(`/design-system-audit`)
 - 要一次處理累積的糾正紀錄 → `/codify-corrections`
 - 要列選項給 user 選 → `/propose-options`

@@ -143,7 +143,7 @@ const collisionDetection = (args) => {
 - 比指標、不比拖影的中心:拖影的左上角貼著指標(invariant 1),中心永遠在指標右邊半欄 —— 比中心的話,往左拖要多拖半欄才換,往右拖一碰到就換。
 - 閘:`scripts/gates/browser/drag-runtime-contract.mjs` C5b。
 
-`closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag(用滑鼠拖的);鍵盤搬欄每一下都對準一欄的中心、沒有空隙,用它。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
+`closestCenter` 不可用於需要 gap/cross-scope cancel 的 DataTable canvas drag(用滑鼠拖的);鍵盤搬欄用它,怎麼判見上表「鍵盤」那一列。閘:`scripts/gates/browser/data-table-invariants.mjs` G1–G7。
 
 ## Future-reserved（保留，不是現行承諾）
 
