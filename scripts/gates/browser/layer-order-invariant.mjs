@@ -512,8 +512,8 @@ const ringRow = (id, show, scroll, want, what) => ({ id, group: 'layer', show, w
 const LAYER_ROWS = [
   // 讀檔比字,改原始碼的突變碰不到它(control);自己先拿一份改過一處的證明認得出不同
   { id: 'G-fixed-list', group: 'layer', control: true, show: 'fixed-none', what: '「裡面有 fixed」的清單,樣式與程式每一處都一樣', run: async () => {
-    const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|HOLDS_FIXED = ")(\[data-radix-popper-content-wrapper\][^)"]*)/g)].map((m) => m[1]))
-    const same = (all) => all.length === 9 && new Set(all).size === 1
+    const lists = ['styles/base.css', 'lib/corner-notch.ts'].flatMap((file) => [...fs.readFileSync(path.join(DS_SRC, file), 'utf8').matchAll(/(?::has\(|HOLDS_FIXED = ")(\[data-radix-popper-content-wrapper\][^)"]*)/g)].map((m) => m[1].replace(', [data-corner-wait]', ''))) // 浮層外框三處多一個「還在播打開動畫」,不屬於這份清單
+    const same = (all) => all.length === 8 && new Set(all).size === 1
     return [same(lists) && !same([`${lists[0]}, .x`, ...lists.slice(1)]) && !same(lists.slice(1)), `${lists.length} 處、${new Set(lists).size} 種`]
   } },
   ...[['class', '自己寫的浮層(fixed 類名)'], ['inline', '整頁遮罩(行內 position: fixed)']].map(([way, name]) => ({ id: `G-fixed-${way}`, group: 'layer', show: `fixed-${way}`, what: `圓角捲動區裡放${name}:照視窗定位、整塊點得到`, run: async ({ page, d }) => {

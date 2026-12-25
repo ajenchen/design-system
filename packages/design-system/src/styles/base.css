@@ -444,15 +444,12 @@
 
 /* 浮層裡的捲動區自己一層(2026-12-25,BL-907)
    為什麼:1.5 倍以下的螢幕,瀏覽器不給透明底的捲動區自己一層,每捲一格都要主執行緒重畫,頁面忙多久就等多久。
-   浮層裡的字本來就不是次像素的,自己一層不會改到字。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
+   浮層裡的字本來就不是次像素的,自己一層不會改到字;只有裡面自己有實底又會裁切的小塊(提示框、表格),瀏覽器會替它另開一層、字變成次像素的。
+   別為了那幾塊在內容層加 `will-change: translate`、`transform` 或 `filter`(2026-12-25 試過):它們會讓內容層變成 `absolute` 的定位基準,
+   釘在角落的按鈕會跟著內容捲走;前兩種還會讓停在半個像素的對話框整塊糊掉。頁面上的捲動區相反(字會變灰階),改成墊同色的實底:
    components/ScrollArea/use-scroll-ground.ts。1.5 倍以上本來就自己一層,這條沒有作用。 */
 :is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) :is([data-radix-scroll-area-viewport], [data-slot='surface-body']) {
   will-change: scroll-position;
-}
-:is([data-radix-popper-content-wrapper], [role='dialog'], [role='alertdialog'], [data-shadow-apart]) [data-radix-scroll-area-viewport] {
-  /* 自己一層之後,裡面自己有實底又會裁切的小塊(提示框、標籤)會被瀏覽器另開一層,字從灰階變成次像素的。內容加這一句,字就跟原本一樣是灰階;
-     用 `translate` 不用 `transform`:後者會丟掉位置的小數,1.25 倍螢幕上有幾列字會移 1 個裝置像素 */
-  & > div:not(:has([data-radix-popper-content-wrapper], .fixed, [class*=':fixed'], [class*='!fixed'], [style*='position: fixed'])) { will-change: translate; } /* 裡面有 fixed 的東西(子選單、產品自己的遮罩)時不加,不然會被捲動區裁掉 */
 }
 
 /* 焦點框(填色元素上的內描邊)—— 第三種幾何,只給**底色就是主色**的元素(DateGrid 的選中日 / 區間端點、SplitButton 主色樣式的兩半)。
