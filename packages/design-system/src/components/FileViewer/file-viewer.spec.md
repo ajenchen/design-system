@@ -345,7 +345,7 @@ Radix DialogPrimitive 自動處理:
 - **換檔與看不到內容時念出來**:焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念,所以另有一個看不到、不打斷的播報區(`role="status"`):
   - 換檔(← →、左右箭頭鈕、縮圖、程式改 `index`)→ 念「2 / 3:檔名」,跟縮圖鈕的讀屏名稱同一句;剛打開時不念,對話框的名字已經有檔名。
   - 圖片載入失敗、不支援的檔案 → 念畫面上那句說明。
-  - 三家同一種做法:[lightGallery](https://github.com/sachinchoolur/lightGallery) 3.0.0 `announceSlide`「Image X of Y」、[Swiper](https://github.com/nolimits4web/swiper) 14.5.0 `slideLabelMessage`「{{index}} / {{slidesLength}}」、[yet-another-react-lightbox](https://github.com/igordanchenko/yet-another-react-lightbox) 3.33.2 投影片區 `aria-live="polite"`。
+  - 三家同一種做法:[lightGallery](https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js) `announceSlide`「Image X of Y」、[Swiper](https://unpkg.com/swiper@14.5.0/modules/a11y.mjs) `slideLabelMessage`「{{index}} / {{slidesLength}}」、[yet-another-react-lightbox](https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js) 投影片區 `aria-live="polite"`。
   - 閘 `scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` `viewer-says-notice` / `viewer-says-file`
 - **關閉後焦點還給開啟者**:規則與時機住 `../Dialog/dialog.spec.md`「Focus return」,同一支 `../../lib/overlay-focus-return.ts` `useTriggerlessFocusReturn`(FileViewer 由受控 `open` 開、沒有 Radix 觸發點)。開啟者住在會跟著關掉的選單裡(附件列「⋯」選單的「預覽」)→ 還給那個選單的觸發鈕;並存時按在常駐區收起不搶焦點,仍在卸載時還。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-menu-fileviewer、N-esc-tab-modal
 - **開啟後焦點落在檢視器本體**(`DialogContent` `tabIndex={-1}`),不送到第一個 toolbar 按鈕(會誤觸它的 tooltip)、也不留在被 `aria-hidden` 的背景。要別的初始焦點:在 `onOpenAutoFocus` 裡 `preventDefault()` 後自行聚焦

@@ -409,7 +409,7 @@ globalThis.__fieldControls = {
     alone: render(<PeoplePicker people={[]} value={{ name: '林怡君' }} mode={mode} />),
   }])),
   cellErrors: render(<>{['甲表', '乙表'].map((name) => <DataTable key={name} aria-label={name} data={[{ id: 'PO 1', qty: 1 }]} getRowId={(row) => row.id} columns={[{ id: 'qty', accessorKey: 'qty', header: '數量' }]} cellErrors={{ 'PO 1:qty': name + '的錯' }} />)}</>),
-  range: { plain: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />), error: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />, { invalid: true, required: true }) },
+  range: { alone: render(<DatePickerRange />), plain: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />), error: inField(<DatePickerRange value={['2026-07-08', '2026-07-01']} />, { invalid: true, required: true }) },
   sliderOne: inField(<Slider defaultValue={[60]} />), sliderAlone: render(<Slider defaultValue={[20, 80]} />),
   sliderThree: render(<Slider defaultValue={[20, 50, 80]} />), sliderNamed: render(<Slider aria-label="價格" defaultValue={[20, 80]} />),
   sliderDisabled: render(<Slider aria-label="音量" defaultValue={[60]} disabled />),
@@ -541,6 +541,7 @@ export function controlAriaProblems(cases) {
   }
   // 日期區間:外框是帶欄位名稱的群組,說明與錯誤接在收焦點的兩顆端點鈕上
   names(cases.range.plain, 'group', ['欄位'], '日期區間(Field 內)')
+  if (/role="group"/u.test(cases.range.alone)) problems.push('(六)日期區間(沒有名字)多了一個沒名字的群組')
   for (const [where, html, want] of [['日期區間', cases.range.plain, 'f-description'], ['出錯的日期區間', cases.range.error, 'f-description f-error']]) {
     const ends = html.match(/<button\b[^>]*data-range-end="[^>]*>/gu) ?? []
     if (ends.length !== 2) throw new InstrumentError(`保證(六)${where} 沒有畫出兩顆端點鈕`)
@@ -655,7 +656,8 @@ const CONTROL_MUTANTS = [
   ['選人欄位沒有名字也掛群組', controlMutant('components/PeoplePicker/people-picker.tsx', /role=\{ariaLabel \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['選人欄位 readonly(沒有名字)', '選人欄位 disabled(沒有名字)']],
   ['日期區間的說明與錯誤不接在端點鈕上', controlMutant('components/DatePicker/date-picker.tsx', /const endDescribedBy = [^\n]+/u, 'const endDescribedBy = undefined'), ['日期區間 的端點鈕', '出錯的日期區間 的端點鈕']],
   ['日期區間的端點鈕不念錯誤', controlMutant('components/DatePicker/date-picker.tsx', /, error && \(ariaErrorMessageProp \?\? fieldCtx\?\.errorId\)\]/u, ']'), ['出錯的日期區間 的端點鈕']],
-  ['日期區間的外框照舊掛必填', controlMutant('components/DatePicker/date-picker.tsx', /( +)role="group"\n +aria-labelledby=\{labelledBy\}\n/u, '$&$1aria-required={fieldCtx?.required || undefined}\n'), ['日期區間的外框 的 aria-required']],
+  ['日期區間沒有名字也掛群組', controlMutant('components/DatePicker/date-picker.tsx', /role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['日期區間(沒有名字)']],
+  ['日期區間的外框照舊掛必填', controlMutant('components/DatePicker/date-picker.tsx', /( +)role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}\n +aria-labelledby=\{labelledBy\}\n/u, '$&$1aria-required={fieldCtx?.required || undefined}\n'), ['日期區間的外框 的 aria-required']],
   ['格子錯誤訊息的 id 沒帶這張表的前綴', controlMutant('components/DataTable/data-table.tsx', /`\$\{base\}err-/u, '`cell-err-'), ['同頁兩張表的格子錯誤']],
   ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
 ]

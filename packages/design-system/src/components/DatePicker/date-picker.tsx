@@ -1588,7 +1588,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             ref={ref}
             id={controlId}
             // 外框不收焦點:它是帶欄位名稱的群組,說明與錯誤接在真正收焦點的兩顆端點鈕上(下方 endDescribedBy)
-            role="group"
+            // (沒有名字時不多一個沒名字的群組,同 people-picker.tsx 的唯讀外框)
+            role={props['aria-label'] || labelledBy ? 'group' : undefined}
             aria-labelledby={labelledBy}
             aria-invalid={error || undefined}
             data-field-mode="edit"

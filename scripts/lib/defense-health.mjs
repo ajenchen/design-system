@@ -109,7 +109,7 @@ export const PROMISE_NOTICE_MINUTES = 20
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
 export const SCAN_SIMILAR_BUGS_FIX_COMMITS = 2
 /** 深度稽核多久沒跑就列出(AGENTS.md 稽核表 Tier 3「超過 90 天沒跑」與技能那一句同一個數;改值時兩處與這裡一起改)。 */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:38 「最後一次 deep audit 證據超過 90 天」
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md:38 「最後一次證據驗齊超過 90 天」
 export const DEEP_AUDIT_DUE_DAYS = 90
 /** /governance-health 多久沒跑就列出(技能「When to run」第一條的月度 check 寫成 > 30 天;改值改技能那一句,這裡跟著)。 */
 // @value-source: packages/design-system/ds-canonical/skills/governance-health/SKILL.md:15 「本機上次執行紀錄 > 30 天(或從沒記過)就列 `🔔 /governance-health:到期`」

@@ -106,9 +106,9 @@ const filePositionLabel = (index: number, total: number, name: string): string =
 /**
  * 換檔與「看不到內容」的播報區(file-viewer.spec.md「A11y 預設」;不佔位、看不到)。← → 換檔時焦點留在檢視器本體上,對話框的名字換了讀屏也不會再念。
  * 打開那一刻對話框的名字已經念過檔名 → 換過檔才寫位置;兩句分開放、`aria-atomic="false"`:圖片晚一點才失敗時只念後面那一句。
- * 三家同一種做法(不打斷的播報區念第幾張、共幾張):lightGallery 3.0.0 `lightgallery.es5.js` `announceSlide`(「Image X of Y, caption」)、
- * Swiper 14.5.0 `modules/a11y.mjs` `slideLabelMessage`(「{{index}} / {{slidesLength}}」)+ 自己的播報區、
- * yet-another-react-lightbox 3.33.2 `dist/index.js` `Carousel`(`aria-live="polite"`)。
+ * 三家同一種做法(不打斷的播報區念第幾張、共幾張):lightGallery `announceSlide`「Image X of Y, caption」(https://unpkg.com/lightgallery@3.0.0/lightgallery.es5.js)、
+ * Swiper `slideLabelMessage`「{{index}} / {{slidesLength}}」+ 自己的播報區(https://unpkg.com/swiper@14.5.0/modules/a11y.mjs)、
+ * yet-another-react-lightbox `Carousel` 的 `aria-live="polite"`(https://unpkg.com/yet-another-react-lightbox@3.33.2/dist/index.js)。
  */
 function FileAnnouncer({ position, notice }: { position: string; notice: string | null }) {
   const [openedAt] = React.useState(position)
