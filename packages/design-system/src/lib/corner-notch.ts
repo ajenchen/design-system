@@ -105,30 +105,11 @@ export function useCornerNotch(scroller: HTMLElement | null) {
 }
 
 /**
- * 浮層主體(SurfaceBody)自己就是捲動層,沒有內容包層。兩側內距不小於外框的半徑 → 內容碰不到角;
- * 內距全是 0 而且只有一個子元素(清單那種寫法)→ 那個子元素就是全部內容,由它切角。這兩種標 `data-corner-own`,
- * 浮層外框就不用裁圓角(styles/base.css「浮層外框」);其餘照舊由外框裁。子元素換了也重看。
+ * 浮層主體(SurfaceBody)自己就是捲動層、沒有內容包層,切不了角;兩側內距不小於外框的半徑時,內容本來就碰不到角。
+ * 這時標 `data-corner-own`,浮層外框就不用裁圓角(styles/base.css「浮層外框」);使用端把內距改成 0 就不標,貼到角時照舊由外框裁。
  */
 export function useBodyCorners(body: HTMLElement | null) {
-  React.useLayoutEffect(() => {
-    if (!body) return
-    let whole: HTMLElement | null = null, stop: (() => void) | undefined
-    const unnotch = () => { stop?.(); stop = undefined; whole?.removeAttribute('data-corner-notch'); whole = null }
-    const sync = () => {
-      const style = getComputedStyle(body), only = body.childElementCount === 1 ? body.firstElementChild : null
-      const flush = (['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const).every((side) => parseFloat(style[side]) === 0)
-      const next = flush && only instanceof HTMLElement ? only : null
-      body.toggleAttribute('data-corner-own', next !== null || clearsCorners(body, framesOf(body)))
-      if (next === whole) return
-      unnotch()
-      whole = next
-      stop = next ? notch(body, null, next, () => false) : undefined
-    }
-    sync()
-    const look = new MutationObserver(sync)
-    look.observe(body, { childList: true, attributeFilter: ['class', 'style'] })
-    return () => { look.disconnect(); unnotch() }
-  }, [body])
+  React.useLayoutEffect(() => { body?.toggleAttribute('data-corner-own', clearsCorners(body, framesOf(body))) })
 }
 
 /** 自己會處理角、也不會畫到外面的捲動區:ScrollArea 的捲動層、標了 `data-corner-own` 的 SurfaceBody 與捲軸 */
@@ -172,7 +153,7 @@ const spills = (style: CSSStyleDeclaration) => style.boxShadow !== 'none' || sty
 const overflowsFrame = (frame: HTMLElement) => frame.scrollHeight - frame.clientHeight > 1 || frame.scrollWidth - frame.clientWidth > 1
 
 /**
- * 外框可不可以不裁圓角:裡面全是認得的東西才行 —— ScrollArea、會自己切角的 SurfaceBody、標題列與頁尾,以及只有排版類名、裡面又全是這些的容器。
+ * 外框可不可以不裁圓角:裡面全是認得的東西才行 —— ScrollArea、兩側有內距的 SurfaceBody、標題列與頁尾,以及只有排版類名、裡面又全是這些的容器。
  * 看不出來的一律當成不行(照舊由外框裁,樣子不變,只是開始捲要等):滑過才上色的列、產品自己的類名、直接放內容的面板。
  * `watched` 收走過的元素,類名或 style 變了要重看。
  */
@@ -211,6 +192,9 @@ function onlyKnownParts(frame: HTMLElement, watched: Map<Element, boolean>): boo
     if (!plain(element, box)) return false
     if (element.matches(OWN_CORNERS)) return true
     if (part) return tame(element)
+    // 別的捲動層自己會裁內容,沒貼到角就沒事;貼到角的裡面會變,當成不行
+    const { overflowX, overflowY } = getComputedStyle(element)
+    if (/auto|scroll/.test(overflowX + overflowY)) return !corners.some(({ reaches }) => reaches(box))
     const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
     return !text && element.childElementCount > 0 && [...element.children].every(known)
   }
