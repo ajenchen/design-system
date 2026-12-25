@@ -60,7 +60,7 @@
 | 橫向操作按鈕列（gap-2 分組）| `patterns/action-bar/` | Toolbar、page header actions、form footer buttons |
 | 水平溢出處理(捲動/收合,**隱藏捲軸+ fade-mask** UX)| `patterns/horizontal-overflow/` | Tabs / ChipGroup / 未來 Steps 的溢出(刻意隱藏 scrollbar) |
 | **跨 OS 一致 overlay 捲軸(顯示捲軸但不吃寬度)** | `components/ScrollArea/` | 寬內容水平捲動(DataTable 例外,見下方「overflow 使用三規則」第 1 條)/ Sheet / Dialog body / Sidebar 長 nav 等需要使用者知道有捲軸又要跨 OS 視覺一致 |
-| **固定長寬比容器(防 CLS 坍塌,多張圖統一 ratio)** | `components/AspectRatio/` | Coachmark media / Carousel item image / Card thumbnail / Chart container(override default 16:9) |
+| **固定長寬比容器(防 CLS 坍塌,多張圖統一 ratio)** | `components/AspectRatio/` | Coachmark media / Carousel item image / Card thumbnail(圖表不用包:要別的比例直接給圖表 `className`,例 `aspect-[2/1]`) |
 | Field wrapper（border + padding + startIcon + endAction 結構) | `components/Field/field-wrapper.tsx` + `field-controls.spec.md` | 所有單行可編輯欄位元件 |
 
 要找現有程式裡的手刻 → `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md`「L1. Stories / consumer code 手刻繞 DS canonical(視覺對齊盲點的可機械化前哨)」;API 用對、畫面仍跑掉 → `/visual-audit`。
