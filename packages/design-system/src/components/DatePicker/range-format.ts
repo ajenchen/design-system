@@ -126,14 +126,19 @@ export function padRangeDateParts(parts: ReadonlyArray<DateRangePart>, options: 
 /**
  * 區間裡的上下午字換成單一時刻的那一個字:同一個 21:00,`format` 寫「下午9:00」,`formatRange` 卻寫「晚上9:00至10:00」
  *(凌晨、清晨、中午同樣)。同一頁兩種說法,而且時間面板的欄是「上午 / 下午」(TIME-12H-PANEL(定))→ 以單一時刻為準。
- * 兩端共用的一個字照起點。字全部來自執行環境的 CLDR,不寫死任何語言;`format` 與 `formatRange` 本來就同字的語系,換完一字不變
+ * 兩端共用一個字時,兩端單獨寫的字相同才換;不同就留 `formatRange` 自己挑的字 —— 產品傳 `dayPeriod: 'long'` 時 12:00 是「noon」、
+ * 13:30 是「in the afternoon」,拿其中一端的字代表整段會寫成「12:00 – 1:30 noon」。
+ * 字全部來自執行環境的 CLDR,不寫死任何語言;預設寫法下 `format` 與 `formatRange` 本來就同字的語系,換完一字不變
  *(38 個語系逐一比,只有 zh-TW / zh-HK / zh-MO 會變;scripts/tests/test-date-range-format.mjs)。
  */
 export function matchRangeDayPeriods(parts: ReadonlyArray<DateRangePart>, formatter: Intl.DateTimeFormat, start: Date, end: Date): DateRangePart[] {
+  const single = (date: Date) => formatter.formatToParts(date).find((one) => one.type === 'dayPeriod')?.value
   return parts.map((part) => {
     if (part.type !== 'dayPeriod') return part
-    const single = formatter.formatToParts(part.source === 'endRange' ? end : start).find((one) => one.type === 'dayPeriod')
-    return single ? { ...part, value: single.value } : part
+    // 屬於某一端的段,兩個都是那一端;共用的段才真的在比兩端
+    const first = single(part.source === 'endRange' ? end : start)
+    const last = single(part.source === 'startRange' ? start : end)
+    return first !== undefined && first === last ? { ...part, value: first } : part
   })
 }
 
