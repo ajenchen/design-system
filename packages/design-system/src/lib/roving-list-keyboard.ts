@@ -582,7 +582,7 @@ export function compositeTabbablesBesides(nested: Element, control: HTMLElement)
 export const TOOLBAR_MIN_CONTROLS = 3
 
 /**
- * 自己要用 ← → 填值的控件:文字、數字、日期輸入與滑桿。工具列裡有這種控件時不當工具列(`role="group"`、每顆一站)——
+ * 自己要用 ← → 填值的控件:打字的輸入框與滑桿;點開來選的(下拉、不能打字的日期與時間選擇器)不算。工具列裡有這種控件時不當工具列(`role="group"`、每顆一站)——
  * 方向鍵從它走不出去,整條又只有一站的話,用過它之後鍵盤到不了其他按鈕(keyboard-model-canonical.md「工具列」)。
  */
 export function usesArrowsForValue(el: Element): boolean {

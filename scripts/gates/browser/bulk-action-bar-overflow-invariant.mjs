@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
- * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 填值的控件(文字、數字、日期輸入、滑桿)= 不當工具列**」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 填值的控件(打字的輸入框、滑桿)= 不當工具列**」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
  *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
