@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4f3bc5553bc7c1f559b5a5d724f8b36795b78a6f7b70902443a0f61a406947b4",
+      "hash": "sha256:0b54d5cf7f7e434258fd4cc1061bb51f0d522f525ab08b30948078385206ef43",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 40858,
+      "size": 40755,
       "type": "file"
     },
     {

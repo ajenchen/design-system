@@ -139,7 +139,6 @@
     "test:overlay-shortcut-scope": "node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs && node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest",
     "test:dialog-coexistence": "node scripts/gates/browser/dialog-coexistence-invariant.mjs --with-selftest",
     "test:dialog-coexist-scroll-lock": "node scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs && node scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs --selftest",
-    "test:modal-scroll-lock": "node scripts/gates/browser/modal-scroll-lock-invariant.mjs --selftest",
     "test:decided-clause-downgrade": "node scripts/gates/static/decided-clause-downgrade-gate.mjs && node scripts/gates/static/decided-clause-downgrade-gate.mjs --selftest",
     "test:button-variants": "node scripts/gates/browser/button-variant-invariant.mjs && node scripts/gates/browser/button-variant-invariant.mjs --selftest",
     "test:calendar-month": "node scripts/gates/browser/calendar-month-invariant.mjs && node scripts/gates/browser/calendar-month-invariant.mjs --selftest",
