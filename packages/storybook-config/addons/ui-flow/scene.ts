@@ -116,6 +116,8 @@ type Line = {
   sy: number
   lx: number
   ly: number
+  /** A label too long for the narrowest gap hangs from here, next to the arrow, and grows away from it. */
+  hang?: number
   kind: 'go' | 'branch' | 'return' | 'resume'
   src: Frame
   dst: Frame
@@ -172,9 +174,10 @@ export const hasNotes = (graph: Flow) => Object.values(graph.nodes).some((node) 
 // They wrap where their words run out of room: 76px on a way forward, 126px on a
 // way back to the main route. Wide glyphs take about twice the room of a Latin letter.
 export const maxLabelScale = 2.35
+const textWidth = (action = '') =>
+  Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 0)
 export function labelHeight(action = '', room = 104) {
-  const text = Array.from(action).reduce((sum, c) => sum + (c.codePointAt(0)! > 0x2e7f ? 13 : 7.5), 0)
-  return (text > room ? 46 : 28) * maxLabelScale
+  return (textWidth(action) > room ? 46 : 28) * maxLabelScale
 }
 
 export function scene(
@@ -429,7 +432,10 @@ export function scene(
     const [fx, fy, tx, ty] = segments(path).at(-1)!
     const part = Math.min(1, 23 / (Math.hypot(tx - fx, ty - fy) || 1))
     const end = `M ${tx - (tx - fx) * part} ${ty - (ty - fy) * part} L ${tx} ${ty}`
-    lines.push({ edge, path, end, sx, sy, lx, ly, src, dst, kind: p.kind })
+    // Labels keep their size while the gap shrinks with the plane, to 68px before they
+    // are hidden. Centered there, anything over two wide glyphs would cover the arrow.
+    const hang = p.kind === 'go' && !noted && textWidth(edge.action) > 28 ? dst.x - 36 : undefined
+    lines.push({ edge, path, end, sx, sy, lx, ly, hang, src, dst, kind: p.kind })
   }
   const shown = returns ? lines : lines.filter((line) => line.kind !== 'return')
   // Hidden returns count as obstacles too. Toggling them moves nothing.

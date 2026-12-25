@@ -562,7 +562,8 @@ export function FlowCanvas({ graph, storyId, status, initialMap, look }: Props) 
                       className="uf-action"
                       onClick={() => latest.current.go(t.id, e.to)}
                       aria-label={title}
-                      style={pinned(l.lx, l.ly)}
+                      style={pinned(l.hang ?? l.lx, l.ly)}
+                      data-hang={l.hang !== undefined || undefined}
                       data-uf-edge={edgeId(e)}
                       data-route={e.from + '-' + e.to}
                     >
