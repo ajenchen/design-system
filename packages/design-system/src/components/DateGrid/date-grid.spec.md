@@ -403,7 +403,7 @@ Range 起訖使用 stadium 端點，讓連續區間有清楚的開始、延伸�
 react-day-picker 自動處理(版本 = `packages/design-system/package.json` 的 `react-day-picker`):
 - **鍵盤**：ArrowLeft/Right 切日,ArrowUp/Down 切週,Shift+ArrowLeft/Right 切月、Shift+ArrowUp/Down 切年,PageUp/Down 切月、Shift+PageUp/Down 切年,Home/End 切週首尾
 - **ARIA**：`role="grid"` + 日格 `role="gridcell" aria-selected`
-- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 什麼時候傳它(不能打字一律傳;可打字只在鍵盤 `↓` 打開時傳)由全欄位家族的規則決定(2026-12-09),住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
+- **Focus**：`autoFocus` prop 自動 focus 到選中日(或今天)。DatePicker 的面板不傳它,由面板打開的事件把焦點放到同一天(放在 Dialog / Sheet 裡才不會被外層拉走,2026-12-25);什麼時候進日期格由全欄位家族的規則決定(2026-12-09),住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三
 - **按 ‹ › 換月,焦點留在按的那一顆**(可以連續按):`components` 收到的元件一律定義在模組層,寫在 render 裡每次重畫都會被卸載重建、焦點掉到 `<body>`
 - **顯示的月份被換掉時,焦點不掉出月曆**(react-day-picker 10 `useFocus` 的 effect:`node_modules/react-day-picker/dist/esm/useFocus.js`):某一天有焦點時,顯示的月份被外部換掉(例:Calendar 導覽小月曆點了鄰月的日子,`month` 跟著換),焦點移到新月份的焦點目標日 —— 上次有焦點的那天 → 選中的那天 → 今天 → 第一個可點的日子(只算本月、可點的格;`dist/esm/helpers/calculateFocusTarget.js`)。滑鼠點的不畫焦點框、鍵盤按的畫(瀏覽器 `:focus-visible` 判定,DS 焦點框照下方「DS 自訂部分」)
 - **Locale**：`locale` prop(語系字串或 date-fns 語系物件)控制月份與星期標頭語言,見上方「語系」;週首日見上方「週起始日」(由語系代碼經 CLDR 推,不讀物件裡寫的值)。根節點的 `lang` = 同一個語系代碼(沒傳 = zh-TW;consumer 傳 `lang` 勝過)

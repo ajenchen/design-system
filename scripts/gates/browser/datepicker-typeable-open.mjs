@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「只給了 `now`、沒給 `today` 的產品,兩種面板都照 `now` 的字」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「**右邊那顆一律是藍色主按鈕「確定」,跟 TimePicker 面板同一條規則**」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
+// @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「日期格(DatePicker 不可打字、區間;已選 > 今天 > 第一個可選)」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChange`,不論語系寫法;`needConfirm` 時框裡是面板的草稿,離開欄位不等於按「確定」;提交後框裡換成這個值的顯示寫法,重打同一天也一樣 —— 修前值沒變就停在打的樣子,2026-12-22);`Esc` reset(**草稿 ≠ 顯示值或格式錯時,那一下 Esc 歸輸入框還原草稿、不關外層浮層**:放在 Dialog 裡第一下只還原草稿、第二下才輪到表單回復 / 關對話框;日曆開著時日曆才是最內層 —— 只關日曆、草稿不動,2026-10-01 前同一下又關日曆又還原;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」);接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的、`name` 掛在這個 `<input>`(規則 8 聚焦),輸入框 + 日曆浮層算同一個欄位(`../../lib/composite-field-focus.ts`:焦點搬進日曆不算離開,2026-10-01 待辦總帳 N83;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a);不可打字的觸發欄位、區間欄的起訖兩顆鈕同一條);IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。」
@@ -31,7 +32,7 @@
 // 而日曆一開焦點就被搬進去、**之後完全打不了字** —— `typeable` 的賣點在日曆開啟後就失效。
 //
 // 實作註記(2026-12-09 改):指標打開時日期格不 autoFocus、PopoverContent onOpenAutoFocus 擋預設、外框按下把焦點留在 / 放進輸入框;
-// 鍵盤 ↓ 打開才讓日期格 autoFocus。舊註記「下一幀 refocus」見下方 G 段說明。
+// 鍵盤 ↓ 打開才進日期格(2026-12-25 起由 onOpenAutoFocus 放,不用日曆的 autoFocus;H-open-focus)。舊註記「下一幀 refocus」見下方 G 段說明。
 //
 // C / D 段(2026-11-26,TIME-12H-PANEL(定)):12 小時語系的下拉時間面板 —— DatePicker showTime 與 TimePicker 的面板欄、選中格、
 // 欄寬、標題與空白提示字;判定是純函式 judgePanel,主判定先跑兩個對照組(12 小時語系仍是 00–23 一欄、拿掉上下午欄),判不紅 = exit 2。
@@ -66,6 +67,8 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
@@ -79,6 +82,7 @@ const RULES = {
   shift: { disabledTime: (p) => ({ disabledHours: Array.from({ length: 24 }, (_, i) => i).filter((h) => h < 9 || h > 17), disabledMinutes: p.hours === 17 ? [30, 45] : [] }) },
   halfEmpty: { disabledTime: (p) => ({ disabledSeconds: p.minutes === 30 ? Array.from({ length: 60 }, (_, i) => i) : [] }) },
 }
+const LAYERS = { dialog: [Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody], sheet: [Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody] }
 const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
 function Case({ spec }) {
   const [value, setValue] = React.useState(spec.value ?? null)
@@ -88,6 +92,7 @@ function Case({ spec }) {
   window.__accept = () => setValue(window.__calls.at(-1)); window.__setValue = setValue
   if (spec.field) return <Field id="fd" invalid={spec.field === 'error'}><FieldLabel>到貨日</FieldLabel><Cmp {...spec.props} value={value} onChange={take} />{spec.field === 'error' && <FieldError>到貨日不能早於今天</FieldError>}</Field>
   const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={take} />
+  if (spec.layer) { const [Root, Content, Header, Title, Body] = LAYERS[spec.layer]; return <Root open><Content aria-describedby={undefined}><Header><Title>新增活動</Title></Header><Body><input id="first" aria-label="標題" /><div id="layer-field">{field}</div></Body></Content></Root> }
   return spec.dict ? <I18nProvider labels={DICTS[spec.dict]}>{field}</I18nProvider> : field
 }
 function App() {
@@ -229,6 +234,20 @@ const H_ROWS={
       ['labels.today 單日','選今天',{kind:'date',props:{needConfirm:true,labels:{today:'選今天'}}}],['labels.today 帶時間','此刻',{kind:'date',props:{showTime:true,labels:{today:'選今天'}}}],
     ]){ const got=await h.nowWord(spec); if(got!==want) bad.push(`${name}「${got}」,要「${want}」`) }
     return bad.join(';')||null }},
+  'H-open-focus':{title:'打開時焦點直接落在該落的地方(已選那天 / 時間第一欄),中途不被搬到別處:單日、日期時間、區間、區間時間、可打字用 ↓ 打開、時間,各在頁面、對話框、側板裡',run:async(h)=>{
+    const bad=[], day='2026-12-10', at=day+'T14:30:00', end='2026-12-18'
+    for(const layer of [undefined,'dialog','sheet']) for(const [name,kind,value,props,want] of [
+      ['單日','date',day,{},day],['日期時間','date',at,{showTime:true},day],['區間','range',[day,end],{},day],['區間時間','range',[at,end+'T10:00:00'],{showTime:true},day],
+      ['可打字按 ↓','date',day,{typeable:true},day],['時間','time','14:30',{},'時間欄'],
+    ]){
+      await h.show({kind,value,props,layer}); await h.d.settle(); const root=layer?'#layer-field':'#field'
+      await h.page.evaluate(()=>{ window.__trail=[]; window.__track??=document.addEventListener('focusin',(e)=>{ const t=e.target; window.__trail.push(t.closest('[data-day]')?.dataset.day??(t.closest('[data-radix-popper-content-wrapper]')?(t.matches('[role="listbox"]')?'時間欄':t.getAttribute('aria-label')??t.tagName):'欄位')) },true)??true })
+      if(props.typeable){ await h.d.focus(root+' input'); await h.d.press('ArrowDown') } else await h.d.click(kind==='range'?root+' [data-range-end="start"]':root+' [data-field-mode]')
+      await h.d.settle(); const {trail,active}=await h.page.evaluate(()=>({trail:window.__trail,active:document.activeElement.closest('[data-day]')?.dataset.day??document.activeElement.getAttribute('aria-label')??document.activeElement.tagName}))
+      const inside=trail.slice(trail.findIndex((x)=>x!=='欄位')); if(trail.at(-1)!==want||inside.length!==1) bad.push(`${layer??'頁面'} ${name}:停在「${active}」,經過 ${trail.join(' → ')}`)
+      await h.d.press('Escape'); await h.d.settle()
+    }
+    return bad.join(';')||null }},
   'H-range-now':{title:'區間選開始日、結束日已在今天之前:「今天」按不得',run:async(h)=>{
     await h.show({kind:'range',value:[null,'2026-12-01'],props:{needConfirm:true}}); await h.d.click('#field [data-range-end="start"]')
     // 停用鈕帶 aria-disabled,Playwright 會一直等它可按 → force:照樣按在它身上,看值有沒有被寫
@@ -275,6 +294,8 @@ const H_ROWS={
 const H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
+  {title:'單日改回日曆自己搶焦點(在對話框、側板裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{displayDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
+  {title:'區間改回日曆自己搶焦點',file:H_DP,red:['H-open-focus'],run:['H-range-now'],apply:(s)=>replaceOnce(replaceOnce(s,/ +onOpenAutoFocus=\{focusDayOnOpen\}\n/,''),/defaultMonth=\{activeDate \?\? startDate \?\? endDate \?\? undefined\}\n/,(m)=>`${m}autoFocus\n`)},
   {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +aria-errormessage=\{ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
   {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (raw === displayLive)')},

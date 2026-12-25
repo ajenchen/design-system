@@ -274,6 +274,15 @@ function nowIsoDateTime(steps: Parameters<typeof nowTimeParts>[1]): string {
   return combineDateAndTime(now, nowTimeParts(now, steps))
 }
 
+// 面板打開時焦點進日期格:已選 > 今天 > 第一個可選(react-day-picker 只給那一天 tabIndex 0)。由 Popover 的打開事件決定,不用日曆的 autoFocus ——
+// 它在面板的焦點圈選排上之前就搶焦點,放在 Dialog / Sheet 裡會被外層的焦點鎖拉回欄位,再落到「上一個月」(2026-12-25)。同 TimePicker 的寫法。
+function focusDayOnOpen(e: Event) {
+  const day = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="grid"] [data-day] button[tabindex="0"]')
+  if (!day) return
+  e.preventDefault()
+  day.focus({ preventScroll: true })
+}
+
 function addDays(date: Date, n: number): Date {
   const next = new Date(date)
   next.setDate(next.getDate() + n)
@@ -702,9 +711,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 指標打開(點輸入框、日曆圖示、欄位空白)→ 焦點留在輸入框,日曆不拿焦點;鍵盤 ↓ / Alt+↓ 打開 → 焦點進日期格(W3C APG date-picker combobox,https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/
     // 「focus moves into the dialog」,鍵盤使用者要能走日期格)。不可打字時一律進日期格(照舊)。
     // 2026-12-09 前:旗標掛在 <input> 的 pointerdown,日曆一律 autoFocus、指標打開時下一幀再把焦點搶回輸入框 ——
-    // 第一次就點圖示 / 內距時旗標沒設,焦點留在日期格(⑤ bug);搶回之前輸入框先失焦一次。現在指標打開時日曆不 autoFocus,
-    // 也擋掉 Popover 預設的開啟落點(onOpenAutoFocus;日曆 autoFocus 時 Radix FocusScope 見焦點已在裡面、不派這個事件,
-    // 這就是舊註解「實測沒被派發」的原因),焦點從頭到尾不離開輸入框。初值 true:defaultOpen 不是指標打開的。
+    // 第一次就點圖示 / 內距時旗標沒設,焦點留在日期格(⑤ bug);搶回之前輸入框先失焦一次。現在指標打開時
+    // 擋掉 Popover 的開啟落點(onOpenAutoFocus),焦點從頭到尾不離開輸入框;其餘由 focusDayOnOpen 進日期格。初值 true:defaultOpen 不是指標打開的。
     const [openFocusInGrid, setOpenFocusInGrid] = React.useState(true)
     const typedInputRef = React.useRef<HTMLInputElement | null>(null)
     // Sync input draft from committed displayLive(value change from outside)— 不要在 user
@@ -1056,7 +1064,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           // 關掉的那一下補量欄位的 blur(fieldFocus.popupClosed):排在還焦點之後
           onCloseAutoFocus={(e) => { if (typeable) returnFocusToOpener(e, typedInputRef.current, { noTrigger: true }); fieldFocus.popupClosed() }}
           // 可打字 + 指標打開:擋掉 Popover 預設的開啟落點(日曆第一個可聚焦的東西),焦點留在輸入框(上方 openFocusInGrid)
-          onOpenAutoFocus={typeable && !openFocusInGrid ? (e) => e.preventDefault() : undefined}
+          onOpenAutoFocus={typeable && !openFocusInGrid ? (e) => e.preventDefault() : focusDayOnOpen}
           // 按在欄位自己的零件上(清除 ×)不算外面(上方 ownTree)
           onInteractOutside={(e) => { if (ownTree.owns(e.detail.originalEvent)) e.preventDefault() }}
         >
@@ -1097,8 +1105,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       }
                     }}
                     defaultMonth={displayDate ?? undefined}
-                    // 打開時日期格拿焦點:不可打字一律拿;可打字只在鍵盤 ↓ 打開時拿(指標打開焦點留在輸入框,上方 openFocusInGrid)
-                    autoFocus={!typeable || openFocusInGrid}
                   />
                 }
                 timePanel={
@@ -1723,6 +1729,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           className="w-auto p-0"
           align={OVERLAY_PREFERRED_PLACEMENT.fieldMenu.align}
           aria-label={labels.rangePanelLabel}
+          onOpenAutoFocus={focusDayOnOpen}
           // 2026-07-05 D4 focus 回復(機制詳 startBtnRef 上方註解):Esc / 確定 / 選完自動關 → 回焦 active 端 button
           // (Anchor-only 時 Radix 內建的 triggerRef.focus() 恆 null no-op);
           // 點外面收起不搶。還法全 DS 一支(lib/overlay-focus-return.ts:沒有觸發點 + 非 modal;2026-09-30 前這裡自己記 hasInteractedOutside)
@@ -1851,7 +1858,6 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   // showTime → 1 cal;date-only → 2 cal
                   numberOfMonths={showTime ? 1 : 2}
                   defaultMonth={activeDate ?? startDate ?? endDate ?? undefined}
-                  autoFocus
                 />
               }
               timePanel={

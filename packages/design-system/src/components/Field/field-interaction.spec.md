@@ -50,7 +50,7 @@
 - **例外:DatePicker 可打字、用 `↓` / `Alt+↓` 打開** → 日期格。焦點不進去就走不了日期格;滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性,所以依「怎麼打開的」分流([W3C APG date-picker combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/) 逐字「opened by activating the choose date button or by moving keyboard focus to the combobox and pressing Down Arrow or Alt + Down Arrow」)。
 - 潛在例外(DS 內沒人這樣用):Combobox `searchable={false}` + `searchIn='trigger'` 停在觸發區。
 - **來源**:不能打字進浮層 = user 2026-06-01 #15「拍板 A」(原話只在程式註解 `../SelectMenu/select-menu.tsx` `handleNonSearchableAutoFocus` 上方);整條收成一處 = user 2026-12-09「接受（建議）」。
-- **實作**:Popover 預設落點 `../Popover/popover.tsx` `handlePopoverOpenAutoFocus`;能打字的欄位各自擋掉預設(Select / Combobox 欄位內搜尋 `onOpenAutoFocus`;DatePicker 指標打開時日期格不 `autoFocus`、`onOpenAutoFocus` 擋預設)。
+- **實作**:Popover 預設落點 `../Popover/popover.tsx` `handlePopoverOpenAutoFocus`;能打字的欄位各自擋掉預設(Select / Combobox 欄位內搜尋 `onOpenAutoFocus`;DatePicker 指標打開時擋預設)。進日期格也由這個打開事件決定(`date-picker.tsx` `focusDayOnOpen`,同 TimePicker),不用日曆的 `autoFocus`:它搶得太早,在 Dialog / Sheet 裡會被外層焦點鎖拉回來。
 - 不是欄位的浮層(DataTable 欄位顯示 / 篩選 / 排序面板、DropdownMenu / ContextMenu)不在本段,落點另案(待辦總帳)。
 
 閘(各有兩面對照組):
