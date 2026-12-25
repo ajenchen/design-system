@@ -28,6 +28,7 @@ import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layo
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { CoveredCopyProvider } from "@/design-system/lib/overlay-portal"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
+import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
@@ -1787,6 +1788,8 @@ const SidebarMenuButton = React.forwardRef<
     // code-quality-allow: long-function — helper fn 結構緊密,拆 sub-fn 會跨 fn 傳 state 反而複雜
     const handleClick = React.useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
+        // 名稱放不下時的全文提示畫在 body、照元件樹冒上來:點它不算點這一項(lib/pointer-press.ts pressLandedInDom)
+        if (!pressLandedInDom(e)) return
         if (!isMeta && id !== undefined) setActiveId(id)
         onClick?.(e)
       },

@@ -185,7 +185,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 - 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedText>`(`../../patterns/element-anatomy/truncated-text.spec.md`)— 與 DataTable 格、Tag 的截斷同一個 primitive(偵測機制詳 `breadcrumb.tsx`)
 - 一項裡並排兩塊以上、其中有標籤時(例:`<span>#12</span><span>北區</span>`)不自動包:它們是連結的直接子元素,中間 8px(`gap-2`)由連結給;要截斷就在連結裡自己放 `<TruncatedText>`。`items` 寫法照舊包。
 - 只在實際 truncate 時才顯 Tooltip — 沒被截斷不顯
-- 連結是產品自己的元素時(`asChild`),點提示不算點連結:不換頁、不觸發它的 `onClick`
+- 點提示不算點連結(`href` 與 `asChild` 同一條):不換頁、不觸發它的 `onClick`
 
 世界級對照:
 - **Material UI**:`maxItems=8` declarative auto-collapse(`maxItems = 8`,https://github.com/mui/material-ui/blob/34d78acfd16dfe3426c0b2c7d9f94b7fb930f5f8/packages/mui-material/src/Breadcrumbs/Breadcrumbs.js#L90;no per-item width rule)

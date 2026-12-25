@@ -6150,7 +6150,8 @@ function DataTableInner<TData extends RowData>(
         <div
           role={canSort ? 'button' : undefined}
           tabIndex={canSort ? 0 : undefined}
-          onClick={canSort ? (e) => activateSort(e.shiftKey) : undefined}
+          // 標題放不下時的全文提示畫在 body、照元件樹冒上來:點它不算點標題(lib/pointer-press.ts pressLandedInDom)
+          onClick={canSort ? (e) => { if (pressLandedInDom(e)) activateSort(e.shiftKey) } : undefined}
           // Shift+點擊之後不畫焦點框(3f G-16;理由在 `lib/pointer-focus-guard.ts` 檔頭)
           onPointerDown={canSort ? pointerFocusGuard.onPointerDown : undefined}
           onFocus={canSort ? pointerFocusGuard.onFocus : undefined}

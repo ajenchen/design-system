@@ -91,7 +91,7 @@ import {
 } from '@/design-system/components/Command/command'
 import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isOwnPointerTarget, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
@@ -1541,7 +1541,7 @@ const AgentPromptInput = React.forwardRef<HTMLDivElement, AgentPromptInputProps>
         // textarea 握著焦點時,用滑鼠按這個複合輸入控件的零件(附件 ×、+、送出、停止、空白處)焦點與正在打的字都留在輸入盒,click 照常
         //(2026-10-01,待辦總帳 OE30;判準全 DS 一支 lib/pointer-press.ts keepFocusOnPointerPress,Select / Combobox 觸發欄位同一支;
         // 修前 Chrome 在 mousedown 把焦點交給那顆 ×、移除後掉到 body,接著打的字不見,實測)。+、送出、停止是同根延伸(AI 推導)。
-        onMouseDown={(e) => { props.onMouseDown?.(e); keepFocusOnPointerPress(e, e.currentTarget, textareaRef.current) }}
+        onMouseDown={(e) => { props.onMouseDown?.(e); keepFieldFocusOnPointerPress(e, textareaRef.current) }}
       >
         {attachments.length > 0 && (
           <PromptAttachmentRow attachments={attachments} onRemove={onRemoveAttachment} owner={textareaRef} />

@@ -32,6 +32,7 @@
  *   - 其餘欄位(2026-12-24):可打字欄位的外框(`focusFieldInputFromChrome`)、DatePicker 單日與區間、TimePicker 的觸發欄位 ——
  *     欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框也畫在 body,點它們不搬焦點、不開關浮層;欄位標籤同一條(`field.tsx` `focusLabelledControl`,手上只有原生節點,直接判包含)
  *   - TreeView 列(`components/TreeView/tree-view.tsx` `handleRowClick` + 拖曳的按下,2026-12-04):列上 ⋯ 選單裡的點擊不選列、不搶焦點、不起拖曳
+ *   - DataTable 可排序的表頭、SidebarMenuButton、BreadcrumbLink(2026-12-25):名稱放不下時的全文提示畫在 body,點它不排序、不執行那一項、不換頁
  *
  * 第三個同族判準 `fieldClickToggles`(2026-12-09,dptype):欄位類浮層開著時,點觸發欄位 = 收起,還是只開不關。
  * 規則只住 `components/Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」。
@@ -154,4 +155,15 @@ export function keepFocusOnPointerPress(event: PointerPressEvent, container: Ele
   if (target.closest(POINTER_TEXT_ENTRY_TARGET)) return false
   event.preventDefault()
   return true
+}
+
+/**
+ * 同 `keepFocusOnPointerPress`,容器 = 掛事件的那個控件,**加上它自己跳出的提示**(清除 × 的名稱、放不下的全文)。
+ * 提示畫在 body,按下去照元件樹冒上來;不算進來的話,打字打到一半按到提示,焦點就掉到頁面、接著打的字沒進去。
+ * 只收提示:頭像名片是另一個控件的浮層,照原生(上方說明)。Input、LinkInput 走 `components/Field/field-wrapper.tsx` `focusFieldInputFromChrome`。
+ */
+export function keepFieldFocusOnPointerPress(event: PointerPressEvent & DomPressEvent & { readonly currentTarget: Element }, holder: Element | null | undefined): boolean {
+  if (pressLandedInDom(event)) return keepFocusOnPointerPress(event, event.currentTarget, holder)
+  const layer = event.target instanceof Element ? event.target.closest('[data-radix-popper-content-wrapper]') : null
+  return !!layer?.querySelector('[role="tooltip"]') && keepFocusOnPointerPress(event, layer, holder)
 }
