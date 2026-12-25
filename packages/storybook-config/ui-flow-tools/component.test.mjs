@@ -55,7 +55,7 @@ function tree(...items) {
     const { type, props, key } = item.$$typeof && 'props' in item ? item : element(item)
     const host = typeof type === 'string'
     parent = { tag: host ? 5 : 0, type, elementType: type, memoizedProps: props, key, return: parent, alternate: null }
-    if (host) hosts[type] = { __reactFiber$x1: parent, contains: () => true, closest: (name) => (name === type ? {} : null) }
+    if (host) hosts[type] = { __reactFiber$x1: parent, getAttribute: () => null, contains: () => true, closest: (name) => (name === type ? {} : null) }
   }
   return hosts
 }
@@ -178,6 +178,17 @@ test('使用者傳入的圖示依點選到的控制項說明位置', () => {
   const adopted = tree(element(DialogTrigger, { asChild: true, children: mine }), mine, mine.props.children)
   assert.deepEqual(componentOf(adopted.button, adopted.button), { component: 'DialogTrigger / SheetTrigger' })
   assert.deepEqual(componentOf(adopted.svg, adopted.button), {})
+})
+
+test('圖示再轉交給另一個元件時，說明在實際畫它的那個元件裡；格子裡的圖示仍不標', () => {
+  // Empty 收到圖示後交給 Avatar，Avatar 的圓形又在自己的裡面一層，所以點選到的外框是內部元素。
+  const icon = { name: 'Funnel', was: ['Filter'], from: 'lucide-react' }
+  const { main, svg } = tree(element(Field, { icon: Funnel }), 'section', element(Pagination, { icon: Funnel }), 'div', 'main', Funnel, 'svg')
+  assert.deepEqual(identify(main), { within: 'Pagination' })
+  assert.deepEqual(componentOf(svg, main), { icon, within: 'Pagination' })
+  const table = tree(element(DataTable, { icon: Funnel }), element('div', { role: 'table' }), element('p', { role: 'row' }), element('li', { role: 'cell' }), Funnel, 'svg')
+  assert.deepEqual(identify(table.li), { within: 'DataTable' })
+  assert.deepEqual(componentOf(table.svg, { ...table.li, getAttribute: () => 'cell' }), { icon })
 })
 
 test('圖示顯示套件現行的名稱，舊名一起列', () => {

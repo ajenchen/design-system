@@ -671,6 +671,10 @@ const OWNERSHIP = [
   ['design-system-components-datatable-展示--virtual-scroll', [['[role="table"]', { component: 'DataTable' }], ['[role="cell"]', { within: 'DataTable' }]]],
   // 行事曆收到產品的函式，格線又在裡面一層。格線、星期列和日期格仍是行事曆的，格子裡的內容不標。
   ['design-system-components-calendar-展示--product-composed-toolbar', [['[role="grid"]', { within: 'Calendar' }], ['[role="columnheader"]', { within: 'Calendar' }], ['[role="gridcell"]', { within: 'Calendar' }], ['[role="gridcell"] *', null]]],
+  // 圖示先交給 Empty，再由 Empty 交給 Avatar 畫。
+  ['design-system-components-dialog-展示--empty-tab-panel', [['[data-avatar-size] svg', { within: 'Avatar' }]]],
+  // 檔案清單的格線在裡面一層，又收到產品的函式（每一列的動作）。
+  ['design-system-components-fileupload-展示--open-from-page-and-file-actions', [['[data-file-upload-list]', { within: 'FileUpload' }], ['[data-file-upload-row]', { within: 'FileUpload' }]]],
   // 範本 App 用安裝的套件，不是原始碼。
   ['apps-template-appshell-dashboard--default', [['[data-sidebar="menu-button"]', { component: 'SidebarMenuButton' }]]],
 ]

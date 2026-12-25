@@ -391,9 +391,8 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       // 不允許改成 grid / row 角色(W3C ARIA in HTML 允許角色表)。
       // 宣告了 composite 角色就得真的有方向鍵 —— 處理程式 = 上方 handleFileListKeyDownCapture
       // (keyboard-model-canonical.md「宣告了 composite 角色,就必須真的實作那套鍵盤」)。
-      <div
-        ref={listRef}
-        role="grid"
+      <FileListGrid
+        listRef={listRef}
         aria-label={fileListLabel}
         data-file-upload-list=""
         className={fileListClassName}
@@ -427,7 +426,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             </div>
           )
         })}
-      </div>
+      </FileListGrid>
     ) : (
       <ul className={fileListClassName} aria-label={fileListLabel} data-file-upload-list="">
         {files!.map((f) => (
@@ -613,6 +612,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
 )
 FileUpload.displayName = 'FileUpload'
 
+// 檔案清單的格線自成一支,沒有匯出:Dev Mode 靠它認出這張格線是 FileUpload 自己畫的(做法同 calendar.tsx 檔尾的 parts;畫面與行為不看它)。
+function FileListGrid({ listRef, ...props }: React.ComponentProps<'div'> & { listRef: React.Ref<HTMLDivElement> }) {
+  return <div ref={listRef} role="grid" {...props} />
+}
+
 // ── helper: bytes formatter ───────────────────────────────────────────────
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
@@ -664,5 +668,8 @@ export const fileUploadMeta = {
 // button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
 ;(FileUpload as unknown as { fieldLayout: (props: FileUploadProps) => 'block' | 'inline' }).fieldLayout = (props) =>
   props.variant === 'button' ? 'inline' : 'block'
+
+// Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
+Object.assign(FileUpload, { [Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid] })
 
 export { FileUpload }

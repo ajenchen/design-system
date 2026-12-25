@@ -12,7 +12,7 @@ import {
   STORY_UNCHANGED,
 } from 'storybook/internal/core-events'
 import { followLoading } from './loading'
-import { componentsFailed, componentsReady, identify, loadComponents } from './utils/component'
+import { componentOf, componentsFailed, componentsReady, loadComponents } from './utils/component'
 import { sameBox } from './utils/dom-geometry'
 import { measureSpec } from './utils/spec'
 import { readSources } from './utils/token-reverse-lookup'
@@ -321,6 +321,12 @@ function refresh(previous?: ReturnType<typeof readSources>) {
   motionFrame = requestAnimationFrame(tick)
 }
 
+// The same words as in the panel: the component, or the one it sits inside.
+function nameOnCanvas(el: Element) {
+  const { component, within } = componentOf(el, pick(el, 'component'))
+  return component ?? (within ? within + ' 內' : el.localName)
+}
+
 function paint(el: Element, peer: Element | null, measures = measureSpacing(el, peer)) {
   const r = el.getBoundingClientRect()
   drawOverlay({
@@ -328,7 +334,7 @@ function paint(el: Element, peer: Element | null, measures = measureSpacing(el, 
     mode: mode === 'pin' ? 'pin' : 'live',
     label: el.id
       ? '#' + el.id
-      : (identify(el).component ?? el.localName) + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
+      : nameOnCanvas(el) + '  ' + Number(r.width.toFixed(2)) + ' × ' + Number(r.height.toFixed(2)),
     measures,
   })
 }
