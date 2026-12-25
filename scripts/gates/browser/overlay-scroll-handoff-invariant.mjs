@@ -114,7 +114,7 @@ const MUTATIONS = [
   { name: 'edge', what: '清單到底也不往外接', from: '&& (canScroll(el, axis, delta) || containsOverscroll(el, axis))', to: '', mustFail: ['E-wheel', 'E-touch', 'E-dialog-in-dialog', 'A-end', 'E-up'] },
   { name: 'steal', what: '浮層中途搶走捲動', from: '!startedOutside && ', to: '', mustFail: ['F-own', 'F-own-mid', 'F-start'] },
   { name: 'contain', what: '不理會 overscroll-behavior', from: '|| containsOverscroll(el, axis)))', to: '))', mustFail: ['N-contain'] },
-  { name: 'leave', what: '接手後的下一下不接著捲', from: 'if (raw && axis === taken.axis) take(', to: 'if (false) take(', mustFail: ['B-hop', 'F-leave'] },
+  { name: 'leave', what: '接手後的下一下不接著捲', from: 'if (raw && axis === taken.axis) take(', to: 'if (false) take(', mustFail: ['B-hop', 'F-leave', 'E-up'] },
   { name: 'first', what: '沒得捲的第一下放過去', from: 'else if (holdsGesture(event.target, root)) event.preventDefault()', to: '', mustFail: ['H-first'] },
   { name: 'page', what: '不看整頁捲不捲得動', from: 'const page = doc.scrollingElement', to: 'const page = null as Element | null', mustFail: ['H-page'] },
   { name: 'corner', what: '只聽內容根,不含定位框', from: "parent?.hasAttribute('data-radix-popper-content-wrapper') ? parent : root", to: 'root', mustFail: ['B-corner', 'A-touch'] },
