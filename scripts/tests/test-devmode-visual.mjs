@@ -129,6 +129,8 @@ const OUT_DIR = 'tmp'
 // 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
 // 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
 const STEP_TIMEOUT_MS = 60_000
+// 開頁健康檢查自己的上限,30 秒是 scripts/lib/storybook-render-health.mjs 允許的最大值。
+const HEALTH_TIMEOUT_MS = 30_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
 // 2026-11-25 升 Storybook 10 前是 IconButton 的 title 文字(Enable / Disable …)—— 文字是狀態的代理,
 // 現在直接量開關本身的狀態(M37)。
@@ -225,7 +227,7 @@ async function runCase(t) {
         label: t.storyId,
         waitFor: t.targetSelector,
         timeoutMs: STEP_TIMEOUT_MS,
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       throw new InstrumentStepError(error instanceof StoryRenderInstrumentError ? `story「${t.storyId}」:${error.detail}` : firstLine(error))
@@ -239,8 +241,8 @@ async function runCase(t) {
         waitFor: DEVMODE_TOGGLE,
         timeoutMs: STEP_TIMEOUT_MS,
         // manager bundle 比單則 story 重得多:共用預設 5s 在機器忙的時候不夠(2026-09-25 實測:與全 story 掃描並跑時
-        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到與其他步驟相同,成功仍由 #root 真的有內容決定。
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到它允許的最大值,成功仍由 #root 真的有內容決定。
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       if (error instanceof StoryRenderInstrumentError && error.kind === 'wait-for-timeout') {
@@ -479,7 +481,7 @@ async function checkContrast(origin) {
     const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
     try {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       const shown = await page.evaluate(() => document.documentElement.dataset.theme)
       if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
       const zoom = page.getByRole('button', { name: '放大', exact: true })
@@ -689,7 +691,7 @@ async function checkOwnership(origin) {
     const wrong = []
     for (const [story, cases] of OWNERSHIP) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       await page.evaluate(() => {
         window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
         window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
