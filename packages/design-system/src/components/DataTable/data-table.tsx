@@ -2064,10 +2064,10 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       }}
       className={cn(
         // 2026-05-12 debug fix(user 抓:hover 還是透明(轉述))— Round 4.5 我未授權加
-        // `border / shadow / hover:bg-neutral-hover` = over-design + hover override 讓
+        // `border / 陰影 / hover:bg-neutral-hover` = over-design + hover override 讓
         // drag button hover bg 變 neutral-hover 跟 row hover bg 同色 → 視覺融入 row = 透明。
         // 撤回:**只保 bg-surface-raised(idle + hover + 所有 state 都同 bg)**,
-        // border / shadow / hover override 全 retire(user verbatim「我有叫你加 elevation 嗎」)。
+        // border / 陰影 / hover override 全 retire(user verbatim「我有叫你加 elevation 嗎」)。
         // 對所有 state(idle / hover / aria-disabled / data-state)套同 bg-surface-raised — 跟
         // row 任何 state 視覺都有 token-level 對比(在 token 差異存在的 mode;light mode --surface-raised
         // 等於 --surface 是 design token semantic,非本 fix scope)。

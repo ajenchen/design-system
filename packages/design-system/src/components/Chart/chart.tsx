@@ -172,7 +172,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             // Consumer 若需其他比例:用 className 換掉,或直接包一層 <AspectRatio>(FILL_RATIO_BOX)。
             'flex aspect-video justify-center text-caption',
             !ownHeight && FILL_RATIO_BOX,
-            // recharts 內部預設樣式覆寫:grid / axis / tooltip shadow 等
+            // recharts 內部預設樣式覆寫:grid / axis / tooltip 陰影等
             "[&_.recharts-cartesian-grid_line]:stroke-divider",
             "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
             "[&_.recharts-polar-grid_[stroke='#ccc']]:stroke-divider",

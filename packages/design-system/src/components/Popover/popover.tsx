@@ -34,7 +34,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * 2026-11-11 起從「跟整頁」改成「跟觸發點」—— user「浮層密度:跟按鈕」,lib/overlay-density.tsx）。
  *
  * ── 結構 ──
- * PopoverContent：外殼（bg / border / radius / shadow / density），無內距。
+ * PopoverContent：外殼（bg / border / radius / 陰影 / density），無內距。
  * PopoverHeader / PopoverBody / PopoverFooter：消費 overlay-surface pattern
  * 共用的 SurfaceHeader / SurfaceBody / SurfaceFooter primitives(padding SSOT)。
  *

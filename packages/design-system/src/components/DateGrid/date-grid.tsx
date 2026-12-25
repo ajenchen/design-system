@@ -316,7 +316,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
   caption_label: 'text-body font-medium',
   // ── Grid layout(canonical 2026-05-03 v7,純 table-native)──
   // RDP month_grid = <table>。v6 試 grid 在 tr 上但 break border-spacing(grid 蓋掉
-  // table-row layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
+  // 「table-row」layout)。乾淨修:**純 table layout** + `border-spacing-1`(4px H+V,table-native)。
   // 所有 cells 自動同寬同高(td 的 w/h-field-sm),無 grid hack。
   //
   // `-m-1` 抵銷**最外圈**的 border-spacing(2026-09-18 user 拍板)。

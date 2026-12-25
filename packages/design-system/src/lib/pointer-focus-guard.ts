@@ -152,7 +152,7 @@ export function focusFromPointer(el: HTMLElement): boolean {
 // 唯讀欄位滑鼠點下去**不變**;鍵盤進來才出 1px 主色邊框。user 2026-11-11(逐字):「確認 polaris真的就是這樣的話那就照你建議」——
 // 查證成立:Shopify Polaris 現行 `s-text-field` 唯讀滑鼠點 0 變化、Tab 才出藍環,它自己的 CSS 有唯讀專屬的
 // `.input-wrapper.read-only:has(input:focus, textarea:focus) { box-shadow: none; }`,鍵盤另掛 `keyboard-focus` class
-//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀 shadow root 樣式)。
+//(https://shopify.dev/docs/api/app-home/latest/web-components/forms/text-field 官方範例「Store URL」實機讀「shadow root」 樣式)。
 //
 // **為什麼要 JS**:div 型唯讀宿主(Select / Combobox / DatePicker / TimePicker / NumberInput 觸發器、唯讀三兄弟)滑鼠點時瀏覽器自己就判
 // `:focus-visible` 不成立,CSS 寫 `:focus-visible` 就夠;但唯讀的 `<input>` / `<textarea>` 兩大引擎都當成文字輸入,滑鼠點也判成立 ——
