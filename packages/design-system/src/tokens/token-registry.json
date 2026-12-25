@@ -1103,6 +1103,17 @@
       "why": "浮層標頭右側操作區(× / 文字鈕)的版面佔位高:overlay-surface 讀(縮位 = (佔位 − sm 欄位高) / 2;沒設 = 標題 body-lg 一行 calc(--font-body-lg-size × 1.5) = 24),overlay-surface 自己的常數 COMPACT_HEADER_SLOT(Popover 一級 21)/ EDITABLE_TITLE_HEADER_SLOT(sm 欄位高)寫。0.1.0-beta.153 起行事曆事件詳情(components/Calendar/calendar-event-detail.tsx)自己寫 body-lg 一行 24(標題 16px 的元件客製,依據與 user 原話住 calendar.spec.md「事件詳情浮層」標題列;客製只寫在行事曆、不推回浮層通則)—— 主人以外的元件寫它 = token-system.spec.md 第 0 題 (c),要登記;之前只有 overlay-surface 自己讀寫,是元件內變數、不登記。拿掉 overlay-surface 就沒有意義 → overlay-surface 的值。開頭 --surface- 與語意色 --surface-* 同開頭、不同主人(2026-11-15 稽核 P20 從 --chrome-slot-h 改名時取 pattern 名的後半);是既有名字,這次只登記、不改名【AI 推導 2026-11-28,CIFIX】。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
+      "match": "--surface-inner-radius",
+      "class": "component",
+      "owner": "overlay-surface",
+      "home": "components/Popover/popover.tsx",
+      "target": null,
+      "spec": "patterns/overlay-surface/overlay-surface.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "浮層外殼的內圓角(外殼圓角 − 外殼邊框):外殼寫,SurfaceBody 的焦點框讀(styles/base.css 的 focus-ring-inset-over-scroll)。有兩個意思:框照這個圓角裁角;外殼有沒有給,決定框要不要疊在捲動內容上面再畫一次。所以沒有預設宣告,沒給就是不畫。執行期由外殼寫值,home = 寫它的檔(目前只有 PopoverContent)"
+    },
+    {
       "match": "--width-container-px",
       "class": "component",
       "owner": "WidthContainer",
