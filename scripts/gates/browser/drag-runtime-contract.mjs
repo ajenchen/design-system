@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「左右、區間與編輯中的 `Tab` 都照畫面上的欄走(左凍結 → 中間 → 右凍結),不照欄序」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#Collision canonical 「**線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。**」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
@@ -124,7 +125,7 @@ const PINNED_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due']
 const WIDE_TABLE_IDS = ['number', 'task', 'owner', 'status', 'due', 'priority', 'hours', 'team', 'updated', 'note']
 const NO_WIDTHS = {}
 const WIDE_FIRST = { number: 420, task: 100, owner: 100, status: 100, due: 180 }
-function SmallTable({ initial, initialPins, initialEndPins = NO_PINS, widths = NO_WIDTHS }) {
+function SmallTable({ initial, initialPins, initialEndPins = NO_PINS, widths = NO_WIDTHS, sheet = false }) {
   const [ids, setIds] = React.useState(initial)
   const [pins, setPins] = React.useState(initialPins)
   const [endPins, setEndPins] = React.useState(initialEndPins)
@@ -137,7 +138,7 @@ function SmallTable({ initial, initialPins, initialEndPins = NO_PINS, widths = N
     return next
   }
   return (
-    <DataTable columns={columns} data={PINNED_ROWS} pinnedLeftColumns={pins} pinnedRightColumns={endPins} tableOptions={state} enableColumnReorder
+    <DataTable columns={columns} data={PINNED_ROWS} pinnedLeftColumns={pins} pinnedRightColumns={endPins} tableOptions={state} enableColumnReorder={!sheet} spreadsheetMode={sheet}
       onColumnReorder={(source, target, side) => { window.__reorders.push(source + ' ' + side + ' ' + target); setIds((prev) => place(prev, source, target, side)); setPins((prev) => place(prev, source, target, side)); setEndPins((prev) => place(prev, source, target, side)) }} />
   )
 }
@@ -154,6 +155,8 @@ const SCENES = {
   columns: () => <StoryScene story={tableStories.ColumnReorder} />,
   pinned: () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={PINNED_LEFT} />,
   'mid-left': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['owner']} />,
+  'sheet-left': () => <SmallTable sheet initial={PINNED_TABLE_IDS} initialPins={['owner']} />,
+  'sheet-right': () => <SmallTable sheet initial={PINNED_TABLE_IDS} initialPins={NO_PINS} initialEndPins={['task']} />,
   'mid-right': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={NO_PINS} initialEndPins={['owner']} />,
   'mid-both': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['task']} initialEndPins={['status']} />,
   'pins-own-order': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['status', 'number']} />,
@@ -246,6 +249,8 @@ const COLUMN_ORDER = {
   columns: ['sku', 'name', 'category', 'price', 'stock', 'updatedAt', 'seller'],
   pinned: ['number', 'task', 'owner', 'status', 'due'],
   'mid-left': ['owner', 'number', 'task', 'status', 'due'],
+  'sheet-left': ['owner', 'number', 'task', 'status', 'due'],
+  'sheet-right': ['number', 'owner', 'status', 'due', 'task'],
   'mid-right': ['number', 'task', 'status', 'due', 'owner'],
   'mid-both': ['task', 'number', 'owner', 'due', 'status'],
   'pins-own-order': ['status', 'number', 'task', 'owner', 'due'],
@@ -275,7 +280,11 @@ const COLUMN_ROWS = [
   { id: 'mid-both-left-short', scene: 'mid-both', what: '兩邊都有凍結,往左還沒過隔壁欄的一半', source: 'due', over: 'owner', at: 0.75, line: null, want: null },
   { id: 'mid-both-past', scene: 'mid-both', what: '兩邊都有凍結,往左過一半', source: 'due', over: 'owner', at: 0.25, line: 'owner before', want: ['task', 'number', 'due', 'owner', 'status'] },
   { id: 'pins-own-order', scene: 'pins-own-order', what: '凍結區的順序跟欄序相反,凍結的欄往右換', source: 'status', over: 'number', at: 0.75, line: 'number after', want: ['number', 'status', 'task', 'owner', 'due'] },
+  // 試算表模式:Tab 進來就按 Shift+→(不必先按過方向鍵),從第一格 一格一格選,選到的永遠是畫面上從左邊數來連續的幾格
+  { id: 'walk-left', scene: 'sheet-left', what: '試算表,左凍結夾在中間,Shift+→ 選到最後一欄', walk: true },
+  { id: 'walk-right', scene: 'sheet-right', what: '試算表,右凍結夾在中間,Shift+→ 選到最後一欄', walk: true },
   { id: 'mid-key', scene: 'mid-left', what: '左凍結夾在中間,鍵盤往右移一格', source: 'task', key: 'ArrowRight', scrollLeft: null, line: 'status after', want: ['owner', 'number', 'status', 'task', 'due'] },
+  { id: 'mid-key-first', scene: 'mid-left', what: '左凍結夾在中間,鍵盤把凍結欄右邊第一欄往右移一格', source: 'number', key: 'ArrowRight', scrollLeft: null, line: 'task after', want: ['owner', 'task', 'number', 'status', 'due'] },
   { id: 'key-wide-one', scene: 'wide-source', what: '被搬的欄比旁邊寬很多,鍵盤往右移一格', source: 'number', key: 'ArrowRight', scrollLeft: null, line: 'task after', want: ['task', 'number', 'owner', 'status', 'due'] },
   { id: 'key-wide-two', scene: 'wide-source', what: '被搬的欄比旁邊寬很多,鍵盤往右連按兩下移兩格', source: 'number', key: 'ArrowRight', times: 2, gap: 300, scrollLeft: null, line: 'owner after', want: ['task', 'owner', 'number', 'status', 'due'] },
   { id: 'key-right', scene: 'wide', what: '會橫捲的表格,鍵盤往右移一格', source: 'owner', key: 'ArrowRight', scrollLeft: 0, line: 'status after', want: ['number', 'task', 'status', 'owner', 'due', 'priority', 'hours', 'team', 'updated', 'note'] },
@@ -300,7 +309,13 @@ const COLUMN_MUTANTS = [
   { id: 'any-zone', what: '別區的欄也當落點', rows: ['zone-out', 'zone-over'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /String\(c\.id\) !== sourceId && columnZoneOf\(String\(c\.id\)\) === columnZoneOf\(sourceId\)/, 'String(c.id) !== sourceId')) },
   { id: 'column-order', what: '順序照欄序、不照畫面(凍結的欄夾在中間時,落點算到別區)', rows: ['mid-left-right-short', 'mid-left-left-short', 'mid-right-right-short', 'mid-right-left-short', 'mid-both-right-short', 'mid-both-left-short', 'pins-own-order'],
-    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /return \[\.\.\.table\.getStartVisibleLeafColumns\(\), \.\.\.table\.getCenterVisibleLeafColumns\(\), \.\.\.table\.getEndVisibleLeafColumns\(\)\]/, 'return table.getVisibleLeafColumns()')) },
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /return columnsOnScreen\(table\)\n/, 'return table.getVisibleLeafColumns()\n')) },
+  { id: 'say-column-order', what: '播報的第幾項照欄序、不照畫面', rows: ['mid-key-first'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /const ids = columnsOnScreen\(table\)/, 'const ids = table.getVisibleLeafColumns()')) },
+  { id: 'walk-no-anchor', what: '焦點剛進表格就按 Shift+→,沒有起點', rows: ['walk-left', 'walk-right'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /if \(id\) \{ setSelectedCellId\(id\); setRangeAnchor\(id\) \}/, 'if (id) setSelectedCellId(id)')) },
+  { id: 'walk-column-order', what: '試算表的方向鍵、選取範圍照欄序、不照畫面', rows: ['walk-left', 'walk-right'],
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => src.replaceAll('const allCols = columnsOnScreen(table)', 'const allCols = table.getVisibleLeafColumns()')) },
   { id: 'line-elsewhere', what: '線畫在另一側(線與放開對不上)', rows: ['left-past', 'right-past'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, String\(active\.id\), String\(over\.id\)\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, String(over.id), String(active.id))')) },
 ]
@@ -323,10 +338,22 @@ async function runColumns(page, css, mutate, only) {
       await page.waitForSelector('#stage', { state: 'detached' })
       const initial = COLUMN_ORDER[row.scene ?? 'columns']
       await page.evaluate((scene) => { window.__reorders = []; window.__scene(scene) }, row.scene ?? 'columns')
-      await page.waitForSelector('#stage [role="columnheader"][data-column-id][aria-roledescription]', { timeout: 10_000 })
+      await page.waitForSelector(`#stage [role="columnheader"][data-column-id]${row.walk ? '' : '[aria-roledescription]'}`, { timeout: 10_000 })
       await drive.settle()
       const before = await heads()
       if (before.map((h) => h.id).join() !== initial.join()) throw new InstrumentError(`${row.id}:範例的欄序是 ${before.map((h) => h.id).join()}`)
+      if (row.walk) {
+        await drive.press('Shift') // 前一格可能用滑鼠:先讓瀏覽器當成在用鍵盤,焦點進來才會落在第一格
+        await drive.focus('#stage [role="grid"]')
+        const steps = []
+        for (let i = 1; i < initial.length; i++) {
+          await drive.press('Shift+ArrowRight')
+          steps.push(await page.evaluate(() => { const on = new Set([...document.querySelectorAll('#stage [data-range-cell]')].map((el) => el.closest('[data-cell-id]')?.dataset.cellId.split(':').at(-1))); return [...on] }))
+        }
+        const pass = steps.every((got, i) => got.length === i + 2 && initial.slice(0, i + 2).every((id) => got.includes(id)))
+        results.push({ ...row, line: null, got: { line: null, order: steps.map((got) => got.join('+')), sent: [] }, pass })
+        continue
+      }
       const source = before.find((h) => h.id === row.source)
       const started = () => page.evaluate(() => !!document.querySelector('[data-drag-overlay-portal] [aria-hidden="true"]'))
       if (row.key) {
@@ -364,7 +391,10 @@ async function runColumns(page, css, mutate, only) {
       // 沒有線 = 也不能送出換位(凍結的欄夾在中間時,換到別區畫面不動,只看畫面的順序看不出來);範例那一則的回呼不經這裡,只看畫面
       const sent = await page.evaluate(() => window.__reorders)
       const sentOk = !row.scene || sent.length === (row.line === null ? 0 : 1)
-      results.push({ ...row, got: { line: drawn, order, sent }, pass: sentOk && drawn === row.line && moved === (drawn !== null) && order.join() === (row.want ?? initial).join() })
+      // 換了位:放下那句念的「第幾項」= 它現在在畫面上第幾欄
+      const said = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((el) => /第 (\d+) 項,共 (\d+) 項/.exec(el.textContent)).find(Boolean)?.slice(1).join('/') ?? null)
+      const saidOk = !moved || said === `${order.indexOf(row.source) + 1}/${order.length}`
+      results.push({ ...row, got: { line: drawn, order, sent, said }, pass: sentOk && saidOk && drawn === row.line && moved === (drawn !== null) && order.join() === (row.want ?? initial).join() })
     }
   } finally { dispose() }
   return results
@@ -393,7 +423,7 @@ async function sourceBuiltChecks({ sortable, columns }) {
     if (columns) {
       for (const r of await runColumns(page, css, undefined)) {
         if (!r.pass) failed++
-        lines.push(`${r.pass ? '✓' : '✗'} C5b ${r.what}:線在哪裡就換到哪裡 | 線 ${r.got.line ?? '沒有'}(應 ${r.line ?? '沒有'}),放開後 ${r.got.order.join()}${r.want ? '' : '(應不換)'}${r.got.sent.length ? `,送出 ${r.got.sent.join(' / ')}` : ''}`)
+        lines.push(`${r.pass ? '✓' : '✗'} C5b ${r.what}:線在哪裡就換到哪裡 | 線 ${r.got.line ?? '沒有'}(應 ${r.line ?? '沒有'}),放開後 ${r.got.order.join()}${r.want ? '' : '(應不換)'}${r.got.sent.length ? `,送出 ${r.got.sent.join(' / ')}` : ''}${r.got.said ? `,念第 ${r.got.said} 項` : ''}`)
       }
       for (const mutant of COLUMN_MUTANTS) {
         const green = (await runColumns(page, css, mutant.make(), mutant.rows)).filter((r) => r.pass).map((r) => r.id)
