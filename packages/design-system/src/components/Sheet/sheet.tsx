@@ -193,9 +193,10 @@ const SheetContent = React.forwardRef<
     contentRef.current = node
     if (modal) attachExitFocus(node)
   }, [modal, attachExitFocus]), ref)
+  const within = () => [portalContainer] // 捲動鎖看它在不在頁面內部的捲動區裡(lib/modal-scroll-lock.tsx)
   return (
     <SheetPortal container={portalContainer ?? undefined}>
-      <ModalMask modal={modal} portalContainer={portalContainer} {...modalMaskProps} className={SHEET_MASK_CLASS} />
+      <ModalMask modal={modal} within={within} {...modalMaskProps} className={SHEET_MASK_CLASS} />
       <SheetPrimitive.Content
         ref={composedRef}
         onOpenAutoFocus={handleOpenAutoFocus}
@@ -214,7 +215,7 @@ const SheetContent = React.forwardRef<
         {/* consumer 自己指定 aria-describedby 時 Radix 誤報「Missing `Description`」的處理,同 DialogContent(理由與出處住 dialog.tsx 同一段註解) */}
         {props['aria-describedby'] != null && <SheetPrimitive.Description hidden />}
         {/* 外面區域給的預設尺寸不往側板裡傳(同 DialogContent;field-context.ts FieldSurfaceSizeBoundary) */}
-        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} portalContainer={portalContainer}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
+        <DescriptionPresenceContext.Provider value={descriptionPresence.register}><FieldSurfaceSizeBoundary><ModalWheelScope modal={modal} within={within}>{children}</ModalWheelScope></FieldSurfaceSizeBoundary></DescriptionPresenceContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
