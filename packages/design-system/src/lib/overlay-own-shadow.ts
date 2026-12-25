@@ -8,16 +8,23 @@
 
 import type { CSSProperties } from 'react'
 
+import { cn } from './utils'
+
 /** 內距、固定寬、裁切、文字。帶條件前綴的(`hover:` 等)不算 */
 const SAFE_CLASS = /^(?:p[xytrblse]?-\S+|(?:text|font|leading|tracking|whitespace|break)-\S+|w-(?:\d+(?:\.5)?|auto|fit|max|\[\d+(?:\.\d+)?(?:px|rem)\])|overflow-(?:hidden|auto|clip))$/
 /** 固定的寬。帶 `%` 的以定位框為準,本體縮了、陰影那一層不會跟 */
 const SAFE_STYLE = /^(?:width|minWidth|maxWidth)$/
 
-/** `surface` = 這個浮層自己的外殼 class(可以不只一份);產品照抄的那幾個不算改過 */
-export function withOwnShadow(classes: string, className?: string, style?: CSSProperties, surface = ''): string {
+/** 產品改過樣子,陰影要由本體自己畫。`surface` = 這個浮層自己的外殼 class(可以不只一份);產品照抄的那幾個不算改過 */
+export function needsOwnShadow(className?: string, style?: CSSProperties, surface = ''): boolean {
   const own = new Set(surface.split(/\s+/))
-  const touched =
+  return (
     (className ?? '').split(/\s+/).some((one) => one && !own.has(one) && !SAFE_CLASS.test(one)) ||
     Object.entries(style ?? {}).some(([key, value]) => value !== undefined && !key.startsWith('--') && !(SAFE_STYLE.test(key) && !String(value).includes('%')))
-  return touched ? classes.replace('elevation-200-apart', 'shadow-[var(--elevation-200)]') : classes
+  )
+}
+
+/** 陰影寫在 class 裡的浮層用這支。換完再合併一次:產品的 `shadow-*` 跟一般陰影怎麼取代,照平常的規則 */
+export function withOwnShadow(classes: string, className?: string, style?: CSSProperties, surface = ''): string {
+  return needsOwnShadow(className, style, surface) ? cn(classes.replace('elevation-200-apart', 'shadow-[var(--elevation-200)]')) : classes
 }
