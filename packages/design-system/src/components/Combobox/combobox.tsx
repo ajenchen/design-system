@@ -311,8 +311,8 @@ export interface ComboboxProps {
    * 只在 `tagRenderer` 真的讓位時傳(PeoplePicker 用同一個判斷式決定兩件事);不讓位的 Tag(有框)不傳。
    */
   yieldedTagText?: string
-  /** @internal PeoplePicker 內部協議 — end-user 勿用。已選、但不在 `options` / `suggestions` 裡的那幾項(同 Select `unlistedSelected`)。 */
-  unlistedSelected?: ComboboxOption[]
+  /** @internal PeoplePicker 內部協議 — end-user 勿用。已選的項目自己帶的字(同 Select `selectedOptions`)。 */
+  selectedOptions?: ComboboxOption[]
   /** @internal PeoplePicker stack wrapper 內部協議 — end-user 勿用(measurement-layer hook)。
    *  2026-05-16:overflow chip wrapper 套此 class(對齊 tagWrapperClassName)。Stack 模式
    *  pass `「-ml-0.5」 first:ml-0` 讓 chip 跟 avatar 同 overlap step,物理上 chip = 1 個 slot 不
@@ -528,7 +528,7 @@ function CustomCombobox({
   renderHiddenTag,
   tagWrapperClassName,
   yieldedTagText,
-  unlistedSelected,
+  selectedOptions,
   overflowWrapperClassName,
   tagAreaGapPx,
   visibleCountOverride,
@@ -614,12 +614,12 @@ function CustomCombobox({
   // 無條件呼叫。resolvedMode 在 edit↔非edit 切換時 hook 數量不可變動,否則 Rules of Hooks
   // violation → React #310 「rendered fewer/more hooks」crash(ReadonlyMultiSelect 用不到這些值,
   // 多算無害,對齊 select.tsx hoist pattern)。
-  // 已選值的 label:先查 options,再查 suggestions(2026-09-09:從建議群組選的值不在 options 裡),最後查「看過的選項」
-  // (hooks/use-known-options.ts;遠端搜尋關閉後結果被清掉、值還在 → 不能退成 id),都沒有才用呼叫端帶來的那幾項
+  // 已選值的 label:呼叫端自己帶的最優先;再查 options、suggestions(2026-09-09:從建議群組選的值不在 options 裡),最後查「看過的選項」
+  // (hooks/use-known-options.ts;遠端搜尋關閉後結果被清掉、值還在 → 不能退成 id)
   const findKnown = useKnownOptions([options, suggestions], (o) => o.value)
   const findOption = React.useCallback(
-    (v: string) => options.find(o => o.value === v) ?? suggestions?.find(o => o.value === v) ?? findKnown(v) ?? unlistedSelected?.find(o => o.value === v),
-    [options, suggestions, findKnown, unlistedSelected]
+    (v: string) => selectedOptions?.find(o => o.value === v) ?? options.find(o => o.value === v) ?? suggestions?.find(o => o.value === v) ?? findKnown(v),
+    [options, suggestions, findKnown, selectedOptions]
   )
   const items = React.useMemo(() => value.map(v => ({ value: v, label: findOption(v)?.label ?? v })), [value, findOption])
   // 停用而已選的那幾項拿不掉:Tag 沒有 ×、Backspace 跳過、一鍵清空留著(combobox.spec.md「停用而已選的那一項」)
