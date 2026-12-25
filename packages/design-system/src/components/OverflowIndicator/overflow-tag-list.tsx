@@ -59,8 +59,12 @@ const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElem
 /** 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」) */
 const frameParentOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElement>('[data-field-mode]')?.parentElement ?? null
 
+const FOLDED_FOCUS_ATTR = 'data-overflow-folded-focus'
+
 /** 只顯示前 count 顆,「+N」在有東西收進去時才顯示(否則是量尺) */
 function showTags(list: HTMLElement, count: number, totalCount: number): void {
+  // 握著焦點的那一顆要收起來:一收瀏覽器就拿掉焦點,先記著,「+N」畫好再交給它(OverflowTagList)
+  if (tagCellsOf(list).slice(count).some((el) => !el.hidden && el.contains(document.activeElement))) list.toggleAttribute(FOLDED_FOCUS_ATTR, true)
   tagCellsOf(list).forEach((el, i) => { el.hidden = i >= count })
   indicatorCellOf(list)?.toggleAttribute(OVERFLOW_MEASURE_ATTR, count >= totalCount)
 }
@@ -462,6 +466,15 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
   // 能不能移除也算內容:有沒有 × 會改變 Tag 的寬
   const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000')
   const { visibleCount, listId } = useOverflowCount({ listRef, totalCount: items.length, contentKey, enabled: !wrap, gap, visibleCountOverride, getReserveEl })
+
+  // 焦點還在、或已經在別處的不動
+  React.useLayoutEffect(() => {
+    const list = listRef.current
+    const indicator = list?.hasAttribute(FOLDED_FOCUS_ATTR) ? indicatorCellOf(list)?.querySelector<HTMLElement>('[tabindex="0"]') : null
+    if (!list || !indicator) return
+    list.removeAttribute(FOLDED_FOCUS_ATTR)
+    if (document.activeElement === document.body || list.contains(document.activeElement)) indicator.focus({ preventScroll: true })
+  })
 
   // key 用值(2026-09-30 補):renderTag 回傳的節點本身不帶 key,缺 key 時 React 以索引對應 —— 移除一個 Tag,後面那一顆會沿用它的 DOM
   if (wrap) return <>{items.map((item, i) => <React.Fragment key={item.value}>{renderTag(item, i)}</React.Fragment>)}</>

@@ -255,6 +255,8 @@ function MultiPersonDisplay({
   // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
+  /** 重算可見數那一刻,焦點在這疊頭像裡 */
+  const heldFocus = React.useRef(false)
   React.useLayoutEffect(() => {
     if (!measured || !value || value.length === 0) return
     const el = containerRef.current
@@ -312,6 +314,7 @@ function MultiPersonDisplay({
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
+      heldFocus.current = el.contains(document.activeElement)
       setMeasuredCount(visible)
     }
     calc()
@@ -322,6 +325,12 @@ function MultiPersonDisplay({
     ro.observe(containingBlock)
     return () => ro.disconnect()
   }, [measured, size, value])
+
+  // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
+  React.useLayoutEffect(() => {
+    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).at(-1)?.focus({ preventScroll: true })
+    heldFocus.current = false
+  }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>
 

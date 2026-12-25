@@ -279,6 +279,7 @@
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
  *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
+ *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
  *   V-search-trim / V-search-order  選值清單的浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「b」→ 留下的照原順序,再清空 → 整份回來、
@@ -1628,6 +1629,20 @@ const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-data'],
     apply: (src) => replaceOnce(replaceOnce(src, /setFocusedKey\(rowKey\((Number\(row\.dataset\.windowedRow\))\)\)/, 'setFocusedKey($1)'), /activeIndex \?\? indexOfKey\(count, rowKey, focusedKey\)/, 'activeIndex ?? Number(focusedKey ?? -1)'),
+  },
+  {
+    id: 'folded-tag-focus-dropped',
+    what: '標籤收進「+N」時不交焦點(2026-12-25 前)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-folded-tag'],
+    apply: (src) => replaceOnce(src, /list\.toggleAttribute\(FOLDED_FOCUS_ATTR, true\)/, 'void 0'),
+  },
+  {
+    id: 'folded-avatar-focus-dropped',
+    what: '唯讀的頭像收進「+N」時不交焦點(2026-12-25 前)',
+    file: 'components/PeoplePicker/person-display.tsx',
+    expectRed: ['F-folded-tag'],
+    apply: (src) => replaceOnce(src, /heldFocus\.current = el\.contains\(document\.activeElement\)/, 'heldFocus.current = false'),
   },
   {
     id: 'month-nav-inline',
@@ -3708,6 +3723,20 @@ function LongListScene({ virtual }) {
   )
 }
 
+// F-folded-tag:三種會收成「+N」的列,同一個寬度可以變的容器(多選編輯、人員編輯、人員唯讀)
+const FOLDED = ['林雅婷', '陳志明', '張美玲', '王怡君', '李俊傑', '黃淑芬'].map((name, i) => ({ value: 'p' + i, label: name, id: 'p' + i, name }))
+function FoldedTagScene() {
+  const [width, setWidth] = React.useState(520)
+  React.useEffect(() => { window.__foldWidth = setWidth }, [])
+  return (
+    <div style={{ width }}>
+      <div data-fold="tags"><Combobox aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
+      <div data-fold="people"><PeoplePicker aria-label="成員" people={FOLDED} value={FOLDED} onChange={() => {}} /></div>
+      <div data-fold="readonly"><PeoplePicker mode="readonly" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
+    </div>
+  )
+}
+
 // F-toast-*:建立任務後跳通知,通知的動作鈕開詳情(四種殼)或把焦點交給頁面上的欄位(jump);F2 = 產品自己的「開詳情」快捷鍵
 function ToastScene({ kind }) {
   const [open, setOpen] = React.useState(false)
@@ -4160,6 +4189,7 @@ const SCENES = {
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
+  foldedTag: () => <FoldedTagScene />,
 }
 
 // 量具讀的快照(頁面端;Node 端用 key 取,不把函式字串送進頁面)
@@ -6405,6 +6435,31 @@ async function runChecks(page, only, claim = () => true) {
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
     everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off'), long)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-folded-tag(焦點所在的標籤 / 頭像收進「+N」)──
+  await scene('foldedTag')
+  const folded = {}
+  for (const [kind, narrow] of [['tags', 170], ['people', 170], ['readonly', 90]]) for (const pick of ['last', 'first']) {
+    await page.evaluate(() => window.__foldWidth(520)); await d.settle()
+    // 看得見、進得了 Tab 序的那幾顆(去掉欄位本身與「+N」)
+    const before = await page.evaluate(([kind, pick]) => {
+      const stops = Array.from(document.querySelectorAll('[data-fold="' + kind + '"] :is(button, [tabindex="0"])')).filter((e) => e.getClientRects().length && e.getAttribute('role') !== 'combobox' && !/^\+?\d/.test(e.textContent.trim()))
+      const target = pick === 'last' ? stops.at(-1) : stops[0]
+      window.__folded = target; target?.focus()
+      return { stops: stops.length, focused: document.activeElement === target }
+    }, [kind, pick])
+    needs(before.stops > 3 && before.focused, 'foldedTag:' + kind + ' 沒有可以停焦點的標籤', before)
+    await page.evaluate((to) => window.__foldWidth(to), narrow); await d.settle()
+    folded[kind + '-' + pick] = await page.evaluate(() => ({
+      gone: !window.__folded.getClientRects().length, kept: document.activeElement === window.__folded,
+      at: document.activeElement === document.body ? 'body' : document.activeElement.textContent.trim().slice(0, 12), more: /\+\d+$/.test(document.activeElement.textContent.trim()),
+    }))
+  }
+  needs(['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].gone && !folded[kind + '-first'].gone), 'foldedTag:變窄後最後一顆沒有被收、或第一顆也被收了', folded)
+  check('F-folded-tag', 'contract', '多選的標籤、人員的頭像(編輯、唯讀)收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動',
+    ['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].more && folded[kind + '-first'].kept), folded)
   })
 
   await part(STYLED, async () => {
