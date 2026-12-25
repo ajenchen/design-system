@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只用在 I:先把字換成固定的英文長網址(沒有中文字),再看有沒有多行、有沒有超出容器或撐寬頁面;沒多行就算紅,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**限行數的字要能在字中間斷**」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**可換行的字也一樣**」
