@@ -138,7 +138,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       return (
         <div
           {...focusLayer}
-          role={liveRole}
+          role={liveRole} data-corner-banner="" // 貼到圓角外框時裁它自己(lib/corner-notch.ts)
           aria-live={liveLevel}
           className={cn(alertVariants({ placement }), SUBTLE_CONTAINER[variant], className)}
           {...props}
@@ -153,7 +153,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       return (
         <div
           {...focusLayer}
-          role={liveRole}
+          role={liveRole} data-corner-banner=""
           aria-live={liveLevel}
           data-theme={inverseTheme}
           className={cn(alertVariants({ placement }), 'bg-surface-raised text-foreground', className)}
@@ -168,7 +168,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
     return (
       <div
         {...focusLayer}
-        role={liveRole}
+        role={liveRole} data-corner-banner=""
         aria-live={liveLevel}
         className={cn(alertVariants({ placement }), SOLID_HUE_BG[variant], className)}
         {...props}

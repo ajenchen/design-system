@@ -238,10 +238,10 @@
 }
 
 /* 浮層外框(2026-12-25,BL-907):下面「圓角外框裡的捲動內容自己切角」用在浮層上的寫法。外框標 `data-corner-frame`,ref 掛 `useOverlayFrame`(lib/corner-notch.ts)。
-   什麼時候不裁圓角:裡面全是認得的東西 —— ScrollArea、兩側有內距的 SurfaceBody、標題列、頁尾,以及只有排版類名、裡面又全是這些的容器
-   (Tabs / form 包一層、兩欄對話框、選單面板)。`useOverlayFrame` 看過之後標 `data-corners-free`。
-   其餘一律照舊由外框照圓角裁,樣子不變,只是開始捲要等:直接放內容的面板、標題列或頁尾有底色陰影或產品自己的類名,
-   以及內容比外框還大(視窗很矮;`hidden` 讓 Tab 到看不見的按鈕時會自動捲出來)。
+   什麼時候不裁圓角:裡面有捲動區,而且不裁也不會有東西露出來。`useOverlayFrame` 看過之後標 `data-corners-free`:
+   貼到角的只有會自己切角的 ScrollArea、兩側有內距的 SurfaceBody,或沒畫東西的標題列、頁尾與容器;自己有底色的欄由它替那個角加同一個圓角。
+   照舊由外框裁:有東西畫到外框外(陰影、濾鏡、超出)、貼到角的有底色或產品自己的類名、是別的捲動層,
+   以及內容比外框還大(視窗很矮;`hidden` 讓 Tab 到看不見的按鈕時會自動捲出來)。樣子不變,只是開始捲要等。
    不要給標題列與頁尾圓角 —— 對話框停在半個像素時,分隔線會變淡。
    不多包一層:多一層,使用端寫在外框上管直接子元素的 class(`space-y-4`、`divide-y`、`[&>*]:p-2`)就管不到。
    兩條的權重都是 0:使用端在 className 寫的 overflow-* 照樣蓋得過。 */
@@ -348,6 +348,8 @@
       animation-timeline: view(y) !important;
       animation-range: exit-crossing 0px exit-crossing 1048576px !important;
     }
+    /* fillY 的捲動區靠單格 grid 把內容拉滿;多出來的兩層也要是同一種 grid,不然內容拉不滿、底色只畫到字的下面 */
+    & > [data-corner-window='fill'], & > [data-corner-window='fill'] > [data-corner-track] { display: grid; grid-template-columns: minmax(0, 1fr); }
     & > [data-corner-window] > [data-corner-track] { translate: 0 100%; animation-name: corner-track-y !important; }
     & > [data-corner-window] {
       translate: 0 -100%;

@@ -125,7 +125,7 @@ const ScrollArea = React.forwardRef<
       )}
     >
       {/* 貼到圓角外框時才成形的兩層(styles/base.css「圓角外框裡的捲動內容自己切角」);平常是 display: contents,版面跟沒有它們一樣 */}
-      <div data-corner-window=""><div data-corner-track="">{children}</div></div>
+      <div data-corner-window={fillY ? 'fill' : ''}><div data-corner-track="">{children}</div></div>
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />
     <ScrollAreaCorner />
