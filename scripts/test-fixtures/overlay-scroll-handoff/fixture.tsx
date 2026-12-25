@@ -34,7 +34,7 @@ function Pane({ children, height = 420 }: { children: ReactNode; height?: number
 }
 
 /** 跟著一段文字走的小浮層(虛擬錨點 + contextElement,同富文字編輯器選字後的工具) */
-function SelectionLayer({ children, square = false }: { children: ReactNode; square?: boolean }) {
+function SelectionLayer({ children }: { children: ReactNode }) {
   const paragraph = useRef<HTMLParagraphElement>(null)
   const anchor = useRef({
     getBoundingClientRect: () => paragraph.current?.getBoundingClientRect() ?? new DOMRect(),
@@ -45,7 +45,7 @@ function SelectionLayer({ children, square = false }: { children: ReactNode; squ
       <p id="anchor" ref={paragraph} style={para}>選取的這一段</p>
       <Popover open>
         <PopoverAnchor virtualRef={anchor} />
-        <PopoverContent id="layer" align="start" width="hug" aria-label="編輯選取的文字" style={square ? { borderRadius: 0 } : undefined} onOpenAutoFocus={(e) => e.preventDefault()}>{children}</PopoverContent>
+        <PopoverContent id="layer" align="start" width="hug" aria-label="編輯選取的文字" onOpenAutoFocus={(e) => e.preventDefault()}>{children}</PopoverContent>
       </Popover>
     </>
   )
@@ -53,15 +53,13 @@ function SelectionLayer({ children, square = false }: { children: ReactNode; squ
 
 const short = <div style={text}>改寫這一段</div>
 const list = <div id="own" style={{ height: 120, overflowY: 'auto' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
-const listContained = <div id="own" style={{ height: 120, overflowY: 'auto', overscrollBehavior: 'contain' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div>
 const drag = <div id="drag" style={{ ...text, touchAction: 'none' }}>拖曳調整</div>
 
 const LAYERS: Record<string, ReactNode> = {
   popover: <SelectionLayer>{short}</SelectionLayer>,
   'own-scroll': <SelectionLayer>{list}</SelectionLayer>,
-  'own-contain': <SelectionLayer>{listContained}</SelectionLayer>,
-  // 清單自己一層、外框不照圓角裁(瀏覽器自己判得出要捲誰)
-  'layered-list': <SelectionLayer square><div id="own" style={{ height: 120, overflowY: 'auto', willChange: 'scroll-position' }}>{NOTES.map((n) => <div key={n} style={text}>{n}</div>)}</div></SelectionLayer>,
+  // 一列放不下的按鈕:只有橫向捲得動
+  'own-row': <SelectionLayer><div style={{ width: 220, overflowX: 'auto' }}><div style={{ ...text, width: 600 }}>改寫這一段 縮短 展開 換個語氣 翻譯 摘要 列成清單</div></div></SelectionLayer>,
   // 只有一份 DS 清單(Select、選單的樣子)
   'ds-list': (
     <SelectionLayer>
@@ -70,6 +68,8 @@ const LAYERS: Record<string, ReactNode> = {
       </ScrollArea>
     </SelectionLayer>
   ),
+  // DS 清單只有一列、沒滿:沒得捲
+  'short-list': <SelectionLayer><ScrollArea style={{ height: 120 }}><div style={text}>{NOTES[0]}</div></ScrollArea></SelectionLayer>,
   // 清單上下有標題列與底列,清單用 ScrollArea(捲軸是捲動區的兄弟)
   'own-parts': (
     <SelectionLayer>
@@ -149,8 +149,6 @@ const pane = layer === 'leave'
   // 整頁直向捲、錨點住在只有橫向捲得動的區塊(寬表格)裡
   : place === 'document'
     ? <div style={{ height: 2400 }}><div id="pane" style={{ height: 420, overflowX: 'auto', backgroundColor: 'var(--surface-raised)' }}><div style={{ width: 1600 }}>{NOTES.slice(0, 2).map((n) => <p key={n} style={para}>{n}</p>)}{LAYERS[layer]}</div></div></div>
-    // 錨點正上方另有一個捲到一半的捲動區:浮層往下移開,指標就落到它上面
-    : place === 'near' ? <Pane><div id="other" ref={(el) => { if (el) el.scrollTop = 60 }} style={{ height: 100, overflowY: 'auto' }}>{NOTES.slice(0, 12).map((n) => <div key={n} style={text}>{n}</div>)}</div>{LAYERS[layer]}</Pane>
     // 錨點外面沒有捲動區
     : place === 'bare' ? <div id="pane" style={{ height: 420 }}>{LAYERS[layer]}</div>
     : <Pane>{LAYERS[layer]}</Pane>
