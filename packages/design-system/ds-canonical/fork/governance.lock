@@ -7,7 +7,7 @@
     {
       "schemaVersion": 1,
       "file": "AGENTS.md",
-      "sha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
+      "sha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
       "source": "common instruction compatibility alias",
       "classification": null,
       "destination": null
@@ -1007,7 +1007,7 @@
     {
       "schemaVersion": 1,
       "file": "common/instruction.md",
-      "sha256": "3461f9095941c8e00e260b5717eb164f7c7f1a4d8630c211f349ef80ff8d09ca",
+      "sha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
       "source": "scripts/fork-role-sources/AGENTS.product.md + AGENTS.md#canonical-decision-authority",
       "classification": null,
       "destination": null

@@ -73,6 +73,9 @@ Run every check this product has and report its real outcome. The minimum contra
 product lint/test/a11y scripts if present, and browser/Storybook visual verification of user-visible
 changes.
 
+In a story's `play`, finding an opened overlay by role and name is enough; to assert it is visible,
+wrap only that assertion in `waitFor`, never the click: the overlay is still transparent as it opens.
+
 Never replace a check with `true`, an empty script, a notice-only waiver, or an unverified claim;
 reasoned exemptions: `governance/consumer-governance.md`. Missing required tooling fails.
 Evidence must bind the checked source snapshot.
