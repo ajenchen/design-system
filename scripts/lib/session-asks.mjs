@@ -38,8 +38,8 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { isDirectRun } from './direct-run.mjs'
-import { findSessionTranscripts, humanPromptsOfTranscript, isAcknowledgementOnly, quoteKey, transcriptRoots } from './user-prompt-quotes.mjs'
-import { userVoiceOfPrompt } from './release-consent-language.mjs'
+import { QUOTE_MIN_CHARS, findSessionTranscripts, humanPromptsOfTranscript, isAcknowledgementOnly, quoteKey, transcriptRoots } from './user-prompt-quotes.mjs'
+import { loadConsentPolicy, userVoiceOfPrompt } from './release-consent-language.mjs'
 import { hasAnswerClause } from './user-verbatim.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -48,12 +48,22 @@ export const ASKS_SCHEMA_PATH = 'scripts/schemas/user-asks.schema.json'
 const textOf = (content) => (typeof content === 'string' ? content
   : Array.isArray(content) && !content.some((b) => b?.type === 'tool_result') ? content.filter((b) => b?.type === 'text').map((b) => b.text).join('\n') : '')
 
+/** 進到對話的一則:排隊的那段字是不是它。整則或完整一行相等(幾則排隊的可能併成一則);夠長的才認「含這段字」——「可以」會是很多則的一部分(QUOTE_MIN_CHARS 同一條理由)。 */
+const arrivalOf = (raw) => {
+  const whole = quoteKey(raw)
+  const parts = new Set([whole, ...raw.split('\n').map(quoteKey)])
+  return (key) => parts.has(key) || (key.length >= QUOTE_MIN_CHARS && whole.includes(key))
+}
+
 /**
  * 一份對話紀錄裡使用者親手送的每一則 → [{ sentAt, at, quote }](照送出時間;at null = 送出了卻沒進到對話)。純函式。
- * 進到對話 = 送出之後,有任何一則送進對話的訊息含這段字(幾則排隊的可能併成一則;開場派工以別的來源記進紀錄,也算進到了,但不算使用者說的)。
+ * 進到對話 = 排隊那一筆之後,有任何一則送進對話的訊息就是它(開場派工以別的來源記進紀錄,也算進到了,但不算使用者說的)。
+ * 送出時間 = 排隊那一筆的時間;一筆只配一則,同一段字排了幾次拿最近的一次;沒排隊的就是進到對話的時間。
+ * 先後照檔案裡的順序,不比時間:AI 忙時送的,進到對話那一筆的時間常比排隊那一筆早 1–3 毫秒(2026-12-24 一份紀錄量到 253 則裡 79 則)。
  */
 export function asksOfTranscript(text) {
-  const arrived = []
+  const policy = loadConsentPolicy()
+  const rows = []
   const queued = []
   for (const line of String(text).split('\n')) {
     if (!line.startsWith('{')) continue
@@ -61,19 +71,24 @@ export function asksOfTranscript(text) {
     try { entry = JSON.parse(line) } catch { continue }
     if (entry.isSidechain || entry.isCompactSummary) continue
     if (entry.type === 'queue-operation' && entry.operation === 'enqueue') {
-      const said = userVoiceOfPrompt(textOf(entry.content))
+      const said = userVoiceOfPrompt(textOf(entry.content), policy)
       if (said) queued.push({ at: entry.timestamp ?? '', quote: said, key: quoteKey(said) })
-    } else {
-      const raw = entry.type === 'user' ? textOf(entry.message?.content) : entry.type === 'attachment' && entry.attachment?.type === 'queued_command' ? textOf(entry.attachment.prompt) : ''
-      if (raw) arrived.push({ at: entry.timestamp ?? '', key: quoteKey(raw) })
+      continue
+    }
+    const raw = entry.type === 'user' ? textOf(entry.message?.content) : entry.type === 'attachment' && entry.attachment?.type === 'queued_command' ? textOf(entry.attachment.prompt) : ''
+    if (raw) {
+      const isIt = arrivalOf(raw)
+      for (const q of queued) if (isIt(q.key)) q.arrived = true
+    }
+    for (const p of humanPromptsOfTranscript(line, policy)) {
+      if (p.kind !== 'user') continue
+      const isIt = arrivalOf(p.text)
+      const mine = new Map(queued.filter((q) => !q.used && isIt(q.key)).map((q) => [q.key, q]))
+      for (const q of mine.values()) q.used = true
+      rows.push({ sentAt: [...mine.values()].map((q) => q.at).sort().at(-1) ?? p.at, at: p.at, quote: p.text })
     }
   }
-  const rows = humanPromptsOfTranscript(text).filter((p) => p.kind === 'user').map((p) => {
-    const key = quoteKey(p.text)
-    const sent = queued.filter((q) => q.at <= p.at && key.includes(q.key)).at(-1)
-    return { sentAt: sent?.at ?? p.at, at: p.at, quote: p.text }
-  })
-  for (const q of queued) if (!arrived.some((a) => a.at >= q.at && a.key.includes(q.key))) rows.push({ sentAt: q.at, at: null, quote: q.quote })
+  for (const q of queued) if (!q.arrived) rows.push({ sentAt: q.at, at: null, quote: q.quote })
   return rows.sort((a, b) => a.sentAt.localeCompare(b.sentAt))
 }
 
@@ -304,6 +319,13 @@ function selftest() {
   expect(rows.filter((r) => r.at === null).map((r) => r.quote).join() === LOST, '清點:送出了卻沒進到對話的那一則列得出來(只出現在工具結果裡不算進到)')
   expect(asksOfTranscript(`${log}\n${user('2026-01-01T06:30:00Z', `${LOST}\n還有一件事`)}`).every((r) => r.at), '清點:幾則併成一則送進去 → 算進到')
   expect(asksOfTranscript(`${log}\n${user('2026-01-01T06:30:00Z', LOST)}\n${queue('2026-01-01T07:00:00Z', LOST)}`).filter((r) => r.at === null).length === 1, '清點:同一句再送一次而第二次沒進到 → 第二次照列')
+  const midTurn = (timestamp, prompt) => line({ type: 'attachment', timestamp, attachment: { type: 'queued_command', commandMode: 'prompt', origin: { kind: 'human' }, prompt } })
+  const times = (...lines) => asksOfTranscript(lines.join('\n')).map((r) => `${r.sentAt.slice(11, 23)}${r.at === null ? ' 沒進到' : ''}`).join()
+  expect(times(queue('2026-01-01T01:00:00.000Z', '可以'), user('2026-01-01T01:00:01.000Z', '可以'), user('2026-01-01T09:00:00.000Z', '這樣可以,照做'), user('2026-01-01T10:00:00.000Z', '可以')) === '01:00:00.000,09:00:00.000,10:00:00.000', '清點:排隊過一則「可以」→ 只配那一則,後面含「可以」的、再說一次的都用自己的時間')
+  expect(times(queue('2026-01-01T01:00:00.000Z', '可以'), user('2026-01-01T01:00:01.000Z', '可以'), queue('2026-01-01T09:00:00.002Z', '可以'), midTurn('2026-01-01T09:00:00.001Z', '可以')) === '01:00:00.000,09:00:00.002', '清點:AI 忙時送的,進到那一筆早 1 毫秒 → 照檔案先後配,不算沒進到')
+  expect(times(queue('2026-01-01T01:00:00.000Z', '可以'), user('2026-01-01T09:00:00.000Z', '這樣可以,照做')) === '01:00:00.000 沒進到,09:00:00.000', '清點:短句沒進到,後面別則剛好含那兩個字 → 照列沒進到')
+  expect(times(queue('2026-01-01T01:00:00.000Z', '可以'), queue('2026-01-01T01:05:00.000Z', LOST), user('2026-01-01T01:10:00.000Z', `可以\n${LOST}`), user('2026-01-01T09:00:00.000Z', '可以')) === '01:05:00.000,09:00:00.000', '清點:兩則併成一則 → 兩筆都用掉,之後同樣的字用自己的時間')
+  expect(times(queue('2026-01-01T01:00:00.000Z', LOST), queue('2026-01-01T01:05:00.000Z', LOST), user('2026-01-01T01:10:00.000Z', LOST)) === '01:05:00.000', '清點:同一段字排了兩次、只進到一次 → 拿最近的那一次')
   const carried = carryOver(rows, [{ quote: SAID, sentAt: rows[0].sentAt, backlog: 'BL-101' }, { quote: ASKED, state: 'answered', backlog: 'none' }])
   expect(carried[0].backlog?.[0] === 'BL-101' && carried[1].answered && !carried[1].backlog, '清點:重跑保留已補的;舊格式轉得進來')
 
