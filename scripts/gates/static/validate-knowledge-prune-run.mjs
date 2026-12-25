@@ -24,7 +24,7 @@
  *       → 印出「❌ (字母)」並點名那一段 / 那個 ID / 那個 commit,exit 1;範本讀不到、缺代號、git 失敗、區間是空的 → exit 2(不是綠)
  *       --commits-only(ci.yml verify-static 每支 PR 跑 `--commits-only auto`):區間裡、標記 commit 之後的 prune commit 缺 trailer 或
  *       Prune-Items 不是 ID 清單 → (i) 紅;`auto` 找不到 base → exit 2
- *       同一次也看修元件的 commit((n);提交當下由 .husky/commit-msg 用 --commit-msg 先擋):主旨是 fix、改到元件程式(註解、範例不算),
+ *       同一次也看修元件的 commit((n);提交當下由 .husky/commit-msg 用 --commit-msg 先擋):主旨是 fix 或「修正:」、改到元件程式或共用樣式(註解、範例、純搬檔不算),
  *       訊息沒有「同類元件:」那一段、每一列都是自己改的檔、或引的那一行不在那裡 → 紅。不判寫得對不對
  *   綠: 齊全的 fixture exit 0。scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs 每次先用同一份齊全 fixture 證綠,再逐項拿掉一段證紅、
  *       並把範本段名改掉證明段名真的是從範本讀的;純讀檔與讀 git,不看時鐘,同一份輸入重複跑結果相同。
@@ -710,7 +710,8 @@ const SIBLING_SHAPE = `照這個樣子補一段(前後各空一行):
 
 /** 訊息裡的「同類元件:」那一段(到空行為止);補寫前面漏的 → 「同類元件(補 <短碼>):」。沒有 → null */
 function siblingRows(message, missing = null) {
-  const found = [...message.matchAll(/^同類元件(?:[(\uff08]補 ([0-9a-f]{7,40})[)\uff09])?[:\uff1a](.*(?:\n(?!\s*$).*)*)/gm)].find((hit) => (missing ? hit[1] && missing.startsWith(hit[1]) : !hit[1]))
+  // 標題下面空一行再列也算
+  const found = [...message.replace(/^(同類元件.*[:\uff1a])[ \t]*\n(?:[ \t]*\n)+/gm, '$1\n').matchAll(/^同類元件(?:[(\uff08]補 ([0-9a-f]{7,40})[)\uff09])?[:\uff1a](.*(?:\n(?!\s*$).*)*)/gm)].find((hit) => (missing ? hit[1] && missing.startsWith(hit[1]) : !hit[1]))
   return found ? found[2].split('\n').map((line) => line.trim()).filter((line) => line && !/^[A-Z][A-Za-z]*-[\w-]+:/.test(line)) : null
 }
 
@@ -718,12 +719,14 @@ function siblingRows(message, missing = null) {
 function checkSiblings(commits) {
   const problems = []
   commits.forEach(({ sha, subject, message }, index) => {
-    if (!/^fix(?:\(|!|:)/i.test(subject)) return
+    if (!/^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i.test(subject)) return
     if (sha && !gitResult(['show', `${sha}^:${SELF_PATH}`]).stdout.includes('SIBLING_SHAPE')) return
     const names = (args) => git([...args, '-z']).split('\0').filter(Boolean)
     const own = names(sha ? ['diff-tree', '-r', '--no-commit-id', '--name-only', '--no-renames', sha] : ['diff', '--cached', '--name-only', '--no-renames'])
-    const code = (rev, path) => { const { ok, stdout } = gitResult(['show', `${rev}:${path}`]); return ok ? maskComments(stdout, { path }).replace(/\s+/g, '') : null }
-    if (!own.some((path) => COMPONENT_CODE.test(path) && code(sha ? `${sha}^` : 'HEAD', path) !== code(sha ?? '', path))) return
+    // 整批比內容,不逐檔比:純搬檔不算改。剝掉註解剩下的空 {}(JSX 註解)也不算
+    const code = (rev) => own.filter((path) => COMPONENT_CODE.test(path)).map((path) => ({ path, ...gitResult(['show', `${rev}:${path}`]) }))
+      .map(({ ok, stdout, path }) => (ok ? maskComments(stdout, { path }).replace(/\s+/g, '').replaceAll('{}', '') : '')).filter(Boolean).sort().join('\n')
+    if (code(sha ? `${sha}^` : 'HEAD') === code(sha ?? '')) return
     const from = siblingRows(message) ? { sha, message } : commits.slice(index + 1).find((commit) => siblingRows(commit.message, sha))
     const rows = from ? siblingRows(from.message, from.sha === sha ? null : sha) : [], why = []
     const tree = rows.length ? names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files']) : []

@@ -679,7 +679,7 @@ try {
     const repo = makeRepo('n-sibling', [{ files: was, message: 'chore: 起點\n' }])
     const inGit = (name) => join(repo.root, '.git', name)
     const commitMsg = (name, files, message, wanted, mentions = []) => {
-      for (const [path, text] of Object.entries({ ...was, ...files })) write(join(repo.root, path), text)
+      for (const [path, text] of Object.entries({ ...was, ...files })) text === null ? rmSync(join(repo.root, path)) : write(join(repo.root, path), text)
       git(repo.root, ['add', '-A'])
       const result = run(repo.root, ['--commit-msg', write(join(WORK, 'n-message.txt'), message)])
       record(`${wanted ? '紅' : '綠'} (n) ${name}`, result.status === wanted && mentions.every((mention) => result.out.includes(mention)), result.out)
@@ -688,6 +688,7 @@ try {
     commitMsg('改共用程式也算', { [LOCK]: 'export const lock = 2\n' }, 'fix(dialog): 捲得動\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('改共用樣式也算', { [BASE_CSS]: '.ring { outline: 2px }\n' }, 'fix(base-css): 焦點框看得清楚\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('共用樣式只改註解', { [BASE_CSS]: '/* 焦點框 */\n.ring { outline: 1px }\n' }, 'fix(base-css): 說明\n', 0)
+    commitMsg('主旨寫「修正:」也算', fixed, '修正:選中又停用看得出來\n', 1, ['沒有「同類元件:」那一段'])
     commitMsg('只列自己改的檔', fixed, withRows(OWN), 1, ['都是這次自己改的檔'])
     commitMsg('引的原文不在那一行(寫「有停用樣式」其實沒有)', fixed, withRows(ROW.replace('off:fg', 'off:bg')), 1, ['tabs.tsx:2 那一行不是'])
     commitMsg('行號超出檔尾', fixed, withRows(ROW.replace(':2「', ':99「')), 1, ['tabs.tsx:99 那一行不是'])
@@ -697,6 +698,8 @@ try {
     commitMsg('只寫檔名、段尾直接接提交尾行', fixed, withRows(ROW.replace(TABS, 'tabs.tsx')).replace('\n\nCo-', '\nCo-'), 0)
     commitMsg('一次修好幾個元件,自己的列與別的列都有', { ...fixed, [LOCK]: 'export const lock = 2\n' }, withRows(OWN, ROW), 0)
     commitMsg('沒有同類,寫了怎麼找', fixed, withRows('- 沒有同類 — 搜 on:bg,只有 Chip 用'), 0)
+    commitMsg('標題下面空一行再列', fixed, withRows('', ROW), 0)
+    commitMsg('只多一句 JSX 註解', { [TABS]: was[TABS].replace("const tabs = 1\n", "const tabs = 1\n{/* 說明 */}\n") }, `${FIX}\n`, 0)
     commitMsg('只改註解', { [CHIP]: was[CHIP].replace('籤', '可以點的籤') }, `${FIX}\n`, 0)
     commitMsg('只改範例與規格', { [STORY]: 'const a = 2\n', [CHIP_SPEC]: '# 籤 2\n' }, `${FIX}\n`, 0)
     commitMsg('主旨不是 fix', fixed, 'refactor(chip): 搬樣式\n', 0)
@@ -706,6 +709,7 @@ try {
       commitMsg(`${state.split('/')[0]} 在 → 不看`, fixed, `${FIX}\n`, 0)
       rmSync(inGit(state.split('/')[0]), { recursive: true })
     }
+    commitMsg('純搬檔,內容沒變', { [CHIP]: null, [`${SRC}components/Chip/chip-view.tsx`]: was[CHIP] }, `${FIX}\n`, 0)
     // 區間(CI):漏寫 → 紅;後面的 commit 補寫 → 綠;規則進來之前的、合併與還原不看
     const missed = makeRepo('n-missed', [{ files: was, message: 'chore: 起點\n' }, { files: fixed, message: `${FIX}\n` }])
     const range = [`${missed.shas[0]}..HEAD`]
