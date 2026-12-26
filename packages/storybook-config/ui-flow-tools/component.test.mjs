@@ -11,6 +11,7 @@ const { addComponentSource, componentNames, componentOf, componentsFailed, compo
           // 預設來源是安裝的套件，這裡由 installed 與 drawn 代替。
           stripTypeScriptTypes(readFileSync(source, 'utf8'))
             .replace("import('@qijenchen/design-system')", 'globalThis.installed()')
+            .replace("import('@qijenchen/design-system/components/Avatar')", 'globalThis.installedAvatar()')
             .replace("import('lucide-react')", 'globalThis.drawn()'),
         ).toString('base64')
     )
@@ -28,6 +29,9 @@ const Product = () => {}
 // 設計系統的 Storybook 同時有原始碼和安裝的套件兩份元件。
 const InstalledButton = () => {}
 globalThis.installed = async () => ({ Button: InstalledButton })
+// 選單列與空狀態用的是少了在線點的那一份頭像，套件根部沒有匯出，另外從頭像自己的入口讀。
+const PlainAvatar = { $$typeof: Symbol.for('react.memo'), type: a }
+globalThis.installedAvatar = async () => ({ DataAvatar: PlainAvatar })
 // 圖示套件把同一個圖示用好幾個名稱匯出。displayName 是現行的那一個。
 const drawing = (displayName) => ({ $$typeof: Symbol.for('react.forward_ref'), render: a, displayName })
 const [Svg, Funnel, Plus, Notice] = [undefined, 'Funnel', 'Plus', 'CircleExclamationPoint'].map(drawing)
@@ -189,6 +193,12 @@ test('圖示再轉交給另一個元件時，說明在實際畫它的那個元�
   const table = tree(element(DataTable, { icon: Funnel }), element('div', { role: 'table' }), element('p', { role: 'row' }), element('li', { role: 'cell' }), Funnel, 'svg')
   assert.deepEqual(identify(table.li), { within: 'DataTable' })
   assert.deepEqual(componentOf(table.svg, { ...table.li, getAttribute: () => 'cell' }), { icon })
+})
+
+test('空狀態與選單列用的精簡版頭像，照樣標成 Avatar', () => {
+  const { main, svg } = tree(element(Field, { icon: Funnel }), 'section', element(PlainAvatar, { icon: Funnel }), 'div', 'main', Funnel, 'svg')
+  assert.deepEqual(identify(main), { within: 'Avatar' })
+  assert.deepEqual(componentOf(svg, main).within, 'Avatar')
 })
 
 test('圖示顯示套件現行的名稱，舊名一起列', () => {

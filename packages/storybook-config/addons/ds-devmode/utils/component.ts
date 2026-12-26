@@ -9,7 +9,10 @@ let registry: Registry | undefined
 let parts: Registry = new Map()
 let loading: Promise<void> | undefined
 let failed = false
-let sources: Source[] = [() => import('@qijenchen/design-system')]
+// Rows and empty states draw Avatar without its status dot and counts. That second build of the same component is
+// exported next to Avatar but not from the root, so it is read from there, under the name a reader can import.
+export const plainAvatar = ({ DataAvatar }: Record<string, unknown>) => ({ Avatar: DataAvatar })
+let sources: Source[] = [() => import('@qijenchen/design-system'), () => import('@qijenchen/design-system/components/Avatar').then(plainAvatar)]
 
 const kinds = new Set([Symbol.for('react.forward_ref'), Symbol.for('react.memo'), Symbol.for('react.lazy')])
 export function componentNames(exports: Record<string, unknown>): Registry {

@@ -662,7 +662,7 @@ export const avatarMeta = {
 
 const Avatar = /* @__PURE__ */ createAvatar<AvatarProps>(useAvatarOverlays)
 
-/** @internal 只收 `AvatarData` 的列(MenuItem、SelectionItem)用的頭像:跟 `Avatar` 同一個主體,只是不疊在線點、未讀數與移除 ×。 */
-export const DataAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'src' | 'alt' | 'color' | 'hoverCard'> & { size: number }>(useNoOverlays)
+/** @internal 只收 `AvatarData` 的列(MenuItem、SelectionItem)與只畫圖示底圈的 Empty 用的頭像:跟 `Avatar` 同一個主體,只是不疊在線點、未讀數與移除 ×。 */
+export const DataAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'src' | 'alt' | 'color' | 'hoverCard' | 'icon' | 'className'> & { size: number }>(useNoOverlays)
 
 export { Avatar }
