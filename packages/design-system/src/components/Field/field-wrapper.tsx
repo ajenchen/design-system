@@ -345,8 +345,9 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number, px = 0): CSSProperties | undefined {
   const fixed = typeof width === 'number' ? { width } : undefined
   if (parts === undefined) return fixed ? { ...fixed, ...style } : style
-  // 固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
-  return { ...fixed, '--field-min': `min(var(--field-room), ${26 + px}px + ${parts} * (2em - 4px)${fixed ? `, ${width}px` : ''})`, ...style } as CSSProperties
+  // 固定寬本來就比最窄寬小 → 照固定寬。兩個先在裡層取小,瀏覽器算成一個 px:外層第二個值就是最窄寬(lib/hug-room.ts、lib/row-floor.ts 讀它替旁邊的留寬)
+  const floor = `${26 + px}px + ${parts} * (2em - 4px)`
+  return { ...fixed, '--field-min': `min(var(--field-room), ${fixed ? `min(${floor}, ${width}px)` : floor})`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────

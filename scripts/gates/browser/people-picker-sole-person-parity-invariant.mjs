@@ -460,6 +460,7 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'pinned' ? <div className="flex shrink-0 items-center gap-2" style={{ width: 300 }}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'stack' ? <div className="flex min-w-0 flex-1 flex-col gap-2">{v.map((row: any, i: number) => <React.Fragment key={i}>{Mixed(['row', row, mode])}</React.Fragment>)}</div>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
+  : k === 'rigid' ? <span style={{ flex: 'none', width: v, height: 20 }} /> : k === 'fixed' ? (v === 'people' ? <PeoplePicker multiple clearable width={60} people={TEAM} value={TEAM.slice(0, 2)} onChange={() => {}} aria-label="負責人" /> : <Select clearable width={60} options={MIXED} value="o1" onChange={() => {}} aria-label="狀態" />)
   : k === 'people' ? <PeoplePicker multiple width="hug" mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width="hug" size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
 // 一次掛很多份人員欄位(0 或 1 位):直排,或每一份跟標題同一排
 w.__many = (n: number, picked: number, titled: boolean) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}>{n ? <div data-case="many" style={{ width: 600 }}>{Array.from({ length: n }, (_, i) => <div key={i} style={titled ? { display: 'flex', alignItems: 'center', gap: 8 } : undefined}>{titled ? cutBox(0) : null}<PeoplePicker multiple people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" /></div>)}</div> : null}</TooltipProvider>)) }
@@ -1497,8 +1498,27 @@ const manyRow = { id: 'many-mounts', group: 'fill', show: 'late-inside', what: '
   return [bad.length === 0, (bad.length ? bad : out).map((c) => `${c.at}:10 份 ${c.few} 次、50 份 ${c.many} 次`).join(';')]
 } }
 
+/** 固定寬 60 的欄位最少就是 60,不是它的零件加起來的寬 */
+const fixedBesideRow = { id: 'fixed-beside', group: 'fill', show: 'late-inside', what: '固定寬比自己的零件還窄的欄位(寬 60、有清除鈕)旁邊是依內容寬的多人、標籤或下拉欄位:露幾個、多寬都跟旁邊換成一塊 60 寬的東西一樣,不替它多留(BL-1297)', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, widths = Array.from({ length: 37 }, (_, i) => 152 + i * 8) /* 更窄時固定寬的自己也要讓,不能這樣比 */, out = []
+    const look = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => { const f = [...box.querySelectorAll('[data-field-mode]')].at(-1), shown = [...f.querySelectorAll('[data-avatar-size], [data-tag-root]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length; return `${shown} 個 ${Math.round(f.getBoundingClientRect().width)}px` })
+    for (const kind of ['people', 'select']) for (const [name, ...next] of [['多人', ['people', 12]], ['標籤', ['tags', [0, 1, 2, 3, 4, 5]]], ['標題與下拉', ['title'], ['select', 4]]]) {
+      const cells = (f) => widths.map((width) => ({ width, mode: 'edit', f: [f, ...next] }))
+      window.__mix(cells(['rigid', 60]), true); await settle(); const want = look()
+      window.__mix(cells(['fixed', kind]), true); await settle(); look().forEach((got, i) => out.push({ at: `${kind === 'people' ? '多人' : '下拉'} 60 旁邊 ${name},整排 ${widths[i]}px`, got, want: want[i] }))
+    }
+    window.__show('late-inside'); await settle()
+    return out
+  })
+  if (new Set(seen.map((c) => c.want)).size < 8) throw new InstrumentError('fixed-beside:整排變寬變窄,旁邊的欄位沒有跟著變,量不到')
+  const bad = seen.filter((c) => c.got !== c.want)
+  return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${c.got},應該是 ${c.want}`).join(';')}` : `${seen.length} 格都相同`]
+} }
+
 const SOURCE_ROWS = [
   manyRow,
+  fixedBesideRow,
   typingRow,
   typingQuietRow,
   dragQuietRow,
@@ -1807,12 +1827,16 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
   { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, 'if (parts !== -1) return') },
-  { id: 'fields-fill-no-floor', group: 'floor', what: '最窄寬只給依內容寬的(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title', 'fields-in-row'],
+  { id: 'fields-fill-no-floor', group: 'floor', what: '最窄寬只給依內容寬的(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, "if (parts === undefined || width !== 'hug') return") },
-  { id: 'fields-fill-no-gap', group: 'floor', what: '填滿寬沒有讓出跟標題的間隔', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
+  { id: 'fields-fill-no-gap', group: 'floor', what: '填滿寬沒有讓出跟標題的間隔', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\)/, "min(${width === 'hug' ? 'var(--field-room)' : '100%'}") },
   { id: 'fields-fixed-widened', group: 'floor', what: '固定寬比最窄寬還小時被撐寬', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
-    apply: (s) => replaceOnce(s, /`, \$\{width\}px`/, "''") },
+    apply: (s) => replaceOnce(s, /fixed \? `min\(\$\{floor\}, \$\{width\}px\)` : floor/, 'floor') },
+  { id: 'fixed-overflow-counted', group: 'fill', what: '旁邊的欄位寫了固定寬,還照它裝不下的內容多寬來留(修前)', file: HUG_ROOM, red: ['fixed-beside'],
+    apply: (s) => replaceOnce(s, /\|\| withinWidth\(el, /, '|| ((_: HTMLElement, px: number) => px)(el, ') },
+  { id: 'fixed-floor-flat', group: 'fill', what: '固定寬跟最窄寬並排寫成三個值:替旁邊留寬的只讀第二個,拿到的是零件加起來的寬(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fixed-beside'],
+    apply: (s) => replaceOnce(s, /`min\(\$\{floor\}, \$\{width\}px\)`/, '`${floor}, ${width}px`') },
   { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /const hold = row !== /, 'const hold = !row && row !== ') },
   { id: 'fields-alone-measured', group: 'floor', what: '最窄寬碰不到時也照樣壓扁那一排來量(修前)', file: ROW_FLOOR, red: ['fields-alone'],
@@ -1839,9 +1863,9 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /7 \/ 3 /, '3 ') },
   { id: 'fields-drawn-counted', group: 'floor', what: '自己畫的內容照一個圖示算,寬敞處也被撐寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /Number\(!!selectedOptions\)/, '1') },
-  { id: 'fields-button-floor', group: 'floor', what: '旁邊只有不讓寬的按鈕時照樣用下限,凸出那一排(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
+  { id: 'fields-button-floor', group: 'floor', what: '旁邊只有不讓寬的按鈕時照樣用下限,凸出那一排(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\),/, 'min(100% - 8px,') },
-  { id: 'fields-gap-kept', group: 'floor', what: '標題讓完、間隔還在,下限沒扣掉它(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
+  { id: 'fields-gap-kept', group: 'floor', what: '標題讓完、間隔還在,下限沒扣掉它(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\),/, 'min((var(--field-room)) + 8px,') },
   { id: 'fields-large-icon', group: 'floor', what: '大尺寸的圖示照 16 算(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /\(2em - 4px\)/, '24px') },
@@ -1860,12 +1884,12 @@ const SOURCE_MUTANTS = [
   { id: 'fields-wrap-disabled', group: 'floor', what: '停用、換行的標籤欄位沒有下限(修前):標籤一個字都看不到,包在一排裡時箭頭出框', file: 'components/Combobox/combobox.tsx', red: ['fields-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /hasTags && !wrap \? undefined : Number\(resolvedMode === 'disabled'\)/, "hasTags ? undefined : Number(resolvedMode === 'disabled')") },
   { id: 'fields-wrap-no-floor', group: 'floor', what: '換行的多選沒有下限(修前)', file: 'components/Combobox/combobox.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
-    apply: (s) => replaceOnce(s, /hasTags && !wrap \? undefined : 1/, 'hasTags ? undefined : 1') },
+    apply: (s) => replaceOnce(s, /hasTags && !wrap && __stackAvatarPx/, 'hasTags && __stackAvatarPx') },
   { id: 'tags-mode-unmeasured', group: 'tags', what: '唯讀換成停用、多了箭頭時沒有重算(修前)', file: 'components/Combobox/combobox.tsx', red: ['tags-beside-later', 'tags-fill-later'],
     apply: (s) => replaceOnce(s, /refit=\{width \+ resolvedMode\}/, 'refit="view"') },
   { id: 'tags-fill-unmeasured', group: 'tags', what: '只有依內容寬的才重算,填滿寬、固定寬沒有(修前)', file: 'components/Combobox/combobox.tsx', red: ['tags-fill-later'],
     apply: (s) => replaceOnce(s, /refit=\{width \+ resolvedMode\}/, "refit={width === 'hug' ? resolvedMode : 'view'}") },
-  { id: 'fill-no-floor', group: 'floor', what: '填滿寬的標籤與多人欄位被標題壓到比「+N」加箭頭還窄(修前)', file: HUG_ROOM, red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
+  { id: 'fill-no-floor', group: 'floor', what: '填滿寬的標籤欄位被標題壓到比「+N」加箭頭還窄(修前)', file: HUG_ROOM, red: ['fields-beside-title', 'fields-fill-beside-title'],
     apply: (s) => replaceOnce(s, /frame\.style\.setProperty\('--field-min', .*/, 'undefined') },
   { id: 'sole-floor-written', group: 'fill', what: '填滿寬的人員欄位掛上之後才量、才寫最窄寬:每一份都重排一次(修前)', file: OVERFLOW, red: ['many-mounts'],
     apply: (s) => replaceOnce(s, / \|\| !hugWrapperOf\(slot\)\) return undefined[^\n]*/, ") return undefined\n  if (!hugWrapperOf(slot)) { wrapper.style.setProperty('--field-min', `min(var(--field-room), ${chromePx(wrapper, slot) + 24.5}px)`); return undefined }") }, // 差半 px:跟畫的時候給的一模一樣時瀏覽器不重排,看不出有沒有寫

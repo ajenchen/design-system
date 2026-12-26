@@ -70,12 +70,14 @@ export const canShare = (frame: HTMLElement, count = 2): boolean => {
 
 /** 自己的內距與框:再短也縮不掉 */
 const ownPx = (el: HTMLElement): number => layoutBorderBox(el).width - layoutContentInlineSize(el)
+/** 自己寫了固定寬(行內 px,例:欄位的 `width={60}`)的,最少要的寬不超過它:裡面裝不下也不會變寬 */
+const withinWidth = ({ style: { width } }: HTMLElement, px: number): number => (width.endsWith('px') ? Math.min(px, parseFloat(width)) : px)
 /** 旁邊那個東西最少留多寬。`titleFloor` = 標題沒寫下限時留多寬 */
 const besideFloorPx = (el: HTMLElement, titleFloor: number): number => {
   const cs = getComputedStyle(el)
   // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
   // 旁邊那一小排自己分寬(`flex-1`):照裡面那幾個最少要的寬算,它們現在畫成多寬跟走過的路有關
-  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? blockFloorPx(el) : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, inRow(el) && fieldsIn(el)[0] ? needPx(el, titleFloor, (each) => claims.get(each)!.px[0]) : el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
+  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? blockFloorPx(el) : Math.max(ownPx(el), parseFloat(cs.minWidth) || withinWidth(el, Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, inRow(el) && fieldsIn(el)[0] ? needPx(el, titleFloor, (each) => claims.get(each)!.px[0]) : el.scrollWidth + el.offsetWidth - el.clientWidth - 1))))
 }
 
 /** 可以換行的一塊最窄多寬 = 裡面最少要最寬的那一個(收成「+N」、只剩箭頭、按鈕) */
@@ -216,8 +218,7 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
 
 /** 填滿寬與固定寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限;固定寬不超過它自己寫的寬)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
 export const setFillFloor = (frame: HTMLElement, px: number): void => {
-  const { width } = frame.style
-  frame.style.setProperty('--field-min', `min(var(--field-room), ${width.endsWith('px') ? Math.min(px, parseFloat(width)) : px}px)`)
+  frame.style.setProperty('--field-min', `min(var(--field-room), ${withinWidth(frame, px)}px)`)
 }
 
 /** 不再跟同排分寬:清掉登記,裡面那幾排還原,叫醒同排的 */
