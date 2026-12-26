@@ -1755,7 +1755,9 @@ export function classify({ candidates, rows, ctx, carried = new Set() }) {
     const failing = c.checks.filter((k) => !k.ok).map((k) => ({ ...k, row: rows.find((r) => r.id === k.row) ?? null }))
     const fresh = failing.filter((k) => !carried.has(k.row))
     const left = { row: null, detail: `起點之後又改到它,這次的改動沒有登記:涵蓋它的 ${failing.map((k) => k.row?.id).join('、')} 起點就登記好、之後沒有提交再動到` }
-    for (const { row, detail } of fresh.length ? fresh : [left]) {
+    // 起點之後的改動有登記、理由也驗過:不是沒登記,照原本沒過的原因說
+    const told = c.checks.some((k) => k.ok && !carried.has(rows.find((r) => r.id === k.row)))
+    for (const { row, detail } of fresh.length ? fresh : told ? failing.map((k) => ({ ...k, row: null })) : [left]) {
       const id = groupOf(row) ?? row?.id ?? c.id
       if (!items.has(id)) items.set(id, { id, rows: [], candidates: [], reasons: [] })
       const item = items.get(id)
@@ -2985,7 +2987,9 @@ function selftest() {
     eq(run({ rows: [old, fresh, entry('9.9.9/both', [ANAT], { backlog: [B1, B2] })], baseRows: [old, entry('9.9.9/both', [ANAT], { backlog: [B1, B2] })], paths: [TSX, ANAT] }), [B2, `${B1}+${B2}`], '寫兩個編號、其中一個有後續提交 → 照列')
     const shifted = { id: '9.9.9/noVisibleChange[1]', kind: 'noVisibleChange', entry: { paths: [TSX], reason: '看不到', backlog: [B1] } }
     eq(run({ rows: [shifted, fresh], baseRows: [{ ...shifted, id: '9.9.9/noVisibleChange[0]' }] }), [B2], '沒有 id 的條目只是位置往後移 → 還是同一條')
-    eq(plainWhy(classify({ candidates: cands.filter((c) => c.path === TSX), rows: [old], ctx: ctx(), carried: new Set([old]) }).items[0]).includes('沒有登記'), true, '頁上寫白話原因')
+    const said = (rows) => { const { items } = classify({ candidates: cands.filter((c) => c.path === TSX), rows, ctx: ctx(), carried: new Set([old]) }); return items.map((i) => [i.id, /沒有登記/.test(plainWhy(i)), /沒有寫明可以不給你看的理由/.test(plainWhy(i))]) }
+    eq(said([old]), [[`file:${TSX}`, true, false]], '頁上的白話原因:這次的改動沒有登記')
+    eq(said([old, entry('9.9.9/ok', [TSX], { backlog: [B2], reviewPage: { skip: 'text-only' } })]), [[`file:${TSX}`, false, true]], '這次的改動有登記、理由也驗過 → 不說沒有登記,說舊登記沒寫理由')
   })
   t('沒有理由 → 全部上頁;沒有條目涵蓋 → 上頁', () => {
     eq(Object.values(verdicts(undefined)).sort(), ['show', 'show', 'show', 'show'], '無理由')
