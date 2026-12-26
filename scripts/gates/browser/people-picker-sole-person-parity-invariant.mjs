@@ -1749,7 +1749,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /target\.isConnected && !refits\.has\([^\n]* as Element\)/, 'target.isConnected') },
   // 只拿掉 `isConnected`、或只還原另外兩件都不凍;三件一起才凍,`isConnected` 留著就不凍(一批 366 次)
   { id: 'gone-node-heard', group: 'settles', what: '自己換掉、已經離開頁面的節點當成外面變了,又叫大家重算;加上旁邊讀到被壓窄的寬、先給差最少的,寬來回跳,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles'],
-    apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /style\.cssText \+= `;flex:0 1 auto;.*?`; /, ''), /\(px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
+    apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /style\.cssText \+= `;flex:0 1 auto;.*?`; /, ''), /\(!even && px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
   { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /style\.cssText \+= `;flex:0 1 auto;.*?`; /, '') },
   { id: 'squeeze-by-ratio', group: 'later', what: '連最少的都放不下就直接照比例縮(修前),箭頭被擠出框', file: HUG_ROOM, red: ['squeeze-spare'],
@@ -1805,7 +1805,7 @@ const SOURCE_MUTANTS = [
   { id: 'row-not-woken', group: 'hug', what: '旁邊那個要的寬變了,沒有叫醒這一個重算:兩個的寬對不起來', file: HUG_ROOM, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /if \(self \|\| el !== frame\) refits/, 'if (el === null) refits') },
   { id: 'tags-one-each', group: 'tags', what: '一欄多露幾個、另一欄整個空著(修前):先給差最少的,不管誰還沒露', file: HUG_ROOM, red: ['tags-pair-tight'],
-    apply: (s) => replaceOnce(s, /\(px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
+    apply: (s) => replaceOnce(s, /\(!even && px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
   { id: 'tags-pair-not-lent', group: 'tags', what: '還沒露標籤的欄位,空隙不借給旁邊那個(修前)', file: HUG_ROOM, red: ['tags-pair-tight'],
     apply: (s) => replaceOnce(s, /wants\[k\]\.even \|\| widths\[k\] > wants\[k\]\.px\[0\]/, 'true') },
   { id: 'tags-digit-total', group: 'tags', what: '「+N」一律照「+總數」的寬算(修前)', file: TAG_LIST, red: ['tags-pair-tight'],

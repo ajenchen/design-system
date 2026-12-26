@@ -77,7 +77,8 @@ const ownPx = (el: HTMLElement): number => layoutBorderBox(el).width - layoutCon
 const besideFloorPx = (el: HTMLElement, titleFloor: number): number => {
   const cs = getComputedStyle(el)
   // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
-  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? WRAPPED_PX : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
+  // 旁邊那一小排自己分寬(`flex-1`):照裡面那幾個最少要的寬算,它們現在畫成多寬跟走過的路有關
+  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? WRAPPED_PX : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, inRow(el) && fieldsIn(el)[0] ? needPx(el, titleFloor, (each) => claims.get(each)!.px[0]) : el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
 }
 
 /**
@@ -91,7 +92,7 @@ export interface HugWant { px: number[]; spare: number; own: number; even?: bool
  * `left` = 標題留住下限時一共剩多寬;`most` = 標題讓到底時一共剩多寬(標題自己寫了 `min-width` 的不越過)。
  * 每個先留最少的;連最少的都放不下才用到 `most`,只要到最少的為止,不為了多露幾個再跟標題要。
  * 標題讓到底還不夠:先照比例擠掉大家的空隙(連箭頭右邊的內距;`besideSlack` = 旁邊沒有標籤的欄位一共擠得掉多少),再不夠才照比例縮。
- * 剩下的一次多露一步,給差最少的那一個(有頭像時給目前多拿最少的那一個),放得下的都給完,最後補回少留的空隙。一個都還沒露的排最前面。
+ * 剩下的一次多露一步,給差最少的那一個(有頭像時給目前多拿最少的那一個),放得下的都給完,最後補回少留的空隙。都是標籤時,一個都還沒露的排最前面。
  */
 export function splitHugRoom(left: number, most: number, wants: HugWant[], besideSlack: number): number[] {
   const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width, 0)
@@ -107,8 +108,8 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
   const give = (i: number, width: number) => { widths[i] += width; rest -= width }
   /** 還一個標籤都沒露的,右邊少留的空隙先借給差一點的那個(BL-1374) */
   const lend = (k: number) => (wants[k].even || widths[k] > wants[k].px[0] ? 0 : wants[k].spare)
-  /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少]。一個都還沒露的先給:每一欄至少看得到一個 */
-  const nextStep = () => wants.flatMap(({ px }, i) => px.map((width) => [(px[2] && widths[i] === px[0] ? 0 : 1e4) + width - (even ? px[0] : widths[i]), i, width - widths[i]]))
+  /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少]。都是標籤時,一個都還沒露的先給:每一欄至少看得到一個 */
+  const nextStep = () => wants.flatMap(({ px }, i) => px.map((width) => [(!even && px[2] && widths[i] === px[0] ? 0 : 1e4) + width - (even ? px[0] : widths[i]), i, width - widths[i]]))
     .filter(([, i, cost]) => cost > 0 && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), rest)).sort((a, b) => a[0] - b[0])[0]
   // 一定停得下來:每一圈把一個欄位加寬到它 `px` 裡更大的一個數、從不改窄,圈數不超過所有 `px` 加起來的個數
   for (let step; (step = nextStep()); ) give(step[1], step[2])
@@ -264,7 +265,8 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
     return top && `${layoutBorderBox(top).width},${capWrapped(hug as Element)},${needPx(top)},${needPx(top, 0)}`
   }
   let seen = room()
-  const fit = () => { seen = room(); refit() }
+  let top: HTMLElement | undefined, across: boolean | undefined
+  const fit = () => { if (hug) hear(hug); seen = room(); refit() }
   const sizes = new ResizeObserver((entries) => {
     // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:整排的寬與旁邊佔的都沒變就不重算
     if (room() === seen && !entries.some(({ target }) => also.includes(target))) return
@@ -272,13 +274,23 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
     room() // 當場排完版:不然同一格裡瀏覽器拿舊的寬通知同排下一個,排完又變了,就報「ResizeObserver loop」
   })
   const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...row.children]) : []), ...also]) if (el) sizes.observe(el) }
-  watch()
-  if (!hug) return () => sizes.disconnect()
+  if (!hug) {
+    watch()
+    return () => sizes.disconnect()
+  }
   // 欄位自己畫的不算外面變了:還在頁面上的看它在不在會重算的欄位裡;已經離開頁面的,離開那一刻自己有另一筆紀錄
   const outside = (target: Node) => target.isConnected && !refits.has((target instanceof Element ? target : target.parentElement)?.closest('[data-field-mode]') as Element)
   const observer = new MutationObserver((records) => { if (records.some(({ target }) => outside(target))) { watch(); fit() } })
-  const [row] = rowsAround(hug), deep = inRow(row)
-  observer.observe(row, { childList: true, characterData: deep, subtree: deep })
+  // 最外面是哪一排會變:掛上時還藏著、或還是直排(`hidden md:flex`、`flex-col md:flex-row`),變成橫排之後才認得出來,那時重新看起
+  const hear = (frame: Element) => {
+    const [row] = rowsAround(frame), deep = inRow(row)
+    if (row === top && deep === across) return
+    top = row
+    across = deep
+    observer.observe(row, { childList: true, characterData: deep, subtree: deep })
+    watch()
+  }
+  hear(hug)
   refits.set(hug, fit)
   return () => { sizes.disconnect(); observer.disconnect(); refits.delete(hug) }
 }
