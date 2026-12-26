@@ -4094,15 +4094,25 @@ function DataTableInner<TData extends RowData>(
     // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
     const obs = new ResizeObserver(compute)
     const childList = new MutationObserver(() => { bind(); compute() })
-    // 父層只改了上限(class、style)時也沒有東西變大小:重綁,觀察器在這一格畫之前量一次。不在這裡直接量:拖動時外面每一格都在改 style,會多排一次版
-    const limits = new MutationObserver(() => bind())
+    // 父層只改了上限或排法(class、style)時也沒有東西變大小:當場量一次。不重綁:重綁會連最外層一起通知,頁面跟著變高時瀏覽器丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到。
+    // 先比這幾樣真的變了沒有:拖動、進場動畫每一格都在改 style,不比的話每一格多量一次(父層只有上限時要多排兩次版)
+    let layers: HTMLElement[] = [], limit = ''
+    const readLimit = () => layers.map((el) => { const { display, flexDirection, maxHeight } = getComputedStyle(el); return display + flexDirection + maxHeight }).join()
+    const limits = new MutationObserver(() => {
+      const now = readLimit()
+      if (now === limit) return
+      limit = now
+      compute()
+    })
     const bind = () => {
       for (const each of [obs, childList, limits]) each.disconnect()
-      for (let el = outer.parentElement, inner = true; el; el = el.parentElement) {
-        if (inner) limits.observe(el, { attributeFilter: ['class', 'style'] })
-        if (el === parentEl) inner = false
+      layers = []
+      for (let el = outer.parentElement; el; el = el.parentElement) {
+        if (!layers.includes(parentEl!)) layers.push(el)
         obs.observe(el)
       }
+      for (const el of layers) limits.observe(el, { attributeFilter: ['class', 'style'] })
+      limit = readLimit()
       childList.observe(parentEl!, { childList: true })
       // 執行中換 class(展開 / 收合:`absolute inset-0` ↔ 一般):沒有東西變大小,觀察器不響,上限會停在舊的。只看 class:量的時候會動外框的 style,看 style 會自己叫自己
       childList.observe(table, { attributeFilter: ['class'] })
