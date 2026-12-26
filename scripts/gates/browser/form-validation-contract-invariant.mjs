@@ -180,6 +180,7 @@ import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
   FOCUS_FRAMES,
   InstrumentError,
+  REACT19_STRICT,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -1389,7 +1390,9 @@ function EarlyPage() {
   return null
 }
 new MutationObserver((records) => {
-  if (window.__earlyTextAt == null && records.some((r) => r.target.dataset?.toastLiveRegion && r.addedNodes.length)) window.__earlyTextAt = performance.now()
+  const written = records.filter((r) => r.target.dataset?.toastLiveRegion && r.addedNodes.length).length
+  if (written) window.__earlyWrites += written
+  if (written) window.__earlyTextAt ??= performance.now()
 }).observe(document.body, { childList: true, subtree: true })
 
 function App({ mount, view }) {
@@ -2486,16 +2489,23 @@ async function runChecks(page, mutant) {
   check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):沒填就送出報必填;打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
 
   // ═══ 頁面一掛上就發的通知,讀屏也要聽得到(BL-1247)═══
+  // 使用端開發模式(--react19-strict)故意把 effect 跑兩次,這一頁就真的發了兩輪、畫面上也是兩輪;期望值照發了幾輪寫。
+  // 不管哪個模式:朗讀區只寫一次字,念的則數 = 畫面上的則數(多念 = 同一則被補念兩次)
+  const rounds = REACT19_STRICT ? 2 : 1
+  const spoken = (text) => (text ? Array(rounds).fill(text).join('。') : '')
   const early = async (how, toasts, polite, assertive) => {
-    await page.evaluate((v) => { window.__early = v }, { how, toasts })
+    await page.evaluate((v) => { window.__early = v; window.__earlyWrites = 0 }, { how, toasts })
     await view(page, 'early-toast', 'p')
     const seen = polite || assertive ? await waitForOutcome(page, () => window.__earlyTextAt != null) : null
     const got = await page.evaluate(() => ({
       polite: document.querySelector('[data-toast-live-region="polite"]').textContent,
       assertive: document.querySelector('[data-toast-live-region="assertive"]').textContent,
+      writes: window.__earlyWrites,
+      onScreen: document.querySelectorAll('[data-sonner-toast]').length,
       after: window.__earlyTextAt == null ? null : Math.ceil(window.__earlyTextAt - window.__earlyAt),
     }))
-    return { how, ok: got.polite === polite && got.assertive === assertive && (seen === null || got.after >= 100), seen, ...got }
+    const open = toasts.filter((one) => !one.gone).length * rounds
+    return { how, ok: got.polite === spoken(polite) && got.assertive === spoken(assertive) && got.writes === 1 && got.onScreen === open && (seen === null || got.after >= 100), seen, ...got }
   }
   const earlyRuns = [
     await early('useEffect', [{ title: '草稿已還原', description: '上次改到一半' }], '草稿已還原。上次改到一半', ''),
@@ -2503,7 +2513,7 @@ async function runChecks(page, mutant) {
     await early('useEffect', [{ title: '草稿已還原' }, { title: '有新版本' }], '草稿已還原。有新版本', ''),
     await early('useEffect', [{ title: '已收掉的', gone: true }, { title: '有新版本' }], '有新版本', ''),
   ]
-  check('T-early', 'contract', '頁面一掛上就發通知、寫在 <Toaster> 前面(useEffect、useLayoutEffect;上一頁的 Toaster 正被換掉時也算)→ 朗讀區補念:標題與描述、錯誤走插播那一區、兩則都念、已收掉的不念;朗讀區放進頁面 100ms 後才寫字',
+  check('T-early', 'contract', '頁面一掛上就發通知、寫在 <Toaster> 前面(useEffect、useLayoutEffect;上一頁的 Toaster 正被換掉時也算)→ 朗讀區補念:標題與描述、錯誤走插播那一區、兩則都念、已收掉的不念、每則只念一次;朗讀區放進頁面 100ms 後才寫字',
     earlyRuns.every((run) => run.ok), earlyRuns)
 
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
