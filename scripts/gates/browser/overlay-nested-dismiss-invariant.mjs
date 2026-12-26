@@ -49,7 +49,7 @@
  *   E-<宿主>-<欄位>-esc-at-open  彈出層剛掛上、宿主那一層還沒重繪的那一刻按 Esc(BL-300;同一個工作裡派送,不靠時間)→ 只關彈出層、宿主不關
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [對照]
- *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框(hovercard = 對照)
+ *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
  *   E-gone-select-in-<宿主>  同上,等著接手的那一層是 Popover / Sheet
  *   E-swap-<下>-<上>       按下面那一層的東西打開上面那一層:下面正在收、上面剛掛上的那一刻按 Esc → 上面那一層關(例:有提示的按鈕打開對話框)
  *   E-page-corner / -own   頁面用 Esc 開合一塊面板,旁邊開著不收 Esc 的浮層(固定在右下角的導覽卡片 / 產品自己寫的,兩種都有 role="dialog" + data-state="open")
@@ -318,7 +318,7 @@ const MUTANTS = [
     id: 'esc-unheard-dropped',
     what: '換手的空檔沒有任何一層在聽,這一下 Esc 就不見了(2026-12-24 前:減少動態下上一層當下卸掉、或選單項目打開對話框,下一層要等下一次重繪才開始聽)',
     file: 'lib/overlay-escape.ts',
-    expectRed: [...CLOSING.filter((k) => k !== 'hovercard').map((k) => `E-gone-${k}`), ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover'],
+    expectRed: [...CLOSING.map((k) => `E-gone-${k}`), ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover'],
     apply: (src) => replaceOnce(src, /if \(event\.defaultPrevented \|\| isImeComposing\(event\) \|\| unheardRedelivery/, 'if (true || event.defaultPrevented || isImeComposing(event) || unheardRedelivery'),
   },
   {
@@ -419,6 +419,7 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '@/design-system/components/HoverCard/hover-card'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
@@ -673,6 +674,15 @@ function StackScene({ kind }) {
   return <div style={{ height: 2400 }}>{nested ? layer(0) : <>{opener(0)}{layer(0)}{layer(1)}{layer(2)}</>}</div>
 }
 
+/**
+ * 懸停卡是滑鼠離開後由計時器關的。計時器裡的更新,React 分幾個工作做完要看機器快慢:對話框有時在按 Esc 之前就重新開始聽(E-gone-hovercard 綠)、
+ * 有時還沒(弄壞 esc-unheard-dropped 時紅)。包 flushSync = 關閉同步做完、下面那一層一定還沒重繪,跟其他浮層同一個時刻,快慢機器量到同一件事。
+ */
+function SyncHoverCard({ children }) {
+  const [open, setOpen] = React.useState(false)
+  return <HoverCard open={open} onOpenChange={(next) => flushSync(() => setOpen(next))}>{children}</HoverCard>
+}
+
 /** E-closing:編輯任務的對話框裡放一個 kind;data-top = 會先收起的那一層(Select / DatePicker 的彈出層由頁面端量具認) */
 function ClosingScene({ kind }) {
   const [open, setOpen] = React.useState(false)
@@ -682,7 +692,7 @@ function ClosingScene({ kind }) {
   const sheet = kind === 'sheet'
   const field = {
     tooltip: () => <Tooltip><TooltipTrigger asChild><Button data-t variant="secondary">匯出</Button></TooltipTrigger><TooltipContent data-top>下載成試算表</TooltipContent></Tooltip>,
-    hovercard: () => <HoverCard><HoverCardTrigger asChild><button type="button" data-t>王小明</button></HoverCardTrigger><HoverCardContent data-top><div style={{ padding: 16 }}>產品經理</div></HoverCardContent></HoverCard>,
+    hovercard: () => <SyncHoverCard><HoverCardTrigger asChild><button type="button" data-t>王小明</button></HoverCardTrigger><HoverCardContent data-top><div style={{ padding: 16 }}>產品經理</div></HoverCardContent></SyncHoverCard>,
     select: () => <Select aria-label="狀態" options={STATUS} value={value} onChange={setValue} />,
     date: () => <DatePicker aria-label="到期日" value={value} onChange={setValue} />,
     menu: () => <DropdownMenu><DropdownMenuTrigger asChild><Button data-t variant="secondary">更多</Button></DropdownMenuTrigger><DropdownMenuContent data-top><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent></DropdownMenu>,
@@ -1097,11 +1107,9 @@ async function runChecks(page) {
       check(`E-${phase}-submenu`, 'control', `對話框裡的子選單${moment}按 Esc → 關上一層選單、對話框不關(一下只少一層)`, seen.menuClosed && seen.host, seen)
     } else {
       const seen = { hostClosed: await goneWithin('#scene-host') }
-      // 懸停卡在減少動態下,改前就關得到對話框(沒有哪個弄壞能讓它紅)→ 對照
-      const role = phase === 'gone' && kind === 'hovercard' ? 'control' : 'contract'
       const id = `E-${phase}-${kind}${host ? `-in-${host}` : ''}`
       await pageHears(id)
-      check(id, role, `${host ?? '對話框'}裡的 ${kind} ${moment}按 Esc → ${host ?? '對話框'}關`, seen.hostClosed, seen)
+      check(id, 'contract', `${host ?? '對話框'}裡的 ${kind} ${moment}按 Esc → ${host ?? '對話框'}關`, seen.hostClosed, seen)
     }
     await clearScene(kind)
   }
