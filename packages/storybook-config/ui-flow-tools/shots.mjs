@@ -500,16 +500,31 @@ export async function capture(browser, origin, graph, id, outgoing, record, stri
         // 規格較大的畫面要錄好幾秒。畫面就緒後，之前排定的計時（例如通知自動關閉）不再往下走，
         // 讓截圖和規格停在同一刻。之後才排定的計時照常執行，取景工具自己的逾時不受影響。
         const schedule = window.setTimeout
-        let held = false
-        window.__ufHold = () => {
-          held = true
+        // held = 多長（毫秒）以上的計時不再往下走。Infinity 是都照走，0 是全部停住。
+        // 先停長的那一步只停當時已經排定的；之後排定的（包括取景工具自己的逾時）照走，到全部停住為止。
+        let held = Infinity
+        window.__ufHold = (from = 0) => {
+          held = from
         }
         window.setTimeout = function (run, delay, ...args) {
-          if (held || typeof run !== 'function') return schedule.call(this, run, delay, ...args)
-          return schedule.call(this, (...values) => held || run(...values), delay, ...args)
+          if (held === 0 || typeof run !== 'function') return schedule.call(this, run, delay, ...args)
+          const early = held === Infinity
+          return schedule.call(this, (...values) => held === 0 || (early && delay >= held) || run(...values), delay, ...args)
         }
       })
     await page.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 30000 })
+    // 要留著通知的那一格，重播一就緒就停住 2 秒以上的計時（通知 4 秒自動關閉），不然電腦慢時還沒拍，通知就收走了。
+    // 捲軸 0.6 秒的收起計時照走，等它收完才全部停住。
+    if (graph.nodes[id].keepToast)
+      await page.evaluate((selector) => {
+        const watch = new MutationObserver(() => {
+          if (!document.querySelector(selector)) return
+          watch.disconnect()
+          window.__ufHold?.(2000)
+        })
+        watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-flow-ready'] })
+        if (document.querySelector(selector)) window.__ufHold?.(2000)
+      }, '[data-flow-ready="' + id + '"]')
     const locator = await waitForStory(page, '[data-flow-ready="' + id + '"]', 30000).catch((error) => {
       throw Error('畫面沒有就緒 ' + (errors[0] || error.message))
     })
