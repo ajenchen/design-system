@@ -30,8 +30,9 @@
  *   P9 畫好之後字型檔才到、換成更寬的字(BL-1292):容器沒動,要跟一開始就用這個字的那份一樣(降同一階)。
  *   P10 外層換密度再換回來:整頁直接改屬性、外層區塊由 React 重畫改,三種密度屬性,111 種寬,每次換完都要跟在那個密度下重新掛上的一樣;
  *      換的那 12 個影格裡同一份不來回跳。
+ *   P11 翻過頁之後,外層把密度屬性寫回同一個值:不換階(下一頁鈕不會在指標底下移走)。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前)。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -215,15 +216,25 @@ async function measureContentChange(page, mutate) {
     const before = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
     await set({ name: 'turn', changed: true })
     const after = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    // P11:翻過頁之後,外層補寫一個同樣的密度、再寫回同一個值
+    const rewritten = []
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => document.documentElement.setAttribute('data-density', 'md')); await settle()
+      rewritten.push((await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單')
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
     const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
     if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
-    return { shrink, late, turn: { width, before, after } }
+    return { shrink, late, turn: { width, before, after, rewritten } }
   } finally { dispose() }
 }
 const p9Problem = ({ late }) => {
   if (JSON.stringify(late.before) === JSON.stringify(late.want)) throw new InstrumentError(`P9:容器 ${late.width}px 換上寬字之後該有的樣子跟之前一樣 —— 量不到`)
   return JSON.stringify(late.after) === JSON.stringify(late.want) ? '' : `容器 ${late.width}:子元素寬 ${JSON.stringify(late.after)},應為 ${JSON.stringify(late.want)}`
 }
+const p11Problem = ({ turn }) => (turn.rewritten.every((v) => v === turn.after) ? '' : `容器 ${turn.width}:${[turn.after, ...turn.rewritten].join(' → ')}`)
+// 每次寫都清(沒有看排版條件有沒有變)
+const REWRITE_MUTANT = (src) => replaceOnce(src, /if \(records\.some\(\(r\) => r\.target\.contains\(nav\)\)\) measure\(\)/, 'if (records.some((r) => r.target.contains(nav))) { needRef.current = []; measure() }')
 const LATE_FONT_MUTANT = (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n[\s\S]*?\n {4}\}\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
@@ -294,7 +305,7 @@ async function measureDensity(page, mutate) {
   } finally { dispose() }
 }
 const p10Problems = ({ switches, flicker }) => [...switches.filter((s) => s.bad.length).map((s) => `${s.name} ${s.bad.length} 種寬不對(${s.bad.slice(0, 2).join(';')})`), ...flicker.slice(0, 2).map((f) => `來回跳:${f}`)]
-const DENSITY_MUTANT = (src) => replaceOnce(src, /( {4}const density = new MutationObserver\(\(records\) => \{\n)[\s\S]*?(\n {4}\}\))/, '$1$2')
+const DENSITY_MUTANT = (src) => replaceOnce(src, /if \(layout !== layoutRef\.current\) \{[^\n]*\}/, '')
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -425,7 +436,11 @@ try {
   const density = await measureDensity(page)
   const p10Bad = p10Problems(density)
   record('P10', '外層換密度再換回來:每一種寬都跟重新掛上的相同,中間不來回跳', p10Bad.length === 0, p10Bad.join(' / ') || `${density.switches.length} 次切換 × 111 種寬`)
+  const p11Bad = p11Problem(content)
+  record('P11', '翻過頁之後外層把密度寫回同一個值:不換階', !p11Bad, p11Bad || `容器 ${content.turn.width}:${content.turn.after}`)
   if (SELFTEST) {
+    const rewriteBad = p11Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', REWRITE_MUTANT)))
+    p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
     const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
     p8Selftest.push({ name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => densityBad.some((b) => b.startsWith(`${attr}=md`))), detail: densityBad.join(' / ') || '沒有紅' })
     const lateBad = p9Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_FONT_MUTANT)))
@@ -437,7 +452,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P10)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P11)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -462,12 +477,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 / P9 / P10 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 2 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P11 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 3 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6 / P7 / P8 / P9 / P10 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6 / P7 / P8 / P9 / P10 / P11 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

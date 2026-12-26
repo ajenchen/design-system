@@ -83,12 +83,17 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const needRef = React.useRef<number[]>([])
   /** 畫著的這一階,最近一次量到的寬 */
   const drawnRef = React.useRef(0)
+  /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
+  const layoutRef = React.useRef('')
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
   const measure = React.useCallback(() => {
     if (!nav) return
     if (nav.children.length === 0) return
+    // 密度換了 = 每一階的寬都變了,記下的是舊密度的。清掉重量,不然換回較窄的密度時放不回來
+    const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
+    if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
     const need = widthOf(nav)
     drawnRef.current = need
     const avail = nav.clientWidth
@@ -112,11 +117,9 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
       needRef.current = []
       measure()
     })
-    // 外層換了密度(整頁或區塊的屬性):每一階的寬都變了,記下的是舊密度的。一樣清掉重量,不然換回較窄的密度時放不回來
+    // 外層寫了密度屬性(整頁或區塊):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
     const density = new MutationObserver((records) => {
-      if (!records.some((r) => r.target.contains(nav))) return
-      needRef.current = []
-      measure()
+      if (records.some((r) => r.target.contains(nav))) measure()
     })
     density.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
     return () => { ro.disconnect(); stopFonts(); density.disconnect() }
