@@ -65,20 +65,22 @@ function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: ()
  * 欄換到另一區之前呼叫(左凍結欄放不下自動解凍、放得下恢復、產品改凍結欄;BL-1337):各區是不同的面板,換區 = 那一欄整格重新掛上,握著焦點的那一顆
  * 跟著被拆、焦點掉到 body,但同一顆換完還在畫面上。這裡記下它是表頭還是第幾列、哪一欄、格裡第幾顆;回傳的函式在換完之後把焦點接回同一顆
  * (焦點沒掉就不動)。焦點不在這張表的格子裡 → null。焦點在格子開出來的浮層裡(欄位選單):浮層跟著格子收掉,接回打開它的那一顆。
+ * 開關分頁或拖曳時連根節點一起換掉(BL-1347),所以換完的根節點由呼叫端交進來;焦點原本就在根節點上(試算表)→ 接到新的根節點。
  */
-export function holdFocusAcrossRegions(root: HTMLElement): (() => void) | null {
+export function holdFocusAcrossRegions(root: HTMLElement): ((now: HTMLElement) => void) | null {
+  if (root.ownerDocument.activeElement === root) return (now) => { if (isFocusLost(now.ownerDocument.activeElement, now)) handFocusTo(now, { preventScroll: true }) }
   const anchor = restingFocusOf(root.ownerDocument.activeElement, root)?.element
   const cell = anchor?.closest<HTMLElement>('[data-column-id]')
-  const inThisTable = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]') === root // 展開列裡的另一張表不算
+  const inThisTable = (el: Element, table = root) => el.closest('[role="table"], [role="grid"], [role="treegrid"]') === table // 展開列裡的另一張表不算
   if (!anchor || !cell || !inThisTable(cell)) return null
   const index = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
   if (anchor !== cell && index < 0) return null
   const rowIndex = cell.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
   const where = `${rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${rowIndex}"] `}[data-column-id="${CSS.escape(cell.dataset.columnId ?? '')}"]`
   const preventScroll = isOutOfSight(cell) // 本來就捲在畫面外 → 接焦點不捲(同下方的列)
-  return () => {
-    if (!isFocusLost(root.ownerDocument.activeElement, root)) return
-    const moved = Array.from(root.querySelectorAll<HTMLElement>(where)).find(inThisTable)
+  return (now) => {
+    if (!isFocusLost(now.ownerDocument.activeElement, now)) return
+    const moved = Array.from(now.querySelectorAll<HTMLElement>(where)).find((el) => inThisTable(el, now))
     const same = moved && (index < 0 ? moved : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
     if (same) handFocusTo(same, { preventScroll })
   }

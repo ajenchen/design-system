@@ -2458,6 +2458,11 @@ const renderStats = () => typeof window === 'undefined' ? undefined : (window as
   scrollBatch?: boolean; noScrollBatch?: boolean; liteOnSlowScroll?: boolean; dropCellStateDep?: boolean
 } }).__dtRowRenderStats
 
+/** 表格外面包了哪幾層:分頁列外那一層、每一列的拖曳層、拖曳容器。不一樣 = 整張表連根節點重新掛上 */
+type TableFrame = { pagination: unknown; enableRowDrag: boolean; enableColumnReorder: boolean }
+const frameOf = (t: TableFrame) => `${!!t.pagination} ${t.enableRowDrag} ${t.enableRowDrag || t.enableColumnReorder}`
+const frameRemounts = (_editingCellId: string, drawn: TableFrame, wanted: TableFrame) => frameOf(drawn) !== frameOf(wanted)
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
   {
@@ -2473,7 +2478,7 @@ function DataTableInner<TData extends RowData>(
     enableColumnMenu = true,
     onColumnFilterTrigger,
     onCellCommit: onCellCommitProp,
-    enableRowDrag = false,
+    enableRowDrag: wantsRowDrag = false,
     onRowReorder,
     enableSubRowDrag = false,
     getRowCanDrag,
@@ -2486,18 +2491,24 @@ function DataTableInner<TData extends RowData>(
     labels: labelsProp,
     enableColumnResize = false,
     onColumnResize,
-    enableColumnReorder = false,
+    enableColumnReorder: wantsColumnReorder = false,
     onColumnReorder,
     experimentalSpreadsheetOverlay = false,
     experimentalActiveEditorController = false,
     spreadsheetMode = false,
     apiRef,
-    pagination,
+    pagination: wantedPagination,
     // 外面的 style 要跟根節點自己的(撐滿時的高度上限、標準列高變數)合併,不得留在 ...props:展開時會整個取代那兩項
     className, style, ...props
   }: DataTableProps<TData>,
   ref: React.ForwardedRef<HTMLDivElement>
 ) {
+  // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
+  const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
+  // 開、關分頁或拖曳,整張表會重新掛上(frameOf);正在編輯時先照舊的畫,編輯結束再換(BL-1347)
+  const tableFrame = useHeldWhileEditing(
+    { pagination: wantedPagination, enableRowDrag: wantsRowDrag, enableColumnReorder: wantsColumnReorder }, editingCellId, frameRemounts)
+  const { pagination, enableRowDrag, enableColumnReorder } = tableFrame
   // L5 分頁 × 高度上限預設(2026-07-06):未顯式傳時 —— 分頁 = 'auto' 自然高度
   // (頁碼是唯一導覽通道,不疊 body 內捲動),
   // 未分頁 = 既有 '400px' 預設不變。顯式傳一律尊重(prop docblock 有完整規則)。
@@ -2558,8 +2569,6 @@ function DataTableInner<TData extends RowData>(
     [hasOnCellCommit],
   )
   // ── L4 Inline edit state ──
-  // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
-  const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
   // Phase 7 D.3 portal Field virtualizer unmount preserve draft(2026-05-10 per codex Q-B4 verdict):
   // Lifted draft state in DataTable — Cell DOM unmount(virtualizer scroll out)時 draft 不丟,
   // mount-back 時 portal Field value=draft 而非 row.value,user 編輯中字保留。
@@ -2971,12 +2980,13 @@ function DataTableInner<TData extends RowData>(
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
   // 哪幾欄凍結變了(自動解凍 / 恢復、產品改凍結欄)→ 那幾欄換到另一區、整格重新掛上:趁舊的還在畫面上記下握著焦點的是哪一顆,
-  // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉
-  const heldPinning = React.useRef({ pinning: columnPinningState, restore: null as (() => void) | null })
-  if (heldPinning.current.pinning !== columnPinningState) {
-    heldPinning.current = { pinning: columnPinningState, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current) }
+  // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉。開、關分頁或拖曳(整張表重新掛上)也一樣(BL-1347)
+  const frame = frameOf(tableFrame)
+  const heldFocus = React.useRef({ pinning: columnPinningState, frame, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
+  if (heldFocus.current.pinning !== columnPinningState || heldFocus.current.frame !== frame) {
+    heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current) }
   }
-  React.useLayoutEffect(() => { heldPinning.current.restore?.(); heldPinning.current.restore = null }, [columnPinningState])
+  React.useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   useTableUnderlay(tableRef)
   const bodyRef = React.useRef<HTMLDivElement>(null)

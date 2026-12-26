@@ -24,7 +24,8 @@
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
- *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素(BL-1347)。
+ *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
+ *        編輯結束才換,焦點不掉到頁面(BL-1347)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
  *   綠: 現行原始碼每列都量到且符合;對照列(點頁面空白清掉、Shift+點本表延伸區間 —— 修前就對)在現行原始碼與每個突變上都綠 ——
@@ -152,7 +153,22 @@ const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
 /** 網址格編輯中 = 文字格的編輯器(BL-1275);草稿由 props 一路帶下去,突變只在網址格這一處把它拿掉 */
 const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
+const FRAME_ANCHOR = /const \{ pagination, enableRowDrag, enableColumnReorder \} = tableFrame/
 const MUTANTS = [
+  ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name]) => ({
+    id: `${red.slice(2)}-while-editing`,
+    what: `開、關${name}不等編輯結束:整張表當場重新掛上(BL-1347 修前)`,
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: [red],
+    apply: (src) => replaceOnce(src, FRAME_ANCHOR, `const { pagination, enableRowDrag, enableColumnReorder } = { ...tableFrame, ${key}: ${wanted} }`),
+  })),
+  {
+    id: 'focus-lost-with-whole-table',
+    what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder'],
+    apply: (src) => replaceOnce(src, / \|\| heldFocus\.current\.frame !== frame\)/, ')'),
+  },
   {
     id: 'scroll-providers-only-virtual',
     what: '列容器外那三層只在虛擬捲動時才包:過門檻那一刻每一列都重掛(BL-1347 修前)',
@@ -481,10 +497,11 @@ const LateTable = () => {
 // (W)字打到一半切換。window.__draft({ n, max }) 改列數 / 高度上限;存進去的值記在 window.__drafts
 const DRAFT_COLS = [{ accessorKey: 'title', header: '期別', meta: { type: 'string', editable: true, width: 200 } }, TASK_COLS[1]]
 const DraftTable = () => {
-  const [{ n, max, sheet, paged }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false })
+  const [{ n, max, sheet, paged, rowDrag, reorder }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false, rowDrag: false, reorder: false })
   window.__draft = (next) => set((prev) => ({ ...prev, ...next }))
   const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
-  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { defaultPageSize: 50 } : undefined}
+  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { pageSize: 50 } : undefined}
+    enableRowDrag={rowDrag} onRowReorder={noop} enableColumnReorder={reorder} onColumnReorder={noop}
     onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
@@ -948,6 +965,35 @@ async function runChecks(page, label) {
       saved[name] = await page.evaluate(() => window.__drafts.join('、') || '沒有存')
     }
     check(id, 'contract', `${title}:字打到一半,列數或高度上限變了 → 接著打、按 Enter,存進去的是整串`, Object.values(saved).every((v) => v === '打到一半'), saved)
+  }
+  // 開、關分頁 / 列拖曳 / 欄位重排:整張表會重新掛上 → 編輯中先不換;Enter 與點表頭兩種結束,結束後才換、焦點不掉到頁面
+  for (const [id, title, key, mark] of [
+    ['W-toggle-pagination', '分頁', 'paged', '[data-layout-region="control-row"]'], ['W-toggle-row-drag', '列拖曳', 'rowDrag', '[data-sortable-row-id]'], ['W-toggle-column-reorder', '欄位重排', 'reorder', '[data-dt-overlay-host]'],
+  ]) {
+    const errs = []
+    const shown = () => page.evaluate((s) => !!document.querySelector(`[data-sheet="draft"] ${s}`), mark)
+    for (const sheet of [false, true]) for (const on of [true, false]) for (const end of ['Enter', '點表頭']) {
+      const name = `${sheet ? '試算表' : '就地編輯'}${on ? '打開' : '關掉'} ${end}`
+      await fresh()
+      await page.evaluate((x) => { window.__drafts = []; window.__draft(x) }, { sheet, [key]: !on }); await d.settle()
+      if ((await shown()) === on) throw new InstrumentError(`(W)${name}:起始狀態不對`)
+      await d.click('[data-sheet="draft"] [data-cell-id="FAR-2:title"]')
+      if (sheet) await page.keyboard.press('Enter')
+      await d.settle()
+      if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="draft"] input')))) throw new InstrumentError(`(W)${name}:格子沒有進編輯`)
+      await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('打到')
+      await page.evaluate((x) => window.__draft(x), { [key]: on }); await d.settle()
+      if ((await shown()) === on) errs.push(`${name}:編輯中就換了`)
+      await page.keyboard.type('一半')
+      if (end === 'Enter') await page.keyboard.press('Enter')
+      else await d.click('[data-sheet="draft"] [role="columnheader"][data-column-id="title"]')
+      await d.settle()
+      const got = await page.evaluate(() => ({ saved: window.__drafts.join('、') || '沒有存', lost: document.activeElement === document.body }))
+      if (got.saved !== '打到一半') errs.push(`${name}:存成「${got.saved}」`)
+      if ((await shown()) !== on) errs.push(`${name}:編輯結束沒有換`)
+      if (got.lost) errs.push(`${name}:焦點掉到頁面`)
+    }
+    check(id, 'contract', `字打到一半開、關${title} → 先照舊的畫,存進去的是整串;編輯結束才換,焦點留在表格`, errs.length === 0, errs)
   }
   {
     await fresh()
