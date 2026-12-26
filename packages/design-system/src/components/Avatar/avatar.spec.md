@@ -247,7 +247,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 × 凸出自己那顆 4px,會壓到右邊那一項,所以**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬(user 2026-12-26 逐字:「多選人員上 avatar 上的x的底色感覺應該除了會與觸發的avatar有邊框的距離之外，感覺跟相鄰的avatar也要有」)。
 
-機制 `avatar.tsx` `AVATAR_STACK_PREV_DISMISS_CLASS`:由結構決定,跟 × 顯示的條件成對;平常不加這一層,沒滑過時畫面不變。檢查 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 的 gap 三列。
+機制 `avatar.tsx` `AVATAR_STACK_PREV_DISMISS_CLASS`:由結構決定,跟 × 顯示的條件成對;平常不加這一層,沒滑過時畫面不變。檢查 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 的 gap 各列。
 
 狀態圓點與計數徽章疊在一起時也會蓋到右邊那一項(圓點約 2–3px、徽章凸 4px),但 DS 沒有把帶圓點或徽章的頭像疊在一起的用法(堆疊只給 PeoplePicker,不傳這兩個),所以沒有做;哪天要疊,照這一段的做法讓右邊那一項挖同一個形狀。
 
