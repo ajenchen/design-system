@@ -369,7 +369,7 @@ function useMeasured(ref: React.RefObject<HTMLElement | null>, wrapped: boolean,
   const [box, setBox] = React.useState<{ widthPx: number; heightPx: number } | null>(null)
   React.useLayoutEffect(() => {
     const el = ref.current
-    if (!el) { setBox(null); return }
+    if (!el || typeof ResizeObserver === 'undefined') { setBox(null); return }
     const measure = () => {
       // 先讀好再存:更新函式 React 可能晚點才執行,那時元素已經被換掉或藏起來,會讀到 0
       const next = { widthPx: el.offsetWidth, heightPx: el.offsetHeight }
