@@ -1938,13 +1938,15 @@ def text_line_height(node, body, caption):
         prop = re.fullmatch(r"\{\s*([1-9]\d*)\s*\}", attrs["height"] or "")
         fixed = float(prop[1]) if prop and not sized and name != "Skeleton" else None
     if level:
-        # 字級與固定高同時寫(BL-1261):這一行佔的高取大的;高寫成看不懂的樣子(變數、最小高、行內樣式、兩個)→ 看不出來。
+        # 字級與固定高同時寫(BL-1261):這一行佔的高取大的,最小高同一種算法;不會撐高的(h-auto、min-h-0)當沒寫;
+        # 高寫成看不懂的樣子(變數、斷點、行內樣式)→ 看不出來。
         # 沒寫高的照字級算 —— 上下留白與框沿用原判,不在這條規則裡
-        tall = [c for c in sized if re.match(r"!?(?:size|h|min-h)-", c.split(":")[-1])]
+        tall = [re.fullmatch(r"(?:min-)?h-(?:(\d+(?:\.5)?)|\[(\d+(?:\.\d+)?)px\])", c) for c in sized
+                if re.match(r"!?(?:size|h|min-h)-", c.split(":")[-1]) and c not in ("h-auto", "h-fit", "min-h-0", "min-h-auto", "min-h-fit")]
         styled = "height" in ((attrs or {}).get("style") or "").lower()
-        if len(level) != 1 or styled or ((tall or "height" in (attrs or {})) and fixed is None):
+        if len(level) != 1 or styled or None in tall or ("height" in (attrs or {}) and fixed is None):
             return None
-        return max(level[0], fixed or 0)
+        return max(level[0], fixed or 0, *(float(m[2] or float(m[1]) * 4) for m in tall))
     if attrs is None or "style" in attrs:
         return None
     if not name[:1].isupper():

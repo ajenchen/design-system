@@ -1677,6 +1677,11 @@ lp_case expect_silent "$(large_row "$LP_ICON" "${LP_TAGGED/flex min-w-0 items-ce
 # LP11 / LP12、LPX21–LPX27(BL-1261):字級與固定高同時寫 → 照高的那個算;高看不懂 → 照擋。原本只看字級、都放行
 lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="text-caption h-4" />')" "LP11. 字級加固定高 16(21 + 2 + 16 < 40)→ silent"
 lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="text-caption h-3" />')" "LP12. 固定高比字矮 → 照字級算 → silent"
+lp_n=12
+for lp_extra in h-auto h-fit min-h-0 min-h-4; do
+  lp_n=$((lp_n+1))
+  lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" "<PublisherLine app={app} className=\"text-caption $lp_extra\" />")" "LP$lp_n. 字級加 $lp_extra(不會撐高,或撐高後仍小於 40)→ silent"
+done
 lp_n=20
 for lp_extra in 'className="text-caption h-5"' 'className="text-caption h-[24px]"' 'className="text-caption" height={20}' 'className="text-caption h-[var(--row)]"' 'className="text-caption min-h-6"' 'className="text-caption" style={{ height: 24 }}'; do
   lp_n=$((lp_n+1))
