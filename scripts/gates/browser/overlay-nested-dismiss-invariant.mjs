@@ -1631,9 +1631,24 @@ const SCENES: any = {
 const OPEN = '[data-state]:is([role="menu"], [role="dialog"]):not([data-state="closed"])'
 w.__heard = []
 w.__openCount = () => document.querySelectorAll(OPEN).length
-// 通知外面「現在按」,然後忙到下一筆輸入真的排進來;__held = 有沒有等到
-const holdForKey = (capMs: number) => { w.__now(); const from = performance.now(), pending = () => (navigator as any).scheduling.isInputPending(); while (!pending() && performance.now() - from < capMs); w.__held = pending() }
-w.__holdOnOpen = (capMs: number) => { const before = w.__openCount(); w.__heard = []; w.__held = false; const seen = new MutationObserver(() => { if (w.__openCount() <= before) return; seen.disconnect(); holdForKey(capMs) }); seen.observe(document.body, { childList: true, subtree: true }) }
+// 通知外面「現在按」,然後忙到下一筆輸入真的排進來;__held = 有沒有等到。至少忙 6 毫秒:React 一段工作做滿 5 毫秒才讓出,不讓出的話下面幾層會接著在同一段裡重繪完
+const holdForKey = (capMs: number) => {
+  w.__now()
+  const from = performance.now(), pending = () => (navigator as any).scheduling.isInputPending(), spent = () => performance.now() - from
+  while ((!pending() || spent() < 6) && spent() < capMs);
+  w.__held = pending()
+}
+// 在新的一層放進頁面的那一刻就忙(不能用 MutationObserver:要等 React 那一段做完才輪到它,由程式打開的那一列下層可能已經重繪完,弄壞也不紅)
+w.__holdOnOpen = (capMs: number) => {
+  const before = w.__openCount(), node = Node.prototype, { appendChild, insertBefore } = node
+  const holding = (put: any) => function (this: Node, ...args: any[]) {
+    const out = put.apply(this, args)
+    if (w.__openCount() > before) { Object.assign(node, { appendChild, insertBefore }); holdForKey(capMs) }
+    return out
+  }
+  w.__heard = []; w.__held = false
+  Object.assign(node, { appendChild: holding(appendChild), insertBefore: holding(insertBefore) })
+}
 w.__holdOnKey = (capMs: number) => { w.__held = false; window.addEventListener('keydown', () => holdForKey(capMs), { capture: true, once: true }) }
 const root = createRoot(document.getElementById('root')!); let shown = 0
 w.__show = (scene: string) => root.render(<TooltipProvider><div key={++shown} data-case={scene} style={{ padding: 40 }}>{SCENES[scene]}</div></TooltipProvider>)
