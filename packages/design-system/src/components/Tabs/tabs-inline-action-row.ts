@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import type { TabsInlineActionClipRect, TabsInlineActionRect } from './tabs-inline-action-geometry'
 
 // 一列分頁的 inlineAction 共用一份監看(BL-1307)。
@@ -42,15 +43,10 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
     const frame = read()
     flushSync(() => places.forEach((place) => place(frame)))
   }
-  const size = new ResizeObserver(update)
-  const watchTabs = () => { for (const tab of list.children) size.observe(tab) }
-  for (const el of new Set([overlay, list, ...clips])) size.observe(el)
-  watchTabs()
-  const change = new MutationObserver((records) => {
-    if (records.some((r) => r.type === 'childList')) watchTabs()
-    update()
-  })
-  change.observe(list, { childList: true, attributes: true, attributeFilter: ['class', 'style'] })
+  const stopSizes = watchChildSizes(list, update, [overlay, ...clips])
+  // 尺寸都沒變、只有間距變:分頁列自己的樣式,或密度
+  const change = new MutationObserver(update)
+  change.observe(list, { attributes: true, attributeFilter: ['class', 'style'] })
   change.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
   window.addEventListener('resize', update)
   window.addEventListener('scroll', update, true) // capture:含 scroll-mode 捲動容器內部捲動
@@ -58,7 +54,7 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
     places,
     read,
     stop: () => {
-      size.disconnect()
+      stopSizes()
       change.disconnect()
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)

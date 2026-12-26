@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -93,9 +94,9 @@ export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScroll
 
     update()
     el.addEventListener('scroll', update, { passive: true })
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    // 監聽 children 變化（items 增減、字體載入）
+    // 內容也看:字型晚到、間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
+    const stopSizes = watchChildSizes(el, update)
+    // 監聽 children 變化（items 增減、改字）
     const mo = new MutationObserver(update)
     mo.observe(el, { childList: true, subtree: true, characterData: true })
     // 標記捲動容器(2026-09-29,待辦總帳 OE26):OverflowScrollArrow 卸載時若焦點在它身上、另一側箭頭也不在,
@@ -104,7 +105,7 @@ export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScroll
 
     return () => {
       el.removeEventListener('scroll', update)
-      ro.disconnect()
+      stopSizes()
       mo.disconnect()
       el.removeAttribute('data-overflow-scroller')
     }

@@ -4,6 +4,7 @@
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307)」
+// @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「容器或內容的寬變了就重算」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
@@ -807,7 +808,7 @@ if (!SELFTEST) {
       `右緣差 ${fmt(a.rightAligned)}px / 垂直在內=${fmt(a.insideTab)}`)
   }
 
-  // W3-跟著移動(BL-1307):小鈕的位置是量出來的,分頁自己的尺寸沒變、只是被推開時也要重量。
+  // W3-跟著移動(BL-1307):小鈕的位置是量出來的,分頁自己的尺寸沒變、只是被推開時也要重量;⌄ 出不出現同理(內容變寬、容器沒變)。
   // 修前只看自己的尺寸:前一個分頁的計數變長,小鈕留在舊位置、壓到字(差 15.7px)。
   // 對照組(`--selftest`):這一次載入讓觀察者收不到鄰居、分頁列與密度的變化(= 修前)→ 每一條都必須紅。
   const DEAF = 'tabs-row-deaf'
@@ -836,12 +837,16 @@ if (!SELFTEST) {
       await step('換到最前面', () => list.prepend(host))
       await step('換回最後面', () => list.append(host))
       await step('只有分頁間距換成寬鬆', () => document.documentElement.setAttribute('data-layout-space', 'lg'))
-      return out
+      const wide = document.head.appendChild(document.createElement('style'))
+      const menu = () => !!document.querySelector('[data-tabs-baseline]').parentElement.querySelector('button[aria-haspopup="menu"]')
+      const before = menu(); wide.textContent = '[data-slot="tabs-list"]{column-gap:400px!important}'; await settle(); const during = menu(); wide.textContent = ''; await settle()
+      return { out, menu: { before, during, after: menu() } }
     }, OVERLAY)
-    for (const m of steps) {
+    for (const m of steps.out) {
       if (Math.abs(m.moved) < 2 || Math.abs(m.grew) > 0.5) instrumentFailures.push(`✗ W3-跟著移動 | ${m.what}:分頁移了 ${fmt(m.moved)}px、自己寬變了 ${fmt(m.grew)}px(要移動而且自己的寬不變才量得到)`)
       record('W3-跟著移動', m.what, m.off != null && Math.abs(m.off) <= 1, `分頁移了 ${fmt(m.moved)}px,小鈕離該在的位置 ${fmt(m.off)}px`)
     }
+    record('W3-跟著移動', '內容變寬到放不下 / 又放得下(容器寬沒變)→ ⌄ 出現 / 收掉', !steps.menu.before && steps.menu.during && !steps.menu.after, `之前 ${steps.menu.before}、放不下 ${steps.menu.during}、放得下 ${steps.menu.after}`)
   }
 }
 
