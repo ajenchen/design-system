@@ -145,8 +145,8 @@ const OFF_ARROW_ANCHOR = /<ArrowRight size=\{iconSize\} className=\{cn\('shrink-
 const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
 const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
 const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\.end,/
-const ARROW_BLANK_ANCHOR = /const RANGE_ARROW_BLANK = 5 \/ 24/
-const SUFFIX_BLANK_ANCHOR = /const RANGE_SUFFIX_BLANK = 3 \/ 24/
+const ARROW_BLANK_ANCHOR = /(?<=const RANGE_ARROW_BLANK = )5 \/ 24/
+const SUFFIX_BLANK_ANCHOR = /(?<=const RANGE_SUFFIX_BLANK = )3 \/ 24/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
 const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<\/TooltipTrigger>)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
@@ -205,13 +205,13 @@ const MUTANTS = [
     id: 'box-from-icon-frame', file: MUTANT_FILE,
     what: '離箭頭那一側從圖示的方框量(字貼到淺藍底的邊;寬鬆密度大尺寸只剩 1)',
     redWhen: kindIs('geom'),
-    apply: (src) => replaceOnce(src, ARROW_BLANK_ANCHOR, 'const RANGE_ARROW_BLANK = 0'),
+    apply: (src) => replaceOnce(src, ARROW_BLANK_ANCHOR, '0'),
   },
   {
     id: 'box-from-suffix-frame', file: MUTANT_FILE,
     what: '離右側圖示那一側從方框量(寬鬆密度大尺寸剛好填滿時,焦點框碰到最後一個數字)',
     redWhen: (row) => row.kind === 'geom' && row.end === 'end',
-    apply: (src) => replaceOnce(src, SUFFIX_BLANK_ANCHOR, 'const RANGE_SUFFIX_BLANK = 0'),
+    apply: (src) => replaceOnce(src, SUFFIX_BLANK_ANCHOR, '0'),
   },
   {
     id: 'view-arrow-12', file: MUTANT_FILE,
