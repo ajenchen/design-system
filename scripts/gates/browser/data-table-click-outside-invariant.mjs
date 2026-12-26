@@ -28,7 +28,7 @@
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
- *        編輯結束才換,焦點不掉到頁面;執行中打開分頁照產品給的每頁筆數(BL-1364);換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
+ *        編輯結束才換,焦點不掉到頁面;執行中打開分頁照產品給的每頁筆數與起始頁,使用者選過的留著(BL-1364);換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -230,8 +230,22 @@ const MUTANTS = [
     id: 'page-size-from-first-mount',
     what: '執行中才打開分頁,每頁筆數用表格第一次掛上時的(20)(BL-1364 修前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['W-page-size-on-open'],
-    apply: (src) => replaceOnce(src, /\n    setPageSizeState\(paginationOpts\?\.pageSize \?\? 20\)/, ''),
+    expectRed: ['W-page-size-on-open', 'W-default-page-on-open'],
+    apply: (src) => replaceOnce(src, /setOpened\(\{ paged: paginationEnabled, opts: paginationOpts \}\)/, 'setOpened({ ...opened, paged: paginationEnabled })'),
+  },
+  {
+    id: 'reopen-drops-picked-page-size',
+    what: '關掉分頁再打開,使用者選的每頁筆數變回產品給的',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-picked-stays'],
+    apply: (src) => replaceOnce(src, /if \(opened\.paged !== paginationEnabled\) /, '$&setPickedPageSize(undefined), '),
+  },
+  {
+    id: 'default-page-from-first-mount',
+    what: '執行中才打開分頁,停在第 1 頁,不照產品給的 defaultPage',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-default-page-on-open'],
+    apply: (src) => replaceOnce(src, / \?\? opened\.opts\?\.defaultPage/, ''),
   },
   {
     id: 'pagination-frame-without-box',
@@ -579,10 +593,10 @@ const LateTable = () => {
 // (W)字打到一半切換。window.__draft({ n, max }) 改列數 / 高度上限;存進去的值記在 window.__drafts
 const DRAFT_COLS = [{ accessorKey: 'title', header: '期別', meta: { type: 'string', editable: true, width: 200 } }, TASK_COLS[1]]
 const DraftTable = () => {
-  const [{ n, max, sheet, paged, page, pageSize, rowDrag, reorder }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false, page: 1, rowDrag: false, reorder: false })
+  const [{ n, max, sheet, paged, page, defaultPage, pageSize, pageSizeOptions, rowDrag, reorder }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false, page: 1, rowDrag: false, reorder: false })
   window.__draft = (next) => set((prev) => ({ ...prev, ...next }))
   const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
-  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { page, pageSize } : undefined}
+  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { page, defaultPage, pageSize, pageSizeOptions } : undefined}
     enableRowDrag={rowDrag} onRowReorder={noop} enableColumnReorder={reorder} onColumnReorder={noop}
     onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
@@ -1105,6 +1119,19 @@ async function runChecks(page, label) {
       sizes.push(await page.evaluate(() => new Set([...document.querySelectorAll('[data-sheet="draft"] [data-row-index]')].map((r) => r.dataset.rowIndex)).size))
     }
     check('W-page-size-on-open', 'contract', '執行中打開分頁、每頁 5 筆 → 5 列;打開之後改成 8 不生效;關掉 60 列;再打開 → 8 列', sizes.join() === '5,5,60,8', sizes)
+    const paged = () => page.evaluate(() => { const rows = [...document.querySelectorAll('[data-sheet="draft"] [data-row-index]')]; return `${new Set(rows.map((r) => r.dataset.rowIndex)).size} 列,從${rows[0]?.querySelector('[data-cell-id$=":title"]')?.dataset.cellId.split(':')[0]}` })
+    await fresh()
+    await page.evaluate((x) => window.__draft(x), { n: 60, max: 'none', paged: true, pageSize: 5, pageSizeOptions: [5, 10] }); await d.settle()
+    await d.click('[data-sheet="draft"] [role="combobox"]'); await d.settle()
+    await page.locator('[role="option"]').filter({ hasText: '10' }).click(); await d.settle()
+    const picked = [await paged()]
+    for (const on of [false, true]) { await page.evaluate((x) => window.__draft(x), { paged: on }); await d.settle(); picked.push(await paged()) }
+    check('W-picked-stays', 'contract', '使用者把每頁 5 筆改成 10 筆 → 關掉分頁、再打開 → 還是 10 筆', picked.join('|') === '10 列,從FAR-1|60 列,從FAR-1|10 列,從FAR-1', picked)
+    await fresh()
+    await page.evaluate((x) => window.__draft(x), { n: 60, max: 'none', page: undefined, defaultPage: 2, pageSize: 5 }); await d.settle()
+    await page.evaluate(() => window.__draft({ paged: true })); await d.settle()
+    const opensAt = await paged()
+    check('W-default-page-on-open', 'contract', '執行中打開分頁、defaultPage 2、每頁 5 筆 → 停在第 2 頁(第 6 筆起)', opensAt === '5 列,從FAR-6', opensAt)
     const record = await toggled({ paged: true, page: 2 }, { paged: false })
     check('W-toggle-record', 'contract', '焦點在第 2 頁的格上,關掉分頁 → 焦點還在同一筆的同一格', record === 'FAR-25:title', record)
     const away = { 編輯中: await toggled({}, { paged: true }, true), 沒在編輯: await toggled({}, { paged: true }, false) }

@@ -703,9 +703,9 @@ Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity
 
 - **共用模式(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:頁碼視覺的主人是獨立公開元件 `Pagination`(`../Pagination/pagination.spec.md`);DataTable 加 `pagination` prop 內建消費它 —— 內部接 TanStack 分頁列模型(v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`),在表格下方畫分頁列。同 Ant Table(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L138 )與 Atlassian DynamicTable(`rowsPerPage`,https://cdn.jsdelivr.net/npm/@atlaskit/dynamic-table@19.3.8/dist/types/types.d.ts )的內建做法。
 - **API**:`pagination?: boolean | DataTablePaginationOptions`。v1 = **client-side only**(全量 data 進來由 TanStack 切頁);server-side(`manualPagination` + 外部 total)列 v2。
-  - `pageSize?`:**uncontrolled 初始值**,預設 20,取打開分頁那一刻的(執行中才打開也算);之後由使用者操作「N 筆/頁」選單驅動、經 `onPageSizeChange` 回報,動態改這個欄位不生效(Pagination 元件的 `pageSize` 是 controlled,語意不同;controlled 需求列 v2)
+  - `pageSize?`:**uncontrolled 初始值**,預設 20,取打開分頁那一刻的(執行中才打開也算;使用者選過的筆數,關掉分頁再打開照樣留著);之後由使用者操作「N 筆/頁」選單驅動、經 `onPageSizeChange` 回報,動態改這個欄位不生效(Pagination 元件的 `pageSize` 是 controlled,語意不同;controlled 需求列 v2)
   - `pageSizeOptions?`:傳了才渲染「N 筆/頁」選單(Select sm);`showTotal?`:傳 true 才渲染 range 資訊(同 Ant 預設不顯示,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L61 )
-  - `page?` / `defaultPage?` / `onPageChange?`:1-based,受控與非受控都可以
+  - `page?` / `defaultPage?` / `onPageChange?`:1-based,受控與非受控都可以;`defaultPage` 跟 `pageSize` 同一個時機取,使用者翻過的頁也留著
 - **與虛擬滾動互斥**:啟用分頁 → `useVirtual` 強制關閉,兩者是互相替代的做法(分頁 = 每頁固定筆數主動換頁;虛擬滾動 = 連續滾動只渲可視列)。分頁時無虛擬化保護,建議 `pageSize ≤ 100`。
 - **高度上限預設連動**:未顯式傳 `maxHeight` 時,啟用分頁預設 **`'none'` 沒有上限、自然高度**(hug 當前頁)——頁碼是分頁的唯一導覽通道,再疊 body 內捲動 = 雙重導覽(一頁 20 筆只露 10 筆);對齊 Ant Table 無預設高度罩、`scroll.y` 顯式選配慣例(`scroll` / `y` 預設皆為 `-`,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L143、#L306)。未分頁維持既有 `400`(px)預設;**顯式傳 maxHeight 一律尊重**(分頁 + 頁內捲動可並用)。
 - **Selection 交互**:header checkbox「全選」= 當頁可見列(page-scoped,rows 即當頁);跨頁已選 ids 翻頁不清除;BulkActionBar 2-step「已選本頁 N → 選全部 M」語意與分頁天然契合(見 L2 段)。`aria-rowcount` = 全集筆數 + 1(表頭那一列;非當頁,ARIA 規範),空表再 + 1(空狀態佔一列)。

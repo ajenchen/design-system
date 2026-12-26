@@ -666,7 +666,7 @@ export interface DataTableProps<TData extends RowData>
 
 /** L5 分頁 config(頁碼 1-based 對外,對齊 Pagination;詳 data-table.spec.md「L5:分頁」段) */
 export interface DataTablePaginationOptions {
-  /** 每頁筆數(預設 20)。初始值:取打開分頁那一刻的;之後改不生效 */
+  /** 每頁筆數(預設 20)。初始值:取打開分頁那一刻的;之後改不生效,使用者選過的照使用者的 */
   pageSize?: number
   /** 每頁筆數選項;傳了才渲染「每頁 N 筆」Select(消費既有 Select size="sm") */
   pageSizeOptions?: number[]
@@ -2801,19 +2801,19 @@ function DataTableInner<TData extends RowData>(
   // (分頁 render 在元件 JSX 內)。
   const paginationEnabled = !!pagination
   const paginationOpts = typeof pagination === 'object' ? pagination : undefined
-  const [pageSizeState, setPageSizeState] = React.useState(paginationOpts?.pageSize ?? 20)
-  // `pageSize` 是初始值 = 打開分頁那一刻的值:執行中才打開也算,不是表格第一次掛上時的(BL-1364)
-  const [wasPaged, setWasPaged] = React.useState(paginationEnabled)
-  if (wasPaged !== paginationEnabled) {
-    setWasPaged(paginationEnabled)
-    setPageSizeState(paginationOpts?.pageSize ?? 20)
-  }
+  // `pageSize`、`defaultPage` 是初始值 = 打開分頁那一刻的值:執行中才打開也算,不是表格第一次掛上時的;
+  // 使用者自己選的筆數、翻到的頁另外記,關掉分頁再打開也留著(BL-1364)
+  const [pickedPageSize, setPickedPageSize] = React.useState<number>()
+  const [opened, setOpened] = React.useState({ paged: paginationEnabled, opts: paginationOpts })
+  if (opened.paged !== paginationEnabled) setOpened({ paged: paginationEnabled, opts: paginationOpts })
+  const pageSizeState = pickedPageSize ?? opened.opts?.pageSize ?? 20
   // 1-based 對外(對齊 Pagination);餵 TanStack state 時換算 0-based
-  const [currentPage, setCurrentPage] = useControllable<number>({
+  const [pickedPage, setCurrentPage] = useControllable<number | undefined>({
     value: paginationOpts?.page,
-    defaultValue: paginationOpts?.defaultPage ?? 1,
-    onChange: paginationOpts?.onPageChange,
+    defaultValue: undefined,
+    onChange: paginationOpts?.onPageChange as ((page?: number) => void) | undefined, // 只會帶頁碼
   })
+  const currentPage = pickedPage ?? opened.opts?.defaultPage ?? 1
   const paginationState = React.useMemo(
     () => (paginationEnabled ? { pageIndex: currentPage - 1, pageSize: pageSizeState } : undefined),
     [paginationEnabled, currentPage, pageSizeState],
@@ -8220,7 +8220,7 @@ function DataTableInner<TData extends RowData>(
         onPageChange={setCurrentPage}
         pageSize={pageSizeState}
         onPageSizeChange={(next) => {
-          setPageSizeState(next)
+          setPickedPageSize(next)
           paginationOpts?.onPageSizeChange?.(next)
         }}
         showTotal={paginationOpts?.showTotal}
