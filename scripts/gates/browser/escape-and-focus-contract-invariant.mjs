@@ -378,7 +378,7 @@
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
- *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
+ *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-bulk-remove / F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
@@ -1039,7 +1039,9 @@ const MUTANTS = [
     id: 'table-row-detach-no-relay',
     what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-alert-return', 'F-bulk-remove'],
+    // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
+    // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
   },
   {
@@ -1060,10 +1062,12 @@ const MUTANTS = [
   },
   {
     id: 'table-relay-steals',
-    what: 'DataTable 登記的落點不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
-    file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-table-dialog-undo'],
-    apply: (src) => replaceOnce(src, /return isFocusLost\(now, root\) \|\| resting\.layers\.some\(\(layer\) => layer\.contains\(now\)\) \? landing\(\) : null/, 'return now ? landing() : null'),
+    what: '浮層關閉時改還給登記的落點,不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
+    // 擋的地方在這裡(BL-1083):⋯ 選單關閉也走 returnFocusToOpener。只弄壞 DataTable 登記的那一句不會紅,這裡還會再擋一次。
+    // F-bulk-remove、F-alert-return 連帶:選單或確認框關閉那一步來問之前,批次動作列 / Alert 拿掉時焦點已經放好了 → 再搬一次就跑掉
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-table-dialog-undo', 'F-bulk-remove', 'F-alert-return'],
+    apply: (src) => replaceOnce(src, /const lost = isFocusLost\(active, target\)\n/, 'const lost = isFocusLost(active, target) || (!!opener && target !== opener)\n'),
   },
   {
     id: 'tree-relay-registers-late',
@@ -1719,7 +1723,8 @@ const MUTANTS = [
     id: 'return-focus-body-only',
     what: '還焦點時「焦點被接走」只認 body(2026-12-04 前的寫法:modal 的 FocusScope 把焦點停在對話框外框 = 被當成接走,不還)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-select-pick-in-dialog'],
+    // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)同樣是對話框的焦點鎖先把焦點停在外框
+    expectRed: ['F-select-pick-in-dialog', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\) && !strandedIn\) \{/, 'if (active && active !== doc.body && !surface?.contains(active) && !strandedIn) {'),
   },
   {
@@ -1808,8 +1813,9 @@ const MUTANTS = [
     id: 'virtual-ends-unpinned',
     what: 'virtualScroll:頭尾不釘在 DOM 裡(End / Home 只走到畫出來的最後 / 第一列)',
     file: 'lib/windowed-rows.tsx',
-    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll
-    expectRed: ['V-virtual-keys', 'V-virtual-scroll'],
+    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll;
+    // 50 筆變 80 筆那一刻也不夠長、捲不到原來那一筆 → V-virtual-grown
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
