@@ -66,7 +66,7 @@ import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
-import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
+import { cellEditId, editingCellMovesRegion, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
@@ -2805,10 +2805,16 @@ function DataTableInner<TData extends RowData>(
   // `rows` 換身分 → 列元素快取整批失效(2026-09-08 roadmap 實測每步 84 列全部重繪的元兇);memo 成穩定身分。
   // v9 釘選用邏輯方位 start / end(v8 left / right;TanStack v9 升級指南「Replace physical column pinning with logical pinning」)。
   // DataTable 只支援由左到右,start = 左、end = 右;公開參數名(`pinnedLeftColumns` / `pinnedRightColumns`)不變。
-  const columnPinningState = React.useMemo(
+  const wantedPinning = React.useMemo(
     () => ({ start: effectivePinnedLeft, end: pinnedRightColumns ?? EMPTY_COLUMN_IDS }),
     [effectivePinnedLeft, pinnedRightColumns],
   )
+  // 正在編輯的那一格屬於要換區的欄(自動解凍 / 恢復、產品改凍結欄)→ 先照舊的畫、等編輯結束再換(BL-1346):換區會把整格重新掛上,
+  // 打到一半的字就丟了、之後存下的也是錯的(同「編輯中不會被捲走」)。換到下一格的那一刻也算結束:新的編輯器還沒有字,直接在新的區掛上
+  const drawnPinning = React.useRef({ pinning: wantedPinning, editing: editingCellId })
+  const stillTyping = editingCellId != null && drawnPinning.current.editing === editingCellId
+  const columnPinningState = stillTyping && editingCellMovesRegion(editingCellId, drawnPinning.current.pinning, wantedPinning) ? drawnPinning.current.pinning : wantedPinning
+  drawnPinning.current = { pinning: columnPinningState, editing: editingCellId }
   // 這一欄在哪一區;欄只在自己那一區裡換位(凍結區的順序由釘選清單決定,換到別區畫面不會動)
   const columnZoneOf = React.useCallback(
     (id: string) => (columnPinningState.start.includes(id) ? 'start' : columnPinningState.end.includes(id) ? 'end' : 'center'),

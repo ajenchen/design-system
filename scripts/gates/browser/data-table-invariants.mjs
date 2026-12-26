@@ -3065,7 +3065,9 @@ for (const [label, base] of I54_CONFIGS) {
 // 三組:無右區 / 有列操作(右區寬量出來,算進佔用)/ 選取欄 + 右凍結欄(選取欄永遠留、右凍結欄不解凍)。
 // 每組:由寬變窄過兩欄各自的「門檻 / 門檻 − 1」邊界 → 由窄變寬過同樣邊界(恢復同門檻、無遲滯)→ 窄到全解後直接回最寬(全部恢復)。
 // 焦點(2026-12-26,BL-1337;規格同一句的「焦點留在同一顆」):換區 = 那一欄整格重新掛上。每一步之前把鍵盤焦點放在兩個凍結欄之一的表頭控件上
-//   (輪流),換完焦點要還在同一欄的同一顆;最後產品自己取消凍結、再凍結各一次,同一條。沒有一步真的換了區 = 沒驗到東西 → 儀器失效。
+//   (輪流),換完焦點要還在同一欄的同一顆;最後產品自己取消凍結、再凍結各一次,同一條。
+// 編輯中(BL-1346):凍結欄的格子打字打到一半時變窄、變寬、產品取消凍結,編輯器不能重新掛上(字還在、可以接著打),那一欄等編輯結束才換區。
+//   沒有一步真的換了區 = 沒驗到東西 → 儀器失效。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):框寬真的是要的值;最寬時兩欄都凍結、左面板寬 = 選取欄寬 + 兩欄寬。
 // 對照組(實跑,2026-12-04):原始碼門檻改 101 且拿掉恢復的突變建置 → 「變窄」邊界紅(門檻)、「窄到全解後回最寬」紅(恢復);修前建置:夾具沒有 colWidth(欄寬不是 I55_COL_W)→ 三組都是儀器失效(不是產品判定);門檻下緣(可捲動區 99 必須解凍)沒有突變紅,兩面靠同一建置相鄰兩步(100 → 兩欄凍、99 → 一欄凍)讀到兩種狀態。
 const I55_MIN = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.spec.md'), 'utf8').match(/凍結欄 RWD[^\n]*?< \*\*(\d+)px\*\*/)?.[1])
@@ -3135,6 +3137,35 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
     record('I55', `${label} 產品${phase}「${col}」時鍵盤焦點留在同一顆`, !instr && after.at === before.at, `${instr}換之前「${before.what}」(第 ${before.at + 1} 顆)→ 換之後「${after.what}」(第 ${after.at + 1} 顆)`)
   }
   if (!moved) record('I55', `${label}:儀器(握著焦點的那一欄至少換一次區)`, false, '儀器失效:一次都沒換,焦點沒驗到')
+}
+
+{
+  const WIDE = 1100, NARROW = 260, col = I55_PINS[0]
+  await loadStory(firstLineUrl({ size: 'md', hug: false, editable: true, cols: I55_COLS, rows: 'single', rowCount: 3, colWidth: I55_COL_W, width: WIDE, pinLeft: I55_PINS }),
+    '[data-first-line-fixture] [data-datatable-header-panel="left"]')
+  const editor = () => page.evaluate((colId) => { const a = document.activeElement; const inCell = a?.closest('[data-column-id]')?.getAttribute('data-column-id') === colId; return inCell && /^(INPUT|TEXTAREA)$/.test(a.tagName) ? a.value : null }, col)
+  for (const [phase, from, to, held, after] of [
+    ['變窄', { width: WIDE }, { width: NARROW }, I55_PINS, []],
+    ['變寬', { width: NARROW }, { width: WIDE }, [], I55_PINS],
+    ['產品取消凍結', { width: WIDE, pinLeft: I55_PINS }, { pinLeft: [] }, I55_PINS, []],
+  ]) {
+    await page.evaluate((patch) => window.__tblPatch(patch), from)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const cell = page.locator(`[data-first-line-fixture] [data-row-index="1"] [data-column-id="${col}"]`).first()
+    await cell.click(); await settleAfterInteraction(page)
+    if ((await editor()) == null) { await cell.dblclick(); await settleAfterInteraction(page) }
+    const start = await editor()
+    if (start == null) { record('I55', `編輯中${phase}:儀器(點得進凍結欄的編輯)`, false, '儀器失效:點了沒有進編輯'); continue }
+    await page.keyboard.press('End'); await page.keyboard.type('草稿')
+    await page.evaluate((patch) => window.__tblPatch(patch), to)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const kept = await editor(), during = (await i55Read()).ids
+    record('I55', `編輯中${phase}:打到一半的字還在、那一欄先不換區`, kept === `${start}草稿` && during.join() === held.join(), `字「${kept}」(要「${start}草稿」)、凍結 [${during.join(', ') || '無'}](要 [${held.join(', ') || '無'}])`)
+    await page.keyboard.press('Enter'); await settleAfterInteraction(page)
+    if ((await editor()) != null) { await page.keyboard.press('Escape'); await settleAfterInteraction(page) }
+    const done = (await i55Read()).ids
+    record('I55', `編輯中${phase}:編輯結束就換區`, done.join() === after.join(), `凍結 [${done.join(', ') || '無'}](要 [${after.join(', ') || '無'}])`)
+  }
 }
 
 // ── I58(2026-12-08,BL-362):表身不限高時外框縮窄 —— 欄寬重分配那一下水平捲軸出現又消失,捲軸凹槽要跟著重量 ──

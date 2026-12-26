@@ -68,12 +68,32 @@ run(real, 'real')
 {
   // 呼叫端(M32 參數邊界):data-table.tsx 從 lib 取兩支、不留第二份格鍵格式;editingRowIndexes 真的呼叫 editingRowIndexesOf
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const imports = /import \{ cellEditId, editingRowIndexesOf \} from '\.\/lib\/editing-rows'/.test(src)
+  const imports = /import \{ cellEditId, editingCellMovesRegion, editingRowIndexesOf \} from '\.\/lib\/editing-rows'/.test(src)
   const noLocal = !/const cellEditId = /.test(src)
   const calls = /const editingRowIndexes = React\.useMemo\(\(\) => \{\n[^\n]*\n\s+return editingRowIndexesOf\(editingCellId, rows\.map\(\(r\) => r\.id\), table\.getAllLeafColumns\(\)\.map\(\(c\) => c\.id\)\)/.test(src)
   const ok = imports && noLocal && calls
   if (!ok) fail++
   console.log(`${ok ? '✓' : '✗'} 呼叫端|data-table.tsx 從 lib 匯入 ${imports}、沒有本地第二份 cellEditId ${noLocal}、editingRowIndexes 呼叫 editingRowIndexesOf(列 id 依列序、全部葉欄) ${calls}`)
+}
+{
+  // 正在編輯的那一格要不要換區(BL-1346;data-table.tsx 據此先不換,打到一半的字才不會丟)
+  const pin = (start, end = []) => ({ start, end })
+  const same = pin(['a', 'b'])
+  const cases = [
+    ['中間欄,別的欄解凍 → 不換', 'r__c', pin(['a', 'b']), pin(['a']), false],
+    ['左凍結欄被解凍 → 換', 'r__b', pin(['a', 'b']), pin(['a']), true],
+    ['中間欄被凍結到左邊 → 換', 'r__c', pin(['a']), pin(['a', 'c']), true],
+    ['中間欄被凍結到右邊 → 換', 'r__c', pin(['a']), pin(['a'], ['c']), true],
+    ['左凍結換到右凍結 → 換', 'r__a', pin(['a']), pin([], ['a']), true],
+    ['左凍結欄只換順序 → 不換', 'r__a', pin(['a', 'b']), pin(['b', 'a']), false],
+    ['同一份設定 → 不換', 'r__a', same, same, false],
+    ['列 id 裡有別欄的名字 → 只看格鍵最後的欄', 'b__x__c', pin(['b']), pin([]), false],
+  ]
+  for (const [name, cell, from, to, want] of cases) {
+    const got = real.editingCellMovesRegion(cell, from, to), ok = got === want
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} 換區判定|${name} → ${got}(期望 ${want})`)
+  }
 }
 if (SELFTEST) {
   const wrong = run(prefixProxy, 'proxy')
