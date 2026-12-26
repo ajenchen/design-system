@@ -77,23 +77,22 @@ export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | un
  * 整個面板只有兩種排法,由 `filterRowLayout` 一處決定,每一列都用同一種 → 上下對齊。
  *
  * 平常:「且 / 或」80、欄位 160、條件 120,值拿剩下的。
- * 有任何一條的值是兩個日期(「介於」):平常那種寬放不下兩個日期,整個面板換成下面這一種 —— 「且 / 或」縮到剛好,值先拿夠,欄位再拿到 110,條件拿到 121,還有剩的都給欄位;連 110 都不夠時欄位先讓。六個數:
- *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 94
+ * 有任何一條的值是兩個日期(「介於」):平常那種寬放不下兩個日期,整個面板換成下面這一種 —— 「且 / 或」縮到剛好,值先拿夠,條件拿到 121,還有剩的都給欄位;不夠時欄位先讓、再讓條件,最後才縮值。五個數:
+ *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 82(日期區間欄位的三段間距各 8)
  *   條件 = 英文「is between」71 + 左右內距、箭頭與框 50(多選的預設條件「含其中之一」70 也放得下);最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
- *   欄位 = 最寬 160;先拿到的 110 = 英文「Due date」60 + 50;最窄 = 四個中文字 56 + 50
- * 中文:面板 640 → 123 / 121 / 258(寬鬆密度 119 / 121 / 258),巢狀 760 → 155 / 121 / 258,最窄 560 與手機寬 → 106 / 116 / 200。
- * 英文「And」比「且」寬 13:640 → 110 / 121 / 258(寬鬆密度 110 / 117 / 258)。
+ *   欄位 = 最寬 160;最窄 = 四個中文字 56 + 50
+ * 中文:面板 640 → 135 / 121 / 246(寬鬆密度 131 / 121 / 246),巢狀 760 → 160 / 121 / 253,最窄 560 與手機寬 → 106 / 116 / 200。
+ * 英文「And」比「且」寬 13:640 → 122 / 121 / 246(寬鬆密度 118 / 121 / 246)。
  * 寫成 rem:使用者把瀏覽器字級調大時跟著變寬。
  */
 const FIELD_MAX = '10rem' // 160
-const FIELD_FIT = '6.875rem' // 110
 const FIELD_MIN = '6.625rem' // 106
 const OPERATOR_MAX = '7.5625rem' // 121
 const OPERATOR_MIN = '7.25rem' // 116
-const VALUE_FIT = '16.125rem' // 258
+const VALUE_FIT = '15.375rem' // 246
 // 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
-const FIELD_TRACK = `clamp(${FIELD_MIN}, max(100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, min(${FIELD_FIT}, 100% - ${OPERATOR_MIN} - ${VALUE_FIT} + 2px)), ${FIELD_MAX})`
-const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_FIT} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
+const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
+const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_MIN} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
 interface FilterRowLayout {
   /** 「且 / 或」那一欄;fit = 照字寬 */
   conjunction: React.CSSProperties

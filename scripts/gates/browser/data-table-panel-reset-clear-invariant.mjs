@@ -728,17 +728,17 @@ const MUTANTS = [
   },
   {
     id: 'filter-operator-keeps-width',
-    what: '條件 120 不讓:寬鬆密度、英文「且 / 或」時值少幾 px,日期被截',
+    what: '條件 120 不讓:最窄的面板裡,值少 4px',
     file: FILTER_GROUP,
     expectRed: ['filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /const OPERATOR_MIN = '7\.25rem'/, "const OPERATOR_MIN = '7.5rem'"),
   },
   {
-    id: 'filter-field-fit-dropped',
-    what: '條件先拿到 120 才輪到欄位:英文「Due date」差 3px 被截',
+    id: 'filter-value-fit-too-wide',
+    what: '值照日期區間間距 12 時的 258 拿:寬鬆密度的英文「Due date」差 3px 被截',
     file: FILTER_GROUP,
     expectRed: ['filter-cells-range-fits'],
-    apply: (src) => replaceOnce(src, /const FIELD_FIT = '6\.875rem'/, "const FIELD_FIT = '6.625rem'"),
+    apply: (src) => replaceOnce(src, /const VALUE_FIT = '15\.375rem'/, "const VALUE_FIT = '16.125rem'"),
   },
   {
     id: 'filter-conjunction-fixed-width',
@@ -973,6 +973,7 @@ const SCENES = {
   'filter-switch': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [
     { kind: 'group', id: 'g1', conjunction: 'and', children: [NAME_COND('甲')] }, { kind: 'group', id: 'g2', conjunction: 'and', children: [{ kind: 'cond', id: 'd', field: 'date', op: 'is', value: '2026-03-12' }, NAME_COND('乙')] }] } },
   'filter-range':           { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE } },
+  'filter-range-narrow':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, w: { width: 560 } },
   'filter-range-nested':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] } },
   'filter-range-en':        { panel: 'filter', cols: EN_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
   'filter-range-nested-en': { panel: 'filter', cols: EN_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] }, labels: EN_CONJUNCTION },
@@ -1703,18 +1704,20 @@ async function runChecks(page) {
       await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
       for (const [name, words] of [['filter-range', ['且', '含其中之一']], ['filter-range-nested', ['且', '含其中之一']], ['filter-range-en', ['And']], ['filter-range-nested-en', ['And']]]) {
         const rows = await cellsOf(name)
-        // 寬鬆密度的英文平鋪,條件只剩 117,「is between」差 4px(規格寫明條件最少 116)
-        const want = ['2020/02/02', ...words, ...(name.endsWith('-en') ? ['Due date', ...(density === 'md' ? ['is between'] : [])] : [])]
+        const want = ['2020/02/02', ...words, ...(name.endsWith('-en') ? ['Due date', 'is between'] : [])]
         const seen = rows.flatMap((r) => r.texts).filter((x) => want.includes(x.text))
         if (want.some((t) => !seen.some((x) => x.text === t))) throw new InstrumentError(`寬度場景 ${name}(${density}):要量到 ${want.join('、')},實得 ${JSON.stringify(rows.map((r) => r.texts))}`)
         // 比小數:整數的 clientWidth / scrollWidth 看不出半個像素
         for (const x of seen) if (x.needs > x.has + 0.1) cut.push({ name, density, ...x, cells: rows[0].cells })
       }
+      // 最窄的面板放不下兩個日期:「且 / 或」縮到剛好(比平常的 80 窄),欄位、條件都讓到底(106、116),剩下的全給值
+      const [{ label, cells: [field, operator] }] = await cellsOf('filter-range-narrow')
+      if (label > 79 || !near(field[1], 106) || !near(operator[1], 116)) cut.push({ name: 'filter-range-narrow', density, text: '「且 / 或」要比 80 窄,欄位、條件要是 106、116', label, cells: [field, operator] })
     }
   } finally {
     await page.evaluate(() => { document.documentElement.removeAttribute('data-density'); window.__fixedLatinOff() })
   }
-  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、「Due date」、標準密度的「is between」都沒被截', cut.length === 0, cut.slice(0, 4))
+  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、「Due date」、「is between」都沒被截;最窄 560 時「且 / 或」縮到剛好、欄位 106、條件 116,其餘給值', cut.length === 0, cut.slice(0, 4))
   const uneven = []
   for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested', 'filter-range-wide-where']) {
     const rows = await cellsOf(sc)
@@ -1737,7 +1740,7 @@ async function runChecks(page) {
   const before = await cellsOf('filter-switch')
   await page.evaluate(() => {
     window.__widths = []
-    const snap = () => { const w = JSON.stringify(window.__probeCells().map((r) => [r.label, r.cells[0][1]])); if (window.__widths.at(-1) !== w) window.__widths.push(w); if (window.__widths) window.__raf = requestAnimationFrame(snap) }
+    const snap = () => { const w = JSON.stringify(window.__probeCells().map((r) => [r.label, r.cells[0][1], r.cells[1][1]])); if (window.__widths.at(-1) !== w) window.__widths.push(w); if (window.__widths) window.__raf = requestAnimationFrame(snap) }
     snap()
     document.querySelectorAll('#scene-host [data-panel-row-remove]')[1].previousElementSibling.children[1].setAttribute('data-switch-op', '')
   })
@@ -1752,7 +1755,7 @@ async function runChecks(page) {
   await page.waitForFunction(() => !document.querySelector('[role="option"]'))
   const switched = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return { widths: window.__widths.map((w) => JSON.parse(w)), focus: document.activeElement?.hasAttribute('data-switch-op') ?? false, op: JSON.parse(window.__value()).children[1].children[0].op } })
   if (switched.op !== 'is_between') throw new InstrumentError(`(6) 沒換成「介於」,停在 ${switched.op}`)
-  const oneSet = (w) => w.every((x) => near(x[0], w[0][0]) && near(x[1], w[0][1]))
+  const oneSet = (w) => w.every((x) => x.every((n, k) => near(n, w[0][k])))
   check('filter-cells-switch', 'contract', '巢狀兩個群組,把其中一條換成「介於」→ 整個面板每一列同時換一次寬(中間沒有第三種),焦點留在條件下拉', before.every(isPlain) && switched.widths.length === 2 && switched.widths.every(oneSet) && switched.focus, switched)
   // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
   await page.setViewportSize({ width: 390, height: 800 })
