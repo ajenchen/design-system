@@ -168,7 +168,7 @@ user 原話(2026-11-29,逐字):「所以意思是要調整 item anatomy 後綴�
 | FileItem 列尾 | `fileItemRowPadX(surface)` | 同上 |
 | Notice(Alert / Toast)右側操作區 | `var(--notice-px)` | 同上 |
 | 以 slot 零件組的頁面列表(列距 `gap-3`) | `var(--layout-space-loose)`(列自己給或外面的容器給,都是這個運算式);另傳 `rowColumnGap="0.75rem"` | 產品自組的清單列。範例:`item-anatomy.stories.tsx`「列後面的三個位置」第二段成員名單、「分享名單:角色選擇器與移除確認」、「圖示什麼時候要淡」的頁面清單箭頭 |
-| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);範例 `sidebar.stories.tsx`「混合內容」 |
+| Sidebar `inlineActions`、`SidebarMenuAction`、`SidebarMenuBadge` | 不傳,由列鈕讓出 | 三者絕對定位。徽章寬隨數字變,由徽章量自己的版面寬、寫到列上的 `--sidebar-menu-badge-w`(`../../components/Sidebar/sidebar.tsx` `SidebarMenuBadgeWidthContext`);徽章與動作同列時徽章在左、動作在最右,間距 = 後綴之間的 `gap-2`;範例 `sidebar.stories.tsx`「混合內容」 |
 | SidebarGroupAction 的退回路徑(無標題列可掛時) | 不套用 | 外框裡只有動作、同列沒有內容 |
 | Select / Combobox / DatePicker / TimePicker / PeoplePicker / LinkInput 的 `ItemSuffix` | 不傳 | 欄位控件(Family 4),值 → 清除 / 箭頭維持 8 |
 
@@ -208,7 +208,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **出現條件**只住 `item-anatomy.tsx` 的 `SUFFIX_HOVER_REVEAL_BASE`(選單開著)+ `SUFFIX_HOVER_REVEAL_BY_GROUP`(各 `hoverGroup` 同一個寫法:滑過那一列 / 列裡有 `:focus-visible:not([data-pointer-focus])`)。`ItemSuffix hoverReveal` 掛上它們,並以負的 `margin-inline-end` 抵掉列的 gap 與補距,收起時內容拿到整列寬。
 - **宿主要另加出現條件**(TreeView 列本身聚焦、AgentPanel 鍵盤反白):只掛 `<條件>:hover-reveal-expanded` 那一個 utility;只掛 `opacity-100` 會是寬 0 的透明鈕。
 - **絕對定位的側欄列尾**:列鈕的右內距預留跟同一組出現條件走(`../../components/Sidebar/sidebar.tsx` `revealReserve`)。不包 ItemSuffix 的單顆鈕(`SidebarMenuAction showOnHover`,要保留跟列鈕的 peer 關係)用 `item-anatomy.tsx` 的 `hoverRevealSelfClassName`,選單開著看它自己的 aria 屬性。
-- **列尾另有常駐指示**(TreeView 步驟導覽樹的結果格):動作出現時把它往左推、兩者並排(`../../components/TreeView/tree-view.spec.md`「步驟結果(步驟導覽樹)」);本規則只讓動作收起時不佔位。
+- **列尾另有常駐指示**(TreeView 步驟導覽樹的結果格、側欄列的數量徽章):動作出現時把它往左推、兩者並排(`../../components/TreeView/tree-view.spec.md`「步驟結果(步驟導覽樹)」、`../../components/Sidebar/sidebar.spec.md`「Inline actions」);本規則只讓動作收起時不佔位。
 
 **對照**:不佔位 —— MUI X 表頭選單鈕(<https://github.com/mui/mui-x/blob/5f6a93fde7954fe1105cb36598e5828d0d97056f/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L546-L557>)、Atlassian 側邊導覽 `actionsOnHover`(寬 0 + 透明;不用 display:none 是為了浮層關掉後焦點回得到觸發鈕,<https://bitbucket.org/atlassian/atlassian-frontend-mirror/src/baca770d717216f68e5636da40c1113b09319cf0/navigation/side-nav-items/src/ui/menu-item/menu-item.tsx#lines-183:205>);預留位置 —— shadcn/ui 側欄 `pr-8`(<https://github.com/shadcn-ui/ui/blob/785028269797bb650d76465df23536869651bf3b/apps/v4/registry/new-york-v4/ui/sidebar.tsx#L548-L578>)。其餘各家 → `governance/archive/2026-12-23-spec-moved/row-suffix.md`。
 

@@ -1536,17 +1536,49 @@ SidebarMenu.displayName = "SidebarMenu"
 /**
  * @internal 列尾徽章回報自己的寬(SidebarMenuBadge → 所在的 SidebarMenuItem)。徽章絕對定位在列尾、寬度隨數字變,
  * 列鈕要讓出 `loose + 徽章寬 + loose`(row-suffix.spec.md「列的右端後綴與內容的最小距離」;2026-12-03 BL-067)——
- * 徽章是列鈕的同層兄弟,列鈕量不到它,所以由徽章量自己、寫到列(li)的 `--sidebar-menu-badge-w`,列鈕的 cva 讀它。
+ * 徽章是列鈕的同層兄弟,列鈕量不到它,所以由徽章量自己、寫到列(li)的 `--sidebar-menu-badge-w`,列鈕讀它。
+ * 同一列也有動作時兩者並排(徽章在左、動作在最右;row-suffix.spec.md「列尾另有常駐指示」):反過來由列鈕回報自己的動作佔多寬,
+ * 徽章照它往左讓。沒有徽章的列不回報。
  */
-const SidebarMenuBadgeWidthContext = React.createContext<((width: number | null) => void) | null>(null)
+type SidebarRowActions = { width: number; hover: boolean; iconSize: number }
+const SidebarMenuBadgeWidthContext = React.createContext<{
+  reportWidth: (width: number | null) => void
+  hasBadge: boolean
+  actions: SidebarRowActions | null
+  reportActions: (actions: SidebarRowActions | null) => void
+} | null>(null)
+
+/** 徽章與動作之間 = 後綴之間的 `gap-2` */
+const ROW_END_GAP = "0.5rem"
+/** 滑過才出現的 `inlineActions` / 插槽出現時讓位(出現條件的說明在 SidebarMenuButton 的 revealReserve);列鈕讓字、徽章讓自己,同一份 */
+const INLINE_ACTIONS_REVEAL_RESERVE = [
+  "group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+  "group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+  "group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+  "group-has-[[data-hover-reveal]_[aria-busy=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+]
+/** 列裡有 SidebarMenuAction 時讓位:常駐的一直讓、`showOnHover` 的出現時才讓(說明在下方 sidebarMenuButtonVariants);列鈕與徽章同一份 */
+const MENU_ACTION_RESERVE = [
+  "group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+  "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+  "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+  "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+  "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+]
 
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
   React.ComponentProps<"li">
 >(({ className, style, ...props }, ref) => {
   const [badgeWidth, setBadgeWidth] = React.useState<number | null>(null)
+  const [actions, setActions] = React.useState<SidebarRowActions | null>(null)
+  const hasBadge = badgeWidth !== null
+  const rowEnd = React.useMemo(
+    () => ({ reportWidth: setBadgeWidth, hasBadge, actions, reportActions: setActions }),
+    [hasBadge, actions],
+  )
   return (
-    <SidebarMenuBadgeWidthContext.Provider value={setBadgeWidth}>
+    <SidebarMenuBadgeWidthContext.Provider value={rowEnd}>
       <li
         ref={ref}
         data-sidebar="menu-item"
@@ -1638,14 +1670,7 @@ const sidebarMenuButtonVariants = cva(
     // 修前是 shadcn 帶進來的 pr-8(32):md 標準 = 16 + 16 圖示 + 0,字可以貼到動作;寬鬆 loose 24 → 32 − 24 − 16 = −8,字跑到動作底下。
     // 常駐的一直讓出;`showOnHover`(帶 data-hover-reveal)**沒出現不佔位**,只在出現時讓出(BL-221,item-anatomy.spec.md
     // 「滑過才出現的列尾後綴:沒出現不佔位」)—— 出現條件同 SidebarMenuButton 的 revealReserve(滑過這一列 / 列裡有鍵盤焦點 / 它的選單開著)。
-    "group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
-    // 見 SidebarMenuBadgeWidthContext;量到之前 0 —— 徽章掛上時就量,畫面更新前定案)。修前不讓,徽章壓在長標籤上。
-    "group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
+    MENU_ACTION_RESERVE,
     // 2026-05-21 v5 restore label 硬隱藏(user 回報收合後 label 沒有消失;原話查無,轉述):
     // C* outer overflow-x:hidden 理論 clip,但 label.x=40 在 sidebar-width-icon=48 內 → 首字
     // 部分可見。instant 切換非 main animation,跟 C* 「不用 display:none 做主
@@ -1775,6 +1800,7 @@ const SidebarMenuButton = React.forwardRef<
     const Comp = asChild ? Slot : "button"
     // 沒傳 size 就從 SidebarProvider context 繼承(預設 md)
     const { state: providerState, size: contextSize, activeId, setActiveId } = useSidebar()
+    const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
     // 這一顆畫在哪一份裡(版面上的細列 / 展開,或 Menu 浮層裡);沒有 Sidebar 包著時退回 Provider 的畫面狀態
     const surface = React.useContext(SidebarSurfaceContext) ?? { state: providerState, surface: "flow" as const }
     const size = sizeProp ?? contextSize
@@ -1860,8 +1886,11 @@ const SidebarMenuButton = React.forwardRef<
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
     // 插槽量到一顆都沒有(元件自己收光了)= 沒有後綴,右邊回到列自己的內距
     const reserves = hasActions && !(hasSlot && slotWidth === 0)
+    // 同一列有徽章:徽章排在動作左邊,再讓出徽章寬 + 兩者的間距
+    const hasBadge = !!rowEnd?.hasBadge
+    const badgeReserve = hasBadge ? ` + var(--sidebar-menu-badge-w) + ${ROW_END_GAP}` : ""
     const buttonPaddingRight = reserves
-      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
+      ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose)${badgeReserve})`
       : undefined
     // 滑過才出現(actionsReveal="hover")的列尾動作**沒出現不佔位**(2026-12-03 user,BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
     // 後綴絕對定位、不在列鈕的排版裡,預留在列鈕的右內距 —— 收起時只留 cva 的 loose(字用滿整列),出現時才讓出上面那一段(字截斷讓位)。
@@ -1869,6 +1898,13 @@ const SidebarMenuButton = React.forwardRef<
     // item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"] + SUFFIX_HOVER_REVEAL_BASE(兩邊不同步 = 動作蓋到字或字讓出空位;
     // scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量側欄這一列兩態的字寬)。值走 CSS 變數:同一個 calc,出現時才由 class 套上。
     const revealReserve = reserves && actionsReveal === "hover"
+    const reportActions = rowEnd?.reportActions
+    const actionsWidth = reserves ? suffixContentWidth : 0
+    React.useLayoutEffect(() => {
+      if (!hasBadge || !reportActions) return
+      reportActions({ width: actionsWidth, hover: revealReserve, iconSize: iconSz })
+      return () => reportActions(null)
+    }, [hasBadge, reportActions, actionsWidth, revealReserve, iconSz])
 
     const button = (
       <Comp
@@ -1889,17 +1925,15 @@ const SidebarMenuButton = React.forwardRef<
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           sidebarMenuButtonVariants({ size, variant }),
-          revealReserve && [
-            "group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[[data-hover-reveal]_[aria-busy=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-          ],
+          revealReserve && INLINE_ACTIONS_REVEAL_RESERVE,
           className,
+          // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
+          // 見 SidebarMenuBadgeWidthContext;徽章掛上時就量,畫面更新前定案)。不帶條件變體:動作出現時的讓位要蓋得過它;排在 className 後面:列的 px / pr 蓋不掉它。
+          hasBadge && "pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
         )}
         style={{
           // SidebarMenuAction 的預留(cva 的 group-has-[…menu-action] 讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
-          ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose))`,
+          ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose)${badgeReserve})`,
           // 常駐的列尾動作:一直讓出;滑過才出現的:值放變數,出現時才由上面的 class 讓出(見 revealReserve)
           ...(revealReserve
             ? { ['--sidebar-inline-actions-reserve' as string]: buttonPaddingRight }
@@ -2027,7 +2061,8 @@ const SidebarMenuBadge = React.forwardRef<
   React.ElementRef<typeof Badge>,
   React.ComponentProps<typeof Badge>
 >(({ className, ...props }, ref) => {
-  const reportWidth = React.useContext(SidebarMenuBadgeWidthContext)
+  const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
+  const reportWidth = rowEnd?.reportWidth
   const observer = React.useRef<ResizeObserver | null>(null)
   // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒有內容時不畫(例:count 0),之後才出現的徽章也要量得到
   const setRef = useComposedRefs<HTMLSpanElement>(React.useCallback((el: HTMLSpanElement | null) => {
@@ -2044,17 +2079,26 @@ const SidebarMenuBadge = React.forwardRef<
     observer.current = new ResizeObserver(measure)
     observer.current.observe(el)
   }, [reportWidth]), ref)
+  // 位置交給外層:平常貼列的右緣;同一列有動作、而且動作看得到時,讓到動作左邊(動作 + gap-2),
+  // 條件與列鈕讓字同一份 —— 只切內距,徽章與動作同一刻換位。
+  const actions = rowEnd?.actions
+  const beside = (width: number) => `calc(var(--layout-space-loose) + ${width}px + ${ROW_END_GAP})`
+  const inlineBeside = actions && actions.width > 0 ? beside(actions.width) : undefined
   return (
-    <Badge
-      ref={setRef}
-      data-sidebar="menu-badge"
+    <span
       className={cn(
-        "pointer-events-none absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2",
+        "pointer-events-none absolute right-0 top-1/2 flex -translate-y-1/2 px-[var(--layout-space-loose)]",
         "group-data-[collapsible=icon]:hidden",
-        className
+        actions && MENU_ACTION_RESERVE,
+        inlineBeside && actions?.hover && INLINE_ACTIONS_REVEAL_RESERVE,
       )}
-      {...props}
-    />
+      style={actions ? {
+        ["--sidebar-menu-action-reserve" as string]: beside(actions.iconSize),
+        ...(actions.hover ? { ["--sidebar-inline-actions-reserve" as string]: inlineBeside } : { paddingRight: inlineBeside }),
+      } : undefined}
+    >
+      <Badge ref={setRef} data-sidebar="menu-badge" className={className} {...props} />
+    </span>
   )
 })
 SidebarMenuBadge.displayName = "SidebarMenuBadge"
