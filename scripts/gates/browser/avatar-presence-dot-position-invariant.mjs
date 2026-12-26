@@ -394,7 +394,7 @@ try {
       console.log(verdictRedLine(red))
       process.exitCode = 1
     } else {
-      console.log(`\n✓ Avatar 狀態點位置:${result.checks.length} 格全部符合(A 算式判定表 ${PURE_ROWS.length} 格、B 瀏覽器 ${CASES.length} 個頭像 × 點 / 洞、C 藏起來再切回來 ${RESHOW_IDS.length} 格)`)
+      console.log(`\n✓ Avatar 狀態點位置:${result.checks.length} 格全部符合(A 算式判定表 ${PURE_ROWS.length} 格、B 瀏覽器 ${CASES.length} 個頭像 × 點 / 洞、C 藏起來再切回來 ${RESHOW_IDS.length} 格、D 最外層換過一顆 ${SWAP_IDS.length} 格)`)
     }
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)

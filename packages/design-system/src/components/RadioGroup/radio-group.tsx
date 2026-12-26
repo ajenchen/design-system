@@ -318,6 +318,7 @@ export interface RadioGroupItemProps
    * readonly 模式：鎖定互動但維持 checked/unchecked 視覺正確。
    * 通常整個 RadioGroup 一起設 readonly（由 parent RadioGroup 的 disabled
    * 或 readonly 行為決定），個別 item 也可設。
+   * @default false
    */
   readOnly?: boolean
 }
