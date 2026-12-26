@@ -782,6 +782,8 @@ async function runChecks(page, label) {
     await page.waitForFunction(() => window.__zones('grow-far').some((lane) => Number(lane.split(' ')[1].split('h')[1]) > 60), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲走之前那一列沒有長高') })
     await d.settle()
     const scrollTo = async (top) => { await page.evaluate((y) => { document.querySelector('[data-sheet="grow-far"] [data-datatable-hscroll]').scrollTop = y }, top); await d.settle() }
+    // 這一列要量的是「拆掉再掛回來」。剛按過列裡的按鈕,焦點在那一列,捲遠也會留著不拆(BL-1234,刻意的)→ 先讓焦點離開那一列
+    await page.evaluate(() => document.activeElement?.blur())
     await scrollTo(2400)
     if (await page.locator('[data-sheet="grow-far"] [data-row-index="1"]').count()) throw new InstrumentError('捲遠之後那一列還掛著')
     await scrollTo(0)
