@@ -165,6 +165,7 @@ export function BoardView({
     const item = itemById.get(id)
     if (item) onOpenItem(item)
   }
+  const laneHeaderRef = useRef<HTMLDivElement>(null)
   const drag = useBoardDrag({
     lanes,
     itemById,
@@ -177,6 +178,7 @@ export function BoardView({
     updateWorkItem,
     reorderWorkItems,
     onOpenItem: openItem,
+    headerRef: laneHeaderRef,
   })
   // 讀屏播報(DS):放下念「Moved work item MA-3 to In progress」;只有指標拖曳 → keyboard: 'none'(提起句只念放開放下、Esc 取消;鍵盤改走卡片 Enter 開詳情)
   const dragA11y = useDragAccessibility({
@@ -294,7 +296,7 @@ export function BoardView({
       <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
         {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的:捲動時格子不會貼著欄頭滑進去。
             這一列畫的是頁面的底(bg-canvas),不是容器的底(bg-surface):它要擋住捲過去的卡片,但看起來就是空隙(color.spec.md「Surface 分層」) */}
-        <div className={cn('sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
+        <div ref={laneHeaderRef} className={cn('sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
           {columns.map(({ key, label }) => (
             <div key={key} className={BOARD_LAYOUT.cell}>
               {columnHeader(key, label)}
@@ -470,6 +472,7 @@ export function BoardView({
           <DndContext
             sensors={drag.sensors}
             collisionDetection={drag.collisionDetection}
+            autoScroll={drag.autoScroll}
             measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
             onDragStart={drag.handleDragStart}
             onDragOver={drag.handleDragOver}

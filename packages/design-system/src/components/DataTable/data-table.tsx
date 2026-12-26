@@ -77,7 +77,7 @@ import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
 import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
-import { createDragAutoScroll } from './lib/drag-auto-scroll'
+import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
@@ -8043,7 +8043,7 @@ function DataTableInner<TData extends RowData>(
       return !!r && r.getIsExpanded() && r.subRows.length > 0
     },
   }
-  // 拖到邊緣時的自動捲動:這張表自己的捲動盒由表格捲(理由在 lib/drag-auto-scroll.ts),外層照 dnd-kit。只建一次:給 DndContext 的設定身分要固定
+  // 拖到邊緣時的自動捲動:這張表自己的捲動盒由表格捲(理由在 ../../lib/drag-auto-scroll.ts),外層照 dnd-kit。只建一次:給 DndContext 的設定身分要固定
   const [dragScroll] = React.useState(() => {
     const own = createDragAutoScroll(() => centerBodyRef.current && { box: centerBodyRef.current, headerHeight: centerHeaderRef.current?.offsetHeight ?? 0 })
     return { ...own, options: { layoutShiftCompensation: false, canScroll: own.canScroll } }
@@ -8522,7 +8522,7 @@ function DataTableInner<TData extends RowData>(
           // (`rowDropCollisionDetection` 註解,2026-12-02 BL-177),量測策略與列的落點無關;
           // 量法(`measuring`)也維持預設,不換成不扣 transform 的量法(見同一段註解)。閘:`scripts/gates/browser/data-table-scroll-cost.mjs`。
           collisionDetection={dndCollisionDetection}
-          // 自動捲動照 dnd-kit 預設,只改兩件:這張表自己的捲動盒由表格捲(lib/drag-auto-scroll.ts);關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
+          // 自動捲動照 dnd-kit 預設,只改兩件:這張表自己的捲動盒由表格捲(../../lib/drag-auto-scroll.ts);關掉「版面位移補償」(`layoutShiftCompensation`,@dnd-kit/core 6.3.1 core.esm.js `useLayoutShiftScrollCompensation`
           // :2778-2840):它在「被拖的那個節點出現」時比對當下位置與拖起時的位置,差多少就把最近的捲動容器 `scrollBy` 多少,而且每次節點從沒有變成有都重來一次。
           // 虛擬捲動的表,被拖的列捲出預掛範圍就卸載、再捲回範圍內又掛上 —— 那一刻它把整個表身拉回「那一列回到拖起時的畫面位置」:
           // 2026-12-17 實測(60 列自動行高、從最底拖起、往上捲 900px):列一重新掛上就 `scrollBy(+1012)` 回到最底(閘 I53 (e) 因此量不到新掛上的列)。
