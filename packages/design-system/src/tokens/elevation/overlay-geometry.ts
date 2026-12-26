@@ -357,7 +357,7 @@ export const OVERLAY_HIDE_WHEN_DETACHED = true
 /**
  * @internal — 錨定浮層開著時怎麼跟著觸發元素(交給 Radix 的 `updatePositionStrategy`;規格 `elevation.spec.md`「擺放」)。
  * `always` = 開著時每個影格讀一次觸發元素的位置,變了才重算(Floating UI `autoUpdate` 的 `animationFrame`,`@floating-ui/dom` 1.8.1 `dist/floating-ui.dom.mjs:717-727`);關著不讀。
- * Radix 預設的 `optimized` 靠瀏覽器通知,觀察範圍固定圈整個觸發元素(同檔 554-558):觸發元素被捲動區裁掉一部分時,整塊被內容推走、露出的比例沒變就收不到,
+ * Radix 預設的 `optimized` 靠瀏覽器通知,觀察範圍固定圈整個觸發元素(`dist/floating-ui.dom.mjs:554-558`):觸發元素被捲動區裁掉一部分時,整塊被內容推走、露出的比例沒變就收不到,
  * 浮層留在原地(BL-1359;0.1.0-beta.167 也是)。不套用:`coverAnchor`(每次問位置都要重算整套擺法)、右鍵選單(自己跟,`ContextMenu/context-menu.tsx` `useFollowElement`)。
  */
 export const OVERLAY_POSITION_STRATEGY = 'always'

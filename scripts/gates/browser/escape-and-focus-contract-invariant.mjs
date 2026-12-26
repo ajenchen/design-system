@@ -1147,7 +1147,7 @@ const MUTANTS = [
     what: '捲走的那一列被別人刪掉時,接焦點照樣把畫面捲過去',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-scroll-away'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(to, \{ preventScroll \}\)/, 'handFocusTo(to)'),
+    apply: (src) => replaceOnce(src, /(const to = isFocusLost\(doc\.activeElement, root\) \? landing\(\) : null\n {4}if \(to\) )handFocusTo\(to, \{ preventScroll \}\)/, '$1handFocusTo(to)'),
   },
   // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
   {
@@ -1362,7 +1362,7 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-scroll-away 連帶(BL-1234):直接 focus() 也沒帶「不捲動」,捲走的那一列被刪時畫面會被拉回去
     expectRed: ['F-remove-ring-mouse', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /if \(to\) handFocusTo\(to, \{ preventScroll \}\)/, 'to?.focus()'),
+    apply: (src) => replaceOnce(src, /(const to = isFocusLost\(doc\.activeElement, root\) \? landing\(\) : null\n {4})if \(to\) handFocusTo\(to, \{ preventScroll \}\)/, '$1to?.focus()'),
   },
   {
     id: 'tree-relay-plain-focus',
