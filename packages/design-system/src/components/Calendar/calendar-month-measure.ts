@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 規格 calendar.spec.md「窄寬度」(斷點看欄寬、不看視窗寬)、「每格筆數與「+N」」(k 依格高;算式住 ./calendar-geometry.ts calendarRowsThatFit)。
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { type CalendarFont, calendarFontOf, calendarRowsThatFit } from './calendar-geometry'
@@ -42,6 +43,7 @@ export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: 
       const cell = grid.querySelector<HTMLElement>('[role="gridcell"]')
       if (!cell) return
       const size = layoutBorderBox(cell)
+      if (size.width === 0) return // 整塊藏著(例:切到別的分頁):留著原本的,切回來第一格才不會全收成「+N」
       setColumnWidth(size.width)
       setFont((prev) => calendarFontOf(cell, texts, prev))
       // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
@@ -49,7 +51,7 @@ export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: 
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => flushSync(measure)) // 繪製前送達,同一格就畫對(一開始藏著、第一次打開)
     observer.observe(grid)
     const stopFonts = onFontsLoaded(measure) // 字型檔晚到:格陣的寬沒變,觀察者不響
     return () => { observer.disconnect(); stopFonts() }

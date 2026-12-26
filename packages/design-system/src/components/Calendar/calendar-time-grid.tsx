@@ -1,6 +1,7 @@
 // @internal — Calendar 內部的週 / 日時間格(calendar-views.spec.md「週 / 日檢視」;BL-018 由 calendar.tsx 拆出,內容逐字搬移);不從 index 匯出
 // (scripts/gates/static/gen-component-indexes.mjs findFeatureSiblings:檔頭 10 行含 @internal 的 `calendar-*.tsx` 不 re-export)。只給 calendar.tsx 用。
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
@@ -172,13 +173,14 @@ export function TimeGridView({
       if (!cell) return
       const style = getComputedStyle(cell)
       const outer = layoutBorderBox(cell).width
+      if (outer === 0) return // 整塊藏著:留著原本的(同 calendar-month-measure.ts)
       const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
       setColumn((prev) => (prev?.inner === inner && prev.outer === outer ? prev : { inner, outer }))
       setFont((prev) => calendarFontOf(cell, measuredTexts.current, prev)) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(() => flushSync(measure))
     observer.observe(body)
     const stopFonts = onFontsLoaded(measure) // 字型檔晚到:時間欄跟著字變寬、日期欄跟著變窄,整個格陣的寬沒變,觀察者不響
     return () => { observer.disconnect(); stopFonts() }

@@ -39,8 +39,9 @@
  *   P15 整塊藏起來(切到別的分頁)再切回來:畫出來的第一格就要對,不先用別的階畫一格。一開始就藏著、藏著時換筆數 / 密度 / 語言 / 翻頁也一樣;翻過頁之後藏起來再切回來,不趁機換階。
  *      直接改外層的 display、不經 React 重畫;第一格在分頁列的尺寸通知之後、繪製之前讀。
  *   P16 產品從外面換頁、筆數變少,握著焦點的頁碼不見了:焦點交給目前頁,不掉到 body。使用者自己點頁碼、按上一頁 / 下一頁:焦點留在按的那一顆;焦點在外面或已經離開:不搶(BL-1352)。
+ *   P17 同一件事(P15)在捲動箭頭 / 選單鈕(Tabs、ChipGroup)、輪播圓點與月曆的「+N」上:切走再切回、一開始就藏著,畫出來的第一格就對;藏著的期間不重畫。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -512,6 +513,69 @@ const p16Problems = (turned) => {
 const TURN_FOCUS_MUTANT = (src) => replaceOnce(src, /pageGoneRef\.current \|\| held/, 'held')
 const TURN_STEAL_MUTANT = (src) => replaceOnce(src, /if \(!slot && nav\?\.contains\(document\.activeElement\)\)/, 'if (!slot)')
 const HELD_FOCUS_MUTANT = (src) => replaceOnce(src, /if \(target\) handFocusTo\(target, \{ preventScroll: true \}\)/, '')
+// P17:P15 同一件事在捲動箭頭 / 選單鈕、輪播圓點與月曆上(量 0 寬會把箭頭收掉、圓點剩一顆就不畫、把事件收成「+N」)
+const HIDDEN_OTHERS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Carousel, CarouselContent, CarouselItem, CarouselDots } from '@/design-system/components/Carousel/carousel'
+const NAMES = ['總覽', '任務清單', '里程碑', '檔案', '討論', '會議紀錄', '成員', '異動紀錄']
+const EVENTS = Array.from({ length: 12 }, (_, i) => ({ id: 'e' + i, title: '上線準備 ' + i, start: '2026-07-15T' + String(9 + (i % 3)).padStart(2, '0') + ':00', end: '2026-07-15T' + String(11 + (i % 3)).padStart(2, '0') + ':00' }))
+const DAY = new Date(2026, 6, 15)
+const tabs = (overflow) => <Tabs defaultValue="總覽"><TabsList overflow={overflow}>{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
+const calendar = (view) => <div style={{ height: 700 }}><Calendar defaultReferenceDate={DAY} today={DAY} events={EVENTS} views={['day', 'month']} defaultView={view} locale="zh-TW" /></div>
+function App() {
+  const [epoch, setEpoch] = React.useState(0)
+  window.__remount = () => setEpoch((n) => n + 1)
+  return <main id="ready" key={epoch}>
+    <div data-case="頁籤,捲動" style={{ width: 320 }}>{tabs('scroll')}</div>
+    <div data-case="頁籤,選單" style={{ width: 320 }}>{tabs('menu')}</div>
+    <div data-case="標籤列" style={{ width: 320 }}><ChipGroup type="multiple" layout="menu">{NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup></div>
+    <div data-case="輪播" style={{ width: 320 }}><Carousel><CarouselContent>{NAMES.slice(0, 4).map((n) => <CarouselItem key={n}><div style={{ height: 40 }}>{n}</div></CarouselItem>)}</CarouselContent><CarouselDots /></Carousel></div>
+    <div data-case="月曆,月" style={{ width: 900 }}>{calendar('month')}</div>
+    <div data-case="月曆,日" style={{ width: 420 }}>{calendar('day')}</div>
+  </main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳不對的 [說明]:切走再切回、一開始就藏著,畫出來的第一格(尺寸通知之後、繪製之前)跟一直看得到的比;藏著的期間也不得重畫成別的樣子 */
+async function measureHiddenOthers(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_OTHERS_HARNESS, harnessName: 'hidden-others-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_OTHERS_HARNESS] }) })
+    const { want, rows } = await page.evaluate(async () => {
+      const root = document.getElementById('root')
+      const settle = () => new Promise((done) => { let n = 16; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
+      // 一份的樣子 = 看得到的控件有幾顆、月曆畫了幾筆、「+N」寫什麼
+      const look = () => Object.fromEntries([...root.querySelectorAll('[data-case]')].map((el) => [el.dataset.case, el.querySelectorAll('button, [role="tab"]').length + ' 顆、' + el.querySelectorAll('[data-calendar-covers]').length + ' 筆、' + [...el.querySelectorAll('*')].filter((m) => !m.children.length && /^[+][0-9]+$/.test(m.textContent)).map((m) => m.textContent).join(' ')]))
+      const show = () => new Promise((done) => { root.style.display = ''; const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
+      window.__remount(); await settle()
+      const want = look(), rows = []
+      root.style.display = 'none'; await settle()
+      rows.push(['藏著的期間', look()], ['切走再切回的第一格', await show()])
+      await settle()
+      root.style.display = 'none'; window.__remount(); await settle()
+      rows.push(['一開始就藏著、第一次打開的第一格', await show()])
+      await settle()
+      rows.push(['打開之後', look()])
+      return { want, rows }
+    })
+    const flat = Object.entries(want).filter(([name, v]) => (name.startsWith('月曆') ? !v.includes('+') : !(parseInt(v, 10) >= (name === '輪播' ? 4 : 9))))
+    if (flat.length) throw new InstrumentError(`P17:${flat.map(([n, v]) => `${n} ${v}`).join('、')} —— 沒有收東西,量不到`)
+    return rows.flatMap(([when, seen]) => Object.keys(want).filter((name) => seen[name] !== want[name]).map((name) => `${when}(${name}):${seen[name]},應為 ${want[name]}`))
+  } finally { dispose() }
+}
+const HIDDEN_OTHERS = [
+  ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: isLaidOut, /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
+  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\(\) => flushSync\(update\)/, 'update', ['頁籤,捲動', '頁籤,選單', '標籤列']],
+  ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
+  ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -655,6 +719,8 @@ try {
   record('P15', '藏起來再切回來(一開始就藏著、藏著時換內容 / 密度 / 語言 / 翻頁、翻過頁之後):畫出來的第一格就對', density.hidden.length === 0, density.hidden.join(' / ') || '7 種情況 × 有總筆數與選單 / 只有頁碼 × 111 種寬')
   const p16Bad = p16Problems(turned)
   record('P16', '產品從外面換頁、筆數變少:焦點交給目前頁;自己點的留在原處、焦點不在分頁列裡不搶', p16Bad.length === 0, p16Bad.join(' / ') || `${turned.length} 種,其中 ${turned.filter((r) => r.gone).length} 種那一顆不見了`)
+  const othersBad = await measureHiddenOthers(page)
+  record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -662,6 +728,13 @@ try {
       p8Selftest.push({ name, caught: bad.length === least, detail: bad.join(' / ') || '沒有紅' })
     }
     p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
+    for (const [name, file, guard, sync, plain, cases] of HIDDEN_OTHERS) {
+      const all = (bad, when) => cases.every((c) => bad.some((b) => b.startsWith(`${when}(${c})`)))
+      const measured = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, guard, '')))
+      p8Selftest.push({ name: `${name}:藏著也量`, caught: all(measured, '藏著的期間'), detail: measured.join(' / ') || '沒有紅' })
+      const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, sync, plain)))
+      p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
+    }
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
     const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
     p8Selftest.push({ name: '切回來晚一格才收', caught: ['一開始就藏著', '藏著時換筆數', '藏著時換密度', '藏著時換語言'].every((what) => lateShow.some((b) => b.startsWith(what))), detail: lateShow.join(' / ') || '沒有紅' })
@@ -687,7 +760,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P16)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P17)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -712,12 +785,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P16 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P17 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P16 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P17 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

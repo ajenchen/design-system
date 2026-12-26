@@ -82,6 +82,7 @@ export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScroll
     if (!el) return
 
     const update = () => {
+      if (el.clientWidth === 0) return // 整塊藏著(例:切到別的分頁):量到的全是 0,留著原本的,切回來第一格箭頭才還在
       const canScroll = el.scrollWidth > el.clientWidth + 1
       const atStart = el.scrollLeft <= 0
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
@@ -95,7 +96,8 @@ export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScroll
     update()
     el.addEventListener('scroll', update, { passive: true })
     // 內容也看:字型晚到、間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
-    const stopSizes = watchChildSizes(el, update)
+    // flushSync:尺寸通知在繪製前送達,同一格就畫對(一開始藏著、第一次打開)
+    const stopSizes = watchChildSizes(el, () => flushSync(update))
     // 監聽 children 變化（items 增減、改字）
     const mo = new MutationObserver(update)
     mo.observe(el, { childList: true, subtree: true, characterData: true })
