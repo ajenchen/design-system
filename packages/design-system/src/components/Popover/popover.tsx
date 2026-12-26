@@ -4,6 +4,7 @@ import { useFocusGuards } from "@radix-ui/react-focus-guards"
 import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { named } from '@/design-system/lib/named-component'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, COMPACT_HEADER_SLOT, type SurfaceHeaderProps } from "@/design-system/patterns/overlay-surface/overlay-surface"
@@ -539,7 +540,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  * `Esc`、鍵盤跳入、關閉後焦點歸還由使用端處理(Coachmark 經 `lib/overlay-escape.ts` `useEscapeRegion`、`lib/overlay-focus-return.ts` `returnFocusToOpener`)。
  * 必須放在 `<Popover>` 裡:Portal 與標題列的 ×(`PopoverPrimitive.Close` = `onOpenChange(false)`)讀 Radix 的 Popover 狀態。
  */
-const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
+const PopoverSurface = /* @__PURE__ */ named('PopoverSurface', /* @__PURE__ */ React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
   ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
     const titleId = React.useId()
     const [hasTitle, setHasTitle] = React.useState(false)
@@ -572,8 +573,7 @@ const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
       </PopoverTitleContext.Provider>
     )
   },
-)
-PopoverSurface.displayName = "PopoverSurface"
+))
 
 // PopoverHeader: SurfaceHeader + Close X(對齊 Dialog 的 canonical,見 docblock)
 // justify-between 讓 children 與 Close 分左右。
@@ -601,7 +601,7 @@ function PopoverCloseButton({ ariaLabel }: { ariaLabel?: string }) {
   )
 }
 
-const PopoverHeader = React.forwardRef<HTMLDivElement, PopoverHeaderProps>(
+const PopoverHeader = /* @__PURE__ */ named('PopoverHeader', /* @__PURE__ */ React.forwardRef<HTMLDivElement, PopoverHeaderProps>(
   ({ className, children, hideClose = false, closeAriaLabel, actions, ...props }, ref) => (
     // Popover lightweight chrome canonical(2026-05-04 重思 v2;2026-06-16 slot 改衍生 + 收斂 SSOT):
     //   走 `COMPACT_HEADER_SLOT`(= calc(--font-body-size×1.5) = 14×1.5 = 21 = PopoverTitle text-body line-box,
@@ -620,8 +620,7 @@ const PopoverHeader = React.forwardRef<HTMLDivElement, PopoverHeaderProps>(
       {children}
     </SurfaceHeader>
   ),
-)
-PopoverHeader.displayName = "PopoverHeader"
+))
 
 // PopoverBody / PopoverFooter: wrap SurfaceBody / SurfaceFooter with data-popover-*
 // attributes so handlePopoverOpenAutoFocus 可正確定位 body 內第一個 interactive 元素
@@ -639,23 +638,21 @@ PopoverHeader.displayName = "PopoverHeader"
 // 標題列不在這裡(× 自己明寫 sm、標題列的動作鈕照 overlay-surface.spec.md「SurfaceHeader」)。
 const POPOVER_REGION_SIZE: FieldSize = "sm"
 
-const PopoverBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+const PopoverBody = /* @__PURE__ */ named('PopoverBody', /* @__PURE__ */ React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ children, ...props }, ref) => (
     <SurfaceBody ref={ref} data-popover-body {...props}>
       <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
     </SurfaceBody>
   ),
-)
-PopoverBody.displayName = "PopoverBody"
+))
 
-const PopoverFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+const PopoverFooter = /* @__PURE__ */ named('PopoverFooter', /* @__PURE__ */ React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ children, ...props }, ref) => (
     <SurfaceFooter ref={ref} data-popover-footer {...props}>
       <FieldSurfaceSizeProvider size={POPOVER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>
     </SurfaceFooter>
   ),
-)
-PopoverFooter.displayName = "PopoverFooter"
+))
 
 // PopoverTitle(2026-04-22 v4 non-modal canonical):`text-body font-medium`(14px)
 // Rationale:Popover / Coachmark 屬 **non-modal 輕量浮層**,跟 density 鎖 md 同源的視覺語言 —
@@ -667,7 +664,7 @@ PopoverFooter.displayName = "PopoverFooter"
 //
 // Coachmark 同樣消費 PopoverTitle 作 header 小標籤(如「使用技巧」「新功能介紹」;步數在 footer、不在標題列),
 // CoachmarkBody 的主 title 另走 text-body-lg(見 coachmark.tsx CoachmarkBody 主 title <h3>)。
-const PopoverTitle = React.forwardRef<
+const PopoverTitle = /* @__PURE__ */ named('PopoverTitle', /* @__PURE__ */ React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, id, children, ...props }, ref) => {
@@ -694,8 +691,7 @@ const PopoverTitle = React.forwardRef<
       <TruncatedText display="block">{children}</TruncatedText>
     </h2>
   )
-})
-PopoverTitle.displayName = "PopoverTitle"
+}))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

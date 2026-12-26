@@ -533,20 +533,24 @@ const CommandGroup = React.forwardRef<
 
 CommandGroup.displayName = CommandPrimitive.Group.displayName
 
-const CommandSeparator = React.forwardRef<
-  React.ElementRef<typeof CommandPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <CommandPrimitive.Separator
-    ref={ref}
-    className={cn("h-px bg-divider", className)}
-    {...props}
-    asChild
-  >
-    <div role="presentation" />
-  </CommandPrimitive.Separator>
-))
-CommandSeparator.displayName = CommandPrimitive.Separator.displayName
+// 沒用到時要能整段刪掉(同 PopoverAnchor)
+const CommandSeparator = /* @__PURE__ */ (() => {
+  const Separator = React.forwardRef<
+    React.ElementRef<typeof CommandPrimitive.Separator>,
+    React.ComponentPropsWithoutRef<typeof CommandPrimitive.Separator>
+  >(({ className, ...props }, ref) => (
+    <CommandPrimitive.Separator
+      ref={ref}
+      className={cn("h-px bg-divider", className)}
+      {...props}
+      asChild
+    >
+      <div role="presentation" />
+    </CommandPrimitive.Separator>
+  ))
+  Separator.displayName = CommandPrimitive.Separator.displayName
+  return Separator
+})()
 
 type CommandItemMenuProps = Pick<MenuItemProps,
   'size' | 'startIcon' | 'startIconClassName' | 'avatar' | 'startContent' | 'description' | 'readingMode' | 'labelEndContent' | 'tag' | 'descriptionLineEndContent' | 'endContent' | 'selected' | 'checkbox' | 'checkboxColor' | 'checked'>
