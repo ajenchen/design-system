@@ -181,7 +181,7 @@ def blinking(i, act):
     return ((i - act) // 30) % 2 == 0
 
 
-def judge_take(dpr, iframe_off=False, email_late=False):
+def judge_take(dpr, iframe_off=False, email_late=False, blank=False):
     m, n = J_MARKS, J_MARKS['end']
     ec = m['arrowEmail'] - 1 + (1 if email_late else 0)  # the ArrowLeft in the email input; late: one frame after it
 
@@ -225,7 +225,8 @@ def judge_take(dpr, iframe_off=False, email_late=False):
         'SHADOW': [float((5 * i) % 280) for i in range(n)],
         'WAAPI_TRACK': track(lambda i: 2.48 if i <= m['wa_reverse'] else -2.48 if i <= m['wa_speed'] else 4.97),
         'CSS_TRACK': track(lambda i: 0.0 if m['wa_reverse'] < i <= m['wa_speed'] else 2.48),
-        'CSS_SPIN': [3.0] * (n - 1), 'SMIL_SPIN': [3.0] * (n - 1),
+        'CSS_SPIN': [3.0] * (n - 1), 'SMIL_SPIN': [40.0 if blank and i in (299, 300) else 3.0 for i in range(n - 1)],
+        'CSS_SPIN_INK': [900.0] * n, 'SMIL_SPIN_INK': [0.0 if blank and i == 300 else 900.0 for i in range(n)],
         'LIST': [5.0 if any(a <= i < a + 25 for a in (m['scroll1'], m['scroll2'])) else 0.0 for i in range(n - 1)],
     }
     ex, ey = J_RECTS['EMAIL'][:2]
@@ -242,17 +243,18 @@ def judge_cases():
     spec = importlib.util.spec_from_file_location('check_self_clocked', JUDGE)
     judge = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(judge)
-    cases = {  # name: (dpr, the iframe marker one 6 px step among 5 px ones, the email caret a frame late, FAIL lines wanted)
+    cases = {  # name: (dpr, the iframe marker one 6 px step among 5 px ones, the email caret a frame late, FAIL lines wanted[, one frame without the SMIL spinner])
         'everything on its clock, 1x': (1, False, False, []),
         'everything on its clock, 3x': (3, False, False, []),
         # 1 px is one device px at 1x (rounding, excused) and three at 3x (an uneven marker): read from the take's dpr
         'the iframe marker 1 px off once, 1x': (1, True, False, []),
         'the iframe marker 1 px off once, 3x': (3, True, False, ['iframe marker']),
         'the email caret goes off a frame late after ArrowLeft': (1, False, True, ['caret after ArrowLeft in the email input']),
+        'one frame taken before the SMIL spinner was painted': (3, False, False, ['not in the picture at frame(s) [300]', 'per-frame change varies'], True),
     }
     bad = 0
-    for name, (dpr, iframe_off, email_late, want) in cases.items():
-        meta, ft = judge_take(dpr, iframe_off, email_late)
+    for name, (dpr, iframe_off, email_late, want, *blank) in cases.items():
+        meta, ft = judge_take(dpr, iframe_off, email_late, *blank)
         judge.load = lambda take, meta=meta, ft=ft: (meta, ft)
         judge.cadence = lambda take: []
         judge.results.clear()
