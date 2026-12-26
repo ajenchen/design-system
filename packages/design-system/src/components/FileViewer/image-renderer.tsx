@@ -77,6 +77,14 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   }, [zoom])
   // 置中動畫進行中 = 計時器的 id(0 = 沒有)。這時容器變大小不能照動畫半路的倍率搬位置,要對新容器重新置中到目標倍率
   const centeringRef = React.useRef(0)
+  // 使用者一動手,套件就停掉置中動畫,圖停在半路的倍率。這裡一起解掉「置中中」,不然接下來的倍率都不會回報,工具列停在按 + 的數字
+  const stopCentering = React.useCallback(() => {
+    if (!centeringRef.current) return false
+    window.clearTimeout(centeringRef.current)
+    centeringRef.current = 0
+    programmaticZoomRef.current = false
+    return true
+  }, [])
   const centerOn = React.useCallback((scale: number) => {
     window.clearTimeout(centeringRef.current)
     // 滾輪停下 100ms 後,套件會自己對齊一次邊界;這時正在置中的話,它會蓋掉置中動畫,圖停在半路的倍率
@@ -224,13 +232,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const pickStep = (e: WheelEvent) => {
       const setup = apiRef.current?.instance.setup
       if (!setup) return
-      // 按完 + 馬上滾:套件會停掉置中動畫,這裡一起解掉「置中中」,不然這幾下的百分比不會回報、工具列停在按 + 的數字。
       // 橫滑(deltaY 0)套件不理、動畫照走:不能解,不然剩下的動畫會被當成使用者縮放,之後改大小就不再符合頁面
-      if (centeringRef.current && e.deltaY) {
-        window.clearTimeout(centeringRef.current)
-        centeringRef.current = 0
-        programmaticZoomRef.current = false
-      }
+      if (e.deltaY) stopCentering()
       const pinch = e.ctrlKey && !ctrlHeld && Math.hypot(e.deltaX, e.deltaY) < 50
       setup.wheel.step = pinch ? PINCH_STEP : WHEEL_STEP
     }
@@ -241,7 +244,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     window.addEventListener('pointermove', watch, opt)
     container.addEventListener('wheel', pickStep, opt)
     return () => scope.abort()
-  }, [])
+  }, [stopCentering])
 
   // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
@@ -300,6 +303,10 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     },
     [zoom, emitZoom],
   )
+  // 按下 / 手指放上去(拖曳與兩指捏的開頭):倍率在這一刻就停住,只按一下不拖也是,所以當場回報,不等下一次移動
+  const handleGestureStart = (ref: ReactZoomPanPinchRef) => {
+    if (stopCentering()) handleTransformed(ref, ref.state)
+  }
 
   return (
     <div ref={containerRef} className="w-full h-full overflow-hidden" onDoubleClick={handleDoubleClick}>
@@ -324,6 +331,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
         // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}
         onTransform={handleTransformed}
+        onPanningStart={handleGestureStart}
+        onPinchStart={handleGestureStart}
       >
         {/* 2026-04-23 debug fix:contentClass 不設 `!w-full !h-full`。
             設 `!w-full !h-full` 會讓 `.react-transform-component` 強制 1280×752 容器尺寸,
