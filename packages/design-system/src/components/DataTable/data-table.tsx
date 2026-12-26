@@ -8228,7 +8228,7 @@ function DataTableInner<TData extends RowData>(
   //(class 與算出來的底色都有人往上讀,拿來推「表格底下是什麼底色」:data-table.css `--dt-underlay`、lib/use-table-underlay.ts)
   const composedContent = paginationEnabled ? (
     <div {...(paginationBar
-      ? { 'data-dt-paged': isFillHeight ? '' : undefined, className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
+      ? { 'data-dt-paged': isFillHeight ? '' : undefined, className: cn('flex min-w-0 flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
       : { 'data-dt-solo': '', className: cn('relative isolate flex-col rounded-md min-w-0 min-h-0', bordered === false ? 'overflow-hidden' : 'border', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
       {tableContent}
       {paginationBar}
