@@ -1615,6 +1615,146 @@
       "key": "stories|apps-template-appshell-primary-header--default",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),產生的宣告一樣。整串只有這一個 class,別的元件也有一模一樣的 shrink-0,用寫法替換會誤套,所以登記這一則。實量:幾何 0 / class 1 / style 0 / 像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|md|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|sm|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|editable-inline",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|spreadsheet",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|editable-inline",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|spreadsheet",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--inline-edit",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2690 幾何 0 class 18 style 18 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 1842 幾何 0 class 14 style 14 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--inline-edit",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 3118 幾何 0 class 20 style 20 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2011 幾何 0 class 16 style 16 像素 0"
     }
   ],
   "rewrites": [
