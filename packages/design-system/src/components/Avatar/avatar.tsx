@@ -357,37 +357,41 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
 type AvatarOverlays = [nodes?: React.ReactNode, badgeName?: string | false, cutoutClass?: (string | false)[] | null, cutoutStyle?: React.CSSProperties | null]
 
 type UseOverlays = (
-  props: AvatarProps, shape: 'circle' | 'square', isFill: boolean, numSize: number, isStackItem: boolean, circleRef: React.RefObject<HTMLDivElement | null>,
+  props: AvatarProps, shape: 'circle' | 'square', isFill: boolean, numSize: number, isStackItem: boolean, circleRef: React.RefObject<HTMLDivElement | null>, wrapped: boolean,
 ) => AvatarOverlays
 
 const NO_ELEMENT: React.RefObject<HTMLElement | null> = { current: null }
-/** 量一個元素、大小變了再量;沒有元素 = null。`redo` 變了就重新掛(元素可能換了一顆)。 */
-function useMeasured<T>(ref: React.RefObject<HTMLElement | null>, read: (el: HTMLElement, prev: T | null) => T | null, redo?: unknown): T | null {
-  const [value, setValue] = React.useState<T | null>(null)
+/**
+ * 量一個元素的外框,大小變了再量;沒有元素 = null。`redo` / `wrapped` 變了就重新掛:元素可能換了一顆 ——
+ * 名片晚到、表格開始或停止捲動時,最外層在「包著 HoverCard」與「沒包」之間切換,React 會整棵換新,觀察器留在舊節點上就再也不會動。
+ */
+function useMeasured(ref: React.RefObject<HTMLElement | null>, wrapped: boolean, redo?: unknown) {
+  const [box, setBox] = React.useState<{ widthPx: number; heightPx: number } | null>(null)
   React.useLayoutEffect(() => {
     const el = ref.current
-    if (!el) { setValue(null); return }
-    const measure = () => setValue((prev) => read(el, prev))
+    if (!el) { setBox(null); return }
+    const measure = () => {
+      // 先讀好再存:更新函式 React 可能晚點才執行,那時元素已經被換掉或藏起來,會讀到 0
+      const next = { widthPx: el.offsetWidth, heightPx: el.offsetHeight }
+      setBox((prev) => prev && prev.widthPx === next.widthPx && prev.heightPx === next.heightPx ? prev : next)
+    }
     measure()
     // 整塊藏起來時不量,留著藏之前的:不然切回來第一格先照 0 畫 —— 點變小、位置跑掉,徽章的挖空不見(BL-1373 同族)
     const obs = new ResizeObserver(whenLaidOut(el, measure))
     obs.observe(el)
     return () => obs.disconnect()
-  }, [ref, read, redo])
-  return value
+  }, [ref, wrapped, redo])
+  return box
 }
-const readWidth = (el: HTMLElement) => el.offsetWidth > 0 ? el.offsetWidth : null
-const readBox = (el: HTMLElement, prev: { widthPx: number; heightPx: number } | null) =>
-  prev && prev.widthPx === el.offsetWidth && prev.heightPx === el.offsetHeight ? prev : { widthPx: el.offsetWidth, heightPx: el.offsetHeight }
 
-const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, dismissCutout }, shape, isFill, numSize, isStackItem, circleRef) => {
+const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, dismissCutout }, shape, isFill, numSize, isStackItem, circleRef, wrapped) => {
   // 讀屏字:prop → I18nProvider `avatar.*` → DS 預設
   const { t } = useI18n()
   // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
   // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
   // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
-  const fillPx = useMeasured(isFill && status ? circleRef : NO_ELEMENT, readWidth)
-  const dotAvatarPx = isFill ? (fillPx ?? numSize) : numSize
+  const circleBox = useMeasured(isFill && status ? circleRef : NO_ELEMENT, wrapped)
+  const dotAvatarPx = (isFill && circleBox?.widthPx) || numSize
   const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
   // 點放在哪(外框離右 / 下緣幾 px):圓形頭像中心在圓周 45°、方形貼右下直角(avatar.spec.md「Status dot 尺寸與比例」**位置**;
   // 算法只住 avatar-presence.tsx presenceDotInsetOnAvatar)。點與下方挖空遮罩讀同一個值。fill 用量到的直徑(同上)。
@@ -400,7 +404,7 @@ const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, di
   const showBadge = hasBadge && badgeCount > 0
   const badgeName = showBadge && (badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(badgeCount))
   const badgeRef = React.useRef<HTMLSpanElement>(null)
-  const badgeBox = useMeasured(badgeRef, readBox, showBadge && badgeCount)
+  const badgeBox = useMeasured(badgeRef, wrapped, showBadge && badgeCount)
   const ownCutout = avatarOverlayCutout({
     dot: status && { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset },
     dismiss: dismissCutout,
@@ -493,7 +497,8 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays) {
     const circleRef = React.useRef<HTMLDivElement>(null)
     // 頭像堆疊(上方「頭像堆疊」段):挖空掛在這一層(圓),不掛在最外層 —— 焦點框畫在最外層。
     const isStackItem = stacked && !isFill
-    const [overlayNodes, badgeName, cutoutClass, cutoutStyle] = useOverlays(avatarProps, shape, isFill, numSize, isStackItem, circleRef)
+    const wrapped = !!hoverCard && !isTableScrolling
+    const [overlayNodes, badgeName, cutoutClass, cutoutStyle] = useOverlays(avatarProps, shape, isFill, numSize, isStackItem, circleRef, wrapped)
     const avatarEl = (
       <div
         ref={circleRef}
@@ -587,7 +592,7 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays) {
     // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
     // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
-    if (!hoverCard || isTableScrolling) return baseEl
+    if (!wrapped) return baseEl
     return (
       <HoverCard openDelay={MOTION_DELAY_RICH_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
         <HoverCardTrigger asChild>
@@ -632,7 +637,7 @@ export interface AvatarData {
    * Person avatar hover ProfileCard(DS-wide canonical,person avatar 預設必有,見 avatar.spec.md)。
    * Entity avatar(專案 / 組織 logo)不帶 → consumer 不傳 hoverCard 即豁免。
    * 消費 AvatarData 的 row primitive(MenuItem menu-item.tsx / SelectionItem selection-item.tsx,
-   * DropdownMenu / SelectMenu 經 MenuItem)需 forward 此 prop 到內部 <Avatar hoverCard={...} />。
+   * DropdownMenu / SelectMenu 經 MenuItem)需 forward 此 prop 到內部 <DataAvatar hoverCard={...} />。
    * 例外:ProfileCard 內部 Avatar 不 forward(卡片本身就是 hover 目的地,nested hover-in-hover 不合理)。
    */
   hoverCard?: React.ReactNode

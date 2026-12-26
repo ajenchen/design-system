@@ -16,13 +16,15 @@
  *          ② 洞:圓那一層掛的挖空遮罩(`--avatar-own-cutout` 第一層 radial-gradient 的中心,以圓那一層的盒子解開 `calc(100% - Xpx)`)
  *             到點中心 ≤ 0.5 —— 點與洞讀同一個值。
  *        C 整塊藏起來再切回來(BL-1373 同族):真正畫出來的第一格,`size="fill"` 的點與計數徽章的挖空就跟藏之前一樣(量到的大小藏著時是 0,不能當真)。
- *   紅: 任一格不符 → 逐格點名(量到的距離、應得)exit 1。`--selftest`:先跑現行原始碼(必須全綠),再在 DS 原始碼上造 8 個單一根因突變
+ *        D 最外層換過一顆之後還跟得上(BL-1365):名片(hoverCard)晚到、或帶名片的頭像在表格捲動開始又停止之後,容器 40 → 90,
+ *          `size="fill"` 的點要變成 25;計數徽章變寬,挖空要跟著變。
+ *   紅: 任一格不符 → 逐格點名(量到的距離、應得)exit 1。`--selftest`:先跑現行原始碼(必須全綠),再在 DS 原始碼上造 9 個單一根因突變
  *        (MUTANTS),每個突變必須**剛好**紅它負責的那幾格(判定式寫在突變旁,由手寫期望值與規格公式推出),每一格都要被某個突變弄紅過:
  *        corner = 換回貼角(2026-12-20 前的做法):圓形 24 / 48 / 64 / 80 / 96 / 128、fill 96、名片 64 的點紅(貼角時點中心離 45° 那一點
  *        √2 × |inset|,超過 0.5 的那幾格;規定 64 以上一定紅),洞不紅(洞跟著點);A 表圓形 8 格紅。
- *        其餘:方形也套 45° / 點往外多 1px / 洞不跟點(只看點的大小)/ 洞往外多 1px / fill 用基準 32 不用量到的直徑 / 藏著也量(點、徽章各一)。
+ *        其餘:方形也套 45° / 點往外多 1px / 洞不跟點(只看點的大小)/ 洞往外多 1px / fill 用基準 32 不用量到的直徑 / 藏著也量(點、徽章各一)/ 最外層換過一顆不重新掛觀察器。
  *        `--root=<修改前的整棵原始碼>` = 天然對照組(該樹沒有 `presenceDotInsetOnAvatar`:A 表量不到、B 的點照 corner 突變那幾格紅)。
- *   綠: 現行原始碼 A 表 16 格、B 表 18 格 × 2 件、C 兩格全部符合;selftest 8 個突變各自剛好紅該紅的格、全部格子被覆蓋。
+ *   綠: 現行原始碼 A 表 16 格、B 表 18 格 × 2 件、C 兩格、D 三格全部符合;selftest 9 個突變各自剛好紅該紅的格、全部格子被覆蓋。
  *        harness 載不起來 / 找不到頭像或點 / 量到的頭像寬 ≠ 該格的 D / 點的寬 ≠ 規格大小 / 遮罩字串解不出中心 / A 表的函式不存在(現行原始碼)
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   不涵蓋: 點的大小與五種形狀(scripts/tests/test-presence-dot-shapes.mjs);遮罩畫出來的像素(本檔量的是遮罩宣告的幾何,以頁面上的盒子解開);
@@ -88,7 +90,8 @@ const CASES = [
 ]
 /** 每個頭像兩件事:dot(點的位置)、mask(洞中心 = 點中心) */
 const RESHOW_IDS = ['C-reshow-fill', 'C-reshow-badge']
-const CHECK_IDS = [...RESHOW_IDS, ...PURE_ROWS.map((r) => r.id), ...CASES.flatMap((c) => [`B-${c.id}-dot`, `B-${c.id}-mask`])].sort()
+const SWAP_IDS = ['D-late-card-fill', 'D-scrolled-fill', 'D-late-card-badge']
+const CHECK_IDS = [...RESHOW_IDS, ...SWAP_IDS, ...PURE_ROWS.map((r) => r.id), ...CASES.flatMap((c) => [`B-${c.id}-dot`, `B-${c.id}-mask`])].sort()
 
 const HARNESS = `
 import * as React from 'react'
@@ -96,6 +99,7 @@ import { createRoot } from 'react-dom/client'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import * as presence from '@/design-system/components/Avatar/avatar-presence'
 import { ProfileCard } from '@/design-system/components/ProfileCard/profile-card'
+import { TableScrollProvider } from '@/design-system/components/Field/field-context'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 
 const SIZES = ${JSON.stringify(SIZES)}
@@ -105,6 +109,21 @@ const fn = presence.presenceDotInsetOnAvatar
 window.__presencePure = typeof fn === 'function'
   ? Object.fromEntries(SHAPES.flatMap((shape) => SIZES.map((D) => ['A-' + shape + '-' + D, fn(D, presence.presenceDotSizeOnAvatar(D), shape)])))
   : null
+
+function Swapped() {
+  const [step, setStep] = React.useState(0)
+  window.__swapStep = setStep
+  const card = step > 0 ? '名片' : undefined
+  return (
+    <div style={{ display: 'flex', gap: 48, padding: 24 }}>
+      <div data-row="late-card-fill" data-grow style={{ width: 40, height: 40 }}><Avatar size="fill" alt="Ada Chen" status="busy" hoverCard={card} /></div>
+      <div data-row="scrolled-fill" data-grow style={{ width: 40, height: 40 }}>
+        <TableScrollProvider isScrolling={step === 1}><Avatar size="fill" alt="Ada Chen" status="busy" hoverCard="名片" /></TableScrollProvider>
+      </div>
+      <div data-row="late-card-badge"><Avatar size={48} alt="Ada Chen" badgeCount={128} hoverCard={card} /></div>
+    </div>
+  )
+}
 
 function App() {
   return (
@@ -126,6 +145,7 @@ function App() {
         ))}
       </div>
       <div data-row="badge-48" style={{ display: 'inline-flex', padding: 24 }}><Avatar size={48} alt="Ada Chen" color="blue" solid badgeCount={128} /></div>
+      <Swapped />
       <div data-shot="profile-card" style={{ width: 'max-content', padding: 16, background: '#fff' }}>
         <div data-row="profile-card-64" style={{ width: 320 }}>
           <TooltipProvider><ProfileCard name="Ada Chen" status="online" /></TooltipProvider>
@@ -180,6 +200,24 @@ const RESHOW = async () => {
   return { hidden, before, first }
 }
 
+/** 頁面端:先讓最外層換過一顆(名片晚到;捲動開始再停止),再把容器與徽章變大,量點與挖空有沒有跟上 */
+const SWAP = async () => {
+  const settled = () => new Promise((done) => setTimeout(done, 120)) // 固定等待:重畫與尺寸通知跑完
+  const root = (id) => document.querySelector(`[data-row="${id}"]`)
+  const mask = () => root('late-card-badge').querySelector('[data-avatar-size]').style.getPropertyValue('--avatar-own-cutout')
+  const nodes = () => ['late-card-fill', 'scrolled-fill', 'late-card-badge'].map((id) => root(id).querySelector('[data-avatar-size]'))
+  const before = nodes()
+  for (const step of [1, 2]) { window.__swapStep(step); await settled() }
+  const swapped = nodes().every((node, i) => node !== before[i])
+  const oldMask = mask()
+  for (const box of document.querySelectorAll('[data-grow]')) box.style.width = box.style.height = '90px'
+  const badge = root('late-card-badge').querySelector('[data-avatar-size]').parentElement.querySelector(':scope > span > *')
+  badge.style.paddingInline = '20px'
+  await settled()
+  const dot = (id) => root(id).querySelector('svg[data-presence-status]').getBoundingClientRect().width
+  return { swapped, grown: root('late-card-fill').offsetWidth === 90, 'D-late-card-fill': dot('late-card-fill'), 'D-scrolled-fill': dot('scrolled-fill'), 'D-late-card-badge': oldMask !== mask() }
+}
+
 /** 判定(純函式;現行與突變共用)。回 { checks: [{ id, pass, detail }] };量不到丟 InstrumentError。 */
 function judge(measured, { pureRequired = true } = {}) {
   const checks = []
@@ -221,10 +259,16 @@ function judge(measured, { pureRequired = true } = {}) {
   const { hidden, before, first } = measured.reshow
   if (!hidden || !before['C-reshow-fill'] || !before['C-reshow-badge'].includes('gradient')) throw new InstrumentError(`C 表:沒有藏起來,或藏之前就沒有點 / 挖空(${JSON.stringify(before)})`)
   for (const id of RESHOW_IDS) checks.push({ id, pass: first[id] === before[id], detail: first[id] === before[id] ? '切回來第一格跟藏之前一樣' : `切回來第一格 ${first[id].slice(0, 80)}(藏之前 ${before[id].slice(0, 80)})` })
+  const swap = measured.swap
+  if (!swap.swapped || !swap.grown) throw new InstrumentError(`D 表:最外層沒有換過一顆,或容器沒變大(${JSON.stringify(swap)})`)
+  // @value-source: packages/design-system/src/components/Avatar/avatar.spec.md 「`dotSize = clamp(8, round(avatarSize × 0.28), 28)`」
+  const grownDot = 25 // 90 × 0.28 四捨五入
+  for (const id of ['D-late-card-fill', 'D-scrolled-fill']) checks.push({ id, pass: swap[id] === grownDot, detail: `容器 40 → 90 之後點 ${swap[id]}(應 ${grownDot})` })
+  checks.push({ id: 'D-late-card-badge', pass: swap['D-late-card-badge'], detail: swap['D-late-card-badge'] ? '徽章變寬,挖空跟著變' : '徽章變寬,挖空沒有跟' })
   return { checks }
 }
 
-// ── 對照組:8 個單一根因突變;redWhen(檢查格 id)= 這個突變下該紅的格(由手寫期望值與規格公式推出,不抄輸出)──
+// ── 對照組:9 個單一根因突變;redWhen(檢查格 id)= 這個突變下該紅的格(由手寫期望值與規格公式推出,不抄輸出)──
 const caseOf = (id) => CASES.find((c) => id === `B-${c.id}-dot` || id === `B-${c.id}-mask`)
 const pureOf = (id) => PURE_ROWS.find((r) => r.id === id)
 const isDot = (id) => id.endsWith('-dot')
@@ -279,15 +323,22 @@ const MUTANTS = [
     id: 'hidden-fill-zero',
     what: '藏著也量 size="fill" 的直徑(修前)',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, 'new ResizeObserver((read as unknown) === readWidth ? measure : whenLaidOut(el, measure))'),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver('avatarSize' in el.dataset ? measure : whenLaidOut(el, measure))"),
     redWhen: (id) => id === 'C-reshow-fill',
   },
   {
     id: 'hidden-badge-zero',
     what: '藏著也量計數徽章的大小(修前)',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, 'new ResizeObserver((read as unknown) === readBox ? measure : whenLaidOut(el, measure))'),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver(!('avatarSize' in el.dataset) ? measure : whenLaidOut(el, measure))"),
     redWhen: (id) => id === 'C-reshow-badge',
+  },
+  {
+    id: 'stale-observer',
+    what: '最外層換過一顆之後不重新掛觀察器(修前)',
+    file: 'components/Avatar/avatar.tsx',
+    apply: (src) => replaceOnce(src, /\[ref, wrapped, redo\]/, '[ref, redo]'),
+    redWhen: (id) => SWAP_IDS.includes(id),
   },
 ]
 
@@ -304,6 +355,7 @@ async function runVariant(page, label, mutate) {
     await makeDriver(page).settle()
     const measured = await page.evaluate(MEASURE, CASES.map((c) => c.id))
     measured.reshow = await page.evaluate(RESHOW)
+    measured.swap = await page.evaluate(SWAP)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     const { checks } = judge(measured, { pureRequired: SOURCE_ROOT === REPO_ROOT })
     if (SHOT_DIR) {
