@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
- * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「還停在清單打開時選著的那一項(清單開著時外面換了值」
@@ -319,6 +319,7 @@
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
+ *   F-unfolded-off     同上,欄位是停用的(人員、標籤):欄位也停不住 → 交給它的下一站,沒有才上一站,不掉到 body
  *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
@@ -1937,15 +1938,29 @@ const MUTANTS = [
     id: 'unfolded-tag-focus-dropped',
     what: '標籤的「+N」不見了時不交焦點(BL-1223 修前)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
-    expectRed: ['F-unfolded-tag'],
+    expectRed: ['F-unfolded-tag', 'F-unfolded-off'],
     apply: (src) => replaceOnce(src, /else if \(back >= 0\) list\.setAttribute\(FOLDED_FOCUS_ATTR, `\$\{back\}`\)/, ''),
   },
   {
     id: 'unfolded-focus-on-tag',
     what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
-    expectRed: ['F-unfolded-tag'],
+    expectRed: ['F-unfolded-tag', 'F-unfolded-off'],
     apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),
+  },
+  {
+    id: 'unfolded-off-focus-dropped',
+    what: '停用的欄位停不住焦點時,不交給下一站(修前掉到 body)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-off'],
+    apply: (src) => replaceOnce(src, /part\.closest<HTMLElement>\('\[tabindex="0"\]'\) \?\? .*/, `part.closest<HTMLElement>('[tabindex="0"]')`),
+  },
+  {
+    id: 'unfolded-off-no-previous',
+    what: '停用的欄位後面沒有下一站時,不回上一站',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-off'],
+    apply: (src) => replaceOnce(src, / \?\? tabStopFromTrigger\(part, true, skip\)/, ''),
   },
   {
     id: 'untruncated-tag-focus-dropped',
@@ -1965,7 +1980,7 @@ const MUTANTS = [
     id: 'folded-avatar-focus-dropped',
     what: '唯讀的頭像收進「+N」時不交焦點(2026-12-25 前)',
     file: 'components/PeoplePicker/person-display.tsx',
-    expectRed: ['F-folded-tag', 'F-unfolded-tag'],
+    expectRed: ['F-folded-tag', 'F-unfolded-tag', 'F-unfolded-off'],
     apply: (src) => replaceOnce(src, /heldFocus\.current = !el\.contains\(active\)[^\n]*/, 'heldFocus.current = null'),
   },
   {
@@ -4185,6 +4200,9 @@ function FoldedTagScene() {
       <div data-fold="tag" className="flex"><Tag>第三季供應商對帳</Tag></div>
       <div data-fold="tabs"><Tabs defaultValue="p0"><TabsList overflow="menu" aria-label="負責人">{FOLDED.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.name}</TabsTrigger>)}</TabsList></Tabs></div>
       <div data-fold="chips"><ChipGroup type="single" layout="menu" aria-label="負責人" defaultValue="p0">{FOLDED.map((p) => <Chip key={p.id} value={p.id}>{p.name}</Chip>)}</ChipGroup></div>
+      <div data-fold="off"><PeoplePicker mode="disabled" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
+      <button type="button" aria-label="新增備註">新增備註</button>
+      <div data-fold="offTags"><Combobox mode="disabled" aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
     </div>
   )
 }
@@ -7365,7 +7383,7 @@ async function runChecks(page, only, claim = () => true) {
 
   // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
   const unfolded = {}
-  for (const [kind, narrow] of [['tags', 170], ['people', 170], ['readonly', 90], ['readonlyTags', 170], ['tabs', 170], ['chips', 170], ['tabs-open', 170], ['chips-open', 170]]) {
+  for (const [kind, narrow] of [['tags', 170], ['people', 170], ['readonly', 90], ['readonlyTags', 170], ['tabs', 170], ['chips', 170], ['tabs-open', 170], ['chips-open', 170], ['off', 90], ['offTags', 170]]) {
     const [host, opened] = kind.split('-')
     await page.evaluate((to) => window.__foldWidth(to), narrow); await d.settle()
     const before = await page.evaluate((host) => {
@@ -7395,6 +7413,9 @@ async function runChecks(page, only, claim = () => true) {
   needs(Object.values(unfolded).every((r) => r.gone), 'foldedTag:變寬後「+N」/「⌄」還在', unfolded)
   check('F-unfolded-tag', 'contract', '焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像);唯讀的純文字標籤沒有停點 → 交給欄位(修前掉到 body;唯讀頭像落在最後一個)',
     ['tags', 'people', 'readonly'].every((kind) => unfolded[kind].onFirst) && unfolded.readonlyTags.inHost, unfolded)
+  // 停用的兩種夾著同一顆按鈕:人員後面有它 = 下一站;標籤是頁面上最後一個 = 沒有下一站,回上一站
+  check('F-unfolded-off', 'contract', '停用的人員、標籤欄位,焦點停在「+N」、變寬到全部放得下 → 交給下一站;後面沒有了 → 上一站(修前掉到 body)',
+    unfolded.off.at === '新增備註' && unfolded.offTags.at === '新增備註', { off: unfolded.off, offTags: unfolded.offTags })
   check('F-unfolded-menu', 'contract', '分頁、膠囊的「⌄」或它的選單握著焦點、變寬到「⌄」不見了 → 焦點交給那一排、選單關掉(修前掉到 body)',
     ['tabs', 'chips', 'tabs-open', 'chips-open'].every((kind) => unfolded[kind].inHost && !unfolded[kind].menu), unfolded)
   })

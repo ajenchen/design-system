@@ -143,6 +143,16 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
 }
 
 /**
+ * 欄位裡握著焦點的零件不見了、欄位裡又沒有別的停點 → 焦點交給誰:欄位本身;欄位自己也停不住(停用)→ 它原來位置的下一站,沒有才上一站
+ *(keyboard-model-canonical.md「關了之後焦點去哪」同一個順序;對話框的關閉鈕 × 不算)。
+ */
+export function focusTargetOutside(part: HTMLElement): HTMLElement | null {
+  // 自己裡面的也不算:剛放回來的標籤還記著收起來前的截斷,重量完停點就拿掉
+  const skip: TabStopExclude = (el) => part.contains(el) || el.matches('[data-dismiss]')
+  return part.closest<HTMLElement>('[tabindex="0"]') ?? tabStopFromTrigger(part, false, skip) ?? tabStopFromTrigger(part, true, skip)
+}
+
+/**
  * 浮層開啟落點認的控件:輸入框 / 文字框 / 原生下拉 / 按鈕 / DS 下拉的觸發欄位(Select / Combobox / DatePicker / TimePicker 是 `role="combobox"` 的 div,
  * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)/ 沒有搜尋框的 Command 清單(它自己在 Tab 路上,`components/Command/command-row-roles.ts` `useListTabStop`;有搜尋框的 tabindex 是 -1,不算)。
  */

@@ -11,6 +11,7 @@ import { useTableIsScrolling } from '@/design-system/components/Field/field-cont
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
@@ -337,7 +338,7 @@ function MultiPersonDisplay({
     const el = containerRef.current
     if (held === null || !el || document.activeElement !== document.body) return
     const stops = focusStopsOf(el)
-    ;(stops[held] ?? stops[stops.length - 1] ?? el.closest<HTMLElement>('[tabindex="0"]'))?.focus({ preventScroll: true })
+    ;(stops[held] ?? stops[stops.length - 1] ?? focusTargetOutside(el))?.focus({ preventScroll: true })
   }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>

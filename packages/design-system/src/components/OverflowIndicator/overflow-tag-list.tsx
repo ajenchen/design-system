@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { decideCollapsedCount, FIT_EPSILON_PX } from '@/design-system/hooks/use-overflow-items'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
 import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 import { OverflowIndicator, OverflowIndicatorMeasure } from './overflow-indicator'
 
@@ -486,7 +487,7 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
     const stop = cell?.querySelector<HTMLElement>(from === '' ? '[tabindex="0"]' : '[tabindex="0"]:not([data-tag-root]), button')
     if (from === '' && !stop) return // 「+N」還沒畫好,下一次提交再交
     list.removeAttribute(FOLDED_FOCUS_ATTR)
-    if (document.activeElement === document.body || list.contains(document.activeElement)) (stop ?? list.closest<HTMLElement>('[tabindex="0"]'))?.focus({ preventScroll: true })
+    if (document.activeElement === document.body || list.contains(document.activeElement)) (stop ?? focusTargetOutside(list))?.focus({ preventScroll: true })
   })
 
   // key 用值(2026-09-30 補):renderTag 回傳的節點本身不帶 key,缺 key 時 React 以索引對應 —— 移除一個 Tag,後面那一顆會沿用它的 DOM
