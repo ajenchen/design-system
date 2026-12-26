@@ -23,7 +23,7 @@ Chart 把一組數列(時間、類別、比例)畫成折線 / 柱狀 / 圓餅 / 
 
 **高度**:`ChartContainer` **預設 `aspect-video`(16:9)**,寬跟著容器走、高由比例算,使用端不必每張圖給高度。外層沒有高度時 Recharts 會塌掉([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:放進 `AspectRatio` 不會跟著那個比例框,照自己的 16:9 畫;換比例用 `className`:
+**覆寫為其他 ratio**:用 `className` 換(見下)。直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿;自己寫的比例與高度照樣算數(只給高度時寬等於框寬)。隔了一層別的元素就照舊 16:9。【AI 推導】同樣讓「直接放進框裡的那一個」撐滿:Mantine 給它框的比例與 `width: 100%`([來源](https://github.com/mantinedev/mantine/blob/8.3.0/packages/%40mantine/core/src/components/AspectRatio/AspectRatio.module.css#L5-L8))、Chakra UI([來源](https://github.com/chakra-ui/chakra-ui/blob/%40chakra-ui/react%403.27.0/packages/react/src/components/aspect-ratio/aspect-ratio.tsx))、MUI Joy UI([來源](https://github.com/mui/material-ui/blob/v6.4.0/packages/mui-joy/src/AspectRatio/AspectRatio.tsx))。
 
 ```tsx
 {/* 2:1 寬 stat tile */}

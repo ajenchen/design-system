@@ -18,6 +18,8 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**圖自己縮放後回報的百分比不拿來置中**,只有工具列與鍵盤改的才置中」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -42,7 +44,7 @@
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、減少動態下輪播換張直接到位(一般設定照滑)。
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、圖表直接放進比例框時照那個框的比例填滿、自己給的比例與高度照舊、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -76,6 +78,9 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
+import { ChartContainer } from '@/design-system/components/Chart/chart'
+import { Bar, BarChart } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -97,6 +102,13 @@ const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical'
 const radios = <div><label><input type="radio" name="result" value="ok" defaultChecked data-t="target" />正常</label><label><input type="radio" name="result" value="ng" />異常</label></div>
 const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
 const log = (name: string) => () => { w.__log.push(name) }
+// 比例框裡的圖表:每一格是「比例 × 產品在框上寫的排版 × 產品給圖表的尺寸」,都放在 400 寬的欄裡
+// 下一行是突變會換成的 class:樣式照原始碼出現過的字產生,不列在這裡,突變套上去就沒有樣式、紅得不對
+// aspect-video [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--ds-aspect-ratio)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%]
+const SALES = [{ month: '一月', amount: 3 }, { month: '二月', amount: 5 }]
+const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金額' } }} {...own}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer>
+const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']
+const inRatio = (ratio: number, layout: string, own?: any, key?: string) => <div key={key ?? ratio + layout} data-cell={(ratio.toFixed(2) + ' ' + layout).trim()} style={{ width: 400 }}><AspectRatio ratio={ratio} className={layout}>{chart(own)}</AspectRatio></div>
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
   viewer,
@@ -115,6 +127,10 @@ const CASES: Record<string, () => React.ReactNode> = {
   upload: () => <div style={{ width: 400 }}><FileUpload /></div>,
   'upload-handlers': () => <div style={{ width: 400 }}><FileUpload onKeyDown={log('keydown')} onDragEnter={log('enter')} onDragLeave={log('leave')} onDragOver={log('over')} /></div>,
   blank: () => <p>沒有檢視器</p>,
+  'chart-fills': () => <>{[1, 16 / 9, 21 / 9].flatMap((ratio) => BOX_LAYOUTS.map((layout) => inRatio(ratio, layout)))}</>,
+  'chart-own-ratio': () => <>{inRatio(1, '', { className: 'aspect-[4/3]' }, 'class')}{inRatio(1, 'block', { style: { aspectRatio: '4 / 3' } }, 'style')}{inRatio(1, 'flex flex-col', { className: 'aspect-[4/3]' }, 'col')}</>,
+  'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
+  'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 載入失敗 → 看得到 → 兩個同一種不支援的檔案(說明同一句)
   'viewer-notices': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), ...['驗收報告.pdf', '驗收附件.pdf'].map((name) => ({ id: name, name, url: 'https://media.example.com/file', mimeType: 'application/pdf' }))]} aria-label="附件" />,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
@@ -388,7 +404,22 @@ const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel
 
 /** 檢視器的播報區(file-viewer.spec.md「A11y 預設」) */
 const announcer = '[data-file-announcer]'
+/** 每一格圖表的寬高與比例框的寬高(整數) */
+const chartCells = (page) => page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+  const size = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }
+  return { cell: cell.dataset.cell, chart: size(cell.querySelector('[data-chart]')), box: size(cell.querySelector('[data-radix-aspect-ratio-wrapper]') ?? cell) }
+}))
+const chartRow = (id, what, ok, extra = {}) => ({ id, group: 'chart-ratio', show: id, what, ...extra, run: async ({ page }) => {
+  const cells = await chartCells(page), bad = cells.filter((c) => !ok(c))
+  return [cells.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」圖 ${c.chart.join('×')} / 框 ${c.box.join('×')}`).join(';') : `${cells.length} 格`]
+} })
+const near = (a, b) => Math.abs(a - b) <= 1
+
 const MEDIA_ROWS = [
+  chartRow('chart-fills', '圖表直接放進比例框 → 剛好填滿,框上寫 block / flex / grid 都一樣', (c) => near(c.chart[0], c.box[0]) && near(c.chart[1], c.box[1])),
+  chartRow('chart-own-ratio', '圖表自己寫了比例 → 照自己的 4:3', (c) => near(c.chart[0], 400) && near(c.chart[1], 300)),
+  chartRow('chart-own-height', '圖表自己給高度 → 高照給的,寬不縮、也不超出框', (c) => near(c.chart[1], 200) && c.chart[0] >= 356 && c.chart[0] <= 400),
+  chartRow('chart-alone', '對照:單獨放、或跟比例框隔一層 → 照舊 16:9', (c) => near(c.chart[0], 400) && near(c.chart[1], 225)),
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
     // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
@@ -820,7 +851,16 @@ const IMAGE = 'components/FileViewer/image-renderer.tsx'
 const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
+const CHART = 'components/Chart/chart.tsx'
 const MEDIA_MUTANTS = [
+  { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
+  { id: 'chart-ratio-only', group: 'chart-ratio', what: '只換比例、不撐寬', file: CHART, red: ['chart-fills', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, / w-\[var\(--chart-width,auto\)\]/, '') },
+  { id: 'chart-full-height', group: 'chart-ratio', what: '在比例框裡寫死滿高', file: CHART, red: ['chart-own-ratio', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, /(?<=:\[--chart-width:100%\])/, ' [[data-ds-aspect-ratio]>&]:h-full') },
+  { id: 'chart-any-depth', group: 'chart-ratio', what: '隔幾層都跟著比例框', file: CHART, red: ['chart-alone'],
+    apply: (src) => src.replaceAll('[[data-ds-aspect-ratio]>&]', '[[data-ds-aspect-ratio]_&]') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],
