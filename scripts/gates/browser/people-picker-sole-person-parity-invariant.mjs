@@ -346,10 +346,11 @@ const CASES: Record<string, () => React.ReactNode> = {
 // 依內容寬的多人欄位旁邊放各種東西(值與 HUG_BESIDE 對)
 // 會縮的標題用固定寬的盒子、不靠文字撐寬:欄位分到多寬要看標題原本多寬,靠文字的話換一種字型數字就變
 // 裡面放一塊一樣寬的內容:元件讀標題「原本多寬」時才讀得到(真的標題裡有字)
-const cutBox = (minWidth: number, width = 560) => <span data-title style={{ width, minWidth, height: 20, overflow: 'hidden' }}><i style={{ display: 'block', width, height: 20 }} /></span>
+const cutBox = (minWidth: number, width = 560) => <span data-title style={{ width, minWidth, height: 20, overflow: 'hidden' }}><i key={width} style={{ display: 'block', width, height: 20 }} /></span>
 const hug = (n: number, mode = 'edit') => stack({ width: 'hug', initial: TEAM.slice(0, n), mode })
 const BESIDE: Record<string, () => React.ReactNode> = {
   none: () => null, long: () => cutBox(0), min120: () => cutBox(120), short: () => cutBox(0, 42),
+  min64: () => cutBox(64), min240: () => cutBox(240),
   button: () => <button type="button" style={{ flex: 'none', width: 88 }} aria-label="建立議題" />, two: () => hug(5), titletwo: () => <>{cutBox(0)}{hug(5)}</>,
 }
 w.__beside = (beside: string, mode: string, n: number, width: number, fresh = true) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
@@ -648,8 +649,8 @@ const HUG_BASELINE = REACT19_STRICT ? { ...HUG_167, ...HUG_167_STRICT } : HUG_16
 /** 兩邊都取整數再比,各差半個像素就會差 1 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容許多 1px」
 const HUG_OUT_TOL_PX = 1
-/** 開好之後才變的 [從, 到]:每一格 = 旁邊的東西、模式、人數、整排的寬。編輯態 200px 還有 2 格差幾 px(外框開銷是第一次量的,BL-1312),解掉後補回來 */
-const HUG_LATER = ['long', 'two', 'titletwo'].flatMap((beside) => ['edit', 'readonly', 'disabled'].flatMap((mode) => (mode === 'edit' ? [300, 420] : [200, 300, 420]).flatMap((w) => [
+/** 開好之後才變的 [從, 到]:每一格 = 旁邊的東西、模式、人數、整排的寬。*/
+const HUG_LATER = ['long', 'two', 'titletwo'].flatMap((beside) => ['edit', 'readonly', 'disabled'].flatMap((mode) => [200, 300, 420].flatMap((w) => [
   [[beside, mode, 8, 640], [beside, mode, 8, w]], [[beside, mode, 8, 120], [beside, mode, 8, w]], [[beside, mode, 3, 640], [beside, mode, 3, w]],
   ...(beside === 'long' ? [[['short', mode, 8, w], [beside, mode, 8, w]], [[beside, mode, 8, w], ['short', mode, 8, w]]] : []),
 ])))
@@ -788,24 +789,39 @@ const SOURCE_ROWS = [
     const parse = (cell) => { const [fields, title] = cell.split('~'); return { fields: fields.split('+').map((f) => f.split('/').map(Number)), title: title ? Number(title) : null } }
     const worse = HUG_KEYS.flatMap((key) => HUG_BASELINE[key].split(' ').flatMap((was, i) => {
       const before = parse(was), now = parse(cells[key][i]), tol = HUG_OUT_TOL_PX
-      const lost = (cell) => cell.fields.reduce((sum, [, out, pushed]) => sum + out + pushed, 0) // 被切、壓到箭頭、箭頭被推出外框,一共多寬
       const clean = (cell) => cell.fields.every(([, out, pushed]) => out <= tol && pushed <= tol)
       const floor = key.startsWith('min120') ? 120 : TITLE_FLOOR // 自己寫了下限的照它
       const why = []
       if (now.fields.length !== before.fields.length) return [`${key} ${HUG_WIDTHS[i]}px 欄位數不同`]
       now.fields.forEach(([whole, out, pushed], k) => {
         // 原本就被切或壓到箭頭的那一排,換成放得下的顆數不算少
-        if (clean(before) && whole < before.fields[k][0]) why.push('頭像變少')
+        // 標題從被截短變成寫全、換掉幾顆頭像的,也不算
+        if (clean(before) && whole < before.fields[k][0] && !(now.title > before.title + tol)) why.push('頭像變少')
         if (out > before.fields[k][1] + tol) why.push('被切或壓到箭頭')
         if (pushed > before.fields[k][2] + tol) why.push('箭頭被推出外框')
       })
-      // 標題的下限沒寫 = 160,原本更窄的照原本。唯一例外:原本那一排被切了,標題讓出的寬不超過補足那一段
-      if (now.title !== null && now.title < Math.min(floor, before.title) - tol
-        && !(before.title < floor && !clean(before) && clean(now) && before.title - now.title <= lost(before) + tol)) why.push('標題窄於下限')
+      // 標題的下限沒寫 = 160,原本更窄的照原本
+      // 欄位完整是前提:留住下限就連「+N」與箭頭都放不下時(= 每個欄位都只剩「+N」),標題才再往下讓
+      if (now.title !== null && now.title < Math.min(floor, before.title) - tol && now.fields.some(([whole]) => whole > 0)) why.push('標題窄於下限')
       return why.length ? [`${key} ${HUG_WIDTHS[i]}px ${[...new Set(why)].join('、')}:原本 ${was}、現在 ${cells[key][i]}`] : []
     }))
     const say = (list, what) => (list.length ? `${what} ${list.length} 格:${list.slice(0, 4).join(';')}` : '')
     return [!worse.length && !moving.length && !miscounted.length, [say(worse, '比 167 差'), say(moving, '在跳'), say(miscounted, '「+N」對不上')].filter(Boolean).join('。') || '沒有一格比 167 差']
+  } },
+  { id: 'hug-title-floor', group: 'hug', show: 'hug-167', what: '標題要留多寬由使用端決定:標題自己寫 min-width 就照它的(寫小一點,頭像多露幾顆;寫大一點,早一點收),沒寫(或寫 0)= 160;160 放不下「+N」與箭頭時再往下讓,自己寫的不越過', run: async ({ page }) => {
+    const seen = await page.evaluate(async () => {
+      const look = async (...cell) => {
+        window.__beside(...cell); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next))
+        const box = document.querySelector('[data-t="box"]'), f = box.querySelector('[data-field-mode]'), icons = [...f.querySelectorAll('svg')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible')
+        return { title: Math.round(box.querySelector('[data-title]').getBoundingClientRect().width), whole: [...f.querySelectorAll('[data-avatar-size]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length, out: Math.round(Math.max(0, ...icons.map((e) => e.getBoundingClientRect().right - f.getBoundingClientRect().right), f.getBoundingClientRect().right - box.getBoundingClientRect().right)) }
+      }
+      const seen = { small: await look('min64', 'edit', 8, 360), none: await look('long', 'edit', 8, 360), large: await look('min240', 'edit', 8, 360), narrow: await look('long', 'edit', 2, 200), kept: await look('min120', 'edit', 2, 200) }
+      window.__show('hug-167')
+      return seen
+    })
+    const { small, none, large, narrow, kept } = seen
+    return [small.whole > none.whole && none.whole > large.whole && small.title >= 64 && none.title >= TITLE_FLOOR && large.title >= 240 && narrow.title < TITLE_FLOOR && kept.title >= 120 && Object.values(seen).every((c) => c.out === 0),
+      Object.entries(seen).map(([k, c]) => `${k}:標題 ${c.title}px、${c.whole} 顆、凸出 ${c.out}px`).join(';')]
   } },
   { id: 'hug-last-whole', group: 'hug', show: 'hug-167', what: '同上,擠的時候用掉箭頭前的空隙:最後那顆圓(頭像或「+N」)沒有被欄位裡那一格裁掉一邊', run: async ({ page }) => {
     const seen = await page.evaluate(async (cells) => {
@@ -943,17 +959,19 @@ const SOURCE_MUTANTS = [
   { id: 'tags-beside-unwatched', group: 'tags', what: '同排多一個或少一個東西時沒有重算', file: HUG_ROOM, red: ['tags-beside-later'],
     apply: (s) => replaceOnce(s, /observer\.observe\(frame\.parentElement, .*\)/, '') },
   { id: 'late-slot-unwatched', group: 'late', what: '只看整個欄位的寬、不看頭像那一格(修前)', file: 'components/PeoplePicker/people-picker.tsx', red: ['late-fill', 'late-hug'],
-    apply: (s) => replaceOnce(s, /stackObserveTargets\(cachedTagArea \?\? root\)/, 'stackObserveTargets(root)') },
+    apply: (s) => replaceOnce(s, /watchStackRoom\(cachedTagArea \?\? root,/, 'watchStackRoom(root,') },
   { id: 'late-chrome-once', group: 'late', what: '依內容寬的外框開銷量一次就不管後來多了什麼(修前)', file: OVERFLOW, red: ['late-hug'],
     apply: (s) => replaceOnce(s, / - \(beside - \(cache\.besidePx \?\? beside\)\)/, '') },
-  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看容器、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167'],
-    apply: (s) => replaceOnce(s, /return Math\.min\(roomy, Math\.max\(1, better \?.*\)\)/, 'return roomy') },
-  { id: 'room-over-arrow', group: 'hug', what: '可以畫到外框右緣,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
-    apply: (s) => replaceOnce(s, /next \? next\.getBoundingClientRect\(\)\.left : /, '') },
+  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看整排、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-later'],
+    apply: (s) => replaceOnce(s, /return circlesPx\(avatarPx, circles\)/, 'return roomy') },
+  { id: 'room-over-arrow', group: 'hug', what: '可以多畫 24px,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
+    apply: (s) => replaceOnce(s, /beside \? 8 : 11/, '24') },
   { id: 'slot-still-clips', group: 'hug', what: '編輯態那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['hug-last-whole'],
     apply: (s) => replaceOnce(s, /slot\.style\.overflow = 'visible'/, '') },
-  { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167'],
+  { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor'],
     apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
+  { id: 'title-never-past-floor', group: 'hug', what: '標題停在 160,箭頭被推出外框', file: HUG_ROOM, red: ['hug-title-floor'],
+    apply: (s) => replaceOnce(s, /if \(least > left\) return .*\n/, 'if (least > left) return wants.map(() => left / wants.length)\n') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
   { id: 'beside-deducted', group: 'hug', what: '依內容寬時扣掉旁邊的東西現在的寬(少畫一顆、標題就長進來,下一次扣更多,收到只剩「+N」;兩個並排時一直在跳)', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-pair-still'],

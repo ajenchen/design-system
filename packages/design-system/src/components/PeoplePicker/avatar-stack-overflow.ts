@@ -32,7 +32,7 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { besideFloorPx, inRow, isNestedRow } from '@/design-system/lib/hug-room'
+import { besideFloorPx, inFlow, inRow, isNestedRow, rowRoomPx, splitHugRoom, watchBesideChildren, type HugWant } from '@/design-system/lib/hug-room'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
@@ -109,7 +109,7 @@ const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
 /** 欄位外框裡、頭像那一格以外的東西(連間隔)現在共多寬。它們都不縮,所以這個數字不隨畫了幾顆變 */
 const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
   const gap = parseFloat(getComputedStyle(wrapper).columnGap) || 0
-  return Array.from(wrapper.children).reduce((sum, el) => (el === slot ? sum : sum + layoutBorderBox(el).width + gap), 0)
+  return inFlow(wrapper).reduce((sum, el) => (el === slot ? sum : sum + layoutBorderBox(el).width + gap), 0)
 }
 
 /**
@@ -122,33 +122,22 @@ export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also:
   const ro = new ResizeObserver(onChange)
   const watch = () => { for (const el of [slot, wrapper, container, ...(container?.children ?? []), ...also]) if (el) ro.observe(el) }
   watch()
-  // 同排多一個、少一個
-  const mo = new MutationObserver(() => { watch(); onChange() })
-  if (container) mo.observe(container, { childList: true })
-  return () => { ro.disconnect(); mo.disconnect(); releaseStackClaim(slot) }
+  // 同排多一個、少一個、標題換字
+  const unwatch = wrapper && watchBesideChildren(wrapper, () => { watch(); onChange() })
+  return () => { ro.disconnect(); unwatch?.(); releaseStackClaim(slot) }
 }
 
-/** 編輯態的頭像被擠時會疊得更緊,每一顆只佔這麼寬(0.1.0-beta.167 量到的) */
-const SQUEEZED_STEP_PX = 14
-/** 小數寬的進位 */
-const ROUND_PX = 1
-/** 依內容寬、選了 2 個以上的多人欄位(外框 → 它的頭像那一格、人數、外框開銷):同一排的欄位要互相知道 */
-interface StackInRow { slot: HTMLElement; total: number; avatarPx: number; planned: number; chrome: number }
-const stacksInRow = new WeakMap<Element, StackInRow>()
-/** 排在同一排裡、佔位的直屬子元素 */
-const inFlow = (row: HTMLElement) => (Array.from(row.children) as HTMLElement[]).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute')
+/** 依內容寬、選了 2 個以上的多人欄位各要多寬:同一排的要互相知道 */
+const stacksInRow = new WeakMap<Element, HugWant>()
 
-/** 頭像那一格到箭頭(沒有箭頭 = 外框內緣)為止有多寬:擠的時候可以用掉中間的空隙 */
-const roomBeforeNext = (wrapper: HTMLElement, slot: HTMLElement): number => {
-  const kids = inFlow(wrapper), next = kids[kids.indexOf(slot) + 1]
-  const end = next ? next.getBoundingClientRect().left : wrapper.getBoundingClientRect().right - 1
-  return end - slot.getBoundingClientRect().left - (parseFloat(getComputedStyle(slot).paddingLeft) || 0) + ROUND_PX
-}
+/** 幾個圓疊起來多寬 */
+const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - AVATAR_STACK_OVERLAP_PX) * (circles - 1)
 
 /** 拿掉 `measureStackAvailablePx` 寫上的寬:人數變成一個(頭像 + 名字)、模式換了,就不再是頭像堆疊 */
-export const releaseStackClaim = (slot: HTMLElement | null, wrapper = slot?.closest<HTMLElement>('[data-field-mode]')) => {
-  if (!slot || !wrapper || !stacksInRow.delete(wrapper)) return
-  slot.style.contain = slot.style.containIntrinsicInlineSize = slot.style.overflow = wrapper.style.minWidth = wrapper.style.maxWidth = ''
+const releaseStackClaim = (slot: HTMLElement, wrapper = hugWrapperOf(slot)) => {
+  if (!wrapper || !stacksInRow.delete(wrapper)) return
+  slot.style.overflow = ''
+  Object.assign(wrapper.style, { minWidth: '', maxWidth: '' })
 }
 
 /**
@@ -162,7 +151,7 @@ export const releaseStackClaim = (slot: HTMLElement | null, wrapper = slot?.clos
  *     可用寬 = 外框所在容器的內容寬 − 外框開銷
  *     外框開銷 = 量的那一刻外框的寬 − 這一格的內容寬 + 欄位裡同排的東西後來多出(或少掉)的寬
  * 這個數字只決定「瀏覽器排這一排時,欄位想要多寬」:同排的標題、按鈕、另一個欄位都不扣(扣了會跟著上一次畫幾顆變,兩個並排還會互相追、停不下來)。
- * 真的畫幾顆看欄位最後分到多寬;同一排怎麼分見函式裡的 ① ② ③(規則 people-picker.spec.md「頭像堆疊放得下幾顆」)。一排包在另一排裡只有前半段。
+ * 真的畫幾顆看欄位最後分到多寬;同一排怎麼分見函式裡的 ① ②(規則 people-picker.spec.md「頭像堆疊放得下幾顆」)。一排包在另一排裡只有前半段。
  * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。這條算式只給依內容寬用:它看不到容器裡其他東西怎麼分空間,
  * 拿去量填滿寬的欄位,容器有內距或同排有標籤時就會多算、把「+N」擠出欄位外。
  *
@@ -180,58 +169,25 @@ export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCac
   const beside = besideSlotPx(wrapper, slot)
   if (cache.chromePx === null) { cache.chromePx = layoutBorderBox(wrapper).width - slotContentW(); cache.besidePx = beside }
   const roomy = Math.max(0, layoutContentInlineSize(container) - cache.chromePx - (beside - (cache.besidePx ?? beside)))
-  const step = avatarPx - AVATAR_STACK_OVERLAP_PX
-  const planned = getAvatarStackVisibleCount({ availablePx: roomy, total, avatarPx })
   // 一排包在另一排裡:裡面那一排自己多寬也由內容決定,照原本的畫
   if (total < 2 || roomy <= 0 || !inRow(container) || isNestedRow(container)) { releaseStackClaim(slot, wrapper); return roomy }
-  const kids = inFlow(wrapper), gap = parseFloat(getComputedStyle(wrapper).columnGap) || 0
-  const own = layoutOuterInlineSize(slot) - layoutContentInlineSize(slot) + layoutBorderBox(wrapper).width - layoutContentInlineSize(wrapper)
-  const mine = { slot, total, avatarPx, planned: Math.min(total, planned + 1), chrome: kids.reduce((sum, el) => (el === slot ? sum : sum + layoutBorderBox(el).width + gap), own) }
-  stacksInRow.set(wrapper, mine)
-  // 欄位多寬照「容器放得下幾顆」算,寫在這一格的固有寬上;真的畫幾顆看它分到多寬,兩件事分開,畫幾顆就不會回頭改欄寬
-  slot.style.contain = 'inline-size'
-  slot.style.overflow = 'visible' // 編輯態那一格會裁切;下面算的顆數保證不碰到箭頭,用掉箭頭前的空隙時最後那顆圓不該被削掉一邊
-  slot.style.containIntrinsicInlineSize = `${planned > 0 ? avatarPx + step * (Math.min(total, planned + 1) - 1) : step}px`
-  const row = inFlow(container)
-  const stacks = row.flatMap((el) => { const stack = stacksInRow.get(el); return stack ? [{ el, was: el.style.minWidth, ...stack }] : [] })
-  const hold = (el: HTMLElement, width: string) => { el.style.minWidth = el.style.maxWidth = width }
-  const count = (stack: StackInRow, availablePx: number) => getAvatarStackVisibleCount({ availablePx, total: stack.total, avatarPx: stack.avatarPx })
-  const width = (stack: StackInRow, circles: number) => stack.chrome + stack.avatarPx + (stack.avatarPx - AVATAR_STACK_OVERLAP_PX) * (circles - 1)
-  // ① 瀏覽器自己排,每個欄位放得下幾顆
-  for (const { el } of stacks) hold(el, '')
-  const room = stacks.map((stack) => roomBeforeNext(stack.el, stack.slot))
-  const natural = stacks.map((stack, i) => count(stack, room[i]))
-  const spare = stacks.map((stack, i) => Math.max(0, room[i] - ROUND_PX - layoutContentInlineSize(stack.slot))) // 右邊用得掉的空隙
-  /** 照「容器放得下幾顆」畫的話,畫不下的有多寬(頭像超過箭頭 + 箭頭超出外框),連同欄位現在的寬 */
-  const owed = stacks.reduce((sum, stack, i) => {
-    const box = layoutBorderBox(stack.el), last = inFlow(stack.el).at(-1)!
-    return sum + box.width + Math.max(0, stack.avatarPx + (stack.el.dataset.fieldMode === 'edit' ? SQUEEZED_STEP_PX : stack.avatarPx - AVATAR_STACK_OVERLAP_PX) * (stack.planned - 1) - room[i] + ROUND_PX) + (last === stack.slot ? 0 : Math.max(0, last.getBoundingClientRect().right - stack.el.getBoundingClientRect().right))
-  }, 0)
-  // ② 標題讓到下限(沒寫 = 160),空出來的給頭像;一排幾個這種欄位時從要得最少的分起。標題本來就不到下限的那一排不動
-  let left = layoutContentInlineSize(container) - (parseFloat(getComputedStyle(container).columnGap) || 0) * (row.length - 1), able = true
-  let rigid = left // 扣掉不能縮的,標題縮到 0 時還有多寬
+  const chrome = beside + layoutOuterInlineSize(slot) - slotContentW() + layoutBorderBox(wrapper).width - layoutContentInlineSize(wrapper)
+  // 擠的時候可以用掉箭頭前的間隔(8px;沒有箭頭 = 右內距 12px,留 1px)
+  const spare = beside ? 8 : 11
+  const least = chrome + avatarPx
+  stacksInRow.set(wrapper, { least, full: chrome + circlesPx(avatarPx, total), spare })
+  // 欄位完整是前提,不夠的寬由標題讓(`splitHugRoom`)。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫了幾顆:走到同一個寬的路不同,結果也相同
+  const row = inFlow(container), stacks = row.filter((el) => stacksInRow.has(el))
+  let left = rowRoomPx(container, row.length), most = left
   for (const el of row) {
     if (stacksInRow.has(el)) continue
-    const now = layoutBorderBox(el).width, cs = getComputedStyle(el), hard = cs.flexShrink === '0' ? now : parseFloat(cs.minWidth) || 0
-    const floor = besideFloorPx(el, hard)
-    if (now < floor - 0.5) able = false
-    left -= floor
-    // 旁邊是別的欄位:它也會縮,標題讓不出整段,不走 ③
-    rigid -= el.matches('[data-field-mode]') ? Infinity : hard
+    left -= besideFloorPx(el)
+    // 旁邊是只選一個的欄位:也要留得下箭頭與一顆頭像
+    most -= besideFloorPx(el, el.dataset.fieldMode ? least : 0)
   }
-  const shared = stacks.map(() => 0)
-  stacks.map((stack, i) => [width(stack, stack.total), i]).sort((m, n) => m[0] - n[0]).forEach(([want, i], done) => {
-    const share = Math.min(want, left / (stacks.length - done))
-    left -= share
-    shared[i] = count(stacks[i], share - stacks[i].chrome + ROUND_PX)
-  })
-  // 整排每個欄位都不比 ① 少才用 ②:同一排的欄位各自算,答案要一樣
-  const better = able && shared.every((n, i) => n > 0 && n >= natural[i]) && shared.some((n, i) => n > natural[i])
-  // ③ 標題本來就不到下限、又有欄位只剩「+N」:標題再讓,每個欄位至少留第一顆 + 「+N」(只選兩個 = 兩顆)。讓出的寬不超過原本畫不下(被切、箭頭被推出去)的那一段;超過就照 ①
-  const least = stacks.map((stack, i) => Math.min(stack.total, Math.max(natural[i], 1) + 1))
-  const tight = stacks.map((stack, i) => width(stack, least[i]) - spare[i])
-  const sum = (list: number[]) => list.reduce((total, n) => total + n, 0)
-  const rescued = !able && natural.includes(0) && sum(tight) <= Math.min(owed + 0.5, rigid)
-  stacks.forEach((stack, i) => { hold(stack.el, stack.el !== wrapper ? stack.was : better ? `${width(stack, Math.min(total, shared[i] + 1))}px` : rescued ? `${tight[i]}px` : '') })
-  return Math.min(roomy, Math.max(1, better ? layoutContentInlineSize(slot) + ROUND_PX : roomBeforeNext(wrapper, slot)))
+  const share = splitHugRoom(left, most, stacks.map((el) => stacksInRow.get(el)!))[stacks.indexOf(wrapper)]
+  const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
+  wrapper.style.minWidth = wrapper.style.maxWidth = `${Math.min(share, chrome + circlesPx(avatarPx, circles))}px`
+  slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊
+  return circlesPx(avatarPx, circles)
 }
