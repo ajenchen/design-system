@@ -1674,6 +1674,15 @@ for lp_extra in h-20 min-h-12 py-[10px] mb-[8px] border-b-8 border; do
   lp_case expect_block "$(large_row "$LP_ICON" "${LP_TAGGED/flex min-w-0 items-center/flex min-w-0 items-center $lp_extra}" "$LP_OWNER")" "LPX$lp_n. 名字加標籤那一行自己寫了 $lp_extra → BLOCK"
 done
 lp_case expect_silent "$(large_row "$LP_ICON" "${LP_TAGGED/flex min-w-0 items-center/flex min-w-0 items-center border-border}" "$LP_OWNER")" "LP10. 那一行只寫了框的顏色(不佔高度)→ silent"
+# LP11 / LP12、LPX21–LPX27(BL-1261):字級與固定高同時寫 → 照高的那個算;高看不懂 → 照擋。原本只看字級、都放行
+lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="text-caption h-4" />')" "LP11. 字級加固定高 16(21 + 2 + 16 < 40)→ silent"
+lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="text-caption h-3" />')" "LP12. 固定高比字矮 → 照字級算 → silent"
+lp_n=20
+for lp_extra in 'className="text-caption h-5"' 'className="text-caption h-[24px]"' 'className="text-caption" height={20}' 'className="text-caption h-[var(--row)]"' 'className="text-caption min-h-6"' 'className="text-caption" style={{ height: 24 }}'; do
+  lp_n=$((lp_n+1))
+  lp_case expect_block "$(large_row "$LP_ICON" "$LP_NAME" "<PublisherLine app={app} $lp_extra />")" "LPX$lp_n. 產品元件同時給字級與高($lp_extra)→ BLOCK"
+done
+lp_case expect_block "$(large_row "$LP_ICON" "${LP_NAME/text-body/text-body h-8}" "$LP_OWNER")" "LPX27. 名字那一行(HTML 元素)字級加 h-8 → BLOCK"
 # 判定用的標籤高 = Tag 自己的高(tag.tsx TAG_HEIGHT_PX)
 LP_TAG_SRC=$(sed -nE 's/^export const TAG_HEIGHT_PX = \{ sm: ([0-9]+), md: ([0-9]+), lg: ([0-9]+) \} as const$/\1 \2 \3/p' "$SCRIPT_DIR/../../../src/components/Tag/tag.tsx")
 LP_TAG_HOOK=$(sed -nE 's/^TAG_LINE_PX = \{"sm": ([0-9]+), "md": ([0-9]+)\}$/\1 \2 \2/p' "$SCRIPT_DIR/../lib/_micro_geometry.sh")

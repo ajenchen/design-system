@@ -1930,12 +1930,23 @@ def text_line_height(node, body, caption):
     ③ 固定高(BL-1050):骨架與產品自己的元件,呼叫的地方寫 `h-N` / `h-[Npx]` 或 `height={N}`。"""
     attrs, classes = row_props(node)
     level = [px for token, px in (("text-body", body), ("text-caption", caption)) if token in classes]
-    if level:
-        return level[0] if len(level) == 1 else None
-    if attrs is None or "style" in attrs:
-        return None
     name = (node["name"] or "").removeprefix("DS.")
     sized = [c for c in classes if re.search(r"(?:^|:)!?(?:size|h|min-h|max-h|p|py|pt|pb|m|my|mt|mb|border)-", c) or c.split(":")[-1] in ("border", "border-t", "border-b", "border-y")]
+    fixed = re.fullmatch(r"h-(?:(\d+(?:\.5)?)|\[(\d+(?:\.\d+)?)px\])", sized[0]) if len(sized) == 1 else None
+    fixed = float(fixed[2] or float(fixed[1]) * 4) if fixed else None
+    if attrs is not None and "height" in attrs:
+        prop = re.fullmatch(r"\{\s*([1-9]\d*)\s*\}", attrs["height"] or "")
+        fixed = float(prop[1]) if prop and not sized and name != "Skeleton" else None
+    if level:
+        # 字級與固定高同時寫(BL-1261):這一行佔的高取大的;高寫成看不懂的樣子(變數、最小高、行內樣式、兩個)→ 看不出來。
+        # 沒寫高的照字級算 —— 上下留白與框沿用原判,不在這條規則裡
+        tall = [c for c in sized if re.match(r"!?(?:size|h|min-h)-", c.split(":")[-1])]
+        styled = "height" in ((attrs or {}).get("style") or "").lower()
+        if len(level) != 1 or styled or ((tall or "height" in (attrs or {})) and fixed is None):
+            return None
+        return max(level[0], fixed or 0)
+    if attrs is None or "style" in attrs:
+        return None
     if not name[:1].isupper():
         kids = dom_children(node)
         # 這一行自己寫了高度、上下留白或框 → 不只是名字與標籤那麼高
@@ -1951,11 +1962,7 @@ def text_line_height(node, body, caption):
                 return None
             heights.append(TAG_LINE_PX["sm" if "size" in props and jsx_prop(kid, "size")[1] == "sm" else "md"])
         return None if None in heights else max(heights)
-    if "height" in attrs:
-        prop = re.fullmatch(r"\{\s*([1-9]\d*)\s*\}", attrs["height"] or "")
-        return float(prop[1]) if prop and not sized and name != "Skeleton" else None
-    fixed = re.fullmatch(r"h-(?:(\d+(?:\.5)?)|\[(\d+(?:\.\d+)?)px\])", sized[0]) if len(sized) == 1 else None
-    return float(fixed[2] or float(fixed[1]) * 4) if fixed else None
+    return fixed
 
 
 # <Tag> 的高(px):components/Tag/tag.tsx TAG_HEIGHT_PX(sm 20、md / lg 24)。量具測試逐值對那一行
