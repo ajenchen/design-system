@@ -191,7 +191,7 @@ type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element |
 
 /**
  * 看不到時不能執行看不到的東西:Esc、Tab 照常,其他鍵只把錨點捲回畫面、這一下不往裡送(文字欄裡打的字照收,Enter 除外)。
- * 只給拿得到鍵盤焦點的浮層(Popover、選單);提示與名片裡面沒有焦點,不帶這一段(每顆 Button 都含提示,體積算在它頭上)。
+ * 焦點進得去的浮層都要帶(Popover、選單、名片 —— 滑鼠點過名片裡的按鈕,焦點就在裡面);只有提示不帶:裡面沒有可以點的東西,每顆 Button 都含提示,體積算在它頭上。
  */
 export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
   if (!node.matches(HIDDEN_LAYER) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
@@ -242,7 +242,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
 
 /**
  * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
- * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 拿得到鍵盤焦點的浮層給 `guardUnseenKeys`。
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
