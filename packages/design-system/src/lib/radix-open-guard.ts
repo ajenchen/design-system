@@ -2,6 +2,7 @@
  * @internal — Tooltip 與 HoverCard 的觸發點共用的小函式。獨立一檔:放在 tooltip.tsx 時,只用名片的產品會連整個 Tooltip 一起帶進去。
  */
 import type * as React from 'react'
+import { readOnceAs } from '@/design-system/lib/touch-hover'
 
 /** @internal — 元素此刻是不是「看得見的焦點」(指標給的不算,同畫框的選擇器,lib/pointer-focus-guard.ts);環境不認 :focus-visible(舊版 jsdom)時當成是,維持 Radix 原行為(HoverCard 的觸發點同一支) */
 export function matchesFocusVisible(el: Element): boolean {
@@ -27,22 +28,7 @@ export function matchesFocusVisible(el: Element): boolean {
  * 這一次派送結束時恢復。
  */
 export function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
-  const original = event.defaultPrevented
-  let restored = false
-  const restore = () => {
-    if (restored) return
-    restored = true
-    Object.defineProperty(event, 'defaultPrevented', { configurable: true, enumerable: true, writable: true, value: original })
-  }
-  Object.defineProperty(event, 'defaultPrevented', {
-    configurable: true,
-    enumerable: true,
-    get() {
-      restore()
-      return true
-    },
-  })
-  queueMicrotask(restore)
+  readOnceAs(event, 'defaultPrevented', true)
 }
 
 // ── 點擊或按鍵之後,東西換到或露到滑鼠底下 ──

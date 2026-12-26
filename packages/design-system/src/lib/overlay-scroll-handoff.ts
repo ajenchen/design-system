@@ -90,6 +90,12 @@ function watch(doc: Document, box: HTMLElement): { gesture: WheelGesture; releas
   }
 }
 
+/**
+ * 這一下不由這裡捲。不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍;ctrlKey = 縮放(觸控板捏合也是它);
+ * defaultPrevented = 裡面的元件自己處理了,或這一下已經有人捲過(`onHeld`、指標停在浮層邊緣時的 `watchEdge`)
+ */
+const notOurs = (event: WheelEvent) => event.defaultPrevented || event.ctrlKey || !event.cancelable
+
 /** 指標在某個浮層左緣或上緣外側那 1px 裡,而且事件沒有給那個浮層。滾輪事件的座標會被捨去小數,差 0.1px 也報成差 1px → 含等於 */
 function onEdge({ target, clientX: x, clientY: y }: WheelEvent, boxes: HTMLElement[]): boolean {
   return target instanceof Element && boxes.some((box) => {
@@ -106,7 +112,7 @@ function onEdge({ target, clientX: x, clientY: y }: WheelEvent, boxes: HTMLEleme
  */
 function watchEdge(doc: Document, current: Watch): void {
   const onWheel = (event: WheelEvent) => {
-    if (event.defaultPrevented || event.ctrlKey || !event.cancelable) return
+    if (notOurs(event)) return
     if (!onEdge(event, current.boxes)) { leave(); return }
     const { axis, raw } = mainDelta(event)
     const scroller = scrollerFrom(event.target as Element, axis, raw)
@@ -140,8 +146,7 @@ function hold(doc: Document, gesture: WheelGesture, scroller: Element, axis: Axi
 function onHeld(event: WheelEvent): void {
   const gesture = event.currentTarget instanceof Document ? watches.get(event.currentTarget)?.gesture : undefined
   const taken = gesture?.taken
-  // 不能取消 = 瀏覽器可能正在捲它鎖定的那個;已經被擋下 = 這一下有人捲過了(指標停在浮層邊緣時是 `watchEdge`)。再捲就是兩倍
-  if (!gesture || !taken?.scroller.isConnected || event.defaultPrevented || event.ctrlKey || !event.cancelable) return
+  if (!gesture || !taken?.scroller.isConnected || notOurs(event)) return
   const { axis, raw } = mainDelta(event)
   if (raw && axis === taken.axis) take(event, gesture, taken.scroller, axis, raw)
 }
@@ -149,9 +154,14 @@ function onHeld(event: WheelEvent): void {
 /** 由這裡捲這一下,並記住這次手勢歸這個捲動區 */
 function take(event: WheelEvent, gesture: WheelGesture, scroller: Element, axis: Axis, raw: number): void {
   hold(scroller.ownerDocument, gesture, scroller, axis)
-  event.preventDefault()
+  scrollByWheel(event, scroller, axis, raw)
   // Radix 在 document 上把捲軸上的滾輪轉給它的 viewport,而且不看 defaultPrevented → 接手了就別讓它也收到(不然兩邊同一下一起動)
   if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()
+}
+
+/** 擋下這一下,由 `scroller` 捲同樣的量 */
+function scrollByWheel(event: WheelEvent, scroller: Element, axis: Axis, raw: number): void {
+  event.preventDefault()
   scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
 }
 
@@ -160,8 +170,7 @@ function pageScrolls(doc: Document): boolean {
   const page = doc.scrollingElement
   if (!page) return false
   return (['x', 'y'] as const).some((axis) => {
-    const extent = axis === 'y' ? page.scrollHeight - page.clientHeight : page.scrollWidth - page.clientWidth
-    return extent > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(getComputedStyle(el)[axis === 'y' ? 'overflowY' : 'overflowX']))
+    return extentOf(page, axis) > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(overflowOf(el, axis)))
   })
 }
 
@@ -178,10 +187,11 @@ const holdsGesture = (target: Element, root: HTMLElement): boolean =>
 /** 這一下主要往哪個方向、多少(原始單位) */
 function mainDelta(event: WheelEvent): { axis: Axis; raw: number } {
   // 按著 Shift 滾 = 橫捲(瀏覽器的規則;有些平台把量留在 deltaY)
-  const [dx, dy] = event.shiftKey && !event.deltaX ? [event.deltaY, 0] : [event.deltaX, event.deltaY]
-  const axis: Axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-  return { axis, raw: axis === 'x' ? dx : dy }
+  return event.shiftKey && !event.deltaX ? alongMain(event.deltaY, 0) : alongMain(event.deltaX, event.deltaY)
 }
+
+/** 兩個方向裡比較大的那一個;一樣大算直的 */
+const alongMain = (dx: number, dy: number): { axis: Axis; raw: number } => (Math.abs(dx) > Math.abs(dy) ? { axis: 'x', raw: dx } : { axis: 'y', raw: dy })
 
 /** `deltaMode` 的一單位等於幾 px */
 function wheelUnit(event: WheelEvent, scroller: Element, axis: Axis): number {
@@ -194,25 +204,23 @@ const isOff = (node: Element) => node.getAttribute('data-scroll-handoff') === 'o
 /** 錨點外面有捲得動的捲動區(任一方向) */
 const reachable = (root: Element) => (['x', 'y'] as const).some((axis) => [1, -1].some((delta) => anchorScroller(root, axis, delta)))
 
+/** 這個方向總共能捲多少 px */
+const extentOf = (el: Element, axis: Axis) => (axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth)
+const overflowOf = (el: Element, axis: Axis) => getComputedStyle(el)[axis === 'y' ? 'overflowY' : 'overflowX']
+
 function overflows(el: Element, axis: Axis): boolean {
-  const extent = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
-  if (extent <= 1) return false
-  const style = getComputedStyle(el)
-  return /auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)
+  return extentOf(el, axis) > 1 && /auto|scroll/.test(overflowOf(el, axis))
 }
 
 function canScroll(el: Element, axis: Axis, delta: number): boolean {
   const position = axis === 'y' ? el.scrollTop : el.scrollLeft
-  const extent = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
+  const extent = extentOf(el, axis)
   // 右到左排版的 scrollLeft 是 0 到負值:用離起點 / 終點的距離判
   if (axis === 'x' && getComputedStyle(el).direction === 'rtl') return delta < 0 ? position > 1 - extent : position < -1
   return delta < 0 ? position > 1 : position < extent - 1
 }
 
-const containsOverscroll = (el: Element, axis: Axis) => {
-  const style = getComputedStyle(el)
-  return (axis === 'y' ? style.overscrollBehaviorY : style.overscrollBehaviorX) !== 'auto'
-}
+const containsOverscroll = (el: Element, axis: Axis) => getComputedStyle(el)[axis === 'y' ? 'overscrollBehaviorY' : 'overscrollBehaviorX'] !== 'auto'
 
 /** 停在 ScrollArea 的捲軸上 = 停在它的 viewport 上:捲軸是 viewport 的兄弟,不是祖先 */
 const scrollerAt = (node: Element): Element => node.querySelector(':scope > [data-radix-scroll-area-viewport]') ?? node
@@ -251,12 +259,10 @@ function scrollerFrom(start: Element, axis: Axis, delta: number): Element | null
  * 瀏覽器往外找捲動範圍時走的是定位的祖先,固定定位的零件會跳過中間的捲動區(對話框內容),停在上面就捲不動。外面只剩整頁時不接手,瀏覽器自己捲得到。
  */
 export function scrollFromOwner(event: WheelEvent, owner: Element | null): void {
-  if (!owner || event.defaultPrevented || event.ctrlKey || !event.cancelable) return
+  if (!owner || notOurs(event)) return
   const { axis, raw } = mainDelta(event)
   const scroller = scrollerFrom(owner, axis, raw)
-  if (!scroller) return
-  event.preventDefault()
-  scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
+  if (scroller) scrollByWheel(event, scroller, axis, raw)
 }
 
 /** 從錨點往外第一個這個方向還捲得動的捲動區 */
@@ -300,9 +306,7 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   if (known) return release
 
   const onWheel = (event: WheelEvent) => {
-    // 不能取消 = 瀏覽器可能正在捲這次手勢鎖定的捲動區,再捲就是兩倍;ctrlKey = 縮放(觸控板捏合也是它);
-    // defaultPrevented = 裡面的元件自己處理了,或這次手勢已經由 onHeld 接著捲
-    if (!event.cancelable || event.defaultPrevented || event.ctrlKey || isOff(root) || !(event.target instanceof Element)) return
+    if (notOurs(event) || isOff(root) || !(event.target instanceof Element)) return
     const { axis, raw } = mainDelta(event)
     const scroller = raw ? anchorScroller(root, axis, raw) : null
     if (scroller && (scroller.contains(gesture.start as Node | null) || !staysInside(event.target, root, axis))) take(event, gesture, scroller, axis, raw)
@@ -331,10 +335,10 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
     const dy = touch.y - point.clientY
     if (!touch.scroller) {
       if (!dx && !dy) return
-      const axis: Axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      const { axis, raw } = alongMain(dx, dy)
       const scroller = event.defaultPrevented || !event.cancelable || isOff(root) || !(event.target instanceof Element)
         || ownsTouch(event.target, root) || staysInside(event.target, root, axis)
-        ? null : anchorScroller(root, axis, axis === 'x' ? dx : dy)
+        ? null : anchorScroller(root, axis, raw)
       // 第一下就決定這一次歸誰,整個手勢不換
       if (!scroller) { touch = null; return }
       touch.scroller = scroller

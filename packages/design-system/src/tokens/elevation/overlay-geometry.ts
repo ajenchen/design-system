@@ -275,13 +275,8 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
   const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
   // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
-  const pushed: Record<OverlaySide, number> = {
-    right: viewport.width - padding - length - right,
-    left: anchor.left - length - padding,
-    bottom: viewport.height - padding - length - bottom,
-    top: anchor.top - length - padding,
-  }
-  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(pushed[best]) }
+  // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上)
+  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(space[best] + sideOffset - length) }
 }
 
 /**

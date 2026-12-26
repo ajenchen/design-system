@@ -247,7 +247,7 @@ const MUTANTS = [
     what: '四側都放不下時推回貼死視窗邊(不留 collisionPadding)',
     file: GEOMETRY,
     expectRed: ['V:R4'],
-    apply: (src) => replaceOnce(src, /right: viewport\.width - padding - length - right,/, 'right: viewport.width - length - right,'),
+    apply: (src) => replaceOnce(src, /Math\.floor\(space\[best\] \+ sideOffset - length\)/, "Math.floor(space[best] + sideOffset - length + (best === 'right' ? padding : 0))"),
   },
   {
     id: 'vertical-no-gap',

@@ -134,7 +134,7 @@ const MUTATIONS = [
   { name: 'bare', what: '外面沒有捲動區也掛著會擋的', from: ' || !reachable(root)', to: '', mustFail: ['A-bare'] },
   { name: 'ongoing', what: '不看外面那次捲動還沒完', from: 'if (!ongoing && ', to: 'if (', mustFail: ['F-own', 'F-own-mid'] },
   { name: 'rejudge', what: '清單變短後不重判', from: "['pointerover', 'wheel']", to: "['pointerover']", mustFail: ['A-shrink'] },
-  { name: 'twice', what: '邊緣外側那支捲過了,接手那支再捲一次', from: '!taken?.scroller.isConnected || event.defaultPrevented ||', to: '!taken?.scroller.isConnected ||', mustFail: ['B-ring'] },
+  { name: 'twice', what: '邊緣外側那支捲過了,接手那支再捲一次', from: '!taken?.scroller.isConnected || notOurs(event)', to: '!taken?.scroller.isConnected || event.ctrlKey || !event.cancelable', mustFail: ['B-ring'] },
   { name: 'keep', what: '接手完不放掉監聽', from: "doc.removeEventListener('wheel', onHeld, { capture: true })", to: '', mustFail: ['B-ring', 'B-nested', 'R-free'] },
   { name: 'both', what: '接手時不擋 Radix 的捲軸滾輪', from: 'if (event.target instanceof Element && onScrollbar(event.target)) event.stopPropagation()', to: '', mustFail: ['B-hop'] },
   { name: 'leak', what: '關掉的浮層不放掉監聽', from: 'if (boxes.length) return\n', to: 'if (boxes) return\n', mustFail: ['R-free'] },

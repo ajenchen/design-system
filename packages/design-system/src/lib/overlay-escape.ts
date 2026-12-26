@@ -126,10 +126,8 @@ export function claimEscape(event: KeyEventLike): void {
  * 回 false = 已被別人用掉(Radix 關了一層浮層 / 另一個控件獨占)→ 控件不動作。
  */
 export function isEscapeForControl(event: KeyEventLike): boolean {
-  const native = nativeOf(event)
-  if (claimedExclusively.has(native)) return false
-  if (native.defaultPrevented && !handledByControl.has(native)) return false
-  claimedByControl.add(native)
+  if (isEscapeTakenElsewhere(event)) return false
+  claimedByControl.add(nativeOf(event))
   return true
 }
 
@@ -162,10 +160,13 @@ function holdEscape(event: KeyboardEvent): void {
 
 /**
  * 補派的那一下(原本那一下停在 `holdEscape`)。舊寫法讀的 `keyCode`、`which` 也要帶:不帶就是 0,用 `event.keyCode === 27` 判斷的頁面收不到。
+ * 從 `origin` 出發,它不在畫面上了就從此刻的焦點;`mark` 記下這一下是補派的。
  * 兩個都寫:規格裡是兩個欄位、各自預設 0(https://www.w3.org/TR/uievents/ 「Legacy UIEvent / KeyboardEvent supplemental interface」)。
  */
-function escapeAgain(): KeyboardEvent {
-  return new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true })
+function escapeAgain(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
+  const again = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true, composed: true })
+  mark(again)
+  ;(origin instanceof Node && origin.isConnected ? origin : doc.activeElement ?? doc.body).dispatchEvent(again)
 }
 
 /**
@@ -179,12 +180,7 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
   setTimeout(() => {
     if (claimedByControl.has(native)) return
     if (!content.isConnected || content.getAttribute('data-state') === 'closed') return
-    const doc = origin instanceof Node ? origin.ownerDocument ?? document : document
-    const target = origin instanceof Node && origin.isConnected ? origin : (doc.activeElement ?? doc.body)
-    if (!target) return
-    const again = escapeAgain()
-    unclaimedRedispatch.add(again)
-    target.dispatchEvent(again)
+    escapeAgain(content.ownerDocument, origin, (again) => unclaimedRedispatch.add(again))
   }, 0)
 }
 
@@ -200,14 +196,10 @@ function handUpToChildLayer(event: KeyboardEvent, content: Element): void {
   redeliverEscape(content.ownerDocument, event.target, (again) => handedUp.add(again))
 }
 
-/** 請各層現在就重判誰是最上層(Radix 只有重繪時才重算),下一個工作再派一次同一個 `Esc`:從 `origin` 出發,它不在畫面上了就從此刻的焦點。`mark` 記下這一下是重派的 */
+/** 請各層現在就重判誰是最上層(Radix 只有重繪時才重算),下一個工作再派一次同一個 `Esc`(`escapeAgain`) */
 function redeliverEscape(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
   flushSync(() => { doc.dispatchEvent(new CustomEvent('dismissableLayer.update')) })
-  setTimeout(() => {
-    const again = escapeAgain()
-    mark(again)
-    ;(origin instanceof Node && origin.isConnected ? origin : doc.activeElement ?? doc.body).dispatchEvent(again)
-  }, 0)
+  setTimeout(() => escapeAgain(doc, origin, mark), 0)
 }
 
 /**
