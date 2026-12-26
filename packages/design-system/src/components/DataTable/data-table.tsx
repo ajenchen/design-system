@@ -1814,7 +1814,7 @@ function DragGhostExit({ onExit }: { onExit: () => void }) {
 }
 
 // `hoverRowIndex` = 所屬列的 `data-row-index` 值,寫到把手的專用屬性 `data-hover-row-index` 上,
-// 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 findRowIndex 註解)。
+// 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 rowIndexAt 註解)。
 // 由父層直接傳,不在 render 裡讀 `rowEl.dataset.rowIndex`:render 時 DOM 還是上一輪的值,列換索引(排序 / 虛擬捲動)會差一拍。
 // disabled = 排序中(整張表);disabledReason = 產品說這一列不能搬(getRowCanDrag 回 false;BL-316)的原因 —— 有它就停用,
 // 讀屏名與 Tooltip 都念它(這一列本身不能搬,清除排序也不會變成能搬,所以蓋過排序那一句)
@@ -2067,7 +2067,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       onMouseEnter={() => setButtonHovered(true)}
       onMouseLeave={() => setButtonHovered(false)}
       // 巢狀 hover(2026-09-25,user 選「卡片保留、按鈕再亮一層」;SSOT = data-table.spec.md「八、Row 狀態」巢狀 hover 條):
-      // 指標在把手上時,整列保留 data-hovered 底色,把手再照 Button 自己的 hover 走。專用屬性,**不是** data-row-index(理由見 findRowIndex)。
+      // 指標在把手上時,整列保留 data-hovered 底色,把手再照 Button 自己的 hover 走。專用屬性,**不是** data-row-index(理由見 rowIndexAt)。
       data-hover-row-index={hoverRowIndex}
       style={{
         position: 'fixed',
@@ -4003,13 +4003,24 @@ function DataTableInner<TData extends RowData>(
    */
   const hoveredRowIdRef = React.useRef<string | null>(null)
   const markedRef = React.useRef<HTMLElement[]>([])
-  /** 指標最近一次停上的**本表**列把手(巢狀 hover;寫入端 = enterLeaveHandlers.onMouseOver,讀取端 = syncHoverUnderPointer)。
-   *  把手 portal 在表格外,`table.contains()` 認不出它;而只有本表的把手會經 React portal 把 mouseover 冒泡到本表,
-   *  所以「在這裡記到的」就等於「確認是本表的」,不必另外給把手掛表格身分。 */
-  const hoverHandleRef = React.useRef<HTMLElement | null>(null)
   /** 這一趟拖曳有沒有丟掉過「滑進來」(寫入端 = enterLeaveHandlers.onMouseOver,讀取端 = syncMissedHover) */
   const missedHoverRef = React.useRef(false)
   rowsRef.current = rows
+
+  /**
+   * 這個元素在**本表**的哪一列(null = 不在);滑進、滑出、捲動後的補正都問這一支(BL-1323)。
+   *
+   * 列號每張表都從 0 起,所以列要認最近的那張表是不是自己:滑鼠一步跳到另一張表、從列裡開的浮層放著另一張表(mouseover 經 React portal 冒泡進來)
+   * 都不算;格子裡放著另一張表時往外找,算到裝著它的那一列。把手 portal 在浮層宿主裡、不在任何列裡(見 RowDragHandle),認自己的宿主。
+   */
+  const rowIndexAt = React.useCallback((target: EventTarget | null): string | null => {
+    if (!(target instanceof Element)) return null
+    const handle = target.closest<HTMLElement>('[data-hover-row-index]')
+    if (handle && overlayHost?.contains(handle)) return handle.dataset.hoverRowIndex ?? null
+    let row = target.closest<HTMLElement>('[data-row-index]')
+    while (row && row.closest('[data-data-table-outer]') !== tableRef.current) row = row.parentElement?.closest<HTMLElement>('[data-row-index]') ?? null
+    return row?.dataset.rowIndex ?? null
+  }, [overlayHost])
 
   /**
    * hover 標記的**唯一寫入者**(2026-09-16 user:「捲動之後很容易會出現一個畫面同時有兩筆 row 呈現 hover 的狀態」)。
@@ -4033,7 +4044,7 @@ function DataTableInner<TData extends RowData>(
     markedRef.current = []
     hoveredRowIdRef.current = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
     if (idx != null) {
-      const next = [...table.querySelectorAll<HTMLElement>(`[data-row-index="${idx}"]`)]
+      const next = [...table.querySelectorAll<HTMLElement>(`[data-row-index="${idx}"]`)].filter((n) => n.closest('[data-data-table-outer]') === table)
       for (const n of next) n.dataset.hovered = ''
       markedRef.current = next
     }
@@ -4060,15 +4071,10 @@ function DataTableInner<TData extends RowData>(
     const table = tableRef.current
     const { x, y } = rowPointerPos
     if (!table || !Number.isFinite(x) || !Number.isFinite(y)) return
-    const el = document.elementFromPoint(x, y)
-    const rowEl = el instanceof Element ? el.closest<HTMLElement>('[data-row-index]') : null
-    let idx = rowEl && table.contains(rowEl) ? rowEl.dataset.rowIndex ?? null : null
     // 巢狀 hover(2026-09-25,SSOT = data-table.spec.md「八、Row 狀態」巢狀 hover 條):指標停在本表的列把手上 = 還在它那一列。
     // 一般捲動時把手已被 rowDragScrollLatch 設成 pointer-events:none、這裡打不到它;會走到這支的是「捲動停下後的補齊重畫」
-    // 剛好發生在指標已移到可見把手上的那一刻(依程式時序推得,未實測重現)—— 不補這條,那一刻整列會被清掉、只剩把手亮,
-    // 與 onMouseOut 修掉的是同一個症狀;三個寫入點(mouseover / mouseout / 這裡)對把手的判定因此一致。
-    const handle = hoverHandleRef.current
-    if (idx == null && el && handle?.isConnected && handle.contains(el)) idx = handle.dataset.hoverRowIndex ?? null
+    // 剛好發生在指標已移到可見把手上的那一刻(依程式時序推得,未實測重現)—— 不認把手,那一刻整列會被清掉、只剩把手亮。
+    const idx = rowIndexAt(document.elementFromPoint(x, y))
     const id = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
     // 不能只比 id:殼列升級成真列時**換了一個 DOM 節點**,新節點身上沒有 `data-hovered`,
     // 而 id 沒變 —— 只比 id 會在那一幀直接 return,留下「真列在指標底下卻沒底色」的空窗(實測 1 幀)。
@@ -4077,9 +4083,9 @@ function DataTableInner<TData extends RowData>(
     // 滑到別列、把指標移出表格都不會好,只有那列被虛擬捲動回收才消失)。改成「被標記的**全部**都是這一列」。
     const marked = markedRef.current
     const exclusive = marked.length > 0 && marked.every((n) => n.isConnected && n.dataset.rowIndex === idx)
-    if (id === hoveredRowIdRef.current && (rowEl == null || exclusive)) return
+    if (id === hoveredRowIdRef.current && (idx == null || exclusive)) return
     setHoveredRow(idx)
-  }, [enableHover, setHoveredRow])
+  }, [enableHover, setHoveredRow, rowIndexAt])
   /**
    * 拖影從頁面拿掉之後,把拖曳中丟掉的「滑進來」補上(BL-1269)。
    * 拖影在指標右下方:最後一下往左上移時,指標先壓到底下的列,那次 `mouseover` 被「拖曳中只准來源列亮」擋掉;按 Esc 後瀏覽器認為指標
@@ -5025,13 +5031,6 @@ function DataTableInner<TData extends RowData>(
     // 把手改帶**專用**的 `data-hover-row-index`(值 = 所屬列的索引),這裡把它當成列的備援。
     // 刻意不讓把手直接帶 `data-row-index`:那個屬性還有 setHoveredRow 的標記定址、自動列高量測、殼列同步等讀者,
     // 它們都只該找到**列**本身;只有 hover 歸屬這一處需要認得把手。
-    // **只認自己這張表的列與把手**(2026-12-26 BL-1323):列號每張表都從 0 起。滑鼠一步跳到另一張表時,mouseout 的 relatedTarget 是那張表的列;
-    // 從列裡開的對話框放著另一張表,mouseover 也會經 React portal 冒泡進來。只看列號,這張表就會亮著一列、把手也留著,移出去都不熄。
-    const findRowIndex = (target: EventTarget | null): string | null => {
-      const el = target instanceof Element ? target.closest<HTMLElement>('[data-row-index],[data-hover-row-index]') : null
-      if (!el || !(tableRef.current?.contains(el) || overlayHost?.contains(el))) return null
-      return el.dataset.rowIndex ?? el.dataset.hoverRowIndex ?? null
-    }
     return {
       onMouseOver: (e: React.MouseEvent) => {
         // v15.3:drag 進行中只允許 source row 自己被標 hover(維持 active 視覺
@@ -5042,25 +5041,23 @@ function DataTableInner<TData extends RowData>(
           const isSource = rowEl?.dataset.sortableRowId === activeDragIdRef.current
           if (!isSource) { missedHoverRef.current = true; return }
         }
-        const idx = findRowIndex(e.target)
+        const idx = rowIndexAt(e.target)
         if (idx == null) return
-        // 指標在本表的列把手上就記下它(target 經 React portal 冒泡到這裡 = 必屬本表);在列上則清掉。讀取端見 syncHoverUnderPointer。
-        hoverHandleRef.current = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-hover-row-index]') : null
         // 標新列 = 清其餘所有列(互斥由 setHoveredRow 保證,不靠 mouseout 成對出現)
         setHoveredRow(idx)
       },
       onMouseOut: (e: React.MouseEvent) => {
-        const idx = findRowIndex(e.target)
+        const idx = rowIndexAt(e.target)
         // 仍在同一 row 的子元素間 bubble(e.g. cell → text node)則 relatedTarget 還在 row 內;
-        // 移到本列的列把手上同樣算「還在這一列」(findRowIndex 認得把手的 data-hover-row-index,見上方)。
-        const relatedIdx = findRowIndex(e.relatedTarget)
+        // 移到本列的列把手上同樣算「還在這一列」(rowIndexAt 認得把手的 data-hover-row-index,見上方)。
+        const relatedIdx = rowIndexAt(e.relatedTarget)
         if (idx != null && relatedIdx === idx) return
         // **依「接下來該亮哪一列」清**,不依瀏覽器記得的舊索引:捲動時那個索引早就過期,拿它定址會空轉、留下孤兒。
         // 同時修掉「指標從列上移進浮層(下拉選單 / tooltip)時什麼都不清」—— 舊版的 `if (idx == null) return` 讓它漏掉。
         setHoveredRow(relatedIdx)
       },
     }
-  }, [enableHover, setHoveredRow, overlayHost])
+  }, [enableHover, setHoveredRow, rowIndexAt])
 
   // ── Cell render(Phase C 2026-05-05 — type-keyed registry SSOT)──
   // 命中 columnType → 走 cellRegistry(view / edit mode 同元件 with `mode` prop);
