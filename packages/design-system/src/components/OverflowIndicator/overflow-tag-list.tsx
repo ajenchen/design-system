@@ -59,14 +59,23 @@ const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElem
 /** 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」) */
 const frameParentOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElement>('[data-field-mode]')?.parentElement ?? null
 
+/** 焦點要交出去:空字串 = 握著焦點的那一顆收起來了,交給「+N」;數字 = 「+N」不見了,交給這次放回來的第一顆(從 0 數) */
 const FOLDED_FOCUS_ATTR = 'data-overflow-folded-focus'
 
 /** 只顯示前 count 顆,「+N」在有東西收進去時才顯示(否則是量尺) */
 function showTags(list: HTMLElement, count: number, totalCount: number): void {
   // 握著焦點的那一顆要收起來:一收瀏覽器就拿掉焦點,先記著,「+N」畫好再交給它(OverflowTagList)
-  if (tagCellsOf(list).slice(count).some((el) => !el.hidden && el.contains(document.activeElement))) list.toggleAttribute(FOLDED_FOCUS_ATTR, true)
-  tagCellsOf(list).forEach((el, i) => { el.hidden = i >= count })
-  indicatorCellOf(list)?.toggleAttribute(OVERFLOW_MEASURE_ATTR, count >= totalCount)
+  const cells = tagCellsOf(list)
+  const indicator = indicatorCellOf(list)
+  if (cells.slice(count).some((el) => !el.hidden && el.contains(document.activeElement))) list.setAttribute(FOLDED_FOCUS_ATTR, '')
+  // 焦點在「+N」上、全部放回來:記下從第幾顆起是放回來的。量寬時也會先全部攤開,結果還是要收的話「+N」還在,下面把記號拿掉
+  if (indicator?.contains(document.activeElement)) {
+    const back = cells.findIndex((el) => el.hidden)
+    if (count < totalCount) list.removeAttribute(FOLDED_FOCUS_ATTR)
+    else if (back >= 0) list.setAttribute(FOLDED_FOCUS_ATTR, `${back}`)
+  }
+  cells.forEach((el, i) => { el.hidden = i >= count })
+  indicator?.toggleAttribute(OVERFLOW_MEASURE_ATTR, count >= totalCount)
 }
 
 /**
@@ -467,13 +476,17 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
   const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000')
   const { visibleCount, listId } = useOverflowCount({ listRef, totalCount: items.length, contentKey, enabled: !wrap, gap, visibleCountOverride, getReserveEl })
 
-  // 焦點還在、或已經在別處的不動
+  // 焦點還在、或已經在別處的不動。放回來的標籤裡沒有按鈕或頭像可以停 → 交給裝著它的欄位。不停在標籤本身:它截斷時才停得住,
+  // 收著的時候量不到寬,剛放回來那一刻記的還是收起來前的樣子,重量完停點就拿掉、焦點又掉
   React.useLayoutEffect(() => {
     const list = listRef.current
-    const indicator = list?.hasAttribute(FOLDED_FOCUS_ATTR) ? indicatorCellOf(list)?.querySelector<HTMLElement>('[tabindex="0"]') : null
-    if (!list || !indicator) return
+    const from = list?.getAttribute(FOLDED_FOCUS_ATTR)
+    if (!list || from == null) return
+    const cell = from === '' ? indicatorCellOf(list) : tagCellsOf(list)[+from]
+    const stop = cell?.querySelector<HTMLElement>(from === '' ? '[tabindex="0"]' : '[tabindex="0"]:not([data-tag-root]), button')
+    if (from === '' && !stop) return // 「+N」還沒畫好,下一次提交再交
     list.removeAttribute(FOLDED_FOCUS_ATTR)
-    if (document.activeElement === document.body || list.contains(document.activeElement)) indicator.focus({ preventScroll: true })
+    if (document.activeElement === document.body || list.contains(document.activeElement)) (stop ?? list.closest<HTMLElement>('[tabindex="0"]'))?.focus({ preventScroll: true })
   })
 
   // key 用值(2026-09-30 補):renderTag 回傳的節點本身不帶 key,缺 key 時 React 以索引對應 —— 移除一個 Tag,後面那一顆會沿用它的 DOM

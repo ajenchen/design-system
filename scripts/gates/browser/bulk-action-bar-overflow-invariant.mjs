@@ -3,6 +3,8 @@
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**看不到寬的那幾顆換了字也算**:收在選單裡的字變短、只剩圖示的換了短的名稱,放得下了就當場放回來,不必等寬度再變」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「焦點在觸發鈕或它打開的選單裡、全部放得下而觸發鈕不見了 → 選單關掉,焦點交給這次放回來的第一顆(停用、停不住的跳過)」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
@@ -33,6 +35,9 @@
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-kept  焦點停在「下載」、視窗變窄把它收進「⋯」→ 焦點交給「⋯」;停在沒被收的那一顆 → 不動;
+ *        focus-unfolded 焦點停在「⋯」、變寬到全部放得下 → 焦點交給放回來的第一顆,不掉到最外層;「⋯」的選單開著時變寬 → 選單關掉、焦點一樣交過去(BL-1223);
+ *        text-shrinks 收在「⋯」裡的按鈕字變短、放得下了 → 不改寬度就放回列上(產品換字、按鈕元件自己換字各一次;BL-1223);
+ *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
  *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
@@ -57,7 +62,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
 ].sort()
 
 const HARNESS = `
@@ -92,9 +97,21 @@ const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.te
 const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
 // 自己寫 hidden 的按鈕包在產品元件裡:從外面看不到,只能靠量寬那一步認
 const DeleteAction = React.forwardRef(({ off, ...rest }, ref) => <Button ref={ref} variant="tertiary" size="md" startIcon={ICONS[5]} hidden={off} {...rest}>刪除</Button>)
+// 字由元件自己換,工具列與產品都不重畫
+const SelfNamed = React.forwardRef(({ name, ...rest }, ref) => { const [text, setText] = React.useState(name); React.useEffect(() => { window.__rename = setText }, []); return <Button ref={ref} variant="tertiary" size="md" {...rest}>{text}</Button> })
+const iconFirst = (name, icon, priority) => <ToolbarItem priority={priority} fallback="iconOnly" menuItem={<DropdownMenuItem>{name}</DropdownMenuItem>}>{({ iconOnly, itemProps }) => <Button {...itemProps} variant="tertiary" size="md" startIcon={icon} iconOnly={iconOnly} aria-label={iconOnly ? name : undefined}>{iconOnly ? null : name}</Button>}</ToolbarItem>
+function Renamed({ kind, name }) {
+  return (
+    <TooltipProvider>
+      <div data-bar><Toolbar aria-label="訂單工具列" size="md">
+        {kind === 'icon' ? <>{iconFirst('指派負責人', UserPlus, 2)}{iconFirst(name, Download, 1)}</> : <>{plain(0)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>匯出</DropdownMenuItem>}><SelfNamed name="匯出" /></ToolbarItem></>}
+      </Toolbar></div>
+    </TooltipProvider>
+  )
+}
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
-function App({ scene, n, merge, total, extra, off, last }) {
+function App({ scene, n, merge, total, extra, off, last, name }) {
   const [selected, setSelected] = React.useState(true)
   const clear = () => setSelected(false)
   let actions
@@ -106,6 +123,7 @@ function App({ scene, n, merge, total, extra, off, last }) {
   if (scene === 'item') actions = <>{plain(0)}<ToolbarItem priority={last ? 1 : -1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}><DeleteAction off={off} /></ToolbarItem>{plain(1)}{plain(2)}</>
   if (scene === 'late') actions = <>{plain(0)}<ToolbarItem priority={-1} menuItem={<DropdownMenuItem>刪除</DropdownMenuItem>}>{plain(5, { hidden: off })}</ToolbarItem>{plain(1)}{plain(2)}</>
   if (scene === 'screen') actions = <>{plain(0)}{plain(1)}{plain(2)}{plain(5, { className: 'hidden 2xl:inline-flex' })}</>
+  if (scene === 'rename') actions = <>{plain(0)}{plain(1)}<Button variant="tertiary" size="md">{name}</Button></>
   if (scene === 'custom') actions = <>{plain(0)}{plain(1)}<ExportAction /></>
   return (
     <TooltipProvider>
@@ -179,7 +197,7 @@ function Inputs({ host, field }) {
 }
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.kind ? <Renamed key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -203,7 +221,7 @@ const READ = (known) => {
   return {
     controls, role: bar.getAttribute('role'), height: box.height, gap: parseFloat(cs.columnGap),
     contentLeft: box.left + parseFloat(cs.paddingLeft), contentRight: box.right - parseFloat(cs.paddingRight),
-    countLines: Math.round(count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight)),
+    countLines: count ? Math.round(count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight)) : 1, // 單獨的 Toolbar 沒有「已選 N 項」
     pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
   }
 }
@@ -303,6 +321,21 @@ async function runVariant(page, label, mutate) {
     }
     add('focus-kept', same(landed, ['⋯', NAMES[0]]), `「下載」被收 → ${landed[0]};「${NAMES[0]}」沒被收 → ${landed[1]}`)
 
+    // 焦點停在「⋯」(或它打開的選單裡)、變寬到「⋯」不見了
+    const unfolded = []
+    for (const opened of [false, true]) {
+      const narrow = await show(390, { scene: 'list', n: 6 })
+      const stayed = names(narrow)
+      if (!narrow.controls.some((c) => c.trigger)) { unfolded.push(noTrigger); continue }
+      await d.focus(TRIGGER)
+      if (opened) await d.press('Enter')
+      const wideAgain = await show(1280, { scene: 'list', n: 6 }, true)
+      const first = names(wideAgain).find((name) => !stayed.includes(name))
+      const at = await page.evaluate(() => document.activeElement === document.body) ? 'body' : await active()
+      unfolded.push(at === first && !await page.locator('[role=menu]').count() ? 'ok' : `焦點在 ${at}(該在 ${first})${await page.locator('[role=menu]').count() ? ',選單還開著' : ''}`)
+    }
+    add('focus-unfolded', same(unfolded, ['ok', 'ok']), `停在「⋯」:${unfolded[0]};選單開著:${unfolded[1]}`)
+
     const pair = await show(390, { scene: 'list', n: 1 })
     add('group', pair.role === 'group' && pair.controls.length === 2 && pair.controls.every((c) => c.tab === 0), `${pair.controls.length} 顆,role=${pair.role}`)
 
@@ -327,6 +360,24 @@ async function runVariant(page, label, mutate) {
       add(id, fitsNow(before) && !collapsed(before) && fitsNow(grown) && collapsed(grown) && (!props.extra || names(grown).includes('匯出整份報表')) && !collapsed(after) && same(names(after), names(before)),
         `視窗 ${snug}:先 ${names(before).join('、')}${collapsed(before) ? ' + ⋯' : ''} → ${names(grown).join('、')}${collapsed(grown) ? ' + ⋯' : ''}(最右 ${Math.round(grown.controls.at(-1).right - grown.contentRight)}px)→ ${names(after).join('、')}${collapsed(after) ? ' + ⋯' : ''}`)
     }
+
+    // 收起來的那一顆字變短(視窗、別的按鈕都不動):先量「短字剛好放得下」的視窗寬
+    const LONGER = '匯出整份季度報表與附件'
+    const fitWidth = (r) => Math.ceil(1280 - (r.contentRight - r.controls.at(-1).right)) + 4
+    const looks = async () => { const r = await page.evaluate(READ, NAMES); return { list: names(r), folded: r.controls.some((x) => x.trigger), words: await page.evaluate(() => [...document.querySelectorAll('[data-bar] button')].filter((b) => b.getClientRects().length).map((b) => (b.textContent ? '字' : '圖')).join('')) } }
+    const shortAt = fitWidth(await show(1280, { scene: 'rename', name: '匯出' }))
+    const renamed = {}
+    for (const [step, name] of [['先', '匯出'], ['長', LONGER], ['短', '匯出']]) { await show(shortAt, { scene: 'rename', name }, step !== '先'); renamed[step] = await looks() }
+    const selfAt = fitWidth(await show(1280, { kind: 'self' }))
+    await show(selfAt, { kind: 'self' }, true)
+    for (const [step, name] of [['自己換長', LONGER], ['自己換短', '匯出']]) { await page.evaluate((text) => window.__rename(text), name); await d.settle(); renamed[step] = await looks() }
+    const back = (x) => !x.folded && x.list.includes('匯出')
+    add('text-shrinks', back(renamed.先) && renamed.長.folded && back(renamed.短) && renamed.自己換長.folded && back(renamed.自己換短),
+      Object.entries(renamed).map(([step, x]) => `${step}:${x.list.join('、')}${x.folded ? ' + ⋯' : ''}`).join(';'))
+    const iconAt = fitWidth(await show(1280, { kind: 'icon', name: '匯出' }))
+    const iconForms = []
+    for (const [i, name] of ['匯出', LONGER, '匯出'].entries()) { await show(iconAt, { kind: 'icon', name }, i > 0); iconForms.push((await looks()).words) }
+    add('icon-relabel', same(iconForms, ['字字', '字圖', '字字']), `短 → 長 → 短:${iconForms.join(' → ')}`)
 
     // 產品自己藏起來的:列上、選單裡都不能出現
     const menuNow = async () => {
@@ -541,12 +592,12 @@ const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
-    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
-    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment'].includes(id) || GROWS.includes(id) },
+    redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment', 'focus-unfolded', 'text-shrinks', 'icon-relabel'].includes(id) || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
   { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
   { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
@@ -576,7 +627,11 @@ const MUTANTS = [
   { id: 'group-not-remembered', what: '每顆一站時不記焦點在哪一顆', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /remembered\.current = control\n/, "if (roleRef.current === 'toolbar') remembered.current = control\n"), redWhen: (id) => id === 'segment' },
   { id: 'remount-on-role', what: '身分一變整條重掛', file: 'components/Calendar/calendar.tsx', apply: (s) => replaceOnce(s, /<ToolbarRadiosContext\.Provider value=/, '<ToolbarRadiosContext.Provider key={toolbarKeyboard.role} value='), redWhen: (id) => ['input-calendar', 'segment'].includes(id) },
   { id: 'toolbar-of-two', what: '2 顆也當工具列', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /(?<=const TOOLBAR_MIN_CONTROLS) = 3/, ' = 2'), redWhen: (id) => ['group', 'segment'].includes(id) },
-  { id: 'focus-dropped', what: '收起握著焦點的那一顆時不交給「⋯」', file: HOOK, apply: (s) => replaceOnce(s, /triggers\.current\.get\(decisionRef\.current\.groupOf\.get\(held\)[^\n]*/, 'void 0'), redWhen: (id) => id === 'focus-kept' },
+  { id: 'focus-dropped', what: '收起握著焦點的那一顆時不交給「⋯」', file: HOOK, apply: (s) => replaceOnce(s, /return triggers\.current\.get\(groupOf\.get\(folded\)[^\n]*/, 'return'), redWhen: (id) => id === 'focus-kept' },
+  { id: 'unfolded-focus-dropped', what: '「⋯」不見了時不交焦點(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(!gone\) return\n/, 'return\n'), redWhen: (id) => id === 'focus-unfolded' },
+  { id: 'empty-menu-stays', what: '「⋯」不見了,選單還開著(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /return \{ open: open && !empty, onOpenChange \}/, 'return { open, onOpenChange }').replace('if (open && empty) onOpenChange(false)', ''), redWhen: (id) => id === 'focus-unfolded' },
+  { id: 'folded-text-unseen', what: '收起來的、只剩圖示的換了字不重量(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /relabeled\.observe\(container, [^\n]*/, ''), redWhen: (id) => ['text-shrinks', 'icon-relabel'].includes(id) },
+  { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]

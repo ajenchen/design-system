@@ -54,7 +54,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
+import { useOverflowCollapse, useOverflowMenuOpen, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
@@ -316,8 +316,9 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
 function GroupOverflowMenu({ group, overflow }: { group: string; overflow: ToolbarGroupOverflow }) {
   const ctx = useToolbarContext('ToolbarGroup')
   const pinned = flattenChildren(overflow.children).length > 0
+  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={ctx.collapse.registerTrigger(group, { pinned })}
@@ -342,8 +343,9 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
 function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
   const ctx = useToolbarContext('ToolbarOverflowMenu')
   const pinned = flattenChildren(fixed).length > 0
+  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(END_GROUP).length === 0)
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={ctx.collapse.registerTrigger(END_GROUP, { pinned })}

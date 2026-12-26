@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位」
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「內容掛著的期間在頁首與頁尾各放一個看不見的護欄;沒打開的 Popover 不多放任何東西」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
@@ -284,6 +286,9 @@
  *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
+ *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
+ *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
+ *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
  *   V-search-trim / V-search-order  選值清單的浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「b」→ 留下的照原順序,再清空 → 整份回來、
@@ -1666,14 +1671,49 @@ const MUTANTS = [
     what: '標籤收進「+N」時不交焦點(2026-12-25 前)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
     expectRed: ['F-folded-tag'],
-    apply: (src) => replaceOnce(src, /list\.toggleAttribute\(FOLDED_FOCUS_ATTR, true\)/, 'void 0'),
+    apply: (src) => replaceOnce(src, /list\.setAttribute\(FOLDED_FOCUS_ATTR, ''\)/, 'void 0'),
+  },
+  {
+    id: 'unfolded-tag-focus-dropped',
+    what: '標籤的「+N」不見了時不交焦點(BL-1223 修前)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-unfolded-tag'],
+    apply: (src) => replaceOnce(src, /else if \(back >= 0\) list\.setAttribute\(FOLDED_FOCUS_ATTR, `\$\{back\}`\)/, ''),
+  },
+  {
+    id: 'unfolded-focus-on-tag',
+    what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-unfolded-tag'],
+    apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),
+  },
+  {
+    id: 'untruncated-tag-focus-dropped',
+    what: '截斷的標籤握著焦點、變寬到放得下就拿掉停點(BL-1223 修前:焦點掉到 body)',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['F-tag-untruncated'],
+    apply: (src) => replaceOnce(src, /ownRef\.current && ownRef\.current === document\.activeElement \? -1 : undefined/, 'undefined'),
+  },
+  {
+    id: 'overflow-menu-focus-dropped',
+    what: '分頁、膠囊的「⌄」不見了時不交焦點(BL-1223 修前)',
+    file: 'patterns/horizontal-overflow/horizontal-overflow.tsx',
+    expectRed: ['F-unfolded-menu'],
+    apply: (src) => replaceOnce(src, /(const buttonRef = React\.useRef<HTMLButtonElement>\(null\)\n)  useFocusRelay\(buttonRef\)\n(  return \(\n    <Button\n      ref=\{useComposedRefs)/, '$1$2'),
   },
   {
     id: 'folded-avatar-focus-dropped',
     what: '唯讀的頭像收進「+N」時不交焦點(2026-12-25 前)',
     file: 'components/PeoplePicker/person-display.tsx',
-    expectRed: ['F-folded-tag'],
-    apply: (src) => replaceOnce(src, /heldFocus\.current = el\.contains\(document\.activeElement\)/, 'heldFocus.current = false'),
+    expectRed: ['F-folded-tag', 'F-unfolded-tag'],
+    apply: (src) => replaceOnce(src, /heldFocus\.current = !el\.contains\(active\)[^\n]*/, 'heldFocus.current = null'),
+  },
+  {
+    id: 'unfolded-avatar-to-last',
+    what: '唯讀的頭像「+N」不見了,焦點交給最後一個、不是放回來的第一個(BL-1223 修前)',
+    file: 'components/PeoplePicker/person-display.tsx',
+    expectRed: ['F-unfolded-tag'],
+    apply: (src) => replaceOnce(src, /stops\[held\] \?\? /, ''),
   },
   {
     id: 'month-nav-inline',
@@ -3782,6 +3822,10 @@ function FoldedTagScene() {
       <div data-fold="tags"><Combobox aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
       <div data-fold="people"><PeoplePicker aria-label="成員" people={FOLDED} value={FOLDED} onChange={() => {}} /></div>
       <div data-fold="readonly"><PeoplePicker mode="readonly" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
+      <div data-fold="readonlyTags"><Combobox mode="readonly" aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
+      <div data-fold="tag" className="flex"><Tag>第三季供應商對帳</Tag></div>
+      <div data-fold="tabs"><Tabs defaultValue="p0"><TabsList overflow="menu" aria-label="負責人">{FOLDED.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.name}</TabsTrigger>)}</TabsList></Tabs></div>
+      <div data-fold="chips"><ChipGroup type="single" layout="menu" aria-label="負責人" defaultValue="p0">{FOLDED.map((p) => <Chip key={p.id} value={p.id}>{p.name}</Chip>)}</ChipGroup></div>
     </div>
   )
 }
@@ -6549,6 +6593,55 @@ async function runChecks(page, only, claim = () => true) {
   needs(['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].gone && !folded[kind + '-first'].gone), 'foldedTag:變窄後最後一顆沒有被收、或第一顆也被收了', folded)
   check('F-folded-tag', 'contract', '多選的標籤、人員的頭像(編輯、唯讀)收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動',
     ['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].more && folded[kind + '-first'].kept), folded)
+
+  // ── F-tag-untruncated(截斷的標籤握著焦點,變寬到放得下)──
+  const soloTag = (step) => page.evaluate((step) => {
+    const tag = document.querySelector('[data-fold="tag"] [data-tag-root]')
+    if (step === 'focus') tag.focus()
+    if (step === 'blur') tag.blur()
+    return { tab: tag.getAttribute('tabindex'), on: document.activeElement === tag, stop: tag.tabIndex === 0 }
+  }, step)
+  await page.evaluate(() => window.__foldWidth(90)); await d.settle()
+  const solo = { narrow: await soloTag('focus') }
+  await page.evaluate(() => window.__foldWidth(520)); await d.settle()
+  solo.wide = await soloTag(); solo.left = await soloTag('blur')
+  needs(solo.narrow.on, 'foldedTag:窄的時候標籤沒有截斷(停不住焦點)', solo)
+  check('F-tag-untruncated', 'contract', '截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,而且不再進 Tab 序(修前掉到 body)', solo.wide.on && !solo.wide.stop && !solo.left.stop, solo)
+
+  // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
+  const unfolded = {}
+  for (const [kind, narrow] of [['tags', 170], ['people', 170], ['readonly', 90], ['readonlyTags', 170], ['tabs', 170], ['chips', 170], ['tabs-open', 170], ['chips-open', 170]]) {
+    const [host, opened] = kind.split('-')
+    await page.evaluate((to) => window.__foldWidth(to), narrow); await d.settle()
+    const before = await page.evaluate((host) => {
+      const box = document.querySelector('[data-fold="' + host + '"]')
+      const seen = (el) => el.getClientRects().length > 0
+
+      const more = box.querySelector(host === 'tabs' || host === 'chips' ? 'button[aria-haspopup="menu"]' : '[data-overflow-indicator]')
+      window.__more = more; more?.focus()
+      return { more: Boolean(more), focused: more !== null && document.activeElement === more, shown: Array.from(box.querySelectorAll('[aria-label]')).filter(seen).map((el) => el.getAttribute('aria-label')) }
+    }, host)
+    needs(before.more && before.focused, 'foldedTag:' + kind + ' 收起之後沒有「+N」/「⌄」可以停', before)
+    if (opened) await d.press('Enter')
+    await page.evaluate(() => window.__foldWidth(900)); await d.settle()
+    unfolded[kind] = await page.evaluate(([host, shown]) => {
+      const box = document.querySelector('[data-fold="' + host + '"]')
+      const active = document.activeElement
+      const seen = (el) => el.getClientRects().length > 0
+      const name = (el) => el.getAttribute('aria-label') ?? ''
+      // 這次才看得見、停得住的第一顆
+      const first = Array.from(box.querySelectorAll('button[aria-label], [tabindex="0"][aria-label]')).filter(seen).find((el) => !shown.includes(name(el)))
+      return {
+        gone: !window.__more.isConnected || !seen(window.__more), at: active === document.body ? 'body' : name(active) || active.textContent.slice(0, 12),
+        first: first ? name(first) : null, onFirst: Boolean(first) && active === first, inHost: active !== document.body && box.contains(active), menu: document.querySelector('[role="menu"]') !== null,
+      }
+    }, [host, before.shown])
+  }
+  needs(Object.values(unfolded).every((r) => r.gone), 'foldedTag:變寬後「+N」/「⌄」還在', unfolded)
+  check('F-unfolded-tag', 'contract', '焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像);唯讀的純文字標籤沒有停點 → 交給欄位(修前掉到 body;唯讀頭像落在最後一個)',
+    ['tags', 'people', 'readonly'].every((kind) => unfolded[kind].onFirst) && unfolded.readonlyTags.inHost, unfolded)
+  check('F-unfolded-menu', 'contract', '分頁、膠囊的「⌄」或它的選單握著焦點、變寬到「⌄」不見了 → 焦點交給那一排、選單關掉(修前掉到 body)',
+    ['tabs', 'chips', 'tabs-open', 'chips-open'].every((kind) => unfolded[kind].inHost && !unfolded[kind].menu), unfolded)
   })
 
   await part(STYLED, async () => {

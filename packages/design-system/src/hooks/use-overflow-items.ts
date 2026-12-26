@@ -513,6 +513,16 @@ function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): bo
 }
 
 /**
+ * @internal 「⋯」自己的選單開不開:裡面一項都沒有時一定是關的 —— 開著時變寬、全部放得下,「⋯」不見了,空選單不留在畫面左上角。
+ * 直接展開在 `<DropdownMenu>` 上;焦點由 `useOverflowCollapse` 交給放回來的第一顆。
+ */
+export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChange: (open: boolean) => void } {
+  const [open, onOpenChange] = React.useState(false)
+  if (open && empty) onOpenChange(false)
+  return { open: open && !empty, onOpenChange }
+}
+
+/**
  * 不捲動的工具列:量容器寬與每一項的寬,**依呼叫端給的優先順序**把放不下的收進觸發鈕;**全部放得下時不扣觸發鈕寬、不出觸發鈕**。
  * 規則 `patterns/action-bar/action-bar.spec.md` 第六節(末端溢出 / 群組溢出)與第七節(空間不足時的降級);2026-11-27 workspace H31。
  *
@@ -616,8 +626,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
    *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
    *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
   const refocus = React.useRef(new Map<number, HTMLElement>())
-  /** 量之前握著焦點的元素:按鈕一收起來瀏覽器就拿掉焦點,要先記(見 handOver) */
-  const holding = React.useRef<Element | null>(null)
+  /** 量之前握著焦點的元素、它屬於哪一顆(在「⋯」打開的選單裡 = 「⋯」)、那時的決定:按鈕一收起來瀏覽器就拿掉焦點,要先記(見 handOver)。
+   *  一次決定可能量好幾輪(換樣子要重畫),只記第一輪的 */
+  const holding = React.useRef<{ active: Element; el: Element; before: CollapseDecision } | null>(null)
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
   /** 已送出的決定(setDecision 過的最後一個;可能還沒畫到畫面上):比「有沒有變」、收起的項目寫回 hidden 用 */
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
@@ -738,7 +749,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback((): CollapseDecision | null => {
-    if (document.activeElement !== document.body) holding.current = document.activeElement
+    const active = document.activeElement
+    if (active && active !== document.body && active !== holding.current?.active) {
+      const opener = [...triggers.current.values()].find((el) => document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))
+      holding.current = { active, el: opener ?? active, before: decisionRef.current }
+    }
     const container = containerRef.current
     const mounted = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
@@ -932,13 +947,26 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
   }, [apply, axis, orientation, registeredElements, watch])
 
-  /** 定案之後:握著焦點的那一顆被收起來 → 焦點交給收它的觸發鈕,不掉到 body;焦點還在、或已經在別處的不動 */
+  /**
+   * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:
+   * 項目被收起來 → 收它的觸發鈕;觸發鈕不見了(全部放得下)→ 這次放回來的第一顆,停用的跳過;一顆都沒放回來(項目被拿掉)→ 同一組最靠近它的那一顆。
+   */
   const handOver = React.useCallback(() => {
-    const el = holding.current
+    const held = holding.current
     holding.current = null
-    const held = decisionRef.current.indices.find((i) => items.current.get(i)?.el.contains(el))
-    if (!el || held === undefined || (document.activeElement !== document.body && document.activeElement !== el)) return
-    triggers.current.get(decisionRef.current.groupOf.get(held) ?? DEFAULT_OVERFLOW_GROUP)?.focus({ preventScroll: true })
+    if (!held || (document.activeElement !== document.body && document.activeElement !== held.active)) return
+    const { indices, groupOf } = decisionRef.current
+    const folded = indices.find((i) => items.current.get(i)?.el.contains(held.el))
+    if (folded !== undefined) return triggers.current.get(groupOf.get(folded) ?? DEFAULT_OVERFLOW_GROUP)?.focus({ preventScroll: true })
+    const gone = [...triggers.current].find(([, el]) => el === held.el && el.hidden)
+    if (!gone) return
+    const shown = [...items.current].filter(([, r]) => r.group === gone[0] && !r.el.hidden)
+      .sort(([, a], [, b]) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    const wasFolded = ([i]: [number, CollapseItemRecord]) => held.before.indices.includes(i)
+    for (const [, { el }] of [...shown.filter(wasFolded), ...shown.filter((item) => !wasFolded(item)).reverse()]) {
+      (compositeTabStopOf(el) ?? el).focus({ preventScroll: true })
+      if (el.contains(document.activeElement)) return
+    }
   }, [])
 
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
@@ -1024,6 +1052,25 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       commit(decide(), true)
     })
     mo.observe(container, { childList: true })
+    // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
+    //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
+    let recheck = 0
+    const relabeled = new MutationObserver((records) => {
+      const { indices, iconOnly } = decisionRef.current
+      let changed = false
+      for (const { type, target, oldValue } of records) {
+        if (indices.some((i) => items.current.get(i)?.el.contains(target))) changed = true
+        const i = type === 'attributes' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
+        const label = (target as Element).getAttribute?.('aria-label')
+        if (i === undefined || !label || label === oldValue) continue // 沒有字 ↔ 有字 = 換樣子,不是換字
+        formWidths.current.set(i, { ...formWidths.current.get(i), full: undefined })
+        changed = true
+      }
+      if (!changed) return
+      cancelAnimationFrame(recheck)
+      recheck = requestAnimationFrame(() => commit(decide(), true))
+    })
+    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'], attributeOldValue: true })
     // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
@@ -1032,7 +1079,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (u && floorsChanged(u.floors, axis)) commit(decide(), true)
     }
     window.addEventListener('resize', onViewport)
-    return () => { cancelAnimationFrame(resume); ro.disconnect(); mo.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(

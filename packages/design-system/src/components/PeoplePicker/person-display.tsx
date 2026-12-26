@@ -221,6 +221,9 @@ PersonDisplay.displayName = 'PersonDisplay'
 // people-picker.spec.md §D row 1)。
 // 溢出時顯示 +N 指示器,hover 出 tooltip 列出溢出的人(avatar + 人名)。
 
+/** 這疊頭像裡進得了 Tab 序的(每個頭像一個,最後是「+N」) */
+const focusStopsOf = (stack: HTMLElement) => Array.from(stack.querySelectorAll<HTMLElement>('[tabindex="0"]'))
+
 function MultiPersonDisplay({
   value,
   size = 'md',
@@ -255,8 +258,8 @@ function MultiPersonDisplay({
   // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
-  /** 重算可見數那一刻,焦點在這疊頭像裡 */
-  const heldFocus = React.useRef(false)
+  /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */
+  const heldFocus = React.useRef<number | null>(null)
   React.useLayoutEffect(() => {
     if (!measured || !value || value.length === 0) return
     const el = containerRef.current
@@ -314,7 +317,8 @@ function MultiPersonDisplay({
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
-      heldFocus.current = el.contains(document.activeElement)
+      const active = document.activeElement
+      heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
       setMeasuredCount(visible)
     }
     calc()
@@ -326,10 +330,14 @@ function MultiPersonDisplay({
     return () => ro.disconnect()
   }, [measured, size, value])
 
-  // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
+  // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
   React.useLayoutEffect(() => {
-    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).pop()?.focus({ preventScroll: true })
-    heldFocus.current = false
+    const held = heldFocus.current
+    heldFocus.current = null
+    const el = containerRef.current
+    if (held === null || !el || document.activeElement !== document.body) return
+    const stops = focusStopsOf(el)
+    ;(stops[held] ?? stops[stops.length - 1] ?? el.closest<HTMLElement>('[tabindex="0"]'))?.focus({ preventScroll: true })
   }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>

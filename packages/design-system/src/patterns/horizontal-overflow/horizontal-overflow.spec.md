@@ -184,7 +184,7 @@ return (
 
 > **遮罩會吃掉畫在捲動容器裡的分隔線(2026-11-17)**:`mask-image` 淡化的是捲動容器的整個內容,含裡面元素的 border。所以「跨整排、要連成一條」的分隔線(Tabs 的灰色底線)**不得**畫在捲動容器裡,改由外層畫一條(absolute 貼底、橫跨淡出區與箭頭 / ⌄ 底下),DOM 排在捲動容器前面 —— 捲動容器有遮罩時自成疊放層、沒有遮罩時項目本身是 relative,兩種情況項目都畫在線之上(Tabs 選中 2px 底線不被蓋)。項目**自己的**邊框(Chip 外框)跟著項目一起淡出是預期行為,不在此列。修法前 Tabs scroll 模式右箭頭底下沒有線、menu 模式淡出那段斷一格;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-連續 逐點量那一列的像素。Tabs 端的契約在 `tabs.spec.md`「TabsList 容器寬度」。
 
-> **箭頭卸載時的焦點接力(2026-09-29,待辦總帳 OE26)**:箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面;`OverflowScrollArrow` 在 layout-effect cleanup(React 拿掉節點之前)看到焦點在自己身上,就交給同容器另一側箭頭,兩側都沒有(內容不再溢出)就交給捲動容器(`useScrollEdges` 在容器上標 `data-overflow-scroller`,必要時補 `tabindex=-1`)。消費者不用多傳任何東西;同 BulkActionBar / Dialog 的 return-focus 契約。閘:`horizontal-overflow.stories.tsx`「到底時焦點交給另一側箭頭」play。
+> **箭頭卸載時的焦點接力(2026-09-29,待辦總帳 OE26)**:箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面;`OverflowScrollArrow` 在 layout-effect cleanup(React 拿掉節點之前)看到焦點在自己身上,就交給同容器另一側箭頭,兩側都沒有(內容不再溢出)就交給捲動容器(`useScrollEdges` 在容器上標 `data-overflow-scroller`,必要時補 `tabindex=-1`)。消費者不用多傳任何東西;同 BulkActionBar / Dialog 的 return-focus 契約。**`menu` 的「⌄」同一條**:焦點在它或它打開的選單裡、容器變寬到放得下而「⌄」不見了 → 焦點交給捲動容器,不掉到最外層(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-unfolded-menu)。閘:`horizontal-overflow.stories.tsx`「到底時焦點交給另一側箭頭」play。
 
 > **雙軸 overflow contract(2026-05-19 codify)**:啟用水平捲動時必同時抑制垂直捲動，避免 CSS overflow 軸計算讓 active indicator 進入非預期的垂直 scroll range。確切 utility 由各 consumer source 擁有([來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L12-L23))。
 

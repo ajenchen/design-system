@@ -210,7 +210,8 @@ function TagInner(
       // pattern 原文:tooltip 在元素「收到鍵盤焦點」或 hover 時顯示,trigger 可 focus 是
       // W3C 官方 pattern 前提;Radix Tooltip focus-open 自動生效 → 鍵盤 Tab 到即見全文。
       // 未截斷不入 tab 序(維持 tag.spec「靜態 Tag 不取得 focus」預設,不汙染 tab order)。
-      tabIndex={isTruncated ? 0 : undefined}
+      // 握著焦點時變寬、不再截斷:停點留到焦點離開(-1 = 不進 Tab 序),直接拿掉的話焦點當場掉到最外層。
+      tabIndex={isTruncated ? 0 : ownRef.current && ownRef.current === document.activeElement ? -1 : undefined}
       className={cn(
         tagVariants({ color, size }),
         solidClass,
