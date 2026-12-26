@@ -46,13 +46,14 @@
  *
  * 用法:
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
- *   node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest     對照組(全部單一根因突變)
+ *   node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest [--lanes=<n>]  對照組(全部單一根因突變;同時開幾個瀏覽器見 LANES)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/field-view-font-size-invariant.mjs --shot=<dir>   另存示範區塊(頁面預設外層、md、淺色、2 倍)的畫面(前後圖用;不影響判定)
  */
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { closeBrowsersAtExit, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
   InstrumentError,
@@ -69,6 +70,11 @@ import {
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
+/**
+ * `--lanes=<n>`:每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同。
+ * 為什麼:51 個突變一件一件排隊,2026-12-26 加到 18 個欄位組突變後在 CI 跑 180.1 秒,撞到單支上限 180 秒(run 52017407263);本機 122 秒。
+ */
+const LANES = lanesFromArgs()
 
 // ── 布林值的符號:部分勾選在檢視與唯讀都是橫槓,跟可以改時同一個(checkbox.spec.md「`mode` prop」);Switch 同一組勾 / 叉。
 // 這兩個元件的檢視態只有圖示、沒有文字,所以不在下面量字級(NOT_MEASURED);長出文字 = 這裡紅,改去量字級 ──
@@ -150,7 +156,7 @@ const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', 
   return [['view', 'readonly'].every((mode) => Object.entries(want).every(([k, text]) => got[`${mode} ${k}`] === text)), JSON.stringify(got)]
 } }
 const booleanExit = await runSourceRows({
-  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST,
+  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST, lanes: LANES,
   rows: [cursorRow, selectedTextRow, ...['view', 'readonly'].flatMap((mode) => {
     const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
     return [
@@ -223,7 +229,7 @@ const readModes = () => [['view', '清單顯示'], ['edit', '編輯分類']].map
   return { text: '(找不到)' }
 })
 const modesExit = booleanExit || await runSourceRows({
-  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css',
+  name: 'field-view-modes', harness: MODES_HARNESS, selftest: SELFTEST, lanes: LANES, styles: '.storybook/storybook.css',
   rows: MODES_STORIES.map((file) => ({ id: `modes-${storyKey(file)}`, group: 'modes', show: storyKey(file), what: '「四模式」範例:檢視段的值 = 編輯段的值', run: async ({ page }) => {
     const [view, edit] = await page.evaluate(readModes)
     return [Boolean(view.size) && view.size === edit.size, `檢視「${view.text}」${view.size};編輯「${edit.text}」${edit.size}`]
@@ -262,7 +268,7 @@ const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 's
   return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
 } })
 const sliderExit = modesExit || await runSourceRows({
-  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST,
+  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES,
   rows: [
     sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
     sliderRow('end-left', 'range', 0, 'End', { values: [60, 100], focus: 1 }),
@@ -411,7 +417,7 @@ const hasStyleRow = { id: 'styles-has-inline', group: 'field-columns', show: 'al
 } }
 const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx'
 const columnsExit = sliderExit || await runSourceRows({
-  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
+  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, lanes: LANES, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
   rows: [
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
@@ -913,8 +919,8 @@ const verdictRedLine = (red) => `\n✗ Field 檢視態字級:${red.length} 列�
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const context = await browser.newContext({ viewport: { width: 1280, height: 960 }, deviceScaleFactor: SHOT_DIR ? 2 : 1, colorScheme: 'light', reducedMotion: 'reduce' })
-  const page = await context.newPage()
+  const openPage = async (each) => (await each.newContext({ viewport: { width: 1280, height: 960 }, deviceScaleFactor: SHOT_DIR ? 2 : 1, colorScheme: 'light', reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   const gaps = []
   for (const { what, now, listed } of COVERAGE) {
@@ -946,14 +952,7 @@ try {
     }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    for (const m of MUTANTS) {
-      let result
-      try {
-        result = await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
-      } catch (error) {
-        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-        throw error
-      }
+    const judge = (result, m) => {
       report(result)
       const red = redIds(result.checks)
       // 突變只改元件原始碼,頁面預設不該跟著變;變了 = 突變碰到的是量具
@@ -969,6 +968,14 @@ try {
       }
       for (const id of red) covered.add(id)
     }
+    await runLanes({
+      items: MUTANTS, lanes: LANES, onResult: judge,
+      ...pageLanes({ launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), openPage }),
+      run: (m, lane) => runVariant(lane.page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)).catch((error) => {
+        if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
+        throw error
+      }),
+    })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
@@ -989,6 +996,6 @@ try {
     process.exitCode = 1
   }
 } finally {
-  // 瀏覽器關不掉時最多等 5 秒(自己關要等 30 秒;這支本身就要兩分多鐘,多等 30 秒會貼到單支預算 3 分鐘)
+  // 瀏覽器關不掉時最多等 5 秒(自己關要等 30 秒,單支預算只有 3 分鐘)
   await closeBrowsersAtExit([browser])
 }
