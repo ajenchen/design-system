@@ -85,12 +85,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:114875b5024942698764270cc93c251faee53c5486c0f5c378b9e4865f0ac47a",
+      "hash": "sha256:fd43aa45bab0cb0679f5a238be37eb7bdf216e2232b9ff7df0dca7d76631546a",
       "id": "canonical-hook-approval-evidence-helper",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-      "size": 255362,
+      "size": 262472,
       "type": "file"
     },
     {
@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:5f55972d17045e1b193fca092ef6dce345799a85c1b4d1668214bb78981b7d09",
+      "hash": "sha256:958f26a3debd314193cef12b0232f8e92d3cad6e0bd97241a9b231b9d18589c7",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1672,7 +1672,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bc5e5bbbba967c034fd0995a3bb65a6c5495f0f24b8a08fbf178264a93ede271",
+      "hash": "sha256:7909a155b973776719e2796e0611ddc7376ca58bcb6c6c4f79ae8892b671febf",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1735,7 +1735,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:39fc81a23c70408e39a2953757fb7dd84634ef10a6e5193c307f36f7eb503857",
+      "hash": "sha256:7b1c2529b422caadffab6d2a773bd611fd8266142159cf6e5566093830bc836c",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2415,7 +2415,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:7a8c0ebf7be553cc7b90cb51cdf9c51cf2d6cf641cbb5fe29a3c41ef5fe70dfc",
+      "hash": "sha256:5dd53bbc42d29094c78373530d0799da83fd7fb16f5397a1f13d9a1adea180cf",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",

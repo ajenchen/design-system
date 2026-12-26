@@ -2536,6 +2536,86 @@ grep -n 'a & sed -i' $BASH_DS_TSX
 echo a \\& b $BASH_DS_TSX
 EOF
 
+# 21. BL-1268:繞一層的寫檔。21a* 該擋(除了 21a15、21a24 改前就擋,其餘改前放過)、21b* 改前改後都放行。真的 git 庫:stash@{0} 只有文件、stash@{1} 有元件、stash@{2} 只有範例。
+S_REAL="$TMP_DIR/s-project"; S_BUTTON="packages/design-system/src/components/Button/button.tsx"; S_STORY="${S_BUTTON%.tsx}.stories.tsx"
+S_LIST="grep -rl Foo packages/design-system/src --include=*.stories.tsx | xargs sed -i 's/a/b/'"
+mkdir -p "$S_REAL/$(dirname "$S_BUTTON")" "$S_REAL/docs" "$S_REAL/apps/demo/src"
+s_git() { git -C "$S_REAL" -c user.name=a -c user.email=a@example.invalid "$@" >/dev/null 2>&1; }
+s_git init -q; for s_file in "$S_BUTTON" "$S_STORY" docs/a.md; do echo a > "$S_REAL/$s_file"; done; s_git add -A; s_git commit -qm x
+for s_file in "$S_STORY" "$S_BUTTON" docs/a.md; do
+  echo b > "$S_REAL/$s_file"; git -C "$S_REAL" diff > "$TMP_DIR/s-$(basename "$s_file").patch"; s_git stash
+done
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_block "21a$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+git stash pop stash@{1}
+git stash apply 1
+git stash pop --index stash@{1}
+git stash branch b stash@{1}
+git --no-pager stash apply stash@{1}
+git stash drop && git stash pop
+git stash pop "\$X"
+cd docs && git stash apply stash@{1}
+git -c core.x=1 apply $TMP_DIR/s-button.tsx.patch
+git --no-pager apply $TMP_DIR/s-button.tsx.patch
+git --no-pager checkout HEAD -- $S_BUTTON
+git show HEAD > $TMP_DIR/s-a.md.patch; git apply $TMP_DIR/s-a.md.patch
+cp $TMP_DIR/s-button.tsx.patch $TMP_DIR/s-a.md.patch && git apply $TMP_DIR/s-a.md.patch
+true && F=$S_BUTTON && sed -i 's/a/b/' "\$F"
+[ -f x ] || F=$S_BUTTON; sed -i 's/a/b/' "\$F"
+if true; then D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"; fi
+f() { local D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"; }; f
+D=docs; D=packages/design-system/src/components/Button; sed -i 's/a/b/' "\$D/button.tsx"
+D=packages/design-system/src/components/Button/button; sed -i 's/a/b/' "\$D".tsx
+sed -i 's/a/b/' "packages/design-system/src/components/Button/button".tsx
+printf {-v,'BASH_CMDS[sed]',/x}; $S_LIST
+[[ 1 -eq BASH_CMDS[sed]=1 ]]; $S_LIST
+[[ 1 -eq 'BASH_CMDS[sed]=1' ]]; $S_LIST
+echo "\${a[BASH_CMDS[sed]=1]}"; $S_LIST
+echo "\${x:BASH_CMDS[sed]=1}"; $S_LIST
+test -v 'a[\$(x)]'; $S_LIST
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_pass_silent "21b$W_N. $case_cmd → 放行"
+done <<EOF
+git stash
+git stash push -m later -- $S_BUTTON
+git stash list
+git stash show -p stash@{1}
+git stash drop stash@{1}
+git stash pop
+git stash pop stash@{0}
+git stash apply stash@{2}
+git stash push -q && npm test; git stash pop
+git -c core.x=1 apply $TMP_DIR/s-a.md.patch
+git --no-pager apply $TMP_DIR/s-button.stories.tsx.patch
+git --no-pager apply --check $TMP_DIR/s-button.tsx.patch
+git --no-pager log --oneline -3 -- $S_BUTTON
+true && F=docs/a.md && sed -i 's/a/b/' "\$F"
+if true; then D=docs; sed -i 's/a/b/' "\$D/a.md"; fi
+true && F=$S_STORY && sed -i 's/a/b/' "\$F"
+D=packages/design-system/src/components/Button; cat "\$D/button.tsx" | head -3 > $TMP_DIR/s-out.txt
+grep -n 'a[0-9]{2}' docs/a.md; $S_LIST
+awk '{print \$1}' docs/a.md; $S_LIST
+echo "\$HOME \${X:0:3} \${X/a/b} \${a[0]} \${#X} \$(date +%s) \$?"; $S_LIST
+[ -f docs/a.md ] && $S_LIST
+[[ -n "\$X" ]] && $S_LIST
+printf '%s\\n' "\$X"; $S_LIST
+EOF
+S_NONE="$TMP_DIR/s-none"; mkdir -p "$S_NONE/packages/design-system/src"; git -C "$S_NONE" init -q
+run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$S_NONE"
+expect_pass_silent "21b24. 沒有任何暫存 → 沒東西可寫 → 放行"
+run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
+expect_block "21a27. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

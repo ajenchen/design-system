@@ -82,6 +82,9 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # BL-764 / BL-796 / BL-229(2026-12-22,§19):受管 = 路徑長相 + 真的在某一份 repo 工作樹裡(暫存資料夾的測試夾具不算);同一條指令
 # 先給字面值的變數代回去再判;迴圈清單的 $( ) 與 find -exec 只跑唯讀指令時不算整批寫入;補上 `>&` / `1<>` / `=>` / `2>` / `&>>` /
 # `--output=` / `-fprint` / `ln` 與「目的地由迴圈變數決定」(`> "$f"`、`> "./$f"`、`> "$PWD/$f"`、`> <目錄>/$f`)這幾種漏擋。
+# BL-1268(2026-12-26,§21):`git stash pop / apply / branch` 照那一筆暫存動到的檔判(問 git,只讀);`git` 後面夾全域選項(`-c`、`--no-pager`)的
+# apply / am / checkout / restore 照樣認;補丁檔是同一則指令前面才寫的 → 不照磁碟上的舊內容判;`&&` 後面、if 或函式裡給值的變數也代進去判(只加不減)。
+# cherry-pick / merge / rebase / switch 不在此列:寫進來的是已經提交過、看得到紀錄的內容。
 # 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
 # 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。
 # 清單由指令產生的迴圈裡,只認重導到迴圈變數;`| tee "$f"`、`cp <檔> "$f"`、`mv "$f.new" "$f"`、變數帶改寫的 `> "${f%.tsx}.tsx"` 仍看不到。
@@ -91,7 +94,7 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 
 # 命令字串裡有沒有「會寫檔」的動作。回 0 = 有。
 bash_cmd_writes() {
-  local c="$1" n re rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_writer re_inplace_perl re_redirect re_output_option target re_open re_git_tree re_git_patch re_fixer re_prettier_w re_sed_w lead lead_cmd
+  local c="$1" n re rest re_verb re_inplace_sed re_sort_out re_uniq_out re_xargs_writer re_inplace_perl re_redirect re_output_option target re_open re_git_options re_git_tree re_git_patch re_fixer re_prettier_w re_sed_w lead lead_cmd
   # 動詞前面的分隔也認引號:`bash -c "sed -i …"`、`sh -c 'cp …'` 的動詞緊接在引號後面(BL-274 兩面對照組抓到的漏擋;
   # 只會多叫一次 approval-evidence.mjs 判目標,不會多擋 —— 例如 `echo "cp 是動詞"` 由那裡判成不寫)。
   # 也認 `/` 與 `\`:指令帶路徑或反斜線(`/bin/cp`、`\cp`、`xargs -n2 /usr/bin/uniq`、`xargs -n2 \uniq`)照樣執行那個指令
@@ -121,11 +124,14 @@ bash_cmd_writes() {
   re_inplace_perl="${lead}"'(perl|ruby)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+-[0-9]*[a-hj-ln-zA-HJ-LN-Z]*i'
   [[ "$c" =~ $re_inplace_perl ]] && return 0
   # git 把版本庫內容寫回工作目錄:`git checkout <rev> -- <路徑>`、`git restore <路徑>`(N47 ① 複核)
-  re_git_tree="${lead}"'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(checkout|restore)([[:space:]]|$)'
+  # git 與子指令中間可以夾全域選項(`git -c a=b apply`、`git --no-pager checkout …`;BL-1268)
+  re_git_options='([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[pP]|--[a-z][a-z-]*(=[^[:space:]]+|[[:space:]]+[^-[:space:]][^[:space:]]*)?))*'
+  re_git_tree="${lead}git${re_git_options}"'[[:space:]]+(checkout|restore)([[:space:]]|$)'
   [[ "$c" =~ $re_git_tree ]] && return 0
   # 套補丁:`git apply` / `git am`(`patch` 已在上面的動詞清單)。寫到哪些檔看補丁內容,由
   # approval-evidence.mjs#bashCommandWriteTargets 讀補丁標頭算(N47 ① 複核二,2026-10-07;改前 `git am` 完全沒認)。
-  re_git_patch="${lead}"'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(apply|am)([[:space:]]|$)'
+  # `git stash pop / apply / branch` 同一類:寫回哪些檔由同一支問 git(BL-1268;改前完全沒認)
+  re_git_patch="${lead}git${re_git_options}"'[[:space:]]+(apply|am|stash[[:space:]]+(pop|apply|branch))([[:space:]]|$)'
   [[ "$c" =~ $re_git_patch ]] && return 0
   # 格式化 / 自動修正工具就地改寫:prettier --write / -w、eslint --fix、biome --write / --apply、stylelint --fix
   re_fixer='(^|[[:space:]])(--write|--fix|--apply|--apply-unsafe)([[:space:]=]|$)'
