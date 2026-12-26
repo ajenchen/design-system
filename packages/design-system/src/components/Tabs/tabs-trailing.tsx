@@ -15,7 +15,8 @@ import {
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { formatCount } from '@/design-system/lib/format-count'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
-import { whenLaidOut } from '@/design-system/lib/when-laid-out'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
+import { inStep, sharedSizes } from '@/design-system/lib/in-step'
 import { readRegionDensity } from '@/design-system/lib/overlay-density'
 
 /**
@@ -97,17 +98,24 @@ export function useRowOverflowing(row: HTMLElement | null): boolean {
     // 插槽可能放不下就收掉:收著的時候用它收掉前佔的寬(連內距)補回來判,不然收掉就放得下、放回來又放不下,一直閃(BL-1335)
     let rest = 0
     let tier = ''
-    const update = () => {
+    let was = false
+    const update = function* () {
+      if (!isLaidOut(row)) return // 藏著:量到的都是 0,留著藏之前的
       const density = JSON.stringify(readRegionDensity(row))
       const slotted = !swapped.current || !!row.querySelector('[data-tabs-end]')
       if (slotted) { rest = row.scrollWidth - list.offsetWidth; tier = density }
       // 收著的時候換了密度:記著的寬過期,先放回來重量
-      setOverflowing(tier === density && list.offsetWidth + rest > row.clientWidth + 1)
+      const now = tier === density && list.offsetWidth + rest > row.clientWidth + 1
+      setOverflowing(now)
+      const resizes = now !== was
+      was = now
+      return resizes
     }
-    recheck.current = update
-    update()
+    const sizes = sharedSizes(update)
+    recheck.current = () => { inStep([update()]) } // 同一次重畫裡做完:排到下一輪的話,插槽放不下就變窄的會每格來回
+    sizes.again()
     // 內容變寬或變窄不改變這一列自己的大小 → 一併看列裡的每一塊(分頁列、尾端插槽)與每個分頁
-    const stops = [row, list].map((el) => watchChildSizes(el, whenLaidOut(el, update)))
+    const stops = [row, list].map((el) => watchChildSizes(el, sizes.again, [], sizes))
     return () => stops.forEach((stop) => stop())
   }, [row])
   return overflowing

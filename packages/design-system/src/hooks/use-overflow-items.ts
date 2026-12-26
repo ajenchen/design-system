@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { inStep, ownSizes, sharedSizes } from '@/design-system/lib/in-step'
+import { inStep, ownSizes, sharedSizes, type Run } from '@/design-system/lib/in-step'
 import { overflowJudge, overflowRoom } from '@/design-system/lib/overflow-judge'
 import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
@@ -104,10 +104,12 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, 
     if (!el) return
 
     let canScroll = false
-    const update = function* (): Generator<void> {
+    const update = function* (): ReturnType<Run> {
       if (el.clientWidth === 0) return // 整塊藏著(例:切到別的分頁):量到的全是 0,留著原本的,切回來第一格箭頭才還在
+      const was = canScroll
       canScroll = yield* fit.overflows()
       edges()
+      return canScroll !== was
     }
     const fit = (judge.current ??= judgeOf(el, update))
     // 捲動只影響停在哪一端,不會改變放不放得下,不重判
@@ -253,7 +255,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     const container = containerRef.current
     if (!container) return
 
-    const compute = function* (scrolling = false): Generator<void> {
+    let was = false
+    const compute = function* (scrolling = false): ReturnType<Run> {
       const containerWidth = container.clientWidth
       if (containerWidth === 0) return
 
@@ -275,7 +278,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
       if (!shown.current) around.remember()
       // 沒有鈕就全部放得下 → 收掉鈕(BL-1327)。鈕放在容器裡時它自己也撐寬內容,所以另看每一項的右緣(沒捲開時才算數)
       // 捲到一半不量:寬沒變、答案不會變,量的瞬間捲動位置會被夾住,平順捲動會停在半路
-      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && (yield* around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), ...around.around()].join(), () => container.scrollWidth <= container.clientWidth + tolerance
+      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && (yield* around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), JSON.stringify(around.around())].join(), () => container.scrollWidth <= container.clientWidth + tolerance
         || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance))))
       // 完全可見條件: item 的左右邊都在可視窗口內
       const overflow = fitsWithoutTrigger ? [] : boxes
@@ -291,6 +294,9 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
         }
         return overflow
       })
+      const resizes = was !== overflow.length > 0
+      was = overflow.length > 0
+      return resizes
     }
 
     const around = (room.current ??= overflowRoom(container, compute))

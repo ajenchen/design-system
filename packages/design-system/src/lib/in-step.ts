@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 
-/** 量一排、必要時換個樣子再量、最後重畫。讀跟寫各自成一步,步與步之間 `yield`:讀 → 寫 → 讀 → 放回 → 讀 */
-export type Run = () => Generator<void>
+/** 量一排、必要時換個樣子再量、最後重畫。讀跟寫各自成一步,步與步之間 `yield`:讀 → 寫 → 讀 → 放回 → 讀。重畫會改到大小(多出或收掉東西)的回 `true` */
+export type Run = () => Generator<void, boolean | void>
 
 /** 看著的 → 有動就叫誰 */
 const told = new Map<Element, Set<() => void>>()
@@ -16,13 +16,19 @@ let observer: ResizeObserver
  * @internal — 整頁一起量、一起重畫(BL-1375、BL-1376)。
  * 每一步大家都做完才走下一步:一百排各自「換樣子、量、放回、重畫」,瀏覽器要排版幾百次;一起走只要幾次。
  */
-export function inStep(runs: Generator<void>[]): void {
-  while (runs.length) runs = runs.filter((run) => !run.next().done)
+export function inStep(runs: ReturnType<Run>[]): boolean {
+  let resizes = false
+  while (runs.length) runs = runs.filter((run) => {
+    const { done, value } = run.next()
+    resizes ||= !!value
+    return !done
+  })
+  return resizes
 }
 
 /** 一排出錯不連累別排(別排要走完,換過的樣子才會放回);錯照樣丟出去 */
-function* guarded(run: Generator<void>): Generator<void> {
-  try { yield* run } catch (error) { queueMicrotask(() => { throw error }) }
+function* guarded(run: ReturnType<Run>): ReturnType<Run> {
+  try { return yield* run } catch (error) { queueMicrotask(() => { throw error }) }
 }
 
 const sizeOf = (el: Element) => { const { width, height } = el.getBoundingClientRect(); return width + '/' + height }
@@ -30,9 +36,10 @@ const sizeOf = (el: Element) => { const { width, height } = el.getBoundingClient
 function flush() {
   const runs = [...due].map((run) => guarded(run()))
   due.clear()
-  // 拿掉的子元素不留著
-  const before = [...told.keys()].flatMap((el) => el.parentElement ? [[el, sizeOf(el)] as const] : (told.delete(el), []))
-  flushSync(() => inStep(runs))
+  // 拿掉的子元素不留著(看 parentNode:掛在 ShadowRoot 最外層的沒有 parentElement,但還在畫面上)
+  for (const el of told.keys()) if (!el.parentNode) told.delete(el)
+  let before: [Element, string][] = []
+  flushSync(() => { if (inStep(runs)) before = [...told.keys()].map((el) => [el, sizeOf(el)]) })
   // 重畫改到看著的東西:瀏覽器這一輪不會再送,會往頁面丟「ResizeObserver loop」錯誤 → 先不看,下一格再接著看
   for (const [el, was] of before) if (sizeOf(el) !== was) {
     observer.unobserve(el)
@@ -66,9 +73,12 @@ export function sharedSizes(run: Run): Sizes {
   observer ??= new ResizeObserver((entries) => {
     for (const { target } of entries) told.get(target)?.forEach((again) => again())
   })
-  // 排進這一輪一起做(同一件事只做一次),在繪製前。視窗改寬時每一排各收到一次事件 → 等同一格的 rAF 才一起做
+  let first: Element | undefined
+  // 排進這一輪一起做(同一件事只做一次),在繪製前
   const again = () => {
-    if (!due.size) (window.event?.type === 'resize' ? requestAnimationFrame : queueMicrotask)(flush)
+    // 視窗改寬:每一排各收到一次事件,同一格又會收到尺寸通知 → 併進那一輪(重看一次 = 一定會通知),不多做一輪
+    if (first && window.event?.type === 'resize') return later(first)
+    if (!due.size) queueMicrotask(flush)
     due.add(run)
   }
   return {
@@ -78,6 +88,7 @@ export function sharedSizes(run: Run): Sizes {
       if (all.has(again)) return
       told.set(el, all.add(again))
       if (options) outer.add(el)
+      first ??= el
       later(el)
     },
     disconnect() {

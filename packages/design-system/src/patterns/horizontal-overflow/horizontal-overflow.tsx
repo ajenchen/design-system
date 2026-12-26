@@ -59,19 +59,23 @@ const reserveCss = (v: OverflowReserve) => (isNaN(Number(v)) ? v : `${v}px`)
 /**
  * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器旁邊放一個看不見的探針量它的寬,
  * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(捲動容器上的 inline style)讀到同一個值。不放在裡面:容器自己在看增減,會整頁多量一輪。
+ * `known` 記著用到的變數各是多少:沒變就用上次的,不必再放探針(拖寬時每一步都放,瀏覽器每一步都要多排版)。
  */
-function* resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): Generator<void, number> {
+function* resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve, known: { vars?: string; px: number }): Generator<void, number> {
   const probe = host.ownerDocument.createElement('div')
   probe.style.cssText = `position:absolute;visibility:hidden;height:0;padding:0;border:0;width:${reserve}`
+  const css = getComputedStyle(host)
+  const vars = String(reserve).replace(/--[\w-]+/g, (name) => css.getPropertyValue(name))
+  const stale = vars !== known.vars
   yield
-  if (typeof reserve === 'string') host.after(probe)
+  if (stale) host.after(probe)
   yield
-  const px = Number(reserve) || probe.offsetWidth
+  if (stale) Object.assign(known, { vars, px: Number(reserve) || probe.offsetWidth })
   yield
   probe.remove()
   yield
   yield // 「放不放得下」在這一步把捲動位置放回去,之後才輪到我們捲
-  return px
+  return known.px
 }
 
 /** 點一次 scroll arrow 滑動 80% 容器寬度 */
@@ -238,8 +242,9 @@ export function useRevealSelected<T extends HTMLElement>(
     // scrollLeft 夾回範圍內也會發 scroll 事件,那不是使用者捲的(第一版用 scroll / scrollend 判,overflow-reveal-selected 的
     // 縮放格全部變成「沒置中」,就是被這種事件誤判)。
     let userScrolledSinceReveal = false
+    const reserve = { px: 0 }
     const measure = function* (item: HTMLElement) {
-      const obstruction = (yield* resolveOverflowReservePx(scroller, reserveArrowWidth)) + FADE_WIDTH
+      const obstruction = (yield* resolveOverflowReservePx(scroller, reserveArrowWidth, reserve)) + FADE_WIDTH
       const s = scroller.getBoundingClientRect()
       const r = item.getBoundingClientRect()
       // 祖先若在做縮放動畫(Dialog / FileViewer 進場),getBoundingClientRect 是縮放後的值 → 換回版面像素

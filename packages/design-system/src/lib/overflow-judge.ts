@@ -73,8 +73,17 @@ export function overflowRoom(inner: Element, onRowResize: Run) {
       if (doubt && overflows) refuted.add(doubt)
       doubt = ''
     },
-    /** 會影響答案的寬(有差別的那幾層,連同裡面每一個) */
-    around: () => [...rows.keys()].flatMap((row) => [row, ...row.children]).map((el) => (el as HTMLElement).offsetWidth),
+    /** 會影響答案的寬(有差別的那幾層,連同裡面每一個)。`room` = 分得到的空間(跟著整層變寬的也算,例:灰底線),`beside` = 旁邊的東西 */
+    around() {
+      const room: number[] = [], beside: number[] = []
+      for (const row of rows.keys()) for (const el of [row, ...row.children]) {
+        const { offsetWidth } = el as HTMLElement;
+        (el.contains(inner) || offsetWidth === row.offsetWidth ? room : beside).push(offsetWidth)
+      }
+      return { room, beside }
+    },
+    /** 有差別的外框都還是記下時的寬 */
+    still: () => [...rows.keys()].every((row) => row.offsetWidth === before.get(row)?.[1]),
     stop: watch.disconnect,
   }
 }
@@ -86,9 +95,11 @@ function naturalWidth(content: Element): number {
   let left = Infinity
   let right = -Infinity
   for (const kid of box.children) {
-    if (!(kid instanceof HTMLElement) || !kid.offsetWidth) continue
-    left = Math.min(left, kid.offsetLeft)
-    right = Math.max(right, kid.offsetLeft + kid.offsetWidth)
+    const width = kid instanceof HTMLElement && kid.offsetWidth
+    if (!width) continue
+    const { offsetLeft } = kid as HTMLElement
+    left = Math.min(left, offsetLeft)
+    right = Math.max(right, offsetLeft + width)
   }
   return right > left ? right - left : 0
 }
@@ -96,18 +107,22 @@ function naturalWidth(content: Element): number {
 /**
  * @internal — 捲動容器「放不放得下」的判定(BL-1335):跟現在畫了什麼無關,同一個寬只有一種結果。
  * 放不下時內容尾端會多留白(接 ⌄ 用),所以內容的寬 = 自己排起來的寬 + 「放得下」時量到的內距;換密度時內距會變 → 先回到「放得下」的樣子重量。
- * 樣子換好之後(畫面更新前)叫一次 `drawn`。寬都沒變就不再量:量的瞬間捲動位置會被夾住,正在平順捲動的會停在半路(捲到兩端時遮罩一變就會被叫一次)。
+ * 樣子換好之後(畫面更新前)叫一次 `drawn`。
+ * 放不下過一次就記著那時的寬:之後內容沒變窄、旁邊沒變、分到的空間沒變大,一定還是放不下,不再量。一路拖窄不必每一步換樣子;
+ * 寬都沒變時更不能量:量的瞬間捲動位置會被夾住,正在平順捲動的會停在半路(捲到兩端時遮罩一變就會被叫一次)。
  */
 export function overflowJudge(container: Element, onRowResize: Run) {
   const room = overflowRoom(container, onRowResize)
   let swapped = false
   let padding = 0
   let tier: string | null = null
-  /** 上次量的時候的寬與答案 */
-  let seen = ''
-  let answer = false
   let need = 0
-  const look = () => [tier, need = naturalWidth(container) + padding, container.clientWidth, ...room.around()].join()
+  const look = () => {
+    const { room: spaces, beside } = room.around()
+    return { need: naturalWidth(container) + padding, spaces: [container.clientWidth, ...spaces], beside: beside.join() }
+  }
+  /** 放不下的時候各有多寬 */
+  let tight: ReturnType<typeof look> | null = null
   return {
     *overflows(): Generator<void, boolean> {
       const density = JSON.stringify(readRegionDensity(container))
@@ -122,17 +137,19 @@ export function overflowJudge(container: Element, onRowResize: Run) {
         room.saw(overflows)
         return overflows
       }
-      const now = look()
-      if (now !== seen || tier !== density) {
-        seen = now
-        answer = tier === density && !(yield* room.fits(now, () => need <= container.clientWidth + 1))
-      }
-      return answer
+      const now = look(), last = tight
+      if (tier === density && last && now.need >= last.need && now.beside === last.beside && now.spaces.every((width, i) => width <= last.spaces[i])) return true
+      tight = tier === density && !(yield* room.fits(JSON.stringify(now), () => now.need <= container.clientWidth + 1)) ? now : null
+      return !!tight
     },
     drawn(overflowing: boolean) {
       swapped = overflowing
-      seen = ''
-      if (swapped) room.swap()
+      tight = null
+      if (!swapped) return
+      room.swap()
+      // 剛判完放不下:外框與內容都還是那個寬,就是放不下時的寬,不必馬上換回去再量一次
+      const now = look()
+      if (now.need === need && room.still()) tight = now
     },
     stop: room.stop,
   }

@@ -1914,10 +1914,15 @@ const SHARED_ROWS = [{ id: 'density-shared', group: 'shared', show: 'density-row
     two.style.width = '160px'; await frames(3); reads = 0
     two.style.width = '170px'; await frames(3)
     out.拿掉後還量 = reads
+    // 掛在 shadow root 最外層的:沒有 parentElement,但還在畫面上
+    const inner = box().attachShadow({ mode: 'open' }).appendChild(Object.assign(document.createElement('div'), { style: 'width:50px;height:10px' })); let shadowed = 0
+    stops.push(watch(inner, function* () { shadowed++ })); await frames(3); two.style.width = '180px'; await frames(3); shadowed = 0
+    inner.style.width = '60px'; await frames(3)
+    out.影子最外層 = shadowed
     for (const { disconnect } of stops) disconnect()
     return out
   })
-  const want = { 換過樣子: 300, 丟出錯: 1, 放回來: 100, 另一個照樣: 1, 拿掉後還量: 0 }
+  const want = { 換過樣子: 300, 丟出錯: 1, 放回來: 100, 另一個照樣: 1, 拿掉後還量: 0, 影子最外層: 1 }
   return [Object.entries(want).every(([key, value]) => got[key] === value), Object.entries(want).map(([key, value]) => `${key} ${got[key]}(應為 ${value})`).join('、')]
 } }]
 // 門檻附近(BL-1335):「⌄」、箭頭、「+」自己佔位,放不放得下的答案會改變自己的前提。變窄、變寬、那個寬重新掛上,三條路要是同一個樣子;停住之後不再動
@@ -2052,7 +2057,7 @@ const turnsRow = (id, what, [from, to]) => ({ id, group: 'edge', show: id, what:
 // 整頁一起量、一起重畫(BL-1375、BL-1376)。兩件都看次數,跟機器快慢無關
 const TOGETHER_SHOWS = ['edge-chips-menu', 'edge-chips-scroll', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-tabs-none', 'edge-tabs-actions', 'edge-turns-title', 'edge-turns-slot']
 // 在通知裡當場重畫、改到還看著的東西,瀏覽器那一輪送不完就往頁面丟一次錯誤;167 是 0 次
-const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], what: '跨過門檻(改寬、內容變寬、換密度)時,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], what: '跨過門檻(改寬、內容變寬、換密度、藏著改寬再放回來)時,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
   const loud = [], crossed = []
   for (const show of TOGETHER_SHOWS) {
     const got = await page.evaluate(async (show) => {
@@ -2066,7 +2071,8 @@ const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], wha
       const hear = (event) => { if (/ResizeObserver loop/.test(event.message)) count[hear.step] = (count[hear.step] ?? 0) + 1 }
       window.addEventListener('error', hear)
       for (const [step, act] of [['一開始', () => wide(0)], ['變窄', () => wide(-60)], ['變寬', () => wide(60)], ['內容變寬', () => spaced('4px')], ['內容變回來', () => spaced('')],
-        ['換密度', () => document.documentElement.setAttribute('data-density', 'lg')], ['換回來', () => document.documentElement.removeAttribute('data-density')]]) { hear.step = step; act(); await painted(); looks.add(tools()) }
+        ['換密度', () => document.documentElement.setAttribute('data-density', 'lg')], ['換回來', () => document.documentElement.removeAttribute('data-density')],
+        ['藏起來', () => { document.querySelector('[data-case]').style.display = 'none' }], ['藏著改寬', () => wide(-60)], ['放回來', () => { document.querySelector('[data-case]').style.display = '' }]]) { hear.step = step; act(); await painted(); looks.add(tools()) }
       window.removeEventListener('error', hear)
       return { count, looks: looks.size }
     }, show)
@@ -2078,7 +2084,9 @@ const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], wha
 } }
 // 一排各自「換樣子、量、放回、重畫」的話,瀏覽器的排版次數跟著排數長(修前每多一排多 2–8 次);一起做就跟排數無關
 const TOGETHER_FEW = 5, TOGETHER_MANY = 25
-const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0], what: `改寬時的排版次數不跟著排數長(${TOGETHER_FEW} 排對 ${TOGETHER_MANY} 排)`, run: async ({ page }) => {
+// 改寬本身 1 次。結論不會變(內容沒變、空間只變小)就不該再換樣子量、也不該再放探針
+const TOGETHER_STILL = 2
+const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0], what: `改寬時的排版次數不跟著排數長(${TOGETHER_FEW} 排對 ${TOGETHER_MANY} 排);一直放不下、只是更窄時最多 ${TOGETHER_STILL} 次`, run: async ({ page }) => {
   const cdp = await page.context().newCDPSession(page), grew = [], size = page.viewportSize()
   await cdp.send('Performance.enable')
   const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
@@ -2100,6 +2108,7 @@ const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0
       await page.setViewportSize(size)
     }
     if (!Object.values(per).every(([few]) => few > 0)) throw new InstrumentError(`edge-together ${show}:沒有排版(${JSON.stringify(per)})`)
+    if (per.還是窄[1] > TOGETHER_STILL) grew.push(`${show} 還是窄 ${per.還是窄[1]} 次`)
     for (const [step, [few, many]] of Object.entries(per)) if ((many - few) / (TOGETHER_MANY - TOGETHER_FEW) >= 0.5) grew.push(`${show} ${step} ${few} → ${many} 次`)
   }
   await cdp.detach()
@@ -2278,12 +2287,12 @@ const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const noSpacing = (id, file, red, re) => ({ id, group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file, red: [red], apply: (s) => replaceOnce(s, re, '(() => () => {})(') })
 const plainWatch = (id, file, red, re, to) => ({ id, group: 'hide', what: '修前:藏著時照樣量,切回來晚一格才改', file, red, apply: (s) => replaceOnce(s, re, to) })
 const MOTION_MUTANTS = [
-  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-tabs-end', 'hide-row-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
+  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-row-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
   plainWatch('hide-aside-plain', 'components/AppShell/app-shell-aside-header.tsx', ['hide-aside'], /whenLaidOut\(right, measure\)/, 'measure'),
   plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
   { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\?\.observe\(el\)/, '') },
   { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\?\.observe\(el\)/, '') },
-  plainWatch('hide-tabs-end-plain', 'components/Tabs/tabs-trailing.tsx', ['hide-tabs-end'], /whenLaidOut\(el, update\)/, 'update'),
+  { id: 'hide-tabs-end-late', group: 'hide', what: '分頁列尾端再出現時等下一格才量', file: STEP_FILE, red: ['hide-tabs-end'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   plainWatch('hide-row-end-late', 'patterns/element-anatomy/item-anatomy.tsx', ['hide-row-end'], /whenLaidOut\(el, measure\), null/, 'measure, null'),
   plainWatch('hide-mask-late', 'components/AgentPanel/agent-panel.tsx', ['hide-mask'], /whenLaidOut\(root, \(\) => \{\}, \(\) => flushSync\(\(\) => measureRef\.current\(\)\)\)/, '() => {}'),
   { id: 'hide-mask-before-shell', group: 'hide', what: '助理那一支排在整頁框架量寬之前', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-mask-focus'], apply: (s) => replaceOnce(s, /React\.useEffect(\(\(\) => \{\n {6}const root = rootRef\.current\n {6}if \(!root\) return\n {6}const shown = )/, 'React.useLayoutEffect$1') },
@@ -2302,19 +2311,21 @@ const MOTION_MUTANTS = [
   { id: 'carousel-ignores-end-margin', group: 'spaced', what: '不看最後一張後面的外距', file: 'components/Carousel/carousel.tsx', red: ['spaced-carousel'], apply: (s) => replaceOnce(s, /, i === all\.length - 1 && getComputedStyle\(el\)\.margin/, '') },
   { id: 'row-no-spacing', group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file: 'lib/watch-child-sizes.ts', red: ['spaced-edges', 'spaced-indices'], apply: (s) => replaceOnce(s, /watchSpacing\((?=\[container\])/, '(() => () => {})(') },
   { id: 'edge-judged-as-drawn', group: 'edge', what: '修前:拿現在畫著的樣子的寬去判', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-slot', 'edge-slot-changes', 'edge-density-all', 'edge-density', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-chips-menu', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /swapped = overflowing/, 'swapped = false') },
-  { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /answer = tier === density && /, 'answer = ') },
-  { id: 'edge-measures-again', group: 'edge', what: '寬沒變也重量', file: ROOM_FILE, red: ['edge-reach-end'], apply: (s) => replaceOnce(s, /if \(\w+ !== seen\b.*\) \{/, 'if (true) {') },
+  { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density-all', 'edge-density'], apply: (s) => replaceOnce(replaceOnce(s, /tight = tier === density && /, 'tight = '), /if \(tier === density && last/, 'if (last') },
+  { id: 'edge-measures-again', group: 'edge', what: '放不下的時候每次都換樣子重量', file: ROOM_FILE, red: ['edge-together', 'edge-reach-end'], apply: (s) => replaceOnce(s, /now\.need >= last\.need/, 'false') },
+  { id: 'edge-probes-again', group: 'edge', what: '預留寬每次都放探針量', file: REVEAL_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /vars !== known\.vars/, 'true') },
   { id: 'more-measures-on-scroll', group: 'indices', what: '捲動時也量', file: INDICES_FILE, red: ['more-reach-end'], apply: (s) => replaceOnce(s, /!\(scrolling && scrollLeft > 0\) && /, '') },
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
   // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
-  { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => inStep\(runs\)\)/, 'for (const run of runs) flushSync(() => inStep([run]))') },
-  { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /\(window\.event\?\.type === 'resize' \? requestAnimationFrame : queueMicrotask\)/, 'requestAnimationFrame') },
+  { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\)/, 'for (const run of runs) flushSync(() => { if (inStep([run]))') },
+  { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },
   { id: 'edge-still-watching', group: 'edge', what: '修前:重畫改到的還看著,瀏覽器那一輪送不完', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(sizeOf\(el\) !== was\) \{/, 'if (false) {') },
   { id: 'sizes-error-stops-rest', group: 'shared', what: '一個出錯,別的停在換過的樣子', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /guarded\(run\(\)\)/, 'run()') },
   { id: 'sizes-stops-same-run', group: 'shared', what: '照函式認,停一個就停到別人', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /disconnect\(\) \{\n {6}told\.forEach\(/, 'disconnect() {\n      due.delete(run); told.clear(); told.forEach(') },
-  { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /el\.parentElement \?/, 'true ?') },
+  { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /if \(!el\.parentNode\)/, 'if (false)') },
+  { id: 'sizes-drops-shadow', group: 'shared', what: '把 shadow root 最外層的當成拿掉了', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /!el\.parentNode/, '!el.parentElement') },
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
   { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-tabs-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-none'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
