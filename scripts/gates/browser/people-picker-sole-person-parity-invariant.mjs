@@ -1121,6 +1121,17 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(-1).concat(bad.slice(0, 3)).join(';')}` : `${cells} 格都相同`]
 } }
+/** 一個都還沒露的先給,只在都是標籤時:有頭像就給目前多拿最少的那一個(people-picker.spec.md「頭像堆疊放得下幾顆」) */
+const peopleKeepRow = { id: 'people-beside-tags', group: 'people-tags', show: 'late-inside', what: '多人旁邊是標籤:頭像不為了讓標籤先露一個而收起來;兩個都是標籤時各露一個(BL-1374)', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+    window.__mix([{ f: [['tags', [1, 0, 5]], ['people', 6]], mode: 'edit', width: 260 }, { f: [['tags', [2, 3, 5]], ['tags', [2, 3, 5]]], mode: 'edit', width: 380 }], true); await settle()
+    const out = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-field-mode]')].map((f) => [...f.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length))
+    window.__show('late-inside'); await settle()
+    return out
+  })
+  return [`${seen}` === '0,6,1,1', `標籤 + 多人 260px:${seen[0]};兩個標籤 380px:${seen[1]}(要 0,6 與 1,1)`]
+} }
 /** 箭頭與「+N」都在外框裡、互不壓到,那一排不凸出 */
 const tidy = async (page, list) => page.evaluate(async (list) => {
   const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, rect = (e) => e.getBoundingClientRect(), shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
@@ -1461,7 +1472,7 @@ const SOURCE_ROWS = [
   shownLaterRow,
   lateFontRow,
   columnRow,
-  squeezeRow,
+  squeezeRow, peopleKeepRow,
   tagsBesideRow,
   tagsTightRow,
   tagsPairRow,
@@ -1857,6 +1868,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
   { id: 'layout-unread', group: 'later', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,多出一則「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /\n    room\(\) \/\/ .*\n/, '\n') },
+  { id: 'people-wait-tags', group: 'people-tags', what: '有頭像時也先讓每一欄露一個:多人收到剩兩位', file: HUG_ROOM, red: ['people-beside-tags'],
+    apply: (s) => replaceOnce(s, /\(!even && px\[2\]/, '(px[2]') },
   { id: 'turned-unheard', group: 'later', what: '掛上時外面還是直排,變成橫排之後沒有改看外面那一排:拉寬放不回來(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /if \(row === top && deep === across\) return/, 'if (top) return') },
   { id: 'apart-not-woken', group: 'later', what: '自己分寬的那一小排登記了,外面那一排的欄位不知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
