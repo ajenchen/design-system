@@ -81,7 +81,7 @@ const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
 
 /** 「上一張 / 下一張」到端點那一顆的收起條件(Carousel、FileViewer 共用 lib/focusable-disabled.ts 的常數) */
-const END_ARROW_CLASSES = readFileSync(join(ROOT, 'packages/design-system/src/lib/focusable-disabled.ts'), 'utf8').match(/export const HIDE_AT_END_UNLESS_KEYBOARD = \[([\s\S]*?)\]\.join/)?.[1] ?? ''
+const END_ARROW_CLASSES = readFileSync(join(ROOT, 'packages/design-system/src/lib/focusable-disabled.ts'), 'utf8').match(/export const HIDE_AT_END_UNLESS_KEYBOARD =([\s\S]*?)(?:\n\n|\n*$)/)?.[1] ?? ''
 const END_ARROW_HIDES = { re: /\[&:has\(button:disabled\)\]:opacity-0/, why: '到端點停用的箭頭不收起(沒有套 lib/focusable-disabled.ts 的 HIDE_AT_END_UNLESS_KEYBOARD,或那一份少了停用就收起)' }
 const END_ARROW_KEYBOARD_EXCEPTION = { re: /\[&:has\(button\[data-disabled-focusable\]:not\(:focus-visible\)\)\]:opacity-0/, why: '到端點的收起條件沒有排除鍵盤焦點 → 鍵盤按到底的箭頭連同焦點框一起消失' }
 // 每筆 = 一個 hover-reveal affordance:檔案 + 定位它的函式/註解錨點
