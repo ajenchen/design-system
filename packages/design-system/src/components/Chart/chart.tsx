@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { useShownKeys } from '@/design-system/lib/shown-keys'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 
 /**
@@ -37,7 +38,7 @@ export type ChartConfig = {
   )
 }
 
-type ChartContextProps = { config: ChartConfig }
+type ChartContextProps = { config: ChartConfig; mounting: boolean }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -143,7 +144,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const ctxValue = React.useMemo(() => ({ config }), [config])
+    // 整塊藏起來時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好(mounting = 正在掛,見 ChartLegendContent)
+    const [shown, mounting] = useShownKeys(innerRef)
+    const ctxValue = React.useMemo(() => ({ config, mounting }), [config, mounting])
     // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
     React.useEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -187,7 +190,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         >
           <ChartStyle id={chartId} config={config} />
           {clearTextCache}
-          <RechartsPrimitive.ResponsiveContainer {...remeasure}>
+          <RechartsPrimitive.ResponsiveContainer key={shown} {...remeasure}>
             {children}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
@@ -403,8 +406,12 @@ interface ChartLegendContentProps extends React.ComponentProps<'div'> {
 
 const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentProps>(
   ({ className, hideIcon = false, payload, verticalAlign = 'bottom', nameKey }, ref) => {
-    const { config } = useChart()
-    if (!payload?.length) return null
+    const { config, mounting } = useChart()
+    // Recharts 的圖例剛掛上就量自己,系列名晚一步才到;量到空的會先不留位置、下一格才補。正在重新掛的那一步先放設定裡的系列撐出同樣的高,畫出來之前換成真的
+    const items: RechartsLegendPayloadItem[] | undefined = payload?.length || !mounting
+      ? payload
+      : Object.keys(config).filter((key) => config[key].color || config[key].theme).map((key) => ({ value: key, dataKey: key, [nameKey ?? 'name']: key }))
+    if (!items?.length) return null
 
     return (
       <div
@@ -415,7 +422,7 @@ const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentPr
           className,
         )}
       >
-        {payload.map((item) => {
+        {items.map((item) => {
           const key = `${nameKey || item.dataKey || 'value'}`
           const itemConfig = getPayloadConfig(config, item, key)
           return (

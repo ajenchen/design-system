@@ -9,6 +9,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { useShownKeys } from '@/design-system/lib/shown-keys'
 import { formatCount } from '@/design-system/lib/format-count'
 
 /**
@@ -125,7 +126,10 @@ const Slider = React.forwardRef<
   }
 
   // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
-  if (fieldMode === 'view' || fieldMode === 'readonly') {
+  const valueOnly = fieldMode === 'view' || fieldMode === 'readonly'
+  // 把手貼邊的位移照 Radix 量到的把手寬算(@radix-ui/react-use-size),藏著時它記成 0,切回來第一格會偏最多半顆把手
+  const [shown] = useShownKeys(innerRef, !valueOnly)
+  if (valueOnly) {
     // 給了 name 就照舊隨原生表單送出:軌道不畫,Radix 放在把手裡的隱形 input 也跟著沒了,這裡補上;
     // 名稱照 Radix 的寫法 —— 一個值 = name,區間 = name[](@radix-ui/react-slider SliderThumb)。`disabled` 的照原生規則不送
     const { name, form, disabled } = props
@@ -199,7 +203,7 @@ const Slider = React.forwardRef<
       */}
       {Array.from({ length: thumbCount }).map((_, i) => (
         <SliderPrimitive.Thumb
-          key={i}
+          key={`${shown}-${i}`}
           className={cn(
             'block h-4 w-4 shrink-0 rounded-full cursor-grab',
             'bg-on-emphasis border-2 border-primary',

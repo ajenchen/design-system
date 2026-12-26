@@ -89,6 +89,8 @@ benchmark:
 | **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫**,指標按軌道 / 把手時不畫(把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
+整塊藏起來(分頁、收合區塊)再切回來:切回來的第一格把手就在該在的位置。
+
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**
 
 實心 primary thumb 會讓 thumb fill 與 range fill 使用同一 token → 失去位置辨識語意(特別是 range mode 兩個 thumb 與 primary range 共存時)。白底 + 邊框讓 thumb 與 range 視覺可區分——thumb 作為位置指示器,必須能從 range 中辨別。
