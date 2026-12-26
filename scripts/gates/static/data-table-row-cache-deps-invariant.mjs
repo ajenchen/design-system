@@ -256,8 +256,6 @@ const ALLOW_HEADER = {
 }
 const TARGETS = [
   { name: 'renderRowFresh', depsVar: 'epochDeps', allow: ALLOW_ROW, inherit: null },
-  // 列殼(2026-09-09)也走同一份快取,依賴同樣要列全(Codex R9);白名單與真列共用,「沒人用的白名單項」只在真列那一筆檢查
-  { name: 'renderShellRow', depsVar: 'epochDeps', allow: ALLOW_ROW, inherit: null, sharedAllow: true },
   { name: 'renderHeaderRowFresh', depsVar: 'headerEpochDeps', allow: ALLOW_HEADER, inherit: 'epochDeps' },
 ]
 
@@ -379,7 +377,7 @@ export function rowObjectUses(src, targetNames, fileName = 'x.tsx') {
 }
 /** 列物件用法檢查:回傳不合格的項 */
 function checkRowObject(src) {
-  const r = rowObjectUses(src, ['renderRowFresh', 'renderShellRow'], FILE); if (!r) return ['找不到 renderRowFresh / renderShellRow']
+  const r = rowObjectUses(src, ['renderRowFresh'], FILE); if (!r) return ['找不到 renderRowFresh']
   const bad = []; const seenRow = new Set(); const seenCell = new Set(); const seenHandoff = new Set()
   for (const u of r.uses) {
     if (u.kind === 'row') { seenRow.add(u.name); if (!(u.name in ROW_MEMBER_READS)) bad.push(`列物件成員 row.${u.name}(第 ${u.line} 行)沒有列管:沿用的列元素閉包裡是上一輪的列物件,先證明讀它不會過期再加進 ROW_MEMBER_READS`) }
@@ -435,7 +433,7 @@ export function ownIdReads(src, targetNames, names, fileName = 'x.tsx') {
   return out
 }
 function checkOwnIdReads(src) {
-  const found = ownIdReads(src, ['renderRowFresh', 'renderShellRow'], Object.keys(OWN_ID_READS), FILE); if (!found) return ['找不到 renderRowFresh / renderShellRow']
+  const found = ownIdReads(src, ['renderRowFresh'], Object.keys(OWN_ID_READS), FILE); if (!found) return ['找不到 renderRowFresh']
   const bad = []
   for (const u of found) if (!OWN_ID_READS[u.name].includes(u.text)) bad.push(`${u.name}(第 ${u.line} 行)讀的不是這一列 / 這一格自己的答案:「${u.text}」不在 OWN_ID_READS(准的寫法:${OWN_ID_READS[u.name].join(' 或 ')})`)
   for (const [name, forms] of Object.entries(OWN_ID_READS)) {
@@ -526,7 +524,7 @@ function run(src) {
     const inDeps = (k) => deps.has(k) || deps.has('tableStateForEpoch.' + k) || (inherited ? inherited.has(k) || inherited.has('tableStateForEpoch.' + k) : false)
     const ALLOW = T.allow; const used = r.used
     const missing = [...used].filter((k) => !inDeps(k) && !(k in ALLOW)).sort()
-    const staleAllow = T.sharedAllow ? [] : Object.keys(ALLOW).filter((k) => !used.has(k))
+    const staleAllow = Object.keys(ALLOW).filter((k) => !used.has(k))
     const both = Object.keys(ALLOW).filter((k) => deps.has(k))
     console.log(`${T.name} 外層變數 ${used.size} 個:${T.depsVar} 命中 ${[...used].filter(inDeps).length},白名單 ${[...used].filter((k) => k in ALLOW && !inDeps(k)).length}`)
     if (missing.length) { failed++; missingAll.push(...missing); console.log(`✗ ${T.name}:未分類的外層變數(要進 ${T.depsVar} 或白名單附理由):${missing.join(', ')}`) }

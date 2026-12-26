@@ -189,7 +189,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
   分隔線    = --table-row-divider:帶 data-row-divider 的列 = 線寬 --table-row-divider-width(1px),其餘 0
 ```
 
-旗標 `data-row-divider` 同時畫那一列的下分隔線、讓格子扣線寬 —— 畫了線就一定扣、扣了就一定有線;真的列、快速捲動時的列殼、試算表浮層的編輯框宿主(帶它所在那一列的旗標)都由 `lib/row-divider.ts` 同一支寫,列上不另寫 `border-b`(閘:`scripts/gates/static/audit-data-table-row-mode-ssot.mjs` 第三段)。
+旗標 `data-row-divider` 同時畫那一列的下分隔線、讓格子扣線寬 —— 畫了線就一定扣、扣了就一定有線;真的列、試算表浮層的編輯框宿主(帶它所在那一列的旗標)都由 `lib/row-divider.ts` 同一支寫,列上不另寫 `border-b`(閘:`scripts/gates/static/audit-data-table-row-mode-ssot.mjs` 第三段)。
 
 第一行盒裡的 **2 × 框寬不是微調,是公式的前提**:view 態的內容載體(Field / Textarea 的 `view × naked`)自帶一圈 1px 透明上下框,那是 read↔edit 零跳的幾何佔位(`field-controls.spec.md`;世界級同做法:Bootstrap `.form-control-plaintext`(`border: solid transparent`,https://github.com/twbs/bootstrap/blob/v5.3.8/scss/forms/_form-control.scss#L120-L129)、Atlassian inline-edit read-view(透明框,https://cdn.jsdelivr.net/npm/@atlaskit/inline-edit@16.4.5/dist/es2019/internal/read-view.compiled.css)),所以實際內容高是 **1lh + 2px** 而不是 1lh;列高由內容反推,這 2px 會直接進總高,公式要先扣掉。Field 家族的 `--field-control-py-*`(`tokens/uiSize/uiSize.css`)為了同一個理由也扣上下框寬。**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。進入編輯時編輯框的第一行就是同一個盒 → 第一行位移 0、列高不變。**不用「補上下內距」**:那會讓沒放進槽的 24px 自訂內容比最小高 + 置中更糟(md 列 42 → 44)。AG Grid 同一條:多出來的高度一律往下長、勾選框這類小控件垂直置中(原始碼註解,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/theming/core/css/_grid-layout.css#L64-L71 、#L138)。整列置中的盒(表頭、沒有擋因的列)不受內距影響:盒的位置 = (H − c) / 2,與 padding 無關。
 
@@ -253,7 +253,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 ### 預掛緩衝(overscan)與捲動效能 → `data-table-scroll-performance.spec.md`(2026-09-27 抽出,獨立 SSOT)
 
-「預掛緩衝(overscan)— 固定 10 列」、「六之三、Runtime perf budget canonical」、捲動的結構不變條件、零空白不變條件、快速捲動的列殼、捲動中不量沒人看的東西、每列成本、同一時間最多一列 hover、指標底下那一列永遠有 hover 反應 —— 整段住在 `./data-table-scroll-performance.spec.md`;本檔只留這個指標。
+「預掛緩衝(overscan)— 固定 10 列」、「六之三、Runtime perf budget canonical」、捲動的結構不變條件、零空白不變條件、捲動中不量沒人看的東西、每列成本、同一時間最多一列 hover、指標底下那一列永遠有 hover 反應 —— 整段住在 `./data-table-scroll-performance.spec.md`;本檔只留這個指標。
 
 ### 六之二之零 / 六之二之一、捲軸專項稽核與兩容器架構已知缺陷清單 → `data-table-known-defects.spec.md`(2026-09-27 抽出,獨立 SSOT)
 

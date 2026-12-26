@@ -220,8 +220,15 @@ async function devStorybook() {
   return devStorybookServer
 }
 
+/** 規格寫的骨架尺寸(data-table-scroll-performance.spec.md「樣子」:`h-3 w-3/5` / 系統欄 `h-4 w-4`);[, 系統欄高, 系統欄寬, 色條高, 寬比分子, 寬比分母],找不到 = null */
+function skeletonGeometryInSpec() {
+  const spec = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md'), 'utf8')
+  const m = spec.match(/\*\*樣子\*\*[^\n]*`h-(\d+) w-(\d+)\/(\d+)` \/ 系統欄 `h-(\d+) w-(\d+)`/u)
+  return m ? [m[0], m[4], m[5], m[1], m[2], m[3]] : null
+}
+
 // ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
-// SSOT:data-table-scroll-performance.spec.md「零空白不變條件」段的「做法」(骨架底;2026-09-27 自 data-table.spec.md 拆出)(bar = `--muted`、列底線 = `--divider`,幾何抄列殼)+ skeleton.spec.md「bg-muted」段。
+// SSOT:data-table-scroll-performance.spec.md「零空白不變條件」段的「做法」(骨架底;2026-09-27 自 data-table.spec.md 拆出)(bar = `--muted`、列底線 = `--divider`,幾何 = 規格的 Skeleton 尺寸)+ skeleton.spec.md「bg-muted」段。
 // 這層的顏色寫在 `unmountedSkeletonStyle` 回傳的樣式裡(2026-12-19 起是 SVG 虛線的 stroke,之前是 CSS 漸層),所以守「原始碼消費的是 token、不是字面色值」——
 // `unmountedSkeletonStyle` 函式體必含 var(--muted) 與 var(--divider),且不得出現 #hex / rgb( / oklch( 字面色。
 // 畫法也在這裡守(2026-12-19,BL-011;同段「做法」與 data-table.tsx 骨架底檔頭的同機數字):色條與列底線是虛線的實段(實心矩形),不是漸層 ——
@@ -254,14 +261,14 @@ async function devStorybook() {
   record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好五處 = 靠左 / 系統欄 / 置右,與短色條的靠左 / 置右;標記裡的 <line> 沒有 transform)',
     lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 5 && shiftGroups.length === 5,
     `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
-  // 幾何:骨架底的色條尺寸「抄」列殼 <Skeleton> 的 class(h-3 w-3/5 / 系統欄 h-4 w-4)。虛線的樣式只能吃數字、Tailwind class 只能吃
-  // 靜態字串,兩邊沒辦法共用同一個常數,所以在這裡把兩份對起來:列殼 class 改了、骨架底沒跟 → 紅。
-  const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
-  record('S1', '列殼 <Skeleton> 的幾何 class 找得到(h-N w-N / h-N w-A/B)', !!shell, '找不到 renderShellRow 的 Skeleton class')
+  // 幾何:骨架底的色條尺寸 = 規格寫的 `Skeleton` 尺寸(h-3 w-3/5 / 系統欄 h-4 w-4;data-table-scroll-performance.spec.md「樣子」)。
+  // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。(2026-12-26 前對的是灰列的 class,灰列已拿掉)
+  const shell = skeletonGeometryInSpec()
+  record('S1', '規格寫的骨架尺寸找得到(h-N w-A/B / 系統欄 h-N w-N)', !!shell, '找不到 data-table-scroll-performance.spec.md「樣子」的尺寸')
   if (shell) {
     const sysH = Number(shell[1]) * 4, barH = Number(shell[3]) * 4, ratio = Number(shell[4]) / Number(shell[5])
-    record('S1', `骨架底色條高 = 列殼 Skeleton 高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
-    record('S1', `骨架底長色條的寬比 = 列殼 Skeleton 寬比(${ratio})`, src.includes(`const SKELETON_BAR_LONG = ${ratio}\n`), `SKELETON_BAR_LONG 不是 ${ratio}`)
+    record('S1', `骨架底色條高 = 規格的高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
+    record('S1', `骨架底長色條的寬比 = 規格的寬比(${ratio})`, src.includes(`const SKELETON_BAR_LONG = ${ratio}\n`), `SKELETON_BAR_LONG 不是 ${ratio}`)
   }
 }
 
@@ -271,14 +278,14 @@ async function devStorybook() {
 //       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
 //       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
 //   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
-//       置中 = 中心在欄中心;寬 = 列殼 Skeleton 的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
+//       置中 = 中心在欄中心;寬 = 規格的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
 //       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
 //       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
 //   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;同一列不論畫在哪一帶都一樣長(`after` 帶的起點會跟著掛載的列變,照列號對回 `under`)。
 // 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
 async function recordSkeletonBandDom(storyLabel) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const shell = src.match(/isSystemColumn\(cell\.column\.id\) \? 'h-(\d+) w-(\d+)' : 'h-(\d+) w-(\d+)\/(\d+)'/u)
+  const shell = skeletonGeometryInSpec()
   const short = Number((src.match(/const SKELETON_BAR_SHORT = ([\d.]+)/u) ?? [])[1])
   const geom = shell && short ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]), short } : null
   const dom = await page.evaluate((geom) => {

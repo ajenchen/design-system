@@ -159,18 +159,18 @@ const CASES = [
   {
     name: '(n) 第二個旗標寫入處',
     file: 'data-table.tsx',
-    needle: /^(\s*)data-row-shell=""$/m,
+    needle: /^(\s*)\{\.\.\.rowDividerAttr\(showBorder\)\}$/m,
     inject: (src, m) => src.replace(m[0], `${m[0]}\n${m[1]}data-row-divider={showBorder ? '' : undefined}`),
     expectRed: true,
     expectWhy: '④ 旗標 data-row-divider 的第二個寫入處',
   },
   {
-    name: '(o) 列殼不帶旗標',
+    name: '(o) 列不帶旗標',
     file: 'data-table.tsx',
-    needle: /(data-row-shell=""\n(?:\s*\/\/[^\n]*\n)*)\s*\{\.\.\.rowDividerAttr\(showBorder\)\}\n/,
-    inject: (src, m) => src.replace(m[0], m[1]),
+    needle: /^\s*\{\.\.\.rowDividerAttr\(showBorder\)\}\n/m,
+    inject: (src, m) => src.replace(m[0], ''),
     expectRed: true,
-    expectWhy: '⑤ 旗標只被 1 種列帶上',
+    expectWhy: '⑤ 旗標只被 0 種列帶上',
   },
   {
     name: '(p) 試算表浮層不讀所在列的旗標',

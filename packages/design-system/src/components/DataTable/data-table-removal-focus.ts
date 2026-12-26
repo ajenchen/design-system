@@ -114,7 +114,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const slotSelector = slotSelectorOf(cell)
   const slotIndex = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
   if (anchor !== cell && slotIndex < 0) return
-  // 同一區的列,照畫面順序(data-row-index);列殼(快速捲動的佔位)沒有控件,照樣佔位、落點是 null
+  // 同一區的列,照畫面順序(data-row-index);沒有控件的列照樣佔位、落點是 null
   const rows = sameRegionRows(row)
     .sort((a, b) => Number(a.dataset.rowIndex) - Number(b.dataset.rowIndex))
   const index = rows.indexOf(row)

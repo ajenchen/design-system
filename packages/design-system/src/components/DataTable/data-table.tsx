@@ -20,7 +20,6 @@ import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overla
 import { scrollFromOwner } from '@/design-system/lib/overlay-scroll-handoff'
 import { createPortal, flushSync } from 'react-dom'
 import { Empty } from '@/design-system/components/Empty/empty'
-import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 // L5 分頁(2026-07-06):Pagination = 分頁完整功能 SSOT(頁碼 + showTotal + 每頁筆數選單
 // 全 own 在 Pagination)—— DataTable 只轉發 config
 import { Pagination, type PaginationLabels } from '@/design-system/components/Pagination/pagination'
@@ -1155,8 +1154,8 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 }
 
 // ── 未掛載區的骨架底(2026-09-12;user 拍板:確認,改 data-table.tsx(轉述))──────────────
-// **這是「永不空白」的地板,不是加速器。** 它跟列殼(`renderShellRow`)解決的不是同一件事:
-// 列殼要主執行緒有機會跑才畫得出來;這一層在 commit 當下就畫完,之後純由合成器搬運。
+// **這是「永不空白」的地板,不是加速器。** 這一層在 commit 當下就畫完,之後純由合成器搬運。
+// 以前另有「先畫灰列再補內容」的做法(2026-09-16 停用,2026-12-26 連同程式碼拿掉):它要主執行緒有機會跑才畫得出來,慢機器上一路輸。
 //
 // 為什麼非要有這一層:捲動跑在**合成執行緒**上,跟主執行緒是刻意隔離的 ——
 //   Chromium RenderingNG:「Separating the main and compositor threads is critically important
@@ -1165,9 +1164,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // 所以主執行緒被長工卡住時,合成器照樣每 16ms 送一幀,而 React 不可能在那段期間把列放到新位置。
 // 實測(CPU×1、`roadmap-all-in-one`、6000px 手勢):手勢 663ms 中有 4 個長工合計 324ms,
 // 送出的 38 幀裡 **27 幀整片空白、最嚴重 17/17 帶全空、最長連續 410ms**。
-// 這不是「殼出得不夠早」——**任何需要主執行緒的機制都輸掉這場競速**。舊判準 `cannotDrawViewport`
-// (「這台機器畫得完一個視窗嗎」)問的是**能力**,而症狀是**跟不上捲動速率**:快機器恆為 false
-// → 殼永遠不出,上面那筆數據就是它的結果。
+// **任何需要主執行緒的機制都輸掉這場競速**。
 // 世界級對照也沒有人靠預測:react-window 官方對 overscan 只敢說「**can reduce** visual flickering
 // near the edges」(https://react-window.vercel.app/);AG Grid 未載入的列交給 cell renderer 畫佔位,
 // 重點是「列元素永遠在,只是內容是佔位」(https://www.ag-grid.com/javascript-data-grid/infinite-scrolling/)。
@@ -1224,8 +1221,8 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // 不用捲動驅動的動畫(scroll-timeline)做同一件事:那種動畫會一直算「進行中」,等動畫結束的程式(lib/overlay-coexistence.ts)會被它卡住。
 // 帶裡的節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 捲動時的帶色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
-// 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何抄 `renderShellRow`
-// 的 `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
+// 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何 = `Skeleton` 的
+// `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
 // 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
 // 跟資料到了之後的內容同一側(`skeleton.spec.md`「用灰色色塊模擬真實內容的形狀與排版」;BL-723 規格核對 N1)。
 // 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角。快速捲動時這一層只出現在「本來會是全白」的地方、
@@ -3462,49 +3459,6 @@ function DataTableInner<TData extends RowData>(
     container: overlayHost,
   })
 
-  // 快速捲動的列殼 —— **自適應機器畫列能力**(2026-09-09,AD56:R17 的固定判準在慢機器失效)。
-  // 不用兩次 render 的瞬時速度(快機器的正常短捲會被誤判,R17 H1),也不用固定跳距(慢機器 commit 頻繁、每次位移不到一個
-  // viewport,永遠不觸發,主執行緒畫不完真列 → CI 6,000px/s 整片白 1 秒)。改成每次 render 先算「這一幀畫得完幾列真列」=
-  // 幀預算 ÷ 量到的每列成本;要新畫的列(新進視窗的、上次是殼的)依「可見優先、再依索引」排隊,排進預算的畫真列、排不進的先畫
-  // 同幾何的殼(便宜),下一幀再補。快機器每列 1–2ms → 一般速度永遠畫得完 → 零骨架;慢機器每列 8ms+ → 極速時只畫得完 1–2 列
-  // → 其餘先殼、不留白。兩次 commit 跨過整個 viewport 的緊急跳轉仍一律先殼(那一幀什麼都畫不完)。
-  // 拖曳 / 編輯 / 已選格與保留中的真列不退回殼;升級後仍同步三區列高。
-  // **兩個不同的問題,不能共用一個常數(2026-09-11)**:
-  //  (1)「要不要出殼?」——「這一個視窗畫得完嗎」的量尺 → `SHELL_ENGAGE_VIEWPORT_MS`
-  //  (2)「既然要出殼,一次 commit 補幾列?」—— 讓 commit 夠短、合成器追得上 → `SHELL_FRAME_BUDGET_MS`
-  // 我一度把 (2) 從 12 拉到 60(對標 AG Grid 的 `executeFrame(60)`),結果慢機器的 commit 變長
-  // (4× 節流實測長工 132 → 261ms、最長連續空白 418 → 1156ms)—— (2) 本來就該小,12 是對的。
-  // 真正該改的是 (1):它原本根本不存在,`ahead` / `budgeted` 只看位移,見下方 `cannotDrawViewport`。
-  const SHELL_FRAME_BUDGET_MS = 12
-  // 「一個視窗畫得完嗎」的量尺:視窗列數 × 每列成本 + commit 固定成本 ≤ 這個值 → 不出殼,就把它畫完。
-  // 60 = AG Grid 每幀給建列的預算。**來源改成可驗證的那一份**(2026-09-12):
-  // 原本引 `ag-grid-community.js:34143`(打包後行號),但 **AG Grid 不在我們的依賴裡**
-  // (`node_modules` 查無 ag-grid-community),那個 cite 誰都驗不了。
-  // 改引原始碼:https://github.com/ag-grid/ag-grid/blob/latest/packages/ag-grid-community/src/misc/animationFrameService.ts
-  // 逐字 `const callback = this.executeFrame.bind(this, 60)`(2026-09-12 WebFetch 實證)。
-  // 原本取它的**兩倍**(120),理由是「內容晚 120ms 出現比先看骨架好」;那個取捨被實測推翻,見下方 60 的說明。
-  // 為什麼是兩倍:一個視窗的內容晚 120ms 出現,比先給使用者看一片灰色骨架再換成真資料好 ——
-  // 同一台機器上 main(沒有殼機制)就是花 148ms 一次畫完、全程沒有佔位,而那正是 user 說「比較順」的那一版。
-  // **60,不是 120**(2026-09-12 改)。原本取 AG Grid `executeFrame.bind(this, 60)` 每幀 60ms 預算的
-  // **兩倍**,理由是「一個視窗的內容晚 120ms 出現,比先給使用者看一片灰骨架好」。
-  // 但實測推翻了那個取捨:2× 節流下模型算出 65ms「畫得完」所以不出殼,實際卻整片空白 **1.1 秒** ——
-  // 因為判準只問「一個視窗」,而那 1.1 秒裡視窗移動了 165 列。門檻降回一倍之後 2× 會進入,
-  // 最長連續空白 1086–1193ms → **183ms**,而 1×(27ms)仍然遠低於門檻、零骨架。
-  const SHELL_ENGAGE_VIEWPORT_MS = 60
-  // **列殼機制已由骨架帶(`unmountedSkeletonStyle`,「未掛載區的骨架底」那段)取代,故停用。**
-  // 兩者解的是同一件事(捲動時不要看到空白),但成本落在不同執行緒:骨架帶在幾何上恆覆蓋
-  // 未掛載區、由合成執行緒貼圖,不需要主執行緒趕上捲動;列殼相反 —— 它要主執行緒**先畫出殼**,
-  // 在慢機器上就是一路輸。實測(dpr2 + CPU×6,同一台機器交錯三組):
-  //   列殼開  空白 0/1/2 幀,同時 61-67 列灰殼,停捲後 518-681ms 才補完(有一次沒補完)
-  //   列殼關  空白 0/0/1 幀,灰殼 0 列,補齊 0ms,長工最長還比 main 短
-  // 上排正是 user 回報的「非常卡頓」;元件自己在殼列決策的可觀測出口(`__DT_DEBUG_SHELL` 那段註解)也記過「在真實瀏覽器上大量誤啟動,
-  // 但我在無頭環境永遠複現不出來」。骨架帶把它的職責接走之後,它只剩代價。
-  // 保留程式碼一個版本供回退,下一輪連同 aheadRows / budgetRows / prevShells 一併清除。
-  const SHELL_ENGAGE_DISABLED = true
-  // 「機器跟不上」用真正的症狀判,不用 commit 成本:兩次 commit 之間視窗移動的距離 ÷ 預掛緩衝(overscan 列 × 列高)。
-  // 比值 > 1 = 新進視窗的列還沒掛就被捲過去(整片白)→ 進入;< 0.5 才退出(遲滯)。commit 成本不能當判準:CI runner 每次
-  // commit 本來就 > 20ms 但在 4,500px/s 跟得上(R17 在它上面零骨架、延遲 ≤ 34ms),用成本判會在一般速度出殼。
-  // 進入 = 單次位移 > 2 倍緩衝(≈ 一個視窗,單次 GC 抖動不會誤進);退出 = 平滑值 < 0.5
   // AG Grid `rowBuffer` 的預設值(每側 10 列)。我們的上限對齊它,不自己發明數字。
   const AG_GRID_ROW_BUFFER = 10
   // 捲動中「捲動方向那一側」的緩衝列數(2026-12-17 起 20、2026-12-20 改回 10,BL-709 ③;data-table.spec.md「與標竿的差異」捲動機制 (3))。
@@ -3524,14 +3478,11 @@ function DataTableInner<TData extends RowData>(
   const SCROLL_BATCH_STILL_MS = 60
   // 停止捲動判定(ms):照 AG 37 `SCROLL_END_TIMEOUT` 150(出處見下方 virtualizer 的註解)。虛擬化器的 isScrollingResetDelay 與停捲判定(observeRowOffset)用同一個數
   const SCROLL_END_MS = 150
-  const SHELL_BEHIND_ENTER = 2
-  const SHELL_BEHIND_EXIT = 0.5
   const shellRef = React.useRef({
-    lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, lastCommitAt: 0, commitCost: 0, pendingBehind: 0, behind: 0, offsetChanged: false, slow: false, scrollCommit: false, aheadRows: 0, scrolling: false,
-    promoted: 0, newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, promoteLeft: 0, budgetRows: 64, budgeted: false, ahead: false, hasShell: false, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
+    lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, scrollCommit: false, scrolling: false,
+    newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
     batch: false, batchNext: false, batchStop: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
-    decided: new Map<string, boolean>(), full: new Set<string>(), fullNow: new Set<string>(), wide: false, prevShells: new Set<string>(), shellsNow: new Set<string>(), raf: 0,
-    needsHeightSync: false, viewportTop: 0, viewportBottom: 0,
+    full: new Set<string>(), fullNow: new Set<string>(), wide: false,
   })
   const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
@@ -3548,26 +3499,10 @@ function DataTableInner<TData extends RowData>(
     // StrictMode 雙 render、或被 TanStack flushSync 打斷而丟棄的 render 不會把基準蓋掉(多代理審查 P2)。
     const prevRenderStart = S.committedRenderStart
     S.renderStart = now
-    // **`scrollTop` 一定要讀 DOM 現值,不可讀快取**(2026-09-10):下面用它算的 `pendingBehind` 是「機器跟不跟得上」
-    // 的判準,而長 commit 期間捲動事件根本送不進來 —— 讀快取等於永遠看到舊位置、永遠判成跟得上,
-    // 慢機器的殼列安全網就不會啟動。這一行是安全網的輸入,不是效能熱點。
+    // **`scrollTop` 一定要讀 DOM 現值,不可讀快取**(2026-09-10):長 commit 期間捲動事件根本送不進來,讀快取等於永遠看到舊位置。
     const offsetNow = centerBodyRef.current?.scrollTop ?? 0
-    // 未掛載或零高度時仍保留至少一列的非零門檻,靜止不會進入緊急殼。
     const viewportHeight = scrollGeomRef.current.height
-    S.viewportTop = offsetNow; S.viewportBottom = offsetNow + viewportHeight
-    // **「機器畫不動」才出殼,「使用者捲很遠」不算(2026-09-11,在 user 的真實 Chrome 上量出來的第三個根因)。**
-    // 原本 `ahead` 與 `budgeted` 兩條路都只看**位移**:`ahead` 是「位移 ≥ 一個視窗高」、`budgeted` 是「位移 > 2 倍預掛緩衝」
-    // (緩衝 = overscan 5 列 × 40px = 200px)。但**一次普通滾輪就是 1000px** —— 兩條門檻都恆為真,
-    // 於是每次捲動第一幀 `budgetRows` 被寫死成 0、整個視窗全變骨架,跟機器快不快完全無關。
-    // 同一台機器同一個操作,main(沒有殼機制)是 0 骨架、DOM 148ms 穩定;本分支也是 124ms 穩定 —— 骨架沒換到速度。
-    //
-    // 位移是「使用者捲多遠」,不是「機器畫不動」。真正該問的是:**這一個視窗的列,畫得完嗎?**
-    // 判準 = 視窗列數 × 每列成本 + 每次 commit 的固定成本 ≤ `SHELL_ENGAGE_VIEWPORT_MS`(理由見該常數)。
-    // user 的機器實測:14 列 × 3.9ms + 10ms = 64.6ms ≤ 120 → 不出殼(量到 0 個骨架、DOM 103ms 穩定)。
-    // 真的畫不完的機器(4× 節流:18 列 × 15.6ms + 10 = 291ms > 120)仍然會出殼,那是這個機制存在的理由。
-    // (上面兩組數字是門檻還是 120 時量的;2026-09-12 改 60(見 SHELL_ENGAGE_VIEWPORT_MS),2026-09-16 起列殼整個停用(SHELL_ENGAGE_DISABLED)。)
     const visibleRowCount = Math.max(1, Math.ceil(viewportHeight / Math.max(1, resolvedEstimate)))
-    const viewportDrawMs = visibleRowCount * S.costPerRow + S.fixedCost
     // ── 預掛緩衝:機器付得起多少就給多少(2026-09-12)──
     //
     // 為什麼要動它:TanStack 的 `defaultRangeExtractor` 只渲染 `[start−overscan, end+overscan]`
@@ -3592,29 +3527,10 @@ function DataTableInner<TData extends RowData>(
     // 手勢一開始那幾幀照樣空白(實測:額度 40 時 1× 仍有 2–8 幀空白;60 時回到 0–1 幀)。
     // 60 = 2 × 10 列 × 3ms 種子。慢機器一樣自動縮:4× 的 costPerRow 9.0 → 算得起 3 列 → 落回下限 5。
 
-    // 判準 = 視窗列數 × 每列成本 + 每次 commit 的固定成本 ≤ `SHELL_ENGAGE_VIEWPORT_MS`(理由見該常數)。
-    // user 的機器實測:14 列 × 3.9ms + 10ms = 64.6ms ≤ 120 → 不出殼(量到 0 個骨架、DOM 89ms 穩定)。
-    // 真的畫不完的機器(4× 節流:17 列 × 15.6ms + 10 = 275ms > 120)仍然會出殼,那是這個機制存在的理由。
-    // (同上:門檻 120 時的數字;現行 60,且列殼已停用。)
-    //
-    // **試過並撤回(2026-09-11)**:曾加上「估計值沒收斂前一律當畫不動」(`costSamples` 門檻),
-    // 動機是怕慢機器前幾個 commit 拿樂觀的初始種子(3 / 2)誤放行。撤回有兩個理由:
-    //   (a) 因果搞錯了 —— `04c6abe4`(同一份判準、沒開 debug 旗標)在 CI 的空白是 325 / 154 / 402ms、
-    //       **空白閘本來就是過的**;那次看起來的退步(623ms)是我自己把 `__DT_DEBUG_SHELL` 整跑開著造成的。
-    //   (b) 改用掛載 commit 當第一個樣本也不行:掛載含 React 首次掛載的開銷,估出來的每列成本偏高,
-    //       快機器第一次捲動反而整窗出殼。
-    // 保留估計式本身即可;初始種子樂觀不是問題,因為第一次捲動 commit 就會用實測值修正。
-    const cannotDrawViewport = !SHELL_ENGAGE_DISABLED && viewportDrawMs > SHELL_ENGAGE_VIEWPORT_MS
-    const jumpThreshold = Math.max(resolvedEstimate, viewportHeight)
-    // 緊急跳轉看「上一次 render 開始」到現在的位移 —— 含上一次 commit 自己花掉的時間。R17 看的是 commit 結束後的位移,慢機器
-    // 每次 commit 一結束下一次 render 就開始、中間位移很小,連續慢 commit 永遠觸發不了,整片白到瀏覽器偶然讓出時間為止(6× 節流 1.1s)。
     const renderOffsetPrev = S.committedRenderOffset
     S.renderOffset = offsetNow
-    S.ahead = useVirtual && activeDragId == null && cannotDrawViewport && renderOffsetPrev != null && Math.abs(offsetNow - renderOffsetPrev) >= jumpThreshold
-    // 只有「這次 commit 是捲動造成的」或「上一輪還有殼要補」才算捲動 commit;初次載入、換頁、靜止時的資料變動一律照舊全畫
-    // (Codex R9 反例:第一版把配額套到新列,初次載入 15 列只畫 2 列)。
     // 「還在捲」= scrollTop 變了 **或** 虛擬化器仍在 isScrolling(最後一個 scroll 事件後 `SCROLL_END_MS` 內)。只比 scrollTop 不夠:長 commit 之後
-    // 下一次 render 常常讀到還沒更新的 scrollTop,會被誤判成「停捲」而一次升級全部可見殼、又不前掛,視窗早捲過去(v4 在 4× 節流 871–1327ms 白)。
+    // 下一次 render 常常讀到還沒更新的 scrollTop,會被誤判成「停捲」。
     const offsetChanged = S.lastOffset != null && offsetNow !== S.lastOffset
     // isScrolling 直接讀實例當下的值(不是上一次 commit effect 的快照 —— 快照晚一個 commit,停捲後多等一次 150ms 的 commit 才開始補)
     const scrolling = offsetChanged || (virtualizerRef.current?.isScrolling ?? S.wasScrolling)
@@ -3661,91 +3577,17 @@ function DataTableInner<TData extends RowData>(
       // 退出分批的那一次只畫看得到的,其餘等停捲那一次補
       if (S.batch && !S.batchNext && scrolling) S.outrunNext = true
     }
-    S.offsetChanged = offsetChanged
     if (renderOffsetPrev != null && offsetNow !== renderOffsetPrev) S.aheadDir = offsetNow > renderOffsetPrev ? 1 : -1
-    // rows identity 變了(排序 / 篩選 / 換資料)那一次不算捲動 commit:跟初次載入一樣全畫真列(Codex R20 修法 A)
-    S.scrollCommit = useVirtual && activeDragId == null && S.lastRows === rows && (scrolling || S.prevShells.size > 0)
-    // 這一次 render 距上一次 commit 的 render,視窗移了多遠(以預掛緩衝為單位);只記 pending,commit 後才進平滑值
-    // 分母必須用**當下實際掛出去的**緩衝(S.overscan),不是使用者傳進來的 overscan ——
-    // 緩衝變大時「位移 ÷ 緩衝」本來就該變小,用舊值會把跟得上的機器誤判成跟不上。
-    S.pendingBehind = renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) / Math.max(1, S.overscan * resolvedEstimate) : 0
-    // 只有量到「機器跟不上」才受預算節制;這一次 render 的位移已經超過門檻就**立刻**算(不等 commit 後的 effect ——
-    // 慢機器第二次 render 位移就 3.9 倍緩衝,再等一次全量 commit 才出殼會多白 300ms+);退出看平滑值。跟得上的機器完全走 R17 的路。
-    // **兩條各自獨立的出殼理由**(2026-09-12):
-    //   (a) 這台機器連一個視窗都畫不完(`cannotDrawViewport`)—— 原本唯一的理由
-    //   (b) **持續**跟不上捲動速率(`S.behind`,平滑值)—— 新增
-    //
-    // 為什麼 (b) 以前被 AND 擋住、現在可以獨立成立:`behind` = 位移 ÷ 預掛緩衝。
-    // 緩衝以前是固定 5 列,所以 `behind` 只反映捲動速度、與機器能力無關(1× 與 4× 同樣是 2.5),
-    // 單獨用它會讓快機器也出殼 —— 那正是 AND 當初存在的理由。
-    // 自適應緩衝之後,緩衝本身就是能力的函數,`behind` 因此變成**能力感知**的:
-    // 1× 緩衝 10 → 500/(10×40) = 1.25(不出殼);2× 緩衝 5 → 500/200 = 2.5(該出殼)。
-    //
-    // 為什麼 (b) 用平滑值 `S.behind` 而不是瞬時的 `S.pendingBehind`:
-    // 瞬時值在 1× 實測三趟會出現 0/0/**1** 幀殼(單次抖動),平滑值有遲滯,單次抖動不會觸發。
-    //
-    // 這條打的是「模型說畫得完、實際卻整片白」的regime:2× 節流下模型算出一個視窗 65ms(< 120 門檻)
-    // 所以不出殼,但那 1.1 秒裡視窗移動了 165 列 —— 判準問錯了問題(問「畫得完一個視窗嗎」,
-    // 真正的問題是「跟得上速率嗎」)。實測最長連續空白 1086–1193ms → 184–218ms、長工 174–225ms → 73–82ms。
-    // **保留 AND(能力判準)**。2026-09-12 曾改成「速率單獨即可出殼」(`|| S.behind > ENTER`),
-    // 本機 2× 看起來更好,但 CI 的 ref 判定抓到代價:殼幀 2.5 → 10.5、**幀距 263 → 454ms**
-    // (空白 1185 → 258ms 是改善,但把 1.2 秒空白換成 0.45 秒畫面凍結不是淨勝)。
-    // 改用「降門檻」達成同一個目的:判準仍是能力,只是把「畫得完」的標準收嚴。
-    // 同機 3× 模擬 CI 實測:空白 334ms、幀距 **210ms**(main 461ms)、長工 108ms(main 281ms),四條全過。
-    S.budgeted = S.scrollCommit && cannotDrawViewport && (S.slow || S.pendingBehind > SHELL_BEHIND_ENTER)
-    // 這一幀畫得完幾列真列 =(幀預算 − 每次 commit 的固定成本)÷ 每列成本(至少 1 列,上限 64)。停捲後只剩補殼時放寬到 4 幀:
-    // 每次 commit 的固定成本在慢機器很貴(4× 節流 ≈ 100ms),一次多補幾列比每幀補 1 列快得多(6× 節流補齊 1.3s → 目標 < 1s)。
-    // 沒有新列進窗(scrollTop 沒變,只是還在 isScrolling 的尾巴(`SCROLL_END_MS`))的 commit 放寬到 4 幀:可能真的停了(多補幾列補得快),
-    // 也可能只是讀到還沒更新的 scrollTop(6× 節流實測 8 幀會讓一次 commit ~250ms、視窗移動超過前掛殼覆蓋 → 白 534ms),4 幀是折衷。
-    // 停捲後(旗標也掉了)可見殼一律當次全升級(見預排隊),預算只管視窗外。
-    const frameBudget = !scrolling || !offsetChanged ? SHELL_FRAME_BUDGET_MS * 4 : SHELL_FRAME_BUDGET_MS
-    // 不受預算(機器跟得上)但上一輪還有殼要補:用 4 幀預算分幾次補,不一次把整批(舊殼 + 新列)畫成一個長 commit ——
-    // 否則那個長 commit 又把成本推回門檻之上,slow 來回震盪(多代理審查 P1)。快機器每列 < 1ms,4 幀 ≈ 40+ 列,等於全補。
-    const draining = !S.budgeted && S.scrollCommit && S.prevShells.size > 0
-    // **預算下限 = 四幀內把整個視窗補成真列**(2026-09-11;第二個根因)。
-    // 原式子是「(幀預算 − 固定成本) ÷ 每列成本」,在真實機器上會餓死:user 的機器量到固定成本 10ms(已達上限)、
-    // 每列 10–20ms → (12 − 10) ÷ 10.5 = 0 → 夾到 1,也就是**每幀只補一列**。視窗 13 列、殼有 30 列時永遠補不完,
-    // 再捲一下又補進更多,畫面就永遠是骨架(user:「非常卡頓」)。
-    // 「先出殼不留白」的設計意圖是**短暫**的過渡,不是穩定狀態;所以給一個與視窗大小成比例的下限:
-    // 至少要能在四幀(≈ 64ms)內把一個視窗補滿,否則這個機制本身就成了卡頓的來源。
-    const minBudgetRows = Math.ceil(visibleRowCount / 4)
-    S.budgetRows = S.ahead ? 0
-      : !S.budgeted && !draining ? Number.MAX_SAFE_INTEGER
-      : Math.max(minBudgetRows, Math.min(64, Math.floor(Math.max(1, (draining ? SHELL_FRAME_BUDGET_MS * 4 : frameBudget) - S.fixedCost) / Math.max(0.25, S.costPerRow))))
-    S.promoteLeft = S.budgetRows
-    // 慢機器捲動中:一次 commit 的時間內視窗會移動 速度 × commit 時間 這麼遠,這段距離的列先掛殼(便宜)在前面等著,
-    // 否則每次 commit 畫好的列落地時視窗早已捲過去 → 整片白直到緊急跳轉才有殼(v2 在 4× 節流量到 621–997ms 白)。
-    // 慢機器或緊急跳轉都算;上限 48 列(6× 節流:6px/ms × 300ms commit ÷ 40px ≈ 45 列)。殼便宜,多掛是為了讓合成器捲進去時有東西。
-    S.aheadRows = (S.budgeted || S.ahead || draining) && scrolling && S.lastCommitAt > 0
-      ? Math.max(0, Math.min(48, Math.ceil((Math.abs(offsetNow - (renderOffsetPrev ?? offsetNow)) / Math.max(1, now - prevRenderStart)) * Math.max(S.commitCost, now - prevRenderStart) / Math.max(1, resolvedEstimate))))
-      : 0
-    S.promoted = 0; S.newFull = 0; S.hasShell = false; S.decided = new Map(); S.fullNow = new Set(); S.shellsNow = new Set()
+    // rows identity 變了(排序 / 篩選 / 換資料)那一次不算捲動 commit(Codex R20 修法 A)
+    S.scrollCommit = useVirtual && activeDragId == null && S.lastRows === rows && scrolling
+    S.newFull = 0; S.fullNow = new Set()
   }
-  /** 這一輪這列要不要先出殼(三區同一列同一個答案;決定一次、三區共用)。 */
-  const decideShell = (rowId: string, visible: boolean): boolean => {
+  /** 記下這一次畫了哪些列(三區同一列只記一次),以及其中上一次沒畫過的有幾列(newFull:分批補列與成本模型的輸入)。 */
+  const noteRowDrawn = (rowId: string) => {
     const S = shellRef.current
-    let shell = S.decided.get(rowId)
-    if (shell === undefined) {
-      // 拖曳中一律真列(殼沒有 SortableRowProvider,不是有效落點);上次 commit 完整畫過、編輯中、選取格所在的列也不套殼
-      if (!useVirtual || activeDragId != null || S.full.has(rowId) || hoveredRowIdRef.current === rowId || (editingCellId != null && editingCellId.startsWith(`${rowId}__`)) || (selectedCellId != null && selectedCellId.startsWith(`${rowId}:`))) shell = false
-      else if (S.ahead) shell = true
-      // 沒進預排隊的列(預排隊只在「機器跟不上」時跑):「上次是殼」的列吃補齊配額,可見優先;從沒見過的新列照舊完整渲染 ——
-      // 初次載入、正常捲動、換頁都走這裡,行為與沒有殼機制時完全相同(Codex R9 反例:第一版把配額套到新列,初次載入 15 列只畫 2 列)
-      else if (S.prevShells.has(rowId)) {
-        if (visible || S.promoteLeft > 0) { if (!visible) S.promoteLeft -= 1; shell = false }
-        else shell = true
-      }
-      else shell = false
-      S.decided.set(rowId, shell)
-    }
-    // 記帳只在真的被某一區 render 消費時做(預排隊只做決定):規劃了卻沒被 render 的列不入帳,三區同一列只記一次(Codex R20 修法 B/C)
-    if (shell) { S.hasShell = true; S.shellsNow.add(rowId) }
-    else if (!S.fullNow.has(rowId)) {
-      S.fullNow.add(rowId)
-      if (S.prevShells.has(rowId)) S.promoted += 1
-      else if (!S.full.has(rowId)) S.newFull += 1
-    }
-    return shell
+    if (S.fullNow.has(rowId)) return
+    S.fullNow.add(rowId)
+    if (!S.full.has(rowId)) S.newFull += 1
   }
   // **編輯中的那一列永遠在虛擬範圍裡**(2026-11-05 審查 D2 提出、2026-11-16 A25 拆出先上):編輯框住在格子裡,列被捲出範圍 →
   // 虛擬化把它卸載 → 一般 inlineEdit 打到一半的草稿沒提交也沒提示就丟了(草稿只在格子自己的元件狀態裡)、覆蓋層編輯器焦點掉到 body。
@@ -3807,37 +3649,16 @@ function DataTableInner<TData extends RowData>(
     const S = shellRef.current
     const cost = performance.now() - S.renderStart
     // 成本模型:commit 時間 = 固定成本 + 新畫列數 × 每列成本。固定成本從「沒新畫任何列」的 commit 學(純快取命中),
-    // 每列成本 =(總時間 − 固定成本)÷ 這次真的新畫的真列數(新進 + 殼升級)。都指數平滑並夾範圍;初次掛載那一次不學(含表頭等一次性成本)。
-    const painted = S.newFull + S.promoted
+    // 每列成本 =(總時間 − 固定成本)÷ 這次真的新畫的列數。都指數平滑並夾範圍;初次掛載那一次不學(含表頭等一次性成本)。
+    const painted = S.newFull
     if (S.lastOffset != null) {
       if (painted === 0) S.fixedCost = Math.min(10, Math.max(0, 0.6 * S.fixedCost + 0.4 * cost))
       else S.costPerRow = Math.min(50, Math.max(0.25, 0.6 * S.costPerRow + 0.4 * (Math.max(0, cost - S.fixedCost) / painted)))
       // 峰值高水位:`costPerRow` 是平滑值(0.6 舊 + 0.4 新),手勢結束後讀到的是最後那個微小 commit,
       // 不是中途最糟的那一刻。閘的「這台機器畫得動嗎」守衛需要的是後者 ——
-      // 2026-09-12 CI 實測:守衛用事後快照判定「畫得動」而套了「不准出殼」,但那一趟中途真的畫不動、出了 2 幀殼。
       // 每次 commit 一個 Math.max,零成本,只在 debug 旗標開啟時才輸出。
       S.costPeak = Math.max(S.costPeak, S.costPerRow)
     }
-    // 「機器跟不跟得上」只看捲動 commit(初次掛載 / 換頁 / 靜止時資料變動的 commit 本來就重,不算):平滑後 > 門檻才算慢
-    // 進入 slow 要 > 門檻,退出要 < 門檻的一半(遲滯):被預算節制過的 commit 本來就便宜,單一門檻會讓中速機器在
-    // 「便宜的預算 commit → 退出 → 一次全畫的長 commit → 進入」之間震盪(多代理審查 P1;退出後的補殼另有 4 幀預算,見 draining)。
-    if (S.scrollCommit) {
-      S.commitCost = S.commitCost > 0 ? 0.6 * S.commitCost + 0.4 * cost : cost
-      // 只拿「scrollTop 真的變了」的 render 當樣本:rAF 補殼 tick 常讀到還沒更新的 scrollTop(位移 0),會把平滑值拖到退出。
-      // 單次樣本 > 1 就立刻進入(位移超過緩衝 = 這一段確實白了),退出看平滑值 < 0.5。
-      if (S.offsetChanged) {
-        S.behind = S.behind > 0 ? 0.6 * S.behind + 0.4 * S.pendingBehind : S.pendingBehind
-        S.slow = S.pendingBehind > SHELL_BEHIND_ENTER || S.behind > SHELL_BEHIND_ENTER || (S.slow && S.behind > SHELL_BEHIND_EXIT)
-      }
-    }
-    // **停捲就一定要把「跟不上」旗標解掉**(2026-09-11;user 回報「非常卡頓」的兩個根因之一)。
-    // 原本這行寫在 `if (S.scrollCommit)` 的 else 裡,而 `scrollCommit` 只要「上一輪還有殼」就恆為真
-    // (`S.prevShells.size > 0`)—— 於是一旦出過殼,重設永遠跑不到,`slow` 卡死、預算跟著卡在最低檔,
-    // 殼再也補不完、又讓 `scrollCommit` 繼續為真,自己鎖住自己。
-    // 實測(user 的機器,真實瀏覽器):停止捲動 3 秒後仍是 `slow=1 behind=5.00`、畫面上還留著 30 列骨架。
-    // 改成不論 `scrollCommit` 與否,只要不在捲動就重設。
-    if (!S.scrolling) { S.behind = 0; S.slow = false }
-    S.lastCommitAt = performance.now()
     const renderedAtNewOffset = S.committedRenderOffset !== S.renderOffset
     S.committedRenderOffset = S.renderOffset
     S.committedRenderStart = S.renderStart
@@ -3874,25 +3695,16 @@ function DataTableInner<TData extends RowData>(
       S.batchRaf = requestAnimationFrame(() => { S.batchRaf = requestAnimationFrame(watch) })
     }
     // 捲動造成的 commit:指標底下可能已經換了一列,瀏覽器不會派 mouseover(見 syncHoverUnderPointer 註解)。
-    // 2026-09-12 補 `renderedAtNewOffset`:原本只在「捲動中」或「上一輪有殼」時同步,
+    // 2026-09-12 補 `renderedAtNewOffset`:原本只在「捲動中」時同步,
     // 但**捲動停下後還會再重畫一次**(虛擬視窗收斂 / 量測回填),那一次同樣會換掉指標底下那一列,
-    // 卻兩個條件都不成立 → 指標沒動、底下那一列卻永遠標不到,使用者看到的就是「滑過去沒反應」。
+    // 條件卻不成立 → 指標沒動、底下那一列卻永遠標不到,使用者看到的就是「滑過去沒反應」。
     // CI(共享 2 vCPU)實測 16 次取樣有 3 次整整 1.5 秒都沒反應;本機快、量不到(3 輪 48 次全正常)。
     // 只在「這次重畫換了捲動位置」時才跑 —— `syncHoverUnderPointer` 內部會呼叫 `elementFromPoint`,
     // 那會逼出一次版面計算,不能每次重畫都付。
-    if (S.scrollCommit || S.prevShells.size > 0 || renderedAtNewOffset) syncHoverUnderPointer()
-    // 殼升級成真列後,三區列高同步(缺陷 F)要再跑一次 —— 那個同步只掛在虛擬視窗換列上,補真內容不會換列(Codex R9 指出)。
-    // 判「有沒有列從殼變真列」看集合差,不看配額計數:拖曳 / 編輯把殼強制升成真列不走配額,第一版只看 promoted,
-    // Codex R10 在 autoRowHeight + 左右釘選下重現三區差 60px。**先比對上一輪的殼集合,再覆寫**(R11:第二版先覆寫才比,
-    // 兩個集合是同一輪的互斥集合,永遠比不到)。
-    let upgraded = false
-    for (const id of S.prevShells) if (S.fullNow.has(id)) { upgraded = true; break }
-    if (upgraded) S.needsHeightSync = true
+    if (S.scrollCommit || renderedAtNewOffset) syncHoverUnderPointer()
     S.full = S.fullNow
-    S.prevShells = S.shellsNow
-    if (S.hasShell && !S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; bumpShellTick() })
   })
-  React.useEffect(() => () => { const S = shellRef.current; if (S.raf) cancelAnimationFrame(S.raf); if (S.batchRaf) cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
+  React.useEffect(() => () => { const S = shellRef.current; if (S.batchRaf) cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
 
   // **停捲 = 上一筆捲動處理完(含那一次重畫)之後,安靜滿 SCROLL_END_MS**(2026-12-22)。虛擬化器的計時器從「收到那一筆」起算,重畫佔住主執行緒超過 150ms 時
   // 計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿(多畫 10 列、100ms 以上),下一刻才發現還在捲。
@@ -4039,21 +3851,10 @@ function DataTableInner<TData extends RowData>(
     rowMountFullRef.current = !liteOnSlow && entering <= SLOW_SCROLL_MAX_ENTERING_ROWS
     mountedRangeRef.current = { items: rowVirtualItems, indexes }
   }
-  // 列殼預排隊(每次 render;要在 virtualizer 建好之後、renderBodyRows 之前):把這次會掛的列裡「還不是真列」的,
   /**
    * 指標底下那一列的 id(2026-09-11;user:「游標明明到了,table row 的反應卻要等好一陣子」)。
    *
-   * 殼列是**沒有任何互動可供性**的:`renderShellRow` 不畫 hover 底色、不畫拖曳把手、不畫動作鈕。
-   * 所以只要指標停著不動、那一列在捲動中被套上殼,使用者看到的就是「游標在上面但整列沒反應」。
-   * 4× 節流實測(scripts/gates/browser/data-table-row-under-pointer-invariant.mjs):指標完全不動,底下那列當殼 505ms,
-   * 期間 6 幀完全沒有 hover 反應。
-   *
-   * 不變式:**指標正在指的那一列永遠是真列**。這跟既有的「拖曳中 / 編輯中 / 選取格所在列不套殼」是同一條 ——
-   * 有使用者互動在上面的列不套殼 —— 殼只是「內容還在路上」的承諾,不能套在使用者正在互動的那一列。
-   * 成本:每一幀最多多畫一列。
-   *
    * 用 ref 不用 state:hover 是高頻事件,改 state 會每次 mousemove 重繪整張表(delegation 當初就是為了避免這個)。
-   * 捲動中本來就每幀都在 render,例外在下一幀就會生效;停捲後的補齊 render 同理。
    */
   const hoveredRowIdRef = React.useRef<string | null>(null)
   const markedRef = React.useRef<HTMLElement[]>([])
@@ -4128,8 +3929,8 @@ function DataTableInner<TData extends RowData>(
     // 剛好發生在指標已移到可見把手上的那一刻(依程式時序推得,未實測重現)—— 不認把手,那一刻整列會被清掉、只剩把手亮。
     const idx = rowIndexAt(document.elementFromPoint(x, y))
     const id = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
-    // 不能只比 id:殼列升級成真列時**換了一個 DOM 節點**,新節點身上沒有 `data-hovered`,
-    // 而 id 沒變 —— 只比 id 會在那一幀直接 return,留下「真列在指標底下卻沒底色」的空窗(實測 1 幀)。
+    // 不能只比 id:同一列**換了一個 DOM 節點**時,新節點身上沒有 `data-hovered`,
+    // 而 id 沒變 —— 只比 id 會在那一幀直接 return,留下「列在指標底下卻沒底色」的空窗(實測 1 幀)。
     // 略過條件必須含**互斥**:只比「指標底下那列有沒有被標」會在髒狀態下判定一切正常 —— 孤兒列亮在別處,
     // 這個條件看不到它,於是每次 commit 都被略過,兩列同時亮的狀態永遠不會被清掉(2026-09-16 實測:等 10 秒、
     // 滑到別列、把指標移出表格都不會好,只有那列被虛擬捲動回收才消失)。改成「被標記的**全部**都是這一列」。
@@ -4144,31 +3945,6 @@ function DataTableInner<TData extends RowData>(
    * 沒換地方、不會再送,那一列要離開再回來才會亮。只在真的丟掉過時才問:觸控拖曳不送 `mouseover`,手指放開後不該有列亮著。
    */
   const syncMissedHover = React.useCallback(() => { if (missedHoverRef.current) syncHoverUnderPointer() }, [syncHoverUnderPointer])
-
-  // 依可見優先 → 索引順序排隊,前 budgetRows 列畫真列、其餘先殼;三區共用同一份決定。
-  {
-    const S = shellRef.current
-    if (useVirtual && !S.ahead && S.budgeted) {
-      const queue: { id: string; visible: boolean }[] = []
-      for (const vi of rowVirtualItems) {
-        const row = rows[vi.index]
-        if (!row || S.full.has(row.id)) continue
-        // 拖曳中 / 編輯中 / 選取格 / 指標底下的列由 decideShell 判真列且不吃預算(它們本來就是例外)
-        if (activeDragId != null || hoveredRowIdRef.current === row.id || (editingCellId != null && editingCellId.startsWith(`${row.id}__`)) || (selectedCellId != null && selectedCellId.startsWith(`${row.id}:`))) continue
-        queue.push({ id: row.id, visible: vi.start < S.viewportBottom && vi.start + vi.size > S.viewportTop })
-      }
-      let left = S.budgetRows
-      for (const q of [...queue.filter((q) => q.visible), ...queue.filter((q) => !q.visible)]) {
-        // 停捲後(這次 commit 不是捲動造成的)可見的殼一律當次升級,預算只節制視窗外 —— 一次 commit 的固定成本在慢機器很貴,
-        // 可見列分好幾次補反而更慢(R17 原則「下一次 render 優先完整補齊可見列」)。捲動中可見列仍受預算,否則一次畫 12 列 = 120ms,
-        // 落地時視窗早捲過去了。
-        const shell = left <= 0 && (S.scrolling || !q.visible)
-        if (!shell) left -= 1
-        S.decided.set(q.id, shell)
-      }
-      S.promoteLeft = left
-    }
-  }
 
   // ── isFillHeight body maxHeight JS 計算(2026-04-30)──
   // CSS `%` height 在 flex column min-h-0 + auto basis 場景下,Chromium 不可靠 shrink
@@ -4955,8 +4731,6 @@ function DataTableInner<TData extends RowData>(
   // 看整份列號,不只頭尾:分批補列時中間補進來的列不會動到頭尾
   const virtualRangeKey = virtualItemsForSync.map((item) => item.index).join(',')
   React.useLayoutEffect(() => { syncSharedRowHeights(false) }, [syncSharedRowHeights, virtualRangeKey])
-  // 列殼補成真列的那一次 commit 也要量(見 shellRef 段 needsHeightSync)
-  React.useLayoutEffect(() => { const S = shellRef.current; if (S.needsHeightSync) { S.needsHeightSync = false; syncSharedRowHeights(false) } })
   // 全量重量的觸發用 `rows` 本身而不是 `rows.length`:同筆數但內容變短(編輯 / 排序 / 換頁換資料)
   // 時舊的 minHeight 會把列撐住、ResizeObserver 不會因「自然內容變短」而觸發,增量路徑又只量新列,
   // 列高就永遠縮不回去(Codex R4 2026-09-08 反例)。TanStack 的 rows 只在資料/狀態變時換身分。
@@ -5052,14 +4826,6 @@ function DataTableInner<TData extends RowData>(
   //   → 規則消失 → row 塌成「內容高度」(非編輯 33px / 編輯 44px)而非固定 token 40px,連帶選取控件與
   //   列文字對不齊。改用 literal map(對齊 field-wrapper cva 的 `h-field-md` literal 慣例),Tailwind
   //   永遠掃得到、不再依賴脆弱的 spec.md literal → 永不再漂移。
-  // 2026-12-01 BL-159:高 = 這張表生效的標準列高 `--table-standard-row`(每張表的根元素都宣告:沒傳 = 該檔 token,值與改前的
-  // h-table-row-{size} 相同;傳了 = 行內樣式的 x)。退回值給根元素外、沒帶這個變數的複製品用;拖曳影子外殼一律帶 data-table-size
-  // (宣告該檔 token),傳了 x 的表另帶同一個值(下方 DragOverlay;2026-12-04 BL-170 起沒傳 x 的也帶)。
-  const rowHeight = {
-    sm: 'h-[var(--table-standard-row,var(--table-row-sm))]',
-    md: 'h-[var(--table-standard-row,var(--table-row-md))]',
-    lg: 'h-[var(--table-standard-row,var(--table-row-lg))]',
-  }[size] ?? 'h-[var(--table-standard-row,var(--table-row-md))]'
   // 表頭列的高 = 尺寸 × 密度那一檔 `--table-row-{size}`,不讀 `--table-standard-row`(2026-12-10,0.1.0-beta.162;data-table.spec.md「四、行高模式」
   // 表頭那一句)。user 2026-12-10 「自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好」。
   // 三區(左凍結 / 中 / 右)的表頭列都用這一個值 → 等高;表頭格的上下內距同樣回到該檔(data-table.css「表頭格的上下內距」)。
@@ -5084,7 +4850,7 @@ function DataTableInner<TData extends RowData>(
     // 把手是 portal 出去的 fixed 浮層(見 RowDragHandle 註解),DOM 上不在任何 `[data-row-index]` 裡 ——
     // 先前指標從列移到把手時,下面 onMouseOut 判成「離開了列」、整列 data-hovered 被清掉,只剩把手亮。
     // 把手改帶**專用**的 `data-hover-row-index`(值 = 所屬列的索引),這裡把它當成列的備援。
-    // 刻意不讓把手直接帶 `data-row-index`:那個屬性還有 setHoveredRow 的標記定址、自動列高量測、殼列同步等讀者,
+    // 刻意不讓把手直接帶 `data-row-index`:那個屬性還有 setHoveredRow 的標記定址、自動列高量測等讀者,
     // 它們都只該找到**列**本身;只有 hover 歸屬這一處需要認得把手。
     return {
       onMouseOver: (e: React.MouseEvent) => {
@@ -5355,7 +5121,7 @@ function DataTableInner<TData extends RowData>(
   // sync ref(collisionDetection 讀它)。2026-12-01 拿掉這裡的 `virtualizer.measure()`(BL-172):原註解寫「force virtualizer recompute
   // so rangeExtractor 看得到新 active id」,那是 v4–v9 視窗化 sticky range extractor 的需要;v10 起改 DragOverlay、那支已退場,現行
   // laneRangeExtractor 的相依只有 editingRowIndexes,不讀拖曳中的列。留下的唯一效果是清尺寸快取 ——
-  // 拖曳中 measureElement 整個略過(上方列殼 ref),自動行高的列全部退回估計值:兩行的列每一列壓下一列 14.59px,取消拖曳後還在。
+  // 拖曳中 measureElement 整個略過,自動行高的列全部退回估計值:兩行的列每一列壓下一列 14.59px,取消拖曳後還在。
   React.useEffect(() => {
     activeDragIdRef.current = activeDragId
   }, [activeDragId])
@@ -6712,7 +6478,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, rowHeight, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -6802,15 +6568,14 @@ function DataTableInner<TData extends RowData>(
 
     // code-quality-allow: long-function — virtualizer × sticky panel × drag listeners × hover delegation × per-row state 多 closure capture;拆會破壞 dnd-kit hooks 跟 row idx 的 stable binding
     const regionKey = isCenter ? 'c' : isRight ? 'r' : 'l'
-    // opts:列的定位與量高在各面板裡那一列的外層元素(renderLaneBody),這裡只收「這一列在虛擬捲動裡」(indexAttr)、
-    // virtualizer 已知的列高(size,列殼沿用)與「此刻在視窗內」(visible,列殼補齊時可見優先)。
-    const rowEl = (row: typeof rows[number], idx: number, opts?: { size?: number; visible?: boolean; isLast?: boolean; indexAttr?: boolean }) => {
+    // opts:列的定位與量高在各面板裡那一列的外層元素(renderLaneBody),這裡只收「這一列在虛擬捲動裡」(indexAttr)。
+    const rowEl = (row: typeof rows[number], idx: number, opts?: { isLast?: boolean; indexAttr?: boolean }) => {
       const isThisRowDraggingNow = enableRowDrag && activeDragId === row.id
       const rowDrop = dropIndicator?.type === 'row' && dropIndicator.id === row.id ? dropIndicator.side : null
       const cacheKey = `${regionKey}:${row.id}`
-      const shell = decideShell(row.id, opts?.visible === true)
+      noteRowDrawn(row.id)
       const siblingExpand = siblingsCanExpand(row)
-      const deps: unknown[] = [row.original, idx, !!opts?.isLast, !!opts?.indexAttr, cols, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, shell, shell ? opts?.size : 0, row.id === radioTabStopId, enabled && isSelectedId(row.id), rowCellStateKey(row.id), rowStructureKey(row), siblingExpand, enabled && isRowSelectable != null && !isRowSelectable(row.original), enabled && getRowAriaLabel?.(row.original), getRowHasExtraContent?.(row.original) === true, enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id), row.getCanExpand(), row.getIsExpanded()]
+      const deps: unknown[] = [row.original, idx, !!opts?.isLast, !!opts?.indexAttr, cols, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, row.id === radioTabStopId, enabled && isSelectedId(row.id), rowCellStateKey(row.id), rowStructureKey(row), siblingExpand, enabled && isRowSelectable != null && !isRowSelectable(row.original), enabled && getRowAriaLabel?.(row.original), getRowHasExtraContent?.(row.original) === true, enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id), row.getCanExpand(), row.getIsExpanded()]
       const hit = rowElCacheRef.current.get(cacheKey)
       const depsSame = hit != null && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))
       // 列物件換了(資料陣列換過)而列資料是同一個物件:再比第一層欄位值 —— 產品就地改欄位再傳新陣列時,這一列照樣重畫(lib/row-cache-key.ts)
@@ -6832,55 +6597,11 @@ function DataTableInner<TData extends RowData>(
         if (hit && depsSame && !tableStale) stats.missIdx[0] = (stats.missIdx[0] ?? 0) + 1
       }
       const reads: WholeTableReads = { used: false }
-      const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts, siblingExpand, reads)
+      const inner = renderRowFresh(row, idx, opts, siblingExpand, reads)
       // 外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)。只有虛擬捲動用得到,但一直包著,理由見 renderLaneBody 結尾
       const el = <RowScrollGate key={row.id} rowId={row.id}>{inner}</RowScrollGate>
       rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el, row, data: rowDataSnapshot(row.original), rows, reads })
       return el
-    }
-    // 列殼(快速捲動時的佔位列;見 shellRef 段):跟真列同一個 wrapper 幾何(高度 / 分隔線 / 欄寬),格子裡只有一條 Skeleton。
-    // 不掛拖曳 / hover / 焦點(它不是可操作的列)。
-    const renderShellRow = (row: typeof rows[number], idx: number, opts?: { size?: number; isLast?: boolean }) => {
-      const showBorder = bordered !== false ? !opts?.isLast : true
-      // 高度吃 virtualizer 已知的該列高度(量過的 auto-height 列重新進窗時 placement 已經是量過的值,殼若用固定列高會留缺口;Codex R9)
-      const shellHeight = opts?.size
-      const cellRole = spreadsheetMode ? 'gridcell' : 'cell'
-      return (
-        <div
-          key={row.id}
-          data-row-index={idx}
-          data-row-shell=""
-          // 下分隔線與格子的上下內距跟真列同一個旗標(lib/row-divider.ts;殼列升級成真列時第一行不跳)
-          {...rowDividerAttr(showBorder)}
-          role="row"
-          aria-busy="true"
-          aria-rowindex={(paginationEnabled ? (currentPage - 1) * pageSizeState : 0) + idx + 2}
-          // hover 底色跟真列同一條(2026-09-11):殼列也帶 `data-row-index`,所以 hover 代理本來就會把
-          // `data-hovered` 標到它身上 —— 但它原本沒有這條 class,結果就是「游標在上面、整列沒反應」。
-          // 殼是「內容還在路上」,不是「這裡沒有列」;指標指到哪一列要看得出來,
-          // 所以 skeleton 列仍是可 hover 表面。把手與動作鈕仍不畫(那些要有真資料才有意義)。
-          className={cn('group/row flex relative items-center overflow-hidden data-[hovered]:bg-neutral-hover', shellHeight == null && rowHeight)}
-          style={{ ...(shellHeight != null ? { height: shellHeight } : {}), ...(sharedRowHeights.has(idx) ? { minHeight: sharedRowHeights.get(idx) } : {}) }}
-        >
-          {getRegionCells(row, cols).map((cell) => (
-            <div
-              key={cell.id}
-              role={cellRole}
-              className="flex items-center shrink-0"
-              style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
-            >
-              {/* 不做脈動動畫:殼只活幾十到幾百毫秒,而且一次幾百格 —— 幾百個透明度動畫會讓光柵每幀重畫,
-                  合成器反而追不上(2026-09-09 消融實測:關掉後空白幀 42 → 20、最長連續 696 → 150–240ms)。 */}
-              <Skeleton className={cn('animate-none', isSystemColumn(cell.column.id) ? 'h-4 w-4' : 'h-3 w-3/5')} />
-            </div>
-          ))}
-          {isRight && hasRowActions && (
-            <div role={cellRole} className="flex items-center justify-end shrink-0 gap-2 flex-1" style={cellPadding}>
-              <Skeleton className="animate-none h-4 w-4" />
-            </div>
-          )}
-        </div>
-      )
     }
     // siblingExpand = 同層有沒有可展開的列(rowEl 算、同時放進每列依賴;這裡只收結果,不自己掃同層 —— 畫出來的與依賴比的是同一個值)
     const renderRowFresh = (row: typeof rows[number], idx: number, opts: { isLast?: boolean; indexAttr?: boolean } | undefined, siblingExpand: boolean, reads: WholeTableReads) => {
@@ -7023,9 +6744,8 @@ function DataTableInner<TData extends RowData>(
     //    (renderLaneBody),所以這裡不帶 virtual 參數 ──
     if (!laneOut) return null
     if (useVirtual) {
-      const S = shellRef.current
       for (const vr of rowVirtualItems) {
-        laneOut.set(vr.index, rowEl(rows[vr.index], vr.index, { isLast: vr.index === rows.length - 1, indexAttr: true, size: vr.size, visible: vr.start < S.viewportBottom && vr.start + vr.size > S.viewportTop }))
+        laneOut.set(vr.index, rowEl(rows[vr.index], vr.index, { isLast: vr.index === rows.length - 1, indexAttr: true }))
       }
     } else rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, { isLast: i === rows.length - 1 })))
     prune()
@@ -7672,16 +7392,12 @@ function DataTableInner<TData extends RowData>(
           data-datatable-hscroll
           data-scrolls-y={hasVOverflow ? '' : undefined}
           /**
-           * 殼列決策的**可觀測出口**(2026-09-11;預設不掛,`window.__DT_DEBUG_SHELL = true` 才出現)。
-           *
-           * 由來:殼列機制在真實瀏覽器上大量誤啟動(user 回報「非常卡頓」,實測捲動時 100% 的幀都有骨架、
-           * 最多同時 159 列),但我在無頭環境永遠複現不出來,只能靠讀程式碼猜判準 —— 猜了三輪都沒中。
-           * 判準的輸入(跟不跟得上、每列成本、預算列數)全部只活在 ref 裡,外面看不到,這本身就是缺陷。
-           * 掛上之後可以在任何環境(含 user 自己的機器)直接讀出「它為什麼決定出殼」。
+           * 捲動決策的**可觀測出口**(2026-09-11;預設不掛,`window.__DT_DEBUG_SHELL = true` 才出現):此刻掛幾列、捲得比重畫快了沒、每列成本。
+           * 這些值只活在 ref 裡,外面看不到;閘(overscan-adaptive、fast-scroll)與實機查問題都讀它。
            * 預設關閉:屬性變動會被 `data-table-scroll-cost.mjs` 的 R1 計數,不能無條件掛。
            */
           {...(typeof window !== 'undefined' && (window as unknown as { __DT_DEBUG_SHELL?: boolean }).__DT_DEBUG_SHELL
-            ? { 'data-shell-state': `slow=${shellRef.current.slow ? 1 : 0} budgeted=${shellRef.current.budgeted ? 1 : 0} ahead=${shellRef.current.ahead ? 1 : 0} behind=${shellRef.current.behind.toFixed(2)} pending=${shellRef.current.pendingBehind.toFixed(2)} engageMs=${SHELL_ENGAGE_VIEWPORT_MS} overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} trail=${shellRef.current.trail} outrun=${shellRef.current.outrunNext ? 1 : 0} outran=${shellRef.current.outran + (shellRef.current.outrunNext && !shellRef.current.outrun ? 1 : 0)} costPeak=${shellRef.current.costPeak.toFixed(1)} commitCost=${shellRef.current.commitCost.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)} budgetRows=${shellRef.current.budgetRows} aheadRows=${shellRef.current.aheadRows}` }
+            ? { 'data-shell-state': `overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} trail=${shellRef.current.trail} outrun=${shellRef.current.outrunNext ? 1 : 0} outran=${shellRef.current.outran + (shellRef.current.outrunNext && !shellRef.current.outrun ? 1 : 0)} costPeak=${shellRef.current.costPeak.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)}` }
             : {})}
           // 捲動區的 Tab 停點不在這個盒子上(盒子裡依序是表頭與列,停點放盒子上會排在表頭控件之前),見下方 scrollStopRef。
           // Chrome 會自己把「裡面沒有可聚焦元素」的捲動盒排進 Tab 順序(https://developer.chrome.com/blog/keyboard-focusable-scrollers);
