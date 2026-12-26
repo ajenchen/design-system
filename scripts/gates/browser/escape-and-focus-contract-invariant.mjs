@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#兩層架構(對齊世界級聯集) 「單一「字型檔載完」的監聽(框的寬沒變、字變寬時觀察者不響;BL-1292)」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
@@ -186,6 +187,8 @@
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
+ *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
+ *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
@@ -464,6 +467,8 @@ import {
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
 const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異說明'
+/** T-truncated-field 的人名(harness 裡的 LONG_NAME 同一句) */
+const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
@@ -1256,6 +1261,27 @@ const MUTANTS = [
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-truncated-link', 'T-truncated-late-link', 'T-truncated-inner-link'],
     apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
+  },
+  {
+    id: 'truncated-host-no-tip',
+    what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host'],
+    apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
+  },
+  {
+    id: 'truncated-host-measured-late',
+    what: '等焦點到了才量:表格自己搬焦點,第一次停到格裡的連結上不出提示',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host'],
+    apply: (src) => replaceOnce(src, /waitingForKey\.forEach\(\(wake\) => wake\(\)\)/, 'void 0'),
+  },
+  {
+    id: 'truncated-field-no-tip',
+    what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-field'],
+    apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
   },
   {
     id: 'truncated-late-link-unseen',
@@ -3159,6 +3185,23 @@ function TruncatedLinkScene() {
     </div>
   )
 }
+const LONG_NAME = ${JSON.stringify(LONG_NAME_TEXT)}, LONG_PERSON = { id: 'long', name: LONG_NAME }
+// 表格自己搬焦點(在按鍵處理裡呼叫 focus()),放同一個場景:第一次停上去就要有
+const TRUNC_ROWS = [{ id: 'r1', site: 'https://a-very-long-subdomain-name.internal-portal.example.com/x', title: LONG_LINK + LONG_LINK }]
+const TRUNC_COLS = [{ id: 'site', accessorKey: 'site', header: '網址', size: 130, meta: { type: 'url' } }, { id: 'title', accessorKey: 'title', header: '標題', size: 130, meta: { type: 'title', onRowOpen: () => {} } }]
+function TruncatedHostScene() {
+  return (
+    <div>
+      <button data-host-before>前</button>
+      <div style={{ width: 120 }} data-host="link"><LinkInput mode="view" aria-label="網址" value="https://a-very-long-subdomain-name.internal-portal.example.com/x" /></div>
+      <div style={{ width: 120 }} data-host="crumb"><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#crumb">{LONG_LINK}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
+      <div style={{ width: 120 }} data-host="single"><PeoplePicker multiple={false} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} onChange={() => {}} /></div>
+      <div style={{ width: 120 }} data-host="sole"><PeoplePicker multiple aria-label="參與者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
+      <div style={{ width: 400 }} data-host="table"><DataTable maxHeight="none" columns={TRUNC_COLS} data={TRUNC_ROWS} getRowId={(row) => row.id} /></div>
+      <button data-host-after>後</button>
+    </div>
+  )
+}
 // 有標題的 Popover 裡的按鈕打開對話框:焦點搬進對話框,Popover 跟著關。heading = 不放標題列,名字用頁面上的標題(BL-1025)
 function PopoverOpensDialogScene({ heading }) {
   const [open, setOpen] = React.useState(false)
@@ -4811,6 +4854,7 @@ const SCENES = {
   menuSelectSingle: () => <MenuSelectSingleScene />,
   returnRing: () => <ReturnRingScene />,
   truncatedLink: () => <TruncatedLinkScene />,
+  truncatedHost: () => <TruncatedHostScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
   ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
@@ -6291,6 +6335,25 @@ async function runChecks(page, only, claim = () => true) {
   await d.press('Tab'); const onInner = await page.evaluate(() => ({ on: document.activeElement?.hasAttribute('data-trunc-inner') ?? false, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
   needs(onInner.on, 'Tab 沒有走到裡面的元件換出來的連結', onInner)
   check('T-truncated-inner-link', 'contract', '交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onInner.tip === LONG_LINK_TEXT, onInner)
+
+  // ── T-truncated-host / T-truncated-field ──(一路 Tab 走完,每一站都是第一次停上去;clipped = 那一站裡真的有字被截)
+  await scene('truncatedHost')
+  await d.focus('[data-host-before]')
+  const hostStops = []
+  for (let i = 0; i < 24; i++) {
+    await d.press('Tab')
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth)
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, on: el.getAttribute('role') ?? el.tagName, inBody: !!el.closest('[data-row-id], [role="row"]') && !el.closest('[role="columnheader"]'), clipped: part?.textContent ?? null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }
+    })
+    if (stop.end) break
+    hostStops.push(stop)
+  }
+  const hosts = hostStops.filter((s) => s.clipped && (s.at === 'link' || s.at === 'crumb' || (s.at === 'table' && s.inBody)))
+  const fields = hostStops.filter((s) => s.on === 'combobox'), avatars = hostStops.filter((s) => (s.at === 'single' || s.at === 'sole') && s.on !== 'combobox')
+  needs(hosts.map((s) => s.at).join() === 'link,crumb,table,table' && fields.length === 2 && fields.every((s) => s.clipped === LONG_NAME_TEXT) && avatars.length === 2, 'truncatedHost:沒有依序停到四個連結與兩個人員欄位,或字沒有被截', hostStops)
+  check('T-truncated-host', 'contract', '截斷的字放在連結 / 按鈕裡、焦點停在那一個上 → 提示顯示全文(連結欄位、麵包屑、表格的網址格與標題格;修前:只有滑過看得到)', hosts.every((s) => s.tip === s.clipped), hosts)
+  check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
   })
 
   await part(async () => {

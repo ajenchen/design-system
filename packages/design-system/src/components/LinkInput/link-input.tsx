@@ -83,7 +83,8 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
   const displayText = linkDisplayText(value, label)
   const newTabNotice = t('link-input', 'opensInNewTab', LINK_OPENS_IN_NEW_TAB_DEFAULT)
   return (
-    <a
+    // 焦點停在連結上 → 提示的觸發點是連結,不是裡面的字(BL-1336);截斷照舊由字自己做
+    <TruncatedText display="block" host={(text) => <a
       // 看起來像網址的值補上 https://(toWebUrl);站內路徑原樣
       href={toWebUrl(value) ?? value}
       target="_blank"
@@ -101,11 +102,9 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
       )}
     >
       {icon && renderValueIcon(icon)}
-      {/* 截斷必附 tooltip(tooltip.spec.md:30)— anchor 自身即 hover 目標、無疊層,TruncatedText
-          放 anchor 內(trigger = 其 span child)即可;view/readonly/edit-showLink 共用本 helper 一處修。
-          display="block":anchor 是 inline-block 容器(有圖示時是 inline-flex,字是 flex 子項、min-w-0 讓它縮),截斷照常運作(對照 breadcrumb.tsx anchor 內同型消費)。 */}
-      <TruncatedText display="block">{displayText}</TruncatedText>
-    </a>
+      {/* view / readonly / 編輯的連結狀態共用這一支。display="block":連結是 inline-block 容器(有圖示時是 inline-flex,字是 flex 子項、min-w-0 讓它縮) */}
+      {text}
+    </a>}>{displayText}</TruncatedText>
   )
 }
 
@@ -153,11 +152,14 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
 function renderOpenValue(text: string, { onClick, href, startContent, wrap, maxLines }: LinkInputViewOpenAction, nameId: string) {
   const lead = startContent != null && startContent !== false, flex = lead || wrap === true, textId = lead ? `${nameId}-text` : undefined
   const className = cn(flex ? 'inline-flex max-w-full align-top min-w-0 items-start gap-2' : 'inline-block max-w-full align-top truncate min-w-0', 'text-left cursor-pointer text-foreground hover:text-primary-hover', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
-  const textNode = wrap ? <span id={textId} className={cn('min-w-0 whitespace-pre-wrap break-words', lineClampClass(maxLines))}>{text}</span> : <TruncatedText display="block" tooltip={text}>{lead ? <span id={textId}>{text}</span> : text}</TruncatedText>
-  const content = lead ? <><ItemPrefix id={`${nameId}-lead`} data-field-start-content="">{startContent}</ItemPrefix>{textNode}</> : textNode
   const to = href && isLinkable(href) ? (toWebUrl(href) ?? href) : null, plainLeft = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey, named = lead ? `${nameId}-text ${nameId}-lead` : undefined
-  return !to ? <button type="button" data-link-stretch="" aria-labelledby={named} onClick={onClick} className={className}>{content}</button>
-    : <a href={to} data-link-stretch="" aria-labelledby={named} onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+  const host = (textNode: React.ReactElement) => {
+    const content = lead ? <><ItemPrefix id={`${nameId}-lead`} data-field-start-content="">{startContent}</ItemPrefix>{textNode}</> : textNode
+    return !to ? <button type="button" data-link-stretch="" aria-labelledby={named} onClick={onClick} className={className}>{content}</button>
+      : <a href={to} data-link-stretch="" aria-labelledby={named} onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+  }
+  return wrap ? host(<span id={textId} className={cn('min-w-0 whitespace-pre-wrap break-words', lineClampClass(maxLines))}>{text}</span>)
+    : <TruncatedText display="block" tooltip={text} host={host}>{lead ? <span id={textId}>{text}</span> : text}</TruncatedText>
 }
 
 /** 不是連結的值(一般文字 / 停用的灰字)帶圖示:同一套排法(圖示 + 間距 8 + 字),顏色由外層給 */

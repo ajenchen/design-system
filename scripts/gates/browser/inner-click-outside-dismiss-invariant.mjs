@@ -552,14 +552,16 @@ function TreeEnd(props) {
 }
 // 欄位自己跳出的提示:值放不下的唯讀欄、打到一半的網址、有值的四種可清空欄位(列距留給提示)
 // 跟 React Router 的 Link 同一種寫法:先跑傳進來的 onClick,沒有被 preventDefault 才換頁
+// 純文字的截斷層由麵包屑自己包,提示不在連結裡(BL-1336);產品自己在連結裡放圖示 + TruncatedText 時,提示仍是連結的子孫 → 量這一種
 const RouterLink = React.forwardRef(({ onClick, ...props }, ref) => <a ref={ref} href="#northern" {...props} onClick={(e) => { onClick?.(e); if (e.defaultPrevented) return; e.preventDefault(); log('crumb', 'router') }} />)
 function Crumbs() {
   const name = '北區經銷商二〇二六年第四季銷售與庫存調整專案'
+  const label = <><span aria-hidden>▸</span><TruncatedText display="block">{name}</TruncatedText></>
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '220px', gap: 80, paddingTop: 80 }}>
-      <Breadcrumb aria-label="一般連結"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#contract" data-gate-crumb="link" onClick={() => log('crumb', 'link')}>{name}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-      <Breadcrumb aria-label="產品的按鈕"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><button type="button" data-gate-crumb="button" onClick={() => log('crumb', 'button')}>{name}</button></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-      <Breadcrumb aria-label="產品的連結元素"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><RouterLink data-gate-crumb="element">{name}</RouterLink></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+      <Breadcrumb aria-label="一般連結"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#contract" data-gate-crumb="link" onClick={() => log('crumb', 'link')}>{label}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+      <Breadcrumb aria-label="產品的按鈕"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><button type="button" data-gate-crumb="button" onClick={() => log('crumb', 'button')}>{label}</button></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+      <Breadcrumb aria-label="產品的連結元素"><BreadcrumbList><BreadcrumbItem><BreadcrumbLink asChild><RouterLink data-gate-crumb="element">{label}</RouterLink></BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb>
     </div>
   )
 }

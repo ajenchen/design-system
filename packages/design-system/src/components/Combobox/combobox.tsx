@@ -15,7 +15,7 @@ import { TAG_HEIGHT_PX, Tag } from '@/design-system/components/Tag/tag'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
 import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
@@ -651,13 +651,15 @@ function CustomCombobox({
   const { ref: unrestrictedTextRef, isTruncated: unrestrictedTruncated } = useTruncated<HTMLSpanElement>({
     deps: [resolvedMode, inlineSearch, isUnrestrictedOnly && !(inlineSearch && search) ? unrestrictedLabel : ''],
   })
-  const unrestrictedTipActive = isUnrestrictedOnly && unrestrictedTruncated && !open
+  // 只選一項、值是頭像 + 名字(PeoplePicker 給 yieldedTagText)時:鍵盤停在欄位上才由欄位出全名,滑過由名字自己出(同 select.tsx)
+  const sole = useFieldFocusTruncated<HTMLDivElement>([open, yieldedTagText])
+  const fieldTip = open ? undefined : isUnrestrictedOnly ? (unrestrictedTruncated ? unrestrictedLabel : undefined) : (sole.isTruncated ? yieldedTagText : undefined)
   // 唯讀 / 檢視 / 停用分支只拿得到 options:把已選但不在 options 裡的項補上
   const optionsForDisplay = React.useMemo(() => {
     const missing = value.map(v => (options.some(o => o.value === v) ? undefined : (suggestions?.find(o => o.value === v) ?? findKnown(v)))).filter((o): o is ComboboxOption => !!o)
     return missing.length ? [...options, ...missing] : options
   }, [options, suggestions, value, findKnown])
-  const tagAreaRef = React.useRef<HTMLDivElement>(null)
+  const tagAreaRef = sole.ref
   const tagHeight = TAG_HEIGHT_PX[size]
 
   const handleRemove = (v: string) => {
@@ -709,6 +711,7 @@ function CustomCombobox({
       // 表單接線(見 ComboboxProps 檔頭):consumer 的 data-* 與 name 先 spread,元件自己的屬性 / handler 在後(handler 內先呼叫 consumer 的)
       // 轉型:div 的型別沒有 name,而 form-validation.spec.md 規則 8 以 DOM name 定位可聚焦的觸發欄位(68d7860d 加,2026-10-14 複查)
       {...(({ ...dataAttrs, name }) as unknown as React.HTMLAttributes<HTMLDivElement>)}
+      {...sole.focusProps}
       ref={setFieldRef}
       id={controlId}
       role="combobox" aria-expanded={open} aria-controls={listboxId} tabIndex={0}
@@ -945,7 +948,7 @@ function CustomCombobox({
 
   return (
     // 截斷提示一律包著、不該出時壓住(truncated-text.spec.md「`open` 控制而非條件 wrap」);包法同 select.tsx(TooltipTrigger 緊貼觸發欄位)
-    <Tooltip open={unrestrictedTipActive ? undefined : false}>
+    <Tooltip open={fieldTip ? undefined : false}>
       <SelectMenu
         optionsLoading={optionsLoading}
         optionsError={optionsError}
@@ -1005,7 +1008,7 @@ function CustomCombobox({
       >
         <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       </SelectMenu>
-      <TooltipContent>{unrestrictedTipActive ? unrestrictedLabel : null}</TooltipContent>
+      <TooltipContent>{fieldTip}</TooltipContent>
     </Tooltip>
   )
 }

@@ -5,7 +5,7 @@ import { Slot } from '@radix-ui/react-slot'
 import { ChevronRight, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { TruncatedText, type TruncatedTextProps } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
@@ -50,6 +50,11 @@ function truncateLabel(content: React.ReactNode): React.ReactNode {
   const parts = flattenChildren(content)
   if (!fullText || (parts.length > 1 && parts.some((part) => React.isValidElement(part)))) return content
   return <TruncatedText display="block" tooltip={fullText}>{content}</TruncatedText>
+}
+
+/** 截斷層放進連結裡,提示的觸發點是連結:焦點停在連結上,不會經過裡面的字(TruncatedText `host`,BL-1336)。沒有截斷層的原樣放進去 */
+function linkAround(label: React.ReactNode, link: (label: React.ReactNode) => React.ReactElement): React.ReactElement {
+  return React.isValidElement<TruncatedTextProps>(label) && label.type === TruncatedText ? React.cloneElement(label, { host: link }) : link(label)
 }
 
 // items 寫法的 asChild 項(BreadcrumbItemSpec.asChild):truncateLabel 會包的 → 原樣交出,由 BreadcrumbLink 補截斷層與全文提示;
@@ -509,21 +514,22 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     const icon = StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />
     if (asChild && React.isValidElement<{ children?: React.ReactNode; onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children)) {
       const label = children.props.children
-      const wrappedLabel = truncateLabel(label)
-      return (
+      return linkAround(truncateLabel(label), (wrappedLabel) => (
         <Slot ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
           {!icon && wrappedLabel === label
             ? React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) })
             : React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) }, icon, wrappedLabel)}
         </Slot>
-      )
+      ))
     }
-    return (
+    const link = (label: React.ReactNode) => (
       <LinkElement ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
         {icon}
-        {truncateLabel(children)}
+        {label}
       </LinkElement>
     )
+    // 沒有 href 的 `<span>` 停不住焦點,提示照舊掛在字上
+    return props.href == null ? link(truncateLabel(children)) : linkAround(truncateLabel(children), link)
   }
 )
 BreadcrumbLink.displayName = 'BreadcrumbLink'

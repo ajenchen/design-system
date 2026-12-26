@@ -14,7 +14,7 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
@@ -315,6 +315,8 @@ type CustomSelectTriggerContentProps = {
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
   /** 截斷 tooltip 量測點(text display 的值 span;tooltip trigger 在外層 combobox host,見 Select triggerTruncationRef 註解)*/
   truncationRef?: React.Ref<HTMLSpanElement>
+  /** 同上,值由 selectedItemRenderer 畫時放值的那一格 */
+  renderedRef?: React.Ref<HTMLSpanElement>
 }
 /**
  * Trigger content for Select — 三種顯示模式分支(searchable+open / text / tag)
@@ -344,6 +346,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     labelId,
     selectedItemRenderer,
     truncationRef,
+    renderedRef,
   } = props
   // Searchable + open: 顯示搜尋 input
   // 2026-05-15 Bug 2 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):
@@ -423,7 +426,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
             → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
-        <span className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
+        <span ref={renderedRef} className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
       </>
     )
   }
@@ -698,7 +701,9 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>({
       deps: [open, isTextDisplay && value ? selectedLabel : ''],
     })
-    const triggerTooltipActive = isTextDisplay && !!value && triggerTruncated && !open
+    // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:鍵盤停在欄位上才由這一層出全名,滑過由名字自己出
+    const rendered = useFieldFocusTruncated<HTMLSpanElement>([open, selectedLabel])
+    const triggerTooltipActive = !!value && !open && (selectedItemRenderer ? rendered.isTruncated : isTextDisplay && triggerTruncated)
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
@@ -834,6 +839,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         labelId={labelledBy}
         selectedItemRenderer={selectedItemRenderer}
         truncationRef={triggerTruncationRef}
+        renderedRef={rendered.ref}
       />
     )
 
@@ -847,6 +853,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         // id / tabIndex / onKeyDown / className)在後,不可被覆寫;consumer onKeyDown 經
         // onKeyDownProp 在 handler 內先跑(見下)。型別轉換複查 2026-12-22。
         {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
+        {...rendered.focusProps}
         ref={ref}
         id={controlId}
         role="combobox"
