@@ -8,7 +8,7 @@
  * 使用端寫了別的下限、自己要裁切(`overflow`)、或不讓那一排縮的不動。規則 `components/Field/field-controls.spec.md`「寬度軸」。
  */
 
-import { useLayoutEffect, useRef, type Ref } from 'react'
+import { useInsertionEffect, useLayoutEffect, useRef, type Ref } from 'react'
 import { capWrapped, inFlow, inRow, marginPx, SQUEEZED, wordsPx } from '@/design-system/lib/hug-room'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { inStep, type Run } from '@/design-system/lib/in-step'
@@ -32,28 +32,35 @@ const leastPx = (row: HTMLElement, but: Element, butPx?: number): [beside: numbe
   return [beside, beside + own]
 }
 
-/** 我們寫過下限的那一排:[使用端自己的行內值, 我們寫的]。同一排的欄位共用:哪一個變了,就由它重算 */
-const floors = new WeakMap<HTMLElement, [string, string]>()
+/** 我們寫過下限的那一排:[使用端自己的行內值, 我們寫的, 哪個欄位寫的]。同一排的欄位共用:哪一個變了,就由它重算 */
+const floors = new WeakMap<HTMLElement, [string, string, HTMLElement]>()
 /** 換成 `to`:0 = 使用端的、1 = 我們寫的(中途自己改過的不蓋掉) */
 const swap = (row: HTMLElement, to: 0 | 1): void => {
   const pair = floors.get(row)
   if (pair && row.style.minWidth === pair[1 - to]) row.style.minWidth = pair[to]
 }
-const giveBack = (row: HTMLElement): void => { swap(row, 0); floors.delete(row) }
+/** 自己寫的還給使用端,有還回 `true`;別的欄位寫的不動 */
+const giveBack = (row: HTMLElement, el: HTMLElement): boolean => {
+  if (floors.get(row)?.[2] !== el) return false
+  swap(row, 0)
+  return floors.delete(row)
+}
 
-/** 掛著的 → 它外面的每一排 */
-const live = new Map<Run, HTMLElement[]>()
+/** 掛著的:外框 → [它外面的每一排, 怎麼量] */
+const live = new Map<HTMLElement, [HTMLElement[], Run]>()
 /** 裡面有東西變了、要重算的那幾排;量的時候換成記正在量的 */
 const busy = new Set<Node | null>()
-/** 在那幾排裡的欄位一起重算,在繪製前 */
+/** 在那幾排裡的欄位一起重算 */
 const flush = (): void => {
   if (busy.size) keepTyping(() => {
-    // 包得深的先量:外面那一排量的時候,旁邊那一小排的最窄寬已經寫好
-    const runs = [...live].filter(([, all]) => all.some((row) => busy.has(row))).sort(([, a], [, b]) => b.length - a.length).map(([fit]) => fit())
+    // 不在頁面上的(複製出來的)拿掉
+    const runs = [...live].filter(([el, [all]]) => (el.isConnected || !live.delete(el)) && all.some((row) => busy.has(row))).map(([, [, fit]]) => fit())
     busy.clear()
     inStep(runs)
   })
 }
+/** 最晚在繪製前重算那個欄位在的那一排 */
+const ask = ({ target }: { target: EventTarget | null }): void => { busy.add((target as Node).parentNode); queueMicrotask(flush) }
 /** 整頁共用:一次改很多排的寬(拖欄寬、改視窗寬)時,一個回呼就拿到每一排的通知,才能一起量 */
 let sizes: ResizeObserver, kids: MutationObserver
 const watch = (row: HTMLElement): void => {
@@ -61,83 +68,104 @@ const watch = (row: HTMLElement): void => {
   for (const kid of row.children) sizes.observe(kid)
 }
 
-/** 掛在欄位外框上(依內容寬的標籤列與頭像堆疊沒有最窄寬,不作用) */
+const enroll = (el: HTMLElement): void => {
+  // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒
+  sizes ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) busy.add(target.parentElement)
+    flush()
+    layoutInlineSize(entries[0].target as HTMLElement) // 當場排完版,同一輪才不會再送一次
+  })
+  kids ??= new MutationObserver((records) => {
+    for (const { target } of records) { busy.add(target); watch(target as HTMLElement) }
+    flush()
+  })
+  const all: HTMLElement[] = []
+  for (let row = el.parentElement!; inRow(row); row = row.parentElement!) all.push(row)
+  /** 每一步只讀或只寫(`lib/in-step.ts` inStep):大家做完這一步才走下一步,幾百個一起量也只排版幾次 */
+  const fit: Run = function* () {
+    all.forEach((row) => swap(row, 0))
+    yield
+    const rows: HTMLElement[] = [], floor = floorPx(el)
+    const top = all[all.length - 1]
+    // 現在比最窄寬多 8 以上(沒量到時的預設就是扣 8),要守的那幾排又都裝得下裡面的東西:怎麼算都碰不到,不必量
+    let roomy = layoutInlineSize(el) >= floor + 8, kid: HTMLElement = el, need = 0
+    for (const row of all) {
+      const { flexWrap, minWidth, overflowX, flexShrink } = getComputedStyle(row)
+      rows.push(row)
+      // 可以換行的一排照量:換不換到下一行看的是最窄寬,換下去之後變寬,就再也不會重算
+      roomy &&= flexWrap === 'nowrap'
+      // 到此為止、這一排不替它守:外面沒有橫排了、使用端沒寫 `min-width: 0`、自己裁切、不縮(例:表格的儲存格)
+      if (row === top || minWidth !== '0px' || overflowX !== 'visible' || flexShrink === '0') break
+      roomy &&= leastPx(row, kid)[1] <= layoutContentInlineSize(row) + 0.05
+      kid = row
+    }
+    const last = rows[rows.length - 1]
+    // 同排有依內容寬的欄位:它分寬時要讀這幾排的最窄寬(`lib/hug-room.ts`),碰不到也要寫
+    if (rows[1] && last.querySelector('.w-fit[data-field-mode]')) roomy = false
+    // 此刻沒有最窄寬的(標籤列還沒寫)不量;寫了會通知(`setFillFloor`)
+    if (!floor) roomy = true
+    yield
+    // 還沒輪到的先放回去:旁邊的量的時候要看得到
+    all.forEach((row, i) => { if (roomy || i > rows.length - 2) giveBack(row, el); swap(row, 1) })
+    if (roomy) return
+    // 最外面同一排的輪流:一個壓扁的時候,別的會讀到它
+    do yield; while (busy.has(top))
+    busy.add(top)
+    rows.forEach((row) => swap(row, 0))
+    yield
+    capWrapped(el)
+    kid = el
+    for (const row of rows) {
+      const { style } = row, was = style.cssText
+      if (row !== last) style.flex = 'none'
+      yield
+      const full = layoutInlineSize(row)
+      yield
+      style.cssText = was + SQUEEZED
+      yield
+      const [beside, inside] = leastPx(row, kid, need), room = `100% - ${beside}px`, whole = inside + layoutInlineSize(row)
+      yield
+      style.cssText = was
+      if (kid !== el) { const own = kid.style.minWidth; kid.style.minWidth = `min(${room}, ${need}px)`; floors.set(kid, [own, kid.style.minWidth, el]) }
+      else el.style.setProperty('--field-room', room)
+      yield
+      kid = row
+      need = Math.min(full, whole)
+    }
+    busy.delete(top)
+  }
+  all.forEach(watch)
+  live.set(el, [all, fit])
+  ask({ target: el })
+  el.addEventListener('field-min', ask)
+}
+/** 這一次提交裡有欄位、還沒量 */
+let fresh = false
+
+/**
+ * 掛在欄位外框上(依內容寬的標籤列與頭像堆疊沒有最窄寬,不作用)。
+ * 一次提交裡第一個跑到 layout effect 的欄位替大家一起量完:外層的 layout effect 當場讀到的就是定案的寬(同 `OverflowIndicator/overflow-tag-list.tsx`)。
+ */
 export function useRowFloor(ref?: Ref<HTMLDivElement>) {
   const frame = useRef<HTMLDivElement>(null)
+  useInsertionEffect(() => { fresh = true })
   useLayoutEffect(() => {
-    const el = frame.current, all: HTMLElement[] = []
-    // 純顯示的沒有行內樣式,表格裡很多:先擋掉;沒有 ResizeObserver 的測試環境也不做
-    if (!el?.style.length || typeof ResizeObserver === 'undefined') return
-    for (let row = el.parentElement!; inRow(row); row = row.parentElement!) all.push(row)
-    /** 每一步只讀或只寫(`lib/in-step.ts` inStep):大家做完這一步才走下一步,幾百個一起量也只排版幾次 */
-    const fit: Run = function* () {
-      all.forEach((row) => swap(row, 0))
-      yield
-      const rows: HTMLElement[] = [], floor = floorPx(el)
-      // 現在比最窄寬多 8 以上(沒量到時的預設就是扣 8),要守的那幾排又都裝得下裡面的東西:怎麼算都碰不到,不必量
-      let roomy = layoutInlineSize(el) >= floor + 8, kid: HTMLElement = el, need = 0
-      for (const row of all) {
-        const { flexWrap, minWidth, overflowX, flexShrink } = getComputedStyle(row)
-        rows.push(row)
-        // 可以換行的一排照量:換不換到下一行看的是最窄寬,換下去之後變寬,就再也不會重算
-        roomy &&= flexWrap === 'nowrap'
-        // 到此為止、這一排不替它守:使用端沒寫 `min-width: 0`、自己裁切、不縮(例:表格的儲存格)
-        if (minWidth !== '0px' || overflowX !== 'visible' || flexShrink === '0') break
-        roomy &&= leastPx(row, kid)[1] <= layoutContentInlineSize(row) + 0.05
-        kid = row
-      }
-      const last = rows[rows.length - 1]
-      yield
-      // 此刻沒有最窄寬的(標籤列還沒寫):上一次量的不留著
-      if (!floor) el.style.removeProperty('--field-room')
-      // 還沒輪到的先放回去:旁邊的量的時候要看得到
-      all.forEach((row, i) => (roomy || !floor || i > rows.length - 2 ? giveBack(row) : swap(row, 1)))
-      if (roomy || !floor) return
-      // 同一排的欄位輪流:先寫的會影響後量的
-      do yield; while (busy.has(last))
-      busy.add(last)
-      rows.forEach((row) => swap(row, 0))
-      yield
-      capWrapped(el)
-      kid = el
-      for (const row of rows) {
-        const { style } = row, was = style.cssText
-        if (row !== last) style.flex = 'none'
-        yield
-        const full = layoutInlineSize(row)
-        yield
-        style.cssText = was + SQUEEZED
-        yield
-        const [beside, inside] = leastPx(row, kid, need), room = `100% - ${beside}px`, whole = inside + layoutInlineSize(row)
-        yield
-        style.cssText = was
-        if (kid !== el) { const own = kid.style.minWidth; kid.style.minWidth = `min(${room}, ${need}px)`; floors.set(kid, [own, kid.style.minWidth]) }
-        else el.style.setProperty('--field-room', room)
-        yield
-        kid = row
-        need = Math.min(full, whole)
-      }
-      busy.delete(last)
+    const el = frame.current
+    // 沒有 ResizeObserver 的測試環境不做
+    if (!el || typeof ResizeObserver === 'undefined') return
+    if (fresh) {
+      fresh = false
+      // 別人的 ref 還沒接上:從畫面找
+      for (const node of document.querySelectorAll<HTMLElement>('[data-field-mode][style*="--field-min"]')) if (!live.has(node) && node.getClientRects()[0]) enroll(node)
+      flush()
     }
-    // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒
-    sizes ??= new ResizeObserver((entries) => {
-      for (const { target } of entries) busy.add(target.parentElement)
-      flush()
-      layoutInlineSize(entries[0].target as HTMLElement) // 當場排完版,同一輪才不會再送一次
-    })
-    kids ??= new MutationObserver((records) => {
-      for (const { target } of records) { busy.add(target); watch(target as HTMLElement) }
-      flush()
-    })
-    all.forEach(watch)
-    live.set(fit, all)
-    const ask = () => { busy.add(all[0]); queueMicrotask(flush) }
-    ask()
-    el.addEventListener('field-min', ask)
+    // 純顯示的沒有行內樣式,表格裡很多:先擋掉
+    if (el.style.length && !live.has(el)) enroll(el)
     return () => {
-      el.removeEventListener('field-min', ask)
-      live.delete(fit)
-      all.forEach(giveBack)
+      // 還了的那幾排,留在裡面的別的欄位補寫
+      live.get(el)?.[0].forEach((row) => { if (giveBack(row, el)) busy.add(row) })
+      live.delete(el)
+      queueMicrotask(flush)
     }
   })
   return useComposedRefs<HTMLDivElement>(frame, ref)

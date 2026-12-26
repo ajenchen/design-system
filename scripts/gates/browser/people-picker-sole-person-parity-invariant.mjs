@@ -476,6 +476,23 @@ const STUCK: Record<string, () => React.ReactNode> = {
 w.__stuck = Object.keys(STUCK)
 w.__field = (mode: string, width: number, title: boolean | keyof typeof STUCK | 'short' | 'three', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{STUCK[title as string]?.() ?? (title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null)}{title === 'three' ? <Button>建立議題</Button> : null}<Kept key="field" kind={kind} more={{ mode, ...more }} /></>)}</div>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
+CASES['fields-cells'] = () => box({ width: 500 }, Array.from({ length: 24 }, (_, i) => <div key={i} style={{ display: 'flex' }}><span style={{ flex: 'none', width: 200 }}>成員</span><div style={{ display: 'flex', flex: 'none', width: 240 }}><div style={{ display: 'flex', minWidth: 0, gap: 8 }}>
+  <Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} /><Button size="xs">改</Button></div></div></div>))
+CASES['fields-narrow'] = () => box({ width: 500 }, Array.from({ length: 24 }, (_, i) => <div key={i} style={{ display: 'flex' }}><span style={{ flex: 'none', width: 200 }}>成員</span><div style={{ display: 'flex', flex: 'none', width: 90 }}><div style={{ display: 'flex', minWidth: 0, gap: 8 }}>
+  <Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} /><Button size="xs">改</Button></div></div></div>))
+CASES['fields-shown'] = () => box({ width: 84, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表第三季</span><div data-inner style={{ display: 'flex', minWidth: 0 }}><Button>改</Button><Combobox className="shrink-0" aria-label="標籤" options={['規劃中', '進行中', '待簽核'].map((label, i) => ({ value: 'v' + i, label }))} value={['v0', 'v1', 'v2']} onChange={() => {}} /></div></>)
+CASES['fields-inner-rigid'] = () => box({ width: 120 }, <div style={{ display: 'flex', gap: 8 }}><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div data-inner style={{ display: 'flex', minWidth: 0 }}><Input width="hug" className="shrink-0" aria-label="單號" defaultValue="採購單 2026-118" /></div></div>)
+const Pair = () => { const [more, set] = React.useState<any>(w.__pairStart); w.__pair = set; return <div style={{ display: 'flex', gap: 8 }}><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div data-inner style={{ display: 'flex', minWidth: 0, gap: 8 }}>
+  {more === 'text' ? <span className="truncate min-w-0">成員,2026 年第三季,華東區供應商</span> : <><Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} /><Select aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /></>}{more === true && <Button>匯出</Button>}</div></div> }
+const AtOnce = () => { const row = React.useRef<HTMLDivElement>(null); const [, again] = React.useState(0); w.__again = () => flushSync(() => again((n) => n + 1)); React.useLayoutEffect(() => { w.__atOnce = [...row.current!.querySelectorAll('[data-field-mode]')].map((el) => el.getBoundingClientRect().width) })
+  return <div ref={row}>{[0, 1].map((i) => <div key={i} style={{ display: 'flex', gap: 8 }}><span className="shrink-0" style={{ width: 160 }}>華東區供應商</span><Select aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /></div>)}</div> }
+// 小排裡的欄位在小排就停、外面那個欄位守到最外層:量的時候互相讀得到。右邊那個只有自己重畫
+const Alone = () => { const [view, set] = React.useState(false); w.__alone = (on: boolean) => flushSync(() => set(on)); return <Select mode={view ? 'display' : undefined} width={40} aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /> }
+CASES['fields-apart'] = () => <>{box({ width: 180, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div className="flex min-w-0 flex-1 gap-2"><Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} />
+  <div className="flex shrink-0 gap-2"><span>標籤</span><Combobox width={60} aria-label="標籤" options={[{ value: 'a', label: '規劃中' }]} value={['a']} onChange={() => {}} /></div></div></>)}
+  {box({ width: 90, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div data-inner className="flex min-w-0 flex-1 gap-2"><Input width="hug" aria-label="單號" defaultValue="PO" /><div className="flex min-w-0 gap-2 overflow-hidden"><Button>改</Button><Alone /></div></div></>)}</>
+CASES['fields-at-once'] = () => box({ width: 200 }, <AtOnce />)
+CASES['fields-pair'] = () => box({ width: 170 }, <Pair />)
 CASES['fields-wrap'] = () => box({ width: 240 }, [<Select key="a" className="flex-1" aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} />, <Input key="b" className="flex-1" aria-label="單號" defaultValue="PO-118" />, <DatePicker key="c" className="flex-1" aria-label="日期" value="2026-12-26" onChange={() => {}} />]
   .map((field, k) => <div key={k} data-wrap style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><span style={{ flex: 'none', width: 184 }}>華東區供應商對帳總表</span>{field}</div>))
 CASES['fields-alone'] = () => box({ width: 400 }, Array.from({ length: 8 }, (_, i) => [<Input key="a" aria-label="單號" defaultValue="PO-118" />, <Select key="b" aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} />, <DatePicker key="c" aria-label="日期" value="2026-12-26" onChange={() => {}} />]
@@ -1336,14 +1353,78 @@ const IN_ROW_STEPS = [160, 260].flatMap((width) => {
     [{ ...one, stiff: 30 }, { ...one, stiff: 70 }, '按鈕變寬'], [one, { ...one, stiff: 50 }, '後來才有按鈕'], [{ ...deep, outer: 20 }, { ...deep, outer: 60 }, '外面那一排的按鈕變寬'], [deep, { ...deep, outer: 40 }, '外面那一排後來才有按鈕'],
     [{ ...two, hide: true }, two, '先藏著'], [one, { ...one, own: 120 }, '使用端改寫自己的下限']]
 })
-/** 旁邊沒有東西的欄位(`Field` 的控件區就是一排只有它自己)不必壓扁那一排來量:量一次就逼瀏覽器排版幾次,一頁幾十個欄位打開就慢 */
-const fieldsAloneRow = { id: 'fields-alone', group: 'floor', show: 'late-inside', what: '一頁 24 個欄位各自單獨一排:一起掛上時瀏覽器只排版幾次,不隨欄位數增加', run: async ({ page, d }) => {
+/** 最窄寬碰不到的欄位(旁邊沒有東西的;表格的儲存格)不必壓扁那幾排來量:量一次就逼瀏覽器排版幾次,欄位或列數一多打開就慢 */
+const fieldsOnceRow = (id, what, most = 6) => ({ id, group: 'floor', show: 'late-inside', what: `${what}:一起掛上時瀏覽器只排版幾次,不隨欄位數增加`, run: async ({ page, d }) => {
   const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable')
   const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
-  const before = await layouts(), count = await page.evaluate(async () => { window.__show('fields-alone'); for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); return document.querySelectorAll('[data-field-mode]').length }), used = await layouts() - before
+  const before = await layouts(), count = await page.evaluate(async (show) => { window.__show(show); for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); return document.querySelectorAll('[data-field-mode]').length }, id), used = await layouts() - before
   await cdp.detach(); await page.evaluate(() => window.__show('late-inside')); await d.settle()
-  if (count !== 24 || !used) throw new InstrumentError(`fields-alone:掛上 ${count} 個欄位、排版 ${used} 次,量不到`)
-  return [used <= 6, `${count} 個欄位排版 ${used} 次`]
+  if (count !== 24 || !used) throw new InstrumentError(`${id}:掛上 ${count} 個欄位、排版 ${used} 次,量不到`)
+  return [used <= most, `${count} 個欄位排版 ${used} 次`]
+} })
+const fieldsAloneRow = fieldsOnceRow('fields-alone', '一頁 24 個欄位各自單獨一排')
+// 窄到非量不可的一起量:每一輪「壓扁、讀、放回」是固定幾次。24 個各量各的最少 72 次
+const fieldsNarrowRow = fieldsOnceRow('fields-narrow', '同上,欄寬 90、每一格都窄到非量不可', 36)
+const fieldsCellsRow = fieldsOnceRow('fields-cells', '24 列各有一個儲存格、裡面一小排放欄位加按鈕')
+/** 欄位自己不縮、包它的那一小排寫了 min-width: 0:欄位一直很寬,那一小排卻會被標題壓窄,照樣要守 */
+const fieldsInnerRigidRow = { id: 'fields-inner-rigid', group: 'floor', show: 'fields-inner-rigid', what: '包在寫了 min-width: 0 的一小排裡、欄位自己不縮,外面有長標題:標題先讓,那一小排裝得下欄位(整排不夠時用滿整排),拖過來也一樣', run: async ({ page, d }) => {
+  const seen = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const at = () => { const el = document.querySelector('[data-inner]'); return Math.round(el.getBoundingClientRect().width * 10) / 10 }
+    const out = []
+    for (const width of [220, 160, 120]) for (const from of [null, 500]) {
+      window.__show('late-inside'); window.__show('fields-inner-rigid'); await frame()
+      const el = document.querySelector('[data-inner]').parentElement.parentElement
+      if (from) { el.style.width = `${from}px`; await frame() }
+      el.style.width = `${width}px`; await frame(); out.push([width, from, at(), Math.round(document.querySelector('[data-inner] [data-field-mode]').getBoundingClientRect().width * 10) / 10])
+    }
+    window.__show('late-inside'); return out
+  })
+  await d.settle()
+  return [seen.every(([w, , inner, field]) => inner >= Math.min(field, w - 8) - 0.5), // 8 = 標題讓到 0 時還在的間隔
+    seen.map(([w, from, inner, field]) => `${w}${from ? '(拖)' : ''}:小排 ${inner}、欄位 ${field}`).join(';')]
+} }
+/** 同一小排的欄位輪流替那一小排寫下限:後寫的要先還給使用端,不然把前一個寫的當成使用端的,之後就再也不改 */
+const fieldsPairRow = { id: 'fields-pair', group: 'floor', show: 'fields-pair', what: '一小排放兩個欄位,旁邊的按鈕拿掉又放回、欄位都換成文字:那一小排多寬跟直接打開一樣', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
+    for (const [start, ...steps] of [[true], [true, false, true], [false], [true, false, true, false], ['text'], [true, 'text']]) {
+      window.__show('late-inside'); await frame(); window.__pairStart = start; window.__show('fields-pair'); await frame()
+      for (const step of steps) { window.__pair(step); await frame() }
+      const el = document.querySelector('[data-inner]'); out.push([el, ...el.children].map((one) => Math.round(one.getBoundingClientRect().width * 10) / 10).join('/'))
+    }
+    return out
+  })
+  return [seen[0] === seen[1] && seen[2] === seen[3] && seen[4] === seen[5] && parseFloat(seen[0]) > parseFloat(seen[2]), `有按鈕 ${seen[0]},拿掉又放回 ${seen[1]};沒有 ${seen[2]},再拿掉 ${seen[3]};一開始就是文字 ${seen[4]},欄位換成文字 ${seen[5]}`]
+} }
+/** 欄位在自己那一小排就停,外面那一排是別的欄位守的:量的時候不同時壓扁,只還自己寫的 */
+const fieldsApartRow = { id: 'fields-apart', group: 'floor', show: 'fields-apart', what: '一排裡有欄位、旁邊不縮或裁切的小排裡也有欄位:標題先讓、那一排不凸出;只有小排裡那個換成純顯示時,外面那一排跟直接打開一樣寬', run: async ({ page }) => {
+  const [past, inner, lone] = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, wide = () => document.querySelector('[data-inner]').getBoundingClientRect().width
+    window.__show('late-inside'); await frame(); window.__show('fields-apart'); await frame()
+    const row = document.querySelector('[data-inner]').parentElement.previousElementSibling, past = row.lastElementChild.lastElementChild.getBoundingClientRect().right - row.getBoundingClientRect().right, inner = wide()
+    window.__alone(true); await frame(); return [past, inner, wide()]
+  })
+  return [past < 0.5 && inner > 20 && Math.abs(inner - lone) < 0.5, `凸出 ${past.toFixed(1)};外面那一排 ${inner.toFixed(1)},小排裡的換成純顯示後 ${lone.toFixed(1)}`]
+} }
+/** 標籤欄位的最窄寬由標籤列晚一步寫:只換了最窄寬、大小沒變,要通知那一排 */
+const fieldsShownRow = { id: 'fields-shown', group: 'floor', show: 'fields-shown', what: '一小排裡按鈕加標籤欄位,藏起來再顯示:那一小排跟藏之前一樣寬', run: async ({ page }) => {
+  const [fresh, later] = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, row = () => document.querySelector('[data-inner]'), wide = () => Math.round(row().getBoundingClientRect().width * 10) / 10
+    window.__show('late-inside'); await frame(); window.__show('fields-shown'); await frame()
+    const fresh = wide(), { style } = row().parentElement; style.display = 'none'; await frame(); style.display = 'flex'; await frame(); return [fresh, wide()]
+  })
+  return [fresh > 40 && Math.abs(later - fresh) < 0.5, `直接打開 ${fresh},藏了再顯示 ${later}`]
+} }
+/** 外層元件在自己的 layout effect 裡量欄位(算欄數、對齊):讀到的要是定案的寬 */
+const fieldsAtOnceRow = { id: 'fields-at-once', group: 'floor', show: 'fields-at-once', what: '外層元件在 layout effect 當場讀欄位的寬:掛上與重畫時都跟停下來之後一樣', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    window.__show('late-inside'); await frame(); window.__show('fields-at-once'); const first = window.__atOnce; await frame()
+    const still = [...document.querySelectorAll('[data-field-mode]')].map((el) => el.getBoundingClientRect().width); window.__again()
+    return [first, window.__atOnce, still].map((all) => all.map((px) => Math.round(px * 10) / 10).join('/'))
+  })
+  return [seen[0] === seen[2] && seen[1] === seen[2], `掛上 ${seen[0]}、重畫 ${seen[1]}、停下 ${seen[2]}`]
 } }
 /** 可以換行的一排,換不換行看的是最窄寬、不是現在多寬:欄位換到下一行就變寬,不能因為它現在寬就不量 */
 const fieldsWrapRow = { id: 'fields-wrap', group: 'floor', show: 'late-inside', what: '可以換行的一排裡旁邊有標題:剩下的寬放得下圖示時欄位留在標題那一行,剛好補滿;拖過來跟直接打開都一樣', run: async ({ page, d }) => {
@@ -1616,6 +1697,13 @@ const SOURCE_ROWS = [
   fieldsFillRow,
   fieldsInRowRow,
   fieldsAloneRow,
+  fieldsCellsRow,
+  fieldsNarrowRow,
+  fieldsInnerRigidRow,
+  fieldsPairRow,
+  fieldsAtOnceRow,
+  fieldsApartRow,
+  fieldsShownRow,
   fieldsWrapRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
   tagsLaterRow('tags-beside-later', '標籤欄位依內容寬:旁邊多一顆或少一顆按鈕、標題換長短、整排變寬變窄、換唯讀或停用、多一個轉圈之後,同上(BL-1270)', BESIDE_STEPS),
@@ -1854,7 +1942,7 @@ const SOURCE_MUTANTS = [
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
     apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = .*\n/, '') },
   { id: 'typing-lost-in-row', group: 'typing', what: '包著欄位的那一排重算時沒包 keepTyping', file: ROW_FLOOR, red: ['typing-keeps-caret'],
-    apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => \{/, '=> ((run: () => void) => run())(() => {') },
+    apply: (s) => replaceOnce(s, /keepTyping\(\(\) => \{/, '((run: () => void) => run())(() => {') },
   { id: 'typing-lost-beside-tags', group: 'typing', what: '標籤欄位分寬時沒包 keepTyping', file: HUG_ROOM, red: ['typing-keeps-caret'],
     apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => takeRoom\(\.\.\.args\)\)/, '=> takeRoom(...args)') },
   { id: 'typing-lost-beside-people', group: 'typing', what: '頭像堆疊分寬時沒包 keepTyping', file: OVERFLOW, red: ['typing-keeps-caret'],
@@ -1912,26 +2000,46 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\|\| withinWidth\(el, /, '|| ((_: HTMLElement, px: number) => px)(el, ') },
   { id: 'fixed-floor-flat', group: 'fill', what: '固定寬跟最窄寬並排寫成三個值:替旁邊留寬的只讀第二個,拿到的是零件加起來的寬(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fixed-beside'],
     apply: (s) => replaceOnce(s, /`min\(\$\{floor\}, \$\{width\}px\)`/, '`${floor}, ${width}px`') },
-  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row'],
-    apply: (s) => replaceOnce(s, /const hold = row !== /, 'const hold = !row && row !== ') },
-  { id: 'fields-alone-measured', group: 'floor', what: '最窄寬碰不到時也照樣壓扁那一排來量(修前)', file: ROW_FLOOR, red: ['fields-alone'],
-    apply: (s) => replaceOnce(s, /if \(rows\[1\] \|\| .*\) fit\(rows\) \}/, 'fit(rows) }') },
+  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row', 'fields-inner-rigid', 'fields-apart'],
+    apply: (s) => replaceOnce(s, /if \(row === top \|\| /, 'if (row || row === top || ') },
+  { id: 'fields-before', group: 'floor', what: '碰不到最窄寬也照量,而且各量各的(修前)', file: ROW_FLOOR, red: ['fields-alone', 'fields-cells', 'fields-narrow'],
+    apply: (s) => replaceOnce(replaceOnce(s, /if \(roomy\) return/, ''), /inStep\(runs\)/, 'runs.forEach((run) => inStep([run]))') },
+  { id: 'fields-roomy-measured', group: 'floor', what: '碰不到最窄寬也照量(一起量)', file: ROW_FLOOR, red: ['fields-cells'],
+    apply: (s) => replaceOnce(s, /if \(roomy\) return/, '') },
+  { id: 'fields-cells-measured', group: 'floor', what: '外面還有別排就一律照量,表格每一列都逼一次排版', file: ROW_FLOOR, red: ['fields-cells'],
+    apply: (s) => replaceOnce(s, />= floor \+ 8/, '>= floor + 8 && !all[1]') },
+  { id: 'fields-one-by-one', group: 'floor', what: '非量不可的各量各的,沒有一起走', file: ROW_FLOOR, red: ['fields-narrow'],
+    apply: (s) => replaceOnce(s, /inStep\(runs\)/, 'runs.forEach((run) => inStep([run]))') },
+  { id: 'fields-room-kept', group: 'floor', what: '標籤欄位晚一步才寫最窄寬,沒有通知那一排:留著上一次量的', file: HUG_ROOM, red: ['fields-shown'],
+    apply: (s) => replaceOnce(s, /frame\.dispatchEvent\(new Event\('field-min'\)\)/, '') },
+  { id: 'fields-round-kept', group: 'floor', what: '同一小排的第二個欄位量之前沒把第一個寫的還給使用端', file: ROW_FLOOR, red: ['fields-pair', 'fields-in-row'],
+    apply: (s) => replaceOnce(s, /rows\.forEach\(\(row\) => swap\(row, 0\)\)/, '') },
+  { id: 'fields-read-late', group: 'floor', what: '等到繪製前才一起量:外層的 layout effect 當場讀到還沒算的寬', file: ROW_FLOOR, red: ['fields-at-once'],
+    apply: (s) => replaceOnce(s, /if \(fresh\) \{/, 'if (fresh && !el) {') },
+  { id: 'fields-view-kept', group: 'floor', what: '欄位拿掉之後,替那一排寫的最窄寬沒有還', file: ROW_FLOOR, red: ['fields-pair'],
+    apply: (s) => replaceOnce(s, /if \(giveBack\(row, el\)\) busy\.add\(row\)/, '') },
+  { id: 'fields-both-squeezed', group: 'floor', what: '只跟停在同一排的欄位輪流:小排裡的正壓扁時,外面那個照樣讀', file: ROW_FLOOR, red: ['fields-apart'],
+    apply: (s) => s.replace(/busy\.(has|add|delete)\(top\)/g, 'busy.$1(last)') },
+  { id: 'fields-hug-unread', group: 'later', what: '碰不到最窄寬就不寫:同排的標籤欄位分寬時讀不到旁邊那一小排的最窄寬,兩邊來回跳', file: ROW_FLOOR, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /if \(rows\[1\] && last\.querySelector\('\.w-fit\[data-field-mode\]'\)\) roomy = false/, '') },
+  { id: 'fields-inner-unread', group: 'floor', what: '不看內層那一小排裝不裝得下', file: ROW_FLOOR, red: ['fields-inner-rigid'],
+    apply: (s) => replaceOnce(s, / <= layoutContentInlineSize\(row\) \+ 0\.05/, ' >= 0') },
   { id: 'fields-alone-wrap', group: 'floor', what: '可以換行的一排也照「碰不到最窄寬」跳過', file: ROW_FLOOR, red: ['fields-wrap'],
-    apply: (s) => replaceOnce(s, /getComputedStyle\(rows\[0\]\)\.flexWrap !== 'nowrap' \|\| /, '') },
+    apply: (s) => replaceOnce(s, /roomy &&= flexWrap === 'nowrap'/, '') },
   { id: 'fields-alone-never', group: 'floor', what: '外面沒有別排就一律不量,很窄時旁邊的按鈕把那一排推出去', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
-    apply: (s) => replaceOnce(s, /if \(rows\[1\] \|\| .*\) fit\(rows\) \}/, 'if (rows[1]) fit(rows) }') },
+    apply: (s) => replaceOnce(s, /if \(roomy\) return/, 'if (roomy || !all[1]) return') },
   { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row'],
-    apply: (s) => replaceOnce(s, /\n    watch\(\)\n/, '\n    check()\n') },
-  { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row'],
+    apply: (s) => replaceOnce(s, /all\.forEach\(watch\)/, '') },
+  { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row', 'fields-inner-rigid'],
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
   { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', '100% - 8px')") },
   { id: 'fields-row-inner-dropped', group: 'floor', what: '那一排已經撐到裝得下,裡面的欄位卻當成旁邊沒有東西能讓、不守最窄寬', file: ROW_FLOOR, red: ['fields-in-row'],
-    apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', hold ? '1%' : room)") },
-  { id: 'fields-input-bare', group: 'floor', what: '沒有圖示的輸入框不留內距與框,那一排凸出(修前)', file: 'components/Input/input.tsx', red: ['fields-fill-beside-title', 'fields-in-row'],
+    apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', row !== last ? '1%' : room)") },
+  { id: 'fields-input-bare', group: 'floor', what: '沒有圖示的輸入框不留內距與框,那一排凸出(修前)', file: 'components/Input/input.tsx', red: ['fields-fill-beside-title', 'fields-in-row', 'fields-inner-rigid', 'fields-apart'],
     apply: (s) => replaceOnce(s, /isView \? undefined : 0\)/, 'undefined)') },
   { id: 'fields-row-own-lost', group: 'floor', what: '還原時把使用端後來自己寫的下限蓋掉', file: ROW_FLOOR, red: ['fields-in-row'],
-    apply: (s) => replaceOnce(s, /if \(wrote && row\.style\.minWidth === wrote\)/, 'if (wrote)') },
+    apply: (s) => replaceOnce(s, /if \(pair && row\.style\.minWidth === pair\[1 - to\]\)/, 'if (pair)') },
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /'--field-min': `/, 'minWidth: `') },
   { id: 'fields-range-extra', group: 'floor', what: '日期區間多算一個圖示的寬(修前)', file: 'components/DatePicker/date-picker.tsx', red: ['fields-beside-title'],
