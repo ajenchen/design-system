@@ -2503,6 +2503,15 @@ function gitSubcommandForm(segment) {
 // BL-1268:`git stash pop / apply / branch` 把暫存的改動寫回工作目錄 → 目標 = 那一筆動到的檔(問 git,只讀)。
 // 寫不定是哪一筆(參數有展開、同一則指令前面先動過暫存清單)→ 每一筆都算;問不出來 → 照 patchApplyTargets 的保守算法。沒有任何一筆 → 沒東西可寫。
 const STASH_RESTORE = /^git(?:\s+-C\s+\S+)?\s+stash\s+(pop|apply|branch)(?:\s|$)/u
+// 外面包一層的(`(cd x && git stash pop)`、`timeout 10 git apply p`、`x=$(git stash pop)`、函式裡)也要認:一段裡每一個 `git … apply / am / stash …` 各拿出來判。
+// 引號裡有空白的是文字(提交訊息、樣式),不看;`bash -c "…"` 前面已經拆開
+function wrappedGitWrites(raw) {
+  const substitutions = commandSubstitutions(raw)
+  return (substitutions ? [substitutions.stripped, ...substitutions.bodies] : [raw]).flatMap((part) => [
+    ...part.replace(/(['"])((?:(?!\1)[\s\S])*)\1/gu, (_, quote, text) => (/\s/u.test(text) ? '' : text))
+      .matchAll(/(?:^|[\s({!;&|])(git\s[^;&|()\n]*?\b(?:apply|am|stash\s+(?:pop|apply|branch))(?![\w-])[^;&|)\n]*)/gu),
+  ].map((hit) => gitSubcommandForm(hit[1].trim())).filter((form) => PATCH_SEGMENT.test(form) || STASH_RESTORE.test(form)))
+}
 const STASH_REORDERS = /\bstash\s+(?:pop|drop|clear|store|branch)\b|\bupdate-ref\b/u
 function stashRestoreTargets(segment, directories, before, isDirectory) {
   const operands = (shellWords(segment.slice(segment.indexOf('stash')))?.slice(2) ?? ['$']).filter((word) => !word.startsWith('-'))
@@ -4491,15 +4500,19 @@ function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anyw
       if (expanded.unresolved) segmentUnresolved = true
       for (const current of workingDirectories) segmentDirectories.push(resolvePath(current, expanded.word))
     }
-    if (PATCH_SEGMENT.test(gitForm)) {
+    const gitWrites = PATCH_SEGMENT.test(gitForm) ? [gitForm] : wrappedGitWrites(rawSegments[segmentIndex])
+    for (const form of gitWrites) {
+      const inside = /^git\s+-C\s+(\S+)/u.exec(form)
+      const directories = inside && form !== gitForm ? [...segmentDirectories, ...workingDirectories.map((current) => resolvePath(current, expandShellWord(inside[1], home).word))] : segmentDirectories
+      if (STASH_RESTORE.test(form)) {
+        for (const target of stashRestoreTargets(form, directories, rawSegments.slice(0, segmentIndex).join('\n'), isDirectory)) addSegmentTarget(target)
+        continue
+      }
       const rewritten = (path) => rawSegments.slice(0, segmentIndex).some((raw, index) => {
         const names = (words) => (words ?? []).some((word) => workingDirectories.some((current) => resolvePath(current, expandShellWord(word, home).word) === path))
         return segments[index] && names(segmentNonWriting(index) ? redirectOperands(segments[index]) : shellWords(segments[index]) ?? segments[index].split(/[\s'"<>=]+/u))
       })
-      for (const target of patchApplyTargets(gitForm, segmentDirectories, text, isDirectory, rewritten)) addSegmentTarget(target)
-    }
-    if (STASH_RESTORE.test(gitForm)) {
-      for (const target of stashRestoreTargets(gitForm, segmentDirectories, rawSegments.slice(0, segmentIndex).join('\n'), isDirectory)) addSegmentTarget(target)
+      for (const target of patchApplyTargets(form, directories, text, isDirectory, rewritten)) addSegmentTarget(target)
     }
     const word = segment.split(/\s/u, 1)[0]
     let directoryArguments = resultsFeedAnotherCommand

@@ -2582,6 +2582,17 @@ echo \`date\`; $S_LIST
 printf -v F '%s' $S_BUTTON; sed -i 's/a/b/' "\$F"
 D=packages/design-system/src/components/Button; D+=/button.tsx; sed -i 's/a/b/' "\$D"
 git fetch . HEAD:refs/stash; git stash pop
+git stash drop;git stash pop;
+(cd docs && git stash pop stash@{1})
+{ git stash apply 1; }
+if true; then git stash apply 1; fi
+for i in 1; do git stash apply 1; done
+f() { git stash apply 1; }; f
+bash -c "git stash apply 1"
+timeout 10 git stash apply 1
+x=\$(git stash apply 1)
+echo "\$(git stash apply 1)"
+timeout 10 git apply $TMP_DIR/s-button.tsx.patch
 EOF
 W_N=0
 while IFS= read -r case_cmd; do
@@ -2599,6 +2610,12 @@ git stash pop
 git stash pop stash@{0}
 git stash apply stash@{2}
 git stash push -q && npm test; git stash pop
+git commit -qm "還原用 git stash apply 1 會被擋"
+grep -rn 'git stash apply 1' docs
+echo "先 git stash apply 1"
+gh pr comment 1 --body "跑 git stash apply 1"
+(git stash list; git stash show -p stash@{1})
+timeout 10 git apply --check $TMP_DIR/s-button.tsx.patch
 git -c core.x=1 apply $TMP_DIR/s-a.md.patch
 git --no-pager apply $TMP_DIR/s-button.stories.tsx.patch
 git --no-pager apply --check $TMP_DIR/s-button.tsx.patch
@@ -2616,9 +2633,9 @@ printf '%s\\n' "\$X"; $S_LIST
 EOF
 S_NONE="$TMP_DIR/s-none"; mkdir -p "$S_NONE/packages/design-system/src"; git -C "$S_NONE" init -q
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$S_NONE"
-expect_pass_silent "21b24. 沒有任何暫存 → 沒東西可寫 → 放行"
+expect_pass_silent "21b30. 沒有任何暫存 → 沒東西可寫 → 放行"
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
-expect_block "21a31. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
+expect_block "21a42. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
 
 echo ""
 echo "=== Summary ==="

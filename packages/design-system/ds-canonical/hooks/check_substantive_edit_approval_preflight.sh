@@ -131,7 +131,7 @@ bash_cmd_writes() {
   # 套補丁:`git apply` / `git am`(`patch` 已在上面的動詞清單)。寫到哪些檔看補丁內容,由
   # approval-evidence.mjs#bashCommandWriteTargets 讀補丁標頭算(N47 ① 複核二,2026-10-07;改前 `git am` 完全沒認)。
   # `git stash pop / apply / branch` 同一類:寫回哪些檔由同一支問 git(BL-1268;改前完全沒認)
-  re_git_patch="${lead}git${re_git_options}"'[[:space:]]+(apply|am|stash[[:space:]]+(pop|apply|branch))([[:space:]]|$)'
+  re_git_patch="${lead}git${re_git_options}"'[[:space:]]+(apply|am|stash[[:space:]]+(pop|apply|branch))([]"'"'"'`;|&)}[:space:]]|$)'
   [[ "$c" =~ $re_git_patch ]] && return 0
   # 格式化 / 自動修正工具就地改寫:prettier --write / -w、eslint --fix、biome --write / --apply、stylelint --fix
   re_fixer='(^|[[:space:]])(--write|--fix|--apply|--apply-unsafe)([[:space:]=]|$)'
