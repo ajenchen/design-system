@@ -281,4 +281,8 @@ declare module '@tanstack/react-table' {
     /** Person/multiPerson edit mode: people pool for picker(2026-05-05 v4 type-augmentation)。 */
     people?: Array<{ name: string; avatarUrl?: string; description?: string }>
   }
+  interface ColumnDef_ColumnSizing {
+    /** `false` = 這一欄不能調欄寬:沒有把手,⌄ 選單也沒有「自動調整寬度」(同 `meta.resizable: false`)。整張表的開關是 `enableColumnResize`。 */
+    enableResizing?: boolean
+  }
 }

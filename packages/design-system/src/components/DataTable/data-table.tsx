@@ -2877,15 +2877,12 @@ function DataTableInner<TData extends RowData>(
     // v9 功能在建表時就固定,改用 `manualPagination` 略過 —— 理由見 table-features.ts 檔頭)。
     manualPagination: !paginationEnabled,
     getRowId: getRowId,
-    // 2026-05-06 v14 column resize:`onChange` mode → drag 中 column 即時跟動 cursor。
-    // 前 v13.2 用 `onEnd` 拖完才 jump,user 報:感覺超頓像 bug(轉述)。tanstack 內部管 columnSizing state
-    // (uncontrolled);`columnSizingState` 變動透過 useEffect 觀測 + 呼 callback。
+    // 欄寬:TanStack 內部管 columnSizing state(uncontrolled),把手拖拉中直接寫它、欄位即時跟著動;
+    // `columnSizingState` 變動透過 useEffect 觀測 + 呼 callback。
     //
     // 前 v11 用 `onColumnSizingChange` 接管 updater 但忘了 setColumnSizing,導致 state 永遠不變動 →
     // column.getSize() 永遠回初始值 → drag visual 完全沒效果(user 報 "drag 沒反應")。本 v13.2 改回
     // tanstack uncontrolled state(預設行為)+ useEffect 觀測 columnSizing 變動 fire callback。
-    enableColumnResizing: enableColumnResize,
-    columnResizeMode: 'onChange',
   })
   // 穩定把手(理由見上方 `tableInstance` 註解):方法與 store 都在核心表格上,第一次的包裝物件就夠用。
   const table = React.useRef(tableInstance).current
@@ -2911,15 +2908,12 @@ function DataTableInner<TData extends RowData>(
 
   // v13.2:onColumnResize callback 透過 useEffect 觀測 columnSizing state 變動 fire(uncontrolled state pattern)
   // 2026-07-06 D3 fix:兌現 prop docblock「commit-on-pointerup,非 live」契約 —
-  // columnResizeMode:'onChange' 讓 drag 中 columnSizing 每 mousemove 變一次(視覺即時跟動,
+  // drag 中 columnSizing 每 mousemove 變一次(視覺即時跟動,
   // 保留),原 effect 無 gate → callback 每 mousemove fire 一次;docblock 明文建議 consumer
   // 在此 callback 做 width persistence(localStorage / URL / API)= 每 mousemove I/O。
-  // 改以 TanStack columnResizing.isResizingColumn(v8 名 columnSizingInfo)為訊號:drag 進行中不 fire、也不推進
-  // snapshot(保留 drag 前基準);pointerup(isResizingColumn 轉 false)才 diff snapshot,
-  // fire 一次最終寬度。非 drag 路徑(「自動調整寬度」menu 的 setColumnSizing)不經
-  // isResizingColumn,行為不變。
+  // → 拖拉中不 fire、也不推進 snapshot(保留 drag 前基準),放開才 fire 一次最終寬度(下方 `liveColumnResizeRef`)。
+  // 非 drag 路徑(「自動調整寬度」menu 的 setColumnSizing)不經它,照舊當場 fire。
   const columnSizingState = table.store.state.columnSizing
-  const isResizingColumn = table.store.state.columnResizing.isResizingColumn
   const prevColumnSizingRef = React.useRef(columnSizingState)
   // 2026-09-02 SSOT 收斂:欄寬把手改消費 patterns/resize-handle(與 AgentPanel 同元件),拖拉中的
   // live 更新不再經 TanStack getResizeHandler → 以本 ref 標記「拖拉中」讓下方 effect 不 fire;
@@ -2936,7 +2930,7 @@ function DataTableInner<TData extends RowData>(
   const rowColumnSizing = heldColumnSizing ?? columnSizingState
   React.useEffect(() => {
     if (!onColumnResize) return
-    if (isResizingColumn || liveColumnResizeRef.current) return
+    if (liveColumnResizeRef.current) return
     const prev = prevColumnSizingRef.current
     Object.keys(columnSizingState).forEach(id => {
       if (columnSizingState[id] !== prev[id]) {
@@ -2944,7 +2938,7 @@ function DataTableInner<TData extends RowData>(
       }
     })
     prevColumnSizingRef.current = columnSizingState
-  }, [columnSizingState, isResizingColumn, onColumnResize])
+  }, [columnSizingState, onColumnResize])
 
   const { rows } = table.getRowModel()
   // 載入中而且還沒有資料列(`loading`,BL-723):表身畫骨架、不畫空狀態;其餘照「有資料」畫(左右釘選面板、凍結線、欄寬),
@@ -6478,7 +6472,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, onCellCommit, rowColumnSizing, isResizingColumn, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, onCellCommit, rowColumnSizing, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
