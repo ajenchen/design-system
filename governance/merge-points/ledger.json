@@ -29721,21 +29721,142 @@
       "ci": {
         "runId": "51803382446",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
-          "runs": [],
-          "reason": "run 51803382446 還沒跑完",
+          "runs": [{"id":"51803382446","sha":"120ba92cdbc2b1743285267b64dd6798faf2d374","attempts":1,"conclusion":"failure"}],
           "cancelled": ["51803363774"],
           "shas": ["120ba92cdbc2b1743285267b64dd6798faf2d374"],
-          "closed": false,
+          "closed": true,
+          "pull": 201,
           "earlier": []
         },
         "firstFailures": {
           "state": "unmeasured",
           "reason": "run 51803382446 第 1 次跑的 job 清單:94 個 job 還沒跑完"
+        }
+      }
+    },
+    {
+      "id": "168-mp-next57",
+      "at": "2026-12-26T21:16:49.085Z",
+      "version": "0.1.0-beta.168",
+      "head": "1592bf3591935ee509a585691122da22c9b94163",
+      "covers": [
+        "91c80062fadb0d152bb63fd9e3351db12a3c8a6f",
+        "1592bf3591935ee509a585691122da22c9b94163"
+      ],
+      "packages": [
+        {
+          "name": "NARROW",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "核對報告在各台自己的分支,沒有交到疊包的夾子,必修數沒有逐份核實",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1838,
+          "output": 518027,
+          "cacheRead": 223479861,
+          "cacheWrite": 2966936,
+          "total": 226966662,
+          "fresh": 3486801
+        },
+        "since": "2026-12-26T17:00:00Z",
+        "until": "2026-12-26T20:40:00Z",
+        "session": "50f16865-148f-542d-986d-26c406b5eb18",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {
+          "untagged": {"blocks":4,"amended":0,"acted":4,"rewordOnly":0,"noReply":0,"fresh":3219053}
+        },
+        "preToolStops": {}
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 806,
+        "toolCalls": 1301,
+        "contextTokens": 226448635,
+        "over300kTokens": 10963869,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2026-12-26T20:26:20.335Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57662,
+          "instructionsCjk": 12940,
+          "skillListingChars": 28147,
+          "skillListingCjk": 1965,
+          "estTokens": 54463
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 10,
+          "p50Ms": 8,
+          "p90Ms": 13,
+          "byEvent": {"SessionStart":{"calls":10,"p50Ms":8,"p90Ms":13}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["52000244043"],
+          "wallMinutes": 43.48,
+          "machineMinutes": 1379.23,
+          "jobs": {"build-browser-artifact":1.93,"build-reference-artifact":2.65,"container-closed-git":1.68,"governance-control-plane":4.05,"hooks-ci-replay":14.75,"hooks-linux":16.55,"pack-release-candidate":3.35,"verify-authority-candidate":1.12,"verify-browser-a11y":20.17,"verify-browser-agent":21.52,"verify-browser-calendar-month":44.87,"verify-browser-control-groups":62.08,"verify-browser-cursor":12.6,"verify-browser-datatable":22.62,"verify-browser-datatable-baseline":31.55,"verify-browser-datatable-dpr2":11.05,"verify-browser-datatable-handles":30.38,"verify-browser-datatable-perception":14.42,"verify-browser-datatable-pinned":22.38,"verify-browser-datepicker-range-underline":12.82,"verify-browser-doc-headings":12,"verify-browser-escape-focus-control":411.12,"verify-browser-field-dialog-steps":22.6,"verify-browser-field-edges":12,"verify-browser-film":12.95,"verify-browser-focus-inputs":23.25,"verify-browser-footer-gutter":9.38,"verify-browser-horizontal-overflow":18.23,"verify-browser-interaction":22.02,"verify-browser-layout":16.5,"verify-browser-layout-edges":39.5,"verify-browser-nested-dismiss":157.78,"verify-browser-overlay":12.55,"verify-browser-overlay-rows":5.28,"verify-browser-range-latest":33.58,"verify-browser-searchable-fields":85.2,"verify-browser-searchable-menu-focus":12.92,"verify-browser-select-all":11.52,"verify-browser-sidebar-keyboard":8.8,"verify-browser-sweeps":14.8,"verify-browser-tree-navigation":12.42,"verify-fresh-consumer":13.52,"verify-nightly-harness-for-changes":41.62,"verify-static":15.6},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "168-mp-next54"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "52000244043",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [{"id":"52000244043","sha":"1592bf3591935ee509a585691122da22c9b94163","attempts":1,"conclusion":"failure"}],
+          "reason": "run 52008373796 還沒跑完",
+          "shas": ["1592bf3591935ee509a585691122da22c9b94163","9a4516f9f4527cb31fcaebee70f4226ff1e3c4e5","276b2b4d0c585713b5a08fcc52dfd5205ee4b799","d061749f3fa67ba41717144c825863cabf20f813","965da0449fb9e17bd7071c81c1cd5745d748ffc5","c75f43d787ddc43e36e20c8f222dee17da36a4f1","4de513c1cef251473ca0fc4892334803b96c93cc","132324399eda9e1f40e5e70e873392c30418d0c4","645e7058e072c430ad8c4d0b76d2a28cc2fea226","f6c9349812209a17c0ace296f0c40697c8f0dfc7","d358b64dd1483abf9c939ff4e52277856f7a6c65","67ef07e19dea9424ef6cbb7e8fe60df2f1b1565f","24592f17ca71276b34ef70e28d2a2d2bcc1caac2","fccb9db07c5bc934cd1c50212aa6b38736fe17ac","fc5a2fb7d501fb9e1148fb85a4617b0cf20e7037","ddb06e994933315ec40154a035635b19ea362c7f","b5d5da66b4758e2b91e9c72092a475a6f77a28d3","98e607075e620a5a32fa97db5b4fa8b83740b2fb","db162ff95f31e1c9b6564cca9bb4d15cb2c6cce4","4a4e9c239fdd35df30640d714f12ba574b2e1f78","da6d6d092e09c54b2fda183c88738b3f16371786","1f1ce672c6ad6d4fd8bd96f10b918ec28250d554","e13af90b1eeaefeacbc4d1e80d59ff356d86004d","8a2df26ab09d3328b12b5409a1811fcf33a9483b","4973910f384f8495265307e5360c2b7dc57cbe21","ffb685150f46e88585ee350a88265f685be7cebd","305a04880e1059433fa86566419c127b35c5ee2e","ac93c701330677c6ffd0ee0875f4aea06c84ef56","80e2c70e5ff0280a10e251a6e353389511aea910","4079c2c4436c27be56361d75976ce8b52ff1adba","ebc44ccdd04765edb985b6888901c8060af37d4d","ddfc702992a9e61da2aaabac4ff0cf9f7c4f7015","cb9f0f6fc0256d4c9bde067d8bb450c9899043ee","f65db49f81bcd9da2ba818366ebbf1b164c48714","c6d521e9a14fa24edd0dd627fcb6c34ac2407553","76c13978cb0789cce9e615aca3748a77c5b83090","696ef0fcdd06dda1f1f86a1d6544063241a61333","a0f5d59dba0c90e27a5c77578fe52066a6700f9b","dfe74f663f89c4a095eae7ed1b33b843d8335956","1dc4b306ebbec61ce343aa6d44cdcc78d31af870","5cb689e39eec1acf82a7dc7a9d40dcfa3ff8dbb7","7c35ac60294e5f024aeadcabd47036985ec558c0","854a640b050e5cbecee4270984bef1ed5490ebf9","827fa1e76869a24b6e3af2b08f7e9789afea24f4","08dfd35f75fcafcda82844b96dc11b9853813040","2464240627cd11a1f94aec2f49c018a40129c487","7230f32cf4d59556cfd977acd3860ddf86fffd27","2084763027c5993887e1ad71875ea8298a76dca4","1ee423935eacf16ea231c1f5589db8e521f75499","9cb48b8f5160d14a02e5220eeb60a8119e251756","c7f2099a8a2ce565f1b6a63d7449fbc7e829b58e","91b1db69c16fbe52b98f1382366f4786f4110f6a"],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Slow static gates that used to run only nightly"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(0/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(1/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-interaction","jobName":"Verify browser(component + interaction gates) (b)","step":"AppShell, menu keyboard, disabled reason, calendar header and pagination invariants (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable","jobName":"Verify browser(DataTable pixel gates) (a)","step":"DataTable pixel invariants (browser)"},{"job":"verify-browser-cursor","jobName":"Verify browser(docs race + virtual cursor + devmode) (b)","step":"Devmode gate (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"BulkActionBar overflow collapse (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (1/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (16/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (18/20)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (c)","step":"Radio group and dialog coexistence invariants (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (1/10)","step":"Nested overlay dismiss + spreadsheet click-outside (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (strict)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (c)","step":"PeoplePicker sole person = single field, no remove x on hover (browser)"},{"job":"verify-browser-searchable-fields","jobName":"Verify browser(searchable field keys + tag overflow room) (d)","step":"PeoplePicker sole person control groups 2/4 (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
     }
