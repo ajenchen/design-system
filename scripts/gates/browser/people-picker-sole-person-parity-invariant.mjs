@@ -40,7 +40,7 @@
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
-import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -620,6 +620,16 @@ const HUG_167 = {
   'titletwo disabled 3': '0/45+0/49 1/48+1/42 2/37+1/35 3/27+1/28 2/49+2/21 3/38+2/14 4/7+3/0',
   'titletwo disabled 8': '0/45+0/49 1/49+1/100 2/41+2/126 2/32+2/113 2/40+3/99 2/46+4/86 4/18+5/45',
 }
+/**
+ * `--react19-strict`(React 19 開發版 + StrictMode)時,0.1.0-beta.167 自己量出來就不一樣的格,整列換成它在那個模式下的值:strict 只跟 strict 比。
+ * 錄法同上再加 `--react19-strict`(2026-12-26,294 格全倒出來、連錄 3 次相同);跟一般模式不同的只有 120px 的 3 格,1 格凸得多、2 格凸得少,沒列的都相同。
+ */
+const HUG_167_STRICT = {
+  'long edit 8': '1/38 2/59 3/110 3/94 4/79 5/63 7/15',
+  'two edit 3': '2/9+2/9 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two edit 8': '2/9+2/9 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+}
+const HUG_BASELINE = REACT19_STRICT ? { ...HUG_167, ...HUG_167_STRICT } : HUG_167
 /** 兩邊都取整數再比,各差半個像素就會差 1 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容許多 1px」
 const HUG_OUT_TOL_PX = 1
@@ -664,10 +674,10 @@ const SOURCE_ROWS = [
   } },
   { id: 'hug-not-worse-than-167', group: 'hug', show: 'hug-167', what: `依內容寬的多人欄位旁邊放各種東西(${HUG_KEYS.length * HUG_WIDTHS.length} 格):每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出欄位外不比它多,而且「+N」對得上、放著不動`, run: async ({ page }) => {
     const { cells, moving, miscounted } = await measureHugBeside(page)
-    const missing = HUG_KEYS.filter((key) => HUG_167[key]?.split(' ').length !== HUG_WIDTHS.length)
+    const missing = HUG_KEYS.filter((key) => HUG_BASELINE[key]?.split(' ').length !== HUG_WIDTHS.length)
     if (missing.length) throw new InstrumentError(`hug-not-worse-than-167:沒有基準(${missing.slice(0, 3).join('、')})`)
     const parse = (cell) => cell.split('+').map((f) => f.split('/').map(Number))
-    const worse = HUG_KEYS.flatMap((key) => HUG_167[key].split(' ').flatMap((was, i) => {
+    const worse = HUG_KEYS.flatMap((key) => HUG_BASELINE[key].split(' ').flatMap((was, i) => {
       const before = parse(was), now = parse(cells[key][i])
       return now.length === before.length && now.every(([whole, out], k) => whole >= before[k][0] && out <= before[k][1] + HUG_OUT_TOL_PX) ? [] : [`${key} ${HUG_WIDTHS[i]}px 原本 ${was}、現在 ${cells[key][i]}`]
     }))
