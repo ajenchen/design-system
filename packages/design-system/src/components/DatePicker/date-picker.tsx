@@ -26,7 +26,8 @@ import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
@@ -831,6 +832,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // readonly / disabled(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
       return (
+        <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
         <div
           ref={ref}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
@@ -841,12 +843,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           style={fieldWidthStyle(width, props.style)}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑(同 Range readonly 分支同型) */}
-          <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-            {value
-              ? displayCommitted
-              : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            }
-          </TruncatedText>
+          {text}
           {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開) / disabled 保留(fg-disabled,對齊原生 <select disabled>);
               naked cell 依 showDisplayEndIcon=isEditable(維持 2026-05-10 cell canonical「非可編欄不顯」)*/}
           {(variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
@@ -855,6 +852,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             </ItemSuffix>
           )}
         </div>
+        )}>
+          {value
+            ? displayCommitted
+            : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+          }
+        </TruncatedText>
       )
     }
 
@@ -1400,6 +1403,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>({
       deps: [endIso ? endText : ''],
     })
+    // 唯讀:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上由欄位出整段,滑過照舊各段自己出(同 select.tsx 的 rendered)
+    const readonlyText = useFieldFocusTruncated<HTMLDivElement>([startText, endText])
+    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref)
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
 
@@ -1584,12 +1590,15 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // readonly / disabled view — plain wrapper,no popover(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
       return (
+        <Tooltip open={readonlyText.isTruncated ? undefined : false}>
+        <TooltipTrigger asChild>
         <div
-          ref={ref}
+          ref={readonlyRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), (startIso || endIso) && RANGE_ROW_CLASS, className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
+          {...readonlyText.focusProps}
           {...props}
           style={fieldWidthStyle(width, props.style)}
         >
@@ -1617,6 +1626,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             </ItemSuffix>
           )}
         </div>
+        </TooltipTrigger>
+        <TooltipContent>
+          <span className="inline-flex items-center gap-2">{startIso ? startText : emptyDisplay}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : emptyDisplay}</span>
+        </TooltipContent>
+        </Tooltip>
       )
     }
 

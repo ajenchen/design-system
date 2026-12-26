@@ -597,15 +597,17 @@ function ReadonlyDisplay({
 
   if (isTextDisplay) {
     return (
+      <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
       <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         {valuePrefix}
         {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無下拉入口,tooltip 是唯一補救路徑 */}
-        <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-          {value ? label : <span className={emptyColorCls}>{emptyDisplay}</span>}
-        </TruncatedText>
+        {text}
         {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}
       </div>
+      )}>
+        {value ? label : <span className={emptyColorCls}>{emptyDisplay}</span>}
+      </TruncatedText>
     )
   }
 

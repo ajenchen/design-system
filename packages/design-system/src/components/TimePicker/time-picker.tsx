@@ -15,6 +15,8 @@ import {
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
@@ -320,6 +322,11 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       setOpen(false)
     }
 
+    // 截斷提示的觸發點 = 整個欄位(焦點停在它身上),量的是裡面的字;包法同 date-picker.tsx 的 triggerTruncationRef。面板開著時不出
+    const valueText = value ? formatTime(value, { formatOptions, locale, showSeconds }) : ''
+    const { ref: valueTextRef, isTruncated: valueTruncated } = useTruncated<HTMLSpanElement>({ deps: [resolvedMode, valueText] })
+    const valueTipActive = !!value && valueTruncated && !open
+
     // mode='view'(Phase B2 2026-05-05):純內容輸出 — 對齊原 TimePickerDisplay sub-component(retired)。
     //   Default(showDisplayEndIcon=false):無 Field wrapper / 無 Clock icon —— 裸 span(理由:檢視態只顯示值,見 prop docblock)。
     //   Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper + ItemSuffix Clock,
@@ -397,7 +404,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     }
 
     const displayText = value
-      ? formatTime(value, { formatOptions, locale, showSeconds })
+      ? valueText
       : <span className="text-fg-muted">{resolvedPlaceholder}</span>
 
     return (
@@ -413,8 +420,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         {/* 按在一鍵清空 × 或欄位的提示(畫在 body)上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
             開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
             fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
+        <Tooltip open={valueTipActive ? undefined : false}>
         <PopoverTrigger asChild ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture}
           onClick={(e) => { if (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
+          <TooltipTrigger asChild>
           <div
             ref={ref}
             id={controlId}
@@ -462,12 +471,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               if (e.key === 'Escape') setOpen(false)
             }}
           >
-            {/* 截斷必附 tooltip(tooltip.spec.md:30)— trigger div 自身是 hover 目標、無疊層,
-                值 span 直接消費 TruncatedText(對照 date-picker Range edit trigger 同型) */}
             {/* 值的數字等寬(tabular-nums):同下拉時間欄 time-columns.tsx 的欄內 item(time-picker.spec.md「顯示格式化」) */}
-            <TruncatedText className={cn(bareInputStyles, 'tabular-nums', !value && 'text-fg-muted')}>
+            <span ref={valueTextRef} className={cn(bareInputStyles, 'truncate tabular-nums', !value && 'text-fg-muted')}>
               {displayText}
-            </TruncatedText>
+            </span>
             {showClear && (
               <FieldClearButton
                 size={size ?? 'md'}
@@ -485,7 +492,10 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               </ItemSuffix>
             )}
           </div>
+          </TooltipTrigger>
         </PopoverTrigger>
+        <TooltipContent>{valueTipActive ? valueText : null}</TooltipContent>
+        </Tooltip>
         {/* a11y(2026-07-14 dim-10):Radix PopoverContent 輸出 role="dialog",無 title 需
             accessible name(WAI-ARIA dialog required);對齊 date-picker.tsx#DatePickerRange「日期區間選擇」同款 DS default。 */}
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}

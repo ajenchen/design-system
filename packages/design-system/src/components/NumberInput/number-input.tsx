@@ -161,6 +161,15 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     // view / readonly / disabled 都顯示格式化值(span 取代 input)
     if (resolvedMode !== 'edit') {
       return (
+        // `host`:唯讀時焦點停在外框,外框自己當提示的觸發點
+        <TruncatedText
+          className={cn(
+            'flex-1',
+            resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
+            // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
+            value == null && fieldEmptyColorClass(resolvedMode),
+          )}
+          host={(text) => (
         <div
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: fieldWidthVariant(width) }), className)}
           style={fieldWidthStyle(width)}
@@ -173,18 +182,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         >
           {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
               2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}
-          <TruncatedText
-            className={cn(
-              'flex-1',
-              resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
-              // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
-              value == null && fieldEmptyColorClass(resolvedMode),
-            )}
-          >
-            {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
-          </TruncatedText>
+          {text}
           <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
+        )}>
+          {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
+        </TruncatedText>
       )
     }
 

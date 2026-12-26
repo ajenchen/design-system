@@ -189,6 +189,7 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭,智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
@@ -1267,7 +1268,7 @@ const MUTANTS = [
     id: 'truncated-host-no-tip',
     what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host'],
+    expectRed: ['T-truncated-host', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
   },
   {
@@ -1288,8 +1289,36 @@ const MUTANTS = [
     id: 'truncated-field-no-tip',
     what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field'],
+    expectRed: ['T-truncated-field', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
+  },
+  {
+    id: 'truncated-time-no-tip',
+    what: '時間欄位的值被截、鍵盤停在欄位上不出全文(BL-1353 修前)',
+    file: 'components/TimePicker/time-picker.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /open=\{valueTipActive \? undefined : false\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-title-no-tip',
+    what: '智慧代理的標題被截、鍵盤停在標題鈕上不出全文(BL-1353 修前)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /open=\{titleTruncated && !historyOpen \? undefined : false\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-name-said-twice',
+    what: '連結的名稱已經含著網域,提示又當說明念一次',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /flatText\(accessibleNameOf\(trigger\)\)\.includes\(description\)/, 'description === flatText(accessibleNameOf(trigger))'),
+  },
+  {
+    id: 'truncated-value-said-twice',
+    what: '唯讀欄位的值念完,提示又當說明念一次',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /trigger\.matches\('\[role="combobox"\],\[role="textbox"\]'\)/, 'false'),
   },
   {
     id: 'truncated-late-link-unseen',
@@ -2667,7 +2696,7 @@ import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
@@ -3206,6 +3235,25 @@ function TruncatedHostScene() {
       <div style={{ width: 120 }} data-host="single"><PeoplePicker multiple={false} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} onChange={() => {}} /></div>
       <div style={{ width: 120 }} data-host="sole"><PeoplePicker multiple aria-label="參與者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
       <div style={{ width: 400 }} data-host="table"><DataTable maxHeight="none" columns={TRUNC_COLS} data={TRUNC_ROWS} getRowId={(row) => row.id} /></div>
+      <button data-host-after>後</button>
+    </div>
+  )
+}
+// 焦點停在欄位或按鈕自己身上、字放不下(BL-1353)
+function TruncatedStopsScene() {
+  const box = (name, node, width = 90) => <div style={{ width }} data-host={name}>{node}</div>
+  return (
+    <div>
+      <button data-host-before>前</button>
+      {box('select', <Select mode="readonly" aria-label="客戶" value="a" options={[{ value: 'a', label: LONG_LINK }]} />)}
+      {box('date', <DatePicker mode="readonly" aria-label="交期" value="2026-06-10" />, 70)}
+      {box('range', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 120)}
+      {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
+      {box('time', <TimePicker aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
+      {box('header', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: LONG_LINK, meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
+      {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
+      {box('link', <LinkInput mode="view" aria-label="網址" value="https://a-very-long-subdomain-name.internal-portal.example.com/x" />)}
+      {box('fits', <Select mode="readonly" aria-label="狀態" value="a" options={[{ value: 'a', label: '完成' }]} />)}
       <button data-host-after>後</button>
     </div>
   )
@@ -4863,6 +4911,7 @@ const SCENES = {
   returnRing: () => <ReturnRingScene />,
   truncatedLink: () => <TruncatedLinkScene />,
   truncatedHost: () => <TruncatedHostScene />,
+  truncatedStops: () => <TruncatedStopsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
   ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
@@ -6372,6 +6421,23 @@ async function runChecks(page, only, claim = () => true) {
   needs(hosts.map((s) => s.at).join() === 'link,crumb,table,table' && fields.length === 2 && fields.every((s) => s.clipped === LONG_NAME_TEXT) && avatars.length === 2, 'truncatedHost:沒有依序停到四個連結與兩個人員欄位,或字沒有被截', hostStops)
   check('T-truncated-host', 'contract', '截斷的字放在連結 / 按鈕裡、焦點停在那一個上 → 提示顯示全文(連結欄位、麵包屑、表格的網址格與標題格;修前:只有滑過看得到)', hosts.every((s) => s.tip === s.clipped), hosts)
   check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
+
+  // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
+  await scene('truncatedStops'); await d.focus('[data-host-before]')
+  const stops = {}
+  for (let i = 0; i < 24; i++) {
+    await d.press('Tab')
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth), tips = [...document.querySelectorAll('[role="tooltip"]')]
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
+  }
+  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,agent,link,fits' && !stops.fits.clipped, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', stops)
+  const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
+  check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)',
+    Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, stops)
   })
 
   await part(async () => {

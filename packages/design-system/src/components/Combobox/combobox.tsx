@@ -447,7 +447,8 @@ function ReadonlyMultiSelect({
     )
   }
 
-  return (
+  // 唯讀時焦點停在外框:「不限」放不下時由外框當提示的觸發點(TruncatedText `host`)
+  const frame = (unrestrictedText?: React.ReactElement) => (
     <div
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         // 欄位外框就是 Tag 列的容器(ComboboxTagStack bare):TAG_ROW_CONTAINER_CLASS(`relative` =「+N」量尺的定位容器、
@@ -470,9 +471,7 @@ function ReadonlyMultiSelect({
         <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap}
           bare mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
-        isUnrestrictedOnly
-          ? <TruncatedText className={fieldDisplayTextClass(sz)}>{unrestrictedLabel}</TruncatedText>
-          : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+        unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
       )}
       {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開下拉) / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
       {(variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled') && (
@@ -482,6 +481,7 @@ function ReadonlyMultiSelect({
       )}
     </div>
   )
+  return !hasTags && isUnrestrictedOnly ? <TruncatedText className={fieldDisplayTextClass(sz)} host={frame}>{unrestrictedLabel}</TruncatedText> : frame()
 }
 
 // 2026-05-16 Bug A root cause fix(Claude+Codex M31 Step 5 比稿 consensus,user 指出

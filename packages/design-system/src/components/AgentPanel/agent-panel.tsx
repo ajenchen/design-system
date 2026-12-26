@@ -69,7 +69,8 @@ import { Button, type ButtonProps } from '@/design-system/components/Button/butt
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { CHROME_HEADER_AVATAR_PX } from '@/design-system/patterns/header-canonical/chrome-header-avatar'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
@@ -839,6 +840,8 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     const [renameTarget, setRenameTarget] = React.useState<AgentConversationSummary | null>(null)
     const [deleteTarget, setDeleteTarget] = React.useState<AgentConversationSummary | null>(null)
     const triggerRef = React.useRef<HTMLButtonElement>(null)
+    // 截斷提示的觸發點 = 標題鈕(焦點停在它身上),量的是裡面的字;歷史浮層開著時不出
+    const { ref: titleRef, isTruncated: titleTruncated } = useTruncated<HTMLSpanElement>()
     // 改名 / 刪除對話框關閉後焦點(WCAG 2.4.3):還給開啟它的那顆行內動作鈕;那一列已跟著歷史浮層收起(焦點外移)→ 回標題觸發鈕。對話框是受控開啟、沒有 DialogTrigger,Radix 沒有東西可還 → 由 lib/overlay-focus-return.ts 還
     // (全 DS 一支:沒有觸發點 + modal,開啟者不在了走 fallback)。2026-09-30 前這裡另寫一份:關閉時 setTimeout 0 聚焦標題(浮層仍開就交給 Radix),是第六份平行實作。下一行:刪除確認框後果句的 id(aria-describedby,dialog.spec.md「A11y 預設」確認框的後果句;H21)
     const deleteConsequenceId = React.useId()
@@ -892,7 +895,9 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
               2026-12-09 前寫死 24,不在同步清單,稽核 L-39) */}
           <AgentLogo state={logoState} size={CHROME_HEADER_AVATAR_PX} />
           <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+            <Tooltip open={titleTruncated && !historyOpen ? undefined : false}>
             <PopoverTrigger asChild>
+              <TooltipTrigger asChild>
               {/* 標題+chevron 複合觸發:幾何沿用品牌區前例(238cdf91:gap-2 / 零 padding);
                   **chevron 是 20 不是 16** —— 標題是 text-body-lg,依「字級↔icon tier」對齊 ICON_SIZE.lg
                   (見下方 ChevronDown 的註解與 spec「箭頭 20」);chevron 純指示、fg-muted 靜色、
@@ -908,9 +913,7 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                   'rounded-md',
                 )}
               >
-                {/* 單行截斷 → 截斷時才顯 tooltip 補全(tooltip.spec.md:30;引擎 truncated-text.spec.md),
-                    禁手刻 truncate span。 */}
-                <TruncatedText className="text-body-lg font-medium">{title}</TruncatedText>
+                <span ref={titleRef} className="truncate min-w-0 text-body-lg font-medium">{title}</span>
                 {/* 指示 chevron 與 Select 觸發器逐字同款:同色 text-fg-muted、同線粗、同「字級↔icon tier」
                     (標題 text-body-lg = Select lg → ICON_SIZE.lg 20)、開啟時 rotate-180;旋轉跟它打開的歷史浮層
                     同一個時長與曲線(overlayIndicatorMotion;motion.spec.md「展開箭頭跟它打開的東西同步」)。 */}
@@ -920,7 +923,10 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                   className={cn('shrink-0 text-fg-muted', overlayIndicatorMotion(historyOpen), historyOpen && 'rotate-180')}
                 />
               </button>
+              </TooltipTrigger>
             </PopoverTrigger>
+            <TooltipContent>{title}</TooltipContent>
+            </Tooltip>
             {/* 寬度 = Popover canonical w-72(288;popover.tsx 預設,不另訂):沿用 DS 既有 rich-popover 寬度,
                 且在面板最窄 360 時仍容得下(標題左緣起 312)。
                 與觸發點距 = OVERLAY_SIDE_OFFSET 8(elevation.spec.md)。 */}

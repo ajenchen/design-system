@@ -586,8 +586,10 @@ const TooltipContentImpl = React.forwardRef<
     const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
     // 觸發點是輸入框時,讀屏念完名稱接著念整個值 → 提示就是那個值(唯讀 Input 放不下時的全文)也算同字
-    const value = trigger instanceof HTMLInputElement ? flatText(trigger.value) : ""
-    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || description === value))
+    // (角色是輸入框、下拉欄位的那一格,值 = 裡面的字)
+    const value = trigger instanceof HTMLInputElement ? flatText(trigger.value) : trigger.matches('[role="combobox"],[role="textbox"]') ? flatText(trigger.textContent ?? "") : ""
+    // 名稱已經整句含著它(連結的名稱 = 網域 +「在新分頁開啟」,提示是網域)也一樣會念兩次
+    setEchoed(description !== "" && (flatText(accessibleNameOf(trigger)).includes(description) || description.replace(/ /g, "") === value.replace(/ /g, "")))
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)

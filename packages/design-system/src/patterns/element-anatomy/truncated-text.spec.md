@@ -83,7 +83,10 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
   - 連結欄位、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
   - 人員欄位(頭像 + 名字)→ `useFieldFocusTruncated`:鍵盤停在欄位上才由欄位出全名。滑過照舊由名字自己出、頭像出名片,兩個不一起開。
   - 表格這類在按鍵處理裡自己搬焦點的地方,第一次停上去也要出 → 按下導覽鍵的那一刻先量好。
-  - 還沒涵蓋(滑過看得到、鍵盤停上去看不到):Select、DatePicker、日期區間、NumberInput、PeoplePicker 的唯讀,TimePicker 的編輯,DataTable 可排序的表頭。
+  - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput(焦點停在外框)、DataTable 可排序的表頭(焦點停在排序區)→ `host`。
+  - 日期區間的唯讀:一個停點、兩段字 → `useFieldFocusTruncated`,鍵盤停上去出兩端;滑過照舊各段自己出。
+  - TimePicker 的編輯、AgentPanel 的標題鈕:觸發點同時打開浮層 → 觸發欄位包 `TooltipTrigger`、`useTruncated` 量裡面的字(同 DatePicker 的編輯);浮層開著時不出。
+  - 人員欄位的唯讀不加:欄位自己不是停點,停的是頭像,名片上已有全名;再加會兩層一起開。
 - **程式搬來的焦點不開截斷提示**(2026-11-26):焦點不是 `:focus-visible` 時(例:用滑鼠關掉浮層後焦點由程式還給被截斷的觸發點)不顯示;規則與實作的唯一住處是 `../../components/Tooltip/tooltip.spec.md`「A11y 預設」(DS `Tooltip` 統一擋),所有截斷提示(本元件、item-anatomy、Tag、InlineEdit、Select / Combobox / DatePicker 觸發框、Calendar 事件方塊)照 `open={isTruncated ? undefined : false}` 的同一條寫法自動套用,**不得**在元件裡另寫一份「只在 :hover / :focus-visible 開」的受控判斷。
 - Tag 變異:截斷時 root `tabIndex=0` + focus-visible ring(讓 Tab 到即見全文,APG 前提 trigger 可 focus);未截斷不入 tab 序。此 a11y 由 Tag 讀 `isTruncated` 自渲染,不進 hook(consumer 自控)。
 
