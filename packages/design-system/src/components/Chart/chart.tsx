@@ -2,8 +2,7 @@ import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { hasSize } from '@/design-system/lib/when-laid-out'
 import { useShownKeys } from '@/design-system/lib/shown-keys'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
@@ -64,7 +63,7 @@ function useChart() {
 // 真的會出事的只有兩種:系列名是原料色名(圖表裡直接讀原料色的分類色被換掉),或是 white / black(帶 data-theme 的
 // 子元素重算語意色時讀到被換掉的值)。兩種都是「系列名 = 原料色名」,在開發期警告,不改任何行為(chart.spec.md「邊界案例」)。
 // 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
-const RAW_COLOR_KEY = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`)
+const isRawColorKey = (key: string) => new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`).test(key)
 
 // ── ChartContainer ─────────────────────────────────────────────────────────
 
@@ -148,7 +147,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = React.useId()
     const innerRef = React.useRef<HTMLDivElement | null>(null)
-    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
+    // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
+    React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     usePieOutOfTabOrder(innerRef)
     const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
@@ -158,10 +158,10 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const [extra, setExtra] = React.useState(0)
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const ctxValue = React.useMemo(() => ({ config, legendItems, mounting, remount: () => setExtra(shown) }), [config, mounting, shown])
-    // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
-    React.useEffect(() => {
+    // 開發期:系列名撞原料色名就警告(見上方 isRawColorKey;只印訊息,不改行為)
+    useDevEffect(() => {
       if (process.env.NODE_ENV === 'production') return
-      const hits = Object.keys(config).filter((key) => RAW_COLOR_KEY.test(key))
+      const hits = Object.keys(config).filter((key) => isRawColorKey(key))
       if (hits.length) {
         dsDevWarn(
           'chart/series-name-collides-raw-color',
@@ -174,7 +174,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     return (
       <ChartContext.Provider value={ctxValue}>
         <div
-          ref={setRef}
+          ref={innerRef}
           // 2026-07-14 audit Dim 9(passthrough 完整度):id 原被 destructure 只拿去組 data-chart,
           // native id attr 靜默吞掉 —— consumer 傳 id 期待 DOM id(anchor / aria 參照)必須落地。
           id={id}
