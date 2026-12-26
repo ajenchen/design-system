@@ -1572,7 +1572,8 @@ const MUTANTS = [
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal'],
+    // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 每個任務結束時都看,快慢機器都看得到
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {
@@ -4613,18 +4614,35 @@ async function runChecks(page, only, claim = () => true) {
   const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
     .catch(() => { throw new InstrumentError('確認框收不掉') })
   const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
-  /** 從現在起逐格記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到 */
+  /**
+   * 從現在起記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到。
+   * 每一格看一次之外,DOM 或焦點有變的那個任務結束時也看一次:只逐格看時,夾在兩格之間的空窗要機器慢到跨過一格才看得到
+   *(減速 6 倍時突變 exit-start-focus-return-off 才多出 body 那一段,平常看不到)。同一個任務裡的中間狀態不算(等微任務排完才看)。
+   */
   const trackFocus = async () => {
     await page.evaluate(() => {
       const seen = []
-      const tick = () => {
+      const note = () => {
         const at = window.__describe(document.activeElement)
         if (seen.at(-1) !== at) seen.push(at)
-        window.__focusTrack = { seen, frame: requestAnimationFrame(tick) }
       }
+      let waiting = false
+      const atTaskEnd = () => {
+        if (waiting) return
+        waiting = true
+        let hops = 20
+        const hop = () => { if (hops-- > 0) queueMicrotask(hop); else { waiting = false; note() } }
+        hop()
+      }
+      const observer = new MutationObserver(atTaskEnd)
+      observer.observe(document, { childList: true, subtree: true, attributes: true })
+      const EVENTS = ['focusin', 'focusout']
+      for (const type of EVENTS) document.addEventListener(type, atTaskEnd, true)
+      const track = window.__focusTrack = { seen, stop: () => { cancelAnimationFrame(track.frame); observer.disconnect(); for (const type of EVENTS) document.removeEventListener(type, atTaskEnd, true) } }
+      const tick = () => { note(); track.frame = requestAnimationFrame(tick) }
       tick()
     })
-    return () => page.evaluate(() => { cancelAnimationFrame(window.__focusTrack.frame); return window.__focusTrack.seen })
+    return () => page.evaluate(() => { window.__focusTrack.stop(); return window.__focusTrack.seen })
   }
   /** 在確認框按「移除」,回一路經過的落點(第一個 = 確認框的「移除」自己) */
   const confirmRemoval = async () => {
