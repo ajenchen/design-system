@@ -362,6 +362,7 @@ const InspectorInner = () => {
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon"><TokenValue value={colors.icon} /></PropRow>}
+            {showLoading && <PropRow label="Loading"><TokenValue value="--info" /></PropRow>}
           </div>
 
           {/* LAYOUT */}
@@ -377,6 +378,7 @@ const InspectorInner = () => {
             <PropRow label="右側內距">var(--field-px) (12px)</PropRow>
             <PropRow label="Tag 間距" dot={Z.gap.text}>{s.tagGap}</PropRow>
             <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>
+            {showLoading && <PropRow label="轉圈尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
             <PropRow label="Tag 高度" dot={Z.tag.text}>{s.tagHeight} ({s.tagSize})</PropRow>
             {wrap && <PropRow label="上下內距">{s.tagInset} ({s.tagPaddingCalc})</PropRow>}
           </div>
