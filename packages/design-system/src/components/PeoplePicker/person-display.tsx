@@ -425,14 +425,14 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // ── AvatarDismissOverlay ────────────────────────────────────────────────────
 // SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12;原標「user confirmed」,查無 user 原話 → AI 推導)。
 //
-// **Visual canonical**(跟同一排的「+N」同一組灰):
+// **Visual canonical**(反相配色,跟 Tag / Avatar 的中性實心款同一組):
 //   - **12×12 圓**(固定,不隨 field size 變)
-//   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
-//     **外層墊 `--surface-raised`**:`--secondary` 在深色是半透明的,不墊的話 × 的灰會跟著底色變。
+//   - **外層:中性實心底的實色版 `--color-neutral-9-opaque` 配 `--inverse-fg`** —— 淺色主題深底白 ×,深色主題自動對調(color.spec.md「`--inverse-*` namespace」)。
+//     用實色版:× 疊在頭像邊緣上,淺色的 `--color-neutral-9` 是 85% 的黑,底下的東西會混進來。
+//   - **內層:平常透明,滑過 `--inverse-neutral-hover`**(同檔「現有配對一覽」反相底上的透明子元素);是半透明的,所以要另一層疊在實心底上。
 //     × 凸到右邊那一項身上的那一截,由那一項讓開(avatar.tsx `AVATAR_STACK_PREV_DISMISS_CLASS`,2026-12-26)。
-//   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
-//     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
-//     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
+//   - 沿革:0.1.0-beta.161 以前中灰底白 ×;162 到 167 中灰底深 ×(AI 改的,沒問過 user);2026-12-23 改淺灰底深 ×;2026-12-26 改成現在這組 ——
+//     user 看前後圖問 × 的配色「如果跟solid toast 那個黑底配白字的樣子如何？」、「如果合理可以直接改」。要再換 = 產品 / UI / UX 決策,先問 user。
 //   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
 //   - **位置 `absolute 「-top-px」 -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
@@ -467,7 +467,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // 配色見上方「Visual canonical」
-        'group/dismiss bg-surface-raised text-foreground',
+        'group/dismiss bg-[var(--color-neutral-9-opaque)] text-inverse-fg',
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
@@ -481,7 +481,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <span className="inline-flex size-full items-center justify-center rounded-full bg-secondary group-hover/dismiss:bg-secondary-hover">
+      <span className="inline-flex size-full items-center justify-center rounded-full group-hover/dismiss:bg-inverse-neutral-hover">
         <X size={10} strokeWidth={3} aria-hidden />
       </span>
     </button>

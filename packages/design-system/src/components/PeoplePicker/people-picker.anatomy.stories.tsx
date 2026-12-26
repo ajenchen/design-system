@@ -1,5 +1,5 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 跟「+N」同一組灰(person-display.tsx),見 OverflowIndicator 設計規格「尺寸對照表」。
+//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 是中性實心底配反相字色(person-display.tsx),跟 Tag 中性實心款同一組,見 Tag 設計規格「色彩對照表」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { useState, type ComponentProps } from 'react'
