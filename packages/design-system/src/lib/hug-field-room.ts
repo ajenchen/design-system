@@ -9,6 +9,7 @@
  * 不能扣兄弟此刻的寬:會縮的標題現在多寬,要看欄位畫了幾顆 —— 少畫一顆,標題就長進讓出來的空間,下一次扣更多,一路收到只剩「+N」。
  * 所以量的是兩個不受這個決定影響的寬,都由瀏覽器排:讓欄位佔滿整排,兄弟縮到底的寬;再讓它們不縮,內容自己的寬。量完放回,中間不會畫出來。
  */
+
 import { layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /** 標題沒寫下限時替它留的寬(action-bar.spec.md「搜尋框 / 標題」下限那一列:標題預設 160px) */

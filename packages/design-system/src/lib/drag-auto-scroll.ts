@@ -1,5 +1,5 @@
 /**
- * drag-auto-scroll — 拖曳靠近邊緣時的自動捲動,給「頂端有黏住的標題列」的捲動盒用(2026-12-25)。
+ * @internal drag-auto-scroll — 拖曳靠近邊緣時的自動捲動,給「頂端有黏住的標題列」的捲動盒用(2026-12-25)。
  *
  * **Scope:Internal-only,非 public API**(lib/ 沒有 subpath,不進 root barrel)。用的地方:DataTable(拖列、拖欄)、看板範例分泳道那一種(拖卡片)。
  *
@@ -10,6 +10,7 @@
  *
  * 外層頁面照舊歸 dnd-kit:它由外層往內層逐層問 `canScroll`,外層要捲就停在那一層。問到這個捲動盒 = 外層都不捲,才輪到這裡;一律回 false,不讓它再捲一次。
  */
+
 const EDGE = 0.2 // dnd-kit defaultThreshold
 const SPEED = 10 // dnd-kit 預設 acceleration
 const EVERY_MS = 5 // dnd-kit 預設 interval
