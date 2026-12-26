@@ -5,10 +5,11 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**已開著、因版面變窄由並排變成浮層 → 焦點也進面板**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -66,7 +67,7 @@ const WIDTH_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { AgentPanel, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
+import { AgentPanel, AgentConversation, AgentMessage, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { Popover, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
 import { CommandDialog, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
@@ -93,9 +94,17 @@ function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
     <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
+// 對話停在最新訊息(L 系列)
+function LogCase() {
+  const [draft, setDraft] = React.useState('')
+  ;(window as any).__draft = setDraft
+  return <div data-t="host" style={{ width: 400, height: 600 }}><AgentPanel onClose={() => {}}>
+    <AgentConversation>{Array.from({ length: 30 }, (_, i) => <AgentMessage key={i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (i + 1) + ' 則'}</AgentMessage>)}</AgentConversation>
+    <AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} /></AgentPanel></div>
+}
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open'} /> : <Case />}</div></TooltipProvider>) }
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase /> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open'} /> : <Case />}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
 `
 const dragWidth = async ({ page }) => {
@@ -203,8 +212,31 @@ const FOCUS_ROWS = [
     return [s.at === 'area', JSON.stringify(s)]
   } },
 ]
+// ── L 系列(原始碼段):對話區變矮時最新的訊息還看得到(agent-panel.spec.md「自動捲到最新」;BL-1349)──
+const logShrinks = (readUp) => async ({ page }) => {
+  const at = (step) => page.evaluate(async ({ step, up }) => {
+    const v = document.querySelector('[role="log"]').closest('[data-radix-scroll-area-viewport]'), frames = async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    await frames()
+    if (step === 'open' && up) { v.scrollTop -= up; await frames() }
+    if (step === 'draft') window.__draft('一\n二\n三\n四\n五\n六')
+    if (step === 'panel') document.querySelector('[data-t="host"]').style.height = '450px'
+    await frames()
+    return { top: Math.round(v.scrollTop), below: Math.round(v.scrollHeight - v.scrollTop - v.clientHeight), high: v.clientHeight }
+  }, { step, up: readUp })
+  const open = await at('open'), draft = await at('draft'), panel = await at('panel')
+  if (!(open.high > draft.high && draft.high > panel.high) || open.top < 100) throw new Error(`情境沒造出來:${JSON.stringify({ open, draft, panel })}`)
+  return [readUp ? draft.top === open.top && panel.top === open.top : [open, draft, panel].every((m) => m.below <= 1), JSON.stringify({ open, draft, panel })]
+}
+const LOG_ROWS = [
+  { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
+  { id: 'log-reading', group: 'log', show: 'log-reading', what: 'L 往上捲在讀舊訊息:同上 → 停在原處不動', run: logShrinks(200) },
+]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
 const COVERED = ['dock-covered', 'dock-covered-escape', 'dock-covered-scrim', 'dock-covered-gone', 'dock-covered-widened']
+const LOG_MUTANTS = [
+  { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
+  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{ viewport/, 'if (true) { viewport') },
+]
 const FOCUS_MUTANTS = [
   { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
   { id: 'dock-shortcut-stays', group: 'dock', what: '分不出快捷鍵與打字', file: PANEL_FILE, red: ['dock-typing-shortcut'], apply: (s) => replaceOnce(s, /return !last\.shortcut/, 'return true') },
@@ -223,9 +255,9 @@ const FOCUS_MUTANTS = [
 
 const widthExit = await runSourceRows({
   name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
-  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS),
+  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS),
   mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
-    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS],
+    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS],
 })
 if (widthExit || process.argv.includes('--source')) process.exit(widthExit)
 

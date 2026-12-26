@@ -1128,7 +1128,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         lastAgentIndex = index
       }
     })
-    // 自動捲到最新:掛載時與內容變高時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
+    // 自動捲到最新:掛載時、內容變高時、看得見的高改變時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
     // 往上捲 = 正在讀舊訊息,不把人拉走);全家族一致,consumer 不自接。
     const logRef = React.useRef<HTMLDivElement | null>(null)
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
@@ -1166,6 +1166,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       // 只看則數會讓整段回覆期間都不跟隨(貼底時要一路跟到串流結束)。
       const ro = new ResizeObserver(stick)
       ro.observe(log)
+      ro.observe(viewport) // 輸入框長成多行、面板或視窗變矮:看得見的高變少、內容高度不變(BL-1349)
       return () => {
         viewport.removeEventListener('scroll', onScroll)
         ro.disconnect()
