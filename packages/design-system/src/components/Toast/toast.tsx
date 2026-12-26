@@ -36,34 +36,50 @@ export interface ToastOptions {
 }
 
 type ToastAnnouncement = {
+  id: string | number
   level: 'polite' | 'assertive'
   /** 要播報的幾段字(標題、描述);接成一句的接字在 ToastLiveRegions 依 I18nProvider 決定 */
   parts: string[]
   sequence: number
 }
 
-type ToastAnnouncementListener = (announcement: ToastAnnouncement) => void
+type ToastAnnouncementListener = (announcement: Omit<ToastAnnouncement, 'id'>) => void
 
 const toastAnnouncementListeners = new Set<ToastAnnouncementListener>()
 let toastAnnouncementSequence = 0
+/** 還沒有朗讀區在聽時發的通知:先留著,開始聽的那一刻補念(畫面那一半 sonner 也是這樣補:dist/index.mjs `Observer.subscribe`) */
+let heldToastAnnouncements: ToastAnnouncement[] = []
 
 function subscribeToToastAnnouncements(listener: ToastAnnouncementListener) {
   toastAnnouncementListeners.add(listener)
+  // 只補還開著的;同一級有好幾則就接成一句,先發的不會被後發的蓋掉
+  const open = new Set(sonnerToast.getToasts().map((one) => one.id))
+  const waiting = heldToastAnnouncements.filter((one) => open.has(one.id))
+  heldToastAnnouncements = []
+  for (const level of ['polite', 'assertive'] as const) {
+    const same = waiting.filter((one) => one.level === level)
+    if (same.length) listener({ level, parts: same.flatMap((one) => one.parts), sequence: same[same.length - 1].sequence })
+  }
   return () => {
     toastAnnouncementListeners.delete(listener)
   }
 }
 
-function publishToastAnnouncement(options: ToastOptions) {
+function publishToastAnnouncement(id: string | number, options: ToastOptions) {
   const isCritical = options.variant === 'error' || options.variant === 'warning'
   const announcement: ToastAnnouncement = {
+    id,
     level: isCritical ? 'assertive' : 'polite',
     parts: [options.title, options.description].filter((part): part is string => !!part),
     sequence: ++toastAnnouncementSequence,
   }
 
-  toastAnnouncementListeners.forEach((listener) => listener(announcement))
+  if (toastAnnouncementListeners.size === 0) heldToastAnnouncements.push(announcement)
+  else toastAnnouncementListeners.forEach((listener) => listener(announcement))
 }
+
+/** 朗讀區放進頁面後,等這麼久才開始寫字:一放進去就有字,Safari 不會念(react-aria `LiveAnnouncer.tsx` 同樣等 100ms) */
+const LIVE_REGION_READY_MS = 100
 
 function ToastLiveRegions() {
   const politeRef = React.useRef<HTMLDivElement>(null)
@@ -73,15 +89,25 @@ function ToastLiveRegions() {
   const { t } = useI18n()
   const separator = t('toast', 'announcementSeparator', '。')
 
-  React.useEffect(() => subscribeToToastAnnouncements((announcement) => {
-    const region = announcement.level === 'assertive' ? assertiveRef.current : politeRef.current
-    if (!region) return
+  // layout effect:換頁時舊的朗讀區要先停聽,新頁一掛上發的通知才不會落到它身上
+  React.useLayoutEffect(() => {
+    let unsubscribe: (() => void) | undefined
+    const timer = window.setTimeout(() => {
+      unsubscribe = subscribeToToastAnnouncements((announcement) => {
+        const region = announcement.level === 'assertive' ? assertiveRef.current : politeRef.current
+        if (!region) return
 
-    // Replace the text node instead of assigning the same React string again. That guarantees an
-    // observable child-list mutation even when two consecutive toasts have identical copy.
-    region.dataset.announcementSequence = String(announcement.sequence)
-    region.replaceChildren(region.ownerDocument.createTextNode(announcement.parts.join(separator)))
-  }), [separator])
+        // Replace the text node instead of assigning the same React string again. That guarantees an
+        // observable child-list mutation even when two consecutive toasts have identical copy.
+        region.dataset.announcementSequence = String(announcement.sequence)
+        region.replaceChildren(region.ownerDocument.createTextNode(announcement.parts.join(separator)))
+      })
+    }, LIVE_REGION_READY_MS)
+    return () => {
+      window.clearTimeout(timer)
+      unsubscribe?.()
+    }
+  }, [separator])
 
   return (
     <>
@@ -185,7 +211,7 @@ export function toast(options: ToastOptions) {
   // 含 action(復原/重試)預設 10s,給鍵盤使用者足夠時間 Tab 到 action(AI 推導;對齊 Polaris toast with action ≥10s:`DEFAULT_TOAST_DURATION_WITH_ACTION = 10000`,https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Frame/components/Toast/Toast.tsx#L17-L19)
   const { duration = options.action ? 10000 : 4000, ...rest } = options
   const id = sonnerToast.custom((toastId) => <ToastInner id={toastId} {...rest} />, { duration })
-  publishToastAnnouncement(options)
+  publishToastAnnouncement(id, options)
   return id
 }
 

@@ -20,6 +20,7 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
  * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26) 「說明包在自己的小元件或 `div` 裡,控件一樣接得到。」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「朗讀區還沒開始聽時發的(例:寫在 `<Toaster>` 前面的元件一掛上就發),開始聽時補念還開著的,同一級有好幾則就接成一句」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
@@ -114,6 +115,7 @@
  *     在「找不到」的時候新增成員 → 搜尋詞清掉、新的那一列看得到。成員全部移除 → 寫「還沒有成員」,不寫找不到(沒有搜尋詞可以清)。
  *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
  *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
+ *   T-early(BL-1247):頁面一掛上就發通知、寫在 <Toaster> 前面 → 畫面有、朗讀區也補念(toast.spec.md「A11y 預設」);
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -136,6 +138,7 @@
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
+ * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
@@ -276,6 +279,27 @@ function rhfFloorEnv(src) {
 }
 
 const MUTANTS = [
+  {
+    id: 'toast-early-dropped',
+    what: '還沒有朗讀區在聽時發的通知直接丟掉(BL-1247 修正前)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /heldToastAnnouncements\.push\(announcement\)/, 'void 0'),
+  },
+  {
+    id: 'toast-region-born-with-text',
+    what: '朗讀區一放進頁面就寫字(Safari 不念)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /const LIVE_REGION_READY_MS = 100/, 'const LIVE_REGION_READY_MS = 0'),
+  },
+  {
+    id: 'toast-old-region-swallows',
+    what: '換頁時舊的朗讀區晚一步才停聽,新頁一掛上發的通知被它吃掉',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{\n    let unsubscribe/, 'React.useEffect(() => {\n    let unsubscribe'),
+  },
   {
     id: 'errors-identity-memo', file: HOOK_FILE,
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
@@ -937,7 +961,7 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { Toaster } from '@/design-system/components/Toast/toast'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -1269,7 +1293,21 @@ function FieldGroupPairs() {
   )
 }
 
+// 一掛上就發通知的頁面,寫在 <Toaster> 前面(T-early);掛上的時間在這裡記,朗讀區寫字的時間由 observer 記
+function EarlyPage() {
+  const { how, toasts } = window.__early
+  React.useLayoutEffect(() => { window.__earlyAt = performance.now(); window.__earlyTextAt = null }, []) // 比 <Toaster> 開始計時早
+  React[how](() => {
+    for (const { gone, ...options } of toasts) { const id = toast(options); if (gone) sonnerToast.dismiss(id) }
+  }, [])
+  return null
+}
+new MutationObserver((records) => {
+  if (window.__earlyTextAt == null && records.some((r) => r.target.dataset?.toastLiveRegion && r.addedNodes.length)) window.__earlyTextAt = performance.now()
+}).observe(document.body, { childList: true, subtree: true })
+
 function App({ mount, view }) {
+  if (view === 'early-toast') return <TooltipProvider><main data-mount={mount} data-view={view}><EarlyPage /><Toaster /><p>首頁</p></main></TooltipProvider>
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
   if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
   if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
@@ -2302,6 +2340,27 @@ async function runChecks(page) {
     if (blank.errors.join() !== required || blank.focus !== name || wrong.errors.join() !== message || wrong.focus !== name || wrong.native !== 0 || !sent) emails.push({ where, blank, wrong, sent, errors: (await after('body')).errors })
   }
   check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):沒填就送出報必填;打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
+
+  // ═══ 頁面一掛上就發的通知,讀屏也要聽得到(BL-1247)═══
+  const early = async (how, toasts, polite, assertive) => {
+    await page.evaluate((v) => { window.__early = v }, { how, toasts })
+    await view(page, 'early-toast', 'p')
+    const seen = polite || assertive ? await waitForOutcome(page, () => window.__earlyTextAt != null) : null
+    const got = await page.evaluate(() => ({
+      polite: document.querySelector('[data-toast-live-region="polite"]').textContent,
+      assertive: document.querySelector('[data-toast-live-region="assertive"]').textContent,
+      after: window.__earlyTextAt == null ? null : Math.ceil(window.__earlyTextAt - window.__earlyAt),
+    }))
+    return { how, ok: got.polite === polite && got.assertive === assertive && (seen === null || got.after >= 100), seen, ...got }
+  }
+  const earlyRuns = [
+    await early('useEffect', [{ title: '草稿已還原', description: '上次改到一半' }], '草稿已還原。上次改到一半', ''),
+    await early('useLayoutEffect', [{ title: '連線中斷', variant: 'error' }], '', '連線中斷'),
+    await early('useEffect', [{ title: '草稿已還原' }, { title: '有新版本' }], '草稿已還原。有新版本', ''),
+    await early('useEffect', [{ title: '已收掉的', gone: true }, { title: '有新版本' }], '有新版本', ''),
+  ]
+  check('T-early', 'contract', '頁面一掛上就發通知、寫在 <Toaster> 前面(useEffect、useLayoutEffect;上一頁的 Toaster 正被換掉時也算)→ 朗讀區補念:標題與描述、錯誤走插播那一區、兩則都念、已收掉的不念;朗讀區放進頁面 100ms 後才寫字',
+    earlyRuns.every((run) => run.ok), earlyRuns)
 
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
   // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出

@@ -96,7 +96,8 @@ Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成�
 - **不用 `aria-hidden` 隱藏視覺 Toast**:Toast 仍可由 ⌥T / Alt+T 聚焦,標題、描述、`action` 與 × 都要能被閱讀與操作。
 - **標題與描述接成一句播報**:有描述時,朗讀區的字 = 標題 + 接字 + 描述;接字預設全形句號「。」,可經 I18nProvider `toast.announcementSeparator` 換(英文產品例:句點加空白;`<Toaster>` 要在 I18nProvider 裡)。
 - **連續相同訊息仍會播報**:每次 `toast()` 都換掉朗讀區的文字節點,文案完全相同也讀得到。
-- **SSR-safe**:render 期間不讀 `window` / `document`,朗讀區只在 client `useEffect` 訂閱後更新;`Toaster` 還沒掛上前呼叫 `toast()` 不會動到頁面,但仍要先在 root 掛一個。
+- **SSR-safe**:render 期間不讀 `window` / `document`,朗讀區只在 client 掛上之後更新;`Toaster` 還沒掛上前呼叫 `toast()` 不會動到頁面,但仍要先在 root 掛一個。
+- **頁面一打開就發的通知也念得到**【AI 推導】:朗讀區還沒開始聽時發的(例:寫在 `<Toaster>` 前面的元件一掛上就發),開始聽時補念還開著的,同一級有好幾則就接成一句 —— 畫面上的那幾則 sonner 本來就會補。朗讀區放進頁面 100ms 後才寫字:一放進去就有字,Safari 不念([react-aria `LiveAnnouncer.tsx#L32-L50`](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/live-announcer/LiveAnnouncer.tsx#L32-L50))。閘 `scripts/gates/browser/form-validation-contract-invariant.mjs` T-early。
 - **焦點交接:離開 Toast 時,焦點去使用者要去的地方**(同 `../../lib/overlay-focus-return.ts`「焦點已經被別的東西接走就不搶」):sonner 的清單在焦點離開時一律搬回進清單之前的元素、沒有參數可關,所以 DS 在別人要拿焦點之前先請它還回去(`../../lib/toast-focus.ts` `handBackToastFocus`):
   - 按 `action` 或 ×:先把焦點還給進 Toast 之前的元素,再執行動作。動作開對話框 → 焦點留在對話框裡、關閉後回到觸發 Toast 的地方;動作把焦點交給某一欄 → 停在那一欄;收掉其中一則而還有別則 → 焦點在頁面上,不掉到 `body`。
   - 點過 Toast 再點頁面別處 → 第一下就到位;焦點在 Toast 裡時用快捷鍵開對話框 → 同上一點。
