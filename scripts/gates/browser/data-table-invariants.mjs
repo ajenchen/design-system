@@ -5053,11 +5053,10 @@ for (const [storyName, label, steps] of [
  * 只有顯示路徑量自己 —— 兩條路徑對同一個 cell 寬度得到不同答案,正是 avatar-stack-overflow.ts
  * 檔頭宣稱已經修掉的那個 SSOT 違反,實際上只修了一半。
  *
- * 這條閘分兩層:
+ * 這條閘分三層:
  *   (a) 原始碼層 —— 量測對象必須來自祖先,且寬度為 0 時不得拿去算(deterministic,會抓到原 bug)。
  *   (b) DOM 層 —— 有空位時不得顯示 +N。
- * 不寫「擠窄→還原」的 DOM 斷言:該手法在本 story 的資料量(每列最多 2 人)下無法穩定觸發收合,
- * 寫了會是空轉的假綠。 */
+ *   (c) 擠窄再放寬,顆數要回到原本。本 story 每列最多 2 人、擠不出收合,所以從原始碼另打包一頁八個人的。 */
 {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/PeoplePicker/person-display.tsx'), 'utf8')
   // 必須先剝掉註解 —— 那段註解裡引用了舊寫法(`availablePx: el.clientWidth`)當反面教材,
@@ -5092,7 +5091,7 @@ for (const [storyName, label, steps] of [
     await page.addStyleTag({ content: stackCss }); await page.addScriptTag({ content: bundle }); await page.waitForSelector('[data-room] [data-avatar-size]')
     const seen = []
     for (const width of [400, 80, 400]) {
-      await page.evaluate((w) => { document.querySelector('[data-room]').style.width = `${w}px` }, width); await settleAfterInteraction(page, { frames: 10, capMs: 4000 })
+      await page.evaluate((w) => { document.querySelector('[data-room]').style.width = `${w}px` }, width); await untilSettled(page, `那一格改成 ${width}px`, { pendingTimers: false })
       seen.push(await page.evaluate(() => document.querySelectorAll('[data-room] [data-avatar-size]').length))
     }
     const [wide, narrow, back] = seen
