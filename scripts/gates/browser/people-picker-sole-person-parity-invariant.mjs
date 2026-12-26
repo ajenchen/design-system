@@ -417,6 +417,8 @@ w.__fields = Object.keys(FIELDS)
 const MARK = { icon: ChevronDown, label: '動作', onClick: () => {} }
 const FILL_FIELDS: Record<string, (p: any) => React.ReactNode> = {
   '輸入框(圖示、動作)': (p) => <Input startIcon={ChevronDown} endAction={MARK} value="第三季" onChange={() => {}} {...p} />, '數字(兩個動作)': (p) => <NumberInput endAction={[MARK, { ...MARK, label: '另一個' }]} value={1200} onChange={() => {}} {...p} />, '連結': (p) => <LinkInput value="https://example.com/order" onChange={() => {}} {...p} />,
+  // 單獨用時,元件自己在外框外面多包一層直排(錯誤說明、字數)
+  '連結(還沒填)': (p) => <LinkInput value="" onChange={() => {}} {...p} />, '輸入框(圖示、動作、字數)': (p) => <Input startIcon={ChevronDown} endAction={MARK} showCount maxLength={20} value="第三季" onChange={() => {}} {...p} />,
 }
 w.__fillFields = Object.keys(FILL_FIELDS)
 // 只畫一種
@@ -424,7 +426,7 @@ w.__one = (kind: string, mode: string, width: number, title: boolean, fresh = tr
 // 一排包在另一排裡(裡面那一排沒有自己的寬,min-width: 0 是使用端自己寫的);nested = false 是直接放在那一排,拿來當標準。一次畫一整批
 const inside = (node: React.ReactNode) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>{node}</div>
 // 沒有標籤的欄位包在一排或兩排裡(rows)。每個欄位自己記著上一次的樣子:只換其中一個時,別的欄位不重畫
-const Kept = React.memo(({ kind, more }: any) => <>{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', ...more })}</>, (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b))
+const Kept = React.memo(({ kind, more }: any) => <>{(FIELDS[kind] ?? FILL_FIELDS[kind])({ 'aria-label': '欄位', width: 'hug', ...more })}</>, (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b))
 const stiff = (width?: number) => width ? <i data-stiff style={{ display: 'block', flexShrink: 0, width, height: 20 }} /> : null
 w.__inRow = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; const row = <div data-inner style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: c.own ?? 0 }}>{c.fields.map(([kind, more]: any, i: number) => kind ? <Kept key={i} kind={kind} more={more} /> : null)}{stiff(c.stiff)}</div>
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inrow">{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.rows === 2 ? inside(<>{row}{stiff(c.outer)}</>) : row}</>)}</div></TooltipProvider>)) }
@@ -1063,14 +1065,14 @@ const fieldsFillRow = { id: 'fields-fill-beside-title', group: 'floor', show: 'l
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
 
-/** 沒有標籤的欄位包在使用端寫了 `min-width: 0` 的一排(或兩排)裡、外面有長標題:標題先讓,箭頭與圖示都在外框裡、不凸出那一排。輸入框沒有箭頭、有標籤的由 takeHugRoom 分寬,都不在這一列 */
+/** 沒有標籤的欄位包在使用端寫了 `min-width: 0` 的一排(或兩排)裡、外面有長標題:標題先讓,箭頭與圖示都在外框裡、不凸出那一排。有標籤的由 takeHugRoom 分寬,不在這一列 */
 const IN_ROW_STEPS = [160, 260].flatMap((width) => {
   const one = { width, rows: 1, fields: [['下拉(空)', {}]] }, two = { ...one, fields: [['下拉(空)', {}], ['日期', {}]] }, deep = { ...one, rows: 2 }
   return [[two, { ...two, fields: [['下拉(空)', {}], ['日期', { clearable: true }]] }, '另一個欄位多清除鈕'], [{ ...two, fields: [['下拉(空)', {}], [null]] }, two, '後來才有另一個欄位'], [{ ...two, fields: [[null], ['日期', {}]] }, two, '前面後來才有欄位'], [two, { ...two, fields: [[null], ['日期', {}]] }, '前面的欄位走掉'],
     [{ ...one, stiff: 30 }, { ...one, stiff: 70 }, '按鈕變寬'], [one, { ...one, stiff: 50 }, '後來才有按鈕'], [{ ...deep, outer: 20 }, { ...deep, outer: 60 }, '外面那一排的按鈕變寬'], [deep, { ...deep, outer: 40 }, '外面那一排後來才有按鈕'],
     [{ ...two, hide: true }, two, '先藏著'], [one, { ...one, own: 120 }, '使用端改寫自己的下限']]
 })
-const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside', what: '各種沒有標籤的欄位包在寫了 min-width: 0 的一排或兩排裡、旁邊有長標題:箭頭與圖示都在外框裡、不凸出那一排;旁邊的東西後來變了、先藏著再顯示、拖過來都跟重新掛上一樣,使用端自己後來寫的下限留著(BL-1372)', run: async ({ page }) => {
+const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside', what: '各種沒有標籤的欄位包在寫了 min-width: 0 的一排或兩排裡、旁邊有長標題:箭頭與圖示都在外框裡、不凸出那一排;旁邊的東西後來變了、先藏著再顯示、拖過來都跟重新掛上一樣,使用端自己後來寫的下限留著(BL-1372、BL-1384)', run: async ({ page }) => {
   const seen = await page.evaluate(async (steps) => {
     const settle = async () => { for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
     const at = (e) => e.getBoundingClientRect(), all = (s) => [...document.querySelectorAll(`[data-case="inrow"] ${s}`)]
@@ -1078,7 +1080,7 @@ const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside
       return { widths: frames.map((f) => at(f).width), title: at(all('[data-title]')[0]).width, own: all('[data-inner]')[0].style.minWidth, past: Math.max(...[...frames, ...all('[data-stiff]')].map((e) => at(e).right - right)),
         room: Math.min(...frames.flatMap((f) => [...f.querySelectorAll('svg, [data-avatar-size]')].filter((e) => e.getClientRects().length > 0).map((e) => at(f).right - at(e).right))) } }
     const show = async (c, fresh) => { window.__inRow(c, fresh); await settle(); return look() }
-    for (const kind of window.__fields.filter((name) => !/^(輸入框|標籤\()/.test(name))) for (const mode of ['edit', 'disabled']) for (const own of ['hug', 'fill']) for (const rows of [1, 2]) {
+    for (const kind of [...window.__fields.filter((name) => !name.startsWith('標籤(')), ...window.__fillFields]) for (const mode of ['edit', 'disabled']) for (const own of window.__fillFields.includes(kind) ? ['fill'] : ['hug', 'fill']) for (const rows of [1, 2]) {
       const c = (width) => ({ width, rows, fields: [[kind, { mode, width: own }]] }), fresh = await show(c(120), true)
       out.push({ at: `${kind} ${mode} ${own} 包 ${rows} 排 120px`, ...fresh })
       if (mode === 'edit') { await show(c(640), true); out.push({ at: `${kind} ${own} 包 ${rows} 排 640 → 120px`, want: fresh, ...await show(c(120), false) }) }
@@ -1313,6 +1315,7 @@ const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
 const TAG_LIST = 'components/OverflowIndicator/overflow-tag-list.tsx'
 const HUG_ROOM = 'lib/hug-room.ts'
+const ROW_FLOOR = 'lib/row-floor.ts'
 const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx/, 'container.clientWidth - chromePx')
 const SOURCE_MUTANTS = [
   { id: 'next-avatar-not-cut', group: 'gap', what: '右邊那顆頭像不讓(2026-12-26 前:× 貼著右邊那顆)', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus'],
@@ -1362,11 +1365,13 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /min\(var\(--hug-room, 100% - 8px\)/, "min(${width === 'hug' ? 'var(--hug-room, 100% - 8px)' : '100%'}") },
   { id: 'fields-fixed-widened', group: 'floor', what: '固定寬比最窄寬還小時被撐寬', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
     apply: (s) => replaceOnce(s, /`, \$\{width\}px`/, "''") },
-  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: HUG_ROOM, red: ['fields-in-row'],
-    apply: (s) => replaceOnce(s, /if \(!el\?\.style\.length/, 'if (!el || el || !el.style.length') },
-  { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: HUG_ROOM, red: ['fields-in-row'],
-    apply: (s) => replaceOnce(s, /const stop = watchRows\(el, \(\) => fit\(el\)\)/, 'const stop = () => {}') },
-  { id: 'fields-row-own-lost', group: 'floor', what: '還原時把使用端後來自己寫的下限蓋掉', file: HUG_ROOM, red: ['fields-in-row'],
+  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row'],
+    apply: (s) => replaceOnce(s, /if \(!el\?\.style\.length\)/, 'if (!el || el)') },
+  { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-in-row'],
+    apply: (s) => replaceOnce(s, /\n    watch\(\)\n/, '\n    fit(rows)\n') },
+  { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row'],
+    apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
+  { id: 'fields-row-own-lost', group: 'floor', what: '還原時把使用端後來自己寫的下限蓋掉', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /if \(style\.minWidth === wrote\) style\.minWidth = own/, 'style.minWidth = own') },
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /'--field-min': `/, 'minWidth: `') },

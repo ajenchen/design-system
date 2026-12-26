@@ -42,7 +42,7 @@ import {
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { useRowFloor } from '@/design-system/lib/hug-room'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 

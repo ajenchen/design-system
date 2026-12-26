@@ -2,9 +2,10 @@ import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldFloorClass, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
@@ -203,6 +204,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     })
     const valueTruncated = isLockedValue && isTruncated
     const setRef = useComposedRefs<HTMLInputElement>(innerRef, truncationRef, ref)
+    const frameRef = useRowFloor()
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
@@ -245,6 +247,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && 'inline-flex w-auto',
             className,
           )}
+          ref={frameRef}
           style={sized}
           id={inputId}
           data-field-mode={spanMode}
@@ -270,8 +273,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       )
     }
 
+    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
+    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
+    const inColumn = standaloneCount || overLimit.standaloneError || keepStandaloneColumn
     const frame = (
       <div
+        ref={inColumn ? undefined : frameRef}
         className={cn(
           fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, error: resolvedError, width: hug ? undefined : fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框 / 前置圖示就聚焦 input(待辦總帳 N53③;
@@ -347,14 +354,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
       </div>
     )
-    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
-    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
-    if (!standaloneCount && !overLimit.standaloneError && !keepStandaloneColumn) return frame
+    if (!inColumn) return frame
     // 單獨用:框 + 計數那一行(+「超過上限」那一行)包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 link-input.tsx 單獨用的錯誤說明),
     // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層開了計數就一律存在、那一行出現過也一直留著,打字時框不重掛。
     return (
       <div
-        className={cn('flex flex-col gap-1 min-w-0', (ends > 0 || !!startSlot) && 'min-w-[var(--field-min)]', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
+        ref={frameRef}
+        className={cn('flex flex-col gap-1', fieldFloorClass, hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
         style={sized}
       >
         {frame}

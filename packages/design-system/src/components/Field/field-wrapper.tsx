@@ -154,6 +154,9 @@ export const fieldChromeVariants = /* @__PURE__ */ cva('', {
   defaultVariants: { mode: 'edit', variant: 'default', error: false },
 })
 
+/** @internal — 最窄多寬:`fieldWidthStyle` 給了就照它,沒給是 0。使用端自己的 `min-w-*` 勝過它。元件自己在外框外面多包的那一層也要用,不然會比外框先縮 */
+export const fieldFloorClass = 'min-w-[var(--field-min,0px)]'
+
 export const fieldWrapperStyles = cva(
   [
     // K10 fix(2026-05-04):`group/field` 讓 inner placeholder/text 可透過 `group-data-[field-mode=...]/field:` 變體
@@ -211,10 +214,9 @@ export const fieldWrapperStyles = cva(
       // fixed(2026-11-15,「尺寸:甲」):`width` 傳數字 = 固定寬,寬度由行內 `width: Npx` 給(本檔 fieldWidthVariant / fieldWidthStyle),
       //   這裡只留 `max-w-full` —— 窄容器裡不超出容器(與 hug 同一條保證)。
       width: {
-        // `--field-min` = 被旁邊的長標題壓窄時最窄多寬(fieldWidthStyle);沒給就是 0。使用端自己的 `min-w-*` 勝過它
-        fill: 'w-full min-w-[var(--field-min,0px)]',
-        hug: 'w-fit max-w-full min-w-[var(--field-min,0px)]',
-        fixed: 'max-w-full min-w-[var(--field-min,0px)]',
+        fill: `w-full ${fieldFloorClass}`,
+        hug: `w-fit max-w-full ${fieldFloorClass}`,
+        fixed: `max-w-full ${fieldFloorClass}`,
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。

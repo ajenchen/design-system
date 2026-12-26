@@ -32,7 +32,8 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { canShare, dropShare, inFlow, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
+import { inFlow } from '@/design-system/lib/row-floor'
+import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**

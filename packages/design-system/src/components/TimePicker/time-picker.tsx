@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useRowFloor } from '@/design-system/lib/hug-room'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import {

@@ -5,7 +5,7 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
-import { useRowFloor } from '@/design-system/lib/hug-room'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
