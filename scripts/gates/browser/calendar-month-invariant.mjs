@@ -4576,7 +4576,7 @@ const MUTANTS = [
     const fix = () => {
       const wide = document.querySelector('[role="grid"] [role="gridcell"]').getBoundingClientRect().width > ${from} + 0.5
       document.querySelectorAll('[role="grid"] [data-calendar-covers]').forEach((el) => {
-        const text = el.querySelector('[data-calendar-accent]')?.nextElementSibling, said = el.getAttribute('aria-label').split(',').at(-1)
+        const text = el.querySelector('[data-calendar-accent]')?.nextElementSibling, said = el.getAttribute('aria-label').split(/[,，]/).at(-1)
         if (!text || !new RegExp(${JSON.stringify(only)}).test(said)) return
         const mine = text.querySelector('[data-mut]')
         if (text.querySelector('[data-calendar-time]:not([data-mut])')) { mine?.remove(); return }
@@ -4595,7 +4595,7 @@ const MUTANTS = [
   { name: '標題放得下也跳提示', block: 'narrowReadOnly', expect: ['NT5'], dom: () => document.addEventListener('pointerover', (e) => {
     document.querySelectorAll('[data-mut-tip]').forEach((x) => x.remove())
     const el = e.target instanceof Element ? e.target.closest('[role="grid"] [data-calendar-event-id]') : null
-    if (el && !document.querySelector('[role="tooltip"]')) { const t = document.createElement('div'); t.setAttribute('role', 'tooltip'); t.setAttribute('data-mut-tip', ''); t.textContent = el.getAttribute('aria-label').split(',')[0]; document.body.append(t) }
+    if (el && !document.querySelector('[role="tooltip"]')) { const t = document.createElement('div'); t.setAttribute('role', 'tooltip'); t.setAttribute('data-mut-tip', ''); t.textContent = el.getAttribute('aria-label').split(/[,，]/)[0]; document.body.append(t) }
   }) },
   { name: '唯讀的事件標題被截短卻沒有提示', block: 'narrowReadOnly', expect: ['NT5'], dom: () => {
     new MutationObserver(() => document.querySelectorAll('[role="tooltip"]').forEach((t) => t.removeAttribute('role'))).observe(document.body, { childList: true, subtree: true })
