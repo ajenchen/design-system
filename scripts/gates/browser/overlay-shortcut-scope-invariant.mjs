@@ -20,7 +20,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill`、或給軸 `stroke`,就照產品的」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、或給軸 `stroke`,就照產品的」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -105,7 +105,7 @@ const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" da
 const log = (name: string) => () => { w.__log.push(name) }
 // 比例框裡的圖表:每一格是「比例 × 產品在框上寫的排版 × 產品給圖表的尺寸」,都放在 400 寬的欄裡
 // 下一行是突變會換成的 class:樣式照原始碼出現過的字產生,不列在這裡,突變套上去就沒有樣式、紅得不對
-// aspect-video [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%] [&_tspan]:fill-fg-secondary
+// aspect-video [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%] [&_tspan]:fill-fg-secondary [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary
 const SALES = [{ month: '一月', amount: 3 }, { month: '二月', amount: 5 }]
 const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金額' } }} {...own}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer>
 const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']
@@ -131,7 +131,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-fills': () => <>{[1, 16 / 9, 21 / 9].flatMap((ratio) => BOX_LAYOUTS.map((layout) => inRatio(ratio, layout)))}</>,
   'chart-own-ratio': () => <>{inRatio(1, '', { className: 'aspect-[4/3]' }, 'class')}{inRatio(1, 'block', { style: { aspectRatio: '4 / 3' } }, 'style')}{inRatio(1, 'flex flex-col', { className: 'aspect-[4/3]' }, 'col')}</>,
   'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
-  'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)']].map(([cell, theme, tick, stroke]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
+  'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', 'light', { style: { fill: 'rgb(200, 0, 0)' } }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)']].map(([cell, theme, tick, stroke]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div><div data-cell="產品用 style 給半徑刻度色"><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis tick={{ style: { fill: 'rgb(200, 0, 0)' } }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
   'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
@@ -430,7 +430,7 @@ const MEDIA_ROWS = [
       cell: cell.dataset.cell, want: cell.dataset.cell.startsWith('產品') ? 'rgb(200, 0, 0)' : getComputedStyle(cell.querySelector('[data-want]')).color,
       got: [...cell.querySelectorAll('[class*=axis-tick-value] tspan')].map((t) => getComputedStyle(t).fill) })))
     const bad = cells.filter((c) => c.got.length === 0 || c.got.some((v) => v !== c.want))
-    return [cells.length === 5 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到座標軸的字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+    return [cells.length === 7 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到座標軸的字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
@@ -877,6 +877,8 @@ const MEDIA_MUTANTS = [
     apply: (src) => src.replaceAll('[[data-ds-aspect-ratio]>&]', '[[data-ds-aspect-ratio]_&]') },
   { id: 'chart-axis-package-grey', group: 'chart-axis', what: '座標軸的字留著套件自己的灰(0.1.0-beta.167)', file: CHART, red: ['chart-axis-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts-off') },
+  { id: 'chart-axis-by-attribute', group: 'chart-axis', what: '認 fill 屬性、不看 style(產品用 style 給的色被蓋掉)', file: CHART, red: ['chart-axis-text'],
+    apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary') },
   { id: 'chart-axis-over-product', group: 'chart-axis', what: '連產品自己給的顏色也蓋掉', file: CHART, red: ['chart-axis-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_tspan]:fill-fg-secondary') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
