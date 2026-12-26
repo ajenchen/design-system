@@ -2052,10 +2052,17 @@
     },
     {
       "attr": "style",
-      "pattern": "min-width: min\\(100%, \\d+(?:\\.\\d+)?px\\);\\s?",
+      "pattern": "--field-min: min\\(100%, \\d+(?:\\.\\d+)?px\\);\\s?",
       "replacement": "",
       "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
-      "reason": "依內容寬的欄位在外框寫一個最小寬,排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量:幾何 / class / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+      "reason": "依內容寬的欄位的最小寬寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx),排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量 3 則:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(group/field inline-flex items-center )(rounded-md .*w-fit max-w-full) min-w-\\[var\\(--field-min,0px\\)\\]",
+      "replacement": "$1min-w-0 $2",
+      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
+      "reason": "依內容寬的欄位的最小寬寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx),排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量 3 則:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
