@@ -1,4 +1,4 @@
-import { lead, noteGap, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
+import { lead, noteGap, noteHeight, noteScale, placeBadges, placeNotes, segments, type NotePlace } from './notes.js'
 import type { Flow } from './replay'
 
 export type Anchor = {
@@ -180,13 +180,16 @@ export function labelHeight(action = '', room = 104) {
   return (textWidth(action) > room ? 46 : 28) * maxLabelScale
 }
 
-export function scene(
-  graph: Flow,
-  data: MapData,
-  task: Journey,
-  w: number,
-  returns: boolean,
-) {
+/** Rows move apart only where a screen has more to say than the room below it. */
+export function scene(graph: Flow, data: MapData, task: Journey, w: number, returns: boolean) {
+  const first = draw(graph, data, task, w, returns, 0)
+  let next = first
+  for (let tries = 0, spread = 0; next.short && tries < 12; tries++)
+    next = draw(graph, data, task, w, returns, (spread += next.short))
+  return next.short ? first : next
+}
+
+function draw(graph: Flow, data: MapData, task: Journey, w: number, returns: boolean, spread: number) {
   // Every column of a flow with notes gets the same gap, wide enough for text.
   const noted = hasNotes(graph)
   const gap = noted ? noteGap(w) : 110
@@ -197,7 +200,7 @@ export function scene(
   const h = (w * data.height) / data.width
   const scale = w / data.width
   const dx = w + gap
-  const dy = h + 164
+  const dy = h + 164 + spread
   const frames: Frame[] = []
   const paths: Path[] = []
   const number = (i: number) => String(i + 1).padStart(2, '0')
@@ -482,6 +485,8 @@ export function scene(
   while (zooms.at(-1)! < (noted ? noteScale(w) : 8)) zooms.push(zooms.at(-1)! * 1.3)
   const badges = (frame: Frame, at = zooms, marks?: Parameters<typeof placeBadges>[4]) =>
     placeBadges({ frame, w, h, ratio: scale, boxes: data.notes![frame.id] }, dots, wires, at, marks)
+  let lowest = 0
+  let short = 0
   if (noted && data.notes) {
     const zoom = noteScale(w)
     // From where the text unfolds to the closest look.
@@ -493,13 +498,39 @@ export function scene(
       top: ly - labelHeight(edge.action) / maxLabelScale / zoom / 2 - 8,
       bottom: ly + labelHeight(edge.action) / maxLabelScale / zoom / 2 + 8,
     }))
-    for (const frame of frames) {
+    const noting = frames.flatMap((frame) => {
       const texts = graph.nodes[frame.id].notes ?? []
-      const boxes = data.notes[frame.id]
-      if (!texts.length || !boxes) continue
+      const boxes = data.notes![frame.id]
+      if (!texts.length || !boxes) return []
       const notes = texts.map(({ text }, i) => ({ text, box: boxes[i] }))
+      const tall = notes.map(({ text }) => noteHeight(text) / zoom)
+      const place = (below = 0, end = Infinity) => {
+        // What starts past the end moves down with the next row.
+        const lines = wires.filter(([, y1, , y2]) => Math.min(y1, y2) < end)
+        const others = end < Infinity ? taken.filter((r) => r.top < end) : taken
+        return placeNotes({ frame, w, h, ratio: scale, notes, wires: lines, taken: others, below })
+      }
+      return [{ frame, tall, place, places: place() }]
+    })
+    const bottom = ({ tall, places }: Pick<(typeof noting)[number], 'tall' | 'places'>) =>
+      Math.max(...places.map(({ index, card }) => (card ? card.y + tall[index] : 0)))
+    // Long texts go on below their screen, once all the others have their place. Beside
+    // the next screen they would seem to be about that one.
+    for (const one of noting) {
+      const { frame, tall, place } = one
+      if (one.places.every(({ card }) => card)) continue
+      const under = frames.filter((f) => f.y > frame.y && Math.abs(f.x - frame.x) < 1.5 * dx)
+      const end = Math.min(...under.map((f) => f.y - 24))
+      // Neighbors share the gap between them, so one may have to start below the other.
+      const row = noting.filter((other) => other.frame.y === frame.y).flatMap((other) => other.tall)
+      const all = h + row.reduce((sum, height) => sum + height + 12, 0)
+      one.places = place(Math.min(all, end - frame.y - h - 72))
+      if (end < Infinity && !one.places.every(({ card }) => card))
+        short = Math.max(short, Math.ceil(bottom({ tall, places: place(all, end - 72) }) - end), 24)
+    }
+    lowest = Math.max(0, ...noting.map(bottom))
+    for (const { frame, places } of noting) {
       const badge = badges(frame)
-      const places = placeNotes({ frame, w, h, ratio: scale, notes, wires, taken })
       const beside = badges(frame, close, places)
       frame.notes = places.map((place, i) => {
         const { x, y, at, skip } = beside[i]
@@ -516,11 +547,13 @@ export function scene(
     /** Where the first screen of a task starts, and with it the title above. */
     start: pad,
     width,
-    height: Math.max(...frames.map((f) => f.y + h)) + (returns ? 102 : 48),
+    height: Math.max(Math.max(...frames.map((f) => f.y + h)) + (returns ? 102 : 48), lowest - 24),
     w,
     h,
     frames,
     lines: shown,
     noteScale: noted ? noteScale(w) : undefined,
+    /** How much farther apart the rows have to be for every text to find room. */
+    short,
   }
 }
