@@ -147,15 +147,17 @@ const REGISTRY = [
     anchor: 'const AgentToolbar = React.forwardRef',
     scope: 'agent-message',
   },
-  ...[['左', "'absolute left-[var(--layout-space-loose)] top-1/2"], ['右', "'absolute right-[var(--layout-space-loose)] top-1/2"]].map(([side, anchor]) => ({
-    // 滑過由 JS idle-timer 的 armVisible 控制(file-viewer.spec.md「Prev/Next 檔案切換」),不是 group-hover
-    label: `FileViewer ${side}切檔箭頭`,
+  {
+    // 滑過由 JS idle-timer 的 armVisible 控制(file-viewer.spec.md「Prev/Next 檔案切換」),不是 group-hover。
+    // 左右兩顆共用 stepArrow(2026-12-26):出現條件只有一份,另外驗兩顆都真的由它畫
+    label: 'FileViewer 左右切檔箭頭',
     file: 'packages/design-system/src/components/FileViewer/file-viewer.tsx',
-    anchor,
+    anchor: 'const stepArrow = (',
     scope: 'viewport',
     hoverReveal: /armVisible \? 'opacity-100'/,
     mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION],
-  })),
+    usedFor: [['左', /\{stepArrow\('absolute left-\[/], ['右', /\{stepArrow\('absolute right-\[/]],
+  },
   {
     // 表格連結格的「編輯連結」:2026-10-13 鉛筆改成行內小按鈕(待辦總帳 Q3b);2026-10-21(r1b DT-06)起不再自抄 gating 字串;
     // 2026-10-28 user「Q4用乙'」起鉛筆 = Button text xs,由 LinkInput 在自己外殼裡的 ItemSuffix 畫(viewEditAction),
@@ -397,6 +399,7 @@ for (const entry of REGISTRY) {
       : '缺 focus 類揭示條件(keyboard 不可達)')
   }
   for (const m of entry.mustInclude ?? []) if (!m.re.test(block)) problems.push(m.why)
+  for (const [side, re] of entry.usedFor ?? []) if (!re.test(source)) problems.push(`${side}邊那一顆不是由這一份畫的 → 它的出現條件沒有人量`)
   if (entry.specMentions) {
     const spec = readFileSync(join(ROOT, entry.specMentions.file), 'utf8').split('\n').find((l) => l.startsWith(entry.specMentions.heading))
     if (spec === undefined) problems.push(`${entry.specMentions.file} 找不到「${entry.specMentions.heading}」那一列(儀器讀不到規格)`)
