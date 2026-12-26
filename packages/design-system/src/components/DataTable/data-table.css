@@ -766,9 +766,9 @@
   [data-dt-solo] {
     display: contents;
   }
-  /* `bordered={false}` 自己沒有框色:外層分隔線的顏色照給 */
+  /* 上面那幾樣,表格自己沒寫時還是照那一層(`bordered={false}` 的分隔線顏色、外層給的外框線) */
   [data-dt-solo] > * {
-    border-color: inherit;
+    all: inherit;
   }
 }
 /* 產品 class 裡的 `md:block` 只管表格,不讓這一層長出盒子;外層的 class 有藏子元素的寫法(`[&>*]:hidden`)時讓它藏得到 */
