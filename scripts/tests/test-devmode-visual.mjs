@@ -574,14 +574,17 @@ async function checkPanelStart(origin) {
           const list = el.closest('[role="tablist"]'), room = list.parentElement
           const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
           const still = window.tabState?.spot === spot
-          const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
+          // 內縮 2 px 取樣:字寬有小數，分頁右緣比看得到的右緣多不到 1 px 是正常的（實量 0.4），緊貼邊緣取樣會把它當成被切掉。切掉 3 px 以上照樣量得到。
+          const cut = [2, width / 2, width - 2].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
           const arrows = list.scrollWidth <= room.clientWidth || !!room.parentElement.querySelector('[aria-label^="Scroll "]')
           window.tabState = { spot, selected: el.ariaSelected === 'true', cut, arrows }
           return still && arrows && window.tabState.selected && !cut
         }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then(() => true, () => false)
         if (!settled) {
           const tab = await page.evaluate(() => window.tabState)
-          if (!tab?.arrows) throw new InstrumentStepError(tab ? `${name}，分頁列放不下，兩端的箭頭卻一直沒有出現` : `${name}，找不到 DS Devmode 分頁`)
+          // 工具列與面板都開了、分頁卻不在 = addon 沒有反應，不是沒量到
+          if (!tab) throw new AddonStepError(`${name}，找不到 DS Devmode 分頁`)
+          if (!tab.arrows) throw new InstrumentStepError(`${name}，分頁列放不下，兩端的箭頭卻一直沒有出現`)
           throw new AddonStepError(`${name}，DS Devmode 分頁${!tab.selected ? '沒有被選中' : tab.cut ? '沒有整個露出來' : '的位置一直停不下來'}`)
         }
       }
