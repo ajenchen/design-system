@@ -11,6 +11,8 @@
 // 外掛用相對路徑載入:node_modules 裡的 workspace 連結可能指到別的工作樹,相對路徑永遠是這份原始碼。
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { includeIgnoreFile } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import designSystem from './packages/design-system/tools/eslint-plugin/index.js'
@@ -50,8 +52,8 @@ const scripts = (files, sourceType, globals) => ({
 })
 
 export default [
-  // 建置產物不是腳本(.gitignore 列的同一批)
-  { ignores: ['**/dist/**', '**/build/**', '**/storybook-static*/**', '**/tmp/**'] },
+  // git 不收的(建置產物、閘留在工作樹的打包檔)不是這個 repo 的原始碼:直接讀 .gitignore,不另抄一份
+  includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url))),
   scripts(['**/*.mjs'], 'module', SCRIPT_GLOBALS),
   scripts(['**/*.cjs', '**/*.js'], 'commonjs', { ...SCRIPT_GLOBALS, ...readonly(['__dirname', '__filename']) }),
   {
