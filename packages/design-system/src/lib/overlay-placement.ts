@@ -12,6 +12,7 @@
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
  * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
+ * 裡面正在捲的時候先不判,停下 100ms 後再判,最多等 1 秒(BL-1361)。
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
@@ -92,8 +93,7 @@ interface Options {
   reference: (node: HTMLElement) => OverlayReference | null
 }
 
-const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) =>
-  (["side", "align", "sideOffset", "alignOffset", "fallbackSide"] as const).every((key) => a?.[key] === b?.[key])
+const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) => JSON.stringify(a) === JSON.stringify(b)
 
 /** 左右兩側都放不下要不要改擺:只有 side 是左右、consumer 沒有關掉避讓、也沒有各邊各給的才判 */
 const mayLeaveSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
@@ -134,7 +134,14 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
   latest.current = { ...options, active }
   const release = React.useRef<(() => void) | null>(null)
   const nodeRef = React.useRef<HTMLElement | null>(null)
+  // 裡面正在捲就先不重判,停下 100ms 再判(BL-1361):左右都放不下時要量高、量完把捲動位置放回去,會讓捲到一半的平滑捲動停在半路。
+  // 一直捲不停時最多等 1 秒(瀏覽器的平滑捲動不到 1 秒)
+  const wait = React.useRef({ scrolledAt: 0, since: 0, retry: 0 })
   const evaluate = React.useCallback(() => {
+    const w = wait.current, now = Date.now()
+    clearTimeout(w.retry)
+    if (now - w.scrolledAt < 100 && now - (w.since ||= now) < 1000) { w.retry = window.setTimeout(evaluate, 100); return }
+    w.since = 0
     const node = nodeRef.current
     const o = latest.current
     const reference = o.active && node?.isConnected ? o.reference(node) : null
@@ -151,9 +158,11 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     nodeRef.current = node
     if (!node || !latest.current.active) return
     const stop = watchPopper(node, evaluate)
+    const onScroll = () => { wait.current.scrolledAt = Date.now() }
+    node.addEventListener("scroll", onScroll, true)
     const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(evaluate)
     resized?.observe(node)
-    release.current = () => { stop(); resized?.disconnect() }
+    release.current = () => { stop(); resized?.disconnect(); node.removeEventListener("scroll", onScroll, true) }
     evaluate()
   }, [evaluate])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣

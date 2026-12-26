@@ -27,7 +27,10 @@
  *            D-narrow-reachable = 打開停在最上面看得到月曆,點一個時面板不跳(只捲時間那一欄,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
  *            對照列 C-wide-side-by-side:1280 寬時間欄照樣在月曆右邊、上下同高(一般寬度不變)。
  *         S  左右側的浮層捲到一半、視窗改大小(2026-12-26,BL-1339):S-scrolled-stays = 右側放得下 → 捲動位置不變(用不到不設上限時的高,不量);
- *            S-scrolled-stays-narrow = 左右都放不下、改開在上下側 → 捲動位置不變。
+ *            S-scrolled-stays-narrow = 左右都放不下、改開在上下側 → 捲動位置不變;
+ *            S-smooth-continues = 同一個情境,平滑捲到一半視窗變矮 → 照樣捲到底(BL-1361:正在捲就先不重判);
+ *            S-inner-cap-changes = 裡面自己有上限的清單捲過之後放寬上限 → 下方放不下,改開到上方;收回去 → 回到下方(停下來有補判,用的是現在的高);
+ *            S-endless-scroll = 清單一直捲不停(程式每格捲)時放寬上限 → 照樣改開到上方(最多等 1 秒,不會永遠不判)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
  *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
@@ -161,6 +164,34 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /, behavior: "instant" \}/, ' }'),
   },
   {
+    id: 'height-measured-while-scrolling',
+    what: '修前(BL-1361):正在捲也照樣重判 —— 量完放回捲動位置,平滑捲動停在半路',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-smooth-continues'],
+    apply: (src) => replaceOnce(src, /if \(now - w\.scrolledAt < 100 && /, 'if (false && '),
+  },
+  {
+    id: 'skipped-while-scrolling-not-retried',
+    what: '捲動中跳過的那一次,停下來沒有補判 —— 留在放不下的那一側',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-inner-cap-changes', 'S-endless-scroll'],
+    apply: (src) => replaceOnce(src, /w\.retry = window\.setTimeout\(evaluate, 100\); /, ''),
+  },
+  {
+    id: 'endless-scroll-never-judged',
+    what: '一直捲不停時沒有上限 —— 永遠不重判',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-endless-scroll'],
+    apply: (src) => replaceOnce(src, / < 1000\)/, ' < 1e9)'),
+  },
+  {
+    id: 'height-remembered',
+    what: '量過一次就一直用那個高 —— 內容變了還是舊的',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-inner-cap-changes', 'S-endless-scroll'],
+    apply: (src) => replaceOnce(src, /height \?\?= naturalHeightOf\(node\)/, 'height ??= ((node as any).__height ??= naturalHeightOf(node))'),
+  },
+  {
     id: 'field-align-off',
     what: '欄位類選單不判 align(PopoverContent 不讀 FieldMenuAlignScope)= 修前:一律左緣對齊',
     file: 'components/Popover/popover.tsx',
@@ -192,7 +223,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', ...F_END_IDS],
+    expectRed: ['V-popover', 'P-popover', ...F_END_IDS, 'S-inner-cap-changes', 'S-endless-scroll'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -532,7 +563,9 @@ function Scene() {
   if (s.kind === 'scrolled') return (
     <Popover open>
       <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: s.left, top: 200, width: 40, height: 32 }}>開</button></PopoverTrigger>
-      <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}><PopoverBody>{rows(60)}</PopoverBody></PopoverContent>
+      <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>
+        {s.cap ? <div data-list="" style={{ maxHeight: s.cap, overflowY: 'auto' }}>{rows(60)}</div> : <PopoverBody>{rows(60)}</PopoverBody>}
+      </PopoverContent>
     </Popover>
   )
   return null
@@ -1320,6 +1353,48 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     }
     const m = await page.evaluate(() => ({ moved: window.__moved, fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
     check(id, 'contract', title, at.every((top) => top === 90) && m.moved === 0, { at, ...m }) // 有沒有改開到上下側由別的列判
+  }
+  // ── S:平滑捲到一半視窗變矮 → 照樣捲到底;清單正在捲的時候放寬上限 → 停下來照現在的高補判(BL-1361)──
+  {
+    await scene({ kind: 'scrolled', left: 180 }, { width: SMALL.width, height: 420 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const scrollTop = () => page.evaluate(() => document.querySelector('[data-probe="content"] [data-slot="surface-body"]').scrollTop)
+    const goal = 600
+    await page.evaluate((top) => new Promise((moving) => {
+      const area = document.querySelector('[data-probe="content"] [data-slot="surface-body"]')
+      area.addEventListener('scroll', moving, { once: true })
+      area.scrollTo({ top, behavior: 'smooth' })
+    }), goal)
+    await page.setViewportSize({ width: SMALL.width, height: 380 })
+    const resizedAt = await scrollTop()
+    if (!(resizedAt > 0 && resizedAt < goal)) throw new InstrumentError(`S-smooth-continues:視窗變矮時不在捲動途中(${resizedAt})—— 情境沒造出來`)
+    await page.waitForFunction((top) => document.querySelector('[data-probe="content"] [data-slot="surface-body"]').scrollTop === top, goal, { timeout: 3000 }).catch(() => {})
+    const end = await scrollTop()
+    check('S-smooth-continues', 'contract', '左右都放不下的浮層平滑捲到一半、視窗變矮 → 照樣捲到要去的地方', end === goal, { goal, resizedAt, end })
+
+    await scene({ kind: 'scrolled', left: 180, cap: 60 }, { width: SMALL.width, height: 420 })
+    await page.waitForSelector('[data-list]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    const seen = []
+    for (const [cap, side] of [[60, 'bottom'], [180, 'top'], [60, 'bottom']]) {
+      await page.evaluate(([x, top]) => { document.querySelector('[data-list]').scrollTop = top; window.__scene(x) }, [{ kind: 'scrolled', left: 180, cap }, 30 + seen.length])
+      await page.waitForFunction((want) => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') === want, side, { timeout: 3000 }).catch(() => {})
+      seen.push(await page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'); return { side: c.getAttribute('data-side-fallback'), height: c.offsetHeight, scrolled: document.querySelector('[data-list]').scrollTop } }))
+    }
+    if (!seen.every((m) => m.scrolled > 0)) throw new InstrumentError(`S-inner-cap-changes:清單沒有捲過(${JSON.stringify(seen)})—— 情境沒造出來`)
+    check('S-inner-cap-changes', 'contract', '左右都放不下的浮層,裡面的清單捲著的時候放寬上限 → 改開到上方,收回去 → 回到下方', seen.map((m) => m.side).join() === 'bottom,top,bottom', seen)
+
+    await page.evaluate((x) => {
+      const list = document.querySelector('[data-list]')
+      window.__steps = 0
+      const step = () => { if (!list.isConnected) return; list.scrollTop = 30 + (window.__steps++ % 2) * 5; requestAnimationFrame(step) }
+      step()
+      window.__scene(x)
+    }, { kind: 'scrolled', left: 180, cap: 180 })
+    const judged = await page.waitForFunction(() => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') === 'top', null, { timeout: 3000 }).then(() => true, () => false)
+    const steps = await page.evaluate(() => new Promise((res) => { const from = window.__steps; requestAnimationFrame(() => requestAnimationFrame(() => res([from, window.__steps]))) }))
+    if (steps[1] <= steps[0]) throw new InstrumentError(`S-endless-scroll:清單沒有一直在捲(${steps})—— 情境沒造出來`)
+    check('S-endless-scroll', 'contract', '左右都放不下的浮層,清單一直捲不停的時候放寬上限 → 照樣改開到上方', judged, { judged, steps })
   }
   return checks
 }
