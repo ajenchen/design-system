@@ -293,7 +293,7 @@ const FOCUS_MUTANTS = [
   { id: 'above-layer-late', group: 'above', what: '收起動畫播完、那一層卸載了才接(修前)', file: PANEL_FILE, red: ['dock-covered-above-motion'], apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(1))') },
   { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ABOVE.filter((id) => id !== 'dock-covered-above-motion'), apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
   { id: 'above-layer-first-only', group: 'above', what: '只聽蓋住那一刻開著的:從那一層再開出來的確認框關掉後沒人接', file: PANEL_FILE, red: ['dock-covered-above-next'], apply: (s) => replaceOnce(s, /if \(listen\(\) \|\| /, 'if (openLayersAbove(root).length || ') },
-  { id: 'shown-inert-late', group: 'shown', what: '切回來等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert'], apply: (s) => replaceOnce(s, /(useOverlayCoexistence\(overlayActive, keepForInert), true\)/, '$1)') },
+  { id: 'shown-inert-late', group: 'shown', what: '切回來等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert'], apply: (s) => replaceOnce(s, /const undo = suppressOutside\(keepForInert\)/, 'const undo = undefined as (() => void) | undefined') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 

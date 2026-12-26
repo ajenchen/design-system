@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { suppressOutside, useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
@@ -509,7 +509,15 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     const overlayActive = isOverlay && visible && effectiveOpen
     // 抑制時另外保留「此刻已開著、疊在浮層上面的層」(上方 `openLayersAbove`);遮罩挖洞仍只看 keepPanel(上面那些層本來就畫在遮罩上方)
     const keepForInert = React.useCallback(() => [...keepPanel(), ...openLayersAbove(rootRef.current)], [keepPanel])
-    useOverlayCoexistence(overlayActive, keepForInert, true)
+    useOverlayCoexistence(overlayActive, keepForInert)
+    // 上面那支等下一格才停用背後(等走 Portal、晚一拍才掛上的內容)。面板與遮罩此刻就在畫面上 → 先停用一格,不然看得到遮罩、背後還能操作;之後由它接手。
+    // 留在 effect、不提早到 layout effect:下面同一輪 effect 還要讀焦點停在哪,先畫一格的話瀏覽器會把停用那一塊裡的焦點丟掉
+    React.useEffect(() => {
+      if (!overlayActive) return
+      const undo = suppressOutside(keepForInert)
+      const frame = window.requestAnimationFrame(() => undo?.())
+      return () => { window.cancelAnimationFrame(frame); undo?.() }
+    }, [overlayActive, keepForInert])
 
     // Esc 的作用域封閉在焦點所在區(`agent-panel.spec.md`「Esc 與關閉語意」,2026-10-14 依形態分開):
     //   焦點在面板內、面板內開著浮層 → 關那個最內層浮層,面板不動
