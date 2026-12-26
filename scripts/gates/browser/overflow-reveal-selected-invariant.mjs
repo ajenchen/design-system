@@ -1544,7 +1544,7 @@ import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { Toolbar } from '@/design-system/patterns/action-bar/toolbar'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
@@ -1737,6 +1737,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'edge-selected': () => <Edge view={(end: string) => end === 'tabs'
     ? <Tabs defaultValue="排程"><TabsList aria-label="工單" overflow="menu">{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
     : <ChipGroup type="single" layout="menu" value="排程" onValueChange={() => {}} aria-label="工單">{EDGE_NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>} ends={['tabs', 'chips']} />,
+  // 收合之前按鈕先折到第二行,收好後變回一行:工具列自己的高跟著變
+  'edge-toolbar': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={{ label: n, onSelect: noop } as any}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
   'edge-chips-pair': () => <Edge view={() => <div style={{ display: 'flex', gap: 8 }}>{[0, 1].map((n) => <div key={n} style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div>)}</div>} ends={['bare']} />,
   spaced: () => <Spaced />,
   'density-rows': () => <DensityRows />,
@@ -2055,7 +2057,7 @@ const turnsRow = (id, what, [from, to]) => ({ id, group: 'edge', show: id, what:
   return [slowest < TURN_MS && !moves, `${to - from} 種寬,最慢一步${slowest < TURN_MS ? '在' : '超過'} ${TURN_MS} 毫秒${slowest < TURN_MS ? '內' : ''},停住後${moves ? `還動 ${moves} 次` : '不動'}`]
 } })
 // 整頁一起量、一起重畫(BL-1375、BL-1376)。兩件都看次數,跟機器快慢無關
-const TOGETHER_SHOWS = ['edge-chips-menu', 'edge-chips-scroll', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-tabs-none', 'edge-tabs-actions', 'edge-turns-title', 'edge-turns-slot']
+const TOGETHER_SHOWS = ['edge-chips-menu', 'edge-chips-scroll', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-tabs-none', 'edge-tabs-actions', 'edge-turns-title', 'edge-turns-slot', 'edge-toolbar']
 // 在通知裡當場重畫、改到還看著的東西,瀏覽器那一輪送不完就往頁面丟一次錯誤;167 是 0 次
 const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], what: '跨過門檻(改寬、內容變寬、換密度、藏著改寬再放回來)時,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
   const loud = [], crossed = []
@@ -2090,7 +2092,7 @@ const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0
   const cdp = await page.context().newCDPSession(page), grew = [], size = page.viewportSize()
   await cdp.send('Performance.enable')
   const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
-  for (const show of TOGETHER_SHOWS.filter((id) => !/none|turns/.test(id))) {
+  for (const show of TOGETHER_SHOWS.filter((id) => !/none|turns|toolbar/.test(id))) {
     const per = {}
     for (const rows of [TOGETHER_FEW, TOGETHER_MANY]) {
       const wide = (width) => page.evaluate(async ([show, rows, width]) => {
@@ -2290,8 +2292,8 @@ const MOTION_MUTANTS = [
   { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-row-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
   plainWatch('hide-aside-plain', 'components/AppShell/app-shell-aside-header.tsx', ['hide-aside'], /whenLaidOut\(right, measure\)/, 'measure'),
   plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
-  { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\?\.observe\(el\)/, '') },
-  { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\?\.observe\(el\)/, '') },
+  { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\.observe\(el\)/, '') },
+  { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\.observe\(el\)/, '') },
   { id: 'hide-tabs-end-late', group: 'hide', what: '分頁列尾端再出現時等下一格才量', file: STEP_FILE, red: ['hide-tabs-end'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   plainWatch('hide-row-end-late', 'patterns/element-anatomy/item-anatomy.tsx', ['hide-row-end'], /whenLaidOut\(el, measure\), null/, 'measure, null'),
   plainWatch('hide-mask-late', 'components/AgentPanel/agent-panel.tsx', ['hide-mask'], /whenLaidOut\(root, \(\) => \{\}, \(\) => flushSync\(\(\) => measureRef\.current\(\)\)\)/, '() => {}'),
@@ -2326,6 +2328,8 @@ const MOTION_MUTANTS = [
   { id: 'sizes-stops-same-run', group: 'shared', what: '照函式認,停一個就停到別人', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /disconnect\(\) \{\n {6}told\.forEach\(/, 'disconnect() {\n      due.delete(run); told.clear(); told.forEach(') },
   { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /if \(!el\.parentNode\)/, 'if (false)') },
   { id: 'sizes-drops-shadow', group: 'shared', what: '把 shadow root 最外層的當成拿掉了', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /!el\.parentNode/, '!el.parentElement') },
+  { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
+  { id: 'edge-toolbar-first', group: 'edge', what: '工具列的鍵盤排在收合前面看', file: 'lib/toolbar-keyboard.ts', red: ['edge-quiet'], apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{([\s\S]*?)\n {4}\}\)/, ';(() => {$1\n    })()') },
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
   { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-tabs-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-none'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },

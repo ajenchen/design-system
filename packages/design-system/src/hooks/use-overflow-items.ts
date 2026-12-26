@@ -1043,6 +1043,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
   }, [])
 
+  /** 當場重畫之前叫:先不看,下一格再接著看(由下面看尺寸的那一段接上) */
+  const rest = React.useRef(() => {})
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
     if (!next) return
     const prev = decisionRef.current
@@ -1055,7 +1057,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       && prev.menu.every((v, i) => v === next.menu[i])
     if (same) return handOver()
     decisionRef.current = next
-    if (sync) flushSync(() => setDecision(next))
+    if (sync) { rest.current(); flushSync(() => setDecision(next)) }
     else setDecision(next)
   }, [handOver])
 
@@ -1096,16 +1098,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const ro = new ResizeObserver((entries) => {
       // 每一筆都要看過(stale 會記下看到的寬),不能找到一筆就停
       if (!entries.filter(stale).length) return
-      // 變寬的是裡面的東西(「已選 N 項」、換字的按鈕)、容器沒變:當場收的是同一層的鄰居,瀏覽器這一輪送不出它們的變化,會往頁面丟
-      // 「ResizeObserver loop」錯誤。照樣畫面更新前收好,收之前先不看、下一格再接著看(接回來時每一個都會再比一次,漏不掉)
-      if (!entries.some((entry) => entry.target === container)) {
-        ro.disconnect()
-        observer.current = null
-        resume = requestAnimationFrame(observeAll)
-      }
       commit(decide(), true)
     })
     let resume = 0
+    // 當場收的是同一層的鄰居,會折行的容器自己的高也跟著變:瀏覽器這一輪送不出這些變化,會往頁面丟「ResizeObserver loop」錯誤。
+    // 照樣畫面更新前收好,收之前先不看、下一格再接著看(接回來時每一個都會再比一次,漏不掉)
+    rest.current = () => {
+      ro.disconnect()
+      observer.current = null
+      cancelAnimationFrame(resume)
+      resume = requestAnimationFrame(observeAll)
+    }
     const observeAll = () => {
       observer.current = ro
       ro.observe(container)

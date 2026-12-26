@@ -91,9 +91,15 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     const observer = new MutationObserver(sync)
     observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'style', 'class'] })
     // 再出現的那一格重判(一開始就藏著、打開後裡面什麼都沒變時,沒有別的東西會叫)
-    const shown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(whenLaidOut(el, sync))
-    shown?.observe(el)
-    stopRef.current = () => { observer.disconnect(); shown?.disconnect() }
+    // 收合也在看同一個元素(`useOverflowCollapse`),收完高度可能變回來:排在它後面看,同一輪看到的才是收完的樣子,瀏覽器不會往頁面丟「ResizeObserver loop」錯誤
+    let shown: ResizeObserver | undefined
+    let on = true
+    queueMicrotask(() => {
+      if (!on || typeof ResizeObserver === 'undefined') return
+      shown = new ResizeObserver(whenLaidOut(el, sync))
+      shown.observe(el)
+    })
+    stopRef.current = () => { on = false; observer.disconnect(); shown?.disconnect() }
   }, [sync])
   const onFocusCapture = React.useCallback((event: React.FocusEvent) => {
     const root = rootRef.current
