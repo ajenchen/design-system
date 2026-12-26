@@ -325,6 +325,7 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 - value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期、或可打字時只打日期 = 時間 00:00;只選時間 = 日期用今天(今天不可選時先記著時間,見「不可選日期」)
 - 沒有停用某些時段的參數(TimePicker 的 `disabledTime` 這裡沒有),時段限制在表單送出時驗證
 - `needConfirm` 為真時,編輯先記在草稿,欄位即時顯示草稿,按確定才 onChange;為假時邊編邊送。它**獨立於 `showTime`**:只有日期的 `needConfirm` 也有 footer(單日與 Range 一致),「確定」是唯一的送出入口,漏渲就永遠送不出去
+- 不需確認、產品晚一點才存完時,月曆與時間欄照最後選的那個畫、下一次選接著它改,單日與區間都一樣;規則住 `../TimePicker/time-picker.spec.md`「驗證時機」
 - `showSeconds` 為假(預設)→ 不顯示秒欄
 - Range cell disable:選開始端時晚於結束日不可選、選結束端時早於開始日不可選(同一天可以),與 `disabledDate` 怎麼合見「不可選日期」(同 Ant [`useRangeDisabledDate`](https://github.com/react-component/picker/blob/master/src/PickerInput/hooks/useRangeDisabledDate.ts))
 

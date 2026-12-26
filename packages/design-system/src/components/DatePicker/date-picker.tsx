@@ -47,6 +47,7 @@ import {
   type TimeParts,
   type TimeStep,
 } from '@/design-system/components/TimePicker/time-columns'
+import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
@@ -170,6 +171,10 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
   }
   return date
 }
+
+/** 同一天、同一個時刻的兩種寫法(有沒有寫秒)算同一個(TimePicker/use-late-pick.ts) */
+const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? '')
+const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
 
 /**
  * Issue 10 typed input parser(2026-05-10):接 user 自由輸入字串,parse 出 ISO date(YYYY-MM-DD)
@@ -648,6 +653,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 避免 closed state 的懸空 IDREF；typeable 模式則把關聯放到真正的 combobox input。
     const popupId = React.useId()
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
+    // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
+    const [picked, notePick] = useLatePick(value ?? null, open, isoKey)
     // showTime 面板的時間寫法:欄位寫法(resolveDateRangeFormatOptions,與欄位裡的字同一支)交給 Intl 讀回 12 / 24(TIME-12H-PANEL(定)2026-11-26)
     const timePanelFormat = React.useMemo(
       () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
@@ -674,12 +681,14 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     //   needConfirm=true(showTime 預設)→ trigger 讀 draft,user 點 calendar 看到 input 即時更新
     //   needConfirm=false → trigger 讀 value(committed,符合非確認流程)
     const displayValue = needConfirm ? draft : (value ?? null)
-    const displayDate = React.useMemo(() => isoToDate(displayValue), [displayValue])
+    // 面板(月曆選中的那天、時間欄)照這個值畫,下一次選也接著它改
+    const panelValue = needConfirm ? draft : picked
+    const panelDate = React.useMemo(() => isoToDate(panelValue), [panelValue])
     // 還沒選日、今天又不可選時先選的時間:記著等選日,不拿今天湊成一個不可選的值(date-picker.spec.md「不可選日期」)
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     React.useEffect(() => { if (!open) setPendingTime(null) }, [open])
-    // 讀 displayValue(不需確認時 = value):不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
-    const displayTime = isoToTimeParts(displayValue) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
+    // 不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
+    const panelTime = isoToTimeParts(panelValue) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
     const displayCommitted = formatDateOrDateTime(value, showTime, showSeconds, { formatOptions, locale, format })
     const displayLive = formatDateOrDateTime(displayValue, showTime, showSeconds, { formatOptions, locale, format })
 
@@ -755,6 +764,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
       writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
       unsettledRef.current = iso
+      notePick(iso)
       if (iso === null) {
         // empty input = clear value
         onChange?.('')
@@ -763,7 +773,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(iso)
         setDraft(iso)
       }
-    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput])
+    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, notePick])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
@@ -860,7 +870,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const commitDraft = (next: string | null) => {
       replaceTyped(next)
       if (needConfirm) setDraft(next)
-      else onChange?.(next ?? '')
+      else { notePick(next); onChange?.(next ?? '') }
     }
     const handleConfirm = () => { replaceTyped(draft); onChange?.(draft ?? ''); setOpen(false) }
     const handleNow = () => {
@@ -1097,7 +1107,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 月份標題與星期列的字跟本元件的語系(沒傳 = DateGrid 的預設 DEFAULT_DATE_LOCALE zh-TW;spec「預設語系 zh-TW」)
                     locale={locale}
                     weekStartsOn={resolvedWeekStartsOn}
-                    selected={displayDate}
+                    selected={panelDate}
                     // 不可選日期(C33):轉給 DateGrid 的 disabled(react-day-picker matcher;date-grid.spec.md「Disabled day」)
                     disabled={disabledDate}
                     // 再選已選日 = 選這一天(BL-041):react-day-picker 單選模式沒傳 required 時,點已選的那天送 undefined
@@ -1107,21 +1117,21 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       const date = selectedDate ?? triggerDate
                       if (disabledDate?.(date)) return  // 防護:不可選的那天 RDP 已不派送點擊,雙保險(同 Range 的 isOutOfRangeOrder)
                       if (showTime) {
-                        commitDraft(combineDateAndTime(date, displayTime))
+                        commitDraft(combineDateAndTime(date, panelTime))
                       } else {
                         commitDraft(dateToIso(date))
                         if (!needConfirm) setOpen(false)
                       }
                     }}
-                    defaultMonth={displayDate ?? undefined}
+                    defaultMonth={panelDate ?? undefined}
                   />
                 }
                 timePanel={
                   <TimePickerSidePanel
-                    value={displayTime}
+                    value={panelTime}
                     onChange={(time) => {
-                      if (!displayDate && todayUnavailable) { setPendingTime(time); return }
-                      commitDraft(combineDateAndTime(displayDate ?? new Date(), time))
+                      if (!panelDate && todayUnavailable) { setPendingTime(time); return }
+                      commitDraft(combineDateAndTime(panelDate ?? new Date(), time))
                     }}
                     showSeconds={showSeconds}
                     minuteStep={minuteStep}
@@ -1326,6 +1336,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
+    // 不需確認時面板照這個值畫、接著它改(同單日;TimePicker/use-late-pick.ts);兩顆端點鈕上的字照舊讀 value
+    const [picked, notePick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey)
     const [activeEnd, setActiveEnd] = React.useState<'start' | 'end'>('start')
 
     // 2026-07-05 D4 focus 回復:Range 只用 PopoverAnchor(start/end button 自行 onClick 開啟),
@@ -1386,8 +1398,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
 
-    const activeIso = activeEnd === 'start' ? startIso : endIso
-    const activeDate = activeEnd === 'start' ? startDate : endDate
+    const panelRange = needConfirm ? draft : picked
+    const [panelStart, panelEnd] = panelRange
+    const panelStartDate = React.useMemo(() => isoToDate(panelStart), [panelStart])
+    const panelEndDate = React.useMemo(() => isoToDate(panelEnd), [panelEnd])
+    const activeIso = activeEnd === 'start' ? panelStart : panelEnd
+    const activeDate = activeEnd === 'start' ? panelStartDate : panelEndDate
     // 作用端還沒選日、今天又不可選(含順序不合)時先選的時間:記著等選日(同單日 pendingTime);換一端 / 收起就忘掉
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     React.useEffect(() => { setPendingTime(null) }, [open, activeEnd])
@@ -1399,17 +1415,17 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     //   rangeMiddle:start+1 ~ 「end-1」 之間的所有天 → 灰底矩形 track
     const rangeModifiers = React.useMemo(() => {
       const mods: Record<string, Date | { from: Date; to: Date } | undefined> = {}
-      if (startDate) mods.rangeStart = startDate
-      if (endDate) mods.rangeEnd = endDate
-      if (startDate && endDate) {
-        const middleStart = addDays(startDate, 1)
-        const middleEnd = addDays(endDate, -1)
+      if (panelStartDate) mods.rangeStart = panelStartDate
+      if (panelEndDate) mods.rangeEnd = panelEndDate
+      if (panelStartDate && panelEndDate) {
+        const middleStart = addDays(panelStartDate, 1)
+        const middleEnd = addDays(panelEndDate, -1)
         if (middleEnd >= middleStart) {
           mods.rangeMiddle = { from: middleStart, to: middleEnd }
         }
       }
       return mods
-    }, [startDate, endDate])
+    }, [panelStartDate, panelEndDate])
 
     // ── 區間預覽(2026-09-23 user 拍板;規則表與原話見 date-picker.spec.md「區間預覽」)──
     // 停留日只有一個,**最後一個輸入贏**:滑鼠移進某格 → 它;鍵盤把看得見的焦點移到某格 → 它。
@@ -1428,8 +1444,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       if (!open) { setPreviewAnchor(null); keyboardDayRef.current = null }
     }, [open])
     const previewFor = React.useCallback(
-      (anchor: Date | null) => computeRangePreview({ activeEnd, start: startDate, end: endDate, anchor }),
-      [activeEnd, startDate, endDate],
+      (anchor: Date | null) => computeRangePreview({ activeEnd, start: panelStartDate, end: panelEndDate, anchor }),
+      [activeEnd, panelStartDate, panelEndDate],
     )
     const previewModifiers = React.useMemo(
       () => ({
@@ -1442,12 +1458,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     const commitRange = (next: [string | null, string | null]) => {
       if (needConfirm) setDraft(next)
-      else { onChange?.(next); setDraft(next) }
+      else { notePick(next); onChange?.(next) }
     }
     const setActive = (iso: string | null) => {
       const nextDraft = activeEnd === 'start'
-        ? ([iso, draft[1]] as [string | null, string | null])
-        : ([draft[0], iso] as [string | null, string | null])
+        ? ([iso, panelRange[1]] as [string | null, string | null])
+        : ([panelRange[0], iso] as [string | null, string | null])
       commitRange(nextDraft)
     }
     /**
@@ -1491,18 +1507,18 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
      */
     const isOutOfRangeOrder = React.useCallback((date: Date): boolean => {
       // ⚠️ 必先 clone(new Date(...)),否則 setHours 會 mutate useMemo'd date 物件
-      if (activeEnd === 'end' && startDate) {
-        const startMidnight = new Date(startDate.getTime())
+      if (activeEnd === 'end' && panelStartDate) {
+        const startMidnight = new Date(panelStartDate.getTime())
         startMidnight.setHours(0, 0, 0, 0)
         return date.getTime() < startMidnight.getTime()
       }
-      if (activeEnd === 'start' && endDate) {
-        const endEndOfDay = new Date(endDate.getTime())
+      if (activeEnd === 'start' && panelEndDate) {
+        const endEndOfDay = new Date(panelEndDate.getTime())
         endEndOfDay.setHours(23, 59, 59, 999)
         return date.getTime() > endEndOfDay.getTime()
       }
       return false
-    }, [activeEnd, startDate, endDate])
+    }, [activeEnd, panelStartDate, panelEndDate])
     // 這一格能不能選 = 順序合 + 不在產品給的不可選日期裡(C33;任一成立就不可選,同一條 DateGrid disabled 管線)
     const isDayDisabled = React.useCallback(
       (date: Date): boolean => isOutOfRangeOrder(date) || Boolean(disabledDate?.(date)),
@@ -1780,13 +1796,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   onSelect={(selectedDate, triggerDate) => {
                     const date = selectedDate ?? triggerDate
                     if (isDayDisabled(date)) return  // 防護:disable 邏輯內 click 已被 RDP 擋,但雙保險
-                    const preservedTime = isoToTimeParts(activeEnd === 'start' ? draft[0] : draft[1]) ?? activeTime
                     const nextIso = showTime
-                      ? combineDateAndTime(date, preservedTime)
+                      ? combineDateAndTime(date, activeTime)
                       : dateToIso(date)
                     const nextDraft: [string | null, string | null] = activeEnd === 'start'
-                      ? [nextIso, draft[1]]
-                      : [draft[0], nextIso]
+                      ? [nextIso, panelRange[1]]
+                      : [panelRange[0], nextIso]
                     commitRange(nextDraft)
                     // Auto-advance / close logic:
                     if (!showTime) {
@@ -1865,7 +1880,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   disabled={isDayDisabled}
                   // showTime → 1 cal;date-only → 2 cal
                   numberOfMonths={showTime ? 1 : 2}
-                  defaultMonth={activeDate ?? startDate ?? endDate ?? undefined}
+                  defaultMonth={activeDate ?? panelStartDate ?? panelEndDate ?? undefined}
                 />
               }
               timePanel={

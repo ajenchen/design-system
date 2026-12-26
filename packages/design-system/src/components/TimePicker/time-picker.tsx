@@ -34,6 +34,7 @@ import {
   type TimeStep,
   type TimeColumnsDisabled,
 } from '@/design-system/components/TimePicker/time-columns'
+import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
@@ -124,6 +125,9 @@ function formatTime(
   // 今天是日光節約切換日時,那天不存在的時刻(例紐約 02:30)會被往後推一小時
   return getDateTimeFormatter(locale, formatOptions).format(new Date(2000, 0, 1, parts.hours, parts.minutes, parts.seconds))
 }
+
+// 同一個時刻的兩種寫法(有沒有寫秒)算同一個
+const timeKey = (iso: string) => { const parts = isoToTimeParts(iso); return parts ? timePartsToString(parts, true) : iso }
 
 // ── Disabled time callback ──────────────────────────────────────────────────
 // `Step` / `buildRange` / `TimeColumn`(內部欄位實作)拔掉,改 import `TimeColumns` primitive。
@@ -269,7 +273,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // × 隨清空卸載,Radix 到 click 才判點外面時找不到它、會當成外面而關 —— 修前「按 × 會關」是這樣來的。現在由 × 自己照規則收起(下方 onClear)
     const ownTree = useOwnTreeEvents()
 
-    const currentParts = React.useMemo(() => isoToTimeParts(value), [value])
+    // 面板照這個值畫:選了就送出,產品還沒存完時接著最後選的那個改(use-late-pick.ts)
+    const [latest, notePick] = useLatePick(value ?? '', open, timeKey)
+    const currentParts = React.useMemo(() => isoToTimeParts(latest), [latest])
     // 停用清單:`disabledTime` 給的,加上「選了也沒有時刻可用」的那一格(time-columns.tsx withEmptySlotsDisabled)
     const disabledAt = React.useMemo(() => {
       const none = (): TimeColumnsDisabled => ({})
@@ -284,20 +290,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       const zero = { hours: 0, minutes: 0, seconds: 0 }
       return toEnabledTime(zero, disabledAt, { minuteStep, secondStep, showSeconds }) ?? zero
     }
-    // 給下方「打開時初始化」讀最新的起點:停用規則在開著時換了,不該把使用者的草稿重設,所以不進依賴
-    const emptyStartRef = React.useRef(emptyStart)
-    emptyStartRef.current = emptyStart
-    // draft = panel 開啟期間的暫存:供 eager commit(每次欄選 commitDraft 即 commit)+ disabledTime 重算;OK 按鈕只 setOpen(false) 關 Panel,不做 commit
-    const [draft, setDraft] = React.useState<TimeParts>(
-      () => currentParts ?? emptyStart(),
-    )
-
-    // 每次 popover 開啟時以當前 value 初始化 draft
-    React.useEffect(() => {
-      if (open) {
-        setDraft(currentParts ?? emptyStartRef.current())
-      }
-    }, [open, currentParts])
+    // 每次打開、或值變回空的時候定一次:停用規則在開著時換了,不把面板的起點換掉,所以停用規則不進依賴
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const draft = React.useMemo<TimeParts>(() => currentParts ?? emptyStart(), [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {
       if (!disabledTime) return undefined
@@ -309,8 +304,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const commitDraft = (picked: TimeParts) => {
       const next = toEnabledTime(picked, disabledAt, { minuteStep, secondStep, showSeconds, from: draft })
       if (!next) return
-      setDraft(next)
-      onChange?.(timePartsToString(next, showSeconds))
+      const iso = timePartsToString(next, showSeconds)
+      notePick(iso)
+      onChange?.(iso)
     }
 
     // 「此刻」= 現在的時刻、對齊步進(time-columns.tsx nowTimeParts,DatePicker 同一支);落在 `disabledTime` 停用的時刻時按不得
