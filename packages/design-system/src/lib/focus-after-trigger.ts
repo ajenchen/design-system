@@ -142,13 +142,15 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
   return null
 }
 
+const fitsNow = (text: Element | null): boolean => text !== null && text.scrollWidth <= text.clientWidth
+
 /**
  * 欄位裡握著焦點的零件不見了、欄位裡又沒有別的停點 → 焦點交給誰:欄位本身;欄位自己也停不住(停用)→ 它原來位置的下一站,沒有才上一站
  *(keyboard-model-canonical.md「關了之後焦點去哪」同一個順序;對話框的關閉鈕 × 不算)。
  */
 export function focusTargetOutside(part: HTMLElement): HTMLElement | null {
-  // 自己裡面的也不算:剛放回來的標籤還記著收起來前的截斷,重量完停點就拿掉
-  const skip: TabStopExclude = (el) => part.contains(el) || el.matches('[data-dismiss]')
+  // 剛放回來的標籤還記著收起來前的截斷,重量完停點就拿掉:自己裡面的不算,同時變寬的隔壁欄位裡、此刻字放得下的也不算
+  const skip: TabStopExclude = (el) => part.contains(el) || el.matches('[data-dismiss]') || fitsNow(el.querySelector(':scope[data-tag-root] > [data-tag-text]'))
   return part.closest<HTMLElement>('[tabindex="0"]') ?? tabStopFromTrigger(part, false, skip) ?? tabStopFromTrigger(part, true, skip)
 }
 

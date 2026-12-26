@@ -325,7 +325,8 @@
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
  *   F-unfolded-off     同上,欄位是停用的(人員、標籤):欄位也停不住 → 交給它的下一站,沒有才上一站,不掉到 body
- *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序(修前跳去隔壁列剛放回來、正要拿掉停點的標籤)
+ *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序;
+ *                      停用的標籤欄位、後面沒有停點 → 前面那一站(修前兩種都落到隔壁列剛放回來、正要拿掉停點的標籤)
  *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
@@ -2008,14 +2009,14 @@ const MUTANTS = [
     id: 'unfolded-off-focus-dropped',
     what: '停用的欄位停不住焦點時,不交給下一站(修前掉到 body)',
     file: 'lib/focus-after-trigger.ts',
-    expectRed: ['F-unfolded-off'],
+    expectRed: ['F-unfolded-off', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /part\.closest<HTMLElement>\('\[tabindex="0"\]'\) \?\? .*/, `part.closest<HTMLElement>('[tabindex="0"]')`),
   },
   {
     id: 'unfolded-off-no-previous',
     what: '停用的欄位後面沒有下一站時,不回上一站',
     file: 'lib/focus-after-trigger.ts',
-    expectRed: ['F-unfolded-off'],
+    expectRed: ['F-unfolded-off', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, / \?\? tabStopFromTrigger\(part, true, skip\)/, ''),
   },
   {
@@ -2024,6 +2025,13 @@ const MUTANTS = [
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
     expectRed: ['F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /stop \?\? held \?\? focusTargetOutside/, 'stop ?? focusTargetOutside'),
+  },
+  {
+    id: 'unfolded-next-stale-tag',
+    what: '找下一站、上一站時認了隔壁欄位剛放回來、正要拿掉停點的標籤(BL-1298 修前)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, / \|\| fitsNow\(el\.querySelector\([^\n]*\)\)$/m, ''),
   },
   {
     id: 'untruncated-tag-focus-dropped',
@@ -4294,7 +4302,7 @@ function FoldedTagScene() {
   )
 }
 
-// F-unfolded-rows:只能看的表格三列,標籤欄一起變寬
+// F-unfolded-rows:只能看的表格三列、停用的標籤欄位三個(後面沒有停點),一起變寬
 const ROW_TAGS = ['供應商對帳', '季度結算表', '合約審查中', '庫存盤點單'].map((label, i) => ({ value: 't' + i, label }))
 const ROW_COLUMNS = [
   { id: 'name', accessorKey: 'name', header: '任務', meta: { type: 'string', width: 80 } },
@@ -4308,6 +4316,7 @@ function FoldedRowsScene() {
     <div style={{ width }}>
       <DataTable aria-label="任務" columns={ROW_COLUMNS} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
       <button type="button" aria-label="新增備註">新增備註</button>
+      {['a', 'b', 'c'].map((key) => <div key={key} style={{ width: width / 2 }}><Combobox mode="disabled" aria-label={'標籤 ' + key} options={ROW_TAGS} value={ROW_TAGS.map((t) => t.value)} onChange={() => {}} /></div>)}
     </div>
   )
 }
@@ -7584,7 +7593,7 @@ async function runChecks(page, only, claim = () => true) {
   // ── F-unfolded-rows(好幾列的「+N」同時不見)──
   await scene('foldedRows')
   const rows = []
-  for (const index of [0, 1, 2]) {
+  for (const index of [0, 1, 2, 3, 4, 5]) { // 0–2 = 表格三列,3–5 = 停用的三個欄位
     await page.evaluate(() => window.__foldWidth(240)); await d.settle()
     const before = await page.evaluate((index) => {
       const shown = Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0)
@@ -7593,7 +7602,7 @@ async function runChecks(page, only, claim = () => true) {
       more?.focus()
       return { folded: shown.length, focused: more !== undefined && document.activeElement === more }
     }, index)
-    needs(before.folded === 3 && before.focused, 'foldedRows:變窄後不是三列都有「+N」', before)
+    needs(before.folded === 6 && before.focused, 'foldedRows:變窄後不是每一列都有「+N」', before)
     await page.evaluate(() => window.__foldWidth(1400)); await d.settle()
     rows.push(await page.evaluate(() => {
       const active = document.activeElement
@@ -7604,8 +7613,8 @@ async function runChecks(page, only, claim = () => true) {
     }))
   }
   needs(rows.every((r) => r.left === 0), 'foldedRows:變寬後「+N」還在', rows)
-  check('F-unfolded-rows', 'contract', '只能看的表格好幾列同時變寬、「+N」一起不見 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序(修前跳去隔壁列的標籤)',
-    rows.every((r) => r.sameCell && r.tabIndex === -1), rows)
+  check('F-unfolded-rows', 'contract', '好幾列同時變寬、「+N」一起不見:只能看的表格格 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序;停用的欄位後面沒有停點 → 前面那顆按鈕(修前都跳去隔壁列的標籤)',
+    rows.slice(0, 3).every((r) => r.sameCell && r.tabIndex === -1) && rows.slice(3).every((r) => r.at === '新增備註'), rows)
   })
 
   await part(STYLED, async () => {
