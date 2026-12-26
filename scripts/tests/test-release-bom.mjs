@@ -21,6 +21,7 @@ import {
   releaseFollowTags,
   releaseNpmDistTag,
   reportReleaseChannelLag,
+  validateRegistryPackage,
 } from '../tools/release-npm-lib.mjs'
 
 const npmPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', 'utf8')
@@ -304,6 +305,42 @@ test('setup-node registry placeholder is cleared without allowing a real npm cre
 
 test('npm provenance readback tolerates normal registry propagation delay', () => {
   assert.equal(PUBLISHED_PACKAGE_READBACK_ATTEMPTS, 180)
+})
+
+// 發布流程推上第一包之後就靠這一支讀回:真的呼叫它,不只看原文裡有沒有寫
+test('npm provenance readback accepts the exact published package and rejects one that does not match', async () => {
+  const output = mkdtempSync(join(tmpdir(), 'npm-readback-'))
+  try {
+    const sha512 = Buffer.alloc(64, 7)
+    const item = { name: '@qijenchen/design-system', version: '9.9.9-beta.1', integrity: `sha512-${sha512.toString('base64')}`, shasum: 'a'.repeat(40) }
+    const identity = { repository: 'ajenchen/design-system', gitHead: 'b'.repeat(40), workflow: '.github/workflows/release.yml', workflowRef: 'refs/heads/main', builderId: 'https://github.com/actions/runner/github-hosted' }
+    const slsa = 'https://slsa.dev/provenance/v1'
+    const canonical = 'https://registry.npmjs.org/-/npm/v1/attestations/@qijenchen%2fdesign-system@9.9.9-beta.1'
+    const npmCli = join(output, 'npm')
+    writeFileSync(npmCli, `#!${process.execPath}\nconsole.log(${JSON.stringify(JSON.stringify({ integrity: item.integrity, shasum: item.shasum, tarball: 'x', attestations: { url: canonical, provenance: { predicateType: slsa } } }))})\n`)
+    chmodSync(npmCli, 0o755)
+    const answer = (gitCommit = identity.gitHead) => {
+      const statement = {
+        _type: 'https://in-toto.io/Statement/v1', predicateType: slsa,
+        subject: [{ name: 'pkg:npm/%40qijenchen/design-system@9.9.9-beta.1', digest: { sha512: sha512.toString('hex') } }],
+        predicate: {
+          buildDefinition: {
+            externalParameters: { workflow: { repository: 'https://github.com/ajenchen/design-system', path: identity.workflow, ref: identity.workflowRef } },
+            resolvedDependencies: [{ uri: 'git+https://github.com/ajenchen/design-system@refs/heads/main', digest: { gitCommit } }],
+          },
+          runDetails: { builder: { id: identity.builderId } },
+        },
+      }
+      return Response.json({ attestations: [{ predicateType: slsa, bundle: { dsseEnvelope: { payload: Buffer.from(JSON.stringify(statement)).toString('base64') } } }] })
+    }
+    const missing = () => new Response('not found', { status: 404 })
+    const read = (reply) => validateRegistryPackage(npmCli, item, identity, { fetchImpl: async () => reply() })
+    assert.equal((await read(answer)).attestationUrl, canonical)
+    await assert.rejects(read(() => answer('c'.repeat(40))), /does not bind the exact protected-main release commit/)
+    await assert.rejects(read(missing), /attestation fetch failed with HTTP 404/)
+  } finally {
+    rmSync(output, { recursive: true, force: true })
+  }
 })
 
 test('GitHub Release helper reads back the exact asset name, size, and digest', () => {

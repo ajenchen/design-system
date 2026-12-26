@@ -10,7 +10,7 @@ import { inspectReleaseSet } from './release-set.mjs'
 import { compareReleaseVersions } from '../lib/consumer-control-plane-policy.mjs'
 import { downloadCanonicalNpmTarball, materializeVerifiedExactNpmRuntime } from '../lib/verified-exact-npm-runtime.mjs'
 import { assertReleaseBomSchemaMirror, validateReleaseBom } from '../release-bom-contract.mjs'
-import { validateProvenanceStatement } from '../verify-upgrade-provenance.mjs'
+import { PROVENANCE_TYPE, validateProvenanceStatement } from '../verify-upgrade-provenance.mjs'
 
 export const npmRegistry = 'https://registry.npmjs.org'
 // 180 × 5s = 15 分鐘上限。2026-08-28 beta.126 事故:大套件(design-system tarball)在 npm 端
@@ -347,7 +347,7 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
       + `(integrity=${dist.integrity || '<missing>'}, shasum=${dist.shasum || '<missing>'})`,
     )
   }
-  if (dist.attestations?.provenance?.predicateType !== provenanceType || !dist.attestations?.url) {
+  if (dist.attestations?.provenance?.predicateType !== PROVENANCE_TYPE || !dist.attestations?.url) {
     throw new Error(`${item.name}@${item.version}: trusted-publishing provenance is missing`)
   }
   const attestationUrl = new URL(dist.attestations.url)
@@ -357,7 +357,7 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
   const response = await fetchImpl(attestationUrl, { signal: AbortSignal.timeout(15_000) })
   if (!response.ok) throw new Error(`${item.name}@${item.version}: attestation fetch failed with HTTP ${response.status}`)
   const envelope = await response.json()
-  const provenance = envelope.attestations?.find((entry) => entry.predicateType === provenanceType)
+  const provenance = envelope.attestations?.find((entry) => entry.predicateType === PROVENANCE_TYPE)
   const payload = provenance?.bundle?.dsseEnvelope?.payload
   if (!payload) throw new Error(`${item.name}@${item.version}: signed provenance payload is missing`)
   let statement
@@ -372,7 +372,7 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
     shasum: dist.shasum,
     tarball: dist.tarball,
     attestationUrl: attestationUrl.href,
-    provenancePredicate: provenanceType,
+    provenancePredicate: PROVENANCE_TYPE,
     provenancePayloadSha256: createHash('sha256').update(Buffer.from(payload, 'base64')).digest('hex'),
     repository: identity.repository,
     workflow: identity.workflow,
