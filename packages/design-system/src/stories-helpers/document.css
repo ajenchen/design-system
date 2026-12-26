@@ -66,6 +66,15 @@
     @apply document-gap-h4;
   }
 }
+/* 一疊範例夠寬時改成並排(前面加斷點用,例:lg:document-side-by-side):上緣對齊、左右照版面間距,不留小標上方的距離 */
+@utility document-side-by-side {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--layout-space-loose);
+  & > * {
+    margin-block-start: 0 !important;
+  }
+}
 /* 範例 + 圖說:圖說離它說的範例 4,一組裡的範例彼此照版面間距(範例的排法,跟著密度) */
 @utility document-figure {
   display: flex;

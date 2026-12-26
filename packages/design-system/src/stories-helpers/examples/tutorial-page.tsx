@@ -119,8 +119,8 @@ export function ExampleStack({ className, sideBySideFrom, ...rest }: ExampleStac
 
 /** 並排時:上緣對齊、左右相距 loose,不再留小標上方的距離。 */
 const SIDE_BY_SIDE = {
-  md: 'md:flex-row md:items-start md:gap-[var(--layout-space-loose)] md:*:mt-0!',
-  lg: 'lg:flex-row lg:items-start lg:gap-[var(--layout-space-loose)] lg:*:mt-0!',
+  md: 'md:document-side-by-side',
+  lg: 'lg:document-side-by-side',
 } as const
 
 /** 一則範例的上方 = 它的小標那一級的標題距離。 */
