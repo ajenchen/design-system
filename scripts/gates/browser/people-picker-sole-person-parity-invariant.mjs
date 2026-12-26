@@ -36,6 +36,7 @@
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
  *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);同一位的名字在值與名單(在用、清掉或換掉)不同時,欄位、表單與移除播報照值,沒帶的照片用名單的,選單那一列照名單並打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
  *         (people-picker.spec.md「邊界案例」);移除 × 出現時,× 跟右邊那顆頭像或「+N」之間也露出底(avatar.spec.md「編輯態人員標籤的移除 ×」);平常「+N」的字一個像素都不少(同檔「頭像堆疊」表「哪一層讓」)。
+ *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
@@ -532,6 +533,34 @@ const labelRestRow = { id: 'label-whole', group: 'gap', show: 'gap-nine', what: 
   } finally { await cdp.send('Emulation.clearDeviceMetricsOverride'); await cdp.detach() }
   return [bad.length === 0, bad.length ? bad.slice(0, 6).join(';') : `${measured} 格(三種尺寸各一顆)都沒少`]
 } }
+/** 移除 × 的底:滑過、按住各換一階(color.spec.md「現有配對一覽」反相底上的透明子元素);三種尺寸 × 兩種主題。按住後移開才放,不會真的移除 */
+const removePressRow = { id: 'remove-press', group: 'press', show: 'gap-avatars', what: '移除 × 滑過換一階、按住再深一階(三種尺寸、淺色深色)', run: async ({ page, d }) => {
+  const bad = [], seen = new Set()
+  try {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
+      for (const size of ['sm', 'md', 'lg']) {
+        const x = page.locator(`[data-size="${size}"] [data-field-mode] [data-collection-remove]`).first()
+        const read = () => x.evaluate((el) => {
+          const probe = el.appendChild(document.createElement('i')), color = (v) => { probe.style.backgroundColor = v; return getComputedStyle(probe).backgroundColor }
+          const want = { rest: color('transparent'), hover: color('var(--inverse-neutral-hover)'), press: color('var(--inverse-neutral-active)') }; probe.remove()
+          return { now: getComputedStyle(el.firstElementChild).backgroundColor, want }
+        })
+        await page.mouse.move(1, 1); await d.settle(); const rest = await read()
+        const box = await x.boundingBox()
+        if (!box) throw new InstrumentError(`remove-press:${size} 找不到移除鈕`)
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await d.settle(); const hover = await read()
+        await page.mouse.down(); await d.settle(); const press = await read()
+        await page.mouse.move(1, 1); await page.mouse.up(); await d.settle()
+        if (new Set(Object.values(rest.want)).size !== 3) throw new InstrumentError('remove-press:平常、滑過、按住三個顏色要不同')
+        const got = { rest: rest.now, hover: hover.now, press: press.now }
+        for (const k of ['rest', 'hover', 'press']) if (got[k] !== rest.want[k]) bad.push(`${theme} ${size} ${k}:${got[k]},要 ${rest.want[k]}`)
+        seen.add(`${theme} ${got.rest} → ${got.hover} → ${got.press}`)
+      }
+    }
+  } finally { await page.evaluate(() => document.documentElement.removeAttribute('data-theme')) }
+  return [bad.length === 0, bad.length ? bad.join(';') : [...seen].join(';')]
+} }
 const hoverOwn = (page, at) => page.mouse.move(at.own.x - at.own.r / 2, at.own.y)
 const focusRemove = async (page, at, size) => {
   await page.keyboard.press('Shift') // 上一個輸入是鍵盤:程式聚焦才算看得見的焦點
@@ -647,6 +676,7 @@ const SOURCE_ROWS = [
   } },
   gapRow('gap-avatars', 'gap-avatars', '滑過第一顆:× 跟右邊那顆頭像之間也有縫(三種尺寸)', 0, hoverOwn),
   gapRow('gap-focus', 'gap-avatars', '鍵盤焦點停在第一顆的 ×:同上', 0, focusRemove),
+  removePressRow,
   gapRow('gap-more', 'gap-more', '滑過最後一顆看得見的(中間隔著收起來的人):× 跟「+N」之間也有縫', -2, hoverOwn),
   gapRow('gap-label', 'gap-more', '同上:「+N」的字伸進縫裡的那一截也一起挖', -2, hoverOwn, true),
   gapRow('gap-nine', 'gap-nine', '同上,收起 10 位以上寫「9+」', -2, hoverOwn),
@@ -709,6 +739,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS\)\} style=\{AVATAR_STACK_LABEL_CUTOUT_STYLE\}/, 'AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)} style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}') },
   { id: 'hole-without-gap', group: 'gap', what: '只挖 × 自己的圓、沒留縫', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus', 'gap-more', 'gap-label', 'gap-nine'],
     apply: (s) => replaceOnce(s, /AVATAR_DISMISS_OVERLAY_PX\.size \/ 2 \+ STACK_GAP_PX/, 'AVATAR_DISMISS_OVERLAY_PX.size / 2') },
+  { id: 'remove-press-missing', group: 'press', what: '移除 × 按住沒有再深一階(2026-12-26 前)', file: 'components/PeoplePicker/person-display.tsx', red: ['remove-press'],
+    apply: (s) => replaceOnce(s, / group-active\/dismiss:bg-inverse-neutral-active/, '') },
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
   { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: HELPERS, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill', 'gone-unique', 'gone-name-only', 'own-photo', 'picked-empty', 'picked-other', 'picked-namesake'],

@@ -430,7 +430,7 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 //   - **12×12 圓**(固定,不隨 field size 變)
 //   - **外層:中性實心底的實色版 `--color-neutral-9-opaque` 配 `--inverse-fg`** —— 淺色主題深底白 ×,深色主題自動對調(color.spec.md「`--inverse-*` namespace」)。
 //     用實色版:× 疊在頭像邊緣上,淺色的 `--color-neutral-9` 是 85% 的黑,底下的東西會混進來。
-//   - **內層:平常透明,滑過 `--inverse-neutral-hover`**(同檔「現有配對一覽」反相底上的透明子元素);是半透明的,所以要另一層疊在實心底上。
+//   - **內層:平常透明,滑過 `--inverse-neutral-hover`、按住 `--inverse-neutral-active`**(同檔「現有配對一覽」反相底上的透明子元素);是半透明的,所以要另一層疊在實心底上。
 //     × 凸到右邊那一項身上的那一截,由那一項讓開(avatar.tsx `AVATAR_STACK_PREV_DISMISS_CLASS`,2026-12-26)。
 //   - 沿革:0.1.0-beta.161 以前中灰底白 ×;162 到 167 中灰底深 ×(AI 改的,沒問過 user);2026-12-23 改淺灰底深 ×;2026-12-26 改成現在這組 ——
 //     user 看前後圖問 × 的配色「如果跟solid toast 那個黑底配白字的樣子如何？」、「如果合理可以直接改」。要再換 = 產品 / UI / UX 決策,先問 user。
@@ -482,7 +482,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <span className="inline-flex size-full items-center justify-center rounded-full group-hover/dismiss:bg-inverse-neutral-hover">
+      <span className="inline-flex size-full items-center justify-center rounded-full group-hover/dismiss:bg-inverse-neutral-hover group-active/dismiss:bg-inverse-neutral-active">
         <X size={10} strokeWidth={3} aria-hidden />
       </span>
     </button>
