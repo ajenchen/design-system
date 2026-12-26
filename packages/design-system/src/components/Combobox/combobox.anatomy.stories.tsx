@@ -202,6 +202,7 @@ const InspectorInner = () => {
   const [error, setError] = useState(false)
   const [wrap, setWrap] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState<SearchKey>('off')
   const [value, setValue] = useState<string[]>(['electronics', 'food', 'lifestyle'])
 
@@ -213,6 +214,8 @@ const InspectorInner = () => {
   const resolvedMode = mode
   const s = SIZE_SPECS[size]
   const colors = error ? ERROR_COLORS['default'] : TOKEN_MAP[resolvedMode]['default']
+  // 轉圈在清除鈕與箭頭之間(combobox.tsx `loading`):結構圖跟著多一格
+  const showLoading = loading && isEdit
 
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
@@ -255,6 +258,15 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">Loading</SpecLabel>
+          {/* 目前值正在儲存或讀取:轉圈排在箭頭左側,仍可改選;唯讀與停用不會有這個狀態 */}
+          <SegmentedControl size="sm" aria-label="Loading" value={showLoading ? 'on' : 'off'} onValueChange={(v) => setLoading(v === 'on')}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
+          </SegmentedControl>
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
+        </div>
+        <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">SearchIn</SpecLabel>
           <SegmentedControl size="sm" aria-label="SearchIn" value={search} onValueChange={(v) => setSearch(v as SearchKey)}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
@@ -283,6 +295,7 @@ const InspectorInner = () => {
               error={error}
               wrap={wrap}
               clearable={clearable}
+              loading={showLoading}
               searchable={search !== 'off'}
               searchIn={search === 'trigger' ? 'trigger' : 'menu'}
               searchPlaceholder="搜尋分類"
@@ -302,7 +315,7 @@ const InspectorInner = () => {
                 { c: Z.pad, l: 'tagPadding' },
                 { c: Z.tag, l: 'Tag (dismiss)' },
                 { c: Z.gap, l: 'tag gap' },
-                { c: Z.icon, l: 'chevron / clear' },
+                { c: Z.icon, l: showLoading ? 'chevron / clear / loading' : 'chevron / clear' },
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -319,6 +332,7 @@ const InspectorInner = () => {
                 <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
                 <BpZone w={36} color={Z.tag} label="+N" sub="overflow" />
                 <BpZone w={24} color={Z.gap} label="gap" sub="8px" />
+                {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
                 <BpZone w={32} color={Z.icon} label={`${s.icon}px`} sub="chevron" />
                 <BpZone w={36} color={Z.pad} label="pr" sub="12px" />
               </div>
@@ -390,7 +404,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
+    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。開啟 Loading 會在箭頭左側轉圈，表示正在儲存，仍可改選。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),
