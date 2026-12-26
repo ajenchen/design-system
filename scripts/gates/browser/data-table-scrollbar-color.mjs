@@ -54,7 +54,10 @@
  *   S11 暗色主題,開著時外層容器在灰底(`bg-muted`)與卡片(`bg-surface`)之間換 class(2026-12-26):表身與左釘選欄要跟一開始就掛在那個容器裡同色。
  *      兩個底色在暗色是同一個字串,只比顏色會以為沒變、停在舊的底(差 17 到 19 階)。同樣用 DS 原始碼直接打包量
  *
- * 對照組(十二組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ *   S12 表格自己換了底色(產品給 `bg-muted`),深淺主題各換一次(2026-12-26,BL-1340):同 S9,每換一次整張表只准重算一趟。
+ *      修前產品的底色寫在根節點上往下繼承的 `--dt-surface`,換主題時拿掉、讀、再寫,整張表算兩趟
+ *
+ * 對照組(十三組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
@@ -69,7 +72,8 @@
  *   (壬) 漸變途中把那一圈的寫法拿掉(= 停在根節點上的舊顏色)→ S8 必須紅;
  *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅;
  *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅;
- *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅。
+ *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅;
+ *   (寅) 換主題時讀完再把產品的底色寫進根節點的 `--dt-surface`(= 修前的寫法)→ S12 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -286,8 +290,13 @@ async function walkFading(browser, page, broken) {
   ]
 }
 
-/** 深淺主題來回各換一次,每次有幾趟重算超過半張表。`broken`(癸)= 換完馬上讀,再把顏色寫進根節點 */
-async function switchTheme(browser, page, broken) {
+/** 深淺主題來回各換一次,每次有幾趟重算超過半張表。`broken`(癸、寅)= 換完馬上讀,再把顏色寫進根節點的這個變數;`id` = S12 時表格自己先換成灰底 */
+async function switchTheme(browser, page, id, broken) {
+  const own = id === 'S12'
+  if (own) await page.evaluate(async () => {
+    document.querySelector('[data-data-table-outer]').style.backgroundColor = 'var(--muted)'
+    for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done))
+  })
   const passes = []
   let total = 0
   for (const theme of ['light', 'dark']) {
@@ -295,18 +304,22 @@ async function switchTheme(browser, page, broken) {
     total = await page.evaluate(async ([theme, broken]) => {
       const root = document.querySelector('[data-data-table-outer]')
       document.documentElement.setAttribute('data-theme', theme)
-      if (broken) root.style.setProperty('--dt-underlay', getComputedStyle(root).color)
+      if (broken) root.style.setProperty(broken, getComputedStyle(root).backgroundColor)
       for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
       return root.querySelectorAll('*').length
     }, [theme, broken])
     const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
     passes.push(traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount * 2 > total).length)
   }
-  if (broken) await page.evaluate(() => document.querySelector('[data-data-table-outer]').style.removeProperty('--dt-underlay'))
+  await page.evaluate(([own, broken]) => {
+    const { style } = document.querySelector('[data-data-table-outer]')
+    if (broken) style.removeProperty(broken)
+    if (own) style.backgroundColor = ''
+  }, [own, broken])
   // 換主題一定要整張重算一趟;一趟都沒讀到 = 沒量到
-  if (passes.includes(0)) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `S9:換主題沒有讀到整張表的重算(${passes.join('、')} 趟)` })
+  if (passes.includes(0)) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `${id}:換主題沒有讀到整張表的重算(${passes.join('、')} 趟)` })
   const ok = passes.every((n) => n === 1)
-  return [{ id: 'S9', ok, line: `${ok ? '✓' : '✗'} S9 自訂底色,換深淺主題:整張表(${total} 個元素)重算 ${passes.join('、')} 趟(深換淺、淺換深,都要 1 趟)` }]
+  return [{ id, ok, line: `${ok ? '✓' : '✗'} ${id} ${own ? '表格自己換了底色' : '自訂底色'},換深淺主題:整張表(${total} 個元素)重算 ${passes.join('、')} 趟(深換淺、淺換深,都要 1 趟)` }]
 }
 
 /** 釘選欄拿掉再加回 10 次,回收之後還有幾塊拿掉的欄留在記憶體裡。`broken`(子)= 寫過的塊改用一般集合記 */
@@ -424,7 +437,7 @@ function judgeGround(ground, at, { seen, scrolled, boxColor }, want) {
  * @returns {Promise<Record<string, { id: string, ok: boolean, line: string }[]>>} 現況在 `now`,其餘以對照組的名字為鍵
  */
 async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = {} } = {}) {
-  const results = { now: [], fading: [], switched: [], 辛: [], 壬: [], 癸: [], ...Object.fromEntries(Object.keys(sabotage).map((k) => [k, []])) }
+  const results = { now: [], fading: [], switched: [], 辛: [], 壬: [], 癸: [], 寅: [], ...Object.fromEntries(Object.keys(sabotage).map((k) => [k, []])) }
   for (const ground of grounds) {
     const browser = await launchBrowser({ ignoreDefaultArgs: ['--hide-scrollbars'] }) // 直捲軸要佔位,才量得到它上方那一格
     try {
@@ -492,8 +505,11 @@ async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = 
         }
       }
       if (ground.id === '自訂底色') {
-        results.switched.push(...await switchTheme(browser, page, false))
-        if (SELFTEST) results.癸.push(...await switchTheme(browser, page, true))
+        results.switched.push(...await switchTheme(browser, page, 'S9'), ...await switchTheme(browser, page, 'S12'))
+        if (SELFTEST) {
+          results.癸.push(...await switchTheme(browser, page, 'S9', '--dt-underlay'))
+          results.寅.push(...await switchTheme(browser, page, 'S12', '--dt-surface'))
+        }
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
@@ -558,11 +574,13 @@ try {
       right.push(settle('壬', redOf(grounds.壬), ['S8']))
       title('癸 換主題時讀完再寫根節點的變數(修前)')
       right.push(settle('癸', redOf(grounds.癸), ['S9']))
+      title('寅 換主題時讀完再把產品的底色寫進根節點(修前)')
+      right.push(settle('寅', redOf(grounds.寅), ['S12']))
       title('子 寫過的塊改用一般集合記(只加不刪)')
       right.push(settle('子', redOf(await measurePins(true)), ['S10']))
       title('丑 判斷底色有沒有變時只比顏色')
       right.push(settle('丑', redOf(await measureSwaps(true)), ['S11']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十二組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十三組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }

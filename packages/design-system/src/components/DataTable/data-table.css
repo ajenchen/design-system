@@ -384,7 +384,7 @@
    根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
-  /* 表格自己的底色與「產品沒給框色」的記號;兩個都由 lib/use-table-underlay.ts 在產品改了外觀時覆蓋 */
+  /* 表格自己的底色(產品換掉時由 lib/use-table-underlay.ts 覆蓋在用到它的那幾塊上,不覆蓋這裡)與「產品沒給框色」的記號 */
   --dt-surface: var(--surface);
   --dt-outer-hold: rgb(255 255 255 / 0);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
@@ -410,6 +410,7 @@
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
   border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
+  column-rule-color: var(--surface); /* 沒有分欄、不畫;只給同一支讀 `--surface` 此刻是哪個顏色 */
   outline: inherit;
   outline-offset: inherit;
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
