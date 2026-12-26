@@ -19,7 +19,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { handFocusTo, returnFocusToOpener, takeRemovedOpenerReplacement, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
@@ -71,6 +71,8 @@ export interface DropdownMenuKeyboard {
   contentRef: React.MutableRefObject<HTMLElement | null>
   /** 這次關閉是 Tab 離開 → 焦點已由使用者帶走,關閉時不再自動聚焦(不還觸發點、也不呼叫 consumer 的 onCloseAutoFocus) */
   tabbedOutRef: React.MutableRefObject<boolean>
+  /** 有人要它關(選了項目、Esc、點外面);開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
+  closedRef: React.MutableRefObject<boolean>
   /** 這棵選單此刻掛著的各層內容(根 + 子選單,含收合動畫中的)→ 該層的 Esc 處理;判「誰是真正的最上層」用(見 `routeEscapeToTopLayer`) */
   escapeLayers: Map<Element, MenuEscapeLayer>
 }
@@ -215,17 +217,19 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, m
   const triggerRef = React.useRef<HTMLElement | null>(null)
   const contentRef = React.useRef<HTMLElement | null>(null)
   const tabbedOutRef = React.useRef(false)
+  const closedRef = React.useRef(false)
   const [escapeLayers] = React.useState(() => new Map<Element, MenuEscapeLayer>())
   const resolveOpener = React.useContext(MenuOpenerOverrideContext)
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
+      closedRef.current = !nextOpen
       if (nextOpen) tabbedOutRef.current = false
       setOpen(nextOpen)
     },
     [setOpen],
   )
   const keyboard = React.useMemo<DropdownMenuKeyboard>(
-    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, escapeLayers }),
+    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, closedRef, escapeLayers }),
     [handleOpenChange, resolveOpener, escapeLayers],
   )
   const level = React.useMemo<DropdownMenuLevel>(
@@ -323,7 +327,7 @@ export function useSubMenuTriggerRef<T extends HTMLElement>(ref: React.Forwarded
  * 下方 `onInteractOutside`;W3C APG menubar「Escape: …return focus to the element…from which the menu was opened」)。
  * 例外一:Tab 離開 —— 焦點已由使用者帶到下一站,沒有「關閉後自動聚焦」這回事 → 擋掉 Radix 的還觸發點,
  * 也不轉給 consumer 的 onCloseAutoFocus(否則像「還焦點給編輯器」的 consumer 會把焦點拉回去,X21)。
- * 例外二:開啟者跟著被移除的那一項走了(BL-064,下方交給 useExitStartFocusReturn 的 onCloseAutoFocus 末段)。
+ * 例外二:開啟者跟著被移除的那一項走了(BL-064;沒有登記接力的 → 它原來位置的下一站,BL-1083;下方交給 useExitStartFocusReturn 的 onCloseAutoFocus 末段)。
  *
  * **什麼時候還:關閉的那一刻,不等收起動畫**(2026-12-11,BL-415;規則 keyboard-model-canonical.md「關了之後焦點去哪」:336,
  * 實作 = 全 DS 一支 `lib/overlay-focus-return.ts` `useExitStartFocusReturn`,同 Popover / Dialog / Sheet / FileViewer)。
@@ -383,19 +387,12 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (event.defaultPrevented) return
       // 指標造成的收起(點觸發鈕收起、滑鼠點選項;BL-444 同族):觸發鈕還在就還給它、明說 focusVisible: false,不畫鍵盤框 ——
       // 全 DS 一支 returnFocusToOpener 的「Radix 有觸發點」那一條(同 SelectMenu;keyboard-model-canonical.md「指標收起不畫鍵盤框」)。
-      // 鍵盤收起、按在外面收起它不動(不 preventDefault),往下照移除接力 / radixDefault(Radix 原樣)。觸發鈕不在了不經這裡:
-      // 它會自己去拿移除接力的落點,鍵盤收起時又不還 → 接力被用掉、焦點掉到 body;交給下面那一段。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
-      const trigger = keyboard?.triggerRef.current
-      if (trigger?.isConnected) {
-        returnFocusToOpener(event, trigger)
-        if (event.defaultPrevented) return
-      }
-      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」;BL-064):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body →
-      // 改還給移除那一刻登記的接力落點(lib/overlay-focus-return.ts replaceRemovedOpener;觸發鈕還在就不動,照 Radix 原樣)
-      const replacement = takeRemovedOpenerReplacement(event.currentTarget instanceof Element ? event.currentTarget : null)
-      if (!replacement) return
-      event.preventDefault()
-      handFocusTo(replacement)
+      // 鍵盤收起、按在外面收起它不動(不 preventDefault),由 radixDefault 還(Radix 原樣)。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
+      // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body → 一律由它找落點:
+      // 登記過的移除接力(BL-064)→ 沒登記就從觸發鈕原來的位置找下一站(BL-1083;keyboard-model-canonical.md「關了之後焦點去哪」)。
+      // 沒有人要它關、整份跟著那一列被捲走的(產品自己的虛擬列表)不猜落點:焦點跑去別列,會把使用者正在捲的畫面拉走
+      const trigger = keyboard?.triggerRef.current ?? openedFromRef.current
+      returnFocusToOpener(event, trigger, { noTrigger: !trigger?.isConnected, relayOnly: !keyboard?.closedRef.current })
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
@@ -408,6 +405,8 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   })
   const attachExitFocus = exitFocus.ref
   const mountedNodeRef = React.useRef<T | null>(null)
+  // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
+  const openedFromRef = React.useRef<HTMLElement | null>(null)
   // 根這一層被轉交 Esc 時的關法 = Radix 根的預設(onDismiss → onOpenChange(false)),關閉後照常還焦點給觸發點
   const registerEscapeLayer = useMenuEscapeLayer(keyboard, (event) => {
     onEscapeKeyDown?.(event)
@@ -419,7 +418,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
-      if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false }
+      if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false; openedFromRef.current = keyboard?.triggerRef.current ?? null }
       if (node) mountedNodeRef.current = node
       attachExitFocus(node)
       registerEscapeLayer(node)

@@ -556,13 +556,15 @@ export interface ReturnFocusOptions {
   modal?: boolean
   /** 開啟者已不在畫面上、或停用了時的退路(AppShell:主內容區);沒有 → 從它原來的位置找(`landingNear`)。 */
   fallback?: () => HTMLElement | null | undefined
+  /** 開啟者不見了時只認登記過的接力,不從它原來的位置找(選單開著、那一列被虛擬列表捲走:不是被刪掉)。 */
+  relayOnly?: boolean
 }
 
 /**
  * 掛在浮層的 `onCloseAutoFocus`(PopoverContent / DialogContent / SheetContent / DropdownMenuContent)。
  * `event.currentTarget` = 正在關的浮層;前面的 handler 已經 `preventDefault()`(例:Tab 收起、焦點已走到下一格)→ 不動。
  */
-export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback }: ReturnFocusOptions = {}): void {
+export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback, relayOnly = false }: ReturnFocusOptions = {}): void {
   if (event.defaultPrevented) return
   const connected = (el: HTMLElement | null | undefined) => (el?.isConnected && el !== el.ownerDocument.body ? el : null)
   const surface = event.currentTarget instanceof Node ? event.currentTarget : null
@@ -572,7 +574,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   const target = (live && canTakeFocus(live) ? live : null)
     ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface instanceof Element ? surface : null)) : null)
     ?? connected(fallback?.())
-    ?? (opener ? landingNear(opener) : null)
+    ?? (opener && !relayOnly ? landingNear(opener) : null)
     ?? live
   if (!target) return
   const doc = target.ownerDocument
@@ -688,6 +690,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     const doc = node.ownerDocument
     const trigger = radixTriggerOf(node)
     if (trigger) triggerAtOpen.set(node, trigger)
+    // 開啟者可能跟著這一層一起不見(列上的「⋯」、右鍵選單刪掉自己那一列):趁還在,記下它排在哪(landingNear)
+    rememberPlace(openerOfLayer(node))
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []
