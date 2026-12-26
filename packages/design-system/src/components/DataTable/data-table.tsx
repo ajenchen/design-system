@@ -3722,6 +3722,9 @@ function DataTableInner<TData extends RowData>(
     let confirmFrame = 0
     let handledAt = 0
     const wallMs = () => performance.now()
+    // 整張表藏著(自己或外層 `display: none`)時,捲動盒回報的位置都是 0,不是捲回最上面:藏著時才送到的捲動不收。
+    // 收了就記成「在最上面、還在捲」,150ms 內切回來補的那一次看起來像快速大跳,只先畫一部分,前幾格是空白(BL-1369)
+    const hidden = () => instance.scrollElement?.getClientRects().length === 0
     // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
     // 捲動事件排在同一個畫面更新的 rAF 之前 —— 還在捲的話那一筆先到,這裡就作廢。分頁在背景時沒有畫面更新,當場算停。
     const settle = (offset: number) => {
@@ -3729,6 +3732,7 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => { confirmFrame = 0; cb(instance.scrollElement?.scrollTop ?? offset, false) })
     }
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
+      if (isScrolling && hidden()) return
       if (quietTimer) { window.clearTimeout(quietTimer); quietTimer = 0 }
       if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
       if (isScrolling) { cb(offset, true); handledAt = wallMs(); return }

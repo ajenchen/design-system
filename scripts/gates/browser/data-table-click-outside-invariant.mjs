@@ -71,6 +71,7 @@
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
  *   P-first-frame-rows       藏起來 → 打開 → 真正畫出來的第一格就有列,沒有一段停在灰色佔位(2026-12-26)
+ *   P-first-frame-at-once    捲的同一刻就藏、停住的判定還沒到就打開 → 真正畫出來的第一格就有列(BL-1369)
  *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
@@ -96,8 +97,9 @@
  *   列換了第幾列不重量(ref 固定成同一支)→ H-moved-delete / H-moved-insert / H-moved-sort
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
- *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width
- *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll
+ *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once
+ *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll / P-first-frame-at-once
+ *   藏著時才送到的捲動照收(修前)→ P-first-frame-at-once
  *   藏著時虛擬捲動照量到的 0 高算(修前)→ P-first-frame-rows;表頭的操作欄由 Q-actions-keep-width 判
  *   再出現時等下一格才改(修前)→ P-first-frame-width
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
@@ -400,15 +402,22 @@ const MUTANTS = [
     id: 'hidden-rows-measured-zero',
     what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
     file: DATA_TABLE,
-    expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width'],
+    expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once'],
     apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) return size/, 'return size'),
   },
   {
     id: 'shown-keeps-hidden-offset',
     what: '再打開時不對捲動位置:虛擬捲動還以為停在最上面(2026-12-25 前的寫法)',
     file: DATA_TABLE,
-    expectRed: ['P-hide-mid-scroll'],
+    expectRed: ['P-hide-mid-scroll', 'P-first-frame-at-once'],
     apply: (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, ''),
+  },
+  {
+    id: 'hidden-scroll-taken',
+    what: '藏著時才送到的捲動照收,位置 0 當成捲回最上面(修前)',
+    file: DATA_TABLE,
+    expectRed: ['P-first-frame-at-once'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(isScrolling && hidden\(\)\) return/, ''),
   },
   {
     id: 'hidden-rows-dropped',
@@ -1267,12 +1276,12 @@ async function runChecks(page, label) {
   }
 
   // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀
-  for (const [id, what, width] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400]]) {
+  for (const [id, what, width, atOnce] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就有列', null, true]]) {
     await fresh()
-    await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
+    if (!atOnce) await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
     await page.waitForTimeout(400) // 固定等待:停住的判定要在藏起來之前跑完(藏著時才跑的那一種由 P-hide-mid-scroll 判)
     await d.settle()
-    await page.evaluate(() => window.__hideFar(true))
+    if (!atOnce) await page.evaluate(() => window.__hideFar(true))
     await d.settle()
     if (width) await page.evaluate((px) => window.__sizeFar(px), width)
     await d.settle()
@@ -1285,8 +1294,18 @@ async function runChecks(page, label) {
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
       return { y: Math.round(box.scrollTop), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' ') }
     }
-    const first = await page.evaluate((source) => new Promise((done) => {
+    const first = await page.evaluate(async ([source, atOnce]) => {
       const now = new Function(`return (${source})()`)
+      if (atOnce) {
+        const sheet = document.querySelector('[data-sheet="far"]'), start = performance.now()
+        sheet.querySelector('[data-datatable-hscroll]').scrollTop = 600
+        window.__hideFar(true)
+        // 三個畫面更新:那一筆捲動在藏著時送到;要在停住的判定(150ms)之前打開
+        let hid = true
+        for (let i = 0; i < 3; i++) { await new Promise(requestAnimationFrame); if (sheet.offsetWidth) hid = false }
+        if (!hid || performance.now() - start > 120) return { missed: `藏著 ${hid},${Math.round(performance.now() - start)}ms` }
+      }
+      return new Promise((done) => {
       window.__hideFar(false)
       const step = () => {
         if (!document.querySelector('[data-sheet="far"]').offsetWidth) { requestAnimationFrame(step); return }
@@ -1295,7 +1314,9 @@ async function runChecks(page, label) {
         painted.port2.postMessage(0)
       }
       step()
-    }), read.toString())
+      })
+    }, [read.toString(), !!atOnce])
+    if (first.missed) throw new InstrumentError(`${id}:沒有趕在停住的判定之前打開(${first.missed})`)
     await d.settle()
     const end = await page.evaluate(read)
     if (end.visible < 100 || !end.header) throw new InstrumentError(`租金表停下後看不到列:${JSON.stringify(end)}`)
