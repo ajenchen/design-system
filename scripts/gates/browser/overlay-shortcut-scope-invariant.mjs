@@ -143,6 +143,8 @@ const CASES: Record<string, () => React.ReactNode> = {
       {box('長條上方', 'beside', bars(<ChartLabelList position="top" />))}
       {box('橫條裡', 'shape', bars(<ChartLabelList position="insideRight" />, { layout: 'vertical' }))}
       {box('堆疊,系列色', 'series', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" stackId="s" fill="var(--color-a)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar><Bar dataKey="value" stackId="s" fill="var(--color-b)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar></BarChart>)}
+      {box('資料列沒有 fill,用 Cell 換色', 'shape', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" fill="var(--color-b)" isAnimationActive={false}>{five.map((d) => <Cell key={d.name} fill={d.fill} />)}<ChartLabelList dataKey="name" /></Bar></BarChart>)}
+      {box('警示色', 'dark', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" fill="var(--warning)" isAnimationActive={false}><ChartLabelList /></Bar></BarChart>)}
       {box('輻射長條', 'shape', <RadialBarChart data={five} innerRadius={20} outerRadius={90}><RadialBar dataKey="value" isAnimationActive={false}><ChartLabelList position="insideStart" /></RadialBar></RadialBarChart>)}
       {box('漏斗', 'shape', <FunnelChart><Funnel data={five} dataKey="value" isAnimationActive={false}><ChartLabelList /></Funnel></FunnelChart>)}
       {box('圓餅裡', 'shape', pie(<ChartLabelList />))}
@@ -466,12 +468,12 @@ const MEDIA_ROWS = [
       const color = (mark) => getComputedStyle(cell.querySelector(mark)).color
       const [fg, light, dark] = [color('[data-fg]'), color('[data-light]'), color('[data-dark]')]
       const white5 = [light, light, light, dark, light]
-      const want = { shape: white5, beside: Array(5).fill(fg), own: Array(5).fill('rgb(200, 0, 0)'), series: [...Array(5).fill(light), ...Array(5).fill(dark)] }[cell.dataset.on]
+      const want = { shape: white5, beside: Array(5).fill(fg), own: Array(5).fill('rgb(200, 0, 0)'), dark: Array(5).fill(dark), series: [...Array(5).fill(light), ...Array(5).fill(dark)] }[cell.dataset.on]
       const got = [...cell.querySelectorAll('.recharts-label-list text')].map((t) => getComputedStyle(t.querySelector('tspan') ?? t).fill)
       return { cell: `${cell.closest('[data-theme]').dataset.theme} ${cell.dataset.cell}`, want: want.join(), got: got.join() }
     }))
     const bad = cells.filter((c) => c.got !== c.want)
-    return [cells.length === 22 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+    return [cells.length === 26 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
@@ -928,6 +930,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /label\.fill === ON_SHAPE \? /, 'false ? ') },
   { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /4: 'yellow'/, "4: 'blue'") },
+  { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /shapeColors\.set\(index, entry\.fill\)/, 'shapeColors.delete(index)') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],

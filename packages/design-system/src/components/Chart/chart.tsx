@@ -449,6 +449,8 @@ function onFillColor(fill: string | undefined, config: ChartConfig): string {
   const key = fill?.match(/^var\(--color-(.+)\)$/)?.[1]
   const series = key ? config[key] : undefined
   const color = series?.color ?? series?.theme?.light ?? fill ?? ''
+  // 警示色的實心底也是黃色系:用深字(color.spec.md「文字與圖示」對照表點名)
+  if (/--(?:color-)?warning\)/.test(color)) return CAT_SOLID_TOKENS.yellow.text
   const step = color.match(/--(?:color-)?chart-(\d)/)?.[1]
   const hue = step ? CHART_HUES[step] : CATEGORICAL_HUES.find((h) => color.includes(`--color-${h}-`))
   return hue ? CAT_SOLID_TOKENS[hue].text : 'var(--on-emphasis)'
@@ -466,7 +468,8 @@ export interface ChartLabelListProps extends RechartsPrimitive.LabelListProps {}
  * 站在色塊上 → 跟那個色塊配對的字色(同主要按鈕的白字;黃色用深字);在旁邊 → 主要文字色。自己給了 `fill` 或 `content` 就照自己的。
  *
  * 在色塊上還是旁邊由 Recharts 判(看 `position`),不另寫一份。它一次只肯說一件事,所以排兩份:
- * 第一份帶 `halo`,拿到每一筆色塊的顏色、不畫東西;第二份拿到在不在色塊上,畫字。
+ * 第一份帶 `halo`,拿到每一筆色塊的顏色、不畫東西;第二份拿到在不在色塊上,畫字。長條用 `<Cell>` 或資料列的 `fill` 換色時,
+ * `halo` 給的仍是系列色,那一筆自己的顏色在 `valueAccessor` 收到的那一筆裡 → 有就先用它。
  * 主題只包這一層:包到整張圖,座標軸與格線的預設值會一起不見。
  */
 function ChartLabelList(props: ChartLabelListProps) {
@@ -480,8 +483,13 @@ function ChartLabelList(props: ChartLabelListProps) {
         id={undefined}
         background={undefined}
         halo
+        dataKey={undefined}
+        valueAccessor={(entry, index) => {
+          shapeColors.set(index, entry.fill)
+          return index
+        }}
         content={({ index, fill }: RechartsPrimitive.LabelProps) => {
-          shapeColors.set(index, fill)
+          if (!shapeColors.get(index)) shapeColors.set(index, fill)
           return null
         }}
       />

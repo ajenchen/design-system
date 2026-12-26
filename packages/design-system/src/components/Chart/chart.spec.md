@@ -125,7 +125,8 @@ const config = {
 長條、扇形、漏斗上要直接標數字時用 `ChartLabelList`,用法與 Recharts 的 `LabelList` 相同。
 
 - 在色塊上還是旁邊看 `position`,由 Recharts 判;字色照上表。自己給了 `fill` 或 `content` 就照自己的。
-- 認得的色塊顏色:`--chart-1` ~ `--chart-5` 與類別色。其他自訂色一律白字,淺色的要自己給 `fill`。
+- 認得的色塊顏色:`--chart-1` ~ `--chart-5`、類別色的實心那一階、`--warning`(深字)。類別色的淺階與其他自訂色一律白字,淺色的要自己給 `fill`。
+- 逐條換色:`<Cell fill>` 或資料列的 `fill` 都認得;用 `shape` 自己畫的看不到顏色,要自己給 `fill`。
 - 直接用 Recharts 的 `LabelList`,字是套件自己的灰,不會跟著色塊換色。
 - `Pie` 自己的 `label` 參數,字跟著那一片的顏色(黃色那一片在淺色底上看不清楚);要標數字改用 `<ChartLabelList position="outside" />`。
 - 數字比長條還高或還寬時,露出來的部分照套件原本的畫法,不另外處理;長條很短的圖把數字放旁邊(`position="top"`)。
