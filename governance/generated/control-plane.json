@@ -1514,12 +1514,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e9a7a2abe1a33cf910f74861897d85358a81c3a88af0eb9bbea97e33c60e1be8",
+      "hash": "sha256:69d86bec4b3339cd5df5072376eea2b605440d7f7b2c08c74a090cd5d54409e1",
       "id": "governance-authority-setup-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/authority-setup.test.mjs",
-      "size": 20956,
+      "size": 21200,
       "type": "file"
     },
     {
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:37f346fa0e7fd9b623da4ee7079ccf78197c4e6f046db1cc9cd923d7fbfec08b",
+      "hash": "sha256:ba3a3c53ed9ba3145d2d745f430daf19083bea6d13e084479fd9ae8a65e6f5d4",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
