@@ -412,7 +412,7 @@ interface CalendarEvent {
   - 被點的那一段 / 那一列在詳情開著時維持自己的滑過色,格陣裡與清單裡都套(`data-detail-open`;色表 `../../tokens/categorical-color.ts` `CAT_EVENT_OPEN` / `CAT_EVENT_NEUTRAL.open`、透明列 `--neutral-hover`)【AI 推導】。世界級:Google Calendar 詳情在事件旁、頂端對齊(<https://calendar.google.com/calendar/embed?src=j7gov1cmnqr9tvg14k621j7t5c%40group.calendar.google.com&mode=MONTH&dates=20261201%2F20261228&ctz=UTC&hl=en>);Toast UI 開在右側、放不下翻左(<https://github.com/nhn/tui.calendar/blob/main/apps/calendar/src/components/popup/eventDetailPopup.tsx>)。
 - **本元件的層次**:清單浮層 → 詳情浮層 → 欄位自己的日曆 / 時間浮層(欄位控件自己開的彈出層,與表格篩選面板裡的下拉同一類)。產品真的需要一次填很多欄位(邀請與會者、重複規則)時,才改對話框 / 側邊面板 —— 由產品在 `actions` 放「開完整編輯」【AI 推導】。
 - **Esc(一次少一層)**(`keyboard-model-canonical.md`「`Esc` 一次只關最內層」、「焦點所在的控件自己那一層也算一層」):欄位的日曆 / 時間浮層開著 → 只關那個浮層、草稿不動;欄位在編輯中 → 取消編輯、焦點回那個欄位;詳情開著 → 關詳情、焦點回打開它的那一列 / 方塊;清單開著 → 關清單、焦點回「+N」。
-- **點外面**【AI 推導】:點到另一筆會開詳情的事件 = 先提交、換成那一筆,不必點兩下(「+N」清單裡的列同)。其他地方 = **先提交、再關**:InlineEdit 點外面 = 提交、Popover 點外面 = 關;同一下發生時,浮層卸載前草稿一定已經提交(規則住 `../InlineEdit/inline-edit.spec.md`「互動模型」「宿主卸載時仍在編輯 = 以草稿提交」)。點在清單浮層上 = 詳情的外面 → 只關詳情、清單留著;點在頁面上 → 兩層都關、焦點留在點的地方。打開詳情的元素不在了(事件被移走)→ 焦點改給事件新位置的方塊,再不在就給原日期的停靠點。
+- **點外面**【AI 推導】:點到另一筆會開詳情的事件 = 先提交、換成那一筆,不必點兩下(「+N」清單裡的列同)。其他地方 = **先提交、再關**:InlineEdit 點外面 = 提交、Popover 點外面 = 關;同一下發生時,浮層卸載前草稿一定已經提交(規則住 `../InlineEdit/inline-edit.spec.md`「互動模型」「宿主卸載時仍在編輯 = 以草稿提交」)。點在清單浮層上 = 詳情的外面 → 只關詳情、清單留著;點在頁面上 → 兩層都關、焦點留在點的地方。打開詳情的元素不在了(事件被移走)→ 焦點改給事件新位置的方塊,再不在就給原日期的停靠點,那一天也不在畫面上就給新畫面的停靠點。
 
 ## 狀態與邊界案例
 
@@ -490,6 +490,11 @@ interface CalendarEvent {
 - **`renderEventTile` 的鍵盤責任歸屬**:自訂方塊的外層 wrapper 由本元件統一 own `role="button"`、`tabIndex={-1}`、`data-calendar-tile`、焦點框與 Enter/Space activation —— 自訂視覺不會把鍵盤責任推給 consumer。回傳內容必為 presentational(不可再巢狀 button / link),而且必須放得進一列的高度(車道等距)【AI 推導】;第二個參數 `segment` 帶這一段的延續資訊【AI 推導】。
 - **`renderEventTile` 的滑過責任歸屬**:外層 wrapper 只 own 鍵盤與命中、不畫滑過(它不知道自訂內容的靜止底);滑過由 consumer 在回傳內容上畫,規則與內建事件列同一份;滑過值 = 自己靜止底的配對(`color.spec.md`「Hover 換色配對總則」);亮起來的形狀 = 命中區,回傳內容要鋪滿 wrapper(`hit-area-canonical.md`「一-4 細則」);宿主格本身不上滑過底(「Cell 規則」滑過條【CELL-HOVER(定)】)。
 - **Focus**:鍵盤聚焦時(`focus-visible`)畫外描邊,幾何見 `focus-canonical.md`「框怎麼畫」;日期數字鈕走全域 `:focus-visible`;格陣裡的事件列、長條、「+N」、自訂外層往外,「+N」清單浮層裡的列往內(見「焦點框」);`readOnlyDates` 的格子往內。
+- **握著焦點的那一格不見了,焦點不掉出格子區**(BL-1354;`calendar-focus-keep.ts`)【AI 推導】:產品從外面換月 / 換週 / 換日 / 換檢視、換成載入中、把事件拿掉,或格子變矮變高(事件收進「+N」、「+N」不見)——
+  - 焦點在日期 / 週數 → 新畫面的停靠點(上次那天還畫得出來就是它 → 今天 → 第一天),同 DateGrid(`../DateGrid/date-grid.spec.md`「顯示的月份被換掉時,焦點不掉出月曆」)。
+  - 焦點在事件或「+N」→ 同一筆還畫著就是它 → 進格那一天 → 停靠點(同「事件詳情浮層」點外面那條)。「+N」清單或詳情開著時換月,關掉之後也落在停靠點。週 / 日 / 議程見 `./calendar-views.spec.md`「鍵盤」「議程」。
+  - 不搶:焦點在格子區外面(含「今天」、‹ ›)、或已經離開。使用者自己按方向鍵、`PageUp` / `PageDown` 照上表。不捲動頁面。
+  - 別家:React Aria 停靠日換了就聚焦它([來源](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/calendar/useCalendarCell.ts#L322-L338))、react-day-picker([來源](https://github.com/gpbl/react-day-picker/blob/v10.0.3/packages/react-day-picker/src/useFocus.ts))、MUI X([來源](https://github.com/mui/mui-x/blob/v9.14.0/packages/x-date-pickers/src/DateCalendar/DayCalendar.tsx#L257-L324))。
 - **驗證**:Storybook a11y addon 0 critical violation。對比:文字 4.5:1 / UI 3:1,已知例外兩條 ——(1)淺色主題類別淡底上 step-7 的字有 5 個色相不到 4.5【維持 U10】(2026-11-27 axe 實測:green 3.70 / yellow 2.45 / orange 3.82 / amber 3.10 / lime 2.78,與 `../../tokens/color/color.spec.md` 記的 2.46–3.82 是同一組,2.45 / 2.46 是工具捨入差);(2)淺色主題非當月日期的淡字 `fg-muted`(#8c8c8c)在白底上 3.36(同一次 axe 實測)【維持 U11】(見「Cell 規則」非當月格)。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)

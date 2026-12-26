@@ -75,6 +75,7 @@ import { shownDayNearToday } from './calendar-grid-helpers'
 import { formatRangeText, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
+import { useCalendarFocusKeep } from './calendar-focus-keep'
 import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
@@ -473,6 +474,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
     normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
+  // 握著焦點的那一格被換掉(從外面換月 / 週 / 日 / 檢視、事件被拿掉)→ 新畫面的停靠點,不掉到 body(./calendar-focus-keep.ts)
+  const focusKeep = useCalendarFocusKeep({ view, gridRef, entryDayRef, entrySlotRef, dayStopByIso })
 
   // 「今天」:跳到今天所在的月,鍵盤停靠點也搬到今天(calendar.spec.md「工具列」‹ › 與「今天」條)。
   // 只搬 roving tabindex 的停靠點、不搶 DOM 焦點(焦點留在「今天」鈕,下一次 Tab 進格陣才停在今天)。
@@ -588,6 +591,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       // 裁掉會把頭尾兩顆鈕的焦點框裁掉(捲動與裁切由格子區自己做)。
       className={cn('flex flex-col w-full h-full gap-[var(--layout-space-tight)]', className)}
       {...props}
+      onFocusCapture={(e) => { props.onFocusCapture?.(e); focusKeep.onFocusCapture(e) }}
+      onBlurCapture={(e) => { props.onBlurCapture?.(e); focusKeep.onBlurCapture(e) }}
       // 幾何常數設成元件內變數(--calendar-*,全部住 calendar-geometry.ts CALENDAR_GEOMETRY_STYLE)。
       // consumer 傳的 style 照併進來;這些名字只有 Calendar 自己讀(元件內變數,不是 token)。
       style={{ ...CALENDAR_GEOMETRY_STYLE, ...style }}

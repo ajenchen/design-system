@@ -6,6 +6,9 @@
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】 「週 / 日的停靠點 = 進格那一格(同 `Esc` 出格),不是那天的第一格」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「**詳情開著時事件被移走**:還在這一段 → 焦點給它的新列;不在 → 議程沒有日期停靠點,照 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」給下一列」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「議程本身(清空時)」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#A11y 預設 「- **握著焦點的那一格不見了,焦點不掉出格子區**」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#鍵盤【VIEW-KB(定):甲 方向鍵走得到每個時段】 「焦點到新的一段裡今天(不在就第一天)的**同一列**」
+// @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#議程【AGENDA(定)】 「- **從外面換日期,握著焦點的那一列不見了**」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點 「**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換」
 /**
  * @gate-contract
@@ -37,8 +40,13 @@
  *   W-tile / W-more                                週檢視:點事件方塊 / 時間格「+N」→ 浮層關、到 document、onDateClick 0
  *   F-week / F-day / F-week-bar                    週 / 日檢視詳情開著、事件被移走,Esc → 焦點在原本那一格(時段格 / 全天格)
  *   F-agenda-moved / -next / -gone / -last         議程:事件改到別天 → 它的新列;中間那一列移走 → 下一列;最後一列移走 → 上一列;清空 → 議程本身
+ *   P-month / -today / P-week / P-day / P-view     從外面換月 / 週 / 日 / 檢視,握著焦點的那一格不見 → 新畫面的停靠點(週 / 日留在同一個時刻)(BL-1354)
+ *   P-agenda / -empty / P-tile / P-tile-week       議程換日期 → 還在的下一列 / 議程本身;握著焦點的事件被拿掉 → 它那一格
+ *   P-list / P-detail                              「+N」清單 / 詳情開著時從外面換月,關掉之後 → 新畫面的停靠點
+ *   P-outside / P-left                             焦點已經到外面 / 已經在頁面本身 → 不搶
  *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
  *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
+ *   C-turn-key / C-turn-week-key / C-turn-next     [對照] 使用者自己按 PageDown / 「下個月」→ 照舊
  *   C-focus-month / C-focus-stay / C-tip-long      [對照] 月檢視移走 → 日期鈕;沒移走 → 原方塊;標題一開始就長 → 有提示
  *   F 列的場景裡,行事曆後面還有一顆別的按鈕:開啟者不見、行事曆自己又沒接手時,共用的那一支(`lib/overlay-focus-return.ts` landingNear)會走到那一顆,
  *   不會剛好落回該去的格子 —— 少了這顆,拿掉行事曆自己的接手也全綠(2026-12-24)
@@ -90,6 +98,28 @@ const FOCUS_ROWS = {
   'C-focus-month': { view: 'month', id: 'e1', change: 'away', expect: '[data-calendar-day="2026-03-12"]', control: true, title: '月檢視:事件移走 → 日期鈕' },
   'C-focus-stay': { view: 'week', id: 'e1', change: null, expect: '[data-calendar-tile][data-calendar-event-id="e1"]', control: true, title: '週檢視:事件沒動 → 原方塊' },
 }
+/**
+ * 產品從外面換日期 / 換檢視 / 拿掉事件(`act`),握著焦點的那一格不見了:焦點在 `at` → 應在 `expect`(`body` = 不搶)。
+ * `left` = 換之前焦點先離開到哪裡;`open` = 換之前先按 Enter 打開浮層、`then` = 換完再按的鍵;`press` = 使用者自己按的鍵(焦點不該被多搬一次)。14:00 = 第 28 格。
+ */
+const TURN_ROWS = {
+  'P-month': { view: 'month', at: '[data-calendar-day="2026-03-12"]', act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '月檢視:從外面換到 7 月 → 1 號' },
+  'P-month-today': { view: 'month', from: [2026, 6, 15], at: '[data-calendar-day="2026-07-15"]', act: { date: [2026, 2, 12] }, expect: '[data-calendar-day="2026-03-20"]', title: '月檢視:從外面換回今天那個月 → 今天' },
+  'P-week': { view: 'week', at: '[data-calendar-slot="2026-03-12|28"]', act: { date: [2026, 6, 15] }, expect: '[data-calendar-slot="2026-07-12|28"]', title: '週檢視:從外面換週 → 第一天的同一個時刻(14:00)' },
+  'P-day': { view: 'day', at: '[data-calendar-slot="2026-03-12|28"]', act: { date: [2026, 6, 15] }, expect: '[data-calendar-slot="2026-07-15|28"]', title: '日檢視:從外面換日 → 那一天的同一個時刻(14:00)' },
+  'P-agenda': { view: 'agenda', at: 'button[data-calendar-event-id="e1"]', act: { date: [2026, 2, 16] }, expect: 'button[data-calendar-list-row]', title: '議程:從外面換日期 → 還在的下一列' },
+  'P-agenda-empty': { view: 'agenda', at: 'button[data-calendar-event-id="e1"]', act: { date: [2026, 6, 15] }, expect: '[data-calendar-view="agenda"]', title: '議程:換到沒有事件的日期 → 議程本身' },
+  'P-view': { view: 'month', at: '[data-calendar-day="2026-03-12"]', act: { view: 'week' }, expect: '[data-calendar-slot="2026-03-08|18"]', title: '從外面由月換成週 → 週檢視的停靠點' },
+  'P-tile': { view: 'month', at: '[data-calendar-event-id="e1"]', gone: 'e1', expect: '[data-calendar-day="2026-03-12"]', title: '月檢視:握著焦點的事件被拿掉 → 那一天' },
+  'P-tile-week': { view: 'week', at: '[data-calendar-event-id="e1"]', gone: 'e1', expect: '[data-calendar-slot="2026-03-12|18"]', title: '週檢視:握著焦點的事件被拿掉 → 它那一格(9:00)' },
+  'P-list': { view: 'month', at: '[data-calendar-more="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '「+N」清單開著,從外面換到 7 月 → 1 號' },
+  'P-detail': { view: 'month', at: '[data-calendar-event-id="e1"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '詳情開著,從外面換到 7 月再按 Esc → 1 號' },
+  'P-outside': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: '#after-calendar', act: { date: [2026, 6, 15] }, expect: '#after-calendar', title: '焦點已經到行事曆外面的按鈕 → 不搶' },
+  'P-left': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: 'body', act: { date: [2026, 6, 15] }, expect: 'body', title: '焦點已經離開(在頁面本身)→ 不搶回來' },
+  'C-turn-key': { view: 'month', at: '[data-calendar-day="2026-03-12"]', press: 'PageDown', expect: '[data-calendar-day="2026-04-12"]', control: true, title: '使用者自己按 PageDown → 下個月同一天' },
+  'C-turn-week-key': { view: 'week', at: '[data-calendar-slot="2026-03-12|28"]', press: 'PageDown', expect: '[data-calendar-slot="2026-03-19|28"]', control: true, title: '週檢視自己按 PageDown → 下一週同一天同一個時刻' },
+  'C-turn-next': { view: 'month', at: '[data-calendar-toolbar] button[aria-label="下個月"]', press: 'Enter', expect: '[data-calendar-toolbar] button[aria-label="下個月"]', control: true, title: '按「下個月」→ 焦點留在那一顆' },
+}
 /** 標題列寬:「2026年3月」放得下、跨月那一週的標題放不下(前提在頁面上量,不成立 = 儀器失效) */
 const TITLE_WIDTH = 300
 const MONTH_STOPPERS = ['M-event', 'M-more', 'M-bar-day3', 'M-readonly', 'M-date']
@@ -139,7 +169,8 @@ const MUTANTS = [
     what: '詳情關閉的後備只認月檢視的日期停靠點(2026-12-22 前)',
     file: 'components/Calendar/calendar-detail-state.ts',
     expectRed: ['F-week', 'F-day', 'F-week-bar'],
-    apply: (src) => replaceOnce(src, /\n\s*\?\? \(target\.originSlot \? [^\n]*/, ''),
+    // 新畫面的停靠點(BL-1354)也一起拿掉:點方塊時停靠點剛好在同一格,留著它量不出少了哪一條
+    apply: (src) => replaceOnce(replaceOnce(src, /\n\s*\?\? \(target\.originSlot \? [^\n]*/, ''), /\n\s*\?\? calendarTabStop\(gridRef\.current\)/, ''),
   },
   {
     id: 'agenda-no-grid-ref',
@@ -156,6 +187,46 @@ const MUTANTS = [
     file: 'lib/collection-removal-focus.ts',
     expectRed: ['F-agenda-next'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
+  },
+  {
+    id: 'turn-nobody-takes',
+    block: 'turn',
+    what: '握著焦點的那一格被換掉時沒有人接(2026-12-26 前)',
+    file: 'components/Calendar/calendar-focus-keep.ts',
+    expectRed: ['P-month', 'P-month-today', 'P-week', 'P-day', 'P-agenda', 'P-agenda-empty', 'P-view', 'P-tile', 'P-tile-week'],
+    apply: (src) => replaceOnce(src, /(isFocusLost\(document\.activeElement, grid\)\)) handFocusTo\([^\n]*/, '$1 return'),
+  },
+  {
+    id: 'turn-stop-only',
+    block: 'turn',
+    what: '週 / 日換段後一律回停靠點,不留在同一個時刻',
+    file: 'components/Calendar/calendar-focus-keep.ts',
+    expectRed: ['P-week', 'P-day'],
+    apply: (src) => replaceOnce(src, / \?\? slotAt\(`\$\{stopIso\}\|\$\{row\}`\)/, ''),
+  },
+  {
+    id: 'turn-list-day-only',
+    block: 'turn',
+    what: '「+N」清單關閉的退路只認它那一天',
+    file: 'components/Calendar/calendar-more-list.tsx',
+    expectRed: ['P-list'],
+    apply: (src) => replaceOnce(src, /\(fallbackFocus\(\) \?\? calendarTabStop\(rootRef\.current\)\)/, 'fallbackFocus()'),
+  },
+  {
+    id: 'turn-detail-day-only',
+    block: 'turn',
+    what: '詳情關閉的退路只認它那一天',
+    file: 'components/Calendar/calendar-detail-state.ts',
+    expectRed: ['P-detail'],
+    apply: (src) => replaceOnce(src, /\n\s*\?\? calendarTabStop\(gridRef\.current\)/, ''),
+  },
+  {
+    id: 'turn-steal',
+    block: 'turn',
+    what: '不管焦點還在不在行事曆裡,那一格被換掉就搶',
+    file: 'components/Calendar/calendar-focus-keep.ts',
+    expectRed: ['P-outside', 'P-left'],
+    apply: (src) => replaceOnce(replaceOnce(src, /isFocusLost\(document\.activeElement, grid\)/, 'true'), /if \(document\.activeElement !== e\.target\) heldRef\.current = null/, 'void e'),
   },
   {
     id: 'clock-only-interval',
@@ -214,9 +285,21 @@ function Scene() {
   window.__change = (id, how) => setEvents((list) => how === 'gone'
     ? list.filter((e) => e.id !== id)
     : list.map((e) => (e.id === id ? { ...e, allDay: false, ...(how === 'away' ? { start: '2026-04-20T09:00', end: '2026-04-20T10:00' } : { start: T(14, 9), end: T(14, 10) }) } : e)))
+  const [turn, setTurn] = React.useState({})
   window.__redraw = redraw
+  window.__turn = (x) => setTurn((now) => (x ? { ...now, ...x } : {}))
   window.__sourcesOpen = sourcesOpen
   if (!s) return <p id="idle">待命</p>
+  if (s.kind === 'turn') return (
+    <>
+      <div style={{ height: 700, width: 1100, display: 'flex' }}>
+        <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} view={turn.view ?? s.view} onViewChange={(view) => setTurn((now) => ({ ...now, view }))}
+          referenceDate={turn.date ?? new Date(2026, 2, 12)} onReferenceDateChange={(date) => setTurn((now) => ({ ...now, date }))} today={new Date(2026, 2, 20)}
+          locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => {}} onCreateEvent={() => {}} eventDetail={{ onEventChange: () => {} }} />
+      </div>
+      <button type="button" id="after-calendar">匯出</button>
+    </>
+  )
   if (s.kind) {
     const extra = s.kind === 'focus' ? { eventDetail: { onEventChange: () => {} }, today: new Date(2026, 2, 1) } : s.kind === 'title' ? { today: new Date(2026, 2, 1) } : {}
     return (
@@ -362,6 +445,34 @@ async function runFocusChecks(page, checks) {
   }
 }
 
+async function runTurnChecks(page, checks) {
+  for (const [id, row] of Object.entries(TURN_ROWS)) {
+    await page.evaluate((from) => window.__turn(from ? { date: new Date(...from) } : null), row.from)
+    await showScene(page, { kind: 'turn', key: id, view: row.view }, `#ready ${row.at}`)
+    await page.focus(`#ready ${row.at}`)
+    const held = await page.evaluateHandle(() => document.activeElement)
+    if (!await held.evaluate((el, at) => el.matches(at), row.at)) throw new InstrumentError(`${id}:焦點沒有停在 ${row.at}`)
+    if (row.left) await held.evaluate((el, to) => (to === 'body' ? el.blur() : document.querySelector(to).focus()), row.left)
+    if (row.open) {
+      await page.keyboard.press('Enter')
+      await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:浮層沒開,或焦點沒進去`) })
+    }
+    if (row.press) await page.keyboard.press(row.press)
+    if (row.gone) await page.evaluate((eventId) => window.__change(eventId, 'gone'), row.gone)
+    if (row.act) await page.evaluate(({ date, view }) => window.__turn({ ...(date && { date: new Date(...date) }), ...(view && { view }) }), row.act)
+    await nextFrames(page)
+    if (row.then) await page.keyboard.press(row.then)
+    if (row.open) await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:浮層沒關掉`) })
+    if (row.open) await nextFrames(page)
+    if (!row.at.startsWith('[data-calendar-toolbar]') && await held.evaluate((el) => el.isConnected)) throw new InstrumentError(`${id}:原本握著焦點的那一格還在 —— 量不到`)
+    const got = await page.evaluate((expect) => {
+      const el = document.activeElement
+      return { pass: !!el && el === document.querySelector(expect), focus: el?.outerHTML.slice(0, 160) ?? null }
+    }, row.expect)
+    checks.push({ id, kind: row.control ? 'control' : 'contract', title: row.title, pass: got.pass, detail: got.focus })
+  }
+}
+
 async function runTitleChecks(page, checks) {
   const title = '[data-calendar-title] > span'
   const read = () => page.$eval(title, (el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, same: el === window.__title }))
@@ -427,7 +538,7 @@ async function runClockChecks(page, checks) {
   }
 }
 
-const BLOCKS = { dismiss: runDismissChecks, focus: runFocusChecks, title: runTitleChecks, clock: runClockChecks }
+const BLOCKS = { dismiss: runDismissChecks, focus: runFocusChecks, turn: runTurnChecks, title: runTitleChecks, clock: runClockChecks }
 
 async function runVariant(page, label, mutate, blocks = Object.keys(BLOCKS)) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'calendar-outside-dismiss-harness.tsx', mutate })
