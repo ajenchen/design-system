@@ -816,25 +816,32 @@ function checkSiblings(commits, readCss, say = () => {}) {
     const code = (map) => [...map.values()].map((text) => text.replace(/\s+/g, '').replaceAll('{}', '')).filter(Boolean).sort().join('\n')
     const old = sha ? `${sha}^` : 'HEAD', before = texts(old), after = texts(sha ?? '')
     if (code(before) === code(after)) return
-    const from = siblingRows(message) ? { sha, message } : commits.slice(index + 1).find((commit) => siblingRows(commit.message, sha))
-    const rows = from ? siblingRows(from.message, from.sha === sha ? null : sha) : [], why = []
-    const tree = rows.length ? names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files']) : []
-    const listed = new Set()
-    let elsewhere = false
-    for (const row of rows) {
-      if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
-      const [, file, line, quote] = /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
-      if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
-      const hit = tree.filter((path) => path === file || path.endsWith(`/${file}`))
-        .filter((path) => git(['show', `${from.sha ?? ''}:${path}`]).split('\n')[line - 1]?.includes(quote.trim()))
-      if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
-      else if (hit.some((path) => !own.includes(path))) elsewhere = true
-      for (const path of hit) listed.add(path)
+    const all = suspects(old, before, after, readCss)
+    // 自己那一段,加上後面每一段「補 <這顆>」;有一段整段都對就算有寫(搬到新的底之後行號會變,已經推上去的只能在後面補)。各段分開判,不拼湊
+    const judge = ({ from, rows }) => {
+      const why = [], listed = new Set()
+      const tree = !rows.length ? [] : names(from.sha ? ['ls-tree', '-r', '--name-only', from.sha] : ['ls-files'])
+      let elsewhere = false
+      for (const row of rows) {
+        if (/^\W*沒有(?:其他|別的)?同類\s*[—\-:\uff1a,\uff0c]+\s*\S/.test(row)) { elsewhere = true; continue }
+        const [, file, line, quote] = /([\w@./-]+\.[a-z]+):(\d+)\s*「(.*\S.*)」/.exec(row) ?? []
+        if (!file) { why.push(`「${short(row)}」沒有寫 檔:行「那一行的原文」`); continue }
+        const hit = tree.filter((path) => path === file || path.endsWith(`/${file}`))
+          .filter((path) => git(['show', `${from.sha ?? ''}:${path}`]).split('\n')[line - 1]?.includes(quote.trim()))
+        if (!hit.length) why.push(`${file}:${line} 那一行不是「${short(quote.trim())}」`)
+        else if (hit.some((path) => !own.includes(path))) elsewhere = true
+        for (const path of hit) listed.add(path)
+      }
+      if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
+      else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
+      const named = all.filter(({ path }) => !listed.has(path))
+      if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+      return why.length && from.sha !== sha ? [`後面補的那一段(${from.sha.slice(0, 8)})還不對:${why[0]}`, ...why.slice(1)] : why
     }
-    if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
-    else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
-    const all = suspects(old, before, after, readCss), named = all.filter(({ path }) => !listed.has(path))
-    if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
+    const later = sha ? commits.slice(index + 1).map((from) => ({ from, rows: siblingRows(from.message, sha) })) : []
+    const tries = [{ from: { sha }, rows: siblingRows(message) }, ...later].filter(({ rows }) => rows)
+    let why = judge(tries[0] ?? { from: { sha }, rows: [] })
+    for (const entry of tries.slice(1)) if (why.length) why = judge(entry)
     if (!readCss) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
     if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
     if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)
