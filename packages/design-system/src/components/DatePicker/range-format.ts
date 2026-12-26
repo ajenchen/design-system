@@ -85,7 +85,7 @@ export function resolveTimeFormatOptions(showSeconds: boolean): Intl.DateTimeFor
   return { ...DEFAULT_TIME_FORMAT_OPTIONS, ...(showSeconds ? { second: '2-digit' as const } : {}) }
 }
 
-const TIME_FIELDS = ['hour', 'minute', 'second', 'fractionalSecondDigits', 'dayPeriod', 'timeStyle'] as const
+export const TIME_FIELDS = ['hour', 'minute', 'second', 'fractionalSecondDigits', 'dayPeriod', 'timeStyle'] as const
 
 /**
  * 實際交給 Intl 的選項(合併顯示、退回兩段的每一端、DatePicker 帶時間的顯示共用這一支)。日期段 = consumer 的 `formatOptions`(沒傳用預設);

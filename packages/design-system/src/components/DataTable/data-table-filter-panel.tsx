@@ -12,6 +12,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { columnAllowsFilter } from './lib/column-menu'
 import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
+import { dateFilterFormat } from './lib/date-format'
 import {
   canPickColumn,
   FilterRow,
@@ -97,6 +98,7 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
       includeTime: meta?.includeTime,
       // 「本週 / 上週 / 下週」的週起始日:這一欄有寫就用,沒寫由這一欄的語系推(語系 → CLDR;都沒寫 = zh-TW = 週日)
       weekStartsOn: type === 'date' ? resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn) : undefined,
+      dateFormat: type === 'date' ? dateFilterFormat(meta) : undefined,
     })
   }
   return out

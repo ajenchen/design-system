@@ -17,6 +17,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { canStartColumnFilter } from './lib/column-meta'
+import type { dateFilterFormat } from './lib/date-format'
 import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
 import { FieldControlGroup } from '@/design-system/components/FieldControlGroup/field-control-group'
 import type { ColumnType } from './column-types'
@@ -46,6 +47,8 @@ export interface FilterColumn {
   includeTime?: boolean
   /** date 欄的一週從哪天開始(已解析:`meta.weekStartsOn` ?? 由 `meta.locale` 推;panel 的 extractColumns 算一次) */
   weekStartsOn?: WeekStartsOn
+  /** date 欄的日期寫法、語言、含不含時間(`lib/date-format.ts`;panel 的 extractColumns 算一次) */
+  dateFormat?: ReturnType<typeof dateFilterFormat>
 }
 
 // 運算子的字:labels.operatorLabels[op](依 op 覆寫,最優先)→ I18nProvider / 預設解析後的 operatorText[labelKey](data-table-filter-labels.ts)

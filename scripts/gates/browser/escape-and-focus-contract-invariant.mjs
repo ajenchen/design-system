@@ -81,6 +81,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -126,7 +127,7 @@
  *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
  *   E-table-cell-time  時間格:選了一欄繼續編輯,時、分、上下午都選得到(滑鼠、鍵盤 Tab + ↑↓);確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;
  *                      產品晚一點才存完也留最後選的(2026-12-26;修前選一欄就收起,改一個時間要進出好幾次,0.1.0-beta.167 也是)
- *   E-table-cell-format 欄位設了 24 小時制或自己的日期寫法:點進編輯跟檢視同一種,時間面板也是;含時間的日期欄檢視也看得到時間(2026-12-26;修前編輯一律照預設,24 小時制的欄點進去變上午 / 下午)
+ *   E-table-cell-format 欄位設了 24 小時制或自己的日期寫法:點進編輯跟檢視同一種,時間面板也是;含時間的日期欄檢視也看得到時間;篩選面板的值照同一種寫法(2026-12-26;修前編輯一律照預設,24 小時制的欄點進去變上午 / 下午)
  *   E-table-cell-f2    可編輯的格 F2 進編輯 → 再按一次 F2 = 結算、回到格導覽:文字、換行、數字、金額、單選、多選、人員、多人、日期、時間,一般與試算表模式各一輪
  *                      (2026-12-26 BL-1275 同一輪;修前只有單行文字與網址會,其餘按了沒反應)
  *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
@@ -940,6 +941,20 @@ const MUTANTS = [
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-table-cell-format'],
     apply: (src) => replaceOnce(src, /(size=\{size\}\n\s*\{\.\.\.format\})/, '$1 showTime={false}'),
+  },
+  {
+    id: 'filter-date-ignores-format',
+    what: 'DataTable 篩選面板的日期不照欄位的寫法與語言(修前)',
+    file: 'components/DataTable/data-table-filter-panel.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /dateFilterFormat\(meta\)/, '{ showTime: meta?.includeTime === true }'),
+  },
+  {
+    id: 'filter-date-writes-midnight',
+    what: 'DataTable 只比日期的欄,篩選值跟著寫出 00:00',
+    file: 'components/DataTable/lib/date-format.ts',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /format\.showTime \|\| !format\.formatOptions/, 'true'),
   },
   {
     id: 'cell-time-view-hides-seconds',
@@ -2528,6 +2543,7 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
+import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
@@ -2766,6 +2782,13 @@ const FMT_HM = { hour: '2-digit', minute: '2-digit', hour12: false }
 const FMT_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 140, formatOptions: FMT_HM } }, { accessorKey: 'sec', header: 'sec', meta: { type: 'time', editable: true, width: 160, showSeconds: true } }, { accessorKey: 'due', header: 'due', meta: { type: 'date', editable: true, width: 160, locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } } },
   ...Object.entries({ plain: {}, styled: { locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } }, clock: { formatOptions: FMT_HM } }).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { type: 'date', editable: true, width: 200, includeTime: true, ...meta } }))]
 function CellFormatScene() { return <DataTable aria-label="工作項目" columns={FMT_COLS} data={[FMT_ROW]} getRowId={(r) => r.id} maxHeight="none" onCellCommit={() => {}} /> }
+// 篩選面板(BL-1301):值的寫法跟格子同一種。timed = 只比日期、寫法卻帶時分的欄(值不寫時間)
+const FMT_FILTER_COLS = [...FMT_COLS, { accessorKey: 'timed', header: 'timed', meta: { type: 'date', formatOptions: { year: 'numeric', month: '2-digit', day: '2-digit', ...FMT_HM } } }]
+const FMT_FILTERS = [['due', 'is', '2026-03-12'], ['due', 'is_between', ['2026-03-12', '2026-03-14']], ['timed', 'is', '2026-07-08'], ...['plain', 'styled', 'clock'].map((f) => [f, 'is', '2026-07-08T14:30:00'])]
+function FilterFormatScene() {
+  const [tree, setTree] = React.useState({ mode: 'flat', conjunction: 'and', children: FMT_FILTERS.map(([field, op, value], i) => ({ kind: 'cond', id: 'c' + i, field, op, value })) })
+  return <Popover><div style={{ width: 760 }}><DataTableFilterPanel columns={FMT_FILTER_COLS} value={tree} onChange={setTree} /></div></Popover>
+}
 function CellTimeScene({ sheet = false }) {
   const [row, setRow] = React.useState(F2_ROW)
   window.__timeCell = row
@@ -4586,6 +4609,7 @@ const SCENES = {
   'cell-f2': () => <CellF2Scene />,
   'cell-time': () => <CellTimeScene />,
   'cell-format': () => <CellFormatScene />,
+  'filter-format': () => <FilterFormatScene />,
   'cell-time-sheet': () => <CellTimeScene sheet />,
   'cell-f2-sheet': () => <CellF2Scene sheet />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
@@ -5305,8 +5329,11 @@ async function runChecks(page, only, claim = () => true) {
     await page.evaluate((sel) => document.querySelector(sel).focus(), cell); await page.keyboard.press('F2'); await d.settle()
     cellFormat[col] = [view, await text(), await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] [role="listbox"]')].map((l) => l.querySelectorAll('[role="option"]').length).join())]
   }
-  check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時;含時間的日期欄,檢視與編輯都是日期加時間',
-    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'] }), cellFormat)
+  // 篩選面板:每一列的值寫什麼(列的順序 = FMT_FILTERS)
+  await scene('filter-format')
+  cellFormat.filter = await page.evaluate(() => [...document.querySelectorAll('[aria-label$="篩選值"]')].map((el) => (el.closest('[data-field-mode]') ?? el).textContent.trim()))
+  check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時;含時間的日期欄,檢視與編輯都是日期加時間;篩選面板的值跟格子同一種寫法',
+    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'], filter: ['Mar 12, 2026', 'Mar 12, 2026Mar 14, 2026', '2026/07/08', '2026/07/08 下午2:30', 'Jul 8, 2026, 2:30 PM', '2026/07/08 14:30'] }), cellFormat)
   check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)
