@@ -6,8 +6,8 @@ const SURFACE = '--dt-surface'
 const INSET = '--dt-outer-inset'
 const OWN_FRAME = 'data-own-frame'
 const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout'] as const
-/** 真正墊實底的那幾塊(data-table.css 用到 `--dt-underlay` 的規則) */
-const GROUNDS = '[data-datatable-hscroll],[data-datatable-vscroll-proxy]:not([data-overlay]),[data-datatable-vscroll-start],.dtHeaderBand,.dtStickyLane,.dtMountedGround'
+/** 真正墊實底的那幾塊(data-table.css 用到 `--dt-underlay` 的規則),加上只疊中間那一層的內容盒 */
+const GROUNDS = '[data-datatable-hscroll],[data-datatable-vscroll-proxy],[data-datatable-vscroll-start],.dtHeaderBand,.dtStickyLane,.dtMountedGround,.dtScrollBackdrop'
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const
 /** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */
 const translucent = (color: string) => /^rgba|\//.test(color)
@@ -62,31 +62,33 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     let live = false
     let color: string | null = null
     let tinted = false
-    const painted = new Set<HTMLElement>()
+    /** 這個顏色已經寫過的塊(弱引用:拿掉的釘選欄不會被留在記憶體裡) */
+    let painted = new WeakSet<HTMLElement>()
     let ring: Animation | undefined
-    // 把 `color` 寫到每一塊,寫過的不重寫。每次畫完也叫一次:捲動換列、改釘選才掛上來的那幾塊,當格就要有對的顏色
+    // 每次都從頁面上找現在掛著的塊,寫過的不重寫。每次畫完也叫一次:捲動換列、改釘選才掛上來的那幾塊,當格就要有對的顏色
     const paint = () => {
-      if (!color) return
       for (const el of root.querySelectorAll<HTMLElement>(GROUNDS)) {
         const { style, dataset } = el
-        if (painted.has(el) || el.closest('[data-data-table-outer]') !== root) continue
+        const bar = 'datatableVscrollProxy' in dataset // 量到捲軸不佔位時才標 `data-overlay`、不墊底,所以每次都看
+        if ((painted.has(el) && !bar) || el.closest('[data-data-table-outer]') !== root) continue
         painted.add(el)
-        style.backgroundColor = color
-        // 真的有中間那一層才關:變數會往釘選欄的格子繼承。捲動盒裡是整張表,不能寫在它身上;它自己也不疊 tint
-        if (tinted && dataset.datatableHscroll === undefined) for (const [name, off] of TINT) style.setProperty(name, off)
+        const own = 'overlay' in dataset ? null : color
+        const off = own && tinted // 真的有中間那一層才關:變數會往釘選欄的格子繼承
+        if (el.matches('.dtScrollBackdrop')) {
+          style.boxShadow = off ? 'none' : ''
+          continue
+        }
+        style.backgroundColor = own ?? ''
+        // 捲動盒裡是整張表,變數不能寫在它身上;它自己也不疊 tint
+        if (!('datatableHscroll' in dataset)) for (const [name, value] of TINT) style.setProperty(name, off ? value : '')
       }
     }
     /** 換顏色;null = 還給樣式表。`tint` = 外層有中間那一層要關掉 */
     const fill = (next: string | null, tint = false) => {
-      const body = root.querySelector<HTMLElement>('.dtScrollBackdrop')
-      if (body) body.style.boxShadow = next && tint ? 'none' : ''
-      if (next && tint === tinted) for (const el of painted) el.style.backgroundColor = next
-      else {
-        for (const { style } of painted) for (const name of ['background-color', ...TINT.map(([name]) => name)]) style.removeProperty(name)
-        painted.clear()
-      }
+      if (!next && !color) return
       color = next
       tinted = tint
+      painted = new WeakSet()
       paint()
       // 最上層那一圈是偽元素,用動畫寫(同 data-table.css `::after`,只把實底換成算好的顏色、少中間那一層);產品自己畫外框時沒有這一圈
       ring?.cancel()
@@ -97,7 +99,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       ring = root.animate({ boxShadow: [edge, edge] }, { duration: 1, fill: 'both', pseudoElement: '::after' })
       ring.pause()
     }
-    paintRef.current = paint
+    paintRef.current = () => { if (color) paint() }
     const sync = () => {
       const own = getComputedStyle(root)
       // 記號色在有標記、沒標記時不同,由最上層那一圈(同一個變數、不會漸變)讀此刻是哪一個;不必拿掉標記重讀,整張表的樣式也就不用重算

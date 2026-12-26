@@ -48,7 +48,10 @@
  *   S9 自訂底色的容器,深淺主題各換一次(2026-12-26):一次重算超過半張表的,每換一次主題只准有一趟(換主題本來就要的那一趟)。同樣讀重算幾個元素,不看時間。
  *      修前讀完再把顏色寫進根節點上往下繼承的變數,整張表算兩趟;0.1.0-beta.167 是一趟
  *
- * 對照組(十組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ *   S10 自訂底色的容器,左釘選欄拿掉再加回 10 次(2026-12-26):回收之後,拿掉的釘選欄最多還留 2 塊(React 自己會多留最近一次的)。
+ *      記住「寫過哪幾塊」的地方只加不刪時,拿掉的整塊欄位都放不掉。用 DS 原始碼直接打包量,不看範例
+ *
+ * 對照組(十一組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
@@ -61,7 +64,8 @@
  *   (庚) 實底換成漸層裡的顏色(= 跟著漸層走)→ S6「漸層底,產品沒有宣告」必須紅;
  *   (辛) 漸變途中把同一個顏色也寫進根節點的 `--dt-underlay`(= 修前的寫法)→ S7 必須紅;
  *   (壬) 漸變途中把那一圈的寫法拿掉(= 停在根節點上的舊顏色)→ S8 必須紅;
- *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅。
+ *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅;
+ *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -76,6 +80,7 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, untilSettled } from '../../lib/launch-browser.mjs'
+import { bundleDsHarness, compileDsCss, InstrumentError, mountHarness, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -300,6 +305,55 @@ async function switchTheme(browser, page, broken) {
   return [{ id: 'S9', ok, line: `${ok ? '✓' : '✗'} S9 自訂底色,換深淺主題:整張表(${total} 個元素)重算 ${passes.join('、')} 趟(深換淺、淺換深,都要 1 趟)` }]
 }
 
+/** 釘選欄拿掉再加回 10 次,回收之後還有幾塊拿掉的欄留在記憶體裡。`broken`(子)= 寫過的塊改用一般集合記 */
+const PIN_TIMES = 10
+const PIN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const ROWS = Array.from({ length: 30 }, (_, i) => ({ id: 'r' + i, title: '工單 ' + i, owner: '王小明', area: '台北' }))
+const COLS = [['title', '名稱'], ['owner', '負責人'], ['area', '區域']].map(([id, header]) => ({ id, accessorKey: id, header, size: 200, meta: { type: 'string' } }))
+const App = () => { const [pinned, setPinned] = React.useState(true); window.__pin = setPinned
+  return <TooltipProvider><div data-ready="" style={{ background: '#2a3f5f', padding: 24, width: 500 }}><DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight={300} pinnedLeftColumns={pinned ? ['title'] : undefined} /></div></TooltipProvider> }
+createRoot(document.getElementById('root')).render(<App />)
+`
+async function measurePins(broken) {
+  const browser = await launchBrowser()
+  try {
+    const mutate = broken ? (path, src) => (path.endsWith('/lib/use-table-underlay.ts') ? replaceOnce(src, /new WeakSet<HTMLElement>\(\)([\s\S]*?)painted = new WeakSet\(\)/, 'new Set<HTMLElement>()$1painted = new Set()') : src) : undefined
+    const [css, code] = [await compileDsCss({ root: REPO, extraSources: [PIN_HARNESS] }), await bundleDsHarness({ root: REPO, harness: PIN_HARNESS, harnessName: 'pin-unpin.tsx', mutate })]
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
+    await mountHarness(page, code, '[data-ready] [data-datatable-panel="left"]')
+    await page.addStyleTag({ content: css })
+    const painted = await page.evaluate(async (times) => {
+      const frames = async () => { for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done)) }
+      document.documentElement.setAttribute('data-theme', 'dark'); await frames()
+      window.__gone = []
+      let painted = 0
+      for (let i = 0; i < times; i++) {
+        const lane = document.querySelector('[data-datatable-panel="left"]')
+        if (lane.style.backgroundColor) painted++
+        window.__gone.push(new WeakRef(lane))
+        window.__pin(false); await frames(); window.__pin(true); await frames()
+      }
+      return painted
+    }, PIN_TIMES)
+    // 每一塊都真的上過色、也真的被拿掉,才算量到
+    if (painted !== PIN_TIMES) throw new InstrumentError(`S10:${PIN_TIMES} 塊釘選欄裡只有 ${painted} 塊上過色`)
+    const cdp = await page.context().newCDPSession(page)
+    for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage')
+    const { kept, mounted } = await page.evaluate(() => { const left = window.__gone.map((ref) => ref.deref()).filter(Boolean); return { kept: left.length, mounted: left.filter((el) => el.isConnected).length } })
+    if (mounted) throw new InstrumentError(`S10:有 ${mounted} 塊釘選欄沒有被拿掉`)
+    const ok = kept <= 2
+    return [{ id: 'S10', ok, line: `${ok ? '✓' : '✗'} S10 自訂底色,釘選欄拿掉再加回 ${PIN_TIMES} 次:回收後還留著 ${kept} 塊拿掉的欄(最多 2 塊)` }]
+  } catch (error) {
+    if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailure = error
+    return []
+  } finally { await closeBrowserBetweenRounds(browser) }
+}
+
 /** 這一頁現在的樣子:停在最前面一張、橫捲一段之後一張、捲動盒的底色;量完捲回最前面 */
 async function shootGround(page, quiet) {
   const seen = PNG.sync.read(await page.screenshot())
@@ -422,11 +476,12 @@ let exitCode = 0
 try {
   const themes = await measureThemes()
   const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
+  const pins = instrumentFailure ? [] : await measurePins(false)
   // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
     for (const g of grounds.now) { console.log(g.line); if (!g.ok) red.push(`S6 ${g.id}`) }
-    for (const g of [...grounds.fading, ...grounds.switched]) { console.log(g.line); if (!g.ok) red.push(g.id) }
+    for (const g of [...grounds.fading, ...grounds.switched, ...pins]) { console.log(g.line); if (!g.ok) red.push(g.id) }
     console.log(red.length ? `\n✗ ${red.length} 項未通過` : '\n✓ 捲軸跟著主題翻,交會方塊與軌道同色,滑塊與原生同色;表格在各種底色的容器裡都不變色')
     exitCode = red.length ? 1 : 0
   }
@@ -463,7 +518,9 @@ try {
       right.push(settle('壬', redOf(grounds.壬), ['S8']))
       title('癸 換主題時讀完再寫根節點的變數(修前)')
       right.push(settle('癸', redOf(grounds.癸), ['S9']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      title('子 寫過的塊改用一般集合記(只加不刪)')
+      right.push(settle('子', redOf(await measurePins(true)), ['S10']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十一組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }
