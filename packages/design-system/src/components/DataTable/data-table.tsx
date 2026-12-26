@@ -2998,7 +2998,7 @@ function DataTableInner<TData extends RowData>(
   const frame = frameOf(tableFrame)
   const heldFocus = React.useRef({ pinning: columnPinningState, frame, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
   if (heldFocus.current.pinning !== columnPinningState || heldFocus.current.frame !== frame) {
-    heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current) }
+    heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current) }
   }
   React.useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)

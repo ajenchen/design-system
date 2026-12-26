@@ -28,7 +28,7 @@
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
- *        編輯結束才換,焦點不掉到頁面;換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347)。
+ *        編輯結束才換,焦點不掉到頁面;換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -174,7 +174,7 @@ const MUTANTS = [
     id: 'focus-lost-with-whole-table',
     what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-elsewhere'],
+    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-pager', 'W-toggle-elsewhere'],
     apply: (src) => replaceOnce(src, / \|\| heldFocus\.current\.frame !== frame\)/, ')'),
   },
   {
@@ -183,6 +183,20 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-record'],
     apply: (src) => replaceOnce(src, /`\[data-row-index="\$\{row\}"\] `/, '`[data-row-index="${rowIndex}"] `'),
+  },
+  {
+    id: 'focus-pager-to-table',
+    what: '分頁列一起重新掛上時不接回同一顆,一律退到表格(BL-1358 修前)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-pager'],
+    apply: (src) => replaceOnce(src, /if \(to\) handFocusTo\(to, \{ preventScroll \}\)\n {6}else toTable\(now\)/, 'toTable(now)'),
+  },
+  {
+    id: 'focus-pager-no-current-page',
+    what: '分頁列一起重新掛上、那一頁不在了:不到目前頁(BL-1358)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-pager'],
+    apply: (src) => replaceOnce(src, / \?\? controls\.find\(\(el\) => el\.getAttribute\('aria-current'\) === 'page'\)/, ''),
   },
   {
     id: 'focus-no-table-fallback',
@@ -1051,6 +1065,19 @@ async function runChecks(page, label) {
     const record = await toggled({ paged: true, page: 2 }, { paged: false })
     check('W-toggle-record', 'contract', '焦點在第 2 頁的格上,關掉分頁 → 焦點還在同一筆的同一格', record === 'FAR-25:title', record)
     const away = { 編輯中: await toggled({}, { paged: true }, true), 沒在編輯: await toggled({}, { paged: true }, false) }
+    // 焦點在分頁列上:整條也一起重新掛上(BL-1358)
+    const pager = async (name, to) => {
+      await fresh()
+      await page.evaluate((x) => window.__draft(x), { n: 60, max: 'none', paged: true, page: 2 }); await d.settle()
+      const on = await page.evaluate((s) => { const el = [...document.querySelectorAll('[data-sheet="draft"] nav button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === s); el?.focus(); window.__bar = el?.closest('nav'); return !!el && document.activeElement === el }, name)
+      if (!on) throw new InstrumentError(`(W)焦點沒有放到分頁列的「${name}」上`)
+      await page.evaluate((x) => window.__draft(x), to); await d.settle()
+      const got = await page.evaluate(() => { const a = document.activeElement; return { same: window.__bar.isConnected, at: a?.closest('nav') ? a.getAttribute('aria-label') ?? a.textContent : a?.matches('[data-data-table-outer]') ? '表格' : a === document.body ? '頁面' : a?.tagName } })
+      if (got.same) throw new InstrumentError('(W)分頁列沒有重新掛上 —— 量不到')
+      return got.at
+    }
+    const kept = { '列拖曳,下一頁': [await pager('下一頁', { rowDrag: true }), '下一頁'], '列拖曳,頁碼 3': [await pager('3', { rowDrag: true }), '3'], '欄位重排,下一頁': [await pager('下一頁', { reorder: true }), '下一頁'], '列拖曳、筆數同時變少,頁碼 3': [await pager('3', { rowDrag: true, n: 30 }), '2'] }
+    check('W-toggle-pager', 'contract', '焦點在分頁列上,打開列拖曳 / 欄位重排 → 還在同一顆;那一頁不在了 → 目前頁', Object.values(kept).every(([got, want]) => got === want), kept)
     check('W-toggle-elsewhere', 'contract', '打開分頁後那一筆不在這一頁 → 焦點停在表格,不掉到頁面', Object.values(away).every((v) => v === '表格'), away)
   }
   {

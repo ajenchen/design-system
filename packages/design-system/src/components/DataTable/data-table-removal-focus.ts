@@ -70,17 +70,32 @@ const slotSelectorOf = (cell: HTMLElement) => cell.hasAttribute('data-row-action
  * 跟著被拆、焦點掉到 body,但同一顆換完還在畫面上。這裡記下它是表頭還是哪一筆、哪一欄、格裡第幾顆;回傳的函式在換完之後把焦點接回同一顆
  * (焦點沒掉就不動)。焦點不在這張表上 → null。焦點在格子開出來的浮層裡(欄位選單):浮層跟著格子收掉,接回打開它的那一顆。
  * 開關分頁或拖曳時連根節點一起換掉(BL-1347),所以換完的根節點由呼叫端交進來。認那一筆資料、不認第幾列:開關分頁後同一筆的列號會變。
- * 同一顆不在了(那一筆在別頁、分頁鈕或拖曳把手收掉)→ 等編輯結束那一步先接(data-table.tsx restoreCellSelection),還是掉的才退到表格本身。
+ * 分頁列在表格旁邊、一起重新掛上(BL-1358):接回同名的那一顆,那一頁不在了 → 目前頁。
+ * 同一顆不在了(那一筆在別頁、分頁列或拖曳把手收掉)→ 等編輯結束那一步先接(data-table.tsx restoreCellSelection),還是掉的才退到表格本身。
  */
-export function holdFocusAcrossRegions(root: HTMLElement): ((now: HTMLElement) => void) | null {
+export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLElement | null): ((now: HTMLElement) => void) | null {
   const doc = root.ownerDocument
   const isLost = (now: HTMLElement) => isFocusLost(doc.activeElement, now)
   const toTable = (now: HTMLElement) => { requestAnimationFrame(() => { if (isLost(now)) handFocusTo(focusableContainer(now), { preventScroll: true }) }) }
   const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
   const find = (table: HTMLElement, selector: string) => Array.from(table.querySelectorAll<HTMLElement>(selector)).find((el) => tableOf(el) === table) // 展開列裡的另一張表不算
   const anchor = restingFocusOf(doc.activeElement, root)?.element
-  // 在表格旁邊、會跟著收掉的:拖曳把手、分頁列
-  if (anchor === root || (!anchor && doc.activeElement?.closest('[data-dt-overlay-host], [data-layout-region="control-row"]')?.parentElement?.contains(root))) return toTable
+  const bar = barOf()
+  const held = bar && !anchor ? restingFocusOf(doc.activeElement, bar)?.element : null
+  if (bar && held) {
+    // 認名字不認第幾顆:剛掛上的分頁列還沒照寬度收,顆數可能不同
+    const nameOf = (el: Element) => `${el.getAttribute('role')}|${el.getAttribute('aria-label') ?? el.textContent}`
+    const name = nameOf(held), preventScroll = isOutOfSight(bar)
+    return (now) => {
+      if (!isLost(now)) return
+      const controls = Array.from(barOf()?.querySelectorAll<HTMLElement>(CELL_FOCUSABLE) ?? [])
+      const to = controls.find((el) => nameOf(el) === name) ?? controls.find((el) => el.getAttribute('aria-current') === 'page')
+      if (to) handFocusTo(to, { preventScroll })
+      else toTable(now)
+    }
+  }
+  // 在表格旁邊、會跟著收掉的:拖曳把手
+  if (anchor === root || (!anchor && doc.activeElement?.closest('[data-dt-overlay-host]')?.parentElement?.contains(root))) return toTable
   const cell = anchor?.closest<HTMLElement>(SLOT)
   if (!anchor || !cell || tableOf(cell) !== root) return null
   const index = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
