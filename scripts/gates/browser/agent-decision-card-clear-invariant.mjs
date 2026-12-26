@@ -755,7 +755,9 @@ async function runCancel(fault) {
   const tipShown = await page.waitForSelector('[role="tooltip"]', { state: 'attached', timeout: 5_000 }).then(() => true).catch(() => false)
   await focusFirstControl(page)
   await press('Escape')
-  const tipAfter1 = await page.evaluate(() => !!document.querySelector('[role="tooltip"]'))
+  // 等它消失、不是按完立刻讀:慢機器上那一下提示還沒從畫面拿掉。1 秒還在 = 沒關或關得太慢,照樣紅
+  // (2026-12-26 實量多久消失:平常 162–186 毫秒,減速 6 倍 194–218,減速 10 倍 227–288)
+  const tipAfter1 = !(await page.waitForSelector('[role="tooltip"]', { state: 'detached', timeout: 1_000 }).then(() => true, () => false))
   const cardAfter1 = (await readCard(page)) !== null
   await press('Escape')
   await settleAfterInteraction(page, { frames: 5 })
