@@ -123,14 +123,16 @@ const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(maxHeight="100%" / "100vh")的格子量法 ────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
-// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`,與沒有分頁列時只包著表格的那一層 —— 它跟著表格縮,量它會越量越小)的**內容盒**,再扣掉同一個流向裡的
+// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`)的**內容盒**,再扣掉同一個流向裡的
 // 剛性兄弟(工具列、分頁列;不扣 `flex-grow > 0` 的兄弟 —— 它們會自己讓)與 gap。父層是 flex-row / grid 時
 // 兄弟不在同一條線上,只扣父層的內距。2026-09-29(待辦總帳 OE3);消費端契約見 data-table.spec.md「二、高度模式」。
 function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
   let el = outer.parentElement
-  while (el && (el.hasAttribute('data-dt-solo') || getComputedStyle(el).display === 'contents')) el = el.parentElement
+  while (el && getComputedStyle(el).display === 'contents') el = el.parentElement
   return el
 }
+/** 兄弟是分頁表、此刻沒有分頁列時,外面那一層沒有盒子(composedContent),佔高的是裡面的表格 */
+const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo') ? child.firstElementChild! : child)
 function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
   const parent = resolveFillHeightParent(outer)
   if (!parent) return null
@@ -142,7 +144,7 @@ function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
   if (!stacked) return { height: Math.max(0, height) }
   const rowGap = isFlex ? px(cs.rowGap) : 0
   let siblings = 0
-  for (const child of Array.from(parent.children)) {
+  for (const child of Array.from(parent.children, flowBox)) {
     if (child.contains(outer) || !(child instanceof HTMLElement)) continue
     const ccs = getComputedStyle(child)
     if (ccs.display === 'none' || ccs.display === 'contents' || ccs.position === 'absolute' || ccs.position === 'fixed') continue
@@ -4064,7 +4066,7 @@ function DataTableInner<TData extends RowData>(
       if (headerEl) obs.observe(headerEl, { box: 'border-box' })
       if (!parentEl) return
       obs.observe(parentEl)
-      for (const child of Array.from(parentEl.children)) if (!child.contains(outer)) obs.observe(child, { box: 'border-box' })
+      for (const child of Array.from(parentEl.children)) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
     }
     bind()
     const childList = parentEl ? new MutationObserver(() => { bind(); compute() }) : null
@@ -8247,10 +8249,14 @@ function DataTableInner<TData extends RowData>(
   ) : null
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
   // 有分頁的表一直留著這一層,不看分頁列此刻在不在(沒有資料、載入中時不畫):時有時無的話,資料晚到、篩到 0 筆那一刻整張表連根節點一起重掛,
-  // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。它一直是真的盒子,外面用 margin 排的間距才有效(`contents` 沒有盒子);
-  // 分頁列不在時是一般區塊,產品寫在表格上的上下外距照樣跟外層的合併(BL-1370),表格撐滿它(data-table.css);`data-dt-solo` = 這一層只包著表格,量撐滿高度時跳過它
+  // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。
+  // 分頁列不在時(`data-dt-solo`)這一層沒有盒子,外層排版看到的就是表格自己;產品的 class 也寫在這一層,外層寫給子元素的規則才有同一個東西可以比先後,
+  // 算出來的結果由表格拿去用(data-table.css `[data-dt-solo]`;BL-1370)。style 只帶變數(class 可能用到),其他的寫在表格上本來就最優先;
+  // 底色拿掉:找「表格底下是什麼底色」的那一支會往上讀每一層(lib/use-table-underlay.ts)
   const composedContent = paginationEnabled ? (
-    <div data-dt-solo={paginationBar ? undefined : ''} className={cn(paginationBar ? 'flex flex-col gap-[var(--layout-space-tight)]' : 'min-w-0 min-h-0', isFillHeight && (paginationBar ? 'h-full min-h-0' : 'max-h-full'), fillsFieldControl && 'w-full')}>
+    <div {...(paginationBar
+      ? { className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
+      : { 'data-dt-solo': '', className: cn('min-w-0 min-h-0', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
       {tableContent}
       {paginationBar}
     </div>

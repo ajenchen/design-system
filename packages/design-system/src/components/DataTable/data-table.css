@@ -751,12 +751,32 @@
   display: none;
 }
 
-/* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):外面把它拉滿、壓矮,表格跟著。
-   三句由舊到新,瀏覽器用它認得的最後一句;都不認得時停在 100%(只有表格自己又寫上下外距時會多算那一段;BL-1370)。 */
+/* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
+   產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格拿算好的結果:
+   位置、大小、內外距一定照那一層;其他的(分隔線、透明度)表格自己沒寫才照它。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
 @layer base {
-  [data-dt-solo] > * {
-    height: 100%;
-    height: -webkit-fill-available;
-    height: stretch;
+  [data-dt-solo] {
+    display: contents;
   }
+  [data-dt-solo] > * {
+    all: inherit;
+  }
+}
+/* 產品 class 裡的 `md:block` 只管表格,不讓這一層長出盒子;外層的 class 有藏子元素的寫法(`[&>*]:hidden`)時讓它藏得到 */
+:where(:not([class*=':hidden']) > [data-dt-solo]) {
+  display: contents;
+}
+:where([data-dt-solo] > *) {
+  flex: inherit;
+  place-self: inherit;
+  order: inherit;
+  grid-area: inherit;
+  margin: inherit;
+  padding: inherit;
+  width: inherit;
+  min-width: inherit;
+  max-width: inherit;
+  height: inherit;
+  min-height: inherit;
+  max-height: inherit;
 }
