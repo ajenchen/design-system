@@ -200,7 +200,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   const fail = (reason) => new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: c.q, kind: 'precondition', reason, failedRequests: [] })
   // 機器太擠,兩下滾輪隔成了兩次手勢:整格從頭再量;一直量不到同一次手勢 = 儀器失效,不判元件
   const again = (gap) => {
-    if (attempt === GESTURE_TRIES) throw fail(`連續 ${GESTURE_TRIES} 趟都有兩下滾輪隔 ${Math.round(gap)}ms 以上(一次手勢的界線 ${GESTURE_GAP_MS}ms)`)
+    if (attempt === GESTURE_TRIES) throw Object.assign(fail(`連續 ${GESTURE_TRIES} 趟都有兩下滾輪隔 ${Math.round(gap)}ms 以上(一次手勢的界線 ${GESTURE_GAP_MS}ms)`), { crowded: true })
     return runCase({ page, cdp }, fx, c, attempt + 1)
   }
   await page.mouse.move(2, 2)
@@ -463,15 +463,24 @@ async function runAll(variants) {
     if (!fixtures.has(variant)) fixtures.set(variant, startStorybookCssFixture(STATIC, { source: SOURCE, label: '浮層捲動夾具', title: '浮層捲動夾具', ...(variant ? { mutate: mutatorOf(variant) } : {}) }))
     return fixtures.get(variant)
   }
+  // 幾個瀏覽器一起跑時擠到量不到同一次手勢的格子:記下來,等其他的都跑完再一個一個單獨重量;單獨還是量不到 = 儀器失效
+  const crowded = []
+  const closeLane = ({ browser }) => browser.close()
   try {
     const parts = await runLanes({
-      items, lanes: lanesFromArgs(process.argv, LANES), openLane, closeLane: ({ browser }) => browser.close(),
+      items, lanes: lanesFromArgs(process.argv, LANES), openLane, closeLane,
       run: async ({ variant, cases }, tab) => {
         const fx = await fixtureOf(variant), rows = []
-        for (const c of cases) rows.push({ ...c, ...(await runCase(tab, fx, c)) })
+        for (const c of cases) {
+          try { rows.push({ ...c, ...(await runCase(tab, fx, c)) }) } catch (error) {
+            if (!error.crowded) throw error
+            crowded.push({ rows, c, fx })
+          }
+        }
         return rows
       },
     })
+    if (crowded.length) await runLanes({ items: crowded, lanes: 1, openLane, closeLane, run: async ({ rows, c, fx }, tab) => { rows.push({ ...c, ...(await runCase(tab, fx, c)) }) } })
     return new Map(variants.map((variant) => {
       const rows = parts.filter((_, i) => items[i].variant === variant).flat()
       return [variant, CASES.map((c) => rows.find((row) => row.id === c.id))]
