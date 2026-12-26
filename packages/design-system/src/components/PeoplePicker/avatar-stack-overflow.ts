@@ -148,7 +148,11 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
   const hold = () => keepTyping(() => {
     if (!hugWrapperOf(slot)) { setFillFloor(wrapper, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md); return }
     holdWidth(wrapper)
-    if (!canShare(wrapper)) { dropShare(wrapper); return }
+    if (!canShare(wrapper)) {
+      dropShare(wrapper)
+      if (capWrapped(wrapper)) setFillFloor(wrapper, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)
+      return
+    }
     let full = 0
     const share = takeShare(wrapper, () => {
       const was = wrapper.style.cssText
@@ -220,5 +224,8 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
   releaseStackClaim(slot, wrapper)
   const room = () => Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))
   // 可以換行的一塊:先撐到它最寬再量,不然量到的是自己現在畫了幾顆
-  return capWrapped(wrapper) ? under(container, ';flex:none;width:100%', room) : room()
+  if (!capWrapped(wrapper)) return room()
+  setFillFloor(wrapper, chromePx(wrapper, slot) + avatarPx)
+  capWrapped(wrapper)
+  return under(container, ';flex:none;width:100%', room)
 }

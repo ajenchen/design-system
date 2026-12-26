@@ -17,9 +17,8 @@ import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutInlineSize,
 const TITLE_FLOOR_PX = 160
 // 箭頭右邊的內距(`--field-px`):擠的時候箭頭可以貼到框線
 const ARROW_INSET_PX = 12
-// 可以換行的一塊最窄留多寬(8rem):收成「+N」、有轉圈與清除鈕的欄位
-const WRAPPED_PX = 128
 
+const wraps = (el: HTMLElement) => getComputedStyle(el).flexWrap !== 'nowrap'
 /** 橫排的 flex 容器 */
 export const inRow = (el: HTMLElement | null): boolean => {
   if (!el) return false
@@ -55,10 +54,7 @@ const loosePx = (row: HTMLElement, gap: number, wordsPx: number): number => {
 }
 
 /** 一排包在另一排裡,而且自己多寬由內容決定:它現在的寬 = 現在畫了幾個,不能拿來算放得下幾個(BL-1297)。可以換行的一塊跟標題同排時,撐滿的(`flex-1`)也算:它多寬要看標題 */
-const isNestedRow = (row: HTMLElement): boolean => {
-  const { flexGrow, flexWrap } = getComputedStyle(row)
-  return inRow(row.parentElement) && (flexGrow === '0' || flexWrap !== 'nowrap')
-}
+const isNestedRow = (row: HTMLElement): boolean => inRow(row.parentElement) && (getComputedStyle(row).flexGrow === '0' || wraps(row))
 /** 欄位外面的每一排,由外到裡(最後一個 = 欄位所在的那一排) */
 export function rowsAround(frame: Element): HTMLElement[] {
   const rows: HTMLElement[] = []
@@ -68,7 +64,7 @@ export function rowsAround(frame: Element): HTMLElement[] {
 /** 分得出多寬:每一排都不換行(可以換行的,放不下就換到下一行),而且包在另一排裡、或同排至少 `count` 個東西 */
 export const canShare = (frame: HTMLElement, count = 2): boolean => {
   const rows = rowsAround(frame)
-  return inRow(frame.parentElement) && rows.every((row) => getComputedStyle(row).flexWrap === 'nowrap') && !!(rows[1] || inFlow(rows[0])[count - 1])
+  return inRow(frame.parentElement) && !rows.some(wraps) && !!(rows[1] || inFlow(rows[0])[count - 1])
 }
 
 /** 自己的內距與框:再短也縮不掉 */
@@ -78,8 +74,11 @@ const besideFloorPx = (el: HTMLElement, titleFloor: number): number => {
   const cs = getComputedStyle(el)
   // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
   // 旁邊那一小排自己分寬(`flex-1`):照裡面那幾個最少要的寬算,它們現在畫成多寬跟走過的路有關
-  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? WRAPPED_PX : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, inRow(el) && fieldsIn(el)[0] ? needPx(el, titleFloor, (each) => claims.get(each)!.px[0]) : el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
+  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? blockFloorPx(el) : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, inRow(el) && fieldsIn(el)[0] ? needPx(el, titleFloor, (each) => claims.get(each)!.px[0]) : el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
 }
+
+/** 可以換行的一塊最窄多寬 = 裡面最少要最寬的那一個(收成「+N」、只剩箭頭、按鈕) */
+const blockFloorPx = (box: HTMLElement): number => Math.max(...inFlow(box).map((el) => besideFloorPx(el, 0))) + ownPx(box)
 
 /**
  * 一個依內容寬的欄位要多寬:`px[0]` = 最少(「+N」與箭頭),`px[c]` = 看得見 c 個時最少多寬(已扣掉 `spare`);`spare` = 擠的時候可以少留的空隙。
@@ -144,16 +143,15 @@ const needPx = (row: HTMLElement, titleFloor = TITLE_FLOOR_PX, got?: (el: HTMLEl
 
 /**
  * 欄位直接放在可以換行的一塊裡、那一塊又跟標題同排:那一塊最寬到標題留住 160(短的留它自己的寬;一起分寬的欄位照現在的寬)為止,寫在那一塊上由 `field.css` 取用。
- * 標題先讓到那裡,一行還放不下欄位才收。寫成百分比:整排變寬變窄不必重寫。外面那一排也可以換行 = 最寬一整行。回傳寫了什麼,不是這種排法 = 空字串
+ * 標題先讓到那裡,一行還放不下欄位才收;收到最少還放不下,標題才再往下讓。寫成百分比:整排變寬變窄不必重寫。外面那一排也可以換行 = 最寬一整行。回傳寫了什麼,不是這種排法 = 空字串
  */
 export const capWrapped = (field: Element): string => {
   const box = field.parentElement!, row = box.parentElement!
-  const write = (css: string) => { box.style.setProperty('--field-block', css); return css }
-  write('') // 換了排法(例:窄畫面改直排)就不留
-  if (getComputedStyle(box).flexWrap === 'nowrap' || !inRow(row)) return ''
   const room = (titleFloor: number) => `100% - ${needPx(row, titleFloor, layoutInlineSize) - besideFloorPx(box, titleFloor) - ownPx(row)}px`
-  // 排成一欄才量:`flex-1` 的標題在橫排裡會撐滿,量不到它自己的字多寬
-  return write(getComputedStyle(row).flexWrap === 'nowrap' ? under(row, ';display:grid;justify-items:start', () => `max(min(8rem, ${room(0)}), ${room(TITLE_FLOOR_PX)})`) : '100%')
+  // 排成一欄才量:`flex-1` 的標題在橫排裡會撐滿,量不到它自己的字多寬。不是這種排法(例:窄畫面改直排)就不留
+  const css = !wraps(box) || !inRow(row) ? '' : !wraps(row) ? under(row, ';display:grid;justify-items:start', () => `max(min(${blockFloorPx(box)}px, ${room(0)}), ${room(TITLE_FLOOR_PX)})`) : '100%'
+  box.style.setProperty('--field-block', css)
+  return css
 }
 
 /** 登記這個欄位要多寬(`measure`),回傳它分到多寬。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫成什麼樣:走到同一個寬的路不同,結果也相同 */
@@ -223,7 +221,6 @@ export const takeHugRoom = (...args: Parameters<typeof takeRoom>): boolean => ke
 function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boolean {
   const { style } = frame
   clearRoom(frame)
-  if (!canShare(frame)) { dropShare(frame); return false }
   let full = 0
   const measure = () => {
     const was = style.cssText
@@ -235,8 +232,16 @@ function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boole
     style.cssText = was
     return px
   }
+  const hug = frame.classList.contains('w-fit')
+  if (!canShare(frame)) {
+    dropShare(frame)
+    // 可以換行的一塊裡:寬由那一塊給,只寫最窄多寬,再照它算那一塊的
+    if (!hug || !capWrapped(frame)) return false
+    setFillFloor(frame, measure()[0])
+    return !!capWrapped(frame)
+  }
   // 填滿寬:寬由外層給,只寫最窄多寬(平常比它寬,不起作用)
-  if (!frame.classList.contains('w-fit')) { setFillFloor(frame, measure()[0]); return false }
+  if (!hug) { setFillFloor(frame, measure()[0]); return false }
   const share = takeShare(frame, measure, spare)
   style.maxInlineSize = `${Math.min(full, share)}px`
   style.flexShrink = '0'
