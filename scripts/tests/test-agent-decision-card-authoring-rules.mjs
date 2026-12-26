@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#產題守則 「題目必是完整問句」
+ * @implements packages/design-system/src/components/AgentPanel/agent-decision-card.spec.md#產題守則 「題目=一句完整問句」
  * @gate-contract
  *   保證: AgentDecisionCard 開發期的產題提醒(agent-panel.tsx `warnDecisionRules`)全形、半形標點都認得(BL-1060):
  *         題目用「?」或「？」結尾都算完整問句,不提醒;選項以全形或半形標點結尾、寫了「(建議)」或「（建議）」,都各提醒一次。

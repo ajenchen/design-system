@@ -42,11 +42,15 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
+<<<<<<<< HEAD:packages/design-system/product-template/blobs/3ff5eb02f7c8efebc516ba45dde435e2b4346279c6c989b3fe7e1fe6fcf99ad4.blob
 <<<<<<<< HEAD:packages/design-system/product-template/blobs/55ed0926f1c03daee7ff378e0af8535d127f8db9fa9479078ff495d8026da908.blob
     "forkCorpusLockSha256": "4094bbaf10d9cf504502273fb3acaad9c5044ac334039695a6c18586b812cab1",
 ========
     "forkCorpusLockSha256": "6cad9f5420ad3e0a43825292ca3679bc87f04e08aa630b5aea8c701aff216abf",
 >>>>>>>> 9d5744334b (test(film): 影片自測直接指名哪一格沒拍到圖示(BL-1072 的一半)):packages/design-system/product-template/blobs/3ff5eb02f7c8efebc516ba45dde435e2b4346279c6c989b3fe7e1fe6fcf99ad4.blob
+========
+    "forkCorpusLockSha256": "6b7f4755e36fb6267ee3858d63d348230a2c267d2014fd0797477d2c19fcf9c0",
+>>>>>>>> 25999bdeb4 (chore(governance): 右鍵貼邊、圖表比例、表單重設、開頁通知改過的 8 段規則重判;拖曳把手的檢查歸類):packages/design-system/product-template/blobs/1ab2ccd7a3d478495a3ba0eeaffd7e377525c409eb27a11106ad173088955df5.blob
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -76,7 +80,7 @@
     "mergeSurfaceDigests": {
       "claude": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a"
     },
-    "governanceCheckSha256": "61707eb3c4582de8261978a209b73082564d352a9a4145a1ac4f8f861e9ad2d3",
+    "governanceCheckSha256": "d679e630814a2764e9afefaf599efe23322241a94d52dbfe22ba0303cd6e70b5",
     "utilityRegistrySha256": "2d4b40e7f693a8340d831252e03caa39e6723ca3e4a8c1e0f4fc6b6deafcb095",
     "sharedSkillsSha256": "95ef6c172a5e66d2b61e99c4ea368b8e6133220f6cc1c734e9e72f2d904ce622",
     "sharedSkillCount": 13,
