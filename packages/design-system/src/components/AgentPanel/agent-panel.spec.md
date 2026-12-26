@@ -250,6 +250,8 @@ traits:
 | 輸入框邊框(滑過、聚焦) | 瞬間(同 Field 家族;滑過造成的變化不做過渡,`tokens/motion/motion.spec.md`「hover 回饋不做過渡」) | 0 |
 | 減動作 | 互動觸發必可停;常駐 loop 全停、淡入停 | 見 AgentLogo 節 |
 
+**進場只在打開、變成浮層(遮罩)、新訊息進來時播**:外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入。別家也是進場過了就不再算進場中:[Base UI](https://unpkg.com/@base-ui/react@1.10.0/internals/useTransitionStatus.js)、[Headless UI](https://unpkg.com/@headlessui/react@2.2.10/dist/hooks/use-transition.js)。【AI 推導】
+
 ## 關閉不等於卸載(2026-09-07 G2)
 
 **`AgentPanelDock` 裡的面板關閉時仍然渲染,只是 `display:none`。** 視覺上仍與入口鈕互斥(關著只看得到入口鈕),但捲到哪、展開了哪些、面板內部的狀態全部留著 —— 這是 E 條「閱讀位置保存」與 F 條「初始化為關閉」能成立的前提。不用 Dock、直接給 `<AgentPanel open={false}>` 則整個不渲染、狀態不留。

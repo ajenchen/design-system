@@ -6,6 +6,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**一載入就是浮層也一樣**:主畫面與底下壓著的對話框都不能操作,焦點留在那裡會掉到 body」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**已開著、因版面變窄由並排變成浮層 → 焦點也進面板**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫總表 「外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -71,6 +72,7 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { AgentPanel, AgentConversation, AgentMessage, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { AgentLogo } from '@/design-system/components/AgentPanel/agent-panel-logo'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
 import { CommandDialog, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
 
@@ -101,7 +103,7 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
     <CommandDialog open={palette} onOpenChange={setPalette} title="指令"><CommandInput placeholder="搜尋指令" /><CommandList><CommandItem onSelect={() => { setPalette(false); if (!(window as any).__openAfter) setOpen(true) }}>問智慧代理</CommandItem></CommandList></CommandDialog>
     {loaded && <Dialog defaultOpen persistentElements={keepDock}><DialogContent data-t="issue" height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單 1042</DialogTitle></DialogHeader><DialogBody><button type="button">指派</button></DialogBody></DialogContent></Dialog>}
     <Dialog open={task} onOpenChange={setTask} persistentElements={() => [...document.querySelectorAll('[data-t="dock"]')]}><DialogContent height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單詳情</DialogTitle></DialogHeader><DialogBody><button type="button" data-t="task">指派</button></DialogBody></DialogContent></Dialog>
-    <div data-t="dock" style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
+    <div data-t="dock" style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentLogo state="attract" /><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
 // 對話停在最新訊息(L 系列)
@@ -267,6 +269,26 @@ const FOCUS_ROWS = [
     })
     return [seen.before === '遮罩、不能操作' && seen.shown.join() === '遮罩、不能操作', JSON.stringify(seen)]
   } },
+  { id: 'shown-enter-once', group: 'shown', show: 'dock-open', motion: 'no-preference', what: 'F 浮層整塊藏起來再切回來 → 面板、遮罩、面板裡的東西都不重播進場;之後關掉再打開(含藏著時關掉的)→ 照樣滑進來', run: async ({ page }) => {
+    const own = await page.addStyleTag({ path: join(process.cwd(), 'packages/design-system/src/components/AgentPanel/agent-panel.css') }) // 標誌的進場寫在元件自己的樣式檔,量具沒有帶
+    await atMode(page, 'side-by-side'); await setNarrow(page, true); await page.waitForTimeout(400) // 固定等待:等第一次進場播完(250 毫秒),量的是之後有沒有再播
+    const seen = await page.evaluate(async () => {
+      const host = document.querySelector('[data-t="host"]'), frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+      const during = async (act) => {
+        const played = new Set(), on = ({ target, animationName }) => { if (/^(overlay|agent-logo)-enter$/.test(animationName)) played.add(target.matches('[data-t="panel"]') ? '面板' : target.closest('[data-agent-panel-scrim]') ? '遮罩' : target.closest('svg') ? '標誌' : '裡面') }
+        document.addEventListener('animationstart', on, true); act(); await frames(10); document.removeEventListener('animationstart', on, true); return [...played].sort().join()
+      }
+      host.style.display = 'none'; await frames(6)
+      const shown = await during(() => { host.style.display = 'flex' })
+      const close = () => document.querySelector('[data-t="close"]').click()
+      close(); await frames(6)
+      const reopened = await during(() => window.__openAgent()); await new Promise((done) => setTimeout(done, 400)) // 固定等待:同上,等進場播完
+      host.style.display = 'none'; await frames(6); close(); await frames(6); host.style.display = 'flex'; await frames(6)
+      return { shown, reopened, closedHidden: await during(() => window.__openAgent()) }
+    })
+    await own.evaluate((el) => el.remove())
+    return [seen.shown === '' && seen.reopened === '標誌,裡面,遮罩,面板' && seen.closedHidden === '標誌,裡面,遮罩,面板', JSON.stringify(seen)]
+  } },
   { id: 'shown-loaded', group: 'shown', show: 'dock-loaded', what: 'F 一載入就是浮層、底下壓著開著的對話框 → 焦點在輸入框,不掉到頁面', run: async ({ page }) => {
     await atMode(page, 'overlay'); await page.locator('[data-t="issue"]').waitFor()
     await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) })
@@ -330,6 +352,10 @@ const FOCUS_MUTANTS = [
   { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ABOVE.filter((id) => id !== 'dock-covered-above-motion'), apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
   { id: 'above-layer-first-only', group: 'above', what: '只聽蓋住那一刻開著的:從那一層再開出來的確認框關掉後沒人接', file: PANEL_FILE, red: ['dock-covered-above-next'], apply: (s) => replaceOnce(s, /if \(listen\(\) \|\| /, 'if (openLayersAbove(root).length || ') },
   { id: 'shown-inert-late', group: 'shown', what: '等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert', 'shown-loaded'], apply: (s) => replaceOnce(s, /const undo = suppressOutside\(keepForInert\)/, 'const undo = undefined as (() => void) | undefined') },
+  { id: 'shown-replays', group: 'shown', what: '藏起來時不標(修前):切回來從頭播一次', file: PANEL_FILE, red: ['shown-enter-once'], apply: (s) => replaceOnce(s, /effectiveOpen \? 'none' : ''/, "''") },
+  { id: 'shown-replays-logo', group: 'shown', what: '漏標標誌', file: PANEL_FILE, red: ['shown-enter-once'], apply: (s) => replaceOnce(s, /, \.agent-logo-enter/, '') },
+  { id: 'shown-replays-scrim', group: 'shown', what: '遮罩重新掛上照樣給進場(修前)', file: PANEL_FILE, red: ['shown-enter-once'], apply: (s) => replaceOnce(s, /!resumedRef\.current && 'animate/, "'animate") },
+  { id: 'shown-never-again', group: 'shown', what: '藏著時關掉的不拿掉標記:再打開就沒有進場', file: PANEL_FILE, red: ['shown-enter-once'], apply: (s) => replaceOnce(s, /if \(root && \(!effectiveOpen \|\| hiding\)\)/, 'if (root && hiding)') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 

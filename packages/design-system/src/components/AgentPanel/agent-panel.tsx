@@ -548,6 +548,16 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
     const wasRef = React.useRef({ visible: false, isOverlay: false })
+    // 進場只在打開、變成浮層、新訊息進來時播。外層把整塊藏起來(display:none)再切回來時,瀏覽器會把 CSS 動畫從頭播一次 → 藏起來那一刻,已經在畫面上的都標成不播。
+    // 使用者自己關掉的不標、標過的拿掉(Dock 關著也是 display:none):再打開照樣滑進來。遮罩藏著時會卸掉,標不到 → 重新掛上時看 resumedRef 決定給不給進場
+    const resumedRef = React.useRef(false)
+    React.useEffect(() => {
+      const root = rootRef.current, was = wasRef.current, hiding = was.visible && !visible
+      if (!effectiveOpen || (visible && !isOverlay)) resumedRef.current = false
+      else if (hiding) resumedRef.current = was.isOverlay
+      if (root && (!effectiveOpen || hiding))
+        for (const el of [root, ...root.querySelectorAll<HTMLElement>('.animate-overlay-enter, .agent-logo-enter')]) el.style.animation = effectiveOpen ? 'none' : ''
+    }, [effectiveOpen, visible, isOverlay])
     React.useEffect(() => {
       const was = wasRef.current
       wasRef.current = { visible, isOverlay }
@@ -635,7 +645,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute z-[42] animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none"
+            className={cn('absolute z-[42]', !resumedRef.current && 'animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none')}
           />
         )}
         <div
