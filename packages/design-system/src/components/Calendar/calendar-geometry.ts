@@ -86,16 +86,24 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
  * 只留標題的門檻:有時段的事件,一段的寬(欄寬 × 橫跨幾欄;沒跨日 = 欄寬)≤ 這個值就不寫開始時間、只留標題(calendar.spec.md「窄寬度」)。
  * 值 134 = 時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬:可放字的寬 = 欄寬 − 25(格線 1 + 格子左右內距 8 + 色條與間隔 8 + 右內距 8);
  * 最長的時間字「上午10:00」連間隔約 68,加兩個字 28、省略號約 14 = 約 110 → 135 起才放得下(2026-12-24 逐個欄寬實量:61–119 標題 0 字、120 起 1 字、135 起 2 字)。
+ * 時間字更長的語言再往上加,見 `calendarTitleOnlyMaxPx`。
  */
 export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
+/** 134 是照這一串時間字推的 */
+const TITLE_ONLY_TIME_TEXT = '上午10:00' // i18n-dev-only: 只拿去量寬度當基準,不會畫出來也不會念出來
+/** 它的寬(上方 68 − 間隔 4)。沒有中文字型的機器會把「上午」畫得更窄,那時照這個數字比 */
+const TITLE_ONLY_TIME_PX = 64
+/** 標題的刪節號留的寬(上方的 14) */
+const TITLE_ONLY_ELLIPSIS_PX = 14
 
 /**
  * 這一段寫不寫開始時間(calendar.spec.md「窄寬度」先留標題):月格與週 / 日的全天列同一支。`columnWidthPx` = 欄寬、`columns` = 橫跨幾欄;
+ * `titleOnlyMaxPx` = `calendarTitleOnlyMaxPx`;
  * null = 還沒量到,或不看欄寬的地方(「+N」清單、議程)→ 照寫。時間格的方塊標題在前,放不放得下由那一行自己決定(calendar-event-piece.tsx)。
  */
-export function calendarFitsTime(columnWidthPx: number | null, columns: number | null): boolean {
+export function calendarFitsTime(columnWidthPx: number | null, columns: number | null, titleOnlyMaxPx: number): boolean {
   if (columnWidthPx === null || columns === null) return true
-  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+  return columnWidthPx > CALENDAR_NARROW_COLUMN_MAX_PX && columnWidthPx * columns > titleOnlyMaxPx
 }
 
 /**
@@ -118,23 +126,56 @@ export const CALENDAR_EVENT_DETAIL_WIDTH_PX = 360
 /**
  * 事件詳情的標籤欄最寬多少(calendar.spec.md「事件詳情浮層」「標籤欄多寬」;更長就換行;BL-1056):編輯中的日期加時間不被切 ——
  * 內容寬(浮層寬 − 框線 2 − 左右內距 48)− 標籤與值的距離 12 − 編輯框(框線 2 + 左右內距 24 + 間距 8 + 圖示 16 + 字),取整數往下(半個 px 不擠掉字)。
- * 字寬由 Calendar 量當下語言最寬的那一串(calendar-event-detail.tsx `widestDateTimePx`),換語言、換時制不用改數字。
+ * 字寬由 Calendar 量當下語言最寬的那一串(`calendarWidestTimePx`),換語言、換時制不用改數字。
  */
 export function calendarDetailLabelMaxPx(dateTimeTextPx: number): number {
   return CALENDAR_EVENT_DETAIL_WIDTH_PX - 2 - 48 - 12 - (2 + 24 + 8 + 16) - Math.ceil(dateTimeTextPx)
 }
 
-/** canvas 量字要的字型字串:不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組 */
-export function calendarFontOf(element: Element): string {
+/** canvas 量字要的字型 + 用它量到的字寬(`widths`):字型檔晚到時字型的名稱不變、字寬會變,兩個都一樣才算同一份(BL-1292) */
+export interface CalendarFont { css: string; widths: string }
+/**
+ * 字型不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組。`texts` = 呼叫端會拿它量的字;跟上一份一樣就回上一份,
+ * 拿它當依賴的量測不重算、畫面不重畫。
+ */
+export function calendarFontOf(element: Element, texts: readonly string[] = [], prev?: CalendarFont | null): CalendarFont {
   const style = getComputedStyle(element)
-  return `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const css = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const widths = texts.map(calendarTextRuler({ css })).join()
+  return prev?.css === css && prev.widths === widths ? prev : { css, widths }
 }
 /** 量字寬的尺(canvas,不放看不見的元素;時間格「+N」與事件詳情的標籤欄共用)。還沒有字型、或沒有 canvas = 0 */
-export function calendarTextRuler(font: string | null): (text: string) => number {
+export function calendarTextRuler(font: Pick<CalendarFont, 'css'> | null): (text: string) => number {
   const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
-  if (context && font) context.font = font
+  if (context && font) context.font = font.css
   return (text) => (context ? context.measureText(text).width : 0)
 }
+/** 同一把尺,數字一律換成這個字型裡最寬的那一個:選到哪一天、幾點幾分都不會更寬,不用逐日逐分量 */
+function widestDigitRuler(font: CalendarFont | null): (text: string) => number {
+  const width = calendarTextRuler(font)
+  const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
+  return (text) => width(text.replace(/\d/g, digit))
+}
+/** 這個語言、這個時制最寬的一串字有多寬(px):一天每個整點各寫一次(上午 / 下午不一樣寬)。事件詳情的標籤欄與下方的門檻共用 */
+export function calendarWidestTimePx(font: CalendarFont | null, formatter: Intl.DateTimeFormat): number {
+  const width = widestDigitRuler(font)
+  return Math.max(...everyHourText(formatter).map(width))
+}
+const everyHourText = (formatter: Intl.DateTimeFormat): string[] => Array.from({ length: 24 }, (_, hour) => formatter.format(new Date(2026, 11, 22, hour, 22)))
+/**
+ * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061;修前每種語言都是 134,
+ * 韓文、馬來文、墨西哥西文在 135 到 138 之間標題只剩一個字)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
+ * 134 是照一般系統字型推的;使用者那台的字型把「上午10:00」或刪節號畫得更寬(例:只有 DejaVu Sans 的 Linux 多 5px),每種語言一樣再加那麼多。
+ * 差不到半個 px 不算:瀏覽器排字本來就差這麼多。
+ */
+export function calendarTitleOnlyMaxPx(font: CalendarFont | null, time: Intl.DateTimeFormat): number {
+  const extra = calendarWidestTimePx(font, time) - Math.max(TITLE_ONLY_TIME_PX, widestDigitRuler(font)(TITLE_ONLY_TIME_TEXT))
+  const text = calendarTextRuler(font)
+  const widerFont = text(TITLE_ONLY_TIME_TEXT) + text('…') - TITLE_ONLY_TIME_PX - TITLE_ONLY_ELLIPSIS_PX
+  return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX + Math.max(0, Math.ceil(extra)) + Math.max(0, Math.ceil(widerFont - 0.5))
+}
+/** 上面那個門檻量過的每一串字(`calendarFontOf` 的 `texts`) */
+export const calendarTitleOnlyTexts = (time: Intl.DateTimeFormat): string[] => [TITLE_ONLY_TIME_TEXT, '…', ...'0123456789', ...everyHourText(time)]
 
 /**
  * 量到的版面尺寸是 Chromium 的 LayoutUnit(1/64 px)取整後的值:高 117 的格子可能量成 116.984。

@@ -349,7 +349,7 @@ export function GlobalHeader({ rightSlot }: { rightSlot?: React.ReactNode } = {}
  */
 export function PlatformAppBar() {
   return (
-    <div className="flex-shrink-0" data-demo-app-bar="">
+    <div className="shrink-0" data-demo-app-bar="">
       <ChromeHeader className="bg-surface">
         <TruncatedText display="block" className="text-body-lg font-medium">Acme 工作平台</TruncatedText>
       </ChromeHeader>

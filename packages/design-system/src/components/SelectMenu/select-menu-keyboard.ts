@@ -273,10 +273,13 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
   const latest = React.useRef(params)
   latest.current = params
   const closedByTabRef = React.useRef(false)
+  const selectedAtOpenRef = React.useRef(params.isSelected)
 
   // 重新開啟 = 新的一輪,舊的「由 Tab 收起」記號作廢
   React.useEffect(() => {
-    if (params.open) closedByTabRef.current = false
+    if (!params.open) return
+    closedByTabRef.current = false
+    selectedAtOpenRef.current = latest.current.isSelected
   }, [params.open])
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent) => {
@@ -323,14 +326,15 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     e.preventDefault()
     closedByTabRef.current = true
     // flushSync:先讓收起生效(可打字搜尋的輸入框卸載、觸發欄位換回顯示值),再算「下一格」,
-    // 否則算到的會是即將消失的輸入框。已是目前值 → 不重發 onValueChange,只收起。
-    flushSync(() => {
-      if (value !== undefined && !p.isSelected(value)) p.commit(value)
+    // 否則算到的會是即將消失的輸入框。已是目前值 → 不重發 onValueChange,只收起。反白還停在打開時的那個值 = 使用者沒有要改:
+    // 清單開著時別人換了值,也不能把舊的選回去(BL-1275;要選回舊值按 Enter 或點它)。
+    const close = () => flushSync(() => {
+      if (value !== undefined && !p.isSelected(value) && !selectedAtOpenRef.current(value)) p.commit(value)
       else p.close()
     })
     // 下一格 = 觸發欄位關著時按同一個鍵會到的那一格(lib/focus-after-trigger.ts;與選單同一份)。
     // 本浮層關閉動畫期間還在 DOM 裡,裡面的捲動區可 Tab → 排除。
-    focusFromTrigger(trigger, e.shiftKey, (el) => !!content?.contains(el))
+    focusFromTrigger(trigger, e.shiftKey, close, (el) => !!content?.contains(el))
   }, [])
 
   const onCloseAutoFocus = React.useCallback((e: Event) => {

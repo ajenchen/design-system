@@ -9,7 +9,7 @@
  *         react-dom/server 渲染探針元件、在渲染中觸發四個播報鈎子,讀 polite 區域的字:
  *         EN-sentences:包 I18nProvider `drag-announcements` 英文字表 → 提起 / 移過 / 放下 / 取消四句都是那份英文、沒有中文,種類字也換;
  *         EN-instructions:同一份字表 → 交給 dnd-kit 的操作說明換成英文;
- *         NAME-POS:不包 provider、`describe` 給名字 → 四句念名字,放下句帶「第 n 項,共 m 項」,不念 id;
+ *         NAME-POS:不包 provider、`describe` 給名字 → 四句念名字,放下句帶「第 n 項，共 m 項」,不念 id;
  *         NO-NAME:`describe` 只給位置 → 只念種類與位置,不念 id;
  *         HONEST:沒有真的重排(outcome = null)→「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」;
  *         PENDING:寫回要等結果(getOutcome 回 'pending',2026-12-06 BL-257)→ 放下那一刻不念,結果出來 announceUnchanged / announceMoved 才念;
@@ -173,12 +173,12 @@ const EN_SRC = `{
 /** 分頁列的操作說明(keyboard: 'tab-list'):英文 = 上面這份字表、繁中 = DS 預設 */
 const TAB_LIST_EXPECT = {
   en: 'Press Ctrl+Shift+Page Up to move the tab left, or Ctrl+Shift+Page Down to move it right.',
-  zh: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。',
+  zh: '按 Ctrl+Shift+Page Up 把分頁往左移，按 Ctrl+Shift+Page Down 往右移。',
 }
 /** 分頁列(keyboard: 'tab-list')的提起句:只有指標拖曳,不教抓取模式的鍵(2026-12-01 規格核對:修前念「用方向鍵移動,按空白鍵或 Enter 放下」) */
 const TAB_LIST_PICKUP_EXPECT = {
   en: 'Picked up row Acme Corp. Release to drop, or press Escape to cancel.',
-  zh: '已提起列『Acme Corp』,拖到要放的位置後放開,按 Esc 取消',
+  zh: '已提起列『Acme Corp』，拖到要放的位置後放開，按 Esc 取消',
 }
 /** 只有指標拖曳(keyboard: 'none',例:看板卡片;2026-12-05 下游回報)的操作說明:英文 = 上面這份字表、繁中 = DS 預設;不教任何鍵 */
 const POINTER_EXPECT = {
@@ -186,7 +186,7 @@ const POINTER_EXPECT = {
   zh: '按住拖到要放的位置後放開。',
 }
 /** 抓取模式(keyboard: 'grab',預設)的繁中操作說明 —— 加了 'none' 之後舊值不得變(DS 預設) */
-const GRAB_INSTRUCTIONS_ZH = '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。'
+const GRAB_INSTRUCTIONS_ZH = '按空白鍵或 Enter 提起，用方向鍵移動，再按空白鍵或 Enter 放下；按 Esc 取消。'
 const EN_EXPECT = {
   start: 'Picked up row Acme Corp. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.',
   over: 'Moved over Globex',
@@ -196,23 +196,23 @@ const EN_EXPECT = {
 }
 /** DS 預設(繁中)的期望字:名稱 + 位置 / 只有位置(lib/drag-announcements.ts DRAG_ANNOUNCEMENT_DEFAULT_LABELS) */
 const ZH_NAMED = {
-  start: '已提起列『Acme Corp』,用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消',
+  start: '已提起列『Acme Corp』，用方向鍵移動，按空白鍵或 Enter 放下，按 Esc 取消',
   over: '移到『Globex』的位置',
-  end: '已移動列『Acme Corp』,第 3 項,共 10 項',
-  cancel: '已取消移動列『Acme Corp』,回到原位',
+  end: '已移動列『Acme Corp』，第 3 項，共 10 項',
+  cancel: '已取消移動列『Acme Corp』，回到原位',
 }
 /** 放下到另一個容器(BL-184;consumer 原例「Moved P9-4 to In progress」):繁中預設 / 測試字表 / DS 出貨的英文字表 */
 const DESTINATION = 'In progress'
 const DEST_EXPECT = {
-  zh: '已移動列『Acme Corp』到『In progress』,第 3 項,共 10 項',
+  zh: '已移動列『Acme Corp』到『In progress』，第 3 項，共 10 項',
   en: 'Moved row Acme Corp to In progress, position 3 of 10',
   enUs: 'Moved row Acme Corp to In progress, position 3 of 10',
 }
 const ZH_UNNAMED = {
-  start: '已提起列,用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消',
+  start: '已提起列，用方向鍵移動，按空白鍵或 Enter 放下，按 Esc 取消',
   over: '移到第 3 項的位置',
-  end: '已移動列,第 3 項,共 10 項',
-  cancel: '已取消移動列,回到原位',
+  end: '已移動列，第 3 項，共 10 項',
+  cancel: '已取消移動列，回到原位',
 }
 
 const PROBE = `
@@ -321,9 +321,9 @@ const ROWS = [
     (o) => steps.every((s) => o['en-' + s].live === EN_EXPECT[s] && !CJK.test(o['en-' + s].live))],
   ['EN-instructions', 'I18nProvider drag-announcements.instructions → 交給 dnd-kit 的操作說明換成英文',
     (o) => steps.every((s) => o['en-' + s].instructions === EN_EXPECT.instructions)],
-  ['NAME-POS', 'describe 給名字(不包 provider)→ 四句念名字,放下句「第 3 項,共 10 項」,全部不念內部 id',
+  ['NAME-POS', 'describe 給名字(不包 provider)→ 四句念名字,放下句「第 3 項，共 10 項」,全部不念內部 id',
     (o) => steps.every((s) => o['zh-named-' + s].live === ZH_NAMED[s]) && noId(o)],
-  ['NO-NAME', 'describe 只給位置 → 只念種類與位置(「已移動列,第 3 項,共 10 項」「移到第 3 項的位置」),不念內部 id',
+  ['NO-NAME', 'describe 只給位置 → 只念種類與位置(「已移動列，第 3 項，共 10 項」「移到第 3 項的位置」),不念內部 id',
     (o) => steps.every((s) => o['zh-unnamed-' + s].live === ZH_UNNAMED[s]) && noId(o)],
   ['HONEST', '沒有真的重排 →「未變更順序」;移到不能放的地方 →「目前不在可放置的位置」',
     (o) => o['zh-unchanged'].live === '未變更順序' && o['zh-not-over'].live === '目前不在可放置的位置'],
@@ -364,7 +364,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(String\(over\.id\) === String\(active\.id\)\) return undefined/, '') },
   { id: 'sortable-no-placement', what: '可排序清單不分之前 / 之後(= 2026-12-01 前:一律同一個方向詞)', file: DRAG,
     expectRed: ['SORTABLE-PLACEMENT'],
-    apply: (src) => replaceOnce(src, /const here = sortable \? ordinal\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
+    apply: (src) => replaceOnce(src, /const here = sortable \? positiveInt\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
   { id: 'tab-list-pickup-keyboard-sentence', what: "分頁列(keyboard: 'tab-list')提起時照念抓取模式的鍵(= 61b5989c:「用方向鍵移動,按空白鍵或 Enter 放下」)", file: DRAG,
     expectRed: ['TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP'],
     apply: (src) => replaceOnce(src, /const pickedUp = labels\[KEYBOARD_WORDING\[keyboard\]\.pickedUp\]/, 'const pickedUp = labels.pickedUp') },

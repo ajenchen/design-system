@@ -7,7 +7,7 @@
  * 「does not provide an accessible way to present a list of interactive elements」「To present a list of interactive elements, see the Grid Pattern」
  * (https://www.w3.org/WAI/ARIA/apg/patterns/listbox/);combobox 的彈出清單可以是 grid(https://www.w3.org/WAI/ARIA/apg/patterns/combobox/)。
  * 一列一格、字與鈕都在同一格 = React Aria GridList 的組法(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/gridlist/useGridListItem.ts
- * `role: 'row'` / `role: 'gridcell'`)。鍵盤本來就是 grid 的走法(↑↓ 換列、→ 進列裡的鈕,command.tsx routeCommandRowKeys),不改;畫面不改。
+ * `role: 'row'` / `role: 'gridcell'`)。鍵盤本來就是 grid 的走法(↑↓ 換列、→ 進列裡的鈕,command-row-keys.ts routeCommandRowKeys),不改;畫面不改。
  *
  * 為什麼直接寫 DOM:cmdk 把 role 寫死在 consumer props 之後(cmdk 1.1.1 `dist/index.mjs` List `role:"listbox"`、Item `role:"option"`、
  * Group 內層 `role:"group"`),沒有參數可換。React 只在自己的值變了才寫回,這幾個值是常數,所以寫上去不會被蓋掉;新掛上的列由 observer 補。

@@ -267,7 +267,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - **disabled 選項**:`option.disabled` forward 至 menu item——不可點選,鍵盤導覽自動跳過(cmdk `aria-disabled` 行為);帶 `disabledReason` 的方向鍵停得到、不能選,原因出在右側(`../SelectMenu/select-menu.spec.md`「邊界案例」)
 - **大量選項**:清單在高度上限內捲動,`maxHeight`(數字 px 或字串)換掉預設、不超出可用高(`../SelectMenu/select-menu.spec.md`「清單的高度上限」);長清單開 `searchable`(見「Searchable 開啟判斷」);上千個、開得慢再加 `virtualScroll`(預設關;同檔「長清單只畫看得到的列」)
 - **浮層最小寬度(`minWidth`)**:原樣轉給 SelectMenu,只能把下限往上拉(有效下限 = max(觸發欄位寬, 15rem, minWidth)),規則住 `../SelectMenu/select-menu.spec.md`「視覺 vs 語意」
-- **空值**:檢視 / 唯讀 / 停用一律「-」,傳了 placeholder 也不畫(`../Field/field-controls.spec.md`「null / undefined 值」);編輯時無選擇顯 placeholder(預設「選擇…」,省略號是單一字元,同全 DS)。預設字經 I18nProvider 換:`select.placeholder`、搜尋框提示字「搜尋…」`select.searchPlaceholder`、讀屏名稱「搜尋選項」`select.searchAriaLabel`、清除鈕「清除選取」`select.clear`
+- **空值**:檢視 / 唯讀 / 停用一律「-」,傳了 placeholder 也不畫(`../Field/field-controls.spec.md`「null / undefined 值」);編輯時無選擇顯 placeholder(預設「選擇…」,省略號是單一字元,同全 DS),放不下就截斷、不折行,兩種 `display` 相同(BL-1378)。預設字經 I18nProvider 換:`select.placeholder`、搜尋框提示字「搜尋…」`select.searchPlaceholder`、讀屏名稱「搜尋選項」`select.searchAriaLabel`、清除鈕「清除選取」`select.clear`
 - **值不在選項裡**(選項還沒載入、或那一項已經下架):顯示那個值本身,不改選別的選項
 
 ---

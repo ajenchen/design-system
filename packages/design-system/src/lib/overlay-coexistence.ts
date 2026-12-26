@@ -14,7 +14,7 @@
  * `inertOutside([...保留節點])`(本檔下方)—— 保留節點以外的整棵樹設原生 `inert`(一次處理鍵盤、指標、無障礙樹),
  * 保留節點自己完全不受影響;頁面上**不屬於任何控件**的播報區(`[aria-live]`,例:Toast 區、DS 的 polite / assertive 播報)也保留,
  * 和 Radix 一般 modal 用的 `hideOthers` 同一個目的;
- * 不支援 `inert` 的瀏覽器才退回 `aria-hidden` 套件的 `hideOthers`。
+ * 不支援 `inert` 的瀏覽器才退回 `aria-hidden`(同一套上鎖,只換屬性)。
  * 2026-10-07 前用的是 `aria-hidden` 套件的 `suppressOthers`,為什麼換掉見 `inertOutside` 的說明(它和 Radix 共用一份計數)。
  *
  * ── 刻意不做的事 ──────────────────────────────────────────────────────
@@ -25,12 +25,14 @@
  */
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { createPortal } from 'react-dom'
-import { hideOthers } from 'aria-hidden'
+import { createPortal, flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
 
 export type CoexistenceTargets = () => Element[]
+/** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
+const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => el?.isConnected)
 
 /**
  * 「保留這些節點、其餘全部 inert」的唯一實作,**自己記帳**,不借 `aria-hidden` 套件的 `suppressOthers` / `inertOthers`。
@@ -61,11 +63,12 @@ export type CoexistenceTargets = () => Element[]
  * 播報區**自己裡面**的互動元素(例:Toast 的「復原」)保持可用,與一般 modal 下 Toast 仍可點的行為相同。
  *
  * ── 這份怎麼記 ──
- * 只數**本實作**自己的鎖(`inertLocks`),只控制 `inert`;Radix 的 `aria-hidden` 鎖由 `aria-hidden` 套件自己數,兩邊互不相干,
+ * 只數**本實作**自己的鎖(`inertLocks`),只控制 `inert`;Radix 的 `aria-hidden` 鎖由它自己數,兩邊互不相干,
  * 解鎖順序怎麼交錯都各自歸零。同一個節點被多個並存浮層(並存對話框 + AI agent 浮層)同時 inert 時,最後一個解開才拿掉。
  * 第一次上鎖時節點**已經**是 inert(不是本實作設的)→ 記下來,歸零時不拿掉(不碰別人的屬性;與 `aria-hidden` 套件同一條)。
  * 回傳的解鎖函式**冪等**:呼叫第二次什麼都不做(不會把別的鎖的計數多減一次)。
- * 不支援 `inert` 時退回 `hideOthers`:那時控制的是同一個 `aria-hidden` 屬性,與 Radix 共用計數反而正確(同一個屬性、誰最後解誰拿掉)。
+ * 不支援 `inert` 時改設 `aria-hidden`,走同一套上鎖與計數。原本退回 `aria-hidden` 套件的 `hideOthers`,理由是與 Radix 共用一份計數;
+ * Radix 後來改用自己包裡的那一份(`@radix-ui/utils/dist/aria-hidden.mjs`),早就不共用了,只剩每個有浮層的產品多帶一整個套件(2026-12-26 BL-1365)。
  */
 /** 控件:鍵盤或指標可操作的元素。祖先鏈上有它的播報區屬於那個控件,不單獨保留(見 inertOutside「不屬於控件的播報區保留」)。 */
 const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
@@ -79,9 +82,10 @@ function inertOutside(targets: Element[]): () => void {
   const body = targets[0]?.ownerDocument.body
   const kept = body ? targets.filter((el) => body.contains(el)) : []
   if (!body || kept.length === 0) return () => {}
-  if (!Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'inert')) return hideOthers(kept, body)
-  // 不屬於控件的播報區保留(見上方說明);已在保留節點裡面的不必重複
-  const live = Array.from(body.querySelectorAll('[aria-live]')).filter((el) => !kept.some((k) => k.contains(el)) && !insideControl(el, body))
+  // 不支援 `inert` 的瀏覽器退回 `aria-hidden`(只擋讀屏);上鎖、計數、解鎖同一套
+  const attr = 'inert' in HTMLElement.prototype ? 'inert' : 'aria-hidden'
+  // 不屬於控件的播報區保留(見上方說明;`aria-hidden` 不擋鍵盤,控件裡的也保留);已在保留節點裡面的不必重複
+  const live = Array.from(body.querySelectorAll('[aria-live]')).filter((el) => !kept.some((k) => k.contains(el)) && (attr !== 'inert' || !insideControl(el, body)))
   const keepAll = [...kept, ...live]
   // 保留節點與它們到 body 的祖先鏈:這條鏈上的節點往下走,鏈外的兄弟整棵 inert;保留節點本身不往下走
   const path = new Set<Element>()
@@ -95,8 +99,8 @@ function inertOutside(targets: Element[]): () => void {
       const count = (inertLocks.get(child) ?? 0) + 1
       inertLocks.set(child, count)
       if (count === 1) {
-        if (child.hasAttribute('inert')) inertBeforeLock.add(child)
-        else child.setAttribute('inert', '')
+        if (attr === 'inert' ? child.hasAttribute(attr) : child.getAttribute(attr) === 'true') inertBeforeLock.add(child)
+        else child.setAttribute(attr, attr === 'inert' ? '' : 'true')
       }
       locked.push(child)
     }
@@ -111,7 +115,7 @@ function inertOutside(targets: Element[]): () => void {
       if (count > 0) { inertLocks.set(el, count); continue }
       inertLocks.delete(el)
       if (inertBeforeLock.has(el)) inertBeforeLock.delete(el)
-      else el.removeAttribute('inert')
+      else el.removeAttribute(attr)
     }
   }
 }
@@ -138,7 +142,7 @@ function logicalPath(path: readonly EventTarget[]): Element[] {
   for (const t of out.slice()) {
     const stage = maskStageOf.get(t)
     if (!stage) continue
-    for (let cur: Element | null = stage; cur; cur = cur.parentElement) if (!out.includes(cur)) out.push(cur)
+    for (const el of ancestorsOf(stage)) if (!out.includes(el)) out.push(el)
   }
   return out
 }
@@ -155,6 +159,13 @@ function withMaskHostSegments(targets: Element[]): Element[] {
   return out
 }
 
+/** @internal 此刻就停用保留節點以外的一切,回傳解除(下方 hook 用;AgentPanel 的節點不必等掛上,自己先套一次)。各自記帳,跟別的鎖怎麼交錯都行。 */
+export function suppressOutside(keep: CoexistenceTargets): (() => void) | undefined {
+  const targets = withMaskHostSegments(mountedOf(keep))
+  // 一個保留節點都沒有時什麼都不做:抑制「除了空集合以外的一切」等於抑制整頁。
+  return targets.length ? inertOutside(targets) : undefined
+}
+
 /**
  * @param active   浮層是否開著
  * @param keep     要保留可用的節點(回傳陣列的函式,在 effect 內才呼叫 —— ref 那時才有值)
@@ -166,10 +177,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     let frame = 0
     const apply = () => {
       frame = 0
-      const targets = withMaskHostSegments(keep().filter((el): el is Element => !!el && el.isConnected))
-      // 一個保留節點都沒有時什麼都不做:抑制「除了空集合以外的一切」等於抑制整頁。
-      if (targets.length === 0) return
-      undo = inertOutside(targets)
+      undo = suppressOutside(keep)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(apply) }
     // **等一個影格再套用**。保留集合通常含「浮層自己的 Content」,而 Content 走 Portal、
@@ -347,9 +355,9 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 圓形入口鈕原本挖 40×40 的方洞,四個角露出沒被遮的底色 = 那個「白方塊」。四個角各讀實際 border-radius(px / %;
       // `rounded-full` 的 9999px 依 CSS 規則夾到邊長一半,相鄰兩角相加超過邊長時等比縮),用弧線畫子路徑;直角元素路徑與舊版相同。
       type Hole = { r: DOMRect; radii: [number, number, number, number] }
-      const radiusPx = (value: string, w: number, h: number, axis: 'w' | 'h') => {
+      const radiusPx = (value: string, w: number) => {
         const v = value.trim().split(/\s+/)[0] ?? '0' // 「a / b」橢圓角只取水平值(DS 沒有橢圓角)
-        if (v.endsWith('%')) return (parseFloat(v) / 100) * (axis === 'w' ? w : h)
+        if (v.endsWith('%')) return (parseFloat(v) / 100) * w
         return parseFloat(v) || 0
       }
       const boxes = (el: Element): Hole[] => {
@@ -362,18 +370,14 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         const cs = getComputedStyle(el)
         const hitTestable = cs.pointerEvents !== 'none'
         if (!(hitTestable || PAINTS.has(el.tagName.toLowerCase()))) return [...el.children].flatMap(boxes)
-        let radii: [number, number, number, number] = [
-          radiusPx(cs.borderTopLeftRadius, r.width, r.height, 'w'), radiusPx(cs.borderTopRightRadius, r.width, r.height, 'w'),
-          radiusPx(cs.borderBottomRightRadius, r.width, r.height, 'w'), radiusPx(cs.borderBottomLeftRadius, r.width, r.height, 'w'),
-        ].map((v) => Math.max(0, Math.min(v, r.width / 2, r.height / 2))) as [number, number, number, number]
+        let radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+          .map((v) => Math.max(0, Math.min(radiusPx(v, r.width), r.width / 2, r.height / 2))) as [number, number, number, number]
         // CSS「相鄰圓角相加不得超過該邊長」:超過就全體等比縮(css-backgrounds-3 §5.5 corner-overlap)
         const f = Math.min(1, r.width / ((radii[0] + radii[1]) || 1), r.width / ((radii[2] + radii[3]) || 1), r.height / ((radii[0] + radii[3]) || 1), r.height / ((radii[1] + radii[2]) || 1))
         if (f < 1) radii = radii.map((v) => v * f) as [number, number, number, number]
         return [{ r, radii }]
       }
-      const holesData = keep()
-        .filter((el): el is Element => !!el && el.isConnected)
-        .flatMap(boxes)
+      const holesData = mountedOf(keep).flatMap(boxes)
       // 洞換成某個盒子的座標(左上 = (ox, oy));形狀(畫法、命中區、夾進外框、圓角收斂)交給 overlay-mask-geometry.ts
       const holesAt = (ox: number, oy: number): MaskHole[] => holesData.map(({ r, radii }) => ({ x1: r.left - ox, y1: r.top - oy, x2: r.right - ox, y2: r.bottom - oy, radii }))
       let next: MaskState
@@ -396,35 +400,33 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
-      const animating = keep().some((el) => !!el && el.isConnected && typeof el.getAnimations === 'function'
+      const animating = mountedOf(keep).some((el) => typeof el.getAnimations === 'function'
         && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       if (animating) frame = requestAnimationFrame(compute)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }
     compute()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
-    for (const el of keep()) if (el && ro) ro.observe(el)
-    if (ro && selfRef.current) ro.observe(selfRef.current)
-    if (ro && stageRef?.current) ro.observe(stageRef.current)
+    // 平常排到下一格算;藏起來再出現的那一次當場算完,第一格就有遮罩。已經排著的那一格先取消:留著的話多一條,保留元素在動時每切一次就多重算一輪
+    const self = selfRef.current! // 兩段都一定畫出自己的盒子
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(whenLaidOut(self, schedule, () => { cancelAnimationFrame(frame); flushSync(compute) })) : null
+    // 形狀上面已經算好,下一格才開始看:多半是在尺寸通知裡掛上的(整塊藏起來再出現),宿主那段比面板淺,當場看的話這一輪送不出去,
+    // 瀏覽器會往頁面丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到(同 DataTable/lib/row-height-watch.ts)
+    const watching = requestAnimationFrame(() => {
+      for (const el of [...keep(), self, stageRef?.current]) if (el) ro?.observe(el)
+    })
     // 常駐殼的**內容**換掉時(面板 → 入口鈕、入口鈕 → 面板)洞也要重算:殼本身是 display:contents,
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null
     for (const el of keep()) if (el && mo) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
-    window.addEventListener('resize', schedule)
-    window.addEventListener('scroll', schedule, true)
     // 過渡 / 動畫結束再算最後一次(playState 掃描與結束事件互為保險)
-    document.addEventListener('transitionend', schedule, true)
-    document.addEventListener('transitioncancel', schedule, true)
-    document.addEventListener('animationend', schedule, true)
+    const events = ['resize', 'scroll', 'transitionend', 'transitioncancel', 'animationend']
+    for (const type of events) window.addEventListener(type, schedule, true)
     return () => {
-      document.removeEventListener('transitionend', schedule, true)
-      document.removeEventListener('transitioncancel', schedule, true)
-      document.removeEventListener('animationend', schedule, true)
-      if (frame) cancelAnimationFrame(frame)
+      for (const type of events) window.removeEventListener(type, schedule, true)
+      cancelAnimationFrame(frame)
+      cancelAnimationFrame(watching)
       ro?.disconnect()
       mo?.disconnect()
-      window.removeEventListener('resize', schedule)
-      window.removeEventListener('scroll', schedule, true)
     }
   }, [keep, selfRef, stageRef])
   return state
@@ -440,9 +442,10 @@ function recordPressPaths() {
   window.addEventListener('pointerdown', (event) => { pressPaths.set(event, logicalPath(event.composedPath())) }, { capture: true, passive: true })
 }
 
-function ancestorsOf(el: Element): Element[] {
+/** 由自己往外的祖先鏈(含自己) */
+function ancestorsOf(el: Element | null): Element[] {
   const chain: Element[] = []
-  for (let cur: Element | null = el; cur; cur = cur.parentElement) chain.push(cur)
+  for (let cur = el; cur; cur = cur.parentElement) chain.push(cur)
   return chain
 }
 
@@ -539,10 +542,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined
-    const start = node instanceof Element ? node : node.parentElement
-    const here: Element[] = []
-    if (!pressed) for (let cur: Element | null = start; cur; cur = cur.parentElement) here.push(cur)
-    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(here)
+    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
     if (findKeptOverlay(chain, kept)) return true

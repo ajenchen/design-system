@@ -11,6 +11,7 @@
  *       turquoise 放回深字 / amber 改白字 → I4 指名該 map 與色相並紅;綠色調暗到比橘色暗 → 門檻跟著上移、I4 指名 orange 換桶並紅;
  *       amber 調暗跨過門檻 → I4 換桶格紅並寫明「需 user 確認」;寫死 orange-6 底配 text-white → I6 指名檔:行並紅;
  *       塞回第三張「色相 → 白 / 深」表 → I4 單一來源格紅;checkbox-box.tsx 勾號自己判色 → I4 勾號接線格紅
+ *       semantic.css 的 --chart-4 換成別的色相、chart.tsx 沒跟 → I7 指名那一個並紅
  *       (test-categorical-color-invariants.mjs 全部對照都跑)。
  *   綠: 現行色票全綠。不是抽籤 —— 純靜態解析 primitives.css / semantic.css / categorical-color.ts / tag.spec.md 並用固定公式算色,
  *       掃描是檔案系統走訪,沒有瀏覽器、沒有時間相依,同一份 worktree 重複跑結果恆等。
@@ -26,6 +27,7 @@
 //        門檻由 primitives 現算;詳見下方 I4 段。
 //   (I5) 色階順序:號碼 = 離所在底色多遠。
 //   (I6) 類別色實心底的字色不得寫死:元件 / 範例同一行自己配 step-6 底與字色 → 紅(改用 CAT_SOLID / CAT_SOLID_TOKENS)。
+//   (I7) 圖表標籤的色相對照:chart.tsx 的 SOLID_HUES 抄的是 semantic.css 的 --chart-N 與 --warning,兩邊(淺、深都看)要一樣。
 //
 // 改 categorical-color.ts / 加色相必跑此 script。fail → exit 1。
 // Run: `node scripts/gates/static/categorical-color-invariants.mjs`(deterministic audit chain)。
@@ -33,15 +35,18 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadCategoricalMaps } from '../../lib/categorical-color-maps.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SSOT = join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts')
 // 對照組用:meta-test 以環境變數指向「舊版 / 故意弄壞」的 primitives 副本(唯讀,不寫 repo 檔)
 const PRIMITIVES = process.env.CATEGORICAL_COLOR_PRIMITIVES ?? join(ROOT, 'packages/design-system/src/tokens/color/primitives.css')
-const SEMANTIC = join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
+const SEMANTIC = process.env.CATEGORICAL_COLOR_SEMANTIC ?? join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
 
 const src = readFileSync(SSOT, 'utf8')
+// 色表實際算出來的值(逐字寫的與 perHue 產生的都在);I1–I3 與 I4「單一來源」讀這一份
+const maps = loadCategoricalMaps(src)
 const failures = []
 const passes = []
 const rec = (id, label, pass, detail = '') =>
@@ -53,41 +58,18 @@ if (!huesBlock) { console.error('✗ 無法解析 CATEGORICAL_HUES'); process.ex
 const HUES = [...huesBlock[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1])
 rec('I2', `CATEGORICAL_HUES 解析出 12 色相`, HUES.length === 12, `got ${HUES.length}: ${HUES.join(',')}`)
 
-// ── 解析每個 map 的 block(export const NAME...= { ... }) ──
+// ── 逐張表比對(讀算出來的值,見上方 maps)──
 // 8 個 categorical map:CAT_SUBTLE / CAT_SOLID / CAT_INTERACT / CAT_SUBTLE_TOKENS /
 // CAT_SOLID_TOKENS / CAT_EVENT / CAT_EVENT_OPEN(Calendar 詳情開著的那一段維持滑過色,2026-11-26 加)/ CAT_ACCENT。neutral 非色相,不在 map(consumer 自處理),不檢查。
 const MAP_NAMES = ['CAT_SUBTLE', 'CAT_SOLID', 'CAT_INTERACT', 'CAT_SUBTLE_TOKENS', 'CAT_SOLID_TOKENS', 'CAT_EVENT', 'CAT_EVENT_OPEN', 'CAT_ACCENT']
 
-function extractMapBlock(name) {
-  // 從 `export const NAME` 到該宣告的第一個 top-level `}` 收尾(map 內無巢狀 { 除了 CAT_INTERACT 的 { hover, active })。
-  const start = src.indexOf(`export const ${name}`)
-  if (start === -1) return null
-  // 找該 const 的 `= {` 起點,然後配對大括號
-  const eq = src.indexOf('= {', start)
-  if (eq === -1) return null
-  let depth = 0, i = eq + 2
-  for (; i < src.length; i++) {
-    if (src[i] === '{') depth++
-    else if (src[i] === '}') { depth--; if (depth === 0) { i++; break } }
-  }
-  return src.slice(eq + 3, i - 1)
-}
-
-// 取某 hue 在 map block 內的「該行 / 該 entry」原始字串
-function entryFor(block, hue) {
-  // key 可能是 `blue:` 或 `'deep-orange':`
-  const re = new RegExp(`(?:^|\\n)\\s*(?:'${hue}'|${hue})\\s*:\\s*([^\\n]*)`, 'g')
-  const m = re.exec(block)
-  return m ? m[1] : null
-}
-
 for (const name of MAP_NAMES) {
-  const block = extractMapBlock(name)
-  if (block === null) { rec('parse', `map ${name} 存在`, false, '找不到 export const'); continue }
+  const map = maps[name]
+  if (!map) { rec('parse', `map ${name} 存在`, false, '找不到 export const'); continue }
 
   // I2 完整性:12 色相皆在
   for (const h of HUES) {
-    const entry = entryFor(block, h)
+    const entry = h in map ? JSON.stringify(map[h]) : null
     rec('I2', `${name} 含色相 ${h}`, entry !== null)
     if (entry === null) continue
 
@@ -114,7 +96,7 @@ for (const f of [PRIMITIVES, SEMANTIC]) {
   const css = readFileSync(f, 'utf8')
   for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:/g)) cssDefs.add(m[1])
 }
-const referenced = new Set([...src.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
+const referenced = new Set([...JSON.stringify(maps).matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
 // neutral / 通用 semantic token(--secondary 等)亦在 CSS;若有不在 CSS 的 → 漏定義
 for (const tok of referenced) {
   rec('I3', `引用 token ${tok} 已在 CSS 定義`, cssDefs.has(tok), '未在 primitives.css / semantic.css 找到定義')
@@ -175,8 +157,6 @@ const registered = {}
 for (const m of src.matchAll(/^\s*\*\s*\|\s*([a-z-]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*(白|深)/gm)) {
   registered[m[1]] = { light: +m[2], dark: +m[3], bucket: m[4] === '白' ? 'white' : 'dark' }
 }
-const solidBlock = extractMapBlock('CAT_SOLID')
-const solidTokensBlock = extractMapBlock('CAT_SOLID_TOKENS')
 const tagSpec = readFileSync(TAG_SPEC, 'utf8')
 const tagTableStart = tagSpec.indexOf('### Subtle vs Solid 色彩對照')
 const tagTable = tagTableStart === -1 ? '' : tagSpec.slice(tagTableStart, tagSpec.indexOf('\n\n**', tagTableStart))
@@ -208,8 +188,8 @@ for (const h of HUES) {
   }
 
   // 實作:兩張 map 的字色 = 現算的桶
-  for (const [mapName, block] of [['CAT_SOLID', solidBlock], ['CAT_SOLID_TOKENS', solidTokensBlock]]) {
-    const actual = textBucket(entryFor(block ?? '', h) ?? '')
+  for (const [mapName, map] of [['CAT_SOLID', maps.CAT_SOLID], ['CAT_SOLID_TOKENS', maps.CAT_SOLID_TOKENS]]) {
+    const actual = textBucket(JSON.stringify(map?.[h]) ?? '')
     rec('I4', `${mapName}.${h} 字色 = ${bucketWord(bucket)}字`, actual === bucket,
       moved
         ? `${mapName}.${h} 是${actual === 'unknown' ? '無法辨識的' : bucketWord(actual)}字;現算${bucketWord(bucket)}字,但這是換桶(見同色相換桶格)。${BUCKET_CHANGE_NOTE}`
@@ -254,6 +234,11 @@ for (const m of src.matchAll(/^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\b[^=\n]*
   const body = src.slice(m.index + m[0].length, i)
   const hueKeys = HUES.filter((h) => new RegExp(`^\\s*(?:'${h}'|${h.includes('-') ? `'${h}'` : h})\\s*:`, 'm').test(body)).length
   if (hueKeys >= 2 && foregroundRe.test(body) && !SOLID_FOREGROUND_MAPS.includes(name)) extraForegroundMaps.push(`${name}(${hueKeys} 個色相)`)
+}
+// 用函式產生的表沒有字面的色相鍵,看算出來的值
+for (const [name, map] of Object.entries(maps)) {
+  const hueKeys = HUES.filter((h) => map && typeof map === 'object' && h in map).length
+  if (hueKeys >= 2 && foregroundRe.test(JSON.stringify(map)) && !SOLID_FOREGROUND_MAPS.includes(name) && !extraForegroundMaps.some((s) => s.startsWith(`${name}(`))) extraForegroundMaps.push(`${name}(${hueKeys} 個色相)`)
 }
 rec('I4', `單一來源:categorical-color.ts 決定實心底前景的表只有 ${SOLID_FOREGROUND_MAPS.join(' / ')}`, extraForegroundMaps.length === 0,
   `多出 ${extraForegroundMaps.join('、')} —— ${FOREGROUND_NOTE}`)
@@ -356,6 +341,22 @@ for (const file of scanFiles) {
 rec('I6', `類別色實心底的字色不寫死(掃 ${scannedFiles} 個檔)`, scannedFiles > 0 && hardcoded.length === 0,
   scannedFiles === 0 ? '一個檔都沒掃到 = 量具壞了'
     : `${hardcoded.join('、')} 在同一行自己配了實心底的字色 → 改用 CAT_SOLID / CAT_SOLID_TOKENS(字色由 categorical-color.ts「實心底字色原則」決定);真的是特例 → 同一行 @cat-solid-ok: <理由>`)
+
+// ── I7 圖表標籤的色相對照(2026-12-26)──────────────────────────────────────────────────
+//    標籤要白字或深字看長條是哪個色相;`--chart-N`、`--warning` 的色相住 semantic.css,程式執行時讀不到,chart.tsx 只好抄一份。
+//    每一個宣告(淺色、深色各一)都要跟抄的那一份同色相;semantic.css 有的 `--chart-N` 一個都不能少。
+{
+  const chartSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/Chart/chart.tsx'), 'utf8')
+  const table = chartSrc.match(/const SOLID_HUES[^=]*=\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+  const copied = Object.fromEntries([...table.matchAll(/'?([\w-]+)'?:\s*'([a-z-]+)'/g)].map((m) => [m[1], m[2]]))
+  const owned = {}
+  for (const m of readFileSync(SEMANTIC, 'utf8').matchAll(/^\s*--(chart-\d+|warning):\s*([^;]+);/gm)) (owned[m[1]] ??= []).push(m[2].match(/^var\(--color-([a-z-]+)-\d+\)$/)?.[1] ?? m[2])
+  rec('I7', 'semantic.css 讀得到 --chart-N(淺、深)與 --warning', Object.keys(owned).length >= 6 && Object.entries(owned).every(([token, hues]) => hues.length === (token === 'warning' ? 1 : 2)), `讀到 ${JSON.stringify(owned)} —— 宣告的寫法改了,這一格要跟著改`)
+  for (const token of new Set([...Object.keys(owned), ...Object.keys(copied)])) {
+    rec('I7', `chart.tsx SOLID_HUES 的 ${token} = semantic.css`, owned[token] !== undefined && owned[token].every((hue) => hue === copied[token]),
+      `chart.tsx 寫 ${copied[token] ?? '(沒有)'},semantic.css 是 ${owned[token]?.join(' / ') ?? '(沒有)'} —— 照 semantic.css 改 chart.tsx,否則長條上的字會配錯黑白`)
+  }
+}
 
 // ── Output ──
 console.log('\n=== Categorical Color SSOT Invariants ===')

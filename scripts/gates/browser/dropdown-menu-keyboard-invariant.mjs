@@ -39,11 +39,11 @@
  *   E  「多層子選單」:鍵盤開到第三層 → Esc ×3,每次等開著的層數降一層,再比對焦點(待辦 → 行動 App 改版 → 移動到 → 更多動作)
  *   R  開到第二層後,同一個工作裡送 → 開第三層、第三層一進 DOM 就送 Esc(= 主執行緒忙時兩鍵排在一起送進來)→ 剩 2 層、焦點「行動 App 改版」。
  *      dismissable-layer 1.2 起只有「上一次重繪時是最上層」的那一層掛 Esc 監聽,新的一層掛上後下面幾層要等重繪才拿掉;這一格把 Esc 釘在那段空檔裡
- *      (E 案的真按鍵落不落在空檔看機器快慢:CI 紅、本機綠)。修法 dropdown-menu-keyboard.ts routeEscapeToTopLayer
+ *      (E 案的真按鍵落不落在空檔看機器快慢:CI 紅、本機綠;真按鍵一定落在空檔的那一種由 overlay-nested-dismiss 的 O-menu-* 守)。修法 lib/overlay-escape.ts rejudgeLayersOnEscape(BL-1396)
  *   L  反方向的空檔(減少動態):開到第二層後,同一段送鍵送 ← 收起第二層、它一離開 DOM 就送 Esc → 0 層、焦點「更多動作」。
  *      減少動態下子選單沒有收合動畫、← 當下卸載;dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
- *      修法 lib/overlay-escape.ts recoverUnheardEscape(2026-12-24 起所有浮層共用;之前只有選單自己的 recoverUnhandledEscape)
+ *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
  *   S  第一層按 Shift+Tab → 0 層、焦點 = 關著時在觸發鈕上按 Shift+Tab 的落點(「指派給我」)
@@ -282,7 +282,7 @@ if (isMain) await main()
 
 async function main() {
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
-  const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForFocusStable } = await import('../../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForFocusStable } = await import('../../lib/launch-browser.mjs')
   const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
   const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
   const SELFTEST = process.argv.includes('--selftest')
@@ -452,7 +452,7 @@ async function main() {
     if (!(await settleAfterInteraction(page, { capMs: 3000 })).ok) { rec('L', 'instrument', '前提:開到第二層後版面 3 秒內沒有靜止'); return }
     // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;減少動態下子選單沒有收合動畫、當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
-    // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts recoverUnheardEscape
+    // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts rejudgeLayersOnEscape
     // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
     // DS 的保險每一下都把自己重掛成最後一個,一定排在這一支後面(它留住之後不往下傳,在 <html> 讀就什麼都收不到)。
     // 讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。
@@ -742,7 +742,7 @@ async function main() {
     rec('F3 浮鈕選單開著點外面 → 選單關、焦點不被搶回浮鈕', judgeFabReturn({ how: 'outside', openAfter: await openCount(), focusOnFab }), `focusOnFab=${focusOnFab},等待期間焦點換了 ${stable.changes} 次`)
   })
 
-  await browser.close(); await server.stop()
+  await closeBrowserBetweenRounds(browser); await server.stop()
 
   // O1–O4:選單項是使用端的元素(另開一個瀏覽器,每種弄壞在同一頁重掛)
   const ownBrowser = await launchBrowser(); const own = await ownBrowser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -828,7 +828,7 @@ async function main() {
     if (!(error instanceof InstrumentError)) throw error
     rec('O1–O4', 'instrument', error.message)
   }
-  await ownBrowser.close()
+  await closeBrowserBetweenRounds(ownBrowser)
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
   const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -866,7 +866,7 @@ async function main() {
     if (!(error instanceof InstrumentError)) throw error
     rec('CH3', 'instrument', error.message)
   }
-  await chipBrowser.close()
+  await closeBrowserBetweenRounds(chipBrowser)
 
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱選單鍵盤正確${SELFTEST ? ',也不能宣稱對照組紅得對' : ''}:`)

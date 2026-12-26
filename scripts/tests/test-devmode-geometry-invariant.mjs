@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { resolveProvisionedPlaywrightRuntime } from '../../infra/governance/lib/playwright-runtime.mjs'
-import { launchBrowser } from '../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser } from '../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const CANONICAL_UTILS = join(ROOT, 'packages/storybook-config/addons/ds-devmode/utils')
@@ -201,7 +201,7 @@ for (const dpr of DPRS) {
       await context.close()
     }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 

@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
+import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
 // ── useTruncated — 單行文字截斷偵測引擎(SSOT)─────────────────────────────────
 // 收斂 Breadcrumb TruncatedLabel / DataTable TruncateCell(兩處 module-level shared ResizeObserver 引擎
@@ -11,13 +13,16 @@ import * as React from 'react'
 //
 // 三處變異點皆以 options 注入,**行為零漂移**:
 //   - Breadcrumb / DataTable:預設 scrollWidth>clientWidth。
-//   - Tag:trigger≠量測元素(observe root、量測內層 span)+ Canvas measureText(flex 內 scrollWidth
-//     不可靠)+ useLayoutEffect(避免 paint flash)+ deps=[children] → 全走 options。
+//   - Tag:Canvas measureText(flex 內 scrollWidth 不可靠)+ useLayoutEffect(避免 paint flash)+ deps=[children]
+//     → 全走 options。
+//
+// **看的就是量的那一格**(2026-12-26):外層的寬由容器決定時,多了圖示或移除鈕只有放字的那一格變窄、外層不變,只看外層會停在舊的答案。
+//   自己畫的字 → `ref` 掛在放字的那一格(提示的觸發點在外層也一樣,例 Tag);字由別人畫在裡面 → `watch: watchTruncateInside`(例 InlineEdit 的 renderRead)。
 
-type RoCallback = (entry: ResizeObserverEntry) => void
+type RoCallback = () => void
 
 let sharedRO: ResizeObserver | null = null
-const sharedROCallbacks = new WeakMap<Element, RoCallback>()
+const sharedROCallbacks = new Map<Element, RoCallback>()
 
 // 全 DS 共用單一 ResizeObserver,dispatch 到 per-element callback(2026-04-22 DataTable D3 perf audit
 // 成果:10 col × 100 row = 1 RO 而非 1000)。element 卸載時 cleanup,singleton RO 本身不 disconnect。
@@ -25,10 +30,11 @@ function getSharedRO(): ResizeObserver {
   if (sharedRO) return sharedRO
   sharedRO = new ResizeObserver((entries) => {
     entries.forEach((e) => {
-      const cb = sharedROCallbacks.get(e.target)
-      if (cb) cb(e)
+      sharedROCallbacks.get(e.target)?.()
     })
   })
+  // 字型檔晚到:字變寬,框的寬不一定變(寬由容器決定的欄位、事件方塊),觀察者不會響(BL-1292)。跟觀察者一樣全 DS 只掛一支
+  onFontsLoaded(() => sharedROCallbacks.forEach((cb) => cb()))
   return sharedRO
 }
 
@@ -42,14 +48,41 @@ function observeShared(el: Element, cb: RoCallback): () => void {
   }
 }
 
+/**
+ * @internal `watch` 的另一種看法:看 `el` 裡面每一個 `.truncate`,節點增減或換了字(換值、控件自己重畫)就重看一次。
+ * 給字由別人畫、掛不到它身上的地方用;自己畫的字把 `ref` 掛在放字的那一格就好。
+ * 不走上面共用的那一支:裡面的標籤自己也在看同一格,共用名單一格只記一個人;用的地方一欄一個(InlineEdit),不是一格一個。
+ */
+export function watchTruncateInside(el: HTMLElement, onChange: () => void): () => void {
+  const sizes = new ResizeObserver(onChange)
+  const collect = () => {
+    sizes.disconnect()
+    const parts = el.querySelectorAll('.truncate')
+    // 有得看的,觀察者下一幀會自己叫一次 onChange;一個都沒有才當場叫(不讀版面)
+    parts.forEach((part) => sizes.observe(part))
+    if (!parts.length) onChange()
+  }
+  const nodes = new MutationObserver(collect)
+  nodes.observe(el, { childList: true, characterData: true, subtree: true })
+  collect()
+  const stopFonts = onFontsLoaded(onChange)
+  return () => {
+    nodes.disconnect()
+    sizes.disconnect()
+    stopFonts()
+  }
+}
+
 export interface UseTruncatedOptions {
   /**
    * 偵測策略:回傳 `true` = 截斷、`false` = 未截斷、`undefined` = 本次無法量測(保留前一狀態)。
    * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。元素要有自己的寬(區塊、行內方塊或 flex 子項):
    * 純行內元素這兩個值恆為 0、ResizeObserver 也不通知,永遠判成沒截斷(BL-816)。
-   * Tag 傳自訂 fn:observe root、內部 `querySelector('[data-tag-text]')` + Canvas measureText。
+   * Tag 傳 Canvas measureText。
    */
   measure?: (observedEl: HTMLElement) => boolean | undefined
+  /** @internal 看哪裡的寬:回傳停止。預設 = `ref` 那一格自己;字由別人畫在裡面時傳 `watchTruncateInside`。call-site 固定值,訂閱當下讀一次。 */
+  watch?: (el: HTMLElement, onChange: () => void) => () => void
   /**
    * deps 變更時 cleanup + 重新量測 / 重新訂閱(Tag 傳 `[children]`)。預設 `[]`(mount-once)。
    * 元素裡的字換了不必傳:hook 自己比對並重量。
@@ -78,7 +111,7 @@ const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientW
 export function useTruncated<E extends HTMLElement = HTMLElement>(
   options: UseTruncatedOptions = {},
 ): { ref: React.MutableRefObject<E | null>; isTruncated: boolean } {
-  const { measure = defaultMeasure, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
+  const { measure = defaultMeasure, watch = observeShared, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
   // MutableRefObject(consumer 可經 callback ref 寫入 .current 以與 forwardedRef 合併,如 Tag)。
   const ref = React.useRef<E | null>(null)
   const [isTruncated, setIsTruncated] = React.useState(false)
@@ -120,16 +153,17 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
       raf = requestAnimationFrame(check)
       t = setTimeout(check, 100)
     }
-    const cleanup = observeShared(el, check)
+    const cleanup = watch(el, check)
     return () => {
       remeasureRef.current = null
-      if (textRaf) cancelAnimationFrame(textRaf)
-      if (raf) cancelAnimationFrame(raf)
-      if (t) clearTimeout(t)
+      // 沒排過的是 0 / undefined,取消它們不做事
+      cancelAnimationFrame(textRaf)
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
       cleanup()
     }
     // deps 由 consumer 決定(預設 [] = 只訂閱一次;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;
-    // recheckAfterPaint / timing 是 call-site 固定字面值,只在訂閱當下讀一次。exhaustive-deps 只認 useEffect /
+    // watch / recheckAfterPaint / timing 是 call-site 固定字面值,只在訂閱當下讀一次。exhaustive-deps 只認 useEffect /
     // useLayoutEffect 等已知名字(config 未設 additionalHooks),不檢查 `useIsoEffect` 別名 → 這裡不掛 eslint-disable。
   }, [enabled, ...deps])
 
@@ -145,4 +179,21 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   })
 
   return { ref, isTruncated }
+}
+
+const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll('.truncate')).some((part) => part.scrollWidth > part.clientWidth)
+
+/**
+ * @internal 觸發欄位裡的值由別人畫(PeoplePicker 的頭像 + 名字)時:鍵盤焦點停在欄位自己身上,才看裡面的字有沒有被截(BL-1336)。
+ * 滑過不歸它:那段字自己有提示、頭像有名片,整個欄位都算觸發點會兩個一起開。
+ * `ref` 掛在放值的那一格,`focusProps` 掛在欄位上。先在捕獲階段量好,Radix 的 onFocus 才看得到(同 TruncatedText 的 onFocusCapture)。
+ */
+export function useFieldFocusTruncated<E extends HTMLElement>(deps: React.DependencyList) {
+  const [focused, setFocused] = React.useState(false)
+  const { ref, isTruncated } = useTruncated<E>({ enabled: focused, timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
+  const focusProps = {
+    onFocusCapture: (e: React.FocusEvent) => setFocused(e.target === e.currentTarget && matchesFocusVisible(e.target)),
+    onBlurCapture: () => setFocused(false),
+  }
+  return { ref, focusProps, isTruncated: focused && isTruncated }
 }

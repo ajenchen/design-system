@@ -115,9 +115,9 @@ End: `N files checked, K path-dead, L self-placement drift.` Report only this en
 Your job: judge the two Tailwind bug patterns no hook sees. 任意值缺 `var()`(`w-[--foo]`)已由 `check_opacity_token_usage.sh` 判。
 
 Check 1 — tailwind-merge 自訂 utility 未註冊:
-- Find custom font-size / text-color utilities used in `className={cn(...)}`
+- Find custom utilities that are not plain colors (font-size, background-image …) used in `className={cn(...)}`
 - Cross-reference with `src/lib/utils.ts` tailwind-merge config
-- Flag any custom `text-*` / `bg-*` / `border-*` utility not explicitly registered
+- Flag any custom non-color `text-*` / `bg-*` / `border-*` utility not explicitly registered (plain colors need no entry: tailwind-merge treats unknown names in these families as colors)
 
 Check 2 — Unused Swatch / TokenCell helper after past edits:
 - If a file has `const Swatch = ...` but no `<Swatch` usage, flag

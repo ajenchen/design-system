@@ -103,7 +103,7 @@ function BodyScrollDialog() {
   return (
     <>
       <Toaster />
-      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後用 Tab 移到條款，按方向鍵捲動。">
+      <ExampleSection description="標題與操作列留在原位，各自帶一條分隔線，內容區不必再加線。打開後按三次 Tab（或一次 Shift + Tab）移到條款，再按方向鍵捲動。">
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="tertiary">查看服務條款更新</Button>

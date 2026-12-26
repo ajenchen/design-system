@@ -2078,6 +2078,7 @@ if (singleHookMode
 // 不認得 `--group-id`,所以 0.1.0-beta.151 先讓入口(這裡)與驗證器認得 id、產出不帶;main 認得之後才打開輸出。
 const {
   providerHookGroupId,
+  projectProviderHookMatcher,
   providerPatchWrites,
   resolveLegacyProviderHookGroup,
   resolveLegacyProviderHookDispatch,
@@ -2383,6 +2384,13 @@ const readsConversation = (item) => typeof item.descriptor.transcript === 'strin
 const matchesWrite = (matcher) => Boolean(matcher?.split('|').includes('Write'))
 const matcherMatches = (matcher) => !matcher || matcher.split('|').includes(tool)
   || (patchWrites !== null && matchesWrite(matcher)) || matcher.split('|').some(matchesShape)
+// 只讀的檢視頁工具。會寫檔、上傳、刪除的(upload_asset / copy_file / create_from_type / db_write_files / delete_artifact …)與不認得的都不在裡面:
+// 它們沒跑到發布檢查時照舊提醒「檢查跳過」(BL-1266)
+const READ_ONLY_PAGE_TOOL = /^(?:ArtifactComments|mcp__claude-artifacts__(?:guide|(?:get|list|read|describe)_[a-z_]+|db_(?:get|list|query|profiles|rules_get|usage|whoami)))$/u
+const looselyMatches = (matcher) => {
+  if (!matcher?.split('|').some((token) => shapeAliasesFor(token).length)) return false
+  return new RegExp(projectProviderHookMatcher(matcher, provider.adapter.hookView.matcherAliases), 'i').test(tool)
+}
 let selectedRegistrations
 if (singleHookMode) {
   selectedRegistrations = registeredDescriptors.filter((item) => (
@@ -2414,6 +2422,11 @@ if (singleHookMode) {
     requestedGroupIndices.clear()
     for (const index of legacyDispatch.indices) requestedGroupIndices.add(index)
   } else if (event !== requestedEvent || !matcherMatches(requestedGroup?.matcher)) {
+    // BL-913:設定檔這一組的 matcher 帶「工具名形狀」(上面 shapeAliasesFor)時,整串被 Claude Code 當成不鎖頭尾的正規式,
+    // 沒登記的工具(例 ArtifactComments 比中 Artifact)也會叫進來。設定帶 id、工具只讀、而且那串字照這種比法真的比得中它 = 是比對太鬆叫進來的,
+    // 不是派錯組 → 這一組不適用,安靜結束。比不中的(Write 派到這一組)、沒有形狀別名的組、沒帶 id 的舊設定照舊紅。
+    // 不分大小寫:實際看過 mcp__claude-artifacts__guide 被叫進來,它只有不分大小寫才比得中。
+    if (requestedGroupId !== null && event === requestedEvent && READ_ONLY_PAGE_TOOL.test(tool) && looselyMatches(requestedGroup?.matcher)) process.exit(0)
     if (legacyDispatchMode && !requestedGroup) failNotRegistered()
     fail(`provider hook adapter blocked:event/group payload mismatch:${requestedEvent}:${requestedGroupText}:${event || '<missing>'}:${tool || '<missing>'}`)
   }

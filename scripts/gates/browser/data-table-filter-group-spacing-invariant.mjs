@@ -80,7 +80,7 @@
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 // B(收尾內距)借姊妹閘的量具與規則 4 的期望值;K 的「看得見的東西」借 pageKit —— 同一種量法只有一個住所(本檔不另寫一份)
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
@@ -480,7 +480,7 @@ async function withPage(fn) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     return await fn(page, server)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 /** 兩種密度各量一趟(mutation 只給 --selftest (b))。 */

@@ -8,7 +8,7 @@
  * `components/DataTable/data-table.spec.md`「四、行高模式」。這裡只放程式。
  *
  * 開發檢查只在非正式建置跑(協調者 2026-12-11 採乙案):呼叫端一律包在 `process.env.NODE_ENV !== 'production'` 底下
- *(effect 用 `if (process.env.NODE_ENV === 'production') return` 開頭),消費端打包器在正式建置把整段連同這支出口、登記表與字句一起刪掉。
+ *(開頭 `if (process.env.NODE_ENV === 'production') return` 也刪得掉這支出口與字句,但 esbuild 會留下 return 之後呼叫到的其他函式;只給提醒用的函式要跟著刪就整段包起來),消費端打包器在正式建置把整段連同登記表一起刪掉。
  * 消費端要收提醒就另建一份開發模式建置(`NODE_ENV=development vite build`,範本 `npm run audit:a11y` 這樣做)。
  *
  * 兩支:
@@ -24,6 +24,8 @@
  *
  * 不改任何畫面:這支只印字、記紀錄,不回傳任何會影響渲染的值;正式建置裡它整支不在。
  */
+
+import { useEffect, type DependencyList, type EffectCallback } from 'react'
 
 /** 甲類 `misuse` = 寫錯(不可認領);乙類 `tradeoff` = 選擇的代價(可認領) */
 export type DsDevWarningKind = 'misuse' | 'tradeoff'
@@ -133,9 +135,19 @@ export function dsDevWarn(code: DsDevWarningCode, message: string, options: { su
   }
 }
 
+/**
+ * 只給開發提醒用的 effect,正式建置整個拿掉。寫成 `React.useEffect(() => { if (NODE_ENV …) … })` 會留一個空的 effect,正式版每次重畫照樣比一次相依值。
+ * 相依值照 `useEffect` 檢查(eslint.config.mjs `additionalHooks`)。
+ */
+export function useDevEffect(effect: EffectCallback, deps?: DependencyList): void {
+  // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps -- (2026-12-26 BL-1365)同一份成品裡 NODE_ENV 不會變,每次重畫走的是同一邊;相依值由呼叫端給
+  if (process.env.NODE_ENV !== 'production') useEffect(effect, deps)
+}
+
 /** 從元件根元素讀「哪一個」:`aria-label` → `aria-labelledby` 指到的字 → `id`;都沒有 = null */
 export function dsDevSubjectOf(el: Element | null | undefined): string | null {
-  if (!el) return null
+  // 正式建置直接是 null:呼叫端用開頭 return 擋的那幾處,esbuild 會把這支整份留下來(見檔頭)
+  if (process.env.NODE_ENV === 'production' || !el) return null
   const label = el.getAttribute('aria-label')?.trim()
   if (label) return label
   const labelledBy = el.getAttribute('aria-labelledby')?.trim()

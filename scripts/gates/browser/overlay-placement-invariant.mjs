@@ -26,6 +26,20 @@
  *            D-narrow-inside = 面板離視窗四邊 ≥ 8,月曆、每一欄時間、「確定」左右都在面板裡(修前右緣 494、「確定」按不到);
  *            D-narrow-reachable = 打開停在最上面看得到月曆,點一個時面板不跳(只捲時間那一欄,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
  *            對照列 C-wide-side-by-side:1280 寬時間欄照樣在月曆右邊、上下同高(一般寬度不變)。
+ *         S  左右側的浮層捲到一半、視窗改大小(2026-12-26,BL-1339):S-scrolled-stays = 右側放得下 → 捲動位置不變;
+ *            S-scrolled-stays-narrow = 左右都放不下、改開在上下側 → 捲動位置不變;
+ *            S-shapes-like-fresh = 八種內容(內文、自己有上限、寫死高、倒著排、兩塊各自捲…)沒捲 / 捲到中間 / 捲到底,視窗變矮 → 停在跟重新打開一樣的地方;
+ *            S-content-grows = 浮層蓋住錨點時,裡面的內容自己變長(浮層沒有重繪:圖片載入、裡面元件自己的狀態)→ 當格就擺好(中途沒有一格超出視窗)、停在跟重新打開一樣的地方;
+ *            S-back-to-radix = 左右都放不下之後改成交給 Radix 擺(視窗變寬右側放得下了、使用端把 side 改成下方)→ 上限也交回,再變矮照樣整塊在視窗內;
+ *            S-one-jump = 視窗變高時一次換到該在的地方、用上多出來的高(裡面自己吃可用高、內文裡有一小塊捲到底兩種),不一點一點爬;
+ *            S-own-max-height = 使用端給了 maxHeight → 照那個高判,內文多長、捲到哪都一樣;
+ *            S-inner-half = 裡面拿可用高的一半當上限(使用端沒給、有給 maxHeight 各一),捲到底時視窗變矮 → 一次到位,跟重新打開一樣;
+ *            S-exact-fit = 下方空間剛好等於浮層的高 → 停在下方、不來回換;
+ *            S-smooth-continues = 同一個情境,平滑捲到一半視窗變矮 → 照樣捲到底(BL-1361:不暫時放寬上限去量高);
+ *            S-smooth-inner = 同上,捲的那一塊自己拿可用高當上限(ProfileCard 那種;使用端另外給了 maxHeight 也一樣)→ 照樣捲到底;
+ *            S-inner-cap-changes = 裡面自己有上限的清單捲過之後放寬上限 → 下方放不下,改開到上方;收回去 → 回到下方(用的是現在的高);
+ *            S-endless-scroll = 清單一直捲不停(程式每格捲)時放寬上限 → 照樣改開到上方(不等捲動停下);
+ *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
  *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
@@ -47,6 +61,8 @@
  *            (= 自包、劫持應用層設定)時掃描窗口不共用,第二個要重新等 0.5 秒(delayed-open)。
  *            2026-12-24(BL-NEW-1):T-held-outer = 產品自己控制開關的提示包著放不下的字:這次不開 → 讀得到全文;
  *            開了(當下或晚 200 毫秒)→ 只留外層那一個。
+ *            2026-12-26(BL-1241):T-late-link-focused = 截斷的字掛上之後才由裡面的元件換成連結 / 輸入框,而且當場由程式放焦點
+ *            (layout effect、effect、autoFocus)→ 主控台沒有錯誤;換好之後按 Tab 停上去,提示照樣出全文。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
  *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
@@ -132,7 +148,108 @@ const FAMILY_NAMES = { popover: 'Popover', dropdown: 'DropdownMenu', submenu: 'D
 const SIDE_IDS = SIDE_FAMILIES.flatMap((f) => [`V-${f}`, `P-${f}`])
 const F_END_IDS = FIELD_ROWS.filter((r) => r.want === 'end').map((r) => r.id)
 
+/** 把「固定的可用高 → offsetHeight」換成別的量法(一段接在 get height() 裡的程式) */
+const measureBy = (src, body) => replaceOnce(src, /ownCap = true\n\s+node\.style\.setProperty\([^\n]*\n\s+return node\.offsetHeight/, body)
+/** 修前的量法:暫時拿掉高度上限量一次再放回(restore = 把被夾回 0 的捲動位置也放回去) */
+const liftCap = (src, restore) => measureBy(src, `const scrolled = [node, ...node.querySelectorAll('*')].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop] as const)
+            const previous = node.style.maxHeight
+            node.style.maxHeight = 'none'
+            const height = node.offsetHeight
+            node.style.maxHeight = previous
+            ${restore ? 'for (const [el, top] of scrolled) el.scrollTop = top' : ''}
+            return height`)
+
 const MUTANTS = [
+  {
+    id: 'height-lifts-cap',
+    what: '修前(BL-1361):量高時暫時拿掉高度上限、量完把捲動位置放回去 —— 平滑捲動停在半路',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-smooth-continues', 'S-smooth-inner', 'S-scrolled-stays-narrow', 'S-own-max-height', 'S-one-jump', 'S-content-grows'],
+    apply: (src) => liftCap(src, true),
+  },
+  {
+    id: 'height-lifts-cap-loses-scroll',
+    // 平滑捲動不紅:夾回 0 之後瀏覽器照樣捲到底,弄斷它的是「放回去」那一下
+    what: '修前(BL-1339):暫時拿掉高度上限量一次,量完不把捲動位置放回去',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-scrolled-stays-narrow', 'S-own-max-height', 'S-one-jump', 'S-content-grows'],
+    apply: (src) => liftCap(src, false),
+  },
+  {
+    id: 'height-always-lifted',
+    what: '修前(BL-1339):用不到高的時候也照量',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-scrolled-stays', 'S-scrolled-stays-narrow', 'S-own-max-height', 'S-one-jump', 'S-content-grows'],
+    apply: (src) => replaceOnce(liftCap(src, false), /const align = o\.fieldAlign/, 'void size.height\n  const align = o.fieldAlign'),
+  },
+  {
+    id: 'judge-waits-for-scroll',
+    what: '捲動中先不判、停 0.1 秒再判,沒有上限、重新打開也不清(BL-1361 的上一版少了兩道補救)',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-endless-scroll', 'S-reopen-after-scroll'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const evaluate = React\.useCallback\(\(\) => \{/, 'const scrolledAt = React.useRef(0), retry = React.useRef(0)\n  const evaluate = React.useCallback(() => {\n    clearTimeout(retry.current)\n    if (Date.now() - scrolledAt.current < 100) { retry.current = window.setTimeout(evaluate, 100); return }'),
+      /const stop = watchPopper\(node, evaluate\)/, 'node.addEventListener("scroll", () => { scrolledAt.current = Date.now() }, true)\n    const stop = watchPopper(node, evaluate)'),
+  },
+  {
+    id: 'cap-follows-side',
+    what: '可用高照 Radix 按「現在擺在哪」算的 —— 浮層貼到邊時長不大,內容變長沒有東西通知重判;裡面自己吃可用高時,擺法與高互相追',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-one-jump', 'S-content-grows', 'S-inner-cap-changes', 'S-endless-scroll'],
+    apply: (src) => replaceOnce(src, /\n\s+node\.style\.setProperty\(OVERLAY_AVAILABLE_HEIGHT_VAR, [^\n]*/, ''),
+  },
+  {
+    id: 'cap-on-frame',
+    what: '不改可用高,直接在外框寫死 max-height —— 蓋掉使用端自己給的,交回 Radix 擺時也還留著',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-own-max-height', 'S-back-to-radix', 'S-content-grows'],
+    apply: (src) => replaceOnce(src, /node\.style\.setProperty\(OVERLAY_AVAILABLE_HEIGHT_VAR, /, "node.style.setProperty('max-height', "),
+  },
+  {
+    id: 'judge-next-frame',
+    what: '浮層變大小時等 React 排到下一格才換位置 —— 內容變長的那一格超出視窗',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-content-grows'],
+    apply: (src) => replaceOnce(src, /\(\) => flushSync\(evaluate\)/, 'evaluate'),
+  },
+  {
+    id: 'cap-never-handed-back',
+    what: '改成 Radix 擺之後上限不交回 —— 視窗再變矮就超出去',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-back-to-radix'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(!ownCap\) [^\n]*/, ''),
+  },
+  {
+    id: 'height-adds-unscrolled',
+    what: '不固定可用高,把捲動區還沒捲到的量加上去當作高 —— 捲到底時加 0,壓住了還說放得下',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-shapes-like-fresh', 'S-inner-half', 'S-content-grows', 'S-own-max-height', 'S-inner-cap-changes'],
+    apply: (src) => measureBy(src, `return node.offsetHeight + Math.max(0, ...[...node.querySelectorAll('*')].map((el) => (/auto|scroll/.test(getComputedStyle(el).overflowY) ? el.scrollHeight - el.clientHeight - Math.abs(el.scrollTop) : 0)))`),
+  },
+  {
+    id: 'height-probes-one-pixel',
+    what: '不固定可用高,放寬 1px 看有沒有長高來判「壓住了沒」—— 裡面拿可用高的一半時只長 0.5px,看不出來',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-inner-half', 'S-content-grows'],
+    apply: (src) => measureBy(src, `const before = node.offsetHeight
+            node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, \`calc(\${getComputedStyle(node).getPropertyValue(OVERLAY_AVAILABLE_HEIGHT_VAR) || '100vh'} + 1px)\`)
+            const height = node.offsetHeight
+            node.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR)
+            return height === before ? height : 1e6`),
+  },
+  {
+    id: 'exact-fit-does-not-fit',
+    what: '空間剛好等於浮層的高也算放不下',
+    file: 'tokens/elevation/overlay-geometry.ts',
+    expectRed: ['S-exact-fit'],
+    apply: (src) => replaceOnce(src, /space\[s\] >= \(horizontal/, 'space[s] > (horizontal'),
+  },
+  {
+    id: 'height-remembered',
+    what: '量過一次就一直用那個高 —— 內容變了還是舊的',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-inner-cap-changes', 'S-endless-scroll', 'S-content-grows', 'S-one-jump'],
+    apply: (src) => replaceOnce(src, /return node\.offsetHeight/, 'return ((node as any).__height ??= node.offsetHeight)'),
+  },
   {
     id: 'field-align-off',
     what: '欄位類選單不判 align(PopoverContent 不讀 FieldMenuAlignScope)= 修前:一律左緣對齊',
@@ -165,7 +282,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', ...F_END_IDS],
+    expectRed: ['V-popover', 'P-popover', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -233,7 +350,8 @@ const MUTANTS = [
     //(react-dom 19.3.1 getHighestPriorityLanes 的 `lanes & 42`;18.3.1 同名函式三級各自回傳),沒有「跳過再重放」這一步 —— 2026-12-22 CI 實測照綠。
     // React 19 那一列由 tooltip-suppressed-open-not-live 證明會紅
     react18Only: true,
-    expectRed: ['T-suppressed-open'],
+    // T-late-link-focused:截斷的字也是先壓住、焦點進來才活過來,走同一段轉接 → 同樣停不下來、整棵樹卸掉
+    expectRed: ['T-late-link-focused', 'T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
   },
@@ -282,6 +400,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /for \(const inner of layer\.waiting\) inner\.dismiss\(\)/, 'void 0'),
   },
   {
+    id: 'truncated-focus-flushes-in-effect',
+    what: '焦點進到截斷的字裡就強制同步重畫(BL-1241 第一版):程式放的焦點還在 React 的 effect 裡,開發模式報錯',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-late-link-focused'],
+    apply: (src) => replaceOnce(src, /onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, 'onFocusCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))}'),
+  },
+  {
     id: 'popper-anchor-no-reassert',
     what: 'Radix 不把錨點交回自己(react-popper 1.5.0 以前的寫法;BL-911):React 19 StrictMode 重放 / Activity 由藏到顯、元素錨點寫在 Trigger 前面時,'
       + '錨點停在已脫離的第一顆按鈕(BL-665、BL-667 回報的樣子)',
@@ -293,14 +418,14 @@ const MUTANTS = [
     what: '錨點可見判定拿掉「Radix 的錨點量不到就不蓋回」(BL-665 修前的判定):DS 判登記處的錨點看得到,就把 Radix 對 0×0 錨點藏起的浮層蓋回可見 → 畫在 (0, 8)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['A-anchor-mismatch-hidden'],
-    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !hidden && !lost && /, 'node.toggleAttribute(SHOWN, !hidden && '),
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !\(hidden \|\| lost\) && /, 'node.toggleAttribute(SHOWN, !hidden && '),
   },
   {
     id: 'anchor-visibility-lost-either-axis',
     what: '「Radix 的錨點量不到」改成寬或高任一邊是 0:游標類的虛擬錨點(寬 0)被誤判成量不到,只露一小條時不再蓋回可見',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['A-caret-anchor-shown'],
-    apply: (src) => replaceOnce(src, /radix\.width === 0 && radix\.height === 0/, '(radix.width === 0 || radix.height === 0)'),
+    apply: (src) => replaceOnce(src, /radix\("width"\) === 0 && radix\("height"\) === 0/, '(radix("width") === 0 || radix("height") === 0)'),
   },
   {
     id: 'hovercard-padding-12',
@@ -336,7 +461,8 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
@@ -415,6 +541,25 @@ function DateTimeScene({ which }) {
 }
 const anchorStyle = (vw, y = 200) => ({ position: 'fixed', left: vw / 2 - 40, top: y, width: 80, height: 32 })
 const rows = (n) => Array.from({ length: n }, (_, i) => <div key={i} style={{ padding: '4px 12px' }}>第 {i + 1} 列說明文字</div>)
+/** S-shapes-like-fresh 量的幾種內容(捲的那一塊掛 data-area):內文;捲動區「自己最多長到哪」的各種寫法;沒有捲動區 */
+const SHAPES = {
+  '內文': <PopoverBody data-area="">{rows(20)}</PopoverBody>,
+  '自己寫上限的清單': <div data-area="" style={{ maxHeight: 180, overflowY: 'auto' }}>{rows(60)}</div>,
+  '寫死高的清單': <div data-area="" style={{ height: 180, overflowY: 'auto' }}>{rows(60)}</div>,
+  '寫死高的 ScrollArea': <ScrollArea style={{ height: 180 }}>{rows(60)}</ScrollArea>,
+  '寫死比例的清單': <div data-area="" style={{ aspectRatio: '5 / 3', overflowY: 'auto' }}>{rows(60)}</div>,
+  '倒著排的清單': <div data-area="" style={{ display: 'flex', flexDirection: 'column-reverse', minHeight: 0, overflowY: 'auto' }}>{rows(20)}</div>,
+  '左右兩塊各自捲': <div style={{ display: 'flex', minHeight: 0 }}>{[20, 8].map((n) => <div key={n} data-area={n === 20 ? '' : undefined} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{rows(n)}</div>)}</div>,
+  '沒有捲動區': <div>{rows(12)}</div>,
+}
+window.__shapes = Object.keys(SHAPES)
+/** S-one-jump 量的兩種內容;S-smooth-inner、S-inner-half 各一種(外面多一層會捲的內文:外框壓不到裡面那一塊) */
+const JUMPS = {
+  '裡面自己吃可用高': <div data-area="" style={{ maxHeight: 'var(--radix-popper-available-height)', overflowY: 'auto' }}>{rows(60)}</div>,
+  '內文裡的一塊自己吃可用高': <PopoverBody><div data-area="" style={{ maxHeight: 'var(--radix-popper-available-height)', overflowY: 'auto' }}>{rows(60)}</div></PopoverBody>,
+  '內文裡的一塊拿可用高的一半': <PopoverBody><div data-area="" style={{ maxHeight: 'calc(var(--radix-popper-available-height) * 0.5)', overflowY: 'auto' }}>{rows(60)}</div></PopoverBody>,
+  '內文裡有一小塊捲到底': <PopoverBody><div data-area="" style={{ height: 60, overflowY: 'auto' }}><div style={{ height: 63 }}>備註</div></div>{rows(18)}</PopoverBody>,
+}
 function SideScene({ family, vw }) {
   if (family === 'popover') return (
     <Popover open>
@@ -492,6 +637,14 @@ function Scene() {
     <Popover open>
       <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></PopoverTrigger>
       <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>{rows(3)}</PopoverContent>
+    </Popover>
+  )
+  if (s.kind === 'scrolled') return (
+    <Popover open={!s.closed}>
+      <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: s.left, top: s.top ?? 200, width: 40, height: 32 }}>開</button></PopoverTrigger>
+      <PopoverContent side={s.side ?? 'right'} width={300} maxHeight={s.own} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>
+        {s.shape ? (SHAPES[s.shape] ?? JUMPS[s.shape]) : s.cap ? <div data-list="" style={{ maxHeight: s.cap, overflowY: 'auto' }}>{rows(60)}</div> : <PopoverBody>{s.eats ? <div data-area="" style={{ maxHeight: 'var(--radix-popper-available-height)', overflowY: 'auto' }}>{rows(s.lines)}<div style={{ height: s.more }} /></div> : <>{rows(s.lines ?? 60)}<div style={{ height: s.more }} /></>}</PopoverBody>}
+      </PopoverContent>
     </Popover>
   )
   return null
@@ -852,6 +1005,21 @@ function HeldOuterCase({ mode }) {
     </Tooltip>
   )
 }
+/** 截斷的字掛上之後才換成連結 / 輸入框,換好當場由程式放焦點;'tab' 不放焦點,等使用者按 Tab */
+window.__tLate = {}
+function LateFocused({ how, id }) {
+  const [ready, setReady] = React.useState(false)
+  const link = React.useRef(null)
+  window.__tLate[id] = () => setReady(true)
+  React.useLayoutEffect(() => { if (ready && how === 'layout') link.current.focus() }, [ready, how])
+  React.useEffect(() => { if (ready && how === 'effect') link.current.focus() }, [ready, how])
+  if (!ready) return '北區門市三年期設備維護合約'
+  return how === 'auto' ? <input autoFocus aria-label="合約名稱" data-t="" defaultValue="北區門市三年期設備維護合約" /> : <a ref={link} href="#contract" data-t="">北區門市三年期設備維護合約</a>
+}
+const lateCase = (how) => ({ id }) => (
+  <div style={{ width: 96 }}><style>{'.truncate { display: block; overflow: hidden; white-space: nowrap }'}</style><button>前一格</button><TruncatedText display="block"><LateFocused how={how} id={id} /></TruncatedText></div>
+)
+const LATE = { 'late-tab': lateCase('tab'), 'late-layout': lateCase('layout'), 'late-effect': lateCase('effect'), 'late-auto': lateCase('auto') }
 /** 外層一份 Provider、兩顆相鄰的圖示鈕(工具列逐一掃描) */
 function ScanCase() {
   return (
@@ -871,7 +1039,7 @@ window.__tMount = (which, strict) => {
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
+  const Case = { ...LATE, style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
   const parts = <><EffectProbe id={id} /><Case id={id} /></>
   const el = which === 'bare' ? parts : <TooltipProvider>{parts}</TooltipProvider>
   const root = createRoot(host)
@@ -1019,6 +1187,40 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     for (const mode of ['closed', 'open', 'late']) heldRuns.push(await runHeld(mode))
     check('T-held-outer', 'contract', '產品控制開關的提示包著放不下的字:這次不開 → 讀得到全文;開了(當下或晚 200 毫秒)→ 只留外層那一個(BL-NEW-1)',
       heldRuns.every((r) => r.ok), heldRuns)
+    const consoleErrors = []
+    const onConsole = (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 100)) }
+    page.on('console', onConsole)
+    const lateRuns = []
+    for (const strict of [false, true]) for (const how of ['tab', 'layout', 'effect', 'auto']) {
+      const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [`late-${how}`, strict])
+      await page.waitForFunction((h) => window.__tLate[h], id, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:harness 沒有渲染出來`) })
+      await frames(6)
+      consoleErrors.length = 0
+      const errorsBefore = await page.evaluate(() => window.__tErrors.length)
+      // 等到條件成立,或 React 丟了例外(整棵樹已卸掉,等不到了)
+      const until = (check, arg) => page.waitForFunction(([src, a, n]) => window.__tErrors.length > n || new Function('a', `return ${src}`)(a), [check, arg, errorsBefore], { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      const at = `[data-t-host="${id}"]`
+      await page.evaluate((h) => window.__tLate[h](), id)
+      await until('document.querySelector(a + " [data-t]") !== null', at)
+      let tip = null
+      if (how === 'tab') {
+        await page.evaluate((h) => document.querySelector(`${h} button`)?.focus(), at)
+        await page.keyboard.press('Tab')
+        tip = await until('[...document.querySelectorAll("[role=tooltip]")].some((n) => n.textContent.includes(a))', '北區門市三年期設備維護合約')
+      } else await until('document.activeElement === document.querySelector(a + " [data-t]")', at)
+      await frames(6)
+      const end = await page.evaluate(([h, n]) => {
+        const target = document.querySelector(`${h} [data-t]`)
+        return { crashed: window.__tErrors.slice(n).map((e) => e.slice(0, 120)), present: target !== null, focused: target !== null && document.activeElement === target }
+      }, [at, errorsBefore])
+      // 樹被卸掉 = 產品壞了(這一掛判紅);東西還在、焦點卻不在它身上 = 這一趟沒量到
+      if (end.present && !end.crashed.length && !end.focused) throw new InstrumentError(`${id}:焦點沒有停到換出來的那一個`)
+      await unmount(id)
+      lateRuns.push({ id, tip, ...end, errors: [...consoleErrors], ok: end.present && !end.crashed.length && consoleErrors.length === 0 && tip !== false })
+    }
+    page.off('console', onConsole)
+    check('T-late-link-focused', 'contract', '截斷的字掛上之後才換成連結 / 輸入框:換好當場由程式放焦點(layout effect、effect、autoFocus)→ 主控台沒有錯誤;按 Tab 停上去 → 提示出全文(一般模式與 StrictMode;BL-1241)',
+      lateRuns.every((r) => r.ok), lateRuns)
     const react = await page.evaluate(() => window.__tReact)
     if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
     // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了
@@ -1202,6 +1404,233 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     const m = await page.evaluate(() => ({ c: document.querySelector('[data-probe="content"]').getBoundingClientRect().toJSON(), a: document.querySelector('[data-anchor]').getBoundingClientRect().toJSON(), fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
     const c = rect(m.c), a = rect(m.a)
     check('C-popover-fits', 'control', '首選側放得下 → 照 Radix:開在右側、左緣 = 錨點右緣 + 8,沒有 data-side-fallback', Math.abs(c.l - (a.r + GAP)) <= TOL && m.fallback == null, { content: c, anchor: a, fallback: m.fallback })
+  }
+
+  // ── S:左右側的浮層捲到一半,視窗改大小 → 留在原本讀到的地方(BL-1339)──
+  for (const [id, width, left, title] of [
+    ['S-scrolled-stays', 1280, 200, '右側放得下的浮層捲到一半、視窗變矮再變高 → 捲動位置不變,中途也沒捲過(修前彈回最上面)'],
+    ['S-scrolled-stays-narrow', SMALL.width, 180, '左右都放不下、改開在上下側的浮層:同上,捲動位置不變(要用到不設上限時的高)'],
+  ]) {
+    await scene({ kind: 'scrolled', left }, { width, height: 420 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const start = await page.evaluate(() => {
+      const area = document.querySelector('[data-probe="content"] [data-slot="surface-body"]')
+      area.scrollTop = 90
+      area.style.scrollBehavior = 'smooth' // 產品寫了平滑捲動:放回去也不能變成一段動畫
+      window.__moved = 0
+      requestAnimationFrame(() => requestAnimationFrame(() => area.addEventListener('scroll', () => { window.__moved += 1 })))
+      return area.scrollTop
+    })
+    if (start !== 90) throw new InstrumentError(`${id}:內文捲不到 90(${start})—— 情境沒造出來`)
+    await settle('[data-probe="content"]')
+    const at = []
+    for (const height of [360, 460]) {
+      await page.setViewportSize({ width, height })
+      await settle('[data-probe="content"]')
+      at.push(await page.evaluate(() => document.querySelector('[data-probe="content"] [data-slot="surface-body"]').scrollTop))
+    }
+    const m = await page.evaluate(() => ({ moved: window.__moved, fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
+    check(id, 'contract', title, at.every((top) => top === 90) && m.moved === 0, { at, ...m }) // 有沒有改開到上下側由別的列判
+  }
+  const openScrolled = async (props, height, width = SMALL.width) => {
+    await scene({ kind: 'scrolled', left: 180, ...props }, { width, height })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+  }
+  /** 改到哪一側、上緣、高 */
+  const placedAt = () => page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return [c.getAttribute('data-side-fallback'), Math.round(r.top), Math.round(r.height)].join() })
+  /** 裡面那一塊先捲到 top(不給 = 不捲),再開始記「每一格畫完」浮層的上緣與高(在一格的開頭排一則訊息 = 只算真的畫出來的),存在 window.__painted;回傳現在的高 */
+  const recordPainted = (top) => page.evaluate((to) => {
+    const c = document.querySelector('[data-probe="content"]')
+    if (to != null) document.querySelector('[data-area]').scrollTop = to
+    window.__painted = []
+    const read = () => { if (!c.isConnected) return; const r = c.getBoundingClientRect(), at = Math.round(r.top) + '+' + Math.round(r.height); if (window.__painted.at(-1) !== at) window.__painted.push(at); requestAnimationFrame(next) }
+    const next = () => { const turn = new MessageChannel(); turn.port1.onmessage = read; turn.port2.postMessage(0) }
+    requestAnimationFrame(next)
+    return c.offsetHeight
+  }, top)
+  // ── S:內容怎麼寫、捲到哪裡,都停在跟重新打開一樣的地方(BL-1361)──
+  {
+    const off = []
+    for (const shape of await page.evaluate(() => window.__shapes)) {
+      await openScrolled({ shape }, 300)
+      const fresh = await placedAt()
+      for (const top of [0, 40, 1e6]) {
+        await openScrolled({ shape }, 420)
+        const from = await page.evaluate((to) => { const area = document.querySelector('[data-probe="content"] :is([data-area], [data-radix-scroll-area-viewport])'); if (!area) return null; area.scrollTop = to; if (to && !area.scrollTop) area.scrollTop = -to; return Math.abs(area.scrollTop) }, top)
+        if (shape !== '沒有捲動區' && top && !from) throw new InstrumentError(`S-shapes-like-fresh:「${shape}」捲不動 —— 情境沒造出來`)
+        await page.setViewportSize({ width: SMALL.width, height: 300 })
+        await settle('[data-probe="content"]')
+        const end = await placedAt()
+        if (end !== fresh) off.push({ shape, from, end, fresh })
+      }
+    }
+    check('S-shapes-like-fresh', 'contract', '左右都放不下的浮層,八種內容各沒捲 / 捲到中間 / 捲到底,視窗變矮 → 停在跟重新打開一樣的地方', !off.length, off)
+
+    // 浮層蓋住錨點、剛好貼到視窗邊的時候,內容自己變長:不經 React(浮層沒有重繪),直接在捲動區裡加一塊
+    const grown = []
+    for (const props of [{ lines: 6 }, { lines: 6, own: 220 }, { lines: 6, eats: true }]) { // 第三種:裡面那一塊自己吃可用高
+      await openScrolled(props, 420)
+      const before = await placedAt()
+      await recordPainted()
+      await page.evaluate(() => { const more = document.createElement('div'); more.style.height = '120px'; (document.querySelector('[data-area]') ?? document.querySelector('[data-probe="content"] [data-slot="surface-body"]')).append(more) })
+      await settle('[data-probe="content"]')
+      const end = await placedAt(), painted = await page.evaluate(() => window.__painted.slice())
+      await openScrolled({ ...props, more: 120 }, 420)
+      grown.push({ ...props, before, painted, end, fresh: await placedAt() })
+    }
+    if (grown.some((m) => m.before === m.fresh)) throw new InstrumentError(`S-content-grows:變長前後擺在同一個地方(${JSON.stringify(grown)})—— 情境沒造出來`)
+    check('S-content-grows', 'contract', '左右都放不下、蓋住錨點的浮層,裡面的內容自己變長(浮層沒有重繪)→ 停在跟重新打開一樣的地方,中途沒有一格超出視窗', grown.every((m) => m.end === m.fresh && m.painted.every((at) => { const [top, height] = at.split('+').map(Number); return top >= 0 && top + height <= 420 })), grown)
+
+    // 交回 Radix 擺:上限也要交回
+    const back = []
+    for (const [how, change] of [['視窗變寬、右側放得下', () => page.setViewportSize({ width: 1280, height: 640 })], ['使用端把 side 改成下方', () => page.evaluate(() => window.__scene({ kind: 'scrolled', left: 180, side: 'bottom' }))]]) {
+      await openScrolled({}, 640)
+      await change()
+      await settle('[data-probe="content"]')
+      await page.setViewportSize({ width: page.viewportSize().width, height: 400 })
+      await settle('[data-probe="content"]')
+      back.push(await page.evaluate((x) => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return { how: x, fallback: c.getAttribute('data-side-fallback'), top: Math.round(r.top), bottom: Math.round(r.bottom) } }, how))
+    }
+    if (back.some((m) => m.fallback)) throw new InstrumentError(`S-back-to-radix:還是 DS 在擺(${JSON.stringify(back)})—— 情境沒造出來`)
+    check('S-back-to-radix', 'contract', '左右都放不下之後改成交給 Radix 擺 → 上限也交回:視窗再變矮,整塊照樣在視窗內、離邊 8', back.every((m) => m.top >= VIEWPORT_EDGE_GAP - TOL && m.bottom <= 400 - VIEWPORT_EDGE_GAP + TOL), back)
+
+    // 下方空間剛好等於浮層的高:差一格就會在兩側之間一直重判(整頁卡死)
+    await scene({ kind: 'scrolled', left: 180, shape: '寫死高的清單' }, { width: SMALL.width, height: 640 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const own = await page.evaluate(() => { document.querySelector('[data-area]').scrollTop = 1e6; return document.querySelector('[data-probe="content"]').offsetHeight })
+    await page.setViewportSize({ width: SMALL.width, height: 200 + 32 + GAP + own + VIEWPORT_EDGE_GAP })
+    const stays = await page.waitForFunction(() => new Promise((done) => {
+      const read = () => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return [c.getAttribute('data-side-fallback'), Math.round(r.top), Math.round(r.height)].join() }
+      const seen = []
+      const step = () => { seen.push(read()); if (seen.length < 20) requestAnimationFrame(step); else done([...new Set(seen.slice(5))]) }
+      requestAnimationFrame(step)
+    }), null, { timeout: 5000 }).then((h) => h.jsonValue(), () => { throw new InstrumentError('S-exact-fit:頁面沒有回應(兩側之間一直重判?)') })
+    check('S-exact-fit', 'contract', '下方空間剛好等於浮層的高 → 停在下方、照正常的 8px 間距,不來回換', stays.length === 1 && stays[0] === `bottom,${200 + 32 + GAP},${own}`, { own, stays })
+  }
+  // ── S:視窗變高 → 一次換到該在的地方,不一點一點爬、不一直重判(BL-1361)。裡面自己吃可用高時,量到的高若跟著擺在哪裡變,兩者互相追,快的時候整頁卡死 ──
+  {
+    const brief = (painted) => (painted.length > 8 ? [...painted.slice(0, 6), `…共 ${painted.length} 種`] : painted)
+    const off = []
+    for (const [shape, from, to, top] of [['裡面自己吃可用高', 560, 700, 0], ['內文裡有一小塊捲到底', 440, 760, 1e6]]) {
+      await scene({ kind: 'scrolled', left: 180, shape }, { width: SMALL.width, height: from })
+      await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+      await settle('[data-probe="content"]')
+      const before = await recordPainted(top)
+      if (before !== from - 2 * VIEWPORT_EDGE_GAP) throw new InstrumentError(`S-one-jump:「${shape}」沒有被壓到(${before})—— 情境沒造出來`)
+      await page.setViewportSize({ width: SMALL.width, height: to })
+      await page.waitForTimeout(400) // 固定等待:被驗的就是「這段時間裡畫了幾種」;等到靜止才讀,一直爬的那一種永遠等不到
+      const m = await page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'), was = c.style.maxHeight, painted = window.__painted.slice(); c.style.maxHeight = 'none'; c.style.setProperty('--radix-popper-available-height', '1e6px'); const real = c.offsetHeight; c.style.maxHeight = was; c.style.removeProperty('--radix-popper-available-height'); return { painted, real, height: c.offsetHeight } })
+      if (m.painted.length > 3 || m.height !== Math.min(m.real, to - 2 * VIEWPORT_EDGE_GAP)) off.push({ shape, ...m, painted: brief(m.painted) })
+    }
+    check('S-one-jump', 'contract', '左右都放不下的浮層,視窗變高 → 一次換到該在的地方、用上多出來的高,不一點一點爬', !off.length, off)
+
+    // 裡面拿可用高的一半:捲到底時只能放寬 1px,它只長 0.5px —— 看「有沒有長高」會誤以為量到了
+    const seen = []
+    for (const [own, from, to] of [[undefined, 402, 401], [220, 401, 355]]) { // 第一種只縮 1px:縮多了捲動區就不算捲到底,放寬的量不只 1px
+      const open = async (height) => {
+        await scene({ kind: 'scrolled', left: 180, top: 39, own, shape: '內文裡的一塊拿可用高的一半' }, { width: SMALL.width, height })
+        await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+        await settle('[data-probe="content"]')
+      }
+      const now = () => page.evaluate(() => { const r = document.querySelector('[data-probe="content"]').getBoundingClientRect(); return Math.round(r.top) + '+' + Math.round(r.height) })
+      await open(from)
+      await recordPainted(1e6)
+      await page.setViewportSize({ width: SMALL.width, height: to })
+      await page.waitForTimeout(500) // 固定等待:同上
+      const painted = await page.evaluate(() => window.__painted.slice()), end = await now()
+      await open(to)
+      seen.push({ own, painted: painted.length, first: painted.slice(0, 6), end, fresh: await now() })
+    }
+    check('S-inner-half', 'contract', '左右都放不下的浮層,裡面那一塊拿可用高的一半當上限(使用端沒給、有給 maxHeight 各一)、捲到底時視窗變矮 → 一次到位,跟重新打開一樣', seen.every((m) => m.painted <= 3 && m.end === m.fresh), seen)
+  }
+  // ── S:使用端自己給 maxHeight → 照那個高判:內文再長、捲到哪都一樣,下方放得下就在下方、間距 8 ──
+  {
+    const seen = []
+    await scene({ kind: 'scrolled', left: 180, own: 120 }, { width: SMALL.width, height: 640 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    for (const [top, height] of [[0, 640], [40, 620], [1e6, 600]]) {
+      const from = await page.evaluate((t) => { const area = document.querySelector('[data-probe="content"] [data-slot="surface-body"]'); area.scrollTop = t; return area.scrollTop }, top)
+      if (top && !from) throw new InstrumentError('S-own-max-height:內文捲不動 —— 情境沒造出來')
+      await page.setViewportSize({ width: SMALL.width, height })
+      await settle('[data-probe="content"]')
+      seen.push(await page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return [c.getAttribute('data-side-fallback'), Math.round(r.top), Math.round(r.height)].join() }))
+    }
+    check('S-own-max-height', 'contract', '左右都放不下、使用端給了 maxHeight 的浮層:下方放得下那個高 → 開在下方、間距 8,內文多長、捲到哪都一樣', seen.every((x) => x === `bottom,${200 + 32 + GAP},120`), seen)
+  }
+  // ── S:平滑捲到一半視窗變矮 → 照樣捲到底;清單正在捲的時候放寬上限 → 照現在的高改判(BL-1361)──
+  {
+    const goal = 600
+    for (const [id, title, contents] of [
+      ['S-smooth-continues', '左右都放不下的浮層平滑捲到一半、視窗變矮 → 照樣捲到要去的地方', [{}]],
+      ['S-smooth-inner', '同上,捲的那一塊自己拿可用高當上限(使用端沒給、有給 maxHeight 各一)→ 照樣捲到要去的地方', [{ shape: '內文裡的一塊自己吃可用高' }, { shape: '內文裡的一塊自己吃可用高', own: 160 }]],
+    ]) {
+      const seen = []
+      for (const content of contents) {
+        await scene({ kind: 'scrolled', left: 180, ...content }, { width: SMALL.width, height: 420 })
+        await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+        await settle('[data-probe="content"]')
+        const at = `[data-probe="content"] ${content.shape ? '[data-area]' : '[data-slot="surface-body"]'}`, area = page.locator(at)
+        const startedAt = await area.evaluate((el, top) => new Promise((moving) => {
+          el.addEventListener('scroll', () => moving(el.scrollTop), { once: true })
+          el.scrollTo({ top, behavior: 'smooth' })
+        }), goal)
+        await page.setViewportSize({ width: SMALL.width, height: 380 })
+        const resizedAt = await area.evaluate((el) => el.scrollTop)
+        // 變矮之後讀到 0 = 位置被夾掉了,那正是要抓的;「真的在捲」看變矮之前
+        if (!(startedAt > 0 && resizedAt < goal)) throw new InstrumentError(`${id}:視窗變矮時不在捲動途中(${startedAt} → ${resizedAt})—— 情境沒造出來`)
+        await page.waitForFunction(([selector, top]) => document.querySelector(selector).scrollTop === top, [at, goal], { timeout: 3000 }).catch(() => {})
+        seen.push({ ...content, startedAt, resizedAt, end: await area.evaluate((el) => el.scrollTop) })
+      }
+      check(id, 'contract', title, seen.every((m) => m.end === goal), { goal, seen })
+    }
+
+    await scene({ kind: 'scrolled', left: 180, cap: 60 }, { width: SMALL.width, height: 420 })
+    await page.waitForSelector('[data-list]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    const seen = []
+    for (const [cap, side] of [[60, 'bottom'], [180, 'top'], [60, 'bottom']]) {
+      await page.evaluate(([x, top]) => { document.querySelector('[data-list]').scrollTop = top; window.__scene(x) }, [{ kind: 'scrolled', left: 180, cap }, 30 + seen.length])
+      await page.waitForFunction((want) => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') === want, side, { timeout: 3000 }).catch(() => {})
+      seen.push(await page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'); return { side: c.getAttribute('data-side-fallback'), height: c.offsetHeight, scrolled: document.querySelector('[data-list]').scrollTop } }))
+    }
+    if (!seen.every((m) => m.scrolled > 0)) throw new InstrumentError(`S-inner-cap-changes:清單沒有捲過(${JSON.stringify(seen)})—— 情境沒造出來`)
+    check('S-inner-cap-changes', 'contract', '左右都放不下的浮層,裡面的清單捲著的時候放寬上限 → 改開到上方,收回去 → 回到下方', seen.map((m) => m.side).join() === 'bottom,top,bottom', seen)
+
+    await page.evaluate((x) => {
+      const list = document.querySelector('[data-list]')
+      window.__steps = 0
+      const step = () => { if (!list.isConnected) return; list.scrollTop = 30 + (window.__steps++ % 2) * 5; requestAnimationFrame(step) }
+      step()
+      window.__scene(x)
+    }, { kind: 'scrolled', left: 180, cap: 180 })
+    const judged = await page.waitForFunction(() => document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') === 'top', null, { timeout: 3000 }).then(() => true, () => false)
+    const steps = await page.evaluate(() => new Promise((res) => { const from = window.__steps; requestAnimationFrame(() => requestAnimationFrame(() => res([from, window.__steps]))) }))
+    if (steps[1] <= steps[0]) throw new InstrumentError(`S-endless-scroll:清單沒有一直在捲(${steps})—— 情境沒造出來`)
+    check('S-endless-scroll', 'contract', '左右都放不下的浮層,清單一直捲不停的時候放寬上限 → 照樣改開到上方', judged, { judged, steps })
+
+    // 剛捲完就關掉,在比較上面的地方打開(下方空間較大):重新掛上的那一份,第一格就要開在下方。頁面的時鐘定在捲動那一刻 = 永遠在 100ms 內,不看機器快慢
+    await scene({ kind: 'scrolled', left: 180 }, { width: SMALL.width, height: 420 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const reopened = await page.evaluate(async (x) => {
+      const frame = () => new Promise(requestAnimationFrame), content = () => document.querySelector('[data-probe="content"]')
+      const old = content()
+      old.querySelector('[data-slot="surface-body"]').scrollTop = 90
+      const clock = Date.now, at = clock(), was = old.getAttribute('data-side-fallback')
+      Date.now = () => at
+      try {
+        await frame(); await frame()
+        window.__scene({ ...x, closed: true })
+        while (content()) await frame()
+        window.__scene({ ...x, top: 100 })
+        while (!content()) await frame()
+        return { fresh: content() !== old, was, side: content().getAttribute('data-side-fallback') }
+      } finally { Date.now = clock }
+    }, { kind: 'scrolled', left: 180 })
+    if (!reopened.fresh) throw new InstrumentError('S-reopen-after-scroll:打開的還是同一份 —— 情境沒造出來')
+    check('S-reopen-after-scroll', 'contract', '左右都放不下的浮層,剛捲完就關掉、馬上在別處打開 → 第一格就開在那裡放得下的那一側', reopened.was === 'top' && reopened.side === 'bottom', reopened)
   }
   return checks
 }

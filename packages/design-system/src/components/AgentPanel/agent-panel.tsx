@@ -33,6 +33,7 @@
  * 全表:agent-panel.spec.md。
  */
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
@@ -52,7 +53,8 @@ import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { suppressOutside, useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -69,7 +71,8 @@ import { Button, type ButtonProps } from '@/design-system/components/Button/butt
 import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
 import { CHROME_HEADER_AVATAR_PX } from '@/design-system/patterns/header-canonical/chrome-header-avatar'
-import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { fieldChromeVariants, keepFieldFocusBeforeUnmount, pressFieldClear } from '@/design-system/components/Field/field-wrapper'
 import {
   SurfaceHeader, SurfaceEyebrow,
@@ -89,7 +92,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/design-system/components/Command/command'
-import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { FOCUS_RETURN_EVENTS, canTakeFocus, captureFocusOrigin, isFocusLost, persistentOpenerOf, restingFocusOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
@@ -240,6 +244,12 @@ function openLayersAbove(panel: Element | null): Element[] {
     .filter((el) => !panel.contains(el) && rootStackLevel(el) > panelLevel)
 }
 
+/** 焦點進面板:輸入盒;沒有輸入盒就面板本身 */
+function focusIntoPanel(root: HTMLElement) {
+  const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
+  target.focus({ preventScroll: true })
+}
+
 /** 單獨使用時:往上找到**第一個有盒子的**祖先(宿主)。 */
 function resolveHostElement(panel: HTMLElement | null): HTMLElement | null {
   // 直接抓 parentElement 會踩到兩種「沒有盒子」的包層:
@@ -363,8 +373,11 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     )
     // 開關紀錄 = Dock 的開關 × 本元件的 `open`;§4 連帶關閉時 AppShell 代為關閉(有 Dock 走 Dock,沒有走 onClose)
     const effectiveOpen = open && (dock ? dock.open : true)
+    /** 並排變成浮層那一刻,焦點停在主畫面的哪一顆(關掉浮層時還給它) */
+    const coveredFocusRef = React.useRef<HTMLElement | null>(null)
     useAppShellPanelOpen('agent', effectiveOpen, (next) => {
       if (next) return
+      coveredFocusRef.current = null // 版面代為關閉:焦點由 AppShell 給(回 Main)
       if (dock) dock.setOpen(false)
       else onClose()
     })
@@ -376,6 +389,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     const [hostPx, setHostPx] = React.useState(0)
     const [edgeGap, setEdgeGap] = React.useState(0)
     const [selfVisible, setSelfVisible] = React.useState(false)
+    const measureRef = React.useRef(() => {})
     React.useLayoutEffect(() => {
       let host = resolveHostElement(rootRef.current)
       let ro: ResizeObserver | null = null
@@ -403,8 +417,19 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       // 也觀察面板自己:它從隱藏變可見時尺寸 0 → N,藉此觸發上面的重綁。
       if (rootRef.current) ro.observe(rootRef.current)
       measure()
+      measureRef.current = measure
       return () => ro?.disconnect()
-    }, [])
+      // `open` 關著時不畫、沒有東西可量:打開那一次要重新找宿主、重新開始看,不然一直當成看不到,蓋在主區上面卻沒有遮罩
+    }, [open])
+    // 整塊藏起來再切回來的那一次當場畫,第一格就有背後的遮罩。另掛一支、在 effect 裡才掛:通知照掛上的先後送,要排在 AppShell 量寬那支(layout effect)後面。
+    // 排在前面的話,藏著時變寬、該改成並排的面板會先照舊的寬蓋在上面一次,把焦點從使用者停的地方抓進來
+    React.useEffect(() => {
+      const root = rootRef.current
+      if (!root) return
+      const shown = new ResizeObserver(whenLaidOut(root, () => {}, () => flushSync(() => measureRef.current())))
+      shown.observe(root)
+      return () => shown.disconnect()
+    }, [open])
     const [uncontrolledRecord, setUncontrolledRecord] = React.useState<number | undefined>(defaultWidth)
     const [liveWidth, setLiveWidth] = React.useState<number | null>(null)
     const record = width ?? uncontrolledRecord
@@ -481,10 +506,19 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       [persistentElements],
     )
     // **算出形態之前不要動手**:不知道是不是浮層時先抑制整頁,會讓同時開著的對話框帶著 inert 卡住(2026-09-08 實測)。
-    const overlayActive = isOverlay && visible
+    // 關閉的那一次提交就放開主畫面(不等版面再算一輪),下面才還得了焦點
+    const overlayActive = isOverlay && visible && effectiveOpen
     // 抑制時另外保留「此刻已開著、疊在浮層上面的層」(上方 `openLayersAbove`);遮罩挖洞仍只看 keepPanel(上面那些層本來就畫在遮罩上方)
     const keepForInert = React.useCallback(() => [...keepPanel(), ...openLayersAbove(rootRef.current)], [keepPanel])
     useOverlayCoexistence(overlayActive, keepForInert)
+    // 上面那支等下一格才停用背後(等走 Portal、晚一拍才掛上的內容)。面板與遮罩此刻就在畫面上 → 先停用一格,不然看得到遮罩、背後還能操作;之後由它接手。
+    // 留在 effect、不提早到 layout effect:下面同一輪 effect 還要讀焦點停在哪,先畫一格的話瀏覽器會把停用那一塊裡的焦點丟掉
+    React.useEffect(() => {
+      if (!overlayActive) return
+      const undo = suppressOutside(keepForInert)
+      const frame = window.requestAnimationFrame(() => undo?.())
+      return () => { window.cancelAnimationFrame(frame); undo?.() }
+    }, [overlayActive, keepForInert])
 
     // Esc 的作用域封閉在焦點所在區(`agent-panel.spec.md`「Esc 與關閉語意」,2026-10-14 依形態分開):
     //   焦點在面板內、面板內開著浮層 → 關那個最內層浮層,面板不動
@@ -494,7 +528,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     useEscapeRegion(rootRef, { onEscapeClose: overlayActive ? onClose : undefined })
 
     // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
-    // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
+    // 「開啟」= 面板從看不到變看得到,或已開著、因版面變窄而由並排變成浮層:主畫面這一刻才被蓋住、不能操作,留在那裡的焦點會掉到 body(2026-12-26)。
+    // 由浮層變回並排不搬。
     // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
     // 產品程式打開、而使用者正在頁面的欄位裡打字也不搶(`isTypingInPage`);浮層照搬:底下那個欄位已經不能用。
     // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
@@ -512,20 +547,72 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       })
       return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
-    const wasVisibleRef = React.useRef(false)
+    const wasRef = React.useRef({ visible: false, isOverlay: false })
+    // 進場只在打開、變成浮層、新訊息進來時播。外層把整塊藏起來(display:none)再切回來時,瀏覽器會把 CSS 動畫從頭播一次 → 藏起來那一刻,已經在畫面上的都標成不播。
+    // 使用者自己關掉的不標、標過的拿掉(Dock 關著也是 display:none):再打開照樣滑進來。遮罩藏著時會卸掉,標不到 → 重新掛上時看 resumedRef 決定給不給進場
+    const resumedRef = React.useRef(false)
     React.useEffect(() => {
-      const was = wasVisibleRef.current
-      wasVisibleRef.current = visible
-      if (!visible || was) return
+      const root = rootRef.current, was = wasRef.current, hiding = was.visible && !visible
+      if (!effectiveOpen || (visible && !isOverlay)) resumedRef.current = false
+      else if (hiding) resumedRef.current = was.isOverlay
+      if (root && (!effectiveOpen || hiding))
+        for (const el of [root, ...root.querySelectorAll<HTMLElement>('.animate-overlay-enter, .agent-logo-enter')]) el.style.animation = effectiveOpen ? 'none' : ''
+    }, [effectiveOpen, visible, isOverlay])
+    React.useEffect(() => {
+      const was = wasRef.current
+      wasRef.current = { visible, isOverlay }
+      const justCovered = was.visible && !was.isOverlay && isOverlay
+      if (!isOverlay) coveredFocusRef.current = null
+      if (!visible || (was.visible && !justCovered)) return
       const justOpened = justOpenedRef.current
       justOpenedRef.current = false
       if (!isOverlay && !justOpened) return
       const root = rootRef.current
       if (!root || root.contains(document.activeElement)) return
       if (!isOverlay && isTypingInPage()) return
-      const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
-      target.focus({ preventScroll: true })
-    }, [visible, isOverlay])
+      if (justCovered) {
+        const at = captureFocusOrigin(), host = hostRef.current
+        coveredFocusRef.current = (host && restingFocusOf(at, host)?.element) ?? persistentOpenerOf(at)
+        // 焦點在沒被蓋住的地方(疊在浮層上面的對話框、宿主外常駐區)→ 不搬,那一層關掉時再接(下一段)
+        if (keepForInert().some((el) => el.contains(at))) return
+      }
+      focusIntoPanel(root)
+    }, [visible, isOverlay, keepForInert])
+    // 疊在上面的那一層(對話框、下拉選單)收起時,要還的那一顆已經被蓋住、接不住 → 焦點進面板,不掉到 body。
+    // 聽的就是它還焦點的那一步(FOCUS_RETURN_EVENTS),同一步跑完就看接住了沒:不等收起動畫,中間按的鍵不會不見
+    React.useEffect(() => {
+      const root = rootRef.current
+      if (!overlayActive || !root) return
+      const off = new AbortController()
+      const openedFromPage = !root.contains(coveredFocusRef.current)
+      const listen = () => {
+        const layers = openLayersAbove(root)
+        for (const layer of layers) for (const type of FOCUS_RETURN_EVENTS) layer.addEventListener(type, returned, { signal: off.signal })
+        return layers.length
+      }
+      const returned = ({ currentTarget }: Event) => queueMicrotask(() => {
+        const now = document.activeElement
+        // 主畫面那一顆不見了,找它的下一站一路找進面板的第一個零件(寬度把手)= 主畫面沒有一顆接得住,不是要去那裡(BL-1389);使用者自己按在那一顆上的不算
+        const strayed = openedFromPage && now === tabbableOrder(root)[0] && !getLastUserInput().path.some(({ el }) => el === now)
+        // 還有一層開著(從收起的這一層開出來的確認框)→ 換聽它
+        if (listen() || !(strayed || isFocusLost(now, root) || (currentTarget as Element).contains(now))) return
+        focusIntoPanel(root)
+      })
+      listen()
+      return () => off.abort()
+    }, [overlayActive])
+    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(鍵盤關閉回入口鈕,`AgentPanelDock`)
+    React.useEffect(() => {
+      const covered = coveredFocusRef.current
+      if (effectiveOpen || !covered) return
+      coveredFocusRef.current = null
+      if (!canTakeFocus(covered)) return
+      const closing = new Event('ds.agentPanelCloseAutoFocus', { cancelable: true })
+      const giveBack = (event: Event) => returnFocusToOpener(event, covered, { noTrigger: true, modal: true })
+      const surface: EventTarget = rootRef.current ?? new EventTarget()
+      surface.addEventListener(closing.type, giveBack, { once: true })
+      surface.dispatchEvent(closing)
+    }, [effectiveOpen])
 
     if (!open) return null
     // 浮層態的遮罩(2026-09-16 user:「且此時該agent panel底下會有滿版的遮罩，若點擊到該遮罩不會有任何反應故點擊遮罩不會關閉agent panel,其單純只是用來讓使用者知道agent panel底下還有東西」;2026-09-17 改為點擊關閉):
@@ -558,7 +645,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
             // 這一改讓它**回到** DS 既有的浮層語言:`../Dialog/dialog.spec.md`「Overlay click:點擊 overlay 關閉」。
             // 並存 modal 時只關面板、modal 留著(2026-09-17 user 選 a 案)。鍵盤路徑:浮層時 Esc 同樣關閉(上方 useEscapeRegion)。
             onClick={onClose}
-            className="absolute z-[42] animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none"
+            className={cn('absolute z-[42]', !resumedRef.current && 'animate-overlay-enter fade-in-0 [--tw-duration:var(--motion-duration-surface)] motion-reduce:animate-none')}
           />
         )}
         <div
@@ -668,7 +755,7 @@ export interface AgentPanelHeaderProps
 // ── 鍵盤:歷史列上的「改名 / 刪除」(2026-09-25 待辦總帳 B9「路線乙」)──
 // 決策出處 = governance/planning/2026-09-25-interaction-and-hover-remediation.md B9(該列點名「AI 面板對話紀錄列」),
 // user 逐字(附條件同意,條件查證成立記在同列):「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」。
-// 鍵盤路整條由 Command 本身提供(command.tsx routeCommandRowKeys,判定 = lib/roving-list-keyboard.ts:列裡的鈕 -1、→ 進 / ← 回 /
+// 鍵盤路整條由 Command 本身提供(command-row-keys.ts routeCommandRowKeys,判定 = lib/roving-list-keyboard.ts:列裡的鈕 -1、→ 進 / ← 回 /
 // ↑↓ Tab 回搜尋框、Enter / Space 屬於那顆鈕),SelectMenu 的人員頭像走同一份;本檔只負責「鍵盤反白這一列時浮出改名 / 刪除」(見 HistoryRow)。
 // 按鍵表住 agent-panel.spec.md「附:歷史浮層」與 command.spec.md「A11y」。2026-09-25 前:每一列的改名 / 刪除都在 Tab 路上(4 列 = 8 站)。
 
@@ -711,7 +798,7 @@ function HistoryRow({
         labelMaxLines={1}
         role="presentation"
         selected={selected}
-        className="!bg-transparent hover:!bg-transparent"
+        className="bg-transparent! hover:!bg-transparent"
         startContent={
           conversation.thinking ? (
             <CircularProgress size={16} aria-label={t('agent-panel', 'responding', '回覆中')} />
@@ -789,6 +876,8 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
     const [renameTarget, setRenameTarget] = React.useState<AgentConversationSummary | null>(null)
     const [deleteTarget, setDeleteTarget] = React.useState<AgentConversationSummary | null>(null)
     const triggerRef = React.useRef<HTMLButtonElement>(null)
+    // 截斷提示的觸發點 = 標題鈕(焦點停在它身上),量的是裡面的字;歷史浮層開著時不出
+    const { ref: titleRef, isTruncated: titleTruncated } = useTruncated<HTMLSpanElement>()
     // 改名 / 刪除對話框關閉後焦點(WCAG 2.4.3):還給開啟它的那顆行內動作鈕;那一列已跟著歷史浮層收起(焦點外移)→ 回標題觸發鈕。對話框是受控開啟、沒有 DialogTrigger,Radix 沒有東西可還 → 由 lib/overlay-focus-return.ts 還
     // (全 DS 一支:沒有觸發點 + modal,開啟者不在了走 fallback)。2026-09-30 前這裡另寫一份:關閉時 setTimeout 0 聚焦標題(浮層仍開就交給 Radix),是第六份平行實作。下一行:刪除確認框後果句的 id(aria-describedby,dialog.spec.md「A11y 預設」確認框的後果句;H21)
     const deleteConsequenceId = React.useId()
@@ -842,7 +931,9 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
               2026-12-09 前寫死 24,不在同步清單,稽核 L-39) */}
           <AgentLogo state={logoState} size={CHROME_HEADER_AVATAR_PX} />
           <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+            <Tooltip open={titleTruncated && !historyOpen ? undefined : false}>
             <PopoverTrigger asChild>
+              <TooltipTrigger asChild>
               {/* 標題+chevron 複合觸發:幾何沿用品牌區前例(238cdf91:gap-2 / 零 padding);
                   **chevron 是 20 不是 16** —— 標題是 text-body-lg,依「字級↔icon tier」對齊 ICON_SIZE.lg
                   (見下方 ChevronDown 的註解與 spec「箭頭 20」);chevron 純指示、fg-muted 靜色、
@@ -858,9 +949,7 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                   'rounded-md',
                 )}
               >
-                {/* 單行截斷 → 截斷時才顯 tooltip 補全(tooltip.spec.md:30;引擎 truncated-text.spec.md),
-                    禁手刻 truncate span。 */}
-                <TruncatedText className="text-body-lg font-medium">{title}</TruncatedText>
+                <span ref={titleRef} className="truncate min-w-0 text-body-lg font-medium">{title}</span>
                 {/* 指示 chevron 與 Select 觸發器逐字同款:同色 text-fg-muted、同線粗、同「字級↔icon tier」
                     (標題 text-body-lg = Select lg → ICON_SIZE.lg 20)、開啟時 rotate-180;旋轉跟它打開的歷史浮層
                     同一個時長與曲線(overlayIndicatorMotion;motion.spec.md「展開箭頭跟它打開的東西同步」)。 */}
@@ -870,7 +959,10 @@ const AgentPanelHeader = React.forwardRef<HTMLElement, AgentPanelHeaderProps>(
                   className={cn('shrink-0 text-fg-muted', overlayIndicatorMotion(historyOpen), historyOpen && 'rotate-180')}
                 />
               </button>
+              </TooltipTrigger>
             </PopoverTrigger>
+            <TooltipContent>{title}</TooltipContent>
+            </Tooltip>
             {/* 寬度 = Popover canonical w-72(288;popover.tsx 預設,不另訂):沿用 DS 既有 rich-popover 寬度,
                 且在面板最窄 360 時仍容得下(標題左緣起 312)。
                 與觸發點距 = OVERLAY_SIDE_OFFSET 8(elevation.spec.md)。 */}
@@ -1078,7 +1170,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         lastAgentIndex = index
       }
     })
-    // 自動捲到最新:掛載時與內容變高時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
+    // 自動捲到最新:掛載時、內容變高時、看得見的高改變時捲到底(使用者若已往上捲離底部 > 40px 則不打擾;
     // 往上捲 = 正在讀舊訊息,不把人拉走);全家族一致,consumer 不自接。
     const logRef = React.useRef<HTMLDivElement | null>(null)
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
@@ -1116,6 +1208,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       // 只看則數會讓整段回覆期間都不跟隨(貼底時要一路跟到串流結束)。
       const ro = new ResizeObserver(stick)
       ro.observe(log)
+      ro.observe(viewport) // 輸入框長成多行、面板或視窗變矮:看得見的高變少、內容高度不變(BL-1349)
       return () => {
         viewport.removeEventListener('scroll', onScroll)
         ro.disconnect()
@@ -1201,9 +1294,9 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
     ref,
   ) => {
     const isUser = role === 'user'
-    // 附件 chip 的讀屏名稱:I18nProvider `agent-panel.attachment` → DS 預設「附件:{名稱}」
+    // 附件 chip 的讀屏名稱:I18nProvider `agent-panel.attachment` → DS 預設「附件：{名稱}」
     const { t } = useI18n()
-    const attachmentLabel = t('agent-panel', 'attachment', (label: string) => `附件:${label}`)
+    const attachmentLabel = t('agent-panel', 'attachment', (label: string) => `附件：${label}`)
     return (
       <div
         ref={ref}
@@ -1733,7 +1826,7 @@ const DEFAULT_DECISION_LABELS: AgentDecisionCardLabels = {
   clearSelection: '清除選取',
   other: OTHER_LABEL,
   otherPlaceholder: '輸入其他選項',
-  otherAriaLabel: '其他(自由輸入)',
+  otherAriaLabel: '其他（自由輸入）',
   recommendedSuffix: RECOMMENDED_SUFFIX,
   optionalSuffix: '(選填)',
   errorSingle: '請選擇一個選項',
@@ -1758,13 +1851,13 @@ function warnDecisionRules(questions: AgentDecisionQuestion[]) {
   const warn = (msg: string) => { if (process.env.NODE_ENV !== 'production') dsDevWarn('agent-decision-card/authoring-rule', `[AgentDecisionCard] 產題守則:${msg}`) }
   if (questions.length === 0 || questions.length > 3) warn(`題數 1–3(收到 ${questions.length})。`)
   for (const q of questions) {
-    if (!/[??]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
+    if (!/[?？]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
     if (/\(選填\)|（選填）|\(optional\)/i.test(q.label)) warn(`「(選填)」由元件依 optional 標,勿寫進題目(${q.id}:「${q.label}」)。`)
     if (q.options.length < 2 || q.options.length > 4) warn(`每題 2–4 個具名選項(${q.id} 有 ${q.options.length})。`)
     for (const o of q.options) {
       if (/\n/.test(o.label) || o.label.length > 10) warn(`選項標籤單行且 ≤10 字(${q.id}:「${o.label}」)。`)
-      if (/[,,;;.。!!]$/.test(o.label)) warn(`選項標籤無句尾標點(${q.id}:「${o.label}」)。`)
-      if (/\(建議\)|\(建議\)|\(Recommended\)/i.test(o.label)) warn(`「(建議)」由元件標,勿寫進標籤(${q.id}:「${o.label}」)。`)
+      if (/[,，;；.。!！]$/.test(o.label)) warn(`選項標籤無句尾標點(${q.id}:「${o.label}」)。`)
+      if (/\(建議\)|（建議）|\(Recommended\)/i.test(o.label)) warn(`「(建議)」由元件標,勿寫進標籤(${q.id}:「${o.label}」)。`)
       if (!o.description?.trim()) warn(`每個具名選項必附一行差異描述(${q.id}:「${o.label}」)。`)
       else if (/\n/.test(o.description) || /[。.]$/.test(o.description.trim())) warn(`描述單句、無句號(${q.id}:「${o.label}」)。`)
       if (/^(其他|other)$/i.test(o.label.trim()) || o.value === OTHER_VALUE) warn(`「其他」由元件附加,勿自列(${q.id})。`)

@@ -41,6 +41,30 @@ export interface TruncatedTextProps {
    * 截不了字、`clientWidth` / `scrollWidth` 恆為 0,放在外層已經截斷的欄位裡時提示永遠不開(BL-816)。
    */
   display?: 'block' | 'inline'
+  /**
+   * @internal 這段字放在連結或按鈕裡、焦點停在那個連結或按鈕上時傳:回傳包著這段字的那一個,由它當提示的觸發點。
+   * 焦點在外層,不會經過裡面的字;不傳的話滑過看得到全文、鍵盤停上去看不到(BL-1336)。量的照舊是這段字。
+   */
+  host?: (text: React.ReactElement) => React.ReactElement
+}
+
+// 給了 `host` 的字:按下導覽鍵(Tab、方向鍵 …)的那一刻先量好。表格這類自己搬焦點的地方,在按鍵處理裡就呼叫 focus(),
+// 等焦點到了才量,React 來不及先畫,第一次停上去就沒有提示(BL-1336)。全站一支監聽,量過就退出;捲動、首次渲染照舊不量
+const waitingForKey = new Set<() => void>()
+const wakeOnKey = (event: KeyboardEvent) => { if (event.key.length > 1) waitingForKey.forEach((wake) => wake()) }
+function measureBeforeKeyboardFocus(wake: () => void): () => void {
+  if (!waitingForKey.size) document.addEventListener('keydown', wakeOnKey, true)
+  waitingForKey.add(wake)
+  return () => { waitingForKey.delete(wake); if (!waitingForKey.size) document.removeEventListener('keydown', wakeOnKey, true) }
+}
+
+/** 還沒量過時,由外面那一個在滑過、拿到焦點的當下叫量;產品自己寫在它上面的同名處理先跑,不能被蓋掉 */
+function measuredByHost(el: React.ReactElement<React.DOMAttributes<Element>>, measure: () => void) {
+  const { onPointerMoveCapture, onFocusCapture } = el.props
+  return React.cloneElement(el, {
+    onPointerMoveCapture: (event) => { onPointerMoveCapture?.(event); flushSync(measure) },
+    onFocusCapture: (event) => { onFocusCapture?.(event); measure() },
+  })
 }
 
 /** `display="inline"` 的盒子:行內方塊,寬 = 字寬、最寬到父層,跟同一行的字同一條基線 */
@@ -52,28 +76,35 @@ const INLINE_BOX = 'inline-block max-w-full overflow-x-clip overflow-y-visible'
  * 截斷 span 本身就是提示的觸發點時用本元件;觸發點 ≠ 量測元素(如 Tag)才改用 `useTruncated` 自組。
  * 規則 `truncated-text.spec.md`;2026-12-05 前標 @internal、只經子路徑取用,而 0.1.0-beta.151 / 160 的規則已要求消費端用它(下游回報)。
  */
-export function TruncatedText({ children, className, tooltip, display = 'inline' }: TruncatedTextProps) {
+export function TruncatedText({ children, className, tooltip, display = 'inline', host }: TruncatedTextProps) {
   // 指標進到這段字之前不量、不掛提示的觸發層:一次掛上一整批(表格篩選、排序、捲動、首次渲染)時,沒有人滑過的字不必為了提示再重畫一輪。
   // 在「指標移動」的捕獲階段同步量完、掛好(flushSync):同一個事件到冒泡階段時 Radix 的 onPointerMove 已經在這段字上,只動一下就停住也照樣出提示。
   // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
   const [engaged, setEngaged] = React.useState(false)
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
-  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量。內容後來才換成連結也算,所以跟著 children 重看;
-  // 重看只問「裡面有沒有元素」、不碰版面,掛好(engaged)之後就不再看 —— 之後換字由 useTruncated 自己重量
+  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 第一次畫完就量。這時還沒有元素、之後才換出連結的(交進來的內容換了,或裡面的
+  // 元件自己換的,後者這裡根本不會重畫)→ 焦點第一次進到裡面的那一下才量(下方 onFocusCapture);沒人碰的字照樣不量
   React.useEffect(() => {
     if (engaged || !ref.current?.firstElementChild) return
     const raf = requestAnimationFrame(() => setEngaged(true))
     return () => cancelAnimationFrame(raf)
-  }, [ref, engaged, children])
+  }, [ref, engaged])
+  const hosted = !!host
+  React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(() => setEngaged(true)) : undefined), [hosted, engaged])
+  const text = (
+    <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} onFocusCapture={engaged ? undefined : () => setEngaged(true)} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+      {children}
+    </span>
+  )
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
       <TooltipTrigger asChild onFocus={markFocusWithin}>
+        {/* 焦點這一條不用 flushSync:使用者按 Tab 時,瀏覽器在捕獲與冒泡兩個監聽之間先跑完 microtask,React 就在那裡同步畫完、量完,冒泡到 Radix 的 onFocus 時
+            提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
-          {children}
-        </span>
+        {host ? (engaged ? host(text) : measuredByHost(host(text), () => setEngaged(true))) : text}
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? children}</TooltipContent>
     </Tooltip>

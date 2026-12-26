@@ -132,10 +132,12 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
   - 沒有人這樣做:掃過 16 家,沒有一家讓數字頁碼列橫向捲,主流解是收合頁碼;Carbon 還明文寫 `overflow: initial`([#L39](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L39))。
   - `<ScrollArea orientation="horizontal">` 也不用:它的左右箭頭跟上下頁箭頭長得一樣,分不清是捲動還是翻頁。
 - **門檻不寫死**:各階需要多寬是當場量的(各段實際寬 + 間距),所以總筆數變六位數、頁數變四位數、換成較長的語言都照樣對。
-- **記下的寬什麼時候重量**:各階量到的寬只記最大值、不會變小。翻頁一律不重量 —— 每一頁的寬本來就差一點,重量會讓分頁列在兩階之間跳、下一頁鈕在指標底下移走。內容換了才清掉重量:`total`、`pageSize`、換字、開關資訊文字或每頁筆數選單。所以頁碼變短(例:篩選後頁數從四位數變兩位數)會放回放得下的那一階。
+- **記下的寬什麼時候重量**:各階量到的寬只記最大值、不會變小。翻頁一律不重量 —— 每一頁的寬本來就差一點,重量會讓分頁列在兩階之間跳、下一頁鈕在指標底下移走。內容換了才清掉重量:`total`、`pageSize`、換字、開關資訊文字或每頁筆數選單。字型檔載完也清掉重量:先前的寬是用備用字型量的(BL-1292)。外層換了密度也清掉重量:先前的寬是照舊密度量的,留著的話換回標準密度會少一階;外層只是把密度寫回同一個值,不清、不換階。只有間距換了(斷點、產品的 class)也清掉重量(BL-1316)。整塊藏著(例:切到別的分頁)時不量、不換階,切回來就是原本那一階。所以頁碼變短(例:篩選後頁數從四位數變兩位數)會放回放得下的那一階。
+- **焦點停在被收掉的那一顆上**(每頁筆數選單、頭尾或鄰近頁碼;縮窄容器、換成寬鬆密度都會收):焦點交給原順序裡還在的下一顆,沒有才上一顆,不掉到 `body`(BL-1331;規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」)。還在的那幾顆焦點留在原處;放回來時不搬焦點。
+- **產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**:焦點交給目前頁那一顆,不掉到 `body`(BL-1352)。整排頁碼都換過,旁邊那一顆不是使用者原本要去的,所以不走上一條的「下一顆 → 上一顆」【AI 推導】;先例:MUI 的分頁在焦點掉到 `body` 時還給 `[aria-current="page"]`([Pagination.js#L143-L150](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/Pagination/Pagination.js#L143-L150))。使用者自己點頁碼、上一頁、下一頁:焦點留在按的那一顆。焦點不在分頁列裡就不搶。
 - **為什麼用 `ResizeObserver`、不用 CSS container query**:第 2 階要改格位數,本來就得在程式裡做;兩套機制守同一條階梯會不同步。[Carbon 用 container query](https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/pagination/_pagination.scss#L44-L45),量的對象一樣是容器;Ant 的 `responsive` 量的是視窗([Pagination.tsx#L99-L120](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/Pagination.tsx#L99-L120)),不照。
 - **「隨容器寬自動減格位」是我們自己的組合**,沒有現成一家在做:[MUI `usePagination`](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/usePagination/usePagination.js#L7-L18)(`boundaryCount` / `siblingCount`)與 [Primer](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx#L128-L130)(`marginPageCount` / `surroundingPageCount`)有同樣兩個旋鈕,但交給開發者手填。
-- **閘** `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),逐條判準住檔頭;P6 守「每頁筆數選單依內容寬」、P7 守「先 0 筆、資料到了才出現」、P8 守「記下的寬什麼時候重量」。改階梯前的做法與掃描紀錄 → `governance/archive/2026-12-23-spec-moved/pagination.md`。
+- **閘** `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),逐條判準住檔頭;P6 守「每頁筆數選單依內容寬」、P7 守「先 0 筆、資料到了才出現」、P8–P11 與 P13 守「記下的寬什麼時候重量」、P14 守「焦點停在被收掉的那一顆上」、P15 守「整塊藏著」、P16 守「從外面換頁」。改階梯前的做法與掃描紀錄 → `governance/archive/2026-12-23-spec-moved/pagination.md`。
 
 ---
 
@@ -154,6 +156,8 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 ## Loading / 空值
 
 本元件無 loading 態——換頁中的資料 loading 由列表 / DataTable 層表達(skeleton / CircularProgress),頁碼列維持可互動。無資料(`total <= 0`)即不渲染,空狀態由 `Empty` 表達。
+
+**單獨使用時,整條不見那一刻焦點在裡面 → 由產品放**【AI 推導,BL-1358】(0 筆,或產品載入時把它拿掉):元件不知道它服務的是哪一份清單、換上來的是什麼,所以不搬;產品把焦點放到那份清單,或空狀態的主要動作。規則 = `../../../ds-canonical/references/keyboard-model-canonical.md`「跟這一塊整段換成別的內容 → 由產品放」。`DataTable` 內建的分頁列由表格接(`../DataTable/data-table.spec.md`「分頁列(bar)規則」)。別家沒有接的先例:rc-pagination([Pagination.tsx](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx))與 Primer([Pagination.tsx](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx))沒有任何焦點處理;MUI([Pagination.js](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/Pagination/Pagination.js))只在分頁列還在時還給目前頁。
 
 ---
 

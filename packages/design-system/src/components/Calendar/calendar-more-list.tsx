@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
 import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
+import { calendarTabStop } from './calendar-grid-helpers'
 
 /**
  * ── 消費的 SSOT ──
@@ -86,6 +87,8 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
   // 錨點 = 「+N」所在的那一格(不是「+N」那顆鈕;calendar.spec.md「位置 = 展開型」)。「+N」卸載後格子還在,留著上一次的格子。
   const cellRef = React.useRef<HTMLElement | null>(null)
   const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  /** Calendar 根節點:換月、換檢視都不換它 */
+  const rootRef = React.useRef<HTMLElement | null>(null)
   // 時間格的「+N」方塊:錨點 = 方塊本身(時間格的「格子」是半小時一格,錨格子會蓋在一小條上;calendar-views.spec.md「重疊與「+N」」第 6 條【AI 推導】)
   const block = trigger && 'block' in trigger ? trigger.block : null
   const anchorsSelf = block !== null
@@ -93,6 +96,7 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
     triggerRef.current = node
     const cell = anchorsSelf ? node : node?.closest<HTMLElement>('[role="gridcell"]')
     if (cell) cellRef.current = cell
+    if (node) rootRef.current = node.closest<HTMLElement>('[role="grid"]')?.parentElement ?? null
   }, [anchorsSelf])
   // 點外面關掉時焦點留在點的地方(keyboard-model-canonical.md「關了之後焦點去哪」):只有「+N」已經不在、而且不是點外面關的,才改回日期停靠點
   const interactedOutside = React.useRef(false)
@@ -128,7 +132,7 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
           </button>
         </PopoverTrigger>
       )}
-      {trigger && !block && 'gridRow' in trigger && (
+      {trigger && block === null && 'gridRow' in trigger && (
         <PopoverTrigger asChild>
           {/* 「+N」= 原生 <button>(calendar.spec.md「每格筆數與「+N」」「+N」那一列):佔第 k 列、與事件列同高(h-[var(--tag-height-md)])、左右內距 8(--calendar-text-inset)、
               rounded-md、靜止透明、滑過 --neutral-hover(透明底的配對,color.spec.md「Hover 換色配對總則」;瞬間切換)、手形、字色 text-fg-secondary、
@@ -165,7 +169,8 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
           interactedOutside.current = false
           if (triggerRef.current?.isConnected) return
           e.preventDefault()
-          if (!outside) fallbackFocus()?.focus()
+          // 開著時從外面換月 / 換檢視:這一天也不在了 → 新畫面的停靠點
+          if (!outside) (fallbackFocus() ?? calendarTabStop(rootRef.current))?.focus()
         }}
       >
         {/* 標題列 = 標準 PopoverHeader(內建 ×);底下不畫分隔線、body 頂部 0 —— 標題到頂部 12 = 標題到第一筆 12,只由標題列的下內距給

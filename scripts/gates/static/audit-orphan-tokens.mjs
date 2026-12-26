@@ -8,6 +8,7 @@
 // + @utility + class-name 消費 + JS literal mirror)。Comprehensive consumer detection covering:
 //
 //   1. `var(--X)` direct consumption(token 檔以外的 .tsx / .ts / .css 全收;token 檔裡只收一般 CSS 屬性值裡的 var(),
+//      類別色的變數表是照色相清單產生的,執行那支檔拿真的值 —— 下面 2.1a;
 //      `--a: var(--b)` 這種自訂屬性宣告不算 —— 下面 2.1 / 2.1b;orphan-tokens.spec.md「假孤兒」表最後一列)
 //   2. `@theme inline { ... }` Tailwind bridge(token 進 bridge = 自動 Tailwind class 生成,等同消費)
 //   3. `@utility xxx { ... }` definition(token 進 utility body = 該 class 消費)
@@ -48,6 +49,7 @@ import fs from 'fs'
 import path from 'path'
 import { glob } from 'glob'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { loadCategoricalMaps } from '../../lib/categorical-color-maps.mjs'
 
 const ROOT = path.resolve(process.cwd())
 const tokenFiles = (await glob('packages/design-system/src/tokens/**/*.css', { cwd: ROOT })).sort()
@@ -76,6 +78,9 @@ for (const f of allFiles) {
   const c = fs.readFileSync(abs, 'utf8')
   for (const m of c.matchAll(/var\((--[a-zA-Z0-9-]+)/g)) consumed.add(m[1])
 }
+// 2.1a 類別色的三張變數表照色相清單產生(`var(--${hue}-active)`),原始碼裡找不到完整的名字:執行那支檔,收它真的交出去的值(2026-12-26,BL-1365)
+const categorical = JSON.stringify(loadCategoricalMaps(fs.readFileSync(path.join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts'), 'utf8')))
+for (const m of categorical.matchAll(/var\((--[a-zA-Z0-9-]+)/g)) consumed.add(m[1])
 
 // 2.2 + 2.3 @theme inline bridge + @utility blocks
 const allTokenCss = tokenFiles.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n')

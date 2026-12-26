@@ -54,7 +54,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { ButtonDivider, ButtonGroup } from '@/design-system/components/Button/button-group'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { useOverflowCollapse, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
+import { useOverflowCollapse, useOverflowMenuOpen, type UseOverflowCollapseResult } from '@/design-system/hooks/use-overflow-items'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
@@ -143,10 +143,10 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
     keyboardRef(el)
   }, [containerRef, keyboardRef]), ref)
 
-  let ordinal = 0
+  let groupIndex = 0
   const content = flat.map((child, i) => {
     if (!isGroup(child)) return child
-    const value = ordinal++
+    const value = groupIndex++
     return <ToolbarGroupOrdinalContext.Provider key={child.key ?? `g${i}`} value={value}>{child}</ToolbarGroupOrdinalContext.Provider>
   })
 
@@ -199,15 +199,15 @@ export interface ToolbarGroupProps {
 /** 一組。不畫 DOM(項目要是工具列的直屬子項,hook 才量得到);第二組起前面自動一條 ButtonDivider */
 export function ToolbarGroup({ overflow, children }: ToolbarGroupProps) {
   const ctx = useToolbarContext('ToolbarGroup')
-  const ordinal = React.useContext(ToolbarGroupOrdinalContext)
+  const groupIndex = React.useContext(ToolbarGroupOrdinalContext)
   const id = React.useId()
-  const group = ctx.mode === 'group' ? `g${ordinal}${id}` : END_GROUP
-  const value = React.useMemo(() => ({ group, section: ordinal }), [group, ordinal])
+  const group = ctx.mode === 'group' ? `g${groupIndex}${id}` : END_GROUP
+  const value = React.useMemo(() => ({ group, section: groupIndex }), [group, groupIndex])
   // 沒有觸發鈕的組(群組溢出模式):整組收起時前面那條線一起藏 —— 有觸發鈕的組有群組代表、永遠不會整組收起
   const registersDivider = ctx.mode === 'group' && overflow == null
   return (
     <ToolbarGroupContext.Provider value={value}>
-      {ordinal > 0 && (
+      {groupIndex > 0 && (
         <ButtonDivider
           ref={registersDivider ? ctx.collapse.registerDivider(group) : undefined}
           data-toolbar-divider={registersDivider ? group : undefined}
@@ -316,8 +316,9 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
 function GroupOverflowMenu({ group, overflow }: { group: string; overflow: ToolbarGroupOverflow }) {
   const ctx = useToolbarContext('ToolbarGroup')
   const pinned = flattenChildren(overflow.children).length > 0
+  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={ctx.collapse.registerTrigger(group, { pinned })}
@@ -342,8 +343,9 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
 function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
   const ctx = useToolbarContext('ToolbarOverflowMenu')
   const pinned = flattenChildren(fixed).length > 0
+  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(END_GROUP).length === 0)
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={ctx.collapse.registerTrigger(END_GROUP, { pinned })}

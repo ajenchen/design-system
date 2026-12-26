@@ -14,6 +14,8 @@ import { CircularProgress } from "@/design-system/components/CircularProgress/ci
 import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
+import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
+import { whenLaidOut } from "@/design-system/lib/when-laid-out"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
@@ -264,8 +266,8 @@ export const ROW_END_BLOCK_WHEN_DESCRIBED = [
 //
 // 列尾裡畫出來的東西最高的那一個 > 24px(欄位高的下拉、28 的角色鈕)→ 有說明時列尾對兩行字中間(同大前綴那個盒子),不論前綴;
 // 24 = 前綴的同一個閾值(上方「Prefix 對齊高度:24px 閾值公式」)。這一題要知道子元素畫出來多高,CSS 選擇器看不到 → 掛上後量:
-// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)由 ResizeObserver 接,
-// 列尾裡的東西換掉(呼叫端改了 endContent)由 MutationObserver 接、重量並改盯新的子元素(同 Sidebar / Tabs 的寫法)。
+// useLayoutEffect 在畫面畫出來之前跑,首繪不會先錯;之後大小再變(密度切換改欄位高)、
+// 列尾裡的東西換掉(呼叫端改了 endContent)由共用的 watchChildSizes 接。
 // 有沒有說明仍交給 CSS(ROW_END_BLOCK_WHEN_DESCRIBED 的兄弟選擇器 / MenuItem 自己的 description),說明出現 / 消失不必另盯。
 // 量 offsetHeight(版面高,不吃 transform):浮層開場的縮放動畫不會把 26px 量成 24.7。
 const ROW_END_TALL_THRESHOLD_PX = 24
@@ -294,16 +296,7 @@ export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled:
     }
     const measure = () => setTall(rowEndTallestChildPx(el) > ROW_END_TALL_THRESHOLD_PX)
     measure()
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
-    const watchChildren = () => {
-      if (!resize) return
-      resize.disconnect()
-      for (const child of Array.from(el.children)) resize.observe(child)
-    }
-    watchChildren()
-    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => { watchChildren(); measure() })
-    mutation?.observe(el, { childList: true, subtree: true })
-    return () => { resize?.disconnect(); mutation?.disconnect() }
+    return watchChildSizes(el, whenLaidOut(el, measure), null)
   }, [ref, enabled])
   return tall
 }

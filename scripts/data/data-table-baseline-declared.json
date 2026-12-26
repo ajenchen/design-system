@@ -1510,6 +1510,331 @@
       "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
       "change": "0.1.0-beta.168 BL-510 浮層 body 外多一層框 + 停用又沒有值一律畫「-」",
       "reason": "【BL-510】2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:像素 0;SurfaceBody 的捲動容器外多一層定位框(捲軸的焦點框畫在那一層),幾何差的是那一層自己 【停用空值】2026-12-22 看過前後兩張圖。user 2026-12-22 原話「停用一律畫橫線」;還沒選欄位的那一列,停用的「運算子」與「輸入值」兩格從提示字變成「-」,欄位外框的寬高與位置不變。實量:元素 159 幾何 1(那個字自己變窄)class 0 style 0 像素 631 【併筆說明】各段實量照原樣保留,是該段那一步的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|md|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|hug|md|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|hug|lg|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--pinned-auto-unfreeze",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--pinned-auto-unfreeze",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-patterns-resize-handle--panel-height",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|apps-template-appshell-primary-header--default",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),產生的宣告一樣。整串只有這一個 class,別的元件也有一模一樣的 shrink-0,用寫法替換會誤套,所以登記這一則。實量:幾何 0 / class 1 / style 0 / 像素 0"
+    },
+    {
+      "key": "edit|lg|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|lg|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|md|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|md|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|sm|fixed|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "edit|sm|hug|t_multiperson",
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|lg|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|editable-inline",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|fixed|spreadsheet",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|editable-inline",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|md|hug|spreadsheet",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|fixed|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|lg|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "matrix|sm|hug|md|typed",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--inline-edit",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 2690 → 2694 幾何 2581 class 2434 style 1506 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 1842 幾何 0 class 14 style 14 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--inline-edit",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 3118 → 3122 幾何 3008 class 2851 style 1744 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2011 幾何 0 class 16 style 16 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲",
+      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 452 → 456 幾何 345 class 334 style 172 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲",
+      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 452 → 456 幾何 345 class 334 style 172 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),樣式相同。整串只有這一個 class,別的元件也有一模一樣的,用寫法替換會誤套,所以登記這一則。實量:元素 554 幾何 0 class 1 style 0 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-states",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--group-action",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 420 → 421 幾何 270 class 263 style 134 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--nav-count-badge",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 415 → 416 幾何 264 class 259 style 131 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--nav-badge-truncation-probe",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 374 → 379 幾何 242 class 220 style 106 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--mixed-content",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 474 → 475 幾何 326 class 303 style 160 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--account-menu-open",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 514 → 515 幾何 365 class 337 style 174 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--favorite-menu-open",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 492 → 493 幾何 343 class 317 style 170 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--loading",
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面不變。實量:元素 779 → 780 幾何 74 class 54 style 52 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--loading",
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面不變。實量:元素 779 → 780 幾何 74 class 54 style 52 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--fab",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度、父層是直排時上限交給 CSS",
+      "reason": "有分頁列、填滿高度的表格放在直排的父層裡,高度改由 CSS 分,不再寫量到的上限(data-table.tsx 填滿高度那一段),所以沒有那個數字可以對;畫面不變。實量:位置 0、像素 0,只有表身外面那一層的 style 少了 max-height"
     }
   ],
   "rewrites": [
@@ -1585,10 +1910,17 @@
     },
     {
       "attr": "class",
-      "pattern": "(\\[&_\\[data-unbounded\\]:not\\(\\[data-slot=surface-header-actions\\]_\\*\\)\\]|\\[&:not\\(:has\\(button:not\\(\\[data-unbounded\\]\\)\\)\\)\\]):line-bleed-\\[var\\(--field-height-sm\\)\\]/\\[var\\(--surface-chrome-slot-h,calc\\(var\\(--font-body-lg-size\\)\\*1\\.5\\)\\)\\]",
-      "replacement": "$1:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
-      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
-      "reason": "SurfaceHeader 標題列無框鈕與操作區的溢出 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用 line-bleed-[鈕高]/[標題列高];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+      "pattern": "(^| )surface-unbounded-slot(?= |$)",
+      "replacement": "$1[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "SurfaceHeader 標題列無框鈕的溢出 CHROME_UNBOUNDED_SLOT(overlay-surface.tsx)的長選擇器取名叫 surface-unbounded-slot(overlay-surface.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )surface-actions-slot(?= |$)",
+      "replacement": "$1[&:not(:has(button:not([data-unbounded])))]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "SurfaceHeader 右側操作區的溢出 ACTIONS_GROUP_SLOT(overlay-surface.tsx)的長選擇器取名叫 surface-actions-slot(overlay-surface.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
@@ -1617,6 +1949,182 @@
       "replacement": "",
       "change": "0.1.0-beta.168 BL-630 浮層 body 宣告 WidthContainer 內距 0",
       "reason": "浮層 body(DialogBody / SheetBody / SurfaceBody,PopoverBody 等包它的一併生效)的 class 多一個 [--width-container-px:0px](width-container.spec.md「版面規則」,BL-630):只設一個變數、只有裡面的 WidthContainer 讀,body 自己的幾何與像素不變;比 class 前把候選這一段拿掉。實量(起點 2bd587149 建置 → wc 包 1bfd87d3f 建置,同一台機器,--only=filter-panel-labels-and-limit):元素 570 幾何 0 class 6 style 0 像素 0,差的 6 處全是這一段;popover 包 6a33450c1 建置對同一起點同一則 0 差。0.1.0-beta.168 合回後 CI(a1bb60abb)第一次量到、當時沒宣告"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)anchor-visibility(?=\\s|$)",
+      "replacement": "$1data-[anchor-hidden]:invisible data-[anchor-hidden]:pointer-events-none data-[anchor-shown]:visible data-[anchor-shown]:pointer-events-auto",
+      "change": "0.1.0-beta.168 BL-1234 錨點看不到時浮層怎麼藏,收成一個工具類",
+      "reason": "overlay-anchor-visibility.ts 的四個 class 收進 styles/base.css 的 anchor-visibility,另加「焦點在裡面時用全透明藏」;錨點看得到時兩種寫法一樣。實量:表格進編輯打開的浮層位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(group-data-\\[collapsible=icon\\]:hidden pointer-events-none) row-own-click-takes-pointer$",
+      "replacement": "$1 [&_:is(button,a[href],[role=button],[tabindex])]:pointer-events-auto",
+      "change": "0.1.0-beta.168 BL-1236 側欄列尾有自己動作的控件整顆接指標",
+      "reason": "sidebar.tsx 列尾容器接指標的名單(寫在 sidebar.css 的 row-own-click-takes-pointer)由四種改成跟別的列同一份(多了輸入框、滑桿、開關、停用的控件);只影響按得到哪裡,不影響畫面。實量:四則側欄範例位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "--aspect-ratio-value: \\d+(?:\\.\\d+)?;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1183 比例框把比例寫成變數給圖表讀",
+      "reason": "AspectRatio 在內層寫 --aspect-ratio-value,圖表直接放進比例框時照它填滿;表格縮圖沒有讀它的規則。實量:縮圖列高的範例位置 / class / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)z-([12])(?=\\s|$)",
+      "replacement": "$1z-[$2]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "z-[1]、z-[2] 改寫成 z-1、z-2,層級相同:欄寬把手、展開箭頭、日期格的日子、橫向捲軸列、右側列操作。幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": " bg-transparent! hover:!bg-transparent(?= |$)",
+      "replacement": " !bg-transparent hover:!bg-transparent",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;選單列的 !bg-transparent 改成 bg-transparent!。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)hc-edge (?=relative (?:h-1|grow) )",
+      "replacement": "$1",
+      "change": "0.1.0-beta.168 BL-847 強制高對比時進度條與滑桿看得出邊",
+      "reason": "進度條與滑桿的軌道加 hc-edge(styles/base.css),只在系統開了強制高對比時畫邊,平常沒有作用。幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)description-value-prefix-top(?=\\s|$)",
+      "replacement": "$1[&>:first-child:has(>.line-slot:first-child_[data-avatar-size='24'])]:mt-[calc((24px-1lh)/2)]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "DescriptionList 直式的值以頭像開頭時的對齊(description-list.tsx)長選擇器取名叫 description-value-prefix-top(description-list.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)day-outside(?=\\s|$)",
+      "replacement": "$1[&:not([data-selected])>button:not(:disabled):not([aria-disabled=\"true\"])]:text-fg-muted",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格鄰月日子的淡字(date-grid.tsx)長選擇器取名叫 day-outside(date-grid.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)h-field-sm (?=align-middle text-center)",
+      "replacement": "$1h-[var(--field-height-sm)] ",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格星期與日子那一格的高(date-grid.tsx)h-[var(--field-height-sm)] 改成 h-field-sm,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)day-no-hover-ring(?=\\s|$)",
+      "replacement": "$1[&>button]:hover:!ring-0",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格不畫滑過的圈(date-grid.tsx)長選擇器取名叫 day-no-hover-ring(date-grid.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(\\[aria-busy=true\\]\\]/menu-item:pr-\\[var\\(--sidebar-menu-action-reserve\\)\\]) (?=group-data-\\[collapsible=icon\\]:)",
+      "replacement": "$1 group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))] ",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄一列替數量徽章讓位的寬改寫在列的 style(sidebar.tsx),class 裡那一條拿掉;沒有徽章的列本來就沒有套到它,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)\\[&>li\\+li\\]:mt-1(?=\\s|$)",
+      "replacement": "$1space-y-1",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "儲存格多則錯誤的清單,列與列之間的 4px 由 space-y-1 改成後一列自己寫 margin-top,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)motion-safe:hover:scale-\\[1\\.04\\]$",
+      "replacement": "$1hover:scale-[1.04] motion-reduce:hover:scale-100",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "懸浮入口鈕滑過放大:「放大,減少動態時再改回 1」兩條改成「沒有要求減少動態才放大」一條(agent-panel-fab.tsx),兩種系統設定下的結果相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^truncate min-w-0 text-body-lg font-medium$",
+      "replacement": "truncate min-w-0 inline-block max-w-full overflow-x-clip overflow-y-visible text-body-lg font-medium",
+      "change": "0.1.0-beta.168 BL-1353 截斷提示掛在標題鈕上",
+      "reason": "代理面板標題的提示改掛在標題鈕上(agent-panel.tsx),字的那一層不再帶行內方塊那幾個 class;它是 flex 的子項,本來就不照行內方塊排,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex-1 min-w-0 (bg-transparent outline-none border-none p-0 text-\\[inherit\\] .*) truncate tabular-nums$",
+      "replacement": "inline-block max-w-full flex-1 min-w-0 truncate $1 tabular-nums",
+      "change": "0.1.0-beta.168 BL-1353 截斷提示掛在整個欄位上",
+      "reason": "時間欄位的提示改掛在整個欄位上(time-picker.tsx),字的那一層不再帶行內方塊那幾個 class;它是 flex 的子項,本來就不照行內方塊排,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "min-width: min\\(100% [-+] \\d+(?:\\.\\d+)?px, \\d+(?:\\.\\d+)?px\\);\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1372、BL-1384 包著欄位的那一排被長標題壓窄時,箭頭留在框裡",
+      "reason": "包著欄位的那一排寫上裡面每個東西的下限加起來(lib/row-floor.ts),被旁邊的長標題壓到放不下時才起作用;表格裡正在編輯的那一格本來就放得下。實量:幾何 0、像素 0,只有那一排的 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": " --field-min: min\\(var\\(--field-room\\), (?:26px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);$|--field-min: min\\(var\\(--field-room\\), (?:26px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
+      "reason": "三種寬度的欄位的最小寬都寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx;標籤欄位由 lib/hug-room.ts 改寫成量到的數字),排在一起放不下時才起作用;表格、分頁列與篩選面板裡的本來就放得下。實量:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": " --field-room: 100% - -?\\d+(?:\\.\\d+)?px;$|--field-room: 100% - -?\\d+(?:\\.\\d+)?px;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1374 欄位的最窄寬最多到那一排給得出的寬",
+      "reason": "排在橫排裡的欄位外框寫上旁邊壓到底還佔多寬(lib/row-floor.ts),最窄寬最多到剩下的寬;表格裡的本來就放得下。實量:幾何 0、像素 0,只有外框那一個元素的 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(group/field inline-flex (?:items-center )?)(rounded-md .*(?:w-fit max-w-full|w-full|max-w-full)) min-w-\\[var\\(--field-min,0px\\)\\]",
+      "replacement": "$1min-w-0 $2",
+      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
+      "reason": "同上一筆:三種寬度(依內容、填滿、固定)的外框都多讀 --field-min,會換行的標籤欄位外框沒有 items-center。幾何 0、像素 0,只有 class 字串變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^min-w-0 (?=max-w-full flex z-\\[var\\(--overflow-tag-stack-z\\)\\])",
+      "replacement": "shrink-0 ",
+      "change": "0.1.0-beta.168 BL-1356 只有一個標籤時可以縮",
+      "reason": "多選欄位只有一個標籤時,標籤外層由不縮改成可以縮(overflow-tag-list.tsx),放不下才看得出來;表格裡這幾格都放得下。實量:幾何 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(relative overflow-clip min-h-0 min-w-0) flex flex-col(?= dtRightBoundary$|$)",
+      "replacement": "$1",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "表身外面那一層改成直排(data-table.tsx),捲動盒自己縮、一直不超出外框;只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "^max-height: \\d+(?:\\.\\d+)?px;(?= (?:overflow-anchor: none; )?--dt-cover-top: )",
+      "replacement": "",
+      "moved": "to-parent",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "填滿高度時量到的上限(純數字 px)從捲動盒搬到表身外面那一層(data-table.tsx 填滿高度那一段),數字不變;使用端自己給 maxHeight 的寫成 calc(…),沒有搬。比之前把基準的那一段也搬過去再逐字比,搬完數字不一樣照樣算有變。幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^shrink-0 (?=overflow-x-scroll overflow-y-hidden absolute bottom-0 left-0 )",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "橫向捲軸寫明不縮;它是絕對定位,本來就不會被縮,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex min-w-0 flex-col (?=gap-\\[var\\(--layout-space-tight\\)\\])",
+      "replacement": "flex flex-col ",
+      "change": "0.1.0-beta.168 BL-1400 有分頁列的寬表格放在橫排裡,不撐出父層",
+      "reason": "有分頁列時外面那一層寫明可以縮(data-table.tsx),放在橫排裡、比父層寬時才起作用;範例裡的都放得下,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    }
+  ],
+  "added": [
+    {
+      "selector": "[aria-hidden].dtStickyLane",
+      "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
+      "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
     }
   ]
 }

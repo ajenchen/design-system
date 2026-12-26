@@ -47,6 +47,8 @@ import {
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
   calendarFitsTime,
+  calendarTitleOnlyMaxPx,
+  calendarTitleOnlyTexts,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -73,6 +75,7 @@ import { shownDayNearToday } from './calendar-grid-helpers'
 import { formatRangeText, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
+import { useCalendarFocusKeep } from './calendar-focus-keep'
 import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
@@ -114,7 +117,7 @@ import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context
  *   header-canonical.spec.md「選哪個 header」「3. Vertical rhythm」「4. Dismiss icon button」;tag.spec.md「尺寸」;focus-canonical.md「問題二」;
  *   lib/date-locale.ts(週起始日 resolveWeekStartsOn、週末 resolveWeekend、第一週天數 resolveFirstWeekMinDays);週數 = date-fns getWeek
  * - 讀屏字串: `labels`(CalendarLabels,./calendar-props.tsx「讀屏字串」段;寫法同 BulkActionBar / AgentDecisionCard 的 `labels`);
- *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天,」)
+ *   日期停靠點名稱 = Intl `dateStyle: 'full'` + 筆數(calendar.spec.md「A11y 預設」),今天加 aria-current="date" 與前綴(同 DateGrid「今天，」)
  * - 滑過與命中: color.spec.md「Hover 換色配對總則」(事件列 / 長條 /「+N」自己的滑過)、hit-area-canonical.md「一、可以操作的東西」
  *   第 1 條(滑過有樣式變化的位置,按下去必須觸發它)、第 2 條(點得到的地方不一定要有樣式變化)、第 3 條(點得到 → 手形游標)、
  *   motion.spec.md「hover 回饋不做過渡」;日期格滑過不變色、只有手形游標(calendar.spec.md「Cell 規則」滑過條【CELL-HOVER(定)】)
@@ -412,7 +415,9 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
-  const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const measuredTexts = React.useMemo(() => calendarTitleOnlyTexts(eventFormatters.time), [eventFormatters.time])
+  const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view, measuredTexts)
+  const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, eventFormatters.time), [font, eventFormatters.time])
   // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
@@ -426,14 +431,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
   //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
-  //   週 / 日的全天列傳自己量到的欄寬(width),同一支判斷。
-  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth) => {
+  //   週 / 日的全天列傳自己量到的欄寬與門檻(width、titleOnlyMax),同一支判斷。
+  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth, titleOnlyMax: number = titleOnlyMaxPx) => {
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: hasTime && calendarFitsTime(width, columns) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
@@ -466,9 +471,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
 
   // ── 事件詳情浮層(calendar.spec.md「事件詳情浮層」;狀態住 ./calendar-detail-state.ts,外殼與欄位 ./calendar-event-detail.tsx)──
   const entrySlotRef = React.useRef<string | null>(null)
-  const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn } = useCalendarEventDetail({
+  const { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn, isDetailOpener } = useCalendarEventDetail({
     normalizedEvents, eventDetail, moreListDay, monthLayout, gridRef, entryDayRef, entrySlotRef, dayStopByIso,
   })
+  // 握著焦點的那一格被換掉(從外面換月 / 週 / 日 / 檢視、事件被拿掉)→ 新畫面的停靠點,不掉到 body(./calendar-focus-keep.ts)
+  const focusKeep = useCalendarFocusKeep({ view, gridRef, entryDayRef, entrySlotRef, dayStopByIso, isDetailOpener })
 
   // 「今天」:跳到今天所在的月,鍵盤停靠點也搬到今天(calendar.spec.md「工具列」‹ › 與「今天」條)。
   // 只搬 roving tabindex 的停靠點、不搶 DOM 焦點(焦點留在「今天」鈕,下一次 Tab 進格陣才停在今天)。
@@ -584,6 +591,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       // 裁掉會把頭尾兩顆鈕的焦點框裁掉(捲動與裁切由格子區自己做)。
       className={cn('flex flex-col w-full h-full gap-[var(--layout-space-tight)]', className)}
       {...props}
+      onFocusCapture={(e) => { props.onFocusCapture?.(e); focusKeep.onFocusCapture(e) }}
+      onBlurCapture={(e) => { props.onBlurCapture?.(e); focusKeep.onBlurCapture(e) }}
       // 幾何常數設成元件內變數(--calendar-*,全部住 calendar-geometry.ts CALENDAR_GEOMETRY_STYLE)。
       // consumer 傳的 style 照併進來;這些名字只有 Calendar 自己讀(元件內變數,不是 token)。
       style={{ ...CALENDAR_GEOMETRY_STYLE, ...style }}

@@ -9,7 +9,7 @@
  * 畫了線就一定扣、扣了就一定有線 —— 不准另外在列上寫 `border-b`,也不准在別處寫這個屬性
  * (閘:`scripts/gates/static/audit-data-table-row-mode-ssot.mjs` 第三段)。
  *
- * 寫它的三處:真的列、快速捲動時的列殼(`../data-table.tsx`)、試算表浮層的編輯框宿主
+ * 寫它的兩處:真的列(`../data-table.tsx`)、試算表浮層的編輯框宿主
  * (`../data-table-interaction-layer.tsx` ActiveEditorHost,值 = 它所在那一列有沒有 —— 編輯框的內距才跟格子同一個值,進編輯不位移)。
  */
 

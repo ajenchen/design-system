@@ -100,9 +100,9 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    | 什麼時候 | 念什麼 |
    |---|---|
    | 移過某一項 | 可排序清單(`sortable: true`)「移到『X』之前 / 之後」;其他「移到『X』的位置」【AI 推導】;落點是被拖的那一項自己 → 不念(會蓋掉提起句) |
-   | 放下,同一層換順序 | 「已移動〈種類〉『名』,第 n 項,共 m 項」(〈種類〉= 列、欄位、項目這類字) |
-   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』,第 n 項,共 m 項」;同一個容器裡重排、或容器沒有名字就不給【AI 推導】 |
-   | 換了上層(樹、樹狀表格) | `destination: { parent }`(`parent: { name }` = 那一列底下,`parent: null` = 最上層)→ `movedToParent`「已移動〈種類〉『名』到『上層名』底下,第 n 項,共 m 項」;移到最上層念「已移動〈種類〉『名』到最上層,第 n 項,共 m 項」。不分元件、不分指標或鍵盤只有這一句(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」) |
+   | 放下,同一層換順序 | 「已移動〈種類〉『名』，第 n 項，共 m 項」(〈種類〉= 列、欄位、項目這類字) |
+   | 放下到另一個容器(看板的欄) | `DragOutcome.destination` 給那個容器的名字 → 「已移動〈種類〉『名』到『容器名』，第 n 項，共 m 項」;同一個容器裡重排、或容器沒有名字就不給【AI 推導】 |
+   | 換了上層(樹、樹狀表格) | `destination: { parent }`(`parent: { name }` = 那一列底下,`parent: null` = 最上層)→ `movedToParent`「已移動〈種類〉『名』到『上層名』底下，第 n 項，共 m 項」;移到最上層念「已移動〈種類〉『名』到最上層，第 n 項，共 m 項」。不分元件、不分指標或鍵盤只有這一句(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」) |
 
    **寫回要等結果**【AI 推導,工程】:產品的寫回回呼回 Promise 時,`getOutcome` 回 `'pending'`,放下那一刻不念;結果出來,寫進去了念 `announceMoved(outcome)`,
    沒寫進去(回 `false`、Promise 解成 `false` 或被拒絕)念 `announceUnchanged()`(「未變更順序」)。

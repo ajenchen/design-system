@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import { ChevronDown, Search } from 'lucide-react'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import type { LucideIcon } from 'lucide-react'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
@@ -14,11 +15,12 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
@@ -314,6 +316,8 @@ type CustomSelectTriggerContentProps = {
   selectedItemRenderer?: (selectedOpt: SelectOption) => React.ReactNode
   /** 截斷 tooltip 量測點(text display 的值 span;tooltip trigger 在外層 combobox host,見 Select triggerTruncationRef 註解)*/
   truncationRef?: React.Ref<HTMLSpanElement>
+  /** 同上,值由 selectedItemRenderer 畫時放值的那一格 */
+  renderedRef?: React.Ref<HTMLSpanElement>
 }
 /**
  * Trigger content for Select — 三種顯示模式分支(searchable+open / text / tag)
@@ -343,6 +347,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     labelId,
     selectedItemRenderer,
     truncationRef,
+    renderedRef,
   } = props
   // Searchable + open: 顯示搜尋 input
   // 2026-05-15 Bug 2 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):
@@ -422,7 +427,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
             → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
-        <span className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
+        <span ref={renderedRef} className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
       </>
     )
   }
@@ -445,7 +450,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
       {value
         // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
         ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
-        : <span className="text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
+        : <span className="min-w-0 truncate text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />
     </>
@@ -471,6 +476,7 @@ function ReadonlyDisplay({
   aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
+  const frameRef = useRowFloor()
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   // 檢視 / 唯讀 / 停用沒有值時一律「-」(可編輯的表格格子空白),不收 placeholder —— 提示字是給填寫的人看的(field-controls.spec.md「null / undefined 值」)
@@ -537,10 +543,11 @@ function ReadonlyDisplay({
     // D path opt-in: Field naked-view wrapper + ItemSuffix ChevronDown
     return (
       <div
+        ref={frameRef}
         className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size: sz }), value && !isTextDisplay && tagPadding[sz], className)}
         // tag 容器必 re-assert 右緣 = --field-px(field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」右側元素右緣條):tagPadding 的對稱 px 會把 chevron 右隙
         // 吃成 3/3/5,readonly(:495)與 edit 早已 re-assert,view D-path 漏掉(2026-09-15 補;閘 I6)。
-        style={fieldWidthStyle(width, value && !isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined)}
+        style={fieldWidthStyle(width, value && !isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined, value && !isTextDisplay ? 1.4 : 0.5 + Number(!!valuePrefix) /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
         data-field-mode="view"
       >
         {selectedItemRenderer && value && selectedOpt ? (
@@ -572,6 +579,7 @@ function ReadonlyDisplay({
   // aria-disabled:styled-disabled(非 native disabled 元素)需明告 AT「inactive」,同時讓 axe 正確
   // 豁免 disabled 文字的 color-contrast(WCAG 1.4.3 inactive UI 例外)。
   const showIndicator = variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled'
+  const parts = Number(!!StartIcon || !!valuePrefix) + Number(showIndicator) // 標籤樣式不畫圖示,不用這個
   const ariaDisabled = resolvedMode === 'disabled' ? true : undefined
   const formValue = <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} form={form} value={value ?? ''} />
 
@@ -581,7 +589,7 @@ function ReadonlyDisplay({
   // disabled 時 wrapper span 帶 text-fg-disabled 供未自帶色的文字繼承(M24 disabled > muted)。
   if (selectedItemRenderer && value && selectedOpt) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div ref={frameRef} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, Number(!!StartIcon) + Number(showIndicator))} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
@@ -593,21 +601,23 @@ function ReadonlyDisplay({
 
   if (isTextDisplay) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
+      <div ref={frameRef} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, parts)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         {valuePrefix}
         {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無下拉入口,tooltip 是唯一補救路徑 */}
-        <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-          {value ? label : <span className={emptyColorCls}>{emptyDisplay}</span>}
-        </TruncatedText>
+        {text}
         {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}
       </div>
+      )}>
+        {value ? label : <span className={emptyColorCls}>{emptyDisplay}</span>}
+      </TruncatedText>
     )
   }
 
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+    <div ref={frameRef} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' }, Number(showIndicator) * (value ? 1 : 1.2) /* 空值的字多 8px 內距 */)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
       {value ? (resolvedMode === 'disabled'
         ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
         : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}
@@ -621,7 +631,8 @@ function ReadonlyDisplay({
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const Select = React.forwardRef<HTMLDivElement, SelectProps>(
   ({ mode, variant: variantProp, filterOption = true, onSearchChange, width, maxHeight, virtualScroll, minWidth, error: errorProp = false, size: sizeProp, options, groups, value: valueProp, defaultValue, onChange, placeholder, className, disabled: disabledProp, name, required, form, clearable = false, display = 'plain', startIcon: StartIcon, searchable = false, loading, optionsLoading, optionsError, suggestions, suggestionsLabel, searchHintText, emptyText, creatable = false, onCreate, createLabel, defaultOpen = false, onOpenChange, selectedItemRenderer, selectedOptions, showDisplayEndIcon, id: idProp, 'aria-describedby': ariaDescribedByProp, 'aria-errormessage': ariaErrorMessageProp, 'aria-label': ariaLabel, onKeyDown: onKeyDownProp, onBlur: onBlurProp, style: styleProp,
-    ...rest }, ref) => {
+    ...rest }, forwardedRef) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     // 換字管道(I18nProvider `select.*`):觸發欄位的空值字 / 搜尋框提示字與讀屏名稱在這裡解析,交給 CustomSelectTriggerContent(它不呼叫 hook)
     const { t } = useI18n()
@@ -638,11 +649,13 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 2026-05-21 D3 audit:Controlled / Uncontrolled dual-mode via 既有 SSOT hook(M17 對齊,取代自刻 isControlled pattern)。
     // Phase B codex 抓:之前 Custom clear 走 `onChange?.('')` 沒 setInternalValue → uncontrolled clear 失效。useControllable 統一 setter 修。
     // onChange forward coerce null → ''(consumer 簽名 `(value: string) => void`,null 是 internal empty signal)。
-    const [value, setValue] = useControllable<string | null>({
+    const [value, setValue, putBack] = useControllable<string | null>({
       value: valueProp,
       defaultValue: defaultValue ?? null,
       onChange: onChange ? (next) => onChange(next ?? '') : undefined,
     })
+    const formInputRef = React.useRef<HTMLInputElement>(null)
+    useFormReset(formInputRef, valueProp !== undefined ? null : () => { putBack(defaultValue ?? null) }, resolvedMode)
     const isTextDisplay = display === 'plain'
 
     const [open, setOpen] = React.useState(defaultOpen)
@@ -688,14 +701,16 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):closed trigger text
     // display 的值 span 是截斷元素;trigger = 整個 combobox host(interactive host,hover 直達)、
     // 量測內層值 span — useTruncated 自組 pattern(truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;
-    // 範本 inline-edit.tsx:259。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
+    // 範本 inline-edit.tsx `singleLinePlainView`。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
     // deps 含 open:searchable && open 切搜尋 input branch 時值 span 會 unmount,關閉重掛後
     // effect 需重跑重新 observe(Tag always-wrap 教訓:RO 卡在 detached node → isTruncated 凍結)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
     const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>({
       deps: [open, isTextDisplay && value ? selectedLabel : ''],
     })
-    const triggerTooltipActive = isTextDisplay && !!value && triggerTruncated && !open
+    // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:鍵盤停在欄位上才由這一層出全名,滑過由名字自己出
+    const rendered = useFieldFocusTruncated<HTMLSpanElement>([open, selectedLabel])
+    const triggerTooltipActive = !!value && !open && (selectedItemRenderer ? rendered.isTruncated : isTextDisplay && triggerTruncated)
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
@@ -791,6 +806,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // name → hidden input kept in sync(headlessui.com/react/listbox#using-with-html-forms)。
     const hiddenInputEl = (
       <input
+        ref={formInputRef}
         type="text"
         name={name}
         form={form}
@@ -830,6 +846,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         labelId={labelledBy}
         selectedItemRenderer={selectedItemRenderer}
         truncationRef={triggerTruncationRef}
+        renderedRef={rendered.ref}
       />
     )
 
@@ -843,6 +860,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         // id / tabIndex / onKeyDown / className)在後,不可被覆寫;consumer onKeyDown 經
         // onKeyDownProp 在 handler 內先跑(見下)。型別轉換複查 2026-12-22。
         {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
+        {...rendered.focusProps}
         ref={ref}
         id={controlId}
         role="combobox"
@@ -873,7 +891,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined)}
+        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(showClear) + Number(!!loading) + (value && selectedItemRenderer ? Number(!!StartIcon) + Number(!!selectedOptions) /* 自己畫的多寬不知道,不算;有這份名單 = 單人欄位,有頭像 */ : isTextDisplay ? Number(!!(StartIcon || (value && (SelectedIcon || SelectedStartContent)))) : value ? 0.9 : 0 /* 標籤最窄 = 兩側內距與一個字 */))}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)

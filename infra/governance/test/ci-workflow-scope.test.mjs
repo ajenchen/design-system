@@ -27,8 +27,8 @@ const CHROMIUM_INSTALL_RUN = 'npx --no-install playwright install chromium\nnode
 const BROWSER_BUILD_JOB = 'build-browser-artifact'
 // 2026-12-22:像素基準六片共用的參考(main)Storybook 建一次、經 artifact 取回
 const REFERENCE_BUILD_JOB = 'build-reference-artifact'
-/** 下載那一份參考 Storybook 的三個 job(像素基準六片 2026-12-22;另外兩個 2026-12-23,之前各自另建一份) */
-const REFERENCE_CONSUMERS = ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']
+/** 下載那一份參考 Storybook 的 job(像素基準六片 2026-12-22;跟 main 比的捲動閘 2026-12-23,之前各自另建一份) */
+const REFERENCE_CONSUMERS = ['verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']
 const BROWSER_BUILD_RESTORE_RUN = 'node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"'
 // 依改動選、但本來就不建置的瀏覽器 job(原始碼直接打包進空白頁的 harness 閘、照範圍重新解依賴的原始碼閘、影片實拍):照舊只等 ci-scope
 const BROWSER_JOBS_WITHOUT_BUILD = new Set(['verify-browser-nested-dismiss', 'verify-browser-escape-focus-control', 'verify-browser-range-latest', 'verify-browser-film'])
@@ -188,7 +188,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
   // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
   //(2026-11-29 本機逐支計時,數字記在 ci.yml 各 job 檔頭):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒);
-  // field-dialog-steps = 第 a 格 Field / Dialog 七支(216 秒)/ 第 b 格分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode + 「改到的元件」視覺稽核(178 秒 + 4–88 秒)。
+  // field-dialog-steps = 第 a 格 Field / Dialog 七支(216 秒)/ 第 b 格分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode + 「改到的元件」視覺稽核(178 秒 + 4–88 秒);第 a 格 2026-12-26 再拆成 a / c。
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
   {
@@ -222,9 +222,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-dpr1'], ["always() && matrix.part == 'b'", 'datatable-handle-evidence']],
       'verify-browser-datatable-handles:兩格各傳各的 artifact、名字不同(感知證據照舊叫 datatable-scroll-perception-dpr1,data-table-scroll-performance.spec.md 寫的那個)',
     )
-    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps')
+    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
-    for (const alias of ['tag-field-inset', 'open-story', 'field-view-font-size', 'radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock', 'overlay-shortcut-scope']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock', 'overlay-shortcut-scope']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
     // 2026-12-01(BL-046):verify-browser-field-edges 同一做法拆兩格(PR #185 452f9ddd 那一輪 15.1 分撞上限被取消;逐步實測記在 ci.yml 該 job 檔頭)。
@@ -233,15 +234,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldEdges.onlyIn(/^node scripts\/gates\/browser\/reading-context-invariant\.mjs --selftest$/, 'b')
     // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消;逐段時間戳與切法記在 ci.yml 該 job 檔頭)。
-    // 表格閘在第 a 格、快速捲動比值閘與它要的參考建置在第 b 格(參考建置只在 b 放回);證據 artifact 跟著比值閘走。
+    // 2026-12-26:跟 main 比的三支捲動閘全在 verify-browser-datatable-pinned(a = 釘選區滾輪、b = 合成手勢 / 真滾輪 / 錯位),證據 artifact 跟著閘走。
     // 2026-12-24:捲動成本(要單獨跑)從 a 移到 c —— 疊在一起到 21.6 分。
     {
-      const dt = splitJob('verify-browser-datatable', ['a', 'b', 'c'])
+      const dt = splitJob('verify-browser-datatable', ['a', 'c'])
       dt.onlyIn(/^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/, 'c')
       for (const pattern of [/^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/]) dt.onlyIn(pattern, 'a')
-      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /]) dt.onlyIn(pattern, 'b')
-      assert.equal(dt.raw.steps.find((s) => s.name === 'Restore the shared reference Storybook')?.if, "matrix.part == 'b'", 'verify-browser-datatable:參考建置只在第 b 格放回(快速捲動比值閘那一格)')
-      assert.deepEqual(dt.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable:快速捲動證據只從第 b 格上傳')
+      // 不等參考建置:等了就晚三分多鐘才建立、排在最後才開始,整輪等它(ci.yml 該 job 檔頭)
+      assert.ok(!dt.raw.needs.includes(REFERENCE_BUILD_JOB), 'verify-browser-datatable 用不到參考建置,不准等它')
+      const vsMain = splitJob('verify-browser-datatable-pinned')
+      vsMain.onlyIn(/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=pinned --runs=3 /, 'a')
+      for (const pattern of [/^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=gesture --runs=3 /, /^node scripts\/gates\/browser\/data-table-fast-scroll\.mjs --mode=mouse --runs=3 /, /^node scripts\/gates\/browser\/data-table-pinned-alignment\.mjs /]) vsMain.onlyIn(pattern, 'b')
+      assert.deepEqual(vsMain.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name]), [["always() && matrix.part == 'a'", 'datatable-fast-scroll-pinned'], ["always() && matrix.part == 'b'", 'datatable-fast-scroll']], 'verify-browser-datatable-pinned:兩格各傳各的證據、名字不同')
     }
     // 2026-12-01(BL-046 第二輪):pkg/b158 最近四輪仍 ≥ 80% 的三個 job 同一做法拆兩格(逐支 / 逐步實測與切法記在 ci.yml 各 job 檔頭)。
     // 對照:任一支放錯格(切法跟實測對不上)或兩格都跑(一次 CI 跑兩次),onlyIn 指名那一支紅。
@@ -260,8 +264,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b'])
-    for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd', 'e', 'f'])
+    searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
+    // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
+    for (const [k, part] of ['c', 'd', 'e', 'f'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/4$`), part)
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
+      ['0/4', '1/4', '2/4', '3/4'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
+      'ci.yml 只准這四行跑 PeoplePicker 單人那支(四片合起來 = 每一個對照組各一次)')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
       ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
@@ -404,9 +413,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553);同一版每個突變改成只走相關的段,收回三格。
   // 2026-12-24 三格 → 五格:新加的批次動作列、提示列兩段有約 55 個突變要走,三格估 27 / 20 / 21 分、上限 25(估法記在 ci.yml 該 job 檔頭)。
   // 同一天五格 → 十二格:突變長到 197 個,第 0 格跑滿 25 分被切掉、其餘 20–24 分(run 51637615587)。
+  // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
+  // 同一天十四格 → 二十格:289 個突變時實測 18.3–20.7 分(加準備已過上限的八成),突變長到 297 個。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 12 }, (_, k) => `${k}/12`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 20 }, (_, k) => `${k}/20`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
@@ -527,7 +538,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.deepEqual(ref.env, { REFERENCE_WANTED: `\${{ ${REFERENCE_CONSUMERS.map((id) => `contains(fromJSON(needs.ci-scope.outputs.run), '${id}')`).join(' || ')} }}` })
     assert.ok(ref.steps.every((step) => step.if === "env.REFERENCE_WANTED == 'true'"), '每一步都只在選到要參考建置的 job 時跑')
     assert.equal(ref.steps.filter((step) => String(step.run ?? '').includes('git worktree add tmp/ref-src')).length, 1)
-    // 建的 commit 與下面放回時核對的 commit 用同一個算法。建的那一步改問 origin/main 的話,main 在這一輪中途前進,下載的三個 job 就對不上而紅
+    // 建的 commit 與下面放回時核對的 commit 用同一個算法。建的那一步改問 origin/main 的話,main 在這一輪中途前進,下載的 job 就對不上而紅
     assert.deepEqual(ref.steps.flatMap((step) => String(step.run ?? '').match(/(?<=^REF_SHA=").+(?="$)/gm) ?? []), ['$(git merge-base HEAD origin/main)'], '參考版要建合併基底那一個 commit')
     assert.equal(ref.steps.at(-2).run.trim(), 'node scripts/lib/browser-build-artifact.mjs --pack-reference="$RUNNER_TEMP/reference-storybook"')
     const upload = ref.steps.at(-1).with
@@ -538,11 +549,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       const at = steps.findIndex((step) => step.name === 'Download the shared reference Storybook artifact')
       assert.deepEqual(steps[at].with, { name: upload.name, path: upload.path }, id)
       assert.equal(steps[at + 1].run.trim(), 'node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"', `${id}:放回參考版時要核對它就是這一輪要比的 main commit`)
-      // 用到 tmp/ref-storybook 的每一步都在放回之後,而且放回那兩步跟它們在同一格跑(datatable 只有 b 格比 main)
+      // 用到 tmp/ref-storybook 的每一步都在放回之後,而且放回那兩步每一格都跑(下載的 job 每一格都比 main)
       const users = steps.map((step, index) => ({ step, index })).filter(({ step }) => String(step.run ?? '').split('\n').some((line) => !/^\s*#/.test(line) && (line.includes('tmp/ref-storybook') || /test-data-table-baseline-invariant/.test(line))))
       assert.ok(users.length && users.every(({ index }) => index > at + 1), `${id}:用到參考的步驟在參考放回之後`)
-      assert.deepEqual([steps[at].if ?? null, steps[at + 1].if ?? null], Array(2).fill(id === 'verify-browser-datatable' ? "matrix.part == 'b'" : null), id)
-      if (id === 'verify-browser-datatable') assert.ok(users.every(({ step }) => String(step.if).includes("matrix.part == 'b'")), '比 main 的步驟都在 b 格')
+      assert.deepEqual([steps[at].if ?? null, steps[at + 1].if ?? null], [null, null], id)
       assert.ok(!steps.some((step) => String(step.run ?? '').includes('tmp/ref-src')), `${id} 不再自己建參考`)
     }
     assert.ok(workflow.jobs.verify.needs.includes(REFERENCE_BUILD_JOB) && rawCi.jobs[FULL_SUITE_JOB].needs.includes(REFERENCE_BUILD_JOB), '兩個必過都等它')
@@ -623,13 +633,17 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   assert.equal((commandLines.match(/\bnpm ci\b/g) ?? []).length, 0, 'ci.yml 不得出現裸 npm ci(參考建置也走 setup:dependencies;註解不算)')
   // 2026-09-23:參考建置(main)的 lock 與候選相同時共用候選已驗證的 node_modules,不再第二次安裝 ——
   // 否則「比 main」綁死在「main 裝得起來」,main 上的供應鏈閘一紅,連修它的 PR 都過不了(#153 第一輪)。
-  // lock 不同才重裝;symlink 必須在移除 worktree 前先解開。
+  // lock 不同才重裝。2026-12-25:共用改成硬連結 —— symlink 會讓參考樹的 @qijenchen/* 解到候選的 packages/(沒建 dist),
+  // 0.1.0-beta.168 合併後 main 那一輪(參考 = 自己)紅在 TS2307;夜間那份參考建置同一套,一起守。
   const referenceBuild = source.slice(source.indexOf('git worktree add tmp/ref-src'), source.indexOf('git worktree remove --force tmp/ref-src'))
-  assert.match(referenceBuild, /if cmp -s package-lock\.json tmp\/ref-src\/package-lock\.json; then\n\s+echo[^\n]*\n\s+ln -s "\$PWD\/node_modules" tmp\/ref-src\/node_modules\n\s+else\n(?:\s+#[^\n]*\n)*\s+echo[^\n]*\n\s+node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/ref-src --vulnerability-policy=report-render-only-reference\n\s+fi/, '參考建置:lock 相同共用 node_modules,不同才用候選的治理程式對參考樹安裝(弱點只報告、完整性照擋),不得呼叫參考樹自己的 setup:dependencies')
+  assert.match(referenceBuild, /if cmp -s package-lock\.json tmp\/ref-src\/package-lock\.json; then\n\s+echo[^\n]*\n(?:\s+#[^\n]*\n)*\s+cp -al "\$PWD\/node_modules" tmp\/ref-src\/node_modules\n\s+else\n(?:\s+#[^\n]*\n)*\s+echo[^\n]*\n\s+node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/ref-src --vulnerability-policy=report-render-only-reference\n\s+fi/, '參考建置:lock 相同共用 node_modules,不同才用候選的治理程式對參考樹安裝(弱點只報告、完整性照擋),不得呼叫參考樹自己的 setup:dependencies')
   assert.doesNotMatch(referenceBuild, /cd tmp\/ref-src && npm run --silent setup:dependencies/, '參考樹不得再跑自己那份 bootstrap(main 上的舊形狀會把候選鎖死)')
   // 2026-12-23:參考建置只有 build-reference-artifact 這一份(2026-11-16 到 12-22 有兩到三份,靠「逐字相同」這條守;現在不准再出現第二份)。
   assert.equal(source.split('git worktree add tmp/ref-src').length - 1, 1, '參考建置只在 build-reference-artifact 建一次')
-  assert.match(referenceBuild, /\[ -L tmp\/ref-src\/node_modules \] && rm tmp\/ref-src\/node_modules\n\s*$/, '移除 worktree 前必須先解開 symlink')
+  for (const file of ['ci.yml', 'governance-harnesses.yml']) {
+    const shared = readWorkflow(file).split('\n').filter((line) => !/^\s*#/.test(line) && /\bnode_modules"? tmp\/ref-src\/node_modules/.test(line)).map((line) => line.trim())
+    assert.deepEqual(shared, ['cp -al "$PWD/node_modules" tmp/ref-src/node_modules'], `${file}:參考樹共用 node_modules 只准硬連結(symlink 會讓 @qijenchen/* 解到候選那棵樹)`)
+  }
   // BL-340:fan-in 四步 = 簽出、Node、判定(--fan-in)、綠了才存「驗過的狀態」cache;不裝套件、不跑任何閘
   assert.deepEqual(workflow.jobs.verify.steps.map((step) => step.name), ['Checkout reviewed source', 'Setup Node', 'Every verify job must have succeeded', 'Remember the verified state for the next push of this PR'])
   // 瀏覽器閘的兩個 job 都要自己 build storybook 與裝 chromium(彼此平行,不共用 artifact):
@@ -3249,7 +3263,7 @@ test('簽出深度:淺簽出的 job 跑的程式不讀 git 歷史;完整歷史�
   // 現況的量:淺簽出的瀏覽器 job 至少 25 個(這一版改的 28 個 + build-browser-artifact);完整歷史的每一個都偵測得到或寫了理由
   const shallow = Object.keys(raw.jobs).filter((id) => checkoutDepthOf(raw.jobs[id]) === 'shallow')
   assert.ok(shallow.includes(BROWSER_BUILD_JOB) && shallow.filter((id) => raw.jobs[id].env?.GOVERNANCE_BROWSER_REQUIRED === '1').length >= 25, `淺簽出的瀏覽器 job 只有 ${shallow.length} 個`)
-  for (const id of ['ci-scope', 'verify-static', 'verify-browser-datatable', 'verify-browser-datatable-pinned', 'build-reference-artifact', 'verify-browser-field-dialog-steps', 'verify-browser-film', 'verify-browser-layout-edges', 'hooks-ci-replay', 'governance-control-plane', 'verify-nightly-harness-for-changes', 'container-closed-git']) {
+  for (const id of ['ci-scope', 'verify-static', 'verify-browser-datatable-pinned', 'build-reference-artifact', 'verify-browser-field-dialog-steps', 'verify-browser-film', 'verify-browser-layout-edges', 'hooks-ci-replay', 'governance-control-plane', 'verify-nightly-harness-for-changes', 'container-closed-git']) {
     assert.equal(checkoutDepthOf(raw.jobs[id]), 'full', `${id} 要完整歷史`)
     assert.ok(historyReadsOfJob(raw.jobs[id]).length > 0, `${id}:偵測器要看得到它讀歷史的那一行(對照組)`)
   }

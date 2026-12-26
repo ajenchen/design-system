@@ -11,6 +11,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「對話框、側板、檢視器開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
@@ -18,6 +19,9 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**圖自己縮放後回報的百分比不拿來置中**,只有工具列與鍵盤改的才置中」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、或給軸 `stroke`,就照產品的」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -42,7 +46,7 @@
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、減少動態下輪播換張直接到位(一般設定照滑)。
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、圖表直接放進比例框時照那個框的比例填滿、自己給的比例與高度照舊、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -70,12 +74,17 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
+import { ChartContainer, ChartLabelList } from '@/design-system/components/Chart/chart'
+import { Bar, BarChart, Cell, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -97,8 +106,24 @@ const carousel = (first: React.ReactNode, orientation: 'horizontal' | 'vertical'
 const radios = <div><label><input type="radio" name="result" value="ok" defaultChecked data-t="target" />正常</label><label><input type="radio" name="result" value="ng" />異常</label></div>
 const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-t="target">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem><DropdownMenuItem>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
 const log = (name: string) => () => { w.__log.push(name) }
+// 比例框裡的圖表:每一格是「比例 × 產品在框上寫的排版 × 產品給圖表的尺寸」,都放在 400 寬的欄裡
+// 下一行是突變會換成的 class:樣式照原始碼出現過的字產生,不列在這裡,突變套上去就沒有樣式、紅得不對
+// aspect-video [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080] [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%] [&_tspan]:fill-fg-secondary [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary
+const SALES = [{ month: '一月', amount: 3 }, { month: '二月', amount: 5 }]
+const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金額' } }} {...own}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer>
+const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']
+const inRatio = (ratio: number, layout: string, own?: any, key?: string) => <div key={key ?? ratio + layout} data-cell={(ratio.toFixed(2) + ' ' + layout).trim()} style={{ width: 400 }}><AspectRatio ratio={ratio} className={layout}>{chart(own)}</AspectRatio></div>
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
+// 三種模態面板,一次開一種(w.__surface)
+function Surfaces() {
+  const [open, setOpen] = React.useState(''); w.__surface = setOpen
+  return <>
+    <Dialog open={open === 'Dialog'}><DialogContent height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單 1042</DialogTitle></DialogHeader><DialogBody>更換馬達</DialogBody></DialogContent></Dialog>
+    <Sheet open={open === 'Sheet'}><SheetContent aria-describedby={undefined}><SheetHeader><SheetTitle>工單 1042</SheetTitle></SheetHeader><SheetBody>更換馬達</SheetBody></SheetContent></Sheet>
+    <FileViewer open={open === 'FileViewer'} onOpenChange={() => {}} files={[image('a', '廠區平面圖.svg', '1600x900')]} aria-label="附件" /></>
+}
 const CASES: Record<string, () => React.ReactNode> = {
+  surfaces: () => <Surfaces />,
   viewer,
   'carousel-outside-one': () => outside(1),
   'carousel-outside-one-vertical': () => outside(1, 'vertical'),
@@ -115,6 +140,38 @@ const CASES: Record<string, () => React.ReactNode> = {
   upload: () => <div style={{ width: 400 }}><FileUpload /></div>,
   'upload-handlers': () => <div style={{ width: 400 }}><FileUpload onKeyDown={log('keydown')} onDragEnter={log('enter')} onDragLeave={log('leave')} onDragOver={log('over')} /></div>,
   blank: () => <p>沒有檢視器</p>,
+  'chart-fills': () => <>{[1, 16 / 9, 21 / 9].flatMap((ratio) => BOX_LAYOUTS.map((layout) => inRatio(ratio, layout)))}</>,
+  'chart-own-ratio': () => <>{inRatio(1, '', { className: 'aspect-[4/3]' }, 'class')}{inRatio(1, 'block', { style: { aspectRatio: '4 / 3' } }, 'style')}{inRatio(1, 'flex flex-col', { className: 'aspect-[4/3]' }, 'col')}</>,
+  'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
+  'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', 'light', { style: { fill: 'rgb(200, 0, 0)' } }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)']].map(([cell, theme, tick, stroke]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div><div data-cell="產品用 style 給半徑刻度色"><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis tick={{ style: { fill: 'rgb(200, 0, 0)' } }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
+  'chart-label-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', 'rgb(200, 0, 0)']].map(([cell, theme, fill]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={{ value: '月份', position: 'insideBottom', ...(fill && { fill }) }} /><ReferenceLine y={1} label={{ value: '目標', ...(fill && { fill }) }} /><Bar dataKey="amount" isAnimationActive={false}><LabelList dataKey="amount" fill="rgb(1, 2, 3)" /></Bar></BarChart></ChartContainer><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarAngleAxis dataKey="month" tick={fill && { fill }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div>)}</div>,
+  // 逐條用 Cell 換色(第三條空心),<Bar> 有給、沒給 fill 各一張,每一種位置都畫
+  'chart-label-cell': () => <div style={{ width: 300 }}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span>
+    {[undefined, 'inside', 'center', 'middle', 'insideTop', 'insideBottom', 'insideLeft', 'insideRight', 'centerTop', 'centerBottom', 'outside', 'end', 'top', 'bottom', 'left', 'right', { x: 5, y: 5 }].map((position: any, i) => [true, false].map((given) => <div key={i + String(given)} data-pos={typeof position === 'object' ? '{x,y}' : String(position)} data-given={String(given)}><ChartContainer config={{ v: { color: 'var(--chart-1)' } }}><BarChart data={['1', '2', '3'].map((name) => ({ name, value: 40 }))}><Bar dataKey="value" {...(given && { fill: 'var(--color-v)' })} isAnimationActive={false}>{['var(--chart-1)', 'var(--chart-4)', 'none'].map((fill) => <Cell key={fill} fill={fill} />)}<ChartLabelList dataKey="name" position={position} /></Bar></BarChart></ChartContainer></div>))}</div>,
+  'chart-data-label': () => {
+    const five = [1, 2, 3, 4, 5].map((n) => ({ name: String(n), value: 40 + n * 8, fill: 'var(--chart-' + n + ')' }))
+    const box = (cell: string, on: string, chart: any) => <div data-cell={cell} data-on={on}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span><ChartContainer config={{ a: { color: 'var(--chart-1)' }, b: { color: 'var(--chart-4)' } }}>{chart}</ChartContainer></div>
+    const bars = (label: any, more: any = {}) => <BarChart data={five} {...more}>{more.layout && <XAxis type="number" hide />}{more.layout && <YAxis type="category" dataKey="name" />}<Bar dataKey="value" isAnimationActive={false}>{five.map((d) => <Cell key={d.name} fill={d.fill} />)}{label}</Bar></BarChart>
+    const pie = (label: any) => <PieChart><Pie data={five} dataKey="value" outerRadius={60} isAnimationActive={false}>{label}</Pie></PieChart>
+    return <div style={{ width: 360 }}>{['light', 'dark'].map((theme) => <div key={theme} data-theme={theme}>
+      {box('長條裡', 'shape', bars(<ChartLabelList />))}
+      {box('長條上方', 'beside', bars(<ChartLabelList position="top" />))}
+      {box('橫條裡', 'shape', bars(<ChartLabelList position="insideRight" />, { layout: 'vertical' }))}
+      {box('堆疊,系列色', 'series', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" stackId="s" fill="var(--color-a)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar><Bar dataKey="value" stackId="s" fill="var(--color-b)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar></BarChart>)}
+      {box('資料列沒有 fill,用 Cell 換色', 'shape', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" fill="var(--color-b)" isAnimationActive={false}>{five.map((d) => <Cell key={d.name} fill={d.fill} />)}<ChartLabelList dataKey="name" /></Bar></BarChart>)}
+      {box('警示色', 'dark', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" fill="var(--warning)" isAnimationActive={false}><ChartLabelList /></Bar></BarChart>)}
+      {box('輻射長條', 'shape', <RadialBarChart data={five} innerRadius={20} outerRadius={90}><RadialBar dataKey="value" isAnimationActive={false}><ChartLabelList position="insideStart" /></RadialBar></RadialBarChart>)}
+      {box('漏斗', 'shape', <FunnelChart><Funnel data={five} dataKey="value" isAnimationActive={false}><ChartLabelList /></Funnel></FunnelChart>)}
+      {box('圓餅裡', 'shape', pie(<ChartLabelList />))}
+      {box('圓餅外', 'beside', pie(<ChartLabelList position="outside" />))}
+      {box('折線', 'beside', <LineChart data={five}><Line dataKey="value" stroke="var(--color-a)" isAnimationActive={false}><ChartLabelList /></Line></LineChart>)}
+      {box('自己給 fill', 'own', bars(<ChartLabelList fill="rgb(200, 0, 0)" />))}
+      {box('自己給 style', 'own', bars(<ChartLabelList style={{ fill: 'rgb(200, 0, 0)' }} />))}
+    </div>)}</div>
+  },
+  'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
+  // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
+  'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
   // 載入失敗 → 看得到 → 兩個同一種不支援的檔案(說明同一句)
   'viewer-notices': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), ...['驗收報告.pdf', '驗收附件.pdf'].map((name) => ({ id: name, name, url: 'https://media.example.com/file', mimeType: 'application/pdf' }))]} aria-label="附件" />,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
@@ -141,7 +198,10 @@ root.render(<p data-harness-ready="">ready</p>)
 
 const askedOnce = new Set()
 /** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
-const mediaPage = async (page) => { page.on('filechooser', () => {}); await page.route('https://media.example.com/**', (route) => {
+const mediaPage = async (page) => { page.on('filechooser', () => {})
+  // React 每更新一次畫面就叫 window.__onCommit。發行版的 React 只通知開發者工具的掛鉤,所以在它載入前先放一個
+  await page.addInitScript(() => { window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, inject: () => 1, onCommitFiberRoot: () => window.__onCommit?.(), onCommitFiberUnmount() {}, onPostCommitFiberRoot() {} } })
+  await page.route('https://media.example.com/**', (route) => {
   const size = new URL(route.request().url()).pathname.split('/')[1]
   if (size === 'pending') return // 一直載入中
   if (size === 'missing') return route.fulfill({ status: 404, body: '' })
@@ -168,7 +228,7 @@ const viewerState = (page) => page.evaluate(() => {
   }
 })
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-/** 等檢視器把圖載好、置中動畫(280ms 內)走完、連續兩次讀到同一個狀態 */
+/** 等檢視器把圖載好、置中動畫(200ms)走完、連續兩次讀到同一個狀態 */
 async function viewerReady(page) {
   await page.waitForFunction(() => [...document.querySelectorAll('.react-transform-wrapper img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10_000 })
     .catch(() => { throw new InstrumentError('檢視器的圖沒有載入') })
@@ -182,23 +242,35 @@ async function viewerReady(page) {
   throw new InstrumentError('檢視器的縮放一直沒有停')
 }
 const viewerPress = async (page, ...keys) => { for (const k of keys) { await page.keyboard.press(k); await viewerReady(page) } return viewerReady(page) }
-/** 指標移到圖中央,回傳「送帶 ctrlKey 的捲動、但鍵盤沒按 Ctrl」:瀏覽器把觸控板捏合送成這樣(真的觸控板量不到) */
+/** 把頁面的時鐘放慢 10 倍(計時器與動畫讀的時間一起),`__realClock()` 還原:要落在 200 毫秒動畫半路的事,不靠機器夠快 */
+const SLOW_CLOCK = () => {
+  const { getTime } = Date.prototype, { setTimeout: later } = window, t0 = Date.now()
+  Date.prototype.getTime = function () { return t0 + (getTime.call(this) - t0) / 10 }
+  window.setTimeout = (fn, ms = 0, ...args) => later(fn, ms * 10, ...args)
+  window.__realClock = () => { Date.prototype.getTime = getTime; window.setTimeout = later; delete window.__realClock }
+}
+/**
+ * 指標移到圖中央,回傳「送帶 ctrlKey 的捲動、但鍵盤沒按 Ctrl」:瀏覽器把觸控板捏合送成這樣(真的觸控板量不到)。
+ * 每送一下等畫面停:不等的話,機器慢時下一下會追上還沒畫完的上一下,變成「頁面忙」那一種(由 viewer-pinch-busy 自己排死先後去量),對照組會多紅。
+ */
 const ctrlWheel = async (page) => {
   const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
   const at = { x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 }
   await page.mouse.move(at.x, at.y)
   const cdp = await page.context().newCDPSession(page)
-  return async (deltaY, times) => { for (let i = 0; i < times; i++) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }) }
+  return async (deltaY, times) => { for (let i = 0; i < times; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }); await untilSettled(page) } }
 }
 /**
  * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
  * afterPaint:下一下落在「這次畫好了、React 的 effect 還沒跑」中間 = 頁面忙時的捏合;不給就全部擠在同一格。
  *   先後由這裡排死:檔名每讀一次空轉 3 毫秒,每次畫都超過 React 排程器一輪的 5 毫秒,effect 一定留到下一則訊息才跑;捏合一則訊息一下,就排在兩者中間。
- *   不能等工具列的數字變才捏:那個數字是輸入框自己的 effect 抄上去的,變的時候這一次的 effect 早就跑完了(等它的寫法 20 次只抓到 4 次)。
- * thenKey:捏完同一刻按這個鍵。
+ *   不能等工具列的數字變才捏:從外面看到它變,這一次的 effect 多半已經跑完了。
+ * thenKey:捏完同一刻按這個鍵,並把頁面的時鐘放慢 10 倍到套件「滾輪停下 100 毫秒後的對齊」響過為止:機器再忙,它也一定落在 200 毫秒的置中動畫半路
+ *   (不放慢時,慢機器還沒開始置中它就響了,弄壞也不紅)。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
  */
 async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey } = {}) {
+  if (thenKey) await page.evaluate(SLOW_CLOCK)
   const left = await page.evaluate(async ({ deltas, afterPaint, at, thenKey }) => {
     const pane = document.querySelector('.react-transform-wrapper'), r = pane.getBoundingClientRect()
     const point = { clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }
@@ -211,21 +283,54 @@ async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey
       turn.port1.onmessage = () => { if (deltas.length) { pinch(); turn.port2.postMessage(0) } else { window.__slowRead = 0; done() } }
       turn.port2.postMessage(0)
     })
-    if (thenKey) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
+    if (thenKey) {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
+      await new Promise((done) => window.setTimeout(done, 120)) // 固定等待:等套件 100 毫秒的那一下響過(兩者走同一個放慢的時鐘)
+    }
+    window.__realClock?.()
     return deltas.length
   }, { deltas, afterPaint, at, thenKey })
   return { ...await viewerReady(page), left }
 }
-/** 按一個鍵,等圖開始動就回來(置中動畫還在走) */
+/**
+ * 按一個鍵,等圖動了一段就回來(置中動畫還在走)。頁面的時鐘一直放慢著,下一個動作不管機器多忙都落在動畫半路;
+ * 那個動作做完要叫 `__realClock()` 還原。
+ */
 const pressUntilMoving = async (page, key) => {
+  await page.evaluate(SLOW_CLOCK)
   const moved = await page.evaluate(async (key) => {
     const img = document.querySelector('.react-transform-wrapper img'), width = () => img.getBoundingClientRect().width, start = width()
     ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    for (let i = 0; i < 300 && width() === start; i++) await new Promise(requestAnimationFrame)
-    return width() !== start
+    const far = () => Math.abs(width() / start - 1) > 0.04
+    for (let i = 0; i < 300 && !far(); i++) await new Promise(requestAnimationFrame)
+    return far()
   }, key)
   if (!moved) throw new InstrumentError(`按 ${key} 之後置中動畫沒有開始`)
 }
+/** 按 + 之後置中動畫走到一半,做 act(指標在圖中央),再還原時鐘等畫面停;回傳前後的狀態。stays = 圖要留在半路的倍率(這張圖 + 的目標是 100%),不准自己走完 */
+const whileCentering = async (page, act, { stays = false } = {}) => {
+  const a = await viewerReady(page)
+  const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
+  await pressUntilMoving(page, '+')
+  const held = await act({ x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 })
+  await page.evaluate(() => window.__realClock())
+  const after = await viewerReady(page)
+  return [held !== false && after.zoom >= a.zoom && after.scale === after.zoom && !(stays && after.zoom >= 100), `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)${held === false ? ';按著的時候數字跟圖不同' : ''}`]
+}
+/** 手指(合成的觸控事件):每一筆是「這一刻按著的手指」,空的 = 全部放開。兩指同時落下由這裡排死,真的觸控螢幕兩種都會發生 */
+const touches = (page, ...frames) => page.evaluate(async (frames) => {
+  const target = document.querySelector('.react-transform-wrapper img')
+  for (const [i, points] of frames.entries()) {
+    const list = points.map(([clientX, clientY], identifier) => new Touch({ identifier, target, clientX, clientY, pageX: clientX, pageY: clientY }))
+    target.dispatchEvent(new TouchEvent(!points.length ? 'touchend' : i ? 'touchmove' : 'touchstart', { touches: list, targetTouches: list, changedTouches: list, bubbles: true, cancelable: true }))
+    await new Promise(requestAnimationFrame)
+  }
+}, frames)
+/** 工具列的數字等於圖的倍率;最多等 2 秒 */
+const agrees = (page) => page.waitForFunction(() => {
+  const img = document.querySelector('.react-transform-wrapper img')
+  return parseInt(document.querySelector('[role="dialog"] input').value, 10) === Math.round(img.getBoundingClientRect().width / img.naturalWidth * 100)
+}, null, { timeout: 2000 }).then(() => true, () => false)
 /** 送一個合成按鍵到目前焦點,回傳有沒有被接手(真的 Ctrl+F / Alt+← 會動到瀏覽器本身,不能真按) */
 const swallowed = (page, init) => page.evaluate((i) => {
   const e = new KeyboardEvent('keydown', { ...i, bubbles: true, cancelable: true })
@@ -340,7 +445,61 @@ const outsideRow = (id, what, judge, control = false) => ({ id, group: 'carousel
 
 /** 檢視器的播報區(file-viewer.spec.md「A11y 預設」) */
 const announcer = '[data-file-announcer]'
+/** 每一格圖表的寬高與比例框的寬高(整數) */
+const chartCells = (page) => page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+  const size = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }
+  return { cell: cell.dataset.cell, chart: size(cell.querySelector('[data-chart]')), box: size(cell.querySelector('[data-radix-aspect-ratio-wrapper]') ?? cell) }
+}))
+const chartRow = (id, what, ok, extra = {}) => ({ id, group: 'chart-ratio', show: id, what, ...extra, run: async ({ page }) => {
+  const cells = await chartCells(page), bad = cells.filter((c) => !ok(c))
+  return [cells.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」圖 ${c.chart.join('×')} / 框 ${c.box.join('×')}`).join(';') : `${cells.length} 格`]
+} })
+const near = (a, b) => Math.abs(a - b) <= 1
+
 const MEDIA_ROWS = [
+  chartRow('chart-fills', '圖表直接放進比例框 → 剛好填滿,框上寫 block / flex / grid 都一樣', (c) => near(c.chart[0], c.box[0]) && near(c.chart[1], c.box[1])),
+  chartRow('chart-own-ratio', '圖表自己寫了比例 → 照自己的 4:3', (c) => near(c.chart[0], 400) && near(c.chart[1], 300)),
+  chartRow('chart-own-height', '圖表自己給高度 → 高照給的,寬不縮、也不超出框', (c) => near(c.chart[1], 200) && c.chart[0] >= 356 && c.chart[0] <= 400),
+  chartRow('chart-alone', '對照:單獨放、或跟比例框隔一層 → 照舊 16:9', (c) => near(c.chart[0], 400) && near(c.chart[1], 225)),
+  chartRow('chart-nested', '比例框裡的圖表,提示裡再放一張圖表 → 裡面那張照舊 16:9', (c) => near(c.chart[0], 160) && near(c.chart[1], 90)),
+  { id: 'chart-axis-text', group: 'chart-axis', show: 'chart-axis-text', what: '座標軸與半徑刻度的字是次要文字色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
+    const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => ({
+      cell: cell.dataset.cell, want: cell.dataset.cell.startsWith('產品') ? 'rgb(200, 0, 0)' : getComputedStyle(cell.querySelector('[data-want]')).color,
+      got: [...cell.querySelectorAll('[class*=axis-tick-value] tspan')].map((t) => getComputedStyle(t).fill) })))
+    const bad = cells.filter((c) => c.got.length === 0 || c.got.some((v) => v !== c.want))
+    return [cells.length === 7 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got.join('、') || '找不到座標軸的字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-label-text', group: 'chart-axis', show: 'chart-label-text', what: '軸標題、參考線的字、雷達外圈的分類字是次要文字色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
+    const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+      const fills = (selector) => [...cell.querySelectorAll(selector)].map((t) => getComputedStyle(t).fill)
+      return { cell: cell.dataset.cell, want: cell.dataset.cell.startsWith('產品') ? 'rgb(200, 0, 0)' : getComputedStyle(cell.querySelector('[data-want]')).color,
+        titles: fills(':not(.recharts-label-list) > .recharts-label tspan'), angles: fills('.recharts-polar-angle-axis-tick-value tspan') }
+    }))
+    const bad = cells.filter((c) => c.titles.length !== 2 || c.angles.length === 0 || [...c.titles, ...c.angles].some((v) => v !== c.want))
+    return [cells.length === 3 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題與參考線 ${c.titles.join('、') || '找不到'},外圈 ${c.angles.join('、') || '找不到'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-label-cell', group: 'chart-label-cell', show: 'chart-label-cell', what: '長條逐條用 Cell 換色:<Bar> 沒給 fill 時,每一種位置的字色都跟有給時一樣;裡面 = 藍白字、黃深字,四邊與指定座標 = 主要文字色,空心的那一條一律主要文字色(BL-1344)', run: async ({ page }) => {
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-pos]')].every((el) => el.querySelectorAll('.recharts-label-list text').length === 3), null, { timeout: 10000 })
+    const got = await page.evaluate(() => {
+      const color = (s) => getComputedStyle(document.querySelector(s)).color, name = { [color('[data-fg]')]: '一般', [color('[data-light]')]: '白', [color('[data-dark]')]: '深' }, out = {}
+      for (const el of document.querySelectorAll('[data-pos]')) (out[el.dataset.pos] ??= {})[el.dataset.given] = ['1', '2', '3'].map((n) => { const t = [...el.querySelectorAll('.recharts-label-list text')].find((x) => x.textContent === n); return name[getComputedStyle(t).fill] ?? getComputedStyle(t).fill }).join('')
+      return out
+    })
+    const wrong = Object.entries(got).filter(([at, g]) => g.true !== g.false || g.false !== (['top', 'bottom', 'left', 'right', '{x,y}'].includes(at) ? '一般一般一般' : '白深一般'))
+    return [wrong.length === 0 && Object.keys(got).length === 17, wrong.length ? wrong.map(([at, g]) => `${at}:有給 ${g.true}、沒給 ${g.false}`).join(';') : '17 種位置都對']
+  } },
+  { id: 'chart-data-label', group: 'chart-data-label', show: 'chart-data-label', what: '資料標籤:站在色塊上 → 白字、黃色用深字;在旁邊 → 主要文字色;產品自己給色就照產品的', run: async ({ page }) => {
+    const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+      const color = (mark) => getComputedStyle(cell.querySelector(mark)).color
+      const [fg, light, dark] = [color('[data-fg]'), color('[data-light]'), color('[data-dark]')]
+      const white5 = [light, light, light, dark, light]
+      const want = { shape: white5, beside: Array(5).fill(fg), own: Array(5).fill('rgb(200, 0, 0)'), dark: Array(5).fill(dark), series: [...Array(5).fill(light), ...Array(5).fill(dark)] }[cell.dataset.on]
+      const got = [...cell.querySelectorAll('.recharts-label-list text')].map((t) => getComputedStyle(t.querySelector('tspan') ?? t).fill)
+      return { cell: `${cell.closest('[data-theme]').dataset.theme} ${cell.dataset.cell}`, want: want.join(), got: got.join() }
+    }))
+    const bad = cells.filter((c) => c.got !== c.want)
+    return [cells.length === 26 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
     // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
@@ -465,6 +624,107 @@ const MEDIA_ROWS = [
     const after = await pinchInPage(page, [-6.9])
     return [after.zoom > a.zoom && after.scale === after.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
   } },
+  { id: 'viewer-drag-while-centering', group: 'centering', show: 'viewer', what: '按 + 之後置中動畫還沒走完就用滑鼠拖:工具列的百分比跟圖一致', run: ({ page }) => whileCentering(page, async ({ x, y }) => {
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 40, y - 20, { steps: 4 }); await page.mouse.up()
+  }, { stays: true }) },
+  { id: 'viewer-press-while-centering', group: 'centering', show: 'viewer', what: '同上,只按著不拖:按著的時候就一致(按下去圖就停住)', run: ({ page }) => whileCentering(page, async ({ x, y }) => {
+    await page.mouse.move(x, y); await page.mouse.down()
+    const ok = await agrees(page)
+    await page.mouse.up()
+    return ok
+  }, { stays: true }) },
+  { id: 'viewer-touch-while-centering', group: 'centering', show: 'viewer', what: '同上,用一根手指拖', run: ({ page }) => whileCentering(page, async ({ x, y }) => { await touches(page, [[x, y]], [[x - 20, y - 10]], [[x - 40, y - 20]], []) }, { stays: true }) },
+  { id: 'viewer-touch-pinch-while-centering', group: 'centering', show: 'viewer', what: '同上,兩指同時落下捏開(圖跟著放大)', run: async ({ page }) => {
+    const width = () => page.evaluate(() => document.querySelector('.react-transform-wrapper img').getBoundingClientRect().width)
+    let grew = 0
+    const [ok, detail] = await whileCentering(page, async ({ x, y }) => {
+      await touches(page, [[x - 60, y], [x + 60, y]]); const from = await width()
+      await touches(page, [[x - 60, y], [x + 60, y]], [[x - 70, y], [x + 70, y]], [[x - 80, y], [x + 80, y]], []); grew = await width() / from
+    })
+    return [ok && grew > 1.2, `${detail},捏開 ${grew.toFixed(2)} 倍`]
+  } },
+  // 不是手勢停掉的(版面變了、放開滑鼠時被套件丟掉、三指同時落下):圖要走到使用者要的倍率,不能停在半路、工具列卻寫著目標
+  { id: 'viewer-shorter-while-fitting', group: 'centering', show: 'viewer', what: '放大後按 F,置中動畫還在走視窗就變矮:走完,整張可見', run: async ({ page }) => {
+    await viewerPress(page, '+', '+', '+')
+    await pressUntilMoving(page, 'f')
+    const { width, height } = page.viewportSize()
+    await page.setViewportSize({ width, height: height - 20 })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { window.__realClock(); done() }))))
+    const after = await viewerReady(page)
+    return [after.scale === after.zoom && after.fits, `${after.zoom}%(實際 ${after.scale}%),整張可見 ${after.fits}`]
+  } },
+  { id: 'viewer-info-while-switching', group: 'centering', show: 'viewer', what: '放大後換檔,置中動畫還在走就開詳細資訊:新檔走完,整張可見', run: async ({ page }) => {
+    await viewerPress(page, '+', '+', '+')
+    await page.evaluate(SLOW_CLOCK)
+    await page.keyboard.press('ArrowRight')
+    // 新的圖載入、工具列已經換成符合頁面的百分比、圖還沒到:動畫一定在走
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.react-transform-wrapper img'), pct = parseInt(document.querySelector('[role="dialog"] input').value, 10)
+      return img.alt.includes('立面圖') && pct < 100 && img.getBoundingClientRect().width / img.naturalWidth * 100 > pct + 5
+    }, null, { timeout: 5000, polling: 'raf' }).catch(() => { throw new InstrumentError('換檔後的置中動畫沒有等到') })
+    await page.keyboard.press('i')
+    await page.waitForFunction(() => !!document.querySelector('[role="dialog"] textarea'))
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { window.__realClock(); done() }))))
+    const after = await viewerReady(page)
+    return [after.info && after.scale === after.zoom && after.fits, `${after.title} ${after.zoom}%(實際 ${after.scale}%),整張可見 ${after.fits}`]
+  } },
+  { id: 'viewer-plus-while-held', group: 'centering', show: 'viewer', what: '按著圖時按 +,慢慢拖一下就放開:走到要的倍率', run: async ({ page }) => {
+    await viewerPress(page, '+', '+') // 圖比檢視區大:放開時套件不必把圖推回邊界內,不會再起一段動畫
+    const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
+    const x = pane.x + pane.width / 2, y = pane.y + pane.height / 2
+    await page.mouse.move(x, y); await page.mouse.down()
+    await pressUntilMoving(page, '+')
+    await page.mouse.move(x - 9, y); await page.mouse.up()
+    await page.evaluate(() => window.__realClock())
+    const after = await viewerReady(page)
+    return [after.zoom === 150 && after.scale === 150, `${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-fit-before-moving', group: 'centering', show: 'viewer', what: '按 + 之後圖還沒動到就按 F:回到符合頁面,工具列的百分比跟圖一致', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    // 兩下是兩個工作(真的按鍵不會擠在同一個工作裡),中間不等畫面:這一刻圖的倍率還是舊的,剛好等於 F 要的。
+    // 時鐘放慢 10 倍:機器忙、中間插進一兩格時,動畫也走不到下一個百分比
+    await page.evaluate(SLOW_CLOCK)
+    await page.evaluate(async () => {
+      const press = (key) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      press('+')
+      await new Promise((done) => { const turn = new MessageChannel(); turn.port1.onmessage = done; turn.port2.postMessage(0) })
+      press('f')
+      window.__realClock()
+    })
+    const after = await viewerReady(page)
+    return [after.zoom === a.zoom && after.scale === a.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-small-keeps-center', group: 'centering', show: 'viewer', what: '縮小後開詳細資訊(檢視區變窄):畫出來的每一格圖都在中央,停下來也是', run: async ({ page }) => {
+    await viewerPress(page, '-')
+    const seen = await page.evaluate(async () => {
+      const img = document.querySelector('.react-transform-wrapper img'), pane = document.querySelector('.react-transform-wrapper'), from = pane.clientWidth, seen = []
+      // 讀的是「這一格畫完」:在一格的開頭排一則訊息,輪到它時這一格的 ResizeObserver 與繪製都過了。按鍵也在一格的開頭,版面就在同一格變
+      const painted = (first) => new Promise((done) => requestAnimationFrame(() => { first?.(); const turn = new MessageChannel(); turn.port1.onmessage = done; turn.port2.postMessage(0) }))
+      for (let i = 0; i < 40; i++) {
+        await painted(i ? undefined : () => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'i', bubbles: true, cancelable: true })))
+        const r = img.getBoundingClientRect(), p = pane.getBoundingClientRect()
+        seen.push(Math.round((r.left + r.right - p.left - p.right) / 2))
+      }
+      return { narrower: pane.clientWidth < from, off: seen }
+    })
+    if (!seen.narrower) throw new InstrumentError('開了詳細資訊,檢視區沒有變窄 —— 情境沒造出來')
+    const after = await viewerReady(page)
+    return [seen.off.every((x) => Math.abs(x) <= 1) && Math.abs(after.offX) <= 1, `途中最多偏 ${Math.max(...seen.off.map(Math.abs))}px,停下偏 ${after.offX}px`]
+  } },
+  { id: 'viewer-three-fingers-while-centering', group: 'centering', show: 'viewer', what: '按 + 之後置中動畫還沒走完,三指同時落下(套件停掉動畫、也不當成手勢):走到要的倍率', run: ({ page }) => whileCentering(page, async ({ x, y }) => { await touches(page, [[x - 60, y], [x, y], [x + 60, y]], []) }) },
+  { id: 'viewer-zoom-one-update', group: 'zoom-draft', show: 'viewer', what: '縮放時畫面每更新一次,工具列的數字都已經跟圖一致(不先畫舊數字再補一次)', run: async ({ page }) => {
+    const send = await ctrlWheel(page)
+    await viewerReady(page)
+    await page.evaluate(() => {
+      const img = document.querySelector('.react-transform-wrapper img'), input = document.querySelector('[role="dialog"] input')
+      window.__seen = []
+      window.__onCommit = () => window.__seen.push(`${Math.round(img.getBoundingClientRect().width / img.naturalWidth * 100)}/${parseInt(input.value, 10)}`)
+    })
+    await send(-6.9, 5)
+    const seen = await page.evaluate(() => { delete window.__onCommit; return window.__seen })
+    const off = seen.filter((t) => t.split('/')[0] !== t.split('/')[1])
+    return [new Set(seen).size >= 5 && !off.length, `圖 / 數字:${seen.join('、')}`]
+  } },
   { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '直式的圖捏大到偏一邊,馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
     const a = await viewerPress(page, 'ArrowRight') // 直式:縮回 100% 比檢視區窄,置中途中會超出套件算的邊界,它的對齊才會動手
     const after = await pinchInPage(page, Array(10).fill(-6.9), { at: 0.02, thenKey: '0' })
@@ -474,8 +734,12 @@ const MEDIA_ROWS = [
     const a = await viewerReady(page)
     await viewerPress(page, '+', '+', '+')
     await pressUntilMoving(page, 'f')
-    await page.evaluate(() => {
-      document.querySelector('.react-transform-wrapper img').dispatchEvent(new WheelEvent('wheel', { deltaX: 24, deltaY: 0, bubbles: true, cancelable: true }))
+    await page.evaluate(async () => {
+      const img = document.querySelector('.react-transform-wrapper img'), width = () => img.getBoundingClientRect().width, from = width()
+      img.dispatchEvent(new WheelEvent('wheel', { deltaX: 24, deltaY: 0, bubbles: true, cancelable: true }))
+      // 動畫再走一段才還原時鐘:馬上還原會一格跳到底,「剩下的動畫被當成使用者縮放」就沒有機會發生
+      for (let i = 0; i < 300 && Math.abs(width() / from - 1) < 0.04; i++) await new Promise(requestAnimationFrame)
+      window.__realClock()
     })
     const fit = await viewerReady(page)
     await page.setViewportSize({ width: 760, height: 620 })
@@ -689,6 +953,28 @@ const MEDIA_ROWS = [
     await failedNotice(page)
     return [await opaque(page), '紅底與綠底各拍一次']
   } },
+  { id: 'surface-enter-once', group: 'surface', show: 'surfaces', motion: 'no-preference', what: '對話框、側板、檢視器開著時整塊藏起來再切回來 → 本體與遮罩都不重播進場;收起、再打開、收到一半又打開 → 照樣播', run: async ({ page }) => {
+    const seen = await page.evaluate(async () => {
+      const html = document.documentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+      const over = async () => { await frames(3); await Promise.allSettled(document.getAnimations().map((a) => a.finished)); await frames(3) } // 等動畫自己播完
+      const played = [], on = ({ animationName, target }) => { if (/^overlay-/.test(animationName)) played.push(animationName.slice(8) + (target.matches('[role="dialog"]') ? '' : '遮罩')) }
+      const during = async (act) => { played.length = 0; act(); await over(); return [...played].sort().join('+') || '沒有' }
+      const out = {}
+      document.addEventListener('animationstart', on, true)
+      for (const kind of ['Dialog', 'Sheet', 'FileViewer']) {
+        const open = () => window.__surface(kind), close = () => window.__surface('')
+        const steps = [await during(open)]
+        html.style.display = 'none'; await frames(6)
+        steps.push(await during(() => { html.style.display = '' }), await during(close), await during(open))
+        close(); await frames(4); steps.push(await during(open)) // 還在收起就打開
+        out[kind] = steps.join(' → '); close(); await over()
+      }
+      document.removeEventListener('animationstart', on, true)
+      return out
+    })
+    const want = 'enter+enter遮罩 → 沒有 → exit+exit遮罩 → enter+enter遮罩 → enter+enter遮罩', wrong = Object.entries(seen).filter(([, got]) => got !== want)
+    return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `三種都是 ${want}`]
+  } },
   { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -736,13 +1022,47 @@ const IMAGE = 'components/FileViewer/image-renderer.tsx'
 const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
+const CHART = 'components/Chart/chart.tsx'
+const ENTER_ONCE = 'lib/enter-once.ts'
+/** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
+const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, duration\)\.then\(\(\) => \{/, 'api.centerView(scale, duration); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
+  { id: 'surface-replays', group: 'surface', what: '進場播完不記(修前):切回來從頭播一次', file: ENTER_ONCE, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /=== 'endoverlay-enter'/, "=== ''") },
+  { id: 'surface-never-again', group: 'surface', what: '收起時不拿掉記號:收到一半又打開就沒有進場', file: ENTER_ONCE, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /\['start', 'end'\]/, "['end']") },
+  { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
+  { id: 'chart-ratio-only', group: 'chart-ratio', what: '只換比例、不撐寬', file: CHART, red: ['chart-fills', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, / w-\[var\(--chart-width,auto\)\]/, '') },
+  { id: 'chart-full-height', group: 'chart-ratio', what: '在比例框裡寫死滿高', file: CHART, red: ['chart-own-ratio', 'chart-own-height'],
+    apply: (src) => replaceOnce(src, /(?<=:\[--chart-width:100%\])/, ' [[data-ds-aspect-ratio]>&]:h-full') },
+  { id: 'chart-ratio-inherits', group: 'chart-ratio', what: '比例變數往下傳給裡面的圖表', file: CHART, red: ['chart-nested'],
+    apply: (src) => replaceOnce(src, /'\[--chart-ratio:initial\] \[--chart-width:initial\]',/, '') },
+  { id: 'chart-any-depth', group: 'chart-ratio', what: '隔幾層都跟著比例框', file: CHART, red: ['chart-alone', 'chart-nested'],
+    apply: (src) => src.replaceAll('[[data-ds-aspect-ratio]>&]', '[[data-ds-aspect-ratio]_&]') },
+  { id: 'chart-axis-package-grey', group: 'chart-axis', what: '座標軸的字留著套件自己的灰(0.1.0-beta.167)', file: CHART, red: ['chart-axis-text', 'chart-label-text'],
+    apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts-off') },
+  { id: 'chart-axis-by-attribute', group: 'chart-axis', what: '認 fill 屬性、不看 style(產品用 style 給的色被蓋掉)', file: CHART, red: ['chart-axis-text'],
+    apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary') },
+  { id: 'chart-axis-over-product', group: 'chart-axis', what: '連產品自己給的顏色也蓋掉', file: CHART, red: ['chart-axis-text', 'chart-label-text'],
+    apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_tspan]:fill-fg-secondary') },
+  { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text'],
+    apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080]') },
+  { id: 'chart-data-label-one-color', group: 'chart-data-label', what: '資料標籤不分在不在色塊上,一律主要文字色', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /onShape \? /, 'false ? ') },
+  { id: 'chart-label-cell-unseen', group: 'chart-label-cell', what: '<Bar> 沒給 fill 時不認 Cell 的顏色(修前)', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, /\(label\.fill \?\? \([^\n]*\)\) === ON_SHAPE/, 'label.fill === ON_SHAPE') },
+  { id: 'chart-label-cell-beside', group: 'chart-label-cell', what: '不看位置,放在長條旁邊的字也配色塊', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, /\/\^\[tlrb\[\]\/\.test\([^)]*\)/, 'false') },
+  { id: 'chart-label-cell-hollow', group: 'chart-label-cell', what: '空心的長條上也寫白字(修前)', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, / && !\/\^\(none\|transparent\)\$\/\.test\(shape\)/, '') },
+  { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /'chart-4': 'yellow'/, "'chart-4': 'blue'") },
+  { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /shapeColors\.set\(index, entry\.fill\)/, 'shapeColors.delete(index)') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],
     apply: (s) => replaceOnce(s, /if \(zoom !== emittedZoomRef\.current\) lastFitModeRef\.current = 'manual'/, '') },
-  { id: 'viewer-resize-mid-center', group: 'viewer', what: '置中動畫沒停就照 resize 搬位置', file: IMAGE, red: ['viewer-fast-zoom-info'],
-    apply: (s) => replaceOnce(s, /if \(centeringRef\.current\) \{\s*centerOn/, 'if (false) {\n centerOn') },
   { id: 'viewer-replays-fit', group: 'viewer', what: '換檔後把上一個檔的 fit 指令再跑一次', file: IMAGE, red: ['viewer-fit-width-next'],
     apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
   { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel', 'viewer-ctrl-wheel', 'viewer-two-finger'],
@@ -753,12 +1073,28 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / \|\| fromGesture\) return/, ') return') },
   { id: 'viewer-drops-unrendered-report', group: 'wheel', what: '還沒畫出來的回報不算,只跟畫面上的百分比比', file: IMAGE, red: ['viewer-pinch-same-frame'],
     apply: (s) => replaceOnce(s, /nextZoom !== \(reported && reported !== handledGestureRef\.current \? reported\.zoom : zoom\)/, 'nextZoom !== zoom') },
-  { id: 'viewer-deaf-while-centering', group: 'wheel', what: '置中動畫期間的滾動不回報', file: IMAGE, red: ['viewer-pinch-while-centering'],
-    apply: (s) => replaceOnce(s, /(?<=centeringRef\.current = 0\n\s*)programmaticZoomRef\.current = false(?=\n\s*\})/, '') },
+  ...[['centering', ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering', 'viewer-touch-pinch-while-centering', 'viewer-shorter-while-fitting', 'viewer-info-while-switching', 'viewer-three-fingers-while-centering']], ['wheel', ['viewer-pinch-while-centering', 'viewer-key-after-pinch']], ['viewer', ['viewer-fast-zoom-info']]].map(([group, red]) => ({
+    id: `viewer-guesses-centering-end-${group}`, group, what: '置中動畫何時結束用猜的(固定 280 毫秒)', file: IMAGE, red,
+    apply: guessCenteringEnd })),
+  { id: 'viewer-trusts-passing-scale', group: 'centering', what: '置中動畫經過的倍率剛好等於新的數字,就當成已經到了', file: IMAGE, red: ['viewer-fit-before-moving'],
+    apply: (s) => replaceOnce(s, /centeringRef\.current\?\.scale \?\? api\.state\.scale/, 'api.state.scale') },
+  { id: 'viewer-moves-next-frame', group: 'centering', what: '檢視區變大小時排到下一格才搬圖(讀到套件搬了一半的位置)', file: IMAGE, red: ['viewer-small-keeps-center'],
+    apply: (s) => replaceOnce(s, /const \{ positionX, positionY, scale \} = (\(back && restRef\.current\) \|\| api\.state)\n\s*api\.setTransform\(positionX \+ \(w - prevW\) \/ 2, positionY \+ \(h - prevH\) \/ 2, scale, 0\)/,
+      'const dw = w - prevW, dh = h - prevH\n requestAnimationFrame(() => { const { positionX, positionY, scale } = $1; api.setTransform(positionX + dw / 2, positionY + dh / 2, scale, 0) })') },
+  { id: 'viewer-takes-back-the-picture', group: 'centering', what: '使用者動手停掉的置中又自己走完', file: IMAGE, red: ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering', 'viewer-touch-pinch-while-centering'],
+    apply: (s) => replaceOnce(s, /if \(lib\.isPanning \|\| lib\.isPinching \|\| lib\.wheelAnimationTimer\)/, 'if (false)') },
+  { id: 'viewer-leaves-halfway', group: 'centering', what: '版面變了被套件停掉的置中沒有接著走完', file: IMAGE, red: ['viewer-shorter-while-fitting', 'viewer-info-while-switching', 'viewer-three-fingers-while-centering'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
+  { id: 'viewer-leaves-halfway-info', group: 'viewer', what: '同上,開詳細資訊那一列', file: IMAGE, red: ['viewer-fast-zoom-info'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
+  { id: 'viewer-release-drops-centering', group: 'centering', what: '放開滑鼠時被套件丟掉的置中沒有接著走完', file: IMAGE, red: ['viewer-plus-while-held'],
+    apply: (s) => replaceOnce(s, /onPanningStop=\{[^\n]*\}\n/, '\n') },
+  { id: 'viewer-draft-by-effect', group: 'zoom-draft', what: '縮放比例的草稿改回用 effect 抄', file: VIEWER, red: ['viewer-zoom-one-update'],
+    apply: (s) => replaceOnce(s, /if \(draftOf !== shown\) \{ setDraftOf\(shown\); setDraft\(shown\) \}/, 'React.useEffect(() => { setDraftOf(shown); setDraft(shown) }, [shown])') },
   { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
-    apply: (s) => replaceOnce(s, / && e\.deltaY\) \{/, ') {') },
-  { id: 'viewer-wheel-end-beats-centering', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中', file: IMAGE, red: ['viewer-key-after-pinch'],
-    apply: (s) => replaceOnce(s, /if \(lib\?\.wheelAnimationTimer\)/, 'if (false && lib?.wheelAnimationTimer)') },
+    apply: (s) => replaceOnce(s, /(?=const pinch = e\.ctrlKey)/, 'centeringRef.current = null\n') },
+  { id: 'viewer-leaves-halfway-wheel', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中,沒有接著走完', file: IMAGE, red: ['viewer-key-after-pinch'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
   { id: 'viewer-held-ctrl-as-pinch', group: 'wheel', what: '不看鍵盤有沒有真的按著 Ctrl', file: IMAGE, red: ['viewer-ctrl-wheel'],
     apply: (s) => replaceOnce(s, / && !ctrlHeld/, '') },
   { id: 'viewer-notch-as-pinch', group: 'wheel', what: '一下的量再大也當捏合', file: IMAGE, red: ['viewer-ctrl-wheel'],
@@ -768,8 +1104,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => [
       [/ \|\| fromGesture\) return/, ') return'],
       [/if \(Math\.round\(currentScale \* 100\) === zoom\) return/, 'if (Math.abs(currentScale - zoom / 100) < 0.005) return'],
-      [/if \(centeringRef\.current && e\.deltaY\)/, 'if (false)'],
-    ].reduce((code, [from, to]) => replaceOnce(code, from, to), s) },
+    ].reduce((code, [from, to]) => replaceOnce(code, from, to), guessCenteringEnd(s)) },
   { id: 'carousel-outside-keeps-room', group: 'carousel-outside', what: '只有一張時外側仍讓位', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
     apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
   { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],

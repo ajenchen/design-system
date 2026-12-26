@@ -63,7 +63,7 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskClipGeometry } from '../../lib/clip-path-shape.mjs'
 import { PNG } from 'pngjs'
@@ -371,7 +371,7 @@ async function openDemo(width, height = 900, storyId = id, { hasTouch = false } 
       waitFor: '[role="complementary"]', settleFrames: 10, notFound: server.notFound,
     })
   } catch (error) {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.log(`✗ [${width}px] ${error.message}`)
     instrumentFails.push({ width, detail: error.detail })
@@ -719,7 +719,7 @@ for (const width of [1440, 1180]) {
   const s13 = { popoverBefore: s13open.count, popoverAfterHide: s13hidden.count, focusInPopover: s13hidden.focusIn, popoverAfterReopen: s13reopen.count, reopenedAtTrigger: s13again.atTrigger === true, hiddenRects: s13hidden.rects, again: s13again }
   check(`${W} S13 歷史浮層開著時宿主不經指標收起面板 → 浮層關了、焦點不在浮層裡、面板再開仍關著、再點標題浮層開在觸發鈕下方(舊 bug:浮層飄到 (0,8)、焦點留在搜尋框)`, s13open.count === 1 && popoverFollowsHiddenAnchor(s13), JSON.stringify(s13))
   await page.keyboard.press('Escape')
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
 }
 
 // ── S9 浮層態(容器 866:舞台最小 600 + 面板最小 360 放不下):工具列可點、從代理導向舞台 → 收成入口鈕、重開蓋回、× 顯露 ──
@@ -772,6 +772,18 @@ S9: {
   check(`${W} S9 入口鈕重開 → 浮層回來、草稿還在(收成不是卸載)`, (await h.panelOpen()) && (await h.panelInput())?.value === 'draft' && (await page.evaluate(() => document.querySelector('[role="complementary"]')?.getAttribute('data-agent-panel-mode'))) === 'overlay', JSON.stringify(await h.panelInput()))
   await h.click('button[aria-label="上一頁"]')
   check(`${W} S9 浮層時上一頁真的點得動(網址列回清單),且 agent 不因瀏覽器 chrome 導航收合`, (await h.location()) === TASKS_URL && (await h.panelOpen()), await h.location())
+  // 產品晚一點才真的關掉面板(先存檔、等伺服器回覆):舞台多停用 400 毫秒才放開,焦點一樣要到 main(BL-1390;範例原本數 10 格就放棄)
+  await page.evaluate(() => document.getElementById('demo-stage-main').setAttribute('inert', ''))
+  await h.click('#demo-link-mine')
+  await page.waitForTimeout(400) // 固定等待:就是要演「晚 400 毫秒才放開」,這段時間裡沒有可以等的變化
+  const lateMain = () => page.evaluate(() => ({ inert: document.getElementById('demo-stage-main').hasAttribute('inert'), focusMain: document.activeElement?.id === 'demo-stage-main' }))
+  const held = await lateMain()
+  await page.evaluate(() => document.getElementById('demo-stage-main').removeAttribute('inert'))
+  await untilSettled(page)
+  const released = await lateMain()
+  check(`${W} S9 舞台晚 400 毫秒才解除抑制 → 解除後焦點一樣交給舞台 main`, held.inert && !held.focusMain && !released.inert && released.focusMain, JSON.stringify({ held, released }))
+  await h.click('button[aria-label="開啟智慧代理"]')
+  await h.click('button[aria-label="上一頁"]')
   await h.click('#demo-link-task-4821')
   const collapsedByModal = await page.evaluate(() => {
     const d = document.querySelector('[role="dialog"]'); const p = document.querySelector('[role="complementary"]')
@@ -819,7 +831,7 @@ S9: {
     return { d: true, inert: !!d.closest('[inert]'), hitInDialog: !!hit && d.contains(hit), focused: document.activeElement === i }
   })
   check(`${W} S9 再按 × 收起 agent → modal 顯露、可操作(命中 modal、可聚焦、不 inert)`, revealed.d && !revealed.inert && revealed.hitInDialog && revealed.focused, JSON.stringify(revealed))
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
 }
 
 // ── S16 觸控:並存對話框開著時,點保留區裡「一點就被卸載」的東西,對話框不關(2026-11-28 下游回報;lib/overlay-coexistence.ts
@@ -863,7 +875,7 @@ S16: for (const width of [1440, 900]) {
     check(`${W} S16 浮層開在對話框上,觸控點浮層留白處 → 只關面板、對話框留著(2026-09-17 a 案;舊 bug:代理遮罩隨面板卸載之後才判框外)`,
       tapped && afterStrip.panelOpen === false && afterStrip.dialogs === 1, JSON.stringify({ tapped, afterStrip }))
   }
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
 }
 
 // ── S15 未存檔的修改 → 離開前先確認(v14 推導表「窄螢幕,內部導航觸發沒有 URL 的未存檔確認框」+ 取消 / 確認前往兩列;
@@ -908,7 +920,7 @@ for (const width of guardId ? [1440, 900] : []) {
   await h.click('#demo-link-mine')
   const s5 = await state()
   check(`${W} S15 對照組:對話框剛開、沒有修改 → 代理再點「我的任務」直接走,不出確認框`, s4.dialogs === 1 && s4.loc === TASK_4821 && s5.dialogs === 0 && !s5.confirm && s5.loc === MINE_URL, JSON.stringify({ s4, s5 }))
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
 }
 
 await server.stop()

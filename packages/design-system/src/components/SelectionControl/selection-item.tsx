@@ -63,6 +63,10 @@ export function selectionGroupLayoutClass(orientation: SelectionGroupOrientation
 
 type SizeKey = 'sm' | 'md' | 'lg'
 
+// 控件停用、這一列自己沒寫 `disabled`(整組停用、或只寫在控件上):文字與圖示照控件的停用記號變,跟唯讀同一種做法。
+// 只認「自己前面那一格控件」:字與圖示的父層緊跟在 `data-selection-control` 後面。說明裡再放一列時,內外兩列各看各的控件(寫成 group 的話,外層停用會連裡面可用的那一列一起變灰)。
+const DISABLED_BY_CONTROL_TEXT = '[[data-selection-control]:has([data-disabled])~*>&]:text-fg-disabled'
+
 // Avatar 尺寸 + Icon 尺寸從 item-layout module 共用,不在此 re-declare(避免漂移)
 // AVATAR_SIZE / ICON_SIZE 都是 item-layout 的 canonical 常數。
 //
@@ -150,7 +154,8 @@ function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disable
       {Icon && (
         <Icon
           size={ICON_SIZE[sizeKey]}
-          className={cn('shrink-0', disabled && 'text-fg-disabled')}
+          // 自己帶字色(跟標籤同一個):不寫就繼承外面,放在停用那一列的說明裡會跟著變灰
+          className={cn('shrink-0', disabled ? 'text-fg-disabled' : cn('text-foreground', DISABLED_BY_CONTROL_TEXT))}
           aria-hidden
         />
       )}
@@ -189,8 +194,9 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
         className={cn(
           'block break-words',
           labelClampClass,
-          // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次
-          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer group-has-[[data-readonly=true]]/selection-item:cursor-default',
+          // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次;唯讀的組裡停用的那一項是禁止符號,所以唯讀那條要排除停用
+          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer [[data-selection-control]:has([data-readonly=true]):not(:has([data-disabled]))~*>&]:cursor-default [[data-selection-control]:has([data-disabled])~*>&]:cursor-not-allowed',
+          !disabled && DISABLED_BY_CONTROL_TEXT,
         )}
       >
         {label}
@@ -206,7 +212,7 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
               : (sizeKey === 'lg' ? 'mt-[var(--item-gap-label-desc-reading-lg)]' : 'mt-[var(--item-gap-label-desc-reading)]'),
             'break-words',
             descClampClass,
-            disabled ? 'text-fg-disabled' : 'text-fg-secondary',
+            disabled ? 'text-fg-disabled' : cn('text-fg-secondary', DISABLED_BY_CONTROL_TEXT),
           )}
           style={{ fontSize: DESC_FONT[mode][sizeKey] }} // @token-registry-ok: 值就是字級 token;寫成 class 會被 tailwind-merge 跟文字色 class 判成同一組而吃掉(見本檔 ContentSlot 註解;2026-12-22)
         >
@@ -262,7 +268,7 @@ const SelectionItem = React.forwardRef<HTMLDivElement, SelectionItemProps>(
         style={{ '--item-row-min-h': `${rowMinH}px`, ...style } as React.CSSProperties}
         {...props}
       >
-        <div className={alignClass}>{control}</div>
+        <div data-selection-control="" className={alignClass}>{control}</div>
         <PrefixSlot icon={Icon} avatar={avatar} sizeKey={sizeKey} alignClass={alignClass} avatarPx={avatarPx} disabled={disabled} />
         <ContentSlot
           mode={readingMode}

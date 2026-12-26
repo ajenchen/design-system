@@ -113,10 +113,6 @@
     & > .self-end {
       justify-self: end;
     }
-    /* 比標籤欄長的一個字(德文複合字)在字中間斷,不撐開欄、不蓋到值上 */
-    & > [data-field-label-auto] > [data-field-slot="label"] {
-      overflow-wrap: anywhere;
-    }
     /* 沒有標籤的那一列,控件照樣落在控件欄 */
     & > [data-field-label-auto] > :not([data-field-slot="label"]) {
       grid-column: 2;
@@ -126,4 +122,20 @@
 /* 這一組的 gap 只管欄位與欄位的上下距離;欄距固定 12。不放 @layer:要蓋過 FieldGroup 自己的 gap class */
 [data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"], [class*="row-start-"], [class*="!self-"], [class*="self-start!"], [class*="self-center!"], [class*="self-end!"], [class*="align-self:"], [style*="align-self:"], [style*="justify-self:"], [style*="grid-"], [class*=":flex-1"]))) {
   column-gap: calc(var(--spacing) * 3);
+}
+
+/* 欄位最窄寬(field-wrapper.tsx fieldWidthStyle)的上限:排在一排裡時由 lib/row-floor.ts 量「整排扣掉旁邊真的佔多寬」,寫在外框上。
+   沒量到的(例:欄位外面包了一層 `display: contents`)扣掉一段間隔就好:標題讓到 0 時間隔還在。
+   寫成百分比直接放進 min():要在用它的那個元素上才算。規則 field-controls.spec.md「寬度軸」 */
+:root {
+  --field-room: 100% - 8px;
+}
+
+/* 可以換行的一塊裡直接放依內容寬的欄位時,那一塊縮得下來:瀏覽器預設不讓它窄過最寬的那個欄位(標籤多的有 500px 以上),跟標題同排時會把那一排撐出去。
+   縮了之後欄位先換行,一行還放不下才收成「+N」。留 7rem = 收成「+N」、多一個轉圈的欄位;整排不到兩倍時留一半。
+   放 @layer base:使用端自己寫的 `min-w-*` 蓋得過。規則 field-controls.spec.md「寬度軸」 */
+@layer base {
+  .flex-wrap:has(> .w-fit[data-field-mode]) {
+    min-width: min(50%, 7rem);
+  }
 }

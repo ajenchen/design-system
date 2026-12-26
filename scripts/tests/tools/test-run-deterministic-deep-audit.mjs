@@ -176,6 +176,24 @@ test('default command executor reaps the complete descendant group on success an
   assert.equal(existsSync(successMarker), false, 'successful parent left a detached grandchild after close')
 })
 
+// BL-945:只剩已結束的行程才算收乾淨。主執行緒先結束、別的執行緒還在跑的行程,狀態也寫成殭屍 —— 那是活的,要照樣收掉
+test('default command executor still reaps a descendant whose main thread has exited but another thread runs', { skip: process.platform !== 'linux' && 'needs /proc' }, async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'deep-audit-zombie-leader-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const [ready, survived] = ['ready', 'survived'].map((name) => join(root, name))
+  const result = await deterministicRunnerTestHarness.runCommand({
+    id: 'zombie-leader-fixture',
+    argv: ['sh', '-c', 'python3 "$1" "$2" "$3" >/dev/null 2>&1 & while [ ! -e "$2" ]; do sleep 0.02; done', 'sh', resolve(PROCESS_TREE_FIXTURE_ROOT, 'zombie-leader-live-thread.py'), ready, survived],
+    cwd: '.',
+    timeoutSeconds: 10,
+  }, { sandboxRoot: root, environment: process.env })
+  assert.equal(result.exitCode, 0)
+  assert.equal(result.error, null)
+  assert.equal(existsSync(ready), true, 'fixture premise: the main thread exited while another thread kept running')
+  await delay(1500)
+  assert.equal(existsSync(survived), false, 'a live thread behind a dead main thread survived the process-group reap')
+})
+
 test('every dimension coverage selector expands to a non-empty exact frozen-inventory subset', () => {
   const state = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
   const manifest = captureDeepAuditSnapshot(ROOT)

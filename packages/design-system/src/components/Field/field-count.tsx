@@ -6,7 +6,7 @@
  * 控件開 `allowOverLimit` 時不交給原生、可以超打 —— 2026-12-01 BL-139 乙,見下方「超過上限」)。
  *
  * 超過上限(字數 > 上限;可以超打的控件打超過、或外部給的值本來就超過 —— 同一個狀態只有一種樣子):
- *   · 計數當下就改錯誤色(即時回饋,不是錯誤訊息);讀屏句改「已輸入 120 字,超過上限 20 字」。
+ *   · 計數當下就改錯誤色(即時回饋,不是錯誤訊息);讀屏句改「已輸入 120 字，超過上限 20 字」。
  *   · 紅框 + 「超過上限 N 字」那一行照 DS 驗證時機:離開欄位才出現、開始編輯就收掉(form-validation.spec.md 規則 2 / 5 / 6;
  *     指標按著時離開的,等這一下按完才出現 —— 同一支 lib/press-settle.ts)。包在 Field 裡經 `registerControlError` 畫在 Field 的錯誤區
  *     (同 LinkInput);單獨用畫在計數那一行下面。送出時算錯由 useFormValidation 讀輸入元素上的 `data-over-limit`(值 = 那一行的字)。
@@ -89,8 +89,8 @@ export function countShowsOver(value: Pick<FieldCountValue, 'over' | 'disabled'>
  */
 const FIELD_COUNT_DEFAULT_LABELS = {
   characterCount: (count: number) => `已輸入 ${formatCount(count)} 字`,
-  characterCountWithMax: (count: number, max: number) => `已輸入 ${formatCount(count)} 字,上限 ${formatCount(max)} 字`,
-  characterCountOverLimit: (count: number, over: number) => `已輸入 ${formatCount(count)} 字,超過上限 ${formatCount(over)} 字`,
+  characterCountWithMax: (count: number, max: number) => `已輸入 ${formatCount(count)} 字，上限 ${formatCount(max)} 字`,
+  characterCountOverLimit: (count: number, over: number) => `已輸入 ${formatCount(count)} 字，超過上限 ${formatCount(over)} 字`,
   overLimitError: (over: number) => `超過上限 ${formatCount(over)} 字`,
 }
 type FieldCountLabels = typeof FIELD_COUNT_DEFAULT_LABELS

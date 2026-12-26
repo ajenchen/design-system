@@ -77,6 +77,12 @@ Sheet 是**從畫面邊緣滑入的浮層面板**。**消費者 API = 右側滑�
 
 ---
 
+## 頁尾與關閉前確認
+
+按鈕放哪、存完關不關、還沒存就關要不要先問,全部同 `../Dialog/dialog.spec.md`「Footer 按鈕」(含「還沒存就關」),本規格不重述。確認框用 Dialog 疊在側板上,不另開一層 Sheet(「禁止事項」)。
+
+---
+
 ## 空值 / 驗證 / a11y
 
 Sheet 為容器,內容由 consumer 決定;focus trap + Escape close + `aria-labelledby` 由 Radix Dialog primitive 提供。

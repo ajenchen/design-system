@@ -247,7 +247,7 @@ const MUTANTS = [
     what: '四側都放不下時推回貼死視窗邊(不留 collisionPadding)',
     file: GEOMETRY,
     expectRed: ['V:R4'],
-    apply: (src) => replaceOnce(src, /right: viewport\.width - padding - length - right,/, 'right: viewport.width - length - right,'),
+    apply: (src) => replaceOnce(src, /Math\.floor\(space\[best\] \+ sideOffset - length\)/, "Math.floor(space[best] + sideOffset - length + (best === 'right' ? padding : 0))"),
   },
   {
     id: 'vertical-no-gap',
@@ -447,6 +447,11 @@ async function runStorybook() {
         } catch (e) {
           if (e instanceof StoryRenderInstrumentError) { instrumentFails.push({ cell: tag, detail: e.message }); continue }
           throw e
+        }
+        // 手機寬時這一則只有行事曆那一塊橫向捲(BL-1071):點名的長條先捲進來再挑;本來就整條看得見的視窗不會動
+        if (view === NAMED.view) {
+          await page.evaluate((title) => [...document.querySelectorAll('[role="grid"] [role="button"]')].find((e) => e.textContent.includes(title))?.scrollIntoView({ block: 'nearest', inline: 'center' }), NAMED.title)
+          await settleAfterInteraction(page, { frames: 5 })
         }
         const tiles = await page.evaluate(listTiles)
         if (!tiles.length) { instrumentFails.push({ cell: tag, detail: '挑不到任何看得見的事件方塊' }); continue }

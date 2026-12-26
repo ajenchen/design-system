@@ -3,6 +3,9 @@ import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { inStep, ownSizes, sharedSizes, type Run } from '@/design-system/lib/in-step'
+import { overflowJudge, overflowRoom } from '@/design-system/lib/overflow-judge'
+import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -57,6 +60,9 @@ export interface UseScrollEdgesResult<T extends HTMLElement> {
 /**
  * 追蹤 scroll container 的滾動位置，用來決定左右 fade mask 是否顯示。
  *
+ * `canScroll` 照「放得下的樣子」判,
+ * 放不下才出現的鈕不會讓它變來變去(BL-1335)。
+ *
  * 典型用法：
  * ```tsx
  * const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
@@ -73,15 +79,41 @@ export interface UseScrollEdgesResult<T extends HTMLElement> {
  * ```
  */
 export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScrollEdgesResult<T> {
+  return useScrollEdgesBy<T>(overflowJudge, sharedSizes)
+}
+
+/** 直接量,不管放不下才出現的東西佔不佔寬 */
+const measuredAsDrawn: typeof overflowJudge = (el) => ({ *overflows() { return el.scrollWidth > el.clientWidth + 1 }, drawn() {}, stop() {} })
+/** @internal 放不下時旁邊不會多出或少掉東西的(箭頭疊在內容上:FileViewer 縮圖列)用這支,不必帶著 `overflowJudge` */
+export function useOverlaidScrollEdges<T extends HTMLElement = HTMLElement>(): UseScrollEdgesResult<T> {
+  return useScrollEdgesBy<T>(measuredAsDrawn, ownSizes)
+}
+
+function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, sizesOf: typeof ownSizes): UseScrollEdgesResult<T> {
   const scrollRef = React.useRef<T | null>(null)
   const [state, setState] = React.useState({ atStart: true, atEnd: true, canScroll: false })
+  const judge = React.useRef<ReturnType<typeof overflowJudge> | null>(null)
+  const recheck = React.useRef(() => {})
+  React.useLayoutEffect(() => {
+    judge.current?.drawn(state.canScroll)
+    if (!state.canScroll) recheck.current() // 剛換回「放得下」的樣子:畫出來之前再量一次,放不下就當場換回去
+  }, [state.canScroll])
 
   React.useEffect(() => {
     const el = scrollRef.current
     if (!el) return
 
-    const update = () => {
-      const canScroll = el.scrollWidth > el.clientWidth + 1
+    let canScroll = false
+    const update = function* (): ReturnType<Run> {
+      if (el.clientWidth === 0) return // 整塊藏著(例:切到別的分頁):量到的全是 0,留著原本的,切回來第一格箭頭才還在
+      const was = canScroll
+      canScroll = yield* fit.overflows()
+      edges()
+      return canScroll !== was
+    }
+    const fit = (judge.current ??= judgeOf(el, update))
+    // 捲動只影響停在哪一端,不會改變放不放得下,不重判
+    const edges = () => {
       const atStart = el.scrollLeft <= 0
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
       setState((prev) =>
@@ -91,24 +123,29 @@ export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScroll
       )
     }
 
-    update()
-    el.addEventListener('scroll', update, { passive: true })
-    const ro = new ResizeObserver(update)
-    ro.observe(el)
-    // 監聽 children 變化（items 增減、字體載入）
-    const mo = new MutationObserver(update)
+    const sizes = sizesOf(update)
+    recheck.current = sizes.again
+    sizes.again()
+    el.addEventListener('scroll', edges, { passive: true })
+    // 內容也看:字型晚到、間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
+    // 尺寸通知在繪製前送達,整頁一起量、一起重畫,同一格就畫對(一開始藏著、第一次打開)
+    const stopSizes = watchChildSizes(el, sizes.again, [], sizes)
+    // 監聽 children 變化（items 增減、改字）
+    const mo = new MutationObserver(sizes.again)
     mo.observe(el, { childList: true, subtree: true, characterData: true })
     // 標記捲動容器(2026-09-29,待辦總帳 OE26):OverflowScrollArrow 卸載時若焦點在它身上、另一側箭頭也不在,
     // 就把焦點交給這個容器 —— 靠這個屬性找到它,消費者不用多傳 ref。
     el.setAttribute('data-overflow-scroller', '')
 
     return () => {
-      el.removeEventListener('scroll', update)
-      ro.disconnect()
+      el.removeEventListener('scroll', edges)
+      stopSizes()
+      fit.stop()
+      judge.current = null
       mo.disconnect()
       el.removeAttribute('data-overflow-scroller')
     }
-  }, [])
+  }, [judgeOf, sizesOf])
 
   return { scrollRef, ...state }
 }
@@ -160,7 +197,9 @@ export interface UseOverflowIndicesResult<C extends HTMLElement> {
  *   - 靜態 overflow (只算原始佈局) 會造成 scroll 後無法回到前面的 items。
  *
  * ── 觸發重算 ──
- *   - ResizeObserver: 容器寬度變化 / item 尺寸變化
+ *   - 「…」鈕自己佔的寬不算: 沒有鈕就全部放得下時回報沒有溢出,鈕放在容器旁邊或裡面都收得掉(BL-1327)
+ *   - 尺寸變化: 容器、item、會推走它們的鄰居(沒登記的也算)
+ *   - 增減: item 或鄰居加進來、拿掉、換順序
  *   - scroll event: scroll 位置變化
  *
  * ── 前提 ──
@@ -196,6 +235,11 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
   const containerRef = React.useRef<C | null>(null)
   const itemRefsMap = React.useRef<Map<number, HTMLElement>>(new Map())
   const [overflowIndices, setOverflowIndices] = React.useState<number[]>([])
+  /** 畫面上現在有沒有「…」鈕(呼叫端照 hasOverflow 畫);沒有鈕時容器多寬 */
+  const shown = React.useRef(false)
+  const room = React.useRef<ReturnType<typeof overflowRoom> | null>(null)
+  const recompute = React.useRef(() => {})
+  React.useEffect(() => () => room.current?.stop(), [])
 
   const registerItem = React.useCallback((index: number) => {
     return (el: HTMLElement | null) => {
@@ -211,7 +255,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     const container = containerRef.current
     if (!container) return
 
-    const compute = () => {
+    let was = false
+    const compute = function* (scrolling = false): ReturnType<Run> {
       const containerWidth = container.clientWidth
       if (containerWidth === 0) return
 
@@ -226,18 +271,22 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
 
       const indices = Array.from(itemRefsMap.current.keys()).sort((a, b) => a - b)
 
-      const overflow: number[] = []
-      for (const i of indices) {
-        const el = itemRefsMap.current.get(i)
-        if (!el) continue
-
-        const left = el.offsetLeft
-        const right = left + el.offsetWidth
-        // 完全可見條件: item 的左右邊都在可視窗口內
-        const fullyVisible =
-          left >= visibleStart - tolerance && right <= visibleEnd + tolerance
-        if (!fullyVisible) overflow.push(i)
-      }
+      const boxes = indices.map((i) => {
+        const { offsetLeft: left, offsetWidth } = itemRefsMap.current.get(i)!
+        return { i, left, right: left + offsetWidth }
+      })
+      if (!shown.current) around.remember()
+      // 沒有鈕就全部放得下 → 收掉鈕(BL-1327)。鈕放在容器裡時它自己也撐寬內容,所以另看每一項的右緣(沒捲開時才算數)
+      // 捲到一半不量:寬沒變、答案不會變,量的瞬間捲動位置會被夾住,平順捲動會停在半路
+      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && (yield* around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), JSON.stringify(around.around())].join(), () => container.scrollWidth <= container.clientWidth + tolerance
+        || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance))))
+      // 完全可見條件: item 的左右邊都在可視窗口內
+      const overflow = fitsWithoutTrigger ? [] : boxes
+        .filter(({ left, right }) => left < visibleStart - tolerance || right > visibleEnd + tolerance)
+        .map(({ i }) => i)
+      if (!shown.current) around.saw(overflow.length > 0)
+      // 收掉鈕就又放不下(旁邊的東西跟著變寬):鈕留著,列最後一項。不照上一次的,那幾項可能已經拿掉
+      else if (!scrolling && !fitsWithoutTrigger && !overflow.length && indices.length) overflow.push(indices[indices.length - 1])
 
       setOverflowIndices((prev) => {
         if (prev.length === overflow.length && prev.every((v, i) => v === overflow[i])) {
@@ -245,21 +294,46 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
         }
         return overflow
       })
+      const resizes = was !== overflow.length > 0
+      was = overflow.length > 0
+      return resizes
     }
 
-    compute()
-    const ro = new ResizeObserver(compute)
-    ro.observe(container)
-    // 也觀察每個 item 的尺寸變化（字體載入、label 更新等）
-    itemRefsMap.current.forEach((el) => ro.observe(el))
+    const around = (room.current ??= overflowRoom(container, compute))
+    recompute.current = () => inStep([compute()])
+    const onScroll = () => inStep([compute(true)])
+    recompute.current()
+    // 看容器,以及從 item 往外到容器的每一層:鄰居變寬會把 item 推走,item 自己的寬不變(BL-1315)
+    const stops = new Map<Element, () => void>()
+    const { again } = sharedSizes(compute)
+    const watch = () => {
+      const rows = new Set<Element>([container])
+      itemRefsMap.current.forEach((el) => {
+        for (let row = el.parentElement; row && !rows.has(row); row = row.parentElement) rows.add(row)
+      })
+      for (const [row, stop] of stops) if (!rows.has(row)) { stop(); stops.delete(row) }
+      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, again, [], sharedSizes(compute)))
+    }
+    watch()
+    // 之後才加進來或拿掉的:跟上要看的那幾層,當場重算
+    const mo = new MutationObserver(() => { watch(); again() })
+    mo.observe(container, { childList: true, subtree: true })
     // Scroll event: overflow 集合隨 scroll 位置變化
-    container.addEventListener('scroll', compute, { passive: true })
+    container.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
-      ro.disconnect()
-      container.removeEventListener('scroll', compute)
+      stops.forEach((stop) => stop())
+      mo.disconnect()
+      container.removeEventListener('scroll', onScroll)
     }
   }, [reserveTriggerWidth])
+
+  React.useLayoutEffect(() => {
+    const was = shown.current
+    shown.current = overflowIndices.length > 0
+    if (shown.current && !was) room.current?.swap()
+    if (!shown.current) recompute.current() // 剛收掉鈕:畫出來之前再量一次,放不下就當場放回去
+  }, [overflowIndices])
 
   const getItemAt = React.useCallback(
     (index: number) => itemRefsMap.current.get(index),
@@ -513,6 +587,16 @@ function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): bo
 }
 
 /**
+ * @internal 「⋯」自己的選單開不開:裡面一項都沒有時一定是關的 —— 開著時變寬、全部放得下,「⋯」不見了,空選單不留在畫面左上角。
+ * 直接展開在 `<DropdownMenu>` 上;焦點由 `useOverflowCollapse` 交給放回來的第一顆。
+ */
+export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChange: (open: boolean) => void } {
+  const [open, onOpenChange] = React.useState(false)
+  if (open && empty) onOpenChange(false)
+  return { open: open && !empty, onOpenChange }
+}
+
+/**
  * 不捲動的工具列:量容器寬與每一項的寬,**依呼叫端給的優先順序**把放不下的收進觸發鈕;**全部放得下時不扣觸發鈕寬、不出觸發鈕**。
  * 規則 `patterns/action-bar/action-bar.spec.md` 第六節(末端溢出 / 群組溢出)與第七節(空間不足時的降級);2026-11-27 workspace H31。
  *
@@ -600,7 +684,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const observer = React.useRef<ResizeObserver | null>(null)
   /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
    *  與當時沒註冊的直屬子項(`unregistered`:增減了拿來比) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element> } | null>(null)
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number } | null>(null)
   /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
   const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
@@ -616,8 +700,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
    *  記的是卸下的那個元素:React 也會對**同一個元素**先叫 ref(null) 再叫 ref(el)(元件把 ref 跟每次重繪都換新的 callback 合併時,
    *  例 Radix 的單選群組),那不是重掛、焦點也沒掉,不能動它 —— 2026-12-04 cal2:分段註冊進來後,方向鍵每換一格就被拉回外框、再被外框送回原處 */
   const refocus = React.useRef(new Map<number, HTMLElement>())
-  /** 量之前握著焦點的元素:按鈕一收起來瀏覽器就拿掉焦點,要先記(見 handOver) */
-  const holding = React.useRef<Element | null>(null)
+  /** 量之前握著焦點的元素、它屬於哪一顆(在「⋯」打開的選單裡 = 「⋯」)、那時的決定:按鈕一收起來瀏覽器就拿掉焦點,要先記(見 handOver)。
+   *  一次決定可能量好幾輪(換樣子要重畫),只記第一輪的 */
+  const holding = React.useRef<{ active: Element; el: Element; before: CollapseDecision } | null>(null)
   const [decision, setDecision] = React.useState<CollapseDecision>(EMPTY_COLLAPSE)
   /** 已送出的決定(setDecision 過的最後一個;可能還沒畫到畫面上):比「有沒有變」、收起的項目寫回 hidden 用 */
   const decisionRef = React.useRef<CollapseDecision>(EMPTY_COLLAPSE)
@@ -738,7 +823,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback((): CollapseDecision | null => {
-    if (document.activeElement !== document.body) holding.current = document.activeElement
+    const active = document.activeElement
+    if (active && active !== document.body && active !== holding.current?.active) {
+      const opener = [...triggers.current.values()].find((el) => document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))
+      holding.current = { active, el: opener ?? active, before: decisionRef.current }
+    }
     const container = containerRef.current
     const mounted = [...items.current].filter(([, r]) => r.el.isConnected)
     if (!container) return null
@@ -923,7 +1012,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
-    used.current = { contentW, widths, floors, unregistered }
+    used.current = { contentW, widths, floors, unregistered, gap }
     watch(asIs, registered)
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
@@ -932,15 +1021,30 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
   }, [apply, axis, orientation, registeredElements, watch])
 
-  /** 定案之後:握著焦點的那一顆被收起來 → 焦點交給收它的觸發鈕,不掉到 body;焦點還在、或已經在別處的不動 */
+  /**
+   * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:
+   * 項目被收起來 → 收它的觸發鈕;觸發鈕不見了(全部放得下)→ 這次放回來的第一顆,停用的跳過;一顆都沒放回來(項目被拿掉)→ 同一組最靠近它的那一顆。
+   */
   const handOver = React.useCallback(() => {
-    const el = holding.current
+    const held = holding.current
     holding.current = null
-    const held = decisionRef.current.indices.find((i) => items.current.get(i)?.el.contains(el))
-    if (!el || held === undefined || (document.activeElement !== document.body && document.activeElement !== el)) return
-    triggers.current.get(decisionRef.current.groupOf.get(held) ?? DEFAULT_OVERFLOW_GROUP)?.focus({ preventScroll: true })
+    if (!held || (document.activeElement !== document.body && document.activeElement !== held.active)) return
+    const { indices, groupOf } = decisionRef.current
+    const folded = indices.find((i) => items.current.get(i)?.el.contains(held.el))
+    if (folded !== undefined) return triggers.current.get(groupOf.get(folded) ?? DEFAULT_OVERFLOW_GROUP)?.focus({ preventScroll: true })
+    const gone = [...triggers.current].find(([, el]) => el === held.el && el.hidden)
+    if (!gone) return
+    const shown = [...items.current].filter(([, r]) => r.group === gone[0] && !r.el.hidden)
+      .sort(([, a], [, b]) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    const wasFolded = ([i]: [number, CollapseItemRecord]) => held.before.indices.includes(i)
+    for (const [, { el }] of [...shown.filter(wasFolded), ...shown.filter((item) => !wasFolded(item)).reverse()]) {
+      (compositeTabStopOf(el) ?? el).focus({ preventScroll: true })
+      if (el.contains(document.activeElement)) return
+    }
   }, [])
 
+  /** 當場重畫之前叫:先不看,下一格再接著看(由下面看尺寸的那一段接上) */
+  const rest = React.useRef(() => {})
   const commit = React.useCallback((next: CollapseDecision | null, sync: boolean) => {
     if (!next) return
     const prev = decisionRef.current
@@ -953,7 +1057,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       && prev.menu.every((v, i) => v === next.menu[i])
     if (same) return handOver()
     decisionRef.current = next
-    if (sync) flushSync(() => setDecision(next))
+    if (sync) { rest.current(); flushSync(() => setDecision(next)) }
     else setDecision(next)
   }, [handOver])
 
@@ -994,16 +1098,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const ro = new ResizeObserver((entries) => {
       // 每一筆都要看過(stale 會記下看到的寬),不能找到一筆就停
       if (!entries.filter(stale).length) return
-      // 變寬的是裡面的東西(「已選 N 項」、換字的按鈕)、容器沒變:當場收的是同一層的鄰居,瀏覽器這一輪送不出它們的變化,會往頁面丟
-      // 「ResizeObserver loop」錯誤。照樣畫面更新前收好,收之前先不看、下一格再接著看(接回來時每一個都會再比一次,漏不掉)
-      if (!entries.some((entry) => entry.target === container)) {
-        ro.disconnect()
-        observer.current = null
-        resume = requestAnimationFrame(observeAll)
-      }
       commit(decide(), true)
     })
     let resume = 0
+    // 當場收的是同一層的鄰居,會折行的容器自己的高也跟著變:瀏覽器這一輪送不出這些變化,會往頁面丟「ResizeObserver loop」錯誤。
+    // 照樣畫面更新前收好,收之前先不看、下一格再接著看(接回來時每一個都會再比一次,漏不掉)
+    rest.current = () => {
+      ro.disconnect()
+      observer.current = null
+      cancelAnimationFrame(resume)
+      resume = requestAnimationFrame(observeAll)
+    }
     const observeAll = () => {
       observer.current = ro
       ro.observe(container)
@@ -1024,15 +1129,49 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       commit(decide(), true)
     })
     mo.observe(container, { childList: true })
+    // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
+    //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
+    let recheck = 0
+    // 選單開著時收合,選單跟著變高變矮;看著選單外框的是 Floating UI,那一層比工具列淺 → 在尺寸通知裡收,瀏覽器那一輪送不完,會往頁面丟錯誤。
+    // 所以選單開著時,每一格開頭先比一次、變了就收:尺寸通知在這之後才送,照樣同一格畫好(同 Floating UI autoUpdate 的 `animationFrame`)
+    // 只認「⋯」自己的選單:工具列裡一直展開著的開關(例:側欄開關)不會跟著收合變,不能讓它每一格白跑
+    let ahead = 0
+    let seen = ''
+    const sizes = () => [axis.content(container), ...[...registeredElements(), ...watched.current.keys()].map(axis.box)].join()
+    const whileOpen = () => {
+      cancelAnimationFrame(ahead)
+      if (![...triggers.current.values()].some((el) => el.getAttribute('aria-expanded') === 'true')) { seen = ''; return }
+      if (seen && seen !== sizes()) commit(decide(), true)
+      seen = sizes()
+      ahead = requestAnimationFrame(whileOpen)
+    }
+    whileOpen()
+    const relabeled = new MutationObserver((records) => {
+      const { indices, iconOnly } = decisionRef.current
+      let changed = false
+      for (const { type, target, oldValue, attributeName } of records) {
+        if (attributeName === 'aria-expanded') { whileOpen(); continue }
+        if (indices.some((i) => items.current.get(i)?.el.contains(target))) changed = true
+        const i = type === 'attributes' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
+        const label = (target as Element).getAttribute?.('aria-label')
+        if (i === undefined || !label || label === oldValue) continue // 沒有字 ↔ 有字 = 換樣子,不是換字
+        formWidths.current.set(i, { ...formWidths.current.get(i), full: undefined })
+        changed = true
+      }
+      if (!changed) return
+      cancelAnimationFrame(recheck)
+      recheck = requestAnimationFrame(() => commit(decide(), true))
+    })
+    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-expanded'], attributeOldValue: true })
     // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
-    const onViewport = () => {
+    // 間距也一樣:換了間距(產品的 class、密度、斷點),容器與每一顆的寬都沒變(BL-1316)
+    const stopSpacing = watchSpacing([container], () => {
       const u = used.current
-      if (u && floorsChanged(u.floors, axis)) commit(decide(), true)
-    }
-    window.addEventListener('resize', onViewport)
-    return () => { cancelAnimationFrame(resume); ro.disconnect(); mo.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
+      if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
+    })
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(

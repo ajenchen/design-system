@@ -77,7 +77,7 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
 - **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。bare SurfaceBody 在定高 / viewport 壓縮下**實際 overflow**、**而且裡面沒有可 Tab 的東西**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`(焦點框是 SurfaceBody 自帶的 inset DS focus ring);test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
-- **捲到邊緣時框會缺一段**(BL-510):框畫在 SurfaceBody 自己身上,捲到上下緣的有定位的內容(勾選框、`relative` 的列)畫在框上面、蓋住那一段;跟 0.1.0-beta.167 一樣,還沒補。要整圈都看得到時,內文改放 ScrollArea。
+- **框整圈都看得到**(BL-1126):內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素(`overlay-surface.tsx` `BodyFocusRing`),疊在 z 1 以內的內容上面;捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不到框。沒有焦點時不多一個元素;不包 SurfaceBody、不佔它的 `::before` / `::after`,使用端寫在它身上的 class 照舊落在它身上;只有靠「我是第一個」判斷的寫法(例 `first:`)在聚焦那段時間會不成立,前面多了一個元素。**例外**(只剩它自己的框,捲到邊緣仍會缺一段;要整圈就把內文改放 ScrollArea):SurfaceBody 外面還隔著另一個捲得動、沒有定位的區域;使用端讓 SurfaceBody 自己變形、半透明、遮罩或裁切。
 - **裡面要最大寬時**(BL-630):SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。
 - **邊界**:空 children → 不渲染 placeholder、無最小高度(定高浮層內仍被 `flex-1` 撐滿剩餘空間);viewport 極小 → 見「Viewport-aware scroll chain invariant」節(body 內捲動);loading / error / empty 屬 consumer 內容層職責,非本 structural pattern(見 `dialog.spec.md`「狀態處理的職責邊界」)
 
@@ -412,7 +412,7 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
   - **選單類浮層 Tab = 收起並往下走**(DropdownMenu、單選下拉;規則住 `ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」)
   - HoverCard 焦點不進卡片(Radix 把卡片內可 Tab 節點設 `tabindex="-1"`),Tab 從觸發元素照頁面順序走
   - 關閉後焦點還給誰:同上 keyboard-model「關了之後焦點去哪」
-- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時由 `../../lib/overlay-escape.ts` 交給它;**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
+- **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時也一樣:`../../lib/overlay-escape.ts` 先請各層重判誰是最上層,再交給它;**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
 
   | 按在哪裡 | 關不關這一層 | 怎麼認 |
   |---|---|---|

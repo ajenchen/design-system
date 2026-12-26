@@ -8,11 +8,15 @@
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChange`,不論語系寫法;`needConfirm` 時框裡是面板的草稿,離開欄位不等於按「確定」;提交後框裡換成這個值的顯示寫法,重打同一天也一樣 —— 修前值沒變就停在打的樣子,2026-12-22);`Esc` reset(**草稿 ≠ 顯示值或格式錯時,那一下 Esc 歸輸入框還原草稿、不關外層浮層**:放在 Dialog 裡第一下只還原草稿、第二下才輪到表單回復 / 關對話框;日曆開著時日曆才是最內層 —— 只關日曆、草稿不動,2026-10-01 前同一下又關日曆又還原;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」);接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的、`name` 掛在這個 `<input>`(規則 8 聚焦),輸入框 + 日曆浮層算同一個欄位(`../../lib/composite-field-focus.ts`:焦點搬進日曆不算離開,2026-10-01 待辦總帳 N83;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a);不可打字的觸發欄位、區間欄的起訖兩顆鈕同一條);IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「框裡先留使用者打的字,離開欄位或 `Enter` 時送打完的那一份;沒有要改(改回原本的字、打成新值的寫法)或按 `Esc`,就換成新的值、不送。焦點不在框裡、或在框裡但沒改字時,當下就換」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「不帶時間的「今天」(單日 `needConfirm`、`DatePicker.Range` 不帶時間 —— 區間的「不可選」照上面 Range 那條,順序不合也算)同樣停用、同一個原因(`DatePicker.Range` 也收 `labels`):同一顆鈕、同一個停用規則(`../Tooltip/tooltip.spec.md`「觸發點是停用的控件」),修前按下會把不可選的今天寫進值(bug 修正,不是 user 原話)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#不可選日期 「還沒選日就先選時間、而今天不可選時,時間先記著等選日,不拿今天湊成值(同一個 bug 的時間欄那一側)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#驗證時機 「- Typed input(`typeable=true`):`parseDateInput` 失敗 → `aria-invalid` + error border(欄位自己掛;說明文字由外層 Field 給,Field 沒標錯時不寫 `aria-errormessage`,免得指到沒有的那一行),blur 觸發;解析成功但落在 `disabledDate` 回 `true` 的日子,同樣處理(見「不可選日期」)」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| Esc | 關 Panel(已選的值留著 —— 選取當下就送出了,不是放棄) |」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#鍵盤 「| ↑ / ↓ | 欄內上下選(每次移動即 commit,無 highlight 中間態);目前的值不在步進上時,到上 / 下一個列得出來的值(分 37、步進 15:↓ 45、↑ 30) |」
+// @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- **產品晚一點才存完**(值過一會兒才換):面板先照最後選的那個畫,下一欄接著它改,先送的那幾次陸續到了也不換回去。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#行為 「- 不需確認、產品晚一點才存完時,月曆與時間欄照最後選的那個畫、下一次選接著它改,單日與區間都一樣」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。」
 // @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#驗證時機 「- 手上的值本身就停用時(舊資料,或規則後來才收緊),改其中一欄,停用的那幾欄落在往前最近的可選,往前沒有才落到第一個可選的」
@@ -87,9 +91,9 @@ const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
 function Case({ spec }) {
   const [value, setValue] = React.useState(spec.value ?? null)
   const Cmp = KINDS[spec.kind]
-  // 產品怎麼收:沒寫 = 當下換值;late = 等 __accept() 才換成最後送的那個;reject = 不收;next = 當下換值、順手把焦點移到下一格
+  // 產品怎麼收:沒寫 = 當下換值;late = 等 __accept(第幾次) 才換成那次送的,沒寫 = 最後送的那個;reject = 不收;next = 當下換值、順手把焦點移到下一格
   const take = (next) => { window.__calls.push(next); if (!spec.take || spec.take === 'next') setValue(next); if (spec.take === 'next') document.getElementById('after').focus() }
-  window.__accept = () => setValue(window.__calls.at(-1)); window.__setValue = setValue
+  window.__accept = (i = -1) => setValue(window.__calls.at(i)); window.__setValue = setValue
   if (spec.field) return <Field id="fd" invalid={spec.field === 'error'}><FieldLabel>到貨日</FieldLabel><Cmp {...spec.props} value={value} onChange={take} />{spec.field === 'error' && <FieldError>到貨日不能早於今天</FieldError>}</Field>
   const field = <Cmp {...spec.props} {...(spec.rule ? RULES[spec.rule] : null)} aria-label="欄位" value={value} onChange={take} />
   if (spec.layer) return <Dialog open><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>新增活動</DialogTitle></DialogHeader><DialogBody><input id="first" aria-label="標題" /><div id="layer-field">{field}</div></DialogBody></DialogContent></Dialog>
@@ -155,9 +159,9 @@ const H_ROWS={
   'H-commit-late':{title:'產品晚換值、不收、或在 onChange 裡移走焦點:一次輸入只送一次,離開欄位不把元件自己寫的字當成使用者打的',run:async(h)=>{
     const bad=[]; const A='2026-03-01', B='2026-07-05', gb={locale:'en-GB'}, long={formatOptions:{year:'numeric',month:'long',day:'numeric'}}
     const type=async(text)=>{ await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.press('Delete'); if(text) await h.d.type(text) }
-    const act={Enter:()=>h.d.press('Enter'),Tab:()=>h.d.press('Tab'),Escape:()=>h.d.press('Escape'),back:()=>h.d.focus('#field input'),clear:()=>h.d.click('#field [data-field-clear]'),pickCurrent:async()=>{ await h.d.click('#field input'); await h.d.click('[data-radix-popper-content-wrapper] [data-day] button[aria-selected="true"],[data-radix-popper-content-wrapper] [data-day][aria-selected="true"] button') },
+    const act={Enter:()=>h.d.press('Enter'),Tab:()=>h.d.press('Tab'),Escape:()=>h.d.press('Escape'),back:()=>h.d.focus('#field input'),clear:()=>h.d.click('#field [data-field-clear]'),pickOther:async()=>{ await h.d.click('#field input'); await h.d.click(hDay('2026-03-10')) },confirm:async()=>{ await h.d.click('#field input'); await h.d.click(hButton('確定')) },pickCurrent:async()=>{ await h.d.click('#field input'); await h.d.click('[data-radix-popper-content-wrapper] [data-day] button[aria-selected="true"],[data-radix-popper-content-wrapper] [data-day][aria-selected="true"] button') },
       accept:async()=>{ await h.page.evaluate(()=>window.__accept()); await h.d.settle() },outside:async()=>{ await h.page.evaluate(()=>window.__setValue('2026-09-10')); await h.d.settle() }}
-    // [情境, 怎麼收, 原本的值, props, 步驟(= 開頭是打字,其餘見 act), 送出的值, 最後框裡的字]
+    // [情境, 怎麼收, 原本的值, props, 步驟(= 開頭是全部重打、+ 是接著打,其餘見 act), 送出的值, 最後框裡的字]
     for(const [name,take,value,props,steps,calls,text] of [
       ['不收','reject',A,gb,['='+B,'Enter','Tab'],[B],'05/07/2026'],
       ['不收,離開再進來又離開','reject',A,gb,['='+B,'Tab','back','Tab'],[B],'05/07/2026'],
@@ -172,11 +176,49 @@ const H_ROWS={
       ['晚換值,原本有值、打完又刪光','late',A,gb,['='+B,'Enter','=','Tab','accept'],[B,''],''],
       ['晚換值,原本是空的、打完按 ×','late',null,{...gb,clearable:true},['='+B,'Enter','clear','accept'],[B,''],''],
       ['不收,在日曆點回目前那一天','reject',A,gb,['='+B,'Enter','pickCurrent'],[B,A],'01/03/2026'],
+      ['不收,點日曆上另一天','reject',A,gb,['='+B,'Enter','pickOther'],[B,'2026-03-10'],'10/03/2026'],
+      ['不收,沒打字、直接點日曆上另一天','reject',A,gb,['pickOther'],['2026-03-10'],'01/03/2026'],
+      ['不收,值沒寫秒,在日曆點回目前那一天','reject','2026-03-01T09:00',{...gb,showTime:true,needConfirm:false},['='+B+' 14:30','Enter','pickCurrent'],['2026-07-05T14:30:00','2026-03-01T09:00:00'],'01/03/2026, 9:00'],
+      ['要按確定的,打錯字後在日曆點回目前那一天','reject',A,{...gb,needConfirm:true},['=abc','Tab','pickCurrent'],[],'01/03/2026'],
+      ['要按確定的,打錯字後直接按確定','reject',A,{...gb,needConfirm:true},['=abc','Tab','confirm'],[A],'01/03/2026'],
+      ['晚換值,焦點還在框裡、沒再打字','late',A,gb,['='+B,'Enter','accept'],[B],'05/07/2026'],
+      ['晚換值,到的時候正在打下一個','late',A,gb,['='+B,'Enter','=2026-08-1','accept','+5','Tab'],[B,'2026-08-15'],'15/08/2026'],
+      ['打到一半從外面改值,Esc 換成新的值','reject',A,gb,['=2026-08-1','outside','Escape','Tab'],[],'10/09/2026'],
+      ['打到一半從外面改值,改回原本的字再離開','reject',A,gb,['=2026-08-1','outside','=01/03/2026','Tab'],[],'10/09/2026'],
+      ['打到一半從外面改值,打成新的值再離開','reject',A,gb,['=2026-08-1','outside','=10/09/2026','Tab'],[],'10/09/2026'],
+      ['打錯離開後從外面改值','reject',A,gb,['=abc','Tab','outside'],[],'10/09/2026'],
       ['當下換值,onChange 移走焦點','next',A,gb,['='+B,'Enter'],[B],'05/07/2026'],
     ]){
       await h.show({kind:'date',value,take,props:{typeable:true,...props}})
-      for(const step of steps) await (step[0]==='='?type(step.slice(1)):act[step]())
+      for(const step of steps) await (step[0]==='='?type(step.slice(1)):step[0]==='+'?h.d.type(step.slice(1)):act[step]())
       const s=await h.state(); if(JSON.stringify(s.calls)!==JSON.stringify(calls)||s.text!==text||s.invalid) bad.push(`${name}:送出 ${JSON.stringify(s.calls)}、框裡「${s.text}」${s.invalid?' 標錯':''},要 ${JSON.stringify(calls)}、「${text}」`)
+    }
+    return bad.join(';')||null }},
+  'H-pick-late':{title:'面板裡連著選兩欄、產品晚存完:先選的那欄不掉、晚到的舊值不蓋掉後選的;別人改的值照換、收起再打開看到真的值',run:async(h)=>{
+    const bad=[]; const day='2026-12-25T08:00:00', at=(d,t)=>`2026-12-${d}T${t}:00`, end=at(28,'18:00'), dt={showTime:true,needConfirm:false}
+    const columns=async()=>`${await h.selected('時')}:${await h.selected('分')}`
+    const act={close:()=>h.d.press('Escape'),open:()=>h.d.click(hField),accept:async(i)=>{ await h.page.evaluate((n)=>window.__accept(n),i); await h.d.settle() },outside:async(v)=>{ await h.page.evaluate((n)=>window.__setValue(n),v); await h.d.settle() },
+      h:(t)=>h.d.click(hOption('時',t)),m:(t)=>h.d.click(hOption('分',t)),d:(t)=>h.d.click(hDay(`2026-12-${t}`)),end:()=>h.d.click('#field [data-range-end="end"]'),
+      type:async(t)=>{ await h.d.focus('#field input'); await h.d.press('ControlOrMeta+a'); await h.d.type(t); await h.d.press('Enter') },
+      see:async(want,name)=>{ const got=await columns(); if(got!==want) bad.push(`${name}:面板選中 ${got},要 ${want}`) },
+      off:async(t,name)=>{ if(!(await h.page.locator(hDay(`2026-12-${t}`)).first().isDisabled())) bad.push(`${name}:12/${t} 還選得到`) }}
+    // [情境, 元件, 原本的值, props, 步驟([做什麼, 參數]), 送出的值]
+    for(const [name,kind,value,props,steps,calls] of [
+      ['時間:第一次的值到了,再選一欄','time','08:00',{},[['h','09'],['m','30'],['accept',0],['see','09:30'],['h','10'],['accept',1],['see','10:30'],['accept',2],['see','10:30']],['09:00','09:30','10:30']],
+      ['時間:中途別人改了值','time','08:00',{},[['h','09'],['m','30'],['outside','20:15'],['see','20:15'],['m','45']],['09:00','09:30','20:45']],
+      ['時間:產品不收,收起再打開','time','08:00',{},[['h','09'],['see','09:00'],['close'],['open'],['see','08:00'],['m','30']],['09:00','08:30']],
+      ['日期加時間:連選時、分','date',day,dt,[['h','05'],['m','30'],['see','05:30'],['accept',0],['see','05:30'],['h','06']],[at(25,'05:00'),at(25,'05:30'),at(25,'06:30')]],
+      ['日期加時間:選日再選時,原本是空的','date',null,dt,[['d','26'],['h','05']],[at(26,'00:00'),at(26,'05:00')]],
+      ['日期加時間:中途別人改了值','date',day,dt,[['h','05'],['outside',at(27,'20:15')],['see','20:15'],['m','45']],[at(25,'05:00'),at(27,'20:45')]],
+      ['日期加時間:產品不收,收起再打開','date',day,dt,[['h','05'],['close'],['open'],['see','08:00'],['m','30']],[at(25,'05:00'),at(25,'08:30')]],
+      ['日期加時間:打字送出後在面板選時','date',day,{...dt,typeable:true},[['type','2026-12-27 10:15'],['open'],['h','05']],[at(27,'10:15'),at(27,'05:15')]],
+      ['區間帶時間:連選時、分','range',[day,end],dt,[['h','05'],['m','30'],['see','05:30'],['accept',0],['see','05:30'],['h','06']],[[at(25,'05:00'),end],[at(25,'05:30'),end],[at(25,'06:30'),end]]],
+      ['區間帶時間:中途別人改了值,再選','range',[day,end],dt,[['outside',[at(24,'20:15'),at(29,'21:00')]],['see','20:15'],['m','45']],[[at(24,'20:45'),at(29,'21:00')]]],
+      ['區間只選日期:起日還沒存完就選迄日','range',null,{},[['d','10'],['off','05'],['d','12']],[['2026-12-10',null],['2026-12-10','2026-12-12']]],
+    ]){
+      await h.show({kind,value,take:'late',props:{locale:'en-GB',...props}}); await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField)
+      for(const [what,arg] of steps) await act[what](arg,name)
+      const s=await h.state(); if(JSON.stringify(s.calls)!==JSON.stringify(calls)) bad.push(`${name}:送出 ${JSON.stringify(s.calls)},要 ${JSON.stringify(calls)}`)
     }
     return bad.join(';')||null }},
   'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收',run:async(h)=>{
@@ -294,26 +336,35 @@ const H_ROWS={
     await h.show({kind:'time',value:'02:30',props:{locale:'en-US'}}); const text=(await h.page.locator(hField).innerText()).replace(/\s/g,' ').trim()
     return text==='2:30 AM'?null:`畫成「${text}」` }},
 }
-const H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
+const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
-  {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{displayDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
-  {title:'區間改回日曆自己搶焦點',file:H_DP,red:['H-open-focus'],run:['H-range-now'],apply:(s)=>replaceOnce(replaceOnce(s,/ +onOpenAutoFocus=\{focusDayOnOpen\}\n/,''),/defaultMonth=\{activeDate \?\? startDate \?\? endDate \?\? undefined\}\n/,(m)=>`${m}autoFocus\n`)},
+  {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{panelDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
+  {title:'區間改回日曆自己搶焦點',file:H_DP,red:['H-open-focus'],run:['H-range-now'],apply:(s)=>replaceOnce(replaceOnce(s,/ +onOpenAutoFocus=\{focusDayOnOpen\}\n/,''),/defaultMonth=\{activeDate \?\? panelStartDate \?\? panelEndDate \?\? undefined\}\n/,(m)=>`${m}autoFocus\n`)},
   {title:'格式錯就指到 Field 的錯誤說明(沒有那一行)',file:H_DP,red:['H-error-ref'],run:['H-error-border'],apply:(s)=>replaceOnce(s,/(不指過去\n +aria-errormessage=\{ariaErrorMessageProp \?\? \()error \?/,'$1(inputInvalid || error) ?')},
-  {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
-  {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === typedText\.current\.written\)/,'if (raw === displayLive)')},
+  {title:'字沒改也重新解析(只有給了 format 才擋)',file:H_DP,red:['H-unchanged','H-draft-blur'],run:['H-typed-ok','H-error-border'],apply:(s)=>replaceOnce(replaceOnce(s,/if \(raw === written\)/,'if (format && raw === displayLive)'),/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
+  {title:'拿目前值的寫法比,不是拿元件自己寫的字(產品晚換值時多送一次讀錯的日期)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(raw === written\)/,'if (raw === displayLive)')},
   {title:'先送值、再寫框(onChange 裡移走焦點就送兩次)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(replaceOnce(s,/      writeInput\(formatDateOrDateTime\(iso, .*\n/,''),/        setDraft\(iso\)\n      \}\n/,(m)=>`${m}      writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))\n`)},
   {title:'× 只看產品目前的值(產品晚換值時,剛清掉的日期又回來)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(value \|\| unsettledRef\.current\)/,'if (value)')},
-  {title:'點回目前那一天,框裡還留著產品沒收下的日期(修前)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(next === value\) writeInput\(displayLive\)/,'')},
+  {title:'在面板選了、按了確定,框裡還留著打的字(修前)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(typedText\.current\.now !== displayLive\) writeInput\(.*\)\n/,'\n')},
+  {title:'面板送出時一律寫框(產品不收,框裡卻換成沒收下的那天)',file:H_DP,red:['H-commit-late'],run:['H-clear-focus','H-unchanged'],apply:(s)=>replaceOnce(s,/if \(typedText\.current\.now !== displayLive\) writeInput/,'writeInput')},
+  {title:'晚到的值蓋掉正在打的字(修前)',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/if \(typing\) typedText\.current\.held = true\n\s+else writeInput/,'writeInput')},
+  {title:'打錯離開後,外面換了值也不換',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/ && typedInputRef\.current !== null && typedInputRef\.current === document\.activeElement/,'')},
+  {title:'有新的值先等著,改回原本的字離開時不換',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/ {6}if \(held && .*\n/,'')},
   {title:'打回目前值的寫法也拿去解析',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-ok'],apply:(s)=>replaceOnce(s,/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'提交後不把框裡換成顯示寫法(值沒變時字停在打的樣子)',file:H_DP,red:['H-typed-shown'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/writeInput\(formatDateOrDateTime\(iso, showTime, showSeconds, \{ formatOptions, locale, format \}\)\)\n/,'typedText.current.written = raw; setInputInvalid(false)\n')},
+  {title:'面板接著產品目前的值改,不接最後選的那個(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/sent\.length > 0 \? sent\[sent\.length - 1\] : value/,'value')},
+  {title:'先送的那次到了,面板就換回去(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/arrived < 0 \? \[\] : sent\.slice\(arrived \+ 1\)/,'[]')},
+  {title:'別人改了值,面板不換',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/arrived < 0 \? \[\]/,'arrived < 0 ? sent')},
+  {title:'產品不收,收起再打開面板還留著沒收下的',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/if \(open && !seen\.open\) sent = \[\]\n\s+else if/,'if')},
+  {title:'區間的可選範圍照產品目前的值算',file:H_DP,red:['H-pick-late'],run:['H-range-now'],apply:(s)=>replaceOnce(s,/const panelRange = needConfirm \? draft : picked/,'const panelRange = needConfirm ? draft : value ?? [null, null]')},
   {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},
   {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\(trimmed\)\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},
   {title:'外框不跟打錯的狀態變紅',file:H_DP,red:['H-error-border'],run:['H-typed-partial'],apply:(s)=>replaceOnce(s,/size, error: error \|\| inputInvalid \}/,'size, error }')},
   {title:'日期加時間「此刻」不對齊步進',file:H_DP,red:['H-now-step'],run:['H-time-first'],apply:(s)=>replaceOnce(s,/nowTimeParts\(now, steps\)/,'{ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() }')},
-  {title:'單日:今天不可選仍拿今天湊值',file:H_DP,red:['H-time-first'],run:['H-range-time-first','H-no-confirm'],apply:(s)=>replaceOnce(s,/if \(!displayDate && todayUnavailable\) \{ setPendingTime\(time\); return \}/,'')},
-  {title:'單日:時間欄讀草稿(不需確認時拿不到剛選的日)',file:H_DP,red:['H-no-confirm'],run:['H-time-first','H-now-step'],apply:(s)=>replaceOnce(s,/combineDateAndTime\(displayDate \?\? new Date\(\), time\)/,'combineDateAndTime(isoToDate(draft) ?? new Date(), time)')},
+  {title:'單日:今天不可選仍拿今天湊值',file:H_DP,red:['H-time-first'],run:['H-range-time-first','H-no-confirm'],apply:(s)=>replaceOnce(s,/if \(!panelDate && todayUnavailable\) \{ setPendingTime\(time\); return \}/,'')},
+  {title:'單日:時間欄讀草稿(不需確認時拿不到剛選的日)',file:H_DP,red:['H-no-confirm'],run:['H-time-first','H-now-step'],apply:(s)=>replaceOnce(s,/combineDateAndTime\(panelDate \?\? new Date\(\), time\)/,'combineDateAndTime(isoToDate(draft) ?? new Date(), time)')},
   {title:'單日只選日期仍寫「此刻」',file:H_DP,red:['H-now-words','H-now-own-words'],run:['H-now-step'],apply:(s)=>replaceOnce(s,/label=\{showTime \? labels\.now : labels\.today\}/,'label={labels.now}')},
   {title:'區間只選日期仍寫「此刻」',file:H_DP,red:['H-now-words'],run:['H-now-own-words'],apply:(s)=>replaceOnce(s,/unavailable=\{isDayDisabled\(new Date\(\)\)\} label=\{labels\.today\}/,'unavailable={isDayDisabled(new Date())} label={labels.now}')},
   {title:'單日不需確認時又是灰框「關閉」',file:H_DP,red:['H-done-button'],run:['H-no-confirm'],apply:(s)=>replaceOnce(s,/<Button variant="primary" size="sm" onClick=\{needConfirm \? handleConfirm : \(\) => setOpen\(false\)\} disabled=\{needConfirm && !draft\}>\{labels\.confirm\}<\/Button>/,'<Button variant={needConfirm ? "primary" : "tertiary"} size="sm" onClick={needConfirm ? handleConfirm : () => setOpen(false)} disabled={needConfirm && !draft}>{needConfirm ? labels.confirm : "關閉"}</Button>')},

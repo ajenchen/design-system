@@ -107,8 +107,7 @@ export const pointerFocusGuard = {
   onFocus(e: GuardEvent): void {
     if (e.target !== e.currentTarget) return
     const el = e.currentTarget
-    if (focusIsPointer(pointerPressActive(el.ownerDocument), el.matches(':focus-visible'))) el.setAttribute(POINTER_FOCUS_ATTR, '')
-    else el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.toggleAttribute(POINTER_FOCUS_ATTR, focusIsPointer(pointerPressActive(el.ownerDocument), el.matches(':focus-visible')))
   },
   onKeyDown(e: GuardEvent & KeyLike): void {
     if (e.target !== e.currentTarget) return
@@ -118,6 +117,19 @@ export const pointerFocusGuard = {
     if (e.target !== e.currentTarget) return
     e.currentTarget.removeAttribute(POINTER_FOCUS_ATTR)
   },
+}
+
+/** 焦點還在 `el` 上時等下一個鍵盤操作鍵,按下(捕獲階段)或失焦就結束,`done` 只叫一次;`byKey` = 是按鍵結束的 */
+export function untilNextKey(el: HTMLElement, done: (byKey: boolean) => void): void {
+  const stop = (byKey: boolean) => {
+    el.removeEventListener('keydown', onKeyDown, true)
+    el.removeEventListener('blur', onBlur)
+    done(byKey)
+  }
+  const onBlur = () => stop(false)
+  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) stop(true) }
+  el.addEventListener('keydown', onKeyDown, true)
+  el.addEventListener('blur', onBlur)
 }
 
 /**
@@ -135,14 +147,7 @@ export function focusFromPointer(el: HTMLElement): boolean {
   }
   // 再掛一次:自己掛了 `pointerFocusGuard` 的控件(日期區間兩端)聚焦時重判,剛用過鍵盤就把記號拿掉
   el.setAttribute(POINTER_FOCUS_ATTR, '')
-  const clear = () => {
-    el.removeAttribute(POINTER_FOCUS_ATTR)
-    el.removeEventListener('keydown', onKeyDown, true)
-    el.removeEventListener('blur', clear)
-  }
-  const onKeyDown = (e: KeyboardEvent) => { if (isKeyboardModalityKey(e)) clear() }
-  el.addEventListener('keydown', onKeyDown, true)
-  el.addEventListener('blur', clear)
+  untilNextKey(el, () => el.removeAttribute(POINTER_FOCUS_ATTR))
   return true
 }
 
@@ -190,9 +195,7 @@ export function isInReadonlyField(el: Element): boolean {
 }
 
 /** 焦點落進唯讀欄位那一刻要不要掛 `data-pointer-focus`:模態是指標,或瀏覽器本來就判不畫 */
-export function readonlyFocusIsPointer(pointerModality: boolean, browserFocusVisible: boolean): boolean {
-  return pointerModality || !browserFocusVisible
-}
+export const readonlyFocusIsPointer = focusIsPointer
 
 const installedDocuments = new WeakSet<Document>()
 
@@ -218,8 +221,7 @@ export function installReadonlyPointerFocusGuard(doc: Document | undefined = typ
   doc.addEventListener('focusin', (e) => {
     const el = e.target
     if (!(el instanceof Element) || !isInReadonlyField(el)) return
-    if (readonlyFocusIsPointer(pointerModality, el.matches(':focus-visible'))) el.setAttribute(POINTER_FOCUS_ATTR, '')
-    else el.removeAttribute(POINTER_FOCUS_ATTR)
+    el.toggleAttribute(POINTER_FOCUS_ATTR, readonlyFocusIsPointer(pointerModality, el.matches(':focus-visible')))
   }, true)
   doc.addEventListener('focusout', (e) => {
     const el = e.target

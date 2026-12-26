@@ -548,6 +548,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 | Icon 顏色 | `fg-muted` → `fg-secondary` on hover/active |
 | 多個 action 間距 | `gap-2`(8px) |
 | 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」;user:「確定這樣才是一致設計語言就做」);**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(BL-221,`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
+| 同列還有 `SidebarMenuBadge` | 徽章在左、動作在最右,中間 `gap-2`;滑過才出現的動作沒出現時,徽章貼在列尾(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」的「列尾另有常駐指示」)。`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 同一條 |
 | Icon 模式 | 整個 suffix 隱藏 |
 | Host disabled 時 | 不渲染(遵守宿主 disabled 規則) |
 
@@ -555,10 +556,10 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 
 **指標在動作鈕上時(巢狀 hover)**(`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 皆同):
 - 列**保留**自己的 hover,動作鈕**再亮**自己那一層(懸停底色 + 圖示升一階);當前項照舊釘住選中色。依據 user 2026-09-25 在『滑到可點卡片內的按鈕上時』一題選的『卡片保留、按鈕再亮一層 (Recommended)』(題目與選項都是 AI 寫的;套到側欄列是 AI 推導)。
-- 兩顆動作鈕之間的空隙也算在內(指到空隙,列照樣亮)—— **空隙點下去也歸列**(user:「這些看起來幾乎都是bug」;`../../../ds-canonical/references/hit-area-canonical.md`「看到亮起來卻點不到」):動作鈕的容器本身不接指標,只有裡面可以按的東西接。
+- 兩顆動作鈕之間的空隙也算在內(指到空隙,列照樣亮)—— **空隙點下去也歸列**(user:「這些看起來幾乎都是bug」;`../../../ds-canonical/references/hit-area-canonical.md`「看到亮起來卻點不到」):動作鈕的容器本身不接指標,只有裡面有自己動作的控件接,名單與別的整列可點的列同一份(`../../lib/pointer-press.ts` `ROW_OWN_CLICK`:含欄位外框、滑桿軌道、停用的控件);點它們不算點這一項,點只給人看的字算點這一項。
 - **`SidebarMenuAction` 必須排在 `SidebarMenuButton` 後面**(樣式靠「後面兄弟被指著」的選擇器;內建 suffix 自動如此)。
 - `showOnHover` 動作鈕放在當前項旁時靜止是 `foreground`,滑過 / 按下**維持** `foreground`:已在色階頂端,不往回降(`inline-action.spec.md`「Icon 色彩」)。
-- 閘 `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs` S9。
+- 閘 `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs` S9、`scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs` N-end-*。
 
 ### 鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點(2026-09-25)
 

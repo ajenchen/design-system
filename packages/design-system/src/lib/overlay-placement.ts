@@ -12,12 +12,17 @@
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
  * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
+ *
+ * 高怎麼量(2026-12-26,BL-1361):左右都放不下時擺法由這裡決定,可用高就不用 Radix 按「現在擺在哪」算的,固定成視窗高 − 上下邊距(擺放第 3 條的高度上限),
+ * `offsetHeight` 就是該用的高。Radix 那個數字跟著擺法變:浮層剛好貼到邊時它等於現在的高,內容變長外框也不長、沒有東西通知重判;
+ * 裡面的東西自己拿它當上限(ProfileCard)時,擺法與高還會互相追。暫時放寬上限再量也不行:捲動位置會被夾掉,打斷正在播的平滑捲動。
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 import {
-  OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
+  OVERLAY_AVAILABLE_HEIGHT_VAR, OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
   type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
@@ -31,7 +36,7 @@ export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAli
 export interface OverlayReference { rect: OverlayRect; element: Element | null; laidOut: boolean }
 
 /** 包在這裡面的 PopoverContent(欄位類選單)/ DropdownMenuContent(右鍵選單對齊觸發區)的 align 跟著觸發點位置(`fieldMenuAlign`)。Content 對自己的內容重設成 false,不往下傳。 */
-export const FieldMenuAlignContext = React.createContext(false)
+export const FieldMenuAlignContext = /* @__PURE__ */ React.createContext(false)
 
 /** SelectMenu / DatePicker / TimePicker / ContextMenu 用:把自己的 Content 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
 export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: boolean; children?: React.ReactNode }) {
@@ -42,15 +47,6 @@ export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: bo
 export function viewportOf(node: Element): OverlaySize {
   const root = node.ownerDocument.documentElement
   return { width: root.clientWidth, height: root.clientHeight }
-}
-
-/** 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值) */
-export function naturalHeightOf(node: HTMLElement): number {
-  const previous = node.style.maxHeight
-  node.style.maxHeight = "none"
-  const height = node.offsetHeight
-  node.style.maxHeight = previous
-  return height
 }
 
 /** 容器的選擇器:對話框 / 側板(Dialog、Sheet、AlertDialog)與浮層面板(PopoverContent 也是 role="dialog")—— 擺放第 2 條「容器」 */
@@ -84,20 +80,28 @@ interface Options {
   reference: (node: HTMLElement) => OverlayReference | null
 }
 
-const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) =>
-  a === b || (!!a && !!b && a.side === b.side && a.align === b.align && a.sideOffset === b.sideOffset && a.alignOffset === b.alignOffset && a.fallbackSide === b.fallbackSide)
+/** 左右兩側都放不下要不要改擺:只有 side 是左右、consumer 沒有關掉避讓、也沒有各邊各給的才判 */
+const mayLeaveSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
 
-/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
-export function resolvePlacement(o: Options, reference: OverlayReference, size: { width: number; naturalHeight: number }, viewport: OverlaySize): ResolvedOverlayPlacement | null {
+/** 定位框被 Radix 挪動(寫在外殼的 style)、或視窗換大小 → 呼叫 `onChange`。擺放與「錨點看不看得到」(lib/overlay-anchor-visibility.ts)同一支 */
+export function watchPopper(node: HTMLElement, onChange: () => void): () => void {
+  const win = node.ownerDocument.defaultView
+  const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
+  if (node.parentElement) moved?.observe(node.parentElement, { attributes: true, attributeFilter: ["style"] })
+  win?.addEventListener("resize", onChange)
+  return () => { moved?.disconnect(); win?.removeEventListener("resize", onChange) }
+}
+
+/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣。`size.height` 左右兩側都放不下才讀 */
+export function resolvePlacement(o: Options, reference: OverlayReference, size: OverlaySize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
   const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
   const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
-  const sideAllowed = (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
-  const fallback = sideAllowed
-    ? sideFallbackPlacement({ anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
+  const fallback = mayLeaveSide(o)
+    ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
   if (fallback && o.lockedSide) {
-    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, padding })
+    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding })
     return { side: o.side, align: o.align, ...offsets, fallbackSide: fallback.side }
   }
   if (fallback) return { ...fallback, fallbackSide: fallback.side }
@@ -105,11 +109,12 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
 }
 
 /**
- * Content 用:回傳要改交給 Radix 的擺法(null = 原樣)與要掛在內容根元素上的 callback ref。
+ * Content 用:回傳展開在 Radix Content 上的那一包(`contentProps`:不必改擺 → 使用端的值原樣;要改 → 判出來的值,左右都放不下時
+ * 掛 `data-side-fallback` = 改到哪一側)與要掛在內容根元素上的 callback ref。`placement` = 判出來的擺法(null = 原樣),給自己組屬性的子選單用。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點),每次重掛都重判一次;值沒變不重繪。
  */
-export function useOverlayPlacement<T extends HTMLElement>(options: Options): { placement: ResolvedOverlayPlacement | null; attach: (node: T | null) => void } {
-  const active = options.enabled && (!!options.fieldAlign || ((options.avoidCollisions ?? true) && typeof options.collisionPadding === "number" && (options.side === "left" || options.side === "right")))
+export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
+  const active = options.enabled && (!!options.fieldAlign || mayLeaveSide(options))
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
   const latest = React.useRef({ ...options, active })
   latest.current = { ...options, active }
@@ -120,35 +125,49 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     const o = latest.current
     const reference = o.active && node?.isConnected ? o.reference(node) : null
     // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
-    const next = node && reference?.laidOut
-      ? resolvePlacement(o, reference, { width: node.offsetWidth, naturalHeight: naturalHeightOf(node) }, viewportOf(node))
+    const viewport = reference?.laidOut ? viewportOf(node!) : null
+    let ownCap = false
+    const next = node && reference && viewport
+      ? resolvePlacement(o, reference, {
+          width: node.offsetWidth,
+          get height() {
+            ownCap = true
+            node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `${viewport.height - 2 * (o.collisionPadding as number)}px`)
+            return node.offsetHeight
+          },
+        }, viewport)
       : null
-    setPlacement((prev) => (samePlacement(prev, next) ? prev : next))
+    if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
+    setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [])
   const attach = React.useCallback((node: T | null) => {
     release.current?.()
     release.current = null
     nodeRef.current = node
     if (!node || !latest.current.active) return
-    const win = node.ownerDocument.defaultView
-    const wrapper = node.parentElement
-    const onChange = () => evaluate()
-    const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
-    if (moved && wrapper) moved.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onChange)
+    const stop = watchPopper(node, evaluate)
+    // 自己變大小的那一格就換好位置:等 React 排到下一格的話,那一格會畫出「已經變長、還在舊位置」。只有這裡同步換 —— ResizeObserver 一格只通知一輪,不會在同一格裡追個沒完
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => flushSync(evaluate))
     resized?.observe(node)
-    win?.addEventListener("resize", onChange)
-    release.current = () => { moved?.disconnect(); resized?.disconnect(); win?.removeEventListener("resize", onChange) }
+    release.current = () => { stop(); resized?.disconnect() }
     evaluate()
   }, [evaluate])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
   React.useLayoutEffect(() => {
-    if (!active) { release.current?.(); release.current = null; setPlacement(null); return }
+    if (!active) { release.current?.(); release.current = null; evaluate(); return } // 沒啟用 → 不讀 DOM,只把擺法與上限交回
     if (nodeRef.current && !release.current) attach(nodeRef.current as T)
     else evaluate()
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate])
   React.useEffect(() => () => { release.current?.() }, [])
-  return { placement: active ? placement : null, attach }
+  const moved = active ? placement : null
+  return {
+    placement: moved,
+    attach,
+    contentProps: {
+      side: moved?.side ?? side, align: moved?.align ?? align, sideOffset: moved?.sideOffset ?? sideOffset,
+      avoidCollisions, collisionPadding: options.collisionPadding, 'data-side-fallback': moved?.fallbackSide,
+    },
+  }
 }

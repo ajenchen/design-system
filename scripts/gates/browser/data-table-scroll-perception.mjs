@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行」
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「零骨架;內容延遲 p95 ≤ 兩格畫面、單列最長 ≤ 6 格」
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
 // 「捲動中最長多久沒有新畫面」不在這裡判(只印):判它的是 data-table-fast-scroll.mjs 的「捲動中最長多久沒有新畫面」,跟 main 同一台機器、同一輪比。
-// 這裡判的是「更新出來的畫面裡有沒有殼、有沒有留白、內容晚多久出現」。
+// 這裡判的是「更新出來的畫面裡有沒有殼、有沒有留白」;內容晚幾格由 `--frames` 判,晚幾毫秒只印。
 //
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當
 // 「表格已渲染穩定」的代理。現在改用 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):等 Storybook
@@ -26,10 +26,6 @@ import {
   slowMachineVerdict,
   perceptionFailures,
   captureGapOnly,
-  onlyLatencyOver,
-  remeasureStep,
-  latencyVerdict,
-  LATENCY_SAMPLES,
 } from "../../lib/data-table-content-metrics.mjs";
 const arg = (n, d) =>
   process.argv.find((x) => x.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
@@ -56,14 +52,7 @@ const SETTLE_FRAMES = 10;
 // 次數 3 → 5(2026-09-11):dpr2 的每張 PNG 是 dpr1 的四倍畫素,編碼一慢就踩到 100ms 送幀缺口門檻;
 // c34e035c 的 dpr2 job 連三次都是 104 / 104 / 123ms(其餘覆蓋率全部正常:輸入區間 99%、行程 100%、首尾偏移準確),
 // 這是 runner 擷取跟不上,不是表格。**門檻一格都沒放寬**,只是多給幾次機會;真的每次都缺口照樣紅。
-// 內容延遲超線時補量(2026-12-25,BL-905)【AI 推導】:0.1.0-beta.168 快捲時,最前緣的列比 0.1.0-beta.167 晚約 0.1 秒才有字(同機各 10 次,單列最長的中位 120 對 0ms)。
-// 這是已知並登記的差別,BL-905 接手縮短;不是機器停頓。這一項每次量到的差很多:GitHub 上快的機器單次 p95 0–35ms(線 34)、單列最長 16–129ms(線 102–104),量一次就定會時紅時綠。
-// 所以**只有** p95 或單列最長超線、其他每一項都過、而且列早就在頁面裡(domLatency 0)時,換新頁面補量,湊滿 5 次,兩項各取中位;線一格不動,湊不滿照樣紅。
-// 補量的那幾次只要有任何別的一項沒過,當場紅。整窗跳轉與送幀缺口的那幾次照舊作廢、不算數(條件跟第一次同一份:lib remeasureStep)。
-// 真的變慢照樣紅:--sabotage=every(捲動中新掛上的每一列都晚才畫)補量後中位照紅。注入手法自己就多約 140ms,所以多小的變慢抓得到用算的:
-//   把 GitHub 快的機器 18 次單次數字整批往後推,p95 的中位多 17ms 以內還在線內(17 → 34),再多就紅。
-// **慢的 GitHub 機器仍可能紅**:那種機器 p95 每次 50–103ms(ea32214ac、9851986d8),之前綠只因為剛好都算成整窗跳轉、改走不看延遲的慢機器判準。
-// 那條分界量的是跳了多遠,不是機器快慢;要換量法,見待辦(慢機器判準)。
+// 內容延遲的毫秒數只印不判(2026-12-26,BL-920、BL-1221)【AI 推導】:晚幾格由 --frames 判(下方),一格多久由 data-table-fast-scroll.mjs 跟 main 同機比。
 // 冷卻後再一輪(2026-11-17,A26):一輪全部作廢(整窗跳轉、沒有一次擷取有效 → 原本直接 INSTRUMENT-FAIL)時,呼叫端有給截止時刻
 // (DT_PERCEPTION_DEADLINE_EPOCH)而且放得進,就冷卻 30 秒、同一步再跑一輪;沒給 / 放不進照舊紅。判準一格不動。
 // 結束碼契約(與檔頭「儀器失效 … exit 1」一致):表格未過 = 1;儀器失效(story 沒渲染完成 / 沒有本次 summary / 全部作廢)也是 1。
@@ -71,6 +60,131 @@ const SETTLE_FRAMES = 10;
 // 送幀缺口那條 0.1.0-beta.168 wp21 才補上:原本只寫「(不是表格)」沒有標記,ci-instrument-rerun 不接,5 支 run 的 handles (a) 片直接紅(經過見 commit 804ebda2c);
 // 帶標記後由它在另一台 runner 重跑一次,判準不動、再紅照樣紅(work-process.md「本機檢查」量不到 ≠ 通過;M37 第八個形狀)。
 // 不靠結束碼;對照組另以 summary 的 captureCoverageValid 分辨。
+/**
+ * --frames:列進到看得見的範圍之後,第幾格畫面才看得到內容(2026-12-26,BL-920、BL-1221)【AI 推導】。
+ *
+ * 毫秒那一種量法把兩件事混在一起:表格晚了幾格,和這台機器一格要多久。中等慢的機器會誤紅;真的慢的機器一次跳太遠,就改走不看內容延遲的判準,
+ * 連每一列都晚 50 毫秒才有字也放行。這裡把機器快慢拿掉:頁面的時鐘停住,一次只走一格(16 毫秒),這一格的捲動、重畫、截圖都做完才走下一格。
+ * CSS 動畫與漸變不歸頁面時鐘管,另外停住、每一格自己往前 16 毫秒;不停的話,每一格真正花掉的時間夠它走完,淡入多久都量成 0 格。
+ * 判的是同一條規則:p95 ≤ 兩格、單列最長 ≤ 6 格(3 × 兩格)。截圖裡的字要跟靜止時一樣深(差一成二以內)才算有內容,不看 DOM。
+ * 量不到:圖片或網路晚到(範例沒有);每一格要算多久(多吃處理器的變慢)。那一種由 data-table-fast-scroll.mjs 的長工合計與幀距判,跟 main 同一台機器、同一跑交錯比。
+ * 對照組(--frames --selftest):每一列晚 50 毫秒(= 第 3 格才有字)、每 25 列有一列晚 200 毫秒、新的列淡入 300 毫秒,都必須紅;不弄壞必須綠。
+ */
+const CLOCK_STEP_MS = 16; // 頁面時鐘一次往前推幾毫秒;Playwright 的假時鐘只收整毫秒,所以不是 60Hz 的一格(16.7,`scripts/lib/scroll-benchmark-target.mjs` 的 FRAME_MS)
+async function runFrames() {
+  const selftest = process.argv.includes("--selftest"), rate = +arg("cpu-throttle", "1"), frameLimit = 2;
+  const cases = selftest
+    ? [{ name: "不弄壞", red: false }, { name: "每一列晚 50 毫秒", every: 1, lateMs: 50, red: true }, { name: "每 25 列有一列晚 200 毫秒", every: 25, lateMs: 200, red: true },
+      { name: "新的列淡入 300 毫秒", css: "@keyframes __in{from{opacity:0}}[data-datatable-hscroll] [data-row-index]{animation:__in 300ms}", red: true }]
+    : [{ name: "內容晚幾格", every: { every: 1, late: 25 }[arg("sabotage", "off")], lateMs: +arg("sabotage-ms", "50"), red: false }];
+  const server = await startA11yStaticServer({ rootDirectory: dir, defaultFile: "iframe.html" });
+  let bad = 0;
+  const say = (n) => (n === Infinity ? "到捲走都沒有字" : `晚 ${n} 格`);
+  try {
+    for (const c of cases) {
+      const r = await frameLatency(server, c, rate);
+      const red = r.p95 > frameLimit || r.max > 3 * frameLimit, ok = red === c.red;
+      if (!ok) bad++;
+      console.log(`${ok ? "✓" : "✗"} ${c.name}:${r.rows} 列進到畫面,p95 ${say(r.p95)}、最多 ${say(r.max)}(線 ${frameLimit} / ${3 * frameLimit})${selftest ? `,${red ? "紅" : "綠"}${ok ? "" : ",預期相反 —— 這支分不出好壞"}` : ""}`);
+    }
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error;
+    console.error(`✗ ${error.message}`);
+    bad++;
+  } finally {
+    await server.stop();
+  }
+  return bad ? 1 : 0;
+}
+async function frameLatency(server, { every = 0, lateMs = 0, css }, rate) {
+  const browser = await launchBrowser({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1203, height: 592 }, deviceScaleFactor: 1 });
+    await page.addInitScript(() => { window.__realFrame = window.requestAnimationFrame.bind(window); });
+    await page.clock.install();
+    const cdp = await page.context().newCDPSession(page);
+    if (rate > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+    await openStory(page, `${server.origin}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, {
+      waitFor: "[data-datatable-hscroll] [data-row-index]", settleFrames: SETTLE_FRAMES, notFound: server.notFound, timeoutMs: 60_000, healthTimeoutMs: 30_000, settleTimeoutMs: 30_000,
+    });
+    if (css) await page.addStyleTag({ content: css });
+    const box = await page.evaluate(dtVisibleBand, 0);
+    if (!box) throw new StoryRenderInstrumentError("INSTRUMENT-FAIL:量不到表身看得見的範圍");
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    const rowHeight = await page.evaluate(({ every, lateMs, box }) => {
+      const cb = (window.__cb = document.querySelector("[data-datatable-hscroll]"));
+      cb.scrollTop = 0;
+      const rows = () => cb.querySelectorAll("[data-row-index]");
+      const waiting = new Set();
+      // 從這一列進到看得見的範圍起算,不從掛上起算:表格預先掛 10 列,從掛上起算的話還沒進畫面就過完了
+      window.__late = () => {
+        for (const r of rows()) if (!r.hasAttribute("data-seen")) {
+          r.dataset.seen = "";
+          if (every && +r.dataset.rowIndex % every === every - 1) { r.style.opacity = "0.01"; waiting.add(r); }
+        }
+        for (const r of [...waiting]) {
+          const b = r.getBoundingClientRect();
+          if (!r.isConnected) waiting.delete(r);
+          else if (b.bottom > box.top && b.top < box.bottom) { waiting.delete(r); setTimeout(() => { r.style.opacity = ""; }, lateMs); }
+        }
+      };
+      // 動畫與漸變:第一次看到就停在開頭,之後每一格往前 step 毫秒,到底就結束
+      const known = new Set();
+      window.__animate = (step) => {
+        for (const a of document.getAnimations()) {
+          if (a.timeline !== document.timeline) continue;
+          if (!known.has(a)) { known.add(a); a.pause(); a.currentTime = 0; }
+          else if (step) { const t = a.currentTime + step; if (t >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = t; }
+        }
+      };
+      for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); // 捲動前就在走的先走完
+      window.__animate(0);
+      for (const r of rows()) r.dataset.seen = "";
+      new MutationObserver(window.__late).observe(cb, { childList: true, subtree: true });
+      return rows()[0].getBoundingClientRect().height;
+    }, { every, lateMs, box });
+    // 真的畫一格、再讓排著的重畫做完:捲動事件在畫格時送出,React 的重畫排在 MessageChannel
+    const flush = () => page.evaluate(() => new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = () => done(); window.__realFrame(() => c.port2.postMessage(0)); }));
+    const clip = { x: box.centerLeft, y: box.top, width: 400, height: box.bottom - box.top, scale: 1 };
+    /** 截圖裡,第 i 列第 8 深的那一點有多深(0 = 黑);整列沒露出來 = null */
+    const INK_PIXELS = 8;
+    const shoot = async () => {
+      const { data } = await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true, clip });
+      const png = PNG.sync.read(Buffer.from(data, "base64")), top = await page.evaluate(() => window.__cb.scrollTop);
+      const depth = new Map();
+      for (let i = Math.ceil(top / rowHeight); (i + 1) * rowHeight - top <= clip.height; i++) {
+        const darkest = [];
+        for (let y = Math.ceil(i * rowHeight - top) + 4; y < (i + 1) * rowHeight - top - 4; y++)
+          for (let x = 8; x < png.width; x++) { const o = (y * png.width + x) * 4; darkest.push(Math.max(png.data[o], png.data[o + 1], png.data[o + 2])); }
+        depth.set(i, darkest.sort((a, b) => a - b)[INK_PIXELS - 1]);
+      }
+      return depth;
+    };
+    await flush();
+    const rest = Math.max(...(await shoot()).values()), solid = rest + 0.12 * (255 - rest); // 白底:不透明度 88% 以上才會比這條深
+    if (!(rest < 130)) throw new StoryRenderInstrumentError(`INSTRUMENT-FAIL:捲動前的列量不到深色的字(第 ${INK_PIXELS} 深的點 = ${rest})`);
+    const entered = new Map(), shown = new Map(), step = (4500 * CLOCK_STEP_MS) / 1000;
+    // 40 格 = 2880px(約 72 列)用最快的那一段速度捲,再停 14 格(最慢的線 6 格 + 晚 200 毫秒的 13 格)
+    for (let k = 0; k < 54; k++) {
+      await page.evaluate(({ d, ms }) => { window.__animate(ms); window.__cb.scrollTop += d; window.__late(); }, { d: k < 40 ? step : 0, ms: CLOCK_STEP_MS });
+      await flush();
+      await page.evaluate(() => window.__animate(0));
+      await page.clock.runFor(CLOCK_STEP_MS);
+      await flush();
+      await page.evaluate(() => window.__animate(0));
+      for (const [i, depth] of await shoot()) {
+        if (!entered.has(i)) entered.set(i, k);
+        if (!shown.has(i) && depth <= solid) shown.set(i, k);
+      }
+    }
+    if (entered.size < 60) throw new StoryRenderInstrumentError(`INSTRUMENT-FAIL:只有 ${entered.size} 列進到畫面,捲動沒有送到`);
+    const late = quant([...entered].map(([i, k]) => (shown.get(i) ?? Infinity) - k));
+    return { rows: entered.size, p95: late.p95, max: late.max };
+  } finally {
+    await browser.close();
+  }
+}
+if (process.argv.includes("--frames")) process.exit(await runFrames());
 if (!process.env.DT_PERCEPTION_ATTEMPT) {
   const { spawnSync } = await import("node:child_process");
   let code = 1;
@@ -94,10 +208,6 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
   const deadlineMs = deadlineMsFromEnv();
   const wallMs = []; // 每次嘗試的牆鐘(spawn → 子程序結束;CI 上收尾常多 ~30 秒,估延長輪要用真的數字)
   const slowestMs = () => Math.max(...wallMs);
-  const latencyAssert = arg("latency-assert", "on") !== "off";
-  let latencySamples = null; // 補量中 = 已經算數的那幾次(第一次就是超線的那一次)
-  // 呼叫端有給截止時刻才看;沒給(本機)不設限
-  const fitsDeadline = (backoffMs) => !Number.isFinite(deadlineMs) || attemptFits({ nowMs: Date.now(), deadlineMs, slowestAttemptMs: slowestMs(), backoffMs });
   for (let attempt = 1; attempt <= limit; attempt++) {
     const inRound = extended ? attempt - MAX_ATTEMPTS : attempt;
     fs.rmSync(attemptDirOf(String(attempt)), { recursive: true, force: true });
@@ -120,19 +230,6 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
     } else attemptLog.push({ attempt, round: extended ? 2 : 1, wallMs: wallMs.at(-1), exit: r.status, summary: "沒有本次的 summary.json(儀器失效)" });
     writeAttempts();
     if (summary && (summary.run !== RUN_NONCE || summary.attempt !== attempt)) summary = null;
-    if (latencySamples && summary) {
-      const step = remeasureStep(summary, r.status, { latencyAssert });
-      if (step.kind === "red") { console.log(`✗ 補量時有別的一項沒過(${step.why})—— 不看中位,直接紅`); code = 1; break; }
-      if (step.kind === "void") console.log(`  補量:這一次作廢(${step.why}),不算數`);
-      else latencySamples.push(summary);
-      const verdict = latencyVerdict(latencySamples), backoffMs = step.kind === "void" ? retryBackoffMs(1) : 0;
-      if (!verdict.enough && attempt < limit && fitsDeadline(backoffMs)) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs); continue; }
-      code = verdict.ok ? 0 : 1;
-      const list = (pick, line) => latencySamples.map((x) => `${Math.round(pick(x))}/${Math.round(line(x))}`).join("、");
-      console.log(`${verdict.ok ? "✓" : "✗"} 內容延遲補量(每一次的 ms / 那一次的線):p95 ${list((x) => x.pixelLatencyMs.p95, (x) => x.latencyLimitMs)};單列最長 ${list((x) => x.pixelLatencyMs.max, (x) => 3 * x.latencyLimitMs)} —— ` +
-        (verdict.enough ? `中位是線的 p95 ${Math.round(verdict.p95 * 100)}%、單列最長 ${Math.round(verdict.rowMax * 100)}%(都要 ≤ 100%)` : `只湊到 ${latencySamples.length} 次算數、要 ${LATENCY_SAMPLES} 次,照原本那一次判紅`) + ";已知差別見 BL-905");
-      break;
-    }
     if (!summary) {
       // 沒量到 ≠ 停頓、也 ≠ 通過:子程序沒寫出本次的 summary(story 沒渲染完成 / 中途崩潰),訊息已由子程序印出
       console.log(`✗ 第 ${attempt} 次沒有產出本次的 summary.json(子程序 exit ${r.status ?? r.signal})—— 儀器失效:沒量到,不是表格的裁決,不重跑`);
@@ -158,17 +255,6 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
       console.log(`  ↷ 退避 ${backoffMs}ms 再重跑`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, backoffMs);
       continue;
-    }
-    // 送幀缺口、整窗跳轉那兩條已經在上面分走;到這裡只剩「量得到、沒過」。延長輪不補量(它是量不到才開的)
-    if (code !== 0 && !extended && !summary.stalled && !captureGap && onlyLatencyOver(summary, { latencyAssert })) {
-      const over = `p95 ${Math.round(summary.pixelLatencyMs.p95)}ms(線 ${Math.round(summary.latencyLimitMs)})、單列最長 ${Math.round(summary.pixelLatencyMs.max)}ms(線 ${Math.round(3 * summary.latencyLimitMs)})`;
-      if (fitsDeadline(0)) {
-        latencySamples = [summary];
-        limit = attempt + 2 * (LATENCY_SAMPLES - 1); // 作廢的次數最多跟要補的一樣多
-        console.log(`↷ 只有內容延遲超線:${over};其他每一項都過、列早就在頁面裡:換新頁面補量到 ${LATENCY_SAMPLES} 次取中位(線不動)`);
-        continue;
-      }
-      console.log(`✗ 只有內容延遲超線:${over};離截止放不下一次補量,照這一次判紅`);
     }
     if (wantRetry) console.log(`  延長輪第 ${inRound} 次之後,下一次(退避 ${backoffMs}ms + 最慢一次 ${Math.round(slowestMs() / 1000)}s)放不進截止 —— 停在第 ${attempt} 次下判定`);
     if (summary?.stalled) {
@@ -382,11 +468,7 @@ try {
         // 從掛上起算的 160ms 在它進畫面前就過完了 —— 像素上什麼都沒延遲,對照組量不到自己造的故障
         //(0.1.0-beta.168 整合分支 CI 49907116669:meta-test「Actual delayed PNG content must be detected」紅;預掛 20 列 × 列高 40px
         //  = 800px,對照組速度 1500px/s 要 533ms 才到)。"mount" 保留舊起算點,只給兩面對照用。
-        // "late":每 25 列有一列整列晚 200ms 才畫出來(列早就在頁面裡、不是殼)= 只有單列最長超線的那一種壞法,補量之後中位必須照紅
-        // "every":每一列都晚 sabotageMs 才畫出來 = 整張表真的變慢
-        const isLate = (row) => sabotage === "every" || (sabotage === "late" && Number(row.dataset.rowIndex) % 25 === 20);
         const hideRow = (row) => {
-          if (sabotage === "late" || sabotage === "every") { if (isLate(row)) { row.style.willChange = "opacity"; row.style.opacity = "0.01"; } return; } // 先畫好、自己一層,只切透明度:藏成 0 的話要用時才畫,會多出約 150ms,不是注入的那個數
           if (sabotage === "on") row.dataset.rowShell = "";
           for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
             c.style.visibility = "hidden";
@@ -395,7 +477,6 @@ try {
         };
         const showRowLater = (row) =>
           setTimeout(() => {
-            if (sabotage === "late" || sabotage === "every") { row.style.opacity = ""; return; }
             if (sabotage === "on") row.removeAttribute("data-row-shell");
             for (const c of row.querySelectorAll('[role="cell"],[role="gridcell"]'))
               c.style.visibility = "";
@@ -415,8 +496,6 @@ try {
           requestAnimationFrame(watch);
         };
         if (sabotageSince !== "mount") requestAnimationFrame(watch);
-        // 這兩種只弄慢「捲動中新掛上的列」;開場就在畫面上的不動,否則整片一起消失,紅的是別的項目
-        if (sabotage === "late" || sabotage === "every") for (const row of centerRows()) row.dataset.r17Sab = "";
         new MutationObserver(() => {
           for (const row of centerRows())
             if (!row.hasAttribute("data-r17-sab")) {
@@ -471,7 +550,7 @@ try {
         scrollHeight: cb.scrollHeight,
       };
     },
-    { markers, sabotage: arg("sabotage", "off"), sabotageMs: +arg("sabotage-ms", arg("sabotage", "off") === "late" ? "200" : "160"), sabotageSince: arg("sabotage-since", "visible"), band: await page.evaluate(dtVisibleBand, 0) }
+    { markers, sabotage: arg("sabotage", "off"), sabotageMs: +arg("sabotage-ms", "160"), sabotageSince: arg("sabotage-since", "visible"), band: await page.evaluate(dtVisibleBand, 0) }
   );
   await page.mouse.move(setup.x, setup.y);
   // 游標移進表格後等:讓 hover 高亮與它引發的重畫在開始錄影之前走完(不算進捲動量測)
@@ -649,7 +728,7 @@ try {
       }
     // Independent shell-shape detector for marker-free observer controls. The first
     // title/status cells have real text; their simultaneous flat neutral bars are
-    // specific to renderShellRow in this fixed Roadmap fixture (light theme).
+    // specific to a placeholder row in this fixed Roadmap fixture (light theme).
     const shellScan = [];
     for (
       let y = Math.ceil(setup.rect.y * k);
@@ -805,11 +884,7 @@ try {
     // 判準一項一項住 lib/data-table-content-metrics.mjs perceptionFailures(父程序要認得「只有單列最長超線」,兩邊用同一份)。各項的理由:
     // - 解不出任何完整列的幀(unmapped)只在斷言延遲時算:dpr2 在共享 runner 上是 raster 成本決定(6fdbd788:4500 dpr2 延遲 p95 154ms、
     //   4 幀還沒把任何一列畫完整;同 peak 的 dpr1 是 0),那是「機器畫不完」不是表格;零殼 / 空白 / 擷取覆蓋照斷言。
-    // - 延遲:p95 ≤ 兩幀(門檻 = max(34ms, 2 × 這台機器的幀距);系統性慢一定會反映在 p95),且單列最長 ≤ 3 × 門檻(≈ 6 幀;真正的卡死仍紅)。
-    //   不用 max ≤ 34:共享 2 vCPU 的 runner 幀距 ~30ms,~100 列裡出現一次 3 幀的停頓是機器雜訊,不是表格(ddd758a8 / 5d4e7b06 讀回)。
-    // - --latency-assert=off:dpr2 在共享 2 vCPU runner 上是 raster 成本決定延遲(幀距正常 16ms 但 p95 72 / 最長 100),
-    //   本機 2× 節流對照 main p95 83 / 117 vs 本分支 0 / 17、4× 235 / 268 vs 132 / 148 —— 本分支嚴格優於 main,runner 的數字是機器不是表格。
-    //   dpr2 仍斷言零殼 / 擷取 / 空白;延遲在 dpr1 斷言。
+    // - 內容延遲的毫秒數不在這裡判(只印):晚幾格由 --frames 判。--latency-assert=off(dpr2)現在只關掉 unmapped 那一項。
     perceptionFailures(summary, { latencyAssert: arg("latency-assert", "on") !== "off" }).length > 0
   )
     process.exitCode = 1;

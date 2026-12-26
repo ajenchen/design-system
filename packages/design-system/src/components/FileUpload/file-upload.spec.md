@@ -207,7 +207,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 ### 檔案清單鍵盤(`files` + `onRemove` 或 `fileActions`)= 一個 Tab 停靠點
 
 規則、一手依據與 user 的決定住 `../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」;本段只列本元件的按鍵表。
-判定與執行 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / TreeView / Command 同一份;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段,所以 `description` 裡放進來的選單鈕按 `↓` 也是換列。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,`Tab` 仍一下離開。
+判定與執行 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / TreeView / Command 同一份;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、列裡有哪些東西」;鍵盤處理掛在捕獲階段,所以 `description` 裡放進來的選單鈕按 `↓` 也是換列。列裡若有輸入框,它的方向鍵與空白鍵屬於它自己,插入點在字尾按 `→` 才走到後面那一個(條件見鍵盤總表),`Tab` 仍一下離開。
 
 | 鍵 | 焦點在列上 | 焦點在這一列的按鈕上(`fileActions` 的產品動作、移除鈕,或 `description` 裡的連結) |
 |---|---|---|

@@ -84,7 +84,7 @@
      表頭列的高在 data-table.tsx headerRowHeight)。
    - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
      (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
-     真的列、快速捲動時的列殼、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
+     真的列、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
      編輯框的內距才跟格子同一個值、進編輯不位移)。
    - 線寬 --table-row-divider-width:只在這裡寫一次;表頭的下分隔線(本檔 .dtHeaderRowGroup::after 的高、表頭列留給它的下內距)讀同一個值。
    這些都是元件內變數(token-system.spec.md 開頭分類段:只在主人自己的元素上設值、只有主人自己讀,不是 token、不登記、不在 :root 宣告)。
@@ -233,7 +233,7 @@
 }
 .dtScrollBackdrop {
   min-height: 100%;
-  background-color: var(--dt-surface);
+  background-color: var(--surface);
   box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 [data-datatable-hscroll-proxy],
@@ -299,7 +299,7 @@
    同樣由那一層宣告、往下繼承,最近的一層勝(不透明底那兩條把它歸零成 `none`);表格根節點自己的 `bg-surface` 不算(那一層由下面的 `--surface` 疊)。
    沒有中間那一層時是 `none`(不多畫一層透明底圖),實底上仍只有一層 `--surface`。
    `--dt-underlay-tint-color` = 同一層寫成顏色(沒有時 transparent),給畫不了底圖的地方用(根節點最上層那一圈的 box-shadow,見下方 `::after`);兩個恆一起宣告。
-   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 在根節點覆蓋成實際疊出來的顏色。 */
+   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 把實際疊出來的顏色直接寫在這幾塊上。 */
 .bg-canvas {
   --dt-underlay: var(--canvas);
   --dt-underlay-tint: none;
@@ -318,7 +318,7 @@
    但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
    Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
    (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
-   scroll-margin 不繼承,要寫在會拿到焦點的元素上。 */
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。輸入框不吃這一招,編輯中另外處理(data-table.tsx `editingLane`)。 */
 [data-covered-edges] {
   scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
 }
@@ -331,6 +331,12 @@
 [data-covered-edges] :is([data-datatable-panel="right"], [data-datatable-header-panel="right"]) :is(a, button, input, select, textarea, [tabindex]) {
   scroll-margin-right: calc(-1 * var(--dt-cover-right));
 }
+/* 產品換掉的表格底色,由 lib/use-table-underlay.ts 只寫在墊實底的那幾塊上;沒寫就是 `--surface`。
+   註冊成不往下繼承:會繼承的話,換主題時表頭與釘選欄裡每一格的樣式都要跟著重算(BL-1340)。 */
+@property --dt-surface {
+  syntax: '*';
+  inherits: false;
+}
 /* 佔版面的直捲軸疊在捲動盒最右那一條上,中間區橫捲時從它底下過去,所以它自己要墊實底:軌道不透不透明由瀏覽器決定(Chromium 畫實心;
    Safari 的傳統捲軸軌道是透明的),沒有實底就透出底下的內容(2026-12-23 使用者回報)。
    自動隱藏的捲軸(data-overlay)不墊:它本來就疊在內容上,而且捲動元素自己有底色時 Chromium 改用底色的亮度決定滑塊黑白。 */
@@ -338,14 +344,14 @@
 .dtHeaderBand,
 .dtStickyLane {
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
-[data-datatable-header-panel].dtStickyLane,
+.dtHeaderRowGroup > .dtStickyLane,
 [data-datatable-vscroll-start] {
   /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
   --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
 /* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
    上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
@@ -367,7 +373,7 @@
 .dtMountedGround {
   background-image: none;
   box-shadow:
-    inset 0 0 0 100000px var(--dt-surface),
+    inset 0 0 0 100000px var(--dt-surface, var(--surface)),
     inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
@@ -381,19 +387,24 @@
    內緣 = 內容盒的圓角),由下往上疊四層:`--dt-underlay` 實底 → `--dt-underlay-tint-color` → `--surface` → `--divider`。
    前三層 = 表格底下原本的底(與上方 `.dtStickyLane` 同一套,只是寫成顏色),把壓到弧線的內容角蓋回去;最上面那層是外框線
    (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
-   根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
+   根節點自己的 border 不畫(下方 `border-image`)、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
-  /* 表格自己的底色與「產品沒給框色」的記號;兩個都由 lib/use-table-underlay.ts 在產品改了外觀時覆蓋 */
-  --dt-surface: var(--surface);
-  --dt-outer-hold: rgb(255 255 255 / 0);
+  /* 「產品沒給框色」的記號:顏色同 --divider,只是讀回來的寫法不同,產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
+  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
+}
+/* 沒改外框時,那一圈由最上層畫,根節點自己的不畫:換成一張寬 0 的空圖。框色照舊是真的那一個,產品加的漸變才跟一般元素一樣從看得見的框色起步(BL-1159)。
+   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一條不成立,產品自己加的框照畫。
+   高對比模式不換:內陰影在那裡不畫,看得到的外框就是根節點這一條。 */
+@media (forced-colors: none) {
+  [data-data-table-outer]:not([data-own-frame]) {
+    border-image: linear-gradient(transparent, transparent) 1 / calc(0 * var(--dt-outer-bw));
+  }
 }
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
 [data-data-table-outer][data-own-frame] {
-  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`frameLook` 才分得出來 */
-  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
 }
@@ -406,9 +417,11 @@
   border-radius: inherit;
   box-shadow:
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
-    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
+  border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
+  column-rule-color: var(--surface); /* 沒有分欄、不畫;只給同一支讀 `--surface` 此刻是哪個顏色 */
   outline: inherit;
   outline-offset: inherit;
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,
@@ -489,7 +502,14 @@
    下瀏覽器對「陰影」與「背景色盒」的柵格化取整不同,同規格的線會出現 1 vs 2 實體像素、上下接不起來。
    這正是 spec「全表 1px 線一律元素/border 機制、禁用陰影」那條鐵律要防的情形(2026-08-20 立)。
    機制與 `.dtLeftBoundary::before` / `.dtHeaderRowGroup::after` 完全同型。 */
-.dtCellGrid {
+.dtCellGrid,
+.dtHeaderColDivider,
+[data-datatable-vscroll-start],
+.dtPanelBoundaryRight,
+.dtPanelBoundaryLeft,
+.dtLeftBoundary,
+.dtRightBoundary,
+.dtHeaderRowGroup {
   position: relative;
 }
 
@@ -520,10 +540,6 @@
    有自己的 early-return 分支、到不了畫線那一段**(與可不可調寬無關)。2026-09-24 補選取欄的線時我一度直接套
    `.dtCellGrid`(列身的全高畫法),實測表頭出現 30px 全高線、隔壁欄是 21px 短線,同一列兩種長度
    —— 正是本規格要避免的。 */
-.dtHeaderColDivider {
-  position: relative;
-}
-
 .dtHeaderColDivider::after {
   content: '';
   position: absolute;
@@ -636,10 +652,6 @@
    一條線橫貫整表,也天生涵蓋讓給垂直捲軸的那條 strip,不會有分段接縫。
    線寬 = 列的下分隔線同一個值 --table-row-divider-width(2026-12-12 BL-447,本檔「格子的上下內距」段);
    表頭列在底部留同一個寬給它(data-table.tsx 表頭列的下內距),表頭格在留下來的那一塊裡置中 = 看得到的區域置中,跟資料列同一條規則。 */
-.dtHeaderRowGroup {
-  position: relative;
-}
-
 .dtHeaderRowGroup::after {
   content: '';
   position: absolute;
@@ -656,10 +668,6 @@
 
 /* 直捲軸上面那一格(單盒結構:直向代理從表頭下緣開始,這一格疊在捲動盒右上角、蓋住表頭列群組最右那一段):
    自己補上同一條表頭下分隔線,線才橫貫到整表最右(同上一條:1px 偽元素,不佔盒模型、不用陰影)。 */
-[data-datatable-vscroll-start] {
-  position: relative;
-}
-
 [data-datatable-vscroll-start]::after {
   content: '';
   position: absolute;
@@ -674,10 +682,6 @@
 /* ── 凍結邊界線 ──
    表頭段畫在 header panel 上(panel 高度就是 40,沒有捲軸帶要跨,`bottom:0` 即到底);
    列區段畫在**列區外層** `.dtLeftBoundary` / `.dtRightBoundary` 上(見下)。 */
-.dtPanelBoundaryRight {
-  position: relative;
-}
-
 .dtPanelBoundaryRight::after {
   content: '';
   position: absolute;
@@ -687,10 +691,6 @@
   width: 1px;
   background: var(--divider);
   pointer-events: none;
-}
-
-.dtPanelBoundaryLeft {
-  position: relative;
 }
 
 .dtPanelBoundaryLeft::after {
@@ -712,11 +712,6 @@
    外層不裁切也不捲動,高度就是三個面板的 border-box 高,線因此真的從頂到底。
    `--table-pinned-left-w` / `--table-pinned-right-w` 由 tsx 寫上,與釘選面板寬同一個 state,線與面板邊緣必然同一像素。
    (元件內變數用主人開頭 --table-;2026-11-15 前叫 --dt-left-w / --dt-right-w,稽核 P20 反查。) */
-.dtLeftBoundary,
-.dtRightBoundary {
-  position: relative;
-}
-
 .dtLeftBoundary::before {
   content: '';
   position: absolute;
@@ -754,4 +749,33 @@
 [data-dt-select-first] [data-link-stretch]::before,
 [data-dt-select-first] [data-bool-stretch]::before {
   display: none;
+}
+
+/* 填滿高度、放在直排裡:表格這一盒先縮,旁邊沒寫 shrink-0 的也不會被壓扁(data-table.tsx「填滿高度(isFillHeight)的上限」) */
+:is([data-dt-fill-height], [data-dt-paged])[data-dt-yield] {
+  flex-shrink: 9999 !important;
+}
+/* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
+   產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格整份照比出來的結果;
+   只有底色、框色、焦點框照表格自己的 class(看得到這幾樣的只有表格)。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
+:where([data-dt-solo] > *) {
+  all: inherit;
+  display: revert-layer;
+  background: revert-layer;
+  border-color: revert-layer;
+  outline: revert-layer;
+  outline-offset: revert-layer;
+}
+@layer base {
+  [data-dt-solo] {
+    display: contents;
+  }
+  /* 上面那幾樣,表格自己沒寫時還是照那一層(`bordered={false}` 的分隔線顏色、外層給的外框線) */
+  [data-dt-solo] > * {
+    all: inherit;
+  }
+}
+/* 產品 class 裡的 `md:block` 只管表格,不讓這一層長出盒子;外層的 class 有藏子元素的寫法(`[&>*]:hidden`)時讓它藏得到 */
+:where(:not([class*='*'][class*=':hidden']) > [data-dt-solo]) {
+  display: contents;
 }

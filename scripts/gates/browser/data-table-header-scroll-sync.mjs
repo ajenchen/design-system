@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**代理捲軸用起來要跟長在捲動盒上的原生捲軸一樣**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「中間區裡再高的層級(編輯格)都留在 lane 裡,直捲軸不靠瀏覽器的軌道顏色遮住底下」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「整張表照樣捲,距離與停在表身上相同;表已經捲到底就輪到頁面」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「整張表照樣捲,距離與停在表身上相同;這個方向沒得捲(已經到底,或表格沒有自己的捲軸)就輪到外面那一層:對話框內容或頁面」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「用指標拖著時,指標在表格外面也一樣」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「焦點交給捲動區停點,之後 ↓ / → / PageDown 捲整張表;不畫焦點框」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「指標停在上面就不收,移開才收」
@@ -405,7 +405,7 @@ function layoutReport() {
   const rb = document.querySelector('[data-datatable-panel="right"]')
   if (rh && rb) out.actions = { headW: rh.offsetWidth, bodyW: rb.offsetWidth, headVis: +rh.getBoundingClientRect().width.toFixed(2), bodyVis: +rb.getBoundingClientRect().width.toFixed(2) }
   const center = document.querySelector('[data-datatable-hscroll]')
-  if (center) out.fill = parseFloat(center.style.maxHeight) || null
+  if (center) out.fill = center.parentElement.offsetHeight || null // 捲動盒外面那一層的高 = 上限(這則範例的資料超過格子);版面高,不受縮放影響
   // 一張表一組:三個面板的共同父層(main / F2),或列容器 [data-datatable-rows](單盒結構:每列三條 lane)
   for (const w of new Set([...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.closest('[data-datatable-rows]') ?? c.parentElement))) {
     const byIndex = new Map()
@@ -449,8 +449,9 @@ async function runTransformLane(page) {
       if (!applied || applied === 'none') { instrument(`scale(${scale})`, '#storybook-root 沒有掛上 transform(儀器沒造出縮放)'); return null }
     }
     if (opened && SELFTEST && scale !== 1) {
-      await page.addStyleTag({ content: '[data-datatable-panel="right"]{width:30px!important}[data-datatable-panel="left"] [data-row-index="0"]{min-height:200px!important}' })
-      await page.evaluate(() => { const c = document.querySelector('[data-datatable-hscroll]'); if (c) c.style.maxHeight = `${(parseFloat(c.style.maxHeight) || 100) + 37}px` })
+      await page.addStyleTag({ content: '[data-datatable-panel="right"]{width:30px!important}[data-datatable-panel="left"] [data-row-index="0"]{min-height:200px!important}'
+        // 錯的上限寫在樣式表:寫在 style 上,元件量到這一層變了會馬上改回來,等於沒弄壞;寫小不寫大:寫大的被外框壓回來,看不出錯
+        + '[data-dt-fill-height] > :has(> [data-datatable-hscroll]){max-height:300px!important}' })
       await settle(page)
     }
     return opened ? page.evaluate(layoutReport) : null
@@ -1236,7 +1237,7 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   await sabotage('covered')
   await boxTo(page, 0, 0)
   const statusCell = cells.find((c) => c.col === 'status')
-  const menu = () => page.evaluate(() => { const m = document.querySelector('[data-radix-popper-content-wrapper] > *'); return m ? getComputedStyle(m).visibility : 'none' })
+  const menu = () => page.evaluate(async () => { const m = document.querySelector('[data-radix-popper-content-wrapper] > *'); if (!m) return 'none'; await Promise.allSettled(m.getAnimations().map((a) => a.finished)); const c = getComputedStyle(m); return c.visibility === 'visible' && Number(c.opacity) > 0 ? 'visible' : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234);進場從透明開始,先等它播完再讀
   if (!statusCell) instrument(`B9 ${lane}`, '找不到狀態欄的格')
   else {
     await page.mouse.click(statusCell.l + 30, statusCell.y)

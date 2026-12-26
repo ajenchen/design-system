@@ -1,12 +1,13 @@
 import * as React from 'react'
 import { type VariantProps } from 'class-variance-authority'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import type { InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { inlineActionList, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -36,13 +37,13 @@ function formatNumber(
   //   clamp 回合法 Intl 範圍 [0,20](spec canonical ≤6);超界 dev-warn。維持 number 型別(對齊世界級 4 家)。
   let safePrecision = precision
   if (precision != null) {
-    const rounded = Math.round(precision)
-    if (rounded !== precision || precision < 0 || precision > 6) {
+    const whole = Math.round(precision)
+    if (whole !== precision || precision < 0 || precision > 6) {
       if (process.env.NODE_ENV !== 'production') {
         dsDevWarn('number-input/precision-out-of-range', `[DS] NumberInput precision ${precision} 超出 canonical 範圍 0-6(或非整數)→ clamp。請傳 0-6 整數。`)
       }
     }
-    safePrecision = Math.min(20, Math.max(0, rounded))
+    safePrecision = Math.min(20, Math.max(0, whole))
   }
   const formatted = safePrecision != null
     ? value.toLocaleString(locale, { minimumFractionDigits: safePrecision, maximumFractionDigits: safePrecision })
@@ -157,13 +158,24 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const [draft, setDraft] = React.useState<string | null>(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
+    const frameRef = useRowFloor()
 
     // view / readonly / disabled 都顯示格式化值(span 取代 input)
     if (resolvedMode !== 'edit') {
       return (
+        // `host`:唯讀時焦點停在外框,外框自己當提示的觸發點
+        <TruncatedText
+          className={cn(
+            'flex-1',
+            resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
+            // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
+            value == null && fieldEmptyColorClass(resolvedMode),
+          )}
+          host={(text) => (
         <div
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, width: fieldWidthVariant(width) }), className)}
-          style={fieldWidthStyle(width)}
+          ref={frameRef}
+          style={fieldWidthStyle(width, undefined, resolvedMode === 'view' ? undefined : 0)}
           data-field-mode={resolvedMode}
           // 2026-09-29 a11y(待辦總帳 OE21):disabled 的純展示殼明告 inactive(對齊 FieldLabel 2026-06-10 同修),
           // 否則 axe 把 fg-disabled 的格式化數字當一般文字誤報 color-contrast(4 則 story)。不是轉發 consumer 的 aria-*,是元件自己的狀態
@@ -173,18 +185,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         >
           {/* 放不下就截斷、滑過看全文(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」;data-table.spec.md 十一「截斷必顯 `...`」)。
               2026-12-22 前是沒有裁切的 span:窄欄的金額被外層直接切掉,沒有省略號也沒有提示,切過的數字會被當成完整的數字讀 */}
-          <TruncatedText
-            className={cn(
-              'flex-1',
-              resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
-              // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
-              value == null && fieldEmptyColorClass(resolvedMode),
-            )}
-          >
-            {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
-          </TruncatedText>
+          {text}
           <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
+        )}>
+          {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
+        </TruncatedText>
       )
     }
 
@@ -207,6 +213,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     return (
       <div
+        ref={frameRef}
         className={cn(
           fieldWrapperStyles({ mode: 'edit', variant: variant, size, error, width: fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input;待辦總帳 N53③,
@@ -214,7 +221,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           FIELD_TEXT_ENTRY_CURSOR,
           className,
         )}
-        style={fieldWidthStyle(width)}
+        style={fieldWidthStyle(width, undefined, endSlot ? 1 : inlineActionList(endAction).length)}
         onMouseDown={focusFieldInputFromChrome}
         data-field-mode="edit"
         data-error={error ? '' : undefined}

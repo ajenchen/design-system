@@ -95,7 +95,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `onReorder(next, move)` | ✓ | 放下且順序真的變了才呼叫。`next` = 搬完的 `items`;`move` = `{ id, overId, from, to }`。順序由產品持有,沒有內建的存法(M23(f))。清單只是完整順序的一部分時(例:欄位顯示面板有搜尋過濾、有面板沒列的選取欄),用 `move.id` / `move.overId` 在完整順序上搬。 |
 | `getItemName(id)` | ✓ | 讀屏念的名稱;回 `undefined` 只念種類與位置。永不念內部 id(drag-canonical.md invariant 9)。 |
 | `itemKind` | ✓ | 讀屏念的種類字:`'column'` / `'sort'` / `'item'` …,或產品自己的 `{ text: '檢視' }`(原樣念)。 |
-| `announceOrder` | | 讀屏念「第 n 項,共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
+| `announceOrder` | | 讀屏念「第 n 項，共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
 | `gutter` | | `'surface'`(預設)= 浮層內文裡的選單列清單(List-as-region,見「結構」);`'none'` = 不給版面,自訂列由 `className` 排(排序面板:`flex flex-col gap-[var(--layout-space-tight)]`)。同 Command `gutter` 的 `'surface'` 一詞(`../Command/command.tsx`:清單放在有標題列的 Dialog / Popover 內文裡)。 |
 | `escapeLayerElement` | | 拖曳中按 `Esc` 只取消拖曳的範圍。不傳 = 清單本身;**清單以外還有別的可聚焦控件的面板**(標題列 ×、搜尋框、「加排序」、底部「新增」)一律傳面板根元素。理由見「鍵盤」表 `Esc` 列。 |
 | `className` / 其他 div 屬性 | | 照常傳到根節點。 |
@@ -139,7 +139,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | 鎖定的列的鎖頭 | `role="img"`,名稱「已鎖定」(I18nProvider `sortable-list.locked`):不能搬只有它在說,沒有名稱讀屏就聽不出來([WCAG 1.1.1](https://www.w3.org/TR/WCAG22/#non-text-content));可點的列,鍵盤控件的 `aria-describedby` 指到它 |
 | 把手 | dnd-kit 給的 `role="button"` + `aria-roledescription="sortable"` + 操作說明(`aria-describedby`);拖曳中不加 `aria-pressed`(`forwardDragActivatorAttributes`) |
 | 可點的列的鍵盤控件 | 原生 `<button>`(看不見),`aria-label` = `selectLabel`,選中時 `aria-current="true"` |
-| 播報 | `role="status"` `aria-live="polite"`:提起 / 移過(「移到『X』之前 / 之後」)/ 放下(「已移動…『名稱』,第 n 項,共 m 項」)/ 取消;字經 I18nProvider `drag-announcements` |
+| 播報 | `role="status"` `aria-live="polite"`:提起 / 移過(「移到『X』之前 / 之後」)/ 放下(「已移動…『名稱』，第 n 項，共 m 項」)/ 取消;字經 I18nProvider `drag-announcements` |
 
 **鍵盤**:
 

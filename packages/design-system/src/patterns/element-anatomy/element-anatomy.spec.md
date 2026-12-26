@@ -162,7 +162,7 @@ CheckboxGroup / RadioGroup / FieldGroup
 | `ItemPrefix` / `ItemSuffix` / `itemPrefixAlignVariants` | `line-slot` + 清單統一寬度 `--item-prefix-slot` / 列尾跟前綴同一條線 / 例外 1 的文字塊高 | `item-anatomy.tsx` |
 | `FIRST_LINE_SLOT` | `line-slot-[var(--table-first-line)]` | `../../components/DataTable/data-table.tsx` |
 | `nakedCellTagAreaInsetView` / `Edit` | `line-bleed-[--tag-height-*]/[第一行盒(編輯扣框寬)]` | `../../components/Field/field-wrapper.tsx` |
-| `CHROME_UNBOUNDED_SLOT` / `ACTIONS_GROUP_SLOT` | `line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h)]` | `../overlay-surface/overlay-surface.tsx` |
+| `CHROME_UNBOUNDED_SLOT` / `ACTIONS_GROUP_SLOT` | `line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h)]` | `../overlay-surface/overlay-surface.css` |
 | `VALUE_TAG_LINE` | `line-bleed-[var(--tag-height-md)]`(錨線一行字) | `../../components/DescriptionList/description-list.tsx` |
 
 - **呼叫處直接用底層、自己加版面小事**(撐滿寬、不縮、間距不是底層設定):Switch 開關格 `line-slot shrink-0`(欄位控件裡只對第一行的只有它;Checkbox / Radio 經 SelectionItem 跟前綴同一條線,不另開欄位控件預設)、Steps 水平連接線 `line-slot flex-1`、名字後面 / 行尾的小盒 `LINE_SLOT_BOX`(`line-slot shrink-0 gap-2`)。

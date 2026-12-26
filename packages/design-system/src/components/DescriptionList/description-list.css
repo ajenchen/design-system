@@ -1,0 +1,15 @@
+/* 說明清單專用的長選擇器(給名字而不寫成任意值:任意值會在樣式檔裡把整串寫兩次)。理由住 description-list.tsx 同名常數。 */
+
+/* 水平一列:標籤或值的第一個東西是圖示、圖片、頭像時從頂開始(ROW_ALIGN;平常的 items-baseline 留在 class,產品的 className 才蓋得過) */
+@utility description-row-top {
+  &:has(> * :is(svg, img, [data-avatar-size]):not(:is(dt, dd) :not(:first-child), :is(dt, dd) :not(:first-child) *)) {
+    align-items: flex-start;
+  }
+}
+
+/* 直式的值以一行高格子裡的 24px 頭像開頭:往下推上溢出量(VALUE_PREFIX_TOP) */
+@utility description-value-prefix-top {
+  & > :first-child:has(> .line-slot:first-child [data-avatar-size="24"]) {
+    margin-top: calc((24px - 1lh) / 2);
+  }
+}

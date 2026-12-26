@@ -700,7 +700,7 @@ try {
             if (visible && document.elementFromPoint(...middle)?.closest('.uf-pin') !== pin) issues.push(where + ' 編號被蓋住')
             if (!wide) continue
             if (!card) {
-              issues.push(where + ' 在畫面兩側放不下，請縮短或拆到別的畫面')
+              issues.push(where + ' 找不到位置放，請縮短或拆到別的畫面')
               continue
             }
             if (!unfolded) continue

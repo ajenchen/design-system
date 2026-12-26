@@ -26,9 +26,9 @@
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
- *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。
+ *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
  *   紅: 任一鍵沒換、換錯一個、焦點到了卻沒選、或唯讀的被改掉 → 指名 story、第幾組、哪一鍵並 exit 1;`--selftest` 另以頁面層把橫排的 ↑ ↓ 吃掉
- *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅。
+ *        (@radix-ui/react-radio-group 1.5.5 前的行為)必須被指名紅;再讓焦點晚 300ms 才移(機器很忙)→ 不得紅。
  *
  * ── 為什麼有這支 ──
  *
@@ -63,6 +63,7 @@
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs' // 同值只留一份(BL-279)
 import { readFileSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -137,6 +138,12 @@ const FAULTS = {
     expect: ['arrow-keys'],
     what: '⑦ 橫排只認 ← →,按 ↑ ↓ 不動(@radix-ui/react-radio-group 1.5.5 前的行為)',
     script: `window.addEventListener('keydown', (e) => { if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target instanceof Element && e.target.closest('[role="radiogroup"][aria-orientation="horizontal"]')) { e.preventDefault(); e.stopImmediatePropagation() } }, true)`,
+  },
+  // 不是病:元件照常,只是機器忙、焦點晚到 —— 這一格要全綠(2026-12-25 CI 160287865318:固定按住 40ms,焦點還沒移就放開,量成「焦點到了沒選」)
+  lateFocus: {
+    clean: true,
+    what: '⑧ 按下方向鍵 300ms 後焦點才移(機器很忙)',
+    script: `window.addEventListener('keydown', (e) => { if (!e.key.startsWith('Arrow')) return; const real = window.setTimeout; window.setTimeout = (fn, ms = 0, ...rest) => real(fn, ms + 300, ...rest); real(() => { window.setTimeout = real }, 0) }, true)`,
   },
   horizontalGap: {
     layoutOnly: true,
@@ -291,8 +298,15 @@ async function arrowResults(id, g, tag) {
       return start
     }, { gi: g.gi, sel: RADIO_GROUP })
     const want = g.enabled[(g.enabled.indexOf(from) + step + g.enabled.length) % g.enabled.length]
-    // 按住一下再放:Radix 靠「方向鍵還按著」分辨是不是方向鍵帶來的焦點,放太快就只移焦點不選
-    await page.keyboard.press(key, { delay: 40 })
+    // 按住到焦點落定、選取跟上才放:Radix 靠「方向鍵還按著」分辨是不是方向鍵帶來的焦點,而焦點在 setTimeout 裡才移,
+    // 固定按幾毫秒在忙的機器上會先放開(寫法同 agent-decision-card-option-press 的 K1)。等不到不在這裡判,由下面讀回的結果紅。
+    await page.keyboard.down(key)
+    await page.waitForFunction(({ gi, sel, want, readOnly }) => {
+      const group = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
+      const target = group && [...group.querySelectorAll('[role="radio"]')].filter((r) => r.closest('[role="radiogroup"]') === group)[want]
+      return !!target && document.activeElement === target && (readOnly || target.getAttribute('aria-checked') === 'true')
+    }, { gi: g.gi, sel: RADIO_GROUP, want, readOnly: g.readOnly }, { timeout: WAIT_CAP_MS }).catch((e) => { if (e?.name !== 'TimeoutError') throw e })
+    await page.keyboard.up(key)
     await flush()
     const got = await where(g.gi)
     const checked = (await listGroups()).find((x) => x.gi === g.gi)?.checked
@@ -330,8 +344,8 @@ async function runStory(id, fault) {
         results.push({ id: 'forward-target', story: id, pass: w.stops[0] === expectTarget, label: `${tag} Tab 進群組停在${g.checked >= 0 ? '已選的圓' : '第一個可用的圓'}(第 ${expectTarget + 1} 個)`, detail: seq })
       }
     }
-    // 方向鍵最後量:會改選取
-    if (OWN.includes(id) && g.enabled.length >= 2) results.push(...await arrowResults(id, g, tag))
+    // 方向鍵最後量:會改選取。自我測試只有要量方向鍵的情形才按(別的病按了只是逐鍵等滿上限,夜間那格會逾時)
+    if (OWN.includes(id) && g.enabled.length >= 2 && (!f || f.clean || f.expect.includes('arrow-keys'))) results.push(...await arrowResults(id, g, tag))
   }
   return results
 }
@@ -386,11 +400,17 @@ if (SELFTEST) {
   for (const r of report) {
     const f = FAULTS[r.fault]
     const red = new Set(r.results.filter((x) => !x.pass).map((x) => x.id))
+    if (f.clean) {
+      const quiet = !r.error && r.results.some((x) => x.id === 'arrow-keys') && red.size === 0
+      ok = ok && quiet
+      console.log(`${quiet ? '✓' : '✗'} selftest ${f.what}:${quiet ? `不紅(${r.results.length} 格)` : `不該紅卻紅了(${[...red].join(' / ') || r.error || '方向鍵一格都沒量到'})`}`)
+      continue
+    }
     const caught = !r.error && f.expect.every((id) => red.has(id))
     ok = ok && caught
     console.log(`${caught ? '✓' : '✗'} selftest ${f.what}:${caught ? `被 ${f.expect.join(' / ')} 指名紅(${r.results.filter((x) => !x.pass).length} 格)` : `沒抓到(該紅 ${f.expect.join(' / ')},實際紅 ${[...red].join(' / ') || '無'}${r.error ? `;途中 ${r.error}` : ''})`}`)
   }
-  console.log(ok ? `\n✓ selftest:${report.length} 種病都被指名,量具會紅` : '\n✗ selftest:沒抓全(這支閘是假綠)')
+  console.log(ok ? `\n✓ selftest:${report.length} 種情形都判對(壞的指名紅、慢的不紅)` : '\n✗ selftest:沒抓全(這支閘是假綠)')
   process.exit(ok ? 0 : 1)
 }
 

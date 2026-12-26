@@ -200,14 +200,14 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(1–53);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
   weekNumber: (week: number) => string
   /**
-   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題},{開始時間 或 起訖日期}{,全天}」【AI 推導】)。
+   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題}，{開始時間 或 起訖日期}{，全天}」【AI 推導】)。
    * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
    * 結束日是畫出來的最後一天)。
    */
   event: (title: string, when: string, allDay: boolean) => string
   /**
-   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期},還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
+   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期}，還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
    * 這一格沒畫出來的筆數 N。看得見的字是 `moreLabel`(預設「+N」)。
    */
   more: (fullDate: string, count: number) => string
@@ -265,18 +265,18 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
 // i18n-allow: DS 預設文案(中文);consumer 經 `labels` 覆寫
 const DEFAULT_LABELS: CalendarLabels = {
   // 2026-11-25 前寫死在格陣上
-  grid: (monthTitle) => `月行事曆,${monthTitle}`,
+  grid: (monthTitle) => `月行事曆，${monthTitle}`,
   // 2026-11-25 前是「2026-07-15,N 個事件」(yyyy-MM-dd,不念星期、不分今天)
-  day: (fullDate, eventCount) => `${fullDate},${formatCount(eventCount)} 個事件`,
-  // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天,」前綴)
-  todayPrefix: '今天,',
+  day: (fullDate, eventCount) => `${fullDate}，${formatCount(eventCount)} 個事件`,
+  // 同 DateGrid 的日期鈕名稱(date-grid.tsx labelDayButton「今天，」前綴)
+  todayPrefix: '今天，',
   // 2026-11-25 加(週數欄):欄頭「週」照規格字面;週數格念「第 27 週」(只念數字聽不出是週數)
   weekNumberHeader: '週',
   weekNumber: (week) => `第 ${formatCount(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
-  event: (title, when, allDay) => `${title},${when}${allDay ? ',全天' : ''}`,
-  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期},還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
-  more: (fullDate, count) => `${fullDate},還有 ${formatCount(count)} 個事件`,
+  event: (title, when, allDay) => `${title}，${when}${allDay ? '，全天' : ''}`,
+  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期}，還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
+  more: (fullDate, count) => `${fullDate}，還有 ${formatCount(count)} 個事件`,
   // 同 Popover × 的 DS 預設(popover.tsx PopoverCloseButton「關閉」);浮層本身的名稱 = 標題日期,讀屏先念到是哪一天的清單【AI 推導】
   moreListClose: '關閉',
   // 2026-11-26 加(事件詳情浮層):× 同 Popover 預設「關閉」;欄位名與佔位字【AI 推導】(佔位照 InlineEdit 空值的「加上…」寫法,inline-edit.spec.md「空值」)
@@ -301,7 +301,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   viewAgenda: '議程',
   viewSwitch: '檢視',
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
-  viewSwitchMenu: (viewName) => `${viewName},檢視`,
+  viewSwitchMenu: (viewName) => `${viewName}，檢視`,
   toolbarMore: '更多操作',
   // 2026-12-19 加(工具列 role="toolbar",BL-633)【字串 AI 推導;同導覽區「行事曆月份導覽」的「行事曆」開頭】
   toolbar: '行事曆工具列',
@@ -312,14 +312,14 @@ const DEFAULT_LABELS: CalendarLabels = {
   agendaPrev: (days) => `前 ${formatCount(days)} 天`,
   agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
-  weekGrid: (title) => `週行事曆,${title}`,
-  dayGrid: (title) => `日行事曆,${title}`,
-  agenda: (title) => `議程,${title}`,
+  weekGrid: (title) => `週行事曆，${title}`,
+  dayGrid: (title) => `日行事曆，${title}`,
+  agenda: (title) => `議程，${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
-  allDayCell: (fullDate, eventCount) => `${fullDate},全天,${formatCount(eventCount)} 個事件`,
-  goToDay: (fullDate) => `${fullDate},切到日檢視`,
-  goToWeek: (week) => `第 ${formatCount(week)} 週,切到週檢視`,
+  allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
+  goToDay: (fullDate) => `${fullDate}，切到日檢視`,
+  goToWeek: (week) => `第 ${formatCount(week)} 週，切到週檢視`,
   agendaEmpty: '沒有事件',
 }
 

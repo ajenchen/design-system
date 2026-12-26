@@ -7,6 +7,7 @@ export interface LinkDraftSyncOptions {
   valueIsLink: boolean
   editing: boolean
   setEditing: (editing: boolean) => void
+  setTyping: (typing: boolean) => void
   setLocalValue: (draft: string) => void
   localError: boolean
   setLocalError: (invalid: boolean) => void
@@ -20,10 +21,12 @@ export interface LinkDraftSyncOptions {
  * 2026-10-01 前 Enter 走 blur、Esc 後焦點掉到 body(實測);同日第一版在 keydown 當下同步聚焦鉛筆、沒 preventDefault,
  * 同一下 Enter 的 keypress 落到鉛筆上又把編輯打開 —— 現改走 Field/field-edit-keys.ts(它會 preventDefault),焦點在 commit 之後才搬。
  *
- * @returns 「這一下結算完,焦點要還給鉛筆」的旗標;由結算的那一刻設定,自己離開欄位時作廢。
+ * @returns `returnFocusRef`:「這一下結算完,焦點要還給鉛筆」的旗標;由結算的那一刻設定,自己離開欄位時作廢。
+ *          `baseRef`:`text` = 上次換進框裡、或上次提交的字,框裡跟它一樣 = 使用者沒在改;`held` = 正在改時到的新值還沒換進框裡
  */
-export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setLocalValue, localError, setLocalError, inputRef, pencilRef }: LinkDraftSyncOptions): React.MutableRefObject<boolean> {
+export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef }: LinkDraftSyncOptions): { returnFocusRef: React.MutableRefObject<boolean>; baseRef: React.MutableRefObject<{ text: string; held: boolean }> } {
   const returnFocusRef = React.useRef(false)
+  const baseRef = React.useRef({ text: value ?? '', held: false })
 
   React.useEffect(() => {
     if (!returnFocusRef.current || editing) return
@@ -34,7 +37,8 @@ export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setL
   })
 
   // 外部值變了 → 草稿與錯誤一起換掉:紅框說的是舊草稿,不是新的值(link-input.spec.md「錯誤說明」何時出現)。
-  // 正在編輯時草稿優先;例外 = 打錯後已經離開欄位,那份草稿沒有人在改,新的值照收、退出編輯。
+  // 正在改字時草稿優先,新值是連結也不把輸入框換掉;還沒改字就換成新值、留在編輯(同 DatePicker 可打字的那一格)。
+  // 例外 = 打錯後已經離開欄位,那份草稿沒有人在改,新的值照收、退出編輯。
   // 排在上面「焦點接手」之後:焦點還在輸入框、而新的值會切回連結狀態(輸入框卸載)時,留給重畫後的那一次接手
   const syncedValueRef = React.useRef(value)
   React.useEffect(() => {
@@ -42,13 +46,19 @@ export function useLinkDraftSync({ value, valueIsLink, editing, setEditing, setL
     syncedValueRef.current = value
     const frame = inputRef.current?.parentElement
     const focused = !!frame?.contains(frame.ownerDocument.activeElement)
+    if (changed && focused && !localError) {
+      if (inputRef.current?.value !== baseRef.current.text) { baseRef.current.held = true; return }
+      if (editing) { baseRef.current.text = value ?? ''; setLocalValue(value ?? ''); return }
+    }
     if (editing && !(changed && localError && !focused)) return
     if (localError && focused && valueIsLink) returnFocusRef.current = true
+    baseRef.current = { text: value ?? '', held: false }
     setLocalValue(value ?? '')
     setLocalError(false)
     setEditing(false)
+    setTyping(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- localError 只在值變了 / 退出編輯那一刻讀:剛驗出不合法那一次不是「外部值變了」(2026-12-22 新增)
   }, [value, editing])
 
-  return returnFocusRef
+  return { returnFocusRef, baseRef }
 }

@@ -165,7 +165,7 @@ Field 經 context 給的 key 是 `invalid`(**非 `error`**);各控件以 `useRes
 
 | 流下的狀態 | Resolver hook | Precedence |
 |---|---|---|
-| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔) |
+| size | `useResolvedFieldSize(prop, fallback?)` | prop > Field 明確指定的 size(寫了 `size`、Field 解析出控件偏好尺寸,或 Field 收了所在區域的預設尺寸)> 所在區域的預設尺寸(哪幾種區域、各給哪一檔只住 `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」;控件在那一區的 Field 裡時,Field 已先收了它)> 控件傳的 fallback > Field 預設 md > 表格 surface size(沒有 Field 時;內建型別的格與產品自己寫的 cell 都有)> `'md'`(傳了 fallback 就不接表格尺寸:Switch / Checkbox / SegmentedControl / Slider 傳 `'md'`;區域排在 fallback 之前,所以 Button 這類傳 `'md'` 的在區域裡也收區域給的那一檔) |
 | disabled | `useResolvedFieldDisabled(prop)` | prop > fieldCtx.disabled > false |
 | mode | `useResolvedFieldMode({ mode, disabled, readOnly })` | 顯式 mode prop(勾選框與開關明寫 `edit` 時例外)> 有效 disabled→`'disabled'` > fieldCtx.mode 是 view / readonly / disabled > readOnly > `'edit'`(Field 的 `edit` 不蓋控件的 readOnly,見「原生屬性與 mode」) |
 | variant | `useResolvedFieldVariant(prop)` | prop > fieldCtx.variant > `'default'` |
@@ -220,6 +220,8 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 - **`hug` 何時不用**:form 直欄(fill 對齊)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
 - **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。
+- **hug 旁邊有長標題時,外框最窄 = 內距 + 框 + 間距 + 縮不了的東西**(圖示、頭像、轉圈、清除鈕與其他尾端鈕、箭頭;2026-12-26,BL-1350、BL-1377):字可以縮到剩省略號、不折行,箭頭不跑到框外。元件把零件數交給 `fieldWidthStyle`,寫成變數 `--field-min`、由三種寬度的 class 取用,不量測;填滿寬與固定寬同一個下限,固定寬本來就更小時照固定寬(BL-1381;同一支閘的 fields-fill-beside-title);每個零件連間隔算 24px,大尺寸(圖示 20)算 28px;沒畫出來的不算,輸入框尾端沒有東西時只留內距與框(有前置圖示時再留圖示)。檢視態帶箭頭的(`showDisplayEndIcon`)沒有框與左內距,只留右內距、間隔與箭頭。標題照 `../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」寫 `flex-1` 加下限時,欄位本來就完整。換行的多選(`wrap`)同一條,編輯時再留最窄的標籤(內距、一個字與 ×)。使用端自己寫的 `min-w-*` 或 `style.minWidth` 勝過這個下限;自己寫的最大寬比這個下限還小時,以下限為準(CSS 的 `min-width` 勝過 `max-width`),要更窄就連 `min-width` 一起寫。自己畫選中內容的下拉,那段內容的寬不算進下限。沒有標籤的欄位包在另一排裡、那一排寫了 `min-w-0` 時,`../../lib/row-floor.ts` 的 `useRowFloor` 把那一排的下限換成裡面東西的下限加起來(不超過它沒被壓時的寬),標題改讓(BL-1372;同一支閘的 fields-in-row);那一排寫了別的下限、或寫 `overflow` 自己要裁切就不動。使用端仍應照「搜尋框 / 標題」替那一排寫明確下限(例 `min-w-24`)。有標籤的多選由 `../../lib/hug-room.ts` 分寬(閘 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` fields-beside-title)。
+- **那一排不凸出,比箭頭留在框裡優先**(BL-1374;`../../lib/row-floor.ts` 的 `--field-room`):下限最多到整排扣掉間隔與旁邊壓到底還佔的寬 —— 能一路縮到 0 的標題(寫了截斷或 `min-w-0`)不佔;按鈕(包一層也算)、不折行的字、別的欄位、寫了 `min-w-40` 這類下限的標題照它們最窄的寬算,外距與直接寫在排裡的字也算。扣完剩下的比下限還窄時,欄位只拿剩下的寬,箭頭可能出框;按鈕加欄位自己的內距就已經比整排寬時才會凸出(跟 0.1.0-beta.167 一樣)。標題旁邊是一塊可以換行的(`flex-wrap`)、裡面直接放依內容寬的欄位時,那一塊最窄只留 7rem(整排不到兩倍時留一半):欄位先換行,一行還放不下才收成「+N」;使用端自己寫的 `min-w-*` 照樣勝過(`field.css`)。
 - Benchmark(M22):shadcn v4 SelectTrigger 預設 `w-fit`(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/select.tsx#L39)/ Radix Select Trigger intrinsic sizing(https://www.radix-ui.com/primitives/docs/components/select)
 
 ## Focus 行為
@@ -379,7 +381,7 @@ View 的消費者:
 
 **readonly native input 兩派統一**(2026-07-08):Input / Textarea 的 readonly **空值** 走 view-span 顯 `-`;readonly **有值** 仍走 native input 保留選取/複製語意;Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)。NumberInput 非 edit 一律走 span(readonly 的 span 外框照「Focus 行為」仍是 tab stop:`field-wrapper.tsx#readonlyTabStopProps`)。
 
-**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位 `defaultValue`),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
+**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位**現在的** `defaultValue`:切過檢視、換過 `defaultValue`、或在換畫面的同一次更新裡送都算;被取消的 reset 不算),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
 
 **空值符號顏色**(2026-07-09 user 拍板〔UD-J02〕verbatim「「-」代表的是不可編輯只拿來供檢視的值所以應該跟readonly 的value同樣顏色吧」):不可編輯「-」= `text-foreground`(同 readonly value 色,非 placeholder 提示的裝飾語意);disabled → `text-fg-disabled`(M24)。SSOT helper = `field-context.ts` `fieldEmptyColorClass(resolvedMode)`,全 Field family view/readonly/disabled 空值 span 消費(禁散寫 `text-fg-muted`)。
 
@@ -439,7 +441,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
     那一行在 Field 裡畫在 Field 的錯誤區(使用端自己的 `<FieldError>` 有字時只畫使用端那行),單獨用畫在計數那一行下面;純顯示與表格格不報(表格格的錯誤由表格顯示)。不用 `useFormValidation` 的表單自己比 `value.length > maxLength`。【AI 推導 2026-12-01;錯誤句與讀屏句的字 AI 擬】
 - **數法**:值的 `.length`(UTF-16 碼元)—— 與原生 maxLength 擋字的數法同一種,計數與擋字永遠一致(一個表情符號可能算 2)。
 - **開關預設關**:只設 `maxLength` 不會自動出現計數,要 `showCount`【AI 推導 2026-11-26:上面的 Carbon、Polaris 與 Ant(<https://ant.design/components/input>)也要另外打開;Material Web 設了上限就自動出現】。
-- **讀屏**:輸入元素的 `aria-describedby` 依序接說明、計數(那一格的 id = FieldContext `countId`)、「超過上限」那一行(出現時;同時是 `aria-errormessage`)。看得見的「12 / 100」對讀屏隱藏,念整句「已輸入 12 字,上限 100 字」,超過上限時念「已輸入 120 字,超過上限 20 字」。字數變了、停下來 1 秒而且焦點還在這個輸入元素上,才以禮貌模式念一次;播報區(sr-only + `role="status"` + `aria-live="polite"`)一直掛著只換字,放在計數那一格**外面**(放裡面描述會連播報一起念兩次)。單獨用又沒給 `id` 時,開了計數的控件自動給輸入元素一個 id。【AI 推導 2026-11-26:停頓 1 秒取自 Carbon TextArea、只在聚焦時念同 Polaris,原始碼連結同上】
+- **讀屏**:輸入元素的 `aria-describedby` 依序接說明、計數(那一格的 id = FieldContext `countId`)、「超過上限」那一行(出現時;同時是 `aria-errormessage`)。看得見的「12 / 100」對讀屏隱藏,念整句「已輸入 12 字，上限 100 字」,超過上限時念「已輸入 120 字，超過上限 20 字」。字數變了、停下來 1 秒而且焦點還在這個輸入元素上,才以禮貌模式念一次;播報區(sr-only + `role="status"` + `aria-live="polite"`)一直掛著只換字,放在計數那一格**外面**(放裡面描述會連播報一起念兩次)。單獨用又沒給 `id` 時,開了計數的控件自動給輸入元素一個 id。【AI 推導 2026-11-26:停頓 1 秒取自 Carbon TextArea、只在聚焦時念同 Polaris,原始碼連結同上】
 - **機制**:控件經 FieldContext `registerControlCount` / `registerControlError` 把字數與「超過上限」那一行交給 Field 畫;送出時的判斷靠輸入元素掛的 `data-over-limit`(值 = 那一句),`useFormValidation` 讀它。實作 `./field-count.tsx`(`useControlCharCount` / `useControlOverLimit`)。沒開計數的 Field,DOM 與畫面都不變。
 - **閘**:`scripts/gates/browser/link-input-error-text-invariant.mjs` C 組(C1–C10 各量什麼看檔頭)。範例:`../Textarea/textarea.stories.tsx`「多行輸入與字數限制」(有說明 + 計數、沒有說明只有計數、「分享摘要」先貼再刪 = `allowOverLimit`)。
 

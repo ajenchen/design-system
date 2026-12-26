@@ -89,6 +89,8 @@ benchmark:
 | **Thumb** focus | 全域外描邊(`styles/base.css` `:focus-visible`,往外 2px;元件不寫 `outline-none`、不寫 `focus-visible:border-*`);**只在鍵盤聚焦時畫**,指標按軌道 / 把手時不畫(把手掛 `lib/pointer-focus-guard.ts` 的 `pointerFocusGuard`;`ds-canonical/references/focus-canonical.md` 第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs`)| `--ring` |
 | **Disabled cursor** | `cursor-not-allowed` + hover 陰影關閉 | — |
 
+整塊藏起來(分頁、收合區塊)再切回來:切回來的第一格把手就在該在的位置。
+
 ### 為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**
 
 實心 primary thumb 會讓 thumb fill 與 range fill 使用同一 token → 失去位置辨識語意(特別是 range mode 兩個 thumb 與 primary range 共存時)。白底 + 邊框讓 thumb 與 range 視覺可區分——thumb 作為位置指示器,必須能從 range 中辨別。
@@ -265,7 +267,7 @@ Slider 沒有獨立的 `readOnly` prop;放進 `<Field mode="readonly">` 或 `<Fi
 
 1. **consumer `aria-label`**:standalone(不在 Field 內)的 Slider **必傳** `aria-label`(例:`<Slider aria-label="音量" />`);多 thumb 時自動展開為 `{label} (1)` / `{label} (2)` 區分各 thumb。
 2. **Field 自動接線**:包在 `<Field>` 內且未傳 `aria-label` 時,thumb 自動 `aria-labelledby` 接 `FieldLabel`(元件讀 `fieldCtx.labelId`),2 顆以上再接上每顆自己的泛稱,念成「價格區間 最小」「價格區間 最大」——此情境不需另傳 `aria-label`。
-3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值,共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。
+3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值，共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。
 
 **說明與錯誤**:在 `<Field>` 內,`aria-describedby`、`aria-invalid`、`aria-errormessage` 自動接在 thumb 上(`../Field/field.spec.md`「驗證與 aria 屬性」);必填不接 —— `slider` 角色不支援 `aria-required`。
 

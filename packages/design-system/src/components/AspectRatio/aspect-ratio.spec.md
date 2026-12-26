@@ -33,7 +33,7 @@ AspectRatio 是**固定長寬比容器** primitive——確保內部 children(�
 |------|------|------|
 | content 高度需隨內容變 | 不包 AspectRatio | AspectRatio 鎖死,無法 hug content |
 | 圖片已固定 width + height 屬性 | 直接 `<img>` 即可 | AspectRatio 是給 responsive(width 100%)場景 |
-| 圖表要 16:9 以外的比例 | 直接給圖表 `className`,例 `aspect-[2/1]` | 圖表自帶 16:9,包起來仍照 16:9 畫,會超出或留空(`../Chart/chart.spec.md`「定位」) |
+| 只是要換圖表的比例 | 直接給圖表 `className`,例 `aspect-[2/1]` | 圖表自帶比例,少包一層;要跟旁邊的圖片共用同一個比例框時直接放進來,會照框的比例填滿(`../Chart/chart.spec.md`「定位」) |
 | Flex/Grid 子元素高度由父層控 | 不包 | 父層已規定高度,包 AspectRatio 多餘。圖要跟旁邊那一欄一樣高時,圖脫離排版:外層 `relative`、圖 `absolute inset-0 w-full h-full object-cover`(只寫 `h-full` 圖會反過來把整列撐高)。窄到改成上下排時,那一格沒有別人給高度了 → 那時才用 AspectRatio 給比例【AI 推導】 |
 
 ## 近親元件分界
@@ -119,7 +119,7 @@ AspectRatio 只鎖比例,所以:
 
 ## shadcn 薄包裝說明([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))
 
-Radix `AspectRatioPrimitive.Root` 的薄包裝:`React.forwardRef` 顯式轉發 ref、`...props` 原封不動傳給 Radix、設 `displayName = 'AspectRatio'`(本 DS 每個對外 export 的統一慣例,React DevTools / Storybook Inspector 才顯示正確名字;shadcn 的 AspectRatio([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))是不轉發 ref、不設 displayName 的函式元件,只多掛 `data-slot`)。不加任何預設樣式;日後要加預設 className / 自訂 ratio 常數 / 視覺 guard(如強制 border-radius),改這一層。
+Radix `AspectRatioPrimitive.Root` 的薄包裝:`React.forwardRef` 顯式轉發 ref、`...props` 原封不動傳給 Radix、設 `displayName = 'AspectRatio'`(本 DS 每個對外 export 的統一慣例,React DevTools / Storybook Inspector 才顯示正確名字;shadcn 的 AspectRatio([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))是不轉發 ref、不設 displayName 的函式元件,只多掛 `data-slot`)。不加任何預設樣式,只把 `ratio` 用 CSS 變數 `--aspect-ratio-value` 交出去,給自己有預設比例的元件讀(Chart,`../Chart/chart.spec.md`「定位」);日後要加預設 className / 自訂 ratio 常數 / 視覺 guard(如強制 border-radius),改這一層。
 
 ---
 

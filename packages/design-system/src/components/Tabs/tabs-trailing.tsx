@@ -14,6 +14,10 @@ import {
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { formatCount } from '@/design-system/lib/format-count'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
+import { inStep, sharedSizes } from '@/design-system/lib/in-step'
+import { readRegionDensity } from '@/design-system/lib/overlay-density'
 
 /**
  * Tabs 分頁列尾端的兩件工具:尾端插槽(`TabsList endContent`)與 ⌄(`overflow="menu"`)的面板。
@@ -32,7 +36,7 @@ import { formatCount } from '@/design-system/lib/format-count'
 // (2026-11-29:「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」),所以是一個常數,不是兩份同值。
 // 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
 /** @internal Tabs 內部用(⌄ 與尾端插槽的外框) */
-export const TABS_TRAILING_CONTROL_CLASS = 'flex-shrink-0 pb-px flex items-center'
+export const TABS_TRAILING_CONTROL_CLASS = 'shrink-0 pb-px flex items-center'
 /**
  * @internal 尾端工具鈕左邊的空:前面是**不捲動**的東西(none 模式的 tablist、[尾端插槽][⌄] 的插槽)→ 一份 loose;
  * 前面是**捲動區**(scroll / menu 模式)→ 只留一個焦點框的位置(捲動容器外推的那一截落在這裡,捲動區的裁切邊 = 鈕的左緣),
@@ -82,21 +86,37 @@ export function TabsEndSlot({ endContent, overflowing, afterScroller = false }: 
  */
 export function useRowOverflowing(row: HTMLElement | null): boolean {
   const [overflowing, setOverflowing] = React.useState(false)
+  const swapped = React.useRef(false)
+  const recheck = React.useRef(() => {})
+  React.useLayoutEffect(() => {
+    swapped.current = overflowing
+    if (!overflowing) recheck.current() // 剛把插槽放回來:畫出來之前再量一次,放不下就當場換回去
+  }, [overflowing])
   React.useEffect(() => {
     if (!row) return
-    const update = () => setOverflowing(row.scrollWidth > row.clientWidth + 1)
-    update()
-    const ro = new ResizeObserver(update)
-    ro.observe(row)
-    // 分頁變寬(字型載入、改字)不改變這一列自己的大小 → 一併看 tablist
-    const list = row.querySelector('[data-slot="tabs-list"]')
-    if (list) ro.observe(list)
-    const mo = new MutationObserver(update)
-    mo.observe(row, { childList: true, subtree: true, characterData: true })
-    return () => {
-      ro.disconnect()
-      mo.disconnect()
+    const list = row.querySelector<HTMLElement>('[data-slot="tabs-list"]') ?? row
+    // 插槽可能放不下就收掉:收著的時候用它收掉前佔的寬(連內距)補回來判,不然收掉就放得下、放回來又放不下,一直閃(BL-1335)
+    let rest = 0
+    let tier = ''
+    let was = false
+    const update = function* () {
+      if (!isLaidOut(row)) return // 藏著:量到的都是 0,留著藏之前的
+      const density = JSON.stringify(readRegionDensity(row))
+      const slotted = !swapped.current || !!row.querySelector('[data-tabs-end]')
+      if (slotted) { rest = row.scrollWidth - list.offsetWidth; tier = density }
+      // 收著的時候換了密度:記著的寬過期,先放回來重量
+      const now = tier === density && list.offsetWidth + rest > row.clientWidth + 1
+      setOverflowing(now)
+      const resizes = now !== was
+      was = now
+      return resizes
     }
+    const sizes = sharedSizes(update)
+    recheck.current = () => { inStep([update()]) } // 同一次重畫裡做完:排到下一輪的話,插槽放不下就變窄的會每格來回
+    sizes.again()
+    // 內容變寬或變窄不改變這一列自己的大小 → 一併看列裡的每一塊(分頁列、尾端插槽)與每個分頁
+    const stops = [row, list].map((el) => watchChildSizes(el, sizes.again, [], sizes))
+    return () => stops.forEach((stop) => stop())
   }, [row])
   return overflowing
 }

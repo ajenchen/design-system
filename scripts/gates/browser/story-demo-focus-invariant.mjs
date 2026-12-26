@@ -45,7 +45,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 
 const ARGS = process.argv.slice(2)
@@ -229,7 +229,7 @@ async function runScan(firstBrowser) {
   try {
     await Promise.all(browsers.map(worker))
   } finally {
-    await Promise.all(browsers.slice(1).map((b) => b.close().catch(() => {})))
+    await Promise.all(browsers.slice(1).map((b) => closeBrowserBetweenRounds(b).catch(() => {})))
   }
   const measured = violations.length + missing.length + kept + clean
   const unmeasured = ids.length - measured - instrument.length
@@ -261,6 +261,6 @@ try {
   console.log(`✗ ${error.message}${notFound.length ? `;同源 404 帳本:${notFound.join(', ')}` : ''}`)
   exitCode = 1
 } finally {
-  await browser.close(); await stopServer()
+  await closeBrowserBetweenRounds(browser); await stopServer()
 }
 process.exit(exitCode)

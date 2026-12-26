@@ -290,32 +290,59 @@ function annotated(texts = {}) {
   return { flow, data: { width: 1440, height: 900, edges, notes } }
 }
 
+// 每一則都有位置，不互相重疊，不壓到畫面和流程線，不排到下一列畫面旁邊，不超出畫布。
+function placed(flow, data, w) {
+  const g = scene(flow, data, flow.journeys[0], w, true)
+  const width = noteWidth / g.noteScale
+  const cards = g.frames.flatMap((f) =>
+    f.notes.map((n) => {
+      assert.ok(n.card, `${w} ${f.id} ${n.index} 沒有位置`)
+      const left = n.side === 'left' ? n.card.x - width : n.card.x
+      const height = noteHeight(flow.nodes[f.id].notes[n.index].text) / g.noteScale
+      return { id: f.id + n.index, of: f, left, right: left + width, top: n.card.y, bottom: n.card.y + height }
+    }),
+  )
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+  const wires = g.lines.flatMap((l) => segments(l.path))
+  for (const [i, card] of cards.entries()) {
+    for (const other of cards.slice(i + 1)) assert.ok(!hit(card, other), `${w} ${card.id} 壓到 ${other.id}`)
+    for (const f of g.frames) {
+      assert.ok(!hit(card, { left: f.x, right: f.x + w, top: f.y, bottom: f.y + g.h }), `${w} ${card.id} 壓到畫面 ${f.id}`)
+      if (f.y > card.of.y && card.left < f.x + w + width && card.right > f.x - width)
+        assert.ok(card.bottom < f.y, `${w} ${card.id} 排到下一列的 ${f.id} 旁邊`)
+    }
+    for (const [x1, y1, x2, y2] of wires)
+      for (let k = 0; k <= 40; k++) {
+        const x = x1 + ((x2 - x1) * k) / 40
+        const y = y1 + ((y2 - y1) * k) / 40
+        assert.ok(!(x > card.left && x < card.right && y > card.top && y < card.bottom), `${w} ${card.id} 壓到流程線`)
+      }
+    assert.ok(card.left >= 0 && card.right <= g.width && card.bottom <= g.height + 24.01, `${w} ${card.id} 超出畫布`)
+  }
+  return g
+}
+const rowGap = (g) => Math.max(...g.frames.map((f) => f.y)) - Math.min(...g.frames.map((f) => f.y)) - g.h
+
 test('備註排在畫面外，不互相重疊，不壓到畫面、流程線和標籤', () => {
   const { flow, data } = annotated({ list: ['依原因顯示：\n- 離線：請檢查網路。\n- 額度用完：說明何時恢復。'] })
-  for (const w of [260, 296, 430, 710]) {
-    const g = scene(flow, data, flow.journeys[0], w, true)
-    const width = noteWidth / g.noteScale
-    const cards = g.frames.flatMap((f) =>
-      f.notes.map((n) => {
-        assert.ok(n.card, `${w} ${f.id} ${n.index} 沒有位置`)
-        const left = n.side === 'left' ? n.card.x - width : n.card.x
-        const height = noteHeight(flow.nodes[f.id].notes[n.index].text) / g.noteScale
-        return { id: f.id + n.index, left, right: left + width, top: n.card.y, bottom: n.card.y + height }
-      }),
-    )
-    const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-    const wires = g.lines.flatMap((l) => segments(l.path))
-    for (const [i, card] of cards.entries()) {
-      for (const other of cards.slice(i + 1)) assert.ok(!hit(card, other), `${w} ${card.id} 壓到 ${other.id}`)
-      for (const f of g.frames) assert.ok(!hit(card, { left: f.x, right: f.x + w, top: f.y, bottom: f.y + g.h }), `${w} ${card.id} 壓到畫面 ${f.id}`)
-      for (const [x1, y1, x2, y2] of wires)
-        for (let k = 0; k <= 40; k++) {
-          const x = x1 + ((x2 - x1) * k) / 40
-          const y = y1 + ((y2 - y1) * k) / 40
-          assert.ok(!(x > card.left && x < card.right && y > card.top && y < card.bottom), `${w} ${card.id} 壓到流程線`)
-        }
-      assert.ok(card.left >= 0 && card.right <= g.width, `${w} ${card.id} 超出畫布`)
-    }
+  for (const w of [260, 296, 430, 710]) assert.ok(Math.abs(rowGap(placed(flow, data, w)) - 164) < 0.01, `${w} 放得下卻把下一列推開`)
+})
+
+// 278、473、710 是三欄、兩欄、一欄時畫面實際的寬。
+test('兩側放不下的長備註往畫面下方接著排，下一列往下讓，不會只剩編號', () => {
+  const long = Array.from({ length: 3 }, () => '一'.repeat(103))
+  const every = annotated({ list: long, form: long, done: long, failed: long })
+  const one = annotated({ form: long })
+  const last = annotated({ failed: ['一'.repeat(250), '一'.repeat(250)] })
+  for (const w of [260, 278, 380, 473, 600, 710]) {
+    placed(every.flow, every.data, w)
+    // 下一列只讓到放得下為止，不是有長備註就推得很遠。
+    const tall = (2 * noteHeight(long[0]) + 100) / (noteWidth / (Math.max(130, Math.round(w * 0.4)) - 20))
+    const gap = rowGap(placed(one.flow, one.data, w))
+    assert.ok(gap > 164 && gap < 164 + tall, `${w} 列距 ${gap}`)
+    // 最下面一列沒有東西擋，列距不變，畫布往下長。
+    const end = placed(last.flow, last.data, w)
+    assert.ok(Math.abs(rowGap(end) - 164) < 0.01, `${w} 最下面一列也推開了`)
   }
 })
 

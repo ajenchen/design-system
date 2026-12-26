@@ -67,7 +67,7 @@ import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-syste
 // 負 my 公式:(slot - native) / 2,density-aware(寫法 = styles/base.css `line-bleed`,錨線 = --surface-chrome-slot-h,子層 = --field-height-sm):
 //   Dialog md: (24 - 28) / 2 = -2px;  lg: (24 - 32) / 2 = -4px
 //   Popover md: (21 - 28) / 2 = -3.5px(sub-pixel,可接受)
-const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
+const CHROME_UNBOUNDED_SLOT = 'surface-unbounded-slot' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
 
 /**
  * 輕量浮層 header 的 slot override —— **SSOT,禁各自 inline**(2026-06-16 收斂)。
@@ -172,7 +172,7 @@ export const SurfaceHeader = /* @__PURE__ */ named('SurfaceHeader', /* @__PURE__
 export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+>(({ className, onFocus, onBlur, ...props }, ref) => { const [focused, setFocused] = React.useState<HTMLElement | null>(null);
   // 2026-05-04 viewport-aware scroll canonical:
   //   parent(PopoverContent / HoverCardContent / Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden
   //   header / footer shrink-0;Body flex-1 min-h-0 overflow-y-auto → 視窗太小時 body 內 scroll
@@ -180,8 +180,8 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
   // 上下內距由容器自己給(2026-11-17 A102):data-layout-body="hug" = 不擋頁面、高度貼內容(layoutSpace.spec.md 規則 4 第 4 列),
   //   上依第一個東西的邊緣(一般元素 tight、有框的一塊 loose、清單 0,規則 2);底依最後一個東西的邊緣與後面接不接 SurfaceFooter(2026-11-27 起接 footer 的一般元素 = bottom 48),值只住規則 4 表。
   //   實作 tokens/layoutSpace/layoutSpace.css(本檔不寫上下內距的值);consumer 的 !py-* / 「!pb-0」 照樣蓋得過。
-  <div
-    ref={ref}
+  return (<>{focused && <BodyFocusRing body={focused} />}<div
+    ref={ref} onFocus={(e) => { onFocus?.(e); if (e.target === e.currentTarget) setFocused(e.currentTarget) }} onBlur={(e) => { onBlur?.(e); if (e.target === e.currentTarget) setFocused(null) }}
     data-slot="surface-body"
     data-layout-body="hug"
     className={cn(
@@ -192,8 +192,8 @@ export const SurfaceBody = /* @__PURE__ */ named('SurfaceBody', /* @__PURE__ */ 
       className,
     )}
     {...props}
-  />
-)))
+  /></>)
+}))
 
 export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
@@ -273,7 +273,7 @@ export interface SurfaceHeaderProps {
 // 區整體佔位縮回標題行高(公式同 CHROME_UNBOUNDED_SLOT,× 與操作的位置、標題列高度都不變)。理由:分隔線長 = 同列最高元件 − 8,
 // 基準要在「自動高度的操作區」裡才成立(action-bar.spec.md「分隔線幾何」前提);每顆鈕各自縮成 24 時,區高 24 → 線 16(Popover 21 → 13 → 地板 16),
 // 比常駐標題列(AI 面板 / FileViewer,同樣 sm 鈕)的 20 短。區裡有外框按鈕時不縮(有外框的不縮,標題列自然長高 —— overlay-chrome-sizing.spec.md「Bounded」列)。
-const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]'
+const ACTIONS_GROUP_SLOT = 'surface-actions-slot'
 
 // 返回鈕(back)在左欄之前、同一列最前面;包一層 self-start 同 ×(DISMISS_FIRST_LINE):標題區有小標 / 說明時仍對齊標題第一行。
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
@@ -308,3 +308,50 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
  * 消費的 SSOT:`--field-height-sm`(tokens/uiSize/uiSize.css)、`--field-bleed`(同檔衍生值段)、`--layout-space-tight`(SurfaceHeader 上下內距)、SurfaceHeader。
  */
 export const EDITABLE_TITLE_HEADER_SLOT = '[--surface-chrome-slot-h:var(--field-height-sm)] [--surface-title-bleed:var(--field-bleed)]'
+
+/**
+ * 內文聚焦時疊在內容上面的焦點框(BL-1126;focus-canonical.md「框怎麼畫」捲動區那一列)。
+ * 框只畫在內文自己身上時,捲到邊緣的有定位的內容(勾選框、`relative` 的列)在它之後畫、蓋掉一段;內文自己的框照舊留著,兩者同位置。
+ *   - 放在內文**前面**、內文有焦點時才放進來,外層 `contents` 不產生盒子:不包內文(產品寫的寬度、隱藏、跨欄都要落在內文上),
+ *     不佔內文的 `::before` / `::after`(產品自己會寫),也不影響看「後面接不接頁尾」的底部留白。
+ *   - 位置與大小照內文量(offset* 與 computed 尺寸,不受進場縮放影響)。
+ *   - 裁切內文的外殼沒有定位時(Popover)裁不到這個框,所以照外殼的內緣與圓角自己裁。
+ *   - 兩種情形不畫,維持只有內文自己的框:中間隔著另一個捲得動、沒有定位的區域(框跟不上那一層的捲動,會畫到標題列上);
+ *     產品讓內文自己變形、半透明、遮罩或裁切(框要跟著一起變才會重疊,不然看得到兩圈)。
+ */
+const BODY_EFFECTS = ['transform', 'translate', 'scale', 'rotate', 'maskImage', 'clipPath'] as const
+function BodyFocusRing({ body }: { body: HTMLElement }) {
+  const ringRef = React.useRef<HTMLSpanElement>(null)
+  React.useLayoutEffect(() => {
+    const ring = ringRef.current
+    const host = body.offsetParent
+    const own = getComputedStyle(body)
+    if (own.opacity !== '1' || BODY_EFFECTS.some((key) => own[key] !== 'none')) return
+    // 往外第一個會裁切內文的外殼;在它之前先碰到定位基準(host)就不用自己裁
+    let shell = body.parentElement
+    while (shell && shell !== host && getComputedStyle(shell).overflow === 'visible') shell = shell.parentElement
+    if (!ring || !shell || (shell !== host && shell.scrollHeight > shell.clientHeight)) return
+    const box = shell
+    const place = () => {
+      const { width, height, borderRadius } = getComputedStyle(body)
+      const left = body.offsetLeft, top = body.offsetTop
+      Object.assign(ring.style, { display: 'block', left: `${left}px`, top: `${top}px`, width, height, borderRadius })
+      if (box === host) return
+      // 外殼內緣相對內文四邊的距離(負 = 外殼在內文外面)
+      const x = box.offsetLeft + box.clientLeft - left, y = box.offsetTop + box.clientTop - top
+      const right = body.offsetWidth - x - box.clientWidth, bottom = body.offsetHeight - y - box.clientHeight
+      ring.style.clipPath = `inset(${y}px ${right}px ${bottom}px ${x}px round ${parseFloat(getComputedStyle(box).borderRadius) - box.clientTop}px)`
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(body)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [body])
+  return (
+    <span aria-hidden className="hidden has-[+:focus-visible]:contents">
+      {/* z 1:同 ScrollArea 的框圖層,疊在 z 1 以內的內容上面 */}
+      <span ref={ringRef} data-surface-ring="" className="pointer-events-none absolute z-1 hidden focus-ring-inset" />
+    </span>
+  )
+}

@@ -34,10 +34,11 @@ import {
 import { TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Tabs 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
-const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' } } as const
+const TABS_REVEAL = { itemSelector: '[role="tab"]', selectedAttribute: { name: 'aria-selected', value: 'true' }, sizesOf: sharedSizes } as const
 import { ICON_SIZE, DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 /** endIcon 是「下拉 / 方向箭頭」的那幾顆(Lucide 別名 ChevronDownIcon 等是同一個元件,參照相等)—— 只有它們走下拉箭頭尺寸 */
@@ -49,8 +50,8 @@ import {
   getTabsInlineActionPaddingRight,
   mergeTabsInlineActionStyle,
   resolveTabsInlineActionPosition,
-  type TabsInlineActionClipRect,
 } from './tabs-inline-action-geometry'
+import { followTabsRow } from './tabs-inline-action-row'
 
 /**
  * Tabs — 基於 Radix Tabs，橋接設計系統 token
@@ -128,37 +129,6 @@ const TabsContext = React.createContext<TabsContextValue>({ size: 'md' })
 // aria-owns 不可行:axe required-children 計 DOM-owned 子代,不因 aria-owns 排除。
 // 代價(user 2026-07-18 接受):鍵盤 Tab 序 = 全部 tab 後才到 action(action 現為 overlay 內獨立 tab stop)。
 const TabsActionOverlayContext = React.createContext<HTMLDivElement | null>(null)
-
-const TABS_ACTION_CLIPPING_OVERFLOW = new Set(['auto', 'scroll', 'hidden', 'clip', 'overlay'])
-
-function getTabsActionClippingAncestors(triggerEl: HTMLElement): HTMLElement[] {
-  const ancestors: HTMLElement[] = []
-  let current = triggerEl.parentElement
-  while (current) {
-    const style = window.getComputedStyle(current)
-    if (
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX) ||
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY)
-    ) {
-      ancestors.push(current)
-    }
-    current = current.parentElement
-  }
-  return ancestors
-}
-
-function toTabsActionClipRect(element: HTMLElement): TabsInlineActionClipRect {
-  const rect = element.getBoundingClientRect()
-  const style = window.getComputedStyle(element)
-  return {
-    left: rect.left,
-    right: rect.right,
-    top: rect.top,
-    bottom: rect.bottom,
-    clipX: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX),
-    clipY: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY),
-  }
-}
 
 // ── Root ──
 // Wrap Radix Tabs 以支援 value/onValueChange 的 context pass-through
@@ -496,7 +466,7 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
-    <div className={cn('relative min-w-0', hasEnd ? 'flex-[0_1_auto]' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
+    <div className={cn('relative min-w-0', hasEnd ? 'flex-initial' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
@@ -610,7 +580,7 @@ const MenuTabsList = React.forwardRef<
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
       <div
         ref={scrollRef}
-        className={cn(hasEnd ? 'flex-[0_1_auto]' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
+        className={cn(hasEnd ? 'flex-initial' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
         style={tabsScrollerStyle(maskImage)}
       >
         <TabsPrimitive.List
@@ -794,7 +764,7 @@ const TabsTriggerBase = React.forwardRef<
     const el = triggerElRef.current
     return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
   }, [registry, tabValue, disabled])
-  // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
+  // 拖曳中分頁以 transform 移動(整列的監看 tabs-inline-action-row.ts 量不到)→ 位移一變就重擺 inlineAction,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)
 
@@ -823,34 +793,14 @@ const TabsTriggerBase = React.forwardRef<
   }, [actionWrapEl])
 
   React.useLayoutEffect(() => {
-    if (!hasAction || !overlayEl) return
-    const el = triggerElRef.current
-    if (!el) return
-    const clippingAncestors = getTabsActionClippingAncestors(el)
-    const compute = () => {
-      const t = triggerElRef.current?.getBoundingClientRect()
-      const o = overlayEl.getBoundingClientRect()
-      if (!t) return
-      setActionPos(resolveTabsInlineActionPosition({
-        trigger: t,
-        overlay: o,
-        clips: clippingAncestors.map(toTabsActionClipRect),
-        actionWidth: iconSize,
-        endInset: TABS_FOCUS_ROOM_PX,
-      }))
-    }
-    compute()
-    const ro = new ResizeObserver(compute)
-    ro.observe(el)
-    ro.observe(overlayEl)
-    for (const clippingAncestor of clippingAncestors) ro.observe(clippingAncestor)
-    window.addEventListener('resize', compute)
-    window.addEventListener('scroll', compute, true) // capture:含 scroll-mode 捲動容器內部捲動
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', compute)
-      window.removeEventListener('scroll', compute, true)
-    }
+    const list = triggerElRef.current?.closest<HTMLElement>('[data-slot="tabs-list"]')
+    if (!hasAction || !overlayEl || !list) return
+    return followTabsRow(overlayEl, list, ({ overlay, clips }) => {
+      const trigger = triggerElRef.current?.getBoundingClientRect()
+      if (!trigger) return
+      const next = resolveTabsInlineActionPosition({ trigger, overlay, clips, actionWidth: iconSize, endInset: TABS_FOCUS_ROOM_PX })
+      setActionPos((prev) => (prev?.left === next?.left && prev?.top === next?.top && prev?.height === next?.height ? prev : next))
+    })
   }, [hasAction, iconSize, overlayEl, sortableTransform])
 
   const trigger = (

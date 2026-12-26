@@ -3,12 +3,17 @@
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
 import * as React from 'react'
+import { inStep, ownSizes } from '@/design-system/lib/in-step'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { named } from '@/design-system/lib/named-component'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
+  useOverlaidScrollEdges,
   useScrollEdges,
   useOverflowIndices,
 } from '@/design-system/hooks/use-overflow-items'
@@ -48,20 +53,30 @@ export const ARROW_BUTTON_WIDTH_CSS = `var(--field-height-${ARROW_BUTTON_SIZE})`
 
 /** 預留寬:數字 = px;字串 = CSS 長度(可含 var() / calc() / max(),例 `ARROW_BUTTON_WIDTH_CSS`),跟著所在元素的密度與變數解析 */
 export type OverflowReserve = number | string
-const isZeroReserve = (v: OverflowReserve) => v === 0 || v === '0' || v === '0px'
+/** 寫進 calc() 用:沒有單位的 0 不能跟長度相加 */
+const reserveCss = (v: OverflowReserve) => (isNaN(Number(v)) ? v : `${v}px`)
 
 /**
- * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器裡放一個看不見的探針量它的寬,
- * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(同一個元素上的 inline style)讀到同一個值。
+ * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器旁邊放一個看不見的探針量它的寬,
+ * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(捲動容器上的 inline style)讀到同一個值。不放在裡面:容器自己在看增減,會整頁多量一輪。
+ * `known` 記著用到的變數與字級各是多少:沒變就用上次的,不必再放探針(拖寬時每一步都放,瀏覽器每一步都要多排版)。
  */
-function resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): number {
-  if (typeof reserve === 'number') return reserve
+function* resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve, known: { vars?: string; px: number }): Generator<void, number> {
   const probe = host.ownerDocument.createElement('div')
-  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;padding:0;border:0;width:${reserve}`
-  host.appendChild(probe)
-  const px = probe.offsetWidth
+  probe.style.cssText = `position:absolute;visibility:hidden;height:0;padding:0;border:0;width:${reserve}`
+  const css = getComputedStyle(host)
+  // 變數可能寫 rem / em:字級變了,字串沒變、寬會變
+  const vars = String(reserve).replace(/--[\w-]+/g, (name) => css.getPropertyValue(name)) + css.fontSize + getComputedStyle(host.ownerDocument.documentElement).fontSize
+  const stale = vars !== known.vars
+  yield
+  if (stale) host.after(probe)
+  yield
+  if (stale) Object.assign(known, { vars, px: Number(reserve) || probe.offsetWidth })
+  yield
   probe.remove()
-  return px
+  yield
+  yield // 「放不放得下」在這一步把捲動位置放回去,之後才輪到我們捲
+  return known.px
 }
 
 /** 點一次 scroll arrow 滑動 80% 容器寬度 */
@@ -99,34 +114,12 @@ export function buildFadeMask({
   reserveEndWidth = reserveArrowWidth,
 }: BuildFadeMaskArgs): string | undefined {
   if (!canScroll) return undefined
-  const stops: string[] = []
-  const start = reserveArrowWidth
-  const end = reserveEndWidth
-  if (!atStart) {
-    if (!isZeroReserve(start)) {
-      stops.push('transparent 0')
-      stops.push(`transparent ${typeof start === 'number' ? `${start}px` : start}`)
-      stops.push(`black ${typeof start === 'number' ? `${start + FADE_WIDTH}px` : `calc(${start} + ${FADE_WIDTH}px)`}`)
-    } else {
-      stops.push('transparent 0')
-      stops.push(`black ${FADE_WIDTH}px`)
-    }
-  } else {
-    stops.push('black 0')
-  }
-  if (!atEnd) {
-    if (!isZeroReserve(end)) {
-      stops.push(`black calc(100% - ${typeof end === 'number' ? `${end + FADE_WIDTH}px` : `${end} - ${FADE_WIDTH}px`})`)
-      stops.push(`transparent calc(100% - ${typeof end === 'number' ? `${end}px` : end})`)
-      stops.push('transparent 100%')
-    } else {
-      stops.push(`black calc(100% - ${FADE_WIDTH}px)`)
-      stops.push('transparent 100%')
-    }
-  } else {
-    stops.push('black 100%')
-  }
-  return `linear-gradient(to right, ${stops.join(', ')})`
+  const start = reserveCss(reserveArrowWidth)
+  const end = reserveCss(reserveEndWidth)
+  // 第一個停點之前跟著那個停點的顏色:預留的那一段就是全透明
+  const from = atStart ? 'black 0' : `transparent ${start}, black calc(${start} + ${FADE_WIDTH}px)`
+  const to = atEnd ? 'black 100%' : `black calc(100% - ${end} - ${FADE_WIDTH}px), transparent calc(100% - ${end}), transparent 100%`
+  return `linear-gradient(to right, ${from}, ${to})`
 }
 
 /**
@@ -205,6 +198,8 @@ export interface UseRevealSelectedOptions {
   selectedAttribute: { name: string; value: string }
   /** 兩側預留給箭頭的寬度,與同一排 `buildFadeMask` 傳的 `reserveArrowWidth` 同一個值(scroll 模式 `ARROW_BUTTON_WIDTH_CSS`、menu 模式 0);字串在每次揭露時換成 px(`resolveOverflowReservePx`) */
   reserveArrowWidth?: OverflowReserve
+  /** @internal 怎麼看大小。一頁會有很多排的(Tabs / ChipGroup)傳 `sharedSizes`:整頁一起量(`lib/in-step.ts`) */
+  sizesOf?: typeof ownSizes
 }
 
 function matchesSafe(el: Element, selector: string): boolean {
@@ -226,12 +221,13 @@ function matchesSafe(el: Element, selector: string): boolean {
  * 3. **容器尺寸改變**(含掛載後第一次排版):揭露「上一次揭露的項目」,還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;
  *    上一次揭露之後使用者自己捲過 → 不捲(不搶回使用者的位置)。
  *    尺寸改變與掛載不用動畫(拖拉視窗時每一格都在變)。
+ * 4. **被前面的項目推出去**(前面變寬、多了幾個):同 3 的項目,被推之前整顆看得到、之後看不到才揭露;使用者捲走的不拉回來;按住時不捲,放開再判。
  * 1 / 2 用 smooth,`prefers-reduced-motion: reduce` 時改瞬間。
  * 只捲這個容器本身(`scrollTo`),不用 `scrollIntoView` —— 後者會連帶捲動外層頁面與任何可捲動的祖先。
  */
 export function useRevealSelected<T extends HTMLElement>(
   scrollRef: React.RefObject<T | null>,
-  { itemSelector, selectedAttribute, reserveArrowWidth = 0 }: UseRevealSelectedOptions,
+  { itemSelector, selectedAttribute, reserveArrowWidth = 0, sizesOf = ownSizes }: UseRevealSelectedOptions,
 ): void {
   const { name: attrName, value: attrValue } = selectedAttribute
   React.useEffect(() => {
@@ -239,32 +235,48 @@ export function useRevealSelected<T extends HTMLElement>(
     if (!scroller) return
     let anchor: HTMLElement | null = null
     const isItem = (el: EventTarget | Node | null): el is HTMLElement =>
-      el instanceof HTMLElement && el !== scroller && scroller.contains(el) && matchesSafe(el, itemSelector)
-    const isSelected = (el: HTMLElement) => el.getAttribute(attrName) === attrValue
+      el instanceof HTMLElement && scroller.contains(el) && matchesSafe(el, itemSelector)
+    const selectedItems = () => Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter((el) => el.getAttribute(attrName) === attrValue)
 
     // 「上一次揭露之後使用者自己捲過」(2026-11-12 審查):自己捲開之後視窗一變寬窄就被拉回上次置中的那一項 = 搶走使用者的捲動位置。
     // 看的是**使用者的捲動輸入**(滾輪 / 觸控 / 在捲軸或空白處按下 / 箭頭翻頁),不看 scroll 事件 —— 容器變窄時瀏覽器把
     // scrollLeft 夾回範圍內也會發 scroll 事件,那不是使用者捲的(第一版用 scroll / scrollend 判,overflow-reveal-selected 的
     // 縮放格全部變成「沒置中」,就是被這種事件誤判)。
     let userScrolledSinceReveal = false
-    const reveal = (item: HTMLElement, animate: boolean) => {
-      anchor = item
-      userScrolledSinceReveal = false
+    const reserve = { px: 0 }
+    const measure = function* (item: HTMLElement) {
+      const obstruction = (yield* resolveOverflowReservePx(scroller, reserveArrowWidth, reserve)) + FADE_WIDTH
       const s = scroller.getBoundingClientRect()
       const r = item.getBoundingClientRect()
       // 祖先若在做縮放動畫(Dialog / FileViewer 進場),getBoundingClientRect 是縮放後的值 → 換回版面像素
-      const scale = scroller.offsetWidth > 0 ? s.width / scroller.offsetWidth : 1
-      const k = scale > 0 ? scale : 1
-      const left = computeRevealScrollLeft({
+      const k = s.width / scroller.offsetWidth || 1
+      return {
         itemStart: (r.left - s.left) / k - scroller.clientLeft + scroller.scrollLeft,
         itemWidth: r.width / k,
         clientWidth: scroller.clientWidth,
+        /** 容器自己的尺寸:沒變就是裡面的東西變了 */
+        box: scroller.clientWidth + '/' + scroller.clientHeight,
         scrollWidth: scroller.scrollWidth,
-        obstruction: resolveOverflowReservePx(scroller, reserveArrowWidth) + FADE_WIDTH,
-      })
-      // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
-      scroller.scrollTo({ left, behavior: animate ? smoothUnlessReduced() : 'auto' })
+        obstruction,
+      }
     }
+    type Placed = ReturnType<typeof measure> extends Generator<void, infer P> ? P : never
+    /** 上一次量到的位置:被推之前看不看得到,用它配現在的捲動位置判 */
+    let last: Placed | undefined
+    /** 整顆看得到:沒有被兩側的箭頭與淡出蓋到(捲到底的那一側沒有箭頭與淡出);1px = 小數像素 */
+    const readable = ({ itemStart, itemWidth, clientWidth, scrollWidth, obstruction }: Placed) => {
+      const { scrollLeft } = scroller
+      return itemStart + 1 > scrollLeft + (scrollLeft > 1 ? obstruction : 0)
+        && itemStart + itemWidth - 1 < scrollLeft + clientWidth - (scrollLeft + clientWidth < scrollWidth - 1 ? obstruction : 0)
+    }
+    const reveal = (item: HTMLElement, animate: boolean, now: Placed) => {
+      anchor = item
+      userScrolledSinceReveal = false
+      last = now
+      // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
+      scroller.scrollTo({ left: computeRevealScrollLeft(last), behavior: animate ? smoothUnlessReduced() : 'auto' })
+    }
+    const chosen = function* (item: HTMLElement) { reveal(item, true, yield* measure(item)) }
     const markUserScroll = () => { userScrolledSinceReveal = true }
     // 在捲軸 / 容器空白處按下(拖捲軸);按在項目上是點選,由選中狀態那條處理
     const onPointerDown = (e: PointerEvent) => { if (e.target === scroller) userScrolledSinceReveal = true }
@@ -275,57 +287,68 @@ export function useRevealSelected<T extends HTMLElement>(
 
     // 1. 選中狀態改變 —— 含「新加進來的項目一掛上去就是選中」(沒有屬性變動,只有 childList;2026-11-12 審查:
     //    FileViewer 原本的 useEffect([activeIndex]) 拿掉後,新縮圖帶著選中掛上來時捲去的是舊的那一個)
-    const mo = new MutationObserver((records) => {
-      const changed = new Set<HTMLElement>()
-      for (const rec of records) {
-        if (rec.type === 'childList') {
-          rec.addedNodes.forEach((node) => {
-            if (!(node instanceof HTMLElement)) return
-            const candidates: HTMLElement[] = [node, ...Array.from(node.querySelectorAll<HTMLElement>(itemSelector))]
-            for (const it of candidates) if (isItem(it) && isSelected(it)) changed.add(it)
-          })
-          continue
-        }
-        if (!isItem(rec.target)) continue
-        if (rec.oldValue === rec.target.getAttribute(attrName)) continue // 設了同一個值,沒有改變
-        changed.add(rec.target)
-      }
-      if (changed.size === 0) return
-      const list = Array.from(changed)
-      const nowSelected = list.filter(isSelected)
-      const target = nowSelected.length === 1 ? nowSelected[0] : nowSelected.length === 0 && list.length === 1 ? list[0] : null
-      if (target) reveal(target, true)
+    let selected = selectedItems()
+    const mo = new MutationObserver(() => {
+      const was = selected
+      selected = selectedItems()
+      const added = selected.filter((el) => !was.includes(el))
+      const changed = added.length ? added : was.filter((el) => !selected.includes(el) && isItem(el))
+      if (changed.length === 1) inStep([chosen(changed[0])])
     })
-    mo.observe(scroller, { attributes: true, attributeFilter: [attrName], attributeOldValue: true, subtree: true, childList: true })
+    mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
     // 2. 鍵盤焦點移到項目上
     const onFocusIn = (e: FocusEvent) => {
-      if (isItem(e.target) && matchesSafe(e.target, ':focus-visible')) reveal(e.target, true)
+      if (isItem(e.target) && matchesSafe(e.target, ':focus-visible')) inStep([chosen(e.target)])
     }
     scroller.addEventListener('focusin', onFocusIn)
 
-    // 3. 容器尺寸改變(observe 當下的第一次回呼 = 掛載後第一次排版)
-    const ro = new ResizeObserver(() => {
-      if (userScrolledSinceReveal) return // 使用者在上一次揭露之後自己捲過 → 尺寸改變不搶回他的位置
-      let target: HTMLElement | null = anchor && anchor.isConnected && isItem(anchor) ? anchor : null
-      if (!target) {
-        const selected = Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter(isSelected)
-        target = selected.length === 1 ? selected[0] : null
-      }
-      if (target) reveal(target, false)
-    })
-    ro.observe(scroller)
+    // 3. 容器尺寸改變(掛上之後的第一次回呼 = 掛載後第一次排版)→ 使用者在上一次揭露之後自己捲過就不搶回他的位置
+    // 4. 容器沒變、裡面有誰變寬、增減、換順序(BL-1320)→ 本來整顆看得到、現在看不到才捲,在繪製前補好、不用動畫;使用者捲走的不拉回來;按住時不捲,放開那一刻再判一次
+    const page = scroller.ownerDocument
+    let frame = 0
+    const judge = function* () {
+      const item = isItem(anchor) ? anchor : selected.length === 1 ? selected[0] : null
+      if (!item) return
+      const now = yield* measure(item)
+      if (last && last.box === now.box) {
+        if (readable(now)) last = now
+        else if (scroller.matches(':active')) {
+          page.addEventListener('pointerup', onRelease)
+          page.addEventListener('dragend', onRelease)
+        } else {
+          // 本來就看不到、使用者又沒捲過 = 上一次揭露的平順捲動還在路上:照樣平順地改去新的位置
+          const seen = readable(last)
+          if (seen || !userScrolledSinceReveal) reveal(item, !seen, now)
+        }
+      } else if (userScrolledSinceReveal) last = now
+      else reveal(item, false, now)
+    }
+    // 下一格才判:放開的當下瀏覽器還算按著
+    const onRelease = () => {
+      stopWaiting()
+      frame = requestAnimationFrame(sizes.again)
+    }
+    const stopWaiting = () => {
+      page.removeEventListener('pointerup', onRelease)
+      page.removeEventListener('dragend', onRelease)
+      cancelAnimationFrame(frame)
+    }
+    const sizes = sizesOf(judge)
+    const stopSizes = watchChildSizes(scroller.firstElementChild ?? scroller, sizes.again, [scroller], sizes)
+    sizes.again() // 不等第一次通知:在尺寸通知裡才掛上的,第一次通知要等下一格
 
     return () => {
       mo.disconnect()
-      ro.disconnect()
+      stopSizes()
+      stopWaiting()
       scroller.removeEventListener('focusin', onFocusIn)
       scroller.removeEventListener('wheel', markUserScroll)
       scroller.removeEventListener('touchstart', markUserScroll)
       scroller.removeEventListener('pointerdown', onPointerDown)
       scroller.removeEventListener(OVERFLOW_USER_SCROLL_EVENT, markUserScroll)
     }
-  }, [scrollRef, itemSelector, attrName, attrValue, reserveArrowWidth])
+  }, [scrollRef, itemSelector, attrName, attrValue, reserveArrowWidth, sizesOf])
 }
 
 // ── 讀屏名稱(換字;2026-11-29,0.1.0-beta.154 BL-012 片)────────────────────────────
@@ -375,6 +398,39 @@ export interface OverflowScrollArrowProps {
 }
 
 /**
+ * 焦點接力(2026-09-29,待辦總帳 OE26;2026-12-26 起 ⌄ 也用):這幾顆工具鈕是條件渲染(spec「典型 scroll 模式組裝」:`!atEnd && canScroll`),
+ * 鍵盤使用者按到底、或容器變寬變得放得下的那一下,焦點正停在它上面(⌄ 的選單開著時在選單裡),卸載會讓焦點掉到 body、下一次 Tab 從文件開頭重來。
+ * layout-effect 的 cleanup 在 React 把節點拿掉之前跑,此時 activeElement 還在 → 交給同一個容器裡的另一側箭頭(到底時左箭頭一定在);
+ * 沒有(內容不再溢出)→ 交給捲動容器本身(`useScrollEdges` 在容器上標 `data-overflow-scroller`,焦點給它時補 tabindex=-1)。
+ * 同 BulkActionBar 的 return-focus,沒有新 prop。
+ */
+function useFocusRelay(ref: React.RefObject<HTMLButtonElement | null>) {
+  React.useLayoutEffect(() => {
+    const el = ref.current
+    return () => {
+      const active = document.activeElement
+      if (!el || (active !== el && !document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))) return
+      let host = el.parentElement
+      while (host && !host.querySelector('[data-overflow-scroller]')) host = host.parentElement
+      if (!host) return
+      const row = host
+      // 等這次 commit 做完再找另一側:同一次 commit 常常「卸掉這一側、掛上另一側」(捲回起點:左箭頭卸、右箭頭掛),
+      // React 先做刪除再做插入,cleanup 當下另一側還不在 DOM 裡 —— 2026-09-29 第一版在這裡直接找,story 閘抓到焦點落到容器而不是箭頭。
+      queueMicrotask(() => {
+        const now = document.activeElement
+        if (now && now !== document.body && row.contains(now)) return // 已有人接手(例如消費者自己搬了焦點)
+        const other = Array.from(row.querySelectorAll<HTMLElement>('[data-overflow-arrow] button')).find((b) => b !== el && b.isConnected)
+        if (other) { other.focus({ preventScroll: true }); return }
+        const scroller = row.querySelector<HTMLElement>('[data-overflow-scroller]')
+        if (!scroller) return
+        if (!scroller.hasAttribute('tabindex')) scroller.setAttribute('tabindex', '-1')
+        scroller.focus({ preventScroll: true })
+      })
+    }
+  }, [ref])
+}
+
+/**
  * Scroll arrow button — canonical horizontal overflow affordance。
  *
  * **絕對定位**在容器的 `left-0` / `right-0`,使用 `pointer-events-none` 外層 +
@@ -391,31 +447,7 @@ export const OverflowScrollArrow: React.FC<OverflowScrollArrowProps> = ({
 }) => {
   const defaultLabel = direction === 'left' ? OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS.scrollLeft : OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS.scrollRight
   const buttonRef = React.useRef<HTMLButtonElement>(null)
-  // ── 焦點接力(2026-09-29,待辦總帳 OE26)──
-  // 箭頭是條件渲染(spec「典型 scroll 模式組裝」:`!atEnd && canScroll`),鍵盤使用者按到底的那一下,焦點正停在它上面,
-  // 卸載會讓焦點掉到 body、下一次 Tab 從文件開頭重來。layout-effect 的 cleanup 在 React 把節點拿掉之前跑,此時 activeElement
-  // 還是這顆鈕 → 交給同一個容器裡的另一側箭頭(到底時左箭頭一定在);另一側也沒有(內容不再溢出)→ 交給捲動容器本身
-  //(`useScrollEdges` 在容器上標 `data-overflow-scroller`,焦點給它時補 tabindex=-1)。同 BulkActionBar 的 return-focus,沒有新 prop。
-  React.useLayoutEffect(() => {
-    const el = buttonRef.current
-    return () => {
-      if (!el || document.activeElement !== el) return
-      const host = el.closest<HTMLElement>('[data-overflow-arrow]')?.parentElement
-      if (!host) return
-      // 等這次 commit 做完再找另一側:同一次 commit 常常「卸掉這一側、掛上另一側」(捲回起點:左箭頭卸、右箭頭掛),
-      // React 先做刪除再做插入,cleanup 當下另一側還不在 DOM 裡 —— 2026-09-29 第一版在這裡直接找,story 閘抓到焦點落到容器而不是箭頭。
-      queueMicrotask(() => {
-        const active = document.activeElement
-        if (active && active !== document.body && host.contains(active)) return // 已有人接手(例如消費者自己搬了焦點)
-        const other = Array.from(host.querySelectorAll<HTMLElement>('[data-overflow-arrow] button')).find((b) => b !== el && b.isConnected)
-        if (other) { other.focus({ preventScroll: true }); return }
-        const scroller = host.querySelector<HTMLElement>('[data-overflow-scroller]')
-        if (!scroller) return
-        if (!scroller.hasAttribute('tabindex')) scroller.setAttribute('tabindex', '-1')
-        scroller.focus({ preventScroll: true })
-      })
-    }
-  }, [])
+  useFocusRelay(buttonRef)
   return (
     <div
       data-overflow-arrow={direction}
@@ -461,23 +493,26 @@ export interface OverflowMenuTriggerButtonProps
  * 把 `<DropdownMenu> <DropdownMenuTrigger asChild> <OverflowMenuTriggerButton /> ... </DropdownMenu>`
  * 串起來。
  */
-export const OverflowMenuTriggerButton = React.forwardRef<
+export const OverflowMenuTriggerButton = /* @__PURE__ */ named('OverflowMenuTriggerButton', /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   OverflowMenuTriggerButtonProps
->(({ 'aria-label': ariaLabel, ...props }, ref) => (
-  <Button
-    ref={ref}
-    variant="text"
-    size="sm"
-    iconOnly
-    startIcon={ChevronDown}
-    aria-label={ariaLabel}
-    {...props}
-  />
-))
-OverflowMenuTriggerButton.displayName = 'OverflowMenuTriggerButton'
+>(({ 'aria-label': ariaLabel, ...props }, ref) => {
+  const buttonRef = React.useRef<HTMLButtonElement>(null)
+  useFocusRelay(buttonRef)
+  return (
+    <Button
+      ref={useComposedRefs(buttonRef, ref)}
+      variant="text"
+      size="sm"
+      iconOnly
+      startIcon={ChevronDown}
+      aria-label={ariaLabel}
+      {...props}
+    />
+  )
+}))
 
 // ── Hook re-exports ──────────────────────────────────────────────────────
 // 讓消費者只從本 module import 所有 overflow 相關的 API。
 
-export { useScrollEdges, useOverflowIndices }
+export { useOverlaidScrollEdges, useScrollEdges, useOverflowIndices }

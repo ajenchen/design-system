@@ -319,7 +319,7 @@ const stage = args[0] === 'ci'
       ? 'vulnerability'
       : 'unexpected'
 if (stage === process.env.FAKE_SETUP_FAIL_STAGE) process.exit(stage === 'install' ? 31 : stage === 'signature' ? 32 : 33)
-if (stage === 'signature') process.exit(0)
+if (stage === 'signature') { console.log(JSON.stringify({ invalid: [], missing: [], verified: [] })); process.exit(0) }
 if (stage === 'vulnerability') {
   const vulnerabilities = JSON.parse(process.env.FAKE_SETUP_AUDIT_VULNERABILITIES)
   console.log(JSON.stringify({
@@ -601,7 +601,7 @@ test('fresh exact dual-overlay lock supports verified install, audits, and the a
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
     `check:--repo ${value.root} --hooks-off`,
@@ -723,7 +723,7 @@ test('dependency-only setup authenticates dependencies without executing install
   assert.deepEqual(value.ordered(), [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ])
@@ -833,13 +833,13 @@ for (const [stage, expected] of [
   ['signature', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
   ['vulnerability', [
     'runtime-factory',
     'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-    'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+    'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
     'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
     'runtime-cleanup',
   ]],
@@ -852,7 +852,7 @@ for (const [stage, expected] of [
     const expectedSteps = expected || [
       'runtime-factory',
       'verified-npm:ci --legacy-peer-deps --ignore-scripts --registry=https://registry.npmjs.org/',
-      'verified-npm:audit signatures --registry=https://registry.npmjs.org/',
+      'verified-npm:audit signatures --json --include-attestations --registry=https://registry.npmjs.org/',
       'verified-npm:audit --audit-level=high --json --registry=https://registry.npmjs.org/',
       'runtime-cleanup',
       `check:--repo ${value.root} --hooks-off`,
@@ -982,7 +982,7 @@ test('platform and command contract is closed and native Windows is unsupported'
   assert.throws(() => assertSupportedSetupPlatform('win32'), /native Windows is unsupported/)
   assert.deepEqual(SETUP_GOVERNANCE_NPM_STEPS, [
     ['ci', '--legacy-peer-deps', '--ignore-scripts', '--registry=https://registry.npmjs.org/'],
-    ['audit', 'signatures', '--registry=https://registry.npmjs.org/'],
+    ['audit', 'signatures', '--json', '--include-attestations', '--registry=https://registry.npmjs.org/'],
     ['audit', '--audit-level=high', '--json', '--registry=https://registry.npmjs.org/'],
   ])
   const source = readFileSync('scripts/setup-governance.mjs', 'utf8')

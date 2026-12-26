@@ -607,7 +607,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -791,7 +791,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "source": "providers/codex/skills/product-story-film",
       "classification": null,
       "destination": null
@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "61707eb3c4582de8261978a209b73082564d352a9a4145a1ac4f8f861e9ad2d3",
+      "sha256": "d679e630814a2764e9afefaf599efe23322241a94d52dbfe22ba0303cd6e70b5",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1175,7 +1175,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
-      "sha256": "e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
+      "sha256": "86393b56a1358b3948cf879ae43ec400c5aefc3b2544fc6cc10507e8164165be",
       "source": "scripts/lib/governance-dependency-bootstrap.mjs",
       "classification": null,
       "destination": "scripts/lib/governance-dependency-bootstrap.mjs"
@@ -1215,7 +1215,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
-      "sha256": "50fa281a354d18e9b7c99c65b7730c4f5c3507d15987cb8d95123832b89b1174",
+      "sha256": "6ff376cb2245385017c1f2051a0dabb6fe293d545f464c03cd0d9eb8287fb92f",
       "source": "scripts/lib/launch-browser.mjs",
       "classification": null,
       "destination": "scripts/lib/launch-browser.mjs"
@@ -1383,7 +1383,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "4c333db617fb2f6b30a9caea0ec554337d0d4e995300fcb4c358eae2fbba8b1d",
+      "sha256": "a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"
@@ -1799,7 +1799,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/lib/_micro_geometry.sh",
-      "sha256": "9bcd32e4a22e10904330a878ac447b6cc06ef2ebe8743e2c7ce746ae10b09fc3",
+      "sha256": "507b63144fe651b2f84aa3dcc3d94e54d4c9db2cb707eba25ac3bfc56980912c",
       "source": "lib/_micro_geometry.sh",
       "classification": "HELPER",
       "destination": null
@@ -1847,7 +1847,7 @@
     {
       "schemaVersion": 1,
       "file": "launchers/approval-evidence.mjs",
-      "sha256": "eee61bee6a5ea077dd6fdc0dac6791ab98c1a5e204b46522adde3c9d0404a567",
+      "sha256": "8c718cabfb31668fc9abc4c831ab43a8687c6d45e4bed5971ad5cb0b431875fa",
       "source": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
       "classification": null,
       "destination": null
@@ -2551,7 +2551,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "source": "skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
       "classification": null,
       "destination": null
@@ -2735,7 +2735,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "source": "skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
       "classification": null,
       "destination": null
@@ -3527,7 +3527,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "source": "skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
       "classification": null,
       "destination": null
@@ -3711,7 +3711,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "source": "skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
       "classification": null,
       "destination": null
@@ -4575,7 +4575,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "source": null,
       "classification": null,
       "destination": null
@@ -4759,7 +4759,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "source": null,
       "classification": null,
       "destination": null

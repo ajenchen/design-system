@@ -27,6 +27,7 @@ import { MoreVertical, Plus } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { useOverflowMenuOpen } from '@/design-system/hooks/use-overflow-items'
 import { TOOLBAR_CREATE_INDEX, TOOLBAR_ITEM_NO_SHRINK, useCalendarToolbar, type CalendarToolbarItemEntry } from './calendar-toolbar-context'
 
 export interface CalendarToolbarOverflowMenuProps {
@@ -37,12 +38,13 @@ export interface CalendarToolbarOverflowMenuProps {
 }
 
 export function CalendarToolbarOverflowMenu({ owner, children }: CalendarToolbarOverflowMenuProps) {
-  const { moreLabel, overflowTriggerRef, claimOverflow } = useCalendarToolbar('CalendarOverflowMenu')
+  const { moreLabel, overflowTriggerRef, claimOverflow, collapsedIndices } = useCalendarToolbar('CalendarOverflowMenu')
   const pinned = owner === 'product' && flattenChildren(children).length > 0
+  const menu = useOverflowMenuOpen(!pinned && collapsedIndices.length === 0)
   // 產品那一顆掛著時 Calendar 不接自己的(畫面更新前就拿掉,不會同時看到兩顆)
   React.useLayoutEffect(() => (owner === 'product' ? claimOverflow() : undefined), [owner, claimOverflow])
   return (
-    <DropdownMenu>
+    <DropdownMenu {...menu}>
       <DropdownMenuTrigger asChild>
         <Button
           ref={overflowTriggerRef(owner, pinned)}

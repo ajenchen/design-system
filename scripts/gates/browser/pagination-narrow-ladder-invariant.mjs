@@ -27,19 +27,44 @@
  *
  *   P8 內容變短要放回來、翻頁不換階(「門檻不寫死」):總筆數變少、每頁筆數變大、換成較短的字之後,同一個寬度的那一列要跟一開始就短的那份一樣;
  *      反過來,只翻頁(每一頁的寬本來就差一點)不換階,下一頁鈕才不會在指標底下移走。同 P7 用原始碼現場打包;容器寬由兩份的自然寬現算,不寫死。
+ *   P9 畫好之後字型檔才到、換成更寬的字(BL-1292):容器沒動,要跟一開始就用這個字的那份一樣(降同一階)。
+ *   P10 外層換密度再換回來:整頁直接改屬性、外層區塊由 React 重畫改,三種密度屬性,111 種寬,每次換完都要跟在那個密度下重新掛上的一樣;
+ *      換的那 12 個影格裡同一份不來回跳。
+ *   P11 翻過頁之後,外層把密度屬性寫回同一個值:不換階(下一頁鈕不會在指標底下移走)。
+ *   P12 同一件事在圖表的座標字上(chart.spec.md「邊界案例」):Recharts 把量過的字寬存在整頁共用的快取,字型檔晚到不會重量。放在這裡是跟 P9 共用同一套
+ *      晚到的字與做法。兩種先後都量:圖表在畫面上時載完、載完當下沒有圖表而之後才掛上。x 軸的字不互疊、依內容寬的 y 軸不切字。
+ *   P13 畫好之後才換密度、只有間距變(BL-1316):變大、變小都要跟一開始就用這個間距的那份一樣。
+ *   P14 焦點停在會被收掉的那一顆(每頁筆數選單、頭尾與鄰近頁碼):縮窄容器、換成寬鬆密度之後,焦點交給還在的下一顆、沒有才上一顆,不掉到 body(BL-1331)。
+ *      整列每一顆各停一次;還在的那幾顆焦點留在原處。
+ *   P15 整塊藏起來(切到別的分頁)再切回來:畫出來的第一格就要對,不先用別的階畫一格。一開始就藏著、藏著時換筆數 / 密度 / 語言 / 翻頁也一樣;翻過頁之後藏起來再切回來,不趁機換階。
+ *      直接改外層的 display、不經 React 重畫;第一格在分頁列的尺寸通知之後、繪製之前讀。
+ *   P16 產品從外面換頁、筆數變少,握著焦點的頁碼不見了:焦點交給目前頁,不掉到 body。使用者自己點頁碼、按上一頁 / 下一頁:焦點留在按的那一顆;焦點在外面或已經離開:不搶(BL-1352)。
+ *   P17 同一件事(P15)在捲動箭頭 / 選單鈕(Tabs、ChipGroup)、輪播圓點與月曆的「+N」上:切走再切回、一開始就藏著,畫出來的第一格就對;藏著的期間不重畫。
+ *   P18 同一件事在滑桿的把手與圖表上(BL-1360):兩個都是第三方零件自己量大小,藏著時記成 0、切回來晚一格才改(把手偏最多半顆、整張圖不見、圖例不留位置)。
+ *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
+ *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「字型檔載完也清掉重量:先前的寬是用備用字型量的」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「外層換了密度也清掉重量:先前的寬是照舊密度量的」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「字型檔比圖表晚到時,座標字照新的字寬重排」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「切回來的第一格就畫好座標、格線與圖例」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「圖留在藏之前的倍率與位置;再出現的第一格就在那裡」
+ * @implements packages/design-system/src/components/Slider/slider.spec.md#視覺規格(單一組,不隨 size 變) 「整塊藏起來(分頁、收合區塊)再切回來:切回來的第一格把手就在該在的位置。」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**焦點停在被收掉的那一顆上**」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, wideTestFont } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -119,9 +144,10 @@ async function measureLateData(page, mutate) {
 /** 修前的寫法:量測器拿 ref 物件,只在第一次掛載時掛得上(ref 換了元素不會重跑 effect) */
 const refObjectMutant = (src) => [
   [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
-  [/if \(!nav\) return\n(\s*)const kids/, 'const nav = navRef.current\n$1if (!nav) return\n$1const kids'],
+  [/if \(!nav\) return\n(\s*)if \(nav\.children/, 'const nav = navRef.current\n$1if (!nav) return\n$1if (nav.children'],
   [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
-  [/\}, \[nav\]\)/, '}, [navRef])'],
+  [/nav(\?\.contains\([^\n]*\n {2}\}, )\[nav\]\)/, 'navRef.current$1[navRef])'],
+  [/(goTo\(t - 1\)\n {2}\}, )\[nav\]\)/, '$1[navRef])'],
   [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
   [/const \[nav, setNav\] = React\.useState<HTMLElement \| null>\(null\)/, 'const nav = React.useRef<HTMLElement | null>(null)'],
   [/useComposedRefs<HTMLElement>\(setNav, ref\)/, 'useComposedRefs<HTMLElement>(nav, ref)'],
@@ -192,17 +218,121 @@ async function measureContentChange(page, mutate) {
       await set({ name, changed: true })
       shrink.push({ name, width, after: await read('long'), want: await read('short') })
     }
+    // P9:畫好之後字型檔才到。short 在字到了之後重新掛一份 = 一開始就用這個字
+    await set({ name: '換成較短的字', changed: true })
+    const lateWidth = Math.ceil(await natural('long')) + 8
+    await setWidth(lateWidth)
+    const lateBefore = await read('long')
+    await page.evaluate(async (data) => { const face = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(face); window.__lateFont = face; await face.load() }, wideTestFont())
+    await settle()
+    const late = { width: lateWidth, before: lateBefore, after: await read('long') }
+    await page.evaluate(() => window.__set(null)); await settle(); await set({ name: '換成較短的字', changed: true }); await setWidth(lateWidth)
+    late.want = await read('long')
+    await page.evaluate(() => document.fonts.delete(window.__lateFont)); await settle()
+    // P13:只換間距。容器剛好放得下標準間距;寬鬆間距多幾 px 就放不下
+    const spaced = []
+    const tier = async (value) => { await page.evaluate((v) => document.documentElement.setAttribute('data-layout-space', v), value); await settle() }
+    for (const [from, to] of [['md', 'lg'], ['lg', 'md']]) {
+      const mount = async (value) => { await page.evaluate(() => window.__set(null)); await tier(value); await set({ name: '換成較短的字', changed: true }) }
+      await mount('md')
+      const spaceWidth = Math.ceil(await natural('long')) + 1
+      const drawn = async (value) => { await page.evaluate(() => window.__set(null)); await mount(value); await setWidth(spaceWidth); return read('long') }
+      const want = await drawn(to), before = await drawn(from)
+      await tier(to)
+      spaced.push({ from, to, width: spaceWidth, before, after: await read('long'), want })
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-layout-space'))
     await set({ name: 'turn' })
     const width = await between('翻頁')
     await setWidth(width)
     const before = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
     await set({ name: 'turn', changed: true })
     const after = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
+    // P11:翻過頁之後,外層補寫一個同樣的密度、再寫回同一個值
+    const rewritten = []
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => document.documentElement.setAttribute('data-density', 'md')); await settle()
+      rewritten.push((await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單')
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
     const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
     if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
-    return { shrink, turn: { width, before, after } }
+    return { shrink, late, spaced, turn: { width, before, after, rewritten } }
   } finally { dispose() }
 }
+const p9Problem = ({ late }) => {
+  if (JSON.stringify(late.before) === JSON.stringify(late.want)) throw new InstrumentError(`P9:容器 ${late.width}px 換上寬字之後該有的樣子跟之前一樣 —— 量不到`)
+  return JSON.stringify(late.after) === JSON.stringify(late.want) ? '' : `容器 ${late.width}:子元素寬 ${JSON.stringify(late.after)},應為 ${JSON.stringify(late.want)}`
+}
+const p11Problem = ({ turn }) => (turn.rewritten.every((v) => v === turn.after) ? '' : `容器 ${turn.width}:${[turn.after, ...turn.rewritten].join(' → ')}`)
+// 每次寫都清(沒有看排版條件有沒有變)
+const REWRITE_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], measure\)/, 'watchSpacing([nav], () => { needRef.current = []; measure() })')
+const LATE_FONT_MUTANT = (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n[\s\S]*?\n {4}\}\)/, '() => {}')
+// P12:四個長日期用備用字放得下、放大 150% 就擠不下;y 軸依內容寬
+const CHART_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Bar, BarChart, XAxis, YAxis } from 'recharts'
+import { ChartContainer } from '@/design-system/components/Chart/chart'
+function App() {
+  const [year, setYear] = React.useState(null)
+  window.__year = setYear
+  return <main id="ready" style={{ width: 432, minHeight: 1 }}>{year && <ChartContainer key={year} config={{ sales: { label: '營收', color: 'var(--chart-1)' } }}>
+    <BarChart data={['7 July ', '8 August ', '9 Sept ', '10 Oct '].map((day) => ({ day: day + year, sales: 5000000 + year }))}>
+      <XAxis dataKey="day" /><YAxis width="auto" /><Bar dataKey="sales" isAnimationActive={false} />
+    </BarChart>
+  </ChartContainer>}</main>
+}
+createRoot(document.getElementById('root')).render(<App />)
+`
+/** 回傳 { live, later },各 = { before, after };before / after = { labels, overlap, cut } */
+async function measureChartLateFont(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: CHART_HARNESS, harnessName: 'chart-late-font-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  // 重量 = 圖表自己的 store 隔格通知 + 還原 + y 軸改寬再排一次,等 24 個影格
+  const settle = () => page.evaluate(() => new Promise((done) => { let n = 24; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+  const show = async (year) => { await page.evaluate((y) => window.__year(y), year); if (year) await page.waitForSelector('.recharts-xAxis-tick-labels text'); await settle() }
+  const read = () => page.evaluate(() => {
+    const box = (sel) => [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect())
+    const x = box('.recharts-xAxis-tick-labels text'), y = box('.recharts-yAxis-tick-labels text'), svg = document.querySelector('svg.recharts-surface').getBoundingClientRect()
+    return { labels: x.length, overlap: Math.round(Math.max(...x.slice(1).map((r, i) => x[i].right - r.left))), cut: Math.round(svg.left - Math.min(...y.map((r) => r.left))) }
+  })
+  const loadFont = async () => {
+    await page.evaluate(async (data) => { const face = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(face); window.__lateFont = face; await face.load() }, wideTestFont())
+    await settle()
+  }
+  const dropFont = () => page.evaluate(() => document.fonts.delete(window.__lateFont))
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [CHART_HARNESS] }) })
+    const out = {}
+    await show(2026)
+    out.live = { before: await read() }
+    await loadFont()
+    out.live.after = await read()
+    await show(null); await dropFont(); await show(2027)
+    out.later = { before: await read() }
+    await show(null); await loadFont(); await show(2027)
+    out.later.after = await read()
+    await dropFont()
+    for (const [name, { before }] of Object.entries(out)) if (before.labels !== 4 || before.overlap > 0 || before.cut > 0) throw new InstrumentError(`P12「${name}」:用備用字時就不是四個都放得下 ${JSON.stringify(before)} —— 量不到`)
+    return out
+  } finally { dispose() }
+}
+// 一個都不剩就沒有「疊」可量,不算通過
+const p12Problems = (rows) => Object.entries(rows).filter(([, { after }]) => after.labels < 2 || after.overlap > 0 || after.cut > 0)
+  .map(([name, { after }]) => `${name === 'live' ? '在畫面上時載完' : '載完才掛上'}:${after.labels} 個日期,最多疊 ${after.overlap}px,y 軸的字切掉 ${after.cut}px`)
+const CHART_MUTANTS = [
+  ['字型檔晚到不重量(修前)', (src) => replaceOnce(replaceOnce(src, /return onFontsLoaded\(\(\) => setRound\(fontLoads\)\)/, ''), /fontLoads \+= 1/, ''), 2],
+  ['舊的字寬沒擠乾淨', (src) => replaceOnce(src, /TEXT_CACHE_SIZE = 2000/, 'TEXT_CACHE_SIZE = 2'), 2],
+  ['座標軸沒重排', (src) => replaceOnce(src, /REMEASURE_NUDGE = 0\.01/, 'REMEASURE_NUDGE = 0'), 1],
+  ['載完才掛上的沒清', (src) => replaceOnce(src, /cleared === fontLoads \? 0 : fontLoads/, '0'), 1],
+]
+const p13Problem = ({ spaced }) => {
+  for (const r of spaced) if (JSON.stringify(r.before) === JSON.stringify(r.want)) throw new InstrumentError(`P13:容器 ${r.width}px,間距 ${r.from} 與 ${r.to} 該有的樣子一樣 —— 量不到`)
+  return spaced.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `間距 ${r.from} → ${r.to}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`).join(' / ')
+}
+const NO_SPACING_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], measure\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
   turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
@@ -210,6 +340,399 @@ const p8Problems = ({ shrink, turn }) => ({
 const P8_MUTANTS = [
   ['內容換了不清舊的寬(修前)', (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{ needRef\.current = \[\] \}, \[contentKey\]\)/, ''), (bad) => bad.shrink.length === 3 && bad.turn.length === 0],
   ['翻頁也算換內容', (src) => replaceOnce(src, /const contentKey = \[\n/, 'const contentKey = [\n      page,\n'), (bad) => bad.shrink.length === 0 && bad.turn.length === 1],
+]
+// P10:外層換密度再換回來。每一種寬各放一份(一次換、一起看),跟同一個密度下重新掛上的比
+const DENSITY_ATTRS = ['data-density', 'data-ui-size', 'data-layout-space']
+const DENSITY_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+const WIDTHS = Array.from({ length: 111 }, (_, i) => 160 + i * 4)
+const EN = { range: (a, b, n) => a + '-' + b + ' of ' + n + ' records', pageSizeOption: (n) => n + ' records per page' }
+function App() {
+  const [{ epoch, region, plain, total, page, en }, setState] = React.useState({ epoch: 0, region: {}, plain: false, total: 1280, page: 1, en: false })
+  window.__set = (next) => setState((s) => ({ ...s, ...next }))
+  window.__region = (next) => setState((s) => ({ ...s, region: next }))
+  window.__remount = () => setState((s) => ({ ...s, epoch: s.epoch + 1 }))
+  return <main id="ready" {...region}>{WIDTHS.map((w) => <div key={epoch + '-' + w} data-w={w} style={{ width: w }}><Pagination total={total} page={page} onPageChange={() => {}} labels={en ? EN : undefined} {...(plain ? {} : { showTotal: true, pageSizeOptions: [20, 50] })} /></div>)}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/**
+ * 回傳 { switches: [{ name, bad: [說明], moved }], flicker: [說明] };moved = 該換階的有幾份(看重新掛上的,不看換完的)。
+ * name = 哪個屬性 × 誰改的(整頁直接改屬性 / 外層區塊由 React 重畫改)× 換成哪個;bad = 換完跟重新掛上不一樣的寬;
+ * flicker = 換密度之後的 12 個影格裡,同一份換過去又換回來的。
+ */
+async function measureDensity(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: DENSITY_HARNESS, harnessName: 'pagination-density-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  // 一份的樣子 = 左側有沒有字、頁碼格數、有沒有選單;一起記 12 個影格
+  const run = (what, arg) => page.evaluate(([kind, a]) => new Promise((done) => {
+    const look = () => [...document.querySelectorAll('[data-w]')].map((box) => {
+      const nav = box.querySelector('nav')
+      return `${nav.querySelector(':scope > span')?.textContent ? '字' : '-'}${nav.querySelectorAll('ul > li').length}${nav.querySelector('[data-field-mode]') ? '選單' : ''}`
+    })
+    // 切回來:直接改外層的 display(React 沒有重畫),第一張 = 真正畫出來的第一格 —— 自己的尺寸通知掛得比分頁列晚,排在它們後面、在繪製前
+    const show = (finish) => {
+      const main = document.getElementById('ready')
+      main.style.display = ''
+      const last = new ResizeObserver(() => {
+        last.disconnect()
+        const shown = [look()]
+        let n = 12
+        const tick = () => { shown.push(look()); if (n--) requestAnimationFrame(tick); else finish({ frames: shown, widths: [...document.querySelectorAll('[data-w]')].map((b) => +b.dataset.w) }) }
+        requestAnimationFrame(tick)
+      })
+      last.observe(main)
+    }
+    const frames = [look()]
+    if (kind === 'page') { if (a.value) document.documentElement.setAttribute(a.attr, a.value); else document.documentElement.removeAttribute(a.attr) }
+    if (kind === 'region') window.__region(a.value ? { [a.attr]: a.value } : {})
+    if (kind === 'remount') window.__remount()
+    if (kind === 'set') window.__set(a)
+    if (kind === 'hide') document.getElementById('ready').style.display = 'none'
+    if (kind === 'show') return show(done)
+    let n = 12
+    const tick = () => { frames.push(look()); if (n--) requestAnimationFrame(tick); else done({ frames, widths: [...document.querySelectorAll('[data-w]')].map((b) => +b.dataset.w) }) }
+    requestAnimationFrame(tick)
+  }), [what, arg])
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [DENSITY_HARNESS] }) })
+    await run('remount')
+    const switches = [], flicker = []
+    for (const attr of DENSITY_ATTRS) for (const by of ['page', 'region']) for (const value of ['lg', 'md']) {
+      const name = `${attr}=${value}(${by === 'page' ? '整頁' : '區塊'})`
+      const { frames, widths } = await run(by, { attr, value })
+      const got = frames.at(-1)
+      widths.forEach((w, i) => {
+        const seen = frames.map((f) => f[i]).filter((v, k, all) => k === 0 || v !== all[k - 1])
+        if (new Set(seen).size < seen.length) flicker.push(`${name} 寬 ${w}:${seen.join(' → ')}`)
+      })
+      const want = (await run('remount')).frames.at(-1)
+      switches.push({ name, moved: want.filter((v, i) => v !== frames[0][i]).length, bad: widths.flatMap((w, i) => (got[i] === want[i] ? [] : [`${w}:${got[i]},應為 ${want[i]}`])) })
+      if (value === 'md') { await run(by, { attr, value: null }); await run('remount') }
+    }
+    // P15:整塊藏起來(切到別的分頁)再切回來。每一種:藏著時做一件事,切回來的第一格起就要是該有的樣子(同一個狀態下重新掛上的;翻頁不換階,只要不變)
+    const hidden = []
+    const START = { total: 1280, page: 1, en: false, region: {} }
+    const WHILE_HIDDEN = [
+      ['藏起來再切回來', null], ['一開始就藏著', 'remount'],
+      ['藏著時換筆數', { total: 128000 }], ['藏著時換密度', { region: { 'data-density': 'lg' } }], ['藏著時換語言', { en: true }], ['藏著時翻頁', { page: 30 }], ['翻過頁之後藏起來再切回來', 'turned'],
+    ]
+    for (const plain of [false, true]) for (const [what, change] of WHILE_HIDDEN) {
+      await run('set', { ...START, plain, page: change === 'turned' ? 30 : 1 }); await run('remount')
+      // 從寬的頁翻到窄的頁:階留著不動,藏起來再切回來也不能趁機換
+      const turned = change === 'turned' ? (await run('set', { page: 1 })).frames.at(-1) : null
+      await run('hide')
+      if (change === 'remount') await run('remount'); else if (change && !turned) await run('set', change)
+      const { frames, widths } = await run('show')
+      const settled = frames.at(-1)
+      const want = turned ?? (change?.page ? settled : (await run('remount')).frames.at(-1))
+      if (new Set(want).size < 3) throw new InstrumentError(`P15「${what}」:這些寬只有 ${new Set(want).size} 種樣子 —— 量不到`)
+      const wrong = widths.filter((_, k) => frames.some((f) => f[k] !== want[k]))
+      if (wrong.length) { const k = widths.indexOf(wrong[0]); hidden.push(`${what}(${plain ? '只有頁碼' : '有總筆數與選單'})${wrong.length} 種寬不對(寬 ${wrong[0]}:${frames.map((f) => f[k]).filter((v, n, all) => !n || v !== all[n - 1]).join(' → ')},應為 ${want[k]})`) }
+    }
+    await run('set', { ...START, plain: false })
+    const still = switches.filter((s) => s.name.includes('=lg') && s.moved === 0)
+    if (still.length) throw new InstrumentError(`P10:換成寬鬆之後沒有一份該換階(${still.map((s) => s.name).join('、')})—— 量不到`)
+    return { switches, flicker, hidden }
+  } finally { dispose() }
+}
+const p10Problems = ({ switches, flicker }) => [...switches.filter((s) => s.bad.length).map((s) => `${s.name} ${s.bad.length} 種寬不對(${s.bad.slice(0, 2).join(';')})`), ...flicker.slice(0, 2).map((f) => `來回跳:${f}`)]
+const LATE_SHOW_MUTANT = (src) => replaceOnce(src, /new ResizeObserver\(\(\) => flushSync\(measure\)\)/, 'new ResizeObserver(() => measure())')
+const HIDDEN_MUTANT = (src) => replaceOnce(src, /if \(nav\.clientWidth === 0\) return/, '')
+const DENSITY_MUTANT = (src) => replaceOnce(src, /if \(layout !== layoutRef\.current\) \{[^\n]*\}/, '')
+// P14:焦點停在會被收掉的那一顆
+const HELD_FOCUS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+function App() {
+  const [{ epoch, page, total }, setState] = React.useState({ epoch: 0, page: 100, total: 4000 })
+  window.__remount = () => setState((s) => ({ epoch: s.epoch + 1, page: 100, total: 4000 }))
+  window.__go = (next) => setState((s) => ({ ...s, ...next }))
+  return <main id="ready"><input id="outside" aria-label="外面" /><div id="box" style={{ width: 900 }}><Pagination key={epoch} showTotal total={total} page={page} onPageChange={(next) => window.__go({ page: next })} pageSizeOptions={[20, 50]} /></div></main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳每一顆 { how, from, got, want };want = 原順序裡還在的下一顆(含自己),沒有才上一顆 */
+async function measureHeldFocus(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HELD_FOCUS_HARNESS, harnessName: 'pagination-held-focus-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [HELD_FOCUS_HARNESS] }) })
+    return await page.evaluate(async () => {
+      const box = document.getElementById('box'), root = document.documentElement
+      const settle = () => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
+      const controls = () => [...box.querySelectorAll('nav button, nav [role="combobox"]')]
+      const nameOf = (el) => (!el || el === document.body ? 'body' : el.getAttribute('role') === 'combobox' ? '每頁筆數' : el.getAttribute('aria-label') || el.textContent)
+      const rows = []
+      const run = async (how, start, change) => {
+        const reset = async () => { root.setAttribute('data-density', 'md'); box.style.width = start; window.__remount(); await settle() }
+        await reset()
+        const before = controls().map(nameOf)
+        for (let i = 0; i < before.length; i++) {
+          await reset()
+          controls()[i].focus(); change(); await settle()
+          const after = controls().map(nameOf)
+          rows.push({ how, from: before[i], got: nameOf(document.activeElement), want: before.slice(i).find((n) => after.includes(n)) ?? before.slice(0, i).reverse().find((n) => after.includes(n)), gone: !after.includes(before[i]) })
+        }
+      }
+      await run('縮窄', '900px', () => { box.style.width = '170px' })
+      box.style.width = '900px'; root.setAttribute('data-density', 'md'); window.__remount(); await settle()
+      const nav = box.querySelector('nav')
+      const fits = [...nav.children].reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + parseFloat(getComputedStyle(nav).columnGap || '0') * (nav.children.length - 1)
+      await run('換成寬鬆', `${Math.ceil(fits) + 1}px`, () => root.setAttribute('data-density', 'lg'))
+      root.removeAttribute('data-density')
+      // P16:寬度不變,換頁
+      const turned = []
+      const pageAt = (name) => controls().find((el) => nameOf(el) === name)
+      const turn = async (how, from, act, want) => {
+        box.style.width = '900px'; window.__remount(); await settle()
+        if (from === '外面') document.getElementById('outside').focus(); else pageAt(from).focus()
+        if (!document.activeElement || document.activeElement === document.body) return turned.push({ how, from, got: '沒停上去', want })
+        act(); await settle()
+        turned.push({ how, from, got: document.activeElement.id === 'outside' ? '外面' : nameOf(document.activeElement), want, gone: from !== '外面' && !pageAt(from) })
+      }
+      for (const [from, page] of [['101', 99], ['100', 1], ['99', 1], ['99', 101]]) await turn(`從外面換到第 ${page} 頁`, from, () => window.__go({ page }), String(page))
+      await turn('筆數變少', '200', () => window.__go({ total: 1000, page: 50 }), '50')
+      await turn('自己點頁碼', '101', () => document.activeElement.click(), '101')
+      await turn('自己按下一頁', '下一頁', () => document.activeElement.click(), '下一頁')
+      await turn('從外面換到第 1 頁', '外面', () => window.__go({ page: 1 }), '外面')
+      await turn('焦點離開之後從外面換到第 1 頁', '99', () => { document.activeElement.blur(); window.__go({ page: 1 }) }, 'body')
+      return { rows, turned }
+    })
+  } finally { dispose() }
+}
+const p14Problems = (rows) => {
+  for (const [how, least] of [['縮窄', 5], ['換成寬鬆', 1]]) if (rows.filter((r) => r.how === how && r.gone).length < least) throw new InstrumentError(`P14「${how}」:被收掉的不到 ${least} 顆 —— 量不到`)
+  return rows.filter((r) => r.got !== r.want).map((r) => `${r.how},焦點在「${r.from}」→「${r.got}」,應為「${r.want}」`)
+}
+const p16Problems = (turned) => {
+  if (turned.filter((r) => r.gone).length < 5) throw new InstrumentError(`P16:握著焦點的頁碼不見的不到 5 次 —— 量不到`)
+  return turned.filter((r) => r.got !== r.want).map((r) => `${r.how},焦點在「${r.from}」→「${r.got}」,應為「${r.want}」`)
+}
+const TURN_FOCUS_MUTANT = (src) => replaceOnce(src, /pageGoneRef\.current \|\| held/, 'held')
+const TURN_STEAL_MUTANT = (src) => replaceOnce(src, /if \(!slot && nav\?\.contains\(document\.activeElement\)\)/, 'if (!slot)')
+const HELD_FOCUS_MUTANT = (src) => replaceOnce(src, /if \(target\) handFocusTo\(target, \{ preventScroll: true \}\)/, '')
+// P17:P15 同一件事在捲動箭頭 / 選單鈕、輪播圓點與月曆上(量 0 寬會把箭頭收掉、圓點剩一顆就不畫、把事件收成「+N」)
+const HIDDEN_OTHERS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Carousel, CarouselContent, CarouselItem, CarouselDots } from '@/design-system/components/Carousel/carousel'
+const NAMES = ['總覽', '任務清單', '里程碑', '檔案', '討論', '會議紀錄', '成員', '異動紀錄']
+const EVENTS = Array.from({ length: 12 }, (_, i) => ({ id: 'e' + i, title: '上線準備 ' + i, start: '2026-07-15T' + String(9 + (i % 3)).padStart(2, '0') + ':00', end: '2026-07-15T' + String(11 + (i % 3)).padStart(2, '0') + ':00' }))
+const DAY = new Date(2026, 6, 15)
+const tabs = (overflow) => <Tabs defaultValue="總覽"><TabsList overflow={overflow}>{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
+const calendar = (view) => <div style={{ height: 700 }}><Calendar defaultReferenceDate={DAY} today={DAY} events={EVENTS} views={['day', 'month']} defaultView={view} locale="zh-TW" /></div>
+function App() {
+  const [epoch, setEpoch] = React.useState(0)
+  window.__remount = () => setEpoch((n) => n + 1)
+  return <main id="ready" key={epoch}>
+    <div data-case="頁籤,捲動" style={{ width: 320 }}>{tabs('scroll')}</div>
+    <div data-case="頁籤,選單" style={{ width: 320 }}>{tabs('menu')}</div>
+    <div data-case="標籤列" style={{ width: 320 }}><ChipGroup type="multiple" layout="menu">{NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup></div>
+    <div data-case="輪播" style={{ width: 320 }}><Carousel><CarouselContent>{NAMES.slice(0, 4).map((n) => <CarouselItem key={n}><div style={{ height: 40 }}>{n}</div></CarouselItem>)}</CarouselContent><CarouselDots /></Carousel></div>
+    <div data-case="月曆,月" style={{ width: 900 }}>{calendar('month')}</div>
+    <div data-case="月曆,日" style={{ width: 420 }}>{calendar('day')}</div>
+  </main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳不對的 [說明]:切走再切回、一開始就藏著,畫出來的第一格(尺寸通知之後、繪製之前)跟一直看得到的比;藏著的期間也不得重畫成別的樣子 */
+async function measureHiddenOthers(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_OTHERS_HARNESS, harnessName: 'hidden-others-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_OTHERS_HARNESS] }) })
+    const { want, rows } = await page.evaluate(async () => {
+      const root = document.getElementById('root')
+      const settle = () => new Promise((done) => { let n = 16; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
+      // 一份的樣子 = 看得到的控件有幾顆、月曆畫了幾筆、「+N」寫什麼
+      const look = () => Object.fromEntries([...root.querySelectorAll('[data-case]')].map((el) => [el.dataset.case, el.querySelectorAll('button, [role="tab"]').length + ' 顆、' + el.querySelectorAll('[data-calendar-covers]').length + ' 筆、' + [...el.querySelectorAll('*')].filter((m) => !m.children.length && /^[+][0-9]+$/.test(m.textContent)).map((m) => m.textContent).join(' ')]))
+      const show = () => new Promise((done) => { root.style.display = ''; const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
+      window.__remount(); await settle()
+      const want = look(), rows = []
+      root.style.display = 'none'; await settle()
+      rows.push(['藏著的期間', look()], ['切走再切回的第一格', await show()])
+      await settle()
+      root.style.display = 'none'; window.__remount(); await settle()
+      rows.push(['一開始就藏著、第一次打開的第一格', await show()])
+      await settle()
+      rows.push(['打開之後', look()])
+      return { want, rows }
+    })
+    const flat = Object.entries(want).filter(([name, v]) => (name.startsWith('月曆') ? !v.includes('+') : !(parseInt(v, 10) >= (name === '輪播' ? 4 : 9))))
+    if (flat.length) throw new InstrumentError(`P17:${flat.map(([n, v]) => `${n} ${v}`).join('、')} —— 沒有收東西,量不到`)
+    return rows.flatMap(([when, seen]) => Object.keys(want).filter((name) => seen[name] !== want[name]).map((name) => `${when}(${name}):${seen[name]},應為 ${want[name]}`))
+  } finally { dispose() }
+}
+const HIDDEN_OTHERS = [
+  ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: \(embla\) => isLaidOut\(embla\.rootNode\(\)\), /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
+  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\n  flushSync\(\(\) => (\{ if \(inStep\(runs\)\) [^\n]*\})\)\n/, '\n  $1\n', ['頁籤,捲動', '頁籤,選單', '標籤列'], 'lib/in-step.ts'], // 整頁一起量,當場重畫的那一步在共用的檔(BL-1375)
+  ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
+  ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],
+]
+// P18:P15 同一件事在滑桿與圖表上。圖表關掉進場動畫:動畫照樣從頭播,位置要停著才比得出來
+const HIDDEN_PARTS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/design-system/components/Chart/chart'
+const DATA = ['一月', '二月', '三月', '四月'].map((month, i) => ({ month, web: 40 + i * 20, app: 90 - i * 10 }))
+const CONFIG = { web: { label: '網站', color: 'var(--color-chart-1)' }, app: { label: '應用程式', color: 'var(--color-chart-2)' } }
+// 整站共用一份設定、只畫其中兩條:圖例的高要照真的畫出來的系列,不是照設定(名字夠長,全列會折行)
+const SHARED = { ...CONFIG, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['s' + i, { label: '第 ' + (i + 1) + ' 個很長的系列名稱', color: 'var(--color-chart-3)' }])) }
+const chart = (legend, config = CONFIG) => <ChartContainer config={config}><BarChart data={DATA}><CartesianGrid vertical={false} /><XAxis dataKey="month" /><YAxis width="auto" /><ChartTooltip content={<ChartTooltipContent />} />{legend && <ChartLegend verticalAlign={legend} content={<ChartLegendContent />} />}<Bar dataKey="web" fill="var(--color-web)" isAnimationActive={false} /><Bar dataKey="app" fill="var(--color-app)" isAnimationActive={false} /></BarChart></ChartContainer>
+function App() {
+  const [epoch, setEpoch] = React.useState(0)
+  window.__remount = () => setEpoch((n) => n + 1)
+  return <main id="ready" key={epoch} style={{ width: 480, minHeight: 10 }}>
+    <div data-case="滑桿"><Slider defaultValue={[25]} aria-label="音量" /></div>
+    <div data-case="滑桿,區間"><Slider defaultValue={[0, 80]} aria-label="價格" /></div>
+    <div data-case="滑桿,右到左"><Slider defaultValue={[10]} dir="rtl" aria-label="音量" /></div>
+    <div data-case="圖表">{chart()}</div>
+    <div data-case="圖表,圖例在下">{chart('bottom')}</div>
+    <div data-case="圖表,圖例在上">{chart('top')}</div>
+    <div data-case="圖表,設定比畫的多">{chart('bottom', SHARED)}</div>
+  </main>
+}
+createRoot(document.getElementById('root')).render(<App />)
+`
+/** 回傳不對的 [說明]:切走再切回、一開始就藏著、寬收成 0 再打開、藏著時變寬,畫出來的第一格(尺寸通知之後、繪製之前)跟停下來之後的比 */
+async function measureHiddenParts(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_PARTS_HARNESS, harnessName: 'hidden-parts-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_PARTS_HARNESS] }) })
+    const { want, rows } = await page.evaluate(async () => {
+      const root = document.getElementById('root')
+      const settle = () => new Promise((done) => { let n = 16; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
+      // 一份的樣子 = 把手、座標字、軸線、長條與圖例各在哪裡(相對自己那一份,取到 0.1px)
+      const look = () => Object.fromEntries([...root.querySelectorAll('[data-case]')].map((el) => { const at = el.getBoundingClientRect(); return [el.dataset.case, [...[...el.querySelectorAll('[role="slider"], svg text, svg line, svg path, .recharts-legend-wrapper')].map((m) => m.getBoundingClientRect()).filter((r) => r.width || r.height).map((r) => [r.x - at.x, r.y - at.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(',')), [...(el.querySelector('.recharts-wrapper')?.children ?? [])].map((m) => m.getAttribute('class')).join(' → ')]] }))
+      const first = (open) => new Promise((done) => { open(); const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
+      const show = () => first(() => { root.style.display = '' })
+      const width = (w) => { document.getElementById('ready').style.width = w }
+      const hide = async (then) => { root.style.display = 'none'; await settle(); then?.(); await settle() }
+      window.__remount(); await settle()
+      const want = look(), rows = []
+      await hide(); rows.push(['切走再切回的第一格', await show(), want]); await settle()
+      await hide(() => window.__remount()); rows.push(['一開始就藏著、第一次打開的第一格', await show(), want]); await settle()
+      width('0px'); await settle(); rows.push(['寬收成 0 再打開的第一格', await first(() => width('480px')), want]); await settle()
+      await hide(() => width('560px')); const wide = await show(); await settle(); rows.push(['藏著時變寬的第一格', wide, look()])
+      return { want, rows }
+    })
+    const blind = Object.entries(want).filter(([name, v]) => v.length < (name.startsWith('圖表') ? 21 : 2)).map(([name, v]) => `${name} ${v.length} 個`)
+    if (blind.length || rows.at(-1)[2]['圖表'].join() === want['圖表'].join()) throw new InstrumentError(`P18:${blind.join('、') || '變寬沒有套上'} —— 量不到`)
+    return rows.flatMap(([when, seen, right]) => Object.keys(want).filter((name) => seen[name].join(' ') !== right[name].join(' ')).map((name) => `${when}(${name}):${seen[name].length} 個零件,第一個不同的在 ${seen[name].find((v, i) => v !== right[name][i]) ?? '(沒畫)'},應為 ${right[name].find((v, i) => v !== seen[name][i])}`))
+  } finally { dispose() }
+}
+const BACK = '切走再切回的第一格', OPENED = '一開始就藏著、第一次打開的第一格', WIDER = '藏著時變寬的第一格', EXPANDED = '寬收成 0 再打開的第一格'
+const SLIDER_PARTS = ['滑桿', '滑桿,區間', '滑桿,右到左'], LEGEND_PARTS = ['圖表,圖例在下', '圖表,圖例在上', '圖表,設定比畫的多'], CHART_PARTS = ['圖表', ...LEGEND_PARTS]
+const cells = (whens, parts) => whens.flatMap((when) => parts.map((part) => `${when}(${part}):`))
+// 滑桿的把手在寬 0 時照樣有大小,那一種切法不會紅
+const SLIDER_CELLS = cells([BACK, OPENED, WIDER], SLIDER_PARTS), CHART_CELLS = cells([BACK, OPENED, WIDER, EXPANDED], CHART_PARTS)
+// [名稱, 檔, 改壞, 該紅的格];這幾格都要紅,其他格不准紅
+const HIDDEN_PARTS = [
+  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), SLIDER_CELLS],
+  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{`\$\{shown\}-\$\{extra\}`\}/, '<RechartsPrimitive.ResponsiveContainer'), CHART_CELLS],
+  ['寬收成 0 不算藏起來', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /useShownKeys\(innerRef, hasSize\)/, 'useShownKeys(innerRef)'), cells([EXPANDED], CHART_PARTS)],
+  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting \? payload : legendItems\.current/, 'payload'), cells([BACK, OPENED, WIDER, EXPANDED], LEGEND_PARTS)],
+  ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), cells([OPENED], LEGEND_PARTS)],
+  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_CELLS, ...CHART_CELLS]],
+]
+// P19:P15 同一件事在檔案檢視的圖片上。檢視器開在可以藏起來的容器裡;拿掉開啟動畫,位置要停著才比得出來
+const HIDDEN_IMAGE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+const PICTURE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900"><rect width="100%" height="100%" fill="#8ac"/></svg>')
+const FILES = [{ id: 'a', url: PICTURE, name: '桌面俯視.svg', mimeType: 'image/svg+xml', size: 1000 }]
+function App() {
+  const [host, setHost] = React.useState(null)
+  const [epoch, setEpoch] = React.useState(0)
+  window.__remount = () => setEpoch((n) => n + 1)
+  return <main id="ready" style={{ minHeight: 10 }}><div id="host" ref={setHost} style={{ position: 'fixed', inset: '0 auto auto 0', width: 900, height: 700, transform: 'translateZ(0)' }} />{host && <FileViewer key={epoch} files={FILES} defaultOpen portalContainer={host} />}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳不對的 [說明]:每一種藏法,再出現的第一格(尺寸通知之後、繪製之前)圖的位置與大小要跟停下來之後的相同,也要在該在的地方 */
+async function measureHiddenImage(page, mutate) {
+  const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_IMAGE_HARNESS] })
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_IMAGE_HARNESS, harnessName: 'hidden-image-harness.tsx', mutate })
+  mutate?.assertApplied()
+  // 樣式要一開始就在:晚到會讓容器在開啟置中的途中變大小
+  const { dispose } = await mountHarness(page, `document.head.appendChild(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(`${css}\n*,*::before,*::after{animation:none!important}`)} }));${code}`, '#ready')
+  try {
+    await page.waitForSelector('.react-transform-component img', { state: 'attached' })
+    const look = () => page.evaluate(() => new Promise((done) => {
+      const at = () => { const r = document.querySelector('.react-transform-component img').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(',') }
+      window.__at = at
+      let last = '', same = 0
+      const tick = () => { const now = at(); same = now === last ? same + 1 : 0; last = now; if (same > 20) done(now); else requestAnimationFrame(tick) }
+      tick()
+    }))
+    const frames = (n) => page.evaluate((k) => new Promise((done) => { const tick = () => (k-- > 0 ? requestAnimationFrame(tick) : done()); tick() }), n)
+    const hide = (css) => page.evaluate((style) => Object.assign(document.getElementById('host').style, style), css)
+    const show = (width) => page.evaluate((w) => new Promise((done) => { const host = document.getElementById('host'); Object.assign(host.style, { display: '', width: w }); const last = new ResizeObserver(() => { last.disconnect(); done(window.__at()) }); last.observe(host) }), width)
+    const bad = []
+    const cycle = async (name, { gone = { display: 'none' }, width = '900px', want } = {}) => {
+      const before = await look()
+      await hide(gone); await frames(20)
+      const first = await show(width), end = await look()
+      if (first !== end) bad.push(`${name}:第一格 ${first},停下 ${end}`)
+      else if (end !== (want ?? before)) bad.push(`${name}:停在 ${end},應為 ${want ?? before}`)
+      return end
+    }
+    const fit = await look()
+    if (Math.round(+fit.split(',')[2]) !== 893) throw new InstrumentError(`P19:開啟時圖寬 ${fit},應為符合頁面的 893 —— 量不到`)
+    await cycle('符合頁面')
+    await cycle('符合頁面,藏著時變窄', { width: '640px', want: '3.2,176,633.6,396' })
+    await cycle('符合頁面,藏著時變回', { want: fit })
+    await page.keyboard.press('+'); await page.keyboard.press('+'); await look(); await frames(20)
+    if (await look() === fit) throw new InstrumentError('P19:按 + 沒有放大 —— 量不到')
+    await cycle('放大過')
+    await cycle('放大過,寬收成 0', { gone: { width: '0px' } })
+    // 圖比畫布小、容器變窄:套件開始把圖往範圍裡滑;下一格一開始就藏,套件已經照 0 走了一步
+    await page.keyboard.press('-'); await page.keyboard.press('-'); await look(); await frames(20)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => { const { style } = document.getElementById('host'); style.width = '640px'; setTimeout(() => { style.display = 'none'; done() }, 0) })))
+    await cycle('剛變窄、圖還在滑就藏', { width: '640px', want: '-40,149,720,450' })
+    await hide({ width: '900px' }); await look(); await page.keyboard.press('+'); await page.keyboard.press('+'); await look(); await frames(20)
+    // 100% 的下一檔是 125%:置中到一半就藏,再出現要停在 125% 的正中。在頁面裡按、數影格、藏,途中的寬要真的在兩檔之間
+    const half = await page.evaluate(() => new Promise((done) => {
+      const wide = () => document.querySelector('.react-transform-component img').getBoundingClientRect().width
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }))
+      let n = 0
+      const tick = () => { const w = wide(); if ((w > 1450 && w < 1790) || n++ > 30) { document.getElementById('host').style.display = 'none'; done(w) } else requestAnimationFrame(tick) }
+      requestAnimationFrame(tick)
+    }))
+    if (!(half > 1450 && half < 1790)) throw new InstrumentError(`P19:沒有停在置中的途中(寬 ${half})—— 量不到`)
+    await cycle('按 + 置中到一半就藏', { want: '-450,-188.5,1800,1125' })
+    await hide({ display: 'none' }); await page.evaluate(() => window.__remount()); await page.waitForSelector('.react-transform-component img', { state: 'attached' }); await frames(20)
+    await cycle('一開始就藏著、第一次打開', { want: fit })
+    return bad
+  } finally { dispose() }
+}
+const HIDDEN_IMAGE_FILE = 'components/FileViewer/image-renderer.tsx'
+const HIDDEN_IMAGE = [
+  ['藏著也照 0 搬圖(修前)', (src) => replaceOnce(src, /gone = !hasSize\(container\)\n(\s+if \(gone)/, 'gone = false\n$1'), ['符合頁面', '符合頁面,藏著時變窄', '符合頁面,藏著時變回', '放大過', '放大過,寬收成 0', '剛變窄、圖還在滑就藏', '按 + 置中到一半就藏', '一開始就藏著、第一次打開']],
+  ['下一格才符合頁面', (src) => replaceOnce(src, /if \(back\) flushSync\(refit\)\n\s+else rafId/, 'rafId'), ['符合頁面', '符合頁面,藏著時變窄', '符合頁面,藏著時變回', '一開始就藏著、第一次打開']],
+  // 「放大過,寬收成 0」不會紅:套件照寬 0 算,原本的位置還在它的範圍內,沒有被搬走
+  ['不接回藏之前的位置', (src) => replaceOnce(src, /\(back && restRef\.current\) \|\| api\.state/, 'api.state'), ['放大過', '剛變窄、圖還在滑就藏']],
+  ['藏著時也當成最後停的地方', (src) => replaceOnce(src, /if \(hasSize\(containerRef\.current\)\) restRef/, 'restRef'), ['放大過', '剛變窄、圖還在滑就藏']],
+  ['藏著時解除置中', (src) => replaceOnce(src, / \|\| !hasSize\(containerRef\.current\)/, ''), ['按 + 置中到一半就藏']],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -275,6 +798,9 @@ try {
   // P5 的量測定義本身:隔兩個影格再量一次,看階梯有沒有來回跳
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const second = await snap()
+  // 資訊文字、每頁筆數選單都是中文,字多寬決定降到哪一階(BL-276)。量完兩次才確認,不擋在 P5 的兩次量測之間
+  const font = await probeCjkFont(page)
+  if (!font.ok) throw new InstrumentError(describeCjkFont(font))
 
   record('P0', `找到 ${first.length} 個分頁列(story 應有 5 個)`, first.length >= 5, JSON.stringify(first.map((f) => f.container)))
 
@@ -333,7 +859,70 @@ try {
   const p8Bad = p8Problems(content)
   record('P8', '內容變短會放回完整形態;只翻頁不換階', p8Bad.shrink.length + p8Bad.turn.length === 0,
     [...p8Bad.shrink, ...p8Bad.turn].join(' / ') || [...content.shrink.map((r) => `${r.name} @${r.width}`), `翻頁 @${content.turn.width}`].join('、'))
+  const p9Bad = p9Problem(content)
+  record('P9', '畫好之後字型檔才到:照新的字寬降階(與一開始就用這個字的那份相同)', !p9Bad, p9Bad || `容器 ${content.late.width}:${content.late.before.length} 塊 → ${content.late.after.length} 塊`)
+  const density = await measureDensity(page)
+  const p10Bad = p10Problems(density)
+  record('P10', '外層換密度再換回來:每一種寬都跟重新掛上的相同,中間不來回跳', p10Bad.length === 0, p10Bad.join(' / ') || `${density.switches.length} 次切換 × 111 種寬`)
+  const p11Bad = p11Problem(content)
+  record('P11', '翻過頁之後外層把密度寫回同一個值:不換階', !p11Bad, p11Bad || `容器 ${content.turn.width}:${content.turn.after}`)
+  const chart = await measureChartLateFont(page)
+  const p12Bad = p12Problems(chart)
+  record('P12', '圖表畫好之後字型檔才到:座標字不互疊、不切掉', p12Bad.length === 0, p12Bad.join(' / ') || `${chart.live.before.labels} 個日期 → ${chart.live.after.labels} 個;載完才掛上的 ${chart.later.after.labels} 個`)
+  const p13Bad = p13Problem(content)
+  record('P13', '只換間距:照新的間距換階(與一開始就用這個間距的那份相同)', !p13Bad, p13Bad || content.spaced.map((r) => `${r.from} → ${r.to} @${r.width}:${r.before.length} 塊 → ${r.after.length} 塊`).join('、'))
+  const { rows: held, turned } = await measureHeldFocus(page)
+  const p14Bad = p14Problems(held)
+  record('P14', '焦點停在會被收掉的那一顆:縮窄或換成寬鬆之後交給旁邊還在的,不掉到 body', p14Bad.length === 0, p14Bad.join(' / ') || `停過 ${held.length} 次、其中 ${held.filter((r) => r.gone).length} 次那一顆被收掉`)
+  record('P15', '藏起來再切回來(一開始就藏著、藏著時換內容 / 密度 / 語言 / 翻頁、翻過頁之後):畫出來的第一格就對', density.hidden.length === 0, density.hidden.join(' / ') || '7 種情況 × 有總筆數與選單 / 只有頁碼 × 111 種寬')
+  const p16Bad = p16Problems(turned)
+  record('P16', '產品從外面換頁、筆數變少:焦點交給目前頁;自己點的留在原處、焦點不在分頁列裡不搶', p16Bad.length === 0, p16Bad.join(' / ') || `${turned.length} 種,其中 ${turned.filter((r) => r.gone).length} 種那一顆不見了`)
+  const othersBad = await measureHiddenOthers(page)
+  record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
+  const partsBad = await measureHiddenParts(page)
+  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 寬收成 0 再打開 / 藏著時變寬')
+  const imageBad = await measureHiddenImage(page)
+  record('P19', '檔案檢視的圖片藏起來再切回來:第一格就在藏之前的位置與倍率', imageBad.length === 0, imageBad.join(' / ') || '符合頁面三種、放大過兩種、剛變窄就藏、置中到一半、一開始就藏著')
   if (SELFTEST) {
+    const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
+    for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
+      const bad = p16Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', mutant))).turned)
+      p8Selftest.push({ name, caught: bad.length === least, detail: bad.join(' / ') || '沒有紅' })
+    }
+    p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
+    for (const [name, file, guard, sync, plain, cases, syncFile = file] of HIDDEN_OTHERS) {
+      const all = (bad, when) => cases.every((c) => bad.some((b) => b.startsWith(`${when}(${c})`)))
+      const measured = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, guard, '')))
+      p8Selftest.push({ name: `${name}:藏著也量`, caught: all(measured, '藏著的期間'), detail: measured.join(' / ') || '沒有紅' })
+      const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, syncFile, (src) => replaceOnce(src, sync, plain)))
+      p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
+    }
+    for (const [name, file, apply, want] of HIDDEN_PARTS) {
+      const bad = await measureHiddenParts(page, mutantFor(REPO_ROOT, file, apply))
+      p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
+    }
+    for (const [name, apply, want] of HIDDEN_IMAGE) {
+      const bad = await measureHiddenImage(page, mutantFor(REPO_ROOT, HIDDEN_IMAGE_FILE, apply))
+      p8Selftest.push({ name: `圖片:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
+    }
+    const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
+    const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
+    p8Selftest.push({ name: '切回來晚一格才收', caught: ['一開始就藏著', '藏著時換筆數', '藏著時換密度', '藏著時換語言'].every((what) => lateShow.some((b) => b.startsWith(what))), detail: lateShow.join(' / ') || '沒有紅' })
+    p8Selftest.push({ name: '藏著也量(修前)', caught: hiddenBad.some((b) => b.startsWith('翻過頁之後')), detail: hiddenBad.join(' / ') || '沒有紅' })
+    const rewriteBad = p11Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', REWRITE_MUTANT)))
+    p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
+    const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
+    p8Selftest.push({ name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => densityBad.some((b) => b.startsWith(`${attr}=md`))), detail: densityBad.join(' / ') || '沒有紅' })
+    const gone = p12Problems({ live: { after: { labels: 0, overlap: -Infinity, cut: 0 } } })
+    p8Selftest.push({ name: '圖表:座標字整個不見', caught: gone.length === 1, detail: gone.join(' / ') || '沒有紅' })
+    for (const [name, apply, count] of CHART_MUTANTS) {
+      const bad = p12Problems(await measureChartLateFont(page, mutantFor(REPO_ROOT, 'components/Chart/chart.tsx', apply)))
+      p8Selftest.push({ name: `圖表:${name}`, caught: bad.length === count, detail: bad.join(' / ') || '沒有紅' })
+    }
+    const lateBad = p9Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_FONT_MUTANT)))
+    p8Selftest.push({ name: '字型檔晚到不重量(修前)', caught: !!lateBad, detail: lateBad || '沒有紅' })
+    const spacingBad = p13Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', NO_SPACING_MUTANT)))
+    p8Selftest.push({ name: '只換間距不重量(修前)', caught: !!spacingBad, detail: spacingBad || '沒有紅' })
     for (const [name, apply, expect] of P8_MUTANTS) {
       const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
       p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
@@ -341,7 +930,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7 / P8)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P19)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -366,12 +955,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => f.id === 'P8')
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P19 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6 / P7 / P8 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P19 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

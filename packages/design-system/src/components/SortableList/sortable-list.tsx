@@ -78,7 +78,7 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
   /** 讀屏念的種類字:DS 認得的(`'column'` 欄位 / `'sort'` 排序條件 / `'item'` 項目 …)或產品自己的 `{ text: '檢視' }` */
   itemKind: DragItemKind
   /**
-   * 讀屏念「第 n 項,共 m 項」用哪一份順序(預設 = `items`)。清單只列出完整順序的一部分時傳完整的那一份
+   * 讀屏念「第 n 項，共 m 項」用哪一份順序(預設 = `items`)。清單只列出完整順序的一部分時傳完整的那一份
    * (例:欄位顯示面板念的是欄在整張表裡第幾欄,含面板沒列的選取欄、鎖定欄)。
    */
   announceOrder?: readonly string[]

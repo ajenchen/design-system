@@ -416,7 +416,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Select 設計規格「元件檢閱器」的 Loading
+// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看設計規格「元件檢閱器」的 Loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
   tags: ['test-only'],
@@ -707,7 +707,7 @@ export const UnrestrictedOffInert: Story = {
 
 /* ── 選單比欄位寬(2026-11-26,產品 canary 回報 C1 / C24)── */
 // 通知訂閱:選項超過 5 個,用 Combobox(combobox.spec.md「與 Checkbox stack 的分界」第 2 條)。可訂閱的通知分三類。`groups` 與選項的 `group` 配對(轉給 SelectMenu「分組」);
-// 選單本來就會跟著最長的名稱變寬、不截斷;`minWidth` 把浮層下限拉到 320px,名稱都短或搜尋後只剩短名稱時也不縮(只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
+// 選單本來就會跟著最長的名稱變寬;`minWidth` 把浮層下限拉到 320px,搜尋後只剩短名稱時也不縮到比它窄(最長那一個名稱要超過 320 才看得到變寬,只能往上拉,select-menu.spec.md「視覺 vs 語意」)。
 // 情境不用權限設定:權限類多選一律 Checkbox 清單(combobox.spec.md「與 Checkbox stack 的分界」第 1 條、「禁止事項」)。
 const NOTIFICATION_GROUPS = [
   { key: 'issue', label: '議題' },
@@ -717,7 +717,7 @@ const NOTIFICATION_GROUPS = [
 const NOTIFICATION_OPTIONS = [
   { value: 'issue.assigned', label: '指派給我', group: 'issue' },
   { value: 'issue.comment', label: '我建立的議題有新留言', group: 'issue' },
-  { value: 'issue.overdue', label: '議題逾期', group: 'issue' },
+  { value: 'issue.overdue', label: '議題逾期，或明天到期但還沒有指派負責人來處理', group: 'issue' },
   { value: 'project.board', label: '看板欄位有調整', group: 'project' },
   { value: 'project.release', label: '新版本已發布', group: 'project' },
   { value: 'admin.members', label: '成員加入或離開專案', group: 'admin' },
@@ -725,7 +725,7 @@ const NOTIFICATION_OPTIONS = [
 ]
 export const GroupsAndMinWidth: Story = {
   name: '選單比欄位寬、選項分組',
-  parameters: { docs: { description: { story: '欄位放在窄欄時，選單不會跟著變窄：預設至少 240px，選項名稱更長就自動變寬，搜尋後只剩短名稱又會縮回來。想讓選單一直保有一定寬度，就設 `minWidth`。這裡欄位寬 200px，選單至少 320px。`minWidth` 只能加寬，不會讓選單比欄位或預設的 240px 更窄。選項分類時傳 `groups`，每一類上方會出現組名。' } } },
+  parameters: { docs: { description: { story: '欄位放在窄欄時，選單不會跟著變窄：預設至少 240px，遇到更長的名稱會自動變寬，最寬到視窗寬減 32px，再長就截斷。想讓選單一直保有一定寬度，就設 `minWidth`，它只能加寬，不會讓選單比欄位或 240px 更窄。這裡欄位寬 200px，`minWidth` 設 320。打開時「議題」有一個較長的名稱，選單比 320px 更寬。搜尋「版本」後只剩短名稱，縮回 320px。選項要分類時，`groups` 寫每一類的 `key` 和 `label`（組名），每個選項用 `group` 填它那一類的 `key`。' } } },
   render: () => (
     <div className="w-[200px]">
       <Field>

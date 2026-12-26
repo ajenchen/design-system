@@ -4,7 +4,7 @@
 import * as React from 'react'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
-import { calendarSlotKey } from './calendar-grid-helpers'
+import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
 import {
   detailRangeOf,
   toggleAllDayPatch,
@@ -24,13 +24,13 @@ import type { CalendarEvent } from './calendar-props'
 const AGENDA_ROW = 'button[data-calendar-list-row]'
 
 /** 開的那一刻的議程列與它排第幾:關閉時那一列已卸載,DOM 裡找不到它原本的位置 */
-const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
+export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
   const rows = Array.from(grid?.querySelectorAll<HTMLElement>(AGENDA_ROW) ?? [])
   return { rows, index: rows.indexOf(opener) }
 }
 
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
-const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
+export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
   grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${CSS.escape(eventId)}"]`) ?? null
 
 /** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
@@ -45,13 +45,14 @@ function agendaRelay(grid: HTMLElement | null, { rows, index }: ReturnType<typeo
 }
 
 /** 打開詳情的那一段原本在時間格的哪一格(= Esc 出格會回的那一格);「+N」清單 = 那一組「+N」開始的那一格 */
-function originSlotOf(anchor: HTMLElement, list: HTMLElement | null, entrySlot: string | null): string | null {
+export function originSlotOf(anchor: HTMLElement, list: HTMLElement | null, entrySlot: string | null): string | null {
   if (list) {
     const [iso, time] = (list.getAttribute('data-calendar-more-list') ?? '').split('T')
     const [hours, minutes] = (time ?? '').split(':').map(Number)
     return calendarSlotKey(iso, time === undefined ? undefined : hours * 60 + minutes)
   }
-  const covers = anchor.getAttribute('data-calendar-covers')?.split(' ')
+  // 「+N」本身沒有 covers,它那一天在 more / more-day
+  const covers = ['covers', 'more-day', 'more'].map((name) => anchor.getAttribute(`data-calendar-${name}`)).find((value) => value !== null)?.split(' ')
   if (!covers) return null
   if (entrySlot !== null && covers.includes(entrySlot.split('|')[0])) return entrySlot
   const start = anchor.dataset.calendarStart
@@ -159,7 +160,7 @@ export function useCalendarEventDetail({
     setDetailTarget(null)
   }
   const isSwitchPress = (press: Event) => press === switchPressRef.current
-  // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點。
+  // 焦點歸還(calendar.spec.md「事件詳情浮層」Esc / 點外面):回打開它的那一列 / 那一段;它不在了 → 事件新位置的方塊,再不在 → 原日期的停靠點,那一天也不在畫面上(開著時從外面換月)→ 新畫面的停靠點。
   // 週 / 日的停靠點是半小時一格 / 全天格(data-calendar-slot);議程沒有日期停靠點,照清單的移除接力:下一列 → 上一列 → 清單本身
   //(keyboard-model-canonical.md「鍵盤移除接力」)。
   // 指標在外面關的不搶焦點(returnFocusToOpener 的非 modal 規則)。
@@ -172,6 +173,7 @@ export function useCalendarEventDetail({
         eventPieceIn(gridRef.current, target.eventId)
         ?? (target.originSlot ? gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${target.originSlot}"]`) : null)
         ?? (target.originIso ? dayStopByIso(target.originIso) : null)
+        ?? calendarTabStop(gridRef.current)
         ?? agendaRelay(gridRef.current, target.agendaRows),
     })
   }
@@ -188,7 +190,8 @@ export function useCalendarEventDetail({
     else if (!nextAllDay) rememberedTimesRef.current.delete(id)
     eventDetail.onEventChange(latest.event, patch)
   }
+  const isDetailOpener = (el: HTMLElement) => lastDetailTargetRef.current?.opener === el
   const detailOpenIn = (host: 'grid' | 'list', id: string) => detailTarget !== null && detailTarget.host === host && detailTarget.eventId === id
 
-  return { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn }
+  return { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn, isDetailOpener }
 }

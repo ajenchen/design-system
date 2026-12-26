@@ -19,7 +19,8 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, describeEscaped, escapedDescendants, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { REFERENCE_STORYBOOK, bringReferenceBuild, collectMemberDiagnostics, fitAnnotationMessage, gateMetaFailureAnnotations, laneResultFailed, memberDiagnosticsTrigger, printResult, runGateMetaTests } from '../tools/run-gate-meta-tests.mjs'
+import { describeEscaped, escapedDescendants } from '../lib/member-process.mjs'
 import { ANNOTATION_MESSAGE_LIMIT } from '../gates/static/ci-tail-keep-annotations.mjs'
 import {
   captureFrozenRepositoryManifest,

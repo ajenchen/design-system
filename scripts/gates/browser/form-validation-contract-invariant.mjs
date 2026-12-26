@@ -11,7 +11,7 @@
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#可執行層 「**`<form>` 裡有瀏覽器自己會驗的欄位**(例:`type="email"`)**時,`<form>` 加 `noValidate`**【AI 推導】:不加的話瀏覽器先跳它自己的提示、擋下送出」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「**停用、唯讀的欄位不驗**【AI 推導】:使用者改不了的欄位不能擋住送出。」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報」
- * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到別頁不問,改到一半的值要留著」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到同一個對話框的別頁(改到一半的值要留著)」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
@@ -20,6 +20,8 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
  * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26) 「說明包在自己的小元件或 `div` 裡,控件一樣接得到。」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「朗讀區還沒開始聽時發的(例:寫在 `<Toaster>` 前面的元件一掛上就發),開始聽時補念還開著的,同一級有好幾則就接成一句」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值 「打字會寫回,`form.reset()` 歸位**現在的** `defaultValue`:切過檢視、換過 `defaultValue`、或在換畫面的同一次更新裡送都算;被取消的 reset 不算」
  * @gate-contract
  *   保證: useFormValidation(packages/design-system/src/components/Field/use-form-validation.ts)真的照
  *        form-validation.spec.md 的規則 1 / 2 / 4 / 5 / 6 / 7 / 8 動作 —— 用真鍵盤、真滑鼠、觸控在欄位同名的幾張表單上逐條走
@@ -114,6 +116,8 @@
  *     在「找不到」的時候新增成員 → 搜尋詞清掉、新的那一列看得到。成員全部移除 → 寫「還沒有成員」,不寫找不到(沒有搜尋詞可以清)。
  *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
  *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
+ *   T-early(BL-1247):頁面一掛上就發通知、寫在 <Toaster> 前面 → 畫面有、朗讀區也補念(toast.spec.md「A11y 預設」);
+ *   F-reset-*(BL-1248、BL-1250):只給預設值的九種欄位(RESET_KINDS),改過 / 切過檢視 / 換過預設值之後表單重設 → 回到現在的預設值;重設被取消就不動;
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -136,6 +140,7 @@
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
+ * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;純顯示時停聽 / 畫完才記新預設值 / 重設被取消也放回 / 被擋住往上傳就沒人補 → F-reset-*;照收 Radix 放回的值 / 不認 form 屬性 → F-reset-*(Checkbox、Switch、RadioGroup、Slider);
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
@@ -168,6 +173,7 @@ import {
   INSTRUMENT_FAIL_MARKER,
   closeBrowsersAtExit,
   launchBrowserOrSkip,
+  describeUnsettled,
   settleAfterInteraction,
   waitForFocusStable,
 } from '../../lib/launch-browser.mjs'
@@ -175,6 +181,7 @@ import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
   FOCUS_FRAMES,
   InstrumentError,
+  REACT19_STRICT,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -275,7 +282,81 @@ function rhfFloorEnv(src) {
 `)
 }
 
+/** 只給預設值就能用的表單欄位(F-reset-*);改這裡要同步改 harness 的 RESET_KINDS */
+const RESET_KINDS = ['Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'Slider', 'Select', 'Rating', 'SegmentedControl']
+const RADIX_RESET_KINDS = ['Checkbox', 'Switch', 'RadioGroup', 'Slider']
+const RESET_FILE = 'hooks/use-form-reset.ts'
+
 const MUTANTS = [
+  {
+    id: 'form-reset-deaf-in-view',
+    what: '純顯示時沒有表單元素就停聽(BL-1248 修正前)—— 檢視時重設、切回編輯的同一次更新裡重設,都沒人在聽',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['Input', 'Textarea', 'Checkbox', 'Switch', 'Slider', 'Select', 'SegmentedControl'].map((kind) => `F-reset-${kind}`), // RadioGroup、Rating 純顯示時外框還在
+    apply: (src) => replaceOnce(src, /if \(!form\) return/, 'if (!form || !element) return'),
+  },
+  {
+    id: 'form-reset-old-default',
+    what: '畫面畫完才記下新的預設值(BL-1248 修正前)—— 換預設值的同一次更新裡重設,回到舊的',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /\n {2}latest\.current = onReset\n/, '\n  React.useEffect(() => { latest.current = onReset })\n'),
+  },
+  {
+    id: 'form-reset-cancel-ignored',
+    what: '不管 reset 有沒有被取消都放回預設值',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented\) /, ''),
+  },
+  {
+    id: 'form-reset-stopped-lost',
+    what: 'reset 被 stopPropagation 擋住往上傳時沒人補',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /form\.addEventListener\('reset', putBackLater\)/, 'void 0'),
+  },
+  {
+    id: 'form-reset-form-id-ignored',
+    what: '不認使用端用 `form` 屬性指定的表單',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RADIX_RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /formId \? /, 'false ? '),
+  },
+  {
+    id: 'form-reset-radix-counts',
+    what: 'reset 期間照收 Radix 回報的值(掛上當時的,不是現在的預設)',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RADIX_RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /window\.event\?\.type === 'reset'/, 'false'),
+  },
+  {
+    id: 'toast-early-dropped',
+    what: '還沒有朗讀區在聽時發的通知直接丟掉(BL-1247 修正前)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /heldToastAnnouncements\.push\(announcement\)/, 'void 0'),
+  },
+  {
+    id: 'toast-region-born-with-text',
+    what: '朗讀區一放進頁面就寫字(Safari 不念)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /\}, LIVE_REGION_READY_MS\)/, '}, 0)'),
+  },
+  {
+    id: 'toast-old-region-swallows',
+    what: '換頁時舊的朗讀區晚一步才停聽,新頁一掛上發的通知被它吃掉',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['T-early'],
+    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{\n    let unsubscribe/, 'React.useEffect(() => {\n    let unsubscribe'),
+  },
   {
     id: 'errors-identity-memo', file: HOOK_FILE,
     what: 'errors 以 RHF errors 物件身分 memo(修正前 :147-154;在 RHF 範圍下緣 7.80 的 setError / clearErrors 環境裡 —— 新版每次換身分看不到這個錯,見 rhfFloorEnv)',
@@ -462,14 +543,14 @@ const MUTANTS = [
     what: 'LinkInput 收到新的 value 時只換字、不清錯誤,也不退出沒人在改的編輯(2026-12-22 前)',
     file: 'components/LinkInput/use-link-draft-sync.ts',
     expectRed: ['L-external'],
-    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n    setTyping\(false\)\n/, "    if (!editing) { baseRef.current = { text: value ?? '', held: false }; setLocalValue(value ?? '') }\n"), // 「上次換進框裡的字」照記:沒改就不送靠它(BL-1392),一起拿掉的話同一個網址打第二次不會送,連 L-late 也壞
   },
   {
     id: 'link-input-leave-borrows-editing',
     what: 'LinkInput 離開時借「正在編輯」等焦點落定:空欄關掉那一下把框換回目前的值,產品還沒換值時打的字不見',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['L-late'],
-    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n        setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
+    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n\s+if \(trimmed\) setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
   },
   {
     id: 'field-id-for-every-control',
@@ -895,7 +976,8 @@ const MUTANTS = [
     expectRed: ['T-dialog'],
     // 錨在「表單」那一則的函式裡(同下方 Sheet「建立新專案」的寫法):overlay 33fedbce 在同檔加了「邀請成員」(InviteMemberDialog),
     // 也是打開時 reset(),只認 `if (next) form.reset()` 會命中 2 次、突變建置直接失敗
-    apply: (src) => replaceOnce(src, /(function CreateProjectDialogForm\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (false) form.reset()'),
+    // 只拿掉 reset()、條件留著:後面接著「改過還沒存就先問」的 else(BL-975),條件改成 false 會連打開都走進那一支,浮層開不了
+    apply: (src) => replaceOnce(src, /(function CreateProjectDialogForm\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (next) void 0'),
   },
   {
     id: 'toast-sheet-edit-removed',
@@ -909,7 +991,7 @@ const MUTANTS = [
     what: 'Sheet「建立新專案」打開時不 reset()',
     file: 'components/Sheet/sheet.stories.tsx',
     expectRed: ['T-sheet'],
-    apply: (src) => replaceOnce(src, /(function CreateProjectSheet\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (false) form.reset()'),
+    apply: (src) => replaceOnce(src, /(function CreateProjectSheet\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (next) void 0'),
   },
 ]
 
@@ -937,7 +1019,10 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { Toaster } from '@/design-system/components/Toast/toast'
+import { Toaster, toast } from '@/design-system/components/Toast/toast'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { Rating } from '@/design-system/components/Rating/rating'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -1269,7 +1354,52 @@ function FieldGroupPairs() {
   )
 }
 
+// 表單重設(F-reset-*):只給預設值的欄位。patch 與 reset 放在同一次更新裡(外層的 layout effect 送);通知使用端的值記在 window.__told
+window.__told = []
+const told = (v) => { window.__told.push(String(v)) }
+const RESET_KINDS = {
+  Input: (mode, next, form) => <Input form={form} aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
+  Textarea: (mode, next, form) => <Textarea form={form} aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
+  Checkbox: (mode, next, form) => <Checkbox form={form} aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
+  Switch: (mode, next, form) => <Switch form={form} aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
+  RadioGroup: (mode, next, form) => <RadioGroup form={form} aria-label="方案" mode={mode} defaultValue={next ? 'b' : 'a'} onValueChange={told}><RadioGroupItem value="a" /><RadioGroupItem value="b" /><RadioGroupItem value="c" /></RadioGroup>,
+  Slider: (mode, next, form) => <Field mode={mode}><Slider form={form} aria-label="音量" name="volume" defaultValue={[next ? 60 : 20]} onValueChange={told} /></Field>,
+  Select: (mode, next, form) => <Select form={form} aria-label="單位" name="unit" mode={mode} defaultValue={next ? 'b' : 'a'} onChange={told} options={[{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }, { value: 'c', label: '丙' }]} />,
+  Rating: (mode, next, form) => <Field mode={mode}><Rating aria-label="評分" defaultValue={next ? 4 : 1} onChange={told} /></Field>,
+  SegmentedControl: (mode, next, form) => <Field mode={mode}><SegmentedControl type="single" aria-label="檢視" defaultValue={next ? 'b' : 'a'} onValueChange={told}><SegmentedControlItem value="a">日</SegmentedControlItem><SegmentedControlItem value="b">週</SegmentedControlItem><SegmentedControlItem value="c">月</SegmentedControlItem></SegmentedControl></Field>,
+}
+function ResetForm({ kind }) {
+  const ref = React.useRef(null)
+  const [state, setState] = React.useState({ mode: 'edit', next: false, outside: false, sent: 0 })
+  window.__resetForm = (patch, reset) => setState((s) => ({ ...s, ...patch, sent: s.sent + (reset ? 1 : 0) }))
+  React.useLayoutEffect(() => { if (state.sent) ref.current.reset() }, [state.sent])
+  // outside:欄位放在表單外面,用 form 屬性指過去
+  const field = RESET_KINDS[kind](state.mode, state.next, state.outside ? 'reset-form' : undefined)
+  return (
+    <div data-reset-kind={kind}>
+      <form id="reset-form" ref={ref} onReset={(e) => { if (window.__cancelReset) e.preventDefault(); if (window.__stopReset) e.stopPropagation() }}>{!state.outside && field}</form>
+      {state.outside && field}
+    </div>
+  )
+}
+// 一掛上就發通知的頁面,寫在 <Toaster> 前面(T-early);掛上的時間在這裡記,朗讀區寫字的時間由 observer 記
+function EarlyPage() {
+  const { how, toasts } = window.__early
+  React.useLayoutEffect(() => { window.__earlyAt = performance.now(); window.__earlyTextAt = null }, []) // 比 <Toaster> 開始計時早
+  React[how](() => {
+    for (const { gone, ...options } of toasts) { const id = toast(options); if (gone) sonnerToast.dismiss(id) }
+  }, [])
+  return null
+}
+new MutationObserver((records) => {
+  const written = records.filter((r) => r.target.dataset?.toastLiveRegion && r.addedNodes.length).length
+  if (written) window.__earlyWrites += written
+  if (written) window.__earlyTextAt ??= performance.now()
+}).observe(document.body, { childList: true, subtree: true })
+
 function App({ mount, view }) {
+  if (view.startsWith('form-reset-')) return <TooltipProvider><main data-mount={mount} data-view={view}><ResetForm kind={view.slice(11)} /><p>表單</p></main></TooltipProvider>
+  if (view === 'early-toast') return <TooltipProvider><main data-mount={mount} data-view={view}><EarlyPage /><Toaster /><p>首頁</p></main></TooltipProvider>
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
   if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
   if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
@@ -1352,7 +1482,7 @@ const inputSel = (label, name) => `${formSel(label)} input[name="${name}"]`
 async function settle(page) {
   // 版面靜止的影格數用共用 helper 的預設(scripts/lib/launch-browser.mjs settleAfterInteraction,全庫同一個值)
   const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS })
-  if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止`)
+  if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止(${describeUnsettled(r)})`)
 }
 async function focusStable(page) {
   const r = await waitForFocusStable(page, { frames: FOCUS_FRAMES, capMs: WAIT_CAP_MS })
@@ -1509,9 +1639,66 @@ async function dragThenTab(page, selector, how, dragendReachesWindow) {
 }
 
 /** 跑完整張判定表,回傳 [{ id, kind, title, pass, detail }] */
-async function runChecks(page) {
+// ═══ 只給預設值的欄位,表單重設就回到現在的預設值(BL-1248、BL-1250)═══
+// 只在基準與它自己的突變(resetOnly)跑:其他突變動不到 use-form-reset.ts,跑了只是把每一片拖長;它自己的突變也只跑這一段
+async function runResetChecks(page, check) {
+  const FORM = '[data-reset-kind]'
+  const resetValue = () => page.$eval(FORM, (form) => {
+    const one = form.querySelector('[role="checkbox"], [role="switch"]')
+    if (one) return one.getAttribute('aria-checked')
+    const radios = [...form.querySelectorAll('[role="radio"]')]
+    if (radios.length) return 'abc'[radios.findIndex((r) => r.getAttribute('aria-checked') === 'true')]
+    return form.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') ?? form.querySelector('input, textarea').value
+  })
+  /** 改成跟兩種預設都不同的值;勾選框只有兩種值 → 換一邊 */
+  const editReset = async (kind, n) => {
+    if (kind === 'Input' || kind === 'Textarea') { await click(page, `${FORM} input, ${FORM} textarea`); await clearFocused(page); await type(page, `改過的字${n}`) }
+    else if (kind === 'Slider' || kind === 'Rating') { await page.focus(`${FORM} [role="slider"]`); await press(page, n === 1 ? 'End' : 'Home') }
+    else if (kind === 'Select') { await click(page, `${FORM} [role="combobox"]`); await click(page, '[role="option"]:has-text("丙")') }
+    else if (kind === 'RadioGroup' || kind === 'SegmentedControl') await click(page, `${FORM} [role="radio"] >> nth=2`)
+    else await click(page, `${FORM} [role="checkbox"], ${FORM} [role="switch"]`)
+  }
+  const put = async (patch, reset = false) => { await page.evaluate(([p, r]) => window.__resetForm(p, r), [patch, reset]); await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)) })) }
+  const FIRST = { Input: ['預設', '新預設'], Textarea: ['預設', '新預設'], Checkbox: ['false', 'true'], Switch: ['false', 'true'], Slider: ['20', '60'], Rating: ['1', '4'] }
+  for (const kind of RESET_KINDS) {
+    const [first, second] = FIRST[kind] ?? ['a', 'b']
+    const wrong = []
+    /** 重設,量完比對:值、通知使用端的那幾次(值有變才通知一次;Input、Textarea 照原生不通知) */
+    const reset = async (label, want, { patch = {}, cancel = false, stop = false, look = true } = {}) => {
+      const before = look ? await resetValue() : null
+      await page.evaluate(([c, s]) => { window.__told = []; window.__cancelReset = c; window.__stopReset = s }, [cancel, stop])
+      await put(patch, true)
+      if (stop) await settle(page)
+      await put({ mode: 'edit' })
+      const got = await resetValue()
+      const heard = (await page.evaluate(() => window.__told)).map((v) => v.trim()).join()
+      const should = cancel || kind === 'Input' || kind === 'Textarea' || (look && before === want) ? '' : want
+      if (got !== want || heard !== should) wrong.push({ label, before, got, want, heard, should })
+    }
+    await view(page, `form-reset-${kind}`, 'p')
+    await editReset(kind, 1); await reset('改過 → 重設', first)
+    await reset('沒改過 → 重設', first)
+    await editReset(kind, 1); const kept = await resetValue(); await reset('重設被取消', kept, { cancel: true })
+    await reset('重設被擋住往上傳', first, { stop: true })
+    await editReset(kind, 1)
+    await put({ mode: 'view' }); await reset('切回編輯的同一次更新裡重設', first, { patch: { mode: 'edit' }, look: false })
+    await editReset(kind, 1); await put({ mode: 'view' }); await put({ mode: 'edit' }); await editReset(kind, 2); await reset('切過檢視再改 → 重設', first)
+    await editReset(kind, 1); await put({ mode: 'view' }); await reset('檢視時重設', first, { look: false })
+    await editReset(kind, 1); await reset('換預設值的同一次更新裡重設', second, { patch: { next: true } })
+    await editReset(kind, 1); await reset('換過預設值再改 → 重設', second)
+    if (kind !== 'Rating' && kind !== 'SegmentedControl') { // 這兩個不收 form
+      await put({ outside: true }); await editReset(kind, 1); await reset('欄位放在表單外、用 form 指過去', second)
+    }
+    check(`F-reset-${kind}`, 'contract', `${kind} 只給預設值:改過、切過檢視、換過預設值之後重設(同一次更新裡送、被擋住往上傳、欄位放在表單外用 form 指過去都算)→ 回到現在的預設值、只通知那個值一次;沒改過不通知,重設被取消就不動`,
+      wrong.length === 0, wrong)
+  }
+}
+
+async function runChecks(page, mutant) {
   const out = []
   const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail })
+  if (!mutant || mutant.resetOnly) await runResetChecks(page, check)
+  if (mutant?.resetOnly) return out
 
   // S1 —— 規則 2:打字後離開才驗、而且錯誤真的顯示出來。修正前的 hook 在這裡**從不顯示錯誤**:打字那一下 RHF
   // 把 errors 物件換成 store 那一份,之後 setError 原地改它,身分不變 → 快取永遠是空的(2026-10-01 實測)。
@@ -2303,6 +2490,34 @@ async function runChecks(page) {
   }
   check('T-email', 'contract', '四處 Email 欄(步驟引導、編輯成員詳情、更新與建立表單):沒填就送出報必填;打錯只有欄位下方那一則、瀏覽器自己的驗證沒有插手;尾巴多一個空格照樣送得出去', emails.length === 0, emails)
 
+  // ═══ 頁面一掛上就發的通知,讀屏也要聽得到(BL-1247)═══
+  // 使用端開發模式(--react19-strict)故意把 effect 跑兩次,這一頁就真的發了兩輪、畫面上也是兩輪;期望值照發了幾輪寫。
+  // 不管哪個模式:朗讀區只寫一次字,念的則數 = 畫面上的則數(多念 = 同一則被補念兩次)
+  const rounds = REACT19_STRICT ? 2 : 1
+  const spoken = (text) => (text ? Array(rounds).fill(text).join('。') : '')
+  const early = async (how, toasts, polite, assertive) => {
+    await page.evaluate((v) => { window.__early = v; window.__earlyWrites = 0 }, { how, toasts })
+    await view(page, 'early-toast', 'p')
+    const seen = polite || assertive ? await waitForOutcome(page, () => window.__earlyTextAt != null) : null
+    const got = await page.evaluate(() => ({
+      polite: document.querySelector('[data-toast-live-region="polite"]').textContent,
+      assertive: document.querySelector('[data-toast-live-region="assertive"]').textContent,
+      writes: window.__earlyWrites,
+      onScreen: document.querySelectorAll('[data-sonner-toast]').length,
+      after: window.__earlyTextAt == null ? null : Math.ceil(window.__earlyTextAt - window.__earlyAt),
+    }))
+    const open = toasts.filter((one) => !one.gone).length * rounds
+    return { how, ok: got.polite === spoken(polite) && got.assertive === spoken(assertive) && got.writes === 1 && got.onScreen === open && (seen === null || got.after >= 100), seen, ...got }
+  }
+  const earlyRuns = [
+    await early('useEffect', [{ title: '草稿已還原', description: '上次改到一半' }], '草稿已還原。上次改到一半', ''),
+    await early('useLayoutEffect', [{ title: '連線中斷', variant: 'error' }], '', '連線中斷'),
+    await early('useEffect', [{ title: '草稿已還原' }, { title: '有新版本' }], '草稿已還原。有新版本', ''),
+    await early('useEffect', [{ title: '已收掉的', gone: true }, { title: '有新版本' }], '有新版本', ''),
+  ]
+  check('T-early', 'contract', '頁面一掛上就發通知、寫在 <Toaster> 前面(useEffect、useLayoutEffect;上一頁的 Toaster 正被換掉時也算)→ 朗讀區補念:標題與描述、錯誤走插播那一區、兩則都念、已收掉的不念、每則只念一次;朗讀區放進頁面 100ms 後才寫字',
+    earlyRuns.every((run) => run.ok), earlyRuns)
+
   // ═══ 並排面板關掉、刪掉一列之後,焦點回列尾的筆(dialog.stories.tsx focusPencil)═══
   // 掛上真的樣式:沒有樣式,表頭那份隱形的筆也算看得見,量不出找錯顆。減少動態:確認框按下就收起,不用等淡出
   const paneStyle = await page.addStyleTag({ content: STYLE })
@@ -2352,12 +2567,12 @@ async function runChecks(page) {
 
 // 全程只開一個 context / page:沙箱參數 --single-process 下關掉 context 會把整個瀏覽器帶走(2026-10-01 實測,
 // 第二個變體 newPage 就丟「browser has been closed」)。每個變體先導到 about:blank —— 新的 window,上一份 bundle 的全域不留。
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, mutant = null) {
   const code = await bundle(mutate)
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, `main[data-mount="1"] ${formSel(CREATE)}`)
   try {
-    const checks = await runChecks(page)
+    const checks = await runChecks(page, mutant)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -2423,7 +2638,7 @@ try {
         const m = queue[i]
         const started = Date.now()
         try {
-          results[i] = await runVariant(lanePage, m ? `突變 ${m.id}:${m.what}` : '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, m))
+          results[i] = await runVariant(lanePage, m ? `突變 ${m.id}:${m.what}` : '現行原始碼(selftest 基準,必須全綠)', makeMutate(hookOverride, m), m)
           // 判定的明細最後才一起印;這一行當下就印,整趟被切掉時看得出跑到哪、哪一個特別久
           console.log(`· ${results.filter(Boolean).length}/${queue.length} ${m?.id ?? '基準'} ${Math.round((Date.now() - started) / 1000)} 秒`)
         } catch (error) {

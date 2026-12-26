@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, describeUnsettled, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { DOC_HEADING_GAP_TOL_PX } from '../../lib/doc-heading-zones.mjs'
@@ -234,7 +234,7 @@ async function measureCase(page, origin, c, density) {
     await page.waitForFunction(() => [...document.querySelectorAll('aside span')].some((s) => s.textContent === '檔案資訊' && s.getBoundingClientRect().height > 0))
       .catch((error) => { throw instrumentFrom(page, label, '點開資訊面板後等不到「檔案資訊」標題', error) })
     const settle = await settleAfterInteraction(page, { frames: SECTION_GAP_SETTLE_FRAMES })
-    if (!settle.ok) throw instrumentFrom(page, label, '點開資訊面板後版面等不到靜止', `等了 ${settle.framesWaited} 格`)
+    if (!settle.ok) throw instrumentFrom(page, label, '點開資訊面板後版面等不到靜止', describeUnsettled(settle))
     return page.evaluate(() => {
       const heading = [...document.querySelectorAll('aside span')].find((s) => s.textContent === '檔案資訊')
       const group = heading.parentElement
@@ -290,7 +290,7 @@ async function withBrowser(fn) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     return await fn(page, server.origin)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 /** 主跑:每一列 × 兩種密度。 */
@@ -324,7 +324,7 @@ async function titleBlockControls() {
         else el.style.setProperty('row-gap', v)
       }, [blockId, value])
       const s = await settleAfterInteraction(page, { frames: SECTION_GAP_SETTLE_FRAMES })
-      if (!s.ok) throw instrumentFrom(page, `${c.story} @${density}(標題塊對照)`, '改 row-gap 之後版面等不到靜止', `等了 ${s.framesWaited} 格`)
+      if (!s.ok) throw instrumentFrom(page, `${c.story} @${density}(標題塊對照)`, '改 row-gap 之後版面等不到靜止', describeUnsettled(s))
       return { id: c.id, kind: c.kind, density, ...(await page.evaluate(readTitleBlock, { pairs: c.pairs, blocks: c.blocks })), segments: titleBlockSegments(c) }
     }
     const broken = await setGap('12px')

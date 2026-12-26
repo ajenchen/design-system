@@ -72,7 +72,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, ownSurfacePosition, parkPointer, StoryRenderInstrumentError, requireStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES, GEOMETRY_TOLERANCE_PX as EDGE_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 
@@ -373,7 +373,7 @@ try {
     if ((SELFTEST || SELFTEST_UNRESTRICTED) && bad.length > 0) { console.error(`… 對照組在第 ${scanned} 支就抓到了,提早收工`); break }
   }
   await page.close()
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
   }
   await Promise.all(Array.from({ length: Math.max(1, LANES) }, () => lane()))
   // selftest ②:覆蓋對照組 —— 清單裡抽幾則,原樣掃一次、再用帶 BREAK_PARAM 的網址(footer 的 data-slot 被拿掉)掃一次;
@@ -396,7 +396,7 @@ try {
     }
   }
 } finally {
-  for (const b of browsers) await b.close().catch(() => null)
+  for (const b of browsers) await closeBrowserBetweenRounds(b).catch(() => null)
   // 2026-09-18:`server.close()` 會等既有連線排乾。單瀏覽器時排得掉,四個瀏覽器在 CI 上有 keep-alive
   // socket 沒收乾 → 這裡永遠等下去。症狀極容易誤讀:主閘 16:59:37 印完「✓ 通過」,接著**19 分鐘零輸出**
   // 直到 job 撞 25 分上限被砍,看起來像對照組跑很久,其實對照組一次都沒開始跑(npm 的 && 還沒輪到)。

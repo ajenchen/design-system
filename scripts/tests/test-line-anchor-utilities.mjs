@@ -13,13 +13,16 @@
  *     `bg-scroller-surface` 只有深色這樣畫、淺色是一般底色(直角的框開始捲動才不用等網頁程式);
  *     Textarea 三種底(編輯 / 唯讀 / 停用)後面接產品自己的 `bg-*` 時整個被取代,不留一層底圖蓋在產品的底色上;用 `style` 動到底、
  *     寫帶條件的 `bg-*`(`hover:bg-…`)、帶 `!` 的或 `bg-none` 時改用一般底色,底圖一張都不留。
+ * (7) 每一個字級(typography.css `@utility text-*`)跟每一個語意色(semantic.css `--color-*`)前後兩種順序都兩個都留,兩個顏色相遇只留後寫的 ——
+ *     lib/utils.ts 只登記字級、不列顏色,新增顏色不用動它;新增字級忘了登記這裡就紅。
  *
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
  *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅;
  *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅;
- *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅;(h) 淺色也畫成底圖,(6) 必紅。
+ *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅;(h) 淺色也畫成底圖,(6) 必紅;
+ *   (i) 沒有登記字級的 tailwind-merge(套件預設)跑 (7) 必紅(字級被當成顏色刪掉)。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
  * @gate-contract
@@ -29,6 +32,7 @@
  *        (b) 把 line-bleed 改成少除 2 的式子,兩組都必須讓對應那一格紅,沒紅 = 量具沒在比 → exit 1。
  *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
  *
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-surface` 只有深色這樣畫:淺色的 `--surface` 不透明,瀏覽器判得對,照舊是一般底色」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`Textarea` 的 `style` 兩種寫法都可以」
@@ -125,10 +129,19 @@ const same = (a, b) => VALUES.every((v) => Math.abs(evaluate(a, v) - evaluate(b,
 
 // 換寫法前的手寫式子(0.1.0-beta.167 原文)↔ 換寫法後的 class
 const CHROME = 'var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))'
+// 浮層標題列的兩條住 overlay-surface.css:直接讀那裡 @apply 的字,不在這裡抄一份(抄一份的話,那邊寫壞也不會紅)
+const OVERLAY_CSS = readFileSync(join(ROOT, 'packages/design-system/src/patterns/overlay-surface/overlay-surface.css'), 'utf8')
+const overlayApplied = (name) => {
+  const hit = OVERLAY_CSS.match(new RegExp(`@utility ${name} \\{[^@]*@apply ([^;\\s]+);`))
+  assert.ok(hit, `overlay-surface.css 找不到 @utility ${name} 的 @apply`)
+  return hit[1]
+}
 const PAIRS = [
   ['表格第一行槽', 'line-slot-[var(--table-first-line)]', 'height', 'h-[var(--table-first-line)]', 'height'],
   ['清單一行高格子', 'line-slot', 'height', 'h-[1lh]', 'height'],
-  ['浮層標題列(×/返回/操作區)', `line-bleed-[var(--field-height-sm)]/[${CHROME}]`, 'margin-block', `my-[calc((${CHROME}-var(--field-height-sm))/2)]`, 'margin-block'],
+  ...[['無框鈕', 'surface-unbounded-slot'], ['右側操作區', 'surface-actions-slot']].map(([who, name]) => (
+    [`浮層標題列 ${who}`, overlayApplied(name), 'margin-block', `my-[calc((${CHROME}-var(--field-height-sm))/2)]`, 'margin-block']
+  )),
   ['DescriptionList Tag 值', 'line-bleed-[var(--tag-height-md)]', 'margin-block', 'my-[calc((1lh-var(--tag-height-md))/2)]', 'margin-block'],
   ...['sm', 'md', 'lg'].flatMap((s) => [
     [`表格 Tag 區檢視 ${s}`, `line-bleed-[var(--tag-height-${s})]/[var(--table-first-line)]`, 'margin-block', `my-[calc((var(--table-first-line)_-_var(--tag-height-${s}))_/_2)]`, 'margin-block'],
@@ -288,6 +301,22 @@ const keptImage = await styleOf(mutantFor(ROOT, 'components/Textarea/textarea.ts
 check('對照組 (f):style 換底色時仍畫底圖 → (6) 必紅(產品的底色被蓋住)', () => assert.notDeepEqual(keptImage, OWN_FILLS))
 const imageInLight = await scrollerFills(SEMANTIC.replace(/^(\s*--surface-scroller:\s*)var\(--surface\);/m, '$1linear-gradient(var(--surface), var(--surface));'))
 check('對照組 (h):淺色也畫成底圖 → (6) 必紅(直角的多行輸入框開始捲動又要等網頁程式)', () => assert.notDeepEqual(imageInLight, SCROLLER_FILLS))
+// (7) 字級 × 語意色:名單從樣式檔讀,不另抄一份
+const TOKENS = join(ROOT, 'packages/design-system/src/tokens')
+const sizes = [...readFileSync(join(TOKENS, 'typography/typography.css'), 'utf8').matchAll(/^@utility (text-[\w-]+)/gm)].map((m) => m[1])
+const colors = [...new Set([...readFileSync(join(TOKENS, 'color/semantic.css'), 'utf8').matchAll(/^\s+--color-([\w-]+):/gm)].map((m) => `text-${m[1]}`))]
+const sizeColorProblems = (merge) => colors.flatMap((color, i) => [
+  ...sizes.flatMap((size) => [`${size} ${color}`, `${color} ${size}`]).filter((both) => merge(both) !== both),
+  ...[`${colors[(i + 1) % colors.length]} ${color}`].filter((two) => merge(two) !== color),
+])
+check(`(7) ${sizes.length} 個字級 × ${colors.length} 個語意色:字級與顏色都留,兩個顏色留後寫的`, () => {
+  assert.ok(sizes.length >= 10 && colors.length >= 30, '樣式檔讀不到字級或語意色')
+  assert.deepEqual(sizeColorProblems(cn), [])
+})
+check('對照組 (i):沒有登記字級的 tailwind-merge → (7) 必紅,每一對字級 × 顏色都紅', () => {
+  assert.equal(sizeColorProblems(defaultTwMerge).length, sizes.length * colors.length * 2)
+})
+
 check('對照組 (e):底寫成 bg-transparent + bg-[image:…] 兩個 class → (6) 必紅(底圖留著)', () => {
   assert.deepEqual(backgroundsLeft('bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]'), ['bg-[image:linear-gradient(var(--surface),var(--surface))]', 'bg-muted'])
 })
@@ -306,7 +335,7 @@ check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) �
   const broken = UTILS.replace('calc((--modifier([*]) - --value([*])) / 2)', 'calc(--modifier([*]) - --value([*]))')
   assert.notEqual(broken, UTILS, '對照組 (b) 要改的片段找不到')
   const bad = (await compareAll(broken)).filter((r) => !same(r.now, r.before)).length
-  check(`對照組 (b):line-bleed 少除 2 → (1) 帶錨線的 7 格必紅(實紅 ${bad})`, () => assert.equal(bad, 7))
+  check(`對照組 (b):line-bleed 少除 2 → (1) 帶錨線的 8 格必紅(實紅 ${bad})`, () => assert.equal(bad, 8))
 }
 
 if (failed) { console.log(`\n${failed} 項失敗`); process.exit(1) }

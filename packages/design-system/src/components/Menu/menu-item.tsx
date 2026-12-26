@@ -11,11 +11,11 @@ import { cn } from '@/lib/utils'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { CheckboxIndicatorBox } from '@/design-system/components/Checkbox/checkbox-box'
 import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
-import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { disabledParts } from './_disabled-parts'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { named } from '@/design-system/lib/named-component'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -134,12 +134,13 @@ export interface MenuItemProps
    */
   checkboxColor?: CategoricalHue
   /**
-   * 列尾畫開關外觀的狀態指示(2026-11-27 H41;與 `checkbox` 擇一,值讀 `checked`)。
+   * 列尾畫開關外觀的狀態指示(2026-11-27 H41;與 `checkbox` 擇一):交 `../Switch/switch-track.tsx` 的 `SwitchIndicatorTrack`(開或關由它帶)。
+   * 由呼叫端給、不收 `true`:從來不畫開關的選單(搜尋選單等)就不必帶著開關的樣式。
    * 純視覺:開關不接點擊、不可聚焦、不進無障礙樹 —— 外層那一列才是互動單位並宣告 checked(DropdownMenuCheckboxItem `indicator="switch"`)。
    * 何時用開關外觀、何時用勾選 → `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」。
    */
-  switchIndicator?: boolean
-  /** Checkbox / 開關指示的選中狀態(開關指示沒有 indeterminate,當成未選) */
+  switchIndicator?: Exclude<React.ReactNode, true>
+  /** Checkbox 的選中狀態 */
   checked?: boolean | 'indeterminate'
   /** 單選選中（bg-neutral-selected 背景高亮，持續選中狀態） */
   selected?: boolean
@@ -360,11 +361,6 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     // 的底色蓋成透明;cmdk 的選項游標原本就由這裡給,`[[cmdk-item]_&]` 保留),後者點了沒反應就不該變色、不該出手指。
     const interactive = !isPresentation || !!props.onClick
 
-    // 開關外觀的狀態指示(2026-11-27 H41):純視覺 —— checked 由外層 row 單一 owner 宣告(Radix menuitemcheckbox),
-    // 這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節;長相與真的開關同一份 `Switch/switch-track.tsx`)。
-    // 停用不傳:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
-    const switchNode = <SwitchIndicatorTrack size={sizeKey} checked={checked === true} />
-
     return (
       <div
         ref={ref}
@@ -448,7 +444,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
           descriptionClassName={cn(descClampClass || 'break-words')}
           labelEndContent={dim(labelEndContent)}
-          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator && switchNode}</> : undefined) : undefined}
+          labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator}</> : undefined) : undefined}
           descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}
           // 行尾是這一列最右端的東西(後面沒有常駐的列尾)→ 與字的最小距離 = 本列右內距(同列尾;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
           rowPaddingEnd={lineEndsInItemContent && (!hasRowEnd || hoverRevealEnd) ? MENU_ITEM_PX : undefined}
@@ -480,7 +476,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
             style={rowEndSuffixStyle(MENU_ITEM_PX)}
           >
             {!lineEndsInContent && lineEndText(tag)}
-            {disabled ? disabledParts(<>{endContent}{switchIndicator && switchNode}</>) : <>{endContent}{switchIndicator && switchNode}</>}
+            {disabled ? disabledParts(<>{endContent}{switchIndicator}</>) : <>{endContent}{switchIndicator}</>}
           </div>
         )}
       </div>
@@ -505,7 +501,7 @@ export interface MenuGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
+const MenuGroup = /* @__PURE__ */ named('MenuGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuGroupProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -516,8 +512,7 @@ const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
       {children}
     </div>
   )
-)
-MenuGroup.displayName = 'MenuGroup'
+))
 
 // ── Footer ──
 
@@ -525,7 +520,7 @@ export interface MenuFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
+const MenuFooter = /* @__PURE__ */ named('MenuFooter', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuFooterProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -535,8 +530,7 @@ const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
       {children}
     </div>
   )
-)
-MenuFooter.displayName = 'MenuFooter'
+))
 
 // Story auto-compile metadata — Phase 1+2 migration
 export const menuItemMeta = {

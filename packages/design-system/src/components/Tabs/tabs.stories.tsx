@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs'
 import type { TabsOverflowMenuRenderProps } from './tabs-trailing'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/design-system/components/Badge/badge'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
@@ -28,6 +28,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof Tabs> = {
   title: 'Design System/Components/Tabs/展示',
@@ -47,7 +48,7 @@ export const Default: Story = {
   // 2026-05-18 fix(user 抓 startIcon 違反 #4 全有全無):原 4 triggers 2 有 startIcon 2 無 →
   // 改成全無 startIcon(badge 是不同 slot 不算 startIcon),展示純文字 tabs 標準型。
   render: () => (
-    <Tabs defaultValue="overview" className="w-[600px]">
+    <Tabs defaultValue="overview" className="w-[600px] max-w-full">
       <TabsList>
         <TabsTrigger value="overview">總覽</TabsTrigger>
         <TabsTrigger value="members">成員</TabsTrigger>
@@ -94,7 +95,7 @@ export const WithSuffix: Story = {
     const duplicate = () => setDueViews((prev) => [...prev, `本週到期 副本${prev.length > 1 ? ` ${prev.length}` : ''}`])
     return (
       <>
-        <Tabs defaultValue="review" className="w-[700px]">
+        <Tabs defaultValue="review" className="w-[700px] max-w-full">
           <TabsList overflow="menu">
             <TabsTrigger value="all">全部任務</TabsTrigger>
             <TabsTrigger value="review" badge={<Badge count={12} variant="high" />}>待審核</TabsTrigger>
@@ -296,7 +297,7 @@ export const PermissionChange: Story = {
   render: function PermissionChangeStory() {
     const [role, setRole] = React.useState<WorkspaceRole>('owner')
     return (
-      <div className="flex w-[560px] flex-col items-start gap-[var(--layout-space-loose)]">
+      <div className="flex w-[560px] max-w-full flex-col items-start gap-[var(--layout-space-loose)]">
         <SegmentedControl value={role} onValueChange={(next) => setRole(next as WorkspaceRole)} aria-label="預覽身分">
           <SegmentedControlItem value="owner">擁有者</SegmentedControlItem>
           <SegmentedControlItem value="member">一般成員</SegmentedControlItem>
@@ -536,6 +537,7 @@ function ProjectViewsPanel({ items, value, select, close, views, onReorder, onAd
 // @tabs-content-gap-ok: 2026-11-29 這個 DialogBody 是「新增檢視」對話框的表單,裡面沒有分頁;分頁列在頁面上(不在對話框的 header / body),由尾端「+」開這個對話框
 function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (open: boolean) => void; onCreate: (view: Omit<ProjectView, 'id'>) => void }) {
   const [type, setType] = React.useState<ProjectViewType>('list')
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: { name: '' },
     validate: { name: (v) => (String(v).trim() ? undefined : '檢視名稱必填') },
@@ -547,7 +549,7 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
   // 由「+」或面板底部的「新增檢視」以程式打開(沒有 DialogTrigger):每次打開都是空白表單(同 Dialog 展示「表單」的 reset 時機)
   React.useEffect(() => { if (open) { form.reset(); setType('list') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- 2026-11-29 只在「打開」那一刻清空;form.reset 每次重畫是新函式,放進依賴會每畫一次就清一次
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (!next && (form.isDirty || type !== 'list') ? setDiscardOpen(true) : onOpenChange(next))}>
       <DialogContent height="hug">
         <DialogHeader>
           <DialogTitle>新增檢視</DialogTitle>
@@ -571,11 +573,12 @@ function AddViewDialog({ open, onOpenChange, onCreate }: { open: boolean; onOpen
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>取消</Button>
           <Button variant="primary" onClick={() => void form.handleSubmit()}>建立</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => onOpenChange(false)}>
+          「新增檢視」填的內容還沒儲存,關閉會遺失這些內容。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )

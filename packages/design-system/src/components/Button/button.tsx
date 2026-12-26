@@ -320,7 +320,7 @@ const buttonVariants = cva(
           'aria-pressed:aria-disabled:hover:bg-neutral-selected aria-pressed:aria-disabled:active:bg-neutral-selected',
         ],
       },
-      // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css `bg-interaction-selected` 家族 =
+      // secondary(白底)× neutral:底留 `bg-surface`,已按下三階用疊層 utility(semantic.css 「bg-interaction-selected」家族 =
       // 把 --neutral-selected / -hover / -active 畫成 background-image,在底色之上、內容之下;配對總則第 2 列「底不換,疊一層」)。
       // 淺色疊層結果與換底相同(#F5F5F5 / #F0F0F0 / #E8E8E8),深色才分得出來(#303030 / #37 / #3D)。逐條鏡像上一組;
       // 停用態拿掉疊層(「bg-none」)而不是把底換成透明 —— 白底鈕停用仍是白底。

@@ -112,7 +112,7 @@ export interface DataTableSortLabels {
   announceRemoved: (column: string) => string
   /** 播報:一般點擊沒排序的欄、把其他欄換掉時補的一句 */
   announceOthersCleared: string
-  /** 播報:結果還剩幾欄時的整串(「共 3 欄排序:1 標題 升冪,2 截止日 降冪,3 狀態 升冪」) */
+  /** 播報:結果還剩幾欄時的整串(「共 3 欄排序：1 標題 升冪，2 截止日 降冪，3 狀態 升冪」) */
   announceSummary: (count: number, entries: string) => string
   announceSummaryEntry: (priority: number, column: string, direction: string) => string
   /** 播報:拿掉之後只剩一欄 / 一欄都沒有 */
@@ -120,26 +120,30 @@ export interface DataTableSortLabels {
   announceNone: string
   /**
    * 播報裡句與句、整串裡欄與欄之間的接字(2026-12-01,BL-087;修前寫死,英文產品聽到「…ascending,other sorts cleared」沒有空白)。
-   * 預設半形逗號(= 修前的字);名字同 Toast 的 I18nProvider `toast.announcementSeparator`(同一件事)。
+   * 預設全形逗號,同其他中文讀屏句;名字同 Toast 的 I18nProvider `toast.announcementSeparator`(同一件事)。
    */
   announcementSeparator: string
 }
+
+/** 表頭與排序面板共用。寫成獨立的字,不從下面那份物件讀:讀物件欄位的那份打包時去不掉,只用表格也會帶進排序面板整份文字 */
+const ASCENDING = '升冪'
+const DESCENDING = '降冪'
 
 export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
   sortAscending: '升冪排序',
   sortDescending: '降冪排序',
   cancelSort: '取消排序',
-  ascending: '升冪',
-  descending: '降冪',
+  ascending: ASCENDING,
+  descending: DESCENDING,
   priorityDescription: (priority) => `排序順位 ${formatCount(priority)}`,
   announceSorted: (column, direction) => `已依 ${column} ${direction}排序`,
   announceRemoved: (column) => `已取消 ${column} 的排序`,
   announceOthersCleared: '其他欄的排序已清除',
-  announceSummary: (count, entries) => `共 ${formatCount(count)} 欄排序:${entries}`,
+  announceSummary: (count, entries) => `共 ${formatCount(count)} 欄排序：${entries}`,
   announceSummaryEntry: (priority, column, direction) => `${formatCount(priority)} ${column} ${direction}`,
   announceRemaining: (column, direction) => `目前依 ${column} ${direction}排序`,
   announceNone: '目前沒有排序',
-  announcementSeparator: ',',
+  announcementSeparator: '，',
 }
 
 /**
@@ -192,8 +196,8 @@ export const DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS: DataTableSortManagerLabels 
   addSort: '加排序',
   fieldAriaLabel: '排序欄位',
   directionAriaLabel: '排序方向',
-  ascending: DATA_TABLE_SORT_DEFAULT_LABELS.ascending,
-  descending: DATA_TABLE_SORT_DEFAULT_LABELS.descending,
+  ascending: ASCENDING,
+  descending: DESCENDING,
   deleteCondition: '刪除',
   dragToReorder: '拖曳重排',
 }

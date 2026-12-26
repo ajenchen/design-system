@@ -6,7 +6,10 @@ import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useRes
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { useShownKeys } from '@/design-system/lib/shown-keys'
 import { formatCount } from '@/design-system/lib/format-count'
 
 /**
@@ -90,7 +93,12 @@ const Slider = React.forwardRef<
   const safeDefaultValue =
     Array.isArray(defaultValue) && defaultValue.length === 0 ? [minValue] : defaultValue
   // 值由這一層持有(同 RadioGroup):純顯示 / 唯讀不畫軌道,只傳 defaultValue 時也要讀得到目前的值
-  const [currentValue, setCurrentValue] = useControllable<number[]>({ value: safeValue, defaultValue: safeDefaultValue ?? [minValue], onChange: onValueChange })
+  const initialValue = safeDefaultValue ?? [minValue]
+  const [currentValue, setCurrentValue, putBack] = useControllable<number[]>({ value: safeValue, defaultValue: initialValue, onChange: onValueChange })
+  const isControlled = safeValue !== undefined
+  const innerRef = React.useRef<HTMLSpanElement | null>(null)
+  useFormReset(innerRef, isControlled ? null : () => { if (String(currentValue) !== String(initialValue)) putBack(initialValue) }, fieldMode, props.form)
+  const setRef = useComposedRefs<HTMLSpanElement>(innerRef, ref)
   // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
   // 都沒有時 fallback 單 thumb(Radix 預設行為)
   const thumbCount =
@@ -106,7 +114,7 @@ const Slider = React.forwardRef<
     if (thumbCount === 1) return fieldLabelId ? { 'aria-labelledby': fieldLabelId } : {}
     const ownName =
       thumbCount > 2
-        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值,共 ${formatCount(total)} 個`)
+        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值，共 ${formatCount(total)} 個`)
           (index + 1, thumbCount)
         : index === 0
           ? t('slider', 'minimum', '最小')
@@ -118,7 +126,10 @@ const Slider = React.forwardRef<
   }
 
   // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
-  if (fieldMode === 'view' || fieldMode === 'readonly') {
+  const valueOnly = fieldMode === 'view' || fieldMode === 'readonly'
+  // 把手貼邊的位移照 Radix 量到的把手寬算(@radix-ui/react-use-size),藏著時它記成 0,切回來第一格會偏最多半顆把手
+  const [shown] = useShownKeys(innerRef, undefined, !valueOnly)
+  if (valueOnly) {
     // 給了 name 就照舊隨原生表單送出:軌道不畫,Radix 放在把手裡的隱形 input 也跟著沒了,這裡補上;
     // 名稱照 Radix 的寫法 —— 一個值 = name,區間 = name[](@radix-ui/react-slider SliderThumb)。`disabled` 的照原生規則不送
     const { name, form, disabled } = props
@@ -130,9 +141,10 @@ const Slider = React.forwardRef<
 
   return (
     <SliderPrimitive.Root
-      ref={ref}
+      ref={setRef}
       value={currentValue}
-      onValueChange={setCurrentValue}
+      // Radix 放回的是掛上當時的值,不算
+      onValueChange={(next) => { if (isControlled || !isFormResetting()) setCurrentValue(next) }}
       className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
       disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
@@ -142,7 +154,7 @@ const Slider = React.forwardRef<
         rest 跟 Tag neutral / Badge low 同家族。
       */}
       <SliderPrimitive.Track className={cn(
-        'relative grow overflow-hidden rounded-full h-1',
+        'hc-edge relative grow overflow-hidden rounded-full h-1',
         // Rest:bg-secondary(n-3,「微淡可辨」的 subtle fill,跟 Tag neutral / Badge low 同級)
         // Disabled:bg-disabled(n-2)。2026-09-25 由 bg-muted 改(待辦總帳 C2 / R12 W3):這層底只在元件停用時出現,
         // 是元件的停用狀態色,依 color.spec.md「Static Subtle Background」段邊界句「component disabled bg 不走 muted」
@@ -191,7 +203,7 @@ const Slider = React.forwardRef<
       */}
       {Array.from({ length: thumbCount }).map((_, i) => (
         <SliderPrimitive.Thumb
-          key={i}
+          key={`${shown}-${i}`}
           className={cn(
             'block h-4 w-4 shrink-0 rounded-full cursor-grab',
             'bg-on-emphasis border-2 border-primary',

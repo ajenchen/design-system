@@ -104,7 +104,7 @@ benchmark:
 | `--motion-easing-exit` | `cubic-bezier(0.3,0,1,1)` | 出場(加速) | Material standard-accelerate([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L49-L50)) |
 | `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 開始與結束都在畫面上的變化(兩頭緩);有哪些見兩段「在畫面上變化」 | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
 
-**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶,數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
+**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶(貼在錨點旁的四種輕量浮層共用 `anchored-geometry.ts` 一份),數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
 
 **幾何原型分層(正當差異,不強行抹平)**:新的浮層看它屬於哪一種,照那一列:
 
@@ -140,6 +140,8 @@ benchmark:
 **時長 —— 綁 token,不吃外掛預設**。三份 SSOT 都寫 `[--tw-duration:var(--motion-duration-*)]`。DS 的 CSS 不得重宣告 tw-animate-css 已有的同名 keyframe 或 `animate-*`(同名會併成同一條規則,後寫者勝)。
 
 **進出場只動不透明度與位移,不動 filter(2026-12-13,BL-481)**。tw-animate-css 的 `enter` / `exit` keyframe 多帶一行 `filter: blur(…)`([來源](https://github.com/Wombosvideo/tw-animate-css/blob/1fc30d2b5ad6ab18baf7897828e44ab20a0a62ed/src/tw-animate.css#L170-L188));帶 filter 的動畫 Chromium 不交給合成器([來源](https://chromium.googlesource.com/chromium/src/+/refs/tags/147.0.7727.15/third_party/blink/renderer/core/animation/compositor_animations.h#100)),進出場會全在主執行緒跑。所以 DS 播 `motion.css` 自己的 `overlay-enter` / `overlay-exit`(工具類 `animate-overlay-enter` / `animate-overlay-exit`):跟外掛那份只差 filter 那一行,畫面不變。**外掛的 `enter` / `exit` 不動、不同名覆寫**:消費端自己寫的 `animate-in blur-in` 靠的就是那行 filter。前後實測與量法 → `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`。
+
+**模態面板的進場只播一次**(`enter-once.ts`,接在 `surfaceMotion` 旁邊):對話框、側板、檢視器開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播。輕量浮層(Popover、選單、提示)切回來仍會重播一次:它們的進出場每個入口都背著,不為這個加重。別家:[Base UI](https://unpkg.com/@base-ui/react@1.10.0/internals/useTransitionStatus.js)、[Headless UI](https://unpkg.com/@headlessui/react@2.2.10/dist/hooks/use-transition.js) 進場過了就拿掉標記;Radix 的進場動畫一直掛著,會重播。【AI 推導】
 
 **同族另見**:
 

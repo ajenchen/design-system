@@ -2251,6 +2251,19 @@ test('S4 判定紀錄:判過 keep 且被判的定義沒變 → 不再列、發�
   assert.deepEqual(prints({ run: '# ci-parallel: 2\nnode a.mjs\n# 換一句說明\nnode b.mjs' }), parallel(2), '標記沒動、只改說明 → 指紋不變')
   const heredoc = (line) => prints({ run: `cat > x.conf <<'EOF'\n${line}\nEOF\nnode a.mjs` })
   heredoc('# a=1').forEach((value, index) => assert.notEqual(value, heredoc('# a=2')[index], 'here-document 裡的 # 可能是資料,不當註解'))
+  // BL-941:引號跨行時,裡面 # 開頭的一行、空行與縮排都是資料;引號收掉之後照舊
+  for (const [label, run] of Object.entries({
+    '單引號': (data) => `node -e '\n${data}\n'\nnode a.mjs`, '雙引號': (data) => `body="\n${data}\n"\nnode a.mjs`, "$' 引號": (data) => `body=$'it\\'s\n${data}\n'\nnode a.mjs`,
+    '指令替換裡的引號': (data) => `x="$(node -e '\n${data}\n')"\nnode a.mjs`,
+  })) for (const [from, to] of [['# a=1', '# a=2'], ['a', '  a'], ['a', 'a\n']]) {
+    const after = prints({ run: run(to) })
+    prints({ run: run(from) }).forEach((value, index) => assert.notEqual(value, after[index], `${label}裡「${from}」改成「${JSON.stringify(to)}」→ 指紋要變`))
+  }
+  for (const [label, run] of Object.entries({
+    '引號收掉之後': (note) => `node -e '\n1\n'\n${note}\nnode a.mjs`, '行尾註解裡的撇號不是引號': (note) => `node a.mjs # it's\n${note}\nnode b.mjs`,
+    '跳脫的引號不是引號': (note) => `echo it\\'s\n${note}\nnode b.mjs`, '引號裡的另一種引號': (note) => `echo "it's" '"'\n${note}\nnode b.mjs`,
+    '跨行的指令替換裡': (note) => `x="$(node a.mjs "$Y" \\\n--all\n${note}\n)"\nnode b.mjs`,
+  })) assert.deepEqual(prints({ run: run('# 說明一') }), prints({ run: run('# 說明二\n') }), `${label},整行註解照舊不算`)
   const row = (overrides = {}) => ({ kind: 'ci-cost', key: 'slow', verdict: 'keep', reason: '唯一擋 Windows 捲軸幾何的閘', window: { prs: 3, runs: 48 }, commit: 'c'.repeat(40), fingerprint: fp, at: '2026-12-15T05:00:00Z', ...overrides })
   const record = (...rows) => ({ schemaVersion: 1, verdicts: rows })
   const zeroCatch = { ok: true, candidates: ['cheap › Lint', 'slow › Gate'] }

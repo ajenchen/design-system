@@ -5,7 +5,7 @@
 // ── 為什麼存在 ──
 // 「就地編輯(edit-in-place)」的鍵盤結算契約 —— Enter=commit / Esc=cancel + **中文 IME 組字 guard** ——
 // 原本在兩處各寫一份、且**已分歧**:
-//   - DataTable `cell-registry.tsx` makeKeyHandler:有 IME guard(2026-07-05 D4 fix)
+//   - DataTable `cell-registry.tsx` 自己寫的那一份(已併進本檔、刪掉):有 IME guard(2026-07-05 D4 fix)
 //   - InlineEdit `inline-edit.tsx`:**無 IME guard** → 中文使用者按 Enter 確認選字時,會把半截組字
 //     提交並退出 edit(Esc 則丟棄整個 draft)= latent bug。
 // 2026-07-09 edit-in-place SSOT 研究(6-agent + 世界級)結論:**不抽大的共用狀態機**(兩 host 的 draft
@@ -87,6 +87,12 @@ export function makeEditSettleKeyHandler(opts: EditSettleKeyOptions) {
     }
   }
 }
+
+/**
+ * 離開編輯時要不要送出:草稿跟進編輯時的值(`base`)一樣 = 沒有要改(編輯中外面換了值、改了又改回來也算),送出去會把別人剛存的蓋掉;
+ * 跟此刻的值一樣 = 已經是這個值。InlineEdit 與 DataTable 打字的格同一條(inline-edit.spec.md「編輯中外面換了值」)。
+ */
+export const isDraftChanged = <T>(draft: T, base: T, current: T) => draft !== base && draft !== current
 
 export interface EditSettleKeyProps extends EscapeLayerProps {
   onKeyDown: (e: React.KeyboardEvent) => void

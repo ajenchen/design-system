@@ -245,6 +245,12 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 **編輯態人員標籤的移除 ×**(`PeoplePicker` 堆疊模式,`person-display.tsx` AvatarDismissOverlay)也疊在頭像右上,同樣挖空:Avatar `dismissCutout`(`@internal`)在標籤被滑過 / 焦點在標籤內時(與 × 顯示的條件相同)才打開那個洞,平常頭像完整;× 的位置與大小只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`。
 
+× 凸出自己那顆 4px,會壓到右邊那一項,所以**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬(user 2026-12-26 逐字:「多選人員上 avatar 上的x的底色感覺應該除了會與觸發的avatar有邊框的距離之外，感覺跟相鄰的avatar也要有」)。
+
+機制 `avatar.tsx` `AVATAR_STACK_PREV_DISMISS_CLASS`:由結構決定,跟 × 顯示的條件成對;平常不加這一層,沒滑過時畫面不變。檢查 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 的 gap 各列。
+
+狀態圓點與計數徽章疊在一起時也會蓋到右邊那一項(圓點約 2–3px、徽章凸 4px),但 DS 沒有把帶圓點或徽章的頭像疊在一起的用法(堆疊只給 PeoplePicker,不傳這兩個),所以沒有做;哪天要疊,照這一段的做法讓右邊那一項挖同一個形狀。
+
 **為什麼固定 `critical`**(深橘底白字,`../Badge/badge.spec.md`「層級（Variant）」):頭像上的計數就是「待處理未讀」,用最醒目的那一級(我們的做法)。只有這一級、不開 prop:縫要從圓上挖,只有元件內建的計數做得到;自己疊一顆 `<Badge>` 沒有縫,不要這樣做。
 
 ## 頭像堆疊(疊在一起時)
@@ -256,6 +262,8 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 | 順序 | 第一顆在最上面,依序往下;`+N`(OverflowIndicator `shape="circle"`)是最後一項,在最下面。每項同尺寸 |
 | 重疊 | 第 2 項起往左疊 2px(`AVATAR_STACK_OVERLAP_PX`) |
 | 分開方式 | **挖空**:後面那顆被前面那顆蓋住的地方,連同外面 2px 的縫(`AVATAR_STACK_GAP_PX`),整片從畫面上拿掉。縫裡露出的是真正在後面的東西(畫布、唯讀欄位、滑過的表格列、深色欄位)。**不畫外圈** |
+| 前一項的移除 × | × 顯示時,右邊那一項(頭像或 `+N`)的底與字一起讓出 × 與 2px 的縫(「Count badge 實作」段「編輯態人員標籤的移除 ×」)。× 不在時一個像素都不變 |
+| 哪一層讓 | 圓(底色、照片、縮寫字)讓左邊那顆的縫,也讓它的 ×。`+N` 的字疊在圓上面,**只讓 ×、不讓左邊那顆的縫**:20px 圓裡的「9+」左緣伸進那道縫,一起挖平常就缺一欄。接焦點的外層都不讓(遮罩會裁掉焦點框) |
 | 半透明底色 | 不會疊到別人身上:重疊的地方只剩上面那顆(neutral `--muted` 底、深色主題的彩色淡底、`+N` 的 `--secondary` 底都是半透明,見「背景色」段與 `../OverflowIndicator/overflow-indicator.spec.md`) |
 | 鍵盤焦點 | 某一項裡有東西拿到鍵盤焦點時,整項升到最上層 —— 全域外描邊往外畫,左半圈不被上一顆蓋住(`ds-canonical/references/focus-canonical.md` 判準表「疊層/徽章不算鄰居」→ 往外) |
 | 名片 | 重疊那 2px 屬於上面那顆(滑過開上面那顆的 ProfileCard);挖空不改變任何一顆的觸發範圍 |
@@ -298,7 +306,7 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 - **無 `alt` 時 fallback**:照片載不出來時畫 `icon`,沒給 `icon` 就畫通用人像,**出不了首字**(首字取自 `alt`);**看得到、讀不到** —— 元件不會補名稱,所以必傳。
 - **Status dot SR 處理**:status dot(`PresenceDotShape` 的 SVG;公開零件 `PresenceDot` 的外框也是)`aria-hidden`(presence 訊號整合進 parent `alt`),避免 `role="status"` live region 在 member list 造成 SR 洪水(Fluent 2 同做法:presence badge 併進頭像自己的名稱 —— [useAvatar.tsx#L142-L150](https://github.com/microsoft/fluentui/blob/%40fluentui/react-avatar_v9.11.8/packages/react-components/react-avatar/library/src/components/Avatar/useAvatar.tsx#L142-L150))。
 - **`badgeCount` 語意**:內部消費 `<Badge variant="critical">`,由 Avatar 傳入 `aria-label="N 則未讀"` 提供計數語義(DS 預設文案 = 中文〔UD-U1021-20〕,consumer 經 `badgeAriaLabel` 或 I18nProvider `avatar.badgeAriaLabel`(函式,帶 count)換語言)(Badge 本身只有 `role="status"`,不自產 aria-label);`badgeCount <= 0` 不渲染避免空 announce。
-- **HoverCard 整合**:可聚焦、角色與焦點框見「Keyboard 可達 canonical」。**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,外層 label = `${alt},${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「,」不加空白、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱(2026-07-14 補修)。
+- **HoverCard 整合**:可聚焦、角色與焦點框見「Keyboard 可達 canonical」。**與 `badgeCount` 並用時 count 併入同一 aria-label** — `role="img"` 使子孫 presentational、內層 Badge 計數語義被壓平,外層 label = `${alt}，${badgeAriaLabel ?? 'N 則未讀'}`(沒給 `alt` 時名字是「查看個人資訊」,I18nProvider `avatar.hoverTriggerLabel` 可換;兩段之間的接字 = I18nProvider `avatar.nameWithBadge(name, badge)`,中文預設「，」、同 DS 其他讀屏句,BL-087),讓讀屏一次念完「誰 + 幾則未讀」、不必再往子孫找第二個名稱(2026-07-14 補修)。
 
 
 ## StateBehavior 範疇

@@ -470,8 +470,8 @@ async function runOverLimitChecks() {
   // C10 唯讀 / 停用的框外部值超過上限:超過上限只在可編輯的框 —— 計數不變錯誤色、讀屏照念「上限 10 字」(讀屏跟錯誤色同一個判斷;停用優先 M24)
   for (const key of ['count-readonly', 'count-disabled']) {
     const v = await countField(key, `C10 ${key}`)
-    ck('C10', `${key}:外部值 15 字超過上限 10 —— 計數「15 / 10」不是錯誤色${key === 'count-readonly' ? '(= 說明色)' : ''}、讀屏照念「已輸入 15 字,上限 10 字」`,
-      v.visible === countText(15, 10) && v.countStyle?.color !== errColor && (key !== 'count-readonly' || v.countStyle?.color === normalColor) && v.spoken === '已輸入 15 字,上限 10 字', J(v))
+    ck('C10', `${key}:外部值 15 字超過上限 10 —— 計數「15 / 10」不是錯誤色${key === 'count-readonly' ? '(= 說明色)' : ''}、讀屏照念「已輸入 15 字，上限 10 字」`,
+      v.visible === countText(15, 10) && v.countStyle?.color !== errColor && (key !== 'count-readonly' || v.countStyle?.color === normalColor) && v.spoken === '已輸入 15 字，上限 10 字', J(v))
   }
   // C6 擋住模式、外部給的值本來就超過:同一個狀態同一種樣子 —— 計數一掛上就是錯誤色,還沒離開不報錯
   const ext = await countField('count-ext', 'C6 外部超過')
@@ -484,7 +484,7 @@ async function runOverLimitChecks() {
   if (!o.focus) throw new Instrument(`C6:點進 count-over 之後焦點不在輸入框:${J(o)}`)
   ck('C6', 'allowOverLimit:打超過上限照樣進得來、計數「n / 20」', o.valueLength === OVER_DRAFT.length && o.valueLength > 20 && o.visible === countText(o.valueLength, 20), J(o))
   ck('C6', '超過上限:計數當下就是錯誤色(= FieldError 的顏色)', o.countStyle?.color === errColor, J({ count: o.countStyle, errColor, normalColor }))
-  ck('C6', '讀屏句念超過多少', o.spoken === `已輸入 ${o.valueLength} 字,超過上限 ${o.valueLength - 20} 字`, J(o))
+  ck('C6', '讀屏句念超過多少', o.spoken === `已輸入 ${o.valueLength} 字，超過上限 ${o.valueLength - 20} 字`, J(o))
   ck('C6', '還在欄位裡:沒有紅框、沒有 aria-invalid、沒有那一行(離開才驗,form-validation.spec.md 規則 1)', !o.frameError && o.ariaInvalid == null && o.errorLines.length === 0, J(o))
   // C7 離開欄位 → 紅框 + Field 錯誤區一行「超過上限 N 字」
   await press('Tab', 'C7 離開退款原因')
@@ -501,7 +501,7 @@ async function runOverLimitChecks() {
   for (let i = 0; i < e1.valueLength - 20; i++) await page.keyboard.press('Backspace')
   await settle('C8 刪回上限')
   const e2 = await countField('count-over', 'C8 刪回上限')
-  ck('C8', '刪到上限:計數回到說明色、讀屏句回到「上限 20 字」', e2.valueLength === 20 && e2.countStyle?.color === normalColor && e2.spoken === '已輸入 20 字,上限 20 字', J(e2))
+  ck('C8', '刪到上限:計數回到說明色、讀屏句回到「上限 20 字」', e2.valueLength === 20 && e2.countStyle?.color === normalColor && e2.spoken === '已輸入 20 字，上限 20 字', J(e2))
   await press('Tab', 'C8 離開(進到 count-ext)')
   const e3 = await countField('count-over', 'C8 離開')
   ck('C8', '上限以內離開:不報錯', !e3.frameError && e3.errorLines.length === 0, J(e3))
@@ -554,8 +554,8 @@ const MUTANTS = [
   // 紅框的初值改成「值非空白就紅」:值的識別字取自緊鄰的上一行 useState(<值> ?? "")(esbuild 撞名會加數字尾碼,不寫死)
   {
     name: 'M5 外部存進來的值一掛上就驗',
-    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉)
-    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*\}, \[)/g,
+    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉);同一段後面還會收掉「正在打字」(BL-1080)
+    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*(?:setTyping\d*\(false\);\s*)?\}, \[)/g,
       (_, head, v, tail) => `${head}!!${v} && ${v}.trim() !== ""${tail}`]],
     mustRed: ['E7'],
   },

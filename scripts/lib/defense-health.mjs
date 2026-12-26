@@ -3144,11 +3144,45 @@ const canonicalJson = (value) => (Array.isArray(value) ? `[${value.map(canonical
 const shortHash = (value) => createHash('sha256').update(canonicalJson(value)).digest('hex').slice(0, 16)
 
 /**
+ * 掃完一行 shell 之後還開著的那幾層(最後一個 = 現在在哪一層):`"`、`'`、`$'` 是引號,`(` 是括號或 `$(…)`(裡面又是指令,# 照舊是註解)。
+ * 行尾註解不看(裡面的撇號不是引號)。
+ */
+function openShellLayers(line, open) {
+  const layers = [...open]
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i]
+    const layer = layers.at(-1)
+    if (char === '\\' && layer !== "'") i += 1
+    else if (layer === "'" || layer === "$'") { if (char === "'") layers.pop() }
+    else if (char === '"') { if (layer === '"') layers.pop(); else layers.push('"') }
+    else if (char === '$' && line[i + 1] === '(') { layers.push('('); i += 1 }
+    else if (layer === '"') continue
+    else if (char === "'") layers.push(line[i - 1] === '$' ? "$'" : "'")
+    else if (char === '(') layers.push('(')
+    else if (char === ')') { if (layer === '(') layers.pop() }
+    else if (char === '#' && (i === 0 || /[\s;&|()]/.test(line[i - 1]))) break
+  }
+  return layers
+}
+
+/**
  * 一步的定義裡會影響執行的部分(純函式):run 的空行與整行註解不算 —— 只改說明不是「定義變了」,不必重判。
+ * 跨行引號裡的行照原文(BL-941:裡面以 # 開頭的一行、空行與縮排都是資料)。
  * run 裡有 here-document(`<<`)→ 照原文:裡面以 # 開頭的一行可能是資料,認不準就當成變了(多判一次,不會少判)。
  */
-const stepDefinition = (step, isNote = (line) => line.startsWith('#')) => (typeof step?.run !== 'string' || step.run.includes('<<') ? step
-  : { ...step, run: step.run.split('\n').map((line) => line.trim()).filter((line) => line && !isNote(line)).join('\n') })
+function stepDefinition(step, isNote = (line) => line.startsWith('#')) {
+  if (typeof step?.run !== 'string' || step.run.includes('<<')) return step
+  let layers = []
+  const kept = []
+  for (const raw of step.run.split('\n')) {
+    const quoted = layers.length > 0 && layers.at(-1) !== '('
+    const line = quoted ? raw : raw.trim()
+    if (!quoted && (!line || isNote(line))) continue
+    kept.push(line)
+    layers = openShellLayers(line, layers)
+  }
+  return { ...step, run: kept.join('\n') }
+}
 /** CI 成本判的是時間:`# ci-parallel: <N>`(同時跑幾支,程式讀的標記)也算定義。擋什麼不因它改變,所以步驟的定義不算它。 */
 const costStepDefinition = (step) => stepDefinition(step, (line) => line.startsWith('#') && !hasParallelMarker(line))
 

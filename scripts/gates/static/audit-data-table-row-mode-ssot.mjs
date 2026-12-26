@@ -127,7 +127,7 @@ for (const file of FILES) {
 //   ② 退場的下內距 `--table-cell-pb` 不得回流(六個檔的程式碼);
 //   ③ data-table.tsx 列上不得直接寫 `border-b`(線只由 CSS 的 [role="row"][data-row-divider] 畫,畫線就一定扣線寬);
 //   ④ 旗標 `data-row-divider` 的寫入只准一處,在 lib/row-divider.ts(rowDividerAttr);別處寫屬性 = 第二個開關;
-//   ⑤ 真的列與快速捲動的列殼都經 rowDividerAttr 帶旗標(data-table.tsx 至少兩處 `...rowDividerAttr(`);
+//   ⑤ 列經 rowDividerAttr 帶旗標(data-table.tsx 至少一處 `...rowDividerAttr(`;2026-12-26 前有真的列與快速捲動的灰列兩種,灰列已拿掉);
 //   ⑥ 試算表浮層從所在列讀旗標並帶上:interaction layer 呼叫 cellRowHasDivider( 並 `...rowDividerAttr(`,
 //      lib/row-divider.ts 的讀法是 hasAttribute('data-row-divider');
 //   ⑦ 內距公式讀 --table-row-height / --table-first-line / --table-row-divider,不寫死 px;
@@ -159,7 +159,7 @@ if (Object.keys(code3).length === Object.keys(SSOT3).length) {
   for (const k of ['tsx', 'layer', 'css', 'field', 'ta']) for (const i of at(k, FLAG_W)) v3(k, i, '④ 旗標 data-row-divider 的第二個寫入處:一律經 lib/row-divider.ts 的 rowDividerAttr')
   // ⑤
   const spreads = at('tsx', /\.\.\.rowDividerAttr\(/)
-  if (spreads.length < 2) v3file('tsx', `⑤ 旗標只被 ${spreads.length} 種列帶上(真的列與快速捲動的列殼都要 \`{...rowDividerAttr(showBorder)}\`)`)
+  if (spreads.length < 1) v3file('tsx', `⑤ 旗標只被 ${spreads.length} 種列帶上(列要 \`{...rowDividerAttr(showBorder)}\`)`)
   // ⑥
   if (!at('layer', /\bcellRowHasDivider\(/).length || !at('layer', /\.\.\.rowDividerAttr\(/).length) v3file('layer', '⑥ 試算表浮層沒有從所在列讀旗標並帶上(getCellRect 要 cellRowHasDivider(cellEl)、編輯框宿主要 {...rowDividerAttr(rect.divider)})')
   if (!at('lib', /hasAttribute\(\s*['"]data-row-divider['"]\s*\)/).length) v3file('lib', '⑥ cellRowHasDivider 沒有讀所在列的 data-row-divider')

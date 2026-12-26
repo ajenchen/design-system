@@ -81,7 +81,7 @@ benchmark:
 ## A11y 預設
 
 - **Trigger**:`<button type="button" aria-label>`(icon-only 觸發必有 aria-label;預設「帳號與設定」,i18n 走 `triggerAriaLabel`)。焦點框 = 全域 `:focus-visible` 外描邊(往外,幾何見 `ds-canonical/references/focus-canonical.md`「框怎麼畫」;trigger 不寫任何 focus class)。開著時不鎖背景(DropdownMenu 預設非 modal)
-- **在線狀態(`user.avatar.status`)併進觸發鈕的讀屏名**:狀態點 `aria-hidden`,而觸發鈕的 `aria-label` 會蓋過裡面頭像的 `alt`,所以狀態文字接在 `aria-label` 後面 —— 例「帳號與設定,線上」/ 英文「Account and settings, Online」。狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換),兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`(中文預設「,」不加空白,同 `avatar.nameWithBadge`)。沒傳 `status` → 讀屏名不變
+- **在線狀態(`user.avatar.status`)併進觸發鈕的讀屏名**:狀態點 `aria-hidden`,而觸發鈕的 `aria-label` 會蓋過裡面頭像的 `alt`,所以狀態文字接在 `aria-label` 後面 —— 例「帳號與設定，線上」/ 英文「Account and settings, Online」。狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換),兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`(中文預設「，」,同 `avatar.nameWithBadge`)。沒傳 `status` → 讀屏名不變
 - **Keyboard**:繼承 Radix DropdownMenu(Enter / Space / ArrowDown 開啟、Arrow 巡覽、Esc 關閉並 focus 還 trigger、typeahead)— owner = `dropdown-menu.spec.md` A11y 段,不重述
 - **選單語義**:Label 為 presentation(不可 focus),item 為 menuitem(Radix 自管 role / aria)
 

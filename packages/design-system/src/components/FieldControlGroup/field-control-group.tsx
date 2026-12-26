@@ -15,7 +15,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
  *
  * **Naming rationale**(2026-05-04):
  * - Taxonomic 一致:FieldGroup(多 Field 堆疊)/ FieldControlGroup(多 control 接合)— scope 區分
- * - 命名 idiom 一致:與 ButtonGroup 共享 <X>Group 命名(X = field control);但**機制不同** — ButtonGroup 是 gap 分離群組(flex gap-2),本元件才是 「border-collapse」 接合(負 margin 重疊 border)
+ * - 命名 idiom 一致:與 ButtonGroup 共享 <X>Group 命名(X = field control);但**機制不同** — ButtonGroup 是 gap 分離群組(flex gap-2),本元件才是 「邊框相接」 接合(負 margin 重疊 border)
  * - 不撞 RadioGroup/CheckboxGroup(那是 1-question 多 options semantic group)
  *
  * **Behavior canonical**(出處見 field-control-group.spec.md):
@@ -28,7 +28,7 @@ import type { SizingMode } from '@/design-system/components/Field/field-types'
  *   (2026-11-15 前叫 `block`;「尺寸:甲」起全 DS 的撐滿只叫 `width="fill"`,`block` 已移除)
  *
  * **Size**(FCG 不擁有 size API；不傳遞 size 給 children,無 Context Provider / 無 cloneElement;見 spec「Size」段):
- * - children 尺寸完全由 child 自己決定;FCG 只負責 「border-collapse」 接合(border / radius / z-index)
+ * - children 尺寸完全由 child 自己決定;FCG 只負責 「邊框相接」 接合(border / radius / z-index)
  * - Mode A:整個 FieldControlGroup 包進 Field 當 control slot,children 各自讀外層 `<Field>` 的 context size(是 Field 的 context,不是 FCG 的)
  * - Mode B:standalone 用,逐一給每個 child 設 `size`
  *
@@ -137,7 +137,7 @@ FieldControlGroup.displayName = 'FieldControlGroup'
 
 // Story auto-compile metadata — Phase 4 migration(2026-05-10 #12 task complete)
 // Per scripts/gates/static/compile-stories.mjs --check。FieldControlGroup is self-contained
-// structural wrapper(「border-collapse」 pattern for Field controls)。
+// structural wrapper(「邊框相接」 pattern for Field controls)。
 // **No own sizes** — 不暴露 size prop(不傳遞給 children,無 Context Provider /
 // 無 cloneElement;children 尺寸自管,見上方 docblock「Size」段),
 // so sizes:{} matches spec frontmatter (no sizes declared)。

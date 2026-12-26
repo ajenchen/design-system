@@ -125,6 +125,8 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 - **從外面 Tab 回來,落在上次停的那一項**;沒停過 → 目前這一頁那一項(有 `aria-current` 時;樹是選中的那一列)或第一項
   (W3C 通則 <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L270-L277>;導覽樹範例 "when tabbing into the tree, focus always lands on the item representing the current page." <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/treeview/examples/treeview-navigation.html#L344-L345>)。
 - 宿主在**捕獲階段**接鍵,所以項目裡選單鈕自己的 `↓` 搶不到;項目裡的輸入框保留自己的方向鍵與打字,`Tab` 仍一下離開。
+- **輸入框後面還有東西時**(例:「輸入框 + ⋯」;`TreeView`、`FileUpload`、`Command`):插入點已在字尾、沒有選取、不在輸入法組字中,按 `→` 走到後面那一個 —— 這時 `→` 在輸入框裡本來就沒有作用,不走的話後面的 ⋯ 鍵盤到不了;輸入框自己還要用 `→` 時(選單開著、會自動補字、由右到左的輸入框)不走;按住 `→` 不放時停在字尾,重新按一下才走【AI 推導:同 `Command` 搜尋框(`components/Command/command.spec.md`「A11y 預設」);別家同一個做法的另一側見一手依據】。
+- **`TreeView`、`FileUpload`、`Command` 的列上放滑桿或可打分的評分**:焦點在它上面時,`↑` `↓`、`Home` / `End`、`PageUp` / `PageDown` 歸它調值;`←` `→` 照上表在這一項的東西之間走,`Tab` 照樣一下離開【AI 推導:W3C 工具列「can be reserved for operating controls」,見一手依據;左右也讓出去的話,排在它後面的 ⋯ 鍵盤到不了】。`SidebarMenu` 不走這條:那一列的滑桿自己佔一個 Tab 停靠點,四個方向鍵都調值,`→` 直接到 ⋯。
 - **實作只有一份**:按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`;各宿主只讀自己的 DOM(誰是項目、項目裡有哪些東西)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`。
 
 ### 適用範圍 —— 只有這些
@@ -142,6 +144,8 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 - W3C grid(列上有滑過才出現的按鈕):"If elements in a list like this were in the tab sequence, keyboard users are effectively trapped in the list. If any elements in the group also have associated elements that appear on hover, the `grid` pattern is also useful for providing keyboard access to those contextual elements"(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L157-L158>)
 - Adobe(樹 / 清單的預設就是乙):"By default, TreeView uses arrow key navigation to move focus into rows."(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/dev/s2-docs/pages/s2/TreeView.mdx#L391-L392>);測試:`→` 進列內按鈕、`↓` 換列、`Tab` 整串離開(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/test/GridList.test.js#L1090-L1130>)。
 - Fluent List:"`Right arrow` enters the first focusable element inside the current list item"、"`Tab` goes to the next focusable item after the List"(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-list/stories/src/List/ListDescription.md#L66-L75>)。
+- W3C 工具列(方向鍵走動、裡面有要用方向鍵調值的控件時怎麼分):"Up Arrow and Down Arrow can duplicate Left Arrow and Right Arrow, respectively, or can be reserved for operating controls, such as spin buttons that require vertical arrow keys to operate."、"Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation. If unavoidable, include only one such control and make it the last element in the toolbar."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/toolbar/toolbar-pattern.html#L34>)
+- Downshift(輸入框前面有已選項目時,插入點在字首、沒有選取、沒按修飾鍵才放出方向鍵):"and cursor is either not at the start or is currently highlighting text." 就不放(<https://github.com/downshift-js/downshift/blob/v9.0.8/src/hooks/useMultipleSelection/utils.js#L66-L83>)。
 - **反例**:IBM Carbon 側欄 "All items can be reached by Tab"(<https://carbondesignsystem.com/components/UI-shell-left-panel/accessibility/>);GitHub、Atlassian 的側欄也是每項一站。
 
 ### `TreeView` 改用樹狀表格(treegrid)身分
@@ -224,7 +228,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 `Esc` 不是用來離開常駐區塊(側欄、樹、清單)的鍵。
 
 - **浮層形態的 AI agent 面板算一層**(裡面沒有更內層時 `Esc` 關閉它),並排形態不算、永不被 `Esc` 關(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」);面板裡的決策卡也算一層,先於關面板(`components/AgentPanel/agent-decision-card.spec.md`「關閉」)。
-- 機制:Radix DismissableLayer 只有最上層收 `Esc`,每一層重繪時才重判。換手的空檔(新的一層剛掛上、正在收起的那一層還沒卸下、沒有任何一層在聽),以及不用 DismissableLayer 的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。空檔裡按的那一下重派給該收的那一層,控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層。例外:掛在 `window`、`document` 捕捉階段的監聽,空檔裡按的那一下會收到兩次(快速連按兩下共三次),重派的那一次 `event.isTrusted` 是 `false`。
+- 機制:Radix DismissableLayer 只有最上層收 `Esc`,每一層重繪時才重判。剛打開那一刻還沒重繪,上下兩層都以為自己是最上層,所以 `Esc` 一到,`lib/overlay-escape.ts` 先請各層重判,再交給最上層。正在收起的那一層還沒卸下的那一段,以及不用 DismissableLayer 的 AgentPanel(`useEscapeRegion`),都由 `lib/overlay-escape.ts` 判定。收起途中按的那一下重派給下一層,控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層。例外:掛在 `window`、`document` 捕捉階段的監聽,收起途中按的那一下會收到兩次(快速連按兩下共三次),重派的那一次 `event.isTrusted` 是 `false`。
 - 依據:W3C "Escape: Close the menu that contains focus and return focus to the element or context, e.g., menu button or parent `menuitem`, from which the menu was opened."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/menubar/menu-and-menubar-pattern.html#L153>)。
   同派:Adobe(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/menu/useSubmenuTrigger.ts#L161-L171>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-menu/library/src/components/Menu/Menu.cy.tsx#L952-L964>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/ActionMenu/ActionMenu.test.tsx#L626-L649>)、VS Code(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/base/browser/ui/menu/menu.ts#L953-L957>)、Windows(<https://github.com/microsoft/microsoft-ui-xaml/blob/258a2e9b0852b69c98162e6daf9906ec8fe5161a/dxaml/xcp/dxaml/lib/MenuFlyoutPresenter_Partial.cpp#L232-L235>)、Chrome(<https://github.com/chromium/chromium/blob/c53fe9e04b2856967d1f2f716b99b0911251e521/ui/views/controls/menu/menu_controller.cc#L2155-L2167>)、Firefox(<https://github.com/mozilla-firefox/firefox/blob/0a5c5bffebd796cedba281419efd2f8f3cc7c85d/layout/xul/nsXULPopupManager.cpp#L2642-L2648>)。例外:Radix 的子選單 `Esc` 關整棵(<https://github.com/radix-ui/primitives/blob/f7ecd5ab16f5e1e820eb5786a1419a98a2d594ae/packages/react/menu/src/menu.tsx#L1262-L1266>),`DropdownMenu` 已改寫。
 
@@ -246,7 +250,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 沒有觸發點(快捷鍵、普通按鈕、錨點、受控 `open`) | 開啟那一刻握著焦點的元素。`DialogContent` / `SheetContent` / `PopoverContent` / `FileViewer` 預設就做 |
 | 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上 ⋯ 選單項開了對話框) | 那個選單的觸發鈕;那一層還開著(`Popover` 裡的「刪除」開了確認框,按取消)就照上一列,回裡面那一顆;浮層的名字(`aria-labelledby`)指到的標題只是名字,不是觸發鈕 |
 | 開啟者跟著被移除的那一項走了(⋯ 選單的「刪除」、確認框的「刪除」) | 「鍵盤移除接力」第 6 條算好的落點 |
-| 開啟者停用了、或不見了,又沒有移除接力可接(從確認框清空後「清空」自己停用 —— 忙碌中、給了原因、或焦點沒離開過那顆按鈕的都不算,見「按了之後自己變停用」;按下去就跟著自己那一塊消失;自己做的清單刪一列、沒呼叫 `focusAfterCollectionRemoval`) | 它原來位置的下一站(同按 `Tab`;同一個位置又畫回來的就是它),沒有才上一站;連排在它前面的那一個也一起不見、認不出位置 → 還在的那一塊裡第一站;只在它原來那一層裡找(在對話框 / `Popover` 裡的不跑到底下的頁面),關閉鈕 ×、通知、「跳到主要內容」不算。跟著自己那一層一起消失的(`Alert`、`BulkActionBar` 裡的;對話框裡的按鈕關掉自己、同一下打開另一個)→ 焦點進那一層之前的那一顆,它也不在了就再往前一層找 |
+| 開啟者停用了(它自己、或產品把它所在的整塊設成 `inert`)、或不見了,又沒有移除接力可接(從確認框清空後「清空」自己停用 —— 忙碌中、給了原因、或焦點沒離開過那顆按鈕的都不算,見「按了之後自己變停用」;按下去就跟著自己那一塊消失;自己做的清單刪一列、沒呼叫 `focusAfterCollectionRemoval`) | 它原來位置的下一站(同按 `Tab`;同一個位置又畫回來的就是它),沒有才上一站;連排在它前面的那一個也一起不見、認不出位置 → 還在的那一塊裡第一站;只在它原來那一層裡找(在對話框 / `Popover` 裡的不跑到底下的頁面),關閉鈕 ×、通知、「跳到主要內容」不算。跟著自己那一層一起消失的(`Alert`、`BulkActionBar` 裡的;對話框裡的按鈕關掉自己、同一下打開另一個)→ 焦點進那一層之前的那一顆,它也不在了就再往前一層找 |
 | 換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置) | 不搬,由新頁面放;沒放就跟剛打開一頁一樣,`Tab` 從頭走。外殼留著、只換主內容(`main` 或它裡面)的照上一列 |
 | 從疊在上面的確認框、或浮層裡的選單,把外層一起關掉 | **外層的開啟者**,同直接按外層 × 關(確認框自己的還焦點要先 `preventDefault()`;細節 `components/Dialog/dialog.spec.md`「Focus return」)。只有從外層裡面開出來的才算;從別處開的(頁面上的 ⋯ 選單把旁邊開著的說明一起關掉)照上一張表,回那個選單自己的觸發鈕;那一層的產品擋掉了、也沒送去別處,才回說明的開啟者 |
 | 觸發點是不可聚焦的外層(可打字的 `DatePicker`) | 裡面的輸入框 |
@@ -336,6 +340,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | `TreeView` 的列(從列上的 ⋯ 選單、確認框、批次動作列刪除也算) | 下一個可見列(上一列可能是父節點) | **樹本身**;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作 | DS 內建。列只是搬到別層不算移除;產品也呼叫時內建讓路 |
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框;從批次動作列移除 = 勾選框那一列) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**(從表頭「全選」進到批次動作列再全部移除的也一樣:「全選」停用了、接不住);要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |
+| `DataTable` 的分頁列整條收掉(篩到 0 筆、載入中)時,焦點在分頁列裡 | 表格本身 | 同左 | DS 內建(同一支檔)。產品單獨放的 `Pagination` 由產品放(`../../src/components/Pagination/pagination.spec.md`「Loading / 空值」) |
 | 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列 |
 
 ### 公開做法:`focusAfterCollectionRemoval`
@@ -404,7 +409,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 
 | 元件 | 焦點在 | `Enter` | `F2` | 出格 |
 |---|---|---|---|---|
-| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(存下打的字、回格導覽;只有單行文字與網址的編輯器有做,其他按了沒反應 = 待修) |
+| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(存下打的字、收起浮層,回格導覽) |
 | `DataTable` 試算表模式,連結格 / 開關格 | **格**(連結格裝連結 + 鉛筆;開關格只有一個勾選框,是例外)| 進格,焦點落到第一個控件;進去之後 `Enter` 是那個控件自己的動作 | 進格(同左)| `Escape` / `F2`(回格導覽、格游標停在原格) |
 | `Calendar` 月檢視 | **日期鈕**(例外,見「規則」)| 在這一天新增(`onDateClick`)| 進格,焦點落到這一天的第一個事件方塊(由上而下,含從前幾天橫跨過來的長條;「+N」排在最後)| `Escape` / `F2`,回進格那一天 |
 | `Calendar` 月檢視,日期格唯讀(`readOnlyDates`)| **格**(日期數字不是按鈕)| 進格(格沒有主要動作)| 進格 | 同上 |

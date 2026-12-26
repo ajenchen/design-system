@@ -1,4 +1,4 @@
-# DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 列殼 / 捲動中的 hover;獨立 SSOT)
+# DataTable 捲動效能設計原則(虛擬捲動 / 預掛緩衝 / 捲動中的 hover;獨立 SSOT)
 > **現行規則**(括號是本檔的段):
 > - **掛幾列**:還沒捲過時上下各預掛 `overscan` 列(預設 5),開始捲就補到至少 10 列(「預掛緩衝」現況段);捲得比重畫快時只在捲動方向掛 2 列(「捲得比重畫快時不多掛」);兩次重畫之間移動一個視窗高以上時(拖直捲軸、從停住的第一下不算),改成一次只補 4 列(「快滾時分批補列」),兩條都符合時照這一條。
 > - **什麼時候畫**:收到捲動位置的那個畫面更新就畫完(「收到位置的那個畫面更新就畫完」);捲動中舊列與表頭不重畫,一次換進三列以上時新列先畫輕量版,捲動開始就收起人員名片(「捲動的結構不變條件」起)。
@@ -6,7 +6,7 @@
 > - **捲動開始不等主執行緒**:表格上面浮出任何接指標的東西,都要自己一個合成層(「捲動開始不回主執行緒」);永遠不接指標的不用【AI 推導 2026-12-23:出事的是同一層裡有的地方接、有的地方不接】。
 > - **怎麼量、怎麼判**:「比值閘的 A/A 修正子與雜訊底」到「dpr1 擷取缺口判定表」;追到哪裡算夠在「標竿與目標」。
 >
-> 自適應緩衝與列殼已停用,經過不在本檔。
+> 自適應緩衝與「先畫灰列再補內容」的做法都已拿掉,經過不在本檔。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**:捲動機制的判準與量法住這裡。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 與其他 API、行為住 `./data-table.spec.md`,缺陷現況住 `./data-table-known-defects.spec.md`。程式碼對應 `data-table.tsx`(虛擬化、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`)與 `lib/`(`scroll-outrun.ts`、`row-cache-key.ts`、`render-input-deps.ts`、`use-measured-state.ts`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-pinned-alignment.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs`,量測工具 `runtime-perf-datatable.mjs`。
 >
@@ -121,7 +121,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 - **每一列都是預估高的表**:整個列區鋪一整條,捲動時位置與大小都不變;已掛載的那一段由一塊不透明的底蓋住(`[data-row-shell-cover]`,在骨架底上面、列下面,跟著換列移動;2026-12-23)。以前是上、下兩塊,每次換列都改位置和高度,瀏覽器就把看得到的骨架底磚全部作廢重畫,前緣那一排還沒畫好就露一格白;改成一整條之後,一列一列捲 24 步,重畫的磚從一百多塊降到二十塊以內。
 - **有列長高的表**:已掛載的列是連續一段 `[first.start, last.end]`,這一段以外的整個虛擬高度在同一次 render 裡鋪成上、下兩塊(`[data-row-shell-band]`);已掛載的那一段一樣由一塊不透明的底蓋住。
 - **墊底的那一塊**(`[data-row-shell-band="under"]`,2026-12-24):每個面板最底下再鋪一份同樣的骨架,跟可視範圍一樣高、黏在可視範圍上。上面那幾帶跟著內容捲,前緣新露出的磚要現畫;這一塊不隨捲動換內容,一直是畫好的,磚還沒畫好的地方看到的是它,不是底色。上面那幾帶因此各自先鋪一塊不透明的底(兩份骨架不疊在一起),那塊底左右各讓 1px(整層都不透明時,瀏覽器把還沒畫好的磚直接填成底色,看不到底下)。底的厚度不跟著視窗大小走,很寬的表橫捲到中間也填得滿。兩份骨架的列線對不齊,接縫那裡色條的間距會差一點,停一兩張畫面。
-- **樣子**:bar = `--muted`、列底線 = `--divider`,幾何抄列殼的 `h-3 w-3/5` / 系統欄 `h-4 w-4`。**捲動時的骨架,色條長短每 7 列一輪**(2026-12-24):長的照舊(格內寬的 60%),短的 40%,固定不隨機,同一列同一欄每次都一樣長;系統欄的方塊不變,載入中的骨架每一列仍一樣長。原因:每一列都一樣長時,一格滾輪剛好跳整數列、前後兩張就完全相同,看不出在動;7 是質數,一格會跳的 3、5、10、12 列都對不上一輪。同類的表格骨架也是長短錯開而且固定([AG Grid 37](https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 照列號算、[MUI X Data Grid](https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/cell/GridSkeletonCell.tsx) 固定種子 40–80%)。守:`data-table-scroll-cost.mjs` S7「滾整數列時骨架看得出在動」、`data-table-invariants.mjs` S1。色條是直角,畫不出 `Skeleton` 的 `rounded-md` 圓角(12px bar 在 9000px/s 下看不出來)。
+- **樣子**:bar = `--muted`、列底線 = `--divider`,幾何 = `Skeleton` 的 `h-3 w-3/5` / 系統欄 `h-4 w-4`。**捲動時的骨架,色條長短每 7 列一輪**(2026-12-24):長的照舊(格內寬的 60%),短的 40%,固定不隨機,同一列同一欄每次都一樣長;系統欄的方塊不變,載入中的骨架每一列仍一樣長。原因:每一列都一樣長時,一格滾輪剛好跳整數列、前後兩張就完全相同,看不出在動;7 是質數,一格會跳的 3、5、10、12 列都對不上一輪。同類的表格骨架也是長短錯開而且固定([AG Grid 37](https://github.com/ag-grid/ag-grid/tree/release-37.0.0) 照列號算、[MUI X Data Grid](https://github.com/mui/mui-x/blob/master/packages/x-data-grid/src/components/cell/GridSkeletonCell.tsx) 固定種子 40–80%)。守:`data-table-scroll-cost.mjs` S7「滾整數列時骨架看得出在動」、`data-table-invariants.mjs` S1。色條是直角,畫不出 `Skeleton` 的 `rounded-md` 圓角(12px bar 在 9000px/s 下看不出來)。
 - **畫法**(2026-12-19 起,BL-011):每欄一條直的虛線(線寬 = 色條寬、實段 = 色條高)+ 一條列底線(實段 1px),不用 CSS `repeating` 漸層 —— 漸層每塊磚的光柵時間約 1.2ms,虛線約 0.12ms。列底線的線寬必須等於帶寬(寫成固定大值時,很高的列區每塊磚比漸層還貴)。一帶只能有一個 `<svg>`、線自己不帶 `transform`:色條位置裡隨格內距 token 變的那一段,每種對齊收成一個群組位移(資料欄靠左 / 置右 / 置中各一組、系統欄一組;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫;短色條的靠左 / 置右另成一組);每條線各帶一個 transform 或每欄一個 `<svg>` 時畫面相同,但大步距捲動每隔幾步整帶重畫、重畫的磚數兩倍多(量的是只有兩組位移的版本;依對齊拆成多組後線數不變,磚數沒有重量)。
 - **成本**:每次 render 每個面板最多三個帶(含墊底的那一塊),帶裡的節點數「欄數 + 4」(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底;捲動時的帶每個資料欄多一條線、短色條再多一到兩個群組),不隨高度增加。不鋪真 DOM,是因為未掛載區可達數十萬 px,鋪真列是無上限的主執行緒工作。
 - 只在 Chromium 量過,Firefox 與 Safari 沒量到。數字與量法 → `data-table.tsx` `unmountedSkeletonStyle` 上方檔頭與 BL-011 證據「4-14」;`scripts/gates/browser/data-table-invariants.mjs` S1(與下面捲動閘的 S1 不是同一支)守「不用漸層 / 底圖畫、色條與列底線是虛線的實段、列底線線寬 = 帶寬、一帶一個 `<svg>` 且線不帶 transform、每根色條的位置與寬對得上欄」。
@@ -136,9 +136,9 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 **機械閘**:`scripts/gates/browser/data-table-fast-scroll.mjs --assert-max-blank-frames=0`(**絕對**判準,判每趟最大值不判中位數 —— 空白幀是缺陷不是雜訊)。它量合成器實際送出的每一幀(不是 DOM、不是預估):中央區每 40px 一帶,完全沒有墨跡 = 空白帶;`--selftest` 的對照組 = 500 列不虛擬化的靜態頁同手勢必須 0 空白、每個 scroll 事件忙等 120ms 必須量到 ≥ 3 幀空白。對偶的「不得變卡」由同檔 `--ref=main` 的相對閘擋。**容許張數**:連續手勢 0 張,有一張就是退步。滑鼠滾輪與釘選欄上滾輪不要求 0 張(閘送的滾輪會被扣著一次放行,見「已知殘留」),所以跟參考建置比:最長連續白幀要多出 2 張以上、比值也超過才紅(滑鼠滾輪另有最長 600ms 的絕對上限;`scripts/lib/fast-scroll-gate-policy.mjs` `ZERO_REF_BLANK_FRAMES`)。真滾輪的 0 張目前沒有閘守。空白要剛好拍到才紅,所以另量原因本身:`scripts/gates/browser/data-table-scroll-cost.mjs` S7 —— 一列一列捲 24 步,骨架底重畫的磚 ≤ 40 塊,而且每個面板掛著的列底下都有一塊不透明的底剛好蓋住骨架底;對照組(每一步改骨架底的高度)量不到超標 = 紅。另外一次滾 6,000 像素(遠超過瀏覽器預先畫的範圍)、滾 6 次,**截圖的表身不准有任何一帶(40px)露出底色**;對照組兩個(藏掉墊底的骨架、上面那幾帶的底蓋到邊)都必須量得到露底色。
 
-**一般捲動的呈現閘** = `scripts/gates/browser/data-table-scroll-perception.mjs`:PNG 同幀解碼列身分與骨架狀態,量首次進窗至真內容的延遲、骨架幀比例與面積時間;1,500/3,000/4,500px/s 的減速與連續短捲都跑。判準:零骨架;內容延遲 p95 ≤ 兩幀(門檻 = max(34ms, 2 × 該機器截圖幀距的中位數))且單列最長 ≤ 3 倍門檻。例外兩個:延遲只在 dpr1 斷言(dpr2 在共享 runner 由光柵成本決定;dpr2 有沒有退步改在本機用 CPU 節流,跑 main 對分支);單一 scroll 事件跳過整個視窗 = 機器停頓造成的整窗跳轉,那一跑作廢重跑,一輪最多 5 次。不用「最長 ≤ 34」:~100 列出現一次 3 幀停頓是機器雜訊。量法(2026-12-25【AI 推導】):只有這兩項超線、其他每一項都過、而且列早就在頁面裡時,換新頁面補量到 5 次,兩項各取中位來比;線不動,湊不滿 5 次照紅。`--sabotage=on --assert=on` 故意延後內容,必須拒絕。**CPU 節流只當本機重現與壓力工具,不當 CI 閘**:節流在共享 runner 上不是線性的,數字不能跨機器搬。
+**一般捲動的呈現閘** = `scripts/gates/browser/data-table-scroll-perception.mjs`:PNG 同幀解碼列身分與骨架狀態,量首次進窗至真內容的延遲、骨架幀比例與面積時間;1,500/3,000/4,500px/s 的減速與連續短捲都跑。判準:零骨架;內容延遲 p95 ≤ 兩格畫面、單列最長 ≤ 6 格。例外:單一 scroll 事件跳過整個視窗 = 機器停頓造成的整窗跳轉,那一跑作廢重跑,一輪最多 5 次。內容延遲的量法(`--frames`,2026-12-26【AI 推導】):頁面的時鐘與動畫都停住,一次只走一格(16 毫秒),這一格的捲動、重畫、截圖做完才走下一格,數每一列進到畫面後第幾格看得到字,所以跟機器快慢無關。毫秒數只印不判:它把「表格晚幾格」和「這台機器一格多久」混在一起。一格要算多久(多吃處理器)由 `data-table-fast-scroll.mjs` 的長工合計與幀距判,跟 main 同機交錯比。`--sabotage=on --assert=on` 故意延後內容、`--frames --selftest` 每一列晚 50 毫秒或淡入 300 毫秒,都必須拒絕。**CPU 節流只當本機重現與壓力工具,不當 CI 閘**:節流在共享 runner 上不是線性的,數字不能跨機器搬。
 
-**快速捲動的列殼:已停用,任何機器、任何速度都不出殼**(2026-09-16 起,0.1.0-beta.132;`data-table.tsx` `SHELL_ENGAGE_DISABLED = true`)。「不要看到空白」由上面的骨架底負責:它由合成執行緒貼圖,不必等主執行緒;列殼要主執行緒先畫出來,在慢機器上一路輸(停用時的對照數字逐字住該常數上方註解)。程式碼留著供回退,連同 `SHELL_ENGAGE_VIEWPORT_MS`、`SHELL_FRAME_BUDGET_MS` 與每列成本的學習;CI 仍跑的 `--assert-max-shell-frames=0` 恆為 0 幀。標竿的同一招 `deferRender` 也不採用(「照搬 AG Grid 參數的前提」;https://github.com/ag-grid/ag-grid/tree/release-37.0.0 )。
+**不先畫灰列**(2026-09-16 起停用,2026-12-26 連程式碼一起拿掉):捲得再快、機器再慢,掛出來的都是真的列。「不要看到空白」由上面的骨架底負責:它由合成執行緒貼圖,不必等主執行緒;灰列要主執行緒先畫出來,在慢機器上一路輸。CI 的 `--assert-max-shell-frames=0` 守著不准回來。標竿的同一招 `deferRender` 也不採用(「照搬 AG Grid 參數的前提」;https://github.com/ag-grid/ag-grid/tree/release-37.0.0 )。
 
 **捲動中不量沒人看的東西(2026-09-10 codify)**:捲動中的幾何讀取,先問「量出來的東西現在有沒有人看得到」。
 - **列拖曳把手在閂上期間延後量測**:捲動時把手一定是隱藏的(`rowDragScrollLatch`),量了也沒人看到,所以等閂鎖放開再補量 —— **延後不是跳過**:跳過會留下「指標停在同一列不動、放開後沒有任何事件重新量 → 把手回不來」的洞。
@@ -157,7 +157,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 不變式有兩半:**(a) 亮著的那一列是指標底下那一列**(下一段)、**(b) 同一時間最多一列亮**。(b) 不能靠「`mouseover` 加 / `mouseout` 減成對出現」:捲動中瀏覽器的命中點落後畫面 1–4 列,遲來的 `mouseout` 帶著**舊**索引清不到東西、遲來的 `mouseover` 只加不清,兩列就同時亮,而且不會自己好。守法:
 - 標記只有**一個寫入者** `setHoveredRow(idx)`:標新列的同一個動作把其餘所有列清掉。
-- `mouseout` 依**接下來該亮哪一列**(`relatedTarget` 所在列,沒有就是 null)來清,**不依瀏覽器記得的舊索引**;指標從列上移進浮層(下拉選單 / tooltip)也照這條清。
+- `mouseout` 依**接下來該亮哪一列**(`relatedTarget` 所在列,沒有就是 null)來清,**不依瀏覽器記得的舊索引**;指標從列上移進浮層(下拉選單 / tooltip)也照這條清。**只認自己這張表的列與把手**:列號每張表都從 0 起,同頁另一張表、或從列裡開的浮層放著的另一張表,都算離開。格子裡直接放著另一張表時,外層算到裝著它的那一列,不照內層的列號。
 - 捲動後的補正要「指標底下那一列有標,而且被標記的**全部**都是這一列」才略過;拖曳啟動的清除收尾時也把 ref 對回 DOM。
 
 機械閘:`scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs` —— **手勢必須是合成器驅動的平滑捲動**(CDP `Input.synthesizeScrollGesture`);滾輪的離散事件製造不出命中點落後的那段落差,壞掉的版本在它底下也是綠的 = 假綠。
@@ -167,8 +167,8 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 跟「捲動快不快」是兩件事:**捲動中瀏覽器不重新派送 hover**,整段手勢期間指標底下那一列一次 `mouseover` 都收不到。一般表格的列 hover 直接走 CSS `:hover`(瀏覽器每幀自己算);本表為了跨三區同步同一「邏輯列」用 `data-hovered` 代理,就得自己補上那一半:
 - `syncHoverUnderPointer` 在捲動事件當下與每次捲動 commit 之後,用最後已知的指標座標做一次 `elementFromPoint`,把 `data-hovered` 對到真正在指標底下的那一列。
 - **一定要連 DOM 節點一起比,不能只比 row id**:同一列換了節點時,新節點身上沒有 `data-hovered`,只比 id 會留下「列在指標底下卻沒底色」的空窗。
-- **內容還沒到的列(skeleton、列殼)仍是可 hover 表面**,帶跟真列同一條 hover 底色:它是「內容還在路上」,不是「這裡沒有列」。把手與動作鈕要有真資料才畫。
-- **有使用者互動在上面的列不套殼**:指標底下、拖曳中、編輯中、選取格所在的列(列殼停用後暫時用不到,回退時照舊)。
+- **內容還沒到的列(先畫輕量版的那幾列)仍是可 hover 表面**,帶跟真列同一條 hover 底色:它是「內容還在路上」,不是「這裡沒有列」。把手與動作鈕要有真資料才畫。
+- **拖曳結束後也一樣**(BL-1269):拖曳中只有被拖的那一列亮;按 Esc 取消、拖影拿掉後,滑鼠停在哪一列,哪一列就亮、出把手,不用先離開再回來。觸控沒有滑過,放手後不亮。
 
 閘 `scripts/gates/browser/data-table-row-under-pointer-invariant.mjs`:指標放到中央後完全不動,跑 6,000px/s 手勢,逐幀用 `elementFromPoint` 取指標底下那一列,每一幀都要有 hover 反應;`--selftest` 注入 CSS 把 `[data-hovered]` 的底色改透明 → 必須紅。**取樣夠不夠(2026-12-22)**【AI 推導】:一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列(或出現過殼列),才拿來下判定。不夠的那一趟作廢、換全新頁面重跑,最多 3 趟;每一趟都不夠 = 儀器失效,照樣紅,但不算列沒有反應。看到「指標在上面卻沒反應」的幀,不管取到幾幀都當場紅,不重跑。(幀數少是機器慢,不是表格壞。)
 
@@ -187,7 +187,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 - **排程對齊後**:60ms 預算 + 方向排序、捲動事件不提交。
 - **每格成本對齊後**:固定 `rowBuffer` 10、`deferRender`、停止捲動判定 150ms(`gridBodyComp/gridBodyScrollFeature.ts#L34`)。每一項都要用本檔同一套閘重量才能定案 —— 固定 10 列被本檔「預掛緩衝」實測推翻過一次,原因正是前兩層沒對齊。2026-12-14 結構對齊後,固定 10 與 150ms 先上(重算公式在新結構上兩面量測反而較差,見上方「預掛緩衝」現況)。排程與 `deferRender` 同日各量一次加 / 不加(規格核對 B-9;CI 參數 `data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 --trace`,同機交錯,每輪 n=3 中位數,負載 4–12;數字原文登記在待辦 BL-011 evidence):
   - **排程**(捲動事件不提交 = `useFlushSync: false`)2026-12-14 採用,**2026-12-22 改回同步**(當時多的長工是停捲誤判與反向新掛的列,見下方「收到位置的那個畫面更新就畫完」)。當時的兩輪:中央最長連續空白 117 / 111 → 30 / 24ms(main 24 / 19)、checkerboard 250 / 122 → 64 / 94 次(main 18 / 18)、長工合計 1683 / 1448 → 1275 / 1064ms(main 1561 / 950)、推進幀距 40 / 37 → 32 / 34ms。checkerboard 仍是 main 的 3.6–5.2 倍(閘照舊紅)。60ms 預算與方向排序的佇列沒做(React 排程沒有這兩個接口)。
-  - **`deferRender`**(DS 的對應物 = 列殼:先畫輕量殼、停捲後補內容;`data-table.tsx` `SHELL_ENGAGE_DISABLED`)**不採用**:同一輪 中央最長連續空白 151ms(不加 117)、checkerboard 171 次(不加 250)、長工合計 1556ms(不加 1683)、殼幀 5 幀(最多 30 列灰殼、停捲後最慢 117ms 補齊)—— 空白更長、還多出灰殼,checkerboard 的減少抵不過。
+  - **`deferRender`**(先畫灰列、停捲後補內容;DS 以前有過同一招,已拿掉,見上方「不先畫灰列」)**不採用**:同一輪 中央最長連續空白 151ms(不加 117)、checkerboard 171 次(不加 250)、長工合計 1556ms(不加 1683)、殼幀 5 幀(最多 30 列灰殼、停捲後最慢 117ms 補齊)—— 空白更長、還多出灰殼,checkerboard 的減少抵不過。
 - **不搬**:Enterprise 的程式碼、主題參數、AG Grid 自己的 row model 參數(資料邏輯在 TanStack)、動畫時間(吃 motion token)。
 
 ### 比值閘的 A/A 修正子與雜訊底(2026-11-16,A28)【AI 推導 2026-11-16】
@@ -291,9 +291,9 @@ A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
 
 ### CI 證據(2026-11-16,A25 / A28)
 
-- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。gesture / mouse 在 `verify-browser-datatable`,證據在 artifact `datatable-fast-scroll`;pinned 在 `verify-browser-datatable-pinned`,證據在 artifact `datatable-fast-scroll-pinned`(都保留 14 天)。
+- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。三步都在 `verify-browser-datatable-pinned`(兩格):pinned 在 a 格,證據在 artifact `datatable-fast-scroll-pinned`;gesture / mouse 與錯位閘在 b 格,證據在 artifact `datatable-fast-scroll`(都保留 14 天)。
 - `--trace=tmp/datatable-fast-scroll/trace-pinned` **只留在 pinned**,而且在那一步**計分**(三份建置含 A/A 各 3 趟,checkerboard 次數判「持續空白」,見上一節;每條執行緒忙碌 / 合成幀 / EventLatency 與第一輪的 gzip 原始 trace、LayerTree 是診斷)。gesture / mouse 不帶追蹤,時間讓給 A/A(覆核二 SF-R3)。
-- **pinned 是自己的 job**(覆核二 SF-R3):放在同一個 job 會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);加量帳本的 key 含 job 名,兩個 job 各自一份 60 秒預算。
+- **pinned 自己一格**(覆核二 SF-R3):跟 gesture / mouse 放在同一格會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);每格是各自的機器,兩格各自一份 60 秒預算。
 - 感知閘(`scripts/gates/browser/data-table-scroll-perception.mjs`)每次嘗試各存 `<out>/attempt-N/`,父行程寫 `<out>/attempts.json`(每次的擷取幀數、截圖時間戳、缺口分布、最長缺口的位置);artifact 是 `datatable-scroll-perception-controls` / `datatable-scroll-perception-dpr1`。兩支 `--selftest`(gesture / pinned)在 `verify-browser-datatable-dpr2`。
 - 追蹤摘要的判定式是 `scripts/lib/cdp-trace-summary.mjs`,判定表 + 三個突變對照組在 `scripts/tests/lib/test-cdp-trace-summary.mjs --selftest`(CI 與快速捲動判定表同一步)。
 
@@ -358,7 +358,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 
 **做法**(`data-table.tsx` `dataTableVariants`、`data-table.css` `[data-data-table-outer]::after`):
 
-- 根節點有外框時**不裁切**:只留外框的位置(透明的 border)與圓角底色(只畫到外框內緣),另補 `min-width: 0; min-height: 0`(原本的裁切順帶讓根節點在 flex / grid 父層裡可以被壓得比內容小,拿掉後由這兩個補回)。
+- 根節點有外框時**不裁切**:只留外框的位置(有色、不畫的 border)與圓角底色(只畫到外框內緣),另補 `min-width: 0; min-height: 0`(原本的裁切順帶讓根節點在 flex / grid 父層裡可以被壓得比內容小,拿掉後由這兩個補回)。
 - 內容由 body-viewport 做**方形**裁切(`overflow: clip`,不產生捲動盒),裁切範圍 = 根節點的內容盒,與原本只差四個圓角。根節點是直排 flex、body-viewport 可以縮(`min-height: 0`):根節點被壓矮時裁切的這一層跟著矮(2026-12-24;不縮的話列會畫到外框外)。
 - 看得見的外框那一圈改由根節點最上層畫(與根節點焦點框的疊畫同一層):先墊回表格底下原本的底(`--dt-underlay` → `--dt-underlay-tint-color` → `--surface`,與黏住的面板同一套),再畫 `--divider`。內容方形四角壓到外框弧線的那幾個像素被這一圈蓋住。這一圈只由這一層畫一次 —— `--divider` 與深色的 `--surface` 是半透明色,根節點再畫一次會疊深。
 - 產品自己改外框(框寬、框線、框色、比預設大的圓角)的表不走這個做法:根節點自己畫框、照圓角裁切(`[data-own-frame]`;`lib/use-table-underlay.ts` `ownFrame`),捲動開始會回主執行緒一次【AI 推導 2026-12-24】。圓角設成 0 的不會回。

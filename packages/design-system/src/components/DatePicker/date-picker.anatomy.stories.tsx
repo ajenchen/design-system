@@ -12,6 +12,7 @@ import {
 } from '@/design-system/components/DateGrid/date-grid'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { BpZone, DocDetails, DocTable, DocText, INPUT_ZONES as Z, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 
@@ -277,33 +278,35 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
-                <BpZone w={80} color={Z.input} label="flex-1" sub={isEdit ? 'trigger text' : 'text'} />
-                {showClear && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="clear" />
-                  </>
-                )}
-                {mode !== 'readonly' && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="Calendar" />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                  <BpZone w={80} color={Z.input} label="flex-1" sub={isEdit ? 'trigger text' : 'text'} />
+                  {showClear && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="clear" />
+                    </>
+                  )}
+                  {mode !== 'readonly' && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub="Calendar" />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，trigger 文字 span 實際 flex-1 填滿剩餘空間</ExampleCaption>
           </div>
         </div>

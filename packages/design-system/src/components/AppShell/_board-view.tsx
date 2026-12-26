@@ -119,7 +119,7 @@ export function BoardView({
   const [boardHeight, setBoardHeight] = useState<number | undefined>(undefined)
   useEffect(() => {
     if (!boardFrame) return
-    const observer = new ResizeObserver(() => setBoardHeight(boardFrame.clientHeight))
+    const observer = new ResizeObserver(() => { if (boardFrame.clientHeight > 0) setBoardHeight(boardFrame.clientHeight) }) // 0 = 整頁藏著,留著藏之前的
     observer.observe(boardFrame)
     return () => observer.disconnect()
   }, [boardFrame])
@@ -165,6 +165,7 @@ export function BoardView({
     const item = itemById.get(id)
     if (item) onOpenItem(item)
   }
+  const laneHeaderRef = useRef<HTMLDivElement>(null)
   const drag = useBoardDrag({
     lanes,
     itemById,
@@ -177,6 +178,7 @@ export function BoardView({
     updateWorkItem,
     reorderWorkItems,
     onOpenItem: openItem,
+    headerRef: laneHeaderRef,
   })
   // 讀屏播報(DS):放下念「Moved work item MA-3 to In progress」;只有指標拖曳 → keyboard: 'none'(提起句只念放開放下、Esc 取消;鍵盤改走卡片 Enter 開詳情)
   const dragA11y = useDragAccessibility({
@@ -294,7 +296,7 @@ export function BoardView({
       <div className={cn('flex w-max flex-col', BOARD_SCROLL_BLEED.content)}>
         {/* 欄頭列 → 第一個泳道 = tight,這段底是欄頭列自己帶的:捲動時格子不會貼著欄頭滑進去。
             這一列畫的是頁面的底(bg-canvas),不是容器的底(bg-surface):它要擋住捲過去的卡片,但看起來就是空隙(color.spec.md「Surface 分層」) */}
-        <div className={cn('sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
+        <div ref={laneHeaderRef} className={cn('sticky top-0 z-1 grid bg-canvas pb-[var(--layout-space-tight)]', BOARD_LAYOUT.columnGap)} style={laneGridStyle}>
           {columns.map(({ key, label }) => (
             <div key={key} className={BOARD_LAYOUT.cell}>
               {columnHeader(key, label)}
@@ -305,7 +307,7 @@ export function BoardView({
             data-layout-region="bounded":整個看板是一整塊格子(同一種灰底格子橫著並排,幾排都算、泳道收合也算 ——
             layoutSpace.spec.md 總原則 ③ 第 2 條 (a))→ 底 = 上一層那段 loose,不照「一串」的縫。標在這一層、不標在給底部內距的上一層
             (標在那一層會把內距算進一整塊裡,量不到它離邊多遠)。主區沒有宣告 data-layout-body,這個標記只給閘認、不改值。
-            isolate:泳道自成一層疊放(卡片頭像的 z-[1] 只在這一層裡比),捲過去時不畫到上面固定的欄頭列(z-[1])之上(BL-354 實量) */}
+            isolate:泳道自成一層疊放(卡片頭像的 z-1 只在這一層裡比),捲過去時不畫到上面固定的欄頭列(z-1)之上(BL-354 實量) */}
         <div data-layout-region="bounded" className="isolate flex flex-col gap-[var(--layout-space-tight)]">
           {lanes.map((lane) => {
             const collapsed = prefs.collapsedLanes.includes(lane.id)
@@ -470,6 +472,7 @@ export function BoardView({
           <DndContext
             sensors={drag.sensors}
             collisionDetection={drag.collisionDetection}
+            autoScroll={drag.autoScroll}
             measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
             onDragStart={drag.handleDragStart}
             onDragOver={drag.handleDragOver}

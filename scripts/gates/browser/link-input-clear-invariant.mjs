@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#可清除 「**按下**:清掉打的字(草稿)與紅框,**焦點留在輸入框**;**不**當場提交、不呼叫 `onChange`。**按下會送出 `input` 事件,跟原生輸入框清空一樣**」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#可清除 「**之後照既有規則結算**(上方「驗證」):離開欄位或 Enter —— 空白 = 清值(`onChange('')`)、合法 = 提交、不合法 = 紅框;Esc = 還原原值」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「打字狀態開了 `clearable`、框裡有字:Tab 依序停在輸入框與清除 ×(Enter / Space 清草稿、焦點回輸入框;Esc 同輸入框還原);兩者之間移動不結算」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「**沒有要改就離開,不提交**」
  * @gate-contract
  *   保證: LinkInput `clearable`(link-input.spec.md「驗證」段「可清除(clearable)」,2026-11-21,user 2026-11-19 拍板提案 A)在真瀏覽器裡 ——
  *     C1 清除 × 只在打字狀態、框裡有字時出現:連結狀態沒有(只有 Pencil)、空白框沒有(夾具裡沒碰過的空白欄位;展示頁 2026-11-23 起不另放空白那則)、
@@ -22,11 +23,14 @@
  *         2026-11-23 前在「可清除」第二則)在**開始打字當下**與**按 × 當下**(都還沒離開、還沒結算)就消失 —— Field 錯誤區那一行、紅框、
  *         aria-invalid 都沒了(form-validation.spec.md 規則 5;link-input.spec.md「可清除」「按下」:按 × 跟原生輸入框清空一樣送出 input 事件)。
  *         對照:按鉛筆進編輯、還沒打字時錯還在(單純進入編輯 / 聚焦不清,「驗證」2)
+ *     C12 沒有要改就離開(點別處、Enter)不提交:有網址、空白、存著沒寫 https:// 的、改了又改回來,四種都不呼叫 onChange;
+ *         對照:真的改了呼叫一次;送出後產品還沒換值,這時清掉照樣送 '';沒存成功時清掉重打同一個再送一次,沒碰字就離開不送(BL-1392;修前每離開一次就送一次)
  *   紅: --selftest 造回「舊寫法」各組必紅(兩面對照,提案 A ②):
  *     S1 攔下 × 的 mousedown(元件擋不到預設)+ 模擬 Safari → C2 必紅(退出編輯);
  *     S2 把元件裡「焦點移到同一個欄位的 × 不算離開」那一句換成 false(改寫送到瀏覽器的 story / 夾具程式,改到 0 處 = 儀器失效)+ 攔下 × 的 mousedown → C2、C6、C10 必紅;
  *     S3 攔下 Esc(元件收不到)→ C3 必紅;S4 攔下 focusout(元件收不到離開)→ C4、C10 必紅;S5 在連結狀態的框裡塞一顆「清除網址」→ C1 必紅;
  *     S6 攔下欄位裡程式送出的 input 事件(= 2026-11-22 前按 × 不送事件:草稿照清,使用端收不到;打字是使用者送的事件,不攔)→ C11 必紅
+ *     S7 元件一律當成有改(修前)→ C12 必紅;S8 改成跟目前的值比 → C12 必紅(還沒存完時清掉,沒有送出去);S9 重打同一個也當成沒改 → C12 必紅(沒存成功時怎麼重打都送不出去)
  *   綠: 現行建置全綠;story 開不起來 / 找不到要量的欄位 / 互動後版面不靜止 = 儀器失效(exit 2),不當通過
  * ─────
  * 為什麼(提案 A ②):LinkInput 的輸入框「離開就結算」(link-input.tsx handleBlur)。只把 × 接上「清字」的寫法,按 × 那一下輸入框先 blur,
@@ -99,6 +103,9 @@ const FAKE_CLEAR_IN_LINK_STATE = `(() => { const w = document.querySelectorAll('
 // 壓縮後識別字會換名,屬性名留著 —— 以屬性名的形狀找(容許空白:夾具是 esbuild 沒壓縮的輸出);改到 0 處 = 儀器失效(不准當成「改了也沒紅」)
 const SAME_FIELD_BLUR = /[A-Za-z_$][\w$]*\(\s*([A-Za-z_$][\w$]*)\.relatedTarget,\s*\{\s*trigger:\s*\1\.currentTarget\.parentElement\s*\}\s*\)/g
 
+// 「沒有要改」那一句(link-input.tsx settleDraft);只改夾具(esbuild 沒壓縮,名字還在),C12 只在夾具上量
+const UNCHANGED = /const unchanged = \([^;]+(?=;)/g
+
 // 整趟只開一個分頁:沙箱參數 --single-process(lib/launch-browser.mjs SANDBOX_ARGS)下關掉分頁 / 情境、或同時開第二個情境,瀏覽器就整個斷線(本機實測)。
 // 所以破法不靠新情境的 addInitScript:每次開 story 之後在同一頁注入(`mode.init`);改寫送出的程式用分頁層的 route(開了 route 瀏覽器不走 HTTP 快取)。
 const page = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
@@ -109,14 +116,14 @@ let patched = 0
 const patchRoute = async (route) => {
   const res = await route.fetch()
   const body = await res.text()
-  const next = body.replace(SAME_FIELD_BLUR, () => { patched++; return 'false' })
+  const next = body.replace(mode.patch[0], () => { patched++; return mode.patch[1] })
   await route.fulfill({ response: res, body: next })
 }
-async function setMode({ init = [], patchSameFieldBlur = false } = {}) {
+async function setMode({ init = [], patch = null } = {}) {
   await page.unroute(ASSET_JS).catch(() => {})
-  mode = { init }
+  mode = { init, patch }
   patched = 0
-  if (patchSameFieldBlur) await page.route(ASSET_JS, patchRoute)
+  if (patch) await page.route(ASSET_JS, patchRoute)
 }
 async function open(id, waitFor) {
   try {
@@ -134,6 +141,8 @@ const blurLog = async (what) => {
   if (raw == null) throw new Instrument(`${what}:夾具裡找不到 onBlur 紀錄`)
   return raw ? raw.split(' ') : []
 }
+/** 夾具裡 onChange 的呼叫紀錄(每筆「欄位:值」) */
+const changeLog = () => page.evaluate(() => JSON.parse(document.querySelector('[data-lic-fixture]')?.getAttribute('data-change-log') ?? 'null'))
 async function settle(what) {
   const r = await settleAfterInteraction(page, { frames: 10 })
   if (!r.ok) throw new Instrument(`${what}之後 ${r.framesWaited} 格內版面沒有靜止(變動 ${r.lateChanges} 次)`)
@@ -343,11 +352,47 @@ const CHECKS = {
     const d = await userError(0, 'C11 按 ×')
     ck('C11', '按 × 當下:使用端給的錯消失(Field 錯誤區那一行、紅框、aria-invalid)', d.input && d.value === '' && d.focus === 'input' && d.layer === true && !d.text && !d.frameError && !d.ariaInvalid, J(d))
   },
+  async C12() {
+    const away = async () => { await page.mouse.click(1200, 860); await settle('C12 點別處') }
+    const type = async (text) => { await page.keyboard.press('ControlOrMeta+a'); await (text ? page.keyboard.type(text) : page.keyboard.press('Delete')); await settle('C12 打字') }
+    const enter = { 0: PENCIL, 1: 'input', 2: PENCIL, 3: 'input' }
+    // [名字, 第幾個欄位, 進去之後做什麼, 該送出什麼]
+    const cases = [
+      ['有網址,沒改', 0, [], []], ['空白,沒打字', 1, [], []], ['存著沒寫 https:// 的,沒改', 2, [], []],
+      ['改了又改回來', 0, ['https://a.example.com', FIGMA], []], ['空白,只打了空格', 1, ['  '], []],
+      ['真的改了', 0, ['https://a.example.com'], ['設計稿:https://a.example.com']], ['清掉', 0, [''], ['設計稿:']],
+    ]
+    for (const [name, i, texts, want] of cases) for (const how of ['點別處', 'Enter']) {
+      await open(FIXTURE, PENCIL)
+      await clickIn(i, enter[i], `C12 ${name}`)
+      for (const text of texts) await type(text)
+      await (how === 'Enter' ? press('Enter', 'C12 Enter') : away())
+      const got = await changeLog(), s = await field(i, 'C12')
+      ck('C12', `${name},${how}離開:${want.length ? '送一次' : '不送'}`, J(got) === J(want) && !s.error && s.layer !== true, `送出 ${J(got)} ${J(s)}`)
+    }
+    // 送出之後產品還沒換值,使用者又清掉 → 要再送一次空的,不然晚一點存完,清掉的又回來
+    await open(FIXTURE, PENCIL)
+    await clickIn(3, 'input', 'C12 還沒存完'); await type('https://a.example.com'); await away()
+    await clickIn(3, 'input', 'C12 還沒存完再進去'); await type(''); await away()
+    const got = await changeLog()
+    ck('C12', '送出後還沒存完就清掉:兩次都送', J(got) === J(['還沒存完:https://a.example.com', '還沒存完:']), J(got))
+    // 沒存成功(值一直沒變):沒碰字再離開不送;清掉重打同一個要再送一次,不然怎麼重打都存不進去(0.1.0-beta.167 會送)
+    for (const how of ['點別處', 'Enter']) {
+      const leave = async () => (how === 'Enter' ? press('Enter', 'C12 Enter') : away())
+      await open(FIXTURE, PENCIL)
+      await clickIn(3, 'input', 'C12 沒存成功'); await type('a.example.com'); await away()
+      await clickIn(3, 'input', 'C12 沒存成功,沒碰字'); await leave()
+      const idle = await changeLog()
+      await clickIn(3, 'input', 'C12 沒存成功,重打'); await type(''); await type('a.example.com'); await leave()
+      const again = await changeLog()
+      ck('C12', `沒存成功,${how}離開:沒碰字不送、清掉重打同一個再送一次`, idle?.length === 1 && J(again) === J(['還沒存完:https://a.example.com', '還沒存完:https://a.example.com']), `沒碰字 ${J(idle)} 重打 ${J(again)}`)
+    }
+  },
 }
 
 // 主跑:每組一個乾淨的分頁;C9 另外掛「Safari 預設」
 const MAIN = [
-  { groups: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C10', 'C11'] },
+  { groups: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C10', 'C11', 'C12'] },
   { groups: ['C9'], init: [SAFARI_DEFAULT] },
 ]
 // 對照組:每組破法 → 指定的斷言必須至少一條紅
@@ -358,7 +403,10 @@ const MUTANTS = [
   { name: 'S5 連結狀態塞一顆 ×', groups: ['C1'], mustRed: ['C1'], after: FAKE_CLEAR_IN_LINK_STATE },
   { name: 'S6 按 × 不送 input 事件(修前)', init: [BLOCK_SCRIPTED_INPUT], groups: ['C11'], mustRed: ['C11'] },
   // 改寫送出程式的這組排最後:開了 route 瀏覽器不走 HTTP 快取,但排最後就不必賭改寫過的檔有沒有被快取下來給後面的組用
-  { name: 'S2 焦點移到 × 算離開(舊寫法)+ 擋不到 mousedown', init: [blockClearMouseDown(false)], patchSameFieldBlur: true, groups: ['C2', 'C6', 'C10'], mustRed: ['C2', 'C6', 'C10'] },
+  { name: 'S2 焦點移到 × 算離開(舊寫法)+ 擋不到 mousedown', init: [blockClearMouseDown(false)], patch: [SAME_FIELD_BLUR, 'false'], groups: ['C2', 'C6', 'C10'], mustRed: ['C2', 'C6', 'C10'] },
+  { name: 'S7 一律當成有改(修前)', patch: [UNCHANGED, 'const unchanged = false'], groups: ['C12'], mustRed: ['C12'] },
+  { name: 'S8 跟目前的值比', patch: [UNCHANGED, 'const unchanged = trimmed === (value ?? "") || webUrl === (value ?? "")'], groups: ['C12'], mustRed: ['C12'] },
+  { name: 'S9 重打同一個也當成沒改', patch: [UNCHANGED, 'const unchanged = trimmed === base || webUrl === base'], groups: ['C12'], mustRed: ['C12'] },
 ]
 
 async function runGroups(groups, { after } = {}) {
@@ -390,9 +438,9 @@ try {
   let bad = 0
   for (const m of MUTANTS) {
     results.length = 0
-    await setMode({ init: m.init ?? [], patchSameFieldBlur: !!m.patchSameFieldBlur })
+    await setMode({ init: m.init ?? [], patch: m.patch })
     await runGroups(m.groups, { after: m.after })
-    if (m.patchSameFieldBlur && patched === 0) await bail(`${m.name}:送到瀏覽器的程式裡找不到「焦點移到 × 不算離開」那一句(改到 0 處)`)
+    if (m.patch && patched === 0) await bail(`${m.name}:送到瀏覽器的程式裡找不到要改的那一句(改到 0 處)`)
     const reds = new Set(results.filter((r) => !r.ok).map((r) => r.group))
     const missing = m.mustRed.filter((g) => !reds.has(g))
     if (missing.length) {
@@ -401,7 +449,7 @@ try {
       for (const r of results) console.log(`    ${r.ok ? '✓' : '✗'} [${r.group}] ${r.name} | ${r.detail}`)
     } else {
       const named = results.filter((r) => !r.ok).map((r) => `[${r.group}] ${r.name}`)
-      console.log(`✓ ${m.name}:紅 —— ${named.join(';')}${m.patchSameFieldBlur ? `(改寫 ${patched} 處)` : ''}`)
+      console.log(`✓ ${m.name}:紅 —— ${named.join(';')}${m.patch ? `(改寫 ${patched} 處)` : ''}`)
     }
   }
   console.log(bad ? `\n✗ 對照組 ${bad} / ${MUTANTS.length} 組沒紅` : `\n✓ 對照組 ${MUTANTS.length} 組全部紅(量具會紅)`)

@@ -142,6 +142,18 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
   return null
 }
 
+const fitsNow = (text: Element | null): boolean => text !== null && text.scrollWidth <= text.clientWidth
+
+/**
+ * 欄位裡握著焦點的零件不見了、欄位裡又沒有別的停點 → 焦點交給誰:欄位本身;欄位自己也停不住(停用)→ 它原來位置的下一站,沒有才上一站
+ *(keyboard-model-canonical.md「關了之後焦點去哪」同一個順序;對話框的關閉鈕 × 不算)。
+ */
+export function focusTargetOutside(part: HTMLElement): HTMLElement | null {
+  // 剛放回來的標籤還記著收起來前的截斷,重量完停點就拿掉:自己裡面的不算,同時變寬的隔壁標籤列裡、此刻字放得下的也不算(列外的標籤 = 產品自己設的停點,照算)
+  const skip: TabStopExclude = (el) => part.contains(el) || el.matches('[data-dismiss]') || fitsNow(el.querySelector('[data-overflow-list] :scope[data-tag-root] > [data-tag-text]'))
+  return part.closest<HTMLElement>('[tabindex="0"]') ?? tabStopFromTrigger(part, false, skip) ?? tabStopFromTrigger(part, true, skip)
+}
+
 /**
  * 浮層開啟落點認的控件:輸入框 / 文字框 / 原生下拉 / 按鈕 / DS 下拉的觸發欄位(Select / Combobox / DatePicker / TimePicker 是 `role="combobox"` 的 div,
  * 2026-12-04 前漏認 —— `select` 只比得到原生 `<select>`)/ 沒有搜尋框的 Command 清單(它自己在 Tab 路上,`components/Command/command-row-roles.ts` `useListTabStop`;有搜尋框的 tabindex 是 -1,不算)。
@@ -170,16 +182,19 @@ export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, 
 }
 
 /**
- * 呼叫端**先把彈出框同步關掉**(flushSync:modal 的 FocusScope 焦點鎖要先解除,可打字的輸入框要先換回顯示值),
- * 再呼叫這一支:焦點落到觸發點的下一站 / 上一站;頁面上已經沒有下一站 → 留在觸發點(X20)。
+ * 用 `close` **把彈出框同步關掉**(要包 flushSync:modal 的 FocusScope 焦點鎖要先解除,可打字的輸入框要先換回顯示值),
+ * 焦點再落到觸發點的下一站 / 上一站;頁面上已經沒有下一站 → 留在觸發點(X20)。
+ * 觸發點跟著彈出框一起卸掉(表格的格子:選好就換回顯示的樣子)→ 用關掉之前算好的那一站。關掉之後才拿它去比先後不行:
+ * 它已經不在文件裡,誰先誰後由瀏覽器自己決定,每次不一定(https://dom.spec.whatwg.org/#dom-node-comparedocumentposition)。
  * 呼叫端負責 preventDefault(瀏覽器預設的 Tab 會從彈出框的位置 —— 頁尾 —— 往下走)。
- * 回傳最後拿到焦點的元素。
  */
-export function focusFromTrigger(trigger: HTMLElement, backward: boolean, exclude?: TabStopExclude): HTMLElement {
-  const next = tabStopFromTrigger(trigger, backward, exclude) ?? trigger
-  const land = () => next.focus(Object.assign({}, ...[...tabOrderRegions].map(([box, region]) => (box.contains(next) ? region.beforeFocus(next) : undefined))))
+export function focusFromTrigger(trigger: HTMLElement, backward: boolean, close: () => void, exclude: TabStopExclude): void {
+  const stop = (skip: TabStopExclude) => tabStopFromTrigger(trigger, backward, skip)
+  const before = stop((el) => exclude(el) || trigger.contains(el.parentElement)) // 欄位裡面的(搜尋框)會一起卸掉,不算
+  close()
+  const next = (trigger.isConnected ? stop(exclude) : before) ?? trigger
+  const land = () => next.focus({ preventScroll: [...tabOrderRegions].filter(([box, region]) => box.contains(next) && region.beforeFocus(next)).length > 0 })
   land()
   // 焦點被同一個 task 裡的關閉流程拉走時(modal 選單的焦點鎖卸載),下一個 macrotask 再給一次
   if (next.ownerDocument.activeElement !== next) window.setTimeout(land, 0)
-  return next
 }

@@ -146,6 +146,54 @@ try {
   const roundsReject = run('rounds-reject', 'unset')
   check('每一輪的收尾:close() 丟的錯照樣往外丟,不吞', () => assert.match(roundsReject.stdout, /REJECTED boom-close/))
 
+  // BL-1068 / BL-1259:一支裡依序開好幾輪瀏覽器的檢查與工具,同一支裡不得有直接等 close() 的地方(那一處照樣每次等 30 秒)。
+  // 量時間的那幾支(快速捲動、捲動成本、感知、滑過延遲、多掛列數、釘選錯位)不列:上一輪沒關掉的瀏覽器會跟下一輪搶處理器,量出來的時間會變
+  const ROUNDS_USERS = [
+    'scripts/gates/browser/searchable-field-keys-invariant.mjs',
+    'scripts/gates/browser/radius-usage-invariant.mjs',
+    'scripts/tools/open-close-motion-invariant.mjs',
+    'scripts/gates/browser/tag-overflow-room-invariant.mjs',
+    'scripts/gates/browser/searchable-menu-focus-invariant.mjs',
+    'scripts/gates/browser/agent-url-registry-demo-invariant.mjs',
+    'scripts/gates/browser/header-first-gap-invariant.mjs',
+    'scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs',
+    'scripts/gates/browser/action-bar-toolbar-invariant.mjs',
+    'scripts/gates/browser/color-scheme-invariant.mjs',
+    'scripts/gates/browser/data-table-filter-group-spacing-invariant.mjs',
+    'scripts/gates/browser/data-table-scrollbar-color.mjs',
+    'scripts/gates/browser/dialog-coexist-scroll-lock-invariant.mjs',
+    'scripts/gates/browser/doc-heading-inventory-invariant.mjs',
+    'scripts/gates/browser/drag-runtime-contract.mjs',
+    'scripts/gates/browser/global-body-font-invariant.mjs',
+    'scripts/gates/browser/overlay-story-contract-invariant.mjs',
+    'scripts/gates/browser/section-gap-invariant.mjs',
+    'scripts/gates/browser/select-all-footer-invariant.mjs',
+    'scripts/gates/browser/select-tab-leave-invariant.mjs',
+    'scripts/gates/browser/sidebar-label-matches-header-invariant.mjs',
+    'scripts/gates/browser/steps-connector-geometry-invariant.mjs',
+    'scripts/gates/browser/steps-content-follows-current-invariant.mjs',
+    'scripts/gates/browser/story-demo-focus-invariant.mjs',
+    'scripts/gates/browser/storybook-docs-race-invariant.mjs',
+    'scripts/lib/browser-lanes.mjs',
+    'scripts/tests/lib/test-visual-audit-interaction.mjs',
+    'scripts/tests/test-devmode-geometry-invariant.mjs',
+    'scripts/tests/test-devmode-visual.mjs',
+    'scripts/tools/data-table-baseline-invariant.mjs',
+    'scripts/tools/ds-harness-theme-vars-invariant.mjs',
+    'scripts/tools/shoot-review-pictures.mjs',
+    'scripts/tools/state-compare.mjs',
+  ]
+  const BARE_CLOSE = /(?<![\w.])(?:\w*[bB]rowser|b|br)\??\.close\(\)/
+  check(`${ROUNDS_USERS.length} 支檢查與工具的瀏覽器都用每一輪的收尾關,沒有直接等 close()`, () => {
+    assert.match('  await browser.close().catch(() => null)', BARE_CLOSE, '量具認得出直接等 close() 的寫法')
+    for (const file of ROUNDS_USERS) {
+      const src = readFileSync(join(ROOT, file), 'utf8')
+      assert.match(src, /closeBrowserBetweenRounds\(/, `${file} 沒有用 closeBrowserBetweenRounds`)
+      const code = src.split('\n').filter((line) => !/^\s*(?:\*|\/\/)/.test(line)).join('\n')
+      assert.doesNotMatch(code, BARE_CLOSE, `${file} 還有直接等 close() 的地方`)
+    }
+  })
+
   // 呼叫 closeBrowsersAtExit 的每支閘:最外層(行首)catch 到 finally 之間不得有 `throw error`
   const callers = []
   const walk = (d) => {

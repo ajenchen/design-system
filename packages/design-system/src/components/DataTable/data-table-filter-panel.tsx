@@ -12,10 +12,12 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { columnAllowsFilter } from './lib/column-menu'
 import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
+import { dateFilterFormat } from './lib/date-format'
 import {
   canPickColumn,
   FilterRow,
   GroupBlock,
+  filterRowLayout,
   getDefaultOperator,
   weekStartsOnOf,
   type FilterColumn,
@@ -97,6 +99,7 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
       includeTime: meta?.includeTime,
       // 「本週 / 上週 / 下週」的週起始日:這一欄有寫就用,沒寫由這一欄的語系推(語系 → CLDR;都沒寫 = zh-TW = 週日)
       weekStartsOn: type === 'date' ? resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn) : undefined,
+      dateFormat: type === 'date' ? (value) => dateFilterFormat(meta, value) : undefined,
     })
   }
   return out
@@ -155,9 +158,8 @@ const normalizeMaxConditions = (maxConditions: number | undefined): number => {
  */
 const FILTER_NESTED_EXTRA_PX = 120
 /**
- * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出,research-r5 選項 B 第 4 點):連接詞 5rem(80)+ 間距 8 + 欄位 10rem(160)
- * + 條件 7.5rem(120)+ 值欄至少 7.5rem(120,同一列最窄的下拉 = 條件)+ 間距 8 + 垃圾桶 28 + 左右內距 2×16 − 2(三格共用邊框)
- * = 554px → 取 35rem(560)。實測 30rem 時值欄只剩 20px、24rem 時條件下拉被垃圾桶蓋住(research-r5 probe)。預設 640 / 760 不受影響。
+ * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出):連接詞最寬 5rem(80)+ 間距 8 + 三格 + 間距 8 + 垃圾桶 28 + 左右內距 2×16。
+ * 取 35rem(560)時三格至少有 404:欄位 106、條件 116(`data-table-filter-group.tsx`「三格的寬」),值剩 184 以上,夠最窄的 7.5rem(120)。
  */
 const FILTER_PANEL_FLOOR_FLAT: PanelWidthFloor = { rem: 35 }
 const FILTER_PANEL_FLOOR_NESTED: PanelWidthFloor = { rem: 35, px: FILTER_NESTED_EXTRA_PX }
@@ -334,6 +336,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
 
   // ── nested-mode mutators ──
   const nestedTree = value.mode === 'nested' ? value : null
+  // 整個面板一種寬:有任何一條是兩個日期(「介於」)就全部換排法(data-table-filter-group.tsx「三格的寬」)
+  const rowLayout = filterRowLayout(value.mode === 'flat' ? value.children : value.children.flatMap((g) => g.children), filterableColumns)
   const updateGroup = (groupId: string, patch: Partial<FilterGroup>) => {
     if (!nestedTree) return
     onChange({
@@ -389,8 +393,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     // 寬度策略:desktop 平鋪 640px、巢狀 760px;mobile 縮到 viewport 內留 32px 邊(避溢出 popover 切右半)。
     // 對齊 Notion / Airtable 的 advanced filter 在 mobile 走 full-width 邊處理。
     // **#8 fix(2026-05-04)**:popover width by mode(由 cell min-w 與 group nested chrome 反推)
-    //   flat:cell ConjunctionLabel(80) + gap-2(8) + FCG(field-min 160 + op-min 120 + value 200) +
-    //         gap-2(8) + trash(28) + 2×loose padding(32) = ~636 → 640px
+    //   flat:連接詞最寬 80 + gap-2(8) + 三格至少 484(怎麼分 → data-table-filter-group.tsx「三格的寬」) + gap-2(8) + trash(28) + 2×loose padding(32) = 640px
     //   nested:再加 group p-2 (16) + outer ConjunctionLabel (80) + outer gap (8) → ~740 → 760px
     //   對齊 Airtable / Notion / Linear filter row 視覺密度 @benchmark-unverified(non-OSS)
     // **K11 fix(2026-05-04)**:viewport-aware scroll chain invariant
@@ -448,6 +451,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onChangeValue={(v) => updateFlatCondition(cond.id, { value: v })}
             onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
             minWidth={rowMinWidth}
+            layout={rowLayout}
             labels={labels}
           />
         ))}
@@ -467,6 +471,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
             canAddCondition={canAddCondition}
             minWidth={rowMinWidth}
+            layout={rowLayout}
             labels={labels}
           />
         ))}

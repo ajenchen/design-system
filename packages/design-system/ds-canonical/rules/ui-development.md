@@ -67,7 +67,7 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 ## Tailwind 5 條核心(每條過真實 bug,詳 `packages/design-system/ds-canonical/references/tailwind-gotchas.md`)
 
 1. **CSS variable 必 `var()` 包覆** — `w-[var(--foo)]` 而非 `w-[--foo]`(v4 silent 失效)
-2. **自訂 utility 必在 `lib/utils.ts` 註冊 group** — 否則 tailwind-merge 誤判 strip
+2. **自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)— 否則 tailwind-merge 誤判 strip
 3. **禁 `shadow-sm/md/lg` / `text-xs/sm/base` / 硬寫色值**(`shadow-xl`、`text-lg` 等其他檔位一樣)— 依用途選:頁面內容層 `shadow-[var(--elevation-100)]`、浮層 `shadow-[var(--elevation-200)]`(`elevation.spec.md`「層級」);字級照 `typography.spec.md`「Token 表」的用途欄
 4. **禁 shadcn compat alias**(`bg-popover` / `text-muted-foreground` / `bg-accent` 等)— 這些名稱在本系統沒有值:寫了沒有顏色,深色模式也不聯動;依用途查 `color.spec.md` 用途表選語意色
 5. **禁 primitive 色名作 utility**(`bg-neutral-3` / `text-blue-6`)— 依用途選語意色;也不要換成 `bg-[var(--color-blue-6)]` 讀原料(`color.spec.md`「禁止事項」;只有 Tag / Avatar / Calendar 的類別色例外)

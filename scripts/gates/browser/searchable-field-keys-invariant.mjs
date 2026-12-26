@@ -69,7 +69,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
+  closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -788,7 +788,7 @@ function controlIdleSearchJoinsWrap() {
 }
 // F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
 // 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
-//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
+//(PeoplePicker/avatar-stack-overflow.ts 的 measureStackAvailablePx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
 function controlStackMeasuresItself() {
   const real = window.getComputedStyle.bind(window)
   window.getComputedStyle = (el, pseudo) => {
@@ -1457,7 +1457,7 @@ async function measureAll(server, { segments = SEGMENTS, initScript = null } = {
       }
     }
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return report
 }

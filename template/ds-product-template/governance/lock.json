@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "e02b35763dd7162ab7c87c5264e1543508defd25fed7e5b0449dd5c2f7c72109",
+    "forkCorpusLockSha256": "0f9d0a4bced79fdbd0d9ee3ccd17745069cfbdc4e5a4a9d67a3b34795e17fb41",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "6b7a991ec643aea50295b80a16d29cd1cf3a4079ad41c07c2326a809ccf10f23",
         "hookSha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
-        "skillsSha256": "8799dd80039b346588424192211e0cc480af361c781a616be7a415ef1d2c01d9",
+        "skillsSha256": "98c40da166ddaabbe9934045cf5ade4f1adcb4832367a3faa12760d9b2cfbc81",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
         "hookSha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
-        "skillsSha256": "5d65e95e48ec130426f96f74b8e0e0bcc6cdfeacd7b5c972c23dbb590d8573e2",
+        "skillsSha256": "223ffc91a6ed175d02d5d9de1ecf8a4c76c6c2b5ed5c1d0b9623b6ab8f213fe5",
         "treeDigests": {}
       },
       "generic": {
@@ -72,9 +72,9 @@
     "mergeSurfaceDigests": {
       "claude": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a"
     },
-    "governanceCheckSha256": "61707eb3c4582de8261978a209b73082564d352a9a4145a1ac4f8f861e9ad2d3",
+    "governanceCheckSha256": "d679e630814a2764e9afefaf599efe23322241a94d52dbfe22ba0303cd6e70b5",
     "utilityRegistrySha256": "2d4b40e7f693a8340d831252e03caa39e6723ca3e4a8c1e0f4fc6b6deafcb095",
-    "sharedSkillsSha256": "8e30db3a83dec9e4043ba65d3c553a496bd8d856203cc4433e36dc1cc2858c77",
+    "sharedSkillsSha256": "95ef6c172a5e66d2b61e99c4ea368b8e6133220f6cc1c734e9e72f2d904ce622",
     "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
@@ -118,8 +118,8 @@
       "scripts/lib/consumer-output-roots.mjs": "ea76bcb30d0d569d7e45e8da1a2811cfdc95518724ecc8d629a8f619b52d2696",
       "scripts/lib/exact-workspace-dependencies.mjs": "40161bac07da3ce65b59f6d1e5439c1c43f398b4305c1ad5a0e1309d287c812f",
       "scripts/lib/fake-npm-mirror.mjs": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
-      "scripts/lib/governance-dependency-bootstrap.mjs": "e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
-      "scripts/lib/launch-browser.mjs": "50fa281a354d18e9b7c99c65b7730c4f5c3507d15987cb8d95123832b89b1174",
+      "scripts/lib/governance-dependency-bootstrap.mjs": "86393b56a1358b3948cf879ae43ec400c5aefc3b2544fc6cc10507e8164165be",
+      "scripts/lib/launch-browser.mjs": "6ff376cb2245385017c1f2051a0dabb6fe293d545f464c03cd0d9eb8287fb92f",
       "scripts/lib/npm-registry-mirror.mjs": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
       "scripts/lib/playwright-runtime.mjs": "954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
       "scripts/lib/product-workspaces.mjs": "09f8bf5922e3ad0487d7d9718655b788d5719ac78aa31efa9bc9b49b3bb16ea8",
@@ -151,7 +151,7 @@
       "scripts/sync-exact-workspace-dependencies.mjs": "29ce6aaab16fd7a939eff6e556e8548291fad28df88d578627153c9508bf6e31",
       "scripts/verify-consumer-css-entry.mjs": "34359bf88b5081c12cde6b7d4a92248833659a5dffa76db60d5107dd0e26ac7f",
       "scripts/verify-registry-install.mjs": "68a258d5863aad5ead1bcaa926cb4afa2de072526f8c1d859aeff587674bb1a5",
-      "scripts/verify-upgrade-evidence.mjs": "4c333db617fb2f6b30a9caea0ec554337d0d4e995300fcb4c358eae2fbba8b1d",
+      "scripts/verify-upgrade-evidence.mjs": "a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
       "scripts/verify-upgrade-provenance.mjs": "27d41e98121b9cc64b9c8304a2451c39c8fdeccf0d7594deb3782750fbf8d97b",
       "scripts/workflow-static-validation.mjs": "b974c96acdc7f53296b22a41275fc5d0625c959c9949f561c97a8a22d9df0f00"
     }

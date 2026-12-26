@@ -88,7 +88,7 @@
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -853,7 +853,7 @@ async function selftestOverflow() {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`)
     ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (c) 對話溢出對照 PASS' : '❌ header-first-gap selftest (c) 對話溢出對照 FAIL')
   return ok
 }
@@ -1157,7 +1157,7 @@ async function selftestFullPage() {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`)
     ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (d) 整頁狀態對照 PASS' : '❌ header-first-gap selftest (d) 整頁狀態對照 FAIL')
   return ok
 }
@@ -1364,7 +1364,7 @@ async function selftestBelowContent() {
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); ok = false
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
   console.log(ok ? '✅ header-first-gap selftest (e) 空狀態上方是別的內容 PASS' : '❌ header-first-gap selftest (e) 空狀態上方是別的內容 FAIL')
   return ok
 }
@@ -1381,7 +1381,7 @@ async function measure() {
     const below = []
     for (const c of BELOW_CONTENT_CASES) for (const density of DENSITIES) below.push(await measureBelowContent(page, server.origin, c, density))
     return { rows, below }
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 const isMain = isDirectRun(import.meta.url)

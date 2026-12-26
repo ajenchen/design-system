@@ -449,7 +449,7 @@ createRoot(document.getElementById('root')!).render(
 const OV_CSS = '.overflow-x-auto{overflow-x:auto}.overflow-y-hidden{overflow-y:hidden}.inline-flex{display:inline-flex}.flex{display:flex}'
   + '.flex[data-orientation="horizontal"]:not([role]){flex-direction:column}'
   + '.flex-nowrap{flex-wrap:nowrap}.whitespace-nowrap{white-space:nowrap}.w-fit{width:fit-content}.min-w-0{min-width:0}.flex-1{flex:1 1 0%}'
-  + '.relative{position:relative}.absolute{position:absolute}.flex-shrink-0{flex-shrink:0}button{white-space:nowrap}'
+  + '.relative{position:relative}.absolute{position:absolute}.shrink-0{flex-shrink:0}button{white-space:nowrap}'
 
 /** Tabs / ChipGroup 的溢出工具鈕讀屏名稱:{ 區塊: { left, right, menu } };量不到(沒溢出、箭頭沒出來)= 儀器失效 */
 async function measureOverflowLabels(page, mutate) {
@@ -556,10 +556,10 @@ const ROWS = [
   ['D-prop', 'AgentDecisionCard labels prop(沒包 provider)照舊換字', (o) => hasAttr(o['decision-prop'], 'aria-label', D_PROP.cancel) && has(o['decision-prop'], D_PROP.next)],
   ['D-prop-over-i18n', 'AgentDecisionCard 兩層都給 → prop 的鍵勝過 I18nProvider,prop 沒給的鍵照 I18nProvider', (o) => hasAttr(o['decision-both'], 'aria-label', D_PROP.cancel) && has(o['decision-both'], D_PROP.next)
     && !hasAttr(o['decision-both'], 'aria-label', D_I18N.cancel) && !has(o['decision-both'], D_I18N.next) && has(o['decision-both'], D_I18N.other)],
-  ['D-defaults', 'AgentDecisionCard 都不給 → 預設中文(取消 / 下一題 / 送出 / 清除選取 / 其他 / 輸入其他選項 / 其他(自由輸入)/(建議)/(選填))', (o) => {
+  ['D-defaults', 'AgentDecisionCard 都不給 → 預設中文(取消 / 下一題 / 送出 / 清除選取 / 其他 / 輸入其他選項 / 其他（自由輸入）/(建議)/(選填))', (o) => {
     const s = o['decision-default-steps']
     return hasAttr(s, 'aria-label', '取消') && has(s, '下一題') && has(o['decision-default-single'], '送出') && has(s, '清除選取') && has(s, '其他')
-      && hasAttr(s, 'placeholder', '輸入其他選項') && hasAttr(s, 'aria-label', '其他(自由輸入)') && has(s, `${Q_STEPS[0].options[0].label}(建議)`) && has(s, `${Q_STEPS[0].label}(選填)`)
+      && hasAttr(s, 'placeholder', '輸入其他選項') && hasAttr(s, 'aria-label', '其他（自由輸入）') && has(s, `${Q_STEPS[0].options[0].label}(建議)`) && has(s, `${Q_STEPS[0].label}(選填)`)
   }],
   // ── (D) 要按過才出現的 4 個鍵:瀏覽器裡真的按(見檔頭)──
   ['D-i18n-previous', 'I18nProvider agent-panel.decisionPrevious → 第二題 footer 的上一題鈕', (o) => o.ui['i18n-steps'].previous === D_I18N.previous],
@@ -600,13 +600,13 @@ const ROWS = [
   // ── (I87) BL-087:DataTable / TreeView / 兩個表格面板其餘的字 ──
   ['I87-dt-select-row', 'I18nProvider data-table.selectRow → 沒傳 getRowAriaLabel 時列勾選框的讀屏名', (o) => attrs(o['i87-select-i18n'], 'aria-label').filter((v) => v === I87_DT.selectRow).length === 2 && !attrs(o['i87-select-i18n'], 'aria-label').includes('選取此列')],
   ['I87-dt-empty', 'I18nProvider data-table.emptyState → 沒有資料時 Empty 的說明字', (o) => has(o['i87-empty-i18n'], I87_DT.emptyState) && !has(o['i87-empty-i18n'], '沒有資料')],
-  ['I87-dt-scroll-region', 'I18nProvider data-table.scrollRegion → 唯讀表格捲動區(rowgroup)的讀屏名', (o) => hasAttr(o['i87-table-i18n'], 'aria-label', I87_DT.scrollRegion) && !hasAttr(o['i87-table-i18n'], 'aria-label', '表格內容,可捲動')],
+  ['I87-dt-scroll-region', 'I18nProvider data-table.scrollRegion → 唯讀表格捲動區(rowgroup)的讀屏名', (o) => hasAttr(o['i87-table-i18n'], 'aria-label', I87_DT.scrollRegion) && !hasAttr(o['i87-table-i18n'], 'aria-label', '表格內容，可捲動')],
   ['I87-dt-edit-cell', 'I18nProvider data-table.editCell 給函式 → 可開啟的文字欄鉛筆的讀屏名(格子經 DataTableCellLabelsContext 拿到)', (o) => hasAttr(o['i87-table-i18n'], 'aria-label', 'Edit Task') && !hasAttr(o['i87-table-i18n'], 'aria-label', '編輯Task')],
   ['I87-tree-expand', 'I18nProvider tree-view.expand → 收合中的資料夾展開鈕讀屏名', (o) => hasAttr(o['i87-tree-i18n'], 'aria-label', I87_TV.expand) && !hasAttr(o['i87-tree-i18n'], 'aria-label', '展開')],
   ['I87-sort-panel', 'I18nProvider data-table-sort-manager → 排序面板的標題與「加排序」', (o) => has(o['i87-sort-i18n'], I87_SORT.title) && has(o['i87-sort-i18n'], I87_SORT.addSort) && !has(o['i87-sort-i18n'], '加排序')],
   ['I87-vis-panel', 'I18nProvider data-table-column-visibility-panel → 欄位顯示面板的標題與搜尋框 placeholder', (o) => has(o['i87-vis-i18n'], I87_VIS.title) && hasAttr(o['i87-vis-i18n'], 'placeholder', I87_VIS.searchPlaceholder) && !has(o['i87-vis-i18n'], '欄位顯示')],
-  ['I87-defaults', '都不給 → 預設中文(選取此列 / 沒有資料 / 表格內容,可捲動 / 編輯{欄名} / 展開 / 排序面板「加排序」/ 欄位顯示面板「欄位顯示」)= 修前寫死的字', (o) =>
-    hasAttr(o['i87-select-default'], 'aria-label', '選取此列') && has(o['i87-empty-default'], '沒有資料') && hasAttr(o['i87-table-default'], 'aria-label', '表格內容,可捲動')
+  ['I87-defaults', '都不給 → 預設中文(選取此列 / 沒有資料 / 表格內容，可捲動 / 編輯{欄名} / 展開 / 排序面板「加排序」/ 欄位顯示面板「欄位顯示」)= 修前寫死的字', (o) =>
+    hasAttr(o['i87-select-default'], 'aria-label', '選取此列') && has(o['i87-empty-default'], '沒有資料') && hasAttr(o['i87-table-default'], 'aria-label', '表格內容，可捲動')
       && hasAttr(o['i87-table-default'], 'aria-label', '編輯Task') && hasAttr(o['i87-tree-default'], 'aria-label', '展開') && has(o['i87-sort-default'], '加排序') && has(o['i87-vis-default'], '欄位顯示')],
   ['HN-panel-label','篩選 / 排序面板的欄名(getColumnLabel)只呼叫 resolveColumnName(同一支,不是平行實作;靜態比對 lib/column-meta.ts)', (o) => HN_PANEL_LABEL.test(o.src.columnMeta)],
   // ── (CH) ChipGroup 溢出工具鈕 ──
@@ -776,7 +776,7 @@ const MUTANTS = [
     expectRed: ['I87-dt-scroll-region'],
     // 2026-12-17:單盒結構(BL-011)後讀屏名掛在捲動區停點上,寫法是 `aria-label={tableLabels.scrollRegion}`(原本是捲動盒上的三元式);
     // 替換字串跟著改,不然這個突變打不中、selftest 以「替換沒有命中」紅(整合分支 cc2a6314b 那一輪 control-groups (b) 的紅就是它)。
-    apply: (src) => replaceOnce(src, /aria-label=\{tableLabels\.scrollRegion\}/, "aria-label={'表格內容,可捲動'}") },
+    apply: (src) => replaceOnce(src, /aria-label=\{tableLabels\.scrollRegion\}/, "aria-label={'表格內容，可捲動'}") },
   { id: 'datatable-cell-labels-not-provided', what: 'DataTable 沒把解析好的字交給格子(格子永遠用預設)', file: DATA_TABLE,
     expectRed: ['I87-dt-edit-cell'],
     // 2026-12-17:「只重畫那一列」(BL-011,12fc00ae1)之後 {content} 外面多包一層 DataTableRowActionsRenderContext.Provider,

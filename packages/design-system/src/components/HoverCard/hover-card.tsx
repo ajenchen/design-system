@@ -6,17 +6,18 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
-import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
+import { appearedUnderPointer, hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
@@ -88,7 +89,12 @@ const HoverCardTrigger = React.forwardRef<
         setTimeout(() => { focusFromPress.current = false })
       }}
       onFocus={(event) => { onFocus?.(event); if (!focusFromPress.current && !matchesFocusVisible(event.currentTarget)) hideFromRadixOpen(event) }}
-      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        // 點擊或按鍵之後,是這個觸發點換到或露到滑鼠底下(點格子進編輯、清單收掉):不算滑過來,移開再移回來才算(lib/radix-open-guard.ts)
+        if (appearedUnderPointer(event)) hideFromRadixOpen(event)
+        else treatTouchAsHover(event)
+      }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     />
   )
@@ -114,14 +120,13 @@ const HoverCardContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding, guardUnseenKeys)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right 兩側都放不下 → 改擺
   const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof HoverCardPrimitive.Content>>({
     enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
     reference: () => placementReferenceOf(anchorRegistry, "hover-card"),
   })
   const attachPlacement = overlayPlacement.attach
-  const placement = overlayPlacement.placement
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     contentNodeRef.current = node
@@ -142,15 +147,11 @@ const HoverCardContent = React.forwardRef<
   // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
   <HoverCardPortal>
     <HoverCardPrimitive.Content
+      updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       ref={contentRef}
       {...regionDensity}
-      // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
-      side={placement?.side ?? side}
-      align={placement?.align ?? align}
-      sideOffset={placement?.sideOffset ?? sideOffset}
-      avoidCollisions={avoidCollisions}
-      collisionPadding={collisionPadding}
-      data-side-fallback={placement?.fallbackSide}
+      // side / align / sideOffset / 碰撞與 data-side-fallback:不必改擺 → 使用端的值原樣;要改 → DS 判的值(lib/overlay-placement.ts)
+      {...overlayPlacement.contentProps}
       // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
       hideWhenDetached={hideWhenDetached}
       className={cn(
@@ -164,10 +165,8 @@ const HoverCardContent = React.forwardRef<
         // 這裡只寫幾何。(2026-07-05 曾在此補 motion-reduce 豁免,但那條守衛的權重輸給 data-[state=…]:animate-*,
         // 從來沒生效 —— 2026-10-07 改由 overlayMotion 只在 motion-safe 下宣告動畫,待辦總帳 T7)
         overlayMotion,
-        "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
-        "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
-        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
-        "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        anchoredFadeZoom,
+        anchoredSlide,
         "origin-[var(--radix-hover-card-content-transform-origin)]",
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,

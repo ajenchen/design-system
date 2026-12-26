@@ -5,12 +5,13 @@
 // - 截斷 + 提示:patterns/element-anatomy/truncated-text `TruncatedText`(tooltip.spec.md「截斷文字」)
 // - 命中區:ds-canonical/references/hit-area-canonical.md 一-4「懸停回饋形狀 ≡ 命中區」(圖示在連結裡)
 // - 新分頁預告的換字管道:lib/i18n/i18n-context `useI18n`(componentKey `link-input`,鍵 `opensInNewTab`;lib/i18n/README.md 表)
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import * as React from 'react'
 import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldFloorClass, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -73,7 +74,7 @@ function renderLinkAnchor(value: string, label?: string, stretch = false, coverB
 }
 
 /** 新分頁預告的 DS 預設字(link-input.spec.md「新分頁預告」;換語言經 I18nProvider `link-input.opensInNewTab`) */
-const LINK_OPENS_IN_NEW_TAB_DEFAULT = '(在新分頁開啟)' // i18n-allow: DS 預設讀屏預告(決策頁第 11 題甲的字)
+const LINK_OPENS_IN_NEW_TAB_DEFAULT = '（在新分頁開啟）' // i18n-allow: DS 預設讀屏預告(決策頁第 11 題甲的字)
 
 // **新分頁預告(2026-11-27 user 決策頁第 11 題選「甲 只給讀屏預告」;link-input.spec.md「新分頁預告」)**:
 // 連結一律 target="_blank",讀屏名字 = 顯示的字 + 空格 + 預告(aria-label;名字以看得到的字開頭,WCAG 2.5.3 label-in-name)。
@@ -83,7 +84,8 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
   const displayText = linkDisplayText(value, label)
   const newTabNotice = t('link-input', 'opensInNewTab', LINK_OPENS_IN_NEW_TAB_DEFAULT)
   return (
-    <a
+    // 焦點停在連結上 → 提示的觸發點是連結,不是裡面的字(BL-1336);截斷照舊由字自己做
+    <TruncatedText display="block" host={(text) => <a
       // 看起來像網址的值補上 https://(toWebUrl);站內路徑原樣
       href={toWebUrl(value) ?? value}
       target="_blank"
@@ -101,11 +103,9 @@ function LinkAnchor({ value, label, stretch, coverBorder, icon }: { value: strin
       )}
     >
       {icon && renderValueIcon(icon)}
-      {/* 截斷必附 tooltip(tooltip.spec.md:30)— anchor 自身即 hover 目標、無疊層,TruncatedText
-          放 anchor 內(trigger = 其 span child)即可;view/readonly/edit-showLink 共用本 helper 一處修。
-          display="block":anchor 是 inline-block 容器(有圖示時是 inline-flex,字是 flex 子項、min-w-0 讓它縮),截斷照常運作(對照 breadcrumb.tsx anchor 內同型消費)。 */}
-      <TruncatedText display="block">{displayText}</TruncatedText>
-    </a>
+      {/* view / readonly / 編輯的連結狀態共用這一支。display="block":連結是 inline-block 容器(有圖示時是 inline-flex,字是 flex 子項、min-w-0 讓它縮) */}
+      {text}
+    </a>}>{displayText}</TruncatedText>
   )
 }
 
@@ -153,11 +153,14 @@ function renderLinkValue(value: string, label?: string, stretch = false, icon?: 
 function renderOpenValue(text: string, { onClick, href, startContent, wrap, maxLines }: LinkInputViewOpenAction, nameId: string) {
   const lead = startContent != null && startContent !== false, flex = lead || wrap === true, textId = lead ? `${nameId}-text` : undefined
   const className = cn(flex ? 'inline-flex max-w-full align-top min-w-0 items-start gap-2' : 'inline-block max-w-full align-top truncate min-w-0', 'text-left cursor-pointer text-foreground hover:text-primary-hover', "before:absolute before:content-[''] before:inset-0 [&>*]:relative")
-  const textNode = wrap ? <span id={textId} className={cn('min-w-0 whitespace-pre-wrap break-words', lineClampClass(maxLines))}>{text}</span> : <TruncatedText display="block" tooltip={text}>{lead ? <span id={textId}>{text}</span> : text}</TruncatedText>
-  const content = lead ? <><ItemPrefix id={`${nameId}-lead`} data-field-start-content="">{startContent}</ItemPrefix>{textNode}</> : textNode
   const to = href && isLinkable(href) ? (toWebUrl(href) ?? href) : null, plainLeft = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey, named = lead ? `${nameId}-text ${nameId}-lead` : undefined
-  return !to ? <button type="button" data-link-stretch="" aria-labelledby={named} onClick={onClick} className={className}>{content}</button>
-    : <a href={to} data-link-stretch="" aria-labelledby={named} onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+  const host = (textNode: React.ReactElement) => {
+    const content = lead ? <><ItemPrefix id={`${nameId}-lead`} data-field-start-content="">{startContent}</ItemPrefix>{textNode}</> : textNode
+    return !to ? <button type="button" data-link-stretch="" aria-labelledby={named} onClick={onClick} className={className}>{content}</button>
+      : <a href={to} data-link-stretch="" aria-labelledby={named} onClick={onClick && ((e) => { if (plainLeft(e)) { e.preventDefault(); onClick() } })} className={className}>{content}</a>
+  }
+  return wrap ? host(<span id={textId} className={cn('min-w-0 whitespace-pre-wrap break-words', lineClampClass(maxLines))}>{text}</span>)
+    : <TruncatedText display="block" tooltip={text} host={host}>{lead ? <span id={textId}>{text}</span> : text}</TruncatedText>
 }
 
 /** 不是連結的值(一般文字 / 停用的灰字)帶圖示:同一套排法(圖示 + 間距 8 + 字),顏色由外層給 */
@@ -376,6 +379,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 否則 mode 於 render 間切換 view↔edit 會改變 hook 呼叫數 → React #310 crash
     // (同 beta.76 Combobox 同款修法;僅搬位置,hook 邏輯不變)。
     const [editing, setEditing] = React.useState(false)
+    const [typing, setTyping] = React.useState(false) // 打了字還沒結算:這時產品換成網址,輸入框也不換成連結
     const [leaving, setLeaving] = React.useState(false) // 送出後等焦點落定的那一下:輸入框先不卸載
     const [localValue, setLocalValue] = React.useState(value ?? '')
     const [localError, setLocalError] = React.useState(false)
@@ -388,7 +392,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const pencilRef = React.useRef<HTMLButtonElement | null>(null)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
-    const returnFocusRef = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setLocalValue, localError, setLocalError, inputRef, pencilRef })
+    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
     // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。
@@ -417,6 +421,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
 
     // Merge refs
     const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
+    const frameRef = useRowFloor()
 
     // 2026-05-16 audit codex Round 6:capture rAF + cancel on unmount(defensive hygiene)
     const focusRafIdRef = React.useRef<number>(0)
@@ -495,7 +500,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     const hasValidValue = !!value && toWebUrl(value) != null
-    const showLink = isEditable && hasValidValue && !editing && !leaving && !localError
+    const showLink = isEditable && hasValidValue && !editing && !typing && !leaving && !localError
     const error = fieldInvalid || errorShown
 
     const handleEdit = () => {
@@ -507,30 +512,32 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       })
     }
 
-    /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
+    /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):沒有要改 = 不提交;空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
     const settleDraft = (next?: EventTarget | null) => {
       const trimmed = localValue.trim()
-      if (!trimmed) {
-        // Empty is OK — clear value
-        setLocalError(false)
-        setEditing(false)
-        onChange?.('')
-        return true
-      }
       // 看起來像網址的字提交時補上 https://(toWebUrl;與顯示同一支判斷,F2 乙)
-      const webUrl = toWebUrl(trimmed)
-      if (webUrl) {
-        setLocalError(false)
-        // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts)。不借 editing 撐:空欄打的字不算編輯中,借了再關掉
-        // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
-        setEditing(false)
-        setLeaving(!!next)
-        onChange?.(webUrl)
-        afterFocusLands(next, () => setLeaving(false))
-        return true
+      const webUrl = trimmed && toWebUrl(trimmed)
+      const { text, held } = baseRef.current
+      const base = text.trim()
+      // 沒有要改(BL-1392):字跟進來時一樣 —— 沒打字、改了又改回來、只多了空白、打成同一個網址。不提交;改字時有新值先等著就換成它。
+      // 比的是上次換進框裡或上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉要照樣送出去
+      // 例外:動過字、又打成上次送出的那個,而目前的值還不是它(沒存成功)→ 照送,不然使用者怎麼重打都存不進去
+      const unchanged = (trimmed === base || webUrl === base) && (held || !typing || base === (value ?? '').trim())
+      setTyping(false)
+      if (trimmed && !webUrl && !(unchanged && held)) {
+        setLocalError(true)
+        return false
       }
-      setLocalError(true)
-      return false
+      setLocalError(false)
+      // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts)。不借 editing 撐:空欄打的字不算編輯中,借了再關掉
+      // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
+      setEditing(false)
+      if (trimmed) setLeaving(!!next)
+      baseRef.current = { text: unchanged ? (held ? value ?? '' : text) : localValue, held: false }
+      if (unchanged) setLocalValue(baseRef.current.text)
+      else onChange?.(webUrl || '')
+      if (trimmed) afterFocusLands(next, () => setLeaving(false))
+      return true
     }
 
     // 離開欄位就結算。焦點搬到**同一個欄位裡**的清除 ×(鍵盤 Tab、Chrome 滑鼠按下 ×)不算離開 —— 否則 × 還沒按到,這一下 blur 就先把草稿結算掉:
@@ -554,6 +561,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       setLocalValue(e.target.value)
+      setTyping(true)
       // Clear error on edit (blur validation)
       if (localError) setLocalError(false)
     }
@@ -569,6 +577,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         setLocalValue(value ?? '')
         setLocalError(false)
         setEditing(false)
+        setTyping(false)
       },
       escapeLayer: ownsEscape,
     })
@@ -590,7 +599,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         <div
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
-          style={fieldWidthStyle(width)}
+          ref={frameRef}
+          style={fieldWidthStyle(width, undefined, 0)}
           // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
           id={controlId}
           data-field-mode={resolvedMode}
@@ -619,13 +629,14 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     if (showLink) {
       return (
         <div
+          ref={frameRef}
           // 2026-07-05 D4:link 顯示分支同樣接 error(errorProp / fieldCtx.invalid)紅框,
           // 否則 <Field invalid> 下 link state 完全無 error 呈現
           // 框裡 Pencil 以外都開連結(2026-11-06 user「照①乙②b」,link-input.spec.md「Link 狀態」):連結延伸鋪滿外框(含看得見的 1px 邊框,
           // 見 renderLinkAnchor `coverBorder`),游標 = 連結的手形;Pencil(ItemInlineAction 自己 `relative`)畫在上面 = 滑鼠唯一的編輯入口。
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
-          style={fieldWidthStyle(width)}
+          style={fieldWidthStyle(width, undefined, 1)}
           id={controlId}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
@@ -668,8 +679,12 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     // edit — text input mode（正在編輯、無值、或格式錯誤）
+    const sized = fieldWidthStyle(width, undefined, Number(showClear))
+    // 包在 Field 裡(說明由 Field 的錯誤區畫)、或表格格(naked,不畫說明):只有框,DOM 跟修前一樣
+    const inColumn = !registerControlError && resolvedVariant !== 'naked'
     const inputFrame = (
       <div
+        ref={inColumn ? undefined : frameRef}
         className={cn(
           fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }),
           // 打字狀態的整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input / NumberInput;待辦總帳 N53③,
@@ -677,7 +692,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           FIELD_TEXT_ENTRY_CURSOR,
           className,
         )}
-        style={fieldWidthStyle(width)}
+        style={sized}
         onMouseDown={focusFieldInputFromChrome}
         // 焦點從清除 × 離開整個欄位(Tab 走、點別處)= 離開欄位,照既有規則結算、轉呼叫 consumer 的 onBlur(輸入框自己的 blur 由 handleBlur 處理;× 只有開了 clearable 才有)
         onBlur={showClear ? (e) => {
@@ -734,14 +749,13 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         )}
       </div>
     )
-    // 包在 Field 裡(說明由 Field 的錯誤區畫)、或表格格(naked,不畫說明):只有框,DOM 跟修前一樣
-    if (registerControlError || resolvedVariant === 'naked') return inputFrame
+    if (!inColumn) return inputFrame
     // 單獨用:框 + 錯誤說明包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px),寬度跟框同一套(fill = 撐滿 / 數字 = 固定寬)。
     // 這一層一律存在(不是有錯才包):說明出現 / 消失時框與輸入框不重掛,Enter 結算出不合法時焦點照舊留在輸入框;
     // 不用 Fragment 讓說明當框的兄弟 —— 放在有 gap 的 flex 容器裡,容器的 gap 會疊進框與說明之間(實測展示頁 16 / 12px 疊成 20 / 16px)。
     // 說明本身 = Field 家族同一個 FieldError(字級 / 顏色 / role="alert")。
     return (
-      <div className={cn('flex flex-col gap-1 min-w-0', typeof width === 'number' ? 'max-w-full' : 'w-full')} style={fieldWidthStyle(width)}>
+      <div ref={frameRef} className={cn('flex flex-col gap-1', fieldFloorClass, typeof width === 'number' ? 'max-w-full' : 'w-full')} style={sized}>
         {inputFrame}
         {errorLineText != null && <FieldError id={standaloneErrorId}>{errorLineText}</FieldError>}
       </div>

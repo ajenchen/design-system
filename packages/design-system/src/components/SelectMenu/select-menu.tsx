@@ -259,10 +259,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   search: controlledSearch,
   onSearchChange,
   children,
-  // 文字參數:這裡只取 consumer 傳的值(…Prop),最終的字由下方 useSelectMenuText 解析(預設字住 select-menu-text.ts)
-  createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp,
-  searchHintText: searchHintTextProp, selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp,
-  suggestionsLabel: suggestionsLabelProp, 'aria-label': ariaLabelProp,
+  'aria-label': ariaLabelProp,
   showSelectAll = true,
   footer,
   unrestricted = false,
@@ -284,12 +281,11 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   onFieldBlur,
   fieldParts,
   className,
+  // 其餘 = 可換的字(createLabel、searchPlaceholder…;鍵 = select-menu-text.ts 的預設字),整包交給 useSelectMenuText,它只取認得的鍵
+  ...text
 }, _ref) {
   // ── DS 預設字:參數 → I18nProvider `select-menu.<鍵>` → 預設(select-menu-text.ts;lib/i18n/README.md「Fallback chain」)──
-  const { createLabel, searchPlaceholder, searchAriaLabel, emptyText, loadingText, searchHintText, selectAllLabel, deselectAllLabel, unrestrictedLabel, suggestionsLabel, ariaLabel, listboxLabel } = useSelectMenuText({
-    createLabel: createLabelProp, searchPlaceholder: searchPlaceholderProp, searchAriaLabel: searchAriaLabelProp, emptyText: emptyTextProp, loadingText: loadingTextProp, searchHintText: searchHintTextProp,
-    selectAllLabel: selectAllLabelProp, deselectAllLabel: deselectAllLabelProp, unrestrictedLabel: unrestrictedLabelProp, suggestionsLabel: suggestionsLabelProp, ariaLabel: ariaLabelProp,
-  })
+  const { createLabel, searchPlaceholder, searchAriaLabel, emptyText, loadingText, searchHintText, selectAllLabel, deselectAllLabel, unrestrictedLabel, suggestionsLabel, ariaLabel, listboxLabel } = useSelectMenuText({ ...text, ariaLabel: ariaLabelProp })
   // ── State ──
   // 2026-06-11 R2 bug fix:原手寫 `setOpen = controlledOnOpenChange ?? setInternalOpen` 在
   // uncontrolled + onOpenChange listener 場景(傳 onOpenChange 不傳 open)會讓 listener 蓋掉

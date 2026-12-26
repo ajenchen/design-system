@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "eee61bee6a5ea077dd6fdc0dac6791ab98c1a5e204b46522adde3c9d0404a567",
+        "sha256": "8c718cabfb31668fc9abc4c831ab43a8687c6d45e4bed5971ad5cb0b431875fa",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -396,6 +396,7 @@
         "scripts/tests/lib/test-visual-audit-interaction.mjs",
         "scripts/tests/test-2-scenario-architecture.mjs",
         "scripts/tests/test-action-divider-placement.mjs",
+        "scripts/tests/test-agent-decision-card-authoring-rules.mjs",
         "scripts/tests/test-agent-fab-drag-zones.mjs",
         "scripts/tests/test-app-shell-layout-model.mjs",
         "scripts/tests/test-authority-decision-evidence.mjs",

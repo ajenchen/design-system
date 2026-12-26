@@ -7,6 +7,7 @@ import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-sys
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { useFieldEmptyDisplay, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -242,30 +243,20 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // view / readonly 仍顯示 stale defaultValue。uncontrolled 時 native textarea 由
     // value={resolved} 內部驅動(defaultValue 只作初始值,不落 DOM attribute),同時修
     // remount-stale(切 view 再回 edit 從 defaultValue attribute 重掛)+ form.reset() stale
-    // (HTML 標準 reset 不發 input event,下方 reset bridge 修)。controlled(傳 value)時
+    // (HTML 標準 reset 不發 input event,下方 useFormReset 修)。controlled(傳 value)時
     // useControllable 純 passthrough,行為與原本完全一致。consumer onChange 不接進 hook
     // (保留 native event signature),於 <textarea> onChange 另行轉發。
     const isControlled = value !== undefined
-    const [resolved, setResolved] = useControllable<string | number | readonly string[]>({
+    const [resolved, setResolved, putBack] = useControllable<string | number | readonly string[]>({
       value: value as string | number | readonly string[] | undefined,
       defaultValue: defaultValue ?? '',
     })
     const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
     const showDisplaySpan = isView || (resolvedMode === 'readonly' && displayValue == null)
 
-    // form.reset() bridge(uncontrolled only):reset 恢復 defaultValue 但不發 input event →
-    // 手動把 resolved 歸位 defaultValue。keyed on showDisplaySpan:view 分支不掛 native
-    // textarea,回 edit 重掛時 effect 重跑補掛 listener。
     const innerRef = React.useRef<HTMLTextAreaElement | null>(null)
-    React.useEffect(() => {
-      if (isControlled || showDisplaySpan) return
-      const form = innerRef.current?.form
-      if (!form) return
-      const handleReset = () => setResolved(defaultValue ?? '')
-      form.addEventListener('reset', handleReset)
-      return () => form.removeEventListener('reset', handleReset)
-    }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, showDisplaySpan)
+    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
     const setRef = useComposedRefs<HTMLTextAreaElement>(innerRef, ref)
 
     // 超過字數上限(同 Input;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現

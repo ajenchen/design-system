@@ -1,6 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale: 規則主人 = packages/design-system/src/components/ProfileCard/profile-card.spec.md(2026-12-23 複查)
-//   Inspector N/A — 沒有「改了會變的值」:五種狀態在 ColorMatrix、哪一段何時出現在 Overview「區段與顯示條件」、只停用其中一顆動作寫在 Overview 屬性表「actions」;關掉區段的名片是規格已取消的精簡版,不示範。
+//   Inspector N/A — 沒有「改了會變的值」:五種狀態在 ColorMatrix、哪一段何時出現在 Overview「區段與顯示條件」、只停用其中一顆動作在 StateBehavior;關掉區段的名片是規格已取消的精簡版,不示範。
 //   SizeMatrix N/A — 沒有 size prop,卡寬固定 320px;頭像、內距與間距列在 Overview「Layout Token」。
 import type { CSSProperties, ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 // 範例人員一律讀共用名錄(stories-helpers/scene/person-card.tsx):同一個人在全 DS 範例同一組部門 / ID / 員工編號
 // (2026-10-28 前本頁的 Ada Chen 是 EMP-2101,HoverCard 頁是 ADACHEN / 1048217)
 const ada = SAMPLE_PEOPLE.ada
+const bella = SAMPLE_PEOPLE.bella
 
 /** 可用高的變數名只有 overlay-geometry.ts 那一份(elevation.spec.md「浮層高度上限」),這裡從常數取出,不另寫一次 */
 const AVAILABLE_HEIGHT_VAR = OVERLAY_AVAILABLE_HEIGHT.slice('var('.length, OVERLAY_AVAILABLE_HEIGHT.indexOf(','))
@@ -175,6 +176,7 @@ export const ColorMatrix: Story = {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const loadingActions = demoPersonActions(ada.name)
+const bellaActions = demoPersonActions(bella.name)
 
 export const StateBehavior: Story = {
   name: '狀態行為',
@@ -217,6 +219,27 @@ export const StateBehavior: Story = {
             actions={<ProfileCardDefaultActions onChat={loadingActions.onChat} onCall={loadingActions.onCall} />}
             defaultFieldValues={{ id: ada.id, employeeNumber: ada.employeeNumber }}
             onViewMore={loadingActions.onViewProfile}
+          />
+        </InHoverCardShell>
+      </ExampleSection>
+
+      <ExampleSection title="暫時不能通話" description="對方離線時，仍看得到「語音通話」，但不能按。滑過或用 Tab 移到按鈕上，會說明什麼時候能撥。傳訊息照常可用。">
+        <InHoverCardShell>
+          <ProfileCard
+            name={bella.name}
+            subtitle={bella.subtitle}
+            avatar={{ src: bella.avatarSrc, alt: bella.name }}
+            status="offline"
+            statusMessage={bella.statusMessage}
+            defaultFieldValues={{ id: bella.id, employeeNumber: bella.employeeNumber }}
+            actions={
+              <ProfileCardDefaultActions
+                onChat={bellaActions.onChat}
+                onCall={bellaActions.onCall}
+                actionStates={{ call: { disabled: true, disabledReason: '對方離線中，上線後才能撥打語音通話' } }}
+              />
+            }
+            onViewMore={bellaActions.onViewProfile}
           />
         </InHoverCardShell>
       </ExampleSection>

@@ -3,10 +3,10 @@ import * as React from 'react'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
-import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, useDevEffect, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -28,6 +28,7 @@ import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dragGhostClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -57,9 +58,11 @@ import {
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,
+  adjustsWithVerticalKeys,
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
+  releasesArrowRight,
   removeRovingControlsFromTabOrder,
   resolveRovingKey,
   type RovingReorderKey,
@@ -185,7 +188,7 @@ export interface TreeReorderAnnouncements {
   /**
    * 移出到上層完成(接在原本那個 folder 之後)。`parentLabel` = 原本那個 folder、`level` = 移動後所在層(1-based,同 aria-level 語意);
    * `newParentLabel` = 新的上層(最外層時是空字串,`topLevel` 為 true)、`index` / `count` = 移動後在新的上層裡的 1-based 序數 / 總數
-   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層,第 n 項,共 m 項」)
+   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層，第 n 項，共 m 項」)
    */
   movedOut?: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
   /** 邊界 no-op:top(已在最上方)/ bottom(已在最下方)/ not-folder(無可移入的 folder)/ root(已在最外層) */
@@ -210,16 +213,16 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 
 // 鍵盤重排 SR 播報預設文案(zh-TW)。取值 `reorderAnnouncements` prop(逐鍵)→ I18nProvider `tree-view.<鍵>` → 這裡
 // (2026-12-01 起也讀 I18nProvider,BL-087;`useI18nLabels`)。
-// 格式 =「結果 + 序數位置」— 非視覺使用者靠「第 n 項,共 m 項」建立位置模型
+// 格式 =「結果 + 序數位置」— 非視覺使用者靠「第 n 項，共 m 項」建立位置模型
 // (世界級 cite 詳 tree-view.spec.md「鍵盤重排」段,M22)。
 // 名字是空字串(那一列沒有任何字)時不念『』、改念「項目」(2026-12-01;研究 158 D2 甲「沒有名稱只念種類 + 位置,永不念 id」——
 // 修前 `getNodeLabelText` 此時退回 id)【AI 推導】。
 // i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 command.tsx CommandEmptyStatus 先例)
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
-    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${formatCount(index)} 項,共 ${formatCount(count)} 項`,
+    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'}，第 ${formatCount(index)} 項，共 ${formatCount(count)} 項`,
   // 換了上層(移入 / 移出)念的句子 = 指標拖曳與 DataTable 樹狀搬移的同一句(lib/drag-announcements.ts movedToParent:
-  // 「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
+  // 「已移動項目『X』到『Y』底下 / 到最上層，第 n 項，共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
   // drag-announcements 的 BL-250 照乙進 160」;修前念「已將『X』移入『Y』」/「已將『X』移出到『Y』之後,第 n 層」)
   movedInside: ({ label, folderLabel, index, count }) =>
     DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: folderLabel || undefined, topLevel: false, position: index, count }),
@@ -229,7 +232,7 @@ const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
     switch (reason) {
       case 'top': return '已在最上方'
       case 'bottom': return '已在最下方'
-      case 'not-folder': return targetLabel ? `無法移入:『${targetLabel}』不是資料夾` : '無法移入'
+      case 'not-folder': return targetLabel ? `無法移入：『${targetLabel}』不是資料夾` : '無法移入'
       case 'root': return '已在最外層'
     }
   },
@@ -557,7 +560,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     //    對齊 Button / Tag 的 dev-only 誤用警告 idiom(經 dsDevWarn 印);production 不觸發、不進 bundle。
     const ariaLabel = props['aria-label']
     const ariaLabelledby = props['aria-labelledby']
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (
         process.env.NODE_ENV !== 'production' &&
         ariaLabel == null &&
@@ -996,7 +999,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     })
     // 開發模式:同一棵步驟樹不混用「有自己頁面」與「沒有自己頁面」兩種大步驟(tree-view.spec.md「步驟導覽樹」指引;總帳 T3b)。
     // 只看得到已掛載的列(收起的子樹不在 registry),所以是盡力而為的提醒,不是保證。
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (process.env.NODE_ENV === 'production' || !stepTree) return
       let pageBig = false
       let pagelessBig = false
@@ -1314,6 +1317,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         controlCount: actions.length,
         controlIndex: onRow ? -1 : actions.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
+        controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
+        caretAtEnd: !onRow && !isImeComposing(e) && releasesArrowRight(target, e.repeat),
         tree: { hasChildren: wrapper?.dataset.treeHasChildren === 'true', expanded: expandedIds.has(id), hasParent: parentId != null },
         // 打字跳位只在列上(按鈕上打字沒有意義;動作格裡的輸入框由 controlIsTextEntry 保住自己的打字)
         typeahead: onRow,
@@ -1825,16 +1830,21 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const index = rows.indexOf(row)
       const { element, layers } = resting
       const buttonIndex = getActionButtons(row).indexOf(element)
-      const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
       const movedRow = () => tree.querySelector<HTMLElement>(rowSelector(row.dataset.treeRow ?? ''))
+      // 只是搬到別層 = 不算移除 → 搬過去之後那一列的同一顆;真的拿掉才接力
+      const landing = () => {
+        const to = movedRow()
+        if (to && isInOpenBranch(to) && isRowEnabled(to)) return getActionButtons(to)[buttonIndex] ?? to
+        return removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
+      }
+      if (layers.length === 0) noteDetachingFocus(element)
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面
       //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。是移除還是搬走、焦點有沒有被別處接走,用到時才看
       if (layers.length > 0) {
         const handOver = () => {
           const now = document.activeElement
           if (!isFocusLost(now, tree) && !layers.some((layer) => layer.contains(now))) return null
-          const to = movedRow()
-          return to ? (getActionButtons(to)[buttonIndex] ?? to) : landing()
+          return landing()
         }
         replaceRemovedOpener([element, ...layers], handOver, 'builtin')
       }
@@ -1842,7 +1852,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         if (row.isConnected || !tree.isConnected) return
         if (layers.length > 0 && (movedRow() || hasProductRemovedOpenerReplacement(element))) return
         // 沒掉 = 還在浮層裡(上面登記過了),或有人(consumer 的對話框等)已經接走焦點
-        if (isFocusLost(document.activeElement, tree)) handFocusTo(landing(), { preventScroll: true })
+        relayRemovedFocus(resting, tree, landing, { preventScroll: true })
       })
     }, [])
 

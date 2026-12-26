@@ -27,6 +27,7 @@ import { ButtonDivider } from '@/design-system/components/Button/button-group'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 interface AppShellAsideHeaderContentProps {
@@ -58,7 +59,7 @@ export function AppShellAsideHeaderContent({ title, actions, onClose, panelMinWi
     const measure = () => setRightWidth(layoutBorderBox(right).width)
     measure()
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(whenLaidOut(right, measure))
     observer.observe(right)
     return () => observer.disconnect()
   }, [right])

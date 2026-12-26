@@ -5,12 +5,21 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「捲動是平滑的;系統設「減少動態」時直接到位」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
  * @gate-contract
- *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
- *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁、時間欄把選到的那格捲到中間、表單送出後捲到第一個錯誤,都直接到位;
+ *         一般設定照樣平順地捲(對照)。--selftest 把三處各自還原成一律 smooth,必須剛好紅那一列。
+ *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
+ *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
+ *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、哪幾項放不下、工具列收起哪幾顆,都當場跟上。
+ *         很多列一起看密度(同一段,BL-1333):一千列整頁只有一個看密度的觀察,全部拿掉就停、再放回來又有;叫的途中重新掛上的不再叫一次、一個出錯不連累後面的。
+ *         門檻附近(同一段,BL-1335):分頁 menu / scroll / none × 尾端沒有 / 一直在 / 放不下就不畫、膠囊 menu / scroll,同一個寬不管變窄、變寬、重新掛上都是同一個樣子,停住後不再動。
+ *         藏起來再切回來(同一段,2026-12-26):分頁列尾端、列尾、面板標題、整頁框架、工具列的身分(role),真正畫出來的第一格就跟停下後一樣、沿用同一批元素;
+ *         藏著時換了寬度、一開始就藏著也一樣(箭頭、選單鈕、輪播、月曆由 pagination-narrow-ladder 的 P17 判)。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -35,7 +44,7 @@
  *       拿掉 primitive 的呼叫(selftest:每種輸入動作前一刻讓揭露探針把產品對捲動容器的 scrollTo 吞掉 = useRevealSelected 不作用)→ 每一排每種輸入都必須紅;
  *       2026-11-11 修前建置(`--selftest --control-static=<修前建置>`)直接點半露的 Chip / Tab、Tabs scroll 方向鍵、縮放視窗必紅。
  *       夾具三種破法(selftest;每一格被哪一種打紅、其餘破法下必須綠,比的是「紅的集合 = 期望」,破法打到 0 次 = 對照組不成立):
- *       swallow(吞掉 scrollTo)→ 只紅 M1 / M2 / N / U3;no-childlist(產品觀察器不看 childList = 1df095f1 之前)→ 只紅 N;
+ *       swallow(吞掉 scrollTo)→ 只紅 M1 / M2 / N / U3;no-mutation(產品觀察器什麼都不看)→ 只紅 N / U3;
  *       mute-user-scroll(滾輪 / 箭頭翻頁訊號到不了產品 = 1df095f1 之前沒有旗標)→ 只紅 U1 / U2。
  *       「觸發晚到」兩面(selftest):第 30 個影格才按新增 —— 舊判準(連續 12 格不動,與排點擊寫在同一次頁面函式)回來時項目數必須還沒變,
  *       新判準回來時多 1 項而且新項目置中;缺一面就紅。
@@ -369,7 +378,7 @@ const scrollerWidthInPage = (scIndex) => document.querySelectorAll('[data-overfl
 //       'swallow' = 產品對捲動容器的 scrollTo 變成不做事(= 拿掉 primitive 的作用;取代 2026-11-14 前的「換成空函式」,效果相同);
 //       'bias' = 產品照常呼叫、也真的捲到它要求的位置,只是要求的位置整體少 probe.bias px(= 揭露公式算錯;閘在動作前一刻寫入)。
 //         在「記錄」之前改:探針記到的、閘等到的都是算錯之後的位置 —— 跟真的公式錯一模一樣;
-//       'no-childlist' / 'mute-user-scroll' 只能在掛載前決定(觀察器與監聽是掛載時建立的)→ 只走網址參數(夾具那一段用)。
+//       'no-mutation' / 'mute-user-scroll' 只能在掛載前決定(觀察器與監聽是掛載時建立的)→ 只走網址參數(夾具那一段用)。
 //     sabotageHits = 破法實際打到幾次(打到 0 次 = 產品換了機制、破法不成立 → selftest 明確失敗,不默默當成「對照組綠」)。
 //     userSignals = 送到捲動容器的「使用者自己捲」訊號數(滾輪 / 觸控 / 箭頭翻頁事件)。這個計數**先於**破法登記在 window 的捕獲階段,
 //       所以破法擋掉的訊號照樣算到 —— U1 / U2 用它證明「這台機器真的送出了使用者的捲動」;沒送到 = 儀器失效,不指控產品。
@@ -401,14 +410,14 @@ const installRevealProbeInPage = () => {
   const USER_SIGNALS = ['wheel', 'touchstart', 'ds-overflow-user-scroll']
   const inScroller = (e) => e.target instanceof Element && Boolean(e.target.closest('[data-overflow-scroller]'))
   for (const type of USER_SIGNALS) window.addEventListener(type, (e) => { if (inScroller(e)) probe.userSignals += 1 }, { capture: true, passive: true })
-  if (sabotage === 'no-childlist') {
-    // 只打 useRevealSelected 的那一個觀察器:它同時帶 childList + attributeOldValue + attributeFilter(產品 mo.observe);
-    // useScrollEdges 的那一個沒有 attributes、揭露探針自己的那一個沒有 attributeOldValue —— 兩個都不受影響
+  if (sabotage === 'no-mutation') {
+    // 只打 useRevealSelected 的那一個觀察器:它帶 childList + attributeFilter(產品 mo.observe);useScrollEdges 的沒有 attributeFilter,
+    // 揭露探針自己的那一個另帶 attributeOldValue 當記號(armScrollerInPage)—— 兩個都不受影響
     const nativeObserve = MutationObserver.prototype.observe
     MutationObserver.prototype.observe = function (target, options) {
-      const reveal = Boolean(options && options.childList && options.attributeOldValue && Array.isArray(options.attributeFilter))
-      if (reveal) probe.sabotageHits += 1
-      return nativeObserve.call(this, target, reveal ? { ...options, childList: false } : options)
+      const reveal = Boolean(options && options.childList && !options.attributeOldValue && Array.isArray(options.attributeFilter))
+      if (reveal) { probe.sabotageHits += 1; return undefined }
+      return nativeObserve.call(this, target, options)
     }
   }
   if (sabotage === 'mute-user-scroll') {
@@ -427,7 +436,7 @@ const armScrollerInPage = ([scIndex, attrName]) => {
     const arm = { resize: 0, mutation: 0, focus: 0, scroll: 0, seq: 0, lastScroll: 0, lastEnd: 0 }
     sc.__revealArm = arm
     new ResizeObserver(() => { arm.resize += 1 }).observe(sc)
-    new MutationObserver((records) => { arm.mutation += records.length }).observe(sc, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
+    new MutationObserver((records) => { arm.mutation += records.length }).observe(sc, { attributes: true, attributeFilter: [attrName], attributeOldValue: true, subtree: true, childList: true })
     sc.addEventListener('focusin', () => { arm.focus += 1 })
     sc.addEventListener('scroll', () => { arm.scroll += 1; arm.seq += 1; arm.lastScroll = arm.seq })
     sc.addEventListener('scrollend', () => { arm.seq += 1; arm.lastEnd = arm.seq })
@@ -989,14 +998,14 @@ export const FIXTURE_STRIPS = Object.freeze([
 export const FIXTURE_CELLS = Object.freeze({
   M1: { name: '掛載那次置中(一開始選在中間)', spec: '容器尺寸改變(含掛載後第一次排版)→ 還沒有揭露過就揭露唯一的選中項', hitBy: ['swallow'] },
   M2: { name: '掛載那次夾在終點(一開始選最後一項)', spec: '同上 + 置中會超出範圍時夾住、項目落在那一端的半邊仍完整可讀', hitBy: ['swallow'] },
-  N: { name: '新出現的已選項目', spec: '新加進來的項目一掛上去就是選中也算(childList)', hitBy: ['swallow', 'no-childlist'] },
+  N: { name: '新出現的已選項目', spec: '新加進來的項目一掛上去就是選中也算(childList)', hitBy: ['swallow', 'no-mutation'] },
   U1: { name: '滾輪捲過 → 容器變窄不搶回', spec: '上一次揭露之後使用者自己捲過(滾輪)→ 尺寸改變不捲', hitBy: ['mute-user-scroll'] },
   U2: { name: '箭頭翻頁 → 容器變窄不搶回', spec: '上一次揭露之後使用者自己捲過(箭頭翻頁)→ 尺寸改變不捲', hitBy: ['mute-user-scroll'] },
-  U3: { name: '捲過之後再選一項 → 容器變窄照樣置中', spec: '「上一次揭露之後」—— 每次揭露把「捲過」歸零', hitBy: ['swallow'] },
+  U3: { name: '捲過之後再選一項 → 容器變窄照樣置中', spec: '「上一次揭露之後」—— 每次揭露把「捲過」歸零', hitBy: ['swallow', 'no-mutation'] },
 })
 export const FIXTURE_SABOTAGES = Object.freeze({
   swallow: '產品對捲動容器的 scrollTo 不做事(= 拿掉 primitive)',
-  'no-childlist': '產品揭露用的 MutationObserver 不看 childList(= 1df095f1 之前)',
+  'no-mutation': '產品揭露用的 MutationObserver 什麼都不看(選中改變、新掛上來的已選項目都收不到)',
   'mute-user-scroll': '滾輪 / 觸控 / 箭頭翻頁的訊號到不了產品(= 1df095f1 之前沒有「捲過」旗標)',
 })
 // 主跑:每一排開兩次頁 —— 選在中間(M1 → N → U1 → U3 → U2)、選最後一項(M2)
@@ -1424,11 +1433,11 @@ async function selftest() {
   check(picked?.i === 4 && pickReselect([cand(0, { selected: true }), cand(1, { centre: 60 })], { width: 328, content: 1040 }) === null, 'U3 挑項目:跳過已選中、點不到、變窄之後置中會夾住的,取離中心最近的(第 5 項);都不行 → null(儀器失效)')
   const ctl = [{ strip: 'tabs-scroll', cell: 'M1', ok: true, text: '' }, { strip: 'tabs-scroll', cell: 'N', ok: false, text: '' }]
   const ctlKeys = ['tabs-scroll|M1', 'tabs-scroll|N']
-  check(compareFixtureControl('no-childlist', ctlKeys, ctl).length === 0
-    && compareFixtureControl('no-childlist', ctlKeys, [ctl[0], { ...ctl[1], ok: true }]).length === 1
-    && compareFixtureControl('no-childlist', ctlKeys, [{ ...ctl[0], ok: false }, ctl[1]]).length === 1
-    && compareFixtureControl('no-childlist', ctlKeys, [ctl[0]]).length === 1
-    && compareFixtureControl('no-childlist', ['tabs-scroll|M1'], ctl).length === 1,
+  check(compareFixtureControl('no-mutation', ctlKeys, ctl).length === 0
+    && compareFixtureControl('no-mutation', ctlKeys, [ctl[0], { ...ctl[1], ok: true }]).length === 1
+    && compareFixtureControl('no-mutation', ctlKeys, [{ ...ctl[0], ok: false }, ctl[1]]).length === 1
+    && compareFixtureControl('no-mutation', ctlKeys, [ctl[0]]).length === 1
+    && compareFixtureControl('no-mutation', ['tabs-scroll|M1'], ctl).length === 1,
     '破法比對:紅的集合 = 期望 → 不報;該紅沒紅 / 不該紅卻紅 / 少量一格 / 多量一格 → 各指出 1 處')
   check(fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 1 }], 2).length === 1 && fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 0 }, { cell: 'N', ok: true, calls: 0 }], 2).length === 1 && fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 0 }, { cell: 'N', ok: true, calls: 1 }], 2).length === 0,
     '夾具儀器地板:格數對不上 → 報;正向格全部 0 次 scrollTo(產品換了捲動方式)→ 報;有一格記到 → 不報')
@@ -1470,7 +1479,7 @@ async function selftest() {
     ...FIXTURE_MAIN_RUNS,
     { sabotage: 'swallow', selected: REVEAL_FIXTURE_MID, flow: 'no-user-scroll' },
     { sabotage: 'swallow', selected: REVEAL_FIXTURE_LAST, flow: 'mount-only' },
-    { sabotage: 'no-childlist', selected: REVEAL_FIXTURE_MID, flow: 'full' },
+    { sabotage: 'no-mutation', selected: REVEAL_FIXTURE_MID, flow: 'full' },
     { sabotage: 'mute-user-scroll', selected: REVEAL_FIXTURE_MID, flow: 'full' },
   ]
   const fx = await scanFixture(STATIC, { runs: fixtureRuns, lateTrigger: true })
@@ -1513,19 +1522,241 @@ async function selftest() {
 // ── 原始碼段:程式捲動看不看「減少動態」(lib/scroll-behavior.ts;箭頭翻頁與時間欄把選到的那格捲到中間)──
 const MOTION_HARNESS = `
 import * as React from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+import { Button } from '@/design-system/components/Button/button'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { Input } from '@/design-system/components/Input/input'
+import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
+import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Star } from 'lucide-react'
+import { useOverflowCollapse, useOverflowIndices, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
+import { watchDensity } from '@/design-system/lib/watch-density'
+import { sharedSizes } from '@/design-system/lib/in-step'
+import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
+import { AppShell } from '@/design-system/components/AppShell/app-shell'
+import { AppShellAsideHeaderContent } from '@/design-system/components/AppShell/app-shell-aside-header'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
+const w = window as any
 const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
 function Time() {
   const [value, setValue] = React.useState({ hours: 3, minutes: 0, seconds: 0 })
   return <div style={{ height: 163, display: 'flex' }}><TimeColumns value={value} onChange={setValue} /></div>
 }
+// 每項 80、可視 300:三項放得下,第四項起放不下。每一層的寬高都寫死:跟著內容變寬的話,量到的是它的尺寸變了,不是「多了幾項」「鄰居變寬」
+function Indices({ start }: { start: number }) {
+  const [names, setNames] = React.useState(NAMES.slice(0, start))
+  const { containerRef, registerItem, overflowIndices } = useOverflowIndices<HTMLDivElement>()
+  w.__setCount = (n: number) => setNames(NAMES.slice(0, n))
+  const row = { display: 'flex', flex: 'none', width: 300, height: 24 } as const
+  return <div>
+    <div ref={containerRef} style={{ width: 300, height: 40, overflowX: 'auto', position: 'relative' }}>
+      <div style={row}>
+        <span data-outer="" style={{ flex: 'none' }} />
+        <div style={row}>
+          <span data-inner="" style={{ flex: 'none' }} />
+          {names.map((n, i) => <span key={n} ref={registerItem(i)} style={{ flex: 'none', width: 80 }}>{n}</span>)}
+        </div>
+      </div>
+    </div>
+    <output data-hidden-items="">{overflowIndices.join(',')}</output>
+  </div>
+}
+// 選中正中間那一項,__push 讓它前面的變寬(縮圖寬固定 → 前面多幾張);n = 推幾份,一份約半項
+function Push({ strip }: { strip: string }) {
+  const [n, setN] = React.useState(0)
+  const [value, setValue] = React.useState('v6')
+  w.__push = setN
+  const wide = (i: number) => ({ flexShrink: 0, width: 80 + (i === 5 ? n * 40 : 0) })
+  const layout = strip.endsWith('menu') ? 'menu' as const : 'scroll' as const
+  if (strip === 'film') {
+    const files = [...Array.from({ length: n }, (_, i) => 'x' + i), ...NAMES.map((_, i) => 'v' + i)].map((id) => ({ id, url: '/' + id + '.zip', name: id + '.zip', mimeType: 'application/zip', size: 48000 }))
+    return <FileViewer files={files} open onOpenChange={() => {}} index={files.findIndex((f) => f.id === value)} onIndexChange={(i) => setValue(files[i].id)} showFilmstrip readOnly />
+  }
+  return <div style={{ width: 360 }}>{strip.startsWith('tabs')
+    ? <Tabs value={value} onValueChange={setValue}><TabsList aria-label="工單" overflow={layout}>{NAMES.map((name, i) => <TabsTrigger key={name} value={'v' + i} style={wide(i)}>{name}</TabsTrigger>)}</TabsList></Tabs>
+    : <ChipGroup type="single" layout={layout} value={value} onValueChange={(v: string) => setValue(v)}>{NAMES.map((name, i) => <Chip key={name} value={'v' + i} style={wide(i)}>{name}</Chip>)}</ChipGroup>}</div>
+}
+// 只換間距、尺寸都不變(BL-1316)。每一項的寬寫死,間距由 __space 換;密度那一種由外層的 data-layout-space 換
+const SIX = [0, 1, 2, 3, 4, 5]
+const Edges = ({ style }: any) => { const h = useScrollEdges<HTMLDivElement>(); return <div ref={h.scrollRef} data-got={String(h.canScroll)} style={{ display: 'flex', overflowX: 'auto', ...style }}>{SIX.map((n) => <i key={n} style={{ flex: 'none', width: 60 }}>{n}</i>)}</div> }
+const Listed = ({ style }: any) => { const h = useOverflowIndices<HTMLDivElement>(); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', overflow: 'hidden', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n)} style={{ flex: 'none', width: 60 }}>{n}</i>)}</div> }
+const Folded = ({ style }: any) => { const h = useOverflowCollapse<HTMLDivElement>(); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', width: '100%', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n)} hidden={h.overflowIndices.includes(n)} style={{ flex: 'none', width: 60 }}>{n}</i>)}{h.hasOverflow && <button ref={h.registerTrigger()} style={{ flex: 'none', width: 28 }}>⋯</button>}</div> }
+const Slides = ({ style, item, vertical }: any) => <Carousel orientation={vertical ? 'vertical' : 'horizontal'} setApi={(api) => { w.__api = api }}><CarouselContent data-slides="" style={{ margin: 0, ...(vertical ? { height: 200 } : {}), ...style }}>{SIX.map((n) => <CarouselItem key={n} style={{ padding: 0, flexBasis: 'auto', ...item }}><div style={{ width: 200, height: 80 }}>{n}</div></CarouselItem>)}</CarouselContent></Carousel>
+const SPACED: Record<string, (p: any) => React.ReactNode> = { edges: Edges, listed: Listed, folded: Folded, slides: Slides }
+function Spaced() {
+  const [{ kind, width, tier, ...p }, set] = React.useState<any>({ kind: 'edges', width: 400 })
+  w.__space = (next: any) => flushSync(() => set((now: any) => ({ ...now, ...next })))
+  const View = SPACED[kind]
+  return <div data-layout-space={tier ?? 'md'} style={{ width }}><View key={p.k} {...p} /></div>
+}
+// 有說明又有列尾的列(BL-1333):每一列都看密度
+w.__watchDensity = watchDensity
+w.__sharedSizes = sharedSizes
+function DensityRows() {
+  const [count, setCount] = React.useState(0)
+  w.__rows = (n: number) => flushSync(() => setCount(n))
+  return <>{Array.from({ length: count }, (_, n) => <div key={n} data-density-row="" className="flex items-start"><ItemContent label="任務" description="說明" /><ItemSuffix><i>1</i></ItemSuffix></div>)}</>
+}
+// 「…」鈕自己佔的寬(BL-1327):容器 + 鈕 = 300,鈕 40,每項 100 → 三項剛好放得下。beside = 照檔頭範例放在容器旁邊、nested = 容器外面多包一層、inside = 放在容器裡
+function Beside({ place }: { place: string }) {
+  const [names, setNames] = React.useState(NAMES.slice(0, 5))
+  const [size, setSize] = React.useState({ row: 300, button: 40, item: 100 })
+  const inside = place === 'inside'
+  const { containerRef, registerItem, overflowIndices, hasOverflow } = useOverflowIndices<HTMLDivElement>({ reserveTriggerWidth: inside ? size.button : 0 })
+  w.__setCount = (n: number) => setNames(NAMES.slice(0, n))
+  w.__setSize = (next: any) => setSize((now) => ({ ...now, ...next }))
+  // 還放不下鈕卻收掉過一次(又跑回來)= 閃,在答案後面記一個「閃」
+  const before = React.useRef(false)
+  const [blinked, setBlinked] = React.useState('')
+  React.useLayoutEffect(() => {
+    if (before.current && !hasOverflow && names.length * size.item > (place === 'fixed' || place === 'capped' ? 300 : size.row)) setBlinked('閃')
+    before.current = hasOverflow
+  }, [hasOverflow])
+  const button = hasOverflow && <button data-more="" style={{ flex: 'none', width: size.button, padding: 0 }}>…</button>
+  // fixed = 容器寬固定、外框跟著內容長;capped = 容器有上限:鈕收掉之後,容器拿不回外框多出來的寬;narrows = 旁邊的東西在鈕出現時變窄,鈕收掉就又放不下
+  const own = place === 'fixed' ? { flex: 'none', width: 300 } : place === 'capped' ? { flex: '0 1 auto', maxWidth: 300 } : { flex: place === 'narrows' ? '0 1 auto' : '1 1 0' }
+  const list = <div ref={containerRef} style={{ ...own, minWidth: 0, overflowX: 'auto', position: 'relative', display: 'flex' }}>
+    {names.map((n, i) => <span key={n} ref={registerItem(i)} style={{ flex: 'none', width: size.item }}>{n}</span>)}{inside && button}
+  </div>
+  return <div style={{ width: size.row * 2 }}>
+    <div style={place === 'fixed' ? { display: 'inline-flex' } : { display: 'flex', width: size.row }}>{place === 'nested' ? <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>{list}</div> : list}{!inside && button}{place === 'narrows' && <i style={{ flex: 'none', width: hasOverflow ? 28 : 120 }} />}</div>
+    <output data-hidden-items="">{overflowIndices.join(',') + blinked}</output>
+  </div>
+}
+// 門檻附近(BL-1335):每個寬 × 每種尾端(沒有 / 一直在 / 放不下就不畫)各掛一排,整批的寬由 __edge 換;id 換了 = 重新掛上
+const EDGE_NAMES = NAMES.slice(0, 5)
+const PLUS = <Button variant="text" size="sm" iconOnly startIcon={Star} aria-label="新增檢視" data-plus="" />
+const ENDS_OF: Record<string, any> = { bare: undefined, always: PLUS, exclusive: ({ overflowing }: any) => (overflowing ? null : PLUS) }
+const EDGE_TABS = (overflow: any) => (end: string) => <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={overflow} endContent={ENDS_OF[end]}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
+const EDGE_CHIPS = (layout: any) => () => <ChipGroup type="single" layout={layout} value="總覽" onValueChange={() => {}} aria-label="工單">{EDGE_NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>
+// 每個分頁旁都有一顆小按鈕:按鈕畫在分頁列外面、照量到的座標擺,自己另有一份監看
+const EDGE_ACTIONS = () => <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="menu">{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n} inlineAction={<button type="button" aria-label={'移除' + n} style={{ width: 16, height: 16 }} />}>{n}</TabsTrigger>)}</TabsList></Tabs>
+// 已經放不下之後,插槽自己變窄、或換了密度(BL-1335):三種模式並排,data-over = 交給產品的「放不下」
+// 同一格裡一直互換的,頁面永遠畫不到下一格,量的程式也跟著卡死 → 一個觀察一格內被叫超過 ENDLESS 次就停掉它、記下來,那一列判紅
+const ENDLESS = 20, NativeObserver = MutationObserver
+let turn = 0
+const nextTurn = () => { turn++; requestAnimationFrame(nextTurn) }
+nextTurn()
+w.__endless = []
+w.MutationObserver = class extends NativeObserver {
+  constructor(callback: MutationCallback) {
+    let at = 0, calls = 0
+    super((records, self) => {
+      if (at !== turn) { at = turn; calls = 0 }
+      if (++calls <= ENDLESS) return callback(records, self)
+      self.disconnect()
+      const target = records[0].target
+      w.__endless.push((target instanceof Element ? target : target.parentElement)?.closest('[data-box]')?.getAttribute('data-box') ?? '不在案例裡')
+    })
+  }
+}
+// 看 6 格,每格取樣在「畫完的那一刻」(requestAnimationFrame 裡寄給自己的訊息,畫完才送到):閃一格也看得到
+w.__painted = async (read: () => string[]) => {
+  const passed: string[][] = []
+  for (let i = 0; i < 6; i++) { await new Promise<void>((done) => requestAnimationFrame(() => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => done(); port2.postMessage(0) })); passed.push(read()) }
+  return passed
+}
+// 換的時候只能從舊的樣子直接到新的樣子;停在別的、或途中多變一次都算錯。回空字串 = 對
+w.__wrong = (old: string, passed: string[], want: string) => passed.at(-1) !== want ? passed.at(-1) + '(應為 ' + want + ')'
+  : [old, ...passed].filter((look, i, all) => i > 0 && look !== all[i - 1]).length > (old === want ? 0 : 1) ? '閃了一格(' + [old, ...passed].join(' → ') + ')' : ''
+function EdgeChanges() {
+  const [boxes, set] = React.useState<any[]>([{ id: 0, width: 400, slot: 200, tier: 'md' }])
+  w.__change = (next: any) => flushSync(() => set(next))
+  return <>{boxes.flatMap((p) => (['menu', 'scroll', 'none'] as const).map((mode) => <div key={mode + p.id} data-change={mode} data-box={p.id} data-density={p.tier} style={{ width: p.width }}>
+    <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={({ overflowing }) => <button data-over={String(overflowing)} style={{ width: overflowing && p.narrow || p.slot, flex: 'none' }} />}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>))}</>
+}
+// 比可視區還寬的項目,開頭要讓開左箭頭與淡出:讓多少跟著箭頭的寬走
+const WIDE_NAME = '北區門市季度盤點與設備汰換追蹤專案群組'
+function Rem() {
+  const [{ value, mount }, set] = React.useState({ value: '總覽', mount: 0 })
+  w.__rem = (next: any) => flushSync(() => set((now) => ({ ...now, ...next })))
+  return <div key={mount} data-rem="" style={{ width: 200 }}><Tabs value={value} onValueChange={() => {}}><TabsList aria-label="工單" overflow="scroll">{['總覽', '需求單', '排程', WIDE_NAME, '附件'].map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>
+}
+function Edge({ view, ends }: any) {
+  const [boxes, set] = React.useState<any[]>(ends.map((end: string) => ({ id: end, end, width: 2000 })))
+  w.__edge = (next: any) => flushSync(() => set(next))
+  return <>{boxes.map((p) => <div key={p.id} data-edge={p.end} data-box={p.id} style={{ width: p.width, height: 60, contain: 'strict' }}>{view(p.end)}</div>)}</>
+}
+// 換回「放得下」會改變自己前提的兩種排法:旁邊的標題會跟著縮、尾端插槽放不下就變窄
+const NARROWS = ({ overflowing }: any) => <button style={{ width: overflowing ? 28 : 120, flex: 'none' }} />
+const TURNS: Record<string, () => React.ReactNode> = {
+  title: () => <div style={{ display: 'flex' }}><span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>旁邊的標題文字</span><div style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div></div>,
+  ...Object.fromEntries((['menu', 'scroll', 'none'] as const).map((mode) => [mode, () => <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={NARROWS}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>])),
+}
+// 錯的那一欄整個看得到、但不在中間:聚焦不會捲,捲到中間的是 useFormValidation 自己
+function LongForm() {
+  const form = useFormValidation({ initialValues: { vendor: '' }, validate: { vendor: (v: string) => (v ? undefined : '請填供應商') }, onSubmit: () => {} })
+  return <div style={{ height: 300, overflowY: 'auto' }}><form data-long-form="" onSubmit={form.handleSubmit}><button type="submit">送出</button><div style={{ height: 180 }} /><Input aria-label="供應商" {...form.getInputProps('vendor')} /><div style={{ height: 600 }} /></form></div>
+}
+// 藏起來再切回來。__hide({ off, width }) 直接改外框的樣式:經過 React 的話,它排著的工作會搶在「讀第一格」之前把後續也畫完,量不到晚一格
+const noop = () => {}
+// 不收合的工具列:藏著、再出現時裡面什麼都不變,沒有別的東西會叫它重判
+const PlainBar = () => { const { ref, role, ...keys } = useToolbarKeyboard<HTMLDivElement>(); return <div ref={ref} role={role} aria-label="版面" {...keys}>{['靠左', '置中', '靠右'].map((n) => <button key={n} type="button">{n}</button>)}</div> }
+// 對話框開在右邊那一塊裡(並存:左邊那一條的內容照樣能用),左邊由另一段暗幕蓋
+function DialogBeside({ outside }: any) {
+  const [host, setHost] = React.useState<HTMLElement | null>(null), [stage, setStage] = React.useState<HTMLElement | null>(null), kept = React.useRef<HTMLButtonElement>(null), keep = React.useCallback(() => [kept.current!], [])
+  return <div ref={setHost} style={{ position: 'relative', height: 480, display: 'flex' }}>
+    <div style={{ width: 80 }}>{outside ? createPortal(<button type="button" data-outside="" ref={kept}>助理</button>, document.body) : <button type="button" ref={kept}>助理</button>}</div>
+    <div ref={setStage} style={{ position: 'relative', flex: 1, transform: 'translateZ(0)' }} />
+    {host && stage && <Dialog open persistentElements={keep}><DialogContent height="hug" portalContainer={stage} maskContainer={host} aria-describedby={undefined}><DialogHeader><DialogTitle>ENG-1042 結帳頁改版</DialogTitle></DialogHeader></DialogContent></Dialog>}
+  </div>
+}
+function PanelOpen() { const [open, setOpen] = React.useState(false); w.__panel = setOpen; return <AppShell mainMinWidth={560} agent={<AgentPanel open={open} onClose={() => setOpen(false)}><p>回覆</p></AgentPanel>}><p>主內容</p></AppShell> }
+const HIDDEN: Record<string, () => React.ReactNode> = {
+  'panel-open': () => <PanelOpen />,
+  'tabs-end': () => <Tabs defaultValue="需求單"><TabsList aria-label="工單" overflow="none" endContent={({ overflowing }: any) => <span>{overflowing ? '放不下' : '新增分頁'}</span>}>{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>,
+  'row-end': () => <div className="flex items-start gap-3"><ItemContent className="flex-1" label="每週摘要" description="星期一早上寄出" /><ItemSuffix><button type="button" style={{ height: 32 }}>改時間</button></ItemSuffix></div>,
+  // 右側操作有 110 寬:面板最窄 320 時標題下限剩 100 多;操作量成 0 的話下限變 160、把操作擠出去
+  aside: () => <div style={{ display: 'flex', gap: 8, width: 'calc(100% - 100px)', paddingInline: 'var(--layout-space-loose)' }}><AppShellAsideHeaderContent title="FE-2041 結帳頁改版" panelMinWidth={320} onClose={noop} actions={<button type="button" style={{ width: 110 }}>改狀態</button>} /></div>,
+  toolbar: () => <><Toolbar aria-label="訂單工具列">{['匯出', '指派', '改狀態', '合併', '封存', '複製連結'].map((n) => <Button key={n} variant="tertiary">{n}</Button>)}</Toolbar><PlainBar /></>,
+  // 420 放不下主區與助理 → 助理蓋在上面、背後鋪暗幕;1100 放得下就並排、沒有暗幕
+  mask: () => <AppShell mainMinWidth={560} agent={<AgentPanelDock defaultOpen logoState="still">{({ close }: any) => <AgentPanel onClose={close}><p>回覆</p></AgentPanel>}</AgentPanelDock>}><p>主內容</p></AppShell>,
+  'dialog-mask': () => <DialogBeside />,
+  'dialog-mask-outside': () => <DialogBeside outside />,
+  shell: () => <SidebarProvider><AppShell layout="primary-sidebar" mainMinWidth={560} sidebar={<Sidebar collapsible="icon" widthRange={{ min: 200, default: 240, max: 320 }}><SidebarContent><SidebarGroup><SidebarGroupLabel>工單</SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup></SidebarContent></Sidebar>}><p>主內容</p></AppShell></SidebarProvider>,
+}
+w.__hide = ({ off, width }: any) => { const style = document.querySelector<HTMLElement>('[data-hide]')!.style; if (off !== undefined) style.display = off ? 'none' : 'block'; if (width) style.width = width + 'px' }
+const Hidden = ({ kind, off = false }: any) => <div data-hide="" style={{ width: 420, display: off ? 'none' : 'block' }}>{HIDDEN[kind]()}</div>
 const CASES: Record<string, () => React.ReactNode> = {
+  form: () => <LongForm />,
+  ...Object.fromEntries(Object.keys(HIDDEN).flatMap((kind) => [['hide-' + kind, () => <Hidden kind={kind} />], ['hide-' + kind + '-off', () => <Hidden kind={kind} off />]])),
+  'edge-turns-title': () => <Edge view={(end: string) => TURNS[end]()} ends={['title']} />,
+  'edge-turns-slot': () => <Edge view={(end: string) => TURNS[end]()} ends={['menu', 'scroll', 'none']} />,
+  ...Object.fromEntries(['beside', 'nested', 'inside', 'fixed', 'capped', 'narrows'].map((place) => ['more-' + place, () => <Beside place={place} />])),
+  ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
+  'edge-changes': () => <EdgeChanges />,
+  ...Object.fromEntries(['menu', 'scroll', 'none'].map((mode) => ['edge-tabs-' + mode, () => <Edge view={EDGE_TABS(mode)} ends={Object.keys(ENDS_OF)} />])),
+  ...Object.fromEntries(['menu', 'scroll'].map((mode) => ['edge-chips-' + mode, () => <Edge view={EDGE_CHIPS(mode)} ends={['bare']} />])),
+  'edge-tabs-actions': () => <Edge view={EDGE_ACTIONS} ends={['bare']} />,
+  // 選中的在中間:一跨過門檻就要捲到新的正中間
+  'edge-selected': () => <Edge view={(end: string) => end === 'tabs'
+    ? <Tabs defaultValue="排程"><TabsList aria-label="工單" overflow="menu">{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
+    : <ChipGroup type="single" layout="menu" value="排程" onValueChange={() => {}} aria-label="工單">{EDGE_NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>} ends={['tabs', 'chips']} />,
+  // 收合之前按鈕先折到第二行,收好後變回一行:工具列自己的高跟著變
+  'edge-toolbar': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={{ label: n, onSelect: noop } as any}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
+  'edge-rem': () => <Rem />,
+  // 「⋯」的選單開著時收合:選單跟著變高變矮
+  'edge-toolbar-open': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={<DropdownMenuItem>{n}</DropdownMenuItem>}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
+  // 一直展開著、但不是「⋯」的開關(側欄開關那一類)
+  'edge-toolbar-idle': () => <Edge view={() => <Toolbar aria-label="工單"><ToolbarItem menuItem={<DropdownMenuItem>側欄</DropdownMenuItem>}><Button size="sm" variant="text" aria-expanded>側欄</Button></ToolbarItem></Toolbar>} ends={['bare']} />,
+  'edge-chips-pair': () => <Edge view={() => <div style={{ display: 'flex', gap: 8 }}>{[0, 1].map((n) => <div key={n} style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div>)}</div>} ends={['bare']} />,
+  spaced: () => <Spaced />,
+  'density-rows': () => <DensityRows />,
+  indices: () => <Indices start={3} />,
+  'indices-empty': () => <Indices start={0} />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
   time: () => <Time />,
   // 群組標題:可收合 / 不可收合各一個長的、各一個短的
@@ -1536,9 +1767,8 @@ const CASES: Record<string, () => React.ReactNode> = {
     <SidebarGroup><SidebarGroupLabel data-label="rich"><Star data-rich-icon="" size={16} aria-hidden /><span data-rich-text="">收藏</span><span data-rich-end="" className="ml-auto">12</span></SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup>
   </SidebarContent></Sidebar></SidebarProvider>,
 }
-const w = window as any
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
+w.__show = (id: string) => { w.__endless = []; w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
 `
 /** 捲動容器 = 從 inner 往上第一個真的捲得動的祖先;掛上記號給 traceMove 用 */
@@ -1552,7 +1782,553 @@ const markScroller = async (page, inner, axis) => {
   }, [inner, axis === 'x'])
   if (!found) throw new InstrumentError(`找不到 ${inner} 的捲動容器`)
 }
+// 放不下的是哪幾項(BL-1315):項目後來才加、拿掉,或鄰居變寬把它們推走,都要當場跟上
+const indicesRow = (id, what, act, want, show = 'indices') => ({ id, group: 'indices', show, what: `哪幾項放不下:${what}`, run: async ({ page }) => {
+  const read = () => page.locator('[data-hidden-items]').textContent()
+  const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
+  await settle()
+  const got = [await read()]
+  for (const step of act) { await page.evaluate(step); await settle(); got.push(await read()) }
+  return [JSON.stringify(got) === JSON.stringify(want), `${got.map((v) => v || '無').join(' → ')}(應為 ${want.map((v) => v || '無').join(' → ')})`]
+} })
+// 選中的被前面的項目推出去(BL-1320):五排各量一次。推 1 份仍整顆看得到、推 6 份一定推出去
+const PUSH_STRIPS = [['tabs-scroll', '[role="tab"]', 'aria-selected', 'true'], ['tabs-menu', '[role="tab"]', 'aria-selected', 'true'], ['chip-scroll', '[data-slot="chip"]', 'data-state', 'on'], ['chip-menu', '[data-slot="chip"]', 'data-state', 'on'], ['film', '[data-thumb-index]', 'aria-current', 'true']]
+const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motion, id, group: 'push', show: 'push-tabs-scroll', what: `選中的被前面的推走:${what}`, run: async ({ page, d }) => {
+  const seen = []
+  for (const [strip, item, attr, on] of PUSH_STRIPS) {
+    await page.setViewportSize({ width: strip === 'film' ? 390 : 1200, height: 800 })
+    await page.evaluate((show) => window.__show(show), `push-${strip}`)
+    await page.waitForSelector(`[data-overflow-scroller] ${item}[${attr}="${on}"]`)
+    await d.settle()
+    const look = async () => {
+      const at = await page.evaluate(([i, a, v]) => [...document.querySelectorAll(`[data-overflow-scroller] ${i}`)].findIndex((el) => el.getAttribute(a) === v), [item, attr, on])
+      const g = await page.evaluate(measureInPage, [0, item, at])
+      if (!g) return { ok: false, offset: '沒有選中的' }
+      return { ...g, ...judge({ ...g, obstruction: maskObstruction(g.mask, g.width) }) }
+    }
+    if (wheel) {
+      const box = await page.locator('[data-overflow-scroller]').boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(wheel, 0); await d.settle()
+    }
+    const before = await look()
+    if (wheel ? Math.abs(before.offset) < USER_SCROLL_MIN_PX : !before.ok) throw new InstrumentError(`${strip}:推之前${wheel ? '沒有捲開' : '沒有置中'}(偏 ${before.offset}px)`)
+    if (hold) { const box = await page.locator(`[data-overflow-scroller] ${item}[${attr}="${on}"]`).boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down() }
+    const focus = await page.evaluateHandle(() => document.activeElement)
+    const [moves] = await page.evaluate(([n]) => new Promise((done) => {
+      const sc = document.querySelector('[data-overflow-scroller]'), at = []
+      const on = () => at.push(sc.scrollLeft); sc.addEventListener('scroll', on)
+      window.__push(n)
+      setTimeout(() => { sc.removeEventListener('scroll', on); done([new Set(at).size]) }, 250)
+    }), [push])
+    await d.settle()
+    const after = await look()
+    let back = true
+    if (hold) {
+      await page.mouse.up(); await d.settle()
+      const freed = await look() // 按住時捲回指標底下的話,放開等於點它,膠囊會被取消選中
+      back = hold === 'release' ? freed.ok : true
+      after.offset = `${after.offset}、放開後 ${freed.offset}`
+      await page.mouse.move(1, 1)
+    }
+    const kept = await page.evaluate((el) => document.activeElement === el, focus)
+    seen.push([strip, kept && back && (stays ? Math.abs(after.scrollLeft - before.scrollLeft) <= 1 : after.ok && moves <= 1), `${before.scrollLeft} → ${after.scrollLeft}、離中心 ${after.offset}、動 ${moves} 次${kept ? '' : '、焦點變了'}`])
+  }
+  return [seen.every(([, ok]) => ok), seen.map(([strip, ok, text]) => `${ok ? '' : '✗'}${strip} ${text}`).join(';')]
+} })
+// 只換間距、每一項的尺寸都不變(BL-1316):換完要跟「換完才掛上」的一樣。換之前就跟目標相同 = 這一格量不出來
+const TOKEN_GAP = { style: { gap: 'var(--layout-space-loose)' } }
+const spacedRow = (id, what, kind, changes, read) => ({ id, group: 'spaced', show: 'spaced', what: `只換間距:${what}`, run: async ({ page }) => {
+  const settle = () => page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(done)) })
+  const set = async (next) => { await page.evaluate((n) => window.__space(n), next); await settle() }
+  const wrong = [], blind = []
+  for (const [i, [name, base, before, after]] of changes.entries()) {
+    const start = async (props, k) => { await set({ kind, style: undefined, item: undefined, vertical: false, tier: 'md', ...base, ...props, k: `${i}${k}` }); if (kind === 'slides') { await page.evaluate(() => window.__api.scrollTo(5, true)); await settle() } }
+    await start(after, 'want'); const want = await page.evaluate(read)
+    await start(before, 'got'); const old = await page.evaluate(read)
+    await set(after); const got = await page.evaluate(read)
+    if (old === want) blind.push(name)
+    if (got !== want) wrong.push(`${name}:${got}(應為 ${want})`)
+  }
+  if (blind.length) throw new InstrumentError(`${id}:${blind.join('、')} 換之前就跟換之後一樣,量不出來`)
+  return [!wrong.length, wrong.join(';') || `${changes.map(([name]) => name).join('、')} 都跟上`]
+} })
+const gaps = (width, small, big, tierWidth) => [
+  ['變大', { width }, { style: { gap: small } }, { style: { gap: big } }], ['變小', { width }, { style: { gap: big } }, { style: { gap: small } }],
+  ['跟著密度變大', { width: tierWidth, ...TOKEN_GAP }, { tier: 'md' }, { tier: 'lg' }], ['跟著密度變小', { width: tierWidth, ...TOKEN_GAP }, { tier: 'lg' }, { tier: 'md' }],
+]
+const GOT = () => document.querySelector('[data-got]').dataset.got
+const ENDS = () => { const box = document.querySelector('[data-slides]').parentElement.getBoundingClientRect(), all = [...document.querySelectorAll('[aria-roledescription="slide"]')].map((el) => el.getBoundingClientRect()); return [all[0], all.at(-1)].map((r) => `${Math.round(r.left - box.left)},${Math.round(r.top - box.top)}`).join(' 到 ') }
+const SPACED_ROWS = [
+  spacedRow('spaced-carousel', '輪播停在最後一張,第一張與最後一張的位置', 'slides', [
+    ...gaps(500, 8, 40, 500),
+    ['直向', { width: 500, vertical: true }, { style: { gap: 8 } }, { style: { gap: 40 } }],
+    ['投影片的外距', { width: 500 }, { item: { marginRight: 8 } }, { item: { marginRight: 40 } }],
+    ['投影片的內距', { width: 500 }, { item: { paddingLeft: 8 } }, { item: { paddingLeft: 40 } }],
+    ['外距換成一樣寬的 gap', { width: 500 }, { item: { marginRight: 40 } }, { item: {}, style: { gap: 40 } }],
+  ], ENDS),
+  spacedRow('spaced-edges', '捲不捲得動', 'edges', gaps(480, 8, 40, 460), GOT),
+  spacedRow('spaced-indices', '哪幾項放不下', 'listed', gaps(480, 8, 40, 460), GOT),
+  spacedRow('spaced-collapse', '收起哪幾顆', 'folded', gaps(480, 8, 40, 460), GOT),
+]
+// 很多列一起看密度(BL-1333):看密度要看整份文件的屬性,一列各掛一個的話,頁面任何一處改屬性都逐個比對
+const DENSITY_ROW_STEPS = [[1000, 1], [500, 1], [0, 0], [1000, 1]]
+const SHARED_ROWS = [{ id: 'density-shared', group: 'shared', show: 'density-rows', what: '一千列看密度:整頁一個觀察,全部拿掉就停、再放回來又有', run: async ({ page }) => {
+  const got = await page.evaluate((steps) => {
+    const { observe, disconnect } = MutationObserver.prototype, live = new Set()
+    MutationObserver.prototype.observe = function (target, options) { if (target === document.documentElement && options.attributeFilter?.includes('data-density')) live.add(this); return observe.call(this, target, options) }
+    MutationObserver.prototype.disconnect = function () { live.delete(this); return disconnect.call(this) }
+    try { return steps.map(([rows]) => { window.__rows(rows); return [document.querySelectorAll('[data-density-row]').length, live.size] }) }
+    finally { Object.assign(MutationObserver.prototype, { observe, disconnect }) }
+  }, DENSITY_ROW_STEPS)
+  if (got.some(([rows], i) => rows !== DENSITY_ROW_STEPS[i][0])) throw new InstrumentError(`density-shared:列數不對 ${JSON.stringify(got)}`)
+  return [JSON.stringify(got) === JSON.stringify(DENSITY_ROW_STEPS), got.map(([rows, n], i) => `${rows} 列 ${n} 個(應為 ${DENSITY_ROW_STEPS[i][1]})`).join('、')]
+} }, { id: 'density-callbacks', group: 'shared', show: 'density-rows', what: '看密度的人:叫的途中重新掛上只叫一次、停掉的不叫、前一個出錯後面的照樣叫到、錯有丟出來', run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    const calls = { again: 0, stopped: 0, last: 0, errors: 0 }, CAP = 50, stops = [], watch = window.__watchDensity
+    const onError = (event) => { calls.errors++; event.preventDefault() }
+    window.addEventListener('error', onError)
+    let stopAgain, stopStopped
+    const again = () => { stopAgain = watch(() => { stopStopped(); if (++calls.again < CAP) { stopAgain(); again() } }) }
+    again()
+    stopStopped = watch(() => { calls.stopped++ })
+    stops.push(watch(() => { throw new Error('density-callbacks') }), watch(() => { calls.last++ }))
+    // 自己也看同一次改動:通知照掛上的先後送,輪到自己時前面的都叫完了;再排一個工作,先排的「把錯丟出來」就做完了
+    await new Promise((done) => {
+      const after = new MutationObserver(() => { after.disconnect(); queueMicrotask(done) })
+      after.observe(document.documentElement, { attributes: true, attributeFilter: ['data-density'] })
+      document.documentElement.setAttribute('data-density', 'md')
+    })
+    for (const stop of [stopAgain, ...stops]) stop()
+    document.documentElement.removeAttribute('data-density'); window.removeEventListener('error', onError)
+    return calls
+  })
+  return [Object.values(got).join() === '1,0,1,1', `重新掛上 ${got.again} 次、停掉的 ${got.stopped} 次、後面的 ${got.last} 次、丟出 ${got.errors} 個錯(應為 1、0、1、1)`]
+} }, { id: 'sizes-shared', group: 'shared', show: 'density-rows', what: '整頁共用的尺寸觀察:一個出錯別的照樣放回、停一個不停到別人、拿掉的不再量', run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    const box = () => document.querySelector('[data-case]').appendChild(Object.assign(document.createElement('div'), { style: 'width:100px;height:10px' }))
+    const watch = (el, run) => { const sizes = window.__sharedSizes(run); sizes.observe(el); return sizes }
+    const out = {}, stops = []
+    // 前一個在「換過樣子」之後出錯:後一個照樣走完、放回來,錯有丟出來
+    let errors = 0; const onError = (event) => { if (/sizes-shared/.test(event.message)) { errors++; event.preventDefault() } }
+    window.addEventListener('error', onError)
+    const [bad, good] = [box(), box()]
+    stops.push(watch(bad, function* () { yield; yield; if (!errors) throw new Error('sizes-shared') }), watch(good, function* () { const was = good.style.width; yield; good.style.width = '300px'; yield; out.換過樣子 = good.offsetWidth; yield; good.style.width = was }))
+    await frames(3)
+    window.removeEventListener('error', onError)
+    out.丟出錯 = errors; out.放回來 = good.offsetWidth
+    // 同一件事看兩個地方,停掉其中一個:另一個照樣收得到
+    const [one, two] = [box(), box()]; let told = 0
+    const run = function* () { told++; return true }, first = watch(one, run); stops.push(watch(two, run))
+    await frames(3); first.disconnect(); told = 0
+    two.style.width = '150px'; await frames(3)
+    out.另一個照樣 = told
+    // 拿掉的子元素:下一次一起量的時候就不再量它
+    const gone = box(); let reads = 0; gone.getBoundingClientRect = () => { reads++; return new DOMRect() }
+    stops.push(watch(gone, run)); await frames(3); gone.remove()
+    two.style.width = '160px'; await frames(3); reads = 0
+    two.style.width = '170px'; await frames(3)
+    out.拿掉後還量 = reads
+    // 掛在 shadow root 最外層的:沒有 parentElement,但還在畫面上
+    const inner = box().attachShadow({ mode: 'open' }).appendChild(Object.assign(document.createElement('div'), { style: 'width:50px;height:10px' })); let shadowed = 0
+    stops.push(watch(inner, function* () { shadowed++ })); await frames(3); two.style.width = '180px'; await frames(3); shadowed = 0
+    inner.style.width = '60px'; await frames(3)
+    out.影子最外層 = shadowed
+    for (const { disconnect } of stops) disconnect()
+    return out
+  })
+  const want = { 換過樣子: 300, 丟出錯: 1, 放回來: 100, 另一個照樣: 1, 拿掉後還量: 0, 影子最外層: 1 }
+  return [Object.entries(want).every(([key, value]) => got[key] === value), Object.entries(want).map(([key, value]) => `${key} ${got[key]}(應為 ${value})`).join('、')]
+} }]
+// 門檻附近(BL-1335):「⌄」、箭頭、「+」自己佔位,放不放得下的答案會改變自己的前提。變窄、變寬、那個寬重新掛上,三條路要是同一個樣子;停住之後不再動
+// 每個寬各掛一排、整批一起換寬一起看:一個寬接一個寬掃要等「寬數 × 格數」,這支閘會超過 CI 的時限
+const EDGE_SPAN = 60, EDGE_STEP = 4, EDGE_STILL = 60
+const edgeRow = (show, what, control) => ({ id: show, group: 'edge', show, control, what: `門檻 ±${EDGE_SPAN}px,同一個寬只有一種樣子、停住後 ${EDGE_STILL} 格不再動:${what}`, run: async ({ page }) => {
+  const got = await page.evaluate(async ([span, step, still]) => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    const boxes = () => [...document.querySelectorAll('[data-edge]')]
+    // 樣子 = 尾端與溢出工具各有哪些、捲不捲得動
+    const look = (box) => {
+      const tools = [...box.querySelectorAll('button:not([role="tab"]):not([role="radio"])')].map((b) => b.getAttribute('aria-label')).filter(Boolean)
+      const scroller = box.querySelector('[data-overflow-scroller]') ?? box
+      return `${tools.join('+') || '沒有工具'}${scroller.scrollWidth > scroller.clientWidth + 1 ? '、放不下' : ''}`
+    }
+    // 門檻 = 整排(含尾端)自己的寬:三種尾端各不相同,掃過的範圍要全部蓋到,門檻上下 3px 逐 px 看
+    const ends = boxes().map((box) => box.dataset.edge)
+    const natural = boxes().map((box) => { const items = [...box.querySelectorAll('[role="tab"],[data-slot="chip"],[data-plus]')].map((el) => el.getBoundingClientRect()); return Math.round(Math.max(...items.map((r) => r.right)) - Math.min(...items.map((r) => r.left))) })
+    const from = Math.min(...natural) - span, to = Math.max(...natural) + span
+    const all = new Set(natural.flatMap((n) => [-3, -2, -1, 0, 1, 2, 3].map((off) => n + off)))
+    for (let width = from; width <= to; width += step) all.add(width)
+    const widths = [...all].sort((a, b) => a - b)
+    // 變窄、變寬:先停在兩頭,再到差一步的寬,再到那個寬;重新掛上:最後一步才出現
+    const WAYS = { 變窄: [2000, step, 0], 變寬: [from - step, -step, 0], 重新掛上: [null, null, 0] }
+    for (const stage of [0, 1, 2]) {
+      window.__edge(Object.entries(WAYS).flatMap(([way, stops]) => stops[stage] === null ? [] : widths.flatMap((width) => ends.map((end) => ({ id: [way, end, width].join('|'), end, width: stage ? width + stops[stage] : stops[0] })))))
+      await frames(4)
+    }
+    const looks = Object.fromEntries(boxes().map((box) => [box.dataset.box, look(box)]))
+    const moves = {}
+    const seen = new MutationObserver((records) => records.forEach((r) => { const id = (r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest('[data-edge]')?.dataset.box; if (id) moves[id] = (moves[id] ?? 0) + 1 }))
+    seen.observe(document.querySelector('[data-case]'), { childList: true, subtree: true, attributes: true, characterData: true })
+    let seenFor = 0
+    while (seenFor < still && !Object.keys(moves).length) { await frames(1); seenFor++ } // 看滿固定格數:要證明「停住後沒有再動」,沒有條件可等;一動就已經判紅,不必看完
+    seen.disconnect()
+    return { ends, widths, looks, moves, seenFor }
+  }, [EDGE_SPAN, EDGE_STEP, EDGE_STILL])
+  const wrong = [], WAYS = ['變窄', '變寬', '重新掛上']
+  for (const end of got.ends) {
+    const at = (way, width) => got.looks[[way, end, width].join('|')]
+    const looks = new Set(got.widths.map((width) => at('重新掛上', width)))
+    if (looks.size < 2 || looks.has(undefined)) throw new InstrumentError(`${show} ${end}:掃過的寬只看到一種樣子(${[...looks]}),沒有跨過門檻`)
+    const split = got.widths.filter((width) => new Set(WAYS.map((way) => at(way, width))).size > 1)
+    if (split.length) wrong.push(`${end}:${split[0]}–${split.at(-1)}px 看怎麼來的(${split[0]}px ${WAYS.map((way) => `${way}「${at(way, split[0])}」`).join('、')})`)
+    const moving = got.widths.flatMap((width) => WAYS.map((way) => ({ width, way, changes: got.moves[[way, end, width].join('|')] ?? 0 }))).filter((m) => m.changes)
+    if (moving.length) { const most = moving.reduce((a, b) => (b.changes > a.changes ? b : a)); wrong.push(`${end}:${moving[0].width}–${moving.at(-1).width}px 停住還在動(${most.width}px ${most.way} 第 ${got.seenFor} 格 ${most.changes} 次)`) }
+  }
+  return [!wrong.length, wrong.join(';') || `${got.ends.length} 種尾端 × ${got.widths.length} 個寬(${got.widths[0]}–${got.widths.at(-1)}px)都一樣、都停住`]
+} })
+// 換密度再換回來(BL-1335):內距與「⌄」的寬跟著變,記著的固定開銷要重量,不然停在舊的樣子
+const edgeDensityRow = (id, show, what) => ({ id, group: 'edge', show, what: `門檻附近換密度:跟在那個密度重新掛上的是同一個樣子,途中不閃:${what}`, run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    const ends = [...document.querySelectorAll('[data-edge]')].map((box) => box.dataset.edge), sizes = []
+    for (let width = 200; width <= 420; width += 4) for (const end of ends) sizes.push({ width, end })
+    const look = () => [...document.querySelectorAll('[data-edge]')].map((box) => ['[aria-haspopup="menu"]', '[data-plus]'].map((tool, i) => box.querySelector(tool) ? '⌄+'[i] : '').join('') || '沒有工具')
+    const at = async (tier, round) => {
+      document.documentElement.setAttribute('data-density', tier)
+      window.__edge(sizes.map((p) => ({ ...p, id: [round, p.end, p.width].join('|') })))
+      return window.__painted(look)
+    }
+    const wrong = [], seen = new Set()
+    for (const [from, to] of [['md', 'lg'], ['lg', 'md']]) {
+      const old = (await at(from, from)).at(-1), got = await at(to, from), want = (await at(to, `${to} 重新掛上`)).at(-1)
+      want.forEach((has, i) => { seen.add(has); const bad = window.__wrong(old[i], got.map((frame) => frame[i]), has); if (bad) wrong.push(`${sizes[i].width}px ${sizes[i].end} ${from} → ${to} ${bad}`) })
+    }
+    document.documentElement.removeAttribute('data-density')
+    return { wrong, seen: seen.size }
+  })
+  if (got.seen < 2) throw new InstrumentError(`${id}:掃過的寬沒有跨過門檻`)
+  return [!got.wrong.length, got.wrong.length ? `${got.wrong.length} 格:${got.wrong.slice(0, 4).join('、')}` : '都跟上']
+} })
+const changeRow = (id, what, modes, changes) => ({ id, group: 'edge', show: 'edge-changes', what: `已經放不下之後,${what}:跟那個樣子重新掛上的相同,途中不閃`, run: async ({ page }) => {
+  const got = await page.evaluate(async ([modes, changes]) => {
+    const cells = []
+    for (let width = 180; width <= 480; width += 10) for (const [from, to, start = width] of changes) cells.push({ from: { slot: 28, tier: 'md', ...from, width: start }, to: { width, slot: 28, tier: 'md', ...from, ...to } })
+    const at = async (when, round) => {
+      window.__change(cells.map((cell, i) => ({ ...cell[when], id: `${round}${i}` })))
+      return window.__painted(() => cells.flatMap((_, i) => modes.map((mode) => { const box = document.querySelector(`[data-change="${mode}"][data-box="${round}${i}"]`); return `${mode} ${box.querySelector('[data-over]').dataset.over}${box.querySelector('[aria-haspopup="menu"]') ? ' ⌄' : ''}` })))
+    }
+    const old = (await at('from', '換')).at(-1), got = await at('to', '換'), want = (await at('to', '重新掛上')).at(-1)
+    const wrong = want.flatMap((end, i) => { const bad = window.__wrong(old[i], got.map((frame) => frame[i]), end), { to } = cells[Math.floor(i / modes.length)]; return bad ? [`${to.width}px ${JSON.stringify(to)}:${bad}`] : [] })
+    return { wrong, seen: Math.min(...modes.map((_, m) => new Set(want.filter((_, i) => i % modes.length === m)).size)) }
+  }, [modes, changes])
+  if (got.seen < 2) throw new InstrumentError(`${id}:掃過的寬沒有跨過門檻`)
+  return [!got.wrong.length, got.wrong.length ? `${got.wrong.length} 格:${got.wrong.slice(0, 3).join(';')}` : '都跟上']
+} })
+// 判定是當場量的:量的瞬間容器變寬,捲動位置會被夾住;平順捲動捲到尾端時不能因此停在半路
+const reachRow = (id, what, show, before, scroller, group) => ({ id, group, show, motion: 'no-preference', what: `平順捲到尾端會到底:${what}`, run: async ({ page }) => {
+  const got = await page.evaluate(async ([before, scroller]) => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    if (before) window.__change(before)
+    await frames(10)
+    // 每個都一起捲。被夾住再寫回去會取消捲動,但最後一格有時還是補得到底 → 不只看停在哪,途中有人改寫位置就算
+    const native = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft')
+    const all = [...document.querySelectorAll(scroller)].map((el) => {
+      const one = { el, max: el.scrollWidth - el.clientWidth, writes: 0 }
+      Object.defineProperty(el, 'scrollLeft', { configurable: true, get: () => native.get.call(el), set: (to) => { one.writes++; native.set.call(el, to) } })
+      return one
+    })
+    for (const { el, max } of all) el.scrollTo({ left: max, behavior: 'smooth' })
+    const where = () => all.map(({ el }) => el.scrollLeft).join()
+    for (let last = '', still = 0; still < 15;) { await frames(1); const now = where(); still = now === last ? still + 1 : 0; last = now }
+    const out = all.map(({ el, max, writes }) => [Math.round(el.scrollLeft), max, writes])
+    for (const { el } of all) delete el.scrollLeft
+    return out
+  }, [before, scroller])
+  if (!got.length || got.some(([, max]) => max < 60)) throw new InstrumentError(`${id}:捲得動的距離太短(${JSON.stringify(got)})`)
+  const bad = got.filter(([at, max, writes]) => writes || Math.abs(at - max) >= 1), far = got.map(([, max]) => max)
+  return [!bad.length, `${got.length} 個、距離 ${Math.min(...far)}–${Math.max(...far)}px,${bad.length ? `${bad.length} 個被打斷:` : '都到底、途中沒人改寫位置'}${bad.slice(0, 4).map(([at, max, writes]) => `停在 ${at}、尾端 ${max}、途中改寫 ${writes} 次`).join(';')}`]
+} })
+// 量的時候放得下、換回去卻放不下:不記著就在同一格裡一直互換,整頁卡死。每個寬各掛一排,一起一 px 一 px 拖過去,每一步要在限時內畫出下一格,停住後不再動
+const TURN_MS = WAIT_CAP_MS
+const turnsRow = (id, what, [from, to]) => ({ id, group: 'edge', show: id, what: `逐 px 拖過門檻,每一步都停得住:${what}`, run: async ({ page }) => {
+  const step = (more) => page.evaluate(async ([from, to, more]) => {
+    const at = performance.now(), ends = [...new Set([...document.querySelectorAll('[data-edge]')].map((box) => box.dataset.edge))]
+    window.__edge(ends.flatMap((end) => Array.from({ length: to - from }, (_, i) => ({ id: `${end}|${from + i}`, end, width: from + i + more }))))
+    await window.__painted(() => [])
+    return performance.now() - at
+  }, [from, to, more])
+  let slowest = 0
+  for (const more of [60, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0, 1]) slowest = Math.max(slowest, more === 60 ? (await step(more), 0) : await step(more))
+  const { moves, looks } = await page.evaluate(async () => {
+    let moves = 0
+    const seen = new MutationObserver((records) => { moves += records.length })
+    seen.observe(document.querySelector('[data-case]'), { childList: true, subtree: true, attributes: true })
+    await window.__painted(() => []); seen.disconnect()
+    return { moves, looks: new Set([...document.querySelectorAll('[data-overflow-scroller]')].map((el) => el.scrollWidth > el.clientWidth + 1)).size }
+  })
+  if (looks < 2) throw new InstrumentError(`${id}:掃過的寬沒有跨過門檻`)
+  return [slowest < TURN_MS && !moves, `${to - from} 種寬,最慢一步${slowest < TURN_MS ? '在' : '超過'} ${TURN_MS} 毫秒${slowest < TURN_MS ? '內' : ''},停住後${moves ? `還動 ${moves} 次` : '不動'}`]
+} })
+// 整頁一起量、一起重畫(BL-1375、BL-1376)。兩件都看次數,跟機器快慢無關
+const TOGETHER_SHOWS = ['edge-chips-menu', 'edge-chips-scroll', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-tabs-none', 'edge-tabs-actions', 'edge-turns-title', 'edge-turns-slot', 'edge-toolbar']
+// 在通知裡當場重畫、改到還看著的東西,瀏覽器那一輪送不完就往頁面丟一次錯誤;167 是 0 次
+const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], what: '跨過門檻(改寬、內容變寬、換密度、藏著改寬再放回來)時,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+  const loud = [], crossed = []
+  for (const show of TOGETHER_SHOWS) {
+    const got = await page.evaluate(async (show) => {
+      window.__show(show)
+      const painted = () => window.__painted(() => []), tools = () => document.querySelectorAll('[data-edge] [aria-haspopup="menu"], [data-edge] [aria-label="向右捲動"]').length + document.querySelectorAll('[data-edge] [data-plus]').length * 1000
+      while (!document.querySelector(`[data-case="${show}"] [data-edge]`)) await new Promise(requestAnimationFrame)
+      const ends = [...new Set([...document.querySelectorAll('[data-edge]')].map((box) => box.dataset.edge))]
+      const wide = (more) => window.__edge(ends.flatMap((end) => Array.from({ length: 45 }, (_, i) => ({ id: end + i, end, width: 180 + i * 8 + more }))))
+      const spaced = (px) => { document.querySelector('[data-case]').style.letterSpacing = px }
+      const count = {}, looks = new Set()
+      const hear = (event) => { if (/ResizeObserver loop/.test(event.message)) count[hear.step] = (count[hear.step] ?? 0) + 1 }
+      window.addEventListener('error', hear)
+      for (const [step, act] of [['一開始', () => wide(0)], ['變窄', () => wide(-60)], ['變寬', () => wide(60)], ['內容變寬', () => spaced('4px')], ['內容變回來', () => spaced('')],
+        ['換密度', () => document.documentElement.setAttribute('data-density', 'lg')], ['換回來', () => document.documentElement.removeAttribute('data-density')],
+        ['藏起來', () => { document.querySelector('[data-case]').style.display = 'none' }], ['藏著改寬', () => wide(-60)], ['放回來', () => { document.querySelector('[data-case]').style.display = '' }]]) { hear.step = step; act(); await painted(); looks.add(tools()) }
+      window.removeEventListener('error', hear)
+      return { count, looks: looks.size, endless: window.__endless.length } // 換案例會清掉,所以每個案例自己收
+    }, show)
+    if (got.endless) loud.push(`${show}:${got.endless} 處同一格內一直互換`)
+    if (got.looks > 1) crossed.push(show)
+    if (Object.keys(got.count).length) loud.push(`${show}:${Object.entries(got.count).map(([step, n]) => `${step} ${n} 次`).join('、')}`)
+  }
+  if (crossed.length < TOGETHER_SHOWS.length - 1) throw new InstrumentError(`edge-quiet:只有 ${crossed.join('、')} 跨過門檻`) // none 模式沒有「⌄」、尾端不換的看不出來
+  return [!loud.length, loud.join(';') || `${TOGETHER_SHOWS.length} 種都是 0 次`]
+} }
+// 看著選單外框的是定位用的那一支,那一層又比工具列淺:在尺寸通知裡收合,瀏覽器那一輪送不完。先收也不能晚一格:每一格「收起來的」都要跟選單列的一樣多
+const openRow = { id: 'edge-open', group: 'edge', show: 'edge-toolbar-open', what: '「⋯」的選單開著時改寬、藏著改寬再放回來,頁面收到 0 次「ResizeObserver loop」錯誤,收起來的當格就列進選單', run: async ({ page }) => {
+  await page.evaluate(async () => { window.__edge([{ id: 'bare', end: 'bare', width: 260 }]); await window.__painted(() => []) })
+  await page.click('[data-edge] [aria-haspopup="menu"]')
+  const got = await page.evaluate(async () => {
+    const listed = () => document.querySelectorAll('[role="menuitem"]').length, folded = () => document.querySelectorAll('[data-edge] button[hidden]:not([aria-haspopup])').length
+    const box = document.querySelector('[data-case]'), wide = (width) => window.__edge([{ id: 'bare', end: 'bare', width }]), loud = {}, late = [], looks = new Set()
+    let at = ''
+    const hear = (event) => { if (/ResizeObserver loop/.test(event.message)) loud[at] = (loud[at] ?? 0) + 1 }
+    await window.__painted(() => [])
+    window.addEventListener('error', hear)
+    for (const hidden of [false, true]) for (const width of [180, 260, 140, 300]) {
+      at = `${hidden ? '藏著改到' : '改到'} ${width}`
+      if (hidden) { box.style.display = 'none'; await window.__painted(() => []) }
+      wide(width)
+      if (hidden) { await window.__painted(() => []); box.style.display = '' }
+      const passed = await window.__painted(() => [listed(), folded()])
+      looks.add(listed())
+      const wrong = passed.findIndex(([a, b]) => a !== b || a !== passed.at(-1)[0])
+      if (wrong >= 0) late.push(`${at} 第 ${wrong + 1} 格選單 ${passed[wrong][0]} 列、收起來 ${passed[wrong][1]} 顆`)
+    }
+    window.removeEventListener('error', hear)
+    return { loud, late, looks: [...looks] }
+  })
+  if (got.looks.length < 3 || got.looks.includes(0)) throw new InstrumentError(`edge-open:選單的列數只出現過 ${got.looks.join('、')}`)
+  const loud = Object.entries(got.loud).map(([at, n]) => `${at} ${n} 次`)
+  return [!loud.length && !got.late.length, [...loud, ...got.late].join(';') || `選單 ${got.looks.join('、')} 列之間換,都是 0 次、當格就對`]
+} }
+// 夾具自己每一格也會排一次,所以跟同一顆收起來的時候比,多出來的才是工具列排的
+const idleRow = { id: 'edge-idle', group: 'edge', show: 'edge-toolbar-idle', what: '工具列裡有一直展開著的開關、放著不動:每一格都不多做事', run: async ({ page }) => {
+  const [open, shut] = await page.evaluate(async () => {
+    const ask = window.requestAnimationFrame, toggle = document.querySelector('[data-edge] [aria-expanded="true"]')
+    const perFrame = async () => {
+      await window.__painted(() => [])
+      let asked = 0
+      window.requestAnimationFrame = (then) => { asked++; return ask.call(window, then) }
+      for (let i = 0; i < 20; i++) await new Promise((done) => ask.call(window, done))
+      window.requestAnimationFrame = ask
+      return Math.round(asked / 20)
+    }
+    const open = await perFrame()
+    toggle.setAttribute('aria-expanded', 'false')
+    return [open, await perFrame()]
+  })
+  return [open === shut, `每一格多排 ${open - shut} 次`]
+} }
+// 一排各自「換樣子、量、放回、重畫」的話,瀏覽器的排版次數跟著排數長(修前每多一排多 2–8 次);一起做就跟排數無關
+const TOGETHER_FEW = 5, TOGETHER_MANY = 25
+// 改寬本身 1 次。結論不會變(內容沒變、空間只變小)就不該再換樣子量、也不該再放探針
+const TOGETHER_STILL = 2
+const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0], what: `改寬時的排版次數不跟著排數長(${TOGETHER_FEW} 排對 ${TOGETHER_MANY} 排);一直放不下、只是更窄時最多 ${TOGETHER_STILL} 次`, run: async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page), grew = [], size = page.viewportSize()
+  await cdp.send('Performance.enable')
+  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
+  for (const show of TOGETHER_SHOWS.filter((id) => !/none|turns-slot|toolbar/.test(id))) {
+    const per = {}
+    for (const rows of [TOGETHER_FEW, TOGETHER_MANY]) {
+      const wide = (width) => page.evaluate(async ([show, rows, width]) => {
+        if (width === null) window.__show(show)
+        while (!document.querySelector(`[data-case="${show}"] [data-edge]`)) await new Promise(requestAnimationFrame)
+        if (width !== undefined) window.__edge(Array.from({ length: rows }, (_, i) => ({ id: i, end: show === 'edge-turns-title' ? 'title' : 'bare', width: width ?? 900 })))
+        await window.__painted(() => [])
+      }, [show, rows, width])
+      await wide(null)
+      for (const [step, act, before] of [['變窄', () => wide(200)], ['還是窄', () => wide(190)], ['視窗變窄', async () => { await page.setViewportSize({ ...size, width: 400 }); await wide() }, () => wide('50vw')], ['變寬', () => wide(900)]]) {
+        if (before) await before()
+        const from = await layouts()
+        await act();
+        (per[step] ??= []).push(await layouts() - from)
+      }
+      await page.setViewportSize(size)
+    }
+    if (!Object.values(per).every(([few]) => few > 0)) throw new InstrumentError(`edge-together ${show}:沒有排版(${JSON.stringify(per)})`)
+    if (per.還是窄[1] > TOGETHER_STILL) grew.push(`${show} 還是窄 ${per.還是窄[1]} 次`)
+    for (const [step, [few, many]] of Object.entries(per)) if ((many - few) / (TOGETHER_MANY - TOGETHER_FEW) >= 0.5) grew.push(`${show} ${step} ${few} → ${many} 次`)
+  }
+  await cdp.detach()
+  return [!grew.length, grew.join(';') || '每一種、每一步都一樣多']
+} }
+// 重畫改到的寬不等下一格:跨過門檻、多出「⌄」的那一格,選中的已經在新的正中間
+const revealedRow = { id: 'edge-revealed', group: 'edge', show: 'edge-selected', what: '變窄到多出「⌄」的那一格,選中的就在新的位置,不晚一格', run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    const boxes = (more) => ['tabs', 'chips'].flatMap((end) => Array.from({ length: 40 }, (_, i) => ({ id: end + i, end, width: 200 + i * 6 + more })))
+    const look = () => [...document.querySelectorAll('[data-edge]')].map((box) => Math.round(box.querySelector('[data-overflow-scroller]').scrollLeft) + (box.querySelector('[aria-haspopup="menu"]') ? ' ⌄' : ''))
+    window.__edge(boxes(60))
+    const old = (await window.__painted(look)).at(-1)
+    window.__edge(boxes(0))
+    const passed = await window.__painted(look)
+    return passed.at(-1).map((end, i) => ({ box: boxes(0)[i], end, first: passed[0][i], crossed: end.endsWith('⌄') && !old[i].endsWith('⌄') }))
+  })
+  if (got.filter((one) => one.crossed && parseInt(one.end) > 0).length < 4) throw new InstrumentError('edge-revealed:跨過門檻又要捲的太少')
+  const late = got.filter((one) => one.first !== one.end)
+  return [!late.length, late.length ? `${late.length} 個晚一格(${late.slice(0, 3).map(({ box, first, end }) => `${box.id} ${box.width}px 第一格 ${first} → ${end}`).join('、')})` : `${got.length} 個第一格就對`]
+} }
+// 預留寬記著上次的(拖寬時不必每一步重量);變數寫 rem,改根字級時要重量
+const remRow = { id: 'edge-rem', group: 'edge', show: 'edge-rem', what: '改了根字級再選比可視區還寬的項目:捲到的位置跟重新掛上一樣', run: async ({ page }) => {
+  const got = await page.evaluate(async (wide) => {
+    const painted = () => window.__painted(() => []), at = () => Math.round(document.querySelector('[data-rem] [data-overflow-scroller]').scrollLeft), out = []
+    window.__rem({ value: wide }); await painted()
+    for (const [i, size] of ['24px', '16px', '20px'].entries()) {
+      document.documentElement.style.fontSize = size; await painted()
+      window.__rem({ value: '總覽' }); await painted(); window.__rem({ value: wide }); await painted()
+      const live = at()
+      window.__rem({ mount: i + 1 }); await painted()
+      out.push([size, live, at()])
+    }
+    document.documentElement.style.fontSize = ''
+    return out
+  }, '北區門市季度盤點與設備汰換追蹤專案群組')
+  if (new Set(got.map(([, , fresh]) => fresh)).size < 2 || got.some(([, , fresh]) => fresh < 1)) throw new InstrumentError(`edge-rem:改字級量不出差別(${JSON.stringify(got)})`)
+  const wrong = got.filter(([, live, fresh]) => Math.abs(live - fresh) > 1)
+  return [!wrong.length, got.map(([size, live, fresh]) => `${size} 捲到 ${live}(重新掛上 ${fresh})`).join('、')]
+} }
+const EDGE_ROWS = [
+  quietRow, openRow, idleRow, togetherRow, revealedRow, remRow,
+  turnsRow('edge-turns-title', '膠囊「⌄」跟會縮的標題同一排', [430, 530]), turnsRow('edge-turns-slot', '尾端插槽放不下就變窄', [230, 420]),
+  reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', Array.from({ length: 32 }, (_, i) => ({ id: i, width: 120 + i * 3, slot: 28, tier: 'md' })), '[data-overflow-scroller]', 'edge'),
+  changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
+  // 340:插槽變窄之後剛好放得下、寬的還放不下,捲動區已經跟著內容寬,外框再變寬它自己不會動
+  changeRow('edge-slot-returns', '插槽只是變窄(同一顆按鈕)、外框再變寬', ['menu', 'scroll', 'none'], [[{ slot: 120, narrow: 28 }, {}, 340]]),
+  changeRow('edge-density-all', '換密度', ['menu', 'scroll', 'none'], [[{ tier: 'md' }, { tier: 'lg' }], [{ tier: 'lg' }, { tier: 'md' }]]),
+  edgeDensityRow('edge-density', 'edge-tabs-menu', '分頁「⌄」'), edgeDensityRow('edge-density-none', 'edge-tabs-none', '分頁不處理溢出'), edgeRow('edge-tabs-menu', '分頁「⌄」'), edgeRow('edge-tabs-scroll', '分頁箭頭'), edgeRow('edge-tabs-none', '分頁不處理溢出'), edgeRow('edge-chips-menu', '膠囊「⌄」'), edgeRow('edge-chips-pair', '同一排兩組膠囊,各有「⌄」'), edgeRow('edge-chips-scroll', '膠囊箭頭(疊在內容上、不佔位,對照)', true)]
+// 任何一列:有停不下來的就紅,不管最後停在哪個樣子
+const stops = (row) => ({ ...row, run: async (ctx) => { const [ok, detail] = await row.run(ctx), endless = await ctx.page.evaluate(() => window.__endless); return [ok && !endless.length, endless.length ? `${endless.length} 處同一格內一直互換(${endless.slice(0, 3).join('、')});${detail}` : detail] } })
+// 藏起來再切回來:真正畫出來的第一格(在那一格的 rAF 裡送訊息,畫完才輪到它讀)要跟停下後一樣。
+// 三種:同寬(還要沿用同一批元素:箭頭、指示點沒有拆掉重掛)、藏著時換寬、一開始就藏著
+const HIDE_PRINT = () => [...document.querySelectorAll('[data-hide] *')].flatMap((el) => {
+  const b = el.getBoundingClientRect(), css = getComputedStyle(el)
+  if (!b.width || !b.height || css.visibility === 'hidden' || css.opacity === '0') return []
+  const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('')
+  return [`${el.tagName.toLowerCase()}${el.hasAttribute('role') ? `[${el.getAttribute('role')}]` : ''}${el.matches('[data-hide] [role="toolbar"] button, [data-hide] [role="group"] button') ? `停點 ${el.tabIndex}` : ''}${own ? `「${own}」` : ''} ${[b.x, b.y, b.width, b.height].map(Math.round).join(',')}`]
+})
+const hideRow = (kind, what, wide, { remounts = false, quiet = false } = {}) => ({ id: `hide-${kind}`, group: 'hide', show: `hide-${kind}`, what: `藏起來再切回來:${what}`, run: async ({ page, d }) => {
+  const back = (width) => page.evaluate(([source, w]) => new Promise((done) => {
+    const print = new Function(`return (${source})()`)
+    window.__hide({ width: w })
+    requestAnimationFrame(() => {
+      window.__hide({ off: false })
+      const painted = new MessageChannel()
+      painted.port1.onmessage = () => done(print())
+      painted.port2.postMessage(0)
+    })
+  }), [HIDE_PRINT.toString(), width])
+  const wrong = []
+  const judgeFirst = async (name, width) => {
+    const first = await back(width)
+    await d.settle()
+    const end = await page.evaluate(HIDE_PRINT)
+    if (end.length < 3) throw new InstrumentError(`${kind}:切回來沒有東西`)
+    const late = end.filter((x) => !first.includes(x)), old = first.filter((x) => !end.includes(x))
+    if (late.length || old.length) wrong.push(`${name}:第一格少 ${late.length}、多 ${old.length}(${[...late, ...old].slice(0, 2).join(';')})`)
+    return end.join()
+  }
+  await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops ??= (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
+  const before = (await page.evaluate(HIDE_PRINT)).join()
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-hide] *')) el.__kept = true; window.__hide({ off: true }) })
+  await d.settle()
+  if (await judgeFirst('同寬', 420) !== before) wrong.push('同寬:停下後不是藏之前的樣子')
+  const fresh = await page.evaluate(() => [...document.querySelectorAll('[data-hide] *')].filter((el) => !el.__kept).length)
+  if (fresh && !remounts) wrong.push(`同寬:${fresh} 個元素拆掉重掛`)
+  await page.evaluate(() => window.__hide({ off: true }))
+  await d.settle()
+  if (await judgeFirst('藏著時換寬', wide) === before) throw new InstrumentError(`${kind}:換寬度之後一模一樣,量不出來`)
+  await page.evaluate((show) => window.__show(show), `hide-${kind}-off`)
+  await page.waitForSelector('[data-hide]', { state: 'attached' })
+  await d.settle()
+  if (await judgeFirst('一開始就藏著', 420) !== before) wrong.push('一開始就藏著:停下後跟一直看得到的不一樣')
+  const loops = await page.evaluate(() => window.__loops)
+  if (quiet && loops) wrong.push(`頁面多收到 ${loops} 次「ResizeObserver loop」錯誤`)
+  return [!wrong.length, wrong.join(';') || '同寬、換寬、一開始就藏著,第一格都對']
+} })
 const MOTION_ROWS = [
+  hideRow('tabs-end', '分頁列尾端跟著「放不下」換的內容', 1100, { quiet: true }),
+  hideRow('row-end', '高的列尾對兩行中間', 700, { quiet: true }),
+  hideRow('aside', '側邊面板的標題', 700, { quiet: true }),
+  hideRow('shell', '整頁框架的側欄', 1100, { quiet: true }),
+  hideRow('toolbar', '工具列的身分與收起幾顆', 1100, { quiet: true }),
+  // 助理藏著時要放掉整頁抑制,暗幕跟著拿掉,所以再出現時是新的一份
+  hideRow('mask', 'AI 助理蓋在上面時背後的暗幕', 1100, { remounts: true, quiet: true }),
+  hideRow('dialog-mask', '並存對話框背後、對話框那一塊以外的暗幕', 700, { quiet: true }),
+  { id: 'hide-mask-focus', group: 'hide', show: 'hide-mask', what: '助理蓋在上面 → 藏 → 藏著時變寬 → 切回來變並排:停在外面的焦點不被抓進助理', run: async ({ page, d }) => {
+    await page.evaluate(() => window.__hide({ off: true }))
+    await d.settle()
+    const on = await page.evaluate(() => { const b = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'elsewhere', textContent: '外面' })); b.focus(); return document.activeElement === b })
+    if (!on) throw new InstrumentError('外面的按鈕接不到焦點')
+    await page.evaluate(() => window.__hide({ off: false, width: 1100 }))
+    await d.settle()
+    const at = await page.evaluate(() => { const a = document.activeElement, out = a.id === 'elsewhere'; document.getElementById('elsewhere').remove(); return out ? '外面的按鈕' : a.outerHTML.slice(0, 80) })
+    return [at === '外面的按鈕', `焦點在 ${at}`]
+  } },
+  { id: 'hide-panel-open', group: 'hide', show: 'hide-panel-open', what: '助理用 open 控制、一開始關著 → 打開後蓋在上面:背後有暗幕、主區擋住;關掉就放開', run: async ({ page, d }) => {
+    const read = async (open) => { await page.evaluate((o) => window.__panel(o), open); await d.settle(); return page.evaluate(() => `暗幕 ${document.querySelectorAll('[data-agent-panel-scrim]').length ? '有' : '無'}、主區${document.getElementById('app-shell-main').closest('[inert]') ? '擋住' : '沒擋'}`) }
+    const seen = [await read(true), await read(false), await read(true)]
+    return [seen.join() === '暗幕 有、主區擋住,暗幕 無、主區沒擋,暗幕 有、主區擋住', seen.join(' → ')]
+  } },
+  { id: 'hide-dialog-mask-rate', group: 'hide', show: 'hide-dialog-mask-outside', what: '並存對話框藏、切回 5 次,要保留的那一塊留在外面一直在動:每一格重算的次數不增加', run: async ({ page }) => {
+    const rate = () => page.evaluate(async () => {
+      const el = document.querySelector('[data-outside]'), frame = () => new Promise(requestAnimationFrame)
+      if (el.__asked === undefined) { const ask = el.getAnimations; el.__asked = 0; el.getAnimations = (...a) => { el.__asked++; return ask.apply(el, a) }; el.animate([{ opacity: 1 }, { opacity: 0.5 }], { duration: 1000, iterations: Infinity }); el.style.width = '60px' }
+      for (let i = 0; i < 5; i++) await frame()
+      const from = el.__asked
+      for (let i = 0; i < 20; i++) await frame()
+      return (el.__asked - from) / 20
+    })
+    const before = await rate()
+    if (before < 1) throw new InstrumentError(`保留的那一塊在動,暗幕卻沒有跟著算(每格 ${before} 次)`)
+    await page.evaluate(async () => { const two = async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame) }; for (let i = 0; i < 5; i++) { window.__hide({ off: true }); await two(); window.__hide({ off: false }); await two() } })
+    const after = await rate()
+    return [after <= before + 0.5, `每格 ${before} 次 → ${after} 次`]
+  } },
+  // 右邊的期望:放不下時鈕在、佔 40 → 看得到 260,第 3 項起看不到;剛好放得下就沒有鈕
+  reachRow('more-reach-end', '「…」放在容器旁邊', 'more-beside', null, '[data-case] div[style*="overflow-x"]', 'indices'),
+  indicesRow('more-fixed', '容器寬固定、外框跟著內容長:項目超出不到一顆鈕的寬,鈕還是要在', ['__setSize({ item: 110 }); __setCount(3)', '__setSize({ item: 100 })'], ['3,4', '2', ''], 'more-fixed'),
+  indicesRow('more-capped', '容器有上限:外框變寬,鈕還是要在', ['__setSize({ item: 103 }); __setCount(3)', '__setSize({ row: 345 })', '__setSize({ row: 420 })', '__setSize({ item: 100 })'], ['2,3,4', '2', '2', '2', ''], 'more-capped'),
+  indicesRow('more-narrows', '鈕收掉就又放不下:鈕留著列最後一項,不列已經拿掉的', ['__setSize({ row: 400 }); __setCount(3)', '__setCount(5)', '__setCount(3)'], ['2,3,4', '2', '3,4', '2'], 'more-narrows'),
+  ...['beside', 'nested', 'inside'].map((place) => indicesRow(`more-${place}`, `「…」${{ beside: '放在容器旁邊', nested: '放在旁邊、容器外面多包一層', inside: '放在容器裡' }[place]},多的拿掉、鈕變寬、外框變寬之後收得掉`,
+    ['__setCount(3)', '__setCount(5)', '__setSize({ button: 60 })', '__setCount(3)', '__setCount(4)', '__setSize({ row: 400 })', '__setSize({ row: 390 })', '__setSize({ row: 396 })'],
+    ['2,3,4', '', '2,3,4', '2,3,4', '', '2,3', '', '3', '3'], `more-${place}`)),
+  pushRow('push-out', '推出去了 → 一次捲回中間(一般動態設定下也不滑),焦點不動', { push: 6, motion: 'no-preference' }),
+  pushRow('push-near', '推了一點、還整顆看得到 → 不動', { push: 1, stays: true }),
+  pushRow('push-left-alone', '使用者自己捲走之後 → 不拉回來', { wheel: -900, push: 6, stays: true }),
+  pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
+  pushRow('push-release', '按住時被推走、原地放開 → 放開那一刻捲回中間', { push: 6, stays: true, hold: 'release' }),
+  pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
+  ...EDGE_ROWS,
+  ...SPACED_ROWS,
+  ...SHARED_ROWS,
+  indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
+  indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
+  indicesRow('indices-inner', '同一排沒登記的鄰居變寬、再變回來', ["document.querySelector('[data-inner]').style.width = '120px'", "document.querySelector('[data-inner]').style.width = '0'"], ['', '2', '']),
+  indicesRow('indices-outer', '外面一層的鄰居變寬、再變回來', ["document.querySelector('[data-outer]').style.width = '120px'", "document.querySelector('[data-outer]').style.width = '0'"], ['', '2', '']),
   ...motionRows({ id: 'arrow-motion', group: 'motion', show: 'tabs', what: '分頁的溢出箭頭翻頁', move: async ({ page }) => {
     await markScroller(page, '[role="tab"]', 'x')
     return traceMove(page, '[data-traced]', 'scrollLeft', () => page.click('button[aria-label="向右捲動"]'))
@@ -1560,6 +2336,10 @@ const MOTION_ROWS = [
   ...motionRows({ id: 'time-motion', group: 'motion', show: 'time', what: '時間欄選另一個時', move: async ({ page }) => {
     await markScroller(page, '[role="option"]', 'y')
     return traceMove(page, '[data-traced]', 'scrollTop', () => page.locator('[role="listbox"]').first().locator('[role="option"]').nth(5).click())
+  } }),
+  ...motionRows({ id: 'form-motion', group: 'motion', show: 'form', what: '送出後把第一個錯誤的欄位捲到中間', move: async ({ page }) => {
+    await markScroller(page, '[data-long-form]', 'y')
+    return traceMove(page, '[data-traced]', 'scrollTop', () => page.click('button[type="submit"]'))
   } }),
   ...['collapsible', 'plain'].map((kind) => ({ id: `label-${kind}`, group: 'label', show: 'labels', what: `側欄群組標題(${kind === 'plain' ? '不可收合' : '可收合'}):長的截成一行、滑過出全文;短的不出`, run: async ({ page }) => {
     const box = (k) => page.locator(`[data-label="${k}-${kind}"]`).boundingBox()
@@ -1582,11 +2362,81 @@ const MOTION_ROWS = [
     })
     return [m.sameLine && Math.abs(m.height - m.plain) < 0.5 && Math.abs(m.gap - m.rowGap) < 0.5 && Math.abs(m.endOff) < 0.5, JSON.stringify(m)]
   } },
-]
+].map(stops)
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
+const INDICES_FILE = 'hooks/use-overflow-items.ts'
+const ROOM_FILE = 'lib/overflow-judge.ts'
+const STEP_FILE = 'lib/in-step.ts'
+const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
+const noSpacing = (id, file, red, re) => ({ id, group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file, red: [red], apply: (s) => replaceOnce(s, re, '(() => () => {})(') })
+const plainWatch = (id, file, red, re, to) => ({ id, group: 'hide', what: '修前:藏著時照樣量,切回來晚一格才改', file, red, apply: (s) => replaceOnce(s, re, to) })
 const MOTION_MUTANTS = [
+  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-row-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
+  plainWatch('hide-aside-plain', 'components/AppShell/app-shell-aside-header.tsx', ['hide-aside'], /whenLaidOut\(right, measure\)/, 'measure'),
+  plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
+  { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\.observe\(el\)/, '') },
+  { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\.observe\(el\)/, '') },
+  { id: 'hide-tabs-end-late', group: 'hide', what: '分頁列尾端再出現時等下一格才量', file: STEP_FILE, red: ['hide-tabs-end'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
+  plainWatch('hide-row-end-late', 'patterns/element-anatomy/item-anatomy.tsx', ['hide-row-end'], /whenLaidOut\(el, measure\), null/, 'measure, null'),
+  plainWatch('hide-mask-late', 'components/AgentPanel/agent-panel.tsx', ['hide-mask'], /whenLaidOut\(root, \(\) => \{\}, \(\) => flushSync\(\(\) => measureRef\.current\(\)\)\)/, '() => {}'),
+  { id: 'hide-mask-before-shell', group: 'hide', what: '助理那一支排在整頁框架量寬之前', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-mask-focus'], apply: (s) => replaceOnce(s, /React\.useEffect(\(\(\) => \{\n {6}const root = rootRef\.current\n {6}if \(!root\) return\n {6}const shown = )/, 'React.useLayoutEffect$1') },
+  plainWatch('hide-dialog-mask-late', 'lib/overlay-coexistence.ts', ['hide-dialog-mask'], /whenLaidOut\(self, schedule, \(\) => \{ cancelAnimationFrame\(frame\); flushSync\(compute\) \}\)/, 'schedule'),
+  { id: 'hide-panel-once', group: 'hide', what: '修前:只在掛上時量一次,那時關著、沒有東西可量', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-panel-open'], apply: (s) => replaceOnce(s, /return \(\) => ro\?\.disconnect\(\)\n([^\n]*)\n {4}\}, \[open\]\)/, 'return () => ro?.disconnect()\n$1\n    }, [])') },
+  { id: 'hide-mask-watch-now', group: 'hide', what: '在尺寸通知裡掛上的暗幕當場就開始看', file: 'lib/overlay-coexistence.ts', red: ['hide-mask'], apply: (s) => replaceOnce(s, /const watching = requestAnimationFrame\(\(\) => \{([^}]+)\}\)/, 'const watching = 0; {$1}') },
+  { id: 'hide-dialog-mask-piles', group: 'hide', what: '當場重算時沒有取消已經排著的那一格', file: 'lib/overlay-coexistence.ts', red: ['hide-dialog-mask-rate'], apply: (s) => replaceOnce(s, /cancelAnimationFrame\(frame\); flushSync\(compute\)/, 'flushSync(compute)') },
+  { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-release', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
+  { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
+  { id: 'push-grabs-back', group: 'push', what: '推出去就捲回來,不看是不是使用者捲走的', file: REVEAL_FILE, red: ['push-left-alone'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (true)') },
+  { id: 'push-any-scroll', group: 'push', what: '使用者捲過一次就再也不捲回來', file: REVEAL_FILE, red: ['push-still-seen'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (!userScrolledSinceReveal)') },
+  { id: 'push-while-held', group: 'push', what: '按住的時候也捲', file: REVEAL_FILE, red: ['push-held', 'push-release'], apply: (s) => replaceOnce(s, /else if \(scroller\.matches\(':active'\)\)/, 'else if (false)') },
+  { id: 'push-forgets-release', group: 'push', what: '放開之後不再判,要等下一次變動', file: REVEAL_FILE, red: ['push-release'], apply: (s) => replaceOnce(s, /frame = requestAnimationFrame\(sizes\.again\)/, 'frame = 0') },
+  { id: 'push-slides', group: 'push', what: '補回去用動畫', file: REVEAL_FILE, red: ['push-out'], apply: (s) => replaceOnce(s, /reveal\(item, !seen, now\)/, 'reveal(item, true, now)') },
+  noSpacing('carousel-no-spacing', 'components/Carousel/carousel.tsx', 'spaced-carousel', /watchSpacing\((?=\[api)/),
+  { id: 'carousel-ignores-end-margin', group: 'spaced', what: '不看最後一張後面的外距', file: 'components/Carousel/carousel.tsx', red: ['spaced-carousel'], apply: (s) => replaceOnce(s, /, i === all\.length - 1 && getComputedStyle\(el\)\.margin/, '') },
+  { id: 'row-no-spacing', group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file: 'lib/watch-child-sizes.ts', red: ['spaced-edges', 'spaced-indices'], apply: (s) => replaceOnce(s, /watchSpacing\((?=\[container\])/, '(() => () => {})(') },
+  { id: 'edge-judged-as-drawn', group: 'edge', what: '修前:拿現在畫著的樣子的寬去判', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-slot', 'edge-slot-changes', 'edge-slot-returns', 'edge-density-all', 'edge-density', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-chips-menu', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /swapped = overflowing/, 'swapped = false') },
+  { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density-all', 'edge-density'], apply: (s) => replaceOnce(replaceOnce(s, /tight = tier === density && /, 'tight = '), /if \(tier === density && last/, 'if (last') },
+  { id: 'edge-measures-again', group: 'edge', what: '放不下的時候每次都換樣子重量', file: ROOM_FILE, red: ['edge-together', 'edge-reach-end'], apply: (s) => replaceOnce(s, /now\.need >= last\.need/, 'false') },
+  { id: 'edge-reserve-stale', group: 'edge', what: '預留寬只看變數的字,不看字級', file: REVEAL_FILE, red: ['edge-rem'], apply: (s) => replaceOnce(s, / \+ css\.fontSize \+ getComputedStyle\(host\.ownerDocument\.documentElement\)\.fontSize/, '') },
+  { id: 'edge-probes-again', group: 'edge', what: '預留寬每次都放探針量', file: REVEAL_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /vars !== known\.vars/, 'true') },
+  { id: 'more-measures-on-scroll', group: 'indices', what: '捲動時也量', file: INDICES_FILE, red: ['more-reach-end'], apply: (s) => replaceOnce(s, /!\(scrolling && scrollLeft > 0\) && /, '') },
+  { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
+  // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)
+  { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
+  { id: 'edge-narrowed-unwatched', group: 'edge', what: '修前:旁邊只是變窄的那一層沒有看著', file: ROOM_FILE, red: ['edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (false && extra.every') },
+  { id: 'edge-squeezed-counted', group: 'edge', what: '「⌄」佔位時,被它擠窄的標題也算:一直放不下的每一步都重量', file: ROOM_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (true || extra.every') },
+  { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\) before = /, 'for (const run of runs) flushSync(() => { if (inStep([run])) before = before.length ? before : ') },
+  { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-slot-returns', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
+  { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },
+  { id: 'edge-still-watching', group: 'edge', what: '修前:重畫改到的還看著,瀏覽器那一輪送不完', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(sizeOf\(el\) !== was\) \{/, 'if (false) {') },
+  { id: 'sizes-error-stops-rest', group: 'shared', what: '一個出錯,別的停在換過的樣子', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /guarded\(run\(\)\)/, 'run()') },
+  { id: 'sizes-stops-same-run', group: 'shared', what: '照函式認,停一個就停到別人', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /disconnect\(\) \{\n {6}told\.forEach\(/, 'disconnect() {\n      due.delete(run); told.clear(); told.forEach(') },
+  { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /if \(!el\.parentNode\)/, 'if (false)') },
+  { id: 'sizes-drops-shadow', group: 'shared', what: '把 shadow root 最外層的當成拿掉了', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /!el\.parentNode/, '!el.parentElement') },
+  { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
+  { id: 'edge-open-in-notice', group: 'edge', what: '修前:選單開著時也等尺寸通知才收', file: INDICES_FILE, red: ['edge-open'], apply: (s) => replaceOnce(s, /if \(attributeName === 'aria-expanded'\) \{ whileOpen\(\); continue \}/, '') },
+  { id: 'edge-idle-any-open', group: 'edge', what: '工具列裡任何展開著的東西都當成選單開著', file: INDICES_FILE, red: ['edge-idle'], apply: (s) => replaceOnce(s, /!\[\.\.\.triggers\.current\.values\(\)\]\.some\(\(el\) => el\.getAttribute\('aria-expanded'\) === 'true'\)/, `!container.querySelector('[aria-expanded="true"]')`) },
+  { id: 'edge-toolbar-first', group: 'edge', what: '工具列的鍵盤排在收合前面看', file: 'lib/toolbar-keyboard.ts', red: ['edge-quiet'], apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{([\s\S]*?)\n {4}\}\)/, ';(() => {$1\n    })()') },
+  { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
+  { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-quiet', 'edge-tabs-none', 'edge-density-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
+  { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
+  noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
+  { id: 'density-each-own', group: 'shared', what: '修前:一列各掛一個', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /if \(watchers\.size === 0\) \{/, 'if (true) {') },
+  { id: 'density-never-stops', group: 'shared', what: '全部拿掉還留著', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /observer\?\.disconnect\(\)/, 'void 0') },
+  { id: 'density-live-set', group: 'shared', what: '叫的時候走活的名單,重新掛上的同一輪又被叫', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /\[\.\.\.watchers\]/, 'watchers') },
+  { id: 'density-error-stops-rest', group: 'shared', what: '一個出錯,後面的都收不到', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /catch \(error\) \{ queueMicrotask\(\(\) => \{ throw error \}\) \}/, 'finally {}') },
+  { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /watchDensity\((?=\(\) => onMaybe)/, '(() => () => {})(') },
+  { id: 'more-counts-itself', group: 'indices', what: '修前:鈕自己佔的寬也算,收不掉', file: INDICES_FILE, red: ['more-fixed', 'more-capped', 'indices-added', 'indices-inner', 'indices-outer', 'more-beside', 'more-nested', 'more-inside'], apply: (s) => replaceOnce(s, /const fitsWithoutTrigger = shown\.current &&/, 'const fitsWithoutTrigger = false &&') },
+  { id: 'more-next-door', group: 'indices', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['more-nested'], apply: (s) => replaceOnce(s, /= \w+\.parentElement\) \{/, '= document.body) {') },
+  { id: 'more-keeps-gone', group: 'indices', what: '鈕留著的時候照上一次的列', file: INDICES_FILE, red: ['more-narrows'], apply: (s) => replaceOnce(s, /overflow\.push\(.*\)$/m, 'return') },
+  { id: 'more-first-width', group: 'indices', what: '只看內容總寬,鈕放在容器裡時它自己也算進去', file: INDICES_FILE, red: ['more-inside'], apply: (s) => replaceOnce(s, /\(scrollLeft <= 0 && boxes/, '(false && boxes') },
+  { id: 'more-guesses-room', group: 'indices', what: '不當場量,把鈕的寬直接算還給容器', file: INDICES_FILE, red: ['more-fixed', 'more-capped', 'more-beside', 'more-nested'], apply: (s) => replaceOnce(replaceOnce(s, /container\.scrollWidth <= container\.clientWidth \+ tolerance\n/, 'container.scrollWidth <= container.clientWidth + tolerance + 40\n'), /if \(!shown\.current\) recompute\.current\(\)/, '') },
+  { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); again\(\) \}\)/, 'new MutationObserver(() => {})') },
+  { id: 'indices-container-only', group: 'indices', what: '只看容器那一層', file: INDICES_FILE, red: ['indices-added', 'indices-from-empty', 'indices-inner', 'indices-outer'], apply: (s) => replaceOnce(replaceOnce(s, /(for \(let row = el\.parentElement; row) && !rows/, '$1 && !row && !rows'), /new MutationObserver\(\(\) => \{ watch\(\); again\(\) \}\)/, 'new MutationObserver(() => {})') },
+  { id: 'indices-one-level', group: 'indices', what: '只看 item 自己那一排,不看外面一層', file: INDICES_FILE, red: ['indices-outer'], apply: (s) => replaceOnce(s, /; row = row\.parentElement\) rows\.add\(row\)/, '; row = null) rows.add(row)') },
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
+  alwaysSmooth('components/Field/use-form-validation.ts', 'form-ignores-motion', 'form-motion', /block: 'center', behavior: smoothUnlessReduced\(\)/, "block: 'center', behavior: 'smooth'"),
   { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
     apply: (s) => replaceOnce(replaceOnce(s, /\{isPlainText\(children\) \? <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText> : children\}/, '{children}'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
   { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
@@ -1596,7 +2446,7 @@ const MOTION_MUTANTS = [
 if (isDirectRun(import.meta.url)) {
   // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段
   if (!ARGS.includes('--source')) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
-  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest') })
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest'), lanes: 3 })
   if (sourceExit || ARGS.includes('--source')) process.exit(sourceExit)
   try {
     if (ARGS.includes('--selftest')) {

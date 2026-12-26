@@ -49,6 +49,11 @@ interface SplitButtonBaseProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
+  /**
+   * 選單對齊整組的哪一邊:`start` = 起始邊(預設)、`end` = 結束邊。
+   * 整組在標題列、工具列這類容器的右側時傳 `end`,選單才不會跑出容器(elevation.spec.md「擺放」第 2 條)。
+   */
+  align?: 'start' | 'end'
   /** 整組停用(兩半一起);兩半不分開停用 */
   disabled?: boolean
   /** 停用的原因(滑過任一半顯示、讀屏念;同 Button `disabledReason`) */
@@ -120,7 +125,7 @@ const sharedEdgeClassName = (disabled: boolean | undefined) => cn(
   !disabled && 'hover:after:absolute hover:after:-inset-y-px hover:after:start-full hover:after:border-s hover:after:border-inherit',
 )
 
-/** 選單以整組為基準:箭頭鈕離整組左緣多遠(選單往回移這麼多,`groupAlignOffset`)、整組多寬(選單最窄 = 它)。 */
+/** 選單以整組為基準:箭頭鈕離整組左緣多遠(對齊起始邊時選單往回移這麼多,`groupAlignOffset`)、整組多寬(選單最窄 = 它)。 */
 interface GroupGeometry { triggerInset: number; width: number }
 
 function useGroupGeometry(group: React.RefObject<HTMLDivElement | null>, trigger: React.RefObject<HTMLButtonElement | null>) {
@@ -150,7 +155,7 @@ const HUG = { width: 'hug' } as const
 
 const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, ref) => {
   const {
-    variant: variantProp, size, iconOnly = false, startIcon, children, onClick, menuLabel, menu,
+    variant: variantProp, size, iconOnly = false, startIcon, children, onClick, menuLabel, menu, align,
     open, defaultOpen, onOpenChange, disabled, disabledReason, className, 'aria-label': ariaLabel, ...rest
   } = props
   const { t } = useI18n()
@@ -237,9 +242,9 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>((props, r
           </DropdownMenuTrigger>
         </div>
       </ButtonGroupContext.Provider>
-      {/* 選單以整組為基準:下方、與整組左緣對齊(DS 預設 side / align / 間距 8 / 翻轉照 DropdownMenuContent);
+      {/* 選單以整組為基準:下方、對齊整組的 `align` 那一邊(箭頭鈕就在整組的結束邊,`end` 不用位移;side / 間距 8 / 翻轉照 DropdownMenuContent);
           最窄 = max(180, 整組寬),內容長再變寬(dropdown-menu.spec.md 寬度那條,基準換成整組) */}
-      <DropdownMenuContent alignOffset={groupAlignOffset(geometry?.triggerInset ?? 0)} minWidth={geometry?.width}>
+      <DropdownMenuContent align={align} alignOffset={groupAlignOffset(align === 'end' ? 0 : geometry?.triggerInset ?? 0)} minWidth={geometry?.width}>
         {menu}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -367,7 +367,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 **實心底字色原則**:step-6 實心底上,白字對比**不低於綠色** → `--on-emphasis`;低於綠色 → `--on-emphasis-dark`;淺色、深色兩個模式各自比。這是已定案的原則,原話與不得重問的範圍見「已定案(禁再問):類別色實心底的前景以綠色為基準」;逐色實測表、換桶與改原則的權限住 `../categorical-color.ts`「實心底字色原則」。
 
-- **只管類別色,不外推到中性灰底**(user 2026-12-23:「你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？」)。PeoplePicker 頭像的移除鈕是淺灰底配 `--foreground`,不屬於這裡的實心底。
+- **只管類別色,不外推到中性灰底**(user 2026-12-23:「你把多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x改成黑色的有問過我嗎？」)。PeoplePicker 頭像的移除鈕走中性實心底配 `--inverse-fg`(見「`--inverse-*` namespace」),不屬於這裡的類別色實心底。
 - 為什麼不直接用 `--foreground`:它是中性底的主文字,淺色時是深色,放在飽和底上不會變白。
 - 做成一對而不是一個固定的白,同 Material 的 `on-primary`([深色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L34)、[淺色](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-color.scss#L93))、Polaris `color-text-brand-on-bg-fill`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/color.ts#L747))。
 - ❌ 淡底(step-1)上不用這一對,用 `--foreground` 或 `--color-{hue}-7`。
@@ -376,7 +376,7 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 
 ### `--inverse-*` namespace：inverse surface 上的內容色
 
-反相底 = 中性實心 `--color-neutral-9`(淺色是深的,深色自動變白);Tag / Avatar 的中性實心款用它當底。上面的內容用這一組,值都 = 對應的那顆在**另一個主題**的值:
+反相底 = 中性實心 `--color-neutral-9`(淺色是深的,深色自動變白);Tag / Avatar 的中性實心款用它當底;PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`,底下的東西才不會混進來。上面的內容用這一組,值都 = 對應的那顆在**另一個主題**的值:
 
 | Token | 對應 | 淺色 | 深色 | 用途 |
 |-------|------|------|------|------|
@@ -579,13 +579,13 @@ Semantic token 按**畫的是什麼**分家,**不同家的 token 不能互借**,
 |---|---|---|
 | 透明 | `--neutral-hover`(neutral-1) | `--neutral-active`(neutral-2) |
 | 「底」`--canvas` / `--surface` / `--surface-raised` | 不換色,疊 `bg-interaction-hover` —— FileItem 大卡片(有 `onClick` 時)、輪播疊在照片上的箭頭 | 疊 `bg-interaction-active` —— 輪播疊在照片上的箭頭;列與卡片按下不深一階 |
-| `--secondary`(neutral-3) | `--secondary-hover`(neutral-4)—— FileItem 小膠囊(有 `onClick` 時);PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上,不透出底下的照片) | `--secondary-active`(neutral-5)—— 目前無使用者,保留 |
+| `--secondary`(neutral-3) | `--secondary-hover`(neutral-4)—— FileItem 小膠囊(有 `onClick` 時) | `--secondary-active`(neutral-5)—— 目前無使用者,保留 |
 | `--neutral-selected`(neutral-2) | `--neutral-selected-hover`(neutral-3) | `--neutral-selected-active`(neutral-4) |
 | 狀態色的淡底 `--info-subtle` 這一組(step-1) | 還沒有。要整列可點時照上方「填色需要的配對還不存在」新增 `--info-subtle-hover` = 同色階 step-2,不用另寫深色值;Button 已按下的淡底只換字色 | 無 |
 | `--border`(neutral-5) | `--border-hover`(neutral-6) | 無 |
 | `--scrollbar-thumb`(= `--border`) | `--scrollbar-thumb-hover`(= `--border-hover`) | 無 —— 只有 ScrollArea 的拇指用 |
 | `--surface-strong`(neutral-6-opaque) | `--surface-strong-hover`(neutral-7-opaque;淺 `#BFBFBF` → `#8C8C8C`、深 `#737373` → `#A6A6A6`) | 無 —— DS 元件沒有在用,值留給產品 |
-| 反相底上的透明子元素 | `--inverse-neutral-hover` | `--inverse-neutral-active` |
+| 反相底上的透明子元素 | `--inverse-neutral-hover` —— Tag 中性實心款與 PeoplePicker 頭像的移除鈕 | `--inverse-neutral-active` |
 | `--primary` / `--info` / `--error` / `--success` / `--warning` | `--{名}-hover` | `--{名}-active` |
 | 12 色相實心底 `--color-{hue}-6` | `--{hue}-hover` | `--{hue}-active` |
 | 12 色相淡底 `--color-{hue}-1` | `--color-{hue}-2` —— 月曆全天 / 跨日長條(有時段事件是透明列,走第一列) | 無 |
@@ -629,12 +629,12 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 | Token | 還沒準備好 / 不可操作? | 語意 | 登記的使用者 |
 |---|---|---|---|
 | `bg-muted`(neutral-2) | **是** | **靜態、不能互動的面** —— 佔位、退化、鎖住 | Skeleton `components/Skeleton/skeleton.tsx#Skeleton`;DataTable 表頭 `components/DataTable/data-table.tsx#HEADER_PANEL`、`components/DataTable/data-table.css#--dt-header-panel-tint`、捲動時還沒載入的列 `components/DataTable/data-table.tsx#unmountedSkeletonStyle`、篩選條件群組 `components/DataTable/data-table-filter-group.tsx#GroupBlock`;Alert 中性款 `components/Alert/alert.tsx#SUBTLE_CONTAINER`;Coachmark 媒體區佔位 `components/Coachmark/coachmark.tsx#Coachmark`;ProfileCard 狀態列 `components/ProfileCard/profile-card.tsx#ProfileCard`;FileViewer 縮圖的佔位層 `components/FileViewer/file-viewer.tsx#Filmstrip`;Steps 還沒解鎖那一步的圓 `components/Steps/steps.tsx#MdLgIndicator`;Avatar 中性淡底 `components/Avatar/avatar.tsx#COLOR_MAP`;捲軸軌道 `tokens/color/semantic.css#--scrollbar-track`;說明頁的行內程式碼、程式碼區塊、表頭 `stories-helpers/document.css#document-code`、`stories-helpers/document.css#document-pre-frame`、`stories-helpers/document.css#document-table`;Notice 示範的中性容器 `stories-helpers/data/notice-containers.ts#SUBTLE_CONTAINER` |
-| `bg-secondary`(neutral-3) | **否** | **正常存在,只是退後一級** —— 淡但認得出來 | Tag 中性款 `components/Tag/tag.tsx#tagVariants`;「+N」圓形 `components/OverflowIndicator/overflow-indicator.tsx#OverflowIndicator`、標籤形 `components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`(都可 Tab 聚焦、滑過開名單);Slider 軌道 `components/Slider/slider.tsx#Slider`;FileItem 小膠囊 `components/FileItem/file-item.tsx#FileItem`;AgentPanel 訊息氣泡 `components/AgentPanel/agent-panel.tsx#AgentMessage`、決策卡的選項 `components/AgentPanel/agent-panel.tsx#AgentDecisionCard`;Badge low `components/Badge/badge.tsx#badgeVariants`;進度的軌道 `components/CircularProgress/circular-progress.tsx#CircularProgress`、`components/ProgressBar/progress-bar.tsx#ProgressBar`;Steps 非線性流程的圓 `components/Steps/steps.tsx#MdLgIndicator`;月曆中性事件長條 `tokens/categorical-color.ts#CAT_EVENT_NEUTRAL`;PeoplePicker 頭像移除鈕 `components/PeoplePicker/person-display.tsx#AvatarDismissOverlay` |
+| `bg-secondary`(neutral-3) | **否** | **正常存在,只是退後一級** —— 淡但認得出來 | Tag 中性款 `components/Tag/tag.tsx#tagVariants`;「+N」圓形 `components/OverflowIndicator/overflow-indicator.tsx#CircleFace`、標籤形 `components/OverflowIndicator/overflow-indicator.tsx#triggerClassName`(都可 Tab 聚焦、滑過開名單);Slider 軌道 `components/Slider/slider.tsx#Slider`;FileItem 小膠囊 `components/FileItem/file-item.tsx#FileItem`;AgentPanel 訊息氣泡 `components/AgentPanel/agent-panel.tsx#AgentMessage`、決策卡的選項 `components/AgentPanel/agent-panel.tsx#AgentDecisionCard`;Badge low `components/Badge/badge.tsx#badgeVariants`;進度的軌道 `components/CircularProgress/circular-progress.tsx#CircularProgress`、`components/ProgressBar/progress-bar.tsx#ProgressBar`;Steps 非線性流程的圓 `components/Steps/steps.tsx#MdLgIndicator`;月曆中性事件長條 `tokens/categorical-color.ts#CAT_EVENT_NEUTRAL` |
 
 - **登記簿**:「登記的使用者」那一格以 `檔案#頂層宣告`(元件 / 函式 / 常數名;CSS 用變數名或 `@utility` 的樣式名)登記,不用行號;閘 `scripts/gates/static/owner-claims-invariant.mjs` C1 讀這兩格:登記的宣告找不到、宣告裡沒用到該列 token、DS 原始碼(story 除外)用了卻沒登記,都紅。
 - **為什麼不能反過來**:Skeleton 用 `bg-secondary` 太深,會搶走真正內容出現時的落差;Tag 的中性款用 `bg-muted` 太淡,小面積認不出來。
 - **常駐色 vs 狀態色**:這兩顆沒有互動時也是這個顏色;`bg-neutral-hover` / `bg-neutral-active` 只在滑過、按住時出現,而且只給平常是透明底的元素用。
-- **可以點的東西站在 `bg-secondary` 上**:滑過要換底色就換 `--secondary-hover`(可點的小膠囊、月曆中性長條、頭像移除鈕);「+N」點了沒有作用、決策卡的選項由圓圈 / 方框回應,底色都不變。`bg-muted` 不當可互動元素的靜止底,所以沒有滑過配對。FileViewer 的縮圖鈕可以點,所以 `bg-muted` 掛在佔位層,不掛在鈕上。
+- **可以點的東西站在 `bg-secondary` 上**:滑過要換底色就換 `--secondary-hover`(可點的小膠囊、月曆中性長條);「+N」點了沒有作用、決策卡的選項由圓圈 / 方框回應,底色都不變。`bg-muted` 不當可互動元素的靜止底,所以沒有滑過配對。FileViewer 的縮圖鈕可以點,所以 `bg-muted` 掛在佔位層,不掛在鈕上。
 - **邊界:停用與唯讀的控件不用 `bg-muted`**。停用用 `--bg-disabled`;唯讀用 `--bg-readonly`(唯讀仍可聚焦、選取、送出,只是不能改值,不是停用;同 Carbon,[read-only states](https://github.com/carbon-design-system/carbon-website/blob/5e9cd1da43c32d3d3b991dc947b427f674da61a8/src/pages/patterns/read-only-states-pattern/index.mdx?plain=1#L322-L325))。三顆目前同為 neutral-2,分開才能各自調整。
 
 ## 邊框 / 分隔
@@ -681,7 +681,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 ## 主題
 
-整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。
+整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。Windows 強制高對比不是主題,狀態怎麼畫見 `forced-colors.spec.md`。
 
 **切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復,整頁的語意色在同一幀換成新主題的值,不會有的元件 150ms 淡過去、其餘立即換(owner 原話:「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」)。值沒變就不動。同樣「換主題時插一段 `transition: none !important`、換完拿掉」的有:[next-themes](https://github.com/pacocoursey/next-themes/blob/3a43743798db3008a0fc59e8bcc9d6e1bb5d4752/next-themes/src/index.tsx#L225-L245)、[Chakra UI](https://github.com/chakra-ui/chakra-ui/blob/57cb707593b56292c7f61825ac9f1be82c280c3f/packages/components/color-mode/src/color-mode.utils.ts#L48-L67)、[Mantine](https://github.com/mantinedev/mantine/blob/6c7b84b6c46173397789f9f0ea1e2e05734ea6ed/packages/@mantine/core/src/core/MantineProvider/use-mantine-color-scheme/use-mantine-color-scheme.ts#L7-L40)。
 

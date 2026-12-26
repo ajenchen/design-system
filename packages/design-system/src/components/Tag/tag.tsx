@@ -10,6 +10,7 @@ import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
+import { isLaidOut } from "@/design-system/lib/when-laid-out"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Tag（inline label）─────────────────────────────────────────────────────
@@ -159,34 +160,32 @@ function TagInner(
 ) {
   const solidClass = solid ? SOLID_CLASSES[color ?? 'neutral'] : undefined
   // 截斷偵測用 SSOT 引擎 `useTruncated`(patterns/element-anatomy 的 hook)。Tag 走**變異型**:
-  //   - measure = Canvas measureText(flex 內 scrollWidth 不可靠,line 20)：observe root、量測內層
-  //     `[data-tag-text]` span(trigger≠量測元素);回 undefined = 無法量測時保留前一 state。
+  //   - ref 掛在放字的那一格(`[data-tag-text]`),不掛最外層:最外層的寬由容器決定時,多了移除鈕或圖示,
+  //     只有這一格變窄、最外層不變(2026-12-26)。提示與焦點仍在最外層。
+  //   - measure = Canvas measureText(flex 內 scrollWidth 不可靠,line 20);回 undefined = 無法量測時保留前一 state。
   //   - timing='layoutEffect'(避免 paint flash)/ deps=[children](children 變重量)/ recheckAfterPaint=false
   //     (Tag 原本即無 rAF/timeout 二次量)—— 三處變異全走 options,行為零漂移。
-  const { ref: ownRef, isTruncated } = useTruncated<HTMLDivElement>({
-    measure: (el) => {
+  const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>({
+    measure: (textSpan) => {
       // **不要在這裡加快取。**(2026-09-14 實測退回)
       // 分支曾為這支加兩層快取(字型 + 文字寬),想省掉 `getComputedStyle` 與 `measureText`。
       // CPU 剖析(dpr2 + CPU×6,同機交錯)實測反而更貴:main 223ms / 加快取後 380ms /
       // 再把快取鍵最佳化(WeakMap 省掉 closest、theme+縮放提到模組層)後 412ms。
       // 原因:每次呼叫要組兩個字串當鍵再各查一次 Map,其中一個鍵含 Tag 的 Tailwind class
       // (數百字元)—— 組字串加雜湊兩次,比它想省的那兩個瀏覽器呼叫還貴。
-      const textSpan = el.querySelector('[data-tag-text]') as HTMLElement | null
       const ctx = getMeasureCtx()
-      if (!textSpan || !ctx) return undefined
+      // 整塊藏起來時寬是 0,不是被截斷:不量、留著藏之前的,不然切回來第一格每一顆都多一個 Tab 停點(BL-1373)
+      if (!ctx || !isLaidOut(textSpan)) return undefined
       const text = textSpan.textContent || ''
       const cs = getComputedStyle(textSpan)
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      const textWidth = ctx.measureText(text).width
-      const padL = parseFloat(cs.paddingLeft) || 0
-      const padR = parseFloat(cs.paddingRight) || 0
-      const needed = textWidth + padL + padR
-      return needed > textSpan.clientWidth + 1
+      return ctx.measureText(text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) > textSpan.clientWidth + 1
     },
     deps: [children],
     timing: 'layoutEffect',
     recheckAfterPaint: false,
   })
+  const ownRef = React.useRef<HTMLDivElement>(null)
   const composedRef = useComposedRefs<HTMLDivElement>(ownRef, forwardedRef)
 
   const label = typeof children === 'string' ? children : ''
@@ -210,12 +209,12 @@ function TagInner(
       // pattern 原文:tooltip 在元素「收到鍵盤焦點」或 hover 時顯示,trigger 可 focus 是
       // W3C 官方 pattern 前提;Radix Tooltip focus-open 自動生效 → 鍵盤 Tab 到即見全文。
       // 未截斷不入 tab 序(維持 tag.spec「靜態 Tag 不取得 focus」預設,不汙染 tab order)。
-      tabIndex={isTruncated ? 0 : undefined}
+      // 握著焦點時變寬、不再截斷:停點留到焦點離開(-1 = 不進 Tab 序),直接拿掉的話焦點當場掉到最外層。
+      tabIndex={isTruncated ? 0 : ownRef.current && ownRef.current === document.activeElement ? -1 : undefined}
       className={cn(
         tagVariants({ color, size }),
         solidClass,
         'w-fit min-w-0 overflow-hidden',
-        isTruncated && '',
         className,
       )}
       // 2026-05-18 Round 5 fix(per Codex M31 Round 5 verdict + user 拍板「那就開始做」):
@@ -238,7 +237,7 @@ function TagInner(
           16px 頭像上下淨空 sm 2px / md 4px 含邊框,往外畫的框被 Tag 與這一格裁掉(2026-10-21 r1b R1b-DT3:多人欄位內搜尋的頭像名片觸發點整圈看不到)。
           往內由宿主 Tag 承擔,Avatar 本身維持預設往外(「同一個底層元件被另一個元件放進貼邊的位置」) */}
       {avatar && <span className="shrink-0 w-4 h-4 rounded-full overflow-hidden inline-grid place-content-center [&>*]:w-full [&>*]:h-full [&_*:focus-visible]:focus-ring-inset">{avatar}</span>}
-      <span data-tag-text="" className="px-1 truncate min-w-0">{children}</span>
+      <span ref={textRef} data-tag-text="" className="px-1 truncate min-w-0">{children}</span>
       {onRemove && <TagDismiss onRemove={onRemove} label={removeAriaLabel ?? label} solid={solid} color={color ?? 'neutral'} />}
     </div>
   )

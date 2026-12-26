@@ -32,6 +32,10 @@ const STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-
 // 進場動畫拉長:等動畫收完的量法照樣要綠,沒等的要紅
 const SLOW_ENTER = '[data-state="open"] { animation-duration: 1500ms !important; }'
 
+// 沒等就量的那一組:動畫停在第一格直到量完,機器多慢都量得到「還沒收完」(只拉長 1500ms 時,慢機器量到時動畫已經收完、對照組紅不了)
+const HOLD_ENTER = ' html[data-hold-enter] [data-state="open"] { animation-play-state: paused !important; }'
+const holdEnter = (page, on) => page.evaluate((v) => document.documentElement.toggleAttribute('data-hold-enter', v), on)
+
 const MUTANTS = [
   { name: '左欄上方讓出量拿掉', expect: ['SC1', 'SC3'], css: '[data-calendar-side-column] { padding-top: 0 !important; }' },
   { name: '左欄被往下推 12(直線沒接上頁首)', expect: ['SC1', 'SC2'], css: '[data-calendar-side-column] { margin-top: 12px !important; }' },
@@ -41,13 +45,14 @@ const MUTANTS = [
   { name: '＋的選單沒有「建議」小標', expect: ['SC6'], add: true, css: '[cmdk-group-heading] { display: none !important; }' },
   { name: '＋的選單列出已經在側欄的', expect: ['SC6'], relistAdded: true },
   { name: '選項沒有色票(顏色選單與＋的選單)', expect: ['SC5', 'SC6'], add: true, css: '[role="option"] [data-prefix-type="content"] { display: none !important; }' },
-  { name: '進場動畫拉長而沒有等它收完就量', expect: ['SC5', 'SC6'], add: true, noSettle: true, css: SLOW_ENTER },
+  { name: '進場動畫拉長而沒有等它收完就量', expect: ['SC5', 'SC6'], add: true, noSettle: true, css: SLOW_ENTER + HOLD_ENTER },
   { name: '進場動畫拉長、照等', expect: [], add: true, css: SLOW_ENTER },
 ]
 
 /** 等選單進場動畫收完再量:動畫中途整張選單是縮小的,色票 16 / 14 會量成 15.2 / 13.3(2026-12-22 CI 實測)。等不到靜止 = 儀器失效 */
 async function settleMenu(page, mutant) {
   if (mutant?.noSettle) return
+  await holdEnter(page, false)
   const quiet = await settleAfterInteraction(page)
   if (!quiet.ok) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'probe', reason: '選單打開後等不到靜止,量不到色票' })
 }
@@ -97,7 +102,7 @@ async function runMenu(page, mutant) {
   const options = page.getByRole('option')
   const names = async () => (await list.locator('label').allTextContents()).map((t) => t.trim())
   const onEntry = () => entry.evaluate((el) => el === document.activeElement)
-  const openMenu = async () => { await entry.focus(); await page.keyboard.press('Enter'); await options.first().waitFor({ timeout: 5000 }); await settleMenu(page, mutant) }
+  const openMenu = async () => { if (mutant?.noSettle) await holdEnter(page, true); await entry.focus(); await page.keyboard.press('Enter'); await options.first().waitFor({ timeout: 5000 }); await settleMenu(page, mutant) }
   const closed = () => options.first().waitFor({ state: 'detached', timeout: 5000 })
   const settle = () => settleMenu(page)
   const before = await names()
@@ -171,11 +176,13 @@ async function runAdd(page, mutant) {
     return { cell: c.width, dot: d.width, centered: Math.abs((c.left + c.right) / 2 - (d.left + d.right) / 2) <= 0.5 && Math.abs((c.top + c.bottom) / 2 - (d.top + d.bottom) / 2) <= 0.5, color: getComputedStyle(dot).backgroundColor }
   }
   const color = dialog.getByRole('combobox')
+  if (mutant?.noSettle) await holdEnter(page, true)
   await color.click()
   const options = page.getByRole('option')
   await options.first().waitFor({ timeout: 5000 })
   await settleMenu(page, mutant)
   const swatches = await options.evaluateAll((els, fn) => { const read = new Function(`return (${fn})`)(); return els.map((el) => ({ name: el.textContent.trim(), ...(read(el.querySelector('[data-prefix-type="content"]')) ?? {}) })) }, swatchOf.toString())
+  if (mutant?.noSettle) await holdEnter(page, false)
   await page.getByRole('option', { name: '洋紅色' }).click()
   const fieldDot = await color.evaluate((el) => { const lead = [...el.querySelectorAll('span[aria-hidden]')].find((s) => s.firstElementChild && getComputedStyle(s.firstElementChild).borderRadius !== '0px'); return lead ? getComputedStyle(lead.firstElementChild).backgroundColor : null })
   await dialog.getByRole('button', { name: '新增', exact: true }).click()

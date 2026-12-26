@@ -1,5 +1,5 @@
 // @anatomy-rationale:
-//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 跟「+N」同一組灰(person-display.tsx),見 OverflowIndicator 設計規格「尺寸對照表」。
+//   ColorMatrix N/A — 欄位外框的顏色見 Field 設計規格「色彩對照表」,選單列見 DropdownMenu 設計規格「色彩對照表」;頭像上的移除 × 是中性實心底配反相字色(person-display.tsx),跟 Tag 中性實心款同一組,見 Tag 設計規格「色彩對照表」。
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 import { useState, type ComponentProps } from 'react'
@@ -93,7 +93,7 @@ export const Overview: Story = {
                 ['pillWrap', 'boolean', 'true', '允許標籤換行'],
                 ['showDisplayEndIcon', 'boolean', 'false', '檢視模式顯示尾端箭頭'],
                 ['maxHeight', 'number | string', '—', '清單高度的上限，超出時捲動'],
-                ['minWidth', 'number', '—', '選單最小寬度，只能比欄位更寬'],
+                ['minWidth', 'number', '—', '選單最小寬度，只能比預設的 240px 和欄位寬更寬'],
                 ['defaultOpen', 'boolean', 'false', '一開始就展開選單'],
                 ['onOpenChange', '(open: boolean) => void', '—', '選單開關時呼叫'],
                 ['disabled', 'boolean', 'false', '停用整欄'],

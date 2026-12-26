@@ -15,7 +15,8 @@
 //      同一頁另量說明頁(視窗 1440,內容區比範例頁窄,2026-12-18 實量 938)與範例頁 1440:哪一張表放不放得下隨內容變,
 //      所以這兩格不預設結果,逐塊判兩面 —— 捲得動 ⇔ 是停點(BL-656 原本就是說明頁溢出卻沒有停點、範例頁放得下仍多一站)。
 //   P. 手機寬(390):放不下時只有捲動區自己捲 —— 整頁不被撐寬,說明表格的文字也不先被擠成一行三四個字的窄條(typography.spec.md「表格至少這麼寬」)。
-// @font-independent: 手機寬那三格的 Range 只取說明表格一格文字的框,判的是「窄於 60px 又折成 4 行以上」;會這樣只因為欄被擠窄,欄寬由表格規則給(整張照內容寬排、最後一欄至少 160),換字型只差幾 px,不會把沒被擠的格子變成又窄又多行(BL-276)
+//   R. 手機寬(390)的自動「文件」頁:參數表右上角的還原圖示不壓到表頭最後一格的字(BL-1054;.storybook/docs-page.css)。只比兩個框有沒有重疊。
+// @font-independent: R 只判圖示跟字有沒有重疊,圖示整顆在表格上面那一行、跟字寬無關。手機寬那幾格的 Range 只取說明表格一格文字的框,判的是「窄於 60px 又折成 4 行以上」;會這樣只因為欄被擠窄,欄寬由表格規則給(整張照內容寬排、最後一欄至少 160),換字型只差幾 px,不會把沒被擠的格子變成又窄又多行(BL-276)
 //   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
 //      指名量「第幾個捲動區、叫什麼」:那一頁三張表只有第 1 張給了名稱,在 700 寬就放得下(2026-12-22 PR #201:別張表捲得動、沒給名稱,
 //      被當成「名稱不見了」);受測的那一個在這個寬度放得下 = 視窗寬不對、沒量到,跟「名稱不見了」分開講。
@@ -30,6 +31,11 @@
 //   G. 鍵盤聚焦時只看得到一圈框(2026-12-25):框圖層跟 Viewport 同一個位置、同一個大小 —— ScrollArea 沒有內距、有內距(class / 行內)、有貼底線、
 //      內容有底色、使用端寫 `[&>*]:p-*`、`[&_span]:p-*` 都一樣。Viewport 自己的框就是 0.1.0-beta.167 的那一圈。
 //
+//   H. SurfaceBody(2026-12-26 BL-1126):聚焦、捲到一半時四邊每一點都畫在有定位的列上面 —— 有定位的外殼、沒有定位的外殼、Popover、使用端自己寫了
+//      `after:`;沒有焦點時不多一個元素,聚焦前後版面不動;外面隔著另一個捲動區、使用端把內文縮放時不放框(會畫到標題列上、會看到兩圈)。
+//
+//   I. 整塊藏起來再切回來(BL-1373):切回來畫完的第一格,`tabindex` 與名稱就跟藏之前一樣,不晚一格才掛回去。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -41,6 +47,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「ScrollArea 本身有內距時,框圖層跟 Viewport 一樣退在內距裡,只看得到一圈」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
@@ -53,6 +60,8 @@
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
+//       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
+//       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -63,13 +72,14 @@ import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 const SLACK = 1
 
 /**
- * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: { index: number, label: string }, bothWays?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
+ * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: { index: number, label: string }, bothWays?: boolean, shrinks?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
  * @returns {string[]} 不符的那幾條
  */
 export function judge(cases) {
   const bad = []
   for (const c of cases) {
-    if (!c.viewports.length) { bad.push(`${c.name}:量不到任何捲動區(範例改了?)`); continue }
+    // 跟著窄的示範(縮到放得下、不另外捲)本來就可以沒有捲動區,只判整頁寬
+    if (!c.viewports.length && !c.shrinks) { bad.push(`${c.name}:量不到任何捲動區(範例改了?)`); continue }
     for (const [i, v] of c.viewports.entries()) {
       const scrolls = v.dy > SLACK || v.dx > SLACK
       if (v.tabindex === '0' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下(縱 ${v.dy}px / 橫 ${v.dx}px)卻是 Tab 停點`)
@@ -83,6 +93,7 @@ export function judge(cases) {
       if (!Number.isFinite(c.pageDx) || !Array.isArray(c.squeezed)) bad.push(`${c.name}:整頁寬或擠扁的格子沒量到`)
       else {
         if (c.pageDx > SLACK) bad.push(`${c.name}:整頁被撐寬 ${c.pageDx}px,應該只有捲動區自己捲`)
+        if (c.clipped?.length) bad.push(`${c.name}:結構圖自己被壓窄、右邊切掉,捲到最右也看不到 —— ${c.clipped.slice(0, 3).join(' / ')}`)
         if (c.squeezed.length) bad.push(`${c.name}:文字被擠成窄條,應該先橫向捲 —— ${c.squeezed.slice(0, 3).join(' / ')}`)
       }
     }
@@ -92,6 +103,7 @@ export function judge(cases) {
       const which = `${c.name}:第 ${c.named.index + 1} 個捲動區(名稱「${c.named.label}」)`
       if (!v) bad.push(`${which}量不到(範例改了?)`)
       else if (!(v.dy > SLACK || v.dx > SLACK)) bad.push(`${which}在這個寬度放得下(橫 ${v.dx}px),這一格沒量到「捲得動時具名」那一面 —— 視窗寬不對,換更窄的寬`)
+      else if (c.axis === 'x' && v.dy > SLACK) bad.push(`${which}只該橫向捲,上下也多出 ${v.dy}px(裡面的字被壓到折行)`)
       else if (v.role !== 'region' || v.label !== c.named.label) bad.push(`${which}捲得動時應是具名區域,量到 role=${v.role ?? '沒有'}、名稱=${v.label ?? '沒有'}`)
     }
     if (c.mustScroll && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.tabindex === '0')) {
@@ -125,8 +137,25 @@ const SELFTEST_TABLE = [
   ['手機寬:說明欄先被擠成窄條(修前形狀)', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: ['設定最小、初始 52px'], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:整頁被撐寬', [{ name: '行事曆(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 10, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:整頁寬沒量到 = 紅', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
+  ['手機寬:結構圖沒包進捲動區,只有上面的切換捲得動(BL-1303 修前形狀)', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 1, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 0, dx: 91, role: 'region', label: '檢閱器的切換' }] }], false],
+  ['手機寬:結構圖旁的高度標註被壓到折行,上下也捲得動', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 0, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 10, dx: 181, role: 'region', label: '尺寸示意圖' }] }], false],
+  ['手機寬:包進捲動區了,結構圖自己還是被壓窄切掉(BL-1303)', [{ name: 'Item Anatomy「檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], clipped: ['453px 裝 489px'], viewports: [{ tabindex: '0', dy: 0, dx: 250, role: 'region', label: '結構圖' }] }], false],
   ['正確:手機寬只有捲動區自己捲', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
+  ['手機寬:跟著窄的示範把整頁撐寬(BL-1274 修前)', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 226, squeezed: [], viewports: [] }], false],
+  ['正確:跟著窄的示範沒有捲動區、整頁沒被撐寬', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 0, squeezed: [], viewports: [] }], true],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
+]
+
+/** (R)還原圖示與表頭的字:m = { icon, text }(各 { left, right, top, bottom });量不到 = 紅 */
+export function judgeReset(m) {
+  if (!m?.icon || !m?.text) return ['參數表的還原圖示:量不到圖示或表頭的字(Storybook 換了結構?)']
+  const w = Math.min(m.icon.right, m.text.right) - Math.max(m.icon.left, m.text.left), h = Math.min(m.icon.bottom, m.text.bottom) - Math.max(m.icon.top, m.text.top)
+  return w > 0 && h > 0 ? [`參數表的還原圖示:手機寬壓到「Control」${Math.round(w)}px 寬、${Math.round(h)}px 高`] : []
+}
+const RESET_TABLE = [
+  ['還原圖示:修前形狀(壓到字)', { icon: { left: 319, right: 333, top: 40, bottom: 54 }, text: { left: 291, right: 339, top: 38, bottom: 58 } }, false],
+  ['還原圖示:在表格上面一行', { icon: { left: 319, right: 333, top: 7, bottom: 21 }, text: { left: 291, right: 339, top: 38, bottom: 58 } }, true],
+  ['還原圖示:量不到 = 紅', { icon: null, text: null }, false],
 ]
 
 /**
@@ -190,8 +219,50 @@ const ONE_RING_TABLE = [
   ['正確', [{ name: '有內距', d: [0, 0, 0, 0] }], true],
 ]
 
+/**
+ * (H)SurfaceBody 的框元素:`rest` = 沒有焦點時的框元素數、`shown` = 聚焦時畫出來的數、`moved` = 聚焦前後版面有沒有動、`none` = 這一格不該有框
+ * @param {{ name: string, rest?: number, shown?: number, moved?: boolean, none?: boolean }[]} rows
+ */
+export function judgeSurfaceRing(rows) {
+  if (!rows.length) return ['SurfaceBody 的框:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, rest, shown, moved, none }) => rest === undefined ? [`SurfaceBody「${name}」:沒量到,儀器失效不算通過`] : [
+    rest > 0 && `SurfaceBody「${name}」:沒有焦點時就有框元素 ${rest} 個(會改到使用端 [&>*]、first: 選到的東西)`,
+    moved && `SurfaceBody「${name}」:聚焦之後版面動了`,
+    shown !== (none ? 0 : 1) && `SurfaceBody「${name}」:聚焦時框元素畫了 ${shown} 個(應 ${none ? 0 : 1})`,
+  ].filter(Boolean))
+}
+const SURFACE_RING_TABLE = [
+  ['修前形狀:沒有框元素', [{ name: 'Popover', rest: 0, shown: 0, moved: false }], false],
+  ['沒有焦點時就多一個元素', [{ name: 'Popover', rest: 1, shown: 1, moved: false }], false],
+  ['聚焦之後版面動了', [{ name: 'Popover', rest: 0, shown: 1, moved: true }], false],
+  ['外面隔著捲動區還畫', [{ name: '隔著捲動區', rest: 0, shown: 1, moved: false, none: true }], false],
+  ['沒量到 = 紅', [{ name: 'Popover' }], false],
+  ['正確', [{ name: 'Popover', rest: 0, shown: 1, moved: false }, { name: '隔著捲動區', rest: 0, shown: 0, moved: false, none: true }], true],
+]
+
+/**
+ * (I)藏起來再切回來。三個讀數都是 `tabindex / role / 名稱`:`before` = 藏之前、`hidden` = 真的藏住了、`first` = 切回來畫完的第一格
+ * @param {{ before?: string, hidden?: boolean, first?: string }} m
+ */
+export function judgeReshow({ before, hidden, first }) {
+  if (!hidden || before !== '0 / region / 任務清單') return [`藏起來再切回來:沒量到(藏之前 ${before}、藏住 ${hidden}),儀器失效不算通過`]
+  return first === before ? [] : [`藏起來再切回來:第一格是「${first}」,應跟藏之前一樣「${before}」(scroll-area.tsx useViewportOverflows:藏著時不量)`]
+}
+const RESHOW_TABLE = [
+  ['修前形狀:第一格不是停點、沒有名稱', { before: '0 / region / 任務清單', hidden: true, first: 'null / null / null' }, false],
+  ['沒真的藏住 = 紅', { before: '0 / region / 任務清單', hidden: false, first: '0 / region / 任務清單' }, false],
+  ['沒量到 = 紅', {}, false],
+  ['正確', { before: '0 / region / 任務清單', hidden: true, first: '0 / region / 任務清單' }, true],
+]
+
 function selftest() {
   let fail = 0
+  for (const [name, m, wantPass] of RESHOW_TABLE) {
+    const pass = judgeReshow(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(藏起來再切回來)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, cases, wantPass] of RING_SELFTEST_TABLE) {
     const pass = judgeRing(cases).length === 0
     const ok = pass === wantPass
@@ -209,6 +280,18 @@ function selftest() {
     const ok = pass === wantPass
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(自己的 after:)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, rows, wantPass] of SURFACE_RING_TABLE) {
+    const pass = judgeSurfaceRing(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(SurfaceBody 的框)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, m, wantPass] of RESET_TABLE) {
+    const pass = judgeReset(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
@@ -241,7 +324,7 @@ const VP = '[data-radix-scroll-area-viewport]'
 const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
 /** 同一頁的說明頁:這一則在說明頁裡的容器是 `#story--<id>`(它最後才畫,等它的捲動區出現才量) */
 const TABLE_DOCS = 'design-system-patterns-item-anatomy--docs'
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁] */
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null;好幾個照順序點), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁 / 手機寬(phone)/ 跟著窄、不另外捲(shrinks)] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
@@ -254,11 +337,45 @@ const STORIES = [
   ['說明表格「ProgressBar 總覽」(視窗寬 390)', 'design-system-components-progressbar-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
   ['說明表格「Field 總覽」型別欄加起來超過 760(視窗寬 390)', 'design-system-components-field-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「近午夜的短事件」(視窗寬 390)', 'design-system-components-calendar-設計規格--late-night-short-events', true, null, { width: 390, axis: 'x', phone: true }],
+  ['分頁「容器變窄時先收什麼」(視窗寬 390)', 'design-system-components-pagination-設計規格--narrow-ladder', true, null, { width: 390, axis: 'x', phone: true }],
+  ['單選清單「元件檢閱器」(視窗寬 390)', 'design-system-components-radiogroup-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  // 指名的那幾則不等捲動區出現:沒包進捲動區是產品的錯,要判紅、不是儀器失效
+  // 檢閱器的結構圖(BL-1303):指名「尺寸示意圖」那一塊捲得動 —— 內框會裁切,沒包進捲動區時右邊幾格看不到也捲不到。預設寬度剛好放得下的,先切到較寬的狀態再量
+  ['可輸入下拉「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-combobox-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['下拉單選「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-select-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['下拉選單「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-dropdownmenu-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['選單列「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-internal-menu-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['按鈕「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-button-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['日期欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-datepicker-設計規格--inspector', true, ['[aria-label="Clearable"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['標籤「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-tag-設計規格--inspector', true, ['[aria-label="Size"] [role=radio]:last-child', '[aria-label="Icon"] [role=radio]:last-child', '[aria-label="Dismiss"] [role=radio]:last-child', '[aria-label="Solid"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['輸入欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-input-設計規格--inspector', true, ['[aria-label="startIcon"] [role=radio]:last-child', '[aria-label="loading"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['數字欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-numberinput-設計規格--inspector', true, ['[aria-label="endAction"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['行事曆「團隊行事曆」(視窗寬 390)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「工具列由產品自己組」(視窗寬 390)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
+  ['標題列「溢出機制」(視窗寬 390)', 'design-system-patterns-action-bar--overflow', true, null, { width: 390, axis: 'x', phone: true }],
+  ['Item Anatomy「檢閱器」(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  ['Item Anatomy「檢閱器」前綴與後綴都開(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, ['[aria-label="有無後綴"] [role=radio]:first-child'], { width: 390, axis: 'x', phone: true }],
+  // 中間寬度也量:整塊包進捲動區時,900 寬的右側面板會被擠出去(BL-1274)
+  ['Item Anatomy「檢閱器」(視窗寬 768)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 768, phone: true, mustFit: true }],
+  ['Item Anatomy「檢閱器」(視窗寬 900)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 900, phone: true, mustFit: true }],
+  ['Item Anatomy「對齊容器」(視窗寬 390)', 'design-system-patterns-item-anatomy--alignment-threshold', true, null, { width: 390, axis: 'x', phone: true }],
+  ['樹「步驟引導」(視窗寬 390)', 'design-system-components-treeview-展示--stepper', true, null, { width: 390, axis: 'x', phone: true }],
+  ['表格「選取 + 批次操作」的工具列(視窗寬 390)', 'design-system-components-datatable-展示--with-bulk-actions', true, null, { width: 390, axis: 'x', phone: true }],
+  ['表格「專案排程全功能整合」的工具列(視窗寬 390)', 'design-system-components-datatable-展示--roadmap-all-in-one', true, null, { width: 390, axis: 'x', phone: true }],
+  ['分頁「預設」(視窗寬 390)', 'design-system-components-tabs-展示--default', false, null, { width: 390, phone: true, shrinks: true }],
+  ['分頁「分頁旁的按鈕不切換分頁」(視窗寬 390)', 'design-system-components-tabs-展示--with-suffix', false, null, { width: 390, phone: true, shrinks: true }],
+  ['分頁「權限改變後換到可用的分頁」(視窗寬 390)', 'design-system-components-tabs-展示--permission-change', false, null, { width: 390, phone: true, shrinks: true }],
+  ['就地編輯「任務標題」(視窗寬 390)', 'design-system-components-inlineedit-展示--task-title', false, null, { width: 390, phone: true, shrinks: true }],
+  ['Item Anatomy「閱讀模式比較」(視窗寬 390)', 'design-system-patterns-item-anatomy--reading-modes', false, null, { width: 390, phone: true, shrinks: true }],
+  ['Item Anatomy「閱讀模式比較」(視窗寬 640)', 'design-system-patterns-item-anatomy--reading-modes', false, null, { width: 640, phone: true, shrinks: true }],
+  ['Item Anatomy「列後面的三個位置」(視窗寬 390)', 'design-system-patterns-item-anatomy--row-end-positions', false, null, { width: 390, phone: true, shrinks: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
 
 const cases = []
 for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...extra } = {}] of STORIES) {
+  const clicks = [clickFirst ?? []].flat()
   try {
     await pg.setViewportSize({ width, height: 800 })
     if (docs) {
@@ -266,10 +383,10 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
       await pg.goto(url)
       await waitForDocsRender(pg, { docsId: id, label: name, url, notFound: sv.notFound })
       await pg.waitForSelector(`#story--${TABLE_PAGE} ${VP}`, { timeout: 30000 })
-    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? VP, settleFrames: 10, notFound: sv.notFound })
-    if (clickFirst) {
-      await pg.click(clickFirst)
-      await pg.waitForSelector(VP, { timeout: 10000 })
+    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clicks[0] ?? (extra.shrinks || extra.named ? '#storybook-root > *' : VP), settleFrames: 10, notFound: sv.notFound })
+    if (clicks.length) {
+      for (const c of clicks) await pg.click(c)
+      if (!extra.named) await pg.waitForSelector(VP, { timeout: 10000 })
     }
   } catch (e) {
     if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
@@ -285,6 +402,8 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
   // 手機寬另量兩件:整頁有沒有被撐寬、說明表格的格子有沒有被擠成窄條(6 字以上、寬 60px 以下、4 行以上)
   const phone = extra.phone ? await pg.evaluate(() => ({
     pageDx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    // 結構圖的外框(行內樣式畫一圈 outline、自己會裁切)
+    clipped: [...document.querySelectorAll('#storybook-root [style*="outline"]')].flatMap((e) => (/hidden|clip/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 ? [`${e.clientWidth}px 裝 ${e.scrollWidth}px`] : [])),
     squeezed: [...document.querySelectorAll('#storybook-root .document-table :is(td, th)')].flatMap((e) => {
       const range = document.createRange(); range.selectNodeContents(e)
       const b = range.getBoundingClientRect(), text = e.textContent.trim()
@@ -303,6 +422,27 @@ const RING_STORIES = [
   ['對話框「長內容:開啟狀態」主體', 'design-system-components-dialog-展示--long-content-open', `${VP}[tabindex="0"]`],
   ['AppShell 主內容區(行事曆:側欄日期導覽)', 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources', '#app-shell-main'],
 ]
+// (R)手機寬的自動文件頁:還原圖示與表頭的字
+await pg.setViewportSize({ width: 390, height: 800 })
+const RESET_DOCS = 'design-system-components-pagination-展示--docs'
+let reset = null
+try {
+  const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(RESET_DOCS)}&viewMode=docs`
+  await pg.goto(url)
+  await waitForDocsRender(pg, { docsId: RESET_DOCS, label: '參數表的還原圖示', url, notFound: sv.notFound })
+  await pg.waitForSelector('.docblock-argstable thead th', { timeout: 30000 })
+  await settleAfterInteraction(pg, { frames: 10 })
+  reset = await pg.evaluate(() => {
+    const table = document.querySelector('.docblock-argstable'), text = document.createRange()
+    text.selectNodeContents([...table.querySelectorAll('thead th')].at(-1))
+    const box = (r) => r && { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+    return { icon: box(table.parentElement.querySelector(':scope > div > button svg')?.getBoundingClientRect()), text: box(text.getBoundingClientRect()) }
+  })
+} catch (e) {
+  if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
+  console.error(`✗ INSTRUMENT-FAIL 參數表的還原圖示:${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+}
+console.log(`  還原圖示:${JSON.stringify(reset)}`)
 const ringRows = []
 await pg.setViewportSize({ width: 1280, height: 800 })
 const settle = async () => (await settleAfterInteraction(pg, { frames: 6 })).ok
@@ -335,8 +475,30 @@ const ONE_RING = [
   ['沒有內距', {}], ['有內距(class)', { className: 'p-6' }], ['有內距(行內,四邊不同)', { style: { padding: '8px 24px 16px 12px' } }],
   ['有內距,使用端寫 [&>*]:p-* 與 [&_span]:p-*', { className: 'p-6 [&>*]:p-2 [&_span]:p-1' }], ['貼底線', { className: 'border-b-4 border-error' }], ['貼底線 + 有內距', { className: 'border-b-4 border-error p-6' }],
 ]
-createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}</>)`
+createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}<div id="reshow"><ScrollArea aria-label="任務清單" className="h-40">{filled}</ScrollArea></div></>)`
 const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
+const SURFACE_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { SurfaceHeader, SurfaceBody, SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
+const rows = Array.from({ length: 30 }, (_, i) => <div key={i} className="relative -mx-[var(--layout-space-loose)] h-8 bg-secondary">任務 {i}</div>)
+const body = { id: 'body', tabIndex: 0, role: 'region', 'aria-label': '任務清單' }
+const shell = 'flex h-[280px] w-[360px] flex-col overflow-hidden rounded-lg border border-border bg-surface-raised'
+const Shell = ({ className = '', bodyClass = '', footer = false }) => <div data-shell="" className={shell + ' ' + className}><SurfaceHeader>任務</SurfaceHeader><SurfaceBody {...body} className={bodyClass}>{rows}</SurfaceBody>{footer && <SurfaceFooter>共 30 筆</SurfaceFooter>}</div>
+const CASES: any = {
+  '有定位的外殼,後面接頁尾': <Shell className="relative" footer />,
+  '沒有定位的外殼': <Shell />,
+  'Popover': <Popover defaultOpen><PopoverTrigger asChild><button>開</button></PopoverTrigger><PopoverContent data-shell="" maxHeight={260}><PopoverHeader><PopoverTitle>任務</PopoverTitle></PopoverHeader><PopoverBody {...body}>{rows}</PopoverBody></PopoverContent></Popover>,
+  '使用端自己寫了 after:': <Shell bodyClass="after:block after:h-1 after:bg-error" />,
+  '使用端給了圓角': <Shell bodyClass="rounded-lg" />,
+  '不該有框:使用端縮小內文': <Shell bodyClass="scale-95" />,
+  '不該有框:外面隔著另一個捲動區': <div className="relative w-fit"><div className="h-[200px] overflow-auto"><div className="flex h-[320px] w-[340px] flex-col"><SurfaceHeader>任務</SurfaceHeader><SurfaceBody {...body}>{rows}</SurfaceBody></div></div></div>,
+}
+const w = window as any
+w.__surfaces = Object.keys(CASES).map((name) => ({ name, none: name.startsWith('不該有框') }))
+const root = createRoot(document.getElementById('root')!)
+w.__mount = (name: string) => root.render(<div key={name} style={{ padding: 40 }}>{CASES[name]}</div>)`
+const [surfaceCode, surfaceCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SURFACE_HARNESS, harnessName: 'surface-ring.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SURFACE_HARNESS] })])
 await pg.setContent('<!doctype html><html><body><div id="root"></div><div id="rings"></div></body></html>')
 await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
 await pg.waitForSelector(`[data-bar] > ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
@@ -368,9 +530,46 @@ for (const name of await pg.evaluate(() => [...document.querySelectorAll('[data-
   }, [name, VP]))
 }
 console.log(`  一圈框:${JSON.stringify(oneRing)}`)
+// (I)藏起來再切回來:直接改 DOM 的 display(不經 React),第一格 = 那一格畫完之後、下一格之前讀
+await pg.waitForSelector(`#reshow ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
+const reshow = await pg.evaluate(async (vp) => {
+  const box = document.querySelector('#reshow'), v = box?.querySelector(vp)
+  if (!v) return {}
+  const read = () => ['tabindex', 'role', 'aria-label'].map((a) => v.getAttribute(a)).join(' / ')
+  const painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0) }))
+  const before = read()
+  box.style.display = 'none'
+  for (let i = 0; i < 4; i++) await painted()
+  const hidden = v.getClientRects().length === 0
+  box.style.display = ''
+  await painted()
+  return { before, hidden, first: read() }
+}, VP)
+console.log(`  藏起來再切回來:${JSON.stringify(reshow)}`)
+// (H)SurfaceBody:每一格單獨掛(Popover 開著會搶焦點),捲到一半再聚焦
+const surfaceRows = []
+await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: surfaceCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: surfaceCode })
+for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
+  await pg.evaluate((n) => window.__mount(n), name)
+  await pg.waitForSelector('#body', { timeout: 10000 }).catch(() => {})
+  await settle()
+  const look = () => pg.evaluate(() => { const b = document.querySelector('#body'); return b && { boxes: [...document.querySelectorAll('[data-slot^="surface-"], [data-shell]')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join() }).join('|'), rings: [...document.querySelectorAll('[data-surface-ring]')].map((e) => e.getClientRects().length) } })
+  await pg.evaluate(() => { document.activeElement?.blur(); const b = document.querySelector('#body'); if (b) b.scrollTop = 50 })
+  await settle()
+  const rest = await look()
+  if (!rest) { surfaceRows.push({ name }); continue }
+  await pg.keyboard.press('Shift')
+  await pg.evaluate(() => document.querySelector('#body').focus({ preventScroll: true }))
+  await settle()
+  const now = await look()
+  surfaceRows.push({ name, none, rest: rest.rings.length, shown: now.rings.filter(Boolean).length, moved: rest.boxes !== now.boxes })
+  if (!none) ringRows.push({ name: `SurfaceBody「${name}」`, ...await ringEdgeGaps(pg, { selector: '#body', settle }) })
+}
+console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeReshow(reshow)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點)`)
 process.exit(bad.length ? 1 : 0)

@@ -118,7 +118,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 
   焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列(2026-12-22)。
 
-  焦點在列裡的東西上時,反白列的鍵盤框讓給那個東西(一個項目一個指示器,`focus-canonical.md`);列裡的輸入框保留自己的方向鍵與打字。`Esc` 不規定、照舊交給外殼。實作 `command.tsx` `routeCommandRowKeys` + `command-row-roles.ts` `syncCommandRows`;判定與 Sidebar / TreeView / FileUpload 同一份 `../../lib/roving-list-keyboard.ts` `resolveRovingKey`,消費者不另寫。
+  焦點在列裡的東西上時,反白列的鍵盤框讓給那個東西(一個項目一個指示器,`focus-canonical.md`);列裡的輸入框保留自己的方向鍵、`Home` / `End`、`Enter` 與打字(不搬反白、不選這一列),插入點在字尾按 `→` 才走到後面那一個。`Esc` 不規定、照舊交給外殼。實作 `command-row-keys.ts` `routeCommandRowKeys` + `command-row-roles.ts` `syncCommandRows`;判定與 Sidebar / TreeView / FileUpload 同一份 `../../lib/roving-list-keyboard.ts` `resolveRovingKey`,消費者不另寫。
 - **分隔線**:群組之間的線由 `<CommandGroup>` 自己畫(前面還有另一個看得見的群組才畫上邊線),consumer **不手插** `<CommandSeparator>` —— cmdk 在搜尋字非空時不渲它,手插版會讓搜尋時可見群組之間沒線。`<CommandSeparator>` 只留給非群組內容之間的純視覺分線,固定 `role="presentation"`。
 
 ## 邊界案例

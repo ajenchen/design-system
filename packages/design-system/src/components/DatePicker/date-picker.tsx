@@ -16,6 +16,7 @@ import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Calendar as CalendarIcon, ArrowRight } from 'lucide-react'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
@@ -26,7 +27,8 @@ import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
@@ -47,6 +49,7 @@ import {
   type TimeParts,
   type TimeStep,
 } from '@/design-system/components/TimePicker/time-columns'
+import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
@@ -170,6 +173,10 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
   }
   return date
 }
+
+/** 同一天、同一個時刻的兩種寫法(有沒有寫秒)算同一個(TimePicker/use-late-pick.ts) */
+const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? '')
+const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
 
 /**
  * Issue 10 typed input parser(2026-05-10):接 user 自由輸入字串,parse 出 ISO date(YYYY-MM-DD)
@@ -538,7 +545,7 @@ export interface DatePickerLabels {
   rangeEndDateTimePlaceholder: string
   /**
    * DatePicker.Range 端點鈕有值時的讀屏名稱:端點名(上面那組提示字,或消費端的 `placeholder`)+ 已選的值(鈕上看得到的那串字)。
-   * 預設「{端點名},{值}」(「,」不加空白,同 DS 其他讀屏句,例 DateGrid `todayPrefix`「今天,」)。沒值時名稱 = 端點名。
+   * 預設「{端點名}，{值}」(同 DS 其他讀屏句,例 DateGrid `todayPrefix`「今天，」)。沒值時名稱 = 端點名。
    * 2026-12-01 修(date-picker.spec.md「A11y 預設」):修前一律是端點名,`aria-label` 蓋掉鈕上的日期,讀屏念不到已選的值。
    */
   rangeEndpointValue: (endpoint: string, value: string) => string
@@ -564,7 +571,7 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
   rangeEndPlaceholder: '結束日期',
   rangeStartDateTimePlaceholder: '開始日期',
   rangeEndDateTimePlaceholder: '結束日期',
-  rangeEndpointValue: (endpoint, value) => `${endpoint},${value}`,
+  rangeEndpointValue: (endpoint, value) => `${endpoint}，${value}`,
 }
 
 /**
@@ -622,8 +629,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       'aria-errormessage': ariaErrorMessageProp,
       ...props
     },
-    ref
+    forwardedRef,
   ) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)
@@ -648,6 +656,8 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 避免 closed state 的懸空 IDREF；typeable 模式則把關聯放到真正的 combobox input。
     const popupId = React.useId()
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
+    // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
+    const [picked, notePick] = useLatePick(value ?? null, open, isoKey)
     // showTime 面板的時間寫法:欄位寫法(resolveDateRangeFormatOptions,與欄位裡的字同一支)交給 Intl 讀回 12 / 24(TIME-12H-PANEL(定)2026-11-26)
     const timePanelFormat = React.useMemo(
       () => resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter),
@@ -674,12 +684,14 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     //   needConfirm=true(showTime 預設)→ trigger 讀 draft,user 點 calendar 看到 input 即時更新
     //   needConfirm=false → trigger 讀 value(committed,符合非確認流程)
     const displayValue = needConfirm ? draft : (value ?? null)
-    const displayDate = React.useMemo(() => isoToDate(displayValue), [displayValue])
+    // 面板(月曆選中的那天、時間欄)照這個值畫,下一次選也接著它改
+    const panelValue = needConfirm ? draft : picked
+    const panelDate = React.useMemo(() => isoToDate(panelValue), [panelValue])
     // 還沒選日、今天又不可選時先選的時間:記著等選日,不拿今天湊成一個不可選的值(date-picker.spec.md「不可選日期」)
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     React.useEffect(() => { if (!open) setPendingTime(null) }, [open])
-    // 讀 displayValue(不需確認時 = value):不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
-    const displayTime = isoToTimeParts(displayValue) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
+    // 不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
+    const panelTime = isoToTimeParts(panelValue) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
     const displayCommitted = formatDateOrDateTime(value, showTime, showSeconds, { formatOptions, locale, format })
     const displayLive = formatDateOrDateTime(displayValue, showTime, showSeconds, { formatOptions, locale, format })
 
@@ -688,9 +700,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [inputInvalid, setInputInvalid] = React.useState(false)
     // 框裡此刻的字、元件自己最後寫進去的字:兩個一樣 = 使用者沒改過字(handleInputCommit 的判準)。用 ref 不用 state:onChange 裡把焦點
     // 移到下一格時,失焦會在重畫之前就進來,讀 state 會拿到舊的字、同一次輸入送兩次
-    const typedText = React.useRef({ now: displayLive, written: displayLive })
+    // held = 使用者正在打字時到的新值還沒寫進框裡,等離開欄位、Enter 或 Esc 再對
+    const typedText = React.useRef({ now: displayLive, written: displayLive, held: false })
     const writeInput = React.useCallback((text: string) => {
-      typedText.current = { now: text, written: text }
+      typedText.current = { now: text, written: text, held: false }
       setInputDraft(text)
       setInputInvalid(false)
     }, [])
@@ -714,17 +727,19 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 擋掉 Popover 的開啟落點(onOpenAutoFocus),焦點從頭到尾不離開輸入框;其餘由 focusDayOnOpen 進日期格。初值 true:defaultOpen 不是指標打開的。
     const [openFocusInGrid, setOpenFocusInGrid] = React.useState(true)
     const typedInputRef = React.useRef<HTMLInputElement | null>(null)
-    // Sync input draft from committed displayLive(value change from outside)— 不要在 user
-    // 打字期間覆寫。透過 ref 比較:committed vs current draft 是否從相同 source。
+    // 外面的值變了 → 框裡跟著換。使用者正在框裡改字(焦點在、字跟元件上次寫的不同)時先不換,不然打到一半的字被晚到的值蓋掉;
+    // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)
     const lastDisplayLiveRef = React.useRef(displayLive)
     // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
     const unsettledRef = React.useRef<string | null>(null)
     React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
-      if (lastDisplayLiveRef.current !== displayLive) {
-        writeInput(displayLive)
-        lastDisplayLiveRef.current = displayLive
-      }
+      if (lastDisplayLiveRef.current === displayLive) return
+      lastDisplayLiveRef.current = displayLive
+      const { now, written } = typedText.current
+      const typing = now !== written && typedInputRef.current !== null && typedInputRef.current === document.activeElement
+      if (typing) typedText.current.held = true
+      else writeInput(displayLive)
     }, [displayLive, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
@@ -735,7 +750,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // date-picker.spec.md「格式化」日期段寫法)
       // 比的是元件自己最後寫進框裡的字,不是目前值的寫法:提交後框裡馬上換成新值的寫法,產品存完才換值(或不收)時目前值還是舊的 ——
       // 拿目前值比,離開欄位會把自己寫的字當成使用者打的、多送一次讀錯的日期(2026-12-24)
-      if (raw === typedText.current.written) { setInputInvalid(false); return }
+      const { written, held } = typedText.current
+      // 打字時有新值先等著:字改回原本的、或打成新值的寫法 = 沒有要改,框裡換成新值
+      if (held && (raw === written || raw === displayLive)) { writeInput(displayLive); return }
+      if (raw === written) { setInputInvalid(false); return }
       // 產品還沒換值,使用者又把字改回目前值的寫法(或清空)= 要目前這個值:直接送它,不解析
       const { iso, valid } = raw === displayLive
         ? { iso: displayValue || null, valid: true }
@@ -749,6 +767,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
       writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
       unsettledRef.current = iso
+      notePick(iso)
       if (iso === null) {
         // empty input = clear value
         onChange?.('')
@@ -757,12 +776,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
         onChange?.(iso)
         setDraft(iso)
       }
-    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput])
+    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, notePick])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
     // (interactive host,hover 直達)、量測內層值 span — useTruncated 自組 pattern
-    // (truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;範本 inline-edit.tsx:259)。
+    // (truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;範本 inline-edit.tsx `singleLinePlainView`)。
     // typeable 走 <input>(可捲動編輯,無截斷補救需求);popover 開啟時靜默(open 是 hover 之外的 reveal 路徑)。
     // ⚠️ hook 必在下方 view / readonly early return 之前(React #310 hook-count 鐵律,同 select.tsx 教訓)。
     const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>({
@@ -798,7 +817,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           ref={ref}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size }), className)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}
@@ -815,6 +834,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // readonly / disabled(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
       return (
+        <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
         <div
           ref={ref}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
@@ -822,15 +842,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑(同 Range readonly 分支同型) */}
-          <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-            {value
-              ? displayCommitted
-              : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            }
-          </TruncatedText>
+          {text}
           {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開) / disabled 保留(fg-disabled,對齊原生 <select disabled>);
               naked cell 依 showDisplayEndIcon=isEditable(維持 2026-05-10 cell canonical「非可編欄不顯」)*/}
           {(variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
@@ -839,6 +854,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             </ItemSuffix>
           )}
         </div>
+        )}>
+          {value
+            ? displayCommitted
+            : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+          }
+        </TruncatedText>
       )
     }
 
@@ -846,15 +867,17 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       ? displayLive
       : <span className="text-fg-muted">{resolvedPlaceholder}</span>
 
-    const commitDraft = (next: string | null) => {
-      if (needConfirm) setDraft(next)
-      else {
-        // 產品沒收下打的日期,又點回目前那一天:值沒變、上方的同步不會跑,框裡自己換回來(2026-12-25)
-        if (next === value) writeInput(displayLive)
-        onChange?.(next ?? '')
-      }
+    // 面板送出的值也要換掉框裡打的字(產品沒收下的、打錯的):值沒變時上方的同步不會跑。先寫框、再送值,同 handleInputCommit;
+    // 框裡本來就是目前的值時不寫,由值帶著走(產品不收,框裡就不變)
+    const replaceTyped = (next: string | null) => {
+      if (typedText.current.now !== displayLive) writeInput(formatDateOrDateTime(next, showTime, showSeconds, { formatOptions, locale, format }))
     }
-    const handleConfirm = () => { onChange?.(draft ?? ''); setOpen(false) }
+    const commitDraft = (next: string | null) => {
+      replaceTyped(next)
+      if (needConfirm) setDraft(next)
+      else { notePick(next); onChange?.(next ?? '') }
+    }
+    const handleConfirm = () => { replaceTyped(draft); onChange?.(draft ?? ''); setOpen(false) }
     const handleNow = () => {
       const now = showTime ? nowIsoDateTime({ minuteStep, secondStep, showSeconds }) : dateToIso(new Date())
       commitDraft(now)
@@ -923,7 +946,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // consumer 的 data-* / id 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
                 // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開日曆)
                 {...props}
-                style={fieldWidthStyle(width, props.style)}
+                style={fieldWidthStyle(width, props.style, 1 + Number(showClear))}
                 // 表單欄位名稱掛在可聚焦的那一個(規則 8 以 name 定位、聚焦):不可打字時是這個觸發欄位(tabIndex 0)
                 // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
                 {...(!typeable && name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}
@@ -1089,7 +1112,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                     // 月份標題與星期列的字跟本元件的語系(沒傳 = DateGrid 的預設 DEFAULT_DATE_LOCALE zh-TW;spec「預設語系 zh-TW」)
                     locale={locale}
                     weekStartsOn={resolvedWeekStartsOn}
-                    selected={displayDate}
+                    selected={panelDate}
                     // 不可選日期(C33):轉給 DateGrid 的 disabled(react-day-picker matcher;date-grid.spec.md「Disabled day」)
                     disabled={disabledDate}
                     // 再選已選日 = 選這一天(BL-041):react-day-picker 單選模式沒傳 required 時,點已選的那天送 undefined
@@ -1099,21 +1122,21 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                       const date = selectedDate ?? triggerDate
                       if (disabledDate?.(date)) return  // 防護:不可選的那天 RDP 已不派送點擊,雙保險(同 Range 的 isOutOfRangeOrder)
                       if (showTime) {
-                        commitDraft(combineDateAndTime(date, displayTime))
+                        commitDraft(combineDateAndTime(date, panelTime))
                       } else {
                         commitDraft(dateToIso(date))
                         if (!needConfirm) setOpen(false)
                       }
                     }}
-                    defaultMonth={displayDate ?? undefined}
+                    defaultMonth={panelDate ?? undefined}
                   />
                 }
                 timePanel={
                   <TimePickerSidePanel
-                    value={displayTime}
+                    value={panelTime}
                     onChange={(time) => {
-                      if (!displayDate && todayUnavailable) { setPendingTime(time); return }
-                      commitDraft(combineDateAndTime(displayDate ?? new Date(), time))
+                      if (!panelDate && todayUnavailable) { setPendingTime(time); return }
+                      commitDraft(combineDateAndTime(panelDate ?? new Date(), time))
                     }}
                     showSeconds={showSeconds}
                     minuteStep={minuteStep}
@@ -1172,18 +1195,26 @@ DatePicker.displayName = 'DatePicker'
 // 文字段不撐滿按鈕(按鈕是 flex、文字段沒有 flex-1):量截斷用的是文字段本身。
 const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 
+// 有框的三種(編輯、唯讀、停用)起訖怎麼排(date-picker.spec.md「結構」):
+//   · 三段間距(開始的字 → 箭頭 → 結束的字 → 後面的圖示)都 = 8,就是欄位裡字與圖示共用的 `gap-2`(field-wrapper.tsx),外框自己帶,這裡不另寫(2026-12-26);
+//   · 起訖兩格等寬(1fr);欄寬依內容時,1fr 照比較寬的那一段算,兩段都完整(2026-12-26 前是彈性排列:欄寬 = 兩段相加,再平分,較寬的那段被截);
+//     外層太窄時兩格一起縮、字自己截斷(minmax 下限 0)。後面的圖示幾個就幾格,沒有就不佔位。
+// 純文字的檢視沒有框也沒有圖示,箭頭兩邊也是 8。
+const RANGE_ROW_CLASS = 'inline-grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+
 // 作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;2026-11-26 RANGE-FOCUS-BAR 那條線由它取代):
 //   · 幾何 = 欄位裡 Tag 的四邊等距矩形:高 = `--tag-height-*`(欄位 items-center → 上下離框 = 內縮),離框 / 離箭頭 / 離右側圖示的距離 = 內縮
 //     `--range-end-inset` = (欄位高 − 2 × 框寬 − Tag 高) / 2(field-wrapper.tsx `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5);圓角同 Tag(`rounded-md`)。
-//     做法:按鈕用負外距把盒子往外撐、再用同量內距把字推回原位 —— 字的位置與改前相同(外側撐到「欄位內距 − 內縮」;靠箭頭那側撐到
-//     「gap-2 + 箭頭 mx-2 − 內縮」;結束端右側撐到「gap-2 − 內縮」,不碰右側圖示)。
+//     離箭頭、離右側圖示那兩側從看得到的線量,不從圖示的方框量(線左右各空一截,照方框量的話眼睛看到的比離框遠,字也會貼到底色的邊;2026-12-26)。
+//     做法:字到隔壁多遠,盒子就往外撐「那段距離 − 內縮」、再用同量內距把字推回原位。離框那一側是欄位內距,其餘是外框的元素間距(`gap-2`;
+//     CSS 讀不到外框的 gap,這裡寫同一個算式,對不上時下方那支閘會紅)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
 //     欄位錯誤時換 `--error-subtle`(作用端指示的顏色跟外框走,同 2026-11-26 線色 = 框色的原則)【AI 推導】。
 //   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
 //     滑鼠點外框空白處時外框程式聚焦的那一顆帶 data-pointer-focus,不畫(base.css「用 focus-ring-inset 的元素」那一句;BL-301 —— 只掛守衛、這裡沒排除標記,框照畫)。
 //     欄位外框照 field-wrapper.tsx `focus-within:!border-primary` 一起轉主色(框中框,同 Combobox 裡 Tag 的 × 被 Tab 到的長相)。
 //   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
-//     (`forced-color-adjust: none` 只開在作用端;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
+//     (規則在 `styles/base.css` 最後一段,認「開著」`aria-expanded`;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
 //     焦點框是 outline,該模式照畫。
 //   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
 // 內縮量掛在外框上(兩顆共用);盒高 = Tag 高
@@ -1193,9 +1224,15 @@ const RANGE_END_INSET = {
   lg: '[--range-end-inset:calc((var(--field-height-lg)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
-const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
-const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
-const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
+const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset'
+const RANGE_END_BOX_PAD = {
+  start: '-ms-[calc(var(--field-px)_-_var(--range-end-inset))] ps-[calc(var(--field-px)_-_var(--range-end-inset))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))]',
+  end: '-ms-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] ps-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-suffix-blank))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-suffix-blank))]',
+} as const
+/** 箭頭圖示(lucide ArrowRight)的線畫在 24 格的第 5 到 19 格,左右各空 5 格:盒子離箭頭多遠要從看得到的線量 */
+const RANGE_ARROW_BLANK = 5 / 24
+/** 右側:日曆圖示的線左邊空 3 格。清除鈕也照這個數,不照 × 自己的 6 格 —— 那樣會壓到它滑過的底色(圖示外面還有 1px);× 出現或消失時盒子也不動 */
+const RANGE_SUFFIX_BLANK = 3 / 24
 
 export interface DatePickerRangeProps
   extends DateFormatOptions,
@@ -1281,8 +1318,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       onBlur: onBlurProp,
       ...props
     },
-    ref,
+    forwardedRef,
   ) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)
@@ -1318,6 +1356,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
+    // 不需確認時面板照這個值畫、接著它改(同單日;TimePicker/use-late-pick.ts);兩顆端點鈕上的字照舊讀 value
+    const [picked, notePick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey)
     const [activeEnd, setActiveEnd] = React.useState<'start' | 'end'>('start')
 
     // 2026-07-05 D4 focus 回復:Range 只用 PopoverAnchor(start/end button 自行 onClick 開啟),
@@ -1367,7 +1407,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):Range 兩端 edit
     // trigger button 各自截斷、各自量測顯示 — trigger = button 本體(interactive host,hover
     // 直達)、量測內層文字 span,useTruncated 自組 pattern(truncated-text.spec.md「trigger 需
-    // 自控」指定解;範本 inline-edit.tsx:259)。popover 開啟時靜默;hook 必在 view / readonly
+    // 自控」指定解;範本 inline-edit.tsx `singleLinePlainView`)。popover 開啟時靜默;hook 必在 view / readonly
     // early return 之前(React #310 hook-count 鐵律,同 select.tsx 教訓)。
     const { ref: startTruncationRef, isTruncated: startTruncated } = useTruncated<HTMLSpanElement>({
       deps: [startIso ? startText : ''],
@@ -1375,11 +1415,18 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>({
       deps: [endIso ? endText : ''],
     })
+    // 唯讀:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上由欄位出整段,滑過照舊各段自己出(同 select.tsx 的 rendered)
+    const readonlyText = useFieldFocusTruncated<HTMLDivElement>([startText, endText])
+    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref)
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
 
-    const activeIso = activeEnd === 'start' ? startIso : endIso
-    const activeDate = activeEnd === 'start' ? startDate : endDate
+    const panelRange = needConfirm ? draft : picked
+    const [panelStart, panelEnd] = panelRange
+    const panelStartDate = React.useMemo(() => isoToDate(panelStart), [panelStart])
+    const panelEndDate = React.useMemo(() => isoToDate(panelEnd), [panelEnd])
+    const activeIso = activeEnd === 'start' ? panelStart : panelEnd
+    const activeDate = activeEnd === 'start' ? panelStartDate : panelEndDate
     // 作用端還沒選日、今天又不可選(含順序不合)時先選的時間:記著等選日(同單日 pendingTime);換一端 / 收起就忘掉
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     React.useEffect(() => { setPendingTime(null) }, [open, activeEnd])
@@ -1391,17 +1438,17 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     //   rangeMiddle:start+1 ~ 「end-1」 之間的所有天 → 灰底矩形 track
     const rangeModifiers = React.useMemo(() => {
       const mods: Record<string, Date | { from: Date; to: Date } | undefined> = {}
-      if (startDate) mods.rangeStart = startDate
-      if (endDate) mods.rangeEnd = endDate
-      if (startDate && endDate) {
-        const middleStart = addDays(startDate, 1)
-        const middleEnd = addDays(endDate, -1)
+      if (panelStartDate) mods.rangeStart = panelStartDate
+      if (panelEndDate) mods.rangeEnd = panelEndDate
+      if (panelStartDate && panelEndDate) {
+        const middleStart = addDays(panelStartDate, 1)
+        const middleEnd = addDays(panelEndDate, -1)
         if (middleEnd >= middleStart) {
           mods.rangeMiddle = { from: middleStart, to: middleEnd }
         }
       }
       return mods
-    }, [startDate, endDate])
+    }, [panelStartDate, panelEndDate])
 
     // ── 區間預覽(2026-09-23 user 拍板;規則表與原話見 date-picker.spec.md「區間預覽」)──
     // 停留日只有一個,**最後一個輸入贏**:滑鼠移進某格 → 它;鍵盤把看得見的焦點移到某格 → 它。
@@ -1420,8 +1467,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       if (!open) { setPreviewAnchor(null); keyboardDayRef.current = null }
     }, [open])
     const previewFor = React.useCallback(
-      (anchor: Date | null) => computeRangePreview({ activeEnd, start: startDate, end: endDate, anchor }),
-      [activeEnd, startDate, endDate],
+      (anchor: Date | null) => computeRangePreview({ activeEnd, start: panelStartDate, end: panelEndDate, anchor }),
+      [activeEnd, panelStartDate, panelEndDate],
     )
     const previewModifiers = React.useMemo(
       () => ({
@@ -1434,12 +1481,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
 
     const commitRange = (next: [string | null, string | null]) => {
       if (needConfirm) setDraft(next)
-      else { onChange?.(next); setDraft(next) }
+      else { notePick(next); onChange?.(next) }
     }
     const setActive = (iso: string | null) => {
       const nextDraft = activeEnd === 'start'
-        ? ([iso, draft[1]] as [string | null, string | null])
-        : ([draft[0], iso] as [string | null, string | null])
+        ? ([iso, panelRange[1]] as [string | null, string | null])
+        : ([panelRange[0], iso] as [string | null, string | null])
       commitRange(nextDraft)
     }
     /**
@@ -1483,18 +1530,18 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
      */
     const isOutOfRangeOrder = React.useCallback((date: Date): boolean => {
       // ⚠️ 必先 clone(new Date(...)),否則 setHours 會 mutate useMemo'd date 物件
-      if (activeEnd === 'end' && startDate) {
-        const startMidnight = new Date(startDate.getTime())
+      if (activeEnd === 'end' && panelStartDate) {
+        const startMidnight = new Date(panelStartDate.getTime())
         startMidnight.setHours(0, 0, 0, 0)
         return date.getTime() < startMidnight.getTime()
       }
-      if (activeEnd === 'start' && endDate) {
-        const endEndOfDay = new Date(endDate.getTime())
+      if (activeEnd === 'start' && panelEndDate) {
+        const endEndOfDay = new Date(panelEndDate.getTime())
         endEndOfDay.setHours(23, 59, 59, 999)
         return date.getTime() > endEndOfDay.getTime()
       }
       return false
-    }, [activeEnd, startDate, endDate])
+    }, [activeEnd, panelStartDate, panelEndDate])
     // 這一格能不能選 = 順序合 + 不在產品給的不可選日期裡(C33;任一成立就不可選,同一條 DateGrid disabled 管線)
     const isDayDisabled = React.useCallback(
       (date: Date): boolean => isOutOfRangeOrder(date) || Boolean(disabledDate?.(date)),
@@ -1555,14 +1602,17 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
     // readonly / disabled view — plain wrapper,no popover(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
       return (
+        <Tooltip open={readonlyText.isTruncated ? undefined : false}>
+        <TooltipTrigger asChild>
         <div
-          ref={ref}
-          className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), className)}
+          ref={readonlyRef}
+          className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), (startIso || endIso) && RANGE_ROW_CLASS, className)}
           data-field-mode={resolvedMode}
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
+          {...readonlyText.focusProps}
           {...props}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, startIso || endIso ? 1 + 4 / 3 * Number(resolvedMode === 'disabled') : Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
@@ -1575,7 +1625,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               <TruncatedText className={cn('flex-1', !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
                 {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
-              <ArrowRight size={iconSize} className={cn('shrink-0 mx-2', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
+              <ArrowRight size={iconSize} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
               <TruncatedText className={cn('flex-1', !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
                 {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
@@ -1588,6 +1638,11 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
             </ItemSuffix>
           )}
         </div>
+        </TooltipTrigger>
+        <TooltipContent>
+          <span className="inline-flex items-center gap-2">{startIso ? startText : emptyDisplay}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : emptyDisplay}</span>
+        </TooltipContent>
+        </Tooltip>
       )
     }
 
@@ -1612,6 +1667,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               'cursor-pointer',
               // 作用端盒子的內縮量(見 RANGE_END_BOX 註解;欄位裡 Tag 的四邊等距)
               RANGE_END_INSET[size ?? 'md'],
+              RANGE_ROW_CLASS,
               className,
             )}
             // 外框的內距與 1px 邊框底下沒有按鈕:指到那裡外框會亮(hover:border-border-hover),2026-09-27 前點下去
@@ -1638,7 +1694,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               openWithActive(which)
             }}
             {...props}
-            style={fieldWidthStyle(width, props.style)}
+            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, '--range-suffix-blank': `${iconSize * RANGE_SUFFIX_BLANK}px`, ...fieldWidthStyle(width, props.style, 7 / 3 /* 箭頭、日曆,多一段間隔(8 / 24) */ + Number(showClear)) } as React.CSSProperties}
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >
@@ -1666,7 +1722,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_START,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.start,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !startIso && 'text-fg-muted',
                   )}
@@ -1676,7 +1732,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               </TooltipTrigger>
               <TooltipContent>{startTooltipActive ? startText : null}</TooltipContent>
             </Tooltip>
-            <ArrowRight size={iconSize} className="shrink-0 text-fg-muted mx-2" aria-hidden />
+            <ArrowRight size={iconSize} className="shrink-0 text-fg-muted" aria-hidden />
             <Tooltip open={endTooltipActive ? undefined : false}>
               <TooltipTrigger asChild>
                 <button
@@ -1698,7 +1754,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_END,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.end,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !endIso && 'text-fg-muted',
                   )}
@@ -1772,13 +1828,12 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   onSelect={(selectedDate, triggerDate) => {
                     const date = selectedDate ?? triggerDate
                     if (isDayDisabled(date)) return  // 防護:disable 邏輯內 click 已被 RDP 擋,但雙保險
-                    const preservedTime = isoToTimeParts(activeEnd === 'start' ? draft[0] : draft[1]) ?? activeTime
                     const nextIso = showTime
-                      ? combineDateAndTime(date, preservedTime)
+                      ? combineDateAndTime(date, activeTime)
                       : dateToIso(date)
                     const nextDraft: [string | null, string | null] = activeEnd === 'start'
-                      ? [nextIso, draft[1]]
-                      : [draft[0], nextIso]
+                      ? [nextIso, panelRange[1]]
+                      : [panelRange[0], nextIso]
                     commitRange(nextDraft)
                     // Auto-advance / close logic:
                     if (!showTime) {
@@ -1811,8 +1866,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       // 2026-08-11 修偏移:「!bg-primary」 連 hover 也壓死 → 端點 hover 零回饋,違反
                       // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
                       // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
-                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
+                      // hover 變體更特定故 hover 時勝出;不畫滑過的圈照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
+                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
                       // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       // track 的 stadium class 只住在 DateGrid(2026-09-23 收斂;先前這裡各抄一份 = 假 SSOT)
@@ -1820,7 +1875,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     ),
                     rangeEnd: cn(
                       // 2026-08-11:同 rangeStart — 補 hover 升階(date-grid.spec.md「組合狀態(state stacking order)」),鏡像。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
+                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       RANGE_TRACK_CLASSNAMES.end,
                     ),
@@ -1857,7 +1912,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                   disabled={isDayDisabled}
                   // showTime → 1 cal;date-only → 2 cal
                   numberOfMonths={showTime ? 1 : 2}
-                  defaultMonth={activeDate ?? startDate ?? endDate ?? undefined}
+                  defaultMonth={activeDate ?? panelStartDate ?? panelEndDate ?? undefined}
                 />
               }
               timePanel={

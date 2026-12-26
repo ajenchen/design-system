@@ -11,7 +11,9 @@ import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { enterOnce } from "@/design-system/lib/enter-once"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
@@ -97,7 +99,7 @@ const DialogOverlay = React.forwardRef<
     className={cn(
       "fixed inset-0 z-50 bg-overlay",
       // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
-      surfaceMotion,
+      surfaceMotion, enterOnce,
       "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
       className,
     )}
@@ -357,7 +359,7 @@ const DialogContent = React.forwardRef<
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
         // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
-        surfaceMotion, surfaceResizeMotion,
+        surfaceMotion, enterOnce, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
         className,
@@ -371,6 +373,7 @@ const DialogContent = React.forwardRef<
       }}
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
+      onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
       // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
@@ -526,7 +529,8 @@ const DialogTitle = React.forwardRef<
 ))
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
-const DialogDescription = React.forwardRef<
+// 下面三個零件用 `named()`:分開寫一行 displayName 會讓只用對話框外框的入口(例:表格)也整支帶著它們
+const DialogDescription = /* @__PURE__ */ named('DialogDescription', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => {
@@ -541,8 +545,7 @@ const DialogDescription = React.forwardRef<
       {...props}
     />
   )
-})
-DialogDescription.displayName = DialogPrimitive.Description.displayName
+}))
 
 // 標題字樣只有一份:DialogTitle(對話框標題列)與 DialogPaneTitle(欄內標頭)共用。標題列高度 = 標題行高 + 上下 tight,
 // 行高由這個字級撐(overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的佔位也衍生自 --font-body-lg-size),兩處字樣不同,兩條標頭就不同高。
@@ -578,7 +581,7 @@ export type DialogPaneHeaderProps = Omit<SurfaceHeaderProps, "dismiss" | "back">
   backAriaLabel?: string
 }
 
-const DialogPaneHeader = React.forwardRef<
+const DialogPaneHeader = /* @__PURE__ */ named('DialogPaneHeader', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   DialogPaneHeaderProps
 >(({ children, closable, onClose, closeAriaLabel, onBack, backAriaLabel, ...props }, ref) => {
@@ -594,8 +597,7 @@ const DialogPaneHeader = React.forwardRef<
       {children}
     </SurfaceHeader>
   )
-})
-DialogPaneHeader.displayName = "DialogPaneHeader"
+}))
 
 // 欄內標頭的標題:字樣同 DialogTitle(DIALOG_TITLE_CLASS),單行截斷、截斷時滑過出全文(同 DialogTitle 的 TruncatedText)。
 // 用 <h3> 不用 Radix Title:對話框的名稱只有一個(DialogTitle 是 h2、綁 aria-labelledby),欄標題是它底下的一節。
@@ -604,15 +606,14 @@ DialogPaneHeader.displayName = "DialogPaneHeader"
 // 產品只要 ref.focus();產品自己傳 tabIndex 時以產品的為準(props 在後)。不加新參數:標題平常沒人聚焦,多一個 -1 不改變 Tab 順序與讀屏。
 // @focus-suppress N — 不適用(不可操作 → 問題一):標題只是焦點交接的程式落點,不能按、不在 Tab 順序 —— 鍵盤進來時也不畫焦點框
 const DIALOG_PANE_TITLE_LANDING_CLASS = "focus-visible:outline-none"
-const DialogPaneTitle = React.forwardRef<
+const DialogPaneTitle = /* @__PURE__ */ named('DialogPaneTitle', /* @__PURE__ */ React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, children, ...props }, ref) => (
   <h3 ref={ref} tabIndex={-1} className={cn(DIALOG_TITLE_CLASS, DIALOG_PANE_TITLE_LANDING_CLASS, className)} {...props}>
     <TruncatedText display="block">{children}</TruncatedText>
   </h3>
-))
-DialogPaneTitle.displayName = "DialogPaneTitle"
+)))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

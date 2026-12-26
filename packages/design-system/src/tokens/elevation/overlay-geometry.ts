@@ -48,6 +48,9 @@ export const OVERLAY_VIEWPORT_MAX_WIDTH = 'calc(100vw - 2rem)'
  */
 export const OVERLAY_AVAILABLE_HEIGHT = 'var(--radix-popper-available-height, 100vh)'
 
+/** @internal —— 上面那個變數的名字。左右都放不下、擺法由 DS 決定時,可用高也由 DS 寫在內容元素上(`lib/overlay-placement.ts`),不進 root barrel。 */
+export const OVERLAY_AVAILABLE_HEIGHT_VAR = '--radix-popper-available-height'
+
 /**
  * Modal 與所在區塊四邊的最小間距(Dialog 的高度上限與最大寬度都吃它;`dialog.spec.md`「Viewport Inset」;2026-11-24 從 dialog.tsx 的
  * `DIALOG_INSET_VAR` 搬來)。2026-09-11 從 `--layout-space-bottom`(語意 = 結論留白)拆成同 family 的另一個 role token:兩者值都是 48px,
@@ -62,8 +65,12 @@ export const MODAL_VIEWPORT_INSET = 'var(--layout-space-viewport-inset)'
  */
 const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 
-/** Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。 */
-export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`
+/**
+ * Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。
+ * 包成標了 `@__PURE__` 的函式:直接寫樣板字串打包工具不敢丟,每個有提示、選單的入口都會帶到這條只有對話框用的式子。
+ * `as const`:公開型別是這一整句字串,不是 `string`。
+ */
+export const MODAL_AVAILABLE_HEIGHT = /* @__PURE__ */ (() => `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)` as const)()
 
 /**
  * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。
@@ -250,7 +257,7 @@ export function groupAlignOffset(triggerInset: number): number {
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
- * `size.height` 要給**不設高度上限時的自然高**(左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
@@ -275,13 +282,8 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
   const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
   // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
-  const pushed: Record<OverlaySide, number> = {
-    right: viewport.width - padding - length - right,
-    left: anchor.left - length - padding,
-    bottom: viewport.height - padding - length - bottom,
-    top: anchor.top - length - padding,
-  }
-  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(pushed[best]) }
+  // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上)
+  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(space[best] + sideOffset - length) }
 }
 
 /**
@@ -350,6 +352,23 @@ export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, cl
  *
  * 機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
  * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` V / D 列)。
- * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
+ * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關:整個在視窗裡就看得到,有一截在外面才扣 collisionPadding;捲動區裡只露一小條也算看得到)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true
+
+/**
+ * @internal — 錨定浮層開著時怎麼跟著觸發元素(交給 Radix 的 `updatePositionStrategy`;規格 `elevation.spec.md`「擺放」)。
+ * `always` = 開著時每個影格讀一次觸發元素的位置,變了才重算(Floating UI `autoUpdate` 的 `animationFrame`,`@floating-ui/dom` 1.8.1 `dist/floating-ui.dom.mjs:717-727`);關著不讀。
+ * Radix 預設的 `optimized` 靠瀏覽器通知,觀察範圍固定圈整個觸發元素(`dist/floating-ui.dom.mjs:554-558`):觸發元素被捲動區裁掉一部分時,整塊被內容推走、露出的比例沒變就收不到,
+ * 浮層留在原地(BL-1359;0.1.0-beta.167 也是)。不套用:`coverAnchor`(每次問位置都要重算整套擺法)、右鍵選單(自己跟,`ContextMenu/context-menu.tsx` `useFollowElement`)。
+ */
+export const OVERLAY_POSITION_STRATEGY = 'always'
+
+/**
+ * @internal — 選單進場動畫結束 → 叫開在裡面的子選單重算一次位置。子選單長在父選單裡(`position: fixed`):動畫中的 transform 讓它從父選單框線內側起算,
+ * 動畫一結束改從外側起算,就歪一條框線;那時觸發列不再動,上面那個每個影格讀位置的也不會重算。Floating UI 的 `autoUpdate` 另外聽觸發列每一層裁切祖先的
+ * `resize`(https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191),父選單就是其中一層。
+ */
+export const repositionSubMenus = (event: { target: EventTarget; currentTarget: EventTarget }): void => {
+  if (event.target === event.currentTarget) event.currentTarget.dispatchEvent(new Event('resize'))
+}

@@ -202,6 +202,7 @@ Panel 展開後的 column picker 結構(12 小時制,例 zh-TW;24 小時語系�
 
 ### 驗證時機
 - **每次欄位選取(時 / 分 / 秒任一改變)當下即 commit value 給 `onChange`**(eager commit,非 OK 才送)。OK 鈕(「確定」)只負責關閉 Panel,不另行 commit。DatePicker 帶時間又不需確認時,面板右下那顆是同一條、同一個樣子(`../DatePicker/date-picker.spec.md`「行為」)。`此刻` 按鈕則一次 commit 當前時間並關閉 Panel;依 `minuteStep` / `secondStep` 取最近一格,不跨小時
+- **產品晚一點才存完**(值過一會兒才換):面板先照最後選的那個畫,下一欄接著它改,先送的那幾次陸續到了也不換回去。到的值不是自己送的(別人改了、產品改寫過)就換成它;收起再打開從目前的 `value` 開始,產品不收時看到真的值。欄位上的字一直是 `value`【AI 推導 2026-12-26】。DatePicker 不需確認時同一條(`use-late-pick.ts`)
 - `disabledTime` 在 Panel 開啟時套用(selected hour 改變會重算 disabledMinutes);停用的時刻不寫進值:換了時之後原本的分變成不可選、或空值的起點 00:00 不可選時,落到第一個可選的(同切上下午那條),「此刻」落在停用的時刻時按不得,滑過 / 聚焦顯示原因「現在的時間不可選」(做法同 DatePicker,`../DatePicker/date-picker.spec.md`「不可選日期」)。那個值不可選就停用,同 [rc-picker(Ant 的面板)](https://github.com/react-component/picker/blob/ce15063aee1c9dde9155fa98531d0a14d93360f7/src/PickerInput/Popup/Footer.tsx#L73-L91)、[Element Plus](https://github.com/element-plus/element-plus/blob/2d4feb2952e68bc07a2a109fdda0ab3f2ff47b07/packages/components/date-picker-panel/src/date-picker-com/panel-date-pick.vue#L212)、[MUI X 捷徑](https://github.com/mui/mui-x/blob/4dd2a2eb1ab206288b2095a99a0117adf9c20bb4/packages/x-date-pickers/src/PickersShortcuts/PickersShortcuts.tsx#L85);三家都不附原因,原因那句字是【AI 推導】,附法照 `../Tooltip/tooltip.spec.md`「觸發點是停用的控件」
 - 選了也沒有時刻可用的那一格一樣停用:某個時底下的分全部停用,那個時就停用(分底下的秒同一條),滑鼠點不到,`↑` `↓` 與 `Home` / `End` 都跳過。`disabledTime` 只給了分、沒把那個時列進 `disabledHours` 也一樣【AI 推導:同「顯示格式化」那半天 12 個時全部停用時上下午那一格也停用】
 - 手上的值本身就停用時(舊資料,或規則後來才收緊),改其中一欄,停用的那幾欄落在往前最近的可選,往前沒有才落到第一個可選的:只開 9–17 點、存著 20:20,分改成 21 → 17:21,不是 09:21【AI 推導:逐欄往前找,做法同 [rc-picker(Ant 的面板)](https://github.com/react-component/picker/blob/ce15063aee1c9dde9155fa98531d0a14d93360f7/src/PickerPanel/TimePanel/TimePanelBody/util.ts#L14-L32)】
@@ -268,10 +269,10 @@ TimePicker 沒有自己的狀態行為,再寫一份只會跟來源漂移:trigger
 
 ## 邊界案例
 
-- **Disabled**:照 Field(`text-fg-disabled`、不開 picker、時間格式維持)。顯式 `mode` 優先於 `disabled` prop(`useResolvedFieldMode`):`mode="view"` 同時傳 `disabled` 仍照 view 畫,要停用的樣子就寫 `mode="disabled"`。
+- **Disabled**:照 Field(`text-fg-disabled`、不開 picker、時間格式維持)。唯讀、停用的時間放不下時單行截斷、滑過看全文(同 DatePicker;BL-1378)。顯式 `mode` 優先於 `disabled` prop(`useResolvedFieldMode`):`mode="view"` 同時傳 `disabled` 仍照 view 畫,要停用的樣子就寫 `mode="disabled"`。
 - **Empty(no value)**:編輯時 trigger 顯 placeholder;**未傳 `placeholder` 時 default = 格式遮罩**(見「顯示格式化」空白提示字),非固定文案。`null` 在檢視、唯讀、停用時都顯半形 `-`(`EMPTY_DISPLAY`,`text-foreground`;停用是 `text-fg-disabled`),同 Input。
 - **Empty(disabled all times)**:極端場景(`disabledHours` / `disabledMinutes` 覆蓋全範圍),panel column 全 disabled,鍵盤焦點停留無導覽目標。
-- **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value,並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
+- **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value(到的是自己先前送出的值時除外,見「驗證時機」),並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
 - **Dark mode / density**:走 Field + Popover SSOT 自動 adapt;面板每格高 `h-field-sm`,隨密度縮放。
 
 ---

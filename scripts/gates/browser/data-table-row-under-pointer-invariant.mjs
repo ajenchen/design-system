@@ -98,9 +98,16 @@ async function measureOnce() {
     }, [X, Y])
 
     await cdp.send('Input.synthesizeScrollGesture', { x: X, y: Y, yDistance: -4000, speed: 6000 })
-    // 2500ms 是取樣窗:手勢結束後頁內逐幀取樣繼續跑,涵蓋捲動停下後的列補齊期間(不變式要求「整段捲動與補齊期間」)
-    await page.waitForTimeout(2500) // 固定等待:取樣窗:手勢結束後逐幀取樣,涵蓋整段補齊期間
-    return { before, samples: await page.evaluate(() => window.__RUP.rows) }
+    // 取樣窗 = 至少 2500ms,而且等到捲動後的列補齊、畫面停下來才關(不變式要求「整段捲動與補齊期間」)。
+    // 只等固定 2500ms 時,慢機器還沒補完窗就關了:三趟都只有 13–14 幀(2026-12-25,run 51862412603;本機重現時補列那一下就占 2.3 秒)。
+    await page.waitForTimeout(2500) // 固定等待:取樣窗的下限;遲到的補正也在這段內
+    // 停下來之後再連續取滿規格要的幀數:取樣夠不夠不再看機器快慢。停不下來也把取到的幀交回去 —— 裡面有「沒反應」就是真的紅,不得讀成沒量到
+    let unsettled = null
+    await untilSettled(page, '捲動手勢', { frames: MIN_ROW_UNDER_POINTER_FRAMES }).catch((error) => {
+      if (!(error instanceof StoryRenderInstrumentError)) throw error
+      unsettled = error
+    })
+    return { before, samples: await page.evaluate(() => window.__RUP.rows), unsettled }
   } finally {
     await browser.close()
   }
@@ -111,13 +118,14 @@ let instrument = null
 const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) fail++ }
 try {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const { before, samples } = await measureOnce()
+    const { before, samples, unsettled } = await measureOnce()
     // 這條是**正式跑**的前提。對照組刻意把底色改透明,它必然紅 —— 那是預期行為不是失敗,所以跳過。
     if (!SELFTEST && !(before && before.hovered && !transparent(before.bg))) {
       ck('前提:指標放上去先有 hover 底色(否則後面量的不是這件事)', false, JSON.stringify(before))
       break
     }
     const dead = samples.filter((s) => s.row !== null && (!s.hovered || transparent(s.bg)))
+    if (unsettled && !dead.length) throw unsettled // 停不下來、又沒看到沒反應的幀 = 儀器失效
     const shellFrames = samples.filter((s) => s.shell).length
     const rowsPassed = new Set(samples.map((s) => s.idx).filter((v) => v != null)).size
     const verdict = rowUnderPointerVerdict({ frames: samples.length, shellFrames, rowsPassed, dead: dead.length })

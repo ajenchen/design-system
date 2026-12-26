@@ -23,7 +23,7 @@ Chart 把一組數列(時間、類別、比例)畫成折線 / 柱狀 / 圓餅 / 
 
 **高度**:`ChartContainer` **預設 `aspect-video`(16:9)**,寬跟著容器走、高由比例算,使用端不必每張圖給高度。外層沒有高度時 Recharts 會塌掉([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))。
 
-**覆寫為其他 ratio**:放進 `AspectRatio` 不會跟著那個比例框,照自己的 16:9 畫;換比例用 `className`:
+**覆寫為其他 ratio**:用 `className` 換(見下)。直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿;自己寫的比例與高度照樣算數(只給高度時寬等於框寬)。隔了一層別的元素就照舊 16:9,放在那張圖表提示裡的另一張圖表也一樣。【AI 推導】同樣讓「直接放進框裡的那一個」撐滿:Mantine 給它框的比例與 `width: 100%`([來源](https://github.com/mantinedev/mantine/blob/8.3.0/packages/%40mantine/core/src/components/AspectRatio/AspectRatio.module.css#L5-L8))、Chakra UI([來源](https://github.com/chakra-ui/chakra-ui/blob/%40chakra-ui/react%403.27.0/packages/react/src/components/aspect-ratio/aspect-ratio.tsx))、MUI Joy UI([來源](https://github.com/mui/material-ui/blob/v6.4.0/packages/mui-joy/src/AspectRatio/AspectRatio.tsx))。
 
 ```tsx
 {/* 2:1 寬 stat tile */}
@@ -111,11 +111,28 @@ const config = {
 | Tooltip 類別文字 | `text-fg-secondary` |
 | Legend 文字 | `text-fg-secondary` |
 | Cartesian grid line | `stroke-divider` |
-| Axis tick | `text-fg-muted`（填 `fill-fg-muted`） |
+| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill` 或 `style.fill`、或給軸 `stroke`,就照產品的） |
+| 軸標題、參考線的字、圓環圖中央的字(`<Label>`)、雷達圖外圈的分類字 | 同上一列:中性底上的結構標籤(`../../tokens/color/color.spec.md`「這是什麼」對照表);產品給了 `fill` 就照產品的 |
+| 資料標籤(`ChartLabelList`):站在長條、扇形、漏斗上 | 那個色塊的配對字色:白字 `--on-emphasis`,黃色用 `--on-emphasis-dark`(`../../tokens/color/color.spec.md`「文字與圖示」對照表的飽和實心底,跟主要按鈕同一條) |
+| 資料標籤(`ChartLabelList`):在色塊旁邊 | `text-foreground`(資料的值,同 Tooltip 值文字)【AI 推導】 |
 | Dot fill | 依 series color |
 | 面積圖填色 / 外框線 | `fillOpacity` 0.3 / `strokeWidth` 2(user 2026-10-21 09:25 回覆:甲案符合設計規格就用甲;展示與設計規格兩層共用 `_chart-style.ts`) |
 | 滑過指示帶(長條圖) | `fill-neutral-hover`(見下節) |
 | 滑過指示線(折線 / 面積 / 散佈 / 雷達) | `stroke-border`(見下節) |
+
+### 資料標籤
+
+長條、扇形、漏斗上要直接標數字時用 `ChartLabelList`,用法與 Recharts 的 `LabelList` 相同。
+
+- 在色塊上還是旁邊看 `position`,由 Recharts 判;字色照上表。自己給了 `fill` 或 `content` 就照自己的。
+- 認得的色塊顏色:`--chart-1` ~ `--chart-5`、類別色的實心那一階、`--warning`(深字)。類別色的淺階與其他自訂色一律白字,淺色的要自己給 `fill`。
+- 逐條換色:把顏色寫在資料列的 `fill`,標籤的字色與提示框的色點都跟著那一條;疊起來的長條,同一列的每一段會一起換。
+- `<Cell fill>` 的字色也認得,但長條與散佈的提示框色點不會跟著換(Recharts 3.11.3 沒有把它交給提示框);Recharts 已把 `<Cell>` 標成過時、4.0 會拿掉([來源](https://unpkg.com/recharts@3.11.3/types/component/Cell.d.ts))。
+- 用 `shape` 自己畫的看不到顏色,要自己給 `fill`。
+- 直接用 Recharts 的 `LabelList`,字是套件自己的灰,不會跟著色塊換色。
+- `Pie` 自己的 `label` 參數,字跟著那一片的顏色(黃色那一片在淺色底上看不清楚);要標數字改用 `<ChartLabelList position="outside" />`。
+- 數字比長條還高或還寬時,露出來的部分照套件原本的畫法,不另外處理;長條很短的圖把數字放旁邊(`position="top"`)。
+- 別家同樣依底色換字色:Highcharts 的 `contrast`(<https://api.highcharts.com/highcharts/series.column.dataLabels.color>)、AntV G2 的 `contrastReverse`(<https://g2.antv.antgroup.com/en/manual/component/label>)、Recharts 自己的主題(<https://recharts.github.io/en-US/guide/theming/>)。
 
 ### 滑過指示(Recharts 叫 tooltip cursor)
 
@@ -141,6 +158,8 @@ const config = {
   - 系列名取 `white` / `black`,圖表裡又有帶 `data-theme` 的子元素
 
   語意色與 `bg-*` / `text-*` class 不受影響。保留慣例、只警告不報錯是【AI 推導 2026-11-15】,user 沒有回覆這一題。
+- **字型檔比圖表晚到**:字型檔比圖表晚到時,座標字照新的字寬重排——x 軸擠不下的少顯示幾個,`width="auto"` 的 y 軸跟著變寬;固定寬的 y 軸不變寬,進場動畫不從頭來
+- **藏起來再切回來**(分頁、收合區塊,寬度收成 0 也算):切回來的第一格就畫好座標、格線與圖例,不先空一格;進場動畫跟第一次打開一樣從頭播。圖例的內容不是 `ChartLegendContent` 時,那一格還沒留圖例的位置,下一格才留
 - **單一資料點 / 大資料量**:由 Recharts engine 處理,本 wrapper 無額外行為;大資料量的取樣 / 聚合屬 consumer 職責。**RTL 不支援**，全域 owner 見 `packages/design-system/README.md#compatibility-matrix`。
 
 ---

@@ -181,6 +181,7 @@ registerFileRenderer({
 - **觸控板捏合跟著手指走**:一下的捲動量只有個位數,照滾輪的值幾乎不動,所以另用 `0.03`。瀏覽器把捏合送成帶 `ctrlKey` 的捲動;鍵盤沒有真的按著 Ctrl、一下不到 50 的才算捏合(跟 Storybook 流程畫布同一套分法),按著 Ctrl 滾滑鼠照滾輪一格算
 - **縮放以哪一點為中心**:滾輪 / 觸控板捏合 → **游標位置**(看哪裡就放大哪裡);其餘(± 按鈕、倍率選單、符合寬度 / 頁面、打字、`0` 鍵、雙擊)沒有游標位置 → **內容重新置中**,走 `api.centerView(targetScale, 200)`,**不自算 `setTransform`**(動畫期間讀到舊的 positionX 會漂)。≤100% 時自動置中(`centerZoomedOut: true`),內容不停在容器角落
 - **圖自己縮放後回報的百分比不拿來置中**,只有工具列與鍵盤改的才置中:頁面忙時工具列的數字慢半拍,照那個舊數字置中會把圖拉回去,工具列也停在舊數字
+- **置中動畫還在走就動手**(滾、捏、拖曳、按著不放,滑鼠與觸控都是):動畫當場停,圖留在那一刻的倍率,工具列同一刻換成那個百分比,不停在按 + 的數字
 - Min scale 10%,max scale 400%
 - **雙擊 = toggle fit-page ↔ 100%**(看全貌 ↔ 看原尺寸):當前倍率在 fit-page ±5pt 內 → 100%;否則 → 回 fit-page。`0` 鍵則固定重設 100%
 - **換檔時 shell 不重設 zoom**:renderer 自己看 `file.url`,重 fit-page;圖在快取裡、`onLoad` 不觸發時也要(`<img complete>` 主動觸發)
@@ -192,6 +193,7 @@ registerFileRenderer({
 **Resize 時的行為分流**(rAF 合併連續觸發):
 - **fit mode(fit-page / fit-width)** → 重算 fit scale 並套用(使用者選的是「放得下」這個意圖)
 - **manual zoom** → **scale 不變 + 視覺中心點保持**(使用者正在看某個細節,不該被移走):以「舊容器中心對到的內容點」反推新 position(`setTransform` 同步無動畫);禁什麼都不做 —— 座標是絕對值,容器變窄內容就偏左
+- **容器寬或高變成 0**(整塊藏起來、外層收起來)→ 不算變小,圖留在藏之前的倍率與位置;再出現的第一格就在那裡。藏著時容器變了大小,照上面兩條一次到位,不滑動
 
 **Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
 
@@ -237,7 +239,7 @@ registerFileRenderer({
   - 「說明」Textarea:edit mode = 可編輯 native textarea,空值顯 `descriptionPlaceholderEdit`;**readOnly mode** 有值 → native `<textarea readOnly>`(仍可聚焦 / 選取 / 複製),**空值** → display `<div>` 顯 `-`(emptyDisplay,field-controls readonly canonical)—— **placeholder(含 `descriptionPlaceholderReadOnly`「尚無說明」)在 readonly 不會顯示**
   - 「檔案資訊」`<dl>`:檔名 / 類型 / 大小 / 自訂 metadata 條目
 - **預設關閉**,user 主動 toggle(I 鍵 or Info 按鈕);切檔案時 InfoPanel 保持同步顯示下一個 file 的資訊
-- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發
+- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發。正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的,規則同 `../DatePicker/date-picker.spec.md`「Typed input」
 
 ---
 
@@ -337,7 +339,7 @@ registerFileRenderer({
 
 Radix DialogPrimitive 自動處理:
 - `role="dialog"`(**不輸出 `aria-modal`**,`react-dialog@1.1.x`);modal 隔離靠 focus trap(焦點進入 Content 後鎖在 viewer 內)+ `hideOthers` 對背景加 `aria-hidden`。檢視器沒有說明元件,DS 把 Radix 預設的 `aria-describedby` 拿掉(否則指向不存在的 id;規則同 `../Dialog/dialog.spec.md`「A11y 預設」說明綁定)
-- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器:{file.name}」
+- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器：{file.name}」
 - Esc 關閉(不關的情況見「鍵盤支援」)
 - Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 蓋滿整個 viewport,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)
 

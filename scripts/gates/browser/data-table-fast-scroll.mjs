@@ -248,7 +248,7 @@ const ASSERT_BLANK_MS = arg('assert-max-blank-ms', '')
  *  斷言完全看不見它。任何超過 ~200ms 的主執行緒任務都是人感覺得到的停頓(web.dev INP 指引同一量級)。 */
 const ASSERT_LONG_TASK_MS = arg('assert-max-long-task-ms', '')
 const ASSERT_FRAME_GAP_MS = arg('assert-max-frame-gap-ms', '')
-// 列殼已停用,**任何機器、任何速度都不出殼**(data-table-scroll-performance.spec.md「快速捲動的列殼」)→ 出現一幀就紅,不看機器快慢。
+// **任何機器、任何速度都不先畫灰列**(data-table-scroll-performance.spec.md「不先畫灰列」)→ 出現一幀就紅,不看機器快慢。
 // 沒有這條時,一個只看位移就出殼的版本全綠出貨,user 的 Chrome 一次普通滾輪就把整個視窗 14 列全變骨架(2026-09-11)。
 const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
 // 正對照的忙等,**120 → 15ms**(2026-09-14)。
@@ -1298,8 +1298,8 @@ const measureOne = async (args) => {
   const t0 = Date.now()
   try { await measureTrip(args) } finally { tripMs.set(args.mode, [...(tripMs.get(args.mode) ?? []), { label: args.build.label, ms: Date.now() - t0 }]) }
 }
-// **灰區加量的整個 job 帳本**(2026-10-14 覆核):CI 上 gesture / mouse / pinned 是同一個 job 裡的三次呼叫,
-// 加量預算(lib `EXTRA_ROUNDS_JOB_BUDGET_MS`)要三次共用,不是每次各算一份 —— 否則三種跑法同時落灰區就是三倍。
+// **灰區加量的整個 job 帳本**(2026-10-14 覆核):CI 上 gesture / mouse 在同一台機器上先後呼叫,
+// 加量預算(lib `EXTRA_ROUNDS_JOB_BUDGET_MS`)兩次共用一本,不是每次各算一份;pinned 在同一個 job 的另一格、另一台機器,自己一本。
 // `$RUNNER_TEMP` 是 GitHub Actions 的暫存目錄,文件原文「This directory is emptied at the beginning and end of each job」
 // (https://docs.github.com/en/actions/reference/workflows-and-actions/variables),帳本放在這裡,每次呼叫讀了再記;
 // 另以 GITHUB_RUN_ID / GITHUB_RUN_ATTEMPT / GITHUB_JOB 當帳本的 key,不是這個 job 寫的一律當沒有。

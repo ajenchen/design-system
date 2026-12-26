@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { fieldRowPaddingY, fieldWrapperStyles, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
 import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -191,21 +192,14 @@ const Switch = React.forwardRef<
     const isControlled = checkedProp !== undefined
     // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`,與 Checkbox 同一份(hook 必在 view early return 之前)
     const booleanValueLabel = useBooleanValueLabel()
-    const [resolvedChecked, setResolvedChecked] = useControllable<boolean>({
+    const [resolvedChecked, setResolvedChecked, putBack] = useControllable<boolean>({
       value: checkedProp,
       defaultValue: defaultCheckedProp ?? false,
     })
 
-    // form.reset() 不發 checked-change event；wrapper 持有 uncontrolled SSOT 後需回復初始值。
     const innerRef = React.useRef<HTMLButtonElement | null>(null)
-    React.useEffect(() => {
-      if (isControlled) return
-      const form = innerRef.current?.form
-      if (!form) return
-      const handleReset = () => setResolvedChecked(defaultCheckedProp ?? false)
-      form.addEventListener('reset', handleReset)
-      return () => form.removeEventListener('reset', handleReset)
-    }, [defaultCheckedProp, isControlled, resolvedMode, setResolvedChecked])
+    const defaultChecked = defaultCheckedProp ?? false
+    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode, form)
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
@@ -275,6 +269,7 @@ const Switch = React.forwardRef<
         disabled={effectiveDisabled}
         checked={resolvedChecked}
         onCheckedChange={(next) => {
+          if (!isControlled && isFormResetting()) return // Radix 放回的是掛上當時的值,不算
           setResolvedChecked(next)
           onCheckedChange?.(next)
         }}

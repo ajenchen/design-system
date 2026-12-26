@@ -1,5 +1,21 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#兩層架構(對齊世界級聯集) 「單一「字型檔載完」的監聽(框的寬沒變、字變寬時觀察者不響;BL-1292)」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「還停在清單打開時選著的那一項(清單開著時外面換了值」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「`F2` = 收起,跟 Escape 同一條收尾」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「選了繼續編輯,浮層收起才結束」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#本 DS 的兩個消費者 「存下打的字、收起浮層,回格導覽」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「焦點在列裡的控件、格,或在那一列開出來的選單、`Popover` 裡時,那一列留在虛擬範圍裡」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「捲動不搬焦點、不改捲動位置;產品把焦點移走了,那一列就照常拆」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「資料重抓、前面插了列,照列 id 認得同一列;那一列在畫面外被拿掉時,焦點照「刪除一列後焦點去哪」接到別列,畫面不捲」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「看不到時按其他鍵只把觸發點捲回畫面、那一下不執行(不能讓人執行看不到的東西)」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「焦點在裡面時留在裡面(BL-1234):捲回來接著用,`Esc` 照常收起、還給觸發點」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「內容掛著的期間在頁首與頁尾各放一個看不見的護欄;沒打開的 Popover 不多放任何東西」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
@@ -11,6 +27,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「上面多出或少掉幾筆,看到的那幾筆留在原處」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「沒有一列 `↑` / `↓` 停得到時(空的、載入中、全部停用)也不佔,浮層打開時焦點照「開啟落點」往下找。」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。」
@@ -52,6 +69,10 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「還沒改 → 編輯的內容跟著換,離開不提交;正在改 → 留著使用者打的,離開提交打完的那一份」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設 「值放不下時同時出全文提示」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#InfoPanel 規則 「正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
@@ -64,6 +85,8 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
+ * @font-independent: 量字寬的只有 F-tag-late-font 一列:標籤與欄位是英數字「Q3 supplier 2026」,框的寬照當下量到的字現算,再換上自帶的英文寬字看有沒有重判;不靠中文字寬(BL-276)。
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -103,6 +126,17 @@
  *   E-link-edit        Dialog 裡的 LinkInput 按鉛筆進編輯 → Esc 取消編輯(焦點給鉛筆)→ 再 1–2 下關(鉛筆的 Tooltip 若開著算一層)
  *   E-link-typed       Dialog 裡沒有值的 LinkInput 打了字 → Esc 丟草稿、焦點留在輸入框 → 第 2 下關
  *   E-inline-edit      Dialog 裡的 InlineEdit 進編輯 → Esc 回檢視(焦點回檢視鈕)→ 第 2 下關
+ *   E-inline-edit-late 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份
+ *                      (2026-12-26 BL-1080 同族;修前沒改就離開也送出進編輯時的舊值,把新的蓋掉)
+ *   E-table-cell-late  同一條,DataTable 打字的格(文字、換行、網址、數字)點外面 / Enter 離開;單選格清單開著、別人改了值、沒動方向鍵就按 Tab → 不送,
+ *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
+ *   E-table-cell-time  時間格:選了一欄繼續編輯,時、分、上下午都選得到(滑鼠、鍵盤 Tab + ↑↓);確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;
+ *                      產品晚一點才存完也留最後選的(2026-12-26;修前選一欄就收起,改一個時間要進出好幾次,0.1.0-beta.167 也是)
+ *   E-table-cell-format 欄位設了 24 小時制或自己的日期寫法:點進編輯跟檢視同一種,時間面板也是;含時間的日期欄檢視也看得到時間;篩選面板的值照同一種寫法(2026-12-26;修前編輯一律照預設,24 小時制的欄點進去變上午 / 下午)
+ *   E-table-cell-f2    可編輯的格 F2 進編輯 → 再按一次 F2 = 結算、回到格導覽:文字、換行、數字、金額、單選、多選、人員、多人、日期、時間,一般與試算表模式各一輪
+ *                      (2026-12-26 BL-1275 同一輪;修前只有單行文字與網址會,其餘按了沒反應)
+ *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
+ *                      (2026-12-26 BL-1080 同族;修前空欄位打到一半,整個輸入框換成連結、打的字不見)
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
  *                      選「已完成」→ 再開選單 → 第一下 Esc 只關選單、草稿不動、仍在編輯 → 第二下取消編輯(值不變、onCommit 0 次、焦點回檢視鈕)、
  *                      對話框不關 → 第三下關(2026-11-25,calendar.spec.md「Esc(一次少一層)」;修前第二下就連對話框一起關)
@@ -117,6 +151,8 @@
  *   E-datepicker-draft Dialog 裡可打字的 DatePicker:點欄位(日曆開)打字 → Esc 只關日曆、草稿不動 → Esc 還原草稿 → 第 3 下關
  *   E-viewer-description FileViewer「詳細資訊」的說明打了字還沒存 → Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、onDescriptionChange 0 次
  *                      → 第 2 下關(2026-12-24 BL-966;修前第一下就關掉整個檢視器)
+ *   E-viewer-description-late 說明:產品晚一點才存完、別人改了 → 正在打的字不被蓋掉、離開時送打完的那一份;沒在改就換成新的;
+ *                      改了又改回來再離開 = 換成新的、不送(2026-12-26 BL-1080 同族;修前一律蓋掉)
  *   E-viewer-zoom      FileViewer 工具列的縮放比例打了數字、還沒按 Enter → Esc 回到目前的比例、焦點留在輸入框、檢視器不關 → 第 2 下關
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
  *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
@@ -124,6 +160,9 @@
  *   E-drag-pointer     接上題,但焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → Esc 只取消拖曳、面板不關、焦點不動 → 第 2 下關
  *                      (2026-12-04 BL-078 規格核對:Esc 層一度只掛在清單上,E-drag 照樣綠)
  *   E-drag-table       Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳,格游標還在、對話框不關
+ *   E-drag-table-handle Dialog 裡開了列拖曳的 DataTable:用滑鼠按住列首把手拖到一半 → Esc 只取消拖曳(播報「已取消」、列順序不變),對話框不關 → 第 2 下關;把手不畫鍵盤焦點框;
+ *                      按鈕會不會移焦點各一次(Safari / macOS Firefox 點按鈕不移焦點)。把手畫在表格根節點外面,2026-12-26 前一下就關掉整個對話框
+ *   S-table-twin-scroll 同一頁兩張可拖列的表:滑鼠停在第二張的列上,第一張自己捲動 → 第二張的把手還在(收起把手的記號整頁共用)
  *   E-combobox-popup   Dialog 裡經 getInputProps 接線、值改過的 Combobox:清單開著按 Esc → 只關清單、值不動、對話框不關
  *   E-combobox         接上題:清單關著按 Esc → 值回復(對話框不關)→ 下一下關
  *   C-combobox-focus   必填的 Combobox 空著送出 → 焦點落在它的觸發區(name 掛在可聚焦的元素上)
@@ -134,18 +173,28 @@
  *   F-menu             DropdownMenu 的項目開了受控 Dialog → Esc → 焦點回選單的觸發鈕(不是 body)
  *   F-menu-fileviewer  DropdownMenu 的項目開了受控 FileViewer(不經 DialogContent、直接用 Radix Dialog)→ Esc → 焦點回選單的觸發鈕
  *                      (2026-10-20 獨立驗證 OV-01:FileViewer 自己記開啟者、少了 persistentOpenerOf,修前掉到 body;只有這一列紅)
+ *   F-self-focus-return 沒有觸發鈕的 Dialog / Sheet / Popover(一般按鈕、選單項、快捷鍵、另一個對話框裡的按鈕打開),內容裡的欄位自己先拿走焦點(autoFocus、effect 裡 focus())
+ *                      → Esc → 焦點回打開它的那一顆(選單項 → 選單的觸發鈕),再開再關一次也是(2026-12-26,BL-1367;修前與 0.1.0-beta.167 都掉到 body)
  *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
  *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
  *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
  *   F-popover-titled   有標題的 Popover(標題在自己裡面、或名字用頁面上的標題)裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc → 焦點回 Popover 的觸發鈕(不是 body)
  *                      (2026-12-24:Popover 的 aria-labelledby 指到標題,被當成觸發鈕就找不到真的那一顆)
  *   F-opener-gone      (2026-12-24)打開對話框 / 選單的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(修前 body);
+ *                      自己做的清單從列上的「⋯」、右鍵選單刪一列,選單跟著那一列一起不見的也算;選單開著、那一列被捲走的不算,焦點不自己跑去別列(2026-12-26,BL-1083);
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
+ *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
+ *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
+ *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
+ *   T-truncated-cell-live  同上,提示開著時資料從外面換掉:提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(BL-1371)
+ *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
@@ -159,6 +208,13 @@
  *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
+ *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
+ *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
+ *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
+ *   F-return-loop(2026-12-26,BL-1368)對話框與 Alert 互相記著對方、又同一刻不見 → 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去)
+ *   F-inert-opener(2026-12-26,BL-1404)打開它的那一顆還在,但產品把它所在的整塊停用(`inert`)、或把它自己停用 → 對話框、浮出面板收起後焦點到它的下一站,不掉到頁面本身
+ *   F-covered-landing(2026-12-26,BL-1389)對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒,不停在面板的寬度把手;從面板自己打開的照舊回那一顆、使用者自己點面板的哪一顆就停在哪一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站
+ *   F-shell-main-late(2026-12-26,BL-1390)從浮層的 AI agent 導向主內容、產品晚一點才真的關掉面板 → 解除的那一刻焦點就到主內容(等的期間按過鍵、點過空白處也一樣);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
@@ -169,6 +225,8 @@
  *                      只移除別列):焦點回那一顆;跟著被移除:下一列的勾選框(樹 = 下一列)、清空(逐一勾完、按表頭「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身(修前移除都掉到 body;有選取才掛的連清掉選取也掉)。
  *                      頁面一打開就選好、第一下就用滑鼠按 → 當成從它服務的清單進來(表格、樹、產品自組清單),不認旁邊勾著的篩選,樹不自己捲
  *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
+ *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
+ *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
  *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body),它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除最後一列 → 照樣回清單裡的上一列,不是清單後面那一顆
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
@@ -215,6 +273,8 @@
  *   F-inner-still-open(2026-12-24)Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或用滑鼠關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;
  *                      從確認框移除 Popover 裡的一列 → 下一列的按鈕
  *   F-datatable-person-landing(2026-12-24)人員欄、多人欄就地編輯收起名單 → 焦點回那一格(試算表模式:表格根),不停在格裡重新畫出來的大頭貼、名片不自己打開
+ *   F-datatable-person-card-still(2026-12-26)人員欄、多人欄點大頭貼進編輯、滑鼠停著不動(按著與剛放開時抖 1px 也算)→ 名片不自己打開、不蓋住名單,一下 Esc 就結束編輯;選完一位、名單收掉,露到滑鼠底下的另一顆大頭貼也一樣;滑開再滑回來 → 名片照出
+ *   F-datatable-person-card-back(2026-12-26)同一個編輯中的大頭貼:滑鼠移到疊在它上面的 × 再移回來、手指按住 → 名片照出(上一列的守門不能擋過頭)
  *   F-menu-closes-host(2026-12-24)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(說明是不擋頁面的對話框、側板的 2026-12-25 加:修前滑鼠那幾種掉到頁面。跟上一列差在從哪裡開的,不是一律不接手;
  *                      2026-12-25 前登記成對照列,但它量的是焦點去哪、弄壞接手的那一步就會落 body,是契約)
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
@@ -275,12 +335,29 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
- *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body)。
+ *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body);
+ *                      捲到中間(選單那一趟是先走到最後一筆再跳回來),前面多出 30 筆、再多 1 筆、少 1 筆、少 30 筆,看到的第一筆每次都在原處(2026-12-26 修前 Select 換成別筆);
+ *                      只有看到的第一筆被移到最後,其餘幾筆在原處;50 筆變 80 筆(從全部都畫改成只畫看得到的)也在原處。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
+ *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
+ *   F-unfolded-off     同上,欄位是停用的(人員、標籤):欄位也停不住 → 交給它的下一站,沒有才上一站,不掉到 body
+ *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序;
+ *                      停用的標籤欄位、後面沒有停點 → 前面那一站(修前兩種都落到隔壁列剛放回來、正要拿掉停點的標籤)
+ *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
+ *   F-tag-late-font    寬由容器決定的標籤與 Select 欄位,畫好之後字型檔才到、換成更寬的字 → 框的寬沒變也要重判截斷:標籤變成停得住、欄位停在上面看得到全文(BL-1292)
+ *   F-tag-late-remove  寬由容器決定的標籤,後來才多了移除鈕、字被擠到放不下 → 外框沒變也要重判截斷:變成停得住、有提示;移除鈕拿掉又放得下 → 不再停(2026-12-26)
+ *   F-read-late-icon   InlineEdit 用 renderRead 畫 Select,值沒變、選項後來才多了圖示,字被擠到放不下 → 停在上面看得到全文;圖示拿掉又放得下 → 不出;
+ *                      控件自己把短字換成長字(InlineEdit 沒跟著重畫;換節點、或節點與寬都不變只換字)也一樣(2026-12-26)
+ *   F-read-after-edit  InlineEdit 進編輯又按 Esc(檢視的字是新畫的一格),欄位再變窄到放不下 → 停在上面看得到全文(2026-12-26)
+ *   F-read-tip-text    InlineEdit 用 renderRead 畫的值一直放不下:換了值、或進編輯又按 Esc 之後,提示的字 = 現在的值(不是上一個值、不是空的);
+ *                      人員那一欄 = 只有名字,不夾頭像的字母(2026-12-26)
+ *   F-read-keyboard    InlineEdit 的字放不下(直接給的字、renderRead 畫的都算),Tab 停到它 → 看得到全文;放得下 → 不出;用滑鼠點進去、再點外面離開 → 不出;
+ *                      鍵盤進編輯再按 Esc 回來 → 看得到全文;停在值裡面的頭像 → 只有它自己的名片(BL-1324)
+ *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
  *   V-search-trim / V-search-order  選值清單的浮層內搜尋:「日本 」照樣找到日本、「user 」仍有建立列;打「b」→ 留下的照原順序,再清空 → 整份回來、
@@ -321,14 +398,15 @@
  *   LinkInput 只看 raw defaultPrevented(第一輪的寫法)→ E-link-edit / E-link-typed(困住,永遠關不掉)
  *   editSettleKeyProps 不宣告 Esc 層 → E-inline-edit / E-link-edit / E-link-typed;DatePicker 草稿不宣告 → E-datepicker-draft / E-inline-edit-custom-date;
  *   DatePicker 草稿的 Esc 不看 Radix 已用掉 → E-datepicker-draft / E-inline-edit-custom-date(同一個輸入框放進 InlineEdit,同一個根因)
- *   InlineEdit 自訂編輯容器不宣告 Esc 層 → E-inline-edit-custom / E-inline-edit-custom-date / F-inline-edit-enter-focus / F-inline-edit-click-open;進編輯不把焦點補進編輯容器 → F-inline-edit-enter-focus;
+ *   InlineEdit 自訂編輯容器不宣告 Esc 層 → E-inline-edit-custom / E-inline-edit-custom-date / F-inline-edit-enter-focus / F-inline-edit-click-open / F-read-keyboard;進編輯不把焦點補進編輯容器 → F-inline-edit-enter-focus / F-read-tip-text / F-read-keyboard;
  *   Calendar 詳情開始欄的 DatePicker 不傳 defaultOpen → F-inline-edit-click-open;
  *   編輯容器不看就近的那一層 / 不看 Radix 已用掉 → E-inline-edit-custom-date(各紅一段);編輯容器只看不認領 → E-inline-edit-custom / -date / F-inline-edit-enter-focus / F-inline-edit-click-open
  *   DataTable 根不宣告 self 層 → E-datatable-cursor / E-datatable-hidden-col / E-datatable-cell-widget(它的第二下就是這一層);Calendar 方塊不宣告 → E-calendar-tile;
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
- *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table;DataTable 拖曳中仍用 self 層 → E-drag-table;
+ *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table / E-drag-table-handle;DataTable 拖曳中仍用 self 層 → E-drag-table / E-drag-table-handle;
+ *   列首把手所在的那一層不宣告 / 拖起時不接焦點 / 接焦點時照鍵盤畫框 → E-drag-table-handle;任何一張表一捲就收把手 → S-table-twin-scroll
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
@@ -339,15 +417,16 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
- *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo;TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
- *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView、選單關閉各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
- *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
+ *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
+ *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
+ *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
+ *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
  *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
@@ -357,7 +436,7 @@
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 不去空白 → V-command-trim,清空沒還原(清單、群組裡面各一個)→ V-command-order,
  *   還原時整份重掛 → V-command-row;0 筆的內容不能捲 → V-command-empty;
- *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;縮放比例同樣兩種 → E-viewer-zoom;
+ *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;晚到的值直接蓋掉 / 改回來仍送舊的 → E-viewer-description-late;縮放比例同樣兩種 → E-viewer-zoom;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -377,7 +456,9 @@
 import {
   INSTRUMENT_FAIL_MARKER,
   closeBrowsersAtExit,
+  installPendingTimerLedger,
   launchBrowserOrSkip,
+  settleAfterInteraction,
 } from '../../lib/launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
@@ -385,6 +466,7 @@ import {
   POINTERDOWN_OUTSIDE_ENV,
   FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REPO_ROOT,
+  wideTestFont,
   WAIT_CAP_MS,
   bundleDsHarness,
   compileDsCss,
@@ -398,6 +480,8 @@ import {
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
 const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異說明'
+/** T-truncated-field 的人名(harness 裡的 LONG_NAME 同一句) */
+const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
@@ -426,7 +510,9 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
     // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
-    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-bulk-remove'],
+    // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)—— 從列上的 ⋯ 選單刪掉最後一列,觸發鈕跟著不見,對話框的焦點鎖先把焦點停在外框;不認外框 = 沒人接
+    // F-bulk-remove 不連帶(BL-1368 起):對話框裡全部移除時,表格沒認出焦點掉了,也會替拿掉的那一列留落點(relayRemovedFocus),批次動作列收掉時問得到;兩處一起拿掉才會紅
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -451,7 +537,8 @@ const MUTANTS = [
     file: 'components/InlineEdit/inline-edit.tsx',
     // 四列的「取消編輯」那一下都靠這一層:拿掉 → 那一下 Radix 直接關對話框 / 詳情(E-inline-edit-custom-date 兩段都在這一下紅;
     // F-inline-edit-click-open 第二下 Esc 連詳情一起關,2026-11-27 實跑)
-    expectRed: ['E-inline-edit-custom', 'E-inline-edit-custom-date', 'F-inline-edit-click-open', 'F-inline-edit-enter-focus'],
+    // Esc 不取消編輯 → 焦點回不到檢視鈕,F-read-keyboard 連帶紅(2026-12-26 實跑)
+    expectRed: ['E-inline-edit-custom', 'E-inline-edit-custom-date', 'F-inline-edit-click-open', 'F-inline-edit-enter-focus', 'F-read-keyboard'],
     apply: (src) => replaceOnce(src, /\{ \.\.\.escapeLayerProps\(true\), onKeyDown: handleCustomEditKeyDown \}/, '{ onKeyDown: handleCustomEditKeyDown }'),
   },
   {
@@ -459,7 +546,8 @@ const MUTANTS = [
     what: 'InlineEdit 進編輯時不把焦點補進編輯容器(控件不接 autoFocus 時焦點停在對話框本身;2026-11-25 前的形狀)',
     file: 'components/InlineEdit/inline-edit.tsx',
     // E-inline-edit-custom 不在內:那一列的 Select 進編輯即開選單,焦點由選單自己搬進彈出層、收起時 Radix 還給觸發欄位
-    expectRed: ['F-inline-edit-enter-focus'],
+    // 焦點沒進編輯容器 → 按 Esc 沒有人收、停在編輯裡,回不到檢視的字:F-read-tip-text、F-read-keyboard 同一個根因連帶紅(2026-12-26 實跑)
+    expectRed: ['F-inline-edit-enter-focus', 'F-read-keyboard', 'F-read-tip-text'],
     apply: (src) => replaceOnce(src, /\n    tabbableOrder\(box\)\[0\]\?\.focus\(\)\n/, '\n'),
   },
   {
@@ -551,7 +639,7 @@ const MUTANTS = [
     id: 'drag-no-escape-layer',
     what: '拖曳中不宣告 Esc 層、也不獨占那一下',
     file: 'lib/drag-announcements.ts',
-    expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table'],
+    expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table', 'E-drag-table-handle'],
     apply: (src) => replaceOnce(src, /\? \{ \.\.\.escapeLayerProps\(true\), onKeyDownCapture: \(event: React\.KeyboardEvent\) => \{ if \(event\.key === 'Escape'\) claimEscape\(event\) \} \}/, '? {}'),
   },
   {
@@ -569,8 +657,36 @@ const MUTANTS = [
     id: 'data-table-drag-keeps-self-layer',
     what: 'DataTable 拖曳中仍宣告 self 層(焦點在表頭把手 ≠ 根,守門不留 → 對話框跟著關)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['E-drag-table'],
+    expectRed: ['E-drag-table', 'E-drag-table-handle'],
     apply: (src) => replaceOnce(src, /\{\.\.\.\(drag\.dragging\n        \? drag\.escapeLayer\n        : /, '{...(false\n        ? drag.escapeLayer\n        : '),
+  },
+  {
+    id: 'data-table-overlay-host-no-escape-layer',
+    what: 'DataTable 列首把手所在的浮層宿主拖曳中不宣告 Esc 層(焦點在把手上,守門看不到 → 對話框跟著關)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, / data-dt-overlay-host="" \{\.\.\.drag\.escapeLayer\}/, ' data-dt-overlay-host=""'),
+  },
+  {
+    id: 'data-table-handle-press-no-focus',
+    what: '拖起列首把手時不接焦點(點按鈕不移焦點的瀏覽器,焦點留在表格外 → 對話框跟著關)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, \{ preventScroll: true \}\)/, ''),
+  },
+  {
+    id: 'data-table-handle-focus-ring',
+    what: '拖起列首把手時不管是不是滑鼠、一律照鍵盤聚焦(把手多一圈鍵盤焦點框)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, /handFocusTo\(grip, \{ preventScroll: true \}\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
+  },
+  {
+    id: 'data-table-scroll-latch-any-table',
+    what: '任何一張表一捲就收起把手(閂鎖整頁共用,滑鼠停著的另一張表也被收掉)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['S-table-twin-scroll'],
+    apply: (src) => replaceOnce(src, /tableEl\?\.matches\(':hover'\)/, 'true'),
   },
   {
     id: 'combobox-drops-form-props',
@@ -616,15 +732,25 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-alert-return', 'F-bulk-remove'],
+    // F-self-focus-return 連帶(BL-1367):它的「選單項」那幾格同樣靠這裡找到觸發鈕
+    // F-bulk-remove 不連帶(BL-1368 起):只剩選單項那一顆時,清單往回找選單是誰開的,還認得打開那一刻的按鈕(openerOfLayer);那一條一起拿掉才會紅
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
-    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(captureFocusOrigin\(\) \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(captureFocusOrigin() ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+  },
+  {
+    id: 'self-focus-opener-unrecorded',
+    what: '內容自己先拿走焦點(欄位寫了 autoFocus、或在 effect 裡 focus())時不記開啟者(0.1.0-beta.167 的寫法:只在 onOpenAutoFocus 記,Radix 那時不派發;BL-1367)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-self-focus-return'],
+    apply: (src) => replaceOnce(src, /if \(recordedRef\.current === content \|\| [^\n]+\) return\n/, 'if (content) return\n'),
   },
   {
     id: 'table-landing-unclaimed',
     what: '表格不先說好編輯結束的落點:找下一站的那一步比表格自己還焦點早,停在格裡重新畫出來的大頭貼、名片自己打開(2026-12-24 前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-datatable-person-landing'],
+    // E-table-cell-f2 連帶(BL-1275):選項、人員這幾種格再按一次 F2 = 收起浮層,走的是同一條收尾,一樣靠這個落點回到那一格
+    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2'],
     apply: (src) => replaceOnce(src, /if \(el\) claimLanding\(el, home\)/, 'void el'),
   },
   {
@@ -655,8 +781,8 @@ const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? landingNear\(opener\) : null\)\n/, '\n'),
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener'],
+    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
     id: 'opener-gone-leaves-dialog',
@@ -711,7 +837,8 @@ const MUTANTS = [
     id: 'opener-gone-first-in-block',
     what: '不見了的開啟者不記排在它前面的是誰,改給還在的那一塊裡第一個(自己做的清單刪掉中間一列,焦點跳回第一列)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-alert-return', 'F-opener-gone'],
+    // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop'],
     apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
   },
   {
@@ -733,7 +860,7 @@ const MUTANTS = [
     what: '一站都沒有時不看外層對話框自己接不接得住就給它:jsdom 量不到大小,對話框裡再開一個、關掉後焦點不回原本那一顆(弄壞產品的單元測試)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /\?\? \(layer && canTakeFocus\(layer\) \? layer : null\)/, '?? layer'),
+    apply: (src) => replaceOnce(src, /\?\? \(canTakeFocus\(layer\) \? layer : null\)/, '?? layer'),
   },
   {
     id: 'opener-gone-trigger-left-to-radix',
@@ -752,24 +879,28 @@ const MUTANTS = [
   },
   {
     id: 'overlay-opener-unrecorded',
-    what: '浮層打開時不記「打開它的是哪一顆」(從那一層裡同一下關掉它、打開下一個的,兩條往回問的路都斷)',
+    what: '浮層打開時不記「打開它的是哪一顆」(從那一層裡同一下關掉它、打開下一個的,往回問的路都斷)',
     file: 'lib/overlay-focus-return.ts',
     // 用到這份紀錄的都紅:同一下關掉自己、打開下一個的(選單、對話框、右側面板);從對話框裡移除清單的一項,要靠它認出「這個對話框是從哪一列開的」;
-    // 批次動作列、Alert 裡開的確認框同理
-    expectRed: ['F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(event\.currentTarget instanceof Element && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(event\.currentTarget, openerRef\.current\)\n/, '\n'),
+    // 批次動作列、Alert 裡開的確認框同理。
+    // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
+    // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
+    // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
+    // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
     what: '開啟者比對話框早一步拿掉時不往回找(減少動態時的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return'],
-    apply: (src) => replaceOnce(src, /captureFocusOrigin\(\) \?\? openerJustRemoved\(\)/, 'captureFocusOrigin()'),
+    expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return', 'F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /opener \?\? openerJustRemoved\(\)/, 'opener'),
   },
   {
     id: 'command-enter-ignores-panel-buttons',
     what: 'Command 不代按列以外的按鈕(2026-12-22 前的寫法:Enter 被 cmdk 拿去選反白的那一列)',
-    file: 'components/Command/command.tsx',
+    file: 'components/Command/command-row-keys.ts',
     expectRed: ['E-menu-footer-enter'],
     apply: (src) => replaceOnce(src, /if \(event\.key === 'Enter' && !event\.defaultPrevented && target\.matches\('button, a\[href\]'\)\) \{/, 'if (false) {'),
   },
@@ -782,7 +913,141 @@ const MUTANTS = [
       replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf \} from "@\/design-system\/lib\/overlay-focus-return"/,
         'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"'),
       /const focusReturn = useTriggerlessFocusReturn\(!persistentElements\)/,
-      'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
+      'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
+  },
+  {
+    id: 'link-late-overwrites-typing',
+    what: 'LinkInput 打字中產品換了網址,直接換掉(修前)',
+    file: 'components/LinkInput/use-link-draft-sync.ts',
+    expectRed: ['E-link-late'],
+    apply: (src) => replaceOnce(src, /if \(changed && focused && !localError\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'link-late-undone-sends-old',
+    what: 'LinkInput 改了又改回來,離開時把舊的網址送出去、蓋掉新的',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['E-link-late'],
+    apply: (src) => replaceOnce(src, /const unchanged = \(.*/, 'const unchanged = false'),
+  },
+  {
+    id: 'inline-edit-late-undone-sends-old',
+    what: 'InlineEdit 改了又改回來,離開時把進編輯時的舊值送出去、蓋掉新的',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, /isDraftChanged\(draftRef\.current, baseRef\.current, value\)/, 'draftRef.current !== value'),
+  },
+  {
+    id: 'inline-edit-late-overwrites-new',
+    what: 'InlineEdit 編輯中別人改了值、使用者還沒改,框裡停在進編輯時的舊值(修前)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, /if \(!editing \|\| draftRef\.current !== baseRef\.current\) return\n/, 'return\n'),
+  },
+  {
+    id: 'inline-edit-late-drops-typing',
+    what: 'InlineEdit 編輯中別人改了值,正在打的字被換掉',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, /if \(!editing \|\| draftRef\.current !== baseRef\.current\) return\n/, 'if (!editing) return\n'),
+  },
+  {
+    id: 'cell-late-sends-unchanged',
+    what: 'DataTable 打字的格沒改就離開也送出進編輯時的值(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /isDraftChanged\(draft, base, shown\) \?/, 'true ?'),
+  },
+  {
+    id: 'cell-late-overwrites-new',
+    what: 'DataTable 編輯中別人改了值、使用者還沒改,框裡停在進編輯時的舊值',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (false) setState'),
+  },
+  {
+    id: 'cell-late-drops-typing',
+    what: 'DataTable 編輯中別人改了值,正在打的字被換掉',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (base !== shown) setState'),
+  },
+  {
+    id: 'cell-time-closes-on-first-pick',
+    what: 'DataTable 時間格選了一欄就結束編輯(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-time'],
+    apply: (src) => replaceOnce(src, /(secondStep=\{meta\?\.secondStep\}\n(?:[^\n]*\n){0,6}?\s*onChange=\{\(v\) => )onCommitLive\?\.\(v\)/, '$1onCancel?.() ?? onCommitLive?.(v)'),
+  },
+  {
+    id: 'cell-time-editor-ignores-format',
+    what: 'DataTable 時間格點進編輯不照欄位的時制(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /(24 小時制\n\s*)formatOptions=\{meta\?\.formatOptions\}/, '$1'),
+  },
+  {
+    id: 'cell-date-view-hides-time',
+    what: 'DataTable 含時間的日期格檢視時看不到時間(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /(size=\{size\}\n\s*\{\.\.\.format\})/, '$1 showTime={false}'),
+  },
+  {
+    id: 'cell-date-only-writes-midnight',
+    what: 'DataTable 含時間的欄寫了時分,值只有日期卻寫成 00:00',
+    file: 'components/DataTable/lib/date-format.ts',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /if \(isDateOnly\(value\)\)/, 'if (false)'),
+  },
+  {
+    id: 'filter-date-ignores-format',
+    what: 'DataTable 篩選面板的日期不照欄位的寫法與語言(修前)',
+    file: 'components/DataTable/data-table-filter-panel.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /dateFilterFormat\(meta, value\)/, '{ showTime: meta?.includeTime === true }'),
+  },
+  {
+    id: 'filter-date-writes-midnight',
+    what: 'DataTable 只比日期的欄,篩選值跟著寫出 00:00',
+    file: 'components/DataTable/lib/date-format.ts',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /format\.showTime \|\| !format\.formatOptions/, 'true'),
+  },
+  {
+    id: 'cell-time-view-hides-seconds',
+    what: 'DataTable 含秒的時間格檢視時看不到秒(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /(size=\{size\}\n\s*)showSeconds=\{meta\?\.showSeconds === true\}/, '$1'),
+  },
+  {
+    id: 'cell-date-clock-only-drops-date',
+    what: 'DataTable 含時間的日期欄只寫時分,格子只剩時間、沒有日期(修前)',
+    file: 'components/DataTable/lib/date-format.ts',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /withDate\(formatOptions, value\)/, 'formatOptions'),
+  },
+  {
+    id: 'cell-f2-number-stays',
+    what: 'DataTable 數字格編輯中按 F2 沒反應(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-f2'],
+    apply: (src) => replaceOnce(src, /(onBlur=\{settle\}\n[^\n]*\n\s*\{\.\.\.editSettleKeyProps\(\{ onCommit: settle, onCancel: cancel), commitOnF2: true/, '$1'),
+  },
+  {
+    id: 'cell-f2-overlay-stays',
+    what: 'DataTable 選項、人員、日期、時間格編輯中按 F2 沒反應(修前)',
+    file: 'components/DataTable/data-table.tsx',
+    // E-table-cell-time 連帶:那一列也驗「F2 結束時間格的編輯」
+    expectRed: ['E-table-cell-f2', 'E-table-cell-time'],
+    apply: (src) => replaceOnce(src, /: isEditingThisCell \? \(e\) => leaveOverlayEditorOnF2\([^\n]*\) : undefined\}/, ': undefined}'),
+  },
+  {
+    id: 'select-tab-restores-old',
+    what: '單選清單開著時別人換了值,沒動反白就按 Tab 也把舊的選回去(修前)',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, / && !selectedAtOpenRef\.current\(value\)/, ''),
   },
   {
     id: 'fileviewer-description-no-escape-layer',
@@ -797,6 +1062,20 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['E-viewer-description'],
     apply: (src) => replaceOnce(src, /\n    setDraft\(saved\)\n/, '\n'),
+  },
+  {
+    id: 'fileviewer-description-late-overwrites',
+    what: 'FileViewer 的說明正在改時,晚到的值直接蓋掉(修前)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description-late'],
+    apply: (src) => replaceOnce(src, /const typing = id === file\.id && .*\n/, 'const typing = false\n'),
+  },
+  {
+    id: 'fileviewer-description-late-dropped',
+    what: 'FileViewer 的說明改了又改回來,離開時把舊的那一份送出去、蓋掉新的',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description-late'],
+    apply: (src) => replaceOnce(src, /if \(held && draft === base\) \{.*\}\n\s+else if/, 'if'),
   },
   {
     id: 'fileviewer-zoom-no-escape-layer',
@@ -825,7 +1104,7 @@ const MUTANTS = [
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -851,14 +1130,58 @@ const MUTANTS = [
     expectRed: ['B-overflow', 'F-remove-list-empty', 'F-remove-table-empty', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = next ?? prev'),
   },
+  // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
+  {
+    id: 'anchor-gone-drops-focus',
+    what: '錨點看不到時一律用 visibility:hidden 藏浮層(焦點在裡面也是):瀏覽器把焦點丟到 body',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(HIDDEN, hidden\)\n/, 'node.toggleAttribute(HIDDEN, hidden); node.style.visibility = hidden ? "hidden" : ""\n'),
+  },
+  {
+    id: 'virtual-row-with-focus-unmounted',
+    what: '虛擬捲動把握著焦點、或開著選單的那一列也拆掉',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /heldId == null \? -1 : rows\.findIndex\(\(r\) => r\.id === heldId\)/, '-1'),
+  },
+  {
+    id: 'unseen-menu-runs-enter',
+    what: '選單看不到時按 Enter 照樣執行反白的那一項',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /node\.addEventListener\("keydown", onKeyDown, true\)/, ''),
+  },
+  {
+    id: 'unseen-card-runs-enter',
+    what: '名片看不到時按 Enter 照樣執行裡面那顆按鈕(滑鼠點過它、焦點在裡面)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /hideWhenDetached, collisionPadding, guardUnseenKeys\)/, 'hideWhenDetached, collisionPadding)'),
+  },
+  {
+    id: 'kept-row-by-object',
+    what: '留著的那一列用列物件找,不用列 id:捲走後資料重抓就找不到、焦點掉到 body',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /rows\.findIndex\(\(r\) => r\.id === heldId\)/, 'rows.indexOf(rowsRef.current[Number(held?.dataset.rowIndex)])'),
+  },
+  {
+    id: 'unseen-row-removed-scrolls-table',
+    what: '捲走的那一列被別人刪掉時,接焦點照樣把畫面捲過去',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /(\n {4}relayRemovedFocus\(resting, root, landing), \{ preventScroll \}\)/, '$1)'),
+  },
   // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
   {
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 的產品清單也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
+    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
+    // F-remove-ring-* 不連帶(BL-1083):觸發鈕跟著列不見時,⋯ 選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;落在哪一顆由 F-remove-menu 判,照樣紅
     // F-bulk-remove 不連帶(BL-1049):產品自組清單從批次動作列移除時,沒登記接力也會找「原來位置的下一站」,在那幾種情形剛好是同一顆
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -866,23 +1189,154 @@ const MUTANTS = [
     what: 'DropdownMenu 關閉時不問移除接力(觸發鈕跟著列移除了,照 Radix 還給它 → body)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
-    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
-    apply: (src) => replaceOnce(src, /\n {6}const replacement = takeRemovedOpenerReplacement\([^\n]*\n {6}if \(!replacement\) return\n {6}event\.preventDefault\(\)\n {6}handFocusTo\(replacement\)\n/, '\n'),
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone'],
+    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger, \{ noTrigger: [^}]+\}\)/, 'if (trigger?.isConnected) returnFocusToOpener(event, trigger)'),
   },
   {
     id: 'dialog-return-no-relay',
     what: '對話框還焦點時開啟者已不在、不問移除接力(確認框關閉後焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
+    // 只弄壞選單以外的那一半(BL-1083):⋯ 選單關閉現在也走這一句,整句拿掉會連選單移除的列一起紅;選單那一半由 menu-close-no-relay 守
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return'],
-    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/, '\n'),
+    // F-table-pager-gone 連帶(BL-1358):「N 筆/頁」清單開著時分頁列整條收掉,清單關閉那一步同樣靠這裡問到表格
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone'],
+    apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/,
+      "\n    ?? (opener && surface instanceof Element && surface.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
   {
     id: 'table-row-detach-no-relay',
     what: 'DataTable 列卸載時不接力(2026-11-29 前:產品不在 onClick 呼叫公開做法,焦點就掉到 body)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-alert-return', 'F-bulk-remove'],
+    // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
+    // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
+  },
+  {
+    id: 'table-pager-gone-no-relay',
+    what: 'DataTable 分頁列收掉時不接力(修前:焦點掉到 body;BL-1358)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-table-pager-gone', 'F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(!bar && barRef\.current\) relayFocusFromDetachingBar\([^\n]*\n/, '\n'),
+  },
+  {
+    id: 'table-pager-gone-steals',
+    what: 'DataTable 分頁列收掉時不看焦點在哪,一律搬到表格(BL-1358)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-pager-gone', 'F-remove-same-dialog'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const resting = restingFocusOf\(doc\.activeElement, bar\)/, 'const resting = (restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), /if \(root && !bar\.isConnected\) relayRemovedFocus\([^\n]*/, 'const to = root && landing(); if (to) handFocusTo(to)'),
+  },
+  {
+    id: 'table-pager-gone-list-unregistered',
+    what: 'DataTable 分頁列收掉時「N 筆/頁」清單開著,沒有替它登記落點:清單收完又把焦點從表格本身搬走(BL-1358)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-pager-gone'],
+    apply: (src) => replaceOnce(src, /(\n {2}if \(resting\.layers\.length > 0\)) replaceRemovedOpener\(\[resting\.element, [^\n]*(\n {2}else noteDetachingFocus)/, '$1 void handOver$2'),
+  },
+  {
+    id: 'removed-same-update-unregistered',
+    what: '焦點已經被同一刻打開的對話框拿走時,不替拿掉的那一項留落點(BL-1368 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(!held\.layers\.some\([^\n]*/, ''),
+  },
+  {
+    id: 'detaching-item-not-opener',
+    what: '由程式同一刻打開的對話框,不認剛拿掉的那一項是開啟者(BL-1368)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(detachingFocus instanceof HTMLElement && [^\n]*/, ''),
+  },
+  {
+    id: 'removed-menu-trigger-unknown',
+    what: '從 ⋯ 選單拿掉那一列、同一刻又打開對話框:觸發鈕已經拿掉,往回找時認不出來(BL-1368)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {6}\?\? triggerAtOpen\.get\(content\)[^\n]*/, ''),
+  },
+  {
+    id: 'replacement-used-once',
+    what: '登記的落點問過一次就刪:選單關閉時先問走了,接著對話框關閉就沒有落點(BL-1368 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
+  },
+  {
+    id: 'inert-opener-unseen',
+    what: '看不出打開它的那一顆在停用的那一塊裡,照樣還給它(焦點掉到 body;BL-1404,0.1.0-beta.167 也是)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-inert-opener'],
+    apply: (src) => replaceOnce(src, / && !el\.closest\('\[inert\]'\)/, ''),
+  },
+  {
+    id: 'popover-trigger-unchecked',
+    what: '浮出面板直接還給觸發鈕,不問它接不接得住(停用的觸發鈕、停用的那一塊:焦點掉到 body;BL-1404)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-inert-opener'],
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\)\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
+  },
+  {
+    id: 'covered-place-next-stop',
+    what: '面板不認得「從主畫面一路找進來」:落在面板的第一個零件就當成有人接住(BL-1389 修前:停在 AI agent 面板的寬度把手)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['F-covered-landing'],
+    apply: (src) => replaceOnce(src, /!\(strayed \|\| /, '!('),
+  },
+  {
+    id: 'covered-own-layer-strays',
+    what: '從面板自己打開的那一層收起、回到面板的第一顆,也當成走錯,搬去輸入盒(BL-1389)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['F-covered-landing'],
+    apply: (src) => replaceOnce(src, /const strayed = openedFromPage && /, 'const strayed = '),
+  },
+  {
+    id: 'covered-own-press-strays',
+    what: '主畫面開的浮出面板還開著、使用者自己點面板的第一顆,也當成走錯,搬去輸入盒(BL-1389)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['F-covered-landing'],
+    apply: (src) => replaceOnce(src, / && !getLastUserInput\(\)\.path\.some\(\(\{ el \}\) => el === now\)/, ''),
+  },
+  {
+    id: 'covered-place-any-inert',
+    what: '原來那一塊只要停用著就不找下一站,不管有沒有面板蓋著(產品自己把清單停用時刪掉一列,焦點掉到 body;BL-1389)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-covered-landing', 'F-inert-opener'],
+    apply: (src) => replaceOnce(src, /home === doc\.documentElement\) return null/, "home === doc.documentElement || home.closest('[inert]')) return null"),
+  },
+  {
+    id: 'shell-main-no-wait',
+    what: '主內容還停用著就放棄,不等解除(產品晚一點才關掉 AI agent 面板,焦點掉到 body;BL-1390)',
+    file: 'components/AppShell/app-shell.tsx',
+    expectRed: ['F-shell-main-late'],
+    apply: (src) => replaceOnce(src, /focusMainWaitRef\.current\.observe\(covered, [^\n]*/, ''),
+  },
+  {
+    id: 'shell-main-steals-later',
+    what: '等主內容解除的期間焦點已經被別的東西接走,照樣搬回主內容(BL-1390)',
+    file: 'components/AppShell/app-shell.tsx',
+    expectRed: ['F-shell-main-late'],
+    apply: (src) => replaceOnce(src, /if \(active && active !== document\.body && active !== main && !stillThere\) return/, ''),
+  },
+  {
+    id: 'shell-main-stale-wait',
+    what: '產品攔下來沒關面板,之後版面變寬、主內容解除停用,照樣把焦點搬去主內容(在輸入盒打的字不見;BL-1390)',
+    file: 'components/AppShell/app-shell.tsx',
+    expectRed: ['F-shell-main-late'],
+    apply: (src) => replaceOnce(src, /if \(resolveFocusAfterLayoutChange\(\{ focusedPanel: from, displayAfter: display \}\) === 'main'\) main\.focus/, 'main.focus'),
+  },
+  {
+    id: 'shell-main-press-gives-up',
+    what: '等主內容解除的期間使用者按過任何鍵或滑鼠就不搬(焦點沒有被接走,卻掉到 body;BL-1390)',
+    file: 'components/AppShell/app-shell.tsx',
+    expectRed: ['F-shell-main-late'],
+    apply: (src) => replaceOnce(src, /( {4}const attempt = \(\) => \{\n)( {6}focusMainWaitRef\.current\?\.disconnect\(\)\n)/, "    let pressed = false\n    for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => { pressed = true }, { once: true })\n$1$2      if (pressed) return\n"),
+  },
+  {
+    id: 'replacement-asks-itself',
+    what: '問登記的落點時繞回同一筆也照問:兩塊互相記著對方、又一起不見 → 無限問下去(BL-1368 第一版)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-return-loop'],
+    apply: (src) => replaceOnce(src, /if \(!entry \|\| entry\.asking\) continue/, 'if (!entry) continue'),
   },
   {
     id: 'table-relay-no-table-fallback',
@@ -902,10 +1356,14 @@ const MUTANTS = [
   },
   {
     id: 'table-relay-steals',
-    what: 'DataTable 登記的落點不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
-    file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-table-dialog-undo'],
-    apply: (src) => replaceOnce(src, /return isFocusLost\(now, root\) \|\| resting\.layers\.some\(\(layer\) => layer\.contains\(now\)\) \? landing\(\) : null/, 'return now ? landing() : null'),
+    what: '浮層關閉時改還給登記的落點,不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
+    // 擋的地方在這裡(BL-1083):⋯ 選單關閉也走 returnFocusToOpener。只弄壞 DataTable 登記的那一句不會紅,這裡還會再擋一次。
+    // F-alert-return 連帶:確認框關閉那一步來問之前,Alert 拿掉時焦點已經放好了 → 再搬一次就跑掉。
+    // F-bulk-remove 不連帶(BL-1368):列拿掉時焦點已經放好的,照樣替那一列留落點 → 選單關閉再問一次,問到的就是同一顆,搬了等於沒搬。
+    // 量過:這個弄壞再加上「不替那一列留落點」(relayRemovedFocus 的 replaceRemovedOpener),它就又紅。「搶走」由這裡兩列守。
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return'],
+    apply: (src) => replaceOnce(src, /const lost = isFocusLost\(active, target\)\n/, 'const lost = isFocusLost(active, target) || (!!opener && target !== opener)\n'),
   },
   {
     id: 'tree-relay-registers-late',
@@ -916,17 +1374,20 @@ const MUTANTS = [
   },
   {
     id: 'tree-relay-drops-moved-row',
-    what: 'TreeView 的列只是搬到別層時,接力不給落點(移入 / 移出、或產品的對話框搬走後焦點掉到 body)',
+    what: 'TreeView 的列只是搬到別層時,當成移除、交給隔壁那一列(移入 / 移出、產品的對話框搬走、同一刻又開對話框)',
     file: 'components/TreeView/tree-view.tsx',
-    expectRed: ['F-move-tree-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key'],
-    apply: (src) => replaceOnce(src, /return to \? \(getActionButtons\(to\)\[buttonIndex\] \?\? to\) : landing\(\)/, 'return to ? null : landing()'),
+    // F-remove-ring-* 的「移出到上一層」不連帶(BL-1083):是從 ⋯ 選單搬的,接力沒給落點時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;
+    // 落在哪一列由 tree-view-move-menu-invariant.mjs 的 F-focus 量。對話框搬走的沒有這一步 → F-move-tree-dialog 照樣紅
+    expectRed: ['F-move-tree-dialog', 'F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {8}if \(to && isInOpenBranch\(to\) && isRowEnabled\(to\)\) return [^\n]*/, '\n        void to; void buttonIndex'),
   },
   {
     id: 'relay-ring-ignores-pointer',
     what: '程式放焦點時不說是滑鼠造成的(接力的落點、還給開啟者都畫出鍵盤框)',
     file: 'lib/overlay-focus-return.ts',
     // F-bulk-remove 連帶:滑鼠移除後落在輸入框的那一種 —— 瀏覽器對輸入框一律畫鍵盤框,不明說就會畫
-    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key'],
+    // F-opener-gone 連帶(BL-1083):用滑鼠刪掉的那一輪,落點不該有鍵盤框
+    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, '  if (target) return target.focus(options)\n'),
   },
   {
@@ -954,36 +1415,173 @@ const MUTANTS = [
     id: 'truncated-link-no-tip',
     what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-link', 'T-truncated-late-link'],
+    expectRed: ['T-truncated-link', 'T-truncated-late-link', 'T-truncated-inner-link'],
     apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
+  },
+  {
+    id: 'truncated-host-no-tip',
+    what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host', 'T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
+  },
+  {
+    id: 'truncated-host-measured-late',
+    what: '等焦點到了才量:表格自己搬焦點,第一次停到格裡的連結上不出提示',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host'],
+    apply: (src) => replaceOnce(src, /waitingForKey\.forEach\(\(wake\) => wake\(\)\)/, 'void 0'),
+  },
+  {
+    id: 'truncated-host-own-dropped',
+    what: '量測的處理蓋掉產品寫在連結上的同名處理',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host-own'],
+    apply: (src) => replaceOnce(replaceOnce(src, /onPointerMoveCapture\?\.\(event\); /, ''), /onFocusCapture\?\.\(event\); /, ''),
+  },
+  {
+    id: 'truncated-field-no-tip',
+    what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-field', 'T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
+  },
+  {
+    id: 'truncated-cell-no-tip',
+    what: '就地編輯的格子被截、鍵盤停在格子上不出全文(BL-1366 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['T-truncated-cell', 'T-truncated-cell-live'],
+    apply: (src) => replaceOnce(src, /stops="\[data-cell-id\],/, 'stops="'),
+  },
+  {
+    id: 'truncated-header-no-tip',
+    what: '可排序表頭被截、鍵盤停在排序區上不出全文(BL-1353 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /,\[role=columnheader\]>\[role=button\]"/, '"'),
+  },
+  {
+    id: 'truncated-cell-nested-stop',
+    what: '格子的提示連裡面另一個停點(標籤)的字也出,同一句出兩次',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell'],
+    apply: (src) => replaceOnce(src, / && text\.closest\('\[tabindex\],a,button'\) === stop/, ''),
+  },
+  {
+    id: 'truncated-cell-scrolled-lost',
+    what: '焦點到了當下就開:把格子捲進畫面的那一下捲動又把提示關掉',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell', 'T-truncated-cell-live'],
+    apply: (src) => replaceOnce(src, /unwatch\.current = watchTruncateInside\(stop, read\)/, 'read()'),
+  },
+  {
+    id: 'truncated-cell-stale-text',
+    what: '提示只記打開那一刻的字,換資料也不更新(BL-1371 修前)',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell-live'],
+    apply: (src) => replaceOnce(src, /const read = \(\) => setTexts\(/, 'const read = () => setTexts((prev) => prev.length ? prev : '),
+  },
+  {
+    id: 'truncated-time-no-tip',
+    what: '時間欄位的值被截、鍵盤停在欄位上不出全文(BL-1353 修前)',
+    file: 'components/TimePicker/time-picker.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /open=\{valueTipActive \? undefined : false\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-title-no-tip',
+    what: '智慧代理的標題被截、鍵盤停在標題鈕上不出全文(BL-1353 修前)',
+    file: 'components/AgentPanel/agent-panel.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /open=\{titleTruncated && !historyOpen \? undefined : false\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-name-in-value-said-twice',
+    what: '人員欄位的值(頭像 + 名字)裡已經有名字,提示又當說明念一次(BL-1336 帶出來的)',
+    file: 'components/Tooltip/tooltip-trigger-name.ts',
+    expectRed: ['T-truncated-field'],
+    // 元素之間不隔空白:頭像的縮寫跟名字黏成一段,名字不再是一整句
+    apply: (src) => replaceOnce(src, /\}\)\.join\(""\)/, '}).join("").replace(/\\s/g, "")'),
+  },
+  {
+    id: 'truncated-value-said-twice',
+    what: '欄位的值念完,提示又當說明念一次',
+    file: 'components/Tooltip/tooltip-trigger-name.ts',
+    expectRed: ['T-truncated-stops', 'T-truncated-field'],
+    apply: (src) => replaceOnce(src, /\/\^\(combo\|text\)box\/\.test\(role\)/, 'false'),
   },
   {
     id: 'truncated-late-link-unseen',
     what: '截斷的字只在掛載當下看一次裡面有沒有連結(0.1.0-beta.167:之後才換成連結的不出提示)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-late-link'],
-    apply: (src) => replaceOnce(src, /\[ref, engaged, children\]/, '[ref]'),
+    expectRed: ['T-truncated-late-link', 'T-truncated-inner-link'],
+    apply: (src) => replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''),
+  },
+  {
+    id: 'truncated-inner-link-unseen',
+    what: '之後才換成連結的只在交進來的內容換了時看得到(BL-1241 修前:裡面的元件自己換的不出提示)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-inner-link'],
+    apply: (src) => replaceOnce(replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''), /\[ref, engaged\]\)/, '[ref, engaged, children])'),
   },
   {
     id: 'table-relay-plain-focus',
     what: 'DataTable 內建接力直接 focus()(2026-12-24 前:滑鼠從 ⋯ 選單移除一列,下一列的按鈕畫出鍵盤框)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-ring-mouse'],
-    apply: (src) => replaceOnce(src, /if \(to\) handFocusTo\(to\)/, 'to?.focus()'),
+    // F-scroll-away 連帶(BL-1234):直接 focus() 也沒帶「不捲動」,捲走的那一列被刪時畫面會被拉回去
+    expectRed: ['F-remove-ring-mouse', 'F-scroll-away'],
+    apply: (src) => replaceOnce(src, /\n {4}relayRemovedFocus\(resting, root, landing, \{ preventScroll \}\)/, '\n    if (isFocusLost(doc.activeElement, root)) landing()?.focus(); else relayRemovedFocus(resting, root, landing)'),
   },
   {
     id: 'tree-relay-plain-focus',
     what: 'TreeView 內建接力直接 focus()(同 table-relay-plain-focus)',
     file: 'components/TreeView/tree-view.tsx',
     expectRed: ['F-remove-ring-mouse'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(landing\(\), \{ preventScroll: true \}\)/, 'landing().focus({ preventScroll: true })'),
+    apply: (src) => replaceOnce(src, /relayRemovedFocus\(resting, tree, landing, \{ preventScroll: true \}\)/, 'if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true }); else relayRemovedFocus(resting, tree, landing)'),
   },
   {
-    id: 'menu-relay-plain-focus',
-    what: '選單關閉那一步把焦點交給接力的落點時直接 focus()(滑鼠移出到上一層、從產品自組清單移除 → 落點畫出鍵盤框)',
+    id: 'menu-row-gone-forgets-trigger',
+    what: '列上的「⋯」選單跟著那一列一起不見時,不記得是哪一顆打開的(自己做的清單從選單刪一列,焦點掉到 body;BL-1083)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-remove-ring-mouse'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(replacement\)/, 'replacement.focus()'),
+    // 其餘五列連帶(BL-1083):選單關閉時,登記過的移除接力也改由 returnFocusToOpener 用「打開它的那一顆」去問(修前選單自己問一次);
+    // 不記得是哪一顆 = 連登記過的落點都問不到,從 ⋯ 選單移除的每一種都掉到 body。跟 menu-close-no-relay 同一組列
+    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    apply: (src) => replaceOnce(src, / \?\? openedFromRef\.current\n/, ' ?? null\n'),
+  },
+  {
+    id: 'menu-row-scrolled-away-as-removed',
+    what: '選單開著、那一列被虛擬列表捲走也當成刪掉:焦點自己跑去別列,把使用者正在捲的畫面拉走',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /noteLayerLeftOpen\(event\.currentTarget\)/, 'void 0'),
+  },
+  {
+    id: 'menu-own-delete-as-scrolled-away',
+    what: '產品在選項裡擋掉預設、自己刪那一列(不經選單的關閉)當成被捲走:焦點掉到 body',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /doc\.addEventListener\('menu\.itemSelect', onSelect, true\)/, ''),
+  },
+  {
+    id: 'menu-closed-once-stays-closed',
+    what: '選單關過一次之後由程式打開,那一列被捲走當成有人要它關:焦點自己跑去下一列',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /closedRef\.current = false\n {4}const doc/, 'const doc'),
+  },
+  {
+    id: 'menu-scroll-after-select-ignored',
+    what: '選過一項(選單留著)再把那一列捲走,仍當成刪掉:焦點自己跑去下一列',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /doc\.addEventListener\('scroll', onScroll, true\)/, ''),
+  },
+  {
+    id: 'menu-row-gone-forgets-place',
+    what: '選單打開時不記觸發鈕原來排在哪(同一種情況,找不到下一站;BL-1083)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-opener-gone'],
+    apply: (src) => replaceOnce(src, /rememberPlace\(openerOfLayer\(node\)\)/, ''),
   },
   // ── 批次動作列用完就不見(2026-12-24;bulk-action-bar.spec.md「本列消失時還焦點」)──
   {
@@ -1093,7 +1691,7 @@ const MUTANTS = [
     what: '進到那一塊之前的那一顆已經拿掉時,那一塊不見之後不去它所在浮層裡接得住的控件(停在對話框外框;Popover 裡是 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
-    apply: (src) => replaceOnce(src, /\(opener\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : landingNear\(opener\)\)/, 'null'),
+    apply: (src) => replaceOnce(src, /\(\(opener as Node\)\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : landingNear\(opener\)\)/, 'null'),
   },
   {
     id: 'focus-layer-origin-gone-on-page',
@@ -1107,7 +1705,7 @@ const MUTANTS = [
     what: 'Alert 連同進來之前的那一顆整段換成別的內容時也找下一站:焦點自己跑到新內容的第一站(該由產品放)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
-    apply: (src) => replaceOnce(src, /opener\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : /, 'overlay && opener.getRootNode() === layer.getRootNode() ? overlay : '),
+    apply: (src) => replaceOnce(src, /\(opener as Node\)\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : /, 'overlay && opener.getRootNode() === layer.getRootNode() ? overlay : '),
   },
   {
     id: 'focus-layer-retakes-settled-focus',
@@ -1138,14 +1736,14 @@ const MUTANTS = [
     what: '那一列比清單的列先拆掉時(產品有選取才掛),清單找不到焦點原本停在哪 → 不接力',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-bulk-remove'],
-    apply: (src) => replaceOnce(src, /\n {2}detachingFocus = resting\.element\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {2}noteDetachingFocus\(resting\.element\)\n/, '\n'),
   },
   {
     id: 'table-relay-skips-checkbox',
     what: 'DataTable 內建接力用 data-cell-id 認格(勾選框那一格沒有 → 焦點在勾選框上的列被移除就不接力;2026-12-24 前的寫法)',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-bulk-remove'],
-    apply: (src) => replaceOnce(src, /closest<HTMLElement>\('\[data-column-id\], \[data-row-actions\]'\)/, "closest<HTMLElement>('[data-cell-id], [data-row-actions]')"),
+    apply: (src) => replaceOnce(src, /const cell = anchor\.closest<HTMLElement>\(SLOT\)/, "const cell = anchor.closest<HTMLElement>('[data-cell-id], [data-row-actions]')"),
   },
   {
     id: 'table-relay-skips-header',
@@ -1187,7 +1785,7 @@ const MUTANTS = [
     what: 'LinkInput 網址無效時 Enter 仍 blur(焦點掉到 body;2026-10-01 前的行為)',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-stay'],
-    apply: (src) => replaceOnce(src, /      setLocalError\(true\)\n      return false\n/, '      setLocalError(true)\n      inputRef.current?.blur()\n      return false\n'),
+    apply: (src) => replaceOnce(src, /setLocalError\(true\)\n\s+return false\n/, 'setLocalError(true)\ninputRef.current?.blur()\nreturn false\n'),
   },
   {
     id: 'link-input-stale-focus-return',
@@ -1284,7 +1882,7 @@ const MUTANTS = [
     what: '沒有控件認領而重派的那一下照樣傳到控件(2026-12-24 前:按一次 Esc,consumer 自己的鍵盤處理被叫兩次)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-unchained'],
-    apply: (src) => replaceOnce(src, /\n    if \(unclaimedRedispatch\.has\(event\)\) \{ event\.stopPropagation\(\); return \}\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {4}if \(unclaimedRedispatch\.has\(event\)\) doc\.addEventListener\([^\n]*\n/, '\n'),
   },
   {
     id: 'datepicker-claims-for-consumer',
@@ -1325,7 +1923,8 @@ const MUTANTS = [
     what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body);對話框收完再還一次的那一步也一起拿掉(只拿前一道,那一步會接回來)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host'],
+    // F-return-loop 連帶(BL-1368):進 Alert 之前的那一顆在正在收起的對話框裡,收完再還一次那一步才到得了下一站
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-return-loop'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
@@ -1342,7 +1941,7 @@ const MUTANTS = [
     what: '有自己觸發鈕的 Popover 被別處開的那一層一起關掉,照 Radix 預設直接還給自己的觸發鈕(0.1.0-beta.167 起就這樣:該回「更多」卻回「打開說明」)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-menu-closes-side'],
-    apply: (src) => replaceOnce(src, /else yieldToOtherLayer\([^\n]+/, ''),
+    apply: (src) => replaceOnce(src, /(if \(canTakeFocus\(trigger\)\)) yieldToOtherLayer\([^\n]+/, '$1 void 0'),
   },
   {
     id: 'opening-press-counts-as-closing',
@@ -1362,8 +1961,15 @@ const MUTANTS = [
     id: 'stranded-trigger-by-label-only',
     what: '找困住焦點的選單是誰開的,只看選單的名字:觸發鈕自己寫了 id 就找不到,旁邊的浮層又搶(修這一條時的第一版)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-closes-side'],
+    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return'],
     apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, ''),
+  },
+  {
+    id: 'layer-opener-forgets-own-id-trigger',
+    what: '往回找一層選單是誰開的時,不看打開那一刻記下的觸發鈕:批次動作列把自己裡面的選單按鈕記成「進來之前的那一顆」(BL-1368)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-bulk-return', 'F-menu-closes-side'],
+    apply: (src) => replaceOnce(src, / \?\? \(atOpen \? throughAnchor\(atOpen\) : null\)/, ''),
   },
   {
     id: 'closing-layer-inert-only',
@@ -1464,7 +2070,9 @@ const MUTANTS = [
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal'],
+    // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 微任務排空時都看,快慢機器都看得到
+    // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {
@@ -1516,7 +2124,8 @@ const MUTANTS = [
     id: 'return-focus-body-only',
     what: '還焦點時「焦點被接走」只認 body(2026-12-04 前的寫法:modal 的 FocusScope 把焦點停在對話框外框 = 被當成接走,不還)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-select-pick-in-dialog'],
+    // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)同樣是對話框的焦點鎖先把焦點停在外框
+    expectRed: ['F-select-pick-in-dialog', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\) && !strandedIn\) \{/, 'if (active && active !== doc.body && !surface?.contains(active) && !strandedIn) {'),
   },
   {
@@ -1605,8 +2214,9 @@ const MUTANTS = [
     id: 'virtual-ends-unpinned',
     what: 'virtualScroll:頭尾不釘在 DOM 裡(End / Home 只走到畫出來的最後 / 第一列)',
     file: 'lib/windowed-rows.tsx',
-    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll
-    expectRed: ['V-virtual-keys', 'V-virtual-scroll'],
+    // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll;
+    // 50 筆變 80 筆那一刻也不夠長、捲不到原來那一筆 → V-virtual-grown
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
@@ -1620,7 +2230,8 @@ const MUTANTS = [
     id: 'virtual-scroll-not-followed',
     what: 'virtualScroll:捲動時不補畫(捲到哪裡都是空白)',
     file: 'lib/windowed-rows.tsx',
-    expectRed: ['V-virtual-scroll'],
+    // 看到的是哪幾筆是捲動時記的:不聽捲動就記不到,資料變動後補不回去,連帶紅 V-virtual-place、V-virtual-moved、V-virtual-grown
+    expectRed: ['V-virtual-scroll', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
     apply: (src) => replaceOnce(src, /viewport\.addEventListener\('scroll', onScroll, \{ passive: true \}\)/, 'void onScroll'),
   },
   {
@@ -1629,6 +2240,27 @@ const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-position'],
     apply: (src) => replaceOnce(src, /, 'aria-posinset': position\.posInSet, 'aria-setsize': position\.setSize \}/, ' }'),
+  },
+  {
+    id: 'virtual-place-not-kept',
+    what: 'virtualScroll:資料變動後不把捲動位置補回去(看到的內容換成別筆;2026-12-26 前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
+    apply: (src) => replaceOnce(src, /if \(Math\.abs\(shift\) >= 1\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'virtual-place-follows-first',
+    what: 'virtualScroll:只認看到的第一筆(它被移到最後,畫面就跟著跳到底)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-moved'],
+    apply: (src) => replaceOnce(src, /if \(was === undefined\) continue/, 'if (was === undefined || was > Math.min(...seen.current.values())) continue'),
+  },
+  {
+    id: 'virtual-place-all-drawn-skipped',
+    what: 'virtualScroll:全部都畫的那幾次不記看得到哪幾筆(剛好多到只畫看得到的,看到的內容就換成別筆)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-grown'],
+    apply: (src) => replaceOnce(src, /if \(scrolledTo\.current > 0 && top >= 0/, 'if (!all && scrolledTo.current > 0 && top >= 0'),
   },
   {
     id: 'virtual-focus-by-index',
@@ -1642,14 +2274,140 @@ const MUTANTS = [
     what: '標籤收進「+N」時不交焦點(2026-12-25 前)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
     expectRed: ['F-folded-tag'],
-    apply: (src) => replaceOnce(src, /list\.toggleAttribute\(FOLDED_FOCUS_ATTR, true\)/, 'void 0'),
+    apply: (src) => replaceOnce(src, /list\.setAttribute\(FOLDED_FOCUS_ATTR, ''\)/, 'void 0'),
+  },
+  {
+    id: 'unfolded-tag-focus-dropped',
+    what: '標籤的「+N」不見了時不交焦點(BL-1223 修前)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-unfolded-tag', 'F-unfolded-off', 'F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /else if \(back >= 0\) list\.setAttribute\(FOLDED_FOCUS_ATTR, `\$\{back\}`\)/, ''),
+  },
+  {
+    id: 'unfolded-focus-on-tag',
+    what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    // F-unfolded-tag、F-unfolded-off 不連帶(BL-1373 起):那兩列的標籤從頭就放得下,不再被記成截斷,放回來沒有停點可以停錯
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),
+  },
+  {
+    id: 'unfolded-off-focus-dropped',
+    what: '停用的欄位停不住焦點時,不交給下一站(修前掉到 body)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-off', 'F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /part\.closest<HTMLElement>\('\[tabindex="0"\]'\) \?\? .*/, `part.closest<HTMLElement>('[tabindex="0"]')`),
+  },
+  {
+    id: 'unfolded-off-no-previous',
+    what: '停用的欄位後面沒有下一站時,不回上一站',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-off', 'F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, / \?\? tabStopFromTrigger\(part, true, skip\)/, ''),
+  },
+  {
+    id: 'unfolded-row-to-next-row',
+    what: '只能看的表格格「+N」不見了,焦點不留在這一格、往後找下一站(BL-1298 修前)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /stop \?\? held \?\? focusTargetOutside/, 'stop ?? focusTargetOutside'),
+  },
+  {
+    id: 'unfolded-next-stale-tag',
+    what: '找下一站、上一站時認了隔壁欄位剛放回來、正要拿掉停點的標籤(BL-1298 修前)',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, / \|\| fitsNow\(el\.querySelector\([^\n]*\)\)$/m, ''),
+  },
+  {
+    id: 'unfolded-next-skips-own-stop',
+    what: '找下一站、上一站時連標籤列外面、產品自己設了停點的標籤也略過',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /\[data-overflow-list\] :scope/, ':scope'),
+  },
+  {
+    id: 'untruncated-tag-focus-dropped',
+    what: '截斷的標籤握著焦點、變寬到放得下就拿掉停點(BL-1223 修前:焦點掉到 body)',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['F-tag-untruncated', 'F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /ownRef\.current && ownRef\.current === document\.activeElement \? -1 : undefined/, 'undefined'),
+  },
+  {
+    id: 'tag-watches-its-frame',
+    what: '標籤判截斷時看外框的寬,不看放字的那一格(2026-12-26 修前)',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['F-tag-late-remove'],
+    apply: (src) => replaceOnce(
+      replaceOnce(replaceOnce(src, /<span ref=\{textRef\} data-tag-text/, '<span data-tag-text'), /measure: \(textSpan\) => \{/, "measure: (frame) => {\n      const textSpan = frame.querySelector('[data-tag-text]')"),
+      /\(ownRef, forwardedRef\)/, '(ownRef, textRef, forwardedRef)',
+    ),
+  },
+  {
+    id: 'read-watches-its-frame',
+    what: 'InlineEdit 判檢視的字有沒有截斷時只看外框的寬,不看裡面放字的那幾格(2026-12-26 修前)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-late-icon'],
+    apply: (src) => replaceOnce(src, /\n {4}watch: watchTruncateInside,/, ''),
+  },
+  {
+    id: 'read-tip-from-render',
+    what: 'InlineEdit 的提示內容在畫的當下讀(2026-12-26 修前:換值讀到上一個、從編輯回來是空的)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    // 按 Esc 離開編輯後鍵盤停在檢視鈕上,提示一樣是空的(2026-12-26 實跑)
+    expectRed: ['F-read-keyboard', 'F-read-tip-text'],
+    apply: (src) => replaceOnce(src, /<DelegatedText view=\{delegatedViewRef\} \/>/, 'delegatedViewRef.current?.textContent'),
+  },
+  {
+    id: 'read-keeps-old-node',
+    what: 'InlineEdit 離開編輯後不改看新畫的那一格(2026-12-26 修前)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    // 按 Esc 離開編輯後鍵盤停在檢視鈕上,也還看著舊的那一格(2026-12-26 實跑)
+    expectRed: ['F-read-after-edit', 'F-read-keyboard'],
+    apply: (src) => replaceOnce(src, /String\(value\) : '', editing\]/, "String(value) : '']"),
+  },
+  {
+    id: 'read-keyboard-no-tip',
+    what: 'InlineEdit 的字放不下,鍵盤停到它時不出全文(BL-1324 修前:焦點在裡面的檢視鈕,提示只認觸發點自己的焦點)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-keyboard'],
+    apply: (src) => replaceOnce(src, / onFocus=\{\(event\) => \{ if \(event\.target === readButtonRef\.current\) markFocusWithin\(event\) \}\}/, ''),
+  },
+  {
+    id: 'read-keyboard-every-stop',
+    what: 'InlineEdit 的全文提示對值裡面任何一站都開(停到頭像時跟名片一起跳出來)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-keyboard'],
+    apply: (src) => replaceOnce(src, /if \(event\.target === readButtonRef\.current\) markFocusWithin/, 'markFocusWithin'),
+  },
+  {
+    id: 'truncation-ignores-font-load',
+    what: '字型檔晚到時不重判截斷(BL-1292 修前)',
+    file: 'hooks/use-truncated.ts',
+    // 紅在 Select 欄位那一半:放字的那一格撐滿空位、寬不變,尺寸觀察者收不到。標籤那一半由尺寸觀察者接住,照綠
+    expectRed: ['F-tag-late-font'],
+    apply: (src) => replaceOnce(src, /\n {2}onFontsLoaded\(.*\)\n/, '\n'),
+  },
+  {
+    id: 'overflow-menu-focus-dropped',
+    what: '分頁、膠囊的「⌄」不見了時不交焦點(BL-1223 修前)',
+    file: 'patterns/horizontal-overflow/horizontal-overflow.tsx',
+    expectRed: ['F-unfolded-menu'],
+    apply: (src) => replaceOnce(src, /(const buttonRef = React\.useRef<HTMLButtonElement>\(null\)\n)  useFocusRelay\(buttonRef\)\n(  return \(\n    <Button\n      ref=\{useComposedRefs)/, '$1$2'),
   },
   {
     id: 'folded-avatar-focus-dropped',
     what: '唯讀的頭像收進「+N」時不交焦點(2026-12-25 前)',
     file: 'components/PeoplePicker/person-display.tsx',
-    expectRed: ['F-folded-tag'],
-    apply: (src) => replaceOnce(src, /heldFocus\.current = el\.contains\(document\.activeElement\)/, 'heldFocus.current = false'),
+    expectRed: ['F-folded-tag', 'F-unfolded-tag', 'F-unfolded-off'],
+    apply: (src) => replaceOnce(src, /heldFocus\.current = !el\.contains\(active\)[^\n]*/, 'heldFocus.current = null'),
+  },
+  {
+    id: 'unfolded-avatar-to-last',
+    what: '唯讀的頭像「+N」不見了,焦點交給最後一個、不是放回來的第一個(BL-1223 修前)',
+    file: 'components/PeoplePicker/person-display.tsx',
+    expectRed: ['F-unfolded-tag'],
+    apply: (src) => replaceOnce(src, /stops\[held\] \?\? /, ''),
   },
   {
     id: 'month-nav-inline',
@@ -1845,8 +2603,12 @@ const MUTANTS = [
     what: 'PopoverContent 沒有觸發點時不記開啟者、不還焦點(2026-11-27 前:只還給 PopoverTrigger,錨點型浮層 Esc / 選完收起焦點掉到 body;產品 canary 回報 H20)',
     file: 'components/Popover/popover.tsx',
     // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-toast-shortcut'],
-    apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
+    // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
+    // F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
+    // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
+    // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return', 'F-inert-opener'],
+    apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
     id: 'popover-anchor-steal-outside',
@@ -1993,7 +2755,8 @@ const MUTANTS = [
     what: '並存浮層把剛從自己開出來的那一層也當成旁邊(2026-12-24 前:剛打開 Popover 就按 Esc,兩層都不關)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-child-esc'],
-    apply: (src) => replaceOnce(src, /if \(childLayerOpen && !isImeComposing\(event\)\) handUpToChildLayer\(event, content\)\n\s*else markEscapeHandled\(event\)/, 'markEscapeHandled(event)'),
+    // 2026-12-26 起不必辨認是不是自己開出來的:Esc 交給各層之前先請它們重判,那一層自己收到(BL-1396);弄壞 = 拿掉那一次重判
+    apply: (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2'),
   },
   {
     id: 'coexist-launcher-escape-stuck',
@@ -2008,6 +2771,41 @@ const MUTANTS = [
     file: 'components/HoverCard/hover-card.tsx',
     expectRed: ['F-hovercard-return'],
     apply: (src) => replaceOnce(src, /if \(!focusFromPress\.current && !matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
+  },
+  {
+    id: 'hovercard-opens-under-still-pointer',
+    what: '東西換到沒動的滑鼠底下也算滑過(2026-12-26 前:點多人欄的大頭貼進編輯,手不動,名片自己打開蓋住名單)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(src, /if \(appearedUnderPointer\(event\)\) hideFromRadixOpen\(event\)\n\s*else treatTouchAsHover\(event\)/, 'treatTouchAsHover(event)'),
+  },
+  {
+    id: 'hovercard-never-after-act',
+    what: '點擊或按鍵之後一律不算滑過(滑鼠離開再滑回來也不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back', 'F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(src, / && !!pointer && currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, ''),
+  },
+  {
+    id: 'hovercard-judged-by-same-spot',
+    what: '只看座標有沒有變(放開後手抖 1px,補的滑入座標就不同,名片照樣自己開)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, 'pointer.x === clientX && pointer.y === clientY'), /\{ pointerType, currentTarget \}/, '{ pointerType, clientX, clientY }'),
+  },
+  {
+    id: 'hovercard-judged-by-box',
+    what: '用觸發點的外框判(× 疊在頭像框裡,從 × 移回頭像不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back'],
+    apply: (src) => replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, '((r) => pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom)(currentTarget.getBoundingClientRect())'),
+  },
+  {
+    id: 'hovercard-touch-counts-as-still',
+    what: '手指按在同一點也當成沒動(觸控點一下進編輯,再按住頭像不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back'],
+    apply: (src) => replaceOnce(src, / && pointerType === 'mouse'/, ''),
   },
   {
     id: 'hovercard-press-dismisses',
@@ -2103,7 +2901,7 @@ import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
@@ -2114,10 +2912,11 @@ import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { Alert } from '@/design-system/components/Alert/alert'
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
+import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
-import { AgentFab, AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { AgentFab, AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
 import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories'
 import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
@@ -2125,6 +2924,7 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Command as CommandRoot, CommandDialog, CommandEmpty, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { Field, FieldLabel, FieldLabelAction, FieldDescription } from '@/design-system/components/Field/field'
@@ -2168,6 +2968,7 @@ function Shell({ title, children, footer }) {
 
 function LinkScene({ initial }) {
   const [url, setUrl] = React.useState(initial)
+  window.__setUrl = setUrl // 產品晚存完、別人改了網址(E-link-late)
   return (
     <Shell title="連結">
       <label>文件<LinkInput aria-label="文件網址" value={url} onChange={(v) => { count('link'); setUrl(v) }} /></label>
@@ -2228,6 +3029,7 @@ function EndActionScene() {
 }
 function InlineScene() {
   const [v, setV] = React.useState('Q3 roadmap')
+  window.__setInline = setV // 別人改了這個值(E-inline-edit-late)
   return <Shell title="就地編輯"><InlineEdit label="標題" value={v} onCommit={(n) => { count('inline'); setV(n) }} /><p data-inline>{v}</p></Shell>
 }
 // E-inline-edit-custom / F-inline-edit-enter-focus:自訂編輯控件 = Select(工作項目「狀態」);選了只改草稿、不提交 ——「草稿不動」才量得到
@@ -2271,6 +3073,18 @@ function TableScene({ reorder }) {
     </Shell>
   )
 }
+function TableRowDragScene() {
+  const [rows, setRows] = React.useState(ROWS)
+  return (
+    <Shell title="表格">
+      {/* 左邊留 40px:harness 沒有疊放順序的樣式,把手只有露在表格外面的那一半點得到 */}
+      <div style={{ paddingLeft: 40 }}>
+        <DataTable columns={COLS} data={rows} getRowId={(r) => r.id} maxHeight="none" enableRowDrag
+          onRowReorder={() => setRows((rs) => [...rs].reverse())} />
+      </div>
+    </Shell>
+  )
+}
 // E-datatable-cell-widget:格裡裝的是控件的兩種格(連結格 = 連結 + 鉛筆、開關格 = 勾選框),試算表模式、可編輯
 const WROWS = [{ id: 'r1', sku: 'A-1', link: 'https://github.com/acme/web', ok: false }, { id: 'r2', sku: 'B-2', link: 'https://acme.com/docs', ok: true }]
 const WCOLS = [
@@ -2296,7 +3110,7 @@ const ECOLS = [
 ]
 // F-datatable-person-landing(2026-12-24):人員格平常畫大頭貼,大頭貼自己是一站(按了開名片)
 const PCREW = [{ id: 'u1', name: 'Alice Wang' }, { id: 'u2', name: 'Bob Lin' }, { id: 'u3', name: 'Carol Chen' }]
-const PROWS = [{ id: 'r1', owner: PCREW[0], crew: [PCREW[0], PCREW[1]] }, { id: 'r2', owner: PCREW[1], crew: [PCREW[2]] }]
+const PROWS = [{ id: 'r1', owner: PCREW[0], crew: [PCREW[0], PCREW[1]] }, { id: 'r2', owner: PCREW[1], crew: [PCREW[2]] }, { id: 'r3', owner: PCREW[2], crew: [PCREW[0]] }]
 const PCOLS = [
   { accessorKey: 'owner', header: '負責人', meta: { type: 'person', editable: true, people: PCREW, width: 200 } },
   { accessorKey: 'crew', header: '參與者', meta: { type: 'multiPerson', editable: true, people: PCREW, width: 200 } },
@@ -2309,6 +3123,54 @@ function TableEditScene({ sheet, people = false }) {
         onCellCommit={(rowId, colId, v) => { count('tableEdit'); setRows((rs) => rs.map((r) => (r.id === rowId ? { ...r, [colId]: v } : r))) }} />
     </Shell>
   )
+}
+// E-table-cell-late(2026-12-26 BL-1275):編輯中別人改了同一格
+const LATE_ROW = { id: 'r1', title: 'Q3 roadmap', note: 'Draft', link: 'https://a.example', qty: 5, status: 'todo' }
+const LATE_NEW = { id: 'r1', title: 'Q4 roadmap', note: 'Final', link: 'https://b.example', qty: 7, status: 'done' }
+const LCOLS = [
+  { accessorKey: 'title', header: '標題', meta: { type: 'string', editable: true, width: 160 } }, { accessorKey: 'note', header: '備註', meta: { type: 'string', wrap: true, editable: true, width: 160 } },
+  { accessorKey: 'link', header: '連結', meta: { type: 'url', editable: true, width: 180 } }, { accessorKey: 'qty', header: '數量', meta: { type: 'number', editable: true, width: 100 } },
+  { accessorKey: 'status', header: '狀態', meta: { type: 'select', editable: true, options: ESTATUS, width: 140 } },
+]
+function CellLateScene() {
+  const [row, setRow] = React.useState(LATE_ROW)
+  window.__lateCell = { change: () => setRow(LATE_NEW), row }
+  return <><DataTable aria-label="工作項目" columns={LCOLS} data={[row]} getRowId={(r) => r.id} maxHeight="none"
+    onCellCommit={(_, colId, v) => { count('cellLate'); setRow((r) => ({ ...r, [colId]: v })) }} /><p data-late-out>外面</p></>
+}
+// E-table-cell-f2(2026-12-26):每一種編輯器一欄
+const F2_ROW = { id: 'r1', title: 'Q3 roadmap', note: 'Draft', qty: 5, cost: 100, status: 'todo', tags: ['todo'], owner: PCREW[0], crew: [PCREW[0]], due: '2026-03-12', at: '09:30' }
+const F2_META = { title: { type: 'string' }, note: { type: 'string', wrap: true }, qty: { type: 'number' }, cost: { type: 'currency' }, status: { type: 'select', options: ESTATUS }, tags: { type: 'multiSelect', options: ESTATUS }, owner: { type: 'person', people: PCREW }, crew: { type: 'multiPerson', people: PCREW }, due: { type: 'date' }, at: { type: 'time' } }
+const F2_COLS = Object.entries(F2_META).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { ...meta, editable: true, width: 120 } }))
+// E-table-cell-time(2026-12-26):時間格。lag = 產品晚多久才把送出的值存回來
+const TIME_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 120 } }, F2_COLS[2]]
+// E-table-cell-format(2026-12-26):欄位自己的時制與日期寫法,檢視與編輯要同一種
+const FMT_ROW = { id: 'r1', title: 'Q3 roadmap', at: '14:30', sec: '14:30:45', due: '2026-03-12', plain: '2026-07-08T14:30:00', styled: '2026-07-08T14:30:00', clock: '2026-07-08T14:30:00', day: '2026-07-08', dayFull: '2026-07-08', zero: '2026-07-08T00:00:00' }
+const FMT_HM = { hour: '2-digit', minute: '2-digit', hour12: false }
+const FMT_FULL = { year: 'numeric', month: '2-digit', day: '2-digit', ...FMT_HM }
+// plain / styled / clock(BL-1302):含時間的日期欄,沒設寫法 / 設了日期寫法 / 只寫時分;day / dayFull = 值只有日期(只寫時分 / 日期與時分都寫);zero = 真的午夜
+const FMT_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 140, formatOptions: FMT_HM } }, { accessorKey: 'sec', header: 'sec', meta: { type: 'time', editable: true, width: 160, showSeconds: true } }, { accessorKey: 'due', header: 'due', meta: { type: 'date', editable: true, width: 160, locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } } },
+  ...Object.entries({ plain: {}, styled: { locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } }, clock: { formatOptions: FMT_HM }, day: { formatOptions: FMT_HM }, dayFull: { formatOptions: FMT_FULL }, zero: { formatOptions: FMT_FULL } }).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { type: 'date', editable: true, width: 200, includeTime: true, ...meta } }))]
+function CellFormatScene() { return <DataTable aria-label="工作項目" columns={FMT_COLS} data={[FMT_ROW]} getRowId={(r) => r.id} maxHeight="none" onCellCommit={() => {}} /> }
+// 篩選面板(BL-1301):值的寫法跟格子同一種。timed = 只比日期、寫法卻帶時分的欄(值不寫時間)
+const FMT_FILTER_COLS = [...FMT_COLS, { accessorKey: 'timed', header: 'timed', meta: { type: 'date', formatOptions: FMT_FULL } }]
+const FMT_FILTERS = [['due', 'is', '2026-03-12'], ['due', 'is_between', ['2026-03-12', '2026-03-14']], ['timed', 'is', '2026-07-08'], ...['plain', 'styled', 'clock'].map((f) => [f, 'is', '2026-07-08T14:30:00']), ['day', 'is', '2026-07-08'], ['dayFull', 'is', '2026-07-08'], ['clock', 'is_between', ['2026-07-08T14:30:00', '2026-07-09T09:05:00']]]
+function FilterFormatScene() {
+  const [tree, setTree] = React.useState({ mode: 'flat', conjunction: 'and', children: FMT_FILTERS.map(([field, op, value], i) => ({ kind: 'cond', id: 'c' + i, field, op, value })) })
+  return <Popover><div style={{ width: 760 }}><DataTableFilterPanel columns={FMT_FILTER_COLS} value={tree} onChange={setTree} /></div></Popover>
+}
+function CellTimeScene({ sheet = false }) {
+  const [row, setRow] = React.useState(F2_ROW)
+  window.__timeCell = row
+  const lag = Number(window.__timeLag ?? 0)
+  return <><DataTable aria-label="工作項目" columns={TIME_COLS} data={[row]} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet}
+    onCellCommit={(_, colId, v) => { count('cellTime'); setTimeout(() => setRow((r) => ({ ...r, [colId]: v })), lag) }} /><p data-time-out style={{ position: "fixed", right: 8, bottom: 8 }}>外面</p></>
+}
+function CellF2Scene({ sheet = false }) {
+  const [row, setRow] = React.useState(F2_ROW)
+  window.__f2Cell = row
+  return <DataTable aria-label="工作項目" columns={F2_COLS} data={[row]} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet}
+    onCellCommit={(_, colId, v) => { count('cellF2'); setRow((r) => ({ ...r, [colId]: v })) }} />
 }
 function CalendarScene() {
   return (
@@ -2449,6 +3311,39 @@ function MenuScene() {
     </div>
   )
 }
+// F-self-focus-return(BL-1367):沒有觸發鈕的三種浮層,內容裡的欄位在 Radix 記開啟者之前就自己拿走焦點。how:auto = autoFocus、effect = 掛上後的 effect 裡 focus()
+function SelfFocusScene({ kind, how }) {
+  const [open, setOpen] = React.useState(false)
+  const [inner, setInner] = React.useState(false)
+  window.__closeScene = () => { setInner(false); setOpen(false) }
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'k' && e.ctrlKey) { e.preventDefault(); setOpen(true) } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  const fields = <><SelfFocusField how={how} /><Button data-open-inner onClick={() => setInner(true)}>新增分類</Button></>
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>新增頻道</Button>
+      <Button data-by-key>匯出</Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button data-menu-trigger>更多</Button></DropdownMenuTrigger>
+        <DropdownMenuContent><DropdownMenuItem onSelect={() => setOpen(true)}>重新命名</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
+      {kind === 'dialog' && <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={440}><DialogHeader><DialogTitle>新增頻道</DialogTitle></DialogHeader><DialogBody>{fields}</DialogBody></DialogContent></Dialog>}
+      {kind === 'sheet' && <Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>新增頻道</SheetTitle></SheetHeader><SheetBody>{fields}</SheetBody></SheetContent></Sheet>}
+      {kind === 'popover' && <Popover open={open} onOpenChange={setOpen}><PopoverAnchor><span>頻道</span></PopoverAnchor><PopoverContent id="scene-dialog" aria-label="新增頻道"><PopoverBody>{fields}</PopoverBody></PopoverContent></Popover>}
+      <Dialog open={inner} onOpenChange={setInner}>
+        <DialogContent id="scene-inner" height="hug" width={360}><DialogHeader><DialogTitle>新增分類</DialogTitle></DialogHeader><DialogBody><SelfFocusField how={how} /></DialogBody></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+function SelfFocusField({ how }) {
+  const boxRef = React.useRef(null)
+  React.useEffect(() => { if (how === 'effect') boxRef.current.querySelector('input').focus() }, [how])
+  return <div ref={boxRef}><Input data-self-focus aria-label="名稱" autoFocus={how === 'auto'} /></div>
+}
 // 附件列「⋯」→ 預覽:FileViewer 由受控 open 開、沒有觸發點,開啟者是會跟著關掉的選單項
 function MenuFileViewerScene() {
   const [open, setOpen] = React.useState(false)
@@ -2471,13 +3366,14 @@ function MenuFileViewerScene() {
 function ViewerDescriptionScene() {
   const [open, setOpen] = React.useState(false)
   const [saved, setSaved] = React.useState('封面用這張')
+  window.__setDescription = setSaved // 產品晚一點才存完、或別人改了說明(E-viewer-description-late)
   window.__closeScene = () => setOpen(false)
   return (
     <div>
       <Button data-open onClick={() => setOpen(true)}>看附件</Button>
       <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen}
         files={[{ id: 'f1', url: 'about:blank', name: '商品頁素材.zip', mimeType: 'application/zip', size: 2048, description: saved }]}
-        onDescriptionChange={(_id, next) => { window.__calls.viewer = (window.__calls.viewer ?? 0) + 1; setSaved(next) }} />
+        onDescriptionChange={(_id, next) => { window.__calls.viewer = (window.__calls.viewer ?? 0) + 1; window.__lastDescription = next; if (!window.__lateDescription) setSaved(next) }} />
     </div>
   )
 }
@@ -2542,6 +3438,15 @@ function ReturnRingScene() {
   )
 }
 const LONG_LINK = ${JSON.stringify(LONG_LINK_TEXT)}
+// 交給 TruncatedText 的內容一直是這個元件,換出連結的是它自己(例:網址晚一點才查到;提示裡那一份讀的是同一筆資料)
+const linkReaders = new Set()
+let innerUrl = null
+window.__innerLink = (url) => { innerUrl = url; for (const read of linkReaders) read() }
+function InnerLink() {
+  const url = React.useSyncExternalStore((read) => { linkReaders.add(read); return () => linkReaders.delete(read) }, () => innerUrl)
+  return url ? <a href={url} data-trunc-inner>{LONG_LINK}</a> : '載入中'
+}
+const INNER_LINK = <InnerLink />
 function TruncatedLinkScene() {
   const [ready, setReady] = React.useState(false)
   return (
@@ -2551,6 +3456,61 @@ function TruncatedLinkScene() {
       <Tooltip><TooltipTrigger asChild><div><input data-trunc-input aria-label="備註" /></div></TooltipTrigger><TooltipContent>整個欄位的補充說明</TooltipContent></Tooltip>
       <button data-trunc-load onClick={() => setReady(true)}>載入</button>
       <div style={{ width: 120 }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]">{ready ? <a href="#late" data-trunc-late>{LONG_LINK}</a> : '載入中'}</TruncatedText></div>
+      <div style={{ width: 120 }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]">{INNER_LINK}</TruncatedText></div>
+    </div>
+  )
+}
+const LONG_NAME = ${JSON.stringify(LONG_NAME_TEXT)}, LONG_PERSON = { id: 'long', name: LONG_NAME }
+// 表格自己搬焦點(在按鍵處理裡呼叫 focus()),放同一個場景:第一次停上去就要有
+const TRUNC_ROWS = [{ id: 'r1', site: 'https://a-very-long-subdomain-name.internal-portal.example.com/x', title: LONG_LINK + LONG_LINK }]
+const TRUNC_COLS = [{ id: 'site', accessorKey: 'site', header: '網址', size: 130, meta: { type: 'url' } }, { id: 'title', accessorKey: 'title', header: '標題', size: 130, meta: { type: 'title', onRowOpen: () => {} } }]
+function TruncatedHostScene() {
+  return (
+    <div>
+      <button data-host-before>前</button>
+      <div style={{ width: 120 }} data-host="link"><LinkInput mode="view" aria-label="網址" value="https://a-very-long-subdomain-name.internal-portal.example.com/x" /></div>
+      <div style={{ width: 120 }} data-host="crumb"><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#crumb" onPointerMoveCapture={() => { window.__crumbGot.push('move') }} onFocusCapture={() => { window.__crumbGot.push('focus') }}>{LONG_LINK}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
+      <div style={{ width: 120 }} data-host="single"><PeoplePicker multiple={false} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} onChange={() => {}} /></div>
+      <div style={{ width: 120 }} data-host="sole"><PeoplePicker multiple aria-label="參與者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
+      <div style={{ width: 400 }} data-host="table"><DataTable maxHeight="none" columns={TRUNC_COLS} data={TRUNC_ROWS} getRowId={(row) => row.id} /></div>
+      <button data-host-after>後</button>
+    </div>
+  )
+}
+// 焦點停在欄位或按鈕自己身上、字放不下(BL-1353)
+function TruncatedStopsScene() {
+  const box = (name, node, width = 90) => <div style={{ width }} data-host={name}>{node}</div>
+  return (
+    <div>
+      <button data-host-before>前</button>
+      {box('select', <Select mode="readonly" aria-label="客戶" value="a" options={[{ value: 'a', label: LONG_LINK }]} />)}
+      {box('date', <DatePicker mode="readonly" aria-label="交期" value="2026-06-10" />, 70)}
+      {box('range', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 120)}
+      {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
+      {box('time', <TimePicker aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
+      {box('header', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: LONG_LINK, meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
+      {box('squeezed', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: '預計交貨日', meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
+      {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
+      {box('fits', <Select mode="readonly" aria-label="狀態" value="a" options={[{ value: 'a', label: '完成' }]} />)}
+      <button data-host-after>後</button>
+    </div>
+  )
+}
+// 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
+const CELL_COLS = [
+  { accessorKey: 'name', header: '品項', meta: { type: 'string', width: 110, editable: true } }, { accessorKey: 'step', header: '階段', meta: { type: 'select', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }, { value: 'b', label: '完成' }] } },
+  { accessorKey: 'total', header: '金額', meta: { type: 'number', width: 110, editable: true } }, { accessorKey: 'owner', header: '負責人', meta: { type: 'person', width: 110, editable: true, people: [LONG_PERSON] } },
+  { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }] } },
+]
+const CELL_ROWS = [{ id: 'r1', name: LONG_LINK, step: 'a', total: 123456789012345, owner: LONG_PERSON, tags: ['a'] }, { id: 'r2', name: '螺絲', step: 'b', total: 12, owner: null, tags: [] }]
+function TruncatedCellsScene() {
+  const [rows, setRows] = React.useState(CELL_ROWS)
+  React.useEffect(() => { window.__cellName = (name) => setRows((prev) => prev.map((row) => (row.id === 'r1' ? { ...row, name } : row))) }, [])
+  return (
+    <div>
+      <button data-host-before>前</button>
+      <div style={{ width: 240 }}><DataTable inlineEdit maxHeight="none" columns={CELL_COLS} data={rows} getRowId={(row) => row.id} onCellCommit={() => {}} /></div>
+      <button data-host-after>後</button>
     </div>
   )
 }
@@ -2577,13 +3537,14 @@ function PopoverOpensDialogScene({ heading }) {
   )
 }
 // F-opener-gone(BL-1031):打開對話框的那一顆,關掉時停用了或不見了。how:disabled = 清空後自己停用;trigger = 同,用 DialogTrigger;removed = 清空後連同它那一格都不畫;
-// row = 產品自己做的清單(沒接移除接力)刪中間一列;pair = 清空後連排在它前面的那一顆也不畫;menu = 選單項清空、觸發鈕停用;boxed = 整塊放在外層對話框裡、後面沒有別的控件;vanish = 按了自己就不畫(對話框記不到開啟者);alert = Alert 的動作同一下關掉 Alert 又開對話框
+// row = 產品自己做的清單(沒接移除接力)刪中間一列;rowmenu / rowctx = 同,刪除在每一列自己的「⋯」選單 / 右鍵選單裡(選單跟著那一列一起不見);listmenu = 對話框裡沒有搜尋框的清單,用「⋯」刪掉最後一列;pair = 清空後連排在它前面的那一顆也不畫;menu = 選單項清空、觸發鈕停用;boxed = 整塊放在外層對話框裡、後面沒有別的控件;vanish = 按了自己就不畫(對話框記不到開啟者);alert = Alert 的動作同一下關掉 Alert 又開對話框
 function OpenerGoneScene({ how }) {
-  const [rows, setRows] = React.useState(how === 'row' ? ['舊合約', '報價單', '保固書'] : ['舊合約', '報價單'])
+  const [rows, setRows] = React.useState(how.startsWith('row') ? ['舊合約', '報價單', '保固書'] : how === 'listmenu' ? ['報價單'] : ['舊合約', '報價單'])
   const [asking, setAsking] = React.useState(false)
   const [outer, setOuter] = React.useState(false)
   const [failed, setFailed] = React.useState(true)
-  if (how === 'boxed') window.__closeScene = () => setOuter(false)
+  if (how === 'boxed' || how === 'listmenu') window.__closeScene = () => setOuter(false)
+  if (how.startsWith('row')) window.__dropRow = () => setRows((all) => all.filter((r) => r !== '報價單')) // 虛擬列表把那一列捲走:選單還開著、沒有人要它關
   const empty = rows.length === 0
   const ask = <Button data-act="clear" variant="tertiary" disabled={empty} onClick={() => setAsking(true)}>全部清空</Button>
   const dialog = (trigger) => (
@@ -2592,7 +3553,13 @@ function OpenerGoneScene({ how }) {
         <DialogFooter><Button variant="tertiary" onClick={() => setAsking(false)}>取消</Button><Button data-act="confirm" onClick={() => { setRows(how === 'row' ? rows.filter((r) => r !== '報價單') : []); setAsking(false) }}>清空</Button></DialogFooter></DialogContent>
     </Dialog>
   )
-  const page = (
+  const [again, setAgain] = React.useState(false)
+  if (how === 'rowmenuagain') window.__reopen = () => setAgain(true)
+  // rowmenuown = 選項擋掉預設,自己刪那一列、不關選單;rowmenukeep = 選一項選單留著,接著在外面捲動;rowmenuagain = 關過一次再由程式打開
+  const own = (r) => <DropdownMenu {...(how === 'rowmenuagain' && r === '報價單' ? { open: again, onOpenChange: setAgain } : {})}><DropdownMenuTrigger asChild><Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined}>更多{r}</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="confirm" onSelect={(e) => { e.preventDefault(); if (how === 'rowmenuown') setRows(rows.filter((x) => x !== r)) }}>{how === 'rowmenuown' ? '刪除' : '釘選'}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  const more = (r) => ['rowmenuown', 'rowmenukeep', 'rowmenuagain'].includes(how) ? own(r) : <DropdownMenu><DropdownMenuTrigger asChild><Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined}>更多{r}</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="confirm" onSelect={() => setRows(rows.filter((x) => x !== r))}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  const byRightClick = (r) => <ContextMenu><ContextMenuTrigger asChild><Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined}>預覽{r}</Button></ContextMenuTrigger><ContextMenuContent><DropdownMenuItem data-act="confirm" onSelect={() => setRows(rows.filter((x) => x !== r))}>刪除</DropdownMenuItem></ContextMenuContent></ContextMenu>
+  const page = how === 'listmenu' ? <CommandRoot label="文件"><CommandList><CommandGroup>{rows.map((r) => <CommandItem key={r} value={r} endContent={more(r)}>{r}</CommandItem>)}</CommandGroup></CommandList></CommandRoot> : (
     <div>
       {how === 'alert' && failed && <Alert variant="error" dismissible={false} title="沒有匯入成功" endContent={<Button size="xs" variant="tertiary" data-act="clear" onClick={() => { setFailed(false); setAsking(true) }}>看原因</Button>} />}
       <div style={{ display: 'flex' }}><Button variant="tertiary">匯入</Button>
@@ -2601,15 +3568,16 @@ function OpenerGoneScene({ how }) {
           : how === 'removed' ? !empty && <span>{ask}</span>
           : how === 'vanish' ? !asking && !empty && <span>{ask}</span>
           : how === 'pair' ? <>{!empty && <Button variant="tertiary">匯出</Button>}{!empty && ask}<Button variant="tertiary">說明</Button></>
-          : how !== 'alert' && how !== 'row' && ask}</div>
-      <ul>{rows.map((r) => <li key={r}>{r}{how === 'row' && <Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined} onClick={() => setAsking(true)}>刪除{r}</Button>}</li>)}</ul>
+          : how !== 'alert' && !how.startsWith('row') && ask}</div>
+      <ul>{rows.map((r) => <li key={r}>{r}{how.startsWith('rowmenu') && more(r)}{how === 'rowctx' && byRightClick(r)}{how === 'row' && <Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined} onClick={() => setAsking(true)}>刪除{r}</Button>}</li>)}</ul>
       {how !== 'boxed' && <Button variant="tertiary" data-act="add">新增項目</Button>}
-      {how !== 'trigger' && how !== 'menu' && dialog(false)}
+      {how !== 'trigger' && how !== 'menu' && !/^row./.test(how) && dialog(false)}
+      {how === 'rowmenukeep' && <div data-act="scroller" style={{ height: 60, overflowY: 'auto' }}><div style={{ height: 400 }}>很長的說明</div></div>}
     </div>
   )
-  return how !== 'boxed' ? page : (
+  return how !== 'boxed' && how !== 'listmenu' ? page : (
     <div><Button data-act="outer" onClick={() => setOuter(true)}>管理清單</Button>
-      <Dialog open={outer} onOpenChange={setOuter}><DialogContent height="hug" width={560}><DialogHeader><DialogTitle>管理清單</DialogTitle></DialogHeader><DialogBody>{page}</DialogBody></DialogContent></Dialog></div>
+      <Dialog open={outer} onOpenChange={setOuter}><DialogContent height="hug" width={560}><DialogHeader><DialogTitle>管理清單</DialogTitle></DialogHeader><DialogBody>{page}</DialogBody>{how === 'listmenu' && <DialogFooter><Button variant="tertiary">取消</Button><Button>儲存</Button></DialogFooter>}</DialogContent></Dialog></div>
   )
 }
 // F-opener-gone:一個對話框的按鈕同一下關掉自己、打開下一個(建立專案 → 邀請成員 → 建好了);下一個記到的開啟者跟著前一個對話框一起不見。
@@ -2642,6 +3610,25 @@ function PageSceneInShell({ swap }) {
         : <AppShell mainMinWidth={300}>{inside}</AppShell>}
       <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={440}><DialogHeader><DialogTitle>清除暫存?</DialogTitle></DialogHeader><DialogBody>清除後要重新下載。</DialogBody>
         <DialogFooter><Button data-act="confirm" onClick={() => { setDone(true); setAsking(false) }}>清除</Button></DialogFooter></DialogContent></Dialog>
+    </div>
+  )
+}
+// F-scroll-away(BL-1234):列上的「⋯」開著選單 / Popover(或焦點只停在它上面)時把那一列捲走。kind:menu / popover = 虛擬捲動的表格;list = 一般會捲的清單(列一直都在)
+const FAR_ROWS = Array.from({ length: 200 }, (_, i) => ({ id: 'far-' + i, name: '第 ' + (i + 1) + ' 筆' }))
+function ScrollAwayScene({ kind }) {
+  const [rows, setRows] = React.useState(FAR_ROWS)
+  window.__refresh = (how) => setRows((all) => how === 'drop' ? all.filter((r) => r.id !== 'far-2') : [...(how === 'prepend' ? [{ id: 'far-new', name: '新的一筆' }] : []), ...all.map((r) => ({ ...r }))])
+  const more = (r) => <Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + r.name} />
+  // 名片:滑過才開,由使用端按住不收(open)才量得到捲走之後;滑鼠點過裡面的按鈕,焦點就在裡面
+  const actions = (r) => kind === 'card' ? (r.id !== 'far-2' ? more(r) : <HoverCard open><HoverCardTrigger asChild>{more(r)}</HoverCardTrigger><HoverCardContent data-away-layer><Button size="xs" onClick={() => count('awayCopy')}>移出專案</Button></HoverCardContent></HoverCard>)
+    : kind === 'popover'
+    ? <Popover><PopoverTrigger asChild>{more(r)}</PopoverTrigger><PopoverContent id="scene-popover" data-away-layer aria-label="備註"><input aria-label="備註" /></PopoverContent></Popover>
+    : <DropdownMenu><DropdownMenuTrigger asChild>{more(r)}</DropdownMenuTrigger><DropdownMenuContent data-away-layer><DropdownMenuItem onSelect={() => count('awayCopy')}>複製</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  return (
+    <div style={{ width: 560 }}><input data-act="elsewhere" aria-label="搜尋" />
+      {kind === 'list' || kind === 'card'
+        ? <div data-away-box style={{ height: 320, overflowY: 'auto' }}>{FAR_ROWS.slice(0, 80).map((r, i) => <div key={r.id} data-row-index={i} style={{ height: 40 }}>{r.name}{actions(r)}</div>)}</div>
+        : <DataTable aria-label="訂單" data={rows} columns={[{ accessorKey: 'name', header: '名稱', meta: { type: 'string' } }]} getRowId={(r) => r.id} maxHeight={360} rowActions={actions} />}
     </div>
   )
 }
@@ -2730,6 +3717,43 @@ function TableRemoveScene() {
     <div data-table-remove>
       <DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} maxHeight="none"
         rowActions={(r) => <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => { count('tableRemove'); setRows((rs) => rs.filter((x) => x.id !== r.id)) }} />} />
+    </div>
+  )
+}
+// F-table-pager-gone(BL-1358):一頁一筆、共三頁;window.__pager 從外面換成 0 筆 / 載入中 / 放回來
+function TablePagerScene() {
+  const [state, setState] = React.useState('ready')
+  window.__pager = setState
+  return (
+    <div data-table-pager>
+      <input aria-label="搜尋收件者" />
+      <DataTable columns={RCOLS} data={state === 'ready' ? RECIPIENTS : []} loading={state === 'loading'} getRowId={(r) => r.id} pagination={{ pageSize: 1, pageSizeOptions: [1, 2] }} />
+    </div>
+  )
+}
+// F-remove-same-dialog(BL-1368):同一次更新裡拿掉一項又打開對話框;window.__dropSame 由程式做同一件事('all' = 全部拿掉,分頁列跟著收掉)
+function RemoveSameScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [archived, setArchived] = React.useState([])
+  const [open, setOpen] = React.useState(false)
+  const drop = (id) => { setRows((all) => (id === 'all' ? [] : all.filter((r) => r.id !== id))); setOpen(true) }
+  window.__dropSame = drop
+  window.__moveSame = (id) => { setArchived(RECIPIENTS.filter((r) => r.id === id)); drop(id) }
+  window.__closeScene = () => setOpen(false)
+  const actions = (r) => <>
+    <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => drop(r.id)} />
+    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="text" size="xs" aria-label={'更多 ' + r.name}>⋯</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => drop(r.id)}>移除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  </>
+  const item = (r) => <TreeItem key={r.id} id={r.id} label={r.name} inlineActionsSlot={actions(r)} />
+  return (
+    <div>
+      <div data-same-table><DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} rowActions={(r) => actions(r)} pagination={{ pageSize: 10 }} /></div>
+      <div data-same-tree><TreeView aria-label="收件者" defaultExpandedIds={['封存']}>
+        <TreeItem id="封存" label="封存">{archived.map(item)}</TreeItem>
+        {rows.map(item)}
+      </TreeView></div>
+      <button type="button">匯出</button>
+      <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={360}><DialogHeader><DialogTitle>已移除</DialogTitle></DialogHeader><DialogBody><input aria-label="原因" /></DialogBody></DialogContent></Dialog>
     </div>
   )
 }
@@ -2921,6 +3945,25 @@ function AlertScene({ stays }) {
     </div>
   )
 }
+// F-return-loop(BL-1368):對話框關閉時產品把焦點放到 Alert 的按鈕,收起動畫還沒播完又從那顆按鈕打開 → 兩塊互相記著對方;再按「完成」,兩塊同一刻不見
+function AlertReopenScene() {
+  const [open, setOpen] = React.useState(false)
+  const [done, setDone] = React.useState(false)
+  const update = React.useRef(null)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>付款設定</Button>
+      {!done && <Alert variant="warning" dismissible={false} title="付款方式快到期" endContent={<Button ref={update} size="xs" variant="tertiary" data-act="update" onClick={() => setOpen(true)}>更新</Button>} />}
+      <Button>下載帳單</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={400} onCloseAutoFocus={(e) => { if (update.current) { e.preventDefault(); update.current.focus() } }}><DialogHeader><DialogTitle>更新付款方式</DialogTitle></DialogHeader>
+          <DialogBody>之後的帳單改用新的信用卡。</DialogBody>
+          <DialogFooter><Button data-act="done" onClick={() => { setDone(true); setOpen(false) }}>完成</Button></DialogFooter></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
 // 移除失敗 → 對話框裡多一條帶「重試」的 Alert;按了重試,「移除」鈕就拿掉 = 進 Alert 之前的那一顆不在了。再按一次 = 成功(移除那一列、收起對話框)
 function AlertRetryScene() {
   const [rows, setRows] = React.useState(RECIPIENTS)
@@ -2940,7 +3983,7 @@ function AlertRetryScene() {
   )
 }
 // F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格
-function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, folded }) {
+function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, folded, ownId }) {
   const [rows, setRows] = React.useState(RECIPIENTS)
   const [picked, setPicked] = React.useState(list === 'tree' && !preset ? ['p2'] : preset ? RECIPIENTS.map((r) => r.id).slice(0, preset === true ? undefined : preset) : [])
   const [asking, setAsking] = React.useState(null)
@@ -2972,6 +4015,8 @@ function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, fol
         <Button variant="tertiary" data-bulk="封存" onClick={() => setAsking('archive')}>封存</Button>
         <Button variant="tertiary" data-bulk="移除…" onClick={() => setAsking('remove')}>移除…</Button>
         <Button variant="tertiary" data-bulk="移除" onClick={remove}>移除</Button>
+        {ownId && <DropdownMenu><DropdownMenuTrigger asChild><Button id="recipients-status" variant="tertiary" data-bulk="狀態">狀態</Button></DropdownMenuTrigger>
+          <DropdownMenuContent><DropdownMenuItem onSelect={clear}>標成已通知</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
       </>} />}
       <Dialog open={asking !== null} onOpenChange={(open) => { if (!open) setAsking(null) }}>
         <DialogContent id="scene-dialog"><DialogHeader><DialogTitle>確定嗎?</DialogTitle></DialogHeader>
@@ -3412,6 +4457,53 @@ function CmdBScene() {
 
 // B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1):必填的七種彈出型欄位 + 一個一般 Popover;consumer 的 onBlur 逐欄計次
 // K-cmdb-live / K-cmddot* / F-aside*:四區版面 + AI agent 對話區那種 aria-live 區(它讓 Radix 不標外殼 aria-hidden)
+// F-inert-opener(BL-1404):清單處理中整塊停用(或只停用觸發鈕,window.__own),打開對話框 / 浮出面板的那一顆還在裡面
+function InertOpenerScene() {
+  const [busy, setBusy] = React.useState(false)
+  const [asking, setAsking] = React.useState(false)
+  const [filter, setFilter] = React.useState(false)
+  const start = <button type="button" data-start onClick={() => { setBusy(true); setAsking(false); setFilter(false) }}>開始處理</button>
+  return (
+    <div>
+      <input aria-label="搜尋工單" />
+      <div ref={(el) => { el?.toggleAttribute('inert', busy && !window.__own) }}>
+        <button type="button" data-open onClick={() => setAsking(true)}>刪除草稿</button>
+        <Popover open={filter} onOpenChange={setFilter}><PopoverTrigger asChild><button type="button" data-filter disabled={busy && window.__own}>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選">{start}</PopoverContent></Popover>
+      </div>
+      <button type="button">匯出</button>
+      <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={400} aria-describedby={undefined}><DialogHeader><DialogTitle>刪除草稿?</DialogTitle></DialogHeader><DialogBody>{start}</DialogBody></DialogContent></Dialog>
+    </div>
+  )
+}
+// F-covered-landing、F-shell-main-late(BL-1389、BL-1390):AI agent 面板並排 → 版面變窄變成浮層、蓋住主內容。window.__late = 產品晚幾毫秒才真的關面板(-1 = 沒關);window.__fixed = 面板不能調寬;「通知」在面板蓋住時仍可用(persistentElements)
+function CoveredNav() {
+  const shell = useAppShell()
+  return <button type="button" data-nav onClick={() => shell.navigateFromAgent()}>前往工單 #4821</button>
+}
+const CoveredOwn = () => window.__plain ? <button type="button" data-own>對話紀錄</button> : (
+  <Popover><PopoverTrigger asChild><button type="button" data-own>對話紀錄</button></PopoverTrigger><PopoverContent aria-label="對話紀錄"><button type="button">部署排程</button></PopoverContent></Popover>
+)
+function CoveredMainScene() {
+  const [narrow, setNarrow] = React.useState(false)
+  const [agent, setAgent] = React.useState(true)
+  const [asking, setAsking] = React.useState(false)
+  const [gone, setGone] = React.useState(false)
+  const [busy, setBusy] = React.useState(false)
+  Object.assign(window, { __narrow: (on = true) => setNarrow(on), __dropOpener: (hold) => { setBusy(hold); setGone(true); setAsking(false) }, __closeScene: () => setAsking(false) })
+  const close = (open) => (window.__late < 0 ? undefined : window.__late ? setTimeout(() => setAgent(open), window.__late) : setAgent(open))
+  return (
+    <>
+    <Button data-stay>通知</Button>
+    <div style={{ position: 'relative', width: narrow ? 420 : 1060, height: 560 }}>
+      <AppShell mainMinWidth={300} agent={<AgentPanelDock open={agent} onOpenChange={close}>{({ close: hide }) => (
+        <AgentPanel data-covering resizable={!window.__fixed} persistentElements={() => [...document.querySelectorAll('[data-stay]')]} onClose={hide}><CoveredOwn /><CoveredNav /><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /></AgentPanel>)}</AgentPanelDock>}>
+        <input aria-label="搜尋工單" /><Popover><PopoverTrigger asChild><Button data-filter>篩選</Button></PopoverTrigger><PopoverContent aria-label="篩選"><button type="button">只看我的</button></PopoverContent></Popover><div ref={(el) => { el?.toggleAttribute('inert', busy) }}>{!gone && <Button data-open onClick={() => setAsking(true)}>刪除草稿</Button>}</div><Button>匯出</Button>
+      </AppShell>
+      <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={400}><DialogHeader><DialogTitle>刪除草稿?</DialogTitle></DialogHeader><DialogBody>刪除後無法復原。</DialogBody></DialogContent></Dialog>
+    </div>
+    </>
+  )
+}
 function ShellMain({ onConfirm, gone }) {
   const { requestAside } = useAppShell()
   const [filter, setFilter] = React.useState(false)
@@ -3721,8 +4813,9 @@ function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
   // 開著的時候前面多出幾筆(V-virtual-data)
   const [added, setAdded] = React.useState(0)
-  React.useEffect(() => { window.__addBins = setAdded }, [])
-  const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...BINS], [added])
+  const [shape, setShape] = React.useState({ count: BINS.length, toEnd: null }) // toEnd = 哪一筆移到最後
+  React.useEffect(() => { window.__addBins = setAdded; window.__shapeBins = (next) => setShape({ count: BINS.length, toEnd: null, ...next }) }, [])
+  const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...[false, true].flatMap((last) => BINS.slice(0, shape.count).filter((b) => (b.label === shape.toEnd) === last))], [added, shape])
   return (
     <div>
       <DropdownMenu modal={false}>
@@ -3738,12 +4831,69 @@ function LongListScene({ virtual }) {
 const FOLDED = ['林雅婷', '陳志明', '張美玲', '王怡君', '李俊傑', '黃淑芬'].map((name, i) => ({ value: 'p' + i, label: name, id: 'p' + i, name }))
 function FoldedTagScene() {
   const [width, setWidth] = React.useState(520)
-  React.useEffect(() => { window.__foldWidth = setWidth }, [])
+  const [removable, setRemovable] = React.useState(false)
+  React.useEffect(() => { window.__foldWidth = setWidth; window.__tagRemovable = setRemovable }, [])
   return (
     <div style={{ width }}>
       <div data-fold="tags"><Combobox aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
       <div data-fold="people"><PeoplePicker aria-label="成員" people={FOLDED} value={FOLDED} onChange={() => {}} /></div>
       <div data-fold="readonly"><PeoplePicker mode="readonly" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
+      <div data-fold="readonlyTags"><Combobox mode="readonly" aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
+      <div data-fold="tag" className="flex"><Tag>第三季供應商對帳</Tag></div>
+      <div data-fold="tagFull"><Tag className="w-full max-w-full" onRemove={removable ? () => {} : undefined}>Q3 supplier 2026</Tag></div>
+      <div data-fold="tabs"><Tabs defaultValue="p0"><TabsList overflow="menu" aria-label="負責人">{FOLDED.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.name}</TabsTrigger>)}</TabsList></Tabs></div>
+      <div data-fold="chips"><ChipGroup type="single" layout="menu" aria-label="負責人" defaultValue="p0">{FOLDED.map((p) => <Chip key={p.id} value={p.id}>{p.name}</Chip>)}</ChipGroup></div>
+      <div data-fold="off"><PeoplePicker mode="disabled" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
+      <button type="button" aria-label="新增備註">新增備註</button>
+      <div data-fold="offTags"><Combobox mode="disabled" aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
+    </div>
+  )
+}
+
+// F-read-late-icon、F-read-after-edit:檢視的字後來才被擠到放不下
+const READ_TEXT = '等客戶回覆第二輪報價'
+const READ_NEXT = '跟法務確認合約條款修訂'
+const ReadOwnText = () => { const [long, setLong] = React.useState(false); React.useEffect(() => { window.__readLong = setLong }, []); return long ? <b className="truncate min-w-0">{READ_TEXT}</b> : <span className="truncate min-w-0">完成</span> }
+const readOwnText = () => <ReadOwnText />
+const ReadSameNode = () => { const [long, setLong] = React.useState(false); React.useEffect(() => { window.__readSame = setLong }, []); return <span className="truncate min-w-0 flex-1">{long ? READ_TEXT : '完成'}</span> }
+const readSameNode = () => <ReadSameNode />
+const READ_PERSON = { id: 'p9', value: 'p9', label: 'Alexandria Montgomery', name: 'Alexandria Montgomery' }
+function LateReadScene() {
+  const [icon, setIcon] = React.useState(false)
+  const [value, setValue] = React.useState('a')
+  React.useEffect(() => { window.__readIcon = setIcon; window.__readValue = setValue }, [])
+  const options = [{ value: 'a', label: READ_TEXT, ...(icon ? { icon: Plus } : {}) }, { value: 'b', label: READ_NEXT }]
+  const row = (name, field) => <div className="flex" style={{ paddingBlock: 24 }}><button type="button" data-before={name}>前一站</button><div data-read={name} style={{ width: 320 }}>{field}</div></div>
+  return (
+    <div>
+      {row('icon', <InlineEdit label="狀態" value={value} onCommit={() => {}} renderRead={(v) => <Select mode="view" value={v} options={options} />} renderEdit={() => <input />} />)}
+      {row('own', <InlineEdit label="進度" value="a" onCommit={() => {}} renderRead={readOwnText} renderEdit={() => <input />} />)}
+      {row('same', <InlineEdit label="階段" value="a" onCommit={() => {}} renderRead={readSameNode} renderEdit={() => <input />} />)}
+      {row('field', <Select aria-label="來源" value="q3" onChange={() => {}} options={[{ value: 'q3', label: 'Q3 supplier 2026' }]} />)}
+      {row('person', <InlineEdit label="負責人" value={READ_PERSON} onCommit={() => {}} renderRead={(v) => <PeoplePicker mode="view" size="sm" people={[READ_PERSON]} value={v} />} renderEdit={() => <input />} />)}
+      {row('plain', <InlineEdit label="標題" value={READ_TEXT} onCommit={() => {}} />)}
+    </div>
+  )
+}
+
+// F-unfolded-rows:只能看的表格三列、停用的標籤欄位三個(後面沒有停點),一起變寬。標籤的名字原本太長(寬處也截斷),收進「+N」之後改短:
+// 放回來那一刻還記著收起來前的截斷(BL-1373 起收著的標籤不重量,從頭就放得下的不會記成截斷)
+const ROW_TAGS = ['供應商對帳', '季度結算表', '合約審查中', '庫存盤點單'].map((label, i) => ({ value: 't' + i, label }))
+const ROW_NAMES = [ROW_TAGS.map((t) => ({ ...t, label: t.label + '(2026 年第三季,含補件與重開的單據)' })), ROW_TAGS].map((options) => ({ options, columns: [
+  { id: 'name', accessorKey: 'name', header: '任務', meta: { type: 'string', width: 80 } },
+  { id: 'tags', accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', options, width: 80 } },
+] }))
+const ROW_DATA = ['對帳', '出貨', '盤點'].map((name) => ({ id: name, name, tags: ROW_TAGS.map((t) => t.value) }))
+function FoldedRowsScene() {
+  const [width, setWidth] = React.useState(240)
+  const [step, setStep] = React.useState(0)
+  React.useEffect(() => { window.__foldWidth = setWidth; window.__foldNames = setStep }, [])
+  return (
+    <div style={{ width }}>
+      <DataTable aria-label="任務" columns={ROW_NAMES[step].columns} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
+      <button type="button" aria-label="新增備註">新增備註</button>
+      <Tag tabIndex={0}>待確認</Tag>
+      {['a', 'b', 'c'].map((key) => <div key={key} style={{ width: width / 2 }}><Combobox mode="disabled" aria-label={'標籤 ' + key} options={ROW_NAMES[step].options} value={ROW_TAGS.map((t) => t.value)} onChange={() => {}} /></div>)}
     </div>
   )
 }
@@ -4067,12 +5217,25 @@ const SCENES = {
   linkPage: () => <LinkPageScene />,
   editNext: () => <EditNextScene />,
   inline: () => <InlineScene />,
+  'cell-late': () => <CellLateScene />,
+  'cell-f2': () => <CellF2Scene />,
+  'cell-time': () => <CellTimeScene />,
+  'cell-format': () => <CellFormatScene />,
+  'filter-format': () => <FilterFormatScene />,
+  'cell-time-sheet': () => <CellTimeScene sheet />,
+  'cell-f2-sheet': () => <CellF2Scene sheet />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
   inlineSelectClosed: () => <InlineSelectScene openOnEdit={false} />,
   inlineDate: () => <InlineDateScene />,
   date: () => <DateScene />,
   table: () => <TableScene reorder={false} />,
   tableDrag: () => <TableScene reorder />,
+  tableRowDrag: () => <TableRowDragScene />,
+  tableTwin: () => ['left', 'right'].map((side) => (
+    <div key={side} data-twin={side} style={{ padding: '0 40px 40px' }}>
+      <DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight="none" enableRowDrag onRowReorder={() => {}} />
+    </div>
+  )),
   tableLink: () => <TableWidgetScene />,
   tableEdit: () => <TableEditScene sheet={false} />,
   tableEditSheet: () => <TableEditScene sheet />,
@@ -4110,20 +5273,28 @@ const SCENES = {
   menuSelectSingle: () => <MenuSelectSingleScene />,
   returnRing: () => <ReturnRingScene />,
   truncatedLink: () => <TruncatedLinkScene />,
+  truncatedHost: () => <TruncatedHostScene />,
+  truncatedStops: () => <TruncatedStopsScene />,
+  truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
+  ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
-  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
+  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
+  ...Object.fromEntries(['menu', 'popover', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
+  tablePager: () => <TablePagerScene />,
+  removeSame: () => <RemoveSameScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
   relayRing: () => <RelayRingScene />,
   bulkBar: () => <BulkBarScene always />,
   bulkBarWhen: () => <BulkBarScene />,
   bulkBarOwn: () => <BulkBarScene list="own" />,
+  bulkBarOwnId: () => <BulkBarScene list="own" always ownId />,
   bulkBarTree: () => <BulkBarScene list="tree" always />,
   bulkBarHint: () => <BulkBarScene always hint />,
   bulkBarBoxed: () => <BulkBarScene always hint boxed />,
@@ -4147,6 +5318,9 @@ const SCENES = {
   alertAsk: () => <AlertScene stays="ask" />,
   alertStays: () => <AlertScene stays />,
   alertRetry: () => <AlertRetryScene />,
+  alertReopen: () => <AlertReopenScene />,
+  coveredMain: () => <CoveredMainScene />,
+  inertOpener: () => <InertOpenerScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -4201,6 +5375,8 @@ const SCENES = {
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
   foldedTag: () => <FoldedTagScene />,
+  foldedRows: () => <FoldedRowsScene />,
+  lateRead: () => <LateReadScene />,
 }
 
 // 量具讀的快照(頁面端;Node 端用 key 取,不把函式字串送進頁面)
@@ -4249,6 +5425,8 @@ window.__extra = {
   },
   cal: () => ({ tile: document.activeElement?.hasAttribute('data-calendar-tile') ?? false, day: document.activeElement?.hasAttribute('data-calendar-day') ?? false,
     dayIso: document.activeElement?.getAttribute('data-calendar-day') ?? null }),
+  rowDrag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', onHandle: document.activeElement?.hasAttribute('data-row-drag-handle') ?? false, ring: document.activeElement?.matches(':focus-visible') ?? false,
+    order: Array.from(document.querySelectorAll('#scene-dialog [role="row"][data-row-index]')).map((r) => r.textContent).join('|') }),
   drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label="拖曳重排"]').length,
     addFocused: document.activeElement?.tagName === 'BUTTON' && document.activeElement.textContent?.trim() === '加排序' }),
   combo: () => ({ tags: q('[data-tags]')?.textContent, listbox: !!q('[cmdk-root]') }),
@@ -4258,10 +5436,11 @@ window.__extra = {
   rowMenu: () => ({ rows: document.querySelectorAll('[data-menu-list] > li').length, removes: window.__calls.menuRemove ?? 0 }),
   // 有 rowActions 時每一列在中區與右區(操作格)各一份 → 數不重複的 data-row-index
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
+  tablePager: () => ({ bar: !!q('[data-table-pager] nav'), onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
   rename: () => {
@@ -4324,7 +5503,7 @@ const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
 /**
- * 每個突變分到第幾片:大的先放、每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
+ * 每個突變分到第幾片:要換依賴環境的先放(會多帶一整趟乾淨基準,排到最後就整趟疊在已經滿的那片上)、再來大的先放,每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
  * 為什麼不照索引輪流(2026-12-25 前):改同一支檔的突變要量的列多、又寫在一起,輪流分的結果第 11 片 22.6 分、輕的只有它的六成(run 51783001560,上限 25)。
  * 只看列數、不存秒數:本機量過 104 段的秒數回頭算(同一算法估舊的第 11 片 21.6 分,跟實測差一分),最長的那片:輪流分 21.6 分、照列數分 17.1 分、照秒數分 16.3 分。
  */
@@ -4333,7 +5512,7 @@ const shardOf = (n) => {
   const weight = (m) => rowsFor(m)?.size ?? whole
   const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
   const picked = new Map()
-  for (const m of [...MUTANTS].sort((a, b) => weight(b) - weight(a))) {
+  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || weight(b) - weight(a))) {
     const loadWith = (shard) => shard.load + weight(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
     const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
     lightest.load = loadWith(lightest)
@@ -4413,7 +5592,8 @@ async function runChecks(page, only, claim = () => true) {
     const style = options.styled ? await page.addStyleTag({ content: STYLE }) : null
     if (style) await d.settle()
     const before = out.length
-    await run()
+    // 儀器失效要說得出是哪一段(訊息本身只知道在等什麼,不知道在量哪幾列)
+    await run().catch((error) => { if (error instanceof InstrumentError) error.message = `${rows.join(' / ')}:${error.message}`; throw error })
     const got = new Set(out.slice(before).map((c) => c.id))
     const missing = rows.filter((row) => !got.has(row))
     if (missing.length) throw new InstrumentError(`這一段沒有量到 ${missing.join(' / ')}`)
@@ -4444,18 +5624,36 @@ async function runChecks(page, only, claim = () => true) {
   const dialogGone = () => page.waitForFunction(() => !document.querySelector('#scene-dialog'), null, { timeout: WAIT_CAP_MS })
     .catch(() => { throw new InstrumentError('確認框收不掉') })
   const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
-  /** 從現在起逐格記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到 */
+  /**
+   * 從現在起記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到。
+   * 每一格看一次之外,DOM 或焦點有變之後、微任務排空時也看一次:只逐格看時,夾在兩格之間的空窗要機器慢到跨過一格才看得到
+   *(減速 6 倍時突變 exit-start-focus-return-off 才多出 body 那一段,平常看不到)。微任務排空之前的中間狀態不算。
+   * 同一個按鍵事件有好幾個監聽時,每個監聽跑完都會排空一次:哪天沒弄壞的版本在這幾列多出 body,先查是不是前一個監聽拿掉節點、後一個才還焦點。
+   */
   const trackFocus = async () => {
     await page.evaluate(() => {
       const seen = []
-      const tick = () => {
+      const note = () => {
         const at = window.__describe(document.activeElement)
         if (seen.at(-1) !== at) seen.push(at)
-        window.__focusTrack = { seen, frame: requestAnimationFrame(tick) }
       }
+      let waiting = false
+      const afterMicrotasks = () => {
+        if (waiting) return
+        waiting = true
+        let hops = 20
+        const hop = () => { if (hops-- > 0) queueMicrotask(hop); else { waiting = false; note() } }
+        hop()
+      }
+      const observer = new MutationObserver(afterMicrotasks)
+      observer.observe(document, { childList: true, subtree: true, attributes: true })
+      const EVENTS = ['focusin', 'focusout']
+      for (const type of EVENTS) document.addEventListener(type, afterMicrotasks, true)
+      const track = window.__focusTrack = { seen, stop: () => { cancelAnimationFrame(track.frame); observer.disconnect(); for (const type of EVENTS) document.removeEventListener(type, afterMicrotasks, true) } }
+      const tick = () => { note(); track.frame = requestAnimationFrame(tick) }
       tick()
     })
-    return () => page.evaluate(() => { cancelAnimationFrame(window.__focusTrack.frame); return window.__focusTrack.seen })
+    return () => page.evaluate(() => { window.__focusTrack.stop(); return window.__focusTrack.seen })
   }
   /** 在確認框按「移除」,回一路經過的落點(第一個 = 確認框的「移除」自己) */
   const confirmRemoval = async () => {
@@ -4648,6 +5846,144 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(async () => {
+  // ── E-inline-edit-late ──(BL-1080 同族:編輯中別人改了值)
+  const lateInline = async (typed, undo = 0) => {
+    await scene('inline'); await openDialog(); await d.click('button[aria-label="編輯 標題"]')
+    if (typed) { await page.keyboard.press('End'); await d.type(typed) }
+    await page.evaluate(() => window.__setInline('Q4 roadmap')); await d.settle()
+    const text = await page.evaluate((sel) => document.querySelector(`${sel} input`)?.value, DIALOG)
+    for (let i = 0; i < undo; i++) await page.keyboard.press('Backspace')
+    await d.click('[data-inline]'); await d.settle()
+    const after = await snap('inline')
+    return [text, after.value, after.calls, after.editing]
+  }
+  const inlineLate = { idle: await lateInline(''), typing: await lateInline(' v2'), undone: await lateInline('x', 1) }
+  check('E-inline-edit-late', 'contract', 'InlineEdit 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份',
+    JSON.stringify(inlineLate) === JSON.stringify({ idle: ['Q4 roadmap', 'Q4 roadmap', 0, false], typing: ['Q3 roadmap v2', 'Q3 roadmap v2', 1, false], undone: ['Q3 roadmapx', 'Q4 roadmap', 0, false] }), inlineLate)
+
+  // ── E-table-cell-late ──(BL-1275:DataTable 的編輯格)
+  const lateCell = async (col, typed, undo, leave) => {
+    await scene('cell-late')
+    const cellSel = `[role="row"][data-row-index="0"] > :nth-child(${['title', 'note', 'link', 'qty', 'status'].indexOf(col) + 1} of [role="cell"], [role="gridcell"])`
+    if (col === 'link') await page.evaluate((sel) => document.querySelector(sel).querySelector('button').click(), cellSel)
+    else await d.click(cellSel)
+    await d.settle()
+    if (typed) { await page.keyboard.press(col === 'status' ? typed : 'End'); if (col !== 'status') await d.type(typed) }
+    await page.evaluate(() => window.__lateCell.change()); await d.settle()
+    const text = await page.evaluate(() => document.activeElement?.value ?? null)
+    if (undo) await page.keyboard.press('Backspace')
+    if (leave) await page.keyboard.press(leave); else await d.click('[data-late-out]')
+    await d.settle()
+    return page.evaluate(([c, text]) => [text, window.__lateCell.row[c], window.__calls.cellLate ?? 0], [col, text])
+  }
+  const cellLate = {}
+  for (const [col, enter] of [['title', 'Enter'], ['note', 'Control+Enter'], ['link', 'Enter'], ['qty', 'Enter']])
+    cellLate[col] = [await lateCell(col, '', 0), await lateCell(col, '', 0, enter), await lateCell(col, '8', 0), await lateCell(col, '8', 1, enter)]
+  cellLate.status = [await lateCell('status', '', 0, 'Tab'), await lateCell('status', 'ArrowDown', 0, 'Tab')].map((x) => x.slice(1))
+  const lateWant = (old, now, typed) => [[String(now), now, 0], [String(now), now, 0], [`${old}8`, typed, 1], [`${old}8`, now, 0]]
+  check('E-table-cell-late', 'contract', 'DataTable 編輯中別人改了同一格:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的;單選格沒動反白就按 Tab 不送',
+    JSON.stringify(cellLate) === JSON.stringify({
+      title: lateWant('Q3 roadmap', 'Q4 roadmap', 'Q3 roadmap8'), note: lateWant('Draft', 'Final', 'Draft8'), link: lateWant('https://a.example', 'https://b.example', 'https://a.example8'), qty: lateWant(5, 7, 58),
+      status: [['done', 0], ['doing', 1]],
+    }), cellLate)
+
+  // ── E-table-cell-f2 ──(進去、改一下、再按一次 F2:回傳 [進得去, 還在編輯, 焦點, 送了幾次, 值])
+  const f2Cell = async (sheet, col, keys) => {
+    await scene(sheet ? 'cell-f2-sheet' : 'cell-f2')
+    const cell = `[data-cell-id="r1:${col}"]`
+    if (sheet) { await d.click(cell); await d.settle() } else await page.evaluate((sel) => document.querySelector(sel).focus(), cell)
+    const state = () => page.evaluate((sel) => {
+      const c = document.querySelector(sel), a = document.activeElement
+      return [!!c.querySelector('input,textarea,[role="combobox"]') || !!document.querySelector('[data-radix-popper-content-wrapper]'), a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : `${a?.tagName} ${a?.getAttribute('role') ?? ''}`]
+    }, cell)
+    await page.keyboard.press('F2'); await d.settle()
+    const [entered] = await state()
+    for (const key of keys) await page.keyboard.press(key)
+    await d.settle(); await page.keyboard.press('F2'); await d.settle()
+    return [entered, ...(await state()), ...(await page.evaluate((c) => [window.__calls.cellF2 ?? 0, JSON.stringify(window.__f2Cell[c])], col))]
+  }
+  const F2_WANT = { title: [['End', '8'], 1, 'Q3 roadmap8'], note: [['End', '8'], 1, 'Draft8'], qty: [['End', '8'], 1, 58], cost: [['End', '8'], 1, 1008], status: [[], 0, 'todo'], tags: [['ArrowDown', 'Enter'], 1, ['todo', 'doing']], owner: [[], 0, { id: 'u1', name: 'Alice Wang' }], crew: [[], 0, [{ id: 'u1', name: 'Alice Wang' }]], due: [[], 0, '2026-03-12'], at: [[], 0, '09:30'] }
+  const cellF2 = [], cellF2Wrong = []
+  for (const sheet of [false, true]) for (const [col, [keys, calls, value]] of Object.entries(F2_WANT)) {
+    const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
+    ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
+  }
+  // ── E-table-cell-time ──(每段回 [選了第一欄還在編輯, 收尾後還在編輯, 焦點, 送了幾次, 值])
+  const timeCell = async (sheet, how, end, lag = 0) => {
+    await page.evaluate((ms) => { window.__timeLag = ms }, lag)
+    await scene(sheet ? 'cell-time-sheet' : 'cell-time')
+    const cell = '[data-cell-id="r1:at"]'
+    if (sheet) { await d.click(cell); await d.settle() } else await page.evaluate((sel) => document.querySelector(sel).focus(), cell)
+    await page.keyboard.press('F2'); await d.settle()
+    const editing = () => page.evaluate(() => [...document.querySelectorAll('[role="listbox"]')].length >= 2)
+    needs(await editing(), '時間格沒有打開時、分兩欄')
+    const first = async () => { await d.settle(); return editing() }
+    let kept = null
+    if (how === 'mouse') {
+      const pick = (col, text) => page.evaluate(([c, t]) => [...document.querySelectorAll(`[role="listbox"][aria-label="${c}"] [role="option"]`)].find((o) => o.textContent.trim() === t)?.click(), [col, text])
+      await pick('時', '02'); if (!lag) kept = await first(); await pick('分', '45'); await pick('上下午', '下午'); await d.settle()
+    } else if (how === 'keys') {
+      await page.keyboard.press('ArrowDown'); kept = await first()
+      await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await d.settle()
+    }
+    if (end === '確定') await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
+    else if (end === '外面') await d.click('[data-time-out]')
+    else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
+    else await page.keyboard.press(end)
+    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
+    const where = await page.evaluate((sel) => { const c = document.querySelector(sel), a = document.activeElement; return a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : a === document.body ? 'body' : `${a?.tagName}` }, cell)
+    return [kept, await editing(), where, ...(await page.evaluate(() => [window.__calls.cellTime ?? 0, window.__timeCell.at]))]
+  }
+  const timeGot = {}, timeWrong = {}
+  for (const sheet of [false, true]) for (const [how, end, lag, want] of [
+    ['keys', 'Escape', 0, [true, false, '*', 2, '10:31']], ['keys', 'F2', 0, [true, false, '*', 2, '10:31']], ['keys', '走到確定', 0, [true, false, '*', 2, '10:31']],
+    ['mouse', '確定', 0, [true, false, '*', 3, '14:45']], ['mouse', '外面', 0, [true, false, null, 3, '14:45']], ['mouse', '確定', 200, [null, false, '*', 3, '14:45']],
+    ['none', 'Escape', 0, [null, false, '*', 0, '09:30']],
+  ]) {
+    const got = await timeCell(sheet, how, end, lag); const name = `${sheet ? '試算表 ' : ''}${how} ${end}${lag ? ' 晚存' : ''}`
+    const expected = want.map((x, i) => (i === 2 ? (x === '*' ? (sheet ? '表格' : '格') : got[2]) : x))
+    ;(JSON.stringify(got) === JSON.stringify(expected) ? timeGot : timeWrong)[name] = got
+  }
+  check('E-table-cell-time', 'contract', 'DataTable 時間格:選了一欄繼續編輯、時與分都選得到,確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;產品晚存也留最後選的(滑鼠與鍵盤 × 一般 / 試算表)', Object.keys(timeWrong).length === 0, Object.keys(timeWrong).length ? timeWrong : timeGot)
+  // ── E-table-cell-format ──(每格回 [檢視的字, 編輯中欄位的字, 面板有幾欄可選的時間])
+  const cellFormat = {}
+  const panelTimes = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] [role="listbox"]')].map((l) => l.querySelectorAll('[role="option"]').length).join())
+  for (const col of ['at', 'sec', 'due', 'plain', 'styled', 'clock', 'day', 'dayFull', 'zero']) {
+    await scene('cell-format')
+    const cell = `[data-cell-id="r1:${col}"]`
+    const text = () => page.evaluate((sel) => document.querySelector(sel).textContent.trim(), cell)
+    const view = await text()
+    await page.evaluate((sel) => document.querySelector(sel).focus(), cell); await page.keyboard.press('F2'); await d.settle()
+    cellFormat[col] = [view, await text(), await panelTimes()]
+  }
+  // 篩選面板:每一列的值寫什麼(列的順序 = FMT_FILTERS)
+  await scene('filter-format')
+  cellFormat.filter = await page.evaluate(() => [...document.querySelectorAll('[aria-label$="篩選值"]')].map((el) => (el.closest('[data-field-mode]') ?? el).textContent.trim()))
+  await page.evaluate(() => [...document.querySelectorAll('[aria-label="clock 篩選值"]')][0].click()); await d.settle()
+  cellFormat.panel = await panelTimes()
+  check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時;含時間的日期欄,檢視與編輯都是日期加時間;篩選面板的值跟格子同一種寫法',
+    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'], day: ['2026/07/08', '2026/07/08', '24,60'], dayFull: ['2026/07/08', '2026/07/08', '24,60'], zero: ['2026/07/08 00:00', '2026/07/08 00:00', '24,60'], filter: ['Mar 12, 2026', 'Mar 12, 2026Mar 14, 2026', '2026/07/08', '2026/07/08 下午2:30', 'Jul 8, 2026, 2:30 PM', '2026/07/08 14:30', '2026/07/08', '2026/07/08', '2026/07/08 14:302026/07/09 09:05'], panel: '24,60' }), cellFormat)
+  check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
+
+  // ── E-link-late ──(BL-1080 同族:LinkInput)
+  const lateLink = async (name, edit, typed, undo = 0) => {
+    await scene(name); await openDialog()
+    if (edit) { await d.click('button[aria-label="編輯連結"]'); await page.keyboard.press('End') } else await d.click(`${DIALOG} input`)
+    if (typed) await d.type(typed)
+    await page.evaluate(() => window.__setUrl('https://acme.com/new')); await d.settle()
+    const text = await page.evaluate((sel) => document.querySelector(`${sel} input`)?.value ?? '連結', DIALOG)
+    for (let i = 0; i < undo; i++) await page.keyboard.press('Backspace')
+    await d.click('[data-plain-button]'); await d.settle()
+    const after = await snap('link')
+    return [text, after.url, !!after.input]
+  }
+  const linkLate = { blankTyping: await lateLink('linkEmpty', false, 'https://acme.com/mine'), typing: await lateLink('link', true, '/mine'), idle: await lateLink('link', true, ''), undone: await lateLink('link', true, 'x', 1) }
+  const linkFull = 'https://acme.com/docs'
+  check('E-link-late', 'contract', 'LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值,不送舊的',
+    JSON.stringify(linkLate) === JSON.stringify({ blankTyping: ['https://acme.com/mine', 'https://acme.com/mine', false], typing: [`${linkFull}/mine`, `${linkFull}/mine`, false], idle: ['https://acme.com/new', 'https://acme.com/new', false], undone: [`${linkFull}x`, 'https://acme.com/new', false] }), linkLate)
+  })
+
+  await part(async () => {
   // ── E-inline-edit-custom(自訂編輯控件 = Select,進編輯即開選單)──
   await scene('inlineSelect'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
@@ -4686,7 +6022,7 @@ async function runChecks(page, only, claim = () => true) {
   // 詳情浮層要有真的版面才點得到(沒樣式時浮層被擠在視窗右緣、寬 16 高 6):這一列注入同一棵樹編出的 DS 樣式,量完拿掉(同下方 B-overflow 那段)
   const calStyle = await page.addStyleTag({ content: STYLE })
   await scene('calendarDetail')
-  await d.click('[role=button][aria-label^="設計審查,"]')
+  await d.click('[role=button][aria-label^="設計審查，"]')
   await waitSel('[data-calendar-event-detail][data-state="open"]', '點事件沒開詳情')
   await d.click('[data-calendar-detail-field="start"] button[aria-label="編輯 開始"]')
   const timeClicked = await snap('calDetail')
@@ -4839,6 +6175,48 @@ async function runChecks(page, only, claim = () => true) {
   check('E-drag-table', 'contract', 'Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳(播報「已取消」),格游標還在、對話框不關、焦點不落 body',
     s.dialog && s.cursor && /已取消/.test(s.live) && !lost(s.active), s)
 
+  // ── E-drag-table-handle(列首把手;滑鼠拖曳)──
+  const rowDragRuns = {}
+  for (const focusMoves of [true, false]) {
+    await scene('tableRowDrag'); await openDialog()
+    // 點按鈕不移焦點的瀏覽器:焦點落在外面最近的可聚焦祖先 = 對話框本身
+    if (!focusMoves) await page.evaluate(() => { document.querySelector('#scene-dialog').focus(); window.__keepFocusOnPress = (event) => event.preventDefault(); document.addEventListener('mousedown', window.__keepFocusOnPress, true) })
+    try {
+      const row = await page.locator('#scene-dialog [role="row"][data-row-index="0"]').first().boundingBox()
+      needs(row, '找不到第一列')
+      await page.mouse.move(row.x + 60, row.y + row.height / 2); await d.settle()
+      const grip = await page.locator('[data-row-drag-handle]').first().boundingBox()
+      needs(grip && grip.width > 0, '滑到列上沒有把手', grip)
+      const [x, y] = [grip.x + 6, grip.y + grip.height / 2]
+      await page.mouse.move(x, y); await page.mouse.down()
+      for (let i = 1; i <= 6; i += 1) await page.mouse.move(x + 4, y + i * 5)
+      await d.settle()
+      before = await snap('rowDrag')
+      needs(/已提起|移到/.test(before.live), '滑鼠拖把手沒提起那一列', before)
+      rowDragRuns[focusMoves ? '焦點會移' : '焦點不移'] = { order: before.order, onHandle: before.onHandle, ring: before.ring, steps: await escapeUntilClosed('rowDrag') }
+    } finally {
+      await page.mouse.up()
+      if (!focusMoves) await page.evaluate(() => { document.removeEventListener('mousedown', window.__keepFocusOnPress, true) })
+    }
+  }
+  check('E-drag-table-handle', 'contract', 'Dialog 裡的 DataTable:滑鼠按住列首把手拖到一半 → 第一下 Esc 只取消拖曳(播報「已取消」、列順序不變)、對話框不關 → 第二下關(按鈕會不會移焦點各一次);焦點在把手上、不畫鍵盤焦點框',
+    Object.values(rowDragRuns).every(({ order, onHandle, ring, steps: st }) => onHandle && !ring && st.length === 2 && st[0].dialog && /已取消/.test(st[0].live) && st[0].order === order && !lost(st[0].active) && !st[1].dialog && neverBody(st)), rowDragRuns)
+
+  // ── S-table-twin-scroll ──
+  await scene('tableTwin')
+  const twinRow = await page.locator('[data-twin="right"] [role="row"][data-row-index="1"]').first().boundingBox()
+  needs(twinRow, '找不到第二張表的列')
+  await page.mouse.move(twinRow.x + 60, twinRow.y + twinRow.height / 2); await d.settle()
+  const twinGrips = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-twin="right"] [data-row-drag-handle]')).filter((el) => el.style.pointerEvents === 'auto').length)
+  const twinBefore = await twinGrips()
+  needs(twinBefore === 1, '滑到第二張表的列上沒有把手', { twinBefore })
+  await page.evaluate(() => { document.querySelector('[data-twin="left"] [data-datatable-hscroll]').dispatchEvent(new Event('scroll')) }); await d.settle()
+  const twinOther = await twinGrips()
+  await page.evaluate(() => { document.querySelector('[data-twin="right"] [data-datatable-hscroll]').dispatchEvent(new Event('scroll')) }); await d.settle()
+  const twinOwn = await twinGrips()
+  check('S-table-twin-scroll', 'contract', '同一頁兩張可拖列的表:滑鼠停在第二張的列上,第一張捲動 → 第二張的把手還在;第二張自己捲動 → 收起',
+    twinOther === 1 && twinOwn === 0, { twinOther, twinOwn })
+
   // ── E-datatable-cell-widget(試算表模式連結格 / 開關格的格內模式;2026-10-13 待辦總帳 Q3c)──
   // 兩種格各走一次:點 SKU 格放上游標 → 方向鍵走到該格(鍵盤路徑,不點格 —— 點連結格的網址文字會開連結)→ Enter 進格內 → 連按 Esc。
   // 「Enter 焦點進到格裡的控件」本身是契約(Q3c),寫進判定而不是前置條件:修前按了沒反應,這一列應讀成紅、不是儀器失效。
@@ -4900,6 +6278,8 @@ async function runChecks(page, only, claim = () => true) {
     if (sheet || how === 'mouse') await d.click(`${DIALOG} [data-cell-id="${cell}"]`); else await d.focus(`${DIALOG} [data-cell-id="${cell}"]`)
     if (sheet || how !== 'mouse') await d.press('Enter')
     needs((await snap('tableEdit')).editing, `${key}:沒進編輯`)
+    // 這一列只量收起之後:滑鼠留在格子上會停在頭像上,慢的機器等得到名片打開,第一下 Esc 就只關名片(減速 6 倍時 sheet:owner:Escape 因此誤紅)
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await d.settle()
     if (how === 'Escape') await d.press('Escape')
     else if (how === 'pick') await pickNext()
     else await d.click('[role="option"]:not([aria-selected="true"])')
@@ -4909,6 +6289,91 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-datatable-person-landing', 'contract', '人員欄、多人欄就地編輯收起名單(Esc / 鍵盤選 / 滑鼠選)→ 焦點回那一格(一般模式)或表格根、格游標停在那一格(試算表模式);不停在格裡的大頭貼、名片不自己打開',
     Object.values(personRuns).every((v) => v === true), personRuns)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-datatable-person-card-still(people-picker.spec.md「互動」列「點頭像 = 點欄位:關著就打開清單……名片不出來」)──
+  // 點大頭貼進編輯、滑鼠留在原地:格子換成欄位裡新的那一顆大頭貼,滑鼠沒動也收得到滑入。等到排隊中的計時器(名片的開啟延遲)跑完才看,不靠固定秒數。
+  // 對照那一半:同一顆大頭貼上滑鼠離開再滑回來 → 名片照出(「滑過頭像……停一下出名片」),證明等得夠久、這裡真的有名片。要真的 DS 樣式:沒有樣式時大頭貼不在原位
+  await installPendingTimerLedger(page, { currentDocument: true })
+  const waitTimers = async () => {
+    const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS, pendingTimers: true })
+    needs(r.ok, '排隊中的計時器等不到跑完', r)
+    await d.focusStable()
+  }
+  const layers = () => page.evaluate(() => {
+    const open = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+    return { list: open.filter((w) => w.querySelector('[role="listbox"]')).length, card: open.filter((w) => /傳訊息/.test(w.textContent)).length }
+  })
+  const stillRuns = {}
+  for (const sheet of [false, true]) for (const col of ['owner', 'crew', 'crew:nudge']) {
+    const [column, nudge] = col.split(':')
+    const key = `${sheet ? 'sheet' : 'plain'}:${col}`, avatar = `${DIALOG} [data-cell-id="r1:${column}"] [data-avatar-size]`
+    await scene(sheet ? 'tablePeopleSheet' : 'tablePeople'); await openDialog()
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+    const box = await page.locator(avatar).first().boundingBox()
+    needs(box, `${key}:格子裡沒有大頭貼`, box)
+    const at = [box.x + box.width / 2, box.y + box.height / 2]
+    // nudge:真人點一下手會抖 —— 按著時抖 1px,放開後馬上再抖 1px(一起送出、不等回應:要趕在瀏覽器補那一次滑入之前)
+    await page.mouse.move(...at); await page.mouse.down()
+    if (nudge) await page.mouse.move(at[0] + 1, at[1] + 1)
+    await Promise.all([page.mouse.up(), nudge && page.mouse.move(...at)]); await d.settle()
+    if (sheet) await d.press('Enter')
+    needs((await snap('tableEdit')).editing, `${key}:沒進編輯`)
+    await waitTimers()
+    const resting = await layers()
+    await d.press('Escape')
+    const afterEsc = { ...await layers(), editing: (await snap('tableEdit')).editing }
+    stillRuns[key] = { resting, afterEsc }
+  }
+  // 本來就在、被名單蓋住的那一顆:滑鼠點選項,名單收掉,第三列的大頭貼露到滑鼠底下
+  await scene('tablePeople'); await openDialog()
+  await d.click(`${DIALOG} [data-cell-id="r1:owner"]`); await waitSel('[role="option"]', '人員欄的名單沒開')
+  const under = await page.locator(`${DIALOG} [data-cell-id="r3:owner"] [data-avatar-size]`).first().boundingBox()
+  needs(under, '第三列沒有大頭貼', under)
+  const spot = [under.x + under.width / 2, under.y + under.height / 2]
+  const covering = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="option"]')?.getAttribute('aria-selected') ?? null, spot)
+  needs(covering === 'false', '蓋住第三列大頭貼的不是還沒選的選項', covering)
+  await page.mouse.move(...spot, { steps: 4 }); await page.mouse.down(); await Promise.all([page.mouse.up(), page.mouse.move(spot[0] + 1, spot[1])]); await d.settle(); await waitTimers()
+  const exposed = await layers()
+  // 對照那一半:多人欄進編輯後,滑鼠離開再滑回大頭貼
+  await scene('tablePeople'); await openDialog()
+  await d.focus(`${DIALOG} [data-cell-id="r1:crew"]`); await d.press('Enter')
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await waitTimers()
+  const chip = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-avatar-size]`).first().boundingBox()
+  needs(chip, '編輯中的多人欄沒有大頭貼', chip)
+  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2, { steps: 4 }); await waitTimers()
+  const hovered = await layers()
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+  check('F-datatable-person-card-still', 'contract', '人員欄、多人欄:點大頭貼進編輯、滑鼠停著不動 → 只有名單開著,名片不自己打開,一下 Esc 就結束編輯;滑鼠離開再滑回大頭貼 → 名片照出',
+    Object.values(stillRuns).every((r) => r.resting.list === 1 && r.resting.card === 0 && r.afterEsc.list === 0 && r.afterEsc.card === 0 && !r.afterEsc.editing) && exposed.list === 0 && exposed.card === 0 && hovered.card === 1, { ...stillRuns, exposed, hovered })
+  // ── F-datatable-person-card-back(people-picker.spec.md「互動」列「滑過……頭像」「按住頭像超過同一段延遲才出名片」)──
+  const editCrew = async (press) => {
+    await scene('tablePeople'); await openDialog(); await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+    const box = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-avatar-size]`).first().boundingBox()
+    needs(box, '多人欄沒有大頭貼', box)
+    const at = [box.x + box.width / 2, box.y + box.height / 2]
+    await press(at); await d.settle(); needs((await snap('tableEdit')).editing, '多人欄沒進編輯'); await waitTimers()
+    return at
+  }
+  const face = await editCrew((at) => page.mouse.click(...at))
+  const remove = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-collection-remove]`).first().boundingBox()
+  needs(remove, '大頭貼上沒有 ×', remove)
+  await page.mouse.move(remove.x + remove.width / 2, remove.y + remove.height / 2); await waitTimers()
+  const onRemove = await layers()
+  await page.mouse.move(...face); await waitTimers()
+  const fromRemove = await layers()
+  const finger = await page.context().newCDPSession(page)
+  await finger.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const down = ([x, y]) => finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  const up = () => finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const tapped = await editCrew(async (at) => { await down(at); await up() })
+  await down(tapped); await waitTimers()
+  const held = await layers()
+  await up(); await finger.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await finger.detach()
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+  check('F-datatable-person-card-back', 'contract', '編輯中的大頭貼:滑鼠移到疊在它上面的 × 再移回來 → 名片照出;手指點一下進編輯、再按住 → 名片照出',
+    onRemove.card === 0 && fromRemove.card === 1 && held.card === 1, { onRemove, fromRemove, held })
   })
 
   await part(async () => {
@@ -5069,6 +6534,27 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(async () => {
+  // ── E-viewer-description-late ──(BL-1080 同族:正在打的說明不被晚到的值蓋掉)
+  await scene('viewerDescription'); await openDialog()
+  await page.evaluate(() => { window.__lateDescription = true })
+  const lateField = page.locator(`${DIALOG} textarea`)
+  const lateLeave = async () => { await lateField.evaluate((el) => el.blur()); await d.settle() }
+  const lateArrive = async (text) => { await page.evaluate((t) => window.__setDescription(t), text); await d.settle() }
+  const lateRead = () => page.evaluate((sel) => ({ text: document.querySelector(`${sel} textarea`)?.value, calls: window.__calls.viewer ?? 0, last: window.__lastDescription ?? null }), DIALOG)
+  await d.press('i')
+  await waitSel(`${DIALOG} textarea`, '按 I 沒打開「詳細資訊」')
+  await lateField.focus(); await page.keyboard.press('End'); await page.keyboard.type('一'); await lateLeave()
+  await lateField.focus(); await page.keyboard.press('End'); await page.keyboard.type('二'); await lateArrive('封面用這張一')
+  const lateTyping = await lateRead(); await lateLeave(); const lateSent = await lateRead(); await lateArrive('封面用這張一二')
+  await lateField.focus(); await lateArrive('換成新版封面'); const lateIdle = await lateRead()
+  await page.keyboard.press('End'); await page.keyboard.type('三'); await lateArrive('改用白底'); await page.keyboard.press('Backspace'); await lateLeave(); const lateUndone = await lateRead()
+  await page.evaluate(() => { window.__lateDescription = false })
+  const lateGot = [lateTyping.text, lateSent.last, lateSent.calls, lateIdle.text, lateUndone.text, lateUndone.calls]
+  check('E-viewer-description-late', 'contract', 'FileViewer 的說明:產品晚一點才存完時,正在打的字不被蓋掉、離開時送出打完的那一份;沒在改就換成新值;改了又改回來再離開 = 換成新值、不送',
+    JSON.stringify(lateGot) === JSON.stringify(['封面用這張一二', '封面用這張一二', 2, '換成新版封面', '改用白底', 2]), { lateGot })
+  })
+
+  await part(async () => {
   // ── E-viewer-zoom ──(BL-966:縮放比例打了、還沒按 Enter,是輸入框自己的一層)
   await scene('viewerZoom'); await openDialog()
   await waitSel(`${DIALOG} input`, '圖片檢視器的工具列沒有縮放比例')
@@ -5093,6 +6579,40 @@ async function runChecks(page, only, claim = () => true) {
   s = await snap()
   check('F-menu-fileviewer', 'contract', 'DropdownMenu 的項目開了受控 FileViewer(沒有觸發點、不經 DialogContent)→ Esc 關閉後焦點回選單的觸發鈕「附件動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:附件動作', s)
+  })
+
+  await part(async () => {
+  // ── F-self-focus-return ──(BL-1367)
+  const got = {}, want = {}
+  for (const kind of ['dialog', 'sheet', 'popover']) for (const how of ['auto', 'effect']) {
+    await scene(`selfFocus-${kind}-${how}`)
+    const closed = async (name, expected, open) => {
+      await open()
+      await waitSel('#scene-dialog[data-state="open"] input', `${kind} ${name} 沒打開浮層`)
+      await d.settle()
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('#scene-dialog') && document.activeElement.tagName === 'INPUT')
+      needs(inside, '欄位沒有自己拿走焦點,這一列量不到東西', { kind, how, name })
+      if (name === '疊一個') {
+        await d.press('Tab'); await d.press('Enter')
+        await waitSel('#scene-inner[data-state="open"] input', '裡面的對話框沒開')
+        await d.settle(); await d.press('Escape'); await d.settle()
+        got[`${kind} ${how} 裡面的對話框關掉`] = (await snap()).active
+        // Popover 不擋頁面:裡面的按鈕打開對話框,它自己跟著關(同 F-popover-titled)→ 回打開它的那一顆;沒寫 autoFocus 時也是這樣
+        want[`${kind} ${how} 裡面的對話框關掉`] = kind === 'popover' ? 'BUTTON:新增頻道' : 'BUTTON:新增分類'
+      }
+      await d.press('Escape'); await d.settle()
+      got[`${kind} ${how} ${name}`] = (await snap()).active
+      want[`${kind} ${how} ${name}`] = expected
+    }
+    const byButton = async () => { await page.focus('[data-open]'); await d.press('Enter') }
+    await closed('一般按鈕', 'BUTTON:新增頻道', byButton)
+    await closed('一般按鈕再一次', 'BUTTON:新增頻道', byButton)
+    await closed('疊一個', 'BUTTON:新增頻道', byButton)
+    await closed('快捷鍵', 'BUTTON:匯出', async () => { await page.focus('[data-by-key]'); await d.press('Control+k') })
+    await closed('選單項', 'BUTTON:更多', async () => { await page.focus('[data-menu-trigger]'); await d.press('Enter'); await waitSel('[role="menuitem"]', '選單沒開'); await d.settle(); await d.press('Enter') })
+  }
+  check('F-self-focus-return', 'contract', '沒有觸發鈕的 Dialog / Sheet / Popover,內容裡的欄位自己先拿走焦點(autoFocus、effect 裡 focus())→ Esc 關閉後焦點回打開它的那一顆(修前 body)',
+    JSON.stringify(got) === JSON.stringify(want), Object.fromEntries(Object.entries(got).filter(([k, v]) => v !== want[k])))
   })
 
   // ── F-menu-select / F-menu-select-still ──
@@ -5140,15 +6660,26 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── F-opener-gone(打開它的那一顆停用了、或不見了;keyboard-model-canonical.md「關了之後焦點去哪」)──
   /** 按「全部清空」(選單是「更多」→ 選單項)→ 對話框裡按「清空」(`cancel` = 改按 Esc)→ 焦點在哪、有沒有畫鍵盤框;`noLayout` = 關的時候量不到大小(產品單元測試用的 jsdom) */
-  const afterOpenerGone = async (how, { mouse, cancel, before, noLayout } = {}) => {
+  const afterOpenerGone = async (how, { mouse, cancel, before, noLayout, away } = {}) => {
     const press = async (selector) => { if (mouse) { await d.click(selector) } else { await d.focus(selector); await d.press('Enter') } }
     await scene('openerGone-' + how)
-    if (how === 'boxed') { await d.click('[data-act="outer"]'); await waitSel('[data-act="clear"]', '外層對話框沒開') }
+    if (how === 'boxed' || how === 'listmenu') { await d.click('[data-act="outer"]'); await waitSel('[data-act="clear"]', '外層對話框沒開') }
     if (before) await d.focus(before)
-    await press('[data-act="clear"]')
+    if (how === 'rowctx' && mouse) await page.click('[data-act="clear"]', { button: 'right' })
+    else if (how === 'rowctx') { await d.focus('[data-act="clear"]'); await d.press('Shift+F10') }
+    else await press('[data-act="clear"]')
     await waitSel('[data-act="confirm"]', '按了之後沒開')
+    if (how === 'rowmenuagain') {
+      await d.press('Escape'); await page.waitForSelector('[data-act="confirm"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('選單收不掉') })
+      await page.evaluate(() => window.__reopen()); await waitSel('[data-act="confirm"]', '程式沒打開選單')
+    }
+    if (how === 'rowmenukeep') {
+      await press('[data-act="confirm"]')
+      await page.evaluate(() => new Promise((done) => { const box = document.querySelector('[data-act="scroller"]'); box.addEventListener('scroll', () => done(), { once: true }); box.scrollTop = 80 }))
+    }
     if (noLayout) await page.evaluate(() => { window.__clientRects = Element.prototype.getClientRects; Element.prototype.getClientRects = () => [] })
     if (cancel) await d.press('Escape')
+    else if (away) await page.evaluate(() => window.__dropRow())
     else await press('[data-act="confirm"]')
     await page.waitForSelector('[data-act="confirm"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框(或選單)收不掉') })
     if (noLayout) await page.evaluate(() => { Element.prototype.getClientRects = window.__clientRects })
@@ -5180,16 +6711,17 @@ async function runChecks(page, only, claim = () => true) {
     '換開下一個 → 上一步 → Esc': await afterChain([one, back, esc(1)]), '換開兩次 → 完成,「新增專案」也停用了': await afterChain([one, two, three], { created: true }),
     '換到另一頁': await afterOpenerGone('page'), '換到另一頁,滑鼠': await afterOpenerGone('page', { mouse: true }), '外殼留著、只換 main': await afterOpenerGone('main'), '不見了,整頁只剩「跳到主要內容」': await afterOpenerGone('only'),
     '停用': await afterOpenerGone('disabled'), '停用,滑鼠': await afterOpenerGone('disabled', { mouse: true }), '停用,DialogTrigger': await afterOpenerGone('trigger'),
-    '不見了': await afterOpenerGone('removed'), '自己做的清單刪一列': await afterOpenerGone('row'), '連前面那一顆一起不見': await afterOpenerGone('pair'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
+    '不見了': await afterOpenerGone('removed'), '自己做的清單刪一列': await afterOpenerGone('row'), '從列上的選單刪一列': await afterOpenerGone('rowmenu'), '從列上的選單刪一列,滑鼠': await afterOpenerGone('rowmenu', { mouse: true }), '從右鍵選單刪一列': await afterOpenerGone('rowctx', { mouse: true }), '選單開著,那一列被捲走': await afterOpenerGone('rowmenu', { away: true }), '選項自己刪、不關選單': await afterOpenerGone('rowmenuown'), '選過一項再捲走': await afterOpenerGone('rowmenukeep', { away: true }), '關過一次、程式打開再捲走': await afterOpenerGone('rowmenuagain', { away: true }), '右鍵選單用鍵盤開著捲走': await afterOpenerGone('rowctx', { away: true }), '對話框裡的清單刪到空': await afterOpenerGone('listmenu'), '連前面那一顆一起不見': await afterOpenerGone('pair'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
     '按了自己就不畫': await afterOpenerGone('vanish'), '按了自己就不畫,取消後又畫回來': await afterOpenerGone('vanish', { cancel: true }), '同一下關掉 Alert': await afterOpenerGone('alert', { before: '[data-act="add"]', cancel: true }), '同一下關掉 Alert,滑鼠直接按': await afterOpenerGone('alert', { mouse: true, cancel: true }),
     '沒停用,量不到大小': await afterOpenerGone('boxed', { cancel: true, noLayout: true }),
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
   gone['減少動態,停用'] = await afterOpenerGone('disabled')
   gone['減少動態,換開兩次 → 完成'] = await afterChain([one, two, three])
+  gone['減少動態,從列上的選單刪一列'] = await afterOpenerGone('rowmenu')
   await page.emulateMedia({ reducedMotion: null })
   check('F-opener-gone', 'contract', '打開對話框(或選單)的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(同一個位置又畫回來的就是它;連前面那一顆一起不見、認不出位置 → 那一塊的第一站);在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的、換開下一個的對話框)→ 進那一層之前的那一顆;連頁面外殼一起換掉 → 不搬,只換 main → 新內容的第一站;「跳到主要內容」不是落點;滑鼠的不畫框',
-    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框' }), gone)
+    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '從列上的選單刪一列': 'BUTTON:更多保固書|框', '從列上的選單刪一列,滑鼠': 'BUTTON:更多保固書', '從右鍵選單刪一列': 'BUTTON:預覽保固書', '選單開著,那一列被捲走': 'BODY', '選項自己刪、不關選單': 'BUTTON:更多保固書|框', '選過一項再捲走': 'BODY', '關過一次、程式打開再捲走': 'BODY', '右鍵選單用鍵盤開著捲走': 'BODY', '對話框裡的清單刪到空': 'BUTTON:取消|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框', '減少動態,從列上的選單刪一列': 'BUTTON:更多保固書|框' }), gone)
   })
 
   await part(async () => {
@@ -5259,6 +6791,96 @@ async function runChecks(page, only, claim = () => true) {
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
   check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT, onLate)
+
+  // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
+  await page.evaluate(() => window.__innerLink('#inner'))
+  await waitSel('[data-trunc-inner]', '裡面的元件沒有換出連結')
+  await d.settle()
+  await d.press('Tab'); const onInner = await page.evaluate(() => ({ on: document.activeElement?.hasAttribute('data-trunc-inner') ?? false, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  needs(onInner.on, 'Tab 沒有走到裡面的元件換出來的連結', onInner)
+  check('T-truncated-inner-link', 'contract', '交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onInner.tip === LONG_LINK_TEXT, onInner)
+
+  // ── T-truncated-host / T-truncated-field ──(一路 Tab 走完,每一站都是第一次停上去;clipped = 那一站裡真的有字被截)
+  // T-truncated-host-own:產品寫在連結上的處理,第一次滑過、第一次由程式放焦點也收得到(各自從剛掛上、沒按過鍵的畫面量)
+  const crumbGets = async (act) => {
+    await scene('truncatedLink'); await away(); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
+    await act(await page.$('[data-host="crumb"] a')); await d.settle()
+    return page.evaluate(() => ({ got: window.__crumbGot, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  }
+  const crumbMove = await crumbGets(async (link) => { const b = await link.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2) })
+  const crumbFocus = await crumbGets((link) => link.evaluate((el) => el.focus()))
+  await away()
+  check('T-truncated-host-own', 'contract', '產品在麵包屑連結上寫的 onPointerMoveCapture / onFocusCapture,第一次滑過、第一次拿到焦點就收得到(BL-1336)', crumbMove.got.includes('move') && crumbFocus.got.join() === 'focus', { crumbMove, crumbFocus })
+  await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
+  await d.focus('[data-host-before]')
+  const hostStops = []
+  for (let i = 0; i < 24; i++) {
+    await d.press('Tab')
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth)
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, on: el.getAttribute('role') ?? el.tagName, inBody: !!el.closest('[data-row-id], [role="row"]') && !el.closest('[role="columnheader"]'), clipped: part?.textContent ?? null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null, said: [...document.querySelectorAll('[role="tooltip"]')].some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    hostStops.push(stop)
+  }
+  const hosts = hostStops.filter((s) => s.clipped && (s.at === 'link' || s.at === 'crumb' || (s.at === 'table' && s.inBody)))
+  const fields = hostStops.filter((s) => s.on === 'combobox'), avatars = hostStops.filter((s) => (s.at === 'single' || s.at === 'sole') && s.on !== 'combobox')
+  needs(hosts.map((s) => s.at).join() === 'link,crumb,table,table' && fields.length === 2 && fields.every((s) => s.clipped === LONG_NAME_TEXT) && avatars.length === 2, 'truncatedHost:沒有依序停到四個連結與兩個人員欄位,或字沒有被截', hostStops)
+  check('T-truncated-host', 'contract', '截斷的字放在連結 / 按鈕裡、焦點停在那一個上 → 提示顯示全文(連結欄位、麵包屑、表格的網址格與標題格;修前:只有滑過看得到)', hosts.every((s) => s.tip === s.clipped), hosts)
+  check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名,讀屏不再當說明念一次;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT && !s.said) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
+
+  // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
+  await scene('truncatedStops'); await d.focus('[data-host-before]')
+  const stops = {}
+  // 這一格表頭平常放得下,鍵盤停上去、⌄ 出現才被擠窄(BL-1366)
+  const squeezedBefore = await page.evaluate(() => { const text = document.querySelector('[data-host="squeezed"] [role="columnheader"] .truncate'); return text.scrollWidth > text.clientWidth })
+  for (let i = 0; i < 24; i++) {
+    await d.press('Tab')
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth), tips = [...document.querySelectorAll('[role="tooltip"]')]
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
+  }
+  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', { squeezedBefore, stops })
+  const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
+  check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)',
+    Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, stops)
+
+  // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
+  await scene('truncatedCells'); await d.focus('[data-host-before]')
+  const cells = []
+  for (let i = 0; i < 40; i++) {
+    const before = await page.evaluate(() => { const right = document.querySelector('[data-host-before]').getBoundingClientRect().left + 240; return [...document.querySelectorAll('[data-cell-id]')].filter((c) => c.getBoundingClientRect().right > right + 1).map((c) => c.dataset.cellId) })
+    await d.press('Tab'); await d.settle()
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement
+      const part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth && node.closest('[tabindex]') === el), tips = [...document.querySelectorAll('[role="tooltip"]')]
+      return { end: el.hasAttribute('data-host-after'), cell: el.dataset.cellId ?? null, inCell: !!el.closest('[data-cell-id]'), clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    if (stop.inCell) cells.push({ ...stop, hidden: before.includes(stop.cell) })
+  }
+  const cellStops = cells.filter((s) => s.cell), cutCells = cellStops.filter((s) => s.clipped)
+  needs(cellStops.length === 10 && cutCells.map((s) => s.cell).join() === 'r1:name,r1:step,r1:total,r1:owner' && cutCells.some((s) => s.hidden) && cells.length > 10, 'truncatedCells:沒有依序停到十格,或被截的不是前四格,或沒有一格是捲進來的', cells)
+  await scene('truncatedStops'); await scene('truncatedCells'); await page.evaluate(() => { document.querySelector('[data-host-before]').focus() })
+  let escStop = null
+  for (let i = 0; i < 12 && !escStop; i++) { await d.press('Tab'); if (await page.evaluate(() => document.activeElement.dataset.cellId === 'r1:name')) escStop = true }
+  // 提示開著時換資料(不碰鍵盤滑鼠,表格只畫這一次)
+  const live = []
+  for (const name of ['第二份倉庫盤點結果與補貨建議的說明全文', '螺絲', LONG_LINK_TEXT]) {
+    await page.evaluate((next) => window.__cellName(next), name); await d.settle()
+    live.push(await page.evaluate((next) => ({ next, on: document.activeElement.dataset.cellId ?? null, shown: document.activeElement.textContent, tips: [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent) }), name))
+  }
+  needs(live.every((s) => s.on === 'r1:name' && s.shown === s.next), 'truncatedCells:換資料之後格子沒有換字,或焦點離開了那一格', live)
+  check('T-truncated-cell-live', 'contract', '格子的提示開著時,資料從外面換掉 → 提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(修前:停在舊的字)',
+    live.map((s) => s.tips.join('|')).join() === [live[0].next, '', live[2].next].join(), live)
+  await d.settle(); const tipCount = () => page.evaluate(() => document.querySelectorAll('[role="tooltip"]').length)
+  const beforeEsc = await tipCount(); await d.press('Escape'); await d.settle()
+  const afterEsc = { tips: await tipCount(), on: await page.evaluate(() => document.activeElement.dataset.cellId ?? null) }
+  check('T-truncated-cell', 'contract', '就地編輯的格子、字放不下 → 鍵盤停上去只有一個提示、寫的是全文,捲進來的格也有,讀屏不多念;放得下 → 不出;Esc 收掉提示、焦點不動(修前:只有滑過看得到)',
+    cellStops.every((s) => s.tips.join('|') === (s.clipped ?? '') && !s.said) && beforeEsc === 1 && afterEsc.tips === 0 && afterEsc.on === 'r1:name', { cells, beforeEsc, afterEsc })
   })
 
   await part(async () => {
@@ -5401,6 +7023,79 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('[data-city="panel"]'); await d.press('Escape')
   })
 
+  await part(STYLED, async () => {
+  // ── F-scroll-away(BL-1234;popover.spec.md「錨點只露一小條」、data-table.spec.md「握著焦點的那一列也不會被捲走」)──
+  const OPENER = '[data-row-index="2"] button[aria-label="更多動作:第 3 筆"]'
+  const farTop = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('main *')].map((e) => e.scrollTop)))
+  /** 用滾輪捲到 `to`(每格 `step`),等捲動位置真的到了 */
+  const wheelTo = async (to, step) => {
+    for (let at = await farTop(), n = 0; at !== to; n++) {
+      if (n > 200) throw new InstrumentError(`滾輪捲不到 ${to}(停在 ${at})`)
+      const by = Math.sign(to - at) * Math.min(step, Math.abs(to - at))
+      await page.mouse.wheel(0, by)
+      await page.waitForFunction((want) => Math.max(...[...document.querySelectorAll('main *')].map((e) => e.scrollTop)) === want, at + by, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`滾一格 ${by} 之後位置不對`) })
+      at += by
+    }
+    await d.settle(); await d.focusStable()
+  }
+  /** 焦點還是不是同一個、浮層看不看得到、捲動位置 */
+  const awayState = () => page.evaluate(() => {
+    const layer = document.querySelector('[data-away-layer]'), look = layer && getComputedStyle(layer)
+    return { held: document.activeElement === window.__held, now: window.__describe(document.activeElement), shown: look ? look.visibility === 'visible' && Number(look.opacity) === 1 && look.pointerEvents !== 'none' : null }
+  })
+  const openThen = async (kind, how) => {
+    await scene('scrollAway-' + kind)
+    if (how === 'mouse') await d.click(OPENER)
+    else { await d.focus(OPENER); if (how === 'key') await d.press('Enter') }
+    if (how !== 'focus') await waitSel('[data-away-layer][data-state="open"]', '列上的「⋯」沒打開')
+    const box = await page.evaluate(() => { const r = document.querySelector('[data-row-index="2"]').getBoundingClientRect(); window.__held = document.activeElement; return { x: r.left + 40, y: r.bottom + 120 } })
+    await page.mouse.move(box.x, box.y)
+  }
+  const openCard = async () => {
+    await scene('scrollAway-card'); await waitSel('[data-away-layer][data-state="open"]', '名片沒打開'); await d.settle()
+    await d.click('[data-away-layer] button')
+    const box = await page.evaluate(() => { const r = document.querySelector('[data-row-index="6"]').getBoundingClientRect(); window.__held = document.activeElement; return { x: r.left + 40, y: r.bottom - 10, inside: !!document.activeElement.closest('[data-away-layer]') } })
+    if (!box.inside) throw new InstrumentError('滑鼠點過名片裡的按鈕,焦點沒有進去')
+    await page.mouse.move(box.x, box.y)
+  }
+  const away = {}
+  for (const [kind, how, step] of [['menu', 'mouse', 60], ['menu', 'mouse', 200], ['menu', 'mouse', 700], ['menu', 'key', 60], ['menu', 'key', 200], ['menu', 'key', 700], ['menu', 'key', 2400], ['popover', 'mouse', 200], ['menu', 'focus', 200], ['list', 'key', 200]]) {
+    await openThen(kind, how); await wheelTo(1400, Math.min(step, 1400))
+    const gone = await awayState(), kept = await farTop()
+    await wheelTo(0, step)
+    const back = await awayState()
+    let line = `捲走${gone.held && kept === 1400 ? '還在' : '→' + gone.now}${gone.shown ? '(畫面上還看得到)' : ''},捲回${back.held ? '還在' : '→' + back.now}${back.shown === false ? '(還藏著)' : ''}`
+    if (how !== 'focus') { await wheelTo(1400, 1400); await d.press('Escape'); await d.settle(); await d.focusStable(); line += `,捲走按 Esc →${await page.evaluate((s) => (document.activeElement === document.querySelector(s) ? '⋯' : window.__describe(document.activeElement)), OPENER)}` }
+    away[`${kind} ${how} ${step}`] = line
+  }
+  // 產品把焦點移走了 → 不留那一列、也不搶
+  await openThen('menu', 'focus'); await d.focus('[data-act="elsewhere"]'); await wheelTo(1400, 200)
+  away['焦點已在別處'] = await page.evaluate((s) => `${window.__describe(document.activeElement)},那一列${document.querySelector(s) ? '還留著' : '拆掉'}`, OPENER)
+  // 看不到的選單、名片:Enter 不執行,只把那一列捲回來;看得到之後再按才執行
+  for (const [what, open] of [['選單', () => openThen('menu', 'key')], ['名片', openCard]]) {
+    await open(); await wheelTo(1400, 200)
+    const calls = () => page.evaluate(() => window.__calls.awayCopy ?? 0), before = await calls()
+    await d.press('Enter'); await d.settle(); await d.focusStable()
+    const once = await calls() - before, returned = await awayState()
+    await d.press('Enter'); await d.settle(); await d.focusStable()
+    away[`${what}看不到時按 Enter`] = `執行 ${once} 次,${returned.shown ? '捲回來看得到' : '還看不到'}、焦點${returned.held ? '還在' : '→' + returned.now},再按一次執行 ${await calls() - before} 次`
+  }
+  // 捲走之後資料重抓(列 id 不變、物件全換)、前面插一列 → 焦點還在
+  for (const [what, how, change] of [['重抓', 'key', 'reload'], ['重抓', 'focus', 'reload'], ['前面插一列', 'key', 'prepend'], ['前面插一列', 'focus', 'prepend']]) {
+    await openThen('menu', how); await wheelTo(1400, 200); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
+    const s = await awayState(); away[`捲走後資料${what},${how}`] = s.held ? '還在' : '→' + s.now
+  }
+  // 捲走之後那一列被別人刪掉 → 焦點接到別列的「⋯」,正在看的地方不動
+  for (const how of ['key', 'focus']) {
+    await openThen('menu', how); await wheelTo(1400, 200); await page.evaluate(() => window.__refresh('drop')); await d.settle(); await d.focusStable()
+    away[`捲走後被刪,${how}`] = await page.evaluate(() => `${window.__describe(document.activeElement).startsWith('BUTTON:更多動作:') ? '接到別列的 ⋯' : '→' + window.__describe(document.activeElement)}`) + ((await farTop()) === 1400 ? ',畫面沒動' : `,畫面跑到 ${await farTop()}`)
+  }
+  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), '捲走後資料重抓,key': '還在', '捲走後資料重抓,focus': '還在', '捲走後資料前面插一列,key': '還在', '捲走後資料前面插一列,focus': '還在', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
+  const KEPT = '捲走還在,捲回還在', ESC = ',捲走按 Esc →⋯'
+  check('F-scroll-away', 'contract', '列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走 → 焦點不掉到頁面最外層、捲動位置不變、浮層看不到;捲回來接著用;捲走時按 Esc → 回「⋯」。看不到時按 Enter 不執行、只捲回來(選單、名片);資料重抓、前面插一列焦點還在;那一列被別人刪掉就接到別列、畫面不動。焦點已在別處的不搶、那一列照常拆(修前六種滾法都掉到 body)',
+    Object.entries(away).every(([k, v]) => v === (FIXED[k] ?? (k.includes('focus') ? KEPT : KEPT + ESC))), away)
+  })
+
   await part(async () => {
   // ── F-remove-list-mid / -last / -empty / -outside(公開做法在產品自組清單上;keyboard-model-canonical.md「鍵盤移除接力」)──
   await scene('members')
@@ -5496,6 +7191,53 @@ async function runChecks(page, only, claim = () => true) {
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
+  })
+
+  // ── F-remove-same-dialog(BL-1368)──
+  // 要載樣式:沒有樣式時,表格量寬用的那一份隱形按鈕也算看得見
+  await part(STYLED, async () => {
+  const same = []
+  for (const [where, id, how, want] of [
+    ['table', 'p3', '移除', 'BUTTON:移除 陳大文'], ['table', 'p2', '更多', 'BUTTON:更多 張美玲'], ['table', 'p2', 'program', 'BUTTON:移除 張美玲'], ['table', 'all', 'program', '表格本身'],
+    ['tree', 'p2', '移除', '列 p3'], ['tree', 'p3', '更多', '列 p2'], ['tree', 'p2', 'program', '列 p3'], ['tree', 'p2', 'move', '列 p2 的 移除 陳大文'],
+  ]) {
+    await scene('removeSame')
+    const label = id === 'all' ? '下一頁' : `${how === 'program' || how === 'move' ? '移除' : how} ${{ p2: '陳大文', p3: '張美玲' }[id]}`
+    const held = await page.evaluate(([root, name]) => {
+      const el = [...document.querySelectorAll(`[data-same-${root}] button[aria-label="${name}"]`)].find((x) => getComputedStyle(x).visibility === 'visible')
+      el?.focus()
+      return document.activeElement === el && !!el
+    }, [where, id === 'all' ? '第 1 頁' : label])
+    needs(held || id === 'all', `焦點放不到 ${where} 的「${label}」`, { where, id, how })
+    if (id === 'all') needs(await page.evaluate(() => { const el = document.querySelector('[data-same-table] nav button:not(:disabled)'); el?.focus(); return document.activeElement === el && !!el }), '分頁列沒有可以聚焦的按鈕', {})
+    if (how === 'program') await page.evaluate((x) => window.__dropSame(x), id)
+    else if (how === 'move') await page.evaluate((x) => window.__moveSame(x), id)
+    else { await d.press('Enter'); if (how === '更多') { await waitSel('[role="menuitem"]', '⋯ 選單沒開'); await d.press('Enter') } }
+    await waitSel('#scene-dialog[data-state="open"]', '對話框沒開')
+    needs(await page.evaluate(() => !!document.activeElement?.closest('#scene-dialog')), '焦點沒有進對話框', { where, id, how })
+    await d.press('Escape')
+    await page.waitForSelector('#scene-dialog', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關不掉') })
+    await d.settle(); await d.focusStable()
+    const got = await page.evaluate(() => { const el = document.activeElement; return el?.hasAttribute('data-data-table-outer') ? '表格本身' : el?.matches('[data-tree-row]') ? `列 ${el.dataset.treeRow}` : el?.closest('[data-tree-row]') ? `列 ${el.closest('[data-tree-row]').dataset.treeRow} 的 ${el.getAttribute('aria-label')}` : window.__snap(null).active })
+    same.push({ where, id, how, want, got })
+  }
+  check('F-remove-same-dialog', 'contract', '同一次更新裡拿掉一項又打開對話框(表格的列、分頁列、樹的列;直接按、⋯ 選單、由程式),關掉 → 下一項 → 上一項 → 表格本身;樹的列只是搬到別層 → 同一列的同一顆',
+    same.every((x) => x.got === x.want), same)
+  })
+
+  // ── F-table-pager-gone(BL-1358)──
+  await part(async () => {
+  const gone = []
+  for (const [from, to] of [['button[aria-label="下一頁"]', 'empty'], ['nav li:nth-child(3) button', 'loading'], ['[role="combobox"]', 'empty'], ['清單', 'loading'], ['input[aria-label="搜尋收件者"]', 'empty']]) {
+    await scene('tablePager')
+    if (from === '清單') { await d.focus('[data-table-pager] [role="combobox"]'); await d.press('Enter'); await waitSel('[role="listbox"]', '「N 筆/頁」清單沒開') } else await d.focus('[data-table-pager] ' + from)
+    await page.evaluate((state) => window.__pager(state), to)
+    await d.focusStable()
+    gone.push({ from, to, ...await snap('tablePager') })
+  }
+  needs(gone.every((g) => !g.bar), '換成 0 筆或載入中之後分頁列還在', gone)
+  check('F-table-pager-gone', 'contract', 'DataTable 篩到 0 筆或載入中,分頁列收掉:焦點在下一頁、頁碼、每頁筆數、或它打開的清單裡 → 落在表格本身;焦點在搜尋欄 → 不搶;從不落 body',
+    gone.slice(0, 4).every((g) => g.onTable) && gone[4].active === 'INPUT:搜尋收件者' && neverBody(gone), gone)
   })
 
   await part(async () => {
@@ -5612,6 +7354,10 @@ async function runChecks(page, only, claim = () => true) {
     if (scrolled) await page.evaluate(() => { const tree = document.querySelector('[role="treegrid"]'); Object.assign(tree.style, { height: '40px', overflowY: 'auto' }); tree.scrollTop = 999; tree.dataset.top = tree.scrollTop })
     for (const step of steps) {
       if (step === 'Delete') await page.keyboard.press('Delete')
+      else if (step === 'Escape') { // 選單開了又收:收完才按下一步,不然下一步會認到正在淡出的那一張
+        await waitSel('[role="menuitem"]', '選單沒開'); await page.keyboard.press('Escape')
+        await page.waitForSelector('[role="menu"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('選單收不掉') })
+      }
       else if (typeof step === 'number') { await waitSel('[role="menuitem"]', '「⋯」選單沒開'); await press(`[role="menuitem"] >> nth=${step}`) }
       else { if (step === '取消' || step === '確定') await waitSel(`${DIALOG}[data-state="open"]`, '確認框沒開'); await press(ACTION(step)) }
       if (step === '取消') await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('確認框收不掉') })
@@ -5631,6 +7377,8 @@ async function runChecks(page, only, claim = () => true) {
     '× 有選取才掛,滑鼠': await bulk('bulkBarWhen', pair, ['×'], true),
     '⋯ → 封存 → 確定': await bulk('bulkBarWhen', pair, ['⋯', 0, '確定']),
     '自組清單只移除別列(移除… → 確定)': await bulk('bulkBarOwn', [...pair, '陳大文'], ['⋯', 1, '確定']),
+    // 產品給選單的按鈕寫了 id:選單收起後從它的名字找不回按鈕,第一次收起那一步容易被當成「從別處進來」(BL-1368)
+    '選單按鈕自己寫了 id,開了收起、再開一次選「標成已通知」': await bulk('bulkBarOwnId', pair, ['狀態', 'Escape', '狀態', 0]),
     '全選 → ×': await bulk('bulkBar', ['全選'], ['×']),
     '全選 → 經過提示列 → ×': await bulk('bulkBarHint', ['全選', '提示列'], ['×']),
     // 提示列與動作列一起不見:只有兩塊各自登記的落點接得回「全選」,找下一站會落在別處
@@ -5643,7 +7391,7 @@ async function runChecks(page, only, claim = () => true) {
     '選好了沒畫成勾選框、旁邊有一顆勾著的篩選 → ×,滑鼠': await bulk('bulkBarCards', [], ['×'], true),
   }
   check('F-bulk-return', 'contract', '批次動作列用完就不見、進到它之前的勾選框還在(×、取消確認框後再按 ×、從確認框、只移除別列、從「全選」進來、中間經過擴選提示列;產品有選取才掛也一樣)→ 焦點回那一顆勾選框,滑鼠的不畫框;在提示列按「點此選取全部」再按「清除選取項目」也一樣(修前有選取才掛的、經確認框的、經過提示列的都掉到 body);頁面一打開就選好、第一下就用滑鼠按 → 選好的那一顆(樹 = 停靠點那一列,樹不自己捲),旁邊勾著的篩選不算',
-    JSON.stringify(back) === JSON.stringify({ '取消確認框 → ×': 'BUTTON:選取 陳大文|框', '× 有選取才掛': 'BUTTON:選取 陳大文|框', '× 有選取才掛,滑鼠': 'BUTTON:選取 陳大文', '⋯ → 封存 → 確定': 'BUTTON:選取 陳大文|框', '自組清單只移除別列(移除… → 確定)': 'BUTTON:選取 陳大文|框', '全選 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → 封存 → 確定': 'BUTTON:全選可見列|框', '全選 → 提示列擴選、再清除': 'BUTTON:全選可見列|框', '自組清單一打開就選好 → ×,滑鼠': 'BUTTON:選取 陳大文', '樹一打開就選好 → ×,滑鼠': 'DIV:王小明', '同上,選好的列已捲出畫面': 'DIV:王小明', '同上,選好的列收在資料夾裡、旁邊有一顆勾著的篩選': 'DIV:業務部', '選好了沒畫成勾選框、旁邊有一顆勾著的篩選 → ×,滑鼠': 'BODY' }), back)
+    JSON.stringify(back) === JSON.stringify({ '取消確認框 → ×': 'BUTTON:選取 陳大文|框', '× 有選取才掛': 'BUTTON:選取 陳大文|框', '× 有選取才掛,滑鼠': 'BUTTON:選取 陳大文', '⋯ → 封存 → 確定': 'BUTTON:選取 陳大文|框', '自組清單只移除別列(移除… → 確定)': 'BUTTON:選取 陳大文|框', '選單按鈕自己寫了 id,開了收起、再開一次選「標成已通知」': 'BUTTON:選取 陳大文|框', '全選 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → ×': 'BUTTON:全選可見列|框', '全選 → 經過提示列 → 封存 → 確定': 'BUTTON:全選可見列|框', '全選 → 提示列擴選、再清除': 'BUTTON:全選可見列|框', '自組清單一打開就選好 → ×,滑鼠': 'BUTTON:選取 陳大文', '樹一打開就選好 → ×,滑鼠': 'DIV:王小明', '同上,選好的列已捲出畫面': 'DIV:王小明', '同上,選好的列收在資料夾裡、旁邊有一顆勾著的篩選': 'DIV:業務部', '選好了沒畫成勾選框、旁邊有一顆勾著的篩選 → ×,滑鼠': 'BODY' }), back)
   const onward = {
     '移除': await bulk('bulkBar', pair, ['移除']),
     '移除,滑鼠': await bulk('bulkBar', pair, ['移除'], true),
@@ -5729,6 +7477,83 @@ async function runChecks(page, only, claim = () => true) {
   await page.emulateMedia({ reducedMotion: null })
   check('F-alert-return', 'contract', '按 Alert 的 ×、或按裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆,它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;滑鼠的不畫框(修前都掉到 body);對話框一打開焦點就在它的按鈕上 → 按了只有 Alert 不見:焦點到對話框裡下一個接得住的(不停在外框、不跑到底下的頁面),進 Alert 之前的那一顆已經拿掉的也一樣;從它移除最後一列:照樣接到上一列的 ⋯,不是表格後面那一顆',
     JSON.stringify(alerts) === JSON.stringify({ '右側動作,整段換掉': 'BODY', '×,之前那一顆停用了': 'DIV:姓名|框', '×,之前那一顆不見了': 'DIV:姓名|框', '×': 'BUTTON:上一步|框', '×,滑鼠': 'BUTTON:上一步', '右側動作': 'BUTTON:上一步|框', '對話框還開著': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '對話框還開著,先問過一次': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '重試後移除一列': 'BUTTON:更多動作:陳大文|框', '重試後按 ×': 'BUTTON:取消|框', '減少動態,移除一列': 'BUTTON:更多動作:陳大文|框' }), alerts)
+  })
+
+  // ── F-return-loop(BL-1368)──
+  await part(STYLED, async () => {
+  await scene('alertReopen')
+  // 收起動畫拉長:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
+  const slow = await page.addStyleTag({ content: '#scene-dialog[data-state="closed"] { animation-duration: 5s !important }' })
+  // 弄壞時頁面會丟「Maximum call stack」:這裡自己收下來判,不讓它變成整趟的頁面例外
+  await page.evaluate(() => { window.__loopErrors = []; window.addEventListener('error', window.__onLoopError = (e) => { window.__loopErrors.push(e.message); e.preventDefault() }) })
+  await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+  await d.focus('[data-act="done"]')
+  await page.evaluate(() => { window.__loopNode = document.querySelector('#scene-dialog') })
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
+  await page.keyboard.press('Enter')
+  await waitSel(`${DIALOG}[data-state="open"]`, '從 Alert 的按鈕沒有再打開對話框')
+  const reopened = await page.evaluate(() => window.__loopNode === document.querySelector('#scene-dialog')) // 收起那一刻就還焦點,才趕得上在動畫播完之前再打開
+  await slow.evaluate((el) => el.remove())
+  await d.focus('[data-act="done"]'); await d.press('Enter')
+  await page.waitForSelector(`${DIALOG}, [data-act="update"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「完成」之後對話框或 Alert 還在') })
+  await d.settle(); await d.focusStable()
+  const loop = { reopened, ...await page.evaluate(() => { window.removeEventListener('error', window.__onLoopError); return { at: window.__describe(document.activeElement), errors: window.__loopErrors } }) }
+  check('F-return-loop', 'contract', '對話框與 Alert 互相記著對方、又同一刻不見(關閉時產品把焦點放到 Alert 的按鈕,收起動畫還沒播完又從它打開,再按「完成」)→ 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去:Maximum call stack)',
+    loop.reopened && loop.at === 'BUTTON:下載帳單' && loop.errors.length === 0, loop)
+  })
+
+  // ── F-inert-opener(BL-1404)──
+  await part(async () => {
+  const blocked = async (opener, own = false) => {
+    await page.evaluate((on) => { window.__own = on }, own)
+    await scene('inertOpener')
+    await d.focus(opener); await d.press('Enter'); await waitSel('[role="dialog"][data-state="open"]', '那一層沒開')
+    await d.focus('[data-start]'); await d.press('Enter')
+    await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('那一層收不掉') })
+    await d.settle(); await d.focusStable()
+    return page.evaluate(() => (document.activeElement.tagName === 'BUTTON' ? document.activeElement.textContent : window.__describe(document.activeElement)))
+  }
+  const landed = { '對話框,整塊停用': await blocked('[data-open]'), '浮出面板,整塊停用': await blocked('[data-filter]'), '浮出面板,只停用觸發鈕': await blocked('[data-filter]', true) }
+  check('F-inert-opener', 'contract', '打開它的那一顆還在,但產品把它所在的整塊停用、或把它自己停用 → 對話框、浮出面板收起後焦點到它的下一站(修前掉到 body)',
+    Object.values(landed).every((at) => at === '匯出'), landed)
+  })
+
+  // ── F-covered-landing、F-shell-main-late(BL-1389、BL-1390)──
+  await part(STYLED, async () => {
+  const covered = async (act, late = 0, fixed = false) => {
+    await page.evaluate(([ms, on, plain]) => { window.__late = ms; window.__fixed = on; window.__plain = plain }, [late, fixed, act === 'first'])
+    await scene('coveredMain')
+    await waitSel('[data-covering][data-agent-panel-mode="side-by-side"]', 'AI agent 面板沒有並排')
+    const dialog = act === 'dialog' || act === 'busy'
+    if (dialog) { await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開') }
+    const popover = act === 'own' ? '[data-own]' : act === 'first' ? '[data-filter]' : null
+    if (popover) { await d.focus(popover); await d.press('Enter'); await waitSel('[role="dialog"][data-state="open"]', '浮出面板沒開') }
+    if (act !== 'busy') {
+      await page.evaluate(() => window.__narrow())
+      await waitSel('[data-covering][data-agent-panel-mode="overlay"]', '版面變窄後 AI agent 面板沒有變成浮層')
+      await page.waitForFunction(() => document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('面板變成浮層之後主內容沒有停用') })
+    }
+    if (popover) { if (act === 'own') await d.press('Escape'); else await page.click('[data-own]'); await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('浮出面板收不掉') }) }
+    else if (dialog) { await page.evaluate((hold) => window.__dropOpener(hold), act === 'busy'); await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框收不掉') }) } else {
+      await d.focus('[data-nav]'); await page.keyboard.press('Enter')
+      if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
+      if (act === 'taken') await page.click('[data-stay]')
+      if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
+      if (late && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
+      if (act === 'kept') await page.evaluate(() => window.__narrow(false))
+      await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
+    }
+    await d.settle(); await d.focusStable()
+    return page.evaluate(() => { const at = document.activeElement; return at.matches('[data-covering] textarea') ? '輸入盒' : at.id === 'app-shell-main' ? '主內容' : at.getAttribute('role') === 'separator' ? '寬度把手' : at.tagName === 'BUTTON' ? at.textContent : window.__describe(at) })
+  }
+  const landed = { '面板蓋著': await covered('dialog'), '面板蓋著、不能調寬': await covered('dialog', 0, true), '從面板自己打開的': await covered('own', 0, true), '篩選還開著,使用者自己點面板的第一顆': await covered('first', 0, true), '沒有面板蓋著,產品自己把那一塊停用': await covered('busy') }
+  check('F-covered-landing', 'contract', '對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒(修前停在面板的寬度把手);從面板自己打開的照舊回那一顆、使用者自己點的就停在那一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站',
+    JSON.stringify(landed) === JSON.stringify({ '面板蓋著': '輸入盒', '面板蓋著、不能調寬': '輸入盒', '從面板自己打開的': '對話紀錄', '篩選還開著,使用者自己點面板的第一顆': '對話紀錄', '沒有面板蓋著,產品自己把那一塊停用': '匯出' }), landed)
+  // 晚 400 毫秒:修前最多試 10 格(約 0.17 秒)就放棄
+  const main = { '當下就關': await covered('nav'), '晚 400 毫秒才關': await covered('nav', 400), '晚 400 毫秒才關,中間按 Tab 又點頁面空白處': await covered('press', 400), '晚 400 毫秒才關,中間點了「通知」': await covered('taken', 400), '沒關面板,在輸入盒打字,之後變寬': await covered('kept', -1) }
+  check('F-shell-main-late', 'contract', '從浮層的 AI agent 導向主內容 → 焦點到主內容,產品晚一點才真的關掉面板也一樣(修前等 10 格就放棄,掉到 body);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶',
+    JSON.stringify(main) === JSON.stringify({ '當下就關': '主內容', '晚 400 毫秒才關': '主內容', '晚 400 毫秒才關,中間按 Tab 又點頁面空白處': '主內容', '晚 400 毫秒才關,中間點了「通知」': '通知', '沒關面板,在輸入盒打字,之後變寬': '輸入盒' }), main)
   })
 
   await part(async () => {
@@ -6225,7 +8050,7 @@ async function runChecks(page, only, claim = () => true) {
   for (const how of ['keyboard', 'mouse']) {
     await scene('calendarDelete')
     const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
-    await act('[role=button][aria-label^="設計審查,"]')
+    await act('[role=button][aria-label^="設計審查，"]')
     await waitSel('[data-calendar-event-detail][data-state="open"]', `${how}:沒開詳情`)
     await act('[data-calendar-event-detail] button[aria-label="更多操作"]')
     await waitSel('[role="menu"][data-state="open"]', `${how}:選單沒開`)
@@ -6233,7 +8058,7 @@ async function runChecks(page, only, claim = () => true) {
     await page.waitForFunction(() => !document.querySelector('[data-calendar-event-detail]') && !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`${how}:詳情與選單收不掉`) })
     await d.settle(); await d.focusStable()
-    deleteRows[how] = await page.evaluate(() => ({ body: document.activeElement === document.body, inCalendar: !!document.activeElement?.closest('[role="grid"]'), name: document.activeElement?.getAttribute('aria-label') ?? null, gone: !document.querySelector('[role=button][aria-label^="設計審查,"]') }))
+    deleteRows[how] = await page.evaluate(() => ({ body: document.activeElement === document.body, inCalendar: !!document.activeElement?.closest('[role="grid"]'), name: document.activeElement?.getAttribute('aria-label') ?? null, gone: !document.querySelector('[role=button][aria-label^="設計審查，"]') }))
   }
   check('F-menu-delete-parent', 'contract', '月曆事件詳情標題列「⋯」→「刪除」(選單與詳情一起收、那一筆跟著移除)→ 焦點留在月曆裡,不掉到 body;鍵盤與滑鼠各一次',
     ['keyboard', 'mouse'].every((how) => deleteRows[how].gone && !deleteRows[how].body && deleteRows[how].inCalendar), deleteRows)
@@ -6363,12 +8188,25 @@ async function runChecks(page, only, claim = () => true) {
   // 對照組:突變 return-focus-body-only(滑鼠、鍵盤都紅)/ return-focus-defer-parked(鍵盤紅)/ 既有 focus-lost-body-only(isFocusLost 不認外殼)。
   const pickRows = []
   const projectTrigger = '[data-landing="project"] [role="combobox"]'
-  const pickOption = async (kind, how, pick) => {
+  // 「先停到外框、清單才還焦點」由量具固定(修前靠兩個 MutationObserver 誰先建):對話框的焦點鎖在重畫時會換一個新的觀察者,機器慢、多夾一次重畫就變成
+  // 清單先還 → 突變 return-focus-body-only 一格都不紅(減速 6 倍 10/10)。這一個在開清單之前就建 = 一定比清單先跑,做的事與焦點鎖那一步相同(焦點鎖更早跑、已經停好也算);沒停到 = 儀器失效
+  const parkFirst = () => page.evaluate((sel) => {
+    const shell = document.querySelector(sel)
+    window.__parked = 0
+    new MutationObserver((records) => {
+      if (!records.some((record) => record.removedNodes.length)) return
+      if (document.activeElement === document.body) shell.focus({ preventScroll: true })
+      if (document.activeElement === shell) window.__parked += 1
+    }).observe(shell, { childList: true, subtree: true })
+  }, DIALOG)
+  const pickOption = async (kind, how, pick, parked = true) => {
     await waitSel('[data-radix-popper-content-wrapper] [role="option"]', `${kind}:清單沒開(${how})`)
+    await page.evaluate(() => { window.__parked = 0 })
     await pick()
     await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`${kind}:選定後清單一直沒收掉(${how})`) })
     await d.settle(); await d.focusStable()
+    if (parked) needs(await page.evaluate(() => window.__parked) > 0, `${kind}:選定後焦點沒有先停到外框(${how};量不到「停在外框」那一種)`, await landingState())
     const got = await landingState()
     return { field: got.field, role: got.role, tag: got.tag, value: await page.$eval(projectTrigger, (el) => el.textContent?.trim() ?? '') }
   }
@@ -6379,6 +8217,11 @@ async function runChecks(page, only, claim = () => true) {
       await d.focus('[data-open]')
       await d.press('Enter')
       await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+      // 先照瀏覽器自己的先後選一次(清單先還、或焦點只掉在 body 沒停到外框),再固定成先停到外框:兩種先後,正確的程式都要還到欄位
+      await d.focus(projectTrigger)
+      await d.press('Enter')
+      const natural = await pickOption(kind, '鍵盤,先後不固定', async () => { await d.type('行動'); await d.press('Enter') }, false)
+      await parkFirst()
       await d.focus(projectTrigger)
       await d.press('Enter')
       const keyboard = await pickOption(kind, '鍵盤', async () => {
@@ -6388,8 +8231,8 @@ async function runChecks(page, only, claim = () => true) {
       })
       await d.click(projectTrigger)
       const mouse = await pickOption(kind, '滑鼠', () => d.click('[data-radix-popper-content-wrapper] [role="option"]:has-text("行動 App 改版")'))
-      needs(keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { keyboard, mouse })
-      pickRows.push({ kind, keyboard, mouse })
+      needs(natural.value.includes('行動 App 改版') && keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { natural, keyboard, mouse })
+      pickRows.push({ kind, natural, keyboard, mouse })
       await closeOverlay()
     }
   } finally {
@@ -6397,13 +8240,14 @@ async function runChecks(page, only, claim = () => true) {
   }
   await d.settle()
   check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
-    pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
+    pickRows.length === 2 && pickRows.every((r) => [r.natural, r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
   })
 
   await part(STYLED, async () => {
   // ── V-virtual-*(長清單只畫看得到的列;select-menu.spec.md「長清單只畫看得到的列(`virtualScroll`)」;BL-505)──
   // 要真的 DS 樣式:列高與捲動區高度決定畫哪幾列。前提(needs):清單真的能捲、頭尾那兩個停用項真的停用。
-  const listState = () => page.evaluate(() => {
+  // follow = 另外回報這一筆現在在哪裡(看不到 = null)
+  const listState = (follow = null) => page.evaluate((followed) => {
     const list = document.querySelector('[role="menu"],[role="listbox"]')
     const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
     const rows = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"]'))
@@ -6417,10 +8261,19 @@ async function runChecks(page, only, claim = () => true) {
     return {
       drawn: rows.length, scrollable: viewport.scrollHeight - viewport.clientHeight, active: active?.textContent.trim() ?? null,
       activeSeen: !!active && seen.some((s) => s.text === active.textContent.trim()),
-      seen: seen.length, blank: Math.round(blank), first: seen[0]?.text ?? null,
+      seen: seen.length, blank: Math.round(blank), first: seen[0]?.text ?? null, firstAt: seen.length ? seen[0].box.top - port.top : null,
+      second: seen[1]?.text ?? null, secondAt: seen[1] ? seen[1].box.top - port.top : null, followedAt: (seen.find((s) => s.text === followed)?.box.top ?? NaN) - port.top,
       placed: seen.every((s) => s.at[1] === '600' && Number(s.at[0]) === Number(s.text.match(/\d+/)[0])), unplaced: seen.every((s) => s.at[0] === null && s.at[1] === null),
     }
-  })
+  }, follow)
+  const scrollToMiddle = async () => {
+    await page.evaluate(() => {
+      const list = document.querySelector('[role="menu"],[role="listbox"]')
+      const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
+      viewport.scrollTop = viewport.scrollHeight / 2
+    })
+    await d.settle()
+  }
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
@@ -6439,17 +8292,30 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
         if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
-        await page.evaluate(() => {
-          const list = document.querySelector('[role="menu"],[role="listbox"]')
-          const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
-          viewport.scrollTop = viewport.scrollHeight / 2
-        })
-        await d.settle(); got.middle = await listState()
+        await scrollToMiddle(); got.middle = await listState()
+        got.edited = []
+        for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
+        await page.evaluate((text) => window.__shapeBins({ toEnd: text }), got.middle.first); await d.settle(); got.moved = await listState(got.middle.second)
+        await page.evaluate(() => window.__shapeBins({})); await d.settle()
         await page.evaluate(() => window.__addBins(30)); await d.settle(); got.added = await listState()
         await d.press('ArrowUp'); got.addedUp = await listState()
         await page.evaluate(() => window.__addBins(0)); await d.settle()
-        await d.press('Escape')
-        await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
+        const close = async () => {
+          await d.press('Escape')
+          await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
+        }
+        await close()
+        // 50 筆(不到 60、全部都畫)開著時變 80 筆(改成只畫看得到的)
+        await page.evaluate(() => window.__shapeBins({ count: 50 })); await d.settle()
+        await d.focus(kind === 'menu' ? '[data-long="menu"]' : '[data-long="select"] [role="combobox"]')
+        await d.press('Enter')
+        await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 50 筆沒開`)
+        await scrollToMiddle(); got.few = await listState()
+        needs(got.few.drawn === 50 && got.few.firstAt !== null, `${sceneName}:${kind} 50 筆時應該全部都在 DOM`, got.few)
+        await page.evaluate(() => window.__addBins(30)); await d.settle(); got.grown = await listState()
+        await page.evaluate(() => window.__shapeBins({})); await d.settle(); got.refilled = await listState()
+        await page.evaluate(() => { window.__addBins(0); window.__shapeBins({}) }); await d.settle()
+        await close()
       }
     }
   } finally {
@@ -6473,8 +8339,18 @@ async function runChecks(page, only, claim = () => true) {
   const keepsRow = (mode) => everyLong(mode, ({ middle, added, addedUp }) => middle.active !== null && !middle.activeSeen && added.active === middle.active && addedUp.active === previousOf(middle.active))
   check('V-virtual-data', 'contract', '開了 virtualScroll、清單開著時前面多出 30 筆:焦點 / 反白留在同一筆,↑ 走到它的前一筆',
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
+  const keepsPlace = (mode) => everyLong(mode, ({ middle, edited }) => middle.firstAt !== null && edited.every((s) => s.first === middle.first && Math.abs(s.firstAt - middle.firstAt) < 1.5 && s.blank <= 8))
+  check('V-virtual-place', 'contract', '開了 virtualScroll、捲到中間時,前面依序多 30 筆、多 1 筆、少 1 筆、少 30 筆:看到的第一筆都在原處、沒有空白',
+    keepsPlace('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].middle, ...long[key].edited].map((s) => `${s.first} ${s.firstAt === null ? '' : s.firstAt.toFixed(1)}`)])))
+  // 只有看到的第一筆被移走:其餘幾筆還在原處,畫面不跟著它跑到最後
+  const keepsRest = (mode) => everyLong(mode, ({ middle, moved }) => middle.secondAt !== null && Math.abs(moved.followedAt - middle.secondAt) < 1.5 && moved.blank <= 8)
+  check('V-virtual-moved', 'contract', '開了 virtualScroll、捲到中間時,看到的第一筆被移到清單最後:其餘看到的幾筆都在原處,畫面不跟著它跳到底',
+    keepsRest('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: `${long[key].middle.second} ${long[key].middle.secondAt}`, after: long[key].moved.followedAt, first: long[key].moved.first }])))
+  const keepsWhenGrown = (mode) => everyLong(mode, ({ few, grown }) => grown.first === few.first && Math.abs(grown.firstAt - few.firstAt) < 1.5 && grown.blank <= 8)
+  check('V-virtual-grown', 'contract', '開了 virtualScroll、50 筆(全部都畫)捲到中間時,前面多 30 筆變成 80 筆(只畫看得到的):看到的第一筆在原處;再變回 600 多筆,DOM 裡照樣不到 200 列',
+    keepsWhenGrown('on') && everyLong('on', ({ refilled }) => refilled.drawn < 200), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].few, long[key].grown, long[key].refilled].map((s) => `${s.first} ${s.firstAt} 共畫 ${s.drawn}`)])))
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
-    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off'), long)
+    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off') && keepsPlace('off') && keepsRest('off') && keepsWhenGrown('off'), long)
   })
 
   await part(STYLED, async () => {
@@ -6500,6 +8376,195 @@ async function runChecks(page, only, claim = () => true) {
   needs(['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].gone && !folded[kind + '-first'].gone), 'foldedTag:變窄後最後一顆沒有被收、或第一顆也被收了', folded)
   check('F-folded-tag', 'contract', '多選的標籤、人員的頭像(編輯、唯讀)收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動',
     ['tags', 'people', 'readonly'].every((kind) => folded[kind + '-last'].more && folded[kind + '-first'].kept), folded)
+
+  // ── F-tag-untruncated(截斷的標籤握著焦點,變寬到放得下)──
+  const soloTag = (step) => page.evaluate((step) => {
+    const tag = document.querySelector('[data-fold="tag"] [data-tag-root]')
+    if (step === 'focus') tag.focus()
+    if (step === 'blur') tag.blur()
+    return { tab: tag.getAttribute('tabindex'), on: document.activeElement === tag, stop: tag.tabIndex === 0 }
+  }, step)
+  await page.evaluate(() => window.__foldWidth(90)); await d.settle()
+  const solo = { narrow: await soloTag('focus') }
+  await page.evaluate(() => window.__foldWidth(520)); await d.settle()
+  solo.wide = await soloTag(); solo.left = await soloTag('blur')
+  needs(solo.narrow.on, 'foldedTag:窄的時候標籤沒有截斷(停不住焦點)', solo)
+  check('F-tag-untruncated', 'contract', '截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,而且不再進 Tab 序(修前掉到 body)', solo.wide.on && !solo.wide.stop && !solo.left.stop, solo)
+
+  // ── F-tag-late-font(BL-1292;框的寬剛好放得下現在的字,換上放大到 150% 的字就放不下)──
+  const lateTag = () => page.evaluate(() => { const tag = document.querySelector('[data-fold="tagFull"] [data-tag-root]'); return { stop: tag.tabIndex === 0, width: tag.getBoundingClientRect().width } })
+  await page.evaluate(() => { const range = document.createRange(), box = document.querySelector('[data-fold="tagFull"]'); range.selectNodeContents(box.querySelector('[data-tag-text]')); box.style.width = `${Math.ceil(range.getBoundingClientRect().width) + 24}px` }); await d.settle()
+
+  // ── F-tag-late-remove(2026-12-26;排在換字型之前:弄壞版不會從換過的字型恢復;框的寬不變,多一顆移除鈕,放字的那一格變窄)──
+  const lateRemove = { before: await lateTag() }
+  await page.evaluate(() => window.__tagRemovable(true)); await d.settle(); lateRemove.with = await lateTag()
+  await page.evaluate(() => window.__tagRemovable(false)); await d.settle(); lateRemove.without = await lateTag()
+  needs(!lateRemove.before.stop && lateRemove.before.width === lateRemove.with.width, 'foldedTag:多移除鈕之前標籤就截斷了,或框的寬跟著變', lateRemove)
+  check('F-tag-late-remove', 'contract', '寬由容器決定的標籤,後來才多了移除鈕 → 重判成截斷(停得住、有提示);拿掉又放得下 → 不再停', lateRemove.with.stop && !lateRemove.without.stop, lateRemove)
+
+  const lateFont = { before: await lateTag() }
+  await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
+  lateFont.after = await lateTag()
+  await page.evaluate(() => document.fonts.delete(window.__lateFont))
+  needs(!lateFont.before.stop && lateFont.before.width === lateFont.after.width, 'foldedTag:換字之前標籤就截斷了,或框的寬跟著變', lateFont)
+
+  // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
+  const unfolded = {}
+  for (const [kind, narrow] of [['tags', 170], ['people', 170], ['readonly', 90], ['readonlyTags', 170], ['tabs', 170], ['chips', 170], ['tabs-open', 170], ['chips-open', 170], ['off', 90], ['offTags', 170]]) {
+    const [host, opened] = kind.split('-')
+    await page.evaluate((to) => window.__foldWidth(to), narrow); await d.settle()
+    const before = await page.evaluate((host) => {
+      const box = document.querySelector('[data-fold="' + host + '"]')
+      const seen = (el) => el.getClientRects().length > 0
+
+      const more = box.querySelector(host === 'tabs' || host === 'chips' ? 'button[aria-haspopup="menu"]' : '[data-overflow-indicator]')
+      window.__more = more; more?.focus()
+      return { more: Boolean(more), focused: more !== null && document.activeElement === more, shown: Array.from(box.querySelectorAll('[aria-label]')).filter(seen).map((el) => el.getAttribute('aria-label')) }
+    }, host)
+    needs(before.more && before.focused, 'foldedTag:' + kind + ' 收起之後沒有「+N」/「⌄」可以停', before)
+    if (opened) await d.press('Enter')
+    await page.evaluate(() => window.__foldWidth(900)); await d.settle()
+    unfolded[kind] = await page.evaluate(([host, shown]) => {
+      const box = document.querySelector('[data-fold="' + host + '"]')
+      const active = document.activeElement
+      const seen = (el) => el.getClientRects().length > 0
+      const name = (el) => el.getAttribute('aria-label') ?? ''
+      // 這次才看得見、停得住的第一顆
+      const first = Array.from(box.querySelectorAll('button[aria-label], [tabindex="0"][aria-label]')).filter(seen).find((el) => !shown.includes(name(el)))
+      return {
+        gone: !window.__more.isConnected || !seen(window.__more), at: active === document.body ? 'body' : name(active) || active.textContent.slice(0, 12),
+        first: first ? name(first) : null, onFirst: Boolean(first) && active === first, inHost: active !== document.body && box.contains(active), menu: document.querySelector('[role="menu"]') !== null,
+      }
+    }, [host, before.shown])
+  }
+  needs(Object.values(unfolded).every((r) => r.gone), 'foldedTag:變寬後「+N」/「⌄」還在', unfolded)
+  check('F-unfolded-tag', 'contract', '焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像);唯讀的純文字標籤沒有停點 → 交給欄位(修前掉到 body;唯讀頭像落在最後一個)',
+    ['tags', 'people', 'readonly'].every((kind) => unfolded[kind].onFirst) && unfolded.readonlyTags.inHost, unfolded)
+  // 停用的兩種夾著同一顆按鈕:人員後面有它 = 下一站;標籤是頁面上最後一個 = 沒有下一站,回上一站
+  check('F-unfolded-off', 'contract', '停用的人員、標籤欄位,焦點停在「+N」、變寬到全部放得下 → 交給下一站;後面沒有了 → 上一站(修前掉到 body)',
+    unfolded.off.at === '新增備註' && unfolded.offTags.at === '新增備註', { off: unfolded.off, offTags: unfolded.offTags })
+  check('F-unfolded-menu', 'contract', '分頁、膠囊的「⌄」或它的選單握著焦點、變寬到「⌄」不見了 → 焦點交給那一排、選單關掉(修前掉到 body)',
+    ['tabs', 'chips', 'tabs-open', 'chips-open'].every((kind) => unfolded[kind].inHost && !unfolded[kind].menu), unfolded)
+
+  // ── F-unfolded-rows(好幾列的「+N」同時不見)──
+  // ── F-read-late-icon / F-read-after-edit(2026-12-26)──
+  await scene('lateRead')
+  /** 這一欄此刻的樣子。viewing = 畫的是檢視的字;弄壞版可能停在編輯裡(Esc 沒取消),那時沒有字可量:照實回 viewing false,由列判紅,不當成儀器失效 */
+  const readState = (name) => page.evaluate((name) => {
+    const box = document.querySelector(`[data-read="${name}"]`), text = box.querySelector('.truncate'), active = document.activeElement
+    return { viewing: text !== null, hovered: box.matches(':hover'), focus: !box.contains(active) ? null : active.tagName === 'BUTTON' ? 'view' : 'inside', cut: text !== null && text.scrollWidth > text.clientWidth, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }
+  }, name)
+  /** 前提:在檢視時,指標或焦點真的在那一欄、字的長短是預期的。不在檢視時不判前提(那一格的列自己會紅) */
+  const readStaged = (r, cut, by = 'hovered') => !r.viewing || (Boolean(r[by]) && r.cut === cut)
+  const readWidth = async (name, spare) => {
+    await page.evaluate(([name, spare]) => {
+      const box = document.querySelector(`[data-read="${name}"]`), text = box.querySelector('.truncate')
+      if (spare === null || !text) { box.style.width = '90px'; return }
+      for (let w = 320; text.scrollWidth <= text.clientWidth && w > 40; w--) box.style.width = `${w}px`
+      box.style.width = `${parseFloat(box.style.width) + spare}px`
+    }, [name, spare]); await d.settle()
+  }
+  /** 滑鼠停到那一欄、等到提示該出來的時候:字放不放得下、提示寫什麼(沒有提示 = null) */
+  const READ_TEXT = '等客戶回覆第二輪報價', READ_NEXT = '跟法務確認合約條款修訂'
+  await installPendingTimerLedger(page, { currentDocument: true })
+  const readTimers = async () => { const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS, pendingTimers: true }); needs(r.ok, 'lateRead:排隊中的計時器等不到跑完', r) }
+  const readTip = async (name) => {
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+    const at = await page.evaluate((name) => { const r = document.querySelector(`[data-read="${name}"]`).getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2] }, name)
+    await page.mouse.move(...at, { steps: 3 }); await readTimers()
+    return readState(name)
+  }
+  /** 鍵盤進編輯又取消 */
+  const cancelEdit = async (name) => { await page.evaluate((name) => document.querySelector(`[data-read="${name}"] button`)?.focus(), name); await d.press('Enter'); await d.press('Escape'); await d.settle(); await page.evaluate(() => document.activeElement?.blur()) }
+  const read = {}
+  await readWidth('icon', 6); read.plain = await readTip('icon')
+  await page.evaluate(() => window.__readIcon(true)); read.icon = await readTip('icon')
+  await page.evaluate(() => window.__readIcon(false)); read.back = await readTip('icon')
+  await readWidth('own', null); read.short = await readTip('own')
+  await page.evaluate(() => window.__readLong(true)); read.long = await readTip('own')
+  await readWidth('same', null); read.sameShort = await readTip('same')
+  await page.evaluate(() => window.__readSame(true)); read.sameLong = await readTip('same')
+  needs(['icon', 'long', 'sameLong'].every((k) => read[k].viewing && readStaged(read[k], true)) && ['plain', 'back', 'short', 'sameShort'].every((k) => read[k].viewing && readStaged(read[k], false)), 'lateRead:沒停到那一欄,或字的長短不是預期的', read)
+  check('F-read-late-icon', 'contract', 'InlineEdit 的 renderRead 後來才被圖示擠短、或控件自己換成長字 → 停在上面看得到全文;放得下就不出(修前不出)',
+    !read.plain.tip && read.icon.tip === READ_TEXT && !read.back.tip && !read.short.tip && read.long.tip === READ_TEXT && !read.sameShort.tip && read.sameLong.tip === READ_TEXT, read)
+  await readWidth('icon', null)
+  const tipText = { first: await readTip('icon') }
+  await page.evaluate(() => window.__readValue('b')); tipText.next = await readTip('icon')
+  await page.evaluate(() => window.__readValue('a')); tipText.again = await readTip('icon')
+  await cancelEdit('icon'); tipText.edited = await readTip('icon')
+  await readWidth('person', null); tipText.person = await readTip('person')
+  needs(['first', 'next', 'again', 'person'].every((k) => tipText[k].viewing) && Object.values(tipText).every((r) => readStaged(r, true)), 'lateRead:換值、取消編輯之後沒停到那一欄,或字沒有放不下', tipText)
+  check('F-read-tip-text', 'contract', 'InlineEdit 的 renderRead 一直放不下:換值、進編輯又取消之後,提示的字 = 現在的值(修前是上一個值、空的);人員只有名字,不夾頭像的字母',
+    tipText.first.tip === READ_TEXT && tipText.next.tip === READ_NEXT && tipText.again.tip === READ_TEXT && tipText.edited.tip === READ_TEXT && tipText.person.tip === 'Alexandria Montgomery', tipText)
+  const edited = { before: await readTip('plain') }
+  await cancelEdit('plain'); await readWidth('plain', null); edited.narrow = await readTip('plain')
+  needs(edited.before.viewing && readStaged(edited.before, false) && readStaged(edited.narrow, true), 'lateRead:標題欄沒停到,或變窄後字沒有放不下', edited)
+  check('F-read-after-edit', 'contract', 'InlineEdit 進編輯又取消後,欄位變窄到放不下 → 停在上面看得到全文(修前還看著進編輯前那一格)', !edited.before.tip && edited.narrow.tip === READ_TEXT, edited)
+
+  // ── F-read-keyboard(BL-1324)── 指標先移到空白處,量到的只會是鍵盤帶出來的提示
+  await scene('lateRead'); await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+  const focusTip = async (name, key) => {
+    await d.settle(); await page.evaluate((name) => document.querySelector(`[data-before="${name}"]`).focus(), name); await d.press('Tab'); if (key) { await d.press('Enter'); await d.press(key) }
+    await d.settle()
+    return readState(name)
+  }
+  const keyed = { fits: await focusTip('plain') }
+  await readWidth('plain', null); await readWidth('icon', null)
+  keyed.plain = await focusTip('plain'); keyed.icon = await focusTip('icon'); keyed.plainBack = await focusTip('plain', 'Escape'); keyed.iconBack = await focusTip('icon', 'Escape')
+  // 值裡面自己停得住的東西(頭像有名片):停到它不出全文,再一站到檢視鈕才出
+  await readWidth('person', null); await d.settle(); await page.evaluate(() => document.querySelector('[data-before="person"]').focus()); await d.press('Tab'); await d.settle()
+  keyed.avatar = await readState('person')
+  await d.press('Tab'); await d.settle()
+  keyed.person = await readState('person')
+  // 重新掛上再量滑鼠:弄壞版上一步可能還停在編輯裡
+  await scene('lateRead'); await readWidth('plain', null)
+  await d.click('[data-read="plain"] button'); await page.mouse.click(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+  keyed.mouse = await readState('plain')
+  const cutKeys = ['plain', 'icon', 'plainBack', 'iconBack']
+  needs(['fits', 'plain', 'icon', 'avatar', 'person'].every((k) => keyed[k].viewing) && readStaged(keyed.fits, false, 'focus') && ['plain', 'icon'].every((k) => readStaged(keyed[k], true, 'focus')) && keyed.avatar.focus === 'inside' && keyed.avatar.cut && keyed.person.focus === 'view',
+    'lateRead:沒停到檢視鈕或頭像,或字的長短不是預期的', keyed)
+  check('F-read-keyboard', 'contract', 'InlineEdit 的字放不下 → 鍵盤停到它(含按 Esc 離開編輯後)看得到全文;放得下、停在值裡面的頭像、或用滑鼠點進點出 → 不出(修前鍵盤一律不出)',
+    !keyed.fits.tip && cutKeys.every((k) => keyed[k].tip === READ_TEXT) && !keyed.avatar.tip && keyed.person.tip === 'Alexandria Montgomery' && keyed.mouse.viewing && !keyed.mouse.tip, keyed)
+
+  // ── F-tag-late-font 的另一半(BL-1292):欄位裡放字的那一格撐滿空位,字變寬它的寬也不變,尺寸觀察者收不到 —— 只有「字型檔載完」那一聲叫得動。
+  //    上面那顆標籤放字的那一格跟著字變寬,尺寸觀察者也接得住,單靠它分不出有沒有在聽(2026-12-26)
+  await scene('lateRead'); await readWidth('field', 6)
+  lateFont.fieldBefore = await readTip('field')
+  await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
+  lateFont.fieldAfter = await readTip('field')
+  await page.evaluate(() => document.fonts.delete(window.__lateFont))
+  needs(lateFont.fieldBefore.viewing && readStaged(lateFont.fieldBefore, false) && readStaged(lateFont.fieldAfter, true), 'lateRead:欄位在換字之前就放不下,或換字之後還放得下', lateFont)
+  check('F-tag-late-font', 'contract', '寬由容器決定的標籤與欄位,畫好之後字型檔才到、換成更寬的字 → 重判成截斷(標籤停得住;欄位停在上面看得到全文)',
+    lateFont.after.stop && !lateFont.fieldBefore.tip && lateFont.fieldAfter.tip === 'Q3 supplier 2026', lateFont)
+
+  await scene('foldedRows')
+  const rows = []
+  for (const index of [0, 1, 2, 3, 4, 5]) { // 0–2 = 表格三列,3–5 = 停用的三個欄位
+    await page.evaluate(() => { window.__foldNames(0); window.__foldWidth(1400) }); await d.settle()
+    const cut = await page.evaluate(() => Array.from(document.querySelectorAll('[data-overflow-list]')).filter((list) => list.querySelector('[data-tag-root][tabindex="0"]')?.getClientRects().length > 0).length)
+    needs(cut === 6, 'foldedRows:名字太長的標籤在寬處沒有截斷', cut)
+    await page.evaluate(() => window.__foldWidth(240)); await d.settle()
+    await page.evaluate(() => window.__foldNames(1)); await d.settle()
+    const before = await page.evaluate((index) => {
+      const shown = Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0)
+      const more = shown[index]
+      window.__cell = more?.closest('[data-column-id]') ?? null
+      more?.focus()
+      return { folded: shown.length, focused: more !== undefined && document.activeElement === more }
+    }, index)
+    needs(before.folded === 6 && before.focused, 'foldedRows:變窄後不是每一列都有「+N」', before)
+    await page.evaluate(() => window.__foldWidth(1400)); await d.settle()
+    rows.push(await page.evaluate(() => {
+      const active = document.activeElement
+      return {
+        left: Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0).length,
+        at: active === document.body ? 'body' : (active.getAttribute('aria-label') ?? active.textContent.slice(0, 12)), sameCell: window.__cell !== null && window.__cell.contains(active), tabIndex: active.tabIndex,
+      }
+    }))
+  }
+  needs(rows.every((r) => r.left === 0), 'foldedRows:變寬後「+N」還在', rows)
+  check('F-unfolded-rows', 'contract', '好幾列同時變寬、「+N」一起不見:只能看的表格格 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序;停用的欄位後面沒有停點 → 前面那一站,產品自己設了停點的標籤也算(修前都跳去隔壁列的標籤)',
+    rows.slice(0, 3).every((r) => r.sameCell && r.tabIndex === -1) && rows.slice(3).every((r) => r.at === '待確認'), rows)
   })
 
   await part(STYLED, async () => {

@@ -35,7 +35,7 @@ MenuItem 是所有選單類元件共用的**一列的長相**:前綴對齊、字
 
 - **Prefix**：checkbox（多選，由父層注入）+ startIcon 或 avatar 或 startContent（三者互斥）
 - **Content**：label + 可選 description
-- **Suffix**：四個位置見「後綴的位置與對齊」;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一、值讀 `checked`,純畫面(aria-hidden + inert,停用時整塊 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
+- **Suffix**：四個位置見「後綴的位置與對齊」;`switchIndicator`(2026-11-27)= 列尾開關外觀的狀態指示,與 `checkbox` 擇一,交 `Switch/switch-track.tsx` 的 `SwitchIndicatorTrack`(開或關由它帶),純畫面(aria-hidden + inert,停用時整塊 `opacity-disabled` 一次);只由 `DropdownMenuCheckboxItem indicator="switch"` 用,何時用 → `../Checkbox/checkbox.spec.md`「選單裡」
 
 **`startContent`**:`startIcon` / `avatar` 表達不了的自訂前綴(類型徽章 = 彩底方塊 + 圖案、狀態組合點等)。住在同一個前綴對齊容器裡,佔位與排列邏輯跟 startIcon 一模一樣(間距、24px 對齊);使用端只負責把節點做成 `ICON_SIZE[size]`(sm / md = 16px、lg = 20px)。放頭像用 `avatar`。
 

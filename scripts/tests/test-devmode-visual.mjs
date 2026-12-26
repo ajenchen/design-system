@@ -43,7 +43,7 @@ import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
-  INSTRUMENT_FAIL_MARKER,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER,
   StoryRenderInstrumentError,
   launchBrowserOrSkip,
   openStory,
@@ -104,7 +104,7 @@ if (process.argv.includes('--selftest-panel')) {
       await assert.rejects(measurePanel(page), InstrumentStepError)
     }
     console.log('DS Devmode 面板與分界自測通過（3 正例、8 反例）')
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
   process.exit(0)
 }
 
@@ -126,8 +126,11 @@ else {
 }
 console.log(`Storybook:${BASE}${staticServer ? '(本次自起的靜態站,來源 storybook-static)' : '(外部指定)'}`)
 const OUT_DIR = 'tmp'
-// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定
-const STEP_TIMEOUT_MS = 20_000
+// 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
+// 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
+const STEP_TIMEOUT_MS = 60_000
+// 開頁健康檢查自己的上限,30 秒是 scripts/lib/storybook-render-health.mjs 允許的最大值。
+const HEALTH_TIMEOUT_MS = 30_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
 // 2026-11-25 升 Storybook 10 前是 IconButton 的 title 文字(Enable / Disable …)—— 文字是狀態的代理,
 // 現在直接量開關本身的狀態(M37)。
@@ -224,7 +227,7 @@ async function runCase(t) {
         label: t.storyId,
         waitFor: t.targetSelector,
         timeoutMs: STEP_TIMEOUT_MS,
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       throw new InstrumentStepError(error instanceof StoryRenderInstrumentError ? `story「${t.storyId}」:${error.detail}` : firstLine(error))
@@ -238,8 +241,8 @@ async function runCase(t) {
         waitFor: DEVMODE_TOGGLE,
         timeoutMs: STEP_TIMEOUT_MS,
         // manager bundle 比單則 story 重得多:共用預設 5s 在機器忙的時候不夠(2026-09-25 實測:與全 story 掃描並跑時
-        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到與其他步驟相同,成功仍由 #root 真的有內容決定。
-        healthTimeoutMs: STEP_TIMEOUT_MS,
+        // manager #root 5s 內仍空 → 誤判儀器失效)。上限拉到它允許的最大值,成功仍由 #root 真的有內容決定。
+        healthTimeoutMs: HEALTH_TIMEOUT_MS,
       })
     } catch (error) {
       if (error instanceof StoryRenderInstrumentError && error.kind === 'wait-for-timeout') {
@@ -363,7 +366,7 @@ async function runCase(t) {
     console.log(`  Panel: ${anatomyPath}`)
     return shots
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -465,7 +468,7 @@ async function checkNoteTargets() {
     judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -478,7 +481,7 @@ async function checkContrast(origin) {
     const browser = await launchBrowserOrSkip({}, { hint: 'devmode:test 需要 Chromium 才能檢查畫布的對比。' })
     try {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(FLOW_STORY)}&viewMode=story&globals=theme:${theme}`, { label: FLOW_STORY, waitFor: '.uf-notes[aria-pressed="true"]', timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       const shown = await page.evaluate(() => document.documentElement.dataset.theme)
       if (shown !== theme) throw new InstrumentStepError(`主題沒有切到 ${theme}，實得 ${shown}`)
       const zoom = page.getByRole('button', { name: '放大', exact: true })
@@ -499,7 +502,7 @@ async function checkContrast(origin) {
         wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
       }
     } finally {
-      await browser.close()
+      await closeBrowserBetweenRounds(browser)
     }
   }))
   if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
@@ -563,16 +566,27 @@ async function checkPanelStart(origin) {
       const { width } = await page.locator('#storybook-panel-root').boundingBox()
       if (Math.abs(width - 400) > 2) throw new AddonStepError(`${name}，打開的面板應該寬 400 px，實得 ${width}`)
       if (await inspect.getAttribute('aria-checked') === 'true') {
-        // 分頁列兩端的箭頭晚一點才出現，會再擠掉一截。連續兩次量到同一個位置才算數。
-        const tab = await page.waitForFunction(() => {
+        // 分頁列放不下時，兩端的箭頭晚一點才出現，又擠掉一截，分頁再自己捲回來。中間那一下本來就會被切到，
+        // 所以等到箭頭在、位置停住、整個露出來；一直沒露出來才算沒過（2026-12-26 run 51872726511：慢機器量到中間那一下）。
+        const settled = await page.waitForFunction(() => {
           const el = [...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === 'DS Devmode')
+          if (!el) return false
+          const list = el.closest('[role="tablist"]'), room = list.parentElement
           const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
-          const still = window.tabSpot === spot
-          window.tabSpot = spot
-          const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
-          return still && { selected: el.ariaSelected === 'true', cut }
-        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then((handle) => handle.jsonValue())
-        if (!tab.selected || tab.cut) throw new AddonStepError(`${name}，DS Devmode 分頁${tab.selected ? '沒有整個露出來' : '沒有被選中'}`)
+          const still = window.tabState?.spot === spot
+          // 內縮 2 px 取樣:字寬有小數，分頁右緣比看得到的右緣多不到 1 px 是正常的（實量 0.4），緊貼邊緣取樣會把它當成被切掉。切掉 3 px 以上照樣量得到。
+          const cut = [2, width / 2, width - 2].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
+          const arrows = list.scrollWidth <= room.clientWidth || !!room.parentElement.querySelector('[aria-label^="Scroll "]')
+          window.tabState = { spot, selected: el.ariaSelected === 'true', cut, arrows }
+          return still && arrows && window.tabState.selected && !cut
+        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then(() => true, () => false)
+        if (!settled) {
+          const tab = await page.evaluate(() => window.tabState)
+          // 工具列與面板都開了、分頁卻不在 = addon 沒有反應，不是沒量到
+          if (!tab) throw new AddonStepError(`${name}，找不到 DS Devmode 分頁`)
+          if (!tab.arrows) throw new InstrumentStepError(`${name}，分頁列放不下，兩端的箭頭卻一直沒有出現`)
+          throw new AddonStepError(`${name}，DS Devmode 分頁${!tab.selected ? '沒有被選中' : tab.cut ? '沒有整個露出來' : '的位置一直停不下來'}`)
+        }
       }
       if (story !== NAMED_STORY) continue
       await nextStory()
@@ -590,7 +604,7 @@ async function checkPanelStart(origin) {
     if (await show.isVisible()) await show.click()
     await seen('讀者移到下方的面板，下次沒有留在下方', toRight)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -600,9 +614,12 @@ async function withFlow(origin, run, prepare) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     await prepare?.(page)
     await page.goto(`${origin}/?path=/story/${encodeURIComponent(FLOW_STORY)}`)
-    return await run(page, page.frameLocator('#storybook-preview-iframe'))
+    const canvas = page.frameLocator('#storybook-preview-iframe')
+    // 畫布還沒打開 = 沒量到,不能算成畫布沒有反應。
+    await instrumentStep('流程畫布沒有打開', canvas.locator('.uf-world').waitFor({ timeout: STEP_TIMEOUT_MS }))
+    return await run(page, canvas)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -685,7 +702,7 @@ async function checkOwnership(origin) {
     const wrong = []
     for (const [story, cases] of OWNERSHIP) {
       if (!indexEntries[story]) throw new InstrumentStepError(`story「${story}」不在索引裡`)
-      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: STEP_TIMEOUT_MS })
+      await openStory(page, `${origin}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { label: story, waitFor: cases[0][0], timeoutMs: STEP_TIMEOUT_MS, healthTimeoutMs: HEALTH_TIMEOUT_MS })
       await page.evaluate(() => {
         window.__STORYBOOK_ADDONS_CHANNEL__.on('ds-devmode/inspect', (payload) => (window.__inspected = payload))
         window.__STORYBOOK_ADDONS_CHANNEL__.emit('ds-devmode/toggle', 'live')
@@ -706,7 +723,7 @@ async function checkOwnership(origin) {
     }
     if (wrong.length) throw new AddonStepError(wrong.join('\n'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 const NAMED_STORY = 'design-system-components-button-展示--default'
@@ -758,7 +775,7 @@ async function checkWaiting(origin) {
         await page.clock.resume()
         await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.layers > .fact:not(.parts) [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
       } finally {
-        await browser.close()
+        await closeBrowserBetweenRounds(browser)
       }
     })(),
   ])
@@ -1024,7 +1041,7 @@ async function checkLateNames(origin) {
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
     if (!cutNames) throw new InstrumentStepError('階層裡沒有放不下的名稱，量不出每一列是不是一行')
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 

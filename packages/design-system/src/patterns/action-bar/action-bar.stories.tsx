@@ -29,6 +29,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/compon
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { TutorialPage, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { done, DemoToggle as Toggle, DemoMenu, ConfirmTrash } from '@/design-system/stories-helpers/examples/demo-actions'
 import { TITLE_ROW_TITLE_GAP, TITLE_ROW_TITLE_MIN } from '@/design-system/stories-helpers/scene/title-row'
 
@@ -455,10 +456,12 @@ export const Overflow: Story = {
       >
         {TITLE_ROW_WIDTHS.map(({ width, caption }) => (
           <ExampleGroup key={width}>
-            <div className={cn('flex flex-col', width)}>
-              <TitleRow {...TITLE_ROW_SHORT} actions={ISSUE_TITLE_ROW_ACTIONS} />
-              <TitleRow {...TITLE_ROW_LONG} actions={ISSUE_TITLE_ROW_ACTIONS} />
-            </div>
+            <WideFigure aria-label={caption}>
+              <div className={cn('flex flex-col', width)}>
+                <TitleRow {...TITLE_ROW_SHORT} actions={ISSUE_TITLE_ROW_ACTIONS} />
+                <TitleRow {...TITLE_ROW_LONG} actions={ISSUE_TITLE_ROW_ACTIONS} />
+              </div>
+            </WideFigure>
             <ExampleCaption>{caption}</ExampleCaption>
           </ExampleGroup>
         ))}

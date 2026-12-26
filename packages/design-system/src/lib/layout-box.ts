@@ -32,6 +32,15 @@ export function layoutBorderBox(el: Element): { width: number; height: number } 
   }
 }
 
+/**
+ * 只要寬、而且不想把整支帶進去的地方用(`lib/row-floor.ts`:每個輸入框都帶著它)。跟 `layoutBorderBox().width` 同一個值;
+ * 使用端把 box-sizing 蓋成 content-box 時取 `offsetWidth`(同樣是版面上的外框,只是取整數)。
+ */
+export function layoutInlineSize(el: HTMLElement): number {
+  const cs = getComputedStyle(el)
+  return (cs.boxSizing === 'border-box' && parseFloat(cs.width)) || el.offsetWidth || 0 // svg 沒有 `offsetWidth`
+}
+
 /** 元素連左右外距的版面寬(小數 px):工具列分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */
 export function layoutOuterInlineSize(el: Element): number {
   const cs = getComputedStyle(el)
@@ -54,4 +63,15 @@ export function layoutOuterBlockSize(el: Element): number {
 export function layoutContentBlockSize(el: Element): number {
   const cs = getComputedStyle(el)
   return layoutBorderBox(el).height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth)
+}
+
+/**
+ * 包住「先把那一排撐開、量完再收回來」的重算:撐開的那一刻,瀏覽器會把正在打字的輸入框捲到哪裡收短,收回來之後游標就捲不見了。
+ * 先記下來,算完還回去(`lib/overflow-judge.ts` 量的時候也這樣做)。
+ */
+export function keepTyping<T>(size: () => T): T {
+  const typing = document.activeElement, at = typing?.scrollLeft, atEnd = at && at > typing!.scrollWidth - typing!.clientWidth - 2, result = size()
+  // 本來就捲到底的(游標在最後)留在底:旁邊先變窄的那一格,瀏覽器已經把位置收短過
+  if (at) typing!.scrollLeft = atEnd ? typing!.scrollWidth : at
+  return result
 }

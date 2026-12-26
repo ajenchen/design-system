@@ -16,8 +16,8 @@
 // user 2026-12-01 決策頁「決策頁其他的部分照你建議」(協調者轉述),取代 BL-085 原建議「沒給才退回 id」)。
 // 修前四處都念 dnd-kit 的 `active.id`(例「已提起列『row_8f3a』」),對使用者沒有意義。
 // 名稱與位置由呼叫端從自己的資料找(`describe` 與 `DragOutcome`),這裡不碰 id。
-// 句型同 TreeView 鍵盤重排「…,第 n 項,共 m 項」(tree-view.tsx `DEFAULT_REORDER_ANNOUNCEMENTS` 註解:
-// 「非視覺使用者靠『第 n 項,共 m 項』建立位置模型」);MUI X 的欄重排播報同型(「Column ${columnName} moved to position
+// 句型同 TreeView 鍵盤重排「…，第 n 項，共 m 項」(tree-view.tsx `DEFAULT_REORDER_ANNOUNCEMENTS` 註解:
+// 「非視覺使用者靠『第 n 項，共 m 項』建立位置模型」);MUI X 的欄重排播報同型(「Column ${columnName} moved to position
 // ${formatNumber(position)} of ${formatNumber(total)}.」,https://github.com/mui/mui-x/blob/136da894f25ed817b34982ef745fa0a0600483d8/packages/x-data-grid/src/constants/localeTextConstants.ts#L326-L327 )。
 //
 // **字經 I18nProvider 換**(componentKey `drag-announcements`;2026-12-01,BL-085):句子是函式鍵(參數 = 種類字、名稱、位置),
@@ -165,8 +165,8 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   kindSort: '排序條件', // i18n-allow: DS 預設
   kindItem: '項目', // i18n-allow: DS 預設
   kindTab: '分頁', // i18n-allow: DS 預設
-  pickedUp: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''},用方向鍵移動,按空白鍵或 Enter 放下,按 Esc 取消`, // i18n-allow: DS 預設
-  pickedUpPointer: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''},拖到要放的位置後放開,按 Esc 取消`, // i18n-allow: DS 預設
+  pickedUp: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''}，用方向鍵移動，按空白鍵或 Enter 放下，按 Esc 取消`, // i18n-allow: DS 預設
+  pickedUpPointer: ({ kind, name }) => `已提起${kind}${name ? `『${name}』` : ''}，拖到要放的位置後放開，按 Esc 取消`, // i18n-allow: DS 預設
   // 「之前 / 之後」同 React Aria 中文字表 insertBefore「插入至「{itemText}」之前」/ insertAfter「…之後」(與方向無關,水平 / 垂直都對);
   // 算不出前後時念「的位置」【AI 推導 2026-12-01,BL-171】
   movedOver: ({ name, position, placement }) => {
@@ -178,13 +178,13 @@ export const DRAG_ANNOUNCEMENT_DEFAULT_LABELS: DragAnnouncementLabels = {
   // 放到另一個容器念「到『X』」(BL-184);同 React Aria 中文字表 dropOnItem「放置在「{itemText}」上」以落點容器名稱為句子的受詞
   //(https://github.com/adobe/react-spectrum/blob/cdffc68fd13db922ddbf497d94d1c6d83e0bb1c5/packages/react-aria/intl/dnd/zh-TW.json#L21)【AI 推導 2026-12-03】
   moved: ({ kind, name, destination, position, count }) =>
-    `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `,第 ${formatCount(position)} 項,共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
+    `已移動${kind}${name ? `『${name}』` : ''}${destination ? `到『${destination}』` : ''}${position && count ? `，第 ${formatCount(position)} 項，共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
   // 換了上層才念上層:放到某一列底下念它的名字(沒有名字念「另一列底下」)、放到最上層念「最上層」【AI 推導 2026-12-04,BL-084】
   movedToParent: ({ kind, name, parent, topLevel, position, count }) =>
-    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `,第 ${formatCount(position)} 項,共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
-  canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''},回到原位`, // i18n-allow: DS 預設
-  instructions: '按空白鍵或 Enter 提起,用方向鍵移動,再按空白鍵或 Enter 放下;按 Esc 取消。', // i18n-allow: DS 預設
-  tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
+    `已移動${kind}${name ? `『${name}』` : ''}到${topLevel ? '最上層' : parent ? `『${parent}』底下` : '另一列底下'}${position && count ? `，第 ${formatCount(position)} 項，共 ${formatCount(count)} 項` : ''}`, // i18n-allow: DS 預設
+  canceled: ({ kind, name }) => `已取消移動${kind}${name ? `『${name}』` : ''}，回到原位`, // i18n-allow: DS 預設
+  instructions: '按空白鍵或 Enter 提起，用方向鍵移動，再按空白鍵或 Enter 放下；按 Esc 取消。', // i18n-allow: DS 預設
+  tabListInstructions: '按 Ctrl+Shift+Page Up 把分頁往左移，按 Ctrl+Shift+Page Down 往右移。', // i18n-allow: DS 預設
   // 句型照 pickedUpPointer「拖到要放的位置後放開」;不念 Esc —— 取消在提起句裡念,那一刻才用得到【AI 推導 2026-12-05】
   pointerInstructions: '按住拖到要放的位置後放開。', // i18n-allow: DS 預設
 }
@@ -260,7 +260,7 @@ export interface DragAnnouncementArgs {
 }
 
 /** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
-const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : undefined)
+const positiveInt = (n: number | undefined) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : undefined)
 
 /**
  * 建立一組 dnd-kit 播報(字 = `labels`,不傳 = 繁中預設;`useDragAccessibility` 傳的是經 I18nProvider 解析好的那一份)。
@@ -278,8 +278,8 @@ const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isIn
  */
 /** 已重排的那一句(放下後與鍵盤每按即移共用) */
 function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string {
-  const position = ordinal(outcome.position)
-  const count = ordinal(outcome.count)
+  const position = positiveInt(outcome.position)
+  const count = positiveInt(outcome.count)
   const placed = position !== undefined && count !== undefined && position <= count
   const base = { kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined }
   // `destination` 一個欄位兩種寫法(見 DragOutcome):`{ parent }` = 樹狀搬移換了上層、字串 = 另一個容器的名字
@@ -303,8 +303,8 @@ export function createDragAnnouncements({ getOutcome, kind, describe, sortable =
       // 修前念「移到『自己』上方」,把剛念的「已提起…,用方向鍵移動」蓋掉(BL-171 (a))
       if (String(over.id) === String(active.id)) return undefined
       const target = info(over)
-      const here = sortable ? ordinal(info(active)?.position) : undefined
-      const there = ordinal(target?.position)
+      const here = sortable ? positiveInt(info(active)?.position) : undefined
+      const there = positiveInt(target?.position)
       const placement = here !== undefined && there !== undefined ? (here < there ? 'after' : 'before') : undefined
       return labels.movedOver({ name: nameOf(target), position: there, placement })
     },
@@ -363,7 +363,7 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
   /** 此刻是否有一趟拖曳在進行(onDragStart 之後、onDragEnd / onDragCancel 之前)。 */
   dragging: boolean
   /**
-   * 不經 dnd-kit、自己的鍵盤分支每按一下就重排時念「已移動…,第 n 項,共 m 項」(句子與放下後同一句;寫進同一個 polite 區域)。
+   * 不經 dnd-kit、自己的鍵盤分支每按一下就重排時念「已移動…，第 n 項，共 m 項」(句子與放下後同一句;寫進同一個 polite 區域)。
    * 例:分頁列 Ctrl+Shift+Page Up / Page Down(`keyboard: 'tab-list'`)。
    */
   announceMoved: (outcome: DragOutcome) => void

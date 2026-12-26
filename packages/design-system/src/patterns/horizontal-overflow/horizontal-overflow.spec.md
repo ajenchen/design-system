@@ -115,19 +115,24 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 | **選中狀態改變**(滑鼠點、鍵盤 Space / Enter、Tabs 方向鍵自動啟用、⌄ 選單選取、consumer 程式改 value;**新加進來的項目一掛上去就是選中**也算,2026-11-12 補) | 看項目上的選中屬性(`selectedAttribute`)與新加入節點(childList),不看事件來源。一次只有一項變成選中 → 揭露它;沒有項目變成選中、只有一項被取消(多選 Chip 點掉)→ 揭露被點掉的那一項;一次多項變成選中(批次)→ 不捲 | smooth |
 | **鍵盤焦點移到項目上**(`:focus-visible`;Chip 方向鍵只移焦點、Tab 進入整組、Tabs 手動啟用) | 滑鼠點擊帶來的焦點不算(那一下由上一列處理) | smooth |
 | **容器尺寸改變**(含掛載後第一次排版) | 揭露上一次揭露的項目;還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;**上一次揭露之後使用者自己捲過 → 不捲**(2026-11-12 補:不搶回使用者的捲動位置;「自己捲過」= 上一次揭露之後有使用者的捲動輸入:滾輪、觸控、在捲軸 / 容器空白處按下、箭頭翻頁;不看 scroll 事件,因為容器變窄時瀏覽器把位置夾回範圍內也會發 scroll 事件) | 無 |
+| **被前面的項目推出去**(容器沒變,前面的變寬、增減、換順序、字型晚到;2026-12-26 BL-1320 補,【AI 推導】) | 對象同上一列。**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來。按住時不捲、放開那一刻再判一次,不動焦點 | 無(在繪製前補回,看起來沒有動過;上一次揭露還在平順捲動時,照樣平順地改去新的位置) |
 
 - **置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。
 - **遮擋**:置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀;項目比「可視寬 − 兩側遮擋」還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)。
 - **`prefers-reduced-motion: reduce`**:smooth 一律改瞬間。
 - **只捲這個容器**(`scrollTo`),不用 `scrollIntoView`(後者會連帶捲動頁面與其他可捲動的祖先)。祖先在做縮放動畫(Dialog / FileViewer 進場)時,量到的寬度先換回版面像素再算。
 - **消費者宣告**:Chip `[data-slot="chip"]` + `data-state=on`;Tabs `[role="tab"]` + `aria-selected=true`;FileViewer 縮圖列 `[data-thumb-index]` + `aria-current=true`。`reserveArrowWidth` 與同一排 `buildFadeMask` 傳的值相同。
-- **閘**:`scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`npm run test:overflow-reveal-selected`)—— 五排 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放,剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;掛載那一次、新加入的已選項目、「捲過不搶回」用閘自己的夾具頁量。量測時機、自備幾何、對照組寫在該檔檔頭。
+- **閘**:`scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`npm run test:overflow-reveal-selected`)—— 五排 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放 / 被前面的推出去,剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;掛載那一次、新加入的已選項目、「捲過不搶回」用閘自己的夾具頁量。量測時機、自備幾何、對照組寫在該檔檔頭。
+
+**被推出去時別家怎麼做**(2026-12-26 逐字讀發行檔):[MUI](https://www.npmjs.com/package/@mui/material/v/9.6.0) `Tabs/Tabs.js:606-609`、`:659-662`(每個分頁的尺寸變了就重算底線,底線變了就把選中的捲進來)、[rc-tabs](https://www.npmjs.com/package/rc-tabs/v/15.7.0) `es/TabNavList/index.js:527-529`(選中的位置變了就捲)、[Vuetify](https://www.npmjs.com/package/vuetify/v/4.4.2) `lib/components/VSlideGroup/VSlideGroup.js:124-135`(內容寬變了就捲)都會捲回來;三家都不分使用者有沒有自己捲走,DS 照上一列的「捲過不搶回」分。
 
 **對照**(2026-11-11 讀 37 套):預設置中的 8 套全是行動端(例:Android [`TabLayout.java` `calculateScrollXForTab`](https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/tabs/TabLayout.java)),桌面網頁 17 套預設「剛好露出」(例:MUI [`Tabs.js` `scrollSelectedIntoView`](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Tabs/Tabs.js))。本 DS 桌面也置中,是 user 看過這份對照之後的決定(上面那句「…都先B」),不拿桌面慣例改回。
 
 ### Hook re-export
 
-為了消費者只 import 一處,本 module re-export `useScrollEdges` / `useOverflowIndices` from `hooks/use-overflow-items.ts`。
+為了消費者只 import 一處,本 module re-export `useScrollEdges` / `useOverflowIndices` from `hooks/use-overflow-items.ts`。箭頭疊在內容上、放不下時旁邊不會多出東西的(FileViewer 縮圖列)用 `useOverlaidScrollEdges`,少帶一份判定。
+
+放不放得下、箭頭與淡出該不該在:容器或內容的寬變了就重算(字型晚到、間距跟著密度換時容器寬不變,也算;BL-1307)。
 
 > **`useOverflowIndices` 目前 0 consumer(reserved primitive)**:它是「動態算溢出 index」用的(哪幾個放不下);Tabs / Chip 的 `menu` 永遠列出全部,不需要。收進「…」的工具列用同檔的 `useOverflowCollapse`(`../action-bar/action-bar.spec.md`「量法」段)。要用它的消費者自己負責鍵盤焦點(roving tabindex),hook 不保證(`hooks/use-overflow-items.ts` jsDoc)。
 
@@ -184,7 +189,7 @@ return (
 
 > **遮罩會吃掉畫在捲動容器裡的分隔線(2026-11-17)**:`mask-image` 淡化的是捲動容器的整個內容,含裡面元素的 border。所以「跨整排、要連成一條」的分隔線(Tabs 的灰色底線)**不得**畫在捲動容器裡,改由外層畫一條(absolute 貼底、橫跨淡出區與箭頭 / ⌄ 底下),DOM 排在捲動容器前面 —— 捲動容器有遮罩時自成疊放層、沒有遮罩時項目本身是 relative,兩種情況項目都畫在線之上(Tabs 選中 2px 底線不被蓋)。項目**自己的**邊框(Chip 外框)跟著項目一起淡出是預期行為,不在此列。修法前 Tabs scroll 模式右箭頭底下沒有線、menu 模式淡出那段斷一格;閘 `scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-連續 逐點量那一列的像素。Tabs 端的契約在 `tabs.spec.md`「TabsList 容器寬度」。
 
-> **箭頭卸載時的焦點接力(2026-09-29,待辦總帳 OE26)**:箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面;`OverflowScrollArrow` 在 layout-effect cleanup(React 拿掉節點之前)看到焦點在自己身上,就交給同容器另一側箭頭,兩側都沒有(內容不再溢出)就交給捲動容器(`useScrollEdges` 在容器上標 `data-overflow-scroller`,必要時補 `tabindex=-1`)。消費者不用多傳任何東西;同 BulkActionBar / Dialog 的 return-focus 契約。閘:`horizontal-overflow.stories.tsx`「到底時焦點交給另一側箭頭」play。
+> **箭頭卸載時的焦點接力(2026-09-29,待辦總帳 OE26)**:箭頭是條件渲染,鍵盤使用者按到底的那一下焦點正停在它上面;`OverflowScrollArrow` 在 layout-effect cleanup(React 拿掉節點之前)看到焦點在自己身上,就交給同容器另一側箭頭,兩側都沒有(內容不再溢出)就交給捲動容器(`useScrollEdges` 在容器上標 `data-overflow-scroller`,必要時補 `tabindex=-1`)。消費者不用多傳任何東西;同 BulkActionBar / Dialog 的 return-focus 契約。**`menu` 的「⌄」同一條**:焦點在它或它打開的選單裡、容器變寬到放得下而「⌄」不見了 → 焦點交給捲動容器,不掉到最外層(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-unfolded-menu)。閘:`horizontal-overflow.stories.tsx`「到底時焦點交給另一側箭頭」play。
 
 > **雙軸 overflow contract(2026-05-19 codify)**:啟用水平捲動時必同時抑制垂直捲動，避免 CSS overflow 軸計算讓 active indicator 進入非預期的垂直 scroll range。確切 utility 由各 consumer source 擁有([來源](https://github.com/primer/react/blob/62d32c94ac730847a4557441b65a6a48334201a3/packages/react/src/internal/components/UnderlineTabbedInterface.module.css#L12-L23))。
 
@@ -209,7 +214,7 @@ return (
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
     </div>
     {canScroll && (
-      <div className="flex-shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
+      <div className="shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <OverflowMenuTriggerButton aria-label={`頁籤選單（共 ${items.length} 個）`} />

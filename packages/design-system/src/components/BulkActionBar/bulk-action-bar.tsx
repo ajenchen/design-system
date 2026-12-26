@@ -89,7 +89,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
 function isPlainButton(node: React.ReactNode): node is React.ReactElement<ButtonProps> {
   if (!React.isValidElement<ButtonProps>(node) || node.type !== Button) return false
   const { asChild, pressed, hidden, children, 'aria-label': ariaLabel } = node.props
-  return !asChild && !hidden && pressed === undefined && Boolean(children || ariaLabel)
+  return !(asChild || hidden) && pressed === undefined && Boolean(children || ariaLabel)
 }
 
 /**

@@ -23,7 +23,7 @@
  *                      date-picker.spec.md「預設語系 zh-TW」):不傳 →「2026年7月」「日 一 二 三 四 五 六」;"en-US" → react-day-picker 內建英文
  *                      「July 2026」「Su Mo Tu We Th Fr Sa」(與修前相同);"de-DE" →「Juli 2026」、週一起「M D M D F S S」。
  *         EP-VALUE / EP-EMPTY / EP-I18N  DatePicker.Range 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」,2026-12-01 bug 修正:修前 aria-label
- *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期,2026/07/08」「結束日期,2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
+ *                      一律是端點名,蓋掉鈕上的日期):有值 = 端點名 + 鈕上那串值(預設「開始日期，2026/07/08」「結束日期，2026/07/09」;2026-12-01 BL-128 起端點名中文預設)、
  *                      沒值 = 端點名(「開始日期」「結束日期」)、I18nProvider `date-picker.rangeEndpointValue` 給函式 → 名稱照它接。
  *         GRID-LANG    DateGrid 根節點的 lang = 實際用的語系(不傳 = zh-TW、字串照字串、date-fns 物件照它的 code),使用端傳 lang 勝過(date-grid.spec.md「Locale」;
  *                      修前字串語系不交給 react-day-picker,它自己填 en-US → 中文日期用英文語音念);
@@ -173,8 +173,8 @@ const ROWS = [
     (o) => /\bdetailDateFormat = eventDateFormat\?\.format\b/.test(o.src.calendar) && /dateFormat=\{detailDateFormat\}/.test(o.src.calendar)
       && count(o.src.detail, 'format={dateFormat}') === 2 && /readFormat=\{readFormat\} dateFormat=\{dateFormat\}/.test(o.src.detail)],
   // 端點鈕的讀屏名稱(2026-12-01 bug 修正:修前 aria-label 一律是端點名,蓋掉鈕上的日期)
-  ['EP-VALUE', 'DatePicker.Range 有值:端點鈕讀屏名稱 = 端點名 + 鈕上那串值(「開始日期,2026/07/08」「結束日期,2026/07/09」)',
-    (o) => o.ep['ep-value'].start === '開始日期,2026/07/08' && o.ep['ep-value'].end === '結束日期,2026/07/09'],
+  ['EP-VALUE', 'DatePicker.Range 有值:端點鈕讀屏名稱 = 端點名 + 鈕上那串值(「開始日期，2026/07/08」「結束日期，2026/07/09」)',
+    (o) => o.ep['ep-value'].start === '開始日期，2026/07/08' && o.ep['ep-value'].end === '結束日期，2026/07/09'],
   ['EP-EMPTY', 'DatePicker.Range 沒值:端點鈕讀屏名稱 = 端點名(「開始日期」「結束日期」)',
     (o) => o.ep['ep-empty'].start === '開始日期' && o.ep['ep-empty'].end === '結束日期'],
   ['EP-I18N', 'I18nProvider date-picker.rangeEndpointValue 給函式 → 端點鈕讀屏名稱照它接(「開始日期: 2026/07/08」)',
@@ -308,7 +308,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(
       replaceOnce(src, /const startAriaLabel = startIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\) : resolvedPlaceholder\[0\]/, 'const startAriaLabel = resolvedPlaceholder[0]'),
       /const endAriaLabel = endIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\) : resolvedPlaceholder\[1\]/, 'const endAriaLabel = resolvedPlaceholder[1]') },
-  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期,開始日期」)', file: DATE_PICKER,
+  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期，開始日期」)', file: DATE_PICKER,
     expectRed: ['EP-EMPTY'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /startIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\)) : resolvedPlaceholder\[0\]/, '$1'),

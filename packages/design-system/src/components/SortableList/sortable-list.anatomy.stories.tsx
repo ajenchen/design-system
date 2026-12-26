@@ -25,7 +25,7 @@ export const Overview: Story = {
             <tr><Td mono>SortableList</Td><Td mono>getItemName / itemKind</Td><Td>必填</Td><Td>讀出畫面上的名稱與種類。找不到名稱時回傳 undefined，只讀種類與位置。</Td></tr>
             <tr><Td mono>SortableList</Td><Td mono>gutter</Td><Td mono>'surface'</Td><Td>預設上下留 8px，左右對齊面板標題。自訂列自行安排間距時傳 none。</Td></tr>
             <tr><Td mono>SortableList</Td><Td mono>escapeLayerElement</Td><Td>清單本身</Td><Td>面板另有搜尋框或新增按鈕時傳入面板根節點，讓 Esc 在整個面板都能取消拖曳。</Td></tr>
-            <tr><Td mono>SortableList</Td><Td mono>announceOrder</Td><Td mono>items</Td><Td>念「第 n 項,共 m 項」用的完整順序(清單只列出其中一部分時傳)</Td></tr>
+            <tr><Td mono>SortableList</Td><Td mono>announceOrder</Td><Td mono>items</Td><Td>念「第 n 項，共 m 項」用的完整順序(清單只列出其中一部分時傳)</Td></tr>
             <tr><Td mono>SortableListItem</Td><Td mono>dragHandleLabel</Td><Td>必填</Td><Td>把手的讀屏名稱</Td></tr>
             <tr><Td mono>SortableListItem</Td><Td mono>startIcon / endContent</Td><Td mono>—</Td><Td>名稱前的圖示 / 右端後綴(不傳就沒有,眼睛不是必帶的)</Td></tr>
             <tr><Td mono>SortableListItem</Td><Td mono>onSelect + selectLabel</Td><Td mono>—</Td><Td>同時提供才可點擊整列</Td></tr>

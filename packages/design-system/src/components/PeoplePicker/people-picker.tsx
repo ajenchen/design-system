@@ -16,8 +16,8 @@ import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileC
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTarget,
-  type StackChromeCache,
+  holdSoleField,
+  watchStackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
@@ -42,6 +42,7 @@ import {
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -278,10 +279,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
   React.useLayoutEffect(() => {
-    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
-      setStackVisibleCount(undefined); return
-    }
     const root = stackContainerRef.current
+    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
+      setStackVisibleCount(undefined)
+      // 0 或 1 個人(哪種模式都一樣):不收頭像,寬照樣跟同排的一起分
+      return root && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
+    }
     if (!root) return
     // 2026-05-15 ROOT CAUSE FIX(user 指出之前說的問題都還是存在):
     // stackContainerRef 透過 mergedStackRef 接 Combobox forwarded ref → root **就是** [role=combobox]
@@ -295,7 +298,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     // 掛載可能還沒渲染出來),下次回呼再查。
     let cachedTrigger: HTMLElement | null = null
     let cachedTagArea: HTMLElement | null = null
-    const chrome: StackChromeCache = { chromePx: null }
     const calc = () => {
       // root 恆是 role="combobox"(Combobox 只有一條路);找不到時退回 root 自己,免得量到寬 0、全部收進「+N」
       const trigger = cachedTrigger?.isConnected
@@ -310,7 +312,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome) : (trigger?.clientWidth ?? 0)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
       const mirror = findInlineSearchMirror(tagArea)
@@ -323,17 +325,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       setStackVisibleCount(visible)
     }
     calc()
-    const ro = new ResizeObserver(calc)
-    ro.observe(root)
-    // 依內容寬時外框跟著內容縮,容器變寬它收不到 → 另外看容器
-    ro.observe(stackObserveTarget(root))
-    // 欄位內搜尋框的量尺:打字變寬就重算(外框尺寸不變,只觀察外框收不到)
-    const mirror = findInlineSearchMirror(root)
-    if (mirror) ro.observe(mirror)
-    return () => ro.disconnect()
-  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn])
+    // 多了轉圈或清除鈕要自己重算(相依清單的 `loading`、`clearable`):很窄時頭像那一格只剩內距,寬不變,觀察收不到
+    // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
+    return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
+  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width, loading, clearable])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -370,18 +367,18 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       <div
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
-        ref={ref}
+        ref={mergedStackRef}
         className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
-        style={fieldWidthStyle(width, rest.style)}
+        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured />
               : <PersonDisplay value={value as PersonValue} size={size} />}
         </span>
         <ItemSuffix className="pointer-events-none">
@@ -397,7 +394,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
-        ref={ref}
+        ref={mergedStackRef}
         id={controlId}
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}
@@ -409,7 +406,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         aria-labelledby={labelledBy}
         {...groupAria}
         {...rest}
-        style={fieldWidthStyle(width, rest.style)}
+        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'))}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
@@ -417,7 +414,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
               : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}

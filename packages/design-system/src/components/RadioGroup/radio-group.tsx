@@ -15,6 +15,7 @@ import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { fieldWrapperStyles, ReadonlyFormValue, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
@@ -98,24 +99,14 @@ const RadioGroup = React.forwardRef<
   // view / readonly 時仍可讀取；否則值只住在 Radix Root，非 edit 分支會退回 defaultValue。
   // Radix 一律收到 controlled value，避免 mode remount 後重建另一份 internal state。
   const isControlled = value !== undefined
-  const [resolvedValue, setResolvedValue] = useControllable<string>({
+  const [resolvedValue, setResolvedValue, putBack] = useControllable<string>({
     value: value === null ? '' : value,
     defaultValue: defaultValue ?? '',
     onChange: onValueChange,
   })
 
-  // form.reset() 不會觸發 Radix onValueChange；uncontrolled wrapper 取得狀態所有權後，
-  // 需把 resolved value 明確歸回 defaultValue。resolvedMode 進 deps，切回 edit 時會
-  // 重新綁定目前 Root 所在的 form；view/readonly 分支仍在同一 form 時也能保持 reset 語意。
   const innerRef = React.useRef<HTMLDivElement | null>(null)
-  React.useEffect(() => {
-    if (isControlled) return
-    const form = innerRef.current?.closest('form')
-    if (!form) return
-    const handleReset = () => setResolvedValue(defaultValue ?? '')
-    form.addEventListener('reset', handleReset)
-    return () => form.removeEventListener('reset', handleReset)
-  }, [defaultValue, isControlled, resolvedMode, setResolvedValue])
+  useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, resolvedMode, props.form)
   const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
   // mode='view' — 純展示 selected option 的 label,不渲染任何 radio control 視覺。
   // 唯讀單選只顯示選中的內容。
@@ -218,7 +209,8 @@ const RadioGroup = React.forwardRef<
           // 2026-11-26 前這裡寫死 grid → orientation="horizontal" 版面照樣直排(閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs 量橫排與間距)。
           className={cn(selectionGroupLayoutClass(props.orientation), className)}
           value={resolvedValue}
-          onValueChange={setResolvedValue}
+          // Radix 放回的是掛上當時的值,不算
+          onValueChange={(next) => { if (isControlled || !isFormResetting()) setResolvedValue(next) }}
           // Field 內:role="radiogroup" 的 <div> 無法被 <label for> 命名 → 自讀 fieldCtx 接
           // aria-labelledby / aria-invalid / aria-describedby(field-context.ts「下游 control 需自讀
           // labelId」;對齊 slider.tsx / Rating / TimePicker 的 fieldLabelId 接線 + 上方 readonly-in-Field 分支)。

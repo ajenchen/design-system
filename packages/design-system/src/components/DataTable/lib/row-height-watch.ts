@@ -15,6 +15,8 @@
  * 虛擬捲動的表容器高 = 估計總高,捲動中一直在變,第二條改成看每一區掛著的列(`see`):列比寫回的 min-height 高 = 有一區自己長高,才重量。
  * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
  */
+import { OWN_ROW } from './own-table'
+
 export interface RowHeightWatch {
   /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
   see: (rows: readonly HTMLElement[]) => void
@@ -84,7 +86,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       ro.unobserve(row)
       // 刪掉、排序走的列不算:那個列號現在是別的列,資料換了已經全部重量過
       const index = Number(row.dataset.rowIndex)
-      if (grown.has(row) && !container.querySelector(`:scope > [data-datatable-panel] [data-row-index="${index}"]`)) forget(index)
+      if (grown.has(row) && !container.querySelector(`${OWN_ROW}[data-row-index="${index}"]`)) forget(index)
       return false
     }
     if (height <= (parseFloat(row.style.minHeight) || 0) + 0.5) return false

@@ -4,6 +4,7 @@ import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -153,7 +154,7 @@ export const Overview = {
                 ['mode', "'edit'|'view'|'readonly'|'disabled'", "'edit'", '明確指定 mode 時，優先於 disabled'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 共用 field-height token'],
                 ['options', 'ComboboxOption[]', '—', '每個選項需有 value 和 label，可附圖示、說明或群組'],
-                ['groups', 'SelectMenuGroupConfig[]', '—', 'option.group 對應 groups 的 key'],
+                ['groups', 'SelectMenuGroupConfig[]', '—', '分組顯示。每組寫 key 和 label（組名），選項的 group 填同一個 key'],
                 ['unrestricted', 'boolean', 'false', '允許單獨選取「不限」，與具體選項互斥'],
                 ['value', 'string[]', '[]', '已選值陣列，由外層保存並透過 onChange 更新'],
                 ['onChange', '(value: string[]) => void', '—', '選值改變回呼'],
@@ -161,7 +162,7 @@ export const Overview = {
                 ['wrap', 'boolean', 'false', '標籤換行，欄位隨內容增高'],
                 ['clearable', 'boolean', 'false', '有可移除的值或欄位內有搜尋文字時，顯示清除按鈕'],
                 ['loading', 'boolean', 'false', '讀取、驗證或儲存目前值時，欄位顯示進度與 aria-busy'],
-                ['minWidth', 'number', '—', '欄位比選項窄時，拉高選單的最小寬度（px），只能往上調'],
+                ['minWidth', 'number', '—', '選單最小寬度（px），只能比預設的 240px 和欄位寬更寬。名稱較長時選單會自己變寬，不用設'],
                 ['searchable', 'boolean', 'false', '開啟搜尋，位置由 searchIn 決定'],
                 ['searchIn', "'menu' | 'trigger'", "'menu'", 'menu 在選單內搜尋，勾選後保留關鍵字。trigger 在欄位內搜尋，勾選後清空關鍵字'],
                 ['searchPlaceholder', 'string', "'搜尋…'", '選單內搜尋框的提示文字。searchIn 為 trigger 時改用 placeholder'],
@@ -202,6 +203,7 @@ const InspectorInner = () => {
   const [error, setError] = useState(false)
   const [wrap, setWrap] = useState(false)
   const [clearable, setClearable] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState<SearchKey>('off')
   const [value, setValue] = useState<string[]>(['electronics', 'food', 'lifestyle'])
 
@@ -213,6 +215,8 @@ const InspectorInner = () => {
   const resolvedMode = mode
   const s = SIZE_SPECS[size]
   const colors = error ? ERROR_COLORS['default'] : TOKEN_MAP[resolvedMode]['default']
+  // 轉圈在清除鈕與箭頭之間(combobox.tsx `loading`):結構圖跟著多一格
+  const showLoading = loading && isEdit
 
   return (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
@@ -255,6 +259,15 @@ const InspectorInner = () => {
           </SegmentedControl>
         </div>
         <div className="flex items-center gap-2">
+          <SpecLabel className="w-16 shrink-0">Loading</SpecLabel>
+          {/* 目前值正在儲存或讀取:轉圈排在箭頭左側,仍可改選;唯讀與停用不會有這個狀態 */}
+          <SegmentedControl size="sm" aria-label="Loading" value={showLoading ? 'on' : 'off'} onValueChange={(v) => setLoading(v === 'on')}>
+            <SegmentedControlItem value="off">off</SegmentedControlItem>
+            <SegmentedControlItem value="on" disabled={!isEdit}>on</SegmentedControlItem>
+          </SegmentedControl>
+          {!isEdit && <SpecLabel>僅 edit 模式</SpecLabel>}
+        </div>
+        <div className="flex items-center gap-2">
           <SpecLabel className="w-16 shrink-0">SearchIn</SpecLabel>
           <SegmentedControl size="sm" aria-label="SearchIn" value={search} onValueChange={(v) => setSearch(v as SearchKey)}>
             <SegmentedControlItem value="off">off</SegmentedControlItem>
@@ -283,6 +296,7 @@ const InspectorInner = () => {
               error={error}
               wrap={wrap}
               clearable={clearable}
+              loading={showLoading}
               searchable={search !== 'off'}
               searchIn={search === 'trigger' ? 'trigger' : 'menu'}
               searchPlaceholder="搜尋分類"
@@ -302,7 +316,7 @@ const InspectorInner = () => {
                 { c: Z.pad, l: 'tagPadding' },
                 { c: Z.tag, l: 'Tag (dismiss)' },
                 { c: Z.gap, l: 'tag gap' },
-                { c: Z.icon, l: 'chevron / clear' },
+                { c: Z.icon, l: showLoading ? 'chevron / clear / loading' : 'chevron / clear' },
               ].map(({ c, l }) => (
                 <span key={l} className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 rounded-sm" style={{ background: c.bg, border: `1px dashed ${c.border}` }} />
@@ -310,27 +324,30 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
-                <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
-                <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
-                <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
-                <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
-                <BpZone w={36} color={Z.tag} label="+N" sub="overflow" />
-                <BpZone w={24} color={Z.gap} label="gap" sub="8px" />
-                <BpZone w={32} color={Z.icon} label={`${s.icon}px`} sub="chevron" />
-                <BpZone w={36} color={Z.pad} label="pr" sub="12px" />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex w-max items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+                  <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
+                  <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
+                  <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
+                  <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
+                  <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
+                  <BpZone w={36} color={Z.tag} label="+N" sub="overflow" />
+                  <BpZone w={24} color={Z.gap} label="gap" sub="8px" />
+                  {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
+                  <BpZone w={32} color={Z.icon} label={`${s.icon}px`} sub="chevron" />
+                  <BpZone w={36} color={Z.pad} label="pr" sub="12px" />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，實際由內容決定。wrap 模式時 height: auto，高度隨 Tag 數量展開</ExampleCaption>
           </div>
         </div>
@@ -348,6 +365,7 @@ const InspectorInner = () => {
             <PropRow label="Text"><TokenValue value={colors.text} /></PropRow>
             <PropRow label="Stroke"><TokenValue value={colors.border} /></PropRow>
             {mode !== 'readonly' && <PropRow label="Icon"><TokenValue value={colors.icon} /></PropRow>}
+            {showLoading && <PropRow label="Loading"><TokenValue value="--info" /></PropRow>}
           </div>
 
           {/* LAYOUT */}
@@ -363,6 +381,7 @@ const InspectorInner = () => {
             <PropRow label="右側內距">var(--field-px) (12px)</PropRow>
             <PropRow label="Tag 間距" dot={Z.gap.text}>{s.tagGap}</PropRow>
             <PropRow label="Icon 尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>
+            {showLoading && <PropRow label="轉圈尺寸" dot={Z.icon.text}>{s.icon}px</PropRow>}
             <PropRow label="Tag 高度" dot={Z.tag.text}>{s.tagHeight} ({s.tagSize})</PropRow>
             {wrap && <PropRow label="上下內距">{s.tagInset} ({s.tagPaddingCalc})</PropRow>}
           </div>
@@ -390,7 +409,7 @@ const InspectorInner = () => {
 export const Inspector = {
   name: '元件檢閱器',
   render: () => (
-    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
+    <ExampleSection title="元件檢閱器" description={<>切換模式、尺寸、換行和搜尋位置，對照實際欄位與標籤間距。開啟 Loading 會在箭頭左側轉圈，表示正在儲存，仍可改選。高度、外框顏色與模式是所有輸入欄位共用的，顏色見 <StoryLink kind="Design System/Components/Field/設計規格" name="色彩對照表">Field 色彩對照表</StoryLink>，四種模式怎麼選看 <StoryLink kind="Design System/Components/Field/展示" name="四種模式怎麼選">Field 展示</StoryLink>。</>}>
       <InspectorInner />
     </ExampleSection>
   ),

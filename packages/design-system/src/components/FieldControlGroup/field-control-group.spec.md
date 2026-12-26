@@ -122,7 +122,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - ❌ 開 Cell wrapper(多一層會讓 wrapper 變成接合選擇器的直接子元素而破圓角;子 control 自己的 `width` 控寬即可)
 - ❌ Vertical 堆疊用 FieldControlGroup(用 FieldGroup;本元件僅 horizontal)
 - ❌ **在成員外面包 `<div>` / `<span>`**:接合用的 `[&>*]` 只認直接子元素,命中的會是外包那一層(沒有邊框與圓角),裡面的控件留著自己的左右圓角 → **圓角破圖**。控件必須是直接子元素;要給它 `className` 就由元件轉給控件(例:FilterValuePicker 的 `className` 直接轉給裡面的 Input / Select)
-- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件下拉用 rem(`!w-[10rem]` / `!w-[7.5rem]`)—— 要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx` 註解)
+- ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件 / 值三格一起分寬,寬寫在這一組的 `gridTemplateColumns`(rem)—— 每一列要對齊、要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx`「三格的寬」)
 
 ## States
 

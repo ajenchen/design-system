@@ -68,3 +68,10 @@
 [data-sidebar="wrapper"] {
   --sidebar-width-icon: calc(2 * var(--layout-space-loose, 1rem) + var(--sidebar-rail-icon-slot, 1rem));
 }
+
+/* 列尾那一格不接指標時,有自己動作的控件整顆接回來。名單的主人 = lib/pointer-press.ts `ROW_OWN_CLICK`(多一個 [tabindex]),兩份不同就紅。 */
+@utility row-own-click-takes-pointer {
+  & :is(button, a[href], input, textarea, select, label, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [data-orientation]:has([role="slider"]), [contenteditable="true"], [data-field-mode="edit"], [data-field-mode="readonly"], [data-field-mode="disabled"], [aria-disabled="true"], [aria-busy="true"], [tabindex]) {
+    pointer-events: auto;
+  }
+}

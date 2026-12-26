@@ -5,7 +5,7 @@ import { addDays, format } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { CALENDAR_TITLE_ONLY_COLUMN_MAX_PX } from './calendar-geometry'
+import { calendarFontOf, calendarTitleOnlyMaxPx } from './calendar-geometry'
 import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
@@ -27,6 +27,7 @@ import {
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { DETAIL_LANGUAGE_TEXT, detailCategoriesOf, type DetailLanguage, type DetailLanguageText } from './_detail-languages'
@@ -38,7 +39,7 @@ import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/Ap
 import { SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
@@ -50,6 +51,7 @@ import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -163,6 +165,19 @@ const weekEvents: CalendarEvent[] = [
 ]
 
 /**
+ * 整頁放一個行事曆。工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」),這裡照整頁版面的規則:維持最小寬、只有這一塊橫向捲
+ *(app-shell.spec.md「版面規則」§8),整頁不被撐寬。最小寬 = 三種工具列收到底最寬的那一種 + 左右內距,寬鬆密度也放得下【AI 推導】。
+ */
+function CalendarScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollArea fillX aria-label="行事曆" className="h-screen">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas max-sm:min-w-lg">{children}</div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
+}
+
+/**
  * 週檢視 — 一週的時段安排與衝突(calendar-views.spec.md「週 / 日檢視」)。
  */
 export const TeamWeekView: Story = {
@@ -179,10 +194,10 @@ export const TeamWeekView: Story = {
     },
   },
   render: ({ customerViewOnly, weekComingSoon }) => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
       <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')} />
-    </div>
+    </CalendarScreen>
   ),
 }
 
@@ -892,16 +907,22 @@ export const ProductComposedToolbar: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <ProjectTasksCalendar />
-    </div>
+    </CalendarScreen>
   ),
   // 先開「篩選」再開「…」(M15 浮層要截得到):截圖停在「…」打開 —— 看得到產品固定放在裡面的匯出與行事曆設定
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '篩選' }))
-    await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '更多操作' }))
+    // 手機寬時「篩選」已經收進「…」,就只開「…」;它在橫向捲動區外面,先捲到看得見(觸發鈕看不見時選單不顯示)
+    const filter = within(canvasElement).queryByRole('button', { name: '篩選' })
+    if (filter) {
+      await userEvent.click(filter)
+      await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+    }
+    const more = within(canvasElement).getByRole('button', { name: '更多操作' })
+    more.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    await userEvent.click(more)
     await expect(await within(document.body).findByRole('menuitem', { name: '匯出成 .ics' })).toBeInTheDocument()
   },
 }
@@ -984,6 +1005,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   sources: CalendarEventSource[]
   onAdd: (source: CalendarEventSource) => void
 }) {
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     // 顏色預設 = 第一個還沒被用掉的(全用過就回第一個):新來源一加進來就跟現有的分得開
     initialValues: { name: '', color: CATEGORICAL_HUES.find((hue) => !sources.some((s) => (s.color ?? 'blue') === hue)) ?? CATEGORICAL_HUES[0] },
@@ -996,7 +1018,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
     },
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (!next && form.isDirty ? setDiscardOpen(true) : onOpenChange(next))}>
       {/* 兩個欄位的短表單,開著時高度不變 → hug;寬度 = 預設 md(同 _calendar-demo.tsx 新增事件) */}
       <DialogContent height="hug">
         <DialogHeader><DialogTitle>新增來源</DialogTitle></DialogHeader>
@@ -1014,9 +1036,12 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>取消</Button>
           <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>新增</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => onOpenChange(false)}>
+          「新增來源」填的內容還沒儲存,關閉會遺失這些內容。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -1067,6 +1092,8 @@ function WorkspaceSourcesCalendar() {
       categories={WORKSPACE_CATEGORIES}
       // 依來源分流:任務開產品自己的任務對話框,其餘開內建詳情(不另開 API:shouldOpenDetail + onEventClick)
       productDetailFor={(event) => event.eventSourceId === 'tasks'}
+      // 只有月檢視,標題下限取 96(calendar.spec.md「工具列」標題的下限)
+      titleMinWidth={96}
       // 新增入口換成產品自己的「新增 ▾」選單 → 明示 hideCreate
       hideCreate
       toolbar={
@@ -1129,9 +1156,9 @@ export const WorkspaceEventSources: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <WorkspaceSourcesCalendar />
-    </div>
+    </CalendarScreen>
   ),
   // 打開「來源」清單(染成來源色的勾選框要截得到;M15)
   play: async ({ canvasElement }) => {
@@ -1541,6 +1568,7 @@ const PLATFORM_EVENTS: CalendarEvent[] = [
 function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: DateFormatOptions }) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(PLATFORM_EVENTS)
   const [createOpen, setCreateOpen] = React.useState(false)
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const todayIso = `${thisMonth}-15`
   const form = useFormValidation({
     initialValues: { title: '', date: todayIso },
@@ -1576,7 +1604,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
         eventDetail={{ onEventChange: (event, patch) => setEvents((prev) => prev.map((e) => (e.id === event.id ? { ...e, ...patch } : e))) }}
         onCreateEvent={() => { form.reset(); form.setFieldValue('date', todayIso); setCreateOpen(true) }}
       />
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={(next) => (!next && form.isDirty ? setDiscardOpen(true) : setCreateOpen(next))}>
         <DialogContent height="hug">
           <DialogHeader><DialogTitle>New event</DialogTitle></DialogHeader>
           <DialogBody>
@@ -1593,9 +1621,12 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">Cancel</Button></DialogClose>
+            <Button variant="tertiary" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>Add</Button>
           </DialogFooter>
+          <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setCreateOpen(false)} title="Discard unsaved changes?" cancelLabel="Cancel" confirmLabel="Discard and close">
+            You haven’t added this event yet. Closing will discard what you entered.
+          </DiscardChangesDialog>
         </DialogContent>
       </Dialog>
     </I18nProvider>
@@ -1651,13 +1682,13 @@ export const ReadOnlyDatesCustomTileKeyboard: Story = {
     customTileActivated.mockClear()
     const canvas = within(canvasElement)
     // readOnlyDates:日期數字不是按鈕;格子本身是格陣的鍵盤停靠點,Tab 進來停今天(7/15)。
-    // 格子的名稱由內容來(calendar.spec.md「A11y 預設」):完整日期 + 筆數,今天加「今天,」;這天沒有事件,所以名稱就到筆數為止
-    await expect(canvas.queryAllByRole('button', { name: /^(今天,)?2026年7月\d{1,2}日/ })).toHaveLength(0)
-    const todayCell = canvas.getByRole('gridcell', { name: '今天,2026年7月15日 星期三,0 個事件' })
+    // 格子的名稱由內容來(calendar.spec.md「A11y 預設」):完整日期 + 筆數,今天加「今天，」;這天沒有事件,所以名稱就到筆數為止
+    await expect(canvas.queryAllByRole('button', { name: /^(今天，)?2026年7月\d{1,2}日/ })).toHaveLength(0)
+    const todayCell = canvas.getByRole('gridcell', { name: '今天，2026年7月15日 星期三，0 個事件' })
     await expect(todayCell).toHaveAttribute('tabindex', '0')
     await expect(todayCell).toHaveAttribute('aria-current', 'date')
-    // 外層的讀屏名稱 =「{標題},{開始時間}」(calendar.spec.md「A11y 預設」事件列;自訂內容也一樣,名稱由元件給)
-    const tile = await canvas.findByRole('button', { name: '每週電子報,上午8:00' })
+    // 外層的讀屏名稱 =「{標題}，{開始時間}」(calendar.spec.md「A11y 預設」事件列;自訂內容也一樣,名稱由元件給)
+    const tile = await canvas.findByRole('button', { name: '每週電子報，上午8:00' })
     tile.focus()
     await userEvent.keyboard('{Enter}')
     await expect(customTileActivated).toHaveBeenCalledTimes(1)
@@ -1855,17 +1886,44 @@ export const EnglishLabelsOverride: Story = {
     await waitFor(() => {
       const cell = canvasElement.querySelector('[role="gridcell"]')
       const width = cell && layoutBorderBox(cell).width
-      if (!width) throw new Error('日曆欄寬尚未就緒')
+      if (!cell || !width) throw new Error('日曆欄寬尚未就緒')
       const review = canvas.getByRole('button', { name: 'Design review, 10:00' })
       const time = review.querySelector('[data-calendar-time]')
-      return width <= CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+      return width <= calendarTitleOnlyMaxPx(calendarFontOf(cell), new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
         ? expect(time).not.toBeInTheDocument()
         : expect(time).toHaveTextContent(/^10:00$/)
     })
     // 預設的繁中一句都不出現(格陣名稱、日期名稱、今天前綴、事件名稱)
     await expect(canvas.queryAllByRole('grid', { name: /月行事曆/ })).toHaveLength(0)
-    await expect(canvas.queryAllByRole('button', { name: /今天,|個事件|星期|全天|上午|下午/ })).toHaveLength(0)
+    await expect(canvas.queryAllByRole('button', { name: /今天，|個事件|星期|全天|上午|下午/ })).toHaveLength(0)
   },
+}
+
+// 時間字的長短每種語言不同(test-only 夾具):`locale` 與時制由網址的 args 換,欄寬由閘設 —— scripts/gates/browser/calendar-month-invariant.mjs NT6 / NT7
+// 量「寫了時間,標題還看得到兩個字」與「時間字不比中文長的語言,135 起就寫」。
+const TIME_TEXT_EVENTS: CalendarEvent[] = [
+  { id: 'tt1', title: '設計討論會議', start: `${thisMonth}-07T10:22`, end: `${thisMonth}-07T11:00`, color: 'blue' },
+  { id: 'tt2', title: '上線前審查會議', start: `${thisMonth}-08T22:22`, end: `${thisMonth}-08T23:00`, color: 'green' },
+]
+export const TimeTextByLanguage: StoryObj<{ language: string; hours: 'auto' | '12' | '24' }> = {
+  name: '時間字長短(各語言)',
+  tags: ['test-only'],
+  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「窄寬度(桌機 RWD)」的「寬度不夠時先留標題、拿掉時間」
+  args: { language: 'ko-KR', hours: 'auto' },
+  render: ({ language, hours }) => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <Calendar
+        defaultReferenceDate={now}
+        today={now}
+        events={TIME_TEXT_EVENTS}
+        locale={language}
+        eventTimeFormat={hours === 'auto' ? undefined : { hour: 'numeric', minute: '2-digit', hour12: hours === '12' }}
+        onDateClick={fn()}
+        onEventClick={fn()}
+        onCreateEvent={fn()}
+      />
+    </div>
+  ),
 }
 
 // 點格內空白也帶鍵盤位置(calendar.spec.md「Cell 規則 › 命中區」):

@@ -253,6 +253,18 @@
     linear-gradient(black 0 0) no-clip;
 }
 
+/* 錨點看不到時浮層怎麼藏(記號由 lib/overlay-anchor-visibility.ts 與 Popover 的蓋上擺法掛;蓋過 Radix 寫在外殼上的 visibility)。
+   焦點在浮層裡時改用全透明藏:瀏覽器會把 visibility:hidden 裡的焦點丟到頁面最外層,捲回來浮層還在、鍵盤卻接不回去(BL-1234)。 */
+@utility anchor-visibility {
+  &[data-anchor-hidden],
+  &[data-cover-anchor-hidden] {
+    pointer-events: none;
+    visibility: hidden;
+    &:focus-within { visibility: visible; opacity: 0; }
+  }
+  &[data-anchor-shown] { visibility: visible; pointer-events: auto; }
+}
+
 /* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
@@ -395,3 +407,127 @@
  * `animate-accordion-*`(200ms):tw-animate-css 自 2026-07-14 引入後有同名的 theme 工具類,建置後兩份宣告併進同一條規則、
  * 後寫的 `animation:` 勝出 —— 這裡的 150ms 從那天起就沒生效過,卻和 agent-panel.spec.md 的 200ms 各寫各的(待辦總帳 T8)。
  * 同名重宣告的機械防線:scripts/tools/motion-ssot-invariant.mjs。 */
+
+/* Windows 強制高對比(`forced-colors: active`)下看得出選中哪一個 —— 全 DS 唯一一份(BL-847)。
+ * SSOT:`tokens/color/forced-colors.spec.md`「強制高對比(forced-colors)」(判準、三家出處、不蓋的範圍)。
+ * 那個模式下瀏覽器把作者寫的底色全換掉、陰影拿掉,只用底色、字色、陰影框說「選中」的就跟沒選一樣;作者寫的系統色會照用。
+ * 認的是元素自己的狀態屬性:元件與產品照常標狀態就有,不各寫;也不會隨每個變體展開一份(體積)。
+ * 指令清單與下拉的列(`cmdk-item`)例外:它的 `aria-selected` 是反白游標、不是選中(command.tsx CommandItem),選中認 `bg-neutral-selected`;游標畫框。
+ * 放 `@layer base`:帶 `!important` 時,前面的圖層贏後面的 —— 放在圖層外會輸給 `!text-foreground` 這類工具類(日期區間中段的數字)。
+ * 一般模式完全不進這一段。 */
+@layer base {
+  @media (forced-colors: active) {
+    /* 圖示:瀏覽器會換字色,卻不換 svg 自己的字色(它預設照作者寫的)→ 自帶顏色 class 的圖示在深色底上幾乎看不見。
+       改跟外層的字走;圖示裡寫死的填色(檔案類型、商標)不受影響 */
+    svg {
+      color: inherit !important;
+    }
+    /* 裡面什麼都沒有、只用主色畫出來的線與塊(拖曳的落點線、拖拉中的寬度把手、現在時間線、進度、通知圓點),以及可放下的那一塊 */
+    :is(.bg-notification, .bg-primary, .bg-info, .bg-success, .bg-error):empty,
+    .bg-drop-target {
+      background: Highlight !important;
+    }
+    /* 平常就看得見的分隔線 */
+    .bg-divider {
+      background: CanvasText !important;
+    }
+    /* 只靠底色說「從哪裡到哪裡」的(進度條與滑桿的軌道、行事曆有底色的事件、輪播的指示點):底色會不見,改畫輪廓。這個 class 只在這裡有樣式 */
+    .hc-edge {
+      outline: 1px solid;
+    }
+    /* 停用的滑桿:已選的那一段也換停用色 */
+    [aria-disabled='true'] .bg-primary {
+      background: GrayText !important;
+    }
+    /* 表格格子裡替對齊留的透明邊框:那個模式會把透明邊框也畫出來;改用透明的圖畫,就照樣看不見 */
+    [class*='border-y-[length'] {
+      border-image: linear-gradient(#0000 0 0);
+    }
+    /* 畫在偽元素上的線(表頭的落點線、日期的今天底線、日期區間的預覽框):換主色,不換全域的 `--primary` —— 那會讓主要按鈕也長得像選中 */
+    [class*='before:bg-primary'],
+    [class*='after:bg-primary'],
+    td[class*='after:'] {
+      --primary: Highlight;
+      --primary-hover: Highlight;
+    }
+    /* 預覽框是陰影,不關掉強制換色就整個不畫;行內寫了底色又沒有內容的 = 色塊(圖表圖例),顏色本身就是要說的事 */
+    td::after,
+    [style*='background-color']:empty {
+      forced-color-adjust: none;
+    }
+    /* 只靠邊框換色或滑過色說的兩種,畫 2px 框、不填底:
+       欄位的「焦點在這裡」「浮層開著」—— 那個模式下所有邊框同一色。認「自己用欄位框寬畫邊框」的那一層 = 欄位外框與就地編輯的檢視外框(只拿框寬去算間距的內層不算,不然會多一圈);連結自己有焦點框,也不算。
+       指令清單與下拉的反白游標(剛打開、滑鼠帶過去的)—— 填底是「已選」。裡面的東西拿到焦點時讓給它(command.tsx)。
+       寫在「選中」那一段前面:已選又反白的那一列要用選中那段的 -4px。 */
+    [class*='-[length:var(--field-border-width)']:is([data-field-open], :focus-visible:not([data-pointer-focus]), :has(:focus-visible:not(a, [data-pointer-focus]))),
+    [cmdk-item][aria-selected='true']:not(:has(:focus-visible)) {
+      outline: 2px solid var(--ring) !important;
+      outline-offset: -2px !important;
+    }
+    /* 選中、目前、按下、開著、今天:填 `Highlight`、字 `HighlightText`。輪播的指示點(`bg-current`)除外:疊在照片上,填了反而看不清,它靠長短與輪廓(`hc-edge`)分辨 */
+    :is([aria-selected='true']:not([cmdk-item]), .bg-neutral-selected, [class*='before:bg-neutral-selected'], [role='menuitemradio'][aria-checked='true'], [aria-haspopup][aria-expanded='true']:not([role='combobox']), [aria-pressed='true'], [data-state='on'], [data-active='true'], [data-range-cell], [data-detail-open], .bg-info[class*='tag-height'], :is(a, button, [role='row'])[aria-current]:not([aria-current='false'], [aria-current='date'], .bg-current), [data-active='true'] ~ [data-sidebar^='menu-']) {
+      forced-color-adjust: none;
+      /* 焦點框往內 4px、用填色的字色:框的內外兩側都留填色。只退 2px 的話框剛好是色塊最外緣,跟頁面底同色,看起來只是色塊小一圈。
+         選中的日期用 `--on-emphasis` 畫焦點框與今天底線 */
+      --ring: HighlightText;
+      --on-emphasis: HighlightText;
+      outline-offset: -4px !important;
+      background: Highlight !important;
+      color: HighlightText !important;
+      /* 裡面的字與圖示跟著換(forced-color-adjust 會繼承,不換就留著作者色) */
+      & * {
+        background: none !important;
+        color: inherit !important;
+      }
+      /* 勾選框、開關、單選鈕自己有形狀可辨:還給瀏覽器 */
+      & :is([data-state$='checked'], [data-state='indeterminate']) {
+        forced-color-adjust: auto;
+        background: Canvas !important;
+        color: CanvasText !important;
+      }
+      /* 圓點、進度、落點線本身就是要給人看的:落在填色上換配對色 */
+      & :is(.bg-notification, .bg-primary, .bg-info):empty {
+        background: HighlightText !important;
+      }
+      /* 日期格:今天底線與預覽框落在填色上 */
+      &:is(td) {
+        --primary: HighlightText;
+        --primary-hover: HighlightText;
+      }
+      &:is(:disabled, [aria-disabled='true']) {
+        background: GrayText !important;
+        color: Canvas !important;
+      }
+    }
+    /* 停用:用 `aria-disabled` 的(停得到、能說原因的那種)瀏覽器不會自己換停用色,看起來跟能按的一樣 */
+    [aria-disabled='true'],
+    [aria-disabled='true'] * {
+      color: var(--forced-ink) !important;
+    }
+    /* 顏色由最近的那一層說了算(變數往下傳,套幾層都對):停用的東西是停用色;停用選項的說明裡再放的,能用的那一列照自己的控件、按鈕與連結回到瀏覽器自己的字色(一般模式同一條:selection-item.tsx DISABLED_BY_CONTROL_TEXT)。
+       不能改成「停用色不鋪到裡面」:自帶字色的字不會繼承,停用欄位的值會變回能用的樣子 */
+    [aria-disabled='true'],
+    :has(> [data-selection-control] :disabled) {
+      --forced-ink: GrayText;
+    }
+    :has(> [data-selection-control] :enabled) {
+      --forced-ink: CanvasText;
+    }
+    p :is(a, button:enabled):not([aria-disabled='true'], [aria-disabled='true']:not(p) *) {
+      --forced-ink: initial; /* 清掉 = 裡面的字跟著按鈕、連結走 */
+      color: revert !important;
+    }
+    /* 試算表的格游標框浮在格子上面,底下可能是填色的區間格、也可能是一般格 → 框裡面多一圈底色,兩種底都看得清 */
+    [data-selected-cell-id] {
+      forced-color-adjust: none;
+      --ring: CanvasText;
+      box-shadow: inset 0 0 0 3px Canvas;
+    }
+    /* 分頁上的「⋮」是疊在分頁上的另一塊(tabs.tsx 掛在 tablist 旁邊),認不出屬於哪個分頁 → 自己鋪底,焦點框也畫在自己的底裡面 */
+    .-translate-x-full > * {
+      background: Canvas !important;
+      outline-color: CanvasText !important; /* 主色的框會跟分頁的填色混在一起 */
+      outline-offset: -2px !important;
+    }
+  }
+}

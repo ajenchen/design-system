@@ -671,7 +671,7 @@ const EXPENSE_CLAIMS: ExpenseClaim[] = [
 export const RowHeightMiddleWrapExpenses: Story = {
   name: '費用報銷（換行後仍置中）',
   parameters: {
-    docs: { description: { story: '有換行欄的表，每一列都一定一樣高時，才設 `verticalAlign="middle"` 置中。這裡報銷事由最多兩行，申請人資料固定三行，事由再長也撐不高那一列。列高會跟著內容變的表，保留預設的靠上對齊。只要有一欄可以編輯，整張表就一律靠上，設了 `middle` 也不會置中。' } },
+    docs: { description: { story: '有換行欄的表，每一列都一定一樣高時，才設 `verticalAlign="middle"` 置中。這裡用 `maxLines: 2` 讓報銷事由最多兩行，申請人資料固定三行，事由再長也撐不高那一列。列高會跟著內容變的表，保留預設的靠上對齊。只要有一欄可以編輯，整張表就一律靠上，設了 `middle` 也不會置中。' } },
   },
   render: () => {
     const cols: DataTableColumnDef<ExpenseClaim>[] = [
@@ -2397,6 +2397,7 @@ export const WithBulkActions: Story = {
       <div className="flex flex-col w-full h-screen bg-canvas">
         {/* Toolbar — 左 search / 右 ops(action-bar.spec.md 七「搜尋框」);幾何住在 stories-helpers/scene/data-toolbar.tsx(搜尋框唯一可壓縮、下限 160px、上限 320px;2026-09-16 / 2026-11-26)*/}
         <DataToolbar
+          scrollsWhenNarrow
           search={
             <Input
               size="sm"
@@ -3924,6 +3925,7 @@ export const RoadmapAllInOne: Story = {
         <PerfDebugOverlay />
         {/* Toolbar — 左 search / 右 ops(對齊 WithBulkActions 同一個 DataToolbar;規則 = action-bar.spec.md 七「搜尋框」);幾何住在 stories-helpers/scene/data-toolbar.tsx(2026-09-16)*/}
         <DataToolbar
+          scrollsWhenNarrow
           search={
             <Input
               size="sm"

@@ -50,12 +50,14 @@ export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
   'ignore-scripts=true',
 ])
 export const GOVERNANCE_DEPENDENCY_REQUIRED_EXECUTABLES = Object.freeze(['bash', 'git', 'jq', 'python3'])
+// 要 --include-attestations:npm 驗完把每個套件的證明一起印出來,才看得到少了哪一份(BL-1294,readVerifiedAttestations)
+export const GOVERNANCE_SIGNATURE_AUDIT_ARGS = Object.freeze(['audit', 'signatures', '--json', '--include-attestations'])
 // 鎖定安裝的三步;registry 預設官方,產品 repo 提交 governance/npm-registry.json 時換成那個鏡像(BL-217,
 // scripts/lib/npm-registry-mirror.mjs 是唯一解析處)。沒設定時與修前逐位元相同。
 export function governanceDependencyNpmSteps(registry = GOVERNANCE_DEPENDENCY_REGISTRY) {
   return Object.freeze([
     Object.freeze(['ci', '--legacy-peer-deps', '--ignore-scripts', `--registry=${registry}`]),
-    Object.freeze(['audit', 'signatures', `--registry=${registry}`]),
+    Object.freeze([...GOVERNANCE_SIGNATURE_AUDIT_ARGS, `--registry=${registry}`]),
     Object.freeze(['audit', '--audit-level=high', '--json', `--registry=${registry}`]),
   ])
 }
@@ -369,6 +371,7 @@ export function runClosedBootstrapStep(command, args, {
   errorPrefix,
   timeoutMs = BOOTSTRAP_STEP_TIMEOUT_MS,
   captureStderr = false,
+  captureStdout = false,
   forwardStderr = (text) => process.stderr.write(text),
   onResult = () => {},
 } = {}) {
@@ -390,6 +393,8 @@ export function runClosedBootstrapStep(command, args, {
   // BL-121(2026-12-04):npm ci 的暫時性網路錯誤只寫在 stderr,要接住才分得出來 —— 只有
   // runClosedInstallStepWithTransientRetry 會要求;接住的 stderr 原樣轉印到 stderr(stdout 照舊走 fd 2)。
   if (captureStderr) Object.assign(options, { stdio: ['inherit', 2, 'pipe'], encoding: 'utf8' })
+  // 印得出整棵樹的證明(四百多個套件約 5 MB),預設上限 1 MB 會被截斷
+  if (captureStdout) Object.assign(options, { stdio: ['inherit', 'pipe', captureStderr ? 'pipe' : 'inherit'], encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
   const result = runner(command, args, options)
   if (captureStderr && typeof result?.stderr === 'string' && result.stderr) forwardStderr(result.stderr)
   onResult(result)
@@ -1524,12 +1529,120 @@ export async function diagnoseNpmAttestationFailure(npmOutput, {
 export async function runSignatureAuditWithDiagnosis(run, options = {}) {
   let last = null
   try {
-    return run((result) => { last = result })
+    return await run((result) => { last = result })
   } catch (error) {
     const diagnosis = await diagnoseNpmAttestationFailure(`${last?.stderr ?? ''}\n${last?.stdout ?? ''}`, options)
     if (!diagnosis) throw error
     throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
   }
+}
+
+// ── 宣告有證明的套件,少了哪一份要看得到(BL-1294)──
+// npm 發的證明有兩份:發布證明(registry 用自己的金鑰簽,帶 keyid)與建置來源(Sigstore 無金鑰簽)。鎖定的 npm(pacote 21.5.2
+// lib/registry.js:331)只驗回來的那幾份:少一份、甚至一份都沒回,都算過而且不說。所以 npm 驗過之後再看一次清單:
+//   · 一份都沒回 → 擋:宣告有證明,卻什麼都沒驗到。
+//   · 只少發布證明 → 列出是哪些套件,不擋。這是 npm 的 CDN 造成的,不是套件壞了:發布後六、七秒發布證明還沒補上,節點把那時的回應
+//     存一年,連到那個節點的人重跑也不會好。2026-12-26 在 ORD 節點量到 caniuse-lite@1.0.30001830、@reduxjs/toolkit@2.15.0 各少一份
+//     (cf-cache-status HIT、max-age=31557600),同一天 CMH 節點兩份都在;擋下去會讓這些人裝不起來。
+//     registry 簽章、鎖檔的內容雜湊、建置來源都照舊驗過,少的只有這一份。
+//   · 說「少了」之前,有 scope 的套件換成 `/` 的網址再問一次(npm 用 `%2f`,節點把這兩種分開存);問到的要跟這個版本的內容
+//     雜湊對得上才算有,它的簽名不另外驗。沒有 scope 的只有一種網址。
+//   · 我們自己的 `@qijenchen/*` 少了建置來源 → 擋(產品靠它確認套件是這個庫的流程建出來的);只少發布證明照樣只列名 —— 每次發版後
+//     幾秒內就有人來裝,正是節點最容易存到舊回應的時候,擋了會把產品的升級鎖住。
+export const NPM_PUBLISH_ATTESTATION_RULE = 'GOV-NPM-REGISTRY-004'
+const NPM_PROVENANCE_PREDICATE = 'https://slsa.dev/provenance/v1'
+const NPM_PUBLISH_PREDICATE = 'https://github.com/npm/attestation/tree/main/specs/publish/v0.1'
+
+/** 純函式:一份 attestations 清單裡有沒有發布證明(這個種類,而且帶 registry 的 keyid)。 */
+export function hasNpmPublishAttestation(attestations) {
+  return Array.isArray(attestations) && attestations.some((entry) => entry?.predicateType === NPM_PUBLISH_PREDICATE
+    && Boolean(entry?.bundle?.dsseEnvelope?.signatures?.[0]?.keyid))
+}
+
+/** 純函式:`@qijenchen/*` 的證明清單裡沒有建置來源 → 一句說明;別的套件、或有 → null。 */
+export function missingOwnProvenance(name, version, attestations) {
+  if (!String(name).startsWith('@qijenchen/') || attestations.some((entry) => entry?.predicateType === NPM_PROVENANCE_PREDICATE)) return null
+  return `${NPM_PUBLISH_ATTESTATION_RULE}: ${name}@${version} declares npm attestations but the registry returned no build provenance`
+}
+
+const signedSha512 = (attestations, id) => {
+  for (const entry of attestations) {
+    try {
+      const subject = JSON.parse(Buffer.from(entry.bundle.dsseEnvelope.payload, 'base64').toString('utf8')).subject[0]
+      if (subject.name === npmPackagePurl(id.slice(0, id.lastIndexOf('@')), id.slice(id.lastIndexOf('@') + 1))) return subject.digest.sha512
+    } catch { /* 讀不懂的那一份不算 */ }
+  }
+  return null
+}
+
+/** 少了發布證明的 [{ id, attestations(已驗過的那幾份) }] → 換網址再問過之後仍少的 id。 */
+export async function confirmMissingPublishAttestations(lacking, { registryPolicy = null, authorization = null, environment = process.env, request = verifiedRegistryRequest } = {}) {
+  const policy = registryPolicy?.mirror ? registryPolicy : null
+  const base = policy ? npmRegistryUrl(policy, '') : GOVERNANCE_DEPENDENCY_REGISTRY
+  const still = []
+  for (const { id, attestations } of lacking) {
+    const expected = signedSha512(attestations, id)
+    let found = false
+    if (id.startsWith('@')) {
+      try {
+        const response = await request(`${base}-/npm/v1/attestations/${id}`, { label: `${id} attestations re-read`, accept: 'application/json', authorization: policy ? authorization : null, environment, registryPolicy: policy })
+        const publish = JSON.parse(response.body.toString('utf8')).attestations.filter((entry) => hasNpmPublishAttestation([entry]))
+        found = Boolean(expected) && signedSha512(publish, id) === expected
+      } catch { /* 問不到 = 還是少 */ }
+    }
+    if (!found) still.push(id)
+  }
+  return still
+}
+
+/** 只少發布證明的套件 → 一則說明;沒有就 null。 */
+export function missingPublishAttestationNotice(ids) {
+  if (!ids.length) return null
+  return `ℹ️  ${NPM_PUBLISH_ATTESTATION_RULE}: this npm registry node returned no publish attestation for ${ids.length} package(s): ${ids.join(', ')}.`
+    + ' Not blocked: the registry signature, content hash and build provenance checks are unchanged and only this one is absent; npm CDN nodes can keep an answer cached from the first seconds after a publish, before that attestation existed.'
+}
+
+/**
+ * `npm audit signatures --json --include-attestations` 的輸出 → { invalid, missing, attested, lackingPublish }。
+ * 讀不懂、有套件宣告有證明卻一份都沒回、或 `@qijenchen/*` 少了建置來源就丟錯;只少發布證明的放進 lackingPublish,由呼叫端印出來。
+ */
+export function readVerifiedAttestations(output, { errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001' } = {}) {
+  let report = null
+  try { report = JSON.parse(String(output ?? '')) } catch { report = null }
+  invariant(
+    [report?.invalid, report?.missing, report?.verified].every(Array.isArray),
+    `${NPM_PUBLISH_ATTESTATION_RULE}: npm audit signatures did not report the attestations it verified; verification is never skipped`,
+    errorPrefix,
+  )
+  const idsWhere = (test) => report.verified.filter((entry) => test(entry?.attestationBundles)).map((entry) => `${entry?.name}@${entry?.version}`)
+  const empty = idsWhere((list) => !Array.isArray(list) || list.length === 0)
+  invariant(empty.length === 0, `${NPM_PUBLISH_ATTESTATION_RULE}: ${empty.length} package(s) declare npm attestations but the registry returned none, so nothing was verified: ${empty.slice(0, 20).join(', ')}`, errorPrefix)
+  const own = report.verified.map((entry) => missingOwnProvenance(entry.name, entry.version, entry.attestationBundles)).filter(Boolean)
+  invariant(own.length === 0, own.join('; '), errorPrefix)
+  return { invalid: report.invalid, missing: report.missing, attested: report.verified.length,
+    lackingPublish: report.verified.filter((entry) => !hasNpmPublishAttestation(entry.attestationBundles)).map((entry) => ({ id: `${entry.name}@${entry.version}`, attestations: entry.attestationBundles })) }
+}
+
+/** 鎖定安裝與 PR CI 替候選版裝依賴共用的簽章檢查:跑 npm、失敗時列出是哪些套件(--json 沒有給人看的說明)、成功後列出少了發布證明的。 */
+export async function runNpmSignatureAudit(cli, args, { onResult = () => {}, forwardStderr = (text) => process.stderr.write(text), recheck = {}, ...step }) {
+  let last = null
+  try {
+    runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, args), {
+      ...step, captureStderr: true, captureStdout: true, forwardStderr, onResult: (result) => { last = result; onResult(result) },
+    })
+  } catch (error) {
+    let report = null
+    try { report = JSON.parse(String(last?.stdout ?? '')) } catch { report = null }
+    for (const kind of ['invalid', 'missing']) for (const entry of Array.isArray(report?.[kind]) ? report[kind] : []) {
+      forwardStderr(`${kind} registry signature or attestation: ${entry?.name}@${entry?.version}${entry?.code ? ` (${entry.code})` : ''}\n`)
+    }
+    throw error
+  }
+  const { attested, lackingPublish, ...result } = readVerifiedAttestations(last?.stdout, { errorPrefix: step.errorPrefix })
+  forwardStderr(`npm registry signatures verified; ${attested} package(s) with verified attestations\n`)
+  const notice = missingPublishAttestationNotice(await confirmMissingPublishAttestations(lackingPublish, recheck))
+  if (notice) forwardStderr(`${notice}\n`)
+  return result
 }
 
 export function npmPackagePurl(name, version) {
@@ -1551,6 +1664,8 @@ export function checkNpmAttestationBundles({ name, version, integrity, body, key
   if (!list || list.length === 0) return { items, failures: [`${id}: attestations response lists no attestation`] }
   const expectedDigest = sha512HexFromIntegrity(integrity)
   if (!expectedDigest) return { items, failures: [`${id}: lock integrity has no sha512 digest to compare attestations against`] }
+  const own = missingOwnProvenance(name, version, list)
+  if (own) failures.push(own)
   for (const [index, entry] of list.entries()) {
     const label = `${id} attestation ${index + 1} (${entry?.predicateType || 'unknown predicate'})`
     const envelope = entry?.bundle?.dsseEnvelope
@@ -1620,11 +1735,13 @@ export async function verifyLockRegistryAttestations({
   childEnvironment,
   request = verifiedRegistryRequest,
   runner = spawnSync,
+  report = (line) => console.error(line),
   errorPrefix = 'GOV-NPM-REGISTRY-002',
   timeoutMs = 10 * 60 * 1_000,
 }) {
   const failures = []
   const items = []
+  const lackingPublish = []
   for (const item of packages) {
     let pathname = null
     try { pathname = new URL(item.attestations?.url).pathname } catch { pathname = null }
@@ -1658,6 +1775,7 @@ export async function verifyLockRegistryAttestations({
     }
     const checked = checkNpmAttestationBundles({ ...item, body, keys })
     failures.push(...checked.failures)
+    if (!hasNpmPublishAttestation(body.attestations)) lackingPublish.push({ id: `${item.name}@${item.version}`, attestations: body.attestations })
     items.push(...checked.items)
   }
   invariant(
@@ -1694,6 +1812,8 @@ export async function verifyLockRegistryAttestations({
       `npm attestation verification failed for ${rejected.length} bundle(s):\n  ${rejected.slice(0, 20).map((entry) => `${entry.id}: ${String(entry.message).slice(0, 200)}`).join('\n  ')}`,
       errorPrefix,
     )
+    const notice = missingPublishAttestationNotice(await confirmMissingPublishAttestations(lackingPublish, { registryPolicy: policy, authorization, environment, request }))
+    if (notice) report(notice)
     return { verified: packages.length, bundles: items.length }
   } finally {
     rmSync(tufCachePath, { recursive: true, force: true })
@@ -1724,7 +1844,7 @@ export async function runPolicyRegistrySignatureAudit({
   // 預設那一支失敗時照 runSignatureAuditWithDiagnosis 換成具名訊息(BL-485);呼叫端自己給的照它的
   const runNpm = runSignatureAudit
     ?? ((registry) => runSignatureAuditWithDiagnosis(
-      (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(cli, governanceDependencyNpmSteps(registry)[1]), { ...step, captureStderr: true, onResult }),
+      (onResult) => runNpmSignatureAudit(cli, governanceDependencyNpmSteps(registry)[1], { ...step, onResult, recheck: { registryPolicy, authorization: registryCredential?.header ?? null, environment: baseEnvironment } }),
       { environment: baseEnvironment, registryPolicy, authorization: registryCredential?.header ?? null },
     ))
   // 直連官方也能宣告封閉網路(BL-516):政策是 mirror:false + closedNetwork:true,要先於「沒有鏡像 → npm audit signatures」那條分出來 ——
@@ -1800,6 +1920,7 @@ export async function runPolicyRegistrySignatureAudit({
       environment: baseEnvironment,
       childEnvironment: environment,
       ...(runner ? { runner } : {}),
+      report,
       errorPrefix: 'GOV-NPM-REGISTRY-002',
     }),
   })
@@ -1959,7 +2080,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
       } else if (index === 1) {
         // 官方 registry 的 npm audit signatures:失敗時讀回 attestations 端點、換成具名訊息(BL-485);照舊不跳過
         await runSignatureAuditWithDiagnosis(
-          (onResult) => runClosedBootstrapStep(process.execPath, verifiedNpmNodeArgv(npmRuntime.cli, args), { root, environment: isolated.env, runner, errorPrefix, captureStderr: true, onResult }),
+          (onResult) => runNpmSignatureAudit(npmRuntime.cli, args, { root, environment: isolated.env, runner, errorPrefix, onResult, recheck: { environment: baseEnvironment } }),
           { environment: baseEnvironment },
         )
       } else {

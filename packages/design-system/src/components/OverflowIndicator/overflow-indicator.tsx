@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_TOOLTIP_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { tagVariants } from '@/design-system/components/Tag/tag'
-import { AVATAR_STACK_CUTOUT_CLASS, avatarStackCutoutStyle } from '@/design-system/components/Avatar/avatar'
+import { AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_LABEL_CUTOUT_STYLE, AVATAR_STACK_PREV_DISMISS_CLASS, avatarStackCutoutStyle } from '@/design-system/components/Avatar/avatar'
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/tokens/motion/motion'
 
 /**
@@ -67,7 +67,7 @@ export interface OverflowIndicatorProps
 function triggerClassName(shape: 'circle' | 'tag', size: 'sm' | 'md' | 'lg') {
   return shape === 'tag'
     ? cn(tagVariants({ color: 'neutral', size }), 'cursor-default')
-    : cn('relative shrink-0 rounded-full inline-grid place-content-center', 'text-foreground font-medium cursor-default', triggerText[size])
+    : cn('relative shrink-0 rounded-full inline-grid', 'text-foreground font-medium cursor-default', triggerText[size])
 }
 /** 圓形恆為正圓(寬 = 高 = 頭像直徑),不隨字變寬(overflow-indicator.spec.md「邊界案例」大數值) */
 const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ height: OVERFLOW_INDICATOR_CIRCLE_PX[size], width: OVERFLOW_INDICATOR_CIRCLE_PX[size] })
@@ -77,7 +77,7 @@ const circleSizeStyle = (size: 'sm' | 'md' | 'lg'): React.CSSProperties => ({ he
  * 量測端(`useOverflowCount`)要知道「+3」「+12」各多寬時,直接改這個節點的字、量、再改回來 —— 數字的字寬不一樣
  *(本 repo 實測 +1 33.02 / +2 34.97 / +4 35.53 / +10 41.69px),不能拿一個數字的寬代表另一個(2026-10-13 獨立驗證抓到)。
  */
-function OverflowCount({ count, className }: { count: number; className: string }) {
+function OverflowCount({ count, className }: { count: number; className?: string }) {
   return <span className={className} data-overflow-count="">{`+${count}`}</span>
 }
 
@@ -86,11 +86,33 @@ function OverflowCount({ count, className }: { count: number; className: string 
  * 讀屏沒有寬度限制,照實念「+12」(同表頭排序順位,`../DataTable/lib/sort-cycle.ts` `sortPriorityLabel`)。
  */
 function CircleCount({ count }: { count: number }) {
-  if (count <= 9) return <OverflowCount className="relative" count={count} />
+  if (count <= 9) return <OverflowCount count={count} />
   return (
     <>
-      <span aria-hidden className="relative" data-overflow-count="">9+</span>
+      <span aria-hidden data-overflow-count="">9+</span>
       <span className="sr-only">{`+${count}`}</span>
+    </>
+  )
+}
+
+/**
+ * 圓形的底與字(指示器與量尺共用),兩個同大的兄弟層。接在頭像後面時各讓什麼(規則:`../Avatar/avatar.spec.md`「頭像堆疊」表):
+ *   - 底:讓左邊那顆頭像的縫,也讓它的移除 ×;
+ *   - 字:只讓移除 ×。平常一個像素都不少。
+ * 什麼時候讓、讓多大全在 `../Avatar/avatar.tsx`「頭像堆疊」段,這裡不寫數字也不寫選擇器。
+ * 不掛在外層的觸發點上:遮罩會把全域 :focus-visible 外描邊整圈裁掉。
+ */
+function CircleFace({ count, size }: { count: number; size: 'sm' | 'md' | 'lg' }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className={cn('absolute inset-0 rounded-full bg-secondary', AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)}
+        style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}
+      />
+      <span className={cn('relative grid place-content-center', AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)} style={AVATAR_STACK_LABEL_CUTOUT_STYLE}>
+        <CircleCount count={count} />
+      </span>
     </>
   )
 }
@@ -111,7 +133,7 @@ export function OverflowIndicatorMeasure({ count, shape = 'circle', size = 'md' 
   return shape === 'tag' ? (
     <span aria-hidden className={triggerClassName('tag', size)}><OverflowCount className={TAG_COUNT_INSET_X} count={count} /></span>
   ) : (
-    <span aria-hidden className={triggerClassName('circle', size)} style={circleSizeStyle(size)}><CircleCount count={count} /></span>
+    <span aria-hidden className={triggerClassName('circle', size)} style={circleSizeStyle(size)}><CircleFace count={count} size={size} /></span>
   )
 }
 
@@ -216,9 +238,7 @@ const OverflowIndicator = React.forwardRef<HTMLSpanElement, OverflowIndicatorPro
       // 底色 `--secondary`(2026-09-26 採用,待辦總帳 L3;跟 Tag 預設灰同一顆):+N 雖然不能點,但可以 Tab 聚焦、
       // 滑過或聚焦會開名單卡 = 可互動元素;`--muted` 不可當可互動元素的靜止底(color.spec.md
       // 「能不能當可互動元素的靜止底」條 + 「Static Subtle Background」表 `bg-muted` 列「靜態非互動」)。
-      // 底色畫在內層的圓上、不畫在觸發點本身:接在頭像堆疊後面時這個圓要被挖空,
-      // 遮罩掛在觸發點上會把全域 :focus-visible 外描邊整圈裁掉。
-      // 是否挖空由結構決定(前面有看得見的堆疊項目才挖),所以 Combobox 不必多傳任何 prop。
+      // 觸發點只管焦點、滑過與大小;看得到的東西都在 CircleFace。
       <span
         ref={ref}
         data-overflow-indicator=""
@@ -228,12 +248,7 @@ const OverflowIndicator = React.forwardRef<HTMLSpanElement, OverflowIndicatorPro
         style={{ ...circleSizeStyle(size), ...style }}
         {...props}
       >
-        <span
-          aria-hidden
-          className={cn('absolute inset-0 rounded-full bg-secondary', AVATAR_STACK_CUTOUT_CLASS)}
-          style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}
-        />
-        <CircleCount count={count} />
+        <CircleFace count={count} size={size} />
       </span>
     )
 

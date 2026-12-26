@@ -276,8 +276,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const allVisible = togglableIds.every((id) => visibility[id] !== false)
 
   const handleToggle = (id: string) => {
-    const visible = visibility[id] !== false
-    onVisibilityChange({ ...visibility, [id]: !visible })
+    onVisibilityChange({ ...visibility, [id]: visibility[id] === false })
   }
 
   // 按下後播報結果(同一個 polite 區域;2026-11-21 前無聲):這顆按下去不消失、只把字換成相反的動作,焦點留在它身上,

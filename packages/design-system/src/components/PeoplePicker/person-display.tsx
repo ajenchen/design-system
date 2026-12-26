@@ -11,12 +11,12 @@ import { useTableIsScrolling } from '@/design-system/components/Field/field-cont
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTarget,
-  type StackChromeCache,
+  watchStackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 
@@ -221,6 +221,9 @@ PersonDisplay.displayName = 'PersonDisplay'
 // people-picker.spec.md §D row 1)。
 // 溢出時顯示 +N 指示器,hover 出 tooltip 列出溢出的人(avatar + 人名)。
 
+/** 這疊頭像裡進得了 Tab 序的(每個頭像一個,最後是「+N」) */
+const focusStopsOf = (stack: HTMLElement) => Array.from(stack.querySelectorAll<HTMLElement>('[tabindex="0"]'))
+
 function MultiPersonDisplay({
   value,
   size = 'md',
@@ -255,8 +258,8 @@ function MultiPersonDisplay({
   // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
-  /** 重算可見數那一刻,焦點在這疊頭像裡 */
-  const heldFocus = React.useRef(false)
+  /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */
+  const heldFocus = React.useRef<number | null>(null)
   React.useLayoutEffect(() => {
     if (!measured || !value || value.length === 0) return
     const el = containerRef.current
@@ -280,11 +283,7 @@ function MultiPersonDisplay({
     // **就是內容決定的**,所以裡面那層 `flex-1 min-w-0` 也跟著內容縮:少畫一顆 →
     // 父層變窄 → 再少畫一顆,棘輪只是往上搬了一層,沒有被拆掉。
     //
-    // 拆法是找一個**不隨內容變**的量。欄位的「外框開銷」(左右 padding、邊框、同排的
-    // chevron / 清除鈕 / gap)跟畫幾顆頭像無關,所以:
-    //     可用寬 = 容器內容寬 − 外框開銷
-    //     外框開銷 = wrapper 現在的寬 − 這個 slot 現在的寬
-    // 兩個減數都在同一幀量,內容多寡同時影響兩者、相減後抵消 → 迴圈斷掉。
+    // 拆法是只看**不隨內容變**的量:外層給的寬,扣掉欄位裡頭像以外的東西(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
     //
     // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
     // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
@@ -295,14 +294,11 @@ function MultiPersonDisplay({
     // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
     // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
     //
-    // 外框開銷(field 的 padding / border / 其他 slot)**不隨欄寬改變**,量一次就夠;
-    // 真的變了(換密度、清除鈕出現)會重掛節點或讓下面的寬度判斷落到 <= 0,屆時自然重量。
     // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
-    const chrome: StackChromeCache = { chromePx: null }
     let lastAvailable = -1
     const calc = () => {
       // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, chrome)
+      const availablePx = measureStackAvailablePx(box, value.length, AVATAR_STACK_AVATAR_PX[size])
       // (用 0 去算會鎖進收縮態且不再復原。)
       if (availablePx <= 0) { lastAvailable = -1; return }
       // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
@@ -314,22 +310,23 @@ function MultiPersonDisplay({
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
-      heldFocus.current = el.contains(document.activeElement)
+      const active = document.activeElement
+      heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
       setMeasuredCount(visible)
     }
     calc()
-    // 觀察對象也要是不隨內容變的那個 —— hug 下 wrapper 自己會跟著內容縮,
-    // 只觀察它等於在觀察自己的輸出。
-    const ro = new ResizeObserver(calc)
-    const containingBlock = stackObserveTarget(box)
-    ro.observe(containingBlock)
-    return () => ro.disconnect()
+    // 觀察誰與為什麼不會繞圈,見 `watchStackRoom`。
+    return watchStackRoom(box, calc)
   }, [measured, size, value])
 
-  // 握著焦點的那一個頭像被收進「+N」(卸載)→ 焦點交給「+N」,不掉到 body
+  // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
   React.useLayoutEffect(() => {
-    if (heldFocus.current && document.activeElement === document.body) Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[tabindex="0"]') ?? []).pop()?.focus({ preventScroll: true })
-    heldFocus.current = false
+    const held = heldFocus.current
+    heldFocus.current = null
+    const el = containerRef.current
+    if (held === null || !el || document.activeElement !== document.body) return
+    const stops = focusStopsOf(el)
+    ;(stops[held] ?? stops[stops.length - 1] ?? focusTargetOutside(el))?.focus({ preventScroll: true })
   }, [measuredCount])
 
   if (!value || value.length === 0) return <span className="text-foreground">{emptyDisplay}</span>
@@ -368,6 +365,7 @@ function MultiPersonDisplay({
               person={person}
               size={size}
               stacked
+              dismissCutout={!!handleDismiss}
               disabled={disabled}
             />
             {handleDismiss && <AvatarDismissOverlay onRemove={handleDismiss} label={person.name} />}
@@ -416,13 +414,14 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // ── AvatarDismissOverlay ────────────────────────────────────────────────────
 // SSOT for「person avatar overlay dismiss」(2026-05-07 v15.12;原標「user confirmed」,查無 user 原話 → AI 推導)。
 //
-// **Visual canonical**(跟同一排的「+N」同一組灰):
+// **Visual canonical**(反相配色,跟 Tag / Avatar 的中性實心款同一組):
 //   - **12×12 圓**(固定,不隨 field size 變)
-//   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
-//     **外層墊 `--surface-raised`**:× 有一截壓在隔壁頭像的照片上,半透明的灰會透出照片。
-//   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
-//     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
-//     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
+//   - **外層:中性實心底的實色版 `--color-neutral-9-opaque` 配 `--inverse-fg`** —— 淺色主題深底白 ×,深色主題自動對調(color.spec.md「`--inverse-*` namespace」)。
+//     用實色版:× 疊在頭像邊緣上,淺色的 `--color-neutral-9` 是 85% 的黑,底下的東西會混進來。
+//   - **內層:平常透明,滑過 `--inverse-neutral-hover`、按住 `--inverse-neutral-active`**(同檔「現有配對一覽」反相底上的透明子元素);是半透明的,所以要另一層疊在實心底上。
+//     × 凸到右邊那一項身上的那一截,由那一項讓開(avatar.tsx `AVATAR_STACK_PREV_DISMISS_CLASS`,2026-12-26)。
+//   - 沿革:0.1.0-beta.161 以前中灰底白 ×;162 到 167 中灰底深 ×(AI 改的,沒問過 user);2026-12-23 改淺灰底深 ×;2026-12-26 改成現在這組 ——
+//     user 看前後圖問 × 的配色「如果跟solid toast 那個黑底配白字的樣子如何？」、「如果合理可以直接改」。要再換 = 產品 / UI / UX 決策,先問 user。
 //   - **X icon size=10 strokeWidth=3**(比 12 的底小一圈,四周各留 1px;粗細規則 SSOT →
 //     packages/design-system/ds-canonical/references/ui-dev-rules.md「小尺寸 icon stroke 補償」)
 //   - **位置 `absolute 「-top-px」 -right-1`**(top -1px / right -4px,右緣凸出 avatar 外 4px —
@@ -453,11 +452,11 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         'inline-flex items-center justify-center',
         // **12×12,與底下頭像之間的縫是從頭像上挖出來的**(Avatar `dismissCutout`,由 PersonAvatarTag 傳;2026-09-26 待辦總帳 N49):
         // 此前是 `[box-shadow:0 0 0 2px var(--surface)]` 畫一圈當縫,深色 `--surface` 半透明 → 在頁面 / 卡片 / 滑過列上各是一圈錯色;
-        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊)。
+        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊);右邊那一項挖同一個圓(`AVATAR_STACK_PREV_DISMISS_CLASS`)。
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // 配色見上方「Visual canonical」
-        'group/dismiss bg-surface-raised text-foreground',
+        'group/dismiss bg-[var(--color-neutral-9-opaque)] text-inverse-fg', // @primitive-color-allow: 反相底的實色版,color.spec.md「`--inverse-*` namespace」有登記這顆移除鈕
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
@@ -471,7 +470,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 瞬間出現,不寫 transition-opacity(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 延伸到滑過才出現的按鈕,待辦總帳 L9 / N4(3))。
       ].join(' ')}
     >
-      <span className="inline-flex size-full items-center justify-center rounded-full bg-secondary group-hover/dismiss:bg-secondary-hover">
+      <span className="inline-flex size-full items-center justify-center rounded-full group-hover/dismiss:bg-inverse-neutral-hover group-active/dismiss:bg-inverse-neutral-active">
         <X size={10} strokeWidth={3} aria-hidden />
       </span>
     </button>

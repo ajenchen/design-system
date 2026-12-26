@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-25T10:00:45.299Z"
+    "generatedAt": "2026-12-26T12:01:47.052Z"
   },
   "components": {
     "accordion": {
@@ -333,6 +333,7 @@
           "design-system-components-calendar-展示--detail-long-names",
           "design-system-components-calendar-展示--detail-change-log",
           "design-system-components-calendar-展示--english-labels-override",
+          "design-system-components-calendar-展示--time-text-by-language",
           "design-system-components-calendar-展示--cell-blank-click-moves-keyboard-stop",
           "design-system-components-calendar-展示--empty-calendar"
         ],
@@ -390,6 +391,7 @@
       "tiers": {
         "展示": [
           "design-system-components-chart-展示--bar-chart-revenue",
+          "design-system-components-chart-展示--stacked-bar-with-data-labels",
           "design-system-components-chart-展示--line-chart-response-time",
           "design-system-components-chart-展示--donut-chart-traffic-source",
           "design-system-components-chart-展示--stacked-area-chart-expenses",
@@ -1944,5 +1946,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 995
+  "totalStories": 997
 }

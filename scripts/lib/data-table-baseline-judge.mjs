@@ -8,7 +8,8 @@
 // 合併後自動失效;已在上一個發布點的筆數可整批移出(帳本 = 那個發布點的同一個檔)。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
 
 /** @typedef {{ key: string, change: string, reason: string, evidence?: {base: string, candidate: string} }} Declaration */
-/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, change: string, reason: string }} Rewrite */
+/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', change: string, reason: string }} Rewrite */
+/** @typedef {{ selector: string, change: string, reason: string }} AddedElement */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
 
@@ -67,6 +68,8 @@ const REWRITE_KEYS = ['attr', 'change', 'pattern', 'reason', 'replacement']
  * 把儲存格內距從 `padding-block` 拆成上下兩條,每一張表每一格的 style 字串都變了,但固定列高的表畫面一個像素都沒變;
  * 把這幾百則寫成「有變」= 宣告清單說謊(性質是「畫面有變的集合」)。所以寫法替換另外宣告:比之前先套在候選那一邊(正規式 → 基準的寫法),
  * 其餘差異照樣算有變。跟宣告同一個取差規則(候選有、基準沒有的才生效),一次都沒套到的替換 = 清單過期(全範圍、不分片時判)。
+ * `moved: 'to-parent'` = 那一段原封不動搬到爸爸身上(2026-12-26,BL-1237:高度上限從捲動盒搬到外面那一層)。比之前把基準的那一段也搬過去再逐字比,
+ * 所以搬完數字不一樣照樣算有變。pattern 要從頭認起(`^`),指名到那一種元素;replacement 要是空字串。
  * @param {unknown} doc
  * @param {string} label
  * @returns {Rewrite[]}
@@ -78,25 +81,63 @@ export function parseRewrites(doc, label) {
   return list.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:rewrites[${i}] 要是物件`)
     const keys = Object.keys(entry).sort()
-    if (JSON.stringify(keys) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
+    if (JSON.stringify(keys.filter((k) => k !== 'moved')) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(可加 moved;收到 ${keys.join(' / ')})`)
+    if (Object.hasOwn(entry, 'moved') && (entry.moved !== 'to-parent' || entry.replacement !== '' || !/^\^/.test(entry.pattern))) throw new Error(`${label}:rewrites[${i}].moved 只能是 to-parent,而且 pattern 要從 ^ 開始、replacement 要是空字串`)
     if (entry.attr !== 'class' && entry.attr !== 'style') throw new Error(`${label}:rewrites[${i}].attr 只能是 class 或 style`)
     for (const k of ['pattern', 'change', 'reason']) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:rewrites[${i}].${k} 要是非空字串`)
     if (typeof entry.replacement !== 'string') throw new Error(`${label}:rewrites[${i}].replacement 要是字串`)
     try { new RegExp(entry.pattern, 'g') } catch (error) { throw new Error(`${label}:rewrites[${i}].pattern 不是合法的正規式(${error.message})`) }
-    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, change: entry.change, reason: entry.reason }
+    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, ...(entry.moved ? { moved: entry.moved } : {}), change: entry.change, reason: entry.reason }
   })
 }
 
 /**
- * 這一次生效的寫法替換 = 候選有、基準沒有的(以 attr + pattern + replacement + change 認)。
+ * 這一次生效的寫法替換 = 候選有、基準沒有的(以 attr + pattern + replacement + moved + change 認)。
  * @param {Rewrite[]} candidate
  * @param {Rewrite[] | null} base
  * @returns {Rewrite[]}
  */
 export function activeRewrites(candidate, base) {
-  const id = (r) => [r.attr, r.pattern, r.replacement, r.change].join('\u0000')
+  const id = (r) => [r.attr, r.pattern, r.replacement, r.moved ?? '', r.change].join('\u0000')
   const old = new Set((base ?? []).map(id))
   return candidate.filter((r) => !old.has(id(r)))
+}
+
+const ADDED_KEYS = ['change', 'reason', 'selector']
+
+/**
+ * 讀清單檔的 `added`(選填):**候選新加、看不見的裝飾元素**(2026-12-26,BL-1209)。
+ * 為什麼要有:每個元素照文件順序一個對一個比,中間多一個元素,後面幾百個全部錯開一格,整則變成「有變」;
+ * 那一則一宣告就只核對名字,同一版之後真的改壞它也看不到。所以指名略過新加的那一種,其他元素照樣一個對一個比、截圖照比。
+ * 略過的只能是裝飾:`aria-hidden="true"`、裡面沒有元素也沒有字、不佔位(寬或高連同外距加起來是 0)、同一個爸爸底下只有一個。
+ * 量的時候逐個驗,不符的照樣排進去比(= 有變)。取差與過期規則同寫法替換。
+ * @param {unknown} doc
+ * @param {string} label
+ * @returns {AddedElement[]}
+ */
+export function parseAdded(doc, label) {
+  const list = doc && typeof doc === 'object' && !Array.isArray(doc) ? doc.added : undefined
+  if (list === undefined) return []
+  if (!Array.isArray(list)) throw new Error(`${label}:added 要是陣列`)
+  return list.map((entry, i) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:added[${i}] 要是物件`)
+    const keys = Object.keys(entry).sort()
+    if (JSON.stringify(keys) !== JSON.stringify(ADDED_KEYS)) throw new Error(`${label}:added[${i}] 的欄位要正好是 ${ADDED_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
+    for (const k of ADDED_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:added[${i}].${k} 要是非空字串`)
+    if (!/^(\[data-[a-z0-9-]+\]|\[aria-hidden\]\.[A-Za-z][\w-]*)$/.test(entry.selector)) throw new Error(`${label}:added[${i}].selector 只能是一個 data 屬性、或 [aria-hidden] 加一個 class(例:[aria-hidden].dtStickyLane),指名到那一種元素`)
+    return { ...entry }
+  })
+}
+
+/**
+ * 這一次生效的「新加的裝飾元素」= 候選有、基準沒有的(以 selector + change 認)。
+ * @param {AddedElement[]} candidate
+ * @param {AddedElement[] | null} base
+ * @returns {AddedElement[]}
+ */
+export function activeAdded(candidate, base) {
+  const old = new Set((base ?? []).map((a) => `${a.selector}\u0000${a.change}`))
+  return candidate.filter((a) => !old.has(`${a.selector}\u0000${a.change}`))
 }
 
 /**

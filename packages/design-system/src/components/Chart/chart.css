@@ -1,0 +1,38 @@
+/* Recharts 內部預設樣式的覆寫(給名字而不逐條寫成任意值:任意值會在樣式檔裡把整串寫兩次)。
+   只換 Recharts 寫死的預設值(看屬性值),consumer 自己傳的樣式不蓋。用它的地方:chart.tsx。 */
+@utility chart-recharts {
+  & .recharts-cartesian-grid line,
+  & .recharts-polar-grid [stroke="#ccc"],
+  & .recharts-reference-line [stroke="#ccc"] {
+    stroke: var(--divider);
+  }
+  /* 座標軸與半徑刻度的字:Recharts 3 把顏色寫在 <text> 的 style 上,規則寫在 <text> 會輸;<tspan> 沒有自己的顏色,寫在它上面就蓋得過。
+     軸標題、參考線的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條。長條上的數字(.recharts-label-list)不在內:
+     它可能站在長條裡面,字色要看長條的顏色,由產品給(chart.spec.md「視覺 token」)。
+     認 style 不認 fill 屬性:產品用 tick 的 style 給色時,屬性還是套件的灰。 */
+  & .recharts-cartesian-axis-tick-value[style*="rgb(102, 102, 102)"] > tspan,
+  & .recharts-polar-radius-axis-tick-value[style*="rgb(204, 204, 204)"] > tspan,
+  & :not(.recharts-label-list) > [style*="rgb(128, 128, 128)"] > tspan {
+    fill: var(--fg-secondary);
+  }
+  & .recharts-dot[stroke="#fff"],
+  & .recharts-sector[stroke="#fff"] {
+    stroke: transparent;
+  }
+  /* 滑過指示(Recharts 叫 tooltip cursor):Recharts 3.8.1 把它寫死成 #ccc —— 長條圖的帶是 fill '#ccc'(getCursorRectangle.ts:22),
+     折線 / 面積 / 散佈 / 雷達的線是 stroke '#ccc'(Cursor.tsx:107)。深色主題下是一條亮灰直條,不是 DS 的顏色。
+     帶 = 資料表格列的滑過色 --neutral-hover(半透明,疊在圖表所在的底上,兩個主題方向都對);
+     線 = --border,比網格線 --divider 高一階,才看得出「這條是滑過指示、不是網格」。
+     為什麼可以有這條帶 → hit-area-canonical.md「滑過原則」三-2 例外清單②;顏色與實測 → chart.spec.md「滑過指示」。 */
+  & .recharts-tooltip-cursor[fill="#ccc"] {
+    fill: var(--neutral-hover);
+  }
+  & .recharts-tooltip-cursor[stroke="#ccc"] {
+    stroke: var(--border);
+  }
+  /* @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:SVG 內層 group 與扇形都不是 tab stop(tab stop 是 .recharts-surface) */
+  & .recharts-layer,
+  & .recharts-sector {
+    outline-style: none;
+  }
+}

@@ -5,8 +5,10 @@
 // @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「**例外:字被截斷時 `tabIndex=0`**」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「分頁 / 左導覽的設定對話框因此沒有頁尾:每一頁各自存,沒有一顆按鈕管整個對話框」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**表單改過還沒存 → 先問;沒改過 → 直接關**」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——
@@ -33,18 +35,26 @@
  *         右欄沒有 SurfaceHeader / <header>、捲動區從右欄頂端開始、欄內標題都在捲動區裡(R24);右欄內容上方 = tight(R25,2026-11-27 user 回 H24a
  *         「確保左邊是 sidebar 右邊有按照 layout space 設計原則即可…」:兩欄頂端不要求對齊,右欄照 layoutSpace 規則 2)。為什麼擴這支、不另開:同一條規則只由一支閘守,
  *         這支已是「浮層範例契約」的住處(按開 Dialog、量像素、每列各自拆修法),兩欄的幾何此前沒有任何閘量(consumer 端 check_consumer_app_invariants.sh C19 只看原始碼簽名)。
- *         提示的讀屏描述(2026-11-28,R26;tooltip.spec.md「A11y 預設」):滑過觸發點打開提示後讀無障礙樹 —— 說明跟觸發點的讀屏名稱同字
- *         (InfoTooltip ⓘ、Button / SegmentedControl 純圖示)時觸發點沒有描述,不同字(Tag 截斷全文、Calendar 事件方塊)時描述 = 提示全文。
+ *         提示的讀屏描述(2026-11-28,R26;tooltip.spec.md「A11y 預設」):打開提示後讀無障礙樹 —— 提示的整句讀屏停在那裡本來就會念(名稱同字的 InfoTooltip ⓘ、
+ *         Button / SegmentedControl 純圖示、截斷的 Tag;名稱裡就有的帶 × 的 Tag、新分頁的連結、Calendar 事件方塊;常駐的描述就是它的停用原因)時不再念一次,
+ *         念不到(停權中的 Tag、「刪除帳號」的後果)時描述 = 提示全文。Tag 用鍵盤停上去量:沒有角色的元素,瀏覽器只在焦點停上去時才拿裡面的字當名稱,
+ *         2026-12-26 前只用滑過量,名稱讀到空的,鍵盤念兩次一直沒量到(BL-1363)。
  *         為什麼擴這支、不另開:Tooltip 在本閘「浮層家族」範圍、R7 已守浮層的 aria-describedby,沒有別支閘量提示開著時的讀屏名稱與描述。
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         「念過了」怎麼判的邊界(2026-12-26,R29,BL-1363;tooltip.spec.md「A11y 預設」同字、讀屏名稱):範例裡沒有的寫法,直接在空白頁跑現行原始碼的 alreadySaid,每一格再跟瀏覽器自己給的名稱對照。
+ *         拆法 = 改原始碼(收太寬、不看有沒有畫出來、不看前後還有沒有字、藏起來的不隔開),各自要讓點名的那幾格紅。
+ *         截斷標籤的停點(2026-12-26,R28,BL-1373;tag.spec.md「A11y 預設」Keyboard):整塊藏起來再切回來,真正畫出來的第一格,只有放不下的標籤是停點(鍵盤要到得了它的提示)。
+ *         為什麼擴這支:R26 已在這裡量同一批截斷的標籤。
  *         群組之間的分隔線(2026-12-22,S16;command.spec.md「A11y 預設」分隔線):CommandGroup 自己畫,兩個 CommandGroup 之間不手插 CommandSeparator(會變兩條線);
  *         Popover 要有浮層(2026-12-22,S17;popover.spec.md「A11y 預設」Esc 關閉):DS 原始碼裡每個 `<Popover>` 的子樹都要有 PopoverContent。只放根、把面板直接擺在頁面上時
  *         × 按了沒反應、Esc 也關不掉(2026-12-22 真瀏覽器實測:DataTable 四則面板頁、SortableList 三則)。刻意攤開的逐處登記在 STATIC_POPOVER_OK(處數 + 理由),登記對不上實際處數也紅。
  *         為什麼擴這支:浮層範例的契約只住這裡,S15 已經在讀 Popover 的 JSX;
  *         按鈕只管其中一頁的對話框沒有頁尾(S18;dialog.spec.md「Footer 按鈕」):標題列帶分頁(`<DialogHeader tabsSlot>`)的 DialogContent 不放 DialogFooter / SurfaceFooter / SaveFooter ——
  *         釘在對話框底下會讀成存整個對話框。管一整塊的按鈕才放那一塊的頁尾:裡面能單獨關掉的並排面板(<aside>)、疊在上面的對話框各有自己的頁尾,不算;左導覽那一種左欄包在子元件裡,這裡看不出來。
+ *         還沒存就關先問(2026-12-26,S19,BL-975):畫出 DialogContent / SheetContent、又接 useFormValidation 的元件,有兩個以上的 Field 或有 Textarea 時要畫 DiscardChangesDialog,或把 isDirty 回報給外層(onDirtyChange);只有一個短欄位的直接關,不判;
+ *         畫了確認框的元件裡「取消」不包 DialogClose / SheetClose(包了會走同一個 onOpenChange,按「取消」也被問)。要不要問只看原始碼有沒有接;沒接表單引擎的草稿這裡看不出來。
  *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
  *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
  *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
@@ -54,7 +64,7 @@
  *       寫回懸空的 aria-describedby、把卡片移開、把標題改回舊名、把地標名稱改回英文、把按鈕字改回英文、把兩個欄位值對調、拿掉欄位值的 break-words、
  *       把 break-words 換成 break-all、把溢出清單改成橫排、把 Coachmark 頁腳改成靠左、Coachmark 媒體區上方 / 左邊各多 4px、
  *       Coachmark 外殼壓回置中觸發點時的可用高度 370px、Coachmark 內容區改成不縮、兩欄 dialog 的標題列只蓋左半 / × 搬到右欄右上角浮著 /
- *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點同字時寫回 aria-describedby 而不同字時拿掉它、
+ *       兩欄共用一條捲軸 / 右欄頂端多一條標題列 / 右欄上方改成 8、提示的觸發點該念一次的接回提示的 aria-describedby 而該念兩個的拿掉它、
  *       勾選列的選項拿掉 aria-checked)必須紅在那一列 —— 少一列沒紅 = 量具沒在量它宣稱的東西 → exit 1;
  *       另有「乾淨對照」:注入本來就正確的歷史句(S5)不得讓任何一列紅 —— 防止量具把對的東西判錯、逼人改寫正確的句子(M37)。
  *       對修前建置(`--build=<修前 storybook-static>`)跑 = 天然對照組。
@@ -84,6 +94,7 @@ import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { bundleDsHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 /** 量哪一棵原始碼(預設本 repo;`--root=<修改前的整棵樹>` = 靜態的天然對照組) */
@@ -523,6 +534,37 @@ function runStatic(files, { quiet = false } = {}) {
     }
     visitS18(sf)
   }
+  // S19 改過還沒存就關先問(dialog.spec.md「還沒存就關」)。逐一看檔案頂層的宣告
+  let modalForms = 0
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !/<(?:Dialog|Sheet)Content\b/.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const at = (n) => `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
+    for (const st of sf.statements) {
+      const owner = st.name?.text ?? (ts.isVariableStatement(st) ? st.declarationList.declarations[0]?.name.getText() : null) ?? '(檔案頂層)'
+      const seen = { content: null, fields: 0, long: false, form: false, discard: false, report: false, closes: [] }
+      const look = (n) => {
+        const o = ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
+        const tag = o?.tagName.getText()
+        if (tag === 'DialogContent' || tag === 'SheetContent') seen.content ??= n
+        if (tag === 'Field') seen.fields += 1
+        if (tag === 'Textarea') seen.long = true
+        if (tag === 'DiscardChangesDialog') seen.discard = true
+        if (tag === 'DialogClose' || tag === 'SheetClose') seen.closes.push(n)
+        if (ts.isCallExpression(n) && n.expression.getText() === 'useFormValidation') seen.form = true
+        if (ts.isCallExpression(n) && n.expression.getText() === 'onDirtyChange') seen.report = true
+        ts.forEachChild(n, look)
+      }
+      look(st)
+      if (seen.content && seen.form) {
+        modalForms += 1
+        // 整個對話框只有一個短的控制項 → 直接關(同一段「不問」)
+        const short = seen.fields <= 1 && !seen.long
+        if (!short && !seen.discard && !seen.report) add('S19', `${at(seen.content)} ${owner}:有表單的對話框 / 側板,改過還沒存就關會直接丟掉 —— 用 isDirty 判、疊 DiscardChangesDialog(stories-helpers/scene/discard-changes-dialog.tsx)先問(dialog.spec.md「還沒存就關」)`)
+      }
+      if (seen.content && seen.discard) for (const c of seen.closes) add('S19', `${at(c)} ${owner}:畫了 DiscardChangesDialog,「取消」卻包在 ${c.openingElement?.tagName.getText()} 裡 —— 會走同一個 onOpenChange,按「取消」也被問;改成 onClick 直接關`)
+    }
+  }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
     if (!rel.startsWith('packages/design-system/src/')) continue
@@ -605,7 +647,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { commandGroups, popoverRoots, tabbedDialogs, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
+  const counts = { commandGroups, popoverRoots, tabbedDialogs, modalForms, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -630,6 +672,7 @@ const ROWS = {
   S16: '兩個 CommandGroup 之間不手插 CommandSeparator(線由 CommandGroup 自己畫;command.spec.md「分隔線」)',
   S17: '<Popover> 的子樹有 PopoverContent(沒有就沒有浮層,× 與 Esc 都關不掉;刻意攤開的逐處登記;popover.spec.md「A11y 預設」Esc 關閉)',
   S18: '標題列帶分頁的對話框沒有頁尾(按鈕只管其中一頁,接在那一頁的欄位下方;dialog.spec.md「Footer 按鈕」)',
+  S19: '兩個以上欄位或有多行文字的 Dialog / Sheet 表單:改過還沒存就關先問,按「取消」直接關(dialog.spec.md「還沒存就關」)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -656,7 +699,9 @@ const ROWS = {
   R23: '兩欄 dialog:兩欄各有自己的捲動區、各自捲 —— 捲一欄時另一欄與標題列不動(overlay-surface.spec.md「兩欄 dialog 組合 canonical」第 1 條)',
   R24: '兩欄 dialog:右欄沒有第二條標題列 —— 沒有 SurfaceHeader / <header>,捲動區從右欄頂端開始,欄內標題在捲動區裡隨內容捲(overlay-surface.spec.md「左導覽 + 右內容」+ header-canonical.spec.md「何時不用」)',
   R25: '兩欄 dialog:右欄內容上方 = tight(右欄照 layoutSpace 規則 2,第一個是標題 / 屬性清單等一般元素;兩欄頂端不要求對齊 —— overlay-surface.spec.md「左導覽 + 右內容」,user 2026-11-27 H24a)',
-  R26: '開著的提示:說明跟觸發點的讀屏名稱同字時觸發點沒有描述(讀屏不念兩次),不同字時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R26: '開著的提示:整句已經在名稱或常駐的描述裡時不再當描述念一次,念不到時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R29: '提示的字「念過了」怎麼判:瀏覽器停上去真的會念到整句才算,名稱是空的、沒畫出來的、只是數字或字的一截都不算(tooltip.spec.md「A11y 預設」;BL-1363)',
+  R28: '整塊藏起來再切回來,第一格只有放不下的標籤是 Tab 停點(tag.spec.md「A11y 預設」Keyboard;BL-1373)',
   R27: '浮層裡的勾選清單(CommandItem checkbox):點一列切換後,讀屏的 checked 每一列都等於勾選框畫的狀態 —— 依狀態篩選、SelectMenu 多選、行事曆「來源」(command.spec.md「A11y 預設」2026-12-01,BL-162)',
 }
 const results = new Map()
@@ -667,8 +712,39 @@ const mark = (id, ok, detail = []) => {
 const instrument = []
 
 // ─── 真建置 ──────────────────────────────────────────────────────────────────
+const R29_FULL = '退款原因與處理進度'
+const R29_CASES = [
+  ['標籤帶 ×', `<div tabindex="0"><span>${R29_FULL}</span><button aria-label="移除 ${R29_FULL}">×</button></div>`, R29_FULL, true],
+  ['<article> 停得到,瀏覽器不給名稱', `<article tabindex="0">${R29_FULL}</article>`, R29_FULL, false],
+  ['<figure> 停得到,瀏覽器不給名稱', `<figure tabindex="0">${R29_FULL}</figure>`, R29_FULL, false],
+  ['<fieldset> 停得到,瀏覽器不給名稱', `<fieldset tabindex="0">${R29_FULL}</fieldset>`, R29_FULL, false],
+  ['role=table 裡的一列停得到,瀏覽器不給名稱', `<div role="table"><div role="row" tabindex="0" data-at><span role="cell">${R29_FULL}</span></div></div>`, R29_FULL, false],
+  ['role=listitem 的卡', `<div role="list"><div role="listitem" tabindex="0" data-at>${R29_FULL}<p>處理中</p></div></div>`, R29_FULL, true],
+  ['處理中的按鈕,留寬的字藏著', '<button><span style="visibility:hidden">儲存</span><span>處理中</span></button>', '儲存', false],
+  ['提示整塊還沒顯示', '<button aria-label="新增"></button>', '<div style="display:contents">新增</div>', true, 'hidden'],
+  ['收起的 <details> 裡的字', `<div tabindex="0"><details><summary>原因</summary><p>${R29_FULL}</p></details></div>`, R29_FULL, false],
+  ['原生下拉沒選的選項', '<div tabindex="0">狀態<select tabindex="-1"><option>處理中</option><option>已退款</option></select></div>', '已退款', false],
+  ['看得到的字對讀屏藏起來', '<div tabindex="0"><span aria-hidden="true">12k</span><span>一萬兩千次</span></div>', '12k', false],
+  ['名稱 12、提示 2', '<button>12</button>', '2', false],
+  ['名稱 1,200、提示 200', '<button>1,200</button>', '200', false],
+  ['名稱接著還有字', '<button>已退款項目</button>', '已退款', false],
+  ['同樣的字、前後顛倒', '<div tabindex="0"><span>結帳</span><span>改版</span></div>', '改版 結帳', false],
+  ['日期區間,中間只有藏起來的箭頭', '<div tabindex="0"><span>2026/06/10</span><svg aria-hidden="true"></svg><span>2026/06/20</span></div>', '2026/06/10<svg aria-hidden="true"></svg>2026/06/20', true],
+  ['停用原因已經常駐', '<button aria-describedby="why">送出<span id="why" hidden>請先填寫請假日期</span></button>', '請先填寫請假日期', true],
+  ['有字又有自己的描述,title 沒有人念', '<button title="退款說明" aria-describedby="why">退款<span id="why" hidden>會寄給主管</span></button>', '退款說明', false],
+  ['名稱另外寫、提示是別的話', '<button aria-label="欄位設定"></button>', '顯示與排序', false],
+]
+/** 各自對到上面的格:收太寬(三格 + 表格的一列)、不看有沒有畫出來(兩格)、不看前後還有沒有字(三格)、跳過的不隔開(一格)、沒有另外的名稱時裡面的字接兩次(一格) */
+const R29_BREAKS = [
+  [/div\[tabindex\],span\[tabindex\]/, '[tabindex]'],
+  [/\|radio\|switch\|/, '|radio|row|switch|'],
+  [/ \|\| visibility !== shown \|\| \(display !== "contents" && node\.checkVisibility\?\.\(\) === false\)/, ''],
+  [/ && !\/\[\\p\{L\}[^\n]*?words\.slice\(-1\)\}`\)\)/, ''],
+  [/return " "/, 'return ""'],
+  [/\$\{label && inside \|\| /, '${inside || '],
+]
 async function runRuntime({ mutateRow = null } = {}) {
-  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
   // 預設建置要比 DS 原始碼新(過時 = STALE-BUILD,缺前置);`--build=` 指名另一份建置(天然對照組)時只要求它存在
   if (process.argv.some((a) => a.startsWith('--build='))) requireStorybookBuild(join(BUILD, 'index.json'))
@@ -976,11 +1052,12 @@ async function runRuntime({ mutateRow = null } = {}) {
       rec('R7', got.text.includes(phrase), `${id.split('--').join(' ')}:確認框 aria-describedby = ${got.ids.join(' ') || '(沒有)'},指到的字「${got.text.slice(0, 40)}」不含後果句「${phrase}」`)
     }
 
-    // R26 提示的讀屏描述不重複名稱(2026-11-28,tooltip.spec.md「A11y 預設」;0.1.0-beta.152 A2):
-    // 滑過觸發點、提示打開後,讀瀏覽器算好的無障礙樹(CDP Accessibility.getPartialAXTree,不讀屬性 —— M37)裡觸發點的名稱與描述。
-    // 同字的三格(InfoTooltip ⓘ、Button 純圖示、SegmentedControl 純圖示)描述必須是空的;不同字的兩格(Tag 截斷:div 沒有名稱、描述 = 全文;
-    // Calendar 事件方塊:名稱 = 標題 + 時間、提示 = 標題)描述必須 = 提示全文 —— 防止把該念的描述一起拿掉。
-    // 格子的前提(同字格名稱真的 = 提示、不同字格真的不同)不成立 = 儀器失效,不讀成通過。
+    // R26 提示的讀屏描述不重複(2026-11-28,tooltip.spec.md「A11y 預設」;0.1.0-beta.152 A2):
+    // 打開提示後,讀瀏覽器算好的無障礙樹(CDP Accessibility.getPartialAXTree,不讀屬性 —— M37)裡觸發點的名稱與描述。兩個方向:
+    // once  整句在名稱裡(同字,或名稱還有別的字)→ 描述裡沒有這句;own  整句在觸發點常駐的描述裡(停用原因)→ 描述就是那一份,只有一次;
+    // both  名稱與常駐描述都沒有這句 → 描述 = 提示全文,防止把該念的描述一起拿掉。
+    // 格子的前提(once 的名稱真的有這句、both 真的沒有)不成立 = 儀器失效,不讀成通過。
+    // Calendar 事件方塊 2026-12-26 從 both 改成 once(BL-1363):名稱是「標題，時間」,標題整句已經念過,再念一次就是同一句念兩次;兩個都要念的改由停權中的 Tag、「刪除帳號」的後果量。
     {
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Accessibility.enable')
@@ -991,13 +1068,18 @@ async function runRuntime({ mutateRow = null } = {}) {
       // 只認舊形狀時 1.4.2 上等不到「提示打開」= 儀器失效(CI 47655181678 overlay story contract)。R26 突變那一份同字(MUTATIONS.R26)。
       const OPEN_TIP = '[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]'
       const ECHO_CASES = [
-        ['design-system-components-infotooltip-展示--section-heading', '[data-slot="info-tooltip"]', 'same', 'InfoTooltip 展示「區塊標題旁」的 ⓘ', null],
-        ['design-system-components-button-展示--icon-only', 'button[aria-label="新增"]', 'same', 'Button 展示「純圖示」的「新增」', null],
-        ['design-system-components-segmentedcontrol-設計規格--icon-only-matrix', '[role="radio"][aria-label="靠左"]', 'same', 'SegmentedControl 設計規格「純圖示」的「靠左」', null],
-        // 截斷的 Tag:範例本身就截斷(不注入);取第一個字真的被截斷的標籤
-        ['design-system-components-tag-展示--truncation', '[data-tag-root]', 'differ', 'Tag 展示「截斷 + Tooltip」第一個截斷的標籤', 'truncated-tag'],
+        ['design-system-components-infotooltip-展示--section-heading', '[data-slot="info-tooltip"]', 'once', 'InfoTooltip 展示「區塊標題旁」的 ⓘ', null],
+        ['design-system-components-button-展示--icon-only', 'button[aria-label="新增"]', 'once', 'Button 展示「純圖示」的「新增」', null],
+        ['design-system-components-segmentedcontrol-設計規格--icon-only-matrix', '[role="radio"][aria-label="靠左"]', 'once', 'SegmentedControl 設計規格「純圖示」的「靠左」', null],
+        // 截斷的 Tag:範例本身就截斷(不注入);取第一個字真的被截斷的標籤。鍵盤停上去量(見檔頭)
+        ['design-system-components-tag-展示--truncation', '[data-tag-root]', 'once', 'Tag 展示「截斷 + Tooltip」第一個截斷的標籤', 'truncated-tag'],
+        ['design-system-components-tag-展示--dismissable', '[data-tag-root]', 'once', 'Tag 展示「可移除」截斷的標籤(名稱後面還有 × 的「移除 …」)', 'truncated-tag'],
         // Calendar 事件方塊:閘把標題那一段擠窄到截斷(範例在 1280 寬不截斷;截斷才開提示,truncated-text.spec.md)
-        ['design-system-components-calendar-展示--team-calendar', '[role="button"][aria-label]', 'differ', 'Calendar 展示「團隊行事曆」第一個有時段的事件方塊(擠窄到截斷)', 'squeeze-event'],
+        ['design-system-components-calendar-展示--team-calendar', '[role="button"][aria-label]', 'once', 'Calendar 展示「團隊行事曆」第一個有時段的事件方塊(擠窄到截斷)', 'squeeze-event'],
+        ['design-system-components-linkinput-展示--value-icon-probe', 'a[aria-label]', 'once', 'LinkInput「值的前綴圖示」截斷的新分頁連結', 'truncated-link'],
+        ['design-system-components-button-展示--disabled', 'button[aria-disabled="true"][aria-describedby]', 'own', 'Button 展示「停用」說明原因的「送出申請」', null],
+        ['design-system-components-tooltip-展示--non-button-trigger', '[data-tag-root]', 'both', 'Tooltip 展示「非 Button 元素」的「停權中」', 'keyboard'],
+        ['design-system-components-tooltip-設計原則--usage-guidance', 'button', 'both', 'Tooltip 設計原則「使用指引」的「刪除帳號」(補一句後果)', 'text:刪除帳號'],
       ]
       for (const [id, sel, kind, what, pick] of ECHO_CASES) {
         await open(id)
@@ -1005,7 +1087,10 @@ async function runRuntime({ mutateRow = null } = {}) {
           document.querySelectorAll('[data-r26-probe]').forEach((x) => x.removeAttribute('data-r26-probe'))
           const all = [...document.querySelectorAll(`#storybook-root ${sel}`)]
           let el = all[0]
-          if (pick === 'truncated-tag') el = all.find((x) => { const t = x.querySelector('[data-tag-text]'); return t && t.scrollWidth > t.clientWidth })
+          const clipped = (x, part) => { const t = x.querySelector(part); return t && t.scrollWidth > t.clientWidth }
+          if (pick === 'truncated-tag') el = all.find((x) => clipped(x, '[data-tag-text]'))
+          if (pick === 'truncated-link') el = all.find((x) => clipped(x, '.truncate'))
+          if (pick?.startsWith('text:')) el = all.find((x) => x.textContent.trim() === pick.slice(5))
           if (pick === 'squeeze-event') {
             el = all.find((x) => x.querySelector('[data-calendar-time]') && x.querySelector('.truncate'))
             if (el) el.querySelector('.truncate').style.maxWidth = '30px'
@@ -1016,7 +1101,8 @@ async function runRuntime({ mutateRow = null } = {}) {
         }, { sel, pick })
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
         await settle()
-        await page.hover('[data-r26-probe]', { timeout: 10_000 })
+        if (/tag|keyboard/.test(pick ?? '')) { await page.keyboard.press('Shift'); await page.focus('[data-r26-probe]') } // 按過鍵再聚焦 = 鍵盤停上去
+        else await page.hover('[data-r26-probe]', { timeout: 10_000 })
         // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
         // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
         await waitFor((tip) => {
@@ -1032,16 +1118,61 @@ async function runRuntime({ mutateRow = null } = {}) {
         const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })
         const name = flat(nodes[0]?.name?.value), desc = flat(nodes[0]?.description?.value)
         if (!tipText) fail(`R26 ${what}:提示開著卻讀不到提示字`)
-        if (kind === 'same') {
-          if (name !== tipText) fail(`R26 ${what}:讀屏名稱「${name}」≠ 提示「${tipText}」—— 這一格量不到「同字」`)
-          rec('R26', desc === '' || desc !== name, `${what}:讀屏名稱「${name}」、描述「${desc}」—— 同一句念兩次`)
-        } else {
-          if (name === tipText) fail(`R26 ${what}:讀屏名稱與提示同字「${name}」—— 這一格量不到「不同字」`)
-          rec('R26', desc === tipText, `${what}:讀屏名稱「${name}」、描述「${desc}」≠ 提示全文「${tipText}」—— 不同字的說明被拿掉了`)
-        }
+        const times = desc.split(tipText).length - 1, spoken = `名稱「${name}」、描述「${desc}」`
+        if (kind === 'both' ? name.includes(tipText) : kind === 'once' && !name.includes(tipText)) fail(`R26 ${what}:${spoken}、提示「${tipText}」—— 這一格量不到「${kind}」`)
+        if (kind === 'once') rec('R26', times === 0, `${what}:${spoken} —— 同一句念兩次`)
+        if (kind === 'own') rec('R26', desc === tipText, `${what}:${spoken} —— 原因應該剛好念一次「${tipText}」`)
+        if (kind === 'both') rec('R26', desc === tipText, `${what}:${spoken}≠ 提示全文「${tipText}」—— 該念的說明被拿掉了`)
         await page.mouse.move(0, 0)
       }
       await cdp.detach().catch(() => {})
+    }
+
+    // R29 「念過了」的邊界(BL-1363):[說明, 觸發點, 提示, 念過了嗎, 提示的 visibility]。說念過的,那句一定要在瀏覽器給的名稱、值、描述裡;
+    // 說沒念過的,那句一定不能是瀏覽器給的名稱的一整段。對不上 = 這張表寫錯(儀器失效),不是程式錯。
+    {
+      const SOURCE = 'components/Tooltip/tooltip-trigger-name.ts'
+      const broken = mutateRow === 'ALL' || mutateRow === 'R29' ? mutantFor(ROOT, SOURCE, (src) => R29_BREAKS.reduce((text, [from, to]) => replaceOnce(text, from, to), src)) : undefined
+      const code = await bundleDsHarness({ root: ROOT, harnessName: 'already-said.tsx', harness: `import { alreadySaid } from '@/design-system/${SOURCE.slice(0, -3)}'\nwindow.__alreadySaid = alreadySaid`, mutate: broken })
+      broken?.assertApplied()
+      const cdp = await page.context().newCDPSession(page), flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim(), bare = (t) => String(t ?? '').replace(/\s/g, '')
+      await page.goto('about:blank'); await cdp.send('Accessibility.enable'); await page.addScriptTag({ content: code })
+      for (const [what, trigger, tip, said, visibility = 'visible'] of R29_CASES) {
+        const got = await page.evaluate(({ trigger, tip, visibility }) => {
+          document.body.innerHTML = `<div id="at">${trigger}</div><div id="tip" role="tooltip" style="visibility:${visibility}">${tip}</div>`
+          const el = window.__r29 = document.querySelector('[data-at]') ?? document.querySelector('#at').firstElementChild
+          el.focus()
+          return { said: window.__alreadySaid(el, document.querySelector('#tip')), words: document.querySelector('#tip').textContent }
+        }, { trigger, tip, visibility })
+        const { result } = await cdp.send('Runtime.evaluate', { expression: 'window.__r29' }), { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })
+        const ax = nodes[0], name = flat(ax?.name?.value), all = bare([name, ax?.value?.value, ax?.description?.value].join(''))
+        if (said ? !all.includes(bare(got.words)) : ` ${name} `.includes(` ${flat(got.words)} `)) fail(`R29 ${what}:表上寫「${said ? '念過' : '沒念過'}」,瀏覽器給的名稱是「${name}」`)
+        rec('R29', got.said === said, `${what}(名稱「${name}」、提示「${flat(got.words)}」):判成${got.said ? '念過、不掛描述' : '沒念過、又念一次'}`)
+      }
+      await cdp.detach().catch(() => {})
+    }
+
+    // R28 整塊藏起來再切回來,第一格的停點就對(BL-1373;tag.spec.md「A11y 預設」Keyboard:只有放不下的標籤停得到):
+    // 藏著時放字的那一格寬 0,被當成放不下的話,切回來第一格每一顆都是停點,下一格才拿掉。
+    // 第一格 = 那一格裡最後一個尺寸觀察的回呼才讀(元件自己的先跑完、畫面還沒更新);沒真的藏住、範例裡沒有兩種標籤 = 儀器失效。
+    for (const [id, what] of [['design-system-components-tag-展示--dismissable', 'Tag 展示「可移除」'], ['design-system-components-tag-展示--truncation', 'Tag 展示「截斷 + Tooltip」']]) {
+      await open(id)
+      const hide = await page.evaluate(async () => {
+        const root = document.querySelector('#storybook-root')
+        window.__tagStops = () => [...document.querySelectorAll('[data-tag-root]')].map((t) => { const x = t.querySelector('[data-tag-text]'); return { name: x.textContent, cut: x.scrollWidth > x.clientWidth, stop: t.tabIndex === 0 } })
+        const before = window.__tagStops()
+        root.style.setProperty('display', 'none', 'important')
+        for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) // 讓尺寸觀察與重畫都跑過
+        return { before, gone: root.getClientRects().length === 0 }
+      })
+      if (!hide.gone || !hide.before.some((t) => t.cut) || !hide.before.some((t) => !t.cut)) fail(`R28 ${what}:沒真的藏住,或沒有同時有放得下與放不下的標籤(${JSON.stringify(hide)})`)
+      await mutate('R28')
+      const first = await page.evaluate(() => new Promise((done) => {
+        document.querySelector('#storybook-root').style.removeProperty('display')
+        requestAnimationFrame(() => { const mark = document.createElement('i'); document.body.append(mark); const last = new ResizeObserver(() => { last.disconnect(); mark.remove(); done(window.__tagStops()) }); last.observe(mark) })
+      }))
+      const wrong = first.filter((t) => t.stop !== t.cut)
+      rec('R28', wrong.length === 0, `${what}切回來第一格:${wrong.map((t) => `「${t.name}」${t.cut ? '放不下卻不是停點' : '放得下卻是停點'}`).join('、')}`)
     }
 
     // R27 浮層裡的勾選清單,讀屏拿得到每一列勾了沒(2026-12-01,BL-162;command.spec.md「A11y 預設」勾選列):
@@ -1500,7 +1631,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (e instanceof StoryRenderInstrumentError || e?.name === 'StoryRenderInstrumentError') instrument.push(e.message)
     else instrument.push(String(e?.stack ?? e))
   } finally {
-    await browser.close().catch(() => {})
+    await closeBrowserBetweenRounds(browser).catch(() => {})
     await Promise.race([server.stop?.(), new Promise((r) => setTimeout(r, 3000))]).catch(() => {})
   }
   return out
@@ -1583,15 +1714,20 @@ const MUTATIONS = {
     const body = document.querySelector('[role="dialog"][data-state="open"] [data-dialog-body]')?.lastElementChild?.querySelector('[data-radix-scroll-area-viewport] [data-layout-body]')
     if (body) body.style.setProperty('padding-top', '8px', 'important')
   },
-  // R26:拿掉修法 = 回到 Radix 預設 —— 同字格寫回 aria-describedby(指到開著的提示);不同字格反過來拿掉它(= 把該念的描述一起拿掉的錯修法)
+  // R26:拿掉修法 = 回到 Radix 預設 —— 該念一次的格把提示的 id 接回 aria-describedby(常駐的留著);該念兩個的格反過來拿掉它(= 把該念的描述一起拿掉的錯修法)
   R26: () => {
     const t = document.querySelector('[data-r26-probe]')
     // 開著的提示給讀屏的那一份:內容本身(react-tooltip 1.4 沒有 aria-label 時)或內容裡的 VisuallyHidden(1.2 / 有 aria-label),同 R26 量測的 OPEN_TIP
     const tip = document.querySelector('[data-radix-popper-content-wrapper] > [role="tooltip"]:not([data-state="closed"]), [data-radix-popper-content-wrapper] > :not([data-state="closed"]) > [role="tooltip"]')
     if (!t || !tip) return
-    if (t.hasAttribute('aria-describedby')) t.removeAttribute('aria-describedby')
-    else t.setAttribute('aria-describedby', tip.id)
+    const own = (t.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== tip.id)
+    if (t.getAttribute('aria-describedby')?.split(' ').includes(tip.id)) t.removeAttribute('aria-describedby')
+    else t.setAttribute('aria-describedby', [...own, tip.id].join(' '))
   },
+  // R29:拆法在原始碼(R29_BREAKS),頁面上不用動
+  R29: () => {},
+  // R28:拿掉修法 = 藏著時寬 0 被當成放不下 —— 每一顆標籤都掛上停點
+  R28: () => { for (const t of document.querySelectorAll('[data-tag-root]')) t.tabIndex = 0 },
   // R27:拿掉修法 = 回到 2026-12-01 前 —— 選項上沒有 aria-checked,只剩 cmdk 跟著游標走的 aria-selected
   R27: () => { for (const o of document.querySelectorAll('[cmdk-item][role="option"]')) o.removeAttribute('aria-checked') },
   // R16:照 action-bar :109「沒有標題 → 靠左」的錯誤推論把頁腳改成靠左(單步卡)
@@ -1663,6 +1799,10 @@ const STATIC_MUTANTS = [
   ['S17', 'packages/design-system/src/__selftest__/popover-root-only-before.stories.tsx', 'function ProjectViewsPanel() {\n  return (\n    <Popover>\n      <div className="flex w-72 flex-col"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></div>\n    </Popover>\n  )\n}'],
   // S17 同族:有觸發鈕、沒有內容(按了什麼都不會出現)
   ['S17', 'packages/design-system/src/__selftest__/popover-trigger-only-before.stories.tsx', 'const a = <Popover><PopoverTrigger asChild><Button variant="tertiary">調整欄位順序</Button></PopoverTrigger></Popover>'],
+  // S19:dialog.stories.tsx「表單」2026-12-26 前的形狀;接了確認框、「取消」還包在 DialogClose 裡
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-no-ask-before.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-long-text.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Textarea {...form.getInputProps("name")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-cancel-asks.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter><DiscardChangesDialog open={ask} onOpenChange={setAsk} onConfirm={() => setOpen(false)}>還沒儲存</DiscardChangesDialog>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
   // S18 同族:並排面板的頁尾(「還原 / 儲存」)搬到分頁的對話框 —— 只存「一般」那一頁,卻釘在整個對話框底下
   ['S18', 'packages/design-system/src/__selftest__/tabbed-settings-save-footer.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs value={page} onValueChange={setPage}>\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form id="general">欄位</form></TabsContent></DialogBody>\n      <SaveFooter form={form} formId="general" />\n    </Tabs>\n  </DialogContent>\n)'],
   // S18:dialog.stories.tsx「標頭內含分頁」2026-12-24 前的形狀 —— 分頁底下一顆頁尾「儲存」,存完就關
@@ -1680,6 +1820,10 @@ const STATIC_CLEAN = [
   // S17 乾淨對照:同一塊面板接成真的浮層(sortable-list.stories.tsx 2026-12-22 後的形狀)、內容由外面給的轉手殼 → 不紅
   ['packages/design-system/src/__selftest__/clean-popover-with-content.stories.tsx', 'function ProjectViewsPanel({ defaultOpen }: { defaultOpen: boolean }) {\n  return (\n    <Popover defaultOpen={defaultOpen}>\n      <PopoverTrigger asChild><Button variant="tertiary">檢視：產品路線圖</Button></PopoverTrigger>\n      <PopoverContent align="start"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></PopoverContent>\n    </Popover>\n  )\n}'],
   ['packages/design-system/src/__selftest__/clean-popover-passthrough.tsx', 'function FilterShell({ children }: { children: React.ReactNode }) { return <Popover>{children}</Popover> }'],
+  // S19 乾淨對照:接了確認框、「取消」直接關;頁面上的表單(沒有對話框)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-one-short-field.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['packages/design-system/src/__selftest__/clean-form-dialog-asks.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button><Button variant="primary">建立</Button></DialogFooter><DiscardChangesDialog open={ask} onOpenChange={setAsk} onConfirm={() => setOpen(false)}>還沒儲存</DiscardChangesDialog>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['packages/design-system/src/__selftest__/clean-page-form.stories.tsx', 'function PageForm() { const form = useFormValidation({ initialValues: { name: "" } }); return <form onSubmit={form.handleSubmit} /> }'],
   // S18 乾淨對照:分頁的設定對話框沒有頁尾、頁尾在疊上去的確認框裡 → 不紅
   ['packages/design-system/src/__selftest__/clean-tabbed-settings.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form><Button type="submit" variant="primary">儲存</Button></form></TabsContent></DialogBody>\n    </Tabs>\n    <Dialog><DialogContent><DialogFooter><Button variant="primary" danger>不儲存並關閉</Button></DialogFooter></DialogContent></Dialog>\n  </DialogContent>\n)'],
   // S18 乾淨對照:分頁裡打開的並排面板,按鈕管整個面板 → 放面板自己的頁尾,不算對話框的 → 不紅
@@ -1729,7 +1873,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
@@ -1789,8 +1933,8 @@ if (!STATIC_ONLY) {
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
-  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:同字三格 + 不同字兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 5, R27: 3 }
+  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的八格 + 兩個都念的兩格,拆法對兩種格各自反過來)
+  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

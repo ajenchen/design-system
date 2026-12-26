@@ -98,6 +98,7 @@ Field 若需要次要 action（如「重設」「全選」「從範本帶入」�
 | 元素 | Token / 值 |
 |---|---|
 | FieldLabel（一般） | `text-body`（14px）/ `text-foreground`（neutral-9）;閱讀情境 `text-fg-secondary`(見「閱讀情境」) |
+| FieldLabel 的長字 | 沒有空白的長字在字中間斷,不撐開表單、不蓋到控件;標籤在上、在左、在不在 `FieldGroup` 裡都一樣。一般的字不斷開。換行與軟連字號見 `./field-group.spec.md`「標籤欄寬」 |
 | FieldLabel（disabled） | `text-body` / `text-fg-disabled`（neutral-6） |
 | FieldLabel 的 required `*` | `text-fg-muted`（neutral-7），**貼齊 label 文字無 gap**，disabled 時 `text-fg-disabled` |
 | FieldDescription（一般） | `text-body`（14px）/ `text-fg-secondary`（neutral-8）;字數計數（同一行的右端）同字級同色 + `tabular-nums`、說明 ↔ 計數 `gap-x-3`（`./field-controls.spec.md`「字數計數」） |

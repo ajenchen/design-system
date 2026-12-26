@@ -32,7 +32,7 @@
  *            這則 story 沒有 Toaster,所以用同值的一層代替真 Toast:比的是「拖影跟整頁比、在 Toast 那一層之上」,不是 sonner 本身(sonner 在整頁那一層由 A / B / C 量)。
  *          G 主內容區裡的全螢幕層(原始碼段,不需要 storybook;2026-12-24):層直接放 `<main>` 或放在主內容區的 ScrollArea 裡,
  *            沒聚焦與焦點停在捲動區時都蓋住右側面板與 AI 入口鈕;ScrollArea 的捲軸與焦點框圖層在 z 1 的黏頂列上面;ScrollArea 捲到外層頁面 z 2 的黏頂頁首底下時,框圖層不畫到頁首上。
- *          H 產品自己加的 class 與 style(原始碼段;2026-12-25):決策卡的 `max-h-*`、位置與 z 照產品寫的,標題列與按鈕都還在;
+ *          H 產品自己加的 class 與 style(原始碼段;2026-12-25):決策卡的 `max-h-*`、位置與 z 照產品寫的,標題列與按鈕都還在;輸入區下面後來才多出東西時,卡片不超出面板(BL-1318);
  *            AI 入口鈕的 `hidden` 與 `style`(藏起來、濾鏡、縮放、內距)整顆有作用、看得到的地方點得到,`z-50` 與產品自己 CSS 的 z-index 都壓得過 z 30 的東西。
  *   紅: 任一條不符 → exit 1。`--selftest` 每個對照組都必須紅在它該紅的地方,少一個 = 量具沒在量它宣稱的東西 → exit 1:
  *       S:在原始碼注入未登記的值 / 在未登記的檔用已登記的值 / 拿掉一個成員 / 把 Toast 的值改到 Tooltip 之上 / 局部列塞 35 / 程式不再用某個登記值 /
@@ -414,16 +414,16 @@ const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() =
 >{children}</AppShell>
 const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
 // 產品自己加的 max-h-* 與位置(H 段)
-const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
-  <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
-    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
+const Ask = ({ own, direct }: any) => <div data-ask-box="" style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
+  {React.createElement(direct ? React.Fragment : 'div', direct ? null : { className: 'relative' }, <AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} />, <AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
+    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} />)}</AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
   zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
-  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />,
+  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />, 'ask-pushed': () => <Ask />, 'ask-direct': () => <Ask direct />,
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
   bar: () => inArea(false),
@@ -560,11 +560,44 @@ const OWN_ROWS = [
     const m = await page.evaluate(() => { const c = document.querySelector('[data-apart]'), r = c.getBoundingClientRect(), last = [...c.querySelectorAll('button')].at(-1).getBoundingClientRect(); return { height: r.height, inside: last.bottom <= r.bottom && last.top >= r.top } })
     return [Math.abs(m.height - 200) < 0.5 && m.inside, JSON.stringify(m)]
   } },
+  { id: 'H-ask-pushed', group: 'own', show: 'ask-pushed', what: '開好之後,產品在輸入區下面多放一塊、又變高:決策卡上緣還在面板裡,選項區留在原本讀到的地方', run: async ({ page, d }) => {
+    await d.settle()
+    const after = async (height, readTo) => { // 不經 React 放進去:面板與卡片都沒有重畫,只有卡片被往上推
+      await page.evaluate((h) => {
+        const slot = document.querySelector('[data-apart]').parentElement
+        const block = slot.parentElement.querySelector('[data-pushed]') ?? Object.assign(document.createElement('div'), { style: 'flex: none' })
+        block.setAttribute('data-pushed', ''); block.style.height = `${h}px`; slot.after(block)
+      }, height)
+      await d.settle()
+      return page.evaluate((to) => {
+        const card = document.querySelector('[data-apart]'), area = card.querySelector('[data-radix-scroll-area-viewport]')
+        if (to) area.scrollTop = to
+        return { over: Math.round(card.closest('[role="complementary"]').getBoundingClientRect().top - card.getBoundingClientRect().top), read: Math.round(area.scrollTop) }
+      }, readTo)
+    }
+    const added = await after(340, 40), grown = await after(380)
+    if (added.over <= 0 && added.read !== 40) throw new InstrumentError(`H-ask-pushed:選項區捲不到 40(${added.read}),量不到「留在原本讀到的地方」`)
+    return [added.over <= 0 && grown.over <= 0 && grown.read === 40, JSON.stringify({ added, grown })]
+  } },
+  { id: 'H-ask-direct', group: 'own', show: 'ask-direct', what: '決策卡直接放在面板底下(外面沒有包一層),面板變矮:上緣與 × 還在面板裡', run: async ({ page, d }) => {
+    await d.settle()
+    const at = (height) => page.evaluate(async (h) => {
+      const card = document.querySelector('[data-apart]'), panel = card.closest('[role="complementary"]')
+      if (h) { document.querySelector('[data-ask-box]').style.height = `${h}px`; await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))) }
+      return { direct: card.parentElement === panel, height: Math.round(card.offsetHeight), over: Math.round(panel.getBoundingClientRect().top - card.getBoundingClientRect().top) }
+    }, height)
+    const open = await at(), small = await at(300)
+    if (!open.direct || open.height <= 300) throw new InstrumentError(`H-ask-direct:情境沒造出來(${JSON.stringify(open)})`)
+    return [open.over <= 0 && small.over <= 0, JSON.stringify({ open, small })]
+  } },
 ]
 const OWN_MUTANTS = [
   ...FAB_MUTANTS,
   { id: 'ask-place-fixed', what: '決策卡的位置與 z 產品改不動', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /absolute inset-x-0 bottom-0 z-10 flex flex-col/, 'absolute inset-x-0 bottom-0! z-10! flex flex-col') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
+  { id: 'limit-only-panel', what: '決策卡只在面板大小變時重算上限', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /level && level !== panel;/, 'level && level === panel;') },
+  { id: 'limit-misses-panel', what: '決策卡不看面板自己的大小', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-direct'], apply: (s) => replaceOnce(s, /\n {4}panelSize\.observe\(panel\)/, '') },
+  { id: 'limit-loses-place', what: '拿掉上限那一刻去量版面(選項區彈回頂端、捲到一半的停下來)', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /const \{ maxHeight \} = getComputedStyle\(card\)/, '$&; void card.offsetHeight') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [
@@ -572,9 +605,9 @@ const LAYER_MUTANTS = [
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
   { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
-  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
-  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 z-20 ') },
-  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 ') },
+  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-1 flex touch-none/, "'flex touch-none") },
+  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-1 /, 'absolute inset-0 z-20 ') },
+  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-1 /, 'absolute inset-0 ') },
 ].map((m) => ({ ...m, group: 'layer' }))
 current = 'G'
 rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: [...LAYER_ROWS, ...OWN_ROWS], mutants: [...LAYER_MUTANTS, ...OWN_MUTANTS], selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住;產品自己加的 class 與 style 有作用(逐列見上)')

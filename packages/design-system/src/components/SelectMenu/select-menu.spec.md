@@ -195,8 +195,8 @@ Popover（浮動容器，handle 展開 / 定位）
 
 - **預設 `false`,不開就跟以前完全一樣**:每一列都在 DOM。
 - **什麼時候開**:選項上千個、而且清單打開或打字篩選時感覺得到卡。幾百個以下不必開;選項來自伺服器時,先用遠端搜尋(下一節)讓清單變短。
-- **開了之後不變的**:方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過);打字篩選的結果與排序;選單打字跳到項目;群組標題與分隔線;浮層寬度不隨捲動變(最寬的那一列一直留著)。
-- **開了之後要付的代價**:瀏覽器的頁內搜尋(`⌘F` / `Ctrl+F`)找不到還沒畫出來的列,也不能一次選取整份清單的文字。自動測試要點某一列時,先捲到那裡或打字篩選。清單開著、又捲到中間時,上面一次多出或少掉很多筆,看到的內容會跟著跑(每一列都畫時,瀏覽器會停在原來那幾筆);要更新的資料多,先關上清單,或等它關了再換。
+- **開了之後不變的**:方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過);打字篩選的結果與排序;選單打字跳到項目;群組標題與分隔線;浮層寬度不隨捲動變(最寬的那一列一直留著);清單開著、捲到中間時,上面多出或少掉幾筆,看到的那幾筆留在原處,跟每一列都畫時一樣。
+- **開了之後要付的代價**:瀏覽器的頁內搜尋(`⌘F` / `Ctrl+F`)找不到還沒畫出來的列,也不能一次選取整份清單的文字。自動測試要點某一列時,先捲到那裡或打字篩選。
 - **讀屏照樣念得出「第幾項、共幾項」**:每一列都標 `aria-posinset` / `aria-setsize`。沒畫的列不在 DOM,瀏覽器自己算會念成「共 20 項」(WAI-ARIA 1.2:全部都在 DOM 時才可以不標,<https://www.w3.org/TR/wai-aria-1.2/#aria-setsize>)。選單以一個 `DropdownMenuGroup` 為一份。
 - **列要用本元件的列**:選單的列可以包一層自己的元件,裡面仍要是 `DropdownMenuItem` 這一族;同一種列(有沒有說明文字算兩種)當作一樣高,先估、畫出來再量。打字跳到項目靠 `children` 是字串或 `textValue`,包了自己的元件就把 `textValue` 一起傳出來。
 
@@ -299,7 +299,7 @@ SelectMenu 的顏色全部來自既有的語意 token、不新增。要改色,�
 | 滑鼠滑過的列 | `bg-neutral-hover` | 外層 cmdk `CommandItem` |
 | 鍵盤移到的列 | 只畫框(`focus-ring-inset`)、不上底色,滑鼠停留列的底色一起消失 | 同上;規則與原話住 `../Menu/menu-item.spec.md`「狀態」表「鍵盤焦點／游標」列〔UD-D11〕 |
 | 單選已選的列 | `bg-neutral-selected`;與滑過、鍵盤框疊加時照 `item-anatomy.spec.md`「選中 × 互動疊加」格 | 同上 |
-| 列裡的內容 | 內層 `MenuItem` 強制 `!bg-transparent`,只管排版 | `../Command/command.tsx#CommandItem` |
+| 列裡的內容 | 內層 `MenuItem` 強制 `bg-transparent!`,只管排版 | `../Command/command.tsx#CommandItem` |
 
 所以設計規格頁不做 ColorMatrix(只會重複 MenuItem / DropdownMenu / Popover 的矩陣):只有 `Overview` / `Inspector` / `SizeMatrix` / `Accessibility`。功能組合(single / multi / searchable / creatable / grouped —— 這才是 SelectMenu 的決策面向)在 `Inspector` 切換;清單訊息與停用原因看展示 `OptionStates`,全選與底部按鈕看展示 `ButtonTrigger`。
 
@@ -369,7 +369,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項,單選、多選都一樣(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter` / `E-menu-footer-space`)
 - Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)。收起時不回觸發欄位:`onCloseAutoFocus` 擋掉 Radix 還焦點那一步
-  - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
+  - 反白的已是目前值、或還停在清單打開時選著的那一項(清單開著時外面換了值【AI 推導 2026-12-26】)→ 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
   - 觸發欄位在對話框 / 小面板(`role="dialog"`)裡 → 只在那一層裡走、到邊緣繞回(`../Popover/popover.spec.md`「A11y 預設」);頁面上已經沒有下一格 → 焦點留在觸發欄位(「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`)
 - Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**(浮層內搜尋框(有的話)→ 清單捲動區(選項多到要捲動時才是一格)→ 底部的按鈕(全選、`footer`,有的話)→ 回到第一格);選項不是 Tab 的一格,用方向鍵走。離開面板用 `Esc` 或點外面。理由:面板裡有搜尋框和按鈕、焦點會進到面板,是對話框型的彈出
   - 焦點停在開啟時的程式落點(清單 `[cmdk-list]`,tabIndex -1)時也一樣留在面板裡

@@ -390,14 +390,14 @@ DataTable 格子不照本節:頭像對整列中線、列高由表決定(`../../c
 
 列尾可以放開關、勾選框、下拉。放哪、對哪條線照 `row-suffix.spec.md`「列後面的東西:三個位置」;開關(sm / md 20、lg 24)與勾選框(16 / 20)都不超過 24,不會撐高那一行。
 
-**點擊語義:整列是唯一可以按的東西。** 點列上任何地方 = 切換這個開關;不做「點列去別頁、點開關才切換」。開關只是畫面(不可聚焦、`aria-hidden`),所以**列自己要宣告狀態**:`role="menuitemcheckbox"`(或 `"switch"`)+ `aria-checked` —— 漏了,讀屏完全聽不到開或關。
+**點擊語義:整列是唯一可以按的東西。** 點列上任何地方 = 切換這個開關;不做「點列去別頁、點開關才切換」。開關只是畫面(不可聚焦、`aria-hidden`、滑鼠穿過去點到列;少了最後一樣,點在開關上焦點會跑到開關、不在列上),所以**列自己要宣告狀態**:`role="menuitemcheckbox"`(或 `"switch"`)+ `aria-checked` —— 漏了,讀屏完全聽不到開或關。
 
 ```tsx
 // ✅ 不在 DropdownMenu 裡的 MenuItem:開關只畫狀態,列自己宣告狀態
 <MenuItem
   role="menuitemcheckbox"
   aria-checked={dark}
-  endContent={<Switch checked={dark} tabIndex={-1} aria-hidden />}
+  endContent={<Switch checked={dark} tabIndex={-1} aria-hidden className="pointer-events-none" />}
   onClick={() => setDark(!dark)}
 >
   Dark mode

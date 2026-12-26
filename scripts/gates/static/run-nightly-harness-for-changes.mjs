@@ -65,7 +65,7 @@
  *   --shard=k/n 只跑挑到的第 k、k+n、k+2n… 支(CI matrix 分格;每格各自挑同一份、各跑各的,聯集 = 全部挑到的)
  *   --list 只列挑到哪幾支與理由,不跑;另列夜間整套哪幾段要重跑、哪幾段可以引用上一輪(nightlyPartsToRerun);--all 不看改動、候選全跑(量時間用,不給 CI 用)
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -76,6 +76,7 @@ import { gateMetaLaneMemberBudgets, gateMetaMemberArgs, gateMetaMemberReported, 
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
+import { describeEscaped, runChild } from '../../lib/member-process.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
@@ -312,38 +313,31 @@ export async function prepareNightlyHarnessEnvironment({ environment = process.e
 }
 
 /**
- * 跑一支。收尾照夜間執行器(harness-runner.mjs executeHarnessCommand):子行程自成行程群組、結束或逾時後整組收掉
- *(spawnSync 逾時只砍得到直接子行程,背景孫行程會繼續寫隔離 HOME),隔離 HOME 用 removeHome(= common.mjs
+ * 跑一支。跑與收尾用夜間那支也用的 runChild(lib/member-process.mjs):自成行程群組、結束或逾時後整組收掉,逾時還會先量出另開群組的子孫(Playwright 的
+ * Chromium)一起收 —— 頁面卡在停不下來的迴圈時,Chromium 收不到「爸爸不在了」,會留著吃滿一顆核心、越吃越多記憶體,後面的測試跟著逾時(2026-12-26)。隔離 HOME 用 removeHome(= common.mjs
  * removeTreeRepairingOwnerPermissions,被砍的行程留下的唯讀目錄先補擁有者權限再刪)。清不掉 → 這支記 FAIL 並寫明,不讓整支 runner 崩潰
  *(0.1.0-beta.162 ciharness 本機實跑:test-consumer-governance 逾時被砍,closed hook 工具目錄留在隔離 HOME,舊寫法 rmSync 丟 ENOTEMPTY,
  * runner 當場崩潰、其後 27 支沒跑)。
  */
-export function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, root = ROOT }) {
+export async function runNightlyHarnessMember(candidate, { harnessEnv, removeHome, root = ROOT }) {
   const home = mkdtempSync(join(tmpdir(), 'nightly-harness-home-'))
   const env = harnessEnv(home)
   if (candidate.suiteMember) env.GOVERNANCE_HARNESS_SUITE_ACTIVE = '1'
   // 夜間 non-meta 那一格沒設、core lane 明文拿掉(run-gate-meta-tests.mjs:storybook 不是 lane-build 就 delete);PR job 層為了 ci-workflow-scope 宣告了,這裡照夜間拿掉
   delete env.GOVERNANCE_BROWSER_REQUIRED
   const argv = candidate.path.endsWith('.test.mjs') ? ['--test', candidate.path] : gateMetaMemberArgs(candidate.path)
-  const started = Date.now()
-  const groups = process.platform !== 'win32'
-  const r = spawnSync(process.execPath, argv, {
-    cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], detached: groups,
-    timeout: candidate.timeoutMs ?? undefined, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
-  })
-  if (groups && r.pid) { try { process.kill(-r.pid, 'SIGKILL') } catch {} }
+  const r = await runChild(process.execPath, argv, { cwd: root, env, timeoutMs: candidate.timeoutMs })
   let cleanupError = null
   try {
     if (!removeHome(home).removed) cleanupError = `隔離 HOME 清不掉:${home}`
   } catch (error) {
     cleanupError = `隔離 HOME 清不掉:${home}:${error.message}`
   }
-  const seconds = Number(((Date.now() - started) / 1000).toFixed(1))
-  const timedOut = r.error?.code === 'ETIMEDOUT'
-  const unreported = r.status === 0 && !gateMetaMemberReported(candidate.path, r.stdout ?? '') ? '結束碼 0,但沒印出對照組的結果 —— 共用跑法沒有真的跑,不算通過' : null
-  const status = r.status === 0 && !r.error && !cleanupError && !unreported ? 'OK' : 'FAIL'
-  const output = `${r.stdout ?? ''}${r.stderr ?? ''}${[r.error && !timedOut ? r.error.message : null, cleanupError, unreported].filter(Boolean).map((line) => `\n${line}`).join('')}`
-  return { status, seconds, timedOut, exit: r.status ?? `signal:${r.signal}`, output, cleanupError }
+  const seconds = Number((r.durationMs / 1000).toFixed(1))
+  const unreported = r.exitCode === 0 && !gateMetaMemberReported(candidate.path, r.tail) ? '結束碼 0,但沒印出對照組的結果 —— 共用跑法沒有真的跑,不算通過' : null
+  const status = r.exitCode === 0 && !r.timedOut && !r.launchError && !cleanupError && !unreported ? 'OK' : 'FAIL'
+  const output = `${r.tail}${[r.launchError?.message, cleanupError, unreported].filter(Boolean).map((line) => `\n${line}`).join('')}`
+  return { status, seconds, timedOut: r.timedOut, exit: r.exitCode ?? `signal:${r.signal}`, output, cleanupError, escaped: r.escaped ?? null }
 }
 
 if (isDirectRun(import.meta.url)) {
@@ -416,8 +410,8 @@ if (isDirectRun(import.meta.url)) {
   const started = Date.now()
   const failed = []
   for (const [index, candidate] of picked.entries()) {
-    const r = runNightlyHarnessMember(candidate, { harnessEnv, removeHome })
-    console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止` : `,exit ${r.exit}`})`)
+    const r = await runNightlyHarnessMember(candidate, { harnessEnv, removeHome })
+    console.log(`${r.status === 'OK' ? 'OK  ' : 'FAIL'} [${index + 1}/${picked.length}] ${candidate.path}(${r.seconds}s${r.timedOut ? `,超過單支上限 ${candidate.timeoutMs / 1000}s 被終止${describeEscaped(r.escaped)}` : `,exit ${r.exit}`})`)
     if (r.status !== 'OK') {
       failed.push(candidate.path)
       const tail = r.output.trimEnd().split('\n').slice(-TAIL_LINES)

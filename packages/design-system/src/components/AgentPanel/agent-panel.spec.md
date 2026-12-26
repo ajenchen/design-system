@@ -132,14 +132,14 @@ traits:
 - **用 Fragment 包起來的訊息逐則算**:最後一則照樣是最後一則(`lib/flatten-children.ts`)。
 - **常駐判定 = 本元件**:直接子 `AgentMessage` 中最後一則 `role="agent"` 的工具列常駐(在流內佔位),
   其餘懸停/鍵盤聚焦時瞬間出現(絕對定位,零推擠);consumer 不設 `pinned`(SSOT,各 agent 一致)。
-- **自動捲到最新**:掛載時、以及內容變高時(新訊息、同一則回覆串流變長)都捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走);由本元件實作,consumer 不自接。
+- **自動捲到最新**:掛載時、內容變高時(新訊息、同一則回覆串流變長)、對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底;使用者往上捲離底部 > 40px 時不搶捲(往上捲 = 正在讀舊訊息,不把人拉走);由本元件實作,consumer 不自接。
 - A11y:`role="log"` + `aria-live="polite"`。
 
 ### 4. AgentMessage(訊息)
 
 - 我方:氣泡 `bg-secondary`、`rounded-md`、內距 8/12、max-width 85%、靠右;
   進場=淡入+從下方 8px 往上滑到定位、0.15s。代理:無氣泡、全寬、text-body;內文連結由代理層樣式提供(`text-primary` / hover `text-primary-hover` + 底線,長文閱讀需要底線可掃描),**不是** Button link variant。
-- 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12 / 上 8、與文字距 8;**chip 相互垂直/水平間距 4** = 與 Combobox 內 Tag 區一致,不是 ChipGroup filter 的 gap-2 —— 2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行)。A11y:`aria-label="附件:{檔名}"`。
+- 附件列(氣泡內文字上方):**`<Chip variant="assist">`**(按鈕語意;位置距氣泡緣左 12 / 上 8、與文字距 8;**chip 相互垂直/水平間距 4** = 與 Combobox 內 Tag 區一致,不是 ChipGroup filter 的 gap-2 —— 2026-09-02 user 拍板,原話(逐字)「我認為bubble內的附件chip之間的垂直與水平間距可以改成4px」「跟 combobox 內的 tag 的間距一致」(原文兩行),對話紀錄 b1e3fe19 第 54454 行)。A11y:`aria-label="附件：{檔名}"`。
 - **長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」:chip 最寬 = 附件列(= 氣泡內寬)、標籤截斷、截斷了才用 Tooltip 補全(`../Chip/chip.spec.md`「長標籤」)。閘 `scripts/gates/browser/agent-message-overflow-invariant.mjs`(test-only 範例「長網址與長檔名:泡泡不撐破」)。
 - **代理回覆的內文**(2026-11-26 立):產品把回覆直接放成**不加 class** 的 `p` / `ul` / `ol` / `blockquote`(markdown 轉出來的樣子),當代理那一則的**直接子節點**;間距、項目符號、引用線由代理那一側給,產品不自己加。外面多包一層 `div` 時只有段距會消失,項目符號與引用線還在(見下方「範圍」)。由來:user 2026-11-26 第六輪決策卡 E1 選「A:AgentMessage 代理那一側自帶內文樣式,產品直接放不加 class 的 p / ul / ol / blockquot」(回覆紀錄只存到這裡;選項文字由 AI 撰寫),附意見(逐字)「要確認樣式符合 ds 一致的設計語言且不違背世界級的設計」。下表的值是 AI 依這句意見查 DS 既有值與世界級對照後定的【AI 推導 2026-11-26】,對照與判讀見下一條。
 
@@ -250,6 +250,8 @@ traits:
 | 輸入框邊框(滑過、聚焦) | 瞬間(同 Field 家族;滑過造成的變化不做過渡,`tokens/motion/motion.spec.md`「hover 回饋不做過渡」) | 0 |
 | 減動作 | 互動觸發必可停;常駐 loop 全停、淡入停 | 見 AgentLogo 節 |
 
+**進場只在打開、變成浮層(遮罩)、新訊息進來時播**:外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入。別家也是進場過了就不再算進場中:[Base UI](https://unpkg.com/@base-ui/react@1.10.0/internals/useTransitionStatus.js)、[Headless UI](https://unpkg.com/@headlessui/react@2.2.10/dist/hooks/use-transition.js)。【AI 推導】
+
 ## 關閉不等於卸載(2026-09-07 G2)
 
 **`AgentPanelDock` 裡的面板關閉時仍然渲染,只是 `display:none`。** 視覺上仍與入口鈕互斥(關著只看得到入口鈕),但捲到哪、展開了哪些、面板內部的狀態全部留著 —— 這是 E 條「閱讀位置保存」與 F 條「初始化為關閉」能成立的前提。不用 Dock、直接給 `<AgentPanel open={false}>` 則整個不渲染、狀態不留。
@@ -285,8 +287,9 @@ traits:
 
 **焦點**(WCAG 2.4.3):
 
-- **開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body([W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點)。
+- **開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條 —— 入口鈕在面板開著時卸載,不搬的話焦點掉到 body([W3C APG](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) 要求畫面上一定有看得到的焦點)。**一載入就是浮層也一樣**:主畫面與底下壓著的對話框都不能操作,焦點留在那裡會掉到 body;疊在面板上面的對話框照舊握著焦點。
 - 並排只認**從關到開**那一次:掛上時就開著(例:頁面載入)、或版面讓它重新露出來,不搶焦點;藏著時被打開、之後才露出來的也不搶(露出來那一刻使用者可能已經在做別的事)。先例:[CopilotKit](https://github.com/CopilotKit/CopilotKit/blob/e90f955786dc4445dd7c4dc4f79f30b4bcf20e5b/packages/react-core/src/v2/components/chat/CopilotChatInput.tsx#L286-L295) 只在從關到開那一次搬、[EUI](https://github.com/elastic/eui/blob/c7619e027f78a9745271226cd85e73e0af360c06/packages/eui/src/components/flyout/flyout.component.tsx#L1330-L1344) 回到前景不補搬。【掛上時就開著不搶:AI 推導,各家不一致】
+- **已開著、因版面變窄由並排變成浮層 → 焦點也進面板**(同開啟時,落在輸入盒):主畫面這一刻才被蓋住、不能操作,留在那裡的焦點會掉到 body。焦點在沒被蓋住的地方(疊在上面的對話框、下拉選單)不搬;那一層關掉時,開它的那一顆已經被蓋住、接不住 → 這時才進面板。之後關掉浮層(鍵盤或指標)→ 焦點還給主畫面原本那一顆,它不在了照下面兩條;由浮層變回並排不搬、也不再記著。【AI 推導:`ds-canonical/references/keyboard-model-canonical.md`「焦點不可因 DOM unmount 掉到 `body`」的同一個後果;[EUI](https://github.com/elastic/eui/blob/f771bb22acff1cd37247979ec68f557ebf0b6a20/packages/eui/src/components/flyout/flyout.component.tsx#L1346-L1372) 由推擠變回蓋住時同第一次開啟、把焦點帶進去,變回推擠不搶;[MUI](https://github.com/mui/material-ui/blob/aa71dfeb7895988236e493b8cc24b9dbe0ce9aed/packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx#L166-L224) 蓋住主畫面的抽屜一掛上就帶進焦點、收掉還回去;[Vaadin](https://github.com/vaadin/web-components/blob/b0f60ab9d8176d473ee5f8729aee0565ea2c60d0/packages/app-layout/src/vaadin-app-layout-mixin.js#L356-L373) 改成先收起抽屜,也不讓主畫面在焦點還在時被蓋住】
 - **產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**,接著打的字留在原欄位。使用者自己打開的(入口鈕、快捷鍵,含從欄位裡按快捷鍵)照上面移到輸入盒;浮層一律移,底下的欄位已經不能用。【AI 推導:焦點仍在看得到的欄位上,不搬也符合 WCAG 2.4.3】
 - **用鍵盤關閉**(浮層時 Esc、焦點在 × 上按 Enter / 空白鍵)後焦點回入口鈕 —— 還給關閉時重新掛上的那一顆(`AgentPanelDock`)。用指標關閉(點 ×、點遮罩)不搬焦點:被程式聚焦的入口鈕會自己彈出提示,點完 × 冒出一個提示不是使用者要的(閘 `scripts/gates/browser/overlay-detached-anchor-invariant.mjs` A)。
 - 因版面被連帶關閉(「版面規則」§4)時焦點回 Main(同檔 §10)。

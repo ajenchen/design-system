@@ -270,17 +270,17 @@
     },
     {
       "file": "datepicker-error.png",
-      "reviewedAfterSha256": "16064ba55d0a82faf81a397e25b5e8abb05d2dc65fd546c1053c9260a901ac54",
-      "reviewedBeforeSha256": "d5ecba824648380700bdbf7310c41f529ea7e0ade203ef1362596aff7d99af01",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "reviewedAfterSha256": "af6906aa6865e9f41a440653307ee12fdff945f388a5b6f0e685326b4f06bcaa",
+      "reviewedBeforeSha256": "9d015ccc30720a8ed60b384bf2ea758bec2e3cc38ad3d6fad33d28ec1fba8751",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
     },
     {
       "file": "datepicker-range.png",
-      "reviewedAfterSha256": "358c444b931eea9d3d4a6927f427cd1fa2e372e241c2f6588213bd9a14da2aaf",
-      "reviewedBeforeSha256": "5218cf7a5a3a9f1f7e16f90ef2d167be1fd63f1413a112f01ec10e5b6674944d",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "reviewedAfterSha256": "f00afbb026b50ca083d9991f93bf8555e7682ab139890d4912c38c4ee81ad7a1",
+      "reviewedBeforeSha256": "6e1a9b0805289ecc5e372901da71514671f9730bade235bd46c34a4fb2db6705",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
     },
     {
       "file": "datepicker-show-time.png",
@@ -466,31 +466,31 @@
     },
     {
       "file": "splitbutton-open-snapshot--dark.png",
-      "reviewedAfterSha256": "3af604af183e0e42736be2020db066931926a451e8273189c34775d8b4498a9c",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "d12daa5ced5f4bbdf03799fba51759f7021cf13cb34ccfcb15eacfd6808d747f",
+      "reviewedBeforeSha256": "3af604af183e0e42736be2020db066931926a451e8273189c34775d8b4498a9c",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-open-snapshot.png",
-      "reviewedAfterSha256": "f9ea3befca97482aa5870f715c3f4dd795c4320cade09364a357fd59eeb409d9",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "4d90a0ada96a984e4bdc5257c43a56a35880e606705a97e1d2357e5bc1cf7ca4",
+      "reviewedBeforeSha256": "f9ea3befca97482aa5870f715c3f4dd795c4320cade09364a357fd59eeb409d9",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-overview--dark.png",
-      "reviewedAfterSha256": "418fb053e1a4d1bbbaa53631bcadfe8ef875e500019d0120861167adac8414f1",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "77fd0385738535ba4e7c5dc318585fce9932d193df98889c813834963f2b714f",
+      "reviewedBeforeSha256": "418fb053e1a4d1bbbaa53631bcadfe8ef875e500019d0120861167adac8414f1",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-overview.png",
-      "reviewedAfterSha256": "5f44282d0a9ed6d93dfcbc5e9017be8f458beabe1a95f6c618367f236558fb0d",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "7c7972c4c0aa05a4296dbe097891d3dcb17b9f185d0cd14e0e32153484ba7b08",
+      "reviewedBeforeSha256": "5f44282d0a9ed6d93dfcbc5e9017be8f458beabe1a95f6c618367f236558fb0d",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-size-matrix--dark.png",
@@ -575,6 +575,41 @@
       "reviewedBeforeSha256": null,
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "datepicker-range-popover-open.png",
+      "reviewedAfterSha256": "be5053ab176bf7185aa232c5a62bf0706c0e15c303aa25a85d4a6176621e8f6c",
+      "reviewedBeforeSha256": "3205028a53899dfe3e4579ff669110b7f9a366299934b97b3c15a9b3d7eab94a",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
+    },
+    {
+      "file": "datepicker-show-time-range-popover-open.png",
+      "reviewedAfterSha256": "2afec91e4c59a61a431d2c4a9c53a1059651730c35161c750f01e4901b812012",
+      "reviewedBeforeSha256": "8b666a7c525ac99ecd400bf8bea3863c27ac8d3810190f24d9eac2b9a17febc8",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-start.png",
+      "reviewedAfterSha256": "c60c697ea882abdfcd4515045fcc5868be9bb6dac15de09013d527e0baf98263",
+      "reviewedBeforeSha256": "b5072dd67e4d6ee7fecc33f1519c9e0cf84eef925cd2f81b278e0a65e2f289a5",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-extend.png",
+      "reviewedAfterSha256": "181eb259197e59a0a946f38d2039139ca133c761ff4bcbd2c505684d40e7b98e",
+      "reviewedBeforeSha256": "20894e8c4eccb3b97dd78fb86eca758c2ee91d829198ad99723d77b054ce995f",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-shrink.png",
+      "reviewedAfterSha256": "b35d80d1c68eb4c9eda692f3cff3971d4dcef2555f86d2162a06905c7d815f35",
+      "reviewedBeforeSha256": "8044bfc5bdad97ff4841770b4d0e5c0c16b36a8d15ff13c56b7f5099590eba11",
+      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
+      "approvedAt": "2026-12-26T21:50:22+08:00"
     }
   ]
 }

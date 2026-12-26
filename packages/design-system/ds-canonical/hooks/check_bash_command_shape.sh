@@ -13,6 +13,8 @@
 #
 # (2) 提示 emulate sh(不擋,只走 governance-context —— 模型看得到的管道)
 #   只用一個條件(process-audit 第 430 行):指令裡出現 `$`、`*`,或有以 `=` 開頭的字,而第一行不是 `emulate sh`。
+#   這幾種寫法只有 zsh 會出事:這台機器找不到 zsh(下面 zsh_installed)就不可能用它跑 → 不提示(BL-871;雲端 Linux 照提示寫 `emulate sh`
+#   反而多一行 command not found)。找得到、或有任何跡象(登入 shell 是它、/etc/shells 有列)→ 不管現在用哪個 shell,照提示。
 #   不判斷變數內容(那會大量誤擋)。第一行把「加引號的 heredoc」交給 bash / sh(`bash -e -s <<'EOS'`)也算已處理:
 #   內容整段由 bash 讀,zsh 不展開(2026-11-28 加,否則 (3) 建議的寫法每次都被 (2) 誤提示)。zsh 當 sh 寫的三種形狀見 AGENTS.md「失敗記憶索引」工具靜默陷阱那列。
 #
@@ -78,6 +80,20 @@ EOF
     ;;
 esac
 
+# 這台機器有沒有 zsh:登入 shell、/etc/shells、PATH 與常見安裝位置,任何一處有就算有
+zsh_installed() {
+  local dir login
+  login=$(env -u SHELL bash -c 'printf %s "${SHELL:-}"' 2>/dev/null) # 沒給 SHELL 時 bash 補上登入 shell
+  case "${login:-zsh}" in *zsh*) return 0 ;; esac # 讀不到 = 不知道 → 當成有
+  if [ -e /etc/shells ]; then grep -q zsh /etc/shells 2>/dev/null; [ $? -eq 1 ] || return 0; fi
+  local IFS=:
+  for dir in $PATH /bin /usr/bin /usr/local/bin /opt/homebrew/bin /opt/local/bin /home/linuxbrew/.linuxbrew/bin /snap/bin \
+    /run/current-system/sw/bin /nix/var/nix/profiles/default/bin "${HOME:-/}/.nix-profile/bin" "${HOME:-/}/.local/bin" "${HOME:-/}/bin"; do
+    [ -x "$dir/zsh" ] && return 0
+  done
+  return 1
+}
+
 # ── (2) emulate sh 提示 ─────────────────────────────────────────────────────
 SHAPE=0
 case "$COMMAND" in *'$'*|*'*'*) SHAPE=1 ;; esac
@@ -87,7 +103,7 @@ EMULATED=0
 if [[ "$FIRST_LINE" =~ ^[[:space:]]*emulate[[:space:]]+sh([[:space:]]*$|[[:space:]]*\;|[[:space:]]*\&\&) ]]; then EMULATED=1; fi
 BASH_HEREDOC_RE="^[[:space:]]*(bash|sh)[[:space:]][^<]*<<-?[[:space:]]*['\"]"
 if [[ "$FIRST_LINE" =~ $BASH_HEREDOC_RE ]]; then EMULATED=1; fi
-if [ "$SHAPE" = 1 ] && [ "$EMULATED" = 0 ]; then
+if [ "$SHAPE" = 1 ] && [ "$EMULATED" = 0 ] && zsh_installed; then
   HINT="提示(emulate sh):這則 Bash 指令有 \`\$\`、\`*\` 或以 \`=\` 開頭的字,第一行卻不是 \`emulate sh\`。Bash 工具底下是 zsh 時(macOS 預設):\`\$V\` 不拆字、萬用字元沒匹配整行不跑、\`=字\` 會被當成指令路徑展開(\`[ a == b ]\` 直接報錯)。第一行加 \`emulate sh\` 就照 sh 的規則跑。"
   NOTICES="${NOTICES:+$NOTICES
 

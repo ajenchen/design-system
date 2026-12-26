@@ -104,8 +104,8 @@ TabsContent ← 對應被選中的 trigger
 
 `inlineAction` 的規則:
 
-- **放在 tablist 外**:portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling),照 trigger 的量測座標定位在 trigger 右緣預留的 paddingRight 區(none / scroll / menu 都一樣);原因是下面的 ARIA 鐵律。代價:鍵盤 Tab 序 = 全部 tab 之後才到 action【AI 推導】。
-- **看得到整顆才畫**:可視範圍 = overlay 與 trigger 所有 overflow-clipping ancestors 的交集。trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
+- **放在 tablist 外**:portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling),照 trigger 的量測座標定位在 trigger 右緣預留的 paddingRight 區(none / scroll / menu 都一樣);分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307);原因是下面的 ARIA 鐵律。代價:鍵盤 Tab 序 = 全部 tab 之後才到 action【AI 推導】。
+- **看得到整顆才畫**:可視範圍 = overlay 與分頁列自己的捲動容器(scroll / menu 模式)的交集。更外層的容器(頁面主內容區的捲動等)不算:action 就畫在它們裡面,由瀏覽器連分頁一起裁切 —— 分頁露出一半,action 也露出一半,露出來的部分點得到【AI 推導】(BL-1319;原本連外層一起算,外層捲 1px 就整顆消失,分頁列從視窗外露出來也不會回來)。在分頁列自己的捲動容器裡,trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
 - **指標在 `inlineAction` 上時,分頁保留自己的 hover 字色(`foreground`)、action 再亮自己那一層**;停用的分頁仍是 `fg-disabled`。依據:user 2026-09-25 對可點卡片裡的按鈕選『卡片保留、按鈕再亮一層 (Recommended)』,套到 Tabs 是【AI 推導】。
 - **只有 action 本身接指標**:action 只有 icon 高、外層 span 與 trigger 同高,span `pointer-events-none`、action `pointer-events-auto`。上下多出的兩塊落回 trigger,點了切分頁,不會「看到亮起來卻點不到」(`../../../ds-canonical/references/hit-area-canonical.md`)。
 
@@ -205,7 +205,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
 | 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
 
-**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
+**溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。三種都照「放得下」的樣子(沒有 ⌄、插槽照畫)判,跟現在畫了什麼無關:同一個寬只有一種結果,收掉插槽不會讓它又變成放得下(BL-1335)。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
 
 **收放不跳動**【AI 推導】:收起時換上的 ⌄ 與它同寬,捲動區可用寬不變,不會在放得下 / 放不下之間來回;內容比 ⌄ 寬的插槽收放會在臨界寬度來回跳,所以建議同一個樣式。none 模式沒有 ⌄ 接手,收放必然來回跳 —— 要收放請用 menu 模式。
 
@@ -230,7 +230,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 拖哪裡 | 整個分頁(沒有把手;同 TreeView 整列可拖、游標照舊手形)。按下就選中(Radix 在按下時切分頁),移動 8px(`DRAG_ACTIVATION_DISTANCE_PX`)才算開始拖曳 —— 點一下照舊只切分頁 |
 | 放下位置提示 | 其他分頁即時讓出位置(`horizontalListSortingStrategy`),被拖的分頁跟著指標、半透明(`dragSourceStyle`);同 DataTable 工具面板的可排序清單 |
 | 鍵盤 | 焦點在分頁上按 **Ctrl+Shift+Page Up** 往左移一格、**Ctrl+Shift+Page Down** 往右移一格,每按一下立即生效(反向鍵即 undo;到頭不動),焦點與選中留在被搬的分頁。兩種 `activationMode` 同一組鍵。Enter / 空白鍵留給分頁的啟用(APG「Space or Enter: Activates the tab if it was not activated automatically on focus.」,[tabs-pattern.html](https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/tabs/tabs-pattern.html#L82)),所以不用 dnd-kit 的抓取模式,同 TreeView 走自建鍵盤分支(`drag-canonical.md`「情境 → 鍵位」分頁列) |
-| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移,按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』,第 n 項,共 m 項」,指標拖起念「已提起分頁『名稱』,拖到要放的位置後放開,按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
+| 讀屏 | 每個可拖的分頁多一段操作說明「按 Ctrl+Shift+Page Up 把分頁往左移，按 Ctrl+Shift+Page Down 往右移。」(`aria-describedby`,字經 I18nProvider `drag-announcements.tabListInstructions`;分頁的 `role="tab"` 與 roving tabindex 不動 —— dnd-kit 的 `role="button"` / `aria-roledescription` 不掛);每次移動念「已移動分頁『名稱』，第 n 項，共 m 項」,指標拖起念「已提起分頁『名稱』，拖到要放的位置後放開，按 Esc 取消」(分頁列沒有鍵盤抓取模式,不教方向鍵 / 空白鍵 / Enter;`drag-announcements.pickedUpPointer`),經過別的分頁念「移到『名稱』之前 / 之後」,永不念 `value`(`lib/drag-announcements.ts`,種類 `'tab'`、`sortable`、`keyboard: 'tab-list'`) |
 | Esc | 指標拖曳中只取消拖曳(外層 Dialog / Popover 不關;`useDragAccessibility().escapeLayer`) |
 | 停用的分頁 | 不能拖、沒有操作說明;其他分頁可以排到它前後 |
 | 溢出(scroll / menu) | 指標拖到捲動區邊緣,捲動區自己捲(dnd-kit `DndContext` 內建 `autoScroll`:指標進到捲動容器邊緣 20% 就捲);鍵盤移動後被搬的分頁捲到看得見 |

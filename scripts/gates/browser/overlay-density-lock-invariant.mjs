@@ -10,7 +10,7 @@
  *        標題列鎖了、下面內容沒鎖 → 標準密度頁面標題字比內容字往右 8px)。要鎖就在整塊的最外層寫(情境 3「局部覆蓋」)。
  *        「標題列元件」= ChromeHeader / SurfaceHeader,加上從原始碼推出來、return 的最外層就是它們而且把自己收到的屬性
  *        展開轉交的元件(DialogHeader / SheetHeader / PopoverHeader / SidebarHeader / AgentPanelHeader…;名單不寫死,每次跑重推);
- *        「密度屬性」= lib/overlay-density.tsx 的 DENSITY_ATTRIBUTES(不另抄一份)。兩種寫法都紅:
+ *        「密度屬性」= lib/watch-density.ts 的 DENSITY_ATTRIBUTES(不另抄一份)。兩種寫法都紅:
  *        (a) 用的人在標題列元件上寫;(b) 標題列元件自己在定義裡的任何元素上寫(擋「只鎖標題列」的參數被加回來)。
  *        **2026-11-14 改寫**:原本只認 `lockDensity` 這個名字。該參數同日從 chrome-header.tsx 移除(AI 建議;user 沒說過要拿掉),
  *        舊寫法失去目標;而且直接寫 `<ChromeHeader data-density="lg">` 從來擋不到(同日查證實測)—— 名字是代理,屬性才是要守的事(M37);
@@ -34,7 +34,7 @@ import path from 'node:path'
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const SPEC = 'packages/design-system/src/tokens/density/density.spec.md'
 /** 「會改變某一區密度的屬性」唯一一份清單住在這支的 DENSITY_ATTRIBUTES(本閘讀它,不另抄)。 */
-const DENSITY_ATTR_FILE = 'packages/design-system/src/lib/overlay-density.tsx'
+const DENSITY_ATTR_FILE = 'packages/design-system/src/lib/watch-density.ts'
 const CHROME_HEADER_FILE = 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx'
 
 /** 浮層表(唯一一份機器可讀的;density.spec.md 情境 1 表由本閘比對,不一致就紅)。follows:'trigger' 觸發點那一區 / 'page' 整頁。 */
@@ -63,7 +63,7 @@ const attrValue = (a) => {
   return null // 動態值
 }
 
-/** lib/overlay-density.tsx 的 `DENSITY_ATTRIBUTES = [...] as const` 的字串;找不到或不是純字串陣列回 null。 */
+/** lib/watch-density.ts 的 `DENSITY_ATTRIBUTES = [...] as const` 的字串;找不到或不是純字串陣列回 null。 */
 export function readDensityAttributes(src) {
   let out = null
   const visit = (node) => {
@@ -75,7 +75,7 @@ export function readDensityAttributes(src) {
     }
     ts.forEachChild(node, visit)
   }
-  visit(parse('overlay-density.tsx', src))
+  visit(parse('watch-density.ts', src))
   return out
 }
 

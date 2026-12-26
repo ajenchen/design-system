@@ -123,6 +123,10 @@ Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChan
 
 IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。
 
+在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。
+
+**打字途中外面換了值**(產品晚一點才存完、別人改了):框裡先留使用者打的字,離開欄位或 `Enter` 時送打完的那一份;沒有要改(改回原本的字、打成新值的寫法)或按 `Esc`,就換成新的值、不送。焦點不在框裡、或在框裡但沒改字時,當下就換【AI 推導 2026-12-26;Blueprint [`DateInput`](https://github.com/palantir/blueprint/blob/develop/packages/datetime/src/components/date-input/dateInput.tsx) 輸入框有焦點時不同步外面的值】。
+
 **還不支援**:照語系讀數字日期 —— 斜線日期一律照美式「月/日/年」讀,日在前的 `31/12/2026` 不合法;TimePicker 也還不能打字(分欄選的操作不同)。
 
 **預設 `false` 的理由**:要不要能直接打字,由消費者依情境開 —— user 2026-11-17 原話「我要選甲，維持，這開關本來就是由消費者自行評斷情境決定開與否，改成乙並不是在所有情境都比較方便」。
@@ -164,7 +168,9 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 
 ### 結構
 
-外層是 `fieldWrapperStyles` 容器,內含**兩顆獨立的 button**(起 / 訖,點哪一顆都開 Popover **並把作用端 `activeEnd` 設成那一端**)、中間 `ArrowRight` icon(`mx-2`,`text-fg-muted`)、右側固定 `CalendarIcon`。兩顆鈕的長相見下方「Active-end 機制」視覺指示。構成同 Ant RangePicker:[雙輸入](https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/Selector/RangeSelector.tsx#L257-L266)、[箭頭](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/generatePicker/generateRangePicker.tsx#L177)、[兩張月曆](https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/RangePicker.tsx#L388-L392)。
+外層是 `fieldWrapperStyles` 容器,內含**兩顆獨立的 button**(起 / 訖,點哪一顆都開 Popover **並把作用端 `activeEnd` 設成那一端**)、中間 `ArrowRight` icon(`text-fg-muted`)、右側固定 `CalendarIcon`。兩顆鈕的長相見下方「Active-end 機制」視覺指示。構成同 Ant RangePicker:[雙輸入](https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/Selector/RangeSelector.tsx#L257-L266)、[箭頭](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/date-picker/generatePicker/generateRangePicker.tsx#L177)、[兩張月曆](https://github.com/react-component/picker/blob/9ecb0508645e1c0d9f3181263eecafdd1e262f6b/src/PickerInput/RangePicker.tsx#L388-L392)。
+
+**三段間距都 = 欄位元素間距**(`fieldWrapperStyles` 的 `gap-2` = 8,外框自己帶,這裡不另寫):開始的字 → 箭頭 → 結束的字 → 右側下一個元素(清除鈕,沒有就是日曆圖示)。有框的三種(編輯、唯讀、停用)同一套,起訖兩段平分剩下的寬度、可用寬度永遠相同。欄寬依內容(`width="hug"`)時照比較寬的那一段算,兩段都完整顯示;外層放不下時兩段一起縮、字各自截斷。清除鈕與日曆圖示之間、純文字的檢視(`mode="view"`)箭頭兩邊也是 8。來源:user 2026-12-26 同意「日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168」,原話「確定SSOT即可」(同日稍早定的 12 由這一條取代);每一種欄位的值到後面的圖示都是這個間距(`../Field/field-wrapper.tsx`、`../../patterns/element-anatomy/row-suffix.spec.md`「不變」)。閘 `scripts/gates/browser/datepicker-range-active-underline-invariant.mjs` G、S、W、U 列。
 
 **外框本身就是點擊目標**:指到外框的內距與 1px 邊框時外框會亮(`hover:border-border-hover`),所以那裡也要點得到(`ds-canonical/references/hit-area-canonical.md` 一-1)。
 - 點在外框裡、不是任何控件上 → **開離指標最近的那一段**(以起訖兩顆鈕的中線為界:左半開起始日、右半開結束日),焦點落在該鈕。這是滑鼠點,該鈕不畫鍵盤焦點框(`lib/pointer-focus-guard.ts`,依 `ds-canonical/references/focus-canonical.md`「什麼時候畫」第三個差異;閘 `scripts/gates/browser/pointer-focus-ring-inventory.mjs` FRAME_PROBES)。
@@ -181,12 +187,12 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 - **選完會怎樣**(跳不跳到另一端、關不關)見「Popover 行為」的表
 - **showTime=true 時 TimeColumns 套 active end 的 time**(只能編一端的時間,符合單一焦點原則)
 - 視覺指示 = 作用端**盒子**,沒有線(RANGE-END(定)2026-11-27):
-  - 盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2(`../Field/field-wrapper.tsx` `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5px),上下離框內緣、開始端離框左內緣與中間箭頭、結束端離箭頭與右側下一個元素都 = 內縮;高 = `--tag-height-*`(`../Tag/tag.spec.md`「尺寸」);圓角同 Tag(`rounded-md`)。字的位置不變(盒內左距 = 原距離 − 內縮)。來源:user 原話(決策頁 q6 備註)「不要有底線，然後整段寬上淺藍色底，但會有相等的邊距不會貼在邊上？邊距看要怎麼訂比較符合我們ds一致的設計語言」;內縮的數值【AI 推導:沿用欄位裡已有的 Tag 內縮,不新增數值】。
+  - 盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2(`../Field/field-wrapper.tsx` `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5px),上下離框內緣、開始端離框左內緣都 = 內縮;離箭頭、離右側圖示那兩側從**看得到的線**量,不從圖示的方框量(箭頭左右各空 5/24、日曆左邊空 3/24,清除鈕也照 3/24:照 × 自己的 6/24 會壓到它滑過的底色;照方框量,眼睛看到的會比離框遠,寬鬆密度大尺寸的字也只剩 1px)【AI 推導:讓「相等的邊距」在眼睛看來相等】,也 = 內縮;高 = `--tag-height-*`(`../Tag/tag.spec.md`「尺寸」);圓角同 Tag(`rounded-md`)。字到隔壁的距離見「結構」三段間距(盒內左右距 = 那段距離 − 內縮;離框那一側是 `--field-px`)。來源:user 原話(決策頁 q6 備註)「不要有底線，然後整段寬上淺藍色底，但會有相等的邊距不會貼在邊上？邊距看要怎麼訂比較符合我們ds一致的設計語言」;內縮的數值【AI 推導:沿用欄位裡已有的 Tag 內縮,不新增數值】。
   - 面板開著那一端(`data-active-end="true"`):鋪 `--primary-subtle`。面板開著時焦點在日曆裡,作用端是「選中」類狀態、不是焦點(`ds-canonical/references/focus-canonical.md`「底色只有兩個主人」)【AI 推導】;欄位外框照 `../Field/field.spec.md`「Field state machine SSOT」維持主色。欄位錯誤時底色換 `--error-subtle`,跟外框同色系【AI 推導】。
   - 面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`,不鋪底(`ds-canonical/references/focus-canonical.md`「規則二:游標長什麼樣 —— 一律畫框,不上底色」);四周淨空 3px < 4 所以往內(同檔「框怎麼畫」)。滑鼠點外框空白處時外框程式聚焦的那一顆不畫(見「結構」)。來源:user 原話「那為何不能直接以原本焦點框的視覺定義原則去決定到底焦點框⏎要怎麼長？為何要執著在那一條線？⏎那一條線不就是因為不清楚才被淘汰掉的嗎？？？？？」
   - 欄位外框照 `focus-within:!border-primary` 一起轉主色,不是只亮那一顆:編輯態的欄位裡有東西自己畫框時,外框一律一起亮(DS 同族 7 類都這樣),唯讀控件才只亮自己那一個。一手先例多數如此:外框照亮的有 [Fluent 2 TagPicker](https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-tag-picker/library/src/components/TagPickerControl/useTagPickerControlStyles.styles.ts#L67-L68)、[Primer TextInputWithTokens](https://github.com/primer/react/blob/7cf064cd860065c0614d575d78fe1632a0634e5d/packages/react/src/internal/components/TextInputWrapper.module.css#L35-L40)、[React Spectrum DatePicker](https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/Input.tsx),只有 [Carbon ComboBox](https://github.com/carbon-design-system/carbon/blob/ee5f318855db9a30f7cc2e3d72b8da5c8fdab915/packages/styles/scss/components/list-box/_list-box.scss#L371-L385) 不亮。【user 對「外框不亮」的建議回「確認的話就照你建議」,確認不成立,協調者依這句的條件改採一起亮並已告知;user 沒有另外選】
   - 滑鼠:起訖兩半自己沒有滑過樣式;開著時滑到另一端,作用端底色與外框都不變。
-  - 高對比模式(forced-colors)會把 `background-color` 換成底色([W3C](https://www.w3.org/TR/css-color-adjust-1/)「Properties Affected by Forced Colors Mode」),淺藍底會消失 → 作用端改鋪系統色 `Highlight`、字 `HighlightText`(只在作用端 `forced-color-adjust: none`;[React Spectrum 同做法](https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css));焦點框是 outline,該模式照畫。
+  - 高對比模式(forced-colors)會把 `background-color` 換成底色([W3C](https://www.w3.org/TR/css-color-adjust-1/)「Properties Affected by Forced Colors Mode」),淺藍底會消失 → 作用端改鋪系統色 `Highlight`、字 `HighlightText`(畫法住 [forced-colors.spec.md](../../tokens/color/forced-colors.spec.md),認「開著」`aria-expanded`;[React Spectrum 同做法](https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css));焦點框是 outline,該模式照畫。
   - 閘 `scripts/gates/browser/datepicker-range-active-underline-invariant.mjs`(檔名沿用;量像素:幾何、底色與外框、滑過、焦點框、沒有線、高對比、長日期截斷,各密度 × 尺寸 × 錯誤態)
 
 ### Popover 行為
@@ -321,6 +327,7 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 - value 格式:`'YYYY-MM-DDTHH:MM:SS'`(local-time 語意,不帶 timezone)。只選日期、或可打字時只打日期 = 時間 00:00;只選時間 = 日期用今天(今天不可選時先記著時間,見「不可選日期」)
 - 沒有停用某些時段的參數(TimePicker 的 `disabledTime` 這裡沒有),時段限制在表單送出時驗證
 - `needConfirm` 為真時,編輯先記在草稿,欄位即時顯示草稿,按確定才 onChange;為假時邊編邊送。它**獨立於 `showTime`**:只有日期的 `needConfirm` 也有 footer(單日與 Range 一致),「確定」是唯一的送出入口,漏渲就永遠送不出去
+- 不需確認、產品晚一點才存完時,月曆與時間欄照最後選的那個畫、下一次選接著它改,單日與區間都一樣;規則住 `../TimePicker/time-picker.spec.md`「驗證時機」
 - `showSeconds` 為假(預設)→ 不顯示秒欄
 - Range cell disable:選開始端時晚於結束日不可選、選結束端時早於開始日不可選(同一天可以),與 `disabledDate` 怎麼合見「不可選日期」(同 Ant [`useRangeDisabledDate`](https://github.com/react-component/picker/blob/master/src/PickerInput/hooks/useRangeDisabledDate.ts))
 
@@ -417,7 +424,7 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 - **關閉後焦點回哪**:鍵盤收起、或在日曆裡挑了日期 → 不可打字回觸發欄位、可打字回輸入框(指標挑的不畫鍵盤框)、Range 回作用端那顆鈕;點外面收起不搶焦點。可打字與 Range 經 `../../lib/overlay-focus-return.ts` `returnFocusToOpener`(可打字這條【AI 推導,同 Range 的既有做法】);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-date-return
 - Range 雙 trigger:`activeEnd` state 指向當前編輯端,`aria-expanded` 對應只當該 trigger active 時 true
 - **Range 的欄位名稱、說明、錯誤**:外框是帶欄位名稱的 `role="group"`(出錯時帶 `aria-invalid`;沒有名字就不掛),它不收焦點;說明與錯誤訊息由兩顆端點鈕的 `aria-describedby` 接,走到哪一顆都念得到(同 React Aria 的 [`useDateRangePicker`](https://unpkg.com/react-aria@3.54.0/dist/private/datepicker/useDateRangePicker.mjs):外框 `role="group"`、兩端各接 `aria-describedby`)。按鈕不准用 `aria-errormessage` / `aria-required`(WAI-ARIA 1.2),必填靠標籤的 `*`(`../Field/field.spec.md`「驗證與 aria 屬性」)。閘 `scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)
-- **Range 端點鈕的讀屏名稱要含已選的值**:有值 = 端點名 + 鈕上看得到的那串值(`labels.rangeEndpointValue(端點名, 值)`,預設「{端點名},{值}」,例「開始日期,2026/07/08」;I18nProvider `date-picker.rangeEndpointValue` 可換),沒值 = 端點名。理由:`aria-label` 蓋過鈕的內容([accname 1.2](https://www.w3.org/TR/accname-1.2/) 步驟 2D 先於 2F),只給端點名就念不到日期;同 [WAI-ARIA APG 日期選擇對話框](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/),選了日期就把日期寫進按鈕名稱
+- **Range 端點鈕的讀屏名稱要含已選的值**:有值 = 端點名 + 鈕上看得到的那串值(`labels.rangeEndpointValue(端點名, 值)`,預設「{端點名}，{值}」,例「開始日期，2026/07/08」;I18nProvider `date-picker.rangeEndpointValue` 可換),沒值 = 端點名。理由:`aria-label` 蓋過鈕的內容([accname 1.2](https://www.w3.org/TR/accname-1.2/) 步驟 2D 先於 2F),只給端點名就念不到日期;同 [WAI-ARIA APG 日期選擇對話框](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/),選了日期就把日期寫進按鈕名稱
   - 端點名 = 消費端的 `placeholder`,沒傳 = `labels.rangeStartPlaceholder` / `rangeEndPlaceholder`(帶時間 `rangeStartDateTimePlaceholder` / `rangeEndDateTimePlaceholder`),預設「開始日期 / 結束日期」、帶時間同字,英文字表 `EN_US_LABELS` 是 Start date / End date【AI 推導;同 [Ant zh_TW](https://github.com/ant-design/ant-design/blob/6.7.2/components/date-picker/locale/zh_TW.ts#L14)、[MUI X zhTW](https://github.com/mui/mui-x/blob/v9.18.1/packages/x-date-pickers/src/locales/zhTW.ts#L26-L28)】
   - 閘 `scripts/tools/date-segment-format-invariant.mjs` EP-VALUE / EP-EMPTY / EP-I18N
 
@@ -462,5 +469,6 @@ DatePicker 套 `React.forwardRef` + `displayName`;`DatePickerProps` extends `Omi
 - `header-canonical.spec.md`
 - `inline-edit.spec.md`
 - `input.spec.md`
+- `link-input.spec.md`
 - `number-input.spec.md`
 - `time-picker.spec.md`

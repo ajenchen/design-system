@@ -11,6 +11,7 @@ import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 import { formatCount } from '@/design-system/lib/format-count'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * Avatar — 頭像元件
@@ -149,12 +150,12 @@ export const AVATAR_STACK_GAP_PX = STACK_GAP_PX
 // 合成順序由下往上(CSS Masking 1 §「mask-composite」:每一層與它下面所有層的合成結果做運算)。
 // 堆疊的挖空(`--avatar-stack-cutout`)另由結構選擇器決定要不要掛,所以分成兩個 class 字串:
 // 只有自己的挖空 / 堆疊 + 自己的挖空(後者選擇器命中時蓋過前者)。
-/** @internal 移除 × 的幾何(person-display.tsx AvatarDismissOverlay 用同一組畫 ×,這裡用來挖它底下的洞)。 */
+/** @internal 移除 × 的幾何(person-display.tsx AvatarDismissOverlay 用同一組畫 ×,這裡用來挖它底下的洞:自己那顆與緊鄰的下一項)。 */
 export const AVATAR_DISMISS_OVERLAY_PX = { top: -1, right: -4, size: 12 } as const
 /**
  * @internal 自己的挖空(狀態圓點 / 徽章 / 移除 ×)的 class。移除 × 的洞平常半徑為 0(看不出來),
  * 標籤被滑過或鍵盤焦點在標籤內時(`group/avatar`,與 × 本身顯示的條件相同)才打開 —— 洞的半徑經
- * `--avatar-dismiss-on`(0 / 1)乘進去,半徑本身寫在 style(`--avatar-dismiss-r`),class 裡不寫數字。
+ * `--avatar-dismiss-on`(0 / 1)乘進去(`dismissCutoutCircle`),class 裡不寫數字。
  * 鍵盤那一條用 `group-has-[:focus-visible]`,不用 focus-within:滑鼠點過頭像也會讓 focus-within 成立,洞會一直開著直到焦點離開
  * (與 PeoplePicker `person-display.tsx` AvatarDismissOverlay 的 × 成對;規則同 item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP`)。
  */
@@ -162,7 +163,7 @@ export const AVATAR_OWN_CUTOUT_CLASS =
   '[mask-image:var(--avatar-own-cutout)] [mask-composite:var(--avatar-own-composite)] [--avatar-dismiss-on:0] group-hover/avatar:[--avatar-dismiss-on:1] group-has-[:focus-visible]/avatar:[--avatar-dismiss-on:1]'
 /** @internal 堆疊 + 自己的挖空(結構選擇器同 `AVATAR_STACK_CUTOUT_CLASS`)。 */
 export const AVATAR_STACK_OWN_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout),var(--avatar-own-cutout)] [:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-composite:intersect,var(--avatar-own-composite)]'
+  'avatar-stack-own-cutout'
 
 /** 圓外保留(圓內透明);±0.25px 過渡 = 邊緣反鋸齒,不改變縫寬。 */
 const keepOutsideCircle = (cx: string, cy: string, r: string) =>
@@ -170,6 +171,11 @@ const keepOutsideCircle = (cx: string, cy: string, r: string) =>
 /** 圓內為洞(圓內不透明、圓外透明);給 subtract 用。 */
 const holeCircle = (cx: string, cy: string, r: string) =>
   `radial-gradient(circle at ${cx} ${cy}, #000 calc(${r} - 0.25px), transparent calc(${r} + 0.25px))`
+
+/** 移除 × 的洞:× 的圓 + 通用縫。`cx` = 圓心離這一層左緣多遠。自己那顆與緊鄰的下一項挖同一個圓,只差從哪一顆的左緣算、怎麼開關。 */
+const AVATAR_DISMISS_HOLE_R = `${AVATAR_DISMISS_OVERLAY_PX.size / 2 + STACK_GAP_PX}px`
+const dismissCutoutCircle = (cx: string, r: string) =>
+  keepOutsideCircle(cx, `${AVATAR_DISMISS_OVERLAY_PX.top + AVATAR_DISMISS_OVERLAY_PX.size / 2}px`, r)
 
 /**
  * @internal
@@ -191,8 +197,8 @@ export function avatarOverlayCutout({ dot, dismiss, badge }: {
     keeps.push(keepOutsideCircle(c, c, `${dot.sizePx / 2 + dot.gapPx}px`))
   }
   if (dismiss) {
-    const { top, right, size } = AVATAR_DISMISS_OVERLAY_PX
-    keeps.push(keepOutsideCircle(`calc(100% - ${right}px - ${size / 2}px)`, `${top + size / 2}px`, 'calc(var(--avatar-dismiss-r) * var(--avatar-dismiss-on))'))
+    const { right, size } = AVATAR_DISMISS_OVERLAY_PX
+    keeps.push(dismissCutoutCircle(`calc(100% - ${right}px - ${size / 2}px)`, `calc(${AVATAR_DISMISS_HOLE_R} * var(--avatar-dismiss-on))`))
   }
   const layers = [...keeps]
   const ops = keeps.map(() => 'intersect')
@@ -227,16 +233,39 @@ export function avatarStackCutoutImage(sizePx: number): string {
  * @internal
  * 被挖那一層(圓)的 className + style。className 是字面值(Tailwind 要能掃到),
  * 幾何只從上方兩個常數來(經 CSS 變數 `--avatar-stack-cutout` 傳入),不在 class 字串裡重寫數字。
+ * 選擇器與遮罩宣告住 avatar.css(有名字的 utility:寫成任意值時整串會在樣式檔裡寫兩次)。
  * `-webkit-mask-image` 由 Tailwind v4 的 Lightning CSS 自動補(建置產物實測兩個屬性都在)。
  * 前面那一項裡要是**頭像**才挖,不能是另一顆 +N:+N 一定是堆疊的最後一項(上方結構契約),所以既有堆疊都不受影響;
  * 不加這一條的話,好幾顆單獨的 +N 各放在相鄰的格子裡(例:表格一列),第二顆起會被當成接在前一顆後面而挖掉一塊
  * (overflow-indicator.spec.md「單獨出現的 circle `+N` 不挖」)。
  */
 export const AVATAR_STACK_CUTOUT_CLASS =
-  '[:has(>[data-avatar-stack]:not([data-overflow-indicator])):not([hidden])~*>[data-avatar-stack]>&]:[mask-image:var(--avatar-stack-cutout)]'
-/** @internal 被挖那一層的 style(`--avatar-stack-cutout`),搭配 `AVATAR_STACK_CUTOUT_CLASS`。 */
+  'avatar-stack-cutout [mask-composite:var(--avatar-stack-composite,add)]'
+/**
+ * @internal
+ * 前一項的移除 × 顯示時,這一項也讓出它的縫:× 凸出自己那顆 4px、壓到這一項,只從自己那顆挖的話這兩樣東西貼在一起
+ *(規則與出處:avatar.spec.md「編輯態人員標籤的移除 ×」)。由結構決定:前一項裡有 ×(`data-collection-remove`),
+ * 而且被滑過或鍵盤焦點在裡面(與 × 自己顯示的條件成對:person-display.tsx AvatarDismissOverlay、`AVATAR_OWN_CUTOUT_CLASS`)。
+ * 收進 +N 的那幾位 `hidden` 排在最後一顆與 +N 之間 → 後半條:後面接著 hidden 時,看得見的下一項就是 +N。
+ * 平常不加這一層:多疊一層遮罩會讓圓的邊緣反鋸齒差一點點,沒滑過時一個像素都不能變。
+ * `--avatar-stack-cutout` 的後備值 = 整張留著:疊在圓上面的字(`AVATAR_STACK_LABEL_CUTOUT_CLASS`)沒有左邊那顆的洞,只剩 × 的。
+ */
+export const AVATAR_STACK_PREV_DISMISS_CLASS =
+  'avatar-stack-prev-dismiss'
+/**
+ * @internal
+ * 疊在圓上面的字(「+N」)那一層:只讓前一項的 ×,不讓左邊那顆頭像的縫 —— 字置中時最寬的「9+」左緣剛好碰到那道縫,一起挖會缺一欄。
+ * 跟圓那一層是兄弟、同大;平常沒有遮罩。搭配 `AVATAR_STACK_PREV_DISMISS_CLASS` 與 `AVATAR_STACK_LABEL_CUTOUT_STYLE`。
+ */
+export const AVATAR_STACK_LABEL_CUTOUT_CLASS =
+  '[mask-image:var(--avatar-stack-mask,none)] [mask-composite:var(--avatar-stack-composite,add)]'
+/** @internal 字那一層的 style:只有左邊那顆的 × 這一個洞(圓心從左邊那顆的右緣換算成從這一項的左緣算,這一項往左疊了 AVATAR_STACK_OVERLAP_PX)。 */
+export const AVATAR_STACK_LABEL_CUTOUT_STYLE = {
+  '--avatar-prev-dismiss-cutout': dismissCutoutCircle(`${AVATAR_STACK_OVERLAP_PX - AVATAR_DISMISS_OVERLAY_PX.right - AVATAR_DISMISS_OVERLAY_PX.size / 2}px`, AVATAR_DISMISS_HOLE_R),
+} as React.CSSProperties
+/** @internal 圓那一層的 style(兩個洞:左邊那顆、左邊那顆的 ×),搭配 `AVATAR_STACK_CUTOUT_CLASS` 與 `AVATAR_STACK_PREV_DISMISS_CLASS`。 */
 export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
-  return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx) }
+  return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx), ...AVATAR_STACK_LABEL_CUTOUT_STYLE }
 }
 
 /**
@@ -345,8 +374,8 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     const { t } = useI18n()
     const badgeLabel = (count: number) => badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(count)
     const hoverTriggerLabel = alt ?? t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
-    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「,」不加空白(例 Calendar `todayPrefix`「今天,」),英文字表給「, 」
-    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name},${badge}`)
+    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「，」(例 Calendar `todayPrefix`「今天，」),英文字表給「, 」
+    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name}，${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):
     // Avatar self-dim when in disabled Field wrapper context(取代既有 wrapper opacity-disabled blanket
     // 逃生艙 — color.spec.md「兩種 disabled 策略:何時用哪個」specific-disabled-color canonical)。
@@ -387,7 +416,8 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       if (!measureFill || !el) { setFillPx(null); return }
       const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
       read()
-      const obs = new ResizeObserver(read)
+      // 整塊藏起來時不量,留著藏之前的:不然切回來第一格先照 0 畫 —— 點變小、位置跑掉,下面徽章的挖空不見(BL-1373 同族)
+      const obs = new ResizeObserver(whenLaidOut(el, read))
       obs.observe(el)
       return () => obs.disconnect()
     }, [measureFill])
@@ -411,7 +441,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       const read = () => setBadgeBox((prev) =>
         prev && prev.widthPx === el.offsetWidth && prev.heightPx === el.offsetHeight ? prev : { widthPx: el.offsetWidth, heightPx: el.offsetHeight })
       read()
-      const obs = new ResizeObserver(read)
+      const obs = new ResizeObserver(whenLaidOut(el, read))
       obs.observe(el)
       return () => obs.disconnect()
     }, [showBadge, badgeCount])
@@ -433,6 +463,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
           isStackItem && !ownCutout && AVATAR_STACK_CUTOUT_CLASS,
           ownCutout && AVATAR_OWN_CUTOUT_CLASS,
           ownCutout && isStackItem && AVATAR_STACK_OWN_CUTOUT_CLASS,
+          isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,
         )}
         style={{
           ...(isFill
@@ -445,7 +476,6 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
           ...(ownCutout ? {
             ['--avatar-own-cutout' as string]: ownCutout.image,
             ['--avatar-own-composite' as string]: ownCutout.composite,
-            ['--avatar-dismiss-r' as string]: `${AVATAR_DISMISS_OVERLAY_PX.size / 2 + STACK_GAP_PX}px`,
           } : null),
         }}
         data-avatar-size={isFill ? 'fill' : numSize}
@@ -462,7 +492,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
         )}
         {showIcon && (
           isFill
-            ? <FallbackIcon className="w-[60%] h-[60%]" aria-hidden />
+            ? <FallbackIcon className="w-3/5 h-[60%]" aria-hidden />
             : <FallbackIcon size={iconPx} aria-hidden />
         )}
         {showText && (

@@ -108,7 +108,7 @@ export const Inspector: Story = {
     maxHeight: {
       control: 'select',
       options: [undefined, 'none', 120],
-      description: '不設時，表身最高 400px。none 不設上限，全部列都顯示。選 120 後可上下捲動表身，表頭固定在上方，高度另計。',
+      description: '不設時，表身最高 400px，超過就在表身裡捲。none 不設上限，全部列都顯示。這裡只有五列，不到 400px，兩者看起來一樣。選 120 後可上下捲動表身，表頭固定在上方，高度另計。',
     },
   },
   render: (args) => {

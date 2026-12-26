@@ -316,13 +316,13 @@ async function runOnce(page, mutant) {
     // ── 單顆控件(BL-185):AgentPanel「停用評分與失效附件」—— 讚 / 倒讚(Button disabledReason)、Q3 報表附件(Chip assist disabledReason)──
     const bodyHas = (text) => page.evaluate((t) => document.body.innerText.includes(t), text)
     await openStory(page, storyUrl(STORY_AGENT), {
-      waitFor: () => !!document.querySelector('button[aria-label="讚"]') && !!document.querySelector('button[aria-label^="附件:Q3"]'),
+      waitFor: () => !!document.querySelector('button[aria-label="讚"]') && !!document.querySelector('button[aria-label^="附件：Q3"]'),
       settleFrames: 5, notFound: server.notFound,
     })
     await applyMutant(page, mutant)
     const btnAx = await axNode(page, '讚')
     check('BTN-A 讀屏:讚 disabled、描述 = 原因', btnAx && btnAx.disabled && btnAx.description === RATING_OFF_REASON, JSON.stringify(btnAx))
-    const chipAx = await axNode(page, '附件:Q3-營收報表.xlsx')
+    const chipAx = await axNode(page, '附件：Q3-營收報表.xlsx')
     check('CHIP-A 讀屏:Q3 報表附件 disabled、描述 = 原因', chipAx && chipAx.disabled && chipAx.description === FILE_DELETED_REASON, JSON.stringify(chipAx))
     // K / T:從「複製」按 Tab → 停在讚、Tooltip = 名稱 + 原因
     await page.locator('button[aria-label="複製"]').last().focus()
@@ -338,13 +338,13 @@ async function runOnce(page, mutant) {
     await untilSettled(page)
     check('BTN-V Enter / 空白 / 點擊不呼叫 handler(沒跳 Toast)', !(await bodyHas('已送出評分')))
     // CHIP:從下一顆附件 Shift+Tab 回到它
-    await page.locator('button[aria-label="附件:客戶名單.csv"]').focus()
+    await page.locator('button[aria-label="附件：客戶名單.csv"]').focus()
     await press(page, 'Shift+Tab')
     const chipFocus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
-    check('CHIP-K Tab 停得到有原因的停用 chip(客戶名單 ← Q3 報表)', chipFocus === '附件:Q3-營收報表.xlsx', `焦點 = ${chipFocus}`)
-    check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件:Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
+    check('CHIP-K Tab 停得到有原因的停用 chip(客戶名單 ← Q3 報表)', chipFocus === '附件：Q3-營收報表.xlsx', `焦點 = ${chipFocus}`)
+    check('CHIP-T 聚焦 → Tooltip = 原因', chipFocus === '附件：Q3-營收報表.xlsx' && await waitTooltip(page, [FILE_DELETED_REASON], 800), await tooltipText(page))
     await page.keyboard.press('Enter')
-    await page.locator('button[aria-label="附件:Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
+    await page.locator('button[aria-label="附件：Q3-營收報表.xlsx"]').click({ force: true, timeout: 2000 }).catch(() => {})
     await untilSettled(page)
     check('CHIP-V Enter / 點擊不呼叫 handler(沒跳「開啟」Toast)', !(await bodyHas('開啟「Q3-營收報表.xlsx」')))
     // H:滑鼠滑過倒讚 → 出原因(先移到別處收掉前一顆的提示)

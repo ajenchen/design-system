@@ -107,7 +107,8 @@
  *         β 注入一行 CSS 讓容器不再自判(底一律 bottom)→ 同一格紅;另 SurfaceBody 三段範例(hug)紅「與頂部同值」;
  *         ε 一般按鈕 / 選單項目打開的對話框(Empty「建立任務」、DataTable 列動作「編輯」與「更多操作 → 刪除」)量得到;
  *         同一則不點(triggers:false)就量不到;
- *         ζ 觸發點按「自己的表面」(DataTable 篩選面板寬鬆密度「類別 篩選值」正中央是 Tag 移除鈕)全打得開,對照組按正中央 → 打不開(A103);
+ *         ζ 觸發點按「自己的表面」(DataTable 篩選面板寬鬆密度「類別 篩選值」,欄位裡有 Tag 移除鈕)全打得開,對照組直接按那顆移除鈕 → 打不開(A103);
+ *           找不到移除鈕 = 儀器失效(2026-12-26 前對照組按正中央,靠「正中央剛好是移除鈕」;欄位重新分寬後不再是,對照組就失效);
  *         η 絕對定位的進度條算最後一個內容(FileItem 上傳管理面板精簡列:底 = 頂),對照組藏起進度條 → 量到說明字、紅(A104);
  *         θ 標頭的分隔線被元件規格拿掉(Calendar「+N」清單)→ 頂從標頭內容的底量(layoutSpace.spec.md 規則 2「量法三點」(2))、頂 = 底、綠;
  *           對照組畫回分隔線 → 改量標頭外框、紅「與頂部同值」;決策卡(body 後面還有一樣拿掉線的 footer)照舊量標頭外框、綠;
@@ -293,7 +294,7 @@ const CLICK_STORIES = [
 ]
 /** --selftest β2:點了只換畫面(切檢視)的範例 */
 const SWITCH_STORY = 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources'
-/** --selftest ζ:觸發點正中央是欄位裡另一個有自己行為的東西(寬鬆密度第一個「類別 篩選值」正中央是 Tag 的移除鈕;A103) */
+/** --selftest ζ:觸發欄位裡有另一個有自己行為的東西(「類別 篩選值」裡的 Tag 移除鈕;A103)。對照組按的位置由 `innerControlInPage` 找,不靠它剛好在正中央 */
 const OWN_SURFACE_STORY = 'design-system-components-datatable-展示--filter-panel-states'
 const OWN_SURFACE_TRIGGER = '類別'
 /** --selftest η:最後一個內容是絕對定位的進度條(FileItem 精簡列;A104) */
@@ -399,7 +400,7 @@ export const auditRegions = (exSel = []) => {
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
   // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由 data-table.css `[data-data-table-outer]::after` 畫(蓋滿整個外框、往內一圈 inset box-shadow),
-  // 元素自己的 border 是透明的、只佔位 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
+  // 元素自己的 border 只佔位、不畫 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
   // 這裡另量:::before / ::after 絕對定位、四邊 inset ≤ 0(蓋滿外框),而且四邊都有看得見的線(邊框 ≥ 3 邊,或往內、不位移、spread > 0、顏色看得見的 box-shadow)。
   const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0(\.0+)?%?\s*\)$/.test(c)
   const ringOf = (el) => ['::before', '::after'].some((pseudo) => {
@@ -1242,11 +1243,23 @@ async function measureRound(page, extra, exSel) {
   return { rows, regions }
 }
 
+/** 頁面端:觸發點裡另一個有自己行為、中心點得到的東西(Tag 移除鈕、按鈕、連結)→ { position(相對觸發點 padding box), hit };沒有 = null。只給 clickAt: 'inner' */
+const innerControlInPage = (el) => {
+  el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+  const box = el.getBoundingClientRect()
+  for (const inner of el.querySelectorAll('[data-collection-remove], button, a[href], [role="button"]')) {
+    const r = inner.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+    if (r.width < 1 || !inner.contains(document.elementFromPoint(x, y))) continue
+    return { position: { x: x - box.left - el.clientLeft, y: y - box.top - el.clientTop }, hit: inner.getAttribute('aria-label') || inner.tagName.toLowerCase() }
+  }
+  return null
+}
+
 /**
  * 一則 story × 一種密度:開頁量一次,再對每個觸發點「重開 → 先把現有容器打標記 → 點 → 等新的 role=dialog → 只量新出現的」。
  * triggers: false 只給 --selftest δ(證明點開這一步必要)。beforeMeasure(page) 只給 --selftest 注入破法。
  * 觸發點按「它自己的表面」(lib/launch-browser.mjs ownSurfacePosition,2026-11-17 A103):正中央可能落在欄位裡另一個有自己行為的東西上 ——
- * DataTable「進階篩選 — 各種狀態」寬鬆密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
+ * 當時 DataTable「進階篩選 — 各種狀態」寬鬆密度第一個「類別 篩選值」欄位窄到 186px,正中央 x 499 正好是 Tag「移除 Electronics」(489..505),
  * 按下去是把那個標籤拿掉、不是打開選單,於是被記成「點了不開」(標準密度欄位 206px、正中央 501 剛好在 × 右邊,沒事)。
  * 產品與範例都對(按 × 本來就是移除);錯的是量具按的位置 —— 同 overlay-footer-gutter / select-all-footer 閘 2026-10-01 改用這支的理由。
  * 被蓋住的觸發點(2026-11-29,取代例外檔 triggers 的 *-covered 整則略過):點之前先打觸發點正中央(elementFromPoint)——
@@ -1257,7 +1270,8 @@ async function measureRound(page, extra, exSel) {
  * 共用一個浮層的觸發點(2026-12-01,χ;取代例外檔 triggers 的 datepicker-range-already-open):點之前同一個父元素底下已有展開的
  * dialog 觸發點、一開頁就開著的浮層還在(expandedSiblingInPage),點了之後展開移到被點的這一個、那個浮層仍在、沒有新的 role=dialog
  *(triggerOutcomeInPage 'shared')→ 記進 triggerShared(印出來)、不算點不開 —— 那個浮層初始那一輪已經量過;前提或結果任一不成立照舊紅。
- * clickAt: 'center' 與 explore: false 只給 --selftest ζ(對照組:按正中央就打不開;不跑一般按鈕那一輪)。
+ * clickAt: 'inner' 與 explore: false 只給 --selftest ζ(對照組:按欄位裡另一個有自己行為的東西就打不開;不跑一般按鈕那一輪)。
+ * 'inner' 只點裡面有這種東西的觸發點,點了哪幾個記進 innerTargets;一個都沒有由 ζ 判儀器失效,不默默當過。
  * waitImages: false 只給 --selftest「圖晚到」(對照組:不等圖就量到圖還沒到的位置)。
  * 判成「不是浮層的東西蓋住」之前等到穩定(2026-12-23,CI 51368428255):同一則同一個觸發點,標準密度量到遮罩、寬鬆密度那一次只取樣一下
  * 卻命中 <html>(遮罩沒蓋到);本機同一份建置高負載重開 75 次都是遮罩,成因沒有重現。所以連續看最多 coverSettleMs:一直是 → 照舊紅
@@ -1265,7 +1279,7 @@ async function measureRound(page, extra, exSel) {
  * beforeTrigger(page) 只給 --selftest τ:每個觸發點重開之後、判定蓋住之前注入(普通 div 蓋住 / 拿掉遮罩)。
  */
 export async function measureStory(page, origin, notFound, id, density, { exSel, triggers = true, beforeMeasure = null, beforeTrigger = null, clickAt = 'own', explore = true, waitImages = true, clickOnly = null, measureSwitch = true, coverSettleMs = 5000 } = {}) {
-  const rows = [], regions = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = []
+  const rows = [], regions = [], triggerMisses = [], triggerCovered = [], triggerShared = [], triggerLate = [], innerTargets = []
   await openAt(page, origin, notFound, id, density)
   if (beforeMeasure) await beforeMeasure(page)
   const first = await measureRound(page, { id, density, via: 'initial' }, exSel)
@@ -1299,8 +1313,10 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     await page.evaluate(() => { for (const d of document.querySelectorAll('[role=dialog], [role=alertdialog]')) d.setAttribute('data-lbe-seen', '') })
     const sibling = await page.evaluate(expandedSiblingInPage) // 共用浮層(χ):點之前先記下;不是這種情況 = null
     const trig = page.locator('[data-lbe-trigger]').first()
-    const at = clickAt === 'own' ? await ownSurfacePosition(await trig.elementHandle()) : { ok: false }
-    const position = at.ok ? at.position : undefined
+    const inner = clickAt === 'inner' ? await trig.evaluate(innerControlInPage) : null
+    if (clickAt === 'inner') { if (!inner) continue; innerTargets.push({ trigger: label, hit: inner.hit }) }
+    const at = inner ?? await ownSurfacePosition(await trig.elementHandle())
+    const position = at.position
     try { await trig.click({ timeout: 3000, position }) } catch {
       try { await trig.click({ timeout: 3000, force: true, position }) } catch { await page.evaluate(() => document.querySelector('[data-lbe-trigger]')?.focus()); await page.keyboard.press('Enter') }
     }
@@ -1322,7 +1338,7 @@ export async function measureStory(page, origin, notFound, id, density, { exSel,
     rows.push(...got.rows); regions.push(...got.regions)
   }
   // 一般按鈕 / 選單項目打開的浮層(2026-11-17 A102 審查 MF1:Empty「建立任務」、TreeView「重新命名」、DataTable 列動作 —— 只點 aria-haspopup="dialog" 時量不到、也不報)
-  if (!explore) return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate }
+  if (!explore) return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate, innerTargets }
   const opened = await exploreClicks(page, origin, notFound, id, density, { exSel, beforeMeasure, pristine: labels.length === 0, waitImages, clickOnly, measureSwitch })
   rows.push(...opened.rows); regions.push(...opened.regions); triggerMisses.push(...opened.triggerMisses)
   return { rows, regions, triggerMisses, triggerCovered, triggerShared, triggerLate }
@@ -2079,14 +2095,16 @@ async function selftestBrowser(browser, server, ex) {
       if (seen.length !== want.length || leaked.length) problems.push(`ε ${story}:應點開量到 ${JSON.stringify(want)}、不點量不到;實得點開 ${JSON.stringify(seen)}、不點 ${leaked.length} 個`)
       else out(`  ✓ ε ${story}:點「${want.join('」「')}」打開的對話框量到;不點 → 量不到(只點 aria-haspopup="dialog" 的版本就是這樣漏掉)`)
     }
-    // ζ(A103):觸發點正中央是欄位裡的 Tag 移除鈕 —— 按自己的表面打得開;對照組按正中央 → 點了不開(修前的量法)
+    // ζ(A103):觸發欄位裡有 Tag 移除鈕 —— 按欄位自己的表面打得開;對照組直接按那顆移除鈕 → 點了不開(修前按正中央,落在它上面就是這樣)
     {
       const own = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false })
-      const center = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false, clickAt: 'center' })
-      // 同一則、同一密度,只差按的位置:正中央至少一個打不開(對照組會紅)、自己的表面全打得開(Combobox 的選單沒有 body 容器,量到 0 列是正常的,看的是有沒有打開)
-      const miss = (got) => got.triggerMisses.filter((m) => (m.trigger ?? '').includes(OWN_SURFACE_TRIGGER))
-      if (miss(own).length || !miss(center).length) problems.push(`ζ @lg:按自己的表面應每個「${OWN_SURFACE_TRIGGER}」都打得開、按正中央至少一個打不開;實得 自己的表面 ${miss(own).length} 個打不開、正中央 ${miss(center).length} 個打不開`)
-      else out(`  ✓ ζ @lg:「${OWN_SURFACE_TRIGGER}」按自己的表面全打得開;按正中央 ${miss(center).length} 個打不開(正中央是 Tag 的移除鈕)`)
+      const inner = await measureStory(page, server.origin, server.notFound, OWN_SURFACE_STORY, 'lg', { exSel, explore: false, clickAt: 'inner' })
+      // 同一則、同一密度,只差按的位置(Combobox 的選單沒有 body 容器,量到 0 列是正常的,看的是有沒有打開)
+      const of = (list) => list.filter((m) => (m.trigger ?? '').includes(OWN_SURFACE_TRIGGER))
+      const targets = of(inner.innerTargets), missed = of(inner.triggerMisses)
+      if (!targets.length) problems.push(`ζ @lg:${INSTRUMENT_FAIL_MARKER}:「${OWN_SURFACE_TRIGGER}」欄位裡找不到點得到的移除鈕,對照組沒有東西可按`)
+      else if (of(own.triggerMisses).length || missed.length !== targets.length) problems.push(`ζ @lg:按自己的表面應每個「${OWN_SURFACE_TRIGGER}」都打得開、按欄位裡的「${targets[0].hit}」應都打不開;實得 自己的表面 ${of(own.triggerMisses).length} 個打不開、按裡面的 ${targets.length} 個有 ${missed.length} 個打不開`)
+      else out(`  ✓ ζ @lg:「${OWN_SURFACE_TRIGGER}」按自己的表面全打得開;按欄位裡的 ${targets.map((t) => `「${t.hit}」`).join('')} → ${missed.length} 個都打不開`)
     }
     // η(A104):絕對定位的進度條算最後一個內容 —— 上傳管理面板(精簡列)底 = 與頂部同值;對照組把進度條藏起來 → 量到說明字、紅
     for (const density of DENSITIES) {
@@ -2467,12 +2485,13 @@ async function selftestBrowser(browser, server, ex) {
     const fRed = judgeRegions(fake.regions)
     if (!(fRed.some((s) => s.includes('標 bounded') && s.includes('量不到完整外框')) && fRed.some((s) => s.includes('標 unbounded') && s.includes('它有框')))) problems.push(`標記造假應各紅一種;實得 ${JSON.stringify(fRed)}`)
     else out('  ✓ 標記造假:Sidebar 群組改標 bounded → 紅「量不到完整外框」;表格外框改標 unbounded → 紅「它有框」')
-    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 透明。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
+    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 不畫。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
     // → 不再紅「它有框」:量到的是那一圈線本身,不是「它是表格」
     const fakeOff = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
       exSel, triggers: false, beforeMeasure: (p) => p.evaluate(() => {
         const t = document.querySelector('[data-data-table-outer][data-layout-region]')
         t?.setAttribute('data-layout-region', 'unbounded')
+        if (t) t.style.borderWidth = '0px' // 根節點的框有寬有色、只是不畫(data-table.css `border-image`),只關最上層那一圈的話,讀元素自己的框仍會讀到
         t?.style.setProperty('--dt-outer-bw', '0px')
       }),
     })

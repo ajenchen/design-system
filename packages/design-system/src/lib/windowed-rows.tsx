@@ -12,6 +12,10 @@
  * cmdk 與 Radix Menu 的鍵盤都是「從 DOM 裡現有的列找第一個 / 最後一個 / 下一個」,把這幾列釘住,Home / End / 方向鍵
  * 就走到真正的頭尾與下一列,不必另寫一套鍵盤;最寬的那一列釘住,浮層的寬就不會隨捲動變。
  *
+ * **資料變動時,看到的那幾筆留在原處**(`seen`):捲動時記下看到的是哪幾筆、各在哪裡,畫完發現它們移了多少,捲動位置就跟多少。
+ * 不靠瀏覽器的捲動錨定:它認的是 DOM 節點,這裡的列隨捲動進出 DOM。把看到的那幾列釘在 DOM 裡也不夠 —— 捲到底再跳回中間,前面多 30 筆
+ * 照樣跟著跑(2026-12-26 實測,Chromium)。所以這一段關掉錨定(`overflowAnchor`),免得兩邊各補一次;上面另一段變動時仍由瀏覽器補。
+ *
  * 為什麼不用已經裝著的 `@tanstack/react-virtual`:它進 Select / Combobox / Calendar 的必載碼,每個使用端都要付,
  * 而這是選用功能;這裡只需要「一段直向的列 + 空白」,用不到它的量測快取與水平軸。
  */
@@ -80,22 +84,6 @@ export function rowOffsets(count: number, heightOf: (index: number) => number): 
   return offsets
 }
 
-/** 落在 [top, bottom) 裡的列 [first, last];都不在 → 最接近的那一列。純函式。 */
-export function rowsWithin(offsets: Float64Array, top: number, bottom: number): [number, number] {
-  const count = offsets.length - 1
-  const rowAt = (y: number) => {
-    let low = 0
-    let high = count - 1
-    while (low < high) {
-      const mid = (low + high + 1) >> 1
-      if (offsets[mid] <= y) low = mid
-      else high = mid - 1
-    }
-    return low
-  }
-  return [rowAt(top), rowAt(Math.max(top, bottom - 1))]
-}
-
 export interface WindowedRowsProps {
   count: number
   rowKey: (index: number) => React.Key
@@ -132,9 +120,13 @@ export function widestTextIndex(count: number, textOf: (index: number) => string
 
 /** 列高的帳:量到的逐列記,沒量到的照同一種列上一次量到的高。 */
 class RowHeights {
-  private byKey = new Map<React.Key, number>()
-  private byKind = new Map<string, number>()
-  constructor(private readonly estimate: number) {}
+  // 在建構式裡給值:寫在欄位上的話,建置會為舊瀏覽器在每個用到清單的元件裡多塞一段相容小工具
+  private declare byKey: Map<React.Key, number>
+  private declare byKind: Map<string, number>
+  constructor(private readonly estimate: number) {
+    this.byKey = new Map()
+    this.byKind = new Map()
+  }
   of(key: React.Key, kind: string) { return this.byKey.get(key) ?? this.byKind.get(kind) ?? this.estimate }
   knows(key: React.Key) { return this.byKey.has(key) }
   /** 記一批量到的高;有任何一列的位置要重算 → true。同一列的高變了(密度、寬度換行)→ 舊的量測全部作廢。 */
@@ -152,6 +144,7 @@ class RowHeights {
   }
 }
 
+const scrollAreaOf = (container: HTMLElement | null) => container?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
 const NEVER = () => false
 const ONE_KIND = () => ''
 const NONE: readonly number[] = []
@@ -163,83 +156,100 @@ export function WindowedRows({
 }: WindowedRowsProps) {
   const ownRef = React.useRef<HTMLDivElement | null>(null)
   const containerRef = givenRef ?? ownRef
-  const viewportRef = React.useRef<HTMLElement | null>(null)
   const [heights] = React.useState(() => new RowHeights(estimatedRowHeight))
   const [range, setRange] = React.useState<[number, number]>([0, FIRST_PAINT_ROWS])
   // 記哪一筆、不記第幾列:資料重排或前面多出幾筆時,焦點那一列才留得住
   const [focusedKey, setFocusedKey] = React.useState<React.Key | null>(null)
   const [, redraw] = React.useReducer((n: number) => n + 1, 0)
   const positions = React.useRef(new Map<React.Key, WindowedRowPosition>())
+  /** 看到的是哪幾筆、各在這一段的哪裡(上緣,px) */
+  const seen = React.useRef(new Map<React.Key, number>())
+  const scrolledTo = React.useRef(0)
 
   const all = count < WINDOWED_ROWS_MIN
-  const offsets = rowOffsets(all ? 0 : count, (i) => heights.of(rowKey(i), rowKind(i)))
-  const latest = React.useRef({ offsets, range, count, all, rowKey, rowKind })
-  latest.current = { offsets, range, count, all, rowKey, rowKind }
+  const offsets = rowOffsets(count, (i) => heights.of(rowKey(i), rowKind(i)))
+  const now = { offsets, range, count, all, rowKey, rowKind }
+  const latest = React.useRef(now)
+  latest.current = now
 
-  /** 照此刻的捲動位置要畫的範圍;null = 現在畫的還夠,不重畫。 */
-  const rangeForScroll = React.useCallback((): [number, number] | null => {
+  /** 量列高、把看到的那幾筆留在原處、照捲動位置補畫。每次畫完、捲動、尺寸變了都走這一支;沒有要改的就不重畫。 */
+  const follow = React.useCallback((sizeChanged: boolean) => {
     const container = containerRef.current
-    const viewport = viewportRef.current
-    const now = latest.current
-    if (!container || !viewport || now.all) return null
-    const viewportBox = viewport.getBoundingClientRect()
-    // 開場動畫會縮放整個浮層:外框是縮放後的,除回來才是版面上的距離
-    const scale = viewport.offsetHeight > 0 && viewportBox.height > 0 ? viewportBox.height / viewport.offsetHeight : 1
-    const top = (viewportBox.top - container.getBoundingClientRect().top) / scale
-    const [first, last] = rowsWithin(now.offsets, top, top + viewport.clientHeight)
-    const slack = OVERSCAN / 2
-    const enough = now.range[0] <= Math.max(0, first - slack) && now.range[1] >= Math.min(now.count - 1, last + slack)
-    return enough ? null : [Math.max(0, first - OVERSCAN), Math.min(now.count - 1, last + OVERSCAN)]
-  }, [containerRef])
-
-  /** 量畫出來的列(getComputedStyle 的 height 不受開場縮放影響)。捲動時只量新出現的,尺寸變了才全部重量。 */
-  const measure = React.useCallback((onlyNew: boolean): boolean => {
-    const container = containerRef.current
-    const now = latest.current
-    if (!container || now.all) return false
+    const viewport = scrollAreaOf(container)
+    const { offsets, count, all, range, rowKey, rowKind } = latest.current
+    if (!container || !viewport) return
+    // 量畫出來的列(getComputedStyle 的 height 不受開場縮放影響)。平常只量新出現的,尺寸變了才全部重量
     const measured: Array<{ key: React.Key; kind: string; height: number }> = []
     for (const row of container.querySelectorAll<HTMLElement>(':scope > [data-windowed-row]')) {
       const index = Number(row.dataset.windowedRow)
-      if (!(index < now.count)) continue
-      const key = now.rowKey(index)
-      if (onlyNew && heights.knows(key)) continue
+      if (index >= count || (!sizeChanged && heights.knows(rowKey(index)))) continue
       const height = Number.parseFloat(getComputedStyle(row).height)
-      if (height > 0) measured.push({ key, kind: now.rowKind(index), height })
+      if (height > 0) measured.push({ key: rowKey(index), kind: rowKind(index), height })
     }
-    return heights.record(measured)
+    if (heights.record(measured)) redraw()
+
+    const viewportBox = viewport.getBoundingClientRect()
+    // 開場動畫會縮放整個浮層:外框是縮放後的,除回來才是版面上的距離
+    const scale = viewportBox.height / viewport.offsetHeight || 1
+    let top = (viewportBox.top - container.getBoundingClientRect().top) / scale
+    // 看到的那幾筆裡,新順序排最前面的那一筆移了多少 —— 跟每一列都畫時瀏覽器認的是同一筆(有一筆被移到最後時,認的是留下來的)。
+    // 整份重排(上下反了、又沒有兩筆移一樣多)沒有原處,不動
+    let shift = 0
+    let first = 0
+    let lastWas = -1
+    let lastBy = NaN
+    for (let i = 0; i < count; i++) {
+      const was = seen.current.get(rowKey(i))
+      if (was === undefined) continue
+      const by = offsets[i] - was
+      const agreed = Math.abs(by - lastBy) < 1
+      if (lastWas < 0) first = by
+      shift = agreed || was > lastWas ? first : 0
+      if (agreed) break
+      lastWas = was
+      lastBy = by
+    }
+    if (Math.abs(shift) >= 1) {
+      const before = viewport.scrollTop
+      // 內容變短時,瀏覽器已經先把捲動位置夾到底:從原本捲到的地方算
+      viewport.scrollTop = shift + (before + viewport.clientHeight < viewport.scrollHeight - 1 ? before : scrolledTo.current)
+      top += viewport.scrollTop - before
+    }
+    scrolledTo.current = viewport.scrollTop
+    // 看得到第幾列到第幾列;都看不到 → 最接近的那一列
+    let from = 0
+    let to = 0
+    for (let i = 0; i < count; i++) {
+      if (offsets[i] <= top) from = to = i
+      else if (offsets[i] < top + viewport.clientHeight) to = i
+    }
+    seen.current.clear()
+    // 停在最上面時不記(新的筆數出現在前面就該看得到);可視範圍的上緣不在這一段 = 由別段認
+    if (scrolledTo.current > 0 && top >= 0 && top < offsets[count]) for (let i = from; i <= to; i++) seen.current.set(rowKey(i), offsets[i])
+    const slack = OVERSCAN / 2
+    const enough = all || (range[0] <= Math.max(0, from - slack) && range[1] >= Math.min(count - 1, to + slack))
+    if (!enough) setRange([Math.max(0, from - OVERSCAN), Math.min(count - 1, to + OVERSCAN)])
   }, [heights, containerRef])
 
   React.useLayoutEffect(() => {
     const container = containerRef.current
-    const viewport = container?.closest<HTMLElement>('[data-radix-scroll-area-viewport]') ?? null
-    viewportRef.current = viewport
-    if (all || !container || !viewport) return
+    const viewport = scrollAreaOf(container)
+    if (!container || !viewport) return
     // flushSync:捲動事件在繪製前送達,同一幀就補上新的列,不會先看到一段空白
-    const onScroll = () => {
-      const next = rangeForScroll()
-      if (next) flushSync(() => setRange(next))
-    }
+    const onScroll = () => flushSync(() => follow(false))
     viewport.addEventListener('scroll', onScroll, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-      if (measure(false)) redraw()
-      const next = rangeForScroll()
-      if (next) setRange(next)
-    })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => follow(true))
     observer?.observe(viewport)
     observer?.observe(container)
     return () => {
       viewport.removeEventListener('scroll', onScroll)
       observer?.disconnect()
     }
-  }, [all, containerRef, measure, rangeForScroll])
+  }, [containerRef, follow])
 
   // 每次畫完、繪製前:量新出現的列;位置因此變了,或捲動位置已經不在畫出來的範圍裡(清單換了內容)→ 同一幀再畫一次
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 刻意每次畫完都跑;量過的列不再量、範圍夠了就回 null,所以會停(2026-12-22 新增)
-  React.useLayoutEffect(() => {
-    if (measure(true)) redraw()
-    const next = rangeForScroll()
-    if (next) setRange(next)
-  })
+  // 刻意每次畫完都跑;量過的列不再量、範圍夠了就不設,所以會停(2026-12-22 新增)
+  React.useLayoutEffect(() => follow(false))
 
   const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
     // 子選單的內容 Portal 出去、在 React 樹裡也冒泡到這裡,只收真的在這一段裡的
@@ -272,5 +282,5 @@ export function WindowedRows({
     }
   }
 
-  return <div ref={containerRef} role="presentation" onFocus={onFocus}>{children}</div>
+  return <div ref={containerRef} role="presentation" onFocus={onFocus} style={{ overflowAnchor: 'none' }}>{children}</div>
 }

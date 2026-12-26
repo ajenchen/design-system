@@ -92,6 +92,8 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 2. **開始打字時清除 error**——輸入任一字元即移除錯誤狀態(Escape 還原原值亦清除);單純重新 focus 不清除
 3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;consumer 自己接在 `onKeyDown` 的 Esc 也排在它後面,下一下才輪到
+5. **打字途中產品換了 `value`**(晚存完、別人改了)【AI 推導 2026-12-26】——正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交(見第 6 點)。規則同 `../DatePicker/date-picker.spec.md`「Typed input」
+6. **沒有要改就離開,不提交**(同 `../InlineEdit/inline-edit.spec.md`「草稿有變更才觸發 `onCommit`」):沒打字、改了又改回來、只多了空白、打成同一個網址,離開或 Enter 都不呼叫 `onChange`;存著沒寫 `https://` 的網址也不會被補寫。比的是上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉照樣提交。例外:產品沒存成功(目前的值還不是上次提交的那個)時,重打同一個網址再離開照樣提交一次;沒碰字就離開不提交
 
 **接不上 `useFormValidation` 的 `getInputProps`**:連結狀態不渲 `<input>`,帶進來的 `name`、Esc 層與 handler 到不了 —— 後果與待辦見 `../Field/form-validation.spec.md`「v1 邊界」(a)。另外,打字狀態被表單回復成合法網址時,輸入框會卸載、焦點掉到對話框殼。
 
@@ -161,9 +163,9 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 2026-11-27 起。依據:user 在 152 決策頁第 11 題「網址欄的連結會開新分頁,要不要預告」選「甲 只給讀屏預告」。
 
-- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
+- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「（在新分頁開啟）」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
 - **畫面不變**:不加外開圖示、不加看得到的字(甲;乙「讀屏預告 + 外開圖示」沒有選)
-- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「(在新分頁開啟)」
+- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「（在新分頁開啟）」
 - **哪些地方**:畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格(同一支 `link-input.tsx` `LinkAnchor`);不是連結的值(一般文字、停用)沒有預告
 - **閘**:`scripts/tools/link-input-url-display-invariant.mjs`(每個連結的名字 = 顯示的字 + 預告;換語言後的字照用;靜態)
 
